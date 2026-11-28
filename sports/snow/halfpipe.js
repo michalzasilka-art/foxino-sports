@@ -1,4 +1,5 @@
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
+import { snowRun, snowMeasure, setSnowText, slice9, uiImg, PAL, FONT, hpuiInstall, trickName } from './hpui.js?v=3';   // (2026-11-28: the Snowboard text and score look)
 // HALFPIPE (the snowboard run): a night course under the floodlights, top to bottom. (2026-11-25, the user: "make there more
 // jumps starting with classic jump going on to sliding bar going on to 3 question U ramp and finishing of with 2 question big jump")
 //   (2026-11-25, then: "you need to answer a question on the first jump and on the bar. Dont make it all in u ramp make the first and last
@@ -857,16 +858,16 @@ body:has(#trickCard) #combo{display:none} #hudBig.bump{animation:hbBump .4s cubi
   document.head.appendChild(st); FX = document.createElement('div'); FX.id = 'trickCard'; document.body.appendChild(FX); return FX; }
 let CARDN = 0;
 function trickCard(name, streak, oops = false, extra = '') { const c = fxRoot(); c.style.setProperty('--n', String(name).length);   /* (the comic font is wide: a long trick name is sized to fit the screen) */ c.className = ''; c.dataset.gen = String(++CARDN); void c.offsetWidth; c.innerHTML = `<b>${name}</b>${streak >= 2 ? `<i>🔥 ${streak} in a row</i>` : ''}${extra ? `<i class="x">${extra}</i>` : ''}`;
-  c.classList.add('go'); if (oops) { c.classList.add('oops'); const gen = c.dataset.gen; setTimeout(() => { if (c.dataset.gen === gen) c.classList.add('out'); }, 2600); }   /* (R6: a WIPEOUT!/TOO SLOW! card fades by itself: no points follow it) */ else if (streak >= 9) c.classList.add('lv9'); else if (streak >= 6) c.classList.add('lv6'); else if (streak >= 3) c.classList.add('lv3'); }
+  c.classList.add('go'); if (oops) { c.classList.add('oops'); const gen = c.dataset.gen; setTimeout(() => { if (c.dataset.gen === gen) c.classList.add('out'); }, 2600); }   /* (R6: a WIPEOUT!/TOO SLOW! card fades by itself: no points follow it) */ else if (streak >= 9) c.classList.add('lv9'); else if (streak >= 6) c.classList.add('lv6'); else if (streak >= 3) c.classList.add('lv3');  const nb = c.querySelector('b'); if (nb && document.body.classList.contains('hpui')) trickName(nb, name, streak, oops); }
 // on landing: the trick's points count up over Foxino, then fly into the total at the top, which ticks up and bumps
 async function scoreFly(E, pts, at) { if (!(pts > 0)) return; while (S.fall > 0) await new Promise((r) => setTimeout(r, 120));   /* (2026-11-26: no score while he is down in a crash; never a +0) */
-  const c = fxRoot(), gen = c.dataset.gen; const v = at.clone().project(E.camera); let x = (v.x * 0.5 + 0.5) * innerWidth, y = (-v.y * 0.5 + 0.5) * innerHeight; x = Math.max(70, Math.min(innerWidth - 70, x)); y = Math.max(SIGN.on ? (SIGN.botPx || 0) + 34 : 150, 150, Math.min(innerHeight - 120, y));   /* (H33: never over the question's sign) */
+  const c = fxRoot(), gen = c.dataset.gen; const v = at.clone().project(E.camera); let x = (v.x * 0.5 + 0.5) * innerWidth, y = (-v.y * 0.5 + 0.5) * innerHeight; x = Math.max(70, Math.min(innerWidth - 70, x)); y = Math.max(SIGN.on ? (SIGN.botPx || 0) + 58 : 150, 150, Math.min(innerHeight - 120, y));   /* (H33: never over the question's sign) */
   if (S.a) {   // (S6, the N4 rule: a points pop-up never sits on Foxino: beside him (right, else left), level with his head)
     const P = S.a.g.position, f = P.clone().project(E.camera), h = P.clone().setY(P.y + 1.9).project(E.camera), fx = (f.x * 0.5 + 0.5) * innerWidth, fy = (-f.y * 0.5 + 0.5) * innerHeight, hy = (-h.y * 0.5 + 0.5) * innerHeight, hw = Math.max(26, (fy - hy) * 0.42), bw = 64, bh = 30;
-    if (f.z < 1 && x + bw > fx - hw && x - bw < fx + hw && y + bh > hy - 12 && y - bh < fy + 8) { const R = fx + hw + bw + 6, L = fx - hw - bw - 6; if (R < innerWidth - 66) x = R; else if (L > 66) x = L; else y = Math.max(SIGN.on ? (SIGN.botPx || 0) + 34 : 150, hy - bh - 16); } }
+    if (f.z < 1 && x + bw > fx - hw && x - bw < fx + hw && y + bh > hy - 12 && y - bh < fy + 8) { const R = fx + hw + bw + 6, L = fx - hw - bw - 6; if (R < innerWidth - 66) x = R; else if (L > 66) x = L; else y = Math.max(SIGN.on ? (SIGN.botPx || 0) + 58 : 150, hy - bh - 16); } }
   const d = document.createElement('div'); d.className = 'scoreFly'; d.style.left = x + 'px'; d.style.top = y + 'px'; d.textContent = ''; document.body.appendChild(d);   // (2026-11-26: the old '+0' beat read like a broken score: it starts counting at once)
   const t0 = performance.now(), up = 1100; let last = -1; S.shown = S.pts;   /* (2026-11-25, the user: "make the animation slower": the count-up 0.52 → 1.1 s, the flight 0.43 → 0.85 s, the total 0.45 → 0.8 s) */
-  await new Promise((res) => { const f = () => { const k = Math.min(1, (performance.now() - t0) / up), n = Math.round(pts * (1 - Math.pow(1 - k, 3))); if (SIGN.on && SIGN.botPx) { const yy = Math.max(parseFloat(d.style.top) || 0, SIGN.botPx + 34); d.style.top = Math.min(innerHeight - 110, yy) + 'px'; } d.textContent = '+' + n;   /* (N13: never under a question card that comes in while it counts) */ if ((n / 10 | 0) !== last) { last = n / 10 | 0; try { E.sfx.click && E.sfx.click(); } catch (e) {} } if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+  await new Promise((res) => { const f = () => { const k = Math.min(1, (performance.now() - t0) / up), n = Math.round(pts * (1 - Math.pow(1 - k, 3))); if (SIGN.on && SIGN.botPx) { const yy = Math.max(parseFloat(d.style.top) || 0, SIGN.botPx + 58); d.style.top = Math.min(innerHeight - 110, yy) + 'px'; } if (document.body.classList.contains('hpui')) setSnowText(d, '+' + n, Math.round(Math.max(34, Math.min(52, innerWidth * 0.1)))); else d.textContent = '+' + n;   /* (N13: never under a question card that comes in while it counts) */ if ((n / 10 | 0) !== last) { last = n / 10 | 0; try { E.sfx.click && E.sfx.click(); } catch (e) {} } if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
   await new Promise((r) => setTimeout(r, 450)); if (c.dataset.gen === gen) c.classList.add('out'); await new Promise((r) => setTimeout(r, 300));
   const hb = document.getElementById('hudBig').getBoundingClientRect(), tx = hb.left + hb.width / 2, ty = hb.top + hb.height / 2, t1 = performance.now(), fly = 850;
   await new Promise((res) => { const f = () => { const k = Math.min(1, (performance.now() - t1) / fly), e = k * k * (3 - 2 * k); d.style.left = (x + (tx - x) * e) + 'px'; d.style.top = (y + (ty - y) * e - Math.sin(Math.PI * k) * 60) + 'px'; d.style.transform = `translate(-50%,-50%) scale(${1 - 0.55 * e})`; if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
@@ -1164,36 +1165,39 @@ function makeArch(E, text, color, z, hw, h, mat = null) {
 const SIGN = { m: null, cv: null, tex: null, on: false, t0: 0, out: 0, who: '', q: null, res: null, ar: 3 };
 // (2026-11-28, Michal: "go back to the first design of questions") the question is the H33 3D sign again (v060-v080): a card in the camera's
 // view, high up, flying in and off. The cloud code below (QC, qcBuild, qcBurst, qcBits) is kept but not used.
-function signDraw(E) {
+function signDraw(E) {   // (2026-11-28, Michal's IN RHYTHM! / STROKE card style) the ChatGPT icy panel (ui/panel.png, stretched only in its plain middle), the header in its violet pill, the sentence in snowy lilac letters, the gap as a gold bar
   const { THREE } = E, q = SIGN.q, r = SIGN.res; if (!q) return;
-  const W = 1024, cv = SIGN.cv || (SIGN.cv = document.createElement('canvas')), g = cv.getContext('2d'), pad = 46, maxW = W - pad * 2;
+  const W = 1024, cv = SIGN.cv || (SIGN.cv = document.createElement('canvas')), g = cv.getContext('2d'), maxW = 900;
   const fill = r ? q.right : null, ok = r && r.ok;
-  // the words: before / the gap / after; "(hints)" small and grey
   const toks = []; const add = (t) => { for (const part of String(t).split(/(\([^)]*\))/)) { if (!part) continue; if (/^\(.*\)$/.test(part)) toks.push({ t: part, hint: 1 }); else for (const w of part.split(/(\s+)/)) if (w && !/^\s+$/.test(w)) toks.push({ t: w }); } };
   add(q.before || ''); toks.push({ gap: 1 }); add(q.after || '');
-  let fs = 78, lines = [];
-  const font = (f, hint) => `${hint ? 700 : 400} ${Math.round(hint ? f * 0.72 : f)}px 'Lilita One', 'Arial Black', sans-serif`;
-  const width = (tk, f) => { if (tk.gap) { g.font = font(f); return fill ? g.measureText(fill).width + f * 0.5 : f * 2.6; } g.font = font(f, tk.hint); return g.measureText(tk.t).width; };
-  for (; fs >= 40; fs -= 4) { lines = [[]]; let x = 0; const sp = fs * 0.28;
+  let fs = 84, lines = [];
+  const hfs = (f) => Math.round(f * 0.6);
+  const width = (tk, f) => tk.gap ? (fill ? snowMeasure(g, fill, f) + f * 0.6 : f * 2.6) : snowMeasure(g, tk.t, tk.hint ? hfs(f) : f);
+  for (; fs >= 44; fs -= 4) { lines = [[]]; let x = 0; const sp = fs * 0.3;
     for (const tk of toks) { const w = width(tk, fs); if (x > 0 && x + sp + w > maxW) { lines.push([]); x = 0; } lines[lines.length - 1].push({ tk, w }); x += (x > 0 ? sp : 0) + w; }
     if (lines.length <= 3) break; }
-  const lh = fs * 1.22, headH = 62, noteH = 58, H = Math.round(pad * 0.7 + headH + lines.length * lh + noteH + pad * 0.5);
-  cv.width = W; cv.height = H; SIGN.ar = W / H;
-  const rr = (x, y, w, h, rad) => { g.beginPath(); g.moveTo(x + rad, y); g.arcTo(x + w, y, x + w, y + h, rad); g.arcTo(x + w, y + h, x, y + h, rad); g.arcTo(x, y + h, x, y, rad); g.arcTo(x, y, x + w, y, rad); g.closePath(); };
-  g.clearRect(0, 0, W, H); rr(8, 8, W - 16, H - 16, 40); g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 12; g.strokeStyle = r ? (ok ? '#2fbf6a' : '#e8456b') : '#7e34f2'; g.stroke();
-  g.fillStyle = '#7e34f2'; g.font = "400 40px 'FoxComic', 'Lilita One', sans-serif"; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(SIGN.who.toUpperCase(), W / 2, pad * 0.7 + headH / 2);
-  let y = pad * 0.7 + headH + lh / 2; const sp = fs * 0.28; g.textAlign = 'left';
+  const top = 112, lh = fs * 1.24, noteH = 60, H = Math.max(292, Math.round(top + lines.length * lh + noteH + 40));
+  cv.width = W; cv.height = H; SIGN.ar = W / H; g.clearRect(0, 0, W, H);
+  const pan = uiImg('panel');
+  g.save();
+  if (!(pan.naturalWidth && slice9(g, pan, 0, 0, W, H, [110, 0, 92, 0]))) { g.fillStyle = '#e4f0ff'; g.strokeStyle = '#7b3fe4'; g.lineWidth = 14; g.beginPath(); g.roundRect(10, 40, W - 20, H - 50, 44); g.fill(); g.stroke(); }
+  g.restore();
+  // the header in the pill: white letters, indigo outline
+  { const t = SIGN.who.toUpperCase(); let f = 44; while (f > 26 && snowMeasure(g, t, f) > 440) f -= 2; snowRun(g, t, 510 - snowMeasure(g, t, f) / 2, 49 + f * 0.36, f, PAL.white, { plain: 1, ol: 0.22 }); }
+  let y = top + lh * 0.78; const sp = fs * 0.3;
   for (const ln of lines) { const tw = ln.reduce((t, it, i) => t + it.w + (i ? sp : 0), 0); let x = (W - tw) / 2;
     for (const { tk, w } of ln) {
-      if (tk.gap) { if (fill) { rr(x, y - fs * 0.62, w, fs * 1.18, 18); g.fillStyle = ok ? '#2fbf6a' : '#2fbf6a'; g.fill(); g.fillStyle = '#ffffff'; g.font = font(fs); g.fillText(fill, x + fs * 0.25, y + 2); }
-        else { g.fillStyle = '#ffc23a'; g.fillRect(x, y + fs * 0.42, w, 10); } }
-      else { g.fillStyle = tk.hint ? '#7a6fa8' : '#22164f'; g.font = font(fs, tk.hint); g.fillText(tk.t, x, y + 2); }
+      if (tk.gap) {
+        if (fill) { g.save(); g.beginPath(); g.roundRect(x, y - fs * 0.86, w, fs * 1.08, 22); g.fillStyle = '#2fbf6a'; g.fill(); g.lineWidth = 7; g.strokeStyle = '#0f3a2a'; g.stroke(); g.restore(); snowRun(g, fill, x + fs * 0.3, y - fs * 0.04, fs, PAL.white, { plain: 1, ol: 0.18 }); }
+        else { g.save(); const bh = Math.max(16, fs * 0.24), by = y - bh * 0.6; g.beginPath(); g.roundRect(x, by, w, bh, bh / 2); const gg = g.createLinearGradient(0, by, 0, by + bh); gg.addColorStop(0, '#fff6b8'); gg.addColorStop(0.5, '#ffd84a'); gg.addColorStop(1, '#f0a81e'); g.fillStyle = gg; g.fill(); g.lineWidth = 7; g.strokeStyle = '#24125e'; g.stroke(); g.restore(); } }
+      else if (tk.hint) snowRun(g, tk.t, x, y - fs * 0.12, hfs(fs), PAL.violet, { plain: 1, ol: 0.16 });
+      else snowRun(g, tk.t, x, y, fs, PAL.violet);
       x += w + sp; }
     y += lh; }
-  g.textAlign = 'center'; g.font = "700 36px 'Lilita One', 'Arial Black', sans-serif";
-  if (!r) { g.fillStyle = '#7a6fa8'; g.fillText('Tap the right word', W / 2, H - pad * 0.5 - noteH / 2); }
-  else if (ok) { g.fillStyle = '#1e9e55'; g.fillText('Yes!', W / 2, H - pad * 0.5 - noteH / 2); }
-  else { g.fillStyle = '#d23447'; g.fillText(`${r.timeout ? 'Too slow! ' : ''}The right word: ${q.right}`, W / 2, H - pad * 0.5 - noteH / 2); }
+  // the note under the sentence: dark violet, a white edge; green / red after the answer
+  { const t = !r ? 'Tap the right word' : ok ? 'Yes!' : `${r.timeout ? 'Too slow! ' : ''}The right word: ${q.right}`; g.save(); g.font = `400 40px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const ny = H - 40 - noteH / 2;
+    g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = 'rgba(255,255,255,.95)'; g.strokeText(t, W / 2, ny); g.fillStyle = !r ? '#4b25b8' : ok ? '#178a48' : '#c42a45'; g.fillText(t, W / 2, ny); g.restore(); }
   if (SIGN.tex && (SIGN.tex.image.width !== W || SIGN.tw !== W || SIGN.th !== H)) { SIGN.tex.dispose(); SIGN.tex = null; }   // (a new size = a new texture: a GPU texture keeps its first size)
   if (!SIGN.tex) { const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; SIGN.tex = new THREE.CanvasTexture(c2); SIGN.tex.colorSpace = THREE.SRGBColorSpace; SIGN.tex.anisotropy = 4; SIGN.tw = W; SIGN.th = H; }
   SIGN.tex.image.getContext('2d').clearRect(0, 0, W, H); SIGN.tex.image.getContext('2d').drawImage(cv, 0, 0); SIGN.tex.needsUpdate = true; if (SIGN.m) { SIGN.m.material.map = SIGN.tex; SIGN.m.material.needsUpdate = true; }
@@ -1255,7 +1259,7 @@ export default {
   id: 'halfpipe', blurb: 'A kicker, a rail, the halfpipe and a HUGE big air. Right words make big tricks!',
   light: { sky: 'alpine-night', skyYaw: 0.1, skyBase: 0.3, skySpan: 1.0, sunDir: [0.3, 0.85, -0.35], sun: 0xf2f4ff, sunI: 2.3, hemiSky: 0x7f96ff, hemiGround: 0x34307a, hemi: 0.65, rim: 0x8fd6ff, rimI: 1.4, exposure: 1.05, fog: [60, 330], fogColor: 0x3a3f9a, env: 0.25, flakes: 500, flakeA: 0.8 },
   bestShown: (s) => `${s} points`, bestKey: 'halfpipe15',   // (S3: 15-question runs score more: their own best, not compared with the 12-question ones)
-  async build(E, prog) {
+  async build(E, prog) { hpuiInstall(E);   /* (2026-11-28: the new text and score look) */
     const { THREE } = E;
     const [g, J] = await Promise.all([E.loadGLB('models/halfpipe.glb?v=1'), E.loadJSON('models/halfpipe.json?v=1')]);
     Object.assign(S, { L: COURSE_END, SL: Math.tan(J.slope * Math.PI / 180), R: 4.8, FLAT: 2.6, WALLV: 0.3 });   // (N2: the slimmer U-ramp: floor 9.2 → 5.2 m, walls R 5.6 → 4.8, ~21 m wide instead of 29)
