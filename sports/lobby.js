@@ -16,6 +16,7 @@ import { POSES } from '/penalty/foxino.js';
 import { makeBall } from '/penalty/props.js';
 import { sfx, unlock } from '/penalty/sound.js';
 import { makePost, paintedSky } from './look.js?v=3';
+import { scoreGame, renderPodium } from './podium.js?v=1';   // (2026-11-30: the standings podium after every game)
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -406,12 +407,15 @@ function showResult(i) {
   let btns;
   if (last) {
     const sum = RUN.list.map((sid, k) => { const x = RUN.mine[k] || {}; return `<li><span>${ACTS.find((a) => a.id === sid).name}</span><em>${sid === 'penalty' ? (x.shootout ? `${x.goals ?? '–'}–${x.vs ?? '–'} ${x.won ? 'won' : 'lost'}` : `${x.goals ?? '–'} points`) : sid === 'streetball' ? `${x.goals ?? '–'}–${x.vs ?? '–'}` : isSnow(sid) ? `${x.shown ?? '–'} ${x.unit || ''}` : x.won ? 'WON' : 'lost'}</em></li>`; }).join('');
-    btns = `${RUN.list.length > 1 ? `<ul class="list">${sum}</ul>` : ''}<div class="btns"><button class="big" type="button" id="rDone">BACK TO THE STADIUM</button></div>`;
+    void sum; btns = `<div class="btns"><button class="big" type="button" id="rDone">BACK TO THE STADIUM</button></div>`;   /* (the leaderboard above shows every game now) */
   } else if (inParty() && PT.host && id !== 'tennis' && !RUN.their[i] && !RUN.waitOver) { btns = `<p class="line">NEXT comes when ${esc(fname)} has finished…</p>`; clearTimeout(RUN.waitT); RUN.waitT = setTimeout(() => { if (RUN && RUN.i === i && !RUN.their[i]) { RUN.waitOver = true; showResult(i); } }, 45000); }   /* (2026-11-25: never pull the friend out of a sport they are still playing) */
   else if (!inParty() || PT.host) btns = `<div class="btns"><button class="big" type="button" id="rNext">NEXT: ${ACTS.find((a) => a.id === RUN.list[i + 1]).name.toUpperCase()} ›</button></div>`;
   else btns = `<p class="line">Waiting for ${esc(fname)}…</p>`;
-  $('rcard').innerHTML = body + btns; $('result').hidden = false;
-  if (RUN.lang === 'de' && window.FUGIO_DE && FUGIO_DE.walk) FUGIO_DE.walk($('rcard'));   /* (German run: the result card in German too) */
+  // (2026-11-30, Michal: "3 standing podium after each game played, nothing saved") this game's medal points, then the standings screen:
+  // the podium in front of the maps of the sports played (top half), the leaderboard with this game's result over it (bottom half)
+  const pts = scoreGame(`${RUN.round}:${i}`, id, r, RUN.their[i], inParty(), isSnow(id));
+  renderPodium($('pod'), { party: inParty(), myName, fname, game: body, btns, waiting: !pts }); $('result').classList.add('podon'); $('result').hidden = false;
+  if (RUN.lang === 'de' && window.FUGIO_DE && FUGIO_DE.walk) FUGIO_DE.walk($('pod'));   /* (German run: the result card in German too) */
   if ((id === 'penalty' && !r.shootout && (r.stars || 0) >= 2) || r.won || (r.medal || 0) >= 2) { sfx.cheer && sfx.cheer(); vib([30, 40, 60]); }
   const n = $('rNext'); if (n) n.onclick = () => { sfx.click && sfx.click(); send({ t: 'next', i: RUN.i }); nextSport(); };
   const d = $('rDone'); if (d) d.onclick = () => { sfx.click && sfx.click(); stopList(); ME.cheerT = 0; };
