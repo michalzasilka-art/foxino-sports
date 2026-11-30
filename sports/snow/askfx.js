@@ -2,10 +2,13 @@
 // purple comic pop-ups. Paddling (2026-11-27, P2) adds the RHYTHM BAR: a bar that fills over the answer time; its middle half is GREEN
 // (Michal: "even when you guess right as fast as 1 second, there is still no consistency, which would be the green part covering 50%, centered
 // in the middle"): a right word in the green = the crew in time with the drum; too early or too late = no rhythm.
+import { drawSign, skin, skinTrick } from './hpui.js?v=4';
 export const SIGN = { m: null, cv: null, tex: null, on: false, t0: 0, out: 0, who: '', q: null, res: null, ar: 3 };
 export function signDraw(E) {
   const { THREE } = E, q = SIGN.q, r = SIGN.res; if (!q) return;
-  const W = 1024, cv = SIGN.cv || (SIGN.cv = document.createElement('canvas')), g = cv.getContext('2d'), pad = 46, maxW = W - pad * 2;
+  const cv = SIGN.cv || (SIGN.cv = document.createElement('canvas'));
+  if (skin()) { const { W, H } = drawSign(cv, SIGN.who, q, r, skin(), 'Tap the right word when the bar is green'); SIGN.ar = W / H; return signTex(E, cv, W, H); }   // (2026-11-30: a sport with a skin (Paddling's river) draws its sign in it)
+  const W = 1024, g = cv.getContext('2d'), pad = 46, maxW = W - pad * 2;
   const fill = r ? q.right : null, ok = r && r.ok;
   const toks = []; const add = (t) => { for (const part of String(t).split(/(\([^)]*\))/)) { if (!part) continue; if (/^\(.*\)$/.test(part)) toks.push({ t: part, hint: 1 }); else for (const w of part.split(/(\s+)/)) if (w && !/^\s+$/.test(w)) toks.push({ t: w }); } };
   add(q.before || ''); toks.push({ gap: 1 }); add(q.after || '');
@@ -32,6 +35,10 @@ export function signDraw(E) {
   if (!r) { g.fillStyle = '#7a6fa8'; g.fillText('Tap the right word when the bar is green', W / 2, H - pad * 0.5 - noteH / 2); }
   else if (ok) { g.fillStyle = '#1e9e55'; g.fillText('Yes!', W / 2, H - pad * 0.5 - noteH / 2); }
   else { g.fillStyle = '#d23447'; g.fillText(`${r.timeout ? 'Too slow! ' : ''}The right word: ${q.right}`, W / 2, H - pad * 0.5 - noteH / 2); }
+  signTex(E, cv, W, H);
+}
+function signTex(E, cv, W, H) {
+  const { THREE } = E;
   if (SIGN.tex && (SIGN.tex.image.width !== W || SIGN.tw !== W || SIGN.th !== H)) { SIGN.tex.dispose(); SIGN.tex = null; }   // (a new size = a new texture)
   if (!SIGN.tex) { const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; SIGN.tex = new THREE.CanvasTexture(c2); SIGN.tex.colorSpace = THREE.SRGBColorSpace; SIGN.tex.anisotropy = 4; SIGN.tw = W; SIGN.th = H; }
   SIGN.tex.image.getContext('2d').clearRect(0, 0, W, H); SIGN.tex.image.getContext('2d').drawImage(cv, 0, 0); SIGN.tex.needsUpdate = true; if (SIGN.m) { SIGN.m.material.map = SIGN.tex; SIGN.m.material.needsUpdate = true; }
@@ -47,7 +54,7 @@ export function signPlace(E) {   // every frame: where the sign floats in the ca
   const m = SIGN.m; if (!m || !SIGN.on) return; const now = performance.now(), cam = E.camera, D = 10;
   const vh = 2 * D * Math.tan(cam.fov * Math.PI / 360), vw = vh * cam.aspect, land = cam.aspect > 1;
   const w = Math.min(vw * (land ? 0.62 : 0.94), vh * (land ? 0.36 : 0.27) * SIGN.ar), h = w / SIGN.ar;
-  const topPx = (land ? 64 : 86) / innerHeight, fy = Math.max(land ? 0.28 : 0.3, topPx + (h / vh) / 2 + 0.01);
+  const topPx = (land ? 14 : 62) / innerHeight, fy = topPx + (h / vh) / 2;   /* (2026-11-30, Michal: "move the tab of the questions more up") */
   const kin = Math.min(1, (now - SIGN.t0) / 420), e = 1 - Math.pow(1 - kin, 3), kout = SIGN.out ? Math.max(0, Math.min(1, (now - SIGN.out) / 380)) : 0;
   const d = D + (1 - e) * 34 + kout * 22, sway = Math.sin(now / 900) * 0.025;
   m.position.set(0, vh * (0.5 - fy) * d / D + kout * 3, -d); m.rotation.set(-0.08 * (1 - e) + sway * 0.4, sway, sway * 0.5); m.scale.set(w, h, 1);
@@ -89,9 +96,10 @@ body.tabs .blabel.long span{font-size:clamp(15px,4vw,22px)} body.tabs .blabel.on
   document.head.appendChild(st); FX = document.createElement('div'); FX.id = 'trickCard'; document.body.appendChild(FX); return FX; }
 let CARDN = 0;
 export function trickCard(name, streak = 0, kind = 'good', extra = '') { const c = fxRoot(); c.className = '';
-  { const h = document.getElementById('hudMain'), r = h && h.getBoundingClientRect(); c.style.setProperty('top', `${Math.max(r && r.height ? 20 : 84, r && r.height ? r.bottom + 12 : 0)}px`, 'important'); }   /* (P3: always below the HUD's title, never over it) */
+  { const h = document.getElementById('hudMain'), r = h && h.getBoundingClientRect(), hs = document.getElementById('hudSmall'), r2 = hs && hs.textContent ? hs.getBoundingClientRect() : null, bot = Math.max(r ? r.bottom : 0, r2 && r2.height ? r2.bottom : 0); c.style.setProperty('top', `${Math.max(r && r.height ? 20 : 84, r && r.height ? bot + 12 : 0)}px`, 'important'); }   /* (P3: always below the HUD's title, never over it) */
   c.dataset.gen = String(++CARDN); void c.offsetWidth;
   c.innerHTML = `<b>${name}</b>${streak >= 2 ? `<i>🥁 ${streak} in rhythm</i>` : ''}${extra ? `<i class="x">${extra}</i>` : ''}`;
+  if (skin()) skinTrick(c, name, streak, kind);   // (the river skin: the ChatGPT word, the chips under it)
   c.classList.add('go', kind); const gen = c.dataset.gen; setTimeout(() => { if (c.dataset.gen === gen) c.classList.add('out'); }, 1900); }
 
 // the card right after a question: it waits until the question has closed (the sign and the buttons are gone), then shows for its full time

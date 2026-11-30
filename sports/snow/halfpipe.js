@@ -1,5 +1,5 @@
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
-import { snowRun, snowMeasure, setSnowText, slice9, uiImg, PAL, FONT, hpuiInstall, trickName } from './hpui.js?v=3';   // (2026-11-28: the Snowboard text and score look)
+import { setSnowText, hpuiInstall, trickName, drawSign, SNOW } from './hpui.js?v=4';   // (2026-11-28: the Snowboard text and score look)
 // HALFPIPE (the snowboard run): a night course under the floodlights, top to bottom. (2026-11-25, the user: "make there more
 // jumps starting with classic jump going on to sliding bar going on to 3 question U ramp and finishing of with 2 question big jump")
 //   (2026-11-25, then: "you need to answer a question on the first jump and on the bar. Dont make it all in u ramp make the first and last
@@ -1165,39 +1165,9 @@ function makeArch(E, text, color, z, hw, h, mat = null) {
 const SIGN = { m: null, cv: null, tex: null, on: false, t0: 0, out: 0, who: '', q: null, res: null, ar: 3 };
 // (2026-11-28, Michal: "go back to the first design of questions") the question is the H33 3D sign again (v060-v080): a card in the camera's
 // view, high up, flying in and off. The cloud code below (QC, qcBuild, qcBurst, qcBits) is kept but not used.
-function signDraw(E) {   // (2026-11-28, Michal's IN RHYTHM! / STROKE card style) the ChatGPT icy panel (ui/panel.png, stretched only in its plain middle), the header in its violet pill, the sentence in snowy lilac letters, the gap as a gold bar
+function signDraw(E) {   // (2026-11-28, Michal's IN RHYTHM! / STROKE card style; drawn by hpui.drawSign since 2026-11-30) the ChatGPT icy panel (only its plain middle band stretches), the header in its violet pill, the sentence in snowy lilac letters, the gap as a gold bar
   const { THREE } = E, q = SIGN.q, r = SIGN.res; if (!q) return;
-  const W = 1024, cv = SIGN.cv || (SIGN.cv = document.createElement('canvas')), g = cv.getContext('2d'), maxW = 900;
-  const fill = r ? q.right : null, ok = r && r.ok;
-  const toks = []; const add = (t) => { for (const part of String(t).split(/(\([^)]*\))/)) { if (!part) continue; if (/^\(.*\)$/.test(part)) toks.push({ t: part, hint: 1 }); else for (const w of part.split(/(\s+)/)) if (w && !/^\s+$/.test(w)) toks.push({ t: w }); } };
-  add(q.before || ''); toks.push({ gap: 1 }); add(q.after || '');
-  let fs = 84, lines = [];
-  const hfs = (f) => Math.round(f * 0.6);
-  const width = (tk, f) => tk.gap ? (fill ? snowMeasure(g, fill, f) + f * 0.6 : f * 2.6) : snowMeasure(g, tk.t, tk.hint ? hfs(f) : f);
-  for (; fs >= 44; fs -= 4) { lines = [[]]; let x = 0; const sp = fs * 0.3;
-    for (const tk of toks) { const w = width(tk, fs); if (x > 0 && x + sp + w > maxW) { lines.push([]); x = 0; } lines[lines.length - 1].push({ tk, w }); x += (x > 0 ? sp : 0) + w; }
-    if (lines.length <= 3) break; }
-  const top = 112, lh = fs * 1.24, noteH = 60, H = Math.max(292, Math.round(top + lines.length * lh + noteH + 40));
-  cv.width = W; cv.height = H; SIGN.ar = W / H; g.clearRect(0, 0, W, H);
-  const pan = uiImg('panel');
-  g.save();
-  if (!(pan.naturalWidth && slice9(g, pan, 0, 0, W, H, [110, 0, 92, 0]))) { g.fillStyle = '#e4f0ff'; g.strokeStyle = '#7b3fe4'; g.lineWidth = 14; g.beginPath(); g.roundRect(10, 40, W - 20, H - 50, 44); g.fill(); g.stroke(); }
-  g.restore();
-  // the header in the pill: white letters, indigo outline
-  { const t = SIGN.who.toUpperCase(); let f = 44; while (f > 26 && snowMeasure(g, t, f) > 440) f -= 2; snowRun(g, t, 510 - snowMeasure(g, t, f) / 2, 49 + f * 0.36, f, PAL.white, { plain: 1, ol: 0.22 }); }
-  let y = top + lh * 0.78; const sp = fs * 0.3;
-  for (const ln of lines) { const tw = ln.reduce((t, it, i) => t + it.w + (i ? sp : 0), 0); let x = (W - tw) / 2;
-    for (const { tk, w } of ln) {
-      if (tk.gap) {
-        if (fill) { g.save(); g.beginPath(); g.roundRect(x, y - fs * 0.86, w, fs * 1.08, 22); g.fillStyle = '#2fbf6a'; g.fill(); g.lineWidth = 7; g.strokeStyle = '#0f3a2a'; g.stroke(); g.restore(); snowRun(g, fill, x + fs * 0.3, y - fs * 0.04, fs, PAL.white, { plain: 1, ol: 0.18 }); }
-        else { g.save(); const bh = Math.max(16, fs * 0.24), by = y - bh * 0.6; g.beginPath(); g.roundRect(x, by, w, bh, bh / 2); const gg = g.createLinearGradient(0, by, 0, by + bh); gg.addColorStop(0, '#fff6b8'); gg.addColorStop(0.5, '#ffd84a'); gg.addColorStop(1, '#f0a81e'); g.fillStyle = gg; g.fill(); g.lineWidth = 7; g.strokeStyle = '#24125e'; g.stroke(); g.restore(); } }
-      else if (tk.hint) snowRun(g, tk.t, x, y - fs * 0.12, hfs(fs), PAL.violet, { plain: 1, ol: 0.16 });
-      else snowRun(g, tk.t, x, y, fs, PAL.violet);
-      x += w + sp; }
-    y += lh; }
-  // the note under the sentence: dark violet, a white edge; green / red after the answer
-  { const t = !r ? 'Tap the right word' : ok ? 'Yes!' : `${r.timeout ? 'Too slow! ' : ''}The right word: ${q.right}`; g.save(); g.font = `400 40px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const ny = H - 40 - noteH / 2;
-    g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = 'rgba(255,255,255,.95)'; g.strokeText(t, W / 2, ny); g.fillStyle = !r ? '#4b25b8' : ok ? '#178a48' : '#c42a45'; g.fillText(t, W / 2, ny); g.restore(); }
+  const cv = SIGN.cv || (SIGN.cv = document.createElement('canvas')), { W, H } = drawSign(cv, SIGN.who, q, r, SNOW, 'Tap the right word'); SIGN.ar = W / H;
   if (SIGN.tex && (SIGN.tex.image.width !== W || SIGN.tw !== W || SIGN.th !== H)) { SIGN.tex.dispose(); SIGN.tex = null; }   // (a new size = a new texture: a GPU texture keeps its first size)
   if (!SIGN.tex) { const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; SIGN.tex = new THREE.CanvasTexture(c2); SIGN.tex.colorSpace = THREE.SRGBColorSpace; SIGN.tex.anisotropy = 4; SIGN.tw = W; SIGN.th = H; }
   SIGN.tex.image.getContext('2d').clearRect(0, 0, W, H); SIGN.tex.image.getContext('2d').drawImage(cv, 0, 0); SIGN.tex.needsUpdate = true; if (SIGN.m) { SIGN.m.material.map = SIGN.tex; SIGN.m.material.needsUpdate = true; }
@@ -1213,7 +1183,7 @@ function signPlace(E) {   // every frame: where the sign floats in the camera's 
   const m = SIGN.m; if (!m || !SIGN.on) return; const now = performance.now(), cam = E.camera, D = 10;
   const vh = 2 * D * Math.tan(cam.fov * Math.PI / 360), vw = vh * cam.aspect, land = cam.aspect > 1;
   let w = Math.min(vw * (land ? 0.62 : 0.94), vh * (land ? 0.36 : 0.27) * SIGN.ar), h = w / SIGN.ar;
-  const topPx = (land ? 64 : 86) / innerHeight, fy = Math.max(land ? 0.28 : 0.3, topPx + (h / vh) / 2 + 0.01);
+  const topPx = (land ? 14 : 62) / innerHeight, fy = topPx + (h / vh) / 2;   /* (2026-11-30, Michal: "move the tab of the questions more up": right under the Leave button on a phone (the score is hidden while asking), at the top on a wide screen) */
   const kin = Math.min(1, (now - SIGN.t0) / 420), e = 1 - Math.pow(1 - kin, 3), kout = SIGN.out ? Math.max(0, Math.min(1, (now - SIGN.out) / 380)) : 0;
   const d = D + (1 - e) * 34 + kout * 22, sway = Math.sin(now / 900) * 0.025;
   m.position.set(0, vh * (0.5 - fy) * d / D + kout * 3, -d); m.rotation.set(-0.08 * (1 - e) + sway * 0.4, sway, sway * 0.5); m.scale.set(w, h, 1);

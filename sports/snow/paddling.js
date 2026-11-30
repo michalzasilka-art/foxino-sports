@@ -6,7 +6,19 @@
 // crew's rhythm: every boat's speed AND how in time its paddlers are come from ONE number, its consistency (0..1).
 // P1 (this file now): the boats, the crews, the course and the race with a placeholder rule (steady consistency). P2: the questions, the timing
 // bar (green = the middle 50 % of the answer time) and the rival AI. P3+: polish.
-import { askRhythm, trickCardAfter as trickCard, signPlace, fxRoot } from './askfx.js?v=7';
+import { askRhythm, trickCardAfter as trickCard, signPlace, fxRoot } from './askfx.js?v=8';
+import { skinInstall, RIVER, setSnowText, PAL } from './hpui.js?v=4';   // (2026-11-30, Michal: "for the paddling do it in different style like river alaskan look salmon": the river text and score skin)
+// the river skin's extra parts: the rhythm bar in a cedar frame, the results card on a river-cream board
+const RIVER_CSS = `
+body.rvui .rBar{height:34px;border:4px solid #a8642f;border-radius:17px;background:#a8642f;box-shadow:0 0 0 3px #10313d,0 6px 0 3px #10313d,0 10px 18px rgba(8,30,40,.35);font:400 clamp(10px,2.9vw,15px)/26px 'Lilita One',sans-serif;letter-spacing:0;color:#fff;-webkit-text-stroke:4px #10313d;paint-order:stroke fill;text-shadow:none}
+body.rvui .rBar s{opacity:1;background:linear-gradient(180deg,#ffe48f,#f5a623 60%,#d9861a)} body.rvui .rBar s.g{background:linear-gradient(180deg,#8ff0b6,#2fb868 60%,#1f9152);border-left:3px solid #10313d;border-right:3px solid #10313d} body.rvui .rBar s.l{background:linear-gradient(180deg,#ffc2a3,#f36a45 60%,#cf4b2d)}
+body.rvui .rBar u{top:-7px;bottom:-7px;width:10px;margin-left:-5px;border-radius:5px;background:linear-gradient(180deg,#ffffff,#e6f7f7);box-shadow:0 0 0 3px #10313d,0 0 12px #fff}
+body.rvui .rBar.hit-green{box-shadow:0 0 0 3px #10313d,0 6px 0 3px #10313d,0 0 0 9px rgba(47,184,104,.55)} body.rvui .rBar.hit-bad{box-shadow:0 0 0 3px #10313d,0 6px 0 3px #10313d,0 0 0 9px rgba(226,70,95,.55)}
+body.rvui .pdRes{background:radial-gradient(circle,rgba(8,40,52,.62),rgba(8,40,52,.25) 70%)}
+body.rvui .pdRes .card{background:linear-gradient(180deg,#f7fcfa,#d8efe9);border:8px solid #a8642f;box-shadow:0 0 0 4px #10313d,0 10px 0 4px #10313d,0 20px 40px rgba(0,0,0,.35);color:#10313d}
+body.rvui .pdRes h3{line-height:0;margin-bottom:10px} body.rvui .pdRes h3 canvas{display:block;margin:0 auto}
+body.rvui .pdRes li{background:rgba(42,155,176,.14)} body.rvui .pdRes li.me{background:#ffe3d0;box-shadow:0 0 0 3px #f36a45} body.rvui .pdRes li b{color:#1d7f95} body.rvui .pdRes li em{color:#2c5a66}
+body.rvui .pdRes .st big{color:#ffb020;-webkit-text-stroke:1.5px #10313d}`;
 import { isMuted } from '/penalty/sound.js';
 const L = 300, LANE = 7, NB = 5;   // (the race length in metres, the lane width, the boats)
 // (P2) ten questions, one every 27 m; each has a 6-second rhythm bar, green from 1.5 s to 4.5 s. How an answer moves the crew's consistency:
@@ -302,6 +314,7 @@ export default {
   light: { sky: 'alpine-gold', skyYaw: 0.55, skyBase: 0.22, sunDir: [-0.55, 0.42, 0.5], sun: 0xfff0e0, sunI: 2.4, hemiSky: 0xdfe8ff, hemiGround: 0xb8b6dc, hemi: 0.95, rim: 0xffb27a, rimI: 0.9, exposure: 0.98, fog: [160, 620], fogColor: 0xeadcea, env: 0.5, flakes: 220, flakeA: 0.5 },   /* (v96: a snowy Christmas lake at golden dusk, light snowfall) */
   bestShown: (s) => `${s.toFixed(1)} s`,
   async build(E, prog) {
+    skinInstall(E, RIVER, RIVER_CSS);
     const { THREE } = E; S.hulls = {}; S.crews = {}; THREE_V = THREE.Vector3;
     S.vmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, flatShading: true });
     const wc = document.createElement('canvas'); wc.width = 64; wc.height = 128; const w = wc.getContext('2d'), gr = w.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); w.fillStyle = gr; w.beginPath(); w.moveTo(26, 0); w.lineTo(38, 0); w.lineTo(64, 128); w.lineTo(0, 128); w.closePath(); w.fill();
@@ -363,6 +376,7 @@ export default {
     const el = document.createElement('div'); el.className = 'pdRes';
     el.innerHTML = `<div class="card"><h3>RACE RESULTS</h3><ol>${order.map((B, i) => `<li class="${B === S.me ? 'me' : ''}"><b>${i + 1}${['st', 'nd', 'rd', 'th', 'th'][i]}</b><i style="background:#${B.T.hull.toString(16).padStart(6, '0')}"></i><span>${name(B)}</span><em>${B.eta.toFixed(1)} s</em></li>`).join('')}</ol>
       <div class="st"><big>${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</big>In rhythm: <b>${S.inR}</b> of ${QN} strokes</div></div>`;
+    { const h3 = el.querySelector('h3'); if (h3 && document.body.classList.contains('rvui')) setSnowText(h3, 'RACE RESULTS', Math.round(Math.min(40, innerWidth * 0.085, innerHeight * 0.075)), PAL.salmon); }
     document.body.appendChild(el); await E.wait(4.2); el.remove();
   },
   partySeed() { const q = new URLSearchParams(location.search); if (!/^(host|join)$/.test(q.get('mp') || '')) return null; const k = `${q.get('mps') || ''}|${q.get('mpr') || 0}|${q.get('mpi') || 0}`; let h = 2166136261; for (const ch of k) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; },
