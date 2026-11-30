@@ -126,63 +126,65 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .lang button:disabled:not(.on) { opacity: .55; }
 @media (max-width: 600px) { .lang { width: min(420px, 100%); gap: 8px; } .lang button b { font-size: 17px; } .lang button small { font-size: 11px; } }
 @media (min-width: 601px) and (max-height: 520px) { .lang button { padding: 5px 10px 4px; } .lang button small { display: none; } }
-/* ---------- the standings after every game (2026-11-30, podium.js): top half the podium in front of the maps of the sports played,
-   cut by 45° lines; bottom half the leaderboard (medal points of this visit). A wide screen puts them side by side. ---------- */
+/* ---------- the standings after every game (2026-11-30, podium.js; v2 the same night, Michal: "use phone as the main distribution device ...
+   make the score appear on the podium under the character and continue in the style of the podium no 2D tab other then the maps"):
+   one podium scene, phone portrait first: the maps of the sports played fill the screen (cut by 45° lines), the title and this game's result in
+   outlined lettering, the big podium with the three players on it, each one's name and medal points written on the front of their block,
+   the button in the podium's navy and gold. No white card anywhere. A wide screen: the words and the button left, the podium right. ---------- */
 #result.podon { display: block; padding: 0; overflow: hidden; background: #0b1430; }
 #result.podon > .rcard { display: none; }
-.pod { position: absolute; inset: 0; display: flex; flex-direction: column; }
-.pod-stage { position: relative; flex: 0 0 50%; overflow: hidden; }
+.pod { position: absolute; inset: 0; overflow: hidden; }
 .pod-bg { position: absolute; inset: 0; }
 .pod-sl { position: absolute; inset: 0; background-size: cover; background-repeat: no-repeat; animation: podFade .5s ease-out both; }
 .pod-lines { position: absolute; left: 0; top: 0; overflow: visible; }
 .pod-lines line { stroke: #fff; stroke-width: 7; stroke-linecap: round; filter: drop-shadow(0 0 5px rgba(11, 20, 48, .45)); }
-.pod-shade { position: absolute; inset: 0; background: linear-gradient(rgba(11, 20, 48, .6), rgba(11, 20, 48, 0) 32%, rgba(11, 20, 48, 0) 62%, rgba(11, 20, 48, .55)); }
-.pod-head { position: absolute; top: calc(10px + var(--st)); left: 0; right: 0; text-align: center; pointer-events: none; }
-.pod-head span { display: inline-block; padding: 4px 12px; border-radius: 8px; background: rgba(27, 31, 92, .78); font: 400 13px/1.2 'Lilita One', sans-serif; letter-spacing: 2px; }
-.pod-head b { display: block; margin-top: 4px; font: 400 clamp(22px, 6vw, 34px)/1.05 'Lilita One', sans-serif; letter-spacing: 1px; text-shadow: 0 3px 0 #1b1f5c, 0 0 18px rgba(11, 20, 48, .6); }
-.pod-base { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(94vw, 560px, calc((50vh - 92px) / .94)); aspect-ratio: 1200 / 523; }
-.pod-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .45)); }
-.pod-ch { position: absolute; height: 126%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; animation: podIn .55s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: var(--d, 0s); }
-.pod-ch img { height: 100%; width: auto; display: block; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }
-.pod-ch span { position: absolute; bottom: 100%; margin-bottom: 4px; white-space: nowrap; padding: 3px 9px; border-radius: 8px; background: rgba(27, 31, 92, .82); font: 400 clamp(11px, 2.6vw, 15px)/1.1 'Lilita One', sans-serif; letter-spacing: 1px; }
-.pod-ch.me span { background: var(--gold); color: #1b1f5c; }
-.pod-ch.p1 { left: 50%; bottom: 87%; }
-.pod-ch.p2 { left: 17.5%; bottom: 64%; height: 112%; }
-.pod-ch.p3 { left: 82.5%; bottom: 52%; height: 104%; }
+.pod-shade { position: absolute; inset: 0; background: linear-gradient(rgba(8, 14, 40, .78), rgba(8, 14, 40, .2) 26%, rgba(8, 14, 40, 0) 45%, rgba(8, 14, 40, .15) 70%, rgba(8, 14, 40, .7)); }
+.pod-words { position: absolute; left: 0; right: 0; top: calc(10px + var(--st)); padding: 0 max(14px, var(--sr)) 0 max(14px, var(--sl)); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none;
+  font-family: 'Lilita One', sans-serif; font-weight: 400; color: #fff; text-shadow: 0 3px 0 #0f1a52, 0 0 2px #0f1a52, 0 0 14px rgba(8, 14, 40, .7); -webkit-text-stroke: 1.2px #0f1a52; paint-order: stroke fill; }
+.pod-k { font-size: 13px; letter-spacing: 3px; color: #ffd95a; }
+.pod-t { font-size: clamp(28px, 8.4vw, 40px); line-height: 1; letter-spacing: 1px; }
+.pod-game, .pod-game * { font-family: 'Lilita One', sans-serif !important; font-weight: 400; }
+.pod-game { display: flex; flex-direction: column; align-items: center; gap: 0; margin-top: 2px; }
+.pod-game .kick { color: #ffd95a; font-size: 13px; letter-spacing: 2px; margin: 0; }
+.pod-game h2 { margin: 0; font-size: clamp(20px, 5.6vw, 26px); line-height: 1.1; color: #fff; }
+.pod-game h2 small { font-size: .62em; }
+.pod-game .vs { display: flex; justify-content: center; align-items: center; gap: 12px; }
+.pod-game .who { display: flex; flex-direction: column; align-items: center; }
+.pod-game .who b { font-size: 22px; line-height: 1; } .pod-game .who span { font-size: 11px; letter-spacing: 1px; color: #dfe4ff; } .pod-game .who.win b { color: #7dffa8; }
+.pod-game .line { margin: 0; font-size: 13px; color: #dfe4ff; letter-spacing: .5px; }
+.pod-rule { margin: 2px 0 0; font-size: 11px; letter-spacing: 1px; color: #dfe4ff; }
+/* the podium: as wide as the phone, standing on the bottom over the button */
+.pod-base { position: absolute; left: 50%; bottom: calc(84px + var(--sb)); transform: translateX(-50%); width: min(calc(100vw - 12px), 560px, calc((100vh - 84px - 150px - var(--sb) - var(--st)) / 1.25)); aspect-ratio: 1200 / 779; container-type: inline-size; }
+.pod-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .5)); }
+.pod-ch { position: absolute; transform: translateX(-50%); animation: podIn .55s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: var(--d, 0s); }
+.pod-ch img { height: 100%; width: auto; display: block; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .4)); }
+.pod-ch.p1 { left: 50%; bottom: 93.5%; height: 92%; }
+.pod-ch.p2 { left: 17%; bottom: 74.5%; height: 82%; }
+.pod-ch.p3 { left: 83%; bottom: 66.5%; height: 76%; }
+/* the writing on each block's front: the name, the medal points (in the block's metal), the medals, this game's points */
+.pod-face { position: absolute; transform: translateX(-50%); width: 28%; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1px; animation: podFade .5s both; animation-delay: calc(var(--d, 0s) + .25s); }
+.pod-face.p1 { left: 50%; top: 37%; } .pod-face.p2 { left: 17%; top: 51.5%; } .pod-face.p3 { left: 83%; top: 57.5%; }
+.pod-face .nm { max-width: 100%; font: 400 max(10px, 4.2cqw)/1.05 'Lilita One', sans-serif; color: #fff; overflow-wrap: anywhere; text-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
+.pod-face .you { font: 400 max(8px, 3cqw)/1 'Lilita One', sans-serif; letter-spacing: 2px; color: #0f1a52; background: linear-gradient(#ffe27a, #f0a81e); padding: 2px 7px; border-radius: 6px; margin-bottom: 2px; }
+.pod-face .pt { font: 400 max(20px, 12.5cqw)/.95 'Lilita One', sans-serif; margin-top: 3px; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .45)); }
+.pod-face.p1 .pt { background-image: linear-gradient(#fff3b0, #ffd24a 45%, #e09a10); }
+.pod-face.p2 .pt { background-image: linear-gradient(#ffffff, #d7dde8 45%, #9aa3b5); }
+.pod-face.p3 .pt { background-image: linear-gradient(#ffd2ac, #f0904e 45%, #b55a22); }
+.pod-face .pl { font: 400 max(7px, 2.6cqw)/1 'Lilita One', sans-serif; letter-spacing: 2px; color: #b9c2ff; }
+.pod-face .md { font-size: max(9px, 3.5cqw); white-space: nowrap; margin-top: 2px; }
+.pod-face .gain { font: 400 max(9px, 3.8cqw)/1 'Lilita One', sans-serif; color: #7dffa8; }
 @keyframes podIn { from { opacity: 0; transform: translate(-50%, 30px) scale(.6); } }
 @keyframes podFade { from { opacity: 0; } }
-.pod-board { position: relative; z-index: 2; flex: 1; min-height: 0; overflow-y: auto; margin-top: -16px; padding: 14px max(14px, var(--sr)) calc(12px + var(--sb)) max(14px, var(--sl));
-  background: #fff; color: var(--ink); border-radius: 24px 24px 0 0; box-shadow: 0 -8px 24px rgba(0, 0, 0, .35); display: flex; flex-direction: column; gap: 8px; }
-.pod-board > * { width: min(560px, 100%); margin-left: auto; margin-right: auto; }
-.pod-game { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.pod-game .kick { font-size: 12px; }
-.pod-game h2 { margin: 0; font: 400 clamp(20px, 5.4vw, 26px)/1.1 'Lilita One', sans-serif; color: var(--purple); }
-.pod-game h2 small { font-size: .6em; }
-.pod-game .vs { display: flex; justify-content: center; align-items: center; gap: 12px; }
-.pod-game .who { display: flex; flex-direction: column; align-items: center; min-width: 70px; }
-.pod-game .who b { font: 400 24px/1 'Lilita One', sans-serif; }
-.pod-game .who span { color: var(--ink2); font-size: 11px; font-weight: 900; }
-.pod-game .who.win b { color: #1fae54; }
-.pod-game .line { margin: 0; color: var(--ink2); font-size: 13px; }
-.pod-list { list-style: none; margin: 0 auto; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.pod-list li { display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 7px; border-radius: 14px; background: #f3effd; animation: podFade .4s both; }
-.pod-list li:nth-child(2) { animation-delay: .08s; } .pod-list li:nth-child(3) { animation-delay: .16s; }
-.pod-list li.me { background: #fff3c4; box-shadow: inset 0 0 0 3px var(--gold); }
-.pod-list .rk { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 400 18px/1 'Lilita One', sans-serif; color: #fff; background: #b7b0d4; text-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
-.pod-list .r1 .rk { background: linear-gradient(#ffe27a, #f0a81e); } .pod-list .r2 .rk { background: linear-gradient(#eef1f6, #a3abbd); } .pod-list .r3 .rk { background: linear-gradient(#f3b98a, #c46a30); }
-.pod-list .av { flex: none; width: 40px; height: 40px; object-fit: cover; object-position: 50% 0; border-radius: 12px; background: #e3dcfb; }
-.pod-list .nm { flex: 1; min-width: 0; font: 400 17px/1.1 'Lilita One', sans-serif; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pod-list .nm small { display: block; font: 900 10.5px/1.2 'Nunito', sans-serif; letter-spacing: 1px; color: var(--ink2); }
-.pod-list .md { display: flex; gap: 3px; font-size: 14px; white-space: nowrap; } .pod-list .md i { font-style: normal; }
-.pod-list em { font: 400 15px/1 'Lilita One', sans-serif; font-style: normal; color: #1fae54; }
-.pod-list strong { min-width: 34px; text-align: right; font: 400 26px/1 'Lilita One', sans-serif; color: var(--purple); }
-.pod-rule { margin: 0 auto; text-align: center; font-size: 11.5px; color: var(--ink2); }
-.pod-board .btns { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
-.pod-board > .line { margin: 0 auto; text-align: center; color: var(--ink2); }
-/* a wide screen: the podium on the left, the leaderboard on the right */
+/* the button: navy and gold, like the podium */
+.pod-act { position: absolute; left: 0; right: 0; bottom: calc(14px + var(--sb)); display: flex; justify-content: center; padding: 0 16px; }
+.pod-act .btns { display: flex; justify-content: center; gap: 10px; }
+.pod-act .big { background: linear-gradient(#26358c, #121c5a 60%, #0b1340); color: #ffd95a; box-shadow: inset 0 0 0 3px #f0b52a, inset 0 3px 0 4px rgba(255, 255, 255, .12), 0 5px 0 #070c2c, 0 10px 22px rgba(0, 0, 0, .45);
+  padding: 14px 30px; text-shadow: 0 2px 0 #070c2c; }
+.pod-act .big:active { transform: translateY(3px); box-shadow: inset 0 0 0 3px #f0b52a, 0 2px 0 #070c2c; }
+.pod-act .line { margin: 0; padding: 12px 18px; border-radius: 999px; font: 400 15px/1.2 'Lilita One', sans-serif; letter-spacing: .5px; color: #ffd95a; background: rgba(11, 19, 64, .8); box-shadow: inset 0 0 0 2px rgba(240, 181, 42, .7); text-align: center; }
+/* a wide screen (a tablet, a computer, a phone on its side): the words and the button on the left, the podium on the right */
 @media (min-aspect-ratio: 5/4) {
-  .pod { flex-direction: row; }
-  .pod-stage { flex: 0 0 56%; }
-  .pod-base { width: min(50vw, 620px, calc((100vh - 110px) / .94)); }
-  .pod-board { margin: 0 0 0 -16px; border-radius: 24px 0 0 24px; box-shadow: -8px 0 24px rgba(0, 0, 0, .35); justify-content: safe center; padding: calc(14px + var(--st)) max(16px, var(--sr)) calc(14px + var(--sb)) 20px; }
+  .pod-words { right: auto; width: 42%; top: 50%; transform: translateY(-62%); }
+  .pod-act { right: auto; width: 42%; bottom: auto; top: calc(50% + 70px); }
+  .pod-base { left: auto; right: 4%; transform: none; bottom: calc(8px + var(--sb)); width: min(54vw, 620px, calc((100vh - 40px - var(--sb) - var(--st)) / 1.25)); }
 }

@@ -55,14 +55,15 @@ export function renderPodium(host, o) {
   const name = { me: funName(o.myName || VISIT), friend: funName(o.fname || 'Friend'), rob: 'Rob', pix: 'Pix' };
   const rows = who.map((w, k) => ({ w, k, p: S.pts[w] || 0, m: S.med[w] || [0, 0, 0] })).sort((a, b) => b.p - a.p || b.m[0] - a.m[0] || b.m[1] - a.m[1] || a.k - b.k);
   const spot = ['p1', 'p2', 'p3'];   // (1st in the middle, 2nd on the left, 3rd on the right)
-  const chars = rows.map((x, i) => `<div class="pod-ch ${spot[i]}${x.w === 'me' ? ' me' : ''}" style="--d:${[0.25, 0.05, 0.15][i]}s"><img src="${ART}${PICS[x.w]}.webp?v=1" alt=""><span>${esc(x.w === 'me' ? 'YOU' : name[x.w])}</span></div>`).join('');
-  const list = rows.map((x, i) => `<li class="r${i + 1}${x.w === 'me' ? ' me' : ''}"><b class="rk">${i + 1}</b><img class="av" src="${ART}${PICS[x.w]}.webp?v=1" alt=""><span class="nm">${esc(name[x.w])}${x.w === 'me' ? '<small>YOU</small>' : x.w === 'friend' ? '<small>FRIEND</small>' : ''}</span>`
-    + `<span class="md">${x.m[0] ? `<i>🥇${x.m[0] > 1 ? '×' + x.m[0] : ''}</i>` : ''}${x.m[1] ? `<i>🥈${x.m[1] > 1 ? '×' + x.m[1] : ''}</i>` : ''}${x.m[2] ? `<i>🥉${x.m[2] > 1 ? '×' + x.m[2] : ''}</i>` : ''}</span>`
-    + `${!o.waiting && S.last[x.w] ? `<em>+${S.last[x.w]}</em>` : ''}<strong>${x.p}</strong></li>`).join('');
-  host.innerHTML = `<div class="pod"><div class="pod-stage"><div class="pod-bg"></div><div class="pod-shade"></div>
-    <div class="pod-head"><span>STANDINGS</span><b>${S.games === 1 ? 'AFTER 1 GAME' : `AFTER ${S.games} GAMES`}</b></div>
-    <div class="pod-base"><img class="pod-img" src="${ART}podium.webp?v=1" alt="">${chars}</div></div>
-    <div class="pod-board"><div class="pod-game">${o.game || ''}</div><ol class="pod-list">${list}</ol><p class="pod-rule">🥇 3 · 🥈 2 · 🥉 1 medal points · this visit only</p>${o.btns || ''}</div></div>`;
+  const chars = rows.map((x, i) => `<div class="pod-ch ${spot[i]}${x.w === 'me' ? ' me' : ''}" style="--d:${[0.25, 0.05, 0.15][i]}s"><img src="${ART}${PICS[x.w]}.webp?v=1" alt=""></div>`).join('');
+  // (v2) each player's name, medal points, medals and this game's points are written on the front of their own block
+  const md = (m) => `${m[0] ? `🥇${m[0] > 1 ? '×' + m[0] : ''} ` : ''}${m[1] ? `🥈${m[1] > 1 ? '×' + m[1] : ''} ` : ''}${m[2] ? `🥉${m[2] > 1 ? '×' + m[2] : ''}` : ''}`.trim();
+  const faces = rows.map((x, i) => `<div class="pod-face ${spot[i]}" style="--d:${[0.25, 0.05, 0.15][i]}s">${x.w === 'me' ? '<span class="you">YOU</span>' : ''}<span class="nm">${esc(name[x.w])}</span>`
+    + `<span class="pt">${x.p}</span><span class="pl">MEDAL POINTS</span>${md(x.m) || (!o.waiting && S.last[x.w]) ? `<span class="md">${md(x.m)}${!o.waiting && S.last[x.w] ? ` <b class="gain">+${S.last[x.w]}</b>` : ''}</span>` : ''}</div>`).join('');
+  host.innerHTML = `<div class="pod"><div class="pod-bg"></div><div class="pod-shade"></div>
+    <div class="pod-words"><span class="pod-k">STANDINGS</span><span class="pod-t">${S.games === 1 ? 'AFTER 1 GAME' : `AFTER ${S.games} GAMES`}</span><div class="pod-game">${o.game || ''}</div></div>
+    <div class="pod-base"><img class="pod-img" src="${ART}podium2.webp?v=1" alt="">${chars}${faces}</div>
+    <div class="pod-act">${o.btns || ''}</div></div>`;
   slices(host.querySelector('.pod-bg'));
   if (!host._ro) { host._ro = new ResizeObserver(() => { const bg = host.querySelector('.pod-bg'); if (bg) slices(bg); }); host._ro.observe(host.parentElement || host); }
 }
