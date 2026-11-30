@@ -25,8 +25,8 @@ const BIG = { k: 'big', id: 'big', s: 344, len: 12, lip: 4.6, w: 9, back: 5, T: 
 const RAIL = FEAT[1], KICKS = FEAT.filter((f) => f.k === 'kick'), RAILS = FEAT.filter((f) => f.k === 'rail');
 let PIPE_A = 136, PIPE_B = 216, STOP_Z = 446, COURSE_END = 458; const DECK = 3.0, GAP = 9.6;   /* (N2, night 27→28 Nov, Michal: "make u ram slimmer": decks 4.5 → 3 m) */   // (the halfpipe from / to; its decks; where the run stops; the friend's distance behind: the kicker's air, so they take off as you land)
 // (2026-11-25, the user: "time pressure: when the time runs out or you answer wrong, you fall, then get up, and you lose the streak · better streak =
-// more points and a bit faster · faster answering = more points") every question has a clock; a miss = a wipeout; the streak multiplies the points
-// and the speed; the quicker the answer, the bigger the speed bonus
+// more points and a bit faster · faster answering = more points") every question has a clock; a miss = a wipeout; the streak adds the most points
+// and the speed; the quicker the answer, a smaller bonus (the rule: see score() in run)
 const LIMIT = 4.7, FALL = 1.7;   /* (2026-11-26 night, the user: "decrease the time to answer in every discipline": 7 → 4.7 s, a third shorter) */
 const funHump = (u) => u < 1 || u > 11 ? 0 : u < 3 ? 0.05 * (1 - Math.cos(Math.PI * (u - 1) / 2)) : u <= 9 ? 0.1 : 0.05 * (1 + Math.cos(Math.PI * (u - 9) / 2));   // (N10: lane B's fun box, 12 m: up 0.1 m from 1–3 m, flat to 9 m, down by 11 m)
 const railH = (R, z) => R.h + (R.arch ? R.arch * Math.sin(Math.PI * Math.max(0, Math.min(1, (z - R.a) / (R.b - R.a)))) : 0) + (R.fun ? funHump((z - R.a) / (R.b - R.a) * 12) : 0);
@@ -860,18 +860,9 @@ let CARDN = 0;
 function trickCard(name, streak, oops = false, extra = '') { const c = fxRoot(); c.style.setProperty('--n', String(name).length);   /* (the comic font is wide: a long trick name is sized to fit the screen) */ c.className = ''; c.dataset.gen = String(++CARDN); void c.offsetWidth; c.innerHTML = `<b>${name}</b>${streak >= 2 ? `<i>🔥 ${streak} in a row</i>` : ''}${extra ? `<i class="x">${extra}</i>` : ''}`;
   c.classList.add('go'); if (oops) { c.classList.add('oops'); const gen = c.dataset.gen; setTimeout(() => { if (c.dataset.gen === gen) c.classList.add('out'); }, 2600); }   /* (R6: a WIPEOUT!/TOO SLOW! card fades by itself: no points follow it) */ else if (streak >= 9) c.classList.add('lv9'); else if (streak >= 6) c.classList.add('lv6'); else if (streak >= 3) c.classList.add('lv3');  const nb = c.querySelector('b'); if (nb && document.body.classList.contains('hpui')) trickName(nb, name, streak, oops); }
 // on landing: the trick's points count up over Foxino, then fly into the total at the top, which ticks up and bumps
-async function scoreFly(E, pts, at) { if (!(pts > 0)) return; while (S.fall > 0) await new Promise((r) => setTimeout(r, 120));   /* (2026-11-26: no score while he is down in a crash; never a +0) */
-  const c = fxRoot(), gen = c.dataset.gen; const v = at.clone().project(E.camera); let x = (v.x * 0.5 + 0.5) * innerWidth, y = (-v.y * 0.5 + 0.5) * innerHeight; x = Math.max(70, Math.min(innerWidth - 70, x)); y = Math.max(SIGN.on ? (SIGN.botPx || 0) + 58 : 150, 150, Math.min(innerHeight - 120, y));   /* (H33: never over the question's sign) */
-  if (S.a) {   // (S6, the N4 rule: a points pop-up never sits on Foxino: beside him (right, else left), level with his head)
-    const P = S.a.g.position, f = P.clone().project(E.camera), h = P.clone().setY(P.y + 1.9).project(E.camera), fx = (f.x * 0.5 + 0.5) * innerWidth, fy = (-f.y * 0.5 + 0.5) * innerHeight, hy = (-h.y * 0.5 + 0.5) * innerHeight, hw = Math.max(26, (fy - hy) * 0.42), bw = 64, bh = 30;
-    if (f.z < 1 && x + bw > fx - hw && x - bw < fx + hw && y + bh > hy - 12 && y - bh < fy + 8) { const R = fx + hw + bw + 6, L = fx - hw - bw - 6; if (R < innerWidth - 66) x = R; else if (L > 66) x = L; else y = Math.max(SIGN.on ? (SIGN.botPx || 0) + 58 : 150, hy - bh - 16); } }
-  const d = document.createElement('div'); d.className = 'scoreFly'; d.style.left = x + 'px'; d.style.top = y + 'px'; d.textContent = ''; document.body.appendChild(d);   // (2026-11-26: the old '+0' beat read like a broken score: it starts counting at once)
-  const t0 = performance.now(), up = 1100; let last = -1; S.shown = S.pts;   /* (2026-11-25, the user: "make the animation slower": the count-up 0.52 → 1.1 s, the flight 0.43 → 0.85 s, the total 0.45 → 0.8 s) */
-  await new Promise((res) => { const f = () => { const k = Math.min(1, (performance.now() - t0) / up), n = Math.round(pts * (1 - Math.pow(1 - k, 3))); if (SIGN.on && SIGN.botPx) { const yy = Math.max(parseFloat(d.style.top) || 0, SIGN.botPx + 58); d.style.top = Math.min(innerHeight - 110, yy) + 'px'; } if (document.body.classList.contains('hpui')) setSnowText(d, '+' + n, Math.round(Math.max(34, Math.min(52, innerWidth * 0.1)))); else d.textContent = '+' + n;   /* (N13: never under a question card that comes in while it counts) */ if ((n / 10 | 0) !== last) { last = n / 10 | 0; try { E.sfx.click && E.sfx.click(); } catch (e) {} } if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
-  await new Promise((r) => setTimeout(r, 450)); if (c.dataset.gen === gen) c.classList.add('out'); await new Promise((r) => setTimeout(r, 300));
-  const hb = document.getElementById('hudBig').getBoundingClientRect(), tx = hb.left + hb.width / 2, ty = hb.top + hb.height / 2, t1 = performance.now(), fly = 850;
-  await new Promise((res) => { const f = () => { const k = Math.min(1, (performance.now() - t1) / fly), e = k * k * (3 - 2 * k); d.style.left = (x + (tx - x) * e) + 'px'; d.style.top = (y + (ty - y) * e - Math.sin(Math.PI * k) * 60) + 'px'; d.style.transform = `translate(-50%,-50%) scale(${1 - 0.55 * e})`; if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
-  d.remove(); const from = S.pts, t2 = performance.now(), tick = 800; const hbEl = document.getElementById('hudBig'); hbEl.classList.remove('bump'); void hbEl.offsetWidth; hbEl.classList.add('bump'); try { E.sfx.star && E.sfx.star(); } catch (e) {}
+async function scoreFly(E, pts, at) { void at; if (!(pts > 0)) return; while (S.fall > 0) await new Promise((r) => setTimeout(r, 120));   /* (no score while he is down in a crash) */
+  // (2026-11-30, Michal: "show ONLY the total score. No +points pop-ups": the total on the plaque ticks up and bumps, nothing flies)
+  const from = S.pts, t2 = performance.now(), tick = 700; S.shown = from; const hbEl = document.getElementById('hudBig'); if (hbEl) { hbEl.classList.remove('bump'); void hbEl.offsetWidth; hbEl.classList.add('bump'); } try { E.sfx.star && E.sfx.star(); } catch (e) {}
   await new Promise((res) => { const f = () => { const k = Math.min(1, (performance.now() - t2) / tick); S.shown = from + pts * k; if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); S.shown = null; }
 const AIRS = { air: 1, kair: 1, bair: 1 };   // (the three kinds of air: pipe, kicker, big air)
 const kickH = (K, z) => K.lip * Math.pow(Math.max(0, Math.min(1, (z - K.s) / K.len)), 1.7);
@@ -1229,7 +1220,7 @@ export default {
   id: 'halfpipe', blurb: 'A kicker, a rail, the halfpipe and a HUGE big air. Right words make big tricks!',
   light: { sky: 'alpine-night', skyYaw: 0.1, skyBase: 0.3, skySpan: 1.0, sunDir: [0.3, 0.85, -0.35], sun: 0xf2f4ff, sunI: 2.3, hemiSky: 0x7f96ff, hemiGround: 0x34307a, hemi: 0.65, rim: 0x8fd6ff, rimI: 1.4, exposure: 1.05, fog: [60, 330], fogColor: 0x3a3f9a, env: 0.25, flakes: 500, flakeA: 0.8 },
   bestShown: (s) => `${s} points`, bestKey: 'halfpipe15',   // (S3: 15-question runs score more: their own best, not compared with the 12-question ones)
-  async build(E, prog) { hpuiInstall(E);   /* (2026-11-28: the new text and score look) */
+  async build(E, prog) { hpuiInstall(E); { const st = document.createElement('style'); st.textContent = '#combo{display:none!important}'; document.head.appendChild(st); }   /* (2026-11-30: only the total score on screen: no streak pill) */   /* (2026-11-28: the new text and score look) */
     const { THREE } = E;
     const [g, J] = await Promise.all([E.loadGLB('models/halfpipe.glb?v=1'), E.loadJSON('models/halfpipe.json?v=1')]);
     Object.assign(S, { L: COURSE_END, SL: Math.tan(J.slope * Math.PI / 180), R: 4.8, FLAT: 2.6, WALLV: 0.3 });   // (N2: the slimmer U-ramp: floor 9.2 → 5.2 m, walls R 5.6 → 4.8, ~21 m wide instead of 29)
@@ -1363,9 +1354,10 @@ export default {
     // motion toward the moment it is for (the lip, the end of the rail), timed so he gets there as the clock runs out; an answer = full speed
     const slowTo = (tKey) => Math.max(0.08, Math.min(0.6, tKey / LIMIT));
     const ladder = (r) => pickLv(TRICK_LV, E.combo - 1 + (r.grade === 'perfect' ? 1 : 0), 'air');   // (N7–N8: the streak's level, one of its three tricks at random)
-    // the points: the trick × the streak (×1.1 for every right answer in a row, up to ×2) + a speed bonus (up to 80 for an instant answer)
-    const score = (r, base) => { const mult = 1 + 0.1 * Math.min(10, Math.max(0, E.combo - 1)), fast = Math.round(80 * Math.max(0, 1 - (r.secs || LIMIT) / LIMIT));
-      return { pts: Math.round(base * mult) + fast, chip: [mult > 1.001 ? `×${mult.toFixed(1)}` : '', fast ? `+${fast} FAST` : ''].filter(Boolean).join(' · ') }; };
+    // the points (2026-11-30, Michal: "one clean, simple rule ... a bigger streak gives more points, answering faster a smaller bonus; show only the
+    // total"): a right answer = 100, +50 for every right answer in a row before it (up to +450), + up to 40 for a quick answer; a wrong one = 0.
+    // Nothing but the total is shown: no multiplier, no "+points", no chips.
+    const score = (r) => { const streak = Math.min(9, Math.max(0, E.combo - 1)), fast = Math.round(40 * Math.max(0, 1 - (r.secs || LIMIT) / LIMIT)); return { pts: 100 + 50 * streak + fast, chip: '' }; };
     // (2026-11-25, the user: "make the congratulation text remove": no PERFECT!/GREAT!/GOOD! pop-ups over Foxino any more; a soft flash, a small
     // shake and the sound only; the trick card (or WIPEOUT! / TOO SLOW!) still says what happened)
     const react = (r) => { try { if (r.ok) { E.flash('rgba(120,255,170,.35)'); E.shake(0.2); E.sfx.star && E.sfx.star(Math.min(3, E.combo)); } else { E.flash('rgba(255,80,100,.45)'); E.shake(0.45); E.sfx.thud && E.sfx.thud(); } } catch (e) {} };
@@ -1375,7 +1367,7 @@ export default {
       if (F.k === 'kick') {   // a kicker: the question on the run-in (slow motion up to the lip); a right word = a trick in the air; a miss = the trick, late, and a crash
         await E.until(() => S.phase === 'line' && S.s >= F.s + F.len - Math.max(4, S.v) * 1.25);
         const c0 = E.combo; S.asking = true; const r = await ask(F.name, slowTo((F.s + F.len - S.s) / Math.max(3, S.v)), over(F.s + F.len + 3.5, (F.lip || 1) + 3.2)); S.asking = false; S.hit++; let due = 0;
-        if (r.ok) { const T = ladder(r), sc = score(r, T[5]); giveTrick({ T, f0: 0.1, f1: 0.95 }, false, 'kair'); due = sc.pts; trickCard(T[0], E.combo, false, sc.chip); }
+        if (r.ok) { const T = ladder(r), sc = score(r, T[5]); giveTrick({ T, f0: 0.1, f1: 0.95 }, false, 'kair'); due = sc.pts; trickCard(T[0], 0, false, ''); }
         else { giveTrick(S.a.isClip ? { T: failTrick(c0), f0: 0.1, f1: 0.995, fail: true } : null, true, 'kair'); trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
         react(r); await E.until(() => S.phase === 'kair' && S.kick === F); await E.until(() => S.phase !== 'kair'); if (due) free(due);
       } else if (F.k === 'rail') {   // a rail or box: the question on it (sliding on in slow motion); a right word = a slide; a miss = a wobble, then off and down at the end
@@ -1383,7 +1375,7 @@ export default {
         await E.until(() => (S.phase === 'line' && S.s >= F.a - 1.4 - Math.max(4, S.v) * 1.25) || (S.phase === 'rail' && S.rail === F));
         S.asking = true; const r = await ask(F.name, slowTo(Math.max(0.3, (F.a - 1.4 - S.s) / Math.max(2, S.v))), over(F.a + 2.5, 2.8)); S.asking = false; S.hit++; let due = 0;
         const onIt = S.phase === 'rail' && S.rail === F;
-        if (r.ok) { const T = pickLv(RAIL_LV, E.combo - 1 + (r.grade === 'perfect' ? 1 : 0), 'rail'), sc = score(r, T[2]); S.rt = { T, z0: onIt ? S.s : null, rail: F }; due = sc.pts; trickCard(T[0], E.combo, false, sc.chip); }
+        if (r.ok) { const T = pickLv(RAIL_LV, E.combo - 1 + (r.grade === 'perfect' ? 1 : 0), 'rail'), sc = score(r, T[2]); S.rt = { T, z0: onIt ? S.s : null, rail: F }; due = sc.pts; trickCard(T[0], 0, false, ''); }
         else { S.wob = 1.3; S.railWob = true; S.railFall = true; trickCard(r.timeout ? 'TOO SLOW!' : 'WOBBLE!', 0, true); }
         react(r); await E.until(() => S.phase === 'rail' && S.rail === F); await E.until(() => S.phase !== 'rail'); if (due) free(due);
       } else if (F.k === 'pipe') {   // the U-ramp: a question while he rides up the wall to each of the 3 airs (slow motion, knees loading at the lip)
@@ -1392,7 +1384,7 @@ export default {
           const tKey = S.phase === 'cross' ? (1 - S.u) * (S.pr ? S.pr.Tc : 1.55) / (S.fall > 0 ? 0.55 : 1) : 0.3;
           const c0 = E.combo; S.asking = true; const r = await ask(`HALFPIPE AIR ${i + 1}`, slowTo(tKey), null, 0, () => pipeQ());   /* (no camera lean in the U-ramp: it would push him down behind the answer buttons) */ S.asking = false; S.hit++;
           const T = r.ok ? ladder(r) : S.a.isClip ? failTrick(c0) : OOPS;
-          if (r.ok) { const sc = score(r, T[5]); S.due = sc.pts; trickCard(T[0], E.combo, false, sc.chip); } else { S.due = 0; trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
+          if (r.ok) { const sc = score(r, T[5]); S.due = sc.pts; trickCard(T[0], 0, false, ''); } else { S.due = 0; trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
           if (S.phase === 'air' && S.pN > i) { S.trick = T; S.tw0 = Math.min(0.8, S.air / S.airT); S.spin = 0; S.flip = 0; } else S.nextTrick = T;
           react(r);
           await E.until(() => S.phase === 'air' && S.pN > i); await E.until(() => S.phase !== 'air'); if (S.due) free(S.due); S.due = 0;
@@ -1401,13 +1393,13 @@ export default {
       } else if (F.k === 'big') {   // the BIG AIR: question 1 on the run-in (slow motion to the lip), question 2 at the top of the flight (a slow float)
         await E.until(() => S.phase === 'line' && S.s >= BIG.s + BIG.len - Math.max(4, S.v) * 1.25); let due = 0, failed = false;
         { const c0 = E.combo; S.asking = true; const r = await ask(`${BIG.name || 'BIG AIR'} 1`, slowTo((BIG.s + BIG.len - S.s) / Math.max(3, S.v)), over(BIG.s + BIG.len + 6, (BIG.lip || 2) + 5)); S.asking = false; S.hit++;
-          if (r.ok) { const T = ladder(r), sc = score(r, T[5]); giveTrick({ T, f0: 0.1, f1: 0.46 }, false, 'bair'); due += sc.pts; trickCard(T[0], E.combo, false, sc.chip); }
+          if (r.ok) { const T = ladder(r), sc = score(r, T[5]); giveTrick({ T, f0: 0.1, f1: 0.46 }, false, 'bair'); due += sc.pts; trickCard(T[0], 0, false, ''); }
           else { failed = true; giveTrick(S.a.isClip ? { T: failTrick(c0), f0: 0.1, f1: 0.995, fail: true } : null, true, 'bair'); trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
           react(r); }
         await E.until(() => S.phase !== 'line' || S.s > BIG.s + BIG.len + 1);
         if (!failed) { await E.until(() => S.phase !== 'bair' || S.air / S.airT >= 0.52);
           if (S.phase === 'bair') { const c0 = E.combo; S.asking = true; const r = await ask(`${BIG.name || 'BIG AIR'} 2`, slowTo((0.93 - S.air / S.airT) * S.airT * 0.6), S.a.g.position.clone().add(new E.THREE.Vector3(0, 2.5, 7))); S.asking = false; S.hit++; const f = S.air / S.airT;
-            if (r.ok) { const T = ladder(r), sc = score(r, T[5]); S.airTr.push({ T, f0: f + 0.02, f1: 0.95 }); due += sc.pts; trickCard(T[0], E.combo, false, sc.chip); }
+            if (r.ok) { const T = ladder(r), sc = score(r, T[5]); S.airTr.push({ T, f0: f + 0.02, f1: 0.95 }); due += sc.pts; trickCard(T[0], 0, false, ''); }
             else { if (S.a.isClip) S.airTr.push({ T: failTrick(c0), f0: f + 0.02, f1: 0.995, fail: true }); S.bOops = true; trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
             react(r); } }
         else S.hit++;   /* (a crash on question 1: no second trick in that air) */
@@ -1417,6 +1409,7 @@ export default {
     S.fin = true;   // (R2: every section done: he rides out to the finish and stops, whatever came last)
     await chain; E.send({ p: 1, v: `${S.pts}` });
     await E.until(() => S.phase === 'stop');
+    { const tc = document.getElementById('trickCard'); if (tc) tc.classList.add('out'); }   /* (2026-11-30: the last trick's ribbon makes way for the total) */
     E.banner(`${S.pts}`, 'POINTS', 1800); { const bn = document.getElementById('banner'); if (bn) bn.classList.add('cm-lift'); }   /* (2026-11-26: the finish is clear: the points call-out sits high, over the sky, so his cheer shows) */ E.cine(true); E.shake(0.3);
     await E.wait(2.4); E.cine(false);
     E.finish({ score: S.pts, shown: `${S.pts}`, unit: 'points', better: 'high', line: `${QN} questions` });

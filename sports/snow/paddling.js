@@ -6,12 +6,12 @@
 // crew's rhythm: every boat's speed AND how in time its paddlers are come from ONE number, its consistency (0..1).
 // P1 (this file now): the boats, the crews, the course and the race with a placeholder rule (steady consistency). P2: the questions, the timing
 // bar (green = the middle 50 % of the answer time) and the rival AI. P3+: polish.
-import { askRhythm, trickCardAfter as trickCard, signPlace, fxRoot } from './askfx.js?v=8';
-import { skinInstall, RIVER, setSnowText, PAL } from './hpui.js?v=4';   // (2026-11-30, Michal: "for the paddling do it in different style like river alaskan look salmon": the river text and score skin)
+import { askRhythm, trickCardAfter as trickCard, signPlace, fxRoot } from './askfx.js?v=9';
+import { skinInstall, RIVER, setSnowText, PAL, uiReady } from './hpui.js?v=4';   // (2026-11-30, Michal: "for the paddling do it in different style like river alaskan look salmon": the river text and score skin)
 // the river skin's extra parts: the rhythm bar in a cedar frame, the results card on a river-cream board
 const RIVER_CSS = `
 body.rvui .rBar{height:34px;border:4px solid #a8642f;border-radius:17px;background:#a8642f;box-shadow:0 0 0 3px #10313d,0 6px 0 3px #10313d,0 10px 18px rgba(8,30,40,.35);font:400 clamp(10px,2.9vw,15px)/26px 'Lilita One',sans-serif;letter-spacing:0;color:#fff;-webkit-text-stroke:4px #10313d;paint-order:stroke fill;text-shadow:none}
-body.rvui .rBar s{opacity:1;background:linear-gradient(180deg,#ffe48f,#f5a623 60%,#d9861a)} body.rvui .rBar s.g{background:linear-gradient(180deg,#8ff0b6,#2fb868 60%,#1f9152);border-left:3px solid #10313d;border-right:3px solid #10313d} body.rvui .rBar s.l{background:linear-gradient(180deg,#ffc2a3,#f36a45 60%,#cf4b2d)}
+body.rvui .rBar s{opacity:1} body.rvui .rBar s.r{background:linear-gradient(180deg,#ff9aa6,#e2465f 60%,#b8293f)} body.rvui .rBar s.y{background:linear-gradient(180deg,#ffe48f,#f5a623 60%,#d9861a);border-left:3px solid #10313d} body.rvui .rBar s.g{background:linear-gradient(180deg,#8ff0b6,#2fb868 60%,#1f9152);border-left:3px solid #10313d} body.rvui .rBar s.y+s.r,body.rvui .rBar s.g+s.y{border-left:3px solid #10313d}
 body.rvui .rBar u{top:-7px;bottom:-7px;width:10px;margin-left:-5px;border-radius:5px;background:linear-gradient(180deg,#ffffff,#e6f7f7);box-shadow:0 0 0 3px #10313d,0 0 12px #fff}
 body.rvui .rBar.hit-green{box-shadow:0 0 0 3px #10313d,0 6px 0 3px #10313d,0 0 0 9px rgba(47,184,104,.55)} body.rvui .rBar.hit-bad{box-shadow:0 0 0 3px #10313d,0 6px 0 3px #10313d,0 0 0 9px rgba(226,70,95,.55)}
 body.rvui .pdRes{background:radial-gradient(circle,rgba(8,40,52,.62),rgba(8,40,52,.25) 70%)}
@@ -23,7 +23,9 @@ import { isMuted } from '/penalty/sound.js';
 const L = 300, LANE = 7, NB = 5;   // (the race length in metres, the lane width, the boats)
 // (P2) ten questions, one every 27 m; each has a 6-second rhythm bar, green from 1.5 s to 4.5 s. How an answer moves the crew's consistency:
 const QN = 10, T_ANS = 6, MARKS = Array.from({ length: QN }, (_, i) => 18 + i * 27);
-const GAIN = { green: 0.16, early: 0.03, late: 0.03, wrong: -0.14, timeout: -0.12 }, C0 = 0.45;
+// (2026-11-30, Michal: "Timing bar: 5 sections: RED 15% | YELLOW 20% | GREEN 30% | YELLOW 20% | RED 15%. Green gives the most speed, yellow medium,
+// red SLOWS the boat") the zones' effect on the crew's consistency (= its speed), plus a small push (or brake) right away (KICK, m/s)
+const GAIN = { green: 0.16, yelE: 0.07, yelL: 0.07, redE: -0.07, redL: -0.07, wrong: -0.14, timeout: -0.12 }, KICK = { green: 0.7, yelE: 0.3, yelL: 0.3, redE: -0.8, redL: -0.8, wrong: -0.6, timeout: -0.6 }, C0 = 0.45;
 // the rival crews' consistency along the race (their own progress u = 0..1; no rubber-banding: they never look at Foxino), tuned (pdsim.js) so
 // all-green answers usually win, mixed answers land mid-pack, careless ones are last: ROB-OTS the strong steady rival, BEAR CREW a fast starter
 // that fades, HARE FORCE steady, OWL STARS a slow starter with a late surge
@@ -37,10 +39,29 @@ const TEAMS = {
   hare: { name: 'HARE FORCE', hull: 0x2fbf6a, trim: 0xffffff, vest: 0xff5fa2, crew: 'hare', fur: 0xf4efe6, flag: ['#2fbf6a', '#ffffff'] },
   owl: { name: 'OWL STARS', hull: 0xffa21f, trim: 0x5a3a8a, vest: 0x36b5e0, crew: 'owl', fur: 0xdcc9a6, flag: ['#ffa21f', '#5a3a8a'] } };
 const ROWS = [2.3, 0.6, -1.1];   // (the paddlers' rows along the boat, front to back; two per row, left and right)
-const S = { boats: [], a: null, phase: 'menu', time: 0, done: 0, place: 0, pc: C0, streak: 0, inR: 0, rock: 0, uT: { value: 0 }, shot: 'chase', shotT: 0, crowd: null, crowdN: 0, paddle: null, me: null };
+const S = { boats: [], a: null, phase: 'menu', time: 0, done: 0, place: 0, pc: C0, streak: 0, inR: 0, rock: 0, uT: { value: 0 }, uB: { value: null }, uBW: { value: new Float32Array(120) }, uP: { value: null }, shot: 'chase', shotT: 0, crowd: null, crowdN: 0, paddle: null, me: null };
 export const _S = S;
 const laneX = (i) => (i - 2) * LANE;
 const hsh = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+// (2026-11-30) the waves: ONE function for the water's surface, the floats on it and the boats riding it (the GLSL and the JS give the same heights)
+const WAVE_GLSL = `float pdWave(vec2 p, float t) { return 0.10 * sin(p.x * 0.55 + t * 1.5) + 0.08 * sin(p.y * 0.38 - t * 1.15) + 0.05 * sin((p.x + p.y) * 1.05 + t * 2.2); }
+vec2 pdWaveD(vec2 p, float t) { float c3 = 0.0525 * cos((p.x + p.y) * 1.05 + t * 2.2); return vec2(0.055 * cos(p.x * 0.55 + t * 1.5) + c3, 0.0304 * cos(p.y * 0.38 - t * 1.15) + c3); }`;
+const wave = (x, z, t) => 0.10 * Math.sin(x * 0.55 + t * 1.5) + 0.08 * Math.sin(z * 0.38 - t * 1.15) + 0.05 * Math.sin((x + z) * 1.05 + t * 2.2);
+// a material for things floating on the lake: each instance (or, perVertex, each vertex: the ropes) is lifted by the wave at its spot
+function floatMat(mat, perVertex = false) { mat.onBeforeCompile = (sh) => { sh.uniforms.uT = S.uT; sh.vertexShader = 'uniform float uT;\n' + WAVE_GLSL + '\n' + sh.vertexShader.replace('#include <begin_vertex>', perVertex ? `#include <begin_vertex>
+  { vec4 wp = modelMatrix * vec4(position, 1.0); transformed.y += pdWave(wp.xz, uT); }` : `#include <begin_vertex>
+  #ifdef USE_INSTANCING
+  { vec4 ic = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); transformed.y += pdWave(ic.xz, uT) / max(instanceMatrix[1][1], 0.01); }
+  #endif`); }; mat.customProgramCacheKey = () => 'pdfloat' + (perVertex ? 'v' : 'i'); return mat; }
+// the hull's footprint for the dry-boat cut in the water shader: its half-width in 24 slices along the boat, measured at and just above the
+// waterline (a little inside, so the water still meets the hull's outside)
+function hullProf(THREE, B, mesh) { const i = S.boats.indexOf(B); if (i < 0 || i > 4) return; B.g.updateMatrixWorld(true);
+  const m = new THREE.Matrix4().copy(B.g.matrixWorld).invert().multiply(mesh.matrixWorld), pa = mesh.geometry.attributes.position, v = new THREE.Vector3(), pts = []; let z0 = 1e9, z1 = -1e9;
+  for (let k = 0; k < pa.count; k++) { v.fromBufferAttribute(pa, k).applyMatrix4(m); if (v.y < -0.03 || v.y > 0.3) continue; pts.push(v.x, v.z); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); }
+  if (pts.length < 20) return; const w = new Array(24).fill(0); for (let k = 0; k < pts.length; k += 2) { const b = Math.min(23, Math.floor((pts[k + 1] - z0) / (z1 - z0) * 24)); w[b] = Math.max(w[b], Math.abs(pts[k])); }
+  for (let b = 0; b < 24; b++) S.uBW.value[i * 24 + b] = Math.max(0, Math.min(w[b], w[Math.max(0, b - 1)] || w[b], w[Math.min(23, b + 1)] || w[b]) - 0.05);
+  B.pz0 = z0 + 0.15; B.pz1 = z1 - 0.15; }
+function hullProfCode(B) { const i = S.boats.indexOf(B); if (i < 0 || i > 4) return; for (let b = 0; b < 24; b++) { const u = (b + 0.5) / 24; S.uBW.value[i * 24 + b] = Math.max(0, 0.6 * Math.pow(Math.sin(Math.PI * u), 0.55) - 0.06); } B.pz0 = -5.5; B.pz1 = 5.5; }
 
 // ---- small geometry helpers: everything is built in code, flat-shaded, one vertex-coloured mesh per object --------------------------------
 function merge(THREE, parts) {   // parts: [geometry, colour, matrix?] → one non-indexed geometry with vertex colours
@@ -130,7 +151,7 @@ function padDress(E, kit) {
     B.kl0 = bs.getObjectByName('Boat_' + k); B.kl1 = bs.getObjectByName('Boat_' + k + '_LOD1'); const clips = Object.fromEntries(crew.animations.map((c) => [c.name, c])); B.kc = [];
     for (const sn of SEATS) { if (me && sn === 'L1') continue; const seat = bs.getObjectByName('Seat_' + sn); if (!seat) continue;
       const c = cloneSkinned(crew.scene); c.position.set(seat.position.x, 0, seat.position.z); if (sn === 'Drum') c.rotation.y = Math.PI; B.g.add(c); const l0 = [], l1 = [];
-      c.traverse((o) => { if (o.isSkinnedMesh) (/_LOD1$/.test(o.name) ? l1 : l0).push(o); if (o.isMesh) { o.castShadow = me && !/_LOD1$/.test(o.name) && o.isSkinnedMesh; o.userData.noCast = !o.castShadow; o.receiveShadow = true; } });
+      c.traverse((o) => { if (o.isSkinnedMesh) (/_LOD1$/.test(o.name) ? l1 : l0).push(o); if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; o.receiveShadow = true; } });   /* (2026-11-30: the crews cast no shadows: ~7k triangles saved for the lake's new detail; the hull and Foxino still do) */
       c.traverse((o) => { if (/^Mallet/.test(o.name)) o.visible = sn === 'Drum'; else if (/^Paddle/.test(o.name)) o.visible = sn !== 'Drum'; });   /* (a prop keyed to scale 0 is still drawn: hide the ones this seat never uses) */
       const mx = new THREE.AnimationMixer(c), clip = sn === 'Drum' ? clips.drum : sn[0] === 'L' ? clips.paddle_L : clips.paddle_R, act = mx.clipAction(clip); act.play();
       for (const m of l0) m.visible = me; for (const m of l1) m.visible = !me;   /* (the right level of detail from the first frame) */
@@ -161,7 +182,7 @@ function padDress(E, kit) {
         c.traverse((o) => { if (o.isSkinnedMesh) (/_LOD1$/.test(o.name) ? l1 : l0).push(o); if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; o.receiveShadow = true; } if (/^Mallet/.test(o.name)) o.visible = false; });
         for (const m of l1) m.visible = false; const mx = new THREE.AnimationMixer(c), clip = cl === 'paddle_L' ? clips.paddle_L : clips.paddle_R, act = mx.clipAction(clip); act.play();
         B.kc.push({ c, mx, act, cheer: clips.cheer ? mx.clipAction(clips.cheer) : null, drum: false, steer: cl === 'steer', dur: clip.duration, l0, l1, j: hsh(B.lane * 7 + nm.length, 9) * 2 - 1, cheering: false }); } }
-    if (B.kl0) B.kl0.visible = me; if (B.kl1) B.kl1.visible = !me; B.kit = true; }
+    if (B.kl0) B.kl0.visible = me; if (B.kl1) B.kl1.visible = !me; B.kit = true; if (B.kl0) hullProf(THREE, B, B.kl0); }
   padTrees(E, kit); S.a.g.position.set(0.42, 0.36, ROWS[0]);   /* (v97: seat L1, +X = his left: the side his paddle stroke reaches, so the blade is in the water outside the hull) */   // (Foxino sits on seat R1 of his boat: the boat's -X side, his paddle on that side as before)
   // the summer-lake kit: the race arches, the start pontoon and lane posts, the tents and team flags
   if (kit.SM_RaceArch) for (const A of S.archG || []) { const a = kit.SM_RaceArch.scene.clone(true); a.position.set(0, 0, A.z);
@@ -194,7 +215,8 @@ function padTrees(E, kit) {
   far.forEach(([x, y, z, s2], k) => im.setMatrixAt(k, m4.compose(p.set(x, y - 0.2, z), q.setFromAxisAngle(Y, k * 0.7), sc.set(3.4 * s2, 4.2 * s2, 3.4 * s2)))); im.computeBoundingSphere(); im.userData.noCast = true; E.scene.add(im);
   for (const o of S.treeIMs || []) if (o.parent) o.parent.remove(o);
 }
-function buoyLod(E) { if (!S.bChunks) return; const cz = E.camera.position.z; for (const c of S.bChunks) { const n = c.z > cz - 15 && c.z < cz + 40; c.near.visible = n; c.far.visible = !n; } }
+function buoyLod(E) { if (!S.bChunks) return; const cz = E.camera.position.z; for (const c of S.bChunks) { const n = c.z > cz - 15 && c.z < cz + 40; c.near.visible = n; c.far.visible = !n; for (const o of c.ex || []) o.visible = n; }
+  for (const c of S.rockChunks || []) c.o.visible = c.z > cz - 30 && c.z < cz + 80; }
 function padAnim(E, B, t, sync, slow) {   // every frame: the boat's and crew's level of detail, and each paddler's clip at the boat's stroke phase
   const d = E.camera.position.distanceTo(B.g.position), near = B === S.me ? d < 40 : B === S.friendB ? false : d < (S.shot === 'start' ? 0 : 6);   /* (only his own boat in full detail, the others when right beside the camera) */ if (B.kl0) B.kl0.visible = near; if (B.kl1) B.kl1.visible = !near;
   if (!near && slow) return;
@@ -224,22 +246,42 @@ function makeBoat(E, team, lane) {
   return { team, T, lane, x: laneX(lane), z: 0, v: 0, c: 0.6, ph: hsh(lane, 3), g: grp, pad, dr, sticks, flag, wake, fin: false, finT: 0, catch: 0 };
 }
 
-// the water: a faceted lake that moves (waves in the vertex shader, flat shading = sparkling facets); a big flat far plane under the fog
+// the water (2026-11-30, Michal: "no water inside the boat ... more detail: the water"): a fine patch that follows the race (the waves exact where
+// the boats are) over a coarse lake; every pixel gets its own wave normal (big swells + fine ripples near the camera), the dusk sky at grazing
+// angles, sun glints, pale crests, an icy rim along the shores; and inside each hull's footprint the water is not drawn at all (the boats ride
+// the same waves, see update), so the inside of every boat stays dry
+function waterMat(E, coarse) {
+  const { THREE } = E, mat = new THREE.MeshStandardMaterial({ color: 0x113560, roughness: 0.22, metalness: 0.0, envMapIntensity: 0.15 });
+  mat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, { uT: S.uT, uB: S.uB, uBW: S.uBW, uP: S.uP });
+    sh.vertexShader = 'uniform float uT;\n' + WAVE_GLSL + '\n' + sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWq;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec4 wq = modelMatrix * vec4(position, 1.0); transformed.y += pdWave(wq.xz, uT); vWq = wq.xyz;`);
+    sh.fragmentShader = 'uniform float uT;\nuniform vec4 uB[5];\nuniform float uBW[120];\nuniform vec4 uP;\nvarying vec3 vWq;\n' + WAVE_GLSL + '\n' + sh.fragmentShader
+      .replace('void main() {', `void main() {
+        ${coarse ? 'if (vWq.x > uP.x && vWq.x < uP.y && vWq.z > uP.z && vWq.z < uP.w) discard;' : ''}
+        for (int i = 0; i < 5; i++) { vec2 d = vWq.xz - uB[i].xy; if (d.y > uB[i].z && d.y < uB[i].w) { int k = int(clamp(floor((d.y - uB[i].z) / (uB[i].w - uB[i].z) * 24.0), 0.0, 23.0)); if (abs(d.x) < uBW[i * 24 + k]) discard; } }
+        vec3 pdN = vec3(0.0, 1.0, 0.0);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { float dist = length(cameraPosition - vWq); vec2 g = pdWaveD(vWq.xz, uT), p = vWq.xz; float fade = 1.0 - smoothstep(8.0, 40.0, dist);
+          g += fade * 0.16 * (0.05 * cos(dot(p, vec2(2.3, 1.1)) + uT * 2.4 + 1.7 * sin(p.y * 0.21)) * vec2(2.3, 1.1) + 0.035 * cos(dot(p, vec2(-1.3, 3.1)) - uT * 2.9 + 1.3 * sin(p.x * 0.37)) * vec2(-1.3, 3.1) + 0.022 * cos(dot(p, vec2(5.1, -4.3)) + uT * 4.1) * vec2(5.1, -4.3));
+          pdN = normalize(vec3(-g.x, 1.0, -g.y)); normal = normalize((viewMatrix * vec4(pdN, 0.0)).xyz); }`)
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        { vec3 V = normalize(cameraPosition - vWq); float dist = length(cameraPosition - vWq), fr = pow(1.0 - clamp(dot(V, pdN), 0.0, 1.0), 4.0);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.70, 0.76, 0.92), fr * 0.5);
+          vec3 Ls = normalize(vec3(-0.55, 0.42, 0.5)); float sp = pow(max(dot(reflect(-V, pdN), Ls), 0.0), 320.0); gl_FragColor.rgb += vec3(1.0, 0.84, 0.6) * sp * 1.1 * (1.0 - smoothstep(40.0, 170.0, dist));
+          float h = pdWave(vWq.xz, uT); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.86, 0.92, 1.0), smoothstep(0.16, 0.23, h) * 0.16);
+          float ax = abs(vWq.x), ice = smoothstep(38.5, 43.0, ax); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.80, 0.88, 0.96), ice * 0.8);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.95, 0.98, 1.0), (1.0 - smoothstep(0.0, 0.35, abs(ax - 38.6 - 0.25 * sin(vWq.z * 0.4 + uT)))) * 0.55); }`); };
+  mat.customProgramCacheKey = () => 'pdwater' + (coarse ? 'c' : 'f'); return mat;
+}
 function makeWater(E) {
-  const { THREE } = E, mat = new THREE.MeshStandardMaterial({ color: 0x113560, roughness: 0.25, metalness: 0.0, envMapIntensity: 0.15 });   /* (v96: open, cold, dark-blue winter water) */
-  mat.onBeforeCompile = (sh) => { sh.uniforms.uT = S.uT; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-    vec4 wq = modelMatrix * vec4(position, 1.0);
-    transformed.y += 0.10 * sin(wq.x * 0.55 + uT * 1.5) + 0.08 * sin(wq.z * 0.38 - uT * 1.15) + 0.05 * sin((wq.x + wq.z) * 1.05 + uT * 2.2);
-    vWq = wq.xyz;`).replace('#include <common>', '#include <common>\nvarying vec3 vWq;');
-    // (v97: cold water: a deep blue, the dusk sky only at grazing angles (fresnel), fine ripples glinting)
-    sh.fragmentShader = 'uniform float uT;\nvarying vec3 vWq;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
-      { vec3 V = normalize(cameraPosition - vWq); float rip = sin(vWq.x * 3.7 + uT * 2.1) * sin(vWq.z * 2.9 - uT * 1.7) + 0.6 * sin((vWq.x - vWq.z) * 6.3 + uT * 3.0);
-        float fr = pow(1.0 - clamp(V.y + 0.04 * rip, 0.0, 1.0), 5.0); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.62, 0.74, 0.92), fr * 0.4);
-        float gl = smoothstep(1.25, 1.55, rip) * (1.0 - smoothstep(30.0, 110.0, length(cameraPosition - vWq))); gl_FragColor.rgb += vec3(0.55, 0.62, 0.75) * gl * 0.35; }`); };
-  const g = new THREE.PlaneGeometry(130, 520, 18, 72); g.rotateX(-Math.PI / 2); g.translate(0, 0, L / 2 + 20);
-  const w = new THREE.Mesh(g, mat); w.receiveShadow = true; E.scene.add(w);
+  const { THREE } = E; S.uB.value = Array.from({ length: 5 }, () => new THREE.Vector4(0, 0, 0, 0)); S.uP.value = new THREE.Vector4(0, 0, 0, 0);
+  const g = new THREE.PlaneGeometry(130, 520, 14, 60); g.rotateX(-Math.PI / 2); g.translate(0, 0, L / 2 + 20);
+  const w = new THREE.Mesh(g, waterMat(E, true)); w.receiveShadow = true; E.scene.add(w);
+  const fg = new THREE.PlaneGeometry(52, 100, 34, 44); fg.rotateX(-Math.PI / 2); S.wfine = new THREE.Mesh(fg, waterMat(E, false)); S.wfine.receiveShadow = true; S.wfine.frustumCulled = false; E.scene.add(S.wfine); waterFollow();
   const far = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshStandardMaterial({ color: 0x24527c, roughness: 0.25 })); far.rotation.x = -Math.PI / 2; far.position.set(0, -0.25, L / 2); E.scene.add(far);
 }
+function waterFollow() { if (!S.wfine) return; const z = Math.round(((S.me ? S.me.z : 0) + 20) / 2.5) * 2.5; S.wfine.position.set(0, 0, z); if (S.uP.value) S.uP.value.set(-25.6, 25.6, z - 49.6, z + 49.6);
+  S.boats.forEach((B, i) => { if (i < 5) S.uB.value[i].set(B.x, B.z, B.pz0 ?? 0, B.pz1 ?? 0); }); }
 
 // the shores: green hills either side with a sandy edge, trees (round leafy ones and pines), a grandstand of fans by the finish, tents, flags
 function makeShores(E) {
@@ -278,15 +320,58 @@ function makeShores(E) {
   S.shoreH = h;
 }
 
+// (2026-11-30, Michal: "more detail: ... the lane floats") each lane line is a real rope with a string of little floats on it, between the round
+// buoys, all riding the waves; only in the 30 m pieces near the camera (the far ones are too thin to see)
+let ROPE = null;
+function laneRopes(E, z0) {
+  const { THREE } = E; if (!ROPE) { ROPE = { rm: floatMat(new THREE.MeshStandardMaterial({ color: 0xf1ede2, roughness: 0.85, side: THREE.DoubleSide }), true), fm: floatMat(new THREE.MeshStandardMaterial({ roughness: 0.4 })),
+    fg: new THREE.CylinderGeometry(0.1, 0.1, 0.36, 7, 1).rotateX(Math.PI / 2) }; }
+  const P = [], I = [], zs = []; for (let z = Math.max(-1, z0); z <= Math.min(L + 4, z0 + 30) + 1e-6; z += 1.5) zs.push(z); if (zs.length < 2) return [];
+  for (let k = 0; k <= NB; k++) { const x = laneX(k) - LANE / 2, base = P.length / 3;
+    for (const z of zs) P.push(x - 0.035, 0.05, z, x + 0.035, 0.05, z, x, 0.085, z, x, 0.015, z);   // (two crossed strips: a rope seen from any angle)
+    for (let j = 0; j < zs.length - 1; j++) { const a = base + j * 4, b = a + 4; I.push(a, b, a + 1, a + 1, b, b + 1, a + 2, b + 2, a + 3, a + 3, b + 2, b + 3); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+  const rope = new THREE.Mesh(g, ROPE.rm); rope.userData.noCast = true; rope.frustumCulled = false; E.scene.add(rope);
+  const fl = []; for (let k = 0; k <= NB; k++) for (let z = z0 + 1.1; z < z0 + 30 && z <= L + 3; z += 2.25) if (((z - 0.0) % 9 + 9) % 9 > 0.8 && ((z) % 9 + 9) % 9 < 8.2) fl.push([laneX(k) - LANE / 2, z, k]);
+  const im = new THREE.InstancedMesh(ROPE.fg, ROPE.fm, Math.max(1, fl.length)), m = new THREE.Matrix4(), C = new THREE.Color(); im.count = fl.length;
+  fl.forEach(([x, z], i) => { m.makeTranslation(x, 0.06, z); im.setMatrixAt(i, m); im.setColorAt(i, C.set([0xff4d4d, 0xffffff, 0x2f9bd6, 0xffffff][Math.round(z / 2.25) % 4])); });
+  im.computeBoundingSphere(); im.userData.noCast = true; E.scene.add(im); return [rope, im];
+}
+// (2026-11-30) more detail on the shores: snowy boulders along the water's edge (smooth, a few dozen triangles, near the camera only), frozen reed
+// clumps (crossed quads), and ice floes drifting outside the lanes (riding the waves)
+function reedTex(THREE) { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d');
+  for (let i = 0; i < 26; i++) { const x = 10 + hsh(i, 1) * 108, h = 50 + hsh(i, 2) * 70, lean = (hsh(i, 3) - 0.5) * 26; g.strokeStyle = ['#c9a66b', '#b8925a', '#d9bc85', '#a88550'][i % 4]; g.lineWidth = 2 + hsh(i, 4) * 2; g.beginPath(); g.moveTo(x, 128); g.quadraticCurveTo(x + lean * 0.3, 128 - h * 0.6, x + lean, 128 - h); g.stroke();
+    if (i % 3 === 0) { g.fillStyle = '#8a6438'; g.beginPath(); g.ellipse(x + lean, 128 - h + 6, 3, 9, 0, 0, 7); g.fill(); } g.fillStyle = '#f6f9ff'; g.beginPath(); g.arc(x + lean, 128 - h, 2.4, 0, 7); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function makeShoreDetail(E) {
+  const { THREE } = E, h = S.shoreH, m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3(), C = new THREE.Color(); if (!h) return;
+  // boulders: one smooth lumpy rock shape, snow on its top (vertex colours), in 60 m pieces shown only near the camera
+  const rg = new THREE.SphereGeometry(1, 9, 6), ra = rg.attributes.position, col = []; for (let i = 0; i < ra.count; i++) { const x = ra.getX(i), y = ra.getY(i), z = ra.getZ(i), n = 1 + 0.18 * Math.sin(x * 3.1 + z * 2.3) + 0.12 * Math.sin(y * 4.7 + x * 1.7); ra.setXYZ(i, x * n, y * n * 0.72, z * n); const snow = y > 0.25 ? 1 : y > 0.05 ? (y - 0.05) / 0.2 : 0; C.setHex(0x7d8798).lerp(new THREE.Color(0xf4f8ff), snow); col.push(C.r, C.g, C.b); }
+  rg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); rg.computeVertexNormals(); const rm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }); S.rockChunks = [];
+  for (let z0 = -60; z0 < L + 80; z0 += 60) { const list = []; for (let k = 0; k < 14; k++) { const sd = k % 2 ? 1 : -1, z = z0 + hsh(z0, k) * 60, x = sd * (41.5 + hsh(k, z0) * 5); if (sd > 0 && z > L - 70 && z < L + 40) continue; list.push([x, z, 0.5 + hsh(z, k) * 1.1]); }
+    const im = new THREE.InstancedMesh(rg, rm, list.length); list.forEach(([x, z, s2], i) => { q.setFromEuler(e.set(0, hsh(x, z) * 6.3, 0)); im.setMatrixAt(i, m.compose(p.set(x, Math.max(-0.2, h(x, z)) - 0.15 * s2, z), q, sc.set(s2 * 1.3, s2, s2))); });
+    im.computeBoundingSphere(); im.receiveShadow = true; im.userData.noCast = true; E.scene.add(im); S.rockChunks.push({ z: z0 + 30, o: im }); }
+  // frozen reeds along both edges
+  const qg = new THREE.PlaneGeometry(1.4, 1.4), q2 = qg.clone().rotateY(Math.PI / 2), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([...qg.attributes.position.array, ...q2.attributes.position.array], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([...qg.attributes.uv.array, ...q2.attributes.uv.array], 2)); geo.setIndex([0, 2, 1, 2, 3, 1, 4, 6, 5, 6, 7, 5]); geo.translate(0, 0.7, 0); geo.computeVertexNormals();
+  const reeds = []; for (let i = 0; i < 260; i++) { const sd = i % 2 ? 1 : -1, z = -40 + hsh(i, 11) * (L + 80), x = sd * (40.5 + hsh(i, 12) * 4); if (sd > 0 && z > L - 70 && z < L + 40) continue; reeds.push([x, z, 0.7 + hsh(i, 13) * 0.6]); }
+  const ri = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ map: reedTex(THREE), alphaTest: 0.5, side: THREE.DoubleSide }), reeds.length); reeds.forEach(([x, z, s2], i) => ri.setMatrixAt(i, m.compose(p.set(x, Math.max(-0.1, h(x, z)) - 0.05, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.3), sc.set(s2, s2, s2))));
+  ri.computeBoundingSphere(); ri.userData.noCast = true; E.scene.add(ri);
+  // ice floes: flat white plates drifting outside the lanes
+  const fg = new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), fa = fg.attributes.position; for (let i = 1; i < fa.count; i++) { const k = 0.75 + 0.35 * hsh(i, 5); fa.setX(i, fa.getX(i) * k); fa.setZ(i, fa.getZ(i) * k); }
+  const floes = []; for (let i = 0; i < 90; i++) { const sd = i % 2 ? 1 : -1; floes.push([sd * (21.5 + hsh(i, 21) * 15), -20 + hsh(i, 22) * (L + 60), 0.5 + hsh(i, 23) * 1.4]); }
+  const fi = new THREE.InstancedMesh(fg, floatMat(new THREE.MeshStandardMaterial({ color: 0xeaf3fb, roughness: 0.55 })), floes.length); floes.forEach(([x, z, s2], i) => fi.setMatrixAt(i, m.compose(p.set(x, 0.04, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), i), sc.set(s2 * 1.3, 1, s2))));
+  fi.computeBoundingSphere(); fi.receiveShadow = true; fi.userData.noCast = true; E.scene.add(fi);
+}
+
 // the lanes: lines of floating buoys between the lanes (a bigger yellow one every 50 m), the start pontoon, the start and finish arches
 function makeLanes(E) {
   const { THREE } = E, list = [];
   for (let k = 0; k <= NB; k++) { const x = laneX(k) - LANE / 2; for (let z = 0; z <= L + 4; z += 9) list.push([x, z, z % 54 === 0 ? 1 : 0, k]); }
   // (v96) round regatta buoys on the lane lines, in 30 m chunks: smooth spheres near the camera, tiny 8-triangle ones far down the course (buoyLod)
-  const geo = new THREE.IcosahedronGeometry(0.28, 0), gN = new THREE.SphereGeometry(0.28, 10, 6), gF = new THREE.SphereGeometry(0.28, 4, 2), bm = new THREE.MeshStandardMaterial({ roughness: 0.35 }), C = new THREE.Color(), m = new THREE.Matrix4(); S.bChunks = [];
+  const geo = new THREE.IcosahedronGeometry(0.28, 0), gN = new THREE.SphereGeometry(0.28, 10, 6), gF = new THREE.SphereGeometry(0.28, 4, 2), bm = floatMat(new THREE.MeshStandardMaterial({ roughness: 0.35 })), C = new THREE.Color(), m = new THREE.Matrix4(); S.bChunks = [];
   for (let z0 = -10; z0 <= L + 10; z0 += 30) { const sub = list.map((it, i) => [it, i]).filter(([it]) => it[1] >= z0 && it[1] < z0 + 30); if (!sub.length) continue; const ims = [gN, gF].map((gg) => { const im = new THREE.InstancedMesh(gg, bm, sub.length);
       sub.forEach(([[x, z, big], i], k) => { const s = big ? 1.9 : 1; m.compose(new THREE.Vector3(x, 0.08, z), new THREE.Quaternion(), new THREE.Vector3(s, s * 0.9, s)); im.setMatrixAt(k, m); im.setColorAt(k, C.set(big ? 0xffd23f : (i % 2 ? 0xff4d4d : 0xffffff))); }); im.computeBoundingSphere(); im.userData.noCast = true; E.scene.add(im); return im; });
-    S.bChunks.push({ z: z0 + 15, near: ims[0], far: ims[1] }); ims[1].visible = false; }
+    S.bChunks.push({ z: z0 + 15, near: ims[0], far: ims[1], ex: laneRopes(E, z0) }); ims[1].visible = false; }
   S.buoys = { im: S.bChunks.length ? S.bChunks[0].near : null, list };
   // the start pontoon: a long wooden walkway across the lanes behind the boats, lane numbers on posts
   const wood = new THREE.MeshStandardMaterial({ color: 0xa8774a, roughness: 0.9, flatShading: true });
@@ -298,7 +383,7 @@ function makeLanes(E) {
     const b2 = new THREE.Mesh(b.geometry, mt); b2.position.set(0, h + 0.4, z + 0.02); ag.add(b2); return b; };   // (readable from both sides: the finish camera looks back through it)
   arch(-14, 'DRAGON BOAT RACE', '#7b3fd1', 6.2); S.finArch = arch(L, 'FINISH', '#e8304a', 6.4);
   // the finish line itself: a row of red buoys across the lanes
-  const fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.28, 8, 5), new THREE.MeshStandardMaterial({ color: 0xff2d55, roughness: 0.35 }), 24); for (let i = 0; i < 24; i++) { m.compose(new THREE.Vector3(-LANE * NB / 2 + i * LANE * NB / 23, 0.08, L), new THREE.Quaternion(), new THREE.Vector3(1.3, 1.3, 1.3)); fl.setMatrixAt(i, m); } fl.userData.noCast = true; fl.castShadow = false; E.scene.add(fl);
+  const fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.28, 8, 5), floatMat(new THREE.MeshStandardMaterial({ color: 0xff2d55, roughness: 0.35 })), 24); for (let i = 0; i < 24; i++) { m.compose(new THREE.Vector3(-LANE * NB / 2 + i * LANE * NB / 23, 0.08, L), new THREE.Quaternion(), new THREE.Vector3(1.3, 1.3, 1.3)); fl.setMatrixAt(i, m); } fl.userData.noCast = true; fl.castShadow = false; E.scene.add(fl);
 }
 
 export default {
@@ -309,7 +394,7 @@ export default {
     for (const z of [-14, L]) { const posts = []; for (let x = -19; x <= 19.01; x += 4.75) posts.push(V3(x, 9.9, z - 1.3)); X.lights(posts, { sag: 0.35, per: 5, size: 0.16, glow: 1.2 }); }
     const T = (S.tents || []).map(([t, x, z]) => [x, z]); for (const sd of [-1, 1]) { const row = T.filter(([x]) => Math.sign(x) === sd).sort((a2, b2) => a2[1] - b2[1]);
       for (let i = 0; i < row.length - 1; i++) { const [x1, z1] = row[i], [x2, z2] = row[i + 1]; if (Math.abs(z2 - z1) > 20) continue; X.lights([V3(x1, hgt(x1, z1) + 3.1, z1), V3(x2, hgt(x2, z2) + 3.1, z2)], { sag: 0.5, per: 6, size: 0.15, glow: 1.1 }); } }
-    [[-41, -20, 'XmasTree_Big', 1.4], [41, -18, 'XmasTree_Small', 1.8], [-40, L + 22, 'XmasTree_Big', 1.3], [40, L - 30, 'XmasTree_Small', 1.8], [-38.5, -8, 'Snowman', 1], [38.5, L + 6, 'Snowman', 1]].forEach(([x, z, n, sc], i) => X.put(n, V3(x, hgt(x, z), z), i, sc));
+    [[-41, -20, 'XmasTree_Big', 1.4], [41, -18, 'XmasTree_Small', 1.8], [-40, L + 22, 'XmasTree_Big', 1.3], [40, L - 30, 'XmasTree_Small', 1.8], [-38.5, -8, 'Snowman', 1], [38.5, L + 6, 'Snowman', 1]].forEach(([x, z, n, sc], i) => { const o = X.put(n, V3(x, hgt(x, z), z), i, sc); if (o) o.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.userData.noCast = true; } }); });   /* (2026-11-30: no shadows from the decorations: their triangles go to the lake's detail) */
   },
   light: { sky: 'alpine-gold', skyYaw: 0.55, skyBase: 0.22, sunDir: [-0.55, 0.42, 0.5], sun: 0xfff0e0, sunI: 2.4, hemiSky: 0xdfe8ff, hemiGround: 0xb8b6dc, hemi: 0.95, rim: 0xffb27a, rimI: 0.9, exposure: 0.98, fog: [160, 620], fogColor: 0xeadcea, env: 0.5, flakes: 220, flakeA: 0.5 },   /* (v96: a snowy Christmas lake at golden dusk, light snowfall) */
   bestShown: (s) => `${s.toFixed(1)} s`,
@@ -318,12 +403,14 @@ export default {
     const { THREE } = E; S.hulls = {}; S.crews = {}; THREE_V = THREE.Vector3;
     S.vmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, flatShading: true });
     const wc = document.createElement('canvas'); wc.width = 64; wc.height = 128; const w = wc.getContext('2d'), gr = w.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); w.fillStyle = gr; w.beginPath(); w.moveTo(26, 0); w.lineTo(38, 0); w.lineTo(64, 128); w.lineTo(0, 128); w.closePath(); w.fill();
-    const wt = new THREE.CanvasTexture(wc); S.wakeMat = new THREE.MeshBasicMaterial({ map: wt, transparent: true, depthWrite: false, opacity: 0.55 }); S.wakeGeo = new THREE.PlaneGeometry(1.8, 5); S.wakeGeo.translate(0, -2.5, 0);
-    makeWater(E); prog(25, 'Filling the lake…'); makeShores(E); makeLanes(E); prog(45, 'Painting the dragons…');
+    const wt = new THREE.CanvasTexture(wc); S.wakeMat = new THREE.MeshBasicMaterial({ map: wt, transparent: true, depthWrite: false, opacity: 0.55 }); S.wakeGeo = new THREE.PlaneGeometry(1.8, 5, 2, 10); S.wakeGeo.translate(0, -2.5, 0);
+    S.wakeMat.onBeforeCompile = (sh) => { sh.uniforms.uT = S.uT; sh.vertexShader = 'uniform float uT;\n' + WAVE_GLSL + '\n' + sh.vertexShader.replace('#include <project_vertex>', `vec4 wpos = modelMatrix * vec4(transformed, 1.0); wpos.y = pdWave(wpos.xz, uT) + 0.035; vec4 mvPosition = viewMatrix * wpos; gl_Position = projectionMatrix * mvPosition;`); };   /* (2026-11-30: the wake lies on the waves, never a flat slab poking out of a trough) */
+    S.wakeMat.customProgramCacheKey = () => 'pdwake';
+    makeWater(E); prog(25, 'Filling the lake…'); makeShores(E); makeLanes(E); makeShoreDetail(E); prog(45, 'Painting the dragons…');
     await E.addMountains(-240, 0x9db7d6);
     // the boats: Foxino's purple boat in the middle lane; in a party the friend's orange boat beside it; the rival crews in the other lanes
     const party = /[?&]party=1/.test(location.search), rivals = ['rob', 'bear', 'hare', 'owl'], order = party ? ['bear', 'friend', 'fox', 'rob', 'hare'] : ['bear', 'rob', 'fox', 'hare', 'owl'];
-    S.boats = order.map((team, i) => makeBoat(E, team, i)); S.me = S.boats[2]; S.friendB = party ? S.boats[1] : null; void rivals;
+    S.boats = order.map((team, i) => makeBoat(E, team, i)); S.boats.forEach(hullProfCode); S.me = S.boats[2]; S.friendB = party ? S.boats[1] : null; void rivals;
     prog(60, 'Waxing the paddles…');
     // Foxino himself paddles at the front left of his boat (the code crew member there steps out); his paddle follows his hands
     S.a = await E.makeActor({ kit: { shirt: '#ff8a1a', trim: '#7b3fd1', shorts: '#4a2a8c', socks: '#4a2a8c', boots: '#ffc23a' }, gear: 'none' });
@@ -332,7 +419,10 @@ export default {
     S.paddle = new THREE.Group(); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), new THREE.MeshStandardMaterial({ color: 0xd8b47a, roughness: 0.7 })); sh.position.y = -0.5; const bl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.46, 0.22), new THREE.MeshStandardMaterial({ color: 0xffc23a, roughness: 0.6 })); bl.position.y = -1.0; S.paddle.add(sh, bl); S.paddle.userData.sh = sh; S.paddle.userData.bl = bl; sh.castShadow = bl.castShadow = true; E.scene.add(S.paddle);
     E.groundAt = () => 0.6; E.drawDist = 400;
     this.reset(E);
-    padKit(E).then((kit) => padDress(E, kit)).catch((e) => console.warn('paddling kit', e));   // (N19–N22: the lanes' boats, crews and lake kit replace the code ones)
+    // (2026-11-30, Michal: "Load the boat BEFORE the race starts ... so nothing pops in") the lanes' boats, crews and lake kit, and the river UI
+    // pictures, all loaded here, behind the loading screen
+    prog(75, 'Launching the boats…'); try { padDress(E, await padKit(E)); } catch (e) { console.warn('paddling kit', e); }
+    prog(92, 'Tying the lane ropes…'); try { await uiReady(['panel', 'tab', 'score', ...Object.values(RIVER.words)], RIVER); } catch (e) {}
   },
   reset(E) { S.pc = C0; S.streak = 0; S.inR = 0; S.rock = 0; S.time = 0; S.clock = 0; S.done = 0; S.place = 0; S.phase = 'menu'; S.shot = 'start'; S.shotT = 0; S.boats.forEach((B) => Object.assign(B, { z: 0, v: 0, c: 0.6, fin: false, finT: 0, place: 0 })); E.snapCam(); },
   menu() { S.phase = 'menu'; },
@@ -360,11 +450,12 @@ export default {
   },
   // an answer → the crew's consistency + the feedback: in the green = the crew locks into the drum; too fast / too late = no rhythm; wrong = out of time
   rhythm(E, r) {
-    const z = r.ok ? r.zone : r.timeout ? 'timeout' : 'wrong', dc = GAIN[z]; S.pc = Math.max(0.1, Math.min(1, S.pc + dc)); const B = S.me, at = new E.THREE.Vector3(B.x, 1.2, B.z + 4);
+    const z = r.ok ? r.zone : r.timeout ? 'timeout' : 'wrong', dc = GAIN[z] ?? 0; S.pc = Math.max(0.1, Math.min(1, S.pc + dc)); const B = S.me, at = new E.THREE.Vector3(B.x, 1.2, B.z + 4); B.v = Math.max(0.6, B.v + (KICK[z] ?? 0));
     if (z === 'green') { S.streak++; S.inR++; trickCard('IN RHYTHM!', S.streak, 'good'); E.flash('rgba(120,255,170,.28)'); E.spray.emit(at, 18, 0, 2.6, 0, 1.6, 0.1); this.drum(1.3, 0); }
     else { S.streak = 0;
-      if (z === 'early') trickCard('TOO FAST!', 0, 'meh', 'wait for the green');
-      else if (z === 'late') trickCard('TOO LATE!', 0, 'meh', 'tap in the green');
+      if (z === 'yelE') trickCard('TOO FAST!', 0, 'meh', 'aim for the green');
+      else if (z === 'yelL') trickCard('TOO LATE!', 0, 'meh', 'aim for the green');
+      else if (z === 'redE' || z === 'redL') { trickCard(z === 'redE' ? 'WAY TOO FAST!' : 'WAY TOO LATE!', 0, 'oops', 'the boat slows down'); E.flash('rgba(255,80,100,.3)'); S.rock = 0.5; }
       else { trickCard(z === 'timeout' ? 'TOO SLOW!' : 'OUT OF TIME!', 0, 'oops'); E.flash('rgba(255,80,100,.35)'); E.shake(0.3); S.rock = z === 'timeout' ? 0.6 : 1;
         for (const sd of [-1, 1]) for (let k = 0; k < 4; k++) E.spray.emit(new E.THREE.Vector3(B.x + sd * 1.1, 0.3, B.z + 3 - k * 1.8), 24, sd * 2.2, 3.4, 0, 2.2, 0.17);   /* (a big messy splash: paddles hitting the water out of time) */ try { E.sfx.thud && E.sfx.thud(); } catch (e) {} } }
     E.send({ p: Math.min(1, B.z / L), v: E.fmtTime(S.time), c: S.pc });
@@ -382,8 +473,8 @@ export default {
   partySeed() { const q = new URLSearchParams(location.search); if (!/^(host|join)$/.test(q.get('mp') || '')) return null; const k = `${q.get('mps') || ''}|${q.get('mpr') || 0}|${q.get('mpi') || 0}`; let h = 2166136261; for (const ch of k) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; },
   // (tests) ?pbot=good|mixed|bad answers by itself at a chosen moment on the bar
   botAnswer(q, i) { const m = /[?&]pbot=(\w+)/.exec(location.search); if (!m || !window.MPBOT) return;
-    const P = { good: 'GGGGGGGGGG', mixed: 'GEGWGLGGEW', bad: 'WTEWWLTWEW', fast: 'EEEEEEEEEE' }[m[1]] || 'GGGGGGGGGG', z = P[i % P.length];
-    if (z === 'T') return; const ms = { G: 2800, E: 700, L: 5100, W: 2500 }[z] || 2800;
+    const P = { good: 'GGGGGGGGGG', mixed: 'GEGWGLRGQE', bad: 'WTRWWQTWRW', fast: 'RRRRRRRRRR' }[m[1]] || 'GGGGGGGGGG', z = P[i % P.length];
+    if (z === 'T') return; const ms = { G: 2900, E: 1500, L: 4500, R: 500, Q: 5500, W: 2500 }[z] || 2900;   /* (G green, E/L yellow early/late, R/Q red early/late, W wrong, T timeout) */
     setTimeout(() => { const cq = window.MPBOT.q(); if (cq) window.MPBOT.answer(z === 'W' ? (cq.correct + 1) % cq.n : cq.correct); }, ms); },
   // the drum: Foxino's drummer beats each stroke; tight and steady when the crew is in rhythm, late, uneven and softer when it is not
   drum(vol = 1, late = 0) {
@@ -406,8 +497,11 @@ export default {
       } else { B.v = 0; }
       // the strokes: the crew's rhythm comes from its consistency: faster strokes, and the lower it is the more out of time the paddlers are
       const rate = S.phase === 'menu' || S.phase === 'start' ? 0.18 : B.fin ? 0.25 : 0.55 + 0.9 * B.c, ph0 = B.ph; B.ph += rate * dt; if (window.__pdPh != null) B.ph = window.__pdPh;   /* (test hook: a fixed stroke phase, for frame-by-frame stroke sheets) */
-      const sync = 1 - B.c, bob = 0.06 * Math.sin(t * 1.7 + B.lane), pitch = 0.02 * Math.sin(B.ph * Math.PI * 2) + 0.012 * Math.sin(t * 1.1 + B.lane);
-      const rk = B === S.me ? S.rock : 0; B.g.position.set(B.x, bob, B.z); B.g.rotation.set(-pitch, 0, 0.018 * Math.sin(t * 1.3 + B.lane * 2) + 0.09 * rk * Math.sin(t * 11));
+      // (2026-11-30) the boat rides the same waves as the water: its height from four points under it, its pitch and roll from their slopes (so the
+      // water never climbs over the sides; inside, it is cut away anyway)
+      const sync = 1 - B.c, hb = wave(B.x, B.z + 4, t), hs = wave(B.x, B.z - 4, t), hl = wave(B.x - 0.6, B.z, t), hr = wave(B.x + 0.6, B.z, t);
+      const pitch = Math.atan2(hb - hs, 8) + 0.012 * Math.sin(B.ph * Math.PI * 2), roll = 0.5 * Math.atan2(hr - hl, 1.2);
+      const rk = B === S.me ? S.rock : 0; B.g.position.set(B.x, (hb + hs + hl + hr) / 4 + 0.012 * Math.sin(B.ph * Math.PI * 4), B.z); B.g.rotation.set(-pitch, 0, roll + 0.09 * rk * Math.sin(t * 11));
       if (B === S.me && S.phase === 'race' && Math.floor(B.ph * 2) !== Math.floor(ph0 * 2)) this.drum(Math.floor(B.ph * 2) % 2 ? 0.45 + 0.2 * B.c : 0.7 + 0.3 * B.c, (1 - B.c) * 0.14 * Math.random());   // (two beats a stroke)
       if (B.kit) padAnim(E, B, t, sync, (S.fr = (S.fr || 0) + 1) % 2 === 0); else for (const P of B.pad) { const a = (B.ph + P.j * sync * 0.42) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
         P.body.rotation.x = 0.22 + 0.22 * c; P.arms.rotation.x = 0.75 * c - 0.1; P.arms.rotation.z = P.sd * -0.18 * Math.max(0, s); }
@@ -422,7 +516,7 @@ export default {
     if (S.crowd) { const m = S.cm || (S.cm = new E.THREE.Matrix4()), q = S.cq || (S.cq = new E.THREE.Quaternion().setFromEuler(new E.THREE.Euler(0, -Math.PI / 2, 0))), v3 = S.cv || (S.cv = new E.THREE.Vector3()), one = S.c1 || (S.c1 = new E.THREE.Vector3(1, 1, 1)), near = S.boats.some((b) => b.z > L - 60);
       if (near || (S.crowdT = (S.crowdT || 0) + rdt) > 0.2) { S.crowdT = 0; S.fans.forEach(([x, y, z], k) => { m.compose(v3.set(x, y + (near ? Math.max(0, Math.sin(t * 9 + k)) * 0.25 : 0), z), q, one); S.crowd.setMatrixAt(k, m); }); S.crowd.instanceMatrix.needsUpdate = true; } }
     E.hud(E.fmtTime(S.phase === 'done' ? S.me.finT : S.time), S.phase === 'menu' || S.phase === 'start' ? 'PADDLING' : `PADDLING · ${ahead}${['ST', 'ND', 'RD', 'TH', 'TH'][ahead - 1]} PLACE`);
-    buoyLod(E); E.progress(Math.min(1, S.me.z / L)); if (S.phase === 'race') E.send({ p: Math.min(1, S.me.z / L), v: E.fmtTime(S.time), c: S.pc });
+    buoyLod(E); waterFollow(); E.progress(Math.min(1, S.me.z / L)); if (S.phase === 'race') E.send({ p: Math.min(1, S.me.z / L), v: E.fmtTime(S.time), c: S.pc });
     this.camera(E, rdt);
   },
   // Foxino sitting, paddling on the boat's left: he leans forward to reach (the catch), pulls back, lifts the paddle out and swings it forward

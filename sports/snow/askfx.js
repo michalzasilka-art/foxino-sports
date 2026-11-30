@@ -76,7 +76,7 @@ body.tabs .blabel span{height:100%;box-sizing:border-box;min-height:60px;display
 body.tabs .blabel.long span{font-size:clamp(15px,4vw,22px)} body.tabs .blabel.on.wrong{opacity:.3}
 @media (min-aspect-ratio:1/1){body.tabs #labels{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px)} body.tabs .blabel{max-width:210px} body.tabs .blabel span{min-height:48px;font-size:clamp(17px,3.2vw,26px)}}
 .rBar{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 128px);height:30px;z-index:5;pointer-events:none;display:flex;border-radius:15px;overflow:hidden;border:3px solid #2a1e5c;box-shadow:0 4px 0 #140d33;font:400 clamp(11px,3vw,14px)/24px 'Lilita One',sans-serif;letter-spacing:.5px;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.4)}
-.rBar s{flex:1 1 25%;text-decoration:none;text-align:center;background:#ff8f6b;opacity:.85} .rBar s.g{flex:2 1 50%;background:#2fbf6a;opacity:1} .rBar s.l{background:#ffb020}
+.rBar s{text-decoration:none;text-align:center;overflow:hidden;white-space:nowrap} .rBar s.r{flex:0 0 15%;background:#e8455b} .rBar s.y{flex:0 0 20%;background:#ffc23a} .rBar s.g{flex:0 0 30%;background:#2fbf6a}
 .rBar u{position:absolute;top:-4px;bottom:-4px;left:0;width:6px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #2a1e5c,0 0 10px #fff;animation:rB var(--t) linear forwards}
 .rBar.done u{animation-play-state:paused} .rBar.hit-green{box-shadow:0 4px 0 #140d33,0 0 0 4px rgba(47,191,106,.6)} .rBar.hit-bad{box-shadow:0 4px 0 #140d33,0 0 0 4px rgba(232,69,107,.6)}
 @keyframes rB{from{left:0}to{left:100%}}
@@ -104,15 +104,16 @@ export function trickCard(name, streak = 0, kind = 'good', extra = '') { const c
 
 // the card right after a question: it waits until the question has closed (the sign and the buttons are gone), then shows for its full time
 export function trickCardAfter(...a) { const go = () => (document.body.classList.contains('asking') ? requestAnimationFrame(go) : trickCard(...a)); go(); }
-// a question with the rhythm bar: T seconds; returns the answer plus where on the bar it came: 'early' | 'green' | 'late' | 'timeout'
+// a question with the rhythm bar: T seconds; returns the answer plus where on the bar it came (2026-11-30, Michal: 5 sections, RED 15% | YELLOW 20% |
+// GREEN 30% | YELLOW 20% | RED 15%): 'redE' | 'yelE' | 'green' | 'yelL' | 'redL' | 'timeout'
 export async function askRhythm(E, opts, T = 6) {
   fxRoot(); let to = null; const bar = document.createElement('div'); bar.className = 'rBar'; bar.style.setProperty('--t', T + 's');
-  bar.innerHTML = '<s>FAST</s><s class="g">IN RHYTHM</s><s class="l">LATE</s><u></u>';
+  bar.innerHTML = '<s class="r"></s><s class="y">FAST</s><s class="g">IN RHYTHM</s><s class="y">LATE</s><s class="r"></s><u></u>';
   const prev = opts.onQ; opts.tabs = true; opts.onQ = (q) => { signShow(E, opts.who || '', q); document.body.appendChild(bar); if (prev) prev(q); };
   const t0 = performance.now();
   const r = await Promise.race([E.ask(opts), new Promise((res) => { to = setTimeout(() => res({ ok: false, timeout: true, grade: 'bad', secs: T }), T * 1000); })]);
   clearTimeout(to); const secs = r.timeout ? T : (performance.now() - t0) / 1000, u = secs / T;
-  const zone = r.timeout ? 'timeout' : u < 0.25 ? 'early' : u <= 0.75 ? 'green' : 'late';
+  const zone = r.timeout ? 'timeout' : u < 0.15 ? 'redE' : u < 0.35 ? 'yelE' : u <= 0.65 ? 'green' : u <= 0.85 ? 'yelL' : 'redL';
   bar.classList.add('done', zone === 'green' && r.ok ? 'hit-green' : 'hit-bad'); const mk = bar.querySelector('u'); if (mk) { mk.style.animation = 'none'; mk.style.left = `${Math.min(100, u * 100)}%`; }
   setTimeout(() => bar.remove(), r.ok ? 700 : 1400);
   signAnswer(E, r); if (r.timeout) { E.cancelAsk(); E.combo = 0; }
