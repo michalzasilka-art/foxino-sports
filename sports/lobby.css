@@ -142,7 +142,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pod-game .line { margin: 0; font-size: 13px; color: #dfe4ff; letter-spacing: .5px; }
 .pod-rule { margin: 2px 0 0; font-size: 11px; letter-spacing: 1px; color: #dfe4ff; }
 /* the podium: as wide as the phone, standing on the bottom over the button */
-.pod-base { position: absolute; left: 50%; bottom: calc(84px + var(--sb)); transform: translateX(-50%); width: min(calc(100vw - 12px), 560px, calc((100vh - 84px - 150px - var(--sb) - var(--st)) / 1.25)); aspect-ratio: 1200 / 779; container-type: inline-size; }
+.pod-base { position: absolute; left: 50%; bottom: calc(84px + var(--sb)); transform: translateX(-50%); width: min(calc(100vw - 12px), var(--maxw, 560px), calc((100vh - 84px - 150px - var(--sb) - var(--st)) / var(--fit, 1.25))); aspect-ratio: var(--ar, 1200 / 779); container-type: inline-size; }
 .pod-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .5)); }
 .pod-ch { position: absolute; transform: translateX(-50%); animation: podIn .55s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: var(--d, 0s); }
 .pod-ch img { height: 100%; width: auto; display: block; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .4)); }
@@ -174,9 +174,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (min-aspect-ratio: 5/4) {
   .pod-words { right: auto; width: 42%; top: 50%; transform: translateY(-62%); }
   .pod-act { right: auto; width: 42%; bottom: auto; top: calc(50% + 70px); }
-  .pod-base { left: auto; right: 4%; transform: none; bottom: calc(8px + var(--sb)); width: min(54vw, 620px, calc((100vh - 40px - var(--sb) - var(--st)) / 1.25)); }
+  .pod-base { left: auto; right: 4%; transform: none; bottom: calc(8px + var(--sb)); width: min(54vw, var(--maxw, 620px), calc((100vh - 40px - var(--sb) - var(--st)) / var(--fit, 1.25))); }
+  .pod.n1 .pod-base { right: 15%; }
 }
 
 /* (podium v3) the players as 3D models: one transparent canvas over the podium; their 2D pictures hide once the models are in */
 .pod-3d { position: absolute; left: 0; top: 0; pointer-events: none; }
 .pod.has3d .pod-ch { visibility: hidden; }
+/* (2026-11-30, Michal: "when there are only 1 player in a game make there only one space in the podium and thats for you so no positions ...
+   for 2 players only 2 places") solo: one plain gold block, bigger writing; a friend: a 2 and 1 podium. The spots are set from podium.js (LAY) */
+.pod.n1 .pod-face .nm { font-size: max(13px, 7cqw); } .pod.n1 .pod-face .you { font-size: max(9px, 4.6cqw); padding: 3px 10px; }
+.pod.n1 .pod-face .pt { font-size: max(30px, 21cqw); } .pod.n1 .pod-face .pl { font-size: max(9px, 4.2cqw); } .pod.n1 .pod-face .md { font-size: max(12px, 5.6cqw); } .pod.n1 .pod-face .gain { font-size: max(12px, 6cqw); }
+.pod.n2 .pod-face .nm { font-size: max(11px, 4.6cqw); }

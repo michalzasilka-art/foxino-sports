@@ -9,10 +9,9 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 const DIR = new URLSearchParams(location.search).get('pod3ddir') || 'art/podium/3d/';   // (tests: ?pod3ddir=/_local/pod3dtest/ with stand-in models)
 // the models per player, and their height on the podium in "Foxino units" (Michal: "make the rob bigger")
 export const CAST = { me: { f: 'foxino', h: 1 }, friend: { f: 'stela', h: 1 }, rob: { f: 'rob', h: 1.25 }, pix: { f: 'pix', h: 1.02 }, stela: { f: 'stela', h: 1 }, gummy: { f: 'gummy', h: 1.18 } };
-const SPOT = { p1: { x: 0.5, top: 0.065, k: 1, yaw: 0 }, p2: { x: 0.17, top: 0.255, k: 0.95, yaw: 0.32 }, p3: { x: 0.83, top: 0.335, k: 0.91, yaw: -0.32 } };   // (the block tops on the podium picture, as in lobby.css)
 const cache = {}, loader = new GLTFLoader();   // (the winter cast files have 1K textures, no mesh compression: no decoder needed)
 const load = (f) => cache[f] || (cache[f] = loader.loadAsync(`${DIR}${f}.glb?v=1`).catch(() => null));
-let R = null, scene = null, cam = null, raf = 0, P = [], host = null, last = 0;
+let R = null, scene = null, cam = null, raf = 0, P = [], host = null, last = 0, LY = null;   // (LY: the podium layout from podium.js: 1 block solo, 2 with a friend)
 
 function setup() {
   if (R) return; R = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(2, devicePixelRatio || 1));
@@ -50,8 +49,8 @@ function layout() {
   if (R.domElement.width !== Math.round(W * R.getPixelRatio()) || R.domElement.height !== Math.round(H * R.getPixelRatio())) R.setSize(W, H, false);
   R.domElement.style.width = W + 'px'; R.domElement.style.height = H + 'px'; cam.left = 0; cam.right = W; cam.top = 0; cam.bottom = -H; cam.updateProjectionMatrix();
   // one size for everyone (Rob 1.25× the others, Michal: "make the rob bigger"): as big as fits, with nobody (posed, arms in) wider than 40% of the podium
-  let u = b.height * 0.8; for (const C of P) u = Math.min(u, b.width * 0.4 / (Math.max(0.3, C.aspect0 || 0.6) * 0.82 * C.hk));
-  for (const C of P) { const s = SPOT[C.role], h = u * C.hk * s.k, hw = (C.aspect0 || 0.6) * 0.82 * h / 2, x = Math.max(hw + 4, Math.min(W - hw - 4, b.left - o.left + b.width * s.x)), y = b.top - o.top + b.height * s.top;
+  let u = b.height * (LY.u || 0.8); for (const C of P) u = Math.min(u, b.width * (C.spot.w || 0.4) / (Math.max(0.3, C.aspect0 || 0.6) * 0.82 * C.hk));
+  for (const C of P) { const s = C.spot, h = u * C.hk * s.k, hw = (C.aspect0 || 0.6) * 0.82 * h / 2, x = Math.max(hw + 4, Math.min(W - hw - 4, b.left - o.left + b.width * s.x)), y = b.top - o.top + b.height * s.top;
     if (Math.abs(C.hPx - h) > 0.5) { const keep = C.g.parent; scene.remove(C.g); const n = rig(C.src, h); Object.assign(C, n, { hPx: h }); if (keep) scene.add(C.g); }
     C.g.position.set(x, -y, 0); C.y0 = -y; C.h = h; C.g.rotation.set(0.06, s.yaw, 0); }
 }
@@ -60,11 +59,11 @@ function tick(now) {
   for (const C of P) pose(C, C.role, t); R.render(scene, cam); raf = requestAnimationFrame(tick);
 }
 // the players in their spots: rows = [{ w: 'me' | 'rob' | ... }, ...] in podium order (1st, 2nd, 3rd)
-export async function mountPodium3D(h, rows) {
-  setup(); host = h; const pod = h.querySelector('.pod'); if (!pod) return false;
-  const want = rows.slice(0, 3).map((x, i) => ({ who: x.w, role: ['p1', 'p2', 'p3'][i], c: CAST[x.w] || CAST.pix }));
+export async function mountPodium3D(h, rows, lay) {
+  setup(); host = h; LY = lay; const pod = h.querySelector('.pod'); if (!pod) return false;
+  const want = rows.slice(0, lay.spots.length).map((x, i) => ({ who: x.w, role: ['p1', 'p2', 'p3'][i], spot: lay.spots[i], c: CAST[x.w] || CAST.pix }));
   const gl = await Promise.all(want.map((x) => load(x.c.f))); if (gl.some((g) => !g) || host !== h || !pod.isConnected) return false;
   for (const C of P) scene.remove(C.g); P = [];
-  want.forEach((x, i) => { const src = cloneSkinned(gl[i].scene); const C = Object.assign(rig(src, 100), { src, role: x.role, hk: x.c.h, hPx: 100, ph: i * 1.7, flip: x.role === 'p2' }); C.aspect0 = C.aspect; scene.add(C.g); P.push(C); });
+  want.forEach((x, i) => { const src = cloneSkinned(gl[i].scene); const C = Object.assign(rig(src, 100), { src, role: x.role, spot: x.spot, hk: x.c.h, hPx: 100, ph: i * 1.7, flip: x.role === 'p2' }); C.aspect0 = C.aspect; scene.add(C.g); P.push(C); });
   pod.insertBefore(R.domElement, pod.querySelector('.pod-act')); pod.classList.add('has3d'); last = 0; layout(); if (!raf) raf = requestAnimationFrame(tick); return true;
 }

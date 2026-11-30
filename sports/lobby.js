@@ -16,7 +16,7 @@ import { POSES } from '/penalty/foxino.js';
 import { makeBall } from '/penalty/props.js';
 import { sfx, unlock } from '/penalty/sound.js';
 import { makePost, paintedSky } from './look.js?v=3';
-import { scoreGame, renderPodium } from './podium.js?v=6';   // (2026-11-30: the standings podium after every game)
+import { scoreGame, renderPodium } from './podium.js?v=7';   // (2026-11-30: the standings podium after every game)
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
