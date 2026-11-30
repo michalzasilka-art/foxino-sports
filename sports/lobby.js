@@ -16,7 +16,7 @@ import { POSES } from '/penalty/foxino.js';
 import { makeBall } from '/penalty/props.js';
 import { sfx, unlock } from '/penalty/sound.js';
 import { makePost, paintedSky } from './look.js?v=3';
-import { scoreGame, renderPodium } from './podium.js?v=3';   // (2026-11-30: the standings podium after every game)
+import { scoreGame, renderPodium } from './podium.js?v=6';   // (2026-11-30: the standings podium after every game)
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -415,6 +415,7 @@ function showResult(i) {
   // the podium in front of the maps of the sports played (top half), the leaderboard with this game's result over it (bottom half)
   const pts = scoreGame(`${RUN.round}:${i}`, id, r, RUN.their[i], inParty(), isSnow(id));
   renderPodium($('pod'), { party: inParty(), myName, fname, game: body, btns, waiting: !pts }); $('result').classList.add('podon'); $('result').hidden = false;
+  if ($('frame').src !== 'about:blank' && !/about:blank/.test($('frame').src)) $('frame').src = 'about:blank';   /* (the finished sport stops drawing behind the podium: the phone only draws the podium's 3D players) */
   if (RUN.lang === 'de' && window.FUGIO_DE && FUGIO_DE.walk) FUGIO_DE.walk($('pod'));   /* (German run: the result card in German too) */
   if ((id === 'penalty' && !r.shootout && (r.stars || 0) >= 2) || r.won || (r.medal || 0) >= 2) { sfx.cheer && sfx.cheer(); vib([30, 40, 60]); }
   const n = $('rNext'); if (n) n.onclick = () => { sfx.click && sfx.click(); send({ t: 'next', i: RUN.i }); nextSport(); };

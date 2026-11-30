@@ -6,9 +6,13 @@
 // in this visit, side by side in slices cut by 45° lines, each slice as wide as that sport's share of the games played.
 // Bottom half: the leaderboard: medal points over every game of this visit (gold 3, silver 2, bronze 1), with the medals won and this game's
 // points. Solo: you, Rob and Pix; in a party: you, your friend and Rob. Nothing is saved: a reload starts again.
+import { mountPodium3D } from './podium3d.js?v=3';
 const ART = 'art/podium/';
+const POD3D = !/[?&]pod3d=0/.test(location.search);   // (2026-11-30: the players as 3D models (Tripo winter cast); their 2D pictures stay if 3D can't load; ?pod3d=0 = 2D only)
 const MAPS = { penalty: 'map-penalty', tennis: 'map-tennis', halfpipe: 'map-halfpipe', skijump: 'map-skijump', paddling: 'map-paddling', streetball: 'map-tennis', slalom: 'map-halfpipe', sled: 'map-skijump', biathlon: 'map-halfpipe' };
-const PICS = { me: 'ch-foxino', friend: 'ch-friend', rob: 'ch-rob', pix: 'ch-pix' };
+const PICS = { me: 'ch-foxino', friend: 'ch-stela', rob: 'ch-rob', pix: 'ch-pix', stela: 'ch-stela', gummy: 'ch-gummy' };
+// (2026-11-30, Michal chose the winter cast Foxino, Stela, Pix, Rob and Gummy) solo: you, Rob and one more rival picked for this visit
+const THIRD = ['pix', 'stela', 'gummy'][Math.floor(Math.random() * 3)];
 const ADJ = ['Swift', 'Happy', 'Brave', 'Sunny', 'Lucky', 'Jolly', 'Speedy', 'Snowy', 'Clever', 'Bouncy', 'Mighty', 'Sparkly', 'Zippy', 'Cosy', 'Frosty', 'Bold'];
 const ANI = ['Otter', 'Panda', 'Penguin', 'Rabbit', 'Owl', 'Koala', 'Seal', 'Hedgehog', 'Puffin', 'Squirrel', 'Beaver', 'Lynx', 'Moose', 'Badger', 'Dolphin', 'Kitten'];
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -36,9 +40,9 @@ function places(id, r, th, party, snow, k) {
   else if (snow) me = r.medal ? 4 - r.medal : 4;
   else if (id === 'penalty') me = (r.stars || 0) >= 3 ? 1 : (r.stars || 0) === 2 ? 2 : (r.stars || 0) === 1 ? 3 : 4;
   else me = r.won ? 1 : 2;
-  if (h2h) return { me, rob: me === 1 ? 2 : 1, pix: 3 };
+  if (h2h) return { me, rob: me === 1 ? 2 : 1, [THIRD]: 3 };
   const free = [1, 2, 3, 4].filter((p) => p !== me).slice(0, 2), robFirst = (hash(id + k) & 1) === 0;   // (Rob and Pix share the places left, taking turns)
-  return { me, rob: robFirst ? free[0] : free[1], pix: robFirst ? free[1] : free[0] };
+  return { me, rob: robFirst ? free[0] : free[1], [THIRD]: robFirst ? free[1] : free[0] };
 }
 // add this game once (a key per round + game); returns this game's points per player (or null while waiting)
 export function scoreGame(key, id, r, th, party, snow) {
@@ -51,8 +55,8 @@ export function scoreGame(key, id, r, th, party, snow) {
 }
 // the screen: into `host` (the result veil); opts: { party, myName, fname, game (html of this game's result), btns (html), waiting }
 export function renderPodium(host, o) {
-  const who = o.party ? ['me', 'friend', 'rob'] : ['me', 'rob', 'pix'];
-  const name = { me: funName(o.myName || VISIT), friend: funName(o.fname || 'Friend'), rob: 'Rob', pix: 'Pix' };
+  const who = o.party ? ['me', 'friend', 'rob'] : ['me', 'rob', THIRD];
+  const name = { me: funName(o.myName || VISIT), friend: funName(o.fname || 'Friend'), rob: 'Rob', pix: 'Pix', stela: 'Stela', gummy: 'Gummy' };
   const rows = who.map((w, k) => ({ w, k, p: S.pts[w] || 0, m: S.med[w] || [0, 0, 0] })).sort((a, b) => b.p - a.p || b.m[0] - a.m[0] || b.m[1] - a.m[1] || a.k - b.k);
   const spot = ['p1', 'p2', 'p3'];   // (1st in the middle, 2nd on the left, 3rd on the right)
   const chars = rows.map((x, i) => `<div class="pod-ch ${spot[i]}${x.w === 'me' ? ' me' : ''}" style="--d:${[0.25, 0.05, 0.15][i]}s"><img src="${ART}${PICS[x.w]}.webp?v=1" alt=""></div>`).join('');
@@ -65,6 +69,7 @@ export function renderPodium(host, o) {
     <div class="pod-base"><img class="pod-img" src="${ART}podium2.webp?v=1" alt="">${chars}${faces}</div>
     <div class="pod-act">${o.btns || ''}</div></div>`;
   slices(host.querySelector('.pod-bg'));
+  if (POD3D) mountPodium3D(host, rows).catch((e) => console.warn('podium 3d', e));
   if (!host._ro) { host._ro = new ResizeObserver(() => { const bg = host.querySelector('.pod-bg'); if (bg) slices(bg); }); host._ro.observe(host.parentElement || host); }
 }
 // the maps behind the podium: one slice per sport played, cut by 45° lines, each as wide as its share of the games

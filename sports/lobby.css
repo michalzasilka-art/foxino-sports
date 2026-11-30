@@ -188,3 +188,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .pod-act { right: auto; width: 42%; bottom: auto; top: calc(50% + 70px); }
   .pod-base { left: auto; right: 4%; transform: none; bottom: calc(8px + var(--sb)); width: min(54vw, 620px, calc((100vh - 40px - var(--sb) - var(--st)) / 1.25)); }
 }
+
+/* (podium v3) the players as 3D models: one transparent canvas over the podium; their 2D pictures hide once the models are in */
+.pod-3d { position: absolute; left: 0; top: 0; pointer-events: none; }
+.pod.has3d .pod-ch { visibility: hidden; }
