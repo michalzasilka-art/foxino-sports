@@ -20,7 +20,7 @@ body.rvui .pdRes h3{line-height:0;margin-bottom:10px} body.rvui .pdRes h3 canvas
 body.rvui .pdRes li{background:rgba(42,155,176,.14)} body.rvui .pdRes li.me{background:#ffe3d0;box-shadow:0 0 0 3px #f36a45} body.rvui .pdRes li b{color:#1d7f95} body.rvui .pdRes li em{color:#2c5a66}
 body.rvui .pdRes .st big{color:#ffb020;-webkit-text-stroke:1.5px #10313d}`;
 import { isMuted } from '/penalty/sound.js';
-import { tripoLoad, tripoField, tripoTick, tripoReset, tripoMountains, wordPlane } from './tripodress.js?v=1';   // (2026-12-01: the Tripo lake dressing)
+import { tripoLoad, tripoField, tripoTick, tripoReset, wordPlane, pictureTree } from './tripodress.js?v=2';   // (2026-12-01: the Tripo lake dressing)
 const L = 300, LANE = 7, NB = 5;   // (the race length in metres, the lane width, the boats)
 // (P2) ten questions, one every 27 m; each has a 6-second rhythm bar, green from 1.5 s to 4.5 s. How an answer moves the crew's consistency:
 const QN = 10, T_ANS = 6, MARKS = Array.from({ length: QN }, (_, i) => 18 + i * 27);
@@ -209,11 +209,11 @@ function padTrees(E, kit) {
   const near = S.shoreTrees.filter((t) => Math.abs(t[0]) < 62), far = S.shoreTrees.filter((t) => Math.abs(t[0]) >= 62);
   T.forEach((src, ti) => { const L2 = near.filter((t, k) => k % 3 === ti); if (!L2.length) return; src.scene.updateMatrixWorld(true); src.scene.traverse((part) => { if (!part.isMesh || !/_LOD1$/i.test(part.name)) return;
     const im = new THREE.InstancedMesh(part.geometry, part.material, L2.length); L2.forEach(([x, y, z, s2], k) => { q.setFromAxisAngle(Y, k * 2.1); im.setMatrixAt(k, m4.compose(p.set(x, y - 0.2, z), q, sc.setScalar([0.75, 1.0, 1.9][ti] * s2)).multiply(part.matrixWorld)); });
-    im.computeBoundingSphere(); im.castShadow = false; im.userData.noCast = true; im.receiveShadow = true; E.scene.add(im); }); });
+    im.computeBoundingSphere(); im.castShadow = false; im.userData.noCast = true; im.receiveShadow = true; E.scene.add(im); (S.padTreeIMs || (S.padTreeIMs = [])).push(im); }); });
   const qg = new THREE.PlaneGeometry(1, 2), q2 = qg.clone().rotateY(Math.PI / 2), geo = new THREE.BufferGeometry(), pa = [...qg.attributes.position.array, ...q2.attributes.position.array], ua = [...qg.attributes.uv.array, ...q2.attributes.uv.array];
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pa, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(ua, 2)); geo.setIndex([0, 2, 1, 2, 3, 1, 4, 6, 5, 6, 7, 5]); geo.translate(0, 1, 0);
   const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: snowFirTex(THREE), alphaTest: 0.5, side: THREE.DoubleSide, color: 0xd8dcf0 }), far.length);
-  far.forEach(([x, y, z, s2], k) => im.setMatrixAt(k, m4.compose(p.set(x, y - 0.2, z), q.setFromAxisAngle(Y, k * 0.7), sc.set(3.4 * s2, 4.2 * s2, 3.4 * s2)))); im.computeBoundingSphere(); im.userData.noCast = true; E.scene.add(im);
+  far.forEach(([x, y, z, s2], k) => im.setMatrixAt(k, m4.compose(p.set(x, y - 0.2, z), q.setFromAxisAngle(Y, k * 0.7), sc.set(3.4 * s2, 4.2 * s2, 3.4 * s2)))); im.computeBoundingSphere(); im.userData.noCast = true; E.scene.add(im); (S.padTreeIMs || (S.padTreeIMs = [])).push(im);
   for (const o of S.treeIMs || []) if (o.parent) o.parent.remove(o);
 }
 function buoyLod(E) { if (!S.bChunks) return; const cz = E.camera.position.z; for (const c of S.bChunks) { const n = c.z > cz - 15 && c.z < cz + 40; c.near.visible = n; c.far.visible = !n; for (const o of c.ex || []) o.visible = n; }
@@ -281,14 +281,14 @@ function waterMat(E, coarse) {
 // a lookout watchtower on the right bank, tall red festival banners and short snowy fences along both banks, snowy rocks at the water's
 // edge, yellow cone buoys on the outer lane ropes, a hot-chocolate hut and a little pier at the start, and a ring of snowy mountains in
 // the sunset light. Everything small is drawn only near the camera.
-const TRIPO_PD = ['pd-arch', 'pd-pavilion', 'pd-watchtower', 'pd-banner', 'pd-fence', 'pd-rocks', 'pd-cone', 'pd-hut', 'pd-dock', 'pd-kid-orange', 'pd-adult-green', 'sb-kid-red', 'sb-kid-blue', 'sb-kid-yellow', 'pd-mountain'];
+const TRIPO_PD = ['sb-pine-a', 'pd-arch', 'pd-pavilion', 'pd-watchtower', 'pd-banner', 'pd-fence', 'pd-rocks', 'pd-cone', 'pd-hut', 'pd-dock', 'pd-kid-orange', 'pd-adult-green', 'sb-kid-red', 'sb-kid-blue', 'sb-kid-yellow'];
 async function tripoPaddling(E) {
   const T = await tripoLoad(E, TRIPO_PD), { THREE } = E, h = S.shoreH || (() => 0), H = (a, b) => hsh(a, b); tripoReset();
   const at = (x, z, dy = 0) => Math.max(-0.2, h(x, z)) + dy;
   // the finish arch: the Tripo arch over all five lanes (squashed a little, like the picture's) with FINISH on its white board, both sides
   const A = (S.archG || []).find((a) => a.z === L), M = T['pd-arch'];
-  if (A && M) { const W = LANE * NB + 6, sx = W / M.size.x, sy = 11 / M.size.y, sz = 1.6 / M.size.z, arch = new THREE.Group(), m = new THREE.Mesh(M.geo, M.mat); m.scale.set(sx, sy, sz); m.userData.noCast = true; arch.add(m);
-    for (const sd of [1, -1]) { const w = wordPlane(E, 'FINISH', W * 0.3, 11 * 0.15, { color: '#e8304a' }); w.position.set(0, 11 * 0.86, sd * (M.size.z * sz / 2 + 0.04)); if (sd < 0) w.rotation.y = Math.PI; arch.add(w); }
+  if (A && M) { const W = LANE * NB + 8, sc = W / M.size.x, AH = M.size.y * sc, arch = new THREE.Group(), m = new THREE.Mesh(M.geo, M.mat); m.scale.setScalar(sc);   /* (scaled evenly: Tripo's texture as made) */ m.userData.noCast = true; arch.add(m);
+    for (const sd of [1, -1]) { const w = wordPlane(E, 'FINISH', W * 0.3, AH * 0.15, { color: '#e8304a' }); w.position.set(0, AH * 0.86, sd * (M.size.z * sc / 2 + 0.04)); if (sd < 0) w.rotation.y = Math.PI; arch.add(w); }
     arch.position.set(0, -0.4, L); E.scene.add(arch); for (const o of [A.kit, A.ag]) if (o) o.visible = false; S.tripoArch = arch; }
   // the stand with its fans (left bank, by the finish) and the watchtower (right bank, just past the line)
   const fin = (o) => o && tripoField(E, o.M, o.items, { cell: 10, ahead: innerWidth > innerHeight ? 150 : 260, back: 30 });   /* (the stand and the tower show from far off, as in the picture) */
@@ -308,7 +308,11 @@ async function tripoPaddling(E) {
   tripoField(E, T['pd-hut'], [[45, at(45, 16) - 0.05, 16, -Math.PI / 2, 5.2]], { cell: 10, ahead: 60, back: 25 });
   tripoField(E, T['pd-dock'], [[38.2, -0.35, 4, -Math.PI / 2, 4.2], [-38.2, -0.35, 22, Math.PI / 2, 4.2]], { cell: 10, ahead: 60, back: 25 });
   // the mountains in the sunset light, all round the far shores (the old backdrop goes)
-  if (T['pd-mountain']) { tripoMountains(E, T['pd-mountain'], [-0.84, -0.42, 0.0, 0.42, 0.84].map((a, i) => [a + (i % 2 ? 0.05 : -0.04), i % 2 ? 2100 : 1800, [330, 400, 360, 410, 330][i], i * 2.1]).filter((pk, i) => !wide || i === 1 || i === 2), { tint: 0xd8cbe8, y: -330 })   /* (5 peaks: about 2 in a phone's view) */; if (S.mountOld) S.mountOld.visible = false; }
+  if (S.mountOld) S.mountOld.visible = false;
+  // (Michal: "make all the trees the same") every shore tree is the Tripo pine: the model on the near banks close to the camera, a picture of it elsewhere
+  const P = T['sb-pine-a'], PIC = pictureTree(E, P); if (P && PIC && S.shoreTrees) { for (const o of [...(S.padTreeIMs || []), ...(S.treeIMs || [])]) if (o.parent) o.parent.remove(o); S.padTreeIMs = []; S.treeIMs = [];
+    const items = S.shoreTrees.map(([x, y, z, s2], k) => [x, y - 0.2, z, k * 2.1, 7.5 * s2]), near = items.filter((it) => Math.abs(it[0]) < 52), farT = items.filter((it) => Math.abs(it[0]) >= 52);
+    tripoField(E, P, near, { cell: 20, ahead: 40, back: 6 }); tripoField(E, PIC, near, { cell: 20, ahead: 40, back: 6, far: true }); tripoField(E, PIC, farT, { always: true, cell: 400 }); }   // (Michal: "remove the mountains keep the mountains on the image background": the sky picture has them)
 }
 function makeWater(E) {
   const { THREE } = E; S.uB.value = Array.from({ length: 5 }, () => new THREE.Vector4(0, 0, 0, 0)); S.uP.value = new THREE.Vector4(0, 0, 0, 0);
