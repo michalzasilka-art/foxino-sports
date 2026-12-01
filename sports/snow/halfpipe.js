@@ -1,5 +1,6 @@
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
 import { setSnowText, hpuiInstall, trickName, drawSign, SNOW } from './hpui.js?v=4';   // (2026-11-28: the Snowboard text and score look)
+import { tripoLoad, tripoField, tripoTick, tripoReset, tripoMountains, lampGlow } from './tripodress.js?v=1';   // (2026-12-01: the Tripo scene dressing)
 // HALFPIPE (the snowboard run): a night course under the floodlights, top to bottom. (2026-11-25, the user: "make there more
 // jumps starting with classic jump going on to sliding bar going on to 3 question U ramp and finishing of with 2 question big jump")
 //   (2026-11-25, then: "you need to answer a question on the first jump and on the bar. Dont make it all in u ramp make the first and last
@@ -537,6 +538,31 @@ function signTex(tex) { const t = tex.clone(); t.flipY = false; t.needsUpdate = 
 // (N9) lane D's trees (Tall 9 m, Full 6 m, Young 2.5 m; each LOD0 ~890 tris and LOD1 ~120): instanced per 24 m cell, the detailed LOD0 with
 // shadows only in the cells near the camera, the cheap tier-cone LOD1 out to the draw distance (treeLod picks every frame)
 const TREE_T = ['SM_Tree_Tall', 'SM_Tree_Full', 'SM_Tree_Young'];
+// (2026-12-01, Michal sent ChatGPT's "upgraded look" picture of the big air and its list: aurora sky, layered mountains, snow-covered pines,
+// warm floodlights, a frosted HUD ... "use tripo ai for a lot of things") THE TRIPO DRESSING of the Snowboard course: the floodlight towers
+// swapped for the Tripo tower (its lamp panel glowing warm), short runs of the snowflake sponsor fence along both edges with cheering kids
+// behind them and snowy rocks at the ends, big snowy pines beside the fences, and a ring of big purple-blue snowy peaks far away (models/tripo)
+const TRIPO_SB = ['sb-floodlight', 'sb-pine-a', 'sb-pine-b', 'sb-fence', 'sb-kid-red', 'sb-kid-blue', 'sb-kid-yellow', 'sb-rock', 'sb-mountain'];
+function tripoHalfpipe(E, g, lights) {
+  if (S.wild) return; tripoReset();
+  tripoLoad(E, TRIPO_SB).then((T) => { if (S.cg !== g) return; const { THREE } = E, tilt = Math.atan(S.SL), H = (a, b) => hsh(a, b);
+    if (T['sb-floodlight'] && lights.length) { lampGlow(T['sb-floodlight'].mat); const F = new THREE.Group();
+      tripoField(E, T['sb-floodlight'], lights.map(([, x, y, z]) => [x, y - 0.1, z, x < X(z) ? Math.PI / 2 : -Math.PI / 2, 9.5]), { parent: F, cell: 40, ahead: 80, back: 10 });   /* (only the towers within ~120 m ahead are drawn) */
+      if (S.lightField && S.lightField.parent) S.lightField.parent.remove(S.lightField); S.lightField = F; g.add(F); }
+    const free = (z) => z > 14 && z < STOP_Z - 6 && !inGap(z) && !(z > PIPE_A - 8 && z < PIPE_B + 8) && !(S.forest && z > S.forest.zA - 8 && z < S.forest.zB + 6) && !inRiver(z, 4);
+    const fence = [], rocks = [], pines = [[], []], kids = [[], [], []];
+    for (let z0 = 21; z0 < STOP_Z; z0 += 26) { if (!free(z0 - 6) || !free(z0 + 6)) continue;
+      for (const sd of [-1, 1]) { const face = sd < 0 ? Math.PI / 2 : -Math.PI / 2;
+        for (const dz of [-1.65, 1.65]) { const z = z0 + dz, x = X(z) + sd * 10.4; fence.push([x, gY(x, z) - 0.06, z, face, 3.3, tilt]); }
+        { const z = z0 - 4, x = X(z) + sd * 10.6; rocks.push([x, gY(x, z) - 0.25, z, H(z, sd) * 6.3, 0.9 + H(sd, z) * 0.5]); }
+        for (const [k, dz] of (sd < 0 ? [[0, -1.2], [1, 1.6]] : [[0, 0.4]])) { const z = z0 + dz, x = X(z) + sd * (11.7 + H(z, k) * 0.5), t = Math.floor(H(z0, sd + k * 3) * 3) % 3; kids[t].push([x, gY(x, z) - 0.05, z, face - sd * 0.45, 1.2 + H(k, z) * 0.15]); }
+        { const k = (z0 / 26 | 0) % 2, z = z0 + (k ? 4.4 : -4.4), x = X(z) + sd * (14 + H(z, sd) * 1.5); pines[k].push([x, gY(x, z) - 0.2, z, H(x, z) * 6.3, 7 + H(z, k) * 2.5]); } } }   // (per side: 2 fence panels, a rock, 1–2 kids, one big pine)
+    tripoField(E, T['sb-fence'], fence, { parent: g, by: 'x', cell: 26, ahead: 45 }); tripoField(E, T['sb-rock'], rocks, { parent: g, cell: 26, ahead: 45 });
+    kids.forEach((L, i) => tripoField(E, T[['sb-kid-red', 'sb-kid-blue', 'sb-kid-yellow'][i]], L, { parent: g, cell: 26, ahead: 42 }));
+    tripoField(E, T['sb-pine-a'], pines[0], { parent: g, cell: 52, ahead: 45 }); tripoField(E, T['sb-pine-b'], pines[1], { parent: g, cell: 52, ahead: 45 });
+    if (T['sb-mountain'] && S.loc && S.loc.id === 'austria') { tripoMountains(E, T['sb-mountain'], [-0.88, -0.66, -0.44, -0.22, 0.0, 0.22, 0.44, 0.66, 0.88].map((a, i) => [a + (i % 2 ? 0.04 : -0.03), i % 2 ? 2150 : 1800, [430, 520, 470, 540, 490, 560, 450, 510, 420][i], i * 1.9]).filter((pk, i) => innerWidth < innerHeight || i % 2 === 0),   /* (a wide screen sees the whole arc: the front layer is enough) */ { tint: 0x9196e2, y: -720 })   /* (a range in two layers, ~3 peaks in a phone's view) */; if (S.mount) S.mount.visible = false; }
+  }).catch((e) => console.warn('tripo dressing', e));
+}
 function buildTrees(E, g, kit) {
   const { THREE } = E, items = S.treeItems || []; if (!items.length || !TREE_T.every((k) => kit[k])) return false;
   const protos = TREE_T.map((k) => { const P = { lod0: [], lod1: [] }; kit[k].updateMatrixWorld(true); kit[k].traverse((m) => { if (!m.isMesh) return; let l1 = false; for (let q = m; q; q = q.parent) if (/_LOD1$/i.test(q.name || '')) l1 = true; (l1 ? P.lod1 : P.lod0).push(m); }); return P; });
@@ -1256,7 +1282,7 @@ async function askT(E, opts) { let bar = null, to = null;
   clearTimeout(to); if (bar) bar.remove(); signAnswer(E, r); if (r.timeout) { E.cancelAsk(); E.combo = 0; } return r; }
 export default {
   id: 'halfpipe', blurb: 'A kicker, a rail, the halfpipe and a HUGE big air. Right words make big tricks!',
-  light: { sky: 'alpine-night', skyYaw: 0.1, skyBase: 0.3, skySpan: 1.0, sunDir: [0.3, 0.85, -0.35], sun: 0xf2f4ff, sunI: 2.3, hemiSky: 0x7f96ff, hemiGround: 0x34307a, hemi: 0.65, rim: 0x8fd6ff, rimI: 1.4, exposure: 1.05, fog: [60, 330], fogColor: 0x3a3f9a, env: 0.25, flakes: 500, flakeA: 0.8 },
+  light: { sky: 'aurora-night', skyYaw: 0.1, skyBase: 0.3, skySpan: 1.0, sunDir: [0.3, 0.85, -0.35], sun: 0xf2f4ff, sunI: 2.3, hemiSky: 0x7f96ff, hemiGround: 0x34307a, hemi: 0.65, rim: 0x8fd6ff, rimI: 1.4, exposure: 1.05, fog: [60, 330], fogColor: 0x3a3f9a, env: 0.25, flakes: 500, flakeA: 0.8 },
   bestShown: (s) => `${s} points`, bestKey: 'halfpipe15',   // (S3: 15-question runs score more: their own best, not compared with the 12-question ones)
   async build(E, prog) { hpuiInstall(E); { const st = document.createElement('style'); st.textContent = '#combo{display:none!important}'; document.head.appendChild(st); }   /* (2026-11-30: only the total score on screen: no streak pill) */   /* (2026-11-28: the new text and score look) */
     const { THREE } = E;
@@ -1323,7 +1349,8 @@ export default {
     // the sponsor boards down both edges of the open slopes (the parody brands, taking turns)
     let bi = 0; for (const [a, b] of [[8, PIPE_A - 10], [PIPE_B + 10, STOP_Z - 6]]) for (let z = a; z < b; z += 26) for (const sd of [-1, 1]) if (!S.wild && !inGap(z) && !(FO && z > FO.zA - 8))   /* (S5: none from the forest on: the freeride half is nature) */ g.add(makeBoard(THREE, (bi++ + (sd > 0 ? 1 : 0)) % 2 ? 'red' : 'face', sd * 12, z));
     E.scene.add(g); E.far(ground);
-    if (S.route && S.route.dress && S.zone) S.route.dress(E, g, S.zone);   // (R4+: the route's zone: the rock gap, the snow tunnel, the igloo)
+    if (S.route && S.route.dress && S.zone) S.route.dress(E, g, S.zone);
+    tripoHalfpipe(E, g, lights);   // (2026-12-01: the Tripo floodlights, fences, kids, pines, rocks and peaks)   // (R4+: the route's zone: the rock gap, the snow tunnel, the igloo)
     if (!S.wild) nightKit(E).then((kit) => { if (S.cg === g) { nightKitDress(E, g, kit); precompile(E, g); } }).catch((e) => console.warn('night kit', e));   // (N10–N12: the lanes' smooth course models replace the code-built ones as they load)
     if (S.X) this.xmas(E, S.X);   // (a new run: the Christmas kit again, round the new course)
   },
@@ -1549,7 +1576,7 @@ export default {
       if (dv) dv.style.opacity = (k * 0.85).toFixed(3); }   // (W2 rev: the short darker moment as he rides into the rock)
     if (S.cave && S.caveFr) { const cz = E.camera.position.z; for (const [o, mz, dr] of S.caveFr) o.visible = dr < 0 ? mz - cz > -8 && mz - cz < 75 : mz - cz > -6 && mz - cz < 12; }   // (N1: each mouth's outcrop only near it)
     if (S.cave && S.caveIn) { const cz = E.camera.position.z; for (const [o, z, big] of S.caveIn) o.visible = z - cz > (big ? -14 : -10) && z - cz < (big ? 46 : 32); }   // (W2: the cave's small pieces only within ~40 m ahead: from outside the mouth nothing deep inside can be seen)
-    treeLod(E); lightClear(E);
+    treeLod(E); lightClear(E); tripoTick(E);
     if (S.cave && S.dd0) { const cz = E.camera.position.z, C = S.cave; E.drawDist = cz > C.m1 - 5 && cz < C.m2 - 2 ? Math.min(S.dd0, Math.max(50, C.m2 - cz + 35)) : cz > C.m1 - CAVE_RAMP - 14 && cz <= C.m1 - 5 ? Math.min(S.dd0, 112) : S.dd0; }   /* (W2 rev: down the ramp the ridge over the cave hides the far course: draw a little less) */   // (W2: inside the cave the walls hide the slope: draw only up to a little past the exit)
     if (S.gap && S.gap.kind === 'igloo' && S.dd0) { const cz = E.camera.position.z, G = S.gap, inIg = cz > G.ent - 1 && cz < G.exit - 1; E.drawDist = inIg && IG.t < 0 ? Math.min(S.dd0, 45) : IG.t >= 0 && IG.t < 1.2 ? Math.min(S.dd0, 45 + (S.dd0 - 45) * IG.t / 1.2) : cz > G.ent - 30 && cz <= G.ent - 1 ? Math.min(S.dd0, 112) : S.dd0; if (IG.inside) for (const o of IG.inside) o.visible = cz > G.ent - 3 && cz < G.exit + 4; }   // (W3: inside, before the wall breaks, the outside can't be seen; the cosy props only once you're in)
     if (S.gap && S.gap.kind === 'igloo') { if (!IG.cut && !IG.bonk && S.s >= S.gap.exit - 1.3) { if (S.igMiss) iglooBonk(E); else iglooCut(E); } iglooTick(E, dt); iglooFire(E, dt); bonkTick(E, rdt); }   // (R6, R8: the campfire; 2026-12-01: through the wall as a body-shaped hole, or BONK)

@@ -20,6 +20,7 @@ body.rvui .pdRes h3{line-height:0;margin-bottom:10px} body.rvui .pdRes h3 canvas
 body.rvui .pdRes li{background:rgba(42,155,176,.14)} body.rvui .pdRes li.me{background:#ffe3d0;box-shadow:0 0 0 3px #f36a45} body.rvui .pdRes li b{color:#1d7f95} body.rvui .pdRes li em{color:#2c5a66}
 body.rvui .pdRes .st big{color:#ffb020;-webkit-text-stroke:1.5px #10313d}`;
 import { isMuted } from '/penalty/sound.js';
+import { tripoLoad, tripoField, tripoTick, tripoReset, tripoMountains, wordPlane } from './tripodress.js?v=1';   // (2026-12-01: the Tripo lake dressing)
 const L = 300, LANE = 7, NB = 5;   // (the race length in metres, the lane width, the boats)
 // (P2) ten questions, one every 27 m; each has a 6-second rhythm bar, green from 1.5 s to 4.5 s. How an answer moves the crew's consistency:
 const QN = 10, T_ANS = 6, MARKS = Array.from({ length: QN }, (_, i) => 18 + i * 27);
@@ -188,7 +189,7 @@ function padDress(E, kit) {
   if (kit.SM_RaceArch) for (const A of S.archG || []) { const a = kit.SM_RaceArch.scene.clone(true); a.position.set(0, 0, A.z);
     mat(a, (m, n) => { if (/tint/i.test(n)) m.material = new THREE.MeshStandardMaterial({ color: A.color, roughness: 0.5 }); else if (/signface/i.test(n)) { m.material = new THREE.MeshBasicMaterial({ map: signTx(E.bannerMaterial(A.text, A.color).map), toneMapped: false }); const back = m.clone(); back.rotation.y += Math.PI; back.userData.sfBack = true; (A.backs || (A.backs = [])).push([m.parent, back]); } m.castShadow = false; m.userData.noCast = true; });
     for (const [par, bk] of A.backs || []) if (!bk.parent) par.add(bk);   // (the banner reads the right way round from both sides: a second face turned to the far side)
-    E.scene.remove(A.ag); E.scene.add(a); }
+    E.scene.remove(A.ag); E.scene.add(a); A.kit = a; }
   if (kit.SM_Pontoon) { for (const o of S.pont || []) if (o.parent) o.parent.remove(o);
     for (let i = 0; i < NB; i++) { const p = kit.SM_Pontoon.scene.clone(true); p.position.set(laneX(i), 0, -8.2); mat(p, (m) => { m.receiveShadow = true; m.castShadow = false; m.userData.noCast = true; }); E.scene.add(p);
       if (kit.SM_LanePost) { const q = kit.SM_LanePost.scene.clone(true); q.position.set(laneX(i) + 2.6, 0.35, -8.6); q.rotation.y = Math.PI; mat(q, (m, n) => { if (/signface/i.test(n)) m.material = new THREE.MeshBasicMaterial({ map: signTx(numTex(THREE, i + 1)), toneMapped: false }); m.userData.noCast = true; }); E.scene.add(q); } } }
@@ -251,7 +252,7 @@ function makeBoat(E, team, lane) {
 // angles, sun glints, pale crests, an icy rim along the shores; and inside each hull's footprint the water is not drawn at all (the boats ride
 // the same waves, see update), so the inside of every boat stays dry
 function waterMat(E, coarse) {
-  const { THREE } = E, mat = new THREE.MeshStandardMaterial({ color: 0x113560, roughness: 0.22, metalness: 0.0, envMapIntensity: 0.15 });
+  const { THREE } = E, mat = new THREE.MeshStandardMaterial({ color: 0x174a96, roughness: 0.22, metalness: 0.0, envMapIntensity: 0.07 });   /* (2026-12-01: a deeper, bluer lake, as in Michal's picture) */
   mat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, { uT: S.uT, uB: S.uB, uBW: S.uBW, uP: S.uP });
     sh.vertexShader = 'uniform float uT;\n' + WAVE_GLSL + '\n' + sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWq;').replace('#include <begin_vertex>', `#include <begin_vertex>
       vec4 wq = modelMatrix * vec4(position, 1.0); transformed.y += pdWave(wq.xz, uT); vWq = wq.xyz;`);
@@ -266,12 +267,48 @@ function waterMat(E, coarse) {
           pdN = normalize(vec3(-g.x, 1.0, -g.y)); normal = normalize((viewMatrix * vec4(pdN, 0.0)).xyz); }`)
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
         { vec3 V = normalize(cameraPosition - vWq); float dist = length(cameraPosition - vWq), fr = pow(1.0 - clamp(dot(V, pdN), 0.0, 1.0), 4.0);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.70, 0.76, 0.92), fr * 0.5);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.3, 0.48, 0.92), fr * 0.2);
+          { vec3 Lsun = normalize(vec3(0.0, 0.16, 1.0)); float st = pow(max(dot(reflect(-V, pdN), Lsun), 0.0), 260.0); gl_FragColor.rgb += vec3(1.0, 0.62, 0.22) * st * 1.2 * smoothstep(18.0, 110.0, dist) * (1.0 - smoothstep(4.0, 26.0, abs(vWq.x - cameraPosition.x))); }   /* (the sunset's golden path on the water, toward the sun ahead) */
           vec3 Ls = normalize(vec3(-0.55, 0.42, 0.5)); float sp = pow(max(dot(reflect(-V, pdN), Ls), 0.0), 320.0); gl_FragColor.rgb += vec3(1.0, 0.84, 0.6) * sp * 1.1 * (1.0 - smoothstep(40.0, 170.0, dist));
           float h = pdWave(vWq.xz, uT); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.86, 0.92, 1.0), smoothstep(0.16, 0.23, h) * 0.16);
           float ax = abs(vWq.x), ice = smoothstep(38.5, 43.0, ax); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.80, 0.88, 0.96), ice * 0.8);
           gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.95, 0.98, 1.0), (1.0 - smoothstep(0.0, 0.35, abs(ax - 38.6 - 0.25 * sin(vWq.z * 0.4 + uT)))) * 0.55); }`); };
   mat.customProgramCacheKey = () => 'pdwater' + (coarse ? 'c' : 'f'); return mat;
+}
+// (2026-12-01, Michal sent ChatGPT's "upgraded look" picture of the race and its list: water with waves, reflections and wakes, boats,
+// snow-covered pines, mountains, spectator stands, a better finish, a warm sunset ... "use tripo ai for a lot of things") THE TRIPO DRESSING of
+// the lake (models/tripo): the red FINISH arch over the water, a wooden spectator stand with fans in front of it on the left bank by the finish,
+// a lookout watchtower on the right bank, tall red festival banners and short snowy fences along both banks, snowy rocks at the water's
+// edge, yellow cone buoys on the outer lane ropes, a hot-chocolate hut and a little pier at the start, and a ring of snowy mountains in
+// the sunset light. Everything small is drawn only near the camera.
+const TRIPO_PD = ['pd-arch', 'pd-pavilion', 'pd-watchtower', 'pd-banner', 'pd-fence', 'pd-rocks', 'pd-cone', 'pd-hut', 'pd-dock', 'pd-kid-orange', 'pd-adult-green', 'sb-kid-red', 'sb-kid-blue', 'sb-kid-yellow', 'pd-mountain'];
+async function tripoPaddling(E) {
+  const T = await tripoLoad(E, TRIPO_PD), { THREE } = E, h = S.shoreH || (() => 0), H = (a, b) => hsh(a, b); tripoReset();
+  const at = (x, z, dy = 0) => Math.max(-0.2, h(x, z)) + dy;
+  // the finish arch: the Tripo arch over all five lanes (squashed a little, like the picture's) with FINISH on its white board, both sides
+  const A = (S.archG || []).find((a) => a.z === L), M = T['pd-arch'];
+  if (A && M) { const W = LANE * NB + 6, sx = W / M.size.x, sy = 11 / M.size.y, sz = 1.6 / M.size.z, arch = new THREE.Group(), m = new THREE.Mesh(M.geo, M.mat); m.scale.set(sx, sy, sz); m.userData.noCast = true; arch.add(m);
+    for (const sd of [1, -1]) { const w = wordPlane(E, 'FINISH', W * 0.3, 11 * 0.15, { color: '#e8304a' }); w.position.set(0, 11 * 0.86, sd * (M.size.z * sz / 2 + 0.04)); if (sd < 0) w.rotation.y = Math.PI; arch.add(w); }
+    arch.position.set(0, -0.4, L); E.scene.add(arch); for (const o of [A.kit, A.ag]) if (o) o.visible = false; S.tripoArch = arch; }
+  // the stand with its fans (left bank, by the finish) and the watchtower (right bank, just past the line)
+  const fin = (o) => o && tripoField(E, o.M, o.items, { cell: 10, ahead: innerWidth > innerHeight ? 150 : 260, back: 30 });   /* (the stand and the tower show from far off, as in the picture) */
+  fin({ M: T['pd-pavilion'], items: [[47, at(47, L - 26) - 0.1, L - 26, -Math.PI / 2, 17, 0]] }); fin({ M: T['pd-watchtower'], items: [[-45, at(-45, L + 8) - 0.1, L + 8, Math.PI / 2 + 0.3, 15]] });   /* (+x is the screen's left here: the stand on the left as in the picture, the tower on the right) */
+  const fans = [[], [], [], [], []], FN = ['pd-kid-orange', 'pd-adult-green', 'sb-kid-red', 'sb-kid-blue', 'sb-kid-yellow'];
+  for (let i = 0, nf = innerWidth > innerHeight ? 4 : 6; i < nf; i++) { const z = L - 35 + i * 3.6 + H(i, 3) * 0.8, x = 40.6 + H(i, 7) * 1.6, k = i % 5; fans[k].push([x, at(x, z) - 0.05, z, -Math.PI / 2 + (H(i, 9) - 0.5) * 0.6, k === 1 ? 1.75 : 1.3]); }
+  fans.forEach((L2, k) => L2.length && tripoField(E, T[FN[k]], L2, { cell: 10, ahead: 90, back: 30 }));
+  if (S.crowd) { E.scene.remove(S.crowd); S.crowd = null; } if (S.stand) S.stand.visible = false;   /* (the old block grandstand and its box fans make way for the stand) */
+  // banners and fences along both banks, rocks at the water's edge, cones on the outer lane ropes
+  const ban = [], fen = [], rk = [], cone = [], wide = innerWidth > innerHeight;   /* (a wide screen sees more of the banks: they're drawn a little less far ahead) */
+  for (let z = -20; z < L + 40; z += 30) for (const sd of [-1, 1]) { const zb = z + (sd > 0 ? 15 : 0), x = sd * 39.6; if (sd > 0 && zb > L - 45 && zb < L - 5) continue; ban.push([x, at(x, zb) - 0.1, zb, sd < 0 ? Math.PI / 2 : -Math.PI / 2, 6.5]); }
+  for (let z = -10; z < L + 30; z += 40) for (const sd of [-1, 1]) { if (sd > 0 && z > L - 70 && z < L + 40) continue; if (sd < 0 && z > L - 40 && z < L - 10) continue; for (const dz of [-1.9, 1.9]) { const zz = z + 20 * (sd > 0 ? 1 : 0) + dz, x = sd * 38.9; fen.push([x, at(x, zz) - 0.05, zz, sd < 0 ? Math.PI / 2 : -Math.PI / 2, 3.8]); } }
+  for (let z = 5; z < L + 30; z += 55) for (const sd of [-1, 1]) { const zz = z + (sd > 0 ? 27 : 0), x = sd * (40.5 + H(z, sd) * 1.5); if (sd > 0 && zz > L - 70 && zz < L + 40) continue; rk.push([x, at(x, zz) - 0.35, zz, H(zz, x) * 6.3, 1.6 + H(x, zz) * 0.8]); }
+  for (let z = 25; z < L; z += 50) for (const sd of [-1, 1]) cone.push([sd * LANE * NB / 2, -0.2, z, 0, 0.9]);   /* (on the outer lane ropes) */
+  tripoField(E, T['pd-banner'], ban, { cell: 30, ahead: wide ? 35 : 70 }); tripoField(E, T['pd-fence'], fen, { by: 'x', cell: 20, ahead: wide ? 18 : 35 }); tripoField(E, T['pd-rocks'], rk, { cell: 20, ahead: wide ? 25 : 35 }); tripoField(E, T['pd-cone'], cone, { cell: 25, ahead: wide ? 30 : 55 });
+  // the start: a hot-chocolate hut and two little piers
+  tripoField(E, T['pd-hut'], [[45, at(45, 16) - 0.05, 16, -Math.PI / 2, 5.2]], { cell: 10, ahead: 60, back: 25 });
+  tripoField(E, T['pd-dock'], [[38.2, -0.35, 4, -Math.PI / 2, 4.2], [-38.2, -0.35, 22, Math.PI / 2, 4.2]], { cell: 10, ahead: 60, back: 25 });
+  // the mountains in the sunset light, all round the far shores (the old backdrop goes)
+  if (T['pd-mountain']) { tripoMountains(E, T['pd-mountain'], [-0.84, -0.42, 0.0, 0.42, 0.84].map((a, i) => [a + (i % 2 ? 0.05 : -0.04), i % 2 ? 2100 : 1800, [330, 400, 360, 410, 330][i], i * 2.1]).filter((pk, i) => !wide || i === 1 || i === 2), { tint: 0xd8cbe8, y: -330 })   /* (5 peaks: about 2 in a phone's view) */; if (S.mountOld) S.mountOld.visible = false; }
 }
 function makeWater(E) {
   const { THREE } = E; S.uB.value = Array.from({ length: 5 }, () => new THREE.Vector4(0, 0, 0, 0)); S.uP.value = new THREE.Vector4(0, 0, 0, 0);
@@ -306,7 +343,7 @@ function makeShores(E) {
   mk(leafy, L1, 0x3f7a5a, 3.6, 0.9); mk(trunk, trees, 0x6a4a32, 1.1, 1); mk(pine, L2, 0x2c6a4e, 3.3, 1); S.shoreTrees = trees;   /* (until the lanes' snowy trees load: winter greens) */
   // the grandstand by the finish (right shore): three steps and a crowd of little fans in the teams' colours, cheering
   const gz0 = L - 60, steps = new THREE.Mesh(merge(THREE, [0, 1, 2, 3].map((k) => [new THREE.BoxGeometry(5, 1 + k * 1.1, 80), k % 2 ? 0xdfe6f2 : 0xc9d2e3, M4(THREE, 41 + k * 4, (1 + k * 1.1) / 2 - 0.3, gz0 + 30)])), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true }));
-  steps.receiveShadow = true; E.scene.add(steps);
+  steps.receiveShadow = true; E.scene.add(steps); S.stand = steps;
   const fan = merge(THREE, [[new THREE.BoxGeometry(0.5, 0.7, 0.35), 0xffffff, M4(THREE, 0, 0.35, 0)], [new THREE.IcosahedronGeometry(0.24, 0), 0xffffff, M4(THREE, 0, 0.92, 0)]]);
   const fans = []; for (let k = 0; k < 4; k++) for (let z = gz0 - 8; z < gz0 + 68; z += 1.6) if (hsh(k, z) > 0.25) fans.push([41 + k * 4 - 0.6, 0.8 + k * 1.1 - 0.3, z]);
   const cols = [0x7b3fd1, 0xffc23a, 0x2fb7c8, 0xe8304a, 0x2fbf6a, 0xffa21f, 0xff5fa2, 0xffffff];
@@ -396,7 +433,7 @@ export default {
       for (let i = 0; i < row.length - 1; i++) { const [x1, z1] = row[i], [x2, z2] = row[i + 1]; if (Math.abs(z2 - z1) > 20) continue; X.lights([V3(x1, hgt(x1, z1) + 3.1, z1), V3(x2, hgt(x2, z2) + 3.1, z2)], { sag: 0.5, per: 6, size: 0.15, glow: 1.1 }); } }
     [[-41, -20, 'XmasTree_Big', 1.4], [41, -18, 'XmasTree_Small', 1.8], [-40, L + 22, 'XmasTree_Big', 1.3], [40, L - 30, 'XmasTree_Small', 1.8], [-38.5, -8, 'Snowman', 1], [38.5, L + 6, 'Snowman', 1]].forEach(([x, z, n, sc], i) => { const o = X.put(n, V3(x, hgt(x, z), z), i, sc); if (o) o.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.userData.noCast = true; } }); });   /* (2026-11-30: no shadows from the decorations: their triangles go to the lake's detail) */
   },
-  light: { sky: 'alpine-gold', skyYaw: 0.55, skyBase: 0.22, sunDir: [-0.55, 0.42, 0.5], sun: 0xfff0e0, sunI: 2.4, hemiSky: 0xdfe8ff, hemiGround: 0xb8b6dc, hemi: 0.95, rim: 0xffb27a, rimI: 0.9, exposure: 0.98, fog: [160, 620], fogColor: 0xeadcea, env: 0.5, flakes: 220, flakeA: 0.5 },   /* (v96: a snowy Christmas lake at golden dusk, light snowfall) */
+  light: { sky: 'sunset-lake', skyYaw: 0.375, skyBase: -0.005, skySpan: 0.75, sunDir: [-0.45, 0.32, 0.6], sun: 0xffd3a6, sunI: 2.5, hemiSky: 0xd9dcff, hemiGround: 0xc0a8c8, hemi: 0.95, rim: 0xff9a66, rimI: 1.1, exposure: 1.0, fog: [240, 900], fogColor: 0xf2c9b6,   /* (2026-12-01: the sunset: the sun low straight ahead over the finish) */ env: 0.5, flakes: 220, flakeA: 0.5 },   /* (v96: a snowy Christmas lake at golden dusk, light snowfall) */
   bestShown: (s) => `${s.toFixed(1)} s`,
   async build(E, prog) {
     skinInstall(E, RIVER, RIVER_CSS);
@@ -407,7 +444,7 @@ export default {
     S.wakeMat.onBeforeCompile = (sh) => { sh.uniforms.uT = S.uT; sh.vertexShader = 'uniform float uT;\n' + WAVE_GLSL + '\n' + sh.vertexShader.replace('#include <project_vertex>', `vec4 wpos = modelMatrix * vec4(transformed, 1.0); wpos.y = pdWave(wpos.xz, uT) + 0.035; vec4 mvPosition = viewMatrix * wpos; gl_Position = projectionMatrix * mvPosition;`); };   /* (2026-11-30: the wake lies on the waves, never a flat slab poking out of a trough) */
     S.wakeMat.customProgramCacheKey = () => 'pdwake';
     makeWater(E); prog(25, 'Filling the lake…'); makeShores(E); makeLanes(E); makeShoreDetail(E); prog(45, 'Painting the dragons…');
-    await E.addMountains(-240, 0x9db7d6);
+    S.mountOld = await E.addMountains(-240, 0x9db7d6);
     // the boats: Foxino's purple boat in the middle lane; in a party the friend's orange boat beside it; the rival crews in the other lanes
     const party = /[?&]party=1/.test(location.search), rivals = ['rob', 'bear', 'hare', 'owl'], order = party ? ['bear', 'friend', 'fox', 'rob', 'hare'] : ['bear', 'rob', 'fox', 'hare', 'owl'];
     S.boats = order.map((team, i) => makeBoat(E, team, i)); S.boats.forEach(hullProfCode); S.me = S.boats[2]; S.friendB = party ? S.boats[1] : null; void rivals;
@@ -422,6 +459,7 @@ export default {
     // (2026-11-30, Michal: "Load the boat BEFORE the race starts ... so nothing pops in") the lanes' boats, crews and lake kit, and the river UI
     // pictures, all loaded here, behind the loading screen
     prog(75, 'Launching the boats…'); try { padDress(E, await padKit(E)); } catch (e) { console.warn('paddling kit', e); }
+    prog(85, 'Raising the flags…'); try { await tripoPaddling(E); } catch (e) { console.warn('tripo lake', e); }   // (2026-12-01: the Tripo stand, tower, arch, banners, fences, rocks, cones, hut, piers and mountains)
     prog(92, 'Tying the lane ropes…'); try { await uiReady(['panel', 'tab', 'score', ...Object.values(RIVER.words)], RIVER); } catch (e) {}
   },
   reset(E) { S.pc = C0; S.streak = 0; S.inR = 0; S.rock = 0; S.time = 0; S.clock = 0; S.done = 0; S.place = 0; S.phase = 'menu'; S.shot = 'start'; S.shotT = 0; S.boats.forEach((B) => Object.assign(B, { z: 0, v: 0, c: 0.6, fin: false, finT: 0, place: 0 })); E.snapCam(); },
@@ -482,7 +520,7 @@ export default {
       const t = A.currentTime + late, o = A.createOscillator(), g = A.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(118, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.2);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32 * vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); o.connect(g).connect(A.destination); o.start(t); o.stop(t + 0.3); } catch (e) {} },
   update(E, dt, rdt) {
-    const t = E.T; S.uT.value = t; if (!S.boats.length) return; signPlace(E); S.rock = Math.max(0, S.rock - rdt * 0.8);
+    const t = E.T; S.uT.value = t; if (!S.boats.length) return; signPlace(E); tripoTick(E); S.rock = Math.max(0, S.rock - rdt * 0.8);
     if (!S.unlockA) { S.unlockA = true; addEventListener('pointerdown', () => { try { if (S.ac && S.ac.state === 'suspended') S.ac.resume(); } catch (e) {} }); }
     if (S.phase === 'race') S.time += dt; if (S.phase === 'race' || S.phase === 'done') S.clock += dt;   // (the race clock runs on until every boat is home)
     for (const B of S.boats) {
