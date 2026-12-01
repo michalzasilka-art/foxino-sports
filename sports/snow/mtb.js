@@ -1,4 +1,6 @@
 import { isMuted } from '/penalty/sound.js';
+import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
+import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 // MOUNTAIN BIKE (2026-12-01 night, B1 of 7; the plan: Obsidian Vault/Foxino/Game Making/Mountain Bike Plan.md, Michal's OK 22:28:
 // "you have all night work on the MTB game for foxino sports try to imply learning and beauty of nature make it that the answering to
 // questions ties up with the game something like snowboard or the paddling").
@@ -15,6 +17,11 @@ import { isMuted } from '/penalty/sound.js';
 // streak (tabletop → no-hander → superman → 360 → backflip → superman 360) with a slow-mo moment at the top; wrong = a small hop and a soft landing.
 // The BIG DROP (1): the question in the air, frozen until answered; right = a big stomp and a cheer, wrong = a soft roll-out. Points like the
 // Snowboard: 100 + 50 × the streak + a small bonus for a quick answer; only the total shows. While a question is up the clock stops.
+// B3 (2026-12-02 night): NATURE. Each zone comes alive (meadow flowers and butterflies, ferns, mushrooms and light rays in the forest, the waterfall's
+// mist and splash, falling golden leaves) and 8 animals (Tripo statues, given life in code) for NATURE SPOTTING: the eagle, the deer, the marmot
+// and the trout are on the main trail; the owl, the squirrel, the frog and the hedgehog sit beside the FLOW LINE of a fork, so only a right answer
+// rides past them. Passing one shows its English word and a short A1 sentence (the helper line in the player's language, Czech now; ?hl=en: none)
+// with a soft chime and a short camera look; the results open the NATURE BOOK (8 cards, kept across rides).
 // The trail is described in SPINE coordinates: s = metres along a gentle centre line (the spine), d = metres to its right. The trail itself
 // wiggles round the spine (dT(s)), so the ground can be one smooth strip along the spine without folding.
 
@@ -142,7 +149,7 @@ const DCOL = (() => { const o = [0, 1.4, 2.8, 4.3, 5.8, 7.4, 9.1, 11, 13.2, 15.6
 const CH = 40;
 function makeGround(E) {
   const rowS = []; for (let s = S0; s <= S1 - 0.01; s += 2) rowS.push(s); rowS.push(S1 - 0.01);
-  const R = rowS.length, C = DCOL.length, P = new Float32Array(R * C * 3), COL = new Float32Array(R * C * 3), w = { x: 0, z: 0 }, c = new THREE.Color(), c2 = new THREE.Color(), dirt = new THREE.Color(0xa47a4e), rock = new THREE.Color(0x8b8274), sand = new THREE.Color(0xb7a582);
+  const R = rowS.length, C = DCOL.length, P = new Float32Array(R * C * 3), COL = new Float32Array(R * C * 3), w = { x: 0, z: 0 }, c = new THREE.Color(), c2 = new THREE.Color(), dirt = new THREE.Color(0xa47a4e), rock = new THREE.Color(0x8b8274), sand = new THREE.Color(0xb7a582), mtn = new THREE.Color(), mtnB = new THREE.Color(0x4f86a0), snowC = new THREE.Color(0xf4f7fb);
   for (let r = 0; r < R; r++) for (let k = 0; k < C; k++) { const s = rowS[r], d = DCOL[k], o = (r * C + k) * 3; wpos(s, d, w); P[o] = w.x; P[o + 1] = ground(s, d); P[o + 2] = w.z; }
   // normals over the whole strip (no seams between chunks)
   const NR = new Float32Array(R * C * 3), va = new THREE.Vector3(), vb = new THREE.Vector3(), n = new THREE.Vector3();
@@ -155,7 +162,10 @@ function makeGround(E) {
     c.set(A.grass[0]).lerp(c2.set(A.grass[1]), pn); if (t > 0) c.lerp(c2.set(B.grass[0]).lerp(new THREE.Color(B.grass[1]), pn), t);
     c.multiplyScalar(0.92 + 0.16 * vn(s * 0.5, d * 0.5));
     const e = Math.abs(d - nearestLine(s, d)); c.lerp(dirt, (1 - sstep(0.5, 1.4, e)) * 0.8);
-    c.lerp(rock, sstep(0.86, 0.7, NR[o + 1]));
+    const ad = Math.abs(d - at(A_.DT, s)), hRel = P[o + 1] - at(A_.YS, s);
+    c.lerp(rock, sstep(0.86, 0.7, NR[o + 1]) * (1 - sstep(35, 60, ad)));
+    c.lerp(mtn.set(0x4f8f6c).lerp(mtnB, sstep(90, 210, ad)), sstep(45, 190, ad) * 0.8);   /* (2026-12-02: the far slopes clear blue-green, not washed-out grey) */
+    c.lerp(snowC, sstep(34, 50, hRel) * sstep(60, 130, ad));   /* (snow only on the highest tops) */
     const ce = Math.abs(s - creekS(d)); c.lerp(sand, (1 - sstep(2.5, 5.5, ce)) * win(s, SC - 20, SC + 20, 1));
     COL[o] = c.r; COL[o + 1] = c.g; COL[o + 2] = c.b;
   }
@@ -351,6 +361,19 @@ function grassGeo() {
   const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);   // (lit like the ground under it: no dark backsides)
   return g;
 }
+function fernGeo() {   // a fan of 7 arching fronds (14 triangles), lit from above like the ground
+  const P = [], C = [], c0 = new THREE.Color(0x2f5a22), c1 = new THREE.Color(0x7fb24a), t = new THREE.Color();
+  for (let f = 0; f < 7; f++) { const a = f / 7 * Math.PI * 2 + 0.3, L = 0.55 + 0.15 * (f % 2), ca = Math.cos(a), sa = Math.sin(a), w = 0.09, px = -sa * w, pz = ca * w;
+    const mx = ca * L * 0.5, mz = sa * L * 0.5, my = 0.32, tx = ca * L, tz = sa * L, ty = 0.12;
+    P.push(0, 0, 0, mx + px, my, mz + pz, mx - px, my, mz - pz, mx + px, my, mz + pz, tx, ty, tz, mx - px, my, mz - pz);
+    for (const k of [0, 0.6, 0.6, 0.6, 1, 0.6]) { t.copy(c0).lerp(c1, k); C.push(t.r, t.g, t.b); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); return g;
+}
+function mushGeo() {   // a red cap with white dots on a pale stem
+  const cap = new THREE.SphereGeometry(0.12, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2); cap.scale(1, 0.75, 1); const P = cap.attributes.position, C = new Float32Array(P.count * 3);
+  for (let i = 0; i < P.count; i++) { const dot = P.getY(i) > 0.03 && hh(Math.round(P.getX(i) * 40), Math.round(P.getZ(i) * 40)) > 0.72; C.set(dot ? [1, 0.97, 0.9] : [0.86, 0.16, 0.12], i * 3); } cap.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  return bake([[new THREE.CylinderGeometry(0.035, 0.045, 0.14, 6, 1, true), M4().makeTranslation(0, 0.07, 0), 0xf3ead8], [cap, M4().makeTranslation(0, 0.13, 0)]]);
+}
 function flowerGeo() { return bake([[new THREE.CylinderGeometry(0.012, 0.012, 0.34, 3, 1, true), M4().makeTranslation(0, 0.17, 0), 0x4f8a35], [new THREE.OctahedronGeometry(0.07, 0), M4().compose(new THREE.Vector3(0, 0.36, 0), new THREE.Quaternion(), new THREE.Vector3(1, 0.55, 1)), 0xffffff]]); }
 function makeNature(E) {
   const G = treeGeos(), gg = grassGeo(), fg = flowerGeo(), rockG = new THREE.IcosahedronGeometry(1, 0);
@@ -371,11 +394,11 @@ function makeNature(E) {
   const rockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, envMapIntensity: 0.3 });
   S.natMats = [treeMat, grassMat, flowerMat, rockMat];
   // what grows where (per 3 m × 3 m cell), by zone: [pine, birch, leafy] near the trail (|d| < 34) and far
-  const DENS = { meadow: { near: [0.02, 0, 0.012], far: [0.035, 0, 0.008], grass: 0.75, flowers: 0.34, rocks: 0.02 }, forest: { near: [0.27, 0, 0], far: [0.11, 0, 0], grass: 0.3, flowers: 0.04, rocks: 0.03 },
-    creek: { near: [0.17, 0.05, 0.02], far: [0.09, 0.025, 0.01], grass: 0.55, flowers: 0.12, rocks: 0.05 }, birch: { near: [0.03, 0.15, 0], far: [0.025, 0.045, 0], grass: 0.6, flowers: 0.18, rocks: 0.02 },
-    park: { near: [0.01, 0.02, 0.03], far: [0.04, 0.01, 0.03], grass: 0.45, flowers: 0.1, rocks: 0.01 } };
+  const DENS = { meadow: { near: [0.02, 0, 0.012], far: [0.035, 0, 0.008], grass: 1.15, flowers: 0.85, ferns: 0, mush: 0, rocks: 0.02 }, forest: { near: [0.27, 0, 0], far: [0.11, 0, 0], grass: 0.3, flowers: 0.04, ferns: 0.42, mush: 0.12, rocks: 0.03 },
+    creek: { near: [0.17, 0.05, 0.02], far: [0.09, 0.025, 0.01], grass: 0.55, flowers: 0.12, ferns: 0.3, mush: 0.05, rocks: 0.05 }, birch: { near: [0.03, 0.15, 0], far: [0.025, 0.045, 0], grass: 0.6, flowers: 0.18, ferns: 0.04, mush: 0.04, rocks: 0.02 },
+    park: { near: [0.01, 0.02, 0.03], far: [0.04, 0.01, 0.03], grass: 0.45, flowers: 0.1, ferns: 0, mush: 0, rocks: 0.01 } };
   const keep = (S.cutSpots || []).concat(S.keepClear || []), w = { x: 0, z: 0 }, Y = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), v = new THREE.Vector3(), sc = new THREE.Vector3();
-  const L = { trees: {}, grass: {}, flowers: {}, rocks: {} };
+  const L = { trees: {}, grass: {}, flowers: {}, rocks: {}, ferns: {}, mush: {} };
   const push = (bag, key, ci, item) => { const k = key + '|' + ci; (bag[k] || (bag[k] = [])).push(item); };
   const clearOf = (s, d) => { const dl = nearestLine(s, d), e = Math.abs(d - dl); if (Math.abs(s - creekS(d)) < 7.5) return false; if (win(s, BW0 - 4, DROP + 6, 1) > 0.5 && Math.abs(d - at(A_.DT, s)) < 7) return false;
     wpos(s, d, w); for (const k of keep) if ((w.x - k.x) ** 2 + (w.z - k.z) ** 2 < k.r * k.r) return false; return e; };
@@ -389,7 +412,9 @@ function makeNature(E) {
     // the floor: grass, flowers, rocks (only near the trail, where they are seen)
     if (Math.abs(d - at(A_.DT, ss)) < 24 && e > 2.1) {
       const ng = Math.floor(D.grass * 4 + rnd()); for (let k = 0; k < ng; k++) { const s2 = ss + (rnd() - 0.5) * 3, d2 = d + (rnd() - 0.5) * 3, e2 = Math.abs(d2 - nearestLine(s2, d2)); if (e2 > 2.0) push(L.grass, 'g', ci, [s2, d2, rnd() * 6.28, 0.8 + rnd() * 0.7, rnd()]); }
-      if (rnd() < D.flowers) for (let k = 0; k < 3; k++) { const s2 = ss + (rnd() - 0.5) * 2, d2 = d + (rnd() - 0.5) * 2; if (Math.abs(d2 - nearestLine(s2, d2)) > 2.2) push(L.flowers, 'f', ci, [s2, d2, rnd() * 6.28, 0.8 + rnd() * 0.5, rnd()]); }
+      if (rnd() < D.flowers) { const n = z.id === 'meadow' ? 6 : 3, fc = rnd(); for (let k = 0; k < n; k++) { const s2 = ss + (rnd() - 0.5) * 2.2, d2 = d + (rnd() - 0.5) * 2.2; if (Math.abs(d2 - nearestLine(s2, d2)) > 2.2) push(L.flowers, 'f', ci, [s2, d2, rnd() * 6.28, 0.8 + rnd() * 0.6, rnd() < 0.7 ? fc : rnd()]); } }   /* (clusters of one colour, a few others mixed in) */
+      if (rnd() < D.ferns && e > 2.6) push(L.ferns, 'n', ci, [ss + (rnd() - 0.5) * 2, d + (rnd() - 0.5) * 2, rnd() * 6.28, 0.7 + rnd() * 0.6, rnd()]);
+      if (rnd() < D.mush && e > 2.4) for (let k = 0; k < 1 + Math.floor(rnd() * 3); k++) push(L.mush, 'm', ci, [ss + (rnd() - 0.5) * 1.2, d + (rnd() - 0.5) * 1.2, rnd() * 6.28, 0.7 + rnd() * 0.7, rnd()]);
     }
     if (Math.abs(d - at(A_.DT, ss)) < 40 && rnd() < D.rocks * 1.5 && e > 3.2) push(L.rocks, 'r', ci, [ss, d, rnd() * 6.28, 0.35 + rnd() * 0.9, rnd()]);
   }
@@ -408,6 +433,8 @@ function makeNature(E) {
     tris += it.length; }
   for (const key in L.grass) { const ci = +key.split('|')[1]; (S.chunks[ci] || chunk(S0 + (ci + 0.5) * CH)).grass.push(mk(gg, grassMat, L.grass[key], { tint: (r, s) => { const [za] = zoneMix(s); return col.set(ZONES[za].grass[1]).multiplyScalar(0.85 + r * 0.35); } })); }
   for (const key in L.flowers) { const ci = +key.split('|')[1]; (S.chunks[ci] || chunk(S0 + (ci + 0.5) * CH)).grass.push(mk(fg, flowerMat, L.flowers[key], { tint: (r) => flowerCols[Math.floor(r * flowerCols.length)] })); }
+  { const fern = fernGeo(), mush = mushGeo(); for (const key in L.ferns) { const ci = +key.split('|')[1]; (S.chunks[ci] || chunk(S0 + (ci + 0.5) * CH)).grass.push(mk(fern, grassMat, L.ferns[key], { tint: (r) => col.setHSL(0.27 + r * 0.05, 0.5, 0.32 + r * 0.1) })); }
+    for (const key in L.mush) { const ci = +key.split('|')[1]; (S.chunks[ci] || chunk(S0 + (ci + 0.5) * CH)).grass.push(mk(mush, flowerMat, L.mush[key], { tint: () => col.set(0xffffff) })); } }
   for (const key in L.rocks) { const ci = +key.split('|')[1]; (S.chunks[ci] || chunk(S0 + (ci + 0.5) * CH)).rocks.push(mk(rockG, rockMat, L.rocks[key], { sink: 0.3, squash: true, tint: tintRock, cast: true })); }
   S.treeCount = tris;
 }
@@ -521,14 +548,170 @@ function cutSpots() {
   return sp;
 }
 
+
+// ---------- B3: the animals (Nature Spotting) ----------
+const NATURE = [
+  { id: 'marmot', sent: 'The marmot lives in the mountains.', cs: ['svišť', 'Svišť žije v horách.'], h: 0.95 },
+  { id: 'owl', sent: 'The owl sleeps in the day.', cs: ['sova', 'Sova ve dne spí.'], h: 0.8, fork: 1 },
+  { id: 'squirrel', sent: 'The squirrel likes nuts.', cs: ['veverka', 'Veverka má ráda oříšky.'], h: 0.78, fork: 2 },
+  { id: 'frog', sent: 'The frog can jump.', cs: ['žába', 'Žába umí skákat.'], h: 0.62, fork: 3 },
+  { id: 'trout', sent: 'The trout swims in the river.', cs: ['pstruh', 'Pstruh plave v řece.'], h: 1.0 },
+  { id: 'eagle', sent: 'The eagle flies high.', cs: ['orel', 'Orel létá vysoko.'], h: 3.2 },
+  { id: 'hedgehog', sent: 'The hedgehog is small and round.', cs: ['ježek', 'Ježek je malý a kulatý.'], h: 0.66, fork: 4 },
+  { id: 'deer', sent: 'The deer eats grass.', cs: ['jelen', 'Jelen jí trávu.'], h: 1.75 },
+];
+const HELP = { cs: true };   // (the helper languages we have; the player's setting: ?hl=xx, else the saved one, else Czech; English players get no helper line)
+const HL = (() => { let v = new URLSearchParams(location.search).get('hl'); if (!v) { try { v = localStorage.getItem('fugio-hl'); } catch (e) {} } return (v || 'cs').toLowerCase(); })();
+const BOOK_KEY = 'mtb-nature-v1';
+const bookLoad = () => { try { return new Set(JSON.parse(localStorage.getItem(BOOK_KEY) || '[]')); } catch (e) { return new Set(); } };
+const bookSave = (set) => { try { localStorage.setItem(BOOK_KEY, JSON.stringify([...set])); } catch (e) {} };
+async function makeAnimals(E) {
+  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); S.animals = {};
+  const gs = await Promise.all(NATURE.map((n) => L.loadAsync(`models/mtb/${n.id}.glb?v=1`).catch((e) => { console.warn('animal', n.id, e); return null; })));
+  const prop = (geo, col, rough = 0.85) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: rough, envMapIntensity: 0.4 })); m.castShadow = true; m.receiveShadow = true; return m; };
+  NATURE.forEach((n, i) => { const g = gs[i]; if (!g) return; const inner = g.scene; inner.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(inner), sz = box.getSize(new THREE.Vector3()), k = n.h / Math.max(sz.x, sz.y, sz.z), c = box.getCenter(new THREE.Vector3());
+    inner.scale.setScalar(k); inner.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+    inner.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; const m = o.material; if (m) { m.envMapIntensity = 0.55; if (m.map) m.map.colorSpace = THREE.SRGBColorSpace; } } });
+    const body = new THREE.Group(); body.add(inner); const root = new THREE.Group(); root.add(body); root.visible = false; E.scene.add(root);
+    const A = { n, root, body, inner, base: new THREE.Vector3(), yaw: 0, on: false, ph: i * 1.7, size: sz.multiplyScalar(k) }; S.animals[n.id] = A; });
+  const w = { x: 0, z: 0 }, at3 = (s, d, dy = 0) => { wpos(s, d, w); return new THREE.Vector3(w.x, ground(s, d) + dy, w.z); }, faceTrail = (s, d) => { const q = new THREE.Vector3(); wpos(s - 6, at(A_.DT, s - 6), q); wpos(s, d, w); return Math.atan2(q.x - w.x, q.z - w.z); };
+  // the trail ones: the marmot on a rock in the meadow, the deer at the edge of the birch valley, the eagle circling over the creek, the trout in the creek
+  { const A = S.animals.marmot; if (A) { const s2 = 92, d = at(A_.DT, s2) + (at(A_.DT, 80) < at(A_.DT, 92) ? 3.6 : -3.6), rock = prop(new THREE.IcosahedronGeometry(0.75, 1), 0x9a958a, 0.95); rock.scale.set(1.2, 0.55, 1); rock.position.y = 0.15; A.root.add(rock); A.body.position.y = 0.52; A.base.copy(at3(s2, d)); A.yaw = faceTrail(s2, d); A.on = true; } }
+  { const A = S.animals.deer; if (A) { const s2 = 782, d = at(A_.DT, s2) - 5.2; A.base.copy(at3(s2, d)); A.yaw = faceTrail(s2, d) + 0.6; A.on = true; } }
+  { const A = S.animals.eagle; if (A) { const s2 = 600; wpos(s2, at(A_.DT, s2) - 10, w); A.center = new THREE.Vector3(w.x, lineY(s2, at(A_.DT, s2)) + 17, w.z); A.on = true; A.far = 190; } }
+  { const A = S.animals.trout; if (A) { const d = at(A_.DT, SC) + 3.8, sc = creekS(d); A.base.copy(at3(sc, d, 0.25)); A.on = true; A.leap = 0; A.far = 70; } }
+  // the fork ones get their perch now and their place beside the flow line when the answer is right
+  { const A = S.animals.owl; if (A) { const post = prop(new THREE.CylinderGeometry(0.13, 0.2, 2.6, 7), 0x6b4a30); post.position.y = 1.3; const br = prop(new THREE.CylinderGeometry(0.06, 0.07, 1.1, 6), 0x7a5536); br.rotation.z = Math.PI / 2; br.position.set(-0.45, 2.05, 0); A.root.add(post, br); A.body.position.set(-0.6, 2.1, 0); } }
+  { const A = S.animals.squirrel; if (A) { const st = prop(new THREE.CylinderGeometry(0.5, 0.6, 0.5, 9), 0x8a6040); st.position.y = 0.25; const top = prop(new THREE.CylinderGeometry(0.49, 0.49, 0.02, 9), 0xd9b07a); top.position.y = 0.51; A.root.add(st, top); A.body.position.y = 0.52; } }
+  { const A = S.animals.frog; if (A) { const pond = prop(new THREE.CircleGeometry(1.25, 18), 0x4a9bb4, 0.15); pond.rotation.x = -Math.PI / 2; pond.position.y = 0.04; pond.material.metalness = 0.1; pond.material.envMapIntensity = 1.2; const pad = prop(new THREE.CircleGeometry(0.6, 14, 0.5, Math.PI * 1.75), 0x4fa13a, 0.6); pad.rotation.x = -Math.PI / 2; pad.position.y = 0.06; A.root.add(pond, pad); A.body.position.y = 0.06; } }
+  { const A = S.animals.hedgehog; if (A) { A.walk = 0; } }
+  for (const id in S.animals) S.animals[id].root.updateMatrixWorld(true);
+}
+// a fork's animal sits beside the lane he took, only when it was the flow line (a right answer)
+function placeForkAnimal(fi, lane, ok) {
+  const A = Object.values(S.animals || {}).find((a) => a.n.fork === fi); if (!A) return; A.on = ok; A.root.visible = false; if (!ok) return;
+  const f = FORKS[fi], s2 = f + ({ owl: 21, squirrel: 19, frog: 22, hedgehog: 17 })[A.n.id], side = lane === 0 ? -1 : 1; lines(s2, _L); const d = _L[lane] + side * (A.n.id === 'frog' ? 2.9 : 2.3), w = { x: 0, z: 0 };
+  wpos(s2, d, w); A.base.set(w.x, ground(s2, d), w.z); const q = { x: 0, z: 0 }; wpos(s2 - 5, _L[lane], q); A.yaw = Math.atan2(q.x - w.x, q.z - w.z); A.side = side;
+}
+// their life: breathing, head turns, a bob or a walk, the eagle's glide, the trout's leap; hidden past ~60 m
+function animalLife(E, t, dt) {
+  if (!S.animals) return; const cp = E.camera.position;
+  for (const id in S.animals) { const A = S.animals[id]; if (!A.on) { A.root.visible = false; continue; } const b = A.body, ph = A.ph;
+    if (id === 'eagle') { const a = t * 0.22 + ph, r = 22; A.root.position.set(A.center.x + Math.cos(a) * r, A.center.y + Math.sin(t * 0.7) * 0.8, A.center.z + Math.sin(a) * r); A.root.rotation.set(0, -a, 0); b.rotation.set(0, 0, -0.32 + 0.06 * Math.sin(t * 1.3)); }
+    else if (id === 'trout') { A.leap -= dt; const rp = S.bike ? S.bike.root.position : cp, rd = Math.hypot(A.base.x - rp.x, A.base.z - rp.z), near = rd > 9 && rd < 24 && !S.spotted.has('trout'); if (A.leap < (near ? -0.6 : -2.4)) { A.leap = 0.95; if (S.dust) S.dust.emit(A.base, 8, 0, 1.6, 0, 1.1, 0.12, 1); } const u = 1 - Math.max(0, A.leap) / 0.95; A.root.visible = A.leap > 0; A.root.position.set(A.base.x + (u - 0.5) * 1.6, A.base.y + Math.sin(Math.PI * u) * 1.25 - 0.2, A.base.z); A.root.rotation.set(0, Math.PI / 2, 0); b.rotation.set(0, 0, (0.5 - u) * 2.2); if (A.leap > 0 && A.leap - dt <= 0 && S.dust) S.dust.emit(A.root.position, 10, 0, 1.4, 0, 1.2, 0.12, 1); if (A.leap <= 0) { continue; } }
+    else if (id === 'hedgehog') { A.walk += dt * 0.35; const u = Math.sin(A.walk), fw2 = new THREE.Vector3(Math.sin(A.yaw), 0, Math.cos(A.yaw)); A.root.position.copy(A.base).addScaledVector(fw2, u * 1.2); A.root.rotation.y = A.yaw + (Math.cos(A.walk) < 0 ? Math.PI : 0); b.position.y = Math.abs(Math.sin(t * 9)) * 0.015; }
+    else { A.root.position.copy(A.base); A.root.rotation.y = A.yaw;
+      const look = Math.sin(t * 0.45 + ph) * 0.45 + (Math.sin(t * 0.13 + ph * 3) > 0.7 ? 0.5 : 0); b.rotation.y = look * (id === 'deer' ? 0.5 : 1);
+      if (id === 'deer') b.rotation.x = Math.max(0, Math.sin(t * 0.3 + ph)) * 0.12;   /* (grazing: the head down now and then) */
+      if (id === 'squirrel') b.position.y = 0.52 + Math.max(0, Math.sin(t * 5 + ph)) * Math.max(0, Math.sin(t * 0.7)) * 0.08;
+      if (id === 'frog') { const hop = Math.max(0, Math.sin(t * 0.9 + ph)); b.position.y = 0.06 + (hop > 0.97 ? (hop - 0.97) * 6 : 0); } }
+    const br = 1 + 0.025 * Math.sin(t * 2.2 + ph); A.inner.scale.y = A.inner.userData.sy || (A.inner.userData.sy = A.inner.scale.y); A.inner.scale.y = A.inner.userData.sy * br;
+    const far = A.far || 60; A.root.visible = A.root.position.distanceTo(cp) < far; }
+}
+// the spotting moment: the word and its sentence over the animal, a soft chime, a short camera look
+let spotEl = null;
+function chime() { if (isMuted()) return; try { const A = AC || (AC = new (window.AudioContext || window.webkitAudioContext)()); if (A.state === 'suspended') A.resume(); const t = A.currentTime;
+  [[1046.5, 0], [1568, 0.11], [2093, 0.22]].forEach(([f, d]) => { const o = A.createOscillator(), g = A.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.16, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.9); o.connect(g).connect(A.destination); o.start(t + d); o.stop(t + d + 1); }); } catch (e) {} }
+function spotCheck(E, rdt) {
+  if (!S.animals || S.phase !== 'ride') return; const P = S.bike.root.position;
+  if (S.spot) { S.spot.t -= rdt; const A = S.spot.A, v = A.root.position.clone().add(new THREE.Vector3(0, A.size.y + 0.5, 0)).project(E.camera), on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+    const ew = spotEl.offsetWidth || 260, eh = spotEl.offsetHeight || 90, x = cl((v.x * 0.5 + 0.5) * innerWidth, ew / 2 + 12, innerWidth - ew / 2 - 12), cardB = document.body.classList.contains('asking') ? 9999 : 0, y = cl((-v.y * 0.5 + 0.5) * innerHeight, eh + 96, innerHeight - 60);
+    spotEl.style.transform = `translate(${x}px, ${on ? y : innerHeight * 0.3}px) translate(-50%, -100%)`; spotEl.classList.toggle('show', S.spot.t > 0 && !cardB); spotEl.classList.toggle('gone', !!cardB); if (S.spot.t <= 0) S.spot = null; return; }
+  if (S.asking) return;
+  for (const id in S.animals) { const A = S.animals[id]; if (!A.on || S.spotted.has(id) || !A.root.visible) continue;
+    const dx = A.root.position.x - P.x, dz = A.root.position.z - P.z, dist = Math.hypot(dx, dz), R = id === 'eagle' ? 55 : id === 'deer' ? 24 : 16;
+    if (dist > R || (id === 'trout' && !(A.leap > 0))) continue;
+    const sv = (S._sv || (S._sv = new THREE.Vector3())).copy(A.root.position).add(_lq2.set(0, A.size.y * 0.5 + (A.body.position.y || 0), 0)).project(E.camera); if ((sv.z > 1 || Math.abs(sv.x) > 0.9 || Math.abs(sv.y) > 0.9) && dist > 8) continue;   /* (only while it is ahead, on screen) */
+    S.spotted.add(id); S.spot = { A, t: 3.2 }; chime(); if (S.look == null || S.look.t <= 0) S.look = { p: A.root.position.clone().add(new THREE.Vector3(0, Math.max(A.size.y * 0.5 + (A.body.position.y || 0), id === 'trout' ? 1.2 : 0), 0)), t: 1.5, T: 1.5, k: id === 'eagle' ? 0.6 : 0.62 }; if (!S.air) { E.slow = 0.45; S.slowT = Math.max(S.slowT, 1.1); }   /* (a short slow-motion nature moment) */
+    if (!spotEl) { spotEl = document.createElement('div'); spotEl.className = 'mtbSpot'; document.body.appendChild(spotEl); }
+    const n = A.n, help = HELP[HL] && n[HL] ? n[HL] : null;
+    spotEl.innerHTML = `<b>${n.id}</b><span>${n.sent}</span>${help ? `<i>${help[0]} · ${help[1]}</i>` : ''}<em>${S.spotted.size} / ${NATURE.length}</em>`; break; }
+}
+// the NATURE BOOK (the results): this ride's animals and the whole collection (kept across rides)
+function showBook(E) {
+  return new Promise((res) => {
+    const all = bookLoad(), before = new Set(all); for (const id of S.spotted) all.add(id); bookSave(all);
+    const el = document.createElement('div'); el.className = 'mtbBook';
+    el.innerHTML = `<div class="bk"><h3>NATURE BOOK</h3><p class="sub">You spotted <b>${S.spotted.size} of ${NATURE.length}</b> on this ride${all.size > S.spotted.size ? ` · your book: <b>${all.size} of ${NATURE.length}</b>` : ''}</p>
+      <div class="grid">${NATURE.map((n) => { const seen = all.has(n.id), now = S.spotted.has(n.id), help = HELP[HL] && n[HL] ? n[HL] : null;
+        return `<div class="cd ${seen ? 'seen' : 'unseen'}">${now && !before.has(n.id) ? '<s>NEW!</s>' : ''}<img src="ui/mtb/${n.id}.webp?v=1" alt=""><div class="tx"><b>${seen ? n.id : '?'}</b><span>${seen ? n.sent : 'Ride past it to find it!'}</span>${seen && help ? `<i>${help[1]}</i>` : ''}</div></div>`; }).join('')}</div>
+      <button type="button" class="go">CONTINUE</button></div>`;
+    document.body.appendChild(el); const done = () => { el.remove(); res(); }; el.querySelector('.go').onclick = done;
+    if (/[?&](bot|list)=/.test(location.search) && /[?&]bot=/.test(location.search)) setTimeout(done, 2600); else setTimeout(done, 25000);
+  });
+}
+const MTB_CSS = `.mtbSpot{position:fixed;left:0;top:0;z-index:31;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:3px;max-width:min(78vw,340px);padding:9px 16px 10px;border-radius:18px;background:rgba(255,253,244,.94);box-shadow:0 0 0 3px #2f6b3a,0 6px 0 3px #2f6b3a,0 12px 24px rgba(0,0,0,.25);color:#1f3a24;text-align:center;opacity:0;scale:.6;transition:opacity .25s,scale .35s cubic-bezier(.2,1.6,.4,1)}
+.mtbSpot.show{opacity:1;scale:1}.mtbSpot.gone{display:none}.mtbSpot b{font:400 clamp(26px,7.5vw,36px)/1 'Lilita One',sans-serif;color:#2f8a3e;letter-spacing:.5px}.mtbSpot span{font:800 clamp(14px,3.9vw,17px)/1.2 Nunito,sans-serif}.mtbSpot i{font:700 13px/1.2 Nunito,sans-serif;color:#5a7a5e;font-style:normal}.mtbSpot em{position:absolute;top:-11px;right:-8px;font:400 13px/1 'Lilita One',sans-serif;font-style:normal;color:#fff;background:#f39a1d;border-radius:99px;padding:4px 8px;box-shadow:0 0 0 2px #2f6b3a}
+.mtbBook{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:12px;background:radial-gradient(circle,rgba(20,50,30,.55),rgba(20,50,30,.25) 70%)}
+.mtbBook .bk{width:min(100%,760px);max-height:100%;overflow:auto;padding:14px 14px 16px;border-radius:22px;background:linear-gradient(180deg,#fffdf3,#eef6e2);border:6px solid #8a5a32;box-shadow:0 0 0 3px #2f4a2a,0 10px 30px rgba(0,0,0,.35);text-align:center;color:#24402a}
+.mtbBook h3{margin:0;font:400 clamp(24px,7vw,36px)/1 'Lilita One',sans-serif;color:#2f8a3e;letter-spacing:1px}.mtbBook .sub{margin:4px 0 10px;font:800 clamp(13px,3.6vw,16px)/1.25 Nunito,sans-serif}
+.mtbBook .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mtbBook .cd{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 5px 7px;border-radius:14px;background:#fff;box-shadow:0 0 0 2px #cfe0c2;min-width:0}
+.mtbBook .cd img{width:100%;max-width:120px;aspect-ratio:1;object-fit:contain}.mtbBook .cd.unseen img{filter:brightness(0);opacity:.22}.mtbBook .cd.unseen{background:#f1f3ec}
+.mtbBook .tx{display:flex;flex-direction:column;gap:1px;min-width:0}.mtbBook .tx b{font:400 clamp(15px,4.2vw,20px)/1.05 'Lilita One',sans-serif;color:#2f8a3e}.mtbBook .unseen .tx b{color:#9aa596}.mtbBook .tx span{font:700 clamp(11px,3vw,13px)/1.2 Nunito,sans-serif;overflow-wrap:anywhere}.mtbBook .tx i{font:700 11px/1.2 Nunito,sans-serif;color:#6a8a6e;font-style:normal}
+.mtbBook .cd s{position:absolute;top:-7px;right:-4px;text-decoration:none;font:400 12px/1 'Lilita One',sans-serif;color:#fff;background:#f36a45;border-radius:99px;padding:4px 7px;box-shadow:0 0 0 2px #fff}
+.mtbBook .go{margin-top:12px;padding:12px 30px;border:0;border-radius:99px;font:400 20px/1 'Lilita One',sans-serif;color:#fff;background:linear-gradient(180deg,#5fd06b,#2f9e44);box-shadow:0 4px 0 #1f6e2e;cursor:pointer}
+@media (orientation:portrait){.mtbBook .grid{grid-template-columns:repeat(2,1fr)}.mtbBook .cd{flex-direction:row;text-align:left;gap:6px}.mtbBook .cd img{width:30%;max-width:74px}.mtbBook .tx{flex:1}}
+@media (orientation:portrait) and (max-height:700px){.mtbBook .bk{padding:10px 9px 12px}.mtbBook .cd{padding:4px 5px}.mtbBook .cd img{max-width:56px}.mtbBook .go{margin-top:8px;padding:10px 26px}.mtbBook .sub{margin-bottom:6px}}
+@media (orientation:landscape) and (max-height:500px){.mtbBook .cd img{max-width:62px}.mtbBook .tx span{font-size:11px}.mtbBook h3{font-size:24px}.mtbBook .sub{margin:2px 0 6px}.mtbBook .go{margin-top:6px;padding:8px 24px}}`;
+
+// ---------- B3: life in the zones: butterflies, falling birch leaves, light rays in the forest ----------
+function makeLife(E) {
+  const NB = 14, wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.1, 0, 0.07, 0.11, 0, -0.03, 0, 0, 0, 0.11, 0, -0.03, 0.06, 0, -0.07], 3)); wing.computeVertexNormals();
+  const wm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, side: THREE.DoubleSide, envMapIntensity: 0.3 });
+  const L = new THREE.InstancedMesh(wing, wm, NB), Rw = new THREE.InstancedMesh(wing, wm, NB), cols = [0xffa21f, 0xffe14a, 0xffffff, 0x6fb4ff, 0xff8fc4, 0xffc65a].map((c) => new THREE.Color(c));
+  for (let i = 0; i < NB; i++) { L.setColorAt(i, cols[i % cols.length]); Rw.setColorAt(i, cols[i % cols.length]); } L.frustumCulled = Rw.frustumCulled = false; E.scene.add(L, Rw);
+  S.bflies = { L, R: Rw, homes: Array.from({ length: NB }, () => ({ p: new THREE.Vector3(0, -999, 0), s: -1e9 })) };
+  const NL = 46, leaf = new THREE.PlaneGeometry(0.09, 0.07); const lm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, side: THREE.DoubleSide, envMapIntensity: 0.3 }), LV = new THREE.InstancedMesh(leaf, lm, NL);
+  const lc = [0xf2b52a, 0xe8961c, 0xffd34a, 0xd97a1c].map((c) => new THREE.Color(c)); for (let i = 0; i < NL; i++) LV.setColorAt(i, lc[i % 4]); LV.frustumCulled = false; E.scene.add(LV);
+  S.leaves = { m: LV, p: Array.from({ length: NL }, () => new THREE.Vector3(0, -999, 0)), on: false };
+  // light rays: soft additive beams down through the pine forest, along the sun's direction
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.25, 'rgba(255,255,255,.9)'); gr.addColorStop(0.75, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+  const g2 = g.createLinearGradient(0, 0, 64, 0); g2.addColorStop(0, 'rgba(0,0,0,1)'); g2.addColorStop(0.5, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,1)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = g2; g.fillRect(0, 0, 64, 256);
+  const tex = new THREE.CanvasTexture(c); S.rays = [];
+  const w = { x: 0, z: 0 }; rs = 919; for (let s2 = 238; s2 < 470; s2 += 15 + rnd() * 10) { const d = at(A_.DT, s2) + (rnd() < 0.5 ? -1 : 1) * (2.5 + rnd() * 6); wpos(s2, d, w);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.4 + rnd() * 1.4, 16), new THREE.MeshBasicMaterial({ map: tex, color: 0xffe2a0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+    m.userData.foot = new THREE.Vector3(w.x, ground(s2, d), w.z); m.renderOrder = 4; E.scene.add(m); S.rays.push(m); }
+}
+let _lv = null, _lq = null, _lq2 = null;
+function lifeTick(E, t, dt) {
+  const cp = E.camera.position, z = zoneAt(S.s), m4 = S._m4 || (S._m4 = new THREE.Matrix4()), q = S._q || (S._q = new THREE.Quaternion()), q2 = S._q2 || (S._q2 = new THREE.Quaternion()), one = S._one || (S._one = new THREE.Vector3(1, 1, 1)), X = S._X || (S._X = new THREE.Vector3(0, 0, 1)), Y = S._Y || (S._Y = new THREE.Vector3(0, 1, 0)), w = { x: 0, z: 0 };
+  // butterflies: near the trail ahead in the meadow, by the creek, in the birch valley and the park; they flutter round a home spot
+  const B = S.bflies; if (B) { const sunny = z !== 1; B.homes.forEach((h, i) => {
+      if (sunny && (h.s < S.s - 12 || h.s > S.s + 90)) { h.s = S.s + 15 + ((i * 37) % 70); const d = at(A_.DT, h.s) + ((i % 2) ? 1 : -1) * (2.4 + (i % 5) * 1.3); wpos(h.s, d, w); h.p.set(w.x, ground(h.s, d) + 0.6, w.z); }
+      const ok = sunny && zoneAt(h.s) !== 1, a = t * (0.8 + (i % 3) * 0.2) + i, p = _lv.set(h.p.x + Math.sin(a * 0.7) * 1.3, h.p.y + 0.35 * Math.sin(a * 1.9) + 0.2, h.p.z + Math.cos(a * 0.6) * 1.3), yaw = a * 0.7 + Math.PI / 2, fl = Math.sin(t * 22 + i * 1.7) * 1.0;
+      if (!ok) p.y = -999; q.setFromAxisAngle(Y, yaw); q2.setFromAxisAngle(X, fl); m4.compose(p, _lq.copy(q).multiply(q2), one); B.L.setMatrixAt(i, m4); q2.setFromAxisAngle(X, Math.PI - fl); m4.compose(p, _lq.copy(q).multiply(q2), one); B.R.setMatrixAt(i, m4); });
+    B.L.instanceMatrix.needsUpdate = B.R.instanceMatrix.needsUpdate = true; }
+  // golden leaves drift down round the camera in the birch valley
+  const Lv = S.leaves; if (Lv) { const on = z === 3; if (on || Lv.on) { Lv.on = on; const ahead = S.bike ? S.bike.root.position : cp;
+      Lv.p.forEach((p, i) => { if (!on) p.y = -999; else if (p.y < ahead.y - 2 || p.distanceTo(ahead) > 22) p.set(ahead.x + (hh(i, t) - 0.5) * 26, ahead.y + 3 + hh(i + 7, t) * 7, ahead.z + (hh(i + 3, t) - 0.5) * 26); else { p.y -= dt * 0.8; p.x += Math.sin(t * 1.3 + i) * dt * 0.6; p.z += Math.cos(t * 1.1 + i * 2) * dt * 0.4; }
+        q.setFromAxisAngle(Y, t * 1.5 + i); q2.setFromAxisAngle(X, Math.sin(t * 3 + i) * 1.2); m4.compose(p, _lq.copy(q).multiply(q2), one); Lv.m.setMatrixAt(i, m4); }); Lv.m.instanceMatrix.needsUpdate = true; } }
+  // the rays: lean along the sun, turned to face the camera round their own long axis, faded near and far
+  if (S.rays) { const sd = _lv.copy(E.sun.position).sub(E.sun.target.position).normalize(); for (const r of S.rays) { const d = r.userData.foot.distanceTo(cp); r.visible = d < 85; if (!r.visible) continue;
+      const mid = r.userData.foot.clone().addScaledVector(sd, 7); r.position.copy(mid); const toC = cp.clone().sub(mid), side = new THREE.Vector3().crossVectors(sd, toC).normalize(), nrm = new THREE.Vector3().crossVectors(side, sd).normalize();
+      r.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, sd, nrm)); r.material.opacity = 0.22 * sstep(4, 14, d) * (1 - sstep(55, 85, d)) * (0.8 + 0.2 * Math.sin(t * 0.7 + mid.x)); } }
+  // the waterfall: mist and splash at its foot
+  if (S.fallFoot && S.dust && cp.distanceTo(S.fallFoot) < 150 && Math.random() < dt * 14) S.dust.emit(S.fallFoot, 2, (Math.random() - 0.5) * 2.4, 2.6, (Math.random() - 0.5) * 2.4, 1.2, 0.2, 1);
+}
+
+// (the igloo lesson, 2026-12-01) everything that appears later (animals, mud, rocks, signs, leaves, rays, far trees) gets its shaders built and its
+// pictures uploaded while the game loads, for the post pass's real target: nothing compiles mid-ride
+function precompile(E) {
+  const R2 = E.renderer, hid = []; E.scene.traverse((o) => { if (!o.visible && !o.isLight) { hid.push(o); o.visible = true; } });
+  const prev = R2.getRenderTarget(), rt = E.POSTFX && E.POSTFX.target ? E.POSTFX.target() : prev;
+  try { R2.setRenderTarget(rt); R2.compile(E.scene, E.camera); } catch (e) {} finally { R2.setRenderTarget(prev); }
+  for (const o of hid) o.visible = false;
+  const done = new Set(); E.scene.traverse((o) => { if (!o.material) return; for (const m of [].concat(o.material)) for (const k in m) { const t = m[k]; if (t && t.isTexture && !t.isRenderTargetTexture && t.image && !done.has(t)) { done.add(t); try { R2.initTexture(t); } catch (e) {} } } });
+}
+
 // ---------- the module ----------
 export default {
   id: 'mtb', blurb: 'Ride Foxino down the mountain: through the meadow, the pine forest, over the creek and the golden birch valley!',
   light: { sky: 'summer-forest', skyYaw: 0.25, skyBase: 0.2, skySpan: 1.25, sunDir: [-0.5, 0.36, 0.62], sun: 0xffd9a8, sunI: 2.7, hemiSky: 0xcfe0ff, hemiGround: 0x9a9560, hemi: 0.85, rim: 0xffc890, rimI: 0.9, exposure: 1.0,
-    fog: [60, 400], fogColor: 0xf1e4bd, env: 0.55, flakes: 0, flakeA: 0 },
+    fog: [110, 760], fogColor: 0xe9efdc, env: 0.55, flakes: 0, flakeA: 0 },
   bestKey: 'mtb2', bestShown: (s) => `${s} points`,
   async build(E, prog) {
-    THREE = E.THREE; rs = 12345; _tc = new THREE.Vector3(); _tq = new THREE.Quaternion(); _tq2 = new THREE.Quaternion(); _te = new THREE.Euler();
+    THREE = E.THREE; rs = 12345; _tc = new THREE.Vector3(); _lv = new THREE.Vector3(); _lq = new THREE.Quaternion(); _lq2 = new THREE.Vector3(); _tq = new THREE.Quaternion(); _tq2 = new THREE.Quaternion(); _te = new THREE.Euler();
     S.vcolMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, envMapIntensity: 0.35 }); S.vcolMat2 = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, envMapIntensity: 0.35 });
     S.woodMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, envMapIntensity: 0.3 }); S.woodMat2 = new THREE.MeshStandardMaterial({ color: 0xb98450, roughness: 0.85, envMapIntensity: 0.3 });
     S.bikeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.25, envMapIntensity: 0.9 }); S.pedalMat = new THREE.MeshStandardMaterial({ color: 0x2a2a32, roughness: 0.6, metalness: 0.4 });
@@ -539,16 +722,24 @@ export default {
     prog(30, 'Raking the trail…'); makeRibbons(E);
     prog(45, 'Planting the forest…'); makeNature(E);
     prog(62, 'Building the bridges…'); deck(E, SC - 7, SC + 7, 2.7, { rails: true, posts: 2.33 }); deck(E, BW0, DROP, 2.3, { rails: false, posts: 3 }); makeCreek(E); makeSigns(E); makeForkDress(E); makeStart(E); makeFinish(E); makeDust(E);
-    prog(75, 'Pumping up the tyres…'); await makeBike(E);
+    prog(70, 'Waking up the animals…'); try { await makeAnimals(E); } catch (e) { console.warn('animals', e); } makeLife(E);
+    if (!document.getElementById('mtbCss')) { const st = document.createElement('style'); st.id = 'mtbCss'; st.textContent = MTB_CSS; document.head.appendChild(st); }
+    prog(78, 'Pumping up the tyres…'); await makeBike(E);
     E.groundAt = (x, z) => { const q = toSD(x, z, S.hintS); return Math.max(ground(q.s, q.d), Math.abs(q.d - nearestLine(q.s, q.d)) < 3 ? surf(q.s, q.d) : -1e9); };
     E.drawDist = 460;
     this.reset(E);
+    precompile(E);
+    // the spot card made and laid out now, the sound woken on the first tap (no stall at the first animal)
+    if (!spotEl) { spotEl = document.createElement('div'); spotEl.className = 'mtbSpot'; spotEl.innerHTML = '<b>owl</b><span>The owl sleeps in the day.</span><i>sova</i><em>1 / 8</em>'; document.body.appendChild(spotEl); void spotEl.offsetWidth; }
+    try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}   /* (made now, asleep until the first tap) */
+    const wake = () => { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} removeEventListener('pointerdown', wake); removeEventListener('keydown', wake); }; addEventListener('pointerdown', wake); addEventListener('keydown', wake);
     window.MTB = { S, A: A_, ground, surf, toSD, lineY, wpos, feat, at };
     prog(95, 'Ready to ride!');
   },
   reset(E) { Object.assign(S, { phase: 'menu', time: 0, s: -14, v: 0, air: false, vy: 0, lane: 1, crank: 0, sus: 0, susV: 0, cut: null, shotT: 0, zone: 0, fin: false, finT: 0, lean: 0, steer: 0,
       pts: 0, qn: 0, right: 0, asking: false, qMode: null, holdAt: null, freezeAt: null, airFreeze: false, jumpPlan: null, trick: null, hop: false, dropOk: null, wob: 0, boostT: 0, slowT: 0, poseSoft: 0, glow: null, prevKind: 'main' });
-    S.plan = []; S.cutsDone = new Set(); S.y = lineY(S.s, at(A_.DT, S.s)); S.hintS = S.s;
+    S.plan = []; S.lodK = 0.6; S.cutsDone = new Set(); S.spotted = new Set(); S.spot = null; S.look = null; if (spotEl) spotEl.classList.remove('show');
+    if (S.animals) for (const id in S.animals) { const A = S.animals[id]; if (A.n.fork != null) A.on = false; } S.y = lineY(S.s, at(A_.DT, S.s)); S.hintS = S.s;
     if (S.signs) S.signs.forEach((row) => row.forEach((sg) => this.paintSign(sg, '?')));
     if (S.forkDress) S.forkDress.forEach((row) => row.forEach((d) => { d.rocks.visible = false; d.mud.visible = false; }));
     if (E.slow != null) E.slow = 1; this.place(E, 0); if (E.cine) E.cine(false); E.snapCam(); },
@@ -564,6 +755,7 @@ export default {
     await E.until(() => S.fin);
     E.banner('FINISH!', `${S.pts} points`, 2000); E.cine(true); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) {}
     await E.until(() => S.v < 0.2); await E.wait(1.4); E.cine(false);
+    await showBook(E);
     E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `Time ${E.fmtTime(S.finT)} s` });
   },
   // the points (the Snowboard's rule): 100 for a right word, + 50 for every right word before it in a row (up to 9), + up to 40 for a quick answer
@@ -582,6 +774,7 @@ export default {
     if (!plan) plan = mk(null); S.plan[i] = plan;
     const lane = r.skipped || r.k == null ? plan.right : plan.laneOf[r.k]; S.lane = lane;
     S.forkDress[i].forEach((d, k) => { d.rocks.visible = plan.kinds[k] === 'rocks'; d.mud.visible = plan.kinds[k] === 'mud'; });
+    placeForkAnimal(i, lane, lane === plan.right);
     this.feedback(E, r);
     const sg = S.signs[i][plan.right]; sg.board.material[4].emissive.setHex(0x3cff8a); sg.board.material[4].emissiveMap = sg.board.material[4].map; sg.board.material[4].needsUpdate = true; S.glow = { m: sg.board.material[4], t: r.ok ? 1.2 : 3.2 };
     if (r.ok) { S.v = Math.max(S.v, 6.5); S.boostT = 1.8; whoosh(0.55); const p = S.bike.root.position; for (let k = 0; k < 3; k++) S.dust.emit(new THREE.Vector3(p.x, p.y + 0.6, p.z), 10, 0, 1.2, 0, 2.2, 0.09, 1); }
@@ -695,7 +888,7 @@ export default {
     const soft = (S.trick && S.air) || S.poseSoft > 0 || S.wob > 0; S.poseSoft = Math.max(0, S.poseSoft - rdt); S.a.pose(P, soft ? 16 : Infinity, rdt); S.a.update();
     S.dust && S.dust.update(rdt);
     if (S.fallFoot && Math.random() < rdt * 22 && E.camera.position.distanceTo(S.fallFoot) < 140) S.dust.emit(S.fallFoot, 1, (Math.random() - 0.5) * 1.5, 0.9, (Math.random() - 0.5) * 1.5, 1.6, 0.55, 1);
-    this.lod(E);
+    this.lod(E); animalLife(E, t, dt); lifeTick(E, t, rdt); spotCheck(E, rdt); if (S.look) S.look.t -= rdt;
     E.hud(String(S.pts), S.phase === 'menu' || S.phase === 'start' ? 'MOUNTAIN BIKE' : `${ZONES[zoneAt(S.s)].name} · ${E.fmtTime(S.phase === 'done' ? S.finT : S.time)}`);
     E.progress(cl((S.s + 2) / (FIN + 2), 0, 1));
     this.camera(E, rdt);
@@ -703,9 +896,9 @@ export default {
   headAt(s) { const w1 = { x: 0, z: 0 }, w2 = { x: 0, z: 0 }; wpos(s - 0.3, this.lineD(s - 0.3), w1); wpos(s + 0.3, this.lineD(s + 0.3), w2); return Math.atan2(w2.x - w1.x, w2.z - w1.z); },
   // what is drawn: by each 40 m chunk's distance from the camera; trees near the camera in detail, the rest as simple shapes
   lod(E) {
-    const cp = E.camera.position, w = { x: 0, z: 0 }; S.lodT = (S.lodT || 0) + 1; if (S.lodT % 3 && S.lodInit) return; S.lodInit = true;
+    const cp = E.camera.position, w = { x: 0, z: 0 }; S.lodT = (S.lodT || 0) + 1;   /* (every frame: a camera cut or snap never shows a frame of everything) */
     // (the triangle guard: a view that goes over ~90k draws the far trees and hills a little nearer until it is back under; max 100k per frame)
-    S.lodK = S.lodK || 1; if (E.tris > 82000) S.lodK = Math.max(0.5, S.lodK - 0.1); else if (E.tris < 70000) S.lodK = Math.min(1, S.lodK + 0.02);
+    S.lodK = S.lodK || 0.6; if (E.tris > 80000) S.lodK = Math.max(0.4, S.lodK - 0.1); else if (E.tris < 70000) S.lodK = Math.min(1, S.lodK + 0.007);
     for (const C of S.chunks) { if (!C) continue; wpos(C.s, at(A_.DT, C.s), w); const d = Math.max(0, Math.hypot(w.x - cp.x, (lineY(C.s, 0) - cp.y) * 0.5, w.z - cp.z) - CH * 0.6) / S.lodK, q = /[?&]mtblod=all/.test(location.search);
       if (C.ground) for (const m of C.ground) m.visible = d < (m.userData.band === 'mid' ? 300 : 380) || q; for (const m of C.ribbon) m.visible = d < 190 || q;
       for (const m of C.near) m.visible = d < 36 || q; for (const m of C.far) m.visible = (d >= 36 && d < 260) && !q; for (const m of C.band) m.visible = d < 235 || q;
@@ -725,6 +918,7 @@ export default {
       else if (S.qMode && S.qMode.kind === 'drop') { const rt = new THREE.Vector3(fw.z, 0, -fw.x); pos = P.clone().addScaledVector(rt, -4.6).addScaledVector(fw, 3.2).add(new THREE.Vector3(0, 0.6, 0)); look = P.clone().add(new THREE.Vector3(0, 1.0, 0)).addScaledVector(fw, 0.6); k = 3; fov = pr ? 62 : 54; }
       else if (S.cut) { pos = new THREE.Vector3(S.cut.x, S.cut.y, S.cut.z); look = P.clone().add(new THREE.Vector3(0, 0.8, 0)); k = 40; fov = S.cut.jump ? 50 : 54; }
       else { const back = pr ? 4.4 : 4.1, up = pr ? 2.25 : 1.9; pos = P.clone().addScaledVector(fw, -back).add(new THREE.Vector3(0, up, 0)); look = P.clone().addScaledVector(fw, pr ? 5.5 : 7).add(new THREE.Vector3(0, 0.75, 0)); k = 6; fov = pr ? 64 : 60;
+        if (S.look && S.look.t > 0 && !S.asking) look.lerp(S.look.p, S.look.k * Math.sin(Math.PI * (1 - S.look.t / S.look.T)));   /* (Nature Spotting: a short look at the animal) */
         if (S.phase === 'done' && S.v < 3) { pos = P.clone().addScaledVector(fw, 4.2).add(new THREE.Vector3(0, 1.4, 0)).add(new THREE.Vector3(fw.z, 0, -fw.x).multiplyScalar(1.6)); look = P.clone().add(new THREE.Vector3(0, 0.9, 0)); k = 3; fov = 52; } }
     }
     if (test) { const m = test[1]; if (m === 'side') { pos = P.clone().add(new THREE.Vector3(fw.z, 0, -fw.x).multiplyScalar(-3.6)).add(new THREE.Vector3(0, 0.75, 0)); look = P.clone().add(new THREE.Vector3(0, 0.65, 0)); k = 40; fov = 40; }

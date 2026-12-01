@@ -510,7 +510,8 @@ const BURST = (() => {
 })();
 let SHAKE = 0, combo = 0, SLOWMO = 0;
 function popText(pos, text, cls) { _v4.copy(pos).project(camera); const el = document.createElement('div'); el.className = 'ptext ' + cls; el.textContent = text;
-  el.style.left = `${(_v4.x * 0.5 + 0.5) * innerWidth}px`; el.style.top = `${(-_v4.y * 0.5 + 0.5) * innerHeight}px`; $('fxText').appendChild(el); setTimeout(() => el.remove(), 1100); }
+  $('fxText').appendChild(el); let Y = (-_v4.y * 0.5 + 0.5) * innerHeight; { const cdE = document.getElementById('card'), cr = cdE && cdE.getBoundingClientRect(), cs = cdE && getComputedStyle(cdE); if (cr && cr.height > 0 && cr.bottom > 0 && !cdE.classList.contains('hidden') && cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05) Y = Math.max(Y, cr.bottom + 1.5 * el.offsetHeight + 8); }   /* (2026-12-02: never floats onto the question card) */
+  el.style.left = `${(_v4.x * 0.5 + 0.5) * innerWidth}px`; el.style.top = `${Y}px`; setTimeout(() => el.remove(), 1100); }
 function flashScreen(cls) { const f = $('flash2'); f.className = ''; void f.offsetWidth; f.className = cls; }
 function renderCombo() { const c = $('combo'); c.hidden = combo < 2; if (combo >= 2) { c.innerHTML = `🔥 <b>${combo}</b> in a row`; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } }
 function juice(ok, ms, k) {

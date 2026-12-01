@@ -487,7 +487,7 @@ function layoutLabels() {
     if (mid) { mid.x = W / 2; mid.y = Math.max(mid.y, Math.max(row[0].y + row[0].h / 2, row[1].y + row[1].h / 2) + gap + mid.h / 2); }
   }
   for (const p of L) {
-    p.x = clamp(p.x, 6 + p.w / 2, W - 6 - p.w / 2); p.y = clamp(p.y, top + p.h / 2, bot - p.h / 2);
+    const hw = Math.min(W / 2 - 12, Math.max(p.w / 2 + 6, LAY[p.i].rp || 0)); p.x = clamp(p.x, 12 + hw, W - 12 - hw); p.y = clamp(p.y, top + p.h / 2, bot - p.h / 2);   /* (2026-12-02: the whole bubble on screen, 12 px from the edge) */
     labelEls[p.i].style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`; LAY[p.i].fx = p.x; LAY[p.i].fy = p.y;
   }
   // rows that now overlap vertically after the clamp: push the lower one down
@@ -556,7 +556,7 @@ E.pop = (text, at, cls = 'perfect', small = '') => {
       else if (innerWidth - hi >= ew + 20) { x = hi + 10 + ew / 2; y = (top + bot) / 2; }
       else if (lo >= ew + 20) { x = lo - 10 - ew / 2; y = (top + bot) / 2; }
       else { x = (lo + hi) / 2; y = Math.max(card + eh / 2 + 6, top - 10 - eh / 2); } } }   /* (never below: that is where Foxino is) */
-  y = Math.max(y, card + eh / 2 + 6);
+  y = Math.max(y, card + eh / 2 + 6, card ? card + 1.5 * d.offsetHeight + 8 : 0);   /* (2026-12-02: it floats up 1.4× its height: start low enough never to touch the card) */
   d.style.left = `${clamp(x, ew / 2 + 6, innerWidth - ew / 2 - 6)}px`; d.style.top = `${clamp(y, 60, innerHeight - 60)}px`;
   setTimeout(() => d.remove(), 1300); E._popUntil = performance.now() + 1000;
   const bn = $('banner'); if (bn && !bn.hidden && bn.innerHTML) bn.classList.add('cm-lift');   /* (a banner already up moves out of its way) */
@@ -648,7 +648,8 @@ function frame(now) {
     if (ASK) b.at.copy(ASK.pos[i]);
     const r = (ASK && ASK.opts.size) || 0.75;
     b.mesh.position.copy(b.at); b.mesh.scale.setScalar(r * b.s * (1 + 0.04 * Math.sin(E.T * 3 + i)));
-    if (b.mesh.visible) { _pv.copy(b.at).project(camera); LAY[i].x = (_pv.x * 0.5 + 0.5) * innerWidth; LAY[i].y = (-_pv.y * 0.5 + 0.5) * innerHeight; LAY[i].z = _pv.z; LAY[i].on = true; } else LAY[i].on = false;
+    if (b.mesh.visible) { _pv.copy(b.at).project(camera); LAY[i].x = (_pv.x * 0.5 + 0.5) * innerWidth; LAY[i].y = (-_pv.y * 0.5 + 0.5) * innerHeight; LAY[i].z = _pv.z; LAY[i].on = true;
+      LAY[i].rp = r * 1.04 / Math.max(0.1, camera.position.distanceTo(b.at) * Math.tan(camera.fov * Math.PI / 360)) * innerHeight / 2; } else LAY[i].on = false;   /* (rp: the bubble's radius on screen, px) */
   });
   layoutLabels();
   updateCamera(rdt);
@@ -693,7 +694,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 132, skijump: 12, sled: 3, biathlon: 3, paddling: 41, mtb: 2 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 132, skijump: 12, sled: 3, biathlon: 3, paddling: 41, mtb: 3 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};

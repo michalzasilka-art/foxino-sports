@@ -704,6 +704,7 @@ function popText(pos, text, cls) {
     else if (innerWidth - hi >= ew + 24) { x = hi + 12 + ew / 2; y = (top + bot) / 2; }   // (else beside them, on the right)
     else if (lo >= ew + 24) { x = lo - 12 - ew / 2; y = (top + bot) / 2; }   // (or on the left)
     else { x = (lo + hi) / 2; y = bot + 12 + eh / 2; } }   // (or just below them)
+  { let Y = y; { const cdE = document.getElementById('card'), cr = cdE && cdE.getBoundingClientRect(), cs = cdE && getComputedStyle(cdE); if (cr && cr.height > 0 && cr.bottom > 0 && !cdE.classList.contains('hidden') && cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05) Y = Math.max(Y, cr.bottom + 1.5 * el.offsetHeight + 8); } y = Y; }   /* (2026-12-02: the word floats up 1.4× its height: it starts low enough never to touch the question card) */
   el.style.left = `${clamp(x, ew / 2 + 6, innerWidth - ew / 2 - 6)}px`; el.style.top = `${y}px`;
   setTimeout(() => el.remove(), 1100);
 }
