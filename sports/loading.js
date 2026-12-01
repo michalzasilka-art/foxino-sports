@@ -1,0 +1,40 @@
+// loading.js — each FoxSports game's loading screen in that game's own look (2026-12-01, Michal: "make the loading in each game sport discipline
+// look better with the style of the game itself"). The page's own #loading (its title, bar and words, filled by the game as before) gets: the
+// sport's card picture (big, framed, gently floating) over a soft blurred copy of it in the sport's colours, the title in the game's font, a bar
+// in the game's colours whose end carries the sport's ball (football, tennis ball, basketball, snowflake, water drop), and a gentle stream behind
+// (snow, bubbles, confetti or sparkles). Each page loads it with <script type="module" src="/sports/loading.js" data-sport="…"> right after
+// #loading; the snow engine's page says nothing: its ?sport= decides.
+import { ambient } from './burst.js?v=1';
+const ART = '/sports/art/';
+const SNOW = { a: '#5aa8f0', b: '#d6ecff', ink: '#22307f', glow: 'rgba(255,255,255,.55)', fill: 'linear-gradient(90deg,#ffffff,#bfe6ff)', knob: 'flake', amb: 'snow', font: "'Luckiest Guy','Lilita One',sans-serif" };
+const T = {
+  penalty: { card: 'card-penalties', a: '#2fa35c', b: '#0c5a31', ink: '#073a1f', glow: 'rgba(255,240,120,.45)', fill: 'linear-gradient(90deg,#ffcd1c,#ff7d22)', knob: 'football', amb: 'confetti', font: "'Lilita One',sans-serif" },
+  tennis: { card: 'card-tennis', a: '#4a9cf0', b: '#1a47a8', ink: '#0d2a6b', glow: 'rgba(216,240,58,.45)', fill: 'linear-gradient(90deg,#f2ff7a,#c8e324)', knob: 'tennis', amb: 'sparkle', font: "'Lilita One',sans-serif" },
+  streetball: { card: 'card-streetball', a: '#8a47e0', b: '#ff7a2f', ink: '#3a1470', glow: 'rgba(255,170,80,.5)', fill: 'linear-gradient(90deg,#ffb347,#ff6a1f)', knob: 'basket', amb: 'sparkle', font: "'Lilita One',sans-serif" },
+  halfpipe: { ...SNOW, card: 'card-halfpipe', a: '#1c2270', b: '#4a6fe0', ink: '#0c1050', glow: 'rgba(140,255,210,.4)', fill: 'linear-gradient(90deg,#ffffff,#9fe8ff)' },
+  slalom: { ...SNOW, card: 'card-slalom' }, skijump: { ...SNOW, card: 'card-skijump' }, sled: { ...SNOW, card: 'card-sled' }, biathlon: { ...SNOW, card: 'card-biathlon' },
+  paddling: { card: 'card-paddling', a: '#17b6d8', b: '#06507e', ink: '#043552', glow: 'rgba(160,240,255,.5)', fill: 'linear-gradient(90deg,#c9f6ff,#2fc0ee)', knob: 'drop', amb: 'bubbles', font: "'Lilita One',sans-serif" },
+};
+// the bar's end: the sport's ball, drawn as a small picture
+const KNOB = {
+  football: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='18' fill='#fff' stroke='#222' stroke-width='2'/><path d='M20 12l7 5-3 8h-8l-3-8z' fill='#222'/><path d='M20 12V3M27 17l8-3M24 25l5 7M16 25l-5 7M13 17l-8-3' stroke='#222' stroke-width='2'/></svg>`,
+  tennis: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><defs><radialGradient id='g' cx='.35' cy='.3'><stop offset='0' stop-color='#f6ff9a'/><stop offset='.6' stop-color='#d8f03a'/><stop offset='1' stop-color='#93ae12'/></radialGradient></defs><circle cx='20' cy='20' r='18' fill='url(#g)'/><path d='M6 8a18 18 0 0 1 0 24M34 8a18 18 0 0 0 0 24' fill='none' stroke='#fff' stroke-width='2.6'/></svg>`,
+  basket: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='18' fill='#f07a22' stroke='#5a2a08' stroke-width='2'/><path d='M2 20h36M20 2v36M8 7c6 6 6 20 0 26M32 7c-6 6-6 20 0 26' fill='none' stroke='#5a2a08' stroke-width='2'/></svg>`,
+  flake: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='19' fill='#2b5fd0' stroke='#fff' stroke-width='2'/><g stroke='#fff' stroke-width='2.6' stroke-linecap='round'><path d='M20 7v26M8.7 13.5l22.6 13M8.7 26.5l22.6-13'/><path d='M16 9l4 4 4-4M16 31l4-4 4 4M7.6 18l5.4 1.5-1.5-5.4M32.4 22l-5.4-1.5 1.5 5.4M7.6 22l5.4-1.5-1.5 5.4M32.4 18l-5.4 1.5 1.5-5.4' fill='none'/></g></svg>`,
+  drop: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><defs><linearGradient id='d' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#e6fbff'/><stop offset='.5' stop-color='#6fd3fa'/><stop offset='1' stop-color='#1a86d0'/></linearGradient></defs><path d='M20 3C26 13 32 19 32 26a12 12 0 0 1-24 0c0-7 6-13 12-23z' fill='url(#d)' stroke='#fff' stroke-width='2'/><ellipse cx='15' cy='25' rx='3' ry='5' fill='#fff' opacity='.8'/></svg>`,
+};
+(function init() {
+  const el = document.getElementById('loading'); if (!el || el.classList.contains('ld')) return;
+  const me = document.currentScript || document.querySelector('script[data-sport][src*="loading.js"]');
+  const id = (me && me.dataset.sport) || new URLSearchParams(location.search).get('sport') || 'halfpipe', t = T[id] || SNOW, card = `${ART}${t.card || 'card-halfpipe'}.webp?v=2`;
+  el.classList.add('ld', `ld-${id}`);
+  const tt = document.getElementById('loadTitle'), NM = { slalom: 'SLALOM', halfpipe: 'HALFPIPE', skijump: 'SKI JUMP', sled: 'SLED RUN', biathlon: 'SNOWBALL BIATHLON', paddling: 'PADDLING' };   // (the snow engine's own names, shown from the first moment)
+  if (tt && NM[id]) tt.textContent = NM[id]; const tx = document.getElementById('loadTxt'); if (tx && id === 'paddling') tx.textContent = 'Filling the lake…';
+  for (const [k, v] of Object.entries({ a: t.a, b: t.b, ink: t.ink, glow: t.glow, fill: t.fill, font: t.font })) el.style.setProperty(`--ld-${k}`, v);
+  el.style.setProperty('--ld-knob', `url("data:image/svg+xml,${encodeURIComponent(KNOB[t.knob] || KNOB.flake)}")`);
+  const bg = document.createElement('div'); bg.className = 'ld-bg'; bg.style.backgroundImage = `url(${card})`; el.prepend(bg);
+  const box = el.firstElementChild && el.querySelector(':scope > div:not(.ld-bg)'); if (!box) return; box.classList.add('ld-box');
+  const pic = document.createElement('div'); pic.className = 'ld-card'; pic.innerHTML = `<img src="${card}" alt="" decoding="async">`; box.prepend(pic);
+  const go = () => { try { ambient(t.amb, el); } catch (e) { /* (no stream: the screen still shows) */ } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true }); else go();
+})();

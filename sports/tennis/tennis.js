@@ -14,6 +14,7 @@ import { makeBubble } from '/penalty/props.js';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { paintedSky, makePost } from '../look.js?v=1';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: a party game goes through the lobby's link, no second connection)
+import { burst } from '../burst.js?v=1';   // (2026-12-01, Michal: a right answer bursts small tennis balls from the word)
 import { makeSnowfall, snowCover, stringLights, loadXmasKit, placeKit } from '../xmas.js?v=3';   // (2026-11-24, the user: snow and a Christmas atmosphere in every sport)
 
 const $ = (id) => document.getElementById(id);
@@ -718,6 +719,7 @@ function juice(ok, ms, k) {
     popText(at, combo >= 2 ? `${tier} ×${combo}` : tier, tier === 'PERFECT!' ? 'perfect' : 'good');
     SHAKE = tier === 'PERFECT!' ? 0.9 : 0.6; FREEZE = 0.06; vib(tier === 'PERFECT!' ? [25, 40, 45] : 30);
     flashScreen('good'); sfx.star && sfx.star(Math.min(2, combo - 1)); CROWD.cheer = Math.max(CROWD.cheer, Math.min(1, 0.35 + combo * 0.15));
+    { _v4.copy(at).project(camera); const on = _v4.z < 1 && Math.abs(_v4.x) < 1.1 && Math.abs(_v4.y) < 1.1; burst('tennis', on ? (_v4.x * 0.5 + 0.5) * innerWidth : innerWidth / 2, on ? (-_v4.y * 0.5 + 0.5) * innerHeight : innerHeight * 0.45, { big: tier === 'PERFECT!' }); }   // (the balls burst from the word he hit)
   } else {
     combo = 0; popText(at, k < 0 ? 'TOO SLOW!' : 'OOPS!', 'bad'); flashScreen('bad'); vib([70, 40, 70]); SHAKE = 0.5;
   }

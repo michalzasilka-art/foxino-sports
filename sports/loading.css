@@ -1,0 +1,36 @@
+/* loading.css — the FoxSports loading screens in each game's own look (2026-12-01, see loading.js). Works on both loading markups: the snow
+   engine's (b, .bar > i, span) and the ball games' (.load-title, .load-bar > i, .load-text). Phone portrait: the card over the title and bar;
+   a short landscape screen: the card on the left, the words on the right. */
+@font-face { font-family: 'Luckiest Guy'; src: url(/sports/fonts/luckiest-guy-latin.woff2) format('woff2'); font-display: swap; }
+#loading.ld { overflow: hidden; background: radial-gradient(120% 85% at 50% 28%, var(--ld-a), var(--ld-b)); display: flex; align-items: center; justify-content: center; }
+#loading.ld::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(90% 70% at 50% 45%, transparent 55%, rgba(0,0,0,.32)); }
+#loading.ld .ld-bg { position: absolute; inset: -60px; z-index: 0; background: center / cover no-repeat; filter: blur(26px) saturate(1.35); opacity: .5; transform: scale(1.08); }
+#loading.ld .ld-amb { z-index: 1; }
+#loading.ld .ld-box { position: relative; z-index: 2; width: min(340px, 84vw); display: grid; grid-template-columns: 1fr; justify-items: center; text-align: center; color: #fff; }
+#loading.ld .ld-card { width: min(66vw, 360px, 44vh); aspect-ratio: 1; border-radius: 30px; overflow: hidden; border: 4px solid #fff; margin-bottom: 22px;
+  box-shadow: 0 0 0 9px var(--ld-glow), 0 22px 44px rgba(0,0,0,.38); animation: ldFloat 3.4s ease-in-out infinite; background: rgba(255,255,255,.15); }
+#loading.ld .ld-card img { width: 100%; height: 100%; object-fit: cover; display: block; animation: ldIn .6s cubic-bezier(.2,.9,.25,1.15) both; }
+#loading.ld b, #loading.ld .load-title { display: block; margin: 0 0 16px; font-family: var(--ld-font) !important; font-weight: 400; font-size: clamp(30px, min(9vw, 6.4vh), 54px); line-height: 1; letter-spacing: 1.5px; color: #fff;
+  text-shadow: 2px 2px 0 var(--ld-ink), -2px 2px 0 var(--ld-ink), 2px -2px 0 var(--ld-ink), -2px -2px 0 var(--ld-ink), 0 6px 0 var(--ld-ink), 0 12px 20px rgba(0,0,0,.35); }
+#loading.ld .bar, #loading.ld .load-bar { position: relative; overflow: visible; width: calc(100% - 36px); height: 18px; margin: 4px 18px 0; border-radius: 99px; background: rgba(0,0,0,.28);
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.35), 0 0 0 3px rgba(255,255,255,.9), 0 6px 14px rgba(0,0,0,.25); }
+#loading.ld .bar i, #loading.ld .load-bar i { position: relative; display: block; height: 100%; min-width: 18px; border-radius: 99px;
+  background-image: linear-gradient(100deg, transparent 35%, rgba(255,255,255,.6) 50%, transparent 65%), var(--ld-fill); background-size: 220% 100%, 100% 100%; background-repeat: no-repeat;
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,.12), inset 0 3px 0 rgba(255,255,255,.45); transition: width .5s cubic-bezier(.2,.8,.2,1); animation: ldShine 1.6s linear infinite; }
+#loading.ld .bar i::after, #loading.ld .load-bar i::after { content: ''; position: absolute; right: -18px; top: 50%; width: 36px; height: 36px; margin-top: -18px;
+  background: var(--ld-knob) center / contain no-repeat; filter: drop-shadow(0 3px 3px rgba(0,0,0,.35)); animation: ldSpin 1.1s linear infinite; }
+#loading.ld-paddling .bar i::after, #loading.ld-paddling .load-bar i::after { animation: ldBob 1s ease-in-out infinite; }
+#loading.ld .ld-box > span, #loading.ld .load-text { display: block; margin-top: 16px; font-family: var(--ld-font) !important; font-weight: 400; font-size: 17px; letter-spacing: .6px; color: #fff; text-shadow: 0 2px 0 var(--ld-ink), 0 4px 10px rgba(0,0,0,.3); }
+@media (orientation: landscape) and (max-height: 560px) {
+  #loading.ld .ld-box { width: min(660px, 92vw); grid-template-columns: auto 1fr; align-items: center; column-gap: 30px; }
+  #loading.ld .ld-card { grid-row: 1 / span 3; width: min(64vh, 250px); margin: 0; }
+  #loading.ld b, #loading.ld .load-title { align-self: end; }
+  #loading.ld .bar, #loading.ld .load-bar, #loading.ld .ld-box > span, #loading.ld .load-text { justify-self: stretch; }
+  #loading.ld .ld-box > span, #loading.ld .load-text { align-self: start; }
+}
+@keyframes ldFloat { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-9px) rotate(1.2deg); } }
+@keyframes ldIn { from { transform: scale(1.18); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes ldShine { from { background-position: 160% 0, 0 0; } to { background-position: -60% 0, 0 0; } }
+@keyframes ldSpin { to { transform: rotate(360deg); } }
+@keyframes ldBob { 0%, 100% { transform: translateY(-2px) scale(1); } 50% { transform: translateY(2px) scale(1.06, .94); } }
+@media (prefers-reduced-motion: reduce) { #loading.ld .ld-card, #loading.ld .bar i, #loading.ld .load-bar i, #loading.ld .bar i::after, #loading.ld .load-bar i::after { animation: none; } }
