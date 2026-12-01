@@ -128,3 +128,6 @@ body.remote .topbtn { display: none; }
 
 /* (2026-11-17) inside a Foxino Sports playlist: the lobby goes on after the match */
 body.list #againBtn, body.list #menuBtn { display: none; }
+
+/* (2026-12-01) a right answer: the question card fades out at once; it comes back with the next question */
+#card { transition: opacity .12s; } #card.qgone { opacity: 0; }

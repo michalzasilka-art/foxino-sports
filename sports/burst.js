@@ -2,6 +2,8 @@
 // instead confetti it will be snow dots, make it smoother and in tennis small tennis balls in paddling will be water drops in skiing it will be
 // snowdots and in penalties keep confetti"). One canvas over the game at the screen's own resolution; every bit is a pre-drawn sprite (cheap to
 // draw), moved by real time with soft air drag, so it eases out of the burst and settles instead of snapping.
+// (2026-12-01, Michal: "After answering right make it a lot smaller shorter and after answering right the question and answers dissappear and only the particles stay") a small, quick puff
+// now: a third of the bits, smaller, staying close to the word, gone in under a second.
 //   burst(kind, x, y, { n, big })  kind: 'snow' (soft snow dots that float down), 'tennis' (small tennis balls that bounce), 'drops' (water
 //   drops stretched along their flight), 'confetti' (paper bits). x, y: screen px (the tapped answer).
 //   ambient(kind, host) — a gentle stream for a loading screen ('snow' falls, 'bubbles' rise, 'confetti' falls, 'sparkle' twinkles); returns stop().
@@ -33,9 +35,9 @@ function spawn(kind, x, y, n, big) {
   const s = Math.max(0.7, Math.min(1.5, Math.min(W, H) / 560)) * (big ? 1.15 : 1);
   for (let i = 0; i < n; i++) {
     const a = rnd(0, Math.PI * 2), b = { kind, x, y, t: 0, r: rnd(0, 6.3), sway: rnd(0, 6.3) };
-    if (kind === 'snow') { const v = (90 + 520 * Math.pow(Math.random(), 0.7)) * s;   /* (slow ones too: a soft cloud, not a ring) */ Object.assign(b, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120 * s, drag: rnd(2.6, 3.6), gv: 110 * s, term: rnd(55, 120) * s, size: rnd(5, 15) * s, life: rnd(1.5, 2.4), spark: Math.random() < 0.12, sw: rnd(14, 30) * s, tw: rnd(4, 9) }); }
-    else if (kind === 'tennis') { const aa = rnd(-Math.PI * 0.92, -Math.PI * 0.08), v = rnd(380, 820) * s; Object.assign(b, { vx: Math.cos(aa) * v, vy: Math.sin(aa) * v, drag: 0.5, gv: 1500 * s, term: 2000 * s, size: rnd(15, 25) * s, life: rnd(1.5, 2.1), vr: rnd(-9, 9), bounce: 0 }); }
-    else if (kind === 'drops') { const aa = rnd(-Math.PI * 0.95, -Math.PI * 0.05), v = rnd(320, 820) * s; Object.assign(b, { vx: Math.cos(aa) * v, vy: Math.sin(aa) * v, drag: 1.1, gv: 1700 * s, term: 2400 * s, size: rnd(11, 22) * s, life: rnd(1.0, 1.5), mist: Math.random() < 0.2 }); }
+    if (kind === 'snow') { const v = (50 + 230 * Math.pow(Math.random(), 0.7)) * s;   /* (slow ones too: a soft cloud, not a ring) */ Object.assign(b, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50 * s, drag: rnd(3.2, 4.2), gv: 90 * s, term: rnd(40, 80) * s, size: rnd(3, 7) * s, life: rnd(0.55, 0.8), spark: Math.random() < 0.12, sw: rnd(14, 30) * s, tw: rnd(4, 9) }); }
+    else if (kind === 'tennis') { const aa = rnd(-Math.PI * 0.92, -Math.PI * 0.08), v = rnd(200, 400) * s; Object.assign(b, { vx: Math.cos(aa) * v, vy: Math.sin(aa) * v, drag: 1.2, gv: 1400 * s, term: 2000 * s, size: rnd(8, 12) * s, life: rnd(0.6, 0.8), vr: rnd(-9, 9), bounce: 2 }); }
+    else if (kind === 'drops') { const aa = rnd(-Math.PI * 0.95, -Math.PI * 0.05), v = rnd(180, 380) * s; Object.assign(b, { vx: Math.cos(aa) * v, vy: Math.sin(aa) * v, drag: 1.6, gv: 1500 * s, term: 2400 * s, size: rnd(6, 11) * s, life: rnd(0.5, 0.7), mist: Math.random() < 0.2 }); }
     else { const v = rnd(300, 760) * s; Object.assign(b, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.9, gv: 900 * s, term: 260 * s, w: rnd(8, 15) * s, h: rnd(4, 8) * s, c: CONF[(Math.random() * CONF.length) | 0], life: rnd(2.4, 3.6), vr: rnd(-7, 7), f: rnd(0, 6.3), vf: rnd(6, 14), sw: 40 * s }); }
     bits.push(b);
   }
@@ -57,7 +59,7 @@ function step(now) {
     b.x += (b.vx + sx) * dt; b.y += b.vy * dt; if (b.vr) b.r += b.vr * dt; if (b.vf) b.f += b.vf * dt;
     if (b.kind === 'tennis' && b.y > H - b.size && b.vy > 0 && b.bounce < 2) { b.y = H - b.size; b.vy *= -0.55; b.vx *= 0.8; b.vr *= 0.7; b.bounce++; }
     if (b.kind === 'bubble' && b.y < -40) b.t = b.life;
-    const fin = Math.min(1, b.t / 0.08), fout = Math.min(1, Math.max(0, (b.life - b.t) / 0.6)); const a = fin * fout * fout * (b.alpha ?? 1);
+    const fin = Math.min(1, b.t / 0.06), fout = Math.min(1, Math.max(0, (b.life - b.t) / (b.kind === 'confetti' ? 0.6 : 0.28))); const a = fin * fout * fout * (b.alpha ?? 1);
     if (a > 0.003) draw(b, a);
   }
   bits = bits.filter((b) => b.t < b.life && b.y < H + 80 && b.x > -120 && b.x < W + 120);
@@ -66,7 +68,7 @@ function step(now) {
 }
 const go = () => { if (!run) { run = true; last = performance.now(); requestAnimationFrame(step); } };
 export function burst(kind = 'snow', x = innerWidth / 2, y = innerHeight * 0.45, o = {}) {
-  canvas(); if (!W) fit(); const n = o.n || ({ snow: 70, tennis: 16, drops: 50, confetti: 90 })[kind] || 60; spawn(kind, x, y, Math.round(n * (o.big ? 1.35 : 1)), !!o.big); go();
+  canvas(); if (!W) fit(); const n = o.n || ({ snow: 22, tennis: 6, drops: 16, confetti: 90 })[kind] || 20; spawn(kind, x, y, Math.round(n * (o.big ? 1.15 : 1)), false); go();
 }
 // a gentle stream for the loading screens (drawn on their own canvas, under the loading card)
 const amb = new Set();

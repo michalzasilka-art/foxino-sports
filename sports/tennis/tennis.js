@@ -14,7 +14,7 @@ import { makeBubble } from '/penalty/props.js';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { paintedSky, makePost } from '../look.js?v=1';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: a party game goes through the lobby's link, no second connection)
-import { burst } from '../burst.js?v=1';   // (2026-12-01, Michal: a right answer bursts small tennis balls from the word)
+import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts small tennis balls from the word)
 import { makeSnowfall, snowCover, stringLights, loadXmasKit, placeKit } from '../xmas.js?v=3';   // (2026-11-24, the user: snow and a Christmas atmosphere in every sport)
 
 const $ = (id) => document.getElementById(id);
@@ -479,7 +479,7 @@ function updateBall(dt, t) {
 // ---------- the bubbles on the answering player's side ----------
 let labelGen = 0;
 function showBubbles(w, words) {
-  const s = side(w); labelGen++; BUBW = w;
+  const s = side(w); labelGen++; BUBW = w; $('card').classList.remove('qgone');   /* (the next question: the card back) */
   words.forEach((wd, k) => {
     const b = bubbles[k]; if (!b) return;
     b.word.userData.draw(wd); b.word.material.opacity = 1;
@@ -557,7 +557,7 @@ const COURT = {
     else if (B.mode === 'fly' && B.to && B.to !== w) B.queued = { w, k, ok };
     else if (B.mode === 'fly' && !B.to && B.tossW && B.tossW !== w) B.queued = { w, k, ok };   /* (2026-11-25: the return of a serve still being tossed: played when the serve gets there; before, it was hit from nowhere and the serve died at the receiver) */
     else if (k >= 0) doHit(w, k, ok);
-    if (q && this.who === w) { const g = labelGen; if (!ok) setTimeout(() => { if (g === labelGen) revealRight(q.correct); }, 350); cardResult(ok, k, q, right); timerStop(); }
+    if (q && this.who === w) { const g = labelGen; if (!ok) setTimeout(() => { if (g === labelGen) revealRight(q.correct); }, 350); cardResult(ok, k, q, right); timerStop(); if (ok) { clearBubbles(); $('card').classList.add('qgone'); } }   /* (2026-12-01, Michal: "After answering right make it a lot smaller shorter and after answering right the question and answers dissappear and only the particles stay"): a right answer: the question and its bubbles go at once, only the balls burst */
   },
   point(w, label, sub) { clearBubbles(); banner(label, sub); CROWD.cheer = 1; sfx.cheer && sfx.cheer(); P[w].mood = 'cheer'; P[w].moodT = 0; P[other(w)].mood = 'sad'; P[other(w)].moodT = 0; COURT.pointN = (COURT.pointN || 0) + 1; },
   idle() { $('hud').classList.add('hidden'); bubbles.forEach((b) => { b.mesh.visible = false; }); labelEls.forEach((l) => { l.style.opacity = '0'; }); B.mode = 'hold'; B.holder = 'a'; },

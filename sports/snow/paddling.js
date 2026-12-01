@@ -6,7 +6,7 @@
 // crew's rhythm: every boat's speed AND how in time its paddlers are come from ONE number, its consistency (0..1).
 // P1 (this file now): the boats, the crews, the course and the race with a placeholder rule (steady consistency). P2: the questions, the timing
 // bar (green = the middle 50 % of the answer time) and the rival AI. P3+: polish.
-import { askRhythm, trickCardAfter as trickCard, signPlace, fxRoot } from './askfx.js?v=9';
+import { askRhythm, trickCardAfter as trickCard, signPlace, fxRoot } from './askfx.js?v=10';
 import { skinInstall, RIVER, setSnowText, PAL, uiReady } from './hpui.js?v=4';   // (2026-11-30, Michal: "for the paddling do it in different style like river alaskan look salmon": the river text and score skin)
 // the river skin's extra parts: the rhythm bar in a cedar frame, the results card on a river-cream board
 const RIVER_CSS = `

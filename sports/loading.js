@@ -4,7 +4,7 @@
 // in the game's colours whose end carries the sport's ball (football, tennis ball, basketball, snowflake, water drop), and a gentle stream behind
 // (snow, bubbles, confetti or sparkles). Each page loads it with <script type="module" src="/sports/loading.js" data-sport="…"> right after
 // #loading; the snow engine's page says nothing: its ?sport= decides.
-import { ambient } from './burst.js?v=1';
+import { ambient } from './burst.js?v=2';
 const ART = '/sports/art/';
 const SNOW = { a: '#5aa8f0', b: '#d6ecff', ink: '#22307f', glow: 'rgba(255,255,255,.55)', fill: 'linear-gradient(90deg,#ffffff,#bfe6ff)', knob: 'flake', amb: 'snow', font: "'Luckiest Guy','Lilita One',sans-serif" };
 const T = {

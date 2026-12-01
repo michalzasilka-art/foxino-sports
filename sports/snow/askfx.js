@@ -49,7 +49,7 @@ export function signShow(E, who, q) {
   if (!E.camera.parent) E.scene.add(E.camera); if (SIGN.m.parent !== E.camera) E.camera.add(SIGN.m);
   SIGN.m.material.map = SIGN.tex; SIGN.m.material.needsUpdate = true; SIGN.on = true; SIGN.t0 = performance.now(); SIGN.out = 0; SIGN.m.visible = true; signPlace(E);
 }
-export function signAnswer(E, r) { if (!SIGN.on || !SIGN.q) return; SIGN.res = r; signDraw(E); SIGN.out = performance.now() + (r.ok ? 650 : 1500); }
+export function signAnswer(E, r) { if (!SIGN.on || !SIGN.q) return; SIGN.res = r; signDraw(E); SIGN.out = performance.now() + (r.ok ? -280 : 1500); }   /* (2026-12-01, Michal: a right answer: the question goes at once, ~0.1 s) */
 export function signPlace(E) {   // every frame: where the sign floats in the camera's view (and its fly-in / fly-off)
   const m = SIGN.m; if (!m || !SIGN.on) return; const now = performance.now(), cam = E.camera, D = 10;
   const vh = 2 * D * Math.tan(cam.fov * Math.PI / 360), vw = vh * cam.aspect, land = cam.aspect > 1;
@@ -115,7 +115,7 @@ export async function askRhythm(E, opts, T = 6) {
   clearTimeout(to); const secs = r.timeout ? T : (performance.now() - t0) / 1000, u = secs / T;
   const zone = r.timeout ? 'timeout' : u < 0.15 ? 'redE' : u < 0.35 ? 'yelE' : u <= 0.65 ? 'green' : u <= 0.85 ? 'yelL' : 'redL';
   bar.classList.add('done', zone === 'green' && r.ok ? 'hit-green' : 'hit-bad'); const mk = bar.querySelector('u'); if (mk) { mk.style.animation = 'none'; mk.style.left = `${Math.min(100, u * 100)}%`; }
-  setTimeout(() => bar.remove(), r.ok ? 700 : 1400);
+  if (r.ok) bar.remove(); else setTimeout(() => bar.remove(), 1400);   /* (2026-12-01: a right answer: the bar goes with the question) */
   signAnswer(E, r); if (r.timeout) { E.cancelAsk(); E.combo = 0; }
   return Object.assign(r, { secs, zone, u });
 }

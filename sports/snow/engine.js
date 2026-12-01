@@ -18,7 +18,7 @@ import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: the two players start together and see each other live)
 import { paintedSky, makePost } from '../look.js?v=3';
 import { loadXmasKit, placeKit, stringLights, bulbGlows } from '../xmas.js?v=5';
-import { burst } from '../burst.js?v=1';   // (2026-12-01, Michal: a right answer bursts snow dots (paddling: water drops) from the tapped word)   // (2026-11-24, the user: a Christmas atmosphere in every sport)
+import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts snow dots (paddling: water drops) from the tapped word)   // (2026-11-24, the user: a Christmas atmosphere in every sport)
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -526,13 +526,14 @@ function answer(k) {
   bubbles.forEach((b, i) => { if (i === q.correct) { b.u.uGlow.value = 1; } });
   $('sentence').innerHTML = `${hints(q.before)}<span class="gap ok">${esc(q.right)}</span>${hints(q.after)}`;
   $('note').className = ok ? 'good' : 'bad'; $('note').innerHTML = ok ? 'Yes!' : `The right word: <b>${esc(q.right)}</b>`;
-  if (ok) { E.right++; E.combo++; sfx.pop && sfx.pop(true); vib(25); try { const r = labelEls[k] && labelEls[k].getBoundingClientRect(), on = r && r.width > 4 && r.bottom > 0 && r.top < innerHeight; burst(SPORT === 'paddling' ? 'drops' : 'snow', on ? r.left + r.width / 2 : innerWidth / 2, on ? r.top + r.height / 2 : innerHeight * 0.42, { big: secs < 4 }); } catch (e) { /* (no burst: the answer still counts) */ } } else { E.combo = 0; E.missed.push(q); sfx.pop && sfx.pop(false); vib([40, 50, 40]); }
+  if (ok) { E.right++; E.combo++; sfx.pop && sfx.pop(true); vib(25); try { const r = labelEls[k] && labelEls[k].getBoundingClientRect(), on = r && r.width > 4 && r.bottom > 0 && r.top < innerHeight; burst(SPORT === 'paddling' ? 'drops' : 'snow', on ? r.left + r.width / 2 : innerWidth / 2, on ? r.top + r.height / 2 : innerHeight * 0.42, { big: secs < 4 }); } catch (e) { /* (no burst: the answer still counts) */ } }   /* (measured before the buttons go) */ else { E.combo = 0; E.missed.push(q); sfx.pop && sfx.pop(false); vib([40, 50, 40]); }
   renderCombo();
-  setTimeout(() => {
+  const close = () => {
     if (ASK !== A) return;   // (a newer question is up already)
     labelEls.forEach((el) => el.classList.remove('on')); bubbles.forEach((b) => { b.target = 0; });
     $('card').classList.add('hidden'); document.body.classList.remove('asking', 'tabs'); E.slow = 1; ASK = null;
-  }, ok ? 650 : 1500);
+  };
+  if (ok) close(); else setTimeout(close, 1500);   // (2026-12-01, Michal: "After answering right make it a lot smaller shorter and after answering right the question and answers dissappear and only the particles stay"): a right answer closes the question and its buttons at once, only the burst plays on
   A.resolve({ ok, k, secs, q, grade: !ok ? 'bad' : secs < 4 ? 'perfect' : secs < 8 ? 'great' : 'good' });
 }
 function renderCombo() {
@@ -692,7 +693,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 129, skijump: 12, sled: 3, biathlon: 3, paddling: 40 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 130, skijump: 12, sled: 3, biathlon: 3, paddling: 41 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};
