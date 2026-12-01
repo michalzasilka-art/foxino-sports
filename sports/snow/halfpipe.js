@@ -263,7 +263,7 @@ function makeIgloo(E, g, Z) {
     const ch = new THREE.Group(), face = new THREE.Mesh(cg, chM), bg2 = new THREE.BufferGeometry(); bg2.setAttribute('position', new THREE.Float32BufferAttribute(back, 3)); bg2.computeVertexNormals(); const bk = new THREE.Mesh(bg2, inM);
     ch.add(face, bk); ch.position.set(cx0, cy0, cz0); face.userData.noCast = bk.userData.noCast = true; grp.add(ch); IG.chunks.push({ o: ch, p0: ch.position.clone(), v: null, w: null }); }
   IG.slots = IG.chunks.map((c) => [c.p0.x, c.p0.y, c.p0.z]);
-  const igTok = grp; precompile(E, grp); igKit(E).then((kit) => { if (IG.grp === igTok && IG.t < 0) { iglooKitDress(E, grp, kit); precompile(E, grp); } }).catch((e) => console.warn('igloo kit', e));
+  const igTok = grp; igKit(E).then((kit) => { if (IG.grp === igTok && IG.t < 0) { iglooKitDress(E, grp, kit); for (const sp of IG.warmSp || []) sp.material.map = igSprite(THREE, sp.userData.k); precompile(E, grp); } }).catch((e) => console.warn('igloo kit', e));
   IG.props = []; igCosy(THREE, grp, Rd);
   // inside: furs (rugs), a little table, pots, and the fire spot (a ring of stones + a warm glow) beside his line
   const fx = 4.4, fz = 0.5, rugM = [0x8a5a3a, 0x6e4a32, 0xa57148].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1 }));
@@ -290,6 +290,8 @@ function makeIgloo(E, g, Z) {
     const st = new THREE.CanvasTexture(c); for (let i = 0; i < 8; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false, opacity: 0 })); grp.add(sp); IG.smoke.push({ sp, t: i / 8 * 3.2 }); } }
   IG.fire = { x: fx, y: base, z: fz, SC };
   g.add(grp); grp.traverse((o) => { if (o.isMesh) E.far(o); });   // (the wall and the debris switch on and off themselves: the far-culling would undo that)
+  IG.warm = false; IG.warmSp = ['puff', 'spark'].map((k) => { const sp = new THREE.Sprite(igFxMat(THREE, k)); sp.visible = false; sp.userData.k = k; grp.add(sp); return sp; });   // (2026-12-01: the burst's two sprite looks, hidden, so their shaders and pictures are ready before the wall breaks)
+  precompile(E, grp);   // (now that it's in the scene: before, it was compiled while not in it, so not at all)
   IG.fireWorld = new THREE.Vector3(fx, 1.6, fz).applyMatrix4(grp.matrixWorld.compose(grp.position, grp.quaternion, grp.scale));
 }
 // (W3) the lanes' smooth igloo: the shell (dome + tunnel, the exit patch cut out along block joints) and that patch pre-fractured into chunks
@@ -346,7 +348,7 @@ function iglooFamily(E, grp) {
     const bones = {}; o.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.userData.noCast = true; m.receiveShadow = true; m.frustumCulled = false; } if (m.isBone) { const k = m.name.replace(/^mixamorig[:_]?/i, ''); if (!bones[k]) bones[k] = m; } });
     const B = (k) => bones[k] || null, F = { o, y0: o.position.y, yaw, i, spine: B('Spine') || B('Spine1'), chest: B('Spine2') || B('Spine1'), head: B('Head'), la: B('LeftArm'), ra: B('RightArm'), lf: B('LeftForeArm'), rf: B('RightForeArm') };
     F.rest = {}; for (const k of ['spine', 'chest', 'head', 'la', 'ra', 'lf', 'rf']) if (F[k]) F.rest[k] = F[k].quaternion.clone();
-    grp.add(o); (IG.inside || (IG.inside = [])).push(o); FAM.list.push(F); }).catch(() => {}));
+    grp.add(o); (IG.inside || (IG.inside = [])).push(o); FAM.list.push(F); precompile(E, o); }).catch(() => {}));   /* (2026-12-01: its shaders and textures ready long before he rides in) */
 }
 const _fq = { q: null, e: null, v: null };
 function famTick(E, dt) {
@@ -415,9 +417,11 @@ function holeMat(E, m) {
         .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.7, 0.88), igR); totalEmissiveRadiance *= 1.0 - 0.6 * igR;'); };
   m.customProgramCacheKey = () => 'ighole1'; m.needsUpdate = true;
 }
-// the right word: his silhouette now, seen along his flight, becomes the hole
-function iglooCut(E) {
-  const { THREE } = E, a = S.a, grp = IG.grp; if (!a || !grp || IG.cut) return; IG.cut = true; IG.t = 0; const U = holeU(E), R = E.renderer, cam = HOLE.cam, sc = E.scene;
+const igFxMat = (THREE, k) => k === 'puff' ? new THREE.SpriteMaterial({ map: igSprite(THREE, 'puff'), transparent: true, depthWrite: false, opacity: 0, color: 0xeef5ff }) : new THREE.SpriteMaterial({ map: igSprite(THREE, 'spark'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false });
+// (2026-12-01) his silhouette seen along his flight, drawn white into the hole's picture; warm = once early in the run, the same drawing with no
+// hole made, so its shaders are ready (built on the frame of the burst, they froze it)
+function holeShot(E, warm) {
+  const { THREE } = E, a = S.a, grp = IG.grp, U = holeU(E), R = E.renderer, cam = HOLE.cam, sc = E.scene;
   const q = grp.getWorldQuaternion(new THREE.Quaternion()), dir = new THREE.Vector3(0, 0, 1).applyQuaternion(q), up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
   a.g.updateMatrixWorld(true); const c = a.g.localToWorld(new THREE.Vector3(0, 0.75, 0));
   cam.position.copy(c).addScaledVector(dir, -5); cam.up.copy(up); cam.lookAt(c); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
@@ -425,12 +429,16 @@ function iglooCut(E) {
   const keep = { ov: sc.overrideMaterial, bg: sc.background, fog: sc.fog, rt: R.getRenderTarget(), cc: R.getClearColor(new THREE.Color()), ca: R.getClearAlpha(), sm: R.shadowMap.autoUpdate };
   try { sc.overrideMaterial = HOLE.white; sc.background = null; sc.fog = null; R.shadowMap.autoUpdate = false; R.setRenderTarget(HOLE.rt); R.setClearColor(0x000000, 1); R.clear(true, true, false); R.render(sc, cam); }
   finally { R.setRenderTarget(keep.rt); R.setClearColor(keep.cc, keep.ca); R.shadowMap.autoUpdate = keep.sm; sc.overrideMaterial = keep.ov; sc.background = keep.bg; sc.fog = keep.fog; a.g.traverse((o) => o.layers.disable(7)); }
-  U.uHoleM.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.uHoleOn.value = 1;
+  if (warm) return; U.uHoleM.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.uHoleOn.value = 1; return { c, dir };
+}
+// the right word: his silhouette now, seen along his flight, becomes the hole
+function iglooCut(E) {
+  const { THREE } = E, a = S.a, grp = IG.grp; if (!a || !grp || IG.cut) return; IG.cut = true; IG.t = 0; const { c, dir } = holeShot(E);
   IG.holeC = c.clone().addScaledVector(dir, 1.1); IG.cine = { t: 0 };
   // a little snow round the hole (puffs blown outward, sparkles), no flying wall
   const hole = grp.worldToLocal(IG.holeC.clone()), fx = IG.fx = { puffs: [], sparks: [], shards: [], beam: null, t: 0 };
-  for (let i = 0; i < 6; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: igSprite(THREE, 'puff'), transparent: true, depthWrite: false, opacity: 0, color: 0xeef5ff })); const sd = i % 2 ? 1 : -1; sp.position.copy(hole).add(new THREE.Vector3(sd * (0.3 + Math.random() * 0.6), (Math.random() - 0.5) * 1.4, 0.4 + Math.random() * 0.6)); sp.userData = { v: new THREE.Vector3(sd * (0.6 + Math.random() * 1.2), 0.3 + Math.random() * 0.8, 3 + Math.random() * 3), d: Math.random() * 0.1, s0: 0.6 + Math.random() * 0.5 }; grp.add(sp); fx.puffs.push(sp); }
-  for (let i = 0; i < 22; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: igSprite(THREE, 'spark'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false })); sp.position.copy(hole).add(new THREE.Vector3((Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 1.8, 0.1)); sp.userData = { v: new THREE.Vector3((Math.random() - 0.5) * 4, 0.6 + Math.random() * 3, 1 + Math.random() * 5), d: Math.random() * 0.2, s0: 0.2 + Math.random() * 0.25 }; grp.add(sp); fx.sparks.push(sp); }
+  for (let i = 0; i < 6; i++) { const sp = new THREE.Sprite(igFxMat(THREE, 'puff')); const sd = i % 2 ? 1 : -1; sp.position.copy(hole).add(new THREE.Vector3(sd * (0.3 + Math.random() * 0.6), (Math.random() - 0.5) * 1.4, 0.4 + Math.random() * 0.6)); sp.userData = { v: new THREE.Vector3(sd * (0.6 + Math.random() * 1.2), 0.3 + Math.random() * 0.8, 3 + Math.random() * 3), d: Math.random() * 0.1, s0: 0.6 + Math.random() * 0.5 }; grp.add(sp); fx.puffs.push(sp); }
+  for (let i = 0; i < 22; i++) { const sp = new THREE.Sprite(igFxMat(THREE, 'spark')); sp.position.copy(hole).add(new THREE.Vector3((Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 1.8, 0.1)); sp.userData = { v: new THREE.Vector3((Math.random() - 0.5) * 4, 0.6 + Math.random() * 3, 1 + Math.random() * 5), d: Math.random() * 0.2, s0: 0.2 + Math.random() * 0.25 }; grp.add(sp); fx.sparks.push(sp); }
   E.spray.emit(IG.holeC, 40, 0, 2, 5, 1.8, 0.18); E.shake(0.45); try { E.sfx.thud && E.sfx.thud(); E.sfx.pop && E.sfx.pop(true); } catch (e) {}
   if (!S.asking) { E.slow = 0.5; setTimeout(() => { if (!S.asking && E.slow === 0.5) E.slow = 1; }, 700); }   // (a short slow-motion moment as he bursts out)
 }
@@ -524,9 +532,16 @@ function caveFrame(E, g, m, dir) {
 }
 // (N1 fix) every new material gets its shader built at once, in the background (KHR_parallel_shader_compile where the phone has it), the hidden
 // pieces too, so nothing stalls the ride when the cave or the igloo first comes into view (it froze the test for ~12 s before)
+// (2026-12-01, Michal: "at the igloo ... it lags") built for the post pass's target (the scene is drawn into it, not the screen: other shaders
+// before, so everything compiled again the first time it showed: the igloo, its fire, the wall burst), lights never unhidden (that changes every
+// shader), and the textures sent to the GPU now, not on the frame they first show (the igloo family's and props' froze the entry)
+const UPLOADED = new WeakSet();
 function precompile(E, root) {
-  const R = E.renderer; if (!R || !root) return; const hid = []; root.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
-  try { R.compileAsync ? R.compileAsync(E.scene, E.camera).catch(() => {}) : R.compile(E.scene, E.camera); } catch (e) {} for (const o of hid) o.visible = false;
+  const R = E.renderer; if (!R || !root) return; const hid = []; root.traverse((o) => { if (!o.visible && !o.isLight) { hid.push(o); o.visible = true; } });
+  const prevRT = R.getRenderTarget(), rt = E.POSTFX && E.POSTFX.target ? E.POSTFX.target() : prevRT;
+  try { R.setRenderTarget(rt); R.compileAsync ? R.compileAsync(E.scene, E.camera).catch(() => {}) : R.compile(E.scene, E.camera); } catch (e) {} finally { R.setRenderTarget(prevRT); }
+  for (const o of hid) o.visible = false;
+  root.traverse((o) => { if (!o.material) return; for (const m of [].concat(o.material)) for (const k in m) { const t = m[k]; if (t && t.isTexture && !t.isRenderTargetTexture && t.image && !UPLOADED.has(t)) { UPLOADED.add(t); try { R.initTexture(t); } catch (e) {} } } });
 }
 // (N10–N12, night 27→28 Nov) the Blender lanes' smooth course models (MODEL-RULES, snowy Christmas): kickers whose riding surfaces sit exactly on the
 // game's profile, rails and boxes on their slide lines, the slim U-ramp in 10 m sections, the arches, boards, a start hut, flags and fences. Each one
@@ -1371,6 +1386,7 @@ export default {
     tripoHalfpipe(E, g, lights);   // (2026-12-01: the Tripo floodlights, fences, kids, pines, rocks and peaks)   // (R4+: the route's zone: the rock gap, the snow tunnel, the igloo)
     if (!S.wild) nightKit(E).then((kit) => { if (S.cg === g) { nightKitDress(E, g, kit); precompile(E, g); } }).catch((e) => console.warn('night kit', e));   // (N10–N12: the lanes' smooth course models replace the code-built ones as they load)
     if (S.X) this.xmas(E, S.X);   // (a new run: the Christmas kit again, round the new course)
+    precompile(E, g);   // (2026-12-01: every piece of the course, shaders for the real target and textures on the GPU, before the ride: nothing builds when it first comes into view)
   },
   // Christmas: lights along the pipe's lips and down both edges of the open slopes, trees, gifts and snowmen beside the course
   xmas(E, X) {
@@ -1597,6 +1613,7 @@ export default {
     treeLod(E); lightClear(E); tripoTick(E);
     if (S.cave && S.dd0) { const cz = E.camera.position.z, C = S.cave; E.drawDist = cz > C.m1 - 5 && cz < C.m2 - 2 ? Math.min(S.dd0, Math.max(50, C.m2 - cz + 35)) : cz > C.m1 - CAVE_RAMP - 14 && cz <= C.m1 - 5 ? Math.min(S.dd0, 112) : S.dd0; }   /* (W2 rev: down the ramp the ridge over the cave hides the far course: draw a little less) */   // (W2: inside the cave the walls hide the slope: draw only up to a little past the exit)
     if (S.gap && S.gap.kind === 'igloo' && S.dd0) { const cz = E.camera.position.z, G = S.gap, inIg = cz > G.ent - 1 && cz < G.exit - 1; E.drawDist = inIg && IG.t < 0 ? Math.min(S.dd0, 45) : IG.t >= 0 && IG.t < 1.2 ? Math.min(S.dd0, 45 + (S.dd0 - 45) * IG.t / 1.2) : cz > G.ent - 30 && cz <= G.ent - 1 ? Math.min(S.dd0, 112) : S.dd0; if (IG.inside) for (const o of IG.inside) o.visible = cz > G.ent - 3 && cz < G.exit + 4; }   // (W3: inside, before the wall breaks, the outside can't be seen; the cosy props only once you're in)
+    if (S.gap && S.gap.kind === 'igloo' && !IG.warm && !IG.cut && S.a && S.a.g && IG.grp) { IG.warm = true; try { holeShot(E, true); } catch (e) {} }   // (2026-12-01: early in the run, not at the wall)
     if (S.gap && S.gap.kind === 'igloo') { if (!IG.cut && !IG.bonk && S.s >= S.gap.exit - 1.3) { if (S.igMiss) iglooBonk(E); else iglooCut(E); } iglooTick(E, dt); iglooFire(E, dt); bonkTick(E, rdt); }   // (R6, R8: the campfire; 2026-12-01: through the wall as a body-shaped hole, or BONK)
     const wx = X(S.s) + S.d; a.g.position.set(wx, -S.s * S.SL + y + V(S.s), S.s);   // (R3: on the route: its swing sideways, its rolls)
     const dd = dt > 1e-5 ? (wx - (S.dPrev ?? wx)) / dt : 0; S.dPrev = wx;   // (he faces where he goes: down the route's turns too)

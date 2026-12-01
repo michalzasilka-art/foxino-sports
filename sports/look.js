@@ -102,6 +102,8 @@ export function makePost(renderer, { aoRange = 120, focusMul = 1.15, blur = 0.75
       const U = P.mat.uniforms; U.uAO.value = G > 1 ? 1 : 0; U.uBlur.value = G > 1 ? blur : 0; U.uFocus.value = Math.max(3, focus * focusMul); U.uNear.value = camera.near; U.uFar.value = camera.far;
       renderer.setRenderTarget(P.rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(P.sc, P.cam);
     },
+    // (2026-12-01) the target the scene is really drawn into (the post pass's own, or the screen): shaders compiled ahead of time must be built for it
+    target() { if (GFX.level === 0) return null; renderer.getDrawingBufferSize(P.sz); const w = Math.max(1, P.sz.x | 0), h = Math.max(1, P.sz.y | 0); if (!P.rt) init(w, h); return P.rt; },
     // call once a frame with the real frame time: true when the caller should lower the resolution instead
     governor(dt) {
       frames++; if (dt > 1 / 36) slow++;
