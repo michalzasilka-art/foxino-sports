@@ -30,13 +30,13 @@ export const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const vib = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 const Q = new URLSearchParams(location.search);
-const SPORT = (() => { const s = (Q.get('sport') || 'halfpipe').replace(/[^a-z]/g, ''); return ['slalom', 'sled', 'biathlon'].includes(s) && !Q.has('dev') ? 'halfpipe' : s; })();   // (2026-11-24: Slalom, Sled and Biathlon are out for players: ?dev still opens them)
+const SPORT = (() => { if (Q.get('bike') === '1') return 'mtb'; const s = (Q.get('sport') || 'halfpipe').replace(/[^a-z]/g, ''); return ['slalom', 'sled', 'biathlon', 'mtb'].includes(s) && !Q.has('dev') ? 'halfpipe' : s; })();   // (2026-12-01 night: Mountain Bike is hidden behind ?bike=1 while it is built)   // (2026-11-24: Slalom, Sled and Biathlon are out for players: ?dev still opens them)
 const LIST = Q.get('list') === '1', PARTY = Q.get('party') === '1' && window.parent !== window;
 const SPEED = clamp(+Q.get('speed') || 1, 0.25, 8), BOT = Q.get('bot');   // (tests: ?speed=3 runs the game faster, ?bot=1 answers by itself)
 const TINTS = [0xff6fb5, 0xffcd1c, 0x48d8ff], CSS_TINTS = ['#ff8fc4', '#ffd84a', '#6fe2ff'];
 export const WINTER_KIT = { shirt: '#ffcd2e', trim: '#7b3fd1', shorts: '#4a2a8c', socks: '#4a2a8c', boots: '#36d6e0' };
 export const FRIEND_KIT = { shirt: '#ff7d22', trim: '#ffffff', shorts: '#2b3a7a', socks: '#2b3a7a', boots: '#ffffff' };
-const NAMES = { slalom: 'SLALOM', halfpipe: 'HALFPIPE', skijump: 'SKI JUMP', sled: 'SLED RUN', biathlon: 'SNOWBALL BIATHLON', paddling: 'PADDLING' };
+const NAMES = { slalom: 'SLALOM', halfpipe: 'HALFPIPE', skijump: 'SKI JUMP', sled: 'SLED RUN', biathlon: 'SNOWBALL BIATHLON', paddling: 'PADDLING', mtb: 'MOUNTAIN BIKE' };
 
 // ---------- renderer, scene, camera ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
@@ -692,8 +692,8 @@ $('muteBtn').classList.toggle('muted', isMuted());
   const bar = (p, t) => { $('loadBar').style.width = `${p}%`; if (t) $('loadTxt').textContent = t; };
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
-    bar(10, SPORT === 'paddling' ? 'Filling the lake…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 132, skijump: 12, sled: 3, biathlon: 3, paddling: 41 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : 'Grooming the snow…');
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 132, skijump: 12, sled: 3, biathlon: 3, paddling: 41, mtb: 1 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};
