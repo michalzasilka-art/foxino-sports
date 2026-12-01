@@ -1,6 +1,6 @@
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
 import { setSnowText, hpuiInstall, trickName, drawSign, SNOW } from './hpui.js?v=4';   // (2026-11-28: the Snowboard text and score look)
-import { tripoLoad, tripoField, tripoTick, tripoReset, lampGlow, pictureTree } from './tripodress.js?v=2';   // (2026-12-01: the Tripo scene dressing)
+import { tripoLoad, tripoField, tripoTick, tripoReset, lampGlow, pineImpostor, forestWall, freeBakes, lodTrees } from './tripodress.js?v=3';   // (2026-12-01: the Tripo scene dressing)
 // HALFPIPE (the snowboard run): a night course under the floodlights, top to bottom. (2026-11-25, the user: "make there more
 // jumps starting with classic jump going on to sliding bar going on to 3 question U ramp and finishing of with 2 question big jump")
 //   (2026-11-25, then: "you need to answer a question on the first jump and on the bar. Dont make it all in u ramp make the first and last
@@ -544,7 +544,7 @@ const TREE_T = ['SM_Tree_Tall', 'SM_Tree_Full', 'SM_Tree_Young'];
 // behind them and snowy rocks at the ends, big snowy pines beside the fences, and a ring of big purple-blue snowy peaks far away (models/tripo)
 const TRIPO_SB = ['sb-floodlight', 'sb-pine-a', 'sb-fence', 'sb-kid-red', 'sb-kid-blue', 'sb-kid-yellow', 'sb-rock'];
 function tripoHalfpipe(E, g, lights) {
-  S.tripoTrees = false; if (S.wild) return; tripoReset();
+  S.tripoTrees = false; tripoReset(); if (S.wild) return;
   tripoLoad(E, TRIPO_SB).then((T) => { if (S.cg !== g) return; const { THREE } = E, tilt = Math.atan(S.SL), H = (a, b) => hsh(a, b);
     if (T['sb-floodlight'] && lights.length) { lampGlow(T['sb-floodlight'].mat); const F = new THREE.Group();
       tripoField(E, T['sb-floodlight'], lights.map(([, x, y, z]) => [x, y - 0.1, z, x < X(z) ? Math.PI / 2 : -Math.PI / 2, 9.5]), { parent: F, cell: 40, ahead: 80, back: 10 });   /* (only the towers within ~120 m ahead are drawn) */
@@ -559,14 +559,18 @@ function tripoHalfpipe(E, g, lights) {
         { const k = (z0 / 26 | 0) % 2, z = z0 + (k ? 4.4 : -4.4), x = X(z) + sd * (14 * pk(z) + H(z, sd) * 1.5); pines[k].push([x, gY(x, z) - 0.2, z, H(x, z) * 6.3, 7 + H(z, k) * 2.5]); } } }   // (per side: 2 fence panels, a rock, 1–2 kids, one big pine)
     tripoField(E, T['sb-fence'], fence, { parent: g, by: 'x', cell: 26, ahead: 45 }); tripoField(E, T['sb-rock'], rocks, { parent: g, cell: 26, ahead: 45 });
     kids.forEach((L, i) => tripoField(E, T[['sb-kid-red', 'sb-kid-blue', 'sb-kid-yellow'][i]], L, { parent: g, cell: 26, ahead: 42 }));
-    tripoField(E, T['sb-pine-a'], [...pines[0], ...pines[1]], { parent: g, cell: 52, ahead: 45 });
-    // (Michal: "make all the trees the same") every tree on the course is the Tripo pine: the model near the camera, a picture of it further off,
-    // and the deep forest's crossed quads show the same picture (the lanes' three pines and the painted firs are gone)
-    const P = T['sb-pine-a'], PIC = pictureTree(E, P); if (P && PIC) { S.tripoTrees = true; for (const o of [S.treeField, S.firField]) if (o && o.parent) o.parent.remove(o);
+    const bigPines = [...pines[0], ...pines[1]];   // (the big pines by the fences: in the side forest's trees below)
+    // (Michal: "make all the trees the same") every tree on the course is the Tripo pine. (Michal, later the same day: "make it look 3D, not this
+    // paper style ... behind it like wallpaper 2D ... deeper and deeper with fog ... make the trees next to the slope the best quality you can")
+    // the rows next to the slope (out to 47 m from the line): the nearest ones in view are the model, the rest the pine's lit picture turned to
+    // the camera (tripodress.js lodTrees); behind them the forest wallpaper (forestWall) instead of the crossed-quad deep forest
+    const P = T['sb-pine-a']; if (P) { freeBakes(); const IMP = pineImpostor(E, P); S.tripoTrees = true; for (const o of [S.treeField, S.firField, S.forestGrp]) if (o && o.parent) o.parent.remove(o);
       if (S.trees) { for (const C of S.trees) for (const o of [C.g0, C.g1]) if (o.parent) o.parent.remove(o); S.trees = null; }
-      const items = (S.treeItems || []).map(([, x, y, z, r, sc]) => [x, y - 0.1, z, r, 7.5 * sc]);
-      tripoField(E, P, items, { parent: g, cell: 16, ahead: 32, back: 6 }); tripoField(E, PIC, items, { parent: g, cell: 16, ahead: 32, back: 6, far: true });
-      if (S.forestMat) { S.forestMat.map = PIC.mat.map; S.forestMat.color.set(0xffffff); S.forestMat.needsUpdate = true; } }
+      const lat = (x, z) => Math.abs(x - X(z)), near = (S.treeItems || []).map(([, x, y, z, r, sc]) => [x, y - 0.1, z, r, 7.5 * sc]);
+      for (const [x, y, z, s, r] of S.forestItems || []) { const l = lat(x, z); if (l < 47) near.push([x, y - 0.05, z, r, 6.4 * s]); }
+      const wide = innerWidth > innerHeight;
+      lodTrees(E, P, IMP, [...near, ...bigPines], { parent: g, n3d: +(new URLSearchParams(location.search).get('n3') || (wide ? 9 : 14)) });
+      S.wall = forestWall(E, P, { X, gY, z0: -90, z1: COURSE_END + 130, parent: g, seed: (S.runN || 0) * 3 }); }
     if (S.mount && S.loc && S.loc.id === 'austria') S.mount.visible = false;   // (Michal: "remove the mountains keep the mountains on the image background": the sky picture has them)
   }).catch((e) => console.warn('tripo dressing', e));
 }
@@ -1037,14 +1041,14 @@ function makeForest(THREE, rnd) {
   const q1 = new THREE.PlaneGeometry(3.4, 5.8), q2 = q1.clone().rotateY(Math.PI / 2), geo = new THREE.BufferGeometry(), pa = [...q1.attributes.position.array, ...q2.attributes.position.array], ua = [...q1.attributes.uv.array, ...q2.attributes.uv.array];
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pa, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(ua, 2)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(pa.length / 3).fill(0).flatMap(() => [0, 1, 0]), 3)); geo.setIndex([0, 2, 1, 2, 3, 1, 4, 6, 5, 6, 7, 5]); geo.translate(0, 2.75, 0);
   const mat = S.forestMat = new THREE.MeshStandardMaterial({ map: firTex(THREE), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.95, color: 0xd6dcf0 }), grp = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
-  const FO = S.forest, inF = (z) => !!FO && z > FO.zA - 8 && z < FO.zB + 6;
+  const FO = S.forest, inF = (z) => !!FO && z > FO.zA - 8 && z < FO.zB + 6; S.forestItems = []; S.forestGrp = grp;   // (2026-12-01: the Tripo side forest takes these places)
   for (let z0 = -90; z0 < COURSE_END + 90; z0 += 50) { const items = [];
     for (let z = z0; z < z0 + 50; z += inF(z) ? 2.3 : 3.1) for (const sd of [-1, 1]) { if (inF(z)) {   // (S5: the forest path: trees close on both sides, deep behind; none on the river)
         if (!inRiver(z, 1.2)) for (const [x0, span, p, s0, sr] of [[7, 3, 1, 0.8, 0.45], [10.5, 5, 1, 0.9, 0.7], [15.5, 8, 0.9, 0.9, 0.9], [23.5, 14, 0.8, 0.9, 0.9], [37.5, 22, 0.6, 0.9, 0.9]]) if (rnd() < p) { const zz = z + rnd() * 2.3, x = X(zz) + sd * (x0 + rnd() * span), s = s0 + rnd() * sr; items.push([x, gY(x, zz) - 0.2, zz, s, rnd() * 6.28]); }
         continue; }
       const near = (z > PIPE_A - 3 && z < PIPE_B + 3 ? W() + DECK + 8 : 21);
       for (const [x0, span, p] of [[near, 10, 1], [near + 10, 14, 0.75], [near + 24, 28, 0.4]]) if (rnd() < p * (S.wild ? 0.42 : 1)) { const zz0 = z + rnd() * 3.1, x = X(zz0) + sd * (x0 + rnd() * span), zz = zz0, s = 0.9 + rnd() * 0.9; if (inRiver(zz, 1.2)) continue; items.push([x, gY(x, zz) - 0.2, zz, s, rnd() * 6.28]); } }
-    const im = new THREE.InstancedMesh(geo, mat, items.length); items.forEach(([x, y, z, s, r], i) => { m4.compose(ps.set(x, y, z), q.setFromAxisAngle(Y, r), S.wild ? sc.set(s * 0.7, s * (0.9 + (i % 5) * 0.08) * 1.5, s * 0.7) : sc.set(s, s * (0.9 + (i % 5) * 0.08), s));   /* (S6: Alaska: sparse, tall, narrow spruce) */ im.setMatrixAt(i, m4); });
+    S.forestItems.push(...items); const im = new THREE.InstancedMesh(geo, mat, items.length); items.forEach(([x, y, z, s, r], i) => { m4.compose(ps.set(x, y, z), q.setFromAxisAngle(Y, r), S.wild ? sc.set(s * 0.7, s * (0.9 + (i % 5) * 0.08) * 1.5, s * 0.7) : sc.set(s, s * (0.9 + (i % 5) * 0.08), s));   /* (S6: Alaska: sparse, tall, narrow spruce) */ im.setMatrixAt(i, m4); });
     im.computeBoundingSphere(); im.receiveShadow = false; im.castShadow = false; im.userData.noCast = true; grp.add(im); }
   return grp;
 }
