@@ -234,8 +234,10 @@ function makeTunnel(E, g, Z, opt = {}) {
 // a snow puff, a crunch, a short slow-motion moment. Every igloo run; never tied to an answer. A clear spot beside his line waits for the fire and
 // the people (R7/R8): a placeholder glow for now. The camera comes lower and closer round the igloo, so it never touches the dome or the tunnel.
 const IG = { wall: null, deb: null, vel: [], t: -1, grp: null };
+const IG_JUMP = { name: 'IGLOO JUMP', len: 3.4, lip: 0.85, w: 3.0, back: 1.2, T: 1.05, H: 1.45, table: 0, gap: false, look: 'igloo', spon: null, lipC: 0xdfe8ff, arch: 0 }, IG_WALL = 4.4;   // (2026-12-01: the small snow kicker in the igloo; the far wall 4.4 m past its lip: he is in the air, ~2 m up)
 function makeIgloo(E, g, Z) {
   const { THREE } = E, G = S.gap, Rd = G.R, cx = X(G.cz), grp = new THREE.Group(); grp.position.set(cx, gY(cx, G.cz) - 0.15, G.cz); grp.rotation.x = Math.atan(S.SL); IG.grp = grp;
+  IG.cut = false; IG.bonk = null; IG.cine = null; IG.holeC = null; holeU(E).uHoleOn.value = 0; if (IG.black) IG.black.style.opacity = '0'; S.igMiss = false;   // (2026-12-01: a whole wall again)
   const blockC = (i, j, k = 0) => new THREE.Color().setHSL(0.58, 0.25 + 0.1 * hsh(i, j + k), 0.9 + 0.07 * hsh(j, i + k));
   // (W3 2026-11-27, Michal: "the igloo wall where you break out ... the same as the regular ... you don't know where you are going until you break
   // the wall") the dome: smooth snow blocks (soft shading from the sphere's own normals, block-coloured courses), the doorway in cut out; the
@@ -246,14 +248,14 @@ function makeIgloo(E, g, Z) {
     if (mz < 0) { let cut = false; for (let k = 0; k < 3; k++) if (Math.abs(P.getX(t + k)) < 2.5 && P.getY(t + k) < 4.1) cut = true; if (cut) continue; }   // (the doorway in)
     const c = blockC(Math.round(my * 1.4), Math.round(Math.atan2(mx, mz) * 4)), dst = inPlug(mx, my, mz) ? (plug.get(cellOf(mx, my)) || (plug.set(cellOf(mx, my), { p: [], c: [], n: [] }), plug.get(cellOf(mx, my)))) : { p: keep, c: cols, n: nrm };
     for (let k = 0; k < 3; k++) { const x = P.getX(t + k), y = P.getY(t + k), z = P.getZ(t + k), l = Math.hypot(x, y, z) || 1; dst.p.push(x, y, z); dst.c.push(c.r, c.g, c.b); dst.n.push(x / l, y / l, z / l); } }
-  const domeM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, emissive: 0x3a2a1a, emissiveIntensity: 0.35 });
+  const domeM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, emissive: 0x3a2a1a, emissiveIntensity: 0.35 }); holeMat(E, domeM);
   const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3)); dg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); dg.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
   const dome = new THREE.Mesh(dg, domeM); dome.userData.noCast = true; grp.add(dome); IG.dome = dome;
   // the entrance tunnel (a half-pipe of blocks on the uphill side)
   const tg = new THREE.CylinderGeometry(2.6, 2.6, 7, 24, 3, true, Math.PI / 2, Math.PI); tg.rotateX(Math.PI / 2); tg.translate(0, 0, -Rd - 2.2);
   const tunnel = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ color: 0xe9f1ff, roughness: 0.85, side: THREE.DoubleSide })); tunnel.userData.noCast = true; grp.add(tunnel); IG.tunnel = tunnel;
   // the exit patch's chunks: each a piece of the dome (the same colours, the same surface) with a little thickness, its pivot at its middle
-  IG.chunks = []; IG.t = -1; IG.fx = null; const chM = domeM, inM = new THREE.MeshStandardMaterial({ color: 0xe6eefa, roughness: 0.9, side: THREE.DoubleSide });
+  IG.chunks = []; IG.t = -1; IG.fx = null; const chM = domeM, inM = new THREE.MeshStandardMaterial({ color: 0xe6eefa, roughness: 0.9, side: THREE.DoubleSide }); holeMat(E, inM);
   for (const [, d] of plug) { if (!d.p.length) continue; let cx0 = 0, cy0 = 0, cz0 = 0; const n = d.p.length / 3; for (let i = 0; i < d.p.length; i += 3) { cx0 += d.p[i] / n; cy0 += d.p[i + 1] / n; cz0 += d.p[i + 2] / n; }
     const pos = [], col = [], nn = [], back = []; for (let i = 0; i < d.p.length; i += 3) { pos.push(d.p[i] - cx0, d.p[i + 1] - cy0, d.p[i + 2] - cz0); col.push(d.c[i], d.c[i + 1], d.c[i + 2]); nn.push(d.n[i], d.n[i + 1], d.n[i + 2]); back.push(d.p[i] - cx0 + d.n[i] * 0.45, d.p[i + 1] - cy0 + d.n[i + 1] * 0.45, d.p[i + 2] - cz0 + d.n[i + 2] * 0.45); }
     const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); cg.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3));
@@ -296,14 +298,14 @@ function iglooKitDress(E, grp, kit) {
   const drop = (o) => { if (o && o.parent) o.parent.remove(o); }, shell = kit.SM_Igloo_Shell.clone(true); let snowM = null;
   shell.traverse((m) => { if (!m.isMesh) return; m.userData.noCast = true; m.castShadow = false; m.receiveShadow = true; if (!snowM) snowM = m.material; });
   if (snowM) { snowM.side = THREE.DoubleSide; snowM.emissive && snowM.emissive.setHex(0x3a2a1a); snowM.emissiveIntensity = 0.3; }   // (the same cosy warmth as before)
-  drop(IG.dome); drop(IG.tunnel); for (const c of IG.chunks) drop(c.o); grp.add(shell); E.far(shell);
+  drop(IG.dome); drop(IG.tunnel); for (const c of IG.chunks) drop(c.o); grp.add(shell); E.far(shell); shell.traverse((m) => { if (m.isMesh) [].concat(m.material).forEach((mt) => holeMat(E, mt)); });
   const src = chunkSrc.clone(true), nodes = []; src.updateMatrixWorld(true); let solid = null;
   if (kit.SM_Igloo_WallChunks && kit.SM_Igloo_ExitPlug) { solid = kit.SM_Igloo_ExitPlug.clone(true); solid.traverse((m) => { if (m.isMesh) { m.userData.noCast = true; m.castShadow = false; m.receiveShadow = true; if (snowM) m.material = snowM; } }); }
   src.traverse((o) => { if (/^WallChunk_\d+$/i.test(o.name) && !nodes.some((n) => { let p = o.parent; while (p) { if (p === n) return true; p = p.parent; } return false; })) nodes.push(o); }); if (!nodes.length) src.traverse((o) => { if (o.isMesh && !nodes.length) nodes.push(o); });   // (each chunk node whole: its snow faces and its cut faces fly together)
   IG.chunks = nodes.map((nd) => { const w = new THREE.Vector3(); nd.getWorldPosition(w);
-    nd.traverse((m) => { if (!m.isMesh) return; m.userData.noCast = true; m.castShadow = false; const ms = Array.isArray(m.material) ? m.material : [m.material]; m.material = ms.map((mt) => (/fracture/i.test(mt.name || '') ? mt : snowM || mt)); if (m.material.length === 1) m.material = m.material[0]; });
+    nd.traverse((m) => { if (!m.isMesh) return; m.userData.noCast = true; m.castShadow = false; const ms = Array.isArray(m.material) ? m.material : [m.material]; m.material = ms.map((mt) => { const r = /fracture/i.test(mt.name || '') ? mt : snowM || mt; holeMat(E, r); return r; }); if (m.material.length === 1) m.material = m.material[0]; });
     const ch = new THREE.Group(); ch.position.copy(w); nd.position.set(0, 0, 0); nd.quaternion.identity(); nd.scale.set(1, 1, 1); ch.add(nd); if (!solid) { grp.add(ch); E.far(ch); } return { o: ch, p0: w.clone(), v: null, w: null }; });
-  if (solid) { IG.solid = solid; IG.chunkGrp = grp; grp.add(solid); E.far(solid); }   // (N13: the wall stays ONE solid piece until the hit, so no chunk seams give away where he'll break out; the chunks go in at the smash)
+  if (solid) { IG.solid = solid; IG.chunkGrp = grp; grp.add(solid); E.far(solid); solid.traverse((m) => { if (m.isMesh) [].concat(m.material).forEach((mt) => holeMat(E, mt)); }); }   // (N13: the wall stays ONE solid piece until the hit, so no chunk seams give away where he'll break out; the chunks go in at the smash)
   IG.slots = IG.chunks.map((c) => [c.p0.x, c.p0.y, c.p0.z]);
   FAM.on = false; iglooFamily(E, grp); const L = kit.layout && kit.layout.props; IG.inside = (IG.inside || []).filter((o) => FAM.list.some((F) => F.o === o)); if (L && L.every((it) => kit[it.model.replace('.glb', '')])) { for (const o of IG.props) drop(o);
     for (const it of L) { const o = kit[it.model.replace('.glb', '')].clone(true); o.position.set(it.x, it.y, it.z); o.rotation.y = (it.rot_y_deg || 0) * Math.PI / 180;
@@ -349,7 +351,7 @@ const _fq = { q: null, e: null, v: null };
 function famTick(E, dt) {
   if (!FAM.list.length) return; const { THREE } = E, t = performance.now() / 1000, sh = IG.t >= 0 ? Math.min(1, IG.t / 0.22) * (1 - Math.min(1, Math.max(0, IG.t - 1.6) / 0.8)) : 0;
   const q = _fq.q || (_fq.q = new THREE.Quaternion()), e = _fq.e || (_fq.e = new THREE.Euler()), v = _fq.v || (_fq.v = new THREE.Vector3()), rp = S.a && S.a.g.position;
-  for (const F of FAM.list) { F.o.visible = IG.t < 0.9;   /* (once he is out, they're behind the camera: not drawn) */ const set = (k, x, y, z) => { if (!F[k]) return; F[k].quaternion.copy(F.rest[k]).multiply(q.setFromEuler(e.set(x, y, z))); };
+  for (const F of FAM.list) { F.o.visible = !S.gap || E.camera.position.z < S.gap.exit - 0.3;   /* (once the camera is out, they're behind the wall: not drawn) */ const set = (k, x, y, z) => { if (!F[k]) return; F[k].quaternion.copy(F.rest[k]).multiply(q.setFromEuler(e.set(x, y, z))); };
     const br = Math.sin(t * 1.9 + F.i * 1.7);
     // watching him: the whole body turns a little toward him (in the igloo's own frame), up to ±0.7 rad from where it stood
     if (rp && F.o.parent) { v.copy(rp); F.o.parent.worldToLocal(v); const want = Math.atan2(v.x - F.o.position.x, v.z - F.o.position.z); let d = want - F.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); F.o.rotation.y += (F.yaw + Math.max(-0.7, Math.min(0.7, d)) - F.o.rotation.y) * Math.min(1, dt * 3); }
@@ -386,27 +388,62 @@ function igSprite(THREE, kind) {
   else { const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (IGFX_TEX[kind] = t);
 }
-function iglooSmash(E, friend = false) {
-  const { THREE } = E; if (!IG.chunks || IG.t >= 0) return; IG.t = 0; const Rd = S.gap.R, hole = new THREE.Vector3(0, 2.0, Rd);
-  if (IG.solid) { if (IG.solid.parent) IG.solid.parent.remove(IG.solid); for (const c of IG.chunks) IG.chunkGrp.add(c.o); IG.solid = null; }   // (the solid wall swaps for its chunks on impact)
-  for (const c of IG.chunks) { const p = c.p0, mid = Math.max(0, 1 - Math.abs(p.x) / 3.2) * Math.max(0, 1 - Math.abs(p.y - 1.9) / 3.2), sx = Math.sign(p.x) || (Math.random() < 0.5 ? -1 : 1);
-    c.v = new THREE.Vector3(sx * (0.8 + Math.abs(p.x) * 1.1 + Math.random() * 1.4), 2.2 + Math.random() * 3.6 + p.y * 0.35, 6 + mid * 7 + Math.random() * 3); c.w = new THREE.Vector3((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12); c.t = 0; }   // (the middle where he hits flies furthest)
-  const grp = IG.grp, fx = IG.fx = { puffs: [], sparks: [], beam: null, t: 0 };
-  for (let i = 0; i < 9; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: igSprite(THREE, 'puff'), transparent: true, depthWrite: false, opacity: 0, color: 0xeef5ff })); const sd = i % 2 ? 1 : -1; sp.position.copy(hole).add(new THREE.Vector3(sd * (1.2 + Math.random() * 2.2), (Math.random() - 0.5) * 2.6, 0.6 + Math.random() * 1.2)); sp.userData = { v: new THREE.Vector3(sd * (1.5 + Math.random() * 2.5), 0.4 + Math.random() * 1.0, 5 + Math.random() * 4), d: Math.random() * 0.12, s0: 0.9 + Math.random() * 0.9 }; grp.add(sp); fx.puffs.push(sp); }
-  for (let i = 0; i < 34; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: igSprite(THREE, 'spark'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false })); sp.position.copy(hole).add(new THREE.Vector3((Math.random() - 0.5) * 4, (Math.random() - 0.3) * 3, 0)); sp.userData = { v: new THREE.Vector3((Math.random() - 0.5) * 7, 1 + Math.random() * 5, (Math.random() - 0.2) * 8), d: Math.random() * 0.25, s0: 0.25 + Math.random() * 0.35 }; grp.add(sp); fx.sparks.push(sp); }
-  if (IG_KIT && IG_KIT.SM_LightBurst) { const lb = IG_KIT.SM_LightBurst.clone(true); lb.traverse((m) => { if (!m.isMesh) return; m.material = m.material.clone(); Object.assign(m.material, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, opacity: 0 }); m.material.vertexColors = true; m.userData.noCast = true; fx.beamM = (fx.beamM || []).concat(m.material); });
-    lb.position.set(0, 0, Rd + 0.2); lb.rotation.y = Math.PI; grp.add(lb); fx.beam = lb; }   // (lane D's ray fan, streaming IN through the hole towards the camera)
-  else { const bg = new THREE.CylinderGeometry(2.4, 5.2, 7, 24, 1, true); bg.rotateX(-Math.PI / 2); bg.translate(0, 2.2, Rd - 3.2);   // (light streaming IN through the hole, towards the camera)
-    const uv = bg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
-    fx.beam = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ map: igSprite(THREE, 'beam'), color: 0xdff0ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false })); fx.beam.userData.noCast = true; grp.add(fx.beam); fx.beamM = [fx.beam.material]; }
-  fx.shards = []; if (IG_KIT) { const kinds = ['SM_Shard_1', 'SM_Shard_2', 'SM_Shard_3', 'SM_Shard_4'].filter((k) => IG_KIT[k]); for (let i = 0; kinds.length && i < 16; i++) { const o = IG_KIT[kinds[i % kinds.length]].clone(true); o.traverse((m) => { if (m.isMesh) m.userData.noCast = true; });
-    o.position.copy(hole).add(new THREE.Vector3((Math.random() - 0.5) * 3.6, (Math.random() - 0.4) * 2.6, 0.2)); const sx = Math.sign(o.position.x) || 1; o.userData = { v: new THREE.Vector3(sx * (1 + Math.random() * 4), 2 + Math.random() * 5, 5 + Math.random() * 7), w: new THREE.Vector3((Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16) }; o.scale.setScalar(0.8 + Math.random() * 0.9); grp.add(o); fx.shards.push(o); } }   // (lane D's chunky bits flying with the wall)
-  const at = hole.clone().applyMatrix4(grp.matrixWorld); E.spray.emit(at, 70, 0, 3, 6, 2.6, 0.22);
-  if (friend) return;
-  E.shake(0.6); try { E.sfx.thud && E.sfx.thud(); E.sfx.pop && E.sfx.pop(true); } catch (e) {}
-  if (!IG.flash) { const d = IG.flash = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(235,246,255,.75),rgba(200,225,255,.15) 70%);opacity:0;transition:opacity .45s ease-out'; const cv = E.renderer.domElement; cv.parentNode.insertBefore(d, cv.nextSibling); }
-  IG.flash.style.transition = 'none'; IG.flash.style.opacity = '0.8'; requestAnimationFrame(() => requestAnimationFrame(() => { if (IG.flash) { IG.flash.style.transition = 'opacity .45s ease-out'; IG.flash.style.opacity = '0'; } }));
-  if (!S.asking) { E.slow = 0.45; setTimeout(() => { if (!S.asking && E.slow === 0.45) E.slow = 1; }, 750); }
+// (2026-12-01, Michal: "Make the igloo part not through the wall but there will be hole in exact shape as your body and there will be small jump
+// in the igloo when you guess wrong the screen will go black and quickly you will spawn from 0 speed after the jump") THE IGLOO JUMP: a small snow
+// kicker in the middle of the igloo with one of the run's questions. A right word = he flies off it and straight through the far wall, which is
+// left with a hole in the exact shape of his body (his silhouette at that moment, seen along his flight, cut out of the wall's snow by its shader,
+// with a shaded rim for the wall's thickness); the camera stays inside a moment looking at the hole, then cuts to him outside. A wrong word (or
+// the clock) = he flies into the wall: BONK, the screen goes black, and he is back on the slope just past the landing, standing (speed 0).
+const HOLE = { rt: null, cam: null, white: null, u: null };
+function holeU(E) {
+  if (HOLE.u) return HOLE.u; const { THREE } = E; HOLE.rt = new THREE.WebGLRenderTarget(512, 512);
+  HOLE.cam = new THREE.OrthographicCamera(-1.7, 1.7, 1.7, -1.7, 2.6, 8.6); HOLE.cam.layers.set(7);   // (3.4 m square round him; the cut only reaches 2.4 m either side of him along his flight: just the wall he goes through)
+  HOLE.white = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false, toneMapped: false });
+  return (HOLE.u = { uHoleT: { value: HOLE.rt.texture }, uHoleM: { value: new THREE.Matrix4() }, uHoleOn: { value: 0 } });
+}
+// a wall material that can have the hole: anything inside the silhouette (a hair wider) is not drawn; a band round it is shaded (the cut snow)
+function holeMat(E, m) {
+  if (!m || !m.isMeshStandardMaterial || m.userData.igHole) return; m.userData.igHole = true; const U = holeU(E);
+  m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'varying vec3 vHoleW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vHoleW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'uniform sampler2D uHoleT; uniform mat4 uHoleM; uniform float uHoleOn; varying vec3 vHoleW;\n'
+      + 'float igHole(float r) { vec4 c = uHoleM * vec4(vHoleW, 1.0); if (abs(c.x) > 0.99 || abs(c.y) > 0.99 || abs(c.z) > 1.0) return 0.0; vec2 uv = c.xy * 0.5 + 0.5; float m = texture2D(uHoleT, uv).r, d = r * 0.7071;\n'
+      + '  m = max(m, max(max(texture2D(uHoleT, uv + vec2(r, 0.0)).r, texture2D(uHoleT, uv - vec2(r, 0.0)).r), max(texture2D(uHoleT, uv + vec2(0.0, r)).r, texture2D(uHoleT, uv - vec2(0.0, r)).r)));\n'
+      + '  return max(m, max(max(texture2D(uHoleT, uv + vec2(d, d)).r, texture2D(uHoleT, uv - vec2(d, d)).r), max(texture2D(uHoleT, uv + vec2(d, -d)).r, texture2D(uHoleT, uv - vec2(-d, d)).r))); }\n'
+      + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  float igR = 0.0; if (uHoleOn > 0.5) { if (igHole(0.005) > 0.5) discard; igR = smoothstep(0.3, 0.7, igHole(0.017)); }')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.7, 0.88), igR); totalEmissiveRadiance *= 1.0 - 0.6 * igR;'); };
+  m.customProgramCacheKey = () => 'ighole1'; m.needsUpdate = true;
+}
+// the right word: his silhouette now, seen along his flight, becomes the hole
+function iglooCut(E) {
+  const { THREE } = E, a = S.a, grp = IG.grp; if (!a || !grp || IG.cut) return; IG.cut = true; IG.t = 0; const U = holeU(E), R = E.renderer, cam = HOLE.cam, sc = E.scene;
+  const q = grp.getWorldQuaternion(new THREE.Quaternion()), dir = new THREE.Vector3(0, 0, 1).applyQuaternion(q), up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+  a.g.updateMatrixWorld(true); const c = a.g.localToWorld(new THREE.Vector3(0, 0.75, 0));
+  cam.position.copy(c).addScaledVector(dir, -5); cam.up.copy(up); cam.lookAt(c); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
+  a.g.traverse((o) => o.layers.enable(7));
+  const keep = { ov: sc.overrideMaterial, bg: sc.background, fog: sc.fog, rt: R.getRenderTarget(), cc: R.getClearColor(new THREE.Color()), ca: R.getClearAlpha(), sm: R.shadowMap.autoUpdate };
+  try { sc.overrideMaterial = HOLE.white; sc.background = null; sc.fog = null; R.shadowMap.autoUpdate = false; R.setRenderTarget(HOLE.rt); R.setClearColor(0x000000, 1); R.clear(true, true, false); R.render(sc, cam); }
+  finally { R.setRenderTarget(keep.rt); R.setClearColor(keep.cc, keep.ca); R.shadowMap.autoUpdate = keep.sm; sc.overrideMaterial = keep.ov; sc.background = keep.bg; sc.fog = keep.fog; a.g.traverse((o) => o.layers.disable(7)); }
+  U.uHoleM.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.uHoleOn.value = 1;
+  IG.holeC = c.clone().addScaledVector(dir, 1.1); IG.cine = { t: 0 };
+  // a little snow round the hole (puffs blown outward, sparkles), no flying wall
+  const hole = grp.worldToLocal(IG.holeC.clone()), fx = IG.fx = { puffs: [], sparks: [], shards: [], beam: null, t: 0 };
+  for (let i = 0; i < 6; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: igSprite(THREE, 'puff'), transparent: true, depthWrite: false, opacity: 0, color: 0xeef5ff })); const sd = i % 2 ? 1 : -1; sp.position.copy(hole).add(new THREE.Vector3(sd * (0.3 + Math.random() * 0.6), (Math.random() - 0.5) * 1.4, 0.4 + Math.random() * 0.6)); sp.userData = { v: new THREE.Vector3(sd * (0.6 + Math.random() * 1.2), 0.3 + Math.random() * 0.8, 3 + Math.random() * 3), d: Math.random() * 0.1, s0: 0.6 + Math.random() * 0.5 }; grp.add(sp); fx.puffs.push(sp); }
+  for (let i = 0; i < 22; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: igSprite(THREE, 'spark'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false })); sp.position.copy(hole).add(new THREE.Vector3((Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 1.8, 0.1)); sp.userData = { v: new THREE.Vector3((Math.random() - 0.5) * 4, 0.6 + Math.random() * 3, 1 + Math.random() * 5), d: Math.random() * 0.2, s0: 0.2 + Math.random() * 0.25 }; grp.add(sp); fx.sparks.push(sp); }
+  E.spray.emit(IG.holeC, 40, 0, 2, 5, 1.8, 0.18); E.shake(0.45); try { E.sfx.thud && E.sfx.thud(); E.sfx.pop && E.sfx.pop(true); } catch (e) {}
+  if (!S.asking) { E.slow = 0.5; setTimeout(() => { if (!S.asking && E.slow === 0.5) E.slow = 1; }, 700); }   // (a short slow-motion moment as he bursts out)
+}
+// the wrong word: into the wall, BONK, black
+function iglooBonk(E) {
+  if (IG.bonk) return; IG.bonk = { t: 0, moved: false, out: false }; S.v *= 0.15; E.shake(0.7); try { E.sfx.thud && E.sfx.thud(); } catch (e) {}
+  let d = IG.black; if (!d) { d = IG.black = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:#000;opacity:0'; const cv = E.renderer.domElement; cv.parentNode.insertBefore(d, cv.nextSibling); }
+  d.style.transition = 'opacity .1s ease-in'; d.style.opacity = '1';
+}
+// while it's black: back on the slope just past the jump's landing, standing still; then the screen comes back (real time, not slowed)
+function bonkTick(E, rdt) {
+  const B = IG.bonk; if (!B) return; B.t += rdt;
+  if (!B.moved && B.t >= 0.16) { B.moved = true; Object.assign(S, { s: S.gap.exit + 6, v: 0, phase: 'line', d: 0, air: 0, airTr: [], bOops: false, pend: null, spin: 0, flip: 0, cork: 0, tc: null, trick: null, fall: 0, fr: 0, wob: 0, landT: 0, landClk: 0, dPrev: null, head: 0, pitch: 0, igMiss: false }); E.combo = 0; E.snapCam(); }
+  if (B.moved && !B.out && B.t >= 0.42) { B.out = true; IG.black.style.transition = 'opacity .35s ease-out'; IG.black.style.opacity = '0'; }
 }
 function iglooTick(E, dt) {
   if (IG.t < 0 || !IG.chunks) return; IG.t += dt; S.igT = IG.t;
@@ -685,7 +722,7 @@ const ROUTES = [
   { id: 'straight', name: 'STRAIGHT DOWN', ready: true },
   { id: 'rockgap', name: 'THE ROCK GAP', side: -1, n: 2, ready: true, host: (F) => F.k === 'kick' || F.k === 'rail', dress: (E, g, Z) => makeRockGap(E, g, Z) },   // (R4)
   { id: 'tunnel', name: 'THE SNOW TUNNEL', side: 1, n: 2, ready: true, host: (F) => F.k === 'rail', dress: (E, g, Z) => makeTunnel(E, g, Z) },   // (R5: the rails (bars) ride inside)
-  { id: 'igloo', name: 'THE IGLOO', side: -1, n: 0, len: 34, ready: true, host: () => false, dress: (E, g, Z) => makeIgloo(E, g, Z) },   // (R6: an empty zone: the igloo, in and smash out)
+  { id: 'igloo', name: 'THE IGLOO', side: -1, n: 1, ready: true, host: (F) => F.k === 'kick', dress: (E, g, Z) => makeIgloo(E, g, Z) },   // (R6: the igloo; 2026-12-01: one of the run's jumps becomes the small IGLOO JUMP inside it)
   { id: 'right', name: 'DETOUR RIGHT', side: -1, n: 2, test: true, host: (F) => F.k === 'kick' || F.k === 'rail' },
   { id: 'left', name: 'DETOUR LEFT', side: 1, n: 2, test: true, host: (F) => F.k === 'kick' || F.k === 'rail' },
   { id: 'forest', name: 'THE FOREST PATH', ready: true },
@@ -735,6 +772,7 @@ function layout(o, route, seed) {
     for (let i = 1; i + N <= o.length; i++) if (o.slice(i, i + N).every((F) => route.host(F))) cand.push(i);
     if (cand.length) { i0 = cand[Math.floor(r() * cand.length)]; n = N; } else { for (let i = 1; i < o.length; i++) if (route.host(o[i])) { i0 = i; n = 1; break; } } }
   for (const F of o) if (F._b) { Object.assign(F, F._b); delete F._b; }   // (W2: a section dressed for the cave last run goes back to itself)
+  if (route.id === 'igloo' && i0 >= 0 && n > 0) { const F = o[i0]; F._b = Object.fromEntries(['name', 'look', 'spon', 'arch', 'len', 'lip', 'w', 'back', 'T', 'H', 'table', 'gap', 'lipC'].map((k) => [k, F[k]])); Object.assign(F, IG_JUMP); }   // (2026-12-01: the jump in the igloo is the small IGLOO JUMP, its question the same)
   if (route.pair && n === 2) { const r2 = rng32(seed ^ 0x165667b1), mixed = []; for (let i = 1; i + 2 <= o.length; i++) if (route.host(o[i]) && route.host(o[i + 1]) && o[i].k !== o[i + 1].k) mixed.push(i); if (mixed.length) i0 = mixed[Math.floor(r2() * mixed.length)]; }   // (W2: a jump AND a rail in the cave when the order allows)
   const nor = S.loc && S.loc.id === 'norway', FR = { a: null, b: null }; S.forest = null; S.river = null;
   KICKS.length = 0; KICKS.push(...o.filter((F) => F.k === 'kick')); RAILS.length = 0; RAILS.push(...o.filter((F) => F.k === 'rail'));   // (S5: this run's sections)
@@ -743,7 +781,7 @@ function layout(o, route, seed) {
   let z = 6; const Z = { side: route.side || 0 }, caveRun = route.id === 'icecave' && i0 >= 0 && !(S.loc && S.loc.id === 'alaska');
   o.forEach((F, i) => { const last = i === o.length - 1;
     if (F.fr) { if (FR.a == null) FR.a = z; z += PG; }
-    if (i === i0) { Z.a = z; z += TURN; Z.b = z; if (route.n === 0) { z += route.len; Z.c = z; z += TURN; Z.d = z; } else if (caveRun) { z += CAVE_RAMP + 2; Z.m1 = z - 2; } }   // (W2: the ramp down to the cave mouth, dead straight)
+    if (i === i0) { Z.a = z; z += TURN; Z.b = z; if (route.n === 0) { z += route.len; Z.c = z; z += TURN; Z.d = z; } else if (caveRun) { z += CAVE_RAMP + 2; Z.m1 = z - 2; } else if (route.id === 'igloo') z += 12; }   // (2026-12-01: straight in through the igloo's door to its jump)   // (W2: the ramp down to the cave mouth, dead straight)
     if (F.k === 'kick') { F.s = z + 12; z = F.s + F.len + (F.table || 0) + F.back + F.T * 11 + 4; }
     else if (F.k === 'rail') { F.a = z + 6; F.b = F.a + RLEN[F.id]; z = F.b + 12; }
     else if (F.k === 'pipe') { PIPE_A = z + 14; PIPE_B = PIPE_A + 125; z = PIPE_B + 12; }   // (S3: 5 airs need 125 m)
@@ -751,7 +789,7 @@ function layout(o, route, seed) {
     if (F.fr) FR.b = z;
     if (i0 >= 0 && n > 0 && i === i0 + n - 1) { if (caveRun) { Z.m2 = z + 2; z += CAVE_RAMP + 6; } Z.c = z; z += TURN; Z.d = z; } });   // (W2: the climb back up, straight, before the turn home)
   STOP_Z = z; COURSE_END = STOP_Z + 12; FEAT.length = 0; FEAT.push(...o); S.secs = o; S.big = BIG; S.pipeA = () => PIPE_A; S.order = orderKey(o); S.L = COURSE_END; S.lastF = o[o.length - 1];
-  S.route = route; S.zone = i0 >= 0 ? Z : null; S.gap = route.id === 'igloo' && i0 >= 0 ? { kind: 'igloo', zA: Z.b - 2, zB: Z.c + 2, hw: 8, ent: Z.b + 4, cz: Z.b + 19, R: 9, exit: Z.b + 28 } : route.id === 'rockgap' && i0 >= 0 ? { kind: 'rockgap', zA: Z.b - 14, zB: Z.c + 14 } : route.id === 'tunnel' && i0 >= 0 ? { kind: 'tunnel', zA: Z.b - 8, zB: Z.c + 8, hw: 7, h: 6.4 } : route.id === 'icecave' && i0 >= 0 ? { kind: 'icecave', zA: Z.b - 8, zB: Z.c + 8, hw: 8, h: 8.2 } : null; S.inZone = i0 >= 0 ? o.slice(i0, i0 + n).map((F) => F.id) : []; if (route.n === 0 && i0 >= 0) S.inZone = ['(empty)'];
+  S.route = route; S.zone = i0 >= 0 ? Z : null; S.gap = route.id === 'igloo' && i0 >= 0 ? ((ex) => ({ kind: 'igloo', zA: Z.b - 2, zB: Z.c + 2, hw: 8, ent: ex - 24, cz: ex - 9, R: 9, exit: ex }))(o[i0].s + o[i0].len + IG_WALL) : route.id === 'rockgap' && i0 >= 0 ? { kind: 'rockgap', zA: Z.b - 14, zB: Z.c + 14 } : route.id === 'tunnel' && i0 >= 0 ? { kind: 'tunnel', zA: Z.b - 8, zB: Z.c + 8, hw: 7, h: 6.4 } : route.id === 'icecave' && i0 >= 0 ? { kind: 'icecave', zA: Z.b - 8, zB: Z.c + 8, hw: 8, h: 8.2 } : null; S.inZone = i0 >= 0 ? o.slice(i0, i0 + n).map((F) => F.id) : []; if (route.n === 0 && i0 >= 0) S.inZone = ['(empty)'];
   // (W2, Michal: "the ice cave ... you go into the ground. There is some ice, there is some rock. It's basically a rock cave covered in ice, mostly")
   // on Austria the cave route dips DOWN into the ground: through the end of the turn the course sinks into a trench (CAVE_D under the slope), rides
   // in through a cave mouth in a rock face, along a rock cave mostly coated in glowing ice (the jump becomes an ICE LIP, the rail an ICE LEDGE: the same
@@ -1306,7 +1344,7 @@ export default {
     if (S.cg) for (const o of E.scene.children.slice(n0)) S.cg.add(o);   // (R2: the kit joins this run's course group: a new run rebuilds it)
     E.scene.updateMatrixWorld();   // (S4: the kit's world positions before the first far-cull: else the first intro frame drew every tree and snowman, ~105k)
   },
-  reset(E) { if (QC.g) qcBurst(E, true); SIGN.on = false; if (SIGN.m) SIGN.m.visible = false; Object.assign(S, { pend: null, nextTrick: null, airN: 0, pN: 0, s: 1, d: 0, side: 1, phase: 'menu', u: 0, air: 0, trick: null, airTr: [], bOops: false, spin: 0, flip: 0, cork: 0, pts: 0, shown: null, due: 0, hit: 0, v: 4, wob: 0, landT: 0, shotT: 0, asking: false, k1: 0, r1: 0, p1: 0, b1: 0, done: {}, kick: null, rail: null, fall: 0, fr: 0, railFall: false, rt: null, railWob: false, railYaw: 0, railClip: "", head: 0, fbuf: [], fAt: 0, fTrickK: '', gOn: false, fin: false, pr: null, pHead: null, pRoll: 0, pRoll0: null }); E.snapCam(); },
+  reset(E) { if (QC.g) qcBurst(E, true); SIGN.on = false; if (SIGN.m) SIGN.m.visible = false; Object.assign(S, { pend: null, nextTrick: null, airN: 0, pN: 0, s: 1, d: 0, side: 1, phase: 'menu', u: 0, air: 0, trick: null, airTr: [], bOops: false, spin: 0, flip: 0, cork: 0, pts: 0, shown: null, due: 0, hit: 0, v: 4, wob: 0, landT: 0, shotT: 0, asking: false, k1: 0, r1: 0, p1: 0, b1: 0, done: {}, kick: null, rail: null, fall: 0, fr: 0, railFall: false, rt: null, railWob: false, railYaw: 0, railClip: "", head: 0, fbuf: [], fAt: 0, fTrickK: '', gOn: false, fin: false, pr: null, pHead: null, pRoll: 0, pRoll0: null, igMiss: false }); E.snapCam(); },
   menu() { S.phase = 'menu'; },
   // (S4) the intro: a location card (its flag, its name) spins in and zooms into the place (~1.3 s; a tap skips it: alone you go straight on, in a
   // party it only hides it, so nobody starts earlier); then the camera sweeps from a high, wide look at the slope and the sky down to behind him,
@@ -1366,8 +1404,10 @@ export default {
     for (const F of FEAT) {
       if (F.k === 'kick') {   // a kicker: the question on the run-in (slow motion up to the lip); a right word = a trick in the air; a miss = the trick, late, and a crash
         await E.until(() => S.phase === 'line' && S.s >= F.s + F.len - Math.max(4, S.v) * 1.25);
-        const c0 = E.combo; S.asking = true; const r = await ask(F.name, slowTo((F.s + F.len - S.s) / Math.max(3, S.v)), over(F.s + F.len + 3.5, (F.lip || 1) + 3.2)); S.asking = false; S.hit++; let due = 0;
+        const igJ = F.look === 'igloo';   // (2026-12-01: the IGLOO JUMP: its cloud lower, under the dome; a miss = into the wall, see iglooBonk)
+        const c0 = E.combo; S.asking = true; const r = await ask(F.name, slowTo((F.s + F.len - S.s) / Math.max(3, S.v)), igJ ? over(F.s + F.len + 0.5, 3.0) : over(F.s + F.len + 3.5, (F.lip || 1) + 3.2)); S.asking = false; S.hit++; let due = 0;
         if (r.ok) { const T = ladder(r), sc = score(r, T[5]); giveTrick({ T, f0: 0.1, f1: 0.95 }, false, 'kair'); due = sc.pts; trickCard(T[0], 0, false, ''); }
+        else if (igJ) { S.igMiss = true; E.combo = 0; trickCard(r.timeout ? 'TOO SLOW!' : 'OUCH!', 0, true); }
         else { giveTrick(S.a.isClip ? { T: failTrick(c0), f0: 0.1, f1: 0.995, fail: true } : null, true, 'kair'); trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
         react(r); await E.until(() => S.phase === 'kair' && S.kick === F); await E.until(() => S.phase !== 'kair'); if (due) free(due);
       } else if (F.k === 'rail') {   // a rail or box: the question on it (sliding on in slow motion); a right word = a slide; a miss = a wobble, then off and down at the end
@@ -1512,7 +1552,7 @@ export default {
     treeLod(E); lightClear(E);
     if (S.cave && S.dd0) { const cz = E.camera.position.z, C = S.cave; E.drawDist = cz > C.m1 - 5 && cz < C.m2 - 2 ? Math.min(S.dd0, Math.max(50, C.m2 - cz + 35)) : cz > C.m1 - CAVE_RAMP - 14 && cz <= C.m1 - 5 ? Math.min(S.dd0, 112) : S.dd0; }   /* (W2 rev: down the ramp the ridge over the cave hides the far course: draw a little less) */   // (W2: inside the cave the walls hide the slope: draw only up to a little past the exit)
     if (S.gap && S.gap.kind === 'igloo' && S.dd0) { const cz = E.camera.position.z, G = S.gap, inIg = cz > G.ent - 1 && cz < G.exit - 1; E.drawDist = inIg && IG.t < 0 ? Math.min(S.dd0, 45) : IG.t >= 0 && IG.t < 1.2 ? Math.min(S.dd0, 45 + (S.dd0 - 45) * IG.t / 1.2) : cz > G.ent - 30 && cz <= G.ent - 1 ? Math.min(S.dd0, 112) : S.dd0; if (IG.inside) for (const o of IG.inside) o.visible = cz > G.ent - 3 && cz < G.exit + 4; }   // (W3: inside, before the wall breaks, the outside can't be seen; the cosy props only once you're in)
-    if (S.gap && S.gap.kind === 'igloo') { if (IG.t < 0 && S.s >= S.gap.exit - 3.4) iglooSmash(E); else if (IG.t < 0 && S.ghost && S.ghost.g.visible && S.ghost.g.position.z >= S.gap.exit - 3.4) iglooSmash(E, true); iglooTick(E, dt); iglooFire(E, dt); }   // (R6, R8: the campfire)
+    if (S.gap && S.gap.kind === 'igloo') { if (!IG.cut && !IG.bonk && S.s >= S.gap.exit - 1.3) { if (S.igMiss) iglooBonk(E); else iglooCut(E); } iglooTick(E, dt); iglooFire(E, dt); bonkTick(E, rdt); }   // (R6, R8: the campfire; 2026-12-01: through the wall as a body-shaped hole, or BONK)
     const wx = X(S.s) + S.d; a.g.position.set(wx, -S.s * S.SL + y + V(S.s), S.s);   // (R3: on the route: its swing sideways, its rolls)
     const dd = dt > 1e-5 ? (wx - (S.dPrev ?? wx)) / dt : 0; S.dPrev = wx;   // (he faces where he goes: down the route's turns too)
     S.pT = (S.pT ?? 9) + rdt; S.head = (S.phase === 'cross' || S.phase === 'air') && S.pHead != null && S.fall <= 0 ? E.damp(S.head || 0, S.pHead, S.pT < 0.7 ? 6 : 15, rdt) :   /* (S1: a gentle carve into the first crossing) */ E.damp(S.head || 0, S.phase === 'air' ? S.side * 1.25 : S.phase === 'rail' ? (S.railYaw ?? 0) : Math.atan2(dd, Math.max(2, S.v)), 10, rdt);
@@ -1569,7 +1609,7 @@ export default {
     const same = A0.ph === A1.ph, L = (p) => (A0[p] ?? 0) + ((A1[p] ?? 0) - (A0[p] ?? 0)) * k, Fr = k < 0.5 ? A0 : A1, Ang = (p) => (same ? L(p) : Fr[p] || 0);
     const gs = L('s'), pos = new THREE.Vector3(X(gs) + L('d'), -gs * S.SL + L('y') + V(gs), gs);   // (R3: the same route on both phones)
     if (!S.gOn || G.g.position.distanceTo(pos) > 12) G.g.position.copy(pos); else G.g.position.lerp(pos, 1 - Math.exp(-rdt * 16)); S.gOn = true;
-    G.g.visible = G.g.position.distanceTo(E.camera.position) > 5;   // (never right in front of the camera: it would cover the question)
+    G.g.visible = G.g.position.distanceTo(E.camera.position) > 5 && !(A1.s - A0.s > 3 && k > 0 && k < 1);   // (never right in front of the camera: it would cover the question; hidden across a jump back onto the slope after the igloo's BONK)
     G.g.rotation.set(0, 0, 0); G.g.rotateX(SLA()); G.g.rotateZ(Ang('roll')); G.g.rotateY(Ang('head')); G.g.rotateX(-Ang('pitch')); if (Ang('fr')) G.g.rotateZ(Ang('fr'));
     const air = !!AIRS[Fr.ph]; if (G.fox) G.fox.root.rotation.x = E.damp(G.fox.root.rotation.x, air || Fr.ph === 'stop' ? 0 : LEAN, 6, rdt);
     if (air) { G.g.rotateY(Ang('spin')); G.g.rotateZ(Ang('cork')); G.g.rotateX(Ang('flip')); }
@@ -1615,17 +1655,21 @@ export default {
     if (inGap(pos.z)) { const cx = X(pos.z), lim2 = gapHW(pos.z) - 2; pos.x = cx + Math.max(-lim2, Math.min(lim2, pos.x - cx)); }   // (R4: never inside the rock walls)
     if (PIPE_A < 1e8 && pos.z > PIPE_A - 30 && pos.z < PIPE_A + 1.5) { const px = S.pipeX || 0, l3 = S.FLAT - 0.3; pos.x = px + Math.max(-l3, Math.min(l3, pos.x - px)); }   // (N2 fix: behind the U-ramp's start the camera stays in line with its channel, never behind the solid end of a bank)
     if (inGap(pos.z) && (S.gap.kind === 'tunnel' || S.gap.kind === 'icecave')) pos.y = Math.min(pos.y, gY(X(pos.z), pos.z) + S.gap.h - 1.4);   // (R5: under the tunnel's roof)
-    if (S.gap && S.gap.kind === 'igloo' && S.phase !== 'stop' && P.z > S.gap.ent - 14 && P.z < S.gap.exit + 5) { const cz = P.z - 4.4; pos.set(X(cz) + Math.max(-0.8, Math.min(0.8, (P.x - X(P.z)) * 0.5)), gY(X(cz), cz) + 1.55, cz); look.y = Math.min(look.y, P.y + 0.8); k = Math.max(k, 6); }   // (R6: low and close through the igloo)
+    let hold = false;
+    if (S.gap && S.gap.kind === 'igloo' && S.phase !== 'stop') { const G = S.gap;
+      if (IG.cine) { IG.cine.t += rdt; if ((IG.cine.t > 0.8 && P.z > G.exit + 8) || IG.cine.t > 2.4) { IG.cine = null; E.snapCam(); } else { const cz = G.exit - 3.6; pos.set(X(cz), gY(X(cz), cz) + 2.5, cz); look = IG.holeC.clone(); k = 7; hold = true; } }   // (2026-12-01: a moment inside, looking at the hole he made)
+      if (!hold && !IG.cut && !(IG.bonk && IG.bonk.moved) && P.z > G.ent - 14 && P.z < G.exit + 5) { const cz = P.z - 4.4; pos.set(X(cz) + Math.max(-0.8, Math.min(0.8, (P.x - X(P.z)) * 0.5)), gY(X(cz), cz) + 1.75, cz); look.y = Math.min(look.y, P.y + 0.8); k = Math.max(k, 6); }   // (R6: low and close through the igloo)
+      else if (!hold && P.z > G.exit - 2 && P.z < G.exit + 14 && pos.z < G.exit + 1.6) { pos.z = G.exit + 1.6; const d = Math.max(0, P.z - pos.z); pos.y = Math.min(pos.y, P.y + 0.6 + 0.2 * d); look.set(P.x, P.y + 0.5, P.z); } }   // (out: never back inside the wall; while held this close, lower, so he stays in the frame)
     // every shot aims THROUGH him, seen from where the camera is now (so he stays in the horizontal centre even while the camera moves)
     const C = E.camera.position, dx = P.x - C.x, dz = P.z - C.z, dl = Math.hypot(dx, dz);
     // (the aim point is put at his own distance, the height scaled to keep the same tilt: it moves exactly with him, never swings wider)
-    if (dl > 0.5) { const L = Math.max(0.5, Math.hypot(look.x - C.x, look.z - C.z)), f = dl / L; look.y = C.y + (look.y - C.y) * f; look.x = P.x; look.z = P.z; }
+    if (dl > 0.5 && !hold) { const L = Math.max(0.5, Math.hypot(look.x - C.x, look.z - C.z)), f = dl / L; look.y = C.y + (look.y - C.y) * f; look.x = P.x; look.z = P.z; }
     // (the camera smooths its aim, which trails a fast rider by speed / rate: aim that far ahead along his sideways motion, so he stays centred)
     const CV = S.camV || (S.camV = { x: 0, px: P.x, ok: false }); if (rdt > 0) { const vx = CV.ok ? (P.x - CV.px) / rdt : 0; CV.x = E.damp(CV.x, Math.max(-25, Math.min(25, vx)), 12, rdt); CV.px = P.x; CV.ok = true; }
-    look.x += CV.x / (k * 1.6);
+    if (!hold) look.x += CV.x / (k * 1.6);
     { const inAir = (S.phase === 'kair' || S.phase === 'bair' || S.phase === 'air') && !QC.g, kz = inAir ? 4 : 5; S.airZ = (S.airZ || 0) + ((inAir ? 1 : 0) - (S.airZ || 0)) * Math.min(1, rdt * kz); if (!/[?&]airzoom=0/.test(location.search)) fov *= 1 - 0.24 * ss5(S.airZ); }   // (D1b: in the air, once the cloud has burst, the lens eases in ~24% so the grab or spin fills the frame; it eases back out over the landing)
     if (SIGN.on && QC.g && QC.pos && !QC.chase) { const kin = Math.min(1, (performance.now() - SIGN.t0) / 600), w = (S.qLean ?? 0.32) * kin * (SIGN.res ? 0.6 : 1); look.lerp(QC.pos, w); pos.y += 1.0 * w; }   // (N16: the camera centres on the question's cloud, rising a little so Foxino stays in view below it)   // (N16: the camera turns a little toward the question's cloud, so it sits in the middle of the view with him)
-    E.cam(pos, look, k, fov); E.focusAt = P; E.focus = P.distanceTo(E.camera.position);
+    E.cam(pos, look, k, fov); E.focusAt = hold ? IG.holeC : P; E.focus = E.focusAt.distanceTo(E.camera.position);
     bannerFade(E, rdt); lookTick(E); signPlace(E);   // (H33: the question's 3D sign)
   },
 };
