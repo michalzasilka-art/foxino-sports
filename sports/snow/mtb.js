@@ -421,7 +421,25 @@ function treeGeos() {
   const birchFar = bake([[vcolGrad(new THREE.CylinderGeometry(0.12, 0.15, 3, 3, 1, true), 0xf0ede4, 0xffffff, 0, 3), M4().makeTranslation(0, 1.5, 0)], [vcolGrad(new THREE.OctahedronGeometry(1.45, 0), 0xc78a1f, 0xf5c542, -1.4, 1.4), M4().compose(new THREE.Vector3(0, 3.8, 0), new THREE.Quaternion(), new THREE.Vector3(1, 1.15, 1))]]);
   const leafy = bake([[vcolGrad(new THREE.CylinderGeometry(0.16, 0.24, 2.2, 6, 1, true), 0x5a3a24, 0x6e4a2c, 0, 2.2), M4().makeTranslation(0, 1.1, 0)], blob(1.5, 0, 3.0, 0, 0x3f7a35, 0x7fb850), blob(1.05, 0.95, 2.6, 0.4, 0x447f38, 0x86bf55), blob(1.0, -0.85, 2.75, -0.3, 0x3a7232, 0x7ab24c)]);
   const leafyFar = bake([[vcolGrad(new THREE.OctahedronGeometry(1.8, 0), 0x3f7a35, 0x7fb850, -1.8, 1.8), M4().makeTranslation(0, 2.9, 0)]]);
-  return { pine: [pine, pineFar], birch: [birch, birchFar], leafy: [leafy, leafyFar] };
+  // (2026-12-02, Michal through the Prompt Queue: "make the forest taller: mostly bare trunks, the leaves only at the very top, well above the rider;
+  // a few small broken branch stubs around the rider's height; fewer, lighter trees") two tall conifers, used again and again: a gently bent trunk with
+  // bark streaks and a root flare, 4–5 broken stubs (three of them at 1.6–3.3 m), the crown from 13–17 m up; each with a ~20-triangle far version
+  const tallTree = (H, cb, bend, seed) => {
+    const tr = new THREE.CylinderGeometry(0.2, 0.36, H, 7, 5, true); tr.translate(0, H / 2, 0);
+    { const P = tr.attributes.position, C = new Float32Array(P.count * 3), c = new THREE.Color(), a = new THREE.Color(0x40322a), b = new THREE.Color(0x8a6e52);
+      for (let i = 0; i < P.count; i++) { const y = P.getY(i), u = y / H; P.setX(i, P.getX(i) + bend * u * u); const col = Math.round(Math.atan2(P.getX(i), P.getZ(i)) * 1.15);
+        c.copy(a).lerp(b, Math.min(1, u * 1.6)).multiplyScalar(0.82 + 0.3 * hh(col, seed)); C.set([c.r, c.g, c.b], i * 3); } tr.setAttribute('color', new THREE.BufferAttribute(C, 3)); tr.computeVertexNormals(); }
+    const flare = vcolGrad(new THREE.CylinderGeometry(0.34, 0.62, 0.9, 7, 1, true), 0x35231a, 0x4a3222, 0, 0.9);
+    const stub = (y, ang, len, up) => { const g = vcolGrad(new THREE.ConeGeometry(0.1, len, 4, 1, true), 0x5b4532, 0xb39a7a, -len / 2, len / 2); const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ang, -Math.PI / 2 + up, 'YXZ')); const u = y / H, r = 0.36 - 0.16 * u;
+      return [g, M4().compose(new THREE.Vector3(Math.cos(ang) * (r + len * 0.42) + bend * u * u, y, -Math.sin(ang) * (r + len * 0.42)), q, new THREE.Vector3(1, 1, 1))]; };
+    const crown = (r, h, y, c0, c1) => [vcolGrad(new THREE.ConeGeometry(r, h, 8, 1, true), c0, c1, -h / 2, h / 2), M4().makeTranslation(bend, y, 0)];
+    const near = bake([[tr, M4()], [flare, M4().makeTranslation(0, 0.45, 0)],
+      stub(1.6, seed, 0.8, 0.25), stub(2.4, seed + 2.2, 1.0, 0.35), stub(3.3, seed + 4.1, 0.75, 0.2), stub(cb * 0.55, seed + 1.1, 0.9, 0.3), stub(cb * 0.78, seed + 3.3, 0.8, 0.4),
+      crown(2.9, 4.6, cb + 2.0, 0x24492a, 0x3f7337), crown(2.3, 4.0, cb + 4.6, 0x2b5530, 0x4c8640), crown(1.5, 3.6, cb + 7.0, 0x336236, 0x5c9a48), crown(0.8, 2.4, cb + 9.0, 0x3b6e3a, 0x6aa852)]);
+    const far = bake([[vcolGrad(new THREE.CylinderGeometry(0.2, 0.4, cb + 2, 4, 1, true), 0x3f2a1c, 0x6e4e34, 0, cb + 2), M4().makeTranslation(bend * 0.3, (cb + 2) / 2, 0)],
+      [vcolGrad(new THREE.ConeGeometry(2.7, H - cb + 1, 6, 1, true), 0x264b2b, 0x5a9446, -(H - cb) / 2, (H - cb) / 2), M4().makeTranslation(bend, cb + (H - cb + 1) / 2, 0)]]);
+    return [near, far]; };
+  return { pine: [pine, pineFar], birch: [birch, birchFar], leafy: [leafy, leafyFar], tallA: tallTree(22, 13, 0.35, 1.3), tallB: tallTree(27, 17, -0.5, 4.7) };
 }
 function grassGeo() {
   const P = [], C = [], c0 = new THREE.Color(0x4d7a2e), c1 = new THREE.Color(0xc7e07a), t = new THREE.Color();
@@ -468,8 +486,10 @@ function makeNature(E) {
   S.natMats = [treeMat, grassMat, flowerMat, rockMat];
   // what grows where (per 3 m × 3 m cell), by zone: [pine, birch, leafy] near the trail (|d| < 34) and far
   // (2026-12-02, Michal: "make it more in a tight deep forest, tall") denser, taller pines, closer to the trail in the forest and by the creek
-  const DENS = { meadow: { near: [0.02, 0, 0.012], far: [0.055, 0, 0.008], grass: 0.85, flowers: 0.48, ferns: 0, mush: 0, rocks: 0.02 }, forest: { near: [0.44, 0, 0], far: [0.15, 0, 0], grass: 0.3, flowers: 0.04, ferns: 0.42, mush: 0.12, rocks: 0.03 },
-    creek: { near: [0.27, 0.05, 0.02], far: [0.12, 0.025, 0.01], grass: 0.55, flowers: 0.12, ferns: 0.3, mush: 0.05, rocks: 0.05 }, birch: { near: [0.06, 0.17, 0], far: [0.05, 0.045, 0], grass: 0.6, flowers: 0.18, ferns: 0.04, mush: 0.04, rocks: 0.02 },
+  // (2026-12-02 evening, Michal: "the small pines packed next to each other are heavy; replace them with tall trees") the forest and the creek: tall trees
+  // (the 4th entry) with room between their trunks, a few young pines under them
+  const DENS = { meadow: { near: [0.02, 0, 0.012], far: [0.055, 0, 0.008], grass: 0.85, flowers: 0.48, ferns: 0, mush: 0, rocks: 0.02 }, forest: { near: [0.05, 0, 0, 0.2], far: [0.015, 0, 0, 0.1], grass: 0.3, flowers: 0.04, ferns: 0.5, mush: 0.14, rocks: 0.03 },
+    creek: { near: [0.04, 0.05, 0.02, 0.13], far: [0.02, 0.025, 0.01, 0.08], grass: 0.55, flowers: 0.12, ferns: 0.35, mush: 0.05, rocks: 0.05 }, birch: { near: [0.06, 0.17, 0], far: [0.05, 0.045, 0], grass: 0.6, flowers: 0.18, ferns: 0.04, mush: 0.04, rocks: 0.02 },
     park: { near: [0.01, 0.02, 0.03], far: [0.04, 0.01, 0.03], grass: 0.45, flowers: 0.1, ferns: 0, mush: 0, rocks: 0.01 } };
   const keep = (S.cutSpots || []).concat(S.keepClear || []), w = { x: 0, z: 0 }, Y = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), v = new THREE.Vector3(), sc = new THREE.Vector3();
   const L = { trees: {}, grass: {}, flowers: {}, rocks: {}, ferns: {}, mush: {} };
@@ -481,7 +501,8 @@ function makeNature(E) {
   for (let s = S0 + 2; s < S1 - 2; s += 3) for (const d0 of DS) {
     const d = d0 + (rnd() - 0.5) * 2.6, ss = s + (rnd() - 0.5) * 2.6, z = ZONES[zoneAt(ss)], D = DENS[z.id], e = clearOf(ss, d); if (e === false) continue;
     const nearD = Math.abs(d - at(A_.DT, ss)), nearB = nearD < 34, dens = nearB ? D.near : D.far, ci = Math.floor((ss - S0) / CH), detail = nearD < (z.id === 'forest' || z.id === 'creek' ? 16 : 34);   /* (the deep forest: detailed trees only along the trail) */
-    if (e > (nearB ? (z.id === 'forest' || z.id === 'creek' ? 3.7 : 4.6) : 4) && mntH(ss, d - at(A_.DT, ss)) < 0.4) { const roll = rnd(); let acc = 0; for (let t = 0; t < 3; t++) { acc += dens[t]; if (roll < acc) { const sp = ['pine', 'birch', 'leafy'][t], scl = (t === 0 ? 1.0 : 0.95) * (0.75 + rnd() * 0.6) * (z.id === 'meadow' && t === 0 ? 0.85 : 1);
+    if (e > (nearB ? (z.id === 'forest' || z.id === 'creek' ? 3.2 : 4.6) : 4) && mntH(ss, d - at(A_.DT, ss)) < 0.4) { const roll = rnd(); let acc = 0; for (let t = 0; t < dens.length; t++) { acc += dens[t]; if (roll < acc) { if (t < 3 && e < 3.7 && nearB) break;   /* (only the tall trunks stand right beside the trail: their crowns meet over it) */
+      const sp = t === 3 ? (rnd() < 0.55 ? 'tallA' : 'tallB') : ['pine', 'birch', 'leafy'][t], scl = t === 3 ? 0.82 + rnd() * 0.36 : (t === 0 ? 1.0 : 0.95) * (0.75 + rnd() * 0.6) * (z.id === 'meadow' && t === 0 ? 0.85 : 1);
       push(L.trees, sp + (detail ? 'N' : 'F'), ci, [ss, d, rnd() * 6.28, scl, rnd()]); break; } } }
     // the floor: grass, flowers, rocks (only near the trail, where they are seen)
     if (Math.abs(d - at(A_.DT, ss)) < 24 && e > 2.1) {
@@ -502,7 +523,7 @@ function makeNature(E) {
   const tintTree = (r) => col.setHSL(0, 0, 0.88 + r * 0.24), tintRock = (r, s) => col.set(zoneAt(s) === 3 ? 0xa89a86 : 0x9a968c).multiplyScalar(0.85 + r * 0.3);
   let tris = 0;
   for (const key in L.trees) { const [sp, ci] = key.split('|'), kind = sp.slice(0, -1), near = sp.endsWith('N'), C = S.chunks[+ci] || chunk(S0 + (+ci + 0.5) * CH), it = L.trees[key];
-    const tall = kind === 'pine' ? (s2, r) => { const zi = ZONES[zoneAt(s2)].id; return zi === 'forest' || zi === 'creek' ? 1.7 + 0.75 * ((r * 7.31) % 1) : 1.25 + 0.3 * ((r * 7.31) % 1); } : null;   /* (tall pines: 10–16 m in the forest) */
+    const tall = kind === 'pine' ? (s2, r) => { const zi = ZONES[zoneAt(s2)].id; return zi === 'forest' || zi === 'creek' ? 0.95 + 0.4 * ((r * 7.31) % 1) : 1.25 + 0.3 * ((r * 7.31) % 1); } : null;   /* (2026-12-02 evening: under the tall trees the pines are young ones again) */
     if (near) { const a = mk(G[kind][0], treeMat, it, { sink: 0.15, tint: tintTree, cast: true, tall }), b = mk(G[kind][1], treeMat, it, { sink: 0.15, tint: tintTree, tall }); C.near.push(a); C.far.push(b); }
     else C.band.push(mk(G[kind][1], treeMat, it, { sink: 0.15, tint: tintTree, tall }));
     tris += it.length; }
@@ -539,7 +560,7 @@ function makePodium(E) {
 const MOOD = [
   // (2026-12-02: every zone in the golden hour now, each its own shade of it)
   { fog: 0xf2cfa4, sun: 0xffc383, sunI: 2.9, sky: 0xb4bcff, gnd: 0xa89058, exp: 1.02 },   // fresh green meadow
-  { fog: 0xdcbfb0, sun: 0xffb877, sunI: 2.5, sky: 0xa6b0f0, gnd: 0x7d7450, exp: 0.98 },   // cool pine forest
+  { fog: 0xd6bcb0, sun: 0xffb877, sunI: 2.25, sky: 0xa2acec, gnd: 0x76704c, exp: 0.95 },   // cool pine forest (2026-12-02 evening: a little dimmer under the tall canopy)
   { fog: 0xf0d0b4, sun: 0xffc890, sunI: 2.8, sky: 0xb2c0ff, gnd: 0x8a9070, exp: 1.02 },   // sparkly creek
   { fog: 0xf6cf98, sun: 0xffb46a, sunI: 3.0, sky: 0xc0b4f0, gnd: 0xb08a50, exp: 1.05 },   // golden birch valley
   { fog: 0xf2cda6, sun: 0xffc080, sunI: 2.85, sky: 0xb4bcff, gnd: 0xa08c5c, exp: 1.02 },   // the bike park
