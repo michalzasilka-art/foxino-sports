@@ -35,6 +35,10 @@ import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 const S0 = -60, STEP = 0.5;
 const SC = 565;                                     // the creek crosses the trail here (the wooden bridge)
 const JUMPS = [175, 330, 452, 612, 748];            // the 5 tabletops (the lip starts here)
+// (2026-12-02, Michal: "make there more unique jumps: wooden structures, over rock, mini rideable mountain") each jump its own kind; the riding
+// shape stays the tabletop (so the questions, the tricks and the wrong-answer hop work as before), only what it is made of and what is round it change
+const JKIND = ['mountain', 'kicker', 'rock', 'logs', 'bridge'], JNAMES = ['MINI MOUNTAIN', 'WOODEN KICKER', 'ROCK JUMP', 'LOG RAMP', 'THE BRIDGE'];
+const MNT = { s: JUMPS[0] + 7, rs: 26, rd: 24, h: 4.4 };   // the mini mountain: a round hill the first jump sits on top of (ride up, launch near the summit, land down its back)
 const FORKS = [118, 262, 398, 500, 698, 800];       // the 6 forks (40 m each: split over 10 m, 20 m apart, rejoin over 10 m)
 const FORK_KINDS = [['mud', 'flow', 'rocks'], ['flow', 'rocks', 'mud'], ['rocks', 'mud', 'flow'], ['flow', 'mud', 'rocks'], ['mud', 'rocks', 'flow'], ['rocks', 'flow', 'mud']];
 const LANE_W = 5.2;                                 // the lanes' spacing in a fork
@@ -72,6 +76,14 @@ const win = (s, a, b, ramp) => sstep(a - ramp, a, s) * (1 - sstep(b, b + ramp, s
 function forkW(s) { for (const f of FORKS) { const x = s - f; if (x > -0.01 && x < 40.01) return x < 10 ? sstep(0, 10, x) : x < 30 ? 1 : 1 - sstep(30, 40, x); } return 0; }
 function forkAt(s) { for (let i = 0; i < FORKS.length; i++) { const x = s - FORKS[i]; if (x > -0.01 && x < 40.01) return i; } return -1; }
 function tabletop(x) { if (x <= 0 || x >= 28) return 0; if (x < 5) return 1.5 * Math.pow(x / 5, 1.7); if (x < 10) return 1.5; return 0.75 * (1 + Math.cos(Math.PI * (x - 10) / 18)); }
+function mntH(s, dc) { const r = Math.hypot((s - MNT.s) / MNT.rs, dc / MNT.rd); return r >= 1 ? 0 : MNT.h * 0.5 * (1 + Math.cos(Math.PI * r)); }
+// how much of the earth tabletop is taken away under the jumps built of wood or rock (they stand on their own, the ground stays low beneath)
+function jumpCut(s, e) { let y = 0; const k = 1 - sstep(3.0, 5.5, e);
+  { const x = s - JUMPS[1]; if (x > -1 && x < 29) y += tabletop(x) * k; }   // the wooden kicker: on stilts
+  { const x = s - JUMPS[2]; if (x > -1 && x < 12) y += tabletop(x) * (1 - sstep(10.2, 11.4, x)) * k; }   // the rock jump: the rock is the lip and the table
+  { const x = s - JUMPS[3]; if (x > -1 && x < 6.5) y += tabletop(x) * (1 - sstep(4.6, 5.6, x)) * k; }   // the log ramp: logs make the lip
+  { const x = s - JUMPS[4]; if (x > -5.5 && x < 33.5) y += (tabletop(x) + 1.4 * win(x, -2, 30, 2.5)) * (1 - sstep(3.2, 7.5, e)); }   // the bridge: over a ditch
+  return y; }
 function feat(s) {
   let y = 0; for (const j of JUMPS) y += tabletop(s - j);
   for (const [a, b] of ROLLERS) if (s > a - 3 && s < b + 3) y += 0.32 * Math.pow(Math.sin(Math.PI * (s - a) / 5), 2) * win(s, a, b, 3);
@@ -105,13 +117,13 @@ function buildSpine(THREE) {
 // the riding lines at s (1, or 3 in a fork) as lateral offsets d
 function lines(s, out) { const w = forkW(s), dt = at(A_.DT, s); if (w <= 0.0005) { out.length = 1; out[0] = dt; return out; } out.length = 3; for (let k = 0; k < 3; k++) out[k] = dt + (k - 1) * LANE_W * w; return out; }
 const _L = [];
-function lineY(s, dl) { return at(A_.YS, s) + at(A_.SIDE, s) * dl + at(A_.RIDGE, s) * soft(dl) + feat(s); }
+function lineY(s, dl) { return at(A_.YS, s) + at(A_.SIDE, s) * dl + at(A_.RIDGE, s) * soft(dl) + feat(s) + mntH(s, dl - at(A_.DT, s)); }
 const soft = (d) => d * d / (1 + Math.abs(d) / 60);
 function nearestLine(s, d) { lines(s, _L); let best = _L[0], bd = Math.abs(d - best); for (let k = 1; k < _L.length; k++) { const e = Math.abs(d - _L[k]); if (e < bd) { bd = e; best = _L[k]; } } return best; }
 // the riding surface (a line's height, plus the berm's tilt near it)
 function surf(s, d) { const dl = nearestLine(s, d), e = cl(d - dl, -3.6, 3.6); return lineY(s, dl) + at(A_.BANK, s) * e; }
 // the ground everywhere: the trail's surface near the lines, the wild mountainside further out
-function base(s, d) { const dt = at(A_.DT, s), amp = Math.min(3.2, 0.35 + 0.03 * Math.abs(d - dt)); return at(A_.YS, s) + at(A_.SIDE, s) * d + at(A_.RIDGE, s) * soft(d) + (fbm(s * 0.035, d * 0.035) - 0.5) * 2 * amp + (fbm(s * 0.12 + 40, d * 0.12) - 0.5) * 0.35; }
+function base(s, d) { const dt = at(A_.DT, s), amp = Math.min(3.2, 0.35 + 0.03 * Math.abs(d - dt)); return at(A_.YS, s) + at(A_.SIDE, s) * d + at(A_.RIDGE, s) * soft(d) + (fbm(s * 0.035, d * 0.035) - 0.5) * 2 * amp + (fbm(s * 0.12 + 40, d * 0.12) - 0.5) * 0.35 + mntH(s, d - dt); }
 function creekS(d) { return SC + 2.5 * Math.sin(d / 9); }
 function ground(s, d) {
   const dl = nearestLine(s, d), e = Math.abs(d - dl), sr = surf(s, d) - 0.07, b = base(s, d);
@@ -120,6 +132,8 @@ function ground(s, d) {
   // the creek: a channel across the whole slope; uphill of the trail it falls over a rock step (the waterfall)
   const cw = win(s, SC - 30, SC + 30, 16), wf = sstep(-24.6, -27.4, d) * cw; y += 4.6 * wf;
   const ce = Math.abs(s - creekS(d)); y -= 2.7 * (1 - sstep(3.0, 8.5, ce));
+  // the jumps built of wood or rock stand on lower ground
+  if (s > JUMPS[1] - 3 && s < JUMPS[4] + 32) y -= jumpCut(s, e);
   // the boardwalk's gully: the ground falls away under the north-shore bridge
   y -= 2.6 * win(s, BW0 + 5, DROP - 3, 6) * (1 - sstep(4, 13, e));
   // the start and the finish: wide, flat ground
@@ -210,7 +224,7 @@ function makeRibbons(E) {
   const dirt = new THREE.Color(0xa87b4f), wet = new THREE.Color(0x5e4330), c = new THREE.Color(), g2 = new THREE.Color(), w = { x: 0, z: 0 };
   // segments: [s0, s1, which lane (-1 = the main line) or the fork]; the bridge and the boardwalk have wooden decks instead
   const segs = []; let s = S0 + 1;
-  const cuts = [...FORKS.map((f) => [f, f + 40, 'fork']), [SC - 6.6, SC + 6.6, 'deck'], [BW0, DROP + 0.2, 'deck']].sort((a, b) => a[0] - b[0]);
+  const cuts = [...FORKS.map((f) => [f, f + 40, 'fork']), [SC - 6.6, SC + 6.6, 'deck'], [BW0, DROP + 0.2, 'deck'], [JUMPS[1] - 0.6, JUMPS[1] + 28.6, 'deck'], [JUMPS[2] - 0.4, JUMPS[2] + 11.4, 'deck'], [JUMPS[3] - 0.3, JUMPS[3] + 5.6, 'deck'], [JUMPS[4] - 4.6, JUMPS[4] + 32.6, 'deck']].sort((a, b) => a[0] - b[0]);
   for (const [a, b, k] of cuts) { if (a > s) segs.push([s, a, -1]); if (k === 'fork') for (let l = 0; l < 3; l++) segs.push([a, b, l, FORKS.indexOf(a)]); s = b; }
   segs.push([s, S1 - 1, -1]);
   for (const [a, b, lane, fi] of segs) {
@@ -243,6 +257,43 @@ function deck(E, s0, s1, width, { rails = true, posts = 3 } = {}) {
       parts.push([post, M4().compose(new THREE.Vector3(w.x, gy + h / 2, w.z), q.identity(), new THREE.Vector3(1, h, 1)), 0x8a5a32]); } }
   if (rails) for (let s = s0; s < s1 - 0.01; s += posts) { const s2 = Math.min(s1, s + posts); for (const sd of [-1, 1]) { const a = new THREE.Vector3(), b = new THREE.Vector3(); wpos(s, at(A_.DT, s) + sd * (width / 2 - 0.08), w); a.set(w.x, lineY(s, at(A_.DT, s)) + 0.95, w.z); wpos(s2, at(A_.DT, s2) + sd * (width / 2 - 0.08), w); b.set(w.x, lineY(s2, at(A_.DT, s2)) + 0.95, w.z); const [g, m] = tube(a, b, 0.055, 6); parts.push([g, m, 0xc59358]); } }
   void Y; const mesh = new THREE.Mesh(bake(parts), S.woodMat); mesh.castShadow = true; mesh.receiveShadow = true; E.scene.add(mesh); chunk((s0 + s1) / 2).rocks.push(mesh); return mesh;
+}
+// (2026-12-02) the five jumps, each its own: the mini mountain (rocks round its summit), the wooden kicker on stilts, the rock jump (a rock slab
+// and a big flat rock to fly over), the log ramp (a stack of logs as the lip), the bridge (a wooden ramp with rails over a ditch)
+function lumpyRock(seg = 1) { const g = new THREE.IcosahedronGeometry(1, seg), P = g.attributes.position, C = new Float32Array(P.count * 3), c = new THREE.Color();
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 0.8 + 0.32 * vn(x * 2.3 + 7, z * 2.3 + y * 1.7); P.setXYZ(i, x * k, y * k * 0.72, z * k);
+    c.setHex(0x8e8a84).lerp(new THREE.Color(0x6f7a5a), sstep(0.35, 0.8, y) * 0.55).multiplyScalar(0.88 + 0.2 * hh(Math.round(x * 5), Math.round(z * 5 + y * 3))); C.set([c.r, c.g, c.b], i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); return g; }
+function makeJumps(E) {
+  const w = { x: 0, z: 0 }, w2 = { x: 0, z: 0 }; S.jRockMat = S.jRockMat || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, envMapIntensity: 0.3 });
+  // 1. the mini mountain: boulders and a little cairn round the summit (the hill itself is in the ground)
+  { const rg = lumpyRock(1), parts = []; rs = 4242;
+    for (let k = 0; k < 14; k++) { const a = rnd() * 6.28, r = 0.32 + rnd() * 0.5, ss = MNT.s + Math.cos(a) * r * MNT.rs, dc = Math.sin(a) * r * MNT.rd; if (Math.abs(dc) < 4.2) continue; const d = at(A_.DT, ss) + dc, sz = 0.7 + rnd() * 1.3; wpos(ss, d, w);
+      parts.push([rg, M4().compose(new THREE.Vector3(w.x, ground(ss, d) - 0.25 * sz, w.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rnd() * 6.28, 0)), new THREE.Vector3(sz * 1.3, sz, sz * 1.1)), null]); }
+    const m = new THREE.Mesh(bake(parts), S.jRockMat); m.castShadow = true; m.receiveShadow = true; E.scene.add(m); chunk(MNT.s).rocks.push(m); }
+  // 2. the wooden kicker: a plank ramp, table and landing on stilts
+  deck(E, JUMPS[1] - 0.6, JUMPS[1] + 28.6, 2.9, { rails: false, posts: 2 });
+  // 3. the rock jump: one rock body whose top is the riding surface (the lip and the table), its sides falling to the ground, boulders beside it
+  { const j = JUMPS[2], X = [-3.6, -3.0, -2.4, -1.75, -1.1, -0.5, 0, 0.5, 1.1, 1.75, 2.4, 3.0, 3.6], rows = []; for (let q = j - 0.5; q < j + 11.5; q += 0.4) rows.push(q); rows.push(j + 11.6);
+    const P = [], C = [], I = [], c = new THREE.Color(), nc = X.length;
+    rows.forEach((q, r) => { const dl = at(A_.DT, q), top = lineY(q, dl);
+      X.forEach((x, k) => { const ax = Math.abs(x), gy = ground(q, dl + x) - 0.35, bulge = 0.3 * vn(q * 0.9, x * 1.3 + 3) * (1 - sstep(2.9, 3.6, ax)), y = ax <= 1.75 ? top + 0.025 - (ax > 1.1 ? 0.05 : 0) : top + 0.025 + (gy - top) * sstep(1.75, 3.6, ax) + bulge;   /* (flat where he rides, rounded rock shoulders falling to the ground) */
+        wpos(q, dl + x * (1 + 0.08 * vn(q * 0.7, x)), w); P.push(w.x, Math.max(gy, y), w.z);
+        c.setHex(0x8f8b84).lerp(new THREE.Color(0x6c6a66), 0.5 * vn(q * 1.7, x * 2.1)).lerp(new THREE.Color(0x6f8a4c), ax > 1.75 && ax < 2.8 ? 0.45 * vn(q * 0.6 + 9, x) : 0).multiplyScalar(0.9 + 0.18 * hh(Math.round(q * 3), k)); C.push(c.r, c.g, c.b); }); });
+    for (let r = 0; r < rows.length - 1; r++) for (let k = 0; k < nc - 1; k++) { const a = r * nc + k, b = a + 1, c3 = a + nc, d3 = c3 + 1; I.push(a, c3, b, b, c3, d3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); { const n = g.attributes.normal; let up = 0; for (let i = 0; i < n.count; i++) up += n.getY(i); if (up < 0) { const ix2 = g.index.array; for (let i = 0; i < ix2.length; i += 3) { const t = ix2[i + 1]; ix2[i + 1] = ix2[i + 2]; ix2[i + 2] = t; } g.computeVertexNormals(); } }
+    g.computeBoundingSphere(); const m = new THREE.Mesh(g, S.jRockMat); m.castShadow = true; m.receiveShadow = true; E.scene.add(m); chunk(j + 5).rocks.push(m);
+    const rg = lumpyRock(1), parts = []; rs = 5151; for (let k = 0; k < 7; k++) { const ss = j - 3 + rnd() * 18, sd = rnd() < 0.5 ? -1 : 1, d = at(A_.DT, ss) + sd * (4.2 + rnd() * 3.5), sz = 0.8 + rnd() * 1.6; wpos(ss, d, w);
+      parts.push([rg, M4().compose(new THREE.Vector3(w.x, ground(ss, d) - 0.3 * sz, w.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rnd() * 6.28, 0)), new THREE.Vector3(sz * 1.2, sz, sz)), null]); }
+    const b2 = new THREE.Mesh(bake(parts), S.jRockMat); b2.castShadow = true; b2.receiveShadow = true; E.scene.add(b2); chunk(j + 5).rocks.push(b2); }
+  // 4. the log ramp: logs across the trail, stacked from the ground up to the riding surface, two long logs along its sides
+  { const j = JUMPS[3], parts = [], lg = new THREE.CylinderGeometry(0.17, 0.17, 3.0, 8, 1), Y = new THREE.Vector3(0, 1, 0);
+    for (let q = j - 0.1; q < j + 5.7; q += 0.33) { const dl = at(A_.DT, q), top = lineY(q, dl); wpos(q, dl, w); wpos(q + 0.3, dl, w2); const yaw = Math.atan2(w2.x - w.x, w2.z - w.z), gy = ground(q, dl) - 0.15;
+      for (let y = top - 0.16, n = 0; y > gy - 0.1 && n < 6; y -= 0.31, n++) parts.push([lg, M4().compose(new THREE.Vector3(w.x, y, w.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw + Math.PI / 2, Math.PI / 2, 'YXZ')), new THREE.Vector3(1 - 0.06 * hh(q * 3, n), 1 + 0.08 * hh(n, q), 1)), WOOD[Math.floor(hh(q * 7, n) * 3)]]); }
+    for (const sd of [-1, 1]) { const a = new THREE.Vector3(), b = new THREE.Vector3(); wpos(j - 0.3, at(A_.DT, j - 0.3) + sd * 1.55, w); a.set(w.x, ground(j - 0.3, at(A_.DT, j - 0.3) + sd * 1.55) + 0.12, w.z); wpos(j + 5.8, at(A_.DT, j + 5.8) + sd * 1.55, w); b.set(w.x, lineY(j + 5.8, at(A_.DT, j + 5.8)) - 0.05, w.z); const [g2, m2] = tube(a, b, 0.2, 8); parts.push([g2, m2, 0x8a5a32]); }
+    void Y; const m = new THREE.Mesh(bake(parts), S.woodMat); m.castShadow = true; m.receiveShadow = true; E.scene.add(m); chunk(j + 3).rocks.push(m); }
+  // 5. the bridge: a wooden ramp with rails over a ditch
+  deck(E, JUMPS[4] - 4.6, JUMPS[4] + 32.6, 3.1, { rails: true, posts: 2.6 });
 }
 function signTex(text, bg = '#c58a52') {
   const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, 256, 96);
@@ -410,8 +461,9 @@ function makeNature(E) {
   const rockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, envMapIntensity: 0.3 });
   S.natMats = [treeMat, grassMat, flowerMat, rockMat];
   // what grows where (per 3 m × 3 m cell), by zone: [pine, birch, leafy] near the trail (|d| < 34) and far
-  const DENS = { meadow: { near: [0.02, 0, 0.012], far: [0.035, 0, 0.008], grass: 0.85, flowers: 0.48, ferns: 0, mush: 0, rocks: 0.02 }, forest: { near: [0.27, 0, 0], far: [0.11, 0, 0], grass: 0.3, flowers: 0.04, ferns: 0.42, mush: 0.12, rocks: 0.03 },
-    creek: { near: [0.17, 0.05, 0.02], far: [0.09, 0.025, 0.01], grass: 0.55, flowers: 0.12, ferns: 0.3, mush: 0.05, rocks: 0.05 }, birch: { near: [0.03, 0.15, 0], far: [0.025, 0.045, 0], grass: 0.6, flowers: 0.18, ferns: 0.04, mush: 0.04, rocks: 0.02 },
+  // (2026-12-02, Michal: "make it more in a tight deep forest, tall") denser, taller pines, closer to the trail in the forest and by the creek
+  const DENS = { meadow: { near: [0.02, 0, 0.012], far: [0.055, 0, 0.008], grass: 0.85, flowers: 0.48, ferns: 0, mush: 0, rocks: 0.02 }, forest: { near: [0.44, 0, 0], far: [0.15, 0, 0], grass: 0.3, flowers: 0.04, ferns: 0.42, mush: 0.12, rocks: 0.03 },
+    creek: { near: [0.27, 0.05, 0.02], far: [0.12, 0.025, 0.01], grass: 0.55, flowers: 0.12, ferns: 0.3, mush: 0.05, rocks: 0.05 }, birch: { near: [0.06, 0.17, 0], far: [0.05, 0.045, 0], grass: 0.6, flowers: 0.18, ferns: 0.04, mush: 0.04, rocks: 0.02 },
     park: { near: [0.01, 0.02, 0.03], far: [0.04, 0.01, 0.03], grass: 0.45, flowers: 0.1, ferns: 0, mush: 0, rocks: 0.01 } };
   const keep = (S.cutSpots || []).concat(S.keepClear || []), w = { x: 0, z: 0 }, Y = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), v = new THREE.Vector3(), sc = new THREE.Vector3();
   const L = { trees: {}, grass: {}, flowers: {}, rocks: {}, ferns: {}, mush: {} };
@@ -422,9 +474,9 @@ function makeNature(E) {
   const DS = []; for (let d = -200; d <= 200; d += 3) DS.push(d);
   for (let s = S0 + 2; s < S1 - 2; s += 3) for (const d0 of DS) {
     const d = d0 + (rnd() - 0.5) * 2.6, ss = s + (rnd() - 0.5) * 2.6, z = ZONES[zoneAt(ss)], D = DENS[z.id], e = clearOf(ss, d); if (e === false) continue;
-    const nearB = Math.abs(d - at(A_.DT, ss)) < 34, dens = nearB ? D.near : D.far, ci = Math.floor((ss - S0) / CH);
-    if (e > (nearB ? 4.6 : 4)) { const roll = rnd(); let acc = 0; for (let t = 0; t < 3; t++) { acc += dens[t]; if (roll < acc) { const sp = ['pine', 'birch', 'leafy'][t], scl = (t === 0 ? 1.0 : 0.95) * (0.75 + rnd() * 0.6) * (z.id === 'meadow' && t === 0 ? 0.85 : 1);
-      push(L.trees, sp + (nearB ? 'N' : 'F'), ci, [ss, d, rnd() * 6.28, scl, rnd()]); break; } } }
+    const nearD = Math.abs(d - at(A_.DT, ss)), nearB = nearD < 34, dens = nearB ? D.near : D.far, ci = Math.floor((ss - S0) / CH), detail = nearD < (z.id === 'forest' || z.id === 'creek' ? 16 : 34);   /* (the deep forest: detailed trees only along the trail) */
+    if (e > (nearB ? (z.id === 'forest' || z.id === 'creek' ? 3.7 : 4.6) : 4) && mntH(ss, d - at(A_.DT, ss)) < 0.4) { const roll = rnd(); let acc = 0; for (let t = 0; t < 3; t++) { acc += dens[t]; if (roll < acc) { const sp = ['pine', 'birch', 'leafy'][t], scl = (t === 0 ? 1.0 : 0.95) * (0.75 + rnd() * 0.6) * (z.id === 'meadow' && t === 0 ? 0.85 : 1);
+      push(L.trees, sp + (detail ? 'N' : 'F'), ci, [ss, d, rnd() * 6.28, scl, rnd()]); break; } } }
     // the floor: grass, flowers, rocks (only near the trail, where they are seen)
     if (Math.abs(d - at(A_.DT, ss)) < 24 && e > 2.1) {
       const ng = Math.floor(D.grass * 4 + rnd()); for (let k = 0; k < ng; k++) { const s2 = ss + (rnd() - 0.5) * 3, d2 = d + (rnd() - 0.5) * 3, e2 = Math.abs(d2 - nearestLine(s2, d2)); if (e2 > 2.0) push(L.grass, 'g', ci, [s2, d2, rnd() * 6.28, 0.8 + rnd() * 0.7, rnd()]); }
@@ -438,14 +490,15 @@ function makeNature(E) {
   for (let s = SC - 24; s < SC + 24; s += 1.6) { const d = -26 + (rnd() - 0.5) * 2.5; if (Math.abs(s - creekS(d)) > 3.2) push(L.rocks, 'r', Math.floor((s - S0) / CH), [s, d, rnd() * 6.28, 0.7 + rnd() * 1.1, rnd()]); }
   const flowerCols = [0xffffff, 0xffd84a, 0xb98cff, 0xff8fc4, 0x6fb4ff, 0xff6f4d].map((c) => new THREE.Color(c)), col = new THREE.Color();
   const mk = (geo, mat, items, opts) => { const im = new THREE.InstancedMesh(geo, mat, items.length);
-    items.forEach(([s, d, yaw, scl, r, sink = 0], i) => { wpos(s, d, w); const y = ground(s, d); q.setFromAxisAngle(Y, yaw); sc.setScalar(scl); if (opts.squash) sc.y *= 0.6 + r * 0.5; m4.compose(v.set(w.x, y - (opts.sink || 0) * scl - sink * scl, w.z), q, sc); im.setMatrixAt(i, m4);
+    items.forEach(([s, d, yaw, scl, r, sink = 0], i) => { wpos(s, d, w); const y = ground(s, d); q.setFromAxisAngle(Y, yaw); sc.setScalar(scl); if (opts.squash) sc.y *= 0.6 + r * 0.5; if (opts.tall) sc.y *= opts.tall(s, r); m4.compose(v.set(w.x, y - (opts.sink || 0) * scl - sink * scl, w.z), q, sc); im.setMatrixAt(i, m4);
       if (opts.tint) { col.copy(opts.tint(r, s, d)); im.setColorAt(i, col); } });
     im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = !!opts.cast; im.receiveShadow = true; if (!opts.cast) im.userData.noCast = true; E.scene.add(im); return im; };
   const tintTree = (r) => col.setHSL(0, 0, 0.88 + r * 0.24), tintRock = (r, s) => col.set(zoneAt(s) === 3 ? 0xa89a86 : 0x9a968c).multiplyScalar(0.85 + r * 0.3);
   let tris = 0;
   for (const key in L.trees) { const [sp, ci] = key.split('|'), kind = sp.slice(0, -1), near = sp.endsWith('N'), C = S.chunks[+ci] || chunk(S0 + (+ci + 0.5) * CH), it = L.trees[key];
-    if (near) { const a = mk(G[kind][0], treeMat, it, { sink: 0.15, tint: tintTree, cast: true }), b = mk(G[kind][1], treeMat, it, { sink: 0.15, tint: tintTree }); C.near.push(a); C.far.push(b); }
-    else C.band.push(mk(G[kind][1], treeMat, it, { sink: 0.15, tint: tintTree }));
+    const tall = kind === 'pine' ? (s2, r) => { const zi = ZONES[zoneAt(s2)].id; return zi === 'forest' || zi === 'creek' ? 1.7 + 0.75 * ((r * 7.31) % 1) : 1.25 + 0.3 * ((r * 7.31) % 1); } : null;   /* (tall pines: 10–16 m in the forest) */
+    if (near) { const a = mk(G[kind][0], treeMat, it, { sink: 0.15, tint: tintTree, cast: true, tall }), b = mk(G[kind][1], treeMat, it, { sink: 0.15, tint: tintTree, tall }); C.near.push(a); C.far.push(b); }
+    else C.band.push(mk(G[kind][1], treeMat, it, { sink: 0.15, tint: tintTree, tall }));
     tris += it.length; }
   for (const key in L.grass) { const ci = +key.split('|')[1]; (S.chunks[ci] || chunk(S0 + (ci + 0.5) * CH)).grass.push(mk(gg, grassMat, L.grass[key], { tint: (r, s) => { const [za] = zoneMix(s); return col.set(ZONES[za].grass[1]).multiplyScalar(0.85 + r * 0.35); } })); }
   for (const key in L.flowers) { const ci = +key.split('|')[1]; (S.chunks[ci] || chunk(S0 + (ci + 0.5) * CH)).grass.push(mk(fg, flowerMat, L.flowers[key], { tint: (r) => flowerCols[Math.floor(r * flowerCols.length)] })); }
@@ -786,7 +839,7 @@ export default {
     prog(10, 'Shaping the mountain…'); makeGround(E);
     prog(30, 'Raking the trail…'); makeRibbons(E);
     prog(45, 'Planting the forest…'); makeNature(E);
-    prog(62, 'Building the bridges…'); deck(E, SC - 7, SC + 7, 2.7, { rails: true, posts: 2.33 }); deck(E, BW0, DROP, 2.3, { rails: false, posts: 3 }); makeCreek(E); makeSigns(E); makeForkDress(E); makeStart(E); makeFinish(E); makeDust(E); MOD_ = this; await makeGates(E);
+    prog(62, 'Building the bridges…'); deck(E, SC - 7, SC + 7, 2.7, { rails: true, posts: 2.33 }); deck(E, BW0, DROP, 2.3, { rails: false, posts: 3 }); makeJumps(E); makeCreek(E); makeSigns(E); makeForkDress(E); makeStart(E); makeFinish(E); makeDust(E); MOD_ = this; await makeGates(E);
     prog(70, 'Waking up the animals…'); try { await makeAnimals(E); } catch (e) { console.warn('animals', e); } makeLife(E);
     if (!document.getElementById('mtbCss')) { const st = document.createElement('style'); st.id = 'mtbCss'; st.textContent = MTB_CSS; document.head.appendChild(st); }
     prog(78, 'Pumping up the tyres…'); S.bike = await makeRider(E, 'foxino-ride', { cast: true });
@@ -866,7 +919,7 @@ export default {
   // a jump: the question on the run-in, in slow motion that waits (he holds just before the lip)
   async askJump(E, i) {
     const j = JUMPS[i]; S.asking = true; S.qMode = { kind: 'jump', i }; S.freezeAt = j - 3; this.endCut(E);
-    const r = await E.ask({ who: `JUMP ${i + 1} OF ${JUMPS.length}`, num: `${++S.qn}/12`, note: 'Right word = a bigger trick!', size: 0.78, slow: 0.08, anchors(out) { E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.6, 0)), out, 1.7, 1.2); fitBubbles(E, this, out); } });
+    const r = await E.ask({ who: `JUMP ${i + 1} · ${JNAMES[i]}`, num: `${++S.qn}/12`, note: 'Right word = a bigger trick!', size: 0.78, slow: 0.08, anchors(out) { E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.6, 0)), out, 1.7, 1.2); fitBubbles(E, this, out); } });
     this.feedback(E, r); if (!r.ok) await E.until(() => !document.body.classList.contains('asking'));   /* (a wrong answer: he holds while the right word shows, then the bubbles are gone) */
     S.freezeAt = null; S.asking = false; S.qMode = null; E.slow = 1;
     S.jumpPlan = { ok: !!r.ok, idx: Math.min(TRICKS.length - 1, Math.max(0, E.combo - 1)) };
@@ -1094,10 +1147,10 @@ export default {
   lod(E, at3 = null) {
     const cp = at3 || E.camera.position, w = { x: 0, z: 0 }; S.lodT = (S.lodT || 0) + 1;   /* (every frame: a camera cut or snap never shows a frame of everything) */
     // (the triangle guard: a view that goes over ~90k draws the far trees and hills a little nearer until it is back under; max 100k per frame)
-    S.lodK = S.lodK || 0.6; if (at3) { /* (a cut: decide for the new camera now, no guard step) */ } else if (E.tris > 76000) S.lodK = Math.max(0.18, S.lodK - 0.1); else if (E.tris < 66000) S.lodK = Math.min(1, S.lodK + 0.007);
+    S.lodK = S.lodK || 0.6; if (at3) { /* (a cut: decide for the new camera now, no guard step) */ } else if (E.tris > 76000) S.lodK = Math.max(E.tris > 88000 ? 0.11 : 0.18, S.lodK - 0.1);   /* (2026-12-02: the deep forest: a heavy frame may pull in further) */ else if (E.tris < 66000) S.lodK = Math.min(1, S.lodK + 0.007);
     for (const C of S.chunks) { if (!C) continue; wpos(C.s, at(A_.DT, C.s), w); const d = Math.max(0, Math.hypot(w.x - cp.x, (lineY(C.s, 0) - cp.y) * 0.5, w.z - cp.z) - CH * 0.6) / S.lodK, q = /[?&]mtblod=all/.test(location.search);
       if (C.ground) for (const m of C.ground) m.visible = d < (m.userData.band === 'mid' ? 300 : 380) || q; for (const m of C.ribbon) m.visible = d < 190 || q;
-      for (const m of C.near) m.visible = d < 36 || q; for (const m of C.far) m.visible = (d >= 36 && d < 260) && !q; for (const m of C.band) m.visible = d < 235 || q;
+      for (const m of C.near) { m.visible = d < 36 || q; m.castShadow = d < 12; }   /* (2026-12-02: with the deep forest, only the trees round him cast shadows) */ for (const m of C.far) m.visible = (d >= 36 && d < 260) && !q; for (const m of C.band) m.visible = d < 235 || q;
       for (const m of C.grass) m.visible = d < 56 || q; for (const m of C.rocks) m.visible = d < 170 || q; }
   },
   camera(E, rdt) {
