@@ -252,28 +252,42 @@ function makeBoat(E, team, lane) {
 // the boats are) over a coarse lake; every pixel gets its own wave normal (big swells + fine ripples near the camera), the dusk sky at grazing
 // angles, sun glints, pale crests, an icy rim along the shores; and inside each hull's footprint the water is not drawn at all (the boats ride
 // the same waves, see update), so the inside of every boat stays dry
+// (2026-12-02, Michal: "make the water more lighter, a different texture, make the sides iced including some parts in the middle, nothing
+// big") pdIce: 1 on ice. A flat ice sheet along both shores (its edge 24–30 m out, wavy), and small ice bits (1–3 m) caught on the lane ropes
+const ICE_GLSL = `float pdShoreIce(vec2 p) { float e = 26.8 + 2.0 * sin(p.y * 0.045 + sign(p.x) * 1.7) + 1.2 * sin(p.y * 0.13 + p.x * 0.05) + 0.5 * sin(p.y * 0.41 + 2.0); return smoothstep(e - 0.18, e + 0.18, abs(p.x)); }
+float pdBit(vec2 p, float per, float sd) { float cz = floor(p.y / per), hz = fract(sin(cz * 91.7 + sd) * 43758.5), ok = step(0.3, fract(hz * 3.7)) * step(-20.0, p.y) * step(p.y, 330.0);
+  vec2 c = vec2((floor(fract(hz * 17.3) * 4.0) - 1.5) * 7.0 + (fract(hz * 13.1) - 0.5) * 0.8, (cz + 0.25 + 0.5 * fract(hz * 7.3)) * per), d = (p - c) * vec2(1.0, 0.75);
+  float a = atan(d.y, d.x), r = (0.55 + 0.9 * fract(hz * 5.7)) * (1.0 + 0.24 * sin(a * 3.0 + hz * 6.0) + 0.12 * sin(a * 5.0 + hz * 11.0)); return ok * (1.0 - smoothstep(r - 0.08, r + 0.08, length(d))); }
+float pdIce(vec2 p) { return max(pdShoreIce(p), max(pdBit(p, 23.0, 0.0), pdBit(p, 31.0, 5.3))); }`;
 function waterMat(E, coarse) {
-  const { THREE } = E, mat = new THREE.MeshStandardMaterial({ color: 0x174a96, roughness: 0.22, metalness: 0.0, envMapIntensity: 0.07 });   /* (2026-12-01: a deeper, bluer lake, as in Michal's picture) */
+  const { THREE } = E, mat = new THREE.MeshStandardMaterial({ color: 0x2b93d8, roughness: 0.22, metalness: 0.0, envMapIntensity: 0.1 });   /* (2026-12-02: a lighter glacier-blue lake; 2026-12-01 was a deep 0x174a96) */
   mat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, { uT: S.uT, uB: S.uB, uBW: S.uBW, uP: S.uP });
-    sh.vertexShader = 'uniform float uT;\n' + WAVE_GLSL + '\n' + sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWq;').replace('#include <begin_vertex>', `#include <begin_vertex>
-      vec4 wq = modelMatrix * vec4(position, 1.0); transformed.y += pdWave(wq.xz, uT); vWq = wq.xyz;`);
-    sh.fragmentShader = 'uniform float uT;\nuniform vec4 uB[5];\nuniform float uBW[120];\nuniform vec4 uP;\nvarying vec3 vWq;\n' + WAVE_GLSL + '\n' + sh.fragmentShader
+    sh.vertexShader = 'uniform float uT;\n' + WAVE_GLSL + '\n' + ICE_GLSL + '\n' + sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWq;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec4 wq = modelMatrix * vec4(position, 1.0); transformed.y += pdWave(wq.xz, uT) * (1.0 - pdShoreIce(wq.xz)); vWq = wq.xyz;`);   /* (the shore ice lies flat; the little bits ride the waves) */
+    sh.fragmentShader = 'uniform float uT;\nuniform vec4 uB[5];\nuniform float uBW[120];\nuniform vec4 uP;\nvarying vec3 vWq;\n' + WAVE_GLSL + '\n' + ICE_GLSL + '\n' + sh.fragmentShader
       .replace('void main() {', `void main() {
         ${coarse ? 'if (vWq.x > uP.x && vWq.x < uP.y && vWq.z > uP.z && vWq.z < uP.w) discard;' : ''}
         for (int i = 0; i < 5; i++) { vec2 d = vWq.xz - uB[i].xy; if (d.y > uB[i].z && d.y < uB[i].w) { int k = int(clamp(floor((d.y - uB[i].z) / (uB[i].w - uB[i].z) * 24.0), 0.0, 23.0)); if (abs(d.x) < uBW[i * 24 + k]) discard; } }
-        vec3 pdN = vec3(0.0, 1.0, 0.0);`)
+        vec3 pdN = vec3(0.0, 1.0, 0.0); float pdI = pdIce(vWq.xz);`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { vec2 p = vWq.xz; float cs = sin(p.x * 0.55 + 1.8 * sin(p.y * 0.31 + uT * 0.5)) * sin(p.y * 0.47 + 1.8 * sin(p.x * 0.37 - uT * 0.4)), cs2 = sin(p.x * 1.3 - p.y * 0.4 + uT * 0.9) * sin(p.y * 1.1 + p.x * 0.3 - uT * 0.7);
+          diffuseColor.rgb *= 0.9 + 0.22 * smoothstep(0.2, 0.95, abs(cs)) + 0.08 * cs2;   /* (soft drifting bands of lighter water: the new texture) */
+          float ck = max(smoothstep(0.965, 1.0, abs(sin(dot(p, vec2(0.83, 0.55)) * 0.9 + 1.4 * sin(p.y * 0.23)))), smoothstep(0.97, 1.0, abs(sin(dot(p, vec2(-0.41, 0.91)) * 1.15 + 1.1 * sin(p.x * 0.31)))));
+          float dust = smoothstep(0.35, 0.9, sin(p.x * 0.21 + p.y * 0.09) * sin(p.y * 0.17 - p.x * 0.12) + 0.4 * sin(p.x * 1.7 + p.y * 1.3));
+          vec3 ice = mix(vec3(0.80, 0.90, 0.98), vec3(0.97, 0.98, 1.0), dust * 0.85); ice = mix(ice, vec3(0.48, 0.66, 0.84), ck * 0.55);   /* (pale blue ice, snow dusted, with cracks) */
+          diffuseColor.rgb = mix(diffuseColor.rgb, ice, pdI); }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n        roughnessFactor = mix(roughnessFactor, 0.42, pdI);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { float dist = length(cameraPosition - vWq); vec2 g = pdWaveD(vWq.xz, uT), p = vWq.xz; float fade = 1.0 - smoothstep(8.0, 40.0, dist);
           g += fade * 0.16 * (0.05 * cos(dot(p, vec2(2.3, 1.1)) + uT * 2.4 + 1.7 * sin(p.y * 0.21)) * vec2(2.3, 1.1) + 0.035 * cos(dot(p, vec2(-1.3, 3.1)) - uT * 2.9 + 1.3 * sin(p.x * 0.37)) * vec2(-1.3, 3.1) + 0.022 * cos(dot(p, vec2(5.1, -4.3)) + uT * 4.1) * vec2(5.1, -4.3));
-          pdN = normalize(vec3(-g.x, 1.0, -g.y)); normal = normalize((viewMatrix * vec4(pdN, 0.0)).xyz); }`)
+          pdN = normalize(vec3(-g.x * (1.0 - pdI * 0.85), 1.0, -g.y * (1.0 - pdI * 0.85))); normal = normalize((viewMatrix * vec4(pdN, 0.0)).xyz); }`)
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
         { vec3 V = normalize(cameraPosition - vWq); float dist = length(cameraPosition - vWq), fr = pow(1.0 - clamp(dot(V, pdN), 0.0, 1.0), 4.0);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.3, 0.48, 0.92), fr * 0.2);
-          { vec3 Lsun = normalize(vec3(0.0, 0.16, 1.0)); float st = pow(max(dot(reflect(-V, pdN), Lsun), 0.0), 260.0); gl_FragColor.rgb += vec3(1.0, 0.62, 0.22) * st * 1.2 * smoothstep(18.0, 110.0, dist) * (1.0 - smoothstep(4.0, 26.0, abs(vWq.x - cameraPosition.x))); }   /* (the sunset's golden path on the water, toward the sun ahead) */
-          vec3 Ls = normalize(vec3(-0.55, 0.42, 0.5)); float sp = pow(max(dot(reflect(-V, pdN), Ls), 0.0), 320.0); gl_FragColor.rgb += vec3(1.0, 0.84, 0.6) * sp * 1.1 * (1.0 - smoothstep(40.0, 170.0, dist));
-          float h = pdWave(vWq.xz, uT); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.86, 0.92, 1.0), smoothstep(0.16, 0.23, h) * 0.16);
-          float ax = abs(vWq.x), ice = smoothstep(38.5, 43.0, ax); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.80, 0.88, 0.96), ice * 0.8);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.95, 0.98, 1.0), (1.0 - smoothstep(0.0, 0.35, abs(ax - 38.6 - 0.25 * sin(vWq.z * 0.4 + uT)))) * 0.55); }`); };
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.45, 0.78, 0.98), fr * 0.2 * (1.0 - pdI));
+          { vec3 Lsun = normalize(vec3(0.0, 0.16, 1.0)); float st = pow(max(dot(reflect(-V, pdN), Lsun), 0.0), 260.0); gl_FragColor.rgb += (1.0 - pdI) * vec3(1.0, 0.62, 0.22) * st * 1.2 * smoothstep(18.0, 110.0, dist) * (1.0 - smoothstep(4.0, 26.0, abs(vWq.x - cameraPosition.x))); }   /* (the sunset's golden path on the water, toward the sun ahead) */
+          vec3 Ls = normalize(vec3(-0.55, 0.42, 0.5)); float sp = pow(max(dot(reflect(-V, pdN), Ls), 0.0), 320.0); gl_FragColor.rgb += (1.0 - pdI * 0.7) * vec3(1.0, 0.84, 0.6) * sp * 1.1 * (1.0 - smoothstep(40.0, 170.0, dist));
+          float h = pdWave(vWq.xz, uT); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.86, 0.92, 1.0), smoothstep(0.16, 0.23, h) * 0.16 * (1.0 - pdI));
+          float rim = pdI * (1.0 - pdI) * 4.0; gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.97, 0.99, 1.0), rim * 0.6); }`); };   /* (a bright rim where the ice meets the water) */
   mat.customProgramCacheKey = () => 'pdwater' + (coarse ? 'c' : 'f'); return mat;
 }
 // (2026-12-01, Michal sent ChatGPT's "upgraded look" picture of the race and its list: water with waves, reflections and wakes, boats,
@@ -322,7 +336,7 @@ function makeWater(E) {
   const g = new THREE.PlaneGeometry(130, 520, 14, 60); g.rotateX(-Math.PI / 2); g.translate(0, 0, L / 2 + 20);
   const w = new THREE.Mesh(g, waterMat(E, true)); w.receiveShadow = true; E.scene.add(w);
   const fg = new THREE.PlaneGeometry(52, 100, 34, 44); fg.rotateX(-Math.PI / 2); S.wfine = new THREE.Mesh(fg, waterMat(E, false)); S.wfine.receiveShadow = true; S.wfine.frustumCulled = false; E.scene.add(S.wfine); waterFollow();
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshStandardMaterial({ color: 0x24527c, roughness: 0.25 })); far.rotation.x = -Math.PI / 2; far.position.set(0, -0.25, L / 2); E.scene.add(far);
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshStandardMaterial({ color: 0x4a8fbf, roughness: 0.25 })); far.rotation.x = -Math.PI / 2; far.position.set(0, -0.25, L / 2); E.scene.add(far);
 }
 function waterFollow() { if (!S.wfine) return; const z = Math.round(((S.me ? S.me.z : 0) + 20) / 2.5) * 2.5; S.wfine.position.set(0, 0, z); if (S.uP.value) S.uP.value.set(-25.6, 25.6, z - 49.6, z + 49.6);
   S.boats.forEach((B, i) => { if (i < 5) S.uB.value[i].set(B.x, B.z, B.pz0 ?? 0, B.pz1 ?? 0); }); }
@@ -430,7 +444,7 @@ function makeShoreDetail(E) {
   ri.computeBoundingSphere(); ri.userData.noCast = true; E.scene.add(ri);
   // ice floes: flat white plates drifting outside the lanes
   const fg = new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), fa = fg.attributes.position; for (let i = 1; i < fa.count; i++) { const k = 0.75 + 0.35 * hsh(i, 5); fa.setX(i, fa.getX(i) * k); fa.setZ(i, fa.getZ(i) * k); }
-  const floes = []; for (let i = 0; i < 90; i++) { const sd = i % 2 ? 1 : -1; floes.push([sd * (21.5 + hsh(i, 21) * 15), -20 + hsh(i, 22) * (L + 60), 0.5 + hsh(i, 23) * 1.4]); }
+  const floes = []; for (let i = 0; i < 90; i++) { const sd = i % 2 ? 1 : -1; floes.push([sd * (19.5 + hsh(i, 21) * 4.5), -20 + hsh(i, 22) * (L + 60), 0.4 + hsh(i, 23) * 0.9]); }
   const fi = new THREE.InstancedMesh(fg, floatMat(new THREE.MeshStandardMaterial({ color: 0xeaf3fb, roughness: 0.55 })), floes.length); floes.forEach(([x, z, s2], i) => fi.setMatrixAt(i, m.compose(p.set(x, 0.04, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), i), sc.set(s2 * 1.3, 1, s2))));
   fi.computeBoundingSphere(); fi.receiveShadow = true; fi.userData.noCast = true; E.scene.add(fi);
 }
