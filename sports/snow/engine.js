@@ -719,7 +719,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 136, skijump: 16, sled: 3, biathlon: 3, paddling: 44, mtb: 21 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 137, skijump: 16, sled: 3, biathlon: 3, paddling: 44, mtb: 21 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};

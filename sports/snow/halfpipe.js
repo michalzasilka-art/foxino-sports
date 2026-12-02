@@ -1,3 +1,4 @@
+import { makePodiumHP } from './podium-halfpipe.js?v=1';   // (2026-12-03: the 3D podium scene at the end of a run)
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
 import { setSnowText, hpuiInstall, trickName, drawSign, SNOW } from './hpui.js?v=4';   // (2026-11-28: the Snowboard text and score look)
 import { tripoLoad, tripoField, tripoTick, tripoReset, lampGlow, pineImpostor, forestWall, freeBakes, lodTrees } from './tripodress.js?v=3';   // (2026-12-01: the Tripo scene dressing)
@@ -1406,8 +1407,22 @@ export default {
     if (S.cg) for (const o of E.scene.children.slice(n0)) S.cg.add(o);   // (R2: the kit joins this run's course group: a new run rebuilds it)
     E.scene.updateMatrixWorld();   // (S4: the kit's world positions before the first far-cull: else the first intro frame drew every tree and snowman, ~105k)
   },
-  reset(E) { if (QC.g) qcBurst(E, true); SIGN.on = false; if (SIGN.m) SIGN.m.visible = false; Object.assign(S, { pend: null, nextTrick: null, airN: 0, pN: 0, s: 1, d: 0, side: 1, phase: 'menu', u: 0, air: 0, trick: null, airTr: [], bOops: false, spin: 0, flip: 0, cork: 0, pts: 0, shown: null, due: 0, hit: 0, v: 4, wob: 0, landT: 0, shotT: 0, asking: false, k1: 0, r1: 0, p1: 0, b1: 0, done: {}, kick: null, rail: null, fall: 0, fr: 0, railFall: false, rt: null, railWob: false, railYaw: 0, railClip: "", head: 0, fbuf: [], fAt: 0, fTrickK: '', gOn: false, fin: false, pr: null, pHead: null, pRoll: 0, pRoll0: null, igMiss: false }); E.snapCam(); },
+  reset(E) { if (S.pod) S.pod.hide(); if (QC.g) qcBurst(E, true); SIGN.on = false; if (SIGN.m) SIGN.m.visible = false; Object.assign(S, { pend: null, nextTrick: null, airN: 0, pN: 0, s: 1, d: 0, side: 1, phase: 'menu', u: 0, air: 0, trick: null, airTr: [], bOops: false, spin: 0, flip: 0, cork: 0, pts: 0, shown: null, due: 0, hit: 0, v: 4, wob: 0, landT: 0, shotT: 0, asking: false, k1: 0, r1: 0, p1: 0, b1: 0, done: {}, kick: null, rail: null, fall: 0, fr: 0, railFall: false, rt: null, railWob: false, railYaw: 0, railClip: "", head: 0, fbuf: [], fAt: 0, fTrickK: '', gOn: false, fin: false, pr: null, pHead: null, pRoll: 0, pRoll0: null, igMiss: false }); E.snapCam(); },
   menu() { S.phase = 'menu'; },
+  // (2026-12-03, Michal through the Prompt Queue) the 3D podium scene (podium-halfpipe.js), through the engine's hook: after the run, before the
+  // result goes on to the lobby or the end screen. With a friend: the higher score on the 1st step, the other on the 2nd. Alone the medal picks
+  // the step (gold 1st, silver 2nd, bronze 3rd, none: on the snow beside it).
+  async podium(E, res) {
+    if (!S.a || S.phase !== 'stop') return; if (!S.pod) S.pod = makePodiumHP(E);
+    const QP = new URLSearchParams(location.search), bot = QP.has('bot'), me = { actor: S.a, name: (QP.get('name') || '').slice(0, 12) || 'You', score: `${S.pts} pts`, sub: `${E.right}/${E.asked} right`, me: true }, list = [me];
+    const f = S.ghost && E.friend && (E.friend.p != null || E.friend.done) ? E.friend : null;
+    if (f) { if (!f.done) { E.banner(`WAITING FOR ${String(f.name || QP.get('fname') || 'your friend').toUpperCase()}…`, '', 2200); const t0 = performance.now(); await E.until(() => f.done || performance.now() - t0 > 8000); }
+      const fs = f.score ?? (parseInt(f.v, 10) || 0), win = S.pts >= fs, fr = { actor: S.ghost, name: String(f.name || QP.get('fname') || 'Friend').slice(0, 12), score: `${fs} pts`, sub: '' };
+      me.step = win ? 0 : 1; fr.step = win ? 1 : 0; me.cheer = win; fr.cheer = !win; list.push(fr); }
+    else { const m = res && res.medal != null ? res.medal : E.medalFor(); me.step = [-1, 2, 1, 0][m] ?? -1; me.cheer = m > 0; me.sub = `${['no medal yet', 'bronze', 'silver', 'gold'][m] || ''} · ${E.right}/${E.asked} right`; }
+    E.cine(false); S.pod.show(list, S.a.g.position.clone());
+    await S.pod.next(bot ? 5000 : 30000);
+  },
   // (S4) the intro: a location card (its flag, its name) spins in and zooms into the place (~1.3 s; a tap skips it: alone you go straight on, in a
   // party it only hides it, so nobody starts earlier); then the camera sweeps from a high, wide look at the slope and the sky down to behind him,
   // while the 3-2-1 runs, and lands there on GO. ?nointro=1 for tests.
@@ -1526,7 +1541,7 @@ export default {
   takeoff(E, ph, K) { S.tc = null; S.phase = ph; S.air = 0; S.airT = K.T; S.airH = K.H; S.lip = K.lip; S.airN = (S.airN || 0) + 1; S.airTr = []; S.bOops = false; S.trick = null;
     if (S.pend) { if (S.pend.tr) S.airTr.push(S.pend.tr); if (S.pend.oops) S.bOops = true; S.pend = null; } S.ok8 = S.bOops ? 0.8 : 1; E.spray.emit(S.a.g.position, 16, 0, 3, 3, 1.6); },
   update(E, dt, rdt) {
-    const a = S.a; if (!a) return; const t = E.T, { THREE } = E;
+    const a = S.a; if (!a) return; if (S.pod && S.pod.on) { S.pod.update(dt, rdt); return; }   /* (the podium scene places the riders and drives the camera) */ const t = E.T, { THREE } = E;
     let y = 0, roll = 0, pitch = 0, P, act = null;
     if (S.phase === 'menu' || S.phase === 'drop') {
       S.s = 1; S.d = 0; S.v = 4; y = 0;
