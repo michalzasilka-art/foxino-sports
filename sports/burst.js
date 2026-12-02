@@ -72,13 +72,15 @@ export function burst(kind = 'snow', x = innerWidth / 2, y = innerHeight * 0.45,
 }
 // a gentle stream for the loading screens (drawn on their own canvas, under the loading card)
 const amb = new Set();
+const LEAF = ['#f2b52a', '#e8961c', '#ffd34a', '#d97a1c', '#9ccf5a'];
 export function ambient(kind, host) {
   const c = document.createElement('canvas'); c.className = 'ld-amb'; c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; host.prepend(c); const x = c.getContext('2d'); let w = 0, h = 0, r = 1, list = [], acc = 0, on = true, t0 = performance.now();
   const fitA = () => { r = Math.min(devicePixelRatio || 1, 2); w = host.clientWidth || innerWidth; h = host.clientHeight || innerHeight; c.width = Math.round(w * r); c.height = Math.round(h * r); }; fitA(); addEventListener('resize', fitA);
-  const rate = kind === 'snow' ? 26 : kind === 'bubbles' ? 7 : kind === 'confetti' ? 12 : 5, s = Math.max(0.7, Math.min(1.4, Math.min(innerWidth, innerHeight) / 560));
+  const rate = kind === 'snow' ? 26 : kind === 'bubbles' ? 7 : kind === 'confetti' ? 12 : kind === 'leaves' ? 9 : 5, s = Math.max(0.7, Math.min(1.4, Math.min(innerWidth, innerHeight) / 560));
   const add = (pre) => { const b = { t: 0, sway: rnd(0, 6.3), r: rnd(0, 6.3) };
     if (kind === 'snow') Object.assign(b, { x: rnd(-20, w + 20), y: pre ? rnd(-20, h) : -20, vy: rnd(28, 70) * s, size: rnd(2, 7) * s, sw: rnd(10, 26) * s, a: rnd(0.45, 0.95), life: 99 });
     else if (kind === 'bubbles') Object.assign(b, { x: rnd(0, w), y: pre ? rnd(0, h + 20) : h + 30, vy: -rnd(30, 70) * s, size: rnd(6, 16) * s, sw: rnd(8, 18) * s, a: rnd(0.5, 0.9), life: 99 });
+    else if (kind === 'leaves') Object.assign(b, { x: rnd(0, w), y: pre ? rnd(-20, h) : -20, vy: rnd(26, 54) * s, w2: rnd(10, 16) * s, h2: rnd(6, 9) * s, c: LEAF[(Math.random() * LEAF.length) | 0], sw: rnd(24, 46) * s, f: rnd(0, 6), vf: rnd(1.5, 3.5), vr: rnd(-1.4, 1.4), a: 0.92, life: 99 });   // (2026-12-02: Mountain Bike's golden birch leaves)
     else if (kind === 'confetti') Object.assign(b, { x: rnd(0, w), y: pre ? rnd(-20, h) : -20, vy: rnd(40, 80) * s, w2: rnd(7, 12) * s, h2: rnd(4, 6) * s, c: CONF[(Math.random() * CONF.length) | 0], sw: rnd(20, 40) * s, f: rnd(0, 6), vf: rnd(3, 7), vr: rnd(-2, 2), a: 0.9, life: 99 });
     else Object.assign(b, { x: rnd(0, w), y: rnd(0, h), vy: 0, size: rnd(5, 11) * s, sw: 0, a: 0, life: rnd(1.2, 2.2) });
     list.push(b); };
@@ -87,6 +89,7 @@ export function ambient(kind, host) {
     if (!on) return; if (!host.isConnected) { stop(); return; } if (host.classList.contains('gone') || getComputedStyle(host).display === 'none') { on = false; setTimeout(stop, 700); return; }   // (the loading screen has faded: stop after its fade)
     acc += dt * rate; while (acc > 1) { acc--; add(false); } x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h);
     for (const b of list) { b.t += dt; b.sway += dt * 1.6; b.y += b.vy * dt; const bx = b.x + Math.sin(b.sway) * (b.sw || 0);
+      if (kind === 'leaves') { b.r += b.vr * dt; b.f += b.vf * dt; x.globalAlpha = b.a; x.save(); x.translate(bx, b.y); x.rotate(b.r); x.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(b.f))); x.fillStyle = b.c; x.beginPath(); x.ellipse(0, 0, b.w2 / 2, b.h2 / 2, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(120,70,20,.5)'; x.lineWidth = 1; x.beginPath(); x.moveTo(-b.w2 / 2, 0); x.lineTo(b.w2 / 2, 0); x.stroke(); x.restore(); continue; }
       if (kind === 'confetti') { b.r += b.vr * dt; b.f += b.vf * dt; x.globalAlpha = b.a; x.save(); x.translate(bx, b.y); x.rotate(b.r); x.scale(1, Math.cos(b.f)); x.fillStyle = b.c; x.fillRect(-b.w2 / 2, -b.h2 / 2, b.w2, b.h2); x.restore(); continue; }
       const al = kind === 'sparkle' ? Math.sin(Math.PI * Math.min(1, b.t / b.life)) * 0.9 : b.a; x.globalAlpha = al; const z = b.size, sp = sprite(kind === 'bubbles' ? 'bubble' : kind === 'sparkle' ? 'spark' : 'snow'); x.drawImage(sp, bx - z, b.y - z, z * 2, z * 2); }
     list = list.filter((b) => b.t < b.life && b.y < h + 40 && b.y > -50); x.globalAlpha = 1; } };

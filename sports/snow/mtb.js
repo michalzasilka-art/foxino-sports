@@ -26,6 +26,9 @@ import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 // Holly (fast on the flats, sometimes into the mud) race the same trail with their own pace (no rubber-banding); at each fork each takes the flow
 // line or a slow lane by their own chance, rolled once per ride; they freeze while a question is up, so reading never costs a place. The places
 // are by the ride clock (it stops during questions). 2 players (the lobby's party): the friend rides as Holly. Results board → the Nature Book.
+// B6: the look and sound pass: each zone its own light and haze, zone ambience (birds, a woodpecker, the creek, wind in the leaves), the bike's
+// sounds (tyres by speed, freewheel ticks, pedal swishes, whoosh, thump, mud, rocks), the eagle and waterfall camera moments, and a 3D podium in
+// the bike park with an orbit round the winner before the results board.
 // The trail is described in SPINE coordinates: s = metres along a gentle centre line (the spine), d = metres to its right. The trail itself
 // wiggles round the spine (dT(s)), so the ground can be one smooth strip along the spine without folding.
 
@@ -264,7 +267,7 @@ function makeSigns(E) {
     S.signs.push(row); });
 }
 function makeForkDress(E) {
-  const rockG = new THREE.IcosahedronGeometry(1, 0), rmat = new THREE.MeshStandardMaterial({ color: 0x9a968c, roughness: 0.9, envMapIntensity: 0.3 }), mmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.05, envMapIntensity: 1.0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  const rockG = new THREE.IcosahedronGeometry(1, 0), rmat = new THREE.MeshStandardMaterial({ color: 0x9a968c, roughness: 0.9, envMapIntensity: 0.3 }), mmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.08, envMapIntensity: 1.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const w = { x: 0, z: 0 }, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0); rs = 4242; S.forkDress = [];
   FORKS.forEach((f, fi) => { const row = [];
     for (let k = 0; k < 3; k++) {
@@ -272,10 +275,12 @@ function makeForkDress(E) {
       const im = new THREE.InstancedMesh(rockG, rmat, items.length); items.forEach(([s2, d, yaw, scl], i) => { wpos(s2, d, w); q.setFromAxisAngle(Y, yaw); sc.set(scl * 1.2, scl * 0.7, scl); m4.compose(v.set(w.x, surf(s2, d) - 0.03, w.z), q, sc); im.setMatrixAt(i, m4); });
       im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; im.visible = false; E.scene.add(im);
       // the mud: wet dark puddles and a few roots across the lane
-      const parts = []; for (let s2 = f + 10; s2 < f + 31; s2 += 1.7 + rnd()) { lines(s2, _L); const d = _L[k] + (rnd() - 0.5) * 0.8; wpos(s2, d, w); const c = new THREE.CircleGeometry(1, 12); c.rotateX(-Math.PI / 2);
+      const parts = [], roots = []; for (let s2 = f + 10; s2 < f + 31; s2 += 1.7 + rnd()) { lines(s2, _L); const d = _L[k] + (rnd() - 0.5) * 0.8; wpos(s2, d, w); const c = new THREE.CircleGeometry(1, 12); c.rotateX(-Math.PI / 2);
         parts.push([c, m4.clone().compose(v.set(w.x, surf(s2, d) + 0.035, w.z), q.setFromAxisAngle(Y, rnd() * 6.28), sc.set(0.7 + rnd() * 0.5, 1, 0.45 + rnd() * 0.3)), rnd() < 0.5 ? 0x4a3322 : 0x5a3e28]); }
-      for (let s2 = f + 13; s2 < f + 30; s2 += 5.5) { lines(s2, _L); const a = new THREE.Vector3(), b = new THREE.Vector3(); wpos(s2, _L[k] - 1.3, w); a.set(w.x, surf(s2, _L[k] - 1.3) + 0.03, w.z); wpos(s2 + 0.6, _L[k] + 1.3, w); b.set(w.x, surf(s2 + 0.6, _L[k] + 1.3) + 0.03, w.z); const [g, mm] = tube(a, b, 0.055, 5); parts.push([g, mm, 0x6b4a2c]); }
-      const mud = new THREE.Mesh(bake(parts), mmat); mud.receiveShadow = true; mud.visible = false; E.scene.add(mud);
+      for (let s2 = f + 12; s2 < f + 30; s2 += 4.4 + rnd() * 1.5) { lines(s2, _L); const pts = [];   /* (a root: a curvy tube that rises out of the ground, arches over the lane and dives back in) */
+        for (let q = 0; q <= 5; q++) { const u = q / 5, e = -1.6 + 3.2 * u, ds = Math.sin(u * Math.PI * 2 + rnd()) * 0.35, ss = s2 + ds + u * 0.5; wpos(ss, _L[k] + e, w); pts.push(new THREE.Vector3(w.x, surf(ss, _L[k] + e) - 0.06 + Math.sin(u * Math.PI) * 0.2 + (rnd() - 0.5) * 0.05, w.z)); }
+        const rg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.1, 6, false), P2 = rg.attributes.position, C2 = new Float32Array(P2.count * 3); const bark = new THREE.Color(0x5e3d22); for (let i = 0; i < P2.count; i++) { const t2 = 0.8 + 0.4 * hh(i, s2); C2.set([bark.r * t2, bark.g * t2, bark.b * t2], i * 3); }   /* (a bark brown, through the colour management: not a pale raw value) */ rg.setAttribute('color', new THREE.BufferAttribute(C2, 3)); roots.push([rg, M4()]); }
+      const mud = new THREE.Mesh(bake(parts), mmat); mud.receiveShadow = true; mud.visible = false; if (roots.length) { const rm = new THREE.Mesh(bake(roots), S.rootMat || (S.rootMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, envMapIntensity: 0.25 }))); rm.castShadow = true; rm.receiveShadow = true; mud.add(rm); } E.scene.add(mud);   /* (the roots matte bark, the puddles wet and shiny) */
       row.push({ rocks: im, mud }); }
     S.forkDress.push(row); });
 }
@@ -379,9 +384,9 @@ function fernGeo() {   // a fan of 7 arching fronds (14 triangles), lit from abo
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); return g;
 }
 function mushGeo() {   // a red cap with white dots on a pale stem
-  const cap = new THREE.SphereGeometry(0.12, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2); cap.scale(1, 0.75, 1); const P = cap.attributes.position, C = new Float32Array(P.count * 3);
+  const cap = new THREE.SphereGeometry(0.12, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2); cap.scale(1, 0.75, 1); const P = cap.attributes.position, C = new Float32Array(P.count * 3);
   for (let i = 0; i < P.count; i++) { const dot = P.getY(i) > 0.03 && hh(Math.round(P.getX(i) * 40), Math.round(P.getZ(i) * 40)) > 0.72; C.set(dot ? [1, 0.97, 0.9] : [0.86, 0.16, 0.12], i * 3); } cap.setAttribute('color', new THREE.BufferAttribute(C, 3));
-  return bake([[new THREE.CylinderGeometry(0.035, 0.045, 0.14, 6, 1, true), M4().makeTranslation(0, 0.07, 0), 0xf3ead8], [cap, M4().makeTranslation(0, 0.13, 0)]]);
+  return bake([[new THREE.CylinderGeometry(0.035, 0.045, 0.14, 4, 1, true), M4().makeTranslation(0, 0.07, 0), 0xf3ead8], [cap, M4().makeTranslation(0, 0.13, 0)]]);
 }
 function flowerGeo() {   // 6 triangles: a thin stem (one quad) and a 4-sided head
   const stem = new THREE.PlaneGeometry(0.022, 0.34); stem.translate(0, 0.17, 0); const head = new THREE.ConeGeometry(0.075, 0.06, 4, 1, true); head.rotateX(Math.PI); head.translate(0, 0.36, 0);
@@ -456,14 +461,74 @@ function makeNature(E) {
 const RIDER_K = 1.3;
 // (B5) the rivals: their pace (from the trail's base speed vt and the grade g), their chance of the flow line at a fork, their trick chance; slots side by side at the start
 const RIVALS = [
-  { file: 'rob-ride', name: 'Rob', head: 'rob', flow: 0.8, trick: 0.3, slot: -2.25, pace: () => 11.9 },   // (a steady e-bike: the same speed everywhere)
-  { file: 'bear-ride', name: 'Bruno', head: 'bear', flow: 0.7, trick: 0.45, slot: 0.75, pace: (vt, g) => vt * (g > 0.11 ? 1.17 : 1.03) },   // (strong on the steeps)
-  { file: 'hare-ride', name: 'Holly', head: 'hare', flow: 0.55, mud: true, trick: 0.6, slot: 2.25, pace: (vt, g) => vt * (g < 0.085 ? 1.22 : 1.07) },   // (fastest on the flats; sometimes the mud)
+  { file: 'rob-ride', name: 'Rob', head: 'rob', flow: 0.8, trick: 0.3, slot: -1.65, pace: () => 11.9 },   // (a steady e-bike: the same speed everywhere)
+  { file: 'bear-ride', name: 'Bruno', head: 'bear', flow: 0.7, trick: 0.45, slot: 0.55, pace: (vt, g) => vt * (g > 0.11 ? 1.17 : 1.03) },   // (strong on the steeps)
+  { file: 'hare-ride', name: 'Holly', head: 'hare', flow: 0.55, mud: true, trick: 0.6, slot: 1.65, pace: (vt, g) => vt * (g < 0.085 ? 1.22 : 1.07) },   // (fastest on the flats; sometimes the mud)
 ];
-const START_SLOT = { fox: -0.75 };
+const START_SLOT = { fox: -0.55 };
 const ORD = ['st', 'nd', 'rd', 'th', 'th'];
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 function raceSeed() { const q = new URLSearchParams(location.search); if (q.get('seed')) return +q.get('seed') >>> 0; if (q.get('party') === '1' || /^(host|join)$/.test(q.get('mp') || '')) { const k = `${q.get('mps') || ''}|${q.get('mpr') || 0}|${q.get('mpi') || 0}`; let h = 2166136261; for (const ch of k) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; } return (Math.random() * 4294967295) >>> 0; }
+// (B6) the podium: three blocks with their numbers (the riders stand on them with their bikes)
+function makePodium(E) {
+  const g = new THREE.Group(), num = (n, bg) => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, 128, 128); x.font = "400 92px 'Lilita One',sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.strokeStyle = 'rgba(40,20,60,.6)'; x.lineWidth = 8; x.strokeText(n, 64, 70); x.fillText(n, 64, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  [[0, 1.0, '1', '#f5b521'], [-1.8, 0.7, '2', '#b9c3d6'], [1.8, 0.45, '3', '#d08a4a']].forEach(([x, h, n, bg]) => { const side = new THREE.MeshStandardMaterial({ color: bg, roughness: 0.6 }), front = new THREE.MeshStandardMaterial({ map: num(n, bg), roughness: 0.6 }), top = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1.7, h, 1.5), [side, side, top, side, front, side]); m.position.set(-x, h / 2, 0); m.castShadow = true; m.receiveShadow = true; g.add(m); });
+  g.visible = false; E.scene.add(g); S.podium = g;
+}
+// (B6) each zone its own colour mood: the haze, the sun and the sky light blend as he rides from one zone to the next
+const MOOD = [
+  { fog: 0xe6f0d2, sun: 0xfff0c8, sunI: 2.6, sky: 0xd6ecff, gnd: 0x9ab062, exp: 1.03 },   // fresh green meadow
+  { fog: 0xcfe0da, sun: 0xffe2b8, sunI: 2.25, sky: 0xc4dcef, gnd: 0x6f8a5a, exp: 0.97 },   // cool pine forest
+  { fog: 0xd8eff2, sun: 0xfff4e0, sunI: 2.6, sky: 0xd2ecff, gnd: 0x7fa48a, exp: 1.03 },   // sparkly creek
+  { fog: 0xf3dfae, sun: 0xffcf8a, sunI: 2.85, sky: 0xe8dcc8, gnd: 0xb29a5a, exp: 1.05 },   // golden birch valley
+  { fog: 0xeef0d8, sun: 0xffe0b0, sunI: 2.6, sky: 0xd8e6ff, gnd: 0x9aa868, exp: 1.0 },   // the bike park
+];
+const _mc = [], _mc2 = [];
+function zoneMood(E, rdt) {
+  if (!_mc.length) for (let i = 0; i < 4; i++) { _mc.push(new THREE.Color()); _mc2.push(new THREE.Color()); }
+  const [za, zb, t] = zoneMix(S.phase === 'menu' || S.phase === 'start' ? -10 : S.s), A = MOOD[za], B = MOOD[zb], k = 1 - Math.exp(-2 * rdt), mix = (i, a, b) => _mc[i].set(a).lerp(_mc2[i].set(b), t);
+  S.mood = S.mood || { fog: new THREE.Color(A.fog), sun: new THREE.Color(A.sun), sky: new THREE.Color(A.sky), gnd: new THREE.Color(A.gnd), sunI: A.sunI, exp: A.exp };
+  const M = S.mood; M.fog.lerp(mix(0, A.fog, B.fog), k); M.sun.lerp(mix(1, A.sun, B.sun), k); M.sky.lerp(mix(2, A.sky, B.sky), k); M.gnd.lerp(mix(3, A.gnd, B.gnd), k); M.sunI += (A.sunI + (B.sunI - A.sunI) * t - M.sunI) * k; M.exp += (A.exp + (B.exp - A.exp) * t - M.exp) * k;
+  E.fogColor = M.fog.getHex(); E.sun.color.copy(M.sun); E.sun.intensity = M.sunI; E.hemi.color.copy(M.sky); E.hemi.groundColor.copy(M.gnd); E.renderer.toneMappingExposure = M.exp;
+}
+// (B6) the sounds, all made with WebAudio (like the other sports' synth sounds): zone ambience and the bike. Asleep until the first tap (iOS).
+const SND = { ok: false };
+function sndInit() {
+  try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } if (SND.ok) return; const A = AC; SND.ok = true;
+  const n = A.sampleRate * 2, nb = A.createBuffer(1, n, A.sampleRate), d = nb.getChannelData(0); let br = 0; for (let i = 0; i < n; i++) { const wn = Math.random() * 2 - 1; br = (br + 0.02 * wn) / 1.02; d[i] = br * 3.5; }   /* (brown noise: soft, rumbly) */
+  const wb = A.createBuffer(1, n, A.sampleRate), wd = wb.getChannelData(0); for (let i = 0; i < n; i++) wd[i] = Math.random() * 2 - 1; SND.white = wb;
+  SND.master = A.createGain(); SND.master.gain.value = 0; SND.master.connect(A.destination);
+  const loop = (buf, type, f, q) => { const src = A.createBufferSource(); src.buffer = buf; src.loop = true; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = A.createGain(); g.gain.value = 0; src.connect(fl).connect(g).connect(SND.master); src.start(); return { fl, g }; };
+  SND.roll = loop(nb, 'lowpass', 400, 0.7); SND.water = loop(wb, 'bandpass', 900, 0.5); SND.wind = loop(wb, 'bandpass', 520, 0.8);
+  SND.next = { bird: 1, peck: 3, tick: 0, swish: 0, rock: 0 };
+}
+function blip(type, f0, f1, dur, vol, when = 0) { const A = AC, t = A.currentTime + when, o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.02, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(SND.master); o.start(t); o.stop(t + dur + 0.05); }
+function noiseHit(f, q, dur, vol, type = 'bandpass', when = 0, f1 = null) { const A = AC, t = A.currentTime + when, src = A.createBufferSource(); src.buffer = SND.white; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (f1) fl.frequency.exponentialRampToValueAtTime(f1, t + dur); fl.Q.value = q; const g = A.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); src.connect(fl).connect(g).connect(SND.master); src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05); }
+function snd(kind, vol = 1) {
+  if (!SND.ok || !AC || AC.state !== 'running' || isMuted()) return;
+  try { if (kind === 'whoosh') whoosh(0.3 * vol); else if (kind === 'thump') { blip('sine', 110, 38, 0.22, 0.5 * vol); noiseHit(300, 0.8, 0.12, 0.25 * vol, 'lowpass'); }
+    else if (kind === 'squelch') { for (let i = 0; i < 2; i++) noiseHit(260, 4, 0.16, 0.3 * vol, 'bandpass', i * 0.11, 900); blip('sine', 180, 90, 0.18, 0.12 * vol); }
+    else if (kind === 'rattle') { for (let i = 0; i < 5; i++) noiseHit(1800 + Math.random() * 1500, 6, 0.04, 0.18 * vol, 'bandpass', i * 0.05 + Math.random() * 0.03); } } catch (e) {}
+}
+function sndTick(E, dt, rdt) {
+  if (!SND.ok || !AC) return; const run = AC.state === 'running', on = run && !isMuted(); SND.master.gain.value = on ? 0.9 : 0; if (!on) return; const A = AC, ride = S.phase === 'ride' || S.phase === 'done', N = SND.next;
+  // ambience by zone: birds in the meadow and the forest (and a woodpecker), the creek's rush near the water, wind in the birch leaves
+  const [za, zb, t] = zoneMix(S.phase === 'menu' || S.phase === 'start' ? -10 : S.s), w = (z) => (za === z ? 1 - t : 0) + (zb === z ? t : 0), birds = w(0) * 0.8 + w(1) + w(2) * 0.5 + w(4) * 0.4;
+  N.bird -= rdt; if (N.bird <= 0) { N.bird = 0.6 + Math.random() * (2.2 - birds); if (Math.random() < birds) { const f = 2200 + Math.random() * 1800, k = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < k; i++) blip('sine', f * (1 + 0.1 * Math.random()), f * (1.2 + Math.random() * 0.3), 0.07, 0.035, i * 0.09); } }
+  N.peck -= rdt; if (N.peck <= 0) { N.peck = 4 + Math.random() * 5; if (w(1) > 0.5) for (let i = 0; i < 8; i++) noiseHit(1400, 3, 0.025, 0.07, 'bandpass', i * 0.065); }
+  const cp = E.camera.position, wc = { x: 0, z: 0 }; wpos(SC, at(A_.DT, SC), wc); const dCreek = Math.min(Math.hypot(cp.x - wc.x, cp.z - wc.z), S.fallFoot ? cp.distanceTo(S.fallFoot) * 0.8 : 1e9);
+  SND.water.g.gain.value += ((1 - sstep(10, 90, dCreek)) * 0.16 - SND.water.g.gain.value) * (1 - Math.exp(-3 * rdt));
+  SND.wind.g.gain.value += ((w(3) * 0.05 + 0.012) * (0.75 + 0.25 * Math.sin(S.uT.value * 0.6)) - SND.wind.g.gain.value) * (1 - Math.exp(-2 * rdt)); SND.wind.fl.frequency.value = 480 + 120 * Math.sin(S.uT.value * 0.37);
+  // the bike: tyres on dirt (louder and brighter with speed), freewheel ticks when coasting, a soft swish each pedal stroke, rocks under the wheels
+  const v = ride && !S.air && S.phase !== 'podium' ? S.v : 0, onDeck = (S.s > SC - 7 && S.s < SC + 7) || (S.s > BW0 && S.s < DROP);
+  SND.roll.g.gain.value += (Math.min(0.22, v / 14 * 0.22) * (onDeck ? 0.6 : 1) - SND.roll.g.gain.value) * (1 - Math.exp(-6 * rdt)); SND.roll.fl.frequency.value = (onDeck ? 700 : 260) + v * 55;
+  if (v > 1 && !S.pedalOn) { N.tick -= dt; if (N.tick <= 0) { N.tick = cl(0.9 / v, 0.03, 0.25); noiseHit(5200, 8, 0.012, 0.05, 'bandpass'); } }
+  if (v > 0.5 && S.pedalOn) { N.swish -= dt; if (N.swish <= 0) { const a = S.bike.acts.pedal; N.swish = 0.4 / Math.max(0.3, a ? a.timeScale : 1); noiseHit(700, 1.2, 0.14, 0.035, 'bandpass'); } }
+  if (v > 1 && S.laneKind === 'rocks') { N.rock -= dt; if (N.rock <= 0) { N.rock = 0.07 + Math.random() * 0.12; noiseHit(2000 + Math.random() * 2500, 7, 0.03, 0.09, 'bandpass'); } }
+  if (v > 1 && S.laneKind === 'mud' && Math.random() < dt * 1.5) snd('squelch', 0.5);
+  void A;
+}
 function raceUiBuild(E) {
   void E; if (!document.getElementById('mtbRaceCss')) { const st = document.createElement('style'); st.id = 'mtbRaceCss'; st.textContent = RACE_CSS; document.head.appendChild(st); }
   S.posEl = document.createElement('div'); S.posEl.className = 'mtbPos'; document.body.appendChild(S.posEl);
@@ -486,7 +551,7 @@ const ONCE = new Set(['takeoff', 'land', 'trick_tabletop', 'trick_nohander', 'tr
 const TRICK_CLIPS = ['trick_tabletop', 'trick_nohander', 'trick_superman', 'trick_360', 'trick_backflip', 'trick_superman'];   // (streak 6+: the superman with a spin in code)
 async function makeRider(E, file, { cast = true } = {}) {
   const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = await L.loadAsync(`models/mtb/${file}.glb?v=1`), sc = g.scene; sc.scale.setScalar(RIDER_K);
-  sc.traverse((o) => { if (o.isMesh) { o.castShadow = cast; if (!cast) o.userData.noCast = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; const m = o.material; if (m) { m.envMapIntensity = 0.7; if (m.map) m.map.colorSpace = THREE.SRGBColorSpace; } } });
+  sc.traverse((o) => { if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!cast || !o.isSkinnedMesh) o.userData.noCast = true;   /* (B6: only the rider's body casts; the bike's shadow is left out for the 100k budget) */ o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; const m = o.material; if (m) { m.envMapIntensity = 0.7; if (m.map) m.map.colorSpace = THREE.SRGBColorSpace; } } });
   const root = new THREE.Group(); root.add(sc); E.scene.add(root);
   const n = (nm) => sc.getObjectByName(nm), bikeN = n('mtb_bike'), bs = bikeN ? bikeN.scale.x : 0.8, fork = n('fork_bars');
   const mixer = new THREE.AnimationMixer(sc), acts = {}; for (const c of g.animations) { const a = mixer.clipAction(c); if (ONCE.has(c.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } acts[c.name] = a; }
@@ -497,6 +562,11 @@ async function makeRider(E, file, { cast = true } = {}) {
     busy() { const a = acts[R.cur]; return !!a && ONCE.has(R.cur) && a.time < a.getClip().duration - 0.04; },
     steer(v) { if (R.fork) R.fork.quaternion.copy(R.forkRest).multiply(_fq.setFromAxisAngle(R.axis, cl(v, -0.17, 0.17))); },
     spin(v, dt) { const w = v / (R.wr) * dt; if (R.wheelF) R.wheelF.rotation.x -= w; if (R.wheelR) R.wheelR.rotation.x -= w; } };
+  // (B6) a far-away wheel: a 200-triangle tyre and rim (code) instead of the Tripo spoked wheel (1.5k) when the rider is far from the camera
+  R.wheelLod = []; const tyre = new THREE.MeshStandardMaterial({ color: 0x26262c, roughness: 0.8 }), rim = new THREE.MeshStandardMaterial({ color: 0xb8bcc8, roughness: 0.4, metalness: 0.4 });
+  for (const wn of [R.wheelF, R.wheelR]) { if (!wn) continue; const tri = []; wn.traverse((o) => { if (o.isMesh) tri.push(o); }); const g = new THREE.Group(), t1 = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.028, 5, 16), tyre), t2 = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.01, 3, 12), rim), hub = new THREE.Mesh(new THREE.CircleGeometry(0.12, 8), new THREE.MeshStandardMaterial({ color: 0xdfe3ea, roughness: 0.6, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+    for (const m of [t1, t2, hub]) { m.rotation.y = Math.PI / 2; m.userData.noCast = true; g.add(m); } g.visible = false; wn.add(g); R.wheelLod.push({ tri, g }); }
+  R.lodFar = false; R.setFar = (far) => { if (far === R.lodFar) return; R.lodFar = far; for (const w of R.wheelLod) { w.g.visible = far; for (const m of w.tri) m.visible = !far; } };
   R.play('idle_start', 0); return R;
 }
 let _fq = null;
@@ -528,7 +598,8 @@ function cutSpots() {
   add('forest', 252, 4.8, 1.7, 226, 256);
   add('jump1', JUMPS[0] + 10, 7.5, 1.4, JUMPS[0] - 4, JUMPS[0] + 30, { jump: true });
   add('jump3', JUMPS[2] + 10, -7.5, 1.4, JUMPS[2] - 4, JUMPS[2] + 30, { jump: true });
-  add('falls', SC + 11, 6.5, 2.2, SC - 22, SC + 9);
+  add('falls', SC + 11, 6.5, 2.2, SC - 24, SC + 7, { dyn: 'falls' });
+  add('eagle', 592, 0, 0, 575, 591, { dyn: 'eagle' });
   add('birch', 672, -5, 1.2, 646, 676);
   add('jump5', JUMPS[4] + 10, 7.5, 1.4, JUMPS[4] - 4, JUMPS[4] + 30, { jump: true });
   add('drop', DROP + 7, 7.5, 0.9, DROP - 16, DROP + 10, { jump: true });
@@ -693,7 +764,7 @@ function precompile(E) {
 
 // ---------- the module ----------
 export default {
-  id: 'mtb', blurb: 'Ride Foxino down the mountain: through the meadow, the pine forest, over the creek and the golden birch valley!',
+  id: 'mtb', blurb: '',
   light: { sky: 'summer-forest', skyYaw: 0.25, skyBase: 0.2, skySpan: 1.25, sunDir: [-0.5, 0.36, 0.62], sun: 0xffd9a8, sunI: 2.7, hemiSky: 0xcfe0ff, hemiGround: 0x9a9560, hemi: 0.85, rim: 0xffc890, rimI: 0.9, exposure: 1.0,
     fog: [110, 760], fogColor: 0xe9efdc, env: 0.55, flakes: 0, flakeA: 0 },
   bestKey: 'mtb2', bestShown: (s) => `${s} points`,
@@ -717,6 +788,8 @@ export default {
       S.racers = RIVALS.map((d, i) => ({ i, def: d, R: Rs[i], name: party && d.head === 'hare' ? fname : d.name, friend: party && d.head === 'hare', st: { s: -14, slot: d.slot, lane: 1, off: 0 } }));
       S.racers.forEach((rc) => { rc.st.slot = rc.def.slot; }); } catch (e) { console.warn('rivals', e); S.racers = []; }
     raceUiBuild(E);
+    { const k = document.querySelector('#start .kicker'); if (k) k.textContent = 'FOXINO SPORTS'; document.body.classList.add('mtb'); const st = document.createElement('style'); st.textContent = 'body.mtb #startSub,body.mtb #bestLine{display:none}'; document.head.appendChild(st); }   /* (B6: the menu shows only the title, PLAY and the word picker) */
+    sndInit(); makePodium(E);
     E.groundAt = (x, z) => { const q = toSD(x, z, S.hintS); return Math.max(ground(q.s, q.d), Math.abs(q.d - nearestLine(q.s, q.d)) < 3 ? surf(q.s, q.d) : -1e9); };
     E.drawDist = 460;
     this.reset(E);
@@ -725,7 +798,7 @@ export default {
     if (!spotEl) { spotEl = document.createElement('div'); spotEl.className = 'mtbSpot'; spotEl.innerHTML = '<b>owl</b><span>The owl sleeps in the day.</span><i>sova</i><em>1 / 8</em>'; document.body.appendChild(spotEl); void spotEl.offsetWidth; }
     try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}   /* (made now, asleep until the first tap) */
     const wake = () => { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} removeEventListener('pointerdown', wake); removeEventListener('keydown', wake); }; addEventListener('pointerdown', wake); addEventListener('keydown', wake);
-    window.MTB = { S, A: A_, ground, surf, toSD, lineY, wpos, feat, at };
+    window.MTB = { ac: () => (AC ? AC.state : 'none') + (SND.ok ? '+snd' : ''), S, A: A_, ground, surf, toSD, lineY, wpos, feat, at };
     prog(95, 'Ready to ride!');
   },
   reset(E) { Object.assign(S, { phase: 'menu', time: 0, s: -14, v: 0, air: false, vy: 0, lane: 1, crank: 0, sus: 0, susV: 0, cut: null, shotT: 0, zone: 0, fin: false, finT: 0, lean: 0, steer: 0,
@@ -737,7 +810,7 @@ export default {
         tricks: JUMPS.map(() => (rng() < d.trick ? Math.floor(rng() * 3) : -1)) }; rc.R.play('idle_start', 0); }); }
     S.raceToast = null; S.lookT = 0; S.spotted = new Set(); S.spot = null; S.look = null; if (spotEl) spotEl.classList.remove('show');
     if (S.animals) for (const id in S.animals) { const A = S.animals[id]; if (A.n.fork != null) A.on = false; } S.y = lineY(S.s, at(A_.DT, S.s)); S.hintS = S.s;
-    if (S.signs) S.signs.forEach((row) => row.forEach((sg) => this.paintSign(sg, '?')));
+    if (S.signs) S.signs.forEach((row) => row.forEach((sg) => this.paintSign(sg, '?'))); if (S.podium) S.podium.visible = false; S.podCam = null;
     if (S.forkDress) S.forkDress.forEach((row) => row.forEach((d) => { d.rocks.visible = false; d.mud.visible = false; }));
     if (E.slow != null) E.slow = 1; this.place(E, 0); if (E.cine) E.cine(false); E.snapCam(); },
   menu() { S.phase = 'menu'; },
@@ -751,7 +824,8 @@ export default {
     await E.until(() => S.air && S.flight === 'drop'); await this.askDrop(E);
     await E.until(() => S.fin);
     E.banner('FINISH!', `${S.pts} points`, 2000); E.cine(true); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) {}
-    await E.until(() => S.v < 0.2); await E.wait(1.4); E.cine(false);
+    await E.until(() => S.v < 0.2); await E.wait(1.2);
+    await this.podiumShow(E); E.cine(false);
     const res = await this.results(E);
     await showBook(E);
     E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${res.place}${ORD[res.place - 1]} of ${res.n} · ${E.fmtTime(S.finT)} s` });
@@ -785,14 +859,16 @@ export default {
   async askJump(E, i) {
     const j = JUMPS[i]; S.asking = true; S.qMode = { kind: 'jump', i }; S.freezeAt = j - 3; this.endCut(E);
     const r = await E.ask({ who: `JUMP ${i + 1} OF ${JUMPS.length}`, num: `${++S.qn}/12`, note: 'Right word = a bigger trick!', size: 0.78, slow: 0.08, anchors: (out) => E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.6, 0)), out, 1.7, 1.2) });
-    S.freezeAt = null; S.asking = false; S.qMode = null; E.slow = 1; this.feedback(E, r);
+    this.feedback(E, r); if (!r.ok) await E.until(() => !document.body.classList.contains('asking'));   /* (a wrong answer: he holds while the right word shows, then the bubbles are gone) */
+    S.freezeAt = null; S.asking = false; S.qMode = null; E.slow = 1;
     S.jumpPlan = { ok: !!r.ok, idx: Math.min(TRICKS.length - 1, Math.max(0, E.combo - 1)) };
   },
   // the big drop: the question in the air, frozen at the top until answered
   async askDrop(E) {
     S.asking = true; S.qMode = { kind: 'drop' }; S.airFreeze = true; this.endCut(E); S.lodK = Math.min(S.lodK, 0.35);
     const r = await E.ask({ who: 'THE BIG DROP', num: `${++S.qn}/12`, note: 'Last one: land it!', size: 0.8, slow: 0.15, anchors: (out) => E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), out, 1.8, 1.3) });
-    S.airFreeze = false; S.asking = false; S.qMode = null; E.slow = 1; S.dropOk = !!r.ok; this.feedback(E, r);
+    this.feedback(E, r); if (!r.ok) await E.until(() => !document.body.classList.contains('asking'));
+    S.airFreeze = false; S.asking = false; S.qMode = null; E.slow = 1; S.dropOk = !!r.ok;
   },
   // how long a flight from here will last (for the tricks: they finish just before the landing)
   airtime(s, y, v, vy) { let t = 0, ss = s, yy = y, vv = vy; const w1 = { x: 0, z: 0 }, w2 = { x: 0, z: 0 }; for (let k = 0; k < 600; k++) { const dt = 1 / 120; wpos(ss, this.lineD(ss), w1); wpos(ss + 0.5, this.lineD(ss + 0.5), w2); const st = Math.max(0.5, Math.hypot(w2.x - w1.x, w2.z - w1.z) / 0.5); ss += v * dt / st; vv -= 9.8 * dt; yy += vv * dt; t += dt; if (yy <= this.rideY(ss) && vv < 0) break; } return t; },
@@ -823,7 +899,7 @@ export default {
       if (S.phase === 'ride' && !S.asking) S.time += dt;
       const fi = forkAt(S.s), plan = fi >= 0 ? S.plan[fi] : null;
       const kind = plan && forkW(S.s) > 0.6 ? plan.kinds[S.lane] : 'main'; S.laneKind = kind;
-      if (kind !== S.prevKind && (kind === 'rocks' || kind === 'mud')) { S.wob = 1.6; bk.play('wobble', 0.15); } S.prevKind = kind;
+      if (kind !== S.prevKind && (kind === 'rocks' || kind === 'mud')) { S.wob = 1.6; bk.play('wobble', 0.15); snd(kind === 'mud' ? 'squelch' : 'rattle', 0.8); } S.prevKind = kind;
       S.boostT = Math.max(0, S.boostT - dt); S.wob = Math.max(0, S.wob - dt);
       const g = -(this.rideY(S.s + 1.5) - this.rideY(S.s - 1.5)) / 3 - feat(S.s + 1.5) / 3 + feat(S.s - 1.5) / 3, grade = cl(at(A_.G, S.s) * 0.7 + g * 0.3, -0.1, 0.25);
       let vt = cl(8.0 + 36 * grade, 7.4, 15) * (kind === 'rocks' ? 0.62 : kind === 'mud' ? 0.58 : 1);
@@ -840,7 +916,7 @@ export default {
       if (!S.air) {
         let lip = null; for (const j of JUMPS) if (s0 < j + 5 && S.s >= j + 5) lip = j; const dropOff = s0 < DROP && S.s >= DROP;
         if (!S.air && !bk.busy()) { for (const j of JUMPS) { const tl = j + 5 - S.v * 0.28; if (s0 < tl && S.s >= tl && !(S.jumpPlan && !S.jumpPlan.ok)) bk.play('takeoff', 0.1); } if (s0 < DROP - S.v * 0.28 && S.s >= DROP - S.v * 0.28) bk.play('takeoff', 0.1); }
-        if (lip != null || dropOff) { S.air = true; S.y = this.rideY(s0); const slope = (this.rideY(s0) - this.rideY(s0 - 0.8)) / 0.8; S.vy = dropOff ? 2.6 : S.v * cl(slope, -0.2, 0.62) + 0.6; S.flight = dropOff ? 'drop' : 'jump'; S.trick = null; S.hop = false;
+        if (lip != null || dropOff) { snd('whoosh', 0.35); S.air = true; S.y = this.rideY(s0); const slope = (this.rideY(s0) - this.rideY(s0 - 0.8)) / 0.8; S.vy = dropOff ? 2.6 : S.v * cl(slope, -0.2, 0.62) + 0.6; S.flight = dropOff ? 'drop' : 'jump'; S.trick = null; S.hop = false;
           if (lip != null && S.jumpPlan) { const P2 = S.jumpPlan; S.jumpPlan = null;
             if (P2.ok) { S.vy += 0.9; S.trick = { idx: P2.idx, t: 0, T: this.airtime(s0, S.y, S.v, S.vy), slowDone: false }; { const cn = TRICK_CLIPS[P2.idx], a = bk.acts[cn], dur = a ? a.getClip().duration : 1.2; bk.play(cn, 0.12, cl(dur / Math.max(0.5, S.trick.T + 0.15), 0.7, 1.6)); } E.pop(`${TRICKS[P2.idx]}!`, S.bike.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)), 'perfect'); }
             else { S.vy = 1.7; S.hop = true; S.v *= 0.8; bk.play('bush_land', 0.12); } }
@@ -848,7 +924,7 @@ export default {
         else S.y = gy;
       }
       if (S.air && !frozen) { S.vy -= 9.8 * dt; S.y += S.vy * dt; if (S.trick) { S.trick.t += dt; if (!S.trick.slowDone && S.vy <= 0) { S.trick.slowDone = true; E.slow = 0.3; S.slowT = 0.45; } }
-        if (S.y <= gy && S.vy < 0) { S.air = false; const hit = Math.min(1, -S.vy / 8); S.susV -= 2.2 * hit; S.land = 0.5; S.y = gy; E.shake(0.12 + 0.25 * hit); const p = bk.root.position, at = new THREE.Vector3(p.x, gy + 0.05, p.z);
+        if (S.y <= gy && S.vy < 0) { S.air = false; const hit = Math.min(1, -S.vy / 8); snd('thump', 0.25 + 0.6 * hit); S.susV -= 2.2 * hit; S.land = 0.5; S.y = gy; E.shake(0.12 + 0.25 * hit); const p = bk.root.position, at = new THREE.Vector3(p.x, gy + 0.05, p.z);
           if (S.dust) for (let k = 0; k < 2; k++) S.dust.emit(at, 14, 0, 1.4, 0, 2.4, 0.16);
           if (S.trick) { S.poseSoft = 0.35; S.trick = null; } if (!S.hop) bk.play('land', 0.12);
           if (S.hop) { S.hop = false; S.wob = 1.5; for (let k = 0; k < 3; k++) S.dust.emit(at, 12, 0, 2.4, 0, 2.6, 0.13); E.pop('WOBBLE!', p.clone().add(new THREE.Vector3(0, 2.2, 0)), 'bad'); }
@@ -874,11 +950,12 @@ export default {
     // lean into the berms, the bars turned a little into the turn
     { const h0 = this.headAt(S.s - 1), h1 = this.headAt(S.s + 1); let dh = h1 - h0; if (dh > Math.PI) dh -= 2 * Math.PI; if (dh < -Math.PI) dh += 2 * Math.PI; const k = dh / 2;
       const want = S.air ? 0 : -cl(Math.atan(S.v * S.v * k / 9.8), -0.42, 0.42); S.lean += (want - S.lean) * (1 - Math.exp(-6 * dt)); S.steer += (cl(k * bk.wb * 2.2, -0.3, 0.3) - S.steer) * (1 - Math.exp(-8 * dt)); }
-    S.hintS = S.s; this.place(E, rdt);
+    S.hintS = S.s; if (S.phase !== 'podium') this.place(E, rdt);
     bk.spin(S.v, dt);
     this.riderAnim(E, dt, grade0); bk.mixer.update(dt); this.raceTick(E, dt, rdt);
     S.dust && S.dust.update(rdt);
     if (S.fallFoot && Math.random() < rdt * 22 && E.camera.position.distanceTo(S.fallFoot) < 140) S.dust.emit(S.fallFoot, 1, (Math.random() - 0.5) * 1.5, 0.9, (Math.random() - 0.5) * 1.5, 1.6, 0.55, 1);
+    zoneMood(E, rdt); sndTick(E, dt, rdt);
     this.lod(E); animalLife(E, t, dt); lifeTick(E, t, rdt); spotCheck(E, rdt); if (S.look) S.look.t -= rdt;
     E.hud(String(S.pts), S.phase === 'menu' || S.phase === 'start' ? 'MOUNTAIN BIKE' : `${ZONES[zoneAt(S.s)].name} · ${E.fmtTime(S.phase === 'done' ? S.finT : S.time)}`);
     E.progress(cl((S.s + 2) / (FIN + 2), 0, 1));
@@ -889,6 +966,7 @@ export default {
   // 0.3 s minimum hold so it never flickers: pedal on the flats (its speed from the wheels), pump on rollers and berms, tuck when steep and fast, else stand
   riderAnim(E, dt, grade) {
     const R2 = S.bike; R2.curT += dt;
+    if (S.phase === 'podium') return;
     if (S.phase === 'menu' || S.phase === 'start') { if (R2.cur !== 'idle_start') R2.play('idle_start', 0.3); return; }
     if (S.fin && S.v < 2) { if (R2.cur !== 'cheer') R2.play('cheer', 0.3); return; }
     if (S.air || R2.busy()) return;
@@ -900,12 +978,23 @@ export default {
     if (want === 'pedal') { const a = R2.acts.pedal; if (a) a.timeScale = cl((S.v / R2.wr) / (2 * Math.PI) / 2.4 * 0.8, 0.3, 2.2); }
     if (want !== cur && (R2.curT > 0.3 || ONCE.has(cur))) R2.play(want, 0.2, want === 'pedal' ? R2.acts.pedal.timeScale : 1);
   },
+  // ---------- B6: the podium (the bike park, beside the trail): 1st on top cheering, 2nd and 3rd standing; an orbit round the winner ----------
+  async podiumShow(E) {
+    if (!S.podium || !S.racers) return; const order = this.finalOrder(E), w = { x: 0, z: 0 }, s2 = FIN + 24, dl = at(A_.DT, s2) + 9.5; wpos(s2, dl, w);
+    const fwd = MOD_.headAt(s2), face = fwd - Math.PI / 2, side = new THREE.Vector3(Math.cos(face), 0, -Math.sin(face)), base = new THREE.Vector3(w.x, ground(s2, dl), w.z);   /* (the blocks' own x axis; their numbers face back towards the trail) */
+    S.podium.position.copy(base); S.podium.rotation.y = face; S.podium.visible = true; S.phase = 'podium';
+    const SPOT = [[0, 1.0], [-1.8, 0.7], [1.8, 0.45], [3.5, 0]];   // (1st in the middle on top, 2nd left, 3rd right, 4th on the grass)
+    order.forEach((o, i) => { const R2 = o.me ? S.bike : o.rc.R, [x, h] = SPOT[i]; R2.root.visible = true; R2.root.position.copy(base).addScaledVector(side, -x).add(new THREE.Vector3(0, h, 0)); R2.root.rotation.set(0, face, 0); R2.spin(0, 0); R2.play(i === 0 ? 'cheer' : i < 3 ? 'idle_start' : 'stand', 0.3); });
+    S.podCam = { at: base.clone().add(new THREE.Vector3(0, 1.0, 0)), r: innerWidth < innerHeight ? 7.5 : 6.2, h: 1.9, a0: face - 0.5 - S.uT.value * 0.32 }; E.snapCam(); S.lodK = Math.min(S.lodK, 0.45);
+    const win = order[0], nm = win.me ? 'Foxino' : win.rc.name; E.banner(`${nm.toUpperCase()} WINS!`, win.me ? 'well done!' : '', 2400); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) {}
+    await E.wait(4.2);
+  },
   // ---------- B5: the race ----------
   // each rival rides the same trail by the same rules as Foxino (speed from the slope, lanes, jumps, landings) with its own pace; frozen while a
   // question is up (the ride clock stops then too); passing with a soft sideways step; only the nearest one casts a shadow. In a party the friend
   // rides as Holly, placed from their own phone's state.
   raceTick(E, dt, rdt) {
-    if (!S.racers || !S.racers.length) return; const hold = S.asking, P = S.bike.root.position, w = { x: 0, z: 0 }, w2 = { x: 0, z: 0 };
+    if (!S.racers || !S.racers.length) return; if (S.phase === 'podium') { for (const rc of S.racers) rc.R.mixer.update(dt); return; } const hold = S.asking, P = S.bike.root.position, w = { x: 0, z: 0 }, w2 = { x: 0, z: 0 };
     if ((S.phase === 'ride' || S.phase === 'done') && !hold) S.clock += dt;
     let nearest = null, nd = 1e9;
     for (const rc of S.racers) { const st = rc.st, R2 = rc.R, def = rc.def;
@@ -936,10 +1025,10 @@ export default {
         }
       } else { st.s = -14; st.y = this.rideYFor(st, st.s); }
       this.placeRacer(rc);
-      const cd = R2.root.position.distanceTo(E.camera.position); R2.root.visible = cd < 230 && cd > 2.3;   /* (never a rider filling the lens) */ if (R2.root.visible && !(hold && (S.phase === 'ride'))) R2.mixer.update(rc.friend ? rdt : dt);
+      const cd = R2.root.position.distanceTo(E.camera.position); R2.setFar(cd > 12); R2.root.visible = cd < 230 && cd > 2.3 && !(S.cut && S.cut.dyn === 'eagle');   /* (the eagle shot: the riders far below would only be specks) */   /* (never a rider filling the lens) */ if (R2.root.visible && !(hold && (S.phase === 'ride'))) R2.mixer.update(rc.friend ? rdt : dt);
       const pd = R2.root.position.distanceTo(P); if (pd < nd) { nd = pd; nearest = rc; } }
     // only the nearest rival casts a shadow
-    for (const rc of S.racers) { const c = rc === nearest && nd < 30; if (rc.cast !== c) { rc.cast = c; rc.R.sc.traverse((o) => { if (o.isMesh) o.castShadow = c && o.isSkinnedMesh; }); } }   /* (the rider's body only: the bike's shadow is left out to keep the frame under 100k) */
+    for (const rc of S.racers) { const c = rc === nearest && nd < 12 && !S.asking;   /* (no rival shadow while a question is up: the bubbles need the room) */ if (rc.cast !== c) { rc.cast = c; rc.R.sc.traverse((o) => { if (o.isMesh) o.castShadow = c && o.isSkinnedMesh; }); } }   /* (the rider's body only: the bike's shadow is left out to keep the frame under 100k) */
     this.raceUi(E, rdt);
   },
   dFor(st, s) { const fw = forkW(s), dt = at(A_.DT, s) + (st.slot || 0) * (1 - sstep(-6, 22, s)); return (fw > 0.0005 ? dt + (st.lane - 1) * LANE_W * fw : dt) + st.off; },
@@ -977,11 +1066,13 @@ export default {
   // the order: the riders home by their ride clock, the rest by how far along they are
   order() { const L2 = [{ me: true, s: S.s, fin: S.fin, finT: S.finT }, ...S.racers.map((rc) => ({ rc, s: rc.st.s, fin: rc.st.fin, finT: rc.st.finT }))];
     return L2.sort((a, b) => (a.fin && b.fin ? a.finT - b.finT : a.fin ? -1 : b.fin ? 1 : b.s - a.s)); },
+  // the final order (the podium and the board): riders home by their ride clock, the rest by when they will get there
+  finalOrder(E) { const eta = (o) => (o.fin ? o.finT : o.me ? S.finT : o.rc.friend ? (E.friend && E.friend.t != null ? E.friend.t + (FIN - o.s) / Math.max(4, E.friend.vv || 8) : S.clock + (FIN - o.s) / 8) : S.clock + (FIN - o.s) / Math.max(4, o.rc.st.v || 8));
+    return [{ me: true, s: S.s, fin: true, finT: S.finT }, ...S.racers.map((rc) => ({ rc, s: rc.st.s, fin: rc.st.fin, finT: rc.st.finT }))].map((o) => ({ ...o, t: eta(o) })).sort((a, b) => a.t - b.t); },
   // the results board: place, ride time, right answers, points, stars; then the Nature Book
   results(E) {
     return new Promise((res) => {
-      const eta = (o) => (o.fin ? o.finT : o.me ? S.finT : o.rc.friend ? (E.friend && E.friend.t != null ? E.friend.t + (FIN - o.s) / Math.max(4, E.friend.vv || 8) : S.clock + (FIN - o.s) / 8) : S.clock + (FIN - o.s) / Math.max(4, o.rc.st.v || 8));
-      const L2 = [{ me: true, s: S.s, fin: true, finT: S.finT }, ...S.racers.map((rc) => ({ rc, s: rc.st.s, fin: rc.st.fin, finT: rc.st.finT }))].map((o) => ({ ...o, t: eta(o) })).sort((a, b) => a.t - b.t);
+      const L2 = this.finalOrder(E);
       const place = L2.findIndex((o) => o.me) + 1, right = E.right, stars = right >= 10 ? 3 : right >= 7 ? 2 : right >= 4 ? 1 : 0, f = E.friend || {};
       const el = document.createElement('div'); el.className = 'mtbBook mtbRes';
       el.innerHTML = `<div class="bk"><h3>RACE RESULTS</h3><p class="sub">${place === 1 ? 'You won the race!' : `You finished ${place}${ORD[place - 1]}!`}</p><ol class="rows">${L2.map((o, i) => { const nm = o.me ? 'Foxino (you)' : o.rc.name, hd = o.me ? 'fox' : o.rc.def.head, extra = o.me ? `<em>${right}/${E.asked} right · ${S.pts} pts</em>` : o.rc.friend ? `<em>${f.right ?? '–'}/12 right · ${f.pts ?? '–'} pts</em>` : '';
@@ -992,10 +1083,10 @@ export default {
   },
   headAt(s) { const w1 = { x: 0, z: 0 }, w2 = { x: 0, z: 0 }; wpos(s - 0.3, this.lineD(s - 0.3), w1); wpos(s + 0.3, this.lineD(s + 0.3), w2); return Math.atan2(w2.x - w1.x, w2.z - w1.z); },
   // what is drawn: by each 40 m chunk's distance from the camera; trees near the camera in detail, the rest as simple shapes
-  lod(E) {
-    const cp = E.camera.position, w = { x: 0, z: 0 }; S.lodT = (S.lodT || 0) + 1;   /* (every frame: a camera cut or snap never shows a frame of everything) */
+  lod(E, at3 = null) {
+    const cp = at3 || E.camera.position, w = { x: 0, z: 0 }; S.lodT = (S.lodT || 0) + 1;   /* (every frame: a camera cut or snap never shows a frame of everything) */
     // (the triangle guard: a view that goes over ~90k draws the far trees and hills a little nearer until it is back under; max 100k per frame)
-    S.lodK = S.lodK || 0.6; if (E.tris > 76000) S.lodK = Math.max(0.3, S.lodK - 0.1); else if (E.tris < 66000) S.lodK = Math.min(1, S.lodK + 0.007);
+    S.lodK = S.lodK || 0.6; if (at3) { /* (a cut: decide for the new camera now, no guard step) */ } else if (E.tris > 76000) S.lodK = Math.max(0.22, S.lodK - 0.1); else if (E.tris < 66000) S.lodK = Math.min(1, S.lodK + 0.007);
     for (const C of S.chunks) { if (!C) continue; wpos(C.s, at(A_.DT, C.s), w); const d = Math.max(0, Math.hypot(w.x - cp.x, (lineY(C.s, 0) - cp.y) * 0.5, w.z - cp.z) - CH * 0.6) / S.lodK, q = /[?&]mtblod=all/.test(location.search);
       if (C.ground) for (const m of C.ground) m.visible = d < (m.userData.band === 'mid' ? 300 : 380) || q; for (const m of C.ribbon) m.visible = d < 190 || q;
       for (const m of C.near) m.visible = d < 36 || q; for (const m of C.far) m.visible = (d >= 36 && d < 260) && !q; for (const m of C.band) m.visible = d < 235 || q;
@@ -1005,14 +1096,19 @@ export default {
     const bk = S.bike, P = bk.root.position.clone(), yaw = S.yaw, fw = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), pr = innerWidth < innerHeight; S.shotT += rdt;
     let pos, look, k = 5, fov = 60;
     const test = /[?&]mtbcam=(\w+)/.exec(location.search);
-    if (S.phase === 'menu' || S.phase === 'start') {   // the start: in front of him on the platform, the lift hut behind, looking back up the ramp
-      const C0 = { x: 0, z: 0 }; wpos(-14, at(A_.DT, -14), C0); const Cv = new THREE.Vector3(C0.x, lineY(-14, at(A_.DT, -14)), C0.z), rt = new THREE.Vector3(-fw.z, 0, fw.x); const far = pr ? Math.max(9, 4.4 / Math.tan(Math.atan(Math.tan(32 * Math.PI / 180) * innerWidth / innerHeight))) : 6.4; pos = Cv.clone().addScaledVector(fw, far).add(new THREE.Vector3(0, pr ? 2.9 : 1.9, 0)).addScaledVector(rt, pr ? 0 : 1.6); look = Cv.clone().add(new THREE.Vector3(0, pr ? 1.2 : 1.05, 0)).addScaledVector(fw, -2.5);   /* (a phone: far enough back that all four riders fit) */ k = 3; fov = 56;
+    if (S.phase === 'podium' && S.podCam) { const c = S.podCam, a = c.a0 + S.uT.value * 0.32; pos = c.at.clone().add(new THREE.Vector3(Math.sin(a) * c.r, c.h, Math.cos(a) * c.r)); look = c.at.clone().add(new THREE.Vector3(0, 1.3, 0)); k = 4; fov = innerWidth < innerHeight ? 62 : 48; }   /* (B6: the orbit round the winner on the podium) */
+    else if (S.phase === 'menu' || S.phase === 'start') {   // the start: in front of him on the platform, the lift hut behind, looking back up the ramp
+      const C0 = { x: 0, z: 0 }; wpos(-14, at(A_.DT, -14), C0); const Cv = new THREE.Vector3(C0.x, lineY(-14, at(A_.DT, -14)), C0.z), rt = new THREE.Vector3(-fw.z, 0, fw.x); const far = pr ? Math.max(5.6, 2.75 / Math.tan(Math.atan(Math.tan(32 * Math.PI / 180) * innerWidth / innerHeight))) : 5.6; pos = Cv.clone().addScaledVector(fw, far).add(new THREE.Vector3(0, pr ? 1.75 : 1.6, 0)).addScaledVector(rt, 0); look = Cv.clone().add(new THREE.Vector3(0, pr ? 1.15 : 1.0, 0)).addScaledVector(fw, -3);   /* (B6: closer and lower: the four riders twice as big) */   /* (a phone: far enough back that all four riders fit) */ k = 3; fov = 56;
     } else {
       // the director's cuts (one each, fixed trackside cameras); the rest of the time the close chase camera
-      if (!S.cut && S.phase === 'ride' && !test && !S.asking && !S.qMode) for (const c of S.cutSpots) if (!S.cutsDone.has(c.id) && S.s >= c.from && S.s < c.from + 6) { S.cut = c; S.cutsDone.add(c.id); E.snapCam(); E.cine(true); S.lodK = Math.min(S.lodK, 0.45); break; }
-      if (S.cut && (S.s > S.cut.to || (S.cut.jump && !S.air && S.s > S.cut.to - 18 && S.s > S.cut.from + 22))) { S.cut = null; E.snapCam(); E.cine(false); S.lodK = Math.min(S.lodK, 0.45); }
+      if (!S.cut && S.phase === 'ride' && !test && !S.asking && !S.qMode) for (const c of S.cutSpots) if (!S.cutsDone.has(c.id) && S.s >= c.from && S.s < c.from + 6 && !(c.jump && S.racers && S.racers.filter((rc) => Math.abs(rc.st.s - S.s) < 14).length >= 2)) {   /* (B6: no side shot of a jump when the pack is bunched round him: four riders in one frame would break the 100k budget) */ S.cut = c; S.cutsDone.add(c.id); E.snapCam(); E.cine(true); S.lodK = Math.min(S.lodK, 0.25); S.lodSnap = true; break; }
+      if (S.cut && (S.s > S.cut.to || (S.cut.jump && !S.air && S.s > S.cut.to - 18 && S.s > S.cut.from + 22))) { S.cut = null; E.snapCam(); E.cine(false); S.lodK = Math.min(S.lodK, 0.3); S.lodSnap = true; }
       if (S.qMode && S.qMode.kind === 'fork') { const f = FORKS[S.qMode.i], w = { x: 0, z: 0 }, pr2 = innerWidth < innerHeight, a = f - (pr2 ? 7.5 : 6.5), b = f + 10; wpos(a, at(A_.DT, a) + 1.2, w); pos = new THREE.Vector3(w.x, lineY(a, at(A_.DT, a)) + (pr2 ? 2.9 : 2.4), w.z); wpos(b, at(A_.DT, b) + 1.75, w); look = new THREE.Vector3(w.x, lineY(b, at(A_.DT, b)) + (pr2 ? 0.7 : 1.2), w.z); k = 3.2; fov = pr2 ? 68 : 60; }
       else if (S.qMode && S.qMode.kind === 'drop') { const rt = new THREE.Vector3(fw.z, 0, -fw.x); pos = P.clone().addScaledVector(rt, -4.6).addScaledVector(fw, 3.2).add(new THREE.Vector3(0, 0.6, 0)); look = P.clone().add(new THREE.Vector3(0, 1.0, 0)).addScaledVector(fw, 0.6); k = 3; fov = pr ? 62 : 54; }
+      else if (S.cut && S.cut.dyn === 'eagle' && S.animals && S.animals.eagle) { const eg = S.animals.eagle.root, a = S.uT.value * 0.22 + S.animals.eagle.ph, dir = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));   /* (B6: following the eagle over the valley) */
+        pos = eg.position.clone().addScaledVector(dir, -7.5).add(new THREE.Vector3(0, 2.6, 0)); look = eg.position.clone().addScaledVector(dir, 3); k = 12; fov = 50; }
+      else if (S.cut && S.cut.dyn === 'falls' && S.fallFoot) { const u = cl((S.s - S.cut.from) / (S.cut.to - S.cut.from), 0, 1), w = { x: 0, z: 0 }; wpos(SC - 13, at(A_.DT, SC - 13) - 3, w); const p0 = new THREE.Vector3(w.x, lineY(SC - 13, at(A_.DT, SC - 13)) + 5.2, w.z); wpos(SC + 9, at(A_.DT, SC + 9) + 6, w); const p1 = new THREE.Vector3(w.x, lineY(SC + 9, at(A_.DT, SC + 9)) + 2.3, w.z);   /* (B6: a flyby from the waterfall to the bridge) */
+        pos = p0.lerp(p1, sstep(0, 1, u)); look = S.fallFoot.clone().add(new THREE.Vector3(0, 3.2, 0)).lerp(P.clone().add(new THREE.Vector3(0, 0.8, 0)), sstep(0.25, 0.8, u)); k = 6; fov = 54; }
       else if (S.cut) { pos = new THREE.Vector3(S.cut.x, S.cut.y, S.cut.z); look = P.clone().add(new THREE.Vector3(0, 0.8, 0)); k = 40; fov = S.cut.jump ? 50 : 54; }
       else { const close = S.racers && S.racers.some((rc) => rc.st.s < S.s - 0.3 && rc.st.s > S.s - 6.5 && Math.abs(this.dFor(rc.st, rc.st.s) - this.lineD(S.s)) < 1.8);   /* (a rival right behind: the camera rises over them) */
         S.camUp = (S.camUp || 0) + ((close ? 1 : 0) - (S.camUp || 0)) * (1 - Math.exp(-3 * rdt)); const back = (pr ? 4.4 : 4.1) - 0.5 * S.camUp, up = (pr ? 2.25 : 1.9) + 1.1 * S.camUp; pos = P.clone().addScaledVector(fw, -back).add(new THREE.Vector3(0, up, 0)); look = P.clone().addScaledVector(fw, pr ? 5.5 : 7).add(new THREE.Vector3(0, 0.75, 0)); k = 6; fov = pr ? 64 : 60;
@@ -1025,6 +1121,7 @@ export default {
     // (line of sight) the camera rises over any hump of ground between it and Foxino; it never goes through a fork's sign
     if (!test && S.phase !== 'menu' && E.groundAt) { const tgt = P.clone().add(new THREE.Vector3(0, 0.9, 0)); let up = 0; for (const u of [0.2, 0.4, 0.6, 0.8]) { const x = pos.x + (tgt.x - pos.x) * u, z = pos.z + (tgt.z - pos.z) * u, y = pos.y + (tgt.y - pos.y) * u, g = E.groundAt(x, z); if (g + 0.45 > y) up = Math.max(up, (g + 0.45 - y) / (1 - u)); } pos.y += Math.min(3, up); }
     if (S.signs) { const c = E.camera.position; S.signs.forEach((row, fi) => { const gone = S.phase !== 'menu' && S.s > FORKS[fi] + 3; for (const sg of row) { const dx = sg.g.position.x - c.x, dz = sg.g.position.z - c.z; sg.g.visible = !gone && dx * dx + dz * dz > 30; } }); }   /* (a fork's signs go once he has ridden past the split: the chase camera never runs into them) */
+    if (S.lodSnap) { S.lodSnap = false; this.lod(E, pos); }   /* (B6: a cut's first frame already drawn with the right detail for where the camera lands) */
     E.cam(pos, look, k, fov); E.focusAt = P; E.focus = P.distanceTo(E.camera.position);
   },
 };
