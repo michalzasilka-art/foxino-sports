@@ -221,7 +221,7 @@ function padTrees(E, kit) {
 function buoyLod(E) { if (!S.bChunks) return; const cz = E.camera.position.z; for (const c of S.bChunks) { const n = c.z > cz - 15 && c.z < cz + 40; c.near.visible = n; c.far.visible = !n; for (const o of c.ex || []) o.visible = n; }
   for (const c of S.rockChunks || []) c.o.visible = c.z > cz - 30 && c.z < cz + 80; }
 function padAnim(E, B, t, sync, slow) {   // every frame: the boat's and crew's level of detail, and each paddler's clip at the boat's stroke phase
-  const d = E.camera.position.distanceTo(B.g.position), near = B === S.me ? d < 40 : B === S.friendB ? false : d < (S.shot === 'start' ? 0 : 6);   /* (only his own boat in full detail, the others when right beside the camera) */ if (B.kl0) B.kl0.visible = near; if (B.kl1) B.kl1.visible = !near;
+  const d = E.camera.position.distanceTo(B.g.position), near = B === S.me ? d < 40 && !S.pod : B === S.friendB ? false : d < (S.shot === 'start' ? 0 : 6);   /* (only his own boat in full detail, the others when right beside the camera) */ if (B.kl0) B.kl0.visible = near; if (B.kl1) B.kl1.visible = !near;
   if (!near && slow) return;
   for (const K of B.kc) { for (const m of K.l0) m.visible = near; for (const m of K.l1) m.visible = !near;
     if (B.fin && K.cheer && !K.drum) { if (!K.cheering) { K.act.stop(); K.cheer.play(); K.cheering = true; } K.mx.setTime(((t * 0.9 + K.j) % 1.5 + 1.5) % 1.5); continue; }
