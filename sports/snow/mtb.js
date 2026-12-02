@@ -653,7 +653,7 @@ function cutSpots() {
   add('jump1', JUMPS[0] + 10, 7.5, 1.4, JUMPS[0] - 4, JUMPS[0] + 30, { jump: true });
   add('jump3', JUMPS[2] + 10, -7.5, 1.4, JUMPS[2] - 4, JUMPS[2] + 30, { jump: true });
   add('falls', SC + 11, 6.5, 2.2, SC - 24, SC + 7, { dyn: 'falls' });
-  add('eagle', 592, 0, 0, 575, 591, { dyn: 'eagle' });
+  /* (2026-12-02: no animals, so no eagle shot) add('eagle', 592, 0, 0, 575, 591, { dyn: 'eagle' }); */
   add('birch', 672, -5, 1.2, 646, 676);
   add('jump5', JUMPS[4] + 10, 7.5, 1.4, JUMPS[4] - 4, JUMPS[4] + 30, { jump: true });
   add('drop', DROP + 7, 7.5, 0.9, DROP - 16, DROP + 10, { jump: true });
@@ -840,7 +840,9 @@ export default {
     prog(30, 'Raking the trail…'); makeRibbons(E);
     prog(45, 'Planting the forest…'); makeNature(E);
     prog(62, 'Building the bridges…'); deck(E, SC - 7, SC + 7, 2.7, { rails: true, posts: 2.33 }); deck(E, BW0, DROP, 2.3, { rails: false, posts: 3 }); makeJumps(E); makeCreek(E); makeSigns(E); makeForkDress(E); makeStart(E); makeFinish(E); makeDust(E); MOD_ = this; await makeGates(E);
-    prog(70, 'Waking up the animals…'); try { await makeAnimals(E); } catch (e) { console.warn('animals', e); } makeLife(E);
+    // (2026-12-02, Michal: "remove the animal showing from the MTB game") no animals: no Nature Spotting cards, no fork animals, no eagle shot, no Nature
+    // Book (makeAnimals, spotCheck and showBook stay in the file, unused; S.animals stays empty so every animal step does nothing)
+    prog(70, 'Growing the ferns…'); makeLife(E);
     if (!document.getElementById('mtbCss')) { const st = document.createElement('style'); st.id = 'mtbCss'; st.textContent = MTB_CSS; document.head.appendChild(st); }
     prog(78, 'Pumping up the tyres…'); S.bike = await makeRider(E, 'foxino-ride', { cast: true });
     try { const party = /[?&]party=1/.test(location.search) && window.parent !== window, fname = (new URLSearchParams(location.search).get('fname') || 'Friend').slice(0, 12);
@@ -888,7 +890,6 @@ export default {
     { const fr = (S.racers || []).find((rc) => rc.friend); if (fr && !(E.friend && E.friend.fin)) { E.banner(`WAITING FOR ${fr.name.toUpperCase()}…`, 'they are still riding', 2600); const t0 = performance.now(); await E.until(() => (E.friend && E.friend.fin) || performance.now() - t0 > 25000); } }   /* (2 players: the podium and the board wait for the friend's real time) */
     await this.podiumShow(E); E.cine(false);
     const res = await this.results(E);
-    await showBook(E);
     E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${res.place}${ORD[res.place - 1]} of ${res.n} · ${E.fmtTime(S.finT)} s` });
   },
   // the points (the Snowboard's rule): 100 for a right word, + 50 for every right word before it in a row (up to 9), + up to 40 for a quick answer
@@ -1138,7 +1139,7 @@ export default {
       const el = document.createElement('div'); el.className = 'mtbBook mtbRes';
       el.innerHTML = `<div class="bk"><h3>RACE RESULTS</h3><p class="sub">${place === 1 ? 'You won the race!' : `You finished ${place}${ORD[place - 1]}!`}</p><ol class="rows">${L2.map((o, i) => { const nm = o.me ? 'Foxino (you)' : o.rc.name, hd = o.me ? 'fox' : o.rc.def.head, extra = o.me ? `<em>${right}/${E.asked} right · ${S.pts} pts</em>` : o.rc.friend ? `<em>${f.right ?? '–'}/12 right · ${f.pts ?? '–'} pts</em>` : '';
         return `<li class="${o.me ? 'me' : ''}"><b>${i + 1}${ORD[i]}</b><i style="background-image:url(ui/mtb/head-${hd}.webp)"></i><span>${nm}${extra}</span><u>${o.fin || o.me ? '' : '~'}${E.fmtTime(o.t)} s</u></li>`; }).join('')}</ol>
-        <div class="stars">${'★'.repeat(stars)}<s>${'★'.repeat(3 - stars)}</s></div><button type="button" class="go">NATURE BOOK ›</button></div>`;
+        <div class="stars">${'★'.repeat(stars)}<s>${'★'.repeat(3 - stars)}</s></div><button type="button" class="go">NEXT ›</button></div>`;
       document.body.appendChild(el); const done = () => { el.remove(); res({ place, n: L2.length }); }; el.querySelector('.go').onclick = done; if (/[?&]bot=/.test(location.search) || window.__mtbAuto) setTimeout(done, 2600); else setTimeout(done, 30000);
     });
   },
