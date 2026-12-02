@@ -22,6 +22,10 @@ import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 // and the trout are on the main trail; the owl, the squirrel, the frog and the hedgehog sit beside the FLOW LINE of a fork, so only a right answer
 // rides past them. Passing one shows its English word and a short A1 sentence (the helper line in the player's language, Czech now; ?hl=en: none)
 // with a soft chime and a short camera look; the results open the NATURE BOOK (8 cards, kept across rides).
+// B4: the Tripo riders (rider + fitted bike + 19 clips). B5 (2026-12-02 night): THE RACE. Rob (a steady e-bike), Bruno (strong on the steeps) and
+// Holly (fast on the flats, sometimes into the mud) race the same trail with their own pace (no rubber-banding); at each fork each takes the flow
+// line or a slow lane by their own chance, rolled once per ride; they freeze while a question is up, so reading never costs a place. The places
+// are by the ride clock (it stops during questions). 2 players (the lobby's party): the friend rides as Holly. Results board → the Nature Book.
 // The trail is described in SPINE coordinates: s = metres along a gentle centre line (the spine), d = metres to its right. The trail itself
 // wiggles round the spine (dT(s)), so the ground can be one smooth strip along the spine without folding.
 
@@ -275,6 +279,16 @@ function makeForkDress(E) {
       row.push({ rocks: im, mud }); }
     S.forkDress.push(row); });
 }
+// (B5) the Tripo start hut behind the riders, the Tripo finish arch with a FINISH banner (Foxino Sports/MTB/models)
+async function makeGates(E) {
+  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const w = { x: 0, z: 0 };
+  const place = (g, s2, d, width, axis, yaw0) => { const sc = g.scene; sc.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(sc), sz = box.getSize(new THREE.Vector3()), k = width / (axis === 'z' ? sz.z : sz.x), c = box.getCenter(new THREE.Vector3());
+    sc.scale.setScalar(k); sc.position.set(-c.x * k, -box.min.y * k, -c.z * k); sc.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; const m = o.material; if (m) { m.envMapIntensity = 0.5; if (m.map) m.map.colorSpace = THREE.SRGBColorSpace; } } });
+    const root = new THREE.Group(); root.add(sc); const dl = at(A_.DT, s2) + d; wpos(s2, dl, w); root.position.set(w.x, Math.min(ground(s2, dl), lineY(s2, dl)) - 0.05, w.z); root.rotation.y = MOD_.headAt(s2) + yaw0; E.scene.add(root); chunk(s2).rocks.push(root); return { root, h: sz.y * k }; };
+  try { const g = await L.loadAsync('models/mtb/start-gate.glb?v=1'); place(g, -27.5, 0, 7.2, 'x', Math.PI); g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } }); }   /* (behind the riders: no shadow pass for it) */ catch (e) { console.warn('start hut', e); }
+  try { const g = await L.loadAsync('models/mtb/finish-arch.glb?v=1'), A = place(g, FIN, 0, 9.5, 'z', Math.PI / 2);
+    const bm = E.bannerMaterial('FINISH', '#7b3fd1'); for (const sd of [1, -1]) { const ban = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 0.82), bm); ban.position.set(sd * 0.24, A.h * 0.835, 0); ban.rotation.y = sd * Math.PI / 2; A.root.add(ban); } }   /* (on both faces of the arch's own blank banner) */ catch (e) { console.warn('finish arch', e); }
+}
 function makeArch(E, s, text, bg) {
   const dl = at(A_.DT, s), w = { x: 0, z: 0 }, w2 = { x: 0, z: 0 }; wpos(s, dl, w); wpos(s + 1, at(A_.DT, s + 1), w2); const yaw = Math.atan2(w2.x - w.x, w2.z - w.z), y = lineY(s, dl);
   const g = new THREE.Group(); g.position.set(w.x, y, w.z); g.rotation.y = yaw;
@@ -286,19 +300,14 @@ function makeArch(E, s, text, bg) {
 function makeStart(E) {
   // the lift station at the top: a wooden start platform, a hut with a red roof, a little lift pylon with a chair; then the START arch
   const parts = [], w = { x: 0, z: 0 }, s0 = -24, s1 = -3; const dl0 = at(A_.DT, s0);
-  for (let s = s0; s < s1; s += 0.5) { const dl = at(A_.DT, s), y = lineY(s, dl); wpos(s, dl, w); parts.push([new THREE.BoxGeometry(4.2, 0.4, 0.46), M4().makeTranslation(w.x, y - 0.17, w.z), WOOD[Math.floor(hh(s, 7) * 3)]]); }
-  const hs = -16, hd = dl0 - 7.5; wpos(hs, hd, w); const hy = ground(hs, hd);
-  const hut = new THREE.BoxGeometry(5, 3.2, 4.2), roof = new THREE.ConeGeometry(3.9, 1.8, 4); roof.rotateY(Math.PI / 4);
-  parts.push([hut, M4().makeTranslation(w.x, hy + 1.6, w.z), 0xe9d6b4], [roof, M4().compose(new THREE.Vector3(w.x, hy + 4.1, w.z), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1.1)), 0xd6493c]);
-  parts.push([new THREE.BoxGeometry(1.1, 2.0, 0.1), M4().makeTranslation(w.x + 0.4, hy + 1.0, w.z + 2.12), 0x7a4a2a]);   /* (the door) */
+  for (let s = s0; s < s1; s += 0.5) { const dl = at(A_.DT, s), y = lineY(s, dl); wpos(s, dl, w); parts.push([new THREE.BoxGeometry(5.8, 0.4, 0.46), M4().makeTranslation(w.x, y - 0.17, w.z), WOOD[Math.floor(hh(s, 7) * 3)]]); }
   const py = new THREE.Vector3(); wpos(-30, dl0 + 7, w); py.set(w.x, ground(-30, dl0 + 7), w.z);
   const [pg, pm] = tube(py, py.clone().add(new THREE.Vector3(0, 9, 0)), 0.25, 8); parts.push([pg, pm, 0x9aa4b4]);
   parts.push([new THREE.BoxGeometry(3.2, 0.3, 0.3), M4().makeTranslation(py.x, py.y + 9, py.z), 0x7b3fd1]);
   const mesh = new THREE.Mesh(bake(parts), S.vcolMat); mesh.castShadow = true; mesh.receiveShadow = true; E.scene.add(mesh); chunk(-10).rocks.push(mesh);
-  makeArch(E, -2, 'START', '#2f9e5a');
+  makeArch(E, 3, 'START', '#2f9e5a');
 }
 function makeFinish(E) {
-  makeArch(E, FIN, 'FINISH', '#7b3fd1');
   // flags and a fence along the bike park
   const parts = [], w = { x: 0, z: 0 }, cols = [0xff4d6d, 0xffc23a, 0x36d6e0, 0x7b3fd1, 0x2fbf6a];
   for (let s = FIN - 34; s < FIN + 30; s += 4) for (const sd of [-1, 1]) { const dl = at(A_.DT, s) + sd * 5.2; wpos(s, dl, w); const y = ground(s, dl);
@@ -396,7 +405,7 @@ function makeNature(E) {
   const rockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, envMapIntensity: 0.3 });
   S.natMats = [treeMat, grassMat, flowerMat, rockMat];
   // what grows where (per 3 m × 3 m cell), by zone: [pine, birch, leafy] near the trail (|d| < 34) and far
-  const DENS = { meadow: { near: [0.02, 0, 0.012], far: [0.035, 0, 0.008], grass: 1.0, flowers: 0.65, ferns: 0, mush: 0, rocks: 0.02 }, forest: { near: [0.27, 0, 0], far: [0.11, 0, 0], grass: 0.3, flowers: 0.04, ferns: 0.42, mush: 0.12, rocks: 0.03 },
+  const DENS = { meadow: { near: [0.02, 0, 0.012], far: [0.035, 0, 0.008], grass: 0.85, flowers: 0.48, ferns: 0, mush: 0, rocks: 0.02 }, forest: { near: [0.27, 0, 0], far: [0.11, 0, 0], grass: 0.3, flowers: 0.04, ferns: 0.42, mush: 0.12, rocks: 0.03 },
     creek: { near: [0.17, 0.05, 0.02], far: [0.09, 0.025, 0.01], grass: 0.55, flowers: 0.12, ferns: 0.3, mush: 0.05, rocks: 0.05 }, birch: { near: [0.03, 0.15, 0], far: [0.025, 0.045, 0], grass: 0.6, flowers: 0.18, ferns: 0.04, mush: 0.04, rocks: 0.02 },
     park: { near: [0.01, 0.02, 0.03], far: [0.04, 0.01, 0.03], grass: 0.45, flowers: 0.1, ferns: 0, mush: 0, rocks: 0.01 } };
   const keep = (S.cutSpots || []).concat(S.keepClear || []), w = { x: 0, z: 0 }, Y = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), v = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -444,7 +453,35 @@ function makeNature(E) {
 // ---------- B4: the riders (Tripo, rigged, each on its own fitted bike with 19 clips: Foxino Sports/MTB/ride, README "Ride files") ----------
 // ride_root sits on the ground midway between the wheels and faces +Z; its child "trick" is the clips' spin pivot. The clips drive the body, the
 // crank and the pedals; the code moves and pitches the rider, spins the wheels and turns the fork a little.
-const RIDER_K = 1.3;   // (0.98 m tall in the file; Foxino rides at his usual size)
+const RIDER_K = 1.3;
+// (B5) the rivals: their pace (from the trail's base speed vt and the grade g), their chance of the flow line at a fork, their trick chance; slots side by side at the start
+const RIVALS = [
+  { file: 'rob-ride', name: 'Rob', head: 'rob', flow: 0.8, trick: 0.3, slot: -2.25, pace: () => 11.9 },   // (a steady e-bike: the same speed everywhere)
+  { file: 'bear-ride', name: 'Bruno', head: 'bear', flow: 0.7, trick: 0.45, slot: 0.75, pace: (vt, g) => vt * (g > 0.11 ? 1.17 : 1.03) },   // (strong on the steeps)
+  { file: 'hare-ride', name: 'Holly', head: 'hare', flow: 0.55, mud: true, trick: 0.6, slot: 2.25, pace: (vt, g) => vt * (g < 0.085 ? 1.22 : 1.07) },   // (fastest on the flats; sometimes the mud)
+];
+const START_SLOT = { fox: -0.75 };
+const ORD = ['st', 'nd', 'rd', 'th', 'th'];
+const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+function raceSeed() { const q = new URLSearchParams(location.search); if (q.get('seed')) return +q.get('seed') >>> 0; if (q.get('party') === '1' || /^(host|join)$/.test(q.get('mp') || '')) { const k = `${q.get('mps') || ''}|${q.get('mpr') || 0}|${q.get('mpi') || 0}`; let h = 2166136261; for (const ch of k) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; } return (Math.random() * 4294967295) >>> 0; }
+function raceUiBuild(E) {
+  void E; if (!document.getElementById('mtbRaceCss')) { const st = document.createElement('style'); st.id = 'mtbRaceCss'; st.textContent = RACE_CSS; document.head.appendChild(st); }
+  S.posEl = document.createElement('div'); S.posEl.className = 'mtbPos'; document.body.appendChild(S.posEl);
+  S.toastEl = document.createElement('div'); S.toastEl.className = 'mtbToast'; document.body.appendChild(S.toastEl);
+  const prog = document.getElementById('prog'), me = document.getElementById('progMe'); { const fc = document.getElementById('friendChip'); if (fc) fc.style.display = 'none'; }   /* (the friend is in the race UI: their head on the bar and their place) */ if (me) me.classList.add('mtbMe'); const fr = document.getElementById('progFr'); if (fr) fr.style.display = 'none';
+  for (const rc of S.racers || []) { const h = document.createElement('i'); h.className = 'mtbHead'; h.style.backgroundImage = `url(ui/mtb/head-${rc.def.head}.webp)`; if (prog) prog.insertBefore(h, me); rc.head = h; }
+}
+const RACE_CSS = `.mtbPos{position:fixed;right:calc(12px + var(--safe-r,0px));top:calc(60px + var(--safe-t,0px));z-index:4;display:none;align-items:baseline;gap:3px;padding:5px 12px 6px;border-radius:99px;background:linear-gradient(180deg,#ffd84a,#f39a1d);box-shadow:0 0 0 3px #1d1640,0 4px 0 3px #1d1640;color:#1d1640;font:400 24px/1 'Lilita One',sans-serif}
+.mtbPos.on{display:flex}.mtbPos small{font:800 12px/1 Nunito,sans-serif}.mtbPos.bump{animation:cbump .45s cubic-bezier(.2,1.8,.4,1)}body.asking .mtbPos,body.cine .mtbPos{opacity:0}
+#prog .mtbHead{width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #fff;background:#fff center/cover no-repeat;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,.35);z-index:1}
+#prog #progMe.mtbMe{width:30px;height:30px;margin:-15px 0 0 -15px;background:#ffd84a url(ui/mtb/head-fox.webp) center/cover no-repeat;border:3px solid #ffd84a;z-index:2}
+.mtbToast{position:fixed;left:50%;top:calc(98px + var(--safe-t,0px));z-index:30;display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:99px;background:rgba(29,22,64,.82);color:#fff;font:400 clamp(16px,4.6vw,21px)/1 'Lilita One',sans-serif;letter-spacing:.3px;pointer-events:none;opacity:0;transform:translate(-50%,-8px) scale(.85);transition:opacity .2s,transform .3s cubic-bezier(.2,1.6,.4,1);white-space:nowrap}
+.mtbToast.show{opacity:1;transform:translate(-50%,0) scale(1)}.mtbToast.good{background:rgba(31,120,60,.88)}.mtbToast i{width:30px;height:30px;border-radius:50%;background:#fff center/cover no-repeat;flex:none}body.asking .mtbToast{display:none}
+.mtbRes .rows{list-style:none;margin:6px 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}.mtbRes li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;background:#fff;box-shadow:0 0 0 2px #cfe0c2;text-align:left}
+.mtbRes li.me{background:#fff1d6;box-shadow:0 0 0 3px #f39a1d}.mtbRes li b{font:400 20px/1 'Lilita One',sans-serif;color:#2f8a3e;min-width:38px}.mtbRes li i{width:38px;height:38px;border-radius:50%;background:#eef6e2 center/cover no-repeat;flex:none}
+.mtbRes li span{flex:1;display:flex;flex-direction:column;font:400 18px/1.1 'Lilita One',sans-serif;color:#24402a;min-width:0}.mtbRes li em{font:800 12px/1.2 Nunito,sans-serif;font-style:normal;color:#5a7a5e}.mtbRes li u{text-decoration:none;font:800 15px/1 Nunito,sans-serif;color:#24402a}
+.mtbRes .stars{font-size:34px;line-height:1;color:#ffb020;-webkit-text-stroke:1.5px #2f4a2a}.mtbRes .stars s{text-decoration:none;color:#dfe6d6}
+@media (max-height:520px){.mtbRes .bk{padding:8px 12px 10px}.mtbRes h3{font-size:22px}.mtbRes .sub{margin:2px 0 4px}.mtbRes .rows{gap:3px;margin:3px 0 4px}.mtbRes li{padding:3px 10px}.mtbRes li i{width:26px;height:26px}.mtbRes li b{font-size:16px}.mtbRes li span{font-size:15px}.mtbRes .stars{font-size:24px}.mtbRes .go{margin-top:4px;padding:7px 22px;font-size:16px}}`;   // (0.98 m tall in the file; Foxino rides at his usual size)
 const ONCE = new Set(['takeoff', 'land', 'trick_tabletop', 'trick_nohander', 'trick_superman', 'trick_360', 'trick_backflip', 'wobble', 'bush_land', 'cheer', 'spot_left', 'spot_right', 'look_back']);
 const TRICK_CLIPS = ['trick_tabletop', 'trick_nohander', 'trick_superman', 'trick_360', 'trick_backflip', 'trick_superman'];   // (streak 6+: the superman with a spin in code)
 async function makeRider(E, file, { cast = true } = {}) {
@@ -463,7 +500,7 @@ async function makeRider(E, file, { cast = true } = {}) {
   R.play('idle_start', 0); return R;
 }
 let _fq = null;
-let _tc = null, _tq = null, _tq2 = null, _te = null;
+let _tc = null, _tq = null, _tq2 = null, _te = null, MOD_ = null;
 const TRICKS = ['TABLETOP', 'NO-HANDER', 'SUPERMAN', '360', 'BACKFLIP', 'SUPERMAN 360'];
 // a quick whoosh (filtered noise sweeping up) for the flow line's speed burst
 let AC = null;
@@ -566,7 +603,7 @@ function chime() { if (isMuted()) return; try { const A = AC || (AC = new (windo
 function spotCheck(E, rdt) {
   if (!S.animals || S.phase !== 'ride') return; const P = S.bike.root.position;
   if (S.spot) { S.spot.t -= rdt; const A = S.spot.A, v = A.root.position.clone().add(new THREE.Vector3(0, (A.body.position.y || 0) + A.size.y + 0.45, 0)).project(E.camera), on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
-    const ew = spotEl.offsetWidth || 260, eh = spotEl.offsetHeight || 90, x = cl((v.x * 0.5 + 0.5) * innerWidth, ew / 2 + 12, innerWidth - ew / 2 - 12), cardB = document.body.classList.contains('asking') ? 9999 : 0, y = cl((-v.y * 0.5 + 0.5) * innerHeight, eh + 96, innerHeight - 60);
+    const ew = spotEl.offsetWidth || 260, eh = spotEl.offsetHeight || 90, x = cl((v.x * 0.5 + 0.5) * innerWidth, ew / 2 + 12, innerWidth - ew / 2 - 12), cardB = document.body.classList.contains('asking') ? 9999 : 0, y = cl((-v.y * 0.5 + 0.5) * innerHeight, eh + 140, innerHeight - 60);   /* (its top below the place pill) */
     spotEl.style.transform = `translate(${x}px, ${on ? y : innerHeight * 0.3}px) translate(-50%, calc(-100% - 22px))`;   /* (above the animal, never on it) */ spotEl.classList.toggle('show', S.spot.t > 0 && !cardB); spotEl.classList.toggle('gone', !!cardB); if (S.spot.t <= 0) S.spot = null; return; }
   if (S.asking) return;
   for (const id in S.animals) { const A = S.animals[id]; if (!A.on || S.spotted.has(id) || !A.root.visible) continue;
@@ -667,15 +704,19 @@ export default {
     S.bikeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.25, envMapIntensity: 0.9 }); S.pedalMat = new THREE.MeshStandardMaterial({ color: 0x2a2a32, roughness: 0.6, metalness: 0.4 });
     buildSpine(THREE); S.cutSpots = cutSpots();
     S.keepClear = [];
-    { const w = { x: 0, z: 0 }; wpos(-16, at(A_.DT, -16) - 7.5, w); S.keepClear.push({ x: w.x, z: w.z, r: 7 }); wpos(-30, at(A_.DT, -30) + 7, w); S.keepClear.push({ x: w.x, z: w.z, r: 3 }); }
+    { const w = { x: 0, z: 0 }; wpos(-27.5, at(A_.DT, -27.5), w); S.keepClear.push({ x: w.x, z: w.z, r: 7 }); wpos(FIN, at(A_.DT, FIN), w); S.keepClear.push({ x: w.x, z: w.z, r: 6.5 }); wpos(-30, at(A_.DT, -30) + 7, w); S.keepClear.push({ x: w.x, z: w.z, r: 3 }); }
     prog(10, 'Shaping the mountain…'); makeGround(E);
     prog(30, 'Raking the trail…'); makeRibbons(E);
     prog(45, 'Planting the forest…'); makeNature(E);
-    prog(62, 'Building the bridges…'); deck(E, SC - 7, SC + 7, 2.7, { rails: true, posts: 2.33 }); deck(E, BW0, DROP, 2.3, { rails: false, posts: 3 }); makeCreek(E); makeSigns(E); makeForkDress(E); makeStart(E); makeFinish(E); makeDust(E);
+    prog(62, 'Building the bridges…'); deck(E, SC - 7, SC + 7, 2.7, { rails: true, posts: 2.33 }); deck(E, BW0, DROP, 2.3, { rails: false, posts: 3 }); makeCreek(E); makeSigns(E); makeForkDress(E); makeStart(E); makeFinish(E); makeDust(E); MOD_ = this; await makeGates(E);
     prog(70, 'Waking up the animals…'); try { await makeAnimals(E); } catch (e) { console.warn('animals', e); } makeLife(E);
     if (!document.getElementById('mtbCss')) { const st = document.createElement('style'); st.id = 'mtbCss'; st.textContent = MTB_CSS; document.head.appendChild(st); }
     prog(78, 'Pumping up the tyres…'); S.bike = await makeRider(E, 'foxino-ride', { cast: true });
-    try { S.rivals = await Promise.all(['rob-ride', 'bear-ride', 'hare-ride'].map((f) => makeRider(E, f, { cast: false }))); } catch (e) { console.warn('rivals', e); S.rivals = []; }   /* (B5 races them; for now they wait at the start gate) */
+    try { const party = /[?&]party=1/.test(location.search) && window.parent !== window, fname = (new URLSearchParams(location.search).get('fname') || 'Friend').slice(0, 12);
+      const Rs = await Promise.all(RIVALS.map((d) => makeRider(E, d.file, { cast: false })));
+      S.racers = RIVALS.map((d, i) => ({ i, def: d, R: Rs[i], name: party && d.head === 'hare' ? fname : d.name, friend: party && d.head === 'hare', st: { s: -14, slot: d.slot, lane: 1, off: 0 } }));
+      S.racers.forEach((rc) => { rc.st.slot = rc.def.slot; }); } catch (e) { console.warn('rivals', e); S.racers = []; }
+    raceUiBuild(E);
     E.groundAt = (x, z) => { const q = toSD(x, z, S.hintS); return Math.max(ground(q.s, q.d), Math.abs(q.d - nearestLine(q.s, q.d)) < 3 ? surf(q.s, q.d) : -1e9); };
     E.drawDist = 460;
     this.reset(E);
@@ -689,7 +730,12 @@ export default {
   },
   reset(E) { Object.assign(S, { phase: 'menu', time: 0, s: -14, v: 0, air: false, vy: 0, lane: 1, crank: 0, sus: 0, susV: 0, cut: null, shotT: 0, zone: 0, fin: false, finT: 0, lean: 0, steer: 0,
       pts: 0, qn: 0, right: 0, asking: false, qMode: null, holdAt: null, freezeAt: null, airFreeze: false, jumpPlan: null, trick: null, hop: false, dropOk: null, wob: 0, boostT: 0, slowT: 0, poseSoft: 0, glow: null, prevKind: 'main' });
-    S.plan = []; S.lodK = 0.6; S.cutsDone = new Set(); S.spotted = new Set(); S.spot = null; S.look = null; if (spotEl) spotEl.classList.remove('show');
+    S.plan = []; S.lodK = 0.45; S.cutsDone = new Set(); S.clock = 0;
+    { const rng = mulb(raceSeed()); S.forkFlow = FORKS.map(() => Math.floor(rng() * 3)); S.forkKinds = S.forkFlow.map((fl) => { const k = [], bad = rng() < 0.5 ? ['rocks', 'mud'] : ['mud', 'rocks'], o = [0, 1, 2].filter((l) => l !== fl); k[fl] = 'flow'; k[o[0]] = bad[0]; k[o[1]] = bad[1]; return k; });
+      (S.racers || []).forEach((rc) => { const d = rc.def; rc.st = { s: -14, slot: d.slot, v: 0, lane: 1, off: 0, air: false, y: 0, vy: 0, fin: false, finT: 0, fork: -1, kind: 'main', wob: 0, trick: null, prevAhead: null, look: 0,
+        forkLane: FORKS.map((f, fi) => { const fl = S.forkFlow[fi]; if (rng() < d.flow) return fl; const slow = [0, 1, 2].filter((l) => l !== fl); return d.mud ? (S.forkKinds[fi].indexOf('mud')) : slow[Math.floor(rng() * 2)]; }),
+        tricks: JUMPS.map(() => (rng() < d.trick ? Math.floor(rng() * 3) : -1)) }; rc.R.play('idle_start', 0); }); }
+    S.raceToast = null; S.lookT = 0; S.spotted = new Set(); S.spot = null; S.look = null; if (spotEl) spotEl.classList.remove('show');
     if (S.animals) for (const id in S.animals) { const A = S.animals[id]; if (A.n.fork != null) A.on = false; } S.y = lineY(S.s, at(A_.DT, S.s)); S.hintS = S.s;
     if (S.signs) S.signs.forEach((row) => row.forEach((sg) => this.paintSign(sg, '?')));
     if (S.forkDress) S.forkDress.forEach((row) => row.forEach((d) => { d.rocks.visible = false; d.mud.visible = false; }));
@@ -706,8 +752,9 @@ export default {
     await E.until(() => S.fin);
     E.banner('FINISH!', `${S.pts} points`, 2000); E.cine(true); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) {}
     await E.until(() => S.v < 0.2); await E.wait(1.4); E.cine(false);
+    const res = await this.results(E);
     await showBook(E);
-    E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `Time ${E.fmtTime(S.finT)} s` });
+    E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${res.place}${ORD[res.place - 1]} of ${res.n} · ${E.fmtTime(S.finT)} s` });
   },
   // the points (the Snowboard's rule): 100 for a right word, + 50 for every right word before it in a row (up to 9), + up to 40 for a quick answer
   score(E, r) { if (!r.ok || r.skipped) return 0; const streak = Math.min(9, Math.max(0, E.combo - 1)), fast = Math.round(40 * Math.max(0, 1 - (r.secs || 12) / 12)), pts = 100 + 50 * streak + fast;
@@ -717,9 +764,10 @@ export default {
   endCut(E) { if (S.cut) { S.cut = null; E.cine(false); E.snapCam(); } },
   // a fork: he rolls to the split and waits; the words on the three signs (the right one on a random lane); the pick takes that lane
   async askFork(E, i) {
-    const f = FORKS[i]; S.asking = true; S.qMode = { kind: 'fork', i, t: 0 }; S.holdAt = f - 1.6; this.endCut(E); let plan = null;
-    const mk = (q) => { const perm = [0, 1, 2].sort(() => Math.random() - 0.5), laneOf = q ? q.words.map((w, k) => perm[k]) : [0, 1, 2], right = q ? laneOf[q.correct] : 1, others = [0, 1, 2].filter((l) => l !== right), bad = Math.random() < 0.5 ? ['rocks', 'mud'] : ['mud', 'rocks'], kinds = [];
-      kinds[right] = 'flow'; kinds[others[0]] = bad[0]; kinds[others[1]] = bad[1]; if (q) q.words.forEach((w, k) => this.paintSign(S.signs[i][laneOf[k]], w.text)); return { laneOf, right, kinds }; };
+    const f = FORKS[i]; S.asking = true; S.qMode = { kind: 'fork', i, t: 0 }; S.lodK = Math.min(S.lodK, 0.45);   /* (a new shot: start it with the far detail pulled in) */ S.holdAt = f - 1.6; this.endCut(E); let plan = null;
+    const mk = (q) => { const right = S.forkFlow[i], kinds = S.forkKinds[i], others = [0, 1, 2].filter((l) => l !== right).sort(() => Math.random() - 0.5), laneOf = [];
+      if (q) { let o = 0; q.words.forEach((w, k) => { laneOf[k] = k === q.correct ? right : others[o++]; }); q.words.forEach((w, k) => this.paintSign(S.signs[i][laneOf[k]], w.text)); } else laneOf.push(0, 1, 2);
+      return { laneOf, right, kinds }; };
     const r = await E.ask({ who: `FORK ${i + 1} OF ${FORKS.length}`, num: `${++S.qn}/12`, note: 'Tap the sign with the right word', size: 1.5, slow: 1, onQ: (q) => { plan = mk(q); },
       anchors: (out) => { for (let k = 0; k < 3; k++) { const b = S.signs[i][plan ? plan.laneOf[k] ?? k : k].board; b.getWorldPosition(out[k]); out[k].y += 0.8; } } });
     if (!plan) plan = mk(null); S.plan[i] = plan;
@@ -742,7 +790,7 @@ export default {
   },
   // the big drop: the question in the air, frozen at the top until answered
   async askDrop(E) {
-    S.asking = true; S.qMode = { kind: 'drop' }; S.airFreeze = true; this.endCut(E);
+    S.asking = true; S.qMode = { kind: 'drop' }; S.airFreeze = true; this.endCut(E); S.lodK = Math.min(S.lodK, 0.35);
     const r = await E.ask({ who: 'THE BIG DROP', num: `${++S.qn}/12`, note: 'Last one: land it!', size: 0.8, slow: 0.15, anchors: (out) => E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), out, 1.8, 1.3) });
     S.airFreeze = false; S.asking = false; S.qMode = null; E.slow = 1; S.dropOk = !!r.ok; this.feedback(E, r);
   },
@@ -766,7 +814,7 @@ export default {
       const C = _tc.set(0, 0.75, (bk.RA.z + bk.FA.z) / 2), qB = _tq.copy(bk.root.quaternion), qT = _tq2.setFromEuler(_te.set(rx, ry, rz, 'YXZ')); const a = C.clone().applyQuaternion(qB); bk.root.quaternion.multiply(qT); const b2 = C.clone().applyQuaternion(bk.root.quaternion); bk.root.position.add(a).sub(b2); }
     bk.steer(S.steer);
   },
-  lineD(s) { const fw = forkW(s), dt = at(A_.DT, s); return fw > 0.0005 ? dt + (S.lane - 1) * LANE_W * fw : dt; },
+  lineD(s) { const fw = forkW(s), dt = at(A_.DT, s) + START_SLOT.fox * (1 - sstep(-6, 22, s)); return fw > 0.0005 ? dt + (S.lane - 1) * LANE_W * fw : dt; },
   rideY(s) { if (s > BW0 && s < DROP) return lineY(s, this.lineD(s)); return lineY(s, this.lineD(s)); },
   update(E, dt, rdt) {
     if (!S.bike) return; const bk = S.bike, t = E.T; S.uT.value = t; let grade0 = 0;
@@ -828,12 +876,13 @@ export default {
       const want = S.air ? 0 : -cl(Math.atan(S.v * S.v * k / 9.8), -0.42, 0.42); S.lean += (want - S.lean) * (1 - Math.exp(-6 * dt)); S.steer += (cl(k * bk.wb * 2.2, -0.3, 0.3) - S.steer) * (1 - Math.exp(-8 * dt)); }
     S.hintS = S.s; this.place(E, rdt);
     bk.spin(S.v, dt);
-    this.riderAnim(E, dt, grade0); bk.mixer.update(dt); this.rivalsTick(E, dt);
+    this.riderAnim(E, dt, grade0); bk.mixer.update(dt); this.raceTick(E, dt, rdt);
     S.dust && S.dust.update(rdt);
     if (S.fallFoot && Math.random() < rdt * 22 && E.camera.position.distanceTo(S.fallFoot) < 140) S.dust.emit(S.fallFoot, 1, (Math.random() - 0.5) * 1.5, 0.9, (Math.random() - 0.5) * 1.5, 1.6, 0.55, 1);
     this.lod(E); animalLife(E, t, dt); lifeTick(E, t, rdt); spotCheck(E, rdt); if (S.look) S.look.t -= rdt;
     E.hud(String(S.pts), S.phase === 'menu' || S.phase === 'start' ? 'MOUNTAIN BIKE' : `${ZONES[zoneAt(S.s)].name} · ${E.fmtTime(S.phase === 'done' ? S.finT : S.time)}`);
     E.progress(cl((S.s + 2) / (FIN + 2), 0, 1));
+    if (S.phase === 'ride' || S.phase === 'done') E.send({ p: cl(S.s / FIN, 0, 1), v: `${S.pts}`, s: S.s, vv: S.v, lane: S.lane, air: S.air, y: S.y, clip: bk.cur, fin: S.fin, finT: S.finT, t: S.time, ask: S.asking, right: E.right, pts: S.pts });
     this.camera(E, rdt);
   },
   // the rider's clip: one-shots (take-off, tricks, landings, wobbles, spotting, the cheer) play out; otherwise the riding state, with hysteresis and a
@@ -851,18 +900,102 @@ export default {
     if (want === 'pedal') { const a = R2.acts.pedal; if (a) a.timeScale = cl((S.v / R2.wr) / (2 * Math.PI) / 2.4 * 0.8, 0.3, 2.2); }
     if (want !== cur && (R2.curT > 0.3 || ONCE.has(cur))) R2.play(want, 0.2, want === 'pedal' ? R2.acts.pedal.timeScale : 1);
   },
-  // the rivals wait at the start gate (B5 races them): only drawn near the start
-  rivalsTick(E, dt) {
-    if (!S.rivals || !S.rivals.length) return; const show = S.phase === 'menu' || S.phase === 'start' || S.s < 6;
-    const SLOT = [[-16.8, 1.35], [-16.8, -1.35], [-19.6, 0]];
-    S.rivals.forEach((R2, i) => { R2.root.visible = show; if (!show) return; const [s2, dd] = SLOT[i], dl = at(A_.DT, s2) + dd, w = { x: 0, z: 0 }; wpos(s2, dl, w); R2.root.position.set(w.x, lineY(s2, dl), w.z); R2.root.rotation.y = this.headAt(s2); R2.mixer.update(dt); });
+  // ---------- B5: the race ----------
+  // each rival rides the same trail by the same rules as Foxino (speed from the slope, lanes, jumps, landings) with its own pace; frozen while a
+  // question is up (the ride clock stops then too); passing with a soft sideways step; only the nearest one casts a shadow. In a party the friend
+  // rides as Holly, placed from their own phone's state.
+  raceTick(E, dt, rdt) {
+    if (!S.racers || !S.racers.length) return; const hold = S.asking, P = S.bike.root.position, w = { x: 0, z: 0 }, w2 = { x: 0, z: 0 };
+    if ((S.phase === 'ride' || S.phase === 'done') && !hold) S.clock += dt;
+    let nearest = null, nd = 1e9;
+    for (const rc of S.racers) { const st = rc.st, R2 = rc.R, def = rc.def;
+      if (rc.friend) { this.friendTick(E, rc, rdt); }
+      else if (S.phase === 'ride' || S.phase === 'done') {
+        if (!hold) {
+          const fi = forkAt(st.s); if (fi >= 0 && st.fork !== fi && st.s - FORKS[fi] < 2) { st.fork = fi; st.lane = st.forkLane[fi]; }
+          const kind = fi >= 0 && forkW(st.s) > 0.6 ? S.forkKinds[fi][st.lane] : 'main'; if (kind !== st.kind && (kind === 'rocks' || kind === 'mud')) { st.wob = 1.5; R2.play('wobble', 0.15); } st.kind = kind; st.wob = Math.max(0, st.wob - dt);
+          const sl = -(this.rideYFor(st, st.s + 1.5) - this.rideYFor(st, st.s - 1.5)) / 3 - feat(st.s + 1.5) / 3 + feat(st.s - 1.5) / 3, g = cl(at(A_.G, st.s) * 0.7 + sl * 0.3, -0.1, 0.25);
+          let vt = def.pace(cl(8.0 + 36 * g, 7.4, 15), g) * (kind === 'rocks' ? 0.62 : kind === 'mud' ? 0.58 : 1); st.g = g;
+          if (st.fin) vt = Math.max(0, (STOP - 5 - rc.i * 2.5 - st.s) * 0.5);
+          if (!st.air) st.v += (vt - st.v) * (1 - Math.exp(-(vt < st.v ? 1.1 : 0.7) * dt));
+          this.lineFor(st, st.s, w); this.lineFor(st, st.s + 0.5, w2); const stretch = Math.max(0.5, Math.hypot(w2.x - w.x, w2.z - w.z) / 0.5), s0 = st.s; st.s += st.v * dt / stretch;
+          const gy = this.rideYFor(st, st.s);
+          if (!st.air) { let lip = -1; JUMPS.forEach((j, ji) => { if (s0 < j + 5 && st.s >= j + 5) lip = ji; const tl = j + 5 - st.v * 0.28; if (s0 < tl && st.s >= tl) R2.play('takeoff', 0.1); }); const drop = s0 < DROP && st.s >= DROP;
+            if (lip >= 0 || drop) { st.air = true; st.y = this.rideYFor(st, s0); const slope = (this.rideYFor(st, s0) - this.rideYFor(st, s0 - 0.8)) / 0.8; st.vy = drop ? 2.4 : st.v * cl(slope, -0.2, 0.62) + 0.6; st.trick = null;
+              const tk = lip >= 0 ? st.tricks[lip] : -1; if (tk >= 0) { st.vy += 0.6; const T = this.airtime(s0, st.y, st.v, st.vy), a = R2.acts[TRICK_CLIPS[tk]]; st.trick = tk; R2.play(TRICK_CLIPS[tk], 0.12, cl((a ? a.getClip().duration : 1.2) / Math.max(0.5, T + 0.15), 0.7, 1.6)); } else R2.play('air', 0.2); }
+            else st.y = gy; }
+          if (st.air) { st.vy -= 9.8 * dt; st.y += st.vy * dt; if (st.y <= gy && st.vy < 0) { st.air = false; st.y = gy; st.trick = null; R2.play('land', 0.12); } }
+          if (!st.fin && st.s >= FIN) { st.fin = true; st.finT = S.clock; }
+          // passing: a soft step sideways when someone is close beside (never through each other)
+          let want = 0; for (const o of S.racers.concat([{ me: true }])) { if (o === rc) continue; const os = o.me ? S.s : o.st.s, od = o.me ? this.lineD(S.s) : this.dFor(o.st, o.st.s); if (Math.abs(os - st.s) < 3.2 && Math.abs(od - this.dFor(st, st.s) + st.off) < 1.1) want = (this.dFor(st, st.s) - st.off >= od ? 1 : -1) * 1.05; } st.off += (want - st.off) * (1 - Math.exp(-2.5 * dt));
+          // the clip: one-shots play out; otherwise pedal / pump / tuck / stand (hysteresis, 0.3 s hold)
+          if (!st.air && !R2.busy()) { const cur = R2.cur, inRoll = ROLLERS.some(([a2, b2]) => st.s > a2 && st.s < b2); let wantC = 'stand';
+            if (st.fin && st.v < 1.5) wantC = 'stand'; else if (g < 0.085 || st.v < vt - 0.6) wantC = 'pedal'; else if (inRoll) wantC = 'pump'; else if (g > (cur === 'tuck' ? 0.1 : 0.125) && st.v > 11) wantC = 'tuck';
+            if (wantC === 'pedal' && R2.acts.pedal) R2.acts.pedal.timeScale = cl((st.v / R2.wr) / (2 * Math.PI) / 2.4 * 0.8, 0.3, 2.2);
+            R2.curT += dt; if (wantC !== cur && (R2.curT > 0.3 || ONCE.has(cur))) R2.play(wantC, 0.2, wantC === 'pedal' ? R2.acts.pedal.timeScale : 1); }
+        }
+      } else { st.s = -14; st.y = this.rideYFor(st, st.s); }
+      this.placeRacer(rc);
+      const cd = R2.root.position.distanceTo(E.camera.position); R2.root.visible = cd < 230 && cd > 2.3;   /* (never a rider filling the lens) */ if (R2.root.visible && !(hold && (S.phase === 'ride'))) R2.mixer.update(rc.friend ? rdt : dt);
+      const pd = R2.root.position.distanceTo(P); if (pd < nd) { nd = pd; nearest = rc; } }
+    // only the nearest rival casts a shadow
+    for (const rc of S.racers) { const c = rc === nearest && nd < 30; if (rc.cast !== c) { rc.cast = c; rc.R.sc.traverse((o) => { if (o.isMesh) o.castShadow = c && o.isSkinnedMesh; }); } }   /* (the rider's body only: the bike's shadow is left out to keep the frame under 100k) */
+    this.raceUi(E, rdt);
+  },
+  dFor(st, s) { const fw = forkW(s), dt = at(A_.DT, s) + (st.slot || 0) * (1 - sstep(-6, 22, s)); return (fw > 0.0005 ? dt + (st.lane - 1) * LANE_W * fw : dt) + st.off; },
+  lineFor(st, s, out) { return wpos(s, this.dFor(st, s), out); },
+  rideYFor(st, s) { return lineY(s, this.dFor(st, s) - st.off); },
+  placeRacer(rc) {
+    const st = rc.st, R2 = rc.R, w = { x: 0, z: 0 }, w2 = { x: 0, z: 0 }; this.lineFor(st, st.s, w); this.lineFor(st, st.s + 0.6, w2); const yaw = Math.atan2(w2.x - w.x, w2.z - w.z);
+    const yf = this.rideYFor(st, st.s + R2.wb / 2), yb = this.rideYFor(st, st.s - R2.wb / 2), pitch = st.air ? Math.atan2(st.vy, Math.max(4, st.v)) * 0.8 : Math.atan2(yf - yb, R2.wb);
+    const h0 = this.headFor(st, st.s - 1), h1 = this.headFor(st, st.s + 1); let dh = h1 - h0; if (dh > Math.PI) dh -= 2 * Math.PI; if (dh < -Math.PI) dh += 2 * Math.PI;
+    const lean = st.air ? 0 : -cl(Math.atan(st.v * st.v * dh / 2 / 9.8), -0.42, 0.42); st.lean = (st.lean || 0) + (lean - (st.lean || 0)) * 0.15;
+    R2.root.position.set(w.x, st.air ? st.y : (yf + yb) / 2, w.z); R2.root.rotation.set(-pitch, yaw, st.lean + (st.wob > 0 ? 0.14 * Math.sin(S.uT.value * 12) * Math.min(1, st.wob) : 0), 'YXZ'); R2.spin(rc.friend ? st.v * 0.9 : (S.asking ? 0 : st.v), 1 / 60); R2.steer(cl(dh / 2 * R2.wb * 2.2, -0.17, 0.17));
+  },
+  headFor(st, s) { const a = { x: 0, z: 0 }, b = { x: 0, z: 0 }; this.lineFor(st, s - 0.3, a); this.lineFor(st, s + 0.3, b); return Math.atan2(b.x - a.x, b.z - a.z); },
+  // the friend (2 players): their own phone's state, smoothed
+  friendTick(E, rc, rdt) {
+    const st = rc.st, f = E.friend; if (!f || f.s == null) { st.s = -14; return; }
+    const lag = f.at ? 0 : 0; void lag; const tgt = f.s + (f.air || f.fin || f.ask ? 0 : (f.vv || 0) * 0.2);
+    st.s += (tgt - st.s) * (1 - Math.exp(-5 * rdt)); st.v = f.vv || 0; st.lane = f.lane ?? 1; st.air = !!f.air; if (f.air && f.y != null) st.y += (f.y - st.y) * (1 - Math.exp(-10 * rdt)); st.fin = !!f.fin; st.finT = f.finT || 0;
+    if (f.clip && f.clip !== rc.R.cur && rc.R.acts[f.clip]) rc.R.play(f.clip, 0.2, f.clip === 'pedal' ? cl((st.v / rc.R.wr) / (2 * Math.PI) / 2.4 * 0.8, 0.3, 2.2) : 1);
+  },
+  // the race on screen: the place pill, the heads on the progress bar, the look back, the overtakes
+  raceUi(E, rdt) {
+    if (!S.posEl) return; const racing = S.phase === 'ride' || S.phase === 'done', order = this.order(), me = order.findIndex((o) => o.me) + 1;
+    const txt = racing ? `<b>${me}${ORD[me - 1]}</b><small>of ${order.length}</small>` : ''; if (S.posEl._t !== txt) { S.posEl._t = txt; S.posEl.innerHTML = txt; S.posEl.classList.toggle('on', !!txt); if (racing && S.posLast && S.posLast !== me) { S.posEl.classList.remove('bump'); void S.posEl.offsetWidth; S.posEl.classList.add('bump'); } S.posLast = me; }
+    for (const rc of S.racers) if (rc.head) rc.head.style.left = `${cl((rc.st.s + 2) / (FIN + 2), 0, 1) * 100}%`;
+    if (!racing) return;
+    // look back when a rival is right behind
+    S.lookT = Math.max(0, S.lookT - rdt); const bk = S.bike; if (!S.asking && !S.air && S.lookT <= 0 && !bk.busy() && S.racers.some((rc) => rc.st.s < S.s - 0.4 && rc.st.s > S.s - 3.2)) { bk.play('look_back', 0.2); S.lookT = 7; }
+    // overtakes: a short call-out (never during a question, never over its card)
+    if (S.raceToast) { S.raceToast.t -= rdt; S.toastEl.classList.toggle('show', S.raceToast.t > 0 && !S.asking); if (S.raceToast.t <= 0) S.raceToast = null; }
+    for (const rc of S.racers) { const ahead = rc.st.s > S.s; if (rc.st.prevAhead == null) { rc.st.prevAhead = ahead; continue; } if (ahead === rc.st.prevAhead) continue; rc.st.prevAhead = ahead;
+      if (S.asking || S.fin || rc.st.fin || Math.abs(rc.st.s - S.s) > 6 || S.s < 8 || (S.raceToast && S.raceToast.t > 1.2)) continue;
+      S.toastEl.innerHTML = ahead ? `<i style="background-image:url(ui/mtb/head-${rc.def.head}.webp)"></i>${rc.name} overtakes!` : `<i style="background-image:url(ui/mtb/head-fox.webp)"></i>You pass ${rc.name}!`; S.toastEl.classList.toggle('good', !ahead); S.raceToast = { t: 1.8 }; }
+  },
+  // the order: the riders home by their ride clock, the rest by how far along they are
+  order() { const L2 = [{ me: true, s: S.s, fin: S.fin, finT: S.finT }, ...S.racers.map((rc) => ({ rc, s: rc.st.s, fin: rc.st.fin, finT: rc.st.finT }))];
+    return L2.sort((a, b) => (a.fin && b.fin ? a.finT - b.finT : a.fin ? -1 : b.fin ? 1 : b.s - a.s)); },
+  // the results board: place, ride time, right answers, points, stars; then the Nature Book
+  results(E) {
+    return new Promise((res) => {
+      const eta = (o) => (o.fin ? o.finT : o.me ? S.finT : o.rc.friend ? (E.friend && E.friend.t != null ? E.friend.t + (FIN - o.s) / Math.max(4, E.friend.vv || 8) : S.clock + (FIN - o.s) / 8) : S.clock + (FIN - o.s) / Math.max(4, o.rc.st.v || 8));
+      const L2 = [{ me: true, s: S.s, fin: true, finT: S.finT }, ...S.racers.map((rc) => ({ rc, s: rc.st.s, fin: rc.st.fin, finT: rc.st.finT }))].map((o) => ({ ...o, t: eta(o) })).sort((a, b) => a.t - b.t);
+      const place = L2.findIndex((o) => o.me) + 1, right = E.right, stars = right >= 10 ? 3 : right >= 7 ? 2 : right >= 4 ? 1 : 0, f = E.friend || {};
+      const el = document.createElement('div'); el.className = 'mtbBook mtbRes';
+      el.innerHTML = `<div class="bk"><h3>RACE RESULTS</h3><p class="sub">${place === 1 ? 'You won the race!' : `You finished ${place}${ORD[place - 1]}!`}</p><ol class="rows">${L2.map((o, i) => { const nm = o.me ? 'Foxino (you)' : o.rc.name, hd = o.me ? 'fox' : o.rc.def.head, extra = o.me ? `<em>${right}/${E.asked} right · ${S.pts} pts</em>` : o.rc.friend ? `<em>${f.right ?? '–'}/12 right · ${f.pts ?? '–'} pts</em>` : '';
+        return `<li class="${o.me ? 'me' : ''}"><b>${i + 1}${ORD[i]}</b><i style="background-image:url(ui/mtb/head-${hd}.webp)"></i><span>${nm}${extra}</span><u>${o.fin || o.me ? '' : '~'}${E.fmtTime(o.t)} s</u></li>`; }).join('')}</ol>
+        <div class="stars">${'★'.repeat(stars)}<s>${'★'.repeat(3 - stars)}</s></div><button type="button" class="go">NATURE BOOK ›</button></div>`;
+      document.body.appendChild(el); const done = () => { el.remove(); res({ place, n: L2.length }); }; el.querySelector('.go').onclick = done; if (/[?&]bot=/.test(location.search) || window.__mtbAuto) setTimeout(done, 2600); else setTimeout(done, 30000);
+    });
   },
   headAt(s) { const w1 = { x: 0, z: 0 }, w2 = { x: 0, z: 0 }; wpos(s - 0.3, this.lineD(s - 0.3), w1); wpos(s + 0.3, this.lineD(s + 0.3), w2); return Math.atan2(w2.x - w1.x, w2.z - w1.z); },
   // what is drawn: by each 40 m chunk's distance from the camera; trees near the camera in detail, the rest as simple shapes
   lod(E) {
     const cp = E.camera.position, w = { x: 0, z: 0 }; S.lodT = (S.lodT || 0) + 1;   /* (every frame: a camera cut or snap never shows a frame of everything) */
     // (the triangle guard: a view that goes over ~90k draws the far trees and hills a little nearer until it is back under; max 100k per frame)
-    S.lodK = S.lodK || 0.6; if (E.tris > 80000) S.lodK = Math.max(0.4, S.lodK - 0.1); else if (E.tris < 70000) S.lodK = Math.min(1, S.lodK + 0.007);
+    S.lodK = S.lodK || 0.6; if (E.tris > 76000) S.lodK = Math.max(0.3, S.lodK - 0.1); else if (E.tris < 66000) S.lodK = Math.min(1, S.lodK + 0.007);
     for (const C of S.chunks) { if (!C) continue; wpos(C.s, at(A_.DT, C.s), w); const d = Math.max(0, Math.hypot(w.x - cp.x, (lineY(C.s, 0) - cp.y) * 0.5, w.z - cp.z) - CH * 0.6) / S.lodK, q = /[?&]mtblod=all/.test(location.search);
       if (C.ground) for (const m of C.ground) m.visible = d < (m.userData.band === 'mid' ? 300 : 380) || q; for (const m of C.ribbon) m.visible = d < 190 || q;
       for (const m of C.near) m.visible = d < 36 || q; for (const m of C.far) m.visible = (d >= 36 && d < 260) && !q; for (const m of C.band) m.visible = d < 235 || q;
@@ -873,15 +1006,16 @@ export default {
     let pos, look, k = 5, fov = 60;
     const test = /[?&]mtbcam=(\w+)/.exec(location.search);
     if (S.phase === 'menu' || S.phase === 'start') {   // the start: in front of him on the platform, the lift hut behind, looking back up the ramp
-      const d = pr ? 1.3 : 1; pos = P.clone().addScaledVector(fw, 4.6 * d).add(new THREE.Vector3(0, 1.5 * d, 0)).add(new THREE.Vector3(fw.z, 0, -fw.x).multiplyScalar(-1.8 * d)); look = P.clone().add(new THREE.Vector3(0, 0.9, 0)).addScaledVector(fw, -1.2); k = 3; fov = 56;
+      const C0 = { x: 0, z: 0 }; wpos(-14, at(A_.DT, -14), C0); const Cv = new THREE.Vector3(C0.x, lineY(-14, at(A_.DT, -14)), C0.z), rt = new THREE.Vector3(-fw.z, 0, fw.x); const far = pr ? Math.max(9, 4.4 / Math.tan(Math.atan(Math.tan(32 * Math.PI / 180) * innerWidth / innerHeight))) : 6.4; pos = Cv.clone().addScaledVector(fw, far).add(new THREE.Vector3(0, pr ? 2.9 : 1.9, 0)).addScaledVector(rt, pr ? 0 : 1.6); look = Cv.clone().add(new THREE.Vector3(0, pr ? 1.2 : 1.05, 0)).addScaledVector(fw, -2.5);   /* (a phone: far enough back that all four riders fit) */ k = 3; fov = 56;
     } else {
       // the director's cuts (one each, fixed trackside cameras); the rest of the time the close chase camera
-      if (!S.cut && S.phase === 'ride' && !test && !S.asking && !S.qMode) for (const c of S.cutSpots) if (!S.cutsDone.has(c.id) && S.s >= c.from && S.s < c.from + 6) { S.cut = c; S.cutsDone.add(c.id); E.snapCam(); E.cine(true); break; }
-      if (S.cut && (S.s > S.cut.to || (S.cut.jump && !S.air && S.s > S.cut.to - 18 && S.s > S.cut.from + 22))) { S.cut = null; E.snapCam(); E.cine(false); }
+      if (!S.cut && S.phase === 'ride' && !test && !S.asking && !S.qMode) for (const c of S.cutSpots) if (!S.cutsDone.has(c.id) && S.s >= c.from && S.s < c.from + 6) { S.cut = c; S.cutsDone.add(c.id); E.snapCam(); E.cine(true); S.lodK = Math.min(S.lodK, 0.45); break; }
+      if (S.cut && (S.s > S.cut.to || (S.cut.jump && !S.air && S.s > S.cut.to - 18 && S.s > S.cut.from + 22))) { S.cut = null; E.snapCam(); E.cine(false); S.lodK = Math.min(S.lodK, 0.45); }
       if (S.qMode && S.qMode.kind === 'fork') { const f = FORKS[S.qMode.i], w = { x: 0, z: 0 }, pr2 = innerWidth < innerHeight, a = f - (pr2 ? 7.5 : 6.5), b = f + 10; wpos(a, at(A_.DT, a) + 1.2, w); pos = new THREE.Vector3(w.x, lineY(a, at(A_.DT, a)) + (pr2 ? 2.9 : 2.4), w.z); wpos(b, at(A_.DT, b) + 1.75, w); look = new THREE.Vector3(w.x, lineY(b, at(A_.DT, b)) + (pr2 ? 0.7 : 1.2), w.z); k = 3.2; fov = pr2 ? 68 : 60; }
       else if (S.qMode && S.qMode.kind === 'drop') { const rt = new THREE.Vector3(fw.z, 0, -fw.x); pos = P.clone().addScaledVector(rt, -4.6).addScaledVector(fw, 3.2).add(new THREE.Vector3(0, 0.6, 0)); look = P.clone().add(new THREE.Vector3(0, 1.0, 0)).addScaledVector(fw, 0.6); k = 3; fov = pr ? 62 : 54; }
       else if (S.cut) { pos = new THREE.Vector3(S.cut.x, S.cut.y, S.cut.z); look = P.clone().add(new THREE.Vector3(0, 0.8, 0)); k = 40; fov = S.cut.jump ? 50 : 54; }
-      else { const back = pr ? 4.4 : 4.1, up = pr ? 2.25 : 1.9; pos = P.clone().addScaledVector(fw, -back).add(new THREE.Vector3(0, up, 0)); look = P.clone().addScaledVector(fw, pr ? 5.5 : 7).add(new THREE.Vector3(0, 0.75, 0)); k = 6; fov = pr ? 64 : 60;
+      else { const close = S.racers && S.racers.some((rc) => rc.st.s < S.s - 0.3 && rc.st.s > S.s - 6.5 && Math.abs(this.dFor(rc.st, rc.st.s) - this.lineD(S.s)) < 1.8);   /* (a rival right behind: the camera rises over them) */
+        S.camUp = (S.camUp || 0) + ((close ? 1 : 0) - (S.camUp || 0)) * (1 - Math.exp(-3 * rdt)); const back = (pr ? 4.4 : 4.1) - 0.5 * S.camUp, up = (pr ? 2.25 : 1.9) + 1.1 * S.camUp; pos = P.clone().addScaledVector(fw, -back).add(new THREE.Vector3(0, up, 0)); look = P.clone().addScaledVector(fw, pr ? 5.5 : 7).add(new THREE.Vector3(0, 0.75, 0)); k = 6; fov = pr ? 64 : 60;
         if (S.look && S.look.t > 0 && !S.asking) look.lerp(S.look.p, S.look.k * Math.sin(Math.PI * (1 - S.look.t / S.look.T)));   /* (Nature Spotting: a short look at the animal) */
         if (S.phase === 'done' && S.v < 3) { pos = P.clone().addScaledVector(fw, 4.2).add(new THREE.Vector3(0, 1.4, 0)).add(new THREE.Vector3(fw.z, 0, -fw.x).multiplyScalar(1.6)); look = P.clone().add(new THREE.Vector3(0, 0.9, 0)); k = 3; fov = 52; } }
     }
