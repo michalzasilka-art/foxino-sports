@@ -16,7 +16,7 @@ import { POSES } from '/penalty/foxino.js';
 import { makeBall } from '/penalty/props.js';
 import { sfx, unlock } from '/penalty/sound.js';
 import { makePost, paintedSky } from './look.js?v=3';
-import { scoreGame, renderPodium } from './podium.js?v=7';   // (2026-11-30: the standings podium after every game)
+import { scoreGame, renderPodium } from './podium.js?v=8';   // (2026-11-30: the standings podium after every game)
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -37,6 +37,7 @@ const ACTS = [
   { id: 'halfpipe', name: 'Halfpipe', tag: 'SNOWBOARD', pic: 'art/card-halfpipe.webp?v=2', snow: true },
   { id: 'skijump', name: 'Ski Jump', tag: 'SKI JUMP', pic: 'art/card-skijump.webp?v=2', snow: true },
   { id: 'paddling', name: 'Paddling', tag: 'PADDLE', pic: 'art/card-paddling.webp?v=1', snow: true },   // (2026-11-27: the 5th sport, a summer lake; runs in the snow engine: snow/paddling.js)
+  { id: 'mtb', name: 'Mountain Bike', tag: 'MTB', pic: 'art/card-mtb.webp?v=1', snow: true },   // (2026-12-02: the 6th sport, built overnight B1–B7; runs in the snow engine: snow/mtb.js)
   { id: 'sled', name: 'Sled Run', tag: 'SLED', pic: 'art/card-sled.webp?v=2', snow: true },
   { id: 'biathlon', name: 'Biathlon', tag: 'SNOWBALLS', pic: 'art/card-biathlon.webp?v=2', snow: true },
 ].filter((a) => !HIDDEN_ACTS.has(a.id));

@@ -9,7 +9,7 @@
 import { mountPodium3D } from './podium3d.js?v=4';
 const ART = 'art/podium/';
 const POD3D = !/[?&]pod3d=0/.test(location.search);   // (2026-11-30: the players as 3D models (Tripo winter cast); their 2D pictures stay if 3D can't load; ?pod3d=0 = 2D only)
-const MAPS = { penalty: 'map-penalty', tennis: 'map-tennis', halfpipe: 'map-halfpipe', skijump: 'map-skijump', paddling: 'map-paddling', streetball: 'map-tennis', slalom: 'map-halfpipe', sled: 'map-skijump', biathlon: 'map-halfpipe' };
+const MAPS = { penalty: 'map-penalty', tennis: 'map-tennis', halfpipe: 'map-halfpipe', skijump: 'map-skijump', paddling: 'map-paddling', mtb: 'map-mtb', streetball: 'map-tennis', slalom: 'map-halfpipe', sled: 'map-skijump', biathlon: 'map-halfpipe' };
 const PICS = { me: 'ch-foxino', friend: 'ch-stela', rob: 'ch-rob', pix: 'ch-pix', stela: 'ch-stela', gummy: 'ch-gummy' };
 // (2026-11-30, Michal: "when there are only 1 player in a game make there only one space in the podium and thats for you so no positions ...
 // for 2 players only 2 places") only the real players stand on it: solo = one plain block (no number) just for you, a friend = a 2-and-1

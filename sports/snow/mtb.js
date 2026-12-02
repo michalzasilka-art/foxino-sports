@@ -675,9 +675,10 @@ function spotCheck(E, rdt) {
   if (!S.animals || S.phase !== 'ride') return; const P = S.bike.root.position;
   if (S.spot) { S.spot.t -= rdt; const A = S.spot.A, v = A.root.position.clone().add(new THREE.Vector3(0, (A.body.position.y || 0) + A.size.y + 0.45, 0)).project(E.camera), on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
     const ew = spotEl.offsetWidth || 260, eh = spotEl.offsetHeight || 90, x = cl((v.x * 0.5 + 0.5) * innerWidth, ew / 2 + 12, innerWidth - ew / 2 - 12), cardB = document.body.classList.contains('asking') ? 9999 : 0, y = cl((-v.y * 0.5 + 0.5) * innerHeight, eh + 140, innerHeight - 60);   /* (its top below the place pill) */
-    spotEl.style.transform = `translate(${x}px, ${on ? y : innerHeight * 0.3}px) translate(-50%, calc(-100% - 22px))`;   /* (above the animal, never on it) */ spotEl.classList.toggle('show', S.spot.t > 0 && !cardB); spotEl.classList.toggle('gone', !!cardB); if (S.spot.t <= 0) S.spot = null; return; }
+    spotEl.style.transform = `translate(${x}px, ${on ? y : innerHeight * 0.3}px) translate(-50%, calc(-100% - 22px))`;   /* (above the animal, never on it) */ const other = S.cut && !(S.cut.dyn === 'eagle' && S.spot.A.n.id === 'eagle'); spotEl.classList.toggle('show', S.spot.t > 0 && !cardB && !other); spotEl.classList.toggle('gone', !!cardB || other); if (S.spot.t <= 0) S.spot = null; return; }
   if (S.asking) return;
   for (const id in S.animals) { const A = S.animals[id]; if (!A.on || S.spotted.has(id) || !A.root.visible) continue;
+    if (S.cut && !(S.cut.dyn === 'eagle' && id === 'eagle')) continue;   /* (B7: during a director shot only the animal in it gets its card) */
     const dx = A.root.position.x - P.x, dz = A.root.position.z - P.z, dist = Math.hypot(dx, dz), R = id === 'eagle' ? 55 : id === 'deer' ? 24 : 16;
     if (dist > R || (id === 'trout' && !(A.leap > 0))) continue;
     const sv = (S._sv || (S._sv = new THREE.Vector3())).copy(A.root.position).add(_lq2.set(0, A.size.y * 0.5 + (A.body.position.y || 0), 0)).project(E.camera); if ((sv.z > 1 || Math.abs(sv.x) > 0.9 || Math.abs(sv.y) > 0.9) && dist > 8) continue;   /* (only while it is ahead, on screen) */
@@ -825,6 +826,7 @@ export default {
     await E.until(() => S.fin);
     E.banner('FINISH!', `${S.pts} points`, 2000); E.cine(true); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) {}
     await E.until(() => S.v < 0.2); await E.wait(1.2);
+    { const fr = (S.racers || []).find((rc) => rc.friend); if (fr && !(E.friend && E.friend.fin)) { E.banner(`WAITING FOR ${fr.name.toUpperCase()}…`, 'they are still riding', 2600); const t0 = performance.now(); await E.until(() => (E.friend && E.friend.fin) || performance.now() - t0 > 25000); } }   /* (2 players: the podium and the board wait for the friend's real time) */
     await this.podiumShow(E); E.cine(false);
     const res = await this.results(E);
     await showBook(E);
@@ -1025,7 +1027,7 @@ export default {
         }
       } else { st.s = -14; st.y = this.rideYFor(st, st.s); }
       this.placeRacer(rc);
-      const cd = R2.root.position.distanceTo(E.camera.position); R2.setFar(cd > 12); R2.root.visible = cd < 230 && cd > 2.3 && !(S.cut && S.cut.dyn === 'eagle');   /* (the eagle shot: the riders far below would only be specks) */   /* (never a rider filling the lens) */ if (R2.root.visible && !(hold && (S.phase === 'ride'))) R2.mixer.update(rc.friend ? rdt : dt);
+      const cd = R2.root.position.distanceTo(E.camera.position); R2.setFar(cd > 12); R2.root.visible = cd < 230 && cd > 3.4 && !(S.cut && S.cut.dyn === 'eagle');   /* (the eagle shot: the riders far below would only be specks) */   /* (never a rider filling the lens) */ if (R2.root.visible && !(hold && (S.phase === 'ride'))) R2.mixer.update(rc.friend ? rdt : dt);
       const pd = R2.root.position.distanceTo(P); if (pd < nd) { nd = pd; nearest = rc; } }
     // only the nearest rival casts a shadow
     for (const rc of S.racers) { const c = rc === nearest && nd < 12 && !S.asking;   /* (no rival shadow while a question is up: the bubbles need the room) */ if (rc.cast !== c) { rc.cast = c; rc.R.sc.traverse((o) => { if (o.isMesh) o.castShadow = c && o.isSkinnedMesh; }); } }   /* (the rider's body only: the bike's shadow is left out to keep the frame under 100k) */
@@ -1110,7 +1112,7 @@ export default {
       else if (S.cut && S.cut.dyn === 'falls' && S.fallFoot) { const u = cl((S.s - S.cut.from) / (S.cut.to - S.cut.from), 0, 1), w = { x: 0, z: 0 }; wpos(SC - 13, at(A_.DT, SC - 13) - 3, w); const p0 = new THREE.Vector3(w.x, lineY(SC - 13, at(A_.DT, SC - 13)) + 5.2, w.z); wpos(SC + 9, at(A_.DT, SC + 9) + 6, w); const p1 = new THREE.Vector3(w.x, lineY(SC + 9, at(A_.DT, SC + 9)) + 2.3, w.z);   /* (B6: a flyby from the waterfall to the bridge) */
         pos = p0.lerp(p1, sstep(0, 1, u)); look = S.fallFoot.clone().add(new THREE.Vector3(0, 3.2, 0)).lerp(P.clone().add(new THREE.Vector3(0, 0.8, 0)), sstep(0.25, 0.8, u)); k = 6; fov = 54; }
       else if (S.cut) { pos = new THREE.Vector3(S.cut.x, S.cut.y, S.cut.z); look = P.clone().add(new THREE.Vector3(0, 0.8, 0)); k = 40; fov = S.cut.jump ? 50 : 54; }
-      else { const close = S.racers && S.racers.some((rc) => rc.st.s < S.s - 0.3 && rc.st.s > S.s - 6.5 && Math.abs(this.dFor(rc.st, rc.st.s) - this.lineD(S.s)) < 1.8);   /* (a rival right behind: the camera rises over them) */
+      else { const close = S.racers && S.racers.some((rc) => rc.st.s < S.s - 0.3 && rc.st.s > S.s - 6.5 && Math.abs(this.dFor(rc.st, rc.st.s) - this.lineD(S.s)) < 2.8);   /* (a rival right behind: the camera rises over them) */
         S.camUp = (S.camUp || 0) + ((close ? 1 : 0) - (S.camUp || 0)) * (1 - Math.exp(-3 * rdt)); const back = (pr ? 4.4 : 4.1) - 0.5 * S.camUp, up = (pr ? 2.25 : 1.9) + 1.1 * S.camUp; pos = P.clone().addScaledVector(fw, -back).add(new THREE.Vector3(0, up, 0)); look = P.clone().addScaledVector(fw, pr ? 5.5 : 7).add(new THREE.Vector3(0, 0.75, 0)); k = 6; fov = pr ? 64 : 60;
         if (S.look && S.look.t > 0 && !S.asking) look.lerp(S.look.p, S.look.k * Math.sin(Math.PI * (1 - S.look.t / S.look.T)));   /* (Nature Spotting: a short look at the animal) */
         if (S.phase === 'done' && S.v < 3) { pos = P.clone().addScaledVector(fw, 4.2).add(new THREE.Vector3(0, 1.4, 0)).add(new THREE.Vector3(fw.z, 0, -fw.x).multiplyScalar(1.6)); look = P.clone().add(new THREE.Vector3(0, 0.9, 0)); k = 3; fov = 52; } }
