@@ -918,12 +918,18 @@ export default {
     S.holdAt = null; S.asking = false; await E.wait(r.ok ? 0.5 : 0.9); S.qMode = null;
   },
   // a jump: the question on the run-in, in slow motion that waits (he holds just before the lip)
+  // (2026-12-02, Michal: "make it ask you the question once you jump, not before") he takes off as usual; at the top of the flight he hangs there
+  // (like the big drop) until the answer: right = a push up and a trick that grows with the streak; wrong = a flail and a wobbly landing
   async askJump(E, i) {
-    const j = JUMPS[i]; S.asking = true; S.qMode = { kind: 'jump', i }; S.freezeAt = j - 3; this.endCut(E);
-    const r = await E.ask({ who: `JUMP ${i + 1} · ${JNAMES[i]}`, num: `${++S.qn}/12`, note: 'Right word = a bigger trick!', size: 0.78, slow: 0.08, anchors(out) { E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.6, 0)), out, 1.7, 1.2); fitBubbles(E, this, out); } });
-    this.feedback(E, r); if (!r.ok) await E.until(() => !document.body.classList.contains('asking'));   /* (a wrong answer: he holds while the right word shows, then the bubbles are gone) */
-    S.freezeAt = null; S.asking = false; S.qMode = null; E.slow = 1;
-    S.jumpPlan = { ok: !!r.ok, idx: Math.min(TRICKS.length - 1, Math.max(0, E.combo - 1)) };
+    await E.until(() => S.air && S.flight === 'jump' && S.jumpI === i);
+    S.asking = true; S.qMode = { kind: 'jump', i }; S.airFreeze = true; this.endCut(E);
+    const r = await E.ask({ who: `JUMP ${i + 1} · ${JNAMES[i]}`, num: `${++S.qn}/12`, note: 'Right word = a trick!', size: 0.78, slow: 0.15, anchors(out) { E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), out, 1.8, 1.3); fitBubbles(E, this, out); } });
+    this.feedback(E, r); if (!r.ok) await E.until(() => !document.body.classList.contains('asking'));   /* (a wrong answer: he hangs while the right word shows, then the bubbles are gone) */
+    S.airFreeze = false; S.asking = false; S.qMode = null; E.slow = 1; const bk = S.bike;
+    if (!S.air) return;   /* (landed already: nothing more to do) */
+    if (r.ok) { const idx = Math.min(TRICKS.length - 1, Math.max(0, E.combo - 1)); S.vy = Math.max(S.vy, 0) + 2.4; S.trick = { idx, t: 0, T: this.airtime(S.s, S.y, S.v, S.vy), slowDone: false };
+      { const cn = TRICK_CLIPS[idx], a = bk.acts[cn], dur = a ? a.getClip().duration : 1.2; bk.play(cn, 0.12, cl(dur / Math.max(0.5, S.trick.T + 0.15), 0.7, 1.6)); } E.pop(`${TRICKS[idx]}!`, S.bike.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)), 'perfect'); }
+    else { S.hop = true; S.v *= 0.85; bk.play('bush_land', 0.12); }
   },
   // the big drop: the question in the air, frozen at the top until answered
   async askDrop(E) {
@@ -978,7 +984,7 @@ export default {
       if (!S.air) {
         let lip = null; for (const j of JUMPS) if (s0 < j + 5 && S.s >= j + 5) lip = j; const dropOff = s0 < DROP && S.s >= DROP;
         if (!S.air && !bk.busy()) { for (const j of JUMPS) { const tl = j + 5 - S.v * 0.28; if (s0 < tl && S.s >= tl && !(S.jumpPlan && !S.jumpPlan.ok)) bk.play('takeoff', 0.1); } if (s0 < DROP - S.v * 0.28 && S.s >= DROP - S.v * 0.28) bk.play('takeoff', 0.1); }
-        if (lip != null || dropOff) { snd('whoosh', 0.35); S.air = true; S.y = this.rideY(s0); const slope = (this.rideY(s0) - this.rideY(s0 - 0.8)) / 0.8; S.vy = dropOff ? 2.6 : S.v * cl(slope, -0.2, 0.62) + 0.6; S.flight = dropOff ? 'drop' : 'jump'; S.trick = null; S.hop = false;
+        if (lip != null || dropOff) { snd('whoosh', 0.35); S.air = true; S.y = this.rideY(s0); const slope = (this.rideY(s0) - this.rideY(s0 - 0.8)) / 0.8; S.vy = dropOff ? 2.6 : S.v * cl(slope, -0.2, 0.62) + 0.6; S.flight = dropOff ? 'drop' : 'jump'; S.jumpI = lip != null ? JUMPS.indexOf(lip) : -1; S.trick = null; S.hop = false;
           if (lip != null && S.jumpPlan) { const P2 = S.jumpPlan; S.jumpPlan = null;
             if (P2.ok) { S.vy += 0.9; S.trick = { idx: P2.idx, t: 0, T: this.airtime(s0, S.y, S.v, S.vy), slowDone: false }; { const cn = TRICK_CLIPS[P2.idx], a = bk.acts[cn], dur = a ? a.getClip().duration : 1.2; bk.play(cn, 0.12, cl(dur / Math.max(0.5, S.trick.T + 0.15), 0.7, 1.6)); } E.pop(`${TRICKS[P2.idx]}!`, S.bike.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)), 'perfect'); }
             else { S.vy = 1.7; S.hop = true; S.v *= 0.8; bk.play('bush_land', 0.12); } }

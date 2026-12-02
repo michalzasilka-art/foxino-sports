@@ -1463,14 +1463,17 @@ export default {
     // a trick decided before the take-off waits in S.pend; one answered in the air goes straight in
     const giveTrick = (tr, oops, phase) => { if (S.phase === phase) { const f = S.air / S.airT; if (tr) S.airTr.push({ ...tr, f0: f + 0.02 }); if (oops) S.bOops = true; } else S.pend = { tr, oops }; };
     for (const F of FEAT) {
-      if (F.k === 'kick') {   // a kicker: the question on the run-in (slow motion up to the lip); a right word = a trick in the air; a miss = the trick, late, and a crash
-        await E.until(() => S.phase === 'line' && S.s >= F.s + F.len - Math.max(4, S.v) * 1.25);
+      if (F.k === 'kick') {   // a kicker: (2026-12-02, Michal: "ask the question once you jump, not before") the question right after the take-off, the air
+        // floating in slow motion while it is up (at most half the flight goes by); a right word = a trick in the rest of the air; a miss = a crash
+        await E.until(() => (S.phase === 'kair' && S.kick === F) || (S.phase === 'line' && S.s > F.s + F.len + 3));
         const igJ = F.look === 'igloo';   // (2026-12-01: the IGLOO JUMP: its cloud lower, under the dome; a miss = into the wall, see iglooBonk)
-        const c0 = E.combo; S.asking = true; const r = await ask(F.name, slowTo((F.s + F.len - S.s) / Math.max(3, S.v)), igJ ? over(F.s + F.len + 0.5, 3.0) : over(F.s + F.len + 3.5, (F.lip || 1) + 3.2)); S.asking = false; S.hit++; let due = 0;
-        if (r.ok) { const T = ladder(r), sc = score(r, T[5]); giveTrick({ T, f0: 0.1, f1: 0.95 }, false, 'kair'); due = sc.pts; trickCard(T[0], 0, false, ''); }
+        const left = S.phase === 'kair' ? (1 - S.air / S.airT) * S.airT : 0.3, toWall = igJ && S.gap ? Math.max(0.1, (S.gap.exit - 1.3 - S.s) / Math.max(3, S.v)) : 9;
+        const c0 = E.combo; S.asking = true; const r = await ask(F.name, slowTo(Math.min(left * 0.45, toWall * 0.5)), igJ ? over(F.s + F.len + 0.5, 3.0) : S.a.g.position.clone().add(new E.THREE.Vector3(0, 2.2, 6))); S.asking = false; S.hit++; let due = 0;
+        const inAir = S.phase === 'kair' && S.kick === F, f = inAir ? S.air / S.airT : 1;
+        if (r.ok) { const T = ladder(r), sc = score(r, T[5]); if (inAir) S.airTr.push({ T, f0: f + 0.02, f1: 0.95 }); due = sc.pts; trickCard(T[0], 0, false, ''); }
         else if (igJ) { S.igMiss = true; E.combo = 0; trickCard(r.timeout ? 'TOO SLOW!' : 'OUCH!', 0, true); }
-        else { giveTrick(S.a.isClip ? { T: failTrick(c0), f0: 0.1, f1: 0.995, fail: true } : null, true, 'kair'); trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
-        react(r); await E.until(() => S.phase === 'kair' && S.kick === F); await E.until(() => S.phase !== 'kair'); if (due) free(due);
+        else { if (inAir) { if (S.a.isClip) S.airTr.push({ T: failTrick(c0), f0: f + 0.02, f1: 0.995, fail: true }); S.bOops = true; } trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
+        react(r); await E.until(() => S.phase !== 'kair'); if (due) free(due);
       } else if (F.k === 'rail') {   // a rail or box: the question on it (sliding on in slow motion); a right word = a slide; a miss = a wobble, then off and down at the end
         // (S2: the question on the approach, in slow motion up to the hop, so the trick (its 270 or shifty on) is known before he gets on)
         await E.until(() => (S.phase === 'line' && S.s >= F.a - 1.4 - Math.max(4, S.v) * 1.25) || (S.phase === 'rail' && S.rail === F));
@@ -1481,21 +1484,22 @@ export default {
         react(r); await E.until(() => S.phase === 'rail' && S.rail === F); await E.until(() => S.phase !== 'rail'); if (due) free(due);
       } else if (F.k === 'pipe') {   // the U-ramp: a question while he rides up the wall to each of the 3 airs (slow motion, knees loading at the lip)
         for (let i = 0; i < HITS; i++) {
-          await E.until(() => (S.phase === 'cross' && S.pN === i && S.u >= (i === 0 ? 0.6 : 0.4)) || (S.phase === 'air' && S.pN > i));
-          const tKey = S.phase === 'cross' ? (1 - S.u) * (S.pr ? S.pr.Tc : 1.55) / (S.fall > 0 ? 0.55 : 1) : 0.3;
+          await E.until(() => S.phase === 'air' && S.pN > i);   /* (2026-12-02: the question once he is in the air, not on the wall) */
+          const tKey = S.phase === 'air' ? (1 - S.air / S.airT) * S.airT * 0.45 : 0.3;
           const c0 = E.combo; S.asking = true; const r = await ask(`HALFPIPE AIR ${i + 1}`, slowTo(tKey), null, 0, () => pipeQ());   /* (no camera lean in the U-ramp: it would push him down behind the answer buttons) */ S.asking = false; S.hit++;
           const T = r.ok ? ladder(r) : S.a.isClip ? failTrick(c0) : OOPS;
           if (r.ok) { const sc = score(r, T[5]); S.due = sc.pts; trickCard(T[0], 0, false, ''); } else { S.due = 0; trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
-          if (S.phase === 'air' && S.pN > i) { S.trick = T; S.tw0 = Math.min(0.8, S.air / S.airT); S.spin = 0; S.flip = 0; } else S.nextTrick = T;
+          if (S.phase === 'air' && S.pN === i + 1) { S.trick = T; S.tw0 = Math.min(0.8, S.air / S.airT); S.spin = 0; S.flip = 0; }   /* (landed already: no trick carried to the next air) */
           react(r);
-          await E.until(() => S.phase === 'air' && S.pN > i); await E.until(() => S.phase !== 'air'); if (S.due) free(S.due); S.due = 0;
+          await E.until(() => S.phase !== 'air' || S.pN > i + 1); if (S.due) free(S.due); S.due = 0;
           E.send({ p: Math.min(0.95, S.s / STOP_Z), v: `${S.pts}` });
         }
       } else if (F.k === 'big') {   // the BIG AIR: question 1 on the run-in (slow motion to the lip), question 2 at the top of the flight (a slow float)
-        await E.until(() => S.phase === 'line' && S.s >= BIG.s + BIG.len - Math.max(4, S.v) * 1.25); let due = 0, failed = false;
-        { const c0 = E.combo; S.asking = true; const r = await ask(`${BIG.name || 'BIG AIR'} 1`, slowTo((BIG.s + BIG.len - S.s) / Math.max(3, S.v)), over(BIG.s + BIG.len + 6, (BIG.lip || 2) + 5)); S.asking = false; S.hit++;
-          if (r.ok) { const T = ladder(r), sc = score(r, T[5]); giveTrick({ T, f0: 0.1, f1: 0.46 }, false, 'bair'); due += sc.pts; trickCard(T[0], 0, false, ''); }
-          else { failed = true; giveTrick(S.a.isClip ? { T: failTrick(c0), f0: 0.1, f1: 0.995, fail: true } : null, true, 'bair'); trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
+        await E.until(() => S.phase === 'bair' || (S.phase === 'line' && S.s > BIG.s + BIG.len + 3)); let due = 0, failed = false;   /* (2026-12-02: question 1 right after the take-off) */
+        { const c0 = E.combo; S.asking = true; const left = S.phase === 'bair' ? (1 - S.air / S.airT) * S.airT : 0.3; const r = await ask(`${BIG.name || 'BIG AIR'} 1`, slowTo(left * 0.28), S.a.g.position.clone().add(new E.THREE.Vector3(0, 2.5, 7))); S.asking = false; S.hit++;
+          const inAir = S.phase === 'bair', f = inAir ? S.air / S.airT : 1;
+          if (r.ok) { const T = ladder(r), sc = score(r, T[5]); if (inAir) S.airTr.push({ T, f0: f + 0.02, f1: Math.max(f + 0.12, 0.46) }); due += sc.pts; trickCard(T[0], 0, false, ''); }
+          else { failed = true; if (inAir) { if (S.a.isClip) S.airTr.push({ T: failTrick(c0), f0: f + 0.02, f1: 0.995, fail: true }); S.bOops = true; } trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
           react(r); }
         await E.until(() => S.phase !== 'line' || S.s > BIG.s + BIG.len + 1);
         if (!failed) { await E.until(() => S.phase !== 'bair' || S.air / S.airT >= 0.52);
@@ -1519,7 +1523,7 @@ export default {
   wipe(E) { if (S.fall > 0) return; const dr = S.a && S.a.dur; S.fall = dr ? Math.max(FALL, (S.fallBack && dr.wipeout_back ? dr.wipeout_back : dr.wipeout || FALL) - 0.1) : FALL; E.combo = 0; E.shake(0.55); E.spray.emit(S.a.g.position, 36, 0, 2.2, 2, 2.4); try { E.sfx.thud && E.sfx.thud(); } catch (e) {} },
   // takeoff from a kicker: a parabola from the lip down to the slope (heights over the slope line)
   takeoff(E, ph, K) { S.tc = null; S.phase = ph; S.air = 0; S.airT = K.T; S.airH = K.H; S.lip = K.lip; S.airN = (S.airN || 0) + 1; S.airTr = []; S.bOops = false; S.trick = null;
-    if (S.pend) { if (S.pend.tr) S.airTr.push(S.pend.tr); if (S.pend.oops) S.bOops = true; S.pend = null; } E.spray.emit(S.a.g.position, 16, 0, 3, 3, 1.6); },
+    if (S.pend) { if (S.pend.tr) S.airTr.push(S.pend.tr); if (S.pend.oops) S.bOops = true; S.pend = null; } S.ok8 = S.bOops ? 0.8 : 1; E.spray.emit(S.a.g.position, 16, 0, 3, 3, 1.6); },
   update(E, dt, rdt) {
     const a = S.a; if (!a) return; const t = E.T, { THREE } = E;
     let y = 0, roll = 0, pitch = 0, P, act = null;
@@ -1593,7 +1597,7 @@ export default {
     } else if (S.phase === 'kair' || S.phase === 'bair') {
       const f0 = S.air / S.airT, on = a.isClip && S.airTr.find((tr) => f0 > tr.f0 && f0 < tr.f1);
       S.air += dt * (on ? slowFor(on.f1 - on.f0) : 1); const f = Math.min(1, S.air / S.airT);   // (a trick on: the air in gentle slow motion)
-      S.d = E.damp(S.d, 0, 3, dt); y = S.lip * (1 - f) + 4 * S.airH * f * (1 - f) * (S.bOops ? 0.8 : 1); pitch = 0.6 * Math.atan((-S.lip + 4 * S.airH * (1 - 2 * f) * (S.bOops ? 0.8 : 1)) / Math.max(2, S.v * S.airT)) * (1 - ss5((f - 0.62) / 0.33));   // (N6: nose up off the lip, level over the top, flat to the slope for the landing)
+      S.d = E.damp(S.d, 0, 3, dt); S.ok8 = E.damp(S.ok8 ?? 1, S.bOops ? 0.8 : 1, 5, dt); y = S.lip * (1 - f) + 4 * S.airH * f * (1 - f) * S.ok8; pitch = 0.6 * Math.atan((-S.lip + 4 * S.airH * (1 - 2 * f) * S.ok8) / Math.max(2, S.v * S.airT)) * (1 - ss5((f - 0.62) / 0.33));   // (N6: nose up off the lip, level over the top, flat to the slope for the landing)
       S.spin = 0; S.flip = 0; S.cork = 0; S.tc = null;
       for (const tr of S.airTr) { const w = (f - tr.f0) / Math.max(0.05, tr.f1 - tr.f0), TT = a.isClip ? trickAt(tr.T, w, !!tr.fail) : null, k = TT ? TT.k : smoothStep(w);
         // (the latest trick that has started decides the clip; a trick done early in the big air goes back to the calm air pose, not spotting a landing)
