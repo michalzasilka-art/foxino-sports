@@ -27,7 +27,7 @@ addEventListener('message', (e) => {
   if (m.cast === 'ready') { castReady = true; castPost(playersMsg()); renderStart(); }
   else if (m.cast === 'pos' && H) { for (const [id, p] of m.list) if (P.has(id)) H.send(id, { type: 'pos', p, n: m.n }); }
   else if (m.cast === 'done') { phase = 'done'; $('endBtn').hidden = true; $('againBtn').hidden = false; $('ctl').classList.add('show');
-    if (H) for (const o of m.list) if (P.has(o.id)) H.send(o.id, { type: 'end', place: o.place, n: m.list.length, time: o.time, right: o.right, asked: o.asked, pts: o.pts, top: m.list.slice(0, 3).map((x) => x.name) }); }
+    if (H) for (const o of m.list) if (P.has(o.id)) H.send(o.id, { type: 'end', place: o.place, n: m.list.length, time: o.time, right: o.right, asked: o.asked, pts: o.pts, top: m.list.slice(0, 3).map((x) => x.name), list: m.list.map((x) => ({ id: x.id, name: x.name, rider: x.rider, pts: x.pts, time: x.time })) }); }
 });
 
 // ---------- the lobby ----------

@@ -1,6 +1,7 @@
 import { isMuted } from '/penalty/sound.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
+import { makePodiumMTB } from './podium-mtb.js?v=1';
 // MOUNTAIN BIKE (2026-12-01 night, B1 of 7; the plan: Obsidian Vault/Foxino/Game Making/Mountain Bike Plan.md, Michal's OK 22:28:
 // "you have all night work on the MTB game for foxino sports try to imply learning and beauty of nature make it that the answering to
 // questions ties up with the game something like snowboard or the paddling").
@@ -872,6 +873,7 @@ export default {
     buildSpine(THREE); S.cutSpots = cutSpots();
     S.keepClear = [];
     { const w = { x: 0, z: 0 }; wpos(-27.5, at(A_.DT, -27.5), w); S.keepClear.push({ x: w.x, z: w.z, r: 7 }); wpos(FIN, at(A_.DT, FIN), w); S.keepClear.push({ x: w.x, z: w.z, r: 6.5 }); wpos(-30, at(A_.DT, -30) + 7, w); S.keepClear.push({ x: w.x, z: w.z, r: 3 }); }
+    { const w = { x: 0, z: 0 }; wpos(FIN + 15, at(A_.DT, FIN + 15), w); S.keepClear.push({ x: w.x, z: w.z, r: 14 }); }   /* (2026-12-03: the podium scene and its grandstands stand here) */
     prog(10, 'Shaping the mountain…'); makeGround(E);
     prog(30, 'Raking the trail…'); makeRibbons(E);
     prog(45, 'Planting the forest…'); makeNature(E);
@@ -887,10 +889,10 @@ export default {
       S.racers.forEach((rc) => { rc.st.slot = rc.def.slot; }); } catch (e) { console.warn('rivals', e); S.racers = []; }
     raceUiBuild(E);
     if (CLS) { const me = document.getElementById('progMe'); if (me) me.style.backgroundImage = `url(ui/mtb/head-${MY_RIDER}.webp)`;
-      addEventListener('message', (e) => { if (e.source !== window.parent) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cls) return; if (m.cls === 'go') S.clsGo = true; else if (m.cls === 'pos') S.clsPos = { p: m.p, n: m.n }; }); }
-    if (CAST) { S.bike.root.visible = false; S.castX = { S, THREE, A_, at, wpos, lineY, ground, surf, forkW, forkAt, FORKS, JUMPS, JNAMES, ZONES, zoneAt, FIN, STOP, DROP, BW0, SC, LANE_W, ROLLERS, TRICKS, TRICK_CLIPS, ONCE, makeRider, RIDER_FILES, cl, sstep, zoneMood, sndTick, lifeTick, M: this }; }
+      addEventListener('message', (e) => { if (e.source !== window.parent) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cls) return; if (m.cls === 'go') S.clsGo = true; else if (m.cls === 'pos') S.clsPos = { p: m.p, n: m.n }; else if (m.cls === 'podium') this.clsPodium(E, m); }); }
+    if (CAST) { S.bike.root.visible = false; S.castX = { pod: S.pod, S, THREE, A_, at, wpos, lineY, ground, surf, forkW, forkAt, FORKS, JUMPS, JNAMES, ZONES, zoneAt, FIN, STOP, DROP, BW0, SC, LANE_W, ROLLERS, TRICKS, TRICK_CLIPS, ONCE, makeRider, RIDER_FILES, cl, sstep, zoneMood, sndTick, lifeTick, M: this }; }
     { const k = document.querySelector('#start .kicker'); if (k) k.textContent = 'FOXINO SPORTS'; document.body.classList.add('mtb'); const st = document.createElement('style'); st.textContent = 'body.mtb #startSub,body.mtb #bestLine{display:none}'; document.head.appendChild(st); }   /* (B6: the menu shows only the title, PLAY and the word picker) */
-    sndInit(); makePodium(E);
+    sndInit(); S.pod = makePodiumMTB({ THREE, at, A_, wpos, ground, lineY, FIN, makeRider, RIDER_FILES, headAt: (s2) => this.headAt(s2) });   /* (2026-12-03: the 3D podium scene: podium-mtb.js) */
     E.groundAt = (x, z) => { const q = toSD(x, z, S.hintS); return Math.max(ground(q.s, q.d), Math.abs(q.d - nearestLine(q.s, q.d)) < 3 ? surf(q.s, q.d) : -1e9); };
     E.drawDist = 460;
     this.reset(E);
@@ -911,12 +913,12 @@ export default {
         tricks: JUMPS.map(() => (rng() < d.trick ? Math.floor(rng() * 3) : -1)) }; rc.R.play('idle_start', 0); }); }
     S.raceToast = null; S.lookT = 0; S.spotted = new Set(); S.spot = null; S.look = null; if (spotEl) spotEl.classList.remove('show');
     if (S.animals) for (const id in S.animals) { const A = S.animals[id]; if (A.n.fork != null) A.on = false; } S.y = lineY(S.s, at(A_.DT, S.s)); S.hintS = S.s;
-    if (S.signs) S.signs.forEach((row) => row.forEach((sg) => this.paintSign(sg, '?'))); if (S.podium) S.podium.visible = false; S.podCam = null;
+    if (S.signs) S.signs.forEach((row) => row.forEach((sg) => this.paintSign(sg, '?'))); if (S.pod) S.pod.hide();
     if (S.forkDress) S.forkDress.forEach((row) => row.forEach((d) => { d.rocks.visible = false; d.mud.visible = false; }));
     if (E.slow != null) E.slow = 1; this.place(E, 0); if (E.cine) E.cine(false); E.snapCam(); },
   menu() { S.phase = 'menu'; },
   // the teacher's whiteboard (?cast=1): the broadcast (mtbcast.js) takes over the riders, the camera and the screen
-  async cast(E) { const m = await import('./mtbcast.js?v=1'); S.cast = m.default; await S.cast.start(E, S.castX); },
+  async cast(E) { const m = await import('./mtbcast.js?v=2'); S.cast = m.default; await S.cast.start(E, S.castX); },
   async run(E) {
     this.reset(E); S.phase = 'start'; E.snapCam();
     if (CLS) { try { window.parent.postMessage({ cls: 'ready' }, '*'); } catch (e) {} await E.until(() => S.clsGo); }   /* (the class race: every phone starts when the teacher presses START) */
@@ -931,8 +933,7 @@ export default {
     await E.until(() => S.v < 0.2); await E.wait(1.2);
     if (CLS) { E.cine(false); E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${E.fmtTime(S.finT)} s` }); return; }   /* (the class race: the board is on the teacher's screen) */
     { const fr = (S.racers || []).find((rc) => rc.friend); if (fr && !(E.friend && E.friend.fin)) { E.banner(`WAITING FOR ${fr.name.toUpperCase()}…`, 'they are still riding', 2600); const t0 = performance.now(); await E.until(() => (E.friend && E.friend.fin) || performance.now() - t0 > 25000); } }   /* (2 players: the podium and the board wait for the friend's real time) */
-    await this.podiumShow(E); E.cine(false);
-    const res = await this.results(E);
+    const res = await this.podiumShow(E); E.cine(false);
     E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${res.place}${ORD[res.place - 1]} of ${res.n} · ${E.fmtTime(S.finT)} s` });
   },
   // the points (the Snowboard's rule): 100 for a right word, + 50 for every right word before it in a row (up to 9), + up to 40 for a quick answer
@@ -1066,7 +1067,7 @@ export default {
     this.riderAnim(E, dt, grade0); bk.mixer.update(dt); this.raceTick(E, dt, rdt);
     S.dust && S.dust.update(rdt);
     if (S.fallFoot && Math.random() < rdt * 22 && E.camera.position.distanceTo(S.fallFoot) < 140) S.dust.emit(S.fallFoot, 1, (Math.random() - 0.5) * 1.5, 0.9, (Math.random() - 0.5) * 1.5, 1.6, 0.55, 1);
-    zoneMood(E, rdt); sndTick(E, dt, rdt);
+    zoneMood(E, rdt); sndTick(E, dt, rdt); if (S.pod && S.pod.on) S.pod.update(E, rdt);
     this.lod(E); animalLife(E, t, dt); lifeTick(E, t, rdt); spotCheck(E, rdt); if (S.look) S.look.t -= rdt;
     E.hud(String(S.pts), S.phase === 'menu' || S.phase === 'start' ? 'MOUNTAIN BIKE' : `${ZONES[zoneAt(S.s)].name} · ${E.fmtTime(S.phase === 'done' ? S.finT : S.time)}`);
     E.progress(cl((S.s + 2) / (FIN + 2), 0, 1));
@@ -1090,15 +1091,23 @@ export default {
     if (want !== cur && (R2.curT > 0.3 || ONCE.has(cur))) R2.play(want, 0.2, want === 'pedal' ? R2.acts.pedal.timeScale : 1);
   },
   // ---------- B6: the podium (the bike park, beside the trail): 1st on top cheering, 2nd and 3rd standing; an orbit round the winner ----------
+  // (2026-12-03) the 3D podium scene (podium-mtb.js): everybody on the log podium by the finish, names and scores on wooden boards, then NEXT
   async podiumShow(E) {
-    if (!S.podium || !S.racers) return; const order = this.finalOrder(E), w = { x: 0, z: 0 }, s2 = FIN + 24, dl = at(A_.DT, s2) + 9.5; wpos(s2, dl, w);
-    const fwd = MOD_.headAt(s2), face = fwd - Math.PI / 2, side = new THREE.Vector3(Math.cos(face), 0, -Math.sin(face)), base = new THREE.Vector3(w.x, ground(s2, dl), w.z);   /* (the blocks' own x axis; their numbers face back towards the trail) */
-    S.podium.position.copy(base); S.podium.rotation.y = face; S.podium.visible = true; S.phase = 'podium';
-    const SPOT = [[0, 1.0], [-1.8, 0.7], [1.8, 0.45], [3.5, 0]];   // (1st in the middle on top, 2nd left, 3rd right, 4th on the grass)
-    order.forEach((o, i) => { const R2 = o.me ? S.bike : o.rc.R, [x, h] = SPOT[i]; R2.root.visible = true; R2.root.position.copy(base).addScaledVector(side, -x).add(new THREE.Vector3(0, h, 0)); R2.root.rotation.set(0, face, 0); R2.spin(0, 0); R2.play(i === 0 ? 'cheer' : i < 3 ? 'idle_start' : 'stand', 0.3); });
-    S.podCam = { at: base.clone().add(new THREE.Vector3(0, 1.0, 0)), r: innerWidth < innerHeight ? 7.5 : 6.2, h: 1.9, a0: face - 0.5 - S.uT.value * 0.32 }; E.snapCam(); S.lodK = Math.min(S.lodK, 0.45);
-    const win = order[0], nm = win.me ? 'Foxino' : win.rc.name; E.banner(`${nm.toUpperCase()} WINS!`, win.me ? 'well done!' : '', 2400); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) {}
-    await E.wait(4.2);
+    const order = this.finalOrder(E), f = E.friend || {}, me = order.findIndex((o) => o.me) + 1; if (!S.pod) return { place: me, n: order.length };
+    const myName = (QS.get('name') || '').slice(0, 12) || 'You';
+    const list = order.map((o) => (o.me ? { name: myName, rider: 'fox', score: `${S.pts} pts`, sub: `${E.right}/${E.asked} right`, me: true, R: S.bike }
+      : { name: o.rc.name, rider: o.rc.def.head, score: o.rc.friend ? `${f.pts ?? '–'} pts` : '', sub: `${o.fin ? '' : '~'}${E.fmtTime(o.t)} s`, R: o.rc.R }));
+    S.phase = 'podium'; S.lodK = Math.min(S.lodK, 0.45); await S.pod.show(E, list);
+    const win = order[0]; E.banner(`${(win.me ? myName : win.rc.name).toUpperCase()} WIN${win.me && myName === 'You' ? '' : 'S'}!`, '', 2400); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) {}
+    await S.pod.next(E, /[?&]bot=/.test(location.search) || window.__mtbAuto ? 6000 : 30000);
+    return { place: me, n: order.length };
+  },
+  // a student's phone in a class race: the whole class's podium, sent by the teacher's screen when the race is over
+  async clsPodium(E, m) {
+    if (!S.pod || !Array.isArray(m.list)) return; const fmt = (t) => (t == null ? '' : `${E.fmtTime(t)} s`);
+    const list = m.list.map((o) => ({ name: o.name, rider: RIDER_FILES[o.rider] ? o.rider : 'fox', score: `${o.pts} pts`, sub: fmt(o.time), me: o.id === m.me, R: o.id === m.me ? S.bike : null }));
+    document.getElementById('end').classList.add('hidden'); document.getElementById('hud').classList.add('hidden'); S.phase = 'podium'; S.lodK = Math.min(S.lodK || 0.45, 0.45); await S.pod.show(E, list, { hold: 4 });
+    const w = list[0]; if (w) E.banner(`${String(w.name).toUpperCase()} WINS!`, 'the class race', 2600);
   },
   // ---------- B5: the race ----------
   // each rival rides the same trail by the same rules as Foxino (speed from the slope, lanes, jumps, landings) with its own pace; frozen while a
@@ -1208,8 +1217,8 @@ export default {
     const bk = S.bike, P = bk.root.position.clone(), yaw = S.yaw, fw = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), pr = innerWidth < innerHeight; S.shotT += rdt;
     let pos, look, k = 5, fov = 60;
     const test = /[?&]mtbcam=(\w+)/.exec(location.search);
-    if (S.phase === 'podium' && S.podCam) { const c = S.podCam, a = c.a0 + S.uT.value * 0.32; pos = c.at.clone().add(new THREE.Vector3(Math.sin(a) * c.r, c.h, Math.cos(a) * c.r)); look = c.at.clone().add(new THREE.Vector3(0, 1.3, 0)); k = 4; fov = innerWidth < innerHeight ? 62 : 48; }   /* (B6: the orbit round the winner on the podium) */
-    else if (S.phase === 'menu' || S.phase === 'start') {   // the start: in front of him on the platform, the lift hut behind, looking back up the ramp
+    if (S.phase === 'podium' && S.pod && S.pod.on) { S.pod.camera(E); return; }   /* (the podium scene has its own camera) */
+    if (S.phase === 'menu' || S.phase === 'start') {   // the start: in front of him on the platform, the lift hut behind, looking back up the ramp
       const C0 = { x: 0, z: 0 }; wpos(-14, at(A_.DT, -14), C0); const Cv = new THREE.Vector3(C0.x, lineY(-14, at(A_.DT, -14)), C0.z), rt = new THREE.Vector3(-fw.z, 0, fw.x); const far = pr ? Math.max(5.6, 2.75 / Math.tan(Math.atan(Math.tan(32 * Math.PI / 180) * innerWidth / innerHeight))) : 5.6; pos = Cv.clone().addScaledVector(fw, far).add(new THREE.Vector3(0, pr ? 1.75 : 1.6, 0)).addScaledVector(rt, 0); look = Cv.clone().add(new THREE.Vector3(0, pr ? 1.15 : 1.0, 0)).addScaledVector(fw, -3);   /* (B6: closer and lower: the four riders twice as big) */   /* (a phone: far enough back that all four riders fit) */ k = 3; fov = 56;
     } else {
       // the director's cuts (one each, fixed trackside cameras); the rest of the time the close chase camera

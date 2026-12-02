@@ -40,7 +40,9 @@ async function join() {
   G.on('packs', (m) => { if (!started) setPacks(m.packs); });
   G.on('n', (m) => setN(m.n || 1));
   G.on('pos', (m) => { place = { p: m.p, n: m.n }; post({ cls: 'pos', p: m.p, n: m.n }); if (finished) renderDone(); });
-  G.on('end', (m) => { place = { p: m.place, n: m.n }; finished = true; renderDone(m); show('done'); $('game').hidden = true; });
+  // (2026-12-03) the race is over: the whole class's 3D podium plays in the race frame (when this phone's rider got home; else the plain result page)
+  G.on('end', (m) => { place = { p: m.place, n: m.n }; const home = finished; finished = true; renderDone(m);
+    if (home && started && Array.isArray(m.list)) { for (const s of ['join', 'wait', 'done']) $(s).hidden = true; $('game').hidden = false; post({ cls: 'podium', list: m.list, me: pid }); } else { show('done'); $('game').hidden = true; } });
   G.on('again', (m) => { started = false; finished = false; wantGo = false; place = null; show('wait'); $('game').hidden = true; setPacks(m.packs, true); });
   G.onLost(() => { if (finished) return; G = null; $('game').hidden = true; started = false; show('join'); $('err').textContent = 'The connection dropped. Join again.'; if (tries++ < 3) setTimeout(join, 1500); });
   setPacks(first.packs, true);

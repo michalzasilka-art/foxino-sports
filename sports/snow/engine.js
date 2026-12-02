@@ -634,6 +634,10 @@ E.finish = async ({ score, shown, unit, better = 'high', line = '' }) => {
   const isBest = best == null || (better === 'high' ? score > best : score < best);
   if (isBest) store.set(key, score);
   E.send({ done: true, score, v: shown, medal });
+  // (2026-12-02, Prompt Queue podium cards) a sport may end with its own 3D podium scene: MOD.podium(E, result) builds it, runs its camera move
+  // and celebrations, and resolves once it has held long enough to read; then the lobby (LIST) or the end screen as before. A podium that fails
+  // is skipped; ?podium=0 turns them off (tests).
+  if (MOD && MOD.podium && !/[?&]podium=0/.test(location.search)) { try { await MOD.podium(E, { score, shown, unit, better, medal, isBest, line }); } catch (e) { console.warn("podium", e); } }
   if (LIST && window.parent !== window) window.parent.postMessage({ fsnow: 'finished', sport: SPORT, score, shown, unit, better, medal, right: E.right, asked: E.asked }, '*');
   await E.wait(LIST ? 2.2 : 1.6);
   if (LIST) return;
@@ -715,7 +719,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 136, skijump: 16, sled: 3, biathlon: 3, paddling: 44, mtb: 20 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 136, skijump: 16, sled: 3, biathlon: 3, paddling: 44, mtb: 21 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};

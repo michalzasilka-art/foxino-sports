@@ -32,7 +32,7 @@ async function start(e, x) {
   const nf = Math.min(20, +(new URLSearchParams(location.search).get('fake') || 0));
   if (nf > 0) startFake(nf);
   post({ cast: 'ready' });
-  window.CAST = { R, PH, shot: () => shot, order, results };
+  window.CAST = { R, PH, shot: () => shot, order, results, end: endRace };
 }
 
 function onMsg(m) {
@@ -109,25 +109,17 @@ function results() {
 }
 function endRace() {
   if (PH.phase === 'podium' || PH.phase === 'results' || PH.phase === 'grid') return;
-  PH.phase = 'podium'; PH.endW = now(); const L = order().filter((r) => r.R && !r.gone).slice(0, 3);
-  // the podium in the bike park: 1st on top cheering, 2nd and 3rd beside
-  const s2 = X.FIN + 24, dl = X.at(X.A_.DT, s2) + 9.5, w = { x: 0, z: 0 }; X.wpos(s2, dl, w);
-  const fwd = M.headAt(s2), face = fwd - Math.PI / 2, side = new THREE.Vector3(Math.cos(face), 0, -Math.sin(face)), base = new THREE.Vector3(w.x, X.ground(s2, dl), w.z);
-  if (S.podium) { S.podium.position.copy(base); S.podium.rotation.y = face; S.podium.visible = true; }
-  const SPOT = [[0, 1.0], [-1.8, 0.7], [1.8, 0.45]];
-  L.forEach((r, i) => { const [x, h] = SPOT[i]; r.onPodium = true; r.R.root.visible = true; r.R.root.position.copy(base).addScaledVector(side, -x).add(new THREE.Vector3(0, h, 0)); r.R.root.rotation.set(0, face, 0); r.R.spin(0, 0); r.R.play(i === 0 ? 'cheer' : 'idle_start', 0.3); });
-  PH.pod = { at: base.clone().add(new THREE.Vector3(0, 1.0, 0)), a0: face - 0.5 };
-  if (L[0]) { E.banner(`${L[0].name} WINS!`, 'the class race', 3000); setLower(L[0], 'WINS THE RACE!'); }
-  E.snapCam(); M.lod(E, PH.pod.at);
+  PH.phase = 'podium'; PH.endW = now(); const res = results(), pod = S.pod;
+  // (2026-12-03) the 3D podium scene (podium-mtb.js): the top three on the log podium as 3D riders, everyone else behind them with their boards
+  const list = res.map((o) => { const r = R.get(o.id); return { name: o.name, rider: o.rider, score: `${o.pts} pts`, sub: o.time != null ? fmt(o.time) : o.gone ? 'out' : '', R: r && r.R ? r.R : null, id: o.id }; }).filter((e) => e.R);
+  for (const r of R.values()) r.onPodium = false; list.slice(0, list.length <= 4 ? 4 : 3).forEach((e) => { R.get(e.id).onPodium = true; });
+  setLower(null, ''); ui.el.classList.add('pod');
+  pod.show(E, list).then(() => { if (list[0]) E.banner(`${list[0].name} WINS!`, 'the class race', 3000); }).catch((e) => console.warn('podium', e));
   setTimeout(showResults, 6500);
 }
-function showResults() {
-  if (PH.phase !== 'podium') return; PH.phase = 'results'; const list = results(); post({ cast: 'done', list });
-  const el = ui.res; el.innerHTML = `<div class="bcResIn"><h2>RACE RESULTS</h2><ol>${list.map((o) => `<li class="${o.place === 1 ? 'p1' : ''}${o.gone ? ' out' : ''}"><b>${o.place}</b><i style="background-image:url(ui/mtb/${HEADS[o.rider]}.webp)"></i><span>${esc(o.name)}</span><em>${o.right}/${o.asked || 12} right</em><u>${o.pts} pts</u><s>${o.time != null ? fmt(o.time) : o.gone ? 'OUT' : 'DNF'}</s></li>`).join('')}</ol></div>`;
-  el.classList.add('on');
-}
+function showResults() { if (PH.phase !== 'podium') return; PH.phase = 'results'; post({ cast: 'done', list: results() }); }   // (the phones show the same podium)
 function again() {
-  ui.res.classList.remove('on'); if (S.podium) S.podium.visible = false; PH.phase = 'grid'; PH.doneSent = false; shot = null;
+  if (S.pod) S.pod.hide(); ui.el.classList.remove('pod'); PH.phase = 'grid'; PH.doneSent = false; shot = null;
   for (const r of R.values()) { Object.assign(r, { net: null, fin: false, finW: 0, right: 0, asked: 0, streak: 0, pts: 0, ev: null, pass: [], passI: 0, onPodium: false, place: 0 }); r.st.off = 0; }
   if (fake) fake.reset();
   for (const r of [...R.values()]) if (r.gone) removeRider(r);
@@ -153,6 +145,7 @@ function update(e, dt, rdt) {
     const c = full && r === fr && r.cd < 25; if (r.cast !== c) { r.cast = c; r.R.sc.traverse((o) => { if (o.isMesh) o.castShadow = c && o.isSkinnedMesh; }); }
     if (full) r.R.mixer.update(rdt); }
   for (const r of list) if (r.gone && !r.onPodium) r.R.root.visible = false;
+  if (PH.phase === 'podium' || PH.phase === 'results') { for (const r of list) if (!r.onPodium) r.R.root.visible = false; if (S.pod) S.pod.update(E, rdt); }
   X.zoneMood(E, rdt); X.sndTick(E, dt, rdt); S.dust && S.dust.update(rdt); M.lod(E); X.lifeTick(E, S.uT.value, rdt);
   tags(list, fr); towerTick(t, rdt); mapTick(fr); lowerTick(t);
   // the standings for the phones, once a second
@@ -228,8 +221,7 @@ function gridCam() {
   E.cam(pos, look, 3, 54); E.focusAt = base; E.focus = 7;
   if (ui.cam.textContent !== 'GRID CAM') { ui.cam.textContent = 'GRID CAM'; setLower(null, ''); }
 }
-function podiumCam() { const c = PH.pod; if (!c) return; const a = c.a0 + S.uT.value * 0.3, r = 6.4; E.cam(c.at.clone().add(V.set(Math.sin(a) * r, 1.9, Math.cos(a) * r)), c.at.clone().add(V2.set(0, 1.3, 0)), 4, 48); E.focusAt = c.at; E.focus = r;
-  if (ui.cam.textContent !== 'PODIUM CAM') ui.cam.textContent = 'PODIUM CAM'; }
+function podiumCam() { if (S.pod && S.pod.on) S.pod.camera(E); if (ui.cam.textContent !== 'PODIUM CAM') ui.cam.textContent = 'PODIUM CAM'; }
 
 // ---------- the screen: the tower, the lower third, the camera tag, the trail map, the name tags ----------
 const CSS = `
@@ -258,6 +250,7 @@ const CSS = `
 .bcCam{position:absolute;right:2.2vw;bottom:3vh;display:flex;align-items:stretch;font-size:clamp(16px,1.8vw,30px);border-radius:.45em;overflow:hidden;box-shadow:0 0 0 3px rgba(255,200,58,.85),0 6px 18px rgba(0,0,0,.35)}
 .bcCam b{background:#e5232f;padding:.15em .55em;font-style:italic}.bcCam span{background:var(--navy);padding:.15em .7em;letter-spacing:.4px}.bcCam.flip span{animation:bcPop .35s}
 .bcTag{position:fixed;left:0;top:0;z-index:19;pointer-events:none;font:400 15px/1 'Lilita One',sans-serif;color:#fff;padding:3px 8px 4px;border-radius:99px;background:rgba(16,20,46,.78);box-shadow:inset 0 0 0 2px var(--c);transform:translate(-50%,-100%);white-space:nowrap;display:none}
+.bc.pod .bcTower,.bc.pod .bcMap{display:none}
 .bcRes{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(8,10,28,.55);pointer-events:none}
 .bcRes.on{display:flex;animation:bcFade .5s}@keyframes bcFade{0%{opacity:0}}
 .bcResIn{background:var(--navy,rgba(16,20,46,.92));border-radius:22px;padding:18px 26px 22px;box-shadow:0 0 0 4px #ffc83a,0 20px 60px rgba(0,0,0,.5);max-height:88vh;overflow:auto;min-width:min(720px,90vw)}
