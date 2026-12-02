@@ -32,6 +32,12 @@ import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 // The trail is described in SPINE coordinates: s = metres along a gentle centre line (the spine), d = metres to its right. The trail itself
 // wiggles round the spine (dT(s)), so the ground can be one smooth strip along the spine without folding.
 
+// (2026-12-02, Michal through the Prompt Queue: "MTB: a new multiplayer version with a student side and a teacher side, up to 20 players")
+// ?cls=1 (a student's phone in /sports/mtbclass/): the same race, no computer rivals, the rider the student picked, the place in the class from
+// the teacher's screen, the start when the teacher presses START. ?cast=1 (the teacher's whiteboard): mtbcast.js draws every phone's rider.
+const QS = new URLSearchParams(location.search), CLS = QS.get('cls') === '1' && window.parent !== window, CAST = QS.get('cast') === '1';
+const RIDER_FILES = { fox: 'foxino-ride', rob: 'rob-ride', bear: 'bear-ride', hare: 'hare-ride' };
+const MY_RIDER = RIDER_FILES[QS.get('rider')] ? QS.get('rider') : 'fox';
 const S0 = -60, STEP = 0.5;
 const SC = 565;                                     // the creek crosses the trail here (the wooden bridge)
 const JUMPS = [175, 330, 452, 612, 748];            // the 5 tabletops (the lip starts here)
@@ -603,8 +609,17 @@ const RACE_CSS = `.mtbPos{position:fixed;right:calc(12px + var(--safe-r,0px));to
 @media (max-height:520px){.mtbRes .bk{padding:8px 12px 10px}.mtbRes h3{font-size:22px}.mtbRes .sub{margin:2px 0 4px}.mtbRes .rows{gap:3px;margin:3px 0 4px}.mtbRes li{padding:3px 10px}.mtbRes li i{width:26px;height:26px}.mtbRes li b{font-size:16px}.mtbRes li span{font-size:15px}.mtbRes .stars{font-size:24px}.mtbRes .go{margin-top:4px;padding:7px 22px;font-size:16px}}`;   // (0.98 m tall in the file; Foxino rides at his usual size)
 const ONCE = new Set(['takeoff', 'land', 'trick_tabletop', 'trick_nohander', 'trick_superman', 'trick_360', 'trick_backflip', 'wobble', 'bush_land', 'cheer', 'spot_left', 'spot_right', 'look_back']);
 const TRICK_CLIPS = ['trick_tabletop', 'trick_nohander', 'trick_superman', 'trick_360', 'trick_backflip', 'trick_superman'];   // (streak 6+: the superman with a spin in code)
+// each ride file is loaded once; every rider is a copy of it (its own bones, the same meshes and textures: 20 riders cost no more texture memory than 4)
+const GLB = new Map();
+function rideGLB(file) { if (!GLB.has(file)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(file, L.loadAsync(`models/mtb/${file}.glb?v=1`)); } return GLB.get(file); }
+function cloneSkinned(src) {
+  const out = src.clone(true), from = new Map(), to = new Map();
+  (function par(a, b) { from.set(b, a); to.set(a, b); for (let i = 0; i < a.children.length; i++) par(a.children[i], b.children[i]); })(src, out);
+  out.traverse((n) => { if (!n.isSkinnedMesh) return; const o = from.get(n); n.skeleton = o.skeleton.clone(); n.bindMatrix.copy(o.bindMatrix); n.skeleton.bones = o.skeleton.bones.map((b) => to.get(b)); n.bind(n.skeleton, n.bindMatrix); });
+  return out;
+}
 async function makeRider(E, file, { cast = true } = {}) {
-  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = await L.loadAsync(`models/mtb/${file}.glb?v=1`), sc = g.scene; sc.scale.setScalar(RIDER_K);
+  const g = await rideGLB(file), sc = cloneSkinned(g.scene); sc.scale.setScalar(RIDER_K);
   sc.traverse((o) => { if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!cast || !o.isSkinnedMesh) o.userData.noCast = true;   /* (B6: only the rider's body casts; the bike's shadow is left out for the 100k budget) */ o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; const m = o.material; if (m) { m.envMapIntensity = 0.7; if (m.map) m.map.colorSpace = THREE.SRGBColorSpace; } } });
   const root = new THREE.Group(); root.add(sc); E.scene.add(root);
   const n = (nm) => sc.getObjectByName(nm), bikeN = n('mtb_bike'), bs = bikeN ? bikeN.scale.x : 0.8, fork = n('fork_bars');
@@ -844,12 +859,15 @@ export default {
     // Book (makeAnimals, spotCheck and showBook stay in the file, unused; S.animals stays empty so every animal step does nothing)
     prog(70, 'Growing the ferns…'); makeLife(E);
     if (!document.getElementById('mtbCss')) { const st = document.createElement('style'); st.id = 'mtbCss'; st.textContent = MTB_CSS; document.head.appendChild(st); }
-    prog(78, 'Pumping up the tyres…'); S.bike = await makeRider(E, 'foxino-ride', { cast: true });
-    try { const party = /[?&]party=1/.test(location.search) && window.parent !== window, fname = (new URLSearchParams(location.search).get('fname') || 'Friend').slice(0, 12);
+    prog(78, 'Pumping up the tyres…'); S.bike = await makeRider(E, CLS ? RIDER_FILES[MY_RIDER] : 'foxino-ride', { cast: !CAST });
+    if (CLS || CAST) S.racers = []; else try { const party = /[?&]party=1/.test(location.search) && window.parent !== window, fname = (new URLSearchParams(location.search).get('fname') || 'Friend').slice(0, 12);
       const Rs = await Promise.all(RIVALS.map((d) => makeRider(E, d.file, { cast: false })));
       S.racers = RIVALS.map((d, i) => ({ i, def: d, R: Rs[i], name: party && d.head === 'hare' ? fname : d.name, friend: party && d.head === 'hare', st: { s: -14, slot: d.slot, lane: 1, off: 0 } }));
       S.racers.forEach((rc) => { rc.st.slot = rc.def.slot; }); } catch (e) { console.warn('rivals', e); S.racers = []; }
     raceUiBuild(E);
+    if (CLS) { const me = document.getElementById('progMe'); if (me) me.style.backgroundImage = `url(ui/mtb/head-${MY_RIDER}.webp)`;
+      addEventListener('message', (e) => { if (e.source !== window.parent) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cls) return; if (m.cls === 'go') S.clsGo = true; else if (m.cls === 'pos') S.clsPos = { p: m.p, n: m.n }; }); }
+    if (CAST) { S.bike.root.visible = false; S.castX = { S, THREE, A_, at, wpos, lineY, ground, surf, forkW, forkAt, FORKS, JUMPS, JNAMES, ZONES, zoneAt, FIN, STOP, DROP, BW0, SC, LANE_W, ROLLERS, TRICKS, TRICK_CLIPS, ONCE, makeRider, RIDER_FILES, cl, sstep, zoneMood, sndTick, lifeTick, M: this }; }
     { const k = document.querySelector('#start .kicker'); if (k) k.textContent = 'FOXINO SPORTS'; document.body.classList.add('mtb'); const st = document.createElement('style'); st.textContent = 'body.mtb #startSub,body.mtb #bestLine{display:none}'; document.head.appendChild(st); }   /* (B6: the menu shows only the title, PLAY and the word picker) */
     sndInit(); makePodium(E);
     E.groundAt = (x, z) => { const q = toSD(x, z, S.hintS); return Math.max(ground(q.s, q.d), Math.abs(q.d - nearestLine(q.s, q.d)) < 3 ? surf(q.s, q.d) : -1e9); };
@@ -876,8 +894,11 @@ export default {
     if (S.forkDress) S.forkDress.forEach((row) => row.forEach((d) => { d.rocks.visible = false; d.mud.visible = false; }));
     if (E.slow != null) E.slow = 1; this.place(E, 0); if (E.cine) E.cine(false); E.snapCam(); },
   menu() { S.phase = 'menu'; },
+  // the teacher's whiteboard (?cast=1): the broadcast (mtbcast.js) takes over the riders, the camera and the screen
+  async cast(E) { const m = await import('./mtbcast.js?v=1'); S.cast = m.default; await S.cast.start(E, S.castX); },
   async run(E) {
     this.reset(E); S.phase = 'start'; E.snapCam();
+    if (CLS) { try { window.parent.postMessage({ cls: 'ready' }, '*'); } catch (e) {} await E.until(() => S.clsGo); }   /* (the class race: every phone starts when the teacher presses START) */
     E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
     E.banner('GO!', 'TAP THE RIGHT WORDS!', 1100); S.phase = 'ride'; S.shotT = 0; E.snapCam();
     // the questions in the order he meets them: 6 forks, 5 jumps, then the big drop
@@ -887,6 +908,7 @@ export default {
     await E.until(() => S.fin);
     E.banner('FINISH!', `${S.pts} points`, 2000); E.cine(true); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) {}
     await E.until(() => S.v < 0.2); await E.wait(1.2);
+    if (CLS) { E.cine(false); E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${E.fmtTime(S.finT)} s` }); return; }   /* (the class race: the board is on the teacher's screen) */
     { const fr = (S.racers || []).find((rc) => rc.friend); if (fr && !(E.friend && E.friend.fin)) { E.banner(`WAITING FOR ${fr.name.toUpperCase()}…`, 'they are still riding', 2600); const t0 = performance.now(); await E.until(() => (E.friend && E.friend.fin) || performance.now() - t0 > 25000); } }   /* (2 players: the podium and the board wait for the friend's real time) */
     await this.podiumShow(E); E.cine(false);
     const res = await this.results(E);
@@ -961,7 +983,7 @@ export default {
   lineD(s) { const fw = forkW(s), dt = at(A_.DT, s) + START_SLOT.fox * (1 - sstep(-6, 22, s)); return fw > 0.0005 ? dt + (S.lane - 1) * LANE_W * fw : dt; },
   rideY(s) { if (s > BW0 && s < DROP) return lineY(s, this.lineD(s)); return lineY(s, this.lineD(s)); },
   update(E, dt, rdt) {
-    if (!S.bike) return; const bk = S.bike, t = E.T; S.uT.value = t; let grade0 = 0;
+    if (!S.bike) return; if (CAST) { S.uT.value = E.T; if (S.cast) S.cast.update(E, dt, rdt); return; } const bk = S.bike, t = E.T; S.uT.value = t; let grade0 = 0;
     // riding: the speed from the slope (faster on steep parts, pedalling on the flats); the lane's surface slows him (rocks, mud)
     if (S.phase === 'ride' || S.phase === 'done') {
       if (S.phase === 'ride' && !S.asking) S.time += dt;
@@ -1027,7 +1049,7 @@ export default {
     this.lod(E); animalLife(E, t, dt); lifeTick(E, t, rdt); spotCheck(E, rdt); if (S.look) S.look.t -= rdt;
     E.hud(String(S.pts), S.phase === 'menu' || S.phase === 'start' ? 'MOUNTAIN BIKE' : `${ZONES[zoneAt(S.s)].name} · ${E.fmtTime(S.phase === 'done' ? S.finT : S.time)}`);
     E.progress(cl((S.s + 2) / (FIN + 2), 0, 1));
-    if (S.phase === 'ride' || S.phase === 'done') E.send({ p: cl(S.s / FIN, 0, 1), v: `${S.pts}`, s: S.s, vv: S.v, lane: S.lane, air: S.air, y: S.y, clip: bk.cur, fin: S.fin, finT: S.finT, t: S.time, ask: S.asking, right: E.right, pts: S.pts });
+    if (S.phase === 'ride' || S.phase === 'done') E.send({ p: cl(S.s / FIN, 0, 1), v: `${S.pts}`, s: S.s, vv: S.v, lane: S.lane, air: S.air, y: S.y, clip: bk.cur, fin: S.fin, finT: S.finT, t: S.time, ask: S.asking, right: E.right, pts: S.pts, vy: S.vy, asked: E.asked, streak: E.combo, kind: S.laneKind, rider: MY_RIDER });
     this.camera(E, rdt);
   },
   // the rider's clip: one-shots (take-off, tricks, landings, wobbles, spotting, the cheer) play out; otherwise the riding state, with hysteresis and a
@@ -1062,6 +1084,7 @@ export default {
   // question is up (the ride clock stops then too); passing with a soft sideways step; only the nearest one casts a shadow. In a party the friend
   // rides as Holly, placed from their own phone's state.
   raceTick(E, dt, rdt) {
+    if (CLS) { this.raceUi(E, rdt); return; }
     if (!S.racers || !S.racers.length) return; if (S.phase === 'podium') { for (const rc of S.racers) rc.R.mixer.update(dt); return; } const hold = S.asking, P = S.bike.root.position, w = { x: 0, z: 0 }, w2 = { x: 0, z: 0 };
     if ((S.phase === 'ride' || S.phase === 'done') && !hold) S.clock += dt;
     let nearest = null, nd = 1e9;
@@ -1119,8 +1142,8 @@ export default {
   },
   // the race on screen: the place pill, the heads on the progress bar, the look back, the overtakes
   raceUi(E, rdt) {
-    if (!S.posEl) return; const racing = S.phase === 'ride' || S.phase === 'done', order = this.order(), me = order.findIndex((o) => o.me) + 1;
-    const txt = racing ? `<b>${me}${ORD[me - 1]}</b><small>of ${order.length}</small>` : ''; if (S.posEl._t !== txt) { S.posEl._t = txt; S.posEl.innerHTML = txt; S.posEl.classList.toggle('on', !!txt); if (racing && S.posLast && S.posLast !== me) { S.posEl.classList.remove('bump'); void S.posEl.offsetWidth; S.posEl.classList.add('bump'); } S.posLast = me; }
+    if (!S.posEl) return; const racing = S.phase === 'ride' || S.phase === 'done', order = this.order(), me = CLS ? (S.clsPos ? S.clsPos.p : 0) : order.findIndex((o) => o.me) + 1;
+    const txt = !racing ? '' : CLS ? (S.clsPos ? `<b>P${me}</b><small>/ ${S.clsPos.n}</small>` : '') : `<b>${me}${ORD[me - 1]}</b><small>of ${order.length}</small>`; if (S.posEl._t !== txt) { S.posEl._t = txt; S.posEl.innerHTML = txt; S.posEl.classList.toggle('on', !!txt); if (racing && S.posLast && S.posLast !== me) { S.posEl.classList.remove('bump'); void S.posEl.offsetWidth; S.posEl.classList.add('bump'); } S.posLast = me; }
     for (const rc of S.racers) if (rc.head) rc.head.style.left = `${cl((rc.st.s + 2) / (FIN + 2), 0, 1) * 100}%`;
     if (!racing) return;
     // look back when a rival is right behind

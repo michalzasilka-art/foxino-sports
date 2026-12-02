@@ -1,0 +1,83 @@
+// MTB Class Race: the teacher's whiteboard (2026-12-02, Michal through the Prompt Queue: "players join a lobby the teacher opens; up to 20 for
+// now; a proper multiplayer game, not Kahoot style"). The lobby shows the code and a QR code; each phone that joins appears with its rider; the
+// teacher picks the words and presses START. Then the broadcast (/sports/snow/?sport=mtb&cast=1, loaded in the background while the class
+// joins) fills the screen and this page only relays: each phone's state into the broadcast, each rider's place back to their phone.
+// Test: ?fake=12 (the broadcast's own riders ride by themselves).
+import { hostGame, MAX_PLAYERS } from './net.js?v=1';
+import { qrCanvas } from '/dive/ui.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
+const Q = new URLSearchParams(location.search), FAKE = Math.min(20, +(Q.get('fake') || 0));
+const RIDERS = ['fox', 'rob', 'bear', 'hare'];
+const COLS = ['#ffcf3a', '#ff6b8b', '#53d3ff', '#7ee06a', '#c38bff', '#ff9b3d', '#3df0c4', '#ff5f5f', '#9fb4ff', '#ffe066', '#f78fe0', '#6be1a7', '#ffb37a', '#7fd0ff', '#d8ff6a', '#ff8fb1', '#b5a3ff', '#5ee6e6', '#ffd29a', '#a6f08b'];
+const P = new Map();   // pid → { pid, name, rider, online, n (join order) }
+let H = null, phase = 'lobby', castReady = false, joined = 0, kickArm = null;
+const PACKS = window.FSQ ? FSQ.packs() : [];
+let packIds = (store.get('sports-packs', null) || []).filter((id) => PACKS.some((p) => p.id === id)); if (!packIds.length && PACKS.length) packIds = [PACKS[0].id];
+
+// ---------- the broadcast frame (loaded now, while the class joins) ----------
+const cast = $('cast');
+cast.src = `/sports/snow/index.html?sport=mtb&cast=1${FAKE ? `&fake=${FAKE}` : ''}`;
+const castPost = (m) => { try { cast.contentWindow.postMessage(m, '*'); } catch (e) { /* loading */ } };
+const playersMsg = () => ({ cast: 'players', list: [...P.values()].filter((p) => p.online || phase !== 'lobby').map((p) => ({ id: p.pid, name: p.name, rider: p.rider })) });
+addEventListener('message', (e) => {
+  if (e.source !== cast.contentWindow) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cast) return;
+  if (m.cast === 'ready') { castReady = true; castPost(playersMsg()); renderStart(); }
+  else if (m.cast === 'pos' && H) { for (const [id, p] of m.list) if (P.has(id)) H.send(id, { type: 'pos', p, n: m.n }); }
+  else if (m.cast === 'done') { phase = 'done'; $('endBtn').hidden = true; $('againBtn').hidden = false; $('ctl').classList.add('show');
+    if (H) for (const o of m.list) if (P.has(o.id)) H.send(o.id, { type: 'end', place: o.place, n: m.list.length, time: o.time, right: o.right, asked: o.asked, pts: o.pts, top: m.list.slice(0, 3).map((x) => x.name) }); }
+});
+
+// ---------- the lobby ----------
+function renderList() {
+  const L = [...P.values()].filter((p) => p.online), el = $('list'); $('count').textContent = L.length;
+  el.innerHTML = L.length ? L.map((p) => `<button type="button" class="chip${kickArm === p.pid ? ' kick' : ''}" data-pid="${esc(p.pid)}" style="--c:${COLS[p.n % COLS.length]}" title="Click twice to remove"><i style="background-image:url(/sports/snow/ui/mtb/head-${p.rider}.webp)"></i><span>${esc(p.name)}</span></button>`).join('') : '<p class="empty">Riders appear here when they join.</p>';
+  renderStart(); if (H && phase === 'lobby') H.sendAll({ type: 'n', n: L.length });   // (the phones' waiting screen shows how many have joined)
+}
+function renderStart() { const n = [...P.values()].filter((p) => p.online).length; $('startBtn').disabled = !castReady || (!n && !FAKE); $('startBtn').textContent = castReady ? 'START RACE' : 'LOADING…'; }
+$('list').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; const pid = b.dataset.pid;
+  if (kickArm === pid) { kickArm = null; if (H) H.kick(pid); P.delete(pid); castPost(playersMsg()); } else { kickArm = pid; setTimeout(() => { if (kickArm === pid) { kickArm = null; renderList(); } }, 3000); } renderList(); });
+function renderPack() {
+  const ps = packIds.map((id) => PACKS.find((p) => p.id === id)).filter(Boolean), label = (p) => (window.FugioPacks && FugioPacks.label ? FugioPacks.label(p) : p.level);
+  $('packBtn').innerHTML = ps.length ? `${esc(ps.length > 1 ? `${ps.length} packages` : ps[0].title)}<small>${esc(ps.map(label).join(' · '))} · change the words ›</small>` : 'Choose the words ›';
+}
+$('packBtn').onclick = async () => { if (!window.FugioPacks) return; const ids = await FugioPacks.open(PACKS, packIds, { theme: 'gummy' }); if (ids && ids.length) { packIds = ids; store.set('sports-packs', ids); renderPack(); if (H) H.sendAll({ type: 'packs', packs: packIds }); } };
+renderPack(); renderStart();
+
+// ---------- the race ----------
+$('startBtn').onclick = () => {
+  if ($('startBtn').disabled) return; phase = 'race'; document.body.classList.add('racing'); $('lobby').hidden = true; $('ctl').hidden = false; $('endBtn').hidden = false; $('againBtn').hidden = true;
+  castPost(playersMsg()); castPost({ cast: 'go' }); if (H) H.sendAll({ type: 'go', packs: packIds });
+  try { cast.focus(); } catch (e) { /* fine */ }
+};
+$('endBtn').onclick = () => { castPost({ cast: 'end' }); };
+$('againBtn').onclick = () => { phase = 'lobby'; castPost({ cast: 'again' }); if (H) H.sendAll({ type: 'again', packs: packIds });
+  for (const [pid, p] of P) if (!p.online) P.delete(pid); document.body.classList.remove('racing'); $('lobby').hidden = false; $('ctl').hidden = true; renderList(); castPost(playersMsg()); };
+$('fullBtn').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* not here */ } };
+let mouseT = 0; addEventListener('pointermove', () => { document.body.classList.add('mouse'); clearTimeout(mouseT); mouseT = setTimeout(() => document.body.classList.remove('mouse'), 2500); });
+
+// ---------- the network ----------
+(async () => {
+  try {
+    H = await hostGame({
+      onHello(pid, me, isNew) {
+        const name = String(me.name || '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 12) || 'Rider', rider = RIDERS.includes(me.char) ? me.char : 'fox';
+        const old = P.get(pid); if (old) Object.assign(old, { name, rider, online: true }); else P.set(pid, { pid, name, rider, online: true, n: joined++ });
+        renderList(); castPost(playersMsg()); castPost({ cast: 'back', id: pid });
+        return { phase, packs: packIds, n: [...P.values()].filter((p) => p.online).length };
+      },
+      onMessage(pid, m) {
+        if (m.type === 'st' && m.st && typeof m.st === 'object') castPost({ cast: 'st', id: pid, st: m.st });
+        else if (m.type === 'rider') { const p = P.get(pid); if (p && RIDERS.includes(m.rider) && phase === 'lobby') { p.rider = m.rider; renderList(); castPost(playersMsg()); } }
+      },
+      onGone(pid) { const p = P.get(pid); if (!p) return; p.online = false; if (phase === 'lobby') { P.delete(pid); castPost(playersMsg()); } else castPost({ cast: 'gone', id: pid }); renderList(); },
+    });
+    const code = H.code, url = new URL(`/sports/mtbclass/?c=${code}`, location.origin);
+    $('code').textContent = code.replace(/(\d{3})(\d{3})/, '$1 $2');
+    const qr = qrCanvas(url.href, 8), c = $('qr'); c.width = qr.width; c.height = qr.height; c.getContext('2d').drawImage(qr, 0, 0);
+    $('netHint').textContent = 'Scan the QR code, or open fugio.co/mtb and type the code';
+    window.MTBC = { code, P, get phase() { return phase; } };
+  } catch (e) { console.error(e); $('netHint').textContent = 'Could not open the race. Check the internet and reload the page.'; }
+})();

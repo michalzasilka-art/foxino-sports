@@ -32,6 +32,9 @@ const vib = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e
 const Q = new URLSearchParams(location.search);
 const SPORT = (() => { if (Q.get('bike') === '1') return 'mtb'; const s = (Q.get('sport') || 'halfpipe').replace(/[^a-z]/g, ''); return ['slalom', 'sled', 'biathlon'].includes(s) && !Q.has('dev') ? 'halfpipe' : s; })();   // (2026-12-02: Mountain Bike open to everyone: ?sport=mtb; ?bike=1 still opens it)   // (2026-11-24: Slalom, Sled and Biathlon are out for players: ?dev still opens them)
 const LIST = Q.get('list') === '1', PARTY = Q.get('party') === '1' && window.parent !== window;
+// (2026-12-02, MTB Class Race: ?cls=1 = a student's phone inside /sports/mtbclass/ (the page relays our state to the teacher's screen);
+// ?cast=1 = the teacher's whiteboard broadcast: no player, no questions, the sport draws every phone's rider)
+const CLS = Q.get('cls') === '1' && window.parent !== window, CAST = Q.get('cast') === '1';
 const SPEED = clamp(+Q.get('speed') || 1, 0.25, 8), BOT = Q.get('bot');   // (tests: ?speed=3 runs the game faster, ?bot=1 answers by itself)
 const TINTS = [0xff6fb5, 0xffcd1c, 0x48d8ff], CSS_TINTS = ['#ff8fc4', '#ffd84a', '#6fe2ff'];
 export const WINTER_KIT = { shirt: '#ffcd2e', trim: '#7b3fd1', shorts: '#4a2a8c', socks: '#4a2a8c', boots: '#36d6e0' };
@@ -592,7 +595,7 @@ if (MP.on) {
 // ---------- the friend (inside the lobby: the parent page relays our state to the friend's phone and theirs to us) ----------
 E.friend = null;   // {name, p (progress 0..1), v (display value), x, y, z, yaw, extra, done, score}
 let lastSend = 0;
-E.send = (st) => { if (!PARTY) return; const now = performance.now(); if (now - lastSend < 160 && !st.done) return; lastSend = now; window.parent.postMessage({ snow: 'state', sport: SPORT, st }, '*'); };
+E.send = (st) => { if (!PARTY && !CLS) return; const now = performance.now(); if (now - lastSend < 160 && !st.done) return; lastSend = now; window.parent.postMessage({ snow: 'state', sport: SPORT, st }, '*'); };
 addEventListener('message', (e) => {
   const m = e.data; if (!m || typeof m !== 'object' || e.source !== window.parent) return;
   if (m.snowFriend && m.sport === SPORT) { E.friend = Object.assign(E.friend || {}, m.snowFriend); if (m.name) E.friend.name = m.name; }
@@ -694,7 +697,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 135, skijump: 16, sled: 3, biathlon: 3, paddling: 44, mtb: 18 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 135, skijump: 16, sled: 3, biathlon: 3, paddling: 44, mtb: 19 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};
@@ -715,6 +718,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   setTimeout(() => $('loading').classList.add('gone'), 250);
   renderStart();
   window.SNOW = E;
-  if (LIST) play(); else { $('start').classList.remove('hidden'); MOD.menu && MOD.menu(E); }
+  if (CAST && MOD.cast) { $('hud').classList.add('hidden'); $('leaveBtn').style.display = 'none'; $('muteBtn').style.display = 'none'; E.running = true; MOD.cast(E); }
+  else if (LIST) play(); else { $('start').classList.remove('hidden'); MOD.menu && MOD.menu(E); }
 })();
 export default E;

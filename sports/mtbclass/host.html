@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mountain Bike Class Race · Fugio</title>
+<meta name="description" content="Foxino Sports Mountain Bike for the whole class: up to 20 students race on their phones, the whiteboard shows the race like a TV broadcast.">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="class.css?v=1">
+</head>
+<body class="host">
+<!-- the teacher's whiteboard: the lobby (code, QR, who has joined, the words), then the broadcast of the race -->
+<section id="lobby" class="screen">
+  <div class="brand"><b>FOXINO</b><i>SPORTS</i></div>
+  <h1>MOUNTAIN BIKE <span>CLASS RACE</span></h1>
+  <div class="lobbyGrid">
+    <div class="panel join">
+      <p class="k">JOIN ON YOUR PHONE</p>
+      <p class="url">fugio.co/mtb</p>
+      <p class="code" id="code">··· ···</p>
+      <canvas id="qr" width="10" height="10" aria-label="QR code to join"></canvas>
+      <p class="hint" id="netHint">Opening the race…</p>
+    </div>
+    <div class="panel riders">
+      <p class="k">RIDERS <b id="count">0</b> / 20</p>
+      <div id="list" class="list"><p class="empty">Riders appear here when they join.</p></div>
+    </div>
+  </div>
+  <div class="actions">
+    <button id="packBtn" class="pack" type="button"></button>
+    <button id="startBtn" class="go" type="button" disabled>START RACE</button>
+  </div>
+</section>
+
+<iframe id="cast" title="The race" allow="autoplay; fullscreen"></iframe>
+<div class="ctl" id="ctl" hidden>
+  <button id="endBtn" class="ghost" type="button">End race</button>
+  <button id="againBtn" class="ghost" type="button" hidden>New race</button>
+  <button id="fullBtn" class="ghost" type="button">Full screen</button>
+</div>
+
+<script src="/sports/packages.js?v=1"></script>
+<script src="/shared/pack-picker.js?v=8"></script>
+<script src="/shared/content.js?v=1"></script>
+<script src="/sports/qbank.js?v=1"></script>
+<script src="/dive/lib/qrcode.js"></script>
+<script type="module" src="host.js?v=1"></script>
+</body>
+</html>

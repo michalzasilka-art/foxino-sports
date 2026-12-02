@@ -1,0 +1,378 @@
+// MOUNTAIN BIKE CLASS RACE: the teacher's whiteboard (2026-12-02, Michal through the Prompt Queue: "the teacher side works like an F1 /
+// motorsport TV broadcast; it doesn't show questions; it cuts cinematically between the players from different camera angles, showing how each
+// rider is doing, including crashes when they answer wrong; the leaderboard on the left, F1-style, with quick animations for position changes
+// and streaks"; the look from the ChatGPT design in Foxino Sports/Mountain Bike/Class Race design).
+// Loaded by mtb.js in ?cast=1. Every phone rides its own race (mtb.js ?cls=1) and sends its state about 4 times a second through the teacher's
+// page (/sports/mtbclass/host.html), which posts it in here: {cast:'players', list}, {cast:'st', id, st}, {cast:'gone'|'back', id},
+// {cast:'go'}, {cast:'end'}, {cast:'again'}. Up: {cast:'ready'}, {cast:'pos', list:[[id, place]], n} every second, {cast:'done', list}.
+// The riders are copies of the four Tripo ride files (shared meshes and textures); only the 5 nearest the camera are drawn in 3D (the 100k
+// budget), the rest show as name tags. The live order is the order on the trail; the gaps are measured like F1 (the time since the leader
+// passed the same spot). Test: ?cast=1&fake=12 (12 riders ride by themselves).
+let X = null, E = null, THREE = null, S = null, M = null;
+const R = new Map();   // id → rider
+const PH = { phase: 'grid', goW: 0, endW: 0, doneSent: false, resT: 0 };
+const COLS = ['#ffcf3a', '#ff6b8b', '#53d3ff', '#7ee06a', '#c38bff', '#ff9b3d', '#3df0c4', '#ff5f5f', '#9fb4ff', '#ffe066', '#f78fe0', '#6be1a7', '#ffb37a', '#7fd0ff', '#d8ff6a', '#ff8fb1', '#b5a3ff', '#5ee6e6', '#ffd29a', '#a6f08b'];
+const SLOTS = [-1.65, -0.55, 0.55, 1.65], MAXFULL = 4, MARK = 4;
+const HEADS = { fox: 'head-fox', rob: 'head-rob', bear: 'head-bear', hare: 'head-hare' };
+const KINDS = ['CHASE CAM', 'TRACKSIDE CAM', 'FRONT CAM', 'HELI CAM', 'ONBOARD CAM'];
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const now = () => performance.now();
+let shot = null, lastKind = '', ui = null, standT = 0, towerT = 0, V = null, V2 = null, V3 = null, fake = null, nextIdx = 0;
+
+function post(m) { try { if (window.parent !== window) window.parent.postMessage(m, '*'); } catch (e) { /* gone */ } }
+
+// ---------- start ----------
+async function start(e, x) {
+  E = e; X = x; THREE = x.THREE; S = x.S; M = x.M; V = new THREE.Vector3(); V2 = new THREE.Vector3(); V3 = new THREE.Vector3();
+  S.phase = 'ride'; S.s = -14; S.v = 0;
+  if (S.signs) S.signs.forEach((row) => row.forEach((sg) => M.paintSign(sg, '')));   // (each phone has its own words on the signs)
+  buildUi();
+  addEventListener('message', (ev) => { if (ev.source !== window.parent) return; const m = ev.data; if (m && typeof m === 'object' && m.cast) onMsg(m); });
+  addEventListener('resize', () => { towerT = 0; });
+  const nf = Math.min(20, +(new URLSearchParams(location.search).get('fake') || 0));
+  if (nf > 0) startFake(nf);
+  post({ cast: 'ready' });
+  window.CAST = { R, PH, shot: () => shot, order, results };
+}
+
+function onMsg(m) {
+  if (m.cast === 'players') setPlayers(m.list || []);
+  else if (m.cast === 'st') netState(m.id, m.st || {});
+  else if (m.cast === 'gone') { const r = R.get(m.id); if (r) { r.gone = true; if (PH.phase === 'grid') removeRider(r); } }
+  else if (m.cast === 'back') { const r = R.get(m.id); if (r) r.gone = false; }
+  else if (m.cast === 'go') go();
+  else if (m.cast === 'end') endRace();
+  else if (m.cast === 'again') again();
+}
+
+// ---------- the riders ----------
+function setPlayers(list) {
+  const ids = new Set();
+  for (const p of list) { ids.add(p.id); let r = R.get(p.id);
+    if (!r) { r = { id: p.id, name: String(p.name || 'Rider').slice(0, 12).toUpperCase(), rider: HEADS[p.rider] ? p.rider : 'fox', idx: nextIdx++, R: null, net: null, at: 0, gone: false,
+        st: { s: -14, slot: 0, lane: 1, off: 0, air: false, y: 0, vy: 0, v: 0, wob: 0, lean: 0, fin: false }, pass: [], passI: 0, right: 0, asked: 0, streak: 0, pts: 0, fin: false, finW: 0, ev: null, lastShown: -1e9, place: 0, arrow: { d: 0, t: 0 } };
+      r.col = COLS[r.idx % COLS.length]; R.set(p.id, r); addRiderUi(r);
+      X.makeRider(E, X.RIDER_FILES[r.rider], { cast: false }).then((mod) => { if (!R.has(r.id)) { E.scene.remove(mod.root); return; } r.R = mod; mod.root.visible = false; mod.play('idle_start', 0); }).catch((err) => console.warn('cast rider', err)); }
+    else { r.gone = false; r.name = String(p.name || r.name).slice(0, 12).toUpperCase(); } }
+  for (const r of [...R.values()]) if (!ids.has(r.id)) { if (PH.phase === 'grid') removeRider(r); else r.gone = true; }
+  regrid(); towerT = 0;
+}
+function removeRider(r) { R.delete(r.id); if (r.R) E.scene.remove(r.R.root); r.row && r.row.remove(); r.tag && r.tag.remove(); r.dot && r.dot.remove(); regrid(); }
+function regrid() { let i = 0; for (const r of [...R.values()].sort((a, b) => a.idx - b.idx)) { r.grid = i++; r.st.slot = SLOTS[r.grid % 4]; } }
+const gridOff = (r) => -2.8 * Math.floor((r.grid || 0) / 4);
+
+function netState(id, f) {
+  const r = R.get(id); if (!r) return; const t = now();
+  if (typeof f.s !== 'number' || !isFinite(f.s)) return;   // (the phone's last word, {done, score}, carries no trail position)
+  if (f.asked != null && f.asked > r.asked) { r.ev = { k: (f.right || 0) > r.right ? 'good' : 'bad', t, clip: '' }; }
+  if (f.clip && r.ev && t - r.ev.t < 1500 && !r.ev.clip && /trick_|bush_land|wobble/.test(f.clip)) r.ev.clip = f.clip;
+  if (f.fin && !r.fin && PH.phase === 'race') { r.fin = true; r.finW = t; r.finT = f.finT || 0; r.ev = { k: 'fin', t, clip: '' }; }
+  r.asked = f.asked ?? r.asked; r.right = f.right ?? r.right; r.streak = f.streak ?? r.streak; r.pts = f.pts ?? r.pts;
+  r.net = f; r.at = t; if (r.gone) r.gone = false;
+}
+
+function riderTick(r, rdt, t) {
+  const st = r.st, f = r.net, R2 = r.R;
+  if (PH.phase === 'grid' || !f) { st.s = -14 + gridOff(r); st.v = 0; st.air = false; st.lane = 1; if (R2 && R2.cur !== 'idle_start') R2.play('idle_start', 0.3); }
+  else if (PH.phase === 'race' || PH.phase === 'podium') {
+    const age = Math.min(0.6, (t - r.at) / 1000), hold = f.ask || (f.fin && (f.vv || 0) < 0.3);
+    let tgt = f.s + (hold ? 0 : (f.vv || 0) * age); tgt += gridOff(r) * (1 - X.sstep(-14, 8, f.s));
+    if (Math.abs(tgt - st.s) > 25) st.s = tgt; else st.s += (tgt - st.s) * (1 - Math.exp(-6 * rdt));
+    st.v = hold ? 0 : f.vv || 0; st.lane = f.lane ?? 1;
+    if (f.air) { if (!st.air) { st.air = true; st.y = f.y ?? st.y; } const ty = (f.y ?? st.y) + (f.ask ? 0 : (f.vy || 0) * age - 4.9 * age * age); st.y += (ty - st.y) * (1 - Math.exp(-10 * rdt)); st.vy = f.ask ? 0 : f.vy || 0; }
+    else st.air = false;
+    st.fin = !!f.fin; st.wob = f.clip === 'wobble' || f.clip === 'bush_land' ? 1 : Math.max(0, st.wob - rdt);
+    if (R2 && f.clip && f.clip !== R2.cur && R2.acts[f.clip]) R2.play(f.clip, 0.2, f.clip === 'pedal' ? X.cl((st.v / R2.wr) / (2 * Math.PI) / 2.4 * 0.8, 0.3, 2.2) : 1);
+    // the F1 gaps: when each 4 m mark of the trail was passed
+    const mi = Math.floor((f.s + 14) / MARK); while (r.passI <= mi && r.passI < 400) r.pass[r.passI++] = t;
+  }
+}
+// never through each other: a soft step sideways when two riders are close
+function passing(list, rdt) {
+  for (const r of list) { const st = r.st; let want = 0; const d0 = M.dFor(st, st.s) - st.off;
+    for (const o of list) { if (o === r) continue; const od = M.dFor(o.st, o.st.s); if (Math.abs(o.st.s - st.s) < 3.2 && Math.abs(od - d0) < 1.1) want = (d0 >= od ? 1 : -1) * 1.05; }
+    st.off += (want - st.off) * (1 - Math.exp(-2.5 * rdt)); }
+}
+
+// ---------- the race ----------
+function go() {
+  if (PH.phase !== 'grid') return; PH.phase = 'count'; E.banner('3', '', 700);
+  setTimeout(() => E.banner('2', '', 700), 800); setTimeout(() => E.banner('1', '', 700), 1600);
+  setTimeout(() => { E.banner('GO!', '', 1000); PH.phase = 'race'; PH.goW = now(); shot = null; for (const r of R.values()) { r.passI = 0; r.pass = []; } }, 2400);
+}
+function order() {
+  const L = [...R.values()];
+  return L.sort((a, b) => (a.gone !== b.gone ? (a.gone ? 1 : -1) : a.fin && b.fin ? a.finW - b.finW : a.fin ? -1 : b.fin ? 1 : (b.net ? b.net.s : -99) - (a.net ? a.net.s : -99) || a.idx - b.idx));
+}
+function results() {
+  return order().map((r, i) => ({ id: r.id, name: r.name, rider: r.rider, place: i + 1, time: r.fin ? (r.finW - PH.goW) / 1000 : null, right: r.right, asked: r.asked, pts: r.pts, gone: r.gone }));
+}
+function endRace() {
+  if (PH.phase === 'podium' || PH.phase === 'results' || PH.phase === 'grid') return;
+  PH.phase = 'podium'; PH.endW = now(); const L = order().filter((r) => r.R && !r.gone).slice(0, 3);
+  // the podium in the bike park: 1st on top cheering, 2nd and 3rd beside
+  const s2 = X.FIN + 24, dl = X.at(X.A_.DT, s2) + 9.5, w = { x: 0, z: 0 }; X.wpos(s2, dl, w);
+  const fwd = M.headAt(s2), face = fwd - Math.PI / 2, side = new THREE.Vector3(Math.cos(face), 0, -Math.sin(face)), base = new THREE.Vector3(w.x, X.ground(s2, dl), w.z);
+  if (S.podium) { S.podium.position.copy(base); S.podium.rotation.y = face; S.podium.visible = true; }
+  const SPOT = [[0, 1.0], [-1.8, 0.7], [1.8, 0.45]];
+  L.forEach((r, i) => { const [x, h] = SPOT[i]; r.onPodium = true; r.R.root.visible = true; r.R.root.position.copy(base).addScaledVector(side, -x).add(new THREE.Vector3(0, h, 0)); r.R.root.rotation.set(0, face, 0); r.R.spin(0, 0); r.R.play(i === 0 ? 'cheer' : 'idle_start', 0.3); });
+  PH.pod = { at: base.clone().add(new THREE.Vector3(0, 1.0, 0)), a0: face - 0.5 };
+  if (L[0]) { E.banner(`${L[0].name} WINS!`, 'the class race', 3000); setLower(L[0], 'WINS THE RACE!'); }
+  E.snapCam(); M.lod(E, PH.pod.at);
+  setTimeout(showResults, 6500);
+}
+function showResults() {
+  if (PH.phase !== 'podium') return; PH.phase = 'results'; const list = results(); post({ cast: 'done', list });
+  const el = ui.res; el.innerHTML = `<div class="bcResIn"><h2>RACE RESULTS</h2><ol>${list.map((o) => `<li class="${o.place === 1 ? 'p1' : ''}${o.gone ? ' out' : ''}"><b>${o.place}</b><i style="background-image:url(ui/mtb/${HEADS[o.rider]}.webp)"></i><span>${esc(o.name)}</span><em>${o.right}/${o.asked || 12} right</em><u>${o.pts} pts</u><s>${o.time != null ? fmt(o.time) : o.gone ? 'OUT' : 'DNF'}</s></li>`).join('')}</ol></div>`;
+  el.classList.add('on');
+}
+function again() {
+  ui.res.classList.remove('on'); if (S.podium) S.podium.visible = false; PH.phase = 'grid'; PH.doneSent = false; shot = null;
+  for (const r of R.values()) { Object.assign(r, { net: null, fin: false, finW: 0, right: 0, asked: 0, streak: 0, pts: 0, ev: null, pass: [], passI: 0, onPodium: false, place: 0 }); r.st.off = 0; }
+  if (fake) fake.reset();
+  for (const r of [...R.values()]) if (r.gone) removeRider(r);
+}
+const fmt = (sec) => { const m = Math.floor(sec / 60), s = sec - m * 60; return m ? `${m}:${s.toFixed(1).padStart(4, '0')}` : `${s.toFixed(1)} s`; };
+
+// ---------- each frame ----------
+function update(e, dt, rdt) {
+  const t = now(), list = [...R.values()].filter((r) => r.R);
+  if (fake) fake.tick(rdt);
+  for (const r of list) if (!r.onPodium) riderTick(r, rdt, t);
+  passing(list.filter((r) => !r.onPodium && !r.gone), rdt);
+  for (const r of list) if (!r.onPodium) M.placeRacer({ st: r.st, R: r.R, friend: true });
+  // the focus: the mood (light, haze) and the shadows follow the rider on camera
+  const fr = shot && R.get(shot.id); S.s = fr ? fr.st.s : -14;
+  director(t, rdt);
+  // what is drawn: the 5 riders nearest the camera (and the one on camera); only the one on camera casts a shadow
+  const cp = E.camera.position; for (const r of list) r.cd = r.R.root.position.distanceTo(cp);
+  // (the triangle guard: a heavy frame draws one rider fewer in 3D until it is back under; max 100k per frame)
+  PH.gT = (PH.gT || 0) - rdt; if (PH.gT <= 0) { PH.gT = 0.4; PH.full = E.tris > 90000 ? Math.max(2, (PH.full || MAXFULL) - 1) : E.tris < 76000 ? Math.min(MAXFULL, (PH.full || MAXFULL) + 1) : (PH.full || MAXFULL); }
+  const near = list.filter((r) => !r.gone || r.onPodium).sort((a, b) => a.cd - b.cd); let n = 0;
+  for (const r of near) { const full = r.onPodium || ((n < (PH.full || MAXFULL) || r === fr) && r.cd < 130 && r.cd > 2.2); if (full && !r.onPodium) n++; r.R.root.visible = full; r.R.setFar(r.cd > 12);
+    const c = full && r === fr && r.cd < 25; if (r.cast !== c) { r.cast = c; r.R.sc.traverse((o) => { if (o.isMesh) o.castShadow = c && o.isSkinnedMesh; }); }
+    if (full) r.R.mixer.update(rdt); }
+  for (const r of list) if (r.gone && !r.onPodium) r.R.root.visible = false;
+  X.zoneMood(E, rdt); X.sndTick(E, dt, rdt); S.dust && S.dust.update(rdt); M.lod(E); X.lifeTick(E, S.uT.value, rdt);
+  tags(list, fr); towerTick(t, rdt); mapTick(fr); lowerTick(t);
+  // the standings for the phones, once a second
+  standT -= rdt; if (standT <= 0 && (PH.phase === 'race' || PH.phase === 'podium')) { standT = 1; const L = order(); post({ cast: 'pos', list: L.map((r, i) => [r.id, i + 1]), n: L.filter((r) => !r.gone).length }); }
+  // everyone home: the podium
+  if (PH.phase === 'race') { const live = [...R.values()].filter((r) => !r.gone); if (live.length && live.every((r) => r.fin)) { PH.allT = (PH.allT || 0) + rdt; if (PH.allT > 4) endRace(); } else PH.allT = 0; }
+}
+
+// ---------- the director ----------
+function hotScore(r, t, cur) {
+  if (r.gone || !r.R || !r.net) return -1e9; let sc = Math.random() * 0.8; const st = r.st, f = r.net;
+  if (r.ev && t - r.ev.t < 2600) sc += r.ev.k === 'bad' ? 7 : r.ev.k === 'fin' ? 8 : r.ev.clip && r.ev.clip.startsWith('trick') ? 6 : 3;
+  if (X.JUMPS.some((j) => j + 5 - st.s > 5 && j + 5 - st.s < 28) && !f.ask) sc += 4;
+  if (r.place === 1) sc += 2; else if (r.place <= 3) sc += 1;
+  if (r.arrow.t > t && r.arrow.d > 0) sc += 2.5;
+  sc += Math.min(4, (t - r.lastShown) / 7000);
+  if (f.ask) sc -= 6; if (r.fin && !(r.ev && r.ev.k === 'fin' && t - r.ev.t < 4000)) sc -= 7;
+  if (r === cur) sc -= 2.5;
+  return sc;
+}
+function director(t, rdt) {
+  if (PH.phase === 'grid' || PH.phase === 'count') return gridCam();
+  if (PH.phase === 'podium' || PH.phase === 'results') return podiumCam();
+  const cur = shot && R.get(shot.id);
+  if (shot) shot.t += rdt;
+  let need = !shot || !cur || !cur.R || cur.gone || shot.t > shot.T;
+  if (cur && shot && shot.fixed && cur.st.s > shot.s0 + (shot.kind === 'JUMP CAM' ? 32 : 12)) need = true;
+  if (cur && shot && cur.net && cur.net.ask && shot.t > 1.2 && !cur.fin) need = true;   // (a rider reading a question stands still: cut away)
+  let best = null, bs = -1e9; for (const r of R.values()) { const s = hotScore(r, t, cur); if (s > bs) { bs = s; best = r; } }
+  if (!need && best && best !== cur && bs > 7 && shot.t > 1.6 && !shot.ev) need = true;
+  if (need && best) cutTo(best, t);
+  if (shot) shotCam(rdt);
+}
+function cutTo(r, t) {
+  const st = r.st, lip = X.JUMPS.find((j) => j + 5 - st.s > 5 && j + 5 - st.s < 28), ev = r.ev && t - r.ev.t < 2600 ? r.ev : null;
+  let kind;
+  if (ev && ev.k === 'fin') kind = 'FINISH CAM';
+  else if (lip != null && Math.random() < 0.7) kind = 'JUMP CAM';
+  else if (ev && ev.k === 'bad') kind = Math.random() < 0.5 ? 'CHASE CAM' : 'ONBOARD CAM';
+  else { const pool = KINDS.filter((k) => k !== lastKind); kind = pool[Math.floor(Math.random() * pool.length)]; }
+  if (PH.phase === 'race' && t - PH.goW < 6000) kind = 'HELI CAM';
+  lastKind = kind; r.lastShown = t;
+  shot = { id: r.id, kind, t: 0, T: kind === 'TRACKSIDE CAM' ? 6 : kind === 'JUMP CAM' ? 6 : 4.2 + Math.random() * 2, side: Math.random() < 0.5 ? -1 : 1, ev: !!ev };
+  if (kind === 'TRACKSIDE CAM' || kind === 'JUMP CAM' || kind === 'FINISH CAM') {
+    const s0 = kind === 'JUMP CAM' ? lip + 4 : kind === 'FINISH CAM' ? X.FIN + 6 : st.s + 20 + st.v * 0.8, d0 = X.at(X.A_.DT, s0) + shot.side * (kind === 'JUMP CAM' ? 6.5 : 5.5), w = { x: 0, z: 0 }; X.wpos(s0, d0, w);
+    shot.fixed = true; shot.s0 = s0; shot.pos = new THREE.Vector3(w.x, Math.max(X.ground(s0, d0), X.lineY(s0, X.at(X.A_.DT, s0))) + (kind === 'JUMP CAM' ? 0.8 : 1.7), w.z);
+    if (kind === 'FINISH CAM') shot.T = 5;
+  }
+  ui.cam.textContent = kind; ui.cam.parentNode.classList.remove('flip'); void ui.cam.offsetWidth; ui.cam.parentNode.classList.add('flip');
+  setLower(r, ev ? evText(r) : ''); E.snapCam(); shotCam(0, true);
+}
+function evText(r) { const ev = r.ev; if (!ev) return ''; if (ev.k === 'fin') return `FINISHED · ${fmt((r.finW - PH.goW) / 1000)}`;
+  if (ev.k === 'bad') return ev.clip === 'bush_land' ? 'CRASH!' : ev.clip === 'wobble' ? (r.net && r.net.kind === 'mud' ? 'INTO THE MUD!' : 'ROCK GARDEN!') : 'WRONG WORD!';
+  if (ev.clip && ev.clip.startsWith('trick')) { const i = X.TRICK_CLIPS.indexOf(ev.clip); return `${X.TRICKS[Math.max(0, i)]}!`; } return 'RIGHT WORD!'; }
+function losUp(pos, tgt) { if (!E.groundAt) return; let up = 0; for (const u of [0.2, 0.4, 0.6, 0.8]) { const x = pos.x + (tgt.x - pos.x) * u, z = pos.z + (tgt.z - pos.z) * u, y = pos.y + (tgt.y - pos.y) * u, g = E.groundAt(x, z); if (g + 0.45 > y) up = Math.max(up, (g + 0.45 - y) / (1 - u)); } pos.y += Math.min(3, up); }
+function shotCam(rdt, first = false) {
+  const r = R.get(shot.id); if (!r || !r.R) return; const P = r.R.root.position, yaw = r.R.root.rotation.y, fw = V.set(Math.sin(yaw), 0, Math.cos(yaw)), rt = V2.set(fw.z, 0, -fw.x).multiplyScalar(shot.side);
+  let pos, look, k = 5, fov = 52;
+  switch (shot.kind) {
+    case 'CHASE CAM': pos = P.clone().addScaledVector(fw, -5.2).add(V3.set(0, 2.3, 0)); look = P.clone().addScaledVector(fw, 6).add(V3.set(0, 0.8, 0)); k = 5; fov = 54; break;
+    case 'FRONT CAM': { const sa = r.st.s + 7.5, da = M.dFor(r.st, sa) + shot.side * 1.2, w = { x: 0, z: 0 }; X.wpos(sa, da, w); pos = new THREE.Vector3(w.x, X.lineY(sa, da) + 1.25, w.z); look = P.clone().add(V3.set(0, 0.85, 0)); k = 4; fov = 46; break; }   // (in front, on the trail itself: the rider rides at the camera)
+    case 'HELI CAM': pos = P.clone().addScaledVector(fw, -13).addScaledVector(rt, 6).add(V3.set(0, 8.5, 0)); look = P.clone().addScaledVector(fw, 3).add(V3.set(0, 0.5, 0)); k = 2.5; fov = 48; break;
+    case 'ONBOARD CAM': pos = P.clone().addScaledVector(rt, 3.4).addScaledVector(fw, -0.6).add(V3.set(0, 0.95, 0)); look = P.clone().addScaledVector(fw, 1.2).add(V3.set(0, 0.75, 0)); k = 8; fov = 44; break;
+    default: pos = shot.pos.clone(); look = P.clone().add(V3.set(0, 0.8, 0)); k = 40; fov = shot.kind === 'JUMP CAM' ? 46 : shot.kind === 'FINISH CAM' ? 42 : 34;
+  }
+  if (!shot.fixed) losUp(pos, P.clone().add(V3.set(0, 0.9, 0)));
+  if (first) M.lod(E, pos);
+  E.cam(pos, look, k, fov); E.focusAt = P; E.focus = P.distanceTo(E.camera.position);
+}
+function gridCam() {
+  const C0 = { x: 0, z: 0 }, s = -14, d = X.at(X.A_.DT, s); X.wpos(s, d, C0); const yaw = M.headAt(s), fw = V.set(Math.sin(yaw), 0, Math.cos(yaw)), side = V2.set(fw.z, 0, -fw.x), sw = Math.sin(S.uT.value * 0.25) * 1.6;
+  const rows = Math.ceil(R.size / 4), base = new THREE.Vector3(C0.x, X.lineY(s, d), C0.z), pos = base.clone().addScaledVector(fw, 6.5 + rows * 0.9).addScaledVector(side, sw).add(V3.set(0, 2.4 + rows * 0.55, 0)), look = base.clone().addScaledVector(fw, -1.4 * rows).add(V3.set(0, 0.6, 0));   /* (higher and further back the more rows there are: the whole grid in the shot) */
+  E.cam(pos, look, 3, 54); E.focusAt = base; E.focus = 7;
+  if (ui.cam.textContent !== 'GRID CAM') { ui.cam.textContent = 'GRID CAM'; setLower(null, ''); }
+}
+function podiumCam() { const c = PH.pod; if (!c) return; const a = c.a0 + S.uT.value * 0.3, r = 6.4; E.cam(c.at.clone().add(V.set(Math.sin(a) * r, 1.9, Math.cos(a) * r)), c.at.clone().add(V2.set(0, 1.3, 0)), 4, 48); E.focusAt = c.at; E.focus = r;
+  if (ui.cam.textContent !== 'PODIUM CAM') ui.cam.textContent = 'PODIUM CAM'; }
+
+// ---------- the screen: the tower, the lower third, the camera tag, the trail map, the name tags ----------
+const CSS = `
+.bc{position:fixed;inset:0;pointer-events:none;z-index:20;font-family:'Lilita One',sans-serif;color:#fff;--navy:rgba(16,20,46,.86);--gold:#ffc83a}
+.bcBrand{position:absolute;left:2.2vw;top:2.4vh;display:flex;align-items:center;gap:0;font-size:clamp(20px,2.4vw,40px);letter-spacing:.5px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
+.bcBrand b{background:#fff;color:#18193a;padding:.08em .4em .12em;border-radius:.3em 0 0 .3em;font-style:italic}.bcBrand i{background:linear-gradient(180deg,#ffb52e,#f07d14);padding:.08em .4em .12em;border-radius:0 .3em .3em 0;font-style:italic}
+.bcBrand u{width:1.3em;height:.9em;margin-left:.3em;background:conic-gradient(#fff 25%,#111 0 50%,#fff 0 75%,#111 0) 0 0/.45em .45em;transform:skewX(-14deg);border-radius:2px}
+.bcTower{position:absolute;left:2.2vw;top:calc(2.4vh + clamp(40px,4.6vw,72px));width:clamp(270px,25vw,420px);background:var(--navy);border-radius:16px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden}
+.bcTower .rows{position:relative}
+.bcRow{position:absolute;left:0;right:0;display:flex;align-items:center;gap:.5em;padding:0 .6em;border-radius:10px;transition:transform .55s cubic-bezier(.2,.9,.25,1.15),background .3s;font-size:var(--fs,18px);white-space:nowrap}
+.bcRow.p1{background:linear-gradient(180deg,#ffd451,#f5b021);color:#1d1640}
+.bcRow .pos{width:1.4em;text-align:center;font-size:1.15em}.bcRow .av{width:1.7em;height:1.7em;border-radius:50%;background:#fff center/cover no-repeat;box-shadow:0 0 0 .14em var(--c);flex:none}
+.bcRow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;letter-spacing:.3px}.bcRow .gap{font-family:Nunito,sans-serif;font-weight:900;font-size:.8em;min-width:3em;text-align:right;opacity:.92}
+.bcRow .ar{width:1em;text-align:center;font-size:.8em}.bcRow .ar.up{color:#4be36a}.bcRow .ar.dn{color:#ff4f5e}.bcRow.p1 .ar.up{color:#13802e}
+.bcRow .stk{font-size:.72em;padding:.12em .45em;border-radius:99px;background:linear-gradient(180deg,#ff8a2b,#e5480f);color:#fff;display:none}.bcRow .stk.on{display:inline-block}
+.bcRow.out{opacity:.38}.bcRow.flash{animation:bcFlash .9s}.bcRow.focus .nm{text-decoration:underline;text-decoration-thickness:.12em;text-underline-offset:.18em}
+@keyframes bcFlash{0%{background:rgba(255,255,255,.55)}100%{}}
+.bcTower .foot{font-family:Nunito,sans-serif;font-weight:900;font-size:12px;text-align:center;opacity:.7;margin-top:4px}
+.bcMap{position:absolute;right:2.2vw;top:2.4vh;background:var(--navy);border-radius:16px;padding:8px 14px 6px;box-shadow:0 0 0 3px rgba(255,200,58,.85),0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;gap:2px}
+.bcMap b{font-size:clamp(14px,1.4vw,24px);letter-spacing:.4px}.bcMap svg{width:clamp(220px,22vw,380px);height:auto;overflow:visible}
+.bcLower{position:absolute;left:2.2vw;bottom:3vh;display:flex;align-items:center;gap:.6em;font-size:clamp(20px,2.6vw,44px);transform:translateX(-120%);transition:transform .45s cubic-bezier(.2,.9,.3,1.1)}
+.bcLower.on{transform:none}.bcLower .av{width:2.2em;height:2.2em;border-radius:50%;background:#fff center/cover no-repeat;box-shadow:0 0 0 .12em var(--gold),0 6px 14px rgba(0,0,0,.4);flex:none}
+.bcLower .bar{display:flex;align-items:center;gap:.5em;background:var(--navy);padding:.18em .8em .22em;border-radius:.5em;box-shadow:inset 0 -.12em 0 var(--gold),0 6px 18px rgba(0,0,0,.35)}
+.bcLower .ev{font-size:.7em;padding:.1em .5em;border-radius:.4em;background:#ff4f5e;display:none}.bcLower .ev.good{background:#2fa24e}.bcLower .ev.on{display:inline-block;animation:bcPop .4s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bcPop{0%{transform:scale(.5)}100%{transform:none}}
+.bcCam{position:absolute;right:2.2vw;bottom:3vh;display:flex;align-items:stretch;font-size:clamp(16px,1.8vw,30px);border-radius:.45em;overflow:hidden;box-shadow:0 0 0 3px rgba(255,200,58,.85),0 6px 18px rgba(0,0,0,.35)}
+.bcCam b{background:#e5232f;padding:.15em .55em;font-style:italic}.bcCam span{background:var(--navy);padding:.15em .7em;letter-spacing:.4px}.bcCam.flip span{animation:bcPop .35s}
+.bcTag{position:fixed;left:0;top:0;z-index:19;pointer-events:none;font:400 15px/1 'Lilita One',sans-serif;color:#fff;padding:3px 8px 4px;border-radius:99px;background:rgba(16,20,46,.78);box-shadow:inset 0 0 0 2px var(--c);transform:translate(-50%,-100%);white-space:nowrap;display:none}
+.bcRes{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(8,10,28,.55);pointer-events:none}
+.bcRes.on{display:flex;animation:bcFade .5s}@keyframes bcFade{0%{opacity:0}}
+.bcResIn{background:var(--navy,rgba(16,20,46,.92));border-radius:22px;padding:18px 26px 22px;box-shadow:0 0 0 4px #ffc83a,0 20px 60px rgba(0,0,0,.5);max-height:88vh;overflow:auto;min-width:min(720px,90vw)}
+.bcResIn h2{margin:0 0 10px;text-align:center;font:400 clamp(26px,3vw,48px)/1 'Lilita One',sans-serif;color:#ffc83a;letter-spacing:1px}
+.bcResIn ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:6px 18px}
+.bcResIn li{display:flex;align-items:center;gap:10px;padding:5px 10px;border-radius:12px;background:rgba(255,255,255,.08);font:400 clamp(16px,1.5vw,24px)/1.1 'Lilita One',sans-serif;color:#fff}
+.bcResIn li.p1{background:linear-gradient(180deg,#ffd451,#f5b021);color:#1d1640}.bcResIn li.out{opacity:.45}
+.bcResIn li b{width:1.6em;text-align:center}.bcResIn li i{width:1.8em;height:1.8em;border-radius:50%;background:#fff center/cover no-repeat;flex:none}
+.bcResIn li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.bcResIn li em,.bcResIn li u,.bcResIn li s{font:900 .72em/1 Nunito,sans-serif;font-style:normal;text-decoration:none;opacity:.9;white-space:nowrap}
+#banner{z-index:30}`;
+function buildUi() {
+  const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+  const el = document.createElement('div'); el.className = 'bc';
+  el.innerHTML = `<div class="bcBrand"><b>FOXINO</b><i>SPORTS</i><u></u></div><div class="bcTower"><div class="rows"></div><div class="foot"></div></div>
+    <div class="bcMap"><b>MOUNTAIN BIKE</b><svg viewBox="0 0 300 54"><path class="trk" d="" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9"/><g class="dots"></g><text x="292" y="12" font-size="16" fill="#fff">🏁</text></svg></div>
+    <div class="bcLower"><i class="av"></i><div class="bar"><span class="nm"></span><span class="ev"></span></div></div><div class="bcCam"><b>LIVE</b><span>GRID CAM</span></div>`;
+  document.body.appendChild(el);
+  const res = document.createElement('div'); res.className = 'bcRes'; document.body.appendChild(res);
+  ui = { el, rows: el.querySelector('.rows'), foot: el.querySelector('.foot'), map: el.querySelector('.bcMap b'), svg: el.querySelector('svg'), dots: el.querySelector('.dots'), lower: el.querySelector('.bcLower'), lav: el.querySelector('.bcLower .av'), lnm: el.querySelector('.bcLower .nm'), lev: el.querySelector('.bcLower .ev'), cam: el.querySelector('.bcCam span'), res };
+  // the trail map: a gentle wave from the start (left) to the finish (right)
+  const pts = []; for (let i = 0; i <= 60; i++) { const u = i / 60; pts.push([10 + u * 274, 30 + 11 * Math.sin(u * Math.PI * 3.2) + 4 * Math.sin(u * 17)]); } ui.mapPts = pts;
+  el.querySelector('.trk').setAttribute('d', 'M' + pts.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join(' L'));
+}
+function addRiderUi(r) {
+  const row = document.createElement('div'); row.className = 'bcRow'; row.style.setProperty('--c', r.col);
+  row.innerHTML = `<span class="pos"></span><i class="av" style="background-image:url(ui/mtb/${HEADS[r.rider]}.webp)"></i><span class="nm"></span><span class="gap"></span><span class="ar"></span><span class="stk"></span>`;
+  ui.rows.appendChild(row); r.row = row; r.rowEl = { pos: row.children[0], nm: row.children[2], gap: row.children[3], ar: row.children[4], stk: row.children[5] }; r.rowEl.nm.textContent = r.name;
+  const tag = document.createElement('div'); tag.className = 'bcTag'; tag.style.setProperty('--c', r.col); tag.textContent = r.name; document.body.appendChild(tag); r.tag = tag;
+  const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); dot.setAttribute('r', '5'); dot.setAttribute('fill', r.col); dot.setAttribute('stroke', '#10142e'); dot.setAttribute('stroke-width', '2'); ui.dots.appendChild(dot); r.dot = dot;
+}
+function towerTick(t, rdt) {
+  towerT -= rdt; if (towerT > 0) return; towerT = 0.25;
+  const L = order(), n = L.length, avail = innerHeight - (2.4 * innerHeight / 100 + Math.min(72, Math.max(40, innerWidth * 0.046))) - innerHeight * 0.2, rowH = Math.max(22, Math.min(46, Math.floor(avail / Math.max(1, n))));
+  ui.rows.style.height = `${rowH * n}px`; ui.rows.style.setProperty('--fs', `${Math.round(rowH * 0.42)}px`);
+  ui.foot.textContent = n ? `${n} RIDER${n > 1 ? 'S' : ''}${PH.phase === 'grid' ? ' ON THE GRID' : ''}` : 'WAITING FOR RIDERS';
+  const lead = L[0], fr = shot && R.get(shot.id);
+  L.forEach((r, i) => { const p = i + 1, el = r.rowEl;
+    if (PH.phase === 'race' && r.place && p !== r.place) { r.arrow = { d: p < r.place ? 1 : -1, t: t + 3000 }; if (p < r.place && p <= 3) r.row.classList.remove('flash'), void r.row.offsetWidth, r.row.classList.add('flash'); }
+    r.place = p; r.row.style.transform = `translateY(${i * rowH}px)`; r.row.style.height = `${rowH - 4}px`;
+    r.row.classList.toggle('p1', i === 0 && PH.phase !== 'grid'); r.row.classList.toggle('out', r.gone); r.row.classList.toggle('focus', r === fr);
+    el.pos.textContent = p;
+    let gap = '--';
+    if (PH.phase === 'grid' || PH.phase === 'count') gap = '';
+    else if (r.gone) gap = 'OUT';
+    else if (i > 0 && lead) { if (r.fin && lead.fin) gap = `+${((r.finW - lead.finW) / 1000).toFixed(1)}s`; else { const mi = Math.floor(((r.net ? r.net.s : -14) + 14) / MARK), lt = lead.pass[mi]; gap = lt != null ? `+${Math.max(0, (t - lt) / 1000).toFixed(1)}s` : ''; } }
+    else if (r.fin) gap = fmt((r.finW - PH.goW) / 1000);
+    el.gap.textContent = gap;
+    const a = r.arrow.t > t ? r.arrow.d : 0; el.ar.textContent = a > 0 ? '▲' : a < 0 ? '▼' : ''; el.ar.className = `ar ${a > 0 ? 'up' : a < 0 ? 'dn' : ''}`;
+    el.stk.textContent = `🔥 ${r.streak}`; el.stk.classList.toggle('on', r.streak >= 2 && !r.gone);
+  });
+}
+function mapTick(fr) {
+  const pts = ui.mapPts, at = (u) => { const f = Math.max(0, Math.min(1, u || 0)) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), k = f - i; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k]; };
+  for (const r of R.values()) { const [x, y] = at((r.st.s + 14) / (X.FIN + 14)); r.dot.setAttribute('cx', x.toFixed(1)); r.dot.setAttribute('cy', y.toFixed(1)); r.dot.setAttribute('r', r === fr ? '8' : '5'); r.dot.setAttribute('stroke', r === fr ? '#fff' : '#10142e'); r.dot.style.opacity = r.gone ? 0.3 : 1; }
+  if (fr) ui.dots.appendChild(fr.dot);   // (the one on camera on top)
+  let lbl = 'MOUNTAIN BIKE';
+  if (PH.phase === 'grid' || PH.phase === 'count') lbl = 'THE START'; else if (PH.phase === 'podium' || PH.phase === 'results') lbl = 'THE BIKE PARK';
+  else if (fr) { const s = fr.st.s, j = X.JUMPS.findIndex((j0) => s > j0 - 26 && s < j0 + 26), f = X.forkAt(s + 10);
+    lbl = j >= 0 ? `JUMP ${j + 1} · ${X.JNAMES[j]}` : f >= 0 ? `FORK ${f + 1} OF ${X.FORKS.length}` : s > X.BW0 - 20 && s < X.DROP + 10 ? 'THE BIG DROP' : s >= X.FIN - 25 ? 'THE FINISH' : X.ZONES[X.zoneAt(s)].name; }
+  if (ui.map.textContent !== lbl) ui.map.textContent = lbl;
+}
+function setLower(r, ev) {
+  if (!r) { ui.lower.classList.remove('on'); return; }
+  ui.lower.classList.add('on'); ui.lav.style.backgroundImage = `url(ui/mtb/${HEADS[r.rider]}.webp)`; ui.lav.style.boxShadow = `0 0 0 .12em ${r.col},0 6px 14px rgba(0,0,0,.4)`; ui.lowerR = r;
+  ui.lev.textContent = ev; ui.lev.className = `ev${ev ? ' on' : ''}${ev && !/CRASH|MUD|ROCK|WRONG/.test(ev) ? ' good' : ''}`; ui.lowerEvT = now() + 3000; ui.lowerTxt = '';
+}
+function lowerTick(t) {
+  const r = ui.lowerR; if (!r || !ui.lower.classList.contains('on')) return;
+  const txt = `${r.name} · P${r.place || '–'}${r.streak >= 2 ? ` · 🔥 ${r.streak} STREAK` : ''}`; if (txt !== ui.lowerTxt) { ui.lowerTxt = txt; ui.lnm.textContent = txt; }
+  // a fresh event on the rider on camera shows at once; the event tag goes after 3 s
+  if (r.ev && t - r.ev.t < 2600 && ui.lowerEvFor !== r.ev) { const e2 = evText(r); if (e2 && (r.ev.clip || t - r.ev.t > 900 || r.ev.k !== 'bad')) { ui.lowerEvFor = r.ev; ui.lev.textContent = e2; ui.lev.className = `ev on${/CRASH|MUD|ROCK|WRONG/.test(e2) ? '' : ' good'}`; ui.lowerEvT = t + 3000; } }
+  if (ui.lowerEvT && t > ui.lowerEvT) { ui.lev.className = 'ev'; ui.lowerEvT = 0; }
+}
+function tags(list, fr) {
+  const W = innerWidth, H = innerHeight;
+  for (const r of list) { const show = !r.gone && r !== fr && PH.phase !== 'podium' && PH.phase !== 'results' && r.cd < 140;
+    if (!show) { if (r.tagOn) { r.tag.style.display = 'none'; r.tagOn = false; } continue; }
+    V.copy(r.R.root.position); V.y += 2.15; V.project(E.camera); const ok = V.z < 1 && Math.abs(V.x) < 1.05 && Math.abs(V.y) < 1.05;
+    if (!ok) { if (r.tagOn) { r.tag.style.display = 'none'; r.tagOn = false; } continue; }
+    if (!r.tagOn) { r.tag.style.display = 'block'; r.tagOn = true; }
+    r.tag.style.left = `${((V.x * 0.5 + 0.5) * W).toFixed(0)}px`; r.tag.style.top = `${((-V.y * 0.5 + 0.5) * H).toFixed(0)}px`; r.tag.style.opacity = r.cd > 90 ? 0.6 : 1; }
+}
+
+// ---------- ?fake=N: riders that ride by themselves (tests and a demo without phones) ----------
+const FAKE_NAMES = ['MIA', 'LEO', 'NOAH', 'ELLA', 'LUCAS', 'SOPHIA', 'JACK', 'EMMA', 'RYAN', 'OLIVIA', 'ADAM', 'EVA', 'TOM', 'ANNA', 'MAX', 'LILY', 'BEN', 'ZOE', 'SAM', 'NINA'];
+function startFake(n) {
+  const riders = ['fox', 'rob', 'bear', 'hare'];
+  setPlayers(Array.from({ length: n }, (_, i) => ({ id: 'f' + i, name: FAKE_NAMES[i], rider: riders[i % 4] })));
+  const F = Array.from({ length: n }, (_, i) => ({ id: 'f' + i, pace: 0.9 + Math.random() * 0.22, acc: 0.55 + Math.random() * 0.4 }));
+  const QS = [...X.FORKS.map((f) => f - 17), ...X.JUMPS.map((j) => j + 5)].sort((a, b) => a - b);
+  fake = {
+    reset() { for (const f of F) Object.assign(f, { s: -14, v: 0, y: 0, vy: 0, air: false, lane: 1, q: 0, ask: 0, right: 0, asked: 0, streak: 0, pts: 0, fin: false, finT: 0, t: 0, clip: 'idle_start', clipT: 0, kind: 'main', send: 0 }); },
+    tick(dt) {
+      if (PH.phase !== 'race') return;
+      for (const f of F) {
+        f.t += dt; f.clipT -= dt;
+        if (f.ask > 0) { f.ask -= dt; if (f.ask <= 0) { const ok = Math.random() < f.acc; f.asked++; if (ok) { f.right++; f.streak++; f.pts += 100 + 50 * Math.min(9, f.streak - 1); } else f.streak = 0;
+          const atJump = X.JUMPS.some((j) => Math.abs(f.s - (j + 5)) < 3); if (atJump) { f.air = true; f.vy = ok ? 4.6 : 3; f.clip = ok ? X.TRICK_CLIPS[Math.min(5, Math.max(0, f.streak - 1))] : 'bush_land'; f.clipT = 1.3; if (!ok) f.v *= 0.8; }
+          else { f.lane = ok ? 1 : Math.random() < 0.5 ? 0 : 2; f.kind = ok ? 'main' : Math.random() < 0.5 ? 'mud' : 'rocks'; f.laneTo = f.s + 60; if (!ok) { f.clip = 'wobble'; f.clipT = 1; f.v *= 0.6; } else f.v += 2.5; } } }
+        else if (!f.fin) {
+          const g = X.at(X.A_.G, f.s), vt = X.cl(8 + 36 * g, 7.4, 15) * f.pace * (f.kind === 'main' || X.forkAt(f.s) < 0 ? 1 : 0.62);
+          f.v += (vt - f.v) * (1 - Math.exp(-0.8 * dt)); f.s += f.v * dt;
+          if (f.q < QS.length && f.s >= QS[f.q]) { f.q++; f.ask = 1.5 + Math.random() * 3; }
+          if (f.laneTo && f.s > f.laneTo) { f.lane = 1; f.kind = 'main'; f.laneTo = 0; } else if (f.laneTo && X.forkAt(f.s) < 0) f.kind = 'main';
+          if (f.s >= X.FIN) { f.fin = true; f.finT = f.t; }
+        } else f.v = Math.max(0, f.v - 6 * dt), f.s += f.v * dt;
+        const gy = X.lineY(f.s, X.at(X.A_.DT, f.s));
+        if (f.air) { if (f.ask <= 0) { f.vy -= 9.8 * dt; f.y += f.vy * dt; } if (f.y <= gy && f.vy < 0) { f.air = false; f.clip = 'land'; f.clipT = 0.5; } } else f.y = gy;
+        if (f.clipT <= 0) f.clip = f.air ? 'air' : f.v > 0.5 ? 'pedal' : 'stand';
+        f.send -= dt; if (f.send <= 0) { f.send = 0.25; netState(f.id, { s: f.s, vv: f.ask > 0 ? 0 : f.v, lane: f.lane, air: f.air, y: f.y, vy: f.vy, clip: f.clip, fin: f.fin, finT: f.finT, t: f.t, ask: f.ask > 0, right: f.right, asked: f.asked, streak: f.streak, pts: f.pts, kind: f.kind }); }
+      }
+    },
+  };
+  fake.reset();
+  if (window.parent === window) setTimeout(go, 4000);
+}
+
+export default { start, update };

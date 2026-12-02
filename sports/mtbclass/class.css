@@ -1,0 +1,72 @@
+/* MTB Class Race: the teacher's lobby (whiteboard, 16:9) and the student's join and wait screens (phone, 9:16). The look of the ChatGPT design:
+   deep navy panels, golden-yellow and orange, the rounded Lilita One display face. */
+:root { --navy: #10142e; --panel: rgba(16, 20, 46, .86); --gold: #ffc83a; --orange: #f07d14; --red: #ff4f5e; --ink: #ffffff; --soft: #b9c0e6; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--navy); color: var(--ink); font: 800 16px/1.3 Nunito, system-ui, sans-serif; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+body::before { content: ""; position: fixed; inset: 0; background: linear-gradient(180deg, rgba(16, 20, 46, .55), rgba(16, 20, 46, .92) 70%), url(/sports/art/card-mtb.webp) center / cover; filter: saturate(1.1); z-index: -1; }
+[hidden] { display: none !important; }
+.screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); text-align: center; overflow-y: auto; }
+.brand { display: flex; font: 400 clamp(20px, 2.4vw, 34px)/1 'Lilita One', sans-serif; letter-spacing: .5px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .4)); }
+.brand b { background: #fff; color: #18193a; padding: .1em .4em .14em; border-radius: .3em 0 0 .3em; font-style: italic; font-weight: 400; }
+.brand i { background: linear-gradient(180deg, #ffb52e, var(--orange)); padding: .1em .4em .14em; border-radius: 0 .3em .3em 0; font-weight: 400; }
+h1 { margin: 0; font: 400 clamp(30px, 5vw, 76px)/1 'Lilita One', sans-serif; letter-spacing: .5px; text-shadow: 0 5px 0 rgba(0, 0, 0, .25); }
+h1 span { display: block; color: var(--gold); font-size: .55em; margin-top: .15em; letter-spacing: 2px; }
+.k { margin: 0; font: 400 clamp(15px, 1.5vw, 22px)/1 'Lilita One', sans-serif; letter-spacing: 1.2px; color: var(--gold); }
+.panel { background: var(--panel); border-radius: 22px; padding: 18px 22px; box-shadow: 0 0 0 3px rgba(255, 200, 58, .8), 0 14px 40px rgba(0, 0, 0, .4); }
+button { font: inherit; cursor: pointer; border: 0; }
+button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.go { font: 400 clamp(22px, 2.4vw, 36px)/1 'Lilita One', sans-serif; letter-spacing: 1px; color: #1d1640; padding: .55em 1.6em .62em; border-radius: 99px; background: linear-gradient(180deg, #ffe066, #f5a623); box-shadow: 0 0 0 4px #1d1640, 0 7px 0 4px #1d1640; transition: transform .12s; }
+.go:active { transform: translateY(4px); box-shadow: 0 0 0 4px #1d1640, 0 3px 0 4px #1d1640; }
+.go:disabled { filter: grayscale(.8) brightness(.8); cursor: default; }
+.ghost { font: 900 15px/1 Nunito, sans-serif; color: #fff; background: rgba(255, 255, 255, .12); padding: 10px 16px; border-radius: 99px; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .3); }
+
+/* ---------- the teacher's lobby ---------- */
+.lobbyGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: clamp(16px, 2.4vw, 36px); width: min(1300px, 94vw); align-items: stretch; }
+.join { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.join .url { margin: 0; font: 400 clamp(22px, 2.6vw, 40px)/1 'Lilita One', sans-serif; }
+.join .code { margin: 0; font: 400 clamp(48px, 6.4vw, 104px)/1 'Lilita One', sans-serif; letter-spacing: 4px; color: #fff; text-shadow: 0 5px 0 rgba(0, 0, 0, .3); }
+.join canvas { width: clamp(150px, 15vw, 240px); height: auto; border-radius: 14px; background: #fff; padding: 8px; image-rendering: pixelated; }
+.join .hint { margin: 0; color: var(--soft); font-size: clamp(13px, 1.1vw, 17px); }
+.riders { display: flex; flex-direction: column; gap: 12px; min-height: clamp(300px, 46vh, 560px); }
+.riders .k b { color: #fff; }
+.list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(130px, 11vw, 180px), 1fr)); gap: 10px; align-content: start; }
+.list .empty { grid-column: 1 / -1; color: var(--soft); margin: 30px 0; font-size: clamp(15px, 1.3vw, 20px); }
+.chip { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 99px; background: rgba(255, 255, 255, .1); color: #fff; font: 400 clamp(16px, 1.4vw, 22px)/1 'Lilita One', sans-serif; letter-spacing: .4px; animation: pop .45s cubic-bezier(.2, 1.6, .4, 1); min-width: 0; }
+.chip i { width: 1.8em; height: 1.8em; border-radius: 50%; background: #fff center / cover no-repeat; box-shadow: 0 0 0 3px var(--c, var(--gold)); flex: none; }
+.chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip.off { opacity: .45; }
+.chip.kick { background: rgba(255, 79, 94, .35); }
+.chip.kick span::after { content: " ✕ remove?"; font: 900 .6em Nunito, sans-serif; }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } }
+.actions { display: flex; gap: 18px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.pack { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; color: #fff; background: var(--panel); padding: 12px 18px; border-radius: 16px; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .25); font: 400 clamp(16px, 1.4vw, 22px)/1.1 'Lilita One', sans-serif; max-width: min(460px, 90vw); }
+.pack small { font: 800 12px/1.2 Nunito, sans-serif; color: var(--soft); }
+
+/* the broadcast frame and the teacher's small controls over it */
+#cast { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; transition: opacity .6s; }
+body.racing #cast { opacity: 1; pointer-events: auto; }
+.ctl { position: fixed; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); display: flex; gap: 10px; z-index: 50; opacity: 0; transition: opacity .3s; }
+body.racing.mouse .ctl, .ctl:focus-within, .ctl.show { opacity: 1; }
+
+/* ---------- the student's phone ---------- */
+body.phone .screen { gap: 14px; justify-content: flex-start; padding-top: max(22px, env(safe-area-inset-top)); }
+body.phone h1 { font-size: clamp(30px, 9vw, 44px); }
+.form { width: min(420px, 100%); display: flex; flex-direction: column; gap: 14px; }
+.form label { display: flex; flex-direction: column; gap: 6px; text-align: left; font: 400 15px/1 'Lilita One', sans-serif; letter-spacing: 1px; color: var(--gold); }
+.form input { width: 100%; font: 400 26px/1 'Lilita One', sans-serif; letter-spacing: 1px; color: #18193a; background: #fff; border: 0; border-radius: 14px; padding: 12px 14px; text-align: center; }
+.pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.pick button { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; color: #fff; padding: 0; font: 400 15px/1 'Lilita One', sans-serif; }
+.pick img { width: 100%; aspect-ratio: 1; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .25); transition: transform .15s, box-shadow .15s; }
+.pick button[aria-pressed="true"] img { box-shadow: 0 0 0 4px var(--gold), 0 8px 18px rgba(0, 0, 0, .4); transform: scale(1.06); }
+.err { min-height: 1.3em; margin: 0; color: #ffb0b8; }
+.big { width: min(46vw, 200px); aspect-ratio: 1; border-radius: 50%; background: #fff center / cover no-repeat; box-shadow: 0 0 0 5px var(--gold), 0 14px 30px rgba(0, 0, 0, .45); animation: bob 2.4s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+.msg { margin: 0; max-width: 32ch; color: var(--soft); font-size: 17px; }
+.place { margin: 0; font: 400 clamp(64px, 22vw, 120px)/1 'Lilita One', sans-serif; color: var(--gold); text-shadow: 0 6px 0 rgba(0, 0, 0, .3); }
+.place small { font-size: .35em; color: #fff; }
+.stats { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.stats span { background: var(--panel); padding: 8px 14px; border-radius: 99px; font: 400 18px/1 'Lilita One', sans-serif; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+@media (max-width: 760px) { .lobbyGrid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .big, .chip { animation: none; } }

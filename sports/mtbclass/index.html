@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#10142e">
+<title>Mountain Bike Class Race · Fugio</title>
+<meta name="description" content="Join your class's Foxino Sports Mountain Bike race with the code on the big screen.">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="class.css?v=1">
+</head>
+<body class="phone">
+<!-- a student's phone: join with the code, wait for START, ride (the race in the frame), see the place -->
+<section id="join" class="screen">
+  <div class="brand"><b>FOXINO</b><i>SPORTS</i></div>
+  <h1>MOUNTAIN BIKE <span>CLASS RACE</span></h1>
+  <form class="form" id="form" autocomplete="off">
+    <label id="codeRow">RACE CODE<input id="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="123 456"></label>
+    <label>YOUR NAME<input id="name" maxlength="12" placeholder="Your name" autocapitalize="words"></label>
+    <p class="k">CHOOSE YOUR RIDER</p>
+    <div class="pick" id="pick">
+      <button type="button" data-r="fox" aria-pressed="true"><img src="/sports/snow/ui/mtb/head-fox.webp" alt="">Foxino</button>
+      <button type="button" data-r="rob" aria-pressed="false"><img src="/sports/snow/ui/mtb/head-rob.webp" alt="">Rob</button>
+      <button type="button" data-r="bear" aria-pressed="false"><img src="/sports/snow/ui/mtb/head-bear.webp" alt="">Bruno</button>
+      <button type="button" data-r="hare" aria-pressed="false"><img src="/sports/snow/ui/mtb/head-hare.webp" alt="">Holly</button>
+    </div>
+    <button id="joinBtn" class="go" type="submit">JOIN THE RACE</button>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+</section>
+
+<section id="wait" class="screen" hidden>
+  <div class="brand"><b>FOXINO</b><i>SPORTS</i></div>
+  <i class="big" id="waitHead"></i>
+  <h1 id="waitTitle">YOU'RE IN!</h1>
+  <p class="msg" id="waitMsg">Look at the big screen. The race starts when your teacher presses START.</p>
+  <div class="stats"><span id="waitN">1 rider</span><span id="waitLoad">Loading the trail…</span></div>
+</section>
+
+<iframe id="game" title="Mountain Bike" hidden allow="autoplay; fullscreen"></iframe>
+
+<section id="done" class="screen" hidden>
+  <div class="brand"><b>FOXINO</b><i>SPORTS</i></div>
+  <h1 id="doneTitle">FINISHED!</h1>
+  <p class="place" id="donePlace"></p>
+  <div class="stats" id="doneStats"></div>
+  <p class="msg" id="doneMsg">Look at the big screen: the others are still riding.</p>
+</section>
+
+<script type="module" src="play.js?v=1"></script>
+</body>
+</html>
