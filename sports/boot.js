@@ -15,7 +15,7 @@
   var NET = window.FUGIO_NET = { bytes: 0, files: 0, inflight: 0, retries: 0, failed: [], last: Date.now() };
   var me = document.currentScript;
   var Q = new URLSearchParams(location.search);
-  var MB = { halfpipe: 7, skijump: 5, paddling: 7, mtb: 10, slalom: 5, sled: 5, biathlon: 5 };
+  var MB = { halfpipe: 6.4, skijump: 1.8, paddling: 10, mtb: 8, slalom: 2, sled: 2, biathlon: 2 };   // (measured 2026-12-02, compressed MB before playable)
   var expected = 1048576 * (+(me && me.dataset.mb) || MB[Q.get('bike') === '1' ? 'mtb' : Q.get('sport')] || 6);
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   var same = function (u) { try { var x = new URL(u, location.href); return x.origin === location.origin && /^https?:$/.test(x.protocol); } catch (e) { return false; } };   // (this site only; not blob: or data: pictures)
@@ -75,16 +75,20 @@
 
   // ---------- phones: a model's pictures at most 1024 px on the GPU ----------
   // A 2048 px picture takes 21 MB of graphics memory (with its mipmaps), a 1024 px one 5 MB; on a phone screen these models look the
-  // same, and a cheap phone with a dozen 2k pictures runs short of memory and slows down. Only phones (or a device with ≤ 4 GB) are
+  // same, and a cheap phone with a dozen 2k pictures runs short of memory and slows down. Only phones (or an Android / Chromebook with ≤ 4 GB) are
   // capped; tablets, computers and whiteboards keep the full pictures. ?tex=full turns the cap off, ?tex=phone forces it (tests).
   var T = Q.get('tex');
-  var PHONE = T !== 'full' && (T === 'phone' || Math.min(screen.width, screen.height) < 600 || (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4));
-  NET.phone = !!PHONE; NET.capped = 0;
-  if (PHONE && window.createImageBitmap && window.Blob) {
+  // (low memory counts only on Android and Chromebooks: desktop Brave reports a random deviceMemory for privacy)
+  var LOWMEM = navigator.deviceMemory > 0 && navigator.deviceMemory <= 4 && /Android|CrOS/.test(navigator.userAgent);
+  // (asked at the first picture, not now: this file runs before the page's viewport tag, when a phone's page is still 980 px wide;
+  // a touch screen too: Brave may report a small desktop window as the screen)
+  var isPhone = function () { if (NET.phone == null) NET.phone = T === 'phone' || (Math.min(screen.width, screen.height, innerWidth || 1e4, innerHeight || 1e4) < 600 && navigator.maxTouchPoints > 0) || LOWMEM; return NET.phone; };
+  NET.phone = null; NET.capped = 0;
+  if (T !== 'full' && window.createImageBitmap && window.Blob) {
     var CIB = window.createImageBitmap, CAP = 1024;
     window.createImageBitmap = function (src, o) {
-      // only the pictures inside 3D models (three.js decodes them from a Blob with createImageBitmap(blob, options))
-      if (!(src instanceof Blob) || arguments.length > 2 || (o && (o.resizeWidth || o.resizeHeight))) return CIB.apply(window, arguments);
+      // only the pictures inside 3D models (three.js decodes them from a Blob with createImageBitmap(blob, options)), only on phones
+      if (!(src instanceof Blob) || arguments.length > 2 || (o && (o.resizeWidth || o.resizeHeight)) || !isPhone()) return CIB.apply(window, arguments);
       return CIB.call(window, src, o).then(function (bm) {
         if (bm.width <= CAP && bm.height <= CAP) return bm;
         var k = CAP / Math.max(bm.width, bm.height), o2 = {};
@@ -93,6 +97,17 @@
         return CIB.call(window, bm, o2).then(function (small) { if (small.width >= bm.width) { small.close(); return bm; } bm.close(); NET.capped++; return small; }, function () { return bm; });
       });
     };
+  }
+
+  // ---------- low-memory phones: at most 1.5 screen pixels per CSS pixel ----------
+  // The games draw at devicePixelRatio, capped at 2 (and their governor steps down on slow frames). A phone that says it has 4 GB or
+  // less (Android or a Chromebook; iPhones do not say) starts at 1.5: 44 % fewer pixels to fill every frame, and smaller render targets. ?dpr=N forces N.
+  var DQ = +Q.get('dpr'), DCAP = DQ > 0 ? DQ : (LOWMEM ? 1.5 : 0);
+  if (DCAP) {
+    try {
+      var dd = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio') || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(window), 'devicePixelRatio');
+      if (dd && dd.get && dd.configurable !== false) { Object.defineProperty(window, 'devicePixelRatio', { configurable: true, enumerable: true, get: function () { return Math.min(dd.get.call(window), DCAP); } }); NET.dpr = DCAP; }
+    } catch (e) {}
   }
 
   // ---------- the loading screen: real progress, the watchdog ----------
@@ -132,18 +147,19 @@
   }, true);
   // the bar: max(the game's own step, the bytes that arrived) — and the megabytes under it
   var bar = null, gameW = 0, ourW = '', bytesDone = 0, seen = 0;
-  try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (r) { if (r.initiatorType !== 'fetch') bytesDone += r.encodedBodySize || r.transferSize || 0; }); seen++; NET.last = Date.now(); }).observe({ type: 'resource', buffered: true }); } catch (e) {}
+  try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (r) { bytesDone += r.encodedBodySize || 0; /* (the bytes that came over the network: compressed, every finished file) */ }); seen++; NET.last = Date.now(); }).observe({ type: 'resource', buffered: true }); } catch (e) {}
   var lastSig = '', lastChange = Date.now(), lastTick = Date.now(), busy = 0;
   var tick = setInterval(function () {
     var now = Date.now(); busy = busy * 0.97 + Math.max(0, now - lastTick - 500); lastTick = now;   // (a phone busy building the world is not a stall)
     if (done()) { clearInterval(tick); if (note) note.remove(); try { sessionStorage.removeItem(key); } catch (e) {} return; }
     if (!bar) { bar = document.getElementById('loadBar') || document.getElementById('loadFill'); if (bar) new MutationObserver(function () { var w = bar.style.width; if (w && w !== ourW) gameW = parseFloat(w) || 0; }).observe(bar, { attributes: true, attributeFilter: ['style'] }); }
-    var got = bytesDone + NET.bytes;
+    var got = bytesDone;   // (NET.bytes: the decoded bytes of fetches still arriving: only a sign of life for the watchdog)
     if (bar && gameW < 100) { var est = Math.min(92, 4 + 88 * got / expected); var w = Math.max(gameW, est); var cur = parseFloat(bar.style.width) || 0; if (w > cur + 0.4) { ourW = w.toFixed(1) + '%'; bar.style.width = ourW; } }
     if (!gave && got > 65536) say((NET.retries ? 'Weak Wi-Fi, still loading · ' : 'Loading · ') + (got / 1048576).toFixed(1) + ' MB');
     var txt = document.getElementById('loadTxt') || document.getElementById('loadText');
     var sig = [seen, NET.bytes, NET.retries, gameW, txt && txt.textContent].join('|');
     if (sig !== lastSig) { lastSig = sig; lastChange = now; busy = 0; }
+    if (txt && /webgl|3d graphics/i.test(txt.textContent)) { clearInterval(tick); if (note) note.remove(); return; }   // (a device without 3D graphics: the game's own message stays; reloading would not help)
     if (txt && /could not load/i.test(txt.textContent) && now - lastChange > 4000) retry('could not load');
     else if (now - lastChange > 45000 && busy < 4000 && !document.hidden) retry('nothing happened for 45 s');
     if (document.hidden) lastChange = now;   // (a phone in a pocket: the browser pauses the page)
