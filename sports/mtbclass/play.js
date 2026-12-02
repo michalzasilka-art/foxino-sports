@@ -39,7 +39,7 @@ async function join() {
   G.on('go', (m) => { setPacks(m.packs); wantGo = true; goIfReady(); });
   G.on('packs', (m) => { if (!started) setPacks(m.packs); });
   G.on('n', (m) => setN(m.n || 1));
-  G.on('pos', (m) => { place = { p: m.p, n: m.n }; post({ cls: 'pos', p: m.p, n: m.n }); if (finished) renderDone(); });
+  G.on('pos', (m) => { place = { p: m.p, n: m.n }; post({ cls: 'pos', p: m.p, n: m.n, d: m.d, i: m.i }); if (finished) renderDone(); });
   // (2026-12-03) the race is over: the whole class's 3D podium plays in the race frame (when this phone's rider got home; else the plain result page)
   G.on('end', (m) => { place = { p: m.place, n: m.n }; const home = finished; finished = true; renderDone(m);
     if (home && started && Array.isArray(m.list)) { for (const s of ['join', 'wait', 'done']) $(s).hidden = true; $('game').hidden = false; post({ cls: 'podium', list: m.list, me: pid }); } else { show('done'); $('game').hidden = true; } });

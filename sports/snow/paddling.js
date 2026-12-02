@@ -20,6 +20,7 @@ body.rvui .pdRes h3{line-height:0;margin-bottom:10px} body.rvui .pdRes h3 canvas
 body.rvui .pdRes li{background:rgba(42,155,176,.14)} body.rvui .pdRes li.me{background:#ffe3d0;box-shadow:0 0 0 3px #f36a45} body.rvui .pdRes li b{color:#1d7f95} body.rvui .pdRes li em{color:#2c5a66}
 body.rvui .pdRes .st big{color:#ffb020;-webkit-text-stroke:1.5px #10313d}`;
 import { isMuted } from '/penalty/sound.js';
+import { paddlingPodium, holdPodium } from './podium-paddling.js?v=1';   // (2026-12-02: the 3D podium on a pontoon at the end of the race)
 import { tripoLoad, tripoField, tripoTick, tripoReset, wordPlane, pineImpostor, freeBakes, lodTrees } from './tripodress.js?v=3';   // (2026-12-01: the Tripo lake dressing)
 const L = 300, LANE = 7, NB = 5;   // (the race length in metres, the lane width, the boats)
 // (P2) ten questions, one every 27 m; each has a 6-second rhythm bar, green from 1.5 s to 4.5 s. How an answer moves the crew's consistency:
@@ -511,7 +512,7 @@ export default {
     prog(85, 'Raising the flags…'); try { await tripoPaddling(E); } catch (e) { console.warn('tripo lake', e); }   // (2026-12-01: the Tripo stand, tower, arch, banners, fences, rocks, cones, hut, piers and mountains)
     prog(92, 'Tying the lane ropes…'); try { await uiReady(['panel', 'tab', 'score', ...Object.values(RIVER.words)], RIVER); } catch (e) {}
   },
-  reset(E) { S.pc = C0; S.streak = 0; S.inR = 0; S.rock = 0; S.time = 0; S.clock = 0; S.done = 0; S.place = 0; S.phase = 'menu'; S.shot = 'start'; S.shotT = 0; S.boats.forEach((B) => Object.assign(B, { z: 0, v: 0, c: 0.6, fin: false, finT: 0, place: 0 })); E.snapCam(); },
+  reset(E) { if (S.pod) { S.pod.dispose(); S.pod = null; } S.order = null; S.pc = C0; S.streak = 0; S.inR = 0; S.rock = 0; S.time = 0; S.clock = 0; S.done = 0; S.place = 0; S.phase = 'menu'; S.shot = 'start'; S.shotT = 0; S.boats.forEach((B) => Object.assign(B, { z: 0, v: 0, c: 0.6, fin: false, finT: 0, place: 0 })); E.snapCam(); },
   menu() { S.phase = 'menu'; },
   // P1's placeholder rule: every crew keeps a steady consistency with a slow drift (P2 sets Foxino's from the answers, and the rival AI)
   consistency(B, E) { if (B === S.me) return S.pc; if (B === S.friendB) return E.friend && E.friend.c != null ? E.friend.c : C0; return (RIV[B.team] || (() => 0.6))(Math.min(1, B.z / L)); },
@@ -531,7 +532,7 @@ export default {
     const order = this.order(), pl = order.indexOf(S.me) + 1, sfx = ['ST', 'ND', 'RD', 'TH', 'TH'][pl - 1];
     E.banner(`${pl}${sfx}!`, `${E.fmtTime(S.me.finT)} s`, 2000); E.cine(true); if (pl === 1) { E.shake(0.3); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) {} }
     await E.wait(2.6); E.cine(false);
-    await this.results(E, order);
+    S.order = order; if (/[?&]podium=0/.test(location.search)) await this.results(E, order);   // (2026-12-02: the 3D podium (this.podium, from E.finish) replaces the results card; ?podium=0 = the card)
     const total = Math.round(S.me.finT * 10) / 10;
     E.finish({ score: total, shown: total.toFixed(1), unit: 'seconds', better: 'low', line: `${pl}${sfx.toLowerCase()} of ${NB} boats · ${S.inR} of ${QN} in rhythm` });
   },
@@ -557,6 +558,18 @@ export default {
     { const h3 = el.querySelector('h3'); if (h3 && document.body.classList.contains('rvui')) setSnowText(h3, 'RACE RESULTS', Math.round(Math.min(40, innerWidth * 0.085, innerHeight * 0.075)), PAL.salmon); }
     document.body.appendChild(el); await E.wait(4.2); el.remove();
   },
+  // (2026-12-02, Prompt Queue podium card) the end of the race on a pontoon past the finish line (podium-paddling.js): the engine calls this
+  // from E.finish; you and a friend stand as Foxino, the rival teams as their own crew animals, in finishing order with their times
+  async podium(E) {
+    const order = S.order || this.order(), kit = await padKit(E).catch(() => ({})), stars = S.inR >= 8 ? 3 : S.inR >= 5 ? 2 : S.inR >= 2 ? 1 : 0, fname = String((E.friend && E.friend.name) || 'FRIEND').slice(0, 14);
+    const rows = order.map((B) => { const me = B === S.me, fr = B === S.friendB; return { actor: me ? S.a : null, tint: fr, crew: TEAMK[B.team], h: B.team === 'rob' ? 1.32 : 1.22, me,
+      name: me ? 'YOU' : fr ? fname : B.T.name, board: me ? 'FOXINO' : fr ? fname.toUpperCase() : B.T.name, line: `${(B.fin ? B.finT : B.eta).toFixed(1)} s${me ? ' · ' + '★'.repeat(stars) + '☆'.repeat(3 - stars) : ''}` }; });
+    const moor = []; for (const B of order) { const n = 'Boat_' + TEAMK[B.team]; if (!moor.includes(n)) moor.push(n); if (moor.length === 2) break; }
+    const cam = E.camera, look = new E.THREE.Vector3(); cam.getWorldDirection(look); look.multiplyScalar(14).add(cam.position);
+    const hud = document.getElementById('hud'); if (hud) hud.classList.add('hidden');
+    S.pod = await paddlingPodium(E, { rows, z0: L + 60, kit, moor, from: { pos: cam.position.clone(), look, fov: cam.fov } });
+    await holdPodium(E, S.pod);
+  },
   partySeed() { const q = new URLSearchParams(location.search); if (!/^(host|join)$/.test(q.get('mp') || '')) return null; const k = `${q.get('mps') || ''}|${q.get('mpr') || 0}|${q.get('mpi') || 0}`; let h = 2166136261; for (const ch of k) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; },
   // (tests) ?pbot=good|mixed|bad answers by itself at a chosen moment on the bar
   botAnswer(q, i) { const m = /[?&]pbot=(\w+)/.exec(location.search); if (!m || !window.MPBOT) return;
@@ -569,6 +582,7 @@ export default {
       const t = A.currentTime + late, o = A.createOscillator(), g = A.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(118, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.2);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32 * vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); o.connect(g).connect(A.destination); o.start(t); o.stop(t + 0.3); } catch (e) {} },
   update(E, dt, rdt) {
+    if (S.pod) S.pod.update(rdt);   // (2026-12-02: the podium's players, confetti, spray and name tags)
     // (2026-12-02) the frame stays under 100k triangles: in a heavy view the nearest pines become their pictures too (none in the finish shot,
     // which sees the whole lake), and come back one by one once there is room again
     if (S.lod && S.lodN) { const t = E.tris || 0; S.lodT = (S.lodT || 0) + rdt; if (S.phase === 'done' || t > 92000) { if (S.lod.n3d) { S.lod.n3d = S.phase === 'done' ? 0 : Math.max(0, S.lod.n3d - 2); S.lodT = 0; } }
@@ -603,7 +617,7 @@ export default {
     // places on the go (for the HUD); Foxino's own stroke + his paddle through his hands
     const ahead = S.phase === 'done' ? this.order().indexOf(S.me) + 1 : S.boats.filter((B) => B !== S.me && (B.fin ? !S.me.fin || B.finT < S.me.finT : B.z > S.me.z)).length + 1;
     const A = S.a, B = S.me, a = B.ph * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
-    A.pose(B.fin ? this.cheerPose(t) : this.paddlePose(t, c, s), B.fin ? 8 : 14, rdt); A.update(); this.placePaddle(E);
+    if (!S.pod) { A.pose(B.fin ? this.cheerPose(t) : this.paddlePose(t, c, s), B.fin ? 8 : 14, rdt); A.update(); this.placePaddle(E); }   // (on the podium the podium poses him)
     if (S.crowd) { const m = S.cm || (S.cm = new E.THREE.Matrix4()), q = S.cq || (S.cq = new E.THREE.Quaternion().setFromEuler(new E.THREE.Euler(0, -Math.PI / 2, 0))), v3 = S.cv || (S.cv = new E.THREE.Vector3()), one = S.c1 || (S.c1 = new E.THREE.Vector3(1, 1, 1)), near = S.boats.some((b) => b.z > L - 60);
       if (near || (S.crowdT = (S.crowdT || 0) + rdt) > 0.2) { S.crowdT = 0; S.fans.forEach(([x, y, z], k) => { m.compose(v3.set(x, y + (near ? Math.max(0, Math.sin(t * 9 + k)) * 0.25 : 0), z), q, one); S.crowd.setMatrixAt(k, m); }); S.crowd.instanceMatrix.needsUpdate = true; } }
     E.hud(E.fmtTime(S.phase === 'done' ? S.me.finT : S.time), S.phase === 'menu' || S.phase === 'start' ? 'PADDLING' : `PADDLING · ${ahead}${['ST', 'ND', 'RD', 'TH', 'TH'][ahead - 1]} PLACE`);
@@ -641,6 +655,7 @@ export default {
       else { const pr = innerWidth < innerHeight; pos = P.clone().add(pr ? new THREE.Vector3(1.1, 4.0, -9.5) : new THREE.Vector3(3.2, 4.4, -11.5)); look = P.clone().add(pr ? new THREE.Vector3(0, 0.6, 7) : new THREE.Vector3(0, 0.6, 9)); k = 5; fov = pr ? 64 : 56; }   /* (a portrait phone: closer and centred on his boat) */
     }
     if (/[?&]pdcam=side/.test(location.search) && S.me) { const B = S.me; pos = new E.THREE.Vector3(B.x + 4.2, 1.3, B.z + 0.6); look = new E.THREE.Vector3(B.x, 0.45, B.z + 0.6); k = 30; fov = 48; }   /* (test hook: a close side view of his boat's crew, for checking the strokes) */
+    if (S.pod) { const c = S.pod.cam(); pos = c.pos; look = c.look; k = c.k; fov = c.fov; P.copy(c.focus); }   // (2026-12-02: the podium camera)
     E.cam(pos, look, k, fov); E.focusAt = P; E.focus = P.distanceTo(E.camera.position);
   },
 };

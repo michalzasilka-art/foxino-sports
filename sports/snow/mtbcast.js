@@ -149,7 +149,7 @@ function update(e, dt, rdt) {
   X.zoneMood(E, rdt); X.sndTick(E, dt, rdt); S.dust && S.dust.update(rdt); M.lod(E); X.lifeTick(E, S.uT.value, rdt);
   tags(list, fr); towerTick(t, rdt); mapTick(fr); lowerTick(t);
   // the standings for the phones, once a second
-  standT -= rdt; if (standT <= 0 && (PH.phase === 'race' || PH.phase === 'podium')) { standT = 1; const L = order(); post({ cast: 'pos', list: L.map((r, i) => [r.id, i + 1]), n: L.filter((r) => !r.gone).length }); }
+  standT -= rdt; if (standT <= 0 && (PH.phase === 'race' || PH.phase === 'podium')) { standT = 1; const L = order(); post({ cast: 'pos', list: L.map((r, i) => [r.id, i + 1, +X.cl(((r.net ? r.net.s : -14) + 14) / (X.FIN + 14), 0, 1).toFixed(3)]), n: L.filter((r) => !r.gone).length }); }   /* (each rider's place and how far along: the phones' place pill and minimap) */
   // everyone home: the podium
   if (PH.phase === 'race') { const live = [...R.values()].filter((r) => !r.gone); if (live.length && live.every((r) => r.fin)) { PH.allT = (PH.allT || 0) + rdt; if (PH.allT > 4) endRace(); } else PH.allT = 0; }
 }

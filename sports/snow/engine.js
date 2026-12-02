@@ -441,15 +441,16 @@ E.disposeUnused = (root) => {
   if (!root || root.parent) return null;
   const texOf = (m, out) => { for (const k in m) { const v = m[k]; if (v && v.isTexture) out.add(v); } if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k] && m.uniforms[k].value; if (v && v.isTexture) out.add(v); } };
   const mats = (o) => (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []);
-  const LG = new Set(), LM = new Set(), LT = new Set();
-  scene.traverse((o) => { if (o.geometry) LG.add(o.geometry); for (const m of mats(o)) { LM.add(m); texOf(m, LT); } });
+  const LG = new Set(), LM = new Set(), LT = new Set(), LS = new Set();
+  scene.traverse((o) => { if (o.geometry) LG.add(o.geometry); if (o.isSkinnedMesh && o.skeleton) LS.add(o.skeleton); for (const m of mats(o)) { LM.add(m); texOf(m, LT); } });
   for (const t of [scene.environment, scene.background]) if (t && t.isTexture) LT.add(t);
   const G = new Set(), M = new Set(), T = new Set(), I = [], inRoot = (o) => { while (o && o !== root) o = o.parent; return o === root; };
-  root.traverse((o) => { if (o.isInstancedMesh) I.push(o); if (o.geometry && !LG.has(o.geometry)) G.add(o.geometry); for (const m of mats(o)) if (!LM.has(m)) { M.add(m); texOf(m, T); } });
-  for (const t of T) if (!LT.has(t)) t.dispose(); G.forEach((g) => g.dispose()); M.forEach((m) => m.dispose()); I.forEach((o) => o.dispose());
+  const K = new Set();   // (a copied skinned model's skeleton keeps its bone matrices in a texture of its own: it goes too)
+  root.traverse((o) => { if (o.isSkinnedMesh && o.skeleton && !LS.has(o.skeleton)) K.add(o.skeleton); if (o.isInstancedMesh) I.push(o); if (o.geometry && !LG.has(o.geometry)) G.add(o.geometry); for (const m of mats(o)) if (!LM.has(m)) { M.add(m); texOf(m, T); } });
+  for (const t of T) if (!LT.has(t)) t.dispose(); G.forEach((g) => g.dispose()); M.forEach((m) => m.dispose()); I.forEach((o) => o.dispose()); K.forEach((k) => k.dispose());
   for (let i = FAR.length - 1; i >= 0; i--) if (inRoot(FAR[i])) FAR.splice(i, 1);
   for (let i = XMAS.lights.length - 1; i >= 0; i--) if (inRoot(XMAS.lights[i])) XMAS.lights.splice(i, 1);
-  return { geo: G.size, mat: M.size, tex: T.size };
+  return { geo: G.size, mat: M.size, tex: T.size, skel: K.size };
 };
 E.cam = (pos, look, k = 5, fov = null) => { E.camTargetPos = pos; E.camTargetLook = look; E.camK = k; if (fov) E.camFov = fov; };
 E.snapCam = () => { camInit = false; };
@@ -719,7 +720,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 137, skijump: 16, sled: 3, biathlon: 3, paddling: 44, mtb: 21 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 137, skijump: 16, sled: 3, biathlon: 3, paddling: 45, mtb: 22 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};

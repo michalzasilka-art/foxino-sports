@@ -611,10 +611,55 @@ function sndTick(E, dt, rdt) {
   if (v > 1 && S.laneKind === 'mud' && Math.random() < dt * 1.5) snd('squelch', 0.5);
   void A;
 }
+// ---------- (2026-12-03, Michal through the Prompt Queue) the question UI on the phone: framed wooden panels, no bubbles; the top bar = the
+// question on the left three quarters and a live minimap on the right quarter (the design: Foxino Sports/Mountain Bike/Question UI design) ----------
+const showCard = () => { const c = document.getElementById('card'); if (c) c.classList.remove('hidden'); };
+const MTB_Q_CSS = `body.mtb #card{left:calc(10px + var(--safe-l,0px));transform:none;width:min(calc(75% - 18px),720px);top:calc(62px + var(--safe-t,0px));box-sizing:border-box;min-height:92px;padding:18px 12px 9px;text-align:left;display:flex;flex-direction:column;justify-content:center;background:#fff3d6;border:5px solid #b9824e;border-radius:14px;box-shadow:0 0 0 2px #6b4526,0 5px 0 2px #6b4526,0 12px 18px rgba(0,0,0,.25)}
+body.mtb #card.hidden{display:none}
+body.mtb #cardTop{position:absolute;left:50%;top:-13px;transform:translateX(-50%);width:max-content;max-width:96%;gap:12px;padding:4px 11px 5px;border-radius:9px;background:#6b4526;box-shadow:0 0 0 2px #4a2e17;font-size:11px;letter-spacing:.8px;color:#fff3d6}body.mtb #cardTop span{white-space:nowrap;color:#fff3d6}body.mtb #cardTop #cardNum{color:#ffd451}
+body.mtb #sentence{margin:0;text-align:center;font-size:clamp(16px,4.5vw,25px);line-height:1.22;color:#3a2413}body.mtb #sentence i{color:#8a6a48}
+body.mtb #sentence .gap{border:0;min-width:3em;height:1em;vertical-align:-.12em;border-radius:8px;background:#ecd3a4;box-shadow:inset 0 0 0 2px #b98a55}body.mtb #sentence .gap.ok{height:auto;background:#3faa55;box-shadow:none}
+body.mtb #note{display:none}body.mtb #note.good,body.mtb #note.bad{display:block;min-height:0;margin-top:3px;font-size:13px}
+body.mtb.tabs #labels{inset:auto 0 calc(58px + var(--safe-b,0px)) 0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:9px}
+body.mtb.tabs .blabel{transform:none!important;left:auto;top:auto;width:min(84vw,430px);max-width:none;padding:0;display:none}body.mtb.tabs .blabel.on{display:block}
+body.mtb.tabs .blabel span{position:relative;display:flex;align-items:center;justify-content:center;min-height:54px;box-sizing:border-box;padding:7px 34px 9px;border:0;border-radius:12px;color:#3a2413;text-shadow:none;-webkit-text-stroke:0;font:400 clamp(24px,6.8vw,34px)/1.05 'Lilita One',sans-serif;letter-spacing:.4px;background:linear-gradient(180deg,#e9bd84 0,#d6a468 55%,#c48f55 100%);box-shadow:inset 0 0 0 3px #a8733f,inset 0 -5px 0 3px rgba(107,69,38,.22),0 0 0 2px #6b4526,0 5px 0 2px #6b4526,0 10px 14px rgba(0,0,0,.28)}
+body.mtb.tabs .blabel.long span{font-size:clamp(17px,4.7vw,24px)}
+body.mtb.tabs .blabel span::before,body.mtb.tabs .blabel span::after{content:"";position:absolute;top:50%;width:9px;height:9px;margin-top:-5px;border-radius:50%;background:#8b9099;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35),0 0 0 2px #6b4526}
+body.mtb.tabs .blabel span::before{left:12px}body.mtb.tabs .blabel span::after{right:12px}
+body.mtb.tabs .blabel:active span{transform:translateY(3px);box-shadow:inset 0 0 0 3px #a8733f,0 0 0 2px #6b4526,0 2px 0 2px #6b4526}
+body.mtb.tabs .blabel.right span{color:#fff;background:linear-gradient(180deg,#7fd66c,#3faa55);box-shadow:inset 0 0 0 3px #2f8a43,0 0 0 2px #1f5a2e,0 5px 0 2px #1f5a2e,0 0 22px rgba(120,255,150,.9)}
+body.mtb.tabs .blabel.on.wrong{opacity:.4}body.mtb.tabs .blabel{position:relative}body.mtb.tabs .blabel.right::after{content:"✓";position:absolute;right:34px;top:50%;transform:translateY(-54%);font:900 28px/1 Nunito,sans-serif;color:#fff;text-shadow:0 2px 0 #1f5a2e}
+#mtbMap{position:fixed;right:calc(10px + var(--safe-r,0px));top:calc(62px + var(--safe-t,0px));z-index:3;width:min(calc(25% - 12px),118px);height:92px;box-sizing:border-box;display:none;background:#2f5d3c;border:5px solid #b9824e;border-radius:14px;box-shadow:0 0 0 2px #6b4526,0 5px 0 2px #6b4526,0 12px 18px rgba(0,0,0,.25);overflow:hidden}
+#mtbMap.on{display:block}#mtbMap svg{display:block;width:100%;height:100%}body.mtbpod #mtbMap,body.cine #mtbMap{display:none}
+#mtbMap .me{animation:mtbPulse 1.1s ease-in-out infinite}@keyframes mtbPulse{50%{stroke-width:4.5}}
+body.mtb .mtbPos{right:auto;left:calc(12px + var(--safe-l,0px));top:calc(64px + var(--safe-t,0px))}body.mtb .mtbToast{top:calc(170px + var(--safe-t,0px))}
+@media (min-aspect-ratio:1/1){body.mtb.tabs #labels{flex-direction:row;justify-content:center;gap:14px;bottom:calc(46px + var(--safe-b,0px))}body.mtb.tabs .blabel{width:min(27vw,320px)}#mtbMap{width:118px}}
+@media (prefers-reduced-motion:reduce){#mtbMap .me{animation:none}}`;
+const MAP_COL = { fox: '#ffcf3a', rob: '#ff5f5f', bear: '#7ac74f', hare: '#6fc3ff' }, MAP_PAL = ['#ff6b8b', '#53d3ff', '#7ee06a', '#c38bff', '#ff9b3d', '#3df0c4', '#ff5f5f', '#9fb4ff', '#f78fe0', '#d8ff6a'];
+// the minimap: the real trail from above (its bends drawn wider than life so they show), the start at the top, the finish flag at the bottom
+function mapBuild() {
+  const st = document.createElement('style'); st.textContent = MTB_Q_CSS; document.head.appendChild(st);
+  const pt = (s2) => { const u = cl((s2 + 14) / (FIN + 14), 0, 1), lat = at(A_.CX, s2) + at(A_.DT, s2); return [cl(50 + lat * 1.5, 14, 86), 11 + u * 76]; };
+  let d = ''; for (let s2 = -14; s2 <= FIN; s2 += 5) { const [x, y] = pt(s2); d += `${d ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; }
+  const [fx, fy] = pt(FIN), [sx, sy] = pt(-14), el = document.createElement('div'); el.id = 'mtbMap';
+  el.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="#1f4029" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#f3e3b5" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    ${[[14, 20], [84, 30], [20, 52], [80, 60], [16, 82], [70, 88], [86, 12]].map(([tx, ty]) => `<path d="M${tx} ${ty - 6}l5 9h-10z" fill="#3f7a4c"/>`).join('')}<circle cx="${sx}" cy="${sy}" r="3.4" fill="#fff"/><g transform="translate(${fx.toFixed(1)} ${fy.toFixed(1)})"><path d="M0 4V-9" stroke="#fff" stroke-width="1.6"/><path d="M0 -9h9v6h-9z" fill="#fff"/><path d="M0 -9h3v2h-3zM6 -9h3v2h-3zM3 -7h3v2h-3zM0 -5h3v2h-3zM6 -5h3v2h-3z" fill="#1b1b1f"/></g><g class="dots"></g></svg>`;
+  document.body.appendChild(el); S.map = { el, pt, g: el.querySelector('.dots'), dots: [], sm: [] };
+}
+function mapDot(i, me, colr) { const M2 = S.map; let c = M2.dots[i]; if (!c) { c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); M2.g.appendChild(c); M2.dots[i] = c; }
+  const k = (me ? 'm' : 'o') + colr; if (c._k !== k) { c._k = k; c.setAttribute('r', me ? '6.2' : '4'); c.setAttribute('fill', colr); c.setAttribute('stroke', me ? '#fff' : '#1f4029'); c.setAttribute('stroke-width', me ? '2.6' : '1.4'); c.setAttribute('class', me ? 'me' : ''); if (me) M2.g.appendChild(c); } return c; }
+function mapTick(racing) {
+  const M2 = S.map; if (!M2) return; M2.el.classList.toggle('on', racing || S.phase === 'start'); if (!M2.el.classList.contains('on')) return; M2.n = (M2.n || 0) + 1; if (M2.n % 3) return;   /* (every third frame is plenty) */
+  const L2 = [];   // [s, me, colour]
+  if (CLS) { const D = S.clsDots; if (D && Array.isArray(D.d)) D.d.forEach((p, i) => { if (i !== D.i) { M2.sm[i] = M2.sm[i] == null ? p : M2.sm[i] + (p - M2.sm[i]) * 0.2; L2.push([M2.sm[i] * (FIN + 14) - 14, false, MAP_PAL[i % MAP_PAL.length]]); } }); L2.push([S.s, true, MAP_COL[MY_RIDER]]); }
+  else { for (const rc of S.racers || []) L2.push([rc.st.s, false, MAP_COL[rc.def.head] || '#fff']); L2.push([S.s, true, MAP_COL.fox]); }
+  L2.forEach(([s2, me, colr], i) => { const c = mapDot(i, me, colr), [x, y] = M2.pt(s2); c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', y.toFixed(1)); c.style.display = ''; });
+  for (let i = L2.length; i < M2.dots.length; i++) if (M2.dots[i]) M2.dots[i].style.display = 'none';
+}
 function raceUiBuild(E) {
   void E; if (!document.getElementById('mtbRaceCss')) { const st = document.createElement('style'); st.id = 'mtbRaceCss'; st.textContent = RACE_CSS; document.head.appendChild(st); }
   S.posEl = document.createElement('div'); S.posEl.className = 'mtbPos'; document.body.appendChild(S.posEl);
-  S.toastEl = document.createElement('div'); S.toastEl.className = 'mtbToast'; document.body.appendChild(S.toastEl);
+  S.toastEl = document.createElement('div'); S.toastEl.className = 'mtbToast'; document.body.appendChild(S.toastEl); if (!CAST) mapBuild();
   const prog = document.getElementById('prog'), me = document.getElementById('progMe'); { const fc = document.getElementById('friendChip'); if (fc) fc.style.display = 'none'; }   /* (the friend is in the race UI: their head on the bar and their place) */ if (me) me.classList.add('mtbMe'); const fr = document.getElementById('progFr'); if (fr) fr.style.display = 'none';
   for (const rc of S.racers || []) { const h = document.createElement('i'); h.className = 'mtbHead'; h.style.backgroundImage = `url(ui/mtb/head-${rc.def.head}.webp)`; if (prog) prog.insertBefore(h, me); rc.head = h; }
 }
@@ -889,7 +934,7 @@ export default {
       S.racers.forEach((rc) => { rc.st.slot = rc.def.slot; }); } catch (e) { console.warn('rivals', e); S.racers = []; }
     raceUiBuild(E);
     if (CLS) { const me = document.getElementById('progMe'); if (me) me.style.backgroundImage = `url(ui/mtb/head-${MY_RIDER}.webp)`;
-      addEventListener('message', (e) => { if (e.source !== window.parent) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cls) return; if (m.cls === 'go') S.clsGo = true; else if (m.cls === 'pos') S.clsPos = { p: m.p, n: m.n }; else if (m.cls === 'podium') this.clsPodium(E, m); }); }
+      addEventListener('message', (e) => { if (e.source !== window.parent) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cls) return; if (m.cls === 'go') S.clsGo = true; else if (m.cls === 'pos') { S.clsPos = { p: m.p, n: m.n }; if (Array.isArray(m.d)) S.clsDots = { d: m.d, i: m.i }; } else if (m.cls === 'podium') this.clsPodium(E, m); }); }
     if (CAST) { S.bike.root.visible = false; S.castX = { pod: S.pod, S, THREE, A_, at, wpos, lineY, ground, surf, forkW, forkAt, FORKS, JUMPS, JNAMES, ZONES, zoneAt, FIN, STOP, DROP, BW0, SC, LANE_W, ROLLERS, TRICKS, TRICK_CLIPS, ONCE, makeRider, RIDER_FILES, cl, sstep, zoneMood, sndTick, lifeTick, M: this }; }
     { const k = document.querySelector('#start .kicker'); if (k) k.textContent = 'FOXINO SPORTS'; document.body.classList.add('mtb'); const st = document.createElement('style'); st.textContent = 'body.mtb #startSub,body.mtb #bestLine{display:none}'; document.head.appendChild(st); }   /* (B6: the menu shows only the title, PLAY and the word picker) */
     sndInit(); S.pod = makePodiumMTB({ THREE, at, A_, wpos, ground, lineY, FIN, makeRider, RIDER_FILES, headAt: (s2) => this.headAt(s2) });   /* (2026-12-03: the 3D podium scene: podium-mtb.js) */
@@ -918,7 +963,7 @@ export default {
     if (E.slow != null) E.slow = 1; this.place(E, 0); if (E.cine) E.cine(false); E.snapCam(); },
   menu() { S.phase = 'menu'; },
   // the teacher's whiteboard (?cast=1): the broadcast (mtbcast.js) takes over the riders, the camera and the screen
-  async cast(E) { const m = await import('./mtbcast.js?v=2'); S.cast = m.default; await S.cast.start(E, S.castX); },
+  async cast(E) { const m = await import('./mtbcast.js?v=3'); S.cast = m.default; await S.cast.start(E, S.castX); },
   async run(E) {
     this.reset(E); S.phase = 'start'; E.snapCam();
     if (CLS) { try { window.parent.postMessage({ cls: 'ready' }, '*'); } catch (e) {} await E.until(() => S.clsGo); }   /* (the class race: every phone starts when the teacher presses START) */
@@ -948,7 +993,7 @@ export default {
     const mk = (q) => { const right = S.forkFlow[i], kinds = S.forkKinds[i], others = [0, 1, 2].filter((l) => l !== right).sort(() => Math.random() - 0.5), laneOf = [];
       if (q) { let o = 0; q.words.forEach((w, k) => { laneOf[k] = k === q.correct ? right : others[o++]; }); q.words.forEach((w, k) => this.paintSign(S.signs[i][laneOf[k]], w.text)); } else laneOf.push(0, 1, 2);
       return { laneOf, right, kinds }; };
-    const r = await E.ask({ who: `FORK ${i + 1} OF ${FORKS.length}`, num: `${++S.qn}/12`, note: 'Tap the sign with the right word', size: 1.5, slow: 1, onQ: (q) => { plan = mk(q); },
+    const r = await E.ask({ tabs: 1, who: `FORK ${i + 1} OF ${FORKS.length}`, num: `${++S.qn}/12`, note: 'Tap the sign with the right word', size: 1.5, slow: 1, onQ: (q) => { plan = mk(q); showCard(); },
       anchors(out) { for (let k = 0; k < 3; k++) { const b = S.signs[i][plan ? plan.laneOf[k] ?? k : k].board; b.getWorldPosition(out[k]); out[k].y += 0.8; } fitBubbles(E, this, out); } });
     if (!plan) plan = mk(null); S.plan[i] = plan;
     const lane = r.skipped || r.k == null ? plan.right : plan.laneOf[r.k]; S.lane = lane;
@@ -967,7 +1012,7 @@ export default {
   async askJump(E, i) {
     await E.until(() => S.air && S.flight === 'jump' && S.jumpI === i);
     S.asking = true; S.qMode = { kind: 'jump', i }; S.airFreeze = true; this.endCut(E);
-    const r = await E.ask({ who: `JUMP ${i + 1} · ${JNAMES[i]}`, num: `${++S.qn}/12`, note: 'Right word = a trick!', size: 0.78, slow: 0.15, anchors(out) { E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), out, 1.8, 1.3); fitBubbles(E, this, out); } });
+    const r = await E.ask({ tabs: 1, onQ: showCard, who: `JUMP ${i + 1} · ${JNAMES[i]}`, num: `${++S.qn}/12`, note: 'Right word = a trick!', size: 0.78, slow: 0.15, anchors(out) { E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), out, 1.8, 1.3); fitBubbles(E, this, out); } });
     this.feedback(E, r); if (!r.ok) await E.until(() => !document.body.classList.contains('asking'));   /* (a wrong answer: he hangs while the right word shows, then the bubbles are gone) */
     S.airFreeze = false; S.asking = false; S.qMode = null; E.slow = 1; const bk = S.bike;
     if (!S.air) return;   /* (landed already: nothing more to do) */
@@ -978,7 +1023,7 @@ export default {
   // the big drop: the question in the air, frozen at the top until answered
   async askDrop(E) {
     S.asking = true; S.qMode = { kind: 'drop' }; S.airFreeze = true; this.endCut(E); S.lodK = Math.min(S.lodK, 0.35);
-    const r = await E.ask({ who: 'THE BIG DROP', num: `${++S.qn}/12`, note: 'Last one: land it!', size: 0.8, slow: 0.15, anchors(out) { E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), out, 1.8, 1.3); fitBubbles(E, this, out); } });
+    const r = await E.ask({ tabs: 1, onQ: showCard, who: 'THE BIG DROP', num: `${++S.qn}/12`, note: 'Last one: land it!', size: 0.8, slow: 0.15, anchors(out) { E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), out, 1.8, 1.3); fitBubbles(E, this, out); } });
     this.feedback(E, r); if (!r.ok) await E.until(() => !document.body.classList.contains('asking'));
     S.airFreeze = false; S.asking = false; S.qMode = null; E.slow = 1; S.dropOk = !!r.ok;
   },
@@ -1172,7 +1217,7 @@ export default {
   },
   // the race on screen: the place pill, the heads on the progress bar, the look back, the overtakes
   raceUi(E, rdt) {
-    if (!S.posEl) return; const racing = S.phase === 'ride' || S.phase === 'done', order = this.order(), me = CLS ? (S.clsPos ? S.clsPos.p : 0) : order.findIndex((o) => o.me) + 1;
+    if (!S.posEl) return; const racing = S.phase === 'ride' || S.phase === 'done', order = this.order(); mapTick(racing); const me = CLS ? (S.clsPos ? S.clsPos.p : 0) : order.findIndex((o) => o.me) + 1;
     const txt = !racing ? '' : CLS ? (S.clsPos ? `<b>P${me}</b><small>/ ${S.clsPos.n}</small>` : '') : `<b>${me}${ORD[me - 1]}</b><small>of ${order.length}</small>`; if (S.posEl._t !== txt) { S.posEl._t = txt; S.posEl.innerHTML = txt; S.posEl.classList.toggle('on', !!txt); if (racing && S.posLast && S.posLast !== me) { S.posEl.classList.remove('bump'); void S.posEl.offsetWidth; S.posEl.classList.add('bump'); } S.posLast = me; }
     for (const rc of S.racers) if (rc.head) rc.head.style.left = `${cl((rc.st.s + 2) / (FIN + 2), 0, 1) * 100}%`;
     if (!racing) return;
@@ -1224,7 +1269,7 @@ export default {
       // the director's cuts (one each, fixed trackside cameras); the rest of the time the close chase camera
       if (!S.cut && S.phase === 'ride' && !test && !S.asking && !S.qMode) for (const c of S.cutSpots) if (!S.cutsDone.has(c.id) && S.s >= c.from && S.s < c.from + 6 && !(c.dyn !== 'eagle' && S.racers && S.racers.filter((rc) => Math.abs(rc.st.s - S.s) < 25).length >= 2)) {   /* (B8: no trackside shot at all while 2+ rivals are near him: the whole pack in one frame breaks 100k) */   /* (B6: no side shot of a jump when the pack is bunched round him: four riders in one frame would break the 100k budget) */ S.cut = c; S.cutsDone.add(c.id); E.snapCam(); E.cine(true); S.lodK = Math.min(S.lodK, 0.18); S.lodSnap = true; break; }
       if (S.cut && (S.s > S.cut.to || (S.cut.jump && !S.air && S.s > S.cut.to - 18 && S.s > S.cut.from + 22))) { S.cut = null; E.snapCam(); E.cine(false); S.lodK = Math.min(S.lodK, 0.3); S.lodSnap = true; }
-      if (S.qMode && S.qMode.kind === 'fork') { const f = FORKS[S.qMode.i], w = { x: 0, z: 0 }, pr2 = innerWidth < innerHeight, a = f - (pr2 ? 7.5 : 6.5), b = f + 10; wpos(a, at(A_.DT, a) + 1.2, w); pos = new THREE.Vector3(w.x, lineY(a, at(A_.DT, a)) + (pr2 ? 2.9 : 2.4), w.z); wpos(b, at(A_.DT, b) + 1.75, w); look = new THREE.Vector3(w.x, lineY(b, at(A_.DT, b)) + (pr2 ? 0.7 : 1.2), w.z); k = 3.2; fov = pr2 ? 68 : 60; }
+      if (S.qMode && S.qMode.kind === 'fork') { const f = FORKS[S.qMode.i], w = { x: 0, z: 0 }, pr2 = innerWidth < innerHeight, a = f - (pr2 ? 7.5 : 6.5), b = f + 10; wpos(a, at(A_.DT, a) + 1.2, w); pos = new THREE.Vector3(w.x, lineY(a, at(A_.DT, a)) + (pr2 ? 2.9 : 2.4), w.z); wpos(b, at(A_.DT, b) + 1.75, w); look = new THREE.Vector3(w.x, lineY(b, at(A_.DT, b)) + (pr2 ? -0.7 : 1.2), w.z); k = 3.2; fov = pr2 ? 68 : 60; }   /* (2026-12-03: a phone looks a little lower: he and the signs sit above the answer boards) */
       else if (S.qMode && S.qMode.kind === 'drop') { const rt = new THREE.Vector3(fw.z, 0, -fw.x); pos = P.clone().addScaledVector(rt, -4.6).addScaledVector(fw, 3.2).add(new THREE.Vector3(0, 0.6, 0)); look = P.clone().add(new THREE.Vector3(0, 1.0, 0)).addScaledVector(fw, 0.6); k = 3; fov = pr ? 62 : 54; }
       else if (S.cut && S.cut.dyn === 'eagle' && S.animals && S.animals.eagle) { const eg = S.animals.eagle.root, a = S.uT.value * 0.22 + S.animals.eagle.ph, dir = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));   /* (B6: following the eagle over the valley) */
         pos = eg.position.clone().addScaledVector(dir, -7.5).add(new THREE.Vector3(0, 2.6, 0)); look = eg.position.clone().addScaledVector(dir, 3); k = 12; fov = 50; }
@@ -1232,7 +1277,7 @@ export default {
         pos = p0.lerp(p1, sstep(0, 1, u)); look = S.fallFoot.clone().add(new THREE.Vector3(0, 3.2, 0)).lerp(P.clone().add(new THREE.Vector3(0, 0.8, 0)), sstep(0.25, 0.8, u)); k = 6; fov = 54; }
       else if (S.cut) { pos = new THREE.Vector3(S.cut.x, S.cut.y, S.cut.z); look = P.clone().add(new THREE.Vector3(0, 0.8, 0)); k = 40; fov = S.cut.jump ? 50 : 54; }
       else { const close = S.racers && S.racers.some((rc) => rc.st.s < S.s - 0.3 && rc.st.s > S.s - 6.5 && Math.abs(this.dFor(rc.st, rc.st.s) - this.lineD(S.s)) < 2.8);   /* (a rival right behind: the camera rises over them) */
-        S.camUp = (S.camUp || 0) + ((close ? 1 : 0) - (S.camUp || 0)) * (1 - Math.exp(-3 * rdt)); const back = (pr ? 4.4 : 4.1) - 0.5 * S.camUp, up = (pr ? 2.25 : 1.9) + 1.1 * S.camUp; pos = P.clone().addScaledVector(fw, -back).add(new THREE.Vector3(0, up, 0)); look = P.clone().addScaledVector(fw, pr ? 5.5 : 7).add(new THREE.Vector3(0, 0.75, 0)); k = 6; fov = pr ? 64 : 60;
+        S.camUp = (S.camUp || 0) + ((close ? 1 : 0) - (S.camUp || 0)) * (1 - Math.exp(-3 * rdt)); const back = (pr ? 4.4 : 4.1) - 0.5 * S.camUp, up = (pr ? 2.25 : 1.9) + 1.1 * S.camUp; pos = P.clone().addScaledVector(fw, -back).add(new THREE.Vector3(0, up, 0)); look = P.clone().addScaledVector(fw, pr ? 5.5 : 7).add(new THREE.Vector3(0, 0.75 - (S.asking ? (pr ? 1.5 : 1.0) : 0), 0)); k = 6; fov = pr ? 64 : 60;   /* (2026-12-03: while a question is up he rides above the answer boards) */
         if (S.look && S.look.t > 0 && !S.asking) look.lerp(S.look.p, S.look.k * Math.sin(Math.PI * (1 - S.look.t / S.look.T)));   /* (Nature Spotting: a short look at the animal) */
         if (S.phase === 'done' && S.v < 3) { pos = P.clone().addScaledVector(fw, 4.2).add(new THREE.Vector3(0, 1.4, 0)).add(new THREE.Vector3(fw.z, 0, -fw.x).multiplyScalar(1.6)); look = P.clone().add(new THREE.Vector3(0, 0.9, 0)); k = 3; fov = 52; } }
     }
