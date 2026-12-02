@@ -20,7 +20,7 @@ body.rvui .pdRes h3{line-height:0;margin-bottom:10px} body.rvui .pdRes h3 canvas
 body.rvui .pdRes li{background:rgba(42,155,176,.14)} body.rvui .pdRes li.me{background:#ffe3d0;box-shadow:0 0 0 3px #f36a45} body.rvui .pdRes li b{color:#1d7f95} body.rvui .pdRes li em{color:#2c5a66}
 body.rvui .pdRes .st big{color:#ffb020;-webkit-text-stroke:1.5px #10313d}`;
 import { isMuted } from '/penalty/sound.js';
-import { tripoLoad, tripoField, tripoTick, tripoReset, wordPlane, pictureTree } from './tripodress.js?v=2';   // (2026-12-01: the Tripo lake dressing)
+import { tripoLoad, tripoField, tripoTick, tripoReset, wordPlane, pineImpostor, freeBakes, lodTrees } from './tripodress.js?v=3';   // (2026-12-01: the Tripo lake dressing)
 const L = 300, LANE = 7, NB = 5;   // (the race length in metres, the lane width, the boats)
 // (P2) ten questions, one every 27 m; each has a 6-second rhythm bar, green from 1.5 s to 4.5 s. How an answer moves the crew's consistency:
 const QN = 10, T_ANS = 6, MARKS = Array.from({ length: QN }, (_, i) => 18 + i * 27);
@@ -41,6 +41,7 @@ const TEAMS = {
   owl: { name: 'OWL STARS', hull: 0xffa21f, trim: 0x5a3a8a, vest: 0x36b5e0, crew: 'owl', fur: 0xdcc9a6, flag: ['#ffa21f', '#5a3a8a'] } };
 const ROWS = [2.3, 0.6, -1.1];   // (the paddlers' rows along the boat, front to back; two per row, left and right)
 const S = { boats: [], a: null, phase: 'menu', time: 0, done: 0, place: 0, pc: C0, streak: 0, inR: 0, rock: 0, uT: { value: 0 }, uB: { value: null }, uBW: { value: new Float32Array(120) }, uP: { value: null }, shot: 'chase', shotT: 0, crowd: null, crowdN: 0, paddle: null, me: null };
+if (/[?&]pdtest=1/.test(location.search)) window.PD = S;   // (tests)
 export const _S = S;
 const laneX = (i) => (i - 2) * LANE;
 const hsh = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -309,10 +310,12 @@ async function tripoPaddling(E) {
   tripoField(E, T['pd-dock'], [[38.2, -0.35, 4, -Math.PI / 2, 4.2], [-38.2, -0.35, 22, Math.PI / 2, 4.2]], { cell: 10, ahead: 60, back: 25 });
   // the mountains in the sunset light, all round the far shores (the old backdrop goes)
   if (S.mountOld) S.mountOld.visible = false;
-  // (Michal: "make all the trees the same") every shore tree is the Tripo pine: the model on the near banks close to the camera, a picture of it elsewhere
-  const P = T['sb-pine-a'], PIC = pictureTree(E, P); if (P && PIC && S.shoreTrees) { for (const o of [...(S.padTreeIMs || []), ...(S.treeIMs || [])]) if (o.parent) o.parent.remove(o); S.padTreeIMs = []; S.treeIMs = [];
-    const items = S.shoreTrees.map(([x, y, z, s2], k) => [x, y - 0.2, z, k * 2.1, 7.5 * s2]), near = items.filter((it) => Math.abs(it[0]) < 52), farT = items.filter((it) => Math.abs(it[0]) >= 52);
-    tripoField(E, P, near, { cell: 20, ahead: 40, back: 6 }); tripoField(E, PIC, near, { cell: 20, ahead: 40, back: 6, far: true }); tripoField(E, PIC, farT, { always: true, cell: 400 }); }   // (Michal: "remove the mountains keep the mountains on the image background": the sky picture has them)
+  // (Michal: "make all the trees the same") every tree is the Tripo pine. (2026-12-02, Michal: "make the trees the same way as in halfpipe") as on
+  // the Snowboard course (tripodress.js lodTrees): the nearest ones in view are the model itself, all the others the pine's lit picture turned to
+  // face the camera (no crossed "paper" quads); the shore trees and the forest up the hills all round the lake
+  const P = T['sb-pine-a']; if (P && S.shoreTrees) { freeBakes(); const IMP = pineImpostor(E, P); for (const o of [...(S.padTreeIMs || []), ...(S.treeIMs || [])]) if (o.parent) o.parent.remove(o); S.padTreeIMs = []; S.treeIMs = [];
+    const items = [...S.shoreTrees.map(([x, y, z, s2], k) => [x, y - 0.2, z, k * 2.1, 7.5 * s2]), ...(S.forestTrees || []).map(([x, y, z, s2], k) => [x, y - 0.2, z, k * 1.7, 7 * s2])];
+    S.lodN = +(new URLSearchParams(location.search).get('n3') || (wide ? 6 : 9)); S.lod = lodTrees(E, P, IMP, items, { n3d: S.lodN }); }
 }
 function makeWater(E) {
   const { THREE } = E; S.uB.value = Array.from({ length: 5 }, () => new THREE.Vector4(0, 0, 0, 0)); S.uP.value = new THREE.Vector4(0, 0, 0, 0);
@@ -327,16 +330,37 @@ function waterFollow() { if (!S.wfine) return; const z = Math.round(((S.me ? S.m
 // the shores: green hills either side with a sandy edge, trees (round leafy ones and pines), a grandstand of fans by the finish, tents, flags
 function makeShores(E) {
   const { THREE } = E, xs = [36, 39, 43, 50, 60, 74, 92, 120, 160], pos = [], col = [], cSand = new THREE.Color(0xe8d6a0), cGrass = new THREE.Color(0x6cbf5a), cGrass2 = new THREE.Color(0x4e9e48), cRock = new THREE.Color(0x8f97a8);
-  const h = (x, z) => { const a = Math.abs(x), k = Math.max(0, Math.min(1, (a - 37) / 60)); return -0.5 + k * k * (3 - 2 * k) * (14 + 8 * Math.sin(z * 0.017 + x * 0.03)) + (a > 40 ? 0.6 * Math.sin(x * 0.3 + z * 0.2) : 0); };
+  // (2026-12-02, Michal: "make the whole map enclosed by mountains so there isnt just void") the lake is closed at both ends (round shores 50 m
+  // behind the start and 90 m past the finish) and the ground goes on all round it: the snowy hills by the water as before, then a ring of big
+  // snowy mountains, lower behind the start, where the sun sets over a low shore. a = the distance from the lake's middle line (x = 0, ZA..ZB).
+  const ZA = -50, ZB = L + 90, sm = (e0, e1, v) => { const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }, aOf = (x, z) => Math.hypot(x, z - Math.max(ZA, Math.min(ZB, z)));
+  const gap = (x, z) => (z < ZA ? Math.exp(-((Math.atan2(Math.abs(x), ZA - z) / 0.5) ** 2)) : 0);   /* (the low shore behind the start: the sun's gap) */
+  const h = (x, z) => { const a = aOf(x, z); let y = -0.5 + sm(37, 97, a) * (14 + 8 * Math.sin(z * 0.017 + x * 0.03)) + (a > 40 ? 0.6 * Math.sin(x * 0.3 + z * 0.2) : 0);   /* (along the lake: the old shores exactly) */
+    const me = sm(140, 320, a) * (1 - 0.3 * sm(450, 640, a)); if (me > 0) { const n = 0.55 * Math.sin(x * 0.0095 + z * 0.0041 + 0.7) + 0.35 * Math.sin(z * 0.0123 - x * 0.0071 + 2.1) + 0.2 * Math.sin((x + z) * 0.027 + 4.0), r = 1 - Math.abs(Math.sin(x * 0.018 - z * 0.011 + 1.1));
+      y += me * (115 + 60 * n + 45 * (r - 0.5) + 8 * Math.sin(x * 0.07 + z * 0.05)); }
+    const g = gap(x, z) * sm(37, 70, a); if (g > 0) y = -0.5 + (y + 0.5) * (1 - 0.88 * g) + g * 16 * sm(250, 600, a); return y; };
   // (v96, Michal's standing rules: a snowy Christmas look, smooth not low poly) snowy shores: one smooth grid a side (shared vertices), icy at the
   // water's edge, snow up the hills, a blue-grey tint where it steepens and grey rock showing on the high steep parts
   void pos; void col; void cSand; void cGrass; void cGrass2; void cRock; const xsF = [36, 37.5, 39, 42, 46, 50, 55, 62, 74, 92, 120, 160];
-  for (const sd of [-1, 1]) { const P = [], Cc = [], I = [], zs = []; for (let z = -120; z <= L + 160; z += 8) zs.push(z); const C = new THREE.Color();
-    for (const z of zs) for (const x0 of xsF) { const x = sd * x0, y = h(x, z), e = (h(x + sd * 1.5, z) - h(x - sd * 1.5, z)) / 3, st = Math.min(1, Math.abs(e) * 1.6), rk = x0 > 70 && st > 0.45 ? Math.min(1, (st - 0.45) * 3) * (0.5 + 0.5 * Math.sin(z * 0.13 + x0)) : 0;
-      if (x0 < 38) C.setHex(0xcfe0f2); else C.setRGB(0.95 - 0.12 * st, 0.96 - 0.08 * st, 1.0 - 0.02 * st); if (rk > 0) C.lerp(new THREE.Color(0x8b93a6), rk * 0.8); P.push(x, y, z); Cc.push(C.r, C.g, C.b); }
-    const n = xsF.length; for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < n - 1; i++) { const a2 = j * n + i, b3 = a2 + 1, c2 = a2 + n, d2 = c2 + 1; if (sd > 0) I.push(a2, b3, d2, a2, d2, c2); else I.push(a2, d2, b3, a2, c2, d2); }
-    const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); gg.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); gg.setIndex(I); gg.computeVertexNormals();
-    const ground = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })); ground.receiveShadow = true; E.scene.add(ground); }
+  // the ground: one smooth mesh in rings round the lake (each ring the lake's outline pushed out a metres), from under the water's edge out to 640 m
+  { const RA = [33, 36, 37.5, 39, 42, 46, 52, 62, 76, 95, 120, 150, 190, 235, 285, 345, 420, 520, 640], nS = Math.ceil((ZB - ZA) / 8), nC = 28, D = [];
+    for (let k = 0; k < nS; k++) D.push([ZA + (ZB - ZA) * k / nS, 1, 0]); for (let k = 0; k < nC; k++) { const t = Math.PI * k / nC; D.push([ZB, Math.cos(t), Math.sin(t)]); }
+    for (let k = 0; k < nS; k++) D.push([ZB - (ZB - ZA) * k / nS, -1, 0]); for (let k = 0; k < nC; k++) { const t = Math.PI * (1 + k / nC); D.push([ZA, Math.cos(t), Math.sin(t)]); }
+    const P = [], Cc = [], I = [], C = new THREE.Color(), cRk = new THREE.Color(0x8b93a6), cMt = new THREE.Color(0x7f82a6), cFo = new THREE.Color(0x45616c), np = D.length;
+    for (const a0 of RA) for (const [bz, nx, nz] of D) { const x = a0 * nx, z = bz + a0 * nz, y = h(x, z), e = Math.hypot(h(x + 1.5, z) - h(x - 1.5, z), h(x, z + 1.5) - h(x, z - 1.5)) / 3, st = Math.min(1, e * 1.6);
+      if (a0 < 38) C.setHex(0xcfe0f2); else C.setRGB(0.95 - 0.12 * st, 0.96 - 0.08 * st, 1.0 - 0.02 * st);
+      const rk = a0 > 70 && a0 < 150 && st > 0.45 ? Math.min(1, (st - 0.45) * 3) * (0.5 + 0.5 * Math.sin(z * 0.13 + a0)) : 0; if (rk > 0) C.lerp(cRk, rk * 0.8);
+      const fo = sm(110, 150, a0) * (1 - sm(215, 275, a0 + 35 * Math.sin(x * 0.02 + z * 0.015))) * (1 - gap(x, z)); if (fo > 0) C.lerp(cFo, fo * (0.6 + 0.2 * Math.sin(x * 0.21 + z * 0.17)));   /* (a snowy forest's dark green low on the mountains) */
+      const mr = a0 >= 150 ? sm(0.4, 0.85, e) * sm(0.15, 0.6, 0.55 + 0.45 * Math.sin(x * 0.045 + z * 0.037 + y * 0.12)) * (1 - 0.6 * sm(150, 200, y)) : 0; if (mr > 0) C.lerp(cMt, mr * 0.9);   /* (grey-violet rock on the steep mountain faces, snow on the rest) */
+      P.push(x, y, z); Cc.push(C.r, C.g, C.b); }
+    for (let i = 0; i < RA.length - 1; i++) for (let j = 0; j < np; j++) { const a2 = i * np + j, b3 = i * np + (j + 1) % np; I.push(a2, b3, a2 + np, b3, b3 + np, a2 + np); }
+    const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); gg.setIndex(I); gg.computeVertexNormals(); const Nn = gg.attributes.normal.array, gm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }); S.ground = [];
+    // in pieces (12 round the lake x near/far), so the ones out of view are not drawn (the finish camera looks back down the whole lake)
+    const K = 12; for (const [r0, r1] of [[0, 11], [11, RA.length - 1]]) for (let c = 0; c < K; c++) { const j0 = Math.floor(c * np / K), j1 = Math.floor((c + 1) * np / K), nc = j1 - j0 + 1, pp = [], cc = [], nn = [], ii = [];
+      for (let i = r0; i <= r1; i++) for (let jj = j0; jj <= j1; jj++) { const v = i * np + jj % np; pp.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); cc.push(Cc[v * 3], Cc[v * 3 + 1], Cc[v * 3 + 2]); nn.push(Nn[v * 3], Nn[v * 3 + 1], Nn[v * 3 + 2]); }
+      for (let i = 0; i < r1 - r0; i++) for (let jj = 0; jj < nc - 1; jj++) { const a2 = i * nc + jj; ii.push(a2, a2 + 1, a2 + nc, a2 + 1, a2 + nc + 1, a2 + nc); }
+      const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); g2.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)); g2.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g2.setIndex(ii); g2.computeBoundingSphere();
+      const ground = new THREE.Mesh(g2, gm); ground.receiveShadow = true; ground.userData.noCast = true; E.scene.add(ground); S.ground.push(ground); } }
   // trees: leafy (an icosahedron crown on a trunk) and pines (two cones), instanced, coloured per tree
   const leafy = new THREE.IcosahedronGeometry(2.2, 0), pine = new THREE.ConeGeometry(1.7, 4.6, 6), trunk = new THREE.CylinderGeometry(0.22, 0.3, 2.4, 5);
   const trees = []; for (let i = 0; i < 300; i++) { const sd = i % 2 ? 1 : -1, z = -90 + hsh(i, 1) * (L + 220), x = sd * (44 + hsh(i, 2) * 90); if (sd > 0 && z > L - 70 && z < L + 40 && x < 70) continue; trees.push([x, h(x, z), z, 0.8 + hsh(i, 3) * 0.7, hsh(i, 4) > 0.45]); }
@@ -345,6 +369,13 @@ function makeShores(E) {
     im.castShadow = false; im.receiveShadow = false; im.userData.noCast = true; E.scene.add(im); (S.treeIMs || (S.treeIMs = [])).push(im); return im; };
   const L1 = trees.filter((t) => t[4]), L2 = trees.filter((t) => !t[4]);
   mk(leafy, L1, 0x3f7a5a, 3.6, 0.9); mk(trunk, trees, 0x6a4a32, 1.1, 1); mk(pine, L2, 0x2c6a4e, 3.3, 1); S.shoreTrees = trees;   /* (until the lanes' snowy trees load: winter greens) */
+  // (2026-12-02) the forest up the hills all round the lake (Tripo pines, as on the Snowboard course: see tripoPaddling), clear of the start, the
+  // stand, the tower and the sun's gap behind the start
+  const forest = []; for (let i = 0; i < 3000 && forest.length < 800; i++) { const x = (hsh(i, 31) * 2 - 1) * 190, z = ZA - 160 + hsh(i, 32) * (ZB - ZA + 340), a = aOf(x, z);
+    if (a < 46 || a > 190 || hsh(i, 33) > (a < 110 ? 0.95 : 0.95 * (1 - (a - 110) / 80)) || gap(x, z) > 0.2) continue;
+    if ((Math.abs(x) < 64 && z > -40 && z < 40) || (x > 0 && x < 76 && z > L - 75 && z < L + 45) || (x < 0 && x > -62 && z > L - 25 && z < L + 30)) continue;
+    forest.push([x, h(x, z), z, 0.8 + hsh(i, 34) * 0.7]); }
+  S.forestTrees = forest;
   // the grandstand by the finish (right shore): three steps and a crowd of little fans in the teams' colours, cheering
   const gz0 = L - 60, steps = new THREE.Mesh(merge(THREE, [0, 1, 2, 3].map((k) => [new THREE.BoxGeometry(5, 1 + k * 1.1, 80), k % 2 ? 0xdfe6f2 : 0xc9d2e3, M4(THREE, 41 + k * 4, (1 + k * 1.1) / 2 - 0.3, gz0 + 30)])), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true }));
   steps.receiveShadow = true; E.scene.add(steps); S.stand = steps;
@@ -524,6 +555,10 @@ export default {
       const t = A.currentTime + late, o = A.createOscillator(), g = A.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(118, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.2);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32 * vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); o.connect(g).connect(A.destination); o.start(t); o.stop(t + 0.3); } catch (e) {} },
   update(E, dt, rdt) {
+    // (2026-12-02) the frame stays under 100k triangles: in a heavy view the nearest pines become their pictures too (none in the finish shot,
+    // which sees the whole lake), and come back one by one once there is room again
+    if (S.lod && S.lodN) { const t = E.tris || 0; S.lodT = (S.lodT || 0) + rdt; if (S.phase === 'done' || t > 92000) { if (S.lod.n3d) { S.lod.n3d = S.phase === 'done' ? 0 : Math.max(0, S.lod.n3d - 2); S.lodT = 0; } }
+      else if (t < 85000 && S.lod.n3d < S.lodN && S.lodT > 0.6) { S.lod.n3d++; S.lodT = 0; } }
     const t = E.T; S.uT.value = t; if (!S.boats.length) return; signPlace(E); tripoTick(E); S.rock = Math.max(0, S.rock - rdt * 0.8);
     if (!S.unlockA) { S.unlockA = true; addEventListener('pointerdown', () => { try { if (S.ac && S.ac.state === 'suspended') S.ac.resume(); } catch (e) {} }); }
     if (S.phase === 'race') S.time += dt; if (S.phase === 'race' || S.phase === 'done') S.clock += dt;   // (the race clock runs on until every boat is home)
