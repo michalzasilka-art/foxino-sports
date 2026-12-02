@@ -1344,7 +1344,7 @@ export default {
   // (the pipe, the kickers and rails, the blue lines, the arches, the boards, the trees and lights next to the pipe, the Christmas kit) in one
   // group, so PLAY AGAIN gets a new course without reloading. The ground, the rocks (all outside the pipe's decks) and the mountains stay.
   course(E) {
-    const { THREE } = E; if (S.cg) E.scene.remove(S.cg);
+    const { THREE } = E, old = S.cg; if (old) E.scene.remove(old);   // (2026-12-02, perf audit: the old course is given back below, once the new one stands)
     const sd = runSeeds(S.runN || 0); S.loc = pickLoc(sd); lsSet('hp-loc', S.loc.id); layout(pickOrder(sd), pickRoute(sd, S.loc), sd.cur); S.L = COURSE_END;   // (S4: the location first)
     S.banners = []; applyLook(E); const nor = S.loc.id === 'norway', FO = S.forest, inF = (z) => !!FO && z > FO.zA - 8 && z < FO.zB + 6;
     S.arches = []; S.boards = []; const g = new THREE.Group(); S.cg = g; const ground = makeGround(THREE, S.snowM, S.wild ? S.snowM : S.pisteM); g.add(ground); if (PIPE_A < 1e8) g.add(S.pipeMesh = makePipe(THREE, S.wallM));   // (S6: Alaska: no groomed piste, no U-ramp)
@@ -1387,6 +1387,7 @@ export default {
     if (!S.wild) nightKit(E).then((kit) => { if (S.cg === g) { nightKitDress(E, g, kit); precompile(E, g); } }).catch((e) => console.warn('night kit', e));   // (N10–N12: the lanes' smooth course models replace the code-built ones as they load)
     if (S.X) this.xmas(E, S.X);   // (a new run: the Christmas kit again, round the new course)
     precompile(E, g);   // (2026-12-01: every piece of the course, shaders for the real target and textures on the GPU, before the ride: nothing builds when it first comes into view)
+    if (old && E.disposeUnused) setTimeout(() => { if (!old.parent && S.cg !== old) E.disposeUnused(old); }, 5000);   // (2026-12-02, perf audit: PLAY AGAIN no longer piles the old courses up on the GPU and in the far-cull list)
   },
   // Christmas: lights along the pipe's lips and down both edges of the open slopes, trees, gifts and snowmen beside the course
   xmas(E, X) {

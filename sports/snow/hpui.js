@@ -1,4 +1,5 @@
 // hpui.js — the drawn text and score skins (ChatGPT art in ui/ and ui/river/; the words that change are drawn here on canvases in the same style)
+// (2026-12-02, perf audit: the pictures are WebP copies of the PNGs, a quarter of the bytes; ext says which, the PNGs stay as the originals)
 // SNOW (2026-11-28, Snowboard; Michal: "redesign the whole text and score tabs in snowboard, same colours" as his IN RHYTHM! / STROKE 6 OF 10
 //   pictures): fat lilac-to-violet letters, thick indigo outline, snow caps, faint mountains and pines inside; icy panels with a violet rim.
 // RIVER (2026-11-30, Paddling; Michal: "for the paddling do it in different style like river alaskan look salmon and stuff like that"):
@@ -20,19 +21,19 @@ export const PAL = {
 export const FONT = "'Lilita One', 'Arial Black', sans-serif";
 
 // the two skins: where the pictures are, which colours, and where the parts of each picture are (the caps keep their shape; the middle stretches)
-export const SNOW = { cls: 'hpui', dir: './ui/', v: 1, ink: '#24125e', main: PAL.violet, meh: PAL.violet, bad: PAL.red, good: PAL.green, white: PAL.white,
+export const SNOW = { cls: 'hpui', dir: './ui/', v: 2, ext: 'webp', ink: '#24125e', main: PAL.violet, meh: PAL.violet, bad: PAL.red, good: PAL.green, white: PAL.white,
   chip: 'linear-gradient(180deg,#b57bff,#7b3fe4 55%,#5b2fd6)', chipX: 'linear-gradient(180deg,#6fe39d,#2fbf6a)', shade: 'rgba(20,8,70,.35)', glow: 'rgba(200,150,255,.7)', note: '#4b25b8',
   gap: ['#fff6b8', '#ffd84a', '#f0a81e'], panel: { t: 110, b: 112, top: 112, hx: 510, hy: 49, hw: 440, hc: PAL.white },
   score: { h: 254, L: 390, R: 290, pl: 175, pr: 44 }, ribbon: { h: 250, L: 270, R: 280, p: 104, f: 'banner' }, tab: { h: 257, L: 230, R: 230 },
   words: { 'PERFECT!': 'w-perfect', 'GREAT!': 'w-great', 'GOOD!': 'w-good', 'OOPS!': 'w-oops', 'WIPEOUT!': 'w-wipeout', 'TOO SLOW!': 'w-tooslow' } };
-export const RIVER = { cls: 'rvui', dir: './ui/river/', v: 1, ink: '#10313d', main: PAL.salmon, meh: PAL.amber, bad: PAL.rred, good: PAL.rgreen, white: PAL.cream,
+export const RIVER = { cls: 'rvui', dir: './ui/river/', v: 2, ext: 'webp', ink: '#10313d', main: PAL.salmon, meh: PAL.amber, bad: PAL.rred, good: PAL.rgreen, white: PAL.cream,
   chip: 'linear-gradient(180deg,#5fd0dc,#2a9bb0 55%,#1d7f95)', chipX: 'linear-gradient(180deg,#ffb48c,#f36a45)', shade: 'rgba(8,30,40,.38)', glow: 'rgba(255,170,120,.75)', note: '#1d6f84',
   gap: ['#fff1c4', '#ffc45a', '#e98a2a'], panel: { t: 112, b: 116, top: 120, hx: 512, hy: 52, hw: 320, hc: PAL.cream },
   score: { h: 253, L: 290, R: 220, pl: 255, pr: 40 }, ribbon: null, tab: { h: 261, L: 210, R: 210 },
   words: { 'IN RHYTHM!': 'w-inrhythm', 'TOO FAST!': 'w-toofast', 'TOO LATE!': 'w-toolate', 'TOO SLOW!': 'w-tooslow', 'OUT OF TIME!': 'w-outoftime', 'GO!': 'w-go' } };
 
 const imgs = {};
-export function uiImg(name, T = SNOW) { const k = T.dir + name; if (!imgs[k]) { const i = new Image(); i.decoding = 'async'; i.src = `${T.dir}${name}.png?v=${T.v}`; imgs[k] = i; } return imgs[k]; }
+export function uiImg(name, T = SNOW) { const k = T.dir + name; if (!imgs[k]) { const i = new Image(); i.decoding = 'async'; i.src = `${T.dir}${name}.${T.ext}?v=${T.v}`; imgs[k] = i; } return imgs[k]; }
 export function uiReady(names, T = SNOW) { return Promise.all(names.map((n) => { const i = uiImg(n, T); return i.complete && i.naturalWidth ? null : new Promise((r) => { i.onload = i.onerror = r; }); })); }
 
 // one word run in the skin's lettering, drawn on g at (x, baseline y), left aligned; returns its width
@@ -131,7 +132,7 @@ export function drawSign(cv, who, q, r, T, ask = 'Tap the right word') {
 // a DOM strip in the skin's picture with a FIXED height h: the two end caps keep their shape (same scale as the height), only the middle
 // stretches, and only sideways (border-image with no top/bottom slice: the picture is never stretched up or down)
 function strip(T, k, h, pl, pr) { const a = T[k], s = h / a.h, L = a.L * s, R = a.R * s;
-  return `box-sizing:border-box;height:${h}px;min-width:${Math.ceil(L + R + 6)}px;border-style:solid;border-color:transparent;border-width:0 ${Math.round(pr * s)}px 0 ${Math.round(pl * s)}px;border-image-source:url(${T.dir}${a.f || k}.png?v=${T.v});border-image-slice:0 ${a.R} 0 ${a.L} fill;border-image-width:0 ${R.toFixed(1)}px 0 ${L.toFixed(1)}px;border-image-outset:0;border-image-repeat:stretch;`; }
+  return `box-sizing:border-box;height:${h}px;min-width:${Math.ceil(L + R + 6)}px;border-style:solid;border-color:transparent;border-width:0 ${Math.round(pr * s)}px 0 ${Math.round(pl * s)}px;border-image-source:url(${T.dir}${a.f || k}.${T.ext}?v=${T.v});border-image-slice:0 ${a.R} 0 ${a.L} fill;border-image-width:0 ${R.toFixed(1)}px 0 ${L.toFixed(1)}px;border-image-outset:0;border-image-repeat:stretch;`; }
 // the answer tabs: their height follows their width (so both caps always fit), and a long answer gets a smaller font
 function fitTabs(T) { const L = document.getElementById('labels'); if (!L || !document.body.classList.contains('tabs')) return; const sp = [...L.querySelectorAll('.blabel:not([hidden]) span')]; if (!sp.length) return;
   const land = innerWidth > innerHeight, short = land && innerHeight < 560, w = sp[0].parentElement.getBoundingClientRect().width; if (!w) return;
@@ -139,7 +140,7 @@ function fitTabs(T) { const L = document.getElementById('labels'); if (!L || !do
   for (const s of sp) { s.style.fontSize = ''; let f = parseFloat(getComputedStyle(s).fontSize) || 20, k = 0; while ((s.scrollHeight > s.clientHeight + 1 || s.scrollWidth > s.clientWidth + 1) && f > 11 && k++ < 24) { f -= 1; s.style.fontSize = f + 'px'; } } }
 
 export const BAD = /WIPEOUT|OOPS|TOO SLOW|WEAK|LEFT|OUT OF TIME/i;
-export function wordImg(t, h, T = SNOW) { const k = T.words[String(t).trim().toUpperCase()]; if (!k) return null; const i = new Image(); i.src = `${T.dir}${k}.png?v=${T.v}`; i.alt = t; i.draggable = false; i.style.height = h + 'px'; i.style.width = 'auto'; i.style.maxWidth = 'calc(100vw - 24px)'; i.style.objectFit = 'contain'; i.style.display = 'block'; i.style.margin = '0 auto'; return i; }
+export function wordImg(t, h, T = SNOW) { const k = T.words[String(t).trim().toUpperCase()]; if (!k) return null; const i = new Image(); i.src = `${T.dir}${k}.${T.ext}?v=${T.v}`; i.alt = t; i.draggable = false; i.style.height = h + 'px'; i.style.width = 'auto'; i.style.maxWidth = 'calc(100vw - 24px)'; i.style.objectFit = 'contain'; i.style.display = 'block'; i.style.margin = '0 auto'; return i; }
 let SK = null;
 export function hpuiInstall(E) { skinInstall(E, SNOW); }
 export function skinInstall(E, T, extraCss = '') {
@@ -147,7 +148,7 @@ export function skinInstall(E, T, extraCss = '') {
   uiReady(['panel', 'tab', 'score', ...(T.ribbon ? [T.ribbon.f || 'ribbon'] : []), ...Object.values(T.words)], T);
   const tabW = `calc(var(--th,62px) * ${(T.tab.R / T.tab.h).toFixed(4)}) `, tabL = `calc(var(--th,62px) * ${(T.tab.L / T.tab.h).toFixed(4)})`;
   const st = document.createElement('style'); st.id = 'skinCss'; st.textContent = `
-${C}.tabs .blabel span{background:none!important;box-shadow:none!important;border-radius:0!important;box-sizing:border-box!important;height:var(--th,62px)!important;min-height:0!important;border-style:solid!important;border-color:transparent!important;border-width:0 calc(var(--th,62px) * .16)!important;border-image-source:url(${T.dir}tab.png?v=${T.v})!important;border-image-slice:0 ${T.tab.R} 0 ${T.tab.L} fill!important;border-image-width:0 ${tabW}0 ${tabL}!important;border-image-repeat:stretch!important;padding:0 2px 2px!important;overflow:hidden;line-height:1.02;text-align:center;color:#fff;-webkit-text-stroke:6px ${ink};paint-order:stroke fill;text-shadow:0 3px 0 ${ink};letter-spacing:.4px;filter:drop-shadow(0 4px 6px ${T.shade})}
+${C}.tabs .blabel span{background:none!important;box-shadow:none!important;border-radius:0!important;box-sizing:border-box!important;height:var(--th,62px)!important;min-height:0!important;border-style:solid!important;border-color:transparent!important;border-width:0 calc(var(--th,62px) * .16)!important;border-image-source:url(${T.dir}tab.${T.ext}?v=${T.v})!important;border-image-slice:0 ${T.tab.R} 0 ${T.tab.L} fill!important;border-image-width:0 ${tabW}0 ${tabL}!important;border-image-repeat:stretch!important;padding:0 2px 2px!important;overflow:hidden;line-height:1.02;text-align:center;color:#fff;-webkit-text-stroke:6px ${ink};paint-order:stroke fill;text-shadow:0 3px 0 ${ink};letter-spacing:.4px;filter:drop-shadow(0 4px 6px ${T.shade})}
 ${C}.tabs .blabel{align-self:flex-end}
 ${C}.tabs .blabel.right span{filter:hue-rotate(${T === SNOW ? -125 : -55}deg) saturate(1.15) drop-shadow(0 0 14px rgba(77,255,138,.85))!important}
 ${T === SNOW ? `${C} .hpClock{height:14px!important;border-radius:99px!important;background:rgba(36,18,94,.6)!important;border:3px solid #24125e;box-shadow:0 0 0 2px rgba(255,255,255,.75),0 3px 0 #24125e;overflow:hidden}
