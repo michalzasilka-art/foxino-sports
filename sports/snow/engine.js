@@ -16,7 +16,7 @@ import { blankPose } from '/penalty/foxino.js';
 import { makeBubble } from '/penalty/props.js';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: the two players start together and see each other live)
-import { paintedSky, makePost } from '../look.js?v=4';
+import { paintedSky, makePost } from '../look.js?v=5';
 import { loadXmasKit, placeKit, stringLights, bulbGlows } from '../xmas.js?v=5';
 import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts snow dots (paddling: water drops) from the tapped word)   // (2026-11-24, the user: a Christmas atmosphere in every sport)
 
@@ -53,7 +53,7 @@ Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, n
 scene.add(sun, sun.target);
 const rim = new THREE.DirectionalLight(0xbfd6ff, 0.8); scene.add(rim);
 const SUN_DIR = new THREE.Vector3(-0.45, 0.7, -0.55).normalize();
-const POSTFX = makePost(renderer, { aoRange: 90, focusMul: 1.6, blur: 0.35, grade: { sat: 1.08, warm: 0.5 }, glow: 0.0 });
+const POSTFX = makePost(renderer, { aoRange: 90, focusMul: 1.6, blur: 0.35, grade: { sat: 1.16, warm: 0.5, gold: 1 }, glow: 0.0 });   // (2026-12-02: the golden-hour grade)
 
 // ---------- loading helpers ----------
 const loader = new GLTFLoader();
@@ -694,11 +694,11 @@ $('muteBtn').classList.toggle('muted', isMuted());
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 132, skijump: 12, sled: 3, biathlon: 3, paddling: 43, mtb: 10 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 134, skijump: 16, sled: 3, biathlon: 3, paddling: 44, mtb: 11 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};
-    paintedSky(scene, `sky/${L.sky || 'day'}.webp?v=2`, { yaw: L.skyYaw ?? 0.3, envRenderer: renderer, onFog: () => { if (L.fogColor != null) scene.fog.color.set(L.fogColor); }, base: L.skyBase ?? 0.2, span: L.skySpan ?? 0.85 });
+    paintedSky(scene, `sky/${L.sky || 'day'}.webp?v=2`, { yaw: L.skyYaw ?? 0.3, envRenderer: renderer, onFog: () => { if (L.fogColor != null) scene.fog.color.set(L.fogColor); }, base: L.skyBase ?? 0.2, span: L.skySpan ?? 0.85, gold: { tint: L.skyTint ?? 1, sun: L.sunDisc ? (L.sunDisc === true ? [L.sunDir[0], 0.17 * Math.hypot(L.sunDir[0], L.sunDir[2]), L.sunDir[2]] : L.sunDisc) : null } });   // (2026-12-02: the golden hour: a warmer sky, a low painted sun in front)
     hemi.color.set(L.hemiSky ?? 0xdbe8ff); hemi.groundColor.set(L.hemiGround ?? 0x9a8fc8); hemi.intensity = L.hemi ?? 1.0;
     sun.color.set(L.sun ?? 0xfff0dc); sun.intensity = L.sunI ?? 2.2; if (L.sunDir) SUN_DIR.set(...L.sunDir).normalize();
     rim.color.set(L.rim ?? 0xbfd6ff); rim.intensity = L.rimI ?? 0.8;

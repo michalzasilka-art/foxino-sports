@@ -233,7 +233,7 @@ function stripeTex(THREE) { const c = document.createElement('canvas'); c.width 
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 export default {
   id: 'skijump', blurb: 'Right words give speed, a perfect take-off and a longer flight. Two jumps!',
-  light: { sky: 'alpine-gold', skyYaw: 0.55, skyBase: 0.22, sunDir: [0.75, 0.4, 0.45], sun: 0xfff0e0, sunI: 2.4, hemiSky: 0xdfe8ff, hemiGround: 0x9a8ed0, hemi: 0.95, rim: 0xffb27a, rimI: 1.0, exposure: 0.96, fog: [180, 760], fogColor: 0xeadcea, flakes: 160, flakeA: 0.45 },   /* (2026-11-25: a little cooler and snowier: whites and blues, the gold sunset as the warm accent) */
+  light: { sky: 'alpine-gold', skyYaw: 0.55, skyBase: 0.22, sunDir: [0.75, 0.4, 0.45], skyTint: 1.5, sun: 0xff9f52, sunI: 3.6, hemiSky: 0x9a96e8, hemiGround: 0x8a6a80, hemi: 0.45, rim: 0xff9a60, rimI: 1.1, exposure: 0.84, fog: [170, 720], fogColor: 0xf2c49c, flakes: 120, flakeA: 0.4 },   /* (2026-12-02: the golden hour, as in Michal's picture) */   /* (2026-11-25: a little cooler and snowier: whites and blues, the gold sunset as the warm accent) */
   bestShown: (s) => `${s.toFixed(1)} m`,
   async build(E, prog) {
     const { THREE } = E; THREEp.T = THREE;

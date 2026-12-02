@@ -7,7 +7,10 @@
 //    0 = plain drawing; a slow device steps a level down before it lowers the resolution. ?gfx=0 / ?gfx=1 force a level.
 import * as THREE from '/penalty/lib/three.module.min.js';
 
-export function paintedSky(scene, url, { yaw = 0, onFog = null, envRenderer = null, base = 0.18, span = 0.8 } = {}) {   // (base/span: which band of the picture sits at the horizon, opt-in; 2026-11-17 winter lobby)
+// (2026-12-02, Michal sent a golden-hour storybook picture: "restyle to this vibe all games, the lighting mainly ... just color them") gold:
+// { tint: 0..1 } pulls the painted sky toward the golden hour (lilac-blue high up, warm gold at the horizon); { sun: [x, y, z] } paints a
+// soft low sun with its glow in that direction (world space)
+export function paintedSky(scene, url, { yaw = 0, onFog = null, envRenderer = null, base = 0.18, span = 0.8, gold = null } = {}) {   // (base/span: which band of the picture sits at the horizon, opt-in; 2026-11-17 winter lobby)
   const tex = new THREE.TextureLoader().load(url, (tx) => {
     try {
       const c = document.createElement('canvas'); c.width = 32; c.height = 32; const x = c.getContext('2d');
@@ -26,14 +29,17 @@ export function paintedSky(scene, url, { yaw = 0, onFog = null, envRenderer = nu
   });
   tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.ShaderMaterial({
-    uniforms: { map: { value: tex }, uYaw: { value: yaw }, uB: { value: base }, uS: { value: span } }, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
+    uniforms: { map: { value: tex }, uYaw: { value: yaw }, uB: { value: base }, uS: { value: span }, uTint: { value: gold ? gold.tint ?? 1 : 0 }, uSun: { value: new THREE.Vector3(...(gold && gold.sun ? gold.sun : [0, 1, 0])).normalize() }, uSunK: { value: gold && gold.sun ? gold.sunK ?? 1 : 0 } }, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
     vertexShader: 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }',
-    fragmentShader: `uniform sampler2D map; uniform float uYaw, uB, uS; varying vec3 vD;
+    fragmentShader: `uniform sampler2D map; uniform float uYaw, uB, uS, uTint, uSunK; uniform vec3 uSun; varying vec3 vD;
       void main() { vec3 d = normalize(vD); float az = atan(d.x, -d.z) / 3.14159265 + uYaw;
         float u = 1.0 - abs(mod(az + 1.0, 2.0) - 1.0);
         float el = asin(clamp(d.y, -1.0, 1.0)) / 1.5707963;
         float v = el >= 0.0 ? uB + el * uS : uB * clamp(1.0 + el * 5.0, 0.0, 1.0);
-        gl_FragColor = texture2D(map, vec2(clamp(u, .002, .998), clamp(v, .004, .996)));
+        vec3 c = texture2D(map, vec2(clamp(u, .002, .998), clamp(v, .004, .996))).rgb;
+        if (uTint > 0.0) { float t = smoothstep(0.0, 0.55, d.y); c = mix(c, c * mix(vec3(1.12, 0.93, 0.76), vec3(0.86, 0.84, 1.12), t), uTint); }
+        if (uSunK > 0.0) { float s = max(dot(d, uSun), 0.0); c += vec3(1.0, 0.8, 0.5) * (smoothstep(0.9983, 0.9988, s) * 2.4 + pow(s, 700.0) * 0.9 + pow(s, 45.0) * 0.4 + pow(s, 7.0) * 0.14) * uSunK; }
+        gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }`,
   }));
@@ -46,7 +52,7 @@ export function makePost(renderer, { aoRange = 120, focusMul = 1.15, blur = 0.75
   const GFX = { level: forced ? +forced[1] : 2, forced: !!forced, t: 0 };
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const P = { rt: null, mat: null, sc: null, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sz: new THREE.Vector2() };
-  const sat = grade.sat ?? 1.06, warm = grade.warm ?? 1;
+  const sat = grade.sat ?? 1.06, warm = grade.warm ?? 1, gold = grade.gold ?? 1;   // (gold: the golden-hour grade, 2026-12-02)
   function init(w, h) {
     const dt = new THREE.DepthTexture(w, h); dt.type = THREE.UnsignedIntType;
     P.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: dt, depthBuffer: true });
@@ -75,7 +81,10 @@ export function makePost(renderer, { aoRange = 120, focusMul = 1.15, blur = 0.75
           c = mix(vec3(L), c, ${sat.toFixed(3)});
           c += vec3(.012, .01, .03) * (1.0 - smoothstep(0.0, .35, L));
           c *= mix(vec3(1.0), vec3(1.0 + .03 * ${warm.toFixed(2)}, 1.0 + .01 * ${warm.toFixed(2)}, 1.0 - .04 * ${warm.toFixed(2)}), smoothstep(.3, 1.0, L));
-          vec2 q = vUv - .5; c *= 1.0 - dot(q, q) * .32;
+          // (2026-12-02) the golden hour: cool lilac-blue in the shadows, gold in the lights, warm purple at the edges
+          c += vec3(.028, .012, .06) * ${gold.toFixed(2)} * (1.0 - smoothstep(0.0, .5, L));
+          c *= mix(vec3(1.0), vec3(1.0 + .07 * ${gold.toFixed(2)}, 1.0 + .018 * ${gold.toFixed(2)}, 1.0 - .085 * ${gold.toFixed(2)}), smoothstep(.25, 1.1, L));
+          vec2 q = vUv - .5; c *= 1.0 - dot(q, q) * .36; c *= mix(vec3(1.0), vec3(1.03, .94, 1.04), clamp(dot(q, q) * 2.2, 0.0, 1.0) * ${gold.toFixed(2)});
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

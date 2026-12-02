@@ -12,7 +12,7 @@ import { POSES } from '/penalty/foxino.js';
 import { makeRob, RPOSES } from '/penalty/rob.js';
 import { makeBubble } from '/penalty/props.js';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
-import { paintedSky, makePost } from '../look.js?v=1';
+import { paintedSky, makePost } from '../look.js?v=5';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: a party game goes through the lobby's link, no second connection)
 import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts small tennis balls from the word)
 import { makeSnowfall, snowCover, stringLights, loadXmasKit, placeKit } from '../xmas.js?v=3';   // (2026-11-24, the user: snow and a Christmas atmosphere in every sport)
@@ -42,18 +42,18 @@ renderer.setPixelRatio(pr);
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.98;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0x7f88c2, 55, 180);
+scene.fog = new THREE.Fog(0xf2c49c, 60, 200);   // (2026-12-02: a warm golden haze; was a cool blue 0x7f88c2)
 const camera = new THREE.PerspectiveCamera(45, 1, 0.3, 600);
 // (2026-11-17, the user: "increase the graphics of the environment based on how you've worked with Adventures") the
 // Foxino Adventures look: the hand-painted sky, the fog in its haze, a warm sun with soft shadows, the post pass (../look.js)
-const sky = paintedSky(scene, '/sports/snow/sky/alpine-night.webp?v=1', { envRenderer: renderer, yaw: 0.35, onFog: (c) => scene.fog.color.set(0x7f88c2) });   // (Christmas: a deep blue winter evening with a soft aurora; a cool blue haze, not the picture's pink base)
+const sky = paintedSky(scene, '/sports/snow/sky/alpine-gold.webp?v=2', { envRenderer: renderer, yaw: 0.35, onFog: (c) => scene.fog.color.set(0xf2c49c), gold: { tint: 1, sun: [-0.6, 0.14, -0.45] } });   // (2026-12-02, Michal's golden-hour picture: the golden evening sky and a low sun; was alpine-night)   // (Christmas: a deep blue winter evening with a soft aurora; a cool blue haze, not the picture's pink base)
 { const pm = new THREE.PMREMGenerator(renderer); const es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 16, 8), new THREE.MeshBasicMaterial({ color: 0xa8d8ea, side: THREE.BackSide }))); scene.environment = pm.fromScene(es, 0.02).texture; pm.dispose(); }
-scene.add(new THREE.HemisphereLight(0xe9ecff, 0xb4bde0, 1.15));   // (a cool winter sky, the snow bouncing light back up)
-const sun = new THREE.DirectionalLight(0xffc68e, 1.55);   // (a low, warm evening sun)
+scene.add(new THREE.HemisphereLight(0x9aa6ff, 0x9a8090, 0.9));   // (2026-12-02: a lilac-blue fill: cool shadows)   // (a cool winter sky, the snow bouncing light back up)
+const sun = new THREE.DirectionalLight(0xffb874, 2.9);   /* (2026-12-02: the golden sun, stronger) */   // (a low, warm evening sun)
 sun.position.set(-16, 18, -12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 24, bottom: -24, near: 1, far: 90 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4;
 scene.add(sun);
-const POSTFX = makePost(renderer, { aoRange: 80, focusMul: 1.3, blur: 0.5, grade: { sat: 1.07 } });
+const POSTFX = makePost(renderer, { aoRange: 80, focusMul: 1.3, blur: 0.5, grade: { sat: 1.16, gold: 1 } });
 
 // ---------- the court ----------
 function courtTexture() {

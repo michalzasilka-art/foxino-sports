@@ -1315,7 +1315,7 @@ async function askT(E, opts) { let bar = null, to = null;
   clearTimeout(to); if (bar) bar.remove(); signAnswer(E, r); if (r.timeout) { E.cancelAsk(); E.combo = 0; } return r; }
 export default {
   id: 'halfpipe', blurb: 'A kicker, a rail, the halfpipe and a HUGE big air. Right words make big tricks!',
-  light: { sky: 'aurora-night', skyYaw: 0.1, skyBase: 0.28, skySpan: 0.8,   /* (the camera looks down a 17° hill: the painted mountains fill the band just under the horizon, over the treeline) */ sunDir: [0.3, 0.85, -0.35], sun: 0xf2f4ff, sunI: 2.3, hemiSky: 0x7f96ff, hemiGround: 0x34307a, hemi: 0.65, rim: 0x8fd6ff, rimI: 1.4, exposure: 1.05, fog: [60, 330], fogColor: 0x3a3f9a, env: 0.25, flakes: 500, flakeA: 0.8 },
+  light: { sky: 'alpine-gold', skyYaw: 0.1, skyBase: 0.24, skySpan: 0.8, sunDisc: true,   /* (2026-12-02, Michal: the golden-hour picture for all games: the night became a golden evening, the sun low ahead down the hill) */   /* (the camera looks down a 17° hill: the painted mountains fill the band just under the horizon, over the treeline) */ sunDir: [-0.35, 0.5, 0.8], sun: 0xffb874, sunI: 3.3, hemiSky: 0x9aa6ff, hemiGround: 0x8f7aa0, hemi: 0.6, rim: 0xff9f6a, rimI: 1.0, exposure: 0.9, fog: [70, 380], fogColor: 0xf2c49c, env: 0.4, flakes: 220, flakeA: 0.5 },
   bestShown: (s) => `${s} points`, bestKey: 'halfpipe15',   // (S3: 15-question runs score more: their own best, not compared with the 12-question ones)
   async build(E, prog) { hpuiInstall(E); { const st = document.createElement('style'); st.textContent = '#combo{display:none!important}'; document.head.appendChild(st); }   /* (2026-11-30: only the total score on screen: no streak pill) */   /* (2026-11-28: the new text and score look) */
     const { THREE } = E;

@@ -478,11 +478,12 @@ function makePodium(E) {
 }
 // (B6) each zone its own colour mood: the haze, the sun and the sky light blend as he rides from one zone to the next
 const MOOD = [
-  { fog: 0xe6f0d2, sun: 0xfff0c8, sunI: 2.6, sky: 0xd6ecff, gnd: 0x9ab062, exp: 1.03 },   // fresh green meadow
-  { fog: 0xcfe0da, sun: 0xffe2b8, sunI: 2.25, sky: 0xc4dcef, gnd: 0x6f8a5a, exp: 0.97 },   // cool pine forest
-  { fog: 0xd8eff2, sun: 0xfff4e0, sunI: 2.6, sky: 0xd2ecff, gnd: 0x7fa48a, exp: 1.03 },   // sparkly creek
-  { fog: 0xf3dfae, sun: 0xffcf8a, sunI: 2.85, sky: 0xe8dcc8, gnd: 0xb29a5a, exp: 1.05 },   // golden birch valley
-  { fog: 0xeef0d8, sun: 0xffe0b0, sunI: 2.6, sky: 0xd8e6ff, gnd: 0x9aa868, exp: 1.0 },   // the bike park
+  // (2026-12-02: every zone in the golden hour now, each its own shade of it)
+  { fog: 0xf2cfa4, sun: 0xffc383, sunI: 2.9, sky: 0xb4bcff, gnd: 0xa89058, exp: 1.02 },   // fresh green meadow
+  { fog: 0xdcbfb0, sun: 0xffb877, sunI: 2.5, sky: 0xa6b0f0, gnd: 0x7d7450, exp: 0.98 },   // cool pine forest
+  { fog: 0xf0d0b4, sun: 0xffc890, sunI: 2.8, sky: 0xb2c0ff, gnd: 0x8a9070, exp: 1.02 },   // sparkly creek
+  { fog: 0xf6cf98, sun: 0xffb46a, sunI: 3.0, sky: 0xc0b4f0, gnd: 0xb08a50, exp: 1.05 },   // golden birch valley
+  { fog: 0xf2cda6, sun: 0xffc080, sunI: 2.85, sky: 0xb4bcff, gnd: 0xa08c5c, exp: 1.02 },   // the bike park
 ];
 const _mc = [], _mc2 = [];
 function zoneMood(E, rdt) {
@@ -771,8 +772,8 @@ function fitBubbles(E, opts, out) { const cam = E.camera; let d = 0; for (let k 
 // ---------- the module ----------
 export default {
   id: 'mtb', blurb: '',
-  light: { sky: 'summer-forest', skyYaw: 0.25, skyBase: 0.2, skySpan: 1.25, sunDir: [-0.5, 0.36, 0.62], sun: 0xffd9a8, sunI: 2.7, hemiSky: 0xcfe0ff, hemiGround: 0x9a9560, hemi: 0.85, rim: 0xffc890, rimI: 0.9, exposure: 1.0,
-    fog: [110, 760], fogColor: 0xe9efdc, env: 0.55, flakes: 0, flakeA: 0 },
+  light: { sky: 'summer-forest', skyYaw: 0.25, skyBase: 0.2, skySpan: 1.25, sunDisc: true, sunDir: [-0.5, 0.36, 0.62], sun: 0xffbd78, sunI: 2.9, hemiSky: 0xb4bcff, hemiGround: 0xa89058, hemi: 0.82, rim: 0xff9a60, rimI: 1.1, exposure: 1.0,   /* (2026-12-02: the golden hour, as in Michal's picture: the low sun ahead) */
+    fog: [110, 760], fogColor: 0xf2cfa4, env: 0.55, flakes: 0, flakeA: 0 },
   bestKey: 'mtb2', bestShown: (s) => `${s} points`,
   async build(E, prog) {
     THREE = E.THREE; rs = 12345; _tc = new THREE.Vector3(); _fq = new THREE.Quaternion(); _lv = new THREE.Vector3(); _lq = new THREE.Quaternion(); _lq2 = new THREE.Vector3(); _tq = new THREE.Quaternion(); _tq2 = new THREE.Quaternion(); _te = new THREE.Euler();

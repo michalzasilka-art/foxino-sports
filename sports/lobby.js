@@ -15,7 +15,7 @@ import { loadFoxino } from '/penalty/foxino-glb.js?v=3';
 import { POSES } from '/penalty/foxino.js';
 import { makeBall } from '/penalty/props.js';
 import { sfx, unlock } from '/penalty/sound.js';
-import { makePost, paintedSky } from './look.js?v=3';
+import { makePost, paintedSky } from './look.js?v=5';
 import { scoreGame, renderPodium } from './podium.js?v=8';   // (2026-11-30: the standings podium after every game)
 
 const $ = (id) => document.getElementById(id);
@@ -54,14 +54,14 @@ const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1200); scene.add(camera);
 { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5; pm.dispose(); }
 // winter dusk: a blue-violet sky light with a lilac snow bounce, a cool moon-white key from the front, the warm sunset
 // glow from behind the stadium as a rim light; warm windows, lamps and the cauldron's flame glow in the post pass
-scene.fog = new THREE.Fog(0xe6c8d8, 90, 380);   // (the stadium stays crisp; the far mountains melt into the horizon glow)
+scene.fog = new THREE.Fog(0xf0c4a0, 90, 380);   // (2026-12-02, Michal's golden-hour picture: a warm golden haze; was 0xe6c8d8)   // (the stadium stays crisp; the far mountains melt into the horizon glow)
 const WINTER_SKY = 'art/sky-winter-dusk.webp?v=1';
-scene.add(new THREE.HemisphereLight(0x9aa6ff, 0xb3a3dc, 0.75));
-const key = new THREE.DirectionalLight(0xe4e9ff, 1.75); key.position.set(9, 22, 30); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+scene.add(new THREE.HemisphereLight(0x9aa6ff, 0xa88a98, 0.72));
+const key = new THREE.DirectionalLight(0xffc48c, 2.3);   /* (2026-12-02: a warm golden key; was a cool moon-white 0xe4e9ff 1.75) */ key.position.set(9, 22, 30); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
 Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 80 }); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.03; key.shadow.radius = 4;
 key.target.position.set(0, 0, 15); scene.add(key, key.target);
-const rim = new THREE.DirectionalLight(0xffb27a, 2.2); rim.position.set(-6, 9, -40); scene.add(rim);   // the sunset behind the stadium
-const POSTFX = makePost(renderer, { aoRange: 70, focusMul: 2.2, blur: 0.22, grade: { sat: 1.1, warm: 0.6 }, glow: 1.0 });
+const rim = new THREE.DirectionalLight(0xffa864, 2.6); rim.position.set(-6, 9, -40); scene.add(rim);   // the sunset behind the stadium
+const POSTFX = makePost(renderer, { aoRange: 70, focusMul: 2.2, blur: 0.22, grade: { sat: 1.16, warm: 0.6, gold: 1 }, glow: 1.0 });
 let stadium = null;
 
 // ---------- the platforms (a dark disc, a glowing ring, light rising round the edge) ----------
@@ -420,7 +420,7 @@ $('leaveBtn').onclick = () => { sfx.click && sfx.click(); send({ t: 'bye' }); cl
   resize();
   const bar = (p, t) => { $('loadBar').style.width = `${p}%`; if (t) $('loadTxt').textContent = t; };
   bar(20, 'Opening the stadium…');
-  paintedSky(scene, WINTER_SKY, { yaw: 0.5, envRenderer: renderer, base: 0.34, span: 1.05 });   // (v2: higher up the picture: the aurora shows) scene.environmentIntensity = 0.3;
+  paintedSky(scene, WINTER_SKY, { yaw: 0.5, envRenderer: renderer, base: 0.34, span: 1.05, gold: { tint: 1.6, sun: [-0.18, 0.1, -1] } });   // (v2: higher up the picture: the aurora shows) scene.environmentIntensity = 0.3;
   try { stadium = await makeWinterPlaza(scene); if (stadium.podium) { dressPlatform(platMe, stadium.podium, 0xffd84a); dressPlatform(platFr, stadium.podium, 0x6fe2ff); } } catch (e) { console.warn('winter plaza', e); }
   bar(65, 'Foxino is on his way…');
   try { ME.fox = await addFox(myKit()); } catch (e) { console.warn('foxino', e); }
