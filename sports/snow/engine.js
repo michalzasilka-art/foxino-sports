@@ -487,7 +487,7 @@ function layoutLabels() {
     if (mid) { mid.x = W / 2; mid.y = Math.max(mid.y, Math.max(row[0].y + row[0].h / 2, row[1].y + row[1].h / 2) + gap + mid.h / 2); }
   }
   for (const p of L) {
-    const hw = Math.min(W / 2 - 12, Math.max(p.w / 2 + 6, LAY[p.i].rp || 0)); p.x = clamp(p.x, 12 + hw, W - 12 - hw); p.y = clamp(p.y, top + p.h / 2, bot - p.h / 2);   /* (2026-12-02: the whole bubble on screen, 12 px from the edge) */
+    const hw = Math.min(W / 2 - 12, Math.max(p.w / 2 + 6, LAY[p.i].rp || 0)), vh = Math.max(p.h / 2, Math.min((bot - top) / 2, (LAY[p.i].rp || 0) + 4)); p.x = clamp(p.x, 12 + hw, W - 12 - hw); p.y = clamp(p.y, top + vh, bot - vh);   /* (2026-12-02: the whole bubble below the card, not just its label: tablets) */   /* (2026-12-02: the whole bubble on screen, 12 px from the edge) */
     labelEls[p.i].style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`; LAY[p.i].fx = p.x; LAY[p.i].fy = p.y;
   }
   // rows that now overlap vertically after the clamp: push the lower one down
@@ -694,7 +694,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 132, skijump: 12, sled: 3, biathlon: 3, paddling: 41, mtb: 8 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 132, skijump: 12, sled: 3, biathlon: 3, paddling: 41, mtb: 10 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};

@@ -763,6 +763,11 @@ function precompile(E) {
   const done = new Set(); E.scene.traverse((o) => { if (!o.material) return; for (const m of [].concat(o.material)) for (const k in m) { const t = m[k]; if (t && t.isTexture && !t.isRenderTargetTexture && t.image && !done.has(t)) { done.add(t); try { R2.initTexture(t); } catch (e) {} } } });
 }
 
+// (B8) answer bubbles about phone-sized on every screen: their world size set each frame from the camera so the radius on screen is ~13 % of the
+// shorter side, 34–62 px (a near-square tablet made them huge glass spheres over the card)
+function fitBubbles(E, opts, out) { const cam = E.camera; let d = 0; for (let k = 0; k < 3; k++) d += cam.position.distanceTo(out[k]); d /= 3;
+  const px = cl(0.13 * Math.min(innerWidth, innerHeight), 34, 62); opts.size = px * d * Math.tan(cam.fov * Math.PI / 360) / (innerHeight / 2) / 1.04; }
+
 // ---------- the module ----------
 export default {
   id: 'mtb', blurb: '',
@@ -838,14 +843,14 @@ export default {
   feedback(E, r) { const at = S.bike.root.position.clone().add(new THREE.Vector3(0, 1.7, 0)); if (r.skipped) return; E.juice(r, at); if (!r.ok) { try { navigator.vibrate && navigator.vibrate([40, 40, 60]); } catch (e) {} } this.score(E, r); E.send({ p: cl(S.s / FIN, 0, 1), v: `${S.pts}` }); },
   paintSign(sg, text) { const m = sg.board.material[4]; const old = m.map; m.map = signTex(text); m.emissive = m.emissive || new THREE.Color(); m.emissive.setHex(0x000000); m.emissiveMap = null; m.needsUpdate = true; if (old) old.dispose(); },
   endCut(E) { if (S.cut) { S.cut = null; E.cine(false); E.snapCam(); } },
-  // a fork: he rolls to the split and waits; the words on the three signs (the right one on a random lane); the pick takes that lane
+    // a fork: he rolls to the split and waits; the words on the three signs (the right one on a random lane); the pick takes that lane
   async askFork(E, i) {
     const f = FORKS[i]; S.asking = true; S.qMode = { kind: 'fork', i, t: 0 }; S.lodK = Math.min(S.lodK, 0.45);   /* (a new shot: start it with the far detail pulled in) */ S.holdAt = f - 1.6; this.endCut(E); let plan = null;
     const mk = (q) => { const right = S.forkFlow[i], kinds = S.forkKinds[i], others = [0, 1, 2].filter((l) => l !== right).sort(() => Math.random() - 0.5), laneOf = [];
       if (q) { let o = 0; q.words.forEach((w, k) => { laneOf[k] = k === q.correct ? right : others[o++]; }); q.words.forEach((w, k) => this.paintSign(S.signs[i][laneOf[k]], w.text)); } else laneOf.push(0, 1, 2);
       return { laneOf, right, kinds }; };
     const r = await E.ask({ who: `FORK ${i + 1} OF ${FORKS.length}`, num: `${++S.qn}/12`, note: 'Tap the sign with the right word', size: 1.5, slow: 1, onQ: (q) => { plan = mk(q); },
-      anchors: (out) => { for (let k = 0; k < 3; k++) { const b = S.signs[i][plan ? plan.laneOf[k] ?? k : k].board; b.getWorldPosition(out[k]); out[k].y += 0.8; } } });
+      anchors(out) { for (let k = 0; k < 3; k++) { const b = S.signs[i][plan ? plan.laneOf[k] ?? k : k].board; b.getWorldPosition(out[k]); out[k].y += 0.8; } fitBubbles(E, this, out); } });
     if (!plan) plan = mk(null); S.plan[i] = plan;
     const lane = r.skipped || r.k == null ? plan.right : plan.laneOf[r.k]; S.lane = lane;
     S.forkDress[i].forEach((d, k) => { d.rocks.visible = plan.kinds[k] === 'rocks'; d.mud.visible = plan.kinds[k] === 'mud'; });
@@ -860,7 +865,7 @@ export default {
   // a jump: the question on the run-in, in slow motion that waits (he holds just before the lip)
   async askJump(E, i) {
     const j = JUMPS[i]; S.asking = true; S.qMode = { kind: 'jump', i }; S.freezeAt = j - 3; this.endCut(E);
-    const r = await E.ask({ who: `JUMP ${i + 1} OF ${JUMPS.length}`, num: `${++S.qn}/12`, note: 'Right word = a bigger trick!', size: 0.78, slow: 0.08, anchors: (out) => E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.6, 0)), out, 1.7, 1.2) });
+    const r = await E.ask({ who: `JUMP ${i + 1} OF ${JUMPS.length}`, num: `${++S.qn}/12`, note: 'Right word = a bigger trick!', size: 0.78, slow: 0.08, anchors(out) { E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.6, 0)), out, 1.7, 1.2); fitBubbles(E, this, out); } });
     this.feedback(E, r); if (!r.ok) await E.until(() => !document.body.classList.contains('asking'));   /* (a wrong answer: he holds while the right word shows, then the bubbles are gone) */
     S.freezeAt = null; S.asking = false; S.qMode = null; E.slow = 1;
     S.jumpPlan = { ok: !!r.ok, idx: Math.min(TRICKS.length - 1, Math.max(0, E.combo - 1)) };
@@ -868,7 +873,7 @@ export default {
   // the big drop: the question in the air, frozen at the top until answered
   async askDrop(E) {
     S.asking = true; S.qMode = { kind: 'drop' }; S.airFreeze = true; this.endCut(E); S.lodK = Math.min(S.lodK, 0.35);
-    const r = await E.ask({ who: 'THE BIG DROP', num: `${++S.qn}/12`, note: 'Last one: land it!', size: 0.8, slow: 0.15, anchors: (out) => E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), out, 1.8, 1.3) });
+    const r = await E.ask({ who: 'THE BIG DROP', num: `${++S.qn}/12`, note: 'Last one: land it!', size: 0.8, slow: 0.15, anchors(out) { E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), out, 1.8, 1.3); fitBubbles(E, this, out); } });
     this.feedback(E, r); if (!r.ok) await E.until(() => !document.body.classList.contains('asking'));
     S.airFreeze = false; S.asking = false; S.qMode = null; E.slow = 1; S.dropOk = !!r.ok;
   },
@@ -1088,7 +1093,7 @@ export default {
   lod(E, at3 = null) {
     const cp = at3 || E.camera.position, w = { x: 0, z: 0 }; S.lodT = (S.lodT || 0) + 1;   /* (every frame: a camera cut or snap never shows a frame of everything) */
     // (the triangle guard: a view that goes over ~90k draws the far trees and hills a little nearer until it is back under; max 100k per frame)
-    S.lodK = S.lodK || 0.6; if (at3) { /* (a cut: decide for the new camera now, no guard step) */ } else if (E.tris > 76000) S.lodK = Math.max(0.22, S.lodK - 0.1); else if (E.tris < 66000) S.lodK = Math.min(1, S.lodK + 0.007);
+    S.lodK = S.lodK || 0.6; if (at3) { /* (a cut: decide for the new camera now, no guard step) */ } else if (E.tris > 76000) S.lodK = Math.max(0.18, S.lodK - 0.1); else if (E.tris < 66000) S.lodK = Math.min(1, S.lodK + 0.007);
     for (const C of S.chunks) { if (!C) continue; wpos(C.s, at(A_.DT, C.s), w); const d = Math.max(0, Math.hypot(w.x - cp.x, (lineY(C.s, 0) - cp.y) * 0.5, w.z - cp.z) - CH * 0.6) / S.lodK, q = /[?&]mtblod=all/.test(location.search);
       if (C.ground) for (const m of C.ground) m.visible = d < (m.userData.band === 'mid' ? 300 : 380) || q; for (const m of C.ribbon) m.visible = d < 190 || q;
       for (const m of C.near) m.visible = d < 36 || q; for (const m of C.far) m.visible = (d >= 36 && d < 260) && !q; for (const m of C.band) m.visible = d < 235 || q;
@@ -1103,7 +1108,7 @@ export default {
       const C0 = { x: 0, z: 0 }; wpos(-14, at(A_.DT, -14), C0); const Cv = new THREE.Vector3(C0.x, lineY(-14, at(A_.DT, -14)), C0.z), rt = new THREE.Vector3(-fw.z, 0, fw.x); const far = pr ? Math.max(5.6, 2.75 / Math.tan(Math.atan(Math.tan(32 * Math.PI / 180) * innerWidth / innerHeight))) : 5.6; pos = Cv.clone().addScaledVector(fw, far).add(new THREE.Vector3(0, pr ? 1.75 : 1.6, 0)).addScaledVector(rt, 0); look = Cv.clone().add(new THREE.Vector3(0, pr ? 1.15 : 1.0, 0)).addScaledVector(fw, -3);   /* (B6: closer and lower: the four riders twice as big) */   /* (a phone: far enough back that all four riders fit) */ k = 3; fov = 56;
     } else {
       // the director's cuts (one each, fixed trackside cameras); the rest of the time the close chase camera
-      if (!S.cut && S.phase === 'ride' && !test && !S.asking && !S.qMode) for (const c of S.cutSpots) if (!S.cutsDone.has(c.id) && S.s >= c.from && S.s < c.from + 6 && !(c.jump && S.racers && S.racers.filter((rc) => Math.abs(rc.st.s - S.s) < 14).length >= 2)) {   /* (B6: no side shot of a jump when the pack is bunched round him: four riders in one frame would break the 100k budget) */ S.cut = c; S.cutsDone.add(c.id); E.snapCam(); E.cine(true); S.lodK = Math.min(S.lodK, 0.25); S.lodSnap = true; break; }
+      if (!S.cut && S.phase === 'ride' && !test && !S.asking && !S.qMode) for (const c of S.cutSpots) if (!S.cutsDone.has(c.id) && S.s >= c.from && S.s < c.from + 6 && !(c.dyn !== 'eagle' && S.racers && S.racers.filter((rc) => Math.abs(rc.st.s - S.s) < 25).length >= 2)) {   /* (B8: no trackside shot at all while 2+ rivals are near him: the whole pack in one frame breaks 100k) */   /* (B6: no side shot of a jump when the pack is bunched round him: four riders in one frame would break the 100k budget) */ S.cut = c; S.cutsDone.add(c.id); E.snapCam(); E.cine(true); S.lodK = Math.min(S.lodK, 0.18); S.lodSnap = true; break; }
       if (S.cut && (S.s > S.cut.to || (S.cut.jump && !S.air && S.s > S.cut.to - 18 && S.s > S.cut.from + 22))) { S.cut = null; E.snapCam(); E.cine(false); S.lodK = Math.min(S.lodK, 0.3); S.lodSnap = true; }
       if (S.qMode && S.qMode.kind === 'fork') { const f = FORKS[S.qMode.i], w = { x: 0, z: 0 }, pr2 = innerWidth < innerHeight, a = f - (pr2 ? 7.5 : 6.5), b = f + 10; wpos(a, at(A_.DT, a) + 1.2, w); pos = new THREE.Vector3(w.x, lineY(a, at(A_.DT, a)) + (pr2 ? 2.9 : 2.4), w.z); wpos(b, at(A_.DT, b) + 1.75, w); look = new THREE.Vector3(w.x, lineY(b, at(A_.DT, b)) + (pr2 ? 0.7 : 1.2), w.z); k = 3.2; fov = pr2 ? 68 : 60; }
       else if (S.qMode && S.qMode.kind === 'drop') { const rt = new THREE.Vector3(fw.z, 0, -fw.x); pos = P.clone().addScaledVector(rt, -4.6).addScaledVector(fw, 3.2).add(new THREE.Vector3(0, 0.6, 0)); look = P.clone().add(new THREE.Vector3(0, 1.0, 0)).addScaledVector(fw, 0.6); k = 3; fov = pr ? 62 : 54; }
