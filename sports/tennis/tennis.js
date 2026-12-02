@@ -14,6 +14,7 @@ import { makeBubble } from '/penalty/props.js';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { paintedSky, makePost } from '../look.js?v=5';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: a party game goes through the lobby's link, no second connection)
+import { makePodiumTN } from './podium-tennis.js?v=1';   // (2026-12-03: the 3D podium scene at the end of a match)
 import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts small tennis balls from the word)
 import { makeSnowfall, snowCover, stringLights, loadXmasKit, placeKit } from '../xmas.js?v=3';   // (2026-11-24, the user: snow and a Christmas atmosphere in every sport)
 
@@ -334,7 +335,8 @@ function updatePlayers(dt, t) {
     const vx = (p.tx - p.x), vz = (p.tz - p.z);
     p.x = damp(p.x, p.tx, 4.5, dt); p.z = damp(p.z, p.tz, 4.5, dt);
     const moving = Math.min(1, Math.hypot(vx, vz) * 1.4);
-    p.ch.root.position.set(p.x, 0, p.z);
+    const ps = POD && POD.on ? POD.spot(w) : null;   /* (the podium scene: where this player stands, facing the camera) */
+    p.ch.root.position.set(p.x, 0, p.z); if (ps) { p.ch.root.position.set(ps.x, ps.y, ps.z); p.ch.root.rotation.y = ps.yaw; p.mood = ps.cheer ? 'cheer' : ''; p.swing = -1; p.tx = p.x; p.tz = p.z; }
     if (p.swing >= 0) p.swing += dt / 0.5;
     if (p.swing > 1) { p.swing = -1; p.aim = 0; }
     // (2026-11-26, the user: "when youre waiting for answer it is like doing stuff slow mo so in tennis hes aiming") while his question is up
@@ -343,7 +345,7 @@ function updatePlayers(dt, t) {
     const asking = ASKT.on && ASKT.w === w && B.mode === 'fly' && B.to === w, hold = B.to === w && (B.pending || (B.u > 0.6 && B.i === B.arcs.length - 1));
     const aimT = asking ? smooth(clamp(1 - (ASKT.end - performance.now()) / 1000 / Math.max(0.5, ASKT.secs), 0, 1) * 1.15) : p.swing < 0 && hold ? (p.aim || 0) : 0;
     p.aim = damp(p.aim || 0, aimT, asking ? 6 : 3, dt);
-    p.moodT += dt; if (p.moodT > 1.8) p.mood = '';
+    p.moodT += dt; if (p.moodT > 1.8 && !ps) p.mood = '';
     if (p.kind === 'fox') {
       let pose;
       if (p.mood === 'cheer') pose = POSES.celebrate(p.moodT);
@@ -602,7 +604,7 @@ const CALL = ['0', '15', '30', '40'];
 const robAim = (k) => { if (k == null || k < 0 || Math.random() < 0.25) return Math.floor(Math.random() * 3); return k === 1 ? (Math.random() < 0.5 ? 0 : 2) : 2 - k; };
 const SOLO = {
   on: false, pts: [0, 0], games: [0, 0], server: 'a', rally: 0, right: 0, asked: 0, missed: [], q: null, t0: 0, waiting: false, tmo: null,
-  start() {
+  start() { podHide();
     unlock(); sfx.click && sfx.click();
     Object.assign(SOLO, { on: true, pts: [0, 0], games: [0, 0], server: 'a', rally: 0, right: 0, asked: 0, missed: [] }); combo = 0; renderCombo(); $('againBtn').textContent = 'PLAY AGAIN'; setOpponent('rob'); $('labels').classList.remove('theirs');
     $('start').classList.add('hidden'); $('end').classList.add('hidden'); $('hud').classList.remove('hidden');
@@ -657,7 +659,10 @@ const SOLO = {
     if (SOLO.games[w] >= gamesToWin) { SOLO.on = false; setTimeout(() => SOLO.finish(w === 0), 1800); return; }
     setTimeout(() => SOLO.serve(), g ? 1800 : 1300);   /* (2026-11-25, the user: "the game should be swifter": shorter pauses everywhere) */
   },
-  finish(won) {
+  // (2026-12-03) first the 3D podium scene on the court, then the end screen as before
+  finish(won) { $('hud').classList.add('hidden'); bubbles.forEach((b) => { b.mesh.visible = false; }); labelEls.forEach((l) => { l.style.opacity = '0'; });
+    runPodium(won, SOLO.games[0], SOLO.games[1], (LP.get('name') || '').slice(0, 12) || 'You', 'Rob', SOLO.right, SOLO.asked).then(() => SOLO.finishEnd(won)); },
+  finishEnd(won) {
     $('hud').classList.add('hidden'); bubbles.forEach((b) => { b.mesh.visible = false; }); labelEls.forEach((l) => { l.style.opacity = '0'; });
     const [ga, gb] = SOLO.games, stars = won ? (gb === 0 ? 3 : 2) : ga > 0 ? 1 : 0;
     $('endTitle').textContent = won ? 'You beat Rob!' : 'Rob won this time!';
@@ -802,7 +807,7 @@ const FR = {
     }
     FR.apply(m);
   },
-  startMatch() {
+  startMatch() { podHide();
     Object.assign(FR, { pts: [0, 0], gms: [0, 0], server: 'h', rally: 0, n: 0, streak: { h: 0, g: 0 } });
     FR.cast({ t: 'begin', names: FR.names, games: FR.games });
     setTimeout(() => FR.serveNext(), 1000);
@@ -883,7 +888,10 @@ const FR = {
       const ok = k >= 0 && k === M.q.correct; FR.shown = M.id; COURT.hit(FR.loc(FR.me()), k >= 0 && k < 3 ? k : -1, ok, M.q.right); FR.asked++; if (ok) FR.right++; else if (FR.lastQ) FR.missed.push(FR.lastQ); juice(ok, ms, k); }
   },
   finish(won, gms) {
-    FR.on = false; FR.my = null;
+    FR.on = false; FR.my = null; $('hud').classList.add('hidden'); bubbles.forEach((b) => { b.mesh.visible = false; }); labelEls.forEach((l) => { l.style.opacity = '0'; });
+    const ga = FR.host ? gms[0] : gms[1], gb = FR.host ? gms[1] : gms[0];
+    runPodium(won, ga, gb, FR.names[FR.host ? 'h' : 'g'] || 'You', FR.names[FR.them()] || 'Friend', FR.right, FR.asked).then(() => FR.finishEnd(won, gms)); },
+  finishEnd(won, gms) {
     $('hud').classList.add('hidden'); bubbles.forEach((b) => { b.mesh.visible = false; }); labelEls.forEach((l) => { l.style.opacity = '0'; });
     const ga = FR.host ? gms[0] : gms[1], gb = FR.host ? gms[1] : gms[0], th = FR.names[FR.them()];
     $('endTitle').textContent = won ? 'You won!' : `${th} won!`;
@@ -909,7 +917,7 @@ function renderStart() {
 }
 $('playBtn').onclick = () => SOLO.start();
 $('againBtn').onclick = () => { if (FR.conn && FR.conn.open) { if (FR.host) FR.startMatch(); else { FR.send({ t: 'again' }); $('endTitle').textContent = 'Waiting for your friend…'; } } else SOLO.start(); };
-$('menuBtn').onclick = () => { if (FR.conn) { FR.back(); return; } sfx.click && sfx.click(); $('end').classList.add('hidden'); $('start').classList.remove('hidden'); };
+$('menuBtn').onclick = () => { podHide(); if (FR.conn) { FR.back(); return; } sfx.click && sfx.click(); $('end').classList.add('hidden'); $('start').classList.remove('hidden'); };
 $('friendBtn').onclick = () => { sfx.click && sfx.click(); FR.open(); };
 $('fCreate').onclick = () => FR.create();
 $('fJoin').onclick = () => FR.join();
@@ -944,6 +952,19 @@ function confetti() {
   requestAnimationFrame(st);
 }
 
+// ---------- the podium (2026-12-03, Michal through the Prompt Queue): the match's two players on a 3D podium on the court; then the end screen ----------
+let POD = null;
+function podHide() { if (!POD || !POD.on) return; POD.hide(); if (P.a && P.a.ch) P.a.ch.root.rotation.y = Math.PI; if (P.b && P.b.ch) P.b.ch.root.rotation.y = 0; P.a.mood = ''; P.b.mood = ''; fitCamera(); if (ball) ball.visible = true; }
+async function runPodium(won, ga, gb, me, them, right, asked) {
+  if (/[?&]podium=0/.test(location.search)) return;
+  try { if (!POD) POD = makePodiumTN({ THREE, scene, camera });
+    const g = (n) => `${n} game${n === 1 ? '' : 's'}`;
+    POD.show([{ w: 'a', step: won ? 0 : 1, name: me, score: g(ga), sub: `${right}/${asked} right`, me: true, cheer: won }, { w: 'b', step: won ? 1 : 0, name: them, score: g(gb), sub: '', cheer: !won }]);
+    if (ball) ball.visible = false; CROWD.cheer = 1; try { sfx.cheer && sfx.cheer(); } catch (e) { /* no sound */ }
+    await POD.next(/[?&]bot=/.test(location.search) || window.__tnAuto ? 5000 : 30000);
+  } catch (e) { console.warn('podium', e); }
+}
+
 // ---------- the camera ----------
 // (2026-11-17, the user: "make the tennis game more from behind") low behind Foxino, looking down the court at Rob
 const CAMV = { pos: new THREE.Vector3(), look: new THREE.Vector3(), x: 0 };
@@ -957,6 +978,7 @@ function fitCamera() {
   camera.updateProjectionMatrix(); placeCamera(0);
 }
 function placeCamera(dt) {
+  if (POD && POD.on) { POD.camera(); return; }   /* (the podium scene has its own camera) */
   const fx = P.a ? clamp(CAMV.lf === 0.75 ? (P.a.x + (P.a.tx ?? P.a.x)) / 2 : P.a.x, -6, 6) : 0; CAMV.x = dt ? damp(CAMV.x, fx, CAMV.k || 2.2, dt) : fx;   /* (portrait: half-way to where he is running, so a quick dash to the ball never leaves the frame) */
   SHAKE = Math.max(0, SHAKE - (dt || 0) * 1.6); const sh = SHAKE * SHAKE * 0.35;
   camera.position.set(CAMV.pos.x + CAMV.x * (CAMV.follow || 0.5) + (Math.random() - 0.5) * sh, CAMV.pos.y + (Math.random() - 0.5) * sh, CAMV.pos.z); camera.lookAt(CAMV.look.x + CAMV.x * (CAMV.lf ?? (CAMV.follow || 0.5) * 0.5), CAMV.look.y, CAMV.look.z);
@@ -988,6 +1010,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
   const bdt = FREEZE > 0 ? 0 : dt; FREEZE = Math.max(0, FREEZE - dt);
+  if (POD) POD.update(dt);
   updatePlayers(dt, T); updateBall(bdt, T); updateRing(dt); updateBubbles(dt, T); updateCrowd(T, dt); BURST.update(dt); placeCamera(dt);
   if (XM.snow) XM.snow.update(T, camera, pr); for (const l of XM.lights) l.update(T);
   POSTFX.draw(scene, camera, 30);
