@@ -16,6 +16,7 @@ import { POSES } from '/penalty/foxino.js';
 import { makeBall } from '/penalty/props.js';
 import { sfx, unlock } from '/penalty/sound.js';
 import { makePost, paintedSky } from './look.js?v=5';
+import { LOW, warm as warmAll, postStates } from './perf.js?v=1';   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
 import { scoreGame, renderPodium } from './podium.js?v=8';   // (2026-11-30: the standings podium after every game)
 
 const $ = (id) => document.getElementById(id);
@@ -57,7 +58,7 @@ const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1200); scene.add(camera);
 scene.fog = new THREE.Fog(0xf0c4a0, 90, 380);   // (2026-12-02, Michal's golden-hour picture: a warm golden haze; was 0xe6c8d8)   // (the stadium stays crisp; the far mountains melt into the horizon glow)
 const WINTER_SKY = 'art/sky-winter-dusk.webp?v=1';
 scene.add(new THREE.HemisphereLight(0x9aa6ff, 0xa88a98, 0.72));
-const key = new THREE.DirectionalLight(0xffc48c, 2.3);   /* (2026-12-02: a warm golden key; was a cool moon-white 0xe4e9ff 1.75) */ key.position.set(9, 22, 30); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+const key = new THREE.DirectionalLight(0xffc48c, 2.3);   /* (2026-12-02: a warm golden key; was a cool moon-white 0xe4e9ff 1.75) */ key.position.set(9, 22, 30); key.castShadow = true; key.shadow.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048);
 Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 80 }); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.03; key.shadow.radius = 4;
 key.target.position.set(0, 0, 15); scene.add(key, key.target);
 const rim = new THREE.DirectionalLight(0xffa864, 2.6); rim.position.set(-6, 9, -40); scene.add(rim);   // the sunset behind the stadium
@@ -427,7 +428,7 @@ $('leaveBtn').onclick = () => { sfx.click && sfx.click(); send({ t: 'bye' }); cl
   ball = makeBall(); ball.castShadow = true; ball.position.set(SPOT.me.x - 0.55, FLOOR + 0.105, SPOT.me.z + 0.35); scene.add(ball);
   bar(100, 'Ready!');
   requestAnimationFrame(frame);
-  setTimeout(() => $('loading').classList.add('gone'), 200);
+  warmAll(renderer, scene, camera, { text: (t) => bar(100, t), states: postStates(renderer, POSTFX.GFX, () => POSTFX.target()), draw: () => POSTFX.draw(scene, camera, camera.position.distanceTo(SPOT.me)) }).catch((e) => console.warn('warm', e)).then(() => $('loading').classList.add('gone'));   /* (2026-12-03: the plaza is drawn once whole behind the loading screen) */
   renderMode();
   const jc = (new URLSearchParams(location.search).get('join') || '').replace(/\D/g, '');
   if (jc.length === 6) openParty(jc);

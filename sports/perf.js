@@ -1,0 +1,124 @@
+// perf.js — nothing pops in after the loading screen, and the memory rules for cheap phones, for every Foxino Sports game.
+// (2026-12-03, Michal through the Prompt Queue: "no more pop-in at the start ... the loading screen must not end until every model and texture
+// needed for the start of the ride is downloaded AND decoded/uploaded to the GPU. Then render the whole starting scene once hidden (warm-up:
+// compile shaders, upload textures), and only then fade in ... a memory budget for low-end Android: a cheap phone with about 2-3 GB RAM")
+//
+// It works next to /sports/boot.js (2026-12-02), which already keeps a model's pictures at 1024 px on phones and starts a low-memory phone
+// at 1.5 screen pixels. This file adds, for whoever imports it (the snow engine, Penalties, Tennis, the lobby):
+//   PHONE  a phone-sized touch screen (the same test as boot.js): games may load their lighter "-m" model files
+//   LOW    a cheap phone: Android or a Chromebook that reports 4 GB of memory or less (?mem=low / ?mem=high force it for tests)
+//   slim   on a LOW phone every loaded GLB loses its extra surface pictures (normal, roughness/metal, AO: three of a model's four pictures)
+//          before they reach the GPU, and scenery that is not a character gets its colour picture at 512 px
+//   warm   wait until nothing is downloading, put EVERY texture of the scene on the GPU, build every shader in the background, then draw the
+//          whole scene once with nothing hidden and nothing culled (the shadow shaders too), then a few normal frames; only then the game
+//          fades in. On phones also for the quality governor's lowest level, so stepping down mid-game compiles nothing
+//   warmMore  the same for things a game builds later (a podium), spread over idle moments
+//   PERF   numbers for the tests (window.PERF)
+import * as THREE from '/penalty/lib/three.module.min.js';
+import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
+
+const Q = new URLSearchParams(location.search), dm = navigator.deviceMemory || 0, ua = navigator.userAgent || '';
+export const LOW = Q.get('mem') === 'low' || (Q.get('mem') !== 'high' && /Android|CrOS/.test(ua) && dm > 0 && dm <= 4);
+export const PHONE = Q.get('tex') !== 'full' && (Q.get('tex') === 'phone' || LOW || (Math.min(screen.width, screen.height, innerWidth || 1e4, innerHeight || 1e4) < 600 && navigator.maxTouchPoints > 0));
+// the budget every game stays under on a LOW phone (measured 2026-12-03 with Mountain Bike/tools/measure.cjs on a throttled 2 GB Android profile:
+// Ski Jump 39, Penalties 45, Mountain Bike 65, Tennis 67, Paddling 122, Snowboard 126): megabytes of textures and render targets on the GPU,
+// megabytes of JavaScript heap. A new model or sport that goes over it gets lighter pictures first.
+export const BUDGET = { texMB: 130, heapMB: 64 };
+
+// ---------- what is still downloading ----------
+let pending = 0;
+{ const M = THREE.DefaultLoadingManager, is = M.itemStart.bind(M), ie = M.itemEnd.bind(M), er = M.itemError.bind(M);
+  M.itemStart = (u) => { pending++; is(u); }; M.itemEnd = (u) => { pending = Math.max(0, pending - 1); ie(u); }; M.itemError = (u) => { er(u); }; }
+// resolves when no model or picture has been on its way for a moment (or after the timeout: one hanging request must not lock the loading screen)
+export function idle(timeout = 20000) {
+  return new Promise((res) => { const t0 = performance.now(); let calm = 0;
+    const tick = () => { calm = pending === 0 ? calm + 1 : 0; if (calm >= 3 || performance.now() - t0 > timeout) res(); else setTimeout(tick, 50); }; tick(); });
+}
+// the next drawn frame, or 150 ms when the page cannot draw (a hidden tab)
+const nextFrame = () => new Promise((r) => { const t = setTimeout(r, 150); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
+
+// ---------- a cheap phone: fewer and smaller pictures ----------
+const EXTRA = ['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'sheenRoughnessMap'];
+const COLOUR = ['map', 'emissiveMap', 'alphaMap'];
+// a picture bigger than max is drawn smaller, once, before its first upload
+export function shrink(tex, max) {
+  const im = tex && tex.image; if (!im || !im.width || !im.height || tex.isCompressedTexture || tex.isDataTexture || tex.isRenderTargetTexture || Math.max(im.width, im.height) <= max) return false;
+  try { const k = max / Math.max(im.width, im.height), w = Math.max(1, Math.round(im.width * k)), h = Math.max(1, Math.round(im.height * k)), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d'); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+    /* (a model's picture is decoded already flipped the way the GPU wants it: copy the pixels as they are) */ cx.drawImage(im, 0, 0, w, h);
+    tex.image = cv; tex.needsUpdate = true; if (im.close) { try { im.close(); } catch (e) { /* not a bitmap */ } } PERF.shrunk++; return true;
+  } catch (e) { return false; }
+}
+function kill(t) { try { const im = t.image; t.dispose(); if (im && im.close) im.close(); } catch (e) { /* gone already */ } }
+export function slim(root) {
+  if (!LOW || !root || !root.traverse) return root; const mats = new Map(), dead = new Set();   /* (material → is it on a character?) */
+  root.traverse((o) => { if (!o.material) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m) mats.set(m, mats.get(m) || !!o.isSkinnedMesh); });
+  for (const [m, hero] of mats) { let cut = false;
+    for (const k of EXTRA) if (m[k] && m[k].isTexture) { dead.add(m[k]); if (k === 'metalnessMap') m.metalness = Math.min(m.metalness, 0.1); if (k === 'roughnessMap') m.roughness = Math.max(0.62, Math.min(m.roughness, 0.9)); m[k] = null; cut = true; PERF.dropped++; }
+    if (cut) m.needsUpdate = true;
+    if (!hero) for (const k of COLOUR) if (m[k] && m[k].isTexture) shrink(m[k], 512); }
+  // a dropped picture may still be another material's colour picture: only free the ones nobody uses any more
+  for (const m of mats.keys()) for (const k of COLOUR) if (m[k]) dead.delete(m[k]); for (const t of dead) kill(t);
+  return root;
+}
+// every GLB, whoever loads it
+if (LOW) { const parse = GLTFLoader.prototype.parse;
+  GLTFLoader.prototype.parse = function (data, path, onLoad, onError) {
+    return parse.call(this, data, path, (g) => { try { for (const s of g.scenes && g.scenes.length ? g.scenes : [g.scene]) slim(s); } catch (e) { console.warn('perf.slim', e); } onLoad(g); }, onError); }; }
+
+// ---------- everything ready before the loading screen goes ----------
+export function texturesOf(scene) {
+  const set = new Set(), add = (t) => { if (t && t.isTexture && !t.isRenderTargetTexture && !t.isDepthTexture && (t.isDataTexture || t.isCompressedTexture || (t.image && (t.image.width || t.image.data)))) set.add(t); };
+  add(scene.background); add(scene.environment);
+  scene.traverse((o) => { if (!o.material) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (!m) continue;
+    for (const k in m) { const v = m[k]; if (v && v.isTexture) add(v); }
+    if (m.uniforms) for (const u of Object.values(m.uniforms)) { const v = u && u.value; if (v && v.isTexture) add(v); } } });
+  return set;
+}
+// one frame with nothing hidden and nothing culled: every material meets the real lights, fog, shadows and render target, so every shader the
+// game can need is compiled now. draw = the game's own way of drawing a frame (its post pass included).
+function drawAll(scene, draw) {
+  const undo = []; scene.traverse((o) => { if (o.userData && o.userData.noWarm) return; if (!o.visible) { undo.push(o, 0); o.visible = true; } if (o.frustumCulled) { undo.push(o, 1); o.frustumCulled = false; } });
+  try { draw(); } finally { for (let i = 0; i < undo.length; i += 2) { if (undo[i + 1]) undo[i].frustumCulled = true; else undo[i].visible = false; } }
+}
+// states: the ways the game can draw (each a function that sets one up, calls its argument, and puts things back): the normal one and, on phones,
+// the quality governor's lowest level (plain screen, no shadows), which needs its own set of shaders. draw: the game's own way of drawing a frame.
+export async function warm(renderer, scene, camera, { draw = null, states = null, frames = 3, timeout = 20000, text = null } = {}) {
+  const t0 = performance.now(), T = () => Math.round(performance.now() - t0), say = (t) => { if (text) { try { text(t); } catch (e) { /* no label */ } } };
+  const paint = draw || (() => renderer.render(scene, camera)), ways = states && states.length ? states : [(run) => run()];
+  PERF.renderer = renderer; await idle(timeout); const tIdle = T();
+  say('Warming up…'); await nextFrame();
+  try { paint(); } catch (e) { /* the game's loop draws */ }   /* (one normal frame first: the game's shadow sweep has marked every mesh) */
+  let n = 0; for (const t of texturesOf(scene)) { try { renderer.initTexture(t); n++; } catch (e) { /* this one uploads when first drawn */ } } const tTex = T();
+  const p0 = renderer.info.programs ? renderer.info.programs.length : 0;
+  // the shaders are built in the background (the loading screen keeps moving), once for every state. At most 12 s each; the label changes so
+  // that boot.js's "nothing happens" watchdog sees life.
+  for (const way of ways) { let done = false;
+    try { way(() => { if (renderer.compileAsync) renderer.compileAsync(scene, camera).then(() => { done = true; }, () => { done = true; }); else { renderer.compile(scene, camera); done = true; } }); } catch (e) { done = true; console.warn('perf.compile', e); }
+    for (let k = 1, t1 = performance.now(); !done && performance.now() - t1 < 12000; k++) { await new Promise((r) => setTimeout(r, 100)); if (k % 5 === 0) say('Warming up' + '.'.repeat(1 + ((k / 5) % 3))); } }
+  const tComp = T();
+  // then the whole scene once for real in every state, nothing hidden or culled: the shadow pass's shaders, the geometry on the GPU
+  for (const way of ways) { try { way(() => drawAll(scene, paint)); } catch (e) { console.warn('perf.warm', e); } } const tDraw = T();
+  for (let i = 0; i < frames; i++) await nextFrame();
+  await idle(4000);   /* (a picture that only started loading when it was first drawn) */
+  PERF.warm = { textures: n, ms: T(), idleMs: tIdle, texMs: tTex - tIdle, compileMs: tComp - tTex, drawMs: tDraw - tComp, programs: renderer.info.programs ? renderer.info.programs.length : 0, programsBefore: p0 };
+  return PERF.warm;
+}
+// the states of a game that draws through look.js's makePost (or the same rules: Penalties): its quality level as it is and, on a phone, level 0
+// (no post pass, no shadows). G = the game's GFX object ({ level, t }), target = () => the picture the scene is drawn into at the current level.
+export function postStates(renderer, G, target, tune = null) {   /* (tune(level): anything else the game changes with the level) */
+  const at = (lvl) => (run) => { const l = G.level, sh = renderer.shadowMap.enabled, rt = renderer.getRenderTarget();
+    G.level = lvl; G.t = 0; renderer.shadowMap.enabled = lvl > 0; if (tune) tune(lvl); try { renderer.setRenderTarget(lvl > 0 ? target() : null); run(); } finally { G.level = l; renderer.shadowMap.enabled = sh; renderer.setRenderTarget(rt); } };
+  return PHONE && !G.forced && G.level > 0 ? [at(G.level), at(0)] : [at(G.level)];
+}
+// later in a game (a podium that is built while the last question is on): its textures and shaders, without waiting for it to be on screen.
+// root = the new part; it is drawn once by itself into a 1-pixel corner, lit by the scene's lights.
+export function warmMore(renderer, scene, camera, root = scene) {
+  try { for (const t of texturesOf(root)) renderer.initTexture(t); renderer.compile(root, camera, scene); } catch (e) { /* drawn when it shows */ }
+}
+
+// ---------- numbers for the tests ----------
+export const PERF = { LOW, PHONE, BUDGET, warm: null, renderer: null, dropped: 0, shrunk: 0,
+  // the scene's pictures and an estimate of their GPU memory (width × height × 4 bytes, a third more with mipmaps)
+  tex(scene) { let b = 0, n = 0; const big = []; for (const t of texturesOf(scene)) { const im = t.image; if (!im || !im.width) continue; n++; const x = im.width * im.height * 4 * (t.generateMipmaps ? 1.333 : 1); b += x; if (x > 3e6) big.push(`${im.width}x${im.height} ${t.name || ''}`); } return { n, mb: +(b / 1048576).toFixed(1), big }; } };
+window.PERF = PERF;

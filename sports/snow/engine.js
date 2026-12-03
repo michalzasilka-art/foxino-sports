@@ -18,6 +18,7 @@ import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: the two players start together and see each other live)
 import { paintedSky, makePost } from '../look.js?v=5';
 import { loadXmasKit, placeKit, stringLights, bulbGlows } from '../xmas.js?v=5';
+import { LOW, warm as warmAll, postStates } from '/sports/perf.js?v=1';   // (2026-12-03, Prompt Queue: nothing pops in after the loading screen; the memory rules for cheap phones)
 import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts snow dots (paddling: water drops) from the tapped word)   // (2026-11-24, the user: a Christmas atmosphere in every sport)
 
 const $ = (id) => document.getElementById(id);
@@ -51,7 +52,7 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xdfeaff, 80, 520);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 3000); scene.add(camera);
 const hemi = new THREE.HemisphereLight(0xdbe8ff, 0x9a8fc8, 1.0); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff0dc, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+const sun = new THREE.DirectionalLight(0xfff0dc, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048);   /* (a cheap phone: a quarter of the shadow memory) */
 Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 220 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
 scene.add(sun, sun.target);
 const rim = new THREE.DirectionalLight(0xbfd6ff, 0.8); scene.add(rim);
@@ -720,7 +721,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 137, skijump: 18, sled: 3, biathlon: 3, paddling: 46, mtb: 28 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 137, skijump: 18, sled: 3, biathlon: 3, paddling: 46, mtb: 29 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};
@@ -740,7 +741,13 @@ $('muteBtn').classList.toggle('muted', isMuted());
   requestAnimationFrame((t) => { last = t; frame(t); });
   // (2026-12-03, Prompt Queue: "only leave the loading screen when the scene is fully ready, then fade smoothly into the game") a sport may ask for more
   // time behind the loading screen (MOD.warm: its first frames drawn, its far detail settled); the others leave it after a quarter second as before
-  if (MOD.warm) { try { await MOD.warm(E); } catch (e) { console.warn('warm', e); } $('loading').classList.add('gone'); } else setTimeout(() => $('loading').classList.add('gone'), 250);
+  // (2026-12-03, Prompt Queue: "the loading screen must not end until every model and texture needed for the start is downloaded AND uploaded to the
+  // GPU; then render the whole starting scene once hidden") every sport: /sports/perf.js waits for the last download, uploads every texture and draws
+  // the whole scene once with nothing hidden or culled (all shaders compiled: for the post pass and, on phones, also for the quality governor's lowest
+  // level: plain screen, no shadows), then the sport's own settling (MOD.warm), and only then the loading screen fades
+  try { await warmAll(renderer, scene, camera, { text: (t) => bar(100, t), states: postStates(renderer, POSTFX.GFX, () => POSTFX.target()), draw: () => POSTFX.draw(scene, camera, E.focus) }); } catch (e) { console.warn('warm', e); }
+  if (MOD.warm) { try { await MOD.warm(E); } catch (e) { console.warn('warm', e); } }
+  bar(100, 'Ready!'); $('loading').classList.add('gone');
   renderStart();
   window.SNOW = E;
   if (CAST && MOD.cast) { $('hud').classList.add('hidden'); $('leaveBtn').style.display = 'none'; $('muteBtn').style.display = 'none'; E.running = true; MOD.cast(E); }

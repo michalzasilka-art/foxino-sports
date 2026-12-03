@@ -2,6 +2,11 @@ import { isMuted } from '/penalty/sound.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { makePodiumMTB } from './podium-mtb.js?v=1';
+import { PHONE } from '/sports/perf.js?v=1';
+// (2026-12-03, Prompt Queue: "a smaller set of textures and models that fits in memory on slow Android phones") a phone loads the "-m" files of the
+// riders, the finish arch and the start crag: the same models with only their colour picture at 1024 px (no normal and roughness pictures): a third
+// of the download and of the texture memory; tablets, computers and whiteboards keep the full files. Made by Mountain Bike/tools/slimglb.cjs.
+const MOB = PHONE ? '-m' : '';
 // MOUNTAIN BIKE (2026-12-01 night, B1 of 7; the plan: Obsidian Vault/Foxino/Game Making/Mountain Bike Plan.md, Michal's OK 22:28:
 // "you have all night work on the MTB game for foxino sports try to imply learning and beauty of nature make it that the answering to
 // questions ties up with the game something like snowboard or the paddling").
@@ -377,7 +382,7 @@ async function makeGates(E) {
   const place = (g, s2, d, width, axis, yaw0) => { const sc = g.scene; sc.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(sc), sz = box.getSize(new THREE.Vector3()), k = width / (axis === 'z' ? sz.z : sz.x), c = box.getCenter(new THREE.Vector3());
     sc.scale.setScalar(k); sc.position.set(-c.x * k, -box.min.y * k, -c.z * k); sc.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; const m = o.material; if (m) { m.envMapIntensity = 0.5; if (m.map) m.map.colorSpace = THREE.SRGBColorSpace; } } });
     const root = new THREE.Group(); root.add(sc); const dl = at(A_.DT, s2) + d; wpos(s2, dl, w); root.position.set(w.x, Math.min(ground(s2, dl), lineY(s2, dl)) - 0.05, w.z); root.rotation.y = MOD_.headAt(s2) + yaw0; E.scene.add(root); chunk(s2).rocks.push(root); return { root, h: sz.y * k }; };
-  try { const g = await L.loadAsync('models/mtb/finish-arch.glb?v=1'), A = place(g, FIN, 0, 9.5, 'z', Math.PI / 2);
+  try { const g = await L.loadAsync(`models/mtb/finish-arch${MOB}.glb?v=1`), A = place(g, FIN, 0, 9.5, 'z', Math.PI / 2);
     const bm = E.bannerMaterial('FINISH', '#7b3fd1'); for (const sd of [1, -1]) { const ban = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 0.82), bm); ban.position.set(sd * 0.24, A.h * 0.835, 0); ban.rotation.y = sd * Math.PI / 2; A.root.add(ban); } }   /* (on both faces of the arch's own blank banner) */ catch (e) { console.warn('finish arch', e); }
 }
 function makeArch(E, s, text, bg) {
@@ -426,7 +431,7 @@ function makeStartRocks(E) {
 // (2026-12-03, Michal: "work on the start's 3D model, use Tripo for some stuff if you want") the big crags of the start drop: one Tripo rock
 // (1,172 triangles, its own painted texture, never shrunk) six times: the two pillars beside the START gate, two on the rock face, two at its foot
 async function makeStartCrags(E) {
-  try { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = await L.loadAsync('models/mtb/start-crag.glb?v=1'); let src = null; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh && !src) src = o; }); if (!src) return;
+  try { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = await L.loadAsync(`models/mtb/start-crag${MOB}.glb?v=1`); let src = null; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh && !src) src = o; }); if (!src) return;
     const mat = src.material; if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace; mat.envMapIntensity = 0.4; mat.roughness = 0.95; mat.metalness = 0;
     const geo = src.geometry.clone(); geo.applyMatrix4(src.matrixWorld); geo.computeBoundingBox(); const bb = geo.boundingBox; geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); const h0 = bb.max.y - bb.min.y;
     const dt = (s) => at(A_.DT, s), w = { x: 0, z: 0 }, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
@@ -813,7 +818,7 @@ const ONCE = new Set(['takeoff', 'land', 'trick_tabletop', 'trick_nohander', 'tr
 const TRICK_CLIPS = ['trick_tabletop', 'trick_nohander', 'trick_superman', 'trick_360', 'trick_backflip', 'trick_superman'];   // (streak 6+: the superman with a spin in code)
 // each ride file is loaded once; every rider is a copy of it (its own bones, the same meshes and textures: 20 riders cost no more texture memory than 4)
 const GLB = new Map();
-function rideGLB(file) { if (!GLB.has(file)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(file, L.loadAsync(`models/mtb/${file}.glb?v=1`)); } return GLB.get(file); }
+function rideGLB(file) { if (!GLB.has(file)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(file, L.loadAsync(`models/mtb/${file}${MOB}.glb?v=1`)); } return GLB.get(file); }
 function cloneSkinned(src) {
   const out = src.clone(true), from = new Map(), to = new Map();
   (function par(a, b) { from.set(b, a); to.set(a, b); for (let i = 0; i < a.children.length; i++) par(a.children[i], b.children[i]); })(src, out);

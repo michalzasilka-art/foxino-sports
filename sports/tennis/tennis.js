@@ -14,6 +14,7 @@ import { makeBubble } from '/penalty/props.js';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { paintedSky, makePost } from '../look.js?v=5';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: a party game goes through the lobby's link, no second connection)
+import { LOW, warm as warmAll, postStates } from '/sports/perf.js?v=1';   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
 import { makePodiumTN } from './podium-tennis.js?v=1';   // (2026-12-03: the 3D podium scene at the end of a match)
 import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts small tennis balls from the word)
 import { makeSnowfall, snowCover, stringLights, loadXmasKit, placeKit } from '../xmas.js?v=3';   // (2026-11-24, the user: snow and a Christmas atmosphere in every sport)
@@ -51,7 +52,7 @@ const sky = paintedSky(scene, '/sports/snow/sky/alpine-gold.webp?v=2', { envRend
 { const pm = new THREE.PMREMGenerator(renderer); const es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 16, 8), new THREE.MeshBasicMaterial({ color: 0xa8d8ea, side: THREE.BackSide }))); scene.environment = pm.fromScene(es, 0.02).texture; pm.dispose(); }
 scene.add(new THREE.HemisphereLight(0x9aa6ff, 0x9a8090, 0.9));   // (2026-12-02: a lilac-blue fill: cool shadows)   // (a cool winter sky, the snow bouncing light back up)
 const sun = new THREE.DirectionalLight(0xffb874, 2.9);   /* (2026-12-02: the golden sun, stronger) */   // (a low, warm evening sun)
-sun.position.set(-16, 18, -12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+sun.position.set(-16, 18, -12); sun.castShadow = true; sun.shadow.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 24, bottom: -24, near: 1, far: 90 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4;
 scene.add(sun);
 const POSTFX = makePost(renderer, { aoRange: 80, focusMul: 1.3, blur: 0.5, grade: { sat: 1.16, gold: 1 } });
@@ -1027,7 +1028,7 @@ function frame(now) {
   COURT.resetForServe('a');
   $('loadFill').style.width = '100%';
   requestAnimationFrame(frame);
-  setTimeout(() => $('loading').classList.add('gone'), 150);
+  warmAll(renderer, scene, camera, { text: (t) => { $('loadText').textContent = t; }, states: postStates(renderer, POSTFX.GFX, () => POSTFX.target()), draw: () => POSTFX.draw(scene, camera, 30) }).catch((e) => console.warn('warm', e)).then(() => $('loading').classList.add('gone'));   /* (2026-12-03: the court is drawn once whole behind the loading screen) */
   if (REMOTE) post({ ft: 'ready' }); else { renderStart(); const jc = (new URLSearchParams(location.search).get('join') || '').replace(/\D/g, '');
     if (LIST) { const fm = LP.get('friend'), room = LP.get('room'); FR.fixedName = (LP.get('name') || 'Player').slice(0, 12);
       if (MP.on) FR.viaMP_start();
