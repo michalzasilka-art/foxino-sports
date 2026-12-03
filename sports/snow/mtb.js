@@ -820,9 +820,49 @@ function cloneSkinned(src) {
   out.traverse((n) => { if (!n.isSkinnedMesh) return; const o = from.get(n); n.skeleton = o.skeleton.clone(); n.bindMatrix.copy(o.bindMatrix); n.skeleton.bones = o.skeleton.bones.map((b) => to.get(b)); n.bind(n.skeleton, n.bindMatrix); });
   return out;
 }
+// (2026-12-03, Michal: "as for the characters, give all smaller heads and an MTB full integral helmet with a dark visor, and the helmet should
+// be black") every rider wears a black full-face downhill helmet: a faceted shell with a chin guard and a peak, and a dark mirror visor over the
+// eyes. The old big cartoon head (with its open helmet and ears) is folded away inside it, and the helmet is smaller than that head was.
+// Built in code (about 190 triangles), a child of the Head bone, so it nods and turns with every clip.
+const HELMET_K = { 'foxino-ride': 1, 'rob-ride': 1, 'bear-ride': 1, 'hare-ride': 0.96 };
+let HELMET_G = null, HELMET_M = null;
+function helmetGeos() {
+  if (HELMET_G) return HELMET_G;
+  const flat = (g) => { const q = g.index ? g.toNonIndexed() : g; q.deleteAttribute('normal'); q.deleteAttribute('uv'); q.computeVertexNormals(); return q; };
+  const merge = (gs) => { let n = 0; for (const [q] of gs) n += q.attributes.position.count; const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), col = new THREE.Color(); let o = 0;
+    for (const [q, c] of gs) { const k = q.attributes.position.count; P.set(q.attributes.position.array, o * 3); N.set(q.attributes.normal.array, o * 3); for (let i = 0; i < k; i += 3) { col.set(c).multiplyScalar(0.86 + 0.3 * hh(o + i, 3.3)); for (let a = 0; a < 3; a++) C.set([col.r, col.g, col.b], (o + i + a) * 3); } o += k; }   /* (each facet a slightly different black) */
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeBoundingSphere(); return g; };
+  const shell = new THREE.IcosahedronGeometry(1, 1); shell.scale(0.96, 1.0, 1.1);
+  const chin = new THREE.TorusGeometry(0.74, 0.25, 4, 7, Math.PI); chin.rotateX(Math.PI / 2); chin.scale(1, 1.3, 1.62); chin.translate(0, -0.5, 0.1);   // the chin guard: a bar round the front, well out in front of the mouth
+  const peak = new THREE.BoxGeometry(1.36, 0.08, 1.0); peak.rotateX(-0.16); peak.translate(0, 0.7, 1.16);   // the peak over the eyes
+  const rim = new THREE.SphereGeometry(1.03, 6, 1, Math.PI / 2 - 1.12, 2.24, 1.02, 0.1); rim.scale(0.96, 1.0, 1.1);   // the brow edge over the visor
+  const visor = new THREE.SphereGeometry(1.04, 6, 2, Math.PI / 2 - 1.05, 2.1, 1.1, 0.62); visor.scale(0.96, 1.0, 1.1);   // the eye port: a dark mirror band across the front
+  HELMET_G = { shell: merge([[flat(shell), 0x1b1c21], [flat(chin), 0x26282f], [flat(peak), 0x24262c], [flat(rim), 0x30333b]]), visor: flat(visor) };
+  HELMET_M = { shell: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.3, envMapIntensity: 0.9 }), visor: new THREE.MeshStandardMaterial({ color: 0x5a6ca2, roughness: 0.08, metalness: 0.95, envMapIntensity: 2.4 }) };
+  return HELMET_G;
+}
+function fitHelmet(sc, file, cast) {
+  let mesh = null; sc.traverse((o) => { if (o.isSkinnedMesh && !mesh) mesh = o; }); if (!mesh) return;
+  const bones = mesh.skeleton.bones, hi = bones.findIndex((b) => /Head$/.test(b.name)); if (hi < 0) return; const head = bones[hi], g = mesh.geometry;
+  if (!g.userData.helmet) {   // once per model: fold the head's vertices away (to a point inside the helmet) and work out where the helmet sits
+    const inHead = bones.map((b) => { let x = b; while (x && x.isBone) { if (x === head) return true; x = x.parent; } return false; });
+    // the Head bone's rest pose in the model's own space (y up, z forward): the helmet is laid out there and carried into the bone's space
+    const B = mesh.skeleton.boneInverses[hi].clone().invert(), pB = new THREE.Vector3(), qB = new THREE.Quaternion(), sB = new THREE.Vector3(); B.decompose(pB, qB, sB); const qi = qB.clone().invert(), k = 1 / sB.y;
+    const toLocal = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(qi).multiplyScalar(k);
+    const M = new THREE.Matrix4().multiplyMatrices(mesh.skeleton.boneInverses[hi], mesh.bindMatrix), Mi = M.clone().invert(), P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, v = new THREE.Vector3(), bb = new THREE.Box3(), W = new Float32Array(P.count);
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(mesh.bindMatrix); bb.expandByPoint(v); let w = 0; for (let n = 0; n < 4; n++) if (inHead[SI.getComponent(i, n)]) w += SW.getComponent(i, n); W[i] = w; }
+    const Rb = 0.112 * (bb.max.y - bb.min.y) * (HELMET_K[file] || 1), c = toLocal(0, Rb * 0.55, Rb * 0.05);
+    for (let i = 0; i < P.count; i++) { const f = sstep(0.4, 0.72, W[i]); if (f <= 0) continue; v.fromBufferAttribute(P, i).applyMatrix4(M); v.sub(c).multiplyScalar(1 - 0.97 * f).add(c).applyMatrix4(Mi); P.setXYZ(i, v.x, v.y, v.z); }
+    P.needsUpdate = true; g.userData.helmet = { q: qi, pos: toLocal(0, Rb * 0.78, Rb * 0.1), scale: Rb * k };
+  }
+  const H = g.userData.helmet, G = helmetGeos(), grp = new THREE.Group(); grp.name = 'mtb_helmet'; grp.quaternion.copy(H.q); grp.position.copy(H.pos); grp.scale.setScalar(H.scale);
+  for (const k of ['shell', 'visor']) { const m = new THREE.Mesh(G[k], HELMET_M[k]); m.castShadow = cast && k === 'shell'; if (!m.castShadow) m.userData.noCast = true; m.userData.helmet = true; m.frustumCulled = false; grp.add(m); }
+  head.add(grp);
+}
 async function makeRider(E, file, { cast = true } = {}) {
   const g = await rideGLB(file), sc = cloneSkinned(g.scene); sc.scale.setScalar(RIDER_K);
   sc.traverse((o) => { if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!cast || !o.isSkinnedMesh) o.userData.noCast = true;   /* (B6: only the rider's body casts; the bike's shadow is left out for the 100k budget) */ o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; const m = o.material; if (m) { m.envMapIntensity = 0.7; if (m.map) m.map.colorSpace = THREE.SRGBColorSpace; } } });
+  fitHelmet(sc, file, cast);
   const root = new THREE.Group(); root.add(sc); E.scene.add(root);
   const n = (nm) => sc.getObjectByName(nm), bikeN = n('mtb_bike'), bs = bikeN ? bikeN.scale.x : 0.8, fork = n('fork_bars');
   const mixer = new THREE.AnimationMixer(sc), acts = {}; for (const c of g.animations) { const a = mixer.clipAction(c); if (ONCE.has(c.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } acts[c.name] = a; }
