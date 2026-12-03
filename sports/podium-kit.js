@@ -34,9 +34,9 @@ function laurel(g, cx, cy, r, side, col) {   // a little laurel branch beside th
 // ---------- the podium ----------
 // opts: colors (1st, 2nd, 3rd: the block paint), heights, w (block width), d (depth), look: 'planks' | 'ice' | 'plain', numCol (the numbers'
 // colours), laurel (on the 1st), deco(g, W, H, i): draws more on a block front first (stripes, a logo). The blocks face +z. Returns { group, tops: [Vector3 x3] (where each place stands, 1st first), blocks }.
-export function podiumSteps({ colors = [0x7b3fd1, 0x3f7fe0, 0xff8a2a], heights = [1.25, 0.9, 0.66], w = 1.6, d = 1.4, gap = 0.04, look = 'planks', numCol = ['#ffd23f', '#eef2fa', '#e7a15e'], laurelOn = true, deco = null } = {}) {
+export function podiumSteps({ colors = [0x7b3fd1, 0x3f7fe0, 0xff8a2a], heights = [1.25, 0.9, 0.66], w = 1.6, d = 1.4, gap = 0.04, look = 'planks', numCol = ['#ffd23f', '#eef2fa', '#e7a15e'], laurelOn = true, deco = null, places = 3 } = {}) {   // (places: 2 = only the 1st and 2nd blocks, for a game of two)
   const group = new THREE.Group(), tops = [], blocks = []; const X = [0, -(w + gap), w + gap];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < Math.max(1, Math.min(3, places)); i++) {
     const h = heights[i], base = colors[i], css = hexCss(base);
     const side = canvasTex(256, 256, (g, W, H) => { if (look === 'ice') { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#f4fbff'); gr.addColorStop(1, css); g.fillStyle = gr; g.fillRect(0, 0, W, H); } else if (look === 'plain') { g.fillStyle = css; g.fillRect(0, 0, W, H); } else planks(g, W, H, base, 4); });
     const front = canvasTex(512, Math.max(256, Math.round(512 * h / w)), (g, W, H) => {
