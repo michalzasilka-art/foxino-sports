@@ -52,7 +52,7 @@ function setPlayers(list) {
     if (!r) { r = { id: p.id, name: String(p.name || 'Rider').slice(0, 12).toUpperCase(), rider: HEADS[p.rider] ? p.rider : 'fox', idx: nextIdx++, R: null, net: null, at: 0, gone: false,
         st: { s: -14, slot: 0, lane: 1, off: 0, air: false, y: 0, vy: 0, v: 0, wob: 0, lean: 0, fin: false }, pass: [], passI: 0, right: 0, asked: 0, streak: 0, pts: 0, fin: false, finW: 0, ev: null, lastShown: -1e9, place: 0, arrow: { d: 0, t: 0 } };
       r.col = COLS[r.idx % COLS.length]; R.set(p.id, r); addRiderUi(r);
-      X.makeRider(E, X.RIDER_FILES[r.rider], { cast: false }).then((mod) => { if (!R.has(r.id)) { E.scene.remove(mod.root); return; } r.R = mod; mod.root.visible = false; mod.play('idle_start', 0); }).catch((err) => console.warn('cast rider', err)); }
+      X.makeRider(E, X.RIDER_FILES[r.rider], { cast: false, lite: true }).then((mod) => { if (!R.has(r.id)) { E.scene.remove(mod.root); return; } r.R = mod; mod.root.visible = false; mod.play('idle_start', 0); }).catch((err) => console.warn('cast rider', err)); }
     else { r.gone = false; r.name = String(p.name || r.name).slice(0, 12).toUpperCase(); } }
   for (const r of [...R.values()]) if (!ids.has(r.id)) { if (PH.phase === 'grid') removeRider(r); else r.gone = true; }
   regrid(); towerT = 0;
@@ -82,6 +82,7 @@ function riderTick(r, rdt, t) {
     st.v = hold ? 0 : f.vv || 0; st.lane = f.lane ?? 1;
     if (f.air) { if (!st.air) { st.air = true; st.y = f.y ?? st.y; } const ty = (f.y ?? st.y) + (f.ask ? 0 : (f.vy || 0) * age - 4.9 * age * age); st.y += (ty - st.y) * (1 - Math.exp(-10 * rdt)); st.vy = f.ask ? 0 : f.vy || 0; }
     else st.air = false;
+    if (st.air) { const gy = M.rideYFor(st, st.s); if (st.y < gy) st.y = gy; }   /* (a late phone: the guessed flight never dips under the trail) */
     st.fin = !!f.fin; st.wob = f.clip === 'wobble' || f.clip === 'bush_land' ? 1 : Math.max(0, st.wob - rdt);
     if (R2 && f.clip && f.clip !== R2.cur && R2.acts[f.clip]) R2.play(f.clip, 0.2, f.clip === 'pedal' ? X.cl((st.v / R2.wr) / (2 * Math.PI) / 2.4 * 0.8, 0.3, 2.2) : 1);
     // the F1 gaps: when each 4 m mark of the trail was passed
@@ -137,12 +138,18 @@ function update(e, dt, rdt) {
   // the focus: the mood (light, haze) and the shadows follow the rider on camera
   const fr = shot && R.get(shot.id); S.s = fr ? fr.st.s : -14;
   director(t, rdt);
-  // what is drawn: the 5 riders nearest the camera (and the one on camera); only the one on camera casts a shadow
+  // what is drawn: EVERY rider (2026-12-03, Michal: "it shows only 5"): the few nearest the camera (and the one on camera) as the full models, all
+  // the others as their light versions (about a tenth of the triangles, the same clips); only the one on camera casts a shadow
   const cp = E.camera.position; for (const r of list) r.cd = r.R.root.position.distanceTo(cp);
   // (the triangle guard: a heavy frame draws one rider fewer in 3D until it is back under; max 100k per frame)
-  PH.gT = (PH.gT || 0) - rdt; if (PH.gT <= 0) { PH.gT = 0.4; PH.full = E.tris > 90000 ? Math.max(2, (PH.full || MAXFULL) - 1) : E.tris < 76000 ? Math.min(MAXFULL, (PH.full || MAXFULL) + 1) : (PH.full || MAXFULL); }
+  if (PH.full == null) PH.full = 2; if (PH.phase === 'grid' || PH.phase === 'count') PH.full = Math.min(PH.full, 2);   /* (the grid: the whole field stands in one picture) */
+  PH.gT = (PH.gT || 0) - rdt; if (E.tris > 92000 && PH.full > 1) { PH.full = 1; PH.gT = 1.2; }   /* (a heavy frame: at once only the rider on camera stays a full model) */
+  else if (PH.gT <= 0) { PH.gT = 0.4; PH.full = E.tris > 88000 ? Math.max(1, PH.full - 1) : E.tris < 72000 ? Math.min(MAXFULL, PH.full + 1) : PH.full; }
   const near = list.filter((r) => !r.gone || r.onPodium).sort((a, b) => a.cd - b.cd); let n = 0;
-  for (const r of near) { const full = r.onPodium || ((n < (PH.full || MAXFULL) || r === fr) && r.cd < 130 && r.cd > 2.2); if (full && !r.onPodium) n++; r.R.root.visible = full; r.R.setFar(r.cd > 12);
+  PH.fN = (PH.fN || 0) + 1;
+  for (const r of near) { const full = r.onPodium || ((n < (PH.full || MAXFULL) || r === fr) && r.cd < 130 && r.cd > 2.2); if (full && !r.onPodium) n++; const seen = full || (r.cd < 190 && r.cd > 2.2 && !r.gone);
+    r.R.root.visible = seen; if (r.R.setLite) r.R.setLite(!full); r.R.setFar(r.cd > 12 || !full);
+    if (seen && !full) { r.mdt = (r.mdt || 0) + rdt; if ((PH.fN + r.idx) % 2 === 0) { r.R.mixer.update(r.mdt); r.mdt = 0; } }   /* (the light riders' clips at half the rate) */
     const c = full && r === fr && r.cd < 25; if (r.cast !== c) { r.cast = c; r.R.sc.traverse((o) => { if (o.isMesh) o.castShadow = c && o.isSkinnedMesh; }); }
     if (full) r.R.mixer.update(rdt); }
   for (const r of list) if (r.gone && !r.onPodium) r.R.root.visible = false;
@@ -187,8 +194,10 @@ function cutTo(r, t) {
   else if (lip != null && Math.random() < 0.7) kind = 'JUMP CAM';
   else if (ev && ev.k === 'bad') kind = Math.random() < 0.5 ? 'CHASE CAM' : 'ONBOARD CAM';
   else { const pool = KINDS.filter((k) => k !== lastKind); kind = pool[Math.floor(Math.random() * pool.length)]; }
+  if (kind === 'TRACKSIDE CAM' && (X.forkAt(st.s + 6) >= 0 || X.forkAt(st.s + 24 + st.v * 0.8) >= 0)) kind = 'CHASE CAM';   /* (no fixed camera inside a fork: the ridges and the rock tunnel stand in its way) */
   if (PH.phase === 'race' && t - PH.goW < 6000) kind = 'HELI CAM';
   lastKind = kind; r.lastShown = t;
+  PH.full = 1; PH.gT = 0.3; S.lodK = Math.min(S.lodK || 0.6, 0.14);   /* (a cut: the new picture starts light (one full rider, near trees only) and fills up again while it is under the budget) */
   shot = { id: r.id, kind, t: 0, T: kind === 'TRACKSIDE CAM' ? 6 : kind === 'JUMP CAM' ? 6 : 4.2 + Math.random() * 2, side: Math.random() < 0.5 ? -1 : 1, ev: !!ev };
   if (kind === 'TRACKSIDE CAM' || kind === 'JUMP CAM' || kind === 'FINISH CAM') {
     const s0 = kind === 'JUMP CAM' ? lip + 4 : kind === 'FINISH CAM' ? X.FIN + 6 : st.s + 20 + st.v * 0.8, d0 = X.at(X.A_.DT, s0) + shot.side * (kind === 'JUMP CAM' ? 6.5 : 5.5), w = { x: 0, z: 0 }; X.wpos(s0, d0, w);

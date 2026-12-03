@@ -859,7 +859,39 @@ function fitHelmet(sc, file, cast) {
   for (const k of ['shell', 'visor']) { const m = new THREE.Mesh(G[k], HELMET_M[k]); m.castShadow = cast && k === 'shell'; if (!m.castShadow) m.userData.noCast = true; m.userData.helmet = true; m.frustumCulled = false; grp.add(m); }
   head.add(grp);
 }
-async function makeRider(E, file, { cast = true } = {}) {
+// (2026-12-03, Michal: "display all the players on the broadcast, right now it shows only 5") a light version of each rider for the whiteboard: the
+// same skinned model, the same clips and pictures, but drawn with about a tenth of its triangles (the mesh simplifier of meshoptimizer picks which
+// triangles stay; the vertices are shared, so nothing more is downloaded). The riders far from the camera wear it, so all 20 fit under 100k.
+let SIMP_P = null;
+const simplifier = () => SIMP_P || (SIMP_P = import('/adventures/lib/meshopt_simplifier.module.js').then(async (m) => { await m.MeshoptSimplifier.ready; return m.MeshoptSimplifier; }));
+function liteGeo(SIMP, o) {
+  const g = o.geometry; if (g.userData.liteG !== undefined) return g.userData.liteG; g.userData.liteG = null;
+  if (!g.index || g.index.count < 240) return null;
+  const P = g.attributes.position, pos = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { pos[i * 3] = P.getX(i); pos[i * 3 + 1] = P.getY(i); pos[i * 3 + 2] = P.getZ(i); }
+  const src = g.index.array, want = Math.max(o.isSkinnedMesh ? 600 : 50, Math.floor(src.length / 3 * (o.isSkinnedMesh ? 0.11 : 0.13)));
+  const lg = new THREE.BufferGeometry(); for (const k of Object.keys(g.attributes)) lg.setAttribute(k, g.attributes[k]); lg.boundingSphere = g.boundingSphere; lg.boundingBox = g.boundingBox;
+  // the bike's parts go through the simplifier. The body cannot: these meshes are cut into many small islands (picture seams, split normals) that
+  // the simplifier will not cross. So the body is thinned by a grid: all the vertices in one cell become one of them, the triangles that fold
+  // flat are dropped, and the cell grows until the body is light enough. Its picture would stretch over the merged triangles, so the light body
+  // is painted with flat colours instead, read from the model's own picture (the average of each cell): a clean low-poly rider.
+  let idx = null;
+  if (!o.isSkinnedMesh) { const [out] = SIMP.simplify(new Uint32Array(src), pos, 3, want * 3, 0.12, ['Prune']); if (out.length / 3 <= want * 1.7 && out.length >= 9) idx = out; }
+  if (!idx) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < pos.length; i += 3) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], pos[i + a]); hi[a] = Math.max(hi[a], pos[i + a]); } const ext = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]); let map = null;
+    for (let N = 30; N >= 6; N -= 2) { const cell = ext / N, rep = new Map(), seen = new Set(), out = []; map = new Uint32Array(P.count);
+      for (let v = 0; v < P.count; v++) { const key = Math.floor((pos[v * 3] - lo[0]) / cell) + Math.floor((pos[v * 3 + 1] - lo[1]) / cell) * 64 + Math.floor((pos[v * 3 + 2] - lo[2]) / cell) * 4096; let c = rep.get(key); if (c === undefined) { c = v; rep.set(key, v); } map[v] = c; }
+      for (let k = 0; k < src.length; k += 3) { const a = map[src[k]], b = map[src[k + 1]], c = map[src[k + 2]]; if (a === b || b === c || a === c) continue; const s3 = [a, b, c].sort((x, y) => x - y).join(','); if (seen.has(s3)) continue; seen.add(s3); out.push(a, b, c); }
+      idx = new Uint32Array(out); if (out.length / 3 <= want) break; }
+    const tex = o.material && o.material.map, UV = g.attributes.uv;
+    if (tex && tex.image && UV) { try { const W = 128, cv = document.createElement('canvas'); cv.width = cv.height = W; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(tex.image, 0, 0, W, W); const px = cx.getImageData(0, 0, W, W).data; tex.updateMatrix(); const e = tex.matrix.elements;
+        const sum = new Float32Array(P.count * 3), cnt = new Uint16Array(P.count), col = new THREE.Color(), fr = (x) => x - Math.floor(x);
+        for (let v = 0; v < P.count; v++) { const u0 = UV.getX(v), v0 = UV.getY(v), u = fr(e[0] * u0 + e[3] * v0 + e[6]), w0 = fr(e[1] * u0 + e[4] * v0 + e[7]), w = tex.flipY ? 1 - w0 : w0, k = (Math.min(W - 1, Math.floor(w * W)) * W + Math.min(W - 1, Math.floor(u * W))) * 4, c = map[v];
+          col.setRGB(px[k] / 255, px[k + 1] / 255, px[k + 2] / 255, THREE.SRGBColorSpace); sum[c * 3] += col.r; sum[c * 3 + 1] += col.g; sum[c * 3 + 2] += col.b; cnt[c]++; }
+        for (let v = 0; v < P.count; v++) if (cnt[v]) { sum[v * 3] /= cnt[v]; sum[v * 3 + 1] /= cnt[v]; sum[v * 3 + 2] /= cnt[v]; }
+        lg.setAttribute('color', new THREE.BufferAttribute(sum, 3)); lg.userData.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, flatShading: true, envMapIntensity: 0.5 }); } catch (err) { console.warn('light rider colours', err); } } }
+  lg.setIndex(new THREE.BufferAttribute(idx, 1));
+  return (g.userData.liteG = lg);
+}
+async function makeRider(E, file, { cast = true, lite = false } = {}) {
   const g = await rideGLB(file), sc = cloneSkinned(g.scene); sc.scale.setScalar(RIDER_K);
   sc.traverse((o) => { if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!cast || !o.isSkinnedMesh) o.userData.noCast = true;   /* (B6: only the rider's body casts; the bike's shadow is left out for the 100k budget) */ o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; const m = o.material; if (m) { m.envMapIntensity = 0.7; if (m.map) m.map.colorSpace = THREE.SRGBColorSpace; } } });
   fitHelmet(sc, file, cast);
@@ -878,6 +910,10 @@ async function makeRider(E, file, { cast = true } = {}) {
   for (const wn of [R.wheelF, R.wheelR]) { if (!wn) continue; const tri = []; wn.traverse((o) => { if (o.isMesh) tri.push(o); }); const g = new THREE.Group(), t1 = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.028, 5, 16), tyre), t2 = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.01, 3, 12), rim), hub = new THREE.Mesh(new THREE.CircleGeometry(0.12, 8), new THREE.MeshStandardMaterial({ color: 0xdfe3ea, roughness: 0.6, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
     for (const m of [t1, t2, hub]) { m.rotation.y = Math.PI / 2; m.userData.noCast = true; g.add(m); } g.visible = false; wn.add(g); R.wheelLod.push({ tri, g }); }
   R.lodFar = false; R.setFar = (far) => { if (far === R.lodFar) return; R.lodFar = far; for (const w of R.wheelLod) { w.g.visible = far; for (const m of w.tri) m.visible = !far; } };
+  if (lite) { const SIMP = await simplifier(), wheels = new Set(); for (const w of R.wheelLod) for (const m of w.tri) wheels.add(m); R.liteParts = [];
+    sc.traverse((o) => { if (!o.isMesh || o.userData.helmet || wheels.has(o) || o.geometry.type !== 'BufferGeometry') return; const lg = liteGeo(SIMP, o); if (lg) R.liteParts.push({ m: o, full: o.geometry, lite: lg, mat: o.material, liteMat: lg.userData.mat || o.material }); });
+    R.isLite = false; R.setLite = (on) => { if (on === R.isLite) return; R.isLite = on; for (const x of R.liteParts) { x.m.geometry = on ? x.lite : x.full; x.m.material = on ? x.liteMat : x.mat; } for (const w of R.wheelLod) if (w.g.children[1]) w.g.children[1].visible = !on; };   /* (the light rider's wheels: the tyre and the hub, no rim ring) */
+    R.liteTris = R.liteParts.reduce((a, x) => a + x.lite.index.count / 3, 0); R.liteList = R.liteParts.map((x) => `${x.full.index.count / 3}>${x.lite.index.count / 3}`).join(' '); }
   R.play('idle_start', 0); return R;
 }
 let _fq = null;
@@ -1160,7 +1196,7 @@ export default {
     S.warmK = S.lodK;
   },
   // the teacher's whiteboard (?cast=1): the broadcast (mtbcast.js) takes over the riders, the camera and the screen
-  async cast(E) { const m = await import('./mtbcast.js?v=5'); S.cast = m.default; await S.cast.start(E, S.castX); },
+  async cast(E) { const m = await import('./mtbcast.js?v=6'); S.cast = m.default; await S.cast.start(E, S.castX); },
   async run(E) {
     this.reset(E); S.phase = 'start'; E.snapCam();
     if (CLS) { try { window.parent.postMessage({ cls: 'ready' }, '*'); } catch (e) {} await E.until(() => S.clsGo); }   /* (the class race: every phone starts when the teacher presses START) */
@@ -1402,7 +1438,7 @@ export default {
   },
   dFor(st, s) { const fw = forkW(s), dt = at(A_.DT, s) + (st.slot || 0) * (1 - sstep(-6, 22, s)); return (fw > 0.0005 ? dt + (st.lane - 1) * LANE_W * fw : dt) + st.off; },
   lineFor(st, s, out) { return wpos(s, this.dFor(st, s), out); },
-  rideYFor(st, s) { return lineY(s, this.dFor(st, s) - st.off); },
+  rideYFor(st, s) { return surf(s, this.dFor(st, s)); },   /* (2026-12-03, Michal: "the players bug into the ground": a rider pushed sideways by a pass rode at his line's height, up to half a metre under or over the banked trail; now the surface under his own wheels) */
   placeRacer(rc) {
     const st = rc.st, R2 = rc.R, w = { x: 0, z: 0 }, w2 = { x: 0, z: 0 }; this.lineFor(st, st.s, w); this.lineFor(st, st.s + 0.6, w2); const yaw = Math.atan2(w2.x - w.x, w2.z - w.z);
     const yf = this.rideYFor(st, st.s + R2.wb / 2), yb = this.rideYFor(st, st.s - R2.wb / 2), pitch = st.air ? Math.atan2(st.vy, Math.max(4, st.v)) * 0.8 : Math.atan2(yf - yb, R2.wb);
