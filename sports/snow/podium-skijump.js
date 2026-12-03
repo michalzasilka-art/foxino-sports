@@ -24,6 +24,9 @@ export async function skijumpPodium(E, { rows, z0, y0, from }) {
   const { THREE } = E; await K.fontsReady();
   const cast = await Promise.race([preloadCast(E), new Promise((r) => setTimeout(() => r({}), 6000))]);
   const root = new THREE.Group(); root.position.set(0, y0, z0); root.name = 'podium'; E.scene.add(root);
+  // (no sun shadows while the podium is up: the shadow pass over the outrun's trees plus the podium's players took a phone's frame past 100k
+  // triangles; the players and the blocks get soft round shadows instead; the sun casts again on PLAY AGAIN)
+  const sun0 = !!(E.sun && E.sun.castShadow); if (E.sun) E.sun.castShadow = false;
   const W = (x, y, z) => root.localToWorld(new THREE.Vector3(x, y, z));
   // the blocks: purple planks with a gold lightning stripe, a snow cap on top, ice chunks round their feet
   const bolt = (g, W2, H2) => { g.save(); g.fillStyle = gold; g.globalAlpha = 0.9; g.beginPath(); g.moveTo(W2 * 0.06, H2); g.lineTo(W2 * 0.2, H2 * 0.55); g.lineTo(W2 * 0.15, H2 * 0.55); g.lineTo(W2 * 0.3, H2 * 0.12); g.lineTo(W2 * 0.22, H2 * 0.5); g.lineTo(W2 * 0.27, H2 * 0.5); g.lineTo(W2 * 0.12, H2); g.closePath(); g.fill();
@@ -48,7 +51,11 @@ export async function skijumpPodium(E, { rows, z0, y0, from }) {
       const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.7, 4, 1), new THREE.MeshStandardMaterial({ color: flagCols[(k + (sd > 0 ? 3 : 0)) % flagCols.length], side: THREE.DoubleSide, roughness: 0.8 }));
       fl.geometry.translate(0.55, 0, 0); fl.position.set(x, 3.75, z); fl.rotation.y = sd > 0 ? Math.PI : 0; root.add(fl); flags.push(fl); }
   }
-  // the players
+  // the players. (They cast no real shadows: with the shadow pass on, the two cast models alone are 28k more triangles and the frame passed
+  // 100k on a phone; a soft round shadow under each pair of feet instead)
+  const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 4, 32, 32, 31); gr.addColorStop(0, 'rgba(40,20,80,.42)'); gr.addColorStop(1, 'rgba(40,20,80,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const blobM = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, toneMapped: false }), blobG = new THREE.PlaneGeometry(1, 1);
+  const base = new THREE.Mesh(blobG, blobM); base.rotation.x = -Math.PI / 2; base.scale.set(6.4, 2.6, 1); base.position.set(0, 0.2, 0.15); base.renderOrder = 1; root.add(base);   // (the blocks' contact shadow)
   const tags = new K.Tags(), P = [];
   for (let i = 0; i < rows.length; i++) {
     const R = rows[i], role = i === 0 ? 'cheer' : i === 1 ? 'clap' : i === 2 ? 'wave' : i % 2 ? 'clap' : 'wave';
@@ -60,6 +67,8 @@ export async function skijumpPodium(E, { rows, z0, y0, from }) {
     else { const gl = cast[R.cast]; if (gl) { const src = K.cloneSkinned(gl.scene); C = K.rigMixamo(src, CAST[R.cast].h, { faceY: -Math.PI / 2 }); C.ph = i * 1.3; C.flip = i === 2; root.add(C.g);
       head = C.bones.HeadTop_End || C.bones.Head; up = C.bones.HeadTop_End ? 0.22 : 0.45; } }
     if (!C) continue;
+    C.g.traverse((o) => { if (o.isMesh) { o.userData.wasCast = o.castShadow; o.castShadow = false; } });
+    const blob = new THREE.Mesh(blobG, blobM); blob.rotation.x = -Math.PI / 2; blob.scale.setScalar(C.h * 0.62); blob.position.set(at.x, at.y + 0.012, at.z); blob.renderOrder = 1; root.add(blob);
     C.g.position.copy(at); C.y0 = at.y; C.g.rotation.y += i === 1 ? 0.3 : i === 2 ? -0.3 : 0; C.role = role;
     const lift = up + (i === 0 ? 0.42 : 0), pin = head ? (vv) => { head.getWorldPosition(vv); vv.y += lift; return vv; } : at.clone().add(new THREE.Vector3(0, 2, 0)).applyMatrix4(root.matrixWorld);
     tags.add({ place: i + 1, name: R.name, line: R.line, me: R.me, at: pin, scale: i === 0 ? 1.12 : i < 3 ? 1 : 0.82 });
@@ -78,7 +87,8 @@ export async function skijumpPodium(E, { rows, z0, y0, from }) {
       for (const C of P) { if (C.skier) C.skier.update(dt); else K.poseMixamo(C, C.role, H.t); }
       tags.update(E.camera);
     },
-    dispose() { for (const C of P) if (C.back) { if (C.back.parent) C.back.parent.add(C.g); C.g.position.copy(C.back.p); C.g.rotation.copy(C.back.r); C.g.visible = C.back.vis; (C.skier.skiMeshes || []).forEach((m) => { m.visible = m.userData.wasVis !== false; }); }
+    dispose() { for (const C of P) if (C.back) { if (C.back.parent) C.back.parent.add(C.g); C.g.position.copy(C.back.p); C.g.rotation.copy(C.back.r); C.g.visible = C.back.vis; (C.skier.skiMeshes || []).forEach((m) => { m.visible = m.userData.wasVis !== false; }); C.g.traverse((o) => { if (o.isMesh && o.userData.wasCast != null) o.castShadow = o.userData.wasCast; }); }
+      if (E.sun) E.sun.castShadow = sun0;
       tags.remove(); E.scene.remove(root, conf.mesh, snow.points); if (E.disposeUnused) { E.disposeUnused(root); E.disposeUnused(conf.mesh); E.disposeUnused(snow.points); } },
   };
   const burst = () => { for (const x of [-1.54, 0, 1.54]) snow.burst(W(x, 1.0, 0.7), 34, { up: 5.2, spread: 1.3 }); };

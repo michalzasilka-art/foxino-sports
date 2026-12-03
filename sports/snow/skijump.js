@@ -1,6 +1,6 @@
 import { sponsorTex } from './sponsors.js?v=1';
 import { isMuted } from '/penalty/sound.js';
-import { skijumpPodium, holdPodium, preloadCast, castField } from './podium-skijump.js?v=1';   // (2026-12-03: the 3D podium after the two jumps)
+import { skijumpPodium, holdPodium, preloadCast, castField } from './podium-skijump.js?v=2';   // (2026-12-03: the 3D podium after the two jumps)
 // SKI JUMP: two jumps from a big hill at golden hour. On the in-run three questions (right = more speed), one at the
 // take-off (right = a perfect pop) and one in the air (right = he glides further). The two distances add up; the friend's and
 // your best distance show as lines on the hill. Longest total wins.
