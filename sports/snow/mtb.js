@@ -60,6 +60,9 @@ const LANE_W = 10.5;                                // the paths' spacing in a f
 const BW0 = SH(852), DROP = SH(897);                // the north-shore boardwalk, and where it ends in the big drop
 const FIN = SH(955), STOP = SH(990);                // the finish arch, and where he stops
 const SPK = (SH(1220) + 80) / 1300;                 // the spine's control points stretched to the longer trail
+// (2026-12-03, Michal: "make the start steep rock so you gather some speed") the start drop: from the gate on the lip the trail falls about
+// 15 m down a steep rock face (32 degrees) between crags, then eases into the first S-bends; he leaves it at about 16 m/s
+const SD0 = -8, SD1 = 22, RD_V = 16.5;
 const ZONES = [
   { id: 'meadow', name: 'ALPINE MEADOW', short: 'MEADOW', s: -1e9, grass: [0x8cc25a, 0xa9cf63], floor: 0x7fb24f },
   { id: 'forest', name: 'PINE FOREST', short: 'PINE FOREST', s: SH(220), grass: [0x5f8f3e, 0x77a048], floor: 0x6b6a3c },
@@ -68,7 +71,7 @@ const ZONES = [
   { id: 'park', name: 'BIKE PARK', short: 'BIKE PARK', s: SH(850), grass: [0x7fbf52, 0x95cc60], floor: 0x7fb24f },
 ];
 // the slope (grade = metres down per metre along) by place; the trail's height is its integral
-const GRADE = [[-60, 0], [-6, 0], [12, 0.10], [215, 0.10], [235, 0.15], [470, 0.15], [500, 0.09], [538, 0.045], [590, 0.045], [612, 0.11], [640, 0.12], [838, 0.12], [852, 0.03], [905, 0.03], [915, 0.012], [1200, 0.004]].map(([s2, v]) => [SH(s2), v]);
+const GRADE = [[-60, 0], [SD0, 0], [SD0 + 4, 0.62], [SD1 - 9, 0.62], [SD1, 0.10], [215, 0.10], [235, 0.15], [470, 0.15], [500, 0.09], [538, 0.045], [590, 0.045], [612, 0.11], [640, 0.12], [838, 0.12], [852, 0.03], [905, 0.03], [915, 0.012], [1200, 0.004]].map(([s2, v]) => [SH(s2), v]);
 // the mountainside: how the ground rises across the trail (SIDE: m per m to the right) and how much it curves up (RIDGE: a valley; < 0: a ridge)
 const SIDE_K = [[-60, 0.07], [200, 0.08], [300, -0.12], [470, -0.2], [640, -0.14], [760, 0.07], [900, 0.03], [1200, 0.02]].map(([s2, v]) => [SH(s2), v]);
 const RIDGE_K = [[-60, -0.002], [180, -0.001], [260, 0.005], [470, 0.006], [600, 0.004], [700, 0.0015], [840, 0.0008], [1200, 0.0005]].map(([s2, v]) => [SH(s2), v]);
@@ -108,13 +111,13 @@ function feat(s) {
   y -= 3.4 * sstep(DROP - 0.3, DROP + 2.2, s);   // (the big drop: the ground falls away at the end of the boardwalk)
   return y;
 }
-const wigMask = (s) => { let m = 1; for (const j of JUMPS) m *= 1 - 0.88 * win(s, j - 8, j + 26, 12); m *= 1 - 0.92 * win(s, SC - 14, SC + 14, 12); m *= 1 - 0.9 * win(s, BW0 - 6, DROP + 14, 14); m *= 1 - 0.95 * win(s, -100, 8, 14); m *= 1 - 0.85 * win(s, FIN - 30, FIN + 400, 14); for (const f of FORKS) m *= 1 - 0.8 * win(s, f, f + FLEN, 14); return m; };
+const wigMask = (s) => { let m = 1; for (const j of JUMPS) m *= 1 - 0.88 * win(s, j - 8, j + 26, 12); m *= 1 - 0.92 * win(s, SC - 14, SC + 14, 12); m *= 1 - 0.9 * win(s, BW0 - 6, DROP + 14, 14); m *= 1 - 0.95 * win(s, -100, SD1 + 2, 14); m *= 1 - 0.85 * win(s, FIN - 30, FIN + 400, 14); for (const f of FORKS) m *= 1 - 0.8 * win(s, f, f + FLEN, 14); return m; };
 // (2026-12-03, Michal: "a smooth, flowing dirt pump track: S-bends and linked berm turns, with rhythmic rollers instead of random bumps") the main
 // trail swings left and right in one steady rhythm (a berm turn every 36 m), and on every straight between two turns come three rollers, always
 // the same size and spacing (the old two overlaid waves and the three roller patches are gone)
 const WAVE = 72, WPH = 0.3;
 const wig = (s) => wigMask(s) * 5.6 * Math.sin(2 * Math.PI * s / WAVE + WPH);
-function rollZone(s) { const m = wigMask(s) * (1 - forkW(s)) * (1 - win(s, -100, 24, 8)); if (m < 0.05) return [0, 0]; const k = Math.round((2 * Math.PI * s / WAVE + WPH) / Math.PI), x = s - (k * Math.PI - WPH) * WAVE / (2 * Math.PI); return Math.abs(x) < 5.4 ? [m, x] : [0, 0]; }
+function rollZone(s) { const m = wigMask(s) * (1 - forkW(s)) * (1 - win(s, -100, SD1 + 18, 8)); if (m < 0.05) return [0, 0]; const k = Math.round((2 * Math.PI * s / WAVE + WPH) / Math.PI), x = s - (k * Math.PI - WPH) * WAVE / (2 * Math.PI); return Math.abs(x) < 5.4 ? [m, x] : [0, 0]; }
 function rollH(s) { const [m, x] = rollZone(s); return m ? 0.3 * m * (0.5 - 0.5 * Math.cos(2 * Math.PI * (x + 5.4) / 3.6)) : 0; }
 const inRollers = (s) => rollZone(s)[0] > 0.4;
 
@@ -161,8 +164,10 @@ function ground(s, d) {
   if (s > JUMPS[1] - 3 && s < JUMPS[4] + 32) y -= jumpCut(s, e);
   // the boardwalk's gully: the ground falls away under the north-shore bridge
   y -= 2.6 * win(s, BW0 + 5, DROP - 3, 6) * (1 - sstep(4, 13, e));
+  // the start drop: a craggy rock face on both sides of the smooth slab he rides down (the trail runs in a chute between the crags)
+  { const rk = win(s, SD0 + 2, SD1 - 5, 4); if (rk > 0) y += rk * sstep(3.5, 7.5, e) * (1 - sstep(46, 80, e)) * ((fbm(s * 0.19 + 7, d * 0.19) - 0.4) * 5.2 + (vn(s * 0.42 + 3, d * 0.42) - 0.5) * 1.5); }
   // the start and the finish: wide, flat ground
-  const st = win(s, -100, -2, 10), fi = win(s, FIN - 20, FIN + 400, 12); if (st > 0 || fi > 0) { const flat = surf(s, d) - 0.07; y += (flat - y) * Math.max(st * (1 - sstep(9, 30, e)), fi * (1 - sstep(14, 46, e))); }
+  const st = win(s, -100, SD0 - 2, 5), fi = win(s, FIN - 20, FIN + 400, 12); if (st > 0 || fi > 0) { const flat = surf(s, d) - 0.07; y += (flat - y) * Math.max(st * (1 - sstep(9, 30, e)), fi * (1 - sstep(14, 46, e))); }
   return y;
 }
 function zoneAt(s) { let z = 0; for (let i = 0; i < ZONES.length; i++) if (s >= ZONES[i].s) z = i; return z; }
@@ -195,7 +200,7 @@ const DCOL = (() => { const o = [0, 1.4, 2.8, 4.3, 5.8, 7.4, 9.1, 11, 13.2, 15.6
 const CH = 40;
 function makeGround(E) {
   const rowS = []; for (let s = S0; s <= S1 - 0.01; s += 2) rowS.push(s); rowS.push(S1 - 0.01);
-  const R = rowS.length, C = DCOL.length, P = new Float32Array(R * C * 3), COL = new Float32Array(R * C * 3), w = { x: 0, z: 0 }, c = new THREE.Color(), c2 = new THREE.Color(), dirt = new THREE.Color(0xa47a4e), rock = new THREE.Color(0x8b8274), sand = new THREE.Color(0xb7a582), mtn = new THREE.Color(), mtnB = new THREE.Color(0x4f86a0), snowC = new THREE.Color(0xf4f7fb);
+  const R = rowS.length, C = DCOL.length, P = new Float32Array(R * C * 3), COL = new Float32Array(R * C * 3), w = { x: 0, z: 0 }, c = new THREE.Color(), c2 = new THREE.Color(), dirt = new THREE.Color(0xa47a4e), rock = new THREE.Color(0x8b8274), rockB = new THREE.Color(0xab9f90), sand = new THREE.Color(0xb7a582), mtn = new THREE.Color(), mtnB = new THREE.Color(0x4f86a0), snowC = new THREE.Color(0xf4f7fb);
   for (let r = 0; r < R; r++) for (let k = 0; k < C; k++) { const s = rowS[r], d = DCOL[k], o = (r * C + k) * 3; wpos(s, d, w); P[o] = w.x; P[o + 1] = ground(s, d); P[o + 2] = w.z; }
   // normals over the whole strip (no seams between chunks)
   const NR = new Float32Array(R * C * 3), va = new THREE.Vector3(), vb = new THREE.Vector3(), n = new THREE.Vector3();
@@ -210,6 +215,7 @@ function makeGround(E) {
     const e = Math.abs(d - nearestLine(s, d)); c.lerp(dirt, (1 - sstep(0.5, 1.4, e)) * 0.8);
     const ad = Math.abs(d - at(A_.DT, s)), hRel = P[o + 1] - at(A_.YS, s);
     c.lerp(rock, sstep(0.86, 0.7, NR[o + 1]) * (1 - sstep(35, 60, ad)));
+    { const rk = win(s, SD0 + 0.5, SD1 - 4, 3.5) * (1 - sstep(50, 85, ad)); if (rk > 0) c.lerp(c2.set(0x8a8480).lerp(rockB, vn(s * 0.3 + 2, d * 0.3)).multiplyScalar(0.84 + 0.22 * vn(P[o + 1] * 1.3, d * 0.15)), rk * 0.94); }   /* (the start drop: bare rock, lighter and darker bands) */
     c.lerp(mtn.set(0x4f8f6c).lerp(mtnB, sstep(90, 210, ad)), sstep(45, 190, ad) * 0.8);   /* (2026-12-02: the far slopes clear blue-green, not washed-out grey) */
     c.lerp(snowC, sstep(34, 50, hRel) * sstep(60, 130, ad));   /* (snow only on the highest tops) */
     const ce = Math.abs(s - creekS(d)); c.lerp(sand, (1 - sstep(2.5, 5.5, ce)) * win(s, SC - 20, SC + 20, 1));
@@ -246,7 +252,7 @@ function makeRibbons(E) {
         diffuseColor.rgb *= (1.0 - 0.12 * rut) * (0.9 + 0.16 * rh(floor(vWp.xz * 6.0))) * (0.95 + 0.08 * rh(floor(vWp.xz * 1.3)));
         diffuseColor.rgb += vec3(0.05, 0.04, 0.02) * step(0.985, rh(floor(vWp.xz * 9.0)));`); };
   mat.customProgramCacheKey = () => 'mtbribbon';
-  const dirt = new THREE.Color(0xa87b4f), wet = new THREE.Color(0x5e4330), c = new THREE.Color(), g2 = new THREE.Color(), w = { x: 0, z: 0 };
+  const dirt = new THREE.Color(0xa87b4f), wet = new THREE.Color(0x5e4330), slab = new THREE.Color(0xa39b90), c = new THREE.Color(), g2 = new THREE.Color(), w = { x: 0, z: 0 };
   // segments: [s0, s1, which lane (-1 = the main line) or the fork]; the bridge and the boardwalk have wooden decks instead
   const segs = []; let s = S0 + 1;
   const cuts = [...FORKS.map((f) => [f, f + FLEN, 'fork']), [SC - 6.6, SC + 6.6, 'deck'], [BW0, DROP + 0.2, 'deck'], [JUMPS[1] - 0.6, JUMPS[1] + 28.6, 'deck'], [JUMPS[2] - 0.4, JUMPS[2] + 11.4, 'deck'], [JUMPS[3] - 0.3, JUMPS[3] + 5.6, 'deck'], [JUMPS[4] - 4.6, JUMPS[4] + 32.6, 'deck']].sort((a, b) => a[0] - b[0]);
@@ -259,10 +265,11 @@ function makeRibbons(E) {
       const kind = lane >= 0 ? LK[fi][lane] : 'main';
       for (let r = 0; r < R; r++) { const q = rows[r], dl = lane < 0 ? at(A_.DT, q) : at(A_.DT, q) + (lane - 1) * LANE_W * forkW(q), [za, zb, t] = zoneMix(q);
         g2.set(ZONES[za].grass[0]).lerp(c.set(ZONES[zb].grass[0]), t);
+        const rk2 = lane < 0 ? win(q, SD0 + 0.5, SD1 - 3, 3) : 0; if (rk2 > 0) g2.lerp(c.set(0x8a8480), rk2);   /* (the start drop: a rock slab, rock at its edges) */
         for (let k = 0; k < C; k++) { const o = (r * C + k), e = RCOL[k], edge = Math.abs(e) > 3; wpos(q, dl + e, w);
           let y = lineY(q, dl) + at(A_.BANK, q) * e + 0.03 - (edge ? 0.3 : 0) - (Math.abs(e) > 2 ? 0.04 : 0);
           P[o * 3] = w.x; P[o * 3 + 1] = y; P[o * 3 + 2] = w.z; CX[o] = e;
-          c.copy(dirt); if (kind === 'mud') c.lerp(wet, 0.75 * win(q, FORKS[fi] + ZA - 2, FORKS[fi] + ZB + 2, 4)); c.lerp(g2, sstep(0.62, 1.5, Math.abs(e)) * 0.94);
+          c.copy(dirt); if (rk2 > 0) c.lerp(slab, rk2 * 0.92); if (kind === 'mud') c.lerp(wet, 0.75 * win(q, FORKS[fi] + ZA - 2, FORKS[fi] + ZB + 2, 4)); c.lerp(g2, sstep(0.62, 1.5, Math.abs(e)) * 0.94);
           COL[o * 3] = c.r; COL[o * 3 + 1] = c.g; COL[o * 3 + 2] = c.b; } }
       for (let r = 0; r < R - 1; r++) for (let k = 0; k < C - 1; k++) { const a1 = r * C + k, b1 = a1 + 1, c1_ = a1 + C, d1 = c1_ + 1; idx.push(a1, b1, c1_, b1, d1, c1_); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(COL, 3)); g.setAttribute('aCx', new THREE.BufferAttribute(CX, 1)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
@@ -383,11 +390,51 @@ function makeArch(E, s, text, bg) {
 }
 function makeStart(E) {
   // the lift station at the top: a wooden start platform, a hut with a red roof, a little lift pylon with a chair; then the START arch
-  const parts = [], w = { x: 0, z: 0 }, s0 = -24, s1 = -3; const dl0 = at(A_.DT, s0);
+  const parts = [], w = { x: 0, z: 0 }, s0 = -24, s1 = SD0 - 0.4; const dl0 = at(A_.DT, s0);
   for (let s = s0; s < s1; s += 0.5) { const dl = at(A_.DT, s), y = lineY(s, dl); wpos(s, dl, w); parts.push([new THREE.BoxGeometry(5.8, 0.4, 0.46), M4().makeTranslation(w.x, y - 0.17, w.z), WOOD[Math.floor(hh(s, 7) * 3)]]); }
   void dl0;   /* (2026-12-03: the hut and the lift pylon are gone: a half-circle grandstand of fans stands round the start, see makeCrowds) */
   const mesh = new THREE.Mesh(bake(parts), S.vcolMat); mesh.castShadow = true; mesh.receiveShadow = true; E.scene.add(mesh); chunk(-10).rocks.push(mesh);
-  makeArch(E, 3, 'START', '#2f9e5a');
+  makeArch(E, SD0 - 0.2, 'START', '#2f9e5a');
+  makeStartRocks(E);
+}
+// the rock of the start drop: two tall rock pillars beside the START gate, crags and boulders down both sides of the slab (all beyond the
+// tape, clear of the four riders), bunting from the gate to the pillars
+function cragRock(seg, seed) { const g = new THREE.IcosahedronGeometry(1, seg), P = g.attributes.position, C = new Float32Array(P.count * 3), c = new THREE.Color(), cuts = []; let r0 = seed * 7919 + 13; const r = () => { r0 = (r0 * 16807) % 2147483647; return (r0 - 1) / 2147483646; };
+  for (let k = 0; k < 5 + seg * 2; k++) { const a = r() * 6.283, y = r() * 1.5 - 0.45, l = Math.hypot(1, y); cuts.push([Math.cos(a) / l, y / l, Math.sin(a) / l, 0.5 + r() * 0.34]); }
+  for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i); const k = 0.9 + 0.25 * vn(x * 1.7 + seed * 3.1, z * 1.7 + y * 1.3); x *= k; y *= k; z *= k;
+    for (const [nx, ny, nz, o] of cuts) { const dd = x * nx + y * ny + z * nz - o; if (dd > 0) { x -= nx * dd; y -= ny * dd; z -= nz * dd; } }
+    P.setXYZ(i, x, y, z); c.setHex(0x8e8a84).lerp(new THREE.Color(0xb3a796), vn(x * 2.1 + seed, y * 3.3)).lerp(new THREE.Color(0x6f7a5a), sstep(0.42, 0.7, y) * 0.5).multiplyScalar(0.84 + 0.24 * hh(Math.round(x * 4 + seed), Math.round(z * 4 + y * 3))); C.set([c.r, c.g, c.b], i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); return g; }
+function makeStartRocks(E) {
+  const parts = [], w = { x: 0, z: 0 }, q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), e3 = new THREE.Euler(), GS = [cragRock(1, 1), cragRock(1, 2), cragRock(1, 3), cragRock(1, 4)]; rs = 9091; let gi = 0; const G1 = () => GS[gi++ % GS.length];
+  const put = (g, s, d, sx, sy, sz, sink = 0.25) => { wpos(s, d, w); q.setFromEuler(e3.set((rnd() - 0.5) * 0.36, rnd() * 6.28, (rnd() - 0.5) * 0.36)); parts.push([g, M4().compose(new THREE.Vector3(w.x, ground(s, d) + sy * 0.8 * (1 - sink) - 0.3, w.z), q, new THREE.Vector3(sx, sy, sz)), 0x8e8a84]); };
+  const dt = (s) => at(A_.DT, s);
+  for (const sd of [-1, 1]) {
+    put(G1(), SD0 - 3.4, dt(SD0) + sd * 9.6, 1.7, 2.3, 1.6, 0.4); put(G1(), SD0 + 2.6, dt(SD0) + sd * 11.2, 2.1, 2.6, 1.9, 0.4);   // small rocks at the feet of the gate's two big pillars (the pillars: makeStartCrags)
+    for (let s = SD0 + 3; s < SD1 - 1; s += 3.1) { const scl = 1.1 + rnd() * 1.5, d = dt(s) + sd * (4.6 + scl * 1.2 + rnd() * 2.4); put(G1(), s + rnd() * 1.6, d, scl * 1.15, scl * (1.0 + rnd() * 1.1), scl, 0.35);
+      if (rnd() < 0.55) { const sc2 = 1.8 + rnd() * 2.2; put(G1(), s + rnd() * 2, dt(s) + sd * (10.5 + sc2 + rnd() * 7), sc2 * 1.2, sc2 * (0.9 + rnd() * 1.0), sc2, 0.4); } }
+    for (let k = 0; k < 3; k++) { const scl = 0.5 + rnd() * 0.9; put(G1(), SD1 + rnd() * 9, dt(SD1 + 4) + sd * (4.6 + scl + rnd() * 4), scl * 1.2, scl * 0.8, scl, 0.3); }   // boulders at the foot
+  }
+  const mesh = new THREE.Mesh(bake(parts), S.vcolMat); mesh.castShadow = true; mesh.receiveShadow = true; E.scene.add(mesh); chunk(SD0 + 6).rocks.push(mesh);
+  // bunting: little flags on two lines from the top of the gate out to the pillars
+  { const fl = [], s = SD0 - 0.2, y0 = lineY(s, dt(s)), cols = [0xe94f4f, 0xffc83a, 0x3fa0e0, 0x4cb86a, 0xf07d14], wa = wpos(s, dt(s), { x: 0, z: 0 }), wb = wpos(s + 1, dt(s + 1), { x: 0, z: 0 }), yaw0 = Math.atan2(wb.x - wa.x, wb.z - wa.z);
+    for (const sd of [-1, 1]) for (let k = 0; k < 7; k++) { const u = (k + 0.5) / 7, d = dt(s) + sd * (3.5 + u * 2.9), y = y0 + 4.5 + u * 0.4 - 0.5 * Math.sin(Math.PI * u); wpos(s, d, w);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.16, 0, 0, 0.16, 0, 0, 0, -0.42, 0, 0.16, 0, 0, -0.16, 0, 0, 0, -0.42, 0], 3)); g.computeVertexNormals();
+      fl.push([g, M4().compose(new THREE.Vector3(w.x, y, w.z), q.setFromAxisAngle(Y, yaw0), new THREE.Vector3(1, 1, 1)), cols[(k + (sd > 0 ? 2 : 0)) % cols.length]]); }
+    const bm = new THREE.Mesh(bake(fl), S.vcolMat); bm.userData.noCast = true; E.scene.add(bm); chunk(SD0).rocks.push(bm); }
+}
+// (2026-12-03, Michal: "work on the start's 3D model, use Tripo for some stuff if you want") the big crags of the start drop: one Tripo rock
+// (1,172 triangles, its own painted texture, never shrunk) six times: the two pillars beside the START gate, two on the rock face, two at its foot
+async function makeStartCrags(E) {
+  try { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = await L.loadAsync('models/mtb/start-crag.glb?v=1'); let src = null; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh && !src) src = o; }); if (!src) return;
+    const mat = src.material; if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace; mat.envMapIntensity = 0.4; mat.roughness = 0.95; mat.metalness = 0;
+    const geo = src.geometry.clone(); geo.applyMatrix4(src.matrixWorld); geo.computeBoundingBox(); const bb = geo.boundingBox; geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); const h0 = bb.max.y - bb.min.y;
+    const dt = (s) => at(A_.DT, s), w = { x: 0, z: 0 }, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+    const spots = [[SD0 - 0.4, dt(SD0) - 7.5, 7.8, 0.4, 1], [SD0 - 0.2, dt(SD0) + 7.6, 7.2, 3.3, 1.05], [SD0 + 10, dt(SD0 + 10) - 10.5, 6.2, 1.9, 1.15], [SD0 + 15, dt(SD0 + 15) + 10.8, 6.6, 5.1, 1.1], [SD1 - 3, dt(SD1 - 3) - 8.6, 4.2, 2.6, 1.2], [SD1 + 2, dt(SD1 + 2) + 8.2, 3.6, 4.4, 1.2]];
+    for (let a = 0; a < spots.length; a += 2) { const im = new THREE.InstancedMesh(geo, mat, 2);   /* (in pairs, so the pairs out of the picture are not drawn; no shadow pass for them: the budget) */
+      spots.slice(a, a + 2).forEach(([s, d, h, yaw, wide], i) => { wpos(s, d, w); const k = h / h0; m4.compose(v.set(w.x, ground(s, d) - h * 0.1, w.z), q.setFromAxisAngle(Y, yaw), sc.set(k * wide, k, k * wide)); im.setMatrixAt(i, m4); });
+      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = false; im.userData.noCast = true; im.receiveShadow = true; E.scene.add(im); chunk(SD0 + 6).rocks.push(im); }
+  } catch (e) { console.warn('start crags', e); }
 }
 function makeFinish(E) {
   // flags and a fence along the bike park
@@ -414,7 +461,7 @@ function crowdPlan() {   // where the fan sections, the sponsor boards and the w
   for (let s2 = 44; s2 < FIN - 60; s2 += 4) { if (!off(s2, 9) || !noJump(s2, 12, 40) || Math.abs(s2 - SC) < 30 || s2 > BW0 - 16) continue; const g = at(A_.G, s2);
     if (s2 - lastF > 120 && s2 - lastB > 20) { fans.push(s2); lastF = s2; continue; }
     if (g < 0.14 && s2 - lastB > 36 && s2 - lastF > 14) { boards.push({ s: s2, sd: nb % 2 ? 1 : -1, i: nb++ }); lastB = s2; } }
-  for (let s2 = 30; s2 < BW0 - 6; s2 += 4) if (at(A_.G, s2 + 2) >= 0.14 && off(s2 + 2, 2) && noJump(s2 + 2, 4, 32) && Math.abs(s2 + 2 - SC) > 12 && !fans.some((f) => Math.abs(f - s2 - 2) < 11)) steep.push(s2);
+  for (let s2 = SD0 + 2; s2 < BW0 - 6; s2 += 4) if (at(A_.G, s2 + 2) >= 0.14 && off(s2 + 2, 2) && noJump(s2 + 2, 4, 32) && Math.abs(s2 + 2 - SC) > 12 && !fans.some((f) => Math.abs(f - s2 - 2) < 11)) steep.push(s2);
   return { fans, boards, steep };
 }
 function makeCrowds(E) {
@@ -1003,10 +1050,11 @@ export default {
     { const w = { x: 0, z: 0 }; wpos(-27.5, at(A_.DT, -27.5), w); S.keepClear.push({ x: w.x, z: w.z, r: 7 }); wpos(FIN, at(A_.DT, FIN), w); S.keepClear.push({ x: w.x, z: w.z, r: 6.5 }); wpos(-30, at(A_.DT, -30) + 7, w); S.keepClear.push({ x: w.x, z: w.z, r: 3 }); }
     { const w = { x: 0, z: 0 }; wpos(FIN + 15, at(A_.DT, FIN + 15), w); S.keepClear.push({ x: w.x, z: w.z, r: 14 }); wpos(FIN - 4, at(A_.DT, FIN - 4), w); S.keepClear.push({ x: w.x, z: w.z, r: 13.5 }); wpos(-17, at(A_.DT, -17), w); S.keepClear.push({ x: w.x, z: w.z, r: 15 });
       S.crowd = crowdPlan(); for (const s2 of S.crowd.fans) for (const sd of [-1, 1]) { wpos(s2, at(A_.DT, s2) + sd * 5.3, w); S.keepClear.push({ x: w.x, z: w.z, r: 8.2 }); } for (const b of S.crowd.boards) { wpos(b.s, at(A_.DT, b.s) + b.sd * 4.5, w); S.keepClear.push({ x: w.x, z: w.z, r: 2.6 }); } }   /* (2026-12-03: the grandstands, the fan sections and the sponsor boards) */   /* (2026-12-03: the podium scene and its grandstands stand here) */
+    { const w = { x: 0, z: 0 }; for (const s2 of [-3, 6, 15]) for (const d2 of [-26, -13, 0, 13, 26]) { wpos(s2, at(A_.DT, s2) + d2, w); S.keepClear.push({ x: w.x, z: w.z, r: 8.5 }); } }   /* (the start drop: bare rock, no trees or grass) */
     prog(10, 'Shaping the mountain…'); makeGround(E);
     prog(30, 'Raking the trail…'); makeRibbons(E);
     prog(45, 'Planting the forest…'); makeNature(E);
-    prog(62, 'Building the bridges…'); deck(E, SC - 7, SC + 7, 2.7, { rails: true, posts: 2.33 }); deck(E, BW0, DROP, 2.3, { rails: false, posts: 3 }); makeJumps(E); makeCreek(E); makeSigns(E); makeForkDress(E); makeStart(E); makeFinish(E); makeDust(E); MOD_ = this; await makeGates(E); makeCrowds(E);
+    prog(62, 'Building the bridges…'); deck(E, SC - 7, SC + 7, 2.7, { rails: true, posts: 2.33 }); deck(E, BW0, DROP, 2.3, { rails: false, posts: 3 }); makeJumps(E); makeCreek(E); makeSigns(E); makeForkDress(E); makeStart(E); makeFinish(E); makeDust(E); MOD_ = this; await makeGates(E); await makeStartCrags(E); makeCrowds(E);
     // (2026-12-02, Michal: "remove the animal showing from the MTB game") no animals: no Nature Spotting cards, no fork animals, no eagle shot, no Nature
     // Book (makeAnimals, spotCheck and showBook stay in the file, unused; S.animals stays empty so every animal step does nothing)
     prog(70, 'Growing the ferns…'); makeLife(E);
@@ -1044,7 +1092,7 @@ export default {
     window.MTB = { clipScan, FORKS, JUMPS, FIN, forkW, forkAt, LK, ac: () => (AC ? AC.state : 'none') + (SND.ok ? '+snd' : ''), S, A: A_, ground, surf, toSD, lineY, wpos, feat, at };
     prog(95, 'Ready to ride!');
   },
-  reset(E) { Object.assign(S, { phase: 'menu', time: 0, s: -14, v: 0, air: false, vy: 0, lane: 1, crank: 0, sus: 0, susV: 0, cut: null, shotT: 0, zone: 0, fin: false, finT: 0, lean: 0, steer: 0,
+  reset(E) { Object.assign(S, { phase: 'menu', time: 0, s: -14, v: 0, dropFx: false, reveal: null, revCut: false, air: false, vy: 0, lane: 1, crank: 0, sus: 0, susV: 0, cut: null, shotT: 0, zone: 0, fin: false, finT: 0, lean: 0, steer: 0,
       pts: 0, qn: 0, right: 0, asking: false, qMode: null, holdAt: null, freezeAt: null, airFreeze: false, jumpPlan: null, trick: null, hop: false, dropOk: null, wob: 0, boostT: 0, slowT: 0, poseSoft: 0, glow: null, prevKind: 'main' });
     S.plan = []; S.lodK = S.warmK || 0.45; S.cutsDone = new Set(); S.clock = 0;   /* (warmK: how much far detail the start view settled on behind the loading screen) */
     { const rng = mulb(raceSeed()); S.forkFlow = FORKS.map(() => Math.floor(rng() * 3));
@@ -1071,6 +1119,7 @@ export default {
   async run(E) {
     this.reset(E); S.phase = 'start'; E.snapCam();
     if (CLS) { try { window.parent.postMessage({ cls: 'ready' }, '*'); } catch (e) {} await E.until(() => S.clsGo); }   /* (the class race: every phone starts when the teacher presses START) */
+    S.reveal = 0; S.revCut = false; S.lodSnap = true; E.snapCam();   /* (the countdown: first a look up the rock face from its foot, then from behind the riders at the gate) */
     E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
     E.banner('GO!', 'TAP THE RIGHT WORDS!', 1100); S.phase = 'ride'; S.shotT = 0; E.snapCam();
     // the questions in the order he meets them: 6 forks, 5 jumps, then the big drop
@@ -1168,10 +1217,11 @@ export default {
       S.boostT = Math.max(0, S.boostT - dt); S.wob = Math.max(0, S.wob - dt);
       const g = -(this.rideY(S.s + 1.5) - this.rideY(S.s - 1.5)) / 3 - feat(S.s + 1.5) / 3 + feat(S.s - 1.5) / 3, grade = cl(at(A_.G, S.s) * 0.7 + g * 0.3, -0.1, 0.25);
       let vt = cl(8.0 + 36 * grade, 7.4, 15) * (slowL ? SLOW : 1);
+      const onDrop = S.phase === 'ride' && S.s > SD0 + 1 && S.s < SD1 - 4; if (onDrop) { vt = Math.max(vt, RD_V); if (!S.dropFx) { S.dropFx = true; snd('whoosh', 0.7); } }   /* (the start drop: gravity does the work) */
       if (S.boostT > 0 && !slowL) vt += 4;
       if (forkQ) vt = Math.min(vt, 9);
       if (S.phase === 'done') vt = S.s > STOP - 4 ? 0 : Math.max(0, (STOP - S.s) * 0.5);
-      if (!S.air) S.v += (vt - S.v) * (1 - Math.exp(-(vt < S.v ? 1.1 : S.boostT > 0 ? 2.2 : 0.7) * dt));
+      if (!S.air) S.v += (vt - S.v) * (1 - Math.exp(-(vt < S.v ? (S.s < 90 && !forkQ && S.phase === 'ride' ? 0.4 : 1.1) : onDrop ? 1.9 : S.boostT > 0 ? 2.2 : 0.7) * dt));   /* (the speed from the drop lasts into the first bends) */
       const frozen = (S.freezeAt != null && S.s >= S.freezeAt) || (S.air && S.airFreeze && S.vy <= 0);   // (a jump's run-in and the drop's top: held until the answer)
       // advance along the spine: the line is longer than the spine where it wiggles
       const w1 = { x: 0, z: 0 }, w2 = { x: 0, z: 0 }; wpos(S.s, this.lineD(S.s), w1); wpos(S.s + 0.5, this.lineD(S.s + 0.5), w2); const stretch = Math.max(0.5, Math.hypot(w2.x - w1.x, w2.z - w1.z) / 0.5);
@@ -1278,9 +1328,9 @@ export default {
           const fi = forkAt(st.s); if (fi >= 0 && st.fork !== fi && st.s - FORKS[fi] < 2) { st.fork = fi; st.lane = st.forkLane[fi]; }
           const fx2 = fi >= 0 ? st.s - FORKS[fi] : -1, slow2 = fx2 > ZA && fx2 < ZB && st.lane !== S.forkFlow[fi], kind = slow2 ? LK[fi][st.lane] : 'main'; if (kind !== st.kind && slow2) { st.wob = 1.5; R2.play(kind === 'tunnel' ? 'tuck' : 'wobble', 0.15); } st.kind = kind; st.wob = Math.max(0, st.wob - dt);
           const sl = -(this.rideYFor(st, st.s + 1.5) - this.rideYFor(st, st.s - 1.5)) / 3 - feat(st.s + 1.5) / 3 + feat(st.s - 1.5) / 3, g = cl(at(A_.G, st.s) * 0.7 + sl * 0.3, -0.1, 0.25);
-          let vt = def.pace(cl(8.0 + 36 * g, 7.4, 15), g) * (slow2 ? SLOW : 1); st.g = g;
+          const onDrop2 = st.s > SD0 + 1 && st.s < SD1 - 4; let vt = def.pace(onDrop2 ? RD_V : cl(8.0 + 36 * g, 7.4, 15), g) * (slow2 ? SLOW : 1); st.g = g;
           if (st.fin) vt = Math.max(0, (STOP - 5 - rc.i * 2.5 - st.s) * 0.5);
-          if (!st.air) st.v += (vt - st.v) * (1 - Math.exp(-(vt < st.v ? 1.1 : 0.7) * dt));
+          if (!st.air) st.v += (vt - st.v) * (1 - Math.exp(-(vt < st.v ? (st.s < 90 && !st.fin ? 0.4 : 1.1) : onDrop2 ? 1.9 : 0.7) * dt));
           this.lineFor(st, st.s, w); this.lineFor(st, st.s + 0.5, w2); const stretch = Math.max(0.5, Math.hypot(w2.x - w.x, w2.z - w.z) / 0.5), s0 = st.s; st.s += st.v * dt / stretch;
           const gy = this.rideYFor(st, st.s);
           if (!st.air) { let lip = -1; JUMPS.forEach((j, ji) => { if (s0 < j + 5 && st.s >= j + 5) lip = ji; const tl = j + 5 - st.v * 0.28; if (s0 < tl && st.s >= tl) R2.play('takeoff', 0.1); }); const drop = s0 < DROP && st.s >= DROP;
@@ -1371,7 +1421,10 @@ export default {
     let pos, look, k = 5, fov = 60;
     const test = /[?&]mtbcam=(\w+)/.exec(location.search);
     if (S.phase === 'podium' && S.pod && S.pod.on) { S.pod.camera(E); return; }   /* (the podium scene has its own camera) */
-    if (S.phase === 'menu' || S.phase === 'start') {   // the start: in front of him on the platform, the lift hut behind, looking back up the ramp
+    if (S.phase === 'start' && S.reveal != null) S.reveal += rdt;
+    const rv = S.phase === 'start' && S.reveal != null ? (S.reveal < 1.5 ? 1 : 2) : 0; if (rv === 2 && !S.revCut) { S.revCut = true; S.lodSnap = true; E.snapCam(); }
+    if (rv === 1) { const u = S.reveal / 1.5, sa = 46 - 9 * u, da = at(A_.DT, sa) + 4.5 - 2 * u, w = { x: 0, z: 0 }; wpos(sa, da, w); pos = new THREE.Vector3(w.x, Math.max(ground(sa, da), lineY(sa, da)) + 2.6 + 1.6 * u, w.z); wpos(-3, at(A_.DT, -3), w); look = new THREE.Vector3(w.x, lineY(-3, at(A_.DT, -3)) + 4.5, w.z); k = 40; fov = pr ? 58 : 46; }
+    else if (S.phase === 'menu' || (S.phase === 'start' && rv === 0)) {   // the start: in front of him on the platform, the grandstand behind, looking back
       const C0 = { x: 0, z: 0 }; wpos(-14, at(A_.DT, -14), C0); const Cv = new THREE.Vector3(C0.x, lineY(-14, at(A_.DT, -14)), C0.z), rt = new THREE.Vector3(-fw.z, 0, fw.x); const far = pr ? Math.max(5.6, 2.75 / Math.tan(Math.atan(Math.tan(32 * Math.PI / 180) * innerWidth / innerHeight))) : 5.6; pos = Cv.clone().addScaledVector(fw, far).add(new THREE.Vector3(0, pr ? 1.75 : 1.6, 0)).addScaledVector(rt, 0); look = Cv.clone().add(new THREE.Vector3(0, pr ? 1.15 : 1.0, 0)).addScaledVector(fw, -3);   /* (B6: closer and lower: the four riders twice as big) */   /* (a phone: far enough back that all four riders fit) */ k = 3; fov = 56;
     } else {
       // the director's cuts (one each, fixed trackside cameras); the rest of the time the close chase camera
@@ -1386,6 +1439,7 @@ export default {
       else if (S.cut) { pos = new THREE.Vector3(S.cut.x, S.cut.y, S.cut.z); look = P.clone().add(new THREE.Vector3(0, 0.8, 0)); k = 40; fov = S.cut.jump ? 50 : 54; }
       else { const close = S.racers && S.racers.some((rc) => rc.st.s < S.s - 0.3 && rc.st.s > S.s - 6.5 && Math.abs(this.dFor(rc.st, rc.st.s) - this.lineD(S.s)) < 2.8);   /* (a rival right behind: the camera rises over them) */
         S.camUp = (S.camUp || 0) + ((close ? 1 : 0) - (S.camUp || 0)) * (1 - Math.exp(-3 * rdt)); const back = (pr ? 4.4 : 4.1) - 0.5 * S.camUp, up = (pr ? 2.25 : 1.9) + 1.1 * S.camUp; pos = P.clone().addScaledVector(fw, -back).add(new THREE.Vector3(0, up, 0)); look = P.clone().addScaledVector(fw, pr ? 5.5 : 7).add(new THREE.Vector3(0, 0.75 - (S.asking ? (pr ? 1.5 : 1.0) : 0), 0)); k = 6; fov = pr ? 64 : 60;   /* (2026-12-03: while a question is up he rides above the answer boards) */
+        { const dk = win(S.s, SD0 - 3, SD1 - 6, 4); if (dk > 0 && S.phase === 'ride') look.y += dk * 0.6 * (this.rideY(S.s + 6) - this.rideY(S.s)); }   /* (the start drop: the camera looks down the rock face) */
         if (S.look && S.look.t > 0 && !S.asking) look.lerp(S.look.p, S.look.k * Math.sin(Math.PI * (1 - S.look.t / S.look.T)));   /* (Nature Spotting: a short look at the animal) */
         if (S.phase === 'done' && S.v < 3) { pos = P.clone().addScaledVector(fw, 4.2).add(new THREE.Vector3(0, 1.4, 0)).add(new THREE.Vector3(fw.z, 0, -fw.x).multiplyScalar(1.6)); look = P.clone().add(new THREE.Vector3(0, 0.9, 0)); k = 3; fov = 52; } }
     }
@@ -1393,7 +1447,7 @@ export default {
       else if (m === 'front') { pos = P.clone().addScaledVector(fw, 3).add(new THREE.Vector3(0, 1.2, 0)); look = P.clone().add(new THREE.Vector3(0, 0.8, 0)); k = 40; fov = 48; }
       else if (m === 'high') { pos = P.clone().addScaledVector(fw, -14).add(new THREE.Vector3(0, 9, 0)); look = P.clone().addScaledVector(fw, 6); k = 40; fov = 60; } }
     // (line of sight) the camera rises over any hump of ground between it and Foxino; it never goes through a fork's sign
-    if (!test && S.phase !== 'menu' && E.groundAt) { const tgt = P.clone().add(new THREE.Vector3(0, 0.9, 0)); let up = 0; for (const u of [0.2, 0.4, 0.6, 0.8]) { const x = pos.x + (tgt.x - pos.x) * u, z = pos.z + (tgt.z - pos.z) * u, y = pos.y + (tgt.y - pos.y) * u, g = E.groundAt(x, z); if (g + 0.45 > y) up = Math.max(up, (g + 0.45 - y) / (1 - u)); } pos.y += Math.min(3, up); }
+    if (!test && S.phase !== 'menu' && rv !== 1 && E.groundAt) { const tgt = P.clone().add(new THREE.Vector3(0, 0.9, 0)); let up = 0; for (const u of [0.2, 0.4, 0.6, 0.8]) { const x = pos.x + (tgt.x - pos.x) * u, z = pos.z + (tgt.z - pos.z) * u, y = pos.y + (tgt.y - pos.y) * u, g = E.groundAt(x, z); if (g + 0.45 > y) up = Math.max(up, (g + 0.45 - y) / (1 - u)); } pos.y += Math.min(3, up); const g0 = E.groundAt(pos.x, pos.z); if (pos.y < g0 + 0.9) pos.y = g0 + 0.9; }   /* (and it never sits in the ground: the steep start drop is behind it) */
     if (S.signs) { const c = E.camera.position; S.signs.forEach((row, fi) => { const gone = S.phase !== 'menu' && S.s > FORKS[fi] + FSPLIT + 8; for (const sg of row) { const dx = sg.g.position.x - c.x, dz = sg.g.position.z - c.z; sg.g.visible = !gone && dx * dx + dz * dz > 30; } }); }   /* (a fork's signs go once he has ridden past the split: the chase camera never runs into them) */
     if (S.lodSnap) { S.lodSnap = false; this.lod(E, pos); }   /* (B6: a cut's first frame already drawn with the right detail for where the camera lands) */
     E.cam(pos, look, k, fov); E.focusAt = P; E.focus = P.distanceTo(E.camera.position);
