@@ -25,9 +25,10 @@ const playersMsg = () => ({ cast: 'players', list: [...P.values()].filter((p) =>
 addEventListener('message', (e) => {
   if (e.source !== cast.contentWindow) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cast) return;
   if (m.cast === 'ready') { castReady = true; castPost(playersMsg()); renderStart(); }
-  else if (m.cast === 'pos' && H) { const d = m.list.map((x) => x[2] ?? 0); m.list.forEach(([id, p], i) => { if (P.has(id)) H.send(id, { type: 'pos', p, n: m.n, d, i }); }); }   /* (d: every rider's progress for the phones' minimap, i: which one is this phone) */
+  else if (m.cast === 'fakes' && FAKE) { m.list.forEach((x, i) => P.set(x.id, { pid: x.id, name: String(x.name).charAt(0) + String(x.name).slice(1).toLowerCase(), rider: RIDERS.includes(x.rider) ? x.rider : 'fox', online: true, n: i, fake: true })); joined = m.list.length; renderList(); }   /* (?fake=N: the demo riders stand in the lobby like joined phones) */
+  else if (m.cast === 'pos' && H) { const d = m.list.map((x) => x[2] ?? 0); m.list.forEach(([id, p], i) => { if (P.has(id) && !P.get(id).fake) H.send(id, { type: 'pos', p, n: m.n, d, i }); }); }   /* (d: every rider's progress for the phones' minimap, i: which one is this phone) */
   else if (m.cast === 'done') { phase = 'done'; $('endBtn').hidden = true; $('againBtn').hidden = false; $('ctl').classList.add('show');
-    if (H) for (const o of m.list) if (P.has(o.id)) H.send(o.id, { type: 'end', place: o.place, n: m.list.length, time: o.time, right: o.right, asked: o.asked, pts: o.pts, top: m.list.slice(0, 3).map((x) => x.name), list: m.list.map((x) => ({ id: x.id, name: x.name, rider: x.rider, pts: x.pts, time: x.time })) }); }
+    if (H) for (const o of m.list) if (P.has(o.id) && !P.get(o.id).fake) H.send(o.id, { type: 'end', place: o.place, n: m.list.length, time: o.time, right: o.right, asked: o.asked, pts: o.pts, top: m.list.slice(0, 3).map((x) => x.name), list: m.list.map((x) => ({ id: x.id, name: x.name, rider: x.rider, pts: x.pts, time: x.time })) }); }
 });
 
 // ---------- the lobby ----------
@@ -38,7 +39,7 @@ function renderList() {
 }
 function renderStart() { const n = [...P.values()].filter((p) => p.online).length; $('startBtn').disabled = !castReady || (!n && !FAKE); $('startBtn').textContent = castReady ? 'START RACE' : 'LOADING…'; }
 $('list').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; const pid = b.dataset.pid;
-  if (kickArm === pid) { kickArm = null; if (H) H.kick(pid); P.delete(pid); castPost(playersMsg()); } else { kickArm = pid; setTimeout(() => { if (kickArm === pid) { kickArm = null; renderList(); } }, 3000); } renderList(); });
+  if (P.get(pid) && P.get(pid).fake) return; if (kickArm === pid) { kickArm = null; if (H) H.kick(pid); P.delete(pid); castPost(playersMsg()); } else { kickArm = pid; setTimeout(() => { if (kickArm === pid) { kickArm = null; renderList(); } }, 3000); } renderList(); });
 function renderPack() {
   const ps = packIds.map((id) => PACKS.find((p) => p.id === id)).filter(Boolean), label = (p) => (window.FugioPacks && FugioPacks.label ? FugioPacks.label(p) : p.level);
   $('packBtn').innerHTML = ps.length ? `${esc(ps.length > 1 ? `${ps.length} packages` : ps[0].title)}<small>${esc(ps.map(label).join(' · '))} · change the words ›</small>` : 'Choose the words ›';
