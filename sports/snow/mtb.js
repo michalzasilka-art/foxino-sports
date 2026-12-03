@@ -535,36 +535,41 @@ function makeCreek(E) {
 }
 
 // ---------- nature: trees (detailed near the trail, simpler far away), rocks, grass, flowers ----------
+// (2026-12-03, Michal: "make the trees low poly, all of them") every tree is flat-faceted now (the tree material has flat shading) and built of few,
+// big faces: cones of 5–6 sides with an uneven rim, each tier turned a little; trunks of 5 sides; the far versions are faceted the same way
+function lpCone(r, h, sides, seed) { const g = new THREE.ConeGeometry(r, h, sides, 1, true), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < 0) { const a = ((Math.round(Math.atan2(P.getX(i), P.getZ(i)) * sides / (2 * Math.PI)) % sides) + sides) % sides, k = 0.86 + 0.3 * hh(a + 0.5, seed), dy = (hh(a + 2.5, seed + 3) - 0.5) * h * 0.14; P.setXYZ(i, P.getX(i) * k, y + dy, P.getZ(i) * k); } }
+  g.rotateY(hh(seed, 7.7) * 6.283); return g; }
 function treeGeos() {
   // pine: three stacked cones on a trunk (detailed) / one cone (far); birch: a white trunk with dark marks and golden blobs; a round leafy tree
-  const pine = bake([[vcolGrad(new THREE.CylinderGeometry(0.14, 0.2, 1.6, 6, 1, true), 0x5a3a24, 0x6e4a2c, 0, 1.6), M4().makeTranslation(0, 0.8, 0)],
-    [vcolGrad(new THREE.ConeGeometry(1.7, 2.6, 9, 1, true), 0x2e5a2c, 0x4f8a3f, -1.3, 1.3), M4().makeTranslation(0, 2.6, 0)],
-    [vcolGrad(new THREE.ConeGeometry(1.3, 2.3, 9, 1, true), 0x356634, 0x5a9846, -1.15, 1.15), M4().makeTranslation(0, 3.9, 0)],
-    [vcolGrad(new THREE.ConeGeometry(0.85, 2.0, 9, 1, true), 0x3d7038, 0x67a44e, -1, 1), M4().makeTranslation(0, 5.1, 0)]]);
-  const pineFar = bake([[vcolGrad(new THREE.ConeGeometry(1.55, 5.6, 6, 1, true), 0x2c5530, 0x5a9446, -2.8, 2.8), M4().makeTranslation(0, 3.3, 0)]]);
+  const pine = bake([[vcolGrad(new THREE.CylinderGeometry(0.14, 0.22, 1.6, 5, 1, true), 0x5a3a24, 0x6e4a2c, 0, 1.6), M4().makeTranslation(0, 0.8, 0)],
+    [vcolGrad(lpCone(1.8, 2.7, 6, 1), 0x2e5a2c, 0x4f8a3f, -1.3, 1.3), M4().makeTranslation(0, 2.6, 0)],
+    [vcolGrad(lpCone(1.35, 2.4, 6, 2), 0x356634, 0x5a9846, -1.15, 1.15), M4().makeTranslation(0.06, 3.9, -0.04)],
+    [vcolGrad(lpCone(0.9, 2.1, 5, 3), 0x3d7038, 0x67a44e, -1, 1), M4().makeTranslation(-0.04, 5.1, 0.05)]]);
+  const pineFar = bake([[vcolGrad(lpCone(1.6, 5.6, 5, 4), 0x2c5530, 0x5a9446, -2.8, 2.8), M4().makeTranslation(0, 3.3, 0)]]);
   const bt = vcolGrad(new THREE.CylinderGeometry(0.11, 0.15, 3.4, 5, 2, true), 0xf2efe6, 0xffffff, 0, 3.4); { const P = bt.attributes.position, C = bt.attributes.color; for (let i = 0; i < P.count; i++) if (hh(Math.round(P.getY(i) * 3), Math.round(Math.atan2(P.getX(i), P.getZ(i)) * 2)) > 0.62) C.setXYZ(i, 0.25, 0.24, 0.22); }
   const blob = (r, x, y, z, c0, c1) => [vcolGrad(new THREE.IcosahedronGeometry(r, 0), c0, c1, -r, r), M4().makeTranslation(x, y, z)];
   const birch = bake([[bt, M4().makeTranslation(0, 1.7, 0)], blob(1.2, 0, 3.75, 0, 0xc78a1f, 0xf5c542), blob(0.9, 0.7, 3.2, 0.3, 0xc98c22, 0xf7cd52), blob(0.85, -0.55, 3.4, -0.4, 0xbf8420, 0xf0bc3c)]);
   const birchFar = bake([[vcolGrad(new THREE.CylinderGeometry(0.12, 0.15, 3, 3, 1, true), 0xf0ede4, 0xffffff, 0, 3), M4().makeTranslation(0, 1.5, 0)], [vcolGrad(new THREE.OctahedronGeometry(1.45, 0), 0xc78a1f, 0xf5c542, -1.4, 1.4), M4().compose(new THREE.Vector3(0, 3.8, 0), new THREE.Quaternion(), new THREE.Vector3(1, 1.15, 1))]]);
-  const leafy = bake([[vcolGrad(new THREE.CylinderGeometry(0.16, 0.24, 2.2, 6, 1, true), 0x5a3a24, 0x6e4a2c, 0, 2.2), M4().makeTranslation(0, 1.1, 0)], blob(1.5, 0, 3.0, 0, 0x3f7a35, 0x7fb850), blob(1.05, 0.95, 2.6, 0.4, 0x447f38, 0x86bf55), blob(1.0, -0.85, 2.75, -0.3, 0x3a7232, 0x7ab24c)]);
+  const leafy = bake([[vcolGrad(new THREE.CylinderGeometry(0.16, 0.26, 2.2, 5, 1, true), 0x5a3a24, 0x6e4a2c, 0, 2.2), M4().makeTranslation(0, 1.1, 0)], blob(1.5, 0, 3.0, 0, 0x3f7a35, 0x7fb850), blob(1.05, 0.95, 2.6, 0.4, 0x447f38, 0x86bf55), blob(1.0, -0.85, 2.75, -0.3, 0x3a7232, 0x7ab24c)]);
   const leafyFar = bake([[vcolGrad(new THREE.OctahedronGeometry(1.8, 0), 0x3f7a35, 0x7fb850, -1.8, 1.8), M4().makeTranslation(0, 2.9, 0)]]);
   // (2026-12-02, Michal through the Prompt Queue: "make the forest taller: mostly bare trunks, the leaves only at the very top, well above the rider;
   // a few small broken branch stubs around the rider's height; fewer, lighter trees") two tall conifers, used again and again: a gently bent trunk with
   // bark streaks and a root flare, 4–5 broken stubs (three of them at 1.6–3.3 m), the crown from 13–17 m up; each with a ~20-triangle far version
   const tallTree = (H, cb, bend, seed) => {
-    const tr = new THREE.CylinderGeometry(0.2, 0.36, H, 7, 5, true); tr.translate(0, H / 2, 0);
+    const tr = new THREE.CylinderGeometry(0.2, 0.38, H, 5, 3, true); tr.translate(0, H / 2, 0);
     { const P = tr.attributes.position, C = new Float32Array(P.count * 3), c = new THREE.Color(), a = new THREE.Color(0x40322a), b = new THREE.Color(0x8a6e52);
       for (let i = 0; i < P.count; i++) { const y = P.getY(i), u = y / H; P.setX(i, P.getX(i) + bend * u * u); const col = Math.round(Math.atan2(P.getX(i), P.getZ(i)) * 1.15);
         c.copy(a).lerp(b, Math.min(1, u * 1.6)).multiplyScalar(0.82 + 0.3 * hh(col, seed)); C.set([c.r, c.g, c.b], i * 3); } tr.setAttribute('color', new THREE.BufferAttribute(C, 3)); tr.computeVertexNormals(); }
-    const flare = vcolGrad(new THREE.CylinderGeometry(0.34, 0.62, 0.9, 7, 1, true), 0x35231a, 0x4a3222, 0, 0.9);
+    const flare = vcolGrad(new THREE.CylinderGeometry(0.36, 0.66, 0.9, 5, 1, true), 0x35231a, 0x4a3222, 0, 0.9);
     const stub = (y, ang, len, up) => { const g = vcolGrad(new THREE.ConeGeometry(0.1, len, 4, 1, true), 0x5b4532, 0xb39a7a, -len / 2, len / 2); const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ang, -Math.PI / 2 + up, 'YXZ')); const u = y / H, r = 0.36 - 0.16 * u;
       return [g, M4().compose(new THREE.Vector3(Math.cos(ang) * (r + len * 0.42) + bend * u * u, y, -Math.sin(ang) * (r + len * 0.42)), q, new THREE.Vector3(1, 1, 1))]; };
-    const crown = (r, h, y, c0, c1) => [vcolGrad(new THREE.ConeGeometry(r, h, 8, 1, true), c0, c1, -h / 2, h / 2), M4().makeTranslation(bend, y, 0)];
+    const crown = (r, h, y, c0, c1) => [vcolGrad(lpCone(r, h, r > 1 ? 6 : 5, seed + y), c0, c1, -h / 2, h / 2), M4().makeTranslation(bend + (hh(y, seed) - 0.5) * 0.25, y, (hh(y + 1, seed) - 0.5) * 0.25)];
     const near = bake([[tr, M4()], [flare, M4().makeTranslation(0, 0.45, 0)],
       stub(1.6, seed, 0.8, 0.25), stub(2.4, seed + 2.2, 1.0, 0.35), stub(3.3, seed + 4.1, 0.75, 0.2), stub(cb * 0.55, seed + 1.1, 0.9, 0.3), stub(cb * 0.78, seed + 3.3, 0.8, 0.4),
       crown(2.9, 4.6, cb + 2.0, 0x24492a, 0x3f7337), crown(2.3, 4.0, cb + 4.6, 0x2b5530, 0x4c8640), crown(1.5, 3.6, cb + 7.0, 0x336236, 0x5c9a48), crown(0.8, 2.4, cb + 9.0, 0x3b6e3a, 0x6aa852)]);
     const far = bake([[vcolGrad(new THREE.CylinderGeometry(0.2, 0.4, cb + 2, 4, 1, true), 0x3f2a1c, 0x6e4e34, 0, cb + 2), M4().makeTranslation(bend * 0.3, (cb + 2) / 2, 0)],
-      [vcolGrad(new THREE.ConeGeometry(2.7, H - cb + 1, 6, 1, true), 0x264b2b, 0x5a9446, -(H - cb) / 2, (H - cb) / 2), M4().makeTranslation(bend, cb + (H - cb + 1) / 2, 0)]]);
+      [vcolGrad(lpCone(2.8, H - cb + 1, 5, seed + 9), 0x264b2b, 0x5a9446, -(H - cb) / 2, (H - cb) / 2), M4().makeTranslation(bend, cb + (H - cb + 1) / 2, 0)]]);
     return [near, far]; };
   return { pine: [pine, pineFar], birch: [birch, birchFar], leafy: [leafy, leafyFar], tallA: tallTree(22, 13, 0.35, 1.3), tallB: tallTree(27, 17, -0.5, 4.7) };
 }
@@ -596,7 +601,7 @@ function flowerGeo() {   // 6 triangles: a thin stem (one quad) and a 4-sided he
 function makeNature(E) {
   const G = treeGeos(), gg = grassGeo(), fg = flowerGeo(), rockG = new THREE.IcosahedronGeometry(1, 0);
   { const P = rockG.attributes.position; for (let i = 0; i < P.count; i++) { const k = 0.82 + 0.3 * hh(Math.round(P.getX(i) * 9), Math.round(P.getZ(i) * 9 + P.getY(i) * 5)); P.setXYZ(i, P.getX(i) * k, P.getY(i) * k * 0.7, P.getZ(i) * k); } rockG.computeVertexNormals(); }
-  const treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, envMapIntensity: 0.3 });
+  const treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, envMapIntensity: 0.3, flatShading: true });   /* (2026-12-03: low-poly trees: every face flat) */
   treeMat.onBeforeCompile = (sh) => { sh.uniforms.uT = S.uT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>
     #ifdef USE_INSTANCING
     { float ph = instanceMatrix[3][0] * 0.21 + instanceMatrix[3][2] * 0.17; float sw = max(0.0, transformed.y - 1.2) * 0.022; transformed.x += sin(uT * 1.3 + ph) * sw; transformed.z += cos(uT * 1.1 + ph) * sw * 0.6; }
