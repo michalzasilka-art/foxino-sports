@@ -40,30 +40,38 @@ const QS = new URLSearchParams(location.search), CLS = QS.get('cls') === '1' && 
 const RIDER_FILES = { fox: 'foxino-ride', rob: 'rob-ride', bear: 'bear-ride', hare: 'hare-ride' };
 const MY_RIDER = RIDER_FILES[QS.get('rider')] ? QS.get('rider') : 'fox';
 const S0 = -60, STEP = 0.5;
-const SC = 565;                                     // the creek crosses the trail here (the wooden bridge)
-const JUMPS = [175, 330, 452, 612, 748];            // the 5 tabletops (the lip starts here)
+// (2026-12-03, Michal through the Prompt Queue: "make each branch section about three times longer, and have the paths split away out of sight")
+// each fork grew from 40 m to 112 m (it splits over 14 m, runs apart for 84 m, rejoins over 14 m), and everything after a fork moved down the trail
+// by the same 72 m: the numbers below are still written as on the old 955 m trail and moved by SH().
+const FLEN = 112, FSPLIT = 14, FEXT = FLEN - 40, FORKS0 = [118, 262, 398, 508, 698, 806];
+const SH = (s) => s + FEXT * FORKS0.filter((f) => s > f + 20).length;
+const SC = SH(565);                                 // the creek crosses the trail here (the wooden bridge)
+const JUMPS = [175, 330, 452, 612, 748].map(SH);            // the 5 tabletops (the lip starts here)
 // (2026-12-02, Michal: "make there more unique jumps: wooden structures, over rock, mini rideable mountain") each jump its own kind; the riding
 // shape stays the tabletop (so the questions, the tricks and the wrong-answer hop work as before), only what it is made of and what is round it change
 const JKIND = ['mountain', 'kicker', 'rock', 'logs', 'bridge'], JNAMES = ['MINI MOUNTAIN', 'WOODEN KICKER', 'ROCK JUMP', 'LOG RAMP', 'THE BRIDGE'];
 const MNT = { s: JUMPS[0] + 7, rs: 26, rd: 24, h: 4.4 };   // the mini mountain: a round hill the first jump sits on top of (ride up, launch near the summit, land down its back)
-const FORKS = [118, 262, 398, 500, 698, 800];       // the 6 forks (40 m each: split over 10 m, 20 m apart, rejoin over 10 m)
-const FORK_KINDS = [['mud', 'flow', 'rocks'], ['flow', 'rocks', 'mud'], ['rocks', 'mud', 'flow'], ['flow', 'mud', 'rocks'], ['mud', 'rocks', 'flow'], ['rocks', 'flow', 'mud']];
-const LANE_W = 5.2;                                 // the lanes' spacing in a fork
-const BW0 = 852, DROP = 897;                        // the north-shore boardwalk, and where it ends in the big drop
-const FIN = 955, STOP = 990;                        // the finish arch, and where he stops
-const ROLLERS = [[45, 95], [655, 686], [915, 946]]; // roller sections (the suspension bobs)
+const FORKS = FORKS0.map((f, i) => f + FEXT * i);  // the 6 forks (112 m each)
+// each fork's three paths, left to right: up and over a rocky hill, through a rock tunnel, through the mud. Any of them can be the right one
+// (the right word's path rides fast and smooth; a wrong one loses 1.5-2 s in its obstacle: ZA..ZB metres into the fork)
+const LK = [['hill', 'tunnel', 'mud'], ['mud', 'hill', 'tunnel'], ['tunnel', 'mud', 'hill'], ['hill', 'mud', 'tunnel'], ['tunnel', 'hill', 'mud'], ['mud', 'tunnel', 'hill']];
+const ZA = 38, ZB = 74, SLOW = 0.7;
+const LANE_W = 10.5;                                // the paths' spacing in a fork: far apart, with rock ridges between them
+const BW0 = SH(852), DROP = SH(897);                // the north-shore boardwalk, and where it ends in the big drop
+const FIN = SH(955), STOP = SH(990);                // the finish arch, and where he stops
+const SPK = (SH(1220) + 80) / 1300;                 // the spine's control points stretched to the longer trail
 const ZONES = [
   { id: 'meadow', name: 'ALPINE MEADOW', short: 'MEADOW', s: -1e9, grass: [0x8cc25a, 0xa9cf63], floor: 0x7fb24f },
-  { id: 'forest', name: 'PINE FOREST', short: 'PINE FOREST', s: 220, grass: [0x5f8f3e, 0x77a048], floor: 0x6b6a3c },
-  { id: 'creek', name: 'CREEK AND WATERFALL', short: 'WATERFALL', s: 480, grass: [0x5c9a49, 0x79b257], floor: 0x5e8f45 },
-  { id: 'birch', name: 'GOLDEN BIRCH VALLEY', short: 'BIRCH VALLEY', s: 640, grass: [0xc2ad4a, 0xd8c060], floor: 0xb59a40 },
-  { id: 'park', name: 'BIKE PARK', short: 'BIKE PARK', s: 850, grass: [0x7fbf52, 0x95cc60], floor: 0x7fb24f },
+  { id: 'forest', name: 'PINE FOREST', short: 'PINE FOREST', s: SH(220), grass: [0x5f8f3e, 0x77a048], floor: 0x6b6a3c },
+  { id: 'creek', name: 'CREEK AND WATERFALL', short: 'WATERFALL', s: SH(480), grass: [0x5c9a49, 0x79b257], floor: 0x5e8f45 },
+  { id: 'birch', name: 'GOLDEN BIRCH VALLEY', short: 'BIRCH VALLEY', s: SH(640), grass: [0xc2ad4a, 0xd8c060], floor: 0xb59a40 },
+  { id: 'park', name: 'BIKE PARK', short: 'BIKE PARK', s: SH(850), grass: [0x7fbf52, 0x95cc60], floor: 0x7fb24f },
 ];
 // the slope (grade = metres down per metre along) by place; the trail's height is its integral
-const GRADE = [[-60, 0], [-6, 0], [12, 0.10], [215, 0.10], [235, 0.15], [470, 0.15], [500, 0.09], [538, 0.045], [590, 0.045], [612, 0.11], [640, 0.12], [838, 0.12], [852, 0.03], [905, 0.03], [915, 0.012], [1200, 0.004]];
+const GRADE = [[-60, 0], [-6, 0], [12, 0.10], [215, 0.10], [235, 0.15], [470, 0.15], [500, 0.09], [538, 0.045], [590, 0.045], [612, 0.11], [640, 0.12], [838, 0.12], [852, 0.03], [905, 0.03], [915, 0.012], [1200, 0.004]].map(([s2, v]) => [SH(s2), v]);
 // the mountainside: how the ground rises across the trail (SIDE: m per m to the right) and how much it curves up (RIDGE: a valley; < 0: a ridge)
-const SIDE_K = [[-60, 0.07], [200, 0.08], [300, -0.12], [470, -0.2], [640, -0.14], [760, 0.07], [900, 0.03], [1200, 0.02]];
-const RIDGE_K = [[-60, -0.002], [180, -0.001], [260, 0.005], [470, 0.006], [600, 0.004], [700, 0.0015], [840, 0.0008], [1200, 0.0005]];
+const SIDE_K = [[-60, 0.07], [200, 0.08], [300, -0.12], [470, -0.2], [640, -0.14], [760, 0.07], [900, 0.03], [1200, 0.02]].map(([s2, v]) => [SH(s2), v]);
+const RIDGE_K = [[-60, -0.002], [180, -0.001], [260, 0.005], [470, 0.006], [600, 0.004], [700, 0.0015], [840, 0.0008], [1200, 0.0005]].map(([s2, v]) => [SH(s2), v]);
 
 const S = { phase: 'menu', time: 0, s: -14, v: 0, y: 0, vy: 0, air: false, lane: 1, crank: 0, wheel: 0, steer: 0, lean: 0, pitch: 0, sus: 0, susV: 0, yaw: 0,
   zone: 0, cut: null, cutsDone: new Set(), shotT: 0, chunks: [], bike: null, a: null, land: 0, hintS: 0, laneKind: 'flow', uT: { value: 0 } };
@@ -80,8 +88,11 @@ let rs = 12345; const rnd = () => { rs = (rs * 16807) % 2147483647; return (rs -
 const win = (s, a, b, ramp) => sstep(a - ramp, a, s) * (1 - sstep(b, b + ramp, s));   // (1 inside [a, b], easing out over ramp metres)
 
 // ---------- the trail: features along s ----------
-function forkW(s) { for (const f of FORKS) { const x = s - f; if (x > -0.01 && x < 40.01) return x < 10 ? sstep(0, 10, x) : x < 30 ? 1 : 1 - sstep(30, 40, x); } return 0; }
-function forkAt(s) { for (let i = 0; i < FORKS.length; i++) { const x = s - FORKS[i]; if (x > -0.01 && x < 40.01) return i; } return -1; }
+function forkW(s) { for (const f of FORKS) { const x = s - f; if (x > -0.01 && x < FLEN + 0.01) return x < FSPLIT ? sstep(0, FSPLIT, x) : x < FLEN - FSPLIT ? 1 : 1 - sstep(FLEN - FSPLIT, FLEN, x); } return 0; }
+function forkAt(s) { for (let i = 0; i < FORKS.length; i++) { const x = s - FORKS[i]; if (x > -0.01 && x < FLEN + 0.01) return i; } return -1; }
+// a fork's hill path: a rocky hump 4 m high that the path goes up and over (d: metres to the spine's right)
+function hillH(s, d) { const fi = forkAt(s); if (fi < 0) return 0; const x = s - FORKS[fi], a = ZA - 16, b = ZB + 16; if (x <= a || x >= b) return 0; const e = Math.abs(d - (at(A_.DT, s) + (LK[fi].indexOf('hill') - 1) * LANE_W * forkW(s))); if (e > 6.5) return 0;
+  return 4.0 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (x - a) / (b - a))) * (1 - sstep(3.4, 6.5, e)); }
 function tabletop(x) { if (x <= 0 || x >= 28) return 0; if (x < 5) return 1.5 * Math.pow(x / 5, 1.7); if (x < 10) return 1.5; return 0.75 * (1 + Math.cos(Math.PI * (x - 10) / 18)); }
 function mntH(s, dc) { const r = Math.hypot((s - MNT.s) / MNT.rs, dc / MNT.rd); return r >= 1 ? 0 : MNT.h * 0.5 * (1 + Math.cos(Math.PI * r)); }
 // how much of the earth tabletop is taken away under the jumps built of wood or rock (they stand on their own, the ground stays low beneath)
@@ -93,12 +104,19 @@ function jumpCut(s, e) { let y = 0; const k = 1 - sstep(3.0, 5.5, e);
   return y; }
 function feat(s) {
   let y = 0; for (const j of JUMPS) y += tabletop(s - j);
-  for (const [a, b] of ROLLERS) if (s > a - 3 && s < b + 3) y += 0.32 * Math.pow(Math.sin(Math.PI * (s - a) / 5), 2) * win(s, a, b, 3);
+  y += rollH(s);
   y -= 3.4 * sstep(DROP - 0.3, DROP + 2.2, s);   // (the big drop: the ground falls away at the end of the boardwalk)
   return y;
 }
-const wigMask = (s) => { let m = 1; for (const j of JUMPS) m *= 1 - 0.88 * win(s, j - 8, j + 26, 12); m *= 1 - 0.92 * win(s, SC - 14, SC + 14, 12); m *= 1 - 0.9 * win(s, BW0 - 6, DROP + 14, 14); m *= 1 - 0.95 * win(s, -100, 8, 14); m *= 1 - 0.85 * win(s, 925, 1300, 14); return m; };
-const wig = (s) => wigMask(s) * (5.0 * Math.sin(2 * Math.PI * s / 96 + 0.3) + 2.2 * Math.sin(2 * Math.PI * s / 43 + 1.1));
+const wigMask = (s) => { let m = 1; for (const j of JUMPS) m *= 1 - 0.88 * win(s, j - 8, j + 26, 12); m *= 1 - 0.92 * win(s, SC - 14, SC + 14, 12); m *= 1 - 0.9 * win(s, BW0 - 6, DROP + 14, 14); m *= 1 - 0.95 * win(s, -100, 8, 14); m *= 1 - 0.85 * win(s, FIN - 30, FIN + 400, 14); for (const f of FORKS) m *= 1 - 0.8 * win(s, f, f + FLEN, 14); return m; };
+// (2026-12-03, Michal: "a smooth, flowing dirt pump track: S-bends and linked berm turns, with rhythmic rollers instead of random bumps") the main
+// trail swings left and right in one steady rhythm (a berm turn every 36 m), and on every straight between two turns come three rollers, always
+// the same size and spacing (the old two overlaid waves and the three roller patches are gone)
+const WAVE = 72, WPH = 0.3;
+const wig = (s) => wigMask(s) * 5.6 * Math.sin(2 * Math.PI * s / WAVE + WPH);
+function rollZone(s) { const m = wigMask(s) * (1 - forkW(s)) * (1 - win(s, -100, 24, 8)); if (m < 0.05) return [0, 0]; const k = Math.round((2 * Math.PI * s / WAVE + WPH) / Math.PI), x = s - (k * Math.PI - WPH) * WAVE / (2 * Math.PI); return Math.abs(x) < 5.4 ? [m, x] : [0, 0]; }
+function rollH(s) { const [m, x] = rollZone(s); return m ? 0.3 * m * (0.5 - 0.5 * Math.cos(2 * Math.PI * (x + 5.4) / 3.6)) : 0; }
+const inRollers = (s) => rollZone(s)[0] > 0.4;
 
 // ---------- sampled arrays along the spine ----------
 let N = 0, S1 = 0;
@@ -106,7 +124,7 @@ const A_ = {};   // CX, CZ, NX, NZ (right), YS (height of the spine line), SIDE,
 const ix = (s) => cl((s - S0) / STEP, 0, N - 1.001);
 function at(arr, s) { const f = ix(s), i = Math.floor(f), t = f - i; return arr[i] + (arr[i + 1] - arr[i]) * t; }
 function buildSpine(THREE) {
-  const pts = [[0, -80], [5, 60], [-6, 200], [5, 340], [-5, 480], [6, 620], [-4, 760], [4, 900], [0, 1040], [-2, 1140], [0, 1220]].map(([x, z]) => new THREE.Vector3(x, 0, z));
+  const pts = [[0, -80], [5, 60], [-6, 200], [5, 340], [-5, 480], [6, 620], [-4, 760], [4, 900], [0, 1040], [-2, 1140], [0, 1220]].map(([x, z]) => new THREE.Vector3(x, 0, -80 + (z + 80) * SPK));
   const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); const Lc = curve.getLength();
   S1 = S0 + Lc - 2; N = Math.floor((S1 - S0) / STEP) + 1;
   for (const k of ['CX', 'CZ', 'NX', 'NZ', 'YS', 'SIDE', 'RIDGE', 'DT', 'BANK', 'G']) A_[k] = new Float32Array(N);
@@ -124,18 +142,18 @@ function buildSpine(THREE) {
 // the riding lines at s (1, or 3 in a fork) as lateral offsets d
 function lines(s, out) { const w = forkW(s), dt = at(A_.DT, s); if (w <= 0.0005) { out.length = 1; out[0] = dt; return out; } out.length = 3; for (let k = 0; k < 3; k++) out[k] = dt + (k - 1) * LANE_W * w; return out; }
 const _L = [];
-function lineY(s, dl) { return at(A_.YS, s) + at(A_.SIDE, s) * dl + at(A_.RIDGE, s) * soft(dl) + feat(s) + mntH(s, dl - at(A_.DT, s)); }
+function lineY(s, dl) { return at(A_.YS, s) + at(A_.SIDE, s) * dl + at(A_.RIDGE, s) * soft(dl) + feat(s) + mntH(s, dl - at(A_.DT, s)) + hillH(s, dl); }
 const soft = (d) => d * d / (1 + Math.abs(d) / 60);
 function nearestLine(s, d) { lines(s, _L); let best = _L[0], bd = Math.abs(d - best); for (let k = 1; k < _L.length; k++) { const e = Math.abs(d - _L[k]); if (e < bd) { bd = e; best = _L[k]; } } return best; }
 // the riding surface (a line's height, plus the berm's tilt near it)
 function surf(s, d) { const dl = nearestLine(s, d), e = cl(d - dl, -3.6, 3.6); return lineY(s, dl) + at(A_.BANK, s) * e; }
 // the ground everywhere: the trail's surface near the lines, the wild mountainside further out
-function base(s, d) { const dt = at(A_.DT, s), amp = Math.min(3.2, 0.35 + 0.03 * Math.abs(d - dt)); return at(A_.YS, s) + at(A_.SIDE, s) * d + at(A_.RIDGE, s) * soft(d) + (fbm(s * 0.035, d * 0.035) - 0.5) * 2 * amp + (fbm(s * 0.12 + 40, d * 0.12) - 0.5) * 0.35 + mntH(s, d - dt); }
+function base(s, d) { const dt = at(A_.DT, s), amp = Math.min(3.2, 0.35 + 0.03 * Math.abs(d - dt)); return at(A_.YS, s) + at(A_.SIDE, s) * d + at(A_.RIDGE, s) * soft(d) + (fbm(s * 0.035, d * 0.035) - 0.5) * 2 * amp + (fbm(s * 0.12 + 40, d * 0.12) - 0.5) * 0.35 + mntH(s, d - dt) + hillH(s, d); }
 function creekS(d) { return SC + 2.5 * Math.sin(d / 9); }
 function ground(s, d) {
   const dl = nearestLine(s, d), e = Math.abs(d - dl), sr = surf(s, d) - 0.07, b = base(s, d);
   let y = sr + (b - sr) * sstep(2.6, 9.5, e);
-  const fw = forkW(s); if (fw > 0.02 && e > 1.4) { lines(s, _L); if (d > _L[0] && d < _L[_L.length - 1]) y += 0.28 * fw * sstep(1.4, 2.6, e); }   // (the little islands between the lanes)
+  const fw = forkW(s); if (fw > 0.02 && e > 1.4) { lines(s, _L); const k2 = fw * fw * sstep(2.7, 5.0, e); y += d > _L[0] && d < _L[_L.length - 1] ? 3.6 * k2 : 1.8 * k2 * (1 - sstep(8, 14, e)); }   /* (2026-12-03: rock ridges between the three paths, a lower bank outside them: each path in its own corridor, out of sight of the others) */   // (the little islands between the lanes)
   // the creek: a channel across the whole slope; uphill of the trail it falls over a rock step (the waterfall)
   const cw = win(s, SC - 30, SC + 30, 16), wf = sstep(-24.6, -27.4, d) * cw; y += 4.6 * wf;
   const ce = Math.abs(s - creekS(d)); y -= 2.7 * (1 - sstep(3.0, 8.5, ce));
@@ -144,7 +162,7 @@ function ground(s, d) {
   // the boardwalk's gully: the ground falls away under the north-shore bridge
   y -= 2.6 * win(s, BW0 + 5, DROP - 3, 6) * (1 - sstep(4, 13, e));
   // the start and the finish: wide, flat ground
-  const st = win(s, -100, -2, 10), fi = win(s, 935, 1300, 12); if (st > 0 || fi > 0) { const flat = surf(s, d) - 0.07; y += (flat - y) * Math.max(st * (1 - sstep(9, 30, e)), fi * (1 - sstep(14, 46, e))); }
+  const st = win(s, -100, -2, 10), fi = win(s, FIN - 20, FIN + 400, 12); if (st > 0 || fi > 0) { const flat = surf(s, d) - 0.07; y += (flat - y) * Math.max(st * (1 - sstep(9, 30, e)), fi * (1 - sstep(14, 46, e))); }
   return y;
 }
 function zoneAt(s) { let z = 0; for (let i = 0; i < ZONES.length; i++) if (s >= ZONES[i].s) z = i; return z; }
@@ -231,20 +249,20 @@ function makeRibbons(E) {
   const dirt = new THREE.Color(0xa87b4f), wet = new THREE.Color(0x5e4330), c = new THREE.Color(), g2 = new THREE.Color(), w = { x: 0, z: 0 };
   // segments: [s0, s1, which lane (-1 = the main line) or the fork]; the bridge and the boardwalk have wooden decks instead
   const segs = []; let s = S0 + 1;
-  const cuts = [...FORKS.map((f) => [f, f + 40, 'fork']), [SC - 6.6, SC + 6.6, 'deck'], [BW0, DROP + 0.2, 'deck'], [JUMPS[1] - 0.6, JUMPS[1] + 28.6, 'deck'], [JUMPS[2] - 0.4, JUMPS[2] + 11.4, 'deck'], [JUMPS[3] - 0.3, JUMPS[3] + 5.6, 'deck'], [JUMPS[4] - 4.6, JUMPS[4] + 32.6, 'deck']].sort((a, b) => a[0] - b[0]);
+  const cuts = [...FORKS.map((f) => [f, f + FLEN, 'fork']), [SC - 6.6, SC + 6.6, 'deck'], [BW0, DROP + 0.2, 'deck'], [JUMPS[1] - 0.6, JUMPS[1] + 28.6, 'deck'], [JUMPS[2] - 0.4, JUMPS[2] + 11.4, 'deck'], [JUMPS[3] - 0.3, JUMPS[3] + 5.6, 'deck'], [JUMPS[4] - 4.6, JUMPS[4] + 32.6, 'deck']].sort((a, b) => a[0] - b[0]);
   for (const [a, b, k] of cuts) { if (a > s) segs.push([s, a, -1]); if (k === 'fork') for (let l = 0; l < 3; l++) segs.push([a, b, l, FORKS.indexOf(a)]); s = b; }
   segs.push([s, S1 - 1, -1]);
   for (const [a, b, lane, fi] of segs) {
     for (let c0 = a; c0 < b - 0.01; c0 += CH) {
       const c1 = Math.min(b, c0 + CH), rows = []; for (let q = c0; q < c1 - 0.01; q += 0.8) rows.push(q); rows.push(c1);
       const R = rows.length, C = RCOL.length, P = new Float32Array(R * C * 3), COL = new Float32Array(R * C * 3), CX = new Float32Array(R * C), idx = [];
-      const kind = lane >= 0 ? FORK_KINDS[fi][lane] : 'main';
+      const kind = lane >= 0 ? LK[fi][lane] : 'main';
       for (let r = 0; r < R; r++) { const q = rows[r], dl = lane < 0 ? at(A_.DT, q) : at(A_.DT, q) + (lane - 1) * LANE_W * forkW(q), [za, zb, t] = zoneMix(q);
         g2.set(ZONES[za].grass[0]).lerp(c.set(ZONES[zb].grass[0]), t);
         for (let k = 0; k < C; k++) { const o = (r * C + k), e = RCOL[k], edge = Math.abs(e) > 3; wpos(q, dl + e, w);
           let y = lineY(q, dl) + at(A_.BANK, q) * e + 0.03 - (edge ? 0.3 : 0) - (Math.abs(e) > 2 ? 0.04 : 0);
           P[o * 3] = w.x; P[o * 3 + 1] = y; P[o * 3 + 2] = w.z; CX[o] = e;
-          c.copy(dirt); void wet; void kind; c.lerp(g2, sstep(0.62, 1.5, Math.abs(e)) * 0.94);
+          c.copy(dirt); if (kind === 'mud') c.lerp(wet, 0.75 * win(q, FORKS[fi] + ZA - 2, FORKS[fi] + ZB + 2, 4)); c.lerp(g2, sstep(0.62, 1.5, Math.abs(e)) * 0.94);
           COL[o * 3] = c.r; COL[o * 3 + 1] = c.g; COL[o * 3 + 2] = c.b; } }
       for (let r = 0; r < R - 1; r++) for (let k = 0; k < C - 1; k++) { const a1 = r * C + k, b1 = a1 + 1, c1_ = a1 + C, d1 = c1_ + 1; idx.push(a1, b1, c1_, b1, d1, c1_); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(COL, 3)); g.setAttribute('aCx', new THREE.BufferAttribute(CX, 1)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
@@ -315,8 +333,8 @@ function signTex(text, bg = '#c58a52') {
 }
 function makeSigns(E) {
   S.signs = [];
-  FORKS.forEach((f, fi) => { const s = f + 11, row = [];
-    for (let k = 0; k < 3; k++) { lines(s, _L); const dl = _L[k], w = { x: 0, z: 0 }, w2 = { x: 0, z: 0 }; wpos(s, dl + 1.75, w); wpos(s + 1, dl + 1.75, w2); const yaw = Math.atan2(w2.x - w.x, w2.z - w.z), gy = ground(s, dl + 1.75);
+  FORKS.forEach((f, fi) => { const s = f + FSPLIT + 5, row = [];
+    for (let k = 0; k < 3; k++) { lines(s, _L); const dl = _L[k], w = { x: 0, z: 0 }, w2 = { x: 0, z: 0 }; wpos(s, dl + 2.3, w); wpos(s + 1, dl + 2.3, w2); const yaw = Math.atan2(w2.x - w.x, w2.z - w.z), gy = ground(s, dl + 2.3);
       const g = new THREE.Group(); g.position.set(w.x, gy, w.z); g.rotation.y = yaw + Math.PI;
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.3, 0.14), S.woodMat2); post.position.y = 1.15; post.castShadow = true;
       const board = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.62, 0.08), [S.woodMat2, S.woodMat2, S.woodMat2, S.woodMat2, new THREE.MeshStandardMaterial({ map: signTex('?'), roughness: 0.8 }), S.woodMat2]);
@@ -324,23 +342,27 @@ function makeSigns(E) {
       row.push({ g, board, k }); }
     S.signs.push(row); });
 }
+// (2026-12-03) what each fork's three paths are made of (always there, whichever word is right): the hill path's rocks beside it, the rock
+// tunnel over its path, the mud path's wet puddles. Nothing stands on a riding line.
 function makeForkDress(E) {
   const rockG = new THREE.IcosahedronGeometry(1, 0), rmat = new THREE.MeshStandardMaterial({ color: 0x9a968c, roughness: 0.9, envMapIntensity: 0.3 }), mmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.08, envMapIntensity: 1.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-  const w = { x: 0, z: 0 }, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0); rs = 4242; S.forkDress = [];
-  FORKS.forEach((f, fi) => { const row = [];
-    for (let k = 0; k < 3; k++) {
-      const items = []; for (let s = f + 10; s < f + 31; s += 0.9) { lines(s, _L); items.push([s, _L[k] + (rnd() - 0.5) * 2.2, rnd() * 6.28, 0.14 + rnd() * 0.2]); }
-      const im = new THREE.InstancedMesh(rockG, rmat, items.length); items.forEach(([s2, d, yaw, scl], i) => { wpos(s2, d, w); q.setFromAxisAngle(Y, yaw); sc.set(scl * 1.2, scl * 0.7, scl); m4.compose(v.set(w.x, surf(s2, d) - 0.03, w.z), q, sc); im.setMatrixAt(i, m4); });
-      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; im.visible = false; E.scene.add(im);
-      // the mud: wet dark puddles and a few roots across the lane
-      const parts = [], roots = []; for (let s2 = f + 10; s2 < f + 31; s2 += 1.7 + rnd()) { lines(s2, _L); const d = _L[k] + (rnd() - 0.5) * 0.8; wpos(s2, d, w); const c = new THREE.CircleGeometry(1, 12); c.rotateX(-Math.PI / 2);
-        parts.push([c, m4.clone().compose(v.set(w.x, surf(s2, d) + 0.035, w.z), q.setFromAxisAngle(Y, rnd() * 6.28), sc.set(0.7 + rnd() * 0.5, 1, 0.45 + rnd() * 0.3)), rnd() < 0.5 ? 0x4a3322 : 0x5a3e28]); }
-      for (let s2 = f + 12; s2 < f + 30; s2 += 4.4 + rnd() * 1.5) { lines(s2, _L); const pts = [];   /* (a root: a curvy tube that rises out of the ground, arches over the lane and dives back in) */
-        for (let q = 0; q <= 5; q++) { const u = q / 5, e = -1.6 + 3.2 * u, ds = Math.sin(u * Math.PI * 2 + rnd()) * 0.35, ss = s2 + ds + u * 0.5; wpos(ss, _L[k] + e, w); pts.push(new THREE.Vector3(w.x, surf(ss, _L[k] + e) - 0.06 + Math.sin(u * Math.PI) * 0.2 + (rnd() - 0.5) * 0.05, w.z)); }
-        const rg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.1, 6, false), P2 = rg.attributes.position, C2 = new Float32Array(P2.count * 3); const bark = new THREE.Color(0x5e3d22); for (let i = 0; i < P2.count; i++) { const t2 = 0.8 + 0.4 * hh(i, s2); C2.set([bark.r * t2, bark.g * t2, bark.b * t2], i * 3); }   /* (a bark brown, through the colour management: not a pale raw value) */ rg.setAttribute('color', new THREE.BufferAttribute(C2, 3)); roots.push([rg, M4()]); }
-      const mud = new THREE.Mesh(bake(parts), mmat); mud.receiveShadow = true; mud.visible = false; if (roots.length) { const rm = new THREE.Mesh(bake(roots), S.rootMat || (S.rootMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, envMapIntensity: 0.25 }))); rm.castShadow = true; rm.receiveShadow = true; mud.add(rm); } E.scene.add(mud);   /* (the roots matte bark, the puddles wet and shiny) */
-      row.push({ rocks: im, mud }); }
-    S.forkDress.push(row); });
+  const w = { x: 0, z: 0 }, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), col = new THREE.Color(); rs = 4242; S.tunnels = [];
+  FORKS.forEach((f, fi) => { for (let k = 0; k < 3; k++) { const kind = LK[fi][k], dOf = (s2) => at(A_.DT, s2) + (k - 1) * LANE_W * forkW(s2), mid = f + (ZA + ZB) / 2;
+    if (kind === 'hill') {   // rocks up both sides of the hump (1.9 m and more from the line)
+      const items = []; for (let s2 = f + ZA - 14; s2 < f + ZB + 14; s2 += 1.9) for (const sd of [-1, 1]) items.push([s2 + rnd(), dOf(s2) + sd * (1.9 + rnd() * 2.6), rnd() * 6.28, 0.3 + rnd() * 0.55]);
+      const im = new THREE.InstancedMesh(rockG, rmat, items.length); items.forEach(([s2, d, yaw, scl], i) => { wpos(s2, d, w); q.setFromAxisAngle(Y, yaw); sc.set(scl * 1.2, scl * 0.75, scl); m4.compose(v.set(w.x, ground(s2, d) + scl * 0.15, w.z), q, sc); im.setMatrixAt(i, m4); im.setColorAt(i, col.setHSL(0.09, 0.06, 0.5 + rnd() * 0.25)); });
+      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; E.scene.add(im); chunk(mid).rocks.push(im); }
+    else if (kind === 'tunnel') {   // a rock arch 3 m high over the path, between the two ridges
+      const a0 = f + ZA + 1, a1 = f + ZB - 1, NS = Math.round((a1 - a0) / 2), NA = 7, P = [], C = [], idx = [];
+      for (let r = 0; r <= NS; r++) { const s2 = a0 + (a1 - a0) * r / NS, dl = dOf(s2), y0 = lineY(s2, dl) - 0.4, end = r === 0 || r === NS;
+        for (let a = 0; a <= NA; a++) { const an = Math.PI * a / NA, R = (end ? 3.5 : 3.15) + 0.4 * hh(r * 3 + a, fi + k), sh = 0.55 + 0.3 * hh(a, r * 7 + fi); wpos(s2 + (end ? (r ? 0.6 : -0.6) : 0), dl + Math.cos(an) * R, w); P.push(w.x, y0 + Math.sin(an) * R * 1.02, w.z); col.setHSL(0.08, 0.07, sh * 0.62); C.push(col.r, col.g, col.b); } }
+      for (let r = 0; r < NS; r++) for (let a = 0; a < NA; a++) { const i0 = r * (NA + 1) + a, i1 = i0 + 1, i2 = i0 + NA + 1, i3 = i2 + 1; idx.push(i0, i2, i1, i1, i2, i3); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, S.vcolMat2); m.castShadow = true; m.receiveShadow = true; m.userData.tunnel = true; E.scene.add(m); chunk(mid).rocks.push(m); S.tunnels.push({ fi, k, a0, a1 }); }
+    else {   // the mud: wet dark puddles all along the path's middle stretch
+      const parts = []; for (let s2 = f + ZA - 1; s2 < f + ZB + 1; s2 += 1.5 + rnd()) { const d = dOf(s2) + (rnd() - 0.5) * 1.2; wpos(s2, d, w); const c = new THREE.CircleGeometry(1, 10); c.rotateX(-Math.PI / 2);
+        parts.push([c, m4.clone().compose(v.set(w.x, surf(s2, d) + 0.04, w.z), q.setFromAxisAngle(Y, rnd() * 6.28), sc.set(0.8 + rnd() * 0.7, 1, 0.5 + rnd() * 0.4)), rnd() < 0.5 ? 0x4a3322 : 0x5a3e28]); }
+      const mud = new THREE.Mesh(bake(parts), mmat); mud.receiveShadow = true; mud.userData.noCast = true; E.scene.add(mud); chunk(mid).rocks.push(mud); } } });
 }
 // (B5) the Tripo start hut behind the riders, the Tripo finish arch with a FINISH banner (Foxino Sports/MTB/models)
 async function makeGates(E) {
@@ -348,7 +370,6 @@ async function makeGates(E) {
   const place = (g, s2, d, width, axis, yaw0) => { const sc = g.scene; sc.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(sc), sz = box.getSize(new THREE.Vector3()), k = width / (axis === 'z' ? sz.z : sz.x), c = box.getCenter(new THREE.Vector3());
     sc.scale.setScalar(k); sc.position.set(-c.x * k, -box.min.y * k, -c.z * k); sc.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; const m = o.material; if (m) { m.envMapIntensity = 0.5; if (m.map) m.map.colorSpace = THREE.SRGBColorSpace; } } });
     const root = new THREE.Group(); root.add(sc); const dl = at(A_.DT, s2) + d; wpos(s2, dl, w); root.position.set(w.x, Math.min(ground(s2, dl), lineY(s2, dl)) - 0.05, w.z); root.rotation.y = MOD_.headAt(s2) + yaw0; E.scene.add(root); chunk(s2).rocks.push(root); return { root, h: sz.y * k }; };
-  try { const g = await L.loadAsync('models/mtb/start-gate.glb?v=1'); place(g, -27.5, 0, 7.2, 'x', Math.PI); g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } }); }   /* (behind the riders: no shadow pass for it) */ catch (e) { console.warn('start hut', e); }
   try { const g = await L.loadAsync('models/mtb/finish-arch.glb?v=1'), A = place(g, FIN, 0, 9.5, 'z', Math.PI / 2);
     const bm = E.bannerMaterial('FINISH', '#7b3fd1'); for (const sd of [1, -1]) { const ban = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 0.82), bm); ban.position.set(sd * 0.24, A.h * 0.835, 0); ban.rotation.y = sd * Math.PI / 2; A.root.add(ban); } }   /* (on both faces of the arch's own blank banner) */ catch (e) { console.warn('finish arch', e); }
 }
@@ -364,9 +385,7 @@ function makeStart(E) {
   // the lift station at the top: a wooden start platform, a hut with a red roof, a little lift pylon with a chair; then the START arch
   const parts = [], w = { x: 0, z: 0 }, s0 = -24, s1 = -3; const dl0 = at(A_.DT, s0);
   for (let s = s0; s < s1; s += 0.5) { const dl = at(A_.DT, s), y = lineY(s, dl); wpos(s, dl, w); parts.push([new THREE.BoxGeometry(5.8, 0.4, 0.46), M4().makeTranslation(w.x, y - 0.17, w.z), WOOD[Math.floor(hh(s, 7) * 3)]]); }
-  const py = new THREE.Vector3(); wpos(-30, dl0 + 7, w); py.set(w.x, ground(-30, dl0 + 7), w.z);
-  const [pg, pm] = tube(py, py.clone().add(new THREE.Vector3(0, 9, 0)), 0.25, 8); parts.push([pg, pm, 0x9aa4b4]);
-  parts.push([new THREE.BoxGeometry(3.2, 0.3, 0.3), M4().makeTranslation(py.x, py.y + 9, py.z), 0x7b3fd1]);
+  void dl0;   /* (2026-12-03: the hut and the lift pylon are gone: a half-circle grandstand of fans stands round the start, see makeCrowds) */
   const mesh = new THREE.Mesh(bake(parts), S.vcolMat); mesh.castShadow = true; mesh.receiveShadow = true; E.scene.add(mesh); chunk(-10).rocks.push(mesh);
   makeArch(E, 3, 'START', '#2f9e5a');
 }
@@ -379,6 +398,66 @@ function makeFinish(E) {
     parts.push([f, M4().makeTranslation(w.x, y + 3.15, w.z), cols[Math.floor(hh(s, sd) * cols.length)]]);
     parts.push([new THREE.BoxGeometry(0.08, 0.9, 0.08), M4().makeTranslation(w.x, y + 0.45, w.z), 0xf2f2f2]); }
   const mesh = new THREE.Mesh(bake(parts), S.vcolMat2); mesh.castShadow = true; E.scene.add(mesh); chunk(FIN).rocks.push(mesh);
+}
+
+// ---------- (2026-12-03, Michal through the Prompt Queue) fans, course tape and sponsor boards ----------
+// "simple spectator fans standing by the trail, very basic and low-poly (a few blocks per person, a bit of colour variety, a light idle bob or
+// wave), behind a course tape line strung between small posts; a few sponsor boards (made-up or Foxino brands only); on the steeper sections
+// black-and-yellow warning tape along the trail edges instead; a half-circle grandstand of cheering fans round the start; a grandstand at the
+// finish". A fan = a body with a raised-arms bar (36 triangles with the head), all fans of a group in two instanced meshes; they bob and wave in
+// the vertex shader (no per-frame work).
+const FAN_COLS = [0xff4d6d, 0xffc23a, 0x36d6e0, 0x7b3fd1, 0x2fbf6a, 0xff8a3d, 0x4d8dff, 0xf06fd0, 0xffffff, 0xe5483a], FAN_SKIN = [0xf2c9a0, 0xd9a273, 0x8a5a3c, 0xf7dcc0, 0xb9793f, 0xff9a3d];
+const SPONSORS = [['FOXINO', '#7b3fd1'], ['FUGIO', '#1d1640'], ["ROB'S BIKES", '#e5483a'], ['GUMMY FISH CO.', '#ff5fa2'], ['FOXINO SPORTS', '#f07d14'], ['PIX PEDALS', '#2f9e5a'], ['HOLLY HOPS', '#3f7fd0'], ['BRUNO HONEY', '#c98a12']];
+function crowdPlan() {   // where the fan sections, the sponsor boards and the warning tape go (decided before the trees are planted, so they keep clear)
+  const off = (s2, m) => forkAt(s2 - m) < 0 && forkAt(s2 + m) < 0 && forkAt(s2) < 0, noJump = (s2, a, b) => !JUMPS.some((j) => s2 > j - a && s2 < j + b);
+  const fans = [], boards = [], steep = []; let lastF = -1e9, lastB = -1e9, nb = 0;
+  for (let s2 = 44; s2 < FIN - 60; s2 += 4) { if (!off(s2, 9) || !noJump(s2, 12, 40) || Math.abs(s2 - SC) < 30 || s2 > BW0 - 16) continue; const g = at(A_.G, s2);
+    if (s2 - lastF > 120 && s2 - lastB > 20) { fans.push(s2); lastF = s2; continue; }
+    if (g < 0.14 && s2 - lastB > 36 && s2 - lastF > 14) { boards.push({ s: s2, sd: nb % 2 ? 1 : -1, i: nb++ }); lastB = s2; } }
+  for (let s2 = 30; s2 < BW0 - 6; s2 += 4) if (at(A_.G, s2 + 2) >= 0.14 && off(s2 + 2, 2) && noJump(s2 + 2, 4, 32) && Math.abs(s2 + 2 - SC) > 12 && !fans.some((f) => Math.abs(f - s2 - 2) < 11)) steep.push(s2);
+  return { fans, boards, steep };
+}
+function makeCrowds(E) {
+  const P2 = S.crowd, w = { x: 0, z: 0 }, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), col = new THREE.Color();
+  const bodyG = bake([[new THREE.BoxGeometry(0.42, 0.62, 0.26), M4().makeTranslation(0, 0.31, 0), 0xffffff], [new THREE.BoxGeometry(0.7, 0.11, 0.11), M4().makeTranslation(0, 0.9, 0), 0xffffff]]), headG = new THREE.BoxGeometry(0.3, 0.3, 0.3); headG.translate(0, 0.79, 0);
+  const fanMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, envMapIntensity: 0.3 }), headMat = new THREE.MeshStandardMaterial({ roughness: 0.8, envMapIntensity: 0.3 });
+  for (const m of [fanMat, headMat]) { m.onBeforeCompile = (sh) => { sh.uniforms.uT = S.uT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>
+    #ifdef USE_INSTANCING
+    { float ph = instanceMatrix[3][0] * 1.7 + instanceMatrix[3][2] * 1.3; transformed.y += abs(sin(uT * 4.6 + ph)) * 0.15 + step(0.84, position.y) * step(position.y, 0.97) * (0.5 + 0.5 * sin(uT * 2.3 + ph * 2.0)) * 0.34; }
+    #endif`); }; m.customProgramCacheKey = () => 'mtbfan'; }
+  // a group of fans from world spots [x, y, z, yaw]
+  const fans = (spots, sKey) => { if (!spots.length) return; const body = new THREE.InstancedMesh(bodyG, fanMat, spots.length), head = new THREE.InstancedMesh(headG, headMat, spots.length);
+    spots.forEach(([x, y, z, yaw], i) => { m4.compose(v.set(x, y, z), q.setFromAxisAngle(Y, yaw), one); body.setMatrixAt(i, m4); head.setMatrixAt(i, m4); body.setColorAt(i, col.setHex(FAN_COLS[Math.floor(hh(x * 3.1, z * 1.7) * FAN_COLS.length)])); head.setColorAt(i, col.setHex(FAN_SKIN[Math.floor(hh(z * 2.3, x * 5.1) * FAN_SKIN.length)])); });
+    for (const im of [body, head]) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; im.userData.noCast = true; E.scene.add(im); chunk(sKey).rocks.push(im); } };
+  const tapeTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 16; const g = c.getContext('2d'); g.fillStyle = '#ffd21f'; g.fillRect(0, 0, 64, 16); g.fillStyle = '#1b1b1f'; for (let k = -1; k < 5; k++) { g.beginPath(); g.moveTo(k * 16, 16); g.lineTo(k * 16 + 8, 16); g.lineTo(k * 16 + 16, 0); g.lineTo(k * 16 + 8, 0); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t; })();
+  const tapeMat = new THREE.MeshStandardMaterial({ map: tapeTex, roughness: 0.6, side: THREE.DoubleSide }), postG = new THREE.BoxGeometry(0.09, 1.0, 0.09);
+  // tape along one side of the trail from sa to sb at e metres from the line: posts every `step`, the tape strip between them (uv: one stripe pair per metre)
+  const tapeRun = (sa, sb, e, step = 3.5) => { const Pp = [], U = [], idx = [], posts = []; let n = 0;
+    for (let s2 = sa; s2 <= sb + 0.01; s2 += step) { const d = at(A_.DT, s2) + e; wpos(s2, d, w); const y = ground(s2, d); posts.push([postG, M4().makeTranslation(w.x, y + 0.5, w.z), 0xe9e4d8]); Pp.push(w.x, y + 0.93, w.z, w.x, y + 0.79, w.z); U.push((s2 - sa) / 1.1, 1, (s2 - sa) / 1.1, 0); if (n) { const a = (n - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } n++; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(idx); g.computeVertexNormals(); const t = new THREE.Mesh(g, tapeMat); t.userData.noCast = true; E.scene.add(t);
+    const pm = new THREE.Mesh(bake(posts), S.vcolMat); pm.userData.noCast = true; E.scene.add(pm); const C = chunk((sa + sb) / 2); C.rocks.push(t, pm); };
+  const facing = (s2, sd) => MOD_.headAt(s2) - sd * Math.PI / 2;   // (a fan on side sd looks across at the trail)
+  // 1. fan sections by the trail: both sides, two rows behind the tape
+  for (const s0 of P2.fans) { const spots = []; for (const sd of [-1, 1]) { tapeRun(s0 - 7, s0 + 7, sd * 3.9); for (let r = 0; r < 2; r++) for (let k = 0; k < 7; k++) { const s2 = s0 - 5.4 + k * 1.8 + r * 0.8 + (hh(k, s0 + r) - 0.5) * 0.5, d = at(A_.DT, s2) + sd * (4.8 + r * 1.0); wpos(s2, d, w); spots.push([w.x, ground(s2, d) + r * 0.12, w.z, facing(s2, sd) + (hh(s2, k) - 0.5) * 0.5]); } } fans(spots, s0); }
+  // 2. sponsor boards on the gentler parts (two posts and a board, turned a little towards the riders coming down)
+  for (const b of P2.boards) { const [text, bg] = SPONSORS[b.i % SPONSORS.length], d = at(A_.DT, b.s) + b.sd * 4.5; wpos(b.s, d, w); const g = new THREE.Group(), y = ground(b.s, d); g.position.set(w.x, y, w.z); g.rotation.y = MOD_.headAt(b.s) + Math.PI + b.sd * 0.55;
+    const bm = E.bannerMaterial(text, bg), board = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.9, 0.08), [S.woodMat2, S.woodMat2, S.woodMat2, S.woodMat2, bm, bm]); board.position.y = 1.25; board.castShadow = true; g.add(board);
+    for (const sx of [-1, 1]) { const pst = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.3, 0.1), S.woodMat2); pst.position.set(sx * 1.2, 0.6, 0); g.add(pst); } E.scene.add(g); chunk(b.s).rocks.push(g); }
+  // 3. black-and-yellow tape along both edges of the steep parts
+  { let a = null, prev = null; const flush = () => { if (a != null && prev - a >= 8) for (const sd of [-1, 1]) for (let c0 = a; c0 < prev; c0 += 40) tapeRun(c0, Math.min(prev, c0 + 40), sd * 3.8, 4); a = null; };
+    for (const s2 of P2.steep) { if (a == null) a = s2; else if (s2 - prev > 4.5) { flush(); a = s2; } prev = s2 + 4; } flush(); }
+  // 4. the start: a half-circle grandstand of three tiers round the back of the start, open where the trail goes out
+  { const sc0 = -17, dc = at(A_.DT, sc0), spots = [], parts = [], TH = [0.45, 0.95, 1.45], A0 = 58 * Math.PI / 180, A1 = 2 * Math.PI - A0;
+    TH.forEach((th, t) => { const r = 9.6 + t * 1.05, n = Math.floor(r * (A1 - A0) / 1.5), NS = 16;
+      for (let k = 0; k < NS; k++) { const a = A0 + (A1 - A0) * (k + 0.5) / NS, s2 = sc0 + Math.cos(a) * r, d = dc + Math.sin(a) * r; wpos(s2, d, w); const gy = ground(s2, d), seg = r * (A1 - A0) / NS + 0.1;
+        parts.push([new THREE.BoxGeometry(seg, th + 0.6, 1.05), M4().compose(new THREE.Vector3(w.x, gy + (th - 0.6) / 2, w.z), new THREE.Quaternion().setFromAxisAngle(Y, MOD_.headAt(sc0) - a + Math.PI), one), WOOD[(k + t) % 3]]); }
+      for (let k = 0; k < n; k++) { const a = A0 + (A1 - A0) * (k + 0.5) / n, s2 = sc0 + Math.cos(a) * r, d = dc + Math.sin(a) * r; wpos(s2, d, w); spots.push([w.x, ground(s2, d) + th, w.z, MOD_.headAt(sc0) - a + Math.PI / 2 + Math.PI]); } });
+    const m = new THREE.Mesh(bake(parts), S.vcolMat); m.receiveShadow = true; m.userData.noCast = true; E.scene.add(m); chunk(sc0).rocks.push(m); fans(spots, sc0); }
+  // 5. the finish: a three-tier grandstand on each side of the line
+  { const spots = [], parts = []; for (const sd of [-1, 1]) for (let t = 0; t < 3; t++) { const e = sd * (8.0 + t * 1.0), th = 0.45 + t * 0.5, sa = FIN - 9.5, sb = FIN + 1.5, sm = (sa + sb) / 2, d = at(A_.DT, sm) + e; wpos(sm, d, w);
+      parts.push([new THREE.BoxGeometry(1.0, th + 0.6, sb - sa), M4().compose(new THREE.Vector3(w.x, ground(sm, d) + (th - 0.6) / 2, w.z), new THREE.Quaternion().setFromAxisAngle(Y, MOD_.headAt(sm)), one), WOOD[t % 3]]);
+      for (let k = 0; k < 10; k++) { const s2 = sa + 0.6 + k * 1.1, d2 = at(A_.DT, s2) + e; wpos(s2, d2, w); spots.push([w.x, ground(sm, d) + th, w.z, facing(s2, sd)]); } }
+    const m = new THREE.Mesh(bake(parts), S.vcolMat); m.receiveShadow = true; m.userData.noCast = true; E.scene.add(m); chunk(FIN - 4).rocks.push(m); fans(spots, FIN - 4); }
 }
 
 // ---------- the creek: water down the channel (it falls over the rock step: the waterfall), mist at its foot ----------
@@ -629,12 +708,16 @@ body.mtb.tabs .blabel span::before{left:12px}body.mtb.tabs .blabel span::after{r
 body.mtb.tabs .blabel:active span{transform:translateY(3px);box-shadow:inset 0 0 0 3px #a8733f,0 0 0 2px #6b4526,0 2px 0 2px #6b4526}
 body.mtb.tabs .blabel.right span{color:#fff;background:linear-gradient(180deg,#7fd66c,#3faa55);box-shadow:inset 0 0 0 3px #2f8a43,0 0 0 2px #1f5a2e,0 5px 0 2px #1f5a2e,0 0 22px rgba(120,255,150,.9)}
 body.mtb.tabs .blabel.on.wrong{opacity:.4}body.mtb.tabs .blabel{position:relative}body.mtb.tabs .blabel.right::after{content:"✓";position:absolute;right:34px;top:50%;transform:translateY(-54%);font:900 28px/1 Nunito,sans-serif;color:#fff;text-shadow:0 2px 0 #1f5a2e}
+#mtbBar{position:fixed;left:calc(10px + var(--safe-l,0px));top:calc(168px + var(--safe-t,0px));z-index:3;width:min(calc(75% - 18px),720px);box-sizing:border-box;display:none;align-items:center;gap:8px;padding:4px 8px 4px 9px;border-radius:99px;background:#6b4526;box-shadow:0 0 0 2px #4a2e17,0 4px 10px rgba(0,0,0,.25);font:400 11px/1 'Lilita One',sans-serif;letter-spacing:1px;color:#fff3d6}
+#mtbBar.on{display:flex}#mtbBar span{flex:1;height:10px;border-radius:99px;background:#3a2413;overflow:hidden}#mtbBar i{display:block;height:100%;border-radius:99px;transition:width .12s linear}
 #mtbMap{position:fixed;right:calc(10px + var(--safe-r,0px));top:calc(62px + var(--safe-t,0px));z-index:3;width:min(calc(25% - 12px),118px);height:92px;box-sizing:border-box;display:none;background:#2f5d3c;border:5px solid #b9824e;border-radius:14px;box-shadow:0 0 0 2px #6b4526,0 5px 0 2px #6b4526,0 12px 18px rgba(0,0,0,.25);overflow:hidden}
 #mtbMap.on{display:block}#mtbMap svg{display:block;width:100%;height:100%}body.mtbpod #mtbMap,body.cine #mtbMap{display:none}
 #mtbMap .me{animation:mtbPulse 1.1s ease-in-out infinite}@keyframes mtbPulse{50%{stroke-width:4.5}}
 body.mtb .mtbPos{right:auto;left:calc(12px + var(--safe-l,0px));top:calc(64px + var(--safe-t,0px))}body.mtb .mtbToast{top:calc(170px + var(--safe-t,0px))}
 @media (min-aspect-ratio:1/1){body.mtb.tabs #labels{flex-direction:row;justify-content:center;gap:14px;bottom:calc(46px + var(--safe-b,0px))}body.mtb.tabs .blabel{width:min(27vw,320px)}#mtbMap{width:118px}}
 @media (prefers-reduced-motion:reduce){#mtbMap .me{animation:none}}`;
+function forkBar(on, u) { let b = document.getElementById('mtbBar'); if (!b) { b = document.createElement('div'); b.id = 'mtbBar'; b.innerHTML = '<b>FORK</b><span><i></i></span>'; document.body.appendChild(b); }
+  b.classList.toggle('on', !!on); if (on) { const i = b.querySelector('i'); i.style.width = `${Math.round(u * 100)}%`; i.style.background = u > 0.5 ? '#3faa55' : u > 0.25 ? '#f5a623' : '#e5483a'; } }
 const MAP_COL = { fox: '#ffcf3a', rob: '#ff5f5f', bear: '#7ac74f', hare: '#6fc3ff' }, MAP_PAL = ['#ff6b8b', '#53d3ff', '#7ee06a', '#c38bff', '#ff9b3d', '#3df0c4', '#ff5f5f', '#9fb4ff', '#f78fe0', '#d8ff6a'];
 // the minimap: the real trail from above (its bends drawn wider than life so they show), the start at the top, the finish flag at the bottom
 function mapBuild() {
@@ -731,12 +814,12 @@ function cutSpots() {
   const sp = [], w = { x: 0, z: 0 };
   const add = (id, s, d, h, sFrom, sTo, opts = {}) => { const dl = at(A_.DT, s) + d; wpos(s, dl, w); const y = Math.max(ground(s, dl), surf(s, dl)) + h; sp.push({ id, x: w.x, y, z: w.z, r: 4.5, from: sFrom, to: sTo, ...opts }); };
   add('meadow', 62, -5.5, 1.5, 34, 66, { name: 'ALPINE MEADOW' });
-  add('forest', 252, 4.8, 1.7, 226, 256);
+  add('forest', SH(222), 4.8, 1.7, SH(222) - 26, SH(222) + 4);
   add('jump1', JUMPS[0] + 10, 7.5, 1.4, JUMPS[0] - 4, JUMPS[0] + 30, { jump: true });
   add('jump3', JUMPS[2] + 10, -7.5, 1.4, JUMPS[2] - 4, JUMPS[2] + 30, { jump: true });
   add('falls', SC + 11, 6.5, 2.2, SC - 24, SC + 7, { dyn: 'falls' });
   /* (2026-12-02: no animals, so no eagle shot) add('eagle', 592, 0, 0, 575, 591, { dyn: 'eagle' }); */
-  add('birch', 672, -5, 1.2, 646, 676);
+  add('birch', SH(672), -5, 1.2, SH(672) - 26, SH(672) + 4);
   add('jump5', JUMPS[4] + 10, 7.5, 1.4, JUMPS[4] - 4, JUMPS[4] + 30, { jump: true });
   add('drop', DROP + 7, 7.5, 0.9, DROP - 16, DROP + 10, { jump: true });
   return sp;
@@ -918,11 +1001,12 @@ export default {
     buildSpine(THREE); S.cutSpots = cutSpots();
     S.keepClear = [];
     { const w = { x: 0, z: 0 }; wpos(-27.5, at(A_.DT, -27.5), w); S.keepClear.push({ x: w.x, z: w.z, r: 7 }); wpos(FIN, at(A_.DT, FIN), w); S.keepClear.push({ x: w.x, z: w.z, r: 6.5 }); wpos(-30, at(A_.DT, -30) + 7, w); S.keepClear.push({ x: w.x, z: w.z, r: 3 }); }
-    { const w = { x: 0, z: 0 }; wpos(FIN + 15, at(A_.DT, FIN + 15), w); S.keepClear.push({ x: w.x, z: w.z, r: 14 }); }   /* (2026-12-03: the podium scene and its grandstands stand here) */
+    { const w = { x: 0, z: 0 }; wpos(FIN + 15, at(A_.DT, FIN + 15), w); S.keepClear.push({ x: w.x, z: w.z, r: 14 }); wpos(FIN - 4, at(A_.DT, FIN - 4), w); S.keepClear.push({ x: w.x, z: w.z, r: 13.5 }); wpos(-17, at(A_.DT, -17), w); S.keepClear.push({ x: w.x, z: w.z, r: 15 });
+      S.crowd = crowdPlan(); for (const s2 of S.crowd.fans) for (const sd of [-1, 1]) { wpos(s2, at(A_.DT, s2) + sd * 5.3, w); S.keepClear.push({ x: w.x, z: w.z, r: 8.2 }); } for (const b of S.crowd.boards) { wpos(b.s, at(A_.DT, b.s) + b.sd * 4.5, w); S.keepClear.push({ x: w.x, z: w.z, r: 2.6 }); } }   /* (2026-12-03: the grandstands, the fan sections and the sponsor boards) */   /* (2026-12-03: the podium scene and its grandstands stand here) */
     prog(10, 'Shaping the mountain…'); makeGround(E);
     prog(30, 'Raking the trail…'); makeRibbons(E);
     prog(45, 'Planting the forest…'); makeNature(E);
-    prog(62, 'Building the bridges…'); deck(E, SC - 7, SC + 7, 2.7, { rails: true, posts: 2.33 }); deck(E, BW0, DROP, 2.3, { rails: false, posts: 3 }); makeJumps(E); makeCreek(E); makeSigns(E); makeForkDress(E); makeStart(E); makeFinish(E); makeDust(E); MOD_ = this; await makeGates(E);
+    prog(62, 'Building the bridges…'); deck(E, SC - 7, SC + 7, 2.7, { rails: true, posts: 2.33 }); deck(E, BW0, DROP, 2.3, { rails: false, posts: 3 }); makeJumps(E); makeCreek(E); makeSigns(E); makeForkDress(E); makeStart(E); makeFinish(E); makeDust(E); MOD_ = this; await makeGates(E); makeCrowds(E);
     // (2026-12-02, Michal: "remove the animal showing from the MTB game") no animals: no Nature Spotting cards, no fork animals, no eagle shot, no Nature
     // Book (makeAnimals, spotCheck and showBook stay in the file, unused; S.animals stays empty so every animal step does nothing)
     prog(70, 'Growing the ferns…'); makeLife(E);
@@ -935,7 +1019,7 @@ export default {
     raceUiBuild(E);
     if (CLS) { const me = document.getElementById('progMe'); if (me) me.style.backgroundImage = `url(ui/mtb/head-${MY_RIDER}.webp)`;
       addEventListener('message', (e) => { if (e.source !== window.parent) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cls) return; if (m.cls === 'go') S.clsGo = true; else if (m.cls === 'pos') { S.clsPos = { p: m.p, n: m.n }; if (Array.isArray(m.d)) S.clsDots = { d: m.d, i: m.i }; } else if (m.cls === 'podium') this.clsPodium(E, m); }); }
-    if (CAST) { S.bike.root.visible = false; S.castX = { pod: S.pod, S, THREE, A_, at, wpos, lineY, ground, surf, forkW, forkAt, FORKS, JUMPS, JNAMES, ZONES, zoneAt, FIN, STOP, DROP, BW0, SC, LANE_W, ROLLERS, TRICKS, TRICK_CLIPS, ONCE, makeRider, RIDER_FILES, cl, sstep, zoneMood, sndTick, lifeTick, M: this }; }
+    if (CAST) { S.bike.root.visible = false; S.castX = { pod: S.pod, S, THREE, A_, at, wpos, lineY, ground, surf, forkW, forkAt, FORKS, JUMPS, JNAMES, ZONES, zoneAt, FIN, STOP, DROP, BW0, SC, LANE_W, FLEN, ZA, ZB, SLOW, LK, inRollers, TRICKS, TRICK_CLIPS, ONCE, makeRider, RIDER_FILES, cl, sstep, zoneMood, sndTick, lifeTick, M: this }; }
     { const k = document.querySelector('#start .kicker'); if (k) k.textContent = 'FOXINO SPORTS'; document.body.classList.add('mtb'); const st = document.createElement('style'); st.textContent = 'body.mtb #startSub,body.mtb #bestLine{display:none}'; document.head.appendChild(st); }   /* (B6: the menu shows only the title, PLAY and the word picker) */
     sndInit(); S.pod = makePodiumMTB({ THREE, at, A_, wpos, ground, lineY, FIN, makeRider, RIDER_FILES, headAt: (s2) => this.headAt(s2) });   /* (2026-12-03: the 3D podium scene: podium-mtb.js) */
     E.groundAt = (x, z) => { const q = toSD(x, z, S.hintS); return Math.max(ground(q.s, q.d), Math.abs(q.d - nearestLine(q.s, q.d)) < 3 ? surf(q.s, q.d) : -1e9); };
@@ -946,31 +1030,51 @@ export default {
     if (!spotEl) { spotEl = document.createElement('div'); spotEl.className = 'mtbSpot'; spotEl.innerHTML = '<b>owl</b><span>The owl sleeps in the day.</span><i>sova</i><em>1 / 8</em>'; document.body.appendChild(spotEl); void spotEl.offsetWidth; }
     try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}   /* (made now, asleep until the first tap) */
     const wake = () => { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} removeEventListener('pointerdown', wake); removeEventListener('keydown', wake); }; addEventListener('pointerdown', wake); addEventListener('keydown', wake);
-    window.MTB = { ac: () => (AC ? AC.state : 'none') + (SND.ok ? '+snd' : ''), S, A: A_, ground, surf, toSD, lineY, wpos, feat, at };
+    // (tests) the clipping scan: along the main line and every fork path, short rays forward at wheel, chest and head height against everything but
+    // the ground, the trail and the riders: what a rider would pass through
+    const clipScan = () => { const rc = new THREE.Raycaster(), hits = {}, skip = new Set(), w1 = { x: 0, z: 0 }, w2 = { x: 0, z: 0 }, o = new THREE.Vector3(), dir = new THREE.Vector3(); rc.far = 1.3;
+      for (const C of S.chunks) if (C) { for (const m of C.ground || []) skip.add(m); for (const m of C.ribbon) skip.add(m); for (const m of C.grass) skip.add(m); } for (const R2 of [S.bike, ...(S.racers || []).map((r) => r.R)]) R2 && R2.root.traverse((x) => skip.add(x));
+      const objs = []; E.scene.traverse((x) => { if ((x.isMesh || x.isInstancedMesh) && !skip.has(x) && !x.isSkinnedMesh && !x.userData.tunnel && x.geometry && x.geometry.attributes.position && x.material && !x.isSprite) objs.push(x); });
+      const vis = objs.map((x) => { let a = x, was = []; while (a) { was.push([a, a.visible]); a.visible = true; a = a.parent; } return was; });
+      const scan = (lane, a, b) => { for (let s2 = a; s2 < b; s2 += 1) { const dOf = (q) => at(A_.DT, q) + (lane < 0 ? 0 : (lane - 1) * LANE_W * forkW(q)); wpos(s2, dOf(s2), w1); wpos(s2 + 1.2, dOf(s2 + 1.2), w2);
+          for (const h of [0.35, 0.95, 1.5]) { o.set(w1.x, lineY(s2, dOf(s2)) + h, w1.z); dir.set(w2.x - w1.x, lineY(s2 + 1.2, dOf(s2 + 1.2)) - lineY(s2, dOf(s2)), w2.z - w1.z).normalize(); rc.set(o, dir);
+            for (const ht of rc.intersectObjects(objs, false)) { const nm = (ht.object.name || ht.object.parent?.name || ht.object.geometry.type) + (ht.object.isInstancedMesh ? '[inst]' : ''), k = `${lane < 0 ? 'main' : 'lane' + lane}@${Math.round(s2)}`; (hits[nm] = hits[nm] || new Set()).add(k); } } } };
+      scan(-1, -12, STOP); FORKS.forEach((f) => { for (let l = 0; l < 3; l++) scan(l, f, f + FLEN); });
+      for (const was of vis) for (const [a, vv] of was) a.visible = vv; return Object.fromEntries(Object.entries(hits).map(([k, v2]) => [k, [...v2].slice(0, 12).join(' ') + (v2.size > 12 ? ` …(${v2.size})` : '')])); };
+    window.MTB = { clipScan, FORKS, JUMPS, FIN, forkW, forkAt, LK, ac: () => (AC ? AC.state : 'none') + (SND.ok ? '+snd' : ''), S, A: A_, ground, surf, toSD, lineY, wpos, feat, at };
     prog(95, 'Ready to ride!');
   },
   reset(E) { Object.assign(S, { phase: 'menu', time: 0, s: -14, v: 0, air: false, vy: 0, lane: 1, crank: 0, sus: 0, susV: 0, cut: null, shotT: 0, zone: 0, fin: false, finT: 0, lean: 0, steer: 0,
       pts: 0, qn: 0, right: 0, asking: false, qMode: null, holdAt: null, freezeAt: null, airFreeze: false, jumpPlan: null, trick: null, hop: false, dropOk: null, wob: 0, boostT: 0, slowT: 0, poseSoft: 0, glow: null, prevKind: 'main' });
-    S.plan = []; S.lodK = 0.45; S.cutsDone = new Set(); S.clock = 0;
-    { const rng = mulb(raceSeed()); S.forkFlow = FORKS.map(() => Math.floor(rng() * 3)); S.forkKinds = S.forkFlow.map((fl) => { const k = [], bad = rng() < 0.5 ? ['rocks', 'mud'] : ['mud', 'rocks'], o = [0, 1, 2].filter((l) => l !== fl); k[fl] = 'flow'; k[o[0]] = bad[0]; k[o[1]] = bad[1]; return k; });
+    S.plan = []; S.lodK = S.warmK || 0.45; S.cutsDone = new Set(); S.clock = 0;   /* (warmK: how much far detail the start view settled on behind the loading screen) */
+    { const rng = mulb(raceSeed()); S.forkFlow = FORKS.map(() => Math.floor(rng() * 3));
       (S.racers || []).forEach((rc) => { const d = rc.def; rc.st = { s: -14, slot: d.slot, v: 0, lane: 1, off: 0, air: false, y: 0, vy: 0, fin: false, finT: 0, fork: -1, kind: 'main', wob: 0, trick: null, prevAhead: null, look: 0,
-        forkLane: FORKS.map((f, fi) => { const fl = S.forkFlow[fi]; if (rng() < d.flow) return fl; const slow = [0, 1, 2].filter((l) => l !== fl); return d.mud ? (S.forkKinds[fi].indexOf('mud')) : slow[Math.floor(rng() * 2)]; }),
+        forkLane: FORKS.map((f, fi) => { const fl = S.forkFlow[fi]; if (rng() < d.flow) return fl; const slow = [0, 1, 2].filter((l) => l !== fl); return d.mud && LK[fi].indexOf('mud') !== fl ? LK[fi].indexOf('mud') : slow[Math.floor(rng() * 2)]; }),
         tricks: JUMPS.map(() => (rng() < d.trick ? Math.floor(rng() * 3) : -1)) }; rc.R.play('idle_start', 0); }); }
     S.raceToast = null; S.lookT = 0; S.spotted = new Set(); S.spot = null; S.look = null; if (spotEl) spotEl.classList.remove('show');
     if (S.animals) for (const id in S.animals) { const A = S.animals[id]; if (A.n.fork != null) A.on = false; } S.y = lineY(S.s, at(A_.DT, S.s)); S.hintS = S.s;
     if (S.signs) S.signs.forEach((row) => row.forEach((sg) => this.paintSign(sg, '?'))); if (S.pod) S.pod.hide();
-    if (S.forkDress) S.forkDress.forEach((row) => row.forEach((d) => { d.rocks.visible = false; d.mud.visible = false; }));
     if (E.slow != null) E.slow = 1; this.place(E, 0); if (E.cine) E.cine(false); E.snapCam(); },
   menu() { S.phase = 'menu'; },
+  // (2026-12-03, Michal: "load everything the start needs while the loading screen is still showing; only leave it when the scene is fully ready; no
+  // pop-in") behind the loading screen: the fonts, then the start view drawn for real until its far detail has settled (shaders compiled, textures
+  // on the graphics card, the triangle guard at rest); at most 3.5 s. A frame that is not shown (a class phone waiting) cannot draw: it goes on at once.
+  async warm(E) {
+    try { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]); } catch (e) { /* no fonts API */ }
+    if (!innerWidth || document.hidden) return; S.lodK = 1;
+    await new Promise((res) => { const t0 = performance.now(), tm = setTimeout(res, 3600); let n = 0, calm = 0, last = -1;
+      const tick = () => { n++; calm = Math.abs(S.lodK - last) < 0.004 ? calm + 1 : 0; last = S.lodK; if ((n > 30 && calm > 14) || performance.now() - t0 > 3500) { clearTimeout(tm); res(); } else requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+    S.warmK = S.lodK;
+  },
   // the teacher's whiteboard (?cast=1): the broadcast (mtbcast.js) takes over the riders, the camera and the screen
-  async cast(E) { const m = await import('./mtbcast.js?v=3'); S.cast = m.default; await S.cast.start(E, S.castX); },
+  async cast(E) { const m = await import('./mtbcast.js?v=4'); S.cast = m.default; await S.cast.start(E, S.castX); },
   async run(E) {
     this.reset(E); S.phase = 'start'; E.snapCam();
     if (CLS) { try { window.parent.postMessage({ cls: 'ready' }, '*'); } catch (e) {} await E.until(() => S.clsGo); }   /* (the class race: every phone starts when the teacher presses START) */
     E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
     E.banner('GO!', 'TAP THE RIGHT WORDS!', 1100); S.phase = 'ride'; S.shotT = 0; E.snapCam();
     // the questions in the order he meets them: 6 forks, 5 jumps, then the big drop
-    const EV = [...FORKS.map((f, i) => ({ s: f - 17, kind: 'fork', i })), ...JUMPS.map((j, i) => ({ s: j - 19, kind: 'jump', i }))].sort((a, b) => a.s - b.s);
+    const EV = [...FORKS.map((f, i) => ({ s: f - 33, kind: 'fork', i })), ...JUMPS.map((j, i) => ({ s: j - 19, kind: 'jump', i }))].sort((a, b) => a.s - b.s);
     for (const ev of EV) { await E.until(() => S.s >= ev.s); if (ev.kind === 'fork') await this.askFork(E, ev.i); else await this.askJump(E, ev.i); }
     await E.until(() => S.air && S.flight === 'drop'); await this.askDrop(E);
     await E.until(() => S.fin);
@@ -987,24 +1091,26 @@ export default {
   feedback(E, r) { const at = S.bike.root.position.clone().add(new THREE.Vector3(0, 1.7, 0)); if (r.skipped) return; E.juice(r, at); if (!r.ok) { try { navigator.vibrate && navigator.vibrate([40, 40, 60]); } catch (e) {} } this.score(E, r); E.send({ p: cl(S.s / FIN, 0, 1), v: `${S.pts}` }); },
   paintSign(sg, text) { const m = sg.board.material[4]; const old = m.map; m.map = signTex(text); m.emissive = m.emissive || new THREE.Color(); m.emissive.setHex(0x000000); m.emissiveMap = null; m.needsUpdate = true; if (old) old.dispose(); },
   endCut(E) { if (S.cut) { S.cut = null; E.cine(false); E.snapCam(); } },
-    // a fork: he rolls to the split and waits; the words on the three signs (the right one on a random lane); the pick takes that lane
+  // (2026-12-03, Michal: "the rider keeps riding towards the fork while the question is up, with a clear countdown or approach bar... if the player
+  // hasn't answered by the fork, the rider automatically takes a wrong (slow) path; keep the time fair for kids") a fork: the question comes 33 m
+  // before the split and he rides on towards it in slow motion (about 14 s); the bar under the question shrinks with the way left; the three words
+  // are on the paths' signs too. The answer picks the path at once (an early answer rides the rest of the way at full speed).
   async askFork(E, i) {
-    const f = FORKS[i]; S.asking = true; S.qMode = { kind: 'fork', i, t: 0 }; S.lodK = Math.min(S.lodK, 0.45);   /* (a new shot: start it with the far detail pulled in) */ S.holdAt = f - 1.6; this.endCut(E); let plan = null;
-    const mk = (q) => { const right = S.forkFlow[i], kinds = S.forkKinds[i], others = [0, 1, 2].filter((l) => l !== right).sort(() => Math.random() - 0.5), laneOf = [];
+    const f = FORKS[i], A0 = S.s; S.asking = true; S.qMode = { kind: 'fork', i, t: 0 }; this.endCut(E); let plan = null, late = false;
+    const mk = (q) => { const right = S.forkFlow[i], others = [0, 1, 2].filter((l) => l !== right).sort(() => Math.random() - 0.5), laneOf = [];
       if (q) { let o = 0; q.words.forEach((w, k) => { laneOf[k] = k === q.correct ? right : others[o++]; }); q.words.forEach((w, k) => this.paintSign(S.signs[i][laneOf[k]], w.text)); } else laneOf.push(0, 1, 2);
-      return { laneOf, right, kinds }; };
-    const r = await E.ask({ tabs: 1, who: `FORK ${i + 1} OF ${FORKS.length}`, num: `${++S.qn}/12`, note: 'Tap the sign with the right word', size: 1.5, slow: 1, onQ: (q) => { plan = mk(q); showCard(); },
-      anchors(out) { for (let k = 0; k < 3; k++) { const b = S.signs[i][plan ? plan.laneOf[k] ?? k : k].board; b.getWorldPosition(out[k]); out[k].y += 0.8; } fitBubbles(E, this, out); } });
-    if (!plan) plan = mk(null); S.plan[i] = plan;
-    const lane = r.skipped || r.k == null ? plan.right : plan.laneOf[r.k]; S.lane = lane;
-    S.forkDress[i].forEach((d, k) => { d.rocks.visible = plan.kinds[k] === 'rocks'; d.mud.visible = plan.kinds[k] === 'mud'; });
-    placeForkAnimal(i, lane, lane === plan.right);
-    this.feedback(E, r);
-    const sg = S.signs[i][plan.right]; sg.board.material[4].emissive.setHex(0x3cff8a); sg.board.material[4].emissiveMap = sg.board.material[4].map; sg.board.material[4].needsUpdate = true; S.glow = { m: sg.board.material[4], t: r.ok ? 1.2 : 3.2 };
-    if (r.ok) { S.v = Math.max(S.v, 6.5); S.boostT = 1.8; whoosh(0.55); const p = S.bike.root.position; for (let k = 0; k < 3; k++) S.dust.emit(new THREE.Vector3(p.x, p.y + 0.6, p.z), 10, 0, 1.2, 0, 2.2, 0.09, 1); }
-    else { S.v = Math.max(S.v, 3.5); E.pop(plan.kinds[lane] === 'mud' ? 'MUDDY!' : 'BUMPY!', S.bike.root.position.clone().add(new THREE.Vector3(0, 2.4, 0)), 'bad'); }
-    if (!r.ok) await E.until(() => !document.body.classList.contains('asking'));   // (a wrong pick: he waits while the right word shows on its glowing sign)
-    S.holdAt = null; S.asking = false; await E.wait(r.ok ? 0.5 : 0.9); S.qMode = null;
+      return { laneOf, right }; };
+    forkBar(true, 1);
+    E.until(() => { if (!S.asking || !S.qMode || S.qMode.kind !== 'fork' || S.qMode.i !== i || late) return true; forkBar(true, cl((f - 1 - S.s) / Math.max(1, f - 1 - A0), 0, 1)); if (S.s >= f - 1 && document.body.classList.contains('asking') && !document.querySelector('.blabel.off')) { late = true; E.cancelAsk(); return true; } return false; });
+    const r = await E.ask({ tabs: 1, who: `FORK ${i + 1} OF ${FORKS.length}`, num: `${++S.qn}/12`, note: 'Pick the right word before the fork', slow: 0.25, onQ: (q) => { plan = mk(q); showCard(); } });
+    forkBar(false, 0); if (!plan) plan = mk(null); S.plan[i] = plan;
+    const lane = late ? [0, 1, 2].filter((l) => l !== plan.right)[Math.floor(Math.random() * 2)] : r.skipped || r.k == null ? plan.right : plan.laneOf[r.k]; S.lane = lane;
+    const at3 = S.bike.root.position.clone().add(new THREE.Vector3(0, 2.4, 0));
+    if (late) { E.combo = 0; E.pop('TOO SLOW!', at3, 'bad'); try { navigator.vibrate && navigator.vibrate([40, 40, 60]); } catch (e) {} } else this.feedback(E, r);
+    const sg = S.signs[i][plan.right]; sg.board.material[4].emissive.setHex(0x3cff8a); sg.board.material[4].emissiveMap = sg.board.material[4].map; sg.board.material[4].needsUpdate = true; S.glow = { m: sg.board.material[4], t: r.ok ? 1.6 : 3.4 };
+    if (r.ok && !late) { S.boostT = 1.8; whoosh(0.55); const p = S.bike.root.position; for (let k = 0; k < 3; k++) S.dust.emit(new THREE.Vector3(p.x, p.y + 0.6, p.z), 10, 0, 1.2, 0, 2.2, 0.09, 1); }
+    if (!r.ok && !late) await E.until(() => !document.body.classList.contains('asking'));   // (a wrong pick: the right word shows while he rides on)
+    S.asking = false; S.qMode = null; E.slow = 1;
   },
   // a jump: the question on the run-in, in slow motion that waits (he holds just before the lip)
   // (2026-12-02, Michal: "make it ask you the question once you jump, not before") he takes off as usual; at the top of the flight he hangs there
@@ -1053,17 +1159,19 @@ export default {
     if (!S.bike) return; if (CAST) { S.uT.value = E.T; if (S.cast) S.cast.update(E, dt, rdt); return; } const bk = S.bike, t = E.T; S.uT.value = t; let grade0 = 0;
     // riding: the speed from the slope (faster on steep parts, pedalling on the flats); the lane's surface slows him (rocks, mud)
     if (S.phase === 'ride' || S.phase === 'done') {
-      if (S.phase === 'ride' && !S.asking) S.time += dt;
-      const fi = forkAt(S.s), plan = fi >= 0 ? S.plan[fi] : null;
-      const kind = plan && forkW(S.s) > 0.6 ? plan.kinds[S.lane] : 'main'; S.laneKind = kind;
-      if (kind !== S.prevKind && (kind === 'rocks' || kind === 'mud')) { S.wob = 1.6; bk.play('wobble', 0.15); snd(kind === 'mud' ? 'squelch' : 'rattle', 0.8); } S.prevKind = kind;
+      const forkQ = !!(S.asking && S.qMode && S.qMode.kind === 'fork');   /* (a fork's question: everybody rides on in the same slow motion, the clock too) */
+      if (S.phase === 'ride' && (!S.asking || forkQ)) S.time += dt;
+      const fi = forkAt(S.s), plan = fi >= 0 ? S.plan[fi] : null, fx = fi >= 0 ? S.s - FORKS[fi] : -1, inZ = fx > ZA && fx < ZB, path = inZ ? LK[fi][S.lane] : '';
+      const slowL = !!(inZ && plan && S.lane !== plan.right), kind = inZ ? path + (slowL ? '' : '+') : 'main'; S.laneKind = slowL ? (path === 'hill' ? 'rocks' : path) : 'main'; S.pathKind = path;   /* (the path he is on, and whether it is a wrong one: slow) */
+      if (kind !== S.prevKind && inZ) { if (slowL) { S.wob = 1.6; bk.play(path === 'tunnel' ? 'tuck' : 'wobble', 0.15); snd(path === 'mud' ? 'squelch' : 'rattle', 0.8); E.pop(path === 'mud' ? 'STUCK IN THE MUD!' : path === 'tunnel' ? 'DUCK!' : 'ROCKY!', bk.root.position.clone().add(new THREE.Vector3(0, 2.3, 0)), 'bad'); }
+        else { snd('whoosh', 0.4); if (path === 'tunnel') bk.play('tuck', 0.2); } } S.prevKind = kind;
       S.boostT = Math.max(0, S.boostT - dt); S.wob = Math.max(0, S.wob - dt);
       const g = -(this.rideY(S.s + 1.5) - this.rideY(S.s - 1.5)) / 3 - feat(S.s + 1.5) / 3 + feat(S.s - 1.5) / 3, grade = cl(at(A_.G, S.s) * 0.7 + g * 0.3, -0.1, 0.25);
-      let vt = cl(8.0 + 36 * grade, 7.4, 15) * (kind === 'rocks' ? 0.62 : kind === 'mud' ? 0.58 : 1);
-      if (S.boostT > 0 && kind !== 'rocks' && kind !== 'mud') vt += 4;
+      let vt = cl(8.0 + 36 * grade, 7.4, 15) * (slowL ? SLOW : 1);
+      if (S.boostT > 0 && !slowL) vt += 4;
+      if (forkQ) vt = Math.min(vt, 9);
       if (S.phase === 'done') vt = S.s > STOP - 4 ? 0 : Math.max(0, (STOP - S.s) * 0.5);
       if (!S.air) S.v += (vt - S.v) * (1 - Math.exp(-(vt < S.v ? 1.1 : S.boostT > 0 ? 2.2 : 0.7) * dt));
-      if (S.holdAt != null && !S.air) { const room = Math.max(0, S.holdAt - S.s); S.v = Math.min(S.v, Math.sqrt(2 * 4.5 * room)); }   // (a fork: he rolls to the split and waits there)
       const frozen = (S.freezeAt != null && S.s >= S.freezeAt) || (S.air && S.airFreeze && S.vy <= 0);   // (a jump's run-in and the drop's top: held until the answer)
       // advance along the spine: the line is longer than the spine where it wiggles
       const w1 = { x: 0, z: 0 }, w2 = { x: 0, z: 0 }; wpos(S.s, this.lineD(S.s), w1); wpos(S.s + 0.5, this.lineD(S.s + 0.5), w2); const stretch = Math.max(0.5, Math.hypot(w2.x - w1.x, w2.z - w1.z) / 0.5);
@@ -1095,8 +1203,8 @@ export default {
       const pedal = !S.air && (grade < 0.085 || S.v < vt - 0.6) && S.v > 0.3; grade0 = grade; S.pedalOn = pedal;
       if (pedal) S.crank += (S.v / bk.wr) / 2.4 * dt; else { const tgt = Math.round(S.crank / Math.PI) * Math.PI; S.crank += (tgt - S.crank) * (1 - Math.exp(-5 * dt)); }
       // the rock garden rattles him; the mud throws up brown spray
-      if (!S.air && kind === 'rocks') { S.susV += (Math.random() - 0.5) * 18 * dt * S.v; if (Math.random() < dt * 6) S.dust.emit(bk.root.position.clone().setY(gy + 0.1), 3, 0, 1, 0, 1.2, 0.1); }
-      if (!S.air && kind === 'mud' && Math.random() < dt * 14) { const p = bk.root.position; S.dust.emit(new THREE.Vector3(p.x, gy + 0.15, p.z), 3, 0, 2.2, 0, 1.4, 0.09); }
+      if (!S.air && slowL && path === 'hill') { S.susV += (Math.random() - 0.5) * 18 * dt * S.v; if (Math.random() < dt * 6) S.dust.emit(bk.root.position.clone().setY(gy + 0.1), 3, 0, 1, 0, 1.2, 0.1); }
+      if (!S.air && path === 'mud' && Math.random() < dt * (slowL ? 22 : 9)) { const p = bk.root.position; S.dust.emit(new THREE.Vector3(p.x, gy + 0.15, p.z), 3, 0, 2.2, 0, 1.4, 0.09); }
       if (!S.air && kind === 'main' && S.v > 9 && Math.random() < dt * 5) { const p = bk.root.position; S.dust.emit(new THREE.Vector3(p.x - Math.sin(S.yaw) * 0.5, gy + 0.05, p.z - Math.cos(S.yaw) * 0.5), 1, 0, 0.4, 0, 0.5, 0.12); }
     } else { S.v = 0; const tgt = 0; S.crank += (tgt - S.crank) * (1 - Math.exp(-5 * rdt)); S.y = this.rideY(S.s); }
     if (S.slowT > 0) { S.slowT -= rdt; if (S.slowT <= 0 && !S.asking) E.slow = 1; }
@@ -1127,7 +1235,7 @@ export default {
     if (S.phase === 'menu' || S.phase === 'start') { if (R2.cur !== 'idle_start') R2.play('idle_start', 0.3); return; }
     if (S.fin && S.v < 2) { if (R2.cur !== 'cheer') R2.play('cheer', 0.3); return; }
     if (S.air || R2.busy()) return;
-    const inRoll = ROLLERS.some(([a, b]) => S.s > a && S.s < b), lean = Math.abs(S.lean), cur = R2.cur;
+    const inRoll = inRollers(S.s), lean = Math.abs(S.lean), cur = R2.cur;
     let want = 'stand';
     if (S.pedalOn && S.v > 0.5) want = 'pedal';
     else if (inRoll || lean > (cur === 'pump' ? 0.2 : 0.28)) want = 'pump';
@@ -1160,7 +1268,7 @@ export default {
   // rides as Holly, placed from their own phone's state.
   raceTick(E, dt, rdt) {
     if (CLS) { this.raceUi(E, rdt); return; }
-    if (!S.racers || !S.racers.length) return; if (S.phase === 'podium') { for (const rc of S.racers) rc.R.mixer.update(dt); return; } const hold = S.asking, P = S.bike.root.position, w = { x: 0, z: 0 }, w2 = { x: 0, z: 0 };
+    if (!S.racers || !S.racers.length) return; if (S.phase === 'podium') { for (const rc of S.racers) rc.R.mixer.update(dt); return; } const hold = S.asking && !(S.qMode && S.qMode.kind === 'fork'), P = S.bike.root.position, w = { x: 0, z: 0 }, w2 = { x: 0, z: 0 };
     if ((S.phase === 'ride' || S.phase === 'done') && !hold) S.clock += dt;
     let nearest = null, nd = 1e9;
     for (const rc of S.racers) { const st = rc.st, R2 = rc.R, def = rc.def;
@@ -1168,9 +1276,9 @@ export default {
       else if (S.phase === 'ride' || S.phase === 'done') {
         if (!hold) {
           const fi = forkAt(st.s); if (fi >= 0 && st.fork !== fi && st.s - FORKS[fi] < 2) { st.fork = fi; st.lane = st.forkLane[fi]; }
-          const kind = fi >= 0 && forkW(st.s) > 0.6 ? S.forkKinds[fi][st.lane] : 'main'; if (kind !== st.kind && (kind === 'rocks' || kind === 'mud')) { st.wob = 1.5; R2.play('wobble', 0.15); } st.kind = kind; st.wob = Math.max(0, st.wob - dt);
+          const fx2 = fi >= 0 ? st.s - FORKS[fi] : -1, slow2 = fx2 > ZA && fx2 < ZB && st.lane !== S.forkFlow[fi], kind = slow2 ? LK[fi][st.lane] : 'main'; if (kind !== st.kind && slow2) { st.wob = 1.5; R2.play(kind === 'tunnel' ? 'tuck' : 'wobble', 0.15); } st.kind = kind; st.wob = Math.max(0, st.wob - dt);
           const sl = -(this.rideYFor(st, st.s + 1.5) - this.rideYFor(st, st.s - 1.5)) / 3 - feat(st.s + 1.5) / 3 + feat(st.s - 1.5) / 3, g = cl(at(A_.G, st.s) * 0.7 + sl * 0.3, -0.1, 0.25);
-          let vt = def.pace(cl(8.0 + 36 * g, 7.4, 15), g) * (kind === 'rocks' ? 0.62 : kind === 'mud' ? 0.58 : 1); st.g = g;
+          let vt = def.pace(cl(8.0 + 36 * g, 7.4, 15), g) * (slow2 ? SLOW : 1); st.g = g;
           if (st.fin) vt = Math.max(0, (STOP - 5 - rc.i * 2.5 - st.s) * 0.5);
           if (!st.air) st.v += (vt - st.v) * (1 - Math.exp(-(vt < st.v ? 1.1 : 0.7) * dt));
           this.lineFor(st, st.s, w); this.lineFor(st, st.s + 0.5, w2); const stretch = Math.max(0.5, Math.hypot(w2.x - w.x, w2.z - w.z) / 0.5), s0 = st.s; st.s += st.v * dt / stretch;
@@ -1184,7 +1292,7 @@ export default {
           // passing: a soft step sideways when someone is close beside (never through each other)
           let want = 0; for (const o of S.racers.concat([{ me: true }])) { if (o === rc) continue; const os = o.me ? S.s : o.st.s, od = o.me ? this.lineD(S.s) : this.dFor(o.st, o.st.s); if (Math.abs(os - st.s) < 3.2 && Math.abs(od - this.dFor(st, st.s) + st.off) < 1.1) want = (this.dFor(st, st.s) - st.off >= od ? 1 : -1) * 1.05; } st.off += (want - st.off) * (1 - Math.exp(-2.5 * dt));
           // the clip: one-shots play out; otherwise pedal / pump / tuck / stand (hysteresis, 0.3 s hold)
-          if (!st.air && !R2.busy()) { const cur = R2.cur, inRoll = ROLLERS.some(([a2, b2]) => st.s > a2 && st.s < b2); let wantC = 'stand';
+          if (!st.air && !R2.busy()) { const cur = R2.cur, inRoll = inRollers(st.s); let wantC = 'stand';
             if (st.fin && st.v < 1.5) wantC = 'stand'; else if (g < 0.085 || st.v < vt - 0.6) wantC = 'pedal'; else if (inRoll) wantC = 'pump'; else if (g > (cur === 'tuck' ? 0.1 : 0.125) && st.v > 11) wantC = 'tuck';
             if (wantC === 'pedal' && R2.acts.pedal) R2.acts.pedal.timeScale = cl((st.v / R2.wr) / (2 * Math.PI) / 2.4 * 0.8, 0.3, 2.2);
             R2.curT += dt; if (wantC !== cur && (R2.curT > 0.3 || ONCE.has(cur))) R2.play(wantC, 0.2, wantC === 'pedal' ? R2.acts.pedal.timeScale : 1); }
@@ -1269,7 +1377,7 @@ export default {
       // the director's cuts (one each, fixed trackside cameras); the rest of the time the close chase camera
       if (!S.cut && S.phase === 'ride' && !test && !S.asking && !S.qMode) for (const c of S.cutSpots) if (!S.cutsDone.has(c.id) && S.s >= c.from && S.s < c.from + 6 && !(c.dyn !== 'eagle' && S.racers && S.racers.filter((rc) => Math.abs(rc.st.s - S.s) < 25).length >= 2)) {   /* (B8: no trackside shot at all while 2+ rivals are near him: the whole pack in one frame breaks 100k) */   /* (B6: no side shot of a jump when the pack is bunched round him: four riders in one frame would break the 100k budget) */ S.cut = c; S.cutsDone.add(c.id); E.snapCam(); E.cine(true); S.lodK = Math.min(S.lodK, 0.18); S.lodSnap = true; break; }
       if (S.cut && (S.s > S.cut.to || (S.cut.jump && !S.air && S.s > S.cut.to - 18 && S.s > S.cut.from + 22))) { S.cut = null; E.snapCam(); E.cine(false); S.lodK = Math.min(S.lodK, 0.3); S.lodSnap = true; }
-      if (S.qMode && S.qMode.kind === 'fork') { const f = FORKS[S.qMode.i], w = { x: 0, z: 0 }, pr2 = innerWidth < innerHeight, a = f - (pr2 ? 7.5 : 6.5), b = f + 10; wpos(a, at(A_.DT, a) + 1.2, w); pos = new THREE.Vector3(w.x, lineY(a, at(A_.DT, a)) + (pr2 ? 2.9 : 2.4), w.z); wpos(b, at(A_.DT, b) + 1.75, w); look = new THREE.Vector3(w.x, lineY(b, at(A_.DT, b)) + (pr2 ? -0.7 : 1.2), w.z); k = 3.2; fov = pr2 ? 68 : 60; }   /* (2026-12-03: a phone looks a little lower: he and the signs sit above the answer boards) */
+      if (S.qMode && S.qMode.kind === 'forkcam') { const f = FORKS[S.qMode.i], w = { x: 0, z: 0 }, pr2 = innerWidth < innerHeight, a = f - (pr2 ? 7.5 : 6.5), b = f + 10; wpos(a, at(A_.DT, a) + 1.2, w); pos = new THREE.Vector3(w.x, lineY(a, at(A_.DT, a)) + (pr2 ? 2.9 : 2.4), w.z); wpos(b, at(A_.DT, b) + 1.75, w); look = new THREE.Vector3(w.x, lineY(b, at(A_.DT, b)) + (pr2 ? -0.7 : 1.2), w.z); k = 3.2; fov = pr2 ? 68 : 60; }   /* (2026-12-03: a phone looks a little lower: he and the signs sit above the answer boards) */
       else if (S.qMode && S.qMode.kind === 'drop') { const rt = new THREE.Vector3(fw.z, 0, -fw.x); pos = P.clone().addScaledVector(rt, -4.6).addScaledVector(fw, 3.2).add(new THREE.Vector3(0, 0.6, 0)); look = P.clone().add(new THREE.Vector3(0, 1.0, 0)).addScaledVector(fw, 0.6); k = 3; fov = pr ? 62 : 54; }
       else if (S.cut && S.cut.dyn === 'eagle' && S.animals && S.animals.eagle) { const eg = S.animals.eagle.root, a = S.uT.value * 0.22 + S.animals.eagle.ph, dir = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));   /* (B6: following the eagle over the valley) */
         pos = eg.position.clone().addScaledVector(dir, -7.5).add(new THREE.Vector3(0, 2.6, 0)); look = eg.position.clone().addScaledVector(dir, 3); k = 12; fov = 50; }
@@ -1286,7 +1394,7 @@ export default {
       else if (m === 'high') { pos = P.clone().addScaledVector(fw, -14).add(new THREE.Vector3(0, 9, 0)); look = P.clone().addScaledVector(fw, 6); k = 40; fov = 60; } }
     // (line of sight) the camera rises over any hump of ground between it and Foxino; it never goes through a fork's sign
     if (!test && S.phase !== 'menu' && E.groundAt) { const tgt = P.clone().add(new THREE.Vector3(0, 0.9, 0)); let up = 0; for (const u of [0.2, 0.4, 0.6, 0.8]) { const x = pos.x + (tgt.x - pos.x) * u, z = pos.z + (tgt.z - pos.z) * u, y = pos.y + (tgt.y - pos.y) * u, g = E.groundAt(x, z); if (g + 0.45 > y) up = Math.max(up, (g + 0.45 - y) / (1 - u)); } pos.y += Math.min(3, up); }
-    if (S.signs) { const c = E.camera.position; S.signs.forEach((row, fi) => { const gone = S.phase !== 'menu' && S.s > FORKS[fi] + 3; for (const sg of row) { const dx = sg.g.position.x - c.x, dz = sg.g.position.z - c.z; sg.g.visible = !gone && dx * dx + dz * dz > 30; } }); }   /* (a fork's signs go once he has ridden past the split: the chase camera never runs into them) */
+    if (S.signs) { const c = E.camera.position; S.signs.forEach((row, fi) => { const gone = S.phase !== 'menu' && S.s > FORKS[fi] + FSPLIT + 8; for (const sg of row) { const dx = sg.g.position.x - c.x, dz = sg.g.position.z - c.z; sg.g.visible = !gone && dx * dx + dz * dz > 30; } }); }   /* (a fork's signs go once he has ridden past the split: the chase camera never runs into them) */
     if (S.lodSnap) { S.lodSnap = false; this.lod(E, pos); }   /* (B6: a cut's first frame already drawn with the right detail for where the camera lands) */
     E.cam(pos, look, k, fov); E.focusAt = P; E.focus = P.distanceTo(E.camera.position);
   },

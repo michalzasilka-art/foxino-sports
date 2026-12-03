@@ -720,7 +720,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 137, skijump: 16, sled: 3, biathlon: 3, paddling: 46, mtb: 22 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 137, skijump: 17, sled: 3, biathlon: 3, paddling: 46, mtb: 23 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};
@@ -738,7 +738,9 @@ $('muteBtn').classList.toggle('muted', isMuted());
     bar(100, 'Ready!');
   } catch (e) { console.error(e); $('loadTxt').textContent = 'Could not load: ' + e.message; return; }
   requestAnimationFrame((t) => { last = t; frame(t); });
-  setTimeout(() => $('loading').classList.add('gone'), 250);
+  // (2026-12-03, Prompt Queue: "only leave the loading screen when the scene is fully ready, then fade smoothly into the game") a sport may ask for more
+  // time behind the loading screen (MOD.warm: its first frames drawn, its far detail settled); the others leave it after a quarter second as before
+  if (MOD.warm) { try { await MOD.warm(E); } catch (e) { console.warn('warm', e); } $('loading').classList.add('gone'); } else setTimeout(() => $('loading').classList.add('gone'), 250);
   renderStart();
   window.SNOW = E;
   if (CAST && MOD.cast) { $('hud').classList.add('hidden'); $('leaveBtn').style.display = 'none'; $('muteBtn').style.display = 'none'; E.running = true; MOD.cast(E); }

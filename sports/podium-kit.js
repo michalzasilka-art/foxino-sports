@@ -33,14 +33,15 @@ function laurel(g, cx, cy, r, side, col) {   // a little laurel branch beside th
 
 // ---------- the podium ----------
 // opts: colors (1st, 2nd, 3rd: the block paint), heights, w (block width), d (depth), look: 'planks' | 'ice' | 'plain', numCol (the numbers'
-// colours), laurel (on the 1st). The blocks face +z. Returns { group, tops: [Vector3 x3] (where each place stands, 1st first), blocks }.
-export function podiumSteps({ colors = [0x7b3fd1, 0x3f7fe0, 0xff8a2a], heights = [1.25, 0.9, 0.66], w = 1.6, d = 1.4, gap = 0.04, look = 'planks', numCol = ['#ffd23f', '#eef2fa', '#e7a15e'], laurelOn = true } = {}) {
+// colours), laurel (on the 1st), deco(g, W, H, i): draws more on a block front first (stripes, a logo). The blocks face +z. Returns { group, tops: [Vector3 x3] (where each place stands, 1st first), blocks }.
+export function podiumSteps({ colors = [0x7b3fd1, 0x3f7fe0, 0xff8a2a], heights = [1.25, 0.9, 0.66], w = 1.6, d = 1.4, gap = 0.04, look = 'planks', numCol = ['#ffd23f', '#eef2fa', '#e7a15e'], laurelOn = true, deco = null } = {}) {
   const group = new THREE.Group(), tops = [], blocks = []; const X = [0, -(w + gap), w + gap];
   for (let i = 0; i < 3; i++) {
     const h = heights[i], base = colors[i], css = hexCss(base);
     const side = canvasTex(256, 256, (g, W, H) => { if (look === 'ice') { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#f4fbff'); gr.addColorStop(1, css); g.fillStyle = gr; g.fillRect(0, 0, W, H); } else if (look === 'plain') { g.fillStyle = css; g.fillRect(0, 0, W, H); } else planks(g, W, H, base, 4); });
     const front = canvasTex(512, Math.max(256, Math.round(512 * h / w)), (g, W, H) => {
       if (look === 'ice') { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#f4fbff'); gr.addColorStop(1, css); g.fillStyle = gr; g.fillRect(0, 0, W, H); } else if (look === 'plain') { g.fillStyle = css; g.fillRect(0, 0, W, H); } else planks(g, W, H, base, 5);
+      if (deco) deco(g, W, H, i);
       const fs = Math.min(W * 0.46, H * 0.62), cy = H * 0.52; g.font = `400 ${fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = fs * 0.12; g.strokeStyle = 'rgba(30,16,60,.55)'; g.lineJoin = 'round'; g.strokeText(String(i + 1), W / 2, cy + fs * 0.04);
       g.fillStyle = numCol[i]; g.fillText(String(i + 1), W / 2, cy); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillText(String(i + 1), W / 2 - fs * 0.025, cy - fs * 0.03);

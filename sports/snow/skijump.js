@@ -1,5 +1,6 @@
 import { sponsorTex } from './sponsors.js?v=1';
 import { isMuted } from '/penalty/sound.js';
+import { skijumpPodium, holdPodium, preloadCast, castField } from './podium-skijump.js?v=1';   // (2026-12-03: the 3D podium after the two jumps)
 // SKI JUMP: two jumps from a big hill at golden hour. On the in-run three questions (right = more speed), one at the
 // take-off (right = a perfect pop) and one in the air (right = he glides further). The two distances add up; the friend's and
 // your best distance show as lines on the hill. Longest total wins.
@@ -333,11 +334,12 @@ export default {
       grp.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } }); E.scene.add(grp);
       const lp = []; for (let i = 0; i <= 10; i++) lp.push(arcC.getPoint(i / 10).add(V(0, 0.2, 0.18))); X.lights(lp, { sag: 0.0, per: 3, size: 0.09, glow: 1.0 });}
   },
-  reset(E) { if (JM) JM.classList.remove('on', 'done'); Object.assign(S, { phase: 'menu', s: 0, v: 0, jump: 0, dist: [], asking: '', fl: null }); E.snapCam(); try { const b = JSON.parse(localStorage.getItem('snow-jump-best1') || 'null'); if (b) S.lines.best.set(b); } catch (e) {} },
+  reset(E) { if (S.pod) { S.pod.dispose(); S.pod = null; } if (JM) JM.classList.remove('on', 'done'); Object.assign(S, { phase: 'menu', s: 0, v: 0, jump: 0, dist: [], asking: '', fl: null }); E.snapCam(); try { const b = JSON.parse(localStorage.getItem('snow-jump-best1') || 'null'); if (b) S.lines.best.set(b); } catch (e) {} },
   menu() { S.phase = 'menu'; },
   async run(E) {
     this.reset(E);
     for (let j = 0; j < 2; j++) {
+      if (j === 1) preloadCast(E);   // (the podium's cast: fetched while the second jump runs)
       S.jump = j; S.phase = 'bar'; S.s = 0; S.v = 0; S.bonus = 0; S.takeoff = false; S.glide = 0; S.fl = null; E.snapCam();
       // (2026-11-25, the user: "make there no intro just normal start answering make sure there is nothing in the way from the start") no JUMP 1 / GO!
       // banners and no waiting: the first question comes at once (the question card says which jump it is)
@@ -380,6 +382,18 @@ export default {
     E.cine(true); E.banner(`${total.toFixed(1)} m`, 'TWO JUMPS', 1800); await E.wait(2.2); E.cine(false);
     E.finish({ score: total, shown: total.toFixed(1), unit: 'metres', better: 'high', line: `${S.dist[0].toFixed(1)} m + ${S.dist[1].toFixed(1)} m` });
   },
+  // (2026-12-03, Prompt Queue podium card) after the two jumps: a podium at the bottom of the outrun, looking back up the hill (podium-skijump.js);
+  // the engine calls this from E.finish. You and a friend stand as your own skiers, the day's field are the winter cast, in order of their totals
+  async podium(E, res) {
+    const tot = (L) => Math.round(L.reduce((a, b) => a + b, 0) * 2) / 2, mine = res && res.score != null ? res.score : tot(S.dist);
+    const rows = [{ skier: S.a, name: 'YOU', me: true, total: mine, line: `${mine.toFixed(1)} m · ${S.dist.map((d) => d.toFixed(1)).join(' + ')}` }];
+    if (S.ghost && E.MP.on) { const fd = (E.mpMsgs || []).filter((m) => m.t === 'land').map((m) => m.d); if (fd.length) { const ft = tot(fd); rows.push({ skier: S.ghost, name: String(E.MP.fname || 'FRIEND').slice(0, 14), total: ft, line: `${ft.toFixed(1)} m` }); } }
+    for (const c of castField()) rows.push({ cast: c.cast, name: c.name, total: c.total, line: `${c.total.toFixed(1)} m` });
+    rows.sort((a, b) => b.total - a.total || (a.me ? -1 : 0));
+    const z0 = Math.max(192, (S.z || 180) + 10), y0 = E.groundAt(0, z0) ?? hillY(z0), cam = E.camera, look = new E.THREE.Vector3(); cam.getWorldDirection(look); look.multiplyScalar(10).add(cam.position);
+    S.pod = await skijumpPodium(E, { rows, z0, y0, from: { pos: cam.position.clone(), look, fov: cam.fov } });
+    await holdPodium(E, S.pod);
+  },
   // the friend's jumper on the friend's ramp: their phase and position, eased so it glides between updates
   friendGhost(E, t, rdt) {
     const G = S.ghost, F = E.mpFriend, { THREE } = E; if (!F || !E.MP.alive) { G.g.visible = false; return; }
@@ -396,6 +410,7 @@ export default {
   // the flight: a parabola from where he is now (z0, y0, slope b) that lands exactly at the target distance D
   retarget(dD) { const f = S.fl; if (!f) return; f.D = Math.max(55, Math.min(128, f.D + dD)); const z0 = f.z, y0 = f.y, b = f.slope, L = f.D - z0; f.z0 = z0; f.y0 = y0; f.b = b; f.a = (hillY(f.D) - y0 - b * L) / (L * L); },
   update(E, dt, rdt) {
+    if (S.pod) { S.pod.update(rdt); const c = S.pod.cam(); E.cam(c.pos, c.look, c.k, c.fov); E.focusAt = c.focus; E.focus = c.focus.distanceTo(E.camera.position); return; }   // (2026-12-03: the podium has the frame)
     const a = S.a; if (!a) return; S.rush = Math.max(0, (S.rush || 0) - rdt * 1.5); const t = E.T, { THREE } = E, c = { p: new THREE.Vector3(), ang: 0 };
     let P = P0.sit(t), pitch = 0;
     a.skiFree = false; a.skiYaw = [0, 0]; a.skiPitch = 0;

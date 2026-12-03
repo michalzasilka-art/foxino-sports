@@ -12,6 +12,8 @@ const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => '
 let pid = store.get('mtbc-pid', null); if (!pid) { pid = rid(); store.set('mtbc-pid', pid); }
 let rider = store.get('mtbc-rider', 'fox'), G = null, frameReady = false, wantGo = false, started = false, finished = false, lastSend = 0, place = null, loadedPacks = '', tries = 0;
 const show = (id) => { for (const s of ['join', 'wait', 'done']) $(s).hidden = s !== id; };
+// (2026-12-03) the race frame is never display:none: it draws under the waiting screen (so the scene is warm when START comes) and fades in
+const gameOn = (on) => { $('game').classList.toggle('off', !on); };
 
 // ---------- the join form ----------
 const qc = cleanCode(Q.get('c') || Q.get('code') || '');
@@ -42,9 +44,9 @@ async function join() {
   G.on('pos', (m) => { place = { p: m.p, n: m.n }; post({ cls: 'pos', p: m.p, n: m.n, d: m.d, i: m.i }); if (finished) renderDone(); });
   // (2026-12-03) the race is over: the whole class's 3D podium plays in the race frame (when this phone's rider got home; else the plain result page)
   G.on('end', (m) => { place = { p: m.place, n: m.n }; const home = finished; finished = true; renderDone(m);
-    if (home && started && Array.isArray(m.list)) { for (const s of ['join', 'wait', 'done']) $(s).hidden = true; $('game').hidden = false; post({ cls: 'podium', list: m.list, me: pid }); } else { show('done'); $('game').hidden = true; } });
-  G.on('again', (m) => { started = false; finished = false; wantGo = false; place = null; show('wait'); $('game').hidden = true; setPacks(m.packs, true); });
-  G.onLost(() => { if (finished) return; G = null; $('game').hidden = true; started = false; show('join'); $('err').textContent = 'The connection dropped. Join again.'; if (tries++ < 3) setTimeout(join, 1500); });
+    if (home && started && Array.isArray(m.list)) { for (const s of ['join', 'wait', 'done']) $(s).hidden = true; gameOn(true); post({ cls: 'podium', list: m.list, me: pid }); } else { show('done'); gameOn(false); } });
+  G.on('again', (m) => { started = false; finished = false; wantGo = false; place = null; show('wait'); gameOn(false); setPacks(m.packs, true); });
+  G.onLost(() => { if (finished) return; G = null; gameOn(false); started = false; show('join'); $('err').textContent = 'The connection dropped. Join again.'; if (tries++ < 3) setTimeout(join, 1500); });
   setPacks(first.packs, true);
   if (first.phase === 'race') { wantGo = true; goIfReady(); }   // (the race is on already: ride it from the start)
 }
@@ -60,13 +62,13 @@ function loadFrame() {
   $('game').src = `/sports/snow/index.html?sport=mtb&list=1&cls=1&rider=${rider}${BOT ? `&bot=${encodeURIComponent(BOT)}` : ''}&t=${Date.now()}`;
 }
 const post = (m) => { try { $('game').contentWindow.postMessage(m, '*'); } catch (e) { /* loading */ } };
-function goIfReady() { if (!wantGo || !frameReady || started) return; started = true; wantGo = false; $('game').hidden = false; for (const s of ['join', 'wait', 'done']) $(s).hidden = true; post({ cls: 'go' }); if (place) post({ cls: 'pos', p: place.p, n: place.n }); }
+function goIfReady() { if (!wantGo || !frameReady || started) return; started = true; wantGo = false; gameOn(true); for (const s of ['join', 'wait', 'done']) $(s).hidden = true; post({ cls: 'go' }); if (place) post({ cls: 'pos', p: place.p, n: place.n }); }
 addEventListener('message', (e) => {
   if (e.source !== $('game').contentWindow) return; const m = e.data; if (!m || typeof m !== 'object') return;
   if (m.cls === 'ready') { frameReady = true; $('waitLoad').textContent = 'Ready to ride!'; goIfReady(); }
   else if (m.snow === 'state' && m.st && G) { const t = performance.now(); if (t - lastSend > 240 || m.st.fin) { lastSend = t; G.send({ type: 'st', st: m.st }); } }
-  else if (m.fsnow === 'finished') { finished = true; $('game').hidden = true; renderDone(); show('done'); }
-  else if (m.fugio === 'leave') { if (G) G.close(); G = null; started = false; $('game').hidden = true; show('join'); $('err').textContent = 'You left the race. Join again with the code.'; $('codeRow').hidden = false; }
+  else if (m.fsnow === 'finished') { finished = true; gameOn(false); renderDone(); show('done'); }
+  else if (m.fugio === 'leave') { if (G) G.close(); G = null; started = false; gameOn(false); show('join'); $('err').textContent = 'You left the race. Join again with the code.'; $('codeRow').hidden = false; }
 });
 function renderDone(end) {
   const p = place; $('donePlace').innerHTML = p ? `P${p.p}<small> / ${p.n}</small>` : '';

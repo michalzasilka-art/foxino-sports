@@ -68,6 +68,7 @@ function netState(id, f) {
   if (f.clip && r.ev && t - r.ev.t < 1500 && !r.ev.clip && /trick_|bush_land|wobble/.test(f.clip)) r.ev.clip = f.clip;
   if (f.fin && !r.fin && PH.phase === 'race') { r.fin = true; r.finW = t; r.finT = f.finT || 0; r.ev = { k: 'fin', t, clip: '' }; }
   r.asked = f.asked ?? r.asked; r.right = f.right ?? r.right; r.streak = f.streak ?? r.streak; r.pts = f.pts ?? r.pts;
+  if (f.kind && f.kind !== 'main' && (!r.net || r.net.kind !== f.kind)) r.ev = { k: 'path', t, clip: '', path: f.kind };   /* (a wrong path's obstacle: the mud, the rocky hill, the tunnel) */
   r.net = f; r.at = t; if (r.gone) r.gone = false;
 }
 
@@ -157,7 +158,7 @@ function update(e, dt, rdt) {
 // ---------- the director ----------
 function hotScore(r, t, cur) {
   if (r.gone || !r.R || !r.net) return -1e9; let sc = Math.random() * 0.8; const st = r.st, f = r.net;
-  if (r.ev && t - r.ev.t < 2600) sc += r.ev.k === 'bad' ? 7 : r.ev.k === 'fin' ? 8 : r.ev.clip && r.ev.clip.startsWith('trick') ? 6 : 3;
+  if (r.ev && t - r.ev.t < 2600) sc += r.ev.k === 'bad' || r.ev.k === 'path' ? 7 : r.ev.k === 'fin' ? 8 : r.ev.clip && r.ev.clip.startsWith('trick') ? 6 : 3;
   if (X.JUMPS.some((j) => j + 5 - st.s > 5 && j + 5 - st.s < 28) && !f.ask) sc += 4;
   if (r.place === 1) sc += 2; else if (r.place <= 3) sc += 1;
   if (r.arrow.t > t && r.arrow.d > 0) sc += 2.5;
@@ -197,8 +198,8 @@ function cutTo(r, t) {
   ui.cam.textContent = kind; ui.cam.parentNode.classList.remove('flip'); void ui.cam.offsetWidth; ui.cam.parentNode.classList.add('flip');
   setLower(r, ev ? evText(r) : ''); E.snapCam(); shotCam(0, true);
 }
-function evText(r) { const ev = r.ev; if (!ev) return ''; if (ev.k === 'fin') return `FINISHED · ${fmt((r.finW - PH.goW) / 1000)}`;
-  if (ev.k === 'bad') return ev.clip === 'bush_land' ? 'CRASH!' : ev.clip === 'wobble' ? (r.net && r.net.kind === 'mud' ? 'INTO THE MUD!' : 'ROCK GARDEN!') : 'WRONG WORD!';
+function evText(r) { const ev = r.ev; if (!ev) return ''; if (ev.k === 'path') return ev.path === 'mud' ? 'STUCK IN THE MUD!' : ev.path === 'tunnel' ? 'SLOW IN THE TUNNEL!' : 'OVER THE ROCKS!'; if (ev.k === 'fin') return `FINISHED · ${fmt((r.finW - PH.goW) / 1000)}`;
+  if (ev.k === 'bad') return ev.clip === 'bush_land' ? 'CRASH!' : 'WRONG WORD!';
   if (ev.clip && ev.clip.startsWith('trick')) { const i = X.TRICK_CLIPS.indexOf(ev.clip); return `${X.TRICKS[Math.max(0, i)]}!`; } return 'RIGHT WORD!'; }
 function losUp(pos, tgt) { if (!E.groundAt) return; let up = 0; for (const u of [0.2, 0.4, 0.6, 0.8]) { const x = pos.x + (tgt.x - pos.x) * u, z = pos.z + (tgt.z - pos.z) * u, y = pos.y + (tgt.y - pos.y) * u, g = E.groundAt(x, z); if (g + 0.45 > y) up = Math.max(up, (g + 0.45 - y) / (1 - u)); } pos.y += Math.min(3, up); }
 function shotCam(rdt, first = false) {
@@ -315,13 +316,13 @@ function mapTick(fr) {
 function setLower(r, ev) {
   if (!r) { ui.lower.classList.remove('on'); return; }
   ui.lower.classList.add('on'); ui.lav.style.backgroundImage = `url(ui/mtb/${HEADS[r.rider]}.webp)`; ui.lav.style.boxShadow = `0 0 0 .12em ${r.col},0 6px 14px rgba(0,0,0,.4)`; ui.lowerR = r;
-  ui.lev.textContent = ev; ui.lev.className = `ev${ev ? ' on' : ''}${ev && !/CRASH|MUD|ROCK|WRONG/.test(ev) ? ' good' : ''}`; ui.lowerEvT = now() + 3000; ui.lowerTxt = '';
+  ui.lev.textContent = ev; ui.lev.className = `ev${ev ? ' on' : ''}${ev && !/CRASH|MUD|ROCK|WRONG|TUNNEL/.test(ev) ? ' good' : ''}`; ui.lowerEvT = now() + 3000; ui.lowerTxt = '';
 }
 function lowerTick(t) {
   const r = ui.lowerR; if (!r || !ui.lower.classList.contains('on')) return;
   const txt = `${r.name} · P${r.place || '–'}${r.streak >= 2 ? ` · 🔥 ${r.streak} STREAK` : ''}`; if (txt !== ui.lowerTxt) { ui.lowerTxt = txt; ui.lnm.textContent = txt; }
   // a fresh event on the rider on camera shows at once; the event tag goes after 3 s
-  if (r.ev && t - r.ev.t < 2600 && ui.lowerEvFor !== r.ev) { const e2 = evText(r); if (e2 && (r.ev.clip || t - r.ev.t > 900 || r.ev.k !== 'bad')) { ui.lowerEvFor = r.ev; ui.lev.textContent = e2; ui.lev.className = `ev on${/CRASH|MUD|ROCK|WRONG/.test(e2) ? '' : ' good'}`; ui.lowerEvT = t + 3000; } }
+  if (r.ev && t - r.ev.t < 2600 && ui.lowerEvFor !== r.ev) { const e2 = evText(r); if (e2 && (r.ev.clip || t - r.ev.t > 900 || r.ev.k !== 'bad')) { ui.lowerEvFor = r.ev; ui.lev.textContent = e2; ui.lev.className = `ev on${/CRASH|MUD|ROCK|WRONG|TUNNEL/.test(e2) ? '' : ' good'}`; ui.lowerEvT = t + 3000; } }
   if (ui.lowerEvT && t > ui.lowerEvT) { ui.lev.className = 'ev'; ui.lowerEvT = 0; }
 }
 function tags(list, fr) {
@@ -340,7 +341,7 @@ function startFake(n) {
   const riders = ['fox', 'rob', 'bear', 'hare'];
   setPlayers(Array.from({ length: n }, (_, i) => ({ id: 'f' + i, name: FAKE_NAMES[i], rider: riders[i % 4] })));
   const F = Array.from({ length: n }, (_, i) => ({ id: 'f' + i, pace: 0.9 + Math.random() * 0.22, acc: 0.55 + Math.random() * 0.4 }));
-  const QS = [...X.FORKS.map((f) => f - 17), ...X.JUMPS.map((j) => j + 5)].sort((a, b) => a - b);
+  const QS = [...X.FORKS.map((f) => f - 8), ...X.JUMPS.map((j) => j + 5)].sort((a, b) => a - b);
   fake = {
     reset() { for (const f of F) Object.assign(f, { s: -14, v: 0, y: 0, vy: 0, air: false, lane: 1, q: 0, ask: 0, right: 0, asked: 0, streak: 0, pts: 0, fin: false, finT: 0, t: 0, clip: 'idle_start', clipT: 0, kind: 'main', send: 0 }); },
     tick(dt) {
@@ -349,7 +350,7 @@ function startFake(n) {
         f.t += dt; f.clipT -= dt;
         if (f.ask > 0) { f.ask -= dt; if (f.ask <= 0) { const ok = Math.random() < f.acc; f.asked++; if (ok) { f.right++; f.streak++; f.pts += 100 + 50 * Math.min(9, f.streak - 1); } else f.streak = 0;
           const atJump = X.JUMPS.some((j) => Math.abs(f.s - (j + 5)) < 3); if (atJump) { f.air = true; f.vy = ok ? 4.6 : 3; f.clip = ok ? X.TRICK_CLIPS[Math.min(5, Math.max(0, f.streak - 1))] : 'bush_land'; f.clipT = 1.3; if (!ok) f.v *= 0.8; }
-          else { f.lane = ok ? 1 : Math.random() < 0.5 ? 0 : 2; f.kind = ok ? 'main' : Math.random() < 0.5 ? 'mud' : 'rocks'; f.laneTo = f.s + 60; if (!ok) { f.clip = 'wobble'; f.clipT = 1; f.v *= 0.6; } else f.v += 2.5; } } }
+          else { f.lane = ok ? 1 : Math.random() < 0.5 ? 0 : 2; f.kind = ok ? 'main' : Math.random() < 0.5 ? 'mud' : 'rocks'; f.laneTo = (X.FORKS.find((ff) => ff + X.FLEN > f.s) ?? f.s) + X.FLEN - 6; if (!ok) { f.clip = 'wobble'; f.clipT = 1; f.v *= 0.6; } else f.v += 2.5; } } }
         else if (!f.fin) {
           const g = X.at(X.A_.G, f.s), vt = X.cl(8 + 36 * g, 7.4, 15) * f.pace * (f.kind === 'main' || X.forkAt(f.s) < 0 ? 1 : 0.62);
           f.v += (vt - f.v) * (1 - Math.exp(-0.8 * dt)); f.s += f.v * dt;
