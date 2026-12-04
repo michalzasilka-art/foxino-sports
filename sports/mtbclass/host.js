@@ -5,6 +5,8 @@
 // Test: ?fake=12 (the broadcast's own riders ride by themselves).
 import { hostGame, MAX_PLAYERS } from './net.js?v=2';
 import { qrCanvas } from '/dive/ui.js';
+import { mountQuality } from '/sports/quality-ui.js?v=1';   // (2026-12-04, Session 1, Prompt Queue "quality setting": the Graphics choice for the whiteboard; the race frame reads it when it opens)
+try { mountQuality(document.getElementById('lobby'), { reload: false }); } catch (e) { /* no button, Auto stays */ }
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

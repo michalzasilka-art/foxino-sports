@@ -630,7 +630,7 @@ function lightClear(E) {   // (D4: a floodlight tower standing between the lens 
 function viewLod(E) {
   // the triangle guard (as in Mountain Bike): a frame near the limit pulls the Tripo scenery's switch-on distance in (down to 55 %), a light one
   // lets it out again slowly; the usual frame never touches it
-  S.lodK = S.lodK ?? 1; if (E.tris > 93000) S.lodK = Math.max(0.55, S.lodK - 0.06); else if (E.tris < 82000 && S.lodK < 1) S.lodK = Math.min(1, S.lodK + 0.004); tripoLodK(S.lodK);
+  S.lodK = S.lodK ?? 1; if (E.tris > 93000) S.lodK = Math.max(0.55, S.lodK - 0.06); else if (E.tris < 82000 && S.lodK < 1) S.lodK = Math.min(1, S.lodK + 0.004); tripoLodK(S.lodK * (E.Q ? E.Q.dist : 1));
   if (S.cave && S.caveFr) { const cz = E.camera.position.z; for (const [o, mz, dr] of S.caveFr) o.visible = dr < 0 ? mz - cz > -8 && mz - cz < 75 : mz - cz > -6 && mz - cz < 12; }   // (N1: each mouth's outcrop only near it)
   if (S.cave && S.caveIn) { const cz = E.camera.position.z; for (const [o, z, big] of S.caveIn) o.visible = z - cz > (big ? -14 : -10) && z - cz < (big ? 46 : 32); }   // (W2: the cave's small pieces only within ~40 m ahead: from outside the mouth nothing deep inside can be seen)
   treeLod(E); lightClear(E); tripoTick(E);

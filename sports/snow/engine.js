@@ -18,7 +18,8 @@ import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: the two players start together and see each other live)
 import { paintedSky, makePost } from '../look.js?v=5';
 import { loadXmasKit, placeKit, stringLights, bulbGlows } from '../xmas.js?v=5';
-import { LOW, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=3';   // (2026-12-03, Prompt Queue: nothing pops in after the loading screen; the memory rules for cheap phones)
+import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4';
+import { mountQuality } from '/sports/quality-ui.js?v=1';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: nothing pops in after the loading screen; the memory rules for cheap phones)
 import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts snow dots (paddling: water drops) from the tapped word)   // (2026-11-24, the user: a Christmas atmosphere in every sport)
 
 const $ = (id) => document.getElementById(id);
@@ -44,7 +45,7 @@ const NAMES = { slalom: 'SLALOM', halfpipe: 'HALFPIPE', skijump: 'SKI JUMP', sle
 
 // ---------- renderer, scene, camera ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
-let pr = Math.min(window.devicePixelRatio || 1, 2);
+let pr = Math.min(window.devicePixelRatio || 1, QL.pr);
 renderer.setPixelRatio(pr);
 renderer.info.autoReset = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
@@ -419,7 +420,7 @@ const SPRAY = (() => {
 
 // ---------- game time: waits run on frames (slow phones never race) ----------
 const E = {
-  THREE, scene, camera, renderer, sun, hemi, rim, POSTFX, T: 0, dt: 0, timeScale: 1, slow: 1, sport: SPORT,
+  THREE, scene, camera, renderer, sun, hemi, rim, POSTFX, Q: QL, T: 0, dt: 0, timeScale: 1, slow: 1, sport: SPORT,
   loadGLB, loadJSON, dressModel, bannerMaterial, instanceField, addMountains, makeActor, makeBoarder, makeSkier, prop, SP, clamp, lerp, damp, smooth, spray: SPRAY,
   drawDist: 230, sfx, waiters: [], camPos: new THREE.Vector3(0, 5, -10), camLook: new THREE.Vector3(), camFov: 60, camK: 5, shakeA: 0, groundAt: null, focus: 12,
   combo: 0, right: 0, asked: 0, missed: [], running: false, FRIEND_KIT, WINTER_KIT,
@@ -684,7 +685,7 @@ function frame(now) {
   updateCamera(rdt);
   // the sun's shadow box follows the camera's focus
   if (E.focusAt) { _sun.copy(SUN_DIR).multiplyScalar(90); sun.position.copy(E.focusAt).add(_sun); sun.target.position.copy(E.focusAt); rim.position.copy(E.focusAt).add(_sun.set(0.5, 0.4, 0.8).multiplyScalar(60)); rim.target = sun.target; }
-  for (const o of FAR) { const bs = o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere; if (!bs) continue; _fc.copy(bs.center).applyMatrix4(o.matrixWorld); o.visible = _fc.distanceTo(camera.position) - bs.radius * (o.isInstancedMesh ? 1 : o.matrixWorld.getMaxScaleOnAxis()) < E.drawDist; }
+  for (const o of FAR) { const bs = o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere; if (!bs) continue; _fc.copy(bs.center).applyMatrix4(o.matrixWorld); o.visible = _fc.distanceTo(camera.position) - bs.radius * (o.isInstancedMesh ? 1 : o.matrixWorld.getMaxScaleOnAxis()) < E.drawDist * QL.dist; }
   if (E.fogColor != null) scene.fog.color.setHex(E.fogColor);
   if (MOUNT) MOUNT.position.set(camera.position.x, camera.position.y + MOUNT.userData.y, camera.position.z);
   if (flakes) { flakes.material.uniforms.uT.value += rdt; flakes.material.uniforms.uC.value.copy(camera.position); }
@@ -724,7 +725,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 138, skijump: 18, sled: 3, biathlon: 3, paddling: 46, mtb: 35 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 139, skijump: 18, sled: 3, biathlon: 3, paddling: 46, mtb: 36 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};
@@ -734,9 +735,10 @@ $('muteBtn').classList.toggle('muted', isMuted());
     rim.color.set(L.rim ?? 0xbfd6ff); rim.intensity = L.rimI ?? 0.8;
     renderer.toneMappingExposure = L.exposure ?? 1.0;
     if (L.fog) { scene.fog.near = L.fog[0]; scene.fog.far = L.fog[1]; }
+    if (QL.dist < 1) { scene.fog.near *= QL.dist; scene.fog.far *= QL.dist; }   /* (2026-12-04, Prompt Queue "quality check and setting": Low and Medium draw less far (QL.dist); the haze comes closer by the same share, so the far edge is hidden exactly as it is on High and nothing pops in) */
     if (L.fogColor != null) E.fogColor = L.fogColor;
     if (L.env != null) scene.environmentIntensity = L.env;
-    flakes = makeFlakes(L.flakes ?? 500); flakes.material.uniforms.uA.value = L.flakeA ?? 0.7;
+    flakes = makeFlakes(Math.round((L.flakes ?? 500) * QL.fx)); flakes.material.uniforms.uA.value = L.flakeA ?? 0.7;
     await MOD.build(E, (p, t) => bar(35 + p * 0.6, t));
     if (MOD.xmas && !/[?&]noxmas=1/.test(location.search)) { try { XK.ok = !!(await loadXmasKit(loader)); await MOD.xmas(E, XK); } catch (e) { console.warn('xmas', e); } }
     bar(100, 'Ready!');
@@ -751,7 +753,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   try { await warmAll(renderer, scene, camera, { text: (t) => bar(100, t), states: postStates(renderer, POSTFX.GFX, () => POSTFX.target()), draw: () => POSTFX.draw(scene, camera, E.focus) }); } catch (e) { console.warn('warm', e); }
   if (MOD.warm) { try { await MOD.warm(E); } catch (e) { console.warn('warm', e); } }
   bar(100, 'Ready!'); $('loading').classList.add('gone');
-  renderStart();
+  renderStart(); if (!CAST && !Q.has('cls')) mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '' });
   window.SNOW = E;
   if (CAST && MOD.cast) { $('hud').classList.add('hidden'); $('leaveBtn').style.display = 'none'; $('muteBtn').style.display = 'none'; E.running = true; MOD.cast(E); }
   else if (LIST) play(); else { $('start').classList.remove('hidden'); MOD.menu && MOD.menu(E); }

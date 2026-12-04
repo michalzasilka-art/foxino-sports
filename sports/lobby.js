@@ -16,7 +16,8 @@ import { POSES } from '/penalty/foxino.js';
 import { makeBall } from '/penalty/props.js';
 import { sfx, unlock } from '/penalty/sound.js';
 import { makePost, paintedSky } from './look.js?v=5';
-import { LOW, warm as warmAll, postStates, makeGovernor, pace } from './perf.js?v=3';   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
+import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from './perf.js?v=4';
+import { mountQuality } from './quality-ui.js?v=1';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
 import { scoreGame, renderPodium } from './podium.js?v=8';   // (2026-11-30: the standings podium after every game)
 
 const $ = (id) => document.getElementById(id);
@@ -48,7 +49,7 @@ let myName = store.get('tennis-name', '') || '';
 
 // ---------- the renderer and the winter plaza in front of the Olympic stadium (v3, 2026-11-17) ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
-let pr = Math.min(window.devicePixelRatio || 1, 2);
+let pr = Math.min(window.devicePixelRatio || 1, QL.pr);
 renderer.setPixelRatio(pr); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.98;   // (ACES: Neutral is far slower in Safari)
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1200); scene.add(camera);
@@ -429,7 +430,7 @@ $('leaveBtn').onclick = () => { sfx.click && sfx.click(); send({ t: 'bye' }); cl
   bar(65, 'Foxino is on his way…');
   try { ME.fox = await addFox(myKit()); } catch (e) { console.warn('foxino', e); }
   ball = makeBall(); ball.castShadow = true; ball.position.set(SPOT.me.x - 0.55, FLOOR + 0.105, SPOT.me.z + 0.35); scene.add(ball);
-  bar(100, 'Ready!');
+  bar(100, 'Ready!'); mountQuality(document.body, { top: true, picked: QL.auto ? QL.level : '' });
   requestAnimationFrame(frame);
   warmAll(renderer, scene, camera, { text: (t) => bar(100, t), states: postStates(renderer, POSTFX.GFX, () => POSTFX.target()), draw: () => POSTFX.draw(scene, camera, camera.position.distanceTo(SPOT.me)) }).catch((e) => console.warn('warm', e)).then(() => $('loading').classList.add('gone'));   /* (2026-12-03: the plaza is drawn once whole behind the loading screen) */
   renderMode();

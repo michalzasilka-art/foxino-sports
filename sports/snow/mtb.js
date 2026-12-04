@@ -2,11 +2,11 @@ import { isMuted } from '/penalty/sound.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { makePodiumMTB } from './podium-mtb.js?v=1';
-import { PHONE } from '/sports/perf.js?v=3';
+import { LOW, QL } from '/sports/perf.js?v=4';
 // (2026-12-03, Prompt Queue: "a smaller set of textures and models that fits in memory on slow Android phones") a phone loads the "-m" files of the
 // riders, the finish arch and the start crag: the same models with only their colour picture at 1024 px (no normal and roughness pictures): a third
 // of the download and of the texture memory; tablets, computers and whiteboards keep the full files. Made by Mountain Bike/tools/slimglb.cjs.
-const MOB = PHONE ? '-m' : '';
+const MOB = LOW ? '-m' : '';   /* (2026-12-04: the light files go with the Low graphics level now, not with every phone: Medium and High keep the full pictures) */
 // MOUNTAIN BIKE (2026-12-01 night, B1 of 7; the plan: Obsidian Vault/Foxino/Game Making/Mountain Bike Plan.md, Michal's OK 22:28:
 // "you have all night work on the MTB game for foxino sports try to imply learning and beauty of nature make it that the answering to
 // questions ties up with the game something like snowboard or the paddling").
@@ -1463,7 +1463,8 @@ export default {
   lod(E, at3 = null) {
     const cp = at3 || E.camera.position, w = { x: 0, z: 0 }; S.lodT = (S.lodT || 0) + 1;   /* (every frame: a camera cut or snap never shows a frame of everything) */
     // (the triangle guard: a view that goes over ~90k draws the far trees and hills a little nearer until it is back under; max 100k per frame)
-    S.lodK = S.lodK || 0.6; if (at3) { /* (a cut: decide for the new camera now, no guard step) */ } else if (S.lodFast === -1) S.lodFast = 12;   /* (the frame of a camera switch: its triangle count is still the old shot's) */
+    S.lodK = S.lodK || 0.6; if (at3) { /* (a cut: decide for the new camera now, no guard step) */ } else if (S.lodK > QL.dist) S.lodK = QL.dist;   /* (the graphics level's draw distance: Low and Medium never draw the far forest as far as High) */
+    else if (S.lodFast === -1) S.lodFast = 12;   /* (the frame of a camera switch: its triangle count is still the old shot's) */
     else if (S.lodFast > 0) { S.lodFast--; if (E.tris > 1000) S.lodK = Math.max(0.14, Math.min(1, S.lodK * Math.max(0.72, Math.min(1.3, Math.sqrt(72000 / E.tris))))); }   /* (2026-12-04, Michal's recording: for the dozen frames after a camera switch the tree distance jumps straight to what the new view can carry (a fifth of a second), instead of creeping there over a second or two) */
     else if (E.tris > 88000) S.lodK = Math.max(0.11, S.lodK - 0.1);   /* (a heavy frame: pull in at once, as before) */ else if (E.tris > 78000) S.lodK = Math.max(0.18, S.lodK * 0.97);   /* (2026-12-04, Michal's recording: the guard used to take a tenth off in one step at 76k and give it back very slowly, so the forest kept thinning out and filling up; now it eases down 3 % a frame, holds between 68k and 78k, and grows 2 % a frame below) */ else if (E.tris < 68000) S.lodK = Math.min(1, S.lodK * 1.02 + 0.002);
     for (const C of S.chunks) { if (!C) continue; wpos(C.s, at(A_.DT, C.s), w); const d = Math.max(0, Math.hypot(w.x - cp.x, (lineY(C.s, 0) - cp.y) * 0.5, w.z - cp.z) - CH * 0.6) / S.lodK, q = /[?&]mtblod=all/.test(location.search);

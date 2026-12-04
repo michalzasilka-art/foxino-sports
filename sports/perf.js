@@ -16,10 +16,48 @@
 //   PERF   numbers for the tests (window.PERF)
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
+import { getChoice } from '/sports/quality-ui.js?v=1';
 
 const Q = new URLSearchParams(location.search), dm = navigator.deviceMemory || 0, ua = navigator.userAgent || '';
-export const LOW = Q.get('mem') === 'low' || (Q.get('mem') !== 'high' && /Android|CrOS/.test(ua) && dm > 0 && dm <= 4);
-export const PHONE = Q.get('tex') !== 'full' && (Q.get('tex') === 'phone' || LOW || (Math.min(screen.width, screen.height, innerWidth || 1e4, innerHeight || 1e4) < 600 && navigator.maxTouchPoints > 0));
+const DEV_LOW = Q.get('mem') === 'low' || (Q.get('mem') !== 'high' && /Android|CrOS/.test(ua) && dm > 0 && dm <= 4);   /* (a cheap device: Android or a Chromebook that reports 4 GB or less) */
+const MOBILE = /Android|iPhone|iPad|iPod|CrOS/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+// ---------- the quality level: Auto (checked once per device) or the player's own choice ----------
+// (2026-12-04, Prompt Queue: "automatic quality check at the start, plus a quality setting ... Auto (default), Low, Medium, High ... Whiteboard PCs
+// and teacher screens are judged separately from phones. Remember the result on that device ... re-check after an update or if FPS keeps dropping")
+// What a level sets (QL): pr = the most screen pixels per CSS pixel; gfx = look.js's level (2 soft shadows + blur, 1 shadows, 0 neither);
+// dist = how far scenery is drawn (1 = as designed); fx = share of the particles; fps = the frame-rate cap; tex = which pictures a model loads
+// (low: colour only, scenery 512 px; medium and high: full size, as KTX2 on phones and tablets).
+const TABLE = { low: { pr: 1, gfx: 0, dist: 0.75, fx: 0.5, fps: 30 }, medium: { pr: 1.5, gfx: 1, dist: 0.9, fx: 0.75, fps: 60 }, high: { pr: 2, gfx: 2, dist: 1, fx: 1, fps: 60 } };
+const QVER = 4 /* (= this file's ?v= number: bump both together, so every update of the performance code checks the device again; "re-check after an update") */, AKEY = 'fs-quality-auto';
+function gpuName() { try { const gl = document.createElement('canvas').getContext('webgl'); if (!gl) return 'none'; const e = gl.getExtension('WEBGL_debug_renderer_info'), n = String((e && gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '').toLowerCase(); const l = gl.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); return n; } catch (e) { return ''; } }
+function cpuMs() { let best = 1e9; for (let k = 0; k < 3; k++) { const t = performance.now(); let x = 0; for (let i = 0; i < 3e5; i++) x += Math.sqrt((i ^ (x & 255)) + 1); best = Math.min(best, performance.now() - t); } return best; }
+// the device check: a few milliseconds, once; the answer is kept on the device until this file's check changes (QVER) or the game finds, twice in
+// a row, that even the lowest steps of the level were too slow (then it is one level lower from the next start on)
+function detect() {
+  try { const c = JSON.parse(localStorage.getItem(AKEY) || 'null'); if (c && c.v === QVER && TABLE[c.l] && c.ua === ua.length) return { ...c, cached: true }; } catch (e) { /* check again */ }
+  const gpu = gpuName(), cores = navigator.hardwareConcurrency || 4, cpu = cpuMs(), small = Math.min(screen.width, screen.height) < 600; let l = 2; const why = [];
+  if (/swiftshader|llvmpipe|software|basic render|microsoft basic/.test(gpu) || gpu === 'none') { l = 0; why.push('no graphics chip'); }
+  if (MOBILE) {   // phones, tablets, Chromebooks
+    if (DEV_LOW) { l = 0; why.push('4 GB or less'); }
+    else if (/mali-(4|t[678]|g31|g51|g52|g35)|adreno \(tm\) (3|4|50|51|53)|powervr (sgx|ge8|rogue ge)|videocore|vivante/.test(gpu)) { l = 0; why.push('entry graphics chip'); }
+    else if ((dm && dm <= 6) || cores <= 6 || /mali-g(57|68|71|72|76)|adreno \(tm\) 6[0-3]/.test(gpu)) { l = Math.min(l, 1); why.push('mid device'); }
+  } else {        // computers and whiteboards
+    if (/intel.*(hd graphics|uhd graphics|gma|iris(?! xe))/.test(gpu)) { l = Math.min(l, 1); why.push('built-in graphics'); }
+    if (cores <= 2 || (dm && dm <= 2)) { l = 0; why.push('2 cores or 2 GB'); } else if (cores <= 4 || (dm && dm <= 4)) { l = Math.min(l, 1); why.push('4 cores or 4 GB'); }
+  }
+  if (cpu > 30 && l > 0) { l--; why.push('slow processor'); }
+  const r = { v: QVER, l: ['low', 'medium', 'high'][l], gpu: gpu.slice(0, 60), cpu: +cpu.toFixed(1), cores, mem: dm, small, why: why.join(', '), ua: ua.length, slow: 0 };
+  try { localStorage.setItem(AKEY, JSON.stringify(r)); } catch (e) { /* asked again next time */ }
+  return r;
+}
+export const QCHOICE = getChoice(), QAUTO = QCHOICE === 'auto' ? detect() : null, QLEVEL = QAUTO ? QAUTO.l : QCHOICE, QL = { ...TABLE[QLEVEL], level: QLEVEL, auto: !!QAUTO };
+if (QAUTO && QAUTO.plain && QL.gfx > 0) QL.gfx = 0;   /* (last time this device ended without shadows and stayed there: start there) */
+else if (QAUTO && QLEVEL === 'low' && !QAUTO.plain) QL.gfx = 1;   /* (Auto on a cheap device first tries with plain shadows; the governor takes them away if they cost too much, and that is remembered) */
+// writes something new into the remembered check; two sessions that stayed slow at the level's lowest steps = one level lower from the next start
+function noteAuto(o) { try { if (!QAUTO) return; Object.assign(QAUTO, o); if (QAUTO.slow >= 2) { QAUTO.l = QAUTO.l === 'high' ? 'medium' : 'low'; QAUTO.slow = 0; QAUTO.plain = false; QAUTO.why = (QAUTO.why ? QAUTO.why + ', ' : '') + 'kept dropping frames'; } const { cached, ...keep } = QAUTO; localStorage.setItem(AKEY, JSON.stringify(keep)); } catch (e) { /* not kept */ } }
+// LOW: the Low level is on (by the check or by choice): the games use it for their smaller shadow map, perf.js for the lighter pictures
+export const LOW = QLEVEL === 'low';
+export const PHONE = Q.get('tex') !== 'full' && (Q.get('tex') === 'phone' || DEV_LOW || (Math.min(screen.width, screen.height, innerWidth || 1e4, innerHeight || 1e4) < 600 && navigator.maxTouchPoints > 0));
 // the budget every game stays under on a LOW phone (measured 2026-12-03 with Mountain Bike/tools/measure.cjs on a throttled 2 GB Android profile:
 // Ski Jump 39, Penalties 45, Mountain Bike 65, Tennis 67, Paddling 122, Snowboard 126): megabytes of textures and render targets on the GPU,
 // megabytes of JavaScript heap. A new model or sport that goes over it gets lighter pictures first.
@@ -76,7 +114,6 @@ export function slim(root) {
 // ?ktx=0 turns it off, ?ktx=l / ?ktx=p / ?ktx=k force a set (tests). Anything that goes wrong (no WebAssembly, a file missing, the transcoder failing)
 // loads the original file instead. A compressed picture cannot be drawn onto a canvas: a model whose picture the code reads or repaints (Foxino's
 // football model: his kit colours) is left out of the list by the build script.
-const MOBILE = /Android|iPhone|iPad|iPod|CrOS/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 function gpuFormats() {
   try { const cv = document.createElement('canvas'), gl = cv.getContext('webgl2') || cv.getContext('webgl'); if (!gl || typeof WebAssembly !== 'object' || typeof Worker !== 'function') return null; const has = (n) => !!gl.getExtension(n);
     const astc = has('WEBGL_compressed_texture_astc'), F = { astcSupported: astc, astcHDRSupported: false, etc1Supported: has('WEBGL_compressed_texture_etc1'), etc2Supported: has('WEBGL_compressed_texture_etc'), dxtSupported: has('WEBGL_compressed_texture_s3tc'), bptcSupported: has('EXT_texture_compression_bptc'), pvrtcSupported: has('WEBGL_compressed_texture_pvrtc') || has('WEBKIT_WEBGL_compressed_texture_pvrtc') };
@@ -85,7 +122,7 @@ function gpuFormats() {
   } catch (e) { return null; }
 }
 const kq = Q.get('cast') === '1' ? '0' : Q.get('ktx')   /* (the whiteboard broadcast reads the riders' pictures to colour its far riders: never compressed there) */, kForce = kq === 'l' || kq === 'p' || kq === 'k', KFMT = kq === '0' ? null : (kForce || MOBILE) ? gpuFormats() : null;
-export const KTXSET = !KFMT ? '' : kForce ? kq : LOW ? 'l' : PHONE ? 'p' : 'k';
+export const KTXSET = !KFMT ? '' : kForce ? kq : LOW ? 'l' : 'k';   /* (2026-12-04: Low = the low set; Medium and High = full-size pictures, also on phones: "keeping Tripo textures full size on Medium/High". The 1024 px phone set is no longer picked by itself; ?ktx=p still loads it) */
 let K2 = null, KLIST = null, KBUILD = '';
 const kReady = KTXSET ? Promise.all([import('/sports/lib/ktx2/KTX2Loader.js?v=1'), import('/sports/ktx2-list.js?v=1')]).then(([m, l]) => {
   const L = new m.KTX2Loader(); L.setTranscoderPath('/sports/lib/ktx2/'); L.workerConfig = KFMT; L.setWorkerLimit(2);
@@ -98,11 +135,14 @@ if (KTXSET) { const load0 = GLTFLoader.prototype.load;
   GLTFLoader.prototype.load = function (url, onLoad, onProgress, onError) { const me = this;
     kReady.then((ok) => { let alt = ''; try { if (ok && typeof url === 'string' && !me.path) { const u = new URL(url, location.href), v = u.origin === location.origin && KLIST[u.pathname]; const suf = !v ? '' : KTXSET === 'l' && (v & 4) ? '-kl' : KTXSET !== 'k' && (v & 2) ? '-kp' : (v & 1) ? '-k' : '';   /* (the set this device wants, else the next bigger one that exists) */ if (suf) alt = u.pathname.replace(/\.glb$/i, suf + '.glb') + '?k=' + KBUILD; } } catch (e) { alt = ''; }
       if (!alt) return load0.call(me, url, onLoad, onProgress, onError);
-      load0.call(me, alt, onLoad, onProgress, (e) => { PERF.ktxFail++; console.warn('perf.ktx2: the original instead of', alt, e && e.message); load0.call(me, url, onLoad, onProgress, onError); }); }); }; }
+      const back = (e) => { PERF.ktxFail++; console.warn('perf.ktx2: the original instead of', alt, e && e.message); load0.call(me, url, onLoad, onProgress, onError); };
+      load0.call(me, alt, (g) => { if (g && g.__kbad) back({ message: g.__kbad + ' picture(s) failed' }); else onLoad(g); }, onProgress, back); }); }; }   /* (2026-12-04: one picture of the model failing (the transcoder out of memory on a weak device) used to leave the model without it: now the whole original model loads instead) */
 // every GLB, whoever loads it: the KTX2 loader for its pictures, and on a LOW phone the slimming
 { const parse = GLTFLoader.prototype.parse;
-  GLTFLoader.prototype.parse = function (data, path, onLoad, onError) { if (K2 && !this.ktx2Loader) this.ktx2Loader = K2;
-    return parse.call(this, data, path, LOW ? (g) => { try { for (const s of g.scenes && g.scenes.length ? g.scenes : [g.scene]) slim(s); } catch (e) { console.warn('perf.slim', e); } onLoad(g); } : onLoad, onError); }; }
+  GLTFLoader.prototype.parse = function (data, path, onLoad, onError) { let bad = 0;
+    // this model's own door to the KTX2 loader: it counts the pictures that fail, so the loader above can fetch the original model instead
+    if (K2 && (!this.ktx2Loader || this.ktx2Loader.__fs)) { const px = Object.create(K2); px.__fs = true; px.load = (u, ok, prog, err) => K2.load(u, ok, prog, (e) => { bad++; console.warn('perf.ktx2: a picture failed', e && e.message); if (err) err(e); }); this.ktx2Loader = px; }
+    return parse.call(this, data, path, (g) => { if (bad) g.__kbad = bad; if (LOW) { try { for (const s of g.scenes && g.scenes.length ? g.scenes : [g.scene]) slim(s); } catch (e) { console.warn('perf.slim', e); } } onLoad(g); }, onError); }; }
 
 // ---------- everything ready before the loading screen goes ----------
 export function texturesOf(scene) {
@@ -139,6 +179,16 @@ export async function warm(renderer, scene, camera, { draw = null, states = null
   for (const way of ways) { try { way(() => drawAll(scene, paint)); } catch (e) { console.warn('perf.warm', e); } } const tDraw = T();
   for (let i = 0; i < frames; i++) await nextFrame();
   await idle(4000);   /* (a picture that only started loading when it was first drawn) */
+  // the quick render test of the device check (2026-12-04, Michal through the Prompt Queue: "detect the device (RAM, GPU, screen, CPU speed, quick
+  // render test)"): six real pictures of this game's start view at the chosen level, each one waited for until the graphics chip has finished it
+  // (reading one pixel back). Once per game on a device, behind the loading screen. Slower than 45 ms a picture: this game starts one step lighter;
+  // slower than 70 ms: counted like a session that stayed slow (two of those = one level lower from the next start).
+  if (QAUTO) { const key = location.pathname.replace(/index\.html$/, '') + (Q.get('sport') || ''), rt = QAUTO.rt || {};
+    if (rt[key] == null) { try { const gl = renderer.getContext(), px = new Uint8Array(4), ts = [];
+      for (let i = 0; i < 6; i++) { const t = performance.now(); paint(); renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ts.push(performance.now() - t); }
+      ts.shift(); ts.sort((a, b) => a - b); const ms = +ts[2].toFixed(1); rt[key] = ms; PERF.renderTest = ms; noteAuto(ms > 70 ? { rt, slow: (QAUTO.slow || 0) + 1 } : { rt }); } catch (e) { /* no test: the governor watches the real frames */ } }
+    if (rt[key] > 45) PERF.testSlow = rt[key]; }
+  liveAt = performance.now() + 1500;
   PERF.warm = { textures: n, ms: T(), idleMs: tIdle, texMs: tTex - tIdle, compileMs: tComp - tTex, drawMs: tDraw - tComp, programs: renderer.info.programs ? renderer.info.programs.length : 0, programsBefore: p0 };
   return PERF.warm;
 }
@@ -167,27 +217,32 @@ export function warmMore(renderer, scene, camera, root = scene) {
 //   too slow and the graphics chip is the limit: the resolution goes down a quarter step at a time (to 1), then the same steps as above
 //   fast with room to spare for 5 s: the last step is taken back; if that makes it slow again it is put back and the next try waits twice as long
 // G = the game's quality object ({ level: 2 | 1 | 0, forced }, as in look.js's makePost); get/set = its pixel ratio.
-export function makeGovernor({ renderer, G, get, set, cap = DPR_CAP, target = LOW ? 30 : 60 }) {
+export function makeGovernor({ renderer, G, get, set, cap = DPR_CAP, target = QL.fps < 60 ? 30 : 60 }) {
+  if (!G.forced) G.level = QL.gfx;   /* (the level's look to start with) */
+  if (!QL.auto) { const st0 = { steps: [], log: ['manual ' + QLEVEL] }; PERF.gov = st0; return { st: st0, tick() {} }; }   /* (a level the player chose is kept: no automatic steps) */
+  const note = noteAuto;
   const want = 1000 / target, st = { n: 0, f: 0, j: 0, steps: [], calm: 0, wait: 5, since: 0, tried: 0, log: [] };
   const apply = (k, on) => { if (k === 'fx') G.level = on ? 1 : 2; else if (k === 'plain') G.level = on ? 0 : 1; else if (k === 'pr') set(on ? Math.max(1, get() - 0.25) : Math.min(cap, get() + 0.25)); };
   const next = (cpu) => { const free = !G.forced; if (!cpu && get() > 1.001) return 'pr'; if (free && G.level === 2) return 'fx'; if (free && G.level === 1) return 'plain'; if (get() > 1.001) return 'pr'; return ''; };
   PERF.gov = st;
   return { st,
     tick(frameMs, jsMs) {
+      if (menuPace || performance.now() < liveAt) { st.n = 0; st.f = 0; st.j = 0; return; }   /* (a start screen is drawn at 30 pictures a second on purpose: that is not a slow device) */
       if (frameMs > 250 || document.hidden) return;   /* (a pause, a tab coming back: not a slow frame) */
+      if (PERF.testSlow && !st.tested) { st.tested = true; const k = next(false); if (k) { apply(k, true); st.steps.push(k); st.log.push('-' + k + '(test)'); if (k === 'plain') note({ plain: true }); } }   /* (the loading screen's render test was slow: one step lighter from the first frame) */
       st.n++; st.f += frameMs; st.j += jsMs; if (st.f < 1200 || st.n < 12) return;
       const f = st.f / st.n, j = st.j / st.n; st.n = 0; st.f = 0; st.j = 0; st.since += 1.2;
       if (f > want * 1.25) { st.calm = 0; if (st.tried && st.since < 4) st.wait = Math.min(60, st.wait * 2);   /* (the step just taken back was too much: wait longer before the next try) */
-        const k = next(j > f * 0.7); if (k) { apply(k, true); st.steps.push(k); st.since = 0; st.tried = 0; st.log.push('-' + k); } }
-      else if (f < want * 1.12 && j < want * 0.5) { st.calm += 1.2; if (st.calm >= st.wait && st.steps.length) { const k = st.steps.pop(); apply(k, false); st.calm = 0; st.since = 0; st.tried = 1; st.log.push('+' + k); } }
+        const k = next(j > f * 0.7); if (k) { apply(k, true); st.steps.push(k); st.since = 0; st.tried = 0; st.log.push('-' + k); if (k === 'plain') note({ plain: true }); } else if (!st.spent) { st.spent = true; note({ slow: (QAUTO.slow || 0) + 1 }); } }   /* (nothing left to take away and still slow: counted; twice in a row = one level lower from the next start) */
+      else if (f < want * 1.12 && j < want * 0.5) { st.calm += 1.2; if (st.calm >= st.wait && st.steps.length) { const k = st.steps.pop(); apply(k, false); st.calm = 0; st.since = 0; st.tried = 1; st.log.push('+' + k); if (k === 'plain') note({ plain: false }); } }
       else st.calm = 0;
       if (st.log.length > 40) st.log.splice(0, 20); } };
 }
-export const DPR_CAP = LOW ? 1.5 : 2;
+export const DPR_CAP = QL.pr;
 // at most 60 pictures a second (a 120 Hz screen would draw every sport twice as often for nothing: battery and heat), 30 on a start screen or
 // while waiting, none while the tab is hidden. The game's frame function: requestAnimationFrame(frame); if (!pace(now, onMenu)) return;
-let paced = 0;
-export function pace(now, slow = false) { if (document.hidden) return false; if (now - paced < (slow ? 33.3 : 16.6) - 2.5) return false; paced = now; return true; }
+let paced = 0, menuPace = false, liveAt = Infinity;   /* (liveAt: the governor starts judging 1.5 s after the warm-up: frames drawn while the game loads are slow for another reason) */
+export function pace(now, slow = false) { menuPace = slow; if (document.hidden) return false; if (now - paced < (slow || QL.fps < 60 ? 33.3 : 16.6) - 2.5) return false; paced = now; return true; }
 // three.js recomputes every object's matrix every frame, moved or not (a scene here has 1,300-3,000 objects, almost all of them standing still).
 // An object whose position, rotation, scale and parent are what they were last frame now keeps its matrices; nothing else changes.
 { const P = THREE.Object3D.prototype;
@@ -202,7 +257,7 @@ export async function prewarm(renderer, scene, camera, root, states = null) {
 }
 
 // ---------- numbers for the tests ----------
-export const PERF = { LOW, PHONE, BUDGET, KTXSET, gov: null, ktx: 0, ktxShared: 0, ktxFail: 0, warm: null, renderer: null, dropped: 0, shrunk: 0,
+export const PERF = { LOW, PHONE, BUDGET, KTXSET, quality: { choice: QCHOICE, level: QLEVEL, auto: QAUTO, set: QL }, gov: null, ktx: 0, ktxShared: 0, ktxFail: 0, warm: null, renderer: null, dropped: 0, shrunk: 0,
   // the scene's pictures and an estimate of their GPU memory (width × height × 4 bytes, a third more with mipmaps)
   tex(scene) { let b = 0, n = 0; const big = []; for (const t of texturesOf(scene)) { const im = t.image; if (!im || !im.width) continue; n++; const x = t.isCompressedTexture ? (t.mipmaps || []).reduce((a, m) => a + (m.data ? m.data.byteLength : 0), 0) : im.width * im.height * 4 * (t.generateMipmaps ? 1.333 : 1); b += x; if (x > 3e6) big.push(`${im.width}x${im.height} ${t.name || ''}`); } return { n, mb: +(b / 1048576).toFixed(1), big }; } };
 window.PERF = PERF;

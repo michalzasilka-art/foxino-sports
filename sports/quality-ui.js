@@ -1,0 +1,43 @@
+// quality-ui.js — the "Graphics" choice of Foxino Sports: Auto / Low / Medium / High.
+// (2026-12-04, Michal through the Prompt Queue: "a simple quality option in each game's settings: Auto (default), Low, Medium, High, clearly
+// labelled and kid/teacher-friendly. Changing it applies right away or on the next race.")
+// One choice for every game on this device (localStorage, the same key on the student pages and the teacher's whiteboard page). No 3D code in
+// here, so a lobby page can use it without loading three.js; /sports/perf.js reads the choice and turns it into settings.
+//   getChoice()            'auto' | 'low' | 'medium' | 'high'   (?q=low … forces one for a test)
+//   mountQuality(parent)   puts the small "Graphics: Auto" button into a start screen; a tap opens the four choices. A new choice is saved
+//                          and the page loads again, so textures, shadows and resolution all change together (reload: false = only save,
+//                          for a lobby whose game frame is not open yet)
+export const QKEY = 'fs-quality';
+const OK = /^(auto|low|medium|high)$/;
+export function getChoice() { try { const q = new URLSearchParams(location.search).get('q'); if (OK.test(q || '')) return q; const v = localStorage.getItem(QKEY); return OK.test(v || '') ? v : 'auto'; } catch (e) { return 'auto'; } }
+export function setChoice(v) { try { localStorage.setItem(QKEY, v); } catch (e) { /* private mode: only this page */ } }
+const NAMES = { auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High' };
+const HINTS = { auto: 'Picks the best for this device', low: 'Smoothest · for older tablets and phones', medium: 'Balanced', high: 'Prettiest · for strong devices' };
+const CSS = `.fsq{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:6;font:800 13px/1.1 Nunito,system-ui,sans-serif;color:#2a1466}
+.fsq>button{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 2px 0 rgba(0,0,0,.18);min-height:20px}
+.fsq>button b{font-weight:900}.fsq>button i{font-style:normal;opacity:.6}
+.fsq menu{position:absolute;left:0;bottom:calc(100% + 8px);margin:0;padding:6px;list-style:none;width:232px;border-radius:16px;background:#fff;box-shadow:0 8px 24px rgba(20,10,60,.3);display:none}
+.fsq.open menu{display:block}
+.fsq menu button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:9px 12px;border-radius:11px}
+.fsq menu button:hover,.fsq menu button:focus-visible{background:#f0ebff}
+.fsq menu button[aria-checked=true]{background:#e6dcff}
+.fsq menu b{display:block;font-size:15px;font-weight:900}.fsq menu small{display:block;margin-top:2px;font-size:12px;font-weight:700;opacity:.7}
+.fsq.top{bottom:auto;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}.fsq.top menu{bottom:auto;top:calc(100% + 8px);left:50%;transform:translateX(-50%)}
+.fsq>button{white-space:nowrap}`;   /* (.top: between the LEAVE and sound buttons of a start screen, where nothing else stands) */
+export function mountQuality(parent, { reload = true, top = false, picked = '' } = {}) {
+  if (!parent || parent.querySelector('.fsq')) return null;
+  if (!document.getElementById('fsq-css')) { const st = document.createElement('style'); st.id = 'fsq-css'; st.textContent = CSS; document.head.appendChild(st); }
+  const box = document.createElement('div'); box.className = 'fsq' + (top ? ' top' : ''); const cur = getChoice();
+  const btn = document.createElement('button'); btn.type = 'button'; btn.setAttribute('aria-haspopup', 'true'); btn.setAttribute('aria-expanded', 'false');
+  const label = (v) => { btn.innerHTML = ''; const a = document.createElement('i'); a.textContent = 'Graphics'; const b = document.createElement('b'); b.textContent = NAMES[v] + (v === 'auto' && picked ? ` (${NAMES[picked]})` : ''); btn.append(a, b); };
+  label(cur);
+  const menu = document.createElement('menu'); menu.setAttribute('role', 'menu');
+  for (const v of ['auto', 'low', 'medium', 'high']) { const li = document.createElement('li'), o = document.createElement('button'); o.type = 'button'; o.setAttribute('role', 'menuitemradio'); o.setAttribute('aria-checked', String(v === cur));
+    const b = document.createElement('b'); b.textContent = NAMES[v]; const s = document.createElement('small'); s.textContent = HINTS[v]; o.append(b, s);
+    o.onclick = (e) => { e.stopPropagation(); box.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); if (v === getChoice()) return; setChoice(v); label(v); for (const x of menu.querySelectorAll('button')) x.setAttribute('aria-checked', String(x === o));
+      if (reload) { btn.lastChild.textContent = NAMES[v] + ' …'; const u = new URL(location.href); u.searchParams.delete('q'); setTimeout(() => location.replace(u.href), 120); } };
+    li.appendChild(o); menu.appendChild(li); }
+  btn.onclick = (e) => { e.stopPropagation(); const on = !box.classList.contains('open'); box.classList.toggle('open', on); btn.setAttribute('aria-expanded', String(on)); };
+  document.addEventListener('click', () => { box.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); });
+  box.append(btn, menu); parent.appendChild(box); return box;
+}
