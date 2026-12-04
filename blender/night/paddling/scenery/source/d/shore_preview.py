@@ -107,13 +107,15 @@ elif MODE == "shore":
             for row in range(2):
                 x = side * (24.5 + row * 6 + rnd.uniform(0, 4))
                 p = rnd.choice(trees)
+                if find("Grandstand") and side == 1 and -103 < y < -55 and x < 30: continue  # stand footprint
                 place(p, Vector((x, y + rnd.uniform(-2, 2), 0.55)), rnd.uniform(0, 6.28), rnd.uniform(0.85, 1.15), lod=0 if y > -70 else 1)
             y -= rnd.uniform(6.0, 10.0)
     st = find("Grandstand")
     if st:
-        # stand on the right bank: local -Y(Blender)=glTF +Z ... crowd faces glTF -Z; turn so it faces the lake (-X)
+        # right bank: the stand's front (Blender +Y = glTF -Z) turned +90 deg about Z faces the lake (-X);
+        # three modules tiled 12 m apart along the course
         for k in range(3):
-            place(st[0], Vector((26.0, -40 - k * 12.0, 0.6)), math.radians(90) if False else -math.pi / 2)
+            place(st[0], Vector((22.6, -64 - k * 12.0, 0.6)), math.pi / 2)
     if boat:
         place(boat, Vector((0, 4.0, 0)), 0.0)
         look((0, 4.0 + 11.0, 6.5), (0, -28, 0.0), 24)
