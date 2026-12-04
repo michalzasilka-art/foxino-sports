@@ -1,7 +1,7 @@
 import { makePodiumHP } from './podium-halfpipe.js?v=1';   // (2026-12-03: the 3D podium scene at the end of a run)
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
 import { setSnowText, hpuiInstall, trickName, drawSign, SNOW } from './hpui.js?v=4';   // (2026-11-28: the Snowboard text and score look)
-import { tripoLoad, tripoField, tripoTick, tripoReset, lampGlow, pineImpostor, forestWall, freeBakes, lodTrees } from './tripodress.js?v=3';   // (2026-12-01: the Tripo scene dressing)
+import { tripoLoad, tripoField, tripoTick, tripoReset, tripoLodK, lampGlow, pineImpostor, forestWall, freeBakes, lodTrees } from './tripodress.js?v=4';   // (2026-12-01: the Tripo scene dressing)
 // HALFPIPE (the snowboard run): a night course under the floodlights, top to bottom. (2026-11-25, the user: "make there more
 // jumps starting with classic jump going on to sliding bar going on to 3 question U ramp and finishing of with 2 question big jump")
 //   (2026-11-25, then: "you need to answer a question on the first jump and on the bar. Dont make it all in u ramp make the first and last
@@ -549,7 +549,20 @@ function precompile(E, root) {
 // replaces its code-built stand-in once loaded (built level: tilted to the slope and stretched by 1/cos, so heights and lengths stay the physics' own).
 const NK_FILES = { kickers: ['SM_Kicker', 'SM_TableTop', 'SM_GapJump', 'SM_StepUp', 'SM_BigAir'], rails: ['SM_Rail_Cane', 'SM_Box', 'SM_Rail_Rainbow', 'SM_FunBox'], upipe: ['SM_UPipe_Section', 'SM_UPipe_Light'], trees: ['SM_Tree_Tall', 'SM_Tree_Full', 'SM_Tree_Young'], furniture: ['SM_Arch_Start', 'SM_Arch_Finish', 'SM_Board', 'SM_Fence', 'SM_FlagPole', 'SM_StartHut'] };
 let NK_P = null;
-function nightKit(E) { return NK_P || (NK_P = Promise.all(Object.entries(NK_FILES).flatMap(([d, L]) => L.map((n) => E.loadGLB(`models/night/${d}/${n}.glb?v=1`).then((gl) => [n, gl.scene]).catch(() => [n, null])))).then((L) => Object.fromEntries(L.filter(([, o]) => o)))); }
+function nightKit(E) { return NK_P || (NK_P = Promise.all(Object.entries(NK_FILES).flatMap(([d, L]) => L.map((n) => E.loadGLB(`models/night/${d}/${n}.glb?v=1`).then((gl) => [n, gl.scene]).catch(() => [n, null])))).then((L) => Object.fromEntries(L.filter(([, o]) => o))).then(thinKit)); }
+// (2026-12-04, Prompt Queue: "bring Snowboard under 100k triangles on phones without making it look worse") the course kit's pieces were exported
+// with far more triangles than their flat faces need: the fence 850, a sponsor board 662, the Big Air 3,760. meshoptimizer's simplifier takes out the
+// triangles that change the shape by less than half a percent of the piece's size (borders and texture seams locked, the kept corners keep their own
+// UVs and normals): fence 452, board 368, Big Air 752, a kicker ~280, a U-pipe section 138. Once per kit, before any copy is placed; the trees keep
+// their own two levels. If the simplifier cannot load, the pieces stay as they are.
+async function thinKit(kit, skip = /^SM_Tree/) {
+  try { const { MeshoptSimplifier: SIMP } = await import('/adventures/lib/meshopt_simplifier.module.js'); await SIMP.ready; const seen = new Set();
+    for (const [name, root] of Object.entries(kit)) { if (!root || skip.test(name)) continue; root.traverse((o) => { const g = o.isMesh && !o.isSkinnedMesh && o.geometry; if (!g || !g.index || seen.has(g) || g.index.count < 240 || g.morphAttributes.position) return; seen.add(g);
+      const pos = g.attributes.position; let P = pos.array; if (pos.isInterleavedBufferAttribute || !(P instanceof Float32Array) || pos.normalized) { P = new Float32Array(pos.count * 3); for (let i = 0; i < pos.count; i++) { P[i * 3] = pos.getX(i); P[i * 3 + 1] = pos.getY(i); P[i * 3 + 2] = pos.getZ(i); } }
+      const [ni] = SIMP.simplify(new Uint32Array(g.index.array), P, 3, Math.floor(g.index.count * 0.2 / 3) * 3, 0.005, ['LockBorder']); if (ni.length >= 3 && ni.length < g.index.count * 0.9) { g.setIndex(Array.from(ni)); g.userData.thin = true; } }); }
+  } catch (e) { console.warn('thinKit', e); }
+  return kit;
+}
 function signTex(tex) { const t = tex.clone(); t.flipY = false; t.needsUpdate = true; return t; }   // (glTF UVs: the SignFace wants flipY = false)
 // (N9) lane D's trees (Tall 9 m, Full 6 m, Young 2.5 m; each LOD0 ~890 tris and LOD1 ~120): instanced per 24 m cell, the detailed LOD0 with
 // shadows only in the cells near the camera, the cheap tier-cone LOD1 out to the draw distance (treeLod picks every frame)
@@ -610,6 +623,17 @@ function lightClear(E) {   // (D4: a floodlight tower standing between the lens 
   for (const im of F.children) { if (!im.isInstancedMesh) continue; if (!im.userData.m0) { im.userData.m0 = []; for (let i = 0; i < im.count; i++) { const m = new THREE.Matrix4(); im.getMatrixAt(i, m); im.userData.m0.push(m); } im.userData.hid = [] }
     let ch = false; for (let i = 0; i < im.count; i++) { p.setFromMatrixPosition(im.userData.m0[i]); const t = ((p.x - c.x) * dx + (p.z - c.z) * dz) / L2, ex = c.x + dx * t - p.x, ez = c.z + dz * t - p.z, block = t > 0.05 && t < 1.02 && ex * ex + ez * ez < 1.2;
       if (block !== !!im.userData.hid[i]) { im.userData.hid[i] = block; im.setMatrixAt(i, block ? Z : im.userData.m0[i]); ch = true; } } if (ch) im.instanceMatrix.needsUpdate = true; }
+}
+// (2026-12-04, Prompt Queue: "Snowboard draws about 200k triangles a frame on phones; the limit is 100k") everything that is switched on and off by
+// its distance from the camera, in one place, and now run on the start screen and during the drop-in too: there the update returned early, so
+// all 93 groups of Tripo scenery along the whole course (236k triangles) were drawn until the ride began
+function viewLod(E) {
+  // the triangle guard (as in Mountain Bike): a frame near the limit pulls the Tripo scenery's switch-on distance in (down to 55 %), a light one
+  // lets it out again slowly; the usual frame never touches it
+  S.lodK = S.lodK ?? 1; if (E.tris > 93000) S.lodK = Math.max(0.55, S.lodK - 0.06); else if (E.tris < 82000 && S.lodK < 1) S.lodK = Math.min(1, S.lodK + 0.004); tripoLodK(S.lodK);
+  if (S.cave && S.caveFr) { const cz = E.camera.position.z; for (const [o, mz, dr] of S.caveFr) o.visible = dr < 0 ? mz - cz > -8 && mz - cz < 75 : mz - cz > -6 && mz - cz < 12; }   // (N1: each mouth's outcrop only near it)
+  if (S.cave && S.caveIn) { const cz = E.camera.position.z; for (const [o, z, big] of S.caveIn) o.visible = z - cz > (big ? -14 : -10) && z - cz < (big ? 46 : 32); }   // (W2: the cave's small pieces only within ~40 m ahead: from outside the mouth nothing deep inside can be seen)
+  treeLod(E); lightClear(E); tripoTick(E);
 }
 function treeLod(E) { if (!S.trees) return; const cp = E.camera.position, dd = E.drawDist; for (const C of S.trees) { const d = Math.hypot(C.c.x - cp.x, C.c.z - cp.z) - C.r; C.g0.visible = d < 6; C.g1.visible = d >= 6 && d < dd; } }
 // (N17/N18, Michal: "redesign the signs ... like GTA does it: a real company, just change the name ... snowy Christmas style") the 8 parody brand
@@ -1549,7 +1573,7 @@ export default {
       if (a.isClip) { a.want('stance_idle'); a.update(dt || rdt); } else { a.pose(this.ridePose(t, 0), 8, rdt); a.update(); }
       const Pp = a.g.position, ang = t * 0.15 + 0.6;
       bannerFade(E, rdt); lookTick(E); if (S.phase === 'drop' && S.intro) this.introCam(E, THREE, Pp); else E.cam(new THREE.Vector3(Pp.x + Math.cos(ang) * 3.6, Pp.y + 1.5, Pp.z + Math.sin(ang) * 3.6), new THREE.Vector3(Pp.x, Pp.y + 0.8, Pp.z), 3, 50);
-      E.focusAt = Pp; E.focus = 4; E.hud('0', 'SNOWBOARD'); if (S.ghost && E.MP.on) this.friendGhost(E, t, rdt); return;
+      E.focusAt = Pp; E.focus = 4; E.hud('0', 'SNOWBOARD'); if (S.ghost && E.MP.on) this.friendGhost(E, t, rdt); viewLod(E); return;
     }
     S.s += S.v * dt;
     if (S.fall > 0) { S.fall = Math.max(0, S.fall - dt); const k = 1 - S.fall / FALL; S.fr = a.isClip && (a.clips || []).includes('wipeout') ? 0 : 1.35 * (k < 0.18 ? k / 0.18 : k < 0.62 ? 1 : 1 - (k - 0.62) / 0.38); } else S.fr = 0;   // (down, sliding, back up)
@@ -1628,9 +1652,7 @@ export default {
     if (S.cave) { const cz = E.camera.position.z, C = S.cave, k = Math.max(0, Math.min(1, (cz - (C.m1 - 6)) / 6)) * (1 - Math.max(0, Math.min(1, (cz - (C.m1 + 4)) / 10))); let dv = S.caveDark;
       if (!dv && k > 0) { const cvs = E.renderer.domElement; dv = S.caveDark = document.createElement('div'); dv.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,rgba(4,10,24,.25) 30%,rgba(2,6,16,.85) 100%);opacity:0'; cvs.parentNode.insertBefore(dv, cvs.nextSibling); }
       if (dv) dv.style.opacity = (k * 0.85).toFixed(3); }   // (W2 rev: the short darker moment as he rides into the rock)
-    if (S.cave && S.caveFr) { const cz = E.camera.position.z; for (const [o, mz, dr] of S.caveFr) o.visible = dr < 0 ? mz - cz > -8 && mz - cz < 75 : mz - cz > -6 && mz - cz < 12; }   // (N1: each mouth's outcrop only near it)
-    if (S.cave && S.caveIn) { const cz = E.camera.position.z; for (const [o, z, big] of S.caveIn) o.visible = z - cz > (big ? -14 : -10) && z - cz < (big ? 46 : 32); }   // (W2: the cave's small pieces only within ~40 m ahead: from outside the mouth nothing deep inside can be seen)
-    treeLod(E); lightClear(E); tripoTick(E);
+    viewLod(E);
     if (S.cave && S.dd0) { const cz = E.camera.position.z, C = S.cave; E.drawDist = cz > C.m1 - 5 && cz < C.m2 - 2 ? Math.min(S.dd0, Math.max(50, C.m2 - cz + 35)) : cz > C.m1 - CAVE_RAMP - 14 && cz <= C.m1 - 5 ? Math.min(S.dd0, 112) : S.dd0; }   /* (W2 rev: down the ramp the ridge over the cave hides the far course: draw a little less) */   // (W2: inside the cave the walls hide the slope: draw only up to a little past the exit)
     if (S.gap && S.gap.kind === 'igloo' && S.dd0) { const cz = E.camera.position.z, G = S.gap, inIg = cz > G.ent - 1 && cz < G.exit - 1; E.drawDist = inIg && IG.t < 0 ? Math.min(S.dd0, 45) : IG.t >= 0 && IG.t < 1.2 ? Math.min(S.dd0, 45 + (S.dd0 - 45) * IG.t / 1.2) : cz > G.ent - 30 && cz <= G.ent - 1 ? Math.min(S.dd0, 112) : S.dd0; if (IG.inside) for (const o of IG.inside) o.visible = cz > G.ent - 3 && cz < G.exit + 4; }   // (W3: inside, before the wall breaks, the outside can't be seen; the cosy props only once you're in)
     if (S.gap && S.gap.kind === 'igloo' && !IG.warm && !IG.cut && S.a && S.a.g && IG.grp) { IG.warm = true; try { holeShot(E, true); } catch (e) {} }   // (2026-12-01: early in the run, not at the wall)

@@ -24,7 +24,9 @@ export function lampGlow(mat, k = 2.2) {
   mat.customProgramCacheKey = () => 'tripoGlow'; mat.needsUpdate = true;
 }
 const WIN = [];   // the stretches drawn only near the camera: { z0, z1, o, back, ahead }
-export function tripoReset() { WIN.length = 0; LODS.length = 0; }
+export function tripoReset() { WIN.length = 0; LODS.length = 0; LODK = 1; }
+// (2026-12-04) a game's triangle guard: 1 = the stretches switch on at their own distance ahead, less = closer (0.55 = at 55 % of it)
+let LODK = 1; export function tripoLodK(k) { LODK = k; }
 // copies of one model: items = [x, y, z, yaw, size, tilt?]; size = its height in metres (or its width with { by: 'x' }); grouped in stretches
 // of `cell` metres along z, each drawn only while the camera is within [z0 - back, z1 + ahead] of it (or always, with { always: true })
 export function tripoField(E, M, items, o = {}) {
@@ -52,7 +54,7 @@ export function tripoMountains(E, M, peaks, { tint = 0xffffff, y = -60, emissive
 // every frame: the stretches near the camera on, the rest off; the mountain ring follows the camera
 export function tripoTick(E) {
   const c = E.camera.position; if (BBR.value) { BBR.value.setFromMatrixColumn(E.camera.matrixWorld, 0); BBR.value.y = 0; if (BBR.value.lengthSq() > 1e-6) BBR.value.normalize(); else BBR.value.set(-1, 0, 0); } lodTick(E);
-  for (const W of WIN) { const near = c.z > W.z0 - W.ahead && c.z < W.z1 + W.back, on = W.far ? !near : near; if (W.o.visible !== on) W.o.visible = on; }
+  for (const W of WIN) { const near = c.z > W.z0 - W.ahead * LODK && c.z < W.z1 + W.back, on = W.far ? !near : near; if (W.o.visible !== on) W.o.visible = on; }
   if (RING && RING.parent) RING.position.set(c.x, c.y + RING.userData.y, c.z);
 }
 // a "FINISH"-style word on a plain board (the Tripo arch's white sign has no text)
