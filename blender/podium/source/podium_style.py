@@ -38,7 +38,7 @@ GLOW_STRENGTH = 2.0
 
 # ---------------------------------------------------------------- sizes (metres)
 DEPTH = 0.90              # plate depth (front to back)
-PLATE_T = 0.12            # top plate thickness
+PLATE_T = 0.11            # top plate thickness
 PLATE_R = 0.05            # plate edge radius
 PLATE_SEGS = 4
 BODY_INSET = 0.03         # body inset under the plate overhang (open sides, front, back)
@@ -48,21 +48,21 @@ BODY_SEGS = 4
 PANEL_FRAME = 0.035       # front panel frame width
 PANEL_DEPTH = 0.006       # front panel recess
 FACE_GAP = 0.0015         # Face quad in front of the recessed panel (QA: >1 mm z-fight eps, <2 mm contact tol)
-FACE_BOTTOM = 0.10        # Face quad bottom (above the snow drift)
-FACE_TOP_GAP = 0.03       # gap between the coin and the Face quad
+FACE_BOTTOM = 0.095       # Face quad bottom (above the snow drift)
+FACE_TOP_GAP = 0.025      # gap between the coin and the Face quad
 FACE_SIDE = 0.045         # Face quad side margin inside the body front
-SEAM_GAP = 0.001          # gap between two touching bodies (no hidden back-to-back faces)
+SEAM_GAP = 0.004          # gap between two touching bodies (no hidden back-to-back faces, > 1 mm QA eps)
 
 WIRE_R = 0.0035           # light string wire radius
-WIRE_END_DROP = 0.025     # wire ends below the plate underside
-WIRE_SAG = 0.05          # wire sag at the middle
+WIRE_END_DROP = 0.012     # wire ends below the plate underside
+WIRE_SAG = 0.04          # wire sag at the middle
 WIRE_END_IN = 0.07        # wire ends in from the body edges
 BULB_R = 0.026             # bulb radius (scaled 1.2 tall)
 BULBS_PER_BLOCK = 3
 SOCKET_R = 0.009
 SOCKET_H = 0.012
 
-COIN_R = {1: 0.10, 2: 0.095, 3: 0.09}
+COIN_R = {1: 0.095, 2: 0.088, 3: 0.085}
 COIN_T = 0.022            # coin thickness (rim)
 COIN_SINK = 0.004         # coin back sunk into the panel
 COIN_GAP = 0.004          # gap below the middle bulb
@@ -185,6 +185,21 @@ def box_uv(me, scale=1.0):
             else:
                 u, v = co.x, co.y * (1 if n.z > 0 else -1)
             uv.data[li].uv = (u * scale + 0.5, v * scale + 0.5)
+
+
+def smart_uv(obs, margin=0.01):
+    """Non-overlapping UVs (Smart UV Project) for untextured parts; run headless after the build."""
+    vl = bpy.context.view_layer
+    for ob in obs:
+        for o in vl.objects:
+            o.select_set(False)
+        vl.objects.active = ob
+        ob.select_set(True)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=margin, scale_to_bounds=False)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        ob.select_set(False)
 
 
 def weighted_normals(ob):

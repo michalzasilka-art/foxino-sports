@@ -90,6 +90,8 @@ for sbm in snow_parts:
 snow = PS.mesh_object("Snow", snow_bm, [M["snow"]], parent=root)
 PS.box_uv(snow.data, scale=2.0)
 
+PS.smart_uv([o for o in root.children if o.type == "MESH" and not o.name.startswith("Face_")])
+
 # ---------------------------------------------------------------- save + export
 bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
 bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND, compress=True)

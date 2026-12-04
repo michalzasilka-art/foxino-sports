@@ -1,0 +1,364 @@
+{
+ "file_bytes": 320904,
+ "nodes": {
+  "Block_1": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "Block_2": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "Face_1": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "Face_2": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "glow": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "Medal_1": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "Medal_2": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "Plate_1": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "Plate_2": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "Snow": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "Stand_1": {
+   "pos": [
+    0.475,
+    1.05,
+    0.0
+   ],
+   "mesh": false
+  },
+  "Stand_2": {
+   "pos": [
+    -0.5,
+    0.8,
+    0.0
+   ],
+   "mesh": false
+  },
+  "Wire": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "Podium_Duo": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": false
+  }
+ },
+ "tris": {
+  "Block_1": 308,
+  "Block_2": 308,
+  "Face_1": 2,
+  "Face_2": 2,
+  "glow": 1344,
+  "Medal_1": 848,
+  "Medal_2": 1196,
+  "Plate_1": 300,
+  "Plate_2": 300,
+  "Snow": 3724,
+  "Wire": 976
+ },
+ "materials": [
+  "Navy",
+  "Face_1",
+  "Face_2",
+  "glow",
+  "Gold",
+  "GoldDeep",
+  "Silver",
+  "SilverDeep",
+  "Snow"
+ ],
+ "extensionsUsed": [
+  "KHR_materials_emissive_strength"
+ ],
+ "images": [
+  "image/jpeg"
+ ],
+ "tris_total": 9308,
+ "bounds": {
+  "min": [
+   -1.0619,
+   -0.0,
+   -0.4909
+  ],
+  "max": [
+   1.0525,
+   1.0965,
+   0.514
+  ]
+ },
+ "blocks": {
+  "1": {
+   "plate_min": [
+    -0.025,
+    0.94,
+    -0.45
+   ],
+   "plate_max": [
+    0.975,
+    1.05,
+    0.45
+   ],
+   "body_min": [
+    -0.023,
+    0.0,
+    -0.42
+   ],
+   "body_max": [
+    0.945,
+    0.95,
+    0.42
+   ],
+   "width": 1.0,
+   "height": 1.05,
+   "depth": 0.9,
+   "stand": [
+    0.475,
+    1.05,
+    0.0
+   ],
+   "stand_err": 0.0,
+   "face": {
+    "size": [
+     0.778,
+     0.5054
+    ],
+    "z": 0.4155,
+    "y_range": [
+     0.095,
+     0.6004
+    ],
+    "geo_normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "vertex_normals": [
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "uv_min": [
+     0.0,
+     0.0
+    ],
+    "uv_max": [
+     1.0,
+     1.0
+    ],
+    "u_vs_x": 1.0,
+    "v_vs_y": -1.0,
+    "material": "Face_1",
+    "texture": true
+   },
+   "medal": {
+    "min": [
+     0.366,
+     0.6254,
+     0.41
+    ],
+    "max": [
+     0.556,
+     0.8154,
+     0.4335
+    ]
+   }
+  },
+  "2": {
+   "plate_min": [
+    -0.975,
+    0.69,
+    -0.45
+   ],
+   "plate_max": [
+    -0.025,
+    0.8,
+    0.45
+   ],
+   "body_min": [
+    -0.945,
+    0.0,
+    -0.42
+   ],
+   "body_max": [
+    -0.027,
+    0.7,
+    0.42
+   ],
+   "width": 0.95,
+   "height": 0.8,
+   "depth": 0.9,
+   "stand": [
+    -0.5,
+    0.8,
+    0.0
+   ],
+   "stand_err": 0.0,
+   "face": {
+    "size": [
+     0.728,
+     0.2694
+    ],
+    "z": 0.4155,
+    "y_range": [
+     0.095,
+     0.3644
+    ],
+    "geo_normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "vertex_normals": [
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "uv_min": [
+     0.0,
+     0.0
+    ],
+    "uv_max": [
+     1.0,
+     1.0
+    ],
+    "u_vs_x": 1.0,
+    "v_vs_y": -1.0,
+    "material": "Face_2",
+    "texture": true
+   },
+   "medal": {
+    "min": [
+     -0.574,
+     0.3894,
+     0.41
+    ],
+    "max": [
+     -0.398,
+     0.5654,
+     0.4335
+    ]
+   }
+  }
+ },
+ "names": [
+  "Block_1",
+  "Block_2",
+  "Face_1",
+  "Face_2",
+  "Medal_1",
+  "Medal_2",
+  "Plate_1",
+  "Plate_2",
+  "Podium_Duo",
+  "Snow",
+  "Stand_1",
+  "Stand_2",
+  "Wire",
+  "glow"
+ ]
+}

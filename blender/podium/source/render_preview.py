@@ -13,7 +13,7 @@ from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:]
 OUT, TMP = args[0], args[1]
-CW, CH = (int(args[2]), int(args[3])) if len(args) > 3 else (600, 800)
+CW, CH = (int(args[2]), int(args[3])) if len(args) > 3 else (720, 560)
 
 sc = bpy.context.scene
 # bounds of the model
@@ -111,9 +111,9 @@ def camera(name, loc, target, lens=50, ortho=None):
 
 aim = (ctr.x, ctr.y, ctr.z * 0.95)
 views = [
-    camera("Front", (ctr.x, -4.4, 0.8), aim, lens=50),
-    camera("ThreeQuarter", (ctr.x + 2.5, -3.4, 1.85), aim, lens=50),
-    camera("Top", (ctr.x, ctr.y - 0.0001, 6.0), (ctr.x, ctr.y, 0.0), ortho=max(hi.x - lo.x, hi.y - lo.y) * 1.25),
+    camera("Front", (ctr.x, -3.5, 0.75), aim, lens=50),
+    camera("ThreeQuarter", (ctr.x + 2.2, -2.8, 1.65), aim, lens=50),
+    camera("Top", (ctr.x, ctr.y - 0.0001, 6.0), (ctr.x, ctr.y, 0.0), ortho=max(hi.x - lo.x, hi.y - lo.y) * 1.12),
 ]
 paths = []
 for cam in views:
