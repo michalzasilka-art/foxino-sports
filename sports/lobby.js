@@ -16,7 +16,7 @@ import { POSES } from '/penalty/foxino.js';
 import { makeBall } from '/penalty/props.js';
 import { sfx, unlock } from '/penalty/sound.js';
 import { makePost, paintedSky } from './look.js?v=5';
-import { LOW, warm as warmAll, postStates } from './perf.js?v=2';   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
+import { LOW, warm as warmAll, postStates, makeGovernor, pace } from './perf.js?v=3';   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
 import { scoreGame, renderPodium } from './podium.js?v=8';   // (2026-11-30: the standings podium after every game)
 
 const $ = (id) => document.getElementById(id);
@@ -157,8 +157,11 @@ function updateTags() {
 
 // ---------- the loop ----------
 let last = performance.now(), T = 0;
+let GOV = null;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!pace(now, true)) return;   /* (2026-12-04, Prompt Queue "steady frame rate": the lobby is a waiting room: 30 pictures a second, none in a hidden tab or behind a game) */
+  const t0 = performance.now(), rawMs = now - last; if (!GOV) GOV = makeGovernor({ renderer, G: POSTFX.GFX, target: 30, get: () => pr, set: (v) => { pr = v; renderer.setPixelRatio(pr); resize(); } });
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
   if ($('game').hidden) {
     // me: idle, a wave now and then, cheering when the friend arrives
@@ -177,7 +180,7 @@ function frame(now) {
     camera.position.set(CAM.pos.x + sw, CAM.pos.y + Math.sin(T * 0.5) * 0.03, CAM.pos.z); camera.lookAt(CAM.look);
     POSTFX.draw(scene, camera, camera.position.distanceTo(SPOT.me));
     updateTags();
-    if (POSTFX.governor(dt) && pr > 1) { pr = Math.max(1, pr - 0.25); renderer.setPixelRatio(pr); resize(); }
+    GOV.tick(rawMs, performance.now() - t0);
   }
 }
 

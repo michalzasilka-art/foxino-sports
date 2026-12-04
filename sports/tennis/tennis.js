@@ -14,7 +14,7 @@ import { makeBubble } from '/penalty/props.js';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { paintedSky, makePost } from '../look.js?v=5';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: a party game goes through the lobby's link, no second connection)
-import { LOW, warm as warmAll, postStates } from '/sports/perf.js?v=2';   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
+import { LOW, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=3';   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
 import { makePodiumTN } from './podium-tennis.js?v=1';   // (2026-12-03: the 3D podium scene at the end of a match)
 import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts small tennis balls from the word)
 import { makeSnowfall, snowCover, stringLights, loadXmasKit, placeKit } from '../xmas.js?v=3';   // (2026-11-24, the user: snow and a Christmas atmosphere in every sport)
@@ -196,9 +196,12 @@ function drawScreen() {
 }
 const _m4 = new THREE.Matrix4(), _q4 = new THREE.Quaternion(), _s4 = new THREE.Vector3(1, 1, 1), _s0 = new THREE.Vector3(0, 0, 0), _v4 = new THREE.Vector3();
 function updateCrowd(t, dt) {
+  // (2026-12-04, Session 2's profile: a fifth of the processor time was re-sending the flags and three crowd buffers to the GPU every frame) the
+  // stands and flags now move 20 times a second, 30 while the crowd cheers; their motion is slow enough that it looks the same
+  if (CROWD.body) CROWD.cheer = Math.max(0, CROWD.cheer - dt * 0.5);
+  CROWD.acc = (CROWD.acc || 0) + dt; if (CROWD.acc < (CROWD.cheer > 0.05 ? 1 / 30 : 1 / 20) - 0.002) return; CROWD.acc = 0;
   for (const f of FLAGS) { const a = f.geometry.attributes.position, b = f.userData.base; for (let k = 0; k < a.count; k++) { const x = b[k * 3]; a.array[k * 3 + 2] = Math.sin(x * 5 - t * 6 + f.position.z) * 0.1 * x; } a.needsUpdate = true; }
   if (!CROWD.body) return;
-  CROWD.cheer = Math.max(0, CROWD.cheer - dt * 0.5);
   CROWD.seats.forEach((q, i) => {
     const hop = Math.max(0, Math.sin(t * 9 + q.ph)) * 0.25 * CROWD.cheer + Math.sin(t * 2 + q.ph) * 0.02;
     _v4.set(q.x, q.y + 0.38 + hop, q.z); _m4.compose(_v4, _q4, _s4); CROWD.body.setMatrixAt(i, _m4);
@@ -1007,8 +1010,11 @@ async function xmasDress() {
 
 // ---------- the loop ----------
 let last = performance.now(), T = 0, slow = 0, frames = 0;
+let GOV = null;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!pace(now)) return;   /* (2026-12-04, Prompt Queue "steady frame rate": /sports/perf.js: at most 60 pictures a second, 30 on the start screen, none in a hidden tab; the quality steps down and back up by itself) */
+  const t0 = performance.now(), rawMs = now - last; if (!GOV) GOV = makeGovernor({ renderer, G: POSTFX.GFX, get: () => pr, set: (v) => { pr = v; renderer.setPixelRatio(pr); resize(); } });
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
   const bdt = FREEZE > 0 ? 0 : dt; FREEZE = Math.max(0, FREEZE - dt);
   if (POD) POD.update(dt);
@@ -1016,7 +1022,7 @@ function frame(now) {
   if (XM.snow) XM.snow.update(T, camera, pr); for (const l of XM.lights) l.update(T);
   POSTFX.draw(scene, camera, 30);
   updateLabels();
-  if (POSTFX.governor(dt) && pr > 1) { pr = Math.max(1, pr - 0.25); renderer.setPixelRatio(pr); resize(); }
+  GOV.tick(rawMs, performance.now() - t0);
 }
 (async () => {
   resize();

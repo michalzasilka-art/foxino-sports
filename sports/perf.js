@@ -155,8 +155,54 @@ export function warmMore(renderer, scene, camera, root = scene) {
   try { for (const t of texturesOf(root)) renderer.initTexture(t); renderer.compile(root, camera, scene); } catch (e) { /* drawn when it shows */ }
 }
 
+// ---------- a steady frame rate ----------
+// (2026-12-04, Prompt Queue: "steady frame rate on every device ... if it drops, step down automatically and smoothly (render resolution first, then
+// shadows, then effects), and step back up when there's headroom. One shared module for all games"; and Session 2's measurements the same night: the
+// old governor in look.js lowered the resolution and the shadows within 5-45 s on every phone and never came back, although 50-70 % of the slow phone
+// frames were limited by the processor, where a lower resolution does not help)
+// makeGovernor: the game calls tick(frame ms, ms of its own work in that frame) once a frame. Every ~1.2 s it looks at the average:
+//   too slow and the processor is the limit (the game's own work is most of the frame): the post pass's soft shadows and blur go, then the sun's
+//     shadows and the post pass go altogether (one whole pass over the scene less); the resolution is left alone
+//     (redrawing the shadow only every second frame was tried on paper and dropped: a fast rider's shadow would lag behind him on every other frame)
+//   too slow and the graphics chip is the limit: the resolution goes down a quarter step at a time (to 1), then the same steps as above
+//   fast with room to spare for 5 s: the last step is taken back; if that makes it slow again it is put back and the next try waits twice as long
+// G = the game's quality object ({ level: 2 | 1 | 0, forced }, as in look.js's makePost); get/set = its pixel ratio.
+export function makeGovernor({ renderer, G, get, set, cap = DPR_CAP, target = LOW ? 30 : 60 }) {
+  const want = 1000 / target, st = { n: 0, f: 0, j: 0, steps: [], calm: 0, wait: 5, since: 0, tried: 0, log: [] };
+  const apply = (k, on) => { if (k === 'fx') G.level = on ? 1 : 2; else if (k === 'plain') G.level = on ? 0 : 1; else if (k === 'pr') set(on ? Math.max(1, get() - 0.25) : Math.min(cap, get() + 0.25)); };
+  const next = (cpu) => { const free = !G.forced; if (!cpu && get() > 1.001) return 'pr'; if (free && G.level === 2) return 'fx'; if (free && G.level === 1) return 'plain'; if (get() > 1.001) return 'pr'; return ''; };
+  PERF.gov = st;
+  return { st,
+    tick(frameMs, jsMs) {
+      if (frameMs > 250 || document.hidden) return;   /* (a pause, a tab coming back: not a slow frame) */
+      st.n++; st.f += frameMs; st.j += jsMs; if (st.f < 1200 || st.n < 12) return;
+      const f = st.f / st.n, j = st.j / st.n; st.n = 0; st.f = 0; st.j = 0; st.since += 1.2;
+      if (f > want * 1.25) { st.calm = 0; if (st.tried && st.since < 4) st.wait = Math.min(60, st.wait * 2);   /* (the step just taken back was too much: wait longer before the next try) */
+        const k = next(j > f * 0.7); if (k) { apply(k, true); st.steps.push(k); st.since = 0; st.tried = 0; st.log.push('-' + k); } }
+      else if (f < want * 1.12 && j < want * 0.5) { st.calm += 1.2; if (st.calm >= st.wait && st.steps.length) { const k = st.steps.pop(); apply(k, false); st.calm = 0; st.since = 0; st.tried = 1; st.log.push('+' + k); } }
+      else st.calm = 0;
+      if (st.log.length > 40) st.log.splice(0, 20); } };
+}
+export const DPR_CAP = LOW ? 1.5 : 2;
+// at most 60 pictures a second (a 120 Hz screen would draw every sport twice as often for nothing: battery and heat), 30 on a start screen or
+// while waiting, none while the tab is hidden. The game's frame function: requestAnimationFrame(frame); if (!pace(now, onMenu)) return;
+let paced = 0;
+export function pace(now, slow = false) { if (document.hidden) return false; if (now - paced < (slow ? 33.3 : 16.6) - 2.5) return false; paced = now; return true; }
+// three.js recomputes every object's matrix every frame, moved or not (a scene here has 1,300-3,000 objects, almost all of them standing still).
+// An object whose position, rotation, scale and parent are what they were last frame now keeps its matrices; nothing else changes.
+{ const P = THREE.Object3D.prototype;
+  P.updateMatrix = function () { const c = this._pm, p = this.position, q = this.quaternion, s = this.scale;
+    if (c !== undefined && c[0] === p.x && c[1] === p.y && c[2] === p.z && c[3] === q.x && c[4] === q.y && c[5] === q.z && c[6] === q.w && c[7] === s.x && c[8] === s.y && c[9] === s.z && this._pp === this.parent) return;
+    this.matrix.compose(p, q, s); this.matrixWorldNeedsUpdate = true; const a = c || (this._pm = new Float64Array(10)); a[0] = p.x; a[1] = p.y; a[2] = p.z; a[3] = q.x; a[4] = q.y; a[5] = q.z; a[6] = q.w; a[7] = s.x; a[8] = s.y; a[9] = s.z; this._pp = this.parent; }; }
+// something built late (a podium at the end of a game): its textures on the GPU and its shaders built in the background for every state, before it is shown
+export async function prewarm(renderer, scene, camera, root, states = null) {
+  try { for (const t of texturesOf(root)) renderer.initTexture(t); const ways = states && states.length ? states : [(run) => run()];
+    for (const way of ways) { let done = false; way(() => { if (renderer.compileAsync) renderer.compileAsync(root, camera, scene).then(() => { done = true; }, () => { done = true; }); else { renderer.compile(root, camera, scene); done = true; } });
+      for (let t1 = performance.now(); !done && performance.now() - t1 < 6000;) await new Promise((r) => setTimeout(r, 60)); } } catch (e) { console.warn('perf.prewarm', e); }
+}
+
 // ---------- numbers for the tests ----------
-export const PERF = { LOW, PHONE, BUDGET, KTXSET, ktx: 0, ktxShared: 0, ktxFail: 0, warm: null, renderer: null, dropped: 0, shrunk: 0,
+export const PERF = { LOW, PHONE, BUDGET, KTXSET, gov: null, ktx: 0, ktxShared: 0, ktxFail: 0, warm: null, renderer: null, dropped: 0, shrunk: 0,
   // the scene's pictures and an estimate of their GPU memory (width × height × 4 bytes, a third more with mipmaps)
   tex(scene) { let b = 0, n = 0; const big = []; for (const t of texturesOf(scene)) { const im = t.image; if (!im || !im.width) continue; n++; const x = t.isCompressedTexture ? (t.mipmaps || []).reduce((a, m) => a + (m.data ? m.data.byteLength : 0), 0) : im.width * im.height * 4 * (t.generateMipmaps ? 1.333 : 1); b += x; if (x > 3e6) big.push(`${im.width}x${im.height} ${t.name || ''}`); } return { n, mb: +(b / 1048576).toFixed(1), big }; } };
 window.PERF = PERF;

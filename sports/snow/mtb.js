@@ -2,7 +2,7 @@ import { isMuted } from '/penalty/sound.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { makePodiumMTB } from './podium-mtb.js?v=1';
-import { PHONE } from '/sports/perf.js?v=2';
+import { PHONE } from '/sports/perf.js?v=3';
 // (2026-12-03, Prompt Queue: "a smaller set of textures and models that fits in memory on slow Android phones") a phone loads the "-m" files of the
 // riders, the finish arch and the start crag: the same models with only their colour picture at 1024 px (no normal and roughness pictures): a third
 // of the download and of the texture memory; tablets, computers and whiteboards keep the full files. Made by Mountain Bike/tools/slimglb.cjs.
@@ -179,9 +179,9 @@ function zoneAt(s) { let z = 0; for (let i = 0; i < ZONES.length; i++) if (s >= 
 function zoneMix(s) { const z = zoneAt(s), n = ZONES[z + 1]; const t = n ? sstep(n.s - 16, n.s + 16, s) : 0, p = ZONES[z - 1], tp = p ? 1 - sstep(ZONES[z].s - 16, ZONES[z].s + 16, s) : 0; return tp > 0 ? [z - 1, z, 1 - tp] : t > 0 ? [z, z + 1, t] : [z, z, 0]; }
 // world position of (s, d), and back
 function wpos(s, d, out) { out.x = at(A_.CX, s) + at(A_.NX, s) * d; out.z = at(A_.CZ, s) + at(A_.NZ, s) * d; return out; }
-function toSD(x, z, hint) {
+function toSD(x, z, hint, span = 220) {   /* (span: how many samples each way from the hint are searched) */
   const i0 = Math.round(ix(hint)); let bi = i0, bd = 1e18;
-  for (let i = Math.max(0, i0 - 220); i <= Math.min(N - 1, i0 + 220); i += 2) { const dx = x - A_.CX[i], dz = z - A_.CZ[i], q = dx * dx + dz * dz; if (q < bd) { bd = q; bi = i; } }
+  for (let i = Math.max(0, i0 - span); i <= Math.min(N - 1, i0 + span); i += 2) { const dx = x - A_.CX[i], dz = z - A_.CZ[i], q = dx * dx + dz * dz; if (q < bd) { bd = q; bi = i; } }
   for (let i = Math.max(0, bi - 2); i <= Math.min(N - 1, bi + 2); i++) { const dx = x - A_.CX[i], dz = z - A_.CZ[i], q = dx * dx + dz * dz; if (q < bd) { bd = q; bi = i; } }
   return { s: S0 + bi * STEP, d: (x - A_.CX[bi]) * A_.NX[bi] + (z - A_.CZ[bi]) * A_.NZ[bi] };
 }
@@ -1118,7 +1118,10 @@ export default {
     if (CAST) { S.bike.root.visible = false; S.castX = { pod: S.pod, S, THREE, A_, at, wpos, lineY, ground, surf, forkW, forkAt, FORKS, JUMPS, JNAMES, ZONES, zoneAt, FIN, STOP, DROP, BW0, SC, LANE_W, FLEN, ZA, ZB, SLOW, LK, inRollers, TRICKS, TRICK_CLIPS, ONCE, makeRider, RIDER_FILES, cl, sstep, zoneMood, sndTick, lifeTick, M: this }; }
     { const k = document.querySelector('#start .kicker'); if (k) k.textContent = 'FOXINO SPORTS'; document.body.classList.add('mtb'); const st = document.createElement('style'); st.textContent = 'body.mtb #startSub,body.mtb #bestLine{display:none}'; document.head.appendChild(st); }   /* (B6: the menu shows only the title, PLAY and the word picker) */
     sndInit(); S.pod = makePodiumMTB({ THREE, at, A_, wpos, ground, lineY, FIN, makeRider, RIDER_FILES, headAt: (s2) => this.headAt(s2) });   /* (2026-12-03: the 3D podium scene: podium-mtb.js) */
-    E.groundAt = (x, z) => { const q = toSD(x, z, S.hintS); return Math.max(ground(q.s, q.d), Math.abs(q.d - nearestLine(q.s, q.d)) < 3 ? surf(q.s, q.d) : -1e9); };
+    // (2026-12-04, Session 2's profile: a quarter of the processor time went here: the camera asks for the ground 4-6 times a frame and every answer
+    // searched 220 samples each way along the trail) a point near the rider is found within 48 samples; only when the best one lies on the edge of that
+    // window, or far to the side, is the wide search run as before
+    E.groundAt = (x, z) => { let q = toSD(x, z, S.hintS, 48); { const bi = Math.round(ix(q.s)), i0 = Math.round(ix(S.hintS)); if (Math.abs(bi - i0) >= 46 || Math.abs(q.d) > 22) q = toSD(x, z, S.hintS); } return Math.max(ground(q.s, q.d), Math.abs(q.d - nearestLine(q.s, q.d)) < 3 ? surf(q.s, q.d) : -1e9); };
     E.drawDist = 460;
     this.reset(E);
     precompile(E);
