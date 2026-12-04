@@ -562,17 +562,19 @@ function treeGeos() {
   // a few small broken branch stubs around the rider's height; fewer, lighter trees") two tall conifers, used again and again: a gently bent trunk with
   // bark streaks and a root flare, 4–5 broken stubs (three of them at 1.6–3.3 m), the crown from 13–17 m up; each with a ~20-triangle far version
   const tallTree = (H, cb, bend, seed) => {
-    const tr = new THREE.CylinderGeometry(0.2, 0.38, H, 5, 3, true); tr.translate(0, H / 2, 0);
+    // (2026-12-04, Michal: "make the tall trees less detailed") the near version is now about 40 triangles instead of about 105: a 4-sided trunk in two
+    // pieces (was 5-sided in three), a 4-sided root flare, two broken stubs at the rider's height (were five), and the crown as two big cones (were four)
+    const tr = new THREE.CylinderGeometry(0.2, 0.38, H, 4, 2, true); tr.translate(0, H / 2, 0);
     { const P = tr.attributes.position, C = new Float32Array(P.count * 3), c = new THREE.Color(), a = new THREE.Color(0x40322a), b = new THREE.Color(0x8a6e52);
       for (let i = 0; i < P.count; i++) { const y = P.getY(i), u = y / H; P.setX(i, P.getX(i) + bend * u * u); const col = Math.round(Math.atan2(P.getX(i), P.getZ(i)) * 1.15);
         c.copy(a).lerp(b, Math.min(1, u * 1.6)).multiplyScalar(0.82 + 0.3 * hh(col, seed)); C.set([c.r, c.g, c.b], i * 3); } tr.setAttribute('color', new THREE.BufferAttribute(C, 3)); tr.computeVertexNormals(); }
-    const flare = vcolGrad(new THREE.CylinderGeometry(0.36, 0.66, 0.9, 5, 1, true), 0x35231a, 0x4a3222, 0, 0.9);
-    const stub = (y, ang, len, up) => { const g = vcolGrad(new THREE.ConeGeometry(0.1, len, 4, 1, true), 0x5b4532, 0xb39a7a, -len / 2, len / 2); const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ang, -Math.PI / 2 + up, 'YXZ')); const u = y / H, r = 0.36 - 0.16 * u;
+    const flare = vcolGrad(new THREE.CylinderGeometry(0.36, 0.66, 0.9, 4, 1, true), 0x35231a, 0x4a3222, 0, 0.9);
+    const stub = (y, ang, len, up) => { const g = vcolGrad(new THREE.ConeGeometry(0.1, len, 3, 1, true), 0x5b4532, 0xb39a7a, -len / 2, len / 2); const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ang, -Math.PI / 2 + up, 'YXZ')); const u = y / H, r = 0.36 - 0.16 * u;
       return [g, M4().compose(new THREE.Vector3(Math.cos(ang) * (r + len * 0.42) + bend * u * u, y, -Math.sin(ang) * (r + len * 0.42)), q, new THREE.Vector3(1, 1, 1))]; };
     const crown = (r, h, y, c0, c1) => [vcolGrad(lpCone(r, h, r > 1 ? 6 : 5, seed + y), c0, c1, -h / 2, h / 2), M4().makeTranslation(bend + (hh(y, seed) - 0.5) * 0.25, y, (hh(y + 1, seed) - 0.5) * 0.25)];
     const near = bake([[tr, M4()], [flare, M4().makeTranslation(0, 0.45, 0)],
-      stub(1.6, seed, 0.8, 0.25), stub(2.4, seed + 2.2, 1.0, 0.35), stub(3.3, seed + 4.1, 0.75, 0.2), stub(cb * 0.55, seed + 1.1, 0.9, 0.3), stub(cb * 0.78, seed + 3.3, 0.8, 0.4),
-      crown(2.9, 4.6, cb + 2.0, 0x24492a, 0x3f7337), crown(2.3, 4.0, cb + 4.6, 0x2b5530, 0x4c8640), crown(1.5, 3.6, cb + 7.0, 0x336236, 0x5c9a48), crown(0.8, 2.4, cb + 9.0, 0x3b6e3a, 0x6aa852)]);
+      stub(2.0, seed, 0.9, 0.3), stub(3.2, seed + 3.1, 0.8, 0.25),
+      crown(2.9, 6.4, cb + 2.9, 0x24492a, 0x4c8640), crown(1.7, 5.2, cb + 7.2, 0x336236, 0x6aa852)]);
     const far = bake([[vcolGrad(new THREE.CylinderGeometry(0.2, 0.4, cb + 2, 4, 1, true), 0x3f2a1c, 0x6e4e34, 0, cb + 2), M4().makeTranslation(bend * 0.3, (cb + 2) / 2, 0)],
       [vcolGrad(lpCone(2.8, H - cb + 1, 5, seed + 9), 0x264b2b, 0x5a9446, -(H - cb) / 2, (H - cb) / 2), M4().makeTranslation(bend, cb + (H - cb + 1) / 2, 0)]]);
     return [near, far]; };
@@ -640,10 +642,10 @@ function makeNature(E) {
     const nearD = Math.abs(d - at(A_.DT, ss)), nearB = nearD < 34, dens = nearB ? D.near : D.far, ci = Math.floor((ss - S0) / CH), detail = nearD < (z.id === 'forest' || z.id === 'creek' ? 16 : 34);   /* (the deep forest: detailed trees only along the trail) */
     if (e > (nearB ? (z.id === 'forest' || z.id === 'creek' ? 3.2 : 4.6) : 4) && mntH(ss, d - at(A_.DT, ss)) < 0.4) { const roll = rnd(); let acc = 0; for (let t = 0; t < dens.length; t++) { acc += dens[t]; if (roll < acc) { if (t < 3 && e < 3.7 && nearB) break;   /* (only the tall trunks stand right beside the trail: their crowns meet over it) */
       const sp = t === 3 ? (rnd() < 0.55 ? 'tallA' : 'tallB') : ['pine', 'birch', 'leafy'][t], scl = t === 3 ? 0.82 + rnd() * 0.36 : (t === 0 ? 1.0 : 0.95) * (0.75 + rnd() * 0.6) * (z.id === 'meadow' && t === 0 ? 0.85 : 1);
-      push(L.trees, sp + (detail ? 'N' : 'F'), ci, [ss, d, rnd() * 6.28, scl, rnd()]); break; } } }
+      const tree = [ss, d, rnd() * 6.28, scl, rnd()]; if (!(t === 3 && hh(ss * 7.13 + 3.7, d * 3.31) < 0.2)) push(L.trees, sp + (detail ? 'N' : 'F'), ci, tree);   /* (2026-12-04, Michal: "remove 20% of tall trees": one tall tree in five is left out, picked by its place, so every other tree stays where it was) */ break; } } }
     // the floor: grass, flowers, rocks (only near the trail, where they are seen)
     if (Math.abs(d - at(A_.DT, ss)) < 24 && e > 2.1) {
-      const ng = Math.floor(D.grass * 4 + rnd()); for (let k = 0; k < ng; k++) { const s2 = ss + (rnd() - 0.5) * 3, d2 = d + (rnd() - 0.5) * 3, e2 = Math.abs(d2 - nearestLine(s2, d2)); if (e2 > 2.0) push(L.grass, 'g', ci, [s2, d2, rnd() * 6.28, 0.8 + rnd() * 0.7, rnd()]); }
+      const ng = Math.floor(D.grass * 4 + rnd()); for (let k = 0; k < ng; k++) { const s2 = ss + (rnd() - 0.5) * 3, d2 = d + (rnd() - 0.5) * 3, e2 = Math.abs(d2 - nearestLine(s2, d2)); if (e2 > 2.0) { const tuft = [s2, d2, rnd() * 6.28, 0.8 + rnd() * 0.7, rnd()]; if (hh(s2 * 5.17 + 1.3, d2 * 9.73) < 0.5) push(L.grass, 'g', ci, tuft); } }   /* (2026-12-04, Michal: "remove 50% of grass": every second tuft, picked by its place) */
       if (rnd() < D.flowers) { const n = z.id === 'meadow' ? 6 : 3, fc = rnd(); for (let k = 0; k < n; k++) { const s2 = ss + (rnd() - 0.5) * 2.2, d2 = d + (rnd() - 0.5) * 2.2; if (Math.abs(d2 - nearestLine(s2, d2)) > 2.2) push(L.flowers, 'f', ci, [s2, d2, rnd() * 6.28, 0.8 + rnd() * 0.6, rnd() < 0.7 ? fc : rnd()]); } }   /* (clusters of one colour, a few others mixed in) */
       if (rnd() < D.ferns && e > 2.6) push(L.ferns, 'n', ci, [ss + (rnd() - 0.5) * 2, d + (rnd() - 0.5) * 2, rnd() * 6.28, 0.7 + rnd() * 0.6, rnd()]);
       if (rnd() < D.mush && e > 2.4) for (let k = 0; k < 1 + Math.floor(rnd() * 3); k++) push(L.mush, 'm', ci, [ss + (rnd() - 0.5) * 1.2, d + (rnd() - 0.5) * 1.2, rnd() * 6.28, 0.7 + rnd() * 0.7, rnd()]);
