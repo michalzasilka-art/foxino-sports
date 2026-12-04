@@ -1,0 +1,128 @@
+{
+ "SM_Tree_Leafy": {
+  "bytes_old": 138844,
+  "bytes_new": 143728,
+  "bin_prefix_identical": true,
+  "orig_json_entries_identical": true,
+  "root_nodes": [
+   "SM_Tree_Leafy",
+   "SM_Tree_Leafy_LOD1",
+   "SM_Tree_Leafy_LOD2"
+  ],
+  "materials": 1,
+  "images": 2,
+  "textures": 2,
+  "extensionsUsed": [],
+  "node_has_transform": {
+   "SM_Tree_Leafy": false,
+   "SM_Tree_Leafy_LOD1": false,
+   "SM_Tree_Leafy_LOD2": false
+  },
+  "materials_used": {
+   "SM_Tree_Leafy": [
+    0
+   ],
+   "SM_Tree_Leafy_LOD1": [
+    0
+   ],
+   "SM_Tree_Leafy_LOD2": [
+    0
+   ]
+  },
+  "tris": {
+   "SM_Tree_Leafy": 890,
+   "SM_Tree_Leafy_LOD1": 146,
+   "SM_Tree_Leafy_LOD2": 40
+  },
+  "lod0_size_xyz": [
+   5.169000148773193,
+   6.998000144958496,
+   5.078999996185303
+  ],
+  "lod2_size_xyz": [
+   5.169000148773193,
+   6.998000144958496,
+   5.078999996185303
+  ],
+  "lod2_vs_lod0_pct": {
+   "width_x": 0.0,
+   "height_y": 0.0,
+   "depth_z": 0.0
+  },
+  "lod2_base_y": 0.0,
+  "lod2_uv_range": [
+   [
+    0.1550000011920929,
+    0.28200000524520874
+   ],
+   [
+    0.9039999842643738,
+    0.8650000095367432
+   ]
+  ],
+  "lod2_normals_unit": true
+ },
+ "SM_Tree_PineSummer": {
+  "bytes_old": 202236,
+  "bytes_new": 206728,
+  "bin_prefix_identical": true,
+  "orig_json_entries_identical": true,
+  "root_nodes": [
+   "SM_Tree_PineSummer",
+   "SM_Tree_PineSummer_LOD1",
+   "SM_Tree_PineSummer_LOD2"
+  ],
+  "materials": 1,
+  "images": 2,
+  "textures": 2,
+  "extensionsUsed": [],
+  "node_has_transform": {
+   "SM_Tree_PineSummer": false,
+   "SM_Tree_PineSummer_LOD1": false,
+   "SM_Tree_PineSummer_LOD2": false
+  },
+  "materials_used": {
+   "SM_Tree_PineSummer": [
+    0
+   ],
+   "SM_Tree_PineSummer_LOD1": [
+    0
+   ],
+   "SM_Tree_PineSummer_LOD2": [
+    0
+   ]
+  },
+  "tris": {
+   "SM_Tree_PineSummer": 890,
+   "SM_Tree_PineSummer_LOD1": 140,
+   "SM_Tree_PineSummer_LOD2": 36
+  },
+  "lod0_size_xyz": [
+   3.6519999504089355,
+   9.022000312805176,
+   3.8320000171661377
+  ],
+  "lod2_size_xyz": [
+   3.6519999504089355,
+   9.022000312805176,
+   3.8320000171661377
+  ],
+  "lod2_vs_lod0_pct": {
+   "width_x": 0.0,
+   "height_y": 0.0,
+   "depth_z": 0.0
+  },
+  "lod2_base_y": 0.0,
+  "lod2_uv_range": [
+   [
+    0.09000000357627869,
+    0.04699999839067459
+   ],
+   [
+    0.6639999747276306,
+    0.8429999947547913
+   ]
+  ],
+  "lod2_normals_unit": true
+ }
+}
