@@ -1161,7 +1161,7 @@ export default {
     S.warmK = S.lodK;
   },
   // the teacher's whiteboard (?cast=1): the broadcast (mtbcast.js) takes over the riders, the camera and the screen
-  async cast(E) { const m = await import('./mtbcast.js?v=6'); S.cast = m.default; await S.cast.start(E, S.castX); },
+  async cast(E) { const m = await import('./mtbcast.js?v=7'); S.cast = m.default; await S.cast.start(E, S.castX); },
   async run(E) {
     this.reset(E); S.phase = 'start'; E.snapCam();
     if (CLS) { try { window.parent.postMessage({ cls: 'ready' }, '*'); } catch (e) {} await E.until(() => S.clsGo); }   /* (the class race: every phone starts when the teacher presses START) */

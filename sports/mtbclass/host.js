@@ -3,7 +3,7 @@
 // teacher picks the words and presses START. Then the broadcast (/sports/snow/?sport=mtb&cast=1, loaded in the background while the class
 // joins) fills the screen and this page only relays: each phone's state into the broadcast, each rider's place back to their phone.
 // Test: ?fake=12 (the broadcast's own riders ride by themselves).
-import { hostGame, MAX_PLAYERS } from './net.js?v=1';
+import { hostGame, MAX_PLAYERS } from './net.js?v=2';
 import { qrCanvas } from '/dive/ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -57,6 +57,10 @@ $('endBtn').onclick = () => { castPost({ cast: 'end' }); };
 $('againBtn').onclick = () => { phase = 'lobby'; castPost({ cast: 'again' }); if (H) H.sendAll({ type: 'again', packs: packIds });
   for (const [pid, p] of P) if (!p.online) P.delete(pid); document.body.classList.remove('racing'); $('lobby').hidden = false; $('ctl').hidden = true; renderList(); castPost(playersMsg()); };
 $('fullBtn').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* not here */ } };
+// (2026-12-04) the teacher's tab in the background: the broadcast keeps the standings and the finish going once a second; on the way back a short note
+let hiddenAt = 0; document.addEventListener('visibilitychange', () => { if (phase !== 'race') return; if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (hiddenAt && Date.now() - hiddenAt > 3000) { let n = $('tabNote'); if (!n) { n = document.createElement('div'); n.id = 'tabNote'; n.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;padding:10px 18px;border-radius:14px;background:rgba(20,24,40,.86);color:#fff;font:800 18px/1.3 Nunito,system-ui,sans-serif;pointer-events:none;transition:opacity .4s'; document.body.appendChild(n); }
+    n.textContent = 'The race went on while this tab was hidden. Keep it on the big screen for the live broadcast.'; n.style.opacity = '1'; clearTimeout(n._t); n._t = setTimeout(() => { n.style.opacity = '0'; }, 6000); } hiddenAt = 0; });
 let mouseT = 0; addEventListener('pointermove', () => { document.body.classList.add('mouse'); clearTimeout(mouseT); mouseT = setTimeout(() => document.body.classList.remove('mouse'), 2500); });
 
 // ---------- the network ----------
@@ -70,7 +74,8 @@ let mouseT = 0; addEventListener('pointermove', () => { document.body.classList.
         return { phase, packs: packIds, n: [...P.values()].filter((p) => p.online).length };
       },
       onMessage(pid, m) {
-        if (m.type === 'st' && m.st && typeof m.st === 'object') castPost({ cast: 'st', id: pid, st: m.st });
+        if (m.type === 'st' && m.st && typeof m.st === 'object') {   /* (2026-12-04: phones send only what changed; the whole state every 3 s ("full")) */
+          const p = P.get(pid); if (!p) return; p.st = m.st.full || !p.st ? m.st : Object.assign(p.st, m.st); castPost({ cast: 'st', id: pid, st: p.st }); }
         else if (m.type === 'rider') { const p = P.get(pid); if (p && RIDERS.includes(m.rider) && phase === 'lobby') { p.rider = m.rider; renderList(); castPost(playersMsg()); } }
       },
       onGone(pid) { const p = P.get(pid); if (!p) return; p.online = false; if (phase === 'lobby') { P.delete(pid); castPost(playersMsg()); } else castPost({ cast: 'gone', id: pid }); renderList(); },

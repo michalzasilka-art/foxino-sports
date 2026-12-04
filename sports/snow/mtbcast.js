@@ -8,6 +8,11 @@
 // The riders are copies of the four Tripo ride files (shared meshes and textures); only the 5 nearest the camera are drawn in 3D (the 100k
 // budget), the rest show as name tags. The live order is the order on the trail; the gaps are measured like F1 (the time since the leader
 // passed the same spot). Test: ?cast=1&fake=12 (12 riders ride by themselves).
+// (2026-12-04, Session 2, Prompt Queue "class race fixes", after the 20-phone classroom test: riders lagged ~3.5 m, froze and surged when a
+// phone's updates were late, stepped back, and snapped over 25 m; a dropped phone vanished as OUT for good; with the teacher's tab hidden the
+// standings and the finish stopped. Now: each state sits on a timeline from the phone's own timestamp (a late one is extrapolated further,
+// an older one is skipped); riders catch up at the phone's speed plus a little, never step back while riding, and anything far off is placed
+// under a camera cut; a dropped phone shows "WIFI…" for 2 minutes before it is OUT; standings and the finish run once a second while hidden)
 let X = null, E = null, THREE = null, S = null, M = null;
 const R = new Map();   // id → rider
 const PH = { phase: 'grid', goW: 0, endW: 0, doneSent: false, resT: 0 };
@@ -33,13 +38,15 @@ async function start(e, x) {
   if (nf > 0) startFake(nf);
   post({ cast: 'ready' }); if (nf > 0) post({ cast: 'fakes', list: [...R.values()].map((r) => ({ id: r.id, name: r.name, rider: r.rider })) });   /* (the demo without phones: the teacher's lobby shows the test riders too) */
   window.CAST = { R, PH, shot: () => shot, order, results, end: endRace };
+  // (2026-12-04) a hidden tab draws no frames: the standings and the finish go on from here, once a second
+  setInterval(() => { if (PH.frameT && now() - PH.frameT < 1500) return; standings(); finishCheck(1); }, 1000);
 }
 
 function onMsg(m) {
   if (m.cast === 'players') { if (!fake) setPlayers(m.list || []); }   /* (?fake=N from the teacher's page: the test riders stay) */
   else if (m.cast === 'st') netState(m.id, m.st || {});
-  else if (m.cast === 'gone') { const r = R.get(m.id); if (r) { r.gone = true; if (PH.phase === 'grid') removeRider(r); } }
-  else if (m.cast === 'back') { const r = R.get(m.id); if (r) r.gone = false; }
+  else if (m.cast === 'gone') { const r = R.get(m.id); if (r) { if (PH.phase === 'grid') { r.gone = true; removeRider(r); } else if (!r.gone) r.lost = r.lost || now(); } }   /* (in the race: reconnecting, OUT only after 2 minutes) */
+  else if (m.cast === 'back') { const r = R.get(m.id); if (r) { r.gone = false; r.lost = 0; } }
   else if (m.cast === 'go') go();
   else if (m.cast === 'end') endRace();
   else if (m.cast === 'again') again();
@@ -62,8 +69,13 @@ function regrid() { let i = 0; for (const r of [...R.values()].sort((a, b) => a.
 const gridOff = (r) => -2.8 * Math.floor((r.grid || 0) / 4);
 
 function netState(id, f) {
-  const r = R.get(id); if (!r) return; const t = now();
+  const r = R.get(id); if (!r) return; let t = now();
   if (typeof f.s !== 'number' || !isFinite(f.s)) return;   // (the phone's last word, {done, score}, carries no trail position)
+  // when was this true? tp = the phone's clock; the smallest (arrival − tp) seen is its clock offset plus the quickest trip (it may creep up
+  // 2 ms a second if the network gets slower for good), so a message that waited in a queue on a bad Wi-Fi counts as old, not new
+  if (typeof f.tp === 'number') { if (r.lastTp && f.tp <= r.lastTp && f.tp > r.lastTp - 60000) return; if (r.lastTp && f.tp < r.lastTp - 60000) r.off = null;   /* (a clock set back: start the offset again) */ r.lastTp = f.tp;
+    const wall = Date.now(), o = wall - f.tp; r.off = r.off == null ? o : Math.min(o, r.off + (wall - (r.offW || wall)) * 0.002); r.offW = wall; t -= Math.max(0, o - r.off); }
+  r.lost = 0;
   if (f.asked != null && f.asked > r.asked) { r.ev = { k: (f.right || 0) > r.right ? 'good' : 'bad', t, clip: '' }; }
   if (f.clip && r.ev && t - r.ev.t < 1500 && !r.ev.clip && /trick_|bush_land|wobble/.test(f.clip)) r.ev.clip = f.clip;
   if (f.fin && !r.fin && PH.phase === 'race') { r.fin = true; r.finW = t; r.finT = f.finT || 0; r.ev = { k: 'fin', t, clip: '' }; }
@@ -76,10 +88,16 @@ function riderTick(r, rdt, t) {
   const st = r.st, f = r.net, R2 = r.R;
   if (PH.phase === 'grid' || !f) { st.s = -14 + gridOff(r); st.v = 0; st.air = false; st.lane = 1; if (R2 && R2.cur !== 'idle_start') R2.play('idle_start', 0.3); }
   else if (PH.phase === 'race' || PH.phase === 'podium') {
-    const age = Math.min(0.6, (t - r.at) / 1000), hold = f.ask || (f.fin && (f.vv || 0) < 0.3);
-    let tgt = f.s + (hold ? 0 : (f.vv || 0) * age); tgt += gridOff(r) * (1 - X.sstep(-14, 8, f.s));
-    if (Math.abs(tgt - st.s) > 25) st.s = tgt; else st.s += (tgt - st.s) * (1 - Math.exp(-6 * rdt));
-    st.v = hold ? 0 : f.vv || 0; st.lane = f.lane ?? 1;
+    const age = Math.min(1.2, Math.max(0, (t - r.at) / 1000)), hold = f.ask || (f.fin && (f.vv || 0) < 0.3), v = hold ? 0 : f.vv || 0;
+    let tgt = f.s + v * age; tgt += gridOff(r) * (1 - X.sstep(-14, 8, f.s));
+    // far off (a reconnect, the tab coming back): placed there, and the camera cuts away if it was on this rider; behind: ride at the phone's
+    // speed plus a catch-up that grows with the gap (at most +14 m/s), never past the target; ahead (the guess rode on while the phone
+    // stopped for a question): wait for it, rolling back only while stopped and only slowly
+    const gap = tgt - st.s;
+    if (r.resync || gap > 70 || gap < -30) { st.s = tgt; r.resync = false; if (shot && shot.id === r.id && PH.phase === 'race') shot = null; }
+    else if (gap >= 0) st.s += Math.min(gap, (v + Math.min(14, gap * 2.2)) * rdt);
+    else if (hold && gap < -1.5) st.s += Math.max(gap, -1.2 * rdt);
+    st.v = gap < -0.5 && !hold ? v * 0.6 : v; st.lane = f.lane ?? 1;
     if (f.air) { if (!st.air) { st.air = true; st.y = f.y ?? st.y; } const ty = (f.y ?? st.y) + (f.ask ? 0 : (f.vy || 0) * age - 4.9 * age * age); st.y += (ty - st.y) * (1 - Math.exp(-10 * rdt)); st.vy = f.ask ? 0 : f.vy || 0; }
     else st.air = false;
     if (st.air) { const gy = M.rideYFor(st, st.s); if (st.y < gy) st.y = gy; }   /* (a late phone: the guessed flight never dips under the trail) */
@@ -131,6 +149,8 @@ const fmt = (sec) => { const m = Math.floor(sec / 60), s = sec - m * 60; return 
 // ---------- each frame ----------
 function update(e, dt, rdt) {
   const t = now(), list = [...R.values()].filter((r) => r.R);
+  if (PH.frameT && t - PH.frameT > 1000) { for (const r of R.values()) r.resync = true; shot = null; }   // (back from a hidden tab: a camera cut, everyone where their phone is)
+  PH.frameT = t;
   if (fake) fake.tick(rdt);
   for (const r of list) if (!r.onPodium) riderTick(r, rdt, t);
   passing(list.filter((r) => !r.onPodium && !r.gone), rdt);
@@ -156,10 +176,15 @@ function update(e, dt, rdt) {
   if (PH.phase === 'podium' || PH.phase === 'results') { for (const r of list) if (!r.onPodium) r.R.root.visible = false; if (S.pod) S.pod.update(E, rdt); }
   X.zoneMood(E, rdt); X.sndTick(E, dt, rdt); S.dust && S.dust.update(rdt); M.lod(E); X.lifeTick(E, S.uT.value, rdt);
   tags(list, fr); towerTick(t, rdt); mapTick(fr); lowerTick(t);
-  // the standings for the phones, once a second
-  standT -= rdt; if (standT <= 0 && (PH.phase === 'race' || PH.phase === 'podium')) { standT = 1; const L = order(); post({ cast: 'pos', list: L.map((r, i) => [r.id, i + 1, +X.cl(((r.net ? r.net.s : -14) + 14) / (X.FIN + 14), 0, 1).toFixed(3)]), n: L.filter((r) => !r.gone).length }); }   /* (each rider's place and how far along: the phones' place pill and minimap) */
-  // everyone home: the podium
-  if (PH.phase === 'race') { const live = [...R.values()].filter((r) => !r.gone); if (live.length && live.every((r) => r.fin)) { PH.allT = (PH.allT || 0) + rdt; if (PH.allT > 4) endRace(); } else PH.allT = 0; }
+  // the standings for the phones, once a second; everyone home: the podium
+  standT -= rdt; if (standT <= 0) { standT = 1; standings(); }
+  finishCheck(rdt);
+}
+function standings() { if (PH.phase !== 'race' && PH.phase !== 'podium') return; const L = order(); post({ cast: 'pos', list: L.map((r, i) => [r.id, i + 1, +X.cl(((r.net ? r.net.s : -14) + 14) / (X.FIN + 14), 0, 1).toFixed(3)]), n: L.filter((r) => !r.gone).length }); }   /* (each rider's place and how far along: the phones' place pill and minimap) */
+function finishCheck(dt) {
+  if (PH.phase !== 'race') return; const t = now();
+  for (const r of R.values()) if (r.lost && !r.gone && t - r.lost > 120000) { r.gone = true; r.lost = 0; }   // (2 minutes without the phone: OUT)
+  const live = [...R.values()].filter((r) => !r.gone); if (live.length && live.every((r) => r.fin)) { PH.allT = (PH.allT || 0) + dt; if (PH.allT > 4) endRace(); } else PH.allT = 0;
 }
 
 // ---------- the director ----------
@@ -306,6 +331,7 @@ function towerTick(t, rdt) {
     let gap = '--';
     if (PH.phase === 'grid' || PH.phase === 'count') gap = '';
     else if (r.gone) gap = 'OUT';
+    else if (r.lost) gap = 'WIFI…';
     else if (i > 0 && lead) { if (r.fin && lead.fin) gap = `+${((r.finW - lead.finW) / 1000).toFixed(1)}s`; else { const mi = Math.floor(((r.net ? r.net.s : -14) + 14) / MARK), lt = lead.pass[mi]; gap = lt != null ? `+${Math.max(0, (t - lt) / 1000).toFixed(1)}s` : ''; } }
     else if (r.fin) gap = fmt((r.finW - PH.goW) / 1000);
     el.gap.textContent = gap;

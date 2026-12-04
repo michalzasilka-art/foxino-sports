@@ -2,7 +2,10 @@
 // phone, plus a view of their own bike riding"). Join with the code (the QR code fills it in), a name and a rider; wait on this page while the
 // race loads in the frame behind it; when the teacher presses START the frame (/sports/snow/?sport=mtb&cls=1) takes the screen. This page relays:
 // the frame's state to the teacher about 4 times a second, the class place back into the frame.
-import { joinGame, cleanCode } from './net.js?v=1';
+// (2026-12-04, Session 2, Prompt Queue "class race fixes", after the 20-phone classroom test: a slow join tries again by itself; a dropped
+// connection no longer ends the race: the ride goes on and the phone reconnects in the background for 3 minutes ("Reconnecting…"); the state
+// goes as a small timestamped change (only what changed, rounded; the whole state every 3 s) instead of all 19 fields 4 times a second)
+import { joinGame, cleanCode } from './net.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
@@ -10,10 +13,15 @@ const Q = new URLSearchParams(location.search), BOT = Q.get('bot');
 const NAMES = { fox: 'Foxino', rob: 'Rob', bear: 'Bruno', hare: 'Holly' };
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
 let pid = store.get('mtbc-pid', null); if (!pid) { pid = rid(); store.set('mtbc-pid', pid); }
-let rider = store.get('mtbc-rider', 'fox'), G = null, frameReady = false, wantGo = false, started = false, finished = false, lastSend = 0, place = null, loadedPacks = '', tries = 0;
+let rider = store.get('mtbc-rider', 'fox'), G = null, frameReady = false, wantGo = false, started = false, finished = false, lastSend = 0, place = null, loadedPacks = '';
+let code = '', myName = '', recon = false;
 const show = (id) => { for (const s of ['join', 'wait', 'done']) $(s).hidden = s !== id; };
 // (2026-12-03) the race frame is never display:none: it draws under the waiting screen (so the scene is warm when START comes) and fades in
 const gameOn = (on) => { $('game').classList.toggle('off', !on); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const PAUSE = [1000, 2000, 3000, 5000, 8000];   // between tries (then every 8 s; at once when the phone says it is back online)
+let wake = null; addEventListener('online', () => { if (wake) wake(); });
+const pause = (k) => new Promise((r) => { const t = setTimeout(() => { wake = null; r(); }, PAUSE[Math.min(k, PAUSE.length - 1)]); wake = () => { clearTimeout(t); wake = null; r(); }; });
 
 // ---------- the join form ----------
 const qc = cleanCode(Q.get('c') || Q.get('code') || '');
@@ -26,31 +34,70 @@ $('code').addEventListener('input', () => { const c = cleanCode($('code').value)
 $('form').addEventListener('submit', (e) => { e.preventDefault(); join(); });
 if (BOT && qc.length === 6) { if (!$('name').value) $('name').value = 'Bot ' + pid.slice(0, 3).toUpperCase(); setTimeout(join, 300); }
 
+// a busy Wi-Fi or a slow phone: try again by itself a few times before asking the student to do anything
+async function tryJoin(ms, onWait) {   // (keeps trying for ms: a starved phone or a crowded Wi-Fi can need a minute or two)
+  let err = null; const t0 = Date.now();
+  for (let k = 0; Date.now() - t0 < ms; k++) {
+    try { return await joinGame(code, { pid, name: myName, char: rider }); }
+    catch (e) { err = e; if (e.code === 'kicked' || e.code === 'full' || e.code === 'bad code') break; if (Date.now() - t0 < ms) { onWait && onWait(k); await pause(k); } }
+  }
+  throw err || new Error('Could not join.');
+}
 async function join() {
-  const code = cleanCode($('code').value), name = $('name').value.trim().slice(0, 12);
-  if (code.length !== 6) { $('err').textContent = 'The race code has 6 numbers. It is on the big screen.'; $('codeRow').hidden = false; return; }
+  const c = cleanCode($('code').value), name = $('name').value.trim().slice(0, 12);
+  if (c.length !== 6) { $('err').textContent = 'The race code has 6 numbers. It is on the big screen.'; $('codeRow').hidden = false; return; }
   if (!name) { $('err').textContent = 'Type your name.'; $('name').focus(); return; }
-  store.set('mtbc-name', name); store.set('mtbc-rider', rider);
+  code = c; myName = name; store.set('mtbc-name', name); store.set('mtbc-rider', rider);
   $('err').textContent = ''; $('joinBtn').disabled = true; $('joinBtn').textContent = 'JOINING…';
-  try { G = await joinGame(code, { pid, name, char: rider }); }
+  let g;
+  try { g = await tryJoin(150000, () => { $('joinBtn').textContent = 'STILL CONNECTING…'; }); }
   catch (err) { $('err').textContent = err.message || 'Could not join.'; $('joinBtn').disabled = false; $('joinBtn').textContent = 'JOIN THE RACE'; if (err.code !== 'kicked' && err.code !== 'full') $('codeRow').hidden = false; return; }
-  tries = 0; $('joinBtn').disabled = false; $('joinBtn').textContent = 'JOIN THE RACE';
-  const first = G.first || {};
+  $('joinBtn').disabled = false; $('joinBtn').textContent = 'JOIN THE RACE';
+  attach(g);
+  const first = g.first || {};
   $('waitHead').style.backgroundImage = `url(/sports/snow/ui/mtb/head-${rider}.webp)`; $('waitTitle').textContent = `YOU'RE IN, ${name.toUpperCase()}!`;
   setN(first.n || 1); show('wait'); history.replaceState(null, '', `?c=${code}`);
-  G.on('go', (m) => { setPacks(m.packs); wantGo = true; goIfReady(); });
-  G.on('packs', (m) => { if (!started) setPacks(m.packs); });
-  G.on('n', (m) => setN(m.n || 1));
-  G.on('pos', (m) => { place = { p: m.p, n: m.n }; post({ cls: 'pos', p: m.p, n: m.n, d: m.d, i: m.i }); if (finished) renderDone(); });
-  // (2026-12-03) the race is over: the whole class's 3D podium plays in the race frame (when this phone's rider got home; else the plain result page)
-  G.on('end', (m) => { place = { p: m.place, n: m.n }; const home = finished; finished = true; renderDone(m);
-    if (home && started && Array.isArray(m.list)) { for (const s of ['join', 'wait', 'done']) $(s).hidden = true; gameOn(true); post({ cls: 'podium', list: m.list, me: pid }); } else { show('done'); gameOn(false); } });
-  G.on('again', (m) => { started = false; finished = false; wantGo = false; place = null; show('wait'); gameOn(false); setPacks(m.packs, true); });
-  G.onLost(() => { if (finished) return; G = null; gameOn(false); started = false; show('join'); $('err').textContent = 'The connection dropped. Join again.'; if (tries++ < 3) setTimeout(join, 1500); });
   setPacks(first.packs, true);
   if (first.phase === 'race') { wantGo = true; goIfReady(); }   // (the race is on already: ride it from the start)
 }
+function attach(g) {
+  G = g;
+  g.on('go', (m) => { setPacks(m.packs); wantGo = true; goIfReady(); });
+  g.on('packs', (m) => { if (!started) setPacks(m.packs); });
+  g.on('n', (m) => setN(m.n || 1));
+  g.on('pos', (m) => { place = { p: m.p, n: m.n }; post({ cls: 'pos', p: m.p, n: m.n, d: m.d, i: m.i }); if (finished) renderDone(); });
+  // (2026-12-03) the race is over: the whole class's 3D podium plays in the race frame (when this phone's rider got home; else the plain result page)
+  g.on('end', (m) => { place = { p: m.place, n: m.n }; const home = finished; finished = true; renderDone(m);
+    if (home && started && Array.isArray(m.list)) { for (const s of ['join', 'wait', 'done']) $(s).hidden = true; gameOn(true); post({ cls: 'podium', list: m.list, me: pid }); } else { show('done'); gameOn(false); } });
+  g.on('again', (m) => { started = false; finished = false; wantGo = false; place = null; show('wait'); gameOn(false); setPacks(m.packs, true); });
+  g.onLost(() => { if (G !== g) return; G = null; reconnect(); });
+}
 function setN(n) { $('waitN').textContent = `${n} rider${n === 1 ? '' : 's'}`; }
+
+// ---------- the connection dropped (the Wi-Fi went, the phone slept): keep riding, keep trying for 3 minutes ----------
+let pill = null;
+function setPill(txt) {
+  if (!pill && txt) { pill = document.createElement('div'); pill.style.cssText = 'position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:50;padding:7px 14px;border-radius:999px;background:rgba(20,24,40,.82);color:#fff;font:800 14px/1.2 Nunito,system-ui,sans-serif;letter-spacing:.02em;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)'; document.body.appendChild(pill); }
+  if (pill) { pill.textContent = txt || ''; pill.style.display = txt ? '' : 'none'; }
+}
+async function reconnect() {
+  if (recon) return; recon = true;
+  const racing = started && !finished, t0 = Date.now();
+  if (racing) setPill('Reconnecting…'); else if (!finished) { show('wait'); $('waitLoad').textContent = 'Reconnecting…'; }
+  let k = 0, why = null;
+  while (!G && Date.now() - t0 < 180000) {
+    await pause(k++);
+    try {
+      const g = await joinGame(code, { pid, name: myName, char: rider }); attach(g); const first = g.first || {};
+      if (first.phase === 'done' && !finished) { finished = true; renderDone(); show('done'); gameOn(false); }
+      else if (first.phase === 'lobby' && (started || finished)) { started = false; finished = false; wantGo = false; place = null; show('wait'); gameOn(false); setPacks(first.packs, true); }   // (the teacher started a new round while we were away)
+      else if (!started) { setN(first.n || 1); setPacks(first.packs); $('waitLoad').textContent = frameReady ? 'Ready to ride!' : 'Loading the trail…'; if (first.phase === 'race') { wantGo = true; goIfReady(); } }
+      sendState(true);   // (the teacher's screen gets the whole state at once)
+    } catch (e) { if (e.code === 'kicked' || e.code === 'full') { why = e; break; } if (racing) setPill(`Reconnecting… (${k})`); }
+  }
+  recon = false; setPill(null);
+  if (!G && !finished) { gameOn(false); started = false; show('join'); $('err').textContent = why ? why.message : 'The connection dropped. Check the Wi-Fi and join again.'; $('codeRow').hidden = !!why; }
+}
 
 // ---------- the race frame ----------
 function setPacks(ids, force = false) {
@@ -63,10 +110,27 @@ function loadFrame() {
 }
 const post = (m) => { try { $('game').contentWindow.postMessage(m, '*'); } catch (e) { /* loading */ } };
 function goIfReady() { if (!wantGo || !frameReady || started) return; started = true; wantGo = false; gameOn(true); for (const s of ['join', 'wait', 'done']) $(s).hidden = true; post({ cls: 'go' }); if (place) post({ cls: 'pos', p: place.p, n: place.n }); }
+
+// ---------- the state for the teacher's screen: small, timestamped, only what changed ----------
+// (the whiteboard uses these fields; numbers are rounded; s and the speed always go, the rest only when it changed; the whole state every 3 s
+// and on a reconnect, so a lost message heals; tp = this phone's clock when the state was true, for the board's timeline)
+const KEEP = ['s', 'vv', 'lane', 'air', 'y', 'vy', 'clip', 'fin', 'finT', 'ask', 'right', 'pts', 'asked', 'streak', 'kind'];
+const ROUND = { s: 10, vv: 10, y: 100, vy: 10, finT: 100 };
+let lastSt = null, sentSt = {}, lastFull = -1e9;
+function sendState(full = false) {
+  if (!G || !lastSt) return;
+  const t = performance.now(), c = {};
+  for (const k of KEEP) { let v = lastSt[k]; if (typeof v === 'number' && ROUND[k]) v = Math.round(v * ROUND[k]) / ROUND[k]; if (v !== undefined) c[k] = v; }
+  full = full || t - lastFull > 3000 || !!c.fin;
+  const d = { tp: Date.now() };
+  for (const k in c) if (full || k === 's' || k === 'vv' || c[k] !== sentSt[k]) d[k] = c[k];
+  if (full) { d.full = 1; lastFull = t; }
+  sentSt = c; lastSend = t; G.send({ type: 'st', st: d });
+}
 addEventListener('message', (e) => {
   if (e.source !== $('game').contentWindow) return; const m = e.data; if (!m || typeof m !== 'object') return;
   if (m.cls === 'ready') { frameReady = true; $('waitLoad').textContent = 'Ready to ride!'; goIfReady(); }
-  else if (m.snow === 'state' && m.st && G) { const t = performance.now(); if (t - lastSend > 240 || m.st.fin) { lastSend = t; G.send({ type: 'st', st: m.st }); } }
+  else if (m.snow === 'state' && m.st) { lastSt = m.st; if (G && (performance.now() - lastSend > 240 || m.st.fin)) sendState(); }
   else if (m.fsnow === 'finished') { finished = true; gameOn(false); renderDone(); show('done'); }
   else if (m.fugio === 'leave') { if (G) G.close(); G = null; started = false; gameOn(false); show('join'); $('err').textContent = 'You left the race. Join again with the code.'; $('codeRow').hidden = false; }
 });

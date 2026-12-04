@@ -19,11 +19,14 @@
 const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const PEER_PREFIX = 'fugio-mtbc-';
 const PING = 4000, GONE = 15000, ALIVE_EVERY = 20000;
+// (2026-12-04) joining: a broker gets 10 s to connect and 8 s to show the game's alive note; a hello is answered within 6 s or said again;
+// the whole join gives up after 25 s. The alive note counts for 3 minutes: a teacher's tab in the background wakes its timers only once a minute
+const CONNECT_MS = 10000, ALIVE_MS = 8000, WELCOME_MS = 6000, JOIN_MAX = 25000, ALIVE_FRESH = 3 * 60000;
 const DEBUG = /[?&]debug\b/.test(location.search);
 const log = (...a) => { if (DEBUG) console.log('clue', ...a); };
 const MESSAGES = {
   'no such game': 'No race with that code. Check the code on the big screen.',
-  network: 'No connection. Check the internet and try again.',
+  network: 'Could not reach the race. Check the Wi-Fi and try again.',
   'bad code': 'The game code has 6 numbers.',
   kicked: 'The teacher removed you from this game.',
   full: 'This race is full (20 riders).',
@@ -52,7 +55,7 @@ async function secrets(code) {
 const mstr = (s) => { const b = te.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
 const mlen = (n) => { const o = []; do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; o.push(d); } while (n); return o; };
 const mpkt = (h, body) => { const head = [h, ...mlen(body.length)], out = new Uint8Array(head.length + body.length); out.set(head); out.set(body, head.length); return out; };
-function mqtt(url, timeout = 6000) {
+function mqtt(url, timeout = CONNECT_MS) {
   return new Promise((ok, fail) => {
     let ws, buf = new Uint8Array(0), pid = 1, ping = null, closed = false;
     const msgs = [], gone = [];
@@ -230,12 +233,18 @@ export async function hostGame(h) {
 function aliveOn(conn, S) {
   return new Promise((ok) => {
     const topic = S.base + '/a', t = setTimeout(() => ok(false), 1200);
-    conn.onMessage(async (tp, bytes) => { if (tp !== topic || !bytes.length) return; const d = await S.open(bytes); if (d && Date.now() - d.alive < 3 * ALIVE_EVERY) { clearTimeout(t); ok(true); } });
+    conn.onMessage(async (tp, bytes) => { if (tp !== topic || !bytes.length) return; const d = await S.open(bytes); if (d && Date.now() - d.alive < ALIVE_FRESH) { clearTimeout(t); ok(true); } });
     conn.sub(topic);
   });
 }
 
 // ---------- a student ----------
+// (2026-12-04, Session 2, Prompt Queue "class race fixes": a classroom of 20 phones on a busy school Wi-Fi joined 3–6 of 20 in the 20-bot
+// test: every step had its own short timeout (6 s to connect, 2.5 s for the "alive" note, 6 s for the welcome, 9 s on PeerJS) and any slow
+// step ended in "No race with that code". Now: one join with a ~25 s budget; every broker gets 10 s to connect and 8 s to show the alive note
+// (a late note still counts); PeerJS starts as soon as no broker has connected after 4 s (a school network that only lets port 443 out),
+// not after all of them failed; only one route ever says hello, and it says it again once; "no such game" only when a broker answered and
+// the game was not there, otherwise "network")
 export async function joinGame(rawCode, me) {
   const code = cleanCode(rawCode);
   if (code.length !== 6) throw oops('bad code');
@@ -244,54 +253,68 @@ export async function joinGame(rawCode, me) {
   const handlers = {}, lost = [];
   let closed = false, route = null, first = null, heard = Date.now(), pinger = null;
   const hello = { type: 'hello', pid: me.pid, me: { name: me.name, char: me.char, hat: me.hat } };
-
-  // 1. the brokers, all at once. The first one where the game's "alive" note shows up gets our hello (only one, so
-  //    the teacher never sees us on two routes); the others are closed once the game has welcomed us.
-  const conns = [];
-  const viaBroker = new Promise((ok, fail) => {
-    let pending = BROKERS.length, chosen = null, done = false;
-    const finish = (err, val) => { if (done) return; done = true; for (const c of conns) if (!val || c !== val.r.conn) c.close(); err ? fail(err) : ok(val); };
-    const giveUp = () => { if (--pending === 0 && !chosen) finish(oops('no such game')); };
-    BROKERS.forEach((url) => mqtt(url).then((conn) => {
-      if (done || closed) { conn.close(); return; }
-      conns.push(conn);
-      let mine = false;
+  const conns = [], J = { said: null, won: null, done: false, open: 0, failed: 0, quiet: 0, peer: 'no', peerRoute: null };
+  const got = await new Promise((ok, fail) => {
+    const timers = [], later = (ms, f) => timers.push(setTimeout(f, ms));
+    const finish = (err, val) => {
+      if (J.done) return; J.done = true; timers.forEach(clearTimeout); if (val) J.won = val.r;
+      for (const c of conns) if (!val || c !== val.r.conn) c.close();
+      if (J.peerRoute && (!val || val.r !== J.peerRoute)) J.peerRoute.close();
+      if (err) fail(err); else ok(val);
+    };
+    // nothing left that could still find the game: say why
+    const check = () => {
+      if (J.done || J.said) return;
+      if (BROKERS.length - J.failed - J.quiet > 0) return;
+      if (J.peer === 'no') { tryPeer(); return; }
+      if (J.peer === 'trying') return;
+      finish(oops(J.quiet ? 'no such game' : 'network'));
+    };
+    const say = (r) => {
+      if (J.said || J.done) return false;
+      J.said = r; r.send(hello);
+      later(WELCOME_MS, () => { if (!J.done && J.said === r) r.send(hello); });   // (once more: the first hello may have been lost on the way)
+      later(WELCOME_MS * 2, () => { if (!J.done && J.said === r) finish(oops('network')); });
+      return true;
+    };
+    // 1. every broker at once; the first one where the game's "alive" note shows up gets our hello
+    BROKERS.forEach((url) => mqtt(url, CONNECT_MS).then((conn) => {
+      if (J.done || closed) { conn.close(); return; }
+      conns.push(conn); J.open++;
       const r = { name: url, conn, send: async (m) => { if (conn.open) conn.pub(T.h, await S.seal({ f: myId, m })); }, close: () => conn.close() };
       conn.sub(T.me); conn.sub(T.a);
-      const quiet = setTimeout(() => { if (chosen !== r) giveUp(); }, 2500);                         // no game here
+      let alive = false;
+      later(ALIVE_MS, () => { if (!alive && !J.done) { J.quiet++; check(); } });   // (no game with this code here, or a slow broker: the others decide)
       conn.onMessage(async (topic, bytes) => {
-        if (topic === T.a) {
-          if (!bytes.length || chosen) return;
-          const d = await S.open(bytes);
-          if (d && Date.now() - d.alive < 3 * ALIVE_EVERY && !chosen) { chosen = r; clearTimeout(quiet); r.send(hello); setTimeout(() => { if (!mine) finish(oops('network')); }, 6000); }
-          return;
-        }
+        if (topic === T.a) { if (!bytes.length || alive) return; const d = await S.open(bytes); if (d && Date.now() - d.alive < ALIVE_FRESH) { alive = true; say(r); } return; }
         if (topic !== T.me) return;
         const m = await S.open(bytes); if (!m) return;
-        if (!mine) {
-          if (m.type === 'welcome') { mine = true; finish(null, { r, first: m.first }); }
-          else if (m.type === 'refuse') finish(oops(m.why));
-          return;
-        }
-        deliver(m);
+        if (!J.done) { if (J.said === r && m.type === 'welcome') finish(null, { r, first: m.first }); else if (m.type === 'refuse') finish(oops(m.why)); return; }
+        if (J.won === r) deliver(m);
       });
-      conn.onClose(() => { if (mine) drop(); });
-    }).catch(giveUp));
+      conn.onClose(() => { if (J.won === r) drop(); });
+    }).catch(() => { J.failed++; check(); }));
+    // 2. PeerJS on port 443: when no broker has connected after 4 s, or every broker failed
+    const tryPeer = () => {
+      if (J.peer !== 'no' || J.done) return; J.peer = 'trying';
+      loadPeer().then((Peer) => openPeer(Peer)).then((peer) => {
+        const R = peerRoute(peer), hostId = PEER_PREFIX + code;
+        const r = { name: 'peerjs', send: (m) => R.send(hostId, m), close: () => R.close() }; J.peerRoute = r;
+        if (J.done) { r.close(); return; }
+        const gaveUp = () => { if (J.said === r) J.said = null; J.peer = 'failed'; r.close(); check(); };
+        R.onExpire((src) => { if (src !== hostId) return; if (J.won === r) drop(); else if (!J.done) gaveUp(); });
+        R.on((src, m) => {
+          if (src !== hostId || !m) return;
+          if (!J.done) { if (J.said === r && m.type === 'welcome') finish(null, { r, first: m.first }); else if (m.type === 'refuse') finish(oops(m.why)); return; }
+          if (J.won === r) deliver(m);
+        });
+        if (!say(r)) { J.peer = 'failed'; r.close(); return; }   // (a broker got there first)
+        later(9000, () => { if (!J.done && J.said === r) gaveUp(); });
+      }).catch(() => { J.peer = 'failed'; check(); });
+    };
+    later(4000, () => { if (!J.open && !J.said) tryPeer(); });
+    later(JOIN_MAX, () => finish(oops(J.open ? 'no such game' : 'network')));
   });
-  // 2. PeerJS on port 443, only when no broker can be reached at all
-  const viaPeer = () => loadPeer().then((Peer) => openPeer(Peer)).then((peer) => new Promise((ok, fail) => {
-    const R = peerRoute(peer), hostId = PEER_PREFIX + code;
-    const r = { name: 'peerjs', send: (m) => R.send(hostId, m), close: () => R.close() };
-    const t = setTimeout(() => { r.close(); fail(oops('no such game')); }, 9000);
-    let mine = false;
-    R.onExpire((src) => { if (src !== hostId) return; if (!mine) { clearTimeout(t); r.close(); fail(oops('no such game')); } else drop(); });
-    R.on((src, m) => {
-      if (src !== hostId || !m) return;
-      if (!mine) { if (m.type === 'welcome') { mine = true; clearTimeout(t); ok({ r, first: m.first }); } else if (m.type === 'refuse') { clearTimeout(t); r.close(); fail(oops(m.why)); } return; }
-      deliver(m);
-    });
-    r.send(hello);
-  }), () => { throw oops('network'); });
 
   function deliver(m) {
     heard = Date.now();
@@ -304,13 +327,6 @@ export async function joinGame(rawCode, me) {
   function drop() { if (closed) return; closed = true; cleanup(); for (const f of lost) f(); }
   function close() { if (closed) return; closed = true; cleanup(); }
 
-  let got;
-  try { got = await viaBroker; }
-  catch (e) {
-    if (e.code === 'kicked' || e.code === 'full') throw e;
-    log('no broker route (' + e.code + '), trying peerjs');
-    try { got = await viaPeer(); } catch (e2) { throw e.code === 'no such game' || e2.code === 'no such game' ? oops('no such game') : e2; }
-  }
   route = got.r; first = got.first; heard = Date.now();
   log('joined via', route.name);
   pinger = setInterval(() => { if (Date.now() - heard > GONE) drop(); else route.send({ type: 'ping' }); }, PING);
