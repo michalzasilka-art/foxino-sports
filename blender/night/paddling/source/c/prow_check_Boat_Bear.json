@@ -1,6 +1,6 @@
 {
  "file": "Boat_Bear.glb",
- "size_kb": 623.5,
+ "size_kb": 625.0,
  "ok": true,
  "notes": [],
  "roots": [
@@ -42,10 +42,10 @@
   ],
   "max": [
    0.791,
-   1.279,
-   5.695
+   1.286,
+   5.693
   ],
-  "length_z": 11.403,
+  "length_z": 11.402,
   "width_x": 1.566,
   "gunwale_top_median": 0.399,
   "gunwale_top_range": [

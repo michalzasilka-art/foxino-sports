@@ -1,0 +1,13 @@
+{
+ "boat": "Boat_Robot",
+ "lod0_old": 3313,
+ "lod0_new": 3482,
+ "prow_old": 1513,
+ "prow_new": 1584,
+ "head_old": 530,
+ "head_new": 1123,
+ "texel_old": 75.6,
+ "texel_old_after_repack": 70.7,
+ "texel_new_prow": 99.0,
+ "Lc": 4.2
+}
