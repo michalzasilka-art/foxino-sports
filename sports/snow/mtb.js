@@ -661,7 +661,9 @@ function makeNature(E) {
     im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = !!opts.cast; im.receiveShadow = true; if (!opts.cast) im.userData.noCast = true; E.scene.add(im); return im; };
   const tintTree = (r) => col.setHSL(0, 0, 0.88 + r * 0.24), tintRock = (r, s) => col.set(zoneAt(s) === 3 ? 0xa89a86 : 0x9a968c).multiplyScalar(0.85 + r * 0.3);
   let tris = 0;
+  S.treeXY = [];   /* (where the trees near the trail stand: the broadcast's trackside camera keeps clear of them) */
   for (const key in L.trees) { const [sp, ci] = key.split('|'), kind = sp.slice(0, -1), near = sp.endsWith('N'), C = S.chunks[+ci] || chunk(S0 + (+ci + 0.5) * CH), it = L.trees[key];
+    { const tw = { x: 0, z: 0 }; for (const t of it) if (Math.abs(t[1] - at(A_.DT, t[0])) < 16) { wpos(t[0], t[1], tw); S.treeXY.push(tw.x, tw.z); } }
     const tall = kind === 'pine' ? (s2, r) => { const zi = ZONES[zoneAt(s2)].id; return zi === 'forest' || zi === 'creek' ? 0.95 + 0.4 * ((r * 7.31) % 1) : 1.25 + 0.3 * ((r * 7.31) % 1); } : null;   /* (2026-12-02 evening: under the tall trees the pines are young ones again) */
     if (near) { const a = mk(G[kind][0], treeMat, it, { sink: 0.15, tint: tintTree, cast: true, tall }), b = mk(G[kind][1], treeMat, it, { sink: 0.15, tint: tintTree, tall }); C.near.push(a); C.far.push(b); }
     else C.band.push(mk(G[kind][1], treeMat, it, { sink: 0.15, tint: tintTree, tall }));
@@ -1166,7 +1168,7 @@ export default {
     S.warmK = S.lodK;
   },
   // the teacher's whiteboard (?cast=1): the broadcast (mtbcast.js) takes over the riders, the camera and the screen
-  async cast(E) { const m = await import('./mtbcast.js?v=7'); S.cast = m.default; await S.cast.start(E, S.castX); },
+  async cast(E) { const m = await import('./mtbcast.js?v=8'); S.cast = m.default; await S.cast.start(E, S.castX); },
   async run(E) {
     this.reset(E); S.phase = 'start'; E.snapCam();
     if (CLS) { try { window.parent.postMessage({ cls: 'ready' }, '*'); } catch (e) {} await E.until(() => S.clsGo); }   /* (the class race: every phone starts when the teacher presses START) */
@@ -1461,7 +1463,9 @@ export default {
   lod(E, at3 = null) {
     const cp = at3 || E.camera.position, w = { x: 0, z: 0 }; S.lodT = (S.lodT || 0) + 1;   /* (every frame: a camera cut or snap never shows a frame of everything) */
     // (the triangle guard: a view that goes over ~90k draws the far trees and hills a little nearer until it is back under; max 100k per frame)
-    S.lodK = S.lodK || 0.6; if (at3) { /* (a cut: decide for the new camera now, no guard step) */ } else if (E.tris > 76000) S.lodK = Math.max(E.tris > 88000 ? 0.11 : 0.18, S.lodK - 0.1);   /* (2026-12-02: the deep forest: a heavy frame may pull in further) */ else if (E.tris < 66000) S.lodK = Math.min(1, S.lodK + 0.007);
+    S.lodK = S.lodK || 0.6; if (at3) { /* (a cut: decide for the new camera now, no guard step) */ } else if (S.lodFast === -1) S.lodFast = 12;   /* (the frame of a camera switch: its triangle count is still the old shot's) */
+    else if (S.lodFast > 0) { S.lodFast--; if (E.tris > 1000) S.lodK = Math.max(0.14, Math.min(1, S.lodK * Math.max(0.72, Math.min(1.3, Math.sqrt(72000 / E.tris))))); }   /* (2026-12-04, Michal's recording: for the dozen frames after a camera switch the tree distance jumps straight to what the new view can carry (a fifth of a second), instead of creeping there over a second or two) */
+    else if (E.tris > 88000) S.lodK = Math.max(0.11, S.lodK - 0.1);   /* (a heavy frame: pull in at once, as before) */ else if (E.tris > 78000) S.lodK = Math.max(0.18, S.lodK * 0.97);   /* (2026-12-04, Michal's recording: the guard used to take a tenth off in one step at 76k and give it back very slowly, so the forest kept thinning out and filling up; now it eases down 3 % a frame, holds between 68k and 78k, and grows 2 % a frame below) */ else if (E.tris < 68000) S.lodK = Math.min(1, S.lodK * 1.02 + 0.002);
     for (const C of S.chunks) { if (!C) continue; wpos(C.s, at(A_.DT, C.s), w); const d = Math.max(0, Math.hypot(w.x - cp.x, (lineY(C.s, 0) - cp.y) * 0.5, w.z - cp.z) - CH * 0.6) / S.lodK, q = /[?&]mtblod=all/.test(location.search);
       if (C.ground) for (const m of C.ground) m.visible = d < (m.userData.band === 'mid' ? 300 : 380) || q; for (const m of C.ribbon) m.visible = d < 190 || q;
       for (const m of C.near) { m.visible = d < 36 || q; m.castShadow = d < 12; }   /* (2026-12-02: with the deep forest, only the trees round him cast shadows) */ for (const m of C.far) m.visible = (d >= 36 && d < 260) && !q; for (const m of C.band) m.visible = d < 235 || q;
@@ -1479,8 +1483,9 @@ export default {
       const C0 = { x: 0, z: 0 }; wpos(-14, at(A_.DT, -14), C0); const Cv = new THREE.Vector3(C0.x, lineY(-14, at(A_.DT, -14)), C0.z), rt = new THREE.Vector3(-fw.z, 0, fw.x); const far = pr ? Math.max(5.6, 2.75 / Math.tan(Math.atan(Math.tan(32 * Math.PI / 180) * innerWidth / innerHeight))) : 5.6; pos = Cv.clone().addScaledVector(fw, far).add(new THREE.Vector3(0, pr ? 1.75 : 1.6, 0)).addScaledVector(rt, 0); look = Cv.clone().add(new THREE.Vector3(0, pr ? 1.15 : 1.0, 0)).addScaledVector(fw, -3);   /* (B6: closer and lower: the four riders twice as big) */   /* (a phone: far enough back that all four riders fit) */ k = 3; fov = 56;
     } else {
       // the director's cuts (one each, fixed trackside cameras); the rest of the time the close chase camera
+      if (!S.cut && S.phase === 'ride') S.lodKride = S.lodK;   /* (how much the normal riding view shows: a trackside shot gives it back when it ends) */
       if (!S.cut && S.phase === 'ride' && !test && !S.asking && !S.qMode) for (const c of S.cutSpots) if (!S.cutsDone.has(c.id) && S.s >= c.from && S.s < c.from + 6 && !(c.dyn !== 'eagle' && S.racers && S.racers.filter((rc) => Math.abs(rc.st.s - S.s) < 25).length >= 2)) {   /* (B8: no trackside shot at all while 2+ rivals are near him: the whole pack in one frame breaks 100k) */   /* (B6: no side shot of a jump when the pack is bunched round him: four riders in one frame would break the 100k budget) */ S.cut = c; S.cutsDone.add(c.id); E.snapCam(); E.cine(true); S.lodK = Math.min(S.lodK, 0.18); S.lodSnap = true; break; }
-      if (S.cut && (S.s > S.cut.to || (S.cut.jump && !S.air && S.s > S.cut.to - 18 && S.s > S.cut.from + 22))) { S.cut = null; E.snapCam(); E.cine(false); S.lodK = Math.min(S.lodK, 0.3); S.lodSnap = true; }
+      if (S.cut && (S.s > S.cut.to || (S.cut.jump && !S.air && S.s > S.cut.to - 18 && S.s > S.cut.from + 22))) { S.cut = null; E.snapCam(); E.cine(false); S.lodK = S.lodKride || S.lodK;   /* (2026-12-04, Michal: back from a trackside shot the forest no longer starts thin and fills up again: the riding view shows what it showed before the cut) */ S.lodSnap = true; }
       if (S.qMode && S.qMode.kind === 'forkcam') { const f = FORKS[S.qMode.i], w = { x: 0, z: 0 }, pr2 = innerWidth < innerHeight, a = f - (pr2 ? 7.5 : 6.5), b = f + 10; wpos(a, at(A_.DT, a) + 1.2, w); pos = new THREE.Vector3(w.x, lineY(a, at(A_.DT, a)) + (pr2 ? 2.9 : 2.4), w.z); wpos(b, at(A_.DT, b) + 1.75, w); look = new THREE.Vector3(w.x, lineY(b, at(A_.DT, b)) + (pr2 ? -0.7 : 1.2), w.z); k = 3.2; fov = pr2 ? 68 : 60; }   /* (2026-12-03: a phone looks a little lower: he and the signs sit above the answer boards) */
       else if (S.qMode && S.qMode.kind === 'drop') { const rt = new THREE.Vector3(fw.z, 0, -fw.x); pos = P.clone().addScaledVector(rt, -4.6).addScaledVector(fw, 3.2).add(new THREE.Vector3(0, 0.6, 0)); look = P.clone().add(new THREE.Vector3(0, 1.0, 0)).addScaledVector(fw, 0.6); k = 3; fov = pr ? 62 : 54; }
       else if (S.cut && S.cut.dyn === 'eagle' && S.animals && S.animals.eagle) { const eg = S.animals.eagle.root, a = S.uT.value * 0.22 + S.animals.eagle.ph, dir = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));   /* (B6: following the eagle over the valley) */
@@ -1500,7 +1505,7 @@ export default {
     // (line of sight) the camera rises over any hump of ground between it and Foxino; it never goes through a fork's sign
     if (!test && S.phase !== 'menu' && rv !== 1 && E.groundAt) { const tgt = P.clone().add(new THREE.Vector3(0, 0.9, 0)); let up = 0; for (const u of [0.2, 0.4, 0.6, 0.8]) { const x = pos.x + (tgt.x - pos.x) * u, z = pos.z + (tgt.z - pos.z) * u, y = pos.y + (tgt.y - pos.y) * u, g = E.groundAt(x, z); if (g + 0.45 > y) up = Math.max(up, (g + 0.45 - y) / (1 - u)); } pos.y += Math.min(3, up); const g0 = E.groundAt(pos.x, pos.z); if (pos.y < g0 + 0.9) pos.y = g0 + 0.9; }   /* (and it never sits in the ground: the steep start drop is behind it) */
     if (S.signs) { const c = E.camera.position; S.signs.forEach((row, fi) => { const gone = S.phase !== 'menu' && S.s > FORKS[fi] + FSPLIT + 8; for (const sg of row) { const dx = sg.g.position.x - c.x, dz = sg.g.position.z - c.z; sg.g.visible = !gone && dx * dx + dz * dz > 30; } }); }   /* (a fork's signs go once he has ridden past the split: the chase camera never runs into them) */
-    if (S.lodSnap) { S.lodSnap = false; this.lod(E, pos); }   /* (B6: a cut's first frame already drawn with the right detail for where the camera lands) */
+    if (S.lodSnap) { S.lodSnap = false; S.lodFast = -1; this.lod(E, pos); }   /* (B6: a cut's first frame already drawn with the right detail for where the camera lands) */
     E.cam(pos, look, k, fov); E.focusAt = P; E.focus = P.distanceTo(E.camera.position);
   },
 };

@@ -22,6 +22,11 @@ const HEADS = { fox: 'head-fox', rob: 'head-rob', bear: 'head-bear', hare: 'head
 const KINDS = ['CHASE CAM', 'TRACKSIDE CAM', 'FRONT CAM', 'HELI CAM', 'ONBOARD CAM'];
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const now = () => performance.now();
+// (2026-12-04, Michal with a screen recording: "you are rendering every new shot every time you switch even though you already rendered it or
+// loaded it") every cut used to pull the trees in to the nearest ones and send all riders but one back to their light models, and the picture then
+// filled up again over a second or two. A new shot now starts from what the shot before it was showing at that place (a quarter lighter, so its
+// first frame is safe), keeps the riders as they were, and mtb.js settles the tree distance within a dozen frames.
+const FULLMEM = {};   /* (how many full rider models each kind of shot could carry the last time: a wide helicopter shot sees the whole pack, an onboard one a rider or two) */
 let shot = null, lastKind = '', ui = null, standT = 0, towerT = 0, V = null, V2 = null, V3 = null, fake = null, nextIdx = 0;
 
 function post(m) { try { if (window.parent !== window) window.parent.postMessage(m, '*'); } catch (e) { /* gone */ } }
@@ -203,7 +208,7 @@ function director(t, rdt) {
   if (PH.phase === 'grid' || PH.phase === 'count') return gridCam();
   if (PH.phase === 'podium' || PH.phase === 'results') return podiumCam();
   const cur = shot && R.get(shot.id);
-  if (shot) shot.t += rdt;
+  if (shot) { shot.t += rdt; if (shot.t > 1.5) FULLMEM[shot.kind] = PH.full; }
   let need = !shot || !cur || !cur.R || cur.gone || shot.t > shot.T;
   if (cur && shot && shot.fixed && cur.st.s > shot.s0 + (shot.kind === 'JUMP CAM' ? 32 : 12)) need = true;
   if (cur && shot && cur.net && cur.net.ask && shot.t > 1.2 && !cur.fin) need = true;   // (a rider reading a question stands still: cut away)
@@ -221,11 +226,17 @@ function cutTo(r, t) {
   else { const pool = KINDS.filter((k) => k !== lastKind); kind = pool[Math.floor(Math.random() * pool.length)]; }
   if (kind === 'TRACKSIDE CAM' && (X.forkAt(st.s + 6) >= 0 || X.forkAt(st.s + 24 + st.v * 0.8) >= 0)) kind = 'CHASE CAM';   /* (no fixed camera inside a fork: the ridges and the rock tunnel stand in its way) */
   if (PH.phase === 'race' && t - PH.goW < 6000) kind = 'HELI CAM';
+  // the fixed trackside camera stood wherever the rider was heading, sometimes inside a tree's crown: now the spot (either side, a few metres up or
+  // down the trail, nearer or further out) with the most room from the trees round it; with no room anywhere, the chase camera instead
+  let TS = null; if (kind === 'TRACKSIDE CAM') { const T = S.treeXY || [], w0 = { x: 0, z: 0 }, sA = st.s + 20 + st.v * 0.8, sd0 = Math.random() < 0.5 ? -1 : 1;
+    for (const sd of [sd0, -sd0]) for (const ds of [0, 5, -5, 10]) for (const off of [5.5, 4.4, 6.8]) { const s1 = sA + ds, d1 = X.at(X.A_.DT, s1) + sd * off; X.wpos(s1, d1, w0); let m = 1e9; for (let i = 0; i < T.length; i += 2) { const dx = T[i] - w0.x, dz = T[i + 1] - w0.z, q = dx * dx + dz * dz; if (q < m) m = q; } if (!TS || m > TS.m) TS = { m, s1, d1, sd }; }
+    if (TS && TS.m < 3.2 * 3.2) { kind = 'CHASE CAM'; TS = null; } }
   lastKind = kind; r.lastShown = t;
-  PH.full = 1; PH.gT = 0.3; S.lodK = Math.min(S.lodK || 0.6, 0.14);   /* (a cut: the new picture starts light (one full rider, near trees only) and fills up again while it is under the budget) */
+  PH.full = Math.max(1, Math.min(PH.full || 1, FULLMEM[kind] ?? 2)); PH.gT = 0.3; S.lodK = Math.max(0.16, (S.lodK || 0.6) * 0.75); S.lodFast = -1;   /* (a cut: no reset to the bare minimum any more, see the note above) */
   shot = { id: r.id, kind, t: 0, T: kind === 'TRACKSIDE CAM' ? 6 : kind === 'JUMP CAM' ? 6 : 4.2 + Math.random() * 2, side: Math.random() < 0.5 ? -1 : 1, ev: !!ev };
   if (kind === 'TRACKSIDE CAM' || kind === 'JUMP CAM' || kind === 'FINISH CAM') {
-    const s0 = kind === 'JUMP CAM' ? lip + 4 : kind === 'FINISH CAM' ? X.FIN + 6 : st.s + 20 + st.v * 0.8, d0 = X.at(X.A_.DT, s0) + shot.side * (kind === 'JUMP CAM' ? 6.5 : 5.5), w = { x: 0, z: 0 }; X.wpos(s0, d0, w);
+    if (TS) shot.side = TS.sd;
+    const s0 = kind === 'JUMP CAM' ? lip + 4 : kind === 'FINISH CAM' ? X.FIN + 6 : TS ? TS.s1 : st.s + 20 + st.v * 0.8, d0 = TS ? TS.d1 : X.at(X.A_.DT, s0) + shot.side * (kind === 'JUMP CAM' ? 6.5 : 5.5), w = { x: 0, z: 0 }; X.wpos(s0, d0, w);
     shot.fixed = true; shot.s0 = s0; shot.pos = new THREE.Vector3(w.x, Math.max(X.ground(s0, d0), X.lineY(s0, X.at(X.A_.DT, s0))) + (kind === 'JUMP CAM' ? 0.8 : 1.7), w.z);
     if (kind === 'FINISH CAM') shot.T = 5;
   }
