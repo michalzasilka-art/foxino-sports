@@ -1,0 +1,197 @@
+{
+ "file_bytes": 128640,
+ "nodes": {
+  "Block_1": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "Face_1": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "glow": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "Plate_1": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "Snow": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "Stand_1": {
+   "pos": [
+    0.0,
+    1.05,
+    0.0
+   ],
+   "mesh": false
+  },
+  "Wire": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": true
+  },
+  "Podium_Solo": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mesh": false
+  }
+ },
+ "tris": {
+  "Block_1": 308,
+  "Face_1": 2,
+  "glow": 672,
+  "Plate_1": 300,
+  "Snow": 1992,
+  "Wire": 488
+ },
+ "materials": [
+  "Navy",
+  "Face_1",
+  "glow",
+  "Gold",
+  "Snow"
+ ],
+ "extensionsUsed": [
+  "KHR_materials_emissive_strength"
+ ],
+ "images": [
+  "image/jpeg"
+ ],
+ "tris_total": 3762,
+ "bounds": {
+  "min": [
+   -0.5879,
+   -0.0,
+   -0.4909
+  ],
+  "max": [
+   0.5795,
+   1.0972,
+   0.5167
+  ]
+ },
+ "blocks": {
+  "1": {
+   "plate_min": [
+    -0.5,
+    0.94,
+    -0.45
+   ],
+   "plate_max": [
+    0.5,
+    1.05,
+    0.45
+   ],
+   "body_min": [
+    -0.47,
+    0.0,
+    -0.42
+   ],
+   "body_max": [
+    0.47,
+    0.95,
+    0.42
+   ],
+   "width": 1.0,
+   "height": 1.05,
+   "depth": 0.9,
+   "stand": [
+    0.0,
+    1.05,
+    0.0
+   ],
+   "stand_err": 0.0,
+   "face": {
+    "size": [
+     0.75,
+     0.654
+    ],
+    "z": 0.4155,
+    "y_range": [
+     0.1304,
+     0.7844
+    ],
+    "geo_normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "vertex_normals": [
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "uv_min": [
+     0.0,
+     0.0
+    ],
+    "uv_max": [
+     1.0,
+     1.0
+    ],
+    "u_vs_x": 1.0,
+    "v_vs_y": -1.0,
+    "material": "Face_1",
+    "texture": true
+   }
+  }
+ },
+ "no_medal": true,
+ "names": [
+  "Block_1",
+  "Face_1",
+  "Plate_1",
+  "Podium_Solo",
+  "Snow",
+  "Stand_1",
+  "Wire",
+  "glow"
+ ]
+}
