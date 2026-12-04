@@ -1,0 +1,52 @@
+{
+ "tris": 218,
+ "qa_pass": true,
+ "qa_errors": [],
+ "qa_warnings": [],
+ "bounds_blender": [
+  [
+   -2.105,
+   -0.38,
+   0.0
+  ],
+  [
+   2.105,
+   0.42,
+   1.35
+  ]
+ ],
+ "qa_detail": {
+  "zfighting": [],
+  "floating": [],
+  "enclosed": [],
+  "back_to_back": [],
+  "ground_z": 0.0
+ },
+ "qa_object": {
+  "verts": 155,
+  "faces": 128,
+  "tris": 218,
+  "ngons": 0,
+  "boundary_edges": 78,
+  "nonmanifold_edges": 0,
+  "wire_edges": 0,
+  "loose_verts": 0,
+  "degenerate_faces": 0,
+  "zero_length_edges": 0,
+  "inconsistent_normals_edges": 0,
+  "duplicate_verts": 0,
+  "islands": 8,
+  "inside_out_islands": 0,
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "materials": 1,
+  "uv_maps": 1,
+  "uv_oob_pct": 1.69,
+  "uv_zero_area_faces": 0,
+  "uv_overlap_pct": 0.43,
+  "uv_coverage_pct": 84.6
+ }
+}
