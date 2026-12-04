@@ -1,0 +1,13 @@
+{
+ "boat": "Boat_Fox",
+ "lod0_old": 3226,
+ "lod0_new": 3466,
+ "prow_old": 1105,
+ "prow_new": 1265,
+ "head_old": 246,
+ "head_new": 791,
+ "texel_old": 59.4,
+ "texel_old_after_repack": 58.2,
+ "texel_new_prow": 87.3,
+ "Lc": 4.2
+}

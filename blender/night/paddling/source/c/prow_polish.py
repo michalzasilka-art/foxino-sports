@@ -28,7 +28,14 @@ PB = {
     "bear": dict(Lc=4.2, pocket_end=4.83, filler_top=0.41, clip=(0.455, 4.78), wedge=(4.80, 3.2, 4.76, 4.97),
                  ears=[dict(c=(0.215, 5.12, 1.196), r=(0.105, 0.054, 0.088), tilt=-22,
                             cup=(0.222, 5.168, 1.208), cr=(0.062, 0.035, 0.052))],
-                 ear_col=(0.52, 0.29, 0.13), cup_col=(0.86, 0.66, 0.46), head=(4.86, 0.72), mid_take=0),
+                 ear_col=(0.52, 0.29, 0.13), cup_col=(0.86, 0.66, 0.46), head=(4.86, 0.72), mid_take=0,
+                 smooth=40),
+    # fox: the original trimmed the gold rail fence above 0.425 (cut_top_extra); its own ears are big already
+    "fox": dict(Lc=4.2, pocket_end=4.56, filler_top=0.41, clip=(0.425, 4.52), wedge=None, ears=[],
+                head=(4.62, 0.72), mid_take=0, smooth=20, head_gain=1.5),
+    # robot: hard-surface head (visor eyes, horns, antenna): lighter smoothing
+    "robot": dict(Lc=4.2, pocket_end=4.58, filler_top=0.41, clip=(0.46, 4.58), wedge=None, ears=[],
+                  head=(4.62, 0.78), mid_take=0, smooth=10, head_gain=1.4),
 }[BOAT]
 LC = PB["Lc"]
 GAP = 0.02
@@ -96,6 +103,25 @@ def loft(name, Ls, sec_fn):
 def build_chunk():
     raw = B.import_raw()
     info = B.deform(raw)
+    # close any small non-manifold spot the deform pass left (robot: 7 edges at the scarf): cut out the faces
+    # within r of it and fill the hole, so the Manifold booleans accept the shell
+    for r in (0.03, 0.05, 0.08, 0.12):
+        bm = bmesh.new(); bm.from_mesh(raw.data)
+        bad = [e for e in bm.edges if not e.is_manifold]
+        if not bad:
+            bm.free(); break
+        vs = list({v for e in bad for v in e.verts})
+        c = sum((v.co for v in vs), Vector()) / len(vs)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if any((v.co - c).length < r for v in f.verts)], context='FACES')
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+        rr = bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+        bmesh.ops.triangulate(bm, faces=rr["faces"])
+        n = sum(1 for e in bm.edges if not e.is_manifold)
+        log("raw patch r", r, "non-manifold left", n)
+        if n == 0:
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            bm.to_mesh(raw.data); bm.free(); break
+        bm.free()
     m_src = B.mat_src(raw.data.materials[0])
     raw.data.materials.clear(); raw.data.materials.append(m_src)
     cutter, Lb, Ls = B.make_cutter(raw, info)
@@ -123,17 +149,18 @@ def build_chunk():
     yclip, L1 = PB["clip"]
     bx = B.box("bx", -3, 3, yclip, 3, LC - 0.3, L1); bx.data.materials.append(m_fill)
     B.boolean(chunk, bx, 'DIFFERENCE'); bpy.data.objects.remove(bx)
-    L0, k, La, Lz = PB["wedge"]
-    wl = [La + (Lz - La) * i / 8 for i in range(9)]
-    wedge = loft("wedge", wl, lambda L: [(-1.5, yclip + max(0, L - L0) * k), (1.5, yclip + max(0, L - L0) * k),
-                                          (1.5, 3.0), (-1.5, 3.0)])
-    wedge.data.materials.append(m_fill)
-    B.boolean(chunk, wedge, 'DIFFERENCE'); bpy.data.objects.remove(wedge)
+    if PB["wedge"]:
+        L0, k, La, Lz = PB["wedge"]
+        wl = [La + (Lz - La) * i / 8 for i in range(9)]
+        wedge = loft("wedge", wl, lambda L: [(-1.5, yclip + max(0, L - L0) * k), (1.5, yclip + max(0, L - L0) * k),
+                                              (1.5, 3.0), (-1.5, 3.0)])
+        wedge.data.materials.append(m_fill)
+        B.boolean(chunk, wedge, 'DIFFERENCE'); bpy.data.objects.remove(wedge)
     bx = B.box("bx", -3, 3, -1, 3, LC - 0.15, 7); B.boolean(chunk, bx, 'INTERSECT'); bpy.data.objects.remove(bx)
     B.keep_largest(chunk)
     # bigger, readable ears with a soft inner cup
-    m_ear = B.mat_flat("M_ear", PB["ear_col"]); m_cup = B.mat_flat("M_cup", PB["cup_col"])
     for e in PB["ears"]:
+        m_ear = B.mat_flat("M_ear", PB["ear_col"]); m_cup = B.mat_flat("M_cup", PB["cup_col"])
         for s in (1, -1):
             c = e["c"]; cc = e["cup"]
             eo = ell("ear", (s * c[0], c[1], c[2]), e["r"], s * e["tilt"]); eo.data.materials.append(m_ear)
@@ -141,11 +168,12 @@ def build_chunk():
             co = ell("cup", (s * cc[0], cc[1], cc[2]), e["cr"], s * e["tilt"]); co.data.materials.append(m_cup)
             B.boolean(chunk, co, 'DIFFERENCE'); bpy.data.objects.remove(co)
     bpy.data.objects.remove(cutter); bpy.data.objects.remove(raw)
+    chunk.modifiers.clear()   # boolean() leaves a refused Manifold modifier behind when it falls back to Exact
     log("chunk tris", tris(chunk))
     # smooth dense version: voxel remesh + smooth (normal-bake source and the shape of the new prow)
     rem = dup(chunk, "rem")
     md = rem.modifiers.new("rm", 'REMESH'); md.mode = 'VOXEL'; md.voxel_size = VOX; md.adaptivity = 0.0
-    sm = rem.modifiers.new("sm", 'SMOOTH'); sm.iterations = 40; sm.factor = 0.8
+    sm = rem.modifiers.new("sm", 'SMOOTH'); sm.iterations = PB["smooth"]; sm.factor = 0.8
     apply_mods(rem)
     rem.data.materials.clear()
     sel_only(rem); bpy.ops.object.shade_smooth()
@@ -274,6 +302,39 @@ def bridge(low, fr):
     log("new-prow faces", sum(1 for f in bm.faces if f[lay]))
     bm.to_mesh(low.data); bm.free()
     low.data.update()
+
+
+def restore_bounds(low, src, band=0.15):
+    """keep the old LOD0 bounding box: where the smoothed prow falls short of an old extreme that lay in the
+    prow (snout tip, ear / antenna top), stretch the prow verts near that extreme out to it; where it pokes
+    past an old extreme, clamp it back."""
+    nm = new_face_mask(low)
+    newv = set(v for p in low.data.polygons if nm[p.index] for v in p.vertices)
+    oc = np.array([v.co[:] for v in src.data.vertices])
+    out = []
+    for ax in range(3):
+        for sgn in (1, -1):
+            old_ext = (oc[:, ax] * sgn).max()
+            nc = np.array([v.co[:] for v in low.data.vertices])
+            new_ext = (nc[:, ax] * sgn).max()
+            iv = [i for i in newv]
+            prow_ext = max((low.data.vertices[i].co[ax] * sgn for i in iv), default=-9)
+            if prow_ext > old_ext + 1e-5:                        # clamp
+                for i in iv:
+                    co = low.data.vertices[i].co
+                    if co[ax] * sgn > old_ext:
+                        co[ax] = old_ext * sgn
+                out.append((ax, sgn, "clamp", round(prow_ext - old_ext, 4)))
+            elif new_ext < old_ext - 1e-4 and abs(prow_ext - new_ext) < 1e-6:   # the prow holds the extreme
+                d = old_ext - prow_ext
+                for i in iv:
+                    co = low.data.vertices[i].co
+                    t = (co[ax] * sgn - (prow_ext - band)) / band
+                    if t > 0:
+                        co[ax] += sgn * d * t * t * (3 - 2 * t)
+                out.append((ax, sgn, "stretch", round(d, 4)))
+    low.data.update()
+    log("restore_bounds", out)
 
 
 # ---------------------------------------------------------------- 3. UVs
@@ -823,6 +884,23 @@ def main():
     o0 = seam_open(low)
     B.cleanup_faces(low)    # the zip leaves folded / doubled faces in the section plane
     log("new LOD0", tris(low), "open edges at the seam before/after cleanup", o0, seam_open(low))
+    if tris(low) > BUDGET:      # trim the new prow (selection decimate keeps the seam ring)
+        nm = new_face_mask(low)
+        sel_only(low)
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.context.tool_settings.mesh_select_mode = (False, False, True)
+        bm = bmesh.from_edit_mesh(low.data); bm.faces.ensure_lookup_table()
+        for f in bm.faces:
+            f.select_set(False)
+        for f in bm.faces:
+            if nm[f.index]:
+                f.select_set(True)
+        bmesh.update_edit_mesh(low.data)
+        n_new = int(nm.sum())
+        bpy.ops.mesh.decimate(ratio=(n_new - (tris(low) - BUDGET) - 6) / n_new)
+        bpy.ops.object.mode_set(mode='OBJECT')
+        log("trimmed new prow to fit:", tris(low))
+    restore_bounds(low, low_src)
     # keep the crew space open (the mid collapse may have nudged a wall vertex)
     B.enforce_open(low)
     d_old, d_old2, d_new = uv_repack(low, drum, PB.get("head_gain", 2.0))

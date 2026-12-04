@@ -1,0 +1,147 @@
+{
+ "file": "Boat_Fox.glb",
+ "size_kb": 640.6,
+ "ok": true,
+ "notes": [],
+ "roots": [
+  "Boat_Fox",
+  "Boat_Fox_LOD1",
+  "Drum",
+  "Seat_Drum",
+  "Seat_L1",
+  "Seat_L2",
+  "Seat_L3",
+  "Seat_R1",
+  "Seat_R2",
+  "Seat_R3"
+ ],
+ "children": {},
+ "tris": {
+  "Boat_Fox": 3466,
+  "Boat_Fox_LOD1": 918,
+  "Drum": 176
+ },
+ "materials": [
+  "Boat_Fox"
+ ],
+ "images": [
+  [
+   "Boat_Fox_Normal",
+   "image/jpeg"
+  ],
+  [
+   "Boat_Fox_BaseColor",
+   "image/jpeg"
+  ]
+ ],
+ "Boat_Fox": {
+  "min": [
+   -0.816,
+   -0.13,
+   -5.701
+  ],
+  "max": [
+   0.806,
+   1.524,
+   5.701
+  ],
+  "length_z": 11.401,
+  "width_x": 1.622,
+  "gunwale_top_median": 0.429,
+  "gunwale_top_range": [
+   0.229,
+   0.544
+  ],
+  "crew_space_violations": 0,
+  "below_water_depth": -0.13
+ },
+ "Boat_Fox_LOD1": {
+  "min": [
+   -0.8,
+   -0.133,
+   -5.699
+  ],
+  "max": [
+   0.797,
+   1.519,
+   5.692
+  ],
+  "length_z": 11.391,
+  "width_x": 1.597,
+  "gunwale_top_median": 0.452,
+  "gunwale_top_range": [
+   0.349,
+   0.566
+  ],
+  "crew_space_violations": 0,
+  "below_water_depth": -0.133
+ },
+ "Drum": {
+  "tris": 176,
+  "top_y": 0.55,
+  "top_centre": [
+   0.003,
+   0.55,
+   3.551
+  ],
+  "radius": 0.2
+ },
+ "seats": {
+  "Seat_Drum": [
+   [
+    0,
+    0.36,
+    4
+   ],
+   0.0
+  ],
+  "Seat_L1": [
+   [
+    0.42,
+    0.36,
+    2.3
+   ],
+   0.0
+  ],
+  "Seat_L2": [
+   [
+    0.42,
+    0.36,
+    0.6
+   ],
+   0.0
+  ],
+  "Seat_L3": [
+   [
+    0.42,
+    0.36,
+    -1.1
+   ],
+   0.0
+  ],
+  "Seat_R1": [
+   [
+    -0.42,
+    0.36,
+    2.3
+   ],
+   0.0
+  ],
+  "Seat_R2": [
+   [
+    -0.42,
+    0.36,
+    0.6
+   ],
+   0.0
+  ],
+  "Seat_R3": [
+   [
+    -0.42,
+    0.36,
+    -1.1
+   ],
+   0.0
+  ]
+ }
+}
