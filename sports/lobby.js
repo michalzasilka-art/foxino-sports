@@ -16,7 +16,7 @@ import { POSES } from '/penalty/foxino.js';
 import { makeBall } from '/penalty/props.js';
 import { sfx, unlock } from '/penalty/sound.js';
 import { makePost, paintedSky } from './look.js?v=5';
-import { LOW, warm as warmAll, postStates } from './perf.js?v=1';   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
+import { LOW, warm as warmAll, postStates } from './perf.js?v=2';   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
 import { scoreGame, renderPodium } from './podium.js?v=8';   // (2026-11-30: the standings podium after every game)
 
 const $ = (id) => document.getElementById(id);

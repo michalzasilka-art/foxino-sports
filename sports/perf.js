@@ -32,7 +32,8 @@ let pending = 0;
 // resolves when no model or picture has been on its way for a moment (or after the timeout: one hanging request must not lock the loading screen)
 export function idle(timeout = 20000) {
   return new Promise((res) => { const t0 = performance.now(); let calm = 0;
-    const tick = () => { calm = pending === 0 ? calm + 1 : 0; if (calm >= 3 || performance.now() - t0 > timeout) res(); else setTimeout(tick, 50); }; tick(); });
+    const tick = () => { calm = pending === 0 ? calm + 1 : 0; if (calm >= 3 || performance.now() - t0 > timeout) res(); else setTimeout(tick, 50); };
+    if (kReady) kReady.then(tick, tick); else tick(); });   /* (a model asked for before the KTX2 loader arrived starts loading only then) */
 }
 // the next drawn frame, or 150 ms when the page cannot draw (a hidden tab)
 const nextFrame = () => new Promise((r) => { const t = setTimeout(r, 150); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
@@ -61,10 +62,47 @@ export function slim(root) {
   for (const m of mats.keys()) for (const k of COLOUR) if (m[k]) dead.delete(m[k]); for (const t of dead) kill(t);
   return root;
 }
-// every GLB, whoever loads it
-if (LOW) { const parse = GLTFLoader.prototype.parse;
-  GLTFLoader.prototype.parse = function (data, path, onLoad, onError) {
-    return parse.call(this, data, path, (g) => { try { for (const s of g.scenes && g.scenes.length ? g.scenes : [g.scene]) slim(s); } catch (e) { console.warn('perf.slim', e); } onLoad(g); }, onError); }; }
+// ---------- KTX2: the models' pictures compressed on the GPU ----------
+// (2026-12-04, Prompt Queue: "convert scenery/model textures to KTX2 (Basis Universal, with mipmaps) and load them with the KTX2 loader, falling
+// back to the current WebP/PNG where a device can't use them. This cuts GPU memory a lot without lowering resolution")
+// A picture from a JPEG/WebP sits on the GPU as 4 bytes a pixel; the same picture from a KTX2 file as 1 byte (half a byte without alpha on
+// Android). Every model has a second file with its pictures as KTX2 (<name>-k.glb, and <name>-kp.glb where a picture is over 1024 px: the
+// phone set), listed in /sports/ktx2-list.js, made by Foxino Sports/KTX2 textures/tools/ktxbuild.cjs. Who gets them:
+//   cheap phones (LOW)         the low set (<name>-kl.glb): colour pictures only (the normal / roughness / AO pictures slim() would drop are not
+//                              even downloaded), characters and boats at 1024 px, other scenery at 512 px
+//   phones (PHONE)             the phone set: 1024 px at most, as the phone cap of boot.js did before, at a quarter of the memory or less
+//   tablets, Chromebooks       the full-size set: full resolution at about the memory a phone used before
+//   computers and whiteboards  the original files, as before (memory is not their limit, and the KTX2 files are bigger to download at full size)
+// ?ktx=0 turns it off, ?ktx=l / ?ktx=p / ?ktx=k force a set (tests). Anything that goes wrong (no WebAssembly, a file missing, the transcoder failing)
+// loads the original file instead. A compressed picture cannot be drawn onto a canvas: a model whose picture the code reads or repaints (Foxino's
+// football model: his kit colours) is left out of the list by the build script.
+const MOBILE = /Android|iPhone|iPad|iPod|CrOS/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+function gpuFormats() {
+  try { const cv = document.createElement('canvas'), gl = cv.getContext('webgl2') || cv.getContext('webgl'); if (!gl || typeof WebAssembly !== 'object' || typeof Worker !== 'function') return null; const has = (n) => !!gl.getExtension(n);
+    const astc = has('WEBGL_compressed_texture_astc'), F = { astcSupported: astc, astcHDRSupported: false, etc1Supported: has('WEBGL_compressed_texture_etc1'), etc2Supported: has('WEBGL_compressed_texture_etc'), dxtSupported: has('WEBGL_compressed_texture_s3tc'), bptcSupported: has('EXT_texture_compression_bptc'), pvrtcSupported: has('WEBGL_compressed_texture_pvrtc') || has('WEBKIT_WEBGL_compressed_texture_pvrtc') };
+    const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+    return F.astcSupported || F.etc2Supported || F.bptcSupported || F.dxtSupported ? F : null;   /* (none of them: the transcoder would hand back plain RGBA: no gain, so the original files) */
+  } catch (e) { return null; }
+}
+const kq = Q.get('cast') === '1' ? '0' : Q.get('ktx')   /* (the whiteboard broadcast reads the riders' pictures to colour its far riders: never compressed there) */, kForce = kq === 'l' || kq === 'p' || kq === 'k', KFMT = kq === '0' ? null : (kForce || MOBILE) ? gpuFormats() : null;
+export const KTXSET = !KFMT ? '' : kForce ? kq : LOW ? 'l' : PHONE ? 'p' : 'k';
+let K2 = null, KLIST = null, KBUILD = '';
+const kReady = KTXSET ? Promise.all([import('/sports/lib/ktx2/KTX2Loader.js?v=1'), import('/sports/ktx2-list.js?v=1')]).then(([m, l]) => {
+  const L = new m.KTX2Loader(); L.setTranscoderPath('/sports/lib/ktx2/'); L.workerConfig = KFMT; L.setWorkerLimit(2);
+  // the same picture inside several models (the course kit's shared atlases and snow normals): one texture, uploaded once
+  const parse0 = L.parse.bind(L), same = new Map();
+  L.parse = (buffer, onLoad, onError) => { let k = ''; try { const u = new Uint8Array(buffer); let h = 2166136261 >>> 0; for (let i = 0; i < u.length; i += 61) h = Math.imul(h ^ u[i], 16777619) >>> 0; k = u.length + ':' + h; } catch (e) { /* no key: not shared */ }
+    if (k && same.has(k)) { PERF.ktxShared++; same.get(k).then(onLoad, onError); return; } const pr = new Promise((res, rej) => parse0(buffer, res, rej)); if (k) same.set(k, pr); pr.then((t) => { PERF.ktx++; onLoad(t); }, (e) => { same.delete(k); if (onError) onError(e); }); };
+  K2 = L; KLIST = l.KTX; KBUILD = l.KTX_BUILD; return true; }).catch((e) => { console.warn('perf.ktx2 off', e); return false; }) : null;
+if (KTXSET) { const load0 = GLTFLoader.prototype.load;
+  GLTFLoader.prototype.load = function (url, onLoad, onProgress, onError) { const me = this;
+    kReady.then((ok) => { let alt = ''; try { if (ok && typeof url === 'string' && !me.path) { const u = new URL(url, location.href), v = u.origin === location.origin && KLIST[u.pathname]; const suf = !v ? '' : KTXSET === 'l' && (v & 4) ? '-kl' : KTXSET !== 'k' && (v & 2) ? '-kp' : (v & 1) ? '-k' : '';   /* (the set this device wants, else the next bigger one that exists) */ if (suf) alt = u.pathname.replace(/\.glb$/i, suf + '.glb') + '?k=' + KBUILD; } } catch (e) { alt = ''; }
+      if (!alt) return load0.call(me, url, onLoad, onProgress, onError);
+      load0.call(me, alt, onLoad, onProgress, (e) => { PERF.ktxFail++; console.warn('perf.ktx2: the original instead of', alt, e && e.message); load0.call(me, url, onLoad, onProgress, onError); }); }); }; }
+// every GLB, whoever loads it: the KTX2 loader for its pictures, and on a LOW phone the slimming
+{ const parse = GLTFLoader.prototype.parse;
+  GLTFLoader.prototype.parse = function (data, path, onLoad, onError) { if (K2 && !this.ktx2Loader) this.ktx2Loader = K2;
+    return parse.call(this, data, path, LOW ? (g) => { try { for (const s of g.scenes && g.scenes.length ? g.scenes : [g.scene]) slim(s); } catch (e) { console.warn('perf.slim', e); } onLoad(g); } : onLoad, onError); }; }
 
 // ---------- everything ready before the loading screen goes ----------
 export function texturesOf(scene) {
@@ -118,7 +156,7 @@ export function warmMore(renderer, scene, camera, root = scene) {
 }
 
 // ---------- numbers for the tests ----------
-export const PERF = { LOW, PHONE, BUDGET, warm: null, renderer: null, dropped: 0, shrunk: 0,
+export const PERF = { LOW, PHONE, BUDGET, KTXSET, ktx: 0, ktxShared: 0, ktxFail: 0, warm: null, renderer: null, dropped: 0, shrunk: 0,
   // the scene's pictures and an estimate of their GPU memory (width × height × 4 bytes, a third more with mipmaps)
-  tex(scene) { let b = 0, n = 0; const big = []; for (const t of texturesOf(scene)) { const im = t.image; if (!im || !im.width) continue; n++; const x = im.width * im.height * 4 * (t.generateMipmaps ? 1.333 : 1); b += x; if (x > 3e6) big.push(`${im.width}x${im.height} ${t.name || ''}`); } return { n, mb: +(b / 1048576).toFixed(1), big }; } };
+  tex(scene) { let b = 0, n = 0; const big = []; for (const t of texturesOf(scene)) { const im = t.image; if (!im || !im.width) continue; n++; const x = t.isCompressedTexture ? (t.mipmaps || []).reduce((a, m) => a + (m.data ? m.data.byteLength : 0), 0) : im.width * im.height * 4 * (t.generateMipmaps ? 1.333 : 1); b += x; if (x > 3e6) big.push(`${im.width}x${im.height} ${t.name || ''}`); } return { n, mb: +(b / 1048576).toFixed(1), big }; } };
 window.PERF = PERF;

@@ -2,7 +2,7 @@ import { isMuted } from '/penalty/sound.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { makePodiumMTB } from './podium-mtb.js?v=1';
-import { PHONE } from '/sports/perf.js?v=1';
+import { PHONE } from '/sports/perf.js?v=2';
 // (2026-12-03, Prompt Queue: "a smaller set of textures and models that fits in memory on slow Android phones") a phone loads the "-m" files of the
 // riders, the finish arch and the start crag: the same models with only their colour picture at 1024 px (no normal and roughness pictures): a third
 // of the download and of the texture memory; tablets, computers and whiteboards keep the full files. Made by Mountain Bike/tools/slimglb.cjs.
