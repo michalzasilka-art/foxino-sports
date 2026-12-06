@@ -130,6 +130,26 @@ def two_bone(Pz, up, lo, end, target_end, hint, reach=0.9995):
     return d / (a + b), (Pz.T[end] - target_end).length
 
 
+UPPER = ('Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'RightShoulder')
+def smooth_upper(clip, t, r, WH):
+    f = int(round(t * 30)); n = int(round(H.dur[clip] * 30)); w = [math.comb(2 * r, k) for k in range(2 * r + 1)]
+    acc = {j: None for j in UPPER}
+    for k in range(-r, r + 1):
+        fk = min(max(f + k, 0), n)
+        if (clip, fk) not in HWC:
+            if len(HWC) > 400: HWC.clear()
+            HWC[(clip, fk)] = H.worlds(clip, fk / 30.0)
+        Wk = HWC[(clip, fk)]; bi = Wk['mtb_bike'].to_quaternion().inverted()
+        for j in UPPER:
+            q = bi @ Wk[P + j].to_quaternion(); v = np.array([q.w, q.x, q.y, q.z]) * w[k + r]
+            if acc[j] is not None and np.dot(acc[j], v) < 0: v = -v
+            acc[j] = v if acc[j] is None else acc[j] + v
+    bq = WH['mtb_bike'].to_quaternion(); out = {}
+    for j in UPPER:
+        a = acc[j] / np.linalg.norm(acc[j]); out[j] = bq @ Quaternion((a[0], a[1], a[2], a[3]))
+    return out
+
+
 HWC = {}
 def hare_hint(clip, t, a, b, Bc):
     """hare's knee / elbow offset from its hip / shoulder in the bike frame, averaged over +-hint_win frames (so a quick
@@ -145,7 +165,27 @@ def hare_hint(clip, t, a, b, Bc):
     return Bc.to_quaternion() @ acc.normalized()
 
 
-def palm_off(side): return Lr[side + 'HandMiddle1'][0] * 0.5
+# --- surface measures (surf.py): the cat's skinned mesh against the bike, per frame
+from surf import Body, Bike, Meter, xf
+BODY = Body(cm['pos'], cm['joints'], cm['weights'], cm['idx'], order, world_rest=rig['world_rest'])
+BIKE = Bike(C.g, C.pts); MT = Meter(BODY, BIKE); MT.setup_frame(C.worlds(None, 0))
+PALM = {}
+for _sd in ('Left', 'Right'):
+    _m = (BODY.cls == 'hand') & (BODY.side == _sd[0])
+    PALM[_sd] = CW0[_sd + 'Hand'].inverted() @ Vector(BODY.p[_m, :3].mean(axis=0))   # hand-skin centroid, Hand frame
+
+
+REF = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), PAR['contact_ref']))) if PAR.get('contact_ref') else None
+
+
+def palm_off(side):
+    return PALM[side] if PAR.get('palm_mesh') else Lr[side + 'HandMiddle1'][0] * 0.5
+
+
+def grip_w(WC, grip):
+    """grip target: the grip rubber's centre (PCA of the fork_bars mesh) with palm_mesh, else measure.mjs' point."""
+    if not PAR.get('palm_mesh'): return C.point(WC, grip)
+    Bn, Bi, s_ = BIKE.frame_of(WC); return Bn @ Vector(MT.grip[grip[-1]][0])
 
 
 CMIN = {}
@@ -160,9 +200,13 @@ def clip_min_clear(clip):
     return CMIN[clip]
 
 
-def solve(clip, t, diag):
+ARM0 = {}
+def solve(clip, t, diag, fixed=None, lean_fix=None):
     WH = H.worlds(clip, t); WC = C.worlds(clip, t)
     HR = {j: WH[P + j].to_quaternion() for j in order}
+    rb = PAR.get('body_smooth_clip', {}).get(clip) if fixed is not None else None
+    if rb:   # pass 2 in the snappy tricks: hare's chest / neck / shoulder turns (bike frame) smoothed over +-rb frames
+        HR.update(smooth_upper(clip, t, int(rb), WH))
     Pz = Pose(WC['Armature'])
     # --- pelvis: hare's sit point relative to the saddle (bike-local), cat on the saddle surface
     Sh = WH[P + 'Hips'] @ off_h
@@ -197,65 +241,108 @@ def solve(clip, t, diag):
     res = {}
     # --- legs
     up = (Bc.to_quaternion() @ Vector((0, 1, 0))).normalized()
+    FC = {'Left': 0.0, 'Right': 0.0}; FV = {'Left': Vector((0, 0, 0)), 'Right': Vector((0, 0, 0))}
+    fwd = (Bc.to_quaternion() @ Vector((0, 0, -1))).normalized()
+    LEG0 = {j: Pz.R[j].copy() for sd in ('Left', 'Right') for j in subtree(sd + 'UpLeg')}
     def do_legs():
         for side, ped in (('Left', 'pedL'), ('Right', 'pedR')):
+            # every solve starts from the FK leg (repeated minimal-arc IK would wind the thigh's twist up frame by frame)
+            for j in subtree(side + 'UpLeg'): Pz.R[j] = LEG0[j].copy()
+            Pz.rebuild_below(side + 'UpLeg', keep=set(subtree(side + 'UpLeg')))
             th = WH[P + side + 'ToeBase'].translation; ph = H.point(WH, ped)
             e = (th - ph).length
             gF = sstep(e, PAR['foot_on'], PAR['foot_off'])
-            tgt_on = C.point(WC, ped) + up * PAR['foot_up']
+            tgt_on = C.point(WC, ped) + up * (PAR['foot_up'] + FC[side])
             # off the pedal: hare's toe offset from its pedal (scaled) near the pedal, hare's toe from its hip (scaled) far away
             tgt_far = Pz.T[side + 'UpLeg'] + (th - WH[P + side + 'UpLeg'].translation) * kL
             tgt_near = C.point(WC, ped) + (th - ph) * kL
             tgt_off = tgt_near.lerp(tgt_far, sstep(e, PAR['foot_off'], PAR.get('foot_far', 0.25)))
-            tgt = tgt_on.lerp(tgt_off, gF)
+            tgt = tgt_on.lerp(tgt_off, gF) + FV[side] * gF
             Rf = Pz.R[side + 'Foot']
             # sole flat on the pedal (pedals stay level with the bike) while the foot is on it
             nsole = Rf @ (CW0[side + 'Foot'].to_quaternion().inverted() @ Vector((0, 1, 0)))
             Rf = Quaternion().slerp(nsole.rotation_difference(up), (1 - gF) * PAR.get('foot_flat', 1.0)) @ Rf
+            if PAR.get('foot_yaw'):   # on the pedal the shoe points down the bike (heel clear of the crank arm)
+                td = Rf @ Lr[side + 'ToeBase'][0]; td = td - up * td.dot(up)
+                if td.length > 1e-6:
+                    Rf = Quaternion().slerp(td.normalized().rotation_difference(fwd), (1 - gF) * PAR['foot_yaw']) @ Rf
             ankle = tgt - Rf @ Lr[side + 'ToeBase'][0]
             hint = (hare_hint(clip, t, side + 'UpLeg', side + 'Leg', Bc) if PAR.get('hint_win_legs') else (Pz.T[side + 'Leg'] - Pz.T[side + 'UpLeg']).normalized()) * 0.18 + (Bc.to_quaternion() @ Vector((-1 if side == 'Left' else 1, 0, 0))) * PAR.get('knee_out', 0.0)
+            kf = PAR.get('knee_fix_clip', {}).get(clip, PAR.get('knee_fix', 0.0))
+            if kf and (side + 'Knee') in ARM0:   # on the pedal the knee keeps the cat's stand knee direction (bike frame)
+                hint = hint.normalized().lerp(Bc.to_quaternion() @ ARM0[side + 'Knee'], (1 - gF) * kf)
             ext, err = two_bone(Pz, side + 'UpLeg', side + 'Leg', side + 'Foot', ankle, hint)
             Pz.R[side + 'Foot'] = Rf
             Pz.rebuild_below(side + 'Foot', keep=set())
             res['leg' + side[0]] = ext; res['ikF' + side[0]] = err; res['onF' + side[0]] = 1 - gF
     do_legs()
-    # --- no pelvis / thigh skin inside the saddle: skin the seat vertices (linear blend), find the deepest one under the
-    # saddle top (bike-local), lift the whole body along the bike's up by that + seat_gap, re-solve the legs
-    res['seat_lift'] = 0.0
-    if PAR.get('seat_gap') is not None:
-        Bi = Bc.inverted()
-        for _it in range(3):
-            M = {j: np.array(Bi @ Pz.W(j) @ IBM[j]) for j in order}
-            v4 = np.c_[_cp[SEAT_V], np.ones(len(SEAT_V))]
-            acc = np.zeros((len(SEAT_V), 3))
-            for c in range(4):
-                jj = _cj[SEAT_V, c]; ww = _cw[SEAT_V, c]
-                for jid in np.unique(jj[ww > 0]):
-                    m = (jj == jid) & (ww > 0)
-                    acc[m] += ww[m, None] * (v4[m] @ M[order[jid]].T)[:, :3]
-            pen = 0.0; res['seat_n'] = 0
-            for x, y, z in acc:
-                if y < ymax - 0.07 or y > ymax + 0.02 or not (SZ0 - 0.01 < z < SZ1 + 0.01 and SX0 - 0.01 < x < SX1 + 0.01): continue
-                o_ = Vector((x, y, z)); n_ = 0; last = None
-                for _ in range(8):   # parity of hits straight up: odd = inside the saddle / frame
-                    h_ = _SB.ray_cast(o_, Vector((0, 1, 0)), 0.15)
-                    if h_[0] is None: break
-                    n_ += 1; last = h_[0].y; o_ = h_[0] + Vector((0, 1e-5, 0))
-                if n_ % 2 == 0: continue
-                nd_ = _SB.find_nearest(Vector((x, y, z)))[3] * s
-                if nd_ < 0.002: continue
-                res['seat_n'] += 1
-                if nd_ > pen: deep = (round(x, 3), round(y, 3), round(z, 3), round(last, 3), round(nd_, 4))
-                pen = max(pen, nd_)
-            if PAR.get('dbg') and pen > 0: print('DBG', clip, round(t, 3), _it, round(pen, 4), res['seat_n'], deep, 'hips', tuple(round(v, 3) for v in Bi @ Pz.T['Hips']))
-            res.setdefault('seat_pen0', pen); pen -= PAR.get('seat_tol', 0.0)
-            if pen <= 1e-4: break
-            step = min(pen + PAR['seat_gap'], PAR.get('seat_lift_max', 0.02) - res['seat_lift'])
-            if step <= 1e-4: break
-            d = up * step
-            for j in order: Pz.T[j] = Pz.T[j] + d
-            res['seat_lift'] += step
+    # --- surface fit: skin the mesh, the shorts' lowest point over the saddle top to seat_t (seated frames: hare on its
+    # saddle) or no deeper than seat_sink_max (other frames), the soles on the pedal tops (foot_t); move, re-solve, repeat
+    res['seat_lift'] = 0.0; res['seat_s'] = res['footL_s'] = res['footR_s'] = None
+    Bm = BIKE.frame_of(WC)[0]; Rb = Bm.to_quaternion()
+    if fixed is not None:   # pass 2: the hips where pass 1 put them, smoothed over time; then only corrections outside the bands
+        mv = Bm @ Vector(fixed) - Pz.T['Hips']
+        for j in order: Pz.T[j] = Pz.T[j] + mv
+        do_legs(); res['seat_lift'] = (Rb.inverted() @ mv).y
+    if REF and clip in REF:   # hare's seat contact as the surface report counts it (s19 / hare_contacts.json)
+        _r = REF[clip]['seat']; seated = lift is None and bool(_r[min(int(round(t * 30)), len(_r) - 1)])
+    else:
+        seated = lift is None and wl > 0.999 and clear_h <= PAR.get('seat_on', 0.02)
+    res['seated'] = seated
+    if PAR.get('surf'):
+        for _it in range(PAR.get('surf_it', 6)):
+            V = BODY.skin({j: Pz.W(j) for j in order}); m = MT.measure(V, WC, want=('seat', 'foot'))
+            res['seat_s'] = m['seat']; res['footL_s'] = m['footL']; res['footR_s'] = m['footR']
+            moved = False; sv = m['seat']
+            if sv is not None:
+                dlt = (PAR['seat_t'] - sv) if seated else max(0.0, -PAR['seat_sink_max'] - sv)
+                if fixed is not None:
+                    if seated: dlt = min(max(sv, PAR['seat_t'] - PAR.get('band_sink', 0.004)), PAR['seat_t'] + PAR.get('band_gap', 0.006)) - sv
+                else:
+                    dlt = min(dlt, PAR.get('seat_lift_max', 0.015) * (1 if seated else PAR.get('seat_lift_k_off', 3.0)) - res['seat_lift'])
+                if abs(dlt) > 0.0006:
+                    save = (dict(Pz.R), dict(Pz.T), dict(res))
+                    for j in order: Pz.T[j] = Pz.T[j] + up * dlt
+                    do_legs()
+                    if dlt > 0 and max(res['legL'] * res['onFL'], res['legR'] * res['onFR']) > PAR.get('leg_max', 0.97):
+                        Pz.R, Pz.T = save[0], save[1]; res.update(save[2]); res['seat_capped'] = 1
+                    else:
+                        res['seat_lift'] += dlt; moved = True
+            for sd in ('Left', 'Right'):
+                fv = m['foot' + sd[0]]
+                if fv is not None and res['onF' + sd[0]] > 0.999 and abs(fv - PAR['foot_t']) > 0.0006:
+                    FC[sd] -= fv - PAR['foot_t']; moved = True
+            if not moved: break
             do_legs()
+    # --- clearance: the deepest overlap of the frame with the body (legs / hips / tail, not hands or shoes) above
+    # clear_thr: move the whole body out along it (legs re-solved to the pedals), a few steps, leg reach guarded
+    res['clear_push'] = 0.0
+    if PAR.get('clear_thr'):
+        for _it in range(PAR.get('clear_it', 6)):
+            V = BODY.skin({j: Pz.W(j) for j in order})
+            dp = MT.deepest(V, WC, thr=PAR['clear_thr'])
+            if dp is None: break
+            mv = Rb @ Vector(dp[1] * (dp[0] - PAR.get('clear_to', 0.006) + 0.001))
+            save = (dict(Pz.R), dict(Pz.T), dict(res))
+            for j in order: Pz.T[j] = Pz.T[j] + mv
+            do_legs()
+            if max(res['legL'] * res['onFL'], res['legR'] * res['onFR']) > PAR.get('clear_leg_max', PAR.get('leg_max', 0.97)):
+                Pz.R, Pz.T = save[0], save[1]; res.update(save[2]); res['clear_capped'] = dp[0]; break
+            res['clear_push'] += mv.length
+    # a free foot (superman kick) inside a wheel or the frame: its target moves out along the overlap
+    if PAR.get('clear_thr'):
+        for sd in ('Left', 'Right'):
+            if res['onF' + sd[0]] > 0.5: continue
+            for _it in range(PAR.get('clear_it', 6)):
+                V = BODY.skin({j: Pz.W(j) for j in order})
+                dp = MT.deepest(V, WC, parts=('wheel_rear', 'wheel_front', 'frame', 'crank', 'pedal_L', 'pedal_R'), thr=PAR['clear_thr'],
+                                only=(sd + 'Foot', sd + 'Toe', sd + 'Leg'))
+                if dp is None: break
+                u = dp[1]
+                if dp[3].startswith('wheel'): u = wheel_out(Bm, Pz.T[sd + 'ToeBase'], dp)
+                FV[sd] = FV[sd] + Rb @ Vector(u * (dp[0] - PAR.get('clear_to', 0.006) + 0.001)); do_legs()
+                res['foot_push' + sd[0]] = FV[sd].length
+    res['hipsb'] = Bm.inverted() @ Pz.T['Hips']   # bike metric frame
     # --- arms: targets first; if a gripping hand is out of reach, lean the upper body toward the bars until it reaches
     tg = {}
     for side, grip in (('Left', 'gripL'), ('Right', 'gripR')):
@@ -265,22 +352,25 @@ def solve(clip, t, diag):
     def need():
         r = 0.0
         for side, (palm_h, gH, grip) in tg.items():
-            wrist = C.point(WC, grip) - Pz.R[side + 'Hand'] @ palm_off(side)
+            wrist = grip_w(WC, grip) - Pz.R[side + 'Hand'] @ palm_off(side)
             r = max(r, (1 - gH) * (wrist - Pz.T[side + 'Arm']).length / (Lr[side + 'ForeArm'][0].length + Lr[side + 'Hand'][0].length))
         return r
     lean = 0.0; RMAX = PAR.get('reach_max', 0.96)
-    if need() > RMAX and NEUT:
+    if NEUT and (need() > RMAX or (lean_fix or 0) > 1e-4):
         # turn the upper body (rigidly, about the Spine joint) part of the way back toward the cat's own `stand` chest
-        # orientation (bike frame) until both gripping hands are in reach (minimal fraction, bisection)
+        # orientation (bike frame) until both gripping hands are in reach (minimal fraction, bisection); pass 2 takes
+        # the larger of that and pass 1's lean smoothed over time (lean_fix)
         Bq = Bc.to_quaternion()
         qn = Bq @ NEUT[0] @ (Bq.inverted() @ Pz.R['Spine2']).inverted() @ Bq.inverted()
         save = (dict(Pz.R), dict(Pz.T)); lo_, hi_ = 0.0, 1.0
-        for _ in range(14):
-            mid = 0.5 * (lo_ + hi_)
-            Pz.R, Pz.T = dict(save[0]), dict(save[1]); rot_subtree(Pz, 'Spine', Quaternion().slerp(qn, mid))
-            if need() > RMAX: lo_ = mid
-            else: hi_ = mid
-        lean = hi_
+        if need() > RMAX:
+            for _ in range(14):
+                mid = 0.5 * (lo_ + hi_)
+                Pz.R, Pz.T = dict(save[0]), dict(save[1]); rot_subtree(Pz, 'Spine', Quaternion().slerp(qn, mid))
+                if need() > RMAX: lo_ = mid
+                else: hi_ = mid
+        else: hi_ = 0.0
+        lean = max(hi_, lean_fix or 0.0)
         Pz.R, Pz.T = dict(save[0]), dict(save[1]); rot_subtree(Pz, 'Spine', Quaternion().slerp(qn, lean))
     res['lean'] = lean * 100
     # --- head clear of the bars: when the bars come up to the face (takeoff wheelie, air), turn the upper body back
@@ -306,13 +396,30 @@ def solve(clip, t, diag):
     res['back'] = math.degrees(abs(back))
     for side, grip in (('Left', 'gripL'), ('Right', 'gripR')):
         palm_h, gH, _ = tg[side]
-        tgt_on = C.point(WC, grip)
+        tgt_on = grip_w(WC, grip)
         e = (palm_h - H.point(WH, grip)).length
         far = Pz.T[side + 'Arm'] + (palm_h - WH[P + side + 'Arm'].translation) * kA
-        near = C.point(WC, grip) + (palm_h - H.point(WH, grip)) * kA
+        near = grip_w(WC, grip) + (palm_h - H.point(WH, grip)) * kA
         tgt_off = near.lerp(far, sstep(e, PAR['hand_off'], PAR.get('hand_far', 0.2)))
         tgt = tgt_on.lerp(tgt_off, gH)
         Rh = Pz.R[side + 'Hand']
+        if ARM0 and PAR.get('hand_ref'):
+            # holding the grip the paw keeps the cat's stand grip turn (bike frame): hare's quick wrist turns moved the
+            # wrist round the palm and flicked the forearm; letting go blends back to hare's hand turn
+            ref = Bc.to_quaternion() @ ARM0[side + 'Hand']
+            if Rh.dot(ref) < 0: ref = -ref
+            Rh = Rh.slerp(ref, (1 - gH) * PAR['hand_ref'])
+        aref = PAR.get('arm_ref_clip', {}).get(clip, PAR.get('arm_ref'))
+        if ARM0 and aref:
+            # on the grips the upper arm / forearm start from the cat's own stand arm (bike frame), so the IK's
+            # minimal turn gives the same arm roll every frame (hare's quick shoulder rolls spun the forearm)
+            wr = (1 - gH) * aref; Bq_ = Bc.to_quaternion()
+            for b_ in (side + 'Arm', side + 'ForeArm'):
+                ref = Bq_ @ ARM0[b_]
+                if Pz.R[b_].dot(ref) < 0: ref = -ref
+                Pz.R[b_] = Pz.R[b_].slerp(ref, wr)
+            Pz.rebuild_below(side + 'Arm', keep=set(subtree(side + 'Arm')))
+            Pz.R[side + 'Hand'] = Rh
         wrist = tgt - Rh @ palm_off(side)
         hint = hare_hint(clip, t, side + 'Arm', side + 'ForeArm', Bc) if PAR.get('hint_win') else (Pz.T[side + 'ForeArm'] - Pz.T[side + 'Arm']).normalized()
         # on the grips the elbow plane is fixed in the bike frame (elbows out and up, as in the cat's stand pose), so
@@ -325,7 +432,11 @@ def solve(clip, t, diag):
         Pz.rebuild_below(side + 'Hand', keep=set())
         res['arm' + side[0]] = ext; res['ikH' + side[0]] = err; res['onH' + side[0]] = 1 - gH
     res['clear_c'] = clear_c; res['clear_h'] = clear_h
-    # --- local keys
+    return keys_of(Pz), res, Pz
+
+
+def keys_of(Pz):
+    """glTF local keys of the animated joints from a solved pose."""
     keys = {}
     for j in ANIM:
         p = PARENT[j]
@@ -334,22 +445,203 @@ def solve(clip, t, diag):
         keys[P + j + '|rotation'] = [L.x, L.y, L.z, L.w]
     hl = Pz.Warm.inverted() @ Pz.T['Hips']
     keys[P + 'Hips|translation'] = [hl.x, hl.y, hl.z]
-    return keys, res, Pz
+    return keys
+
+
+CHAINS = (('L', 'hand', ('LeftArm', 'LeftForeArm', 'LeftHand')), ('R', 'hand', ('RightArm', 'RightForeArm', 'RightHand')),
+          ('L', 'foot', ('LeftUpLeg', 'LeftLeg', 'LeftFoot')), ('R', 'foot', ('RightUpLeg', 'RightLeg', 'RightFoot')))
+
+
+def qstep(a, b, lim):
+    """from a toward b by at most lim radians (shortest way)."""
+    if a.dot(b) < 0: b = -b
+    ang = a.rotation_difference(b).angle
+    return b.copy() if ang <= lim else a.slerp(b, lim / ang)
+
+
+def speed_cap(clip, times, K, PZ, D):
+    """let-go speed: while a hand / foot is off its grip / pedal (hare's contact flags), each limb bone's turn per
+    frame (world, relative to the bike) is held to hare's own turn there (the most of hare's turn within +-speed_win
+    frames, + speed_tol deg); root to tip, contact frames and the clip's first / last frame pinned, a forward and a
+    backward pass. Writes the capped chain back into the frame poses (children keep their local turn)."""
+    n = len(times); win = int(PAR.get('speed_win', 2)); tol = math.radians(PAR.get('speed_tol', 0.3))
+    HQ = []
+    for t in times:
+        W_ = H.worlds(clip, t); bq = W_['mtb_bike'].to_quaternion().inverted()
+        HQ.append({b: bq @ W_[P + b].to_quaternion() for _, _, ch in CHAINS for b in ch})
+    worst = 0.0
+    for sd, kind, ch in CHAINS:
+        fl = REF[clip][kind + sd]; free = [not fl[min(f, len(fl) - 1)] for f in range(n)]
+        free[0] = free[-1] = False
+        if not any(free): continue
+        newW = {}
+        for b in ch:
+            # cat's bone world (bike-relative) per frame with the parents already capped
+            p = PARENT[b]; Q = []
+            for f in range(n):
+                Pz_, Bq = PZ[f]; bi = Bq.inverted()
+                if b == ch[0]: Q.append(bi @ Pz_.R[b])
+                else:
+                    loc = Pz_.R[p].inverted() @ Pz_.R[b]          # keep the local turn, ride on the capped parent
+                    Q.append(newW[p][f] @ loc)
+            hs = [0.0] + [HQ[f - 1][b].rotation_difference(HQ[f][b]).angle for f in range(1, n)]
+            hs = [min(a, 2 * math.pi - a) for a in hs]
+            lim = [max(hs[max(1, f - win):min(n, f + win + 1)]) + tol for f in range(n)]
+            Q2 = [q.copy() for q in Q]
+            f = 1
+            while f < n:
+                if not free[f]: f += 1; continue
+                a = f
+                while f < n and free[f]: f += 1
+                bnd = f   # pinned frames a-1 and bnd
+                for k in range(a, bnd): Q2[k] = qstep(Q2[k - 1], Q[k], lim[k])
+                for k in range(bnd - 1, a - 1, -1): Q2[k] = qstep(Q2[k + 1], Q2[k], lim[k + 1])
+            for k in range(1, n):
+                if free[k] or free[k - 1]:
+                    a_ = Q2[k - 1].rotation_difference(Q2[k]).angle; worst = max(worst, math.degrees(min(a_, 2 * math.pi - a_) - lim[k]))
+            newW[b] = Q2
+        # the capped chain back into the poses (children keep their local turn, so they follow)
+        for f in range(n):
+            Pz_, Bq = PZ[f]
+            set_chain(Pz_, ch, [Bq @ newW[b][f] for b in ch])
+    D[0]['speed_over'] = round(worst, 2)
+
+
+def set_chain(Pz, ch, Rs):
+    sub = subtree(ch[0]); loc = {c: Pz.R[PARENT[c]].inverted() @ Pz.R[c] for c in sub if c not in ch}
+    for b, r in zip(ch, Rs): Pz.R[b] = r
+    for c in order:
+        if c in loc: Pz.R[c] = Pz.R[PARENT[c]] @ loc[c]
+    Pz.rebuild_below(ch[0], keep=set(sub))
+
+
+WR = {}
+def wheel_out(Bm, toe, dp):
+    """the way out of a wheel for a free foot: beside the wheel (inside the tyre radius) -> sideways away from its plane;
+    over the tyre -> radially out from the axle (bike side plane)."""
+    p = dp[3]
+    if p not in WR:
+        v = BIKE.parts[p][0]; WR[p] = float(np.max(np.linalg.norm(v[:, 1:], axis=1)))
+    fb = np.array(Bm.inverted() @ toe) - dp[4]; rad = np.linalg.norm(fb[1:])
+    if rad < 0.95 * WR[p] * BIKE.frame_of(C.worlds(None, 0))[2]:
+        return np.array([1.0 if fb[0] >= 0 else -1.0, 0.0, 0.0])
+    fb[0] = 0.0; return fb / (np.linalg.norm(fb) or 1)
+
+
+HANDV = {sd: np.where((BODY.cls == 'hand') & (BODY.side == sd))[0] for sd in 'LR'}
+GHL = {}
+def grip_len(sd):
+    """the grip rubber's extent along its axis (fork_bars verts at the rubber radius)."""
+    if sd not in GHL:
+        W0 = C.worlds(None, 0); Bn0, Bi0, s0 = BIKE.frame_of(W0); Vf0 = BIKE.part(W0, 'fork_bars', Bi0)[0]
+        c, ax, r, gp = MT.grip[sd]; d = Vf0 - c; al = d @ ax; rad = np.linalg.norm(d - np.outer(al, ax), axis=1)
+        on = (np.abs(rad - r) < 0.004) & (np.abs(al) < 0.08); GHL[sd] = (al[on].min(), al[on].max())
+    return GHL[sd]
+
+
+def cleanup(clip, k, Pz, WC):
+    """last fixes on the final (smoothed, speed-capped) pose of one frame: a hand deeper in its grip rubber than
+    grip_lim_on (holding) / grip_lim_off (letting go) moves out radially (arm IK, the hand keeps its turn); a free foot
+    in a wheel, the frame, the crank or a pedal moves out along the overlap (leg IK). Returns the moves (m)."""
+    Bm = BIKE.frame_of(WC)[0]; Rb = Bm.to_quaternion(); Bi = np.array(Bm.inverted()); fl = REF[clip]; out = {}
+    for sd, S_ in (('L', 'Left'), ('R', 'Right')):
+        hold = fl['hand' + sd][min(k, len(fl['hand' + sd]) - 1)]
+        lim = PAR.get('grip_lim_on', 0.004) if hold else PAR.get('grip_lim_off', 0.008)
+        c, ax, r, gp = MT.grip[sd]; a0, a1 = grip_len(sd); tot = 0.0
+        for _ in range(4):
+            Vb = xf(Bi, BODY.skin({j: Pz.W(j) for j in order})[HANDV[sd]])
+            d = Vb - c; al = d @ ax; pp = d - np.outer(al, ax); rad = np.linalg.norm(pp, axis=1)
+            ex = 0.005 if hold else 0.025   # letting go: the rubber and the bar / lever next to it too
+            m = (al > a0 - ex) & (al < a1 + ex)
+            if not m.any(): break
+            dep = np.where(m, r - rad, -1); i = int(np.argmax(dep))
+            if dep[i] <= lim: break
+            cen = pp[m].mean(axis=0)
+            u = cen / np.linalg.norm(cen) if np.linalg.norm(cen) > 0.004 else pp[i] / max(rad[i], 1e-4)
+            mv = Rb @ Vector(u * (dep[i] - lim + 0.001)); tot += mv.length
+            Rh = Pz.R[S_ + 'Hand']
+            two_bone(Pz, S_ + 'Arm', S_ + 'ForeArm', S_ + 'Hand', Pz.T[S_ + 'Hand'] + mv, (Pz.T[S_ + 'ForeArm'] - Pz.T[S_ + 'Arm']).normalized(), PAR.get('arm_reach', 0.99))
+            Pz.R[S_ + 'Hand'] = Rh; Pz.rebuild_below(S_ + 'Hand', keep=set(subtree(S_ + 'Hand')))
+        if tot: out['hand' + sd] = round(tot, 4)
+        if not fl['foot' + sd][min(k, len(fl['foot' + sd]) - 1)]:
+            tot = 0.0
+            for _ in range(8):
+                V = BODY.skin({j: Pz.W(j) for j in order})
+                dp = MT.deepest(V, WC, parts=('wheel_rear', 'wheel_front', 'frame', 'crank', 'pedal_L', 'pedal_R'),
+                                thr=PAR.get('foot_lim_off', 0.008), only=(S_ + 'Foot', S_ + 'Toe', S_ + 'Leg'))
+                if dp is None: break
+                u = dp[1]
+                if dp[3].startswith('wheel'): u = wheel_out(Bm, Pz.T[S_ + 'ToeBase'], dp)
+                mv = Rb @ Vector(u * (dp[0] - PAR.get('clear_to', 0.006) + 0.001)); tot += mv.length
+                Rf = Pz.R[S_ + 'Foot']
+                two_bone(Pz, S_ + 'UpLeg', S_ + 'Leg', S_ + 'Foot', Pz.T[S_ + 'Foot'] + mv, (Pz.T[S_ + 'Leg'] - Pz.T[S_ + 'UpLeg']).normalized())
+                Pz.R[S_ + 'Foot'] = Rf; Pz.rebuild_below(S_ + 'Foot', keep=set(subtree(S_ + 'Foot')))
+            if tot: out['foot' + sd] = round(tot, 4)
+    return out
+
+
+def init_neutral():
+    """the cat's stand f0 pose: chest (for the reach lean) and arms (on-grip arm roll), bike frame."""
+    _k, _r, _pz = solve('stand', 0.0, None)
+    bq = C.worlds('stand', 0.0)['mtb_bike'].to_quaternion().inverted()
+    NEUT.append(bq @ _pz.R['Spine2'])
+    for b_ in ('LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand'): ARM0[b_] = bq @ _pz.R[b_]
+    for sd in ('Left', 'Right'): ARM0[sd + 'Knee'] = bq @ (_pz.T[sd + 'Leg'] - _pz.T[sd + 'UpLeg']).normalized()
+
+
+def smooth_off(offs, r=None):
+    """binomial smoothing of the per-frame hips position (bike frame) over +-off_smooth frames (ends clamped): hare's
+    one-frame hip snaps (superman, tabletop) and the seat / clearance fits' frame-to-frame jitter."""
+    r = int(r if r is not None else PAR.get('off_smooth', 2)); w = [math.comb(2 * r, k) for k in range(2 * r + 1)]; n = len(offs); out = []
+    for f in range(n):
+        acc = Vector((0, 0, 0)); sw = 0
+        for k in range(-r, r + 1):
+            acc += offs[min(max(f + k, 0), n - 1)] * w[k + r]; sw += w[k + r]
+        out.append(acc / sw)
+    return out
+
+
+def cap_hips(P_, R1, clip):
+    """the smoothed hips path, with the seated frames pinned where pass 1 sat them (on the saddle) and the step per
+    frame elsewhere held to hips_step (forward then backward pass), so hare's one-frame pelvis snaps off the saddle
+    (superman, tabletop) are spread over a few frames instead of flicking the arms on the grips."""
+    vm = PAR.get('hips_step_clip', {}).get(clip)
+    if not vm: return P_
+    n = len(P_); pin = [bool(R1[f].get('seated')) or f in (0, n - 1) for f in range(n)]
+    Q = [R1[f]['hipsb'].copy() if pin[f] else P_[f].copy() for f in range(n)]
+    def step(a, b):
+        d = b - a; return b.copy() if d.length <= vm else a + d * (vm / d.length)
+    for f in range(1, n):
+        if not pin[f]: Q[f] = step(Q[f - 1], Q[f])
+    for f in range(n - 2, -1, -1):
+        if not pin[f]: Q[f] = step(Q[f + 1], Q[f])
+    return Q
 
 
 if __name__ == '__main__':
-    _k, _r, _pz = solve('stand', 0.0, None)
-    NEUT.append(C.worlds('stand', 0.0)['mtb_bike'].to_quaternion().inverted() @ _pz.R['Spine2'])
+    init_neutral()
     out = {'bike_scale': s, 'bike_t': C.override['mtb_bike']['t'], 'kL': kL, 'kA': kA, 'clips': {}}
     for a in H.g.j['animations']:
         clip = a['name']; n = int(round(H.dur[clip] * 30)) + 1
         if PAR.get('only') and clip not in PAR['only']: continue
         times = [k / 30.0 for k in range(n)]
-        K = {}; D = []
-        for t in times:
-            keys, res, _ = solve(clip, t, None)
+        K = {}; D = []; PZ = []
+        FIX = [None] * len(times)
+        if PAR.get('off_smooth'):
+            R1 = [solve(clip, t, None)[1] for t in times]; rc = PAR.get('off_smooth_clip', {}).get(clip)
+            FIX = list(zip(cap_hips(smooth_off([r_['hipsb'] for r_ in R1], rc), R1, clip), [v_.x for v_ in smooth_off([Vector((r_['lean'] / 100, 0, 0)) for r_ in R1], rc)]))
+        for t, fx in zip(times, FIX):
+            keys, res, Pz_ = solve(clip, t, None, fx[0] if fx else None, fx[1] if fx else None)
             for k, v in keys.items(): K.setdefault(k, []).append(v)
-            D.append(res)
+            D.append(res); PZ.append((Pz_, C.worlds(clip, t)['mtb_bike'].to_quaternion()))
+        if PAR.get('speed_cap') and REF and clip in REF:
+            speed_cap(clip, times, K, PZ, D)
+        if PAR.get('cleanup') and REF and clip in REF:
+            for f, t in enumerate(times):
+                D[f]['clean'] = cleanup(clip, f, PZ[f][0], C.worlds(clip, t))
+        K = {}
+        for Pz_, _ in PZ:
+            for k, v in keys_of(Pz_).items(): K.setdefault(k, []).append(v)
         # quaternion continuity
         for k, vals in K.items():
             if k.endswith('rotation'):
@@ -359,8 +651,8 @@ if __name__ == '__main__':
         def mx(k, on=None):
             v = [d[k] for d in D if on is None or d[on] > 0.999]
             return round(max(v), 3) if v else None
-        print('AN', clip, 'legext', mx('legL'), mx('legR'), 'armext', mx('armL'), mx('armR'),
+        print('AN', clip, 'spd_over', D[0].get('speed_over'), 'clean', {k_: max(d.get('clean', {}).get(k_, 0) for d in D) for k_ in ('handL', 'handR', 'footL', 'footR')}, 'clear', round(max(d.get('clear_push', 0) for d in D), 3), [round(d['clear_capped'], 3) for d in D if d.get('clear_capped')][:3], 'legext', mx('legL'), mx('legR'), 'armext', mx('armL'), mx('armR'),
               'ikF(on)', mx('ikFL', 'onFL'), mx('ikFR', 'onFR'), 'ikH(on)', mx('ikHL', 'onHL'), mx('ikHR', 'onHR'),
-              'lean', round(max(d['lean'] for d in D), 1), 'seatlift', round(max(d['seat_lift'] for d in D), 3), 'pen0', round(min(d.get('seat_pen0', 0) for d in D), 3), round(max(d.get('seat_pen0', 0) for d in D), 3), 'headd', round(min(d['headd'] for d in D), 3), 'back', round(max(d['back'] for d in D), 1), 'clear c/h', round(min(d['clear_c'] for d in D), 3), round(max(d['clear_c'] for d in D), 3), round(min(d['clear_h'] for d in D), 3), round(max(d['clear_h'] for d in D), 3))
+              'lean', round(max(d['lean'] for d in D), 1), 'seat_s(seated) min/max', (lambda v: (round(min(v), 4), round(max(v), 4)) if v else None)([d['seat_s'] for d in D if d['seated'] and d['seat_s'] is not None]), 'seat_s(other) min', (lambda v: round(min(v), 4) if v else None)([d['seat_s'] for d in D if not d['seated'] and d['seat_s'] is not None]), 'foot_s', (lambda v: (round(min(v), 4), round(max(v), 4)) if v else None)([d[k] for d in D for k in ('footL_s', 'footR_s') if d[k] is not None]), 'lift', round(min(d['seat_lift'] for d in D), 3), round(max(d['seat_lift'] for d in D), 3), 'headd', round(min(d['headd'] for d in D), 3), 'back', round(max(d['back'] for d in D), 1), 'clear c/h', round(min(d['clear_c'] for d in D), 3), round(max(d['clear_c'] for d in D), 3), round(min(d['clear_h'] for d in D), 3), round(max(d['clear_h'] for d in D), 3))
     json.dump(out, open(out_json, 'w'))
     print('ANIM_DONE')
