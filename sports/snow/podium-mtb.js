@@ -15,7 +15,7 @@ const WOOD = [0xb07a48, 0x9b6a3e, 0xc08a55], MEDAL = ['#f5b521', '#b9c3d6', '#d0
 const FAN_COLS = [0xff4d6d, 0xffc23a, 0x36d6e0, 0x7b3fd1, 0x2fbf6a, 0xff8a3d, 0x4d8dff, 0xf06fd0], SKIN = [0xf2c9a0, 0xd9a273, 0x8a5a3c, 0xf7dcc0, 0xb9793f];
 const STEP = [[0, 1.0], [-1.8, 0.7], [1.8, 0.45]];   // x and height of the 1st, 2nd and 3rd step (the viewer stands in front: -x is their left)
 
-import { helmSet } from './mtb-helmet.js?v=1';
+import { helmSet } from './mtb-helmet.js?v=2';
 export function makePodiumMTB(X) {
   const { THREE } = X, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const P = { on: false, t: 0, list: [], own: [], cut: [], signs: [], conf: null, fans: [], me: -1, rows: 0 };

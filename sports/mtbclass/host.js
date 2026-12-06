@@ -6,14 +6,14 @@
 import { hostGame, MAX_PLAYERS } from './net.js?v=2';
 import { qrCanvas } from '/dive/ui.js';
 import { mountQuality } from '/sports/quality-ui.js?v=1';
-import { HELM_N, helmCss } from '/sports/snow/mtb-helmet.js?v=1';   // (2026-12-06: helmet colours for riders on the same skin)   // (2026-12-04, Session 1, Prompt Queue "quality setting": the Graphics choice for the whiteboard; the race frame reads it when it opens)
+import { HELM_N, helmCss } from '/sports/snow/mtb-helmet.js?v=2';   // (2026-12-06: helmet colours for riders on the same skin)   // (2026-12-04, Session 1, Prompt Queue "quality setting": the Graphics choice for the whiteboard; the race frame reads it when it opens)
 try { mountQuality(document.getElementById('lobby'), { reload: false }); } catch (e) { /* no button, Auto stays */ }
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
 const Q = new URLSearchParams(location.search), FAKE = Math.min(20, +(Q.get('fake') || 0));
-const RIDERS = ['fox', 'rob', 'bear', 'hare'];
+const RIDERS = ['fox', 'rob', 'bear', 'hare', 'cat', 'raccoon', 'otter', 'panda'];
 const COLS = ['#ffcf3a', '#ff6b8b', '#53d3ff', '#7ee06a', '#c38bff', '#ff9b3d', '#3df0c4', '#ff5f5f', '#9fb4ff', '#ffe066', '#f78fe0', '#6be1a7', '#ffb37a', '#7fd0ff', '#d8ff6a', '#ff8fb1', '#b5a3ff', '#5ee6e6', '#ffd29a', '#a6f08b'];
 const P = new Map();   // pid → { pid, name, rider, online, n (join order) }
 let H = null, phase = 'lobby', castReady = false, joined = 0, kickArm = null;

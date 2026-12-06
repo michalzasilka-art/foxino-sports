@@ -2,7 +2,7 @@ import { isMuted } from '/penalty/sound.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { makePodiumMTB } from './podium-mtb.js?v=3';
-import { helmPrep, helmSet, helmInfo } from './mtb-helmet.js?v=1';   // (2026-12-06: each player's own helmet colour, the same on the phone and the whiteboard)
+import { helmPrep, helmSet, helmInfo } from './mtb-helmet.js?v=2';   // (2026-12-06: each player's own helmet colour, the same on the phone and the whiteboard)
 import { LOW, QL } from '/sports/perf.js?v=4';
 // (2026-12-03, Prompt Queue: "a smaller set of textures and models that fits in memory on slow Android phones") a phone loads the "-m" files of the
 // riders, the finish arch and the start crag: the same models with only their colour picture at 1024 px (no normal and roughness pictures): a third
@@ -43,7 +43,9 @@ const MOB = LOW ? '-m' : '';   /* (2026-12-04: the light files go with the Low g
 // ?cls=1 (a student's phone in /sports/mtbclass/): the same race, no computer rivals, the rider the student picked, the place in the class from
 // the teacher's screen, the start when the teacher presses START. ?cast=1 (the teacher's whiteboard): mtbcast.js draws every phone's rider.
 const QS = new URLSearchParams(location.search), CLS = QS.get('cls') === '1' && window.parent !== window, CAST = QS.get('cast') === '1';
-const RIDER_FILES = { fox: 'foxino-ride', rob: 'rob-ride', bear: 'bear-ride', hare: 'hare-ride' };
+// (2026-12-06, Michal: "make new characters slimmer and animated add them to the current ones") four slim class-race riders: Mia the cat, Rico the
+// raccoon, Ollie the otter, Penny the panda (Tripo + lanes A-D: same skeleton, same 20 clips, fitted to the bike; only in the class race's picker)
+const RIDER_FILES = { fox: 'foxino-ride', rob: 'rob-ride', bear: 'bear-ride', hare: 'hare-ride', cat: 'cat-ride', raccoon: 'raccoon-ride', otter: 'otter-ride', panda: 'panda-ride' };
 const MY_RIDER = RIDER_FILES[QS.get('rider')] ? QS.get('rider') : 'fox';
 const SKIN_OF = Object.fromEntries(Object.entries(RIDER_FILES).map(([k, f]) => [f, k]));   // (a ride file's skin, for its helmet colours)
 let MY_HELM = Math.max(0, Math.min(19, parseInt(QS.get('helm'), 10) || 0));   // (the class host's helmet number for this phone's rider; 0 = the rider's own colour)
@@ -817,7 +819,7 @@ body.mtb .mtbPos{right:auto;left:calc(12px + var(--safe-l,0px));top:calc(64px + 
 function forkBar(on, u, label = 'FORK') { let b = document.getElementById('mtbBar'); if (!b) { b = document.createElement('div'); b.id = 'mtbBar'; b.innerHTML = '<b>FORK</b><span><i></i></span>'; document.body.appendChild(b); }
   if (on) { const lb = b.querySelector('b'); if (lb.textContent !== label) lb.textContent = label; }   /* (the same bar for a jump's question: TRICK) */
   b.classList.toggle('on', !!on); if (on) { const i = b.querySelector('i'); i.style.width = `${Math.round(u * 100)}%`; i.style.background = u > 0.5 ? '#3faa55' : u > 0.25 ? '#f5a623' : '#e5483a'; } }
-const MAP_COL = { fox: '#ffcf3a', rob: '#ff5f5f', bear: '#7ac74f', hare: '#6fc3ff' }, MAP_PAL = ['#ff6b8b', '#53d3ff', '#7ee06a', '#c38bff', '#ff9b3d', '#3df0c4', '#ff5f5f', '#9fb4ff', '#f78fe0', '#d8ff6a'];
+const MAP_COL = { fox: '#ffcf3a', rob: '#ff5f5f', bear: '#7ac74f', hare: '#6fc3ff', cat: '#ff7fc8', raccoon: '#ff9b3d', otter: '#3dd6c9', panda: '#fff06a' }, MAP_PAL = ['#ff6b8b', '#53d3ff', '#7ee06a', '#c38bff', '#ff9b3d', '#3df0c4', '#ff5f5f', '#9fb4ff', '#f78fe0', '#d8ff6a'];
 // the minimap: the real trail from above (its bends drawn wider than life so they show), the start at the top, the finish flag at the bottom
 function mapBuild() {
   const st = document.createElement('style'); st.textContent = MTB_Q_CSS; document.head.appendChild(st);
@@ -1213,7 +1215,7 @@ export default {
     S.warmK = S.lodK;
   },
   // the teacher's whiteboard (?cast=1): the broadcast (mtbcast.js) takes over the riders, the camera and the screen
-  async cast(E) { const m = await import('./mtbcast.js?v=11'); S.cast = m.default; await S.cast.start(E, S.castX); },
+  async cast(E) { const m = await import('./mtbcast.js?v=12'); S.cast = m.default; await S.cast.start(E, S.castX); },
   async run(E) {
     this.reset(E); S.phase = 'start'; E.snapCam();
     if (CLS) { try { window.parent.postMessage({ cls: 'ready' }, '*'); } catch (e) {} await E.until(() => S.clsGo); }   /* (the class race: every phone starts when the teacher presses START) */

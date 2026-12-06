@@ -10,7 +10,7 @@ import { joinGame, cleanCode } from './net.js?v=2';
 const $ = (id) => document.getElementById(id);
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
 const Q = new URLSearchParams(location.search), BOT = Q.get('bot');
-const NAMES = { fox: 'Foxino', rob: 'Rob', bear: 'Bruno', hare: 'Holly' };
+const NAMES = { fox: 'Foxino', rob: 'Rob', bear: 'Bruno', hare: 'Holly', cat: 'Mia', raccoon: 'Rico', otter: 'Ollie', panda: 'Penny' };
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
 let pid = store.get('mtbc-pid', null); if (!pid) { pid = rid(); store.set('mtbc-pid', pid); }
 let rider = store.get('mtbc-rider', 'fox'), G = null, frameReady = false, wantGo = false, started = false, finished = false, lastSend = 0, place = null, loadedPacks = '';

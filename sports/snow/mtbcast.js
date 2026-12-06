@@ -516,8 +516,8 @@ let NETSIM_stall = 0;
 function netPump() { const w = Date.now(); while (NQ.length && NQ[0].at <= w) { const q = NQ.shift(); netState(q.id, q.m); } }
 const FAKE_NAMES = ['MIA', 'LEO', 'NOAH', 'ELLA', 'LUCAS', 'SOPHIA', 'JACK', 'EMMA', 'RYAN', 'OLIVIA', 'ADAM', 'EVA', 'TOM', 'ANNA', 'MAX', 'LILY', 'BEN', 'ZOE', 'SAM', 'NINA'];
 function startFake(n) {
-  const riders = ['fox', 'rob', 'bear', 'hare'];
-  setPlayers(Array.from({ length: n }, (_, i) => ({ id: 'f' + i, name: FAKE_NAMES[i], rider: riders[i % 4], helm: Math.floor(i / 4) })));   /* (the same skin every 4th: each one's own helmet colour, as the class host gives them) */
+  const riders = ['fox', 'rob', 'bear', 'hare', 'cat', 'raccoon', 'otter', 'panda'];
+  setPlayers(Array.from({ length: n }, (_, i) => ({ id: 'f' + i, name: FAKE_NAMES[i], rider: riders[i % riders.length], helm: Math.floor(i / riders.length) })));   /* (the same skin every 8th: each one's own helmet colour, as the class host gives them) */
   const F = Array.from({ length: n }, (_, i) => ({ id: 'f' + i, pace: 0.9 + Math.random() * 0.22, acc: 0.55 + Math.random() * 0.4 }));
   const QS = [...X.FORKS.map((f) => f - 8), ...X.JUMPS.map((j) => j + 5)].sort((a, b) => a - b);
   fake = {
