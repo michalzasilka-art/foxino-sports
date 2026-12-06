@@ -35,7 +35,7 @@ function post(m) { try { if (window.parent !== window) window.parent.postMessage
 async function start(e, x) {
   E = e; X = x; THREE = x.THREE; S = x.S; M = x.M; V = new THREE.Vector3(); V2 = new THREE.Vector3(); V3 = new THREE.Vector3();
   // (tests) what the whiteboard shows for each rider: where, in the air or not, which clip at what pace, a fall's roll, the caption on camera
-  window.MTBCAST = { riders: () => [...R.values()].map((r) => { const a = r.R && r.R.acts[r.R.cur]; return { name: r.name, s: +r.st.s.toFixed(2), y: +r.st.y.toFixed(2), air: r.st.air, clip: r.R && r.R.cur, pace: a ? +a.timeScale.toFixed(3) : null, roll: r.st.roll, jq: !!(r.net && r.net.jq), crash: !!(r.net && r.net.crash), onCam: !!(shot && shot.id === r.id) }; }), caption: () => (ui && ui.lev ? ui.lev.textContent : '') };
+  window.MTBCAST = { riders: () => [...R.values()].map((r) => { const a = r.R && r.R.acts[r.R.cur]; return { name: r.name, s: +r.st.s.toFixed(2), y: +r.st.y.toFixed(2), air: r.st.air, clip: r.R && r.R.cur, pace: a ? +a.timeScale.toFixed(3) : null, roll: r.st.roll, jq: !!(r.net && r.net.jq), crash: !!(r.net && r.net.crash), onCam: !!(shot && shot.id === r.id), x: r.R ? +r.R.root.position.x.toFixed(3) : null, z: r.R ? +r.R.root.position.z.toFixed(3) : null, d: +M.dFor(r.st, r.st.s).toFixed(3), off: +(r.st.off || 0).toFixed(3), slot: r.st.slot, lane: r.st.lane, fork: X.forkAt(r.st.s), fw: +X.forkW(r.st.s).toFixed(3), base: +M.dFor({ ...r.st, slot: SLOTS[r.homeI ?? 0], off: 0 }, r.st.s).toFixed(3), li: r.st.li, home: r.homeI, sNet: r.net ? r.net.s : null }; }), caption: () => (ui && ui.lev ? ui.lev.textContent : '') };
   S.phase = 'ride'; S.s = -14; S.v = 0;
   if (S.signs) S.signs.forEach((row) => row.forEach((sg) => M.paintSign(sg, '')));   // (each phone has its own words on the signs)
   buildUi();
@@ -64,7 +64,7 @@ function setPlayers(list) {
   const ids = new Set();
   for (const p of list) { ids.add(p.id); let r = R.get(p.id);
     if (!r) { r = { id: p.id, name: String(p.name || 'Rider').slice(0, 12).toUpperCase(), rider: HEADS[p.rider] ? p.rider : 'fox', idx: nextIdx++, R: null, net: null, at: 0, gone: false,
-        st: { s: -14, slot: 0, lane: 1, off: 0, air: false, y: 0, vy: 0, v: 0, wob: 0, lean: 0, fin: false }, pass: [], passI: 0, right: 0, asked: 0, streak: 0, pts: 0, fin: false, finW: 0, ev: null, lastShown: -1e9, place: 0, arrow: { d: 0, t: 0 } };
+        st: { s: -14, slot: 0, lane: 1, off: 0, keepSlot: true, li: null, air: false, y: 0, vy: 0, v: 0, wob: 0, lean: 0, fin: false }, pass: [], passI: 0, right: 0, asked: 0, streak: 0, pts: 0, fin: false, finW: 0, ev: null, lastShown: -1e9, place: 0, arrow: { d: 0, t: 0 } };
       r.col = COLS[r.idx % COLS.length]; R.set(p.id, r); addRiderUi(r);
       X.makeRider(E, X.RIDER_FILES[r.rider], { cast: false, lite: true }).then((mod) => { if (!R.has(r.id)) { E.scene.remove(mod.root); return; } r.R = mod; mod.root.visible = false; mod.play('idle_start', 0); }).catch((err) => console.warn('cast rider', err)); }
     else { r.gone = false; r.name = String(p.name || r.name).slice(0, 12).toUpperCase(); } }
@@ -72,7 +72,7 @@ function setPlayers(list) {
   regrid(); towerT = 0;
 }
 function removeRider(r) { R.delete(r.id); if (r.R) E.scene.remove(r.R.root); r.row && r.row.remove(); r.tag && r.tag.remove(); r.dot && r.dot.remove(); regrid(); }
-function regrid() { let i = 0; for (const r of [...R.values()].sort((a, b) => a.idx - b.idx)) { r.grid = i++; r.st.slot = SLOTS[r.grid % 4]; } }
+function regrid() { let i = 0; for (const r of [...R.values()].sort((a, b) => a.idx - b.idx)) { r.grid = i++; r.homeI = r.grid % 4; r.st.slot = SLOTS[r.homeI]; r.st.li = r.homeI; r.st.keepSlot = true; } }   /* (each rider's own lane for the race) */
 const gridOff = (r) => -2.8 * Math.floor((r.grid || 0) / 4);
 
 function netState(id, f) {
@@ -125,11 +125,52 @@ function riderTick(r, rdt, t) {
     const mi = Math.floor((f.s + 14) / MARK); while (r.passI <= mi && r.passI < 400) r.pass[r.passI++] = t;
   }
 }
-// never through each other: a soft step sideways when two riders are close
+// ---------- lanes: everyone in their own lane, never through each other ----------
+// (2026-12-06, Michal: "players must stay in their assigned lanes without lagging between lanes, and must not overlap or pass into each other")
+// Each rider rides their own lane across the trail (the start grid's slot, SLOTS[grid % 4]) for the whole race; the old soft step sideways
+// (a slow drift that flipped from side to side and let 3 riders overlap) is gone. Only when a rider closes on one in the SAME lane (and the
+// same fork path) do they step into the next lane, if it is clearly free ahead and behind; the step is quick (about 0.25 s), they keep it at
+// least LANE_HOLD s and go back to their own lane once it is clear. With no free lane they wait behind (never through).
+const LANE_GAP = 2.4, LANE_CLEAR = 3.4, LANE_HOLD = 0.5, BODY_W = 0.95;   // (BODY_W: two riders closer than this across the trail touch)
+// where a rider is across the trail (metres from the spine) in lane li, at s: the real geometry, so a fork's paths count as apart only once
+// they really are apart (no more overlaps where the paths split or meet)
+const latOf = (st, li, s = st.s) => M.dFor({ lane: st.lane, slot: SLOTS[li], off: 0, keepSlot: true }, s);
+const near = (a, liA, b, liB, s) => Math.abs(latOf(a, liA, s) - latOf(b, liB, s)) < BODY_W;
+function laneFree(list, me, li, ahead, behind) {
+  const st = me.st;
+  for (const o of list) { if (o === me) continue; const os = o.st, d = os.s - st.s; if (d > ahead || -d > behind) continue;
+    if (near(st, li, os, os.li ?? 0, st.s)) return false; }
+  return true;
+}
 function passing(list, rdt) {
-  for (const r of list) { const st = r.st; let want = 0; const d0 = M.dFor(st, st.s) - st.off;
-    for (const o of list) { if (o === r) continue; const od = M.dFor(o.st, o.st.s); if (Math.abs(o.st.s - st.s) < 3.2 && Math.abs(od - d0) < 1.1) want = (d0 >= od ? 1 : -1) * 1.05; }
-    st.off += (want - st.off) * (1 - Math.exp(-2.5 * rdt)); }
+  const t = now(), sorted = [...list].sort((a, b) => b.st.s - a.st.s || (a.idx ?? 0) - (b.idx ?? 0));
+  for (const r of sorted) {
+    const st = r.st, home = r.homeI ?? 0; if (st.li == null) st.li = home;
+    const since = t - (st.liT || 0);
+    if (PH.phase !== 'race') { st.li = home; }
+    else if (since > LANE_HOLD * 1000) {
+      // the rider ahead of me, in my way (closer than LANE_GAP along the trail and touching across it)
+      let block = null; for (const o of list) { if (o === r) continue; const d = o.st.s - st.s; if (d > 0 && d < LANE_GAP && near(st, st.li, o.st, o.st.li ?? 0, st.s) && (!block || d < block.st.s - st.s)) block = o; }
+      if (st.li !== home && !block && laneFree(list, r, home, LANE_CLEAR, LANE_GAP)) { st.li = home; st.liT = t; }   // (back to my own lane)
+      else if (block) {   // step into a free neighbouring lane (towards my own first); never two lanes at once
+        const dir = home > st.li ? 1 : home < st.li ? -1 : (st.li < 2 ? 1 : -1), tries = [st.li + dir, st.li - dir].filter((x) => x >= 0 && x < SLOTS.length);
+        const to = tries.find((x) => laneFree(list, r, x, LANE_CLEAR, LANE_CLEAR));
+        if (to != null) { st.li = to; st.liT = t; }
+      }
+    }
+    // the lane across the trail: quick and crisp, no drift
+    const want = SLOTS[st.li]; st.slot = st.slot == null ? want : st.slot + (want - st.slot) * (1 - Math.exp(-14 * rdt)); if (Math.abs(want - st.slot) < 0.004) st.slot = want;
+    st.off = 0;
+  }
+  // never through: anyone just ahead and touching across the trail (in my lane, or where I am right now) = wait behind. Front to back, and again
+  // until nothing moves (2026-12-06: in one pass, two riders waiting behind the same rider were both put on the same spot, inside each other)
+  for (let k = 0; k < 4; k++) {
+    let moved = false; const ord = [...list].sort((a, b) => b.st.s - a.st.s || (a.idx ?? 0) - (b.idx ?? 0));
+    for (let i = 1; i < ord.length; i++) { const st = ord[i].st;
+      for (let j = 0; j < i; j++) { const o = ord[j]; if (o.onPodium) continue; const d = o.st.s - st.s;
+        if (d >= 0 && d < LANE_GAP * 0.85 - 1e-6 && (near(st, st.li, o.st, o.st.li ?? 0, st.s) || Math.abs(M.dFor(st, st.s) - M.dFor(o.st, o.st.s)) < BODY_W)) { st.s = o.st.s - LANE_GAP * 0.85; moved = true; } } }
+    if (!moved) break;
+  }
 }
 
 // ---------- the race ----------
@@ -158,7 +199,7 @@ function endRace() {
 function showResults() { if (PH.phase !== 'podium') return; PH.phase = 'results'; post({ cast: 'done', list: results() }); }   // (the phones show the same podium)
 function again() {
   if (S.pod) S.pod.hide(); ui.el.classList.remove('pod'); PH.phase = 'grid'; PH.doneSent = false; shot = null;
-  for (const r of R.values()) { Object.assign(r, { net: null, fin: false, finW: 0, right: 0, asked: 0, streak: 0, pts: 0, ev: null, pass: [], passI: 0, onPodium: false, place: 0 }); r.st.off = 0; }
+  for (const r of R.values()) { Object.assign(r, { net: null, fin: false, finW: 0, right: 0, asked: 0, streak: 0, pts: 0, ev: null, pass: [], passI: 0, onPodium: false, place: 0 }); r.st.off = 0; r.st.li = r.homeI ?? null; r.st.liT = 0; }
   if (fake) fake.reset();
   for (const r of [...R.values()]) if (r.gone) removeRider(r);
 }

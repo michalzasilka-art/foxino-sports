@@ -1172,7 +1172,7 @@ export default {
     S.warmK = S.lodK;
   },
   // the teacher's whiteboard (?cast=1): the broadcast (mtbcast.js) takes over the riders, the camera and the screen
-  async cast(E) { const m = await import('./mtbcast.js?v=9'); S.cast = m.default; await S.cast.start(E, S.castX); },
+  async cast(E) { const m = await import('./mtbcast.js?v=10'); S.cast = m.default; await S.cast.start(E, S.castX); },
   async run(E) {
     this.reset(E); S.phase = 'start'; E.snapCam();
     if (CLS) { try { window.parent.postMessage({ cls: 'ready' }, '*'); } catch (e) {} await E.until(() => S.clsGo); }   /* (the class race: every phone starts when the teacher presses START) */
@@ -1461,7 +1461,10 @@ export default {
     for (const rc of S.racers) { const c = rc === nearest && nd < 12 && !S.asking;   /* (no rival shadow while a question is up: the bubbles need the room) */ if (rc.cast !== c) { rc.cast = c; rc.R.sc.traverse((o) => { if (o.isMesh) o.castShadow = c && o.isSkinnedMesh; }); } }   /* (the rider's body only: the bike's shadow is left out to keep the frame under 100k) */
     this.raceUi(E, rdt);
   },
-  dFor(st, s) { const fw = forkW(s), dt = at(A_.DT, s) + (st.slot || 0) * (1 - sstep(-6, 22, s)); return (fw > 0.0005 ? dt + (st.lane - 1) * LANE_W * fw : dt) + st.off; },
+  // (2026-12-06, Michal: "players must stay in their assigned lanes without lagging between lanes, and must not overlap") keepSlot (the
+  // whiteboard's riders): the lane across the trail (slot) stays for the whole race, a little narrower on a fork's path; the solo game's
+  // rivals still fan out at the start only
+  dFor(st, s) { const fw = forkW(s), k = st.keepSlot ? 1 - 0.3 * fw : 1 - sstep(-6, 22, s), dt = at(A_.DT, s) + (st.slot || 0) * k; return (fw > 0.0005 ? dt + (st.lane - 1) * LANE_W * fw : dt) + (st.off || 0); },
   lineFor(st, s, out) { return wpos(s, this.dFor(st, s), out); },
   rideYFor(st, s) { return surf(s, this.dFor(st, s)); },   /* (2026-12-03, Michal: "the players bug into the ground": a rider pushed sideways by a pass rode at his line's height, up to half a metre under or over the banked trail; now the surface under his own wheels) */
   placeRacer(rc) {
