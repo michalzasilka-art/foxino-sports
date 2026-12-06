@@ -21,6 +21,7 @@ export const HELM_SKIN = {
   bear: { ref: 0x3d9a22, hTol: 0.12, sMin: 0.35, cy: 0.11, ef: 0, eb: -50, yMax: 9 },
   hare: { ref: 0x58b2e4, hTol: 0.09, sMin: 0.22, cy: 0.15, ef: -5, eb: -50, yMax: 9 },
   cat: { ref: 0xee68bb, hTol: 0.08, sMin: 0.25, cy: 0.14, ef: -5, eb: -50, yMax: 9 },
+  otter: { ref: 0x01ccb3, hTol: 0.07, sMin: 0.35, cy: 0.14, ef: -5, eb: -50, yMax: 9 },
 };
 const hexRGB = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 function hsv(h) { const [r, g, b] = hexRGB(h), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let hu = 0;
