@@ -14,7 +14,7 @@ const NAMES = { fox: 'Foxino', rob: 'Rob', bear: 'Bruno', hare: 'Holly', cat: 'M
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
 let pid = store.get('mtbc-pid', null); if (!pid) { pid = rid(); store.set('mtbc-pid', pid); }
 let rider = store.get('mtbc-rider', 'fox'), G = null, frameReady = false, wantGo = false, started = false, finished = false, lastSend = 0, place = null, loadedPacks = '';
-let code = '', myName = '', recon = false, helm = 0;   // (helm: this rider's helmet colour, from the teacher's page; 2026-12-06)
+let code = '', myName = '', recon = false, helm = 0, seed = null;   // (seed: the round's, from the teacher's page: every phone gets the same right paths)   // (helm: this rider's helmet colour, from the teacher's page; 2026-12-06)
 const show = (id) => { for (const s of ['join', 'wait', 'done']) $(s).hidden = s !== id; };
 // (2026-12-03) the race frame is never display:none: it draws under the waiting screen (so the scene is warm when START comes) and fades in
 const gameOn = (on) => { $('game').classList.toggle('off', !on); };
@@ -54,7 +54,7 @@ async function join() {
   catch (err) { $('err').textContent = err.message || 'Could not join.'; $('joinBtn').disabled = false; $('joinBtn').textContent = 'JOIN THE RACE'; if (err.code !== 'kicked' && err.code !== 'full') $('codeRow').hidden = false; return; }
   $('joinBtn').disabled = false; $('joinBtn').textContent = 'JOIN THE RACE';
   attach(g);
-  const first = g.first || {}; if (first.helm != null) helm = first.helm | 0;
+  const first = g.first || {}; if (first.helm != null) helm = first.helm | 0; if (first.seed != null) seed = first.seed >>> 0;
   $('waitHead').style.backgroundImage = `url(/sports/snow/ui/mtb/head-${rider}.webp)`; $('waitTitle').textContent = `YOU'RE IN, ${name.toUpperCase()}!`;
   setN(first.n || 1); show('wait'); history.replaceState(null, '', `?c=${code}`);
   setPacks(first.packs, true);
@@ -66,11 +66,11 @@ function attach(g) {
   g.on('packs', (m) => { if (!started) setPacks(m.packs); });
   g.on('n', (m) => setN(m.n || 1));
   g.on('helm', (m) => { helm = m.h | 0; post({ cls: 'helm', h: helm }); });   // (another rider on the same skin left or came: the frame repaints the helmet)
-  g.on('pos', (m) => { place = { p: m.p, n: m.n }; post({ cls: 'pos', p: m.p, n: m.n, d: m.d, i: m.i }); if (finished) renderDone(); });
+  g.on('pos', (m) => { place = { p: m.p, n: m.n }; post({ cls: 'pos', p: m.p, n: m.n, d: m.d, i: m.i, l: m.l, k: m.k, j: m.j }); if (finished) renderDone(); });
   // (2026-12-03) the race is over: the whole class's 3D podium plays in the race frame (when this phone's rider got home; else the plain result page)
   g.on('end', (m) => { place = { p: m.place, n: m.n }; const home = finished; finished = true; renderDone(m);
     if (home && started && Array.isArray(m.list)) { for (const s of ['join', 'wait', 'done']) $(s).hidden = true; gameOn(true); post({ cls: 'podium', list: m.list, me: pid }); } else { show('done'); gameOn(false); } });
-  g.on('again', (m) => { started = false; finished = false; wantGo = false; place = null; show('wait'); gameOn(false); setPacks(m.packs, true); });
+  g.on('again', (m) => { if (m.seed != null) seed = m.seed >>> 0; started = false; finished = false; wantGo = false; place = null; show('wait'); gameOn(false); setPacks(m.packs, true); });
   g.onLost(() => { if (G !== g) return; G = null; reconnect(); });
 }
 function setN(n) { $('waitN').textContent = `${n} rider${n === 1 ? '' : 's'}`; }
@@ -89,7 +89,7 @@ async function reconnect() {
   while (!G && Date.now() - t0 < 180000) {
     await pause(k++);
     try {
-      const g = await joinGame(code, { pid, name: myName, char: rider }); attach(g); const first = g.first || {}; if (first.helm != null && (first.helm | 0) !== helm) { helm = first.helm | 0; post({ cls: 'helm', h: helm }); }
+      const g = await joinGame(code, { pid, name: myName, char: rider }); attach(g); const first = g.first || {}; if (first.phase === 'lobby' && first.seed != null) seed = first.seed >>> 0; if (first.helm != null && (first.helm | 0) !== helm) { helm = first.helm | 0; post({ cls: 'helm', h: helm }); }
       if (first.phase === 'done' && !finished) { finished = true; renderDone(); show('done'); gameOn(false); }
       else if (first.phase === 'lobby' && (started || finished)) { started = false; finished = false; wantGo = false; place = null; show('wait'); gameOn(false); setPacks(first.packs, true); }   // (the teacher started a new round while we were away)
       else if (!started) { setN(first.n || 1); setPacks(first.packs); $('waitLoad').textContent = frameReady ? 'Ready to ride!' : 'Loading the trail…'; if (first.phase === 'race') { wantGo = true; goIfReady(); } }
@@ -107,7 +107,7 @@ function setPacks(ids, force = false) {
 }
 function loadFrame() {
   frameReady = false; $('waitLoad').textContent = 'Loading the trail…';
-  $('game').src = `/sports/snow/index.html?sport=mtb&list=1&cls=1&rider=${rider}&helm=${helm}${BOT ? `&bot=${encodeURIComponent(BOT)}` : ''}&t=${Date.now()}`;
+  $('game').src = `/sports/snow/index.html?sport=mtb&list=1&cls=1&rider=${rider}&helm=${helm}${seed != null ? `&seed=${seed}` : ''}${BOT ? `&bot=${encodeURIComponent(BOT)}` : ''}${Q.get('botms') ? `&botms=${+Q.get('botms') | 0}` : ''}&t=${Date.now()}`;
 }
 const post = (m) => { try { $('game').contentWindow.postMessage(m, '*'); } catch (e) { /* loading */ } };
 function goIfReady() { if (!wantGo || !frameReady || started) return; started = true; wantGo = false; gameOn(true); for (const s of ['join', 'wait', 'done']) $(s).hidden = true; post({ cls: 'go' }); if (place) post({ cls: 'pos', p: place.p, n: place.n }); }
@@ -116,8 +116,8 @@ function goIfReady() { if (!wantGo || !frameReady || started) return; started = 
 // (the whiteboard uses these fields; numbers are rounded; s and the speed always go, the rest only when it changed; the whole state every 3 s
 // and on a reconnect, so a lost message heals; tp = this phone's clock when the state was true, for the board's timeline)
 // (2026-12-06) jq/ts/cts: a jump's slow-motion trick while its question is up (how slow, how fast the trick clip runs); crash/roll: a fall
-const KEEP = ['s', 'vv', 'lane', 'air', 'y', 'vy', 'clip', 'fin', 'finT', 'ask', 'right', 'pts', 'asked', 'streak', 'kind', 'jq', 'ts', 'cts', 'crash', 'roll'];
-const ROUND = { s: 10, vv: 10, y: 100, vy: 10, finT: 100, ts: 1000, cts: 1000, roll: 100 };
+const KEEP = ['s', 'vv', 'lane', 'air', 'y', 'vy', 'clip', 'fin', 'finT', 'ask', 'right', 'pts', 'asked', 'streak', 'kind', 'jq', 'ts', 'cts', 'crash', 'roll', 'ct', 'tk', 'fz', 'bo', 'sl', 'up'];
+const ROUND = { s: 10, vv: 10, y: 100, vy: 10, finT: 100, ts: 1000, cts: 1000, roll: 100, ct: 1000 };
 let lastSt = null, sentSt = {}, lastFull = -1e9;
 function sendState(full = false) {
   if (!G || !lastSt) return;

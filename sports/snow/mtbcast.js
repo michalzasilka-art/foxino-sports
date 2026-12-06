@@ -19,6 +19,7 @@ const PH = { phase: 'grid', goW: 0, endW: 0, doneSent: false, resT: 0 };
 const COLS = ['#ffcf3a', '#ff6b8b', '#53d3ff', '#7ee06a', '#c38bff', '#ff9b3d', '#3df0c4', '#ff5f5f', '#9fb4ff', '#ffe066', '#f78fe0', '#6be1a7', '#ffb37a', '#7fd0ff', '#d8ff6a', '#ff8fb1', '#b5a3ff', '#5ee6e6', '#ffd29a', '#a6f08b'];
 const SLOTS = [-1.65, -0.55, 0.55, 1.65], MAXFULL = 4, MARK = 4;
 const HEADS = { fox: 'head-fox', rob: 'head-rob', bear: 'head-bear', hare: 'head-hare', cat: 'head-cat', raccoon: 'head-raccoon', otter: 'head-otter', panda: 'head-panda' };
+const BMAP_W = 300, BMAP_H = 84, BMAP_K = 1.05;   // (the board's map window: about 285 m of trail across)
 const KINDS = ['CHASE CAM', 'TRACKSIDE CAM', 'FRONT CAM', 'HELI CAM', 'ONBOARD CAM'];
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const now = () => performance.now();
@@ -35,27 +36,32 @@ function post(m) { try { if (window.parent !== window) window.parent.postMessage
 async function start(e, x) {
   E = e; X = x; THREE = x.THREE; S = x.S; M = x.M; V = new THREE.Vector3(); V2 = new THREE.Vector3(); V3 = new THREE.Vector3();
   // (tests) what the whiteboard shows for each rider: where, in the air or not, which clip at what pace, a fall's roll, the caption on camera
-  window.MTBCAST = { riders: () => [...R.values()].map((r) => { const a = r.R && r.R.acts[r.R.cur]; return { name: r.name, s: +r.st.s.toFixed(2), y: +r.st.y.toFixed(2), air: r.st.air, clip: r.R && r.R.cur, pace: a ? +a.timeScale.toFixed(3) : null, roll: r.st.roll, jq: !!(r.net && r.net.jq), crash: !!(r.net && r.net.crash), onCam: !!(shot && shot.id === r.id), x: r.R ? +r.R.root.position.x.toFixed(3) : null, z: r.R ? +r.R.root.position.z.toFixed(3) : null, d: +M.dFor(r.st, r.st.s).toFixed(3), off: +(r.st.off || 0).toFixed(3), slot: r.st.slot, lane: r.st.lane, fork: X.forkAt(r.st.s), fw: +X.forkW(r.st.s).toFixed(3), base: +M.dFor({ ...r.st, slot: SLOTS[r.homeI ?? 0], off: 0 }, r.st.s).toFixed(3), li: r.st.li, home: r.homeI, sNet: r.net ? r.net.s : null, dly: r.dlyC != null ? Math.round(r.dlyC) : null, pred: +(r.pred || 0).toFixed(2), id: r.id, rider: r.rider, helm: r.helm, worn: r.R ? X.helmInfo(r.R) : null }; }), caption: () => (ui && ui.lev ? ui.lev.textContent : ''),
+  window.MTBCAST = { riders: () => [...R.values()].map((r) => { const a = r.R && r.R.acts[r.R.cur]; return { name: r.name, s: +r.st.s.toFixed(2), y: +r.st.y.toFixed(2), air: r.st.air, clip: r.R && r.R.cur, pace: a ? +a.timeScale.toFixed(3) : null, roll: r.st.roll, jq: !!(r.net && r.net.jq), crash: !!(r.net && r.net.crash), onCam: !!(shot && shot.id === r.id), x: r.R ? +r.R.root.position.x.toFixed(3) : null, z: r.R ? +r.R.root.position.z.toFixed(3) : null, ry: r.R ? +r.R.root.position.y.toFixed(3) : null, d: +M.dFor(r.st, r.st.s).toFixed(3), off: +(r.st.off || 0).toFixed(3), slot: r.st.slot, lane: r.st.lane, fork: X.forkAt(r.st.s), fw: +X.forkW(r.st.s).toFixed(3), base: +M.dFor({ ...r.st, slot: SLOTS[r.homeI ?? 0], off: 0 }, r.st.s).toFixed(3), li: r.st.li, home: r.homeI, sNet: r.net ? r.net.s : null, dly: r.dlyC != null ? Math.round(r.dlyC) : null, pred: +(r.pred || 0).toFixed(2), id: r.id, rider: r.rider, helm: r.helm, worn: r.R ? X.helmInfo(r.R) : null }; }), caption: () => (ui && ui.lev ? ui.lev.textContent : ''),
     // (2026-12-06, tests) how smooth the riders move on the board: per drawn frame, along the trail; fakes also know where they really are
     smooth: () => smoothSum(), smoothReset: () => { SM.n = 0; SM.back = 0; SM.jolt = 0; SM.jC = 0; SM.jT = 0; SM.jO = 0; SM.accSum = 0; SM.acc = []; SM.lag = []; SM.freeze = 0; SM.snap = 0; SM.frames = 0; SM.dtSum = 0; SM.dly = []; } };
   S.phase = 'ride'; S.s = -14; S.v = 0;
   if (S.signs) S.signs.forEach((row) => row.forEach((sg) => M.paintSign(sg, '')));   // (each phone has its own words on the signs)
   buildUi();
+  S.forkFlow = null; X.placeKicks(); X.mapKicks(ui.kicks);   /* (the right paths' second kickers: placed when the teacher's page gives the race's seed) */
   addEventListener('message', (ev) => { if (ev.source !== window.parent) return; const m = ev.data; if (m && typeof m === 'object' && m.cast) onMsg(m); });
   addEventListener('resize', () => { towerT = 0; });
   const nf = Math.min(20, +(new URLSearchParams(location.search).get('fake') || 0));
-  if (nf > 0) startFake(nf);
+  if (nf > 0) { setSeed((Math.random() * 4294967295) >>> 0); startFake(nf); }
   post({ cast: 'ready' }); if (nf > 0) post({ cast: 'fakes', list: [...R.values()].map((r) => ({ id: r.id, name: r.name, rider: r.rider, helm: r.helm })) });   /* (the demo without phones: the teacher's lobby shows the test riders too) */
   window.CAST = { R, PH, shot: () => shot, order, results, end: endRace };
   // (2026-12-04) a hidden tab draws no frames: the standings and the finish go on from here, once a second
   setInterval(() => { if (PH.frameT && now() - PH.frameT < 1500) return; standings(); finishCheck(1); }, 1000);
 }
 
+// (2026-12-06 night) the class race's seed (the same on every phone): which path is right at each fork, so the board shows the right path's
+// second kicker where the phones have it
+function setSeed(seed) { const rng = X.mulb(seed >>> 0); S.forkFlow = X.FORKS.map(() => Math.floor(rng() * 3)); X.placeKicks(); X.mapKicks(ui.kicks); }
 function onMsg(m) {
   if (m.cast === 'players') { if (!fake) setPlayers(m.list || []); }   /* (?fake=N from the teacher's page: the test riders stay) */
   else if (m.cast === 'st') netState(m.id, m.st || {});
   else if (m.cast === 'gone') { const r = R.get(m.id); if (r) { if (PH.phase === 'grid') { r.gone = true; removeRider(r); } else if (!r.gone) r.lost = r.lost || now(); } }   /* (in the race: reconnecting, OUT only after 2 minutes) */
   else if (m.cast === 'back') { const r = R.get(m.id); if (r) { r.gone = false; r.lost = 0; } }
+  else if (m.cast === 'seed') setSeed(m.seed);
   else if (m.cast === 'go') go();
   else if (m.cast === 'end') endRace();
   else if (m.cast === 'again') again();
@@ -100,12 +106,21 @@ function netState(id, f) {
   // (2026-12-06) a jump's question on the phone: the slow-motion trick (jq), and a fall when the time ran out (crash)
   if (f.jq && !(r.net && r.net.jq)) r.ev = { k: 'trickq', t, clip: f.clip || '' };
   if (f.crash && !(r.net && r.net.crash)) r.ev = { k: 'crash', t, clip: 'bush_land' };
+  // (2026-12-06 night) the forks' boosts and slow-downs, and a fallen rider getting back on the bike
+  if ((f.bo || 0) > ((r.net && r.net.bo) || 0)) r.ev = { k: 'boost', t, clip: '', n: f.bo };
+  if (f.sl && !(r.net && r.net.sl)) r.ev = { k: 'slow', t, clip: '' };
+  if (f.up && !(r.net && r.net.up)) r.ev = { k: 'up', t, clip: '' };
   r.net = f; r.at = t; if (r.gone) r.gone = false;
   // (2026-12-06) the rider's timeline for the smooth board (riderTick, sample): when it was true, where, how fast along the trail and up (a jump
   // question's slow motion counted in), the rest of the state for the clips and flags at that moment
   const B = r.buf || (r.buf = []), arr = now(); let T = t; if (B.length && T <= B[B.length - 1].T) T = B[B.length - 1].T + 1;
-  const ts = f.jq ? X.cl(f.ts ?? 0.1, 0.01, 1) : 1, stop = (!!f.ask && !f.jq) || (f.fin && (f.vv || 0) < 0.3);
-  B.push({ T, s: f.s, v: stop ? 0 : (f.vv || 0) * ts, y: f.y ?? 0, vy: stop ? 0 : (f.vy || 0) * ts, g: 9.8 * ts * ts, f }); while (B.length > 3 && B[1].T < arr - 4000) B.shift();
+  // (2026-12-06 night, Michal: "make every slow motion smooth, even on the teacher's screen") every state's speeds are counted in the phone's own
+  // slow motion (ts: a fork's question rides on slowly, a jump's trick hangs), not only a jump's: the old rule took a fork's question for a stop,
+  // so the guess between two states said "standing" while the rider rolled on, and every state then pulled him on with a step. Only a real
+  // hold (fz: the big drop's freeze) stands still. ct: where his one-shot clip was (the trick, the fall), so the board plays the same moment of
+  // it in between the states too; roll: a fall's tilt, so the bike lies down and comes back up smoothly
+  const ts = X.cl(f.ts ?? 1, 0.01, 1), stop = !!f.fz || (f.fin && (f.vv || 0) < 0.3);
+  B.push({ T, s: f.s, v: stop ? 0 : (f.vv || 0) * ts, y: f.y ?? 0, vy: stop ? 0 : (f.vy || 0) * ts, g: 9.8 * ts * ts, f, ct: typeof f.ct === 'number' && X.ONCE.has(f.clip) ? f.ct : null, roll: f.crash && typeof f.roll === 'number' ? f.roll : null }); while (B.length > 3 && B[1].T < arr - 4000) B.shift();
   // how far apart the states come and how late (past the quickest trip seen): the board's delay for this rider follows them
   if (r.lastT != null) { const gap = X.cl(T - r.lastT, 0, 2000); r.gapE = r.gapE == null ? gap : r.gapE + (gap - r.gapE) * 0.08; } r.lastT = T;
   const late = Math.max(0, arr - T); r.lateE = r.lateE == null ? late : r.lateE + (late - r.lateE) * 0.08; r.lateD = r.lateD == null ? 0 : r.lateD + (Math.abs(late - r.lateE) - r.lateD) * 0.08;
@@ -127,8 +142,10 @@ function tanAt(B, j) {
 }
 function sample(r, T) {
   const B = r.buf; let i = B.length - 1; while (i > 0 && B[i].T > T) i--;
-  const a = B[i], b = B[i + 1], o = { f: a.f, s: a.s, v: a.v, y: a.y, vy: a.vy };
+  const a = B[i], b = B[i + 1], o = { f: a.f, s: a.s, v: a.v, y: a.y, vy: a.vy, ct: a.ct, roll: a.roll };
   if (T <= a.T) return o;
+  if (b && b.T > a.T) { const u = (T - a.T) / (b.T - a.T); if (a.ct != null && b.ct != null && a.f.clip === b.f.clip && b.ct >= a.ct) o.ct = a.ct + (b.ct - a.ct) * u; if (a.roll != null && b.roll != null) o.roll = a.roll + (b.roll - a.roll) * u; }
+  else if (a.ct != null) { const p = B[i - 1]; if (p && p.ct != null && p.f.clip === a.f.clip && a.T > p.T) o.ct = a.ct + Math.max(0, (a.ct - p.ct) / ((a.T - p.T) / 1000)) * Math.min(1.5, (T - a.T) / 1000); }   /* (past the newest state: on at the clip's last pace) */
   if (b) {
     if (b.s - a.s < -4) return o;   /* (a jump back: a fall's restart before the jump; held where it was until its time comes, then placed) */
     const h = (b.T - a.T) / 1000, u = (T - a.T) / (b.T - a.T), u2 = u * u, u3 = u2 * u, H = (p0, v0, p1, v1) => (2 * u3 - 3 * u2 + 1) * p0 + (u3 - 2 * u2 + u) * h * v0 + (3 * u2 - 2 * u3) * p1 + (u3 - u2) * h * v1,
@@ -137,6 +154,13 @@ function sample(r, T) {
     o.s = X.cl(H(a.s, ma, b.s, mb), Math.min(a.s, b.s), Math.max(a.s, b.s)); o.v = Math.max(0, D(a.s, ma, b.s, mb)); o.kick = Math.abs(b.v - a.v) / h > 12;   /* (tests: the phone itself changed speed hard here: a question's stop, an answer's boost, a slow-motion trick) */
     if (a.f.air && b.f.air) { o.y = H(a.y, a.vy, b.y, b.vy); o.vy = D(a.y, a.vy, b.y, b.vy); }
     else if (a.f.air) { const dt = (T - a.T) / 1000; o.y = a.y + a.vy * dt - 0.5 * a.g * dt * dt; o.vy = a.vy - a.g * dt; }
+    else if (b.f.air && r.st) {   /* (2026-12-06 night) a takeoff between two states: the phone flew off the lip a few metres before its next state said so; the
+      board rode on, dropped off the kicker's end and then jumped up to the flight. Now the flight is traced back from that state to where it meets the
+      ramp, and the rider leaves the ground right there, on a curve that ends exactly in the phone's flight */
+      const hs = (w) => { const w2 = w * w, w3 = w2 * w; return (2 * w3 - 3 * w2 + 1) * a.s + (w3 - 2 * w2 + w) * h * ma + (3 * w2 - 2 * w3) * b.s + (w3 - w2) * h * mb; };
+      let uT = 0; for (let w = 0.95; w >= 0; w -= 0.05) { const dt = (w - 1) * h, yb = b.y + b.vy * dt - 0.5 * b.g * dt * dt; if (yb <= M.rideYFor(r.st, hs(w))) { uT = w + 0.05; break; } }
+      if (u >= uT) { const y0 = M.rideYFor(r.st, hs(uT)), h2 = Math.max(0.01, (1 - uT) * h), w = (u - uT) / (1 - uT || 1), w2 = w * w, w3 = w2 * w, v0 = (b.y - y0) / h2 + 0.5 * b.g * h2;
+        o.y = (2 * w3 - 3 * w2 + 1) * y0 + (w3 - 2 * w2 + w) * h2 * v0 + (3 * w2 - 2 * w3) * b.y + (w3 - w2) * h2 * b.vy; o.vy = ((6 * w2 - 6 * w) * y0 + (3 * w2 - 4 * w + 1) * h2 * v0 + (6 * w - 6 * w2) * b.y + (3 * w2 - 2 * w) * h2 * b.vy) / h2; o.air = true; } }
     return o;
   }
   const dt = Math.min(1.5, (T - a.T) / 1000), pv = tanAt(B, i); o.s = a.s + pv * dt; o.v = pv; o.pred = dt;
@@ -155,14 +179,19 @@ function riderTick(r, rdt, t) {
     else { const capV = 2 + 0.5 * k.v, cvT = X.cl((raw - st.s) / 0.3, -capV, capV); r.cv = (r.cv || 0) + X.cl(cvT - (r.cv || 0), -20 * rdt, 20 * rdt); st.s += Math.max(0, k.v + r.cv) * rdt; }   /* (the board's own speed: the rider's, plus a correction that closes the gap to the curve in ~0.3 s, at most 2 m/s + half the speed, itself changing gently) */
     st.v = k.v; st.lane = f.lane ?? 1; r.pred = k.pred || 0; if (k.kick) r.kickT = t;
     // the jump question's slow-motion trick (jq) is in the timeline too: its states carry the slow speeds, so the flight goes on slowly
-    if (f.air) { if (!st.air) { st.air = true; st.y = k.y; } st.y += (k.y - st.y) * (1 - Math.exp(-25 * rdt)); st.vy = k.vy; }
+    if (f.air || k.air) { if (!st.air) { st.air = true; st.y = st.yd != null && Math.abs(st.yd - k.y) < 3 ? st.yd : k.y; r.airT = t; } st.y += (k.y - st.y) * (1 - Math.exp(-(t - (r.airT || 0) < 500 ? 8 : 25) * rdt)); st.vy = k.vy; }   /* (from where the rider was drawn, easing into the phone's flight) */
     else st.air = false;
     if (st.air) { const gy = M.rideYFor(st, st.s); if (st.y < gy) st.y = gy; }   /* (a guessed flight never dips under the trail) */
     st.fin = !!f.fin; st.wob = f.clip === 'wobble' || (f.clip === 'bush_land' && !f.crash) ? 1 : Math.max(0, st.wob - rdt);
-    st.roll = f.crash && typeof f.roll === 'number' ? f.roll : null;   /* (a fall: the bike on its side, as on the phone) */
-    if (R2 && f.clip && f.clip !== R2.cur && R2.acts[f.clip]) R2.play(f.clip, 0.2, f.clip === 'pedal' ? X.cl((st.v / R2.wr) / (2 * Math.PI) / 2.4 * 0.8, 0.3, 2.2) : 1);
-    // the trick's clip at the phone's own pace: slow while the question is up, the rest quick after a right word (cts: its real rate on the phone)
-    if (R2 && typeof f.cts === 'number' && f.clip && R2.cur === f.clip && /^trick_/.test(f.clip) && R2.acts[f.clip]) R2.acts[f.clip].timeScale = X.cl(f.cts, 0.005, 4);
+    st.roll = k.roll != null ? k.roll : null;   /* (a fall: the bike on its side, as on the phone, tipping over and back up smoothly) */
+    if (R2 && f.clip && f.clip !== R2.cur && R2.acts[f.clip]) R2.play(f.clip, f.clip === 'ready' || f.clip === 'pedal' ? 0.3 : 0.15, f.clip === 'pedal' ? X.cl((st.v / R2.wr) / (2 * Math.PI) / 2.4 * 0.8, 0.3, 2.2) : 1);
+    // a one-shot clip (the slow trick, the fall) at the very moment the phone was showing it: its time comes from the timeline, in between
+    // the states too, so a 1% slow motion is as smooth as full speed and never runs ahead or waits (cts, the clip's rate, only when ct is missing)
+    if (R2 && k.ct != null && f.clip && R2.cur === f.clip && R2.acts[f.clip]) { const a = R2.acts[f.clip]; a.time = Math.min(a.getClip().duration, Math.max(0, k.ct)); a.timeScale = 0; }
+    else if (R2 && typeof f.cts === 'number' && f.clip && R2.cur === f.clip && /^trick_/.test(f.clip) && R2.acts[f.clip]) R2.acts[f.clip].timeScale = X.cl(f.cts, 0.005, 4);
+    // the wheels: rolling at his speed on the ground, coasting down in the air, braking to a stop when he falls or stands (2026-12-06 night:
+    // "the wheels are still spinning on the teacher's app")
+    { const w0 = r.wv || 0, wt = st.roll != null || f.crash ? 0 : st.air ? w0 * 0.9 : st.v; r.wv = w0 + (wt - w0) * (1 - Math.exp(-(f.crash ? 2.2 : st.air ? 0.5 : 8) * rdt)); if (r.wv < 0.02) r.wv = 0; }
     // the F1 gaps: when each 4 m mark of the trail was passed
     const mi = Math.floor((r.net.s + 14) / MARK); while (r.passI <= mi && r.passI < 400) r.pass[r.passI++] = t;
   }
@@ -241,7 +270,7 @@ function endRace() {
 function showResults() { if (PH.phase !== 'podium') return; PH.phase = 'results'; post({ cast: 'done', list: results() }); }   // (the phones show the same podium)
 function again() {
   if (S.pod) S.pod.hide(); ui.el.classList.remove('pod'); PH.phase = 'grid'; PH.doneSent = false; shot = null;
-  for (const r of R.values()) { Object.assign(r, { net: null, buf: null, smOn: false, lastT: null, dlyC: null, fin: false, finW: 0, right: 0, asked: 0, streak: 0, pts: 0, ev: null, pass: [], passI: 0, onPodium: false, place: 0 }); r.st.off = 0; r.st.li = r.homeI ?? null; r.st.liT = 0; }
+  for (const r of R.values()) { Object.assign(r, { wv: 0, net: null, buf: null, smOn: false, lastT: null, dlyC: null, fin: false, finW: 0, right: 0, asked: 0, streak: 0, pts: 0, ev: null, pass: [], passI: 0, onPodium: false, place: 0 }); r.st.off = 0; r.st.li = r.homeI ?? null; r.st.liT = 0; }
   if (fake) fake.reset();
   for (const r of [...R.values()]) if (r.gone) removeRider(r);
 }
@@ -255,7 +284,7 @@ function update(e, dt, rdt) {
   if (fake) fake.tick(rdt);
   for (const r of list) if (!r.onPodium) riderTick(r, rdt, t);
   passing(list.filter((r) => !r.onPodium && !r.gone), rdt);
-  for (const r of list) if (!r.onPodium) M.placeRacer({ st: r.st, R: r.R, friend: true });
+  for (const r of list) if (!r.onPodium) M.placeRacer({ st: r.st, R: r.R, friend: true, spinV: PH.phase === 'race' ? r.wv || 0 : 0, dt: rdt });
   smoothTick(list.filter((r) => !r.onPodium), rdt);
   // the focus: the mood (light, haze) and the shadows follow the rider on camera
   const fr = shot && R.get(shot.id); S.s = fr ? fr.st.s : -14;
@@ -282,7 +311,7 @@ function update(e, dt, rdt) {
   standT -= rdt; if (standT <= 0) { standT = 1; standings(); }
   finishCheck(rdt);
 }
-function standings() { if (PH.phase !== 'race' && PH.phase !== 'podium') return; const L = order(); post({ cast: 'pos', list: L.map((r, i) => [r.id, i + 1, +X.cl(((r.net ? r.net.s : -14) + 14) / (X.FIN + 14), 0, 1).toFixed(3)]), n: L.filter((r) => !r.gone).length }); }   /* (each rider's place and how far along: the phones' place pill and minimap) */
+function standings() { if (PH.phase !== 'race' && PH.phase !== 'podium') return; const L = order(); post({ cast: 'pos', list: L.map((r, i) => [r.id, i + 1, +X.cl(((r.net ? r.net.s : -14) + 14) / (X.FIN + 14), 0, 1).toFixed(3), r.net && r.net.lane != null ? r.net.lane : 1, r.rider, r.idx]), n: L.filter((r) => !r.gone).length }); }   /* (each rider's place and how far along: the phones' place pill and minimap) */
 function finishCheck(dt) {
   if (PH.phase !== 'race') return; const t = now();
   for (const r of R.values()) if (r.lost && !r.gone && t - r.lost > 120000) { r.gone = true; r.lost = 0; }   // (2 minutes without the phone: OUT)
@@ -293,7 +322,8 @@ function finishCheck(dt) {
 function hotScore(r, t, cur) {
   if (r.gone || !r.R || !r.net) return -1e9; let sc = Math.random() * 0.8; const st = r.st, f = r.net;
   if (r.ev && t - r.ev.t < 2600) sc += r.ev.k === 'bad' || r.ev.k === 'path' ? 7 : r.ev.k === 'fin' ? 8 : r.ev.clip && r.ev.clip.startsWith('trick') ? 6 : 3;
-  if (X.JUMPS.some((j) => j + 5 - st.s > 5 && j + 5 - st.s < 28) && !f.ask) sc += 4;
+  if (X.JUMPS.some((j) => j + 5 - st.s > 5 && j + 5 - st.s < 28) && !f.ask) sc += 4 + ((r.streak || 0) >= 2 ? 3 : 0);   /* (a rider on a streak heading for a jump: a big trick is coming) */
+  if (r.ev && t - r.ev.t < 2600 && (r.ev.k === 'boost' || r.ev.k === 'slow' || r.ev.k === 'up')) sc += r.ev.k === 'up' ? 1 : 3;
   if (r.place === 1) sc += 2; else if (r.place <= 3) sc += 1;
   if (r.arrow.t > t && r.arrow.d > 0) sc += 2.5;
   sc += Math.min(4, (t - r.lastShown) / 7000);
@@ -310,16 +340,38 @@ function director(t, rdt) {
   let need = !shot || !cur || !cur.R || cur.gone || shot.t > shot.T;
   if (cur && shot && shot.fixed && cur.st.s > shot.s0 + (shot.kind === 'JUMP CAM' ? 32 : 12)) need = true;
   if (cur && shot && cur.net && cur.net.ask && !cur.net.jq && shot.t > 1.2 && !cur.fin) need = true;   // (a rider reading a question stands still: cut away; not from a slow-motion trick)
+  // (2026-12-06 night) a rider in a jump's slow-motion trick keeps the camera until he is down and a moment more (never cut away mid-trick)
+  const inTrick = !!(cur && cur.net && !cur.gone && (cur.net.jq || (shot && shot.kind === 'SLOW-MO CAM' && (cur.st.air || cur.net.crash || t - (shot.downT || t) < 1400))));
+  if (inTrick) { need = false; shot.T = Math.max(shot.T, shot.t + 0.5); if (!cur.st.air && !shot.downT) shot.downT = t; }
   let best = null, bs = -1e9; for (const r of R.values()) { const s = hotScore(r, t, cur); if (s > bs) { bs = s; best = r; } }
-  if (!need && best && best !== cur && bs > 7 && shot.t > 1.6 && !shot.ev) need = true;
+  if (!need && !inTrick && best && best !== cur && bs > 7 && shot.t > 1.6 && !shot.ev) need = true;
   if (need && best) cutTo(best, t);
+  const c2 = shot && R.get(shot.id);
+  // (2026-12-06 night, Michal: "when a user has a streak and he's going for a jump ... he's in smooth slow motion ... make it that we know what kind
+  // of jump he goes for") the trick a rider is going for is known from the streak before the lip (the phone starts the same one at take-off): the
+  // lower third says it on the way in; once the slow-motion trick starts, the camera glides (no cut) into a slow orbit round him for as long as
+  // it lasts, with a SLOW-MO tag, so the teacher's screen shows the same smooth slow motion as the phone
+  if (c2 && c2.net && shot) {
+    const s = c2.st.s, lip = X.JUMPS.findIndex((j) => j + 5 - s > 2 && j + 5 - s < 30);
+    if (lip >= 0 && !c2.net.ask && shot.predFor !== lip) { shot.predFor = lip; setLower(c2, `${X.JNAMES[lip]} · GOING FOR ${trickName(c2.streak)}`); }
+    if (c2.net.jq && shot.kind !== 'SLOW-MO CAM') { const P = c2.R.root.position, cp = E.camera.position; shot.kind = 'SLOW-MO CAM'; shot.fixed = false; shot.sm0 = t; shot.a0 = Math.atan2(cp.x - P.x, cp.z - P.z); shot.r0 = Math.min(9, Math.max(3.5, Math.hypot(cp.x - P.x, cp.z - P.z))); shot.downT = 0; smClear(shot, P);
+      ui.cam.textContent = 'SLOW-MO CAM'; ui.cam.parentNode.classList.remove('flip'); void ui.cam.offsetWidth; ui.cam.parentNode.classList.add('flip'); setLower(c2, `SLOW-MO ${trickName(c2.net.tk ?? c2.streak)} · ANSWERING…`); }
+    // a boost or a slow-down on the rider on camera: shown when it happens on the board (the board runs a little behind the phone)
+    const ev = c2.ev; if (ev && (ev.k === 'boost' || ev.k === 'slow') && shot.fxFor !== ev && t - ev.t >= (c2.dlyC || 0)) { shot.fxFor = ev; boardFx(ev.k === 'boost' ? 1 : -1); }
+  }
+  ui.el.classList.toggle('slowmo', !!(shot && shot.kind === 'SLOW-MO CAM'));
   if (shot) shotCam(rdt);
 }
+const trickName = (streak) => X.TRICKS[Math.min(X.TRICK_CLIPS.length - 1, Math.max(0, streak | 0))];
+// the board's own speed lines (a boost) or dim blue edges (a slow-down) for the rider on camera, and the lens widening for a moment
+function boardFx(k) { let el = document.getElementById('bcSpeed'); if (!el) { el = document.createElement('div'); el.id = 'bcSpeed'; el.innerHTML = '<i></i><i></i>'; document.body.appendChild(el); }
+  el.className = ''; void el.offsetWidth; el.className = k > 0 ? 'go' : 'slow'; PH.fovK = k; }
 function cutTo(r, t) {
   const st = r.st, lip = X.JUMPS.find((j) => j + 5 - st.s > 5 && j + 5 - st.s < 28), ev = r.ev && t - r.ev.t < 2600 ? r.ev : null;
   let kind;
   if (ev && ev.k === 'fin') kind = 'FINISH CAM';
   else if (lip != null && Math.random() < 0.7) kind = 'JUMP CAM';
+  else if (ev && (ev.k === 'crash' || ev.k === 'up' || (ev.k === 'bad' && ev.clip === 'bush_land'))) kind = 'CRASH CAM';   /* (a fall: wide, from the side, round the rider, clear of the trees) */
   else if (ev && ev.k === 'bad') kind = Math.random() < 0.5 ? 'CHASE CAM' : 'ONBOARD CAM';
   else { const pool = KINDS.filter((k) => k !== lastKind); kind = pool[Math.floor(Math.random() * pool.length)]; }
   if (kind === 'TRACKSIDE CAM' && (X.forkAt(st.s + 6) >= 0 || X.forkAt(st.s + 24 + st.v * 0.8) >= 0)) kind = 'CHASE CAM';   /* (no fixed camera inside a fork: the ridges and the rock tunnel stand in its way) */
@@ -338,14 +390,31 @@ function cutTo(r, t) {
     shot.fixed = true; shot.s0 = s0; shot.pos = new THREE.Vector3(w.x, Math.max(X.ground(s0, d0), X.lineY(s0, X.at(X.A_.DT, s0))) + (kind === 'JUMP CAM' ? 0.8 : 1.7), w.z);
     if (kind === 'FINISH CAM') shot.T = 5;
   }
+  if (kind === 'CRASH CAM' && r.R) { const P = r.R.root.position, cp = E.camera.position, yaw = r.R.root.rotation.y; shot.sm0 = now(); shot.a0 = yaw + (Math.random() < 0.5 ? 1 : -1) * 1.1; shot.r0 = 5.2; void cp; smClear(shot, P); shot.T = 5.5; }
   ui.cam.textContent = kind; ui.cam.parentNode.classList.remove('flip'); void ui.cam.offsetWidth; ui.cam.parentNode.classList.add('flip');
   setLower(r, ev ? evText(r) : ''); E.snapCam(); shotCam(0, true);
 }
 function evText(r) { const ev = r.ev; if (!ev) return ''; if (ev.k === 'path') return ev.path === 'mud' ? 'STUCK IN THE MUD!' : ev.path === 'tunnel' ? 'SLOW IN THE TUNNEL!' : 'OVER THE ROCKS!'; if (ev.k === 'fin') return `FINISHED · ${fmt((r.finW - PH.goW) / 1000)}`;
   if (ev.k === 'trickq') { const i = X.TRICK_CLIPS.indexOf(ev.clip); return `SLOW-MO ${i >= 0 ? X.TRICKS[i] : 'TRICK'}… ANSWERING`; }
-  if (ev.k === 'crash') return 'CRASH! BACK TO THE JUMP';
-  if (ev.k === 'bad') return ev.clip === 'bush_land' ? 'BAILED!' : 'WRONG WORD!';
+  if (ev.k === 'crash') return 'CRASHED! LOSING TIME';
+  if (ev.k === 'up') return 'GETTING BACK UP';
+  if (ev.k === 'boost') return ev.n >= 2 ? 'BOOST ×2!' : 'SPEED BOOST!';
+  if (ev.k === 'slow') return 'WRONG PATH · SLOWED DOWN';
+  if (ev.k === 'bad') return ev.clip === 'bush_land' ? 'WRONG WORD · CRASH!' : 'WRONG WORD!';
   if (ev.clip && ev.clip.startsWith('trick')) { const i = X.TRICK_CLIPS.indexOf(ev.clip); return `${X.TRICKS[Math.max(0, i)]}!`; } return 'RIGHT WORD!'; }
+// (2026-12-06 night) the slow-mo orbit went round behind the forest's trunks: from the angles near where the camera was, the one (and the way
+// round) whose next ~6 s of arc keeps the view to the rider clear of the trees
+function smClear(sh, P) { const T = S.treeXY || []; if (!T.length) { sh.dir = 1; return; }
+  const near = []; for (let i = 0; i < T.length; i += 2) { const dx = T[i] - P.x, dz = T[i + 1] - P.z; if (dx * dx + dz * dz < 196) near.push(dx, dz); }
+  const bad = (a, r) => { const cx = Math.sin(a) * r, cz = Math.cos(a) * r; let n = 0; for (let i = 0; i < near.length; i += 2) for (const u of [1, 0.75, 0.5, 0.3]) { const dx = near[i] - cx * u, dz = near[i + 1] - cz * u; if (dx * dx + dz * dz < (u === 1 ? 2.6 : 1.7) ** 2) { n++; break; } } return n; };
+  let best = null; for (const d of [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 1.9, -1.9, 2.6, -2.6, Math.PI]) for (const dir of [1, -1]) { const a0 = sh.a0 + d; let n = Math.abs(d) * 0.4;
+    for (let k = 0; k <= 8; k++) n += bad(a0 + dir * k * 0.24, 4.2 + (sh.r0 - 4.2) * Math.exp(-k * 0.7)); if (!best || n < best.n) best = { n, a0, dir }; if (best.n === 0) break; }
+  sh.a0 = best.a0; sh.dir = best.dir; }
+// (2026-12-06 night) a moving camera with a pine between it and the rider: it comes in closer, in front of that tree (eased by the camera's own smoothing)
+function treePull(pos, P) { const T = S.treeXY; if (!T || !T.length) return; const dx = pos.x - P.x, dz = pos.z - P.z, L2 = dx * dx + dz * dz; if (L2 < 4) return; let uMin = 1;
+  for (let i = 0; i < T.length; i += 2) { const tx = T[i] - P.x, tz = T[i + 1] - P.z; if (Math.abs(tx) > 14 || Math.abs(tz) > 14) continue; const u = (tx * dx + tz * dz) / L2; if (u < 0.1 || u > 1.3) continue;
+    const ex = tx - dx * u, ez = tz - dz * u, rr = u > 0.75 ? 2.5 : 1.7; if (ex * ex + ez * ez < rr * rr) uMin = Math.min(uMin, u); }   /* (wider round the camera itself: a crown beside the lens fills a third of the picture) */
+  if (uMin < 1.3) { const k = Math.max(0.42, Math.min(1, uMin) - 0.15); pos.x = P.x + dx * k; pos.z = P.z + dz * k; pos.y = P.y + (pos.y - P.y) * Math.max(0.6, k); } }
 function losUp(pos, tgt) { if (!E.groundAt) return; let up = 0; for (const u of [0.2, 0.4, 0.6, 0.8]) { const x = pos.x + (tgt.x - pos.x) * u, z = pos.z + (tgt.z - pos.z) * u, y = pos.y + (tgt.y - pos.y) * u, g = E.groundAt(x, z); if (g + 0.45 > y) up = Math.max(up, (g + 0.45 - y) / (1 - u)); } pos.y += Math.min(3, up); }
 function shotCam(rdt, first = false) {
   const r = R.get(shot.id); if (!r || !r.R) return; const P = r.R.root.position, yaw = r.R.root.rotation.y, fw = V.set(Math.sin(yaw), 0, Math.cos(yaw)), rt = V2.set(fw.z, 0, -fw.x).multiplyScalar(shot.side);
@@ -355,9 +424,15 @@ function shotCam(rdt, first = false) {
     case 'FRONT CAM': { const sa = r.st.s + 7.5, da = M.dFor(r.st, sa) + shot.side * 1.2, w = { x: 0, z: 0 }; X.wpos(sa, da, w); pos = new THREE.Vector3(w.x, X.lineY(sa, da) + 1.25, w.z); look = P.clone().add(V3.set(0, 0.85, 0)); k = 4; fov = 46; break; }   // (in front, on the trail itself: the rider rides at the camera)
     case 'HELI CAM': pos = P.clone().addScaledVector(fw, -13).addScaledVector(rt, 6).add(V3.set(0, 8.5, 0)); look = P.clone().addScaledVector(fw, 3).add(V3.set(0, 0.5, 0)); k = 2.5; fov = 48; break;
     case 'ONBOARD CAM': pos = P.clone().addScaledVector(rt, 3.4).addScaledVector(fw, -0.6).add(V3.set(0, 0.95, 0)); look = P.clone().addScaledVector(fw, 1.2).add(V3.set(0, 0.75, 0)); k = 8; fov = 44; break;
+    // (2026-12-06 night) the slow-motion trick: a slow orbit round the rider from where the camera already was, closing in gently
+    case 'SLOW-MO CAM': { const u = (now() - shot.sm0) / 1000, ang = shot.a0 + (shot.dir || 1) * u * 0.32, rad = shot.r0 + (4.2 - shot.r0) * (1 - Math.exp(-u * 0.9));
+      pos = P.clone().add(V3.set(Math.sin(ang) * rad, 1.1 + 0.25 * Math.sin(u * 0.5), Math.cos(ang) * rad)); look = P.clone().add(V3.set(0, 0.85, 0)); k = 2.6; fov = 44; break; }
+    case 'CRASH CAM': { const u = (now() - shot.sm0) / 1000, ang = shot.a0 + (shot.dir || 1) * u * 0.18;
+      pos = P.clone().add(V3.set(Math.sin(ang) * 5.2, 1.7, Math.cos(ang) * 5.2)); look = P.clone().add(V3.set(0, 0.45, 0)); k = 3; fov = 46; break; }
     default: pos = shot.pos.clone(); look = P.clone().add(V3.set(0, 0.8, 0)); k = 40; fov = shot.kind === 'JUMP CAM' ? 46 : shot.kind === 'FINISH CAM' ? 42 : 34;
   }
-  if (!shot.fixed) losUp(pos, P.clone().add(V3.set(0, 0.9, 0)));
+  if (PH.fovK) { fov += PH.fovK > 0 ? 9 * PH.fovK : 5 * PH.fovK; PH.fovK = PH.fovK > 0 ? Math.max(0, PH.fovK - rdt / 1.6) : Math.min(0, PH.fovK + rdt / 1.2); }   /* (a boost: the lens widens and eases back) */
+  if (!shot.fixed) { if (shot.kind !== 'ONBOARD CAM' && shot.kind !== 'FRONT CAM') treePull(pos, P); losUp(pos, P.clone().add(V3.set(0, 0.9, 0))); }
   if (first) M.lod(E, pos);
   E.cam(pos, look, k, fov); E.focusAt = P; E.focus = P.distanceTo(E.camera.position);
 }
@@ -407,26 +482,34 @@ const CSS = `
 .bcResIn li.p1{background:linear-gradient(180deg,#ffe98f,#ffcf47 55%,#f3ad22);box-shadow:inset 0 0 0 2px #fff0a8,0 0 0 1.5px #6b4526;color:#3a2413}.bcResIn li.out{opacity:.45}
 .bcResIn li b{width:1.6em;text-align:center}.bcResIn li i{width:1.8em;height:1.8em;border-radius:50%;background:#fff center/cover no-repeat;flex:none}
 .bcResIn li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.bcResIn li em,.bcResIn li u,.bcResIn li s{font:900 .72em/1 Nunito,sans-serif;font-style:normal;text-decoration:none;opacity:.9;white-space:nowrap}
-#banner{z-index:30}`;
+#banner{z-index:30}
+#bcSpeed{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}#bcSpeed i{position:absolute;inset:-30%;opacity:0}
+#bcSpeed i:first-child{background:repeating-conic-gradient(from 3deg at 50% 52%,rgba(255,255,255,0) 0deg 4deg,rgba(255,255,255,.7) 4.3deg 4.8deg,rgba(255,255,255,0) 5.2deg 8deg);-webkit-mask:radial-gradient(circle at 50% 52%,transparent 0 32%,#000 64%);mask:radial-gradient(circle at 50% 52%,transparent 0 32%,#000 64%)}
+#bcSpeed i:last-child{background:radial-gradient(circle at 50% 50%,transparent 40%,rgba(30,60,120,.5) 100%)}
+#bcSpeed.go i:first-child{animation:bcSpd 1.6s ease-out forwards}#bcSpeed.slow i:last-child{animation:bcSlw 1.3s ease-out forwards}
+@keyframes bcSpd{0%{opacity:0;transform:scale(1.25) rotate(0)}12%{opacity:1}55%{opacity:.85;transform:scale(1) rotate(5deg)}100%{opacity:0;transform:scale(.92) rotate(8deg)}}@keyframes bcSlw{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+.bc::before,.bc::after{content:'';position:fixed;left:0;right:0;height:0;background:#05060d;z-index:-1;transition:height .6s ease;pointer-events:none}.bc::before{top:0}.bc::after{bottom:0}
+.bc.slowmo::before,.bc.slowmo::after{height:7vh}
+.bc.slowmo .bcCam b{background:linear-gradient(180deg,#7b5cff,#4a2fd1);box-shadow:inset 0 0 0 .07em rgba(255,255,255,.3),0 0 0 .07em #2a1a7d,0 .12em 0 .07em #2a1a7d}`;
 function buildUi() {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = document.createElement('div'); el.className = 'bc';
   el.innerHTML = `<div class="bcBrand"><b>FOXINO</b><i>SPORTS</i><u></u></div><div class="bcTower"><div class="rows"></div><div class="foot"></div></div>
-    <div class="bcMap"><b>MOUNTAIN BIKE</b><svg viewBox="0 0 300 54"><path class="trk" d="" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9"/><g class="dots"></g><text x="292" y="12" font-size="16" fill="#fff">🏁</text></svg></div>
+    <div class="bcMap"><b>MOUNTAIN BIKE</b><svg viewBox="0 0 ${BMAP_W} ${BMAP_H}" style="overflow:hidden"><g class="world">${X.mapWorld()}</g></svg></div>
     <div class="bcLower"><i class="av"></i><div class="bar"><span class="nm"></span><span class="ev"></span></div></div><div class="bcCam"><b>LIVE</b><span>GRID CAM</span></div>`;
   document.body.appendChild(el);
   const res = document.createElement('div'); res.className = 'bcRes'; document.body.appendChild(res);
   ui = { el, rows: el.querySelector('.rows'), foot: el.querySelector('.foot'), map: el.querySelector('.bcMap b'), svg: el.querySelector('svg'), dots: el.querySelector('.dots'), lower: el.querySelector('.bcLower'), lav: el.querySelector('.bcLower .av'), lnm: el.querySelector('.bcLower .nm'), lev: el.querySelector('.bcLower .ev'), cam: el.querySelector('.bcCam span'), res };
-  // the trail map: a gentle wave from the start (left) to the finish (right)
-  const pts = []; for (let i = 0; i <= 60; i++) { const u = i / 60; pts.push([10 + u * 274, 30 + 11 * Math.sin(u * Math.PI * 3.2) + 4 * Math.sin(u * 17)]); } ui.mapPts = pts;
-  el.querySelector('.trk').setAttribute('d', 'M' + pts.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join(' L'));
+  // (2026-12-06 night) the trail map: the real trail from above at its real scale (mtb.js mapWorld), a window that follows the rider on camera
+  ui.world = el.querySelector('.world'); ui.kicks = el.querySelector('.kicks'); X.mapKicks(ui.kicks);
+
 }
 function addRiderUi(r) {
   const row = document.createElement('div'); row.className = 'bcRow'; row.style.setProperty('--c', r.col);
   row.innerHTML = `<span class="pos"></span><i class="av" style="background-image:url(ui/mtb/${HEADS[r.rider]}.webp)"></i><span class="nm"></span><span class="gap"></span><span class="ar"></span><span class="stk"></span>`;
   ui.rows.appendChild(row); r.row = row; r.rowEl = { pos: row.children[0], nm: row.children[2], gap: row.children[3], ar: row.children[4], stk: row.children[5] }; r.rowEl.nm.textContent = r.name;
   const tag = document.createElement('div'); tag.className = 'bcTag'; tag.style.setProperty('--c', r.col); tag.textContent = r.name; document.body.appendChild(tag); r.tag = tag;
-  const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); dot.setAttribute('r', '5'); dot.setAttribute('fill', r.col); dot.setAttribute('stroke', '#10142e'); dot.setAttribute('stroke-width', '2'); ui.dots.appendChild(dot); r.dot = dot;
+  const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); dot.setAttribute('vector-effect', 'non-scaling-stroke'); dot.setAttribute('fill', r.col); dot.setAttribute('stroke', '#10142e'); dot.setAttribute('stroke-width', '2'); ui.dots.appendChild(dot); r.dot = dot;
 }
 function towerTick(t, rdt) {
   towerT -= rdt; if (towerT > 0) return; towerT = 0.25;
@@ -451,8 +534,8 @@ function towerTick(t, rdt) {
   });
 }
 function mapTick(fr) {
-  const pts = ui.mapPts, at = (u) => { const f = Math.max(0, Math.min(1, u || 0)) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), k = f - i; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k]; };
-  for (const r of R.values()) { const [x, y] = at((r.st.s + 14) / (X.FIN + 14)); r.dot.setAttribute('cx', x.toFixed(1)); r.dot.setAttribute('cy', y.toFixed(1)); r.dot.setAttribute('r', r === fr ? '8' : '5'); r.dot.setAttribute('stroke', r === fr ? '#fff' : '#10142e'); r.dot.style.opacity = r.gone ? 0.3 : 1; }
+  for (const r of R.values()) { const p = r.R ? r.R.root.position : null; if (!p) continue; r.dot.setAttribute('cx', p.x.toFixed(1)); r.dot.setAttribute('cy', p.z.toFixed(1)); r.dot.setAttribute('r', ((r === fr ? 7.5 : 5) / BMAP_K).toFixed(2)); r.dot.setAttribute('stroke', r === fr ? '#fff' : '#10142e'); r.dot.style.opacity = r.gone ? 0.3 : 1; }
+  { const c = fr && fr.R ? fr.R.root.position : order()[0] && order()[0].R ? order()[0].R.root.position : null; if (c) { ui.mcx = ui.mcx == null ? c.x : ui.mcx + (c.x - ui.mcx) * 0.12; ui.mcz = ui.mcz == null ? c.z : ui.mcz + (c.z - ui.mcz) * 0.12; ui.world.setAttribute('transform', X.mapXf('right', BMAP_W, BMAP_H, ui.mcx, ui.mcz, BMAP_K)); } }
   if (fr) ui.dots.appendChild(fr.dot);   // (the one on camera on top)
   let lbl = 'MOUNTAIN BIKE';
   if (PH.phase === 'grid' || PH.phase === 'count') lbl = 'THE START'; else if (PH.phase === 'podium' || PH.phase === 'results') lbl = 'THE BIKE PARK';
@@ -463,13 +546,13 @@ function mapTick(fr) {
 function setLower(r, ev) {
   if (!r) { ui.lower.classList.remove('on'); return; }
   ui.lower.classList.add('on'); ui.lav.style.backgroundImage = `url(ui/mtb/${HEADS[r.rider]}.webp)`; ui.lav.style.boxShadow = `0 0 0 .12em ${r.col},0 6px 14px rgba(0,0,0,.4)`; ui.lowerR = r;
-  ui.lev.textContent = ev; ui.lev.className = `ev${ev ? ' on' : ''}${ev && !/CRASH|BAILED|MUD|ROCK|WRONG|TUNNEL/.test(ev) ? ' good' : ''}`; ui.lowerEvT = now() + 3000; ui.lowerTxt = '';
+  ui.lev.textContent = ev; ui.lev.className = `ev${ev ? ' on' : ''}${ev && !/CRASH|BAILED|MUD|ROCK|WRONG|TUNNEL|SLOWED|LOSING/.test(ev) ? ' good' : ''}`; ui.lowerEvT = now() + 3000; ui.lowerTxt = '';
 }
 function lowerTick(t) {
   const r = ui.lowerR; if (!r || !ui.lower.classList.contains('on')) return;
   const txt = `${r.name} · P${r.place || '–'}${r.streak >= 2 ? ` · 🔥 ${r.streak} STREAK` : ''}`; if (txt !== ui.lowerTxt) { ui.lowerTxt = txt; ui.lnm.textContent = txt; }
   // a fresh event on the rider on camera shows at once; the event tag goes after 3 s
-  if (r.ev && t - r.ev.t < 2600 && ui.lowerEvFor !== r.ev) { const e2 = evText(r); if (e2 && (r.ev.clip || t - r.ev.t > 900 || r.ev.k !== 'bad')) { ui.lowerEvFor = r.ev; ui.lev.textContent = e2; ui.lev.className = `ev on${/CRASH|BAILED|MUD|ROCK|WRONG|TUNNEL/.test(e2) ? '' : ' good'}`; ui.lowerEvT = t + 3000; } }
+  if (r.ev && t - r.ev.t < 2600 && ui.lowerEvFor !== r.ev) { const e2 = evText(r); if (e2 && (r.ev.clip || t - r.ev.t > 900 || r.ev.k !== 'bad')) { ui.lowerEvFor = r.ev; ui.lev.textContent = e2; ui.lev.className = `ev on${/CRASH|BAILED|MUD|ROCK|WRONG|TUNNEL|SLOWED|LOSING/.test(e2) ? '' : ' good'}`; ui.lowerEvT = t + 3000; } }
   if (ui.lowerEvT && t > ui.lowerEvT) { ui.lev.className = 'ev'; ui.lowerEvT = 0; }
 }
 function tags(list, fr) {
@@ -522,7 +605,7 @@ function startFake(n) {
   const QS = [...X.FORKS.map((f) => f - 8), ...X.JUMPS.map((j) => j + 5)].sort((a, b) => a - b);
   fake = {
     truth(id) { const f = F.find((x) => x.id === id); return f ? { s: f.s, v: f.ask > 0 ? (f.jq ? f.v * 0.12 : 0) : f.v } : null; },
-    reset() { for (const f of F) Object.assign(f, { s: -14, v: 0, y: 0, vy: 0, air: false, lane: 1, q: 0, ask: 0, right: 0, asked: 0, streak: 0, pts: 0, fin: false, finT: 0, t: 0, clip: 'idle_start', clipT: 0, kind: 'main', send: 0, jq: 0, crash: 0, roll: 0, late: false, jumpI: -1 }); },
+    reset() { for (const f of F) Object.assign(f, { s: -14, v: 0, y: 0, vy: 0, air: false, lane: 1, q: 0, ask: 0, right: 0, asked: 0, streak: 0, pts: 0, fin: false, finT: 0, t: 0, clip: 'idle_start', clipT: 0, kind: 'main', send: 0, jq: 0, crash: 0, roll: 0, late: false, jumpI: -1, boostT: 0, bo: 0, slT: 0, up: 0, kick: null, pk: -14 }); },
     tick(dt) {
       netPump(); if (PH.phase !== 'race') return;
       for (const f of F) {
@@ -530,29 +613,32 @@ function startFake(n) {
         // (2026-12-06) a jump's question as on the phones: off the lip into a slow-motion trick (jq) while answering; right = the trick, wrong =
         // a bail; about 1 in 5 run out of time: they fall at the landing and start again at the foot of the jump
         const jts = 0.12;
-        if (f.crash > 0) { f.crash -= dt; f.clip = 'bush_land'; f.clipT = 1; if (!f.air) { f.v = Math.max(0, f.v - 7 * dt); f.s += f.v * dt; f.roll += (1.32 - f.roll) * (1 - Math.exp(-7 * dt)); }
-          if (f.crash <= 0) { f.s = X.JUMPS[f.jumpI] - 22; f.v = 6.5; f.air = false; f.vy = 0; f.roll = 0; f.clip = 'pedal'; f.clipT = 0; } }
+        if (f.crash > 0) { f.crash -= dt; f.up = f.crash < 0.9 ? 1 : 0; f.clip = f.up ? 'ready' : 'bush_land'; f.clipT = 1; if (!f.air) { f.v = Math.max(0, f.v - 7 * dt); f.s += f.v * dt; f.roll += ((f.up ? 0 : 1.32) - f.roll) * (1 - Math.exp(-(f.up ? 4 : 7) * dt)); }
+          if (f.crash <= 0) { f.up = 0; f.v = 2.2; f.roll = 0; f.clip = 'pedal'; f.clipT = 0; } }   /* (as on the phones since tonight: lies there, gets up, pedals off: no jump back) */
         else if (f.ask > 0) { f.ask -= dt; if (f.jq) { f.s += f.v * dt * jts; f.vy -= 9.8 * dt * jts; f.y += f.vy * dt * jts; const g2 = X.lineY(f.s, X.at(X.A_.DT, f.s)); if (f.vy < 0 && f.y < g2 + 0.3) { f.y = g2 + 0.3; f.vy = Math.max(f.vy, -0.2); } }
           if (f.ask <= 0) {
-            if (f.jq && f.late) { f.asked++; f.streak = 0; f.jq = 0; f.crash = 1.9; f.clip = 'bush_land'; f.clipT = 1.9; f.roll = 0; }   // (no answer in time: the fall)
+            if (f.jq && f.late) { f.asked++; f.streak = 0; f.jq = 0; f.crash = 2.6; f.clip = 'bush_land'; f.clipT = 2.6; f.roll = 0; }   // (no answer in time: the fall)
             else { const ok = Math.random() < f.acc; f.asked++; if (ok) { f.right++; f.streak++; f.pts += 100 + 50 * Math.min(9, f.streak - 1); } else f.streak = 0;
               if (f.jq) { f.jq = 0; if (ok) { f.vy = Math.max(f.vy, 0) + 1.8; f.clipT = 1.3; } else { f.clip = 'bush_land'; f.clipT = 1.3; f.v *= 0.8; } }
-              else { f.lane = ok ? 1 : Math.random() < 0.5 ? 0 : 2; f.kind = ok ? 'main' : Math.random() < 0.5 ? 'mud' : 'rocks'; f.laneTo = (X.FORKS.find((ff) => ff + X.FLEN > f.s) ?? f.s) + X.FLEN - 6; if (!ok) { f.clip = 'wobble'; f.clipT = 1; f.v *= 0.6; } else f.v += 2.5; } } } }
+              else { const fi = X.FORKS.findIndex((ff) => ff + X.FLEN > f.s), good = S.forkFlow ? S.forkFlow[Math.max(0, fi)] : 1; f.lane = ok ? good : [0, 1, 2].filter((l) => l !== good)[Math.random() < 0.5 ? 0 : 1]; f.kind = 'main'; f.laneTo = (X.FORKS[fi] ?? f.s) + X.FLEN - 6;
+                if (!ok) { f.clip = 'wobble'; f.clipT = 1; f.v *= 0.7; f.slT = 1.2; } else { f.v += 2.5; f.boostT = 1.8; f.bo = 1; } } } } }   /* (right: the boost; wrong: slowed down; every path is as long, the right one has the second kicker) */
         else if (!f.fin) {
-          const g = X.at(X.A_.G, f.s), vt = X.cl(8 + 36 * g, 7.4, 15) * f.pace * (f.kind === 'main' || X.forkAt(f.s) < 0 ? 1 : 0.62);
+          const g = X.at(X.A_.G, f.s), vt = X.cl(8 + 36 * g, 7.4, 15) * f.pace * (f.boostT > 0 ? 1.25 : 1);
+          if (f.boostT > 0) { f.boostT -= dt; if (f.boostT <= 0) f.bo = 0; } if (f.slT > 0) f.slT -= dt;
+          { const fi = X.forkAt(f.s); if (fi >= 0 && !f.air) for (const lip of X.kickLips(fi, f.lane)) if (f.pk < lip && f.s >= lip) { f.air = true; f.vy = f.v * 0.3 + 0.5; f.y = X.lineY(f.s, X.at(X.A_.DT, f.s)) + 0.85; f.kick = { second: lip - X.FORKS[fi] > 50 }; f.clip = 'air'; f.clipT = 0.3; } }   /* (the kickers in the forks: a hop; the right path's second one: another boost) */
           f.v += (vt - f.v) * (1 - Math.exp(-0.8 * dt)); f.s += f.v * dt;
           if (f.q < QS.length && f.s >= QS[f.q]) { const ji = X.JUMPS.findIndex((j) => Math.abs(QS[f.q] - (j + 5)) < 0.5); f.q++;
             if (ji >= 0) { f.jumpI = ji; f.late = Math.random() < 0.2; f.ask = f.late ? 9 : 1.5 + Math.random() * 3; f.jq = 1; f.air = true; f.y = X.lineY(f.s, X.at(X.A_.DT, f.s)); f.vy = 3.2; f.clip = X.TRICK_CLIPS[Math.min(5, Math.max(0, f.streak))]; f.clipT = 99; }
             else f.ask = 1.5 + Math.random() * 3; }
           if (f.laneTo && f.s > f.laneTo) { f.lane = 1; f.kind = 'main'; f.laneTo = 0; } else if (f.laneTo && X.forkAt(f.s) < 0) f.kind = 'main';
-          if (f.s >= X.FIN) { f.fin = true; f.finT = f.t; }
+          f.pk = f.s; if (f.s >= X.FIN) { f.fin = true; f.finT = f.t; }
         } else f.v = Math.max(0, f.v - 6 * dt), f.s += f.v * dt;
         const gy = X.lineY(f.s, X.at(X.A_.DT, f.s));
-        if (f.air) { if (f.ask <= 0) { f.vy -= 9.8 * dt; f.y += f.vy * dt; } if (f.y <= gy && f.vy < 0) { f.air = false; if (!f.crash) { f.clip = 'land'; f.clipT = 0.5; } } } else f.y = gy;
+        if (f.air) { if (f.ask <= 0) { f.vy -= 9.8 * dt; f.y += f.vy * dt; } if (f.y <= gy && f.vy < 0) { f.air = false; if (!f.crash) { f.clip = 'land'; f.clipT = 0.5; } if (f.kick && f.kick.second && !f.crash) { f.boostT = 1.8; f.bo = (f.bo || 0) + 1; f.v += 2; } f.kick = null; } } else f.y = gy;
         if (f.clipT <= 0 && !f.crash) f.clip = f.air ? 'air' : f.v > 0.5 ? 'pedal' : 'stand';
         f.send -= dt; if (f.send <= 0) { f.send = 0.25; const jq = f.jq && f.ask > 0;
           netSend(f.id, { s: f.s, vv: f.ask > 0 && !jq ? 0 : f.v, lane: f.lane, air: f.air, y: f.y, vy: f.vy, clip: f.clip, fin: f.fin, finT: f.finT, t: f.t, ask: f.ask > 0, right: f.right, asked: f.asked, streak: f.streak, pts: f.pts, kind: f.kind,
-            jq: jq ? 1 : 0, ts: jq ? jts : 1, cts: /^trick_/.test(f.clip) ? (jq ? jts * 0.6 : 1.4) : undefined, crash: f.crash > 0 ? 1 : 0, roll: f.crash > 0 ? f.roll : undefined }); }
+            jq: jq ? 1 : 0, ts: jq ? jts : 1, cts: /^trick_/.test(f.clip) ? (jq ? jts * 0.6 : 1.4) : undefined, crash: f.crash > 0 ? 1 : 0, roll: f.crash > 0 ? f.roll : undefined, bo: f.bo, sl: f.slT > 0 ? 1 : 0, up: f.up, tk: jq ? Math.min(5, Math.max(0, f.streak)) : undefined }); }
       }
     },
   };

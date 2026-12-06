@@ -16,6 +16,8 @@ const Q = new URLSearchParams(location.search), FAKE = Math.min(20, +(Q.get('fak
 const RIDERS = ['fox', 'rob', 'bear', 'hare', 'cat', 'raccoon', 'otter', 'panda'];
 const COLS = ['#ffcf3a', '#ff6b8b', '#53d3ff', '#7ee06a', '#c38bff', '#ff9b3d', '#3df0c4', '#ff5f5f', '#9fb4ff', '#ffe066', '#f78fe0', '#6be1a7', '#ffb37a', '#7fd0ff', '#d8ff6a', '#ff8fb1', '#b5a3ff', '#5ee6e6', '#ffd29a', '#a6f08b'];
 const P = new Map();   // pid → { pid, name, rider, online, n (join order) }
+// (2026-12-06 night) one seed per round for every phone and the board: the same right path (and its second kicker) at each fork
+const newSeed = () => (Math.random() * 4294967295) >>> 0; let seed = newSeed();
 let H = null, phase = 'lobby', castReady = false, joined = 0, kickArm = null;
 const PACKS = window.FSQ ? FSQ.packs() : [];
 let packIds = (store.get('sports-packs', null) || []).filter((id) => PACKS.some((p) => p.id === id)); if (!packIds.length && PACKS.length) packIds = [PACKS[0].id];
@@ -37,9 +39,9 @@ function assignHelms() {
 }
 addEventListener('message', (e) => {
   if (e.source !== cast.contentWindow) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cast) return;
-  if (m.cast === 'ready') { castReady = true; castPost(playersMsg()); renderStart(); }
+  if (m.cast === 'ready') { castReady = true; castPost({ cast: 'seed', seed }); castPost(playersMsg()); renderStart(); }
   else if (m.cast === 'fakes' && FAKE) { m.list.forEach((x, i) => P.set(x.id, { pid: x.id, name: String(x.name).charAt(0) + String(x.name).slice(1).toLowerCase(), rider: RIDERS.includes(x.rider) ? x.rider : 'fox', online: true, n: i, fake: true, helm: x.helm | 0, helmFor: RIDERS.includes(x.rider) ? x.rider : 'fox' })); joined = m.list.length; renderList(); }   /* (?fake=N: the demo riders stand in the lobby like joined phones) */
-  else if (m.cast === 'pos' && H) { const d = m.list.map((x) => x[2] ?? 0); m.list.forEach(([id, p], i) => { if (P.has(id) && !P.get(id).fake) H.send(id, { type: 'pos', p, n: m.n, d, i }); }); }   /* (d: every rider's progress for the phones' minimap, i: which one is this phone) */
+  else if (m.cast === 'pos' && H) { const d = m.list.map((x) => x[2] ?? 0), l = m.list.map((x) => x[3] ?? 1), k = m.list.map((x) => x[4] || 'fox'), j = m.list.map((x) => x[5] ?? 0); m.list.forEach(([id, p], i) => { if (P.has(id) && !P.get(id).fake) H.send(id, { type: 'pos', p, n: m.n, d, i, l, k, j }); }); }   /* (d: every rider's progress for the phones' minimap, i: which one is this phone) */
   else if (m.cast === 'done') { phase = 'done'; $('endBtn').hidden = true; $('againBtn').hidden = false; $('ctl').classList.add('show');
     if (H) for (const o of m.list) if (P.has(o.id) && !P.get(o.id).fake) H.send(o.id, { type: 'end', place: o.place, n: m.list.length, time: o.time, right: o.right, asked: o.asked, pts: o.pts, top: m.list.slice(0, 3).map((x) => x.name), list: m.list.map((x) => ({ id: x.id, name: x.name, rider: x.rider, helm: x.helm | 0, pts: x.pts, time: x.time })) }); }
 });
@@ -67,7 +69,7 @@ $('startBtn').onclick = () => {
   try { cast.focus(); } catch (e) { /* fine */ }
 };
 $('endBtn').onclick = () => { castPost({ cast: 'end' }); };
-$('againBtn').onclick = () => { phase = 'lobby'; castPost({ cast: 'again' }); if (H) H.sendAll({ type: 'again', packs: packIds });
+$('againBtn').onclick = () => { phase = 'lobby'; seed = newSeed(); castPost({ cast: 'again' }); castPost({ cast: 'seed', seed }); if (H) H.sendAll({ type: 'again', packs: packIds, seed });
   for (const [pid, p] of P) if (!p.online) P.delete(pid); document.body.classList.remove('racing'); $('lobby').hidden = false; $('ctl').hidden = true; renderList(); castPost(playersMsg()); };
 $('fullBtn').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* not here */ } };
 // (2026-12-04) the teacher's tab in the background: the broadcast keeps the standings and the finish going once a second; on the way back a short note
@@ -85,7 +87,7 @@ let mouseT = 0; addEventListener('pointermove', () => { document.body.classList.
         const old = P.get(pid); if (old) Object.assign(old, { name, rider: phase === 'lobby' ? rider : old.rider, online: true }); else P.set(pid, { pid, name, rider, online: true, n: joined++ });
         const me2 = P.get(pid); assignHelms(); me2.sentHelm = me2.helm;   /* (the join reply carries it) */
         renderList(); castPost(playersMsg()); castPost({ cast: 'back', id: pid });
-        return { phase, packs: packIds, n: [...P.values()].filter((p) => p.online).length, helm: me2.helm };
+        return { phase, packs: packIds, n: [...P.values()].filter((p) => p.online).length, helm: me2.helm, seed };
       },
       onMessage(pid, m) {
         if (m.type === 'st' && m.st && typeof m.st === 'object') {   /* (2026-12-04: phones send only what changed; the whole state every 3 s ("full")) */
