@@ -18,7 +18,7 @@ const R = new Map();   // id → rider
 const PH = { phase: 'grid', goW: 0, endW: 0, doneSent: false, resT: 0 };
 const COLS = ['#ffcf3a', '#ff6b8b', '#53d3ff', '#7ee06a', '#c38bff', '#ff9b3d', '#3df0c4', '#ff5f5f', '#9fb4ff', '#ffe066', '#f78fe0', '#6be1a7', '#ffb37a', '#7fd0ff', '#d8ff6a', '#ff8fb1', '#b5a3ff', '#5ee6e6', '#ffd29a', '#a6f08b'];
 const SLOTS = [-1.65, -0.55, 0.55, 1.65], MAXFULL = 4, MARK = 4;
-const HEADS = { fox: 'head-fox', rob: 'head-rob', bear: 'head-bear', hare: 'head-hare' };
+const HEADS = { fox: 'head-fox', rob: 'head-rob', bear: 'head-bear', hare: 'head-hare', cat: 'head-cat', raccoon: 'head-raccoon', otter: 'head-otter', panda: 'head-panda' };
 const KINDS = ['CHASE CAM', 'TRACKSIDE CAM', 'FRONT CAM', 'HELI CAM', 'ONBOARD CAM'];
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const now = () => performance.now();
