@@ -55,6 +55,9 @@ const JUMPS = [175, 330, 452, 612, 748].map(SH);            // the 5 tabletops (
 // (2026-12-02, Michal: "make there more unique jumps: wooden structures, over rock, mini rideable mountain") each jump its own kind; the riding
 // shape stays the tabletop (so the questions, the tricks and the wrong-answer hop work as before), only what it is made of and what is round it change
 const JKIND = ['mountain', 'kicker', 'rock', 'logs', 'bridge'], JNAMES = ['MINI MOUNTAIN', 'WOODEN KICKER', 'ROCK JUMP', 'LOG RAMP', 'THE BRIDGE'];
+// (2026-12-06, Michal: "when the player jumps, slow the character down, start the trick in slow motion, display a question ... if not answered in
+// time the character falls and respawns at the jump start") a jump's question: the slow-motion trick waits this long (real seconds) for the answer
+const JQ_SECS = 9, JQ_BACK = 22;   // (JQ_BACK: after a fall he starts again this many metres before the lip's foot)
 const MNT = { s: JUMPS[0] + 7, rs: 26, rd: 24, h: 4.4 };   // the mini mountain: a round hill the first jump sits on top of (ride up, launch near the summit, land down its back)
 const FORKS = FORKS0.map((f, i) => f + FEXT * i);  // the 6 forks (112 m each)
 // each fork's three paths, left to right: up and over a rocky hill, through a rock tunnel, through the mud. Any of them can be the right one
@@ -777,7 +780,8 @@ body.mtb.tabs .blabel.on.wrong{opacity:.4}body.mtb.tabs .blabel{position:relativ
 body.mtb .mtbPos{right:auto;left:calc(12px + var(--safe-l,0px));top:calc(64px + var(--safe-t,0px))}body.mtb .mtbToast{top:calc(170px + var(--safe-t,0px))}
 @media (min-aspect-ratio:1/1){body.mtb.tabs #labels{flex-direction:row;justify-content:center;gap:14px;bottom:calc(46px + var(--safe-b,0px))}body.mtb.tabs .blabel{width:min(27vw,320px)}#mtbMap{width:118px}}
 @media (prefers-reduced-motion:reduce){#mtbMap .me{animation:none}}`;
-function forkBar(on, u) { let b = document.getElementById('mtbBar'); if (!b) { b = document.createElement('div'); b.id = 'mtbBar'; b.innerHTML = '<b>FORK</b><span><i></i></span>'; document.body.appendChild(b); }
+function forkBar(on, u, label = 'FORK') { let b = document.getElementById('mtbBar'); if (!b) { b = document.createElement('div'); b.id = 'mtbBar'; b.innerHTML = '<b>FORK</b><span><i></i></span>'; document.body.appendChild(b); }
+  if (on) { const lb = b.querySelector('b'); if (lb.textContent !== label) lb.textContent = label; }   /* (the same bar for a jump's question: TRICK) */
   b.classList.toggle('on', !!on); if (on) { const i = b.querySelector('i'); i.style.width = `${Math.round(u * 100)}%`; i.style.background = u > 0.5 ? '#3faa55' : u > 0.25 ? '#f5a623' : '#e5483a'; } }
 const MAP_COL = { fox: '#ffcf3a', rob: '#ff5f5f', bear: '#7ac74f', hare: '#6fc3ff' }, MAP_PAL = ['#ff6b8b', '#53d3ff', '#7ee06a', '#c38bff', '#ff9b3d', '#3df0c4', '#ff5f5f', '#9fb4ff', '#f78fe0', '#d8ff6a'];
 // the minimap: the real trail from above (its bends drawn wider than life so they show), the start at the top, the finish flag at the bottom
@@ -1146,7 +1150,7 @@ export default {
     prog(95, 'Ready to ride!');
   },
   reset(E) { Object.assign(S, { phase: 'menu', time: 0, s: -14, v: 0, dropFx: false, reveal: null, revCut: false, air: false, vy: 0, lane: 1, crank: 0, sus: 0, susV: 0, cut: null, shotT: 0, zone: 0, fin: false, finT: 0, lean: 0, steer: 0,
-      pts: 0, qn: 0, right: 0, asking: false, qMode: null, holdAt: null, freezeAt: null, airFreeze: false, jumpPlan: null, trick: null, hop: false, dropOk: null, wob: 0, boostT: 0, slowT: 0, poseSoft: 0, glow: null, prevKind: 'main' });
+      pts: 0, qn: 0, right: 0, asking: false, qMode: null, holdAt: null, freezeAt: null, airFreeze: false, jumpPlan: null, trick: null, hop: false, dropOk: null, wob: 0, boostT: 0, slowT: 0, poseSoft: 0, glow: null, prevKind: 'main', crash: null, jqHold: false });
     S.plan = []; S.lodK = S.warmK || 0.45; S.cutsDone = new Set(); S.clock = 0;   /* (warmK: how much far detail the start view settled on behind the loading screen) */
     { const rng = mulb(raceSeed()); S.forkFlow = FORKS.map(() => Math.floor(rng() * 3));
       (S.racers || []).forEach((rc) => { const d = rc.def; rc.st = { s: -14, slot: d.slot, v: 0, lane: 1, off: 0, air: false, y: 0, vy: 0, fin: false, finT: 0, fork: -1, kind: 'main', wob: 0, trick: null, prevAhead: null, look: 0,
@@ -1168,7 +1172,7 @@ export default {
     S.warmK = S.lodK;
   },
   // the teacher's whiteboard (?cast=1): the broadcast (mtbcast.js) takes over the riders, the camera and the screen
-  async cast(E) { const m = await import('./mtbcast.js?v=8'); S.cast = m.default; await S.cast.start(E, S.castX); },
+  async cast(E) { const m = await import('./mtbcast.js?v=9'); S.cast = m.default; await S.cast.start(E, S.castX); },
   async run(E) {
     this.reset(E); S.phase = 'start'; E.snapCam();
     if (CLS) { try { window.parent.postMessage({ cls: 'ready' }, '*'); } catch (e) {} await E.until(() => S.clsGo); }   /* (the class race: every phone starts when the teacher presses START) */
@@ -1217,16 +1221,56 @@ export default {
   // a jump: the question on the run-in, in slow motion that waits (he holds just before the lip)
   // (2026-12-02, Michal: "make it ask you the question once you jump, not before") he takes off as usual; at the top of the flight he hangs there
   // (like the big drop) until the answer: right = a push up and a trick that grows with the streak; wrong = a flail and a wobbly landing
+  // (2026-12-06, Michal: "when the player jumps, slow the character down, start the trick in slow motion, display a question the player must
+  // answer; if answered correctly the trick completes and speed resumes, if not answered in time the character falls and respawns at the jump
+  // start") he takes off; the world goes into slow motion and the trick for his streak STARTS at once, slowly (about 60% of it by the landing),
+  // while the question is up with a TRICK bar for the time left (JQ_SECS). The slow motion is set every frame so the rest of the flight lasts
+  // exactly the time left. Right = the trick finishes at full speed (a little push up), speed resumes; wrong = he bails out of it (a wobbly
+  // landing, like before); no answer in time = he falls at the landing (TOO SLOW!), lies there a moment and starts again at the foot of the jump.
+  // The teacher's whiteboard gets jq (the slowed trick), ts (how slow) and cts (how fast his clip runs), so it shows the same slow trick.
   async askJump(E, i) {
     await E.until(() => S.air && S.flight === 'jump' && S.jumpI === i);
-    S.asking = true; S.qMode = { kind: 'jump', i }; S.airFreeze = true; this.endCut(E);
-    const r = await E.ask({ tabs: 1, onQ: showCard, who: `JUMP ${i + 1} · ${JNAMES[i]}`, num: `${++S.qn}/12`, note: 'Right word = a trick!', size: 0.78, slow: 0.15, anchors(out) { E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), out, 1.8, 1.3); fitBubbles(E, this, out); } });
-    this.feedback(E, r); if (!r.ok) await E.until(() => !document.body.classList.contains('asking'));   /* (a wrong answer: he hangs while the right word shows, then the bubbles are gone) */
-    S.airFreeze = false; S.asking = false; S.qMode = null; E.slow = 1; const bk = S.bike;
+    const bk = S.bike, idx = Math.min(TRICK_CLIPS.length - 1, Math.max(0, E.combo)), T0 = this.airtime(S.s, S.y, S.v, S.vy), cn = TRICK_CLIPS[idx];
+    S.asking = true; S.qMode = { kind: 'jump', i, t: 0, T: JQ_SECS }; S.jqHold = true; S.airFreeze = false; this.endCut(E); let late = false;
+    S.trick = { idx, t: 0, T: T0, slowDone: true, q: true };   // (the trick starts now, in the slow motion; slowDone: no extra slow-mo at its top)
+    { const a = bk.acts[cn], dur = a ? a.getClip().duration : 1.2; bk.play(cn, 0.12, cl(0.6 * dur / Math.max(0.5, T0), 0.25, 1.6)); }
+    forkBar(true, 1, 'TRICK'); const t0 = performance.now();
+    E.until(() => {
+      if (late || !S.qMode || S.qMode.kind !== 'jump' || S.qMode.i !== i) return true;
+      const left = JQ_SECS - (performance.now() - t0) / 1000; S.qMode.t = JQ_SECS - left;
+      if (!document.body.classList.contains('asking') || document.querySelector('.blabel.off')) return false;   /* (answered: the bar stays where it stopped) */
+      forkBar(true, cl(left / JQ_SECS, 0, 1), 'TRICK');
+      E.slow = cl(this.airtime(S.s, S.y, S.v, S.vy) / Math.max(0.25, left), 0.015, 0.6);   // (what is left of the flight spread over the time left)
+      if (left <= 0) { late = true; E.cancelAsk(); return true; } return false; });
+    const r = await E.ask({ tabs: 1, onQ: showCard, who: `JUMP ${i + 1} · ${JNAMES[i]}`, num: `${++S.qn}/12`, note: 'Right word = finish the trick!', size: 0.78, slow: cl(T0 / JQ_SECS, 0.015, 0.6), anchors(out) { E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), out, 1.8, 1.3); fitBubbles(E, this, out); } });
+    if (late) { forkBar(false, 0); S.jqHold = false; S.asking = false; S.qMode = null; E.slow = 1; return this.jumpFall(E, i); }
+    this.feedback(E, r);
+    if (!r.ok) await E.until(() => !document.body.classList.contains('asking'));   /* (a wrong answer: the right word shows while he drifts on, then it is gone) */
+    forkBar(false, 0); S.jqHold = false; S.asking = false; S.qMode = null; E.slow = 1;
     if (!S.air) return;   /* (landed already: nothing more to do) */
-    if (r.ok) { const idx = Math.min(TRICKS.length - 1, Math.max(0, E.combo - 1)); S.vy = Math.max(S.vy, 0) + 2.4; S.trick = { idx, t: 0, T: this.airtime(S.s, S.y, S.v, S.vy), slowDone: false };
-      { const cn = TRICK_CLIPS[idx], a = bk.acts[cn], dur = a ? a.getClip().duration : 1.2; bk.play(cn, 0.12, cl(dur / Math.max(0.5, S.trick.T + 0.15), 0.7, 1.6)); } E.pop(`${TRICKS[idx]}!`, S.bike.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)), 'perfect'); }
-    else { S.hop = true; S.v *= 0.85; bk.play('bush_land', 0.12); }
+    if (r.ok) {   // the rest of the trick at full speed: a push up so there is air for it, the clip's rest spread over the new flight
+      S.vy = Math.max(S.vy, 0) + 1.8; const T = this.airtime(S.s, S.y, S.v, S.vy), a = bk.acts[cn];
+      if (S.trick) { S.trick.T = S.trick.t + T; }
+      if (a && bk.cur === cn) { const dur = a.getClip().duration; a.timeScale = cl((dur - a.time) / Math.max(0.35, T - 0.05), 0.6, 3.2); } else bk.play(cn, 0.1, 1.2);
+      E.pop(`${TRICKS[idx]}!`, S.bike.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)), 'perfect');
+    } else { S.trick = null; S.hop = true; S.v *= 0.85; bk.play('bush_land', 0.12); }
+  },
+  // no answer in time: he comes down off the trick and falls at the landing; after a moment on the ground he starts again before the jump
+  async jumpFall(E, i) {
+    const bk = S.bike, at3 = bk.root.position.clone().add(new THREE.Vector3(0, 2.4, 0));
+    E.combo = 0; E.pop('TOO SLOW!', at3, 'bad'); try { navigator.vibrate && navigator.vibrate([60, 40, 120]); } catch (e) {}
+    S.trick = null; S.hop = false; S.crash = { i, t: 0, ground: false, roll: 0, side: Math.random() < 0.5 ? -1 : 1 }; bk.play('bush_land', 0.08);
+    await E.until(() => !S.crash);
+  },
+  // the fall, every frame: in the air he drops; on the ground the bike tips onto its side and slides to a stop; then he is back at the jump's foot
+  crashTick(E, dt, rdt) {
+    const C = S.crash; if (!C) return; C.t += rdt;
+    if (!C.ground) return;
+    C.gt = (C.gt || 0) + rdt; C.roll += (C.side * 1.32 - C.roll) * (1 - Math.exp(-7 * rdt)); S.lean = C.roll;
+    if (C.gt > 1.6) {   // back to the foot of the jump, rolling
+      const s = JUMPS[C.i] - JQ_BACK; Object.assign(S, { s, v: 6.5, air: false, vy: 0, y: this.rideY(s), lean: 0, wob: 0, sus: 0, susV: 0, trick: null, hop: false, flight: null, crash: null });
+      S.bike.play('pedal', 0.2); E.snapCam(); E.pop('TRY AGAIN!', S.bike.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)), 'good');
+    }
   },
   // the big drop: the question in the air, frozen at the top until answered
   async askDrop(E) {
@@ -1274,6 +1318,7 @@ export default {
       if (S.boostT > 0 && !slowL) vt += 4;
       if (forkQ) vt = Math.min(vt, 9);
       if (S.phase === 'done') vt = S.s > STOP - 4 ? 0 : Math.max(0, (STOP - S.s) * 0.5);
+      if (S.crash) { vt = 0; if (S.crash.ground) S.v *= Math.exp(-3.2 * dt); }   /* (a fall: he slides to a stop) */
       if (!S.air) S.v += (vt - S.v) * (1 - Math.exp(-(vt < S.v ? (S.s < 90 && !forkQ && S.phase === 'ride' ? 0.4 : 1.1) : onDrop ? 1.9 : S.boostT > 0 ? 2.2 : 0.7) * dt));   /* (the speed from the drop lasts into the first bends) */
       const frozen = (S.freezeAt != null && S.s >= S.freezeAt) || (S.air && S.airFreeze && S.vy <= 0);   // (a jump's run-in and the drop's top: held until the answer)
       // advance along the spine: the line is longer than the spine where it wiggles
@@ -1292,18 +1337,21 @@ export default {
         else S.y = gy;
       }
       if (S.air && !frozen) { S.vy -= 9.8 * dt; S.y += S.vy * dt; if (S.trick) { S.trick.t += dt; if (!S.trick.slowDone && S.vy <= 0) { S.trick.slowDone = true; E.slow = 0.3; S.slowT = 0.45; } }
+        if (S.jqHold && S.vy < 0 && S.y < gy + 0.3) { S.y = gy + 0.3; S.vy = Math.max(S.vy, -0.2); }   /* (a jump's question still up: he never lands before the time is out) */
         if (S.y <= gy && S.vy < 0) { S.air = false; const hit = Math.min(1, -S.vy / 8); snd('thump', 0.25 + 0.6 * hit); S.susV -= 2.2 * hit; S.land = 0.5; S.y = gy; E.shake(0.12 + 0.25 * hit); const p = bk.root.position, at = new THREE.Vector3(p.x, gy + 0.05, p.z);
           if (S.dust) for (let k = 0; k < 2; k++) S.dust.emit(at, 14, 0, 1.4, 0, 2.4, 0.16);
+          if (S.crash) { S.crash.ground = true; S.trick = null; S.hop = false; S.flight = null; E.shake(0.45); snd('thump', 0.9); if (S.dust) for (let k = 0; k < 4; k++) S.dust.emit(at, 16, 0, 2.6, 0, 3.0, 0.18); }   /* (no answer in time: the fall) */
+          else {
           if (S.trick) { S.poseSoft = 0.35; S.trick = null; } if (!S.hop) bk.play('land', 0.12);
           if (S.hop) { S.hop = false; S.wob = 1.5; for (let k = 0; k < 3; k++) S.dust.emit(at, 12, 0, 2.4, 0, 2.6, 0.13); E.pop('WOBBLE!', p.clone().add(new THREE.Vector3(0, 2.2, 0)), 'bad'); }
           if (S.flight === 'drop') { if (S.dropOk) { E.shake(0.65); for (let k = 0; k < 5; k++) S.dust.emit(at, 16, 0, 2.2, 0, 3.4, 0.2); E.pop('STOMPED IT!', p.clone().add(new THREE.Vector3(0, 2.4, 0)), 'perfect'); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) {} }
-            else { S.wob = 1.8; S.v *= 0.6; E.pop('ROLL-OUT', p.clone().add(new THREE.Vector3(0, 2.4, 0)), 'good'); } S.flight = null; } } }
+            else { S.wob = 1.8; S.v *= 0.6; E.pop('ROLL-OUT', p.clone().add(new THREE.Vector3(0, 2.4, 0)), 'good'); } S.flight = null; } } } }
       // the finish line
       if (!S.fin && S.s >= FIN) { S.fin = true; S.finT = S.time; S.phase = 'done'; }
       // zones: a small call-out as he rides into each one
       const z = zoneAt(S.s); if (z !== S.zone && S.phase === 'ride') { S.zone = z; E.banner(ZONES[z].short, '', 1500); }
       // the cranks: pedalling when it is flat or he is slow; coasting with level pedals when it is steep or in the air
-      const pedal = !S.air && (grade < 0.085 || S.v < vt - 0.6) && S.v > 0.3; grade0 = grade; S.pedalOn = pedal;
+      const pedal = !S.air && !S.crash && (grade < 0.085 || S.v < vt - 0.6) && S.v > 0.3; grade0 = grade; S.pedalOn = pedal;
       if (pedal) S.crank += (S.v / bk.wr) / 2.4 * dt; else { const tgt = Math.round(S.crank / Math.PI) * Math.PI; S.crank += (tgt - S.crank) * (1 - Math.exp(-5 * dt)); }
       // the rock garden rattles him; the mud throws up brown spray
       if (!S.air && slowL && path === 'hill') { S.susV += (Math.random() - 0.5) * 18 * dt * S.v; if (Math.random() < dt * 6) S.dust.emit(bk.root.position.clone().setY(gy + 0.1), 3, 0, 1, 0, 1.2, 0.1); }
@@ -1318,6 +1366,7 @@ export default {
     // lean into the berms, the bars turned a little into the turn
     { const h0 = this.headAt(S.s - 1), h1 = this.headAt(S.s + 1); let dh = h1 - h0; if (dh > Math.PI) dh -= 2 * Math.PI; if (dh < -Math.PI) dh += 2 * Math.PI; const k = dh / 2;
       const want = S.air ? 0 : -cl(Math.atan(S.v * S.v * k / 9.8), -0.42, 0.42); S.lean += (want - S.lean) * (1 - Math.exp(-6 * dt)); S.steer += (cl(k * bk.wb * 2.2, -0.3, 0.3) - S.steer) * (1 - Math.exp(-8 * dt)); }
+    this.crashTick(E, dt, rdt);
     S.hintS = S.s; if (S.phase !== 'podium') this.place(E, rdt);
     bk.spin(S.v, dt);
     this.riderAnim(E, dt, grade0); bk.mixer.update(dt); this.raceTick(E, dt, rdt);
@@ -1327,7 +1376,10 @@ export default {
     this.lod(E); animalLife(E, t, dt); lifeTick(E, t, rdt); spotCheck(E, rdt); if (S.look) S.look.t -= rdt;
     E.hud(String(S.pts), S.phase === 'menu' || S.phase === 'start' ? 'MOUNTAIN BIKE' : `${ZONES[zoneAt(S.s)].name} · ${E.fmtTime(S.phase === 'done' ? S.finT : S.time)}`);
     E.progress(cl((S.s + 2) / (FIN + 2), 0, 1));
-    if (S.phase === 'ride' || S.phase === 'done') E.send({ p: cl(S.s / FIN, 0, 1), v: `${S.pts}`, s: S.s, vv: S.v, lane: S.lane, air: S.air, y: S.y, clip: bk.cur, fin: S.fin, finT: S.finT, t: S.time, ask: S.asking, right: E.right, pts: S.pts, vy: S.vy, asked: E.asked, streak: E.combo, kind: S.laneKind, rider: MY_RIDER });
+    if (S.phase === 'ride' || S.phase === 'done') { const jq = !!(S.qMode && S.qMode.kind === 'jump'), ca = bk.acts[bk.cur];
+      E.send({ p: cl(S.s / FIN, 0, 1), v: `${S.pts}`, s: S.s, vv: S.v, lane: S.lane, air: S.air, y: S.y, clip: bk.cur, fin: S.fin, finT: S.finT, t: S.time, ask: S.asking, right: E.right, pts: S.pts, vy: S.vy, asked: E.asked, streak: E.combo, kind: S.laneKind, rider: MY_RIDER,
+        // (the jump's slow-motion trick for the whiteboard: jq while the question is up, ts how slow the world is, cts how fast his clip really runs; crash/roll: a fall)
+        jq: jq ? 1 : 0, ts: +E.timeScale.toFixed(3), cts: S.trick && ca ? +(ca.timeScale * E.timeScale).toFixed(3) : undefined, crash: S.crash ? 1 : 0, roll: S.crash ? +S.lean.toFixed(2) : undefined }); }
     this.camera(E, rdt);
   },
   // the rider's clip: one-shots (take-off, tricks, landings, wobbles, spotting, the cheer) play out; otherwise the riding state, with hysteresis and a
@@ -1336,6 +1388,7 @@ export default {
     const R2 = S.bike; R2.curT += dt;
     if (S.phase === 'podium') return;
     if (S.phase === 'menu' || S.phase === 'start') { if (R2.cur !== 'idle_start') R2.play('idle_start', 0.3); return; }
+    if (S.crash) return;   /* (a fall: the bail clip holds) */
     if (S.fin && S.v < 2) { if (R2.cur !== 'cheer') R2.play('cheer', 0.3); return; }
     if (S.air || R2.busy()) return;
     const inRoll = inRollers(S.s), lean = Math.abs(S.lean), cur = R2.cur;
@@ -1415,7 +1468,7 @@ export default {
     const st = rc.st, R2 = rc.R, w = { x: 0, z: 0 }, w2 = { x: 0, z: 0 }; this.lineFor(st, st.s, w); this.lineFor(st, st.s + 0.6, w2); const yaw = Math.atan2(w2.x - w.x, w2.z - w.z);
     const yf = this.rideYFor(st, st.s + R2.wb / 2), yb = this.rideYFor(st, st.s - R2.wb / 2), pitch = st.air ? Math.atan2(st.vy, Math.max(4, st.v)) * 0.8 : Math.atan2(yf - yb, R2.wb);
     const h0 = this.headFor(st, st.s - 1), h1 = this.headFor(st, st.s + 1); let dh = h1 - h0; if (dh > Math.PI) dh -= 2 * Math.PI; if (dh < -Math.PI) dh += 2 * Math.PI;
-    const lean = st.air ? 0 : -cl(Math.atan(st.v * st.v * dh / 2 / 9.8), -0.42, 0.42); st.lean = (st.lean || 0) + (lean - (st.lean || 0)) * 0.15;
+    const lean = st.roll != null ? st.roll : st.air ? 0 : -cl(Math.atan(st.v * st.v * dh / 2 / 9.8), -0.42, 0.42); st.lean = (st.lean || 0) + (lean - (st.lean || 0)) * 0.15;   /* (roll: a phone's fall, the bike on its side) */
     R2.root.position.set(w.x, st.air ? st.y : (yf + yb) / 2, w.z); R2.root.rotation.set(-pitch, yaw, st.lean + (st.wob > 0 ? 0.14 * Math.sin(S.uT.value * 12) * Math.min(1, st.wob) : 0), 'YXZ'); R2.spin(rc.friend ? st.v * 0.9 : (S.asking ? 0 : st.v), 1 / 60); R2.steer(cl(dh / 2 * R2.wb * 2.2, -0.17, 0.17));
   },
   headFor(st, s) { const a = { x: 0, z: 0 }, b = { x: 0, z: 0 }; this.lineFor(st, s - 0.3, a); this.lineFor(st, s + 0.3, b); return Math.atan2(b.x - a.x, b.z - a.z); },

@@ -536,7 +536,7 @@ E.ask = (opts = {}) => new Promise((resolve) => {
   E.slow = opts.slow ?? 0.06; if (opts.onQ) { try { opts.onQ(q); } catch (e) { console.warn(e); } }
   sfx.bubble && sfx.bubble();
   // (tests) the bot answers by itself: right, except every 4th question (?bot=1), or always wrong (?bot=wrong)
-  if (BOT) setTimeout(() => { if (ASK && ASK.q === q && !ASK.done) answer(BOT === 'wrong' ? (q.correct + 1) % q.words.length : (BOT === '1' && E.asked % 4 === 0) ? (q.correct + 1) % q.words.length : q.correct); }, 900 / SPEED);
+  if (BOT && BOT !== 'idle') setTimeout(() => {   /* (?bot=idle: a test phone that never answers: the jump's time runs out) */ if (ASK && ASK.q === q && !ASK.done) answer(BOT === 'wrong' ? (q.correct + 1) % q.words.length : (BOT === '1' && E.asked % 4 === 0) ? (q.correct + 1) % q.words.length : q.correct); }, 900 / SPEED);
 });
 // (2026-11-24) a question can be closed unanswered (Ski Jump: the ramp ends while it is up): it counts neither way
 window.MPBOT = { q: () => (ASK && !ASK.done ? { id: 's' + E.asked, correct: ASK.q.correct, n: ASK.q.words.length } : null), answer: (k) => answer(k) };   // (tests: the two-player bot)
@@ -725,7 +725,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 139, skijump: 18, sled: 3, biathlon: 3, paddling: 46, mtb: 36 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 139, skijump: 18, sled: 3, biathlon: 3, paddling: 46, mtb: 37 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};
