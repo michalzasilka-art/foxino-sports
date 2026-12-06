@@ -14,7 +14,8 @@ The bike has no text, letters or symbols.
 |---|---|
 | `build_bike.py` | builds the bike in Blender 5.2, live or headless. It reads `old-<rider>.json` and exports `bike-<rider>.glb`, then saves the .blend. |
 | `mtb-bike.blend` | the four built bikes, one collection per rider (`Bike_foxino`, `Bike_rob`, `Bike_bear`, `Bike_hare`). Objects are named `<node>.<rider>`. |
-| `swap.mjs` | **the swap tool**: `node swap.mjs <ride.glb> <bike.glb> <out.glb>` puts the bike into any ride file. |
+| `keepswap.mjs` | **the swap tool**: `node keepswap.mjs <ride.glb> <bike.glb> <out.glb>` puts the bike into any ride file and keeps every other byte (see below). `keepcheck.mjs A B` proves it. |
+| `swap.mjs` | the first swap: a full decode + gltfpack re-pack (re-encodes clips, makes sparse morphs dense). Kept for reference; the "What the swap does" list below describes it. |
 | `glbio.mjs` | GLB reader/writer and meshopt decoder (vendored `lib/meshopt_decoder.module.js`, MIT). `node glbio.mjs decode in.glb out.glb` writes a plain GLB for Blender. |
 | `points.mjs`, `measure.mjs` | the contact points of a ride file, in bike-local space. |
 | `contact.mjs` | qa_anim-style contact distances over every clip. `--cmp old.glb new.glb` gives the worst change. |
@@ -26,9 +27,47 @@ The bike has no text, letters or symbols.
 
 Tools: Blender 5.2, node, and gltfpack 1.3 from the npx cache (`GLTFPACK=` overrides it). No npm install is needed.
 
+## keepswap.mjs: the swap that keeps every rider byte (used for foxino-ride.glb on top of db4a717)
+Lane B's foxino-ride.glb (db4a717) has two new things:
+- 5 sparse face morphs (MouthClosed, MouthSmile, EyesClosed, EyeClosedL, EyeClosedR);
+- a 20th clip, "ready".
+
+A full gltfpack re-pack (`swap.mjs`) would cause two problems:
+- It re-encodes all clips: named nodes drift up to 0.9 mm.
+- It makes the sparse targets dense.
+
+There was also a bug: `glbio.mjs` read a sparse accessor with no bufferView as zeros, which silently emptied the morphs. That is fixed; sparse is now read.
+
+`keepswap.mjs` instead:
+- packs only the bike with gltfpack;
+- copies the bike's compressed bufferViews and accessors into the ride file;
+- points each part's mesh at them, and sets the unnamed mesh node's dequantisation T,S;
+- drops whatever nothing uses;
+- repacks the BIN view by view, copying each view's bytes verbatim.
+
+`keepcheck.mjs A B` proves it, byte for byte. It compares every clip, the body mesh (attributes, indices, sparse morph targets, target names), the skin, every named node's TRS and the body pictures.
+
+One cost: the old bike's vertices sit inside the vertex views it shares with the body, so about 30 KB of unused bytes stay in the file.
+
+Results for foxino-ride.glb, new vs db4a717:
+- **File size:** 1,675,144 → 1,700,512 bytes.
+- **keepcheck:** ok.
+  - 20 of 20 clips byte-identical.
+  - The 5 morph names are the same, and all 10 target accessors (position + normal) are still sparse, with identical bytes.
+  - Body, skin and the 77 named nodes are identical.
+- **semcmp:** max node diff 0; posed body vertices 0 mm.
+- **three.js:** the morph deltas load identically (725 / 890 / 370 / 185 / 185 vertices).
+- **contact.mjs, worst over 20 clips incl. ready:**
+  - hands +2.5 (look_back, trick_360);
+  - feet -1.3 (trick_superman);
+  - seat -2.0 (trick_tabletop).
+- **Preview:** `blender/previews/mtb-bike/rider-foxino-ready-pedal.jpg`.
+
+rob, bear and hare-ride.glb (5cf2270) were made with `swap.mjs`, before they had sparse morphs. Lane C has since injected a "ready" clip into them, on top of this bike.
+
 ## Re-running on a new foxino-ride.glb (face morphs and new clips from the other lane)
 ```
-bash blender/mtb-bike/run.sh <workdir> foxino     # measures the file in the repo, builds, QA, swaps, checks
+bash blender/mtb-bike/run.sh <workdir> foxino     # measures the file in the repo, builds, QA, keepswap, keepcheck, semcmp, contacts
 cp <workdir>/foxino-ride.glb sports/snow/models/mtb/foxino-ride.glb
 ```
 

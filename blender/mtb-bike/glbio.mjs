@@ -56,12 +56,17 @@ async function viewBytes(json, bin) {
 // one accessor as a tight typed array (raw component values)
 function readAccessor(json, views, i) {
   const a = json.accessors[i], C = CT[a.componentType], n = NC[a.type], cs = C.BYTES_PER_ELEMENT, arr = new C(a.count * n);
-  if (a.bufferView == null) return { array: arr, comps: n };
-  const bv = json.bufferViews[a.bufferView], bytes = views[a.bufferView], stride = bv.byteStride || n * cs;
-  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), base = a.byteOffset || 0;
-  const get = { 5120: 'getInt8', 5121: 'getUint8', 5122: 'getInt16', 5123: 'getUint16', 5125: 'getUint32', 5126: 'getFloat32' }[a.componentType];
-  for (let e = 0; e < a.count; e++) for (let c = 0; c < n; c++) arr[e * n + c] = dv[get](base + e * stride + c * cs, true);
-  if (a.sparse) throw new Error('sparse accessors not handled');
+  const GET = { 5120: 'getInt8', 5121: 'getUint8', 5122: 'getInt16', 5123: 'getUint16', 5125: 'getUint32', 5126: 'getFloat32' };
+  const dvOf = (vi) => { const b = views[vi]; return new DataView(b.buffer, b.byteOffset, b.byteLength); };
+  if (a.bufferView != null) {
+    const bv = json.bufferViews[a.bufferView], stride = bv.byteStride || n * cs, dv = dvOf(a.bufferView), base = a.byteOffset || 0, get = GET[a.componentType];
+    for (let e = 0; e < a.count; e++) for (let c = 0; c < n; c++) arr[e * n + c] = dv[get](base + e * stride + c * cs, true);
+  }
+  if (a.sparse) { // sparse: the listed elements replace the base (zeros when there is no bufferView), e.g. face morph targets
+    const s = a.sparse, di = dvOf(s.indices.bufferView), dv = dvOf(s.values.bufferView), io = s.indices.byteOffset || 0, vo = s.values.byteOffset || 0;
+    const ic = CT[s.indices.componentType].BYTES_PER_ELEMENT, gi = GET[s.indices.componentType], get = GET[a.componentType];
+    for (let k = 0; k < s.count; k++) { const e = di[gi](io + k * ic, true); for (let c = 0; c < n; c++) arr[e * n + c] = dv[get](vo + (k * n + c) * cs, true); }
+  }
   return { array: arr, comps: n };
 }
 

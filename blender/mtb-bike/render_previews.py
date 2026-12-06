@@ -1,10 +1,10 @@
 # render_previews.py - preview sheets for the MTB bike (headless, EEVEE).
 #   blender -b --factory-startup -P render_previews.py -- --out DIR --bikes mtb-bike.blend --tmp TMPDIR
-#        [--new foxino=a.glb,rob=b.glb,...] [--old foxino=a.glb,...] [--size 512]
+#        [--new foxino=a.glb,rob=b.glb,...] [--old foxino=a.glb,...] [--size 512] [--clips pedal:0.25,stand:0.5,air:0.5] [--tag NAME]
 # The ride GLBs given must be plain (decoded with glbio.mjs: Blender cannot read meshopt).
 # Sheets written to DIR:
 #   bike-views-<frame colour>.jpg : side, 3/4 front, 3/4 back, chase camera (behind and above) of the bike alone
-#   rider-<rider>.jpg             : the rider on the new bike in the pedal, stand and air clips
+#   rider-<rider>[-<tag>].jpg     : the rider on the new bike in the --clips clips (default pedal, stand, air), side + chase
 #   old-vs-new.jpg                : every rider in the stand clip, old bike (left) and new bike (right)
 import bpy, sys, os, math
 import numpy as np
@@ -18,6 +18,8 @@ SIZE = int(arg('--size', '512'))
 def pairs(s):
     return dict(x.split('=', 1) for x in s.split(',')) if s else {}
 NEW, OLD = pairs(arg('--new')), pairs(arg('--old'))
+CLIPS = [(c, float(t)) for c, t in (x.split(':') for x in arg('--clips', 'pedal:0.25,stand:0.5,air:0.5').split(','))]
+TAG = arg('--tag')
 os.makedirs(OUT, exist_ok=True); os.makedirs(TMP, exist_ok=True)
 
 sc = bpy.context.scene
@@ -143,12 +145,12 @@ def bounds(objs):
 
 for rider, path in NEW.items():
     objs, acts = import_ride(path); shots = []
-    for clip, t in (('pedal', 0.25), ('stand', 0.5), ('air', 0.5)):
+    for clip, t in CLIPS:
         pose(objs, acts, clip, t)
         lo, hi = bounds(objs); c = (lo + hi) / 2; add_ground(0.0)
         shots.append(shoot(os.path.join(TMP, 'r_%s_side.png' % clip), (c.x - 2.0, c.y - 0.2, c.z + 0.2), c, 55))
         shots.append(shoot(os.path.join(TMP, 'r_%s_chase.png' % clip), (c.x + 0.3, c.y + 2.6, c.z + 1.3), c, 50))
-    sheet(shots, 2, os.path.join(OUT, 'rider-%s.jpg' % rider))
+    sheet(shots, 2, os.path.join(OUT, 'rider-%s%s.jpg' % (rider, '-' + TAG if TAG else '')))
     remove(objs)
 
 if OLD:
