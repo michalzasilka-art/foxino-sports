@@ -1,0 +1,154 @@
+air@0 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+air@0 closed all-inside VIS total inside-hit rays 12625 views with hits 244
+air@0 smile VIS_RED VIS total inside-hit rays 3 views with hits 3
+EYEVIS air@0 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 25, "worst_view": [10, [-45, 45]]}, "R": {"rays_on_eye": 133, "worst_view": [27, [-45, -45]]}}
+EYEVIS air@0 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 25, "worst_view": [10, [-45, 45]]}, "R": {"rays_on_eye": 199861, "worst_view": [4369, [0, -15]]}}
+EYEVIS air@0 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 205005, "worst_view": [4326, [0, 0]]}, "R": {"rays_on_eye": 133, "worst_view": [27, [-45, -45]]}}
+EYEVIS air@0 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165417, "worst_view": [3385, [0, 0]]}, "R": {"rays_on_eye": 160325, "worst_view": [3391, [0, -15]]}}
+air@15 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+air@15 closed all-inside VIS total inside-hit rays 12625 views with hits 244
+air@15 smile VIS_RED VIS total inside-hit rays 3 views with hits 3
+EYEVIS air@15 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 25, "worst_view": [10, [-45, 45]]}, "R": {"rays_on_eye": 133, "worst_view": [27, [-45, -45]]}}
+EYEVIS air@15 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 25, "worst_view": [10, [-45, 45]]}, "R": {"rays_on_eye": 199861, "worst_view": [4369, [0, -15]]}}
+EYEVIS air@15 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 205005, "worst_view": [4326, [0, 0]]}, "R": {"rays_on_eye": 133, "worst_view": [27, [-45, -45]]}}
+EYEVIS air@15 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165417, "worst_view": [3385, [0, 0]]}, "R": {"rays_on_eye": 160325, "worst_view": [3391, [0, -15]]}}
+air@30 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+air@30 closed all-inside VIS total inside-hit rays 12625 views with hits 244
+air@30 smile VIS_RED VIS total inside-hit rays 3 views with hits 3
+EYEVIS air@30 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 25, "worst_view": [10, [-45, 45]]}, "R": {"rays_on_eye": 133, "worst_view": [27, [-45, -45]]}}
+EYEVIS air@30 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 25, "worst_view": [10, [-45, 45]]}, "R": {"rays_on_eye": 199861, "worst_view": [4369, [0, -15]]}}
+EYEVIS air@30 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 205005, "worst_view": [4326, [0, 0]]}, "R": {"rays_on_eye": 133, "worst_view": [27, [-45, -45]]}}
+EYEVIS air@30 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165417, "worst_view": [3385, [0, 0]]}, "R": {"rays_on_eye": 160325, "worst_view": [3391, [0, -15]]}}
+cheer@0 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+cheer@0 closed all-inside VIS total inside-hit rays 12112 views with hits 242
+cheer@0 smile VIS_RED VIS total inside-hit rays 2 views with hits 2
+EYEVIS cheer@0 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 22, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 132, "worst_view": [24, [-45, -45]]}}
+EYEVIS cheer@0 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 22, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 199762, "worst_view": [4367, [0, -15]]}}
+EYEVIS cheer@0 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 205075, "worst_view": [4328, [0, 0]]}, "R": {"rays_on_eye": 132, "worst_view": [24, [-45, -45]]}}
+EYEVIS cheer@0 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165413, "worst_view": [3386, [0, 0]]}, "R": {"rays_on_eye": 160368, "worst_view": [3387, [0, -15]]}}
+cheer@22 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+cheer@22 closed all-inside VIS total inside-hit rays 12542 views with hits 242
+cheer@22 smile VIS_RED VIS total inside-hit rays 0 views with hits 0
+EYEVIS cheer@22 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 19, "worst_view": [8, [-45, 45]]}, "R": {"rays_on_eye": 121, "worst_view": [29, [-45, -45]]}}
+EYEVIS cheer@22 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 19, "worst_view": [8, [-45, 45]]}, "R": {"rays_on_eye": 199334, "worst_view": [4345, [0, -15]]}}
+EYEVIS cheer@22 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 204947, "worst_view": [4328, [0, 0]]}, "R": {"rays_on_eye": 121, "worst_view": [29, [-45, -45]]}}
+EYEVIS cheer@22 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165514, "worst_view": [3380, [0, 0]]}, "R": {"rays_on_eye": 159971, "worst_view": [3366, [0, -15]]}}
+cheer@45 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+cheer@45 closed all-inside VIS total inside-hit rays 12542 views with hits 242
+cheer@45 smile VIS_RED VIS total inside-hit rays 0 views with hits 0
+EYEVIS cheer@45 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 19, "worst_view": [8, [-45, 45]]}, "R": {"rays_on_eye": 121, "worst_view": [29, [-45, -45]]}}
+EYEVIS cheer@45 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 19, "worst_view": [8, [-45, 45]]}, "R": {"rays_on_eye": 199334, "worst_view": [4345, [0, -15]]}}
+EYEVIS cheer@45 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 204947, "worst_view": [4328, [0, 0]]}, "R": {"rays_on_eye": 121, "worst_view": [29, [-45, -45]]}}
+EYEVIS cheer@45 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165514, "worst_view": [3380, [0, 0]]}, "R": {"rays_on_eye": 159971, "worst_view": [3366, [0, -15]]}}
+pedal@0 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+pedal@0 closed all-inside VIS total inside-hit rays 12156 views with hits 242
+pedal@0 smile VIS_RED VIS total inside-hit rays 1 views with hits 1
+EYEVIS pedal@0 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 21, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 133, "worst_view": [27, [-45, -45]]}}
+EYEVIS pedal@0 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 21, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 199728, "worst_view": [4353, [0, -15]]}}
+EYEVIS pedal@0 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 205114, "worst_view": [4340, [0, 0]]}, "R": {"rays_on_eye": 133, "worst_view": [27, [-45, -45]]}}
+EYEVIS pedal@0 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165544, "worst_view": [3399, [0, 0]]}, "R": {"rays_on_eye": 160305, "worst_view": [3371, [0, -15]]}}
+pedal@12 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+pedal@12 closed all-inside VIS total inside-hit rays 12156 views with hits 242
+pedal@12 smile VIS_RED VIS total inside-hit rays 1 views with hits 1
+EYEVIS pedal@12 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 21, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 133, "worst_view": [27, [-45, -45]]}}
+EYEVIS pedal@12 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 21, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 199728, "worst_view": [4353, [0, -15]]}}
+EYEVIS pedal@12 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 205114, "worst_view": [4340, [0, 0]]}, "R": {"rays_on_eye": 133, "worst_view": [27, [-45, -45]]}}
+EYEVIS pedal@12 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165544, "worst_view": [3399, [0, 0]]}, "R": {"rays_on_eye": 160305, "worst_view": [3371, [0, -15]]}}
+pedal@24 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+pedal@24 closed all-inside VIS total inside-hit rays 12156 views with hits 242
+pedal@24 smile VIS_RED VIS total inside-hit rays 1 views with hits 1
+EYEVIS pedal@24 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 21, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 133, "worst_view": [27, [-45, -45]]}}
+EYEVIS pedal@24 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 21, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 199728, "worst_view": [4353, [0, -15]]}}
+EYEVIS pedal@24 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 205114, "worst_view": [4340, [0, 0]]}, "R": {"rays_on_eye": 133, "worst_view": [27, [-45, -45]]}}
+EYEVIS pedal@24 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165544, "worst_view": [3399, [0, 0]]}, "R": {"rays_on_eye": 160305, "worst_view": [3371, [0, -15]]}}
+ready@0 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+ready@0 closed all-inside VIS total inside-hit rays 11825 views with hits 238
+ready@0 smile VIS_RED VIS total inside-hit rays 0 views with hits 0
+EYEVIS ready@0 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 58, "worst_view": [13, [-60, 30]]}, "R": {"rays_on_eye": 147, "worst_view": [35, [-45, -45]]}}
+EYEVIS ready@0 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 58, "worst_view": [13, [-60, 30]]}, "R": {"rays_on_eye": 196316, "worst_view": [4250, [0, -15]]}}
+EYEVIS ready@0 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 203340, "worst_view": [4263, [0, 0]]}, "R": {"rays_on_eye": 147, "worst_view": [35, [-45, -45]]}}
+EYEVIS ready@0 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 164955, "worst_view": [3365, [-15, 0]]}, "R": {"rays_on_eye": 157900, "worst_view": [3290, [0, -15]]}}
+ready@15 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+ready@15 closed all-inside VIS total inside-hit rays 11686 views with hits 239
+ready@15 smile VIS_RED VIS total inside-hit rays 0 views with hits 0
+EYEVIS ready@15 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 42, "worst_view": [9, [-60, 15]]}, "R": {"rays_on_eye": 155, "worst_view": [36, [-45, -45]]}}
+EYEVIS ready@15 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 42, "worst_view": [9, [-60, 15]]}, "R": {"rays_on_eye": 195292, "worst_view": [4237, [0, -15]]}}
+EYEVIS ready@15 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 202928, "worst_view": [4258, [0, 0]]}, "R": {"rays_on_eye": 155, "worst_view": [36, [-45, -45]]}}
+EYEVIS ready@15 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 164703, "worst_view": [3369, [-15, 0]]}, "R": {"rays_on_eye": 156996, "worst_view": [3278, [-15, -15]]}}
+ready@30 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+ready@30 closed all-inside VIS total inside-hit rays 11825 views with hits 238
+ready@30 smile VIS_RED VIS total inside-hit rays 0 views with hits 0
+EYEVIS ready@30 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 58, "worst_view": [13, [-60, 30]]}, "R": {"rays_on_eye": 147, "worst_view": [35, [-45, -45]]}}
+EYEVIS ready@30 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 58, "worst_view": [13, [-60, 30]]}, "R": {"rays_on_eye": 196316, "worst_view": [4250, [0, -15]]}}
+EYEVIS ready@30 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 203340, "worst_view": [4263, [0, 0]]}, "R": {"rays_on_eye": 147, "worst_view": [35, [-45, -45]]}}
+EYEVIS ready@30 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 164955, "worst_view": [3365, [-15, 0]]}, "R": {"rays_on_eye": 157900, "worst_view": [3290, [0, -15]]}}
+ready@45 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+ready@45 closed all-inside VIS total inside-hit rays 11989 views with hits 242
+ready@45 smile VIS_RED VIS total inside-hit rays 0 views with hits 0
+EYEVIS ready@45 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 47, "worst_view": [11, [-60, 30]]}, "R": {"rays_on_eye": 173, "worst_view": [37, [-45, -45]]}}
+EYEVIS ready@45 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 47, "worst_view": [11, [-60, 30]]}, "R": {"rays_on_eye": 196763, "worst_view": [4258, [0, -15]]}}
+EYEVIS ready@45 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 203502, "worst_view": [4279, [0, 0]]}, "R": {"rays_on_eye": 173, "worst_view": [37, [-45, -45]]}}
+EYEVIS ready@45 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165059, "worst_view": [3362, [-15, 0]]}, "R": {"rays_on_eye": 158204, "worst_view": [3293, [-15, -15]]}}
+stand@0 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+stand@0 closed all-inside VIS total inside-hit rays 12112 views with hits 242
+stand@0 smile VIS_RED VIS total inside-hit rays 2 views with hits 2
+EYEVIS stand@0 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 22, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 132, "worst_view": [24, [-45, -45]]}}
+EYEVIS stand@0 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 22, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 199762, "worst_view": [4367, [0, -15]]}}
+EYEVIS stand@0 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 205075, "worst_view": [4328, [0, 0]]}, "R": {"rays_on_eye": 132, "worst_view": [24, [-45, -45]]}}
+EYEVIS stand@0 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165413, "worst_view": [3386, [0, 0]]}, "R": {"rays_on_eye": 160368, "worst_view": [3387, [0, -15]]}}
+stand@30 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+stand@30 closed all-inside VIS total inside-hit rays 12112 views with hits 242
+stand@30 smile VIS_RED VIS total inside-hit rays 2 views with hits 2
+EYEVIS stand@30 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 22, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 132, "worst_view": [24, [-45, -45]]}}
+EYEVIS stand@30 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 22, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 199762, "worst_view": [4367, [0, -15]]}}
+EYEVIS stand@30 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 205075, "worst_view": [4328, [0, 0]]}, "R": {"rays_on_eye": 132, "worst_view": [24, [-45, -45]]}}
+EYEVIS stand@30 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165413, "worst_view": [3386, [0, 0]]}, "R": {"rays_on_eye": 160368, "worst_view": [3387, [0, -15]]}}
+stand@60 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+stand@60 closed all-inside VIS total inside-hit rays 12112 views with hits 242
+stand@60 smile VIS_RED VIS total inside-hit rays 2 views with hits 2
+EYEVIS stand@60 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 22, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 132, "worst_view": [24, [-45, -45]]}}
+EYEVIS stand@60 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 22, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 199762, "worst_view": [4367, [0, -15]]}}
+EYEVIS stand@60 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 205075, "worst_view": [4328, [0, 0]]}, "R": {"rays_on_eye": 132, "worst_view": [24, [-45, -45]]}}
+EYEVIS stand@60 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165413, "worst_view": [3386, [0, 0]]}, "R": {"rays_on_eye": 160368, "worst_view": [3387, [0, -15]]}}
+trick_superman@0 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+trick_superman@0 closed all-inside VIS total inside-hit rays 12087 views with hits 242
+trick_superman@0 smile VIS_RED VIS total inside-hit rays 2 views with hits 2
+EYEVIS trick_superman@0 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 22, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 132, "worst_view": [24, [-45, -45]]}}
+EYEVIS trick_superman@0 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 22, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 199762, "worst_view": [4367, [0, -15]]}}
+EYEVIS trick_superman@0 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 205075, "worst_view": [4328, [0, 0]]}, "R": {"rays_on_eye": 132, "worst_view": [24, [-45, -45]]}}
+EYEVIS trick_superman@0 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165413, "worst_view": [3386, [0, 0]]}, "R": {"rays_on_eye": 160368, "worst_view": [3387, [0, -15]]}}
+trick_superman@20 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+trick_superman@20 closed all-inside VIS total inside-hit rays 12436 views with hits 241
+trick_superman@20 smile VIS_RED VIS total inside-hit rays 0 views with hits 0
+EYEVIS trick_superman@20 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 62, "worst_view": [15, [-60, 30]]}, "R": {"rays_on_eye": 183, "worst_view": [41, [-45, -45]]}}
+EYEVIS trick_superman@20 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 62, "worst_view": [15, [-60, 30]]}, "R": {"rays_on_eye": 195661, "worst_view": [4208, [0, -15]]}}
+EYEVIS trick_superman@20 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 201799, "worst_view": [4236, [0, 0]]}, "R": {"rays_on_eye": 183, "worst_view": [41, [-45, -45]]}}
+EYEVIS trick_superman@20 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 163791, "worst_view": [3351, [-15, 0]]}, "R": {"rays_on_eye": 157456, "worst_view": [3263, [-15, 0]]}}
+trick_superman@40 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+trick_superman@40 closed all-inside VIS total inside-hit rays 12087 views with hits 242
+trick_superman@40 smile VIS_RED VIS total inside-hit rays 2 views with hits 2
+EYEVIS trick_superman@40 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 22, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 132, "worst_view": [24, [-45, -45]]}}
+EYEVIS trick_superman@40 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 22, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 199762, "worst_view": [4367, [0, -15]]}}
+EYEVIS trick_superman@40 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 205075, "worst_view": [4328, [0, 0]]}, "R": {"rays_on_eye": 132, "worst_view": [24, [-45, -45]]}}
+EYEVIS trick_superman@40 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165413, "worst_view": [3386, [0, 0]]}, "R": {"rays_on_eye": 160368, "worst_view": [3387, [0, -15]]}}
+tuck@0 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+tuck@0 closed all-inside VIS total inside-hit rays 12715 views with hits 242
+tuck@0 smile VIS_RED VIS total inside-hit rays 0 views with hits 0
+EYEVIS tuck@0 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 29, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 149, "worst_view": [32, [-45, -45]]}}
+EYEVIS tuck@0 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 29, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 199048, "worst_view": [4331, [0, -15]]}}
+EYEVIS tuck@0 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 204834, "worst_view": [4306, [0, 0]]}, "R": {"rays_on_eye": 149, "worst_view": [32, [-45, -45]]}}
+EYEVIS tuck@0 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165607, "worst_view": [3376, [-15, 0]]}, "R": {"rays_on_eye": 159938, "worst_view": [3351, [0, -15]]}}
+tuck@15 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+tuck@15 closed all-inside VIS total inside-hit rays 12715 views with hits 242
+tuck@15 smile VIS_RED VIS total inside-hit rays 0 views with hits 0
+EYEVIS tuck@15 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 29, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 149, "worst_view": [32, [-45, -45]]}}
+EYEVIS tuck@15 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 29, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 199048, "worst_view": [4331, [0, -15]]}}
+EYEVIS tuck@15 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 204834, "worst_view": [4306, [0, 0]]}, "R": {"rays_on_eye": 149, "worst_view": [32, [-45, -45]]}}
+EYEVIS tuck@15 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165607, "worst_view": [3376, [-15, 0]]}, "R": {"rays_on_eye": 159938, "worst_view": [3351, [0, -15]]}}
+tuck@30 closed VIS_RED VIS total inside-hit rays 0 views with hits 0
+tuck@30 closed all-inside VIS total inside-hit rays 12715 views with hits 242
+tuck@30 smile VIS_RED VIS total inside-hit rays 0 views with hits 0
+EYEVIS tuck@30 {'MouthClosed': 1.0, 'EyesClosed': 1.0} {"L": {"rays_on_eye": 29, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 149, "worst_view": [32, [-45, -45]]}}
+EYEVIS tuck@30 {'MouthClosed': 1.0, 'EyeClosedL': 1.0} {"L": {"rays_on_eye": 29, "worst_view": [9, [-45, 45]]}, "R": {"rays_on_eye": 199048, "worst_view": [4331, [0, -15]]}}
+EYEVIS tuck@30 {'MouthClosed': 1.0, 'EyeClosedR': 1.0} {"L": {"rays_on_eye": 204834, "worst_view": [4306, [0, 0]]}, "R": {"rays_on_eye": 149, "worst_view": [32, [-45, -45]]}}
+EYEVIS tuck@30 {'MouthClosed': 1.0, 'EyesClosed': 0.15} {"L": {"rays_on_eye": 165607, "worst_view": [3376, [-15, 0]]}, "R": {"rays_on_eye": 159938, "worst_view": [3351, [0, -15]]}}

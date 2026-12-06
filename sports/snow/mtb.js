@@ -60,6 +60,7 @@ const JUMPS = [175, 330, 452, 612, 748].map(SH);            // the 5 tabletops (
 const JKIND = ['mountain', 'kicker', 'rock', 'logs', 'bridge'], JNAMES = ['MINI MOUNTAIN', 'WOODEN KICKER', 'ROCK JUMP', 'LOG RAMP', 'THE BRIDGE'];
 // (2026-12-06, Michal: "when the player jumps, slow the character down, start the trick in slow motion, display a question ... if not answered in
 // time the character falls and respawns at the jump start") a jump's question: the slow-motion trick waits this long (real seconds) for the answer
+const preJump = (s) => JUMPS.some((j) => s > j - 13 && s < j + 5) || (s > DROP - 18 && s < DROP);   // (the last ~18 m before a lip (j + 5) or the big drop: the ready position)
 const JQ_SECS = 9, JQ_BACK = 22;   // (JQ_BACK: after a fall he starts again this many metres before the lip's foot)
 const MNT = { s: JUMPS[0] + 7, rs: 26, rd: 24, h: 4.4 };   // the mini mountain: a round hill the first jump sits on top of (ride up, launch near the summit, land down its back)
 const FORKS = FORKS0.map((f, i) => f + FEXT * i);  // the 6 forks (112 m each)
@@ -859,7 +860,7 @@ const ONCE = new Set(['takeoff', 'land', 'trick_tabletop', 'trick_nohander', 'tr
 const TRICK_CLIPS = ['trick_tabletop', 'trick_nohander', 'trick_superman', 'trick_360', 'trick_backflip', 'trick_superman'];   // (streak 6+: the superman with a spin in code)
 // each ride file is loaded once; every rider is a copy of it (its own bones, the same meshes and textures: 20 riders cost no more texture memory than 4)
 const GLB = new Map();
-function rideGLB(file) { if (!GLB.has(file)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(file, L.loadAsync(`models/mtb/${file}${MOB}.glb?v=1`).then((g) => { try { helmPrep(THREE, g.scene, SKIN_OF[file]); } catch (e) { console.warn('helmet', e); } return g; })); } return GLB.get(file); }
+function rideGLB(file) { if (!GLB.has(file)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(file, L.loadAsync(`models/mtb/${file}${MOB}.glb?v=2`).then((g) => { try { helmPrep(THREE, g.scene, SKIN_OF[file]); } catch (e) { console.warn('helmet', e); } return g; })); } return GLB.get(file); }
 function cloneSkinned(src) {
   const out = src.clone(true), from = new Map(), to = new Map();
   (function par(a, b) { from.set(b, a); to.set(a, b); for (let i = 0; i < a.children.length; i++) par(a.children[i], b.children[i]); })(src, out);
@@ -921,6 +922,12 @@ async function makeRider(E, file, { cast = true, lite = false, helm = 0 } = {}) 
     R.isLite = false; R.setLite = (on) => { if (on === R.isLite) return; R.isLite = on; for (const x of R.liteParts) { x.m.geometry = on ? x.lite : x.full; x.m.material = on ? x.liteMat : x.mat; } for (const w of R.wheelLod) if (w.g.children[1]) w.g.children[1].visible = !on; };   /* (the light rider's wheels: the tyre and the hub, no rim ring) */
     R.liteTris = R.liteParts.reduce((a, x) => a + x.lite.index.count / 3, 0); R.liteList = R.liteParts.map((x) => `${x.full.index.count / 3}>${x.lite.index.count / 3}`).join(' '); }
   R.skin = SKIN_OF[file]; if (helm) helmSet(R, R.skin, helm);
+  // (2026-12-06, Michal: "give him the same facial expressions as in snowboard") the face: the snowboard's rig (engine.js faceRig: mouth closed,
+  // a short smile for a right answer or a clean landing, the open grin only in the cheer, lids resting 15% closed with natural blinks, neutral on a
+  // fall). Only a ride file with face shape keys gets one (Foxino); it runs whenever the rider's clips run, so the phone, the whiteboard and the podium all show it.
+  R.face = E.faceRig ? E.faceRig(sc) : null;
+  if (R.face && R.face.ok) { const mu = mixer.update.bind(mixer); mixer.update = (dt) => { mu(dt); R.face.auto(R.cur); R.face.update(Math.min(0.1, dt)); return mixer; }; } else R.face = null;
+  R.smile = (secs) => { if (R.face) R.face.smile(secs); }; R.calm = () => { if (R.face) R.face.smileT = 0; };
   R.play('idle_start', 0); return R;
 }
 let _fq = null;
@@ -1228,7 +1235,7 @@ export default {
   // the points (the Snowboard's rule): 100 for a right word, + 50 for every right word before it in a row (up to 9), + up to 40 for a quick answer
   score(E, r) { if (!r.ok || r.skipped) return 0; const streak = Math.min(9, Math.max(0, E.combo - 1)), fast = Math.round(40 * Math.max(0, 1 - (r.secs || 12) / 12)), pts = 100 + 50 * streak + fast;
     S.pts += pts; S.right++; const hb = document.getElementById('hudBig'); if (hb) { hb.classList.remove('bump'); void hb.offsetWidth; hb.classList.add('bump'); } return pts; },
-  feedback(E, r) { const at = S.bike.root.position.clone().add(new THREE.Vector3(0, 1.7, 0)); if (r.skipped) return; E.juice(r, at); if (!r.ok) { try { navigator.vibrate && navigator.vibrate([40, 40, 60]); } catch (e) {} } this.score(E, r); E.send({ p: cl(S.s / FIN, 0, 1), v: `${S.pts}` }); },
+  feedback(E, r) { const at = S.bike.root.position.clone().add(new THREE.Vector3(0, 1.7, 0)); if (r.skipped) return; if (r.ok) S.bike.smile(1.2); else S.bike.calm(); E.juice(r, at); if (!r.ok) { try { navigator.vibrate && navigator.vibrate([40, 40, 60]); } catch (e) {} } this.score(E, r); E.send({ p: cl(S.s / FIN, 0, 1), v: `${S.pts}` }); },
   paintSign(sg, text) { const m = sg.board.material[4]; const old = m.map; m.map = signTex(text); m.emissive = m.emissive || new THREE.Color(); m.emissive.setHex(0x000000); m.emissiveMap = null; m.needsUpdate = true; if (old) old.dispose(); },
   endCut(E) { if (S.cut) { S.cut = null; E.cine(false); E.snapCam(); } },
   // (2026-12-03, Michal: "the rider keeps riding towards the fork while the question is up, with a clear countdown or approach bar... if the player
@@ -1293,7 +1300,7 @@ export default {
   async jumpFall(E, i) {
     const bk = S.bike, at3 = bk.root.position.clone().add(new THREE.Vector3(0, 2.4, 0));
     E.combo = 0; E.pop('TOO SLOW!', at3, 'bad'); try { navigator.vibrate && navigator.vibrate([60, 40, 120]); } catch (e) {}
-    S.trick = null; S.hop = false; S.crash = { i, t: 0, ground: false, roll: 0, side: Math.random() < 0.5 ? -1 : 1 }; bk.play('bush_land', 0.08);
+    S.trick = null; S.hop = false; S.crash = { i, t: 0, ground: false, roll: 0, side: Math.random() < 0.5 ? -1 : 1 }; bk.calm(); bk.play('bush_land', 0.08);
     await E.until(() => !S.crash);
   },
   // the fall, every frame: in the air he drops; on the ground the bike tips onto its side and slides to a stop; then he is back at the jump's foot
@@ -1376,7 +1383,7 @@ export default {
           if (S.dust) for (let k = 0; k < 2; k++) S.dust.emit(at, 14, 0, 1.4, 0, 2.4, 0.16);
           if (S.crash) { S.crash.ground = true; S.trick = null; S.hop = false; S.flight = null; E.shake(0.45); snd('thump', 0.9); if (S.dust) for (let k = 0; k < 4; k++) S.dust.emit(at, 16, 0, 2.6, 0, 3.0, 0.18); }   /* (no answer in time: the fall) */
           else {
-          if (S.trick) { S.poseSoft = 0.35; S.trick = null; } if (!S.hop) bk.play('land', 0.12);
+          if (S.trick) { S.poseSoft = 0.35; S.trick = null; bk.smile(1.6); } if (!S.hop) bk.play('land', 0.12);
           if (S.hop) { S.hop = false; S.wob = 1.5; for (let k = 0; k < 3; k++) S.dust.emit(at, 12, 0, 2.4, 0, 2.6, 0.13); E.pop('WOBBLE!', p.clone().add(new THREE.Vector3(0, 2.2, 0)), 'bad'); }
           if (S.flight === 'drop') { if (S.dropOk) { E.shake(0.65); for (let k = 0; k < 5; k++) S.dust.emit(at, 16, 0, 2.2, 0, 3.4, 0.2); E.pop('STOMPED IT!', p.clone().add(new THREE.Vector3(0, 2.4, 0)), 'perfect'); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) {} }
             else { S.wob = 1.8; S.v *= 0.6; E.pop('ROLL-OUT', p.clone().add(new THREE.Vector3(0, 2.4, 0)), 'good'); } S.flight = null; } } } }
@@ -1385,7 +1392,7 @@ export default {
       // zones: a small call-out as he rides into each one
       const z = zoneAt(S.s); if (z !== S.zone && S.phase === 'ride') { S.zone = z; E.banner(ZONES[z].short, '', 1500); }
       // the cranks: pedalling when it is flat or he is slow; coasting with level pedals when it is steep or in the air
-      const pedal = !S.air && !S.crash && (grade < 0.085 || S.v < vt - 0.6) && S.v > 0.3; grade0 = grade; S.pedalOn = pedal;
+      const pedal = !S.air && !S.crash && (grade < 0.085 || S.v < vt - 0.6) && S.v > 0.3; grade0 = grade; S.pedalOn = pedal; S.vt = vt;
       if (pedal) S.crank += (S.v / bk.wr) / 2.4 * dt; else { const tgt = Math.round(S.crank / Math.PI) * Math.PI; S.crank += (tgt - S.crank) * (1 - Math.exp(-5 * dt)); }
       // the rock garden rattles him; the mud throws up brown spray
       if (!S.air && slowL && path === 'hill') { S.susV += (Math.random() - 0.5) * 18 * dt * S.v; if (Math.random() < dt * 6) S.dust.emit(bk.root.position.clone().setY(gy + 0.1), 3, 0, 1, 0, 1.2, 0.1); }
@@ -1425,13 +1432,18 @@ export default {
     if (S.crash) return;   /* (a fall: the bail clip holds) */
     if (S.fin && S.v < 2) { if (R2.cur !== 'cheer') R2.play('cheer', 0.3); return; }
     if (S.air || R2.busy()) return;
-    const inRoll = inRollers(S.s), lean = Math.abs(S.lean), cur = R2.cur;
-    let want = 'stand';
-    if (S.pedalOn && S.v > 0.5) want = 'pedal';
+    const inRoll = inRollers(S.s), lean = Math.abs(S.lean), cur = R2.cur, rdy = !!R2.acts.ready;
+    // (2026-12-06, Michal: "make foxino on straight and before jump in prepared position") with a ride file that has the 'ready' clip (the attack
+    // position: off the saddle, cranks level, knees and elbows bent, head up): always on a jump's or the drop's run-in, and on the straights instead of
+    // standing; he pedals only to gain speed (slow, or well under the speed the trail wants). Without the clip: the old pedal / stand.
+    let want = rdy ? 'ready' : 'stand';
+    if (rdy && preJump(S.s)) want = 'ready';
+    else if (S.pedalOn && S.v > 0.5 && (!rdy || S.v < 6 || S.v < (S.vt || 0) - 1.5)) want = 'pedal';
     else if (inRoll || lean > (cur === 'pump' ? 0.2 : 0.28)) want = 'pump';
     else if (grade > (cur === 'tuck' ? 0.1 : 0.125) && S.v > (cur === 'tuck' ? 10.5 : 11.5)) want = 'tuck';
     if (want === 'pedal') { const a = R2.acts.pedal; if (a) a.timeScale = cl((S.v / R2.wr) / (2 * Math.PI) / 2.4 * 0.8, 0.3, 2.2); }
-    if (want !== cur && (R2.curT > 0.3 || ONCE.has(cur))) R2.play(want, 0.2, want === 'pedal' ? R2.acts.pedal.timeScale : 1);
+    if (rdy) S.pedalOn = want === 'pedal';   /* (the freewheel tick instead of the pedal swish while he holds the ready position) */
+    if (want !== cur && (R2.curT > 0.3 || ONCE.has(cur))) R2.play(want, want === 'ready' || cur === 'ready' ? 0.3 : 0.2, want === 'pedal' ? R2.acts.pedal.timeScale : 1);
   },
   // ---------- B6: the podium (the bike park, beside the trail): 1st on top cheering, 2nd and 3rd standing; an orbit round the winner ----------
   // (2026-12-03) the 3D podium scene (podium-mtb.js): everybody on the log podium by the finish, names and scores on wooden boards, then NEXT
@@ -1482,8 +1494,8 @@ export default {
           // passing: a soft step sideways when someone is close beside (never through each other)
           let want = 0; for (const o of S.racers.concat([{ me: true }])) { if (o === rc) continue; const os = o.me ? S.s : o.st.s, od = o.me ? this.lineD(S.s) : this.dFor(o.st, o.st.s); if (Math.abs(os - st.s) < 3.2 && Math.abs(od - this.dFor(st, st.s) + st.off) < 1.1) want = (this.dFor(st, st.s) - st.off >= od ? 1 : -1) * 1.05; } st.off += (want - st.off) * (1 - Math.exp(-2.5 * dt));
           // the clip: one-shots play out; otherwise pedal / pump / tuck / stand (hysteresis, 0.3 s hold)
-          if (!st.air && !R2.busy()) { const cur = R2.cur, inRoll = inRollers(st.s); let wantC = 'stand';
-            if (st.fin && st.v < 1.5) wantC = 'stand'; else if (g < 0.085 || st.v < vt - 0.6) wantC = 'pedal'; else if (inRoll) wantC = 'pump'; else if (g > (cur === 'tuck' ? 0.1 : 0.125) && st.v > 11) wantC = 'tuck';
+          if (!st.air && !R2.busy()) { const cur = R2.cur, inRoll = inRollers(st.s); const rdyC = !!R2.acts.ready; let wantC = rdyC ? 'ready' : 'stand';   /* (a rival whose ride file has 'ready': the same rule as the player) */
+            if (st.fin && st.v < 1.5) wantC = 'stand'; else if (rdyC && preJump(st.s)) wantC = 'ready'; else if ((g < 0.085 || st.v < vt - 0.6) && (!rdyC || st.v < 6 || st.v < vt - 1.5)) wantC = 'pedal'; else if (inRoll) wantC = 'pump'; else if (g > (cur === 'tuck' ? 0.1 : 0.125) && st.v > 11) wantC = 'tuck';
             if (wantC === 'pedal' && R2.acts.pedal) R2.acts.pedal.timeScale = cl((st.v / R2.wr) / (2 * Math.PI) / 2.4 * 0.8, 0.3, 2.2);
             R2.curT += dt; if (wantC !== cur && (R2.curT > 0.3 || ONCE.has(cur))) R2.play(wantC, 0.2, wantC === 'pedal' ? R2.acts.pedal.timeScale : 1); }
         }

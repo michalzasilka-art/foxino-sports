@@ -1,0 +1,130 @@
+{
+ "clips": {
+  "stand": {
+   "LeftHand": 0.27,
+   "RightHand": 0.18,
+   "LeftFoot": 0.15,
+   "RightFoot": 0.12
+  },
+  "pedal": {
+   "LeftHand": 0.27,
+   "RightHand": 0.27,
+   "LeftFoot": 0.12,
+   "RightFoot": 0.14
+  },
+  "tuck": {
+   "LeftHand": 0.12,
+   "RightHand": 0.17,
+   "LeftFoot": 0.14,
+   "RightFoot": 0.14
+  },
+  "pump": {
+   "LeftHand": 0.26,
+   "RightHand": 0.19,
+   "LeftFoot": 0.12,
+   "RightFoot": 0.15
+  },
+  "takeoff": {
+   "LeftHand": 0.26,
+   "RightHand": 0.27,
+   "LeftFoot": 0.14,
+   "RightFoot": 0.12
+  },
+  "air": {
+   "LeftHand": 0.18,
+   "RightHand": 0.25,
+   "LeftFoot": 0.16,
+   "RightFoot": 0.19
+  },
+  "land": {
+   "LeftHand": 0.26,
+   "RightHand": 0.23,
+   "LeftFoot": 0.1,
+   "RightFoot": 0.13
+  },
+  "trick_tabletop": {
+   "LeftHand": 245.72,
+   "RightHand": 179.56,
+   "LeftFoot": 0.17,
+   "RightFoot": 0.13
+  },
+  "trick_nohander": {
+   "LeftHand": 324.9,
+   "RightHand": 312.02,
+   "LeftFoot": 0.04,
+   "RightFoot": 0.1
+  },
+  "trick_superman": {
+   "LeftHand": 24.83,
+   "RightHand": 21.94,
+   "LeftFoot": 247.63,
+   "RightFoot": 339.72
+  },
+  "trick_360": {
+   "LeftHand": 156.67,
+   "RightHand": 146.46,
+   "LeftFoot": 0.07,
+   "RightFoot": 0.03
+  },
+  "trick_backflip": {
+   "LeftHand": 0.19,
+   "RightHand": 0.22,
+   "LeftFoot": 0.05,
+   "RightFoot": 0.07
+  },
+  "wobble": {
+   "LeftHand": 0.28,
+   "RightHand": 0.38,
+   "LeftFoot": 0.13,
+   "RightFoot": 0.17
+  },
+  "bush_land": {
+   "LeftHand": 309.74,
+   "RightHand": 293.82,
+   "LeftFoot": 0.16,
+   "RightFoot": 0.14
+  },
+  "cheer": {
+   "LeftHand": 336.63,
+   "RightHand": 0.32,
+   "LeftFoot": 0.04,
+   "RightFoot": 0.1
+  },
+  "idle_start": {
+   "LeftHand": 0.13,
+   "RightHand": 0.21,
+   "LeftFoot": 0.04,
+   "RightFoot": 0.1
+  },
+  "spot_left": {
+   "LeftHand": 298.53,
+   "RightHand": 0.3,
+   "LeftFoot": 0.0,
+   "RightFoot": 0.0
+  },
+  "spot_right": {
+   "LeftHand": 0.28,
+   "RightHand": 284.88,
+   "LeftFoot": 0.0,
+   "RightFoot": 0.0
+  },
+  "look_back": {
+   "LeftHand": 19.3,
+   "RightHand": 0.24,
+   "LeftFoot": 0.0,
+   "RightFoot": 0.0
+  },
+  "ready": {
+   "LeftHand": 0.02,
+   "RightHand": 0.02,
+   "LeftFoot": 0.01,
+   "RightFoot": 0.01
+  }
+ },
+ "worst_19": {
+  "LeftHand": 336.63,
+  "RightHand": 312.02,
+  "LeftFoot": 247.63,
+  "RightFoot": 339.72
+ }
+}

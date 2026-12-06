@@ -1,0 +1,952 @@
+{
+ "rider": "bear",
+ "file": "C:/Users/micha/Pictures/Claude Folder/Blender Lanes/work/c-tmp/final3/dec/bear_out.glb",
+ "clips": {
+  "air": {
+   "frames": 31,
+   "contact_max": {
+    "handL": 0.0182,
+    "footL": 0.0371,
+    "handR": 0.0213,
+    "footR": 0.0371
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     3,
+     0.0298
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     0,
+     0
+    ],
+    "crank": [
+     39,
+     0.0167
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     105,
+     0.029
+    ],
+    "saddle": [
+     30,
+     0.0276
+    ],
+    "frame_other": [
+     92,
+     0.0256
+    ],
+    "wheel_rear": [
+     6,
+     0.0084
+    ]
+   }
+  },
+  "bush_land": {
+   "frames": 37,
+   "contact_max": {
+    "handL": 0.472,
+    "footL": 0.0371,
+    "handR": 0.4637,
+    "footR": 0.0371
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     0,
+     0
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     6,
+     0.0038
+    ],
+    "crank": [
+     39,
+     0.0178
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     84,
+     0.0292
+    ],
+    "saddle": [
+     74,
+     0.0608
+    ],
+    "frame_other": [
+     108,
+     0.0194
+    ],
+    "wheel_rear": [
+     6,
+     0.0092
+    ]
+   }
+  },
+  "cheer": {
+   "frames": 47,
+   "contact_max": {
+    "handL": 0.5071,
+    "footL": 0.037,
+    "handR": 0.0215,
+    "footR": 0.0371
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     0,
+     0
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     6,
+     0.0041
+    ],
+    "crank": [
+     39,
+     0.0184
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     84,
+     0.0288
+    ],
+    "saddle": [
+     31,
+     0.0193
+    ],
+    "frame_other": [
+     52,
+     0.0194
+    ],
+    "wheel_rear": [
+     6,
+     0.0085
+    ]
+   }
+  },
+  "idle_start": {
+   "frames": 61,
+   "contact_max": {
+    "handL": 0.0183,
+    "footL": 0.0369,
+    "handR": 0.0215,
+    "footR": 0.0371
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     0,
+     0
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     6,
+     0.0041
+    ],
+    "crank": [
+     39,
+     0.0184
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     75,
+     0.0296
+    ],
+    "saddle": [
+     22,
+     0.0131
+    ],
+    "frame_other": [
+     46,
+     0.0192
+    ],
+    "wheel_rear": [
+     6,
+     0.0082
+    ]
+   }
+  },
+  "land": {
+   "frames": 16,
+   "contact_max": {
+    "handL": 0.0184,
+    "footL": 0.037,
+    "handR": 0.0213,
+    "footR": 0.0371
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     36,
+     0.0584
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     6,
+     0.0041
+    ],
+    "crank": [
+     39,
+     0.0184
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     90,
+     0.029
+    ],
+    "saddle": [
+     73,
+     0.0648
+    ],
+    "frame_other": [
+     203,
+     0.0411
+    ],
+    "wheel_rear": [
+     6,
+     0.0088
+    ]
+   }
+  },
+  "look_back": {
+   "frames": 31,
+   "contact_max": {
+    "handL": 0.0196,
+    "footL": 0.037,
+    "handR": 0.0214,
+    "footR": 0.037
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     0,
+     0
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     6,
+     0.0038
+    ],
+    "crank": [
+     39,
+     0.0178
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     84,
+     0.03
+    ],
+    "saddle": [
+     31,
+     0.0193
+    ],
+    "frame_other": [
+     52,
+     0.0194
+    ],
+    "wheel_rear": [
+     6,
+     0.0085
+    ]
+   }
+  },
+  "pedal": {
+   "frames": 26,
+   "contact_max": {
+    "handL": 0.0183,
+    "footL": 0.037,
+    "handR": 0.0214,
+    "footR": 0.0371
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     27,
+     0.0756
+    ],
+    "pedal_L": [
+     3,
+     0.0053
+    ],
+    "pedal_R": [
+     6,
+     0.0038
+    ],
+    "crank": [
+     81,
+     0.0178
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     93,
+     0.0292
+    ],
+    "saddle": [
+     70,
+     0.0471
+    ],
+    "frame_other": [
+     130,
+     0.0344
+    ],
+    "wheel_rear": [
+     6,
+     0.0085
+    ]
+   }
+  },
+  "pump": {
+   "frames": 31,
+   "contact_max": {
+    "handL": 0.0184,
+    "footL": 0.037,
+    "handR": 0.0213,
+    "footR": 0.0371
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     18,
+     0.0945
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     6,
+     0.0038
+    ],
+    "crank": [
+     39,
+     0.0178
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     87,
+     0.0293
+    ],
+    "saddle": [
+     73,
+     0.0529
+    ],
+    "frame_other": [
+     137,
+     0.0331
+    ],
+    "wheel_rear": [
+     6,
+     0.0091
+    ]
+   }
+  },
+  "ready": {
+   "frames": 61,
+   "contact_max": {
+    "handL": 0.0183,
+    "footL": 0.037,
+    "handR": 0.0214,
+    "footR": 0.037
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     0,
+     0
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     6,
+     0.0053
+    ],
+    "crank": [
+     45,
+     0.0171
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     81,
+     0.0282
+    ],
+    "saddle": [
+     19,
+     0.0125
+    ],
+    "frame_other": [
+     50,
+     0.0227
+    ],
+    "wheel_rear": [
+     6,
+     0.0078
+    ]
+   }
+  },
+  "spot_left": {
+   "frames": 47,
+   "contact_max": {
+    "handL": 0.4769,
+    "footL": 0.037,
+    "handR": 0.0214,
+    "footR": 0.037
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     0,
+     0
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     6,
+     0.0038
+    ],
+    "crank": [
+     39,
+     0.0178
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     84,
+     0.0288
+    ],
+    "saddle": [
+     34,
+     0.0193
+    ],
+    "frame_other": [
+     52,
+     0.0194
+    ],
+    "wheel_rear": [
+     6,
+     0.0085
+    ]
+   }
+  },
+  "spot_right": {
+   "frames": 47,
+   "contact_max": {
+    "handL": 0.0183,
+    "footL": 0.037,
+    "handR": 0.4695,
+    "footR": 0.037
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     0,
+     0
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     6,
+     0.0038
+    ],
+    "crank": [
+     39,
+     0.0178
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     84,
+     0.0289
+    ],
+    "saddle": [
+     34,
+     0.0198
+    ],
+    "frame_other": [
+     52,
+     0.0194
+    ],
+    "wheel_rear": [
+     6,
+     0.0085
+    ]
+   }
+  },
+  "stand": {
+   "frames": 61,
+   "contact_max": {
+    "handL": 0.0183,
+    "footL": 0.037,
+    "handR": 0.0214,
+    "footR": 0.0371
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     0,
+     0
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     6,
+     0.004
+    ],
+    "crank": [
+     39,
+     0.0181
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     84,
+     0.0288
+    ],
+    "saddle": [
+     40,
+     0.0228
+    ],
+    "frame_other": [
+     59,
+     0.0194
+    ],
+    "wheel_rear": [
+     6,
+     0.0088
+    ]
+   }
+  },
+  "takeoff": {
+   "frames": 16,
+   "contact_max": {
+    "handL": 0.0183,
+    "footL": 0.037,
+    "handR": 0.0214,
+    "footR": 0.0371
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     33,
+     0.063
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     6,
+     0.0038
+    ],
+    "crank": [
+     39,
+     0.0178
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     111,
+     0.029
+    ],
+    "saddle": [
+     73,
+     0.0492
+    ],
+    "frame_other": [
+     109,
+     0.0305
+    ],
+    "wheel_rear": [
+     6,
+     0.0086
+    ]
+   }
+  },
+  "trick_360": {
+   "frames": 37,
+   "contact_max": {
+    "handL": 0.1774,
+    "footL": 0.037,
+    "handR": 0.1671,
+    "footR": 0.0369
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     6,
+     0.0979
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     6,
+     0.0033
+    ],
+    "crank": [
+     39,
+     0.0167
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     96,
+     0.0293
+    ],
+    "saddle": [
+     52,
+     0.0323
+    ],
+    "frame_other": [
+     126,
+     0.0349
+    ],
+    "wheel_rear": [
+     6,
+     0.0092
+    ]
+   }
+  },
+  "trick_backflip": {
+   "frames": 41,
+   "contact_max": {
+    "handL": 0.0182,
+    "footL": 0.037,
+    "handR": 0.0212,
+    "footR": 0.037
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     45,
+     0.0962
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     3,
+     0.0032
+    ],
+    "crank": [
+     39,
+     0.0162
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     96,
+     0.0293
+    ],
+    "saddle": [
+     52,
+     0.0379
+    ],
+    "frame_other": [
+     143,
+     0.04
+    ],
+    "wheel_rear": [
+     6,
+     0.0091
+    ]
+   }
+  },
+  "trick_nohander": {
+   "frames": 37,
+   "contact_max": {
+    "handL": 0.5012,
+    "footL": 0.0369,
+    "handR": 0.4945,
+    "footR": 0.0371
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     0,
+     0
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     6,
+     0.0041
+    ],
+    "crank": [
+     39,
+     0.0184
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     81,
+     0.0289
+    ],
+    "saddle": [
+     22,
+     0.0131
+    ],
+    "frame_other": [
+     46,
+     0.0192
+    ],
+    "wheel_rear": [
+     6,
+     0.0082
+    ]
+   }
+  },
+  "trick_superman": {
+   "frames": 41,
+   "contact_max": {
+    "handL": 0.0183,
+    "footL": 0.3049,
+    "handR": 0.0213,
+    "footR": 0.4221
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     0,
+     0
+    ],
+    "pedal_L": [
+     9,
+     0.0036
+    ],
+    "pedal_R": [
+     12,
+     0.0079
+    ],
+    "crank": [
+     63,
+     0.0184
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     102,
+     0.0289
+    ],
+    "saddle": [
+     22,
+     0.0131
+    ],
+    "frame_other": [
+     51,
+     0.0192
+    ],
+    "wheel_rear": [
+     6,
+     0.0082
+    ]
+   }
+  },
+  "trick_tabletop": {
+   "frames": 37,
+   "contact_max": {
+    "handL": 0.1907,
+    "footL": 0.037,
+    "handR": 0.1344,
+    "footR": 0.0371
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     0,
+     0
+    ],
+    "pedal_L": [
+     9,
+     0.0059
+    ],
+    "pedal_R": [
+     39,
+     0.0234
+    ],
+    "crank": [
+     117,
+     0.0211
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     106,
+     0.0288
+    ],
+    "saddle": [
+     60,
+     0.0512
+    ],
+    "frame_other": [
+     155,
+     0.0552
+    ],
+    "wheel_rear": [
+     10,
+     0.0113
+    ]
+   }
+  },
+  "tuck": {
+   "frames": 31,
+   "contact_max": {
+    "handL": 0.0182,
+    "footL": 0.037,
+    "handR": 0.0214,
+    "footR": 0.037
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     45,
+     0.0603
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     3,
+     0.0031
+    ],
+    "crank": [
+     36,
+     0.0161
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     96,
+     0.0295
+    ],
+    "saddle": [
+     70,
+     0.0475
+    ],
+    "frame_other": [
+     103,
+     0.0293
+    ],
+    "wheel_rear": [
+     6,
+     0.0091
+    ]
+   }
+  },
+  "wobble": {
+   "frames": 31,
+   "contact_max": {
+    "handL": 0.0185,
+    "footL": 0.037,
+    "handR": 0.0215,
+    "footR": 0.0371
+   },
+   "inside_max": {
+    "bars_by_head_or_chest": [
+     3,
+     0.0727
+    ],
+    "pedal_L": [
+     0,
+     0
+    ],
+    "pedal_R": [
+     9,
+     0.0045
+    ],
+    "crank": [
+     45,
+     0.0184
+    ],
+    "wheel_front": [
+     0,
+     0
+    ],
+    "fork_bars": [
+     90,
+     0.0299
+    ],
+    "saddle": [
+     58,
+     0.0363
+    ],
+    "frame_other": [
+     91,
+     0.0198
+    ],
+    "wheel_rear": [
+     6,
+     0.0098
+    ]
+   }
+  }
+ },
+ "ready_loop_seam": 0.0,
+ "ready_hips_z_range": [
+  0.4799659848213196,
+  0.49196597933769226
+ ],
+ "ready_head_travel": 0.03472840059267583
+}

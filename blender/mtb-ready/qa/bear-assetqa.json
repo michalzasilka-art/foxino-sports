@@ -1,0 +1,106 @@
+{
+ "stand@0": {
+  "pass": false,
+  "errors": [
+   "bear_Body_stand0: 1 zero-area UV faces",
+   "bear_pedal_L_stand0: no UV map",
+   "bear_pedal_R_stand0: no UV map",
+   "bear_crank_stand0: no UV map",
+   "bear_wheel_front_stand0: no UV map",
+   "bear_fork_bars_stand0: no UV map",
+   "bear_frame_stand0: no UV map",
+   "bear_wheel_rear_stand0: no UV map",
+   "z-fighting: bear_Body_stand0 (1 overlapping coplanar tri pairs)"
+  ],
+  "warnings": [
+   "bear_Body_stand0: duplicate verts=4002 loose verts=0",
+   "bear_pedal_L_stand0: duplicate verts=42 loose verts=0",
+   "bear_pedal_R_stand0: duplicate verts=42 loose verts=0",
+   "bear_crank_stand0: duplicate verts=132 loose verts=0",
+   "bear_wheel_front_stand0: duplicate verts=378 loose verts=0",
+   "bear_fork_bars_stand0: duplicate verts=330 loose verts=0",
+   "bear_frame_stand0: duplicate verts=594 loose verts=0",
+   "bear_wheel_rear_stand0: duplicate verts=402 loose verts=0",
+   "hidden back-to-back faces: bear_Body_stand0 (7 pairs) - delete to save tris"
+  ],
+  "tris": {
+   "bear_Body_stand0": 5725,
+   "bear_pedal_L_stand0": 48,
+   "bear_pedal_R_stand0": 48,
+   "bear_crank_stand0": 156,
+   "bear_wheel_front_stand0": 388,
+   "bear_fork_bars_stand0": 352,
+   "bear_frame_stand0": 620,
+   "bear_wheel_rear_stand0": 416
+  }
+ },
+ "ready@0": {
+  "pass": false,
+  "errors": [
+   "bear_Body_ready0: 1 zero-area UV faces",
+   "bear_pedal_L_ready0: no UV map",
+   "bear_pedal_R_ready0: no UV map",
+   "bear_crank_ready0: no UV map",
+   "bear_wheel_front_ready0: no UV map",
+   "bear_fork_bars_ready0: no UV map",
+   "bear_frame_ready0: no UV map",
+   "bear_wheel_rear_ready0: no UV map",
+   "z-fighting: bear_Body_ready0 (1 overlapping coplanar tri pairs)"
+  ],
+  "warnings": [
+   "bear_Body_ready0: duplicate verts=4002 loose verts=0",
+   "bear_pedal_L_ready0: duplicate verts=42 loose verts=0",
+   "bear_pedal_R_ready0: duplicate verts=42 loose verts=0",
+   "bear_crank_ready0: duplicate verts=132 loose verts=0",
+   "bear_wheel_front_ready0: duplicate verts=378 loose verts=0",
+   "bear_fork_bars_ready0: duplicate verts=330 loose verts=0",
+   "bear_frame_ready0: duplicate verts=594 loose verts=0",
+   "bear_wheel_rear_ready0: duplicate verts=402 loose verts=0",
+   "hidden back-to-back faces: bear_Body_ready0 (5 pairs) - delete to save tris"
+  ],
+  "tris": {
+   "bear_Body_ready0": 5725,
+   "bear_pedal_L_ready0": 48,
+   "bear_pedal_R_ready0": 48,
+   "bear_crank_ready0": 156,
+   "bear_wheel_front_ready0": 388,
+   "bear_fork_bars_ready0": 352,
+   "bear_frame_ready0": 620,
+   "bear_wheel_rear_ready0": 416
+  }
+ },
+ "ready@30": {
+  "pass": false,
+  "errors": [
+   "bear_Body_ready30: 1 zero-area UV faces",
+   "bear_pedal_L_ready30: no UV map",
+   "bear_pedal_R_ready30: no UV map",
+   "bear_crank_ready30: no UV map",
+   "bear_wheel_front_ready30: no UV map",
+   "bear_fork_bars_ready30: no UV map",
+   "bear_frame_ready30: no UV map",
+   "bear_wheel_rear_ready30: no UV map"
+  ],
+  "warnings": [
+   "bear_Body_ready30: duplicate verts=4002 loose verts=0",
+   "bear_pedal_L_ready30: duplicate verts=42 loose verts=0",
+   "bear_pedal_R_ready30: duplicate verts=42 loose verts=0",
+   "bear_crank_ready30: duplicate verts=132 loose verts=0",
+   "bear_wheel_front_ready30: duplicate verts=378 loose verts=0",
+   "bear_fork_bars_ready30: duplicate verts=330 loose verts=0",
+   "bear_frame_ready30: duplicate verts=594 loose verts=0",
+   "bear_wheel_rear_ready30: duplicate verts=402 loose verts=0",
+   "hidden back-to-back faces: bear_Body_ready30 (1 pairs) - delete to save tris"
+  ],
+  "tris": {
+   "bear_Body_ready30": 5725,
+   "bear_pedal_L_ready30": 48,
+   "bear_pedal_R_ready30": 48,
+   "bear_crank_ready30": 156,
+   "bear_wheel_front_ready30": 388,
+   "bear_fork_bars_ready30": 352,
+   "bear_frame_ready30": 620,
+   "bear_wheel_rear_ready30": 416
+  }
+ }
+}
