@@ -1,0 +1,21 @@
+mid-time of each clip, left to right, top to bottom:
+stand
+pedal
+tuck
+pump
+takeoff
+air
+land
+trick_tabletop
+trick_nohander
+trick_superman
+trick_360
+trick_backflip
+wobble
+bush_land
+cheer
+idle_start
+spot_left
+spot_right
+look_back
+ready
