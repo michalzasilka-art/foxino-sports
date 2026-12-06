@@ -1,0 +1,66 @@
+{
+ "bear": {
+  "hip_back": 0.03,
+  "hip_up": 0.055,
+  "ab_back": 0.012,
+  "ab_down": 0.012,
+  "spine_deg": 55,
+  "ab_spine_deg": 6,
+  "head_up_deg": 18,
+  "elbow_hint": [
+   1.0,
+   0.0,
+   0.4
+  ],
+  "knee_hint": [
+   3.0,
+   -1.0,
+   0.0
+  ]
+ },
+ "rob": {
+  "hip_back": 0.0,
+  "hip_up": 0.0,
+  "ab_back": 0.0,
+  "ab_down": 0.0,
+  "legs_ik": false,
+  "spine_deg": 34,
+  "ab_spine_deg": 6,
+  "head_up_deg": 8,
+  "elbow_hint": [
+   1.0,
+   0.0,
+   -0.3
+  ],
+  "knee_hint": [
+   1.5,
+   -1.0,
+   0.0
+  ],
+  "spine_w": [
+   0.0,
+   0.1,
+   0.9
+  ]
+ },
+ "hare": {
+  "hip_back": 0.025,
+  "hip_up": 0.035,
+  "ab_back": 0.01,
+  "ab_down": 0.01,
+  "spine_deg": 22,
+  "ab_spine_deg": 5,
+  "head_up_deg": 30,
+  "elbow_hint": [
+   1.0,
+   0.0,
+   0.4
+  ],
+  "knee_hint": [
+   1.5,
+   -1.0,
+   0.0
+  ]
+ },
+ "_note": "ready (attack position) per rider. Blender world: forward -Y, left +X, up +Z. hip_* metres; *_deg degrees; spine_w splits the chest pitch over Spine/Spine1/Spine2; absorb goes 0..1..0 over the 2 s loop (lowest at 1 s). rob: legs too short to stand off the saddle (thigh 7.7 cm, shin 8.7 cm, feet on pegs), so his hips stay and the lean is in the upper spine (more pitch, or pitch low in the spine, puts his chest through the stem). hare: her bars sit at chin height (her head already goes 8.6 cm into the bars in stand), so her pitch is moderate and the head lifts."
+}
