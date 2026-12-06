@@ -1,0 +1,103 @@
+{
+ "stand@0": {
+  "pass": false,
+  "errors": [
+   "otterm_pedal_L_stand0: no UV map",
+   "otterm_pedal_R_stand0: no UV map",
+   "otterm_crank_stand0: no UV map",
+   "otterm_wheel_front_stand0: no UV map",
+   "otterm_fork_bars_stand0: no UV map",
+   "otterm_frame_stand0: no UV map",
+   "otterm_wheel_rear_stand0: no UV map"
+  ],
+  "warnings": [
+   "otterm_Body_stand0: duplicate verts=1684 loose verts=0",
+   "otterm_pedal_L_stand0: duplicate verts=42 loose verts=0",
+   "otterm_pedal_R_stand0: duplicate verts=42 loose verts=0",
+   "otterm_crank_stand0: duplicate verts=132 loose verts=0",
+   "otterm_wheel_front_stand0: duplicate verts=378 loose verts=0",
+   "otterm_fork_bars_stand0: duplicate verts=330 loose verts=0",
+   "otterm_frame_stand0: duplicate verts=594 loose verts=0",
+   "otterm_wheel_rear_stand0: duplicate verts=402 loose verts=0",
+   "hidden back-to-back faces: otterm_Body_stand0<->otterm_crank_stand0 (4 pairs) - delete to save tris",
+   "hidden back-to-back faces: otterm_Body_stand0 (2 pairs) - delete to save tris"
+  ],
+  "tris": {
+   "otterm_Body_stand0": 5916,
+   "otterm_pedal_L_stand0": 48,
+   "otterm_pedal_R_stand0": 48,
+   "otterm_crank_stand0": 156,
+   "otterm_wheel_front_stand0": 388,
+   "otterm_fork_bars_stand0": 352,
+   "otterm_frame_stand0": 620,
+   "otterm_wheel_rear_stand0": 416
+  }
+ },
+ "ready@30": {
+  "pass": false,
+  "errors": [
+   "otterm_pedal_L_ready30: no UV map",
+   "otterm_pedal_R_ready30: no UV map",
+   "otterm_crank_ready30: no UV map",
+   "otterm_wheel_front_ready30: no UV map",
+   "otterm_fork_bars_ready30: no UV map",
+   "otterm_frame_ready30: no UV map",
+   "otterm_wheel_rear_ready30: no UV map"
+  ],
+  "warnings": [
+   "otterm_Body_ready30: duplicate verts=1684 loose verts=0",
+   "otterm_pedal_L_ready30: duplicate verts=42 loose verts=0",
+   "otterm_pedal_R_ready30: duplicate verts=42 loose verts=0",
+   "otterm_crank_ready30: duplicate verts=132 loose verts=0",
+   "otterm_wheel_front_ready30: duplicate verts=378 loose verts=0",
+   "otterm_fork_bars_ready30: duplicate verts=330 loose verts=0",
+   "otterm_frame_ready30: duplicate verts=594 loose verts=0",
+   "otterm_wheel_rear_ready30: duplicate verts=402 loose verts=0",
+   "hidden back-to-back faces: otterm_Body_ready30 (5 pairs) - delete to save tris",
+   "hidden back-to-back faces: otterm_Body_ready30<->otterm_crank_ready30 (1 pairs) - delete to save tris"
+  ],
+  "tris": {
+   "otterm_Body_ready30": 5916,
+   "otterm_pedal_L_ready30": 48,
+   "otterm_pedal_R_ready30": 48,
+   "otterm_crank_ready30": 156,
+   "otterm_wheel_front_ready30": 388,
+   "otterm_fork_bars_ready30": 352,
+   "otterm_frame_ready30": 620,
+   "otterm_wheel_rear_ready30": 416
+  }
+ },
+ "pedal@13": {
+  "pass": false,
+  "errors": [
+   "otterm_pedal_L_pedal13: no UV map",
+   "otterm_pedal_R_pedal13: no UV map",
+   "otterm_crank_pedal13: no UV map",
+   "otterm_wheel_front_pedal13: no UV map",
+   "otterm_fork_bars_pedal13: no UV map",
+   "otterm_frame_pedal13: no UV map",
+   "otterm_wheel_rear_pedal13: no UV map"
+  ],
+  "warnings": [
+   "otterm_Body_pedal13: duplicate verts=1684 loose verts=0",
+   "otterm_pedal_L_pedal13: duplicate verts=42 loose verts=0",
+   "otterm_pedal_R_pedal13: duplicate verts=42 loose verts=0",
+   "otterm_crank_pedal13: duplicate verts=132 loose verts=0",
+   "otterm_wheel_front_pedal13: duplicate verts=378 loose verts=0",
+   "otterm_fork_bars_pedal13: duplicate verts=330 loose verts=0",
+   "otterm_frame_pedal13: duplicate verts=594 loose verts=0",
+   "otterm_wheel_rear_pedal13: duplicate verts=402 loose verts=0",
+   "hidden back-to-back faces: otterm_Body_pedal13 (2 pairs) - delete to save tris"
+  ],
+  "tris": {
+   "otterm_Body_pedal13": 5916,
+   "otterm_pedal_L_pedal13": 48,
+   "otterm_pedal_R_pedal13": 48,
+   "otterm_crank_pedal13": 156,
+   "otterm_wheel_front_pedal13": 388,
+   "otterm_fork_bars_pedal13": 352,
+   "otterm_frame_pedal13": 620,
+   "otterm_wheel_rear_pedal13": 416
+  }
+ }
+}
