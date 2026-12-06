@@ -1,7 +1,8 @@
 import { isMuted } from '/penalty/sound.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { makePodiumMTB } from './podium-mtb.js?v=1';
+import { makePodiumMTB } from './podium-mtb.js?v=2';
+import { helmPrep, helmSet, helmInfo } from './mtb-helmet.js?v=1';   // (2026-12-06: each player's own helmet colour, the same on the phone and the whiteboard)
 import { LOW, QL } from '/sports/perf.js?v=4';
 // (2026-12-03, Prompt Queue: "a smaller set of textures and models that fits in memory on slow Android phones") a phone loads the "-m" files of the
 // riders, the finish arch and the start crag: the same models with only their colour picture at 1024 px (no normal and roughness pictures): a third
@@ -44,6 +45,8 @@ const MOB = LOW ? '-m' : '';   /* (2026-12-04: the light files go with the Low g
 const QS = new URLSearchParams(location.search), CLS = QS.get('cls') === '1' && window.parent !== window, CAST = QS.get('cast') === '1';
 const RIDER_FILES = { fox: 'foxino-ride', rob: 'rob-ride', bear: 'bear-ride', hare: 'hare-ride' };
 const MY_RIDER = RIDER_FILES[QS.get('rider')] ? QS.get('rider') : 'fox';
+const SKIN_OF = Object.fromEntries(Object.entries(RIDER_FILES).map(([k, f]) => [f, k]));   // (a ride file's skin, for its helmet colours)
+let MY_HELM = Math.max(0, Math.min(19, parseInt(QS.get('helm'), 10) || 0));   // (the class host's helmet number for this phone's rider; 0 = the rider's own colour)
 const S0 = -60, STEP = 0.5;
 // (2026-12-03, Michal through the Prompt Queue: "make each branch section about three times longer, and have the paths split away out of sight")
 // each fork grew from 40 m to 112 m (it splits over 14 m, runs apart for 84 m, rejoins over 14 m), and everything after a fork moved down the trail
@@ -826,7 +829,7 @@ const ONCE = new Set(['takeoff', 'land', 'trick_tabletop', 'trick_nohander', 'tr
 const TRICK_CLIPS = ['trick_tabletop', 'trick_nohander', 'trick_superman', 'trick_360', 'trick_backflip', 'trick_superman'];   // (streak 6+: the superman with a spin in code)
 // each ride file is loaded once; every rider is a copy of it (its own bones, the same meshes and textures: 20 riders cost no more texture memory than 4)
 const GLB = new Map();
-function rideGLB(file) { if (!GLB.has(file)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(file, L.loadAsync(`models/mtb/${file}${MOB}.glb?v=1`)); } return GLB.get(file); }
+function rideGLB(file) { if (!GLB.has(file)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(file, L.loadAsync(`models/mtb/${file}${MOB}.glb?v=1`).then((g) => { try { helmPrep(THREE, g.scene, SKIN_OF[file]); } catch (e) { console.warn('helmet', e); } return g; })); } return GLB.get(file); }
 function cloneSkinned(src) {
   const out = src.clone(true), from = new Map(), to = new Map();
   (function par(a, b) { from.set(b, a); to.set(a, b); for (let i = 0; i < a.children.length; i++) par(a.children[i], b.children[i]); })(src, out);
@@ -865,7 +868,7 @@ function liteGeo(SIMP, o) {
   lg.setIndex(new THREE.BufferAttribute(idx, 1));
   return (g.userData.liteG = lg);
 }
-async function makeRider(E, file, { cast = true, lite = false } = {}) {
+async function makeRider(E, file, { cast = true, lite = false, helm = 0 } = {}) {
   const g = await rideGLB(file), sc = cloneSkinned(g.scene); sc.scale.setScalar(RIDER_K);
   sc.traverse((o) => { if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!cast || !o.isSkinnedMesh) o.userData.noCast = true;   /* (B6: only the rider's body casts; the bike's shadow is left out for the 100k budget) */ o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; const m = o.material; if (m) { m.envMapIntensity = 0.7; if (m.map) m.map.colorSpace = THREE.SRGBColorSpace; } } });
   const root = new THREE.Group(); root.add(sc); E.scene.add(root);
@@ -887,6 +890,7 @@ async function makeRider(E, file, { cast = true, lite = false } = {}) {
     sc.traverse((o) => { if (!o.isMesh || wheels.has(o) || o.geometry.type !== 'BufferGeometry') return; const lg = liteGeo(SIMP, o); if (lg) R.liteParts.push({ m: o, full: o.geometry, lite: lg, mat: o.material, liteMat: lg.userData.mat || o.material }); });
     R.isLite = false; R.setLite = (on) => { if (on === R.isLite) return; R.isLite = on; for (const x of R.liteParts) { x.m.geometry = on ? x.lite : x.full; x.m.material = on ? x.liteMat : x.mat; } for (const w of R.wheelLod) if (w.g.children[1]) w.g.children[1].visible = !on; };   /* (the light rider's wheels: the tyre and the hub, no rim ring) */
     R.liteTris = R.liteParts.reduce((a, x) => a + x.lite.index.count / 3, 0); R.liteList = R.liteParts.map((x) => `${x.full.index.count / 3}>${x.lite.index.count / 3}`).join(' '); }
+  R.skin = SKIN_OF[file]; if (helm) helmSet(R, R.skin, helm);
   R.play('idle_start', 0); return R;
 }
 let _fq = null;
@@ -1113,15 +1117,15 @@ export default {
     // Book (makeAnimals, spotCheck and showBook stay in the file, unused; S.animals stays empty so every animal step does nothing)
     prog(70, 'Growing the ferns…'); makeLife(E);
     if (!document.getElementById('mtbCss')) { const st = document.createElement('style'); st.id = 'mtbCss'; st.textContent = MTB_CSS; document.head.appendChild(st); }
-    prog(78, 'Pumping up the tyres…'); S.bike = await makeRider(E, CLS ? RIDER_FILES[MY_RIDER] : 'foxino-ride', { cast: !CAST });
+    prog(78, 'Pumping up the tyres…'); S.bike = await makeRider(E, CLS ? RIDER_FILES[MY_RIDER] : 'foxino-ride', { cast: !CAST, helm: CLS ? MY_HELM : 0 });
     if (CLS || CAST) S.racers = []; else try { const party = /[?&]party=1/.test(location.search) && window.parent !== window, fname = (new URLSearchParams(location.search).get('fname') || 'Friend').slice(0, 12);
       const Rs = await Promise.all(RIVALS.map((d) => makeRider(E, d.file, { cast: false })));
       S.racers = RIVALS.map((d, i) => ({ i, def: d, R: Rs[i], name: party && d.head === 'hare' ? fname : d.name, friend: party && d.head === 'hare', st: { s: -14, slot: d.slot, lane: 1, off: 0 } }));
       S.racers.forEach((rc) => { rc.st.slot = rc.def.slot; }); } catch (e) { console.warn('rivals', e); S.racers = []; }
     raceUiBuild(E);
-    if (CLS) { const me = document.getElementById('progMe'); if (me) me.style.backgroundImage = `url(ui/mtb/head-${MY_RIDER}.webp)`;
-      addEventListener('message', (e) => { if (e.source !== window.parent) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cls) return; if (m.cls === 'go') S.clsGo = true; else if (m.cls === 'pos') { S.clsPos = { p: m.p, n: m.n }; if (Array.isArray(m.d)) S.clsDots = { d: m.d, i: m.i }; } else if (m.cls === 'podium') this.clsPodium(E, m); }); }
-    if (CAST) { S.bike.root.visible = false; S.castX = { pod: S.pod, S, THREE, A_, at, wpos, lineY, ground, surf, forkW, forkAt, FORKS, JUMPS, JNAMES, ZONES, zoneAt, FIN, STOP, DROP, BW0, SC, LANE_W, FLEN, ZA, ZB, SLOW, LK, inRollers, TRICKS, TRICK_CLIPS, ONCE, makeRider, RIDER_FILES, cl, sstep, zoneMood, sndTick, lifeTick, M: this }; }
+    if (CLS) { const me = document.getElementById('progMe'); if (me) me.style.backgroundImage = `url(ui/mtb/head-${MY_RIDER}.webp)`; window.MTB_HELM = () => ({ skin: S.bike.skin, want: MY_HELM, ...helmInfo(S.bike) });   /* (tests) */
+      addEventListener('message', (e) => { if (e.source !== window.parent) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cls) return; if (m.cls === 'go') S.clsGo = true; else if (m.cls === 'pos') { S.clsPos = { p: m.p, n: m.n }; if (Array.isArray(m.d)) S.clsDots = { d: m.d, i: m.i }; } else if (m.cls === 'podium') this.clsPodium(E, m); else if (m.cls === 'helm') { MY_HELM = m.h | 0; helmSet(S.bike, S.bike.skin, MY_HELM); } }); }
+    if (CAST) { S.bike.root.visible = false; S.castX = { pod: S.pod, S, THREE, A_, at, wpos, lineY, ground, surf, forkW, forkAt, FORKS, JUMPS, JNAMES, ZONES, zoneAt, FIN, STOP, DROP, BW0, SC, LANE_W, FLEN, ZA, ZB, SLOW, LK, inRollers, TRICKS, TRICK_CLIPS, ONCE, makeRider, RIDER_FILES, helmSet, helmInfo, cl, sstep, zoneMood, sndTick, lifeTick, M: this }; }
     { const k = document.querySelector('#start .kicker'); if (k) k.textContent = 'FOXINO SPORTS'; document.body.classList.add('mtb'); const st = document.createElement('style'); st.textContent = 'body.mtb #startSub,body.mtb #bestLine{display:none}'; document.head.appendChild(st); }   /* (B6: the menu shows only the title, PLAY and the word picker) */
     sndInit(); S.pod = makePodiumMTB({ THREE, at, A_, wpos, ground, lineY, FIN, makeRider, RIDER_FILES, headAt: (s2) => this.headAt(s2) });   /* (2026-12-03: the 3D podium scene: podium-mtb.js) */
     // (2026-12-04, Session 2's profile: a quarter of the processor time went here: the camera asks for the ground 4-6 times a frame and every answer
@@ -1172,7 +1176,7 @@ export default {
     S.warmK = S.lodK;
   },
   // the teacher's whiteboard (?cast=1): the broadcast (mtbcast.js) takes over the riders, the camera and the screen
-  async cast(E) { const m = await import('./mtbcast.js?v=10'); S.cast = m.default; await S.cast.start(E, S.castX); },
+  async cast(E) { const m = await import('./mtbcast.js?v=11'); S.cast = m.default; await S.cast.start(E, S.castX); },
   async run(E) {
     this.reset(E); S.phase = 'start'; E.snapCam();
     if (CLS) { try { window.parent.postMessage({ cls: 'ready' }, '*'); } catch (e) {} await E.until(() => S.clsGo); }   /* (the class race: every phone starts when the teacher presses START) */
@@ -1414,7 +1418,7 @@ export default {
   // a student's phone in a class race: the whole class's podium, sent by the teacher's screen when the race is over
   async clsPodium(E, m) {
     if (!S.pod || !Array.isArray(m.list)) return; const fmt = (t) => (t == null ? '' : `${E.fmtTime(t)} s`);
-    const list = m.list.map((o) => ({ name: o.name, rider: RIDER_FILES[o.rider] ? o.rider : 'fox', score: `${o.pts} pts`, sub: fmt(o.time), me: o.id === m.me, R: o.id === m.me ? S.bike : null }));
+    const list = m.list.map((o) => ({ name: o.name, rider: RIDER_FILES[o.rider] ? o.rider : 'fox', score: `${o.pts} pts`, sub: fmt(o.time), me: o.id === m.me, helm: o.id === m.me ? MY_HELM : o.helm | 0, R: o.id === m.me ? S.bike : null }));
     document.getElementById('end').classList.add('hidden'); document.getElementById('hud').classList.add('hidden'); S.phase = 'podium'; S.lodK = Math.min(S.lodK || 0.45, 0.45); await S.pod.show(E, list, { hold: 4 });
     const w = list[0]; if (w) E.banner(`${String(w.name).toUpperCase()} WINS!`, 'the class race', 2600);
   },
