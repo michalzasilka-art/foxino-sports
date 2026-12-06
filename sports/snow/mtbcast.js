@@ -34,6 +34,8 @@ function post(m) { try { if (window.parent !== window) window.parent.postMessage
 // ---------- start ----------
 async function start(e, x) {
   E = e; X = x; THREE = x.THREE; S = x.S; M = x.M; V = new THREE.Vector3(); V2 = new THREE.Vector3(); V3 = new THREE.Vector3();
+  // (tests) what the whiteboard shows for each rider: where, in the air or not, which clip at what pace, a fall's roll, the caption on camera
+  window.MTBCAST = { riders: () => [...R.values()].map((r) => { const a = r.R && r.R.acts[r.R.cur]; return { name: r.name, s: +r.st.s.toFixed(2), y: +r.st.y.toFixed(2), air: r.st.air, clip: r.R && r.R.cur, pace: a ? +a.timeScale.toFixed(3) : null, roll: r.st.roll, jq: !!(r.net && r.net.jq), crash: !!(r.net && r.net.crash), onCam: !!(shot && shot.id === r.id) }; }), caption: () => (ui && ui.lev ? ui.lev.textContent : '') };
   S.phase = 'ride'; S.s = -14; S.v = 0;
   if (S.signs) S.signs.forEach((row) => row.forEach((sg) => M.paintSign(sg, '')));   // (each phone has its own words on the signs)
   buildUi();
@@ -82,10 +84,15 @@ function netState(id, f) {
     const wall = Date.now(), o = wall - f.tp; r.off = r.off == null ? o : Math.min(o, r.off + (wall - (r.offW || wall)) * 0.002); r.offW = wall; t -= Math.max(0, o - r.off); }
   r.lost = 0;
   if (f.asked != null && f.asked > r.asked) { r.ev = { k: (f.right || 0) > r.right ? 'good' : 'bad', t, clip: '' }; }
+  else if (f.right != null && f.right > r.right) r.ev = { k: 'good', t, clip: '' };   /* (the right word came after the question showed: the jump's trick) */
+  if (r.net && r.net.jq && !f.jq && !f.crash && f.clip === 'bush_land') r.ev = { k: 'bad', t, clip: 'bush_land' };   /* (a wrong word in the slow trick: he bails) */
   if (f.clip && r.ev && t - r.ev.t < 1500 && !r.ev.clip && /trick_|bush_land|wobble/.test(f.clip)) r.ev.clip = f.clip;
   if (f.fin && !r.fin && PH.phase === 'race') { r.fin = true; r.finW = t; r.finT = f.finT || 0; r.ev = { k: 'fin', t, clip: '' }; }
   r.asked = f.asked ?? r.asked; r.right = f.right ?? r.right; r.streak = f.streak ?? r.streak; r.pts = f.pts ?? r.pts;
   if (f.kind && f.kind !== 'main' && (!r.net || r.net.kind !== f.kind)) r.ev = { k: 'path', t, clip: '', path: f.kind };   /* (a wrong path's obstacle: the mud, the rocky hill, the tunnel) */
+  // (2026-12-06) a jump's question on the phone: the slow-motion trick (jq), and a fall when the time ran out (crash)
+  if (f.jq && !(r.net && r.net.jq)) r.ev = { k: 'trickq', t, clip: f.clip || '' };
+  if (f.crash && !(r.net && r.net.crash)) r.ev = { k: 'crash', t, clip: 'bush_land' };
   r.net = f; r.at = t; if (r.gone) r.gone = false;
 }
 
@@ -93,7 +100,10 @@ function riderTick(r, rdt, t) {
   const st = r.st, f = r.net, R2 = r.R;
   if (PH.phase === 'grid' || !f) { st.s = -14 + gridOff(r); st.v = 0; st.air = false; st.lane = 1; if (R2 && R2.cur !== 'idle_start') R2.play('idle_start', 0.3); }
   else if (PH.phase === 'race' || PH.phase === 'podium') {
-    const age = Math.min(1.2, Math.max(0, (t - r.at) / 1000)), hold = f.ask || (f.fin && (f.vv || 0) < 0.3), v = hold ? 0 : f.vv || 0;
+    // (2026-12-06, Michal: "the teacher's app must show the slowed-trick state, not 'bucked in the air'") jq: the phone's jump question, a trick in
+    // slow motion: the rider moves on at the phone's speed times its slow motion (ts) and the flight goes on slowly; only other questions hold
+    const jq = !!f.jq, ts = jq ? X.cl(f.ts ?? 0.1, 0.01, 1) : 1, still = !!f.ask && !jq;
+    const age = Math.min(1.2, Math.max(0, (t - r.at) / 1000)) * ts, hold = still || (f.fin && (f.vv || 0) < 0.3), v = hold ? 0 : (f.vv || 0) * ts;
     let tgt = f.s + v * age; tgt += gridOff(r) * (1 - X.sstep(-14, 8, f.s));
     // far off (a reconnect, the tab coming back): placed there, and the camera cuts away if it was on this rider; behind: ride at the phone's
     // speed plus a catch-up that grows with the gap (at most +14 m/s), never past the target; ahead (the guess rode on while the phone
@@ -103,11 +113,14 @@ function riderTick(r, rdt, t) {
     else if (gap >= 0) st.s += Math.min(gap, (v + Math.min(14, gap * 2.2)) * rdt);
     else if (hold && gap < -1.5) st.s += Math.max(gap, -1.2 * rdt);
     st.v = gap < -0.5 && !hold ? v * 0.6 : v; st.lane = f.lane ?? 1;
-    if (f.air) { if (!st.air) { st.air = true; st.y = f.y ?? st.y; } const ty = (f.y ?? st.y) + (f.ask ? 0 : (f.vy || 0) * age - 4.9 * age * age); st.y += (ty - st.y) * (1 - Math.exp(-10 * rdt)); st.vy = f.ask ? 0 : f.vy || 0; }
+    if (f.air) { if (!st.air) { st.air = true; st.y = f.y ?? st.y; } const ty = (f.y ?? st.y) + (still ? 0 : (f.vy || 0) * age - 4.9 * age * age); st.y += (ty - st.y) * (1 - Math.exp(-10 * rdt)); st.vy = still ? 0 : f.vy || 0; }
     else st.air = false;
     if (st.air) { const gy = M.rideYFor(st, st.s); if (st.y < gy) st.y = gy; }   /* (a late phone: the guessed flight never dips under the trail) */
-    st.fin = !!f.fin; st.wob = f.clip === 'wobble' || f.clip === 'bush_land' ? 1 : Math.max(0, st.wob - rdt);
+    st.fin = !!f.fin; st.wob = f.clip === 'wobble' || (f.clip === 'bush_land' && !f.crash) ? 1 : Math.max(0, st.wob - rdt);
+    st.roll = f.crash && typeof f.roll === 'number' ? f.roll : null;   /* (a fall: the bike on its side, as on the phone) */
     if (R2 && f.clip && f.clip !== R2.cur && R2.acts[f.clip]) R2.play(f.clip, 0.2, f.clip === 'pedal' ? X.cl((st.v / R2.wr) / (2 * Math.PI) / 2.4 * 0.8, 0.3, 2.2) : 1);
+    // the trick's clip at the phone's own pace: slow while the question is up, the rest quick after a right word (cts: its real rate on the phone)
+    if (R2 && typeof f.cts === 'number' && f.clip && R2.cur === f.clip && /^trick_/.test(f.clip) && R2.acts[f.clip]) R2.acts[f.clip].timeScale = X.cl(f.cts, 0.005, 4);
     // the F1 gaps: when each 4 m mark of the trail was passed
     const mi = Math.floor((f.s + 14) / MARK); while (r.passI <= mi && r.passI < 400) r.pass[r.passI++] = t;
   }
@@ -200,7 +213,8 @@ function hotScore(r, t, cur) {
   if (r.place === 1) sc += 2; else if (r.place <= 3) sc += 1;
   if (r.arrow.t > t && r.arrow.d > 0) sc += 2.5;
   sc += Math.min(4, (t - r.lastShown) / 7000);
-  if (f.ask) sc -= 6; if (r.fin && !(r.ev && r.ev.k === 'fin' && t - r.ev.t < 4000)) sc -= 7;
+  if (f.jq) sc += 5; else if (f.ask) sc -= 6;   /* (a slow-motion trick waiting for its word is worth watching; a rider stopped at a fork is not) */
+  if (f.crash) sc += 4; if (r.fin && !(r.ev && r.ev.k === 'fin' && t - r.ev.t < 4000)) sc -= 7;
   if (r === cur) sc -= 2.5;
   return sc;
 }
@@ -211,7 +225,7 @@ function director(t, rdt) {
   if (shot) { shot.t += rdt; if (shot.t > 1.5) FULLMEM[shot.kind] = PH.full; }
   let need = !shot || !cur || !cur.R || cur.gone || shot.t > shot.T;
   if (cur && shot && shot.fixed && cur.st.s > shot.s0 + (shot.kind === 'JUMP CAM' ? 32 : 12)) need = true;
-  if (cur && shot && cur.net && cur.net.ask && shot.t > 1.2 && !cur.fin) need = true;   // (a rider reading a question stands still: cut away)
+  if (cur && shot && cur.net && cur.net.ask && !cur.net.jq && shot.t > 1.2 && !cur.fin) need = true;   // (a rider reading a question stands still: cut away; not from a slow-motion trick)
   let best = null, bs = -1e9; for (const r of R.values()) { const s = hotScore(r, t, cur); if (s > bs) { bs = s; best = r; } }
   if (!need && best && best !== cur && bs > 7 && shot.t > 1.6 && !shot.ev) need = true;
   if (need && best) cutTo(best, t);
@@ -244,7 +258,9 @@ function cutTo(r, t) {
   setLower(r, ev ? evText(r) : ''); E.snapCam(); shotCam(0, true);
 }
 function evText(r) { const ev = r.ev; if (!ev) return ''; if (ev.k === 'path') return ev.path === 'mud' ? 'STUCK IN THE MUD!' : ev.path === 'tunnel' ? 'SLOW IN THE TUNNEL!' : 'OVER THE ROCKS!'; if (ev.k === 'fin') return `FINISHED · ${fmt((r.finW - PH.goW) / 1000)}`;
-  if (ev.k === 'bad') return ev.clip === 'bush_land' ? 'CRASH!' : 'WRONG WORD!';
+  if (ev.k === 'trickq') { const i = X.TRICK_CLIPS.indexOf(ev.clip); return `SLOW-MO ${i >= 0 ? X.TRICKS[i] : 'TRICK'}… ANSWERING`; }
+  if (ev.k === 'crash') return 'CRASH! BACK TO THE JUMP';
+  if (ev.k === 'bad') return ev.clip === 'bush_land' ? 'BAILED!' : 'WRONG WORD!';
   if (ev.clip && ev.clip.startsWith('trick')) { const i = X.TRICK_CLIPS.indexOf(ev.clip); return `${X.TRICKS[Math.max(0, i)]}!`; } return 'RIGHT WORD!'; }
 function losUp(pos, tgt) { if (!E.groundAt) return; let up = 0; for (const u of [0.2, 0.4, 0.6, 0.8]) { const x = pos.x + (tgt.x - pos.x) * u, z = pos.z + (tgt.z - pos.z) * u, y = pos.y + (tgt.y - pos.y) * u, g = E.groundAt(x, z); if (g + 0.45 > y) up = Math.max(up, (g + 0.45 - y) / (1 - u)); } pos.y += Math.min(3, up); }
 function shotCam(rdt, first = false) {
@@ -363,13 +379,13 @@ function mapTick(fr) {
 function setLower(r, ev) {
   if (!r) { ui.lower.classList.remove('on'); return; }
   ui.lower.classList.add('on'); ui.lav.style.backgroundImage = `url(ui/mtb/${HEADS[r.rider]}.webp)`; ui.lav.style.boxShadow = `0 0 0 .12em ${r.col},0 6px 14px rgba(0,0,0,.4)`; ui.lowerR = r;
-  ui.lev.textContent = ev; ui.lev.className = `ev${ev ? ' on' : ''}${ev && !/CRASH|MUD|ROCK|WRONG|TUNNEL/.test(ev) ? ' good' : ''}`; ui.lowerEvT = now() + 3000; ui.lowerTxt = '';
+  ui.lev.textContent = ev; ui.lev.className = `ev${ev ? ' on' : ''}${ev && !/CRASH|BAILED|MUD|ROCK|WRONG|TUNNEL/.test(ev) ? ' good' : ''}`; ui.lowerEvT = now() + 3000; ui.lowerTxt = '';
 }
 function lowerTick(t) {
   const r = ui.lowerR; if (!r || !ui.lower.classList.contains('on')) return;
   const txt = `${r.name} · P${r.place || '–'}${r.streak >= 2 ? ` · 🔥 ${r.streak} STREAK` : ''}`; if (txt !== ui.lowerTxt) { ui.lowerTxt = txt; ui.lnm.textContent = txt; }
   // a fresh event on the rider on camera shows at once; the event tag goes after 3 s
-  if (r.ev && t - r.ev.t < 2600 && ui.lowerEvFor !== r.ev) { const e2 = evText(r); if (e2 && (r.ev.clip || t - r.ev.t > 900 || r.ev.k !== 'bad')) { ui.lowerEvFor = r.ev; ui.lev.textContent = e2; ui.lev.className = `ev on${/CRASH|MUD|ROCK|WRONG|TUNNEL/.test(e2) ? '' : ' good'}`; ui.lowerEvT = t + 3000; } }
+  if (r.ev && t - r.ev.t < 2600 && ui.lowerEvFor !== r.ev) { const e2 = evText(r); if (e2 && (r.ev.clip || t - r.ev.t > 900 || r.ev.k !== 'bad')) { ui.lowerEvFor = r.ev; ui.lev.textContent = e2; ui.lev.className = `ev on${/CRASH|BAILED|MUD|ROCK|WRONG|TUNNEL/.test(e2) ? '' : ' good'}`; ui.lowerEvT = t + 3000; } }
   if (ui.lowerEvT && t > ui.lowerEvT) { ui.lev.className = 'ev'; ui.lowerEvT = 0; }
 }
 function tags(list, fr) {
@@ -390,25 +406,37 @@ function startFake(n) {
   const F = Array.from({ length: n }, (_, i) => ({ id: 'f' + i, pace: 0.9 + Math.random() * 0.22, acc: 0.55 + Math.random() * 0.4 }));
   const QS = [...X.FORKS.map((f) => f - 8), ...X.JUMPS.map((j) => j + 5)].sort((a, b) => a - b);
   fake = {
-    reset() { for (const f of F) Object.assign(f, { s: -14, v: 0, y: 0, vy: 0, air: false, lane: 1, q: 0, ask: 0, right: 0, asked: 0, streak: 0, pts: 0, fin: false, finT: 0, t: 0, clip: 'idle_start', clipT: 0, kind: 'main', send: 0 }); },
+    reset() { for (const f of F) Object.assign(f, { s: -14, v: 0, y: 0, vy: 0, air: false, lane: 1, q: 0, ask: 0, right: 0, asked: 0, streak: 0, pts: 0, fin: false, finT: 0, t: 0, clip: 'idle_start', clipT: 0, kind: 'main', send: 0, jq: 0, crash: 0, roll: 0, late: false, jumpI: -1 }); },
     tick(dt) {
       if (PH.phase !== 'race') return;
       for (const f of F) {
         f.t += dt; f.clipT -= dt;
-        if (f.ask > 0) { f.ask -= dt; if (f.ask <= 0) { const ok = Math.random() < f.acc; f.asked++; if (ok) { f.right++; f.streak++; f.pts += 100 + 50 * Math.min(9, f.streak - 1); } else f.streak = 0;
-          const atJump = X.JUMPS.some((j) => Math.abs(f.s - (j + 5)) < 3); if (atJump) { f.air = true; f.vy = ok ? 4.6 : 3; f.clip = ok ? X.TRICK_CLIPS[Math.min(5, Math.max(0, f.streak - 1))] : 'bush_land'; f.clipT = 1.3; if (!ok) f.v *= 0.8; }
-          else { f.lane = ok ? 1 : Math.random() < 0.5 ? 0 : 2; f.kind = ok ? 'main' : Math.random() < 0.5 ? 'mud' : 'rocks'; f.laneTo = (X.FORKS.find((ff) => ff + X.FLEN > f.s) ?? f.s) + X.FLEN - 6; if (!ok) { f.clip = 'wobble'; f.clipT = 1; f.v *= 0.6; } else f.v += 2.5; } } }
+        // (2026-12-06) a jump's question as on the phones: off the lip into a slow-motion trick (jq) while answering; right = the trick, wrong =
+        // a bail; about 1 in 5 run out of time: they fall at the landing and start again at the foot of the jump
+        const jts = 0.12;
+        if (f.crash > 0) { f.crash -= dt; f.clip = 'bush_land'; f.clipT = 1; if (!f.air) { f.v = Math.max(0, f.v - 7 * dt); f.s += f.v * dt; f.roll += (1.32 - f.roll) * (1 - Math.exp(-7 * dt)); }
+          if (f.crash <= 0) { f.s = X.JUMPS[f.jumpI] - 22; f.v = 6.5; f.air = false; f.vy = 0; f.roll = 0; f.clip = 'pedal'; f.clipT = 0; } }
+        else if (f.ask > 0) { f.ask -= dt; if (f.jq) { f.s += f.v * dt * jts; f.vy -= 9.8 * dt * jts; f.y += f.vy * dt * jts; const g2 = X.lineY(f.s, X.at(X.A_.DT, f.s)); if (f.vy < 0 && f.y < g2 + 0.3) { f.y = g2 + 0.3; f.vy = Math.max(f.vy, -0.2); } }
+          if (f.ask <= 0) {
+            if (f.jq && f.late) { f.asked++; f.streak = 0; f.jq = 0; f.crash = 1.9; f.clip = 'bush_land'; f.clipT = 1.9; f.roll = 0; }   // (no answer in time: the fall)
+            else { const ok = Math.random() < f.acc; f.asked++; if (ok) { f.right++; f.streak++; f.pts += 100 + 50 * Math.min(9, f.streak - 1); } else f.streak = 0;
+              if (f.jq) { f.jq = 0; if (ok) { f.vy = Math.max(f.vy, 0) + 1.8; f.clipT = 1.3; } else { f.clip = 'bush_land'; f.clipT = 1.3; f.v *= 0.8; } }
+              else { f.lane = ok ? 1 : Math.random() < 0.5 ? 0 : 2; f.kind = ok ? 'main' : Math.random() < 0.5 ? 'mud' : 'rocks'; f.laneTo = (X.FORKS.find((ff) => ff + X.FLEN > f.s) ?? f.s) + X.FLEN - 6; if (!ok) { f.clip = 'wobble'; f.clipT = 1; f.v *= 0.6; } else f.v += 2.5; } } } }
         else if (!f.fin) {
           const g = X.at(X.A_.G, f.s), vt = X.cl(8 + 36 * g, 7.4, 15) * f.pace * (f.kind === 'main' || X.forkAt(f.s) < 0 ? 1 : 0.62);
           f.v += (vt - f.v) * (1 - Math.exp(-0.8 * dt)); f.s += f.v * dt;
-          if (f.q < QS.length && f.s >= QS[f.q]) { f.q++; f.ask = 1.5 + Math.random() * 3; }
+          if (f.q < QS.length && f.s >= QS[f.q]) { const ji = X.JUMPS.findIndex((j) => Math.abs(QS[f.q] - (j + 5)) < 0.5); f.q++;
+            if (ji >= 0) { f.jumpI = ji; f.late = Math.random() < 0.2; f.ask = f.late ? 9 : 1.5 + Math.random() * 3; f.jq = 1; f.air = true; f.y = X.lineY(f.s, X.at(X.A_.DT, f.s)); f.vy = 3.2; f.clip = X.TRICK_CLIPS[Math.min(5, Math.max(0, f.streak))]; f.clipT = 99; }
+            else f.ask = 1.5 + Math.random() * 3; }
           if (f.laneTo && f.s > f.laneTo) { f.lane = 1; f.kind = 'main'; f.laneTo = 0; } else if (f.laneTo && X.forkAt(f.s) < 0) f.kind = 'main';
           if (f.s >= X.FIN) { f.fin = true; f.finT = f.t; }
         } else f.v = Math.max(0, f.v - 6 * dt), f.s += f.v * dt;
         const gy = X.lineY(f.s, X.at(X.A_.DT, f.s));
-        if (f.air) { if (f.ask <= 0) { f.vy -= 9.8 * dt; f.y += f.vy * dt; } if (f.y <= gy && f.vy < 0) { f.air = false; f.clip = 'land'; f.clipT = 0.5; } } else f.y = gy;
-        if (f.clipT <= 0) f.clip = f.air ? 'air' : f.v > 0.5 ? 'pedal' : 'stand';
-        f.send -= dt; if (f.send <= 0) { f.send = 0.25; netState(f.id, { s: f.s, vv: f.ask > 0 ? 0 : f.v, lane: f.lane, air: f.air, y: f.y, vy: f.vy, clip: f.clip, fin: f.fin, finT: f.finT, t: f.t, ask: f.ask > 0, right: f.right, asked: f.asked, streak: f.streak, pts: f.pts, kind: f.kind }); }
+        if (f.air) { if (f.ask <= 0) { f.vy -= 9.8 * dt; f.y += f.vy * dt; } if (f.y <= gy && f.vy < 0) { f.air = false; if (!f.crash) { f.clip = 'land'; f.clipT = 0.5; } } } else f.y = gy;
+        if (f.clipT <= 0 && !f.crash) f.clip = f.air ? 'air' : f.v > 0.5 ? 'pedal' : 'stand';
+        f.send -= dt; if (f.send <= 0) { f.send = 0.25; const jq = f.jq && f.ask > 0;
+          netState(f.id, { s: f.s, vv: f.ask > 0 && !jq ? 0 : f.v, lane: f.lane, air: f.air, y: f.y, vy: f.vy, clip: f.clip, fin: f.fin, finT: f.finT, t: f.t, ask: f.ask > 0, right: f.right, asked: f.asked, streak: f.streak, pts: f.pts, kind: f.kind,
+            jq: jq ? 1 : 0, ts: jq ? jts : 1, cts: /^trick_/.test(f.clip) ? (jq ? jts * 0.6 : 1.4) : undefined, crash: f.crash > 0 ? 1 : 0, roll: f.crash > 0 ? f.roll : undefined }); }
       }
     },
   };

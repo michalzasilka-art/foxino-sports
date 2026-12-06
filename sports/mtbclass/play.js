@@ -114,8 +114,9 @@ function goIfReady() { if (!wantGo || !frameReady || started) return; started = 
 // ---------- the state for the teacher's screen: small, timestamped, only what changed ----------
 // (the whiteboard uses these fields; numbers are rounded; s and the speed always go, the rest only when it changed; the whole state every 3 s
 // and on a reconnect, so a lost message heals; tp = this phone's clock when the state was true, for the board's timeline)
-const KEEP = ['s', 'vv', 'lane', 'air', 'y', 'vy', 'clip', 'fin', 'finT', 'ask', 'right', 'pts', 'asked', 'streak', 'kind'];
-const ROUND = { s: 10, vv: 10, y: 100, vy: 10, finT: 100 };
+// (2026-12-06) jq/ts/cts: a jump's slow-motion trick while its question is up (how slow, how fast the trick clip runs); crash/roll: a fall
+const KEEP = ['s', 'vv', 'lane', 'air', 'y', 'vy', 'clip', 'fin', 'finT', 'ask', 'right', 'pts', 'asked', 'streak', 'kind', 'jq', 'ts', 'cts', 'crash', 'roll'];
+const ROUND = { s: 10, vv: 10, y: 100, vy: 10, finT: 100, ts: 1000, cts: 1000, roll: 100 };
 let lastSt = null, sentSt = {}, lastFull = -1e9;
 function sendState(full = false) {
   if (!G || !lastSt) return;
