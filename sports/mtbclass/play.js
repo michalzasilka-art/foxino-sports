@@ -14,7 +14,7 @@ const NAMES = { fox: 'Foxino', rob: 'Rob', bear: 'Bruno', hare: 'Holly' };
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
 let pid = store.get('mtbc-pid', null); if (!pid) { pid = rid(); store.set('mtbc-pid', pid); }
 let rider = store.get('mtbc-rider', 'fox'), G = null, frameReady = false, wantGo = false, started = false, finished = false, lastSend = 0, place = null, loadedPacks = '';
-let code = '', myName = '', recon = false;
+let code = '', myName = '', recon = false, helm = 0;   // (helm: this rider's helmet colour, from the teacher's page; 2026-12-06)
 const show = (id) => { for (const s of ['join', 'wait', 'done']) $(s).hidden = s !== id; };
 // (2026-12-03) the race frame is never display:none: it draws under the waiting screen (so the scene is warm when START comes) and fades in
 const gameOn = (on) => { $('game').classList.toggle('off', !on); };
@@ -54,7 +54,7 @@ async function join() {
   catch (err) { $('err').textContent = err.message || 'Could not join.'; $('joinBtn').disabled = false; $('joinBtn').textContent = 'JOIN THE RACE'; if (err.code !== 'kicked' && err.code !== 'full') $('codeRow').hidden = false; return; }
   $('joinBtn').disabled = false; $('joinBtn').textContent = 'JOIN THE RACE';
   attach(g);
-  const first = g.first || {};
+  const first = g.first || {}; if (first.helm != null) helm = first.helm | 0;
   $('waitHead').style.backgroundImage = `url(/sports/snow/ui/mtb/head-${rider}.webp)`; $('waitTitle').textContent = `YOU'RE IN, ${name.toUpperCase()}!`;
   setN(first.n || 1); show('wait'); history.replaceState(null, '', `?c=${code}`);
   setPacks(first.packs, true);
@@ -65,6 +65,7 @@ function attach(g) {
   g.on('go', (m) => { setPacks(m.packs); wantGo = true; goIfReady(); });
   g.on('packs', (m) => { if (!started) setPacks(m.packs); });
   g.on('n', (m) => setN(m.n || 1));
+  g.on('helm', (m) => { helm = m.h | 0; post({ cls: 'helm', h: helm }); });   // (another rider on the same skin left or came: the frame repaints the helmet)
   g.on('pos', (m) => { place = { p: m.p, n: m.n }; post({ cls: 'pos', p: m.p, n: m.n, d: m.d, i: m.i }); if (finished) renderDone(); });
   // (2026-12-03) the race is over: the whole class's 3D podium plays in the race frame (when this phone's rider got home; else the plain result page)
   g.on('end', (m) => { place = { p: m.place, n: m.n }; const home = finished; finished = true; renderDone(m);
@@ -88,7 +89,7 @@ async function reconnect() {
   while (!G && Date.now() - t0 < 180000) {
     await pause(k++);
     try {
-      const g = await joinGame(code, { pid, name: myName, char: rider }); attach(g); const first = g.first || {};
+      const g = await joinGame(code, { pid, name: myName, char: rider }); attach(g); const first = g.first || {}; if (first.helm != null && (first.helm | 0) !== helm) { helm = first.helm | 0; post({ cls: 'helm', h: helm }); }
       if (first.phase === 'done' && !finished) { finished = true; renderDone(); show('done'); gameOn(false); }
       else if (first.phase === 'lobby' && (started || finished)) { started = false; finished = false; wantGo = false; place = null; show('wait'); gameOn(false); setPacks(first.packs, true); }   // (the teacher started a new round while we were away)
       else if (!started) { setN(first.n || 1); setPacks(first.packs); $('waitLoad').textContent = frameReady ? 'Ready to ride!' : 'Loading the trail…'; if (first.phase === 'race') { wantGo = true; goIfReady(); } }
@@ -106,7 +107,7 @@ function setPacks(ids, force = false) {
 }
 function loadFrame() {
   frameReady = false; $('waitLoad').textContent = 'Loading the trail…';
-  $('game').src = `/sports/snow/index.html?sport=mtb&list=1&cls=1&rider=${rider}${BOT ? `&bot=${encodeURIComponent(BOT)}` : ''}&t=${Date.now()}`;
+  $('game').src = `/sports/snow/index.html?sport=mtb&list=1&cls=1&rider=${rider}&helm=${helm}${BOT ? `&bot=${encodeURIComponent(BOT)}` : ''}&t=${Date.now()}`;
 }
 const post = (m) => { try { $('game').contentWindow.postMessage(m, '*'); } catch (e) { /* loading */ } };
 function goIfReady() { if (!wantGo || !frameReady || started) return; started = true; wantGo = false; gameOn(true); for (const s of ['join', 'wait', 'done']) $(s).hidden = true; post({ cls: 'go' }); if (place) post({ cls: 'pos', p: place.p, n: place.n }); }

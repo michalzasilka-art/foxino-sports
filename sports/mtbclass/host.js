@@ -5,7 +5,8 @@
 // Test: ?fake=12 (the broadcast's own riders ride by themselves).
 import { hostGame, MAX_PLAYERS } from './net.js?v=2';
 import { qrCanvas } from '/dive/ui.js';
-import { mountQuality } from '/sports/quality-ui.js?v=1';   // (2026-12-04, Session 1, Prompt Queue "quality setting": the Graphics choice for the whiteboard; the race frame reads it when it opens)
+import { mountQuality } from '/sports/quality-ui.js?v=1';
+import { HELM_N, helmCss } from '/sports/snow/mtb-helmet.js?v=1';   // (2026-12-06: helmet colours for riders on the same skin)   // (2026-12-04, Session 1, Prompt Queue "quality setting": the Graphics choice for the whiteboard; the race frame reads it when it opens)
 try { mountQuality(document.getElementById('lobby'), { reload: false }); } catch (e) { /* no button, Auto stays */ }
 
 const $ = (id) => document.getElementById(id);
@@ -23,25 +24,35 @@ let packIds = (store.get('sports-packs', null) || []).filter((id) => PACKS.some(
 const cast = $('cast');
 cast.src = `/sports/snow/index.html?sport=mtb&cast=1${FAKE ? `&fake=${FAKE}` : ''}`;
 const castPost = (m) => { try { cast.contentWindow.postMessage(m, '*'); } catch (e) { /* loading */ } };
-const playersMsg = () => ({ cast: 'players', list: [...P.values()].filter((p) => p.online || phase !== 'lobby').map((p) => ({ id: p.pid, name: p.name, rider: p.rider })) });
+const playersMsg = () => ({ cast: 'players', list: [...P.values()].filter((p) => p.online || phase !== 'lobby').map((p) => ({ id: p.pid, name: p.name, rider: p.rider, helm: p.helm | 0 })) });
+// (2026-12-06, Michal: "If multiple players share the same skin, assign up to 20 distinct helmet colors so each player with the same skin has a
+// unique helmet color, consistent across the game and the broadcast view") per skin, in join order: the first keeps the rider's own helmet (0),
+// the next ones get 1, 2, ... 19 (mtb-helmet.js: 20 colours, all different). A player keeps their colour while they stay; a free colour is
+// reused by the next to join. The whiteboard gets the numbers in the players list, each phone its own (a 'helm' message, and in the join reply).
+function assignHelms() {
+  const live = [...P.values()].filter((p) => p.online || phase !== 'lobby').sort((a, b) => a.n - b.n), used = {};
+  for (const p of live) { const u = used[p.rider] || (used[p.rider] = new Set()); if (p.helm != null && p.helmFor === p.rider && !u.has(p.helm)) u.add(p.helm); else p.helm = null; }
+  for (const p of live) if (p.helm == null) { const u = used[p.rider]; let h = 0; while (u.has(h) && h < HELM_N - 1) h++; if (u.has(h)) h = u.size % HELM_N; p.helm = h; p.helmFor = p.rider; u.add(h); }   /* (past 20 on one skin the colours come round again) */
+  if (H) for (const p of live) if (!p.fake && p.online && p.sentHelm !== p.helm) { p.sentHelm = p.helm; H.send(p.pid, { type: 'helm', h: p.helm }); }
+}
 addEventListener('message', (e) => {
   if (e.source !== cast.contentWindow) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cast) return;
   if (m.cast === 'ready') { castReady = true; castPost(playersMsg()); renderStart(); }
-  else if (m.cast === 'fakes' && FAKE) { m.list.forEach((x, i) => P.set(x.id, { pid: x.id, name: String(x.name).charAt(0) + String(x.name).slice(1).toLowerCase(), rider: RIDERS.includes(x.rider) ? x.rider : 'fox', online: true, n: i, fake: true })); joined = m.list.length; renderList(); }   /* (?fake=N: the demo riders stand in the lobby like joined phones) */
+  else if (m.cast === 'fakes' && FAKE) { m.list.forEach((x, i) => P.set(x.id, { pid: x.id, name: String(x.name).charAt(0) + String(x.name).slice(1).toLowerCase(), rider: RIDERS.includes(x.rider) ? x.rider : 'fox', online: true, n: i, fake: true, helm: x.helm | 0, helmFor: RIDERS.includes(x.rider) ? x.rider : 'fox' })); joined = m.list.length; renderList(); }   /* (?fake=N: the demo riders stand in the lobby like joined phones) */
   else if (m.cast === 'pos' && H) { const d = m.list.map((x) => x[2] ?? 0); m.list.forEach(([id, p], i) => { if (P.has(id) && !P.get(id).fake) H.send(id, { type: 'pos', p, n: m.n, d, i }); }); }   /* (d: every rider's progress for the phones' minimap, i: which one is this phone) */
   else if (m.cast === 'done') { phase = 'done'; $('endBtn').hidden = true; $('againBtn').hidden = false; $('ctl').classList.add('show');
-    if (H) for (const o of m.list) if (P.has(o.id) && !P.get(o.id).fake) H.send(o.id, { type: 'end', place: o.place, n: m.list.length, time: o.time, right: o.right, asked: o.asked, pts: o.pts, top: m.list.slice(0, 3).map((x) => x.name), list: m.list.map((x) => ({ id: x.id, name: x.name, rider: x.rider, pts: x.pts, time: x.time })) }); }
+    if (H) for (const o of m.list) if (P.has(o.id) && !P.get(o.id).fake) H.send(o.id, { type: 'end', place: o.place, n: m.list.length, time: o.time, right: o.right, asked: o.asked, pts: o.pts, top: m.list.slice(0, 3).map((x) => x.name), list: m.list.map((x) => ({ id: x.id, name: x.name, rider: x.rider, helm: x.helm | 0, pts: x.pts, time: x.time })) }); }
 });
 
 // ---------- the lobby ----------
 function renderList() {
   const L = [...P.values()].filter((p) => p.online), el = $('list'); $('count').textContent = L.length;
-  el.innerHTML = L.length ? L.map((p) => `<button type="button" class="chip${kickArm === p.pid ? ' kick' : ''}" data-pid="${esc(p.pid)}" style="--c:${COLS[p.n % COLS.length]}" title="Click twice to remove"><i style="background-image:url(/sports/snow/ui/mtb/head-${p.rider}.webp)"></i><span>${esc(p.name)}</span></button>`).join('') : '<p class="empty">Riders appear here when they join.</p>';
+  el.innerHTML = L.length ? L.map((p) => `<button type="button" class="chip${kickArm === p.pid ? ' kick' : ''}" data-pid="${esc(p.pid)}" style="--c:${COLS[p.n % COLS.length]}" title="Click twice to remove"><i style="background-image:url(/sports/snow/ui/mtb/head-${p.rider}.webp);box-shadow:0 0 0 3px ${helmCss(p.rider, p.helm | 0)}" title="Helmet colour"></i><span>${esc(p.name)}</span></button>`).join('') : '<p class="empty">Riders appear here when they join.</p>';
   renderStart(); if (H && phase === 'lobby') H.sendAll({ type: 'n', n: L.length });   // (the phones' waiting screen shows how many have joined)
 }
 function renderStart() { const n = [...P.values()].filter((p) => p.online).length; $('startBtn').disabled = !castReady || (!n && !FAKE); $('startBtn').textContent = castReady ? 'START RACE' : 'LOADING…'; }
 $('list').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; const pid = b.dataset.pid;
-  if (P.get(pid) && P.get(pid).fake) return; if (kickArm === pid) { kickArm = null; if (H) H.kick(pid); P.delete(pid); castPost(playersMsg()); } else { kickArm = pid; setTimeout(() => { if (kickArm === pid) { kickArm = null; renderList(); } }, 3000); } renderList(); });
+  if (P.get(pid) && P.get(pid).fake) return; if (kickArm === pid) { kickArm = null; if (H) H.kick(pid); P.delete(pid); assignHelms(); castPost(playersMsg()); } else { kickArm = pid; setTimeout(() => { if (kickArm === pid) { kickArm = null; renderList(); } }, 3000); } renderList(); });
 function renderPack() {
   const ps = packIds.map((id) => PACKS.find((p) => p.id === id)).filter(Boolean), label = (p) => (window.FugioPacks && FugioPacks.label ? FugioPacks.label(p) : p.level);
   $('packBtn').innerHTML = ps.length ? `${esc(ps.length > 1 ? `${ps.length} packages` : ps[0].title)}<small>${esc(ps.map(label).join(' · '))} · change the words ›</small>` : 'Choose the words ›';
@@ -71,16 +82,17 @@ let mouseT = 0; addEventListener('pointermove', () => { document.body.classList.
     H = await hostGame({
       onHello(pid, me, isNew) {
         const name = String(me.name || '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 12) || 'Rider', rider = RIDERS.includes(me.char) ? me.char : 'fox';
-        const old = P.get(pid); if (old) Object.assign(old, { name, rider, online: true }); else P.set(pid, { pid, name, rider, online: true, n: joined++ });
+        const old = P.get(pid); if (old) Object.assign(old, { name, rider: phase === 'lobby' ? rider : old.rider, online: true }); else P.set(pid, { pid, name, rider, online: true, n: joined++ });
+        const me2 = P.get(pid); assignHelms(); me2.sentHelm = me2.helm;   /* (the join reply carries it) */
         renderList(); castPost(playersMsg()); castPost({ cast: 'back', id: pid });
-        return { phase, packs: packIds, n: [...P.values()].filter((p) => p.online).length };
+        return { phase, packs: packIds, n: [...P.values()].filter((p) => p.online).length, helm: me2.helm };
       },
       onMessage(pid, m) {
         if (m.type === 'st' && m.st && typeof m.st === 'object') {   /* (2026-12-04: phones send only what changed; the whole state every 3 s ("full")) */
           const p = P.get(pid); if (!p) return; p.st = m.st.full || !p.st ? m.st : Object.assign(p.st, m.st); castPost({ cast: 'st', id: pid, st: p.st }); }
-        else if (m.type === 'rider') { const p = P.get(pid); if (p && RIDERS.includes(m.rider) && phase === 'lobby') { p.rider = m.rider; renderList(); castPost(playersMsg()); } }
+        else if (m.type === 'rider') { const p = P.get(pid); if (p && RIDERS.includes(m.rider) && phase === 'lobby') { p.rider = m.rider; assignHelms(); renderList(); castPost(playersMsg()); } }
       },
-      onGone(pid) { const p = P.get(pid); if (!p) return; p.online = false; if (phase === 'lobby') { P.delete(pid); castPost(playersMsg()); } else castPost({ cast: 'gone', id: pid }); renderList(); },
+      onGone(pid) { const p = P.get(pid); if (!p) return; p.online = false; if (phase === 'lobby') { P.delete(pid); assignHelms(); castPost(playersMsg()); } else castPost({ cast: 'gone', id: pid }); renderList(); },
     });
     const code = H.code, url = new URL(`/sports/mtbclass/?c=${code}`, location.origin);
     $('code').textContent = code.replace(/(\d{3})(\d{3})/, '$1 $2');

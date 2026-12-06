@@ -35,7 +35,9 @@ function post(m) { try { if (window.parent !== window) window.parent.postMessage
 async function start(e, x) {
   E = e; X = x; THREE = x.THREE; S = x.S; M = x.M; V = new THREE.Vector3(); V2 = new THREE.Vector3(); V3 = new THREE.Vector3();
   // (tests) what the whiteboard shows for each rider: where, in the air or not, which clip at what pace, a fall's roll, the caption on camera
-  window.MTBCAST = { riders: () => [...R.values()].map((r) => { const a = r.R && r.R.acts[r.R.cur]; return { name: r.name, s: +r.st.s.toFixed(2), y: +r.st.y.toFixed(2), air: r.st.air, clip: r.R && r.R.cur, pace: a ? +a.timeScale.toFixed(3) : null, roll: r.st.roll, jq: !!(r.net && r.net.jq), crash: !!(r.net && r.net.crash), onCam: !!(shot && shot.id === r.id), x: r.R ? +r.R.root.position.x.toFixed(3) : null, z: r.R ? +r.R.root.position.z.toFixed(3) : null, d: +M.dFor(r.st, r.st.s).toFixed(3), off: +(r.st.off || 0).toFixed(3), slot: r.st.slot, lane: r.st.lane, fork: X.forkAt(r.st.s), fw: +X.forkW(r.st.s).toFixed(3), base: +M.dFor({ ...r.st, slot: SLOTS[r.homeI ?? 0], off: 0 }, r.st.s).toFixed(3), li: r.st.li, home: r.homeI, sNet: r.net ? r.net.s : null }; }), caption: () => (ui && ui.lev ? ui.lev.textContent : '') };
+  window.MTBCAST = { riders: () => [...R.values()].map((r) => { const a = r.R && r.R.acts[r.R.cur]; return { name: r.name, s: +r.st.s.toFixed(2), y: +r.st.y.toFixed(2), air: r.st.air, clip: r.R && r.R.cur, pace: a ? +a.timeScale.toFixed(3) : null, roll: r.st.roll, jq: !!(r.net && r.net.jq), crash: !!(r.net && r.net.crash), onCam: !!(shot && shot.id === r.id), x: r.R ? +r.R.root.position.x.toFixed(3) : null, z: r.R ? +r.R.root.position.z.toFixed(3) : null, d: +M.dFor(r.st, r.st.s).toFixed(3), off: +(r.st.off || 0).toFixed(3), slot: r.st.slot, lane: r.st.lane, fork: X.forkAt(r.st.s), fw: +X.forkW(r.st.s).toFixed(3), base: +M.dFor({ ...r.st, slot: SLOTS[r.homeI ?? 0], off: 0 }, r.st.s).toFixed(3), li: r.st.li, home: r.homeI, sNet: r.net ? r.net.s : null, dly: r.dlyC != null ? Math.round(r.dlyC) : null, pred: +(r.pred || 0).toFixed(2), id: r.id, rider: r.rider, helm: r.helm, worn: r.R ? X.helmInfo(r.R) : null }; }), caption: () => (ui && ui.lev ? ui.lev.textContent : ''),
+    // (2026-12-06, tests) how smooth the riders move on the board: per drawn frame, along the trail; fakes also know where they really are
+    smooth: () => smoothSum(), smoothReset: () => { SM.n = 0; SM.back = 0; SM.jolt = 0; SM.jC = 0; SM.jT = 0; SM.jO = 0; SM.accSum = 0; SM.acc = []; SM.lag = []; SM.freeze = 0; SM.snap = 0; SM.frames = 0; SM.dtSum = 0; SM.dly = []; } };
   S.phase = 'ride'; S.s = -14; S.v = 0;
   if (S.signs) S.signs.forEach((row) => row.forEach((sg) => M.paintSign(sg, '')));   // (each phone has its own words on the signs)
   buildUi();
@@ -43,7 +45,7 @@ async function start(e, x) {
   addEventListener('resize', () => { towerT = 0; });
   const nf = Math.min(20, +(new URLSearchParams(location.search).get('fake') || 0));
   if (nf > 0) startFake(nf);
-  post({ cast: 'ready' }); if (nf > 0) post({ cast: 'fakes', list: [...R.values()].map((r) => ({ id: r.id, name: r.name, rider: r.rider })) });   /* (the demo without phones: the teacher's lobby shows the test riders too) */
+  post({ cast: 'ready' }); if (nf > 0) post({ cast: 'fakes', list: [...R.values()].map((r) => ({ id: r.id, name: r.name, rider: r.rider, helm: r.helm })) });   /* (the demo without phones: the teacher's lobby shows the test riders too) */
   window.CAST = { R, PH, shot: () => shot, order, results, end: endRace };
   // (2026-12-04) a hidden tab draws no frames: the standings and the finish go on from here, once a second
   setInterval(() => { if (PH.frameT && now() - PH.frameT < 1500) return; standings(); finishCheck(1); }, 1000);
@@ -63,14 +65,19 @@ function onMsg(m) {
 function setPlayers(list) {
   const ids = new Set();
   for (const p of list) { ids.add(p.id); let r = R.get(p.id);
-    if (!r) { r = { id: p.id, name: String(p.name || 'Rider').slice(0, 12).toUpperCase(), rider: HEADS[p.rider] ? p.rider : 'fox', idx: nextIdx++, R: null, net: null, at: 0, gone: false,
+    if (!r) { r = { id: p.id, name: String(p.name || 'Rider').slice(0, 12).toUpperCase(), rider: HEADS[p.rider] ? p.rider : 'fox', helm: p.helm | 0, idx: nextIdx++, R: null, net: null, at: 0, gone: false,
         st: { s: -14, slot: 0, lane: 1, off: 0, keepSlot: true, li: null, air: false, y: 0, vy: 0, v: 0, wob: 0, lean: 0, fin: false }, pass: [], passI: 0, right: 0, asked: 0, streak: 0, pts: 0, fin: false, finW: 0, ev: null, lastShown: -1e9, place: 0, arrow: { d: 0, t: 0 } };
       r.col = COLS[r.idx % COLS.length]; R.set(p.id, r); addRiderUi(r);
-      X.makeRider(E, X.RIDER_FILES[r.rider], { cast: false, lite: true }).then((mod) => { if (!R.has(r.id)) { E.scene.remove(mod.root); return; } r.R = mod; mod.root.visible = false; mod.play('idle_start', 0); }).catch((err) => console.warn('cast rider', err)); }
-    else { r.gone = false; r.name = String(p.name || r.name).slice(0, 12).toUpperCase(); } }
+      castModel(r); }
+    else { r.gone = false; r.name = String(p.name || r.name).slice(0, 12).toUpperCase();
+      // (2026-12-06) a new rider picked in the lobby: the new model (it used to keep the first one); a new helmet colour: repainted at once
+      if (HEADS[p.rider] && p.rider !== r.rider && PH.phase === 'grid') { r.rider = p.rider; r.helm = p.helm | 0; if (r.R) E.scene.remove(r.R.root); r.R = null; castModel(r); const av = r.row && r.row.querySelector('.av'); if (av) av.style.backgroundImage = `url(ui/mtb/${HEADS[r.rider]}.webp)`; }
+      else if ((p.helm | 0) !== r.helm) { r.helm = p.helm | 0; if (r.R) X.helmSet(r.R, r.rider, r.helm); } } }
   for (const r of [...R.values()]) if (!ids.has(r.id)) { if (PH.phase === 'grid') removeRider(r); else r.gone = true; }
   regrid(); towerT = 0;
 }
+// each rider's light whiteboard model, wearing the player's helmet colour (mtb-helmet.js; the class host hands out the numbers)
+function castModel(r) { const want = r.rider; X.makeRider(E, X.RIDER_FILES[want], { cast: false, lite: true, helm: r.helm }).then((mod) => { if (!R.has(r.id) || r.rider !== want || r.R) { E.scene.remove(mod.root); return; } if ((mod.helm | 0) !== r.helm) X.helmSet(mod, want, r.helm); r.R = mod; mod.root.visible = false; mod.play('idle_start', 0); }).catch((err) => console.warn('cast rider', err)); }
 function removeRider(r) { R.delete(r.id); if (r.R) E.scene.remove(r.R.root); r.row && r.row.remove(); r.tag && r.tag.remove(); r.dot && r.dot.remove(); regrid(); }
 function regrid() { let i = 0; for (const r of [...R.values()].sort((a, b) => a.idx - b.idx)) { r.grid = i++; r.homeI = r.grid % 4; r.st.slot = SLOTS[r.homeI]; r.st.li = r.homeI; r.st.keepSlot = true; } }   /* (each rider's own lane for the race) */
 const gridOff = (r) => -2.8 * Math.floor((r.grid || 0) / 4);
@@ -94,35 +101,70 @@ function netState(id, f) {
   if (f.jq && !(r.net && r.net.jq)) r.ev = { k: 'trickq', t, clip: f.clip || '' };
   if (f.crash && !(r.net && r.net.crash)) r.ev = { k: 'crash', t, clip: 'bush_land' };
   r.net = f; r.at = t; if (r.gone) r.gone = false;
+  // (2026-12-06) the rider's timeline for the smooth board (riderTick, sample): when it was true, where, how fast along the trail and up (a jump
+  // question's slow motion counted in), the rest of the state for the clips and flags at that moment
+  const B = r.buf || (r.buf = []), arr = now(); let T = t; if (B.length && T <= B[B.length - 1].T) T = B[B.length - 1].T + 1;
+  const ts = f.jq ? X.cl(f.ts ?? 0.1, 0.01, 1) : 1, stop = (!!f.ask && !f.jq) || (f.fin && (f.vv || 0) < 0.3);
+  B.push({ T, s: f.s, v: stop ? 0 : (f.vv || 0) * ts, y: f.y ?? 0, vy: stop ? 0 : (f.vy || 0) * ts, g: 9.8 * ts * ts, f }); while (B.length > 3 && B[1].T < arr - 4000) B.shift();
+  // how far apart the states come and how late (past the quickest trip seen): the board's delay for this rider follows them
+  if (r.lastT != null) { const gap = X.cl(T - r.lastT, 0, 2000); r.gapE = r.gapE == null ? gap : r.gapE + (gap - r.gapE) * 0.08; } r.lastT = T;
+  const late = Math.max(0, arr - T); r.lateE = r.lateE == null ? late : r.lateE + (late - r.lateE) * 0.08; r.lateD = r.lateD == null ? 0 : r.lateD + (Math.abs(late - r.lateE) - r.lateD) * 0.08;
 }
 
+// (2026-12-06, Michal: "make the teacher's app broadcast view smooth: use interpolation and prediction for player positions so movement looks fluid
+// even on imperfect connections") the board no longer chases each phone's newest word. Every state goes into the rider's own short timeline at
+// the time it was true on the phone (netState), and the board draws each rider a little in the past (r.dlyC: about one state's gap plus how late
+// they have been coming, 0.16-0.7 s, so there is nearly always a state on both sides). Between two states: a cubic through both positions with
+// the speeds there (worked out from the positions on both sides: no corners, no steps, no overshoot). Past the last one (a stall): on at its speed, a flight on its arc, at most 1.5 s (the prediction). When the
+// late states then show the guess was off, the difference melts away over about 0.3 s (a correction speed that itself changes gently) instead of a jump, and the rider never moves backwards.
+// the speed along the trail at state j, from the positions round it (the phone's own speed figure is not always how fast its place on the trail
+// moves: the rollers, the trick's end); never negative, never more than 3x the slower side (a curve that cannot overshoot: Fritsch-Carlson)
+function tanAt(B, j) {
+  const p = B[j - 1], c = B[j], n = B[j + 1], dP = p ? (c.s - p.s) / Math.max(0.001, (c.T - p.T) / 1000) : null, dN = n ? (n.s - c.s) / Math.max(0.001, (n.T - c.T) / 1000) : null;
+  if (c.v === 0 && !n) return 0;   /* (the newest state says it stopped: a question) */
+  if (dP == null && dN == null) return c.v; if (dP == null) return Math.max(0, dN); if (dN == null) return dP < -1 ? c.v : Math.max(0, dP);
+  if (dP <= 0 || dN <= 0) return 0; return Math.min((dP + dN) / 2, 3 * Math.min(dP, dN));
+}
+function sample(r, T) {
+  const B = r.buf; let i = B.length - 1; while (i > 0 && B[i].T > T) i--;
+  const a = B[i], b = B[i + 1], o = { f: a.f, s: a.s, v: a.v, y: a.y, vy: a.vy };
+  if (T <= a.T) return o;
+  if (b) {
+    if (b.s - a.s < -4) return o;   /* (a jump back: a fall's restart before the jump; held where it was until its time comes, then placed) */
+    const h = (b.T - a.T) / 1000, u = (T - a.T) / (b.T - a.T), u2 = u * u, u3 = u2 * u, H = (p0, v0, p1, v1) => (2 * u3 - 3 * u2 + 1) * p0 + (u3 - 2 * u2 + u) * h * v0 + (3 * u2 - 2 * u3) * p1 + (u3 - u2) * h * v1,
+      D = (p0, v0, p1, v1) => ((6 * u2 - 6 * u) * p0 + (3 * u2 - 4 * u + 1) * h * v0 + (6 * u - 6 * u2) * p1 + (3 * u2 - 2 * u) * h * v1) / h;
+    const ma = tanAt(B, i), mb = tanAt(B, i + 1);
+    o.s = X.cl(H(a.s, ma, b.s, mb), Math.min(a.s, b.s), Math.max(a.s, b.s)); o.v = Math.max(0, D(a.s, ma, b.s, mb)); o.kick = Math.abs(b.v - a.v) / h > 12;   /* (tests: the phone itself changed speed hard here: a question's stop, an answer's boost, a slow-motion trick) */
+    if (a.f.air && b.f.air) { o.y = H(a.y, a.vy, b.y, b.vy); o.vy = D(a.y, a.vy, b.y, b.vy); }
+    else if (a.f.air) { const dt = (T - a.T) / 1000; o.y = a.y + a.vy * dt - 0.5 * a.g * dt * dt; o.vy = a.vy - a.g * dt; }
+    return o;
+  }
+  const dt = Math.min(1.5, (T - a.T) / 1000), pv = tanAt(B, i); o.s = a.s + pv * dt; o.v = pv; o.pred = dt;
+  if (a.f.air) { o.y = a.y + a.vy * dt - 0.5 * a.g * dt * dt; o.vy = a.vy - a.g * dt; }
+  return o;
+}
 function riderTick(r, rdt, t) {
-  const st = r.st, f = r.net, R2 = r.R;
-  if (PH.phase === 'grid' || !f) { st.s = -14 + gridOff(r); st.v = 0; st.air = false; st.lane = 1; if (R2 && R2.cur !== 'idle_start') R2.play('idle_start', 0.3); }
+  const st = r.st, R2 = r.R; let f = r.net;
+  if (PH.phase === 'grid' || !f || !r.buf || !r.buf.length) { st.s = -14 + gridOff(r); st.v = 0; st.air = false; st.lane = 1; if (R2 && R2.cur !== 'idle_start') R2.play('idle_start', 0.3); }
   else if (PH.phase === 'race' || PH.phase === 'podium') {
-    // (2026-12-06, Michal: "the teacher's app must show the slowed-trick state, not 'bucked in the air'") jq: the phone's jump question, a trick in
-    // slow motion: the rider moves on at the phone's speed times its slow motion (ts) and the flight goes on slowly; only other questions hold
-    const jq = !!f.jq, ts = jq ? X.cl(f.ts ?? 0.1, 0.01, 1) : 1, still = !!f.ask && !jq;
-    const age = Math.min(1.2, Math.max(0, (t - r.at) / 1000)) * ts, hold = still || (f.fin && (f.vv || 0) < 0.3), v = hold ? 0 : (f.vv || 0) * ts;
-    let tgt = f.s + v * age; tgt += gridOff(r) * (1 - X.sstep(-14, 8, f.s));
-    // far off (a reconnect, the tab coming back): placed there, and the camera cuts away if it was on this rider; behind: ride at the phone's
-    // speed plus a catch-up that grows with the gap (at most +14 m/s), never past the target; ahead (the guess rode on while the phone
-    // stopped for a question): wait for it, rolling back only while stopped and only slowly
-    const gap = tgt - st.s;
-    if (r.resync || gap > 70 || gap < -30) { st.s = tgt; r.resync = false; if (shot && shot.id === r.id && PH.phase === 'race') shot = null; }
-    else if (gap >= 0) st.s += Math.min(gap, (v + Math.min(14, gap * 2.2)) * rdt);
-    else if (hold && gap < -1.5) st.s += Math.max(gap, -1.2 * rdt);
-    st.v = gap < -0.5 && !hold ? v * 0.6 : v; st.lane = f.lane ?? 1;
-    if (f.air) { if (!st.air) { st.air = true; st.y = f.y ?? st.y; } const ty = (f.y ?? st.y) + (still ? 0 : (f.vy || 0) * age - 4.9 * age * age); st.y += (ty - st.y) * (1 - Math.exp(-10 * rdt)); st.vy = still ? 0 : f.vy || 0; }
+    const want = X.cl((r.gapE ?? 250) + (r.lateE ?? 0) + 1.5 * (r.lateD ?? 0) + 30, 160, 700);
+    r.dlyC = r.dlyC == null ? want : r.dlyC + X.cl(want - r.dlyC, -80 * rdt, 160 * rdt);   /* (the delay changes slowly: the board's clock for this rider runs at most 8% fast or 16% slow) */
+    const k = sample(r, t - r.dlyC); f = k.f;
+    const raw = k.s + gridOff(r) * (1 - X.sstep(-14, 8, k.s));
+    if (r.resync || !r.smOn || Math.abs(raw - st.s) > 40 || raw < st.s - 8) { st.s = raw; r.cv = 0; r.resync = false; r.smOn = true; r.snapF = true; if (shot && shot.id === r.id && PH.phase === 'race') shot = null; }   /* (far off: a reconnect, the tab coming back, a restart before the jump: placed there, the camera cuts away) */
+    else { const capV = 2 + 0.5 * k.v, cvT = X.cl((raw - st.s) / 0.3, -capV, capV); r.cv = (r.cv || 0) + X.cl(cvT - (r.cv || 0), -20 * rdt, 20 * rdt); st.s += Math.max(0, k.v + r.cv) * rdt; }   /* (the board's own speed: the rider's, plus a correction that closes the gap to the curve in ~0.3 s, at most 2 m/s + half the speed, itself changing gently) */
+    st.v = k.v; st.lane = f.lane ?? 1; r.pred = k.pred || 0; if (k.kick) r.kickT = t;
+    // the jump question's slow-motion trick (jq) is in the timeline too: its states carry the slow speeds, so the flight goes on slowly
+    if (f.air) { if (!st.air) { st.air = true; st.y = k.y; } st.y += (k.y - st.y) * (1 - Math.exp(-25 * rdt)); st.vy = k.vy; }
     else st.air = false;
-    if (st.air) { const gy = M.rideYFor(st, st.s); if (st.y < gy) st.y = gy; }   /* (a late phone: the guessed flight never dips under the trail) */
+    if (st.air) { const gy = M.rideYFor(st, st.s); if (st.y < gy) st.y = gy; }   /* (a guessed flight never dips under the trail) */
     st.fin = !!f.fin; st.wob = f.clip === 'wobble' || (f.clip === 'bush_land' && !f.crash) ? 1 : Math.max(0, st.wob - rdt);
     st.roll = f.crash && typeof f.roll === 'number' ? f.roll : null;   /* (a fall: the bike on its side, as on the phone) */
     if (R2 && f.clip && f.clip !== R2.cur && R2.acts[f.clip]) R2.play(f.clip, 0.2, f.clip === 'pedal' ? X.cl((st.v / R2.wr) / (2 * Math.PI) / 2.4 * 0.8, 0.3, 2.2) : 1);
     // the trick's clip at the phone's own pace: slow while the question is up, the rest quick after a right word (cts: its real rate on the phone)
     if (R2 && typeof f.cts === 'number' && f.clip && R2.cur === f.clip && /^trick_/.test(f.clip) && R2.acts[f.clip]) R2.acts[f.clip].timeScale = X.cl(f.cts, 0.005, 4);
     // the F1 gaps: when each 4 m mark of the trail was passed
-    const mi = Math.floor((f.s + 14) / MARK); while (r.passI <= mi && r.passI < 400) r.pass[r.passI++] = t;
+    const mi = Math.floor((r.net.s + 14) / MARK); while (r.passI <= mi && r.passI < 400) r.pass[r.passI++] = t;
   }
 }
 // ---------- lanes: everyone in their own lane, never through each other ----------
@@ -168,7 +210,7 @@ function passing(list, rdt) {
     let moved = false; const ord = [...list].sort((a, b) => b.st.s - a.st.s || (a.idx ?? 0) - (b.idx ?? 0));
     for (let i = 1; i < ord.length; i++) { const st = ord[i].st;
       for (let j = 0; j < i; j++) { const o = ord[j]; if (o.onPodium) continue; const d = o.st.s - st.s;
-        if (d >= 0 && d < LANE_GAP * 0.85 - 1e-6 && (near(st, st.li, o.st, o.st.li ?? 0, st.s) || Math.abs(M.dFor(st, st.s) - M.dFor(o.st, o.st.s)) < BODY_W)) { st.s = o.st.s - LANE_GAP * 0.85; moved = true; } } }
+        if (d >= 0 && d < LANE_GAP * 0.85 - 1e-6 && (near(st, st.li, o.st, o.st.li ?? 0, st.s) || Math.abs(M.dFor(st, st.s) - M.dFor(o.st, o.st.s)) < BODY_W)) { st.s = o.st.s - LANE_GAP * 0.85; moved = true; ord[i].clampF = true; } } }
     if (!moved) break;
   }
 }
@@ -184,13 +226,13 @@ function order() {
   return L.sort((a, b) => (a.gone !== b.gone ? (a.gone ? 1 : -1) : a.fin && b.fin ? a.finW - b.finW : a.fin ? -1 : b.fin ? 1 : (b.net ? b.net.s : -99) - (a.net ? a.net.s : -99) || a.idx - b.idx));
 }
 function results() {
-  return order().map((r, i) => ({ id: r.id, name: r.name, rider: r.rider, place: i + 1, time: r.fin ? (r.finW - PH.goW) / 1000 : null, right: r.right, asked: r.asked, pts: r.pts, gone: r.gone }));
+  return order().map((r, i) => ({ id: r.id, name: r.name, rider: r.rider, helm: r.helm | 0, place: i + 1, time: r.fin ? (r.finW - PH.goW) / 1000 : null, right: r.right, asked: r.asked, pts: r.pts, gone: r.gone }));
 }
 function endRace() {
   if (PH.phase === 'podium' || PH.phase === 'results' || PH.phase === 'grid') return;
   PH.phase = 'podium'; PH.endW = now(); const res = results(), pod = S.pod;
   // (2026-12-03) the 3D podium scene (podium-mtb.js): the top three on the log podium as 3D riders, everyone else behind them with their boards
-  const list = res.map((o) => { const r = R.get(o.id); return { name: o.name, rider: o.rider, score: `${o.pts} pts`, sub: o.time != null ? fmt(o.time) : o.gone ? 'out' : '', R: r && r.R ? r.R : null, id: o.id }; }).filter((e) => e.R);
+  const list = res.map((o) => { const r = R.get(o.id); return { name: o.name, rider: o.rider, helm: o.helm, score: `${o.pts} pts`, sub: o.time != null ? fmt(o.time) : o.gone ? 'out' : '', R: r && r.R ? r.R : null, id: o.id }; }).filter((e) => e.R);
   for (const r of R.values()) r.onPodium = false; list.slice(0, list.length <= 4 ? 4 : 3).forEach((e) => { R.get(e.id).onPodium = true; });
   setLower(null, ''); ui.el.classList.add('pod');
   pod.show(E, list).then(() => { if (list[0]) E.banner(`${list[0].name} WINS!`, 'the class race', 3000); }).catch((e) => console.warn('podium', e));
@@ -199,7 +241,7 @@ function endRace() {
 function showResults() { if (PH.phase !== 'podium') return; PH.phase = 'results'; post({ cast: 'done', list: results() }); }   // (the phones show the same podium)
 function again() {
   if (S.pod) S.pod.hide(); ui.el.classList.remove('pod'); PH.phase = 'grid'; PH.doneSent = false; shot = null;
-  for (const r of R.values()) { Object.assign(r, { net: null, fin: false, finW: 0, right: 0, asked: 0, streak: 0, pts: 0, ev: null, pass: [], passI: 0, onPodium: false, place: 0 }); r.st.off = 0; r.st.li = r.homeI ?? null; r.st.liT = 0; }
+  for (const r of R.values()) { Object.assign(r, { net: null, buf: null, smOn: false, lastT: null, dlyC: null, fin: false, finW: 0, right: 0, asked: 0, streak: 0, pts: 0, ev: null, pass: [], passI: 0, onPodium: false, place: 0 }); r.st.off = 0; r.st.li = r.homeI ?? null; r.st.liT = 0; }
   if (fake) fake.reset();
   for (const r of [...R.values()]) if (r.gone) removeRider(r);
 }
@@ -214,6 +256,7 @@ function update(e, dt, rdt) {
   for (const r of list) if (!r.onPodium) riderTick(r, rdt, t);
   passing(list.filter((r) => !r.onPodium && !r.gone), rdt);
   for (const r of list) if (!r.onPodium) M.placeRacer({ st: r.st, R: r.R, friend: true });
+  smoothTick(list.filter((r) => !r.onPodium), rdt);
   // the focus: the mood (light, haze) and the shadows follow the rider on camera
   const fr = shot && R.get(shot.id); S.s = fr ? fr.st.s : -14;
   director(t, rdt);
@@ -439,17 +482,49 @@ function tags(list, fr) {
     r.tag.style.left = `${((V.x * 0.5 + 0.5) * W).toFixed(0)}px`; r.tag.style.top = `${((-V.y * 0.5 + 0.5) * H).toFixed(0)}px`; r.tag.style.opacity = r.cd > 90 ? 0.6 : 1; }
 }
 
+// ---------- (tests) smoothness: what a viewer sees, frame by frame ----------
+const SM = { jC: 0, jT: 0, jO: 0, n: 0, back: 0, jolt: 0, accSum: 0, acc: [], lag: [], freeze: 0, snap: 0, frames: 0, dtSum: 0, dly: [] };
+function smoothTick(list, rdt) {
+  if (PH.phase !== 'race' || rdt <= 0 || rdt > 0.1) { for (const r of list) r.pS = null; return; } SM.frames++; SM.dtSum += rdt;
+  for (const r of list) { const st = r.st, tr = fake && fake.truth(r.id);
+    if (r.pS == null || r.gone || st.s < 2 || r.fin || (r.net && (r.net.crash || r.net.fin))) { r.pS = st.s; r.pV = null; continue; }
+    const ds = st.s - r.pS, vd = ds / rdt; r.pS = st.s;
+    if (r.snapF) { r.snapF = false; SM.snap++; r.pV = null; continue; } if (r.clampF) { r.clampF = false; r.clampT = now(); r.pV = null; continue; }
+    if (tr) { if (r.pTV != null && Math.abs(tr.v - r.pTV) / rdt > 40) r.tJoltT = now(); r.pTV = tr.v; }
+    SM.n++; if (ds < -0.002) SM.back++;
+    if (r.pV != null) { const a = Math.abs(vd - r.pV) / rdt; SM.accSum += a; if (SM.acc.length < 200000) SM.acc.push(a); if (a > 40) { SM.jolt++; const w = now(); if (r.clampT && w - r.clampT < 1500) SM.jC++; else if ((r.tJoltT && w - r.tJoltT < 1500) || (r.kickT && w - r.kickT < 600)) SM.jT++; else SM.jO++; } }
+    r.pV = vd; if (tr) { if (SM.lag.length < 200000) SM.lag.push(tr.s - st.s); if (tr.v > 3 && vd < 0.5) SM.freeze++; }
+    if (r.dlyC != null && SM.dly.length < 200000) SM.dly.push(r.dlyC); } }
+function smoothSum() {
+  const q = (a, p) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y); return +b[Math.min(b.length - 1, Math.floor(p * b.length))].toFixed(2); }, mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null), sd = (a) => { const m = mean(a); return a.length ? Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length) : null; };
+  return { joltAfterWaitBehind: SM.jC, joltAfterRealSpeedChange: SM.jT, joltOther: SM.jO, riderFrames: SM.n, fps: SM.dtSum ? +(SM.frames / SM.dtSum).toFixed(1) : 0, backPct: SM.n ? +(100 * SM.back / SM.n).toFixed(2) : 0, joltPct: SM.n ? +(100 * SM.jolt / SM.n).toFixed(2) : 0, accMean: SM.acc.length ? +(SM.accSum / SM.acc.length).toFixed(2) : 0, accP95: q(SM.acc, 0.95), accP99: q(SM.acc, 0.99),
+    freezePct: SM.n ? +(100 * SM.freeze / SM.n).toFixed(2) : 0, snaps: SM.snap, lagMean: SM.lag.length ? +mean(SM.lag).toFixed(2) : null, lagSd: SM.lag.length ? +sd(SM.lag).toFixed(2) : null, lagP99: q(SM.lag.map(Math.abs), 0.99), dlyMean: SM.dly.length ? +mean(SM.dly).toFixed(0) : null }; }
+
 // ---------- ?fake=N: riders that ride by themselves (tests and a demo without phones) ----------
+// (2026-12-06, tests) &net=bad|ok: their states come over a pretend network: late by a random amount (bad: 40-500 ms, often more, now and then a
+// 0.6-1.5 s stall that lets a pile come at once), some lost (bad: 10%), always in order, stamped with the sender's clock (tp) like a phone's
+const NETSIM = new URLSearchParams(location.search).get('net');
+const NQ = [];
+function netSend(id, m) {
+  if (!NETSIM) return netState(id, m); const w = Date.now(); m.tp = w; const bad = NETSIM === 'bad';
+  if (bad && Math.random() < 0.1) return;   // (lost)
+  if (bad && Math.random() < 0.04) NETSIM_stall = w + 600 + Math.random() * 900;
+  const d = bad ? 40 + Math.min(1200, -Math.log(1 - Math.random()) * 140) : 20 + Math.random() * 40, at = Math.max(w + d, NETSIM_stall || 0, NQ.length ? NQ[NQ.length - 1].at : 0);
+  NQ.push({ at, id, m });
+}
+let NETSIM_stall = 0;
+function netPump() { const w = Date.now(); while (NQ.length && NQ[0].at <= w) { const q = NQ.shift(); netState(q.id, q.m); } }
 const FAKE_NAMES = ['MIA', 'LEO', 'NOAH', 'ELLA', 'LUCAS', 'SOPHIA', 'JACK', 'EMMA', 'RYAN', 'OLIVIA', 'ADAM', 'EVA', 'TOM', 'ANNA', 'MAX', 'LILY', 'BEN', 'ZOE', 'SAM', 'NINA'];
 function startFake(n) {
   const riders = ['fox', 'rob', 'bear', 'hare'];
-  setPlayers(Array.from({ length: n }, (_, i) => ({ id: 'f' + i, name: FAKE_NAMES[i], rider: riders[i % 4] })));
+  setPlayers(Array.from({ length: n }, (_, i) => ({ id: 'f' + i, name: FAKE_NAMES[i], rider: riders[i % 4], helm: Math.floor(i / 4) })));   /* (the same skin every 4th: each one's own helmet colour, as the class host gives them) */
   const F = Array.from({ length: n }, (_, i) => ({ id: 'f' + i, pace: 0.9 + Math.random() * 0.22, acc: 0.55 + Math.random() * 0.4 }));
   const QS = [...X.FORKS.map((f) => f - 8), ...X.JUMPS.map((j) => j + 5)].sort((a, b) => a - b);
   fake = {
+    truth(id) { const f = F.find((x) => x.id === id); return f ? { s: f.s, v: f.ask > 0 ? (f.jq ? f.v * 0.12 : 0) : f.v } : null; },
     reset() { for (const f of F) Object.assign(f, { s: -14, v: 0, y: 0, vy: 0, air: false, lane: 1, q: 0, ask: 0, right: 0, asked: 0, streak: 0, pts: 0, fin: false, finT: 0, t: 0, clip: 'idle_start', clipT: 0, kind: 'main', send: 0, jq: 0, crash: 0, roll: 0, late: false, jumpI: -1 }); },
     tick(dt) {
-      if (PH.phase !== 'race') return;
+      netPump(); if (PH.phase !== 'race') return;
       for (const f of F) {
         f.t += dt; f.clipT -= dt;
         // (2026-12-06) a jump's question as on the phones: off the lip into a slow-motion trick (jq) while answering; right = the trick, wrong =
@@ -476,7 +551,7 @@ function startFake(n) {
         if (f.air) { if (f.ask <= 0) { f.vy -= 9.8 * dt; f.y += f.vy * dt; } if (f.y <= gy && f.vy < 0) { f.air = false; if (!f.crash) { f.clip = 'land'; f.clipT = 0.5; } } } else f.y = gy;
         if (f.clipT <= 0 && !f.crash) f.clip = f.air ? 'air' : f.v > 0.5 ? 'pedal' : 'stand';
         f.send -= dt; if (f.send <= 0) { f.send = 0.25; const jq = f.jq && f.ask > 0;
-          netState(f.id, { s: f.s, vv: f.ask > 0 && !jq ? 0 : f.v, lane: f.lane, air: f.air, y: f.y, vy: f.vy, clip: f.clip, fin: f.fin, finT: f.finT, t: f.t, ask: f.ask > 0, right: f.right, asked: f.asked, streak: f.streak, pts: f.pts, kind: f.kind,
+          netSend(f.id, { s: f.s, vv: f.ask > 0 && !jq ? 0 : f.v, lane: f.lane, air: f.air, y: f.y, vy: f.vy, clip: f.clip, fin: f.fin, finT: f.finT, t: f.t, ask: f.ask > 0, right: f.right, asked: f.asked, streak: f.streak, pts: f.pts, kind: f.kind,
             jq: jq ? 1 : 0, ts: jq ? jts : 1, cts: /^trick_/.test(f.clip) ? (jq ? jts * 0.6 : 1.4) : undefined, crash: f.crash > 0 ? 1 : 0, roll: f.crash > 0 ? f.roll : undefined }); }
       }
     },

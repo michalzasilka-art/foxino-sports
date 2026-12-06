@@ -8,12 +8,14 @@
 // at it with the finish behind. The top three (and a lone 4th) are the real 3D riders; a bigger field behind them are flat pictures of each
 // rider's own 3D model, taken once (one picture per character), so 20 riders cost almost nothing.
 //   const P = makePodiumMTB(X)            X: { THREE, at, A_, wpos, ground, lineY, FIN, makeRider, RIDER_FILES, headAt }
-//   await P.show(E, list, { hold })        list (by place): [{ name, rider: 'fox'|'rob'|'bear'|'hare', score, sub, me, R? (a rider object) }]
+//   await P.show(E, list, { hold })        list (by place): [{ name, rider: 'fox'|'rob'|'bear'|'hare', score, sub, me, helm (0..19), R? (a rider object) }]
+// (2026-12-06) helm: the player's helmet colour (mtb-helmet.js); the riders made here and the pictures wear it too, one picture per character and colour
 //   P.update(E, rdt)   P.camera(E)   P.hide()   P.on   P.next(E, ms): a NEXT button, resolves on the tap (or after ms)
 const WOOD = [0xb07a48, 0x9b6a3e, 0xc08a55], MEDAL = ['#f5b521', '#b9c3d6', '#d08a4a'];
 const FAN_COLS = [0xff4d6d, 0xffc23a, 0x36d6e0, 0x7b3fd1, 0x2fbf6a, 0xff8a3d, 0x4d8dff, 0xf06fd0], SKIN = [0xf2c9a0, 0xd9a273, 0x8a5a3c, 0xf7dcc0, 0xb9793f];
 const STEP = [[0, 1.0], [-1.8, 0.7], [1.8, 0.45]];   // x and height of the 1st, 2nd and 3rd step (the viewer stands in front: -x is their left)
 
+import { helmSet } from './mtb-helmet.js?v=1';
 export function makePodiumMTB(X) {
   const { THREE } = X, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const P = { on: false, t: 0, list: [], own: [], cut: [], signs: [], conf: null, fans: [], me: -1, rows: 0 };
@@ -92,16 +94,16 @@ export function makePodiumMTB(X) {
 
   // ---------- a flat picture of a rider's own 3D model (one per character) ----------
   const snaps = {};
-  function snap(E, type, R2) {
-    if (snaps[type]) return snaps[type];
+  function snap(E, type, R2, helm = 0) {
+    const key = `${type}:${helm | 0}`; if (snaps[key]) return snaps[key]; const was = R2.helm | 0; if (was !== (helm | 0)) helmSet(R2, type, helm);
     const rt = new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType }), scn = new THREE.Scene(), r = E.renderer, root = R2.root, par = root.parent, p = root.position.clone(), q = root.quaternion.clone(), vis = root.visible;
     scn.environment = E.scene.environment; if ('environmentIntensity' in scn) scn.environmentIntensity = E.scene.environmentIntensity ?? 1;
     scn.add(new THREE.HemisphereLight(E.hemi ? E.hemi.color : 0xffffff, E.hemi ? E.hemi.groundColor : 0x888888, 1.1)); const dl = new THREE.DirectionalLight(E.sun ? E.sun.color : 0xffffff, 2.4); dl.position.set(-2, 4, 5); scn.add(dl);
     scn.add(root); root.position.set(0, 0, 0); root.rotation.set(0, 0.45, 0); root.visible = true; R2.play('idle_start', 0); R2.mixer.update(0.4); R2.setFar && R2.setFar(false); scn.updateMatrixWorld(true);
     const cam = new THREE.OrthographicCamera(-1.15, 1.15, 1.15, -1.15, 0.1, 30); cam.position.set(0, 1, 8); cam.lookAt(0, 1, 0);   /* (the frame: 2.3 m square, from 0.15 m under the wheels) */
     const old = r.getRenderTarget(), oc = r.getClearColor(new THREE.Color()), oa = r.getClearAlpha(); r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(); r.render(scn, cam); r.setRenderTarget(old); r.setClearColor(oc, oa);
-    if (par) par.add(root); else scn.remove(root); root.position.copy(p); root.quaternion.copy(q); root.visible = vis;
-    return (snaps[type] = new THREE.MeshBasicMaterial({ map: rt.texture, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }));
+    if (par) par.add(root); else scn.remove(root); root.position.copy(p); root.quaternion.copy(q); root.visible = vis; if (was !== (helm | 0)) helmSet(R2, type, was);
+    return (snaps[key] = new THREE.MeshBasicMaterial({ map: rt.texture, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }));
   }
   const cutGeo = new THREE.PlaneGeometry(2.3, 2.3); cutGeo.translate(0, 1.0, 0);
   const pool = {};   // riders made here (a phone has only its own rider's model loaded): one per slot
@@ -112,7 +114,7 @@ export function makePodiumMTB(X) {
     P.clear(); P.list = list; P.me = list.findIndex((e) => e.me); const n = list.length, all3d = n <= 4;
     if (!G.parent) E.scene.add(G);
     // the top three (and a lone 4th) as 3D riders
-    for (let i = 0; i < Math.min(n, all3d ? 4 : 3); i++) { const e = list[i]; let R2 = e.R; if (!R2) { R2 = await rider(E, e.rider, i); P.own.push(R2); } e.R3 = R2;
+    for (let i = 0; i < Math.min(n, all3d ? 4 : 3); i++) { const e = list[i]; let R2 = e.R; if (!R2) { R2 = await rider(E, e.rider, i); P.own.push(R2); helmSet(R2, e.rider, e.helm | 0); } e.R3 = R2;
       const sp = i < 3 ? { x: STEP[i][0], y: STEP[i][1], z: 0 } : wing(0, 1); R2.root.visible = true; R2.root.position.copy(L(sp.x, sp.y, sp.z)); R2.root.rotation.set(0, yaw + (i === 1 ? 0.22 : i === 2 ? -0.22 : i === 3 ? 0.4 : 0), 0); R2.spin(0, 0); R2.setFar && R2.setFar(i > 2);
       R2.sc.traverse((o) => { if (o.isMesh) o.castShadow = i < 3 && o.isSkinnedMesh; });
       if (i < 3) { const s = sign(1.66, 0.54, e, i + 1, true); s.position.set(STEP[i][0], gy(STEP[i][0], 1.5) + 0.2, 1.5); s.rotation.x = -0.75; }
@@ -120,8 +122,8 @@ export function makePodiumMTB(X) {
     terraces(n > 3 ? Math.ceil((n - 3) / 5) : 0);
     // everyone else: a picture of their own rider, on a log stump, with a small board
     if (!all3d) { const stump = new THREE.CylinderGeometry(0.5, 0.56, 1, 8);
-      for (let i = 3; i < n; i++) { const e = list[i], sp = wing(i - 3, n - 3); let src = (list.find((o) => o.rider === e.rider && o.R) || {}).R; if (!src) { src = await rider(E, e.rider, 'pic'); src.root.visible = false; }
-        const m = new THREE.Mesh(cutGeo, snap(E, e.rider, src)); m.position.set(sp.x, sp.y, sp.z); G.add(m); P.cut.push(m); if (e.me) e.cut = m;
+      for (let i = 3; i < n; i++) { const e = list[i], sp = wing(i - 3, n - 3); let src = e.R || (list.find((o) => o.rider === e.rider && o.R) || {}).R; if (!src) { src = await rider(E, e.rider, 'pic'); src.root.visible = false; }
+        const m = new THREE.Mesh(cutGeo, snap(E, e.rider, src, e.helm | 0)); m.position.set(sp.x, sp.y, sp.z); G.add(m); P.cut.push(m); if (e.me) e.cut = m;
         const s = sign(1.2, 0.36, e, i + 1, false); s.position.set(sp.x, sp.y - 0.25, sp.z + 0.66); void stump; }
       for (const e of list) if (e.R && !e.R3) e.R.root.visible = false; }
     list.forEach((e, i) => { if (e.R3) e.R3.play(i === 0 ? 'cheer' : 'idle_start', 0.3); });   /* (after the pictures were taken: they borrow a rider for a moment) */
