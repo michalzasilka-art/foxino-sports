@@ -1,0 +1,98 @@
+{
+ "stand@0": {
+  "pass": false,
+  "errors": [
+   "raccoon_pedal_L_stand0: no UV map",
+   "raccoon_pedal_R_stand0: no UV map",
+   "raccoon_crank_stand0: no UV map",
+   "raccoon_wheel_front_stand0: no UV map",
+   "raccoon_fork_bars_stand0: no UV map",
+   "raccoon_frame_stand0: no UV map",
+   "raccoon_wheel_rear_stand0: no UV map"
+  ],
+  "warnings": [
+   "raccoon_Body_stand0: duplicate verts=2206 loose verts=0",
+   "raccoon_pedal_L_stand0: duplicate verts=42 loose verts=0",
+   "raccoon_pedal_R_stand0: duplicate verts=42 loose verts=0",
+   "raccoon_crank_stand0: duplicate verts=132 loose verts=0",
+   "raccoon_wheel_front_stand0: duplicate verts=378 loose verts=0",
+   "raccoon_fork_bars_stand0: duplicate verts=330 loose verts=0",
+   "raccoon_frame_stand0: duplicate verts=594 loose verts=0",
+   "raccoon_wheel_rear_stand0: duplicate verts=402 loose verts=0"
+  ],
+  "tris": {
+   "raccoon_Body_stand0": 6000,
+   "raccoon_pedal_L_stand0": 48,
+   "raccoon_pedal_R_stand0": 48,
+   "raccoon_crank_stand0": 156,
+   "raccoon_wheel_front_stand0": 388,
+   "raccoon_fork_bars_stand0": 352,
+   "raccoon_frame_stand0": 620,
+   "raccoon_wheel_rear_stand0": 416
+  }
+ },
+ "ready@30": {
+  "pass": false,
+  "errors": [
+   "raccoon_pedal_L_ready30: no UV map",
+   "raccoon_pedal_R_ready30: no UV map",
+   "raccoon_crank_ready30: no UV map",
+   "raccoon_wheel_front_ready30: no UV map",
+   "raccoon_fork_bars_ready30: no UV map",
+   "raccoon_frame_ready30: no UV map",
+   "raccoon_wheel_rear_ready30: no UV map"
+  ],
+  "warnings": [
+   "raccoon_Body_ready30: duplicate verts=2206 loose verts=0",
+   "raccoon_pedal_L_ready30: duplicate verts=42 loose verts=0",
+   "raccoon_pedal_R_ready30: duplicate verts=42 loose verts=0",
+   "raccoon_crank_ready30: duplicate verts=132 loose verts=0",
+   "raccoon_wheel_front_ready30: duplicate verts=378 loose verts=0",
+   "raccoon_fork_bars_ready30: duplicate verts=330 loose verts=0",
+   "raccoon_frame_ready30: duplicate verts=594 loose verts=0",
+   "raccoon_wheel_rear_ready30: duplicate verts=402 loose verts=0"
+  ],
+  "tris": {
+   "raccoon_Body_ready30": 6000,
+   "raccoon_pedal_L_ready30": 48,
+   "raccoon_pedal_R_ready30": 48,
+   "raccoon_crank_ready30": 156,
+   "raccoon_wheel_front_ready30": 388,
+   "raccoon_fork_bars_ready30": 352,
+   "raccoon_frame_ready30": 620,
+   "raccoon_wheel_rear_ready30": 416
+  }
+ },
+ "pedal@12": {
+  "pass": false,
+  "errors": [
+   "raccoon_pedal_L_pedal12: no UV map",
+   "raccoon_pedal_R_pedal12: no UV map",
+   "raccoon_crank_pedal12: no UV map",
+   "raccoon_wheel_front_pedal12: no UV map",
+   "raccoon_fork_bars_pedal12: no UV map",
+   "raccoon_frame_pedal12: no UV map",
+   "raccoon_wheel_rear_pedal12: no UV map"
+  ],
+  "warnings": [
+   "raccoon_Body_pedal12: duplicate verts=2206 loose verts=0",
+   "raccoon_pedal_L_pedal12: duplicate verts=42 loose verts=0",
+   "raccoon_pedal_R_pedal12: duplicate verts=42 loose verts=0",
+   "raccoon_crank_pedal12: duplicate verts=132 loose verts=0",
+   "raccoon_wheel_front_pedal12: duplicate verts=378 loose verts=0",
+   "raccoon_fork_bars_pedal12: duplicate verts=330 loose verts=0",
+   "raccoon_frame_pedal12: duplicate verts=594 loose verts=0",
+   "raccoon_wheel_rear_pedal12: duplicate verts=402 loose verts=0"
+  ],
+  "tris": {
+   "raccoon_Body_pedal12": 6000,
+   "raccoon_pedal_L_pedal12": 48,
+   "raccoon_pedal_R_pedal12": 48,
+   "raccoon_crank_pedal12": 156,
+   "raccoon_wheel_front_pedal12": 388,
+   "raccoon_fork_bars_pedal12": 352,
+   "raccoon_frame_pedal12": 620,
+   "raccoon_wheel_rear_pedal12": 416
+  }
+ }
+}
