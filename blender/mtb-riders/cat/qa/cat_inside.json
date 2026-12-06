@@ -1,0 +1,427 @@
+{
+"air": {
+"grip:fork_bars:RightHand": [
+6,
+0.0056,
+8
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.0068,
+8
+]
+},
+"bush_land": {
+"grip:fork_bars:RightHand": [
+13,
+0.0066,
+34
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.0063,
+28
+],
+"problem:frame:RightUpLeg": [
+6,
+0.0144,
+18
+],
+"problem:frame:LeftUpLeg": [
+6,
+0.0045,
+6
+]
+},
+"cheer": {
+"grip:fork_bars:RightHand": [
+13,
+0.0066,
+0
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.0063,
+0
+],
+"problem:frame:RightUpLeg": [
+6,
+0.0103,
+0
+],
+"problem:frame:LeftUpLeg": [
+6,
+0.0044,
+4
+]
+},
+"idle_start": {
+"grip:fork_bars:RightHand": [
+13,
+0.006,
+0
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.006,
+0
+],
+"problem:frame:RightUpLeg": [
+6,
+0.0103,
+0
+],
+"problem:frame:LeftUpLeg": [
+6,
+0.0044,
+0
+]
+},
+"land": {
+"grip:fork_bars:RightHand": [
+11,
+0.0069,
+12
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.0085,
+6
+],
+"problem:frame:RightUpLeg": [
+6,
+0.0107,
+6
+],
+"problem:frame:LeftUpLeg": [
+6,
+0.0044,
+0
+]
+},
+"look_back": {
+"grip:fork_bars:RightHand": [
+11,
+0.007,
+8
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.0063,
+2
+],
+"problem:frame:RightUpLeg": [
+6,
+0.0103,
+0
+],
+"problem:frame:LeftUpLeg": [
+6,
+0.0043,
+0
+]
+},
+"pedal": {
+"grip:fork_bars:RightHand": [
+11,
+0.0069,
+14
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.0072,
+18
+],
+"problem:frame:RightUpLeg": [
+10,
+0.0204,
+6
+],
+"problem:frame:LeftUpLeg": [
+6,
+0.0063,
+18
+],
+"problem:frame:Hips": [
+6,
+0.0031,
+2
+]
+},
+"pump": {
+"grip:fork_bars:RightHand": [
+11,
+0.0069,
+4
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.0071,
+14
+],
+"problem:frame:RightUpLeg": [
+6,
+0.0114,
+14
+],
+"problem:frame:LeftUpLeg": [
+6,
+0.005,
+14
+]
+},
+"ready": {
+"grip:fork_bars:RightHand": [
+11,
+0.0071,
+28
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.0066,
+24
+]
+},
+"spot_left": {
+"grip:fork_bars:RightHand": [
+11,
+0.0069,
+40
+],
+"grip:fork_bars:LeftHand": [
+9,
+0.0064,
+42
+],
+"problem:frame:RightUpLeg": [
+6,
+0.0103,
+0
+],
+"problem:frame:LeftUpLeg": [
+6,
+0.0043,
+0
+]
+},
+"spot_right": {
+"grip:fork_bars:RightHand": [
+13,
+0.0066,
+0
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.0065,
+38
+],
+"problem:frame:RightUpLeg": [
+6,
+0.0103,
+0
+],
+"problem:frame:LeftUpLeg": [
+6,
+0.0043,
+0
+]
+},
+"stand": {
+"grip:fork_bars:RightHand": [
+11,
+0.0067,
+40
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.0063,
+42
+],
+"problem:frame:RightUpLeg": [
+6,
+0.0103,
+40
+],
+"problem:frame:LeftUpLeg": [
+6,
+0.0044,
+14
+]
+},
+"takeoff": {
+"grip:fork_bars:RightHand": [
+11,
+0.0069,
+2
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.0072,
+8
+],
+"problem:frame:RightUpLeg": [
+6,
+0.0105,
+6
+],
+"problem:frame:LeftUpLeg": [
+6,
+0.0043,
+0
+]
+},
+"trick_360": {
+"grip:fork_bars:RightHand": [
+11,
+0.0073,
+8
+],
+"grip:fork_bars:LeftHand": [
+17,
+0.0152,
+8
+],
+"problem:frame:RightUpLeg": [
+6,
+0.0104,
+26
+],
+"problem:frame:LeftUpLeg": [
+6,
+0.0041,
+4
+]
+},
+"trick_backflip": {
+"grip:fork_bars:RightHand": [
+6,
+0.0058,
+4
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.0075,
+2
+],
+"problem:frame:RightUpLeg": [
+6,
+0.0104,
+8
+],
+"problem:frame:LeftUpLeg": [
+6,
+0.0041,
+2
+]
+},
+"trick_nohander": {
+"grip:fork_bars:RightHand": [
+11,
+0.0062,
+6
+],
+"grip:fork_bars:LeftHand": [
+6,
+0.0062,
+0
+],
+"problem:frame:RightUpLeg": [
+6,
+0.0103,
+0
+],
+"problem:frame:LeftUpLeg": [
+6,
+0.0044,
+0
+]
+},
+"trick_superman": {
+"grip:fork_bars:RightHand": [
+11,
+0.0068,
+10
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.0063,
+8
+],
+"problem:frame:RightUpLeg": [
+6,
+0.0171,
+8
+],
+"problem:frame:LeftUpLeg": [
+6,
+0.0129,
+8
+]
+},
+"trick_tabletop": {
+"grip:fork_bars:RightHand": [
+11,
+0.0065,
+4
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.0078,
+6
+],
+"problem:frame:RightUpLeg": [
+6,
+0.0103,
+0
+],
+"problem:frame:LeftUpLeg": [
+54,
+0.0317,
+8
+],
+"problem:crank:RightFoot": [
+24,
+0.0224,
+10
+],
+"problem:frame:RightFoot": [
+12,
+0.0102,
+10
+]
+},
+"tuck": {
+"grip:fork_bars:RightHand": [
+6,
+0.0057,
+22
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.0071,
+4
+]
+},
+"wobble": {
+"grip:fork_bars:RightHand": [
+13,
+0.0069,
+22
+],
+"grip:fork_bars:LeftHand": [
+3,
+0.0073,
+8
+],
+"problem:frame:RightUpLeg": [
+6,
+0.0143,
+4
+],
+"problem:frame:LeftUpLeg": [
+6,
+0.0102,
+12
+]
+}
+}
