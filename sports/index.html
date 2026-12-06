@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="lobby.css?v=18">
+<link rel="stylesheet" href="lobby.css?v=19">
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -39,23 +39,25 @@
   </div>
 </div>
 
-<!-- add a friend: make a party (a QR code + a code) or join one -->
+<!-- add a friend (2026-12-06, Michal: no "make a party": everyone has a code, everyone can type one; under it the class code for the
+     teacher's Mountain Bike race): your own code (+ its QR), a friend's code, the class code -->
 <section class="veil" id="party" hidden>
   <div class="card">
     <h2>Add a friend</h2>
     <label class="fld">Your name<input id="pName" maxlength="12" placeholder="Your name" autocomplete="off"></label>
-    <div id="pHome">
-      <button class="big" id="pCreate" type="button">MAKE A PARTY</button>
-      <p class="or">or join your friend's party</p>
-      <div class="row"><input id="pCode" inputmode="numeric" maxlength="7" placeholder="123 456" autocomplete="off"><button class="big small" id="pJoin" type="button">JOIN</button></div>
-      <p class="small-note">Scan your friend's QR code with your phone's camera, or type the code from their screen.</p>
-    </div>
-    <div id="pHost" hidden>
-      <p class="kick">Your friend scans this</p>
+    <div id="pHost" class="mine">
       <div class="qr" id="pQr"></div>
-      <p class="kick">or types this code</p>
-      <div class="bigcode" id="pCodeBig">··· ···</div>
-      <p class="wait">Waiting for your friend…</p>
+      <div class="mycode"><p class="kick">YOUR CODE</p><div class="bigcode" id="pCodeBig">··· ···</div><p class="wait" id="pWait">Getting your code…</p></div>
+    </div>
+    <p class="infr" id="pIn" hidden></p>
+    <div id="pHome">
+      <p class="kick sec">JOIN A FRIEND</p>
+      <div class="row"><input id="pCode" inputmode="numeric" maxlength="7" placeholder="123 456" autocomplete="off" aria-label="Your friend's code"><button class="big small" id="pJoin" type="button">JOIN</button></div>
+    </div>
+    <div id="pClass">
+      <p class="kick sec">JOIN BY CLASS CODE</p>
+      <div class="row"><input id="cCode" inputmode="numeric" maxlength="7" placeholder="123 456" autocomplete="off" aria-label="Class code"><button class="big small cls" id="cJoin" type="button">JOIN</button></div>
+      <p class="small-note">The Mountain Bike class race: the code on your teacher's big screen.</p>
     </div>
     <p class="err" id="pErr"></p>
     <button class="link" id="pClose" type="button">Close</button>
@@ -76,6 +78,6 @@
 <div id="toast"></div>
 <div id="loading"><div><img src="art/logo.webp?v=1" alt=""><div class="bar"><i id="loadBar"></i></div><span id="loadTxt">Opening the stadium…</span></div></div>
 
-<script type="module" src="lobby.js?v=36"></script>
+<script type="module" src="lobby.js?v=37"></script>
 <script src="/cursor.js?v=5" defer></script></body>
 </html>

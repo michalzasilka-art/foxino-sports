@@ -198,33 +198,49 @@ const inParty = () => !!(PT.conn && PT.conn.open && PT.friend);
 const leader = () => !inParty() || PT.host;
 function pErr(t) { $('pErr').textContent = t || ''; }
 function readName() { const n = $('pName').value.trim().replace(/\s+/g, ' ').slice(0, 12); if (n) { myName = n; store.set('tennis-name', n); } return n; }
+// (2026-12-06, Michal: "Dont have create party make that everyone has a code and everyone can type it also under it Join by Class code which
+// will be the code used in teachers version in MTB") opening ADD FRIEND gives you your own code at once (the same one each visit, kept on this
+// phone; a new one only if it is taken), with its QR: anyone who types it (or scans it) joins YOU, and you choose the sports. Typing a friend's
+// code joins THEM (your own code rests meanwhile; it comes back when you are on your own again). Under it the class code: the teacher's
+// Mountain Bike class race (/sports/mtbclass/ with the code and your name filled in).
+const fmtCode = (c) => String(c).replace(/(\d{3})(\d{3})/, '$1 $2');
+function partyCard() {
+  const inP = inParty(); $('pIn').hidden = !inP; if (inP) $('pIn').textContent = `You're in a party with ${PT.friend.name}.`;
+  $('pHost').hidden = inP; $('pHome').hidden = inP;
+  const mine = PT.host && PT.peer && PT.peer.open && !PT.friend;
+  $('pCodeBig').textContent = mine ? fmtCode(PT.code) : '··· ···'; $('pWait').textContent = mine ? 'Your friend types this code or scans the picture' : 'Getting your code…';
+  if (!mine) $('pQr').innerHTML = '';
+  else if (!$('pQr').firstChild && window.qrcode) { const qr = qrcode(0, 'M'); qr.addData(`${location.origin}/sports/?join=${PT.code}`); qr.make(); $('pQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 1, scalable: true }); }
+}
 function openParty(code) {
   unlock(); sfx.click && sfx.click();
   $('party').hidden = false; $('pName').value = myName; pErr('');
-  if (PT.host && PT.peer && !PT.friend) { $('pHome').hidden = true; $('pHost').hidden = false; } else { $('pHome').hidden = false; $('pHost').hidden = true; }
-  if (code) { $('pCode').value = code.replace(/(\d{3})(\d{3})/, '$1 $2'); if (myName) joinParty(); else $('pName').focus(); }
+  if (code) { $('pCode').value = fmtCode(code); partyCard(); if (myName) joinParty(); else $('pName').focus(); return; }
+  if (!inParty() && !(PT.host && PT.peer)) startMine(); partyCard();
 }
-function closePeer() { try { PT.conn && PT.conn.close(); } catch (e) {} try { PT.peer && PT.peer.destroy(); } catch (e) {} PT.conn = null; PT.peer = null; }
-async function makeParty() {
-  if (!readName()) { pErr('Type your name first.'); $('pName').focus(); return; }
-  pErr(''); try { await libs(); } catch (e) { pErr('No internet connection.'); return; }
+// (forget them first: destroy() fires 'disconnected' at once, and a peer still in PT.peer would reconnect and keep holding its code)
+function closePeer() { const c = PT.conn, p = PT.peer; PT.conn = null; PT.peer = null; try { c && c.close(); } catch (e) {} try { p && p.destroy(); } catch (e) {} }
+// my own code: listening for a friend who types it
+async function startMine() {
+  try { await libs(); } catch (e) { pErr('No internet connection.'); return; }
+  if (inParty() || (PT.host && PT.peer)) return;
   closePeer(); PT.host = true; PT.friend = null;
-  const go = () => {
-    PT.code = String(Math.floor(100000 + Math.random() * 900000));
-    const peer = new Peer('fugio-party-' + PT.code, ICE); PT.peer = peer;
+  const go = (fresh, tries = 0) => {   /* (the same code again a few times first: the server frees a just-closed one after a moment) */
+    let c = store.get('fs-party-code', ''); if (fresh || !/^\d{6}$/.test(c)) { c = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)); store.set('fs-party-code', c); }
+    PT.code = c; const peer = new Peer('fugio-party-' + c, ICE); PT.peer = peer;
     peer.on('open', () => {
-      $('pHome').hidden = true; $('pHost').hidden = false; $('pCodeBig').textContent = PT.code.replace(/(\d{3})(\d{3})/, '$1 $2');
-      const qr = qrcode(0, 'M'); qr.addData(`${location.origin}/sports/?join=${PT.code}`); qr.make(); $('pQr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
-      $('partyCode').hidden = false; $('partyCode').textContent = `PARTY ${PT.code.replace(/(\d{3})(\d{3})/, '$1 $2')}`;
+      if (PT.peer !== peer) return;
+      $('pQr').innerHTML = ''; partyCard();
+      $('partyCode').hidden = false; $('partyCode').textContent = `CODE ${fmtCode(c)}`;
     });
     peer.on('connection', (conn) => {
       if (PT.conn && PT.conn.open) { conn.on('open', () => { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 300); }); return; }
       PT.conn = conn; wire(conn);
     });
     peer.on('disconnected', () => { if (PT.peer === peer && !peer.destroyed) peer.reconnect(); });
-    peer.on('error', (e) => { if (PT.peer !== peer) return; if (e.type === 'unavailable-id') { peer.destroy(); go(); } else pErr('Connection problem. Try again.'); });
+    peer.on('error', (e) => { if (PT.peer !== peer) return; if (e.type === 'unavailable-id') { peer.destroy(); PT.peer = null; if (!fresh && tries < 4) setTimeout(() => { if (!PT.peer && PT.host && !inParty()) go(false, tries + 1); }, 1500); else go(true); } else if (!PT.friend) { pErr('Connection problem. Close this and open it again.'); if (/network|server|socket|browser/.test(e.type)) { try { peer.destroy(); } catch (x) {} PT.peer = null; PT.host = false; partyCard(); } } });
   };
-  go();
+  go(false);
 }
 // the joiner lost the link (not a "leave"): try the same code again quietly, every 3 s for a minute
 function rejoin(code, n) { if (PT.friend || PT.byed || n > 20) { if (n > 20) toast('Could not reconnect. Join the party again.'); return; }
@@ -235,11 +251,20 @@ function rejoin(code, n) { if (PT.friend || PT.byed || n > 20) { if (n > 20) toa
 async function joinParty() { PT.byed = false;
   if (!readName()) { pErr('Type your name first.'); $('pName').focus(); return; }
   const code = $('pCode').value.replace(/\D/g, ''); if (code.length !== 6) { pErr("Type your friend's 6-number code."); return; }
+  if (PT.host && code === PT.code) { pErr("That's your own code. Type your friend's code."); return; }
   pErr('Joining…'); try { await libs(); } catch (e) { pErr('No internet connection.'); return; }
-  closePeer(); PT.host = false; PT.code = code; PT.friend = null;
+  closePeer(); PT.host = false; PT.code = code; PT.friend = null; $('partyCode').hidden = true; partyCard();
   const peer = new Peer(ICE); PT.peer = peer;
-  peer.on('error', (e) => { if (PT.peer !== peer) return; pErr(e.type === 'peer-unavailable' ? "No party with this code. Check the code on your friend's phone." : 'Connection problem. Try again.'); });
-  peer.on('open', () => { const conn = peer.connect('fugio-party-' + code, { reliable: true }); PT.conn = conn; wire(conn); conn.on('open', () => conn.send({ t: 'hello', name: myName, kit: myKit() })); });
+  const back = (msg) => { if (PT.peer !== peer || PT.friend) return; pErr(msg); try { peer.destroy(); } catch (e) {} PT.peer = null; PT.conn = null; startMine(); };   /* (it did not work: my own code again) */
+  peer.on('error', (e) => back(e.type === 'peer-unavailable' ? "No one with this code. Check the code on your friend's phone." : 'Connection problem. Try again.'));
+  peer.on('open', () => { const conn = peer.connect('fugio-party-' + code, { reliable: true }); PT.conn = conn; wire(conn); conn.on('open', () => conn.send({ t: 'hello', name: myName, kit: myKit() })); setTimeout(() => back('Your friend did not answer. Try again.'), 15000); });
+}
+// the class code: the teacher's Mountain Bike race (its own join page: rider, waiting room, the race)
+function joinClass() {
+  const code = $('cCode').value.replace(/\D/g, ''); if (code.length !== 6) { pErr("Type the 6-number class code from your teacher's screen."); return; }
+  const n = readName(); if (n) store.set('mtbc-name', n);
+  sfx.click && sfx.click(); if (inParty()) { PT.byed = true; send({ t: 'bye' }); } closePeer();
+  location.href = `/sports/mtbclass/?code=${code}`;
 }
 function wire(conn) {
   conn.on('data', (m) => { PT.seen = performance.now(); if (m && typeof m === 'object') { if (LAG) setTimeout(() => onParty(m), LAG * (0.7 + Math.random() * 0.6)); else onParty(m); } });
@@ -271,11 +296,12 @@ function friendGone(msg) {
   if (!$('picker').hidden && $('acts').classList.contains('view')) closePicker();
   if (!$('game').hidden && RUN && RUN.list[RUN.i] === 'penalty') { /* (the sport goes on alone) */ }
   if (!PT.host) { closePeer(); $('partyCode').hidden = true; }
+  if (!$('party').hidden) partyCard();
   renderMode();
 }
 function onParty(m) {
   if (m.t === 'full') { pErr('That party already has two players.'); return; }
-  if (m.t === 'hello' && PT.host) { const f = { name: String(m.name || 'Friend').slice(0, 12), kit: m.kit || {} }; send({ t: 'welcome', name: myName, kit: myKit() }); friendArrived(f); return; }
+  if (m.t === 'hello' && PT.host) { const f = { name: String(m.name || 'Friend').slice(0, 12), kit: m.kit || {} }; send({ t: 'welcome', name: myName || 'Player', kit: myKit() }); friendArrived(f); return; }
   if (m.t === 'welcome' && !PT.host) { friendArrived({ name: String(m.name || 'Friend').slice(0, 12), kit: m.kit || {} }); return; }
   if (m.t === 'ping') return;
   if (m.t === 'mp') { if (RUN && RUN.round === m.r && RUN.i === m.i && MPB.ready === m.i) mpToFrame(m.d); else if (!RUN || m.r >= RUN.round) MPB.q.push(m); return; }
@@ -288,10 +314,10 @@ function onParty(m) {
   if (m.t === 'abort') { if (RUN) { stopList(); toast(`${esc(PT.friend ? PT.friend.name : 'Your friend')} left the game`); } return; }
 }
 $('slot').onclick = () => openParty();
-$('pCreate').onclick = makeParty;
+$('cJoin').onclick = joinClass;
 $('pJoin').onclick = joinParty;
 $('pClose').onclick = () => { sfx.click && sfx.click(); $('party').hidden = true; };
-$('pCode').addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = d.length > 3 ? d.slice(0, 3) + ' ' + d.slice(3) : d; });
+for (const id of ['pCode', 'cCode']) $(id).addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = d.length > 3 ? d.slice(0, 3) + ' ' + d.slice(3) : d; });
 $('frLeave').onclick = () => { sfx.click && sfx.click(); PT.byed = true; send({ t: 'bye' }); const h = PT.host; friendGone('You left the party'); if (h) { closePeer(); PT.host = false; $('partyCode').hidden = true; } };
 $('meTag').onclick = () => { openParty(); setTimeout(() => $('pName').focus(), 50); };
 function renderMode() {
