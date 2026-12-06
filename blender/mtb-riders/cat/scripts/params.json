@@ -1,0 +1,31 @@
+{
+ "bike_scale": 1.05,
+ "sit_clear_hare": 0.02,
+ "sit_clear_cat": 0.012,
+ "foot_up": 0.0125,
+ "foot_on": 0.065,
+ "foot_off": 0.11,
+ "hand_on": 0.03,
+ "hand_off": 0.07,
+ "spine_pitch_deg": 20,
+ "sit_dz": 0.06,
+ "head_keep": 0.8,
+ "arm_reach": 0.99,
+ "lift": {
+  "ready": 0.06,
+  "tuck": 0.05,
+  "pump": 0.01
+ },
+ "_note": "spine_pitch_deg > 0 turns the upper body back (more upright) about the bike's lateral axis; sit_dz moves the sit point back along the saddle (bike-local units); lift = standing clips' pelvis height above the saddle (m)",
+ "head_clear": 0.15,
+ "knee_out": 0.04,
+ "elbow_out": 0.0,
+ "elbow_fix": 1.0,
+ "hinge_twist": 0.0,
+ "hint_win": 3,
+ "elbow_dir": [
+  0.1,
+  0.0,
+  0.04
+ ]
+}
