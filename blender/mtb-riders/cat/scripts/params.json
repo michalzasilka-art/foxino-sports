@@ -27,5 +27,47 @@
   0.1,
   0.0,
   0.04
- ]
+ ],
+ "surf": 1,
+ "seat_t": -0.003,
+ "seat_sink_max": 0.006,
+ "foot_t": 0.001,
+ "palm_mesh": 1,
+ "contact_ref": "hare_contacts.json",
+ "foot_yaw": 1.0,
+ "clear_thr": 0.008,
+ "clear_to": 0.005,
+ "speed_cap": 1,
+ "speed_win": 2,
+ "speed_tol": 0.3,
+ "arm_ref": 0.0,
+ "off_smooth": 2,
+ "band_sink": 0.004,
+ "band_gap": 0.006,
+ "grip_all": 0,
+ "grip_step": 1,
+ "grip_iter": 3,
+ "cleanup": 1,
+ "grip_lim_on": 0.004,
+ "grip_lim_off": 0.004,
+ "foot_lim_off": 0.008,
+ "clear_leg_max": 0.99,
+ "off_smooth_clip": {
+  "trick_superman": 5,
+  "trick_tabletop": 4,
+  "trick_360": 4
+ },
+ "hand_ref": 1.0,
+ "body_smooth_clip": {
+  "trick_superman": 3
+ },
+ "hips_step_clip": {
+  "trick_superman": 0.02
+ },
+ "arm_ref_clip": {
+  "trick_superman": 1.0
+ },
+ "knee_fix_clip": {
+  "trick_superman": 1.0
+ }
 }

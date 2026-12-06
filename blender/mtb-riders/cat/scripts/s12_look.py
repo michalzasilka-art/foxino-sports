@@ -25,7 +25,17 @@ V = {'side': ((2.4, -0.05, 0.55), (0, -0.05, 0.5), 60), 'sideL': ((-2.4, -0.05, 
      'top': ((0.01, -0.05, 3.0), (0, -0.05, 0.5), 45)}
 for spec in shots.split(','):
     clip, fr = spec.split(':'); rd_pose.set_action(sc, clip); sc.frame_set(int(fr))
+    arm = [o for o in sc.objects if o.type == 'ARMATURE'][0]
+    bw = lambda b: arm.matrix_world @ arm.pose.bones['mixamorig:' + b].head
+    # close-ups aimed at the contacts: seat (side, right), hands on the grips (front 3/4 above), feet on the pedals (side)
+    CU = {'cu_seat': (bw('Hips') + Vector((0, 0, -0.08)), Vector((0.75, -0.05, 0.12)), 50),
+          'cu_seatL': (bw('Hips') + Vector((0, 0, -0.08)), Vector((-0.75, -0.05, 0.12)), 50),
+          'cu_hands': ((bw('LeftHand') + bw('RightHand')) * 0.5, Vector((0.45, -0.75, 0.35)), 45),
+          'cu_handR': (bw('RightHand'), Vector((0.45, -0.25, 0.25)), 50),
+          'cu_feet': ((bw('LeftToeBase') + bw('RightToeBase')) * 0.5, Vector((0.8, -0.1, 0.15)), 45)}
     for v in views:
+        if v in CU:
+            tgt, off, lens = CU[v]; V[v] = (tuple(tgt + off), tuple(tgt), lens)
         loc, tgt, lens = V[v]
         cam.location = loc; cam.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = lens
         sc.render.resolution_x = res; sc.render.resolution_y = res
