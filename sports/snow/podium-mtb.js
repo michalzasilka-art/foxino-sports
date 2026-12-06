@@ -7,7 +7,7 @@
 // teacher's whiteboard (mtbcast.js). It stands on the trail 17 m past the finish line and faces down the trail, so the camera looks back up
 // at it with the finish behind. The top three (and a lone 4th) are the real 3D riders; a bigger field behind them are flat pictures of each
 // rider's own 3D model, taken once (one picture per character), so 20 riders cost almost nothing.
-//   const P = makePodiumMTB(X)            X: { THREE, at, A_, wpos, ground, lineY, FIN, makeRider, RIDER_FILES, headAt }
+//   const P = makePodiumMTB(X)            X: { THREE, at, A_, wpos, ground, lineY, FIN, makeRider, RIDER_FILES, headAt, stand?, standMat? } (stand: the grandstand geometry, else wooden boxes)
 //   await P.show(E, list, { hold })        list (by place): [{ name, rider: 'fox'|'rob'|'bear'|'hare', score, sub, me, helm (0..19), R? (a rider object) }]
 // (2026-12-06) helm: the player's helmet colour (mtb-helmet.js); the riders made here and the pictures wear it too, one picture per character and colour
 //   P.update(E, rdt)   P.camera(E)   P.hide()   P.on   P.next(E, ms): a NEXT button, resolves on the tap (or after ms)
@@ -55,7 +55,8 @@ export function makePodiumMTB(X) {
   const tierGeo = new THREE.BoxGeometry(5.4, 0.5, 0.85), bodyG = new THREE.BoxGeometry(0.42, 0.58, 0.26), headG = new THREE.BoxGeometry(0.3, 0.3, 0.3), armG = new THREE.BoxGeometry(0.66, 0.11, 0.11);
   const fanMat = new THREE.MeshStandardMaterial({ roughness: 0.8 }), m4 = new THREE.Matrix4(), col = new THREE.Color();
   for (const sx of [-1, 1]) { const st = new THREE.Group(), x = sx * 7.4, z = 0.4; st.position.set(x, gy(x, z), z); st.rotation.y = -sx * 0.75; G.add(st);
-    for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(tierGeo, wood[k % 3]); m.position.set(0, 0.25 + k * 0.5, -k * 0.85); m.scale.y = 1 + k * 0; m.castShadow = true; m.receiveShadow = true; st.add(m); const fill = new THREE.Mesh(tierGeo, wood[1]); fill.position.set(0, 0.25 + k * 0.25 - 0.25, -k * 0.85); fill.scale.y = k; if (k) st.add(fill); }
+    if (X.stand && X.standMat) { const m = new THREE.Mesh(X.stand, X.standMat); m.castShadow = false; m.userData.noCast = true; m.receiveShadow = true; st.add(m); }   /* (no shadow: the stands' shadow pass took the podium over 100k triangles on High) */   /* (2026-12-06: the Blender stand: tiers centred z 0/-0.85/-1.7, tops 0.5/1.0/1.5, the fans' spots as before) */
+    else for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(tierGeo, wood[k % 3]); m.position.set(0, 0.25 + k * 0.5, -k * 0.85); m.scale.y = 1 + k * 0; m.castShadow = true; m.receiveShadow = true; st.add(m); const fill = new THREE.Mesh(tierGeo, wood[1]); fill.position.set(0, 0.25 + k * 0.25 - 0.25, -k * 0.85); fill.scale.y = k; if (k) st.add(fill); }
     const n = 21, body = new THREE.InstancedMesh(bodyG, fanMat, n), head = new THREE.InstancedMesh(headG, fanMat, n), arm = new THREE.InstancedMesh(armG, fanMat, n), spots = [];
     for (let i = 0; i < n; i++) { const k = Math.floor(i / 7), c = i % 7, fx = (c - 3) * 0.74 + ((i * 37) % 10 - 5) * 0.02, fy = 0.5 + k * 0.5, fz = -k * 0.85; spots.push({ x: fx, y: fy, z: fz, ph: (i * 2.399 + (sx > 0 ? 1.3 : 0)) % 6.28, sp: 4.2 + (i % 5) * 0.5 });
       const cc = FAN_COLS[(i * 5 + (sx > 0 ? 3 : 0)) % FAN_COLS.length]; body.setColorAt(i, col.setHex(cc)); arm.setColorAt(i, col.setHex(cc)); head.setColorAt(i, col.setHex(SKIN[(i * 3) % SKIN.length])); }

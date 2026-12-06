@@ -1,7 +1,7 @@
 import { isMuted } from '/penalty/sound.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { makePodiumMTB } from './podium-mtb.js?v=2';
+import { makePodiumMTB } from './podium-mtb.js?v=3';
 import { helmPrep, helmSet, helmInfo } from './mtb-helmet.js?v=1';   // (2026-12-06: each player's own helmet colour, the same on the phone and the whiteboard)
 import { LOW, QL } from '/sports/perf.js?v=4';
 // (2026-12-03, Prompt Queue: "a smaller set of textures and models that fits in memory on slow Android phones") a phone loads the "-m" files of the
@@ -436,6 +436,22 @@ function makeStartRocks(E) {
 }
 // (2026-12-03, Michal: "work on the start's 3D model, use Tripo for some stuff if you want") the big crags of the start drop: one Tripo rock
 // (1,172 triangles, its own painted texture, never shrunk) six times: the two pillars beside the START gate, two on the rock face, two at its foot
+// (2026-12-06, Michal: "remake the fan stands ... we are working on MTB") the three grandstands are Blender models now (Claudee RCC, branch
+// blender/mtb-stands): the start half-circle, the finish stands and the podium's two stands. One mesh each with vertex colours, drawn with
+// S.vcolMat; the Low level loads the lighter -m files. A stand whose file fails falls back to the old wooden boxes.
+async function loadStands() {
+  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+  const one = async (n) => { try { const g = await L.loadAsync(`models/mtb/${n}${MOB || n === 'stand-start' ? '-m' : ''}.glb?v=1`);   /* (the start stand: the light file on every level; the full one took the start view over 100k triangles on High) */ let src = null; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh && !src) src = o; }); if (!src || !src.geometry.attributes.color) return null;
+    const geo = src.geometry.clone();
+    for (const n of ['position', 'normal']) { const a = geo.attributes[n]; if (!a || a.array instanceof Float32Array) continue;   /* (packed files keep positions as whole numbers with the scale on the node: to floats first, or applyMatrix4 writes back into the integers) */
+      const f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); } geo.setAttribute(n, new THREE.BufferAttribute(f, 3)); }
+    geo.applyMatrix4(src.matrixWorld); geo.computeBoundingSphere(); return geo; } catch (e) { console.warn('stand', n, e); return null; } };
+  const [start, finish, podium] = await Promise.all(['stand-start', 'stand-finish', 'stand-podium'].map(one)); return { start, finish, podium };
+}
+// the world yaw that turns a model's +Z along (ds, dd) in the trail's own (s, d) frame at (s, d): measured on the trail itself, so no sign to guess
+function yawToward(s, d, ds, dd) { const a = { x: 0, z: 0 }, b = { x: 0, z: 0 }; wpos(s - ds * 0.5, d - dd * 0.5, a); wpos(s + ds * 0.5, d + dd * 0.5, b); return Math.atan2(b.x - a.x, b.z - a.z); }
+// a point (x, y, z) of a model placed at (ox, oy, oz) turned by yaw, in the world
+function placeLocal(x, y, z, ox, oy, oz, yaw, out = []) { const c = Math.cos(yaw), sn = Math.sin(yaw); out[0] = ox + x * c + z * sn; out[1] = oy + y; out[2] = oz - x * sn + z * c; return out; }
 async function makeStartCrags(E) {
   try { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = await L.loadAsync(`models/mtb/start-crag${MOB}.glb?v=1`); let src = null; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh && !src) src = o; }); if (!src) return;
     const mat = src.material; if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace; mat.envMapIntensity = 0.4; mat.roughness = 0.95; mat.metalness = 0;
@@ -475,7 +491,8 @@ function crowdPlan() {   // where the fan sections, the sponsor boards and the w
   for (let s2 = SD0 + 2; s2 < BW0 - 6; s2 += 4) if (at(A_.G, s2 + 2) >= 0.14 && off(s2 + 2, 2) && noJump(s2 + 2, 4, 32) && Math.abs(s2 + 2 - SC) > 12 && !fans.some((f) => Math.abs(f - s2 - 2) < 11)) steep.push(s2);
   return { fans, boards, steep };
 }
-function makeCrowds(E) {
+async function makeCrowds(E) {
+  const ST = S.stands = await loadStands();
   const P2 = S.crowd, w = { x: 0, z: 0 }, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), col = new THREE.Color();
   const bodyG = bake([[new THREE.BoxGeometry(0.42, 0.62, 0.26), M4().makeTranslation(0, 0.31, 0), 0xffffff], [new THREE.BoxGeometry(0.7, 0.11, 0.11), M4().makeTranslation(0, 0.9, 0), 0xffffff]]), headG = new THREE.BoxGeometry(0.3, 0.3, 0.3); headG.translate(0, 0.79, 0);
   const fanMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, envMapIntensity: 0.3 }), headMat = new THREE.MeshStandardMaterial({ roughness: 0.8, envMapIntensity: 0.3 });
@@ -505,14 +522,27 @@ function makeCrowds(E) {
   { let a = null, prev = null; const flush = () => { if (a != null && prev - a >= 8) for (const sd of [-1, 1]) for (let c0 = a; c0 < prev; c0 += 40) tapeRun(c0, Math.min(prev, c0 + 40), sd * 3.8, 4); a = null; };
     for (const s2 of P2.steep) { if (a == null) a = s2; else if (s2 - prev > 4.5) { flush(); a = s2; } prev = s2 + 4; } flush(); }
   // 4. the start: a half-circle grandstand of three tiers round the back of the start, open where the trail goes out
-  { const sc0 = -17, dc = at(A_.DT, sc0), spots = [], parts = [], TH = [0.45, 0.95, 1.45], A0 = 58 * Math.PI / 180, A1 = 2 * Math.PI - A0;
+  if (ST.start) {   // (the Blender stand: origin = the circle's centre on the ground, open towards +Z = down the trail; tiers r 9.6/10.65/11.7, tops 0.45/0.95/1.45)
+    const sc0 = -17, dc = at(A_.DT, sc0), spots = [], TH = [0.45, 0.95, 1.45], A0 = 58 * Math.PI / 180, A1 = 2 * Math.PI - A0; wpos(sc0, dc, w);
+    const ox = w.x, oz = w.z, oy = ground(sc0, dc), yaw = yawToward(sc0, dc, 1, 0), m = new THREE.Mesh(ST.start, S.vcolMat), pt = [];
+    m.position.set(ox, oy, oz); m.rotation.y = yaw; m.receiveShadow = true; m.userData.noCast = true; E.scene.add(m); chunk(sc0).rocks.push(m);
+    TH.forEach((th, t) => { const r = 9.6 + t * 1.05, n = Math.floor(r * (A1 - A0) / 1.5);
+      for (let k = 0; k < n; k++) { const a = A0 + (A1 - A0) * (k + 0.5) / n; placeLocal(Math.sin(a) * r, th, Math.cos(a) * r, ox, oy, oz, yaw, pt); spots.push([pt[0], pt[1], pt[2], Math.atan2(ox - pt[0], oz - pt[2])]); } });
+    fans(spots, sc0); }
+  else { const sc0 = -17, dc = at(A_.DT, sc0), spots = [], parts = [], TH = [0.45, 0.95, 1.45], A0 = 58 * Math.PI / 180, A1 = 2 * Math.PI - A0;
     TH.forEach((th, t) => { const r = 9.6 + t * 1.05, n = Math.floor(r * (A1 - A0) / 1.5), NS = 16;
       for (let k = 0; k < NS; k++) { const a = A0 + (A1 - A0) * (k + 0.5) / NS, s2 = sc0 + Math.cos(a) * r, d = dc + Math.sin(a) * r; wpos(s2, d, w); const gy = ground(s2, d), seg = r * (A1 - A0) / NS + 0.1;
         parts.push([new THREE.BoxGeometry(seg, th + 0.6, 1.05), M4().compose(new THREE.Vector3(w.x, gy + (th - 0.6) / 2, w.z), new THREE.Quaternion().setFromAxisAngle(Y, MOD_.headAt(sc0) - a + Math.PI), one), WOOD[(k + t) % 3]]); }
       for (let k = 0; k < n; k++) { const a = A0 + (A1 - A0) * (k + 0.5) / n, s2 = sc0 + Math.cos(a) * r, d = dc + Math.sin(a) * r; wpos(s2, d, w); spots.push([w.x, ground(s2, d) + th, w.z, MOD_.headAt(sc0) - a + Math.PI / 2 + Math.PI]); } });
     const m = new THREE.Mesh(bake(parts), S.vcolMat); m.receiveShadow = true; m.userData.noCast = true; E.scene.add(m); chunk(sc0).rocks.push(m); fans(spots, sc0); }
   // 5. the finish: a three-tier grandstand on each side of the line
-  { const spots = [], parts = []; for (const sd of [-1, 1]) for (let t = 0; t < 3; t++) { const e = sd * (8.0 + t * 1.0), th = 0.45 + t * 0.5, sa = FIN - 9.5, sb = FIN + 1.5, sm = (sa + sb) / 2, d = at(A_.DT, sm) + e; wpos(sm, d, w);
+  if (ST.finish) {   // (the Blender stand, one each side: origin on the ground under the front centre, front +Z towards the trail, 7.5 m from the line; tiers 1 m deep, tops 0.45/0.95/1.45)
+    const spots = [], sm = FIN - 4, pt = [];
+    for (const sd of [-1, 1]) { const d0 = at(A_.DT, sm) + sd * 7.5; wpos(sm, d0, w); const ox = w.x, oz = w.z, oy = ground(sm, d0), yaw = yawToward(sm, d0, 0, -sd), m = new THREE.Mesh(ST.finish, S.vcolMat);
+      m.position.set(ox, oy, oz); m.rotation.y = yaw; m.receiveShadow = true; m.userData.noCast = true; E.scene.add(m); chunk(sm).rocks.push(m);
+      for (let t = 0; t < 3; t++) for (let k = 0; k < 10; k++) { placeLocal(k * 1.1 - 4.95, 0.45 + t * 0.5, -0.5 - t, ox, oy, oz, yaw, pt); spots.push([pt[0], pt[1], pt[2], yaw]); } }
+    fans(spots, sm); }
+  else { const spots = [], parts = []; for (const sd of [-1, 1]) for (let t = 0; t < 3; t++) { const e = sd * (8.0 + t * 1.0), th = 0.45 + t * 0.5, sa = FIN - 9.5, sb = FIN + 1.5, sm = (sa + sb) / 2, d = at(A_.DT, sm) + e; wpos(sm, d, w);
       parts.push([new THREE.BoxGeometry(1.0, th + 0.6, sb - sa), M4().compose(new THREE.Vector3(w.x, ground(sm, d) + (th - 0.6) / 2, w.z), new THREE.Quaternion().setFromAxisAngle(Y, MOD_.headAt(sm)), one), WOOD[t % 3]]);
       for (let k = 0; k < 10; k++) { const s2 = sa + 0.6 + k * 1.1, d2 = at(A_.DT, s2) + e; wpos(s2, d2, w); spots.push([w.x, ground(sm, d) + th, w.z, facing(s2, sd)]); } }
     const m = new THREE.Mesh(bake(parts), S.vcolMat); m.receiveShadow = true; m.userData.noCast = true; E.scene.add(m); chunk(FIN - 4).rocks.push(m); fans(spots, FIN - 4); }
@@ -1112,7 +1142,7 @@ export default {
     prog(10, 'Shaping the mountain…'); makeGround(E);
     prog(30, 'Raking the trail…'); makeRibbons(E);
     prog(45, 'Planting the forest…'); makeNature(E);
-    prog(62, 'Building the bridges…'); deck(E, SC - 7, SC + 7, 2.7, { rails: true, posts: 2.33 }); deck(E, BW0, DROP, 2.3, { rails: false, posts: 3 }); makeJumps(E); makeCreek(E); makeSigns(E); makeForkDress(E); makeStart(E); makeFinish(E); makeDust(E); MOD_ = this; await makeGates(E); await makeStartCrags(E); makeCrowds(E);
+    prog(62, 'Building the bridges…'); deck(E, SC - 7, SC + 7, 2.7, { rails: true, posts: 2.33 }); deck(E, BW0, DROP, 2.3, { rails: false, posts: 3 }); makeJumps(E); makeCreek(E); makeSigns(E); makeForkDress(E); makeStart(E); makeFinish(E); makeDust(E); MOD_ = this; await makeGates(E); await makeStartCrags(E); await makeCrowds(E);
     // (2026-12-02, Michal: "remove the animal showing from the MTB game") no animals: no Nature Spotting cards, no fork animals, no eagle shot, no Nature
     // Book (makeAnimals, spotCheck and showBook stay in the file, unused; S.animals stays empty so every animal step does nothing)
     prog(70, 'Growing the ferns…'); makeLife(E);
@@ -1127,7 +1157,7 @@ export default {
       addEventListener('message', (e) => { if (e.source !== window.parent) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cls) return; if (m.cls === 'go') S.clsGo = true; else if (m.cls === 'pos') { S.clsPos = { p: m.p, n: m.n }; if (Array.isArray(m.d)) S.clsDots = { d: m.d, i: m.i }; } else if (m.cls === 'podium') this.clsPodium(E, m); else if (m.cls === 'helm') { MY_HELM = m.h | 0; helmSet(S.bike, S.bike.skin, MY_HELM); } }); }
     if (CAST) { S.bike.root.visible = false; S.castX = { pod: S.pod, S, THREE, A_, at, wpos, lineY, ground, surf, forkW, forkAt, FORKS, JUMPS, JNAMES, ZONES, zoneAt, FIN, STOP, DROP, BW0, SC, LANE_W, FLEN, ZA, ZB, SLOW, LK, inRollers, TRICKS, TRICK_CLIPS, ONCE, makeRider, RIDER_FILES, helmSet, helmInfo, cl, sstep, zoneMood, sndTick, lifeTick, M: this }; }
     { const k = document.querySelector('#start .kicker'); if (k) k.textContent = 'FOXINO SPORTS'; document.body.classList.add('mtb'); const st = document.createElement('style'); st.textContent = 'body.mtb #startSub,body.mtb #bestLine{display:none}'; document.head.appendChild(st); }   /* (B6: the menu shows only the title, PLAY and the word picker) */
-    sndInit(); S.pod = makePodiumMTB({ THREE, at, A_, wpos, ground, lineY, FIN, makeRider, RIDER_FILES, headAt: (s2) => this.headAt(s2) });   /* (2026-12-03: the 3D podium scene: podium-mtb.js) */
+    sndInit(); S.pod = makePodiumMTB({ THREE, at, A_, wpos, ground, lineY, FIN, makeRider, RIDER_FILES, headAt: (s2) => this.headAt(s2), stand: S.stands && S.stands.podium, standMat: S.vcolMat });   /* (2026-12-03: the 3D podium scene: podium-mtb.js) */
     // (2026-12-04, Session 2's profile: a quarter of the processor time went here: the camera asks for the ground 4-6 times a frame and every answer
     // searched 220 samples each way along the trail) a point near the rider is found within 48 samples; only when the best one lies on the edge of that
     // window, or far to the side, is the wide search run as before
