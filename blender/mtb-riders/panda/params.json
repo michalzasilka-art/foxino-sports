@@ -1,0 +1,1 @@
+{"scale": 1.09, "seat_ky": 1.0, "seat_dy": -0.050, "palm_off": 0.010, "hand_on": [0.03, 0.06], "foot_on": [0.075, 0.11], "spine_pitch_deg": 0, "lean_max": 60, "lean_fwd_max": 0, "clear_mm": 10, "reach_cap": 0.97, "neck_comp": 0.6, "bar_drop": 0.12, "leg_cap": 0.95}

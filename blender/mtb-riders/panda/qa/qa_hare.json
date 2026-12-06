@@ -1,0 +1,994 @@
+{
+ "file": "C:/Users/micha/Pictures/Claude Folder/Blender Lanes/work/d-tmp/hare_dec.glb",
+ "clips": {
+  "air": {
+   "frames": 16,
+   "clash": {
+    "frame": {
+     "n": 75,
+     "depth_mm": 18.0,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "RightUpLeg": 403,
+      "LeftFoot": 448,
+      "RightFoot": 192,
+      "LeftUpLeg": 45
+     }
+    },
+    "fork_bars": {
+     "n": 143,
+     "depth_mm": 67.0,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "Neck": 99,
+      "Head": 1859
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 2.5,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "LeftFoot": 64
+     }
+    },
+    "crank": {
+     "n": 33,
+     "depth_mm": 21.0,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "RightFoot": 513
+     }
+    }
+   },
+   "grip_max_mm": 8.7,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 0.0,
+   "seat_gap_mm": [
+    54.4,
+    61.2
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "bush_land": {
+   "frames": 19,
+   "clash": {
+    "frame": {
+     "n": 59,
+     "depth_mm": 18.2,
+     "frames": "19 frames, 0..36",
+     "bones": {
+      "RightUpLeg": 262,
+      "RightFoot": 240,
+      "LeftFoot": 538
+     }
+    },
+    "fork_bars": {
+     "n": 132,
+     "depth_mm": 45.1,
+     "frames": "19 frames, 0..36",
+     "bones": {
+      "Head": 1056
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 3.0,
+     "frames": "19 frames, 0..36",
+     "bones": {
+      "LeftFoot": 76
+     }
+    },
+    "crank": {
+     "n": 33,
+     "depth_mm": 21.4,
+     "frames": "19 frames, 0..36",
+     "bones": {
+      "RightFoot": 627
+     }
+    }
+   },
+   "grip_max_mm": 13.5,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 26.8,
+   "seat_gap_mm": [
+    -1.6,
+    39.3
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "cheer": {
+   "frames": 24,
+   "clash": {
+    "frame": {
+     "n": 62,
+     "depth_mm": 17.6,
+     "frames": "24 frames, 0..46",
+     "bones": {
+      "RightUpLeg": 291,
+      "RightFoot": 360,
+      "LeftFoot": 696,
+      "LeftLeg": 135
+     }
+    },
+    "fork_bars": {
+     "n": 132,
+     "depth_mm": 42.4,
+     "frames": "24 frames, 0..46",
+     "bones": {
+      "Head": 1112
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 2.5,
+     "frames": "24 frames, 0..46",
+     "bones": {
+      "LeftFoot": 96
+     }
+    },
+    "crank": {
+     "n": 36,
+     "depth_mm": 21.5,
+     "frames": "24 frames, 0..46",
+     "bones": {
+      "RightFoot": 858
+     }
+    }
+   },
+   "grip_max_mm": 12.4,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 8.1,
+   "seat_gap_mm": [
+    39.3,
+    41.5
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "idle_start": {
+   "frames": 31,
+   "clash": {
+    "frame": {
+     "n": 62,
+     "depth_mm": 17.6,
+     "frames": "31 frames, 0..60",
+     "bones": {
+      "RightUpLeg": 372,
+      "RightFoot": 465,
+      "LeftLeg": 186,
+      "LeftFoot": 899
+     }
+    },
+    "fork_bars": {
+     "n": 84,
+     "depth_mm": 37.1,
+     "frames": "31 frames, 0..60",
+     "bones": {
+      "Head": 2121
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 2.5,
+     "frames": "31 frames, 0..60",
+     "bones": {
+      "LeftFoot": 124
+     }
+    },
+    "crank": {
+     "n": 36,
+     "depth_mm": 21.5,
+     "frames": "31 frames, 0..60",
+     "bones": {
+      "RightFoot": 1116
+     }
+    }
+   },
+   "grip_max_mm": 13.3,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 7.2,
+   "seat_gap_mm": [
+    41.5,
+    41.5
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "land": {
+   "frames": 8,
+   "clash": {
+    "frame": {
+     "n": 62,
+     "depth_mm": 18.1,
+     "frames": "8 frames, 0..14",
+     "bones": {
+      "RightUpLeg": 123,
+      "RightFoot": 102,
+      "LeftLeg": 6,
+      "LeftFoot": 217
+     }
+    },
+    "fork_bars": {
+     "n": 141,
+     "depth_mm": 79.1,
+     "frames": "8 frames, 0..14",
+     "bones": {
+      "Head": 1058
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 3.0,
+     "frames": "8 frames, 0..14",
+     "bones": {
+      "LeftFoot": 32
+     }
+    },
+    "crank": {
+     "n": 36,
+     "depth_mm": 21.5,
+     "frames": "8 frames, 0..14",
+     "bones": {
+      "RightFoot": 267
+     }
+    }
+   },
+   "grip_max_mm": 12.6,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 41.5,
+   "seat_gap_mm": [
+    -0.1,
+    41.5
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "look_back": {
+   "frames": 16,
+   "clash": {
+    "frame": {
+     "n": 59,
+     "depth_mm": 17.6,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "RightUpLeg": 240,
+      "RightFoot": 240,
+      "LeftFoot": 464
+     }
+    },
+    "fork_bars": {
+     "n": 132,
+     "depth_mm": 50.0,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "Head": 1230
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 2.5,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "LeftFoot": 64
+     }
+    },
+    "crank": {
+     "n": 33,
+     "depth_mm": 21.4,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "RightFoot": 528
+     }
+    }
+   },
+   "grip_max_mm": 13.5,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 8.1,
+   "seat_gap_mm": [
+    39.3,
+    39.3
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "pedal": {
+   "frames": 13,
+   "clash": {
+    "frame": {
+     "n": 80,
+     "depth_mm": 34.2,
+     "frames": "13 frames, 0..24",
+     "bones": {
+      "RightUpLeg": 219,
+      "RightFoot": 243,
+      "LeftFoot": 300,
+      "RightToeBase": 13,
+      "LeftUpLeg": 36,
+      "LeftToeBase": 17
+     }
+    },
+    "fork_bars": {
+     "n": 144,
+     "depth_mm": 78.7,
+     "frames": "13 frames, 0..24",
+     "bones": {
+      "Head": 1812
+     }
+    },
+    "wheel_rear": {
+     "n": 12,
+     "depth_mm": 18.4,
+     "frames": "10 frames, 0..24",
+     "bones": {
+      "LeftFoot": 48,
+      "RightFoot": 12
+     }
+    },
+    "crank": {
+     "n": 129,
+     "depth_mm": 35.2,
+     "frames": "13 frames, 0..24",
+     "bones": {
+      "RightFoot": 504,
+      "RightToeBase": 75,
+      "LeftFoot": 84,
+      "LeftToeBase": 42
+     }
+    }
+   },
+   "grip_max_mm": 10.8,
+   "pedal_max_mm": 2.1,
+   "seat_sink_mm": 36.6,
+   "seat_gap_mm": [
+    2.4,
+    41.0
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "pump": {
+   "frames": 16,
+   "clash": {
+    "frame": {
+     "n": 61,
+     "depth_mm": 18.1,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "RightUpLeg": 272,
+      "RightFoot": 204,
+      "LeftFoot": 448
+     }
+    },
+    "fork_bars": {
+     "n": 141,
+     "depth_mm": 75.6,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "Head": 2156
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 2.9,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "LeftFoot": 64
+     }
+    },
+    "crank": {
+     "n": 33,
+     "depth_mm": 21.4,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "RightFoot": 528
+     }
+    }
+   },
+   "grip_max_mm": 12.4,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 36.2,
+   "seat_gap_mm": [
+    4.6,
+    39.3
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "ready": {
+   "frames": 31,
+   "clash": {
+    "frame": {
+     "n": 41,
+     "depth_mm": 12.9,
+     "frames": "31 frames, 0..60",
+     "bones": {
+      "LeftFoot": 899,
+      "RightFoot": 372
+     }
+    },
+    "fork_bars": {
+     "n": 48,
+     "depth_mm": 19.0,
+     "frames": "31 frames, 0..60",
+     "bones": {
+      "Head": 1263
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 2.4,
+     "frames": "31 frames, 0..60",
+     "bones": {
+      "LeftFoot": 124
+     }
+    },
+    "crank": {
+     "n": 33,
+     "depth_mm": 22.2,
+     "frames": "31 frames, 0..60",
+     "bones": {
+      "RightFoot": 1023
+     }
+    }
+   },
+   "grip_max_mm": 12.0,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 0.0,
+   "seat_gap_mm": [
+    28.5,
+    30.9
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "spot_left": {
+   "frames": 24,
+   "clash": {
+    "frame": {
+     "n": 59,
+     "depth_mm": 17.6,
+     "frames": "24 frames, 0..46",
+     "bones": {
+      "RightUpLeg": 360,
+      "RightFoot": 360,
+      "LeftFoot": 696
+     }
+    },
+    "fork_bars": {
+     "n": 134,
+     "depth_mm": 48.4,
+     "frames": "24 frames, 0..46",
+     "bones": {
+      "Head": 2164
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 2.5,
+     "frames": "24 frames, 0..46",
+     "bones": {
+      "LeftFoot": 96
+     }
+    },
+    "crank": {
+     "n": 33,
+     "depth_mm": 21.4,
+     "frames": "24 frames, 0..46",
+     "bones": {
+      "RightFoot": 792
+     }
+    }
+   },
+   "grip_max_mm": 12.6,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 8.1,
+   "seat_gap_mm": [
+    39.3,
+    39.3
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "spot_right": {
+   "frames": 24,
+   "clash": {
+    "frame": {
+     "n": 59,
+     "depth_mm": 17.6,
+     "frames": "24 frames, 0..46",
+     "bones": {
+      "RightUpLeg": 360,
+      "RightFoot": 360,
+      "LeftFoot": 696
+     }
+    },
+    "fork_bars": {
+     "n": 132,
+     "depth_mm": 45.7,
+     "frames": "24 frames, 0..46",
+     "bones": {
+      "Head": 2240
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 2.5,
+     "frames": "24 frames, 0..46",
+     "bones": {
+      "LeftFoot": 96
+     }
+    },
+    "crank": {
+     "n": 33,
+     "depth_mm": 21.4,
+     "frames": "24 frames, 0..46",
+     "bones": {
+      "RightFoot": 792
+     }
+    }
+   },
+   "grip_max_mm": 12.5,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 8.1,
+   "seat_gap_mm": [
+    39.3,
+    39.3
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "stand": {
+   "frames": 31,
+   "clash": {
+    "frame": {
+     "n": 62,
+     "depth_mm": 17.8,
+     "frames": "31 frames, 0..60",
+     "bones": {
+      "RightUpLeg": 443,
+      "RightFoot": 429,
+      "LeftFoot": 899,
+      "LeftLeg": 54
+     }
+    },
+    "fork_bars": {
+     "n": 136,
+     "depth_mm": 44.9,
+     "frames": "31 frames, 0..60",
+     "bones": {
+      "Head": 4032
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 2.7,
+     "frames": "31 frames, 0..60",
+     "bones": {
+      "LeftFoot": 124
+     }
+    },
+    "crank": {
+     "n": 36,
+     "depth_mm": 21.7,
+     "frames": "31 frames, 0..60",
+     "bones": {
+      "RightFoot": 1053
+     }
+    }
+   },
+   "grip_max_mm": 12.5,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 8.6,
+   "seat_gap_mm": [
+    35.8,
+    41.5
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "takeoff": {
+   "frames": 8,
+   "clash": {
+    "frame": {
+     "n": 74,
+     "depth_mm": 20.0,
+     "frames": "8 frames, 0..14",
+     "bones": {
+      "RightUpLeg": 162,
+      "RightFoot": 99,
+      "LeftFoot": 220,
+      "LeftUpLeg": 6
+     }
+    },
+    "fork_bars": {
+     "n": 147,
+     "depth_mm": 79.1,
+     "frames": "8 frames, 0..14",
+     "bones": {
+      "Head": 1003
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 2.9,
+     "frames": "8 frames, 0..14",
+     "bones": {
+      "LeftFoot": 32
+     }
+    },
+    "crank": {
+     "n": 33,
+     "depth_mm": 21.4,
+     "frames": "8 frames, 0..14",
+     "bones": {
+      "RightFoot": 258
+     }
+    }
+   },
+   "grip_max_mm": 12.4,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 36.7,
+   "seat_gap_mm": [
+    4.9,
+    64.5
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "trick_360": {
+   "frames": 19,
+   "clash": {
+    "frame": {
+     "n": 61,
+     "depth_mm": 18.0,
+     "frames": "19 frames, 0..36",
+     "bones": {
+      "RightUpLeg": 380,
+      "LeftFoot": 551,
+      "RightFoot": 228
+     }
+    },
+    "fork_bars": {
+     "n": 132,
+     "depth_mm": 79.7,
+     "frames": "11 frames, 0..36",
+     "bones": {
+      "Head": 972
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 2.6,
+     "frames": "19 frames, 0..36",
+     "bones": {
+      "LeftFoot": 76
+     }
+    },
+    "crank": {
+     "n": 33,
+     "depth_mm": 21.1,
+     "frames": "19 frames, 0..36",
+     "bones": {
+      "RightFoot": 627
+     }
+    }
+   },
+   "grip_max_mm": 19.5,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 12.0,
+   "seat_gap_mm": [
+    27.7,
+    27.8
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "trick_backflip": {
+   "frames": 21,
+   "clash": {
+    "frame": {
+     "n": 58,
+     "depth_mm": 18.0,
+     "frames": "21 frames, 0..40",
+     "bones": {
+      "RightUpLeg": 420,
+      "LeftFoot": 546,
+      "RightFoot": 252
+     }
+    },
+    "fork_bars": {
+     "n": 84,
+     "depth_mm": 80.0,
+     "frames": "21 frames, 0..40",
+     "bones": {
+      "Head": 1548
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 2.7,
+     "frames": "21 frames, 0..40",
+     "bones": {
+      "LeftFoot": 84
+     }
+    },
+    "crank": {
+     "n": 33,
+     "depth_mm": 20.8,
+     "frames": "21 frames, 0..40",
+     "bones": {
+      "RightFoot": 693
+     }
+    }
+   },
+   "grip_max_mm": 0.0,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 18.5,
+   "seat_gap_mm": [
+    17.9,
+    17.9
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "trick_nohander": {
+   "frames": 19,
+   "clash": {
+    "frame": {
+     "n": 62,
+     "depth_mm": 17.6,
+     "frames": "19 frames, 0..36",
+     "bones": {
+      "RightUpLeg": 228,
+      "RightFoot": 285,
+      "LeftLeg": 114,
+      "LeftFoot": 551
+     }
+    },
+    "fork_bars": {
+     "n": 126,
+     "depth_mm": 37.0,
+     "frames": "12 frames, 0..36",
+     "bones": {
+      "Head": 1032
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 2.5,
+     "frames": "19 frames, 0..36",
+     "bones": {
+      "LeftFoot": 76
+     }
+    },
+    "crank": {
+     "n": 36,
+     "depth_mm": 21.5,
+     "frames": "19 frames, 0..36",
+     "bones": {
+      "RightFoot": 684
+     }
+    }
+   },
+   "grip_max_mm": 12.6,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 7.2,
+   "seat_gap_mm": [
+    41.5,
+    41.5
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "trick_superman": {
+   "frames": 21,
+   "clash": {
+    "frame": {
+     "n": 62,
+     "depth_mm": 21.7,
+     "frames": "12 frames, 0..40",
+     "bones": {
+      "RightUpLeg": 88,
+      "RightFoot": 182,
+      "LeftLeg": 36,
+      "LeftFoot": 326,
+      "LeftToeBase": 24
+     }
+    },
+    "fork_bars": {
+     "n": 132,
+     "depth_mm": 49.4,
+     "frames": "12 frames, 0..40",
+     "bones": {
+      "Head": 1314
+     }
+    },
+    "wheel_rear": {
+     "n": 6,
+     "depth_mm": 3.6,
+     "frames": "8 frames, 0..40",
+     "bones": {
+      "LeftFoot": 36
+     }
+    },
+    "crank": {
+     "n": 102,
+     "depth_mm": 25.0,
+     "frames": "10 frames, 0..40",
+     "bones": {
+      "RightFoot": 492,
+      "LeftFoot": 12,
+      "RightToeBase": 12
+     }
+    }
+   },
+   "grip_max_mm": 16.4,
+   "pedal_max_mm": 16.5,
+   "seat_sink_mm": 8.5,
+   "seat_gap_mm": [
+    33.0,
+    99.7
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "trick_tabletop": {
+   "frames": 19,
+   "clash": {
+    "frame": {
+     "n": 194,
+     "depth_mm": 39.1,
+     "frames": "19 frames, 0..36",
+     "bones": {
+      "RightUpLeg": 64,
+      "RightFoot": 162,
+      "LeftLeg": 555,
+      "LeftFoot": 390,
+      "LeftUpLeg": 699
+     }
+    },
+    "fork_bars": {
+     "n": 138,
+     "depth_mm": 52.2,
+     "frames": "10 frames, 0..36",
+     "bones": {
+      "Head": 1086
+     }
+    },
+    "wheel_rear": {
+     "n": 12,
+     "depth_mm": 21.9,
+     "frames": "17 frames, 0..36",
+     "bones": {
+      "LeftFoot": 40,
+      "LeftLeg": 44
+     }
+    },
+    "crank": {
+     "n": 39,
+     "depth_mm": 28.3,
+     "frames": "19 frames, 0..36",
+     "bones": {
+      "RightFoot": 501
+     }
+    }
+   },
+   "grip_max_mm": 17.6,
+   "pedal_max_mm": 8.6,
+   "seat_sink_mm": 31.0,
+   "seat_gap_mm": [
+    30.8,
+    96.4
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "tuck": {
+   "frames": 16,
+   "clash": {
+    "frame": {
+     "n": 58,
+     "depth_mm": 18.1,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "RightUpLeg": 304,
+      "LeftFoot": 416,
+      "RightFoot": 192
+     }
+    },
+    "fork_bars": {
+     "n": 141,
+     "depth_mm": 74.4,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "Head": 2229
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 2.8,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "LeftFoot": 64
+     }
+    },
+    "crank": {
+     "n": 33,
+     "depth_mm": 20.8,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "RightFoot": 528
+     }
+    }
+   },
+   "grip_max_mm": 8.9,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 26.3,
+   "seat_gap_mm": [
+    9.7,
+    16.9
+   ],
+   "flips": [],
+   "knee_back": []
+  },
+  "wobble": {
+   "frames": 16,
+   "clash": {
+    "frame": {
+     "n": 79,
+     "depth_mm": 19.0,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "RightUpLeg": 316,
+      "RightFoot": 207,
+      "LeftFoot": 455,
+      "LeftUpLeg": 12
+     }
+    },
+    "fork_bars": {
+     "n": 138,
+     "depth_mm": 60.4,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "Head": 1872
+     }
+    },
+    "wheel_rear": {
+     "n": 4,
+     "depth_mm": 3.2,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "LeftFoot": 64
+     }
+    },
+    "crank": {
+     "n": 36,
+     "depth_mm": 22.4,
+     "frames": "16 frames, 0..30",
+     "bones": {
+      "RightFoot": 531
+     }
+    }
+   },
+   "grip_max_mm": 13.3,
+   "pedal_max_mm": 0.0,
+   "seat_sink_mm": 21.1,
+   "seat_gap_mm": [
+    26.7,
+    39.3
+   ],
+   "flips": [],
+   "knee_back": []
+  }
+ },
+ "total": {
+  "clash": 4873,
+  "clash_depth_mm": 80.0,
+  "flips": 0,
+  "knee_back": 0,
+  "seat_sink_mm": 41.5
+ }
+}
