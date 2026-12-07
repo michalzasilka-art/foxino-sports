@@ -921,7 +921,7 @@ const ONCE = new Set(['takeoff', 'land', 'trick_tabletop', 'trick_nohander', 'tr
 const TRICK_CLIPS = ['trick_tabletop', 'trick_nohander', 'trick_superman', 'trick_360', 'trick_backflip', 'trick_superman'];   // (streak 6+: the superman with a spin in code)
 // each ride file is loaded once; every rider is a copy of it (its own bones, the same meshes and textures: 20 riders cost no more texture memory than 4)
 const GLB = new Map();
-function rideGLB(file) { if (!GLB.has(file)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(file, L.loadAsync(`models/mtb/${file}${MOB}.glb?v=3`).then((g) => { try { helmPrep(THREE, g.scene, SKIN_OF[file]); } catch (e) { console.warn('helmet', e); } return g; })); } return GLB.get(file); }
+function rideGLB(file) { if (!GLB.has(file)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(file, L.loadAsync(`models/mtb/${file}${MOB}.glb?v=4`).then((g) => { try { helmPrep(THREE, g.scene, SKIN_OF[file]); } catch (e) { console.warn('helmet', e); } return g; })); } return GLB.get(file); }
 function cloneSkinned(src) {
   const out = src.clone(true), from = new Map(), to = new Map();
   (function par(a, b) { from.set(b, a); to.set(a, b); for (let i = 0; i < a.children.length; i++) par(a.children[i], b.children[i]); })(src, out);
