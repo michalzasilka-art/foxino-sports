@@ -19,7 +19,8 @@
    "panda_fork_bars_stand0: duplicate verts=330 loose verts=0",
    "panda_frame_stand0: duplicate verts=594 loose verts=0",
    "panda_wheel_rear_stand0: duplicate verts=402 loose verts=0",
-   "hidden back-to-back faces: panda_Body_stand0 (29 pairs) - delete to save tris"
+   "hidden back-to-back faces: panda_Body_stand0 (31 pairs) - delete to save tris",
+   "hidden back-to-back faces: panda_frame_stand0 (1 pairs) - delete to save tris"
   ],
   "tris": {
    "panda_Body_stand0": 5981,
@@ -52,7 +53,8 @@
    "panda_fork_bars_ready30: duplicate verts=330 loose verts=0",
    "panda_frame_ready30: duplicate verts=594 loose verts=0",
    "panda_wheel_rear_ready30: duplicate verts=402 loose verts=0",
-   "hidden back-to-back faces: panda_Body_ready30 (27 pairs) - delete to save tris"
+   "hidden back-to-back faces: panda_Body_ready30 (29 pairs) - delete to save tris",
+   "hidden back-to-back faces: panda_frame_ready30 (1 pairs) - delete to save tris"
   ],
   "tris": {
    "panda_Body_ready30": 5981,
@@ -85,7 +87,8 @@
    "panda_fork_bars_pedal12: duplicate verts=330 loose verts=0",
    "panda_frame_pedal12: duplicate verts=594 loose verts=0",
    "panda_wheel_rear_pedal12: duplicate verts=402 loose verts=0",
-   "hidden back-to-back faces: panda_Body_pedal12 (28 pairs) - delete to save tris"
+   "hidden back-to-back faces: panda_Body_pedal12 (29 pairs) - delete to save tris",
+   "hidden back-to-back faces: panda_frame_pedal12 (1 pairs) - delete to save tris"
   ],
   "tris": {
    "panda_Body_pedal12": 5981,

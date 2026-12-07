@@ -41,6 +41,9 @@ def Q(r): return Quaternion((r[3], r[0], r[1], r[2]))
 P_ = pts['points']
 GRIP = {'L': V(P_['gripL']), 'R': V(P_['gripR'])}
 SADDLE = V(P_['saddleTop'])
+# Penny's saddle can sit lower on its seat post (saddle geometry only, build_glb.mjs moves it): saddle_drop along the seat tube
+SDROP = prm.get('saddle_drop', 0.0)
+SADDLE_P = SADDLE - Vector((0, 0.912, 0.41)).normalized() * SDROP
 PED_TOP = {}
 for s in ('pedal_L', 'pedal_R'):
     c = P_[s]['meshCentre']; PED_TOP[s] = V((c[0], P_[s]['top'], c[2]))
@@ -55,9 +58,11 @@ GRIP_L = {k: bike_to_node('fork_bars', v) for k, v in GRIP.items()}
 # lower bars (fork_bars' own geometry, applied in build_glb.mjs): everything above the riser slides down the steering axis by bar_drop
 AXIS = Vector((0, 0.941, 0.337)).normalized()
 BAR_DROP = prm.get('bar_drop', 0.0)
+SURF_HAND = prm.get('surf_hand', 0); SURF_SEAT = prm.get('surf_seat', 0)
 GRIP_H = dict(GRIP_L)                                         # hare's grips (its own bars)
 GRIP_L = {k: v - AXIS * BAR_DROP for k, v in GRIP_L.items()}  # Penny's grips
 PED_L = {k: bike_to_node(k, v) for k, v in PED_TOP.items()}
+PED_SGN = {k: (1.0 if P_[k]["meshCentre"][0] > 0 else -1.0) for k in ("pedal_L", "pedal_R")}
 
 # ---------------- my rig
 Tloc = {n: V(J[n]['t']) for n in NAMES}
@@ -84,6 +89,22 @@ TOE_ROT = {s: Rrest[P + s + 'ToeBase'] for s in ('Left', 'Right')}
 # the sole: the ground plane at bind; its normal (+Y) in the foot's bind frame, and the ToeBase height above the sole bottom
 SOLE_N = {s: (BIND[P + s + 'Foot'].to_quaternion().inverted() @ Vector((0, 1, 0))) for s in ('Left', 'Right')}
 SOLE_H = prm.get('sole_h', BIND[P + 'LeftToeBase'].translation.y)
+# skinned surfaces (surf.py): Penny's body from the rig's data folder, hare's from its file; the bikes' parts (Penny's with the lower bars)
+sys.path.insert(0, HERE)
+import surf
+PB = surf.Body.from_data(os.path.dirname(os.path.abspath(RIG)), rig)
+GB = surf.BikeGeo(g, pts, prm.get('bar_drop', 0.0), prm.get('saddle_drop', 0.0))
+HB = surf.Body.from_gltf(g); GH = surf.BikeGeo(g, pts, 0.0)
+HS = g.j['nodes'][g.node('mtb_bike')].get('scale', [1])[0]
+# fist centre (every vertex whose main bone is the hand or a finger) in the hand's bind frame
+CEN_LOC = {}
+for s_ in ('Left', 'Right'):
+    c_ = PB.Vh[PB.r_hand[s_], :3].mean(0); CEN_LOC[s_] = BIND[P + s_ + 'Hand'].inverted() @ Vector(c_)
+def np_w(W): return {n: surf.np4(W[n]) for n in PB.joints}
+CRANK_L = GB.local['crank']
+_fl = GB.local['frame']; _lo, _hi = GB.saddle_lo, GB.saddle_hi
+FRAME_NS = _fl[~((_fl[:, 0] > _lo[0] - 0.01) & (_fl[:, 0] < _hi[0] + 0.01) & (_fl[:, 2] > _lo[2] - 0.01) & (_fl[:, 2] < _hi[2] + 0.01) & (_fl[:, 1] > _lo[1] - 0.03))]
+PB.r_shin = np.array([t_.startswith(('LeftLeg', 'RightLeg')) for t_ in PB.top])
 print('LENGTHS arm %.4f hare %.4f k %.3f | leg %.4f hare %.4f k %.3f | sole_h %.4f' % (ARM_LEN, H_ARM, K_ARM, LEG_LEN, H_LEG, K_LEG, SOLE_H))
 
 # head / chest as spheres (Blender bind coords: centre, radius) in their bone's bind frame, for the bars clearance
@@ -128,7 +149,7 @@ def my_nodes(clipd, t):
     out = {'trick': trick, 'Armature': arm, 'mtb_bike': bike}
     cache = {}
     hb = world(g, clipd, g.node('mtb_bike'), t, cache).inverted()
-    for n in ('fork_bars', 'crank', 'pedal_L', 'pedal_R'):
+    for n in ('fork_bars', 'crank', 'pedal_L', 'pedal_R', 'wheel_front', 'wheel_rear'):
         out[n] = bike @ (hb @ world(g, clipd, g.node(n), t, cache))
     return out
 
@@ -181,7 +202,7 @@ def foot_targets(W, M, bike, htoe, hped, hw):
         out[s] = (toe_t - Rf2 @ TOE_LOC[s], wc, Rf2, pw, df)
     return out
 
-def pose_frame(clipd, t, stats, lean=0.0):
+def pose_frame(clipd, t, stats, lean=0.0, dz=0.0, dx=0.0, hp=0.0, fc=False, dl=0.0, ks=0.0):
     # --- hare at t (ride_root space)
     cache = {}
     hw = lambda n: world(g, clipd, g.node(n), t, cache)
@@ -201,7 +222,10 @@ def pose_frame(clipd, t, stats, lean=0.0):
     # pelvis: hare hips relative to the saddle top in hare's bike frame -> my bike frame
     rel = hbi @ hhips - SADDLE
     rel_p = Vector((rel.x * prm.get('seat_kx', 1.0), rel.y * prm['seat_ky'] + prm['seat_dy'], rel.z * prm.get('seat_kz', 1.0) + prm.get('seat_dz', 0.0)))
-    hips_w = bike @ (SADDLE + rel_p)
+    hips_w = bike @ (SADDLE_P + rel_p)
+    if dz: hips_w = hips_w + (bike.to_3x3() @ Vector((0, 1, 0))).normalized() * dz      # seat height solved on the surface (seat_solve)
+    if dx: hips_w = hips_w + (bike.to_3x3() @ Vector((0, 0, -1))).normalized() * dx     # + toward the bars, - back along the saddle
+    if dl: hips_w = hips_w + (bike.to_3x3() @ Vector((1, 0, 0))).normalized() * dl      # sideways (bike-local x), off-seat frames only
     # spine pitch tweak (constant per rider, about the bike's lateral axis = armature-space Z)
     hipsT = armW.inverted() @ hips_w
     # legs too short for the pedals there (hare's hips far off the saddle, e.g. tabletop): bring the hips toward the pedals
@@ -225,9 +249,15 @@ def pose_frame(clipd, t, stats, lean=0.0):
         for bn, w in (('Spine', 0.25), ('Spine1', 0.35), ('Spine2', 0.4), ('Neck', -prm.get('neck_comp', 0.6))):
             W0 = fk(armW, locR, hipsT)
             set_world_rot(W0, locR, P + bn, Quaternion(axw, math.radians(lean * w)) @ W0[P + bn].to_quaternion())
+    if hp:      # head tipped back (neck + head, half each) where leaning back alone would take the grips out of reach
+        axw = armW.to_quaternion() @ Vector((0, 0, 1))
+        for bn in ('Neck', 'Head'):
+            W0 = fk(armW, locR, hipsT)
+            set_world_rot(W0, locR, P + bn, Quaternion(axw, math.radians(hp * 0.5)) @ W0[P + bn].to_quaternion())
     def hand_targets(W):
         out = {}
-        for s, gk in (('Left', prm['grip_of']['Left']), ('Right', prm['grip_of']['Right'])):
+        for s in ('Left', 'Right'):
+            gk = min('LR', key=lambda k: (hpal[s] - hgrip[k]).length)   # the grip hare's hand is nearer to (the 360 swaps them round)
             dh = (hpal[s] - hgrip[gk]).length
             wc = smooth(dh, prm['hand_on'][0], prm['hand_on'][1])
             gw = M['fork_bars'] @ GRIP_L[gk]
@@ -236,9 +266,12 @@ def pose_frame(clipd, t, stats, lean=0.0):
             offd = (M['fork_bars'].to_3x3() @ offd).normalized() * prm['palm_off']
             contact = gw + offd
             free = W[P + s + 'Arm'].translation + (hpal[s] - hw(P + s + 'Arm').translation) * K_ARM
-            palm_t = contact * wc + free * (1 - wc)
             Rh = W[P + s + 'Hand'].to_quaternion()
-            out[s] = (palm_t - Rh @ PALM_LOC[s], wc, Rh, gw, dh)
+            if SURF_HAND:       # contact: the fist centre on the grip centre; free: hare's palm path (joint palm point)
+                wt = (gw - Rh @ CEN_LOC[s]) * wc + (free - Rh @ PALM_LOC[s]) * (1 - wc)
+            else:
+                palm_t = contact * wc + free * (1 - wc); wt = palm_t - Rh @ PALM_LOC[s]
+            out[s] = (wt, wc, Rh, gw, dh)
         return out
     # arms too short for the grips there (hare at full stretch with a twisted torso, e.g. 360): bring the body toward the bars
     tot = Vector(); MAXS = prm.get('arm_shift_max', 0.10)
@@ -265,11 +298,23 @@ def pose_frame(clipd, t, stats, lean=0.0):
         wrist_t, wc, Rh, gw, dh = HT[s]
         hint = W[P + s + 'ForeArm'].translation - (W[P + s + 'Arm'].translation + W[P + s + 'Hand'].translation) * 0.5
         # a steady elbow direction (out to the side and back, in the armature's frame: +X forward, -Z the rider's left) so a
-        # nearly straight arm cannot flip its bend plane from one frame to the next
+        # nearly straight arm cannot flip its bend plane from one frame to the next; hare's own bend plane counts in proportion
+        # to how bent hare's arm is (a straight arm has no bend plane: that is where the flips came from)
         A3 = armW.to_3x3().normalized(); outw = A3 @ Vector((0, 0, -1 if s == 'Left' else 1)); back = A3 @ Vector((-1, 0, 0))
-        hint = (hint.normalized() if hint.length > 1e-6 else Vector()) + (outw * 0.7 + back * 0.5) * prm.get('elbow_bias', 0.6)
-        r = two_bone(armW, locR, hipsT, P + s + 'Arm', P + s + 'ForeArm', P + s + 'Hand', wrist_t, hint)
-        W = fk(armW, locR, hipsT); set_world_rot(W, locR, P + s + 'Hand', Rh); W = fk(armW, locR, hipsT)
+        hk = min(1.0, hint.length / (prm.get('hint_bend', 0.15) * ARM_LEN)) if prm.get('hint_bend', 0) else 1.0
+        hint = (hint.normalized() * hk if hint.length > 1e-6 else Vector()) + (outw * 0.7 + back * 0.5) * prm.get('elbow_bias', 0.6)
+        tgt = wrist_t
+        for it_ in range(4 if (SURF_HAND and wc > 0.01) else 1):
+            r = two_bone(armW, locR, hipsT, P + s + 'Arm', P + s + 'ForeArm', P + s + 'Hand', tgt, hint)
+            W = fk(armW, locR, hipsT); set_world_rot(W, locR, P + s + 'Hand', Rh); W = fk(armW, locR, hipsT)
+            if not (SURF_HAND and wc > 0.01): break
+            cen = Vector(PB.skin(np_w(W), PB.r_hand[s]).mean(0))
+            err = (gw - cen) * wc        # what the blend wants of the fist centre, minus where the skin puts it
+            if err.length < 0.0007: break
+            tgt = tgt + err
+        if SURF_HAND and wc > 0.999:
+            Wf = surf.np4(M['fork_bars']); cen = PB.skin(np_w(W), PB.r_hand[s])
+            res['palm' + s[0]] = min(surf.palm_metric(GB, cen, Wf, k)[0] for k in 'LR')
         palm = (W[P + s + 'Hand'].translation + W[P + s + 'HandMiddle1'].translation) * 0.5
         hr_ = (hw(P + s + 'Hand').translation - hw(P + s + 'Arm').translation).length / H_ARM
         res['hand' + s[0]] = ((palm - gw).length, wc, r, dh, hr_)
@@ -278,11 +323,44 @@ def pose_frame(clipd, t, stats, lean=0.0):
     for s in ('Left', 'Right'):
         ank_t, wc, Rf2, pw, df = FT[s]
         hint = W[P + s + 'Leg'].translation - (W[P + s + 'UpLeg'].translation + W[P + s + 'Foot'].translation) * 0.5
+        if ks:   # knee splay: swing the knee away from the bike's middle plane (off-seat frames where a thigh crosses the frame)
+            latw = (bike.to_3x3() @ Vector((1, 0, 0))).normalized(); kx = (bike.inverted() @ W[P + s + 'Leg'].translation).x
+            hint = (hint.normalized() if hint.length > 1e-6 else Vector()) + latw * (ks * PED_SGN[prm['pedal_of'][s]])   # each knee to its own side
+            if wc < 0.5: ank_t = ank_t + latw * (ks * PED_SGN[prm['pedal_of'][s]] * 0.02)   # a free foot (off its pedal) goes 2 cm per step wider too
         r = two_bone(armW, locR, hipsT, P + s + 'UpLeg', P + s + 'Leg', P + s + 'Foot', ank_t, hint)
         W = fk(armW, locR, hipsT); set_world_rot(W, locR, P + s + 'Foot', Rf2); W = fk(armW, locR, hipsT)
+        if fc and wc > 0.5:     # the crank arm inside the shoe (a turned-in foot in the sideways tricks): slide the foot out along the axle
+            pk = prm['pedal_of'][s]; cw = surf.tf(surf.np4(M['crank']), CRANK_L)
+            for _ in range(2):
+                Wall_ = PB.skin(np_w(W)); d_, _ = surf.bike_in_body(PB, surf.body_tree(PB, Wall_), cw, PB.r_foot[s], Wall_[PB.r_foot[s]].min(0) - 0.01, Wall_[PB.r_foot[s]].max(0) + 0.01)
+                res['crank' + s[0]] = d_
+                if d_ <= prm.get('crank_mm', 5) / 1000: break
+                outw = (M[pk].to_3x3() @ Vector((PED_SGN[pk], 0, 0))).normalized()
+                ank_t = ank_t + outw * (d_ + 0.003)
+                two_bone(armW, locR, hipsT, P + s + 'UpLeg', P + s + 'Leg', P + s + 'Foot', ank_t, hint)
+                W = fk(armW, locR, hipsT); set_world_rot(W, locR, P + s + 'Foot', Rf2); W = fk(armW, locR, hipsT)
+            res['crank' + s[0]] = d_ if d_ <= prm.get('crank_mm', 5) / 1000 else surf.bike_in_body(PB, surf.body_tree(PB, PB.skin(np_w(W))), cw, PB.r_foot[s])[0]
         hr_ = (hw(P + s + 'Foot').translation - hw(P + s + 'UpLeg').translation).length / H_LEG
         res['foot' + s[0]] = ((W[P + s + 'ToeBase'].translation - pw).length, wc, r, df, hr_)
-    res['seat'] = ((W[P + 'Hips'].translation - bike @ SADDLE).length, 0, 0, (hhips - hbike @ SADDLE).length, 0)
+    res['seat'] = ((W[P + 'Hips'].translation - bike @ SADDLE_P).length, 0, 0, (hhips - hbike @ SADDLE).length, 0)
+    if stats is not None or SURF_SEAT:
+        Wv_ = PB.skin(np_w(W), PB.r_seat); bw_ = surf.np4(bike)
+        res['seat_c'] = surf.seat_metric(PB, GB, Wv_, bw_, S)[0]
+        L_ = surf.tf(np.linalg.inv(bw_), Wv_); lo_, hi_ = GB.saddle_lo, GB.saddle_hi
+        sad_ = (L_[:, 0] > lo_[0] - 0.01) & (L_[:, 0] < hi_[0] + 0.01) & (L_[:, 2] > lo_[2] - 0.01) & (L_[:, 2] < hi_[2] + 0.01) & (L_[:, 1] > lo_[1] - 0.03)
+        res['fclash'] = surf.part_depth(GB, 'frame', Wv_[~sad_], bw_, S, conf=True)[0]
+        if fc:   # and the other way round: frame vertices (the saddle left out) inside the hips / thighs / shins
+            Wall = PB.skin(np_w(W)); fw = surf.tf(bw_, FRAME_NS if fc != 2 else _fl)
+            rg_ = PB.r_seat | PB.r_shin if fc != 2 else np.ones(len(PB.r_seat), bool)   # 2: off the seat, the saddle too and the whole body (as qa_ride.py)
+            d_, _ = surf.bike_in_body(PB, surf.body_tree(PB, Wall), fw, rg_, Wall[rg_].min(0) - 0.01, Wall[rg_].max(0) + 0.01)
+            res['fclash'] = max(res['fclash'], d_)
+            if fc == 2:   # off the seat the legs swing wide: the wheels too, both ways
+                trw_ = surf.body_tree(PB, Wall)
+                for wn_ in ('wheel_rear', 'wheel_front'):
+                    Mw_ = surf.np4(M[wn_])
+                    d_ = surf.part_depth(GB, wn_, Wall, Mw_, S, conf=True)[0]
+                    d2_, _ = surf.bike_in_body(PB, trw_, surf.tf(Mw_, GB.local[wn_]), np.ones(len(PB.r_seat), bool), Wall.min(0) - 0.01, Wall.max(0) + 0.01)
+                    res['fclash'] = max(res['fclash'], d_, d2_)
     return locR, hipsT, res
 
 # which grip / pedal each hand / foot uses: the nearer one in hare's stand t=0
@@ -296,9 +374,97 @@ for s_ in ('Left', 'Right'):
     prm['pedal_of'][s_] = min(('pedal_L', 'pedal_R'), key=lambda k: (toe - _hw(k) @ PED_L[k]).length)
 print('MAP', prm['grip_of'], prm['pedal_of'])
 ONCE = {'takeoff', 'land', 'trick_tabletop', 'trick_nohander', 'trick_superman', 'trick_360', 'trick_backflip', 'wobble', 'bush_land', 'cheer', 'spot_left', 'spot_right', 'look_back'}
-out = {'scale': S, 'trick_y': TY, 'bike_t': list(BIKE_T), 'bar_drop': BAR_DROP, 'clips': {}}
+out = {'scale': S, 'trick_y': TY, 'bike_t': list(BIKE_T), 'bar_drop': BAR_DROP, 'saddle_drop': SDROP, 'clips': {}}
 summary = {}
 ONLY = [c for c in os.environ.get('FIT_ONLY', '').split(',') if c]; DBG = bool(os.environ.get('FIT_DBG'))
+def hare_seat(clipd, t):
+    """hare's own surface seat clearance (m, None if no body over the saddle) and whether hare's Hips is on the seat (contact rule)"""
+    cache = {}; hwm = lambda n: world(g, clipd, g.node(n), t, cache)
+    Wv = HB.skin({n: surf.np4(hwm(n)) for n in HB.joints}, HB.r_seat)
+    c, _ = surf.seat_metric(HB, GH, Wv, surf.np4(hwm('mtb_bike')), HS)
+    return c, (hwm(P + 'Hips').translation - hwm('mtb_bike') @ SADDLE).length <= 0.115
+C0 = prm.get('seat_c0', -0.002); HREF = prm.get('seat_href', -0.011)
+def seat_target(hc, seated):
+    # on the seat (hare's contact rule): the shorts rest on the saddle (C0); off it: rise as far as hare rises above its own resting
+    # clearance (HREF, hare's value in stand / idle / nohander)
+    if seated: return C0
+    if hc is None: return None
+    return C0 + max(0.0, hc - HREF)
+def seat_solve(clipd, t, lean, tgt, dz, dx=0.0, hp=0.0):
+    """hips offset along the bike's up axis (dz) that puts the body's surface clearance over the saddle at tgt: secant steps kept within
+    +-dz_max, the best one kept (a stretched leg stops the hips rising: the clearance then stops following dz). Then, if the crotch /
+    thighs are in the frame in front of the saddle (the top tube), the hips go back along the saddle (dx) and the height is solved again."""
+    DZM = prm.get('dz_max', 0.08); DXM = prm.get('dx_max', 0.06); FCL = prm.get('fclash_mm', 4) / 1000
+    def f(d, x):
+        _, _, res = pose_frame(clipd, t, None, lean, d, x, hp, True); return res['seat_c'], res['fclash']
+    def solve_z(dz, dx):
+        dz = max(-DZM, min(DZM, dz)); c, fc = f(dz, dx)
+        if c is None:
+            c, fc = f(0.0, dx); dz = 0.0
+            if c is None: return 0.0, None, fc
+        best = (abs(c - tgt), dz, c, fc); slope = 1.0
+        for _ in range(7):
+            if best[0] < 0.0008: break
+            d2 = max(-DZM, min(DZM, dz + (tgt - c) / slope))
+            if abs(d2 - dz) < 1e-5: break
+            c2, fc2 = f(d2, dx)
+            if c2 is None: break
+            if abs(d2 - dz) > 1e-6: slope = max(0.2, min(2.0, (c2 - c) / (d2 - dz)))
+            dz, c, fc = d2, c2, fc2
+            if abs(c - tgt) < best[0]: best = (abs(c - tgt), dz, c, fc)
+        return best[1], best[2], best[3]
+    dz, c, fc = solve_z(dz, dx)
+    for _ in range(5):
+        if fc <= FCL or dx <= -DXM + 1e-6: break
+        dx = max(-DXM, dx - (fc - FCL * 0.5) * prm.get('dx_gain', 2.0))
+        dz, c, fc = solve_z(dz, dx)
+    return dz, c, dx
+def fill(v, loop):
+    """None -> linear between the nearest set values (held at the ends; wrapped when the clip loops)"""
+    n = len(v); idx = [i for i in range(n) if v[i] is not None]
+    if not idx: return [0.0] * n
+    out = list(v)
+    for i in range(n):
+        if out[i] is not None: continue
+        a = max([k for k in idx if k < i], default=None); b = min([k for k in idx if k > i], default=None)
+        if a is None: out[i] = v[b]
+        elif b is None: out[i] = v[a]
+        else: u = (i - a) / (b - a); out[i] = v[a] * (1 - u) + v[b] * u
+    return out
+if os.environ.get('FIT_PROBE2'):
+    cn, tt, dzp = os.environ['FIT_PROBE2'].split(','); tt = float(tt); dzp = float(dzp); cd = g.clip(cn)
+    for Lp in range(-30, 45, 5):
+        locR, hipsT, res = pose_frame(cd, tt, None, float(Lp), dzp)
+        M_ = my_nodes(cd, tt); W_ = fk(M_['Armature'], locR, hipsT)
+        worst = min(((S * float(np.sqrt(((BARV - np.array((M_['fork_bars'].inverted() @ (W_[b] @ c))[:])) ** 2).sum(1)).min()) - r, b) for b, c, r in SPH))
+        print('PROBE2 lean %3d clear %6.1f (%s) handr %.2f %.2f wc %.2f %.2f palm %s %s' % (Lp, res['clear'] * 1000, worst[1][10:], res['handL'][2], res['handR'][2], res['handL'][1], res['handR'][1],
+              round(res.get('palmL', -1) * 1000, 1), round(res.get('palmR', -1) * 1000, 1)))
+    sys.exit(0)
+if os.environ.get('FIT_PROBE3'):   # clip,t,lean,dz,dx,hp,dl: where the frame is inside the body (mode 2)
+    a_ = os.environ['FIT_PROBE3'].split(','); cd = g.clip(a_[0]); tt, Lp, dzp, dxp, hpp, dlp = [float(x) for x in a_[1:]]
+    locR, hipsT, res = pose_frame(cd, tt, None, Lp, dzp, dxp, hpp, 2, dlp)
+    M_ = my_nodes(cd, tt); W_ = fk(M_['Armature'], locR, hipsT); Wall = PB.skin(np_w(W_)); tr_ = surf.body_tree(PB, Wall)
+    bw_ = surf.np4(M_['mtb_bike']); fw = surf.tf(bw_, _fl)
+    for k in range(4):
+        m_, i_ = surf.bike_in_body(PB, tr_, fw, np.ones(len(PB.r_seat), bool))
+        if i_ < 0: break
+        loc, nor, idx, dist = tr_.find_nearest(Vector(fw[i_]), 0.08)
+        print('PROBE3 depth %.1f bike-local %s bone %s' % (m_ * 1000, np.round(_fl[i_], 3), PB.top[PB.tris[idx][0]]))
+        fw = np.delete(fw, np.where(np.linalg.norm(fw - fw[i_], axis=1) < 0.03)[0], 0); _fl_ = None
+        globals()['_fl'] = np.delete(_fl, np.where(np.linalg.norm(surf.tf(bw_, _fl) - surf.tf(bw_, _fl)[i_], axis=1) < 0.03)[0], 0)
+    hl = M_['mtb_bike'].inverted() @ W_[P + 'Hips'].translation
+    print('PROBE3 hips bike-local', [round(x, 3) for x in hl], 'res fclash', res['fclash'], 'seat_c', res['seat_c'], 'foot r', res['footL'][2], res['footR'][2], 'wc', res['footL'][1], res['footR'][1])
+    sys.exit(0)
+if os.environ.get('FIT_PROBE'):
+    cn, tt = os.environ['FIT_PROBE'].split(','); tt = float(tt); cd = g.clip(cn)
+    print('PROBE hare', hare_seat(cd, tt))
+    for dzp in (-0.05, 0.0, 0.05, 0.1, 0.2):
+        locR, hipsT, res = pose_frame(cd, tt, None, 20.0, dzp)
+        M_ = my_nodes(cd, tt); W_ = fk(M_['Armature'], locR, hipsT)
+        Wv = PB.skin(np_w(W_), PB.r_seat); bl = surf.tf(np.linalg.inv(surf.np4(M_['mtb_bike'])), Wv)
+        hl = M_['mtb_bike'].inverted() @ W_[P + 'Hips'].translation
+        print('PROBE dz %.2f seat_c %s hips_bike %s footr %.3f %.3f' % (dzp, res['seat_c'], [round(x, 3) for x in hl], res['footL'][2], res['footR'][2]))
+    sys.exit(0)
 for a in g.j['animations']:
     name = a['name']
     if ONLY and name not in ONLY: continue
@@ -307,35 +473,53 @@ for a in g.j['animations']:
     times = [float(x) for x in g.acc(tin)[:, 0]]
     keys = {f'{n}|{p}': [] for n, p in BONE_CH}
     worst = {}
-    # pass 1: the least extra lean-back (deg) per frame that keeps head / chest clear of the bars, arms within reach
-    need = []
-    CL = prm.get('clear_mm', 10) / 1000; CAP = prm.get('reach_cap', 0.97)
-    def ev(L):
-        _, _, res = pose_frame(clipd, t, None, L)
+    loop0 = name not in ONCE
+    # pass 0: the seat height on the surface (hips moved along the bike's up axis until the body rests on the saddle)
+    if SURF_SEAT:
+        hs = [hare_seat(clipd, t) for t in times]; tg = [seat_target(*x) for x in hs]
+        dzs = []; dxs = []; prev = 0.0; prevx = 0.0
+        for t, tg_ in zip(times, tg):
+            if tg_ is None: dzs.append(None); dxs.append(None); continue
+            d_, _, x_ = seat_solve(clipd, t, 0.0, tg_, prev, 0.0); dzs.append(d_); dxs.append(x_); prev = d_
+        dzs = fill(dzs, loop0); dxs = fill(dxs, loop0)
+    else:
+        tg = [None] * len(times); dzs = [0.0] * len(times); dxs = [0.0] * len(times)
+    dls = [0.0] * len(times); kss = [0.0] * len(times)
+    # pass 1: the least extra lean-back (deg) per frame that keeps head / chest clear of the bars; where that lean takes a held grip out
+    # of the hand (fist centre more than palm_ok off the grip axis), the head also tips back (head_pitch steps) so less lean is needed;
+    # ub: the most lean the held grips allow (the smoothing below may not go past it)
+    need = []; needh = []; ub = []
+    CL = prm.get('clear_mm', 10) / 1000; CAP = prm.get('reach_cap', 0.97); POK = prm.get('palm_ok', 6) / 1000
+    HPS = prm.get('head_pitch', [0])
+    def ev(L, hp=0.0):
+        _, _, res = pose_frame(clipd, t, None, L, dz_t, dx_t, hp)
         reach = max(res['handL'][2] * (res['handL'][1] > 0.5), res['handR'][2] * (res['handR'][1] > 0.5))
-        return res['clear'], reach
-    for t in times:
-        c0, r0 = ev(0.0); L = 0.0
-        if c0 < CL:                       # lean back until the head clears the bars (the body shift keeps the grips in reach)
+        return res['clear'], reach, max(res.get('palmL', 0.0), res.get('palmR', 0.0)), ('palmL' in res or 'palmR' in res)
+    def need_lean(hp):
+        c0, r0, p0, held = ev(0.0, hp); L = 0.0
+        if c0 < CL:
             bestL, bestc = 0.0, c0
             while L < prm.get('lean_max', 50):
-                L += 1.0; c, r = ev(L)
+                L += 1.0; c, r, p, _ = ev(L, hp)
                 if c > bestc + 1e-4: bestL, bestc = L, c
                 if c >= CL: break
-                if c < bestc - 0.03: break        # clearly getting worse: stop
+                if c < bestc - 0.03: break
             if bestc < CL: L = bestL
-        elif r0 > CAP:                    # lean forward until the grips are in reach (while the head stays clear)
-            while L > -prm.get('lean_fwd_max', 25):
-                c, r = ev(L - 1.0)
-                if c < CL: break
-                L -= 1.0
-                if r <= CAP: break
-        need.append(L)
-        if DBG:
-            _, _, r0_ = pose_frame(clipd, t, None, 0.0); _, _, rL_ = pose_frame(clipd, t, None, L)
-            print('DBG %s t=%.3f lean %.0f | L0 clear %.1f shift %.0f rL %.2f rR %.2f wc %.2f/%.2f seat %.0f | L clear %.1f shift %.0f seat %.0f' % (name, t, L,
-                  r0_['clear'] * 1000, r0_['shift'] * 1000, r0_['handL'][2], r0_['handR'][2], r0_['handL'][1], r0_['handR'][1], r0_['seat'][0] * 1000,
-                  rL_['clear'] * 1000, rL_['shift'] * 1000, rL_['seat'][0] * 1000))
+        return L, held
+    for t, dz_t, dx_t in zip(times, dzs, dxs):
+        choice = None
+        for hp in HPS:
+            L, held = need_lean(hp)
+            p = ev(L, hp)[2]
+            if choice is None or p < choice[2] - 1e-4: choice = (L, hp, p)
+            if not held or p <= POK: break
+        L, hp, p = choice
+        u = 999.0
+        if held:
+            u = L
+            while u < prm.get('lean_max', 50) and ev(u + 1.0, hp)[2] <= max(POK, p): u += 1.0
+        need.append(L); needh.append(hp); ub.append(u)
+        if DBG: print('DBG %s t=%.3f need %.0f hp %.0f ub %.0f palm %.1f' % (name, t, L, hp, u, p * 1000))
     n_ = len(need); loop = name not in ONCE and n_ > 2
     def at(i): return need[i % (n_ - 1)] if loop else need[min(max(i, 0), n_ - 1)]
     R_ = prm.get('lean_win', 4)
@@ -343,8 +527,143 @@ for a in g.j['animations']:
     def at2(i): return mx[i % (n_ - 1)] if loop else mx[min(max(i, 0), n_ - 1)]
     leans = [sum(at2(i + k) for k in range(-R_, R_ + 1)) / (2 * R_ + 1) for i in range(n_)]
     if loop: leans[-1] = leans[0]
-    for t, lean in zip(times, leans):
-        locR, hipsT, res = pose_frame(clipd, t, None, lean)
+    leans = [max(nd, min(l_, u_)) for l_, nd, u_ in zip(leans, need, ub)]          # never past what a held grip allows
+    def ath(i): return needh[i % (n_ - 1)] if loop else needh[min(max(i, 0), n_ - 1)]
+    hmx = [max(ath(i + k) for k in range(-R_, R_ + 1)) for i in range(n_)]
+    def ath2(i): return hmx[i % (n_ - 1)] if loop else hmx[min(max(i, 0), n_ - 1)]
+    hps = [sum(ath2(i + k) for k in range(-R_, R_ + 1)) / (2 * R_ + 1) for i in range(n_)]
+    if loop: hps[-1] = hps[0]
+    # pass 2: the seat height again with the final lean, then a light smoothing (+-SW frames)
+    if SURF_SEAT:
+        d2 = []; x2 = []
+        for t, lean, tg_, d0, x0, hp_ in zip(times, leans, tg, dzs, dxs, hps):
+            if tg_ is None: d2.append(None); x2.append(None); continue
+            r_ = seat_solve(clipd, t, lean, tg_, d0, 0.0, hp_); d2.append(r_[0]); x2.append(r_[2])
+        free_ = [i for i, v in enumerate(d2) if v is None]
+        d2 = fill(d2, loop); x2 = fill(x2, loop)
+        FCL_ = prm.get('fclash_mm', 4) / 1000
+        dls = [0.0] * n_; kss = [0.0] * n_
+        def score_(r_):
+            sc_ = max(r_['fclash'], r_.get('crankL', 0), r_.get('crankR', 0))
+            pm_ = max(r_.get('palmL', 0), r_.get('palmR', 0))
+            sk_ = -r_['seat_c'] if r_.get('seat_c') is not None else 0.0
+            GC_ = prm.get('grid_clash_mm', 8) / 1000
+            return max(sc_ - GC_, sk_ - 0.008, 0.002 - r_['clear'], pm_ - 0.008), (sc_ > GC_) or (pm_ > 0.008) or (sk_ > 0.008) or (r_['clear'] < 0.002)
+        # legs out of the frame where hare is off its seat: the frames that need it (no seat target, or hare not seated and a clash left)
+        # get ONE set of moves per run of such frames (hips sideways dl, higher up, without the back shift, knees swung out ks), the
+        # cheapest that keeps every frame of the run clear, so the body moves smoothly; one frame on each side eases in and out
+        need_ = []
+        for i in range(n_):
+            if i in free_: need_.append(i); continue
+            if hare_seat(clipd, times[i])[1]: continue
+            if score_(pose_frame(clipd, times[i], None, leans[i], d2[i], x2[i], hps[i], 2)[2])[1]: need_.append(i)
+        runs_ = []
+        for i in need_:
+            if runs_ and i - runs_[-1][-1] <= 2: runs_[-1].extend(range(runs_[-1][-1] + 1, i + 1))
+            else: runs_.append([i])
+        combos_ = sorted(((abs(dl_) + up_ + ks_ * 0.01 + (0.03 if nx_ else 0.0), dl_, up_, ks_, nx_)
+                          for dl_ in (0.0, -0.02, 0.02, -0.04, 0.04, -0.06, 0.06, -0.08, 0.08) for up_ in (0.0, 0.01, 0.02, 0.04)
+                          for ks_ in (0.0, 0.5, 1.0, 2.0) for nx_ in (False, True)), key=lambda c: c[0])
+        def run_eval(run, c, ord_, stop):
+            worst = 0.0
+            for i in ord_:
+                dxo = 0.0 if c[4] else x2[i]
+                r_ = pose_frame(clipd, times[i], None, leans[i], min(prm.get('dz_max', 0.08), d2[i] + c[2]), dxo, hps[i], 2, c[1], c[3])[2]
+                m_, bad_ = score_(r_)
+                worst = max(worst, m_ if bad_ else -1.0)
+                if bad_ and stop is not None and m_ >= stop: return worst, i
+            return worst, None
+        VC_ = [(dl_, up_, ks_, nx_) for dl_ in (-0.08, -0.04, 0.0, 0.02, 0.04) for up_ in (0.0, 0.02, 0.04) for ks_ in (0.0, 1.0, 2.0) for nx_ in (False, True)]
+        def vcost(c): return abs(c[0]) + c[1] + c[2] * 0.01 + (0.03 if c[3] else 0.0)
+        DZM_ = prm.get('dz_max', 0.08); POP_ = prm.get('pop_m', 0.05)
+        def veff(c, i): return (c[0], min(DZM_, d2[i] + c[1]), 0.0 if c[3] else x2[i])    # the hip moves a choice really makes on frame i
+        def vtrans(a, ia, b, ib):
+            ea, eb = veff(a, ia), veff(b, ib); d = sum(abs(p - q) for p, q in zip(ea, eb))
+            return 2.0 * d + 0.01 * abs(a[2] - b[2]) + (3.0 if d > POP_ else 0.0)     # a pop (> 5 cm in one frame) costs more than a clash
+        for run in runs_:
+            # first the cheapest single set for the whole run; if none keeps every frame clear, a per-frame choice that pays for
+            # every change between frames (Viterbi), so the hips only move as far and as fast as the clearance needs
+            best = None; ord_ = list(run)
+            for c in combos_:
+                w_, fi = run_eval(run, c, ord_, best[0] if best else None)
+                if fi is not None: ord_.remove(fi); ord_.insert(0, fi)
+                if best is None or w_ < best[0]: best = (w_, c)
+                if w_ < 0: break
+            if best[0] < 0:
+                c = best[1]; ch_ = {i: (c[1], c[2], c[3], c[4]) for i in run}
+            else:
+                cost_ = []
+                for i in run:
+                    row = []
+                    for c in VC_:
+                        r_ = pose_frame(clipd, times[i], None, leans[i], min(prm.get('dz_max', 0.08), d2[i] + c[1]), 0.0 if c[3] else x2[i], hps[i], 2, c[0], c[2])[2]
+                        m_, bad_ = score_(r_)
+                        row.append(vcost(c) + (1.0 + 100.0 * m_ if bad_ else 0.0))
+                    cost_.append(row)
+                for k, i in enumerate(run):    # a frame with no clear choice: try the hips higher still (as far as dz_max lets them)
+                    if min(cost_[k]) < 1.0: continue
+                    for c in [(dl_, up_, ks_, nx_) for dl_ in (-0.04, 0.0, 0.02, 0.04) for up_ in (0.06, 0.08) for ks_ in (0.0, 1.0, 2.0) for nx_ in (False, True)]:
+                        r_ = pose_frame(clipd, times[i], None, leans[i], min(prm.get('dz_max', 0.08), d2[i] + c[1]), 0.0 if c[3] else x2[i], hps[i], 2, c[0], c[2])[2]
+                        m_, bad_ = score_(r_)
+                        if not bad_:
+                            VC_.append(c)
+                            for row in cost_: row.append(9.0)
+                            cost_[k][-1] = vcost(c); break
+                Z_ = (0.0, 0.0, 0.0, False); i0_, i1_ = run[0] - 1, run[-1] + 1     # the frames either side keep their moves
+                acc = [[cost_[0][j] + (vtrans(Z_, i0_, c, run[0]) if i0_ >= 0 else 0.0) for j, c in enumerate(VC_)]]; bk = []
+                for k in range(1, len(run)):
+                    a_ = []; b_ = []
+                    for j, c in enumerate(VC_):
+                        m_ = min(range(len(VC_)), key=lambda q: acc[-1][q] + vtrans(VC_[q], run[k - 1], c, run[k]))
+                        a_.append(acc[-1][m_] + vtrans(VC_[m_], run[k - 1], c, run[k]) + cost_[k][j]); b_.append(m_)
+                    acc.append(a_); bk.append(b_)
+                if i1_ < n_: acc[-1] = [v + vtrans(c, run[-1], Z_, i1_) for v, c in zip(acc[-1], VC_)]
+                j = min(range(len(VC_)), key=lambda q: acc[-1][q]); path = [j]
+                for b_ in reversed(bk): j = b_[j]; path.append(j)
+                path.reverse(); ch_ = {i: VC_[j] for i, j in zip(run, path)}
+                best = (max(cost_[k][path[k]] - vcost(VC_[path[k]]) for k in range(len(run))), None)
+            for i in run:
+                dl_, up_, ks_, nx_ = ch_[i]
+                d2[i] = min(prm.get('dz_max', 0.08), d2[i] + up_); dls[i] = dl_; kss[i] = ks_
+                if nx_: x2[i] = 0.0
+                if os.environ.get('FIT_DBG2'): print('GRIDF %s t=%.3f dl %.0f up %.0f ks %.1f noback %s' % (name, times[i], dl_ * 1000, up_ * 1000, ks_, nx_))
+            c = (0, ch_[run[0]][0], ch_[run[0]][1], ch_[run[0]][2], ch_[run[0]][3])
+            for j, f_, e_ in ((run[0] - 1, 0.5, run[0]), (run[-1] + 1, 0.5, run[-1])):     # ease in / out if that frame stays clear
+                if j < 0 or j >= n_ or j in need_ or hare_seat(clipd, times[j])[1]: continue    # never on a seated frame
+                c = (0,) + ch_[e_]
+                tr_ = (min(prm.get('dz_max', 0.08), d2[j] + c[2] * f_), (x2[j] * f_ if c[4] else x2[j]), c[1] * f_, c[3] * f_)
+                if not score_(pose_frame(clipd, times[j], None, leans[j], tr_[0], tr_[1], hps[j], 2, tr_[2], tr_[3])[2])[1]:
+                    d2[j], x2[j], dls[j], kss[j] = tr_
+            if os.environ.get('FIT_DBG2'): print('GRID %s run t=%.3f..%.3f worst %.1f' % (name, times[run[0]], times[run[-1]], best[0] * 1000))
+        SW = prm.get('seat_win', 1)
+        def sm_(v):
+            at3 = (lambda i: v[i % (n_ - 1)]) if loop else (lambda i: v[min(max(i, 0), n_ - 1)])
+            o = [sum(at3(i + k) for k in range(-SW, SW + 1)) / (2 * SW + 1) for i in range(n_)]
+            if loop: o[-1] = o[0]
+            return o
+        dzs = sm_(d2); dxs = sm_(x2); dls = sm_(dls); kss = sm_(kss)
+        # despike: a frame whose hip moves stand out from both neighbours takes their average, if every check still passes there
+        SPK = prm.get('spike_m', 0.02)
+        for sweep in range(3):
+            changed = 0
+            for i in range(1, n_ - 1):
+                av = [(v[i - 1] + v[i + 1]) * 0.5 for v in (dzs, dxs, dls, kss)]
+                if max(abs(dzs[i] - av[0]), abs(dxs[i] - av[1]), abs(dls[i] - av[2])) < SPK: continue
+                seated_ = hare_seat(clipd, times[i])[1]
+                r_ = pose_frame(clipd, times[i], None, leans[i], av[0], av[1], hps[i], True if seated_ else 2, av[2], av[3])[2]
+                if score_(r_)[1]: continue
+                sc_ = r_.get('seat_c')
+                if tg[i] is not None and (sc_ is None or (abs(sc_ - tg[i]) > 0.006 and not (seated_ and -0.008 <= sc_ <= 0.005))): continue
+                dzs[i], dxs[i], dls[i], kss[i] = av; changed += 1
+                if os.environ.get('FIT_DBG2'): print('DESPIKE %s t=%.3f' % (name, times[i]))
+            if not changed: break
+    for t, lean, dz_t, dx_t, hp_, dl_t, ks_t in zip(times, leans, dzs, dxs, hps, dls, kss):
+        locR, hipsT, res = pose_frame(clipd, t, None, lean, dz_t, dx_t, hp_, True if hare_seat(clipd, t)[1] else 2, dl_t, ks_t)
+        if os.environ.get('FIT_DBG2'):
+            print('DBG2 %s t=%.3f hp %.0f dx %.0f lean %.0f dz %.1f tg %s seat_c %s | foot r %.3f %.3f | palm %s %s | hand r %.2f %.2f wc %.2f %.2f | clear %.1f' % (name, t, hp_, dx_t * 1000, lean, dz_t * 1000,
+                  None if tg[times.index(t)] is None else round(tg[times.index(t)] * 1000, 1), None if res['seat_c'] is None else round(res['seat_c'] * 1000, 1),
+                  res['footL'][2], res['footR'][2], round(res.get('palmL', -1) * 1000, 1), round(res.get('palmR', -1) * 1000, 1),
+                  res['handL'][2], res['handR'][2], res['handL'][1], res['handR'][1], res['clear'] * 1000) + ' fc %.1f crank %.1f %.1f' % (res.get('fclash', 0) * 1000, res.get('crankL', 0) * 1000, res.get('crankR', 0) * 1000))
         for n, p in BONE_CH:
             if p == 'translation': keys[f'{n}|{p}'].append([hipsT.x, hipsT.y, hipsT.z])
             else:
@@ -352,6 +671,16 @@ for a in g.j['animations']:
         for k, v in res.items():
             if k == 'clear':
                 w = worst.setdefault('clear', {'min_mm': 999.0}); w['min_mm'] = min(w['min_mm'], v * 1000); continue
+            if k == 'seat_c':
+                w = worst.setdefault('seat_c', {'min_mm': 999.0, 'max_mm': -999.0})
+                if v is not None: w['min_mm'] = min(w['min_mm'], v * 1000); w['max_mm'] = max(w['max_mm'], v * 1000)
+                continue
+            if k in ('palmL', 'palmR'):
+                w = worst.setdefault(k, {'max_mm': 0.0}); w['max_mm'] = max(w['max_mm'], v * 1000); continue
+            if k in ('crankL', 'crankR'):
+                w = worst.setdefault(k, {'max_mm': 0.0}); w['max_mm'] = max(w['max_mm'], v * 1000); continue
+            if k == 'fclash':
+                w = worst.setdefault('fclash', {'max_mm': 0.0}); w['max_mm'] = max(w['max_mm'], v * 1000); continue
             if k == 'shift':
                 w = worst.setdefault('shift', {'max_mm': 0.0}); w['max_mm'] = max(w['max_mm'], v * 1000); continue
             d, wc, r, dh, hr_ = v
@@ -371,7 +700,7 @@ for a in g.j['animations']:
                 prev = v
     out['clips'][name] = {'times': times, 'keys': keys}
     summary[name] = {k: {kk: round(vv * (1000 if 'contact' in kk else 1), 1 if ('contact' in kk or 'mm' in kk) else 3) for kk, vv in w.items()} for k, w in worst.items()}
-    summary[name]['lean_max'] = round(max(leans, key=abs), 1)
+    summary[name]['lean_max'] = round(max(leans, key=abs), 1); summary[name]['head_pitch_max'] = round(max(hps), 1)
     print('FIT', name, json.dumps(summary[name]))
 out['layout'] = BONE_CH
 out['summary'] = summary

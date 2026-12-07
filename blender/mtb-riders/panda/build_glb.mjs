@@ -71,6 +71,22 @@ if (DROP) {
   console.log('bars lowered by', DROP, 'verts', moved);
 }
 
+// ---- lower saddle (only the frame's saddle and seat-post-top vertices; the frame node has no TRS, so frame-local = bike-local):
+// every frame vertex over the seat tube above y 0.10 (saddle 0.132 -> 0.161, the seat tube's top ring 0.07 -> 0.095) slides down the
+// seat tube axis (0, 0.912, 0.41) by saddle_drop; the post's lower end goes into the tube
+const SD = anim.saddle_drop || 0;
+if (SD) {
+  const fr = node('frame'), m = J.meshes[fr.mesh], A = [0, 0.912, 0.41], al = Math.hypot(...A), a = A.map((v) => v / al);
+  if (fr.translation || fr.rotation || fr.scale) throw new Error('frame has a TRS');
+  let moved = 0;
+  for (const p of m.primitives) {
+    const d = doc.data.get(p.attributes.POSITION), P = Float32Array.from(d.array);
+    for (let i = 0; i < P.length; i += 3) if (P[i + 1] > 0.10 && Math.abs(P[i]) < 0.07 && P[i + 2] > 0.06 && P[i + 2] < 0.26) { for (let c = 0; c < 3; c++) P[i + c] -= a[c] * SD; moved++; }
+    p.attributes.POSITION = addAccessor(doc, P, 'VEC3', 5126);
+  }
+  console.log('saddle lowered by', SD, 'verts', moved);
+}
+
 // ---- material + pictures
 const mat = J.materials[prim.material];
 mat.name = 'PandaBody';
