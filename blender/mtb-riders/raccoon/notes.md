@@ -98,3 +98,51 @@ The source is `Blender Lanes/work/mtb-riders/tripo/raccoon-tripo.glb`; decode it
     - `prev.py` (views side / front34 / head) and `mtb-ready/mont.py` for the 20-clip sheet (each clip at mid-time).
     - `icon.py <decoded ride> head-raccoon.webp big.png 60 0.5 0.03`
     - `helmet.py` for the helmet hex.
+
+## Pass 3 (2026-12-07): bigger bike, forward riding posture, fit on the skinned surface
+Scripts in `p3/` (run with Blender 5.2 headless, `p3/params.json` = the final settings). Same 6,000-tri body, face,
+colours, helmet, 2048 colour + normal pictures (UVs unchanged; the only mesh change is a grip channel inside each closed
+paw, hidden by the fist, so no re-bake). `ui/mtb/head-raccoon.webp` unchanged.
+
+### Bike
+- `mtb_bike` scale **0.902** (was 0.767). Geometry only, node TRS stay hare's:
+  - saddle + seatpost top (frame part) lowered **0.045 bike-local units along the seat-tube axis = 40.6 mm** at 0.902;
+  - bars (`fork_bars` above 0.15 up the steerer) lowered **0.12 units along the steer axis = 108 mm** at 0.902.
+- trick_tabletop's sideways bike throw is NOT reduced (the last-resort 15 % was not used).
+
+### Fit (`p3/fit3.py`, per frame at hare's 30/s keys)
+1. Hips: the skinned shorts on the saddle top (seat band -4..+4.5 mm), smoothed; off the saddle near hare's own path.
+2. Spine: pitch chosen so the arms reach the grips at ~0.55 of full reach (forward lean, elbows bent), only on the
+   falling branch of arm-ratio vs pitch (no jump to the cap); a star-shaped head proxy tilts the head up, then sits the
+   spine up, where the helmet would touch the bars.
+3. Hands: fist centroid (unpadded mesh) on the grip axis; release = paw slides out of its grip slot (`spad.py`, 78 mm)
+   then blends to hare's arm (smootherstep), ramps 0.06/frame (~17 frames); out-of-reach grips let go earlier.
+4. Feet: sole's lowest point on the pedal top, toe-down pitch where the leg is short; knee plane fixed in the bike frame.
+5. Per clip (`per_clip` in params): tuck hips +3 cm (thigh off the top tube), pump free hips band 5 cm, wobble knees
+   0.7 out, superman feet leave 4 frames earlier with a 5 cm lift off the pedal and a gentle blend, tabletop hips 5 cm
+   to the rider's right over the thrown window (smooth, ramped by hare's hips offset), knees 1.6 out in the hips frame.
+6. `gpad.py` side pad (saddle sides out of the inner thighs) was tried with 7 and 12 mm caps and rejected: it changed
+   the shorts' seat surface and moved the overlaps to takeoff / air.
+
+### QA (`p3/qa3.py`, every 30 fps frame, skinned surface vs the bike's own triangles; hare by the same script)
+`qa/p3-table-vs-hare.md` (table), `qa/raccoon-qa-p3.json`, `qa/hare-qa-p3.json`. Body-in-bike (worst, mm; hare 22-80):
+- 0-5 mm: stand 4.6, tuck 0, pump 2.1, air 3.1, nohander 4.4, superman 0, backflip 4.9, cheer 4.4, idle 4.4,
+  spot_left 4.5, spot_right 4.5, look_back 4.5, ready 0.
+- 5-9 mm, saddle side into the right inner thigh while seated (the shorts pressing on the saddle nose side):
+  pedal 7.8, wobble 8.9, takeoff 5.5, land 5.3, bush_land 5.6.
+- trick_360 11.4 (left index finger on the bar at the re-grab, f23), grip 9.0 at f30.
+- trick_tabletop 18.8 (right finger at f10 as the bars swing away), left thigh into the saddle side 16.9 (f7-f10),
+  left sole up to 12.8 mm off its pedal while the bike lies flat; 2 right-elbow flips (f8, f29) at the release.
+Contacts: seat -3..-1 mm on seated frames (pedal / wobble -7..+5), soles 0.9-1.1 mm, fist centre 0.3 mm from the axis,
+palm gap ~2 mm, deepest palm skin 2.5-2.6 mm into the rubber (the grip channel edge).
+Speed (deg/frame, peak): within hare + 15 % everywhere except tabletop arms 100.6 vs 69.2 / legs 32.4 vs 16.1,
+trick_360 arms 34.9 vs 24.5, superman legs 42.8 vs 36.4 (limit 42.4), pedal legs 16.0 vs 14.4 (spike 8.2 vs 7.1),
+wobble arms 8.4 vs 6.1, look_back arms 7.2 vs 3.9 (both hands on the grips: shorter arms turn more for the same bar
+motion). Pass 1's fast forearms in cheer / spot / nohander / bush_land are now below hare (31-34 vs 38-71).
+Asset QA (`qa/raccoon-assetqa.json`): body clean; "no UV map" on hare's 7 vertex-colour bike parts, as hare and pass 1.
+Load test (`qa/p3-loadtest.txt`): both files load in three.js r-lib + meshopt, 20 clips, 65 bones, 6,000 body tris.
+
+### Previews
+`previews/` side pedal / ready, front 3/4, head, 20-clip sheet; `previews/p3/before_after_1|2.png` (top row pass 1,
+bottom row pass 3: tuck, superman, tabletop, pump, 360, backflip, nohander, cheer, spot_right, bush_land worst frames),
+`previews/p3/raccoon_trick_tabletop_strip.png` / `raccoon_trick_superman_strip.png` (8 frames, top row above, bottom side).

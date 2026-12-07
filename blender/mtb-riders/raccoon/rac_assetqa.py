@@ -2,7 +2,7 @@
 #   blender -b --factory-startup -P rac_assetqa.py -- <decoded_final.glb> raccoon <out_dir> <skills_dir>
 # Adapted from mtb-ready/rd_assetqa.py (lane C): each visible mesh is baked posed into a static world-space copy.
 import bpy, sys, os, json
-sys.path.insert(0, r'C:/Users/micha/Pictures/Claude Folder/Main Session/fs-int/blender/mtb-ready')
+sys.path.insert(0, r'C:/Users/micha/Pictures/Claude Folder/Blender Lanes/work/b-wt3/blender/mtb-ready')
 import rd_pose
 
 glb, rider, outd, skills = sys.argv[sys.argv.index('--') + 1:][:4]

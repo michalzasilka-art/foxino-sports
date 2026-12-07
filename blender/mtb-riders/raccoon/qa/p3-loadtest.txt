@@ -1,0 +1,3 @@
+raccoon-ride.glb OK clips=20 skinned=1 bones=65 bike scale=0.9020 tris {"mesh_0":6000,"mesh_1":48,"mesh_2":48,"mesh_3":156,"mesh_4":388,"mesh_5":352,"mesh_6":620,"mesh_7":416} 
+raccoon-ride-m.glb OK clips=20 skinned=1 bones=65 bike scale=0.9020 tris {"mesh_0":6000,"mesh_1":48,"mesh_2":48,"mesh_3":156,"mesh_4":388,"mesh_5":352,"mesh_6":620,"mesh_7":416} 
+texture decode errors (expected in node): 6

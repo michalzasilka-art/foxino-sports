@@ -1,0 +1,105 @@
+{
+ "saddle_drop": 0.045,
+ "saddle_fwd": 0.0,
+ "bar_drop": 0.12,
+ "hand_on": [
+  0.035,
+  0.07
+ ],
+ "foot_on": [
+  0.075,
+  0.12
+ ],
+ "seat_on": [
+  0.08,
+  0.11
+ ],
+ "neck_keep": 0.6,
+ "phi0": 0,
+ "knee_out": 0.45,
+ "el_out": 1.0,
+ "el_back": 0.3,
+ "el_down": 0.1,
+ "hy0": 0.06,
+ "k_rise": 0.8,
+ "sit_fwd": -0.01,
+ "k_fwd": 0.8,
+ "alpha_max": 22,
+ "leg_cap": 0.97,
+ "seat_sink": -0.002,
+ "w_step": 0.17,
+ "foot_gap": 0.001,
+ "sigma": 0.0,
+ "iters": 3,
+ "phi_lo": -60,
+ "phi_hi": 20,
+ "arm_target": 0.55,
+ "sm_phi": 2.0,
+ "foot_in": -0.03,
+ "sm_hy": 3,
+ "foot_yaw": -0.15,
+ "reach_target": 0.8,
+ "alpha_min": -4,
+ "alpha_keepmax": 0,
+ "sm_alpha": 2.0,
+ "reach_band": [
+  0.5,
+  0.9
+ ],
+ "pedal_in": 0.0015,
+ "leg_twist": 0.3,
+ "mesh": "mesh_s.json",
+ "head_clear": 0.008,
+ "hp_max": 20,
+ "arm_max": 0.9,
+ "slide_D": 0.078,
+ "w_step_hand": 0.06,
+ "slide_frac": 0.25,
+ "speed_cap": 0,
+ "speed_k": 1.1,
+ "speed_win": 2,
+ "speed_floor": 8,
+ "ease5": 1,
+ "w_sm_hand": 1.5,
+ "reach_max": 0.97,
+ "per_clip": {
+  "trick_360": {
+   "w_step_hand": 0.12,
+   "reach_max": 0.95
+  },
+  "tuck": {
+   "hy_add": 0.03
+  },
+  "trick_tabletop": {
+   "w_step_hand": 0.12,
+   "kx": 1.0,
+   "pole_hips": 1.0,
+   "knee_out": 1.6,
+   "win": {
+    "lat": [
+     0.01,
+     0.12
+    ],
+    "hz": 0.05
+   }
+  },
+  "trick_superman": {
+   "foot_slide_frac": 0.25,
+   "foot_lift": 0.05,
+   "foot_lead": 4,
+   "w_step_foot": 0.1,
+   "foot_ease5": 0,
+   "knee_out": 0.7
+  },
+  "wobble": {
+   "knee_out": 0.7
+  },
+  "pump": {
+   "free_band": 0.05
+  }
+ },
+ "seat_lat": [
+  0.03,
+  0.06
+ ]
+}

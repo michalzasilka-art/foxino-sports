@@ -18,7 +18,8 @@
    "raccoon_wheel_front_stand0: duplicate verts=378 loose verts=0",
    "raccoon_fork_bars_stand0: duplicate verts=330 loose verts=0",
    "raccoon_frame_stand0: duplicate verts=594 loose verts=0",
-   "raccoon_wheel_rear_stand0: duplicate verts=402 loose verts=0"
+   "raccoon_wheel_rear_stand0: duplicate verts=402 loose verts=0",
+   "hidden back-to-back faces: raccoon_Body_stand0<->raccoon_fork_bars_stand0 (1 pairs) - delete to save tris"
   ],
   "tris": {
    "raccoon_Body_stand0": 6000,
@@ -50,7 +51,8 @@
    "raccoon_wheel_front_ready30: duplicate verts=378 loose verts=0",
    "raccoon_fork_bars_ready30: duplicate verts=330 loose verts=0",
    "raccoon_frame_ready30: duplicate verts=594 loose verts=0",
-   "raccoon_wheel_rear_ready30: duplicate verts=402 loose verts=0"
+   "raccoon_wheel_rear_ready30: duplicate verts=402 loose verts=0",
+   "hidden back-to-back faces: raccoon_Body_ready30<->raccoon_fork_bars_ready30 (1 pairs) - delete to save tris"
   ],
   "tris": {
    "raccoon_Body_ready30": 6000,
@@ -82,7 +84,8 @@
    "raccoon_wheel_front_pedal12: duplicate verts=378 loose verts=0",
    "raccoon_fork_bars_pedal12: duplicate verts=330 loose verts=0",
    "raccoon_frame_pedal12: duplicate verts=594 loose verts=0",
-   "raccoon_wheel_rear_pedal12: duplicate verts=402 loose verts=0"
+   "raccoon_wheel_rear_pedal12: duplicate verts=402 loose verts=0",
+   "hidden back-to-back faces: raccoon_Body_pedal12<->raccoon_fork_bars_pedal12 (1 pairs) - delete to save tris"
   ],
   "tris": {
    "raccoon_Body_pedal12": 6000,
