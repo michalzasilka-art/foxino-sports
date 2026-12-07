@@ -77,6 +77,24 @@ for (const a of J.animations) {
     a.samplers[ch.sampler] = { input: tin, output: vals, interpolation: s.interpolation || 'LINEAR' };
   }
 }
+// ---- pass 3: the bike's sideways throw of a clip cut (anim.bike_throw = {clip: s}, BRIEF-P3's last resort, s >= 0.85):
+//      every mtb_bike rotation key turned back toward the clip's first key, q_k' = slerp(q_0, q_k, s); same keys, same timing
+const slerp = (a, b, t) => { let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; const bb = d < 0 ? b.map((x) => -x) : b; d = Math.abs(d);
+  if (d > 0.9995) { const o = a.map((x, i) => x + (bb[i] - x) * t); const l = Math.hypot(...o); return o.map((x) => x / l); }
+  const th = Math.acos(d), s = Math.sin(th); return a.map((x, i) => (Math.sin((1 - t) * th) * x + Math.sin(t * th) * bb[i]) / s); };
+for (const a of J.animations) {
+  const s = (anim.bike_throw || {})[a.name]; if (s == null || s === 1) continue;
+  if (s < 0.85) throw new Error('bike_throw under 0.85 for ' + a.name);
+  for (const ch of a.channels) {
+    if (J.nodes[ch.target.node].name !== 'mtb_bike' || ch.target.path !== 'rotation') continue;
+    const smp = a.samplers[ch.sampler];
+    if ((smp.interpolation || 'LINEAR') === 'CUBICSPLINE') throw new Error('cubic bike channel');
+    const v = Array.from(doc.data.get(smp.output).array), q = [];
+    for (let i = 0; i < v.length; i += 4) { const x = v.slice(i, i + 4), l = Math.hypot(...x); q.push(x.map((t) => t / l)); }
+    smp.output = addAccessor(doc, F32(q.map((x) => slerp(q[0], x, s))), 'VEC4', 5126);
+    console.log(JSON.stringify({ bikeThrow: a.name, s, keys: q.length }));
+  }
+}
 pruneAccessors(doc); pruneTextures(doc);
 const plain = OUT.replace(/\.glb$/, '.plain.tmp.glb');
 writeDoc(doc, plain);

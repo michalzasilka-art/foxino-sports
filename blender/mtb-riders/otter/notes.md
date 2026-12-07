@@ -6,8 +6,8 @@ Built by Blender lane C on 2026-12-06 from `Blender Lanes/work/mtb-riders/tripo/
 ## Files
 | file | bytes | what |
 |---|---|---|
-| `sports/snow/models/mtb/otter-ride.glb` | 1,888,112 | full file: body colour 2048 jpeg + normal 2048 jpeg, hare's bike, 20 clips |
-| `sports/snow/models/mtb/otter-ride-m.glb` | 481,404 | Low graphics: same, body colour 1024 jpeg only |
+| `sports/snow/models/mtb/otter-ride.glb` | 1,888,428 | full file: body colour 2048 jpeg + normal 2048 jpeg, hare's bike, 20 clips |
+| `sports/snow/models/mtb/otter-ride-m.glb` | 481,724 | Low graphics: same, body colour 1024 jpeg only |
 | `sports/snow/ui/mtb/head-otter.webp` | 3,494 | 96x96 icon, transparent, 3/4 front, helmet on |
 
 - Body: one skinned mesh `otter_body`, one material `otter_body` (baseColor + normal, metallic 0, roughness 0.8),
@@ -125,6 +125,80 @@ seam), otter_seat_closeup.jpg (ready), otter_feet_closeup.jpg (pedal), otter_gri
 otter_hands_on_grips.jpg, otter_contact_sheet_20clips.jpg (all 20 clips at mid-time, side), otter_head_icon_384.png.
 
 ## Known limits
-- trick_tabletop thigh / saddle and trick_superman seat gap, above.
+- trick_tabletop: frames 7-9 / 27-29 still up to 11.3 mm and its leg speeds over hare's (Pass 3 below). trick_superman is clear since pass 3.
 - No `-k` / `-kl` / `-kp` variants (not in the brief).
 - `mtb-helmet.js` (HELM_SKIN) needs an `otter` entry from the main session if the game recolours helmets.
+
+## Pass 3 (BRIEF-P3.md, 2026-12-07, lane C)
+Starts from exactly the v150 files (`p3_extract.mjs`: body, joints, clips and pictures back out of the committed GLBs;
+mesh, pictures, bike scale 1.0 and node tree unchanged: **5,918 body triangles**). Only the 18 body channels change.
+
+Method (`run.sh p3`, scripts `p3_*.py`):
+1. `p3_qa.py` measures every 30 fps frame on the skinned surface (BRIEF-P3's rules: body in bike, grip in a closed
+   hand, sole on its pedal <= 3 mm, shorts in the saddle top <= 8 mm while seated; seat gap = ot_surfqa's saddle grid;
+   hand depth; turn speed / 2nd difference per limb group in the bike's frame; knee / elbow flips; bone lengths; loop).
+   A clip's wrap counts as a frame step only when hare's clip loops (`P3_CYC_FROM`).
+2. `p3_fingers.py`: the closed hands' finger curl a little looser (no fingertips through the grips).
+3. `p3_run.py` per clip: roll flips unwrapped; body cleared of the bike with smooth offsets over a window (hips x/y/z,
+   knee / elbow swing about the root-end line, foot / hand turn), ramped in and out over >= 6 frames; grip holds kept
+   within 1.8 mm; speeds smoothed toward hare's limits (hips path and the held hands / feet smoothed in the bike /
+   grip / pedal frame, reverted when it does not help); cleared again; loops closed where hare's loop.
+   trick_360 is a cubic B-spline of offsets (knot every 3 frames); trick_tabletop too, started from
+   `p3_tt_init.json` (the smooth track stage of an earlier run), cleared only (`p3_tt_curves.json` = its result).
+4. `p3_merge.py` puts the clip groups together; `ot_pack.mjs` packs as before.
+
+Per-clip table, otter vs hare from the same script (`qa/p3_table.md` / `.json`, data `qa/p3_otter.json`,
+`qa/p3_hare.json`, `qa/sq_otter.json`, `qa/sq_hare.json`; "!" = over the limit):
+
+| clip | body in bike mm, otter (where) / hare | seat gap / sink mm | sole gap mm (L/R) | hand depth mm (L/R) | grasp to axis mm | arms peak / hare (spike / hare) | legs peak / hare (spike / hare) | spine peak / hare (spike / hare) | flips | loop mm | ok |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| stand | 0.0 () / 45.0 | 1.0 / -0.9 | 1.1 / 1.1 | 1.0 / 0.0 | 9.7 | 0.4 / 0.4 (0.2 / 0.2) | 0.1 / 0.4 (0.2 / 0.4) | 0.5 / 0.5 (0.2 / 0.2) | 0 | 0.00 (loop) | yes |
+| pedal | 3.5 (crank/crank:LeftFoot f13) / 50.0 | 1.3 / -0.8 | 1.0 / 1.1 | 1.2 / -0.2 | 9.7 | 1.8 / 15.0 (1.6 / 12.4) | 12.1 / 14.4 (4.7 / 7.1) | 1.1 / 1.1 (0.5 / 0.5) | 0 | 0.00 (loop) | yes |
+| tuck | 0.0 () / 50.0 | 1.0 / -1.0 | 1.1 / 1.1 | 1.0 / -0.5 | 9.4 | 0.2 / 1.3 (0.2 / 0.6) | 0.1 / 0.4 (0.1 / 0.5) | 0.0 / 0.0 (0.0 / 0.0) | 0 | 0.00 (loop) | yes |
+| pump | 0.0 () / 50.0 | 1.1 / -0.9 | 1.1 / 1.1 | 1.1 / -0.2 | 9.6 | 1.0 / 8.8 (0.7 / 8.1) | 0.2 / 2.2 (0.2 / 0.7) | 0.7 / 0.7 (0.2 / 0.2) | 0 | 0.00 (loop) | yes |
+| takeoff | 3.4 (frame/frame:Hips f15) / 49.9 | 3.0 / -0.2 | 1.1 / 1.1 | 1.0 / -0.1 | 9.6 | 4.2 / 23.8 (2.5 / 23.1) | 4.4 / 7.3 (3.5 / 6.2) | 2.1 / 2.0 (0.8 / 0.8) | 0 | 61.95 | yes |
+| air | 3.0 (frame/frame:Hips f23) / 50.0 | 3.2 / -0.8 | 1.1 / 1.1 | 1.3 / -0.3 | 9.5 | 1.8 / 1.7 (0.6 / 0.4) | 0.6 / 1.1 (0.3 / 0.4) | 0.9 / 0.8 (0.4 / 0.2) | 0 | 0.00 (loop) | yes |
+| land | 1.0 (frame/frame:LeftFoot f5) / 50.0 | 1.2 / -0.9 | 1.1 / 1.1 | 1.6 / -0.1 | 9.6 | 2.9 / 25.4 (2.2 / 23.3) | 0.8 / 12.3 (0.8 / 12.3) | 2.0 / 2.0 (0.5 / 0.5) | 0 | 0.45 | yes |
+| trick_tabletop | 11.3 (frame/saddle_top:LeftUpLeg f28) / 49.7 | 9.3 / 14.4 | 2.4 / 1.1 | 1.3 / -0.0 | 9.9 | 74.5 / 69.2 (53.9! / 52.0) | 22.6! / 16.1 (20.4! / 4.6) | 9.7 / 9.8 (2.8 / 2.7) | 0 | 0.00 (loop) | NO: inbike, seat gap, seat sink, arms spike, legs peak, legs spike |
+| trick_nohander | 0.0 () / 37.0 | 1.0 / -1.0 | 1.0 / 1.1 | 1.4 / 0.7 | 9.7 | 37.5 / 46.4 (17.9 / 28.5) | 0.2 / 0.2 (0.1 / 0.0) | 5.5 / 5.7 (2.3 / 2.6) | 0 | 0.00 (loop) | yes |
+| trick_superman | 0.0 () / 49.4 | 4.2 / -1.0 | 1.0 / 1.1 | 1.4 / 1.8 | 10.6 | 38.6 / 38.6 (33.6 / 40.5) | 34.5 / 36.4 (26.6 / 28.3) | 7.7 / 7.2 (2.6 / 2.9) | 0 | 0.00 (loop) | yes |
+| trick_360 | 2.4 (fork_bars/grip_R:RightHandIndex3 f11) / 50.0 | 1.2 / -0.8 | 1.1 / 1.1 | 1.5 / 1.8 | 10.1 | 23.2 / 24.5 (18.7 / 21.2) | 0.5 / 0.2 (0.2 / 0.0) | 18.8 / 20.8 (4.0 / 4.0) | 0 | 0.00 (loop) | yes |
+| trick_backflip | 0.0 () / 34.1 | 1.0 / -1.0 | 1.1 / 1.1 | 1.0 / -0.3 | 9.6 | 0.7 / 0.0 (0.3 / 0.0) | 0.1 / 0.2 (0.1 / 0.0) | 0.8 / 0.8 (1.6 / 1.6) | 0 | 0.00 (loop) | yes |
+| wobble | 3.3 (frame/saddle:RightUpLeg f7) / 49.9 | 4.5 / 7.9 | 1.1 / 1.1 | 1.3 / -0.1 | 10.0 | 5.7 / 6.1 (2.5 / 6.8) | 3.6 / 4.8 (2.1 / 5.3) | 3.5 / 4.7 (3.4 / 4.7) | 0 | 0.00 (loop) | yes |
+| bush_land | 1.3 (frame/frame:LeftFoot f22) / 46.0 | 1.2 / -0.8 | 1.1 / 1.1 | 1.3 / 0.4 | 10.0 | 69.8 / 70.7 (67.1 / 83.7) | 0.8 / 1.6 (1.6 / 3.3) | 5.0 / 5.2 (2.3 / 2.5) | 0 | 0.00 (loop) | yes |
+| cheer | 3.3 (fork_bars/grip_L:LeftHandIndex3 f3) / 42.4 | 1.0 / -0.8 | 1.1 / 1.1 | 1.8 / 0.1 | 11.2 | 32.9 / 39.0 (9.9 / 20.5) | 0.1 / 1.3 (0.2 / 1.0) | 2.5 / 2.7 (0.7 / 1.0) | 0 | 540.45 | yes |
+| idle_start | 0.0 () / 37.1 | 1.0 / -1.0 | 1.0 / 1.0 | 0.9 / -0.1 | 9.7 | 0.0 / 0.0 (0.0 / 0.0) | 0.0 / 0.2 (0.0 / 0.0) | 2.7 / 2.7 (0.4 / 0.4) | 0 | 0.00 (loop) | yes |
+| spot_left | 0.0 () / 48.4 | 0.9 / -0.9 | 1.1 / 1.1 | 1.1 / -0.1 | 9.7 | 39.1 / 38.2 (15.8 / 21.5) | 0.1 / 0.2 (0.1 / 0.0) | 7.5 / 7.6 (2.3 / 2.4) | 0 | 0.00 (loop) | yes |
+| spot_right | 0.0 () / 45.7 | 0.9 / -0.9 | 1.1 / 1.1 | 1.2 / 0.3 | 9.7 | 37.7 / 37.9 (15.6 / 22.7) | 0.1 / 0.2 (0.1 / 0.0) | 7.4 / 7.5 (2.0 / 2.3) | 0 | 0.00 (loop) | yes |
+| look_back | 0.0 () / 50.0 | 1.0 / -0.9 | 1.1 / 1.1 | 1.0 / -0.2 | 10.0 | 4.3 / 3.9 (1.0 / 2.4) | 0.1 / 0.2 (0.2 / 0.0) | 13.4 / 14.0 (3.9 / 4.9) | 0 | 0.00 (loop) | yes |
+| ready | 0.0 () / 22.2 | 2.8 / 0.8 | 1.1 / 1.1 | 1.1 / 0.0 | 9.7 | 0.6 / 0.5 (0.4 / 0.1) | 0.4 / 0.4 (0.3 / 0.4) | 0.2 / 0.3 (0.2 / 0.0) | 0 | 0.00 (loop) | yes |
+
+Worst body in bike: 11.3 mm (trick_tabletop, frame/saddle_top:LeftUpLeg f28).
+
+**19 of 20 clips pass every rule.** Under the same script v150 passed none: every clip had fingertips over 2 mm
+deep in the grip, and pedal 7.3, takeoff 8.2, air 7.8, wobble 8.7 mm body in bike, trick_superman a 14.0 mm seat gap,
+and 14 clips had limb speeds or spikes over hare's (`qa/p3_table.md` is the pass-3 state; v150's own row values are
+quoted in this section). trick_tabletop is better than v150 (body in bike 18.8 -> 11.3 mm, arm spike 149 -> 54 deg/f^2,
+hand depth 3.7 -> 1.3 mm) but **does not pass**:
+- Worst remaining: frames 7-9 (and the mirrored 27-29), 6.8 / 11.3 / 9.0 mm, the left thigh in the saddle top while the
+  rider must still be seated (hare's seat contact runs to frame 9) and the bike turns under the rider fastest (the
+  saddle point moves up to 85 mm and turns ~8 deg per frame at frames 9-10, ~80 deg over frames 4-15). Every other frame
+  is <= 3.4 mm.
+- Clearing it needs the hips to leave the saddle (breaks the seat contact: seat gap 9.3 / sink 14.4 now) or a fast knee
+  swing; the legs' speed limit from hare is only 4.6 deg/f^2 (hare's own legs pass 49.7 mm through the bike here),
+  so every clear pose found costs leg speed (now 22.6 peak / 20.4 spike vs 18.5 / 4.6 allowed; v150 had 20.7 / 17.4).
+- Tried: a dense hips x knee-swing grid + dynamic programming (`p3_grid.py`, `p3_path.py`) reaches ~5 mm but with
+  24.8 mm seat sink and leg spikes of 33 (rejected); splines with a knot every 2 / 3 / 4 frames (stall at 9-17 mm);
+  a speed term in the spline cost (`P3_SPLINE_SPW`, speed excess hardly moves: it is set by the throw, not the offsets);
+  speed smoothing on this clip (wrecks the hands); **the bike-throw cut (last resort) at 0.85: not used** - frame 9
+  stays ~11 mm and frames 14-22 get worse (~10 mm), so the clip keeps hare's full throw.
+
+QA: blender-asset-qa on both files (stand@0 / ready@30 / pedal@13): body clean; the 7 "no UV map" errors are hare's
+vertex-coloured bike parts, the same as v150 and hare (`qa/otter-assetqa.json`, `qa/otterm-assetqa.json`). three.js:
+both files load, 20 clips played every 1/30 s (763 frames), 65 bones, 5,918 body tris, bike scale 1 (`qa/loadtest.txt`).
+
+Previews added: `otter_p3_ba_<clip>_k<key>_<view>.jpg` (before = v150 left, after = pass 3 right, the camera follows
+the knee / hand so the framing moves with the pose) for takeoff k15, air k22, wobble k02, trick_360 k10, cheer k03,
+trick_superman k09 (seat), trick_tabletop k08 / k09 / k13; `otter_p3_strip_tabletop_side/top.jpg` and
+`otter_p3_strip_superman_side/top.jpg` (8 keys across each clip). Re-rendered: side pedal / ready, front 3/4, head,
+the 20-clip sheet. The head icon is unchanged (the head did not change).

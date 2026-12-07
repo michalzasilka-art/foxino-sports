@@ -38,7 +38,7 @@
 import bpy, sys, os, json, math
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
-sys.path.insert(0, r'C:/Users/micha/Pictures/Claude Folder/Blender Lanes/work/c-wt/blender/mtb-ready')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mtb-ready'))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mtb-ready'))
 from rd_lib import Gltf, world, sample, trs_matrix
 
