@@ -84,7 +84,7 @@ const plainJ = readGLB(plain).json;
 const gpArgs = ['-i', plain, '-o', OUT, '-cc', '-kn', '-km', '-ke'];
 const txt = GP.endsWith('.js') ? execFileSync(process.execPath, [GP, ...gpArgs], { encoding: 'utf8' }) : execFileSync(GP, gpArgs, { encoding: 'utf8' });
 if (txt.trim()) console.log(txt.trim());
-fs.unlinkSync(plain);
+if (!process.env.OT_KEEP_PLAIN) fs.unlinkSync(plain);   // OT_KEEP_PLAIN=1: kept for ot_zfix.py (vertex order = ot_body)
 // named nodes' TRS back from the plain doc
 const out = readGLB(OUT), by = new Map(plainJ.nodes.filter((n) => n.name).map((n) => [n.name, n]));
 let fixed = 0;
