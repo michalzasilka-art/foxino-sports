@@ -7,8 +7,8 @@ Made by Blender Lane D (Claudee RCC) from `work/mtb-riders/tripo/panda-tripo.glb
 
 | file | bytes | what |
 |---|---|---|
-| `sports/snow/models/mtb/panda-ride.glb` | 1,721,744 | body 5,981 tris (6,504 verts), 65 joints, 4 weights; colour 2048 jpeg + normal 2048 jpeg; meshopt + quantization |
-| `sports/snow/models/mtb/panda-ride-m.glb` | 527,856 | the same, but the body has only its colour picture at 1024 (no normal map) |
+| `sports/snow/models/mtb/panda-ride.glb` | 1,719,208 | body 5,981 tris (6,504 verts), 65 joints, 4 weights; colour 2048 jpeg + normal 2048 jpeg; meshopt + quantization |
+| `sports/snow/models/mtb/panda-ride-m.glb` | 525,320 | the same, but the body has only its colour picture at 1024 (no normal map) |
 | `sports/snow/ui/mtb/head-panda.webp` | 3,662 | 96x96, transparent, 3/4 front, helmet on |
 
 - Node tree and names are hare's: `ride_root` > `trick` > `Armature` (65 `mixamorig:*` joints + body) and `mtb_bike` > frame, fork_bars (> wheel_front), wheel_rear, crank (> pedal_L, pedal_R).
@@ -36,6 +36,63 @@ Made by Blender Lane D (Claudee RCC) from `work/mtb-riders/tripo/panda-tripo.glb
   - About 26 to 37 degrees in pedal, tuck, pump, air, land and backflip.
   - Up to 51 degrees in takeoff and in the 360's re-grab frames.
 
+## Second pass: the rider on the bike, measured on the skinned surface (2026-12-06/07)
+Michal asked for the riders to sit on the bike exactly. Everything is now measured on the **skinned mesh surface**, not on joints,
+on every frame (30/s) of every clip where hare is on that contact, and hare is measured the same way (`surf_qa.py`, table by
+`surf_table.py`, full rows in `qa/surf.json`, table in `qa/surf_table.txt`).
+
+What changed:
+- **Saddle lowered 0.035 bike units (3.8 cm) along the seat tube (0, 0.912, 0.41). Saddle geometry only**: the frame vertices with
+  y > 0.10, |x| < 0.07, 0.06 < z < 0.26 (the saddle and the top of the seat post) move; no node TRS changes, the rest of the frame
+  is untouched (`build_glb.mjs`, `saddle_drop` in `params.json`). Without it her legs could not reach the bottom of the stroke
+  with the shorts on the saddle. The bars stay 0.12 lower, as in the first pass. Bike scale stays 1.09.
+- **Seat.** The hips are solved per frame so the shorts rest on the saddle top: target -2 mm (2 mm into the cushion) on every frame
+  hare is seated. Off the seat Penny rises exactly as far as hare rises above its own resting value (hare rests 11 mm into its
+  saddle). No forward shift of the body toward the bars any more (that was what lifted the pelvis in trick_360, look_back...).
+- **Head and bars.** The big head clears the bars by a back lean (as before) plus a head pitch back (up to 30 degrees, Neck and
+  Head half each) in the frames where more lean would pull a held grip out of reach (the 360 re-grab, tabletop).
+- **Hands.** The fist centre (centroid of the hand skin) goes on the grip axis, solved through the skin (IK + 4 surface
+  corrections). Elbow bend plane from hare with a steady outward/back bias: no elbow flip in trick_tabletop any more.
+- **Feet.** The sole lies on the pedal top (lowest sole point over the pedal face); where the crank arm would be inside the shoe the
+  foot slides out along the axle.
+- **Legs off the seat (tabletop, superman, takeoff).** Where hare's body is not on its saddle, one set of moves per run of frames
+  (hips sideways up to 4 cm, a little higher, knees and free feet swung out) is chosen so no leg is inside the frame, crank or
+  wheels; a per-frame choice (Viterbi) that pays for every change between frames and refuses a pop (> 5 cm in one frame) where
+  one set cannot do it (`fit.py`, `hips_jump.py` checks the hips step per frame against hare's: no pops).
+
+### The table (surface, mm; worst over every contact frame of all 20 clips; hare measured the same way)
+| contact | Penny | hare | limit |
+|---|---|---|---|
+| seat: shorts above (+) / into (-) the saddle top, seated frames | -4 .. -1 (sink 3.6, gap -1.2) | -17 .. +21 | gap <= 5, sink <= 8 |
+| pelvis rise off the seat over hare's own rise | 0.7 (air) except trick_superman#10: 27 (*) | 0 | <= hare |
+| palm (fist centre) to the grip axis, L / R | 7.4 / 9.4 (trick_360 re-grab #7 / #28) | 56 / 57 | <= 10 |
+| sole to the pedal top, L | +1.8 / -1.5 | +34 / -20 | +-5 |
+| sole to the pedal top, R | +3.5 / -1.2 | +5 / -18 | +-5 |
+| body in the frame (top tube / seat tube) | 10.8 (trick_tabletop#11 left shin), 11 (superman, right foot) | 19.2 | <= 10 |
+| body in the crank | 3.6 (superman#31 right toe) | 4.2 | <= 10 |
+| body in the wheels | 0 | 19.9 | |
+| head / chest in the bars | 0 (closest 1.5 clear) | 11.9 | 0 |
+
+(*) superman#10 (hare off its seat, legs kicking back): the pelvis joint is where hare's is (joint table: superman Hips to saddle
+98.7 vs hare 105.5); the surface number rises because the thighs swing out of the frame and no longer hang over the saddle.
+
+Per clip (seat range on seated frames, worst palms, frame, crank; hare's in the right half): `qa/surf_table.txt`. Every seated clip
+sits at -4 .. -1 mm; palms are 0 in every clip except trick_360 (7 / 9) and tabletop (6 / 8).
+
+Pelvis joint (Hips to saddle top, `contact_table.mjs`, the numbers the brief quoted): trick_360 99 vs hare 89 (first pass 181),
+trick_tabletop 127 vs 109 (the sideways hip move of the tabletop), look_back 99 vs 101, takeoff 112 vs 110, land 99 vs 105,
+tuck 99 vs 84, pedal 104 vs 101, stand 99 vs 105.
+
+Mesh check the other way round (`qa_ride.py`: bike vertices inside the body, every 2nd frame, `qa/qa_panda.json`):
+- 0 elbow or knee flips, 0 knees backwards (trick_tabletop's right-elbow flip is gone).
+- frame in the body: trick_tabletop 11.8 mm (left thigh, 2 frames as the bike swings under her), wobble 3.4; every other clip 0.
+  Hare: 19 to 39 mm in every clip, fork/bars 49 to 79 mm.
+- saddle sides inside the inner thighs while seated ("sink"): 5 to 8 mm in most clips, wobble 15, trick_tabletop 26 (hare 21 to 37).
+  The shorts themselves rest on the saddle top (the table above).
+
+Not fully met: on 1 to 2 frames of trick_tabletop and trick_superman a shin or foot is 10.7 to 11.8 mm into the frame (limit 10),
+where the bike swings under her; hare has 19 to 39 mm there.
+
 ## How to rebuild (all headless: `blender -b ...`; node for the .mjs)
 1. Decode the Tripo GLB: `node blender/mtb-ready/decode.mjs panda-tripo.glb panda_dec.glb`. Then run `prep_hi.py panda_dec.glb panda_hi.blend`: feet on z=0, plus ortho views.
 2. Run `lo_mesh.py`, which welds at 2e-5 and decimates to 250k (PandaS1). Then run `lo_mesh2.py -- panda_lo.blend panda_lo2.blend 2150 720 3950 6000`.
@@ -49,16 +106,21 @@ Made by Blender Lane D (Claudee RCC) from `work/mtb-riders/tripo/panda-tripo.glb
 6. Run `fit.py -- hare_dec.glb hare_points.json out/rig.json params.json out/anim.json`. It retargets the 20 clips and fits Penny to the bike frame by frame.
    - `hare_points.json` holds the bike contact points from `mtb-bike/points.mjs` on hare-ride.glb.
    - Rerunning it gives the same keys bit for bit (checked).
+   - Second pass: `node extract_rig.mjs panda-ride.glb panda-ride-m.glb out/` rebuilds `rig.json`, `mesh.json` + `mesh_*.bin` and
+     the pictures from the committed GLBs (no .blend needed); `surf.py` holds the surface measures (seat, fist centre to grip axis,
+     sole to pedal top, head to bars, body in a part, part in the body) that `fit.py` and `surf_qa.py` share. The full fit takes
+     about 25 minutes (the off-seat leg search in trick_tabletop alone about 5).
 7. Run `node build_glb.mjs sports/snow/models/mtb/hare-ride.glb out/ panda-ride.glb`, and again with `--light` for panda-ride-m.glb.
    - It packs with gltfpack `-cc -kn -km -ke -vt 14`.
    - 14-bit texcoords are used because the default 12 bits collapse a few sliver triangles to zero UV area.
 8. Checks:
-   - `qa_all.sh` runs fit, build, `qa_ride.py` and `contact_table.mjs`.
+   - `qa_all.sh <tmp> params.json` runs fit, build, decode, `qa_ride.py`, `contact_table.mjs`, `surf_qa.py` + `surf_table.py`
+     and `hips_jump.py`. With `QA_CLIPS=a,b` it refits only those clips into a copy of `<tmp>/anim_base.json`.
    - `assetqa.py` runs blender-asset-qa on the posed rider + bike.
    - `loadtest_all.mjs <penalty/lib> hare-ride.glb panda-ride.glb panda-ride-m.glb` loads the files in three.js.
    - `prev.py` makes the previews, `icon.py` the head icon, `zf_find.py` finds z-fighting in poses, `strip.py` makes clip strips.
 
-How the fit works (`fit.py`):
+How the fit works (`fit.py`; first pass, see the second pass section for what changed: seat, hands, feet, head pitch, off-seat legs):
 - **Retarget.** Every joint gets hare's local rotation. Penny's rest frames are hare's frames turned onto her bone directions, so the world bone directions match hare's.
 - **Pelvis.** Hare's Hips relative to its saddle top, in the bike's frame, is mapped onto Penny's bike, with `seat_dy` -0.050.
   - If her legs cannot reach the pedals (legs capped at 0.95), the hips move toward the pedals.
@@ -68,7 +130,7 @@ How the fit works (`fit.py`):
 - **Feet.** The ToeBase goes over the pedal top with the sole flat on the pedal, wherever hare's foot is on its pedal. Elsewhere it follows hare's path scaled by the leg ratio of 1.21.
 - **IK.** Two-bone IK with hare's bend plane, plus a steady outward and backward bias for the elbows.
 
-## Numbers (worst over every contact frame of all 20 clips, `contact_table.mjs` = `mtb-bike/contact.mjs` on both files, 30 samples/s)
+## First pass numbers (superseded by the second pass above; joints, worst over every contact frame of all 20 clips, `contact_table.mjs` = `mtb-bike/contact.mjs` on both files, 30 samples/s)
 Contact frames are hare's:
 - A hand counts where hare's palm is within 35 mm of its grip.
 - A foot counts where hare's ToeBase is within 75 mm of its pedal top.
@@ -99,7 +161,7 @@ Contact frames are hare's:
   - pedal 35 to 51 (hare 2 to 41).
   - ready 28 to 45 (hare 29 to 31).
 
-## Body-in-bike, flips (`qa_ride.py`, every frame of every clip; `qa/qa_panda.json`, `qa/qa_hare.json`)
+## First pass body-in-bike, flips (superseded; `qa_ride.py`, every frame of every clip; `qa/qa_panda.json`, `qa/qa_hare.json`)
 - **Head, neck or chest through the bars: 0 frames.** Hare has this in every clip, up to 80 mm.
 - Grip and pedal wraps are expected and are not counted. These are bar ends inside the closed hand or wrist (up to 16 mm) and pedals under the sole.
 - The pelvis sinks up to 52 mm into the saddle (hare up to 42 mm).
@@ -124,12 +186,17 @@ Contact frames are hare's:
   - Body: "duplicate verts" (2,829). These are glTF vertex splits at UV seams.
   - Body: 29 back-to-back face pairs. These are thin two-sided sheets (ear and strap edges), and both sides are seen.
   - The pose-only z-fights were also cleared in pump@15 and tuck@15 (`zf_find.py`).
+  - Second pass: the same result (body 0 errors, the same two body warnings; the bike's "no UV map" errors are hare's bike),
+    `qa/panda-assetqa.json`. Triangles: body 5,981 + bike 2,028 = 8,009.
 - **three.js** (`loadtest_all.mjs`): both files load with GLTFLoader + MeshoptDecoder.
   - 20 clips, with the same names, durations and track lists as hare.
   - All bones finite in every clip.
   - 1 skinned mesh, 65 joints, 4 weights per vertex.
-  - All of hare's nodes are present; bike scale 1.09.
+  - All of hare's nodes are present; bike scale 1.09. (Second pass: both files again LOAD OK, 20 clips, 65 joints.)
 - **Previews** (`previews/`):
   - `panda_side_pedal.jpg`, `panda_side_ready.jpg`, `panda_front34.jpg` (stand@0), `panda_head.jpg`, `panda_chase_9x16.jpg`.
   - `panda_sheet.jpg`: the 20 clips at mid-time, in the order in `panda_sheet.txt`. `hare_sheet_same_camera.jpg` is hare with the same cameras.
   - `panda_icon_384.png`: the head icon before scaling.
+  - Second pass close-ups (seat from the side, left hand on its grip, left foot on its pedal): `panda_close_pedal.jpg` (pedal
+    mid-stroke), `panda_close_trick_360.jpg` (re-grab frame 7), `panda_close_trick_tabletop.jpg` (frame 11, bike under her),
+    and `hare_close_pedal_same_camera.jpg`. Side views, sheet, front, head and chase were rendered again from the new file.

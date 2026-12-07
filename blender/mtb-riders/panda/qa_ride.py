@@ -39,7 +39,9 @@ for v in me0.vertices:
     top_bone.append(VG[gs[0].group].replace(P, '') if gs else '')
 
 def g2b(p): return Vector((p[0], -p[2], p[1]))   # glTF (bike-local) -> Blender axes
-S_TOP = g2b(pts['saddleTop'])
+_sd = float(os.environ.get('QA_SDROP', 0) or 0)     # a saddle lowered along the seat tube (0, 0.912, 0.41) by this much (bike units)
+_sa = Vector((0, 0.912, 0.41)).normalized()
+S_TOP = g2b([pts['saddleTop'][k] - _sa[k] * _sd for k in range(3)])
 
 def setclip(name):
     act = bpy.data.actions[name]
@@ -119,6 +121,7 @@ for act in bpy.data.actions:
     for f in range(f0, f1 + 1, STEP):
         sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
         res, gap = frame_check(dg); R['frames'] += 1
+        if os.environ.get('QA_FRAMES'): print('QAF', name, f, round(f / sc.render.fps, 3), {c: {p: (v[0], round(v[1] * 1000, 1), v[2]) for p, v in ps.items()} for c, ps in res.items() if c in ('clash', 'seat')})
         for c, parts in res.items():
             for part, (n, d, bones) in parts.items():
                 if c == 'clash':

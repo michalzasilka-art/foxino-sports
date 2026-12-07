@@ -2,388 +2,298 @@
  "file": "C:/Users/micha/Pictures/Claude Folder/Blender Lanes/work/d-tmp/out/panda_dec.glb",
  "clips": {
   "air": {
-   "frames": 31,
-   "clash": {
-    "frame": {
-     "n": 12,
-     "depth_mm": 14.1,
-     "frames": "14 frames, 16..29",
-     "bones": {
-      "Hips": 56,
-      "LeftUpLeg": 40,
-      "RightUpLeg": 24
-     }
-    }
-   },
-   "grip_max_mm": 0.0,
+   "frames": 16,
+   "clash": {},
+   "grip_max_mm": 5.7,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 6.3,
+   "seat_sink_mm": 0.0,
    "seat_gap_mm": [
-    69.0,
-    90.0
+    62.2,
+    75.4
    ],
    "flips": [],
    "knee_back": []
   },
   "bush_land": {
-   "frames": 37,
+   "frames": 19,
    "clash": {},
-   "grip_max_mm": 10.0,
+   "grip_max_mm": 7.0,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 39.3,
+   "seat_sink_mm": 7.1,
    "seat_gap_mm": [
-    12.6,
-    45.6
+    33.3,
+    49.1
    ],
    "flips": [],
    "knee_back": []
   },
   "cheer": {
-   "frames": 47,
+   "frames": 24,
    "clash": {},
-   "grip_max_mm": 7.9,
+   "grip_max_mm": 5.3,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 11.8,
+   "seat_sink_mm": 5.4,
    "seat_gap_mm": [
-    45.6,
-    47.9
+    49.0,
+    49.1
    ],
    "flips": [],
    "knee_back": []
   },
   "idle_start": {
-   "frames": 61,
+   "frames": 31,
    "clash": {},
-   "grip_max_mm": 8.8,
+   "grip_max_mm": 6.8,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 6.9,
+   "seat_sink_mm": 5.5,
    "seat_gap_mm": [
-    47.9,
-    47.9
+    48.9,
+    48.9
    ],
    "flips": [],
    "knee_back": []
   },
   "land": {
-   "frames": 16,
-   "clash": {
-    "frame": {
-     "n": 6,
-     "depth_mm": 6.0,
-     "frames": "3 frames, 5..7",
-     "bones": {
-      "RightUpLeg": 18
-     }
-    }
-   },
-   "grip_max_mm": 4.6,
+   "frames": 8,
+   "clash": {},
+   "grip_max_mm": 6.3,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 50.3,
+   "seat_sink_mm": 5.5,
    "seat_gap_mm": [
-    33.6,
-    60.1
+    48.9,
+    49.2
    ],
    "flips": [],
    "knee_back": []
   },
   "look_back": {
-   "frames": 31,
-   "clash": {
-    "frame": {
-     "n": 4,
-     "depth_mm": 3.4,
-     "frames": "6 frames, 9..21",
-     "bones": {
-      "RightUpLeg": 24
-     }
-    }
-   },
-   "grip_max_mm": 9.5,
+   "frames": 16,
+   "clash": {},
+   "grip_max_mm": 8.7,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 12.2,
+   "seat_sink_mm": 5.4,
    "seat_gap_mm": [
-    45.6,
-    68.9
+    49.0,
+    49.4
    ],
    "flips": [],
    "knee_back": []
   },
   "pedal": {
-   "frames": 26,
-   "clash": {
-    "frame": {
-     "n": 12,
-     "depth_mm": 9.6,
-     "frames": "8 frames, 4..19",
-     "bones": {
-      "RightUpLeg": 54
-     }
-    }
-   },
-   "grip_max_mm": 4.4,
+   "frames": 13,
+   "clash": {},
+   "grip_max_mm": 6.2,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 51.7,
+   "seat_sink_mm": 8.0,
    "seat_gap_mm": [
-    35.4,
-    51.4
+    47.9,
+    54.8
    ],
    "flips": [],
    "knee_back": []
   },
   "pump": {
-   "frames": 31,
+   "frames": 16,
    "clash": {},
-   "grip_max_mm": 5.2,
+   "grip_max_mm": 5.4,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 50.8,
+   "seat_sink_mm": 5.4,
    "seat_gap_mm": [
-    35.6,
-    45.6
+    49.0,
+    49.5
    ],
    "flips": [],
    "knee_back": []
   },
   "ready": {
-   "frames": 61,
+   "frames": 31,
    "clash": {},
-   "grip_max_mm": 7.0,
+   "grip_max_mm": 5.3,
    "pedal_max_mm": 0.0,
    "seat_sink_mm": 0.0,
    "seat_gap_mm": [
-    28.3,
-    45.0
+    21.5,
+    30.4
    ],
    "flips": [],
    "knee_back": []
   },
   "spot_left": {
-   "frames": 47,
+   "frames": 24,
    "clash": {},
-   "grip_max_mm": 9.0,
+   "grip_max_mm": 6.7,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 12.6,
+   "seat_sink_mm": 5.4,
    "seat_gap_mm": [
-    45.6,
-    47.8
+    49.0,
+    49.2
    ],
    "flips": [],
    "knee_back": []
   },
   "spot_right": {
-   "frames": 47,
+   "frames": 24,
    "clash": {},
-   "grip_max_mm": 9.7,
+   "grip_max_mm": 6.1,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 11.8,
+   "seat_sink_mm": 5.4,
    "seat_gap_mm": [
-    45.5,
-    45.6
+    48.9,
+    49.0
    ],
    "flips": [],
    "knee_back": []
   },
   "stand": {
-   "frames": 61,
+   "frames": 31,
    "clash": {},
-   "grip_max_mm": 6.4,
+   "grip_max_mm": 5.8,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 16.7,
+   "seat_sink_mm": 5.6,
    "seat_gap_mm": [
-    43.6,
-    47.8
+    48.9,
+    49.4
    ],
    "flips": [],
    "knee_back": []
   },
   "takeoff": {
-   "frames": 16,
-   "clash": {
-    "frame": {
-     "n": 20,
-     "depth_mm": 27.3,
-     "frames": "5 frames, 8..15",
-     "bones": {
-      "RightUpLeg": 23,
-      "Hips": 16,
-      "LeftUpLeg": 16
-     }
-    }
-   },
-   "grip_max_mm": 4.3,
+   "frames": 8,
+   "clash": {},
+   "grip_max_mm": 5.7,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 41.7,
+   "seat_sink_mm": 5.4,
    "seat_gap_mm": [
-    44.4,
-    100.9
+    49.0,
+    66.0
    ],
    "flips": [],
    "knee_back": []
   },
   "trick_360": {
-   "frames": 37,
-   "clash": {
-    "frame": {
-     "n": 72,
-     "depth_mm": 32.2,
-     "frames": "8 frames, 4..30",
-     "bones": {
-      "RightUpLeg": 134,
-      "Hips": 16,
-      "RightLeg": 4,
-      "LeftUpLeg": 120,
-      "LeftLeg": 3
-     }
-    }
-   },
-   "grip_max_mm": 16.2,
+   "frames": 19,
+   "clash": {},
+   "grip_max_mm": 5.3,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 31.8,
+   "seat_sink_mm": 5.1,
    "seat_gap_mm": [
-    38.6,
-    119.7
+    48.9,
+    50.8
    ],
    "flips": [],
    "knee_back": []
   },
   "trick_backflip": {
-   "frames": 41,
+   "frames": 21,
    "clash": {},
-   "grip_max_mm": 0.0,
+   "grip_max_mm": 3.2,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 37.8,
+   "seat_sink_mm": 5.1,
    "seat_gap_mm": [
-    37.8,
-    38.8
+    49.2,
+    49.2
    ],
    "flips": [],
    "knee_back": []
   },
   "trick_nohander": {
-   "frames": 37,
+   "frames": 19,
    "clash": {},
-   "grip_max_mm": 10.8,
+   "grip_max_mm": 6.2,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 6.9,
+   "seat_sink_mm": 5.5,
    "seat_gap_mm": [
-    47.9,
-    47.9
+    48.9,
+    49.0
    ],
    "flips": [],
    "knee_back": []
   },
   "trick_superman": {
-   "frames": 41,
-   "clash": {
-    "frame": {
-     "n": 31,
-     "depth_mm": 18.6,
-     "frames": "4 frames, 9..31",
-     "bones": {
-      "RightFoot": 94
-     }
-    },
-    "crank": {
-     "n": 27,
-     "depth_mm": 13.5,
-     "frames": "2 frames, 9..31",
-     "bones": {
-      "RightToeBase": 42,
-      "RightFoot": 12
-     }
-    }
-   },
-   "grip_max_mm": 12.7,
+   "frames": 21,
+   "clash": {},
+   "grip_max_mm": 8.3,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 7.0,
+   "seat_sink_mm": 6.2,
    "seat_gap_mm": [
-    28.2,
-    106.5
+    44.0,
+    100.6
    ],
    "flips": [],
    "knee_back": []
   },
   "trick_tabletop": {
-   "frames": 37,
+   "frames": 19,
    "clash": {
     "frame": {
-     "n": 33,
-     "depth_mm": 17.5,
-     "frames": "10 frames, 6..30",
+     "n": 9,
+     "depth_mm": 11.8,
+     "frames": "3 frames, 8..26",
      "bones": {
-      "LeftUpLeg": 146,
-      "LeftLeg": 30
+      "LeftUpLeg": 18,
+      "LeftLeg": 6
      }
     },
     "crank": {
-     "n": 24,
-     "depth_mm": 19.3,
-     "frames": "19 frames, 9..27",
+     "n": 3,
+     "depth_mm": 2.1,
+     "frames": "3 frames, 16..20",
      "bones": {
-      "RightFoot": 294
-     }
-    },
-    "wheel_rear": {
-     "n": 4,
-     "depth_mm": 3.0,
-     "frames": "9 frames, 14..22",
-     "bones": {
-      "LeftLeg": 36
+      "RightFoot": 9
      }
     }
    },
-   "grip_max_mm": 6.8,
+   "grip_max_mm": 5.3,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 30.1,
+   "seat_sink_mm": 26.4,
    "seat_gap_mm": [
-    47.9,
-    182.4
+    28.1,
+    132.3
    ],
-   "flips": [
-    [
-     "elbowR",
-     8,
-     107
-    ],
-    [
-     "elbowR",
-     29,
-     107
-    ]
-   ],
+   "flips": [],
    "knee_back": []
   },
   "tuck": {
-   "frames": 31,
+   "frames": 16,
    "clash": {},
-   "grip_max_mm": 3.1,
+   "grip_max_mm": 4.0,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 47.9,
+   "seat_sink_mm": 5.6,
    "seat_gap_mm": [
-    37.8,
-    37.9
+    49.0,
+    49.4
    ],
    "flips": [],
    "knee_back": []
   },
   "wobble": {
-   "frames": 31,
-   "clash": {},
-   "grip_max_mm": 6.1,
+   "frames": 16,
+   "clash": {
+    "frame": {
+     "n": 4,
+     "depth_mm": 3.4,
+     "frames": "2 frames, 4..6",
+     "bones": {
+      "RightUpLeg": 8
+     }
+    }
+   },
+   "grip_max_mm": 7.4,
    "pedal_max_mm": 0.0,
-   "seat_sink_mm": 34.9,
+   "seat_sink_mm": 15.4,
    "seat_gap_mm": [
-    35.8,
-    46.2
+    42.1,
+    52.2
    ],
    "flips": [],
    "knee_back": []
   }
  },
  "total": {
-  "clash": 245,
-  "clash_depth_mm": 32.2,
-  "flips": 2,
+  "clash": 16,
+  "clash_depth_mm": 11.8,
+  "flips": 0,
   "knee_back": 0,
-  "seat_sink_mm": 51.7
+  "seat_sink_mm": 26.4
  }
 }

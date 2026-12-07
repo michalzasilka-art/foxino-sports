@@ -69,4 +69,23 @@ if MODE in ('views', 'all'):
     hb = [o for o in sc.objects if o.type == 'ARMATURE'][0]
     hp = hb.matrix_world @ hb.pose.bones['mixamorig:Head'].head
     look((hp.x + 0.30, hp.y - 0.42, hp.z + 0.12), (hp.x, hp.y, hp.z + 0.09), 50, 800, 800); shot(f'{PRE}_head.png')
+if MODE in ('close', 'all'):
+    # close-ups of the contacts in one clip (env PREV_CLIP, default pedal; PREV_F frame, default mid): seat from the left side,
+    # left hand on its grip from the front-left above, left foot on its pedal from the left side; one 3-tile strip <prefix>_close_<clip>.png
+    c = os.environ.get('PREV_CLIP', 'pedal'); act = bpy.data.actions[c]; f0, f1 = act.frame_range
+    f = float(os.environ['PREV_F']) if os.environ.get('PREV_F') else (f0 + f1) / 2
+    setclip(c, f)
+    hb = [o for o in sc.objects if o.type == 'ARMATURE'][0]
+    bp = lambda n: hb.matrix_world @ hb.pose.bones['mixamorig:' + n].head
+    hips, hand, mid, foot, toe = bp('Hips'), bp('LeftHand'), bp('LeftHandMiddle1'), bp('LeftFoot'), bp('LeftToeBase')
+    tiles = []; R_ = 600
+    for k, (loc, tgt, lens) in enumerate((
+            ((hips.x + 0.75, hips.y + 0.05, hips.z - 0.02), (hips.x, hips.y + 0.02, hips.z - 0.10), 50),
+            ((hand.x + 0.22, hand.y - 0.30, hand.z + 0.24), ((hand + mid) / 2), 50),
+            ((toe.x + 0.55, toe.y - 0.05, toe.z + 0.08), ((foot + toe) / 2 + Vector((0, 0, -0.04))), 50))):
+        look(loc, tgt, lens, R_, R_)
+        p = shot(f'_close_{k}.png'); im = bpy.data.images.load(p); px = np.array(im.pixels[:]).reshape(R_, R_, 4); tiles.append(px[::-1]); bpy.data.images.remove(im); os.remove(p)
+    strip = np.concatenate(tiles, axis=1)
+    img = bpy.data.images.new('close', 3 * R_, R_, alpha=True)
+    img.pixels = strip[::-1].ravel(); img.filepath_raw = os.path.join(OD, f'{PRE}_close_{c}.png'); img.file_format = 'PNG'; img.save()
 print('PREV_DONE')

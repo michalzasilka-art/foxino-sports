@@ -1,0 +1,37 @@
+clip            | seat  palmL palmR  frame crank | hare: seat palmL palmR frame
+stand           |    -3..-1     0     0     -     - |    -14..2    44    39    13
+pedal           |    -3..-1     0     0     -     2 |    -16..2    44    38    16
+tuck            |    -3..-1     0     0     -     - |   -16..-9    44    38    12
+pump            |    -3..-1     0     0     -     - |    -16..2    44    38    12
+takeoff         |    -2..-1     0     0     3     - |    -14..7    44    38    12
+air             |         -     0     0     2     - |         -    44    38    12
+land            |    -2..-2     0     0     -     - |    -16..2    45    38    13
+trick_tabletop  |    -4..-2     6     8    11     2 |   -14..-8    44    38    19
+trick_nohander  |    -2..-2     0     0     -     - |  -11..-11    49    45    13
+trick_superman  |    -3..-2     0     0    11     4 |   -11..-9    44    39    13
+trick_360       |    -2..-2     7     9     -     - |    -6..-6    44    42    11
+trick_backflip  |    -2..-2     0     0     -     - |    -8..-8    44    38    12
+wobble          |    -2..-1     0     0     7     - |   -15..11    44    39    13
+bush_land       |    -3..-1     0     0     -     - |    -17..2    49    57    11
+cheer           |    -2..-2     0     0     -     - |    -14..2    56    39    13
+idle_start      |    -2..-2     0     0     -     - |  -11..-11    44    39    13
+spot_left       |    -2..-2     0     0     -     - |      2..2    52    38    10
+spot_right      |    -2..-2     0     0     -     - |      2..2    44    48    10
+look_back       |    -2..-2     0     0     -     - |      2..2    44    38    10
+ready           |    -3..-1     0     0     -     - |     0..21    44    38     7
+
+worst over all contact frames  rider                              hare                              
+head/chest in bars (mm)           -1.5 spot_right#21                 11.9 trick_backflip#7          
+in crank (mm)                      3.6 trick_superman#31 RightToe     4.2 trick_tabletop#9 RightFoot
+in fork_bars (mm)                    -                               11.9 trick_backflip#7 Head     
+in frame (mm)                     10.8 trick_tabletop#11 LeftLeg     19.2 trick_tabletop#14 RightFoo
+in wheel_rear (mm)                   -                               19.9 trick_tabletop#12 LeftLeg 
+off-seat rise over hare (mm)      27.1 trick_superman#10              0.0 takeoff#12                
+palm L to grip axis (mm)           7.4 trick_360#7                   56.2 cheer#2                   
+palm R to grip axis (mm)           9.4 trick_360#28                  57.2 bush_land#27              
+seat gap (mm)                     -1.2 stand#50                      20.6 ready#21                  
+seat sink (mm)                     3.6 trick_tabletop#29             16.7 bush_land#12              
+sole L gap (mm)                    1.8 tuck#5                        33.6 trick_superman#31         
+sole L sink (mm)                  -1.5 tuck#26                       20.0 trick_superman#8          
+sole R gap (mm)                    3.5 trick_tabletop#12              5.0 pedal#18                  
+sole R sink (mm)                  -1.2 bush_land#1                   17.7 trick_superman#8          
