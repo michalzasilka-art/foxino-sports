@@ -39,7 +39,8 @@ function assignHelms() {
 }
 addEventListener('message', (e) => {
   if (e.source !== cast.contentWindow) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cast) return;
-  if (m.cast === 'ready') { castReady = true; castPost({ cast: 'seed', seed }); castPost(playersMsg()); renderStart(); }
+  if (m.cast === 'models') { castModels = m; renderStart(); }
+  else if (m.cast === 'ready') { castReady = true; castPost({ cast: 'seed', seed }); castPost(playersMsg()); renderStart(); }
   else if (m.cast === 'fakes' && FAKE) { m.list.forEach((x, i) => P.set(x.id, { pid: x.id, name: String(x.name).charAt(0) + String(x.name).slice(1).toLowerCase(), rider: RIDERS.includes(x.rider) ? x.rider : 'fox', online: true, n: i, fake: true, helm: x.helm | 0, helmFor: RIDERS.includes(x.rider) ? x.rider : 'fox' })); joined = m.list.length; renderList(); }   /* (?fake=N: the demo riders stand in the lobby like joined phones) */
   else if (m.cast === 'pos' && H) { const d = m.list.map((x) => x[2] ?? 0), l = m.list.map((x) => x[3] ?? 1), k = m.list.map((x) => x[4] || 'fox'), j = m.list.map((x) => x[5] ?? 0); m.list.forEach(([id, p], i) => { if (P.has(id) && !P.get(id).fake) H.send(id, { type: 'pos', p, n: m.n, d, i, l, k, j }); }); }   /* (d: every rider's progress for the phones' minimap, i: which one is this phone) */
   else if (m.cast === 'done') { phase = 'done'; $('endBtn').hidden = true; $('againBtn').hidden = false; $('ctl').classList.add('show');
@@ -49,10 +50,20 @@ addEventListener('message', (e) => {
 // ---------- the lobby ----------
 function renderList() {
   const L = [...P.values()].filter((p) => p.online), el = $('list'); $('count').textContent = L.length;
-  el.innerHTML = L.length ? L.map((p) => `<button type="button" class="chip${kickArm === p.pid ? ' kick' : ''}" data-pid="${esc(p.pid)}" style="--c:${COLS[p.n % COLS.length]}" title="Click twice to remove"><i style="background-image:url(/sports/snow/ui/mtb/head-${p.rider}.webp);box-shadow:0 0 0 3px ${helmCss(p.rider, p.helm | 0)}" title="Helmet colour"></i><span>${esc(p.name)}</span></button>`).join('') : '<p class="empty">Riders appear here when they join.</p>';
+  el.innerHTML = L.length ? L.map((p) => `<button type="button" class="chip${kickArm === p.pid ? ' kick' : ''}${p.fake || p.ld ? '' : ' loading'}" data-pid="${esc(p.pid)}" style="--c:${COLS[p.n % COLS.length]}" title="Click twice to remove"><i style="background-image:url(/sports/snow/ui/mtb/head-${p.rider}.webp);box-shadow:0 0 0 3px ${helmCss(p.rider, p.helm | 0)}" title="Helmet colour"></i><span>${esc(p.name)}</span></button>`).join('') : '<p class="empty">Riders appear here when they join.</p>';
   renderStart(); if (H && phase === 'lobby') H.sendAll({ type: 'n', n: L.length });   // (the phones' waiting screen shows how many have joined)
 }
-function renderStart() { const n = [...P.values()].filter((p) => p.online).length; $('startBtn').disabled = !castReady || (!n && !FAKE); $('startBtn').textContent = castReady ? 'START RACE' : 'LOADING…'; }
+// (2026-12-07, Michal: "make everything load on the PC and phones first before start") START waits until the whiteboard has every rider's model
+// loaded and its shaders built (castModels.ok), and every phone has its race loaded (p.ld). A phone that stays stuck for 30 s no longer holds the
+// class: then START says how many are still loading and works anyway (that phone rides as soon as it has loaded)
+let castModels = null, waitT0 = 0, waitTm = 0;
+function renderStart() {
+  const L = [...P.values()].filter((p) => p.online), n = L.length, slow = L.filter((p) => !p.fake && !p.ld).length, board = castReady && (!n || (castModels && castModels.ok && castModels.of >= n));
+  const waiting = n > 0 && (!board || slow > 0); if (waiting && !waitT0) waitT0 = Date.now(); if (!waiting) waitT0 = 0;
+  const late = waitT0 && Date.now() - waitT0 > 30000 && castReady; clearTimeout(waitTm); if (waiting && !late) waitTm = setTimeout(renderStart, 1000);
+  const b = $('startBtn'); b.disabled = !castReady || (!n && !FAKE) || (waiting && !late);
+  b.textContent = !castReady ? 'LOADING…' : !waiting ? 'START RACE' : late ? `START (${slow || 'board'} still loading)` : slow ? `LOADING PHONES ${n - slow}/${n}…` : 'LOADING RIDERS…';
+}
 $('list').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; const pid = b.dataset.pid;
   if (P.get(pid) && P.get(pid).fake) return; if (kickArm === pid) { kickArm = null; if (H) H.kick(pid); P.delete(pid); assignHelms(); castPost(playersMsg()); } else { kickArm = pid; setTimeout(() => { if (kickArm === pid) { kickArm = null; renderList(); } }, 3000); } renderList(); });
 function renderPack() {
@@ -92,6 +103,7 @@ let mouseT = 0; addEventListener('pointermove', () => { document.body.classList.
       onMessage(pid, m) {
         if (m.type === 'st' && m.st && typeof m.st === 'object') {   /* (2026-12-04: phones send only what changed; the whole state every 3 s ("full")) */
           const p = P.get(pid); if (!p) return; p.st = m.st.full || !p.st ? m.st : Object.assign(p.st, m.st); castPost({ cast: 'st', id: pid, st: p.st }); }
+        else if (m.type === 'ld') { const p = P.get(pid); if (p) { p.ld = !!m.ok; renderList(); } }   /* (this phone's race has loaded: START waits for every phone) */
         else if (m.type === 'rider') { const p = P.get(pid); if (p && RIDERS.includes(m.rider) && phase === 'lobby') { p.rider = m.rider; assignHelms(); renderList(); castPost(playersMsg()); } }
       },
       onGone(pid) { const p = P.get(pid); if (!p) return; p.online = false; if (phase === 'lobby') { P.delete(pid); assignHelms(); castPost(playersMsg()); } else castPost({ cast: 'gone', id: pid }); renderList(); },

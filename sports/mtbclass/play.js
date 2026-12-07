@@ -60,8 +60,11 @@ async function join() {
   setPacks(first.packs, true);
   if (first.phase === 'race') { wantGo = true; goIfReady(); }   // (the race is on already: ride it from the start)
 }
+// (2026-12-07, Michal: "make everything load on the PC and phones first before start") the teacher's page hears when this phone's race is loaded
+// (ld), and its START waits for every phone
+const sendLd = () => { try { if (G) G.send({ type: 'ld', ok: frameReady }); } catch (e) { /* offline: sent again on reconnect */ } };
 function attach(g) {
-  G = g;
+  G = g; setTimeout(sendLd, 0);
   g.on('go', (m) => { setPacks(m.packs); wantGo = true; goIfReady(); });
   g.on('packs', (m) => { if (!started) setPacks(m.packs); });
   g.on('n', (m) => setN(m.n || 1));
@@ -106,7 +109,7 @@ function setPacks(ids, force = false) {
   if (key !== loadedPacks || force) { loadedPacks = key; loadFrame(); }
 }
 function loadFrame() {
-  frameReady = false; $('waitLoad').textContent = 'Loading the trail…';
+  frameReady = false; $('waitLoad').textContent = 'Loading the trail…'; sendLd();
   $('game').src = `/sports/snow/index.html?sport=mtb&list=1&cls=1&rider=${rider}&helm=${helm}${seed != null ? `&seed=${seed}` : ''}${BOT ? `&bot=${encodeURIComponent(BOT)}` : ''}${Q.get('botms') ? `&botms=${+Q.get('botms') | 0}` : ''}&t=${Date.now()}`;
 }
 const post = (m) => { try { $('game').contentWindow.postMessage(m, '*'); } catch (e) { /* loading */ } };
@@ -131,7 +134,7 @@ function sendState(full = false) {
 }
 addEventListener('message', (e) => {
   if (e.source !== $('game').contentWindow) return; const m = e.data; if (!m || typeof m !== 'object') return;
-  if (m.cls === 'ready') { frameReady = true; $('waitLoad').textContent = 'Ready to ride!'; goIfReady(); }
+  if (m.cls === 'ready') { frameReady = true; $('waitLoad').textContent = 'Ready to ride!'; sendLd(); goIfReady(); }
   else if (m.snow === 'state' && m.st) { lastSt = m.st; if (G && (performance.now() - lastSend > 240 || m.st.fin)) sendState(); }
   else if (m.fsnow === 'finished') { finished = true; gameOn(false); renderDone(); show('done'); }
   else if (m.fugio === 'leave') { if (G) G.close(); G = null; started = false; gameOn(false); show('join'); $('err').textContent = 'You left the race. Join again with the code.'; $('codeRow').hidden = false; }

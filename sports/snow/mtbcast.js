@@ -80,11 +80,50 @@ function setPlayers(list) {
       if (HEADS[p.rider] && p.rider !== r.rider && PH.phase === 'grid') { r.rider = p.rider; r.helm = p.helm | 0; if (r.R) E.scene.remove(r.R.root); r.R = null; castModel(r); const av = r.row && r.row.querySelector('.av'); if (av) av.style.backgroundImage = `url(ui/mtb/${HEADS[r.rider]}.webp)`; }
       else if ((p.helm | 0) !== r.helm) { r.helm = p.helm | 0; if (r.R) X.helmSet(r.R, r.rider, r.helm); } } }
   for (const r of [...R.values()]) if (!ids.has(r.id)) { if (PH.phase === 'grid') removeRider(r); else r.gone = true; }
-  regrid(); towerT = 0;
+  regrid(); towerT = 0; needWarm();
 }
 // each rider's light whiteboard model, wearing the player's helmet colour (mtb-helmet.js; the class host hands out the numbers)
-function castModel(r) { const want = r.rider; X.makeRider(E, X.RIDER_FILES[want], { cast: false, lite: true, helm: r.helm }).then((mod) => { if (!R.has(r.id) || r.rider !== want || r.R) { E.scene.remove(mod.root); return; } if ((mod.helm | 0) !== r.helm) X.helmSet(mod, want, r.helm); r.R = mod; mod.root.visible = false; mod.play('idle_start', 0); }).catch((err) => console.warn('cast rider', err)); }
-function removeRider(r) { R.delete(r.id); if (r.R) E.scene.remove(r.R.root); r.row && r.row.remove(); r.tag && r.tag.remove(); r.dot && r.dot.remove(); regrid(); }
+function castModel(r) { const want = r.rider; X.makeRider(E, X.RIDER_FILES[want], { cast: false, lite: true, helm: r.helm }).then((mod) => { if (!R.has(r.id) || r.rider !== want || r.R) { E.scene.remove(mod.root); return; } if ((mod.helm | 0) !== r.helm) X.helmSet(mod, want, r.helm); r.R = mod; mod.root.visible = false; mod.play('idle_start', 0); needWarm(); }).catch((err) => { console.warn('cast rider', err); r.failed = true; needWarm(); }); }
+function removeRider(r) { R.delete(r.id); if (r.R) E.scene.remove(r.R.root); r.row && r.row.remove(); r.tag && r.tag.remove(); r.dot && r.dot.remove(); regrid(); needWarm(); }
+// (2026-12-07, Michal: "the start is rendering in every shot and is really laggy ... make everything load on the PC and phones first before start")
+// the riders' models come after the whiteboard's own warm-up (perf.js), and each of them is drawn in four ways during the race: near (full body,
+// spoked wheels), far (the light body), and with the far wheels; the first time each way showed, the graphics chip built its shaders and took
+// the new shapes: up to 3 s frozen on the first shots after GO. Now, in the lobby, every rider is drawn once in all four ways (behind the lobby,
+// nobody sees it), and the teacher's START waits until that is done (cast 'models': loaded / all, ok)
+let warmTm = 0, warmOK = false;
+function needWarm() { warmOK = false; clearTimeout(warmTm); warmTm = setTimeout(doWarm, 300); reportModels(); }
+function reportModels() { const L = [...R.values()]; post({ cast: 'models', n: L.filter((r) => r.R || r.failed).length, of: L.length, ok: warmOK && L.every((r) => r.R || r.failed) }); }
+// each graphics level the governor may step to mid-race has its own shaders (1: no post effects, 0: plain screen, no shadows): the riders are drawn at all
+const warmLevels = () => { const G = E.POSTFX.GFX; return G && !G.forced ? [null, 1, 0].filter((l) => l == null || l < G.level) : [null]; };
+function atLevel(lvl, run) { if (lvl == null) return run(); const G = E.POSTFX.GFX, Rn = E.renderer, l = G.level, t = G.t, sh = Rn.shadowMap.enabled, rt = Rn.getRenderTarget();
+  G.level = lvl; G.t = 0; Rn.shadowMap.enabled = lvl > 0; try { Rn.setRenderTarget(lvl > 0 ? E.POSTFX.target() : null); run(); } finally { G.level = l; G.t = t; Rn.shadowMap.enabled = sh; Rn.setRenderTarget(rt); } }
+function doWarm() {
+  const L = [...R.values()]; if (!L.every((r) => r.R || r.failed)) { reportModels(); return; }   /* (the last model's arrival calls again) */
+  // the shadows of what only shows during the race: the trees round the rider on camera (mtb.js lod: only those cast one) and the animals
+  // (the eagle, the deer: hidden in the lobby). Each kind built its shadow shader the first time it came into a shot (1-3 s frozen on a slow PC);
+  // one of every kind casts in a hidden frame here
+  if (PH.phase === 'grid' && L.length) { const seen = new Set(), keepT = [], near = new Set();
+    for (const C of S.chunks) if (C) for (const g of C.near) g.traverse((m) => near.add(m));
+    try { E.scene.traverse((m) => { if (!m.isMesh) return; const cast = m.castShadow || near.has(m), k = (Array.isArray(m.material) ? m.material : [m.material]).map((x) => x && x.uuid).join() + (m.isInstancedMesh ? 'i' : '') + (m.isSkinnedMesh ? 's' : '') + (m.morphTargetInfluences ? 'm' : '') + (cast ? 'c' : ''); if (seen.has(k)) return; seen.add(k);
+        keepT.push([m, m.visible, m.castShadow, m.frustumCulled]); if (cast) m.castShadow = true; m.frustumCulled = false; for (let q = m; q; q = q.parent) { if (!q.visible) { keepT.push([q, false, q.castShadow, q.frustumCulled]); q.visible = true; } } });
+      for (const lv of warmLevels()) atLevel(lv, () => { E.renderer.shadowMap.needsUpdate = true; E.POSTFX.draw(E.scene, E.camera, E.focus); }); }   /* (and everything hidden in the lobby, once per material, at every level) */
+    catch (e) { console.warn('warm shadows', e); }
+    finally { for (let i = keepT.length - 1; i >= 0; i--) { const [o, v, c, f] = keepT[i]; o.visible = v; o.castShadow = c; o.frustumCulled = f; } } }
+  if (PH.phase === 'grid' && L.length) { const keep = [], keepV = [];
+    try { for (const r of L) { const m = r.R; if (!m) continue; keep.push([m, m.root.visible, !!m.isLite, !!m.lodFar]); m.root.visible = true; m.sc.traverse((o) => { if (o.isMesh) { o.userData.fc0 = o.frustumCulled; o.userData.cs0 = o.castShadow; o.frustumCulled = false; if (o.isSkinnedMesh) for (let q = o; q && q !== m.root; q = q.parent) if (!q.visible) { keepV.push(q); q.visible = true; } } }); }   /* (the body and everything above it shown: hidden in the lobby, its shaders were first built mid-race) */
+      for (const lite of [true, false]) for (const far of [true, false]) { for (const [m] of keep) { if (m.setLite) m.setLite(lite); m.setFar(far); m.sc.traverse((o) => { if (o.isMesh) o.castShadow = !!o.isSkinnedMesh; }); } for (const lv of warmLevels()) atLevel(lv, () => { E.renderer.shadowMap.needsUpdate = true; E.POSTFX.draw(E.scene, E.camera, E.focus); }); }   /* (the followed rider's body casts in the race: its depth shader too) */
+      // three's shared shadow material only picks a new shader when the caster before it differs (skinned or not), so with every body casting only the
+      // first one's kind (its picture, its sides) was built: one shadow pass per kind of body, that rider alone casting, in full look as in the race
+      const seenB = new Set(); for (const [m] of keep) { if (m.setLite) m.setLite(false); m.setFar(false); }
+      for (const [m] of keep) { const bodies = []; m.sc.traverse((o) => { if (o.isSkinnedMesh) bodies.push(o); }); const kb = bodies.map((o) => (Array.isArray(o.material) ? o.material : [o.material]).map((x) => x && `${x.side}${x.map ? 'm' : ''}${x.alphaTest > 0 ? 'a' : ''}`).join()).join('|');
+        if (!bodies.length || seenB.has(kb)) continue; seenB.add(kb);
+        for (const [m2] of keep) m2.sc.traverse((o) => { if (o.isMesh) o.castShadow = m2 === m && !!o.isSkinnedMesh; });
+        E.renderer.shadowMap.needsUpdate = true; E.POSTFX.draw(E.scene, E.camera, E.focus); }
+    } catch (e) { console.warn('warm riders', e); }
+    finally { for (const q of keepV) q.visible = false; for (const [m, vis, lite, far] of keep) { m.root.visible = vis; if (m.setLite) m.setLite(lite); m.setFar(far); m.sc.traverse((o) => { if (o.isMesh && o.userData.fc0 != null) { o.frustumCulled = o.userData.fc0; o.castShadow = o.userData.cs0; delete o.userData.fc0; delete o.userData.cs0; } }); } } }
+  if (PH.phase === 'grid' && L.length) { try { E.renderer.shadowMap.needsUpdate = true; E.POSTFX.draw(E.scene, E.camera, E.focus); } catch (e) { /* the next frame draws it */ } }   /* (the last picture drawn is the real one: no warm-up frame reaches the screen) */
+  warmOK = true; reportModels();
+}
 function regrid() { let i = 0; for (const r of [...R.values()].sort((a, b) => a.idx - b.idx)) { r.grid = i++; r.homeI = r.grid % 4; r.st.slot = SLOTS[r.homeI]; r.st.li = r.homeI; r.st.keepSlot = true; } }   /* (each rider's own lane for the race) */
 const gridOff = (r) => -2.8 * Math.floor((r.grid || 0) / 4);
 
@@ -120,6 +159,9 @@ function netState(id, f) {
   // hold (fz: the big drop's freeze) stands still. ct: where his one-shot clip was (the trick, the fall), so the board plays the same moment of
   // it in between the states too; roll: a fall's tilt, so the bike lies down and comes back up smoothly
   const ts = X.cl(f.ts ?? 1, 0.01, 1), stop = !!f.fz || (f.fin && (f.vv || 0) < 0.3);
+  // (2026-12-07, Michal: "not entirely dependent on the school's wifi") how fast this rider has been going over the last few seconds (the guess
+  // for a long silence: the phone rides on without the Wi-Fi), and when the phone itself put him back (a fall's restart: the one real step back)
+  { const p = B[B.length - 1]; if (p && T > p.T) { const dts = (T - p.T) / 1000, vi = (f.s - p.s) / dts; if (f.s < p.s - 4) r.backT = arr; else if (vi >= 0 && vi <= VMAX) r.vAvg = r.vAvg == null ? vi : r.vAvg + (vi - r.vAvg) * (1 - Math.exp(-dts / 6)); r.vAvgN = (r.vAvgN || 0) + 1; } }
   B.push({ T, s: f.s, v: stop ? 0 : (f.vv || 0) * ts, y: f.y ?? 0, vy: stop ? 0 : (f.vy || 0) * ts, g: 9.8 * ts * ts, f, ct: typeof f.ct === 'number' && X.ONCE.has(f.clip) ? f.ct : null, roll: f.crash && typeof f.roll === 'number' ? f.roll : null }); while (B.length > 3 && B[1].T < arr - 4000) B.shift();
   // how far apart the states come and how late (past the quickest trip seen): the board's delay for this rider follows them
   if (r.lastT != null) { const gap = X.cl(T - r.lastT, 0, 2000); r.gapE = r.gapE == null ? gap : r.gapE + (gap - r.gapE) * 0.08; } r.lastT = T;
@@ -134,8 +176,10 @@ function netState(id, f) {
 // late states then show the guess was off, the difference melts away over about 0.3 s (a correction speed that itself changes gently) instead of a jump, and the rider never moves backwards.
 // the speed along the trail at state j, from the positions round it (the phone's own speed figure is not always how fast its place on the trail
 // moves: the rollers, the trick's end); never negative, never more than 3x the slower side (a curve that cannot overshoot: Fritsch-Carlson)
-function tanAt(B, j) {
-  const p = B[j - 1], c = B[j], n = B[j + 1], dP = p ? (c.s - p.s) / Math.max(0.001, (c.T - p.T) / 1000) : null, dN = n ? (n.s - c.s) / Math.max(0.001, (n.T - c.T) / 1000) : null;
+const VMAX = 30;   /* (2026-12-07, Michal: "the players are jumping ... bugging": two states a millisecond apart (the phone's first word at GO) made a speed of hundreds of m/s: the rider shot 50 m down the start and snapped back. No bike goes faster than this) */
+function tanAt(B, j) { const v = tanAt0(B, j); return Math.min(VMAX, v); }
+function tanAt0(B, j) {
+  const p = B[j - 1], c = B[j], n = B[j + 1], dP = p && c.T - p.T >= 40 ? (c.s - p.s) / ((c.T - p.T) / 1000) : null, dN = n && n.T - c.T >= 40 ? (n.s - c.s) / ((n.T - c.T) / 1000) : null;
   if (c.v === 0 && !n) return 0;   /* (the newest state says it stopped: a question) */
   if (dP == null && dN == null) return c.v; if (dP == null) return Math.max(0, dN); if (dN == null) return dP < -1 ? c.v : Math.max(0, dP);
   if (dP <= 0 || dN <= 0) return 0; return Math.min((dP + dN) / 2, 3 * Math.min(dP, dN));
@@ -151,7 +195,7 @@ function sample(r, T) {
     const h = (b.T - a.T) / 1000, u = (T - a.T) / (b.T - a.T), u2 = u * u, u3 = u2 * u, H = (p0, v0, p1, v1) => (2 * u3 - 3 * u2 + 1) * p0 + (u3 - 2 * u2 + u) * h * v0 + (3 * u2 - 2 * u3) * p1 + (u3 - u2) * h * v1,
       D = (p0, v0, p1, v1) => ((6 * u2 - 6 * u) * p0 + (3 * u2 - 4 * u + 1) * h * v0 + (6 * u - 6 * u2) * p1 + (3 * u2 - 2 * u) * h * v1) / h;
     const ma = tanAt(B, i), mb = tanAt(B, i + 1);
-    o.s = X.cl(H(a.s, ma, b.s, mb), Math.min(a.s, b.s), Math.max(a.s, b.s)); o.v = Math.max(0, D(a.s, ma, b.s, mb)); o.kick = Math.abs(b.v - a.v) / h > 12;   /* (tests: the phone itself changed speed hard here: a question's stop, an answer's boost, a slow-motion trick) */
+    o.s = X.cl(H(a.s, ma, b.s, mb), Math.min(a.s, b.s), Math.max(a.s, b.s)); o.v = X.cl(D(a.s, ma, b.s, mb), 0, VMAX); o.kick = Math.abs(b.v - a.v) / h > 12;   /* (tests: the phone itself changed speed hard here: a question's stop, an answer's boost, a slow-motion trick) */
     if (a.f.air && b.f.air) { o.y = H(a.y, a.vy, b.y, b.vy); o.vy = D(a.y, a.vy, b.y, b.vy); }
     else if (a.f.air) { const dt = (T - a.T) / 1000; o.y = a.y + a.vy * dt - 0.5 * a.g * dt * dt; o.vy = a.vy - a.g * dt; }
     else if (b.f.air && r.st) {   /* (2026-12-06 night) a takeoff between two states: the phone flew off the lip a few metres before its next state said so; the
@@ -164,6 +208,18 @@ function sample(r, T) {
     return o;
   }
   const dt = Math.min(1.5, (T - a.T) / 1000), pv = tanAt(B, i); o.s = a.s + pv * dt; o.v = pv; o.pred = dt;
+  // (2026-12-07, Michal: "not entirely dependent on the school's wifi") a long silence (the phone's Wi-Fi, or the teacher's): no more holding at
+  // 1.5 s (the rider rocked to and fro there, then jumped 100 m when the states came back). The phone rides on without the Wi-Fi, so the board does
+  // too: from the last pace towards the class's pace now (the riders still heard; or his own of the last seconds when nobody is), a step at a time
+  // (so a changing pace never moves the guess back), a little under it (catching up later looks better than waiting), for up to 60 s, then
+  // slowing to a stop; a held state (the big drop's wait) holds 4 s first. Never past the finish (only the phone says he finished)
+  const dAll = (T - a.T) / 1000;
+  if (dAll > 1.5 && !a.f.fin) {
+    if (r.gA !== a.T || r.gT == null || T < r.gT) { r.gA = a.T; r.gT = a.T + 1500; r.gS = a.s + pv * 1.5; r.gV = pv; }
+    const dg = (T - r.gT) / 1000;
+    if (dg > 0) { const hold = a.v === 0 && a.f.fz && dAll < 4, vt = hold || dAll > 60 ? 0 : 0.9 * X.cl(PH.vMedS != null && r.vAvg != null && r.vAvgN > 40 ? (PH.vMedS + r.vAvg) / 2 : PH.vMedS ?? r.vAvg ?? pv, 0, VMAX);   /* (half the class's pace, half his own once he has ridden a while: a slower rider stays slower) */
+      r.gV += (vt - r.gV) * (1 - Math.exp(-dg / (dAll > 60 ? 2.5 : 1.2))); r.gS += r.gV * dg; r.gT = T; }
+    const sMax = Math.max(a.s, X.FIN - 1); o.s = Math.min(r.gS, sMax); o.v = o.s >= sMax ? 0 : r.gV; o.pred = dAll; }
   if (a.f.air) { o.y = a.y + a.vy * dt - 0.5 * a.g * dt * dt; o.vy = a.vy - a.g * dt; }
   return o;
 }
@@ -175,8 +231,9 @@ function riderTick(r, rdt, t) {
     r.dlyC = r.dlyC == null ? want : r.dlyC + X.cl(want - r.dlyC, -80 * rdt, 160 * rdt);   /* (the delay changes slowly: the board's clock for this rider runs at most 8% fast or 16% slow) */
     const k = sample(r, t - r.dlyC); f = k.f;
     const raw = k.s + gridOff(r) * (1 - X.sstep(-14, 8, k.s));
-    if (r.resync || !r.smOn || Math.abs(raw - st.s) > 40 || raw < st.s - 8) { st.s = raw; r.cv = 0; r.resync = false; r.smOn = true; r.snapF = true; if (shot && shot.id === r.id && PH.phase === 'race') shot = null; }   /* (far off: a reconnect, the tab coming back, a restart before the jump: placed there, the camera cuts away) */
-    else { const capV = 2 + 0.5 * k.v, cvT = X.cl((raw - st.s) / 0.3, -capV, capV); r.cv = (r.cv || 0) + X.cl(cvT - (r.cv || 0), -20 * rdt, 20 * rdt); st.s += Math.max(0, k.v + r.cv) * rdt; }   /* (the board's own speed: the rider's, plus a correction that closes the gap to the curve in ~0.3 s, at most 2 m/s + half the speed, itself changing gently) */
+    const gapS = raw - st.s, backOK = r.backT && now() - r.backT < 4000;
+    if (r.resync || !r.smOn || gapS > 220 || gapS < -150 || (gapS < -8 && backOK)) { st.s = raw; r.cv = 0; r.resync = false; r.smOn = true; r.snapF = true; if (shot && shot.id === r.id && PH.phase === 'race') shot = null; }   /* (far off: a reconnect, the tab coming back, a restart before the jump: placed there, the camera cuts away) */
+    else { const far = gapS > 6, capV = far ? Math.min(28, 2 + 0.5 * k.v + (gapS - 6) / 2.5) : 2 + 0.5 * k.v, capN = gapS < -3 ? 0.65 * k.v + 2 : capV, cvT = X.cl(gapS / (far ? 1.2 : 0.3), -capN, capV); r.cv = (r.cv || 0) + X.cl(cvT - (r.cv || 0), -20 * rdt, 20 * rdt); st.s += X.cl(k.v + r.cv, 0, far ? VMAX + 30 : VMAX + 4) * rdt; }   /* (2026-12-07: a rider far behind his states (the Wi-Fi came back) catches up riding fast for a few seconds, no jump; one ahead of them eases off to a third of his speed, never rolls back; only a jump of 220 m, or a real restart from the phone, places him) */   /* (the board's own speed: the rider's, plus a correction that closes the gap to the curve in ~0.3 s, at most 2 m/s + half the speed, itself changing gently) */
     st.v = k.v; st.lane = f.lane ?? 1; r.pred = k.pred || 0; if (k.kick) r.kickT = t;
     // the jump question's slow-motion trick (jq) is in the timeline too: its states carry the slow speeds, so the flight goes on slowly
     if (f.air || k.air) { if (!st.air) { st.air = true; st.y = st.yd != null && Math.abs(st.yd - k.y) < 3 ? st.yd : k.y; r.airT = t; } st.y += (k.y - st.y) * (1 - Math.exp(-(t - (r.airT || 0) < 500 ? 8 : 25) * rdt)); st.vy = k.vy; }   /* (from where the rider was drawn, easing into the phone's flight) */
@@ -231,7 +288,7 @@ function passing(list, rdt) {
     }
     // the lane across the trail: quick and crisp, no drift
     const want = SLOTS[st.li]; st.slot = st.slot == null ? want : st.slot + (want - st.slot) * (1 - Math.exp(-14 * rdt)); if (Math.abs(want - st.slot) < 0.004) st.slot = want;
-    st.off = 0;
+    r.offT = 0;
   }
   // never through: anyone just ahead and touching across the trail (in my lane, or where I am right now) = wait behind. Front to back, and again
   // until nothing moves (2026-12-06: in one pass, two riders waiting behind the same rider were both put on the same spot, inside each other)
@@ -239,9 +296,18 @@ function passing(list, rdt) {
     let moved = false; const ord = [...list].sort((a, b) => b.st.s - a.st.s || (a.idx ?? 0) - (b.idx ?? 0));
     for (let i = 1; i < ord.length; i++) { const st = ord[i].st;
       for (let j = 0; j < i; j++) { const o = ord[j]; if (o.onPodium) continue; const d = o.st.s - st.s;
-        if (d >= 0 && d < LANE_GAP * 0.85 - 1e-6 && (near(st, st.li, o.st, o.st.li ?? 0, st.s) || Math.abs(M.dFor(st, st.s) - M.dFor(o.st, o.st.s)) < BODY_W)) { st.s = o.st.s - LANE_GAP * 0.85; moved = true; ord[i].clampF = true; } } }
+        if (d >= 0 && d < LANE_GAP * 0.85 - 1e-6 && (near(st, st.li, o.st, o.st.li ?? 0, st.s) || Math.abs(M.dFor(st, st.s) - M.dFor(o.st, o.st.s)) < BODY_W)) {
+          // (2026-12-07, Michal: "the players are ... bugging in the lanes": this used to put him straight back behind the rider ahead, up to 3 m in one
+          // frame. Now he is held where he was drawn last frame (at most 2 m/s back, as if braking hard): never a step back)
+          const floor = ord[i].snapF || ord[i].s0 == null ? -1e9 : ord[i].s0, ns = Math.max(o.st.s - LANE_GAP * 0.85, floor);   /* (held back at most to where he was drawn last frame: never a step backwards) */
+          if (ns < st.s - 1e-6) { st.s = ns; moved = true; ord[i].clampF = true; } } } }
     if (!moved) break;
   }
+  // whoever is still touching another (held, or two fork paths meeting) leans out sideways a little, smoothly, instead of riding inside him
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i], b = list[j]; if (Math.abs(a.st.s - b.st.s) > LANE_GAP * 0.85) continue;
+    const da = M.dFor({ ...a.st, off: 0 }, a.st.s), db = M.dFor({ ...b.st, off: 0 }, b.st.s), gap = Math.abs(da - db); if (gap >= BODY_W) continue;
+    const push = (BODY_W - gap) / 2, sg = da < db || (da === db && (a.idx ?? 0) < (b.idx ?? 0)) ? -1 : 1, w = 1 - Math.abs(a.st.s - b.st.s) / (LANE_GAP * 0.85); a.offT += sg * push * w; b.offT -= sg * push * w; }
+  for (const r of list) { const st = r.st, tgt = X.cl(r.offT || 0, -0.7, 0.7); st.off = (st.off || 0) + (tgt - (st.off || 0)) * (1 - Math.exp(-6 * rdt)); if (Math.abs(st.off) < 0.002 && !tgt) st.off = 0; }
 }
 
 // ---------- the race ----------
@@ -282,7 +348,8 @@ function update(e, dt, rdt) {
   if (PH.frameT && t - PH.frameT > 1000) { for (const r of R.values()) r.resync = true; shot = null; }   // (back from a hidden tab: a camera cut, everyone where their phone is)
   PH.frameT = t;
   if (fake) fake.tick(rdt);
-  for (const r of list) if (!r.onPodium) riderTick(r, rdt, t);
+  { const vs = list.filter((r) => r.st && !r.fin && r.at && t - r.at < 2500 && PH.phase === 'race').map((r) => r.st.v || 0).sort((a, b) => a - b); PH.vMed = vs.length ? vs[vs.length >> 1] : null; PH.vMedS = PH.vMed == null ? null : PH.vMedS == null ? PH.vMed : PH.vMedS + (PH.vMed - PH.vMedS) * (1 - Math.exp(-rdt / 3)); }   /* (the class's pace now: the guess for a rider whose phone went quiet) */
+  for (const r of list) { r.s0 = r.st.s; if (!r.onPodium) riderTick(r, rdt, t); }   /* (s0: where he was drawn last frame: the "never through" rule below may hold him there, never pull him back) */
   passing(list.filter((r) => !r.onPodium && !r.gone), rdt);
   for (const r of list) if (!r.onPodium) M.placeRacer({ st: r.st, R: r.R, friend: true, spinV: PH.phase === 'race' ? r.wv || 0 : 0, dt: rdt });
   smoothTick(list.filter((r) => !r.onPodium), rdt);

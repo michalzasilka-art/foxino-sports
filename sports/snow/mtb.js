@@ -1274,7 +1274,7 @@ export default {
     S.warmK = S.lodK;
   },
   // the teacher's whiteboard (?cast=1): the broadcast (mtbcast.js) takes over the riders, the camera and the screen
-  async cast(E) { const m = await import('./mtbcast.js?v=12'); S.cast = m.default; await S.cast.start(E, S.castX); },
+  async cast(E) { const m = await import('./mtbcast.js?v=13'); S.cast = m.default; await S.cast.start(E, S.castX); },
   async run(E) {
     this.reset(E); S.phase = 'start'; E.snapCam();
     if (CLS) { try { window.parent.postMessage({ cls: 'ready' }, '*'); } catch (e) {} await E.until(() => S.clsGo); }   /* (the class race: every phone starts when the teacher presses START) */
@@ -1602,7 +1602,7 @@ export default {
     const h0 = this.headFor(st, st.s - 1), h1 = this.headFor(st, st.s + 1); let dh = h1 - h0; if (dh > Math.PI) dh -= 2 * Math.PI; if (dh < -Math.PI) dh += 2 * Math.PI;
     const lean = st.roll != null ? st.roll : st.air ? 0 : -cl(Math.atan(st.v * st.v * dh / 2 / 9.8), -0.42, 0.42); st.lean = (st.lean || 0) + (lean - (st.lean || 0)) * 0.15;   /* (roll: a phone's fall, the bike on its side) */
     let py = st.air ? st.y : Math.max((yf + yb) / 2, this.rideYFor(st, st.s)); const pdt = rc.dt || 1 / 60;
-    if (st.yd != null && Math.abs(st.yd - py) < 3) { if (!st.air) py = Math.max(py, st.yd + (st.vyd || 0) * pdt - 9.8 * pdt * pdt); st.vyd = (py - st.yd) / pdt; } else st.vyd = 0;
+    if (st.yd != null && Math.abs(st.yd - py) < 3) { if (!st.air) { const fall = st.yd + (st.vyd || 0) * pdt - 9.8 * pdt * pdt; if (st.fallG || st.yd + (st.vyd || 0) * pdt - py > 0.12) { st.fallG = fall > py + 0.001; py = Math.max(py, fall); } } else st.fallG = false; st.vyd = (py - st.yd) / pdt; } else { st.vyd = 0; st.fallG = false; }   /* (2026-12-07, Michal: "the players are jumping on the straight": the fall with gravity was on everywhere, so every roller's crest threw the rider a few cm into the air and he landed in its dip with a jolt. Now only where the ground really drops away in one frame (more than 12 cm: a kicker's end, a deck's edge); on the rollers he follows the ground) */
     st.yd = py;   /* (2026-12-06 night: where the ground falls away (a kicker's end, a deck's edge, a landing a frame early) the rider falls onto it with gravity, never a one-frame snap) */
     R2.root.position.set(w.x, py, w.z);   /* (never under the ground beneath the rider: the front wheel off a kicker's end no longer pulled the rider down before the takeoff) */ R2.root.rotation.set(-pitch, yaw, st.lean + (st.wob > 0 ? 0.14 * Math.sin(S.uT.value * 12) * Math.min(1, st.wob) : 0), 'YXZ'); R2.spin(rc.spinV != null ? rc.spinV : rc.friend ? st.v * 0.9 : (S.asking ? 0 : st.v), rc.dt || 1 / 60); R2.steer(cl(dh / 2 * R2.wb * 2.2, -0.17, 0.17));
   },

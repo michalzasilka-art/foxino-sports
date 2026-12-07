@@ -725,7 +725,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 139, skijump: 18, sled: 3, biathlon: 3, paddling: 46, mtb: 43 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 139, skijump: 18, sled: 3, biathlon: 3, paddling: 46, mtb: 44 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};
@@ -750,7 +750,12 @@ $('muteBtn').classList.toggle('muted', isMuted());
   // GPU; then render the whole starting scene once hidden") every sport: /sports/perf.js waits for the last download, uploads every texture and draws
   // the whole scene once with nothing hidden or culled (all shaders compiled: for the post pass and, on phones, also for the quality governor's lowest
   // level: plain screen, no shadows), then the sport's own settling (MOD.warm), and only then the loading screen fades
-  try { await warmAll(renderer, scene, camera, { text: (t) => bar(100, t), states: postStates(renderer, POSTFX.GFX, () => POSTFX.target()), draw: () => POSTFX.draw(scene, camera, E.focus) }); } catch (e) { console.warn('warm', e); }
+  // (2026-12-07, Michal: "the start is rendering in every shot and is really laggy") the class whiteboard (CAST, a PC) also builds the shaders of the
+  // governor's lower levels (1: no post effects, 0: plain screen, no shadows): when a slow classroom PC stepped down right after START, every
+  // material in the scene was rebuilt at once (seconds frozen, then each step back up and down again)
+  const wStates = postStates(renderer, POSTFX.GFX, () => POSTFX.target());
+  if (CAST && !POSTFX.GFX.forced) { const G = POSTFX.GFX; for (const lvl of [1, 0]) if (lvl < G.level && !(lvl === 0 && wStates.length > 1)) wStates.push((run) => { const l = G.level, t = G.t, sh = renderer.shadowMap.enabled, rt = renderer.getRenderTarget(); G.level = lvl; G.t = 0; renderer.shadowMap.enabled = lvl > 0; try { renderer.setRenderTarget(lvl > 0 ? POSTFX.target() : null); run(); } finally { G.level = l; G.t = t; renderer.shadowMap.enabled = sh; renderer.setRenderTarget(rt); } }); }
+  try { await warmAll(renderer, scene, camera, { text: (t) => bar(100, t), states: wStates, draw: () => POSTFX.draw(scene, camera, E.focus) }); } catch (e) { console.warn('warm', e); }
   if (MOD.warm) { try { await MOD.warm(E); } catch (e) { console.warn('warm', e); } }
   bar(100, 'Ready!'); $('loading').classList.add('gone');
   renderStart(); if (!CAST && !Q.has('cls')) mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '' });

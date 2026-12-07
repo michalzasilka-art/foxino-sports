@@ -75,3 +75,7 @@ body.phone h1 { font-size: clamp(30px, 9vw, 44px); }
 #game.off { opacity: 0; pointer-events: none; z-index: -2; }
 @media (max-width: 760px) { .lobbyGrid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .big, .chip { animation: none; } }
+
+/* (2026-12-07) a phone still loading its race: dimmed, with a little "loading" under the name; START waits for it */
+.chip.loading { opacity: .55; }
+.chip.loading span::after { content: ' · loading'; font-size: .8em; opacity: .8; }
