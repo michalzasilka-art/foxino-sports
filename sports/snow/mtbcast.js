@@ -20,6 +20,7 @@ const COLS = ['#ffcf3a', '#ff6b8b', '#53d3ff', '#7ee06a', '#c38bff', '#ff9b3d', 
 const SLOTS = [-1.65, -0.55, 0.55, 1.65], MAXFULL = 4, MARK = 4;
 const HEADS = { fox: 'head-fox', rob: 'head-rob', bear: 'head-bear', hare: 'head-hare', cat: 'head-cat', raccoon: 'head-raccoon', otter: 'head-otter', panda: 'head-panda' };
 const BMAP_W = 300, BMAP_H = 84, BMAP_K = 1.05;   // (the board's map window: about 285 m of trail across)
+const START_HOLD = 10000;   /* (ms after GO with no camera cut) */
 const KINDS = ['CHASE CAM', 'TRACKSIDE CAM', 'FRONT CAM', 'HELI CAM', 'ONBOARD CAM'];
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const now = () => performance.now();
@@ -400,7 +401,10 @@ function hotScore(r, t, cur) {
   return sc;
 }
 function director(t, rdt) {
-  if (PH.phase === 'grid' || PH.phase === 'count') return gridCam();
+  if (PH.phase === 'grid' || PH.phase === 'count') { PH.camS = null; return gridCam(); }
+  // (2026-12-07, Michal: "from the start dont change the view for 10 first seconds so its stable for start") no cuts for the first 10 s after GO:
+  // the grid camera just carries on, gliding back down the trail in front of the pack (never a cut, never a new shot to build)
+  if (PH.phase === 'race' && t - PH.goW < START_HOLD && !shot) return gridCam(rdt, (t - PH.goW) / 1000);
   if (PH.phase === 'podium' || PH.phase === 'results') return podiumCam();
   const cur = shot && R.get(shot.id);
   if (shot) { shot.t += rdt; if (shot.t > 1.5) FULLMEM[shot.kind] = PH.full; }
@@ -411,7 +415,7 @@ function director(t, rdt) {
   const inTrick = !!(cur && cur.net && !cur.gone && (cur.net.jq || (shot && shot.kind === 'SLOW-MO CAM' && (cur.st.air || cur.net.crash || t - (shot.downT || t) < 1400))));
   if (inTrick) { need = false; shot.T = Math.max(shot.T, shot.t + 0.5); if (!cur.st.air && !shot.downT) shot.downT = t; }
   let best = null, bs = -1e9; for (const r of R.values()) { const s = hotScore(r, t, cur); if (s > bs) { bs = s; best = r; } }
-  if (!need && !inTrick && best && best !== cur && bs > 7 && shot.t > 1.6 && !shot.ev) need = true;
+  if (!need && !inTrick && best && best !== cur && bs > 7 && shot.t > (t - PH.goW < START_HOLD + 8000 ? 4 : 1.6) && !shot.ev) need = true;   /* (no quick cuts straight after the start) */
   if (need && best) cutTo(best, t);
   const c2 = shot && R.get(shot.id);
   // (2026-12-06 night, Michal: "when a user has a streak and he's going for a jump ... he's in smooth slow motion ... make it that we know what kind
@@ -442,7 +446,7 @@ function cutTo(r, t) {
   else if (ev && ev.k === 'bad') kind = Math.random() < 0.5 ? 'CHASE CAM' : 'ONBOARD CAM';
   else { const pool = KINDS.filter((k) => k !== lastKind); kind = pool[Math.floor(Math.random() * pool.length)]; }
   if (kind === 'TRACKSIDE CAM' && (X.forkAt(st.s + 6) >= 0 || X.forkAt(st.s + 24 + st.v * 0.8) >= 0)) kind = 'CHASE CAM';   /* (no fixed camera inside a fork: the ridges and the rock tunnel stand in its way) */
-  if (PH.phase === 'race' && t - PH.goW < 6000) kind = 'HELI CAM';
+  if (PH.phase === 'race' && t - PH.goW < START_HOLD + 1000) kind = 'HELI CAM';   /* (the first shot after the start: wide) */
   // the fixed trackside camera stood wherever the rider was heading, sometimes inside a tree's crown: now the spot (either side, a few metres up or
   // down the trail, nearer or further out) with the most room from the trees round it; with no room anywhere, the chase camera instead
   let TS = null; if (kind === 'TRACKSIDE CAM') { const T = S.treeXY || [], w0 = { x: 0, z: 0 }, sA = st.s + 20 + st.v * 0.8, sd0 = Math.random() < 0.5 ? -1 : 1;
@@ -503,10 +507,21 @@ function shotCam(rdt, first = false) {
   if (first) M.lod(E, pos);
   E.cam(pos, look, k, fov); E.focusAt = P; E.focus = P.distanceTo(E.camera.position);
 }
-function gridCam() {
-  const C0 = { x: 0, z: 0 }, s = -14, d = X.at(X.A_.DT, s); X.wpos(s, d, C0); const yaw = M.headAt(s), fw = V.set(Math.sin(yaw), 0, Math.cos(yaw)), side = V2.set(fw.z, 0, -fw.x), sw = Math.sin(S.uT.value * 0.25) * 1.6;
-  const rows = Math.ceil(R.size / 4), base = new THREE.Vector3(C0.x, X.lineY(s, d), C0.z), pos = base.clone().addScaledVector(fw, 6.5 + rows * 0.9).addScaledVector(side, sw).add(V3.set(0, 2.4 + rows * 0.55, 0)), look = base.clone().addScaledVector(fw, -1.4 * rows).add(V3.set(0, 0.6, 0));   /* (higher and further back the more rows there are: the whole grid in the shot) */
-  E.cam(pos, look, 3, 54); E.focusAt = base; E.focus = 7;
+function gridCam(rdt = 0, u = -1) {
+  const rows = Math.ceil(R.size / 4), sw = Math.sin(S.uT.value * 0.25) * 1.6;
+  let pos, look, base;
+  if (u < 0) {
+    const s = -14, C0 = { x: 0, z: 0 }, d = X.at(X.A_.DT, s); X.wpos(s, d, C0); const yaw = M.headAt(s), fw = V.set(Math.sin(yaw), 0, Math.cos(yaw)), side = V2.set(fw.z, 0, -fw.x);
+    base = new THREE.Vector3(C0.x, X.lineY(s, d), C0.z); pos = base.clone().addScaledVector(fw, 6.5 + rows * 0.9).addScaledVector(side, sw).add(V3.set(0, 2.4 + rows * 0.55, 0)); look = base.clone().addScaledVector(fw, -1.4 * rows).add(V3.set(0, 0.6, 0));   /* (higher and further back the more rows there are: the whole grid in the shot) */
+  } else {
+    // (the start: the same camera backs away down the trail in front of the leader, the pack riding at it; it rises and backs off a little more
+    // as they spread out. Its spot follows the leader, only ever forwards, so no rider ever rides through it)
+    let lead = -14; for (const r of R.values()) if (r.R && !r.gone) lead = Math.max(lead, r.st.s);
+    const s = PH.camS = Math.max(PH.camS ?? -14, lead), k = Math.min(1, u / 4), w = { x: 0, z: 0 }, at = (q, h) => { const d = X.at(X.A_.DT, q); X.wpos(q, d, w); return new THREE.Vector3(w.x, X.lineY(q, d) + h, w.z); };
+    base = at(s, 0); const sP = s + 6.5 + rows * 0.9 + 9 * k; pos = at(sP, 2.4 + rows * 0.55 + 2.6 * k); look = at(s - 1.4 * rows - 5 * k, 0.6);
+    const yaw = M.headAt(sP); pos.add(V3.set(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(sw)); treePull(pos, look); losUp(pos, look); S.s = s;
+  }
+  E.cam(pos, look, 3, 54); E.focusAt = base; E.focus = u >= 0 ? pos.distanceTo(base) : 7;
   if (ui.cam.textContent !== 'GRID CAM') { ui.cam.textContent = 'GRID CAM'; setLower(null, ''); }
 }
 function podiumCam() { if (S.pod && S.pod.on) S.pod.camera(E); if (ui.cam.textContent !== 'PODIUM CAM') ui.cam.textContent = 'PODIUM CAM'; }
