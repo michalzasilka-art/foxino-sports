@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foxino Tennis · Class courts · Fugio</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<!-- (2026-12-07, Michal: "16 players … screen divided into 4 … vertical lanes, and each lane will have 2v2 game") the class tennis board:
+     the teacher's page shows this in its frame; up to 4 courts side by side, one vertical lane each, doubles with robots filling the gaps -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1440; font-family: 'Lilita One', sans-serif; color: #fff; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #ui { position: fixed; inset: 0; pointer-events: none; }
+  #load { position: fixed; inset: 0; display: grid; place-items: center; background: linear-gradient(180deg, #2f6fd6, #1b1440); font-size: 34px; letter-spacing: 1px; transition: opacity .5s; z-index: 5; }
+  #load.gone { opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="ui"></div>
+<div id="load">FOXINO TENNIS · setting up the courts…</div>
+<script type="module" src="tncast.js?v=1"></script>
+</body>
+</html>

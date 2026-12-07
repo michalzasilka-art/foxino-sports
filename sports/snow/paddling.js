@@ -7,6 +7,7 @@
 // P1 (this file now): the boats, the crews, the course and the race with a placeholder rule (steady consistency). P2: the questions, the timing
 // bar (green = the middle 50 % of the answer time) and the rival AI. P3+: polish.
 import { askRhythm, trickCardAfter as trickCard, signPlace, fxRoot } from './askfx.js?v=10';
+import { showHowTo, CD_T } from './pdhow.js?v=1';   // (class: the animated how-to at the start)
 import { skinInstall, RIVER, setSnowText, PAL, uiReady } from './hpui.js?v=4';   // (2026-11-30, Michal: "for the paddling do it in different style like river alaskan look salmon": the river text and score skin)
 // the river skin's extra parts: the rhythm bar in a cedar frame, the results card on a river-cream board
 const RIVER_CSS = `
@@ -20,7 +21,7 @@ body.rvui .pdRes h3{line-height:0;margin-bottom:10px} body.rvui .pdRes h3 canvas
 body.rvui .pdRes li{background:rgba(42,155,176,.14)} body.rvui .pdRes li.me{background:#ffe3d0;box-shadow:0 0 0 3px #f36a45} body.rvui .pdRes li b{color:#1d7f95} body.rvui .pdRes li em{color:#2c5a66}
 body.rvui .pdRes .st big{color:#ffb020;-webkit-text-stroke:1.5px #10313d}`;
 import { isMuted } from '/penalty/sound.js';
-import { paddlingPodium, holdPodium } from './podium-paddling.js?v=1';   // (2026-12-02: the 3D podium on a pontoon at the end of the race)
+import { paddlingPodium, holdPodium } from './podium-paddling.js?v=2';   // (2026-12-02: the 3D podium on a pontoon at the end of the race)
 import { tripoLoad, tripoField, tripoTick, tripoReset, wordPlane, pineImpostor, freeBakes, lodTrees } from './tripodress.js?v=3';   // (2026-12-01: the Tripo lake dressing)
 const L = 300, LANE = 7, NB = 5;   // (the race length in metres, the lane width, the boats)
 // (P2) ten questions, one every 27 m; each has a 6-second rhythm bar, green from 1.5 s to 4.5 s. How an answer moves the crew's consistency:
@@ -44,6 +45,27 @@ const ROWS = [2.3, 0.6, -1.1];   // (the paddlers' rows along the boat, front to
 const S = { boats: [], a: null, phase: 'menu', time: 0, done: 0, place: 0, pc: C0, streak: 0, inR: 0, rock: 0, uT: { value: 0 }, uB: { value: null }, uBW: { value: new Float32Array(120) }, uP: { value: null }, shot: 'chase', shotT: 0, crowd: null, crowdN: 0, paddle: null, me: null };
 if (/[?&]pdtest=1/.test(location.search)) window.PD = S;   // (tests)
 export const _S = S;
+// (2026-12-07, Michal: "paddling: divide into 4 groups and full screen of all 4 boats. Every group will have their own boat. They will need to
+// click into the time ... The average will be what we want.") CLASS GAMES: the class is split into up to 4 crews by the teacher's whiteboard
+// (pdcast.js, ?cast=1), which also runs the race. ?cls=1 = a student's phone: their crew's boat, moved by the board; each answer's timing moves the
+// student's OWN rhythm (as alone), and the boat's rhythm is the average of its crew's.
+const QPD = new URLSearchParams(location.search), CLS = QPD.get('cls') === '1' && window.parent !== window, CAST = QPD.get('cast') === '1', PID = QPD.get('pid') || '';
+const CTEAMS = ['fox', 'bear', 'rob', 'hare'], CNAME = { fox: 'FOX CREW', bear: 'BEAR CREW', rob: 'ROB-OTS', hare: 'HARE FORCE' };
+const CL = { on: CLS || CAST, team: null, n: 4, names: [], go: false, b: null, at: 0 };
+const clsPost = (m) => { try { window.parent.postMessage(m, '*'); } catch (e) { /* no parent */ } };
+if (CLS) addEventListener('message', (e) => { if (e.source !== window.parent) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cls) return;
+  if (m.cls === 'go') CL.go = true;
+  else if (m.cls === 'msg' && m.m) { const q = m.m;
+    if (q.t === 'teams' && q.T && q.T[PID] != null) clsTeam(q.T[PID] | 0, q.n || 4, q.names || []);
+    else if (q.t === 'b' && Array.isArray(q.z)) { CL.b = q; CL.at = performance.now(); } } });
+// this phone's crew (from the board, before GO and again at GO): its boat becomes "mine"; boats past the class's crews stay off the lake
+function clsTeam(k, n, names) { CL.team = k; CL.n = n; CL.all = names; CL.names = names[k] || []; if (!S.boats.length) return; S.me = S.boats[k] || S.boats[0]; S.boats.forEach((B, i) => { B.g.visible = i < n; }); }
+// a boat on the phone follows the board's (its last word, carried on by its speed for up to a second)
+function clsBoat(E, B, rdt) {
+  const i = S.boats.indexOf(B), q = CL.b, age = Math.min(1, (performance.now() - CL.at) / 1000), f = q.f[i] || 0, tz = (q.z[i] || 0) + (f ? 0 : (q.v[i] || 0) * age);
+  B.z = Math.abs(tz - B.z) > 15 ? tz : E.damp(B.z, tz, 6, rdt); B.v = q.v[i] || 0; B.c = q.c[i] ?? B.c;
+  if (f && !B.fin) { B.fin = true; B.finT = f; B.place = ++S.done; }
+}
 const laneX = (i) => (i - 2) * LANE;
 const hsh = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 // (2026-11-30) the waves: ONE function for the water's surface, the floats on it and the boats riding it (the GLSL and the JS give the same heights)
@@ -148,7 +170,7 @@ function padDress(E, kit) {
   for (const B of S.boats) { const k = TEAMK[B.team], boat = kit['Boat_' + k], crew = kit['Crew_' + k]; if (!boat || !crew) continue;
     for (const o of [...B.g.children]) if (o.isMesh && o.geometry === S.hulls[B.team]) B.g.remove(o);
     for (const P of B.pad) B.g.remove(P.g); B.g.remove(B.dr); B.g.remove(B.flag); for (const o of [...B.g.children]) if (o.isMesh && o.geometry.type === 'CylinderGeometry') B.g.remove(o);   // (the code flag and its pole: the dragon boat has its own tail)
-    const bs = boat.scene.clone(true); B.g.add(bs); const me = B === S.me;
+    const bs = boat.scene.clone(true); B.g.add(bs); const me = B === S.me && !CL.on;
     mat(bs, (m) => { m.castShadow = me && !/_LOD1$/.test(m.name); m.userData.noCast = !m.castShadow; m.receiveShadow = true; });
     if (B.team === 'friend') mat(bs, (m) => { m.material = m.material.clone(); m.material.color.setRGB(1.25, 0.82, 0.55); });   // (the friend's boat: the fox boat in warm orange)
     B.kl0 = bs.getObjectByName('Boat_' + k); B.kl1 = bs.getObjectByName('Boat_' + k + '_LOD1'); const clips = Object.fromEntries(crew.animations.map((c) => [c.name, c])); B.kc = [];
@@ -340,7 +362,7 @@ function makeWater(E) {
   const far = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshStandardMaterial({ color: 0x4a8fbf, roughness: 0.25 })); far.rotation.x = -Math.PI / 2; far.position.set(0, -0.25, L / 2); E.scene.add(far);
 }
 function waterFollow() { if (!S.wfine) return; const z = Math.round(((S.me ? S.me.z : 0) + 20) / 2.5) * 2.5; S.wfine.position.set(0, 0, z); if (S.uP.value) S.uP.value.set(-25.6, 25.6, z - 49.6, z + 49.6);
-  S.boats.forEach((B, i) => { if (i < 5) S.uB.value[i].set(B.x, B.z, B.pz0 ?? 0, B.pz1 ?? 0); }); }
+  S.boats.forEach((B, i) => { if (i < 5) S.uB.value[i].set(B.g.visible ? B.x : 9999, B.z, B.pz0 ?? 0, B.pz1 ?? 0); }); }   // (a boat off the lake (a class with fewer crews) cuts no hole in the water)
 
 // the shores: green hills either side with a sandy edge, trees (round leafy ones and pines), a grandstand of fans by the finish, tents, flags
 function makeShores(E) {
@@ -496,14 +518,14 @@ export default {
     makeWater(E); prog(25, 'Filling the lake…'); makeShores(E); makeLanes(E); makeShoreDetail(E); prog(45, 'Painting the dragons…');
     S.mountOld = await E.addMountains(-240, 0x9db7d6);
     // the boats: Foxino's purple boat in the middle lane; in a party the friend's orange boat beside it; the rival crews in the other lanes
-    const party = /[?&]party=1/.test(location.search), rivals = ['rob', 'bear', 'hare', 'owl'], order = party ? ['bear', 'friend', 'fox', 'rob', 'hare'] : ['bear', 'rob', 'fox', 'hare', 'owl'];
-    S.boats = order.map((team, i) => makeBoat(E, team, i)); S.boats.forEach(hullProfCode); S.me = S.boats[2]; S.friendB = party ? S.boats[1] : null; void rivals;
+    const party = /[?&]party=1/.test(location.search), rivals = ['rob', 'bear', 'hare', 'owl'], order = CL.on ? CTEAMS : party ? ['bear', 'friend', 'fox', 'rob', 'hare'] : ['bear', 'rob', 'fox', 'hare', 'owl'];
+    S.boats = order.map((team, i) => makeBoat(E, team, i)); S.boats.forEach(hullProfCode); S.me = CL.on ? S.boats[0] : S.boats[2];   // (class: four crews' boats, every one fully crewed) S.friendB = party ? S.boats[1] : null; void rivals;
     prog(60, 'Waxing the paddles…');
     // Foxino himself paddles at the front left of his boat (the code crew member there steps out); his paddle follows his hands
     S.a = await E.makeActor({ kit: { shirt: '#ff8a1a', trim: '#7b3fd1', shorts: '#4a2a8c', socks: '#4a2a8c', boots: '#ffc23a' }, gear: 'none' });
     S.a.g.traverse((o) => { if (o.isMesh && o.parent && o.parent.isBone) o.visible = false; });   // (no winter goggles or scarf on a summer lake)
-    S.me.pad[0].g.visible = false; S.me.g.add(S.a.g); S.a.g.position.set(-0.3, 0.36, ROWS[0]);
-    S.paddle = new THREE.Group(); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), new THREE.MeshStandardMaterial({ color: 0xd8b47a, roughness: 0.7 })); sh.position.y = -0.5; const bl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.46, 0.22), new THREE.MeshStandardMaterial({ color: 0xffc23a, roughness: 0.6 })); bl.position.y = -1.0; S.paddle.add(sh, bl); S.paddle.userData.sh = sh; S.paddle.userData.bl = bl; sh.castShadow = bl.castShadow = true; E.scene.add(S.paddle);
+    if (CL.on) S.a.g.visible = false; else { S.me.pad[0].g.visible = false; S.me.g.add(S.a.g); S.a.g.position.set(-0.3, 0.36, ROWS[0]); }   // (class: the student is one of the crew, no Foxino on board)
+    S.paddle = new THREE.Group(); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), new THREE.MeshStandardMaterial({ color: 0xd8b47a, roughness: 0.7 })); sh.position.y = -0.5; const bl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.46, 0.22), new THREE.MeshStandardMaterial({ color: 0xffc23a, roughness: 0.6 })); bl.position.y = -1.0; S.paddle.add(sh, bl); S.paddle.userData.sh = sh; S.paddle.userData.bl = bl; sh.castShadow = bl.castShadow = true; E.scene.add(S.paddle); if (CL.on) S.paddle.visible = false;
     E.groundAt = () => 0.6; E.drawDist = 400;
     this.reset(E);
     // (2026-11-30, Michal: "Load the boat BEFORE the race starts ... so nothing pops in") the lanes' boats, crews and lake kit, and the river UI
@@ -511,34 +533,41 @@ export default {
     prog(75, 'Launching the boats…'); try { padDress(E, await padKit(E)); } catch (e) { console.warn('paddling kit', e); }
     prog(85, 'Raising the flags…'); try { await tripoPaddling(E); } catch (e) { console.warn('tripo lake', e); }   // (2026-12-01: the Tripo stand, tower, arch, banners, fences, rocks, cones, hut, piers and mountains)
     prog(92, 'Tying the lane ropes…'); try { await uiReady(['panel', 'tab', 'score', ...Object.values(RIVER.words)], RIVER); } catch (e) {}
+    if (CLS && CL.team != null) clsTeam(CL.team, CL.n, CL.all || []);   // (the crew came before the lake was built)
   },
   reset(E) { if (S.pod) { S.pod.dispose(); S.pod = null; } S.order = null; S.pc = C0; S.streak = 0; S.inR = 0; S.rock = 0; S.time = 0; S.clock = 0; S.done = 0; S.place = 0; S.phase = 'menu'; S.shot = 'start'; S.shotT = 0; S.boats.forEach((B) => Object.assign(B, { z: 0, v: 0, c: 0.6, fin: false, finT: 0, place: 0 })); E.snapCam(); },
   menu() { S.phase = 'menu'; },
+  // (2026-12-07) the teacher's whiteboard (?cast=1): pdcast.js makes the crews, runs the race and shows all the boats
+  async cast(E) { const m = await import('./pdcast.js?v=1'); S.castM = m.default; await S.castM.start(E, { THREE: E.THREE, S, CL, CTEAMS, CNAME, TEAMS, TEAMK, L, C0, KICK, MARKS, QN, mod: this, paddlingPodium, padKit }); },
   // P1's placeholder rule: every crew keeps a steady consistency with a slow drift (P2 sets Foxino's from the answers, and the rival AI)
-  consistency(B, E) { if (B === S.me) return S.pc; if (B === S.friendB) return E.friend && E.friend.c != null ? E.friend.c : C0; return (RIV[B.team] || (() => 0.6))(Math.min(1, B.z / L)); },
+  consistency(B, E) { if (CAST) return S.castM ? S.castM.c(B) : C0; if (B === S.me) return S.pc; if (B === S.friendB) return E.friend && E.friend.c != null ? E.friend.c : C0; return (RIV[B.team] || (() => 0.6))(Math.min(1, B.z / L)); },
   async run(E) {
     this.reset(E); S.phase = 'start'; S.shot = 'start';
-    E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
-    E.banner('GO!', 'TAP THE RIGHT WORD WHEN THE BAR IS GREEN!', 1100); S.phase = 'race'; S.shot = 'chase'; S.shotT = 0; fxRoot();
+    if (CLS) { clsPost({ cls: 'ready' }); await E.until(() => CL.go); const t0 = performance.now(); await E.until(() => CL.team != null || performance.now() - t0 > 4000); if (CL.team == null) clsTeam(0, CL.n, []);
+      E.snapCam(); await showHowTo({ title: CNAME[S.me.team] || 'YOUR CREW', sub: CL.names.length ? CL.names.join(' · ') : 'HOW TO PADDLE' }); }   // (the board shows the same card for the same HOW_T s)
+    const cd = CLS ? CD_T : 0.8; for (const n of ['3', '2', '1']) { E.banner(n, '', cd * 1000 - 100); await E.wait(cd); }
+    E.banner('GO!', CLS ? 'PADDLE TOGETHER!' : 'TAP THE RIGHT WORD WHEN THE BAR IS GREEN!', 1100); S.phase = 'race'; S.shot = 'chase'; S.shotT = 0; fxRoot();
     const seed = this.partySeed();
-    for (let i = 0; i < QN; i++) {
-      await E.until(() => S.me.z >= MARKS[i]);
+    S.nAsk = 0;
+    for (let i = 0; CLS ? !S.me.fin : i < QN; i++) {
+      if (CLS) { if (i) await E.wait(0.7); if (S.me.fin) break; }   // (class: the strokes come back to back until the boat is home)
+      else await E.until(() => S.me.z >= MARKS[i]);
       // (2-player: both phones get the same question: the question picker's dice are seeded by the party for this one call)
       const R = Math.random; if (seed != null) { let a = (seed + i * 7919) >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-      S.asking = true; let pr; try { pr = askRhythm(E, { who: `STROKE ${i + 1} OF ${QN}`, num: '', size: 0.9, slow: 0.5, onQ: (q) => this.botAnswer(q, i), anchors: (out) => { for (let k = 0; k < 3; k++) out[k].set(S.me.x + (k - 1) * 2.2, 2.6, S.me.z + 9); } }, T_ANS); } finally { Math.random = R; }
-      const r = await pr; S.asking = false; this.rhythm(E, r);
+      S.asking = true; let pr; try { pr = askRhythm(E, { who: CLS ? `${CNAME[S.me.team] || "YOUR CREW"} · STROKE ${i + 1}` : `STROKE ${i + 1} OF ${QN}`, num: '', size: 0.9, slow: 0.5, onQ: (q) => this.botAnswer(q, i % QN), anchors: (out) => { for (let k = 0; k < 3; k++) out[k].set(S.me.x + (k - 1) * 2.2, 2.6, S.me.z + 9); } }, T_ANS); } finally { Math.random = R; }
+      const r = await pr; S.asking = false; S.nAsk++; this.rhythm(E, r);
     }
     await E.until(() => S.me.fin); S.phase = 'done'; S.shot = 'finish'; S.shotT = 0; E.snapCam();
-    const order = this.order(), pl = order.indexOf(S.me) + 1, sfx = ['ST', 'ND', 'RD', 'TH', 'TH'][pl - 1];
+    const order = this.order(), pl = order.indexOf(S.me) + 1, sfx = ['ST', 'ND', 'RD', 'TH', 'TH'][pl - 1], nb = CL.on ? CL.n : NB;
     E.banner(`${pl}${sfx}!`, `${E.fmtTime(S.me.finT)} s`, 2000); E.cine(true); if (pl === 1) { E.shake(0.3); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) {} }
     await E.wait(2.6); E.cine(false);
     S.order = order; if (/[?&]podium=0/.test(location.search)) await this.results(E, order);   // (2026-12-02: the 3D podium (this.podium, from E.finish) replaces the results card; ?podium=0 = the card)
     const total = Math.round(S.me.finT * 10) / 10;
-    E.finish({ score: total, shown: total.toFixed(1), unit: 'seconds', better: 'low', line: `${pl}${sfx.toLowerCase()} of ${NB} boats · ${S.inR} of ${QN} in rhythm` });
+    E.finish({ score: total, shown: total.toFixed(1), unit: 'seconds', better: 'low', line: `${pl}${sfx.toLowerCase()} of ${nb} boats · ${S.inR} of ${CLS ? S.nAsk : QN} in rhythm` });
   },
   // an answer → the crew's consistency + the feedback: in the green = the crew locks into the drum; too fast / too late = no rhythm; wrong = out of time
   rhythm(E, r) {
-    const z = r.ok ? r.zone : r.timeout ? 'timeout' : 'wrong', dc = GAIN[z] ?? 0; S.pc = Math.max(0.1, Math.min(1, S.pc + dc)); const B = S.me, at = new E.THREE.Vector3(B.x, 1.2, B.z + 4); B.v = Math.max(0.6, B.v + (KICK[z] ?? 0));
+    const z = r.ok ? r.zone : r.timeout ? 'timeout' : 'wrong', dc = GAIN[z] ?? 0; S.pc = Math.max(0.1, Math.min(1, S.pc + dc)); const B = S.me, at = new E.THREE.Vector3(B.x, 1.2, B.z + 4); if (CLS) clsPost({ cls: 'up', m: { t: 'c', c: +S.pc.toFixed(3), z } }); else B.v = Math.max(0.6, B.v + (KICK[z] ?? 0));   // (class: the board pushes the crew's boat by a share of the kick)
     if (z === 'green') { S.streak++; S.inR++; trickCard('IN RHYTHM!', S.streak, 'good'); E.flash('rgba(120,255,170,.28)'); E.spray.emit(at, 18, 0, 2.6, 0, 1.6, 0.1); this.drum(1.3, 0); }
     else { S.streak = 0;
       if (z === 'yelE') trickCard('TOO FAST!', 0, 'meh', 'aim for the green');
@@ -549,7 +578,7 @@ export default {
     E.send({ p: Math.min(1, B.z / L), v: E.fmtTime(S.time), c: S.pc });
   },
   // the finishing order: boats home by their time, the rest by when they will get there (so the board shows at once, the same on both phones)
-  order() { const eta = (B) => (B.fin ? B.finT : S.clock + (L - B.z) / Math.max(1, B.v)); S.boats.forEach((B) => (B.eta = eta(B))); return S.boats.slice().sort((a, b) => a.eta - b.eta); },
+  order() { const eta = (B) => (B.fin ? B.finT : S.clock + (L - B.z) / Math.max(1, B.v)); S.boats.forEach((B) => (B.eta = eta(B))); return S.boats.slice(0, CL.on ? CL.n : S.boats.length).sort((a, b) => a.eta - b.eta); },
   async results(E, order) {
     const stars = S.inR >= 8 ? 3 : S.inR >= 5 ? 2 : S.inR >= 2 ? 1 : 0, name = (B) => B === S.me ? 'TEAM FOXINO (you)' : B === S.friendB ? `${(E.friend && E.friend.name) || 'FRIEND'}'s team` : B.T.name;
     const el = document.createElement('div'); el.className = 'pdRes';
@@ -561,6 +590,7 @@ export default {
   // (2026-12-02, Prompt Queue podium card) the end of the race on a pontoon past the finish line (podium-paddling.js): the engine calls this
   // from E.finish; you and a friend stand as Foxino, the rival teams as their own crew animals, in finishing order with their times
   async podium(E) {
+    if (CL.on) return;   // (class: the whiteboard has the podium, the phone the class's results)
     const order = S.order || this.order(), kit = await padKit(E).catch(() => ({})), stars = S.inR >= 8 ? 3 : S.inR >= 5 ? 2 : S.inR >= 2 ? 1 : 0, fname = String((E.friend && E.friend.name) || 'FRIEND').slice(0, 14);
     const rows = order.map((B) => { const me = B === S.me, fr = B === S.friendB; return { actor: me ? S.a : null, tint: fr, crew: TEAMK[B.team], h: B.team === 'rob' ? 1.32 : 1.22, me,
       name: me ? 'YOU' : fr ? fname : B.T.name, board: me ? 'FOXINO' : fr ? fname.toUpperCase() : B.T.name, line: `${(B.fin ? B.finT : B.eta).toFixed(1)} s${me ? ' · ' + '★'.repeat(stars) + '☆'.repeat(3 - stars) : ''}` }; });
@@ -582,6 +612,7 @@ export default {
       const t = A.currentTime + late, o = A.createOscillator(), g = A.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(118, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.2);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32 * vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); o.connect(g).connect(A.destination); o.start(t); o.stop(t + 0.3); } catch (e) {} },
   update(E, dt, rdt) {
+    if (CAST && S.castM) S.castM.tick(E, dt, rdt);
     if (S.pod) S.pod.update(rdt);   // (2026-12-02: the podium's players, confetti, spray and name tags)
     // (2026-12-02) the frame stays under 100k triangles: in a heavy view the nearest pines become their pictures too (none in the finish shot,
     // which sees the whole lake), and come back one by one once there is room again
@@ -591,8 +622,10 @@ export default {
     if (!S.unlockA) { S.unlockA = true; addEventListener('pointerdown', () => { try { if (S.ac && S.ac.state === 'suspended') S.ac.resume(); } catch (e) {} }); }
     if (S.phase === 'race') S.time += dt; if (S.phase === 'race' || S.phase === 'done') S.clock += dt;   // (the race clock runs on until every boat is home)
     for (const B of S.boats) {
+      if (CL.on && !B.g.visible) continue;   // (class: a crew the class doesn't have)
       const friendDriven = B === S.friendB && E.friend && E.friend.p != null;
-      if (S.phase === 'race' || (S.phase === 'done' && !B.fin) || B.fin) {
+      if (CLS && CL.b) clsBoat(E, B, rdt);
+      else if (S.phase === 'race' || (S.phase === 'done' && !B.fin) || B.fin) {
         if (!B.fin && S.phase !== 'menu' && S.phase !== 'start') B.c = this.consistency(B, E);
         const tv = B.fin ? 1.2 : S.phase === 'race' || S.phase === 'done' ? 2.6 + 3.8 * B.c : 0;
         B.v = E.damp(B.v, tv, B.fin ? 0.6 : 1.1, dt);
@@ -617,11 +650,12 @@ export default {
     // places on the go (for the HUD); Foxino's own stroke + his paddle through his hands
     const ahead = S.phase === 'done' ? this.order().indexOf(S.me) + 1 : S.boats.filter((B) => B !== S.me && (B.fin ? !S.me.fin || B.finT < S.me.finT : B.z > S.me.z)).length + 1;
     const A = S.a, B = S.me, a = B.ph * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
-    if (!S.pod) { A.pose(B.fin ? this.cheerPose(t) : this.paddlePose(t, c, s), B.fin ? 8 : 14, rdt); A.update(); this.placePaddle(E); }   // (on the podium the podium poses him)
+    if (!S.pod && !CL.on) { A.pose(B.fin ? this.cheerPose(t) : this.paddlePose(t, c, s), B.fin ? 8 : 14, rdt); A.update(); this.placePaddle(E); }   // (on the podium the podium poses him)
     if (S.crowd) { const m = S.cm || (S.cm = new E.THREE.Matrix4()), q = S.cq || (S.cq = new E.THREE.Quaternion().setFromEuler(new E.THREE.Euler(0, -Math.PI / 2, 0))), v3 = S.cv || (S.cv = new E.THREE.Vector3()), one = S.c1 || (S.c1 = new E.THREE.Vector3(1, 1, 1)), near = S.boats.some((b) => b.z > L - 60);
       if (near || (S.crowdT = (S.crowdT || 0) + rdt) > 0.2) { S.crowdT = 0; S.fans.forEach(([x, y, z], k) => { m.compose(v3.set(x, y + (near ? Math.max(0, Math.sin(t * 9 + k)) * 0.25 : 0), z), q, one); S.crowd.setMatrixAt(k, m); }); S.crowd.instanceMatrix.needsUpdate = true; } }
-    E.hud(E.fmtTime(S.phase === 'done' ? S.me.finT : S.time), S.phase === 'menu' || S.phase === 'start' ? 'PADDLING' : `PADDLING · ${ahead}${['ST', 'ND', 'RD', 'TH', 'TH'][ahead - 1]} PLACE`);
-    buoyLod(E); waterFollow(); E.progress(Math.min(1, S.me.z / L)); if (S.phase === 'race') E.send({ p: Math.min(1, S.me.z / L), v: E.fmtTime(S.time), c: S.pc });
+    const pl2 = `${ahead}${['ST', 'ND', 'RD', 'TH', 'TH'][ahead - 1]}`;
+    E.hud(E.fmtTime(S.phase === 'done' ? S.me.finT : S.time), S.phase === 'menu' || S.phase === 'start' ? (CLS ? CNAME[S.me.team] || 'PADDLING' : 'PADDLING') : CLS ? `${CNAME[S.me.team]} · ${pl2} · CREW ${Math.round(S.me.c * 100)}%` : `PADDLING · ${pl2} PLACE`);   // (class: the crew's average rhythm)
+    buoyLod(E); waterFollow(); E.progress(Math.min(1, S.me.z / L)); if (S.phase === 'race' && !CL.on) E.send({ p: Math.min(1, S.me.z / L), v: E.fmtTime(S.time), c: S.pc });   // (class: no per-frame state over the class's network)
     this.camera(E, rdt);
   },
   // Foxino sitting, paddling on the boat's left: he leans forward to reach (the catch), pulls back, lifts the paddle out and swings it forward
@@ -641,6 +675,7 @@ export default {
     S.paddle.position.copy(v1).addScaledVector(dir, -0.12); S.paddle.quaternion.setFromUnitVectors(up, dir.clone().negate()); S.paddle.userData.sh.scale.y = 1.6; S.paddle.userData.sh.position.y = -0.8; S.paddle.userData.bl.position.y = -1.55;
   },
   camera(E, rdt) {
+    if (CAST && S.castM) { S.castM.camera(E, rdt); return; }
     const { THREE } = E, B = S.me, P = new THREE.Vector3(B.x, 0.8, B.z); S.shotT += rdt;
     let pos, look, k = 4, fov = 58;
     if (S.phase === 'menu' || S.phase === 'start') {   // the start line: all five boats, from the front and a little to the side, drifting

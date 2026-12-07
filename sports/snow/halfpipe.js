@@ -143,6 +143,7 @@ function shuffleOrder(seed) { const r = rng32(seed), sh = (L) => { const o = L.s
   for (let n = 0; n < 400; n++) { const o = nor ? [...sh(PARK), ...sh(NFEAT), NBIG] : sh(SECT); if (okOrder(o)) return o; } return nor ? [...PARK, ...NFEAT, NBIG] : SECT.slice(); }   // (S5: Norway = the park half, then the freeride half, the cornice last)
 // the seed for one run: ?seed= (a test), a party (the same on both phones: party code + round + list index), or random (solo)
 function runSeeds(runN) {
+  if (S.forceSeed != null) return { fixed: true, cur: hashStr('seed:' + S.forceSeed), prev: null };   // (the class board: the round's seed from the teacher's page)
   const q = new URLSearchParams(location.search), fixed = q.get('seed');
   if (fixed != null) return { fixed: true, cur: hashStr('seed:' + fixed), prev: null };
   if (/^(host|join)$/.test(q.get('mp') || '')) { const party = q.get('mps') || [q.get('name') || '', q.get('fname') || ''].map((x) => x.slice(0, 12)).sort().join('|'), sd = (r, i) => hashStr(`${party}|${r}|${i}|${runN}`), r0 = +(q.get('mpr') || 0), i0 = +(q.get('mpi') || 0); return { party: true, cur: sd(r0, i0), prev: i0 > 0 ? sd(r0, i0 - 1) : sd(r0 - 1, i0) }; }   // (prev = the game before: the one before in this list, else the last round's)
@@ -649,7 +650,12 @@ function nightKitDress(E, g, kit) {
   buildTrees(E, g, kit);
   const { THREE } = E, tilt = Math.atan(S.SL), cs = Math.cos(tilt), drop = (o) => { if (o && o.parent) o.parent.remove(o); };
   const put = (name, x, y, z, ry = 0, sc = [1, 1, 1], tilted = false) => { const src = kit[name]; if (!src) return null; const o = src.clone(true), cast = /^SM_(Kicker|BigKicker|Rail|FunBox)/.test(name); o.traverse((m) => { if (m.isMesh) { m.castShadow = cast; m.userData.noCast = !cast; m.receiveShadow = true;   /* (N13: only the features you ride cast shadows; signs, arches, flags and fences don't, to keep the frame under 100k) */ if (/glow/i.test(m.name) || /glow/i.test((m.material && m.material.name) || '')) { m.material = new THREE.MeshBasicMaterial({ color: 0xffd08a, toneMapped: false }); m.castShadow = false; } } });
-    o.position.set(x, y, z); o.rotation.set(tilted ? tilt : 0, ry, 0, 'YXZ'); o.scale.set(...sc); g.add(o); E.far(o); return o; };
+    o.position.set(x, y, z); o.rotation.set(0, ry, 0, 'YXZ'); o.scale.set(...sc);
+    // (2026-12-07, the class board's 20-rider check) tilted: the slope's shear (each metre down the hill, SL lower), the 1/cos stretches undone: heights
+    // above the slope stay the model's own, the same as the run's shapes (pipeY, kickH); a tilt made them 1/cos² too tall and moved the tops down the hill
+    if (tilted) { o.scale.set(sc[0], sc[1] * cs, sc[2] * cs); o.position.set(0, 0, 0); o.updateMatrix(); const M = new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().set(1, 0, 0, 0, 0, 1, -S.SL, 0, 0, 0, 1, 0, 0, 0, 0, 1)).multiply(o.matrix);
+      o.position.set(x, y, z); o.matrixAutoUpdate = false; o.matrix.copy(M); o.matrixWorldNeedsUpdate = true; }
+    g.add(o); E.far(o); return o; };
   const lipM = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, emissive: new THREE.Color(c).multiplyScalar(0.25) });
   const KM = { k1: 'SM_Kicker', k2: 'SM_TableTop', k3: 'SM_GapJump', k4: 'SM_StepUp' };
   for (const K of [...KICKS, BIG]) { const name = K === BIG ? 'SM_BigAir' : KM[K.id]; if (K.look || !K.mesh || !kit[name]) continue; drop(K.mesh);
@@ -677,7 +683,8 @@ function pipeCaps(THREE, mat) {   // (N12/N13) the ends of the U-ramp's banks: (
       const q = pos.length / 3, xo = sd * (W() + DECK); pos.push(xo, top, 0, xo, 0, 0, xo, 0, dir * zr(top)); if (flip) idx.push(q, q + 2, q + 1); else idx.push(q, q + 1, q + 2); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return geo; };
   const grp = new THREE.Group(), tilt = Math.atan(S.SL), cs = Math.cos(tilt), sm = new THREE.MeshStandardMaterial({ color: 0xe8eefc, roughness: 0.85, side: THREE.DoubleSide });
-  for (const [z, dir] of [[PIPE_A, -1], [PIPE_B, 1]]) { const m = new THREE.Mesh(mk(dir), sm); m.position.set(S.pipeX || 0, -z * S.SL, z); m.rotation.set(tilt, 0, 0); m.scale.set(1, 1 / cs, 1); m.receiveShadow = false; m.userData.noCast = true; grp.add(m); }
+  for (const [z, dir] of [[PIPE_A, -1], [PIPE_B, 1]]) { const m = new THREE.Mesh(mk(dir), sm); m.position.set(S.pipeX || 0, -z * S.SL, z);   // (2026-12-07: sheared to the slope, not tilted: a tilt put the ramp's top h·SL down the hill)
+    m.matrixAutoUpdate = false; m.matrix.makeTranslation(S.pipeX || 0, -z * S.SL, z).multiply(new THREE.Matrix4().set(1, 0, 0, 0, 0, 1, -S.SL, 0, 0, 0, 1, 0, 0, 0, 0, 1)); m.matrixWorldNeedsUpdate = true; m.receiveShadow = false; m.userData.noCast = true; grp.add(m); }
   return grp;
 }
 let CAVE_FLOOR = null;
@@ -824,7 +831,7 @@ function pickLoc(sd) {
 }
 function pickRoute(sd, loc = LOCS[0]) {
   const want = new URLSearchParams(QALL).get('route'),   /* (also on the lobby's address: /sports/?route=right) */ forced = want && ROUTES.find((r) => r.id === want && (r.test || !loc || loc.routes.includes(r.id))); if (forced) return forced;
-  const can = ROUTES.filter((r) => r.ready && !r.test && (!loc || loc.routes.includes(r.id))); if (can.length === 1) return can[0];
+  const can = ROUTES.filter((r) => r.ready && !r.test && (!loc || loc.routes.includes(r.id)) && !((CLS || CAST) && r.id === 'igloo')); if (can.length === 1) return can[0];
   const at = (seed) => can[Math.floor(rng32(seed ^ 0x5bd1e995)() * can.length)];
   if (sd.fixed) return at(sd.cur);
   if (sd.party) { const prev = at(sd.prev); let r = at(sd.cur); for (let k = 1; r === prev && k < 9; k++) r = at(sd.cur + k); return r; }   // (never the same route twice in a row)
@@ -923,6 +930,27 @@ export const _S = S; export const _IG = IG; export const _dbg = () => ({ QC, SIG
 // (2026-11-25) the Snowboard Foxino with his own clips: ?nb=1 while it is tested (the old rider stays the default until then)
 const QALL = (() => { let q = location.search; try { if (window.parent !== window) q += '&' + window.parent.location.search.slice(1); } catch (e) {} return q; })();   // (the switch also works on the Sports lobby's address: /sports/?nb=2)
 const NB = !/[?&]nb=0/.test(QALL), RIDER_URL = /[?&]nb=1/.test(QALL) ? 'models/foxino-snowboard.glb?v=1' : 'models/foxino-snowrider.glb?v=4';   /* (F5: v3 = with his face; S2: v4 = the new tricks: press, noseslide, shifty, reworked grabs and wind-ups) */   /* (2026-11-25 night: the snowrider (v2 clips) is the default rider; ?nb=0 = the old rider, ?nb=1 = the first Snowboard Foxino) */   /* (2026-11-25: ?nb=2 = the snowrider: the whole Foxino on his board in a purple jacket and black ski pants (Tripo + Claudee RCC, 19 clips), behind a switch until it is approved) */   /* (2026-11-25 02:00: the old rider is the default again for the school test: the new Snowboard Foxino read dark and hunched at phone size; ?nb=1 = the new one) */
+// (2026-12-07, Michal: "make multiplayer for every game ... snowboard: they will go behind each other") CLASS GAMES: ?cls=1 = a student's phone in
+// /sports/mtbclass/: the run as alone, started by the teacher's START, and it streams where it is on the course (by the metre, not by the clock: the
+// question pauses don't matter) to the whiteboard. ?cast=1 = the teacher's whiteboard: hpcast.js draws the whole class as one line on this course.
+// The class seed (?seed=, or the board's {cast:'seed'}) gives every phone and the board the same course; no igloo in class (its wall breaks per rider).
+const QS0 = new URLSearchParams(location.search), CLS = QS0.get('cls') === '1' && window.parent !== window, CAST = QS0.get('cast') === '1';
+const clsPost = (m) => { try { window.parent.postMessage(m, '*'); } catch (e) { /* no parent */ } };
+const CLSQ = { b: [], last: null, t: 0 };
+function clsFlush(force = false) { const t = performance.now(); if (!CLSQ.b.length || (!force && t - CLSQ.t < 250)) return; CLSQ.t = t; clsPost({ cls: 'up', m: { t: 'p', b: CLSQ.b.splice(0) } }); }
+// one sample each 0.7 m on the slope (0.3 m in the air and on a rail), at every change of phase, clip or trick, or of the points: what the board needs
+// to ride this student's run again at any speed. [s, d, y, roll, head, pitch, fr, spin, flip, cork, phase, clip, clip speed, points, trick]
+function clsSample(st) {
+  const L = CLSQ.last, fine = !!AIRS[st.ph] || st.ph === 'rail';
+  if (L && L.ph === st.ph && L.cl === st.cl && L.tr === st.tr && L.pts === st.pts && Math.abs(st.s - L.s) < (fine ? 0.3 : 0.7)) { clsFlush(); return; }
+  CLSQ.last = st; const r = (v, k = 100) => Math.round((v || 0) * k) / k;
+  CLSQ.b.push([r(st.s), r(st.d), r(st.y), r(st.roll), r(st.head), r(st.pitch), r(st.fr), r(st.spin), r(st.flip), r(st.cork), st.ph, st.cl || '', r(st.cs, 1000), st.pts | 0, st.tr || '']); clsFlush();
+}
+if (CLS) setInterval(() => { if (S.clsGo && performance.now() - CLSQ.t > 1800) { CLSQ.t = performance.now(); clsPost({ cls: 'up', m: { t: 'hb' } }); } }, 1000);   // (a heartbeat while a question holds the run still: the board knows the phone is there)
+if (CLS) addEventListener('message', (e) => { if (e.source !== window.parent) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cls) return;
+  if (m.cls === 'go') S.clsGo = true;
+  else if (m.cls === 'msg' && m.m && m.m.t === 'rank') { let el = document.getElementById('clsRank'); if (!el) { el = document.createElement('div'); el.id = 'clsRank'; el.style.cssText = "position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);z-index:30;padding:4px 12px 6px;border-radius:999px;background:rgba(42,11,87,.78);color:#fff;font:400 17px/1 'Lilita One',sans-serif;letter-spacing:.04em;pointer-events:none;box-shadow:0 0 0 2px #7e34f2"; document.body.appendChild(el); }
+    el.innerHTML = `P${m.m.p}<small style="font-size:.7em;opacity:.8"> / ${m.m.n}</small>`; } });
 // (2026-11-25 night, the user: "The snowboard foxino should have bend knees bend a bit forward and jump while jump and until he makes a trick it
 // is natural like hes slowly going to do that trick because we already know what he will do if he fails he falls. Make it on every trick")
 // every trick's time in the air: a wind-up (his body leads, the board barely turns), the turn with the grab, then he spots the landing.
@@ -1098,9 +1126,9 @@ const fz = (z) => { const F = S.forest; return F ? ss5((z - (F.zA - 14)) / 12) *
 const riverDip = (z) => { const R = S.river; return R ? 1.9 * ss5((z - (R.a - 1.6)) / 1.6) * (1 - ss5((z - R.b) / 1.6)) : 0; };
 const inRiver = (z, m = 0) => !!S.river && z > S.river.a - 1.6 - m && z < S.river.b + 1.6 + m;
 function gY(x, z) { const lx = x - X(z), ax = Math.abs(lx), f = fz(z), fw = 14 - 8.4 * f, k = Math.max(0, Math.min(1, (ax - fw) / 12)), bk = f ? f * 1.1 * Math.pow(Math.max(0, Math.min(1, (ax - fw) / 3)), 2) : 0; return -z * S.SL + tab(PV, z) + (S.cave ? CV(z) * caveMask(ax, z, Math.sign(lx) || 1) : 0) - Math.sign(lx) * Math.min(ax, 16) * Math.tan(bankAt(z)) + k * k * (3 - 2 * k) * ((ax - fw) * 0.16 + Math.sin(x * 0.13 + z * 0.07) * 0.9 + Math.sin(x * 0.05 - z * 0.11) * 1.3) * (S.wild ? 2.3 : 1) + bk - (S.river ? riverDip(z) : 0); }   // (R3: along the route: its swing X, its rolls V, banked a little in the turns)
-function gridMesh(THREE, xs, zs, f, mat, xo = () => 0, wx = null) {   // (wx(x, z): an x offset reshaped per row: the thinner parts)
+function gridMesh(THREE, xs, zs, f, mat, xo = () => 0, wx = null, gapMid = false) {   // (wx(x, z): an x offset reshaped per row: the thinner parts; gapMid: no quad across x = 0)
   const pos = [], idx = []; for (const z of zs) { const o = xo(z); for (const x0 of xs) { const x = wx ? wx(x0, z) : x0; pos.push(o + x, f(o + x, z), z); } }
-  for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) { const a = j * xs.length + i, b = a + 1, c = a + xs.length, d = c + 1; idx.push(a, c, b, b, c, d); }
+  for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) { if (gapMid && xs[i] < 0 && xs[i + 1] > 0) continue; const a = j * xs.length + i, b = a + 1, c = a + xs.length, d = c + 1; idx.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; return m;
 }
@@ -1121,7 +1149,10 @@ function makeGround(THREE, snowM, pisteM) {   // (R3: in 50 m pieces that follow
     if (R) { for (const q of [R.a - 1.6, R.a - 0.8, R.a, R.b, R.b + 0.8, R.b + 1.6]) if (q > z0 && q < z0 + 50) zs.push(q); zs.sort((a, b) => a - b); }
     const C = S.cave, inC = C && z0 + 50 > C.m1 - 40 && z0 < C.m2 + 40;   // (W2: the trench down to the cave and up from it)
     if (C) { for (const q of [C.m1, C.m2]) if (q > z0 && q < z0 + 50) zs.push(q); if (inC) for (let q = z0 + 1.25; q < z0 + 50; q += 2.5) if ((q > C.m1 - 34 && q < C.m1) || (q > C.m2 && q < C.m2 + 34)) zs.push(q);   /* (only along the gully's banks) */ zs.sort((a, b) => a - b); }
-    if (!inC) grp.add(slopeTint(THREE, gridMesh(THREE, inF ? xsF : xs, zs, gY, snowM, X, inF ? null : (x, z) => Math.sign(x) * (Math.abs(x) - 14 + 14 * pk(z)))));   /* (round D: soft drifts and slope shading on all the snow, not only the gully) */
+    // (2026-12-07, the class board's 20-rider check: the riders sank 0.3–0.5 m into the snow in the turns) the snow has no quad across the piste (its
+    // triangles, 28 m wide, bulged up through the piste where the bank twists); in the forest it runs under the piste 0.25 m lower than its own slope
+    const underP = (x, z) => gY(x, z) - 0.25 * (1 - ss5((Math.abs(x - X(z)) - 11) / 3));
+    if (!inC) grp.add(slopeTint(THREE, gridMesh(THREE, inF ? xsF : xs, zs, inF ? underP : gY, snowM, X, inF ? null : (x, z) => Math.sign(x) * (Math.abs(x) - 14 + 14 * pk(z)), !inF)));   /* (round D: soft drifts and slope shading on all the snow, not only the gully) */
     else { const sC = [14, 15.3, 16.6, 18, 19.5, 21, 26, 32, 40, 50, 62, 78, 98, 124], fC = (x, z) => (z > C.m1 + 0.01 && z < C.m2 - 0.01 ? gYU(x, z) : gY(x, z));
       grp.add(slopeTint(THREE, gridMesh(THREE, sC.map((x) => -x).reverse(), zs, fC, snowM, X)), slopeTint(THREE, gridMesh(THREE, sC, zs, fC, snowM, X)));   // (W2: the slopes either side, whole; the gully's upper banks)
     }   // (the middle is the piste's: no second layer under it)   // (the middle follows the trench down; none over the cave: its roof is makeIceCave's)
@@ -1433,11 +1464,14 @@ export default {
   },
   reset(E) { if (S.pod) S.pod.hide(); if (QC.g) qcBurst(E, true); SIGN.on = false; if (SIGN.m) SIGN.m.visible = false; Object.assign(S, { pend: null, nextTrick: null, airN: 0, pN: 0, s: 1, d: 0, side: 1, phase: 'menu', u: 0, air: 0, trick: null, airTr: [], bOops: false, spin: 0, flip: 0, cork: 0, pts: 0, shown: null, due: 0, hit: 0, v: 4, wob: 0, landT: 0, shotT: 0, asking: false, k1: 0, r1: 0, p1: 0, b1: 0, done: {}, kick: null, rail: null, fall: 0, fr: 0, railFall: false, rt: null, railWob: false, railYaw: 0, railClip: "", head: 0, fbuf: [], fAt: 0, fTrickK: '', gOn: false, fin: false, pr: null, pHead: null, pRoll: 0, pRoll0: null, igMiss: false }); E.snapCam(); },
   menu() { S.phase = 'menu'; },
+  // (2026-12-07) the teacher's whiteboard (?cast=1): hpcast.js draws the class's line, the cameras and the standings
+  async cast(E) { const m = await import('./hpcast.js?v=1'), self = this; S.castM = m.default; if (S.a) S.a.g.visible = false;
+    await S.castM.start(E, { THREE: E.THREE, S, FEAT, KICKS, RAILS, BIG, get PIPE_A() { return PIPE_A; }, get PIPE_B() { return PIPE_B; }, get STOP_Z() { return STOP_Z; }, X, V, gY, pipeY, W, DECK, SLA, AIRS, RIDER_URL, inGap, gapHW, course: () => self.course(E), podium: makePodiumHP, tick: (rdt) => { bannerFade(E, rdt); lookTick(E); viewLod(E); } }); },
   // (2026-12-03, Michal through the Prompt Queue) the 3D podium scene (podium-halfpipe.js), through the engine's hook: after the run, before the
   // result goes on to the lobby or the end screen. With a friend: the higher score on the 1st step, the other on the 2nd. Alone the medal picks
   // the step (gold 1st, silver 2nd, bronze 3rd, none: on the snow beside it).
   async podium(E, res) {
-    if (!S.a || S.phase !== 'stop') return; if (!S.pod) S.pod = makePodiumHP(E);
+    if (!S.a || S.phase !== 'stop' || CLS) return; if (!S.pod) S.pod = makePodiumHP(E);
     const QP = new URLSearchParams(location.search), bot = QP.has('bot'), me = { actor: S.a, name: (QP.get('name') || '').slice(0, 12) || 'You', score: `${S.pts} pts`, sub: `${E.right}/${E.asked} right`, me: true }, list = [me];
     const f = S.ghost && E.friend && (E.friend.p != null || E.friend.done) ? E.friend : null;
     if (f) { if (!f.done) { E.banner(`WAITING FOR ${String(f.name || QP.get('fname') || 'your friend').toUpperCase()}…`, '', 2200); const t0 = performance.now(); await E.until(() => f.done || performance.now() - t0 > 8000); }
@@ -1478,7 +1512,8 @@ export default {
     E.cam(pos, look, u >= 1 ? 8 : 40, 60 - 8 * (1 - u)); if (u >= 1) I.done = true; },
   async run(E) {
     if (S.ran) { S.runN = (S.runN || 0) + 1; this.course(E); } S.ran = true;   // (R2: PLAY AGAIN = a new order)
-    this.reset(E); S.phase = 'drop'; fxRoot();   // (H33: the answer-button styles are there from the first question)
+    this.reset(E); S.phase = 'drop'; fxRoot();
+    if (CLS) { clsPost({ cls: 'ready' }); await E.until(() => S.clsGo); }   /* (the class: every phone starts when the teacher presses START) */   // (H33: the answer-button styles are there from the first question)
     await this.intro(E);   // (S4: the location card spins in and zooms into the place; the camera sweeps down to him during the count)
     E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
     E.banner('GO!', S.loc && S.loc.id === 'alaska' ? `${QN} QUESTIONS · NATURAL JUMPS · ICE CAVE · BIG LINE` : S.loc && S.loc.id === 'norway' ? `${QN} QUESTIONS · PARK · FOREST PATH · FROZEN RIVER` : `${QN} QUESTIONS · KICKERS · RAILS · PIPE · BIG AIR`, 900); S.phase = 'line';
@@ -1557,6 +1592,7 @@ export default {
     { const tc = document.getElementById('trickCard'); if (tc) tc.classList.add('out'); }   /* (2026-11-30: the last trick's ribbon makes way for the total) */
     E.banner(`${S.pts}`, 'POINTS', 1800); { const bn = document.getElementById('banner'); if (bn) bn.classList.add('cm-lift'); }   /* (2026-11-26: the finish is clear: the points call-out sits high, over the sky, so his cheer shows) */ E.cine(true); E.shake(0.3);
     await E.wait(2.4); E.cine(false);
+    if (CLS) { clsFlush(true); clsPost({ cls: 'up', m: { t: 'fin', pts: S.pts, right: E.right, asked: E.asked } }); }   /* (the class board: this run is done) */
     E.finish({ score: S.pts, shown: `${S.pts}`, unit: 'points', better: 'high', line: `${QN} questions` });
   },
   // a wipeout (a wrong word or the clock ran out): he goes down, slides, gets up; the streak is gone
@@ -1565,6 +1601,7 @@ export default {
   takeoff(E, ph, K) { S.tc = null; S.phase = ph; S.air = 0; S.airT = K.T; S.airH = K.H; S.lip = K.lip; S.airN = (S.airN || 0) + 1; S.airTr = []; S.bOops = false; S.trick = null;
     if (S.pend) { if (S.pend.tr) S.airTr.push(S.pend.tr); if (S.pend.oops) S.bOops = true; S.pend = null; } S.ok8 = S.bOops ? 0.8 : 1; E.spray.emit(S.a.g.position, 16, 0, 3, 3, 1.6); },
   update(E, dt, rdt) {
+    if (CAST) { if (S.castM) S.castM.update(E, dt, rdt); return; }
     const a = S.a; if (!a) return; if (S.pod && S.pod.on) { S.pod.update(dt, rdt); return; }   /* (the podium scene places the riders and drives the camera) */ const t = E.T, { THREE } = E;
     let y = 0, roll = 0, pitch = 0, P, act = null;
     if (S.phase === 'menu' || S.phase === 'drop') {
@@ -1674,7 +1711,7 @@ export default {
       const pumpOn = S.phase === 'cross' && S.pr && S.u > 0.5 && Math.abs(S.d) > S.FLAT - 0.6, st = { pump: pumpOn ? Math.max(0.7, Math.min(2, ((a.dur && a.dur.pump) || 1) / Math.max(0.2, (1 - S.u) * S.pr.Tc))) : 0, has: a.has || (a.has = Object.fromEntries((a.clips || []).map((c) => [c, 1]))), fall: S.fall > 0, rail: S.phase === 'rail', railClip: S.railClip || 'ride', lastGrab: S.lastGrab || '', ph: air ? 'air' : S.phase === 'stop' ? 'stop' : 'cross', u: S.phase === 'cross' ? S.u : 0.5, air: S.air / S.airT, tr: act ? act.T[0] : '', gk: act && act.T[4] ? act.T[4] : '', gkk: act ? act.k : 0, gs: 1.2 / Math.max(0.3, 0.5 * S.airT), landT: !air && S.landClk > 0 && S.landClk < 0.75 ? S.landClk : 0, oops: S.wasOops, roll, tc: S.tc, fallBack: !!S.fallBack };
       const [cl, sp] = clipFor(st); if (cl !== S.clip) { S.clip = cl; a.want(cl, cl.startsWith('grab_') ? 0.1 : 0.18, sp); } a.update(dt); S.clipSt = st; }
     else { a.pose(P, 12, rdt); a.update(); }
-    E.mpSend({ ph: S.phase, s: S.s, d: S.d, y: a.g.position.y + S.s * S.SL - V(S.s), roll, head: S.head, pitch: S.pitch, fr: S.fr || 0, spin: S.spin, flip: S.flip, cork: S.cork || 0, tr: act ? act.T[0] : S.phase === 'air' && S.trick === OOPS ? 'OOPS' : '', gk: act && act.T[4] ? act.T[4] : '', gkk, pts: S.pts, n: S.airN || 0, cl: S.clip || '', cs: S.clipSt ? clipFor(S.clipSt)[1] : 1 });
+    { const st = { ph: S.phase, s: S.s, d: S.d, y: a.g.position.y + S.s * S.SL - V(S.s), roll, head: S.head, pitch: S.pitch, fr: S.fr || 0, spin: S.spin, flip: S.flip, cork: S.cork || 0, tr: act ? act.T[0] : S.phase === 'air' && S.trick === OOPS ? 'OOPS' : '', gk: act && act.T[4] ? act.T[4] : '', gkk, pts: S.pts, n: S.airN || 0, cl: S.clip || '', cs: S.clipSt ? clipFor(S.clipSt)[1] : 1 }; E.mpSend(st); if (CLS) clsSample(st); }
     if (S.ghost && E.MP.on) this.friendGhost(E, t, rdt);
     else if (S.ghost && E.friend && E.friend.p != null) { const gs = E.friend.p * S.L; S.ghost.g.visible = true; S.ghost.g.position.set(X(gs) - S.d * 0.8, -gs * S.SL + V(gs) + pipeY(Math.abs(S.d * 0.8)), gs); S.ghost.g.rotation.set(0, 0, -Math.sign(S.d) * wallAng(Math.abs(S.d * 0.8))); S.ghost.pose(this.ridePose(t + 1, 0.5), 8, rdt); S.ghost.update(); }
     const nx = FEAT.find((f) => (f.k === 'pipe' ? !(S.pN >= HITS && S.phase !== 'cross' && S.phase !== 'air') : f.k === 'big' ? !S.b1 || S.phase === 'bair' : !S.done[f.id] || (S.kick === f && S.phase === 'kair') || (S.rail === f && S.phase === 'rail')));

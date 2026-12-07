@@ -7,6 +7,7 @@
 // characters (tennis.js keeps posing them and their rackets; this file only says where each one stands).
 //   const P = makePodiumTN({ THREE, scene, camera })   P.show(list)   list: [{ w: 'a'|'b', step, name, score, sub, me, cheer }]
 //   P.spot(w) → { x, y, z, yaw, cheer } | null   P.update(dt)   P.camera()   P.hide()   P.on   P.next(ms)
+// (2026-12-07, the class's doubles) an entry may carry off (sideways on its step: two team mates share one) and sign: false (one sign a team)
 const STEP = [[0, 1.25], [-1.42, 0.9], [1.42, 0.6]], Z0 = 4.6;   // the steps' x and height; where the podium stands along the court
 
 export function makePodiumTN({ THREE, scene, camera }) {
@@ -55,10 +56,10 @@ export function makePodiumTN({ THREE, scene, camera }) {
     for (const sx of [-1, 1]) { const l = new THREE.Mesh(legGeo, wood); l.position.set(sx * 0.5, 0.06, -0.03); l.scale.y = 0.4; g.add(l); } g.position.set(x, 0, 1.2); g.rotation.x = -0.45;   /* (low and leaning back: the numbers on the steps stay in view over them) */ G.add(g); P.signs.push({ g, b });
   }
 
-  P.show = (list) => { P.clear(); P.list = list; for (const e of list) sign(e, STEP[e.step][0]); for (const b of P.balls) b.on = false;
+  P.show = (list) => { P.clear(); P.list = list; for (const e of list) if (e.sign !== false) sign(e, STEP[e.step][0]); for (const b of P.balls) b.on = false;
     G.visible = true; P.on = true; P.t = 0; document.body.classList.add('tnpod'); P.camera(); };
   // where a player stands (tennis.js asks every frame)
-  P.spot = (w) => { const e = P.list.find((o) => o.w === w); if (!e) return null; const [x, h] = STEP[e.step]; return { x, y: h + 0.07, z: Z0, yaw: e.step === 1 ? 0.25 : e.step === 2 ? -0.25 : 0, cheer: !!e.cheer }; };
+  P.spot = (w) => { const e = P.list.find((o) => o.w === w); if (!e) return null; const [x, h] = STEP[e.step]; return { x: x + (e.off || 0), y: h + 0.07, z: Z0, yaw: e.step === 1 ? 0.25 : e.step === 2 ? -0.25 : 0, cheer: !!e.cheer }; };
   P.clear = () => { for (const s of P.signs) { G.remove(s.g); s.b.material[4].map.dispose(); s.b.material[4].dispose(); s.b.geometry.dispose(); } P.signs = []; };
   P.hide = () => { if (!P.on && !G.visible) return; document.body.classList.remove('tnpod'); P.clear(); P.on = false; P.list = []; G.visible = false; P.conf.visible = false; const b = document.getElementById('podNext'); if (b) b.remove(); };
   P.update = (dt) => { if (!P.on) return; P.t += dt; confetti(dt); bounce(dt); };

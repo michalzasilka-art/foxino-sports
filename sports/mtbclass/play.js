@@ -85,13 +85,13 @@ function attach(g) {
   g.on('helm', (m) => { helm = m.h | 0; post({ cls: 'helm', h: helm }); });   // (another rider on the same skin left or came: the frame repaints the helmet)
   g.on('pos', (m) => { place = { p: m.p, n: m.n }; post({ cls: 'pos', p: m.p, n: m.n, d: m.d, i: m.i, l: m.l, k: m.k, j: m.j }); if (finished) renderDone(lastEnd); });
   // (2026-12-03) the race is over: the whole class's 3D podium plays in the race frame (when this phone's rider got home; else the plain result page)
-  g.on('end', (m) => { place = { p: m.place, n: m.n }; lastEnd = m; const home = finished; finished = true; if (m.oly) setOly(m.oly); renderDone(m);
+  g.on('end', (m) => { place = m.tplace ? { p: m.tplace, n: m.tn } : { p: m.place, n: m.n };   /* (a team game: the team's place among the teams) */ lastEnd = m; const home = finished; finished = true; if (m.oly) setOly(m.oly); renderDone(m);
     if (home && started && Array.isArray(m.list) && (m.game || 'mtb') === 'mtb') { for (const s of ['join', 'wait', 'done']) $(s).hidden = true; gameOn(true); post({ cls: 'podium', list: m.list, me: pid }); } else { show('done'); gameOn(false); } });
   g.on('again', (m) => { lastEnd = null; if (m.seed != null) seed = m.seed >>> 0; if (GAMES[m.game]) game = m.game; started = false; finished = false; wantGo = false; place = null; show('wait'); renderNext(); gameOn(false); setPacks(m.packs, true); });
   g.onLost(() => { if (G !== g) return; G = null; reconnect(); });
 }
 function setN(n) { $('waitN').textContent = `${n} player${n === 1 ? '' : 's'}`; }
-function renderNext() { const G2 = GAMES[game]; $('nextGame').hidden = !G2; if (!G2) return; $('nextName').textContent = G2.name; $('nextPic').style.backgroundImage = `url('${G2.pic}')`; }
+function renderNext() { const G2 = GAMES[game]; $('nextGame').hidden = !G2; if (!G2) return; $('nextName').textContent = G2.name; $('nextPic').style.backgroundImage = `url('${G2.pic}')`; document.body.style.setProperty('--gbg', `url('${G2.pic}')`); }   // (the phone background is the chosen game's picture)
 const ORD = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 function setOly(o) { if (o === undefined) return; oly = o && o.rank ? o : null; for (const id of ['olyMe', 'olyMe2']) { $(id).hidden = !oly; if (oly) $(id).textContent = `OLYMPICS: ${ORD(oly.rank)} of ${oly.n} · ${oly.pts} point${oly.pts === 1 ? '' : 's'}${oly.last ? ` (+${oly.last})` : ''}`; } }
 
@@ -155,11 +155,11 @@ addEventListener('message', (e) => {
   if (m.cls === 'ready') { frameReady = true; $('waitLoad').textContent = GAMES[game].ok; sendLd(); goIfReady(); }
   else if (m.cls === 'up') { if (G) G.send({ type: 'up', m: m.m }); }   /* (the sport's own message to its broadcast) */
   else if (m.snow === 'state' && m.st) { lastSt = m.st; if (G && (performance.now() - lastSend > 240 || m.st.fin)) sendState(); }
-  else if (m.fsnow === 'finished') { finished = true; gameOn(false); renderDone(); show('done'); }
+  else if (m.fsnow === 'finished') { finished = true; gameOn(false); renderDone(lastEnd); show('done'); }
   else if (m.fugio === 'leave') { if (G) G.close(); G = null; started = false; gameOn(false); show('join'); $('err').textContent = 'You left the game. Join again with the code.'; $('codeRow').hidden = false; }
 });
 function renderDone(end) {
   const p = place; $('donePlace').innerHTML = p ? `P${p.p}<small> / ${p.n}</small>` : '';
-  if (end) { const team = end.team != null; $('doneTitle').textContent = p && p.p === 1 ? (team ? 'YOUR TEAM WON!' : 'YOU WON!') : (game === 'mtb' ? 'RACE OVER!' : 'GAME OVER!'); $('doneStats').innerHTML = `${end.time != null ? `<span>${(+end.time).toFixed(1)} s</span>` : ''}${end.right != null ? `<span>${end.right}/${end.asked || 12} right</span>` : ''}${end.pts != null ? `<span>${end.pts} points</span>` : ''}`; $('doneMsg').textContent = end.top && end.top.length && !team ? `Podium: ${end.top.join(', ')}` : 'Look at the big screen.'; }
+  if (end) { const team = end.team != null; $('doneTitle').textContent = end.bench ? 'NEXT TIME YOU PLAY FIRST!' : p && p.p === 1 ? (team ? 'YOUR TEAM WON!' : 'YOU WON!') : team && end.tn === 2 ? 'GREAT MATCH!' : p && p.p ? `${team ? 'YOUR TEAM: ' : ''}${p.p}${['ST', 'ND', 'RD'][p.p - 1] || 'TH'} PLACE!` : game === 'mtb' ? 'RACE OVER!' : 'WELL DONE!';   /* (2026-12-07: "GAME OVER!" for everyone but the winner was a sad end for a class game: the place, as a cheer) */ $('doneStats').innerHTML = `${end.time != null ? `<span>${(+end.time).toFixed(1)} s</span>` : ''}${end.right != null && (end.asked || game === 'mtb') ? `<span>${end.right}/${end.asked || 12} right</span>` : ''}${end.pts != null ? `<span>${end.pts} point${end.pts === 1 ? '' : 's'}</span>` : ''}`; $('doneMsg').textContent = end.top && end.top.length && !team ? `Podium: ${end.top.join(', ')}` : 'Look at the big screen.'; }
   else { $('doneTitle').textContent = 'FINISHED!'; $('doneMsg').textContent = 'Look at the big screen: the others are still playing.'; }
 }

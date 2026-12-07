@@ -24,13 +24,13 @@ const COLS = ['#ffcf3a', '#ff6b8b', '#53d3ff', '#7ee06a', '#c38bff', '#ff9b3d', 
 // the class games (ready: false = the card shows "SOON" until the game's class version is built)
 const GAMES = {
   mtb: { name: 'Mountain Bike', tag: 'MTB', pic: '/sports/art/card-mtb.webp?v=1', cast: '/sports/snow/index.html?sport=mtb&cast=1', start: 'START RACE', ready: true },
-  halfpipe: { name: 'Snowboard', tag: 'SNOWBOARD', pic: '/sports/art/card-halfpipe.webp?v=2', cast: '/sports/snow/index.html?sport=halfpipe&cast=1', start: 'START RUN', ready: Q.has('dev') },
-  paddling: { name: 'Paddling', tag: 'PADDLE', pic: '/sports/art/card-paddling.webp?v=1', cast: '/sports/snow/index.html?sport=paddling&cast=1', start: 'START RACE', ready: Q.has('dev') },
-  tennis: { name: 'Tennis', tag: 'TENNIS 2v2', pic: '/sports/art/card-tennis.webp?v=1', cast: '/sports/tennis/index.html?cast=1', start: 'START MATCHES', ready: Q.has('dev') },
+  halfpipe: { name: 'Snowboard', tag: 'SNOWBOARD', pic: '/sports/art/card-halfpipe.webp?v=2', cast: '/sports/snow/index.html?sport=halfpipe&cast=1', start: 'START RUN', ready: true },
+  paddling: { name: 'Paddling', tag: 'PADDLE', pic: '/sports/art/card-paddling.webp?v=1', cast: '/sports/snow/index.html?sport=paddling&cast=1', start: 'START RACE', ready: true },
+  tennis: { name: 'Tennis', tag: 'TENNIS 2v2', pic: '/sports/art/card-tennis.webp?v=1', cast: '/sports/tennis/board.html?cast=1', start: 'START MATCHES', ready: true },
 };
 const P = new Map();   // pid → { pid, name, rider, online, n (join order), ld (this phone's game has loaded) }
 // (2026-12-06 night) one seed per round for every phone and the board: the same right path (and its second kicker) at each fork
-const newSeed = () => (Math.random() * 4294967295) >>> 0; let seed = newSeed();
+const newSeed = () => (Math.random() * 4294967295) >>> 0; let seed = Q.get('seed') != null ? (+Q.get('seed') >>> 0) : newSeed();   // (?seed=N: a test round on a known course)
 let H = null, phase = 'lobby', castReady = false, joined = 0, kickArm = null, game = null;
 const PACKS = window.FSQ ? FSQ.packs() : [];
 let packIds = (store.get('sports-packs', null) || []).filter((id) => PACKS.some((p) => p.id === id)); if (!packIds.length && PACKS.length) packIds = [PACKS[0].id];
@@ -79,7 +79,7 @@ function pickGame(id, quiet = false) {
   game = id; store.set('class-game', id); castReady = false; castModels = null;
   for (const [pid, p] of P) if (p.fake) P.delete(pid);   // (the test riders come from the broadcast: the new one sends its own)
   for (const p of P.values()) p.ld = false;
-  cast.src = `${GAMES[id].cast}${FAKE ? `&fake=${FAKE}` : ''}`;
+  cast.src = `${GAMES[id].cast}${FAKE ? `&fake=${FAKE}` : ''}${Q.get('first') ? `&first=${+Q.get('first') | 0}` : ''}`;   // (?first=N: tennis to N points, for tests)
   if (H && !quiet) H.sendAll({ type: 'game', game: id, packs: packIds, seed });
   renderGames(); renderList();
 }
@@ -108,7 +108,7 @@ addEventListener('message', (e) => {
   else if (m.cast === 'toAll' && H) { H.sendAll({ type: 'to', m: m.m }); }
   else if (m.cast === 'done') { if (phase !== 'race') return; phase = 'done'; $('endBtn').hidden = true; $('againBtn').hidden = false; $('ctl').classList.add('show');
     olyAward(m.list); const R = olyRanks();
-    if (H) for (const o of m.list) if (P.has(o.id) && !P.get(o.id).fake) { const r = R.find((x) => x.pid === o.id); H.send(o.id, { type: 'end', game, place: o.place, n: m.list.length, time: o.time, right: o.right, asked: o.asked, pts: o.pts, team: o.team, top: m.list.slice(0, 3).map((x) => x.name), list: m.list.map((x) => ({ id: x.id, name: x.name, rider: x.rider, helm: x.helm | 0, pts: x.pts, time: x.time, place: x.place, team: x.team })), oly: r ? { rank: r.rank, n: R.length, pts: r.pts, last: r.last || 0 } : null }); } }
+    if (H) for (const o of m.list) if (P.has(o.id) && !P.get(o.id).fake) { const r = R.find((x) => x.pid === o.id); H.send(o.id, { type: 'end', game, place: o.place, tplace: o.tplace, tn: o.tn, bench: !!o.bench, n: m.list.length, time: o.time, right: o.right, asked: o.asked, pts: o.pts, team: o.team, top: m.list.slice(0, 3).map((x) => x.name), list: m.list.map((x) => ({ id: x.id, name: x.name, rider: x.rider, helm: x.helm | 0, pts: x.pts, time: x.time, place: x.place, team: x.team })), oly: r ? { rank: r.rank, n: R.length, pts: r.pts, last: r.last || 0 } : null }); } }
 });
 
 // ---------- the lobby ----------
@@ -183,6 +183,6 @@ let mouseT = 0; addEventListener('pointermove', () => { document.body.classList.
     $('code').textContent = code.replace(/(\d{3})(\d{3})/, '$1 $2');
     const qr = qrCanvas(url.href, 8), c = $('qr'); c.width = qr.width; c.height = qr.height; c.getContext('2d').drawImage(qr, 0, 0);
     $('netHint').textContent = 'Scan the QR code, or open fugio.co/mtb and type the code';
-    window.MTBC = { code, P, OL: () => OL, get game() { return game; }, get phase() { return phase; } };
+    window.MTBC = { code, P, OL: () => OL, get game() { return game; }, get phase() { return phase; }, get seed() { return seed; } };
   } catch (e) { console.error(e); $('netHint').textContent = 'Could not open the class. Check the internet and reload the page.'; }
 })();

@@ -16,7 +16,7 @@ import { paintedSky, makePost } from '../look.js?v=5';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: a party game goes through the lobby's link, no second connection)
 import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4';
 import { mountQuality } from '/sports/quality-ui.js?v=1';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
-import { makePodiumTN } from './podium-tennis.js?v=1';   // (2026-12-03: the 3D podium scene at the end of a match)
+import { makePodiumTN } from './podium-tennis.js?v=2';   // (2026-12-03: the 3D podium scene at the end of a match)
 import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts small tennis balls from the word)
 import { makeSnowfall, snowCover, stringLights, loadXmasKit, placeKit } from '../xmas.js?v=3';   // (2026-11-24, the user: snow and a Christmas atmosphere in every sport)
 
@@ -29,6 +29,9 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const REMOTE = /[?&]remote=1/.test(location.search), RSLOT = +(new URLSearchParams(location.search).get('slot') || 0);
 if (REMOTE) document.body.classList.add('remote');
+// (2026-12-07, Michal: "16 players … each lane will have 2v2 game") ?cls=1 = a student's phone in the class games (/sports/mtbclass/): see CL below
+const CLS = /[?&]cls=1/.test(location.search) && window.parent !== window, CLBOT = new URLSearchParams(location.search).get('bot');
+if (CLS) document.body.classList.add('cls');
 // (2026-11-17) ?list=1: a sport picked in the Foxino Sports lobby: it starts at once (against Rob, or ?friend=host|join&room=…
 // &name=… against the party friend) and tells the lobby the result at the end ({ft: 'finished', won, games})
 const LIST = /[?&]list=1/.test(location.search), LP = new URLSearchParams(location.search);
@@ -276,7 +279,7 @@ const bubbles = TINTS.map((c) => { const b = makeBubble(c); b.mesh.visible = fal
 let BUBW = null, POPPED = -1;   // whose bubbles are showing, the set already popped
 const labelEls = CSS_TINTS.map((c, k) => {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'blabel'; b.style.setProperty('--c', c); b.innerHTML = '<span></span>';
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); if (FR.on) FR.tap(k); else SOLO.tap(k); });
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); if (CL.on) CL.tap(k); else if (FR.on) FR.tap(k); else SOLO.tap(k); });
   $('labels').appendChild(b); return b;
 });
 // a soft round shadow under the ball (it is small, so the real shadow is hard to see)
@@ -284,9 +287,10 @@ const blob = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), new THREE.MeshBa
 blob.rotation.x = -Math.PI / 2; blob.position.y = 0.01; scene.add(blob);
 
 // ---------- the players ----------
-const P = { a: null, b: null };
-const side = (w) => (w === 'a' ? 1 : -1);
-const other = (w) => (w === 'a' ? 'b' : 'a');
+const P = { a: null, b: null, a2: null, b2: null };   // (a2 / b2: the hitters' partners in the class's doubles; P.a / P.b is always the one who hits next)
+const KEYS = ['a', 'b', 'a2', 'b2'];
+const side = (w) => (w[0] === 'a' ? 1 : -1);
+const other = (w) => (w[0] === 'a' ? 'b' : 'a');
 const _dir = new THREE.Vector3(), _ax = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _qr = new THREE.Quaternion();
 // Foxino's forehand: back swing, the hit (u = 0.5), the follow-through across his body
 const FK = [
@@ -335,8 +339,10 @@ async function makePlayers(kitA) {
   for (const w of ['a', 'b']) { const t = document.createElement('div'); t.className = 'tag'; t.style.display = 'none'; $('tags').appendChild(t); P[w].tag = t; }
 }
 function updatePlayers(dt, t) {
-  for (const w of ['a', 'b']) {
+  for (const w of KEYS) {
     const p = P[w]; if (!p || !p.ch) continue;
+    // (doubles) the partner keeps the other half of the court, on the baseline beside the hitter; they change sides only when the hitter runs well across
+    if (w.length > 1) { const H = P[w[0]]; if (H) { if (!p.ps) p.ps = -1; if (Math.sign(H.tx) === p.ps && Math.abs(H.tx) > 1.0) p.ps = -p.ps; p.tx = p.ps * 2.4; p.tz = side(w) * (HALF_L + 0.3); } }
     const vx = (p.tx - p.x), vz = (p.tz - p.z);
     p.x = damp(p.x, p.tx, 4.5, dt); p.z = damp(p.z, p.tz, 4.5, dt);
     const moving = Math.min(1, Math.hypot(vx, vz) * 1.4);
@@ -465,7 +471,7 @@ function updateBall(dt, t) {
     // the receiver swings just before the ball reaches the hit point
     if (B.to && B.pending && B.i === B.arcs.length - 1 && P[B.to].swing < 0 && B.pending.k >= 0) { const R = P[B.to], u0 = 0.38 * clamp(R.aim || 0, 0, 1), lead = (0.5 - u0) * 0.5 + (B.pending.ok ? 0.02 : 0.16);
       if ((1 - B.u) * A.d / Math.max(0.3, B.scale) < lead) R.swing = u0; }
-    if (B.u >= 1 && waiting && B.i === B.arcs.length - 1 && (mine || (B.holdT = (B.holdT || 0) + dt) < 3)) { B.u = 1; if (mine && ASKT.rec && ASKT.rec.arrive == null) ASKT.rec.arrive = +((performance.now() - ASKT.end) / 1000).toFixed(2); }   // (at the racket before the answer: it waits there; a late answer from the other phone)
+    if (B.u >= 1 && waiting && B.i === B.arcs.length - 1 && (mine || (B.holdT = (B.holdT || 0) + dt) < (B.holdMax || 3))) { B.u = 1; if (mine && ASKT.rec && ASKT.rec.arrive == null) ASKT.rec.arrive = +((performance.now() - ASKT.end) / 1000).toFixed(2); }   // (at the racket before the answer: it waits there; a late answer from the other phone)
     else if (B.u >= 1) {
       const end = A.b.clone(); B.i++; B.u = 0;
       if (end.y < 0.2) { sfx.thud && sfx.thud(); }
@@ -528,8 +534,8 @@ function updateLabels() {
     l.style.width = l.style.height = `${px.toFixed(0)}px`;
     l.style.transform = `translate(${(_v4.x * 0.5 + 0.5) * w}px, ${(-_v4.y * 0.5 + 0.5) * h}px) translate(-50%, -50%)`;
   });
-  for (const k of ['a', 'b']) { const p = P[k]; if (!p || !p.tag || p.tag.style.display === 'none') continue;
-    _v4.set(p.x, k === 'a' ? 1.85 : 2.1, p.z).project(camera);
+  for (const k of KEYS) { const p = P[k]; if (!p || !p.tag || p.tag.style.display === 'none') continue;
+    _v4.set(p.x, k[0] === 'a' ? (CLS ? 1.6 : 1.85) : 2.1, p.z).project(camera);
     p.tag.style.transform = `translate(${(_v4.x * 0.5 + 0.5) * w}px, ${(-_v4.y * 0.5 + 0.5) * h}px) translate(-50%, -100%)`; }
 }
 
@@ -566,7 +572,7 @@ const COURT = {
     else if (k >= 0) doHit(w, k, ok);
     if (q && this.who === w) { const g = labelGen; if (!ok) setTimeout(() => { if (g === labelGen) revealRight(q.correct); }, 350); cardResult(ok, k, q, right); timerStop(); if (ok) { clearBubbles(); $('card').classList.add('qgone'); } }   /* (2026-12-01, Michal: "After answering right make it a lot smaller shorter and after answering right the question and answers dissappear and only the particles stay"): a right answer: the question and its bubbles go at once, only the balls burst */
   },
-  point(w, label, sub) { clearBubbles(); banner(label, sub); CROWD.cheer = 1; sfx.cheer && sfx.cheer(); P[w].mood = 'cheer'; P[w].moodT = 0; P[other(w)].mood = 'sad'; P[other(w)].moodT = 0; COURT.pointN = (COURT.pointN || 0) + 1; },
+  point(w, label, sub) { clearBubbles(); banner(label, sub); CROWD.cheer = 1; sfx.cheer && sfx.cheer(); for (const k of KEYS) if (P[k]) { P[k].mood = k[0] === w ? 'cheer' : 'sad'; P[k].moodT = 0; } COURT.pointN = (COURT.pointN || 0) + 1; },
   idle() { $('hud').classList.add('hidden'); bubbles.forEach((b) => { b.mesh.visible = false; }); labelEls.forEach((l) => { l.style.opacity = '0'; }); B.mode = 'hold'; B.holder = 'a'; },
 };
 COURT.pointN = 0;
@@ -913,6 +919,161 @@ const FR = {
   },
 };
 
+// ---------- the class (2026-12-07, Michal: "16 players … screen divided into 4 … each lane will have 2v2 game") ----------
+// ?cls=1: a student's phone inside /sports/mtbclass/. The teacher's board (tncast.js) referees every court; this phone shows its own
+// court from behind its own team (always the near side here, whatever side the board drew it on). Partners take turns: only the
+// hitter's phone gets the words; the partner's phone says "your partner is hitting"; robots fill the empty places.
+//   in ({cls:'msg', m}): tmatch {court, courts, me:{w,j}, names, robots, pts, first, done, win} · task {id, w, j, secs, serve}
+//      thit {id, w, j, k, ok, nw, nj} · tpoint {w, pts, why} · tend {win, pts, early} · tbench
+//   out ({cls:'up', m}): hello · ans {id, k, ok, ms}       then {fsnow:'finished'} after the court's podium
+const KITC = { a: '#8f52d9', b: '#ff7d22' };   // (the board's team colours)
+const clsPost = (m) => { try { window.parent.postMessage(m, '*'); } catch (e) { /* no parent */ } };
+const CL = {
+  on: false, m: null, me: null, n: 0, my: null, task: 0, shown: 0, right: 0, asked: 0, missed: [], pool: [], body: { a: [], b: [] }, chain: Promise.resolve(), bench: false,
+  side(tw) { return tw === CL.me.w ? 'a' : 'b'; },   // (the board's team → this phone's side)
+  isMe(w, j) { return !!CL.me && w === CL.me.w && j === CL.me.j; },
+  pts(arr) { const i = CL.me.w === 'a' ? 0 : 1; return [arr[i], arr[1 - i]]; },
+  names(tw) { return (CL.m.names[tw] || []).map((n) => String(n || '').split(' ')[0].toUpperCase()).join(' & '); },
+  async bodyAt(i) {   // the four players: the solo game's two and two more
+    let p = CL.pool[i]; if (p) return p;
+    if (i === 0) p = P.a; else if (i === 2) p = P.b;
+    else { p = { w: i === 1 ? 'a2' : 'b2', kind: '', ch: null, x: 0, z: (i === 1 ? 1 : -1) * (HALF_L + 0.3), tx: 0, tz: 0, swing: -1, mood: '', moodT: 0, racket: makeRacket(0x8f52d9), tag: null };
+      const t = document.createElement('div'); t.className = 'tag'; t.style.display = 'none'; $('tags').appendChild(t); p.tag = t; }
+    if (p.kind === 'fox' && !p.fox) p.fox = p.ch; if (p.kind === 'rob' && !p.rob) p.rob = p.ch;
+    CL.pool[i] = p; return p;
+  },
+  async dressAs(p, robot, tw) {
+    const fox = !robot;
+    if (fox && !p.fox) { p.fox = await loadFoxino().catch(() => null); if (p.fox) { p.fox.root.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(p.fox.root); } }
+    if (!fox && !p.rob) { p.rob = makeRob(); p.rob.root.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(p.rob.root); }
+    const useFox = fox && p.fox; if (p.fox) p.fox.root.visible = !!useFox; if (p.rob) p.rob.root.visible = !useFox;
+    p.ch = useFox ? p.fox : p.rob; p.kind = useFox ? 'fox' : 'rob';
+    const c = KITC[tw]; if (useFox) p.fox.setKit({ shirt: '#ffffff', trim: c, shorts: c, socks: '#ffffff', boots: '#f4f4f4' });
+    p.racket.children.forEach((m) => { if (m.material && m.material.color && m.geometry.type === 'TorusGeometry') m.material.color.set(useFox ? c : '#3cc6ef'); });
+  },
+  // the next hitter of a team: P.a / P.b points at them, their partner becomes a2 / b2. If the ball is already on its way to that
+  // side, the new hitter takes over the run to it (a late message); otherwise the shot itself sends them
+  setHitter(tw, j) {
+    const L = CL.side(tw), want = CL.body[tw][j], cur = P[L]; if (!want || cur === want) return;
+    if (B.mode === 'fly' && B.to === L) { want.tx = cur.tx; want.tz = cur.tz; }
+    P[L] = want; P[L + '2'] = cur; want.w = L; cur.w = L + '2'; cur.ps = Math.sign(cur.x) || -1;
+  },
+  async boot() {
+    // (2026-12-07: four players on the phone: 124–132k triangles a frame, the solo game ~100k) the court's surroundings cast no shadows in a class match
+    const wv = new THREE.Vector3(), noCast = () => { world.updateMatrixWorld(true); world.traverse((o) => { if (!o.isMesh || !o.castShadow) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+      wv.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); if (o.isInstancedMesh || Math.abs(wv.z) > 1.5 || g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() > 9) o.castShadow = false; }); };   // (the net and its posts keep theirs)
+    noCast(); setInterval(noCast, 4000);
+    const ids = (store.get('sports-packs', []) || []).filter((id) => PACKS.some((p) => p.id === id)); CL.packs = ids.length ? ids : packIds;
+    for (const s of ['start', 'end', 'friend']) $(s).classList.add('hidden');
+    for (let i = 0; i < 4; i++) { const p = await CL.bodyAt(i); if (i !== 2) await CL.dressAs(p, false, 'a'); }   // (every body a Foxino from the start: the match only swaps kits)
+    for (const p of CL.pool) { p.ch.root.visible = false; p.racket.visible = false; }
+    addEventListener('message', (e) => { if (e.source !== window.parent) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cls) return;
+      if (m.cls === 'go') { unlock(); CL.hello(); }
+      else if (m.cls === 'msg' && m.m && typeof m.m === 'object') CL.chain = CL.chain.then(() => CL.apply(m.m)).catch((er) => console.warn('cls', er)); });
+    clsPost({ cls: 'ready' });
+  },
+  hello() { clsPost({ cls: 'up', m: { t: 'hello' } }); clearTimeout(CL.helloT); CL.helloT = setTimeout(() => { if (!CL.m && !CL.bench) CL.hello(); }, 3000); },
+  async apply(m) {
+    if (m.t === 'tmatch') return CL.match(m);
+    if (m.t === 'tbench') return CL.benchShow();
+    if (!CL.m || !CL.on) return;
+    if (m.t === 'task') CL.ask(m);
+    else if (m.t === 'thit') CL.hit(m);
+    else if (m.t === 'tpoint') CL.point(m);
+    else if (m.t === 'tend') CL.end(m);
+  },
+  async match(m) {
+    const fresh = !CL.m || CL.m.court !== m.court || CL.me.w !== m.me.w || CL.me.j !== m.me.j;
+    CL.m = m; CL.me = m.me; CL.bench = false; clearTimeout(CL.helloT); $('clBench') && $('clBench').remove();
+    for (const tw of ['a', 'b']) { const L = CL.side(tw); for (const j of [0, 1]) { const p = CL.pool[(L === 'a' ? 0 : 2) + j]; CL.body[tw][j] = p; p.tw = tw; p.j = j; p.robot = !!m.robots[tw][j]; p.name = m.names[tw][j] || ''; } }
+    await Promise.all(CL.pool.map((p) => CL.dressAs(p, p.robot, p.tw)));
+    if (fresh) { P.a = CL.pool[0]; P.a2 = CL.pool[1]; P.b = CL.pool[2]; P.b2 = CL.pool[3]; }
+    for (const k of KEYS) { const p = P[k]; p.w = k; p.ch.root.rotation.y = k[0] === 'a' ? Math.PI : 0; p.ch.root.visible = true;
+      if (fresh) { p.x = p.tx = (k.length > 1 ? 2.4 : -0.9) * (k[0] === 'a' ? 1 : -1); p.z = p.tz = side(k) * (HALF_L + 0.4); p.ps = Math.sign(p.x); }
+      const me = CL.isMe(p.tw, p.j); p.tag.textContent = me ? 'YOU' : (p.name.split(' ')[0] || 'ROB').toUpperCase(); p.tag.style.setProperty('--c', KITC[p.tw]); p.tag.style.display = ''; p.tag.classList.toggle('me', me); }
+    COURT.names = { a: CL.names(m.me.w), b: CL.names(other(m.me.w)) }; COURT.cols = { a: KITC[m.me.w], b: KITC[other(m.me.w)] };
+    $('loading').classList.add('gone'); $('hud').classList.remove('hidden'); CL.score(m.pts);
+    if (m.done) { CL.on = true; CL.end({ win: m.win, pts: m.pts, early: false }); return; }
+    if (!CL.on) { CL.on = true; COURT.pointN = m.pts[0] + m.pts[1]; COURT.resetForServe('a');
+      const pn = CL.body[m.me.w][1 - m.me.j];
+      banner(`COURT ${m.court}`, `you & ${pn.robot ? 'ROB' : (pn.name.split(' ')[0] || '').toUpperCase()} vs ${COURT.names.b} · first to ${m.first}`); sfx.whistle && sfx.whistle();
+      $('cardWho').textContent = 'GET READY!'; $('sentence').innerHTML = `<span class="clwatch">Your team: <b style="color:${KITC[m.me.w]}">${esc(CL.names(m.me.w))}</b></span>`; $('note').innerHTML = '&nbsp;'; }
+  },
+  score(pts) { const [a, b] = CL.pts(pts); setScore(`YOUR TEAM <b>${a} : ${b}</b>`);
+    Object.assign(SCREEN, { a: COURT.names.a, b: COURT.names.b, pts: `${a} : ${b}`, games: `first to ${CL.m.first}` }); drawScreen(); },
+  ask(m) {
+    if (m.id <= CL.task) return; CL.task = m.id;   // (the same task again after a hello)
+    const L = CL.side(m.w); CL.setHitter(m.w, m.j); B.holdMax = m.secs + 4; clearTimeout(CL.selfT);
+    if (CL.isMe(m.w, m.j)) {
+      const q = FSQ.make(PACKS, CL.packs, { n: 3, count: CL.n++ }); if (!q) return;
+      $('labels').classList.remove('theirs'); COURT.ask(L, q, m.secs, m.serve); vib(30);
+      const M = CL.my = { id: m.id, q, t0: performance.now(), done: false };
+      CL.selfT = setTimeout(() => { if (CL.my === M && !M.done) CL.tap(-1); }, m.secs * 1000 + 300);
+      if (CLBOT && CLBOT !== 'idle') setTimeout(() => { if (CL.my === M && !M.done) CL.tap(CLBOT === 'wrong' || Math.random() < 0.2 ? (q.correct + 1) % 3 : q.correct); }, rand(900, Math.min(2600, m.secs * 1000 - 200)));
+      return;
+    }
+    CL.my = null; if (m.serve) COURT.resetForServe(L); COURT.who = L; COURT.q = null; ASKT.on = false;
+    const p = CL.body[m.w][m.j], nm = p.robot ? 'ROB' : (p.name.split(' ')[0] || '').toUpperCase(), mate = m.w === CL.me.w;
+    $('hud').classList.remove('hidden'); $('card').classList.remove('qgone');
+    $('cardWho').innerHTML = mate ? 'YOUR PARTNER IS HITTING' : `<em style="--c:${KITC[m.w]}">${esc(nm)}</em>'S SHOT · watch!`;
+    $('sentence').innerHTML = mate ? `<span class="clwatch"><b style="color:${KITC[m.w]}">${esc(nm)}</b> has the words… 🎾</span>` : '<span class="clwatch">Watch the ball! Your team is next.</span>';
+    $('note').className = ''; $('note').innerHTML = '&nbsp;';
+    const f = $('tFill'), bar = f.parentElement; bar.classList.remove('low'); f.style.transition = 'none'; f.style.transform = 'scaleX(1)'; void f.offsetWidth; f.style.transition = `transform ${m.secs}s linear`; f.style.transform = 'scaleX(0)';
+  },
+  tap(k) {
+    const M = CL.my; if (!M || M.done) return; M.done = true; clearTimeout(CL.selfT);
+    const ms = performance.now() - M.t0, ok = k >= 0 && k === M.q.correct; if (k >= 0) sfx.pick && sfx.pick();
+    clsPost({ cls: 'up', m: { t: 'ans', id: M.id, k, ok, ms: Math.round(ms) } });
+    CL.shown = M.id; COURT.hit('a', k >= 0 && k < 3 ? k : -1, ok, M.q.right); CL.asked++; if (ok) CL.right++; else CL.missed.push(M.q); juice(ok, ms, k);
+  },
+  hit(m) {
+    const L = CL.side(m.w), mine = CL.isMe(m.w, m.j);
+    if (!(mine && CL.shown === m.id)) { CL.setHitter(m.w, m.j); COURT.hit(L, m.k, m.ok); if (mine && CL.my && CL.my.id === m.id) { CL.my.done = true; CL.asked++; CL.missed.push(CL.my.q); } }
+    if (!mine) { timerStop(); $('note').className = m.ok ? 'good' : 'bad'; $('note').innerHTML = m.ok ? 'Good shot!' : m.k < 0 ? 'Too slow!' : 'Missed!'; if (m.ok && m.w === CL.me.w) sfx.kick && sfx.kick(); }
+    if (m.ok && m.nw) CL.setHitter(m.nw, m.nj);
+  },
+  point(m) {
+    clearTimeout(CL.selfT); CL.my = null; const L = CL.side(m.w), [a, b] = CL.pts(m.pts);
+    COURT.point(L, L === 'a' ? 'POINT!' : m.why || 'THEIR POINT', `${a} : ${b}`); if (L !== 'a') setTimeout(() => sfx.aww && sfx.aww(), 200);
+    CL.score(m.pts);
+  },
+  end(m) {
+    if (CL.ended) return; CL.ended = true; CL.on = false; CL.my = null; clearTimeout(CL.selfT);
+    const won = m.win === CL.me.w, [a, b] = CL.pts(m.pts);
+    $('hud').classList.add('hidden'); clearBubbles();
+    banner(won ? 'YOUR TEAM WON!' : `${COURT.names.b} WON`, m.early ? `${a} : ${b} · the teacher ended the match` : `${a} : ${b}`);
+    for (const k of KEYS) if (P[k]) { P[k].mood = (k[0] === 'a') === won ? 'cheer' : 'sad'; P[k].moodT = -3; }
+    if (won) { CROWD.cheer = 1; confetti(); }
+    setTimeout(async () => {
+      if (!/[?&]podium=0/.test(location.search)) try { if (!POD) POD = makePodiumTN({ THREE, scene, camera });
+        const sc = (n) => `${n} point${n === 1 ? '' : 's'}`;
+        POD.show([
+          { w: 'a', step: won ? 0 : 1, off: -0.34, name: `${COURT.names.a}`, score: sc(a), sub: `you: ${CL.right}/${CL.asked} right`, me: true, cheer: won },
+          { w: 'a2', step: won ? 0 : 1, off: 0.34, sign: false, cheer: won },
+          { w: 'b', step: won ? 1 : 0, off: -0.34, name: `${COURT.names.b}`, score: sc(b), sub: '', cheer: !won },
+          { w: 'b2', step: won ? 1 : 0, off: 0.34, sign: false, cheer: !won }]);
+        if (ball) ball.visible = false; for (const k of KEYS) if (P[k] && P[k].tag) P[k].tag.style.display = 'none';
+        await POD.next(CLBOT || window.__tnAuto ? 5000 : 9000);
+      } catch (e) { console.warn('podium', e); }
+      clsPost({ fsnow: 'finished', won, right: CL.right, asked: CL.asked });
+    }, 2400);
+  },
+  benchShow() {
+    CL.bench = true; clearTimeout(CL.helloT); $('loading').classList.add('gone'); $('hud').classList.add('hidden');
+    if ($('clBench')) return; const d = document.createElement('div'); d.id = 'clBench';
+    d.innerHTML = '<div><b>THE COURTS ARE FULL</b><p>This time you watch the big screen.<br>Next time you play first! 🎾</p></div>'; document.body.appendChild(d);
+  },
+};
+{ const st = document.createElement('style'); st.textContent = `
+body.cls #leaveBtn{display:none}
+body.tnpod #combo{display:none!important}
+body.cls .tag.me{background:var(--c);color:#fff;box-shadow:0 0 0 3px #fff,0 3px 0 rgba(0,0,0,.2)}
+.clwatch{display:block;font:800 19px/1.3 Nunito,sans-serif;color:#3a2f6b;text-align:center}
+#clBench{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(27,20,64,.55);padding:24px}
+#clBench>div{background:#fff;border-radius:26px;padding:26px 22px;text-align:center;max-width:340px;box-shadow:0 8px 0 rgba(0,0,0,.18)}
+#clBench b{display:block;font:400 28px/1.1 'Lilita One',sans-serif;color:#8f52d9;letter-spacing:.5px}
+#clBench p{margin:12px 0 0;font:800 18px/1.35 Nunito,sans-serif;color:#3a2f6b}`; document.head.appendChild(st); }
+
 function renderStart() {
   const ps = packIds.map((id) => PACKS.find((p) => p.id === id)).filter(Boolean);
   const label = (p) => (window.FugioPacks && FugioPacks.label ? FugioPacks.label(p) : p.level);
@@ -980,11 +1141,12 @@ function fitCamera() {
   if (a < 0.8) { camera.fov = 60; CAMV.pos.set(0, 4.5, 18.3); CAMV.look.set(0, 0.45, 1.0); CAMV.follow = 1; CAMV.lf = 0.75; CAMV.k = 7; }   /* (2026-11-26 night: a portrait phone follows him fully and quicker: he stays in frame while he moves in and aims) */
   else if (a < 1.25) { camera.fov = 54; CAMV.pos.set(0, 4.5, 18.8); CAMV.look.set(0, 0.6, 0.5); CAMV.follow = 0.72; CAMV.lf = 0.5; CAMV.k = 2.2; }
   else { camera.fov = 46; CAMV.pos.set(0, 4.3, 19.2); CAMV.look.set(0, 0.7, 0.0); CAMV.follow = 0.62; CAMV.lf = 0.5; CAMV.k = 2.2; }
+  if (CLS) { CAMV.pos.z += a < 0.8 ? 3.2 : 1.8; CAMV.pos.y += a < 0.8 ? 1.1 : 0.6; }   /* (the class's doubles: both team mates in the picture) */
   camera.updateProjectionMatrix(); placeCamera(0);
 }
 function placeCamera(dt) {
   if (POD && POD.on) { POD.camera(); return; }   /* (the podium scene has its own camera) */
-  const fx = P.a ? clamp(CAMV.lf === 0.75 ? (P.a.x + (P.a.tx ?? P.a.x)) / 2 : P.a.x, -6, 6) : 0; CAMV.x = dt ? damp(CAMV.x, fx, CAMV.k || 2.2, dt) : fx;   /* (portrait: half-way to where he is running, so a quick dash to the ball never leaves the frame) */
+  const hx = P.a ? (CAMV.lf === 0.75 ? (P.a.x + (P.a.tx ?? P.a.x)) / 2 : P.a.x) : 0, fx = clamp(CLS && P.a2 && P.a2.ch ? hx * 0.6 + P.a2.x * 0.4 : hx, -6, 6); CAMV.x = dt ? damp(CAMV.x, fx, CAMV.k || 2.2, dt) : fx;   /* (portrait: half-way to where he is running, so a quick dash to the ball never leaves the frame) */
   SHAKE = Math.max(0, SHAKE - (dt || 0) * 1.6); const sh = SHAKE * SHAKE * 0.35;
   camera.position.set(CAMV.pos.x + CAMV.x * (CAMV.follow || 0.5) + (Math.random() - 0.5) * sh, CAMV.pos.y + (Math.random() - 0.5) * sh, CAMV.pos.z); camera.lookAt(CAMV.look.x + CAMV.x * (CAMV.lf ?? (CAMV.follow || 0.5) * 0.5), CAMV.look.y, CAMV.look.z);
 }
@@ -1036,10 +1198,10 @@ function frame(now) {
   $('loadFill').style.width = '100%';
   requestAnimationFrame(frame);
   warmAll(renderer, scene, camera, { text: (t) => { $('loadText').textContent = t; }, states: postStates(renderer, POSTFX.GFX, () => POSTFX.target()), draw: () => POSTFX.draw(scene, camera, 30) }).catch((e) => console.warn('warm', e)).then(() => $('loading').classList.add('gone'));   /* (2026-12-03: the court is drawn once whole behind the loading screen) */
-  if (REMOTE) post({ ft: 'ready' }); else { renderStart(); mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '' }); const jc = (new URLSearchParams(location.search).get('join') || '').replace(/\D/g, '');
+  if (REMOTE) post({ ft: 'ready' }); else if (CLS) CL.boot(); else { renderStart(); mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '' }); const jc = (new URLSearchParams(location.search).get('join') || '').replace(/\D/g, '');
     if (LIST) { const fm = LP.get('friend'), room = LP.get('room'); FR.fixedName = (LP.get('name') || 'Player').slice(0, 12);
       if (MP.on) FR.viaMP_start();
       else if (fm && room) { try { await FR.libsReady(); } catch (e) {} if (fm === 'host') FR.create(room); else FR.join(room); } else SOLO.start(); }
     else if (jc.length === 6) FR.open(jc); else $('start').classList.remove('hidden'); }
-  window.TN = { popText: (...a) => popText(...a), banner: (...a) => banner(...a), COURT, SOLO, FR, B, P, ASKT, ALOG, ball, renderer, scene, camera, THREE, POSTFX, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls }) };
+  window.TN = { CL, popText: (...a) => popText(...a), banner: (...a) => banner(...a), COURT, SOLO, FR, B, P, ASKT, ALOG, ball, renderer, scene, camera, THREE, POSTFX, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls }) };
 })();

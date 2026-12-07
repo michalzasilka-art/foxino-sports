@@ -29,7 +29,7 @@ export async function paddlingPodium(E, { rows, z0, kit, moor = [], from }) {
   const tags = new K.Tags(), P = [];
   for (let i = 0; i < rows.length; i++) {
     const R = rows[i], role = i === 0 ? 'cheer' : i === 1 ? 'clap' : i === 2 ? 'wave' : i % 2 ? 'clap' : 'wave';
-    const at = i < 3 ? steps.tops[i].clone().add(steps.group.position) : new THREE.Vector3((i - 3 - (rows.length - 4) / 2) * 1.5, TOP + 0.3, -2.05);
+    const at = i < 3 ? steps.tops[i].clone().add(steps.group.position) : new THREE.Vector3(rows.length === 4 ? -0.75 : (i - 3 - (rows.length - 4) / 2) * 1.5, TOP + 0.3, -2.05);
     let C = null;
     if (R.actor) { const A = R.actor; C = { fox: A, g: A.g, h: 1.3, ph: i * 1.3, back: { parent: A.g.parent, p: A.g.position.clone(), r: A.g.rotation.clone() } }; root.add(A.g); A.g.rotation.set(0, 0, 0); }   // (he comes back to his seat on PLAY AGAIN)
     else { const gl = kit['Crew_' + R.crew]; if (gl) { const src = K.cloneSkinned(gl.scene);

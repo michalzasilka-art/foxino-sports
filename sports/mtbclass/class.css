@@ -127,7 +127,7 @@ body.host .riders { min-height: clamp(200px, 34vh, 440px); }
 .nextGame small { display: block; font: 800 11px/1.2 Nunito, sans-serif; color: var(--mut); letter-spacing: .5px; }
 .olyMe { margin: 0; font: 400 18px/1.25 'Lilita One', sans-serif; color: var(--gold); letter-spacing: .5px; }
 /* (2026-12-07) all the class games, not only the bike: the Foxino Sports park behind the lobby; the code on one line in the 3-panel lobby */
-body::before { background: linear-gradient(180deg, rgba(52, 32, 16, .34), rgba(36, 22, 12, .86) 74%), url(/sports/art/lobby-bg.webp) center / cover; }
+body::before { background: linear-gradient(180deg, rgba(52, 32, 16, .34), rgba(36, 22, 12, .86) 74%), var(--gbg, url(/sports/art/lobby-bg.webp)) center / cover; }
 .lobbyGrid.three { width: min(1500px, 96vw); grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.05fr); }
 .join .code, .join .k { white-space: nowrap; }
 .lobbyGrid.three .join .code { font-size: clamp(36px, 4.2vw, 80px); letter-spacing: 2px; }
