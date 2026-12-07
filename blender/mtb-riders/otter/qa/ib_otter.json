@@ -1,0 +1,546 @@
+{
+ "file": "C:/Users/micha/Pictures/Claude Folder/Blender Lanes/work/c-tmp/r2/otter-dec.glb",
+ "tol_mm": 1.0,
+ "clips": {
+  "air": {
+   "body_in_bike:frame:Hips": [
+    7.8,
+    22
+   ],
+   "body_in_bike:fork_bars:LeftHandRing3": [
+    3.5,
+    20
+   ],
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.4,
+    7
+   ],
+   "bike_in_body:frame:Hips": [
+    2.7,
+    22
+   ],
+   "body_in_bike:frame:RightUpLeg": [
+    2.3,
+    7
+   ]
+  },
+  "bush_land": {
+   "bike_in_body:frame:Hips": [
+    5.0,
+    28
+   ],
+   "bike_in_body:frame:RightUpLeg": [
+    3.8,
+    20
+   ],
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.8,
+    2
+   ],
+   "body_in_bike:fork_bars:LeftHandRing3": [
+    3.4,
+    25
+   ],
+   "body_in_bike:fork_bars:RightHandRing3": [
+    3.2,
+    4
+   ],
+   "body_in_bike:fork_bars:LeftHandMiddle3": [
+    2.2,
+    3
+   ],
+   "bike_in_body:fork_bars:LeftHandIndex3": [
+    2.0,
+    23
+   ],
+   "body_in_bike:frame:LeftFoot": [
+    1.3,
+    22
+   ]
+  },
+  "cheer": {
+   "body_in_bike:fork_bars:LeftHandMiddle3": [
+    6.3,
+    3
+   ],
+   "body_in_bike:fork_bars:LeftHandRing2": [
+    3.4,
+    2
+   ],
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.3,
+    1
+   ],
+   "bike_in_body:frame:Hips": [
+    3.0,
+    0
+   ],
+   "body_in_bike:fork_bars:RightHandRing2": [
+    1.4,
+    4
+   ]
+  },
+  "idle_start": {
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.5,
+    0
+   ],
+   "bike_in_body:frame:Hips": [
+    2.4,
+    0
+   ]
+  },
+  "land": {
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    4.0,
+    8
+   ],
+   "bike_in_body:frame:Hips": [
+    3.7,
+    7
+   ],
+   "body_in_bike:frame:LeftFoot": [
+    1.0,
+    5
+   ]
+  },
+  "look_back": {
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.6,
+    5
+   ],
+   "bike_in_body:frame:Hips": [
+    3.0,
+    0
+   ]
+  },
+  "pedal": {
+   "bike_in_body:frame:Hips": [
+    7.3,
+    10
+   ],
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.8,
+    19
+   ],
+   "body_in_bike:crank:LeftFoot": [
+    3.5,
+    13
+   ]
+  },
+  "pump": {
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.7,
+    12
+   ],
+   "bike_in_body:frame:Hips": [
+    3.3,
+    9
+   ]
+  },
+  "ready": {
+   "bike_in_body:frame:RightUpLeg": [
+    3.8,
+    8
+   ],
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.7,
+    16
+   ],
+   "bike_in_body:frame:Hips": [
+    2.8,
+    1
+   ],
+   "bike_in_body:fork_bars:Head": [
+    1.1,
+    27
+   ]
+  },
+  "spot_left": {
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.7,
+    7
+   ],
+   "bike_in_body:frame:Hips": [
+    3.0,
+    0
+   ],
+   "body_in_bike:fork_bars:LeftHandRing3": [
+    2.8,
+    9
+   ],
+   "body_in_bike:fork_bars:RightHandRing2": [
+    1.2,
+    11
+   ]
+  },
+  "spot_right": {
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.8,
+    14
+   ],
+   "bike_in_body:frame:Hips": [
+    3.0,
+    0
+   ]
+  },
+  "stand": {
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.6,
+    11
+   ],
+   "bike_in_body:frame:Hips": [
+    3.1,
+    13
+   ]
+  },
+  "takeoff": {
+   "body_in_bike:frame:Hips": [
+    8.2,
+    15
+   ],
+   "body_in_bike:fork_bars:LeftHandRing3": [
+    3.8,
+    15
+   ],
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.6,
+    7
+   ],
+   "bike_in_body:frame:Hips": [
+    3.3,
+    6
+   ]
+  },
+  "trick_360": {
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    4.0,
+    5
+   ],
+   "bike_in_body:frame:Hips": [
+    3.6,
+    4
+   ],
+   "body_in_bike:fork_bars:RightHandRing3": [
+    2.8,
+    9
+   ],
+   "body_in_bike:fork_bars:LeftHandRing3": [
+    2.6,
+    8
+   ],
+   "bike_in_body:fork_bars:LeftHandMiddle3": [
+    1.8,
+    9
+   ],
+   "body_in_bike:fork_bars:RightHandRing2": [
+    1.8,
+    28
+   ]
+  },
+  "trick_backflip": {
+   "bike_in_body:frame:Hips": [
+    3.7,
+    0
+   ],
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.6,
+    30
+   ]
+  },
+  "trick_nohander": {
+   "body_in_bike:fork_bars:RightHandMiddle3": [
+    3.7,
+    7
+   ],
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.4,
+    5
+   ],
+   "bike_in_body:fork_bars:LeftHandRing3": [
+    3.1,
+    7
+   ],
+   "bike_in_body:frame:Hips": [
+    3.0,
+    0
+   ],
+   "body_in_bike:fork_bars:RightHandRing3": [
+    2.3,
+    6
+   ]
+  },
+  "trick_superman": {
+   "bike_in_body:frame:Hips": [
+    4.6,
+    8
+   ],
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.8,
+    6
+   ],
+   "body_in_bike:fork_bars:RightHandRing2": [
+    3.1,
+    17
+   ],
+   "body_in_bike:frame:RightFoot": [
+    1.9,
+    10
+   ]
+  },
+  "trick_tabletop": {
+   "bike_in_body:frame:LeftUpLeg": [
+    18.8,
+    8
+   ],
+   "body_in_bike:frame:LeftUpLeg": [
+    13.5,
+    8
+   ],
+   "bike_in_body:frame:LeftLeg": [
+    10.1,
+    13
+   ],
+   "bike_in_body:fork_bars:RightForeArm": [
+    5.6,
+    8
+   ],
+   "body_in_bike:frame:LeftLeg": [
+    5.3,
+    12
+   ],
+   "bike_in_body:fork_bars:LeftHandThumb1": [
+    4.3,
+    10
+   ],
+   "body_in_bike:fork_bars:RightForeArm": [
+    3.8,
+    8
+   ],
+   "body_in_bike:fork_bars:RightHandMiddle3": [
+    3.7,
+    9
+   ],
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.6,
+    5
+   ],
+   "bike_in_body:frame:Hips": [
+    3.3,
+    0
+   ],
+   "body_in_bike:fork_bars:RightHandRing3": [
+    2.1,
+    7
+   ],
+   "body_in_bike:fork_bars:LeftHandThumb1": [
+    2.0,
+    10
+   ],
+   "body_in_bike:crank:RightFoot": [
+    2.0,
+    14
+   ],
+   "body_in_bike:fork_bars:LeftHandRing1": [
+    1.9,
+    11
+   ],
+   "bike_in_body:pedal_R:RightFoot": [
+    1.3,
+    6
+   ]
+  },
+  "tuck": {
+   "bike_in_body:frame:Hips": [
+    3.7,
+    20
+   ],
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.6,
+    22
+   ]
+  },
+  "wobble": {
+   "bike_in_body:frame:Hips": [
+    8.7,
+    2
+   ],
+   "bike_in_body:frame:RightUpLeg": [
+    8.6,
+    7
+   ],
+   "bike_in_body:frame:LeftUpLeg": [
+    5.6,
+    14
+   ],
+   "body_in_bike:frame:RightUpLeg": [
+    5.5,
+    7
+   ],
+   "body_in_bike:fork_bars:LeftHandMiddle2": [
+    3.8,
+    17
+   ],
+   "body_in_bike:frame:LeftFoot": [
+    1.9,
+    10
+   ],
+   "bike_in_body:frame:LeftFoot": [
+    1.4,
+    10
+   ]
+  }
+ },
+ "worst": {
+  "bike_in_body:frame:LeftUpLeg": [
+   18.8,
+   "trick_tabletop",
+   8
+  ],
+  "body_in_bike:frame:LeftUpLeg": [
+   13.5,
+   "trick_tabletop",
+   8
+  ],
+  "bike_in_body:frame:LeftLeg": [
+   10.1,
+   "trick_tabletop",
+   13
+  ],
+  "bike_in_body:frame:Hips": [
+   8.7,
+   "wobble",
+   2
+  ],
+  "bike_in_body:frame:RightUpLeg": [
+   8.6,
+   "wobble",
+   7
+  ],
+  "body_in_bike:frame:Hips": [
+   8.2,
+   "takeoff",
+   15
+  ],
+  "body_in_bike:fork_bars:LeftHandMiddle3": [
+   6.3,
+   "cheer",
+   3
+  ],
+  "bike_in_body:fork_bars:RightForeArm": [
+   5.6,
+   "trick_tabletop",
+   8
+  ],
+  "body_in_bike:frame:RightUpLeg": [
+   5.5,
+   "wobble",
+   7
+  ],
+  "body_in_bike:frame:LeftLeg": [
+   5.3,
+   "trick_tabletop",
+   12
+  ],
+  "bike_in_body:fork_bars:LeftHandThumb1": [
+   4.3,
+   "trick_tabletop",
+   10
+  ],
+  "body_in_bike:fork_bars:LeftHandMiddle2": [
+   4.0,
+   "land",
+   8
+  ],
+  "body_in_bike:fork_bars:LeftHandRing3": [
+   3.8,
+   "takeoff",
+   15
+  ],
+  "body_in_bike:fork_bars:RightForeArm": [
+   3.8,
+   "trick_tabletop",
+   8
+  ],
+  "body_in_bike:fork_bars:RightHandMiddle3": [
+   3.7,
+   "trick_nohander",
+   7
+  ],
+  "body_in_bike:crank:LeftFoot": [
+   3.5,
+   "pedal",
+   13
+  ],
+  "body_in_bike:fork_bars:LeftHandRing2": [
+   3.4,
+   "cheer",
+   2
+  ],
+  "body_in_bike:fork_bars:RightHandRing3": [
+   3.2,
+   "bush_land",
+   4
+  ],
+  "body_in_bike:fork_bars:RightHandRing2": [
+   3.1,
+   "trick_superman",
+   17
+  ],
+  "bike_in_body:fork_bars:LeftHandRing3": [
+   3.1,
+   "trick_nohander",
+   7
+  ],
+  "bike_in_body:fork_bars:LeftHandIndex3": [
+   2.0,
+   "bush_land",
+   23
+  ],
+  "body_in_bike:fork_bars:LeftHandThumb1": [
+   2.0,
+   "trick_tabletop",
+   10
+  ],
+  "body_in_bike:crank:RightFoot": [
+   2.0,
+   "trick_tabletop",
+   14
+  ],
+  "body_in_bike:frame:LeftFoot": [
+   1.9,
+   "wobble",
+   10
+  ],
+  "body_in_bike:frame:RightFoot": [
+   1.9,
+   "trick_superman",
+   10
+  ],
+  "body_in_bike:fork_bars:LeftHandRing1": [
+   1.9,
+   "trick_tabletop",
+   11
+  ],
+  "bike_in_body:fork_bars:LeftHandMiddle3": [
+   1.8,
+   "trick_360",
+   9
+  ],
+  "bike_in_body:frame:LeftFoot": [
+   1.4,
+   "wobble",
+   10
+  ],
+  "bike_in_body:pedal_R:RightFoot": [
+   1.3,
+   "trick_tabletop",
+   6
+  ],
+  "bike_in_body:fork_bars:Head": [
+   1.1,
+   "ready",
+   27
+  ]
+ }
+}

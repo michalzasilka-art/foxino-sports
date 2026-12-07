@@ -6,108 +6,125 @@ Built by Blender lane C on 2026-12-06 from `Blender Lanes/work/mtb-riders/tripo/
 ## Files
 | file | bytes | what |
 |---|---|---|
-| `sports/snow/models/mtb/otter-ride.glb` | 1,856,336 | full file: body colour 2048 jpeg + normal 2048 jpeg, hare's bike, 20 clips |
-| `sports/snow/models/mtb/otter-ride-m.glb` | 474,084 | Low graphics: same, body colour 1024 jpeg only |
-| `sports/snow/ui/mtb/head-otter.webp` | 3,488 | 96x96 icon, transparent, 3/4 front, helmet on |
+| `sports/snow/models/mtb/otter-ride.glb` | 1,888,112 | full file: body colour 2048 jpeg + normal 2048 jpeg, hare's bike, 20 clips |
+| `sports/snow/models/mtb/otter-ride-m.glb` | 481,404 | Low graphics: same, body colour 1024 jpeg only |
+| `sports/snow/ui/mtb/head-otter.webp` | 3,494 | 96x96 icon, transparent, 3/4 front, helmet on |
 
 - Body: one skinned mesh `otter_body`, one material `otter_body` (baseColor + normal, metallic 0, roughness 0.8),
-  **5,916 triangles**, 4,902 vertices, smooth shading, 65 joints (hare's names and hierarchy), 4 weights per vertex.
+  **5,918 triangles**, 5,066 glTF vertices, smooth shading, 65 joints (hare's names and hierarchy), 4 weights per vertex.
 - Standing height 0.981 m (bind pose). Packed with gltfpack 1.3 `-cc -kn -km -ke` (meshopt + KHR_mesh_quantization);
   the named nodes' TRS are put back bit for bit after gltfpack.
 - Bike: hare's bike, geometry untouched. **`mtb_bike` scale 1.0** (hare 0.902; k = 1.0 / 0.902 = 1.109), translation
   y -0.1656 so it scales about the same ground point as the rider. `fork_bars` geometry not changed.
 - Node tree, clip names, durations, loop behaviour, track counts and the trick / crank / pedal / bike channels are
   hare's own (checked by ot_loadtest.mjs).
-- Helmet colour in the colour picture (median over the helmet top, sRGB): **#01CCB3** (teal).
+- Helmet colour in the colour picture (median over the helmet top, sRGB): **#00CCB3** (teal).
 
 ## How to rebuild
 `WD=<scratch> SRC=<.../tripo/otter-tripo.glb> bash run.sh all` (Git Bash; Blender 5.2; node; the GPU for the bake).
-`bash run.sh anim` reruns only animation, pack and QA. Steps:
-1. `ot_mesh.py` (`OT_VGF=1`, target 5400): Tripo mesh turned to face -Y, the tail bent up and back (it hung behind the
-   legs, through the saddle and rear wheel). Voxel remesh 3 mm, weighted collapse decimate (head/helmet, hands, elbows,
-   knees keep more), arms and legs rebuilt as 8-sided ring tubes with enough loops at elbow, wrist and knee to bend.
-   5,934 tris.
-2. `ot_bake.py`: Smart UV (head islands x1.8, hand islands x1.3), Cycles bake (selected to active, cage 12 mm) of the
-   Tripo colour (DIFFUSE colour) and tangent normal at 2048; 1024 colour for the -m file.
-3. `ot_rig.py`: the 65 Mixamo joints from `joints_bw.json` (hand-placed on the T-pose), hare's parents
-   (`hare-joints.json`, from `ot_hare_joints.mjs`); bone-heat weights, the tail on Hips only (the clips never rotate
-   the Hips, so the tail keeps its bent-up shape), the piece behind the helmet on Head, nearest-vertex fill, top 4
-   weights. Slivers that would turn degenerate after quantization are collapsed (-18 tris: 5,916).
-4. `ot_anim.py`: retargets hare's 20 clips (rest-relative: bind = frame-aligned hare rest, so the local rotations are
-   hare's), then per key:
-   - seat: hips = k x hare's hips; on seated frames (hare's hips < 12 cm from the saddle top, fading out by 15 cm)
-     hare's own hips-to-saddle offset, unscaled; the crotch then rests 2.6 mm into the saddle top (hare's sinks 8.6 mm).
-   - spine sat up 35 deg (Spine 15 % / Spine1 25 % / Spine2 60 %, neck gives it back): the otter's torso is long and
-     hare's bars are at its chest height. Where hare pulls the bars into its chest (takeoff, air, land, tuck, backflip,
-     360) an extra sit-up (up to 26.5 deg in takeoff) keeps the bar 2 cm clear of the skinned body; it eases in and out
-     over +-3 keys.
-   - hands: two-bone hinge IK (no twist flips) to hare's palm point with hare's unscaled offset from the grip, 2.5 mm
-     outward along the bar (keeps the hand off the grip flange: z-fight); hand rotation = hare's world rotation.
-     Contact weight from hare's palm-to-grip distance (1 below 3 cm, 0 above 6 cm), dilated and averaged over +-2 keys
-     so let-go / grab blends over a few frames; elbows out (attack position) on the bars, the FK elbow off them.
-   - feet: two-bone IK to the pedal top + hare's unscaled ToeBase offset, wherever hare's foot is within 6.5 cm (fading
-     to 10 cm); foot rotation = hare's.
+`bash run.sh anim` reruns only animation, pack, QA and previews (needs WD from an earlier "all"). Steps:
+0. `ot_bikegeo.py`: the bike's contact surfaces from hare-ride.glb (saddle-top height field, pedal tops, grip tubes,
+   frame and fork_bars meshes) -> bike_geo.json; `ot_surfqa.py` on hare -> sq_hare.json (hare's contact frames and
+   numbers). ot_anim.py needs both.
+1. `ot_mesh.py` (`OT_VGF=1`, target 5400, tail lifted 80 deg): Tripo mesh turned to face -Y, the tail bent up and back,
+   voxel remesh 3 mm, weighted collapse decimate (head/helmet, hands, elbows, knees keep more), arms and legs rebuilt
+   as 8-sided ring tubes with loops at elbow, wrist and knee.
+2. `ot_bake.py`: first a pre-bake in its own Blender (`OT_BAKE_PRE=1`: finds the face from the nose outward ->
+   ot_face.json), then Smart UV with **the whole face as one island** (seams on its border, Angle Based unwrap,
+   scaled up), Cycles bake (selected to active, cage 12 mm) of the Tripo colour and tangent normal at 2048; 1024
+   colour for -m. (Pass 1's cheek seam came from an island border across the cheek.)
+3. `ot_rig.py`: the 65 Mixamo joints (`joints_bw.json`), hare's parents (`hare-joints.json`); bone-heat weights, the
+   tail on Hips only, the piece behind the helmet on Head, top 4 weights; quantization slivers collapsed: 5,918 tris.
+4. `ot_anim.py`: retargets hare's 20 clips (rest-relative), then fits them to the bike **on the skinned surface**
+   (header of ot_anim.py has the details):
+   - seat: Hips height per key so the shorts' lowest point rests on the saddle-top height field (hare's seated keys);
+     saddle clearance: off the saddle the hips go up, on it the rider slides back (takeoff 18 mm) or, where a slide does
+     not clear, the hips go up as far as the shorts stay on the saddle (wobble 4 mm); a one-key dip of the hips is held
+     to 20 mm under its neighbours (superman take-off).
+   - hands: the curled fingers' hollow wraps the hexagonal grip (wrap radius 16.5 mm), the hand's skin socket moved
+     onto the grip axis (at most 3 mm); grabs / let-gos widened, the wrist arcs out so fingers never cut the tube;
+     hands off the grips pushed out of the bars (both ways); a forearm on the bars swings its elbow off them.
+   - feet: the sole laid flat on the pedal top, ball over the axle; shoes slid outward off the chainstay, shoes coming
+     off / onto the pedal pushed out of the frame; knees swing out (at most 24 deg) where thigh / shin would be in the
+     frame; seated keys whose legs moved get their height solved again.
+   - back sits up / chin lifts where the bars would be in the chest.
+4b. `ot_zfix.py`: skin folds at the shoulders that z-fight in the asset-qa poses (same-facing skin closer than 1 mm)
+   pushed 1.5 mm apart in the bind mesh (needs `OT_KEEP_PLAIN=1` on ot_pack.mjs for the pre-gltfpack file); if a
+   vertex moved, step 4 runs again.
 5. `ot_pack.mjs`: writes the GLB from hare-ride.glb's own file (keeps everything not listed above), then gltfpack.
-6. QA: `ot_fitcmp.mjs` (contacts vs hare), `mtb-ready/rd_qa_run.py` (body in bike, every frame), `ot_assetqa.py`
-   (blender-asset-qa on the posed rider + bike: stand@0, ready@30, pedal@13 = mid), `ot_loadtest.mjs` (three.js).
-7. `ot_icon.py` (icon, bind pose, ortho camera, film transparent) and `ot_shots.py` (previews).
+6. QA: `ot_surfqa.py` (surface fit, otter and hare), `ot_inbike.py` (body in bike both ways, every frame, otter and
+   hare), `ot_fitcmp.mjs` (joint contacts vs hare), `mtb-ready/rd_qa_run.py`, `ot_assetqa.py` (blender-asset-qa on the
+   posed rider + bike: stand@0, ready@30, pedal@13), `ot_loadtest.mjs` (three.js).
+7. `ot_icon.py` (icon) and `ot_shots.py` (previews, including the seat / feet / grip close-ups).
 
-## Bike fit (mm, worst frame per clip, contact frames only = frames where hare itself is on the contact)
-Metric of `mtb-bike/contact.mjs`: hand = palm (half way wrist -> middle knuckle) to grip centre; foot = ToeBase to pedal
-top centre; seat = Hips joint to saddle top. Values: otter / hare. Last column: deepest body-in-bike intrusion
-(rd_qa_run.py, every frame), otter / hare.
+## Bike fit, pass 2 (measured on the skinned surface, mm)
+Metrics (`ot_surfqa.py`; every frame where **hare** is on that contact; otter / hare, measured the same way):
+- seat gap / sink: the shorts' lowest vertex over the saddle-top height field (gap = above, sink = below; on the
+  saddle's outline the measure goes on linearly past the edge). A negative gap means always sunk.
+- sole gap / sink: the shoe sole's lowest vertex over the pedal-top platform, worst of both feet.
+- hand depth: the deepest finger / palm vertex inside the hexagonal grip tube, worst of both hands.
+- grasp to axis: the centre of the curled hand's empty hollow (largest empty circle in the hand's cross-section,
+  then a circle fit) to the grip axis, worst of both hands.
+- body in bike (`ot_inbike.py`, every frame, both ways: skin inside a bike part, and bike vertices inside the closed
+  skin), the worst per clip with the part and frame (anim key).
 
-| clip | hand L | hand R | foot L | foot R | seat | body in bike, worst part (otter / hare) |
-|---|---|---|---|---|---|---|
-| stand | 17.2 / 19.5 | 19.4 / 20.6 | 58.6 / 58.5 | 58.6 / 58.6 | 105.2 / 105.2 | 7.3 frame_other / 44.6 fork_bars |
-| pedal | 18.9 / 21.7 | 19.7 / 20.6 | 58.6 / 58.5 | 58.7 / 58.6 | 101.2 / 101.2 | 9.1 saddle / 82.2 bars_by_head_or_chest |
-| tuck | 17.0 / 19.7 | 19.7 / 20.6 | 58.6 / 58.5 | 58.5 / 58.6 | 84.2 / 84.2 | 6.0 frame_other / 74.4 fork_bars |
-| pump | 19.2 / 21.9 | 19.8 / 20.6 | 58.6 / 58.5 | 58.6 / 58.6 | 101.2 / 101.2 | 7.1 frame_other / 73.4 fork_bars |
-| takeoff | 19.0 / 21.7 | 19.7 / 20.6 | 58.5 / 58.5 | 58.5 / 58.6 | 109.6 / 109.6 | 7.1 frame_other / 83.5 bars_by_head_or_chest |
-| air | 17.3 / 19.7 | 19.2 / 20.4 | 58.6 / 58.6 | 58.6 / 58.6 | 119.0 / 119.0 | 7.1 frame_other / 67.0 fork_bars |
-| land | 23.1 / 25.7 | 20.1 / 21.0 | 58.6 / 58.5 | 58.6 / 58.5 | 105.5 / 105.4 | 15.6 saddle / 79.1 fork_bars |
-| trick_tabletop | 24.5 / 27.3 | 21.0 / 21.0 | 58.6 / 58.5 | 58.6 / 58.6 | 109.4 / 109.4 | 7.7 fork_bars / 52.2 fork_bars |
-| trick_nohander | 19.5 / 21.4 | 21.1 / 21.7 | 58.5 / 58.4 | 58.5 / 58.4 | 105.5 / 105.4 | 7.3 frame_other / 82.8 bars_by_head_or_chest |
-| trick_superman | 17.2 / 19.5 | 19.6 / 20.6 | 58.5 / 58.4 | 58.6 / 58.4 | 105.5 / 105.5 | 10.1 frame_other / 39.2 fork_bars |
-| trick_360 | 24.4 / 27.0 | 25.3 / 26.2 | 58.4 / 58.4 | 58.4 / 58.5 | 89.4 / 89.4 | 6.3 frame_other / 79.7 fork_bars |
-| trick_backflip | 16.8 / 19.4 | 19.6 / 20.5 | 58.5 / 58.5 | 58.6 / 58.5 | 84.7 / 84.6 | 6.0 frame_other / 96.7 bars_by_head_or_chest |
-| wobble | 17.2 / 19.7 | 19.6 / 20.7 | 58.6 / 58.6 | 58.7 / 58.7 | 101.2 / 101.2 | 7.1 frame_other / 60.4 fork_bars |
-| bush_land | 22.2 / 24.3 | 21.0 / 21.3 | 58.5 / 58.5 | 58.6 / 58.6 | 101.2 / 101.2 | 7.3 saddle / 67.1 bars_by_head_or_chest |
-| cheer | 20.2 / 21.7 | 19.2 / 20.6 | 58.5 / 58.5 | 58.5 / 58.5 | 105.5 / 105.4 | 7.3 frame_other / 42.4 fork_bars |
-| idle_start | 16.8 / 19.2 | 19.1 / 20.4 | 58.5 / 58.4 | 58.5 / 58.4 | 105.5 / 105.4 | 7.3 frame_other / 36.9 fork_bars |
-| spot_left | 22.5 / 23.7 | 19.3 / 20.6 | 58.5 / 58.5 | 58.3 / 58.4 | 101.2 / 101.2 | 7.1 frame_other / 57.5 bars_by_head_or_chest |
-| spot_right | 17.1 / 19.6 | 23.7 / 23.4 | 58.5 / 58.5 | 58.3 / 58.4 | 101.2 / 101.2 | 7.1 frame_other / 46.9 bars_by_head_or_chest |
-| look_back | 17.2 / 19.6 | 19.6 / 20.6 | 58.5 / 58.5 | 58.3 / 58.4 | 101.2 / 101.2 | 7.1 frame_other / 44.0 fork_bars |
-| ready | 17.1 / 19.5 | 19.4 / 20.5 | 58.6 / 58.5 | 58.5 / 58.4 | 113.6 / 113.6 | 8.1 frame_other / 22.2 crank |
+| clip | seat gap | seat sink | sole gap L/R | sole sink | hand depth | grasp to axis | body in bike, worst (otter / hare) |
+|---|---|---|---|---|---|---|---|
+| air | 4.0 / 5.0 | -0.8 / 4.8 | 1.1 / 2.2 | -0.9 / 2.9 | 3.5 / 11.4 | 3.4 / 23.4 | 7.8 frame:Hips f22 / 39.9 fork_bars:Head f2 |
+| bush_land | 1.2 / -5.5 | -0.8 / 30.6 | 1.1 / 1.8 | -0.9 / 4.3 | 3.8 / 11.5 | 3.6 / 27.4 | 5.0 frame:Hips f28 / 39.9 fork_bars:Head f32 |
+| cheer | 1.0 / -12.5 | -0.8 / 19.9 | 1.1 / 1.5 | -0.9 / 3.4 | 3.3 / 12.6 | 3.3 / 29.3 | 6.3 fork_bars:LeftHandMiddle3 f3 / 39.3 fork_bars:Head f1 |
+| idle_start | 1.0 / -12.5 | -1.0 / 12.5 | 1.0 / 1.3 | -1.0 / 3.3 | 3.6 / 9.4 | 3.5 / 23.1 | 3.5 fork_bars:LeftHandMiddle2 f0 / 37.1 fork_bars:Head f17 |
+| land | 1.2 / -6.7 | -0.9 / 22.5 | 1.1 / 2.2 | -0.9 / 3.7 | 4.0 / 12.2 | 3.4 / 23.3 | 4.0 fork_bars:LeftHandMiddle2 f8 / 39.7 fork_bars:Head f11 |
+| look_back | 1.0 / -19.9 | -0.9 / 19.9 | 1.1 / 1.5 | -1.0 / 3.4 | 3.6 / 11.4 | 3.6 / 23.5 | 3.6 fork_bars:LeftHandMiddle2 f5 / 40.0 fork_bars:Head f3 |
+| pedal | 1.3 / -2.3 | -0.8 / 27.7 | 1.1 / 5.5 | -0.9 / 6.3 | 3.9 / 12.6 | 3.4 / 23.3 | 7.3 frame:Hips f10 / 39.9 fork_bars:Head f15 |
+| pump | 1.1 / -3.9 | -0.9 / 25.5 | 1.1 / 2.1 | -0.9 / 3.6 | 3.7 / 12.8 | 3.3 / 23.3 | 3.7 fork_bars:LeftHandMiddle2 f12 / 39.9 fork_bars:Head f11 |
+| ready | 3.0 / 5.0 | 1.2 / 2.7 | 1.1 / 1.3 | -0.9 / 3.9 | 3.7 / 11.0 | 3.4 / 23.2 | 3.8 frame:RightUpLeg f8 / 22.2 crank:RightFoot f0 |
+| spot_left | 0.9 / -19.9 | -0.9 / 19.9 | 1.1 / 1.5 | -1.0 / 3.4 | 3.7 / 11.6 | 3.5 / 31.6 | 3.7 fork_bars:LeftHandMiddle2 f7 / 39.8 fork_bars:Head f4 |
+| spot_right | 0.9 / -19.9 | -0.9 / 19.9 | 1.1 / 1.5 | -1.0 / 3.4 | 3.9 / 11.8 | 3.4 / 23.3 | 3.8 fork_bars:LeftHandMiddle2 f14 / 39.5 fork_bars:Head f4 |
+| stand | 1.0 / -12.9 | -0.9 / 26.9 | 1.1 / 1.7 | -0.9 / 3.5 | 3.6 / 11.7 | 3.4 / 23.3 | 3.6 fork_bars:LeftHandMiddle2 f11 / 39.8 fork_bars:Head f7 |
+| takeoff | 3.8 / 4.7 | -0.8 / 28.6 | 1.1 / 2.4 | -0.9 / 3.6 | 3.8 / 13.6 | 3.3 / 23.4 | 8.2 frame:Hips f15 / 39.8 fork_bars:Head f4 |
+| trick_360 | 1.2 / -13.8 | -0.8 / 13.8 | 1.1 / 1.7 | -0.9 / 3.5 | 4.0 / 12.2 | 3.8 / 23.3 | 4.0 fork_bars:LeftHandMiddle2 f5 / 39.9 fork_bars:Head f31 |
+| trick_backflip | 1.0 / -16.6 | -1.0 / 16.6 | 1.1 / 1.9 | -1.0 / 3.6 | 3.6 / 10.7 | 3.3 / 23.0 | 3.7 frame:Hips f0 / 35.2 fork_bars:Head f7 |
+| trick_nohander | 1.0 / -12.5 | -1.0 / 12.5 | 1.1 / 1.3 | -0.9 / 3.3 | 3.4 / 11.3 | 3.4 / 28.7 | 3.7 fork_bars:RightHandMiddle3 f7 / 37.0 fork_bars:Head f0 |
+| trick_superman | 14.0 / 3.5 | -0.8 / 12.5 | 1.1 / 1.3 | -0.9 / 22.1 | 3.8 / 11.5 | 4.5 / 23.7 | 4.6 frame:Hips f8 / 39.5 fork_bars:Head f8 |
+| trick_tabletop | 1.2 / -3.8 | 5.0 / 17.3 | 1.1 / 9.7 | -0.9 / 16.6 | 3.7 / 11.5 | 3.6 / 23.2 | 18.8 frame:LeftUpLeg f8 / 39.9 fork_bars:Head f4 |
+| tuck | 1.0 / -16.3 | -1.0 / 24.1 | 1.1 / 2.0 | -0.8 / 3.6 | 3.7 / 12.7 | 3.3 / 23.4 | 3.7 frame:Hips f20 / 40.0 fork_bars:Head f4 |
+| wobble | 3.4 / 2.3 | 1.0 / 27.4 | 1.1 / 3.2 | -0.9 / 4.9 | 3.9 / 12.0 | 3.5 / 23.3 | 8.7 frame:Hips f2 / 40.0 fork_bars:Head f18 |
 
-Worst over all clips, contact frames only: **hands 23.7 mm (hare 23.4; +0.3), feet 58.7 mm (hare 58.7; +0.1),
-seat 119.0 mm (hare 119.0; +0.0)**. The 58 mm foot and ~100 mm seat values are the metric (ToeBase joint and Hips
-joint, both inside the body), not gaps: hare has the same numbers; the otter matches hare frame by frame.
-The 1.5 cm absolute target cannot apply to these two metrics (hare itself is at 58 and 105 mm).
-Body in bike: never worse than hare except `trick_tabletop` pedal_R 4.4 mm vs hare 4.1 mm. The steady 7 mm
-`frame_other` is a shoe heel grazing the chain stay at the back of the pedal stroke (hare: 17.6 mm). Saddle 15.6 mm
-in `land` (hare 41.5 mm).
-Off-contact frames (no-hander, superman legs, cheer, spot_*, bush_land) follow hare's retargeted limb directions with
-the otter's limb lengths, so the hands/feet go further from the bike than hare's (e.g. nohander 456 vs 291 mm).
-Arm motion: no flips; the fastest keys are in the trick let-go / grab blends, at most about 30 deg per key more than hare
-itself in the same key (e.g. bush_land left arm 79 vs hare 47 deg at key 4).
+Worst over all clips (otter / hare): seat gap **4.7** / 5.0 (trick_superman key 9 and 31 excepted, see below), seat
+sink **5.0** / 30.6, sole gap **1.1** / 9.7, sole sink none (soles always 0.8-1.1 mm over the pedal) / 22.1, hand
+depth **4.0** / 13.6, grasp to axis **4.5** / 31.6, along the grip **1.1** / 24.2. Body in bike **8.7** on every clip
+but trick_tabletop (hare up to 40.0: its head and neck in the bars on nearly every clip).
+Exceptions (honest):
+- **trick_tabletop key 8 (and 28): the saddle's side 18.8 mm inside the left thigh** (13.5 mm the other way), and the
+  left shin 10.1 mm on the down tube at key 13. Hare there: 39.1 mm. The bike is swung flat under the rider; the
+  knee swing (24 deg), a lift (the shorts would leave the saddle) and a sideways shift (the saddle swaps sides between
+  keys 7 and 8, 18 mm one way then 28 mm the other) were tried; none clears it without a visible jump.
+- **trick_superman key 9 and 31: seat gap 14 mm** (hare 3.5 mm). Keeping the shorts on the saddle there needs the
+  hips 70 mm lower for that one key (hare's hips rise fast at the take-off); held to 20 mm under the neighbours
+  to stop the whole body jerking down for one frame.
+- Joint metric of pass 1 (`ot_fitcmp.mjs`, palm joint to grip centre etc.) is no longer the target: with the fingers
+  wrapping the grip the palm joint sits 33 mm from the grip centre (hare 20 mm); it is kept in qa/otter-contact.json.
+- Motion: the fastest joint changes (2nd difference) are at most 1.4x v1 / hare in trick_tabletop (right forearm at the
+  grab, from the hand push) and in the superman take-off feet (foot push off the frame); everywhere else as hare.
 
 ## QA
-- blender-asset-qa (posed rider + bike, stand@0 / ready@30 / pedal@13, both files): body clean (no z-fight,
-  no degenerate or zero-UV faces, normals consistent). Remaining items, all explained:
+- blender-asset-qa (posed rider + bike, stand@0 / ready@30 / pedal@13, both files): **body clean** (no z-fight, no
+  degenerate or zero-UV faces, normals consistent, no floating parts). Remaining items, all hare's bike or explained:
   - 7 x "no UV map": hare's bike parts (vertex colours, no picture), unchanged, the same in hare's own QA.
-  - "duplicate verts": the glTF vertex splits at UV seams and hard normals (body 1,684; bike as hare's).
-  - "hidden back-to-back faces": 2-5 body self pairs (skin touching skin, hidden) and the shoe sole on the crank/pedal (contact).
+  - "duplicate verts": the glTF vertex splits at UV seams and hard normals (body 1,757; bike as hare's).
+  - "hidden back-to-back faces": 1 body self pair (skin touching skin, hidden).
 - three.js (GLTFLoader + MeshoptDecoder, as the game): both files load, 20 clips played every 1/30 s (763 frames),
-  bones finite, 65 bones, 1 skinned mesh, names/durations/track counts equal to hare's (`qa/loadtest.txt`).
-- `ready` loop seam 0.0; hips height 0.540-0.550 over the loop.
-- QA data in `qa/` (otter-qa.json, otter-assetqa.json, otterm-assetqa.json, otter-contact.json, loadtest.txt).
+  bones finite, 65 bones, 1 skinned mesh, names / durations / track counts equal to hare's (`qa/loadtest.txt`).
+- QA data in `qa/`: sq_otter.json / sq_hare.json (surface fit, per frame rows), ib_otter.json / ib_hare.json (body in
+  bike), otter-assetqa.json, otterm-assetqa.json, otter-qa.json, otter-contact.json, loadtest.txt.
 
 ## Previews (`previews/`)
-otter_side_pedal.jpg, otter_side_ready.jpg, otter_front34.jpg, otter_head_closeup.jpg, otter_hands_on_grips.jpg,
-otter_contact_sheet_20clips.jpg (all 20 clips at mid-time, side), otter_head_icon_384.png (icon source).
+otter_side_pedal.jpg, otter_side_ready.jpg, otter_front34.jpg, otter_head_closeup.jpg (the face island: no cheek
+seam), otter_seat_closeup.jpg (ready), otter_feet_closeup.jpg (pedal), otter_grip_right.jpg, otter_grip_left.jpg,
+otter_hands_on_grips.jpg, otter_contact_sheet_20clips.jpg (all 20 clips at mid-time, side), otter_head_icon_384.png.
 
 ## Known limits
-- The head close-up shows a faint light bake seam across the cheek.
+- trick_tabletop thigh / saddle and trick_superman seat gap, above.
 - No `-k` / `-kl` / `-kp` variants (not in the brief).
 - `mtb-helmet.js` (HELM_SKIN) needs an `otter` entry from the main session if the game recolours helmets.

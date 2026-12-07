@@ -1,6 +1,7 @@
 # ot_shots.py - preview renders of a decoded ride GLB (EEVEE, headless).
 #   blender -b --factory-startup -P ot_shots.py -- <decoded.glb> <out_dir> <prefix> <spec>...
-# spec = clip@time_s:view[:res]   view = side | front34 | back34 | chase | head | front
+# spec = clip@time_s:view[:res]   view = side | sideL | front34 | back34 | chase | head | front | hands | top |
+#        seat | seatL | feet | gripR | gripL (close-ups that follow a joint)
 # e.g. stand@0:side pedal@0.4:side ready@1:front34 stand@0:head
 import bpy, sys, os, math
 sys.path.insert(0, r'C:/Users/micha/Pictures/Claude Folder/Blender Lanes/work/c-wt/blender/mtb-ready')
@@ -37,6 +38,12 @@ VIEWS = {  # loc, target, lens
     'head': ((0.35, -0.75, 1.05), (0, -0.05, 0.93), 70),
     'hands': ((0.55, -0.6, 1.1), (0, -0.22, 0.75), 50),
     'top': ((0.0, -0.1, 2.8), (0, -0.1, 0.5), 50),
+    # close-ups that follow the bike: target = a body joint, camera offset from it
+    'seat': (None, 'Hips', ((0.75, 0.05, 0.05), (0, 0.02, -0.06), 50)),
+    'seatL': (None, 'Hips', ((-0.75, 0.05, 0.05), (0, 0.02, -0.06), 50)),
+    'feet': (None, 'RightFoot', ((0.7, -0.25, 0.12), (-0.05, 0.0, -0.02), 50)),
+    'gripR': (None, 'RightHand', ((0.35, -0.3, 0.2), (0.02, -0.02, -0.01), 50)),
+    'gripL': (None, 'LeftHand', ((-0.35, -0.3, 0.2), (-0.02, -0.02, -0.01), 50)),
 }
 for sp in specs:
     parts = sp.split(':'); ct, view = parts[0], parts[1]; res = int(parts[2]) if len(parts) > 2 else 700
@@ -45,6 +52,9 @@ for sp in specs:
     act = bpy.data.actions[clip]; f = act.frame_range[0] + t * 30
     sc.frame_set(int(f), subframe=f - int(f))
     loc, tg, lens = VIEWS[view]
+    if loc is None:   # a close-up on a joint
+        arm = sc.objects['Armature']; jp = arm.matrix_world @ arm.pose.bones['mixamorig:' + tg].head
+        off, toff, lens = lens; tg = jp + Vector(toff); loc = tg + Vector(off)
     if view == 'head':   # follow the head
         arm = sc.objects['Armature']; hb = arm.pose.bones['mixamorig:Head']
         hp = arm.matrix_world @ hb.head; tg = hp + Vector((0, -0.02, 0.06)); loc = tg + Vector((0.35, -0.7, 0.12))

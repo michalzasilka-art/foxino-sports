@@ -5,65 +5,65 @@
     "on": {
      "frames": 61,
      "hare": 19.5,
-     "otter": 17.2,
-     "worse": -2.3
+     "otter": 33.6,
+     "worse": 14.3
     },
     "all": {
      "hare": 19.5,
-     "otter": 17.2,
-     "worse": -2.3
+     "otter": 33.6,
+     "worse": 14.3
     }
    },
    "handR": {
     "on": {
      "frames": 61,
      "hare": 20.6,
-     "otter": 19.4,
-     "worse": -1.1
+     "otter": 32.5,
+     "worse": 12.1
     },
     "all": {
      "hare": 20.6,
-     "otter": 19.4,
-     "worse": -1.1
+     "otter": 32.5,
+     "worse": 12.1
     }
    },
    "footL": {
     "on": {
      "frames": 61,
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.6,
+     "worse": -16.9
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.6,
+     "worse": -16.9
     }
    },
    "footR": {
     "on": {
      "frames": 61,
      "hare": 58.6,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.2,
+     "worse": -17.3
     },
     "all": {
      "hare": 58.6,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.2,
+     "worse": -17.3
     }
    },
    "seat": {
     "on": {
      "frames": 61,
      "hare": 105.2,
-     "otter": 105.2,
-     "worse": 0
+     "otter": 80.8,
+     "worse": -16.6
     },
     "all": {
      "hare": 105.2,
-     "otter": 105.2,
-     "worse": 0
+     "otter": 80.8,
+     "worse": -16.6
     }
    }
   },
@@ -72,65 +72,65 @@
     "on": {
      "frames": 25,
      "hare": 21.7,
-     "otter": 18.9,
-     "worse": -2.3
+     "otter": 33.6,
+     "worse": 14.3
     },
     "all": {
      "hare": 21.7,
-     "otter": 18.9,
-     "worse": -2.3
+     "otter": 33.6,
+     "worse": 14.3
     }
    },
    "handR": {
     "on": {
      "frames": 25,
      "hare": 20.6,
-     "otter": 19.7,
-     "worse": -0.7
+     "otter": 32.6,
+     "worse": 12.1
     },
     "all": {
      "hare": 20.6,
-     "otter": 19.7,
-     "worse": -0.7
+     "otter": 32.6,
+     "worse": 12.1
     }
    },
    "footL": {
     "on": {
      "frames": 25,
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.6,
+     "worse": -16.9
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.6,
+     "worse": -16.9
     }
    },
    "footR": {
     "on": {
      "frames": 25,
      "hare": 58.6,
-     "otter": 58.7,
-     "worse": 0.1
+     "otter": 41.2,
+     "worse": -17.3
     },
     "all": {
      "hare": 58.6,
-     "otter": 58.7,
-     "worse": 0.1
+     "otter": 41.2,
+     "worse": -17.3
     }
    },
    "seat": {
     "on": {
      "frames": 25,
      "hare": 101.2,
-     "otter": 101.2,
-     "worse": 0
+     "otter": 80.7,
+     "worse": 2.2
     },
     "all": {
      "hare": 101.2,
-     "otter": 101.2,
-     "worse": 0
+     "otter": 80.7,
+     "worse": 2.2
     }
    }
   },
@@ -139,65 +139,65 @@
     "on": {
      "frames": 31,
      "hare": 19.7,
-     "otter": 17,
-     "worse": -2.6
+     "otter": 33.5,
+     "worse": 14
     },
     "all": {
      "hare": 19.7,
-     "otter": 17,
-     "worse": -2.6
+     "otter": 33.5,
+     "worse": 14
     }
    },
    "handR": {
     "on": {
      "frames": 31,
      "hare": 20.6,
-     "otter": 19.7,
-     "worse": -0.8
+     "otter": 32.6,
+     "worse": 12.1
     },
     "all": {
      "hare": 20.6,
-     "otter": 19.7,
-     "worse": -0.8
+     "otter": 32.6,
+     "worse": 12.1
     }
    },
    "footL": {
     "on": {
      "frames": 31,
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.5,
+     "worse": -16.9
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.5,
+     "worse": -16.9
     }
    },
    "footR": {
     "on": {
      "frames": 31,
      "hare": 58.6,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41,
+     "worse": -17.5
     },
     "all": {
      "hare": 58.6,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41,
+     "worse": -17.5
     }
    },
    "seat": {
     "on": {
      "frames": 31,
      "hare": 84.2,
-     "otter": 84.2,
-     "worse": 0
+     "otter": 80.4,
+     "worse": -0.8
     },
     "all": {
      "hare": 84.2,
-     "otter": 84.2,
-     "worse": 0
+     "otter": 80.4,
+     "worse": -0.8
     }
    }
   },
@@ -206,65 +206,65 @@
     "on": {
      "frames": 31,
      "hare": 21.9,
-     "otter": 19.2,
-     "worse": -2.4
+     "otter": 33.6,
+     "worse": 14.2
     },
     "all": {
      "hare": 21.9,
-     "otter": 19.2,
-     "worse": -2.4
+     "otter": 33.6,
+     "worse": 14.2
     }
    },
    "handR": {
     "on": {
      "frames": 31,
      "hare": 20.6,
-     "otter": 19.8,
-     "worse": -0.8
+     "otter": 32.5,
+     "worse": 12
     },
     "all": {
      "hare": 20.6,
-     "otter": 19.8,
-     "worse": -0.8
+     "otter": 32.5,
+     "worse": 12
     }
    },
    "footL": {
     "on": {
      "frames": 31,
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.5,
+     "worse": -16.9
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.5,
+     "worse": -16.9
     }
    },
    "footR": {
     "on": {
      "frames": 31,
      "hare": 58.6,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.1,
+     "worse": -17.4
     },
     "all": {
      "hare": 58.6,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.1,
+     "worse": -17.4
     }
    },
    "seat": {
     "on": {
      "frames": 31,
      "hare": 101.2,
-     "otter": 101.2,
-     "worse": 0
+     "otter": 80.7,
+     "worse": 2.4
     },
     "all": {
      "hare": 101.2,
-     "otter": 101.2,
-     "worse": 0
+     "otter": 80.7,
+     "worse": 2.4
     }
    }
   },
@@ -273,65 +273,65 @@
     "on": {
      "frames": 16,
      "hare": 21.7,
-     "otter": 19,
-     "worse": -2.4
+     "otter": 33.6,
+     "worse": 14.2
     },
     "all": {
      "hare": 21.7,
-     "otter": 19,
-     "worse": -2.4
+     "otter": 33.6,
+     "worse": 14.2
     }
    },
    "handR": {
     "on": {
      "frames": 16,
      "hare": 20.6,
-     "otter": 19.7,
-     "worse": -0.8
+     "otter": 32.6,
+     "worse": 12.4
     },
     "all": {
      "hare": 20.6,
-     "otter": 19.7,
-     "worse": -0.8
+     "otter": 32.6,
+     "worse": 12.4
     }
    },
    "footL": {
     "on": {
      "frames": 16,
      "hare": 58.5,
-     "otter": 58.5,
-     "worse": 0
+     "otter": 41.5,
+     "worse": -16.9
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.5,
-     "worse": 0
+     "otter": 41.5,
+     "worse": -16.9
     }
    },
    "footR": {
     "on": {
      "frames": 16,
      "hare": 58.6,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41,
+     "worse": -17.4
     },
     "all": {
      "hare": 58.6,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41,
+     "worse": -17.4
     }
    },
    "seat": {
     "on": {
      "frames": 12,
      "hare": 109.6,
-     "otter": 109.6,
-     "worse": 0
+     "otter": 95.6,
+     "worse": 2.4
     },
     "all": {
      "hare": 133.9,
-     "otter": 138.3,
-     "worse": 4.4
+     "otter": 111.6,
+     "worse": 2.4
     }
    }
   },
@@ -340,65 +340,65 @@
     "on": {
      "frames": 31,
      "hare": 19.7,
-     "otter": 17.3,
-     "worse": -2.4
+     "otter": 33.5,
+     "worse": 13.9
     },
     "all": {
      "hare": 19.7,
-     "otter": 17.3,
-     "worse": -2.4
+     "otter": 33.5,
+     "worse": 13.9
     }
    },
    "handR": {
     "on": {
      "frames": 31,
      "hare": 20.4,
-     "otter": 19.2,
-     "worse": -1.1
+     "otter": 32.7,
+     "worse": 12.5
     },
     "all": {
      "hare": 20.4,
-     "otter": 19.2,
-     "worse": -1.1
+     "otter": 32.7,
+     "worse": 12.5
     }
    },
    "footL": {
     "on": {
      "frames": 31,
      "hare": 58.6,
-     "otter": 58.6,
-     "worse": 0
+     "otter": 41.7,
+     "worse": -16.8
     },
     "all": {
      "hare": 58.6,
-     "otter": 58.6,
-     "worse": 0
+     "otter": 41.7,
+     "worse": -16.8
     }
    },
    "footR": {
     "on": {
      "frames": 31,
      "hare": 58.6,
-     "otter": 58.6,
-     "worse": 0
+     "otter": 41.1,
+     "worse": -17.3
     },
     "all": {
      "hare": 58.6,
-     "otter": 58.6,
-     "worse": 0
+     "otter": 41.1,
+     "worse": -17.3
     }
    },
    "seat": {
     "on": {
      "frames": 12,
      "hare": 119,
-     "otter": 119,
-     "worse": 0
+     "otter": 106.6,
+     "worse": -12.4
     },
     "all": {
      "hare": 127.5,
-     "otter": 128.9,
-     "worse": 1.4
+     "otter": 120.9,
+     "worse": -6.7
     }
    }
   },
@@ -407,65 +407,65 @@
     "on": {
      "frames": 16,
      "hare": 25.7,
-     "otter": 23.1,
-     "worse": -2.4
+     "otter": 33.6,
+     "worse": 14.3
     },
     "all": {
      "hare": 25.7,
-     "otter": 23.1,
-     "worse": -2.4
+     "otter": 33.6,
+     "worse": 14.3
     }
    },
    "handR": {
     "on": {
      "frames": 16,
      "hare": 21,
-     "otter": 20.1,
-     "worse": -1
+     "otter": 32.5,
+     "worse": 12.2
     },
     "all": {
      "hare": 21,
-     "otter": 20.1,
-     "worse": -1
+     "otter": 32.5,
+     "worse": 12.2
     }
    },
    "footL": {
     "on": {
      "frames": 16,
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.5,
+     "worse": -17
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.5,
+     "worse": -17
     }
    },
    "footR": {
     "on": {
      "frames": 16,
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.1,
+     "worse": -17.4
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.1,
+     "worse": -17.4
     }
    },
    "seat": {
     "on": {
      "frames": 16,
      "hare": 105.4,
-     "otter": 105.5,
-     "worse": 0
+     "otter": 80.7,
+     "worse": 3.7
     },
     "all": {
      "hare": 105.4,
-     "otter": 105.5,
-     "worse": 0
+     "otter": 80.7,
+     "worse": 3.7
     }
    }
   },
@@ -474,60 +474,60 @@
     "on": {
      "frames": 14,
      "hare": 27.3,
-     "otter": 24.5,
-     "worse": -2.4
+     "otter": 34,
+     "worse": 14.3
     },
     "all": {
      "hare": 189.5,
-     "otter": 154.7,
-     "worse": -2.4
+     "otter": 173,
+     "worse": 14.3
     }
    },
    "handR": {
     "on": {
      "frames": 18,
      "hare": 21,
-     "otter": 21,
-     "worse": 0
+     "otter": 32.5,
+     "worse": 12.8
     },
     "all": {
      "hare": 236.7,
-     "otter": 217.9,
-     "worse": 0
+     "otter": 209.1,
+     "worse": 12.8
     }
    },
    "footL": {
     "on": {
      "frames": 37,
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.5,
+     "worse": -16.9
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.5,
+     "worse": -16.9
     }
    },
    "footR": {
     "on": {
      "frames": 37,
      "hare": 58.6,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41,
+     "worse": -17.5
     },
     "all": {
      "hare": 58.6,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41,
+     "worse": -17.5
     }
    },
    "seat": {
     "on": {
      "frames": 16,
      "hare": 109.4,
-     "otter": 109.4,
-     "worse": 0
+     "otter": 122.1,
+     "worse": 12.7
     },
     "all": {
      "hare": 227.6,
@@ -541,65 +541,65 @@
     "on": {
      "frames": 12,
      "hare": 21.4,
-     "otter": 19.5,
-     "worse": -1.9
+     "otter": 33.6,
+     "worse": 14
     },
     "all": {
      "hare": 290.6,
-     "otter": 456.2,
-     "worse": 165.6
+     "otter": 444.6,
+     "worse": 153.9
     }
    },
    "handR": {
     "on": {
      "frames": 12,
      "hare": 21.7,
-     "otter": 21.1,
-     "worse": -0.7
+     "otter": 32.4,
+     "worse": 11.9
     },
     "all": {
      "hare": 268.6,
-     "otter": 429.3,
-     "worse": 160.8
+     "otter": 416.8,
+     "worse": 148.2
     }
    },
    "footL": {
     "on": {
      "frames": 37,
      "hare": 58.4,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41.5,
+     "worse": -17
     },
     "all": {
      "hare": 58.4,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41.5,
+     "worse": -17
     }
    },
    "footR": {
     "on": {
      "frames": 37,
      "hare": 58.4,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41,
+     "worse": -17.4
     },
     "all": {
      "hare": 58.4,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41,
+     "worse": -17.4
     }
    },
    "seat": {
     "on": {
      "frames": 37,
      "hare": 105.4,
-     "otter": 105.5,
-     "worse": 0
+     "otter": 81.5,
+     "worse": -23.9
     },
     "all": {
      "hare": 105.4,
-     "otter": 105.5,
-     "worse": 0
+     "otter": 81.5,
+     "worse": -23.9
     }
    }
   },
@@ -608,60 +608,60 @@
     "on": {
      "frames": 41,
      "hare": 19.5,
-     "otter": 17.2,
-     "worse": -1.6
+     "otter": 33.9,
+     "worse": 15.1
     },
     "all": {
      "hare": 19.5,
-     "otter": 17.2,
-     "worse": -1.6
+     "otter": 33.9,
+     "worse": 15.1
     }
    },
    "handR": {
     "on": {
      "frames": 41,
      "hare": 20.6,
-     "otter": 19.6,
-     "worse": -1
+     "otter": 32.7,
+     "worse": 12.9
     },
     "all": {
      "hare": 20.6,
-     "otter": 19.6,
-     "worse": -1
+     "otter": 32.7,
+     "worse": 12.9
     }
    },
    "footL": {
     "on": {
      "frames": 18,
      "hare": 58.4,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 42.8,
+     "worse": 5.4
     },
     "all": {
      "hare": 340.5,
      "otter": 366,
-     "worse": 25.5
+     "worse": 25.4
     }
    },
    "footR": {
     "on": {
      "frames": 18,
      "hare": 58.4,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.2,
+     "worse": -2.5
     },
     "all": {
      "hare": 390.9,
-     "otter": 423,
-     "worse": 32.1
+     "otter": 427.2,
+     "worse": 36.4
     }
    },
    "seat": {
     "on": {
      "frames": 18,
      "hare": 105.5,
-     "otter": 105.5,
-     "worse": 0
+     "otter": 80.9,
+     "worse": -24.5
     },
     "all": {
      "hare": 204.7,
@@ -675,65 +675,65 @@
     "on": {
      "frames": 15,
      "hare": 27,
-     "otter": 24.4,
-     "worse": -2.5
+     "otter": 34,
+     "worse": 14.8
     },
     "all": {
      "hare": 139.5,
-     "otter": 276.9,
-     "worse": 140.8
+     "otter": 248,
+     "worse": 121.8
     }
    },
    "handR": {
     "on": {
      "frames": 16,
      "hare": 26.2,
-     "otter": 25.3,
-     "worse": -0.9
+     "otter": 32.7,
+     "worse": 12.2
     },
     "all": {
      "hare": 123.4,
-     "otter": 249,
-     "worse": 127.5
+     "otter": 228.4,
+     "worse": 121
     }
    },
    "footL": {
     "on": {
      "frames": 37,
      "hare": 58.4,
-     "otter": 58.4,
-     "worse": 0
+     "otter": 41.5,
+     "worse": -16.9
     },
     "all": {
      "hare": 58.4,
-     "otter": 58.4,
-     "worse": 0
+     "otter": 41.5,
+     "worse": -16.9
     }
    },
    "footR": {
     "on": {
      "frames": 37,
      "hare": 58.5,
-     "otter": 58.4,
-     "worse": -0.1
+     "otter": 41.2,
+     "worse": -17.3
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.4,
-     "worse": -0.1
+     "otter": 41.2,
+     "worse": -17.3
     }
    },
    "seat": {
     "on": {
      "frames": 37,
      "hare": 89.4,
-     "otter": 89.4,
-     "worse": 0
+     "otter": 84,
+     "worse": -5.3
     },
     "all": {
      "hare": 89.4,
-     "otter": 89.4,
-     "worse": 0
+     "otter": 84,
+     "worse": -5.3
     }
    }
   },
@@ -742,65 +742,65 @@
     "on": {
      "frames": 41,
      "hare": 19.4,
-     "otter": 16.8,
-     "worse": -2.6
+     "otter": 33.7,
+     "worse": 14.3
     },
     "all": {
      "hare": 19.4,
-     "otter": 16.8,
-     "worse": -2.6
+     "otter": 33.7,
+     "worse": 14.3
     }
    },
    "handR": {
     "on": {
      "frames": 41,
      "hare": 20.5,
-     "otter": 19.6,
-     "worse": -0.8
+     "otter": 32.6,
+     "worse": 12.2
     },
     "all": {
      "hare": 20.5,
-     "otter": 19.6,
-     "worse": -0.8
+     "otter": 32.6,
+     "worse": 12.2
     }
    },
    "footL": {
     "on": {
      "frames": 41,
      "hare": 58.5,
-     "otter": 58.5,
-     "worse": 0
+     "otter": 41.7,
+     "worse": -16.9
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.5,
-     "worse": 0
+     "otter": 41.7,
+     "worse": -16.9
     }
    },
    "footR": {
     "on": {
      "frames": 41,
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.4,
+     "worse": -17.1
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.4,
+     "worse": -17.1
     }
    },
    "seat": {
     "on": {
      "frames": 41,
      "hare": 84.6,
-     "otter": 84.7,
-     "worse": 0
+     "otter": 80.5,
+     "worse": -4.2
     },
     "all": {
      "hare": 84.6,
-     "otter": 84.7,
-     "worse": 0
+     "otter": 80.5,
+     "worse": -4.2
     }
    }
   },
@@ -809,65 +809,65 @@
     "on": {
      "frames": 31,
      "hare": 19.7,
-     "otter": 17.2,
-     "worse": -2.4
+     "otter": 33.9,
+     "worse": 14.6
     },
     "all": {
      "hare": 19.7,
-     "otter": 17.2,
-     "worse": -2.4
+     "otter": 33.9,
+     "worse": 14.6
     }
    },
    "handR": {
     "on": {
      "frames": 31,
      "hare": 20.7,
-     "otter": 19.6,
-     "worse": -0.9
+     "otter": 32.5,
+     "worse": 12.1
     },
     "all": {
      "hare": 20.7,
-     "otter": 19.6,
-     "worse": -0.9
+     "otter": 32.5,
+     "worse": 12.1
     }
    },
    "footL": {
     "on": {
      "frames": 31,
      "hare": 58.6,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.6,
+     "worse": -16.9
     },
     "all": {
      "hare": 58.6,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.6,
+     "worse": -16.9
     }
    },
    "footR": {
     "on": {
      "frames": 31,
      "hare": 58.7,
-     "otter": 58.7,
-     "worse": 0.1
+     "otter": 41.2,
+     "worse": -17.4
     },
     "all": {
      "hare": 58.7,
-     "otter": 58.7,
-     "worse": 0.1
+     "otter": 41.2,
+     "worse": -17.4
     }
    },
    "seat": {
     "on": {
      "frames": 31,
      "hare": 101.2,
-     "otter": 101.2,
-     "worse": 0
+     "otter": 89.6,
+     "worse": -7
     },
     "all": {
      "hare": 101.2,
-     "otter": 101.2,
-     "worse": 0
+     "otter": 89.6,
+     "worse": -7
     }
    }
   },
@@ -876,65 +876,65 @@
     "on": {
      "frames": 14,
      "hare": 24.3,
-     "otter": 22.2,
-     "worse": -2.1
+     "otter": 33.7,
+     "worse": 14.2
     },
     "all": {
      "hare": 319.2,
-     "otter": 461.9,
-     "worse": 144.3
+     "otter": 462.5,
+     "worse": 144.9
     }
    },
    "handR": {
     "on": {
      "frames": 13,
      "hare": 21.3,
-     "otter": 21,
-     "worse": -0.2
+     "otter": 32.4,
+     "worse": 12
     },
     "all": {
      "hare": 307.6,
-     "otter": 430.4,
-     "worse": 140.1
+     "otter": 430.5,
+     "worse": 140.3
     }
    },
    "footL": {
     "on": {
      "frames": 37,
      "hare": 58.5,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41.6,
+     "worse": -16.9
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41.6,
+     "worse": -16.9
     }
    },
    "footR": {
     "on": {
      "frames": 37,
      "hare": 58.6,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.2,
+     "worse": -17.3
     },
     "all": {
      "hare": 58.6,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.2,
+     "worse": -17.3
     }
    },
    "seat": {
     "on": {
      "frames": 37,
      "hare": 101.2,
-     "otter": 101.2,
-     "worse": 0
+     "otter": 80.7,
+     "worse": 3.4
     },
     "all": {
      "hare": 101.2,
-     "otter": 101.2,
-     "worse": 0
+     "otter": 80.7,
+     "worse": 3.4
     }
    }
   },
@@ -943,65 +943,65 @@
     "on": {
      "frames": 2,
      "hare": 21.7,
-     "otter": 20.2,
-     "worse": -1.6
+     "otter": 33.4,
+     "worse": 13.8
     },
     "all": {
      "hare": 316.5,
-     "otter": 466.1,
-     "worse": 155.9
+     "otter": 453,
+     "worse": 142
     }
    },
    "handR": {
     "on": {
      "frames": 46,
      "hare": 20.6,
-     "otter": 19.2,
-     "worse": -1.3
+     "otter": 32.6,
+     "worse": 12.1
     },
     "all": {
      "hare": 20.6,
-     "otter": 19.2,
-     "worse": -1.3
+     "otter": 32.6,
+     "worse": 12.1
     }
    },
    "footL": {
     "on": {
      "frames": 46,
      "hare": 58.5,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41.5,
+     "worse": -17
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41.5,
+     "worse": -17
     }
    },
    "footR": {
     "on": {
      "frames": 46,
      "hare": 58.5,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41.1,
+     "worse": -17.3
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41.1,
+     "worse": -17.3
     }
    },
    "seat": {
     "on": {
      "frames": 46,
      "hare": 105.4,
-     "otter": 105.5,
-     "worse": 0
+     "otter": 81,
+     "worse": -20.5
     },
     "all": {
      "hare": 105.4,
-     "otter": 105.5,
-     "worse": 0
+     "otter": 81,
+     "worse": -20.5
     }
    }
   },
@@ -1010,65 +1010,65 @@
     "on": {
      "frames": 61,
      "hare": 19.2,
-     "otter": 16.8,
-     "worse": -2.4
+     "otter": 33.6,
+     "worse": 14.4
     },
     "all": {
      "hare": 19.2,
-     "otter": 16.8,
-     "worse": -2.4
+     "otter": 33.6,
+     "worse": 14.4
     }
    },
    "handR": {
     "on": {
      "frames": 61,
      "hare": 20.4,
-     "otter": 19.1,
-     "worse": -1.3
+     "otter": 32.2,
+     "worse": 11.8
     },
     "all": {
      "hare": 20.4,
-     "otter": 19.1,
-     "worse": -1.3
+     "otter": 32.2,
+     "worse": 11.8
     }
    },
    "footL": {
     "on": {
      "frames": 61,
      "hare": 58.4,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41.4,
+     "worse": -17
     },
     "all": {
      "hare": 58.4,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41.4,
+     "worse": -17
     }
    },
    "footR": {
     "on": {
      "frames": 61,
      "hare": 58.4,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 40.9,
+     "worse": -17.5
     },
     "all": {
      "hare": 58.4,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 40.9,
+     "worse": -17.5
     }
    },
    "seat": {
     "on": {
      "frames": 61,
      "hare": 105.4,
-     "otter": 105.5,
-     "worse": 0
+     "otter": 81.1,
+     "worse": -24.4
     },
     "all": {
      "hare": 105.4,
-     "otter": 105.5,
-     "worse": 0
+     "otter": 81.1,
+     "worse": -24.4
     }
    }
   },
@@ -1077,65 +1077,65 @@
     "on": {
      "frames": 18,
      "hare": 23.7,
-     "otter": 22.5,
-     "worse": -1.3
+     "otter": 33.7,
+     "worse": 14.4
     },
     "all": {
      "hare": 258,
-     "otter": 426.7,
-     "worse": 168.7
+     "otter": 411.6,
+     "worse": 153.7
     }
    },
    "handR": {
     "on": {
      "frames": 46,
      "hare": 20.6,
-     "otter": 19.3,
-     "worse": -1.2
+     "otter": 32.6,
+     "worse": 12.2
     },
     "all": {
      "hare": 20.6,
-     "otter": 19.3,
-     "worse": -1.2
+     "otter": 32.6,
+     "worse": 12.2
     }
    },
    "footL": {
     "on": {
      "frames": 46,
      "hare": 58.5,
-     "otter": 58.5,
-     "worse": 0
+     "otter": 41.7,
+     "worse": -16.8
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.5,
-     "worse": 0
+     "otter": 41.7,
+     "worse": -16.8
     }
    },
    "footR": {
     "on": {
      "frames": 46,
      "hare": 58.4,
-     "otter": 58.3,
-     "worse": 0
+     "otter": 41.1,
+     "worse": -17.2
     },
     "all": {
      "hare": 58.4,
-     "otter": 58.3,
-     "worse": 0
+     "otter": 41.1,
+     "worse": -17.2
     }
    },
    "seat": {
     "on": {
      "frames": 46,
      "hare": 101.2,
-     "otter": 101.2,
-     "worse": 0
+     "otter": 81,
+     "worse": -20.2
     },
     "all": {
      "hare": 101.2,
-     "otter": 101.2,
-     "worse": 0
+     "otter": 81,
+     "worse": -20.2
     }
    }
   },
@@ -1144,65 +1144,65 @@
     "on": {
      "frames": 46,
      "hare": 19.6,
-     "otter": 17.1,
-     "worse": -2.4
+     "otter": 33.9,
+     "worse": 14.5
     },
     "all": {
      "hare": 19.6,
-     "otter": 17.1,
-     "worse": -2.4
+     "otter": 33.9,
+     "worse": 14.5
     }
    },
    "handR": {
     "on": {
      "frames": 18,
      "hare": 23.4,
-     "otter": 23.7,
-     "worse": 0.3
+     "otter": 32.5,
+     "worse": 12.1
     },
     "all": {
      "hare": 235.9,
-     "otter": 401,
-     "worse": 165.1
+     "otter": 385.1,
+     "worse": 149.3
     }
    },
    "footL": {
     "on": {
      "frames": 46,
      "hare": 58.5,
-     "otter": 58.5,
-     "worse": 0
+     "otter": 41.7,
+     "worse": -16.8
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.5,
-     "worse": 0
+     "otter": 41.7,
+     "worse": -16.8
     }
    },
    "footR": {
     "on": {
      "frames": 46,
      "hare": 58.4,
-     "otter": 58.3,
-     "worse": 0
+     "otter": 41.1,
+     "worse": -17.3
     },
     "all": {
      "hare": 58.4,
-     "otter": 58.3,
-     "worse": 0
+     "otter": 41.1,
+     "worse": -17.3
     }
    },
    "seat": {
     "on": {
      "frames": 46,
      "hare": 101.2,
-     "otter": 101.2,
-     "worse": 0
+     "otter": 81,
+     "worse": -20.2
     },
     "all": {
      "hare": 101.2,
-     "otter": 101.2,
-     "worse": 0
+     "otter": 81,
+     "worse": -20.2
     }
    }
   },
@@ -1211,65 +1211,65 @@
     "on": {
      "frames": 31,
      "hare": 19.6,
-     "otter": 17.2,
-     "worse": -2.4
+     "otter": 33.8,
+     "worse": 14.5
     },
     "all": {
      "hare": 19.6,
-     "otter": 17.2,
-     "worse": -2.4
+     "otter": 33.8,
+     "worse": 14.5
     }
    },
    "handR": {
     "on": {
      "frames": 31,
      "hare": 20.6,
-     "otter": 19.6,
-     "worse": -1
+     "otter": 32.6,
+     "worse": 12.2
     },
     "all": {
      "hare": 20.6,
-     "otter": 19.6,
-     "worse": -1
+     "otter": 32.6,
+     "worse": 12.2
     }
    },
    "footL": {
     "on": {
      "frames": 31,
      "hare": 58.5,
-     "otter": 58.5,
-     "worse": 0
+     "otter": 41.6,
+     "worse": -16.9
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.5,
-     "worse": 0
+     "otter": 41.6,
+     "worse": -16.9
     }
    },
    "footR": {
     "on": {
      "frames": 31,
      "hare": 58.4,
-     "otter": 58.3,
-     "worse": 0
+     "otter": 41.1,
+     "worse": -17.3
     },
     "all": {
      "hare": 58.4,
-     "otter": 58.3,
-     "worse": 0
+     "otter": 41.1,
+     "worse": -17.3
     }
    },
    "seat": {
     "on": {
      "frames": 31,
      "hare": 101.2,
-     "otter": 101.2,
-     "worse": 0
+     "otter": 80.9,
+     "worse": -20.3
     },
     "all": {
      "hare": 101.2,
-     "otter": 101.2,
-     "worse": 0
+     "otter": 80.9,
+     "worse": -20.3
     }
    }
   },
@@ -1278,99 +1278,99 @@
     "on": {
      "frames": 61,
      "hare": 19.5,
-     "otter": 17.1,
-     "worse": -2.3
+     "otter": 33.7,
+     "worse": 14.2
     },
     "all": {
      "hare": 19.5,
-     "otter": 17.1,
-     "worse": -2.3
+     "otter": 33.7,
+     "worse": 14.2
     }
    },
    "handR": {
     "on": {
      "frames": 61,
      "hare": 20.5,
-     "otter": 19.4,
-     "worse": -1
+     "otter": 32.7,
+     "worse": 12.2
     },
     "all": {
      "hare": 20.5,
-     "otter": 19.4,
-     "worse": -1
+     "otter": 32.7,
+     "worse": 12.2
     }
    },
    "footL": {
     "on": {
      "frames": 61,
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.6,
+     "worse": -16.8
     },
     "all": {
      "hare": 58.5,
-     "otter": 58.6,
-     "worse": 0.1
+     "otter": 41.6,
+     "worse": -16.8
     }
    },
    "footR": {
     "on": {
      "frames": 61,
      "hare": 58.4,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41.1,
+     "worse": -17.3
     },
     "all": {
      "hare": 58.4,
-     "otter": 58.5,
-     "worse": 0.1
+     "otter": 41.1,
+     "worse": -17.3
     }
    },
    "seat": {
     "on": {
      "frames": 61,
      "hare": 113.6,
-     "otter": 113.6,
-     "worse": 0
+     "otter": 62.4,
+     "worse": -43.7
     },
     "all": {
      "hare": 113.6,
-     "otter": 113.6,
-     "worse": 0
+     "otter": 62.4,
+     "worse": -43.7
     }
    }
   }
  },
  "worstOnContact": {
   "handL": {
-   "clip": "spot_left",
-   "hare": 23.7,
-   "otter": 22.5,
-   "worse": -1.3
+   "clip": "trick_superman",
+   "hare": 19.5,
+   "otter": 33.9,
+   "worse": 15.1
   },
   "handR": {
-   "clip": "spot_right",
-   "hare": 23.4,
-   "otter": 23.7,
-   "worse": 0.3
+   "clip": "trick_superman",
+   "hare": 20.6,
+   "otter": 32.7,
+   "worse": 12.9
   },
   "footL": {
-   "clip": "stand",
-   "hare": 58.5,
-   "otter": 58.6,
-   "worse": 0.1
+   "clip": "trick_superman",
+   "hare": 58.4,
+   "otter": 42.8,
+   "worse": 5.4
   },
   "footR": {
-   "clip": "stand",
-   "hare": 58.6,
-   "otter": 58.6,
-   "worse": 0.1
+   "clip": "trick_superman",
+   "hare": 58.4,
+   "otter": 41.2,
+   "worse": -2.5
   },
   "seat": {
-   "clip": "stand",
-   "hare": 105.2,
-   "otter": 105.2,
-   "worse": 0
+   "clip": "trick_tabletop",
+   "hare": 109.4,
+   "otter": 122.1,
+   "worse": 12.7
   }
  }
 }

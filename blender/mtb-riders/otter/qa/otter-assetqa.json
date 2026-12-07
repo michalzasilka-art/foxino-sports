@@ -11,7 +11,7 @@
    "otter_wheel_rear_stand0: no UV map"
   ],
   "warnings": [
-   "otter_Body_stand0: duplicate verts=1684 loose verts=0",
+   "otter_Body_stand0: duplicate verts=1757 loose verts=0",
    "otter_pedal_L_stand0: duplicate verts=42 loose verts=0",
    "otter_pedal_R_stand0: duplicate verts=42 loose verts=0",
    "otter_crank_stand0: duplicate verts=132 loose verts=0",
@@ -19,11 +19,10 @@
    "otter_fork_bars_stand0: duplicate verts=330 loose verts=0",
    "otter_frame_stand0: duplicate verts=594 loose verts=0",
    "otter_wheel_rear_stand0: duplicate verts=402 loose verts=0",
-   "hidden back-to-back faces: otter_Body_stand0<->otter_crank_stand0 (4 pairs) - delete to save tris",
    "hidden back-to-back faces: otter_Body_stand0 (2 pairs) - delete to save tris"
   ],
   "tris": {
-   "otter_Body_stand0": 5916,
+   "otter_Body_stand0": 5918,
    "otter_pedal_L_stand0": 48,
    "otter_pedal_R_stand0": 48,
    "otter_crank_stand0": 156,
@@ -45,7 +44,7 @@
    "otter_wheel_rear_ready30: no UV map"
   ],
   "warnings": [
-   "otter_Body_ready30: duplicate verts=1684 loose verts=0",
+   "otter_Body_ready30: duplicate verts=1757 loose verts=0",
    "otter_pedal_L_ready30: duplicate verts=42 loose verts=0",
    "otter_pedal_R_ready30: duplicate verts=42 loose verts=0",
    "otter_crank_ready30: duplicate verts=132 loose verts=0",
@@ -53,11 +52,10 @@
    "otter_fork_bars_ready30: duplicate verts=330 loose verts=0",
    "otter_frame_ready30: duplicate verts=594 loose verts=0",
    "otter_wheel_rear_ready30: duplicate verts=402 loose verts=0",
-   "hidden back-to-back faces: otter_Body_ready30 (5 pairs) - delete to save tris",
-   "hidden back-to-back faces: otter_Body_ready30<->otter_crank_ready30 (1 pairs) - delete to save tris"
+   "hidden back-to-back faces: otter_Body_ready30 (1 pairs) - delete to save tris"
   ],
   "tris": {
-   "otter_Body_ready30": 5916,
+   "otter_Body_ready30": 5918,
    "otter_pedal_L_ready30": 48,
    "otter_pedal_R_ready30": 48,
    "otter_crank_ready30": 156,
@@ -79,7 +77,7 @@
    "otter_wheel_rear_pedal13: no UV map"
   ],
   "warnings": [
-   "otter_Body_pedal13: duplicate verts=1684 loose verts=0",
+   "otter_Body_pedal13: duplicate verts=1757 loose verts=0",
    "otter_pedal_L_pedal13: duplicate verts=42 loose verts=0",
    "otter_pedal_R_pedal13: duplicate verts=42 loose verts=0",
    "otter_crank_pedal13: duplicate verts=132 loose verts=0",
@@ -87,10 +85,10 @@
    "otter_fork_bars_pedal13: duplicate verts=330 loose verts=0",
    "otter_frame_pedal13: duplicate verts=594 loose verts=0",
    "otter_wheel_rear_pedal13: duplicate verts=402 loose verts=0",
-   "hidden back-to-back faces: otter_Body_pedal13 (2 pairs) - delete to save tris"
+   "hidden back-to-back faces: otter_Body_pedal13 (1 pairs) - delete to save tris"
   ],
   "tris": {
-   "otter_Body_pedal13": 5916,
+   "otter_Body_pedal13": 5918,
    "otter_pedal_L_pedal13": 48,
    "otter_pedal_R_pedal13": 48,
    "otter_crank_pedal13": 156,

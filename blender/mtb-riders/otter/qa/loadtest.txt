@@ -1,3 +1,3 @@
-otter-ride.glb OK clips=20 frames played=763 bones=65 bodyTris=5916 bikeScale=1
-otter-ride-m.glb OK clips=20 frames played=763 bones=65 bodyTris=5916 bikeScale=1
+otter-ride.glb OK clips=20 frames played=763 bones=65 bodyTris=5918 bikeScale=1
+otter-ride-m.glb OK clips=20 frames played=763 bones=65 bodyTris=5918 bikeScale=1
 texture errors (expected in node, no DOM): 6
