@@ -29,8 +29,8 @@
   0.04
  ],
  "surf": 1,
- "seat_t": -0.003,
- "seat_sink_max": 0.006,
+ "seat_t": 0.003,
+ "seat_sink_max": 0.002,
  "foot_t": 0.001,
  "palm_mesh": 1,
  "contact_ref": "hare_contacts.json",
@@ -42,15 +42,15 @@
  "speed_tol": 0.3,
  "arm_ref": 0.0,
  "off_smooth": 2,
- "band_sink": 0.004,
- "band_gap": 0.006,
+ "band_sink": 0.0005,
+ "band_gap": 0.0025,
  "grip_all": 0,
  "grip_step": 1,
  "grip_iter": 3,
  "cleanup": 1,
  "grip_lim_on": 0.004,
  "grip_lim_off": 0.004,
- "foot_lim_off": 0.008,
+ "foot_lim_off": 0.003,
  "clear_leg_max": 0.99,
  "off_smooth_clip": {
   "trick_superman": 5,
@@ -69,5 +69,81 @@
  },
  "knee_fix_clip": {
   "trick_superman": 1.0
- }
+ },
+ "roll_clip": {
+  "trick_tabletop": {
+   "win": [
+    3,
+    9,
+    27,
+    33
+   ],
+   "lift": 0.03,
+   "w": 1.0
+  }
+ },
+ "spine_k": [
+  0.7,
+  0.4,
+  0.15
+ ],
+ "limb_smooth": 1,
+ "limb_peak_k": 1.1,
+ "limb_spike_k": 1.0,
+ "pin_hand": 10000.0,
+ "pin_foot": 10000.0,
+ "_note_p3": "pass 3: roll_clip = clips where the pelvis rides with the thrown bike (win = smoothstep in a0..a1, out b0..b1 frames), spine_k = share of that roll in Spine / Spine1 / Spine2; limb_smooth = Whittaker smoothing of arm / leg chains to hare peak x limb_peak_k and hare spike x limb_spike_k",
+ "lean_exact": 1,
+ "env_r": 3,
+ "back_const_clip": [
+  "trick_backflip"
+ ],
+ "thread": 1,
+ "thread_off": 0.075,
+ "thread_lead": 4,
+ "thread_lag": 3,
+ "thread_slide": 5,
+ "thread_blend": 5,
+ "_note_p3b": "pass 3: thread = letting go / re-grabbing, the closed paw slides along the grip axis off / onto the bar end (thread_off m over thread_slide frames, thread_lead / thread_lag frames around hare's let-go / grab) and blends to / from hare's free hand over thread_blend frames; thread_clear(_clip) = while blending, the paw centre is kept this far from the grip axis inboard of the bar end",
+ "elbow_bike": 1,
+ "seat_after_feet": 1,
+ "thread_clear": 0.066,
+ "seat_soft": 0.012,
+ "band_smooth": 3,
+ "seat_t_clip": {
+  "pedal": 0.0055,
+  "stand": 0.0045
+ },
+ "post_clean": 1,
+ "grip_lim_post": 0.004,
+ "post_hand_r": 3,
+ "bob_k_clip": {
+  "ready": 0.0,
+  "tuck": 0.6
+ },
+ "knee_out_clip": {
+  "pedal": 0.08,
+  "stand": 0.07
+ },
+ "loop_wrap": 1,
+ "thread_clear_clip": {
+  "trick_360": 0.074
+ },
+ "back_after_lean": [
+  "trick_360"
+ ],
+ "env_r_clip": {
+  "trick_360": 11,
+  "bush_land": 6,
+  "trick_tabletop": 6
+ },
+ "clear_dense_clip": {
+  "pedal": 0.0045,
+  "pump": 0.0045,
+  "air": 0.0045,
+  "wobble": 0.0045
+ },
+ "dense_clean": 1,
+ "_note_p3c": "pass 3: elbow_bike = the elbow direction in the bike frame (was partly world: the backflip / air turned the elbows); seat_after_feet = every pass settles the soles before it reads the seat (pass 1 too); seat_t(_clip) target 3 mm (pedal 5.5, stand 4.5) with a 0.5 / 2.5 mm band",
+ "_note_p3d": "pass 3: seat_soft = the seat reading fades a thigh vertex in over the saddle's outline (ray steps of 2 mm, 0.02 m penalty at the edge) and ignores rays that pass the shell onto the rails (a vertex crossing the edge had lifted stand f32-58 by 9 mm); band_smooth = pass 2's seat band as a smooth whole-window offset (envelope +-r, binomial); loop_wrap = looping clips smooth across the seam; clear_dense_clip = body clearance also on the QA's dense test for the thighs (pedal / pump / air / wobble); knee_out_clip; post_clean + grip_lim_post + post_hand_r = after the limb smoothing a last foot / paw cleanup (free paws to 4 mm), paw moves as a smooth +-3 frame offset masked by the let-go blend; env_r_clip = wider lean envelope (trick_360 11: no 36 deg/frame chest snap); back_after_lean = head-clear turn measured with the smoothed lean; bob_k_clip = held idles' body bob scaled (ready 0, tuck 0.6)"
 }
