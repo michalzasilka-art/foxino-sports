@@ -4,23 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#10142e">
-<title>Mountain Bike Class Race · Fugio</title>
-<meta name="description" content="Join your class's Foxino Sports Mountain Bike race with the code on the big screen.">
+<title>Foxino Sports Class Games · Fugio</title>
+<meta name="description" content="Join your class's Foxino Sports games with the code on the big screen.">
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="class.css?v=4">
+<link rel="stylesheet" href="class.css?v=5">
 </head>
 <body class="phone">
 <!-- a student's phone: join with the code, wait for START, ride (the race in the frame), see the place -->
 <section id="join" class="screen">
   <div class="brand"><b>FOXINO</b><i>SPORTS</i></div>
-  <h1>MOUNTAIN BIKE <span>CLASS RACE</span></h1>
+  <h1>CLASS GAMES <span>FOXINO OLYMPICS</span></h1>
   <form class="form" id="form" autocomplete="off">
-    <label id="codeRow">RACE CODE<input id="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="123 456"></label>
+    <label id="codeRow">CLASS CODE<input id="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="123 456"></label>
     <label>YOUR NAME<input id="name" maxlength="12" placeholder="Your name" autocapitalize="words"></label>
-    <p class="k">CHOOSE YOUR RIDER</p>
+    <p class="k">CHOOSE YOUR PLAYER</p>
     <div class="pick" id="pick">
       <button type="button" data-r="fox" aria-pressed="true"><img src="/sports/snow/ui/mtb/head-fox.webp" alt="">Foxino</button>
       <button type="button" data-r="rob" aria-pressed="false"><img src="/sports/snow/ui/mtb/head-rob.webp" alt="">Rob</button>
@@ -31,7 +31,7 @@
       <button type="button" data-r="otter" aria-pressed="false"><img src="/sports/snow/ui/mtb/head-otter.webp" alt="">Ollie</button>
       <button type="button" data-r="panda" aria-pressed="false"><img src="/sports/snow/ui/mtb/head-panda.webp" alt="">Penny</button>
     </div>
-    <button id="joinBtn" class="go" type="submit">JOIN THE RACE</button>
+    <button id="joinBtn" class="go" type="submit">JOIN</button>
     <p class="err" id="err" role="alert"></p>
   </form>
 </section>
@@ -40,20 +40,23 @@
   <div class="brand"><b>FOXINO</b><i>SPORTS</i></div>
   <i class="big" id="waitHead"></i>
   <h1 id="waitTitle">YOU'RE IN!</h1>
-  <p class="msg" id="waitMsg">Look at the big screen. The race starts when your teacher presses START.</p>
-  <div class="stats"><span id="waitN">1 rider</span><span id="waitLoad">Loading the trail…</span></div>
+  <div class="nextGame" id="nextGame" hidden><i id="nextPic"></i><div><small>NEXT GAME</small><span id="nextName"></span></div></div>
+  <p class="msg" id="waitMsg">Look at the big screen. The game starts when your teacher presses START.</p>
+  <div class="stats"><span id="waitN">1 player</span><span id="waitLoad">Loading…</span></div>
+  <p class="olyMe" id="olyMe" hidden></p>
 </section>
 
-<iframe id="game" class="off" title="Mountain Bike" allow="autoplay; fullscreen"></iframe>
+<iframe id="game" class="off" title="The game" allow="autoplay; fullscreen"></iframe>
 
 <section id="done" class="screen" hidden>
   <div class="brand"><b>FOXINO</b><i>SPORTS</i></div>
   <h1 id="doneTitle">FINISHED!</h1>
   <p class="place" id="donePlace"></p>
   <div class="stats" id="doneStats"></div>
-  <p class="msg" id="doneMsg">Look at the big screen: the others are still riding.</p>
+  <p class="msg" id="doneMsg">Look at the big screen: the others are still playing.</p>
+  <p class="olyMe" id="olyMe2" hidden></p>
 </section>
 
-<script type="module" src="play.js?v=9"></script>
+<script type="module" src="play.js?v=10"></script>
 </body>
 </html>

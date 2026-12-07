@@ -3,42 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Mountain Bike Class Race · Fugio</title>
-<meta name="description" content="Foxino Sports Mountain Bike for the whole class: up to 20 students race on their phones, the whiteboard shows the race like a TV broadcast.">
+<title>Foxino Sports Class Games · Fugio</title>
+<meta name="description" content="Foxino Sports for the whole class: up to 20 students play on their phones, the whiteboard shows every game like a TV broadcast and keeps the class Olympics table.">
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="class.css?v=4">
+<link rel="stylesheet" href="class.css?v=5">
 </head>
 <body class="host">
-<!-- the teacher's whiteboard: the lobby (code, QR, who has joined, the words), then the broadcast of the race -->
+<!-- the teacher's whiteboard (2026-12-07, Michal: "when teacher opens the app and presses play there will be choose games, and while she is
+     choosing the sport activities, the code is still visible, so other students may join"): the code and QR, who has joined, the class
+     Olympics table and the game cards on one screen; START plays the chosen game as a broadcast; after it the screen comes back here -->
 <section id="lobby" class="screen">
-  <div class="brand"><b>FOXINO</b><i>SPORTS</i></div>
-  <h1>MOUNTAIN BIKE <span>CLASS RACE</span></h1>
-  <div class="lobbyGrid">
+  <div class="top"><div class="brand"><b>FOXINO</b><i>SPORTS</i></div><h1>CLASS GAMES <span>FOXINO OLYMPICS</span></h1></div>
+  <div class="lobbyGrid" id="grid">
     <div class="panel join">
       <p class="k">JOIN ON YOUR PHONE</p>
       <p class="url">fugio.co/mtb</p>
       <p class="code" id="code">··· ···</p>
       <canvas id="qr" width="10" height="10" aria-label="QR code to join"></canvas>
-      <p class="hint" id="netHint">Opening the race…</p>
+      <p class="hint" id="netHint">Opening the class…</p>
     </div>
     <div class="panel riders">
-      <p class="k">RIDERS <b id="count">0</b> / 20</p>
-      <div id="list" class="list"><p class="empty">Riders appear here when they join.</p></div>
+      <p class="k">PLAYERS <b id="count">0</b> / 20</p>
+      <div id="list" class="list"><p class="empty">Players appear here when they join.</p></div>
+    </div>
+    <div class="panel oly" id="olyPanel" hidden>
+      <p class="k">OLYMPICS <b id="olyN">0 games</b></p>
+      <ol id="oly" class="olyList"></ol>
+      <button id="olyReset" class="tiny" type="button" title="Click twice: start a new Olympics (all points back to 0)">New Olympics</button>
     </div>
   </div>
+  <div class="games" id="games" role="radiogroup" aria-label="Choose a game"></div>
   <div class="actions">
     <button id="packBtn" class="pack" type="button"></button>
-    <button id="startBtn" class="go" type="button" disabled>START RACE</button>
+    <button id="startBtn" class="go" type="button" disabled>START</button>
   </div>
 </section>
 
-<iframe id="cast" title="The race" allow="autoplay; fullscreen"></iframe>
+<iframe id="cast" title="The game" allow="autoplay; fullscreen"></iframe>
 <div class="ctl" id="ctl" hidden>
-  <button id="endBtn" class="ghost" type="button">End race</button>
-  <button id="againBtn" class="ghost" type="button" hidden>New race</button>
+  <button id="endBtn" class="ghost" type="button">End game</button>
+  <button id="againBtn" class="ghost" type="button" hidden>Next game</button>
   <button id="fullBtn" class="ghost" type="button">Full screen</button>
 </div>
 
@@ -47,6 +54,6 @@
 <script src="/shared/content.js?v=1"></script>
 <script src="/sports/qbank.js?v=1"></script>
 <script src="/dive/lib/qrcode.js"></script>
-<script type="module" src="host.js?v=9"></script>
+<script type="module" src="host.js?v=10"></script>
 </body>
 </html>

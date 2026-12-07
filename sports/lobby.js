@@ -10,7 +10,7 @@
 //    (tennis/?list=1&friend=host|join&room=…) and in Penalties both play and the points are compared
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { RoomEnvironment } from '/penalty/lib/RoomEnvironment.js';
-import { makeWinterPlaza } from './winter.js?v=6';
+import { makeWinterPlaza } from './winter.js?v=7';
 import { loadFoxino } from '/penalty/foxino-glb.js?v=3';
 import { POSES } from '/penalty/foxino.js';
 import { makeBall } from '/penalty/props.js';
@@ -28,7 +28,8 @@ const vib = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e
 // (2026-11-24, the user: "I want to remove Sledge, biathlon, Slalom sport activities from this game") they are out for players; their code and
 // art stay (snow/slalom.js, sled.js, biathlon.js): take an id out of HIDDEN_ACTS to bring it back
 // (2026-11-25, the user: "Remove game street ball from foxino sports") Streetball out the same way (streetball/ stays; ?dev still opens it there)
-const HIDDEN_ACTS = new Set(['slalom', 'sled', 'biathlon', 'streetball']);
+// (2026-12-07, Michal: "Remove completely ski jump from the game") Ski Jump out the same way (snow/skijump.js stays; ?dev still opens it there)
+const HIDDEN_ACTS = new Set(['slalom', 'sled', 'biathlon', 'streetball', 'skijump']);
 // (2026-11-27, Paddling P3: open to everyone: the 5th sport; it was behind ?paddling=1 during P1/P2)
 const ACTS = [
   { id: 'penalty', name: 'Penalties', tag: 'FOOTBALL', pic: 'art/card-penalties.webp?v=1' },
@@ -330,7 +331,7 @@ function renderMode() {
 }
 
 // ---------- choose the sports ----------
-let SEL = (store.get('sports-sel', null) || ['halfpipe', 'skijump']).filter((id) => ACTS.some((a) => a.id === id));
+let SEL = (store.get('sports-sel', null) || ['halfpipe', 'paddling']).filter((id) => ACTS.some((a) => a.id === id));
 if (!SEL.length) SEL = ACTS.map((a) => a.id);
 // (2026-11-30, Michal: "remove the deutch": English only again; the German packages are archived in Foxino/Foxino Sports/Archive)
 function renderPicker(view) {

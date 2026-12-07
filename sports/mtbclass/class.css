@@ -79,3 +79,57 @@ body.phone h1 { font-size: clamp(30px, 9vw, 44px); }
 /* (2026-12-07) a phone still loading its race: dimmed, with a little "loading" under the name; START waits for it */
 .chip.loading { opacity: .55; }
 .chip.loading span::after { content: ' · loading'; font-size: .8em; opacity: .8; }
+
+/* ---------- (2026-12-07) CLASS GAMES: the game cards and the class Olympics table on the teacher's lobby ---------- */
+body.host .screen { gap: clamp(10px, 1.7vh, 20px); justify-content: center; padding-top: max(12px, 1.6vh); padding-bottom: max(12px, 1.6vh); }
+.top { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 1.6vw, 26px); }
+body.host h1 { font-size: clamp(28px, 4vw, 62px); text-align: left; }
+.lobbyGrid.three { grid-template-columns: minmax(0, .82fr) minmax(0, 1.25fr) minmax(0, 1fr); }
+body.host .riders { min-height: clamp(200px, 34vh, 440px); }
+.lobbyGrid.three .join .code { font-size: clamp(40px, 5vw, 88px); }
+.lobbyGrid.three .join canvas { width: clamp(120px, 11vw, 190px); }
+.list.many { grid-template-columns: repeat(auto-fill, minmax(clamp(110px, 9vw, 150px), 1fr)); gap: 7px; }
+.list.many .chip { font-size: clamp(14px, 1.15vw, 18px); }
+.oly { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.oly .k b { color: var(--gold); font-size: .8em; }
+.olyList { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 10), auto); gap: 5px 10px; flex: 1; align-content: start; }
+.olyList.two { grid-template-columns: 1fr 1fr; }
+.olyList li { display: flex; align-items: center; gap: 6px; padding: 3px 8px 3px 4px; border-radius: 9px; background: rgba(185, 130, 78, .18); font: 400 clamp(14px, 1.15vw, 19px)/1 'Lilita One', sans-serif; color: var(--ink); min-width: 0; }
+.olyList li em { font-style: normal; width: 1.5em; text-align: center; color: var(--mut); flex: none; }
+.olyList li i { width: 1.5em; height: 1.5em; border-radius: 50%; background: #fff center / cover; flex: none; box-shadow: 0 0 0 2px #b9824e; }
+.olyList li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.olyList li b { color: #e8730f; font-weight: 400; }
+.olyList li small { font: 900 .72em Nunito, sans-serif; color: #2f9e57; }
+.olyList li.m1 { background: linear-gradient(90deg, #ffe08a, #ffd05a); } .olyList li.m1 em { color: #8a5a00; }
+.olyList li.m2 { background: linear-gradient(90deg, #eef1f6, #d3d9e3); }
+.olyList li.m3 { background: linear-gradient(90deg, #f4c9a0, #e3a873); }
+.olyList li.up { animation: olyUp .7s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes olyUp { 0% { transform: translateX(-14px); opacity: 0; } }
+.tiny { align-self: flex-end; font: 800 12px/1 Nunito, sans-serif; color: var(--mut); background: none; padding: 4px 6px; border-radius: 8px; }
+.tiny:hover { background: rgba(185, 130, 78, .2); color: var(--ink); }
+.games { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 1.4vw, 22px); width: min(1300px, 94vw); }
+.game { position: relative; aspect-ratio: 16 / 6.4; max-height: 19vh; width: 100%; border-radius: 16px; overflow: hidden; padding: 0; background: #2a1a0e; border: 5px solid #b9824e; box-shadow: 0 0 0 3px var(--dk), 0 6px 0 3px var(--dk), 0 12px 20px rgba(0, 0, 0, .35); transition: transform .15s, box-shadow .15s, border-color .15s; }
+.game .pic { position: absolute; inset: 0; background: center 40% / cover no-repeat; }
+.game .nm { position: absolute; left: 0; right: 0; bottom: 0; padding: .9em .55em .4em; background: linear-gradient(180deg, rgba(30, 16, 6, 0), rgba(30, 16, 6, .88)); color: #fff; font: 400 clamp(17px, 1.7vw, 28px)/1 'Lilita One', sans-serif; letter-spacing: .5px; text-align: left; }
+.game .tag { position: absolute; left: 8px; top: 8px; padding: .25em .6em .32em; border-radius: .5em; background: var(--dk); color: #fff3d6; font: 400 clamp(11px, .9vw, 14px)/1 'Lilita One', sans-serif; letter-spacing: 1px; }
+.game .played, .game .soonTag { position: absolute; right: 8px; top: 8px; padding: .25em .55em .32em; border-radius: .5em; font: 400 clamp(11px, .9vw, 14px)/1 'Lilita One', sans-serif; letter-spacing: .6px; }
+.game .played { background: #2f9e57; color: #fff; }
+.game .soonTag { background: rgba(0, 0, 0, .6); color: #fff; }
+.game:hover:not(:disabled) { transform: translateY(-3px); }
+.game.on { border-color: var(--gold); box-shadow: 0 0 0 4px var(--gold), 0 0 0 7px var(--dk), 0 12px 0 4px var(--dk), 0 0 34px rgba(255, 200, 58, .55); transform: translateY(-5px); }
+.game.on .nm::after { content: " ✓"; color: var(--gold); }
+.game.soon { filter: grayscale(.75) brightness(.7); cursor: default; }
+@media (max-width: 900px) { .games { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lobbyGrid.three { grid-template-columns: 1fr 1fr; } }
+
+/* the student's phone between games: the next game and the Olympics place */
+.nextGame { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 14px; background: linear-gradient(180deg, #fff9e8, #f8e9c8); color: var(--ink); box-shadow: inset 0 0 0 2px #e2c79b, 0 0 0 2px var(--dk), 0 3px 0 2px var(--dk); font: 400 20px/1 'Lilita One', sans-serif; }
+.nextGame i { width: 70px; height: 40px; border-radius: 9px; background: center / cover; flex: none; }
+.nextGame small { display: block; font: 800 11px/1.2 Nunito, sans-serif; color: var(--mut); letter-spacing: .5px; }
+.olyMe { margin: 0; font: 400 18px/1.25 'Lilita One', sans-serif; color: var(--gold); letter-spacing: .5px; }
+/* (2026-12-07) all the class games, not only the bike: the Foxino Sports park behind the lobby; the code on one line in the 3-panel lobby */
+body::before { background: linear-gradient(180deg, rgba(52, 32, 16, .34), rgba(36, 22, 12, .86) 74%), url(/sports/art/lobby-bg.webp) center / cover; }
+.lobbyGrid.three { width: min(1500px, 96vw); grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.05fr); }
+.join .code, .join .k { white-space: nowrap; }
+.lobbyGrid.three .join .code { font-size: clamp(36px, 4.2vw, 80px); letter-spacing: 2px; }
+.olyList li { text-align: left; }
+body.host .games { width: min(1500px, 96vw); }

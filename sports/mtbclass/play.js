@@ -5,6 +5,10 @@
 // (2026-12-04, Session 2, Prompt Queue "class race fixes", after the 20-phone classroom test: a slow join tries again by itself; a dropped
 // connection no longer ends the race: the ride goes on and the phone reconnects in the background for 3 minutes ("Reconnecting…"); the state
 // goes as a small timestamped change (only what changed, rounded; the whole state every 3 s) instead of all 19 fields 4 times a second)
+// (2026-12-07, Michal: "make multiplayer for every game") CLASS GAMES: the same join, one code for the whole lesson; the teacher's page says which game
+// comes next ({type:'game'}) and this page loads that game's class frame (GAMES below). Besides the state relay, a sport's frame can talk to its
+// broadcast: {cls:'up', m} from the frame goes up as {type:'up', m}; {type:'to', m} from the teacher's page comes in as {cls:'msg', m}. Between
+// games the waiting screen shows the next game and this student's place in the class Olympics ({type:'oly'}).
 import { joinGame, cleanCode } from './net.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -14,6 +18,13 @@ const NAMES = { fox: 'Foxino', rob: 'Rob', bear: 'Bruno', hare: 'Holly', cat: 'M
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
 let pid = store.get('mtbc-pid', null); if (!pid) { pid = rid(); store.set('mtbc-pid', pid); }
 let rider = store.get('mtbc-rider', 'fox'), G = null, frameReady = false, wantGo = false, started = false, finished = false, lastSend = 0, place = null, loadedPacks = '';
+const GAMES = {
+  mtb: { name: 'Mountain Bike', pic: '/sports/art/card-mtb.webp?v=1', url: (o) => `/sports/snow/index.html?sport=mtb&list=1&cls=1&rider=${o.rider}&helm=${o.helm}${o.seed}`, load: 'Loading the trail…', ok: 'Ready to ride!' },
+  halfpipe: { name: 'Snowboard', pic: '/sports/art/card-halfpipe.webp?v=2', url: (o) => `/sports/snow/index.html?sport=halfpipe&list=1&cls=1&rider=${o.rider}${o.seed}`, load: 'Waxing the board…', ok: 'Ready to ride!' },
+  paddling: { name: 'Paddling', pic: '/sports/art/card-paddling.webp?v=1', url: (o) => `/sports/snow/index.html?sport=paddling&list=1&cls=1&rider=${o.rider}${o.seed}`, load: 'Filling the lake…', ok: 'Ready to paddle!' },
+  tennis: { name: 'Tennis', pic: '/sports/art/card-tennis.webp?v=1', url: (o) => `/sports/tennis/index.html?list=1&cls=1&rider=${o.rider}${o.seed}`, load: 'Lining the courts…', ok: 'Ready to play!' },
+};
+let game = 'mtb', oly = null, lastEnd = null;   // (lastEnd: the teacher's result for this game: a late place update must not turn "YOU WON!" back into "FINISHED!")
 let code = '', myName = '', recon = false, helm = 0, seed = null;   // (seed: the round's, from the teacher's page: every phone gets the same right paths)   // (helm: this rider's helmet colour, from the teacher's page; 2026-12-06)
 const show = (id) => { for (const s of ['join', 'wait', 'done']) $(s).hidden = s !== id; };
 // (2026-12-03) the race frame is never display:none: it draws under the waiting screen (so the scene is warm when START comes) and fades in
@@ -54,29 +65,35 @@ async function join() {
   catch (err) { $('err').textContent = err.message || 'Could not join.'; $('joinBtn').disabled = false; $('joinBtn').textContent = 'JOIN THE RACE'; if (err.code !== 'kicked' && err.code !== 'full') $('codeRow').hidden = false; return; }
   $('joinBtn').disabled = false; $('joinBtn').textContent = 'JOIN THE RACE';
   attach(g);
-  const first = g.first || {}; if (first.helm != null) helm = first.helm | 0; if (first.seed != null) seed = first.seed >>> 0;
+  const first = g.first || {}; if (first.helm != null) helm = first.helm | 0; if (first.seed != null) seed = first.seed >>> 0; if (GAMES[first.game]) game = first.game; setOly(first.oly);
   $('waitHead').style.backgroundImage = `url(/sports/snow/ui/mtb/head-${rider}.webp)`; $('waitTitle').textContent = `YOU'RE IN, ${name.toUpperCase()}!`;
-  setN(first.n || 1); show('wait'); history.replaceState(null, '', `?c=${code}`);
+  setN(first.n || 1); show('wait'); renderNext(); history.replaceState(null, '', `?c=${code}`);
   setPacks(first.packs, true);
   if (first.phase === 'race') { wantGo = true; goIfReady(); }   // (the race is on already: ride it from the start)
 }
 // (2026-12-07, Michal: "make everything load on the PC and phones first before start") the teacher's page hears when this phone's race is loaded
 // (ld), and its START waits for every phone
-const sendLd = () => { try { if (G) G.send({ type: 'ld', ok: frameReady }); } catch (e) { /* offline: sent again on reconnect */ } };
+const sendLd = () => { try { if (G) G.send({ type: 'ld', ok: frameReady, game }); } catch (e) { /* offline: sent again on reconnect */ } };
 function attach(g) {
   G = g; setTimeout(sendLd, 0);
-  g.on('go', (m) => { setPacks(m.packs); wantGo = true; goIfReady(); });
+  g.on('go', (m) => { if (GAMES[m.game] && m.game !== game) { game = m.game; renderNext(); loadedPacks = ''; } setPacks(m.packs); wantGo = true; goIfReady(); });
+  g.on('game', (m) => { if (!GAMES[m.game] || started) return; if (m.seed != null) seed = m.seed >>> 0; const ch = m.game !== game; game = m.game; renderNext(); if (ch) setPacks(m.packs, true); });   // (the teacher chose the next game: load it now, while the class waits)
+  g.on('to', (m) => post({ cls: 'msg', m: m.m }));
+  g.on('oly', (m) => setOly(m));
   g.on('packs', (m) => { if (!started) setPacks(m.packs); });
   g.on('n', (m) => setN(m.n || 1));
   g.on('helm', (m) => { helm = m.h | 0; post({ cls: 'helm', h: helm }); });   // (another rider on the same skin left or came: the frame repaints the helmet)
-  g.on('pos', (m) => { place = { p: m.p, n: m.n }; post({ cls: 'pos', p: m.p, n: m.n, d: m.d, i: m.i, l: m.l, k: m.k, j: m.j }); if (finished) renderDone(); });
+  g.on('pos', (m) => { place = { p: m.p, n: m.n }; post({ cls: 'pos', p: m.p, n: m.n, d: m.d, i: m.i, l: m.l, k: m.k, j: m.j }); if (finished) renderDone(lastEnd); });
   // (2026-12-03) the race is over: the whole class's 3D podium plays in the race frame (when this phone's rider got home; else the plain result page)
-  g.on('end', (m) => { place = { p: m.place, n: m.n }; const home = finished; finished = true; renderDone(m);
-    if (home && started && Array.isArray(m.list)) { for (const s of ['join', 'wait', 'done']) $(s).hidden = true; gameOn(true); post({ cls: 'podium', list: m.list, me: pid }); } else { show('done'); gameOn(false); } });
-  g.on('again', (m) => { if (m.seed != null) seed = m.seed >>> 0; started = false; finished = false; wantGo = false; place = null; show('wait'); gameOn(false); setPacks(m.packs, true); });
+  g.on('end', (m) => { place = { p: m.place, n: m.n }; lastEnd = m; const home = finished; finished = true; if (m.oly) setOly(m.oly); renderDone(m);
+    if (home && started && Array.isArray(m.list) && (m.game || 'mtb') === 'mtb') { for (const s of ['join', 'wait', 'done']) $(s).hidden = true; gameOn(true); post({ cls: 'podium', list: m.list, me: pid }); } else { show('done'); gameOn(false); } });
+  g.on('again', (m) => { lastEnd = null; if (m.seed != null) seed = m.seed >>> 0; if (GAMES[m.game]) game = m.game; started = false; finished = false; wantGo = false; place = null; show('wait'); renderNext(); gameOn(false); setPacks(m.packs, true); });
   g.onLost(() => { if (G !== g) return; G = null; reconnect(); });
 }
-function setN(n) { $('waitN').textContent = `${n} rider${n === 1 ? '' : 's'}`; }
+function setN(n) { $('waitN').textContent = `${n} player${n === 1 ? '' : 's'}`; }
+function renderNext() { const G2 = GAMES[game]; $('nextGame').hidden = !G2; if (!G2) return; $('nextName').textContent = G2.name; $('nextPic').style.backgroundImage = `url('${G2.pic}')`; }
+const ORD = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+function setOly(o) { if (o === undefined) return; oly = o && o.rank ? o : null; for (const id of ['olyMe', 'olyMe2']) { $(id).hidden = !oly; if (oly) $(id).textContent = `OLYMPICS: ${ORD(oly.rank)} of ${oly.n} · ${oly.pts} point${oly.pts === 1 ? '' : 's'}${oly.last ? ` (+${oly.last})` : ''}`; } }
 
 // ---------- the connection dropped (the Wi-Fi went, the phone slept): keep riding, keep trying for 3 minutes ----------
 let pill = null;
@@ -93,9 +110,10 @@ async function reconnect() {
     await pause(k++);
     try {
       const g = await joinGame(code, { pid, name: myName, char: rider }); attach(g); const first = g.first || {}; if (first.phase === 'lobby' && first.seed != null) seed = first.seed >>> 0; if (first.helm != null && (first.helm | 0) !== helm) { helm = first.helm | 0; post({ cls: 'helm', h: helm }); }
+      if (GAMES[first.game] && first.game !== game && !started) { game = first.game; renderNext(); loadedPacks = ''; } setOly(first.oly);
       if (first.phase === 'done' && !finished) { finished = true; renderDone(); show('done'); gameOn(false); }
       else if (first.phase === 'lobby' && (started || finished)) { started = false; finished = false; wantGo = false; place = null; show('wait'); gameOn(false); setPacks(first.packs, true); }   // (the teacher started a new round while we were away)
-      else if (!started) { setN(first.n || 1); setPacks(first.packs); $('waitLoad').textContent = frameReady ? 'Ready to ride!' : 'Loading the trail…'; if (first.phase === 'race') { wantGo = true; goIfReady(); } }
+      else if (!started) { setN(first.n || 1); setPacks(first.packs); $('waitLoad').textContent = frameReady ? GAMES[game].ok : GAMES[game].load; if (first.phase === 'race') { wantGo = true; goIfReady(); } }
       sendState(true);   // (the teacher's screen gets the whole state at once)
     } catch (e) { if (e.code === 'kicked' || e.code === 'full') { why = e; break; } if (racing) setPill(`Reconnecting… (${k})`); }
   }
@@ -109,8 +127,8 @@ function setPacks(ids, force = false) {
   if (key !== loadedPacks || force) { loadedPacks = key; loadFrame(); }
 }
 function loadFrame() {
-  frameReady = false; $('waitLoad').textContent = 'Loading the trail…'; sendLd();
-  $('game').src = `/sports/snow/index.html?sport=mtb&list=1&cls=1&rider=${rider}&helm=${helm}${seed != null ? `&seed=${seed}` : ''}${BOT ? `&bot=${encodeURIComponent(BOT)}` : ''}${Q.get('botms') ? `&botms=${+Q.get('botms') | 0}` : ''}&t=${Date.now()}`;
+  frameReady = false; $('waitLoad').textContent = GAMES[game].load; sendLd();
+  $('game').src = `${GAMES[game].url({ rider, helm, seed: seed != null ? `&seed=${seed}` : '' })}&pid=${pid}${BOT ? `&bot=${encodeURIComponent(BOT)}` : ''}${Q.get('botms') ? `&botms=${+Q.get('botms') | 0}` : ''}&t=${Date.now()}`;
 }
 const post = (m) => { try { $('game').contentWindow.postMessage(m, '*'); } catch (e) { /* loading */ } };
 function goIfReady() { if (!wantGo || !frameReady || started) return; started = true; wantGo = false; gameOn(true); for (const s of ['join', 'wait', 'done']) $(s).hidden = true; post({ cls: 'go' }); if (place) post({ cls: 'pos', p: place.p, n: place.n }); }
@@ -134,13 +152,14 @@ function sendState(full = false) {
 }
 addEventListener('message', (e) => {
   if (e.source !== $('game').contentWindow) return; const m = e.data; if (!m || typeof m !== 'object') return;
-  if (m.cls === 'ready') { frameReady = true; $('waitLoad').textContent = 'Ready to ride!'; sendLd(); goIfReady(); }
+  if (m.cls === 'ready') { frameReady = true; $('waitLoad').textContent = GAMES[game].ok; sendLd(); goIfReady(); }
+  else if (m.cls === 'up') { if (G) G.send({ type: 'up', m: m.m }); }   /* (the sport's own message to its broadcast) */
   else if (m.snow === 'state' && m.st) { lastSt = m.st; if (G && (performance.now() - lastSend > 240 || m.st.fin)) sendState(); }
   else if (m.fsnow === 'finished') { finished = true; gameOn(false); renderDone(); show('done'); }
-  else if (m.fugio === 'leave') { if (G) G.close(); G = null; started = false; gameOn(false); show('join'); $('err').textContent = 'You left the race. Join again with the code.'; $('codeRow').hidden = false; }
+  else if (m.fugio === 'leave') { if (G) G.close(); G = null; started = false; gameOn(false); show('join'); $('err').textContent = 'You left the game. Join again with the code.'; $('codeRow').hidden = false; }
 });
 function renderDone(end) {
   const p = place; $('donePlace').innerHTML = p ? `P${p.p}<small> / ${p.n}</small>` : '';
-  if (end) { $('doneTitle').textContent = p && p.p === 1 ? 'YOU WON!' : 'RACE OVER!'; $('doneStats').innerHTML = `${end.time != null ? `<span>${end.time.toFixed(1)} s</span>` : ''}<span>${end.right}/${end.asked || 12} right</span><span>${end.pts} points</span>`; $('doneMsg').textContent = end.top && end.top.length ? `Podium: ${end.top.join(', ')}` : ''; }
-  else { $('doneTitle').textContent = 'FINISHED!'; $('doneMsg').textContent = 'Look at the big screen: the others are still riding.'; }
+  if (end) { const team = end.team != null; $('doneTitle').textContent = p && p.p === 1 ? (team ? 'YOUR TEAM WON!' : 'YOU WON!') : (game === 'mtb' ? 'RACE OVER!' : 'GAME OVER!'); $('doneStats').innerHTML = `${end.time != null ? `<span>${(+end.time).toFixed(1)} s</span>` : ''}${end.right != null ? `<span>${end.right}/${end.asked || 12} right</span>` : ''}${end.pts != null ? `<span>${end.pts} points</span>` : ''}`; $('doneMsg').textContent = end.top && end.top.length && !team ? `Podium: ${end.top.join(', ')}` : 'Look at the big screen.'; }
+  else { $('doneTitle').textContent = 'FINISHED!'; $('doneMsg').textContent = 'Look at the big screen: the others are still playing.'; }
 }
