@@ -1,0 +1,1663 @@
+{
+ "stand": {
+  "inbike_mm": 0.0,
+  "inbike_at": {},
+  "hare_inbike_mm": 45.0,
+  "allowed_mm": {
+   "grip": 0.0,
+   "sole": 0.0,
+   "seat": 3.1
+  },
+  "seat_gap": 1.0,
+  "seat_sink": -0.9,
+  "sole_gap": [
+   1.1,
+   1.1
+  ],
+  "hand_depth": [
+   1.0,
+   0.0
+  ],
+  "grasp_axis": [
+   9.7,
+   7.7
+  ],
+  "speed": {
+   "arms": {
+    "peak": 0.37,
+    "peak_bone": "RightForeArm",
+    "peak_frame": 3,
+    "spike": 0.25,
+    "spike_bone": "LeftHand",
+    "spike_frame": 11
+   },
+   "legs": {
+    "peak": 0.13,
+    "peak_bone": "RightLeg",
+    "peak_frame": 3,
+    "spike": 0.22,
+    "spike_bone": "RightFoot",
+    "spike_frame": 4
+   },
+   "spine": {
+    "peak": 0.53,
+    "peak_bone": "Head",
+    "peak_frame": 32,
+    "spike": 0.21,
+    "spike_bone": "Head",
+    "spike_frame": 10
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 0.41,
+    "peak_bone": "LeftArm",
+    "peak_frame": 29,
+    "spike": 0.22,
+    "spike_bone": "LeftHand",
+    "spike_frame": 11
+   },
+   "legs": {
+    "peak": 0.37,
+    "peak_bone": "LeftLeg",
+    "peak_frame": 31,
+    "spike": 0.4,
+    "spike_bone": "LeftLeg",
+    "spike_frame": 15
+   },
+   "spine": {
+    "peak": 0.54,
+    "peak_bone": "Head",
+    "peak_frame": 59,
+    "spike": 0.18,
+    "spike_bone": "Head",
+    "spike_frame": 10
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": []
+ },
+ "pedal": {
+  "inbike_mm": 3.5,
+  "inbike_at": {
+   "frame": 13,
+   "dir": "body_in_bike",
+   "part": "crank",
+   "feature": "crank",
+   "region": "LeftFoot"
+  },
+  "hare_inbike_mm": 50.0,
+  "allowed_mm": {
+   "grip": 1.2,
+   "sole": 0.0,
+   "seat": 7.3
+  },
+  "seat_gap": 1.3,
+  "seat_sink": -0.8,
+  "sole_gap": [
+   1.0,
+   1.1
+  ],
+  "hand_depth": [
+   1.2,
+   -0.2
+  ],
+  "grasp_axis": [
+   9.7,
+   7.8
+  ],
+  "speed": {
+   "arms": {
+    "peak": 1.8,
+    "peak_bone": "LeftHand",
+    "peak_frame": 16,
+    "spike": 1.58,
+    "spike_bone": "LeftHand",
+    "spike_frame": 16
+   },
+   "legs": {
+    "peak": 12.1,
+    "peak_bone": "RightLeg",
+    "peak_frame": 19,
+    "spike": 4.69,
+    "spike_bone": "LeftUpLeg",
+    "spike_frame": 8
+   },
+   "spine": {
+    "peak": 1.08,
+    "peak_bone": "Neck",
+    "peak_frame": 12,
+    "spike": 0.51,
+    "spike_bone": "Head",
+    "spike_frame": 4
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 14.98,
+    "peak_bone": "LeftArm",
+    "peak_frame": 21,
+    "spike": 12.37,
+    "spike_bone": "LeftArm",
+    "spike_frame": 5
+   },
+   "legs": {
+    "peak": 14.42,
+    "peak_bone": "RightLeg",
+    "peak_frame": 19,
+    "spike": 7.06,
+    "spike_bone": "RightLeg",
+    "spike_frame": 18
+   },
+   "spine": {
+    "peak": 1.08,
+    "peak_bone": "Neck",
+    "peak_frame": 12,
+    "spike": 0.46,
+    "spike_bone": "Head",
+    "spike_frame": 4
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": []
+ },
+ "tuck": {
+  "inbike_mm": 0.0,
+  "inbike_at": {},
+  "hare_inbike_mm": 50.0,
+  "allowed_mm": {
+   "grip": 1.0,
+   "sole": 0.0,
+   "seat": 3.7
+  },
+  "seat_gap": 1.0,
+  "seat_sink": -1.0,
+  "sole_gap": [
+   1.1,
+   1.1
+  ],
+  "hand_depth": [
+   1.0,
+   -0.5
+  ],
+  "grasp_axis": [
+   9.4,
+   7.8
+  ],
+  "speed": {
+   "arms": {
+    "peak": 0.22,
+    "peak_bone": "LeftHand",
+    "peak_frame": 26,
+    "spike": 0.25,
+    "spike_bone": "LeftHand",
+    "spike_frame": 26
+   },
+   "legs": {
+    "peak": 0.09,
+    "peak_bone": "LeftFoot",
+    "peak_frame": 1,
+    "spike": 0.14,
+    "spike_bone": "LeftFoot",
+    "spike_frame": 29
+   },
+   "spine": {
+    "peak": 0.03,
+    "peak_bone": "Hips",
+    "peak_frame": 0,
+    "spike": 0.0,
+    "spike_bone": null,
+    "spike_frame": null
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 1.27,
+    "peak_bone": "LeftArm",
+    "peak_frame": 17,
+    "spike": 0.56,
+    "spike_bone": "LeftArm",
+    "spike_frame": 23
+   },
+   "legs": {
+    "peak": 0.43,
+    "peak_bone": "LeftLeg",
+    "peak_frame": 29,
+    "spike": 0.51,
+    "spike_bone": "LeftLeg",
+    "spike_frame": 23
+   },
+   "spine": {
+    "peak": 0.03,
+    "peak_bone": "Hips",
+    "peak_frame": 0,
+    "spike": 0.0,
+    "spike_bone": null,
+    "spike_frame": null
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": []
+ },
+ "pump": {
+  "inbike_mm": 0.0,
+  "inbike_at": {},
+  "hare_inbike_mm": 50.0,
+  "allowed_mm": {
+   "grip": 1.1,
+   "sole": 0.0,
+   "seat": 3.3
+  },
+  "seat_gap": 1.1,
+  "seat_sink": -0.9,
+  "sole_gap": [
+   1.1,
+   1.1
+  ],
+  "hand_depth": [
+   1.1,
+   -0.2
+  ],
+  "grasp_axis": [
+   9.6,
+   7.8
+  ],
+  "speed": {
+   "arms": {
+    "peak": 1.02,
+    "peak_bone": "LeftArm",
+    "peak_frame": 19,
+    "spike": 0.65,
+    "spike_bone": "LeftHand",
+    "spike_frame": 20
+   },
+   "legs": {
+    "peak": 0.23,
+    "peak_bone": "RightLeg",
+    "peak_frame": 5,
+    "spike": 0.22,
+    "spike_bone": "RightLeg",
+    "spike_frame": 5
+   },
+   "spine": {
+    "peak": 0.68,
+    "peak_bone": "Spine2",
+    "peak_frame": 6,
+    "spike": 0.23,
+    "spike_bone": "Head",
+    "spike_frame": 12
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 8.77,
+    "peak_bone": "LeftArm",
+    "peak_frame": 10,
+    "spike": 8.12,
+    "spike_bone": "LeftArm",
+    "spike_frame": 11
+   },
+   "legs": {
+    "peak": 2.23,
+    "peak_bone": "LeftLeg",
+    "peak_frame": 6,
+    "spike": 0.68,
+    "spike_bone": "LeftLeg",
+    "spike_frame": 15
+   },
+   "spine": {
+    "peak": 0.69,
+    "peak_bone": "Spine2",
+    "peak_frame": 6,
+    "spike": 0.21,
+    "spike_bone": "Spine2",
+    "spike_frame": 27
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": []
+ },
+ "takeoff": {
+  "inbike_mm": 3.4,
+  "inbike_at": {
+   "frame": 15,
+   "dir": "body_in_bike",
+   "part": "frame",
+   "feature": "frame",
+   "region": "Hips"
+  },
+  "hare_inbike_mm": 49.9,
+  "allowed_mm": {
+   "grip": 1.0,
+   "sole": 0.0,
+   "seat": 3.3
+  },
+  "seat_gap": 3.0,
+  "seat_sink": -0.2,
+  "sole_gap": [
+   1.1,
+   1.1
+  ],
+  "hand_depth": [
+   1.0,
+   -0.1
+  ],
+  "grasp_axis": [
+   9.6,
+   7.9
+  ],
+  "speed": {
+   "arms": {
+    "peak": 4.21,
+    "peak_bone": "RightForeArm",
+    "peak_frame": 11,
+    "spike": 2.54,
+    "spike_bone": "LeftHand",
+    "spike_frame": 8
+   },
+   "legs": {
+    "peak": 4.36,
+    "peak_bone": "RightLeg",
+    "peak_frame": 14,
+    "spike": 3.51,
+    "spike_bone": "RightLeg",
+    "spike_frame": 10
+   },
+   "spine": {
+    "peak": 2.12,
+    "peak_bone": "Spine2",
+    "peak_frame": 7,
+    "spike": 0.8,
+    "spike_bone": "Hips",
+    "spike_frame": 14
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 23.76,
+    "peak_bone": "LeftArm",
+    "peak_frame": 9,
+    "spike": 23.05,
+    "spike_bone": "LeftArm",
+    "spike_frame": 9
+   },
+   "legs": {
+    "peak": 7.27,
+    "peak_bone": "RightUpLeg",
+    "peak_frame": 10,
+    "spike": 6.23,
+    "spike_bone": "LeftLeg",
+    "spike_frame": 12
+   },
+   "spine": {
+    "peak": 1.98,
+    "peak_bone": "Hips",
+    "peak_frame": 11,
+    "spike": 0.81,
+    "spike_bone": "Head",
+    "spike_frame": 8
+   }
+  },
+  "flips": 0,
+  "loop_mm": 61.95,
+  "hare_loop": false,
+  "fails": []
+ },
+ "air": {
+  "inbike_mm": 3.0,
+  "inbike_at": {
+   "frame": 23,
+   "dir": "body_in_bike",
+   "part": "frame",
+   "feature": "frame",
+   "region": "Hips"
+  },
+  "hare_inbike_mm": 50.0,
+  "allowed_mm": {
+   "grip": 1.3,
+   "sole": 0.0,
+   "seat": 0.0
+  },
+  "seat_gap": 3.2,
+  "seat_sink": -0.8,
+  "sole_gap": [
+   1.1,
+   1.1
+  ],
+  "hand_depth": [
+   1.3,
+   -0.3
+  ],
+  "grasp_axis": [
+   9.5,
+   8.1
+  ],
+  "speed": {
+   "arms": {
+    "peak": 1.8,
+    "peak_bone": "RightArm",
+    "peak_frame": 0,
+    "spike": 0.55,
+    "spike_bone": "LeftArm",
+    "spike_frame": 16
+   },
+   "legs": {
+    "peak": 0.59,
+    "peak_bone": "LeftUpLeg",
+    "peak_frame": 17,
+    "spike": 0.3,
+    "spike_bone": "RightUpLeg",
+    "spike_frame": 15
+   },
+   "spine": {
+    "peak": 0.89,
+    "peak_bone": "Head",
+    "peak_frame": 14,
+    "spike": 0.41,
+    "spike_bone": "Neck",
+    "spike_frame": 7
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 1.73,
+    "peak_bone": "RightArm",
+    "peak_frame": 14,
+    "spike": 0.43,
+    "spike_bone": "RightForeArm",
+    "spike_frame": 8
+   },
+   "legs": {
+    "peak": 1.08,
+    "peak_bone": "RightLeg",
+    "peak_frame": 14,
+    "spike": 0.44,
+    "spike_bone": "LeftLeg",
+    "spike_frame": 8
+   },
+   "spine": {
+    "peak": 0.78,
+    "peak_bone": "Head",
+    "peak_frame": 14,
+    "spike": 0.2,
+    "spike_bone": "Head",
+    "spike_frame": 8
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": []
+ },
+ "land": {
+  "inbike_mm": 1.0,
+  "inbike_at": {
+   "frame": 5,
+   "dir": "body_in_bike",
+   "part": "frame",
+   "feature": "frame",
+   "region": "LeftFoot"
+  },
+  "hare_inbike_mm": 50.0,
+  "allowed_mm": {
+   "grip": 1.5,
+   "sole": 0.0,
+   "seat": 3.7
+  },
+  "seat_gap": 1.2,
+  "seat_sink": -0.9,
+  "sole_gap": [
+   1.1,
+   1.1
+  ],
+  "hand_depth": [
+   1.6,
+   -0.1
+  ],
+  "grasp_axis": [
+   9.6,
+   7.8
+  ],
+  "speed": {
+   "arms": {
+    "peak": 2.92,
+    "peak_bone": "RightForeArm",
+    "peak_frame": 14,
+    "spike": 2.22,
+    "spike_bone": "LeftHand",
+    "spike_frame": 2
+   },
+   "legs": {
+    "peak": 0.85,
+    "peak_bone": "RightLeg",
+    "peak_frame": 1,
+    "spike": 0.83,
+    "spike_bone": "LeftLeg",
+    "spike_frame": 1
+   },
+   "spine": {
+    "peak": 2.04,
+    "peak_bone": "Spine2",
+    "peak_frame": 13,
+    "spike": 0.48,
+    "spike_bone": "Spine2",
+    "spike_frame": 7
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 25.39,
+    "peak_bone": "LeftArm",
+    "peak_frame": 2,
+    "spike": 23.34,
+    "spike_bone": "LeftArm",
+    "spike_frame": 3
+   },
+   "legs": {
+    "peak": 12.35,
+    "peak_bone": "LeftLeg",
+    "peak_frame": 1,
+    "spike": 12.35,
+    "spike_bone": "LeftLeg",
+    "spike_frame": 1
+   },
+   "spine": {
+    "peak": 2.03,
+    "peak_bone": "Spine2",
+    "peak_frame": 13,
+    "spike": 0.49,
+    "spike_bone": "Spine2",
+    "spike_frame": 7
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.45,
+  "hare_loop": false,
+  "fails": []
+ },
+ "trick_tabletop": {
+  "inbike_mm": 11.3,
+  "inbike_at": {
+   "frame": 28,
+   "dir": "bike_in_body",
+   "part": "frame",
+   "feature": "saddle_top",
+   "region": "LeftUpLeg"
+  },
+  "hare_inbike_mm": 49.7,
+  "allowed_mm": {
+   "grip": 1.3,
+   "sole": 3.0,
+   "seat": 4.8
+  },
+  "seat_gap": 9.3,
+  "seat_sink": 14.4,
+  "sole_gap": [
+   2.4,
+   1.1
+  ],
+  "hand_depth": [
+   1.3,
+   -0.0
+  ],
+  "grasp_axis": [
+   9.9,
+   7.7
+  ],
+  "speed": {
+   "arms": {
+    "peak": 74.53,
+    "peak_bone": "RightArm",
+    "peak_frame": 8,
+    "spike": 53.93,
+    "spike_bone": "RightHand",
+    "spike_frame": 8
+   },
+   "legs": {
+    "peak": 22.55,
+    "peak_bone": "RightUpLeg",
+    "peak_frame": 8,
+    "spike": 20.38,
+    "spike_bone": "LeftLeg",
+    "spike_frame": 9
+   },
+   "spine": {
+    "peak": 9.72,
+    "peak_bone": "Head",
+    "peak_frame": 26,
+    "spike": 2.76,
+    "spike_bone": "Head",
+    "spike_frame": 32
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 69.19,
+    "peak_bone": "RightArm",
+    "peak_frame": 7,
+    "spike": 52.0,
+    "spike_bone": "RightArm",
+    "spike_frame": 28
+   },
+   "legs": {
+    "peak": 16.08,
+    "peak_bone": "RightUpLeg",
+    "peak_frame": 26,
+    "spike": 4.56,
+    "spike_bone": "RightLeg",
+    "spike_frame": 13
+   },
+   "spine": {
+    "peak": 9.77,
+    "peak_bone": "Head",
+    "peak_frame": 26,
+    "spike": 2.72,
+    "spike_bone": "Head",
+    "spike_frame": 32
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": [
+   "inbike",
+   "seat gap",
+   "seat sink",
+   "arms spike",
+   "legs peak",
+   "legs spike"
+  ]
+ },
+ "trick_nohander": {
+  "inbike_mm": 0.0,
+  "inbike_at": {},
+  "hare_inbike_mm": 37.0,
+  "allowed_mm": {
+   "grip": 10.2,
+   "sole": 0.0,
+   "seat": 3.0
+  },
+  "seat_gap": 1.0,
+  "seat_sink": -1.0,
+  "sole_gap": [
+   1.0,
+   1.1
+  ],
+  "hand_depth": [
+   1.4,
+   0.7
+  ],
+  "grasp_axis": [
+   9.7,
+   7.6
+  ],
+  "speed": {
+   "arms": {
+    "peak": 37.52,
+    "peak_bone": "LeftHand",
+    "peak_frame": 26,
+    "spike": 17.85,
+    "spike_bone": "LeftArm",
+    "spike_frame": 10
+   },
+   "legs": {
+    "peak": 0.19,
+    "peak_bone": "LeftLeg",
+    "peak_frame": 29,
+    "spike": 0.14,
+    "spike_bone": "LeftLeg",
+    "spike_frame": 5
+   },
+   "spine": {
+    "peak": 5.54,
+    "peak_bone": "Spine2",
+    "peak_frame": 28,
+    "spike": 2.31,
+    "spike_bone": "Spine2",
+    "spike_frame": 5
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 46.39,
+    "peak_bone": "LeftHand",
+    "peak_frame": 8,
+    "spike": 28.47,
+    "spike_bone": "LeftHand",
+    "spike_frame": 6
+   },
+   "legs": {
+    "peak": 0.19,
+    "peak_bone": "LeftLeg",
+    "peak_frame": 0,
+    "spike": 0.0,
+    "spike_bone": null,
+    "spike_frame": null
+   },
+   "spine": {
+    "peak": 5.72,
+    "peak_bone": "Spine2",
+    "peak_frame": 28,
+    "spike": 2.63,
+    "spike_bone": "Spine2",
+    "spike_frame": 5
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": []
+ },
+ "trick_superman": {
+  "inbike_mm": 0.0,
+  "inbike_at": {},
+  "hare_inbike_mm": 49.4,
+  "allowed_mm": {
+   "grip": 1.7,
+   "sole": 0.0,
+   "seat": 7.9
+  },
+  "seat_gap": 4.2,
+  "seat_sink": -1.0,
+  "sole_gap": [
+   1.0,
+   1.1
+  ],
+  "hand_depth": [
+   1.4,
+   1.8
+  ],
+  "grasp_axis": [
+   10.6,
+   7.7
+  ],
+  "speed": {
+   "arms": {
+    "peak": 38.58,
+    "peak_bone": "RightArm",
+    "peak_frame": 9,
+    "spike": 33.63,
+    "spike_bone": "RightArm",
+    "spike_frame": 8
+   },
+   "legs": {
+    "peak": 34.48,
+    "peak_bone": "RightUpLeg",
+    "peak_frame": 8,
+    "spike": 26.59,
+    "spike_bone": "RightUpLeg",
+    "spike_frame": 8
+   },
+   "spine": {
+    "peak": 7.65,
+    "peak_bone": "Spine2",
+    "peak_frame": 9,
+    "spike": 2.63,
+    "spike_bone": "Spine2",
+    "spike_frame": 9
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 38.59,
+    "peak_bone": "RightArm",
+    "peak_frame": 8,
+    "spike": 40.47,
+    "spike_bone": "RightArm",
+    "spike_frame": 8
+   },
+   "legs": {
+    "peak": 36.41,
+    "peak_bone": "RightUpLeg",
+    "peak_frame": 8,
+    "spike": 28.31,
+    "spike_bone": "RightLeg",
+    "spike_frame": 9
+   },
+   "spine": {
+    "peak": 7.22,
+    "peak_bone": "Spine2",
+    "peak_frame": 31,
+    "spike": 2.9,
+    "spike_bone": "Spine2",
+    "spike_frame": 28
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": []
+ },
+ "trick_360": {
+  "inbike_mm": 2.4,
+  "inbike_at": {
+   "frame": 11,
+   "dir": "body_in_bike",
+   "part": "fork_bars",
+   "feature": "grip_R",
+   "region": "RightHandIndex3"
+  },
+  "hare_inbike_mm": 50.0,
+  "allowed_mm": {
+   "grip": 6.5,
+   "sole": 0.0,
+   "seat": 3.6
+  },
+  "seat_gap": 1.2,
+  "seat_sink": -0.8,
+  "sole_gap": [
+   1.1,
+   1.1
+  ],
+  "hand_depth": [
+   1.5,
+   1.8
+  ],
+  "grasp_axis": [
+   10.1,
+   8.1
+  ],
+  "speed": {
+   "arms": {
+    "peak": 23.22,
+    "peak_bone": "RightHand",
+    "peak_frame": 27,
+    "spike": 18.72,
+    "spike_bone": "RightHand",
+    "spike_frame": 28
+   },
+   "legs": {
+    "peak": 0.5,
+    "peak_bone": "LeftLeg",
+    "peak_frame": 10,
+    "spike": 0.21,
+    "spike_bone": "RightFoot",
+    "spike_frame": 13
+   },
+   "spine": {
+    "peak": 18.76,
+    "peak_bone": "Spine2",
+    "peak_frame": 22,
+    "spike": 3.99,
+    "spike_bone": "Spine2",
+    "spike_frame": 19
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 24.53,
+    "peak_bone": "RightForeArm",
+    "peak_frame": 29,
+    "spike": 21.21,
+    "spike_bone": "RightForeArm",
+    "spike_frame": 29
+   },
+   "legs": {
+    "peak": 0.24,
+    "peak_bone": "LeftLeg",
+    "peak_frame": 27,
+    "spike": 0.0,
+    "spike_bone": "RightFoot",
+    "spike_frame": 9
+   },
+   "spine": {
+    "peak": 20.8,
+    "peak_bone": "Spine2",
+    "peak_frame": 17,
+    "spike": 3.95,
+    "spike_bone": "Spine2",
+    "spike_frame": 19
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": []
+ },
+ "trick_backflip": {
+  "inbike_mm": 0.0,
+  "inbike_at": {},
+  "hare_inbike_mm": 34.1,
+  "allowed_mm": {
+   "grip": 0.0,
+   "sole": 0.0,
+   "seat": 3.7
+  },
+  "seat_gap": 1.0,
+  "seat_sink": -1.0,
+  "sole_gap": [
+   1.1,
+   1.1
+  ],
+  "hand_depth": [
+   1.0,
+   -0.3
+  ],
+  "grasp_axis": [
+   9.6,
+   7.9
+  ],
+  "speed": {
+   "arms": {
+    "peak": 0.67,
+    "peak_bone": "RightForeArm",
+    "peak_frame": 32,
+    "spike": 0.26,
+    "spike_bone": "RightForeArm",
+    "spike_frame": 28
+   },
+   "legs": {
+    "peak": 0.07,
+    "peak_bone": "LeftFoot",
+    "peak_frame": 8,
+    "spike": 0.08,
+    "spike_bone": "LeftFoot",
+    "spike_frame": 8
+   },
+   "spine": {
+    "peak": 0.82,
+    "peak_bone": "Head",
+    "peak_frame": 2,
+    "spike": 1.56,
+    "spike_bone": "Head",
+    "spike_frame": 40
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 0.04,
+    "peak_bone": "LeftHand",
+    "peak_frame": 1,
+    "spike": 0.0,
+    "spike_bone": "RightForeArm",
+    "spike_frame": 16
+   },
+   "legs": {
+    "peak": 0.25,
+    "peak_bone": "LeftLeg",
+    "peak_frame": 14,
+    "spike": 0.0,
+    "spike_bone": "RightFoot",
+    "spike_frame": 18
+   },
+   "spine": {
+    "peak": 0.83,
+    "peak_bone": "Head",
+    "peak_frame": 39,
+    "spike": 1.65,
+    "spike_bone": "Head",
+    "spike_frame": 40
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": []
+ },
+ "wobble": {
+  "inbike_mm": 3.3,
+  "inbike_at": {
+   "frame": 7,
+   "dir": "body_in_bike",
+   "part": "frame",
+   "feature": "saddle",
+   "region": "RightUpLeg"
+  },
+  "hare_inbike_mm": 49.9,
+  "allowed_mm": {
+   "grip": 1.2,
+   "sole": 0.0,
+   "seat": 7.5
+  },
+  "seat_gap": 4.5,
+  "seat_sink": 7.9,
+  "sole_gap": [
+   1.1,
+   1.1
+  ],
+  "hand_depth": [
+   1.3,
+   -0.1
+  ],
+  "grasp_axis": [
+   10.0,
+   7.8
+  ],
+  "speed": {
+   "arms": {
+    "peak": 5.74,
+    "peak_bone": "RightForeArm",
+    "peak_frame": 11,
+    "spike": 2.45,
+    "spike_bone": "RightForeArm",
+    "spike_frame": 15
+   },
+   "legs": {
+    "peak": 3.64,
+    "peak_bone": "RightLeg",
+    "peak_frame": 0,
+    "spike": 2.07,
+    "spike_bone": "LeftUpLeg",
+    "spike_frame": 30
+   },
+   "spine": {
+    "peak": 3.47,
+    "peak_bone": "Hips",
+    "peak_frame": 0,
+    "spike": 3.38,
+    "spike_bone": "Hips",
+    "spike_frame": 30
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 6.14,
+    "peak_bone": "LeftForeArm",
+    "peak_frame": 10,
+    "spike": 6.8,
+    "spike_bone": "RightArm",
+    "spike_frame": 30
+   },
+   "legs": {
+    "peak": 4.85,
+    "peak_bone": "LeftLeg",
+    "peak_frame": 0,
+    "spike": 5.33,
+    "spike_bone": "LeftLeg",
+    "spike_frame": 30
+   },
+   "spine": {
+    "peak": 4.72,
+    "peak_bone": "Spine2",
+    "peak_frame": 0,
+    "spike": 4.68,
+    "spike_bone": "Spine2",
+    "spike_frame": 30
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": []
+ },
+ "bush_land": {
+  "inbike_mm": 1.3,
+  "inbike_at": {
+   "frame": 22,
+   "dir": "body_in_bike",
+   "part": "frame",
+   "feature": "frame",
+   "region": "LeftFoot"
+  },
+  "hare_inbike_mm": 46.0,
+  "allowed_mm": {
+   "grip": 1.3,
+   "sole": 0.0,
+   "seat": 5.0
+  },
+  "seat_gap": 1.2,
+  "seat_sink": -0.8,
+  "sole_gap": [
+   1.1,
+   1.1
+  ],
+  "hand_depth": [
+   1.3,
+   0.4
+  ],
+  "grasp_axis": [
+   10.0,
+   7.6
+  ],
+  "speed": {
+   "arms": {
+    "peak": 69.79,
+    "peak_bone": "RightHand",
+    "peak_frame": 5,
+    "spike": 67.06,
+    "spike_bone": "RightHand",
+    "spike_frame": 4
+   },
+   "legs": {
+    "peak": 0.82,
+    "peak_bone": "RightLeg",
+    "peak_frame": 0,
+    "spike": 1.6,
+    "spike_bone": "RightLeg",
+    "spike_frame": 36
+   },
+   "spine": {
+    "peak": 5.02,
+    "peak_bone": "Spine2",
+    "peak_frame": 2,
+    "spike": 2.31,
+    "spike_bone": "Spine2",
+    "spike_frame": 36
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 70.7,
+    "peak_bone": "RightHand",
+    "peak_frame": 5,
+    "spike": 83.65,
+    "spike_bone": "LeftHand",
+    "spike_frame": 3
+   },
+   "legs": {
+    "peak": 1.63,
+    "peak_bone": "RightUpLeg",
+    "peak_frame": 35,
+    "spike": 3.26,
+    "spike_bone": "RightUpLeg",
+    "spike_frame": 36
+   },
+   "spine": {
+    "peak": 5.23,
+    "peak_bone": "Spine2",
+    "peak_frame": 2,
+    "spike": 2.49,
+    "spike_bone": "Spine2",
+    "spike_frame": 5
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": []
+ },
+ "cheer": {
+  "inbike_mm": 3.3,
+  "inbike_at": {
+   "frame": 3,
+   "dir": "body_in_bike",
+   "part": "fork_bars",
+   "feature": "grip_L",
+   "region": "LeftHandIndex3"
+  },
+  "hare_inbike_mm": 42.4,
+  "allowed_mm": {
+   "grip": 7.4,
+   "sole": 0.0,
+   "seat": 3.0
+  },
+  "seat_gap": 1.0,
+  "seat_sink": -0.8,
+  "sole_gap": [
+   1.1,
+   1.1
+  ],
+  "hand_depth": [
+   1.8,
+   0.1
+  ],
+  "grasp_axis": [
+   11.2,
+   7.8
+  ],
+  "speed": {
+   "arms": {
+    "peak": 32.88,
+    "peak_bone": "LeftHand",
+    "peak_frame": 6,
+    "spike": 9.92,
+    "spike_bone": "LeftHand",
+    "spike_frame": 9
+   },
+   "legs": {
+    "peak": 0.14,
+    "peak_bone": "RightLeg",
+    "peak_frame": 2,
+    "spike": 0.22,
+    "spike_bone": "RightFoot",
+    "spike_frame": 5
+   },
+   "spine": {
+    "peak": 2.49,
+    "peak_bone": "Head",
+    "peak_frame": 4,
+    "spike": 0.68,
+    "spike_bone": "Head",
+    "spike_frame": 8
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 39.01,
+    "peak_bone": "LeftHand",
+    "peak_frame": 5,
+    "spike": 20.47,
+    "spike_bone": "LeftHand",
+    "spike_frame": 3
+   },
+   "legs": {
+    "peak": 1.34,
+    "peak_bone": "LeftLeg",
+    "peak_frame": 1,
+    "spike": 1.0,
+    "spike_bone": "LeftLeg",
+    "spike_frame": 3
+   },
+   "spine": {
+    "peak": 2.7,
+    "peak_bone": "Head",
+    "peak_frame": 4,
+    "spike": 0.99,
+    "spike_bone": "Head",
+    "spike_frame": 8
+   }
+  },
+  "flips": 0,
+  "loop_mm": 540.45,
+  "hare_loop": false,
+  "fails": []
+ },
+ "idle_start": {
+  "inbike_mm": 0.0,
+  "inbike_at": {},
+  "hare_inbike_mm": 37.1,
+  "allowed_mm": {
+   "grip": 0.0,
+   "sole": 0.0,
+   "seat": 2.4
+  },
+  "seat_gap": 1.0,
+  "seat_sink": -1.0,
+  "sole_gap": [
+   1.0,
+   1.0
+  ],
+  "hand_depth": [
+   0.9,
+   -0.1
+  ],
+  "grasp_axis": [
+   9.7,
+   7.4
+  ],
+  "speed": {
+   "arms": {
+    "peak": 0.04,
+    "peak_bone": "RightArm",
+    "peak_frame": 0,
+    "spike": 0.0,
+    "spike_bone": null,
+    "spike_frame": null
+   },
+   "legs": {
+    "peak": 0.03,
+    "peak_bone": "LeftUpLeg",
+    "peak_frame": 0,
+    "spike": 0.0,
+    "spike_bone": null,
+    "spike_frame": null
+   },
+   "spine": {
+    "peak": 2.72,
+    "peak_bone": "Head",
+    "peak_frame": 0,
+    "spike": 0.37,
+    "spike_bone": "Head",
+    "spike_frame": 44
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 0.04,
+    "peak_bone": "LeftForeArm",
+    "peak_frame": 0,
+    "spike": 0.0,
+    "spike_bone": "LeftForeArm",
+    "spike_frame": 59
+   },
+   "legs": {
+    "peak": 0.19,
+    "peak_bone": "LeftLeg",
+    "peak_frame": 0,
+    "spike": 0.0,
+    "spike_bone": null,
+    "spike_frame": null
+   },
+   "spine": {
+    "peak": 2.72,
+    "peak_bone": "Head",
+    "peak_frame": 0,
+    "spike": 0.37,
+    "spike_bone": "Head",
+    "spike_frame": 44
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": []
+ },
+ "spot_left": {
+  "inbike_mm": 0.0,
+  "inbike_at": {},
+  "hare_inbike_mm": 48.4,
+  "allowed_mm": {
+   "grip": 5.2,
+   "sole": 0.0,
+   "seat": 3.0
+  },
+  "seat_gap": 0.9,
+  "seat_sink": -0.9,
+  "sole_gap": [
+   1.1,
+   1.1
+  ],
+  "hand_depth": [
+   1.1,
+   -0.1
+  ],
+  "grasp_axis": [
+   9.7,
+   7.8
+  ],
+  "speed": {
+   "arms": {
+    "peak": 39.06,
+    "peak_bone": "LeftHand",
+    "peak_frame": 32,
+    "spike": 15.79,
+    "spike_bone": "LeftHand",
+    "spike_frame": 15
+   },
+   "legs": {
+    "peak": 0.09,
+    "peak_bone": "RightFoot",
+    "peak_frame": 11,
+    "spike": 0.15,
+    "spike_bone": "RightFoot",
+    "spike_frame": 11
+   },
+   "spine": {
+    "peak": 7.51,
+    "peak_bone": "Head",
+    "peak_frame": 7,
+    "spike": 2.34,
+    "spike_bone": "Head",
+    "spike_frame": 42
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 38.23,
+    "peak_bone": "LeftHand",
+    "peak_frame": 32,
+    "spike": 21.47,
+    "spike_bone": "LeftHand",
+    "spike_frame": 35
+   },
+   "legs": {
+    "peak": 0.21,
+    "peak_bone": "LeftLeg",
+    "peak_frame": 0,
+    "spike": 0.0,
+    "spike_bone": null,
+    "spike_frame": null
+   },
+   "spine": {
+    "peak": 7.56,
+    "peak_bone": "Head",
+    "peak_frame": 7,
+    "spike": 2.44,
+    "spike_bone": "Head",
+    "spike_frame": 42
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": []
+ },
+ "spot_right": {
+  "inbike_mm": 0.0,
+  "inbike_at": {},
+  "hare_inbike_mm": 45.7,
+  "allowed_mm": {
+   "grip": 5.3,
+   "sole": 0.0,
+   "seat": 3.0
+  },
+  "seat_gap": 0.9,
+  "seat_sink": -0.9,
+  "sole_gap": [
+   1.1,
+   1.1
+  ],
+  "hand_depth": [
+   1.2,
+   0.3
+  ],
+  "grasp_axis": [
+   9.7,
+   7.7
+  ],
+  "speed": {
+   "arms": {
+    "peak": 37.72,
+    "peak_bone": "RightHand",
+    "peak_frame": 31,
+    "spike": 15.55,
+    "spike_bone": "RightHand",
+    "spike_frame": 35
+   },
+   "legs": {
+    "peak": 0.08,
+    "peak_bone": "LeftFoot",
+    "peak_frame": 7,
+    "spike": 0.14,
+    "spike_bone": "LeftFoot",
+    "spike_frame": 8
+   },
+   "spine": {
+    "peak": 7.43,
+    "peak_bone": "Head",
+    "peak_frame": 7,
+    "spike": 2.04,
+    "spike_bone": "Head",
+    "spike_frame": 42
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 37.89,
+    "peak_bone": "RightHand",
+    "peak_frame": 32,
+    "spike": 22.66,
+    "spike_bone": "RightHand",
+    "spike_frame": 35
+   },
+   "legs": {
+    "peak": 0.21,
+    "peak_bone": "LeftLeg",
+    "peak_frame": 0,
+    "spike": 0.0,
+    "spike_bone": null,
+    "spike_frame": null
+   },
+   "spine": {
+    "peak": 7.5,
+    "peak_bone": "Head",
+    "peak_frame": 7,
+    "spike": 2.33,
+    "spike_bone": "Head",
+    "spike_frame": 42
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": []
+ },
+ "look_back": {
+  "inbike_mm": 0.0,
+  "inbike_at": {},
+  "hare_inbike_mm": 50.0,
+  "allowed_mm": {
+   "grip": 0.0,
+   "sole": 0.0,
+   "seat": 3.0
+  },
+  "seat_gap": 1.0,
+  "seat_sink": -0.9,
+  "sole_gap": [
+   1.1,
+   1.1
+  ],
+  "hand_depth": [
+   1.0,
+   -0.2
+  ],
+  "grasp_axis": [
+   10.0,
+   7.8
+  ],
+  "speed": {
+   "arms": {
+    "peak": 4.32,
+    "peak_bone": "RightForeArm",
+    "peak_frame": 24,
+    "spike": 1.01,
+    "spike_bone": "RightForeArm",
+    "spike_frame": 27
+   },
+   "legs": {
+    "peak": 0.13,
+    "peak_bone": "RightFoot",
+    "peak_frame": 3,
+    "spike": 0.23,
+    "spike_bone": "RightFoot",
+    "spike_frame": 3
+   },
+   "spine": {
+    "peak": 13.38,
+    "peak_bone": "Head",
+    "peak_frame": 6,
+    "spike": 3.85,
+    "spike_bone": "Head",
+    "spike_frame": 21
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 3.93,
+    "peak_bone": "LeftForeArm",
+    "peak_frame": 21,
+    "spike": 2.42,
+    "spike_bone": "LeftForeArm",
+    "spike_frame": 10
+   },
+   "legs": {
+    "peak": 0.21,
+    "peak_bone": "LeftLeg",
+    "peak_frame": 0,
+    "spike": 0.0,
+    "spike_bone": null,
+    "spike_frame": null
+   },
+   "spine": {
+    "peak": 13.99,
+    "peak_bone": "Head",
+    "peak_frame": 24,
+    "spike": 4.88,
+    "spike_bone": "Head",
+    "spike_frame": 10
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": []
+ },
+ "ready": {
+  "inbike_mm": 0.0,
+  "inbike_at": {},
+  "hare_inbike_mm": 22.2,
+  "allowed_mm": {
+   "grip": 1.1,
+   "sole": 0.0,
+   "seat": 3.3
+  },
+  "seat_gap": 2.8,
+  "seat_sink": 0.8,
+  "sole_gap": [
+   1.1,
+   1.1
+  ],
+  "hand_depth": [
+   1.1,
+   0.0
+  ],
+  "grasp_axis": [
+   9.7,
+   7.9
+  ],
+  "speed": {
+   "arms": {
+    "peak": 0.55,
+    "peak_bone": "RightArm",
+    "peak_frame": 32,
+    "spike": 0.37,
+    "spike_bone": "RightArm",
+    "spike_frame": 29
+   },
+   "legs": {
+    "peak": 0.41,
+    "peak_bone": "RightUpLeg",
+    "peak_frame": 32,
+    "spike": 0.32,
+    "spike_bone": "RightFoot",
+    "spike_frame": 10
+   },
+   "spine": {
+    "peak": 0.21,
+    "peak_bone": "Neck",
+    "peak_frame": 18,
+    "spike": 0.19,
+    "spike_bone": "Head",
+    "spike_frame": 39
+   }
+  },
+  "hare_speed": {
+   "arms": {
+    "peak": 0.53,
+    "peak_bone": "LeftArm",
+    "peak_frame": 16,
+    "spike": 0.1,
+    "spike_bone": "LeftForeArm",
+    "spike_frame": 30
+   },
+   "legs": {
+    "peak": 0.38,
+    "peak_bone": "LeftLeg",
+    "peak_frame": 45,
+    "spike": 0.43,
+    "spike_bone": "LeftFoot",
+    "spike_frame": 20
+   },
+   "spine": {
+    "peak": 0.26,
+    "peak_bone": "Spine2",
+    "peak_frame": 44,
+    "spike": 0.04,
+    "spike_bone": "Spine2",
+    "spike_frame": 29
+   }
+  },
+  "flips": 0,
+  "loop_mm": 0.0,
+  "hare_loop": true,
+  "fails": []
+ }
+}

@@ -7,11 +7,11 @@
 #  frame_mesh, fork_bars_mesh : those parts' vertices and faces (the legs' / feet's and hands' clearance in ot_anim.py).
 #  grips  : the hexagonal grip tubes on fork_bars: inner and outer ring centres (the axis), circumradius, apothem, the
 #           angle of the first ring vertex about the axis.
-import bpy, sys, json, math
+import bpy, sys, os, json, math
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-sys.path.insert(0, r'C:/Users/micha/Pictures/Claude Folder/Blender Lanes/work/c-wt/blender/mtb-ready')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mtb-ready'))
 import rd_qa
 a = sys.argv[sys.argv.index('--') + 1:]
 sc = bpy.context.scene

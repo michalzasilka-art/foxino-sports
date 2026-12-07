@@ -23,7 +23,7 @@
 import bpy, sys, os, json, math
 import numpy as np
 from mathutils import Vector, Matrix
-sys.path.insert(0, r'C:/Users/micha/Pictures/Claude Folder/Blender Lanes/work/c-wt/blender/mtb-ready')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mtb-ready'))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mtb-ready'))
 import rd_pose, rd_qa
 
@@ -160,6 +160,7 @@ for an in [x.name for x in bpy.data.actions]:
             s, Q = grip_local(g, to_local(X[HI[side]], 'fork_bars'))
             on = (s > -0.002) & (s < g['L'] + 0.002)
             row['depth' + side[0]] = r4(hex_depth(g, Q[on]).max()) if on.any() else None
+            if on.any(): row['depthB' + side[0]] = str(top_bone[HI[side]][on][int(np.argmax(hex_depth(g, Q[on])))])
             hc = np.array((Mb @ (bone_mat(side + 'Hand') @ HOLLOW[side]['p']))[:])
             sh, Qh = grip_local(g, hc[None]); row['grasp' + side[0]] = r4(np.linalg.norm(Qh[0])); row['graspAx' + side[0]] = r4(abs(sh[0] - g['L'] / 2))
             sj, Qj = grip_local(g, np.array(pj[:])[None]); row['palmJ' + side[0]] = r4(np.linalg.norm(Qj[0]))

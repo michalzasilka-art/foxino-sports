@@ -4,7 +4,7 @@
 # orthographic camera, renders 384 px with a transparent film (EEVEE, Standard view) and scales to 96 px.
 import bpy, sys, os, math
 import numpy as np
-sys.path.insert(0, r'C:/Users/micha/Pictures/Claude Folder/Blender Lanes/work/c-wt/blender/mtb-ready')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mtb-ready'))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mtb-ready'))
 import rd_pose
 from mathutils import Vector, Matrix

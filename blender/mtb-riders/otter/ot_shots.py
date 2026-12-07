@@ -4,7 +4,6 @@
 #        seat | seatL | feet | gripR | gripL (close-ups that follow a joint)
 # e.g. stand@0:side pedal@0.4:side ready@1:front34 stand@0:head
 import bpy, sys, os, math
-sys.path.insert(0, r'C:/Users/micha/Pictures/Claude Folder/Blender Lanes/work/c-wt/blender/mtb-ready')
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mtb-ready'))
 import rd_pose
 from mathutils import Vector
