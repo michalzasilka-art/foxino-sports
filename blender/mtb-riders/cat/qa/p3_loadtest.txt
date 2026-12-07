@@ -1,0 +1,3 @@
+cat-ride.glb LOAD OK clips=20 (names+durations match ref: true) played=20 finite=true skinned=1 bones=65 bike scale=1.0500 missing ref nodes=0 tris total=7940 {"mesh_0":5912,"mesh_1":48,"mesh_2":48,"mesh_3":156,"mesh_4":388,"mesh_5":352,"mesh_6":620,"mesh_7":416}
+cat-ride-m.glb LOAD OK clips=20 (names+durations match ref: true) played=20 finite=true skinned=1 bones=65 bike scale=1.0500 missing ref nodes=0 tris total=7940 {"mesh_0":5912,"mesh_1":48,"mesh_2":48,"mesh_3":156,"mesh_4":388,"mesh_5":352,"mesh_6":620,"mesh_7":416}
+texture errors (expected in node, no DOM): 6

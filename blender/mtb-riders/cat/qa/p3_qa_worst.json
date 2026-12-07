@@ -1,0 +1,5329 @@
+{
+"cat": {
+"stand": {
+"seat_gap": 0,
+"seat_sink": 0.003900234035177974,
+"hand": 0.0004905112671623679,
+"grip_in": 0.0,
+"grip_gap": 0.0025994043906269054,
+"foot_gap": 0.0011649005301771938,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0055,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0091,
+32,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0059,
+32,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.003,
+31,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0209,
+1,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 9.989051131170656e-06,
+"flip": [
+0.5,
+[
+35,
+"RightForeArm"
+]
+],
+"loop": 0.0,
+"speed": {
+"arms": {
+"peak": 0.8,
+"bone": "RightForeArm",
+"f": 56,
+"spike": 0.43,
+"spike_bone": "LeftForeArm",
+"spike_f": 12
+},
+"legs": {
+"peak": 0.21,
+"bone": "LeftLeg",
+"f": 5,
+"spike": 0.2,
+"spike_bone": "LeftFoot",
+"spike_f": 6
+},
+"spine": {
+"peak": 0.57,
+"bone": "Head",
+"f": 31,
+"spike": 0.18,
+"spike_bone": "Head",
+"spike_f": 32
+}
+}
+},
+"pedal": {
+"seat_gap": 0.0023774717480058993,
+"seat_sink": 0.006063068160357288,
+"hand": 0.00043554989295054817,
+"grip_in": 0.0,
+"grip_gap": 0.002597143897559384,
+"foot_gap": 0.0011151383014566944,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0044,
+5,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0092,
+2,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0044,
+5,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0211,
+18,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"dense_body": [
+0.0032,
+5,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+]
+},
+"seglen": 1.1994769814172024e-05,
+"flip": [
+8.5,
+[
+13,
+"RightLeg"
+]
+],
+"loop": 0.0,
+"speed": {
+"arms": {
+"peak": 4.39,
+"bone": "RightForeArm",
+"f": 2,
+"spike": 3.23,
+"spike_bone": "RightForeArm",
+"spike_f": 7
+},
+"legs": {
+"peak": 10.99,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 6.26,
+"spike_bone": "RightUpLeg",
+"spike_f": 7
+},
+"spine": {
+"peak": 1.12,
+"bone": "Head",
+"f": 13,
+"spike": 0.55,
+"spike_bone": "Head",
+"spike_f": 9
+}
+}
+},
+"tuck": {
+"seat_gap": null,
+"seat_sink": null,
+"hand": 0.0003186729351874005,
+"grip_in": 0.0,
+"grip_gap": 0.002563097761678984,
+"foot_gap": 0.0011331375572207925,
+"foot_sink": 0,
+"inside": {
+"wrap": [
+0.0091,
+7,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_wrap": [
+0.021,
+19,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 1.233641380363193e-05,
+"flip": [
+0.9,
+[
+1,
+"RightForeArm"
+]
+],
+"loop": 0.0,
+"speed": {
+"arms": {
+"peak": 1.07,
+"bone": "RightForeArm",
+"f": 1,
+"spike": 0.29,
+"spike_bone": "RightForeArm",
+"spike_f": 25
+},
+"legs": {
+"peak": 0.23,
+"bone": "RightUpLeg",
+"f": 28,
+"spike": 0.15,
+"spike_bone": "LeftLeg",
+"spike_f": 19
+},
+"spine": {
+"peak": 0.0,
+"bone": "Spine2",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "Spine2",
+"spike_f": 2
+}
+}
+},
+"pump": {
+"seat_gap": null,
+"seat_sink": null,
+"hand": 0.0007504340862628011,
+"grip_in": 0.0,
+"grip_gap": 0.00255082428482592,
+"foot_gap": 0.001107973042970289,
+"foot_sink": 0,
+"inside": {
+"wrap": [
+0.0091,
+2,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_wrap": [
+0.0211,
+14,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"body": [
+0.0039,
+13,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0041,
+15,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+]
+},
+"seglen": 1.1184472516884147e-05,
+"flip": [
+6.8,
+[
+9,
+"RightForeArm"
+]
+],
+"loop": 0.0,
+"speed": {
+"arms": {
+"peak": 9.01,
+"bone": "RightForeArm",
+"f": 9,
+"spike": 2.82,
+"spike_bone": "RightForeArm",
+"spike_f": 20
+},
+"legs": {
+"peak": 2.29,
+"bone": "RightUpLeg",
+"f": 7,
+"spike": 0.65,
+"spike_bone": "RightUpLeg",
+"spike_f": 20
+},
+"spine": {
+"peak": 0.68,
+"bone": "Spine2",
+"f": 24,
+"spike": 0.29,
+"spike_bone": "Head",
+"spike_f": 27
+}
+}
+},
+"takeoff": {
+"seat_gap": 0.0013780873046841946,
+"seat_sink": 0.006803523883160134,
+"hand": 0.0005558171302613457,
+"grip_in": 0.0,
+"grip_gap": 0.0025852909588773704,
+"foot_gap": 0.0011274466681684848,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.005,
+5,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0091,
+11,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.005,
+5,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0046,
+8,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0209,
+1,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 9.126653916224914e-06,
+"flip": [
+11.8,
+[
+14,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 11.68,
+"bone": "RightForeArm",
+"f": 14,
+"spike": 5.41,
+"spike_bone": "RightForeArm",
+"spike_f": 14
+},
+"legs": {
+"peak": 4.46,
+"bone": "LeftUpLeg",
+"f": 12,
+"spike": 1.66,
+"spike_bone": "LeftLeg",
+"spike_f": 12
+},
+"spine": {
+"peak": 2.44,
+"bone": "Head",
+"f": 8,
+"spike": 1.2,
+"spike_bone": "Spine2",
+"spike_f": 7
+}
+}
+},
+"air": {
+"seat_gap": null,
+"seat_sink": null,
+"hand": 0.00035607938993751726,
+"grip_in": 0.0,
+"grip_gap": 0.0025574592915573353,
+"foot_gap": 0.0011087620061331954,
+"foot_sink": 0,
+"inside": {
+"body": [
+0.0011,
+17,
+"frame",
+"body_in_bike",
+"RightUpLeg"
+],
+"wrap": [
+0.0091,
+2,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_body": [
+0.0044,
+2,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0211,
+3,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 1.0351292378890653e-05,
+"flip": [
+2.1,
+[
+20,
+"RightForeArm"
+]
+],
+"loop": 0.03956468118525214,
+"speed": {
+"arms": {
+"peak": 2.52,
+"bone": "RightForeArm",
+"f": 12,
+"spike": 1.39,
+"spike_bone": "RightForeArm",
+"spike_f": 24
+},
+"legs": {
+"peak": 0.79,
+"bone": "LeftUpLeg",
+"f": 15,
+"spike": 0.32,
+"spike_bone": "LeftUpLeg",
+"spike_f": 6
+},
+"spine": {
+"peak": 0.67,
+"bone": "Head",
+"f": 1,
+"spike": 0.27,
+"spike_bone": "Head",
+"spike_f": 7
+}
+}
+},
+"land": {
+"seat_gap": 0.001993668436947371,
+"seat_sink": 0.006924581607836822,
+"hand": 0.00039425522139887817,
+"grip_in": 0.0,
+"grip_gap": 0.002619224191016376,
+"foot_gap": 0.0011295099727798104,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0052,
+4,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0091,
+6,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0052,
+4,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0025,
+4,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.021,
+12,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 9.676888223758562e-06,
+"flip": [
+4.6,
+[
+2,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 5.67,
+"bone": "RightForeArm",
+"f": 14,
+"spike": 4.83,
+"spike_bone": "RightArm",
+"spike_f": 2
+},
+"legs": {
+"peak": 1.7,
+"bone": "RightUpLeg",
+"f": 2,
+"spike": 2.21,
+"spike_bone": "LeftUpLeg",
+"spike_f": 3
+},
+"spine": {
+"peak": 2.04,
+"bone": "Spine2",
+"f": 1,
+"spike": 0.48,
+"spike_bone": "Spine2",
+"spike_f": 9
+}
+}
+},
+"trick_tabletop": {
+"seat_gap": 0.002104785190695402,
+"seat_sink": 0.005850426520447205,
+"hand": 0.0005138147022475272,
+"grip_in": 0.0,
+"grip_gap": 0.002929125386109451,
+"foot_gap": 0.0020860715753752727,
+"foot_sink": 0.001487667066651754,
+"inside": {
+"seattop": [
+0.0047,
+5,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0157,
+5,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"dense_seattop": [
+0.0048,
+31,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0048,
+5,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0215,
+4,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"sole": [
+0.0012,
+5,
+"pedal_R",
+"body_in_bike",
+"RightToeBase"
+],
+"dense_sole": [
+0.0008,
+5,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 1.1857281038446521e-05,
+"flip": [
+17.7,
+[
+26,
+"LeftForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 45.4,
+"bone": "RightForeArm",
+"f": 29,
+"spike": 43.97,
+"spike_bone": "RightForeArm",
+"spike_f": 8
+},
+"legs": {
+"peak": 16.32,
+"bone": "RightUpLeg",
+"f": 27,
+"spike": 4.58,
+"spike_bone": "RightUpLeg",
+"spike_f": 14
+},
+"spine": {
+"peak": 6.81,
+"bone": "Head",
+"f": 9,
+"spike": 2.56,
+"spike_bone": "Head",
+"spike_f": 15
+}
+}
+},
+"trick_nohander": {
+"seat_gap": 0.0020852211713223157,
+"seat_sink": 0,
+"hand": 0.00025933160884356764,
+"grip_in": 0.0,
+"grip_gap": 0.0028584850570881545,
+"foot_gap": 0.0010700028749824817,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0041,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0156,
+4,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"dense_seattop": [
+0.0041,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0014,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0214,
+3,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 8.226769608099538e-06,
+"flip": [
+31.2,
+[
+25,
+"LeftForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 37.78,
+"bone": "LeftHand",
+"f": 27,
+"spike": 28.1,
+"spike_bone": "RightHand",
+"spike_f": 30
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 4.91,
+"bone": "Spine2",
+"f": 8,
+"spike": 2.2,
+"spike_bone": "Spine2",
+"spike_f": 6
+}
+}
+},
+"trick_superman": {
+"seat_gap": 0.0029092963872302535,
+"seat_sink": 0,
+"hand": 0.0009326596064157932,
+"grip_in": 0.0,
+"grip_gap": 0.0025711569571025134,
+"foot_gap": 0.0010651797186849445,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0042,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0091,
+15,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0042,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0039,
+31,
+"pedal_L",
+"bike_in_body",
+"LeftToeBase"
+],
+"dense_wrap": [
+0.021,
+7,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"body": [
+0.0038,
+31,
+"pedal_L",
+"body_in_bike",
+"LeftToeBase"
+]
+},
+"seglen": 9.749615260679079e-06,
+"flip": [
+30.1,
+[
+10,
+"RightLeg"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 31.32,
+"bone": "RightForeArm",
+"f": 28,
+"spike": 18.76,
+"spike_bone": "RightForeArm",
+"spike_f": 33
+},
+"legs": {
+"peak": 37.53,
+"bone": "RightUpLeg",
+"f": 31,
+"spike": 27.93,
+"spike_bone": "RightUpLeg",
+"spike_f": 9
+},
+"spine": {
+"peak": 6.55,
+"bone": "Spine2",
+"f": 9,
+"spike": 1.7,
+"spike_bone": "Spine2",
+"spike_f": 7
+}
+}
+},
+"trick_360": {
+"seat_gap": 0,
+"seat_sink": 0.0069586358078376764,
+"hand": 0.0006769954481217074,
+"grip_in": 0.0,
+"grip_gap": 0.002984448672297659,
+"foot_gap": 0.0011164870995566474,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.005,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0157,
+31,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"dense_seattop": [
+0.005,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0046,
+6,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0215,
+31,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 1.1152127674274315e-05,
+"flip": [
+25.6,
+[
+21,
+"LeftForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 22.18,
+"bone": "RightForeArm",
+"f": 30,
+"spike": 18.19,
+"spike_bone": "RightForeArm",
+"spike_f": 10
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 13.12,
+"bone": "Head",
+"f": 18,
+"spike": 3.88,
+"spike_bone": "Head",
+"spike_f": 19
+}
+}
+},
+"trick_backflip": {
+"seat_gap": 0,
+"seat_sink": 0.0069964902416419505,
+"hand": 0.000385687028937346,
+"grip_in": 0.0,
+"grip_gap": 0.0025188538374389773,
+"foot_gap": 0.0010522901558837638,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0052,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.009,
+0,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0052,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0047,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0209,
+0,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 1.454812933165961e-05,
+"flip": [
+0.0,
+null
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 0.04,
+"bone": "LeftHand",
+"f": 23,
+"spike": 0.04,
+"spike_bone": "LeftHand",
+"spike_f": 23
+},
+"legs": {
+"peak": 0.04,
+"bone": "RightUpLeg",
+"f": 8,
+"spike": 0.04,
+"spike_bone": "RightUpLeg",
+"spike_f": 8
+},
+"spine": {
+"peak": 0.82,
+"bone": "Head",
+"f": 40,
+"spike": 0.17,
+"spike_bone": "Head",
+"spike_f": 15
+}
+}
+},
+"wobble": {
+"seat_gap": 0.0015407280237849652,
+"seat_sink": 0.006342355796541632,
+"hand": 0.0005889568824417558,
+"grip_in": 0.0,
+"grip_gap": 0.0026274026844615994,
+"foot_gap": 0.0011778871740800848,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0045,
+18,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"wrap": [
+0.0093,
+1,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0045,
+18,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"dense_body": [
+0.0043,
+9,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0211,
+13,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 1.054500872507691e-05,
+"flip": [
+5.9,
+[
+1,
+"LeftLeg"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 7.5,
+"bone": "RightForeArm",
+"f": 12,
+"spike": 4.18,
+"spike_bone": "RightForeArm",
+"spike_f": 9
+},
+"legs": {
+"peak": 4.84,
+"bone": "LeftUpLeg",
+"f": 1,
+"spike": 1.72,
+"spike_bone": "LeftUpLeg",
+"spike_f": 5
+},
+"spine": {
+"peak": 4.73,
+"bone": "Spine2",
+"f": 1,
+"spike": 2.23,
+"spike_bone": "Spine2",
+"spike_f": 4
+}
+}
+},
+"bush_land": {
+"seat_gap": 0,
+"seat_sink": 0.00648798856944699,
+"hand": 0.0003076937720421822,
+"grip_in": 0.0,
+"grip_gap": 0.0029282532409399646,
+"foot_gap": 0.0011357032189144255,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0059,
+3,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0157,
+1,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"dense_seattop": [
+0.0063,
+8,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0035,
+3,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0215,
+27,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 1.0375344034668776e-05,
+"flip": [
+40.8,
+[
+7,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 39.3,
+"bone": "LeftForeArm",
+"f": 7,
+"spike": 48.31,
+"spike_bone": "LeftForeArm",
+"spike_f": 7
+},
+"legs": {
+"peak": 0.87,
+"bone": "LeftUpLeg",
+"f": 36,
+"spike": 0.29,
+"spike_bone": "LeftLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 4.79,
+"bone": "Spine1",
+"f": 18,
+"spike": 2.1,
+"spike_bone": "Spine",
+"spike_f": 20
+}
+}
+},
+"cheer": {
+"seat_gap": 0.0020967462070196063,
+"seat_sink": 0.006323761632992142,
+"hand": 0.0003838599435928908,
+"grip_in": 0.0,
+"grip_gap": 0.002953240167832393,
+"foot_gap": 0.001070004525816372,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0043,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0157,
+0,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"dense_seattop": [
+0.0043,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0016,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0214,
+0,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 8.226769608099538e-06,
+"flip": [
+19.4,
+[
+6,
+"LeftForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 37.86,
+"bone": "LeftHand",
+"f": 7,
+"spike": 17.95,
+"spike_bone": "LeftHand",
+"spike_f": 10
+},
+"legs": {
+"peak": 0.39,
+"bone": "LeftUpLeg",
+"f": 3,
+"spike": 0.39,
+"spike_bone": "LeftUpLeg",
+"spike_f": 4
+},
+"spine": {
+"peak": 2.71,
+"bone": "Head",
+"f": 4,
+"spike": 1.01,
+"spike_bone": "Head",
+"spike_f": 9
+}
+}
+},
+"idle_start": {
+"seat_gap": 0.0020852211713223157,
+"seat_sink": 0,
+"hand": 0.0002765430674108308,
+"grip_in": 0.0,
+"grip_gap": 0.0024971299734948514,
+"foot_gap": 0.001070004525816372,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0041,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0089,
+0,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0041,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0014,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0208,
+0,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 8.226769608099538e-06,
+"flip": [
+0.0,
+null
+],
+"loop": 0.0,
+"speed": {
+"arms": {
+"peak": 0.0,
+"bone": "RightShoulder",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightShoulder",
+"spike_f": 2
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 2.71,
+"bone": "Head",
+"f": 1,
+"spike": 0.39,
+"spike_bone": "Head",
+"spike_f": 51
+}
+}
+},
+"spot_left": {
+"seat_gap": 0,
+"seat_sink": 0.006323761632992142,
+"hand": 0.0005307432629849976,
+"grip_in": 0.0,
+"grip_gap": 0.0029199802590989705,
+"foot_gap": 0.001016184970509634,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0043,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0159,
+7,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"dense_seattop": [
+0.0043,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0016,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0213,
+7,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 6.5364796453942775e-06,
+"flip": [
+21.4,
+[
+34,
+"LeftForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 36.59,
+"bone": "LeftHand",
+"f": 14,
+"spike": 17.9,
+"spike_bone": "LeftForeArm",
+"spike_f": 36
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 6.94,
+"bone": "Head",
+"f": 8,
+"spike": 2.37,
+"spike_bone": "Head",
+"spike_f": 4
+}
+}
+},
+"spot_right": {
+"seat_gap": 0,
+"seat_sink": 0.006323761632992142,
+"hand": 0.0006257190798393327,
+"grip_in": 0.0,
+"grip_gap": 0.0025521410554300433,
+"foot_gap": 0.001016184970509634,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0043,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.014,
+7,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0043,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0016,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0211,
+9,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 6.266889485545546e-06,
+"flip": [
+22.1,
+[
+34,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 34.93,
+"bone": "RightHand",
+"f": 14,
+"spike": 20.29,
+"spike_bone": "RightForeArm",
+"spike_f": 36
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 7.52,
+"bone": "Head",
+"f": 8,
+"spike": 2.32,
+"spike_bone": "Head",
+"spike_f": 43
+}
+}
+},
+"look_back": {
+"seat_gap": 0,
+"seat_sink": 0.006323761632992142,
+"hand": 0.00046449051049430017,
+"grip_in": 0.0,
+"grip_gap": 0.0025900130489610144,
+"foot_gap": 0.001016184970509634,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0043,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0092,
+4,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0043,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0016,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0211,
+11,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 7.691684396085585e-06,
+"flip": [
+3.3,
+[
+6,
+"LeftForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 5.16,
+"bone": "LeftArm",
+"f": 25,
+"spike": 1.75,
+"spike_bone": "LeftShoulder",
+"spike_f": 11
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 13.97,
+"bone": "Head",
+"f": 25,
+"spike": 4.97,
+"spike_bone": "Head",
+"spike_f": 11
+}
+}
+},
+"ready": {
+"seat_gap": null,
+"seat_sink": null,
+"hand": 0.0004296049704360433,
+"grip_in": 0.0,
+"grip_gap": 0.002602327393149105,
+"foot_gap": 0.0011157617408161134,
+"foot_sink": 0,
+"inside": {
+"wrap": [
+0.0092,
+3,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_wrap": [
+0.0212,
+16,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 1.1618455471928968e-05,
+"flip": [
+0.7,
+[
+18,
+"RightForeArm"
+]
+],
+"loop": 0.0,
+"speed": {
+"arms": {
+"peak": 1.1,
+"bone": "RightForeArm",
+"f": 16,
+"spike": 0.31,
+"spike_bone": "RightForeArm",
+"spike_f": 28
+},
+"legs": {
+"peak": 0.36,
+"bone": "LeftUpLeg",
+"f": 14,
+"spike": 0.19,
+"spike_bone": "RightToeBase",
+"spike_f": 34
+},
+"spine": {
+"peak": 0.29,
+"bone": "Spine2",
+"f": 17,
+"spike": 0.18,
+"spike_bone": "Head",
+"spike_f": 28
+}
+}
+}
+},
+"hare": {
+"stand": {
+"seat_gap": 0,
+"seat_sink": 0.024262841714857264,
+"hand": 0.04395872141339541,
+"grip_in": 0.014503257990684639,
+"grip_gap": 0.0,
+"foot_gap": 0.001508517341334991,
+"foot_sink": 0.003142378450367484,
+"inside": {
+"body": [
+0.045,
+45,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"seattop": [
+0.0086,
+41,
+"frame",
+"bike_in_body",
+"Hips"
+],
+"wrap": [
+0.0126,
+15,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0078,
+38,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0031,
+0,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.0474,
+8,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_seattop": [
+0.0086,
+41,
+"frame",
+"bike_in_body",
+"Hips"
+],
+"dense_wrap": [
+0.0198,
+36,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0018,
+1,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 9.376547862205431e-06,
+"flip": [
+0.2,
+[
+1,
+"LeftForeArm"
+]
+],
+"loop": 0.0,
+"speed": {
+"arms": {
+"peak": 0.41,
+"bone": "LeftArm",
+"f": 1,
+"spike": 0.2,
+"spike_bone": "LeftHand",
+"spike_f": 12
+},
+"legs": {
+"peak": 0.3,
+"bone": "LeftLeg",
+"f": 32,
+"spike": 0.18,
+"spike_bone": "RightFoot",
+"spike_f": 32
+},
+"spine": {
+"peak": 0.54,
+"bone": "Head",
+"f": 31,
+"spike": 0.18,
+"spike_bone": "Head",
+"spike_f": 11
+}
+}
+},
+"pedal": {
+"seat_gap": 0,
+"seat_sink": 0.029877632951247457,
+"hand": 0.04391981856488639,
+"grip_in": 0.01474046135413077,
+"grip_gap": 0.0,
+"foot_gap": 0.00497443702636826,
+"foot_sink": 0.00571398622348089,
+"inside": {
+"body": [
+0.0796,
+5,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"seattop": [
+0.0366,
+6,
+"frame",
+"bike_in_body",
+"Hips"
+],
+"wrap": [
+0.0115,
+15,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0093,
+20,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0057,
+11,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.0799,
+18,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_seattop": [
+0.0374,
+18,
+"frame",
+"bike_in_body",
+"Hips"
+],
+"dense_wrap": [
+0.02,
+16,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0038,
+9,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 9.617045840293326e-06,
+"flip": [
+12.3,
+[
+19,
+"RightLeg"
+]
+],
+"loop": 0.0,
+"speed": {
+"arms": {
+"peak": 14.98,
+"bone": "LeftArm",
+"f": 22,
+"spike": 12.37,
+"spike_bone": "LeftArm",
+"spike_f": 6
+},
+"legs": {
+"peak": 14.42,
+"bone": "RightLeg",
+"f": 20,
+"spike": 7.06,
+"spike_bone": "RightLeg",
+"spike_f": 19
+},
+"spine": {
+"peak": 1.08,
+"bone": "Neck",
+"f": 13,
+"spike": 0.46,
+"spike_bone": "Head",
+"spike_f": 9
+}
+}
+},
+"tuck": {
+"seat_gap": null,
+"seat_sink": null,
+"hand": 0.04392075347629766,
+"grip_in": 0.014198680654354827,
+"grip_gap": 0.0,
+"foot_gap": 0.0018359795989594107,
+"foot_sink": 0.00327283220707313,
+"inside": {
+"body": [
+0.0744,
+21,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"wrap": [
+0.0089,
+21,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0084,
+5,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0033,
+3,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.0773,
+21,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_wrap": [
+0.0192,
+1,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0019,
+3,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 9.466447634942643e-06,
+"flip": [
+0.2,
+[
+3,
+"LeftForeArm"
+]
+],
+"loop": 0.0,
+"speed": {
+"arms": {
+"peak": 1.27,
+"bone": "LeftArm",
+"f": 18,
+"spike": 0.53,
+"spike_bone": "LeftArm",
+"spike_f": 24
+},
+"legs": {
+"peak": 0.35,
+"bone": "LeftLeg",
+"f": 16,
+"spike": 0.17,
+"spike_bone": "LeftLeg",
+"spike_f": 28
+},
+"spine": {
+"peak": 0.0,
+"bone": "Spine2",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "Spine2",
+"spike_f": 2
+}
+}
+},
+"pump": {
+"seat_gap": null,
+"seat_sink": null,
+"hand": 0.04412514792461559,
+"grip_in": 0.014697983165591982,
+"grip_gap": 0.0,
+"foot_gap": 0.0019098293376681869,
+"foot_sink": 0.003266249716280103,
+"inside": {
+"body": [
+0.0759,
+15,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"wrap": [
+0.0124,
+0,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0093,
+13,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0033,
+12,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.0787,
+15,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_wrap": [
+0.0198,
+6,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.002,
+14,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 7.882649198223679e-06,
+"flip": [
+1.5,
+[
+7,
+"RightForeArm"
+]
+],
+"loop": 0.0,
+"speed": {
+"arms": {
+"peak": 8.77,
+"bone": "LeftArm",
+"f": 11,
+"spike": 8.12,
+"spike_bone": "LeftArm",
+"spike_f": 20
+},
+"legs": {
+"peak": 2.22,
+"bone": "LeftLeg",
+"f": 24,
+"spike": 0.51,
+"spike_bone": "LeftLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 0.69,
+"bone": "Spine2",
+"f": 24,
+"spike": 0.21,
+"spike_bone": "Spine2",
+"spike_f": 28
+}
+}
+},
+"takeoff": {
+"seat_gap": 0,
+"seat_sink": 0.029223549695003792,
+"hand": 0.04403131934282802,
+"grip_in": 0.014453393661197548,
+"grip_gap": 0.0,
+"foot_gap": 0.0021633624326239448,
+"foot_sink": 0.0032596476786754423,
+"inside": {
+"body": [
+0.0797,
+7,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"seattop": [
+0.0367,
+8,
+"frame",
+"bike_in_body",
+"Hips"
+],
+"wrap": [
+0.0124,
+0,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0096,
+15,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0033,
+7,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.08,
+6,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_seattop": [
+0.0367,
+8,
+"frame",
+"bike_in_body",
+"Hips"
+],
+"dense_wrap": [
+0.0198,
+3,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.002,
+7,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 8.96216305189268e-06,
+"flip": [
+4.6,
+[
+11,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 23.76,
+"bone": "LeftArm",
+"f": 10,
+"spike": 23.05,
+"spike_bone": "LeftArm",
+"spike_f": 10
+},
+"legs": {
+"peak": 7.27,
+"bone": "RightUpLeg",
+"f": 11,
+"spike": 6.23,
+"spike_bone": "LeftLeg",
+"spike_f": 13
+},
+"spine": {
+"peak": 1.98,
+"bone": "Hips",
+"f": 12,
+"spike": 0.8,
+"spike_bone": "Head",
+"spike_f": 9
+}
+}
+},
+"air": {
+"seat_gap": null,
+"seat_sink": null,
+"hand": 0.04368547327145064,
+"grip_in": 0.012256672819963324,
+"grip_gap": 0.0,
+"foot_gap": 0.0019651857519450643,
+"foot_sink": 0.002656774000558039,
+"inside": {
+"body": [
+0.067,
+1,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"wrap": [
+0.0087,
+3,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"grip": [
+0.0095,
+19,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0027,
+7,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.067,
+1,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_wrap": [
+0.0195,
+19,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0018,
+1,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 8.509213433566254e-06,
+"flip": [
+0.7,
+[
+1,
+"LeftForeArm"
+]
+],
+"loop": 0.0,
+"speed": {
+"arms": {
+"peak": 1.73,
+"bone": "RightArm",
+"f": 1,
+"spike": 0.41,
+"spike_bone": "RightForeArm",
+"spike_f": 9
+},
+"legs": {
+"peak": 1.09,
+"bone": "RightLeg",
+"f": 1,
+"spike": 0.26,
+"spike_bone": "RightLeg",
+"spike_f": 26
+},
+"spine": {
+"peak": 0.78,
+"bone": "Head",
+"f": 1,
+"spike": 0.19,
+"spike_bone": "Head",
+"spike_f": 22
+}
+}
+},
+"land": {
+"seat_gap": 0,
+"seat_sink": 0.028512455682897564,
+"hand": 0.04501764136295241,
+"grip_in": 0.014722145561616048,
+"grip_gap": 0.0,
+"foot_gap": 0.00201473949537877,
+"foot_sink": 0.003310453687909841,
+"inside": {
+"body": [
+0.0793,
+7,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"seattop": [
+0.0435,
+5,
+"frame",
+"bike_in_body",
+"Hips"
+],
+"wrap": [
+0.0127,
+0,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0094,
+6,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0033,
+6,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.08,
+5,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_seattop": [
+0.0443,
+6,
+"frame",
+"bike_in_body",
+"Hips"
+],
+"dense_wrap": [
+0.0199,
+12,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0021,
+6,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 8.942732623001826e-06,
+"flip": [
+8.3,
+[
+2,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 25.39,
+"bone": "LeftArm",
+"f": 3,
+"spike": 23.34,
+"spike_bone": "LeftArm",
+"spike_f": 4
+},
+"legs": {
+"peak": 12.35,
+"bone": "LeftLeg",
+"f": 2,
+"spike": 12.35,
+"spike_bone": "LeftLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 2.03,
+"bone": "Spine2",
+"f": 2,
+"spike": 0.48,
+"spike_bone": "Spine2",
+"spike_f": 8
+}
+}
+},
+"trick_tabletop": {
+"seat_gap": 0,
+"seat_sink": 0.015622767127083659,
+"hand": 0.043797349148332526,
+"grip_in": 0.014414760607919817,
+"grip_gap": 0.0,
+"foot_gap": 0.008697455096756844,
+"foot_sink": 0.015001229569635507,
+"inside": {
+"body": [
+0.0522,
+6,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"seattop": [
+0.0157,
+5,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"wrap": [
+0.0176,
+6,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0093,
+6,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0086,
+10,
+"pedal_R",
+"bike_in_body",
+"RightFoot"
+],
+"dense_body": [
+0.0561,
+6,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_seattop": [
+0.0157,
+5,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"dense_wrap": [
+0.0197,
+4,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0096,
+10,
+"pedal_R",
+"bike_in_body",
+"RightFoot"
+]
+},
+"seglen": 7.963827376306076e-06,
+"flip": [
+28.9,
+[
+30,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 69.19,
+"bone": "RightArm",
+"f": 8,
+"spike": 52.0,
+"spike_bone": "RightArm",
+"spike_f": 9
+},
+"legs": {
+"peak": 16.08,
+"bone": "RightUpLeg",
+"f": 27,
+"spike": 4.56,
+"spike_bone": "RightLeg",
+"spike_f": 14
+},
+"spine": {
+"peak": 9.77,
+"bone": "Head",
+"f": 27,
+"spike": 2.72,
+"spike_bone": "Head",
+"spike_f": 5
+}
+}
+},
+"trick_nohander": {
+"seat_gap": 0,
+"seat_sink": 0.011307038454315965,
+"hand": 0.04943974181130478,
+"grip_in": 0.014722145561616048,
+"grip_gap": 0.0,
+"foot_gap": 0.00123198956358273,
+"foot_sink": 0.0030027278895895983,
+"inside": {
+"body": [
+0.037,
+0,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"seattop": [
+0.0072,
+0,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"wrap": [
+0.0127,
+0,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0101,
+5,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.003,
+0,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.0427,
+0,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_seattop": [
+0.0072,
+0,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"dense_wrap": [
+0.0196,
+0,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0016,
+0,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 7.963827376306076e-06,
+"flip": [
+25.7,
+[
+30,
+"LeftForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 46.39,
+"bone": "LeftHand",
+"f": 9,
+"spike": 28.47,
+"spike_bone": "LeftHand",
+"spike_f": 31
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 5.71,
+"bone": "Spine2",
+"f": 29,
+"spike": 2.63,
+"spike_bone": "Spine2",
+"spike_f": 32
+}
+}
+},
+"trick_superman": {
+"seat_gap": 0,
+"seat_sink": 0.011307038454315965,
+"hand": 0.043885150552626394,
+"grip_in": 0.014731347768502103,
+"grip_gap": 0.0,
+"foot_gap": 0.00123198956358273,
+"foot_sink": 0.019957305575109257,
+"inside": {
+"body": [
+0.0494,
+8,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"seattop": [
+0.0085,
+8,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"wrap": [
+0.0165,
+13,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0079,
+8,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0165,
+8,
+"pedal_R",
+"bike_in_body",
+"RightToeBase"
+],
+"dense_body": [
+0.0494,
+8,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_seattop": [
+0.0093,
+8,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"dense_wrap": [
+0.0207,
+10,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0167,
+8,
+"pedal_R",
+"bike_in_body",
+"RightFoot"
+]
+},
+"seglen": 7.963827376306076e-06,
+"flip": [
+25.7,
+[
+9,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 38.59,
+"bone": "RightArm",
+"f": 9,
+"spike": 40.47,
+"spike_bone": "RightArm",
+"spike_f": 9
+},
+"legs": {
+"peak": 36.41,
+"bone": "RightUpLeg",
+"f": 9,
+"spike": 28.3,
+"spike_bone": "RightLeg",
+"spike_f": 10
+},
+"spine": {
+"peak": 7.22,
+"bone": "Spine2",
+"f": 9,
+"spike": 2.9,
+"spike_bone": "Spine2",
+"spike_f": 29
+}
+}
+},
+"trick_360": {
+"seat_gap": 0,
+"seat_sink": 0.01925081375082799,
+"hand": 0.04392074651872903,
+"grip_in": 0.014358136352657846,
+"grip_gap": 0.0,
+"foot_gap": 0.0015616901500246192,
+"foot_sink": 0.0031162620922692624,
+"inside": {
+"body": [
+0.0797,
+0,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"seattop": [
+0.012,
+0,
+"frame",
+"bike_in_body",
+"Hips"
+],
+"wrap": [
+0.0159,
+7,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0101,
+30,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0031,
+0,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.0798,
+0,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_seattop": [
+0.0142,
+0,
+"frame",
+"bike_in_body",
+"Hips"
+],
+"dense_wrap": [
+0.0204,
+29,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0017,
+0,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 6.508023261297957e-06,
+"flip": [
+5.3,
+[
+31,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 24.53,
+"bone": "RightForeArm",
+"f": 30,
+"spike": 21.21,
+"spike_bone": "RightForeArm",
+"spike_f": 30
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 20.8,
+"bone": "Spine2",
+"f": 18,
+"spike": 3.95,
+"spike_bone": "Spine2",
+"spike_f": 20
+}
+}
+},
+"trick_backflip": {
+"seat_gap": 0,
+"seat_sink": 0.02971193463756816,
+"hand": 0.04356167225346054,
+"grip_in": 0.013169022475359395,
+"grip_gap": 0.0,
+"foot_gap": 0.0016899577984156595,
+"foot_sink": 0.0032014044603532387,
+"inside": {
+"body": [
+0.08,
+17,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"seattop": [
+0.0185,
+2,
+"frame",
+"bike_in_body",
+"Hips"
+],
+"wrap": [
+0.0005,
+0,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"grip": [
+0.0084,
+0,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0032,
+0,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.08,
+0,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_seattop": [
+0.0214,
+5,
+"frame",
+"bike_in_body",
+"Hips"
+],
+"dense_wrap": [
+0.0176,
+0,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0018,
+0,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 1.2759279385154976e-05,
+"flip": [
+0.0,
+null
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 0.0,
+"bone": "RightShoulder",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightShoulder",
+"spike_f": 2
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 0.83,
+"bone": "Head",
+"f": 1,
+"spike": 0.14,
+"spike_bone": "Head",
+"spike_f": 27
+}
+}
+},
+"wobble": {
+"seat_gap": 0.002052641967408231,
+"seat_sink": 0.024684299466451898,
+"hand": 0.043911874203841655,
+"grip_in": 0.014811595076926285,
+"grip_gap": 0.0,
+"foot_gap": 0.002844611989788136,
+"foot_sink": 0.00442436143408143,
+"inside": {
+"body": [
+0.0604,
+18,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"seattop": [
+0.0211,
+14,
+"frame",
+"bike_in_body",
+"Hips"
+],
+"wrap": [
+0.0133,
+15,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0089,
+5,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0044,
+9,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.0608,
+17,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_seattop": [
+0.0216,
+14,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"dense_wrap": [
+0.0198,
+26,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0033,
+9,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 8.684913870321553e-06,
+"flip": [
+4.1,
+[
+1,
+"LeftLeg"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 6.14,
+"bone": "LeftForeArm",
+"f": 11,
+"spike": 3.54,
+"spike_bone": "LeftForeArm",
+"spike_f": 15
+},
+"legs": {
+"peak": 4.84,
+"bone": "LeftLeg",
+"f": 1,
+"spike": 1.64,
+"spike_bone": "LeftUpLeg",
+"spike_f": 4
+},
+"spine": {
+"peak": 4.72,
+"bone": "Spine2",
+"f": 1,
+"spike": 2.19,
+"spike_bone": "Spine2",
+"spike_f": 4
+}
+}
+},
+"bush_land": {
+"seat_gap": 0,
+"seat_sink": 0.029883633865042003,
+"hand": 0.04869085173935597,
+"grip_in": 0.014632644461482405,
+"grip_gap": 0.0,
+"foot_gap": 0.001645400944730728,
+"foot_sink": 0.003868091609546952,
+"inside": {
+"body": [
+0.046,
+31,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"seattop": [
+0.0272,
+18,
+"frame",
+"bike_in_body",
+"Hips"
+],
+"wrap": [
+0.0139,
+27,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0095,
+27,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0039,
+17,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.0472,
+30,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_seattop": [
+0.0336,
+18,
+"frame",
+"bike_in_body",
+"Hips"
+],
+"dense_wrap": [
+0.0201,
+3,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0026,
+14,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 9.002819575054666e-06,
+"flip": [
+49.2,
+[
+5,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 70.7,
+"bone": "RightHand",
+"f": 6,
+"spike": 83.65,
+"spike_bone": "LeftHand",
+"spike_f": 4
+},
+"legs": {
+"peak": 1.63,
+"bone": "RightUpLeg",
+"f": 36,
+"spike": 0.27,
+"spike_bone": "RightUpLeg",
+"spike_f": 18
+},
+"spine": {
+"peak": 5.23,
+"bone": "Spine2",
+"f": 3,
+"spike": 2.49,
+"spike_bone": "Spine2",
+"spike_f": 6
+}
+}
+},
+"cheer": {
+"seat_gap": 0,
+"seat_sink": 0.017945245399319076,
+"hand": 0.050136333695718044,
+"grip_in": 0.014686948497026807,
+"grip_gap": 0.0,
+"foot_gap": 0.001350828965540634,
+"foot_sink": 0.003077727665893089,
+"inside": {
+"body": [
+0.0424,
+0,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"seattop": [
+0.0081,
+0,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"wrap": [
+0.0124,
+0,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0113,
+1,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0031,
+0,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.0455,
+0,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_seattop": [
+0.0081,
+0,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"dense_wrap": [
+0.0196,
+0,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0017,
+0,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 7.963827376306076e-06,
+"flip": [
+18.8,
+[
+4,
+"LeftForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 39.01,
+"bone": "LeftHand",
+"f": 6,
+"spike": 20.47,
+"spike_bone": "LeftHand",
+"spike_f": 4
+},
+"legs": {
+"peak": 1.33,
+"bone": "LeftLeg",
+"f": 2,
+"spike": 1.18,
+"spike_bone": "LeftLeg",
+"spike_f": 4
+},
+"spine": {
+"peak": 2.7,
+"bone": "Head",
+"f": 5,
+"spike": 0.99,
+"spike_bone": "Head",
+"spike_f": 9
+}
+}
+},
+"idle_start": {
+"seat_gap": 0,
+"seat_sink": 0.011307038454315965,
+"hand": 0.043672486386370724,
+"grip_in": 0.013317357194055704,
+"grip_gap": 0.0,
+"foot_gap": 0.001231989230478939,
+"foot_sink": 0.0030027264714444575,
+"inside": {
+"body": [
+0.0371,
+16,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"seattop": [
+0.0072,
+0,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"wrap": [
+0.0133,
+0,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0073,
+0,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.003,
+0,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.0371,
+16,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_seattop": [
+0.0072,
+0,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"dense_wrap": [
+0.0196,
+0,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0016,
+0,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 7.963827376306076e-06,
+"flip": [
+0.0,
+null
+],
+"loop": 0.0,
+"speed": {
+"arms": {
+"peak": 0.0,
+"bone": "RightShoulder",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightShoulder",
+"spike_f": 2
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 2.72,
+"bone": "Head",
+"f": 1,
+"spike": 0.37,
+"spike_bone": "Head",
+"spike_f": 45
+}
+}
+},
+"spot_left": {
+"seat_gap": 0,
+"seat_sink": 0.017945245399319076,
+"hand": 0.05236603799784267,
+"grip_in": 0.014230332344990316,
+"grip_gap": 0.0,
+"foot_gap": 0.001350828965540634,
+"foot_sink": 0.003077727665893089,
+"inside": {
+"body": [
+0.0484,
+7,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"seattop": [
+0.0081,
+0,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"wrap": [
+0.0126,
+3,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0096,
+8,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0031,
+0,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.0484,
+7,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_seattop": [
+0.0081,
+0,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"dense_wrap": [
+0.0198,
+3,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0017,
+0,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 6.668378203095182e-06,
+"flip": [
+24.4,
+[
+11,
+"LeftForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 38.23,
+"bone": "LeftHand",
+"f": 33,
+"spike": 21.47,
+"spike_bone": "LeftHand",
+"spike_f": 11
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 7.56,
+"bone": "Head",
+"f": 8,
+"spike": 2.44,
+"spike_bone": "Head",
+"spike_f": 43
+}
+}
+},
+"spot_right": {
+"seat_gap": 0,
+"seat_sink": 0.017945245399319076,
+"hand": 0.04865066520962453,
+"grip_in": 0.014771948887868546,
+"grip_gap": 0.0,
+"foot_gap": 0.001350828965540634,
+"foot_sink": 0.003077727665893089,
+"inside": {
+"body": [
+0.0457,
+6,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"seattop": [
+0.0081,
+0,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"wrap": [
+0.0125,
+4,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.01,
+8,
+"fork_bars",
+"body_in_bike",
+"RightHand"
+],
+"sole": [
+0.0031,
+0,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.0464,
+5,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_seattop": [
+0.0081,
+0,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"dense_wrap": [
+0.02,
+7,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0017,
+0,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 6.668378203095182e-06,
+"flip": [
+24.3,
+[
+35,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 37.89,
+"bone": "RightHand",
+"f": 33,
+"spike": 22.66,
+"spike_bone": "RightHand",
+"spike_f": 36
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 7.5,
+"bone": "Head",
+"f": 8,
+"spike": 2.33,
+"spike_bone": "Head",
+"spike_f": 4
+}
+}
+},
+"look_back": {
+"seat_gap": 0,
+"seat_sink": 0.017945245399319076,
+"hand": 0.04401551441844382,
+"grip_in": 0.014230331457487687,
+"grip_gap": 0.0,
+"foot_gap": 0.001350828965540634,
+"foot_sink": 0.003077727665893089,
+"inside": {
+"body": [
+0.05,
+4,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"seattop": [
+0.0081,
+0,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"wrap": [
+0.0147,
+9,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0078,
+2,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0031,
+0,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.0504,
+5,
+"fork_bars",
+"bike_in_body",
+"Head"
+],
+"dense_seattop": [
+0.0081,
+0,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"dense_wrap": [
+0.0199,
+11,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"dense_sole": [
+0.0017,
+0,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 6.668378203095182e-06,
+"flip": [
+1.1,
+[
+6,
+"LeftForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 4.66,
+"bone": "RightShoulder",
+"f": 25,
+"spike": 2.42,
+"spike_bone": "LeftForeArm",
+"spike_f": 21
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 13.99,
+"bone": "Head",
+"f": 25,
+"spike": 4.88,
+"spike_bone": "Head",
+"spike_f": 11
+}
+}
+},
+"ready": {
+"seat_gap": null,
+"seat_sink": null,
+"hand": 0.043886215670346396,
+"grip_in": 0.014282510640442328,
+"grip_gap": 0.0,
+"foot_gap": 0.0011478563680962413,
+"foot_sink": 0.003558919071722673,
+"inside": {
+"body": [
+0.0222,
+1,
+"crank",
+"bike_in_body",
+"RightFoot"
+],
+"wrap": [
+0.012,
+0,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"grip": [
+0.0084,
+0,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+],
+"sole": [
+0.0036,
+1,
+"pedal_L",
+"body_in_bike",
+"LeftFoot"
+],
+"dense_body": [
+0.023,
+18,
+"crank",
+"bike_in_body",
+"RightFoot"
+],
+"dense_wrap": [
+0.0197,
+5,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_sole": [
+0.0023,
+0,
+"pedal_L",
+"bike_in_body",
+"LeftFoot"
+]
+},
+"seglen": 9.319156066167622e-06,
+"flip": [
+0.2,
+[
+15,
+"RightForeArm"
+]
+],
+"loop": 0.0,
+"speed": {
+"arms": {
+"peak": 0.53,
+"bone": "LeftArm",
+"f": 44,
+"spike": 0.1,
+"spike_bone": "LeftArm",
+"spike_f": 30
+},
+"legs": {
+"peak": 0.36,
+"bone": "LeftUpLeg",
+"f": 46,
+"spike": 0.08,
+"spike_bone": "LeftLeg",
+"spike_f": 29
+},
+"spine": {
+"peak": 0.26,
+"bone": "Spine2",
+"f": 45,
+"spike": 0.07,
+"spike_bone": "Spine1",
+"spike_f": 58
+}
+}
+}
+},
+"cat_pass2": {
+"stand": {
+"seat_gap": 0.003020312791947255,
+"seat_sink": 0.0033497137045352954,
+"hand": 0.0004326327202516144,
+"grip_in": 0.0,
+"grip_gap": 0.002589877985033049,
+"foot_gap": 0.0011479604977462216,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.008,
+10,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0091,
+4,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.008,
+10,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0055,
+10,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0209,
+2,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 1.193893912637689e-05,
+"flip": [
+1.9,
+[
+38,
+"RightForeArm"
+]
+],
+"loop": 0.0,
+"speed": {
+"arms": {
+"peak": 2.93,
+"bone": "RightForeArm",
+"f": 38,
+"spike": 2.26,
+"spike_bone": "RightForeArm",
+"spike_f": 39
+},
+"legs": {
+"peak": 0.96,
+"bone": "LeftLeg",
+"f": 53,
+"spike": 0.8,
+"spike_bone": "LeftLeg",
+"spike_f": 53
+},
+"spine": {
+"peak": 0.57,
+"bone": "Head",
+"f": 31,
+"spike": 0.18,
+"spike_bone": "Head",
+"spike_f": 32
+}
+}
+},
+"pedal": {
+"seat_gap": 0.001520832862507926,
+"seat_sink": 0.005978045384436137,
+"hand": 0.00036297566689584164,
+"grip_in": 0.0,
+"grip_gap": 0.0026000800655051996,
+"foot_gap": 0.0011298205726650553,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0068,
+17,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0092,
+13,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0068,
+17,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0052,
+7,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0211,
+3,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 1.0320804719105015e-05,
+"flip": [
+8.1,
+[
+18,
+"RightLeg"
+]
+],
+"loop": 1.0202812784986341,
+"speed": {
+"arms": {
+"peak": 4.18,
+"bone": "RightForeArm",
+"f": 2,
+"spike": 4.04,
+"spike_bone": "RightForeArm",
+"spike_f": 25
+},
+"legs": {
+"peak": 9.57,
+"bone": "RightUpLeg",
+"f": 2,
+"spike": 3.82,
+"spike_bone": "LeftUpLeg",
+"spike_f": 9
+},
+"spine": {
+"peak": 1.12,
+"bone": "Head",
+"f": 13,
+"spike": 0.55,
+"spike_bone": "Head",
+"spike_f": 9
+}
+}
+},
+"tuck": {
+"seat_gap": null,
+"seat_sink": null,
+"hand": 0.00042515114793940034,
+"grip_in": 0.0,
+"grip_gap": 0.002573000063773676,
+"foot_gap": 0.0011169194508666093,
+"foot_sink": 0,
+"inside": {
+"wrap": [
+0.009,
+3,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_wrap": [
+0.021,
+0,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 1.0592657463837085e-05,
+"flip": [
+1.5,
+[
+16,
+"RightForeArm"
+]
+],
+"loop": 1.441815154305845,
+"speed": {
+"arms": {
+"peak": 1.85,
+"bone": "RightForeArm",
+"f": 16,
+"spike": 0.45,
+"spike_bone": "RightForeArm",
+"spike_f": 2
+},
+"legs": {
+"peak": 0.4,
+"bone": "RightUpLeg",
+"f": 16,
+"spike": 0.2,
+"spike_bone": "LeftFoot",
+"spike_f": 11
+},
+"spine": {
+"peak": 0.0,
+"bone": "Spine2",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "Spine2",
+"spike_f": 2
+}
+}
+},
+"pump": {
+"seat_gap": null,
+"seat_sink": null,
+"hand": 0.0007949860111968968,
+"grip_in": 0.0,
+"grip_gap": 0.002581414007334276,
+"foot_gap": 0.001160675152482572,
+"foot_sink": 0,
+"inside": {
+"wrap": [
+0.0091,
+2,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_wrap": [
+0.0209,
+4,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"body": [
+0.0047,
+14,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0047,
+14,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+]
+},
+"seglen": 1.1184472516884147e-05,
+"flip": [
+6.8,
+[
+9,
+"RightForeArm"
+]
+],
+"loop": 0.055952909680744456,
+"speed": {
+"arms": {
+"peak": 9.01,
+"bone": "RightForeArm",
+"f": 9,
+"spike": 2.92,
+"spike_bone": "RightForeArm",
+"spike_f": 12
+},
+"legs": {
+"peak": 2.29,
+"bone": "RightUpLeg",
+"f": 7,
+"spike": 0.87,
+"spike_bone": "RightUpLeg",
+"spike_f": 31
+},
+"spine": {
+"peak": 0.68,
+"bone": "Spine2",
+"f": 24,
+"spike": 0.29,
+"spike_bone": "Head",
+"spike_f": 27
+}
+}
+},
+"takeoff": {
+"seat_gap": 0.0030401656132360566,
+"seat_sink": 0.005629967519963641,
+"hand": 0.0005516058131584541,
+"grip_in": 0.0,
+"grip_gap": 0.00259414756454061,
+"foot_gap": 0.0010892298897256373,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0041,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0091,
+0,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0044,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0056,
+11,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0211,
+6,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"body": [
+0.0016,
+11,
+"frame",
+"body_in_bike",
+"RightUpLeg"
+]
+},
+"seglen": 1.2774046115437976e-05,
+"flip": [
+8.6,
+[
+9,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 11.17,
+"bone": "RightForeArm",
+"f": 9,
+"spike": 10.41,
+"spike_bone": "RightForeArm",
+"spike_f": 10
+},
+"legs": {
+"peak": 4.58,
+"bone": "LeftUpLeg",
+"f": 12,
+"spike": 2.02,
+"spike_bone": "LeftLeg",
+"spike_f": 12
+},
+"spine": {
+"peak": 2.34,
+"bone": "Spine2",
+"f": 11,
+"spike": 2.69,
+"spike_bone": "Spine2",
+"spike_f": 10
+}
+}
+},
+"air": {
+"seat_gap": null,
+"seat_sink": null,
+"hand": 0.0005106981239855281,
+"grip_in": 0.0,
+"grip_gap": 0.002559673428298291,
+"foot_gap": 0.0011230573683417646,
+"foot_sink": 0,
+"inside": {
+"body": [
+0.0027,
+7,
+"frame",
+"body_in_bike",
+"RightUpLeg"
+],
+"wrap": [
+0.0091,
+16,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_body": [
+0.0063,
+6,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0211,
+2,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 1.0351292378890653e-05,
+"flip": [
+1.0,
+[
+16,
+"RightForeArm"
+]
+],
+"loop": 0.6513177145465716,
+"speed": {
+"arms": {
+"peak": 2.18,
+"bone": "RightArm",
+"f": 15,
+"spike": 1.12,
+"spike_bone": "RightForeArm",
+"spike_f": 8
+},
+"legs": {
+"peak": 0.81,
+"bone": "LeftUpLeg",
+"f": 1,
+"spike": 0.3,
+"spike_bone": "LeftLeg",
+"spike_f": 3
+},
+"spine": {
+"peak": 0.72,
+"bone": "Head",
+"f": 16,
+"spike": 0.22,
+"spike_bone": "Head",
+"spike_f": 10
+}
+}
+},
+"land": {
+"seat_gap": 0.0030224256446890196,
+"seat_sink": 0.005378522530993524,
+"hand": 0.000515860574695792,
+"grip_in": 0.0,
+"grip_gap": 0.002607230123541998,
+"foot_gap": 0.0010968177069170873,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0076,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0091,
+1,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0076,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0051,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.021,
+0,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 9.588822064671154e-06,
+"flip": [
+3.5,
+[
+15,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 5.53,
+"bone": "RightArm",
+"f": 2,
+"spike": 5.5,
+"spike_bone": "RightForeArm",
+"spike_f": 2
+},
+"legs": {
+"peak": 1.82,
+"bone": "RightUpLeg",
+"f": 2,
+"spike": 1.95,
+"spike_bone": "LeftUpLeg",
+"spike_f": 3
+},
+"spine": {
+"peak": 2.04,
+"bone": "Spine2",
+"f": 1,
+"spike": 0.48,
+"spike_bone": "Spine2",
+"spike_f": 9
+}
+}
+},
+"trick_tabletop": {
+"seat_gap": 0,
+"seat_sink": 0.007210290833468025,
+"hand": 0.0009785539399631922,
+"grip_in": 0.0,
+"grip_gap": 0.0025503894113237183,
+"foot_gap": 0.001140296504203939,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0079,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.009,
+0,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.008,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0237,
+13,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"dense_wrap": [
+0.0209,
+1,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"body": [
+0.0156,
+9,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 1.0177448008324985e-05,
+"flip": [
+49.1,
+[
+9,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 92.24,
+"bone": "RightForeArm",
+"f": 29,
+"spike": 85.09,
+"spike_bone": "RightForeArm",
+"spike_f": 28
+},
+"legs": {
+"peak": 48.84,
+"bone": "RightLeg",
+"f": 11,
+"spike": 37.21,
+"spike_bone": "RightLeg",
+"spike_f": 12
+},
+"spine": {
+"peak": 10.13,
+"bone": "Head",
+"f": 27,
+"spike": 3.58,
+"spike_bone": "Neck",
+"spike_f": 28
+}
+}
+},
+"trick_nohander": {
+"seat_gap": 0,
+"seat_sink": 0.0029977987792120797,
+"hand": 0.0002020826485673947,
+"grip_in": 0.0,
+"grip_gap": 0.0025366773370357927,
+"foot_gap": 0.0011156314315849823,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0079,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0091,
+0,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.008,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0054,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.021,
+0,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"body": [
+0.0041,
+6,
+"fork_bars",
+"body_in_bike",
+"RightHand"
+]
+},
+"seglen": 8.341284767593438e-06,
+"flip": [
+67.3,
+[
+28,
+"LeftForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 46.78,
+"bone": "LeftHand",
+"f": 30,
+"spike": 85.25,
+"spike_bone": "LeftHand",
+"spike_f": 8
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 5.66,
+"bone": "Spine2",
+"f": 8,
+"spike": 2.64,
+"spike_bone": "Spine2",
+"spike_f": 6
+}
+}
+},
+"trick_superman": {
+"seat_gap": 0.00019405110550996252,
+"seat_sink": 0.0030141421160078674,
+"hand": 0.0008909054183219075,
+"grip_in": 0.0,
+"grip_gap": 0.002562895753823239,
+"foot_gap": 0.001111741298268507,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.008,
+7,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0091,
+8,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.008,
+7,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0079,
+7,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0209,
+0,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"body": [
+0.004,
+9,
+"pedal_R",
+"bike_in_body",
+"RightToeBase"
+]
+},
+"seglen": 9.118277007696962e-06,
+"flip": [
+39.6,
+[
+9,
+"RightLeg"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 32.31,
+"bone": "RightForeArm",
+"f": 13,
+"spike": 18.16,
+"spike_bone": "RightForeArm",
+"spike_f": 33
+},
+"legs": {
+"peak": 37.3,
+"bone": "RightUpLeg",
+"f": 9,
+"spike": 48.78,
+"spike_bone": "RightFoot",
+"spike_f": 10
+},
+"spine": {
+"peak": 6.55,
+"bone": "Spine2",
+"f": 9,
+"spike": 1.7,
+"spike_bone": "Spine2",
+"spike_f": 7
+}
+}
+},
+"trick_360": {
+"seat_gap": 0,
+"seat_sink": 0.003036768813205304,
+"hand": 0.0009346380156146909,
+"grip_in": 0.0,
+"grip_gap": 0.002562534628949075,
+"foot_gap": 0.0010935819552757822,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0018,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0091,
+32,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0018,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0211,
+7,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"dense_body": [
+0.0192,
+8,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"body": [
+0.0096,
+8,
+"fork_bars",
+"body_in_bike",
+"RightHand"
+]
+},
+"seglen": 1.0933969571413904e-05,
+"flip": [
+44.6,
+[
+8,
+"LeftForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 37.68,
+"bone": "RightForeArm",
+"f": 32,
+"spike": 38.92,
+"spike_bone": "RightForeArm",
+"spike_f": 9
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 23.78,
+"bone": "Spine2",
+"f": 28,
+"spike": 19.19,
+"spike_bone": "Spine2",
+"spike_f": 29
+}
+}
+},
+"trick_backflip": {
+"seat_gap": 0,
+"seat_sink": 0.003031497506682357,
+"hand": 0.0006130135940149074,
+"grip_in": 0.0,
+"grip_gap": 0.002593815204327478,
+"foot_gap": 0.0011095525430836039,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0019,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0091,
+14,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0019,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0016,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.021,
+11,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 1.456848646702591e-05,
+"flip": [
+7.8,
+[
+34,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 7.55,
+"bone": "RightForeArm",
+"f": 34,
+"spike": 1.63,
+"spike_bone": "RightForeArm",
+"spike_f": 31
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 0.58,
+"bone": "Head",
+"f": 40,
+"spike": 0.1,
+"spike_bone": "Head",
+"spike_f": 40
+}
+}
+},
+"wobble": {
+"seat_gap": 0.0030176836621802483,
+"seat_sink": 0.006316050456786737,
+"hand": 0.0005621120118698298,
+"grip_in": 0.0,
+"grip_gap": 0.002584240942380519,
+"foot_gap": 0.0011012316261913965,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0062,
+16,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"wrap": [
+0.0091,
+14,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0062,
+16,
+"frame",
+"bike_in_body",
+"LeftUpLeg"
+],
+"dense_body": [
+0.0058,
+4,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.021,
+7,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 1.2131836304940524e-05,
+"flip": [
+5.7,
+[
+1,
+"LeftLeg"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 7.78,
+"bone": "LeftForeArm",
+"f": 12,
+"spike": 4.71,
+"spike_bone": "RightForeArm",
+"spike_f": 9
+},
+"legs": {
+"peak": 4.83,
+"bone": "LeftUpLeg",
+"f": 1,
+"spike": 1.76,
+"spike_bone": "LeftUpLeg",
+"spike_f": 5
+},
+"spine": {
+"peak": 4.73,
+"bone": "Spine2",
+"f": 1,
+"spike": 2.23,
+"spike_bone": "Spine2",
+"spike_f": 4
+}
+}
+},
+"bush_land": {
+"seat_gap": 0.003044554941967037,
+"seat_sink": 0.003394919586126921,
+"hand": 0.0005544308013141575,
+"grip_in": 0.0,
+"grip_gap": 0.0025864402631964184,
+"foot_gap": 0.0011275086091754568,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0039,
+1,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0092,
+31,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0042,
+12,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0026,
+25,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"dense_wrap": [
+0.021,
+32,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"body": [
+0.0026,
+25,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 1.095857664246136e-05,
+"flip": [
+178.9,
+[
+8,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 71.0,
+"bone": "RightHand",
+"f": 6,
+"spike": 82.19,
+"spike_bone": "LeftHand",
+"spike_f": 4
+},
+"legs": {
+"peak": 0.96,
+"bone": "LeftLeg",
+"f": 35,
+"spike": 0.72,
+"spike_bone": "RightUpLeg",
+"spike_f": 3
+},
+"spine": {
+"peak": 5.19,
+"bone": "Spine2",
+"f": 3,
+"spike": 2.52,
+"spike_bone": "Spine2",
+"spike_f": 6
+}
+}
+},
+"cheer": {
+"seat_gap": 0.0003196019345459433,
+"seat_sink": 0.0029977988808200795,
+"hand": 0.0002413542739585431,
+"grip_in": 0.0,
+"grip_gap": 0.00253584835428651,
+"foot_gap": 0.001126056502355136,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0079,
+5,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0091,
+1,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.008,
+5,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0054,
+5,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.021,
+1,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"body": [
+0.0032,
+2,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+]
+},
+"seglen": 1.239591220064673e-05,
+"flip": [
+37.3,
+[
+10,
+"LeftForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 38.58,
+"bone": "LeftHand",
+"f": 5,
+"spike": 45.09,
+"spike_bone": "LeftHand",
+"spike_f": 5
+},
+"legs": {
+"peak": 0.74,
+"bone": "LeftLeg",
+"f": 3,
+"spike": 0.39,
+"spike_bone": "LeftLeg",
+"spike_f": 4
+},
+"spine": {
+"peak": 2.71,
+"bone": "Head",
+"f": 4,
+"spike": 1.01,
+"spike_bone": "Head",
+"spike_f": 9
+}
+}
+},
+"idle_start": {
+"seat_gap": 0,
+"seat_sink": 0.0029977987792120797,
+"hand": 0.00017133568674404756,
+"grip_in": 0.0,
+"grip_gap": 0.0025526275211335096,
+"foot_gap": 0.0011156310438255733,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0079,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0089,
+0,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.008,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0054,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.0209,
+0,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 8.341284767593438e-06,
+"flip": [
+0.0,
+null
+],
+"loop": 0.0,
+"speed": {
+"arms": {
+"peak": 0.0,
+"bone": "RightShoulder",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightShoulder",
+"spike_f": 2
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 2.71,
+"bone": "Head",
+"f": 1,
+"spike": 0.39,
+"spike_bone": "Head",
+"spike_f": 51
+}
+}
+},
+"spot_left": {
+"seat_gap": 0.0002890843564209433,
+"seat_sink": 0,
+"hand": 0.00045259110016420296,
+"grip_in": 0.0,
+"grip_gap": 0.0025281421326538295,
+"foot_gap": 0.0010910716938535958,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0042,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0091,
+9,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0047,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0037,
+9,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"dense_wrap": [
+0.021,
+8,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"body": [
+0.0023,
+9,
+"fork_bars",
+"body_in_bike",
+"LeftHand"
+]
+},
+"seglen": 1.0995281656836497e-05,
+"flip": [
+31.5,
+[
+29,
+"LeftForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 37.95,
+"bone": "LeftHand",
+"f": 13,
+"spike": 60.72,
+"spike_bone": "LeftHand",
+"spike_f": 36
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 7.54,
+"bone": "Head",
+"f": 8,
+"spike": 2.37,
+"spike_bone": "Head",
+"spike_f": 4
+}
+}
+},
+"spot_right": {
+"seat_gap": 0.0002890843564209433,
+"seat_sink": 0,
+"hand": 0.0005164166436006949,
+"grip_in": 0.0,
+"grip_gap": 0.002641475524568896,
+"foot_gap": 0.0010910716938535958,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0042,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.009,
+0,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0047,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0032,
+9,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_wrap": [
+0.021,
+4,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+],
+"body": [
+0.0029,
+9,
+"fork_bars",
+"body_in_bike",
+"RightHand"
+]
+},
+"seglen": 5.984473378475852e-06,
+"flip": [
+68.6,
+[
+32,
+"RightForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 38.17,
+"bone": "RightHand",
+"f": 13,
+"spike": 56.7,
+"spike_bone": "RightHand",
+"spike_f": 36
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 7.52,
+"bone": "Head",
+"f": 8,
+"spike": 2.32,
+"spike_bone": "Head",
+"spike_f": 43
+}
+}
+},
+"look_back": {
+"seat_gap": 0.0002890843564209433,
+"seat_sink": 0,
+"hand": 0.0006073633876568909,
+"grip_in": 0.0,
+"grip_gap": 0.002578095838400893,
+"foot_gap": 0.0010910716938535958,
+"foot_sink": 0,
+"inside": {
+"seattop": [
+0.0042,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"wrap": [
+0.0091,
+4,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_seattop": [
+0.0047,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_body": [
+0.0019,
+0,
+"frame",
+"bike_in_body",
+"RightUpLeg"
+],
+"dense_wrap": [
+0.021,
+4,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 7.226435347604254e-06,
+"flip": [
+3.3,
+[
+6,
+"LeftForeArm"
+]
+],
+"loop": null,
+"speed": {
+"arms": {
+"peak": 5.16,
+"bone": "LeftArm",
+"f": 25,
+"spike": 1.83,
+"spike_bone": "LeftArm",
+"spike_f": 11
+},
+"legs": {
+"peak": 0.0,
+"bone": "RightUpLeg",
+"f": 1,
+"spike": 0.0,
+"spike_bone": "RightUpLeg",
+"spike_f": 2
+},
+"spine": {
+"peak": 13.97,
+"bone": "Head",
+"f": 25,
+"spike": 4.97,
+"spike_bone": "Head",
+"spike_f": 11
+}
+}
+},
+"ready": {
+"seat_gap": null,
+"seat_sink": null,
+"hand": 0.0004997622203966229,
+"grip_in": 0.0,
+"grip_gap": 0.0025918850047177804,
+"foot_gap": 0.0011272276906532,
+"foot_sink": 0,
+"inside": {
+"wrap": [
+0.0091,
+5,
+"fork_bars",
+"bike_in_body",
+"RightHand"
+],
+"dense_wrap": [
+0.0212,
+5,
+"fork_bars",
+"bike_in_body",
+"LeftHand"
+]
+},
+"seglen": 1.2880301223067159e-05,
+"flip": [
+1.3,
+[
+15,
+"RightForeArm"
+]
+],
+"loop": 0.0,
+"speed": {
+"arms": {
+"peak": 1.92,
+"bone": "RightForeArm",
+"f": 46,
+"spike": 0.35,
+"spike_bone": "LeftForeArm",
+"spike_f": 37
+},
+"legs": {
+"peak": 0.38,
+"bone": "LeftUpLeg",
+"f": 47,
+"spike": 0.15,
+"spike_bone": "RightFoot",
+"spike_f": 9
+},
+"spine": {
+"peak": 0.29,
+"bone": "Spine2",
+"f": 17,
+"spike": 0.18,
+"spike_bone": "Head",
+"spike_f": 28
+}
+}
+}
+}
+}

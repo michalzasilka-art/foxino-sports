@@ -1,3 +1,4 @@
+import os
 # surf.py: rider-on-bike contact measures on the SKINNED MESH SURFACE (linear blend skinning, as three.js draws it).
 # Used by the solver (s09_anim.py) and by the report (s19_surface.py), for the cat and for hare the same way.
 # Everything is measured in the bike's metric frame: mtb_bike's world matrix without its scale (glTF axes: +Y up,
@@ -115,6 +116,7 @@ class Meter:
             r = np.median(np.linalg.norm(np.cross(nb - c, ax), axis=1))
             self.grip[side] = (c, ax, r, gp)
         self.s = s
+        self.seat_ny = getattr(self, 'seat_ny', None); self.seat_soft = getattr(self, 'seat_soft', None); self.seat_rail = getattr(self, 'seat_rail', None)
 
     def measure(self, Vw, W, want=('seat', 'hand', 'foot', 'inside'), tree_body=None):
         Bn, Bi, s = self.k.frame_of(W)
@@ -124,12 +126,31 @@ class Meter:
             V_, T_, tree, _ = self.k.part(W, 'frame', Bi)
             x0, x1, z0, z1, top = self.sbox
             m = (b.cls == 'seat') & (V[:, 0] > x0) & (V[:, 0] < x1) & (V[:, 2] > z0) & (V[:, 2] < z1) & (V[:, 1] < top + 0.06)
-            best = None; bi = -1
+            best = None; bi = -1; so = self.seat_soft
+            def top_at(x_, z_):
+                h_ = tree.ray_cast(Vector((x_, top + 0.05, z_)), Vector((0, -1, 0)), 0.12)
+                if h_[0] is None or ((so or self.seat_rail) and h_[0].y < top - 0.035): return None   # pass 3: past the shell (rails / post below)
+                return h_[0].y
             for i in np.where(m)[0]:
-                h = tree.ray_cast(Vector((V[i, 0], top + 0.05, V[i, 2])), Vector((0, -1, 0)), 0.12)
-                if h[0] is None: continue
-                d = V[i, 1] - h[0].y
+                x_, z_ = float(V[i, 0]), float(V[i, 2]); hy = top_at(x_, z_); pen = 0.0
+                if so:
+                    # pass 3: fade vertices in over the saddle's outline (no reading jump when a thigh vertex crosses it):
+                    # the distance inside the outline (sideways) sets a penalty 0.02 at the outline .. 0 at seat_soft in
+                    sx = 1.0 if x_ >= 0 else -1.0
+                    if hy is None:
+                        for k in np.arange(0.002, so + 1e-6, 0.002):
+                            hy = top_at(x_ - sx * k, z_)
+                            if hy is not None: pen = 0.02 * (1 + k / so); break
+                    else:
+                        di = so
+                        for k in np.arange(0.002, so + 1e-6, 0.002):
+                            if top_at(x_ + sx * k, z_) is None: di = k; break
+                        pen = 0.02 * max(0.0, 1.0 - di / so)
+                    pen += 0.02 * max(0.0, 1.0 - min(x_ - x0, x1 - x_, z_ - z0, z1 - z_) / so)
+                if hy is None: continue
+                d = float(V[i, 1]) - hy
                 if d < -0.03: continue   # below the saddle's top skin: beside it (counted by 'inside')
+                d += pen
                 if best is None or d < best: best, bi = d, i
             out['seat'] = best; out['seat_v'] = int(bi)
         if 'hand' in want:
@@ -210,3 +231,50 @@ def classify(k):
     if p.startswith('pedal') and ('Foot' in bp or 'Toe' in bp): return 'sole'
     if p == 'frame' and bp in ('Hips', 'LeftUpLeg', 'RightUpLeg'): return 'saddle'
     return 'other'
+
+
+# --- pass 3: dense overlap (points sampled on the bike's triangles, not only its vertices: a straight tube has
+# vertices only at its ends, so a thigh across the middle of the top tube was missed by the vertex test)
+def dense_pts(v, t, step):
+    out = [v]
+    for tri in t:
+        A, B, C = v[tri[0]], v[tri[1]], v[tri[2]]
+        L = max(np.linalg.norm(B - A), np.linalg.norm(C - B), np.linalg.norm(A - C)); n = int(np.ceil(L / step))
+        if n <= 1: out.append(((A + B + C) / 3)[None]); continue
+        for i in range(n + 1):
+            for j in range(n + 1 - i):
+                if (i, j) in ((0, 0), (n, 0), (0, n)): continue
+                out.append((A + (B - A) * (i / n) + (C - A) * (j / n))[None])
+    return np.concatenate(out)
+
+
+def pen(meter, Vw, W, parts=('frame', 'crank', 'pedal_L', 'pedal_R', 'wheel_front', 'wheel_rear', 'fork_bars'),
+        bones=None, step=0.01, skip_body_in_bike=False):
+    """deepest overlap between the body (vertices whose dominant bone starts with one of `bones`, or all) and the bike
+    parts: dense bike points inside the body and body vertices inside the bike. Returns (depth, part, bone, move dir
+    (bike metric, unit: moving the body this way clears it), point) or (0, ...)."""
+    k = meter.k; b = meter.b
+    if not hasattr(k, '_dense'): k._dense = {}
+    Bn, Bi, s = k.frame_of(W); V = xf(Bi, Vw)
+    sel = np.ones(len(V), bool) if bones is None else np.array([any(n.startswith(x) for x in bones) for n in b.dom])
+    tb = BVHTree.FromPolygons([Vector(x) for x in V], b.tris)
+    lo = V[sel].min(axis=0) - 0.01; hi = V[sel].max(axis=0) + 0.01
+    best = (0.0, None, None, None, None)
+    for p in parts:
+        if p not in k._dense: k._dense[p] = dense_pts(*k.parts[p], step=step / s)
+        Vp, Tp, tp, Mp = k.part(W, p, Bi); src = xf(Mp, k._dense[p])
+        for i in np.where(np.all((src > lo) & (src < hi), axis=1))[0]:
+            loc, nor, fi, dist = tb.find_nearest(Vector(src[i]), 0.08)
+            if loc is None or dist <= max(best[0], 0.0005) or (Vector(src[i]) - loc).dot(nor) >= 0: continue
+            tri = b.tris[fi]; bn = b.dom[tri[int(np.argmin([np.linalg.norm(V[q] - src[i]) for q in tri]))]]
+            if bones is not None and not any(bn.startswith(x) for x in bones): continue
+            if not odd_inside(tb, src[i]): continue
+            best = (dist, p, str(bn), np.array(src[i] - np.array(loc)) / dist, src[i].copy())
+        if skip_body_in_bike: continue
+        plo = Vp.min(axis=0) - 0.005; phi = Vp.max(axis=0) + 0.005
+        for i in np.where(sel & np.all((V > plo) & (V < phi), axis=1))[0]:
+            loc, nor, fi, dist = tp.find_nearest(Vector(V[i]), 0.08)
+            if loc is None or dist <= max(best[0], 0.0005) or (Vector(V[i]) - loc).dot(nor) >= 0: continue
+            if not odd_inside(tp, V[i]): continue
+            best = (dist, p, str(b.dom[i]), np.array(np.array(loc) - V[i]) / dist, V[i].copy())
+    return best

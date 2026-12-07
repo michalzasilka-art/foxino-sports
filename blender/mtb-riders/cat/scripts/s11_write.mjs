@@ -59,6 +59,20 @@ for (const an of J.animations) {
     if (an.channels.filter((c) => c.sampler === ch.sampler).length !== 1) throw new Error('shared sampler');
     smp.input = tAcc; smp.output = addAccessor(doc, f32(vals), ch.target.path === 'rotation' ? 'VEC4' : 'VEC3', 5126);
   }
+  // pass 3: a joint rotation the cat's clip turns away from its rest but hare's clip has no channel for (trick_tabletop's
+  // pelvis riding with the thrown bike: Hips) gets its own channel (three.js puts the rest back when the clip stops)
+  const have = new Set(an.channels.map((c) => J.nodes[c.target.node].name + '|' + c.target.path));
+  for (const [k, vals] of Object.entries(C.keys)) {
+    if (have.has(k) || !k.endsWith('|rotation')) continue;
+    const ni = byName.get(k.slice(0, -'|rotation'.length)); if (ni == null) continue;
+    const r0 = J.nodes[ni].rotation || [0, 0, 0, 1];
+    const off = Math.max(...vals.map((q) => 1 - Math.abs(q[0] * r0[0] + q[1] * r0[1] + q[2] * r0[2] + q[3] * r0[3])));
+    if (off < 1e-6) continue;
+    if (vals.length !== n) throw new Error('key count');
+    an.samplers.push({ input: tAcc, interpolation: 'LINEAR', output: addAccessor(doc, f32(vals), 'VEC4', 5126) });
+    an.channels.push({ sampler: an.samplers.length - 1, target: { node: ni, path: 'rotation' } });
+    console.log('extra channel', an.name, k);
+  }
 }
 pruneAccessors(doc); pruneTextures(doc);
 if (J.extensionsUsed) J.extensionsUsed = J.extensionsUsed.filter((e) => e !== 'KHR_texture_transform');

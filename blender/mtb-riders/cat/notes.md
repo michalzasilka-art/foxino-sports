@@ -8,8 +8,8 @@ are hare's, byte for byte. Only the bone channels are new.
 ## Files
 | file | size | what |
 |---|---|---|
-| `sports/snow/models/mtb/cat-ride.glb` | 1,697,076 B | full: colour 2048 jpeg (650 KB) + normal 2048 jpeg (814 KB) |
-| `sports/snow/models/mtb/cat-ride-m.glb` | 481,768 B | Low graphics: colour 1024 jpeg only (249 KB, resized in Blender) |
+| `sports/snow/models/mtb/cat-ride.glb` | 1,695,676 B (pass 3) | full: colour 2048 jpeg (650 KB) + normal 2048 jpeg (814 KB) |
+| `sports/snow/models/mtb/cat-ride-m.glb` | 480,368 B (pass 3) | Low graphics: colour 1024 jpeg only (249 KB, resized in Blender) |
 | `sports/snow/ui/mtb/head-cat.webp` | 4,086 B | 96x96 head icon, transparent, 3/4 front, helmet on (bind pose) |
 
 - Body: one skinned mesh, one material (`cat_body`, metallic 0, roughness 0.85), **5,912 triangles**, 4,571 vertices,
@@ -177,6 +177,78 @@ Hare's own run (`qa/hare-assetqa.json`) has the same bike items plus body windin
 ### three.js load test (`s18_loadtest.mjs`, penalty/lib three + MeshoptDecoder)
 Both files: LOAD OK, 20 clips with hare's names and durations, all 20 played frame by frame (finite), 1 skinned mesh,
 65 bones, `mtb_bike` scale 1.05, every hare node name present, triangles 7,940 (body 5,912 + bike 2,028; hare 8,009).
+
+## Pass 3 (2026-12-07): every frame under 5 mm, trick speeds at hare's
+BRIEF-P3: no body part more than 5 mm into the bike on any 30 fps frame of any clip (not counted: the grip inside a
+closed holding paw, the sole on its own pedal up to 3 mm, the shorts on the saddle top up to 8 mm while seated); limb
+speeds within hare's peak + 15 % and no one-frame spike bigger than hare's; one QA for all riders (`scripts/p3_qa.py`).
+Rebuild: `CAT_WORK=<scratch> TAG=_x bash scripts/p3_build.sh` (s09 -> s11 -> decode -> p3_qa, every frame);
+`scripts/p3_table.py <qa_cat.json> <qa_hare.json>` makes the table.
+
+**A paw still threaded on the bar counts as holding the grip.** The cat's paw is a closed mitten with the grip running
+through it, so it cannot open; it lets go by sliding off the bar end along the grip axis and re-grabs by sliding back
+on. `p3_qa.py` counts a paw whose centre is within 20 mm of the grip axis and between the grip start -5 cm and the bar
+end +7.5 cm as holding, also on the frames where hare's hand is already off (column `thr` in the table: tabletop 10,
+nohander 8, 360 16, bush_land 8, cheer 2, spot_left / spot_right 4 frames).
+
+### What changed (`s09_anim.py`, `surf.py`, `s11_write.mjs`, `params.json`; mesh, pictures, rig and node tree unchanged)
+- **trick_tabletop: the Hips rotation channel.** Hare's clips have no Hips rotation (translation only), and the writer
+  kept hare's channel list, so the cat's pelvis roll with the thrown bike was dropped in the GLB (thigh 20-30 mm in the
+  top tube in game while the solver showed 0). `s11_write.mjs` now adds a channel for any joint rotation that differs
+  from rest and is not in hare's list: only `trick_tabletop` / `mixamorig:Hips` rotation.
+- **Paw thread release** (`thread_*`): slide along the grip axis 7.5 cm over 5 frames starting 4 frames before hare's
+  let-go, then blend 5 frames to hare's free path (re-grab the reverse); while blending the paw stays 6.6 cm (360: 7.4)
+  from the grip axis inboard of the bar end (`thread_clear`); the reach lean counts the slide.
+- **elbow_bike**: elbow hint fully in the bike frame (backflip arms 5.7 -> 0 deg/frame).
+- **Seat reading** (`surf.py`, `seat_soft`): a thigh vertex crossing the saddle's outline, or a ray passing the shell
+  onto the rails, had made the reading jump 8 mm between frames (stand f31/32: a 9 deg forearm pop); now faded in over
+  12 mm of outline and rails ignored; every pass settles the soles before it reads the seat (`seat_after_feet`); seat
+  target 3 mm (pedal 5.5, stand 4.5); pass 2's band fit is a smooth whole-window offset (`band_smooth`, +-3 frames).
+- **Loops** (`loop_wrap`): hips / lean / band smoothing wrap across the seam of looping clips (pedal 2.9 -> 0 deg).
+- **Thighs on the frame**: the body clearance also uses the dense test for the thighs on pedal / pump / air / wobble
+  (`clear_dense_clip`, over 4.5 mm); knees 8 cm out on pedal, 7 cm on stand (`knee_out_clip`).
+- **After the limb smoothing** (`post_clean`): a last foot cleanup (superman f9 toe 11 mm in pedal_R -> 0) and free paws
+  out of the bar to 4 mm, as a smooth +-3 frame offset masked by the let-go blend (no arm pop).
+- **trick_360 chest**: the reach lean envelope over +-11 frames (`env_r_clip`) and the head-clear turn measured with it
+  (`back_after_lean`): spine 35.9 -> 13.1 deg/frame (hare 20.8), arms 35.9 -> 22.2 (hare 24.5).
+- tabletop / bush_land lean envelope +-6; held idles' body bob scaled (`bob_k_clip`: ready 0, tuck 0.6).
+- `p3_qa.py`: the seat reading ignores rays through the saddle shell onto the rails (`seat_rail`); hare re-measured
+  with the same script (`qa/p3_qa_hare.txt`).
+
+### Result (`qa/p3_table.md`: cat vs hare, same script; `qa/p3_table_pass2_remeasured.md`: pass 2's GLB, same script)
+Deepest counted overlap per clip, mm: stand 3.0, pedal 3.2, tuck 0, pump 4.1, takeoff 4.6, air 4.4, land 2.5,
+trick_tabletop 4.8, trick_nohander 1.4, trick_superman 3.9, trick_360 4.6, trick_backflip 4.7, wobble 4.3,
+bush_land 3.5, cheer 1.6, idle_start 1.4, spot_left 1.6, spot_right 1.6, look_back 1.6, ready 0 (all the right thigh
+on the saddle side, except superman's left toe on its pedal). Pass 2 re-measured: 12 clips over 5 mm (tabletop 23.7
+left thigh in the frame, 360 19.2 right paw in the bar, superman 7.9, air 6.3, wobble 5.8, the others 5.1-5.6).
+Contacts: seat gap <= 2.9 mm, sink <= 7.0 mm; sole gap <= 2.1 mm, sink <= 1.5 mm; palm to grip <= 0.9 mm, paw skin
+0 mm into the rubber, gap <= 3.0 mm. Loops 0.0 deg. Bone lengths constant (0.01 mm).
+Speed vs hare (deg/frame, peak / spike): tabletop arms 45.4 / 44.0 (hare 69.2 / 52.0), legs 16.3 / 4.6 (16.1 / 4.6),
+spine 6.8 / 2.6 (9.8 / 2.7); 360 arms 22.2 / 18.2 (24.5 / 21.2), spine 13.1 / 3.9 (20.8 / 4.0); backflip 0 / 0 (0 / 0);
+superman legs 37.5 / 27.9 (36.4 / 28.3).
+
+Left over the speed rule (flags in the table):
+- wobble arms 7.5 / 4.2 vs hare 6.1 / 3.5, air arms 2.5 / 1.4 vs 1.7 / 0.4, ready arms 1.1 vs 0.5 (limit 1.0),
+  takeoff head 2.4 / 1.2 vs 2.0 / 0.8: paws held on the grips, the turn comes from hare's body / chest motion on the
+  cat's shorter, more bent arms (scaling the bob made air and wobble worse, so only ready / tuck use it).
+- Spikes equal to hare's within 2 % (the cat copies these bones from hare): tabletop legs 4.58 / 4.56, wobble legs
+  1.69 / 1.64 and spine 2.23 / 2.19, cheer spine 1.01 / 0.99, look_back spine 4.97 / 4.88.
+- Elbow / knee bend-direction change per frame (`flip`): 360 25.6 vs hare 5.3 (the left elbow nearly straight while
+  the paw slides off the bar end); elsewhere near hare's (nohander 31 / 26, superman 30 / 26, tabletop 18 / 29).
+
+### blender-asset-qa (`qa/cat-assetqa.json`; stand@0, ready@30, pedal@12)
+Body: no errors. The only errors are "no UV map" on the 7 bike parts = hare's bike as it is (vertex colours, the
+contract keeps it). A coplanar pair at the back of the left knee (calf on thigh skin) appeared at stand@0 after the seat
+change and went with stand's knees 7 cm out. Warnings: UV-seam duplicate vertices (glTF needs them).
+
+### three.js load test (`qa/p3_loadtest.txt`)
+Both files: LOAD OK, 20 clips with hare's names and durations, all played (finite), 1 skinned mesh, 65 bones,
+`mtb_bike` 1.05, every hare node name present, 7,940 triangles (body 5,912 + bike 2,028).
+
+### Pass 3 previews
+`p3_before_after_<clip><frame>_<view>.jpg`: pass 2 (left) / pass 3 (right) at pass 2's worst frame of each clip that
+was over 5 mm (camera at the leg; 360 at the paw). `p3_strip_trick_tabletop_side_top.jpg` and
+`p3_strip_trick_superman_side_top.jpg`: 8 frames, side row and top row. Side / front 3/4 / chase / sheet re-rendered.
 
 ## Previews (`previews/`)
 `side_pedal.jpg`, `side_ready.jpg`, `front34_pedal.jpg`, `front34_ready.jpg`, `chase_pedal.jpg` (game camera),
