@@ -7,8 +7,8 @@ Made by Blender Lane D (Claudee RCC) from `work/mtb-riders/tripo/panda-tripo.glb
 
 | file | bytes | what |
 |---|---|---|
-| `sports/snow/models/mtb/panda-ride.glb` | 1,719,208 | body 5,981 tris (6,504 verts), 65 joints, 4 weights; colour 2048 jpeg + normal 2048 jpeg; meshopt + quantization |
-| `sports/snow/models/mtb/panda-ride-m.glb` | 525,320 | the same, but the body has only its colour picture at 1024 (no normal map) |
+| `sports/snow/models/mtb/panda-ride.glb` | 1,719,544 (pass 3) | body 5,981 tris (6,504 verts), 65 joints, 4 weights; colour 2048 jpeg + normal 2048 jpeg; meshopt + quantization |
+| `sports/snow/models/mtb/panda-ride-m.glb` | 525,656 (pass 3) | the same, but the body has only its colour picture at 1024 (no normal map) |
 | `sports/snow/ui/mtb/head-panda.webp` | 3,662 | 96x96, transparent, 3/4 front, helmet on |
 
 - Node tree and names are hare's: `ride_root` > `trick` > `Armature` (65 `mixamorig:*` joints + body) and `mtb_bike` > frame, fork_bars (> wheel_front), wheel_rear, crank (> pedal_L, pedal_R).
@@ -200,3 +200,112 @@ Contact frames are hare's:
   - Second pass close-ups (seat from the side, left hand on its grip, left foot on its pedal): `panda_close_pedal.jpg` (pedal
     mid-stroke), `panda_close_trick_360.jpg` (re-grab frame 7), `panda_close_trick_tabletop.jpg` (frame 11, bike under her),
     and `hare_close_pedal_same_camera.jpg`. Side views, sheet, front, head and chase were rendered again from the new file.
+
+## Pass 3: no leg in the bike (2026-12-07)
+Brief: `work/mtb-riders/BRIEF-P3.md`. Goal: no body part more than 5 mm into the bike on any 30 fps frame of any clip,
+contacts kept, limb speeds within hare + 15 % with no one-frame pops, smooth whole-window offsets only.
+
+### The measure (`qa_p3.py` + `p3m.py`, table `p3_table.py`; driver `qa3_all.sh <tmp> <anim.json> [clips]`)
+- Every frame at 30 fps of every clip, on the skinned body surface against the bike's triangles (ray parity), both ways
+  (body vertex inside a part, bike vertex inside the body). Not counted: the grip region (6-7 cm) inside a holding hand,
+  the sole on its own pedal up to 3 mm, the shorts into the saddle top up to 8 mm while hare is seated.
+- Hare measured by the same script: `qa/p3_hare.json`; Penny: `qa/p3_panda.json`; pass 2 under the same measure:
+  `qa/p3_pass2.json`, `qa/table_pass2.txt`; pass 3: `qa/table_pass3.txt`.
+- A measure fix found on the way: both grips lie on one axis line, so the nearest grip must be chosen by full distance
+  (along the axis too). With the old choice the left thumb near the brake lever read as a 5-7 mm clash and the palm as
+  missing (that also made the "402 mm slides").
+- Limits are hare-relative where hare's own animation leaves its contact: palm <= 5 mm plus however far hare's palm is
+  from its usual grip distance on that frame (grab / release frames); sole <= 3 mm plus hare's own sole gap on that frame
+  (hare lifts first); hand slide along its grip <= 15 mm plus hare's own slide (trick_360: hare slides 20-30 mm as it lets
+  go and re-grabs); loop close <= hare's + 0.25 deg (the measure is bike-relative and hare's bike keys are 0.6-0.9 deg off
+  between the first and last key; Penny's own keys close within 0.06 deg).
+- "Hand skin into the rubber" (gin) is a note, not a limit: the panda paw is a thin mitten closed to hare's finger curl, so
+  its inner skin sits 14-15 mm into the rubber (hare itself 7-11 mm, also over the brief's 2 mm). Unchanged since pass 2.
+
+### The method (`refine.py` on top of `fit.py`'s pass-2 solve; no one-key fixes)
+- Per clip, offsets on control frames every 6 frames (trick_tabletop every 3), eased between them with smoothstep, so
+  every change spreads over 6+ frames (trick_tabletop: 3+ frames): hips back `dx`, up `dz`, sideways `dl`, knee spread `ksL`/`ksR`, hand lift
+  `huL`/`huR`, back lean `lean`. Coordinate search over them with a penalty: body in bike over 4 mm, seat gap / sink,
+  fist off the grip axis over 5 mm, sole gap, head clearance, and the limb speeds and their 2nd differences against
+  hare's peaks (x 1.10 + 0.3 deg, weight `speed_w`) with a small regularisation. First one whole-clip `dx`/`dz` move
+  (the seated crotch / saddle-side clash every seated clip had, 9 mm in pass 2).
+- Contact weights (`eased_blend`): a release starts `ramp_early` frames before hare's last contact frame and eases over 6
+  more; a grab ends on hare's first contact frame after a 6-frame ease; hare's flags with gaps of 1-2 frames are closed.
+- Hands: the fist correction and the elbow pole are measured once per frame and eased over +-3 / +-4 frames (no per-frame
+  twitch); a free hand blends from the IK arm to hare's own arm (FK, slerp by the contact weight) with hare's bend plane on
+  the free side; the forearm keeps hare's roll (`fa_twist`). Grab / release bump: the hand comes off and onto the grip from
+  above (`grab_lift`), the foot off and onto the pedal from above (`foot_lift` 3 cm at mid-blend).
+- New in `fit.py` for trick_tabletop, `hinge_roll`: the upper arm's roll is set from the elbow's hinge (the eased pole), not
+  inherited from hare's arm. As the bike throws under her, hare's shoulder sweeps past its right grip and hare's upper-arm
+  roll turns about 110 deg in one frame; the IK's shortest swing on top of it carried that into a still arm (RightArm 121-157
+  deg/frame in pass 2, hare 69). With the hinge roll: 59 (elbow and hand positions unchanged, only the roll).
+- The arm-shift pre-pass (hips toward the bars when a grip is out of reach) is off in the final runs: in trick_360 and
+  trick_tabletop it moved the hips 6-8 cm and pushed the thighs into the top tube.
+- **trick_tabletop, the brief's last resort, used: the bike's sideways throw is cut to 85 % of hare's** (`throw` 0.85: the
+  mtb_bike rotation is slerped from its first key by 0.85 on every key; same keys, same timing; `build_glb.mjs` replaces
+  that one channel, all of hare's other channels are kept).
+
+### Runs (params in `p3/`, rebuild with `p3/p3_recipe.sh <tmp>` then `qa3_all.sh <tmp> <tmp>/out/anim.json`)
+| clips | params | what differs from `params3.json` |
+|---|---|---|
+| stand, idle_start, tuck, air, ready, pedal, pump, takeoff, land, trick_backflip, cheer, spot_left, spot_right, trick_nohander | `params3.json` | (base) |
+| look_back | `params3l2.json` | no lean offsets, speed weight 30, seeded dx -8 / dz +6 mm |
+| bush_land | `params3b3.json` | release starts on hare's last contact frame (ramp_early 0) |
+| wobble | `params3w2.json` | speed weight 30 at hare x 1.0, seat gap target 2 mm |
+| trick_360 | `params3n2.json` | no arm shift, release 1 frame early, speed weight 30 |
+| trick_superman | `params3s2.json` | release on hare's last contact frame, speed weight 60, seat gap target 2 mm |
+| trick_tabletop | `params3tt.json` | throw 0.85, hinge roll, no arm shift, knee spread up to 6, controls every 3 frames, release 1 frame early, seeded from a grid probe + an earlier run |
+
+### Results (`qa/table_pass3.txt`; pass 2 measured the same way in `qa/table_pass2.txt`, hare in `qa/p3_hare.json`)
+Body in bike, worst frame of the clip (mm; limit 5). Seat = shorts over the saddle top on hare's seated frames (mm, min..max).
+| clip | pass 2 | pass 3 | where (pass 3) | hare | seat pass 2 | seat pass 3 |
+|---|---|---|---|---|---|---|
+| stand | 9.3 | 3.9 | Hips over the top tube | 45.0 | -6..-5 | 3..4 |
+| pedal | 12.2 | 3.9 | RightUpLeg | 79.6 | -8..-4 | -4..5 |
+| tuck | 9.4 | 4.0 | Hips | 74.4 | -6..-4 | -4..4 |
+| pump | 9.3 | 2.2 | RightUpLeg | 75.9 | -6..-4 | -2..0 |
+| takeoff | 14.0 | 1.8 | LeftUpLeg | 79.7 | -6..-3 | -6..3 |
+| air | 2.4 | 3.5 | RightUpLeg | 67.0 | - | - |
+| land | 9.2 | 4.0 | RightUpLeg | 79.3 | -6..-5 | -6..3 |
+| trick_tabletop | 33.3 | **11.2** | LeftUpLeg into the top tube, f25 | 52.2 | -33..0 | -8..3 |
+| trick_nohander | 9.1 | 3.9 | Hips | 37.0 | -6 | 3 |
+| trick_superman | 11.3 (right foot in the crank) | 4.3 | RightUpLeg | 49.4 | -6 | -4..2 |
+| trick_360 | 14.6 (palm) | 4.0 | the bars in RightHandIndex3 | 79.7 | -5 | 4 |
+| trick_backflip | 8.9 | 3.0 | RightUpLeg | 80.0 | -5 | 4 |
+| wobble | 15.4 | 3.5 | RightUpLeg | 60.4 | -15..-3 | -4..2 |
+| bush_land | 9.0 | 3.7 | RightUpLeg | 46.0 | -7..0 | -4..1 |
+| cheer | 9.0 | 3.5 | Hips | 42.4 | -5 | 3..5 |
+| idle_start | 9.1 | 3.2 | RightUpLeg | 37.1 | -6 | 3 |
+| spot_left | 9.0 | 3.1 | RightUpLeg | 48.4 | -5 | 4 |
+| spot_right | 9.0 | 3.9 | RightUpLeg | 45.7 | -5 | -4 |
+| look_back | 9.0 | 3.7 | RightUpLeg | 50.0 | -5 | 4 |
+| ready | 2.4 | 2.3 | RightUpLeg | 22.2 | -3..0 | -2..0 |
+
+- Contacts: soles 1.3-1.8 mm off the pedal top on every clip but trick_tabletop R 3.5 (a landing frame, 0.5 over);
+  palms within 5 mm of the rubber on every hand frame (trick_360 re-grab now 9.5 / 11.9 at the frames where hare's own paw
+  rolls off its grip, inside the allowance; pass 2 was 11.5-14.8 on the gripped frames).
+- Speeds (peak deg/frame arms / legs / spine, hare in brackets): every clip within hare x 1.15 except look_back arms 6.3
+  (4.7, a 1.6 deg/frame head-turn arm) and trick_tabletop legs 19.7 (16.1). trick_tabletop arms 58 (hare 69; pass 2 148).
+- Flips: none. Loops: the looping clips close within 0.5-0.8 deg (bike-relative, hare's own keys 0.6-0.9).
+
+### Checks
+- blender-asset-qa (`qa/panda-assetqa.json`, stand / pedal / ready poses): the body has no errors; the 7 errors are "no UV map"
+  on hare's unchanged bike parts and the warnings (duplicate verts, 29 back-to-back face pairs) are the same as pass 2.
+- three.js load test (`qa/loadtest_p3.txt`): both files LOAD OK, 20 clips, 1 skinned mesh, 65 joints, body 5,981 tris,
+  bikeScale 1.09. Bike 2,028 tris: 8,009 in all.
+- Previews: the standard set in `previews/`; `previews/p3/closeup_<clip>.jpg` (5 tiles: pass 2 worst frame side, pass 3 the
+  same frame side, pass 2 low, pass 3 low, pass 3's own worst frame side; camera 0.42 m from the leg) for trick_tabletop,
+  trick_superman, wobble, trick_360, takeoff, pedal, stand, look_back; `previews/p3/strip_trick_{tabletop,superman}_{side,top}.jpg`
+  (8 frames, pass 2 top row, pass 3 bottom row).
+
+### Not met, and why
+- **trick_tabletop 11.2 mm** (LeftUpLeg into the top tube at f25, the bike at full throw; hare 52 mm). A grid probe over hips
+  back / up / sideways and knee spread on the worst frames found no pose under 7-10 mm at f10 and f25-27 that keeps both
+  hands on the grips and both feet on the pedals: the thrown top tube sits between the thighs. Below that only a deeper
+  throw cut would help (the brief's last resort was spent at 85 %). The seat touches -8 mm (the sink limit) on that frame.
+- trick_tabletop legs: speed 19.7 vs 16.1 x 1.15 and d2 20.4 vs 4.6 (LeftLeg f29-30, the landing: the left leg is at its
+  reach cap 0.95 while the bike swings back, so the knee straightens and bends again in 2 frames). Sole R 3.5 mm there.
+- trick_superman d2 arms 45 / legs 29 / spine 3.4 vs hare 40 / 28 / 2.8; trick_360 d2 arms 25 / spine 4.9 vs 21 / 3.9 and the
+  re-grab slide 27 / 35 mm vs 26 / 34 allowed; look_back arm speed 6.3 vs 5.4 and d2 4.6 vs 2.4; idle_start d2 arms 0.8 vs 0.
+  These are the eased grab / release blends (5-6 frames) on top of hare's own fast moves, 1-5 deg over hare's peak.
+- Hand skin into the rubber 14.5-15.5 mm on every clip (hare 7-11): the mitten paw, unchanged since pass 2 (a note).

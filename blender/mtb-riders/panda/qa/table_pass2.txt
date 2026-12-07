@@ -1,0 +1,106 @@
+clip            | body in bike (mm, frame, where)    | hare    | seat      | sole L/R  | palm L/R    | gin/fist    || speed a/l/s (hare)     | d2 a/l/s (hare)        | hips mm/f (h)  | flips loop
+stand           |   9.3 #27 frame RightUpLeg          |    45.0 | -6..-5    |  1.7  1.5 | -14.1 -10.6 | 14.6   0.2 | 1/1/1 (1/1/1)          | 1/2/0 (1/1/0)          |     1 (  1) | 0 0.8
+pedal           |  12.2 #14 frame RightUpLeg          |    79.6 | -8..-4    |  1.7  1.4 | -14.1 -10.3 | 14.6   0.2 | 19/13/1 (15/14/1)      | 18/6/0 (12/7/0)        |    11 ( 15) | 0 0.8
+tuck            |   9.4 #19 frame RightUpLeg          |    74.4 | -6..-4    |  1.8  1.4 | -14.4 -10.2 | 14.6   0.2 | 2/1/0 (1/1/0)          | 1/1/0 (1/1/0)          |     1 (  1) | 0 0.6
+pump            |   9.3 #15 frame RightUpLeg          |    75.9 | -6..-4    |  1.7  1.5 | -14.0 -10.2 | 14.6   0.3 | 15/1/1 (9/2/1)         | 14/2/0 (8/2/0)         |     1 (  5) | 0 0.8
+takeoff         |  14.0 #10 frame RightUpLeg          |    79.7 | -6..-3    |  1.7  1.4 | -14.1 -10.2 | 15.3   0.2 | 33/10/2 (24/7/2)       | 34/13/1 (23/6/1)       |    31 ( 19) | 0 -
+air             |   2.4 #20 frame RightUpLeg          |    67.0 | -         |  1.7  1.5 | -14.7 -10.2 | 15.4   0.3 | 6/4/1 (2/1/1)          | 7/6/1 (1/1/0)          |    12 (  3) | 0 0.8
+land            |   9.2 #3  frame RightUpLeg          |    79.3 | -6..-5    |  1.7  1.4 | -14.2 -10.3 | 14.6   0.2 | 27/1/2 (25/12/2)       | 26/2/1 (23/12/0)       |     1 ( 27) | 0 -
+trick_tabletop  |  33.3 #7  frame LeftUpLeg b>        |    52.2 | -33..-0   |  1.8  3.5 | -10.3 -9.8 | 14.7   8.4 | 148/52/14 (69/16/10)   | 142/89/22 (52/5/3)     |    61 ( 39) | 0 -
+trick_nohander  |   9.1 #0  frame RightUpLeg          |    37.0 | -6..-6    |  1.6  1.4 | -14.5 -10.8 | 14.5   0.2 | 53/1/4 (46/1/6)        | 47/0/3 (28/0/3)        |     0 (  0) | 0 -
+trick_superman  |  11.3 #31 crank RightFoot b>        |    49.4 | -6..-6    |  1.7  1.4 | -14.2 -10.6 | 15.3   0.3 | 33/71/10 (39/36/7)     | 36/70/3 (40/28/3)      |    77 ( 77) | 0 -
+trick_360       |  14.6 #11 fork_bars RightHandIndex2 |    79.7 | -5..-5    |  1.6  1.3 | -9.0 -5.6 | 15.0   9.4 | 32/1/32 (24/1/21)      | 42/2/42 (21/2/4)       |     0 (  0) | 0 -
+trick_backflip  |   8.9 #0  frame RightUpLeg          |    80.0 | -5..-5    |  1.7  1.4 | -14.3 -10.2 | 14.7   0.3 | 1/1/1 (1/1/1)          | 1/1/1 (2/1/1)          |     0 (  0) | 0 -
+wobble          |  15.4 #4  frame RightUpLeg b>       |    60.4 | -15..-3   |  1.7  1.4 | -14.0 -10.3 | 14.9   0.3 | 10/5/4 (6/5/5)         | 5/3/2 (4/2/2)          |    11 (  9) | 0 -
+bush_land       |   9.0 #0  frame RightUpLeg          |    46.0 | -7..-0    |  1.7  1.4 | -14.4 -10.4 | 15.3   0.3 | 72/3/4 (71/2/5)        | 84/3/2 (84/1/3)        |     9 (  4) | 0 -
+cheer           |   9.0 #0  frame RightUpLeg          |    42.4 | -5..-5    |  1.7  1.4 | -14.3 -10.8 | 14.5   0.2 | 40/1/2 (39/1/3)        | 36/1/1 (20/1/1)        |     0 (  3) | 0 -
+idle_start      |   9.1 #0  frame RightUpLeg          |    37.1 | -6..-6    |  1.6  1.4 | -14.3 -11.1 | 15.1   0.3 | 1/1/3 (0/1/3)          | 1/0/0 (0/0/0)          |     0 (  0) | 0 0.6
+spot_left       |   9.0 #0  frame RightUpLeg          |    48.4 | -5..-5    |  1.6  1.4 | -14.4 -10.5 | 14.5   0.3 | 47/1/8 (38/1/8)        | 41/0/2 (22/0/2)        |     0 (  0) | 0 -
+spot_right      |   9.0 #0  frame RightUpLeg          |    45.7 | -5..-5    |  1.6  1.4 | -14.1 -10.6 | 14.6   0.2 | 44/1/7 (38/1/8)        | 39/0/2 (23/0/2)        |     0 (  0) | 0 -
+look_back       |   9.0 #0  frame RightUpLeg          |    50.0 | -5..-5    |  1.6  1.4 | -14.4 -10.6 | 15.0   0.3 | 6/1/14 (5/1/14)        | 4/0/5 (2/0/5)          |     0 (  0) | 0 -
+ready           |   2.4 #18 frame RightUpLeg          |    22.2 | -3..-0    |  1.7  1.4 | -14.0 -10.5 | 14.5   0.3 | 1/1/0 (1/1/0)          | 1/1/1 (1/1/1)          |     1 (  1) | 0 0.5
+
+NOT MET (62):
+  stand bib 9.3 #27 frame RightUpLeg 
+  pedal bib 12.2 #14 frame RightUpLeg 
+  pedal speed arms 18.8 > hare 15.0 x1.15 (LeftForeArm#16)
+  pedal d2 arms 18.3 > hare 12.4 (LeftForeArm#17)
+  tuck bib 9.4 #19 frame RightUpLeg 
+  tuck speed arms 2.3 > hare 1.3 x1.15 (LeftForeArm#19)
+  pump bib 9.3 #15 frame RightUpLeg 
+  pump speed arms 14.9 > hare 8.8 x1.15 (LeftForeArm#19)
+  pump d2 arms 14.4 > hare 8.1 (LeftForeArm#11)
+  takeoff bib 14.0 #10 frame RightUpLeg 
+  takeoff speed arms 32.6 > hare 23.8 x1.15 (LeftForeArm#9)
+  takeoff d2 arms 33.7 > hare 23.0 (LeftForeArm#9)
+  takeoff speed legs 10.5 > hare 7.3 x1.15 (LeftLeg#11)
+  takeoff d2 legs 13.4 > hare 6.2 (LeftLeg#14)
+  air speed arms 6.5 > hare 1.8 x1.15 (RightArm#3)
+  air d2 arms 7.3 > hare 0.9 (RightArm#3)
+  air speed legs 4.3 > hare 1.1 x1.15 (LeftUpLeg#3)
+  air d2 legs 5.6 > hare 1.1 (LeftUpLeg#12)
+  land bib 9.2 #3 frame RightUpLeg 
+  land d2 arms 25.5 > hare 23.3 (LeftForeArm#3)
+  trick_tabletop bib 33.3 #7 frame LeftUpLeg b>
+  trick_tabletop speed arms 148.1 > hare 69.2 x1.15 (RightArm#28)
+  trick_tabletop d2 arms 142.0 > hare 52.0 (RightForeArm#29)
+  trick_tabletop speed legs 51.5 > hare 16.1 x1.15 (RightLeg#26)
+  trick_tabletop d2 legs 88.7 > hare 4.6 (RightLeg#27)
+  trick_tabletop speed spine 14.3 > hare 9.8 x1.15 (Spine2#29)
+  trick_tabletop d2 spine 22.0 > hare 2.7 (Spine2#30)
+  trick_tabletop seat -33..-0
+  trick_tabletop sole R gap 3.5 (allowed 3.0)
+  trick_nohander bib 9.1 #0 frame RightUpLeg 
+  trick_nohander d2 arms 47.1 > hare 28.5 (LeftForeArm#30)
+  trick_superman bib 11.3 #31 crank RightFoot b>
+  trick_superman speed legs 70.8 > hare 36.4 x1.15 (RightUpLeg#31)
+  trick_superman d2 legs 70.4 > hare 28.3 (RightUpLeg#8)
+  trick_superman speed spine 10.0 > hare 7.2 x1.15 (Spine2#9)
+  trick_superman d2 spine 3.4 > hare 2.8 (Spine2#32)
+  trick_360 bib 14.6 #11 fork_bars RightHandIndex2 
+  trick_360 speed arms 32.5 > hare 24.5 x1.15 (RightShoulder#27)
+  trick_360 d2 arms 41.5 > hare 21.2 (RightShoulder#28)
+  trick_360 speed spine 32.5 > hare 20.8 x1.15 (Spine2#27)
+  trick_360 d2 spine 41.5 > hare 3.9 (Spine2#28)
+  trick_backflip bib 8.9 #0 frame RightUpLeg 
+  wobble bib 15.4 #4 frame RightUpLeg b>
+  wobble speed arms 10.2 > hare 6.1 x1.15 (LeftForeArm#11)
+  wobble d2 arms 4.8 > hare 3.5 (RightForeArm#11)
+  wobble d2 legs 3.2 > hare 1.8 (LeftLeg#11)
+  wobble seat -15..-3
+  bush_land bib 9.0 #0 frame RightUpLeg 
+  bush_land speed legs 3.0 > hare 1.7 x1.15 (LeftLeg#28)
+  bush_land d2 legs 3.0 > hare 1.0 (RightUpLeg#11)
+  cheer bib 9.0 #0 frame RightUpLeg 
+  cheer d2 arms 35.8 > hare 20.5 (LeftForeArm#2)
+  idle_start bib 9.1 #0 frame RightUpLeg 
+  idle_start d2 arms 1.1 > hare 0.0 (RightForeArm#39)
+  spot_left bib 9.0 #0 frame RightUpLeg 
+  spot_left speed arms 46.9 > hare 38.2 x1.15 (LeftForeArm#9)
+  spot_left d2 arms 40.8 > hare 21.5 (LeftForeArm#9)
+  spot_right bib 9.0 #0 frame RightUpLeg 
+  spot_right d2 arms 38.7 > hare 22.7 (RightForeArm#9)
+  look_back bib 9.0 #0 frame RightUpLeg 
+  look_back speed arms 6.1 > hare 4.7 x1.15 (LeftArm#7)
+  look_back d2 arms 3.8 > hare 2.4 (LeftArm#20)
+NOTES (20):
+  stand hand skin into the rubber 14.6 (hare 7.8)
+  pedal hand skin into the rubber 14.6 (hare 9.3)
+  tuck hand skin into the rubber 14.6 (hare 8.4)
+  pump hand skin into the rubber 14.6 (hare 9.3)
+  takeoff hand skin into the rubber 15.3 (hare 9.6)
+  air hand skin into the rubber 15.4 (hare 9.5)
+  land hand skin into the rubber 14.6 (hare 9.4)
+  trick_tabletop hand skin into the rubber 14.7 (hare 9.3)
+  trick_nohander hand skin into the rubber 14.5 (hare 10.1)
+  trick_superman hand skin into the rubber 15.3 (hare 7.9)
+  trick_360 hand skin into the rubber 15.0 (hare 10.1)
+  trick_backflip hand skin into the rubber 14.7 (hare 8.4)
+  wobble hand skin into the rubber 14.9 (hare 8.9)
+  bush_land hand skin into the rubber 15.3 (hare 9.5)
+  cheer hand skin into the rubber 14.5 (hare 11.3)
+  idle_start hand skin into the rubber 15.1 (hare 7.3)
+  spot_left hand skin into the rubber 14.5 (hare 9.6)
+  spot_right hand skin into the rubber 14.6 (hare 10.0)
+  look_back hand skin into the rubber 15.0 (hare 7.8)
+  ready hand skin into the rubber 14.5 (hare 8.4)

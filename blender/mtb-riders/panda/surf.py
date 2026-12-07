@@ -227,7 +227,8 @@ def head_metric(G, Wv, forkW, S):
 
 def body_tree(B, Wv):
     """BVH of the whole skinned body (Wv: every world vertex); the triangle order is B.tris'"""
-    return BVHTree.FromPolygons([Vector(v) for v in Wv], [tuple(int(x) for x in t) for t in B.tris])
+    if not hasattr(B, '_polys'): B._polys = [tuple(int(x) for x in t) for t in B.tris]
+    return BVHTree.FromPolygons(Wv.tolist(), B._polys)
 
 
 def _parity(tree, p):

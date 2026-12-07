@@ -105,8 +105,10 @@ for (const a of J.animations) {
   const T = Float32Array.from(A.times), tAcc = addAccessor(doc, T, 'SCALAR', 5126);
   const t1 = addAccessor(doc, Float32Array.from([A.times[0]]), 'SCALAR', 5126);
   for (const c of a.channels) {
-    const n = J.nodes[c.target.node].name; if (!n.startsWith('mixamorig:')) continue;
-    const vals = A.keys[n + '|' + c.target.path]; if (!vals) throw new Error('no keys for ' + n + ' ' + c.target.path + ' in ' + a.name);
+    const n = J.nodes[c.target.node].name;
+    const bikeCut = n === 'mtb_bike' && c.target.path === 'rotation' && A.bike_rot;   // refine.py's throw cut (trick_tabletop)
+    if (!n.startsWith('mixamorig:') && !bikeCut) continue;
+    const vals = bikeCut ? A.bike_rot : A.keys[n + '|' + c.target.path]; if (!vals) throw new Error('no keys for ' + n + ' ' + c.target.path + ' in ' + a.name);
     const nc = vals[0].length, same = vals.every((v) => v.every((x, k) => Math.abs(x - vals[0][k]) < 1e-6));
     const use = same ? [vals[0]] : vals, arr = new Float32Array(use.length * nc); use.forEach((v, k) => arr.set(v, k * nc));
     const s = a.samplers[c.sampler];
