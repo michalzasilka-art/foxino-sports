@@ -551,7 +551,7 @@ function tagsTick(on) {
 // ---------- ?fake=N: recorded bot runs ride by themselves (tests and the demo without phones) ----------
 const NAMES = ['ANNA', 'BEN', 'CLARA', 'DAVID', 'EMA', 'FILIP', 'GRETA', 'HUGO', 'IVY', 'JAKUB', 'KLARA', 'LEO', 'MIA', 'NOAH', 'OLIVIA', 'PETR', 'ROSA', 'SAM', 'TEREZA', 'VIKTOR'];
 async function startFake(n) {
-  let runs = [], seed = null; try { const j = await (await fetch('hpfake.json?v=2')).json(); runs = j.runs || []; seed = j.seed ?? null; } catch (err) { console.warn('hpfake.json', err); }
+  let runs = [], seed = null; try { const j = await (await fetch('hpfake.json?v=3')).json(); runs = j.runs || []; seed = j.seed ?? null; } catch (err) { console.warn('hpfake.json', err); }
   L.fake = { runs, t0: 0, list: [], seed };
   if (seed != null) { S.forceSeed = seed >>> 0; X.course(); buildStations(); gridShot(true); }   // (the test runs' own course: recorded on this seed)
   for (let i = 0; i < n; i++) { const r = newRider('fake' + i, NAMES[i % NAMES.length], HEADS[i % HEADS.length]); L.fake.list.push({ r, run: runs.length ? runs[i % runs.length] : null, k: 0.85 + ((i * 7919) % 100) / 300, i: 0 }); }

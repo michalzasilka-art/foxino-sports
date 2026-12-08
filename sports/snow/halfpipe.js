@@ -42,27 +42,64 @@ const RAIL_TRICKS = [['50-50', 0, 100, 'ride'], ['BOARDSLIDE', Math.PI / 2, 150,
 // the clips the new rider may not have (S2 folded some in): a stand-in that looks right
 const CLIPSUB = { takeoff: ['windup_flip', 1], air_tuck: ['grab_indy', 0.2], press: ['ride', 1], noseslide: ['boardslide', 1], shifty: ['ride', 1] };
 const clipOr = (has, name, sp = 1) => (!has || has[name] || !CLIPSUB[name]) ? [name, sp] : [CLIPSUB[name][0], sp * CLIPSUB[name][1]];
-// (2026-11-24, the user: "Add more tricks each one getting more insane based on your streak … show count up points for each trick going to total
-// score") 12 tricks, one step up the ladder for every right answer in a row (a perfect, quick answer jumps one more). [name, spins, flips, cork tilt, grab, points]
-const TRICKS = [
-  ['180 INDY', 0.5, 0, 0, 'indy', 100], ['360 MELON', 1, 0, 0, 'melon', 150], ['BACKFLIP', 0, 1, 0, 'indy', 200], ['540 TAIL GRAB', 1.5, 0, 0, 'tail', 250],
-  ['FRONTFLIP 360', 1, -1, 0, 'melon', 320], ['720 METHOD', 2, 0, 0, 'method', 380], ['CORK 540', 1.5, 0, 1, 'indy', 450], ['900 STALEFISH', 2.5, 0, 0, 'stale', 520],
-  ['DOUBLE BACKFLIP', 0, 2, 0, 'tail', 620], ['CORK 1080', 3, 0, 1, 'method', 750], ['DOUBLE CORK 1260', 3.5, 0, 2, 'stale', 900], ['TRIPLE CORK 1440!!', 4, 0, 3, 'method', 1200]];
 const OOPS = ['OOPS', 0, 0, 0, '', 20];
 // (N7–N8, night 27→28 Nov, Michal: "make more tricks and make them realistic ... we have 3 for 10 answers right streak then pick one of the 3")
 // TEN streak levels, each with THREE real snowboard tricks of the same difficulty; the game picks one of the three at random (never the same one
-// twice in a row). [name, spins (− = the other way: backside), flips (− = frontflip), cork tilt, grab, points]
-const TRICK_LV = [
-  [['INDY GRAB', 0, 0, 0, 'indy', 100], ['MELON GRAB', 0, 0, 0, 'melon', 100], ['TAIL GRAB', 0, 0, 0, 'tail', 100]],
-  [['FRONTSIDE 180 INDY', 0.5, 0, 0, 'indy', 140], ['BACKSIDE 180 MELON', -0.5, 0, 0, 'melon', 140], ['FRONTSIDE 180 METHOD', 0.5, 0, 0, 'method', 140]],
-  [['FRONTSIDE 360 INDY', 1, 0, 0, 'indy', 180], ['BACKSIDE 360 MELON', -1, 0, 0, 'melon', 180], ['FRONTSIDE 360 STALEFISH', 1, 0, 0, 'stale', 180]],
-  [['BACKFLIP INDY', 0, 1, 0, 'indy', 230], ['FRONTFLIP MELON', 0, -1, 0, 'melon', 230], ['BACKFLIP TAIL GRAB', 0, 1, 0, 'tail', 230]],
-  [['FRONTSIDE 540 TAIL GRAB', 1.5, 0, 0, 'tail', 280], ['BACKSIDE 540 MELON', -1.5, 0, 0, 'melon', 280], ['FRONTSIDE 540 METHOD', 1.5, 0, 0, 'method', 280]],
-  [['FRONTSIDE 720 METHOD', 2, 0, 0, 'method', 340], ['BACKSIDE 720 INDY', -2, 0, 0, 'indy', 340], ['FRONTSIDE 720 STALEFISH', 2, 0, 0, 'stale', 340]],
-  [['CORK 540 INDY', 1.5, 0, 1, 'indy', 400], ['BACKSIDE RODEO 540', -1.5, 0.5, 0, 'melon', 400], ['CORK 720 TAIL GRAB', 2, 0, 1, 'tail', 400]],
-  [['FRONTSIDE 900 STALEFISH', 2.5, 0, 0, 'stale', 480], ['BACKSIDE 900 MELON', -2.5, 0, 0, 'melon', 480], ['DOUBLE BACKFLIP', 0, 2, 0, 'tail', 480]],
-  [['CORK 1080 METHOD', 3, 0, 1, 'method', 580], ['BACKSIDE 1080 INDY', -3, 0, 0, 'indy', 580], ['DOUBLE CORK 900 MELON', 2.5, 0, 2, 'melon', 580]],
-  [['DOUBLE CORK 1260', 3.5, 0, 2, 'stale', 720], ['DOUBLE CORK 1440', 4, 0, 2, 'tail', 800], ['TRIPLE CORK 1440!!', 4, 0, 3, 'method', 900]]];
+// twice in a row). [name, spins (− = the other way: backside), flips (− = frontflip), cork (off-axis flips), grab, points]
+// (2026-12-08, Michal: "make the tricks realistic no 1440 spin make new tricks") one ladder PER FEATURE, sized to its air, the way real riders do it:
+// a small kicker tops out at a 540, a big kicker / table top at a cork 720, the halfpipe at a 900, only the BIG AIR goes to a 1080 (no 1260/1440, no
+// triple corks). New grabs: mute, nose, japan, crail (their own clips from the v5 rider; an older rider borrows the nearest grab, GRAB_SUB).
+// A rodeo / misty is a full off-axis flip with the spin (it used to be half a flip: he landed upside down). A half-turn spin (180, 540, 900) lands
+// switch and pivots back round ("revert", see the landing), it no longer snaps round in one frame.
+const lv = (L) => L.map((row, i) => row.map(([n, sp = 0, fl = 0, ck = 0, g = 'indy']) => [n, sp, fl, ck, g, 100 + 60 * i]));
+const KICK_S = lv([   // small kickers, drops and pillows (air ≤ 1.2 s): grabs, 180s, 360s, a backflip, a 540 at the top
+  [['INDY GRAB'], ['MUTE GRAB', 0, 0, 0, 'mute'], ['MELON GRAB', 0, 0, 0, 'melon']],
+  [['NOSE GRAB', 0, 0, 0, 'nose'], ['TAIL GRAB', 0, 0, 0, 'tail'], ['STALEFISH', 0, 0, 0, 'stale']],
+  [['FRONTSIDE 180 INDY', 0.5], ['BACKSIDE 180 MELON', -0.5, 0, 0, 'melon'], ['FRONTSIDE 180 NOSE GRAB', 0.5, 0, 0, 'nose']],
+  [['JAPAN AIR', 0, 0, 0, 'japan'], ['METHOD AIR', 0, 0, 0, 'method'], ['CRAIL GRAB', 0, 0, 0, 'crail']],
+  [['FRONTSIDE 360 INDY', 1], ['BACKSIDE 360 MELON', -1, 0, 0, 'melon'], ['FRONTSIDE 360 MUTE', 1, 0, 0, 'mute']],
+  [['BACKSIDE 360 JAPAN', -1, 0, 0, 'japan'], ['FRONTSIDE 360 TAIL GRAB', 1, 0, 0, 'tail'], ['BACKSIDE 360 NOSE GRAB', -1, 0, 0, 'nose']],
+  [['BACKFLIP INDY', 0, 1], ['FRONTFLIP MUTE', 0, -1, 0, 'mute'], ['BACKFLIP MELON', 0, 1, 0, 'melon']],
+  [['FRONTSIDE 540 INDY', 1.5], ['BACKSIDE 540 MELON', -1.5, 0, 0, 'melon'], ['FRONTSIDE 540 TAIL GRAB', 1.5, 0, 0, 'tail']],
+  [['BACKFLIP JAPAN', 0, 1, 0, 'japan'], ['BACKSIDE 540 STALEFISH', -1.5, 0, 0, 'stale'], ['FRONTSIDE 540 MUTE', 1.5, 0, 0, 'mute']],
+  [['BACKSIDE 540 JAPAN', -1.5, 0, 0, 'japan'], ['FRONTSIDE 540 CRAIL', 1.5, 0, 0, 'crail'], ['BACKFLIP METHOD', 0, 1, 0, 'method']]]);   // (no rodeo here: a spin AND a flip in ~0.5 s of air is not believable)
+const KICK_M = lv([   // the bigger kickers: table top, gap jump, wind lips, rock drops (air > 1.2 s): up to a cork 720 / rodeo 720
+  [['METHOD AIR', 0, 0, 0, 'method'], ['MUTE GRAB', 0, 0, 0, 'mute'], ['STALEFISH', 0, 0, 0, 'stale']],
+  [['NOSE GRAB', 0, 0, 0, 'nose'], ['JAPAN AIR', 0, 0, 0, 'japan'], ['TAIL GRAB', 0, 0, 0, 'tail']],
+  [['FRONTSIDE 360 INDY', 1], ['BACKSIDE 360 MELON', -1, 0, 0, 'melon'], ['FRONTSIDE 360 NOSE GRAB', 1, 0, 0, 'nose']],
+  [['BACKFLIP INDY', 0, 1], ['FRONTFLIP MUTE', 0, -1, 0, 'mute'], ['BACKSIDE 360 CRAIL', -1, 0, 0, 'crail']],
+  [['FRONTSIDE 540 INDY', 1.5], ['BACKSIDE 540 MELON', -1.5, 0, 0, 'melon'], ['FRONTSIDE 540 JAPAN', 1.5, 0, 0, 'japan']],
+  [['BACKFLIP JAPAN', 0, 1, 0, 'japan'], ['BACKSIDE RODEO 540', -1.5, 1, 0, 'melon'], ['FRONTSIDE MISTY 540', 1.5, -1, 0, 'indy']],
+  [['FRONTSIDE 720 INDY', 2], ['BACKSIDE 720 MELON', -2, 0, 0, 'melon'], ['FRONTSIDE 720 MUTE', 2, 0, 0, 'mute']],
+  [['CORK 540 INDY', 1.5, 0, 1], ['BACKSIDE 720 STALEFISH', -2, 0, 0, 'stale'], ['FRONTSIDE 720 TAIL GRAB', 2, 0, 0, 'tail']],
+  [['CORK 720 MUTE', 2, 0, 1, 'mute'], ['BACKSIDE CORK 720 MELON', -2, 0, 1, 'melon'], ['BACKFLIP CRAIL', 0, 1, 0, 'crail']],
+  [['CORK 720 JAPAN', 2, 0, 1, 'japan'], ['BACKSIDE RODEO 720', -2, 1, 0, 'melon'], ['FRONTSIDE 720 CRAIL', 2, 0, 0, 'crail']]]);
+const BIG_LV = lv([   // the BIG AIR (8.5 m up, 3.6 s): one trick over the whole flight, up to a double cork 1080; question 2 = the landing
+  [['METHOD AIR', 0, 0, 0, 'method'], ['STALEFISH', 0, 0, 0, 'stale'], ['JAPAN AIR', 0, 0, 0, 'japan']],
+  [['FRONTSIDE 360 INDY', 1], ['BACKSIDE 360 MELON', -1, 0, 0, 'melon'], ['FRONTSIDE 360 MUTE', 1, 0, 0, 'mute']],
+  [['BACKFLIP INDY', 0, 1], ['FRONTFLIP MUTE', 0, -1, 0, 'mute'], ['BACKFLIP NOSE GRAB', 0, 1, 0, 'nose']],
+  [['FRONTSIDE 540 JAPAN', 1.5, 0, 0, 'japan'], ['BACKSIDE 540 MELON', -1.5, 0, 0, 'melon'], ['FRONTSIDE 540 TAIL GRAB', 1.5, 0, 0, 'tail']],
+  [['FRONTSIDE 720 INDY', 2], ['BACKSIDE 720 MELON', -2, 0, 0, 'melon'], ['FRONTSIDE 720 MUTE', 2, 0, 0, 'mute']],
+  [['BACKSIDE RODEO 540', -1.5, 1, 0, 'melon'], ['CORK 720 TAIL GRAB', 2, 0, 1, 'tail'], ['FRONTSIDE MISTY 540', 1.5, -1, 0, 'indy']],
+  [['FRONTSIDE 900 INDY', 2.5], ['BACKSIDE 900 MELON', -2.5, 0, 0, 'melon'], ['CORK 900 MUTE', 2.5, 0, 1, 'mute']],
+  [['BACKSIDE RODEO 900', -2.5, 1, 0, 'melon'], ['CORK 900 JAPAN', 2.5, 0, 1, 'japan'], ['FRONTSIDE 900 NOSE GRAB', 2.5, 0, 0, 'nose']],
+  [['FRONTSIDE 1080 INDY', 3], ['BACKSIDE 1080 MELON', -3, 0, 0, 'melon'], ['CORK 1080 MUTE', 3, 0, 1, 'mute']],
+  [['DOUBLE CORK 1080', 3, 0, 2, 'tail'], ['BACKSIDE DOUBLE CORK 1080', -3, 0, 2, 'melon'], ['DOUBLE BACKFLIP', 0, 2, 0, 'indy']]]);
+// the HALFPIPE: every air already turns him 180° (up the wall, down again: the game's own turn), so the extra spin is in whole turns and the name
+// counts the 180 in, like the judges do: +1 turn = a 540, +2 = a 900. '%' = FRONTSIDE or BACKSIDE, from the wall he is on (the spin goes the way
+// that wall turns him). Inverts: McTwist (an inverted 540), Crippler, Michalchuk; corks at the top. No 1080+ in this pipe.
+const PIPE_LV = lv([
+  [['% AIR'], ['MUTE AIR', 0, 0, 0, 'mute'], ['METHOD AIR', 0, 0, 0, 'method']],
+  [['STALEFISH AIR', 0, 0, 0, 'stale'], ['NOSE GRAB AIR', 0, 0, 0, 'nose'], ['JAPAN AIR', 0, 0, 0, 'japan']],
+  [['% 540 INDY', 1], ['% 540 MELON', 1, 0, 0, 'melon'], ['% 540 MUTE', 1, 0, 0, 'mute']],
+  [['% 540 TAIL GRAB', 1, 0, 0, 'tail'], ['% 540 STALEFISH', 1, 0, 0, 'stale'], ['% 540 NOSE GRAB', 1, 0, 0, 'nose']],
+  [['MICHALCHUK', 0, 1, 0, 'melon'], ['CRIPPLER', 0, -1, 0, 'indy'], ['% 540 CRAIL', 1, 0, 0, 'crail']],
+  [['McTWIST', 1, -1, 0, 'mute'], ['% 540 JAPAN', 1, 0, 0, 'japan'], ['MICHALCHUK JAPAN', 0, 1, 0, 'japan']],
+  [['% 900 INDY', 2], ['% 900 MELON', 2, 0, 0, 'melon'], ['% 900 MUTE', 2, 0, 0, 'mute']],
+  [['% 900 TAIL GRAB', 2, 0, 0, 'tail'], ['% 900 STALEFISH', 2, 0, 0, 'stale'], ['McTWIST JAPAN', 1, -1, 0, 'japan']],
+  [['% CORK 540 INDY', 1, 0, 1], ['% CORK 540 MUTE', 1, 0, 1, 'mute'], ['% CORK 540 METHOD', 1, 0, 1, 'method']],
+  [['% CORK 900 MELON', 2, 0, 1, 'melon'], ['% CORK 900 JAPAN', 2, 0, 1, 'japan'], ['% 900 CRAIL', 2, 0, 0, 'crail']]]);
+const ladderOf = (F) => F === 'pipe' ? PIPE_LV : F && F.k === 'big' ? BIG_LV : F && F.T > 1.2 ? KICK_M : KICK_S;
 // the rails the same way: ten levels of three real jibs [name, the board's turn on the rail, points, clip, 270 on, 270 out]
 const RAIL_LV = [
   [['50-50', 0, 100, 'ride'], ['BOARDSLIDE', Math.PI / 2, 100, 'boardslide'], ['SHIFTY 50-50', 0, 100, 'ride', 'shifty']],
@@ -71,10 +108,11 @@ const RAIL_LV = [
   [['FRONTSIDE BOARDSLIDE', Math.PI / 2, 230, 'boardslide'], ['SWITCH NOSE PRESS', Math.PI, 230, 'press'], ['SHIFTY NOSESLIDE', Math.PI / 2, 230, 'noseslide', 'shifty']],
   [['270 ON BOARDSLIDE', Math.PI / 2, 280, 'boardslide', '270'], ['270 ON LIPSLIDE', -Math.PI / 2, 280, 'boardslide', '270'], ['270 ON NOSESLIDE', Math.PI / 2, 280, 'noseslide', '270']],
   [['BOARDSLIDE 270 OUT', Math.PI / 2, 340, 'boardslide', '', '270'], ['LIPSLIDE 270 OUT', -Math.PI / 2, 340, 'boardslide', '', '270'], ['TAILSLIDE 270 OUT', -Math.PI / 2, 340, 'noseslide', '', '270']],
-  [['270 ON NOSESLIDE 270 OUT', Math.PI / 2, 400, 'noseslide', '270', '270'], ['270 ON BOARDSLIDE 270 OUT', Math.PI / 2, 400, 'boardslide', '270', '270'], ['270 ON TAILSLIDE 270 OUT', -Math.PI / 2, 400, 'noseslide', '270', '270']],
-  [['SWITCH BACK LIPSLIDE 270 OUT', -Math.PI / 2, 480, 'boardslide', '', '270'], ['270 ON PRESS 270 OUT', 0, 480, 'press', '270', '270'], ['270 ON SHIFTY BOARDSLIDE', Math.PI / 2, 480, 'boardslide', '270']],
-  [['270 ON LIPSLIDE 270 OUT', -Math.PI / 2, 580, 'boardslide', '270', '270'], ['270 ON NOSE PRESS 270 OUT', 0, 580, 'press', '270', '270'], ['270 ON TAILSLIDE 270 OUT', -Math.PI / 2, 580, 'noseslide', '270', '270']],
-  [['SWITCH 270 ON BOARDSLIDE 270 OUT', Math.PI / 2, 720, 'boardslide', '270', '270'], ['270 ON NOSESLIDE PRETZEL 270', Math.PI / 2, 800, 'noseslide', '270', '270'], ['270 ON PRESS PRETZEL 270!!', 0, 900, 'press', '270', '270']]];
+  // (2026-12-08) a 270 on and a 270 back out the other way is a PRETZEL; a 270 on can't end in a press along the rail (those rows were swapped)
+  [['270 ON NOSESLIDE PRETZEL 270', Math.PI / 2, 400, 'noseslide', '270', '270'], ['270 ON BOARDSLIDE PRETZEL 270', Math.PI / 2, 400, 'boardslide', '270', '270'], ['270 ON TAILSLIDE PRETZEL 270', -Math.PI / 2, 400, 'noseslide', '270', '270']],
+  [['BACK LIPSLIDE 270 OUT', -Math.PI / 2, 480, 'boardslide', '', '270'], ['NOSESLIDE 270 OUT', Math.PI / 2, 480, 'noseslide', '', '270'], ['SHIFTY BOARDSLIDE 270 OUT', Math.PI / 2, 480, 'boardslide', 'shifty', '270']],
+  [['270 ON LIPSLIDE PRETZEL 270', -Math.PI / 2, 580, 'boardslide', '270', '270'], ['SHIFTY TAILSLIDE 270 OUT', -Math.PI / 2, 580, 'noseslide', 'shifty', '270'], ['270 ON NOSESLIDE PRETZEL 270', Math.PI / 2, 580, 'noseslide', '270', '270']],
+  [['270 ON BOARDSLIDE PRETZEL 270', Math.PI / 2, 720, 'boardslide', '270', '270'], ['270 ON TAILSLIDE PRETZEL 270', -Math.PI / 2, 800, 'noseslide', '270', '270'], ['270 ON LIPSLIDE PRETZEL 270!!', -Math.PI / 2, 900, 'boardslide', '270', '270']]];
 const LV_LAST = {};
 function pickLv(T, lv, key) { const L = T[Math.max(0, Math.min(T.length - 1, lv))]; let i = Math.floor(Math.random() * L.length); if (L.length > 1 && LV_LAST[key] === L[i][0]) i = (i + 1 + Math.floor(Math.random() * (L.length - 1))) % L.length; LV_LAST[key] = L[i][0]; return L[i]; }   // (N8: one of the three, never the same twice in a row)
 const S = { a: null, ghost: null, L: 190, SL: Math.tan(17 * Math.PI / 180), R: 5.6, FLAT: 4.6, WALLV: 0.4, s: 0, d: 0, side: 1, phase: 'menu', u: 0, air: 0, airT: 1.15, airH: 3.2, trick: null, spin: 0, flip: 0, pts: 0, hit: 0, v: 8, wob: 0, landT: 0, shotT: 0, asking: false, airTr: [], fbuf: [] };
@@ -929,7 +967,8 @@ function applyLook(E) {
 export const _S = S; export const _IG = IG; export const _dbg = () => ({ QC, SIGN }); export const _fx = { trickCard: (...a) => trickCard(...a), scoreFly: (...a) => scoreFly(...a) };   /* (tests: the pop-up gallery) */
 // (2026-11-25) the Snowboard Foxino with his own clips: ?nb=1 while it is tested (the old rider stays the default until then)
 const QALL = (() => { let q = location.search; try { if (window.parent !== window) q += '&' + window.parent.location.search.slice(1); } catch (e) {} return q; })();   // (the switch also works on the Sports lobby's address: /sports/?nb=2)
-const NB = !/[?&]nb=0/.test(QALL), RIDER_URL = /[?&]nb=1/.test(QALL) ? 'models/foxino-snowboard.glb?v=1' : 'models/foxino-snowrider.glb?v=4';   /* (F5: v3 = with his face; S2: v4 = the new tricks: press, noseslide, shifty, reworked grabs and wind-ups) */   /* (2026-11-25 night: the snowrider (v2 clips) is the default rider; ?nb=0 = the old rider, ?nb=1 = the first Snowboard Foxino) */   /* (2026-11-25: ?nb=2 = the snowrider: the whole Foxino on his board in a purple jacket and black ski pants (Tripo + Claudee RCC, 19 clips), behind a switch until it is approved) */   /* (2026-11-25 02:00: the old rider is the default again for the school test: the new Snowboard Foxino read dark and hunched at phone size; ?nb=1 = the new one) */
+const NB = !/[?&]nb=0/.test(QALL), RIDER_URL = /[?&]nb=1/.test(QALL) ? 'models/foxino-snowboard.glb?v=1' : 'models/foxino-snowrider.glb?v=5';   /* (F5: v3 = with his face; S2: v4 = the new tricks: press, noseslide, shifty, reworked grabs and wind-ups; 2026-12-08: v5 = four new grabs: mute, nose, japan, crail) */   /* (2026-11-25 night: the snowrider (v2 clips) is the default rider; ?nb=0 = the old rider, ?nb=1 = the first Snowboard Foxino) */   /* (2026-11-25: ?nb=2 = the snowrider: the whole Foxino on his board in a purple jacket and black ski pants (Tripo + Claudee RCC, 19 clips), behind a switch until it is approved) */   /* (2026-11-25 02:00: the old rider is the default again for the school test: the new Snowboard Foxino read dark and hunched at phone size; ?nb=1 = the new one) */
+if (/[?&]bot=/.test(QALL)) window.HPS = S;   /* (tests: a bot run can read the rider's state) */
 // (2026-12-07, Michal: "make multiplayer for every game ... snowboard: they will go behind each other") CLASS GAMES: ?cls=1 = a student's phone in
 // /sports/mtbclass/: the run as alone, started by the teacher's START, and it streams where it is on the course (by the metre, not by the clock: the
 // question pauses don't matter) to the whiteboard. ?cast=1 = the teacher's whiteboard: hpcast.js draws the whole class as one line on this course.
@@ -957,17 +996,22 @@ if (CLS) addEventListener('message', (e) => { if (e.source !== window.parent) re
 // A missed word = he still goes for the trick he was about to do, but late: still turning as he lands, so he crashes. The air runs at TSLOW
 // while a trick is on, so the build-up reads.
 const TW = { wind: 0.28, spot: 0.84 }, TSLOW = 0.72, GRAB = { stale: 'stalefish' };
+// (2026-12-08) the new grabs (mute, nose, japan, crail) have their own clips in the v5 rider; a rider without one borrows the nearest grab
+const GRAB_SUB = { mute: 'indy', nose: 'melon', japan: 'method', crail: 'indy' };
+const grabClip = (g) => { g = g || 'indy'; const c = 'grab_' + (GRAB[g] || g), h = S.a && S.a.has; return h && !h[c] && GRAB_SUB[g] ? 'grab_' + (GRAB[GRAB_SUB[g]] || GRAB_SUB[g]) : c; };
 // (the trick starts when the word is answered: the less air is left, the slower the air runs, so every trick takes about the same time)
 const slowFor = (len) => Math.max(0.3, Math.min(TSLOW, len / 0.5 * TSLOW));
 function trickAt(T, w, fail) {
   w = Math.max(0, Math.min(1, w));
-  const k = fail ? Math.pow(Math.max(0, (w - TW.wind) / (1 - TW.wind)), 1.5) : w < TW.wind ? 0.04 * smoothStep(w / TW.wind) : 0.04 + 0.96 * ss5((w - TW.wind) / (TW.spot - TW.wind + 0.06));   // (S2: the turn eases in and out, quicker in the middle, like a real rider's)
+  const k = fail ? Math.pow(Math.max(0, (w - TW.wind) / (1 - TW.wind)), 1.5) : w < TW.wind ? 0.04 * smoothStep(w / TW.wind) : 0.04 + 0.96 * ((x) => 0.4 * x + 0.6 * ss5(x))(Math.max(0, Math.min(1, (w - TW.wind) / (TW.spot - TW.wind + 0.06))));   // (S2: the turn eases in and out, quicker in the middle, like a real rider's; 2026-12-08: steadier, 40 % linear: the peak was ~1.9× the mean, up to 1,500°/s in the pipe)
   const seg = w < TW.wind ? 'wind' : fail || w < TW.spot ? 'grab' : 'spot';
-  const grab = 'grab_' + (GRAB[T[4]] || T[4] || 'indy'), clip = seg === 'wind' ? (T[1] ? 'windup_spin' : 'windup_flip') : seg === 'grab' || S.noSpot ? grab : 'spot_land';   // (S2: a rider whose grabs end by spotting the landing keeps the grab clip to the end)
+  const grab = grabClip(T[4]), clip = seg === 'wind' ? (T[1] ? 'windup_spin' : 'windup_flip') : seg === 'grab' || S.noSpot ? grab : 'spot_land';   // (S2: a rider whose grabs end by spotting the landing keeps the grab clip to the end)
   const frac = seg === 'wind' ? TW.wind : seg === 'grab' ? (fail || S.noSpot ? 1 - TW.wind : TW.spot - TW.wind) : S.noSpot ? 1 - TW.wind : 1 - TW.spot;
   return { k, clip, frac };
 }
-const failTrick = (c0) => Object.assign(pickLv(TRICK_LV, c0, 'fail').slice(), { fail: true });
+// (2026-12-08) a pipe trick: '%' = the wall's side, the extra spin the way that wall turns him (S.side at the air: the pHead turn is -S.side)
+const sideTrick = (T) => { if (!T || !/%/.test(T[0]) && !T[1]) return T; const nat = -S.side || 1, fs = nat * FRONT > 0; const U = T.slice(); U[0] = T[0].replace('%', fs ? 'FRONTSIDE' : 'BACKSIDE'); U[1] = Math.abs(T[1]) * nat; return U; };
+const failTrick = (c0, F) => { const T = pickLv(ladderOf(F), c0, 'fail'); return Object.assign((F === 'pipe' ? sideTrick(T) : T).slice(), { fail: true }); };
 // the clip for where he is: on the walls he carves, at the lips he pumps, in the air a tuck or the trick's grab, then the landing
 function clipFor(st) {
   if (st.ph === 'menu' || st.ph === 'drop') return ['stance_idle', 1];
@@ -977,7 +1021,7 @@ function clipFor(st) {
   if (st.ph === 'air' && st.tc && st.has && st.has[st.tc[0]]) return st.tc;
   if (st.ph === 'air' && st.tc && st.has && /^(spot_land|air_tuck)$/.test(st.tc[0])) return st.lastGrab && st.has[st.lastGrab] ? [st.lastGrab, 0.5] : clipOr(st.has, 'air_tuck');
   if (st.ph === 'air' && st.has && st.has.windup_spin) return st.air < 0.3 ? clipOr(st.has, 'takeoff') : clipOr(st.has, 'air_tuck');
-  if (st.ph === 'air') { if (st.gk && st.gkk > 0.02) return ['grab_' + st.gk, st.gs || 1]; return st.air < 0.32 && !st.tr ? ['takeoff', 1.3] : ['air_tuck', 1]; }
+  if (st.ph === 'air') { if (st.gk && st.gkk > 0.02) return [grabClip(st.gk), st.gs || 1]; return st.air < 0.32 && !st.tr ? ['takeoff', 1.3] : ['air_tuck', 1]; }
   if (st.landT > 0) return [st.oops && (!st.has || st.has.land_wobble) ? 'land_wobble' : 'land', st.oops ? 1.2 : 1.4];
   if (st.pump) return ['pump', st.pump];   // (S1: compress into the transition, extend up the wall to the lip)
   return [st.roll > 0.2 ? 'carve_left' : st.roll < -0.2 ? 'carve_right' : 'ride', 1];
@@ -1465,7 +1509,7 @@ export default {
   reset(E) { if (S.pod) S.pod.hide(); if (QC.g) qcBurst(E, true); SIGN.on = false; if (SIGN.m) SIGN.m.visible = false; Object.assign(S, { pend: null, nextTrick: null, airN: 0, pN: 0, s: 1, d: 0, side: 1, phase: 'menu', u: 0, air: 0, trick: null, airTr: [], bOops: false, spin: 0, flip: 0, cork: 0, pts: 0, shown: null, due: 0, hit: 0, v: 4, wob: 0, landT: 0, shotT: 0, asking: false, k1: 0, r1: 0, p1: 0, b1: 0, done: {}, kick: null, rail: null, fall: 0, fr: 0, railFall: false, rt: null, railWob: false, railYaw: 0, railClip: "", head: 0, fbuf: [], fAt: 0, fTrickK: '', gOn: false, fin: false, pr: null, pHead: null, pRoll: 0, pRoll0: null, igMiss: false }); E.snapCam(); },
   menu() { S.phase = 'menu'; },
   // (2026-12-07) the teacher's whiteboard (?cast=1): hpcast.js draws the class's line, the cameras and the standings
-  async cast(E) { const m = await import('./hpcast.js?v=1'), self = this; S.castM = m.default; if (S.a) S.a.g.visible = false;
+  async cast(E) { const m = await import('./hpcast.js?v=2'), self = this; S.castM = m.default; if (S.a) S.a.g.visible = false;
     await S.castM.start(E, { THREE: E.THREE, S, FEAT, KICKS, RAILS, BIG, get PIPE_A() { return PIPE_A; }, get PIPE_B() { return PIPE_B; }, get STOP_Z() { return STOP_Z; }, X, V, gY, pipeY, W, DECK, SLA, AIRS, RIDER_URL, inGap, gapHW, course: () => self.course(E), podium: makePodiumHP, tick: (rdt) => { bannerFade(E, rdt); lookTick(E); viewLod(E); } }); },
   // (2026-12-03, Michal through the Prompt Queue) the 3D podium scene (podium-halfpipe.js), through the engine's hook: after the run, before the
   // result goes on to the lobby or the end screen. With a friend: the higher score on the 1st step, the other on the 2nd. Alone the medal picks
@@ -1527,7 +1571,7 @@ export default {
     // (2026-11-26 night, the user: "when youre waiting for answer it is like doing stuff slow mo") while a question is up he keeps riding in slow
     // motion toward the moment it is for (the lip, the end of the rail), timed so he gets there as the clock runs out; an answer = full speed
     const slowTo = (tKey) => Math.max(0.08, Math.min(0.6, tKey / LIMIT));
-    const ladder = (r) => pickLv(TRICK_LV, E.combo - 1 + (r.grade === 'perfect' ? 1 : 0), 'air');   // (N7–N8: the streak's level, one of its three tricks at random)
+    const ladder = (r, F) => { const T = pickLv(ladderOf(F), E.combo - 1 + (r.grade === 'perfect' ? 1 : 0), 'air'); return F === 'pipe' ? sideTrick(T) : T; };   // (N7–N8: the streak's level, one of its three tricks at random; 2026-12-08: from the feature's own ladder)
     // the points (2026-11-30, Michal: "one clean, simple rule ... a bigger streak gives more points, answering faster a smaller bonus; show only the
     // total"): a right answer = 100, +50 for every right answer in a row before it (up to +450), + up to 40 for a quick answer; a wrong one = 0.
     // Nothing but the total is shown: no multiplier, no "+points", no chips.
@@ -1545,9 +1589,9 @@ export default {
         const left = S.phase === 'kair' ? (1 - S.air / S.airT) * S.airT : 0.3, toWall = igJ && S.gap ? Math.max(0.1, (S.gap.exit - 1.3 - S.s) / Math.max(3, S.v)) : 9;
         const c0 = E.combo; S.asking = true; const r = await ask(F.name, slowTo(Math.min(left * 0.45, toWall * 0.5)), igJ ? over(F.s + F.len + 0.5, 3.0) : S.a.g.position.clone().add(new E.THREE.Vector3(0, 2.2, 6))); S.asking = false; S.hit++; let due = 0;
         const inAir = S.phase === 'kair' && S.kick === F, f = inAir ? S.air / S.airT : 1;
-        if (r.ok) { const T = ladder(r), sc = score(r, T[5]); if (inAir) S.airTr.push({ T, f0: f + 0.02, f1: 0.95 }); due = sc.pts; trickCard(T[0], 0, false, ''); }
+        if (r.ok) { const T = ladder(r, F), sc = score(r, T[5]); if (inAir) S.airTr.push({ T, f0: f + 0.02, f1: 0.95 }); due = sc.pts; trickCard(T[0], 0, false, ''); }
         else if (igJ) { S.igMiss = true; E.combo = 0; trickCard(r.timeout ? 'TOO SLOW!' : 'OUCH!', 0, true); }
-        else { if (inAir) { if (S.a.isClip) S.airTr.push({ T: failTrick(c0), f0: f + 0.02, f1: 0.995, fail: true }); S.bOops = true; } trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
+        else { if (inAir) { if (S.a.isClip) S.airTr.push({ T: failTrick(c0, F), f0: f + 0.02, f1: 0.995, fail: true }); S.bOops = true; } trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
         react(r); await E.until(() => S.phase !== 'kair'); if (due) free(due);
       } else if (F.k === 'rail') {   // a rail or box: the question on it (sliding on in slow motion); a right word = a slide; a miss = a wobble, then off and down at the end
         // (S2: the question on the approach, in slow motion up to the hop, so the trick (its 270 or shifty on) is known before he gets on)
@@ -1562,7 +1606,7 @@ export default {
           await E.until(() => S.phase === 'air' && S.pN > i);   /* (2026-12-02: the question once he is in the air, not on the wall) */
           const tKey = S.phase === 'air' ? (1 - S.air / S.airT) * S.airT * 0.45 : 0.3;
           const c0 = E.combo; S.asking = true; const r = await ask(`HALFPIPE AIR ${i + 1}`, slowTo(tKey), null, 0, () => pipeQ());   /* (no camera lean in the U-ramp: it would push him down behind the answer buttons) */ S.asking = false; S.hit++;
-          const T = r.ok ? ladder(r) : S.a.isClip ? failTrick(c0) : OOPS;
+          const T = r.ok ? ladder(r, 'pipe') : S.a.isClip ? failTrick(c0, 'pipe') : OOPS;
           if (r.ok) { const sc = score(r, T[5]); S.due = sc.pts; trickCard(T[0], 0, false, ''); } else { S.due = 0; trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
           if (S.phase === 'air' && S.pN === i + 1) { S.trick = T; S.tw0 = Math.min(0.8, S.air / S.airT); S.spin = 0; S.flip = 0; }   /* (landed already: no trick carried to the next air) */
           react(r);
@@ -1573,14 +1617,16 @@ export default {
         await E.until(() => S.phase === 'bair' || (S.phase === 'line' && S.s > BIG.s + BIG.len + 3)); let due = 0, failed = false;   /* (2026-12-02: question 1 right after the take-off) */
         { const c0 = E.combo; S.asking = true; const left = S.phase === 'bair' ? (1 - S.air / S.airT) * S.airT : 0.3; const r = await ask(`${BIG.name || 'BIG AIR'} 1`, slowTo(left * 0.28), S.a.g.position.clone().add(new E.THREE.Vector3(0, 2.5, 7))); S.asking = false; S.hit++;
           const inAir = S.phase === 'bair', f = inAir ? S.air / S.airT : 1;
-          if (r.ok) { const T = ladder(r), sc = score(r, T[5]); if (inAir) S.airTr.push({ T, f0: f + 0.02, f1: Math.max(f + 0.12, 0.46) }); due += sc.pts; trickCard(T[0], 0, false, ''); }
-          else { failed = true; if (inAir) { if (S.a.isClip) S.airTr.push({ T: failTrick(c0), f0: f + 0.02, f1: 0.995, fail: true }); S.bOops = true; } trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
+          if (r.ok) { const T = ladder(r, F), sc = score(r, T[5]); if (inAir) S.airTr.push({ T, f0: f + 0.02, f1: 0.95 }); due += sc.pts; trickCard(T[0], 0, false, ''); }   /* (2026-12-08: ONE trick over the whole flight, like a real big air; it used to be two spins in one air) */
+          else { failed = true; if (inAir) { if (S.a.isClip) S.airTr.push({ T: failTrick(c0, F), f0: f + 0.02, f1: 0.995, fail: true }); S.bOops = true; } trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
           react(r); }
         await E.until(() => S.phase !== 'line' || S.s > BIG.s + BIG.len + 1);
         if (!failed) { await E.until(() => S.phase !== 'bair' || S.air / S.airT >= 0.52);
           if (S.phase === 'bair') { const c0 = E.combo; S.asking = true; const r = await ask(`${BIG.name || 'BIG AIR'} 2`, slowTo((0.93 - S.air / S.airT) * S.airT * 0.6), S.a.g.position.clone().add(new E.THREE.Vector3(0, 2.5, 7))); S.asking = false; S.hit++; const f = S.air / S.airT;
-            if (r.ok) { const T = ladder(r), sc = score(r, T[5]); S.airTr.push({ T, f0: f + 0.02, f1: 0.95 }); due += sc.pts; trickCard(T[0], 0, false, ''); }
-            else { if (S.a.isClip) S.airTr.push({ T: failTrick(c0), f0: f + 0.02, f1: 0.995, fail: true }); S.bOops = true; trickCard(r.timeout ? 'TOO SLOW!' : 'WIPEOUT!', 0, true); }
+            // (2026-12-08) question 2 = the landing: right = he spots it and STOMPS it; wrong = the spin slows (the same point of the trick now, but only ~70 %
+            // of it done at touch-down): he lands under-rotated and crashes, no second spin glued on
+            if (r.ok) { const sc = score(r, 0); due += sc.pts; trickCard('STOMPED IT!', 0, false, ''); }
+            else { const tr = S.airTr[S.airTr.length - 1]; if (tr && !tr.fail) { const w = (f - tr.f0) / Math.max(0.05, tr.f1 - tr.f0); if (w < 0.66) { const D = (1 - f) / (0.7 - w); tr.f0 = f - w * D; tr.f1 = tr.f0 + D; } } S.bOops = true; trickCard(r.timeout ? 'TOO SLOW!' : tr && (tr.T[1] || tr.T[2] || tr.T[3]) ? 'UNDER-ROTATED!' : 'WIPEOUT!', 0, true); }
             react(r); } }
         else S.hit++;   /* (a crash on question 1: no second trick in that air) */
         await E.until(() => S.phase !== 'bair'); if (due) free(due);   /* (R2: no waiting for the count-ups here: a section can follow the big air) */
@@ -1649,14 +1695,14 @@ export default {
       if (S.phase === 'rail') {
         const R = S.rail || RAIL, top = R.look === 'box' ? 0.02 : 0.07;
         const RT = S.rt, tg = RT ? RT.T[1] : 0, sg = Math.sign(tg) || 1, zin = RT && RT.z0 != null ? RT.z0 : R.a - 1.4, fin = Math.max(0, Math.min(1, (z - zin) / 2.4)), fout = Math.max(0, Math.min(1, (z - (R.b - 1)) / 3));
-        { const y0 = RT && RT.T[4] === '270' ? tg - sg * 1.5 * Math.PI : 0, y1 = RT && RT.T[5] === '270' ? tg + sg * 1.5 * Math.PI : Math.abs(tg) > 2 ? tg + Math.PI : 0;   // (S2: the trick's turn on the hop, its turn off)
-          S.railYaw = fout > 0 ? tg + (y1 - tg) * ss5(fout) : y0 + (tg - y0) * ss5(fin); S.railClip = !RT ? 'ride' : RT.T[4] === 'shifty' && fin < 0.85 ? 'shifty' : RT.T[3];
+        { const base = RT && RT.T[4] === '270' ? -2 * Math.PI * sg : 0, tgE = tg + base, y1 = RT && RT.T[5] === '270' ? tgE + sg * 1.5 * Math.PI : (Math.abs(tg) > 2 ? tg + Math.PI : 0) + base;   // (S2: the trick's turn on the hop, its turn off; 2026-12-08: a 270 on turns from his heading (0) the long way round to the slide (tg − one turn), it used to start from a 180° snap)
+          S.railYaw = fout > 0 ? tgE + (y1 - tgE) * ss5(fout) : tgE * ss5(fin); S.railClip = !RT ? 'ride' : RT.T[4] === 'shifty' && fin < 0.85 ? 'shifty' : RT.T[3];
           if (RT && RT.z0 != null && z < RT.z0 + 2.4) y += 0.3 * Math.sin(Math.PI * fin);   // (a trick decided on the rail: a little hop into it)
           if (RT && RT.T[3] === 'press' && !(a.has && a.has.press)) pitch -= 0.22 * Math.min(fin, 1 - fout);   // (no press clip yet: the whole rider tips onto the nose)
           if (S.railWob) S.wob = Math.max(S.wob, 0.6); }
         if (z < R.a + 1) { const f = smoothStep((z - (R.a - 1.4)) / 2.4); y = (railH(R, z) + top) * f + 0.45 * Math.sin(Math.PI * f); }
         else if (z < R.b - 1) { y = railH(R, z) + top; pitch = R.arch ? Math.atan(R.arch * Math.PI / (R.b - R.a) * Math.cos(Math.PI * (z - R.a) / (R.b - R.a))) : 0; if (dt > 0.002 && Math.random() < 0.5) E.spray.emit(a.g.position, 1, 0, 0.6, 0, 0.5, 0.07); }
-        else { const f = Math.min(1, (z - (R.b - 1)) / 3); y = (railH(R, R.b - 1) + top) * (1 - f) + 0.5 * Math.sin(Math.PI * f); if (f >= 1) { S.phase = 'line'; S.landT = 0.42; S.head = Math.atan2(Math.sin(S.railYaw || 0), Math.cos(S.railYaw || 0)); S.rt = null; S.railWob = false; S.railYaw = 0; S.railClip = ''; E.shake(0.2); E.spray.emit(a.g.position, 14, 0, 2, 0, 1.5); if (S.railFall) { S.railFall = false; this.wipe(E); } else if (S.a.smile) S.a.smile(0.9); }   /* (F5: off a rail cleanly = a smile) */ }
+        else { const f = Math.min(1, (z - (R.b - 1)) / 3); y = (railH(R, R.b - 1) + top) * (1 - f) + 0.5 * Math.sin(Math.PI * f); if (f >= 1) { S.phase = 'line'; S.landT = 0.42; { const ry = S.railYaw || 0; S.head = (S.head ?? ry) - (ry - Math.atan2(Math.sin(ry), Math.cos(ry))); }   /* (2026-12-08: keep the heading where it is (it trails the rail's yaw a little) and only take the whole turns off: the old line jumped it onto the yaw, a 40-80° snap after a 270 out) */ S.rt = null; S.railWob = false; S.railYaw = 0; S.railClip = ''; E.shake(0.2); E.spray.emit(a.g.position, 14, 0, 2, 0, 1.5); if (S.railFall) { S.railFall = false; this.wipe(E); } else if (S.a.smile) S.a.smile(0.9); }   /* (F5: off a rail cleanly = a smile) */ }
         crouch = 0.5; if (S.wob > 0) roll += Math.sin(t * 9) * 0.12 * Math.min(1, S.wob);
       } else if (S.phase === 'line') {
         for (const K of [...KICKS, BIG]) if (z >= K.s && z < K.s + K.len) { y += kickH(K, z); pitch = Math.atan(kickSlope(K, z)); crouch = 0.4 + 0.5 * (z - K.s) / K.len; }
@@ -1682,7 +1728,10 @@ export default {
           S.tc = w >= 1 ? (tr.fail ? S.tc : [early || f <= 0.82 ? 'air_tuck' : 'spot_land', 1]) : [cl, (a.dur && a.dur[cl] || 1) / Math.max(0.12, TT.frac * (tr.f1 - tr.f0) * S.airT / slowFor(tr.f1 - tr.f0))]; }
         if (tr.fail) S.fallBack = !tr.T[1]; S.spin += tr.T[1] * Math.PI * 2 * k; S.flip += (tr.T[2] + (a.isClip ? tr.T[3] : 0)) * Math.PI * 2 * k; S.cork += tr.T[3] * 0.55 * Math.sin(Math.PI * k); if (k > 0.02 && k < 0.99) act = { T: tr.T, k }; }
       P = act && act.T[4] && act.k > 0.08 && act.k < 0.93 ? this.grabPose(t, act.T[4], Math.min(1, Math.sin(Math.PI * act.k) * 1.6)) : this.ridePose(t, 0.6 + (f < 0.12 || f > 0.88 ? 0.4 : 0));
-      if (f >= 1) { const big = S.phase === 'bair'; if (!S.bOops && S.airTr.length && S.a.smile) S.a.smile(big ? 1.6 : 0.9); S.phase = big && S.lastF && S.lastF.k === 'big' ? 'end' : 'line'; S.spin = 0; S.flip = 0; S.cork = 0; S.landT = 0.42; S.wob = 0; if (S.bOops) this.wipe(E); E.shake(big ? 0.5 : 0.3); E.spray.emit(a.g.position, big ? 40 : 22, 0, 2.5, 3, 2.4); }
+      if (f >= 1) { const big = S.phase === 'bair'; if (!S.bOops && S.airTr.length && S.a.smile) S.a.smile(big ? 1.6 : 0.9);
+        // (2026-12-08) a half-turn spin (180, 540, 900) lands switch: the heading takes the spin over and he pivots back round the same way (a revert)
+        // instead of the old one-frame snap (a crash too: the live check found a failed 540 snapping 180° as he went down)
+        { const r = Math.atan2(Math.sin(S.spin), Math.cos(S.spin)), sg = Math.sign(S.spin); if (Math.abs(r) > 0.3) { S.head = (S.head || 0) + (sg > 0 ? (r > 0 ? r - 2 * Math.PI : r) : (r < 0 ? r + 2 * Math.PI : r)); S.revT = 0.7; } } S.phase = big && S.lastF && S.lastF.k === 'big' ? 'end' : 'line'; S.spin = 0; S.flip = 0; S.cork = 0; S.landT = 0.42; S.wob = 0; if (S.bOops) this.wipe(E); E.shake(big ? 0.5 : 0.3); E.spray.emit(a.g.position, big ? 40 : 22, 0, 2.5, 3, 2.4); }
     } else { P = E.SP.cheer(t); y = pipeY(Math.abs(S.d)); }
     // place: on the wall the board stands on the wall (roll), on a kicker it tips up, in the air the trick turns him
     if (S.gap && S.gap.kind === 'rockgap' && dt > 0 && inGap(S.s + 10) && Math.random() < dt * 1.6) { const z = S.s + 6 + Math.random() * 16, k = gapClose(z); if (k > 0.4) { const sd = Math.random() < 0.5 ? -1 : 1, hw = gapHW(z), x = X(z) + sd * (hw + 1.4); E.spray.emit(new THREE.Vector3(x, gY(x, z) + 1.2 + 11 * k * 0.95, z), 10, -sd * 1.1, -0.4, 0, 1.4, 0.18); } }   // (R4: snow drifting off the rock tops)
@@ -1696,7 +1745,8 @@ export default {
     if (S.gap && S.gap.kind === 'igloo') { if (!IG.cut && !IG.bonk && S.s >= S.gap.exit - 1.3) { if (S.igMiss) iglooBonk(E); else iglooCut(E); } iglooTick(E, dt); iglooFire(E, dt); bonkTick(E, rdt); }   // (R6, R8: the campfire; 2026-12-01: through the wall as a body-shaped hole, or BONK)
     const wx = X(S.s) + S.d; a.g.position.set(wx, -S.s * S.SL + y + V(S.s), S.s);   // (R3: on the route: its swing sideways, its rolls)
     const dd = dt > 1e-5 ? (wx - (S.dPrev ?? wx)) / dt : 0; S.dPrev = wx;   // (he faces where he goes: down the route's turns too)
-    S.pT = (S.pT ?? 9) + rdt; S.head = (S.phase === 'cross' || S.phase === 'air') && S.pHead != null && S.fall <= 0 ? E.damp(S.head || 0, S.pHead, S.pT < 0.7 ? 6 : 15, rdt) :   /* (S1: a gentle carve into the first crossing) */ E.damp(S.head || 0, S.phase === 'air' ? S.side * 1.25 : S.phase === 'rail' ? (S.railYaw ?? 0) : Math.atan2(dd, Math.max(2, S.v)), 10, rdt);
+    S.pT = (S.pT ?? 9) + rdt; S.head = (S.phase === 'cross' || S.phase === 'air') && S.pHead != null && S.fall <= 0 ? E.damp(S.head || 0, S.pHead, S.pT < 0.7 ? 6 : 15, rdt) :   /* (S1: a gentle carve into the first crossing) */ E.damp(S.head || 0, S.phase === 'air' ? S.side * 1.25 : S.phase === 'rail' ? (S.railYaw ?? 0) : Math.atan2(dd, Math.max(2, S.v)), S.revT > 0 ? 5 : 10, rdt);   /* (2026-12-08: a revert after a switch landing turns a little slower) */
+    if (S.revT > 0) S.revT -= rdt;
     S.pitch = E.damp(S.pitch || 0, pitch, 12, rdt);
     a.g.rotation.set(0, 0, 0); a.g.rotateX(SLA()); a.g.rotateZ(roll); a.g.rotateY(S.head); a.g.rotateX(-S.pitch); if (S.fr) a.g.rotateZ(S.fr);
     if ((S.phase === 'line' || S.phase === 'end' || S.phase === 'cross') && !S.fall) { a.g.updateMatrixWorld(true); let pen = 0; const BV = S.bv || (S.bv = new THREE.Vector3());   // (N5: the board never in the snow)
@@ -1761,7 +1811,7 @@ export default {
     if (air && Fr.tr && key !== S.fTrickK && onScr && !document.body.classList.contains('asking')) { S.fTrickK = key; E.pop(Fr.tr === 'OOPS' ? `${E.MP.fname}: OOPS!` : `${E.MP.fname}: ${Fr.tr}`, G.g.position.clone().setY(G.g.position.y + 1.6), Fr.tr === 'OOPS' ? 'bad' : 'good'); }
   },
   // the grabs: one hand on the board, the body tucked; k blends from the riding stance into the grab and back
-  grabPose(t, kind = 'indy', k = 1) { const r = this.ridePose(t, 1), p = this.ridePose(t, 1);
+  grabPose(t, kind = 'indy', k = 1) { const r = this.ridePose(t, 1), p = this.ridePose(t, 1); kind = GRAB_SUB[kind] || kind;   /* (the drawn pose rider: the new grabs as their nearest old one) */
     p.legL = [-1.2, 0, 0.3]; p.legR = [-1.2, 0, -0.3]; p.kneeL = [1.9, 0, 0]; p.kneeR = [1.9, 0, 0]; p.spine = [0.5, 0, 0]; p.y = 0.05;
     if (kind === 'indy') { p.armR = [-1.3, 0, -0.15]; p.elbowR = [-0.3, 0, 0]; p.armL = [-0.2, 0, 1.6]; p.elbowL = [-0.2, 0, 0]; }
     else if (kind === 'melon') { p.armL = [-1.3, 0, 0.15]; p.elbowL = [-0.3, 0, 0]; p.armR = [-0.2, 0, -1.6]; p.elbowR = [-0.2, 0, 0]; p.head = [-0.1, -0.4, 0]; }
