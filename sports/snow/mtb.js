@@ -784,6 +784,7 @@ const MOOD = [
 ];
 const _mc = [], _mc2 = [];
 function zoneMood(E, rdt) {
+  if (E.moodc) return;   // (2026-12-15, ?look=2: the style guide's mood sets the light; the zones' golden shades are the old look)
   if (!_mc.length) for (let i = 0; i < 4; i++) { _mc.push(new THREE.Color()); _mc2.push(new THREE.Color()); }
   const [za, zb, t] = zoneMix(S.phase === 'menu' || S.phase === 'start' ? -10 : S.s), A = MOOD[za], B = MOOD[zb], k = 1 - Math.exp(-2 * rdt), mix = (i, a, b) => _mc[i].set(a).lerp(_mc2[i].set(b), t);
   S.mood = S.mood || { fog: new THREE.Color(A.fog), sun: new THREE.Color(A.sun), sky: new THREE.Color(A.sky), gnd: new THREE.Color(A.gnd), sunI: A.sunI, exp: A.exp };

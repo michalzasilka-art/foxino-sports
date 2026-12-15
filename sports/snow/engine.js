@@ -16,7 +16,8 @@ import { blankPose } from '/penalty/foxino.js';
 import { makeBubble } from '/penalty/props.js';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: the two players start together and see each other live)
-import { paintedSky, makePost } from '../look.js?v=5';
+import { paintedSky, makePost } from '../look.js?v=6';
+import { makeMood, MOODS } from '../mood.js?v=1';   // (2026-12-15, Michal's style guide: mood presets; ?look=2 while it is tried, ?mood=day|morning|sunset|night|snowfall)
 import { loadXmasKit, placeKit, stringLights, bulbGlows } from '../xmas.js?v=5';
 import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4';
 import { mountQuality } from '/sports/quality-ui.js?v=1';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: nothing pops in after the loading screen; the memory rules for cheap phones)
@@ -37,7 +38,9 @@ const LIST = Q.get('list') === '1', PARTY = Q.get('party') === '1' && window.par
 // (2026-12-02, MTB Class Race: ?cls=1 = a student's phone inside /sports/mtbclass/ (the page relays our state to the teacher's screen);
 // ?cast=1 = the teacher's whiteboard broadcast: no player, no questions, the sport draws every phone's rider)
 const CLS = Q.get('cls') === '1' && window.parent !== window, CAST = Q.get('cast') === '1';
-const SPEED = clamp(+Q.get('speed') || 1, 0.25, 8), BOT = Q.get('bot');   // (tests: ?speed=3 runs the game faster, ?bot=1 answers by itself)
+const SPEED = clamp(+Q.get('speed') || 1, 0.25, 8), BOT = Q.get('bot');
+const QP = (() => { let q = location.search; try { if (window.parent !== window) q += '&' + window.parent.location.search.slice(1); } catch (e) {} return new URLSearchParams(q); })();
+const LOOK2 = QP.get('look') === '2', MOOD_Q = QP.get('mood');   // (the new look, also from the Sports lobby's address: /sports/?look=2)   // (tests: ?speed=3 runs the game faster, ?bot=1 answers by itself)
 const TINTS = [0xff6fb5, 0xffcd1c, 0x48d8ff], CSS_TINTS = ['#ff8fc4', '#ffd84a', '#6fe2ff'];
 export const WINTER_KIT = { shirt: '#ffcd2e', trim: '#7b3fd1', shorts: '#4a2a8c', socks: '#4a2a8c', boots: '#36d6e0' };
 export const FRIEND_KIT = { shirt: '#ff7d22', trim: '#ffffff', shorts: '#2b3a7a', socks: '#2b3a7a', boots: '#ffffff' };
@@ -423,9 +426,10 @@ const E = {
   THREE, scene, camera, renderer, sun, hemi, rim, POSTFX, Q: QL, T: 0, dt: 0, timeScale: 1, slow: 1, sport: SPORT,
   loadGLB, loadJSON, dressModel, bannerMaterial, instanceField, addMountains, makeActor, makeBoarder, makeSkier, prop, SP, clamp, lerp, damp, smooth, spray: SPRAY,
   drawDist: 230, sfx, waiters: [], camPos: new THREE.Vector3(0, 5, -10), camLook: new THREE.Vector3(), camFov: 60, camK: 5, shakeA: 0, groundAt: null, focus: 12,
-  combo: 0, right: 0, asked: 0, missed: [], running: false, FRIEND_KIT, WINTER_KIT,
+  combo: 0, right: 0, asked: 0, missed: [], running: false, FRIEND_KIT, WINTER_KIT, LOOK2: false, moodc: null,
 };
 E.faceRig = faceRig;   // (tests)
+E.LOOK2 = LOOK2;
 E.wait = (s) => new Promise((res) => E.waiters.push({ t: E.T + s, res }));
 E.until = (fn) => new Promise((res) => E.waiters.push({ fn, res }));
 E.shake = (a) => { E.shakeA = Math.max(E.shakeA, a); };
@@ -686,6 +690,7 @@ function frame(now) {
   // the sun's shadow box follows the camera's focus
   if (E.focusAt) { _sun.copy(SUN_DIR).multiplyScalar(90); sun.position.copy(E.focusAt).add(_sun); sun.target.position.copy(E.focusAt); rim.position.copy(E.focusAt).add(_sun.set(0.5, 0.4, 0.8).multiplyScalar(60)); rim.target = sun.target; }
   for (const o of FAR) { const bs = o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere; if (!bs) continue; _fc.copy(bs.center).applyMatrix4(o.matrixWorld); o.visible = _fc.distanceTo(camera.position) - bs.radius * (o.isInstancedMesh ? 1 : o.matrixWorld.getMaxScaleOnAxis()) < E.drawDist * QL.dist; }
+  if (E.moodc && E.moodc.update(rdt)) E.fogColor = E.moodc.fog.getHex();   // (a mood blend: 2–3 s, then it lets go)
   if (E.fogColor != null) scene.fog.color.setHex(E.fogColor);
   if (MOUNT) MOUNT.position.set(camera.position.x, camera.position.y + MOUNT.userData.y, camera.position.z);
   if (flakes) { flakes.material.uniforms.uT.value += rdt; flakes.material.uniforms.uC.value.copy(camera.position); }
@@ -725,11 +730,11 @@ $('muteBtn').classList.toggle('muted', isMuted());
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 142, skijump: 18, sled: 3, biathlon: 3, paddling: 47, mtb: 46 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 143, skijump: 18, sled: 3, biathlon: 3, paddling: 47, mtb: 47 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};
-    paintedSky(scene, `sky/${L.sky || 'day'}.webp?v=2`, { yaw: L.skyYaw ?? 0.3, envRenderer: renderer, onFog: () => { if (L.fogColor != null) scene.fog.color.set(L.fogColor); }, base: L.skyBase ?? 0.2, span: L.skySpan ?? 0.85, gold: { tint: L.skyTint ?? 1, sun: L.sunDisc ? (L.sunDisc === true ? [L.sunDir[0], 0.17 * Math.hypot(L.sunDir[0], L.sunDir[2]), L.sunDir[2]] : L.sunDisc) : null } });   // (2026-12-02: the golden hour: a warmer sky, a low painted sun in front)
+    if (!LOOK2) paintedSky(scene, `sky/${L.sky || 'day'}.webp?v=2`, { yaw: L.skyYaw ?? 0.3, envRenderer: renderer, onFog: () => { if (L.fogColor != null) scene.fog.color.set(L.fogColor); }, base: L.skyBase ?? 0.2, span: L.skySpan ?? 0.85, gold: { tint: L.skyTint ?? 1, sun: L.sunDisc ? (L.sunDisc === true ? [L.sunDir[0], 0.17 * Math.hypot(L.sunDir[0], L.sunDir[2]), L.sunDir[2]] : L.sunDisc) : null } });   // (2026-12-02: the golden hour: a warmer sky, a low painted sun in front)
     hemi.color.set(L.hemiSky ?? 0xdbe8ff); hemi.groundColor.set(L.hemiGround ?? 0x9a8fc8); hemi.intensity = L.hemi ?? 1.0;
     sun.color.set(L.sun ?? 0xfff0dc); sun.intensity = L.sunI ?? 2.2; if (L.sunDir) SUN_DIR.set(...L.sunDir).normalize();
     rim.color.set(L.rim ?? 0xbfd6ff); rim.intensity = L.rimI ?? 0.8;
@@ -738,6 +743,12 @@ $('muteBtn').classList.toggle('muted', isMuted());
     if (QL.dist < 1) { scene.fog.near *= QL.dist; scene.fog.far *= QL.dist; }   /* (2026-12-04, Prompt Queue "quality check and setting": Low and Medium draw less far (QL.dist); the haze comes closer by the same share, so the far edge is hidden exactly as it is on High and nothing pops in) */
     if (L.fogColor != null) E.fogColor = L.fogColor;
     if (L.env != null) scene.environmentIntensity = L.env;
+    if (LOOK2) {   // (2026-12-15) the style guide's look: a gradient sky with flat ridges, the fog in the horizon colour, the mood's lights and grade
+      const name = MOODS[MOOD_Q] ? MOOD_Q : (MOD.mood || 'day');
+      E.moodc = makeMood({ scene, renderer, hemi, sun, rim, post: POSTFX, sunDir: SUN_DIR }, name, MOD.moodSeed ?? 1.7);
+      E.fogColor = E.moodc.fog.getHex(); const D = MOODS[name]; scene.fog.near *= D.fogK; scene.fog.far *= D.fogK;
+      if (D.flakes != null) { L.flakes = D.flakes; L.flakeA = D.flakeA; }
+    }
     flakes = makeFlakes(Math.round((L.flakes ?? 500) * QL.fx)); flakes.material.uniforms.uA.value = L.flakeA ?? 0.7;
     await MOD.build(E, (p, t) => bar(35 + p * 0.6, t));
     if (MOD.xmas && !/[?&]noxmas=1/.test(location.search)) { try { XK.ok = !!(await loadXmasKit(loader)); await MOD.xmas(E, XK); } catch (e) { console.warn('xmas', e); } }

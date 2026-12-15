@@ -56,10 +56,10 @@ export function makePost(renderer, { aoRange = 120, focusMul = 1.15, blur = 0.75
   function init(w, h) {
     const dt = new THREE.DepthTexture(w, h); dt.type = THREE.UnsignedIntType;
     P.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: dt, depthBuffer: true });
-    P.mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
-      uniforms: { tC: { value: P.rt.texture }, tD: { value: dt }, uRes: { value: new THREE.Vector2(w, h) }, uNear: { value: 0.1 }, uFar: { value: 1000 }, uAO: { value: 1 }, uBlur: { value: 1 }, uFocus: { value: 20 }, uAOR: { value: aoRange }, uGlow: { value: glow } },
+    P.mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,   /* (the grade's numbers are uniforms: G0 below) */
+      uniforms: { tC: { value: P.rt.texture }, tD: { value: dt }, uRes: { value: new THREE.Vector2(w, h) }, uNear: { value: 0.1 }, uFar: { value: 1000 }, uAO: { value: 1 }, uBlur: { value: 1 }, uFocus: { value: 20 }, uAOR: { value: aoRange }, uGlow: { value: glow }, uSat: { value: G0.sat }, uWarm: { value: G0.warm }, uGold: { value: G0.gold }, uVig: { value: G0.vig }, uCon: { value: G0.con } },
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: `uniform sampler2D tC, tD; uniform vec2 uRes; uniform float uNear, uFar, uAO, uBlur, uFocus, uAOR, uGlow; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tC, tD; uniform vec2 uRes; uniform float uNear, uFar, uAO, uBlur, uFocus, uAOR, uGlow, uSat, uWarm, uGold, uVig, uCon; varying vec2 vUv;
         float lin(vec2 uv) { float z = texture2D(tD, uv).x * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }
         void main() {
           vec2 px = 1.0 / uRes; float d = lin(vUv); vec3 c = texture2D(tC, vUv).rgb;
@@ -78,13 +78,15 @@ export function makePost(renderer, { aoRange = 120, focusMul = 1.15, blur = 0.75
             c += gl * uGlow * .14; }
           // the pastel grade: a little more colour, cool lilac shadows, warm highlights, a soft vignette
           float L = dot(c, vec3(.299, .587, .114));
-          c = mix(vec3(L), c, ${sat.toFixed(3)});
+          c = mix(vec3(L), c, uSat);
           c += vec3(.012, .01, .03) * (1.0 - smoothstep(0.0, .35, L));
-          c *= mix(vec3(1.0), vec3(1.0 + .03 * ${warm.toFixed(2)}, 1.0 + .01 * ${warm.toFixed(2)}, 1.0 - .04 * ${warm.toFixed(2)}), smoothstep(.3, 1.0, L));
+          c *= mix(vec3(1.0), vec3(1.0 + .03 * uWarm, 1.0 + .01 * uWarm, 1.0 - .04 * uWarm), smoothstep(.3, 1.0, L));
           // (2026-12-02) the golden hour: cool lilac-blue in the shadows, gold in the lights, warm purple at the edges
-          c += vec3(.028, .012, .06) * ${gold.toFixed(2)} * (1.0 - smoothstep(0.0, .5, L));
-          c *= mix(vec3(1.0), vec3(1.0 + .07 * ${gold.toFixed(2)}, 1.0 + .018 * ${gold.toFixed(2)}, 1.0 - .085 * ${gold.toFixed(2)}), smoothstep(.25, 1.1, L));
-          vec2 q = vUv - .5; c *= 1.0 - dot(q, q) * .36; c *= mix(vec3(1.0), vec3(1.03, .94, 1.04), clamp(dot(q, q) * 2.2, 0.0, 1.0) * ${gold.toFixed(2)});
+          c += vec3(.028, .012, .06) * uGold * (1.0 - smoothstep(0.0, .5, L));
+          c *= mix(vec3(1.0), vec3(1.0 + .07 * uGold, 1.0 + .018 * uGold, 1.0 - .085 * uGold), smoothstep(.25, 1.1, L));
+          // (2026-12-15, the style guide: a mood may add a little contrast round the middle grey: punchier, cleaner colour)
+          if (uCon != 0.0) c = max(vec3(0.0), (c - .45) * (1.0 + uCon) + .45);
+          vec2 q = vUv - .5; c *= 1.0 - dot(q, q) * .36 * uVig; c *= mix(vec3(1.0), vec3(1.03, .94, 1.04), clamp(dot(q, q) * 2.2, 0.0, 1.0) * uGold);
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -100,8 +102,11 @@ export function makePost(renderer, { aoRange = 120, focusMul = 1.15, blur = 0.75
       o.castShadow = !m.transparent && (r < 30 || o.isSkinnedMesh || o.isInstancedMesh); });
   }
   let slow = 0, frames = 0;
+  const G0 = { sat, warm, gold, vig: grade.vig ?? 1, con: grade.con ?? 0 };
   return {
     GFX,
+    // (2026-12-15, the style guide's mood presets) change the grade while playing: { sat, warm, gold, vig, con, blur }
+    setGrade(g = {}) { Object.assign(G0, g); if (g.blur != null) blur = g.blur; if (g.glow != null) glow = g.glow; if (!P.mat) return; const U = P.mat.uniforms; U.uGlow.value = glow; U.uSat.value = G0.sat; U.uWarm.value = G0.warm; U.uGold.value = G0.gold; U.uVig.value = G0.vig; U.uCon.value = G0.con; },
     draw(scene, camera, focus) {
       const G = GFX.level; renderer.shadowMap.enabled = G > 0;
       if (G > 0 && (GFX.t++ % 45) === 0) sweep(scene);

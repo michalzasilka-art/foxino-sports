@@ -961,7 +961,7 @@ function applyLook(E) {
     else { U.map.value = S.skyA.map; U.uB.value = S.skyA.b; U.uS.value = S.skyA.s; U.uYaw.value = S.skyA.y; } }
   const L0 = S.look0; E.fogColor = ak ? 0x2d3274 : nor ? 0x1d3c6c : L0.fog; E.hemi.color.setHex(ak ? 0x8a9fe0 : nor ? 0x6a9cd8 : L0.hs); E.hemi.groundColor.setHex(ak ? 0x2a2a5e : nor ? 0x24305c : L0.hg); E.hemi.intensity = ak ? 0.6 : nor ? 0.55 : L0.hi;
   E.rim.color.setHex(ak ? 0xc7d8ff : nor ? 0x7dffc0 : L0.rc); E.rim.intensity = ak ? 1.3 : nor ? 1.5 : L0.ri;
-  if (S.mount) { S.mount.visible = !ak; S.mount.traverse((o) => { if (o.isMesh) o.material.color.setHex(nor ? 0x5a78a8 : 0x8890c8); }); }
+  if (S.mount) { S.mount.visible = !ak; S.mount.traverse((o) => { if (o.isMesh) o.material.color.setHex(nor ? 0x5a78a8 : E.moodc ? E.moodc.def.ridge[2] : 0x8890c8); }); }   // (2026-12-15, ?look=2: the mountains take the mood's near-ridge colour)
   if (ak && !S.peaks) { S.peaks = makePeaks(THREE); E.scene.add(S.peaks); } if (S.peaks) S.peaks.visible = ak;   // (S6: Alaska's own huge peaks instead)
 }
 export const _S = S; export const _IG = IG; export const _dbg = () => ({ QC, SIGN }); export const _fx = { trickCard: (...a) => trickCard(...a), scoreFly: (...a) => scoreFly(...a) };   /* (tests: the pop-up gallery) */
