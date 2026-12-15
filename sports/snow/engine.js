@@ -17,7 +17,7 @@ import { makeBubble } from '/penalty/props.js';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: the two players start together and see each other live)
 import { paintedSky, makePost } from '../look.js?v=6';
-import { makeMood, MOODS } from '../mood.js?v=1';   // (2026-12-15, Michal's style guide: mood presets; ?look=2 while it is tried, ?mood=day|morning|sunset|night|snowfall)
+import { makeMood, MOODS } from '../mood.js?v=2';   // (2026-12-15, Michal's style guide: mood presets; ?look=2 while it is tried, ?mood=day|morning|sunset|night|snowfall)
 import { loadXmasKit, placeKit, stringLights, bulbGlows } from '../xmas.js?v=5';
 import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4';
 import { mountQuality } from '/sports/quality-ui.js?v=1';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: nothing pops in after the loading screen; the memory rules for cheap phones)
@@ -44,7 +44,7 @@ const LOOK2 = QP.get('look') === '2', MOOD_Q = QP.get('mood');   // (the new loo
 const TINTS = [0xff6fb5, 0xffcd1c, 0x48d8ff], CSS_TINTS = ['#ff8fc4', '#ffd84a', '#6fe2ff'];
 export const WINTER_KIT = { shirt: '#ffcd2e', trim: '#7b3fd1', shorts: '#4a2a8c', socks: '#4a2a8c', boots: '#36d6e0' };
 export const FRIEND_KIT = { shirt: '#ff7d22', trim: '#ffffff', shorts: '#2b3a7a', socks: '#2b3a7a', boots: '#ffffff' };
-const NAMES = { slalom: 'SLALOM', halfpipe: 'HALFPIPE', skijump: 'SKI JUMP', sled: 'SLED RUN', biathlon: 'SNOWBALL BIATHLON', paddling: 'PADDLING', mtb: 'MOUNTAIN BIKE' };
+const NAMES = { canyon: 'CANYON FLIGHT', slalom: 'SLALOM', halfpipe: 'HALFPIPE', skijump: 'SKI JUMP', sled: 'SLED RUN', biathlon: 'SNOWBALL BIATHLON', paddling: 'PADDLING', mtb: 'MOUNTAIN BIKE' };
 
 // ---------- renderer, scene, camera ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
@@ -729,12 +729,13 @@ $('muteBtn').classList.toggle('muted', isMuted());
   const bar = (p, t) => { $('loadBar').style.width = `${p}%`; if (t) $('loadTxt').textContent = t; };
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
-    bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 143, skijump: 18, sled: 3, biathlon: 3, paddling: 47, mtb: 48 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : SPORT === 'canyon' ? 'Carving the canyon…' : 'Grooming the snow…');
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 143, skijump: 18, sled: 3, biathlon: 3, paddling: 47, mtb: 48, canyon: 1 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};
-    if (!LOOK2) paintedSky(scene, `sky/${L.sky || 'day'}.webp?v=2`, { yaw: L.skyYaw ?? 0.3, envRenderer: renderer, onFog: () => { if (L.fogColor != null) scene.fog.color.set(L.fogColor); }, base: L.skyBase ?? 0.2, span: L.skySpan ?? 0.85, gold: { tint: L.skyTint ?? 1, sun: L.sunDisc ? (L.sunDisc === true ? [L.sunDir[0], 0.17 * Math.hypot(L.sunDir[0], L.sunDir[2]), L.sunDir[2]] : L.sunDisc) : null } });   // (2026-12-02: the golden hour: a warmer sky, a low painted sun in front)
+    const look2 = LOOK2 || !!MOD.look2;   // (a sport made in the new look uses it always: Canyon Flight)
+    if (!look2) paintedSky(scene, `sky/${L.sky || 'day'}.webp?v=2`, { yaw: L.skyYaw ?? 0.3, envRenderer: renderer, onFog: () => { if (L.fogColor != null) scene.fog.color.set(L.fogColor); }, base: L.skyBase ?? 0.2, span: L.skySpan ?? 0.85, gold: { tint: L.skyTint ?? 1, sun: L.sunDisc ? (L.sunDisc === true ? [L.sunDir[0], 0.17 * Math.hypot(L.sunDir[0], L.sunDir[2]), L.sunDir[2]] : L.sunDisc) : null } });   // (2026-12-02: the golden hour: a warmer sky, a low painted sun in front)
     hemi.color.set(L.hemiSky ?? 0xdbe8ff); hemi.groundColor.set(L.hemiGround ?? 0x9a8fc8); hemi.intensity = L.hemi ?? 1.0;
     sun.color.set(L.sun ?? 0xfff0dc); sun.intensity = L.sunI ?? 2.2; if (L.sunDir) SUN_DIR.set(...L.sunDir).normalize();
     rim.color.set(L.rim ?? 0xbfd6ff); rim.intensity = L.rimI ?? 0.8;
@@ -743,7 +744,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
     if (QL.dist < 1) { scene.fog.near *= QL.dist; scene.fog.far *= QL.dist; }   /* (2026-12-04, Prompt Queue "quality check and setting": Low and Medium draw less far (QL.dist); the haze comes closer by the same share, so the far edge is hidden exactly as it is on High and nothing pops in) */
     if (L.fogColor != null) E.fogColor = L.fogColor;
     if (L.env != null) scene.environmentIntensity = L.env;
-    if (LOOK2) {   // (2026-12-15) the style guide's look: a gradient sky with flat ridges, the fog in the horizon colour, the mood's lights and grade
+    if (look2) {   // (2026-12-15) the style guide's look: a gradient sky with flat ridges, the fog in the horizon colour, the mood's lights and grade
       const name = MOODS[MOOD_Q] ? MOOD_Q : (MOD.mood || 'day');
       E.moodc = makeMood({ scene, renderer, hemi, sun, rim, post: POSTFX, sunDir: SUN_DIR }, name, MOD.moodSeed ?? 1.7);
       E.fogColor = E.moodc.fog.getHex(); const D = MOODS[name]; scene.fog.near *= D.fogK; scene.fog.far *= D.fogK;

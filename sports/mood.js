@@ -25,6 +25,10 @@ export const MOODS = {
   night: { top: 0x070b33, hor: 0x2a3886, ridge: [0x27317c, 0x1b2468, 0x121952], sun: 0xb4c6ff, sunI: 1.2, sunEl: 0.55, sunK: 0.45, sunAz: 2.6, moon: 1, stars: 1,
     hemiSky: 0x6f86de, hemiGround: 0x1c2152, hemi: 0.7, rim: 0x9fb8ff, rimI: 1.25, exposure: 1.08, fogK: 0.9,
     grade: { sat: 1.1, warm: 0, gold: 0, vig: 1.0, con: 0.06, blur: 0, glow: 1.0 } },
+  // canyon (2026-12-15, Canyon Flight): a warm desert afternoon: a deep blue sky over a peach haze, terracotta mesas, no snow
+  canyon: { top: 0x2a72d8, hor: 0xffd2a6, ridge: [0xeaa77c, 0xd4805a, 0xb15f45], sun: 0xffe2b8, sunI: 3.0, sunEl: 0.5, sunK: 0.7, sunAz: 2.6,
+    hemiSky: 0xcfe2ff, hemiGround: 0xc98a64, hemi: 0.95, rim: 0xffe6c8, rimI: 0.7, exposure: 1.0, fogK: 1.0, flakes: 0, flakeA: 0,
+    grade: { sat: 1.1, warm: 0.4, gold: 0.1, vig: 0.5, con: 0.06, blur: 0, glow: 0 } },
   // snowfall: soft grey-blue, the haze comes close, lots of flakes
   snowfall: { top: 0x9daecf, hor: 0xe1e6f0, ridge: [0xd0d7e7, 0xbac3da, 0xa3adca], sun: 0xf2f5ff, sunI: 1.7, sunEl: 0.6, sunK: 0, sunAz: 3.14,
     hemiSky: 0xe6edff, hemiGround: 0xa6afc8, hemi: 1.2, rim: 0xffffff, rimI: 0.4, exposure: 1.0, fogK: 0.55, flakes: 1100, flakeA: 0.85,
