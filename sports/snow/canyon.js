@@ -94,8 +94,8 @@ export default {
         const xl = Math.min(xa, xb), xr = Math.max(xa, xb), yl = Math.min(ya, yb); if (yl < top - 0.05) box(xl, xr, yl, top, 0xe9a26a); }
       const g = mergeGeos(THREE, parts); g.computeVertexNormals();
       const m = new THREE.Mesh(g, rock); m.position.set(fr.x, fr.f, fr.z); m.rotation.y = fr.yaw; m.castShadow = true; m.receiveShadow = true; E.scene.add(m);
-      // the glow inside each arch (shown after an answer: gold = right, grey = wrong)
-      const glows = xs.map((x) => { const gm = new THREE.Mesh(new THREE.TorusGeometry(ARCH_W / 2 - 0.2, 0.35, 8, 28, Math.PI), new THREE.MeshBasicMaterial({ color: 0xffd34a, transparent: true, opacity: 0, toneMapped: false, depthWrite: false })); gm.position.set(x, top - ARCH_W * 0.25, -T / 2 - 0.05); gm.scale.y = 0.5; m.add(gm); return gm; });
+      // the glow inside each arch (shown after an answer: gold = right, grey = wrong); at -x: the wall's local +X is the flight's left, xs[k] counts to the right
+      const glows = xs.map((x) => { const gm = new THREE.Mesh(new THREE.TorusGeometry(ARCH_W / 2 - 0.2, 0.35, 8, 28, Math.PI), new THREE.MeshBasicMaterial({ color: 0xffd34a, transparent: true, opacity: 0, toneMapped: false, depthWrite: false })); gm.position.set(-x, top - ARCH_W * 0.25, -T / 2 - 0.05); gm.scale.y = 0.5; m.add(gm); return gm; });
       S.gates.push({ s: gs, m, xs, glows, done: false });
     });
     prog(55, 'Hanging the rings…');

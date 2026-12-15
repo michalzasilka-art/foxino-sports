@@ -14,6 +14,7 @@ const T = {
   halfpipe: { ...SNOW, card: 'card-halfpipe', a: '#1c2270', b: '#4a6fe0', ink: '#0c1050', glow: 'rgba(140,255,210,.4)', fill: 'linear-gradient(90deg,#ffffff,#9fe8ff)' },
   slalom: { ...SNOW, card: 'card-slalom' }, skijump: { ...SNOW, card: 'card-skijump' }, sled: { ...SNOW, card: 'card-sled' }, biathlon: { ...SNOW, card: 'card-biathlon' },
   mtb: { card: 'card-mtb', a: '#3f9a4c', b: '#0f4d2c', ink: '#0b3a1c', glow: 'rgba(255,214,90,.5)', fill: 'linear-gradient(90deg,#ffe27a,#f5a623)', knob: 'wheel', amb: 'leaves', font: "'Lilita One',sans-serif" },   // (2026-12-02: Mountain Bike)
+  canyon: { card: 'card-canyon', a: '#ff9a4a', b: '#a8362a', ink: '#4a1408', glow: 'rgba(255,214,120,.5)', fill: 'linear-gradient(90deg,#ffe27a,#ff9a2e)', knob: 'ring', amb: 'sparkle', font: "'Lilita One',sans-serif" },   // (2026-12-15: Canyon Flight)
   paddling: { card: 'card-paddling', a: '#17b6d8', b: '#06507e', ink: '#043552', glow: 'rgba(160,240,255,.5)', fill: 'linear-gradient(90deg,#c9f6ff,#2fc0ee)', knob: 'drop', amb: 'bubbles', font: "'Lilita One',sans-serif" },
 };
 // the bar's end: the sport's ball, drawn as a small picture
@@ -23,6 +24,7 @@ const KNOB = {
   basket: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='18' fill='#f07a22' stroke='#5a2a08' stroke-width='2'/><path d='M2 20h36M20 2v36M8 7c6 6 6 20 0 26M32 7c-6 6-6 20 0 26' fill='none' stroke='#5a2a08' stroke-width='2'/></svg>`,
   flake: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='19' fill='#2b5fd0' stroke='#fff' stroke-width='2'/><g stroke='#fff' stroke-width='2.6' stroke-linecap='round'><path d='M20 7v26M8.7 13.5l22.6 13M8.7 26.5l22.6-13'/><path d='M16 9l4 4 4-4M16 31l4-4 4 4M7.6 18l5.4 1.5-1.5-5.4M32.4 22l-5.4-1.5 1.5 5.4M7.6 22l5.4-1.5-1.5 5.4M32.4 18l-5.4 1.5 1.5-5.4' fill='none'/></g></svg>`,
   wheel: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='17' fill='none' stroke='#2a2a30' stroke-width='5'/><circle cx='20' cy='20' r='13.5' fill='none' stroke='#c9ccd6' stroke-width='1.6'/><g stroke='#e8eaf0' stroke-width='1.4'><path d='M20 7v26M7 20h26M10.8 10.8l18.4 18.4M29.2 10.8L10.8 29.2'/></g><circle cx='20' cy='20' r='3.6' fill='#7b3fd1' stroke='#fff' stroke-width='1.4'/></svg>`,
+  ring: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='14' fill='none' stroke='#b86a00' stroke-width='9'/><circle cx='20' cy='20' r='14' fill='none' stroke='#ffc928' stroke-width='6'/><path d='M11 13a12 12 0 0 1 9-5' stroke='#fff6c0' stroke-width='2.4' fill='none' stroke-linecap='round'/></svg>`,
   drop: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><defs><linearGradient id='d' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#e6fbff'/><stop offset='.5' stop-color='#6fd3fa'/><stop offset='1' stop-color='#1a86d0'/></linearGradient></defs><path d='M20 3C26 13 32 19 32 26a12 12 0 0 1-24 0c0-7 6-13 12-23z' fill='url(#d)' stroke='#fff' stroke-width='2'/><ellipse cx='15' cy='25' rx='3' ry='5' fill='#fff' opacity='.8'/></svg>`,
 };
 (function init() {
@@ -30,8 +32,8 @@ const KNOB = {
   const me = document.currentScript || document.querySelector('script[data-sport][src*="loading.js"]');
   const id = (me && me.dataset.sport) || (new URLSearchParams(location.search).get('bike') === '1' ? 'mtb' : null) || new URLSearchParams(location.search).get('sport') || 'halfpipe', t = T[id] || SNOW, card = `${ART}${t.card || 'card-halfpipe'}.webp?v=2`;
   el.classList.add('ld', `ld-${id}`);
-  const tt = document.getElementById('loadTitle'), NM = { slalom: 'SLALOM', halfpipe: 'HALFPIPE', skijump: 'SKI JUMP', sled: 'SLED RUN', biathlon: 'SNOWBALL BIATHLON', paddling: 'PADDLING', mtb: 'MOUNTAIN BIKE' };   // (the snow engine's own names, shown from the first moment)
-  if (tt && NM[id]) tt.textContent = NM[id]; const tx = document.getElementById('loadTxt'); if (tx && id === 'paddling') tx.textContent = 'Filling the lake…'; if (tx && id === 'mtb') tx.textContent = 'Raking the trail…';
+  const tt = document.getElementById('loadTitle'), NM = { slalom: 'SLALOM', halfpipe: 'HALFPIPE', skijump: 'SKI JUMP', sled: 'SLED RUN', biathlon: 'SNOWBALL BIATHLON', paddling: 'PADDLING', mtb: 'MOUNTAIN BIKE', canyon: 'CANYON FLIGHT' };   // (the snow engine's own names, shown from the first moment)
+  if (tt && NM[id]) tt.textContent = NM[id]; const tx = document.getElementById('loadTxt'); if (tx && id === 'paddling') tx.textContent = 'Filling the lake…'; if (tx && id === 'canyon') tx.textContent = 'Carving the canyon…'; if (tx && id === 'mtb') tx.textContent = 'Raking the trail…';
   for (const [k, v] of Object.entries({ a: t.a, b: t.b, ink: t.ink, glow: t.glow, fill: t.fill, font: t.font })) el.style.setProperty(`--ld-${k}`, v);
   el.style.setProperty('--ld-knob', `url("data:image/svg+xml,${encodeURIComponent(KNOB[t.knob] || KNOB.flake)}")`);
   const bg = document.createElement('div'); bg.className = 'ld-bg'; bg.style.backgroundImage = `url(${card})`; el.prepend(bg);
