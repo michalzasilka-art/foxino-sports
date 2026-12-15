@@ -9,12 +9,16 @@
 // animated jet"): Blender lanes A–D made the jet (canyon-jet.glb: canopy, flaperons, stabs, rudder, nozzle, afterburner, wingtip lights), the arch
 // wall and start/finish gates (B), tiling cliff/ledge/sand/water textures and far mesas (C), and the props kit (D: cacti, shrubs, boulders, hoodoos,
 // rope bridges, waterfalls, balloons, eagles, star rings). Frame peak ~85k triangles on a phone.
+// (2026-12-15 night, Michal: "make the jet lid without foxino glitching through it + every option a bubble you fly through without slowing down, no clicking
+// + improve the handling + make the canyon less wide + remodel the surroundings to be low poly except the jet and foxino"): a narrower canyon (half-width
+// 9.5–12.5 m), faceted flat-shaded walls and floor, lanes B/C/D's low-poly arch wall, gates, mesas and props (models/*-lp.glb), fly-through answer bubbles
+// (E.ask opts.fly + E.answerAsk), a spring-damped stick, Foxino seated lower and smaller under the canopy. Peak ~49k triangles.
 
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
 const BRIDGES = [350, 950], FALLS = [[235, -1], [700, 1], [1185, -1]], EAGLES = [230, 610, 1060], BALLOONS = [[110, -1], [470, 1], [835, -1], [1190, 1]];
 const JET_GLB = 'models/canyon-jet.glb?v=1';   // (2026-12-15, Michal: "make the plane like F16 animated jet": Blender lane A's jet, models/canyon-jet.glb, once it is in)
 const PLANE_GLB = 'models/canyon-plane.glb?v=1';   // (lane A's propeller plane, 8.7k triangles: used until the jet is in; the toy plane below only if both fail)
-const L = 1400, STEP = 2, N = L / STEP + 60, GATES = Array.from({ length: 10 }, (_, i) => 170 + i * 120), ARCH_W = 7.5, ARCH_H = 7, ARCH_Y = 8;
+const L = 1400, STEP = 2, N = L / STEP + 60, GATES = Array.from({ length: 10 }, (_, i) => 170 + i * 120), ARCH_W = 6, ARCH_H = 6, ARCH_Y = 8, ARCH_X = 7.4, LS = 6, NCF = 4;   // (LS: the low-poly walls' step along the canyon, metres; NCF: floor columns)
 const S = { s: 0, ox: 0, oy: 9, vx: 0, vy: 0, v: 0, pts: 0, rings: 0, right: 0, phase: 'menu', asking: -1, auto: null, boostT: 0, bumpT: 0, wob: 0,
   plane: null, prop: null, a: null, chunks: [], ringObjs: [], gates: [], input: { x: 0, y: 0, on: false, px: 0, py: 0, kx: 0, ky: 0 }, roll: 0, pitch: 0, yawOff: 0, shotT: 0, path: null };
 export const _S = S;
@@ -33,7 +37,7 @@ function makePath() {
     YAW[i] = yaw; X[i] = x; Z[i] = z; x += Math.sin(yaw); z += Math.cos(yaw);
     F[i] = -0.012 * s + 2.2 * Math.sin(s * 0.009);   // (the river falls gently)
     // the half-width at the river: narrower before each gate (the wall spans it), wide bends between
-    let w = 15 + 5 * vn(s * 0.012 + 3); for (const g of GATES) w -= 3 * (1 - sstep(10, 40, Math.abs(s - g)));
+    let w = 9.5 + 3 * vn(s * 0.012 + 3); for (const g of GATES) w += (10.5 - w) * (1 - sstep(10, 40, Math.abs(s - g)));   // (2026-12-15, Michal: "make the canyon less wide": was 15–20 m)
     W[i] = w; H[i] = 34 + 22 * vn(s * 0.008 + 11);
   }
   const at = (s, k) => { const u = cl(s + 60, 0, n - 1.001), i = Math.floor(u), f = u - i; return k[i] + (k[i + 1] - k[i]) * f; };
@@ -45,56 +49,64 @@ function makePath() {
 const PROF = [[0, -1], [0.6, 0], [1.2, 5], [3.4, 6.2], [4.2, 14], [7.2, 15.4], [8.2, 25], [10.8, 26.2], [11.6, 1], [32, 1.04]];   // (the last two: the top, as a share of the canyon's height)
 const BAND = [0xd99a62, 0xc7643f, 0xe9a26a, 0xd0704a, 0xf2bf86, 0xb9553b, 0xe5935d, 0xc25d3e, 0xf0c690];
 // the canyon floor (2026-12-15, Michal: "make the ground ground not water"): dry sandy dirt, a gentle dip with soft humps; t = -1..1 across
-const floorH = (s, t) => -0.7 + 0.4 * (1 - t * t) * vn(s * 0.045 + t * 2.1 + 3);
+const floorV = (s, j) => (j <= 0 || j >= NCF ? -0.7 : -0.7 + 0.5 * vn(s * 0.045 + j * 1.3 + 3));
+const floorH = (s, t) => { const u = (t + 1) / 2 * NCF, j0 = Math.max(0, Math.min(NCF - 1, Math.floor(u))), fj = u - j0, s0 = Math.floor(s / LS) * LS, fs = (s - s0) / LS;
+  const a = floorV(s0, j0) + (floorV(s0, j0 + 1) - floorV(s0, j0)) * fj, b = floorV(s0 + LS, j0) + (floorV(s0 + LS, j0 + 1) - floorV(s0 + LS, j0)) * fj; return a + (b - a) * fs; };
 function wallY(p, k, side) {   // height of profile point k (metres above the river)
   const [, hgt] = PROF[k]; return hgt <= 1.05 && k >= PROF.length - 2 ? p.h * hgt : hgt;
 }
 
 export default {
-  id: 'canyon', blurb: 'Fly through the canyon! Drag to steer, catch the rings, tap the right word to fly through its arch.',
+  id: 'canyon', blurb: 'Fly through the canyon! Drag to steer, catch the rings, and fly through the bubble with the right word.',
   look2: true, mood: 'canyon', moodSeed: 3.3,
   light: { sunDir: [-0.45, 0.75, 0.5], fog: [70, 360], env: 0.5, flakes: 0 },
   bestShown: (s) => `${s} points`, bestKey: 'canyon1',
   async build(E, prog) {
     const { THREE } = E; S.path = makePath(); const P = S.path, fr = {}, fr2 = {};
     // ---- (2026-12-15, Michal: "make everything look really, really good"): Blender lane C's tiling textures and mesas, lane D's props kit
+    // the low-poly models (Blender lanes, models/<name>-lp.glb); the props and mesas fall back to the smooth ones, the arch wall and gates (sized for the old, wider canyon) to the ones made here
+    const lp = (n, only) => E.loadGLB(`models/${n}-lp.glb?v=1`).catch(() => (only ? null : E.loadGLB(`models/${n}.glb?v=1`).catch((e) => { console.warn(n, e); return null; })));
     const TL = new THREE.TextureLoader(), tex = (n, srgb) => new Promise((res) => TL.load('models/canyon-tex/T_Canyon_' + n, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }, undefined, () => res(null)));
-    const [cliff, cliffN, cliffR, ledge, ledgeN, sand, sandN, waterN, foam, kitG, mesaG, archG, startG, finG] = await Promise.all([tex('Cliff_BaseColor.jpg', 1), tex('Cliff_Normal.jpg'), tex('Cliff_Rough.png'), tex('Ledge_BaseColor.jpg', 1), tex('Ledge_Normal.jpg'), tex('Sand_BaseColor.jpg', 1), tex('Sand_Normal.jpg'), null, null,
-      E.loadGLB('models/canyon-kit.glb?v=1').catch((e) => { console.warn('kit', e); return null; }), E.loadGLB('models/canyon-mesas.glb?v=1').catch(() => null),
-      E.loadGLB('models/canyon-archwall.glb?v=1').catch(() => null), E.loadGLB('models/canyon-startgate.glb?v=1').catch(() => null), E.loadGLB('models/canyon-finishgate.glb?v=1').catch(() => null)]);
+    const [cliff, cliffN, cliffR, ledge, ledgeN, sand, sandN, waterN, foam, kitG, mesaG, archG, startG, finG] = await Promise.all([null, null, null, null, null, null, null, null, null,   /* (2026-12-15, Michal: "remodel the surroundings to be low poly": flat colours, no textures) */
+      lp('canyon-kit'), lp('canyon-mesas'),
+      lp('canyon-archwall', true), lp('canyon-startgate', true), lp('canyon-finishgate', true)]);
     S.tex = { cliff, cliffN, cliffR, ledge, ledgeN, sand, sandN, waterN, foam }; prog(20, 'Carving the canyon…');
     // ---- the canyon: per 60 m three meshes (cliff faces, ledges + foot, sandy banks) and the river. Indexed strips: smooth along the canyon,
     // crisp at each terrace edge. World UVs for Blender lane C's tiling textures (cliff: along / 24 m × height / 24 m; ledges: along × sideways).
     const TX = S.tex || {}, tint = (c, k) => (TX.cliff ? col.setHex(c).lerp(WHITE, k) : col.setHex(c));
     const WHITE = new THREE.Color(1, 1, 1), col = new THREE.Color(), CH = 60;
-    const mk = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, envMapIntensity: 0.25, ...o });
+    const mk = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: 0.25, flatShading: true, ...o });   // (low poly: flat-shaded facets)
     const cliffM = mk(TX.cliff ? { map: TX.cliff, normalMap: TX.cliffN || null, roughnessMap: TX.cliffR || null, normalScale: new THREE.Vector2(1.1, 1.1) } : {});
     const ledgeM = mk(TX.ledge ? { map: TX.ledge, normalMap: TX.ledgeN || null } : {});
     const sandM = mk(TX.sand ? { map: TX.sand, normalMap: TX.sandN || null, roughness: 0.95 } : { roughness: 0.95 });
-    const wig = (s, side, k) => 2.2 * (vn(s * 0.05 + side * 7.3 + k * 0.7) - 0.5) + 1.4 * (vn(s * 0.017 + side * 3.1) - 0.5) * 2;   // (the walls bulge in and out)
-    const hig = (s, side, k) => (k >= 2 && k < PROF.length - 1 ? 1.6 * (vn(s * 0.06 + side * 5.1 + k * 2.3) - 0.5) : 0);   // (the ledges rise and fall)
+    const wig0 = (s, side, k) => 1.8 * (vn(s * 0.05 + side * 7.3 + k * 0.7) - 0.5) + 1.1 * (vn(s * 0.017 + side * 3.1) - 0.5) * 2 + 1.1 * (hh(s * 0.37 + side * 3 + k * 11) - 0.5);   // (the walls bulge in and out; the last term: facets)
+    const hig0 = (s, side, k) => (k >= 2 && k < PROF.length - 1 ? 1.6 * (vn(s * 0.06 + side * 5.1 + k * 2.3) - 0.5) + 0.5 * (hh(s * 0.53 + side + k * 5) - 0.5) : 0);   // (the ledges rise and fall)
+    const q = (fn) => (s, side, k) => { const s0 = Math.floor(s / LS) * LS, u = (s - s0) / LS; return fn(s0, side, k) * (1 - u) + fn(s0 + LS, side, k) * u; };   // (sampled on the LS grid, straight between: props sit exactly on the facets)
+    const wig = q(wig0), hig = q(hig0);
     for (let c0 = -60; c0 < L + 200; c0 += CH) {
-      const n = Math.round(CH / STEP), G = { cliff: { p: [], c: [], u: [], i: [] }, ledge: { p: [], c: [], u: [], i: [] }, sand: { p: [], c: [], u: [], i: [] } };
+      const n = Math.round(CH / LS), G = { cliff: { p: [], c: [], u: [], i: [] }, ledge: { p: [], c: [], u: [], i: [] }, sand: { p: [], c: [], u: [], i: [] } };
       const strip = (g, rows, flip) => {   // rows: n+1 rows of [left vertex, right vertex], each {p:[x,y,z], u:[u,v], c:hex|Color}
         const b = g.p.length / 3; for (const r of rows) for (const v of r) { g.p.push(...v.p); g.u.push(...v.u); g.c.push(v.c.r, v.c.g, v.c.b); }
         for (let i = 0; i < rows.length - 1; i++) { const a = b + i * 2, c = a + 2; if (flip) g.i.push(a, c, a + 1, a + 1, c, c + 1); else g.i.push(a, a + 1, c, a + 1, c + 1, c); } };
-      const fs = []; for (let i = 0; i <= n; i++) fs.push(P.frame(c0 + i * STEP, {}));
+      const fs = []; for (let i = 0; i <= n; i++) fs.push(P.frame(c0 + i * LS, {}));
       for (const side of [-1, 1]) for (let k = 0; k < PROF.length - 1; k++) {
         const cliff = PROF[k + 1][1] - PROF[k][1] > PROF[k + 1][0] - PROF[k][0] && k > 0, g = cliff ? G.cliff : G.ledge;
-        const rows = fs.map((F, i) => { const s = c0 + i * STEP; const c = tint(BAND[(k + Math.floor(vn(s * 0.02 + side) * 2)) % BAND.length], 0.45).clone();
+        const rows = fs.map((F, i) => { const s = c0 + i * LS; const c = tint(BAND[(k + Math.floor(vn(s * 0.02 + side) * 2)) % BAND.length], 0.45).clone();
           return [k, k + 1].map((kk) => { const lat = side * (F.w + PROF[kk][0] + (kk > 0 ? wig(s, side, kk) : 0)), y = F.f + wallY(F, kk, side) + hig(s, side, kk);
             return { p: [F.x + F.rx * lat, y, F.z + F.rz * lat], u: cliff ? [s / 24, y / 24] : [s / 24, lat / 24], c }; }); });
         strip(g, rows, side < 0);   // (the faces turned to the river)
       }
       for (const sd of [-1, 1]) { const c = tint(0xf0cf98, 0.5).clone();   // the sandy banks
-        strip(G.sand, fs.map((F, i) => { const s = c0 + i * STEP; return [[F.w - 2.8, -0.7], [F.w + 0.8, -0.05]].map(([o, dy]) => { const lat = sd * o; return { p: [F.x + F.rx * lat, F.f + dy, F.z + F.rz * lat], u: [s / 8, lat / 8], c }; }); }), sd < 0); }
-      { const NC = 8, FL = G.sand, b0 = FL.p.length / 3, dirt = new THREE.Color(), pale = new THREE.Color(0xf3d6a4);   // the canyon floor
-        fs.forEach((F, i) => { const s = c0 + i * STEP, e = F.w - 2.8; for (let j = 0; j <= NC; j++) { const t = j / NC * 2 - 1, lat = t * e;
-          dirt.setHex(0xc9743f).lerp(pale, 0.15 + 0.7 * vn(s * 0.03 + t * 1.9 + 11)); if (TX.sand) dirt.lerp(WHITE, 0.12);
-          FL.p.push(F.x + F.rx * lat, F.f + floorH(s, t), F.z + F.rz * lat); FL.u.push(s / 8, lat / 8); FL.c.push(dirt.r, dirt.g, dirt.b); } });
+        strip(G.sand, fs.map((F, i) => { const s = c0 + i * LS; return [[F.w - 2.8, -0.7], [F.w + 0.8, -0.05]].map(([o, dy]) => { const lat = sd * o; return { p: [F.x + F.rx * lat, F.f + dy, F.z + F.rz * lat], u: [s / 8, lat / 8], c }; }); }), sd < 0); }
+      { const NC = NCF, FL = G.sand, b0 = FL.p.length / 3, dirt = new THREE.Color(), pale = new THREE.Color(0xf3d6a4);   // the canyon floor
+        fs.forEach((F, i) => { const s = c0 + i * LS, e = F.w - 2.8; for (let j = 0; j <= NC; j++) { const t = j / NC * 2 - 1, lat = t * e;
+          dirt.setHex(0xcf7f48).lerp(pale, 0.1 + 0.45 * vn(s * 0.03 + t * 1.9 + 11)); if (TX.sand) dirt.lerp(WHITE, 0.12);
+          FL.p.push(F.x + F.rx * lat, F.f + floorV(s, j), F.z + F.rz * lat); FL.u.push(s / 8, lat / 8); FL.c.push(dirt.r, dirt.g, dirt.b); } });
         for (let i = 0; i < n; i++) for (let j = 0; j < NC; j++) { const a = b0 + i * (NC + 1) + j, c = a + NC + 1; FL.i.push(a, a + 1, c, a + 1, c + 1, c); } }
-      const mkMesh = (g, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(g.c, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2)); geo.setIndex(g.i); geo.computeVertexNormals(); geo.computeBoundingSphere();
-        const me = new THREE.Mesh(geo, m); me.receiveShadow = true; me.userData.noCast = true; E.scene.add(me); return me; };
+      const mkMesh = (g, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(g.c, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2)); geo.setIndex(g.i); const fg = geo.toNonIndexed(); fg.deleteAttribute('uv'); const C = fg.attributes.color, Pn = fg.attributes.position;
+        for (let t = 0; t < C.count; t += 3) { const v = 0.93 + 0.14 * hh(Pn.getX(t) * 0.71 + Pn.getY(t) * 1.3 + Pn.getZ(t) * 0.37); const r = C.getX(t) * v, gg = C.getY(t) * v, b = C.getZ(t) * v; for (let j = 0; j < 3; j++) C.setXYZ(t + j, r, gg, b); }   // (each facet one shade)
+        fg.computeVertexNormals(); fg.computeBoundingSphere(); const geo2 = fg;
+        const me = new THREE.Mesh(geo2, m); me.receiveShadow = true; me.userData.noCast = true; E.scene.add(me); return me; };
       const ms = [mkMesh(G.cliff, cliffM), mkMesh(G.ledge, ledgeM), mkMesh(G.sand, sandM)];
       const w = ms[2];   /* (no river: the floor is part of the sand mesh) */
       S.chunks.push({ s0: c0, s1: c0 + CH, ms, w });
@@ -105,7 +117,7 @@ export default {
     // ---- the gates: a sandstone wall across the canyon with three arches (left, middle, right)
     const rock = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, envMapIntensity: 0.25 });
     GATES.forEach((gs, gi) => {
-      P.frame(gs, fr); const parts = [], T = 7, span = fr.w + 9, xs = [-(ARCH_W + 3.2), 0, ARCH_W + 3.2];
+      P.frame(gs, fr); const parts = [], T = 7, span = fr.w + 9, xs = [-ARCH_X, 0, ARCH_X];
       const box = (x0, x1, y0, y1, c) => { const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, T, 1, 1, 1).toNonIndexed(); g.translate((x0 + x1) / 2, (y0 + y1) / 2, 0); col.setHex(c); const C = []; for (let i = 0; i < g.attributes.position.count; i++) C.push(col.r, col.g, col.b); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.deleteAttribute('uv'); parts.push(g); };
       const top = ARCH_Y + ARCH_H / 2, bot = ARCH_Y - ARCH_H / 2, H2 = Math.min(fr.h, 30);
       box(-span, span, -2, bot, 0xc7643f); box(-span, span, top + 3.5, H2, 0xd99a62); box(-span, span, top, top + 3.5, 0xf2bf86);   // the base, the top, a pale band over the arches
@@ -118,14 +130,14 @@ export default {
       const g = archG ? null : mergeGeos(THREE, parts); if (g) g.computeVertexNormals();
       const m = archG ? archG.scene.clone(true) : new THREE.Mesh(g, rock); if (archG) m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); m.position.set(fr.x, fr.f, fr.z); m.rotation.y = fr.yaw; m.castShadow = true; m.receiveShadow = true; E.scene.add(m);
       // the glow inside each arch (shown after an answer: gold = right, grey = wrong); at -x: the wall's local +X is the flight's left, xs[k] counts to the right
-      const glows = xs.map((x) => { const gm = new THREE.Mesh(new THREE.TorusGeometry(ARCH_W / 2 - 0.2, 0.35, 8, 28, Math.PI), new THREE.MeshBasicMaterial({ color: 0xffd34a, transparent: true, opacity: 0, toneMapped: false, depthWrite: false })); gm.position.set(-x, top - ARCH_W * 0.25, -T / 2 - 0.05); gm.scale.y = 0.5; m.add(gm); return gm; });
+      const glows = xs.map((x) => { const gm = new THREE.Mesh(new THREE.TorusGeometry(ARCH_W / 2 - 0.2, 0.35, 4, 9, Math.PI), new THREE.MeshBasicMaterial({ color: 0xffd34a, transparent: true, opacity: 0, toneMapped: false, depthWrite: false })); gm.position.set(-x, top - ARCH_W * 0.25, -T / 2 - 0.05); gm.scale.y = 0.5; m.add(gm); return gm; });
       S.gates.push({ s: gs, m, xs, glows, done: false });
     });
     prog(55, 'Hanging the rings…');
     // ---- the rings: arcs of gold rings between the gates (they show the good line)
     const ringG = new THREE.TorusGeometry(1.5, 0.22, 6, 20), ringM = new THREE.MeshStandardMaterial({ color: 0xffc928, emissive: 0xff9a00, emissiveIntensity: 0.55, metalness: 0.6, roughness: 0.3 });
     const starts = [40, ...GATES.map((g) => g + 25)];
-    starts.forEach((s0, k) => { const end = (GATES[k] ?? L - 40) - 55, n = Math.floor((end - s0) / 10); const side = k % 2 ? 1 : -1, amp = 5 + 3 * hh(k + 1);
+    starts.forEach((s0, k) => { const end = (GATES[k] ?? L - 40) - 55, n = Math.floor((end - s0) / 10); const side = k % 2 ? 1 : -1, amp = 3.2 + 2.2 * hh(k + 1);
       for (let i = 0; i <= n; i++) { const s = s0 + i * 10, u = i / Math.max(1, n); P.frame(s, fr); const ox = side * amp * Math.sin(u * Math.PI * 2), oy = 8 + 4 * Math.sin(u * Math.PI) * (k % 3 === 2 ? -0.6 : 1);
         const r = S.ringProto ? S.ringProto.clone() : new THREE.Mesh(ringG, ringM); if (S.ringProto) r.userData.star = r.getObjectByName('SM_RingStar'); r.position.set(fr.x + fr.rx * ox, fr.f + oy, fr.z + fr.rz * ox); r.rotation.y = fr.yaw; Object.assign(r.userData, { s, ox, oy, got: false, noCast: true }); r.traverse((o) => { o.userData.noCast = true; }); E.scene.add(r); S.ringObjs.push(r); } });   // (noCast: no shadows from the rings, they would double their triangles)
     // ---- start and finish arches (the snow kit's gate with a banner)
@@ -152,12 +164,14 @@ export default {
       root.updateMatrixWorld(true); S.surf = {};
       root.traverse((o) => { if (o.isMesh) { o.castShadow = o.name === 'SM_Plane_Body'; if (!o.castShadow) o.userData.noCast = true; } if (o.name === 'SM_Plane_Prop') S.prop = o; if (/^SM_Plane_(Aileron[LR]|Rudder|Elevator)$/.test(o.name)) S.surf[o.name.slice(9)] = o; if (o.name === 'Seat') seat = o.getWorldPosition(new THREE.Vector3()); }); }
     catch (e) { const t = toyPlane(THREE); S.plane.add(t.g); S.prop = t.prop; }
-    S.a = await E.makeActor({ gear: 'none' }); S.plane.add(S.a.g); S.a.g.position.copy(seat); if (S.jet) S.a.g.position.y += 0.2; S.a.g.scale.setScalar(S.jet ? 1 : 0.92);   // (in the jet: lifted so his head and shoulders show under the bubble)
+    S.a = await E.makeActor({ gear: 'none' }); S.plane.add(S.a.g); S.a.g.position.copy(seat); if (S.jet) S.a.g.position.y += 0.05; S.a.g.scale.setScalar(S.jet ? 0.78 : 0.92);   /* (2026-12-15, Michal: "make the jet lid without foxino glitching through it": his ears stayed 0.29 m out of the glass; now inside it) */
     S.a.g.traverse((o) => { if (o.isMesh) { o.castShadow = !S.jet; if (S.jet) o.userData.noCast = true; } });   /* (in the jet his shadow is the jet's: ~9k triangles saved) */
     // steering: drag anywhere (left/right, up/down), or the arrow keys / WASD
     const I = S.input, onBtn = (e) => e.target && e.target.closest && e.target.closest('button,.blabel,#card,a,input');
-    addEventListener('pointerdown', (e) => { if (onBtn(e)) return; I.on = true; I.px = e.clientX; I.py = e.clientY; I.x0 = S.ox; I.y0 = S.oy; });
-    addEventListener('pointermove', (e) => { if (!I.on) return; const k = 34 / Math.max(320, Math.min(innerWidth, innerHeight)); I.tx = I.x0 + (e.clientX - I.px) * k * 1.25; I.ty = I.y0 - (e.clientY - I.py) * k; });
+    addEventListener('pointerdown', (e) => { if (onBtn(e)) return; I.on = true; I.px = e.clientX; I.py = e.clientY; I.x0 = I.tx != null ? I.tx : S.ox; I.y0 = I.ty != null ? I.ty : S.oy; I.tx = I.x0; I.ty = I.y0; });   // (a new touch carries on from where the last one aimed)
+    // drag: ~70% of the screen's width sweeps the canyon's width, half its height ~20 m of climb; dragging past the wall re-anchors (no dead zone coming back)
+    addEventListener('pointermove', (e) => { if (!I.on) return; const kx = 19 / Math.max(260, innerWidth * 0.7), ky = 20 / Math.max(300, innerHeight * 0.5); I.tx = I.x0 + (e.clientX - I.px) * kx; I.ty = I.y0 - (e.clientY - I.py) * ky;
+      const hw = S.hw || 9; if (Math.abs(I.tx) > hw + 0.5) { I.x0 -= I.tx - Math.sign(I.tx) * (hw + 0.5); I.tx = Math.sign(I.tx) * (hw + 0.5); } if (I.ty < 2 || I.ty > 26) { const c = cl(I.ty, 2, 26); I.y0 += c - I.ty; I.ty = c; } });
     addEventListener('pointerup', () => { I.on = false; }); addEventListener('pointercancel', () => { I.on = false; });
     const keys = {}; addEventListener('keydown', (e) => { keys[e.key] = 1; }); addEventListener('keyup', (e) => { keys[e.key] = 0; });
     I.keys = keys; E.drawDist = 330;
@@ -179,26 +193,32 @@ export default {
     E.banner('FLY!', 'CANYON FLIGHT', 900); S.phase = 'fly'; S.v = 16;
     for (let i = 0; i < GATES.length; i++) {
       const G = S.gates[i];
-      await E.until(() => S.s >= G.s - 78);
-      S.asking = i; let late = false;
-      E.until(() => { if (S.asking !== i) return true; if (S.s >= G.s - 14) { late = true; E.cancelAsk(); return true; } return false; });
-      const r = await E.ask({ who: `ARCH ${i + 1} OF ${GATES.length}`, num: `${S.pts} pts`, size: 1.15, slow: 0.16, note: 'Tap the right word: fly through its arch!',
-        anchors: (out) => { for (let k = 0; k < 3; k++) out[k].copy(this.archPos(E, G, k)); } });
+      // (2026-12-15, Michal: "every option will be bubble like now and you will have to fly through it without slowing down, no clicking"):
+      // the question comes up ~5 s before the wall, a bubble sits in each arch, and the bubble he flies into is the answer
+      await E.until(() => S.s >= G.s - 118);
+      S.asking = i; let r = null;
+      E.ask({ who: `ARCH ${i + 1} OF ${GATES.length}`, num: `${S.pts} pts`, size: 2.5, slow: 1, fly: true, note: 'Fly through the right word!',
+        anchors: (out) => { for (let k = 0; k < 3; k++) out[k].copy(this.archPos(E, G, k)); } }).then((x) => { r = x; });
+      await E.until(() => S.s >= G.s - 4.6 || (r && !r.q));
+      const near = this.nearArch(G, S.ox);
+      if (!r && E.answerAsk) E.answerAsk(near);
+      await E.until(() => r);
       S.asking = -1;
-      const k = late || r.skipped ? 1 : r.ok ? r.q.correct : r.k; S.auto = { gate: G, k, ok: !!r.ok && !late };
-      await E.until(() => S.s >= G.s + 4);
-      G.done = true; G.glows[k].material.color.setHex(S.auto.ok ? 0xffd34a : 0x9aa2b8); G.glows[k].material.opacity = 0.95;
-      const at = S.plane.position.clone().add(THREE_V(E, 0, 2, 0));
-      if (S.auto.ok) { E.combo = E.combo || 0; const add = 100 + 50 * Math.max(0, E.combo - 1); S.pts += add; S.right++; S.boostT = 2.2; S.rollT = 1; S.rollDir = S.rollDir ? -S.rollDir : 1; E.juice(r, at, `+${add}`); E.shake(0.25); for (let j = 0; j < 4; j++) E.spray.emit(at, 14, 0, 1.5, 0, 4, 0.18); }
-      else { S.bumpT = 2.2; S.wob = 1.4; E.juice(late ? { ok: false, skipped: true, q: r.q } : r, at, late ? 'too late!' : 'bumpy arch'); }
+      const k = r.q && r.k != null ? r.k : near, ok = !!r.ok && !!r.q;
+      G.done = true; G.glows[k].material.color.setHex(ok ? 0xffd34a : 0x9aa2b8); G.glows[k].material.opacity = 0.95;
+      const at = this.archPos(E, G, k);
+      for (let j = 0; j < 3; j++) E.spray.emit(at, 10, 0, 1.2, 0, 4, 0.16);   // (the bubble pops)
+      if (ok) { E.combo = E.combo || 0; const add = 100 + 50 * Math.max(0, E.combo - 1); S.pts += add; S.right++; S.boostT = 2.2; S.rollT = 1; S.rollDir = S.rollDir ? -S.rollDir : 1; E.juice(r, at, `+${add}`); E.shake(0.25); for (let j = 0; j < 4; j++) E.spray.emit(at, 14, 0, 1.5, 0, 4, 0.18); }
+      else { S.bumpT = 1.2; S.wob = 1.0; E.juice(r.q ? r : { ok: false, skipped: true }, at, 'oops!'); }
       S.auto = null; S.shotT = 0;
     }
     await E.until(() => S.s >= L);
-    S.phase = 'done'; E.banner('FINISH!', `${S.pts} points`, 1800); E.cine(true); E.sfx.cheer && E.sfx.cheer();
+    S.phase = 'done'; S.snapCam = true; E.banner('FINISH!', `${S.pts} points`, 1800); E.cine(true); E.sfx.cheer && E.sfx.cheer();
     await E.wait(3.2); E.cine(false);
     E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${S.right} of ${GATES.length} arches · ${S.rings} rings` });
   },
-  archPos(E, G, k) { const fr = S.path.frame(G.s - 3.6, {}); const x = G.xs[k]; return new E.THREE.Vector3(fr.x + fr.rx * x, fr.f + ARCH_Y - 0.4, fr.z + fr.rz * x); },
+  nearArch(G, x) { let b = 0; G.xs.forEach((ax, k) => { if (Math.abs(ax - x) < Math.abs(G.xs[b] - x)) b = k; }); return b; },
+  archPos(E, G, k) { const fr = S.path.frame(G.s - 3.6, {}); const x = G.xs[k]; return new E.THREE.Vector3(fr.x + fr.rx * x, fr.f + ARCH_Y - 0.2, fr.z + fr.rz * x); },
   update(E, dt, rdt) {
     if (!S.plane || !S.path || window.__camTest) return;   /* (__camTest: still shots from fixed cameras) */ const { THREE } = E, P = S.path, fr = P.frame(Math.max(-40, S.s), {}), I = S.input, t = E.T;
     if (S.phase === 'menu' || S.phase === 'start') {   // the plane hovers at the start, the camera circles it
@@ -208,26 +228,27 @@ export default {
     }
     // speed: cruise, boost after a right arch, slower after a bumpy one
     S.boostT = Math.max(0, S.boostT - dt); S.bumpT = Math.max(0, S.bumpT - dt); S.wob = Math.max(0, S.wob - dt);
-    const cruise = S.phase === 'done' ? 14 : 20 + Math.min(6, S.right * 0.6) + (S.boostT > 0 ? 9 : 0) - (S.bumpT > 0 ? 6 : 0);
+    const cruise = S.phase === 'done' ? 14 : 20 + Math.min(6, S.right * 0.6) + (S.boostT > 0 ? 9 : 0);   // (no slowing down: a wrong arch only wobbles)
     S.v += (cruise - S.v) * (1 - Math.exp(-1.6 * dt)); S.s += S.v * dt;
     // where he wants to be: the finger / keys, the autopilot through the chosen arch, or (tests) the next ring
     const hw = Math.max(4, fr.w + 2.2 - 3.2 + Math.max(0, S.oy - 5) * 0.32);   // (the canyon widens with height: the terraces)
     let tx = S.ox, ty = S.oy;
     const K = I.keys || {}; const kx = (K.ArrowRight || K.d || K.D ? 1 : 0) - (K.ArrowLeft || K.a || K.A ? 1 : 0), ky = (K.ArrowUp || K.w || K.W ? 1 : 0) - (K.ArrowDown || K.s || K.S ? 1 : 0);
     if (I.on && I.tx != null) { tx = I.tx; ty = I.ty; } else if (kx || ky) { tx = S.ox + kx * 9 * dt * 2; ty = S.oy + ky * 7 * dt * 2; }
-    if (/[?&]bot=/.test(location.search) && S.phase === 'fly') { const nx = S.ringObjs.find((r) => !r.userData.got && r.userData.s > S.s + 2); if (nx) { tx = nx.userData.ox; ty = nx.userData.oy; } }
-    const G = S.auto ? S.auto.gate : S.gates.find((g) => !g.done && g.s - S.s < 40 && g.s - S.s > -4);
-    if (S.auto) { tx = G.xs[S.auto.k]; ty = ARCH_Y - 0.6; }
-    else if (G && S.asking < 0) { const best = G.xs.reduce((b, x) => (Math.abs(x - S.ox) < Math.abs(b - S.ox) ? x : b), 0); if (G.s - S.s < 26) { tx = best; ty = ARCH_Y - 0.6; } }   // (never into the wall: he lines up with the nearest arch)
-    else if (S.asking >= 0) { tx = 0; ty = ARCH_Y; }
+    const bot = /[?&]bot=/.test(location.search) && S.phase === 'fly';
+    if (bot) { const nx = S.ringObjs.find((r) => !r.userData.got && r.userData.s > S.s + 2); if (nx) { tx = nx.userData.ox; ty = nx.userData.oy; } }
+    const G = S.gates.find((g) => !g.done && g.s - S.s < 125 && g.s - S.s > -4);
+    if (G && bot && S.asking >= 0 && window.MPBOT) { const q = window.MPBOT.q(); if (q) { const kk = /bot=wrong/.test(location.search) ? (q.correct + 1) % q.n : q.correct; tx = G.xs[kk]; ty = ARCH_Y; } }   // (tests: the bot flies to its answer)
+    // the arch assist: in the last ~30 m he is drawn into the arch nearest where he is heading (never into the rock), gently, so the choice stays his
+    if (G && G.s - S.s < 32) { const a = 1 - sstep(7, 32, G.s - S.s), best = G.xs[this.nearArch(G, tx)]; tx += (best - tx) * a; ty += (ARCH_Y - 0.2 - ty) * a; }
     // soft walls: past the edge he is pushed back with a little wobble (no crash)
     if (Math.abs(tx) > hw) { if (Math.abs(S.ox) > hw - 0.4 && S.wob < 0.2) { S.wob = 0.6; E.shake(0.15); } tx = Math.sign(tx) * hw; }
     ty = cl(ty, 3.2, Math.min(24, fr.h - 4));
     for (const b of BRIDGES) if (Math.abs(S.s - b) < 14) ty = Math.min(ty, 14);   // (under the rope bridges)
-    if (I.on) { I.tx = cl(I.tx, -hw - 1, hw + 1); I.ty = cl(I.ty, 2, 26); }
-    const px = S.ox, py = S.oy, kk = S.auto ? 3.2 : 4.2;
-    S.ox += (tx - S.ox) * (1 - Math.exp(-kk * dt)); S.oy += (ty - S.oy) * (1 - Math.exp(-kk * 0.8 * dt));
-    S.vx = (S.ox - px) / Math.max(1e-4, dt); S.vy = (S.oy - py) / Math.max(1e-4, dt);
+    S.hw = hw;
+    // a critically damped spring (no overshoot): he accelerates into a turn and eases out of it, and the bank follows his sideways speed
+    const wx = 6.5, wy = 5.2, sub = Math.max(1, Math.ceil(dt / 0.012)), h = dt / sub;
+    for (let j = 0; j < sub; j++) { S.vx += (wx * wx * (tx - S.ox) - 2 * wx * S.vx) * h; S.vy += (wy * wy * (ty - S.oy) - 2 * wy * S.vy) * h; S.vx = cl(S.vx, -24, 24); S.vy = cl(S.vy, -16, 16); S.ox += S.vx * h; S.oy += S.vy * h; }
     this.place(E, P.frame(S.s, fr), rdt, t);
     // the rings: caught when he passes close to the centre
     for (const r of S.ringObjs) { const u = r.userData; if (!r.visible) continue; if (u.star) u.star.rotation.y += rdt * 3; else r.rotation.z += rdt * 0.8;
@@ -341,11 +362,10 @@ export default {
     const { THREE } = E, P = S.plane.position, f = new THREE.Vector3(fr.fx, 0, fr.fz), portrait = innerHeight > innerWidth;
     let pos, look, k = 4.5, fov = portrait ? 66 : 58;
     // (the camera rides the canyon's own line behind him, never through a wall on a bend: its sideways offset stays inside the canyon)
-    const inC = (ds, lat, up) => { const c = S.path.frame(S.s + ds, {}), m = Math.max(1, c.w - 2.5 + Math.max(0, S.oy + up - 5) * 0.3); lat = cl(lat, -m, m); return new THREE.Vector3(c.x + c.rx * lat, c.f + S.oy + up, c.z + c.rz * lat); };
-    if (S.phase === 'done') { pos = inC(9, S.ox + 4, 2); look = P.clone(); k = 1.5; fov = 50; }
-    else if (S.asking >= 0) { const G = S.gates[S.asking], ap = this.archPos(E, G, 1); pos = inC(-9, S.ox * 0.8, 3.4); look = ap.clone().lerp(P, 0.25); k = 2.5; fov = portrait ? 70 : 60; }
+    const inC = (ds, lat, up) => { const c = S.path.frame(S.s + ds, {}), m = Math.max(1, c.w - 3.6 + Math.max(0, S.oy + up - 5) * 0.3);   /* (narrow canyon: clear of the walls' bulges) */ lat = cl(lat, -m, m); return new THREE.Vector3(c.x + c.rx * lat, c.f + S.oy + up, c.z + c.rz * lat); };
+    if (S.phase === 'done') { pos = inC(11, S.ox * 0.4 + 1.5, 2.4); look = P.clone(); k = 8; fov = 50;   /* (k 8: a loose camera lags ~v/k metres and drifts onto the plane) */ }
     else { pos = inC(-8.4, S.ox * 0.9, 3.7); k = 6; look = P.clone().addScaledVector(f, 14).setY(P.y + (portrait ? 2.2 : 1.0)); fov += S.boostT > 0 ? 8 : 0; }
-    E.cam(pos, look, k, fov); E.focusAt = P; E.focus = P.distanceTo(E.camera.position);
+    E.cam(pos, look, k, fov); if (S.snapCam && E.snapCam) { S.snapCam = false; E.snapCam(); }   /* (the finish: a cut to the front view, never a slide through the plane) */ E.focusAt = P; E.focus = P.distanceTo(E.camera.position);
     if (S.lines) S.lines.update(E.camera, rdt, S.phase === 'fly' ? (S.boostT > 0 ? 1 : S.rollT > 0 ? 0.7 : 0.18) : 0, S.v);
   },
 };

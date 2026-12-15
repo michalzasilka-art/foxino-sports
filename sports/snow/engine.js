@@ -490,14 +490,16 @@ if (!packIds.length && PACKS.length) packIds = [PACKS[0].id];
 const bubbles = TINTS.map((c) => { const b = makeBubble(c); b.mesh.visible = false; b.mesh.renderOrder = 6; scene.add(b.mesh); return Object.assign(b, { at: new THREE.Vector3(), s: 0, target: 0 }); });
 const labelEls = CSS_TINTS.map((c, k) => {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'blabel'; b.style.setProperty('--c', c); b.innerHTML = '<span></span>';
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); if (ASK && !ASK.done) answer(k); });
+  b.addEventListener('pointerdown', (e) => { if (ASK && ASK.opts.fly) return; e.preventDefault(); unlock(); if (ASK && !ASK.done) answer(k); });
   $('labels').appendChild(b); return b;
 });
-addEventListener('keydown', (e) => { if (ASK && !ASK.done && /^[1-3]$/.test(e.key)) answer(+e.key - 1); });
+addEventListener('keydown', (e) => { if (ASK && !ASK.done && !ASK.opts.fly && /^[1-3]$/.test(e.key)) answer(+e.key - 1); });
 let ASK = null;
 // (universal content) the word labels stay on screen, below the sentence card and apart from each other, whatever their length
 const LAY = [0, 1, 2].map(() => ({ x: 0, y: 0, on: false }));
 function layoutLabels() {
+  const fly = !!(ASK && ASK.opts.fly);   // (2026-12-15, Canyon Flight: the bubbles stay in the arches; the labels spread out as usual, hidden once a bubble is behind the camera)
+  for (let i = 0; i < 3; i++) labelEls[i].style.visibility = fly && !(LAY[i].z < 1) ? 'hidden' : '';
   if (document.body.classList.contains('tabs')) { for (const el of labelEls) el.style.transform = ''; return; }   // (2026-11-26, H33: the answers as buttons: the sport's CSS lays them out)
   const W = innerWidth, H = innerHeight, cardEl = $('card'), top = (!cardEl.classList.contains('hidden') ? cardEl.getBoundingClientRect().bottom : 60) + 8, bot = H - 50, gap = 6;
   const L = LAY.map((p, i) => ({ i, x: p.x, y: p.y, w: labelEls[i].offsetWidth || 80, h: labelEls[i].offsetHeight || 50, on: p.on && !labelEls[i].hidden })).filter((p) => p.on);
@@ -522,7 +524,7 @@ function layoutLabels() {
   L.sort((a, b) => a.y - b.y);
   for (let k = 1; k < L.length; k++) { const a = L[k - 1], b = L[k]; if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 + gap && b.y - a.y < (a.h + b.h) / 2 + gap) { b.y = a.y + (a.h + b.h) / 2 + gap; labelEls[b.i].style.transform = `translate(${b.x}px, ${b.y}px) translate(-50%, -50%)`; LAY[b.i].fy = b.y; } }
   // the 3D bubble follows its label (same depth)
-  for (const p of L) { const q = LAY[p.i]; _pv.set(q.fx / W * 2 - 1, -(q.fy / H) * 2 + 1, q.z).unproject(camera); bubbles[p.i].mesh.position.copy(_pv); }
+  if (!fly) for (const p of L) { const q = LAY[p.i]; _pv.set(q.fx / W * 2 - 1, -(q.fy / H) * 2 + 1, q.z).unproject(camera); bubbles[p.i].mesh.position.copy(_pv); }
 }
 // opts.anchors(out[3]) fills three world positions for the bubbles (updated every frame); opts.size: bubble radius
 E.ask = (opts = {}) => new Promise((resolve) => {
@@ -533,16 +535,18 @@ E.ask = (opts = {}) => new Promise((resolve) => {
   $('sentence').innerHTML = `${hints(q.before)}<span class="gap">&nbsp;</span>${hints(q.after)}`;
   $('note').className = ''; $('note').textContent = opts.note || 'Tap the right word';
   $('cardWho').textContent = opts.who || 'TAP THE RIGHT WORD'; $('cardNum').textContent = opts.num || '';
-  const tabs = !!opts.tabs; document.body.classList.toggle('tabs', tabs); if (!tabs) $('card').classList.remove('hidden'); document.body.classList.add('asking');   // (H33: opts.tabs = no card, no bubbles: buttons)
+  const tabs = !!opts.tabs; document.body.classList.toggle('tabs', tabs); for (const el of labelEls) el.style.pointerEvents = opts.fly ? 'none' : '';   // (opts.fly: answered by flying through a bubble, E.answerAsk(k))
+  if (!tabs) $('card').classList.remove('hidden'); document.body.classList.add('asking');   // (H33: opts.tabs = no card, no bubbles: buttons)
   q.words.forEach((w, i) => { const el = labelEls[i]; el.querySelector('span').textContent = w.text; el.classList.toggle('long', w.text.length > 12); el.className = el.className.replace(/\b(right|wrong|off)\b/g, '').trim(); el.classList.add('on'); el.hidden = false; });
   for (let i = q.words.length; i < 3; i++) labelEls[i].hidden = true;
   bubbles.forEach((b, i) => { b.target = !tabs && i < q.words.length ? 1 : 0; b.u.uGlow.value = 0; b.u.uAlpha.value = 1; });
   E.slow = opts.slow ?? 0.06; if (opts.onQ) { try { opts.onQ(q); } catch (e) { console.warn(e); } }
   sfx.bubble && sfx.bubble();
   // (tests) the bot answers by itself: right, except every 4th question (?bot=1), or always wrong (?bot=wrong)
-  if (BOT && BOT !== 'idle') setTimeout(() => {   /* (?bot=idle: a test phone that never answers: the jump's time runs out) */ if (ASK && ASK.q === q && !ASK.done) answer(BOT === 'wrong' ? (q.correct + 1) % q.words.length : (BOT === '1' && E.asked % 4 === 0) ? (q.correct + 1) % q.words.length : q.correct); }, (+new URLSearchParams(location.search).get('botms') || 900) / SPEED);   /* (?botms=: a slower test phone: its jump answers come late) */
+  if (BOT && BOT !== 'idle' && !opts.fly) setTimeout(() => {   /* (?bot=idle: a test phone that never answers: the jump's time runs out) */ if (ASK && ASK.q === q && !ASK.done) answer(BOT === 'wrong' ? (q.correct + 1) % q.words.length : (BOT === '1' && E.asked % 4 === 0) ? (q.correct + 1) % q.words.length : q.correct); }, (+new URLSearchParams(location.search).get('botms') || 900) / SPEED);   /* (?botms=: a slower test phone: its jump answers come late) */
 });
 // (2026-11-24) a question can be closed unanswered (Ski Jump: the ramp ends while it is up): it counts neither way
+E.answerAsk = (k) => answer(k);   // (a sport answers for the player: Canyon Flight's fly-through bubbles)
 window.MPBOT = { q: () => (ASK && !ASK.done ? { id: 's' + E.asked, correct: ASK.q.correct, n: ASK.q.words.length } : null), answer: (k) => answer(k) };   // (tests: the two-player bot)
 E.cancelAsk = () => { const A = ASK; if (!A) return; A.done = true; labelEls.forEach((el) => el.classList.remove('on')); bubbles.forEach((b) => { b.target = 0; });
   $('card').classList.add('hidden'); document.body.classList.remove('asking', 'tabs'); E.slow = 1; ASK = null; A.resolve({ ok: false, cancelled: true, skipped: true }); };
@@ -551,7 +555,8 @@ function answer(k) {
   const A = ASK; if (!A || A.done) return; A.done = true;
   const q = A.q, ok = k === q.correct, secs = (performance.now() - A.t0) / 1000;
   labelEls.forEach((el, i) => { el.classList.add('off'); if (i === q.correct) el.classList.add('right'); else if (i === k) el.classList.add('wrong'); else el.classList.add('wrong'); });
-  bubbles.forEach((b, i) => { if (i === q.correct) { b.u.uGlow.value = 1; } });
+  bubbles.forEach((b, i) => { if (i === q.correct) { b.u.uGlow.value = 1; } if (A.opts.fly) b.target = 0; });   // (fly-through: the bubbles pop at once)
+  if (A.opts.fly) labelEls.forEach((el) => el.classList.remove('on'));
   $('sentence').innerHTML = `${hints(q.before)}<span class="gap ok">${esc(q.right)}</span>${hints(q.after)}`;
   $('note').className = ok ? 'good' : 'bad'; $('note').innerHTML = ok ? 'Yes!' : `The right word: <b>${esc(q.right)}</b>`;
   if (ok) { E.right++; E.combo++; sfx.pop && sfx.pop(true); vib(25); try { const r = labelEls[k] && labelEls[k].getBoundingClientRect(), on = r && r.width > 4 && r.bottom > 0 && r.top < innerHeight; burst(SPORT === 'paddling' ? 'drops' : 'snow', on ? r.left + r.width / 2 : innerWidth / 2, on ? r.top + r.height / 2 : innerHeight * 0.42, { big: secs < 4 }); } catch (e) { /* (no burst: the answer still counts) */ } }   /* (measured before the buttons go) */ else { E.combo = 0; E.missed.push(q); sfx.pop && sfx.pop(false); vib([40, 50, 40]); }
@@ -730,7 +735,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : SPORT === 'canyon' ? 'Carving the canyon…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 143, skijump: 18, sled: 3, biathlon: 3, paddling: 47, mtb: 48, canyon: 4 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 143, skijump: 18, sled: 3, biathlon: 3, paddling: 47, mtb: 48, canyon: 5 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};
