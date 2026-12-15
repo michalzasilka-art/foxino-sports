@@ -44,6 +44,8 @@ function makePath() {
 // the walls' profile (lateral metres beyond the river edge, height): stepped sandstone terraces, each band its own flat colour
 const PROF = [[0, -1], [0.6, 0], [1.2, 5], [3.4, 6.2], [4.2, 14], [7.2, 15.4], [8.2, 25], [10.8, 26.2], [11.6, 1], [32, 1.04]];   // (the last two: the top, as a share of the canyon's height)
 const BAND = [0xd99a62, 0xc7643f, 0xe9a26a, 0xd0704a, 0xf2bf86, 0xb9553b, 0xe5935d, 0xc25d3e, 0xf0c690];
+// the canyon floor (2026-12-15, Michal: "make the ground ground not water"): dry sandy dirt, a gentle dip with soft humps; t = -1..1 across
+const floorH = (s, t) => -0.7 + 0.4 * (1 - t * t) * vn(s * 0.045 + t * 2.1 + 3);
 function wallY(p, k, side) {   // height of profile point k (metres above the river)
   const [, hgt] = PROF[k]; return hgt <= 1.05 && k >= PROF.length - 2 ? p.h * hgt : hgt;
 }
@@ -57,7 +59,7 @@ export default {
     const { THREE } = E; S.path = makePath(); const P = S.path, fr = {}, fr2 = {};
     // ---- (2026-12-15, Michal: "make everything look really, really good"): Blender lane C's tiling textures and mesas, lane D's props kit
     const TL = new THREE.TextureLoader(), tex = (n, srgb) => new Promise((res) => TL.load('models/canyon-tex/T_Canyon_' + n, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }, undefined, () => res(null)));
-    const [cliff, cliffN, cliffR, ledge, ledgeN, sand, sandN, waterN, foam, kitG, mesaG, archG, startG, finG] = await Promise.all([tex('Cliff_BaseColor.jpg', 1), tex('Cliff_Normal.jpg'), tex('Cliff_Rough.png'), tex('Ledge_BaseColor.jpg', 1), tex('Ledge_Normal.jpg'), tex('Sand_BaseColor.jpg', 1), tex('Sand_Normal.jpg'), tex('Water_Normal.jpg'), tex('Water_Foam.png'),
+    const [cliff, cliffN, cliffR, ledge, ledgeN, sand, sandN, waterN, foam, kitG, mesaG, archG, startG, finG] = await Promise.all([tex('Cliff_BaseColor.jpg', 1), tex('Cliff_Normal.jpg'), tex('Cliff_Rough.png'), tex('Ledge_BaseColor.jpg', 1), tex('Ledge_Normal.jpg'), tex('Sand_BaseColor.jpg', 1), tex('Sand_Normal.jpg'), null, null,
       E.loadGLB('models/canyon-kit.glb?v=1').catch((e) => { console.warn('kit', e); return null; }), E.loadGLB('models/canyon-mesas.glb?v=1').catch(() => null),
       E.loadGLB('models/canyon-archwall.glb?v=1').catch(() => null), E.loadGLB('models/canyon-startgate.glb?v=1').catch(() => null), E.loadGLB('models/canyon-finishgate.glb?v=1').catch(() => null)]);
     S.tex = { cliff, cliffN, cliffR, ledge, ledgeN, sand, sandN, waterN, foam }; prog(20, 'Carving the canyon…');
@@ -69,9 +71,6 @@ export default {
     const cliffM = mk(TX.cliff ? { map: TX.cliff, normalMap: TX.cliffN || null, roughnessMap: TX.cliffR || null, normalScale: new THREE.Vector2(1.1, 1.1) } : {});
     const ledgeM = mk(TX.ledge ? { map: TX.ledge, normalMap: TX.ledgeN || null } : {});
     const sandM = mk(TX.sand ? { map: TX.sand, normalMap: TX.sandN || null, roughness: 0.95 } : { roughness: 0.95 });
-    const water = new THREE.MeshStandardMaterial({ color: 0x2fb2d8, roughness: TX.waterN ? 0.5 : 0.42, metalness: 0, envMapIntensity: 0.55, normalMap: TX.waterN || null, normalScale: new THREE.Vector2(0.28, 0.28) });   // (soft ripples, not glitter)
-    S.waterM = water;
-    const foamM = TX.foam ? new THREE.MeshBasicMaterial({ color: 0xffffff, alphaMap: TX.foam, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }) : null; S.foamM = foamM;   // (white foam where the river meets the sand)
     const wig = (s, side, k) => 2.2 * (vn(s * 0.05 + side * 7.3 + k * 0.7) - 0.5) + 1.4 * (vn(s * 0.017 + side * 3.1) - 0.5) * 2;   // (the walls bulge in and out)
     const hig = (s, side, k) => (k >= 2 && k < PROF.length - 1 ? 1.6 * (vn(s * 0.06 + side * 5.1 + k * 2.3) - 0.5) : 0);   // (the ledges rise and fall)
     for (let c0 = -60; c0 < L + 200; c0 += CH) {
@@ -89,19 +88,15 @@ export default {
       }
       for (const sd of [-1, 1]) { const c = tint(0xf0cf98, 0.5).clone();   // the sandy banks
         strip(G.sand, fs.map((F, i) => { const s = c0 + i * STEP; return [[F.w - 2.8, -0.7], [F.w + 0.8, -0.05]].map(([o, dy]) => { const lat = sd * o; return { p: [F.x + F.rx * lat, F.f + dy, F.z + F.rz * lat], u: [s / 8, lat / 8], c }; }); }), sd < 0); }
+      { const NC = 8, FL = G.sand, b0 = FL.p.length / 3, dirt = new THREE.Color(), pale = new THREE.Color(0xf3d6a4);   // the canyon floor
+        fs.forEach((F, i) => { const s = c0 + i * STEP, e = F.w - 2.8; for (let j = 0; j <= NC; j++) { const t = j / NC * 2 - 1, lat = t * e;
+          dirt.setHex(0xc9743f).lerp(pale, 0.15 + 0.7 * vn(s * 0.03 + t * 1.9 + 11)); if (TX.sand) dirt.lerp(WHITE, 0.12);
+          FL.p.push(F.x + F.rx * lat, F.f + floorH(s, t), F.z + F.rz * lat); FL.u.push(s / 8, lat / 8); FL.c.push(dirt.r, dirt.g, dirt.b); } });
+        for (let i = 0; i < n; i++) for (let j = 0; j < NC; j++) { const a = b0 + i * (NC + 1) + j, c = a + NC + 1; FL.i.push(a, a + 1, c, a + 1, c + 1, c); } }
       const mkMesh = (g, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(g.c, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2)); geo.setIndex(g.i); geo.computeVertexNormals(); geo.computeBoundingSphere();
         const me = new THREE.Mesh(geo, m); me.receiveShadow = true; me.userData.noCast = true; E.scene.add(me); return me; };
       const ms = [mkMesh(G.cliff, cliffM), mkMesh(G.ledge, ledgeM), mkMesh(G.sand, sandM)];
-      // the river: one strip, UVs for the scrolling ripples
-      const wr = fs.map((F, i) => { const s = c0 + i * STEP; return [-1, 1].map((sd) => { const lat = sd * (F.w - 2.2); return { p: [F.x + F.rx * lat, F.f - 0.55, F.z + F.rz * lat], u: [lat / 26, s / 26], c: WHITE }; }); });
-      const W = { p: [], c: [], u: [], i: [] }; strip(W, wr, false);
-      const gw = new THREE.BufferGeometry(); gw.setAttribute('position', new THREE.Float32BufferAttribute(W.p, 3)); gw.setAttribute('uv', new THREE.Float32BufferAttribute(W.u, 2)); gw.setIndex(W.i); gw.computeVertexNormals(); gw.computeBoundingSphere();
-      const w = new THREE.Mesh(gw, water); w.receiveShadow = true; w.userData.noCast = true; E.scene.add(w);
-      if (foamM) { const FO = { p: [], c: [], u: [], i: [] };
-        for (const sd of [-1, 1]) strip(FO, fs.map((F, i) => { const s = c0 + i * STEP; return [F.w - 4.0, F.w - 2.0].map((o, j) => { const lat = sd * o; return { p: [F.x + F.rx * lat, F.f - 0.53, F.z + F.rz * lat], u: [s / 10, j * 0.5 + 0.25], c: WHITE }; }); }), sd > 0);
-        const gf = new THREE.BufferGeometry(); gf.setAttribute('position', new THREE.Float32BufferAttribute(FO.p, 3)); gf.setAttribute('uv', new THREE.Float32BufferAttribute(FO.u, 2)); gf.setIndex(FO.i); gf.computeBoundingSphere();
-        const fm = new THREE.Mesh(gf, foamM); fm.userData.noCast = true; fm.renderOrder = 1; E.scene.add(fm); S._foam = fm; }
-      if (S._foam) { ms.push(S._foam); S._foam = null; }
+      const w = ms[2];   /* (no river: the floor is part of the sand mesh) */
       S.chunks.push({ s0: c0, s1: c0 + CH, ms, w });
     }
     if (kitG) { S.kitAnims = kitG.animations || []; this.dress(E, kitG.scene, wig, hig); }
@@ -267,10 +262,12 @@ export default {
       else if (r < 0.5) put(s, hh(s * 5) < 0.5 ? 'SM_Shrub_A' : 'SM_Shrub_B', ...(hh(s * 7) < 0.5 ? bankAt(s, side, -0.4 + hh(s * 8) * 1.1) : ledgeAt(s, side, [2, 4, 6][Math.floor(hh(s * 6) * 3)])), ry, sc);
       else if (r < 0.66) put(s, ['SM_Boulder_A', 'SM_Boulder_B', 'SM_Boulder_C'][Math.floor(hh(s * 4) * 3)], ...bankAt(s, side, -1.9 + hh(s * 9) * 1.2), ry, sc * 0.9);
     }
+    for (let s = 20; s < L + 120; s += 19) { if (nearGate(s)) continue; const t = (hh(s * 0.71) < 0.5 ? -1 : 1) * (0.45 + 0.45 * hh(s * 1.3)); P.frame(s, fr); const lat = t * (fr.w - 2.8);   // rocks and shrubs on the floor
+      const boulder = hh(s * 2.9) < 0.55; put(s, boulder ? ['SM_Boulder_A', 'SM_Boulder_B', 'SM_Boulder_C'][Math.floor(hh(s * 4.4) * 3)] : (hh(s * 5.5) < 0.5 ? 'SM_Shrub_A' : 'SM_Shrub_B'), fr.x + fr.rx * lat, fr.f + floorH(s, t) - 0.12, fr.z + fr.rz * lat, hh(s * 2.1) * 6.28, boulder ? 0.7 + 0.5 * hh(s * 3.3) : 0.8 + 0.4 * hh(s * 3.7)); }
     for (let s = 60; s < L; s += 95) { if (nearGate(s) || nearGate(s + 6) || nearGate(s - 6)) continue; const side = hh(s * 0.13) < 0.5 ? -1 : 1;   // hoodoos on the first ledge
       put(s, hh(s) < 0.5 ? 'SM_Hoodoo_A' : 'SM_Hoodoo_B', ...ledgeAt(s, side, 2), hh(s * 2) * 6.28, 0.75 + 0.35 * hh(s * 3)); }
     for (const b of BRIDGES) { P.frame(b, fr); put(b, 'SM_RopeBridge', fr.x, fr.f + 21, fr.z, fr.yaw, (fr.w + 9.5) * 2 / 44, 1, 1); }   // rope bridges high across the canyon: he flies under them
-    for (const [fs, side] of FALLS) { P.frame(fs, fr); const lat = side * (fr.w + PROF[4][0] + wig(fs, side, 4) - 0.25), top = fr.f + PROF[4][1] + hig(fs, side, 4), low = fr.f + PROF[3][1] + hig(fs, side, 3);   // waterfalls off the second cliff
+    for (const [fs, side] of []) {   /* (no waterfalls since the floor is dry ground) */ P.frame(fs, fr); const lat = side * (fr.w + PROF[4][0] + wig(fs, side, 4) - 0.25), top = fr.f + PROF[4][1] + hig(fs, side, 4), low = fr.f + PROF[3][1] + hig(fs, side, 3);   // waterfalls off the second cliff
       put(fs, 'SM_Waterfall', fr.x + fr.rx * lat, top, fr.z + fr.rz * lat, Math.atan2(-side * fr.rx, -side * fr.rz), 0.75, (top - low) / 20, 0.75); }
     for (const k in B) { const b = B[k], g = mergeGeometries(b.gs); if (!g) continue; g.computeBoundingSphere(); const m = new THREE.Mesh(g, b.mat); if (b.mat.isMeshStandardMaterial) b.mat.vertexColors = /Rock|ShrubGreen|CactusGreen|Wood/.test(b.mat.name) || b.mat.vertexColors;
       m.receiveShadow = true; m.userData.noCast = true; E.scene.add(m); const ch = S.chunks.find((c) => c.s0 === b.c0); if (ch) ch.ms.push(m); if (b.mat.name === 'Water' && b.mat.map) { S.fallMap = b.mat.map; b.mat.map.wrapS = b.mat.map.wrapT = THREE.RepeatWrapping; } }
@@ -292,9 +289,7 @@ export default {
       m.traverse((q) => { q.userData.noCast = true; if (q.isMesh) q.receiveShadow = false; }); m.userData.s = s; E.scene.add(m); S.mesas.push(m); }
   },
   live(E, rdt, t) {
-    if (S.waterM && S.waterM.normalMap) S.waterM.normalMap.offset.y -= rdt * 0.35;
     if (S.fallMap) S.fallMap.offset.y -= rdt * 1.4;
-    if (S.foamM) S.foamM.alphaMap.offset.x += rdt * 0.12;
     for (const b of S.balloons || []) b.position.y = b.userData.y0 + Math.sin(t * 0.5 + b.userData.s) * 1.2;
     const fr = {};
     for (const q of S.eagles || []) { if (S.phase === 'fly' && q.s - S.s < 120) q.s += rdt * 13; if (S.phase !== 'fly' && S.phase !== 'done') q.s = q.s0;
