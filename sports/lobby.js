@@ -397,6 +397,11 @@ addEventListener('message', (e) => {
 });
 function showResult(i) {
   if (!RUN || RUN.i !== i) return;
+  // (2026-12-15, Michal: "remove this if there is leaderboard before") every sport now ends on its own podium and leaderboard, so playing alone
+  // the lobby's "After N games" medal screen is skipped: the medal points still count; then the next sport, or straight back to the stadium.
+  // With a friend it stays (it compares the two of you and waits for the friend).
+  if (!inParty()) { const id0 = RUN.list[i]; scoreGame(`${RUN.round}:${i}`, id0, RUN.mine[i] || {}, RUN.their[i], false, isSnow(id0));
+    if (i >= RUN.list.length - 1) { stopList(); ME.cheerT = 0; } else nextSport(); return; }
   const id = RUN.list[i], r = RUN.mine[i] || {}, last = i >= RUN.list.length - 1, fname = PT.friend ? PT.friend.name : PT.lastFriend || 'Friend';
   let body = '';
   if (id === 'penalty' && r.shootout) {   // (2026-11-26: a real shootout: the result is the same on both phones, no waiting)

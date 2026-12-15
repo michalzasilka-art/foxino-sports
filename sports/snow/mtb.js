@@ -126,7 +126,7 @@ function mntH(s, dc) { const r = Math.hypot((s - MNT.s) / MNT.rs, dc / MNT.rd); 
 function jumpCut(s, e) { let y = 0; const k = 1 - sstep(3.0, 5.5, e);
   { const x = s - JUMPS[1]; if (x > -1 && x < 29) y += tabletop(x) * k; }   // the wooden kicker: on stilts
   { const x = s - JUMPS[2]; if (x > -1 && x < 12) y += tabletop(x) * (1 - sstep(10.2, 11.4, x)) * k; }   // the rock jump: the rock is the lip and the table
-  { const x = s - JUMPS[3]; if (x > -1 && x < 6.5) y += tabletop(x) * (1 - sstep(4.6, 5.6, x)) * k; }   // the log ramp: logs make the lip
+  // (2026-12-15, Michal: "fix this jump": the log ramp keeps its earth: the logs lie set into it, no loose pile)
   { const x = s - JUMPS[4]; if (x > -5.5 && x < 33.5) y += (tabletop(x) + 1.4 * win(x, -2, 30, 2.5)) * (1 - sstep(3.2, 7.5, e)); }   // the bridge: over a ditch
   return y; }
 function feat(s) {
@@ -279,7 +279,7 @@ function makeRibbons(E) {
   const dirt = new THREE.Color(0xa87b4f), wet = new THREE.Color(0x5e4330), slab = new THREE.Color(0xa39b90), c = new THREE.Color(), g2 = new THREE.Color(), w = { x: 0, z: 0 };
   // segments: [s0, s1, which lane (-1 = the main line) or the fork]; the bridge and the boardwalk have wooden decks instead
   const segs = []; let s = S0 + 1;
-  const cuts = [...FORKS.map((f) => [f, f + FLEN, 'fork']), [SC - 6.6, SC + 6.6, 'deck'], [BW0, DROP + 0.2, 'deck'], [JUMPS[1] - 0.6, JUMPS[1] + 28.6, 'deck'], [JUMPS[2] - 0.4, JUMPS[2] + 11.4, 'deck'], [JUMPS[3] - 0.3, JUMPS[3] + 5.6, 'deck'], [JUMPS[4] - 4.6, JUMPS[4] + 32.6, 'deck']].sort((a, b) => a[0] - b[0]);
+  const cuts = [...FORKS.map((f) => [f, f + FLEN, 'fork']), [SC - 6.6, SC + 6.6, 'deck'], [BW0, DROP + 0.2, 'deck'], [JUMPS[1] - 0.6, JUMPS[1] + 28.6, 'deck'], [JUMPS[2] - 0.4, JUMPS[2] + 11.4, 'deck'], [JUMPS[4] - 4.6, JUMPS[4] + 32.6, 'deck']].sort((a, b) => a[0] - b[0]);
   for (const [a, b, k] of cuts) { if (a > s) segs.push([s, a, -1]); if (k === 'fork') for (let l = 0; l < 3; l++) segs.push([a, b, l, FORKS.indexOf(a)]); s = b; }
   segs.push([s, S1 - 1, -1]);
   for (const [a, b, lane, fi] of segs) {
@@ -342,12 +342,19 @@ function makeJumps(E) {
     const rg = lumpyRock(1), parts = []; rs = 5151; for (let k = 0; k < 7; k++) { const ss = j - 3 + rnd() * 18, sd = rnd() < 0.5 ? -1 : 1, d = at(A_.DT, ss) + sd * (4.2 + rnd() * 3.5), sz = 0.8 + rnd() * 1.6; wpos(ss, d, w);
       parts.push([rg, M4().compose(new THREE.Vector3(w.x, ground(ss, d) - 0.3 * sz, w.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rnd() * 6.28, 0)), new THREE.Vector3(sz * 1.2, sz, sz)), null]); }
     const b2 = new THREE.Mesh(bake(parts), S.jRockMat); b2.castShadow = true; b2.receiveShadow = true; E.scene.add(b2); chunk(j + 5).rocks.push(b2); }
-  // 4. the log ramp: logs across the trail, stacked from the ground up to the riding surface, two long logs along its sides
-  { const j = JUMPS[3], parts = [], lg = new THREE.CylinderGeometry(0.17, 0.17, 3.0, 8, 1), Y = new THREE.Vector3(0, 1, 0);
-    for (let q = j - 0.1; q < j + 5.7; q += 0.33) { const dl = at(A_.DT, q), top = lineY(q, dl); wpos(q, dl, w); wpos(q + 0.3, dl, w2); const yaw = Math.atan2(w2.x - w.x, w2.z - w.z), gy = ground(q, dl) - 0.15;
-      for (let y = top - 0.16, n = 0; y > gy - 0.1 && n < 6; y -= 0.31, n++) parts.push([lg, M4().compose(new THREE.Vector3(w.x, y, w.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw + Math.PI / 2, Math.PI / 2, 'YXZ')), new THREE.Vector3(1 - 0.06 * hh(q * 3, n), 1 + 0.08 * hh(n, q), 1)), WOOD[Math.floor(hh(q * 7, n) * 3)]]); }
-    for (const sd of [-1, 1]) { const a = new THREE.Vector3(), b = new THREE.Vector3(); wpos(j - 0.3, at(A_.DT, j - 0.3) + sd * 1.55, w); a.set(w.x, ground(j - 0.3, at(A_.DT, j - 0.3) + sd * 1.55) + 0.12, w.z); wpos(j + 5.8, at(A_.DT, j + 5.8) + sd * 1.55, w); b.set(w.x, lineY(j + 5.8, at(A_.DT, j + 5.8)) - 0.05, w.z); const [g2, m2] = tube(a, b, 0.2, 8); parts.push([g2, m2, 0x8a5a32]); }
-    void Y; const m = new THREE.Mesh(bake(parts), S.woodMat); m.castShadow = true; m.receiveShadow = true; E.scene.add(m); chunk(j + 3).rocks.push(m); }
+  // 4. the log ramp (2026-12-15 rebuilt): an earth ramp with a row of logs laid across it, each half sunk in the dirt (a corduroy run-in up to
+  // the lip), the lip edged by one bigger log, and a long log along each side that follows the ramp's curve, resting on the ground
+  { const j = JUMPS[3], parts = [], lg = new THREE.CylinderGeometry(0.16, 0.16, 3.1, 10, 1), big = new THREE.CylinderGeometry(0.22, 0.22, 3.3, 10, 1);
+    const lay = (q, geo, r, sink, n) => {   // (each end rests on the dirt where it is: the trail is crowned and banked, a level log would sink at its ends)
+      const dl = at(A_.DT, q), L = geo.parameters.height / 2, a = new THREE.Vector3(), b = new THREE.Vector3(); wpos(q, dl - L, w); a.set(w.x, Math.max(ground(q, dl - L), lineY(q, dl) - 0.1) + r - sink, w.z); wpos(q, dl + L, w); b.set(w.x, Math.max(ground(q, dl + L), lineY(q, dl) - 0.1) + r - sink, w.z);
+      const mid = a.clone().add(b).multiplyScalar(0.5), cy = Math.max(mid.y, lineY(q, dl) + r - sink); mid.y = cy;
+      parts.push([geo, M4().compose(mid, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()), new THREE.Vector3(1, 1 + 0.06 * hh(n, q), 1)), WOOD[Math.floor(hh(q * 7, n) * 3)]]); };
+    let n = 0; for (let q = j + 0.35; q < j + 4.7; q += 0.34) lay(q, lg, 0.16, 0.1, n++);   // (tops 6 cm proud of the dirt: a ribbed run-in, not steps)
+    lay(j + 4.95, big, 0.22, 0.12, 99);   // (the lip log)
+    for (const sd of [-1, 1]) { const pts = []; for (let q = j - 0.6; q <= j + 5.4; q += 0.5) { const d = at(A_.DT, q) + sd * 1.72; wpos(q, d, w); pts.push(new THREE.Vector3(w.x, Math.max(ground(q, d), lineY(q, at(A_.DT, q)) - 0.25) + 0.1, w.z)); }
+      const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.2, 8, false); parts.push([tg, M4(), 0x8a5a32]);
+      for (const k of [0, pts.length - 1]) { const cap = new THREE.CircleGeometry(0.2, 8), p = pts[k], o = pts[k === 0 ? 1 : k - 1], dir = new THREE.Vector3().subVectors(p, o).normalize(); parts.push([cap, M4().compose(p, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir), new THREE.Vector3(1, 1, 1)), 0xc9965e]); } }
+    const m = new THREE.Mesh(bake(parts), S.woodMat); m.castShadow = true; m.receiveShadow = true; E.scene.add(m); chunk(j + 3).rocks.push(m); }
   // 5. the bridge: a wooden ramp with rails over a ditch
   deck(E, JUMPS[4] - 4.6, JUMPS[4] + 32.6, 3.1, { rails: true, posts: 2.6 });
 }
@@ -1384,12 +1391,22 @@ export default {
       S.bike.play('pedal', 0.3); E.pop('BACK ON THE BIKE!', S.bike.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)), 'good');
     }
   },
-  // the big drop: the question in the air, frozen at the top until answered
+  // the big drop: the question in the air in slow motion (2026-12-15, Michal: "at this point it stops ... make it slow mo"; it was frozen at the top):
+  // like the jumps, the rest of the flight is spread over the time left (JQ_SECS, the bar shows it); too late = a soft roll-out
   async askDrop(E) {
-    S.asking = true; S.qMode = { kind: 'drop' }; S.airFreeze = true; this.endCut(E); S.lodK = Math.min(S.lodK, 0.35);
-    const r = await E.ask({ tabs: 1, onQ: showCard, who: 'THE BIG DROP', num: `${++S.qn}/12`, note: 'Last one: land it!', size: 0.8, slow: 0.15, anchors(out) { E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), out, 1.8, 1.3); fitBubbles(E, this, out); } });
-    this.feedback(E, r); if (!r.ok) await E.until(() => !document.body.classList.contains('asking'));
-    S.airFreeze = false; S.asking = false; S.qMode = null; E.slow = 1; S.dropOk = !!r.ok;
+    S.asking = true; S.qMode = { kind: 'drop', t: 0, T: JQ_SECS }; S.airFreeze = false; this.endCut(E); S.lodK = Math.min(S.lodK, 0.35); let late = false;
+    const T0 = this.airtime(S.s, S.y, S.v, S.vy); forkBar(true, 1, 'LAND IT'); const t0 = performance.now();
+    E.until(() => {
+      if (late || !S.qMode || S.qMode.kind !== 'drop') return true;
+      const left = JQ_SECS - (performance.now() - t0) / 1000; S.qMode.t = JQ_SECS - left;
+      if (!document.body.classList.contains('asking') || document.querySelector('.blabel.off')) return false;   /* (answered: the bar stays where it stopped) */
+      forkBar(true, cl(left / JQ_SECS, 0, 1), 'LAND IT');
+      E.slow = S.air ? cl(this.airtime(S.s, S.y, S.v, S.vy) / Math.max(0.25, left), 0.015, 0.5) : 1;   // (what is left of the flight spread over the time left)
+      if (left <= 0 || !S.air) { late = true; E.cancelAsk(); return true; } return false; });
+    const r = await E.ask({ tabs: 1, onQ: showCard, who: 'THE BIG DROP', num: `${++S.qn}/12`, note: 'Last one: land it!', size: 0.8, slow: cl(T0 / JQ_SECS, 0.015, 0.5), anchors(out) { E.around(S.bike.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), out, 1.8, 1.3); fitBubbles(E, this, out); } });
+    S.dropOk = !late && !!r.ok;
+    if (late) { E.combo = 0; } else { this.feedback(E, r); if (!r.ok) await E.until(() => !document.body.classList.contains('asking')); }
+    forkBar(false, 0); S.airFreeze = false; S.asking = false; S.qMode = null; E.slow = 1;
   },
   // how long a flight from here will last (for the tricks: they finish just before the landing)
   airtime(s, y, v, vy) { let t = 0, ss = s, yy = y, vv = vy; const w1 = { x: 0, z: 0 }, w2 = { x: 0, z: 0 }; for (let k = 0; k < 600; k++) { const dt = 1 / 120; wpos(ss, this.lineD(ss), w1); wpos(ss + 0.5, this.lineD(ss + 0.5), w2); const st = Math.max(0.5, Math.hypot(w2.x - w1.x, w2.z - w1.z) / 0.5); ss += v * dt / st; vv -= 9.8 * dt; yy += vv * dt; t += dt; if (yy <= this.rideY(ss) && vv < 0) break; } return t; },
