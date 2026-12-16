@@ -41,35 +41,43 @@ const S = { s: 0, x: 0, y: 0, vx: 0, vs: 0, vy: 0, air: false, ta: 0, T: 0, pts:
 if (typeof window !== 'undefined') window.BMX = S;   // (tests)
 
 // ---------- the course: 20 jumps one after another along a gently winding line ----------
+// (the plan, section 2 on: "Drag left or right to pick the line: coins, rails or the bigger ramp") from the street on, every jump has a BIG LINE
+// on one side: a taller kicker ending at the same lip, longer air, and its own landing built for that flight; the two blend across 1 m
+const BIG_HW = 2.0, BIG_X = 5;   // (edges at ±3 and ±7: on the ground mesh's 1 m columns)
+function design(v, hk, hl, T, pit, sL) {
+  const vy = (hl / 2 - hk + G * T * T / 2) / T;   // (the flight reaches the landing ramp's middle, hl/2 above the base, after T)
+  const slopeL = Math.abs(vy - G * T) / v, Ll = 1.5 * hl / slopeL;   // (a smoothstep ramp is steepest in its middle: 1.5·hl/Ll = the flight's slope there)
+  const Lk = 2 * hk / (vy / v), sK = sL + v * T - Ll / 2;   // (the kicker: y = hk·u², its lip slope = vy/v)
+  return { v, hk, hl, T, pit, vy, Lk, Ll, sL, sK, s0: sL - Lk, s1: sK + Ll, k0: sL - Lk, e1: sK + Ll };   // (k0/e1: this profile's own ends; s0/s1 grow to hold the big line too)
+}
+// one jump's height above the base at q (0 outside it)
+function prof(p, q) {
+  if (q < p.k0 || q > p.e1) return 0;
+  if (q <= p.sL) { const u = (q - p.k0) / p.Lk; return p.hk * u * u; }
+  const wall = 0.5;
+  if (q < p.sL + wall) return p.hk + (-p.pit - p.hk) * ((q - p.sL) / wall);   // (the kicker's back)
+  if (q < p.sK - wall) return -p.pit;   // (the gap: a dirt pit, the street, an alley between two roofs)
+  if (q < p.sK) return -p.pit + (p.hl + p.pit) * ((q - (p.sK - wall)) / wall);   // (the landing's back wall)
+  const u = (q - p.sK) / p.Ll; return p.hl * (1 - (3 * u * u - 2 * u * u * u));
+}
 function makeCourse() {
   const J = []; let s = 10.5 * 6;   // (the first lip: ~6 s of pedalling after GO)
   SECTIONS.forEach((sec, k) => sec.jumps.forEach(([v, hk, hl, T, pit], i) => {
-    const vy = (hl / 2 - hk + G * T * T / 2) / T;   // (the flight reaches the landing ramp's middle, hl/2 above the base, after T)
-    const slopeL = Math.abs(vy - G * T) / v, Ll = 1.5 * hl / slopeL;   // (a smoothstep ramp is steepest in its middle: 1.5·hl/Ll = the flight's slope there)
-    const tanA = vy / v, Lk = 2 * hk / tanA;   // (the kicker: y = hk·u², its lip slope = vy/v)
-    const sL = s, sK = sL + v * T - Ll / 2;
-    const jp = { k, i, n: J.length, sec, v, hk, hl, T, pit, vy, Lk, Ll, sL, sK, s0: sL - Lk, s1: sK + Ll, base: sec.base };
+    const jp = Object.assign(design(v, hk, hl, T, pit, s), { k, i, n: J.length, sec, base: sec.base });
+    if (k > 0) { jp.big = design(v, hk * 1.45, hl * 1.4, T + (k === 4 && i === 3 ? 0.5 : 0.45), pit, s); jp.big.bx = (J.length % 2 ? 1 : -1) * BIG_X; jp.s0 = Math.min(jp.s0, jp.big.s0); jp.s1 = Math.max(jp.s1, jp.big.s1); }
     J.push(jp);
     s = jp.s1 + v * (PLAY_SECS + ASK_SECS) + 6;
   }));
   const L = J[J.length - 1].s1 + 70;
   // the base height: flat at each section's level, ramps between sections in the run-outs (never near a jump)
   const baseAt = (q) => { let b = SECTIONS[0].base; for (let n = 1; n < J.length; n++) { const a = J[n - 1], c = J[n]; if (a.base === c.base) continue; const m0 = a.s1 + 10, m1 = c.s0 - 14; if (q >= m1) b = c.base; else if (q > m0) b = a.base + (c.base - a.base) * sstep(m0, m1, q); else break; } return b; };
-  // the ground height under the line (x: sideways; the same across for now)
-  const ground = (q) => {
-    const b = baseAt(q);
-    for (const jp of J) {
-      if (q < jp.s0 - 0.01) break; if (q > jp.s1 + 0.01) continue;
-      if (q <= jp.sL) { const u = (q - jp.s0) / jp.Lk; return b + jp.hk * u * u; }
-      const wall = 0.5;
-      if (q < jp.sL + wall) return b + jp.hk + (-jp.pit - jp.hk) * ((q - jp.sL) / wall);   // (the kicker's back)
-      if (q < jp.sK - wall) return b - jp.pit;   // (the gap: a dirt pit, the street, an alley between two roofs)
-      if (q < jp.sK) return b - jp.pit + (jp.hl + jp.pit) * ((q - (jp.sK - wall)) / wall);   // (the landing's back wall)
-      const u = (q - jp.sK) / jp.Ll; return b + jp.hl * (1 - (3 * u * u - 2 * u * u * u));
-    }
-    return b;
-  };
-  const slope = (q) => (ground(q + 0.05) - ground(q - 0.05)) / 0.1;
+  const jumpAt = (q) => { for (const jp of J) { if (q < jp.s0 - 0.01) return null; if (q <= jp.s1 + 0.01) return jp; } return null; };
+  const laneW = (jp, x) => (jp && jp.big ? 1 - sstep(BIG_HW - 0.08, BIG_HW + 0.08, Math.abs(x - jp.big.bx)) : 0);   // (1 = on the big line; a wall between, nobody rides across it: steering locks through a big jump)
+  // the ground height at q along the line, x metres to the right of it
+  const ground = (q, x = 0) => { const b = baseAt(q), jp = jumpAt(q); if (!jp) return b; const hN = prof(jp, q), w = laneW(jp, x); return b + hN + (w > 0 ? (prof(jp.big, q) - hN) * w : 0); };
+  const slope = (q, x = 0) => (ground(q + 0.05, x) - ground(q - 0.05, x)) / 0.1;
+  const lipSlope = (jp, x) => { const w = laneW(jp, x); return (jp.vy * (1 - w) + (jp.big ? jp.big.vy * w : 0)) / jp.v; };   // (the kicker's slope at its lip, × speed = the launch)
+  const airOf = (jp, x) => (laneW(jp, x) > 0.5 ? jp.big : jp);
   // the line's yaw: gentle bends between the jumps, straight over each jump and its run-up
   const n = Math.ceil(L + 200), X = new Float32Array(n), Z = new Float32Array(n), YAW = new Float32Array(n);
   let x = 0, z = 0, yaw = 0;
@@ -80,11 +88,20 @@ function makeCourse() {
   }
   const at = (q, A) => { const u = cl(q + 60, 0, n - 1.001), i = Math.floor(u), f = u - i; return A[i] + (A[i + 1] - A[i]) * f; };
   const frame = (q, o = {}) => { o.x = at(q, X); o.z = at(q, Z); o.yaw = at(q, YAW); o.fx = Math.sin(o.yaw); o.fz = Math.cos(o.yaw); o.rx = -o.fz; o.rz = o.fx; return o; };   // (r: the rider's right)
-  return { J, L, ground, slope, baseAt, frame };
+  return { J, L, ground, slope, baseAt, frame, laneW, lipSlope, airOf, jumpAt };
 }
-// the real air time from a lip: the flight sampled against the ground (whatever the speed is today)
-function airTime(C, s0, y0, vs, vy) {
-  for (let t = 0.02; t < 8; t += 1 / 240) { const y = y0 + vy * t - G * t * t / 2; if (vy - G * t < 0 && y <= C.ground(s0 + vs * t)) return t; }
+// another rider too near the lens, or between it and him: hidden for that moment (never a wheel filling the screen)
+const _c = { a: null, b: null, q: null };
+function blocksView(E, p) {
+  const T3 = E.THREE; if (!_c.a) { _c.a = new T3.Vector3(); _c.b = new T3.Vector3(); _c.q = new T3.Vector3(); }
+  const c = E.camera.position, me = _c.a.copy(S.bike.root.position).setY(S.bike.root.position.y + 0.9), q = _c.q.copy(p).setY(p.y + 0.8);
+  if (q.distanceToSquared(c) < 3.5 * 3.5) return true;
+  const d = _c.b.copy(me).sub(c), L2 = d.lengthSq(), t = Math.max(0, Math.min(1, q.clone().sub(c).dot(d) / Math.max(1e-6, L2)));
+  return t > 0 && t < 0.9 && q.distanceTo(c.clone().addScaledVector(d, t)) < 1.3;
+}
+// the real air time from a lip: the flight sampled against the ground under him (whatever the speed is today)
+function airTime(C, s0, y0, vs, vy, x = 0) {
+  for (let t = 0.02; t < 8; t += 1 / 240) { const y = y0 + vy * t - G * t * t / 2; if (vy - G * t < 0 && y <= C.ground(s0 + vs * t, x)) return t; }
   return 8;
 }
 
@@ -204,23 +221,30 @@ export default {
     { const k = document.querySelector('#start .kicker'); if (k) k.textContent = 'FOXINO SPORTS'; }
     prog(10, 'Building the line…');
     // ---- the ground: a ribbon 18 m wide, cut in 60 m chunks (hidden past the draw distance); fine rows on the ramps, coarse ones between
-    const HW = 9, COLS = 9, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.25 });
-    const rows = []; { let q = -60; while (q < C.L + 120) { rows.push(q); const near = C.J.some((jp) => q > jp.s0 - 2 && q < jp.s1 + 2); q += near ? 0.25 : 2; } }
+    const HW = 9, COLS = 18, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.25 });
+    const rows = []; { let q = -60; while (q < C.L + 120) { rows.push(q); const near = C.J.some((jp) => [jp, jp.big].some((p) => p && ((q > p.k0 - 1 && q < p.sL + 0.75) || (q > p.sK - 0.75 && q < p.e1 + 1)))); q += near ? 0.25 : 2; } }
     const secAt = (q) => { let k = 0; for (const jp of C.J) if (q >= jp.s0 - 40) k = jp.k; return SECTIONS[k]; };
     const fr = {}, fr2 = {}, CH = 60; let r0 = 0;
     for (let c0 = -60; c0 < C.L + 120; c0 += CH) {
       const B = geoBuilder(THREE); let r1 = r0; while (r1 < rows.length - 1 && rows[r1] < c0 + CH) r1++;
       for (let r = r0; r < r1; r++) {
-        const qa = rows[r], qb = rows[r + 1]; C.frame(qa, fr); C.frame(qb, fr2); const ya = C.ground(qa), yb = C.ground(qb), sec = secAt(qa);
-        const onRamp = Math.abs(ya - C.baseAt(qa)) > 0.05 || Math.abs(yb - C.baseAt(qb)) > 0.05;
+        const qa = rows[r], qb = rows[r + 1]; C.frame(qa, fr); C.frame(qb, fr2); const sec = secAt(qa), jx = C.jumpAt(qa) || C.jumpAt(qb), ba = C.baseAt(qa), bb = C.baseAt(qb), P = (f, lat, y) => [f.x + f.rx * lat, y, f.z + f.rz * lat];
+        const H = (q, b, big) => { const jq = C.jumpAt(q); return b + (jq ? prof(big && jq.big ? jq.big : jq, q) : 0); }, hasBig = !!(jx && jx.big);
+        const nA = H(qa, ba, false), nB = H(qb, bb, false), gA = hasBig ? H(qa, ba, true) : nA, gB = hasBig ? H(qb, bb, true) : nB, inBig = (x) => hasBig && Math.abs(x - jx.big.bx) < BIG_HW;
         for (let j = 0; j < COLS; j++) {
-          const xa = -HW + (2 * HW) * j / COLS, xb = -HW + (2 * HW) * (j + 1) / COLS, P = (f, lat, y) => [f.x + f.rx * lat, y, f.z + f.rz * lat];
-          const lane = (j + Math.floor(qa / 6)) % 2 ? 0.96 : 1.0, c = new THREE.Color(onRamp ? sec.ramp : sec.ground).multiplyScalar(lane).getHex();
+          const xa = -HW + 2 * HW * j / COLS, xb = xa + 2 * HW / COLS, big = inBig((xa + xb) / 2), ya = big ? gA : nA, yb = big ? gB : nB;
+          const onRamp = Math.abs(ya - ba) > 0.05 || Math.abs(yb - bb) > 0.05;
+          const lane = (j + Math.floor(qa / 6)) % 2 ? 0.96 : 1.0, c = new THREE.Color(big && onRamp ? 0xff9a4a : onRamp ? sec.ramp : sec.ground).multiplyScalar(lane).getHex();
           B.quad(P(fr, xa, ya), P(fr, xb, ya), P(fr2, xb, yb), P(fr2, xa, yb), c);
         }
+        if (hasBig && (Math.abs(gA - nA) > 0.01 || Math.abs(gB - nB) > 0.01)) for (const se of [-1, 1]) {   // (the big line's side walls, facing the lower side)
+          const e = jx.big.bx + se * BIG_HW, la = Math.min(gA, nA), ua = Math.max(gA, nA), lb = Math.min(gB, nB), ub = Math.max(gB, nB), wc = new THREE.Color(0xff9a4a).multiplyScalar(0.62).getHex();
+          if ((gA + gB > nA + nB ? se : -se) > 0) B.quad(P(fr, e, la), P(fr2, e, lb), P(fr2, e, ub), P(fr, e, ua), wc); else B.quad(P(fr2, e, lb), P(fr, e, la), P(fr, e, ua), P(fr2, e, ub), wc);
+        }
+        const ya = inBig(-HW + 0.5) ? gA : nA, yb = inBig(-HW + 0.5) ? gB : nB, yaR = inBig(HW - 0.5) ? gA : nA, ybR = inBig(HW - 0.5) ? gB : nB;
         // the ribbon's sides: a skirt down to the street (the rooftops stand 6 m up) and, on a ramp, its side walls
         for (const sd of [-1, 1]) { const lat = sd * HW, lo = Math.min(-0.2, C.baseAt(qa) - 9), c = new THREE.Color(sec.side).multiplyScalar(0.8).getHex(), P = (f, y) => [f.x + f.rx * lat, y, f.z + f.rz * lat];
-          if (sd < 0) B.quad(P(fr, lo), P(fr, ya), P(fr2, yb), P(fr2, lo), c); else B.quad(P(fr, ya), P(fr, lo), P(fr2, lo), P(fr2, yb), c); }
+          if (sd < 0) B.quad(P(fr, lo), P(fr, ya), P(fr2, yb), P(fr2, lo), c); else B.quad(P(fr, yaR), P(fr, lo), P(fr2, lo), P(fr2, ybR), c); }
       }
       // grey-box city: blocks either side, taller further out; trees in the dirt section, a crowd stand at the mega ramp
       for (let q = c0; q < c0 + CH; q += 9) {
@@ -240,15 +264,16 @@ export default {
       const geo = B.build(), me = new THREE.Mesh(geo, mat); me.receiveShadow = true; me.userData.noCast = true; E.scene.add(me); E.far(me); r0 = r1;
     }
     // the kickers and landings get a bright lip line so the take-off reads from far
-    { const B = geoBuilder(THREE); for (const jp of C.J) { C.frame(jp.sL, fr); C.frame(jp.sL - 0.35, fr2); const y = C.ground(jp.sL) + 0.01, y2 = C.ground(jp.sL - 0.35) + 0.01, P = (f, lat, yy) => [f.x + f.rx * lat, yy, f.z + f.rz * lat];
-      B.quad(P(fr2, -HW, y2), P(fr2, HW, y2), P(fr, HW, y), P(fr, -HW, y), 0xffd84a); }
+    { const B = geoBuilder(THREE); for (const jp of C.J) { C.frame(jp.sL, fr); C.frame(jp.sL - 0.35, fr2); const P = (f, lat, yy) => [f.x + f.rx * lat, yy, f.z + f.rz * lat];
+      for (let j = 0; j < COLS; j++) { const xa = -HW + 2 * HW * j / COLS, xb = xa + 2 * HW / COLS, big = jp.big && Math.abs((xa + xb) / 2 - jp.big.bx) < BIG_HW, pp = big ? jp.big : jp, g = (q) => C.baseAt(q) + prof(pp, q) + 0.012;
+        B.quad(P(fr2, xa, g(jp.sL - 0.35)), P(fr2, xb, g(jp.sL - 0.35)), P(fr, xb, g(jp.sL - 0.001)), P(fr, xa, g(jp.sL - 0.001)), big ? 0xffffff : 0xffd84a); } }
       const lip = new THREE.Mesh(B.build(), new THREE.MeshBasicMaterial({ vertexColors: true })); E.scene.add(lip); }
     prog(40, 'Coins on the line…');
     // ---- coins: a row of five in one lane in every run-out (drag to grab them), one instanced mesh per row
     const coinG = new THREE.CylinderGeometry(0.28, 0.28, 0.06, 12).rotateZ(Math.PI / 2), coinM = new THREE.MeshStandardMaterial({ color: 0xffc928, roughness: 0.3, metalness: 0.7, emissive: 0x6a4a00 });
     S.coinRows = [];
     C.J.forEach((jp, n) => { const s0 = jp.s1 + 8, lane = [-4, 0, 4][Math.floor(hh(n * 3.7) * 3)], m = new THREE.InstancedMesh(coinG, coinM, 5), M = new THREE.Matrix4(), list = [];
-      for (let k = 0; k < 5; k++) { const q = s0 + k * 3.2; C.frame(q, fr); const p = new THREE.Vector3(fr.x + fr.rx * lane, C.ground(q) + 0.8, fr.z + fr.rz * lane); list.push({ s: q, x: lane, p, got: false }); M.makeRotationY(fr.yaw).setPosition(p); m.setMatrixAt(k, M); }
+      for (let k = 0; k < 5; k++) { const q = s0 + k * 3.2; C.frame(q, fr); const p = new THREE.Vector3(fr.x + fr.rx * lane, C.ground(q, lane) + 0.8, fr.z + fr.rz * lane); list.push({ s: q, x: lane, p, got: false }); M.makeRotationY(fr.yaw).setPosition(p); m.setMatrixAt(k, M); }
       m.computeBoundingSphere(); m.castShadow = false; m.userData.noCast = true; E.scene.add(m); E.far(m); S.coinRows.push({ m, list }); });
     prog(55, 'Foxino gets on the bike…');
     // ---- Foxino on a grey bike; three grey rivals
@@ -333,16 +358,18 @@ export default {
     S.trick = { id: tr.id, t0: S.ta + delay, d };
   },
   takeoff(E, jp) {
-    S.air = true; S.ta = 0; S.y0 = S.y; S.s0 = S.s; S.vy = S.vs * jp.vy / jp.v;   // (the lip's slope × the speed: exactly the kicker's own launch)
-    S.T = airTime(S.C, S.s, S.y, S.vs, S.vy);   // the air time, worked out now
+    S.air = true; S.ta = 0; S.y0 = S.y; S.s0 = S.s; S.vy = S.vs * S.C.lipSlope(jp, S.x);   // (the lip's slope × the speed: exactly the kicker's own launch)
+    S.T = airTime(S.C, S.s, S.y, S.vs, S.vy, S.x);   // the air time, worked out now
+    S.bigLine = S.C.laneW(jp, S.x) > 0.5;
     S.trick = null; if (S.pend && S.pend.k != null) this.startTrick(E, S.pend.k); S.pend = null;
-    S.jumpInfo = { s: S.s, T: S.T, n: jp.n, design: jp.T }; (S.log || (S.log = [])).push({ n: jp.n, T: +S.T.toFixed(3), design: jp.T, vs: +S.vs.toFixed(2), trick: S.trick && S.trick.id });
+    S.jumpInfo = { s: S.s, T: S.T, n: jp.n, design: jp.T }; (S.log || (S.log = [])).push({ n: jp.n, T: +S.T.toFixed(3), design: jp.T, vs: +S.vs.toFixed(2), x: +S.x.toFixed(2), w: +S.C.laneW(jp, S.x).toFixed(2), big: !!S.bigLine, dT: jp.big ? jp.big.T : 0, trick: S.trick && S.trick.id });
     E.sfx.whoosh && E.sfx.whoosh();
   },
   landing(E) {
-    S.air = false; const sl = S.C.slope(S.s), vyNow = S.vy0n, hit = Math.max(0, (sl * S.vs) - vyNow);   // (the vertical speed into the ramp)
+    S.air = false; const sl = S.C.slope(S.s, S.x), vyNow = S.vy0n, hit = Math.max(0, (sl * S.vs) - vyNow);   // (the vertical speed into the ramp)
     S.sqV = 4.2 + Math.min(4, hit * 0.6) + S.T * 0.9; S.land = 1; S.trick = null;   // (a tangent landing has little impact, but a landing must still have weight: the legs soak it up)
     if (S.wobNext) { S.wob = 1; S.wobNext = false; }
+    if (S.bigLine) { S.pts += 100; S.bigs = (S.bigs || 0) + 1; E.pop('BIG AIR!', S.bike.root.position.clone().add(new E.THREE.Vector3(0, 1.6, 0)), 'good', '+100'); }
     const p = S.bike.root.position, fr = S.C.frame(S.s), sec = SECTIONS[S.C.J[S.j].k]; S.dust.emit(p, 26 + Math.round(S.T * 10), fr, sec.dust, S.vs);
     E.shake(0.22 + 0.12 * S.T); E.sfx.thud && E.sfx.thud();
     if (S.lastTrick) { if (TRICKS.findIndex((x) => x.id === S.lastTrick) >= 3 && E.sfx.cheer) E.sfx.cheer(); S.lastTrick = null; }
@@ -351,7 +378,7 @@ export default {
     if (!S.bike || !S.C) return; const { THREE } = E, C = S.C, t = E.T;
     const jp = C.J[Math.min(S.j, C.J.length - 1)];
     if (S.phase === 'menu' || S.phase === 'start') {
-      S.s = 0; S.x = 0; S.y = C.ground(0); S.vs = 0; this.place(E, rdt, t);
+      S.s = 0; S.x = 0; S.y = C.ground(0, 0); S.vs = 0; this.place(E, rdt, t);
       const p = S.bike.root.position, fr = C.frame(0), ang = t * 0.25 + 2.4; E.cam(new THREE.Vector3(p.x + Math.sin(ang) * 4.2, p.y + 1.6, p.z + Math.cos(ang) * 4.2), p.clone().setY(p.y + 0.8), 3, 50); E.focusAt = p; E.focus = 4; void fr;
       this.rivals(E, 0, t); E.hud('0', 'BMX'); if (S.lvlEl) S.lvlEl.classList.add('off'); return;
     }
@@ -361,18 +388,22 @@ export default {
     // sideways: drag / keys / the bot towards the next coin row (not in the air)
     const I = S.input, K = I.keys || {}; let tx = I.tx != null ? I.tx : S.x; const kx = (K.ArrowRight || K.d ? 1 : 0) - (K.ArrowLeft || K.a ? 1 : 0); if (kx) { tx = cl(S.x + kx * 6, -6.5, 6.5); I.tx = tx; }
     if (BOT && S.phase === 'ride') { const row = S.coinRows.find((rw) => rw.list[4].s > S.s); tx = row && row.list[0].s - S.s < 40 ? row.list[0].x : 0; }
-    if (!S.air) { const w = 5; S.vx += (w * w * (tx - S.x) - 2 * w * S.vx) * dt; S.x = cl(S.x + S.vx * dt, -7, 7); }
+    const jn = C.J.find((q) => q.sL > S.s), jh = C.jumpAt(S.s), toLip = jn ? (jn.sL - S.s) / Math.max(1, S.vs) : 99;
+    if (BOT && S.phase === 'ride' && jn && jn.big && toLip < 2.5) tx = jn.n % 2 === 0 ? jn.big.bx : Math.abs(tx - jn.big.bx) < BIG_HW + 1.5 ? 0 : tx;   // (the bot holds its line until the lip: coins come after)
+    const commit = jn && jn.big && !S.air && toLip < 1.1, locked = (commit && toLip < 0.25) || (jh && jh.big && S.s >= jh.sL - 0.5 && S.s < jh.s1);
+    if (commit) { const d = tx - jn.big.bx, a = Math.abs(d); if (a < BIG_HW + 0.4) tx = jn.big.bx; else if (a < BIG_HW + 1.2) tx = jn.big.bx + Math.sign(d) * (BIG_HW + 1.2); }
+    if (locked) S.vx = 0; else if (!S.air) { const w = commit ? 9 : 5; S.vx += (w * w * (tx - S.x) - 2 * w * S.vx) * dt; S.x = cl(S.x + S.vx * dt, -7, 7); }
     // along the line: on the ground the wheels follow it; in the air the flight is exact (from the lip, not stepped)
     const s0 = S.s; S.s += S.vs * dt;
     if (!S.air) {
       const nj = C.J.find((q) => s0 < q.sL && S.s >= q.sL);
-      if (nj && S.phase === 'ride') { S.s = nj.sL; S.y = C.ground(nj.sL); this.takeoff(E, nj); const rest = dt - (nj.sL - s0) / Math.max(0.1, S.vs); S.s += S.vs * rest; S.ta = rest; S._fresh = true; }
-      else S.y = C.ground(S.s);
+      if (nj && S.phase === 'ride') { S.s = nj.sL; S.y = C.ground(nj.sL - 0.001, S.x); this.takeoff(E, nj); const rest = dt - (nj.sL - s0) / Math.max(0.1, S.vs); S.s += S.vs * rest; S.ta = rest; S._fresh = true; }
+      else S.y = C.ground(S.s, S.x);
     }
     if (S.air) {
       if (!S._fresh) S.ta = Math.min(S.ta + dt, 9); S._fresh = false;
       const ta = S.ta; S.y = S.y0 + S.vy * ta - G * ta * ta / 2; S.vy0n = S.vy - G * ta;
-      if (S.vy0n < 0 && S.y <= C.ground(S.s)) { S.y = C.ground(S.s); this.landing(E); }
+      if (S.vy0n < 0 && S.y <= C.ground(S.s, S.x)) { S.y = C.ground(S.s, S.x); this.landing(E); }
     }
     // the trick clock
     if (S.trick) { const u = (S.ta - S.trick.t0) / S.trick.d; if (u >= 1) { S.lastTrick = S.trick.id; S.trick = null; } else S.trick.u = u; }
@@ -385,15 +416,15 @@ export default {
     if (E.MP && E.MP.on) { E.mpSend({ s: +S.s.toFixed(2), x: +S.x.toFixed(2), vs: +S.vs.toFixed(2), air: S.air ? 1 : 0, s0: S.s0, y0: S.y0, vy: S.vy, tr: S.trick ? [S.trick.id, +S.trick.t0.toFixed(3), +S.trick.d.toFixed(3)] : null, pts: S.pts, done: S.phase === 'done' ? 1 : 0 }); this.friendDraw(E, dt, t); }
     if (S.phase === 'ride') { E.hud(String(S.pts), `${S.coins} coins · BMX`); E.progress(S.s / C.L); }
     if (S.phase !== 'menu') E.send({ p: S.s / C.L, v: String(S.pts), done: S.phase === 'done' });   // (in a party the lobby relays it: the friend chip shows their score, the bar their progress, all the time)
-    this.camera(E, rdt, jp);
+    { let jc = null; for (const q of C.J) { if (q.sL <= S.s) jc = q; else break; } if (!jc || S.s > jc.s1 + 20) jc = C.J.find((q) => q.sL > S.s) || jc; this.camera(E, rdt, jc); }
     S.FA.update(rdt); if (S.lvlEl) S.lvlEl.classList.toggle('off', S.phase !== 'ride');
   },
   // the bike and Foxino on the line: pitch from the two wheels' ground, the flight's own angle in the air, the trick on top
   place(E, rdt, t) {
     const { THREE } = E, C = S.C, B = S.bike, fr = C.frame(S.s), WB = 0.5;
     let pitch;
-    if (!S.air) { const yr = C.ground(S.s - WB), yf = C.ground(S.s + WB); pitch = Math.atan2(yf - yr, 2 * WB); S.y = (yr + yf) / 2 + Math.min(0, C.ground(S.s) - (yr + yf) / 2); }
-    else { const vyn = S.vy - G * S.ta, fly = Math.atan2(vyn, S.vs), left = S.T - S.ta, land = Math.atan(C.slope(S.s + S.vs * Math.max(0, left))); pitch = fly * 0.75 + (land - fly * 0.75) * sstep(0.35, 0.05, left); }
+    if (!S.air) { const yr = C.ground(S.s - WB, S.x), yf = C.ground(S.s + WB, S.x); pitch = Math.atan2(yf - yr, 2 * WB); S.y = (yr + yf) / 2 + Math.min(0, C.ground(S.s, S.x) - (yr + yf) / 2); }
+    else { const vyn = S.vy - G * S.ta, fly = Math.atan2(vyn, S.vs), left = S.T - S.ta, land = Math.atan(C.slope(S.s + S.vs * Math.max(0, left), S.x)); pitch = fly * 0.75 + (land - fly * 0.75) * sstep(0.35, 0.05, left); }
     S.pitch = pitch;
     B.root.position.set(fr.x + fr.rx * S.x, S.y, fr.z + fr.rz * S.x);
     const lean = cl(-S.vx * 0.06, -0.35, 0.35) + (S.wob > 0 ? 0.22 * S.wob * Math.sin(t * 15) : 0);
@@ -415,14 +446,14 @@ export default {
       else {
         const jp = C.J.find((q) => q.s1 > R.s) || C.J[C.J.length - 1]; const want = S.phase === 'done' && R.s > C.L - 40 ? 3 : jp.v * (1 + 0.02 * Math.sin(t * 0.3 + R.lane));
         if (!R.air) { R.vs = (R.vs || 0) + (want - (R.vs || 0)) * (1 - Math.exp(-1.2 * dt)); const s0 = R.s; R.s += R.vs * dt; const nj = C.J.find((q) => s0 < q.sL && R.s >= q.sL);
-          if (nj) { R.s = nj.sL; R.y0 = C.ground(nj.sL); R.vy = R.vs * nj.vy / nj.v; R.T = airTime(C, R.s, R.y0, R.vs, R.vy); R.ta = 0; R.air = true;
+          if (nj) { R.s = nj.sL; R.y0 = C.ground(nj.sL - 0.001, R.x); R.vy = R.vs * C.lipSlope(nj, R.x); R.T = airTime(C, R.s, R.y0, R.vs, R.vy, R.x); R.ta = 0; R.air = true;
             const ok = hh(nj.n * 9.1 + R.lane) < R.skill, k = ok ? Math.min(TRICKS.length - 1, Math.floor(nj.n / 3 + hh(nj.n + R.lane) * 2)) : -1; R.trick = null;
             if (ok) { let i = k; const left = R.T - CLEAR - 0.04; while (i >= 0 && left < TRICKS[i].d * MIN_K) i--; if (i >= 0) { const d = Math.min(left, TRICKS[i].d * MAX_K); R.trick = { id: TRICKS[i].id, t0: (left - d) * 0.3, d }; R.pts += TRICKS[i].pts; } } }
-          else R.y = C.ground(R.s); }
-        if (R.air) { R.ta += dt; R.y = R.y0 + R.vy * R.ta - G * R.ta * R.ta / 2; if (R.vy - G * R.ta < 0 && R.y <= C.ground(R.s + R.vs * 0)) { R.air = false; R.trick = null; } R.s += R.vs * dt; }
+          else R.y = C.ground(R.s, R.x); }
+        if (R.air) { R.ta += dt; R.y = R.y0 + R.vy * R.ta - G * R.ta * R.ta / 2; if (R.vy - G * R.ta < 0 && R.y <= C.ground(R.s, R.x)) { R.air = false; R.trick = null; } R.s += R.vs * dt; }
       }
-      C.frame(R.s, fr); const y = R.air ? R.y : (C.ground(R.s - 0.5) + C.ground(R.s + 0.5)) / 2, pitch = R.air ? Math.atan2(R.vy - G * R.ta, R.vs || 1) * 0.7 : Math.atan2(C.ground(R.s + 0.5) - C.ground(R.s - 0.5), 1);
-      B.root.position.set(fr.x + fr.rx * R.x, R.air ? R.y : y, fr.z + fr.rz * R.x); B.root.rotation.set(-pitch, fr.yaw, 0, 'YXZ');
+      C.frame(R.s, fr); const y = R.air ? R.y : (C.ground(R.s - 0.5, R.x) + C.ground(R.s + 0.5, R.x)) / 2, pitch = R.air ? Math.atan2(R.vy - G * R.ta, R.vs || 1) * 0.7 : Math.atan2(C.ground(R.s + 0.5, R.x) - C.ground(R.s - 0.5, R.x), 1);
+      B.root.position.set(fr.x + fr.rx * R.x, R.air ? R.y : y, fr.z + fr.rz * R.x); B.root.rotation.set(-pitch, fr.yaw, 0, 'YXZ'); B.root.visible = !blocksView(E, B.root.position);
       if (R.trick && R.ta >= R.trick.t0 && R.ta < R.trick.t0 + R.trick.d) trickRig(B, R.trick.id, (R.ta - R.trick.t0) / R.trick.d); else trickRig(B, '', 0);
       B.wheels.forEach((w) => { w.rotation.x -= dt * (R.vs || 0) / 0.27; });
     }
@@ -434,9 +465,9 @@ export default {
     D.s = Math.abs(want - D.s) > 6 ? want : D.s + (want - D.s) * (1 - Math.exp(-10 * dt)); D.x += ((F.x || 0) - D.x) * (1 - Math.exp(-6 * dt));
     let x = D.x; if (Math.abs(x - S.x) < 1.6) x = S.x + (x >= S.x ? 1.6 : -1.6);   // (never inside me: a lane beside)
     const fr = C.frame(D.s); let y, pitch, ta = 0;
-    if (F.air && F.s0 != null && F.vs > 0) { ta = Math.max(0, (D.s - F.s0) / F.vs); y = Math.max(C.ground(D.s), F.y0 + F.vy * ta - G * ta * ta / 2); pitch = Math.atan2(F.vy - G * ta, F.vs) * 0.7; }
-    else { y = (C.ground(D.s - 0.5) + C.ground(D.s + 0.5)) / 2; pitch = Math.atan2(C.ground(D.s + 0.5) - C.ground(D.s - 0.5), 1); }
-    B.root.visible = true; B.root.position.set(fr.x + fr.rx * x, y, fr.z + fr.rz * x); B.root.rotation.set(-pitch, fr.yaw, 0, 'YXZ');
+    if (F.air && F.s0 != null && F.vs > 0) { ta = Math.max(0, (D.s - F.s0) / F.vs); y = Math.max(C.ground(D.s, x), F.y0 + F.vy * ta - G * ta * ta / 2); pitch = Math.atan2(F.vy - G * ta, F.vs) * 0.7; }
+    else { y = (C.ground(D.s - 0.5, x) + C.ground(D.s + 0.5, x)) / 2; pitch = Math.atan2(C.ground(D.s + 0.5, x) - C.ground(D.s - 0.5, x), 1); }
+    B.root.position.set(fr.x + fr.rx * x, y, fr.z + fr.rz * x); B.root.rotation.set(-pitch, fr.yaw, 0, 'YXZ'); B.root.visible = !blocksView(E, B.root.position);
     const tr = F.air && F.tr; if (tr && ta >= tr[1] && ta < tr[1] + tr[2]) trickRig(B, tr[0], (ta - tr[1]) / tr[2]); else trickRig(B, '', 0);
     B.wheels.forEach((w) => { w.rotation.x -= dt * (F.vs || 0) / 0.27; });
     // their trick's name over them, when they are on screen and no question is up
@@ -450,11 +481,15 @@ export default {
     let J = S.air ? 1 : toLip > 0 && toLip < 1.3 ? sstep(1.3, 0.25, toLip) : after >= 0 ? sstep(1.4, 0.1, after) : 0;
     if (S.phase !== 'ride') J = 0;
     S.camJ = J;
-    const back = new THREE.Vector3(fr.x - fr.fx * 4.4 + fr.rx * S.x * 0.6, 0, fr.z - fr.fz * 4.4 + fr.rz * S.x * 0.6); back.y = Math.max(C.ground(S.s - 4.4), S.y - 1) + 1.95;
+    const back = new THREE.Vector3(fr.x - fr.fx * 4.4 + fr.rx * S.x * 0.6, 0, fr.z - fr.fz * 4.4 + fr.rz * S.x * 0.6); back.y = Math.max(C.ground(S.s - 4.4, S.x), S.y - 1) + 1.95;
+    if (toLip > 0 && toLip < 2.6) back.y = Math.max(back.y, C.ground(jp.sL - 0.001, S.x) + 1.1 * sstep(2.6, 1.2, toLip));   // (rise to see over the kicker's lip)
     const chaseLook = new THREE.Vector3(fr.x + fr.fx * 6 + fr.rx * S.x, S.y + (portrait ? 1.25 : 0.8), fr.z + fr.fz * 6 + fr.rz * S.x);
     // the side shot: beside the jump's middle, low, on the side away from him
-    const mid = jp.sL + jp.v * jp.T * 0.42, fm = C.frame(mid), sd = S.x > 1.5 ? -1 : 1, off = 6 + jp.T * 3.2, side = new THREE.Vector3(fm.x + fm.rx * (S.x + sd * off), C.baseAt(mid) + Math.max(jp.hk, jp.hl) + 1.4 + jp.T * 0.5, fm.z + fm.rz * (S.x + sd * off));
-    const pos = back.clone().lerp(side, J), look = chaseLook.clone().lerp(P.clone().setY(P.y + 0.7), J);
+    const ja = C.airOf(jp, S.x), mid = jp.sL + jp.v * ja.T * 0.42, fm = C.frame(mid), sd = S.x > 1.5 ? 1 : -1, off = 6.5 + ja.T * 1.6, sx = sd * Math.max(cl(Math.abs(S.x + sd * off), 0, 11.5), Math.abs(S.x) + 5.5),   /* (on his outer side: the big line is out there, and the rivals ride inside) */ side = new THREE.Vector3(fm.x + fm.rx * sx, C.baseAt(mid) + Math.max(ja.hk, ja.hl) + 1.4 + ja.T * 0.5, fm.z + fm.rz * sx);
+    // (the swing is an arc round him: out to the side first, then along; never straight over his head)
+    const dl = (v) => (v.x - fr.x) * fr.rx + (v.z - fr.z) * fr.rz, df = (v) => (v.x - fr.x) * fr.fx + (v.z - fr.z) * fr.fz, Jl = 1 - Math.pow(1 - J, 2.5), Jf = Math.pow(J, 1.5);
+    const lat = dl(back) + (dl(side) - dl(back)) * Jl, fw = df(back) + (df(side) - df(back)) * Jf;
+    const pos = new THREE.Vector3(fr.x + fr.rx * lat + fr.fx * fw, back.y + (side.y - back.y) * J + 1.8 * Math.sin(Math.PI * J), fr.z + fr.rz * lat + fr.fz * fw), look = chaseLook.clone().lerp(P.clone().setY(P.y + 0.7), Jl);
     E.cam(pos, look, after >= 0 && after < 1.6 ? 5.5 : 4 + J * 1.2, (portrait ? 64 : 56) + J * (portrait ? -6 : -4));
     E.focus = P.distanceTo(E.camera.position);
   },
