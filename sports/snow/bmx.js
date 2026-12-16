@@ -9,6 +9,7 @@
 //    it always ends ~0.24 s before the wheels touch, also after a late answer (faster, or a smaller trick, or none)
 // Grey boxes first (this file draws everything itself); the models from B2 replace the boxes as they arrive.
 import { blankPose } from '/penalty/foxino.js';
+import { makeFastAsk } from './fastask.js?v=1';   // (C1's shared question strip: the sentence at the top, three big word buttons at the bottom)
 
 const G = 11.8;   // (a little more than real gravity: snappier, still floaty enough to read a trick)
 const CLEAR = 0.24;   // (a trick ends this long before the wheels touch)
@@ -166,22 +167,11 @@ function trickRig(B, id, u) {
 }
 
 const CSS = `
-body.bmx #card{top:calc(54px + var(--safe-t,0px));padding:5px 12px 6px;max-height:11.5vh;overflow:hidden;border-radius:16px}
-body.bmx #cardTop,body.bmx #note{display:none}
-body.bmx #sentence{font-size:clamp(17px,4.9vw,25px);line-height:1.12}
-body.bmx.tabs #labels{inset:auto 0 calc(16px + var(--safe-b,0px)) 0;display:flex;flex-direction:row;justify-content:center;gap:8px;padding:0 10px;z-index:4}
-body.bmx.tabs .blabel{position:relative;transform:none!important;left:auto;top:auto;flex:1 1 0;max-width:210px;padding:0;display:none}
-body.bmx.tabs .blabel.on{display:block}
-body.bmx.tabs .blabel span{display:flex;align-items:center;justify-content:center;min-height:66px;box-sizing:border-box;padding:6px 6px 8px;border:0;border-radius:16px;background:#fff;color:#2b1d55;text-shadow:none;font:400 clamp(20px,6.2vw,30px)/1.02 'Lilita One',sans-serif;box-shadow:0 0 0 3px #2b1d55,0 6px 0 3px #2b1d55}
-body.bmx.tabs .blabel.long span{font-size:clamp(14px,4.2vw,21px)}
-body.bmx.tabs .blabel:active span{transform:translateY(4px);box-shadow:0 0 0 3px #2b1d55,0 2px 0 3px #2b1d55}
-body.bmx.tabs .blabel.right span{color:#fff;background:#3fbf5f;box-shadow:0 0 0 3px #1f6a34,0 6px 0 3px #1f6a34,0 0 24px rgba(120,255,150,.9)}
-body.bmx.tabs .blabel.on.wrong{opacity:.35}
 body.bmx #combo{display:none}
 #bmxLvl{position:fixed;left:50%;top:calc(80px + var(--safe-t,0px));align-items:center;transform:translateX(-50%);z-index:2;display:flex;gap:4px;pointer-events:none;transition:opacity .2s}
 #bmxLvl i{width:22px;height:8px;border-radius:4px;background:rgba(255,255,255,.35);box-shadow:0 1px 0 rgba(0,0,0,.25)}#bmxLvl i.on{background:#ffd84a}#bmxLvl b{margin-left:6px;font:400 18px/1 'Lilita One',sans-serif;color:#ffd84a;text-shadow:0 2px 0 rgba(0,0,0,.35)}#bmxLvl i.next{background:#fff;animation:bmxp 0.9s infinite alternate}
 @keyframes bmxp{to{opacity:.4}}
-body.asking #bmxLvl{opacity:0}
+body.fa-open #bmxLvl,#bmxLvl.off{opacity:0}
 `;
 
 export default {
@@ -257,12 +247,13 @@ export default {
     const keys = I.keys = {}; addEventListener('keydown', (e) => { keys[e.key] = 1; }); addEventListener('keyup', (e) => { keys[e.key] = 0; });
     // the streak ladder: seven pips, the next trick blinks
     { const d = document.createElement('div'); d.id = 'bmxLvl'; d.innerHTML = TRICKS.map(() => '<i></i>').join('') + '<b></b>'; document.body.appendChild(d); S.lvlEl = d; }
+    S.FA = makeFastAsk(E, { total: SECTIONS.reduce((n, sc) => n + sc.jumps.length, 0), burst: 'snow' });
     E.drawDist = 200; E.groundAt = null;
     this.reset(E);
   },
   reset(E) {
     Object.assign(S, { s: 0, x: 0, vx: 0, vs: 0, vy: 0, y: 0, air: false, ta: 0, T: 0, pts: 0, level: 0, phase: 'menu', j: 0, coins: 0, trick: null, pend: null, land: 0, wob: 0, squash: 0, camJ: 0, tricks: 0, best: '', jumpCam: null });
-    S.input.tx = null;
+    S.input.tx = null; if (S.FA) S.FA.reset();
     for (const r of S.coinRows || []) { r.list.forEach((c, k) => { c.got = false; }); this.coinShow(r); }
     (S.rivals || []).forEach((R, i) => Object.assign(R, { s: -4 - 3 * i, x: R.lane, y: 0, air: false, trick: null, pts: 0, vs: 0 }));
     this.lvl(E); E.snapCam && E.snapCam();
@@ -282,16 +273,17 @@ export default {
       if (jp.i === 0) { await E.until(() => S.s >= jp.s0 - jp.v * (ASK_SECS + 1.6)); E.banner(jp.sec.name, jp.sec.hint, 1500); }
       await E.until(() => S.s >= jp.sL - jp.v * ASK_SECS);
       // the question: answer on the way to the ramp or in the air; it closes when there is no time left for a trick
-      let r = null; S.asking = n; S.pend = null;
-      E.ask({ tabs: 1, slow: 1, who: `JUMP ${n + 1} OF ${C.J.length}`, num: `${S.pts} pts`, onQ: () => { const c = document.getElementById('card'); if (c) c.classList.remove('hidden'); } }).then((x) => { r = x; });
+      await E.until(() => S.FA.ready() || S.s >= jp.sL - jp.v * 1.5);   // (C1's rule: 3 s of pure play after the last strip closed)
+      let r = null; S.asking = n; S.pend = null; const t0 = E.T, est = Math.max(1, (jp.sL - S.s) / Math.max(1, S.vs) + jp.T - CLEAR - 0.3);
+      S.FA.ask({ how: 'tap', tag: `JUMP ${n + 1}`, left: () => 1 - (E.T - t0) / est }).then((x) => { r = x; });
       await E.until(() => r || (S.air && S.T - S.ta < CLEAR + 0.3) || (!S.air && S.s > jp.sK));
-      if (!r) { E.cancelAsk(); await E.until(() => r); }
+      if (!r) { S.FA.pass(-1); await E.until(() => r); }   // (no answer while a trick still fits: a plain jump, the right word glows)
       S.asking = -1;
       if (r.ok) this.onRight(E, jp, r); else this.onWrong(E, jp, r);
       await E.until(() => !S.air && S.s > jp.sK);
     }
     await E.until(() => S.s >= C.L - 30);
-    S.phase = 'done'; E.banner('FINISH!', `${S.pts} points`, 1800); E.cine(true); E.sfx.cheer && E.sfx.cheer();
+    S.FA.cancel(); S.phase = 'done'; E.banner('FINISH!', `${S.pts} points`, 1800); E.cine(true); E.sfx.cheer && E.sfx.cheer();
     await E.wait(3.2); E.cine(false);
     await E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${S.tricks} tricks · best ${S.best || '–'} · ${S.coins} coins` });
     const k = document.getElementById('endKick'); if (k) k.textContent = 'BMX';
@@ -307,7 +299,7 @@ export default {
   },
   onWrong(E, jp, r) {
     S.level = Math.max(0, S.level - 2); this.lvl(E); S.pend = { plain: true }; S.wobNext = true;
-    if (!r.skipped) { E.pop('OOPS!', S.bike.root.position.clone().add(new E.THREE.Vector3(0, 1.8, 0)), 'bad', 'plain jump'); E.flash('rgba(255,80,100,.45)'); E.sfx.thud && E.sfx.thud(); }
+    if (!r.timedOut && !r.skipped) { E.pop('OOPS!', S.bike.root.position.clone().add(new E.THREE.Vector3(0, 1.8, 0)), 'bad', 'plain jump'); E.flash('rgba(255,80,100,.45)'); E.sfx.thud && E.sfx.thud(); }
     else E.banner('TOO LATE', 'plain jump', 1100);
   },
   // fit trick k into what is left of the air: never after CLEAR s before the landing; faster when late, a smaller trick if even that is too slow
@@ -339,7 +331,7 @@ export default {
     if (S.phase === 'menu' || S.phase === 'start') {
       S.s = 0; S.x = 0; S.y = C.ground(0); S.vs = 0; this.place(E, rdt, t);
       const p = S.bike.root.position, fr = C.frame(0), ang = t * 0.25 + 2.4; E.cam(new THREE.Vector3(p.x + Math.sin(ang) * 4.2, p.y + 1.6, p.z + Math.cos(ang) * 4.2), p.clone().setY(p.y + 0.8), 3, 50); E.focusAt = p; E.focus = 4; void fr;
-      this.rivals(E, 0, t); E.hud('0', 'BMX'); return;
+      this.rivals(E, 0, t); E.hud('0', 'BMX'); if (S.lvlEl) S.lvlEl.classList.add('off'); return;
     }
     // speed: pedalling to the next jump's speed (reached well before its question); a slow roll after the finish
     const want = S.phase === 'done' ? 4 : jp.v; if (!S.air) S.vs += (want - S.vs) * (1 - Math.exp(-(S.phase === 'done' ? 0.8 : 1.4) * dt));
@@ -368,6 +360,7 @@ export default {
     this.rivals(E, dt, t);
     if (S.phase === 'ride') { E.hud(String(S.pts), `${S.coins} coins · BMX`); E.progress(S.s / C.L); }
     this.camera(E, rdt, jp);
+    S.FA.update(rdt); if (S.lvlEl) S.lvlEl.classList.toggle('off', S.phase !== 'ride');
   },
   // the bike and Foxino on the line: pitch from the two wheels' ground, the flight's own angle in the air, the trick on top
   place(E, rdt, t) {
