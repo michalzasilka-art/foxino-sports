@@ -12,6 +12,7 @@
 import { makeFastAsk } from './fastask.js?v=1';
 import { QL } from '/sports/perf.js?v=4';
 import { isMuted } from '/penalty/sound.js';
+import { MOODS } from '../mood.js?v=2';   // (the same module the engine uses)
 import * as K from '../podium-kit.js?v=1';   // (the finish podium's shared pieces)   // (the game's mute button)   // (Low / Medium / High: the engine sets the resolution, shadows and haze; here the water grid, the spray and the rain, how far scenery is drawn)
 
 const NG = 20, GAP = 170, G0 = 230, OPEN = 118, L = G0 + (NG - 1) * GAP + 150;   // (OPEN: the question comes up 118 m before its gates: ≥ 4.4 s even at full turbo)
@@ -74,7 +75,7 @@ function makeCourse() {
 
 export default {
   id: 'jetski', blurb: 'Race across the sea! Drag to steer, jump the waves, swipe up for tricks and ride through the gate with the right word for a turbo.',
-  look2: true, mood: 'day', moodSeed: 2.1,
+  look2: true, mood: MOODS.ocean ? 'ocean' : 'day', moodSeed: 2.1,   // (the lead's ocean preset in mood.js; 'day' on a branch without it)
   light: { sunDir: [-0.4, 0.8, 0.45], fog: [90, 420], env: 0.7, flakes: 0 },
   bestShown: (s) => `${s} points`, bestKey: 'jetski1',
   async build(E, prog) {
@@ -327,7 +328,7 @@ export default {
     R.mixer.update(rdt);
   },
   // where a pop goes: over him, and one above the other while the last ones are still up (never stacked on top of each other)
-  popAt(E) { const now = E.T; S.pops = (S.pops || []).filter((x) => now - x < 1); S.pops.push(now); return S.ski.position.clone().setY(S.ski.position.y + 1.5 + (S.pops.length - 1) * 1.15); },
+  popAt(E) { const now = E.T; S.pops = (S.pops || []).filter((x) => now - x < 1); S.pops.push(now); return S.ski.position.clone().setY(S.ski.position.y + 1.5 + (S.pops.length - 1) * 1.6); },
   gateAt(x) { let b = -1; GX.forEach((gx, k) => { if (Math.abs(x - gx) < GCLR + 0.4) b = k; }); return b; },
   update(E, dt, rdt) {
     if (!S.ski || !S.path) return; const { THREE } = E, P = S.path, I = S.input, t = E.T, FA = S.FA, race = S.phase === 'race';
