@@ -37,6 +37,10 @@ export const MOODS = {
   city: { top: 0x3c3aa8, hor: 0xffae78, ridge: [0xe39a8e, 0xa874a0, 0x5c4c90], sun: 0xffb46e, sunI: 3.0, sunEl: 0.22, sunK: 0.9, sunAz: 2.2,
     hemiSky: 0xb0b6ff, hemiGround: 0xa08292, hemi: 0.85, rim: 0xffa66a, rimI: 1.0, exposure: 0.98, fogK: 1.0, flakes: 0, flakeA: 0,
     grade: { sat: 1.14, warm: 0.45, gold: 0.55, vig: 0.75, con: 0.05, blur: 0, glow: 0.3 } },
+  // alpine (2026-12-17 overnight, Mountain Climb, from C3): white-capped ridges, crisp blue, sun on the wall
+  alpine: { top: 0x1f5fd0, hor: 0xcfe6ff, ridge: [0xeef4fb, 0xbccde6, 0x90a9d2], sun: 0xfff3e0, sunI: 3.1, sunEl: 0.55, sunK: 0.6, sunAz: 3.14,
+    hemiSky: 0xdcecff, hemiGround: 0x8f9c86, hemi: 1.0, rim: 0xffffff, rimI: 0.6, exposure: 1.0, fogK: 1.1, flakes: 0, flakeA: 0,
+    grade: { sat: 1.12, warm: 0.25, gold: 0, vig: 0.45, con: 0.08, blur: 0, glow: 0 } },
   // (2026-12-17 overnight: JetSki, from C1)
   ocean: { top: 0x1670d8, hor: 0xbfeaff, ridge: [0x8fd0ea, 0x63b0dc, 0x3f8cc8], sun: 0xfff4e2, sunI: 3.1, sunEl: 0.58, sunK: 0.6, sunAz: 2.8,
     hemiSky: 0xd6f1ff, hemiGround: 0x5aa6c8, hemi: 1.1, rim: 0xffffff, rimI: 0.6, exposure: 1.02, fogK: 1.1, flakes: 0, flakeA: 0,

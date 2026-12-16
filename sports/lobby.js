@@ -44,6 +44,7 @@ const ACTS = [
   { id: 'canyon', name: 'Canyon Flight', tag: 'FLY', pic: 'art/card-canyon.webp?v=4', snow: true },   // (2026-12-15: the 7th sport: a plane through a desert canyon; runs in the snow engine: snow/canyon.js)
   { id: 'jetski', name: 'JetSki', tag: 'NEW', pic: 'art/card-jetski.webp?v=1', snow: true },   // (2026-12-17 overnight: C1; poster from I1)
   { id: 'bmx', name: 'BMX', tag: 'NEW', pic: 'art/card-bmx.webp?v=1', snow: true },   // (2026-12-17 overnight: C2, BMX through a city at sunset; poster from I1)
+  { id: 'climb', name: 'Mountain Climb', tag: 'NEW', pic: 'art/card-climb.webp?v=1', snow: true },   // (2026-12-17 overnight: C3, a wall with questions on the holds; poster from I1)
   { id: 'sled', name: 'Sled Run', tag: 'SLED', pic: 'art/card-sled.webp?v=2', snow: true },
   { id: 'biathlon', name: 'Biathlon', tag: 'SNOWBALLS', pic: 'art/card-biathlon.webp?v=2', snow: true },
 ].filter((a) => !HIDDEN_ACTS.has(a.id));
