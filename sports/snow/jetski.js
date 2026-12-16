@@ -10,6 +10,7 @@
 // Models: Blender lane A (B1) in models/jetski/ (jetski, gate, island, ramp); grey stand-ins when one is missing.
 
 import { makeFastAsk } from './fastask.js?v=1';
+import { QL } from '/sports/perf.js?v=4';   // (Low / Medium / High: the engine sets the resolution, shadows and haze; here the water grid, the spray and the rain, how far scenery is drawn)
 
 const NG = 20, GAP = 170, G0 = 230, OPEN = 118, L = G0 + (NG - 1) * GAP + 150;   // (OPEN: the question comes up 118 m before its gates: ≥ 4.4 s even at full turbo)
 const GX = [-6.3, 0, 6.3], GCLR = 1.85, LANE = 15;   // (the three gates' centres across the lane, half their clear opening; the lane's half-width)
@@ -82,7 +83,7 @@ export default {
     const [skiM, gateM, islandM, rampM] = await Promise.all(['jetski', 'gate', 'island', 'ramp'].map(load));
     prog(25, 'Filling the sea…');
     // ---- the water: one grid patch that travels with the camera; the vertex shader lifts it with waveHD, the fragment shader lights it with its slope
-    const geo = new THREE.PlaneGeometry(220, 330, 66, 99); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, 120);   // (66 × 99 × 2 = 13k triangles; most of it ahead of the camera)
+    const seg = QL.level === 'low' ? [40, 60] : QL.level === 'medium' ? [54, 81] : [66, 99], geo = new THREE.PlaneGeometry(220, 330, seg[0], seg[1]); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, 120);   // (66 × 99 × 2 = 13k triangles; most of it ahead of the camera)
     const wm = new THREE.MeshStandardMaterial({ color: SECTIONS[0].col, roughness: 0.18, metalness: 0.05, envMapIntensity: 1.0 });
     const U = S.waterU = { uT: { value: 0 }, uAmp: { value: 0.35 }, uDeep: { value: new THREE.Color(SECTIONS[0].deep) }, uFoam: { value: new THREE.Color(0xf4fbff) } };
     wm.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U);
@@ -145,9 +146,11 @@ export default {
     const RD = S.mp ? [['ROB', 0x2f8fe0, -8], ['BRUNO', 0xe0442f, 8], [String(E.MP.fname || 'FRIEND').toUpperCase(), 0xff9a1f, -S.x0, true]] : [['ROB', 0x2f8fe0, -5.5], ['BRUNO', 0xe0442f, 5.5], ['HOLLY', 0x24b47a, -11]];
     S.riders = RD.map(([name, c, x, friend], i) => { const g = new THREE.Group(), ski = mkSki(c); g.add(ski);
       const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }), body = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.5, 3, 8), m), head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 7), new THREE.MeshStandardMaterial({ color: 0xffd9b0, roughness: 0.7 }));
-      body.position.set(0, 1.05, -0.3); body.rotation.x = 0.35; head.position.set(0, 1.55, -0.12); g.add(body, head); g.traverse((o) => { o.userData.noCast = true; }); E.scene.add(g);
+      body.position.set(0, 1.05, -0.3); body.rotation.x = 0.35; head.position.set(0, 1.55, -0.12); g.add(body, head);
+      const lo = new THREE.Group(), hullLo = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.5, 2.7), new THREE.MeshStandardMaterial({ color: c, roughness: 0.45 })); hullLo.position.y = 0.05; lo.add(hullLo); lo.visible = false; g.add(lo);   /* (far off it is a speck: a box jet ski, 12 triangles instead of 3.9k) */
+      g.traverse((o) => { o.userData.noCast = true; }); E.scene.add(g);
       const mats = []; g.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; mats.push(o.material); } });   /* (its own materials: it fades when it is between the camera and him) */
-      const r = { mats, fade: 1, fadeSet: 1, name, g, x0: x, x, s: 0, v: 0, y: 0, vy: 0, air: false, skill: [0.98, 1.01, 0.96][i], wob: hh(i + 3) * 6, slowT: 0, wake: makeWake(THREE, E.scene, 22, 0.6, 3.2, 0.6) };
+      const r = { ski, lo, mats, fade: 1, fadeSet: 1, name, g, x0: x, x, s: 0, v: 0, y: 0, vy: 0, air: false, skill: [0.98, 1.01, 0.96][i], wob: hh(i + 3) * 6, slowT: 0, wake: makeWake(THREE, E.scene, 22, 0.6, 3.2, 0.6) };
       if (friend) { r.friend = true; r.tag = document.createElement('div'); r.tag.className = 'jsTag'; r.tag.textContent = name.slice(0, 12); document.body.appendChild(r.tag); }
       return r; });
     prog(80, 'Waxing the waves…');
@@ -188,8 +191,8 @@ export default {
       const base = new THREE.Mesh(new THREE.CylinderGeometry(5, 6, 3, 10), rock); base.position.y = 0.5; g.add(base, c, b, t); put(g, -20, -(LANE + 22)); }
     // palm reef: islands on both sides (and a few far ones elsewhere)
     const island = () => { if (islandM) return islandM.clone(true); const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.CylinderGeometry(8, 10, 4, 12), sand); m.position.y = 0.4; g.add(m); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 7, 6), wood); p.position.set(1, 5.5, 0); g.add(p); const l = new THREE.Mesh(new THREE.ConeGeometry(3, 1.4, 7), M(0x3cb44a)); l.position.set(1, 9, 0); g.add(l); return g; };
-    for (let s = secS0(1) + 20, i = 0; s < secS0(2) - 30; s += 105, i++) { const sd = i % 2 ? 1 : -1; const g = put(island(), s, sd * (LANE + 14 + 6 * hh(s)), 0, hh(s) * 6); g.scale.setScalar(0.9 + 0.4 * hh(s * 3)); g.userData.far = 250; }   // (4k triangles each: at most three in view)
-    for (const [s, sd] of [[60, 1], [secS0(3) + 120, -1], [secS0(3) + 420, 1]]) { const g = put(island(), s, sd * (LANE + 40), 0, hh(s) * 6); g.scale.setScalar(1.3); g.userData.far = 250; }
+    for (let s = secS0(1) + 20, i = 0; s < secS0(2) - 30; s += 105, i++) { const sd = i % 2 ? 1 : -1; const g = put(island(), s, sd * (LANE + 14 + 6 * hh(s)), 0, hh(s) * 6); g.scale.setScalar(0.9 + 0.4 * hh(s * 3)); g.userData.far = 215; g.userData.rise = 1; }   // (4k triangles each: two, sometimes three in view; they rise from the sea 215 m ahead)
+    for (const [s, sd] of [[60, 1], [secS0(3) + 120, -1], [secS0(3) + 420, 1]]) { const g = put(island(), s, sd * (LANE + 40), 0, hh(s) * 6); g.scale.setScalar(1.3); g.userData.far = 250; g.userData.rise = 1; }
     // the sea cave: rock arches close together, dark walls and roof along the path, glowing crystals
     { const c0 = secS0(2) + 10, c1 = secS0(3) - 10, rockD = M(0x3c3a4c, { flatShading: false }), N = Math.ceil((c1 - c0) / 6);
       const pos = [], idx = []; const W = SECTIONS[2].wall + 1.5, Hh = 12;
@@ -212,7 +215,7 @@ export default {
     for (const [s, c] of [[6, 0x36b5e0], [L, 0xff4d6d]]) { const g = new THREE.Group(), m = M(c, { roughness: 0.45 }); const tube = new THREE.TorusGeometry(LANE + 1.5, 0.9, 8, 28, Math.PI); const a = new THREE.Mesh(tube, m); a.scale.y = 0.55; g.add(a);
       put(g, s, 0, -0.5); (S.ends = S.ends || []).push(g); }
     // the storm: rain streaks round the camera (lines, no triangles) and a far lightning bolt
-    { const N = 360, pos = new Float32Array(N * 6); for (let i = 0; i < N; i++) { const x = (hh(i) - 0.5) * 50, y = hh(i * 2) * 26, z = (hh(i * 3) - 0.3) * 60; pos.set([x, y, z, x + 0.15, y + 1.3, z - 0.3], i * 6); }
+    { const N = Math.round(360 * QL.fx), pos = new Float32Array(N * 6); for (let i = 0; i < N; i++) { const x = (hh(i) - 0.5) * 50, y = hh(i * 2) * 26, z = (hh(i * 3) - 0.3) * 60; pos.set([x, y, z, x + 0.15, y + 1.3, z - 0.3], i * 6); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); S.rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xdfe8f5, transparent: true, opacity: 0, depthWrite: false })); S.rain.frustumCulled = false; S.rain.userData.noCast = true; E.scene.add(S.rain); S.rainPos = pos; }
     { const pts = []; let x = 0, y = 60; for (let i = 0; i < 9; i++) { pts.push(new THREE.Vector3(x, y, 0)); x += (hh(i * 7) - 0.5) * 8; y -= 7; } const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.5, 4); S.bolt = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xf6f4ff, toneMapped: false, fog: false })); S.bolt.visible = false; S.bolt.userData.noCast = true; E.scene.add(S.bolt); }
   },
@@ -240,10 +243,10 @@ export default {
       await E.until(() => S.s >= G.s || (r && !FA.open));
       if (!r) { const k = this.gateAt(S.x); FA.pass(HOW === 'ride' ? k : -1); }   // (ride: the gate he went through; tap/world: passing it unanswered is a miss)
       await E.until(() => r); G.done = true;
-      const at = S.ski.position.clone().setY(S.ski.position.y + 1.5);
+      const at = this.popAt(E);
       if (r.ok) { S.streak++; const add = 100 + 50 * Math.max(0, E.combo - 1); S.pts += add; S.right++; S.turboT = Math.max(S.turboT, 2 + (S.streak % 3 === 0 ? 1 : 0)); E.juice(r, at, `+${add}`); E.shake(0.25);
-        if (S.streak % 3 === 0) E.pop('SUPER TURBO!', at, 'perfect'); for (let j = 0; j < 3; j++) E.spray.emit(at, 14, 0, 1.5, 0, 4, 0.18); }
-      else if (!r.cancelled) { S.streak = 0; S.splashT = 1; E.pop('SPLASH!', at, 'bad'); for (let j = 0; j < 3; j++) E.spray.emit(at, 16, 0, 2, 0, 3, 0.2); E.sfx.thud && E.sfx.thud(); }
+        if (S.streak % 3 === 0) E.pop('SUPER TURBO!', this.popAt(E), 'perfect'); for (let j = 0; j < 3; j++) spray(E, at, 14, 0, 1.5, 0, 4, 0.18); }
+      else if (!r.cancelled) { S.streak = 0; S.splashT = 1; E.pop('SPLASH!', at, 'bad'); for (let j = 0; j < 3; j++) spray(E, at, 16, 0, 2, 0, 3, 0.2); E.sfx.thud && E.sfx.thud(); }
     }
     await E.until(() => S.s >= L);
     S.phase = 'done'; S.doneT = E.T; const place = S.place; E.banner('FINISH!', `${PLACE[place]} place${place === 1 ? '!' : ''}`, 1800); E.sfx.cheer && E.sfx.cheer();
@@ -254,6 +257,8 @@ export default {
     if (fr && E.MP.alive && E.mpFriend && !E.mpFriend.fin) { E.banner(`WAITING FOR ${fr.name}…`, 'they are still riding', 2600); const t0 = E.T; await E.until(() => !E.MP.alive || (E.mpFriend && E.mpFriend.fin) || E.T - t0 > 20); }
     E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${PLACE[place]} place · ${S.tricks} trick${S.tricks === 1 ? '' : 's'} · ${S.jumps} jump${S.jumps === 1 ? '' : 's'}` });
   },
+  // where a pop goes: over him, and one above the other while the last ones are still up (never stacked on top of each other)
+  popAt(E) { const now = E.T; S.pops = (S.pops || []).filter((x) => now - x < 1); S.pops.push(now); return S.ski.position.clone().setY(S.ski.position.y + 1.5 + (S.pops.length - 1) * 1.15); },
   gateAt(x) { let b = -1; GX.forEach((gx, k) => { if (Math.abs(x - gx) < GCLR + 0.4) b = k; }); return b; },
   update(E, dt, rdt) {
     if (!S.ski || !S.path) return; const { THREE } = E, P = S.path, I = S.input, t = E.T, FA = S.FA, race = S.phase === 'race';
@@ -350,23 +355,23 @@ export default {
     const hAt = (x, z) => waveH(x, z, t, A), race = S.phase === 'race' || S.phase === 'done';
     S.wake.update(t, wx - fr.fx * 1.4, wz - fr.fz * 1.4, fr.rx, fr.rz, race && !S.air ? (S.turboT > 0 ? 1.25 : 1) : 0, hAt);
     if (S.phase === 'race' && !S.air && rdt > 0.002) { const back = _v.set(wx - fr.fx * 1.5, y + 0.1, wz - fr.fz * 1.5);
-      if (S.turboT > 0) { E.spray.emit(back, 3, -fr.fx * 3, 2.6, -fr.fz * 3, 2.4, 0.13); E.spray.emit(back, 2, 0, 1.8, 0, 3, 0.1); } else if (Math.random() < 0.5) E.spray.emit(back, 1, 0, 0.7, 0, 1.2, 0.12);
-      if (Math.abs(S.vx) > 7 && Math.random() < 0.6) E.spray.emit(_v.set(wx + fr.fx * 0.6, y + 0.2, wz + fr.fz * 0.6), 2, -Math.sign(S.vx) * fr.rx * 3, 1.6, -Math.sign(S.vx) * fr.rz * 3, 2, 0.12); }   // (a hard turn throws a sheet of spray)
+      if (S.turboT > 0) { spray(E, back, 3, -fr.fx * 3, 2.6, -fr.fz * 3, 2.4, 0.13); spray(E, back, 2, 0, 1.8, 0, 3, 0.1); } else if (Math.random() < 0.5) spray(E, back, 1, 0, 0.7, 0, 1.2, 0.12);
+      if (Math.abs(S.vx) > 7 && Math.random() < 0.6) spray(E, _v.set(wx + fr.fx * 0.6, y + 0.2, wz + fr.fz * 0.6), 2, -Math.sign(S.vx) * fr.rx * 3, 1.6, -Math.sign(S.vx) * fr.rz * 3, 2, 0.12); }   // (a hard turn throws a sheet of spray)
     if (S.a) { S.a.pose(this.pose(t), S.trick ? 18 : 10, rdt); S.a.update(); }
   },
   land(E, airT) {
-    S.jumps++; const p = S.ski.position; for (let j = 0; j < 2; j++) E.spray.emit(p, 18, 0, 2.4, 0, 3.6, 0.2); E.shake(0.15 + Math.min(0.25, airT * 0.15));
+    S.jumps++; const p = S.ski.position; for (let j = 0; j < 2; j++) spray(E, p, 18, 0, 2.4, 0, 3.6, 0.2); E.shake(0.15 + Math.min(0.25, airT * 0.15));
     if (airT > 0.75) this.lens(4 + Math.floor(airT * 4));
     const T = S.trick; S.trick = null; if (!T) return;
-    if (T.u >= 0.96) { S.tricks++; S.lastTrick = T.name; const add = 60; S.pts += add; this.fill(E, 0.34); E.pop(T.name, p, 'perfect', `+${add}`); E.sfx.star && E.sfx.star(2); }
-    else { S.splashT = 0.6; E.pop('WOBBLE!', p, 'bad'); }
+    if (T.u >= 0.96) { S.tricks++; S.lastTrick = T.name; const add = 60; S.pts += add; this.fill(E, 0.34); E.pop(T.name, this.popAt(E), 'perfect', `+${add}`); E.sfx.star && E.sfx.star(2); }
+    else { S.splashT = 0.6; E.pop('WOBBLE!', this.popAt(E), 'bad'); }
   },
   // the turbo meter: tricks and skims fill it; full = a turbo by itself
   fill(E, a) {
     S.meter = Math.min(1, S.meter + a); const el = S.meterEl; el.querySelector('i').style.height = `${S.meter * 100}%`; el.classList.toggle('full', S.meter >= 1);
-    if (S.meter >= 1) { S.meter = 0; S.turboT = Math.max(S.turboT, 2.5); setTimeout(() => { el.querySelector('i').style.height = '0%'; el.classList.remove('full'); }, 500); E.pop('TURBO!', S.ski.position, 'good'); E.sfx.star && E.sfx.star(3); E.shake(0.2); }
+    if (S.meter >= 1) { S.meter = 0; S.turboT = Math.max(S.turboT, 2.5); setTimeout(() => { el.querySelector('i').style.height = '0%'; el.classList.remove('full'); }, 500); E.pop('TURBO!', this.popAt(E), 'good'); E.sfx.star && E.sfx.star(3); E.shake(0.2); }
   },
-  lens(n) { const el = S.lensEl; for (let i = 0; i < n; i++) { const d = document.createElement('i'), r = 30 + Math.random() * 70; d.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${r}px;height:${r}px;margin:-${r / 2}px`; el.appendChild(d);
+  lens(n) { const el = S.lensEl; n = Math.round(n * (0.4 + 0.6 * QL.fx)); for (let i = 0; i < n; i++) { const d = document.createElement('i'), r = 30 + Math.random() * 70; d.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${r}px;height:${r}px;margin:-${r / 2}px`; el.appendChild(d);
     setTimeout(() => { d.style.opacity = '0'; }, 400 + Math.random() * 500); setTimeout(() => d.remove(), 1600); } },
   // the floating course: everything bobs on the waves; buoy pairs (fast line), ramps (in place()), barrels and their foam
   course(E, dt, rdt, t) {
@@ -378,14 +383,14 @@ export default {
       o.g.position.y = waveH(o.wx, o.wz, t, S.amp) * (o.t === 'ramp' ? 0.6 : 1); if (o.t === 'barrel') o.g.rotation.z = Math.sin(t * 1.4 + o.s) * 0.12;
       if (!race || o.done) continue;
       const ds = S.s - o.s, dx = S.x - o.x;
-      if (o.t === 'fast' && ds > 0 && ds < 2.5) { o.done = true; if (Math.abs(dx) < o.r) { S.pts += 10; S.v += 2.5; E.pop('FAST LINE!', S.ski.position, 'good', '+10'); E.sfx.star && E.sfx.star(1); } }
+      if (o.t === 'fast' && ds > 0 && ds < 2.5) { o.done = true; if (Math.abs(dx) < o.r) { S.pts += 10; S.v += 2.5; E.pop('FAST LINE!', this.popAt(E), 'good', '+10'); E.sfx.star && E.sfx.star(1); } }
       if (o.t === 'barrel' && Math.abs(ds) < 1.2 && Math.abs(dx) < 2.6) { o.done = true; o.hit = true; this.burst(E, o, S.ski.position);
-        if (Math.abs(dx) < 1.0 && !FA.open) { S.slowT = 0.6; S.v = Math.max(12, S.v - 3); E.pop('BONK!', S.ski.position, 'bad'); E.shake(0.3); }   // (straight into it: a wobble, never a stop)
-        else { S.skims++; S.pts += 15; this.fill(E, 0.12); E.pop('SKIM!', S.ski.position, 'good', '+15'); } }
-      if (o.t === 'barrel' && o.foamT > 0 && Math.abs(ds) < 2.5 && Math.abs(dx) < 2.6 && !FA.open && !o.foamHitMe && o.burstBy !== 'me') { o.foamHitMe = true; S.slowT = 0.8; E.pop('FOAM!', S.ski.position, 'bad'); }
+        if (Math.abs(dx) < 1.0 && !FA.open) { S.slowT = 0.6; S.v = Math.max(12, S.v - 3); E.pop('BONK!', this.popAt(E), 'bad'); E.shake(0.3); }   // (straight into it: a wobble, never a stop)
+        else { S.skims++; S.pts += 15; this.fill(E, 0.12); E.pop('SKIM!', this.popAt(E), 'good', '+15'); } }
+      if (o.t === 'barrel' && o.foamT > 0 && Math.abs(ds) < 2.5 && Math.abs(dx) < 2.6 && !FA.open && !o.foamHitMe && o.burstBy !== 'me') { o.foamHitMe = true; S.slowT = 0.8; E.pop('FOAM!', this.popAt(E), 'bad'); }
     }
   },
-  burst(E, o, at) { o.foamT = 3.2; o.foam.position.set(o.wx, at.y, o.wz); o.foam.rotation.y = o.yaw; o.burstBy = at === S.ski.position ? 'me' : 'rival'; for (let j = 0; j < 3; j++) E.spray.emit(_v.set(o.wx, at.y + 0.5, o.wz), 16, 0, 2.5, 0, 4, 0.22); E.sfx.pop && E.sfx.pop(true); },
+  burst(E, o, at) { o.foamT = 3.2; o.foam.position.set(o.wx, at.y, o.wz); o.foam.rotation.y = o.yaw; o.burstBy = at === S.ski.position ? 'me' : 'rival'; for (let j = 0; j < 3; j++) spray(E, _v.set(o.wx, at.y + 0.5, o.wz), 16, 0, 2.5, 0, 4, 0.22); E.sfx.pop && E.sfx.pop(true); },
   pose(t) {
     const p = { y: 0, tail: 0 }; for (const j of ['hips', 'spine', 'neck', 'head', 'armL', 'elbowL', 'armR', 'elbowR', 'legL', 'kneeL', 'ankleL', 'legR', 'kneeR', 'ankleR']) p[j] = [0, 0, 0];
     const lean = S.roll, T = S.trick;
@@ -420,12 +425,12 @@ export default {
       if (r.y == null) r.y = hs; r.vy -= GRAV * rdt; let y = r.y + r.vy * rdt;
       if (r.onRamp && !rp && !r.air) { r.vy = 4.5 + r.v * 0.2; y = r.y + r.vy * rdt; r.air = true; r.onRamp = false; }
       if (y <= hs) { y = hs; r.vy = 0; r.air = false; } r.y = y; if (!rp) r.onRamp = false;
-      r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.g.visible = dc > 5.5;   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
+      r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.g.visible = dc > 5.5; const lod = dc > 42; if (r.lo.visible !== lod) { r.lo.visible = lod; r.ski.visible = !lod; }   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
       if (F) { const k = 1 - Math.exp(-15 * rdt); for (const [a, b] of [['tx', F.tx || 0], ['ty', F.ty || 0]]) { const c = r[a] || 0; r[a] = Math.abs(b - c) > 3 ? b : c + (b - c) * k; } if (r.air) { tx = r.tx; ty = r.ty; } }   /* (their tricks, only while it is in the air here) */
       r.g.rotation.set((r.air ? -0.1 : pitch) + tx, fr.yaw + ty, Math.sin(t * 1.3 + r.wob) * 0.12);
       r.wake.update(t, wx - fr.fx * 1.4, wz - fr.fz * 1.4, fr.rx, fr.rz, race && !r.air ? 1 : 0, (x, z) => waveH(x, z, t, S.amp));
-      if (race && rdt > 0.002 && !r.air && Math.random() < 0.35) E.spray.emit(_v.set(wx - fr.fx * 1.5, y + 0.1, wz - fr.fz * 1.5), 1, 0, 0.7, 0, 1.2, 0.12);
-      if (F && F.tu && race && rdt > 0.002 && !r.air) E.spray.emit(_v.set(wx - fr.fx * 1.5, y + 0.1, wz - fr.fz * 1.5), 2, -fr.fx * 3, 2.4, -fr.fz * 3, 2.4, 0.13);   // (their turbo jet)
+      if (race && rdt > 0.002 && !r.air && Math.random() < 0.35) spray(E, _v.set(wx - fr.fx * 1.5, y + 0.1, wz - fr.fz * 1.5), 1, 0, 0.7, 0, 1.2, 0.12);
+      if (F && F.tu && race && rdt > 0.002 && !r.air) spray(E, _v.set(wx - fr.fx * 1.5, y + 0.1, wz - fr.fz * 1.5), 2, -fr.fx * 3, 2.4, -fr.fz * 3, 2.4, 0.13);   // (their turbo jet)
       // its wake rocks him (a nudge and a wobble, never while a question is up)
       // side by side: nobody rides through anybody. A computer rider makes room; the friend and he each nudge themselves away on their own phone (never during a question)
       const dxs = r.x - S.x, dss = r.s - S.s;
@@ -441,9 +446,10 @@ export default {
     if (S.phase === 'race') S.place = ahead + 1;
   },
   cull() {
-    for (const g of S.gates) { const d = g.s - S.s, on = d > -8 && d < 176, inf = sstep(176, 150, d);   /* (one set in view at a time (two sets = 15k triangles): the next set inflates as it comes into view, from 176 m, after the camera is past the last one) */
+    for (const g of S.gates) { const d = g.s - S.s, on = d > -8 && d < GAP - 8.5, inf = sstep(GAP - 8.5, GAP - 34, d);   /* (one set in view at a time (two sets = 15k triangles): the next set comes up 161 m ahead, the moment the last one is 8 m behind him and the camera is past it, and inflates) */
       for (const m of g.set) { m.visible = on; if (on) { const y = waveH(m.position.x, m.position.z, S.waterU.uT.value, S.amp); m.position.y = y * 0.85; m.rotation.z = Math.sin(S.waterU.uT.value * 1.1 + g.ph + m.position.x) * 0.04; m.scale.set(0.3 + 0.7 * inf, Math.max(0.02, inf), 0.3 + 0.7 * inf); } } }
-    for (const o of S.scen) o.visible = o.userData.s > S.s - 60 && o.userData.s < S.s + (o.userData.far || 330);
+    for (const o of S.scen) { const far = (o.userData.far || 330) * QL.dist, d = o.userData.s - S.s; o.visible = d > -60 && d < far;
+      if (o.userData.rise && o.visible) o.position.y = -9 * (1 - sstep(far, far - 35, d)); }   // (islands come up out of the sea far ahead: no pop-in)
     if (S.cave) S.cave.visible = S.s > secS0(2) - 330 && S.s < secS0(3) + 40;
     for (const g of S.ends || []) g.visible = Math.abs(g.userData.s - S.s) < 330;
   },
@@ -460,6 +466,8 @@ export default {
     const cr = P.frame(S.s, {}); S.water.position.set(E.camera.position.x, 0, E.camera.position.z); S.water.rotation.y = cr.yaw;
   },
 };
+// the spray: the level's share of the drops (a single drop comes with that chance)
+function spray(E, p, n, ...a) { n *= QL.fx; const k = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); if (k > 0) E.spray.emit(p, k, ...a); }
 let _c = null, _c2 = null, _v = null;   // (scratch objects, made in build(): THREE comes from the engine)
 // the white wake: a ribbon through the craft's last ~1.6 s of positions at the stern, lying on the waves, widening and fading as it ages (one draw, 2×N triangles)
 function makeWake(THREE, scene, N, w0, w1, a0, life = 1.6) {
