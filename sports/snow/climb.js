@@ -11,6 +11,7 @@
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { LOW } from '/sports/perf.js?v=4';
+import { makeFastAsk } from './fastask.js?v=1';   // (C1's shared question strip: the sentence in a strip at the top, the words on the holds)
 
 const Q = new URLSearchParams(location.search), BOT = Q.get('bot'), MOB = LOW ? '-m' : '';
 let THREE = null;
@@ -304,13 +305,12 @@ function askNow(E) {
   S.jugs.forEach((m, k) => { m.position.copy(pos[k]); prof(A * ROW, _pf); m.rotation.set(Math.atan2(_pf.tz, _pf.ty) * 0, 0, 0); m.visible = true; m.scale.setScalar(0.01); m.userData.on = true; });
   const q = { i, stop, A, pos, r: null, t0: E.T };
   S.q = q;
-  E.ask({ who: `${SECS[secOf(stop)].name} · HOLD ${(i % 4) + 1} OF 4`, num: `${Math.round(C.bodyH)} m`, size: 0.001, slow: 1, note: 'Tap the hold with the right word!',
-    anchors: (out) => { for (let k = 0; k < 3; k++) out[k].copy(pos[k]); } }).then((r) => { q.r = r; });
+  S.FA.ask({ how: 'world', tag: `${(i % 4) + 1} / 4`, timeout: 14, anchors: (out) => { for (let k = 0; k < 3; k++) out[k].copy(pos[k]).add(_tmp.set(0, 0.22, 0)); } }).then((r) => { q.r = r; });   // (14 s without an answer: missed, it comes back later)
 }
 function resolveQ(E) {
   const q = S.q, r = q.r, C = S.me; if (C.hr !== q.stop || C.st !== 'idle') return false;   // (he answers from the stop: a leap needs both hands on the holds)
   S.q = null; S.qi++; S.lastAns = E.T; C.hidden = null;
-  const k = r && r.k != null ? r.k : 1, ok = !!(r && r.ok && !r.skipped);
+  const k = r && r.k >= 0 ? r.k : 1, ok = !!(r && r.ok && !r.skipped);   // (no answer in time: he reaches for the middle hold, it crumbles)
   S.jugs.forEach((m, j) => { m.userData.on = false; if (j !== k || !ok) m.userData.fade = true; });
   const at = q.pos[k].clone();
   if (ok) {
@@ -377,18 +377,19 @@ export default {
     // input: a tap = one more move (queued); pressing and holding = cling on in the wind; a tap on an answer hold answers
     const ray = new THREE.Raycaster(), nd = new THREE.Vector2(), onBtn = (e) => e.target && e.target.closest && e.target.closest('button,.blabel,#card,a,input,#start,#end');
     addEventListener('pointerdown', (e) => { if (S.phase !== 'climb' || onBtn(e)) return; S.held = true; S.downT = performance.now();
-      if (S.q && !S.q.r) { nd.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(nd, E.camera); const hit = ray.intersectObjects(S.jugs.filter((m) => m.visible), false)[0]; if (hit && E.answerAsk) { E.answerAsk(hit.object.userData.k); return; } }
+      if (S.q && !S.q.r) { nd.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(nd, E.camera); const hit = ray.intersectObjects(S.jugs.filter((m) => m.visible), false)[0]; if (hit) { S.FA.pass(hit.object.userData.k); return; } }
       S.taps = Math.min(3, S.taps + 1); });
     addEventListener('pointerup', () => { S.held = false; }); addEventListener('pointercancel', () => { S.held = false; });
     addEventListener('keydown', (e) => { if (S.phase !== 'climb') return; if (e.key === 'ArrowUp' || e.key === 'w') S.taps = Math.min(3, S.taps + 1); if (e.key === ' ') S.held = true; });
     addEventListener('keyup', (e) => { if (e.key === ' ') S.held = false; });
+    S.FA = makeFastAsk(E, { total: 20, burst: 'snow' });
     window.CLIMB = { S, ROW, TOPR, stopRow, wp };
     prog(90, 'Roping up…'); this.reset(E);
   },
   reset(E) {
     for (const C of S.all) { Object.assign(C, { hr: 0, st: 'stand', p: 0, standT: 0.3, fin: false, finT: 0, slowT: 0, queue: 0, hidden: null, slipAt: null, walk: 0, sway: 0 }); C.jugs.clear(); C.jugList.length = 0; if (C.ai) Object.assign(C.ai, { qi: 0, wait: null, next: null }); }
     Object.assign(S, { phase: 'menu', t: 0, qi: 0, q: null, lastAns: -99, lastGust: -99, lookH: null, gust: null, held: false, taps: 0, finT: 0, crumble: null, sec: 0, gi: gustRows(), botT: 0, autoT: 0, secShown: 0 });
-    S.jugs.forEach((m) => { m.visible = false; m.userData.on = false; m.userData.fade = false; m.userData.fadeDelay = 0; });
+    S.jugs.forEach((m) => { m.visible = false; m.userData.on = false; m.userData.fade = false; m.userData.fadeDelay = 0; }); if (S.FA) S.FA.reset();
     if (E.moodc && E.moodc.to) E.moodc.to('day', 0.01);
     for (const C of S.all) poseClimber(E, C, 0); drawHolds(); E.snapCam && E.snapCam();
   },
@@ -418,7 +419,7 @@ export default {
       else if (C.st === 'stand' && (C.standT -= dt) <= 0) { startMove(C, 'grab', 0.5); }
       // the question: up ASK_AHEAD rows before its stop, at least 3 s after the last answer, never in a gust
       const nextStop = S.qi < 20 ? stopRow(S.qi) : 1e9;
-      if (!S.q && S.qi < 20 && C.hr >= nextStop - ASK_AHEAD && E.T - S.lastAns >= 3 && !S.gust && E.T - S.lastGust >= 2 && C.st !== 'stand') askNow(E);
+      if (!S.q && S.qi < 20 && C.hr >= nextStop - ASK_AHEAD && S.FA.ready() && E.T - S.lastAns >= 3 && !S.gust && E.T - S.lastGust >= 2 && C.st !== 'stand') askNow(E);
       if (S.q && S.q.r) { if (C.hr < S.q.stop) S.taps = 3; resolveQ(E); }   // (answered early: he hurries up to the stop, then leaps)
       // the climbing: a queued tap goes at once (fast move), else he climbs slowly by himself; never past the next question's stop
       const block = C.hr >= nextStop || (S.gust && S.held);
@@ -439,7 +440,7 @@ export default {
     const W = S.wind + (S.gust && S.gust.ph === 'blow' ? 0.8 : 0);
     for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * W * (X === C && S.held ? 0.3 : 1) : 0;
     for (const X of S.all) poseClimber(E, X, dt);
-    drawHolds(); tickFlakes(E, rdt); this.answerHolds(E, rdt); this.flagTick(E);
+    S.FA.update(rdt); drawHolds(); tickFlakes(E, rdt); this.answerHolds(E, rdt); this.flagTick(E);
     E.focusAt = C.root.position;
     this.camera(E, rdt);
   },
