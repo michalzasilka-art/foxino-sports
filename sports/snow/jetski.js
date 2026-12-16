@@ -10,7 +10,9 @@
 // Models: Blender lane A (B1) in models/jetski/ (jetski, gate, island, ramp); grey stand-ins when one is missing.
 
 import { makeFastAsk } from './fastask.js?v=1';
-import { QL } from '/sports/perf.js?v=4';   // (Low / Medium / High: the engine sets the resolution, shadows and haze; here the water grid, the spray and the rain, how far scenery is drawn)
+import { QL } from '/sports/perf.js?v=4';
+import { isMuted } from '/penalty/sound.js';
+import * as K from '../podium-kit.js?v=1';   // (the finish podium's shared pieces)   // (the game's mute button)   // (Low / Medium / High: the engine sets the resolution, shadows and haze; here the water grid, the spray and the rain, how far scenery is drawn)
 
 const NG = 20, GAP = 170, G0 = 230, OPEN = 118, L = G0 + (NG - 1) * GAP + 150;   // (OPEN: the question comes up 118 m before its gates: ≥ 4.4 s even at full turbo)
 const GX = [-6.3, 0, 6.3], GCLR = 1.85, LANE = 15;   // (the three gates' centres across the lane, half their clear opening; the lane's half-width)
@@ -150,7 +152,7 @@ export default {
       const lo = new THREE.Group(), hullLo = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.5, 2.7), new THREE.MeshStandardMaterial({ color: c, roughness: 0.45 })); hullLo.position.y = 0.05; lo.add(hullLo); lo.visible = false; g.add(lo);   /* (far off it is a speck: a box jet ski, 12 triangles instead of 3.9k) */
       g.traverse((o) => { o.userData.noCast = true; }); E.scene.add(g);
       const mats = []; g.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; mats.push(o.material); } });   /* (its own materials: it fades when it is between the camera and him) */
-      const r = { ski, lo, mats, fade: 1, fadeSet: 1, name, g, x0: x, x, s: 0, v: 0, y: 0, vy: 0, air: false, skill: [0.98, 1.01, 0.96][i], wob: hh(i + 3) * 6, slowT: 0, wake: makeWake(THREE, E.scene, 22, 0.6, 3.2, 0.6) };
+      const r = { c, ski, lo, mats, fade: 1, fadeSet: 1, name, g, x0: x, x, s: 0, v: 0, y: 0, vy: 0, air: false, skill: [0.98, 1.01, 0.96][i], wob: hh(i + 3) * 6, slowT: 0, wake: makeWake(THREE, E.scene, 22, 0.6, 3.2, 0.6) };
       if (friend) { r.friend = true; r.tag = document.createElement('div'); r.tag.className = 'jsTag'; r.tag.textContent = name.slice(0, 12); document.body.appendChild(r.tag); }
       return r; });
     prog(80, 'Waxing the waves…');
@@ -173,6 +175,7 @@ export default {
       if (Math.abs(I.tx) > LANE) { I.x0 -= I.tx - Math.sign(I.tx) * LANE; I.tx = Math.sign(I.tx) * LANE; }
       if (!I.swiped && I.py - e.clientY > Math.max(45, innerHeight * 0.06) && Math.abs(e.clientX - I.px) < (I.py - e.clientY) * 1.2) { I.swiped = true; S.trickReq = performance.now(); I.py = e.clientY; } });
     addEventListener('pointerup', () => { I.on = false; }); addEventListener('pointercancel', () => { I.on = false; });
+    addEventListener('pointerdown', sndWake); addEventListener('keydown', sndWake);   // (the sounds wake with the first tap or key)
     const keys = {}; addEventListener('keydown', (e) => { keys[e.key] = 1; if (['ArrowUp', 'w', 'W', ' '].includes(e.key)) S.trickReq = performance.now(); }); addEventListener('keyup', (e) => { keys[e.key] = 0; }); I.keys = keys;
     E.drawDist = 400;
     this.reset(E);
@@ -220,6 +223,7 @@ export default {
     { const pts = []; let x = 0, y = 60; for (let i = 0; i < 9; i++) { pts.push(new THREE.Vector3(x, y, 0)); x += (hh(i * 7) - 0.5) * 8; y -= 7; } const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.5, 4); S.bolt = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xf6f4ff, toneMapped: false, fog: false })); S.bolt.visible = false; S.bolt.userData.noCast = true; E.scene.add(S.bolt); }
   },
   reset(E) {
+    if (S.pod) { S.pod.dispose(); S.pod = null; } S.finOrder = null;
     Object.assign(S, { s: 0, x: S.x0 || 0, vx: 0, v: 0, vy: 0, air: false, airT: 0, pts: 0, right: 0, phase: 'menu', turboT: 0, splashT: 0, roll: 0, pitch: 0, yawOff: 0, place: 1, streak: 0, jumps: 0, tricks: 0, skims: 0, sec: -1, secLate: null, meter: 0, trick: null, trickReq: 0, slowT: 0, rockT: 0, ramp: null, boltT: 0, nextBolt: 6 });
     S.input.tx = null; S.y = null; if (S.FA) S.FA.reset(); if (S.wake) S.wake.reset();
     for (const g of S.gates) g.done = false;
@@ -230,7 +234,7 @@ export default {
   },
   menu() { S.phase = 'menu'; },
   async run(E) {
-    this.reset(E); S.phase = 'start'; const FA = S.FA;
+    this.reset(E); S.phase = 'start'; const FA = S.FA; sndWake();
     E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
     S.base = { sun: E.sun.intensity, hemi: E.hemi.intensity, rim: E.rim.intensity, fog: E.fogColor != null ? E.fogColor : E.scene.fog.color.getHex() };   // (the cave and the storm dim these)
     E.banner('GO!', 'JETSKI', 900); S.phase = 'race'; S.v = 9; S.meterEl.className = '';
@@ -244,18 +248,62 @@ export default {
       if (!r) { const k = this.gateAt(S.x); FA.pass(HOW === 'ride' ? k : -1); }   // (ride: the gate he went through; tap/world: passing it unanswered is a miss)
       await E.until(() => r); G.done = true;
       const at = this.popAt(E);
-      if (r.ok) { S.streak++; const add = 100 + 50 * Math.max(0, E.combo - 1); S.pts += add; S.right++; S.turboT = Math.max(S.turboT, 2 + (S.streak % 3 === 0 ? 1 : 0)); E.juice(r, at, `+${add}`); E.shake(0.25);
+      if (r.ok) { S.streak++; const add = 100 + 50 * Math.max(0, E.combo - 1); S.pts += add; S.right++; S.turboT = Math.max(S.turboT, 2 + (S.streak % 3 === 0 ? 1 : 0)); snd('turbo'); E.juice(r, at, `+${add}`); E.shake(0.25);
         if (S.streak % 3 === 0) E.pop('SUPER TURBO!', this.popAt(E), 'perfect'); for (let j = 0; j < 3; j++) spray(E, at, 14, 0, 1.5, 0, 4, 0.18); }
       else if (!r.cancelled) { S.streak = 0; S.splashT = 1; E.pop('SPLASH!', at, 'bad'); for (let j = 0; j < 3; j++) spray(E, at, 16, 0, 2, 0, 3, 0.2); E.sfx.thud && E.sfx.thud(); }
     }
     await E.until(() => S.s >= L);
-    S.phase = 'done'; S.doneT = E.T; const place = S.place; E.banner('FINISH!', `${PLACE[place]} place${place === 1 ? '!' : ''}`, 1800); E.sfx.cheer && E.sfx.cheer();
+    S.phase = 'done'; S.doneT = E.T; const place = S.place;
+    S.finOrder = [{ me: true, s: S.s }, ...S.riders.filter((r) => !r.friend || (E.MP.alive && E.mpFriend && E.mpFriend.s != null)).map((r) => ({ r, s: r.s }))].sort((a, b) => b.s - a.s);   // (the order as they crossed: the podium's) E.banner('FINISH!', `${PLACE[place]} place${place === 1 ? '!' : ''}`, 1800); E.sfx.cheer && E.sfx.cheer();
     S.pts += [0, 300, 200, 100, 50][place];
     await E.wait(3);
     // a party game: wait (a little) for the friend to finish too, so both see the results together; never if they left
     const fr = S.riders.find((r) => r.friend);
     if (fr && E.MP.alive && E.mpFriend && !E.mpFriend.fin) { E.banner(`WAITING FOR ${fr.name}…`, 'they are still riding', 2600); const t0 = E.T; await E.until(() => !E.MP.alive || (E.mpFriend && E.mpFriend.fin) || E.T - t0 > 20); }
     E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${PLACE[place]} place · ${S.tricks} trick${S.tricks === 1 ? '' : 's'} · ${S.jumps} jump${S.jumps === 1 ? '' : 's'}` });
+  },
+  // ---------- the finish podium (the engine calls this from E.finish; ?podium=0 skips it): a floating pontoon past the finish line with the 1-2-3
+  // blocks, Foxino and the others in finishing order (the friend in orange), name tags, water spouts at the corners and confetti over the winner,
+  // the camera swinging round to its front. Built here from the shared sports/podium-kit.js (~6k triangles); the riders are stand-ins until B4's.
+  async podium(E) {
+    const { THREE } = E; await K.fontsReady();
+    const fr = S.path.frame(S.s + 34, {}), root = new THREE.Group(); root.position.set(fr.x, 0, fr.z); root.rotation.y = fr.yaw; root.name = 'podium'; E.scene.add(root); root.updateMatrixWorld(true);
+    const W = (x, y, z) => root.localToWorld(new THREE.Vector3(x, y, z)), DW = 7.4, DD = 5.6, TOP = 0.35;
+    const dk = K.deck({ w: DW, d: DD, t: 0.6, wood: 0xd99a5a }); dk.position.y = TOP; root.add(dk);
+    const posts = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => { const p = K.post({ h: 0.9 }); p.position.set(sx * (DW / 2 - 0.25), TOP, sz * (DD / 2 - 0.25)); root.add(p); return p; });
+    for (const sz of [1, -1]) root.add(K.bunting(new THREE.Vector3(-DW / 2 + 0.25, TOP + 0.82, sz * (DD / 2 - 0.25)), new THREE.Vector3(DW / 2 - 0.25, TOP + 0.82, sz * (DD / 2 - 0.25)), { colors: sz > 0 ? [0x38c8f0, 0xff9a1f] : [0xff9a1f, 0x38c8f0], n: 14, sag: 0.3 }));
+    const steps = K.podiumSteps({ colors: [0x7b3fd1, 0x2f8fe0, 0xff8a2a], heights: [1.1, 0.8, 0.56], w: 1.4, d: 1.2 }); steps.group.position.set(0, TOP, 0.3); root.add(steps.group);
+    const rows = (S.finOrder || [{ me: true }]).map((o) => (o.me ? { me: true, name: 'YOU', line: `${S.pts} pts` } : { r: o.r, name: o.r.name, line: o.r.friend && E.mpFriend && E.mpFriend.pts != null ? `${E.mpFriend.pts} pts` : '' }));
+    const tags = new K.Tags(), C = [];
+    rows.forEach((R, i) => {
+      const at = i < 3 ? steps.tops[i].clone().add(steps.group.position) : new THREE.Vector3(2.6, TOP, -1.7), role = i === 0 ? 'cheer' : i === 1 ? 'clap' : 'wave';
+      let g, fox = null, back = null;
+      if (R.me && S.a) { fox = S.a; g = fox.g; back = { parent: g.parent, p: g.position.clone(), r: g.rotation.clone(), s: g.scale.clone() }; g.rotation.set(0, 0, 0); g.scale.setScalar(1); }
+      else { g = new THREE.Group(); const c = R.r ? R.r.c : 0x888888, body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.42, 3, 10), new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 })), head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 8), new THREE.MeshStandardMaterial({ color: 0xffd9b0, roughness: 0.7 }));
+        body.position.y = 0.45; head.position.y = 0.98; g.add(body, head); }   // (Foxino's size)
+      root.add(g); g.position.copy(at); g.rotation.y = i === 1 ? 0.3 : i === 2 ? -0.3 : 0;
+      const head = fox && fox.fox && fox.fox.bones && fox.fox.bones.Head, up = i === 0 ? 0.42 : 0;
+      tags.add({ place: i + 1, name: R.name, line: R.line, me: !!R.me, scale: i === 0 ? 1.12 : i < 3 ? 1 : 0.82, at: head ? (v) => { head.getWorldPosition(v); v.y += 0.62 + up; return v; } : (v) => { g.getWorldPosition(v); v.y += 1.45 + up; return v; } });
+      C.push({ g, fox, back, role, ph: i * 1.3, y0: at.y });
+    });
+    const moor = W(-DW / 2 - 1.15, 0, 0.5); S.wake.reset && S.wake.reset();   // (his jet ski, tied up alongside the pontoon)
+    const conf = new K.Confetti({ n: 180 }), spray = new K.Spray({ n: 240, color: 0xe8fbff, size: 0.18 }); E.scene.add(conf.mesh, spray.points);
+    const aspect = innerWidth / innerHeight, fov1 = aspect < 1 ? 54 : 44, d = aspect < 1 ? K.fitDistance(4.6, 3.6, fov1, aspect) : K.fitDistance(7.8, 4.6, fov1, aspect) * 1.04;
+    const cam = E.camera, end = W(0, TOP + 1.25 + d * 0.09, 0.6 + d), look1 = W(0, TOP + (aspect < 1 ? 1.45 : 1.75), 0.1), look0 = cam.getWorldDirection(new THREE.Vector3()).multiplyScalar(14).add(cam.position);
+    const path = new K.CamPath({ points: [cam.position.clone(), W(DW * 1.1, 7, d * 0.75 + 4), end], look0, look1, fov0: cam.fov, fov1, dur: 3.0, drift: 0.22 });
+    for (const id of ['hud']) { const el = document.getElementById(id); if (el) el.classList.add('hidden'); } if (S.meterEl) S.meterEl.className = 'hidden'; for (const r of S.riders) if (r.tag) r.tag.style.display = 'none';
+    const H = S.pod = { root, tags, C, conf, spray, t: 0,
+      cam() { const c = path.at(H.t); return { pos: c.pos, look: c.look, fov: c.fov, k: 16, focus: look1 }; },
+      update(dt, t) { H.t += dt; conf.update(dt); spray.update(dt); S.ski.position.set(moor.x, waveH(moor.x, moor.z, t, S.amp) * 0.8 - 0.04, moor.z); S.ski.rotation.set(Math.sin(t * 1.1) * 0.03, fr.yaw + 0.08, Math.sin(t * 0.8) * 0.05); root.position.y = waveH(fr.x, fr.z, t, S.amp) * 0.3; root.rotation.z = Math.sin(t * 0.9) * 0.015;
+        for (const c of C) { if (c.fox) { c.fox.pose(K.FOX_POSES[c.role](H.t, c.ph), 10, dt); c.fox.update && c.fox.update(); } else { const h = c.role === 'cheer' ? Math.abs(Math.sin(H.t * 5 + c.ph)) * 0.22 : c.role === 'clap' ? Math.abs(Math.sin(H.t * 7 + c.ph)) * 0.06 : 0; c.g.position.y = c.y0 + h; if (c.role === 'wave') c.g.rotation.z = Math.sin(H.t * 4 + c.ph) * 0.12; } }
+        tags.update(E.camera); },
+      dispose() { for (const c of C) if (c.back) { c.back.parent.add(c.g); c.g.position.copy(c.back.p); c.g.rotation.copy(c.back.r); c.g.scale.copy(c.back.s); } tags.remove(); E.scene.remove(root, conf.mesh, spray.points); }
+    };
+    const spout = () => posts.forEach((p) => spray.burst(p.getWorldPosition(new THREE.Vector3()).setY(0.2), 26, { up: 6.2, spread: 0.9 }));
+    (async () => { await E.wait(2.4); tags.show(); await E.wait(0.4); spout(); snd('splash', 0.8); conf.burst(W(-1.1, TOP + 2.6, 0.6), 70, { up: 5.5, spread: 2.2 }); conf.burst(W(1.1, TOP + 2.6, 0.6), 70, { up: 5.5, spread: 2.2 }); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) {}
+      await E.wait(2.2); if (S.pod === H) { spout(); conf.burst(W(0, TOP + 3.2, 0.6), 60, { up: 4.5, spread: 2.6 }); } })();
+    let tapped = false; const tap = () => { if (H.t >= 3.6) tapped = true; }; addEventListener('pointerdown', tap);   // (it holds for reading; a tap after 3.6 s goes on)
+    try { await E.until(() => tapped || H.t >= 8.6); } finally { removeEventListener('pointerdown', tap); tags.show(false); }
   },
   // where a pop goes: over him, and one above the other while the last ones are still up (never stacked on top of each other)
   popAt(E) { const now = E.T; S.pops = (S.pops || []).filter((x) => now - x < 1); S.pops.push(now); return S.ski.position.clone().setY(S.ski.position.y + 1.5 + (S.pops.length - 1) * 1.15); },
@@ -297,7 +345,9 @@ export default {
     if (race) { E.hud(PLACE[S.place], `${S.pts} pts · JETSKI`); E.progress(S.s / L); }
     else if (S.phase !== 'done') E.hud('', 'JETSKI');
     FA.update(rdt);
+    if (S.pod) S.pod.update(rdt, t);
     this.camera(E, rdt);
+    sndTick(E, rdt);
   },
   // the test bot: the gate fastask wants (right, or wrong for ?bot=wrong), otherwise the fast-line buoys, the ramps and round the barrels
   botLine(G) {
@@ -312,7 +362,7 @@ export default {
     const dk = 1 - cave * (1 - SECTIONS[2].dark) - storm * (1 - SECTIONS[4].dark);
     S.boltT = Math.max(0, S.boltT - rdt); let flash = 0;
     if (storm > 0.5) { S.nextBolt -= rdt; if (S.nextBolt <= 0) { S.nextBolt = 4 + 4 * Math.random(); S.boltT = 0.22; const f = S.path.frame(S.s + 260, {}), sd = Math.random() < 0.5 ? -1 : 1; S.bolt.position.set(f.x + f.rx * sd * 90, 0, f.z + f.rz * sd * 90); S.bolt.rotation.y = Math.random() * 6;
-      E.flash('rgba(235,240,255,.35)'); setTimeout(() => E.sfx.thud && E.sfx.thud(), 700); } }
+      E.flash('rgba(235,240,255,.35)'); setTimeout(() => snd('thunder', 0.6 + 0.4 * Math.random()), 700); } }
     if (S.boltT > 0) flash = S.boltT > 0.11 || S.boltT < 0.05 ? 1 : 0; S.bolt.visible = flash > 0;
     E.sun.intensity = S.base.sun * dk * (1 + flash * 0.8); E.hemi.intensity = S.base.hemi * (0.55 + 0.45 * dk) * (1 + flash * 0.5); E.rim.intensity = S.base.rim * (0.8 + 0.2 * dk);
     E.fogColor = _c.setHex(S.base.fog).lerp(_c2.setHex(cave > 0.5 ? 0x1a2a3a : 0x8796aa), Math.max(cave * 0.85, storm * 0.6)).getHex();
@@ -323,6 +373,7 @@ export default {
   },
   // the craft on the wave: it floats at the surface's height and leans with its slope; off a crest that drops faster than gravity, or off a ramp's lip, it flies
   place(E, rdt, t) {
+    if (S.pod) return;   // (on the podium his jet ski is moored alongside it)
     const P = S.path, fr = P.frame(S.s, {}), p = S.ski.position, A = S.amp;
     const wx = fr.x + fr.rx * S.x, wz = fr.z + fr.rz * S.x;
     const d = 1.1, hf = waveH(wx + fr.fx * d, wz + fr.fz * d, t, A), hb = waveH(wx - fr.fx * d, wz - fr.fz * d, t, A), hl = waveH(wx - fr.rx * 0.6, wz - fr.rz * 0.6, t, A), hr = waveH(wx + fr.rx * 0.6, wz + fr.rz * 0.6, t, A);
@@ -357,10 +408,10 @@ export default {
     if (S.phase === 'race' && !S.air && rdt > 0.002) { const back = _v.set(wx - fr.fx * 1.5, y + 0.1, wz - fr.fz * 1.5);
       if (S.turboT > 0) { spray(E, back, 3, -fr.fx * 3, 2.6, -fr.fz * 3, 2.4, 0.13); spray(E, back, 2, 0, 1.8, 0, 3, 0.1); } else if (Math.random() < 0.5) spray(E, back, 1, 0, 0.7, 0, 1.2, 0.12);
       if (Math.abs(S.vx) > 7 && Math.random() < 0.6) spray(E, _v.set(wx + fr.fx * 0.6, y + 0.2, wz + fr.fz * 0.6), 2, -Math.sign(S.vx) * fr.rx * 3, 1.6, -Math.sign(S.vx) * fr.rz * 3, 2, 0.12); }   // (a hard turn throws a sheet of spray)
-    if (S.a) { S.a.pose(this.pose(t), S.trick ? 18 : 10, rdt); S.a.update(); }
+    if (S.a && !S.pod) { S.a.pose(this.pose(t), S.trick ? 18 : 10, rdt); S.a.update(); }   // (on the podium the podium poses him)
   },
   land(E, airT) {
-    S.jumps++; const p = S.ski.position; for (let j = 0; j < 2; j++) spray(E, p, 18, 0, 2.4, 0, 3.6, 0.2); E.shake(0.15 + Math.min(0.25, airT * 0.15));
+    S.jumps++; snd('splash', Math.min(1.2, 0.5 + airT * 0.5)); const p = S.ski.position; for (let j = 0; j < 2; j++) spray(E, p, 18, 0, 2.4, 0, 3.6, 0.2); E.shake(0.15 + Math.min(0.25, airT * 0.15));
     if (airT > 0.75) this.lens(4 + Math.floor(airT * 4));
     const T = S.trick; S.trick = null; if (!T) return;
     if (T.u >= 0.96) { S.tricks++; S.lastTrick = T.name; const add = 60; S.pts += add; this.fill(E, 0.34); E.pop(T.name, this.popAt(E), 'perfect', `+${add}`); E.sfx.star && E.sfx.star(2); }
@@ -369,7 +420,7 @@ export default {
   // the turbo meter: tricks and skims fill it; full = a turbo by itself
   fill(E, a) {
     S.meter = Math.min(1, S.meter + a); const el = S.meterEl; el.querySelector('i').style.height = `${S.meter * 100}%`; el.classList.toggle('full', S.meter >= 1);
-    if (S.meter >= 1) { S.meter = 0; S.turboT = Math.max(S.turboT, 2.5); setTimeout(() => { el.querySelector('i').style.height = '0%'; el.classList.remove('full'); }, 500); E.pop('TURBO!', this.popAt(E), 'good'); E.sfx.star && E.sfx.star(3); E.shake(0.2); }
+    if (S.meter >= 1) { S.meter = 0; S.turboT = Math.max(S.turboT, 2.5); snd('turbo'); setTimeout(() => { el.querySelector('i').style.height = '0%'; el.classList.remove('full'); }, 500); E.pop('TURBO!', this.popAt(E), 'good'); E.sfx.star && E.sfx.star(3); E.shake(0.2); }
   },
   lens(n) { const el = S.lensEl; n = Math.round(n * (0.4 + 0.6 * QL.fx)); for (let i = 0; i < n; i++) { const d = document.createElement('i'), r = 30 + Math.random() * 70; d.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${r}px;height:${r}px;margin:-${r / 2}px`; el.appendChild(d);
     setTimeout(() => { d.style.opacity = '0'; }, 400 + Math.random() * 500); setTimeout(() => d.remove(), 1600); } },
@@ -390,7 +441,7 @@ export default {
       if (o.t === 'barrel' && o.foamT > 0 && Math.abs(ds) < 2.5 && Math.abs(dx) < 2.6 && !FA.open && !o.foamHitMe && o.burstBy !== 'me') { o.foamHitMe = true; S.slowT = 0.8; E.pop('FOAM!', this.popAt(E), 'bad'); }
     }
   },
-  burst(E, o, at) { o.foamT = 3.2; o.foam.position.set(o.wx, at.y, o.wz); o.foam.rotation.y = o.yaw; o.burstBy = at === S.ski.position ? 'me' : 'rival'; for (let j = 0; j < 3; j++) spray(E, _v.set(o.wx, at.y + 0.5, o.wz), 16, 0, 2.5, 0, 4, 0.22); E.sfx.pop && E.sfx.pop(true); },
+  burst(E, o, at) { if (at === S.ski.position || at.distanceTo(S.ski.position) < 30) snd('burst'); o.foamT = 3.2; o.foam.position.set(o.wx, at.y, o.wz); o.foam.rotation.y = o.yaw; o.burstBy = at === S.ski.position ? 'me' : 'rival'; for (let j = 0; j < 3; j++) spray(E, _v.set(o.wx, at.y + 0.5, o.wz), 16, 0, 2.5, 0, 4, 0.22); E.sfx.pop && E.sfx.pop(true); },
   pose(t) {
     const p = { y: 0, tail: 0 }; for (const j of ['hips', 'spine', 'neck', 'head', 'armL', 'elbowL', 'armR', 'elbowR', 'legL', 'kneeL', 'ankleL', 'legR', 'kneeR', 'ankleR']) p[j] = [0, 0, 0];
     const lean = S.roll, T = S.trick;
@@ -455,6 +506,7 @@ export default {
   },
   camera(E, rdt) {
     const { THREE } = E, P = S.path, portrait = innerHeight > innerWidth, p = S.ski.position;
+    if (S.pod) { const c = S.pod.cam(); E.cam(c.pos, c.look, c.k, c.fov); E.focusAt = c.focus; E.focus = c.pos.distanceTo(c.focus); S.water.position.set(E.camera.position.x, 0, E.camera.position.z); return; }   // (the podium's camera move)
     if (S.phase === 'menu' || S.phase === 'start') { const ang = E.T * 0.25 + 2.4; E.cam(new THREE.Vector3(p.x + Math.sin(ang) * 7, p.y + 2.2, p.z + Math.cos(ang) * 7), p.clone().setY(p.y + 0.8), 3, 52); E.focusAt = p; E.focus = 7;
       S.water.position.set(p.x, 0, p.z); S.water.rotation.y = 0; return; }
     if (S.phase === 'done') { const f = P.frame(S.s + 8, {}); E.cam(new THREE.Vector3(f.x + f.rx * (S.x + 2), p.y + 2, f.z + f.rz * (S.x + 2)), p.clone().setY(p.y + 1), 3, 50); E.focusAt = p; E.focus = p.distanceTo(E.camera.position);
@@ -466,6 +518,49 @@ export default {
     const cr = P.frame(S.s, {}); S.water.position.set(E.camera.position.x, 0, E.camera.position.z); S.water.rotation.y = cr.yaw;
   },
 };
+// ---------- the sounds, all made with WebAudio in code (like MTB's): the motor (it revs with the speed, higher in a turbo and when the jet is out
+// of the water in a jump), the water rushing under the hull, the sea's swell; gulls over the harbour and the reef, drips echoing in the cave, rain
+// and far thunder in the storm; one-shots for a landing splash, a barrel bursting, a turbo. Asleep until the first tap or PLAY (phones' rule).
+const SND = { ok: false };
+let AC = null;
+function sndInit() {
+  if (SND.ok) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } const A = AC; SND.ok = true;
+  const n = A.sampleRate * 2, wb = A.createBuffer(1, n, A.sampleRate), wd = wb.getChannelData(0); for (let i = 0; i < n; i++) wd[i] = Math.random() * 2 - 1; SND.white = wb;
+  const bb = A.createBuffer(1, n, A.sampleRate), bd = bb.getChannelData(0); let br = 0; for (let i = 0; i < n; i++) { br = (br + 0.02 * (Math.random() * 2 - 1)) / 1.02; bd[i] = br * 3.5; } SND.brown = bb;
+  SND.master = A.createGain(); SND.master.gain.value = 0; SND.master.connect(A.destination);
+  SND.an = A.createAnalyser(); SND.an.fftSize = 512; SND.master.connect(SND.an);   // (tests: window.JETSKI_SND() reads the level)
+  if (typeof window !== 'undefined') window.JETSKI_SND = () => { const d = new Float32Array(512); SND.an.getFloatTimeDomainData(d); let r = 0; for (const x of d) r += x * x; return { state: AC.state, rms: Math.sqrt(r / 512), eng: SND.eng.o1.frequency.value, rush: SND.rush.g.gain.value, rain: SND.rain.g.gain.value }; };
+  const loop = (buf, type, f, q) => { const src = A.createBufferSource(); src.buffer = buf; src.loop = true; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = A.createGain(); g.gain.value = 0; src.connect(fl).connect(g).connect(SND.master); src.start(); return { fl, g }; };
+  SND.rush = loop(wb, 'bandpass', 1000, 0.7); SND.sea = loop(bb, 'lowpass', 420, 0.5); SND.rain = loop(wb, 'highpass', 2800, 0.5);
+  const ef = A.createBiquadFilter(); ef.type = 'lowpass'; ef.frequency.value = 500; ef.Q.value = 2.5; const eg = A.createGain(); eg.gain.value = 0; ef.connect(eg).connect(SND.master);
+  const o1 = A.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 60; const o2 = A.createOscillator(); o2.type = 'square'; o2.frequency.value = 30; const g2 = A.createGain(); g2.gain.value = 0.45;
+  const lfo = A.createOscillator(); lfo.frequency.value = 11; const lg = A.createGain(); lg.gain.value = 2.5; lfo.connect(lg); lg.connect(o1.frequency);   // (the motor's chug)
+  o1.connect(ef); o2.connect(g2).connect(ef); o1.start(); o2.start(); lfo.start(); SND.eng = { o1, o2, ef, eg, lfo };
+  SND.next = { gull: 1.5, drip: 0.8 };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) A.suspend().catch(() => {}); else A.resume().catch(() => {}); });   // (silent while the page is hidden)
+}
+function sndWake() { sndInit(); if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); }
+function blip(type, f0, f1, dur, vol, when = 0) { const A = AC, t = A.currentTime + when, o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.02, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(SND.master); o.start(t); o.stop(t + dur + 0.05); }
+function noiseHit(buf, type, f, q, dur, vol, when = 0, f1 = null) { const A = AC, t = A.currentTime + when, src = A.createBufferSource(); src.buffer = buf; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (f1) fl.frequency.exponentialRampToValueAtTime(f1, t + dur); fl.Q.value = q; const g = A.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.03, dur / 5)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); src.connect(fl).connect(g).connect(SND.master); src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05); }
+function snd(kind, vol = 1) {
+  if (!SND.ok || !AC || AC.state !== 'running' || isMuted()) return;
+  try { if (kind === 'splash') { noiseHit(SND.white, 'lowpass', 2400, 0.7, 0.5 * vol + 0.25, 0.35 * vol, 0, 300); noiseHit(SND.brown, 'lowpass', 300, 0.7, 0.35, 0.4 * vol); }
+    else if (kind === 'burst') { blip('sine', 420, 160, 0.12, 0.2); noiseHit(SND.white, 'bandpass', 1600, 1.2, 0.45, 0.28, 0.02, 400); }
+    else if (kind === 'turbo') { noiseHit(SND.white, 'bandpass', 500, 1.5, 0.7, 0.22, 0, 3200); blip('sawtooth', 90, 180, 0.6, 0.06); }
+    else if (kind === 'thunder') { noiseHit(SND.brown, 'lowpass', 260, 0.6, 2.2, 0.55 * vol, 0, 70); noiseHit(SND.brown, 'lowpass', 180, 0.6, 1.4, 0.35 * vol, 0.35, 60); } } catch (e) {}
+}
+function sndTick(E, rdt) {
+  if (!SND.ok || !AC) return; const on = AC.state === 'running' && !isMuted(); SND.master.gain.value = on ? 0.85 : 0; if (!on) return;
+  const k = 1 - Math.exp(-5 * rdt), to = (g, v) => { g.gain.value += (v - g.gain.value) * k; }, menu = S.phase === 'menu' || S.phase === 'start', done = S.phase === 'done';
+  const sp = menu ? 0 : cl(S.v / V_TURBO, 0, 1.1), rev = menu ? 0.05 : sp + (S.air ? 0.35 : 0) + (S.turboT > 0 ? 0.12 : 0) + (S.splashT > 0 ? -0.15 : 0), M = SND.eng;
+  M.o1.frequency.value += (52 + 92 * rev - M.o1.frequency.value) * k; M.o2.frequency.value = M.o1.frequency.value * 0.5; M.ef.frequency.value += (320 + 1500 * rev - M.ef.frequency.value) * k;
+  to(M.eg, menu ? 0.03 : done && E.T - S.doneT > 4 ? 0.025 : 0.05 + 0.05 * rev);
+  to(SND.rush.g, menu || S.air ? 0 : 0.04 + 0.13 * sp); SND.rush.fl.frequency.value = 800 + 700 * sp;
+  to(SND.sea.g, 0.05 + 0.06 * Math.min(1.3, S.amp));
+  const sec = menu ? 0 : secOf(S.s), storm = S.rain ? S.rain.material.opacity / 0.45 : 0, N = SND.next; to(SND.rain.g, storm * 0.06);
+  N.gull -= rdt; if (N.gull <= 0) { N.gull = 2.5 + Math.random() * 4; if (sec <= 1) { const f = 1700 + Math.random() * 500, v = 0.02 + Math.random() * 0.015; blip('sine', f, f * 0.62, 0.28, v); blip('sine', f * 0.9, f * 0.55, 0.32, v * 0.8, 0.32); } }
+  N.drip -= rdt; if (N.drip <= 0) { N.drip = 0.5 + Math.random() * 1.3; if (sec === 2 && !menu) { const f = 1200 + Math.random() * 900; blip('sine', f, f * 1.6, 0.07, 0.04); blip('sine', f, f * 1.6, 0.07, 0.015, 0.22); blip('sine', f, f * 1.6, 0.07, 0.006, 0.44); } }
+}
 // the spray: the level's share of the drops (a single drop comes with that chance)
 function spray(E, p, n, ...a) { n *= QL.fx; const k = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); if (k > 0) E.spray.emit(p, k, ...a); }
 let _c = null, _c2 = null, _v = null;   // (scratch objects, made in build(): THREE comes from the engine)
