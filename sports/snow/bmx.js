@@ -257,7 +257,9 @@ export default {
     { const bx = new THREE.Box3().setFromObject(S.a.g), h = bx.max.y - bx.min.y; S.a.g.scale.setScalar(1.12 / Math.max(0.3, h)); S.a.g.position.set(0, 0.36, -0.08); }
     S.bike = makeBike(THREE, { rider: S.a.g });
     E.scene.add(S.bike.root);
-    S.rivals = [0x4fa8ff, 0x8f5bff, 0x2fd39a].map((c, i) => { const b = makeRival(THREE, c); E.scene.add(b.root); return { b, lane: [-6, 3.2, 6.4][i], s: -4 - 3 * i, x: 0, y: 0, air: false, ta: 0, T: 0, vy: 0, trick: null, pts: 0, skill: [0.85, 0.7, 0.55][i], name: ['ROB', 'BRUNO', 'HOLLY'][i] }; });
+    const MPON = !!(E.MP && E.MP.on);
+    if (MPON) { S.friend = makeRival(THREE, 0xff7d22); S.friend.root.visible = false; E.scene.add(S.friend.root); S.fd = { s: 0, x: 0, key: '' }; }
+    S.rivals = (MPON ? [0x4fa8ff, 0x8f5bff] : [0x4fa8ff, 0x8f5bff, 0x2fd39a]).map((c, i) => { const b = makeRival(THREE, c); E.scene.add(b.root); return { b, lane: [-6, 3.2, 6.4][i], s: -4 - 3 * i, x: 0, y: 0, air: false, ta: 0, T: 0, vy: 0, trick: null, pts: 0, skill: [0.85, 0.7, 0.55][i], name: ['ROB', 'BRUNO', 'HOLLY'][i] }; });
     // ---- steering: drag anywhere left/right, or the arrow keys
     const I = S.input, onBtn = (e) => e.target && e.target.closest && e.target.closest('button,.blabel,#card,a,input');
     addEventListener('pointerdown', (e) => { if (onBtn(e)) return; I.on = true; I.px = e.clientX; I.x0 = I.tx != null ? I.tx : S.x; I.tx = I.x0; });
@@ -331,7 +333,7 @@ export default {
     S.trick = { id: tr.id, t0: S.ta + delay, d };
   },
   takeoff(E, jp) {
-    S.air = true; S.ta = 0; S.y0 = S.y; S.vy = S.vs * jp.vy / jp.v;   // (the lip's slope × the speed: exactly the kicker's own launch)
+    S.air = true; S.ta = 0; S.y0 = S.y; S.s0 = S.s; S.vy = S.vs * jp.vy / jp.v;   // (the lip's slope × the speed: exactly the kicker's own launch)
     S.T = airTime(S.C, S.s, S.y, S.vs, S.vy);   // the air time, worked out now
     S.trick = null; if (S.pend && S.pend.k != null) this.startTrick(E, S.pend.k); S.pend = null;
     S.jumpInfo = { s: S.s, T: S.T, n: jp.n, design: jp.T }; (S.log || (S.log = [])).push({ n: jp.n, T: +S.T.toFixed(3), design: jp.T, vs: +S.vs.toFixed(2), trick: S.trick && S.trick.id });
@@ -354,7 +356,8 @@ export default {
       this.rivals(E, 0, t); E.hud('0', 'BMX'); if (S.lvlEl) S.lvlEl.classList.add('off'); return;
     }
     // speed: pedalling to the next jump's speed (reached well before its question); a slow roll after the finish
-    const want = S.phase === 'done' ? 4 : jp.v; if (!S.air) S.vs += (want - S.vs) * (1 - Math.exp(-(S.phase === 'done' ? 0.8 : 1.4) * dt));
+    const want = S.phase === 'done' ? (S.s > C.L + 12 ? 0 : 4) : jp.v;   // (after the finish: a slow roll, then he stops)
+    if (!S.air) S.vs += (want - S.vs) * (1 - Math.exp(-(S.phase === 'done' ? 0.8 : 1.4) * dt));
     // sideways: drag / keys / the bot towards the next coin row (not in the air)
     const I = S.input, K = I.keys || {}; let tx = I.tx != null ? I.tx : S.x; const kx = (K.ArrowRight || K.d ? 1 : 0) - (K.ArrowLeft || K.a ? 1 : 0); if (kx) { tx = cl(S.x + kx * 6, -6.5, 6.5); I.tx = tx; }
     if (BOT && S.phase === 'ride') { const row = S.coinRows.find((rw) => rw.list[4].s > S.s); tx = row && row.list[0].s - S.s < 40 ? row.list[0].x : 0; }
@@ -379,7 +382,9 @@ export default {
     S.dust.update(rdt); S.land = Math.max(0, S.land - rdt * 0.9); S.wob = Math.max(0, S.wob - rdt * 1.1);
     this.place(E, rdt, t);
     this.rivals(E, dt, t);
+    if (E.MP && E.MP.on) { E.mpSend({ s: +S.s.toFixed(2), x: +S.x.toFixed(2), vs: +S.vs.toFixed(2), air: S.air ? 1 : 0, s0: S.s0, y0: S.y0, vy: S.vy, tr: S.trick ? [S.trick.id, +S.trick.t0.toFixed(3), +S.trick.d.toFixed(3)] : null, pts: S.pts, done: S.phase === 'done' ? 1 : 0 }); this.friendDraw(E, dt, t); }
     if (S.phase === 'ride') { E.hud(String(S.pts), `${S.coins} coins · BMX`); E.progress(S.s / C.L); }
+    if (S.phase !== 'menu') E.send({ p: S.s / C.L, v: String(S.pts), done: S.phase === 'done' });   // (in a party the lobby relays it: the friend chip shows their score, the bar their progress, all the time)
     this.camera(E, rdt, jp);
     S.FA.update(rdt); if (S.lvlEl) S.lvlEl.classList.toggle('off', S.phase !== 'ride');
   },
@@ -421,6 +426,22 @@ export default {
       if (R.trick && R.ta >= R.trick.t0 && R.ta < R.trick.t0 + R.trick.d) trickRig(B, R.trick.id, (R.ta - R.trick.t0) / R.trick.d); else trickRig(B, '', 0);
       B.wheels.forEach((w) => { w.rotation.x -= dt * (R.vs || 0) / 0.27; });
     }
+  },
+  friendDraw(E, dt, t) {
+    const B = S.friend, F = E.mpFriend, C = S.C; if (!B) return;
+    if (!F || !E.MP.alive || F.s == null) { B.root.visible = false; return; }
+    const age = Math.min(0.35, (performance.now() - F.at) / 1000), want = F.s + (F.vs || 0) * age, D = S.fd;
+    D.s = Math.abs(want - D.s) > 6 ? want : D.s + (want - D.s) * (1 - Math.exp(-10 * dt)); D.x += ((F.x || 0) - D.x) * (1 - Math.exp(-6 * dt));
+    let x = D.x; if (Math.abs(x - S.x) < 1.6) x = S.x + (x >= S.x ? 1.6 : -1.6);   // (never inside me: a lane beside)
+    const fr = C.frame(D.s); let y, pitch, ta = 0;
+    if (F.air && F.s0 != null && F.vs > 0) { ta = Math.max(0, (D.s - F.s0) / F.vs); y = Math.max(C.ground(D.s), F.y0 + F.vy * ta - G * ta * ta / 2); pitch = Math.atan2(F.vy - G * ta, F.vs) * 0.7; }
+    else { y = (C.ground(D.s - 0.5) + C.ground(D.s + 0.5)) / 2; pitch = Math.atan2(C.ground(D.s + 0.5) - C.ground(D.s - 0.5), 1); }
+    B.root.visible = true; B.root.position.set(fr.x + fr.rx * x, y, fr.z + fr.rz * x); B.root.rotation.set(-pitch, fr.yaw, 0, 'YXZ');
+    const tr = F.air && F.tr; if (tr && ta >= tr[1] && ta < tr[1] + tr[2]) trickRig(B, tr[0], (ta - tr[1]) / tr[2]); else trickRig(B, '', 0);
+    B.wheels.forEach((w) => { w.rotation.x -= dt * (F.vs || 0) / 0.27; });
+    // their trick's name over them, when they are on screen and no question is up
+    const key = tr ? tr[0] + '@' + Math.round(F.s0) : ''; if (key && key !== D.key) { D.key = key; const p = B.root.position.clone(), v = p.clone().project(E.camera);
+      if (v.z < 1 && Math.abs(v.x) < 0.9 && Math.abs(v.y) < 0.9 && !(S.FA && S.FA.open)) { const T = TRICKS.find((q) => q.id === tr[0]); E.pop(`${E.MP.fname}: ${T ? T.name : ''}`, p.setY(p.y + 1.9), 'good'); } }
   },
   // the camera: behind him while riding; for each jump it drops low and swings out to the side, then comes back behind him (no cut)
   camera(E, rdt, jp) {
