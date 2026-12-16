@@ -22,7 +22,8 @@
 // Models: Blender lanes A–D (canyon-obstacles-rock-lp, canyon-obstacles-mine-lp, canyon-hazards-lp, canyon-pickups-lp); simple stand-ins if one is missing.
 
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-const JET_GLB = 'models/canyon-jet.glb?v=1';   // (2026-12-15, Michal: "make the plane like F16 animated jet": Blender lane A's jet, models/canyon-jet.glb, once it is in)
+const JET_GLB = 'models/canyon-jet-white.glb?v=1';   // (2026-12-16, Michal: "make it white and make it futuristic": lane A's white sci-fi jet, same parts and Seat as the F-16 one, models/canyon-jet.glb, which stays as the fallback below)
+const JET_OLD = 'models/canyon-jet.glb?v=1';   // (2026-12-15, Michal: "make the plane like F16 animated jet": Blender lane A's jet, models/canyon-jet.glb, once it is in)
 const PLANE_GLB = 'models/canyon-plane.glb?v=1';   // (lane A's propeller plane, 8.7k triangles: used until the jet is in; the toy plane below only if both fail)
 const GAP = 260, G0 = 300, GATES = Array.from({ length: 10 }, (_, i) => G0 + i * GAP), L = GATES[9] + 150, ARCH_W = 6, ARCH_H = 6, ARCH_Y = 8, ARCH_X = 7.4, LS = 6, NCF = 4;   // (LS: the low-poly walls' step along the canyon, metres; NCF: floor columns)
 const BRIDGES = [GATES[2] - 75, GATES[6] - 75], EAGLES = [GATES[0] - 80, GATES[4] - 80, GATES[8] - 80], BALLOONS = [[200, -1], [GATES[2] + 120, 1], [GATES[5] + 100, -1], [GATES[8] + 60, 1]];
@@ -201,7 +202,7 @@ export default {
     S.plane = new THREE.Group(); E.scene.add(S.plane);
     let seat = new THREE.Vector3(0, 0.42, -0.3);
     S.jet = null;
-    if (JET_GLB) try { const g = await E.loadGLB(JET_GLB), root = g.scene; S.plane.add(root); root.updateMatrixWorld(true); const J = S.jet = { glow: [] };
+    if (JET_GLB) try { const g = await E.loadGLB(JET_GLB).catch(() => E.loadGLB(JET_OLD)), root = g.scene; S.plane.add(root); root.updateMatrixWorld(true); const J = S.jet = { glow: [] };
       root.traverse((o) => { const m = /^SM_Jet_(\w+)$/.exec(o.name); if (m) J[m[1]] = o; if (['Seat', 'Exhaust', 'WingtipL', 'WingtipR'].includes(o.name)) J[o.name] = o;
         if (!o.isMesh) return; o.castShadow = o.name === 'SM_Jet_Body'; if (!o.castShadow) o.userData.noCast = true;
         const mats = Array.isArray(o.material) ? o.material : [o.material];
