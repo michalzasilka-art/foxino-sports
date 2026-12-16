@@ -1,0 +1,466 @@
+// MOUNTAIN CLIMB (overnight 16 → 17 Dec 2026, the overnight plan's page 8: "A race up a frighteningly steep wall. It starts in warm sun among the
+// trees and ends in a blizzard on the summit. The higher you get, the more ice and wind."). Foxino climbs his own route on a 108 m wall in five
+// sections (forest rock 75°, grey wall 85°, the overhang 100°, ice wall 90°, summit 80°), with Rob, Bruno and Holly on the routes beside him.
+// Tap to climb (he climbs slowly by himself; every tap is one more move). Three holds above him carry the three words: tap one; right = a big
+// leap two holds up, wrong = the hold crumbles and he slips one hold and catches himself. Three right in a row drop loose snow on a rival.
+// Wind: one value 0..1 (by height) drives the snow, the gusts, the camera sway; a gust is announced 1.5 s ahead: press and hold to cling on,
+// or he slides one hold down. No gust while a question is open.
+// The holds are a ladder agreed with Blender B3: two columns 0.34 m apart (X ±0.17), a row every 0.36 m, hands three rows above the feet.
+// Hands and feet are put on the holds with two-bone inverse kinematics on the 65-bone rider skeleton (the Mountain Bike riders, bikes hidden,
+// until B3's climbers and their 20 clips arrive). Grey-box version: the wall, holds and ledges are made here.
+import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
+import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
+import { LOW } from '/sports/perf.js?v=4';
+
+const Q = new URLSearchParams(location.search), BOT = Q.get('bot'), MOB = LOW ? '-m' : '';
+let THREE = null;
+// ---------- the course (rows of holds; a row = 0.36 m along the wall) ----------
+const ROW = 0.36, FR = 3, SEC_R = 60, NSEC = 5, TOPR = SEC_R * NSEC, TOP = TOPR * ROW;   // (108 m of wall)
+const QOFF = [8, 23, 38, 53];   // the stop rows in each section (hands there; the three answer holds two rows higher)
+const LANES = [-2.7, -0.9, 0.9, 2.7], ME = 1, COL = 0.17, ANS_X = 0.85, ASK_AHEAD = 8;
+const SECS = [
+  { name: 'FOREST ROCK', ang: 75, wind: 0.05, c0: 0x9b8566, c1: 0x6f8f45, mood: 'day' },
+  { name: 'GREY WALL', ang: 85, wind: 0.2, c0: 0x8f9198, c1: 0x6d7079, mood: 'day' },
+  { name: 'THE OVERHANG', ang: 100, wind: 0.4, c0: 0x75707e, c1: 0x5a5662, mood: 'day' },
+  { name: 'ICE WALL', ang: 90, wind: 0.7, c0: 0xa9dcf4, c1: 0x6fb2e2, ice: true, mood: 'snowfall' },
+  { name: 'SUMMIT', ang: 80, wind: 1.0, c0: 0xeef3fa, c1: 0xbecae0, mood: 'snowfall' },
+];
+const GUSTS = [[], [1], [0, 2], [0, 1, 2], [0, 1, 2]];   // (per section: after which question a gust comes)
+const RIVALS = [{ file: 'rob-ride', name: 'Rob', lane: 0, rate: 2.05 }, { file: 'bear-ride', name: 'Bruno', lane: 2, rate: 1.9 }, { file: 'hare-ride', name: 'Holly', lane: 3, rate: 2.2 }];
+const cl = (v, a, b) => Math.max(a, Math.min(b, v)), sstep = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const hh = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+const vn2 = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), a = hh(xi + yi * 57), b = hh(xi + 1 + yi * 57), c = hh(xi + (yi + 1) * 57), d = hh(xi + 1 + (yi + 1) * 57); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+const stopRow = (i) => Math.floor(i / 4) * SEC_R + QOFF[i % 4];
+const isLedge = (r) => r % SEC_R === 0 && r >= 0 && r <= TOPR;
+const secOf = (r) => cl(Math.floor(r / SEC_R), 0, NSEC - 1);
+
+// ---------- the wall's profile: the five angles, blended over ±2 m, integrated along the wall (h = metres along it) ----------
+const H0 = -6, DH = 0.1, PN = Math.ceil((TOP + 16 - H0) / DH) + 1, PY = new Float32Array(PN), PZ = new Float32Array(PN), PA = new Float32Array(PN);
+function angAt(h) {
+  if (h > TOP) return lerp(SECS[4].ang, 6, sstep(TOP, TOP + 1.6, h));   // (the summit: the wall lies down into a little plateau)
+  let a = SECS[0].ang; for (let k = 1; k < NSEC; k++) a = lerp(a, SECS[k].ang, sstep(k * SEC_R * ROW - 2, k * SEC_R * ROW + 2, h)); return a;
+}
+// a ledge between two sections is a step in the wall: over 0.2 m of h the wall goes 0.6 m back (a flat top to stand on); h stays the parameter
+const LEDGE_D = 0.6, LEDGE_H = 0.2, ledgeStep = (h) => { let z = 0; for (let k = 1; k <= NSEC; k++) z += LEDGE_D * sstep(k * SEC_R * ROW - LEDGE_H / 2, k * SEC_R * ROW + LEDGE_H / 2, h); return z; };
+(function buildProfile() { const i0 = Math.round(-H0 / DH); PY[i0] = 0; PZ[i0] = 0;
+  for (let i = 0; i < PN; i++) PA[i] = angAt(H0 + i * DH) * Math.PI / 180;
+  for (let i = i0 + 1; i < PN; i++) { const a = (PA[i - 1] + PA[i]) / 2, h = H0 + i * DH; PY[i] = PY[i - 1] + Math.sin(a) * DH; PZ[i] = PZ[i - 1] + Math.cos(a) * DH + ledgeStep(h) - ledgeStep(h - DH); }
+  for (let i = i0 - 1; i >= 0; i--) { const a = (PA[i + 1] + PA[i]) / 2; PY[i] = PY[i + 1] - Math.sin(a) * DH; PZ[i] = PZ[i + 1] - Math.cos(a) * DH; } })();
+const prof = (h, o) => { const f = cl((h - H0) / DH, 0, PN - 1.001), i = Math.floor(f), t = f - i, a = PA[i] + (PA[i + 1] - PA[i]) * t;
+  o.y = PY[i] + (PY[i + 1] - PY[i]) * t; o.z = PZ[i] + (PZ[i + 1] - PZ[i]) * t; o.ty = Math.sin(a); o.tz = Math.cos(a); o.ny = o.tz; o.nz = -o.ty; return o; };   // (N: out of the wall, toward the climber)
+const _pf = {};
+function wp(u, h, d, out) { prof(h, _pf); return out.set(u, _pf.y + _pf.ny * d, _pf.z + _pf.nz * d); }
+const windAt = (h) => { let w = SECS[0].wind; for (let k = 1; k < NSEC; k++) w = lerp(w, SECS[k].wind, sstep(k * SEC_R * ROW - 4, k * SEC_R * ROW + 1, h)); return w; };
+
+// ---------- state ----------
+const S = { phase: 'menu', t: 0, me: null, rivals: [], all: [], qi: 0, q: null, lastAns: -99, gi: [], gust: null, held: false, downT: 0, taps: 0, wind: 0,
+  jugs: [], holdsIM: null, jugIM: null, flakes: null, built: false, finT: 0, place: 1, snowT: 0 };
+export const _S = S;
+
+// ---------- the climbers: one rider skeleton each (bike hidden), posed every frame and corrected with IK ----------
+const GLB = new Map();
+function rideGLB(file) { if (!GLB.has(file)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(file, L.loadAsync(`models/mtb/${file}${MOB}.glb?v=5`)); } return GLB.get(file); }
+function cloneSkinned(src) {
+  const out = src.clone(true), from = new Map(), to = new Map();
+  (function par(a, b) { from.set(b, a); to.set(a, b); for (let i = 0; i < a.children.length; i++) par(a.children[i], b.children[i]); })(src, out);
+  out.traverse((n) => { if (!n.isSkinnedMesh) return; const o = from.get(n); n.skeleton = o.skeleton.clone(); n.bindMatrix.copy(o.bindMatrix); n.skeleton.bones = o.skeleton.bones.map((b) => to.get(b)); n.bind(n.skeleton, n.bindMatrix); });
+  return out;
+}
+const RK = 1.69;   // (1.3 × the Mountain Bike size: Foxino ~1.1 m to the top of his head, arms 0.30 m, legs 0.41 m: the hold ladder is sized for this)
+const BN = { hips: 'Hips', spine: 'Spine1', chest: 'Spine2', head: 'Head', armL: 'LeftArm', foreL: 'LeftForeArm', handL: 'LeftHand', armR: 'RightArm', foreR: 'RightForeArm', handR: 'RightHand',
+  legL: 'LeftUpLeg', kneeL: 'LeftLeg', footL: 'LeftFoot', toeL: 'LeftToe_End', legR: 'RightUpLeg', kneeR: 'RightLeg', footR: 'RightFoot', toeR: 'RightToe_End', midL: 'LeftHandMiddle1', midR: 'RightHandMiddle1' };
+async function makeClimber(E, file, lane, name, cast = true) {
+  const g = await rideGLB(file), sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);
+  sc.traverse((o) => { if (/bike|wheel|fork|chain|pedal|crank|saddle|handle/i.test(o.name) && o !== sc) o.visible = false; if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; if (!o.isSkinnedMesh) o.userData.noCast = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
+  const root = new THREE.Group(); root.add(sc); E.scene.add(root);
+  const B = {}; for (const k in BN) { let b = null; sc.traverse((o) => { if (!b && o.isBone && o.name.replace(/^mixamorig:?/, '') === BN[k]) b = o; }); B[k] = b; }
+  const rest = new Map(); sc.traverse((o) => { if (o.isBone) rest.set(o, o.quaternion.clone()); });
+  root.updateMatrixWorld(true);
+  const wpos = (b) => b.getWorldPosition(new THREE.Vector3()), hip = wpos(B.hips), len = (a, b) => wpos(a).distanceTo(wpos(b));
+  const C = { file, name, root, sc, B, rest, lane, u: LANES[lane], hipsLocal: hip, jugs: new Map(), jugList: [], hidden: null,
+    armLen: len(B.armL, B.foreL) + len(B.foreL, B.handL), legLen: len(B.legL, B.kneeL) + len(B.kneeL, B.footL), footLen: len(B.footL, B.toeL),
+    hr: FR, st: 'stand', p: 0, dur: 0, queue: 0, restT: 0, from: null, to: null, bodyH: 0, wait: 0, slowT: 0, fin: false, finT: 0, ai: null, grabbed: false,
+    tgt: [0, 1, 2, 3].map(() => ({ p: new THREE.Vector3(), w: 1 })) };
+  return C;
+}
+// the hold a limb uses: lane, row, side (+1 = his left = +X); route jugs (after a right answer) hold both hands on one big hold
+function latAt(C, r) { let o = 0; for (const [r0, off] of C.jugList) if (r >= r0) o = off * (1 - sstep(r0, r0 + 8, r)); return o; }
+function holdPos(C, r, side, out, d = 0.03) {
+  if (C.jugs.has(r)) return wp(C.u + C.jugs.get(r) + side * 0.07, r * ROW, d + 0.02, out);
+  return wp(C.u + latAt(C, r) + side * COL, r * ROW, d, out);
+}
+// the targets for the wrist (hand) and the ankle (foot) on a hold; on a ledge row the hands grip its lip and the feet stand on its top
+const standZ = (r) => { prof(r * ROW, _pf); return r === 0 ? _pf.z - 0.3 : _pf.z; };   // (the ground: 0.3 m from the wall; a ledge: the middle of its top)
+function wristOn(C, r, side, out) {
+  if (isLedge(r) && r > 0) { prof(r * ROW - LEDGE_H / 2 - 0.02, _pf); return out.set(C.u + latAt(C, r) + side * COL, _pf.y + 0.05, _pf.z - 0.07); }
+  holdPos(C, r, side, out); prof(r * ROW, _pf); return out.add(_tmp.set(0, _pf.ty * -0.09 + _pf.ny * 0.075, _pf.tz * -0.09 + _pf.nz * 0.075));
+}
+function ankleOn(C, r, side, out) {
+  if (isLedge(r)) { const z = standZ(r); prof(r * ROW, _pf); return out.set(C.u + latAt(C, r) + side * 0.11, _pf.y + 0.1, z); }   // (the ground, a ledge, the summit: standing)
+  holdPos(C, r, side, out); prof(r * ROW, _pf); return out.add(_tmp.set(0, _pf.ty * 0.13 + _pf.ny * 0.25, _pf.tz * 0.13 + _pf.nz * 0.25));
+}
+let _tmp = null, _q = null, _q2 = null, _qp = null, _v1 = null, _v2 = null, _v3 = null, _v4 = null, _m = null, _qs = null, _qc = null;
+function initTmp() { _tmp = new THREE.Vector3(); _q = new THREE.Quaternion(); _q2 = new THREE.Quaternion(); _qp = new THREE.Quaternion(); _v1 = new THREE.Vector3(); _v2 = new THREE.Vector3(); _v3 = new THREE.Vector3(); _v4 = new THREE.Vector3(); _m = new THREE.Matrix4(); _qs = new THREE.Quaternion(); _qc = new THREE.Quaternion(); }
+// a world-space rotation applied to a bone about its own joint
+function rotWorld(bone, q) { bone.getWorldQuaternion(_q2); bone.parent.getWorldQuaternion(_qp); _q2.premultiply(q); bone.quaternion.copy(_qp.invert().multiply(_q2)); bone.updateMatrixWorld(true); }
+function aim(bone, tip, dir) { bone.getWorldPosition(_v1); tip.getWorldPosition(_v2); _v2.sub(_v1).normalize(); _q.setFromUnitVectors(_v2, dir); rotWorld(bone, _q); }
+// two-bone IK: a (upper), b (lower), c (end joint) to target T (weight w: 0 = the pose as it is), bending toward the pole P
+function ik2(a, b, c, T, P, w) {
+  a.getWorldPosition(_v1); b.getWorldPosition(_v2); c.getWorldPosition(_v3);
+  const l1 = _v1.distanceTo(_v2), l2 = _v2.distanceTo(_v3);
+  const tgt = _v4.copy(_v3).lerp(T, w), dir = tgt.sub(_v1); let d = dir.length(); dir.multiplyScalar(1 / Math.max(1e-6, d)); d = cl(d, Math.abs(l1 - l2) + 0.01, (l1 + l2) * 0.999);
+  const ca = cl((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), sa = Math.sqrt(1 - ca * ca);
+  const pn = _tmp.copy(P).sub(_v1); pn.addScaledVector(dir, -pn.dot(dir)); if (pn.lengthSq() < 1e-8) pn.set(0, -1, 0); pn.normalize();
+  const bx = _v1.x + dir.x * l1 * ca + pn.x * l1 * sa, by = _v1.y + dir.y * l1 * ca + pn.y * l1 * sa, bz = _v1.z + dir.z * l1 * ca + pn.z * l1 * sa;
+  const ex = _v1.x + dir.x * d, ey = _v1.y + dir.y * d, ez = _v1.z + dir.z * d;   // (the end joint's place)
+  _v2.sub(_v1).normalize(); _v3.set(bx - _v1.x, by - _v1.y, bz - _v1.z).normalize(); _q.setFromUnitVectors(_v2, _v3); rotWorld(a, _q);
+  b.getWorldPosition(_v2); c.getWorldPosition(_v3); _v3.sub(_v2).normalize(); _v1.set(ex - _v2.x, ey - _v2.y, ez - _v2.z).normalize(); _q.setFromUnitVectors(_v3, _v1); rotWorld(b, _q);
+}
+
+// ---------- the pose: a stance (hands on row hr, feet on hr-3) blended through the current move ----------
+// limbs: 0 left hand, 1 right hand, 2 left foot, 3 right foot. Each has a target and a weight.
+const SIDE = [1, -1, 1, -1];
+function stance(C, hr) { const T = C.tgt; wristOn(C, hr, 1, T[0].p); wristOn(C, hr, -1, T[1].p); ankleOn(C, hr - FR, 1, T[2].p); ankleOn(C, hr - FR, -1, T[3].p); for (const t of T) t.w = 1; }
+const _st = [0, 1, 2, 3].map(() => null), _dst = [0, 1, 2, 3].map(() => null); let PL = null, HD = null, TD = null, FL = null;
+function limbArc(out, a, b, k, lift) { out.copy(a).lerp(b, k); prof(out.y, _pf); const s = Math.sin(Math.PI * k) * lift; out.y += _pf.ny * s; out.z += _pf.nz * s; return out; }
+function poseClimber(E, C, dt) {
+  const T = C.tgt, R = C.root;
+  if (!_st[0]) { for (let i = 0; i < 4; i++) { _st[i] = new THREE.Vector3(); _dst[i] = new THREE.Vector3(); } PL = [0, 1, 2, 3].map(() => new THREE.Vector3()); HD = new THREE.Vector3(); TD = new THREE.Vector3(); FL = new THREE.Vector3(); }
+  let standK = 0, bodyRow;   // (standK: 1 = standing upright on the ground, a ledge or the summit)
+  const p = C.p;
+  if (C.st === 'move') {   // one row up: right hand, left hand, right foot, left foot (a quarter each), the body rising through it
+    const r = C.hr; stance(C, r); const A = [_st[0], _st[1], _st[2], _st[3]];
+    wristOn(C, r - 1, 1, A[0]); wristOn(C, r - 1, -1, A[1]); ankleOn(C, r - 1 - FR, 1, A[2]); ankleOn(C, r - 1 - FR, -1, A[3]);
+    const order = [1, 0, 3, 2]; for (let k = 0; k < 4; k++) { const i = order[k], kk = sstep(k * 0.25, k * 0.25 + 0.25, p); limbArc(T[i].p, A[i], _dst[i].copy(T[i].p), kk, i < 2 ? 0.1 : 0.08); }
+    bodyRow = r - 1 + sstep(0.1, 0.95, p);
+  } else if (C.st === 'dyno') {   // crouch, launch, both hands catch the jug two rows up, the feet swing in
+    const r = C.hr; stance(C, r); const A = [_st[0], _st[1], _st[2], _st[3]];
+    wristOn(C, r - 2, 1, A[0]); wristOn(C, r - 2, -1, A[1]); ankleOn(C, r - 2 - FR, 1, A[2]); ankleOn(C, r - 2 - FR, -1, A[3]);
+    const fly = sstep(0.22, 0.62, p), feet = sstep(0.55, 0.95, p);
+    for (let i = 0; i < 2; i++) limbArc(T[i].p, A[i], _dst[i].copy(T[i].p), fly, 0.18);
+    for (let i = 2; i < 4; i++) { const tp = _dst[i].copy(T[i].p); T[i].p.copy(A[i]).lerp(tp, feet); T[i].w = 1 - 0.85 * Math.sin(Math.PI * sstep(0.25, 0.9, p)); }
+    bodyRow = r - 2 - 0.25 * Math.sin(Math.PI * sstep(0, 0.25, p)) * (p < 0.25 ? 1 : 0) + 2 * sstep(0.2, 0.7, p);
+  } else if (C.st === 'slip' || C.st === 'slide') {   // (slip: one hand reaches the crumbling hold first) down one row and catch
+    const r = C.hr; stance(C, r); const A = [_st[0], _st[1], _st[2], _st[3]];
+    wristOn(C, r + 1, 1, A[0]); wristOn(C, r + 1, -1, A[1]); ankleOn(C, r + 1 - FR, 1, A[2]); ankleOn(C, r + 1 - FR, -1, A[3]);
+    const reach = C.st === 'slip' ? Math.sin(Math.PI * sstep(0, 0.4, p)) : 0, drop = sstep(C.st === 'slip' ? 0.35 : 0.1, C.st === 'slip' ? 0.7 : 0.5, p);
+    for (let i = 0; i < 4; i++) { const tp = _dst[i].copy(T[i].p); T[i].p.copy(A[i]).lerp(tp, drop); }
+    if (reach > 0 && C.slipAt) { const i = C.slipAt.x > T[0].p.x ? 0 : 1; T[i].p.lerp(C.slipAt, reach); }
+    const air = Math.sin(Math.PI * sstep(0.3, 0.75, p)); T[0].w = T[1].w = 1 - 0.6 * air * (C.st === 'slip' ? 1 : 0.5);
+    bodyRow = r + 1 - drop;
+  } else if (C.st === 'mantle') {   // over the ledge: from hanging (hands on the lip) to standing on it
+    const r = C.hr; stance(C, r); const A = [_st[0], _st[1], _st[2], _st[3]]; for (let i = 0; i < 4; i++) A[i].copy(T[i].p);
+    ankleOn(C, r, 1, T[2].p); ankleOn(C, r, -1, T[3].p);
+    const up = sstep(0.1, 0.75, p), feet = sstep(0.45, 0.95, p);
+    for (let i = 2; i < 4; i++) { const tp = _dst[i].copy(T[i].p); limbArc(T[i].p, A[i], tp, feet, 0.25); }
+    T[0].w = T[1].w = 1 - sstep(0.55, 0.95, p);
+    bodyRow = r - FR + FR * up; standK = sstep(0.5, 1, p);
+  } else if (C.st === 'grab') {   // from standing (feet on row hr): the hands go up to the holds three rows up
+    const r = C.hr; stance(C, r + FR); const k = sstep(0, 1, p); T[0].w = T[1].w = k; bodyRow = r; standK = 1 - k;
+  } else if (C.st === 'stand' || C.st === 'summit') { const r = C.hr; stance(C, r); ankleOn(C, r, 1, T[2].p); ankleOn(C, r, -1, T[3].p); T[0].w = T[1].w = 0; bodyRow = r; standK = 1;
+    if (C.walk) { T[2].p.z += C.walk; T[3].p.z += C.walk; } }
+  else { stance(C, C.hr); bodyRow = C.hr - FR; }
+  // the body: the hips 0.45 m above the feet row and 0.32 m off the wall, turned with the wall (upright when standing)
+  const fh = bodyRow * ROW; prof(fh + 0.45, _pf);
+  const uB = (T[0].p.x * T[0].w + T[1].p.x * T[1].w + T[2].p.x + T[3].p.x) / (2 + T[0].w + T[1].w);
+  const hips = _v4.set(uB, _pf.y + _pf.ny * 0.32, _pf.z + _pf.nz * 0.32);
+  if (standK > 0) { const rr = Math.round(bodyRow), sz = standZ(rr); prof(rr * ROW, _pf); const sy = _pf.y + 0.1 + C.legLen * 0.95; hips.y = lerp(hips.y, sy, standK); hips.z = lerp(hips.z, sz + 0.03 + (C.walk || 0), standK); }
+  // basis: X = his left (+X), Y = up the wall, Z = into the wall
+  prof(fh + 0.45, _pf); _m.makeBasis(_v1.set(1, 0, 0), _v2.set(0, _pf.ty, _pf.tz), _v3.set(0, -_pf.ny, -_pf.nz)); _qc.setFromRotationMatrix(_m);
+  _qs.identity(); R.quaternion.copy(_qc).slerp(_qs, standK);
+  if (C.sway) R.quaternion.multiply(_q.setFromAxisAngle(_v1.set(0, 0, 1), C.sway));
+  R.position.copy(hips).sub(_tmp.copy(C.hipsLocal).applyQuaternion(R.quaternion));
+  for (const [b, q] of C.rest) b.quaternion.copy(q);
+  R.updateMatrixWorld(true);
+  // lean the chest in, the head up to look at the next holds
+  const B = C.B; _v1.set(1, 0, 0).applyQuaternion(R.quaternion);
+  if (B.spine) rotWorld(B.spine, _q.setFromAxisAngle(_v1, 0.14 * (1 - standK)));
+  if (B.head) rotWorld(B.head, _q.setFromAxisAngle(_v1, -0.35 * (1 - standK)));
+  // reach: if a hand or foot can't get there, the body moves toward it (the hands and feet always touch the holds)
+  for (let it = 0; it < 2; it++) { _v3.set(0, 0, 0); let n = 0;
+    const chk = (bone, t, L) => { if (t.w < 0.5) return; bone.getWorldPosition(_v2); const d = _v2.distanceTo(t.p), ex = d - L * 0.985; if (ex > 0) { _v3.addScaledVector(_v2.subVectors(t.p, _v2).normalize(), ex); n++; } };
+    chk(B.armL, T[0], C.armLen); chk(B.armR, T[1], C.armLen); chk(B.legL, T[2], C.legLen); chk(B.legR, T[3], C.legLen);
+    if (!n) break; R.position.add(_v3.multiplyScalar(1 / n)); R.updateMatrixWorld(true); }
+  // the poles: elbows down and out, knees out and toward the wall
+  const up = _v1.set(0, 1, 0).applyQuaternion(R.quaternion), lf = _v2.set(1, 0, 0).applyQuaternion(R.quaternion), fw = _v3.set(0, 0, 1).applyQuaternion(R.quaternion);
+  const pl = PL;
+  const pole = (o, bone, s, kU, kS, kF) => { bone.getWorldPosition(o); return o.addScaledVector(up, kU).addScaledVector(lf, s * kS).addScaledVector(fw, kF); };
+  pole(pl[0], B.armL, 1, -0.5, 0.45, -0.25); pole(pl[1], B.armR, -1, -0.5, 0.45, -0.25);
+  if (standK > 0.5) { pole(pl[2], B.legL, 1, -0.2, 0.15, 0.6); pole(pl[3], B.legR, -1, -0.2, 0.15, 0.6); } else { pole(pl[2], B.legL, 1, -0.1, 0.5, 0.35); pole(pl[3], B.legR, -1, -0.1, 0.5, 0.35); }
+  ik2(B.armL, B.foreL, B.handL, T[0].p, pl[0], T[0].w); ik2(B.armR, B.foreR, B.handR, T[1].p, pl[1], T[1].w);
+  ik2(B.legL, B.kneeL, B.footL, T[2].p, pl[2], T[2].w); ik2(B.legR, B.kneeR, B.footR, T[3].p, pl[3], T[3].w);
+  // the hands over the holds (fingers up the wall and in), the toes into the wall (flat when standing)
+  prof(fh + 1, _pf); const hd = HD.set(0, _pf.ty * 0.85 - _pf.ny * 0.3, _pf.tz * 0.85 - _pf.nz * 0.3).normalize();
+  if (B.midL && T[0].w > 0.3) aim(B.handL, B.midL, hd); if (B.midR && T[1].w > 0.3) aim(B.handR, B.midR, hd);
+  prof(fh, _pf); const td = TD.set(0, -_pf.ny * 0.85 - _pf.ty * 0.3, -_pf.nz * 0.85 - _pf.tz * 0.3).normalize(); td.lerp(FL.set(0, -0.05, 1).normalize(), standK).normalize();
+  if (B.toeL && T[2].w > 0.3) aim(B.footL, B.toeL, td); if (B.toeR && T[3].w > 0.3) aim(B.footR, B.toeR, td);
+  C.bodyH = fh + 0.45;
+  void dt; void E;
+}
+
+// ---------- the climbing: moves, the queue (taps), the questions, the gusts ----------
+function startMove(C, st, dur) { C.st = st; C.p = 0; C.dur = dur; }
+function stepClimber(E, C, dt) {
+  if (C.st === 'stand' || C.st === 'idle') C.restT += dt;
+  if (C.slowT > 0) { C.slowT -= dt; return; }
+  if (['move', 'dyno', 'slip', 'slide', 'mantle', 'grab'].includes(C.st)) {
+    C.p += dt / C.dur; if (C.p < 1) return;
+    const was = C.st; C.p = 0; C.restT = 0;
+    if (was === 'mantle') { C.st = 'stand'; C.standT = C.hr === TOPR ? 99 : 0.6; return; }
+    if (was === 'grab') { C.st = 'idle'; C.hr += FR; return; }
+    C.st = 'idle'; return;
+  }
+}
+function wantMove(C) { return C.st === 'idle' && C.hr <= TOPR; }   // (can he climb one more row now? at the top row: the pull onto the summit)
+function doMove(C, fast) {
+  if (isLedge(C.hr) && C.hr > 0) { startMove(C, 'mantle', 1.3); return; }
+  if (C.hr + 1 > TOPR) return;
+  C.hr += 1; startMove(C, 'move', fast ? 0.32 : 0.6);
+}
+
+// ---------- the world (grey boxes) ----------
+function buildWall(E) {
+  const { scene } = E, CH = 6, U0 = -11, U1 = 11, DU = 0.5, DHW = 0.5;
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.3 });
+  const iceM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0, envMapIntensity: 0.9, transparent: true, opacity: 0.92 });
+  const c0 = new THREE.Color(), c1 = new THREE.Color(), cc = new THREE.Color(), v = new THREE.Vector3();
+  const nearRoute = (u) => { let m = 9; for (const L of LANES) m = Math.min(m, Math.abs(u - L)); return m; };
+  const LB = []; for (let k = 1; k <= NSEC; k++) LB.push(k * SEC_R * ROW);
+  for (let h0 = -1.5; h0 < TOP + 8; h0 += CH) {
+    const hs = []; for (let h = h0; h <= h0 + CH + 1e-6; h += DHW) hs.push(h);
+    for (const b of LB) for (const e of [-0.16, -0.1, -0.05, 0, 0.05, 0.1, 0.16]) if (b + e > h0 && b + e < h0 + CH) hs.push(b + e);   // (the ledge's lip and top need rows of their own)
+    hs.sort((a, b) => a - b);
+    const nu = Math.round((U1 - U0) / DU), nh = hs.length - 1, P = [], C = [], I = [];
+    const ice = h0 + CH / 2 > 3 * SEC_R * ROW + 1 && h0 + CH / 2 < 4 * SEC_R * ROW - 1;
+    for (let j = 0; j <= nh; j++) for (let i = 0; i <= nu; i++) {
+      const u = U0 + i * DU, h = hs[j], side = Math.max(0, Math.abs(u) - 5.8), lip = LB.some((b) => Math.abs(h - b) < 0.3) ? 0.15 : 1, amp = lerp(0.04, 0.32, sstep(0.35, 0.9, nearRoute(u))) * lip;
+      const d = Math.pow(side, 1.5) * 0.45 - amp * vn2(u * 0.7 + 3, h * 0.55) - 0.12 * side * vn2(u * 0.3, h * 0.3 + 9);
+      wp(u, h, d, v); P.push(v.x, v.y, v.z);
+      const k = cl(Math.floor((h + 1) / (SEC_R * ROW)), 0, NSEC - 1), sk = SECS[k], nb = SECS[Math.min(NSEC - 1, k + 1)], kb = sstep((k + 1) * SEC_R * ROW - 1.5, (k + 1) * SEC_R * ROW + 0.5, h);
+      c0.setHex(sk.c0).lerp(cc.setHex(nb.c0), kb); c1.setHex(sk.c1).lerp(cc.setHex(nb.c1), kb); c0.lerp(c1, vn2(u * 0.35 + 7, h * 0.3)); c0.multiplyScalar(0.92 + 0.16 * vn2(u * 1.7, h * 1.3) - 0.12 * sstep(0, 3, side));
+      C.push(c0.r, c0.g, c0.b);
+    }
+    for (let j = 0; j < nh; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; I.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, ice ? iceM : mat); m.receiveShadow = true; m.userData.noCast = true; scene.add(m);
+  }
+  // the ground at the foot of the wall, a forest round it
+  const gr = new THREE.Mesh(new THREE.CircleGeometry(160, 28), new THREE.MeshStandardMaterial({ color: 0x6f9a48, roughness: 1 })); gr.rotation.x = -Math.PI / 2; gr.position.set(0, -0.02, -40); gr.receiveShadow = true; scene.add(gr);
+  const tg = new THREE.ConeGeometry(1, 2.6, 8, 1), tm = new THREE.MeshStandardMaterial({ color: 0x2f6b3a, roughness: 0.9 }), N = 70, im = new THREE.InstancedMesh(tg, tm, N), M = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  for (let i = 0; i < N; i++) { const a = hh(i * 3.1) * Math.PI - Math.PI, r = 9 + 40 * hh(i * 7.7); let x = Math.cos(a) * r * 1.2, z = -Math.abs(Math.sin(a)) * r - 2.5; if (Math.abs(x) < 6 && z > -7) z -= 6; const k = 1.4 + 2.2 * hh(i * 1.9);
+    M.compose(v.set(x, 1.3 * k - 0.1, z), q, s.set(k * 0.85, k, k * 0.85)); im.setMatrixAt(i, M); }
+  im.castShadow = false; im.receiveShadow = true; im.userData.noCast = true; scene.add(im); E.far(im);
+  // the summit flag
+  prof(TOP + 3, _pf); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 3.2, 6), new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 0.4, roughness: 0.4 })); pole.position.set(LANES[ME], _pf.y + 1.6, _pf.z); scene.add(pole);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.8, 8, 2), new THREE.MeshStandardMaterial({ color: 0xff6b3d, side: THREE.DoubleSide, roughness: 0.7 })); flag.position.set(LANES[ME] - 0.68, _pf.y + 2.75, _pf.z); scene.add(flag); S.flag = flag; S.flagBase = flag.geometry.attributes.position.array.slice();
+}
+function buildHolds(E) {
+  const hg = new THREE.SphereGeometry(1, 6, 3); hg.scale(0.085, 0.06, 0.07);   // (24 triangles a hold, rounded by its normals)
+  const hm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, vertexColors: false });
+  S.holdsIM = new THREE.InstancedMesh(hg, hm, 600); S.holdsIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.holdsIM.userData.noCast = true; S.holdsIM.frustumCulled = false; E.scene.add(S.holdsIM);
+  S.holdsIM.setColorAt(0, new THREE.Color(1, 1, 1));
+  const jg = new THREE.SphereGeometry(1, 8, 4); jg.scale(0.16, 0.08, 0.1);
+  S.jugIM = new THREE.InstancedMesh(jg, new THREE.MeshStandardMaterial({ color: 0xffb347, roughness: 0.6 }), 40); S.jugIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.jugIM.userData.noCast = true; S.jugIM.frustumCulled = false; E.scene.add(S.jugIM);
+  // the three answer holds (bigger, one glow ring each)
+  const ag = new THREE.IcosahedronGeometry(1, 2); ag.scale(0.2, 0.11, 0.12);
+  S.jugs = [0, 1, 2].map((k) => { const m = new THREE.Mesh(ag, new THREE.MeshStandardMaterial({ color: [0xff8fc4, 0xffd84a, 0x6fe2ff][k], roughness: 0.5, emissive: [0xff6fb5, 0xffcd1c, 0x48d8ff][k], emissiveIntensity: 0.25 }));
+    m.visible = false; m.userData.noCast = true; m.userData.k = k; E.scene.add(m); return m; });
+}
+const HCOL = [0xd9c6a3, 0xc9b28a, 0xb8a7d6, 0x9fe4ff, 0xf2f6ff];
+function drawHolds() {
+  const IM = S.holdsIM, JM = S.jugIM; let n = 0, nj = 0; const v = _v1, M = _m, q = _q, s = _v2, col = new THREE.Color();
+  const r0 = Math.floor(S.me.hr) - 22, r1 = Math.floor(S.me.hr) + 16;
+  for (const C of S.all) for (let r = Math.max(1, r0); r <= Math.min(TOPR - 1, r1); r++) {
+    if (isLedge(r)) continue;
+    if (C.hidden && r > C.hidden[0] && r <= C.hidden[1]) continue;
+    prof(r * ROW, _pf); _m.makeBasis(_v3.set(1, 0, 0), _v4.set(0, _pf.ty, _pf.tz), _tmp.set(0, -_pf.ny, -_pf.nz)); q.setFromRotationMatrix(_m);
+    if (C.jugs.has(r)) { if (nj >= 40) continue; holdPos(C, r, 0, v).sub(_tmp.set(0, 0, 0)); M.compose(v, q, s.set(1, 1, 1)); JM.setMatrixAt(nj++, M); continue; }
+    for (const side of [1, -1]) { if (n >= 600) break; holdPos(C, r, side, v); const k = 0.85 + 0.3 * hh(r * 1.7 + side + C.lane * 5); M.compose(v, q, s.set(k, k * (0.9 + 0.2 * hh(r + side * 3)), k)); IM.setMatrixAt(n, M); col.setHex(HCOL[secOf(r)]).multiplyScalar(0.85 + 0.2 * hh(r * 3.3 + side)); IM.setColorAt(n, col); n++; }
+  }
+  IM.count = n; IM.instanceMatrix.needsUpdate = true; if (IM.instanceColor) IM.instanceColor.needsUpdate = true; JM.count = nj; JM.instanceMatrix.needsUpdate = true;
+}
+// the wind's snow: streaks round the camera, as many and as fast as the wind
+function buildFlakes(E) {
+  const N = 700, P = new Float32Array(N * 3); for (let i = 0; i < N; i++) { P[i * 3] = (hh(i) - 0.5) * 24; P[i * 3 + 1] = (hh(i * 2.3) - 0.5) * 24; P[i * 3 + 2] = (hh(i * 5.1) - 0.5) * 16; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  const m = new THREE.PointsMaterial({ color: 0xffffff, size: 0.07, transparent: true, opacity: 0.85, depthWrite: false });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.userData.noCast = true; E.scene.add(pts); S.flakes = pts;
+}
+function tickFlakes(E, dt) {
+  const F = S.flakes, P = F.geometry.attributes.position.array, W = S.wind, cam = E.camera.position, gust = S.gust && S.gust.ph === 'blow' ? 1 : S.gust ? 0.4 : 0;
+  const n = Math.round(lerp(40, 700, cl(W + gust * 0.3, 0, 1))); F.geometry.setDrawRange(0, n);
+  const vx = -(2 + 14 * W + 18 * gust), vy = -1.2 - 2 * W;
+  for (let i = 0; i < n; i++) { let x = P[i * 3] + vx * dt * (0.7 + 0.6 * hh(i)), y = P[i * 3 + 1] + vy * dt, z = P[i * 3 + 2];
+    const rx = x - cam.x, ry = y - cam.y, rz = z - cam.z; if (rx < -12) x += 24; if (rx > 12) x -= 24; if (ry < -12) y += 24; if (ry > 12) y -= 24; if (rz < -8) z += 16; if (rz > 8) z -= 16; P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; }
+  F.geometry.attributes.position.needsUpdate = true; F.material.size = 0.05 + 0.05 * W;
+}
+
+// ---------- the questions on the holds ----------
+function askNow(E) {
+  const C = S.me, i = S.qi, stop = stopRow(i), A = stop + 2;
+  C.hidden = [stop, stop + 5];
+  const pos = [ANS_X, 0, -ANS_X].map((o) => wp(C.u + latAt(C, A) + o, A * ROW, 0.06, new THREE.Vector3()));
+  S.jugs.forEach((m, k) => { m.position.copy(pos[k]); prof(A * ROW, _pf); m.rotation.set(Math.atan2(_pf.tz, _pf.ty) * 0, 0, 0); m.visible = true; m.scale.setScalar(0.01); m.userData.on = true; });
+  const q = { i, stop, A, pos, r: null, t0: E.T };
+  S.q = q;
+  E.ask({ who: `${SECS[secOf(stop)].name} · HOLD ${(i % 4) + 1} OF 4`, num: `${Math.round(C.bodyH)} m`, size: 0.001, slow: 1, note: 'Tap the hold with the right word!',
+    anchors: (out) => { for (let k = 0; k < 3; k++) out[k].copy(pos[k]); } }).then((r) => { q.r = r; });
+}
+function resolveQ(E) {
+  const q = S.q, r = q.r, C = S.me; if (C.hr !== q.stop || C.st !== 'idle') return false;   // (he answers from the stop: a leap needs both hands on the holds)
+  S.q = null; S.qi++; S.lastAns = E.T; C.hidden = null;
+  const k = r && r.k != null ? r.k : 1, ok = !!(r && r.ok && !r.skipped);
+  S.jugs.forEach((m, j) => { m.userData.on = false; if (j !== k || !ok) m.userData.fade = true; });
+  const at = q.pos[k].clone();
+  if (ok) {
+    const off = [ANS_X, 0, -ANS_X][k] + latAt(C, q.A); C.jugs.set(q.A, off); C.jugList.push([q.A, off]); C.hr = q.A; startMove(C, 'dyno', 1.0);
+    S.jugs[k].userData.fade = true; S.jugs[k].userData.fadeDelay = 0.55;
+    E.juice(r, at, 'BIG LEAP!');
+    if (E.combo > 0 && E.combo % 3 === 0) snowDrop(E);
+  } else {
+    C.slipAt = at; C.hr = q.stop - 1; startMove(C, 'slip', 1.15); S.crumble = { at, t: 0, k };
+    E.juice(r && r.q ? r : { ok: false, skipped: true }, at, 'it crumbles!');
+  }
+  return true;
+}
+function snowDrop(E) {   // three right in a row: loose snow falls on the rival just above (or the nearest)
+  let best = null, bd = 1e9; for (const R of S.rivals) { const d = R.hr - S.me.hr, sc = d >= 0 ? d : 1000 - d; if (!R.fin && sc < bd) { bd = sc; best = R; } }
+  if (!best) return; best.slowT = 1.0; const at = best.B.head.getWorldPosition(new THREE.Vector3());
+  for (let j = 0; j < 4; j++) E.spray.emit(at.clone().add(new THREE.Vector3(0, 0.8, 0)), 16, 0, -2, 0, 1.2, 0.14);
+  E.banner('SNOW DROP!', `${best.name} slows down`, 1300);
+}
+// rivals: their own pace (rows a second), a pause at each question stop, then a leap (3 in 4) or a slip
+function rivalTick(E, R, dt) {
+  stepClimber(E, R, dt); if (R.fin || R.slowT > 0) return;
+  if (R.st === 'stand' && R.hr === TOPR) { R.fin = true; R.finT = S.t; return; }
+  if (R.st === 'stand' && (R.standT -= dt) <= 0) { startMove(R, 'grab', 0.5); return; }
+  if (R.st !== 'idle') return;
+  const qi = R.ai.qi; if (qi < 20 && R.hr === stopRow(qi)) { R.ai.wait = R.ai.wait ?? (0.9 + 2.2 * hh(qi * 7 + R.lane)); R.ai.wait -= dt; if (R.ai.wait > 0) return; R.ai.wait = null; R.ai.qi++;
+    if (hh(qi * 13.7 + R.lane * 3.3) < 0.75) { const off = [ANS_X, 0, -ANS_X][Math.floor(hh(qi + R.lane) * 3)]; R.jugs.set(R.hr + 2, off); R.jugList.push([R.hr + 2, off]); R.hr += 2; startMove(R, 'dyno', 1.0); } else { R.hr -= 1; startMove(R, 'slide', 0.9); }
+    return; }
+  if (R.ai.next == null) R.ai.next = 1 / (R.ai.rate * (0.85 + 0.3 * hh(R.hr * 0.37 + R.lane))) - 0.42;
+  R.ai.next -= dt; if (R.ai.next > 0) return; R.ai.next = null;
+  if (isLedge(R.hr) && R.hr > 0) { startMove(R, 'mantle', 1.3); return; }
+  R.hr += 1; startMove(R, 'move', 0.42);
+}
+
+// ---------- the gusts ----------
+function gustRows() { const out = []; for (let k = 0; k < NSEC; k++) for (const j of GUSTS[k]) out.push(k * SEC_R + QOFF[j] + 8); return out; }
+function gustTick(E, dt) {
+  const C = S.me;
+  if (!S.gust) {
+    const gr = S.gi[0]; if (gr == null || C.hr < gr || S.q || E.T - S.lastAns < 2 || C.st !== 'idle' && C.st !== 'move') return;
+    S.gi.shift(); S.gust = { ph: 'warn', t: 0 }; E.banner('GUST!', 'press and hold', 1500); E.sfx.whoosh && E.sfx.whoosh(); return;
+  }
+  const G = S.gust; G.t += dt;
+  if (G.ph === 'warn' && G.t >= 1.5) { G.ph = 'blow'; G.t = 0; G.ok = true; }
+  if (G.ph === 'blow') {
+    if (G.t > 0.25 && G.t < 0.75 && !S.held) G.ok = false;
+    if (G.t >= 0.75 && !G.done) { G.done = true; if (!G.ok && C.hr > FR + 1 && !isLedge(C.hr - FR - 1)) { C.hr -= 1; startMove(C, 'slide', 0.9); E.pop('SLIP!', C.B.head.getWorldPosition(new THREE.Vector3()), 'bad', 'hold on next time'); E.shake(0.5); }
+      else E.pop('HELD ON!', C.B.head.getWorldPosition(new THREE.Vector3()), 'good'); }
+    if (G.t >= 1.3) { S.gust = null; S.lastGust = E.T; }
+  }
+}
+
+export default {
+  id: 'climb', blurb: 'Race to the summit! Tap to climb, tap the hold with the right word for a big leap, and press and hold when the wind blows.',
+  look2: true, mood: 'day', moodSeed: 2.1,
+  light: { sunDir: [0.4, 0.75, 0.55], fog: [60, 320], env: 0.5, flakes: 0 },   // (mood.js turns this by the mood's azimuth: day and snowfall (+180°) light the wall from the climbers' side)
+  bestShown: (s) => `${s.toFixed(1)} s`, bestKey: 'climb1',
+  async build(E, prog) {
+    THREE = E.THREE; initTmp();
+    prog(10, 'Raising the mountain…'); buildWall(E); buildHolds(E); buildFlakes(E);
+    prog(40, 'Chalking the holds…');
+    const [me, ...rv] = await Promise.all([makeClimber(E, 'foxino-ride', ME, 'Foxino'), ...RIVALS.map((r) => makeClimber(E, r.file, r.lane, r.name, false))]);   // (the rivals cast no shadow: the 100k budget)
+    S.me = me; S.rivals = rv; rv.forEach((R, i) => { R.ai = { rate: RIVALS[i].rate, qi: 0 }; }); S.all = [me, ...rv];
+    // input: a tap = one more move (queued); pressing and holding = cling on in the wind; a tap on an answer hold answers
+    const ray = new THREE.Raycaster(), nd = new THREE.Vector2(), onBtn = (e) => e.target && e.target.closest && e.target.closest('button,.blabel,#card,a,input,#start,#end');
+    addEventListener('pointerdown', (e) => { if (S.phase !== 'climb' || onBtn(e)) return; S.held = true; S.downT = performance.now();
+      if (S.q && !S.q.r) { nd.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(nd, E.camera); const hit = ray.intersectObjects(S.jugs.filter((m) => m.visible), false)[0]; if (hit && E.answerAsk) { E.answerAsk(hit.object.userData.k); return; } }
+      S.taps = Math.min(3, S.taps + 1); });
+    addEventListener('pointerup', () => { S.held = false; }); addEventListener('pointercancel', () => { S.held = false; });
+    addEventListener('keydown', (e) => { if (S.phase !== 'climb') return; if (e.key === 'ArrowUp' || e.key === 'w') S.taps = Math.min(3, S.taps + 1); if (e.key === ' ') S.held = true; });
+    addEventListener('keyup', (e) => { if (e.key === ' ') S.held = false; });
+    window.CLIMB = { S, ROW, TOPR, stopRow, wp };
+    prog(90, 'Roping up…'); this.reset(E);
+  },
+  reset(E) {
+    for (const C of S.all) { Object.assign(C, { hr: 0, st: 'stand', p: 0, standT: 0.3, fin: false, finT: 0, slowT: 0, queue: 0, hidden: null, slipAt: null, walk: 0, sway: 0 }); C.jugs.clear(); C.jugList.length = 0; if (C.ai) Object.assign(C.ai, { qi: 0, wait: null, next: null }); }
+    Object.assign(S, { phase: 'menu', t: 0, qi: 0, q: null, lastAns: -99, lastGust: -99, lookH: null, gust: null, held: false, taps: 0, finT: 0, crumble: null, sec: 0, gi: gustRows(), botT: 0, autoT: 0, secShown: 0 });
+    S.jugs.forEach((m) => { m.visible = false; m.userData.on = false; m.userData.fade = false; m.userData.fadeDelay = 0; });
+    if (E.moodc && E.moodc.to) E.moodc.to('day', 0.01);
+    for (const C of S.all) poseClimber(E, C, 0); drawHolds(); E.snapCam && E.snapCam();
+  },
+  menu() { S.phase = 'menu'; },
+  async run(E) {
+    this.reset(E); S.phase = 'ready';
+    E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
+    E.banner('CLIMB!', SECS[0].name, 1100); S.phase = 'climb'; S.t = 0;
+    for (const C of S.all) startMove(C, 'grab', 0.5);
+    await E.until(() => S.phase === 'summit');
+    E.cine(true); E.sfx.cheer && E.sfx.cheer();
+    const t = S.finT, rivalsT = S.rivals.map((R) => (R.fin ? R.finT : S.t + (TOPR - R.hr) / R.ai.rate + 3 * (20 - R.ai.qi) * 0.9));
+    S.place = 1 + rivalsT.filter((x) => x < t).length;
+    E.banner(S.place === 1 ? 'SUMMIT!' : `${['', '1st', '2nd', '3rd', '4th'][S.place]} PLACE`, E.fmtTime(t), 2200);
+    await E.wait(3.4); E.cine(false);
+    E.finish({ score: Math.round(t * 10) / 10, shown: E.fmtTime(t), unit: 'to the summit', better: 'low', line: `${['', '1st', '2nd', '3rd', '4th'][S.place]} of 4 climbers` });
+  },
+  update(E, dt, rdt) {
+    if (!S.me) return;
+    const C = S.me; S.wind = windAt(C.bodyH);
+    if (S.phase === 'climb') {
+      S.t += dt;
+      // the bot: taps three times a second, holds on through every gust
+      if (BOT && BOT !== 'idle') { S.botT -= dt; if (S.botT <= 0) { S.botT = 0.33; S.taps = Math.min(3, S.taps + 1); } S.held = !!S.gust; }
+      stepClimber(E, C, dt);
+      if (C.st === 'stand' && C.hr === TOPR) { S.phase = 'summit'; S.finT = S.t; C.st = 'summit'; }
+      else if (C.st === 'stand' && (C.standT -= dt) <= 0) { startMove(C, 'grab', 0.5); }
+      // the question: up ASK_AHEAD rows before its stop, at least 3 s after the last answer, never in a gust
+      const nextStop = S.qi < 20 ? stopRow(S.qi) : 1e9;
+      if (!S.q && S.qi < 20 && C.hr >= nextStop - ASK_AHEAD && E.T - S.lastAns >= 3 && !S.gust && E.T - S.lastGust >= 2 && C.st !== 'stand') askNow(E);
+      if (S.q && S.q.r) { if (C.hr < S.q.stop) S.taps = 3; resolveQ(E); }   // (answered early: he hurries up to the stop, then leaps)
+      // the climbing: a queued tap goes at once (fast move), else he climbs slowly by himself; never past the next question's stop
+      const block = C.hr >= nextStop || (S.gust && S.held);
+      if (!block && wantMove(C)) {
+        if (S.taps > 0) { S.taps--; doMove(C, true); }
+        else { S.autoT += dt; if (S.autoT > 0.45) { S.autoT = 0; doMove(C, false); } }
+      } else if (block) S.autoT = 0;
+      gustTick(E, dt);
+      for (const R of S.rivals) rivalTick(E, R, dt);
+      // a new section: its name, its mood
+      const sec = secOf(C.hr - FR); if (sec !== S.secShown && C.st === 'stand') { S.secShown = sec; E.banner(`SECTION ${sec + 1}`, SECS[sec].name, 1500); if (E.moodc && E.moodc.to) E.moodc.to(SECS[sec].mood, 3); }
+      E.hud(`${Math.max(0, Math.round(C.bodyH))} m`, `${placeNow()} · ${E.fmtTime(S.t)}`); E.progress(C.hr / TOPR);
+    } else if (S.phase === 'summit') {
+      C.walk = Math.min(1.6, (C.walk || 0) + dt * 0.8); for (const R of S.rivals) rivalTick(E, R, dt);
+      if (E.moodc && E.moodc.to && !S.sunrise) { S.sunrise = true; E.moodc.to('morning', 3); }
+    }
+    // the wind: the body sways, the flag flaps
+    const W = S.wind + (S.gust && S.gust.ph === 'blow' ? 0.8 : 0);
+    for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * W * (X === C && S.held ? 0.3 : 1) : 0;
+    for (const X of S.all) poseClimber(E, X, dt);
+    drawHolds(); tickFlakes(E, rdt); this.answerHolds(E, rdt); this.flagTick(E);
+    E.focusAt = C.root.position;
+    this.camera(E, rdt);
+  },
+  answerHolds(E, rdt) {
+    for (const m of S.jugs) { const u = m.userData; if (u.on) { m.scale.setScalar(Math.min(1, m.scale.x + rdt * 4) * (1 + 0.05 * Math.sin(E.T * 5 + u.k))); continue; }
+      if (u.fade) { if ((u.fadeDelay -= rdt) > 0) continue; const s = m.scale.x - rdt * 3; if (s <= 0.02) { m.visible = false; u.fade = false; } else m.scale.setScalar(s); } }
+    if (S.crumble) { const c = S.crumble; if (c.t === 0) for (let j = 0; j < 3; j++) E.spray.emit(c.at, 10, 0, -1.5, 0, 0.8, 0.09); c.t += rdt; if (c.t > 1) S.crumble = null; }
+  },
+  flagTick(E) { const f = S.flag; if (!f) return; const P = f.geometry.attributes.position.array, B = S.flagBase, W = Math.max(0.3, S.wind);
+    for (let i = 0; i < P.length; i += 3) { const x = B[i] + 0.65; P[i + 2] = B[i + 2] + Math.sin(E.T * (4 + 6 * W) - x * 4) * 0.12 * x * W; } f.geometry.attributes.position.needsUpdate = true; },
+  camera(E, rdt) {
+    const C = S.me, k = cl(C.bodyH / TOP, 0, 1), W = S.wind, top = S.phase === 'summit';
+    const sway = Math.sin(E.T * 1.1) * 0.25 * W + (S.gust && S.gust.ph === 'blow' ? Math.sin(E.T * 9) * 0.12 : 0);
+    const u = C.root.position.x * 0.85 + sway;
+    const pos = wp(u, (S.lookH ?? C.bodyH) - 0.4 + 0.8 * k, top ? 7.5 : 6.4 + 0.6 * W + (S.q ? 0.8 : 0), new THREE.Vector3()); pos.y += 1.6 * k;
+    // (a question: the camera frames him and the three answer holds; else it looks a little above him, more down the drop the higher he is)
+    const qh = S.q ? (S.q.A * ROW + C.bodyH) / 2 + 0.3 : C.bodyH + 1.5 - 1.6 * k;
+    S.lookH = S.lookH == null ? qh : S.lookH + (qh - S.lookH) * Math.min(1, rdt * 2.5);
+    const look = wp(C.root.position.x, S.lookH, 0, new THREE.Vector3());
+    if (S.phase === 'menu' || S.phase === 'ready') { pos.set(C.root.position.x + 1.2, 2.2, -7.5); look.set(C.root.position.x, 1.8, 0); }
+    E.cam(pos, look, 4, 58);
+  },
+};
+function placeNow() { const me = S.me.hr; let p = 1; for (const R of S.rivals) if (R.hr > me || R.fin) p++; return ['', '1st', '2nd', '3rd', '4th'][p]; }
