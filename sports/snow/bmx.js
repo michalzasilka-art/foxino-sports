@@ -26,11 +26,11 @@ const TRICKS = [
 const MIN_K = 0.6, MAX_K = 1.45;   // (a trick may run from 1/0.6 = 1.67× faster down to 1/1.45 slower than its own pace)
 // the five sections, four jumps each: v = speed (m/s), hk = kicker height, hl = landing ramp height, T = designed air time, pit = how deep the gap is
 const SECTIONS = [
-  { id: 'dirt', name: 'DIRT LINE', hint: 'Small jumps', ground: 0xb47a4a, ramp: 0xc98c58, side: 0x6a9a4a, base: 0, jumps: [[10.5, 1.0, 1.0, 1.2, 0.8], [10.5, 1.05, 1.0, 1.25, 0.8], [10.8, 1.1, 1.05, 1.3, 0.8], [10.8, 1.15, 1.1, 1.35, 0.8]] },
-  { id: 'street', name: 'STREET PLAZA', hint: 'Pick your line', ground: 0x8e8f99, ramp: 0xb7b9c4, side: 0xd8a35a, base: 0, jumps: [[11, 1.2, 1.1, 1.4, 0], [11, 1.2, 1.2, 1.45, 0], [11.2, 1.3, 1.2, 1.5, 0], [11.2, 1.3, 1.3, 1.55, 0]] },
-  { id: 'bowl', name: 'THE BOWL', hint: 'Wall to wall', ground: 0xc9c4b8, ramp: 0xe3ded2, side: 0x4fa8d8, base: 0, jumps: [[11.5, 1.5, 1.4, 1.6, 0.6], [11.5, 1.5, 1.5, 1.65, 0.6], [11.8, 1.6, 1.5, 1.7, 0.6], [11.8, 1.7, 1.6, 1.8, 0.6]] },
-  { id: 'roofs', name: 'ROOFTOPS', hint: 'Long air!', ground: 0x6c5f78, ramp: 0x8a7d96, side: 0xc96a4a, base: 6, jumps: [[12, 1.2, 1.0, 1.9, 9], [12, 1.3, 1.0, 2.0, 9], [12.4, 1.3, 1.1, 2.1, 9], [12.4, 1.4, 1.2, 2.2, 9]] },
-  { id: 'mega', name: 'MEGA RAMP', hint: 'The biggest trick', ground: 0xe8e2d6, ramp: 0xffffff, side: 0xff6b4a, base: 0, jumps: [[12.8, 1.8, 1.8, 2.2, 0], [13, 2.0, 2.0, 2.4, 0], [13.2, 2.2, 2.4, 2.6, 0], [14, 4.0, 6.0, 3.1, 0]] },
+  { id: 'dirt', name: 'DIRT LINE', hint: 'Small jumps', dust: 0xd9a46e, ground: 0xb47a4a, ramp: 0xc98c58, side: 0x6a9a4a, base: 0, jumps: [[10.5, 1.0, 1.0, 1.2, 0.8], [10.5, 1.05, 1.0, 1.25, 0.8], [10.8, 1.1, 1.05, 1.3, 0.8], [10.8, 1.15, 1.1, 1.35, 0.8]] },
+  { id: 'street', name: 'STREET PLAZA', hint: 'Pick your line', dust: 0xd8d6e0, ground: 0x8e8f99, ramp: 0xb7b9c4, side: 0xd8a35a, base: 0, jumps: [[11, 1.2, 1.1, 1.4, 0], [11, 1.2, 1.2, 1.45, 0], [11.2, 1.3, 1.2, 1.5, 0], [11.2, 1.3, 1.3, 1.55, 0]] },
+  { id: 'bowl', name: 'THE BOWL', hint: 'Wall to wall', dust: 0xf0ebe0, ground: 0xc9c4b8, ramp: 0xe3ded2, side: 0x4fa8d8, base: 0, jumps: [[11.5, 1.5, 1.4, 1.6, 0.6], [11.5, 1.5, 1.5, 1.65, 0.6], [11.8, 1.6, 1.5, 1.7, 0.6], [11.8, 1.7, 1.6, 1.8, 0.6]] },
+  { id: 'roofs', name: 'ROOFTOPS', hint: 'Long air!', dust: 0xcfc4d8, ground: 0x6c5f78, ramp: 0x8a7d96, side: 0xc96a4a, base: 6, jumps: [[12, 1.2, 1.0, 1.9, 9], [12, 1.3, 1.0, 2.0, 9], [12.4, 1.3, 1.1, 2.1, 9], [12.4, 1.4, 1.2, 2.2, 9]] },
+  { id: 'mega', name: 'MEGA RAMP', hint: 'The biggest trick', dust: 0xffffff, ground: 0xe8e2d6, ramp: 0xffffff, side: 0xff6b4a, base: 0, jumps: [[12.8, 1.8, 1.8, 2.2, 0], [13, 2.0, 2.0, 2.4, 0], [13.2, 2.2, 2.4, 2.6, 0], [14, 4.0, 6.0, 3.1, 0]] },
 ];
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), sstep = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const ease = (t) => { t = cl(t, 0, 1); return t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t); };
@@ -166,6 +166,25 @@ function trickRig(B, id, u) {
   else if (id === 'flair') { B.spin.rotation.order = 'YXZ'; B.spin.rotation.x = -T2 * e; B.spin.rotation.y = Math.PI * 2 * ease(cl(u * 1.15 - 0.08, 0, 1)); }
 }
 
+// landing dust: soft puffs that spread low and sideways, in the ground's colour (one draw)
+function makeDust(THREE, scene) {
+  const N = 220, g = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), col = new Float32Array(N * 3), life = new Float32Array(N), size = new Float32Array(N), vel = new Float32Array(N * 3); let next = 0;
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('life', new THREE.BufferAttribute(life, 1)); g.setAttribute('size', new THREE.BufferAttribute(size, 1));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
+    vertexShader: 'attribute float life; attribute float size; attribute vec3 color; varying float vL; varying vec3 vC; void main(){ vL = life; vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = size * (0.6 + (1.0 - life) * 1.8) * 300.0 / -mv.z; }',
+    fragmentShader: 'varying float vL; varying vec3 vC; void main(){ if (vL <= 0.0) discard; vec2 d = gl_PointCoord - .5; float a = smoothstep(.5, .05, length(d)) * min(1.0, vL * 1.6) * 0.7; gl_FragColor = vec4(vC, a); }' });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 2; scene.add(pts); const c = new THREE.Color();
+  return {
+    emit(p, n, fr, hex, v) { c.setHex(hex); for (let k = 0; k < n; k++) { const i = next; next = (next + 1) % N; const sd = Math.random() < 0.5 ? -1 : 1, out = 0.6 + Math.random() * 2.4, fw = v * (0.15 + Math.random() * 0.35);
+      pos[i * 3] = p.x + fr.rx * sd * 0.2; pos[i * 3 + 1] = p.y + 0.08; pos[i * 3 + 2] = p.z + fr.rz * sd * 0.2;
+      vel[i * 3] = fr.rx * sd * out + fr.fx * fw; vel[i * 3 + 1] = 0.4 + Math.random() * 1.4; vel[i * 3 + 2] = fr.rz * sd * out + fr.fz * fw;
+      const sh = 0.88 + Math.random() * 0.2; col[i * 3] = c.r * sh; col[i * 3 + 1] = c.g * sh; col[i * 3 + 2] = c.b * sh; life[i] = 1; size[i] = 0.16 + Math.random() * 0.2; } },
+    update(dt) { for (let i = 0; i < N; i++) { if (life[i] <= 0) continue; life[i] -= dt * 1.1; const k = Math.exp(-dt * 2.6); vel[i * 3] *= k; vel[i * 3 + 2] *= k; vel[i * 3 + 1] = vel[i * 3 + 1] * k - dt * 0.6;
+      pos[i * 3] += vel[i * 3] * dt; pos[i * 3 + 1] += vel[i * 3 + 1] * dt; pos[i * 3 + 2] += vel[i * 3 + 2] * dt; }
+      g.attributes.position.needsUpdate = true; g.attributes.life.needsUpdate = true; g.attributes.size.needsUpdate = true; g.attributes.color.needsUpdate = true; },
+  };
+}
+
 const CSS = `
 body.bmx #combo{display:none}
 #bmxLvl{position:fixed;left:50%;top:calc(80px + var(--safe-t,0px));align-items:center;transform:translateX(-50%);z-index:2;display:flex;gap:4px;pointer-events:none;transition:opacity .2s}
@@ -247,12 +266,13 @@ export default {
     const keys = I.keys = {}; addEventListener('keydown', (e) => { keys[e.key] = 1; }); addEventListener('keyup', (e) => { keys[e.key] = 0; });
     // the streak ladder: seven pips, the next trick blinks
     { const d = document.createElement('div'); d.id = 'bmxLvl'; d.innerHTML = TRICKS.map(() => '<i></i>').join('') + '<b></b>'; document.body.appendChild(d); S.lvlEl = d; }
+    S.dust = makeDust(THREE, E.scene);
     S.FA = makeFastAsk(E, { total: SECTIONS.reduce((n, sc) => n + sc.jumps.length, 0), burst: 'snow' });
     E.drawDist = 200; E.groundAt = null;
     this.reset(E);
   },
   reset(E) {
-    Object.assign(S, { s: 0, x: 0, vx: 0, vs: 0, vy: 0, y: 0, air: false, ta: 0, T: 0, pts: 0, level: 0, phase: 'menu', j: 0, coins: 0, trick: null, pend: null, land: 0, wob: 0, squash: 0, camJ: 0, tricks: 0, best: '', jumpCam: null });
+    Object.assign(S, { s: 0, x: 0, vx: 0, vs: 0, vy: 0, y: 0, air: false, ta: 0, T: 0, pts: 0, level: 0, phase: 'menu', j: 0, coins: 0, trick: null, pend: null, land: 0, wob: 0, squash: 0, sqV: 0, lastTrick: null, camJ: 0, tricks: 0, best: '', jumpCam: null });
     S.input.tx = null; if (S.FA) S.FA.reset();
     for (const r of S.coinRows || []) { r.list.forEach((c, k) => { c.got = false; }); this.coinShow(r); }
     (S.rivals || []).forEach((R, i) => Object.assign(R, { s: -4 - 3 * i, x: R.lane, y: 0, air: false, trick: null, pts: 0, vs: 0 }));
@@ -319,11 +339,11 @@ export default {
   },
   landing(E) {
     S.air = false; const sl = S.C.slope(S.s), vyNow = S.vy0n, hit = Math.max(0, (sl * S.vs) - vyNow);   // (the vertical speed into the ramp)
-    S.squash = cl(hit / 9, 0.25, 1); S.land = 1; S.trick = null;
+    S.sqV = 4.2 + Math.min(4, hit * 0.6) + S.T * 0.9; S.land = 1; S.trick = null;   // (a tangent landing has little impact, but a landing must still have weight: the legs soak it up)
     if (S.wobNext) { S.wob = 1; S.wobNext = false; }
-    const p = S.bike.root.position; for (let k = 0; k < 3; k++) E.spray.emit(p, 10, 0, 1.5, 0, 3.2, 0.2);
-    E.shake(0.18 + 0.3 * S.squash); E.sfx.thud && E.sfx.thud();
-    if (S.lastTrick) { E.sfx.cheer && S.squash > 0.4 && E.sfx.cheer(); S.lastTrick = null; }
+    const p = S.bike.root.position, fr = S.C.frame(S.s), sec = SECTIONS[S.C.J[S.j].k]; S.dust.emit(p, 26 + Math.round(S.T * 10), fr, sec.dust, S.vs);
+    E.shake(0.22 + 0.12 * S.T); E.sfx.thud && E.sfx.thud();
+    if (S.lastTrick) { if (TRICKS.findIndex((x) => x.id === S.lastTrick) >= 3 && E.sfx.cheer) E.sfx.cheer(); S.lastTrick = null; }
   },
   update(E, dt, rdt) {
     if (!S.bike || !S.C) return; const { THREE } = E, C = S.C, t = E.T;
@@ -355,7 +375,8 @@ export default {
     if (S.trick) { const u = (S.ta - S.trick.t0) / S.trick.d; if (u >= 1) { S.lastTrick = S.trick.id; S.trick = null; } else S.trick.u = u; }
     // the coins
     for (const rw of S.coinRows) for (let k = 0; k < 5; k++) { const c = rw.list[k]; if (c.got || S.s < c.s - 0.4 || S.s > c.s + 0.6) continue; if (Math.abs(S.x - c.x) < 0.9 && Math.abs(S.y + 0.8 - c.p.y) < 1.2) { c.got = true; S.coins++; S.pts += 10; this.coinShow(rw, k); E.sfx.star && E.sfx.star(0); } }
-    S.squash = Math.max(0, S.squash - rdt * 3.2); S.land = Math.max(0, S.land - rdt * 0.9); S.wob = Math.max(0, S.wob - rdt * 1.1);
+    { const acc = -70 * S.squash - 10 * S.sqV; S.sqV += acc * rdt; S.squash = cl(S.squash + S.sqV * rdt, -0.3, 1); }   // (a damped spring: down, a little up, settled in ~0.6 s)
+    S.dust.update(rdt); S.land = Math.max(0, S.land - rdt * 0.9); S.wob = Math.max(0, S.wob - rdt * 1.1);
     this.place(E, rdt, t);
     this.rivals(E, dt, t);
     if (S.phase === 'ride') { E.hud(String(S.pts), `${S.coins} coins · BMX`); E.progress(S.s / C.L); }
@@ -374,10 +395,10 @@ export default {
     B.root.rotation.set(-pitch, fr.yaw, lean, 'YXZ');
     // the trick (or the plain riding pose)
     if (S.trick && S.trick.u != null && S.ta >= S.trick.t0) { trickRig(B, S.trick.id, S.trick.u); S.a.pose(trickPose(S.trick.id, S.trick.u, t), 30, rdt); }
-    else { trickRig(B, '', 0); const crouch = S.air ? 0.5 : S.land * 0.8 + S.squash * 0.6; S.cad = (S.cad || 0) + (S.air ? 0 : rdt * S.vs * 1.15); S.a.pose(ridePose(t, S.cad, crouch, S.air ? 0 : -S.vx * 0.05), 14, rdt); }
+    else { trickRig(B, '', 0); const jn = S.C.J[S.j], toLip = jn ? (jn.sL - S.s) / Math.max(1, S.vs) : 9, pre = !S.air && toLip > 0 && toLip < 0.55 ? Math.sin(Math.PI * (1 - toLip / 0.55)) * 0.9 : 0, pop = S.air && S.ta < 0.3 ? -0.7 * Math.sin(Math.PI * S.ta / 0.3) : 0;
+      const crouch = (S.air ? 0.45 + pop : pre + S.land * 0.3) + S.squash * 1.3; B.riderG.position.y = -0.5 - 0.14 * Math.max(0, S.squash) + (pop < 0 ? 0.06 * -pop : 0); S.cad = (S.cad || 0) + (S.air ? 0 : rdt * S.vs * 1.15); S.a.pose(ridePose(t, S.cad, crouch, S.air ? 0 : -S.vx * 0.05), 14, rdt); }
     B.crank.rotation.x = -(S.cad || 0);
     B.wheels.forEach((w) => { w.rotation.x -= rdt * S.vs / 0.27; });
-    const sq = S.squash; B.spin.scale.set(1 + 0.05 * sq, 1 - 0.13 * sq, 1 + 0.04 * sq);
     E.focusAt = B.root.position;
   },
   // the three computer riders: their own lanes, the same jumps, a random trick from their skill
@@ -408,12 +429,12 @@ export default {
     let J = S.air ? 1 : toLip > 0 && toLip < 1.3 ? sstep(1.3, 0.25, toLip) : after >= 0 ? sstep(1.4, 0.1, after) : 0;
     if (S.phase !== 'ride') J = 0;
     S.camJ = J;
-    const back = new THREE.Vector3(fr.x - fr.fx * 5.4 + fr.rx * S.x * 0.6, 0, fr.z - fr.fz * 5.4 + fr.rz * S.x * 0.6); back.y = Math.max(C.ground(S.s - 5.4), S.y - 1) + 2.4;
-    const chaseLook = new THREE.Vector3(fr.x + fr.fx * 7 + fr.rx * S.x, S.y + (portrait ? 1.5 : 0.9), fr.z + fr.fz * 7 + fr.rz * S.x);
+    const back = new THREE.Vector3(fr.x - fr.fx * 4.4 + fr.rx * S.x * 0.6, 0, fr.z - fr.fz * 4.4 + fr.rz * S.x * 0.6); back.y = Math.max(C.ground(S.s - 4.4), S.y - 1) + 1.95;
+    const chaseLook = new THREE.Vector3(fr.x + fr.fx * 6 + fr.rx * S.x, S.y + (portrait ? 1.25 : 0.8), fr.z + fr.fz * 6 + fr.rz * S.x);
     // the side shot: beside the jump's middle, low, on the side away from him
-    const mid = jp.sL + jp.v * jp.T * 0.42, fm = C.frame(mid), sd = S.x > 1.5 ? -1 : 1, off = 7 + jp.hk * 1.6 + jp.T * 1.5, side = new THREE.Vector3(fm.x + fm.rx * (S.x + sd * off), C.baseAt(mid) + 1.1 + jp.hk * 0.6, fm.z + fm.rz * (S.x + sd * off));
+    const mid = jp.sL + jp.v * jp.T * 0.42, fm = C.frame(mid), sd = S.x > 1.5 ? -1 : 1, off = 6 + jp.T * 3.2, side = new THREE.Vector3(fm.x + fm.rx * (S.x + sd * off), C.baseAt(mid) + Math.max(jp.hk, jp.hl) + 1.4 + jp.T * 0.5, fm.z + fm.rz * (S.x + sd * off));
     const pos = back.clone().lerp(side, J), look = chaseLook.clone().lerp(P.clone().setY(P.y + 0.7), J);
-    E.cam(pos, look, 3.6 + J * 1.2, (portrait ? 64 : 56) + J * (portrait ? -6 : -4));
+    E.cam(pos, look, after >= 0 && after < 1.6 ? 5.5 : 4 + J * 1.2, (portrait ? 64 : 56) + J * (portrait ? -6 : -4));
     E.focus = P.distanceTo(E.camera.position);
   },
 };
