@@ -20,9 +20,9 @@ const ROW = 0.36, FR = 3, SEC_R = 60, NSEC = 5, TOPR = SEC_R * NSEC, TOP = TOPR 
 const QOFF = [8, 23, 38, 53];   // the stop rows in each section (hands there; the three answer holds two rows higher)
 const LANES = [-2.7, -0.9, 0.9, 2.7], ME = 1, COL = 0.17, ANS_X = 0.85, ASK_AHEAD = 8;
 const SECS = [
-  { name: 'FOREST ROCK', ang: 75, wind: 0.05, c0: 0x9b8566, c1: 0x6f8f45, mood: 'day' },
-  { name: 'GREY WALL', ang: 85, wind: 0.2, c0: 0x8f9198, c1: 0x6d7079, mood: 'day' },
-  { name: 'THE OVERHANG', ang: 100, wind: 0.4, c0: 0x75707e, c1: 0x5a5662, mood: 'day' },
+  { name: 'FOREST ROCK', ang: 75, wind: 0.05, c0: 0x9b8566, c1: 0x6f8f45, mood: 'alpine' },
+  { name: 'GREY WALL', ang: 85, wind: 0.2, c0: 0x8f9198, c1: 0x6d7079, mood: 'alpine' },
+  { name: 'THE OVERHANG', ang: 100, wind: 0.4, c0: 0x75707e, c1: 0x5a5662, mood: 'alpine' },
   { name: 'ICE WALL', ang: 90, wind: 0.7, c0: 0xa9dcf4, c1: 0x6fb2e2, ice: true, mood: 'snowfall' },
   { name: 'SUMMIT', ang: 80, wind: 1.0, c0: 0xeef3fa, c1: 0xbecae0, mood: 'snowfall' },
 ];
@@ -324,9 +324,9 @@ function resolveQ(E) {
   }
   return true;
 }
-function snowDrop(E) {   // three right in a row: loose snow falls on the rival just above (or the nearest)
-  let best = null, bd = 1e9; for (const R of S.rivals) { const d = R.hr - S.me.hr, sc = d >= 0 ? d : 1000 - d; if (!R.fin && sc < bd) { bd = sc; best = R; } }
-  if (!best) return; best.slowT = 1.0; const at = best.B.head.getWorldPosition(new THREE.Vector3());
+function snowDrop(E) {   // three right in a row: loose snow falls on the rival just above (or the nearest); on the friend too (their phone slows them)
+  let best = null, bd = 1e9; for (const R of others()) { const d = R.hr - S.me.hr, sc = d >= 0 ? d : 1000 - d; if (!R.fin && sc < bd) { bd = sc; best = R; } }
+  if (!best) return; if (best === S.friend) E.MP.send({ t: 'snow' }); else best.slowT = 1.0; const at = best.B.head.getWorldPosition(new THREE.Vector3());
   for (let j = 0; j < 4; j++) E.spray.emit(at.clone().add(new THREE.Vector3(0, 0.8, 0)), 16, 0, -2, 0, 1.2, 0.14);
   E.banner('SNOW DROP!', `${best.name} slows down`, 1300);
 }
@@ -372,8 +372,16 @@ export default {
     THREE = E.THREE; initTmp();
     prog(10, 'Raising the mountain…'); buildWall(E); buildHolds(E); buildFlakes(E);
     prog(40, 'Chalking the holds…');
-    const [me, ...rv] = await Promise.all([makeClimber(E, 'foxino-ride', ME, 'Foxino'), ...RIVALS.map((r) => makeClimber(E, r.file, r.lane, r.name, false))]);   // (the rivals cast no shadow: the 100k budget)
-    S.me = me; S.rivals = rv; rv.forEach((R, i) => { R.ai = { rate: RIVALS[i].rate, qi: 0 }; }); S.all = [me, ...rv];
+    // with a friend (sports/mp.js): the friend climbs the route beside him (lane 2, Bruno's), the two computer climbers Rob and Holly the outer ones
+    S.mp = !!(E.MP && E.MP.on); const RV = S.mp ? RIVALS.filter((r) => r.lane !== 2) : RIVALS;
+    const [me, fr, ...rv] = await Promise.all([makeClimber(E, 'foxino-ride', ME, 'Foxino'), S.mp ? makeClimber(E, 'foxino-ride', 2, (E.MP.fname || 'Friend').toUpperCase(), false) : null,
+      ...RV.map((r) => makeClimber(E, r.file, r.lane, r.name, false))]);   // (the others cast no shadow: the 100k budget)
+    S.me = me; S.friend = fr; S.rivals = rv; rv.forEach((R, i) => { R.ai = { rate: RV[i].rate, qi: 0 }; }); S.all = [me, ...(fr ? [fr] : []), ...rv];
+    if (fr) {
+      fr.sc.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.setRGB(1, 0.72, 0.45); } });   // (an orange friend until B4's orange kit)
+      E.onMp = (m) => { if (m && m.t === 'snow' && S.phase === 'climb') { S.me.slowT = 1; E.banner('SNOW!', `from ${fr.name}`, 1200); } };
+      E.MP.onLost(() => { S.fLost = true; fr.root.visible = false; });
+    }
     // input: a tap = one more move (queued); pressing and holding = cling on in the wind; a tap on an answer hold answers
     const ray = new THREE.Raycaster(), nd = new THREE.Vector2(), onBtn = (e) => e.target && e.target.closest && e.target.closest('button,.blabel,#card,a,input,#start,#end');
     addEventListener('pointerdown', (e) => { if (S.phase !== 'climb' || onBtn(e)) return; S.held = true; S.downT = performance.now();
@@ -390,7 +398,7 @@ export default {
     for (const C of S.all) { Object.assign(C, { hr: 0, st: 'stand', p: 0, standT: 0.3, fin: false, finT: 0, slowT: 0, queue: 0, hidden: null, slipAt: null, walk: 0, sway: 0 }); C.jugs.clear(); C.jugList.length = 0; if (C.ai) Object.assign(C.ai, { qi: 0, wait: null, next: null }); }
     Object.assign(S, { phase: 'menu', t: 0, qi: 0, q: null, lastAns: -99, lastGust: -99, lookH: null, gust: null, held: false, taps: 0, finT: 0, crumble: null, sec: 0, gi: gustRows(), botT: 0, autoT: 0, secShown: 0 });
     S.jugs.forEach((m) => { m.visible = false; m.userData.on = false; m.userData.fade = false; m.userData.fadeDelay = 0; }); if (S.FA) S.FA.reset();
-    if (E.moodc && E.moodc.to) E.moodc.to('day', 0.01);
+    if (E.moodc && E.moodc.to) { E.moodc.to('day', 0.01); E.moodc.to('alpine', 0.01); }   // (alpine once the lead adds it to mood.js; unknown names are skipped)
     for (const C of S.all) poseClimber(E, C, 0); drawHolds(); E.snapCam && E.snapCam();
   },
   menu() { S.phase = 'menu'; },
@@ -401,7 +409,7 @@ export default {
     for (const C of S.all) startMove(C, 'grab', 0.5);
     await E.until(() => S.phase === 'summit');
     E.cine(true); E.sfx.cheer && E.sfx.cheer();
-    const t = S.finT, rivalsT = S.rivals.map((R) => (R.fin ? R.finT : S.t + (TOPR - R.hr) / R.ai.rate + 3 * (20 - R.ai.qi) * 0.9));
+    const t = S.finT, rivalsT = others().map((R) => (R.fin ? R.finT : S.t + (TOPR - R.hr) / (R.ai ? R.ai.rate : 2.2) + 2.7 * (20 - (R.ai ? R.ai.qi : Math.floor(R.hr / 15)))));
     S.place = 1 + rivalsT.filter((x) => x < t).length;
     E.banner(S.place === 1 ? 'SUMMIT!' : `${['', '1st', '2nd', '3rd', '4th'][S.place]} PLACE`, E.fmtTime(t), 2200);
     await E.wait(3.4); E.cine(false);
@@ -428,18 +436,23 @@ export default {
         else { S.autoT += dt; if (S.autoT > 0.45) { S.autoT = 0; doMove(C, false); } }
       } else if (block) S.autoT = 0;
       gustTick(E, dt);
-      for (const R of S.rivals) rivalTick(E, R, dt);
+      for (const R of S.rivals) rivalTick(E, R, dt); friendTick(E, dt);
       // a new section: its name, its mood
       const sec = secOf(C.hr - FR); if (sec !== S.secShown && C.st === 'stand') { S.secShown = sec; E.banner(`SECTION ${sec + 1}`, SECS[sec].name, 1500); if (E.moodc && E.moodc.to) E.moodc.to(SECS[sec].mood, 3); }
       E.hud(`${Math.max(0, Math.round(C.bodyH))} m`, `${placeNow()} · ${E.fmtTime(S.t)}`); E.progress(C.hr / TOPR);
     } else if (S.phase === 'summit') {
-      C.walk = Math.min(1.6, (C.walk || 0) + dt * 0.8); for (const R of S.rivals) rivalTick(E, R, dt);
+      C.walk = Math.min(1.6, (C.walk || 0) + dt * 0.8); for (const R of S.rivals) rivalTick(E, R, dt); friendTick(E, dt);
       if (E.moodc && E.moodc.to && !S.sunrise) { S.sunrise = true; E.moodc.to('morning', 3); }
     }
     // the wind: the body sways, the flag flaps
     const W = S.wind + (S.gust && S.gust.ph === 'blow' ? 0.8 : 0);
     for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * W * (X === C && S.held ? 0.3 : 1) : 0;
-    for (const X of S.all) poseClimber(E, X, dt);
+    for (const X of S.all) if (X.root.visible) poseClimber(E, X, dt);
+    if (S.phase === 'climb' || S.phase === 'summit') {
+      E.mpSend({ hr: C.hr, st: C.st, p: +C.p.toFixed(3), dur: C.dur, fin: S.phase === 'summit', finT: S.finT, walk: C.walk || 0, jl: C.jugList });
+      E.send({ p: C.hr / TOPR, v: `${Math.max(0, Math.round(C.bodyH))} m` });   // (the lobby's party bar)
+    }
+    friendChip(E);
     S.FA.update(rdt); drawHolds(); tickFlakes(E, rdt); this.answerHolds(E, rdt); this.flagTick(E);
     E.focusAt = C.root.position;
     this.camera(E, rdt);
@@ -464,4 +477,26 @@ export default {
     E.cam(pos, look, 4, 58);
   },
 };
-function placeNow() { const me = S.me.hr; let p = 1; for (const R of S.rivals) if (R.hr > me || R.fin) p++; return ['', '1st', '2nd', '3rd', '4th'][p]; }
+function others() { return [...S.rivals, ...(S.friend && !S.fLost ? [S.friend] : [])]; }
+function placeNow() { const me = S.me.hr; let p = 1; for (const R of others()) if (R.hr > me || R.fin) p++; return ['', '1st', '2nd', '3rd', '4th'][p]; }
+// the friend: their phone sends where they are ~10 times a second; between two messages their move plays on here
+function friendTick(E, dt) {
+  const X = S.friend; if (!X || S.fLost) return; const F = E.mpFriend;
+  if (F && F.at !== S.fAt && F.hr != null) {
+    S.fAt = F.at; Object.assign(X, { hr: F.hr, st: F.st, p: F.p, dur: F.dur || 0.5, fin: !!F.fin, finT: F.finT || 0, walk: F.walk || 0 });
+    if (F.jl && F.jl.length !== X.jugList.length) { X.jugList = F.jl.map((a) => a.slice()); X.jugs = new Map(X.jugList); }
+  } else if (['move', 'dyno', 'slip', 'slide', 'mantle', 'grab'].includes(X.st)) X.p = Math.min(0.999, X.p + dt / X.dur);
+}
+// where the friend is: a chip over their head, or at the screen's top or bottom edge with an arrow and how far up or down
+function friendChip(E) {
+  const X = S.friend; let el = document.getElementById('clFriend');
+  if (!X || S.fLost || S.phase === 'menu') { if (el) el.hidden = true; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'clFriend'; el.style.cssText = 'position:fixed;left:0;top:0;z-index:3;pointer-events:none;padding:4px 10px;border-radius:14px;background:#ff8a2a;color:#fff;font:400 15px/1.1 "Lilita One",sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.2);white-space:nowrap;will-change:transform'; document.body.appendChild(el); }
+  const v = X.B.head.getWorldPosition(_v1); v.y += 0.45; v.project(E.camera); el.hidden = false;
+  const W = innerWidth, H = innerHeight, dm = Math.round((X.hr - S.me.hr) * ROW); let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H, txt = X.name;
+  if (v.z > 1) y = dm >= 0 ? 0 : H;
+  if (y < 120) { y = 120; txt = `▲ ${X.name} +${dm} m`; } else if (y > H - 70) { y = H - 70; txt = `▼ ${X.name} ${dm} m`; }
+  if (X.fin) txt = `${X.name} ★ TOP`;
+  if (el._t !== txt) { el.textContent = txt; el._t = txt; }
+  const w = el.offsetWidth; x = cl(x, w / 2 + 6, W - w / 2 - 6); el.style.transform = `translate(${x - w / 2}px, ${y}px)`;
+}
