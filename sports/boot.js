@@ -15,7 +15,7 @@
   var NET = window.FUGIO_NET = { bytes: 0, files: 0, inflight: 0, retries: 0, failed: [], last: Date.now() };
   var me = document.currentScript;
   var Q = new URLSearchParams(location.search);
-  var MB = { halfpipe: 6.4, skijump: 1.8, paddling: 10, mtb: 8, canyon: 4.5, jetski: 3, bmx: 6, climb: 6.8, slalom: 2, sled: 2, biathlon: 2 };   // (measured 2026-12-02, compressed MB before playable)
+  var MB = { halfpipe: 6.4, skijump: 1.8, paddling: 10, mtb: 8, canyon: 4.5, jetski: 3, bmx: 5.2, climb: 6.8, slalom: 2, sled: 2, biathlon: 2 };   // (measured 2026-12-02, compressed MB before playable)
   var expected = 1048576 * (+(me && me.dataset.mb) || MB[Q.get('bike') === '1' ? 'mtb' : Q.get('sport')] || 6);
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   var same = function (u) { try { var x = new URL(u, location.href); return x.origin === location.origin && /^https?:$/.test(x.protocol); } catch (e) { return false; } };   // (this site only; not blob: or data: pictures)
