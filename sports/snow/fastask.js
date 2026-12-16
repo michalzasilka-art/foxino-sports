@@ -45,7 +45,7 @@ const CSS = `
 .faW span, .faB span { display: block; padding: 7px 13px; border-radius: 20px; background: rgba(29,22,64,.78); border: 3px solid var(--c); color: #fff; white-space: nowrap;
   font: 400 clamp(17px, 4.6vw, 26px)/1.08 'Lilita One', sans-serif; letter-spacing: .4px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
 .faW.right span, .faB.right span { background: rgba(20,150,70,.95); border-color: #b9ffcf; box-shadow: 0 0 22px rgba(77,255,138,.95); }
-.faW.dim, .faB.dim { opacity: .3; }
+.faW.on.dim, .faB.dim { opacity: .3; }
 #faBtns { position: fixed; left: 50%; bottom: calc(40px + var(--safe-b, 0px)); z-index: 4; transform: translateX(-50%); width: min(560px, calc(100% - 16px)); display: flex; gap: 8px; opacity: 0; pointer-events: none; transition: opacity .18s; }
 #faBtns.on { opacity: 1; pointer-events: auto; }
 .faB { flex: 1; min-width: 0; border: 0; background: none; padding: 0; cursor: pointer; }
@@ -152,7 +152,7 @@ export function makeFastAsk(E, o = {}) {
     strip.classList.add('good'); hideAll(false); A = null;
   }
   function hideAll(now) {
-    strip.classList.remove('on'); btnRow.className = ''; words.forEach((w) => { w.classList.remove('on', 'tap'); }); document.body.classList.remove('fa-open');
+    strip.classList.remove('on'); btnRow.className = ''; words.forEach((w) => { w.classList.remove('on', 'tap', 'dim'); }); document.body.classList.remove('fa-open');
     setTimeout(() => strip.classList.remove('good'), 200); if (now) clearTimeout(closeT);
   }
   function combo() { const el = document.getElementById('combo'); if (!el) return;   // (the engine's "3 in a row" chip, as its own answers draw it)
