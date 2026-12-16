@@ -63,7 +63,7 @@ export const _S = S;
 // ---------- the climbers: one rider skeleton each (bike hidden), posed every frame and corrected with IK ----------
 const GLB = new Map();
 function loadGLB(path) { if (!GLB.has(path)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(path, L.loadAsync(path)); } return GLB.get(path); }
-const KV = 1;   // (the climb models' ?v= number)
+const KV = 2;   // (the climb models' ?v= number)
 const rideGLB = (file) => loadGLB(file.startsWith('climb-') ? `models/climb/${file}.glb?v=${KV}` : `models/mtb/${file}${MOB}.glb?v=5`);
 const FOX = LOW ? 'foxino-ride' : 'climb-foxino';   // (B3's climber: the rider's body and rig in a climbing outfit, ice axes and crampons on the hands and feet; Low: the light rider until its light version comes)
 
@@ -121,6 +121,8 @@ async function makeClimber(E, file, lane, name, cast = true) {
     armLen: len(B.armL, B.foreL) + len(B.foreL, B.handL), legLen: len(B.legL, B.kneeL) + len(B.kneeL, B.footL), footLen: len(B.footL, B.toeL),
     hr: FR, st: 'stand', p: 0, dur: 0, queue: 0, restT: 0, from: null, to: null, bodyH: 0, wait: 0, slowT: 0, fin: false, finT: 0, ai: null, grabbed: false,
     tgt: [0, 1, 2, 3].map(() => ({ p: new THREE.Vector3(), w: 1 })) };
+  // B3's 20 clips (when the file has them): they move the body, head, shoulders and fingers; the IK then puts the hands and feet on the holds
+  if (g.animations && g.animations.length) { C.mixer = new THREE.AnimationMixer(sc); C.acts = {}; for (const a of g.animations) C.acts[a.name] = C.mixer.clipAction(a); C.hipsRest = B.hips.position.clone(); }
   return C;
 }
 // the hold a limb uses: lane, row, side (+1 = his left = +X); route jugs (after a right answer) hold both hands on one big hold
@@ -228,12 +230,13 @@ function poseClimber(E, C, dt) {
   _qs.identity(); R.quaternion.copy(_qc).slerp(_qs, standK);
   if (C.sway) R.quaternion.multiply(_q.setFromAxisAngle(_v1.set(0, 0, 1), C.sway));
   R.position.copy(hips).sub(_tmp.copy(C.hipsLocal).applyQuaternion(R.quaternion));
-  for (const [b, q] of C.rest) b.quaternion.copy(q);
+  if (C.mixer) { clipPick(C); C.mixer.update(dt); C.B.hips.position.copy(C.hipsRest); C.root.updateMatrixWorld(true); } else for (const [b, q] of C.rest) b.quaternion.copy(q);
   R.updateMatrixWorld(true);
   // lean the chest in, the head up to look at the next holds
   const B = C.B; _v1.set(1, 0, 0).applyQuaternion(R.quaternion);
-  if (B.spine) rotWorld(B.spine, _q.setFromAxisAngle(_v1, 0.14 * (1 - standK)));
-  if (B.head) rotWorld(B.head, _q.setFromAxisAngle(_v1, -0.35 * (1 - standK)));
+  const lk = C.mixer ? 0.4 : 1;   // (the clips lean and look by themselves)
+  if (B.spine) rotWorld(B.spine, _q.setFromAxisAngle(_v1, 0.14 * (1 - standK) * lk));
+  if (B.head) rotWorld(B.head, _q.setFromAxisAngle(_v1, -0.35 * (1 - standK) * lk));
   // reach: if a hand or foot can't get there, the body moves toward it (the hands and feet always touch the holds)
   for (let it = 0; it < 2; it++) { _v3.set(0, 0, 0); let n = 0;
     const chk = (bone, t, L) => { if (t.w < 0.5) return; bone.getWorldPosition(_v2); const d = _v2.distanceTo(t.p), ex = d - L * 0.985; if (ex > 0) { _v3.addScaledVector(_v2.subVectors(t.p, _v2).normalize(), ex); n++; } };
@@ -257,6 +260,29 @@ function poseClimber(E, C, dt) {
   if (B.toeL && T[2].w > 0.3) aim(B.footL, B.toeL, td); if (B.toeR && T[3].w > 0.3) aim(B.footR, B.toeR, td);
   C.bodyH = fh + 0.45;
   void dt; void E;
+}
+
+// which clip goes with what he is doing (scrubbed by the move's progress, or looping), faded over 0.2 s
+function clipSet(C, n, t) {
+  const A = C.acts[n]; if (!A) return;
+  if (C.curA !== A) { const prev = C.curA; A.reset(); A.setEffectiveWeight(1); A.play(); if (prev) A.crossFadeFrom(prev, 0.2, false); C.curA = A; C.curN = n; }
+  if (t != null) { A.timeScale = 0; A.time = cl(t, 0, 0.999) * A.getClip().duration; } else A.timeScale = 1;
+}
+function clipPick(C) {
+  const st = C.st, p = C.p, ice = C.gearOn && axeRow(C, C.hr);
+  if (st === 'move') return ice ? clipSet(C, C.hr % 2 ? 'ice_swing_left' : 'ice_swing_right', p) : clipSet(C, 'climb_loop', ((C.hr % 2) + p) * 0.5);
+  if (st === 'dyno') return clipSet(C, 'dyno', p);
+  if (st === 'mantle') return clipSet(C, 'pull_over_ledge', p);
+  if (st === 'grab') return clipSet(C, 'reach_up', p);
+  if (st === 'slip') return p < 0.4 ? clipSet(C, 'slip', p / 0.4) : clipSet(C, 'catch', (p - 0.4) / 0.6);
+  if (st === 'slide') return clipSet(C, 'slide_down', p);
+  if (st === 'shake') return clipSet(C, 'shake_arm', p);
+  if (st === 'summit') return clipSet(C, (C.walk || 0) < 1.55 ? 'summit_walk' : 'cheer_summit', null);
+  if (st === 'stand') return clipSet(C, 'ledge_idle', null);
+  if (C.restT < 0.35 && /climb_loop|ice_swing/.test(C.curN || '')) return;   // (between two quick moves: hold the last frame)
+  if (C === S.me && S.gust && S.gust.ph === 'blow') return clipSet(C, 'wind_brace', null);
+  if (C.restT > 4 && C.restT < 5.5) return clipSet(C, 'look_down', (C.restT - 4) / 1.5);   // (waiting a while: a look down the drop)
+  return clipSet(C, S.wind > 0.45 ? 'wind_sway' : 'idle_hang', null);
 }
 
 // ---------- the climbing: moves, the queue (taps), the questions, the gusts ----------
@@ -372,7 +398,7 @@ function buildHolds(E) {
   S.frus = new THREE.Frustum(); S.sph = new THREE.Sphere(new THREE.Vector3(), 0.35); S.pm = new THREE.Matrix4();
 }
 // the tiles' detail by distance: full within 8.5 m of the camera, every 2nd line to 15 m, every 4th beyond
-function tileLod(E) { const cp = E.camera.position; for (const g of S.tiles) { const u = g.userData, d = cp.distanceTo(u.c), k = d < 8.5 ? 0 : d < 15 ? 1 : 2; if (k !== u.k) { u.lv[u.k].visible = false; u.lv[k].visible = true; u.k = k; } } }
+function tileLod(E) { const cp = E.camera.position; for (const g of S.tiles) { const u = g.userData, d = cp.distanceTo(u.c), k = Math.max(LOW ? 1 : 0, d < 8.5 ? 0 : d < 15 ? 1 : 2); if (k !== u.k) { u.lv[u.k].visible = false; u.lv[k].visible = true; u.k = k; } } }   // (Low: never the full tile)
 // a hold's turn: local x along -X, y up the wall, z out of it
 function holdQuat(h, q) { prof(h, _pf); _m.makeBasis(_v3.set(-1, 0, 0), _v4.set(0, _pf.ty, _pf.tz), _tmp.set(0, _pf.ny, _pf.nz)); return q.setFromRotationMatrix(_m); }
 const HCOL = [0xd9c6a3, 0xc9b28a, 0xb8a7d6, 0x9fe4ff, 0xf2f6ff];
@@ -526,7 +552,7 @@ export default {
     S.mp = !!(E.MP && E.MP.on); const RV = S.mp ? RIVALS.filter((r) => r.lane !== 2) : RIVALS;
     const [me, fr, ...rv] = await Promise.all([makeClimber(E, FOX, ME, 'Foxino'), S.mp ? makeClimber(E, FOX, 2, (E.MP.fname || 'Friend').toUpperCase(), false) : null,
       ...RV.map((r) => makeClimber(E, r.file, r.lane, r.name, false))]);   // (the others cast no shadow: the 100k budget)
-    await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildFlakes(E);
+    await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildFlakes(E); buildClouds(E);
     S.me = me; S.friend = fr; S.rivals = rv; rv.forEach((R, i) => { R.ai = { rate: RV[i].rate, bias: RV[i].bias, qi: 0 }; }); S.all = [me, ...(fr ? [fr] : []), ...rv];
     if (fr) {
       fr.sc.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.setRGB(1, 0.72, 0.45); } });   // (an orange friend until B4's orange kit)
@@ -549,11 +575,21 @@ export default {
   reset(E) {
     for (const C of S.all) { Object.assign(C, { hr: 0, st: 'stand', p: 0, standT: 0.3, fin: false, finT: 0, slowT: 0, queue: 0, hidden: null, slipAt: null, shakeI: null, walk: 0, sway: 0 }); C.jugs.clear(); C.jugList.length = 0; if (C.ai) Object.assign(C.ai, { qi: 0, wait: null, next: null }); }
     Object.assign(S, { phase: 'menu', t: 0, qi: 0, q: null, lastAns: -99, lastGust: -99, lookH: null, gust: null, held: false, taps: 0, finT: 0, crumble: null, sec: 0, gi: gustRows(), botT: 0, autoT: 0, secShown: 0 });
+    podHide(); for (const C of S.all) C.pod = null;
     S.jugs.forEach((m) => { m.visible = false; m.userData.on = false; m.userData.fade = false; m.userData.fadeDelay = 0; }); if (S.FA) S.FA.reset();
     if (E.moodc && E.moodc.to) { E.moodc.to('day', 0.01); E.moodc.to('alpine', 0.01); }   // (alpine once the lead adds it to mood.js; unknown names are skipped)
     for (const C of S.all) poseClimber(E, C, 0); drawHolds(E); E.snapCam && E.snapCam(); tileLod(E);
   },
   menu() { S.phase = 'menu'; },
+  // the podium on the summit plateau: snow-capped steps, the four climbers by their finish, the flag and the clouds behind, a snow burst
+  async podium(E) {
+    const P = S.pod || buildPodium(E), est = (R) => (R.fin ? R.finT : S.t + (TOPR - R.hr) / (R.ai ? R.ai.rate : 2.2) + 2.7 * (20 - (R.ai ? R.ai.qi : Math.floor(R.hr / 15))));
+    const list = [{ C: S.me, t: S.finT, name: 'YOU' }, ...others().map((R) => ({ C: R, t: est(R), name: R.name.toUpperCase() }))].sort((a, b) => a.t - b.t);
+    P.g.visible = true; S.phase = 'podium'; S.podT = 0; S.podList = list;
+    list.forEach((e, i) => { const C = e.C; C.pod = { i, at: P.spots[Math.min(i, 3)].clone() }; C.root.visible = true; C.gearOn = false; for (const o of C.gear) o.visible = false; C.st = 'pod'; });
+    for (let j = 0; j < 4; j++) setTimeout(() => { if (S.phase === 'podium') E.spray.emit(P.spots[0].clone().add(new THREE.Vector3(0, 2.6, 0)), 30, 0, 2.5, 0, 2.2, 0.12); }, j * 260);
+    snd.fanfare(); await E.wait(5.5);
+  },
   async run(E) {
     this.reset(E); S.phase = 'ready';
     E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
@@ -562,13 +598,15 @@ export default {
     await E.until(() => S.phase === 'summit');
     E.cine(true); E.sfx.cheer && E.sfx.cheer(); snd.fanfare();
     const t = S.finT, rivalsT = others().map((R) => (R.fin ? R.finT : S.t + (TOPR - R.hr) / (R.ai ? R.ai.rate : 2.2) + 2.7 * (20 - (R.ai ? R.ai.qi : Math.floor(R.hr / 15)))));
-    S.place = 1 + rivalsT.filter((x) => x < t).length;
+    const oth = others(); S.place = 1 + rivalsT.filter((x, j) => x < t - 0.05 || (Math.abs(x - t) <= 0.05 && oth[j] === S.friend && !E.MP.host)).length;   // (a dead heat with the friend: the host's phone counts first on both)
     E.banner(S.place === 1 ? 'SUMMIT!' : `${['', '1st', '2nd', '3rd', '4th'][S.place]} PLACE`, E.fmtTime(t), 2200);
     await E.wait(3.4); E.cine(false);
     E.finish({ score: Math.round(t * 10) / 10, shown: E.fmtTime(t), unit: 'to the summit', better: 'low', line: `${['', '1st', '2nd', '3rd', '4th'][S.place]} of 4 climbers` });
   },
   update(E, dt, rdt) {
     if (!S.me) return;
+    if (S.phase === 'podium') { podTick(E, dt, rdt); tickFlakes(E, rdt); sndTick(E, rdt); this.flagTick(E); return; }
+    cloudTick(E, rdt);
     const C = S.me; S.wind = windAt(C.bodyH);
     if (S.phase === 'climb') {
       S.t += dt;
@@ -643,10 +681,52 @@ function friendTick(E, dt) {
     if (F.jl && F.jl.length !== X.jugList.length) { X.jugList = F.jl.map((a) => a.slice()); X.jugs = new Map(X.jugList); }
   } else if (['move', 'dyno', 'slip', 'slide', 'mantle', 'grab', 'shake'].includes(X.st)) X.p = Math.min(0.999, X.p + dt / X.dur);
 }
+// ---------- the clouds below (the overhang hangs over them; at the summit they part) and the podium ----------
+function cloudTex() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  for (let k = 0; k < 7; k++) { const cx = 30 + 68 * hh(k * 3.1), cy = 50 + 30 * hh(k * 1.7), r = 26 + 22 * hh(k * 5.3), gr = x.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function buildClouds(E) {
+  const mat = new THREE.SpriteMaterial({ map: cloudTex(), transparent: true, depthWrite: false, opacity: 0.92, fog: true }); S.clouds = [];
+  for (let i = 0; i < 34; i++) { const s = new THREE.Sprite(mat), a = (hh(i * 2.7) - 0.5) * 2.6, r = 14 + 150 * Math.pow(hh(i * 6.1), 0.8), sz = 26 + 30 * hh(i * 1.3);
+    s.position.set(Math.sin(a) * r * 1.3, 30 + 9 * hh(i * 4.4), -8 - Math.cos(a) * r); s.scale.set(sz, sz * 0.45, 1); s.userData.base = s.position.clone(); s.userData.noCast = true; E.scene.add(s); S.clouds.push(s); }
+}
+function cloudTick(E, rdt) { if (!S.clouds) return; const W = S.wind, part = S.phase === 'summit' || S.phase === 'podium' ? 1 : 0; S.cloudPart = (S.cloudPart || 0) + (part - (S.cloudPart || 0)) * Math.min(1, rdt * 0.4);
+  for (const s of S.clouds) { const b = s.userData.base, k = S.cloudPart; s.position.set(b.x * (1 + 0.9 * k) + Math.sin(E.T * 0.05 + b.z) * 3 * (0.3 + W), b.y - 6 * k, b.z); s.material.opacity = 0.92 * (1 - 0.45 * k); } }
+function buildPodium(E) {
+  const g = new THREE.Group(), P0 = wp(0, TOP + 6, 0, new THREE.Vector3()), rock = new THREE.MeshStandardMaterial({ color: 0x8b8f9c, roughness: 0.9 }), snow = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.6 });
+  const STEPS = [[0, 1.0, 0xf5b521], [-1.12, 0.7, 0xb9c3d6], [1.12, 0.45, 0xd08a4a]], spots = [];   // (narrow: all four fit a phone held upright)
+  for (const [x, h, mc] of STEPS) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.08, h + 1, 1.1), rock); b.position.set(x, h / 2 - 0.5, 0); b.castShadow = b.receiveShadow = true; g.add(b);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.12, 1.16), snow); cap.position.set(x, h + 0.04, 0); cap.receiveShadow = true; g.add(cap);
+    const medal = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16), new THREE.MeshStandardMaterial({ color: mc, metalness: 0.6, roughness: 0.35, emissive: mc, emissiveIntensity: 0.15 })); medal.rotation.x = Math.PI / 2; medal.position.set(x, h * 0.5, 0.57); g.add(medal);
+    spots.push(new THREE.Vector3(x, h + 0.1, 0)); }
+  spots.push(new THREE.Vector3(-0.55, 0.05, -1.5));   // (4th: on the snow behind the steps)
+  g.position.copy(P0); g.position.y += 0.05; E.scene.add(g); g.visible = false;
+  S.pod = { g, P0, spots: spots.map((v) => v.add(g.position)) }; return S.pod;
+}
+function podHide() { if (S.pod) S.pod.g.visible = false; const el = document.getElementById('clPod'); if (el) el.hidden = true; }
+// on the podium: standing on his step facing the camera; Foxino plays his cheer (or stands if not 1st), the others wave with IK (their rest pose is a T)
+function podTick(E, dt, rdt) {
+  S.podT += rdt; const P = S.pod;
+  for (const e of S.podList) { const C = e.C, R = C.root, i = C.pod.i; R.quaternion.identity(); R.position.copy(C.pod.at);
+    if (C.mixer) { clipSet(C, i === 0 ? 'cheer_summit' : 'ledge_idle', null); C.mixer.update(dt); C.B.hips.position.copy(C.hipsRest); R.updateMatrixWorld(true); continue; }
+    for (const [b, q] of C.rest) b.quaternion.copy(q); R.updateMatrixWorld(true);
+    // (arms: a V over the head, 4th place arms down)
+    const B = C.B, up = i < 3; for (const [arm, fore, hand, s] of [[B.armL, B.foreL, B.handL, 1], [B.armR, B.foreR, B.handR, -1]]) { arm.getWorldPosition(_v1);
+      const w = up ? Math.sin(S.podT * 7 + s) * 0.08 : 0; PL[0].copy(_v1).add(_tmp.set(s * (up ? 0.32 + w : 0.1), up ? 0.55 : -0.48, up ? 0.1 : 0.05)); PL[1].copy(_v1).add(_tmp.set(s * 0.5, up ? 0 : -0.2, -0.3)); ik2(arm, fore, hand, PL[0], PL[1], 1); }
+    for (const [leg, knee, foot, s] of [[B.legL, B.kneeL, B.footL, 1], [B.legR, B.kneeR, B.footR, -1]]) { leg.getWorldPosition(_v1); PL[2].set(_v1.x + s * 0.03, C.pod.at.y + 0.09, _v1.z); PL[3].copy(_v1).add(_tmp.set(0, -0.2, 0.6)); ik2(leg, knee, foot, PL[2], PL[3], 1); }
+    if (B.toeL) aim(B.footL, B.toeL, FL.set(0, -0.05, 1).normalize()); if (B.toeR) aim(B.footR, B.toeR, FL); }   // (straight legs on the step, whatever the rider's rest pose)
+  // the camera: in front of the steps on the plateau, a slow push in; behind them the flag, the edge and the clouds below
+  const k = sstep(0, 4, S.podT), cp = _v2.copy(P.P0).add(_tmp.set(0.5 - 0.5 * k, 1.75 - 0.1 * k, 9.6 - 1.4 * k)), lk = _v3.copy(P.P0).add(_tmp.set(0, 1.45, -0.3)); E.cam(cp.clone(), lk.clone(), 3, 50);
+  // the names over the heads
+  let el = document.getElementById('clPod'); if (!el) { el = document.createElement('div'); el.id = 'clPod'; el.style.cssText = 'position:fixed;inset:0;z-index:3;pointer-events:none'; document.body.appendChild(el); for (let j = 0; j < 4; j++) { const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:0;top:0;padding:4px 10px;border-radius:14px;color:#fff;font:400 16px/1.1 "Lilita One",sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.2);white-space:nowrap;will-change:transform'; el.appendChild(d); } }
+  el.hidden = false; S.podList.forEach((e, j) => { const d = el.children[j], v = e.C.B.head.getWorldPosition(_v1); v.y += 0.75; v.project(E.camera); const txt = `${['1st', '2nd', '3rd', '4th'][j]} ${e.name}`; if (d._t !== txt) { d.textContent = txt; d._t = txt; d.style.background = ['#f5b521', '#8f9bb3', '#c27a3a', '#6b7280'][j]; }
+    d.style.transform = `translate(${(v.x * 0.5 + 0.5) * innerWidth - d.offsetWidth / 2}px, ${(-v.y * 0.5 + 0.5) * innerHeight}px)`; });
+  cloudTick(E, rdt); S.wind = 0.45;
+}
 // where the friend is: a chip over their head, or at the screen's top or bottom edge with an arrow and how far up or down
 function friendChip(E) {
   const X = S.friend; let el = document.getElementById('clFriend');
-  if (!X || S.fLost || S.phase === 'menu') { if (el) el.hidden = true; return; }
+  if (!X || S.fLost || S.phase === 'menu' || S.phase === 'podium') { if (el) el.hidden = true; return; }
   if (!el) { el = document.createElement('div'); el.id = 'clFriend'; el.style.cssText = 'position:fixed;left:0;top:0;z-index:3;pointer-events:none;padding:4px 10px;border-radius:14px;background:#ff8a2a;color:#fff;font:400 15px/1.1 "Lilita One",sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.2);white-space:nowrap;will-change:transform'; document.body.appendChild(el); }
   const v = X.B.head.getWorldPosition(_v1); v.y += 0.45; v.project(E.camera); el.hidden = false;
   const W = innerWidth, H = innerHeight, dm = Math.round((X.hr - S.me.hr) * ROW); let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H, txt = X.name;
