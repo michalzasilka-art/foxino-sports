@@ -33,6 +33,10 @@ export const MOODS = {
   snowfall: { top: 0x9daecf, hor: 0xe1e6f0, ridge: [0xd0d7e7, 0xbac3da, 0xa3adca], sun: 0xf2f5ff, sunI: 1.7, sunEl: 0.6, sunK: 0, sunAz: 3.14,
     hemiSky: 0xe6edff, hemiGround: 0xa6afc8, hemi: 1.2, rim: 0xffffff, rimI: 0.4, exposure: 1.0, fogK: 0.55, flakes: 1100, flakeA: 0.85,
     grade: { sat: 1.0, warm: 0, gold: 0, vig: 0.4, con: 0, blur: 0, glow: 0 } },
+  // city (2026-12-17 overnight, BMX, from C2): a violet sky over a warm orange horizon, the low sun from the side, no snow
+  city: { top: 0x3c3aa8, hor: 0xffae78, ridge: [0xe39a8e, 0xa874a0, 0x5c4c90], sun: 0xffb46e, sunI: 3.0, sunEl: 0.22, sunK: 0.9, sunAz: 2.2,
+    hemiSky: 0xb0b6ff, hemiGround: 0xa08292, hemi: 0.85, rim: 0xffa66a, rimI: 1.0, exposure: 0.98, fogK: 1.0, flakes: 0, flakeA: 0,
+    grade: { sat: 1.14, warm: 0.45, gold: 0.55, vig: 0.75, con: 0.05, blur: 0, glow: 0.3 } },
   // (2026-12-17 overnight: JetSki, from C1)
   ocean: { top: 0x1670d8, hor: 0xbfeaff, ridge: [0x8fd0ea, 0x63b0dc, 0x3f8cc8], sun: 0xfff4e2, sunI: 3.1, sunEl: 0.58, sunK: 0.6, sunAz: 2.8,
     hemiSky: 0xd6f1ff, hemiGround: 0x5aa6c8, hemi: 1.1, rim: 0xffffff, rimI: 0.6, exposure: 1.02, fogK: 1.1, flakes: 0, flakeA: 0,
