@@ -139,7 +139,9 @@ export default {
     S.bars = S.craft.getObjectByName('SM_JetSki_Handlebar'); S.jetOut = S.craft.getObjectByName('JetOut'); S.bow = S.craft.getObjectByName('Bow');
     const seat = S.craft.getObjectByName('Seat'), seatP = seat ? seat.position.clone() : new THREE.Vector3(0, 0.6, -0.42);
     try { S.a = await E.makeActor({ gear: 'none' }); S.craft.add(S.a.g); S.a.g.position.copy(seatP).add(new THREE.Vector3(0, -0.02, -0.22)); S.a.g.scale.setScalar(0.85); } catch (e) { console.warn('foxino', e); S.a = null; }
-    S.ski.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    if (FOX_ON) { try { S.fox = await makeClipRider(E, `models/jetski/${FOX_FILE}.glb?v=1`); } catch (e) { console.warn('foxino clips', e); S.fox = null; } }
+    if (S.fox) { S.ski.add(S.fox.sc); if (S.a) S.a.g.visible = false; if (S.fox.hasCraft) { S.craft.visible = false; S.bars = S.fox.bars; } }   // (his clips ride; with the craft inside his file, the separate jet ski is hidden)
+    S.ski.traverse((o) => { if (o.isMesh && !o.userData.noCast) o.castShadow = true; });
     S.wake = makeWake(THREE, E.scene, 34, 0.7, 4.2, 0.85);
     // ---- three computer riders: Rob, Bruno and Holly (B4 brings their riders; for now a grey rider on a jet ski in their colour)
     // (a party game: the friend is really on the water in Holly's place (their own phone's state, through sports/mp.js), with Rob and Bruno; the two
@@ -237,7 +239,7 @@ export default {
     this.reset(E); S.phase = 'start'; const FA = S.FA; sndWake();
     E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
     S.base = { sun: E.sun.intensity, hemi: E.hemi.intensity, rim: E.rim.intensity, fog: E.fogColor != null ? E.fogColor : E.scene.fog.color.getHex() };   // (the cave and the storm dim these)
-    E.banner('GO!', 'JETSKI', 900); S.phase = 'race'; S.v = 9; S.meterEl.className = '';
+    E.banner('GO!', 'JETSKI', 900); S.phase = 'race'; S.clipEv = 'launch'; S.v = 9; S.meterEl.className = '';
     for (let i = 0; i < NG; i++) {
       const G = S.gates[i];
       await E.until(() => S.s >= G.s - OPEN && FA.ready());
@@ -250,7 +252,7 @@ export default {
       const at = this.popAt(E);
       if (r.ok) { S.streak++; const add = 100 + 50 * Math.max(0, E.combo - 1); S.pts += add; S.right++; S.turboT = Math.max(S.turboT, 2 + (S.streak % 3 === 0 ? 1 : 0)); snd('turbo'); E.juice(r, at, `+${add}`); E.shake(0.25);
         if (S.streak % 3 === 0) E.pop('SUPER TURBO!', this.popAt(E), 'perfect'); for (let j = 0; j < 3; j++) spray(E, at, 14, 0, 1.5, 0, 4, 0.18); }
-      else if (!r.cancelled) { S.streak = 0; S.splashT = 1; E.pop('SPLASH!', at, 'bad'); for (let j = 0; j < 3; j++) spray(E, at, 16, 0, 2, 0, 3, 0.2); E.sfx.thud && E.sfx.thud(); }
+      else if (!r.cancelled) { S.streak = 0; S.splashT = 1; S.clipEv = 'splash'; E.pop('SPLASH!', at, 'bad'); for (let j = 0; j < 3; j++) spray(E, at, 16, 0, 2, 0, 3, 0.2); E.sfx.thud && E.sfx.thud(); }
     }
     await E.until(() => S.s >= L);
     S.phase = 'done'; S.doneT = E.T; const place = S.place;
@@ -304,6 +306,25 @@ export default {
       await E.wait(2.2); if (S.pod === H) { spout(); conf.burst(W(0, TOP + 3.2, 0.6), 60, { up: 4.5, spread: 2.6 }); } })();
     let tapped = false; const tap = () => { if (H.t >= 3.6) tapped = true; }; addEventListener('pointerdown', tap);   // (it holds for reading; a tap after 3.6 s goes on)
     try { await E.until(() => tapped || H.t >= 8.6); } finally { removeEventListener('pointerdown', tap); tags.show(false); }
+  },
+  // which clip he plays: the state of the ride, in order of what matters most (a trick, a fall into foam, the jump, the turn, the speed)
+  clips(E, rdt) {
+    const R = S.fox, race = S.phase === 'race', ev = S.clipEv; S.clipEv = null;
+    if (ev === 'splash' || ev === 'wobble') R.play(ev === 'splash' ? 'splash_hit' : 'wobble', 0.15);
+    else if (ev === 'land') R.play('land', 0.15);
+    else if (ev === 'takeoff') R.play('takeoff', 0.15);
+    else if (ev === 'launch') R.play('start_launch', 0.2);
+    else if (ev && ev.trick) { const nm = TRICK_CLIP[ev.trick]; if (R.acts[nm]) R.play(nm, 0.15, R.dur(nm) / Math.max(0.3, ev.dur)); }
+    if (!R.busy()) {
+      let want;
+      if (S.phase === 'menu' || S.phase === 'start') want = 'idle_float';
+      else if (S.phase === 'done') want = E.T - S.doneT > 1.2 ? 'cheer' : 'brake';
+      else if (S.air) want = 'air';
+      else { const side = S.vx * LEFT; want = Math.abs(S.vx) > 8 ? (side > 0 ? 'hard_turn_left' : 'hard_turn_right') : Math.abs(S.vx) > 3 ? (side > 0 ? 'lean_left' : 'lean_right') : S.turboT > 0 ? 'ride_fast' : 'ride';
+        if (race && want === 'ride' && !S.FA.open && (S.lookT = (S.lookT || 0) - rdt) <= 0 && S.riders.some((r) => r.g.visible && r.s < S.s - 1 && r.s > S.s - 6)) { want = 'look_back'; S.lookT = 8; } }
+      if (R.acts[want]) R.play(want, want === 'air' || want === 'look_back' ? 0.15 : 0.22); else if (want !== 'ride' && R.acts.ride && !R.acts[R.cur]) R.play('ride', 0.2);
+    }
+    R.mixer.update(rdt);
   },
   // where a pop goes: over him, and one above the other while the last ones are still up (never stacked on top of each other)
   popAt(E) { const now = E.T; S.pops = (S.pops || []).filter((x) => now - x < 1); S.pops.push(now); return S.ski.position.clone().setY(S.ski.position.y + 1.5 + (S.pops.length - 1) * 1.15); },
@@ -382,7 +403,7 @@ export default {
     if (rp) { const u = (S.s - rp.s) / 6 + 0.5, ry = waveH(rp.wx, rp.wz, t, A) * 0.6 + 0.08 + cl(u, 0, 1) * 1.52; if (ry > hs - 0.05) { hs = ry; rampPitch = -Math.atan2(1.52, 6); S.ramp = rp; } }
     if (S.y == null) { S.y = hs; S.vy = 0; }
     S.vy -= GRAV * rdt; let y = S.y + S.vy * rdt;
-    if (S.ramp && !rp && !S.air) { S.vy = 4.5 + S.v * 0.2; y = S.y + S.vy * rdt; S.air = true; S.airT = 0; S.ramp.done = true; S.ramp = null; E.sfx.whoosh && E.sfx.whoosh(); }   // (off the lip: up he goes)
+    if (S.ramp && !rp && !S.air) { S.vy = 4.5 + S.v * 0.2; y = S.y + S.vy * rdt; S.air = true; S.airT = 0; S.ramp.done = true; S.clipEv = 'takeoff'; S.ramp = null; E.sfx.whoosh && E.sfx.whoosh(); }   // (off the lip: up he goes)
     if (y <= hs) { const was = S.air, airT = S.airT || 0; const vSurf = (hs - (S.hsPrev ?? hs)) / Math.max(1e-3, rdt); y = hs; S.vy = Math.max(vSurf, 0); S.air = false; S.airT = 0;
       if (was && airT > 0.35) this.land(E, airT); }
     else { if (!S.air && y - hs > 0.12) { S.air = true; S.airT = 0; } if (S.air) S.airT = (S.airT || 0) + rdt; }
@@ -392,14 +413,14 @@ export default {
     // tricks: asked for by a swipe up while in the air (a recent one counts as soon as he takes off); the bot does one on every jump
     if (S.air && !S.trick && S.phase === 'race' && (performance.now() - (S.trickReq || 0) < 450 || (BOT && S.airT > 0.05))) {
       const left = (S.vy + Math.sqrt(Math.max(0, S.vy * S.vy + 2 * GRAV * Math.max(0, y - hs)))) / GRAV;   // (time until he is back on the water)
-      if (left > 0.42) { const tk = TRICKS[S.tricksTried = ((S.tricksTried || 0) + 1) % TRICKS.length]; S.trick = { ...tk, T: 0, dur: Math.min(tk.dur, left * 0.88) }; S.trickReq = 0; E.sfx.click && E.sfx.click(); } }
+      if (left > 0.42) { const tk = TRICKS[S.tricksTried = ((S.tricksTried || 0) + 1) % TRICKS.length]; S.trick = { ...tk, T: 0, dur: Math.min(tk.dur, left * 0.88) }; S.trickReq = 0; S.clipEv = { trick: tk.id, dur: S.trick.dur }; E.sfx.click && E.sfx.click(); } }
     // lean: the slope under it (front-back and side-to-side) plus the bank of the turn; smoothed, slower in the air
     const k = 1 - Math.exp(-(S.air ? 2 : 8) * rdt), wob = (S.splashT > 0 || S.rockT > 0 || S.slowT > 0) ? Math.sin(t * 16) * 0.12 : 0;
     S.pitch += (cl(rampPitch != null ? rampPitch : -Math.atan2(hf - hb, 2 * d), -0.5, 0.5) + (S.air ? -0.1 + S.vy * 0.015 : 0) - S.pitch) * k;
     S.roll += (cl(Math.atan2(hr - hl, 1.2) * 0.8 - S.vx * 0.045, -0.7, 0.7) + wob - S.roll) * k;
     S.yawOff += (cl(-S.vx * 0.02, -0.3, 0.3) - S.yawOff) * (1 - Math.exp(-6 * rdt));
     let ry = 0, rx = 0;
-    if (S.trick) { const T = S.trick; T.T += rdt; const u = cl(T.T / T.dur, 0, 1), e = u * u * (3 - 2 * u); if (T.id === 'spin') ry = e * Math.PI * 2; if (T.id === 'flip') rx = -e * Math.PI * 2; T.u = u; }
+    if (S.trick) { const T = S.trick; T.T += rdt; const u = cl(T.T / T.dur, 0, 1), e = u * u * (3 - 2 * u); if (!(S.fox && CLIP_TRICK_ROT && S.fox.acts[TRICK_CLIP[T.id]])) { if (T.id === 'spin') ry = e * Math.PI * 2; if (T.id === 'flip') rx = -e * Math.PI * 2; } T.u = u; }
     S.ski.rotation.order = 'YXZ'; S.ski.rotation.set(S.pitch + rx, fr.yaw - S.yawOff + ry, S.roll); S.trx = rx; S.try = ry;
     if (S.bars) S.bars.rotation.y = cl(-S.vx * 0.04, -0.45, 0.45);
     // the wake and spray start at the craft (the wake rides the same waves and fades as it spreads); a water jet in a turbo
@@ -408,14 +429,14 @@ export default {
     if (S.phase === 'race' && !S.air && rdt > 0.002) { const back = _v.set(wx - fr.fx * 1.5, y + 0.1, wz - fr.fz * 1.5);
       if (S.turboT > 0) { spray(E, back, 3, -fr.fx * 3, 2.6, -fr.fz * 3, 2.4, 0.13); spray(E, back, 2, 0, 1.8, 0, 3, 0.1); } else if (Math.random() < 0.5) spray(E, back, 1, 0, 0.7, 0, 1.2, 0.12);
       if (Math.abs(S.vx) > 7 && Math.random() < 0.6) spray(E, _v.set(wx + fr.fx * 0.6, y + 0.2, wz + fr.fz * 0.6), 2, -Math.sign(S.vx) * fr.rx * 3, 1.6, -Math.sign(S.vx) * fr.rz * 3, 2, 0.12); }   // (a hard turn throws a sheet of spray)
-    if (S.a && !S.pod) { S.a.pose(this.pose(t), S.trick ? 18 : 10, rdt); S.a.update(); }   // (on the podium the podium poses him)
+    if (S.fox && !S.pod) this.clips(E, rdt); else if (S.a && !S.pod) { S.a.pose(this.pose(t), S.trick ? 18 : 10, rdt); S.a.update(); }   // (on the podium the podium poses him)
   },
   land(E, airT) {
-    S.jumps++; snd('splash', Math.min(1.2, 0.5 + airT * 0.5)); const p = S.ski.position; for (let j = 0; j < 2; j++) spray(E, p, 18, 0, 2.4, 0, 3.6, 0.2); E.shake(0.15 + Math.min(0.25, airT * 0.15));
+    S.jumps++; S.clipEv = 'land'; snd('splash', Math.min(1.2, 0.5 + airT * 0.5)); const p = S.ski.position; for (let j = 0; j < 2; j++) spray(E, p, 18, 0, 2.4, 0, 3.6, 0.2); E.shake(0.15 + Math.min(0.25, airT * 0.15));
     if (airT > 0.75) this.lens(4 + Math.floor(airT * 4));
     const T = S.trick; S.trick = null; if (!T) return;
     if (T.u >= 0.96) { S.tricks++; S.lastTrick = T.name; const add = 60; S.pts += add; this.fill(E, 0.34); E.pop(T.name, this.popAt(E), 'perfect', `+${add}`); E.sfx.star && E.sfx.star(2); }
-    else { S.splashT = 0.6; E.pop('WOBBLE!', this.popAt(E), 'bad'); }
+    else { S.splashT = 0.6; S.clipEv = 'wobble'; E.pop('WOBBLE!', this.popAt(E), 'bad'); }
   },
   // the turbo meter: tricks and skims fill it; full = a turbo by itself
   fill(E, a) {
@@ -436,7 +457,7 @@ export default {
       const ds = S.s - o.s, dx = S.x - o.x;
       if (o.t === 'fast' && ds > 0 && ds < 2.5) { o.done = true; if (Math.abs(dx) < o.r) { S.pts += 10; S.v += 2.5; E.pop('FAST LINE!', this.popAt(E), 'good', '+10'); E.sfx.star && E.sfx.star(1); } }
       if (o.t === 'barrel' && Math.abs(ds) < 1.2 && Math.abs(dx) < 2.6) { o.done = true; o.hit = true; this.burst(E, o, S.ski.position);
-        if (Math.abs(dx) < 1.0 && !FA.open) { S.slowT = 0.6; S.v = Math.max(12, S.v - 3); E.pop('BONK!', this.popAt(E), 'bad'); E.shake(0.3); }   // (straight into it: a wobble, never a stop)
+        if (Math.abs(dx) < 1.0 && !FA.open) { S.slowT = 0.6; S.v = Math.max(12, S.v - 3); S.clipEv = 'wobble'; E.pop('BONK!', this.popAt(E), 'bad'); E.shake(0.3); }   // (straight into it: a wobble, never a stop)
         else { S.skims++; S.pts += 15; this.fill(E, 0.12); E.pop('SKIM!', this.popAt(E), 'good', '+15'); } }
       if (o.t === 'barrel' && o.foamT > 0 && Math.abs(ds) < 2.5 && Math.abs(dx) < 2.6 && !FA.open && !o.foamHitMe && o.burstBy !== 'me') { o.foamHitMe = true; S.slowT = 0.8; E.pop('FOAM!', this.popAt(E), 'bad'); }
     }
@@ -518,6 +539,23 @@ export default {
     const cr = P.frame(S.s, {}); S.water.position.set(E.camera.position.x, 0, E.camera.position.z); S.water.rotation.y = cr.yaw;
   },
 };
+// ---------- Foxino's clips (B1's foxino-jetski.glb: life jacket, shorts, goggles; the jet ski under its `trick` node, like MTB's bike). Taken only
+// once the file has its clips (FOX_ON; ?fox=1 tries it, ?fox=0 never); until then the engine's drawn Foxino rides. One-shots hold their last
+// frame; 0.15-0.25 s cross-fades. LEFT: +1 if lean_left is the way he goes when S.vx > 0 (his left is the course's +x).
+const FOX_FILE = 'foxino-jetski', FOX_ON = QS.get('fox') === '1', LEFT = 1, CLIP_TRICK_ROT = true;   // (CLIP_TRICK_ROT: the trick clips spin/flip rider and craft themselves)
+const ONCE = new Set(['start_launch', 'takeoff', 'land', 'trick_superman', 'trick_nohander', 'trick_360', 'trick_backflip', 'wobble', 'splash_hit', 'look_back']);
+const TRICK_CLIP = { spin: 'trick_360', flip: 'trick_backflip', super: 'trick_superman', nohand: 'trick_nohander' };
+async function makeClipRider(E, url) {
+  const { THREE } = E, g = await E.loadGLB(url); if (!g || !g.animations || g.animations.length < 8) return null;   // (no clips yet: the drawn Foxino rides)
+  const sc = g.scene; sc.traverse((o) => { if (!o.isMesh) return; o.castShadow = !!o.isSkinnedMesh; if (!o.isSkinnedMesh) o.userData.noCast = true; else o.frustumCulled = false; o.receiveShadow = true; });
+  const mixer = new THREE.AnimationMixer(sc), acts = {}; for (const c of g.animations) { const a = mixer.clipAction(c); if (ONCE.has(c.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } acts[c.name] = a; }
+  const R = { sc, mixer, acts, cur: '', hasCraft: !!sc.getObjectByName('SM_JetSki_Hull'), bars: sc.getObjectByName('SM_JetSki_Handlebar'), jetOut: sc.getObjectByName('JetOut'),
+    play(name, fade = 0.2, speed = 1) { const a = acts[name]; if (!a) return false; a.timeScale = speed; if (name === R.cur && !ONCE.has(name)) return true; const old = acts[R.cur]; a.reset(); a.enabled = true; a.setEffectiveWeight(1); a.play(); if (old && old !== a) a.crossFadeFrom(old, fade, false); R.cur = name; return true; },
+    busy() { const a = acts[R.cur]; return !!a && ONCE.has(R.cur) && a.time < a.getClip().duration - 0.04; },
+    dur(name) { const a = acts[name]; return a ? a.getClip().duration : 0; } };
+  R.face = E.faceRig ? E.faceRig(sc) : null; if (R.face && R.face.ok) { const mu = mixer.update.bind(mixer); mixer.update = (dt) => { mu(dt); R.face.auto(R.cur); R.face.update(Math.min(0.1, dt)); return mixer; }; } else R.face = null;
+  R.play('idle_float', 0); return R;
+}
 // ---------- the sounds, all made with WebAudio in code (like MTB's): the motor (it revs with the speed, higher in a turbo and when the jet is out
 // of the water in a jump), the water rushing under the hull, the sea's swell; gulls over the harbour and the reef, drips echoing in the cave, rain
 // and far thunder in the storm; one-shots for a landing splash, a barrel bursting, a turbo. Asleep until the first tap or PLAY (phones' rule).
