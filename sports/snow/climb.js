@@ -63,39 +63,52 @@ export const _S = S;
 // ---------- the climbers: one rider skeleton each (bike hidden), posed every frame and corrected with IK ----------
 const GLB = new Map();
 function loadGLB(path) { if (!GLB.has(path)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(path, L.loadAsync(path)); } return GLB.get(path); }
-const KV = 2;   // (the climb models' ?v= number)
+const KV = 3;   // (the climb models' ?v= number)
 const rideGLB = (file) => loadGLB(file.startsWith('climb-') ? `models/climb/${file}.glb?v=${KV}` : `models/mtb/${file}${MOB}.glb?v=5`);
-const FOX = LOW ? 'foxino-ride' : 'climb-foxino';   // (B3's climber: the rider's body and rig in a climbing outfit, ice axes and crampons on the hands and feet; Low: the light rider until its light version comes)
+// B3's climber (the rider's body and rig in a climbing outfit, ice axes and crampons, 20 clips) and B4's copies of it: the friend in a magenta jacket, and the phone files
+const FOX = LOW ? 'climb-foxino-m' : 'climb-foxino', FOX_FRIEND = LOW ? 'climb-foxino-friend-m' : 'climb-foxino-friend';
 
-// ---------- B3's grey kit (models/climb): five wall tiles (4 × 4 m, every edge the same, so they fit turned and mirrored), three holds with grip points, the ledge ----------
-const KIT = { tiles: [], grids: [], gidx: [], rough: [], holds: [], grip: [], ledge: null };
-function liteHold(SIMP, g, want = 56) {   // (welded by position first: the UV seams would stop the simplifier)
-  const P = g.attributes.position, key = new Map(), remap = new Uint32Array(P.count), pos = [];
-  for (let i = 0; i < P.count; i++) { const k = `${P.getX(i).toFixed(4)},${P.getY(i).toFixed(4)},${P.getZ(i).toFixed(4)}`; let j = key.get(k); if (j === undefined) { j = pos.length / 3; key.set(k, j); pos.push(P.getX(i), P.getY(i), P.getZ(i)); } remap[i] = j; }
+// ---------- B3's kit (models/climb): four wall tiles a section (4 × 4 m on a 32 × 32 grid, every edge the same, so they fit turned and mirrored; the ice ones an
+// opaque core under a see-through shell), three holds with grip points, the ledges (rock, ice with icicles, snow), the props and the summit ----------
+const KIT = { sec: [], holds: [], grip: [], ledge: {}, props: {}, summit: null, edgeCol: [], meanCol: [], edgeZ: [] };
+function liteHold(SIMP, g, want = 80) {   // (welded by position first: the UV seams would stop the simplifier; each welded point keeps its chalk colour)
+  const P = g.attributes.position, Cl = g.attributes.color, key = new Map(), remap = new Uint32Array(P.count), pos = [], col = [];
+  for (let i = 0; i < P.count; i++) { const k = `${P.getX(i).toFixed(4)},${P.getY(i).toFixed(4)},${P.getZ(i).toFixed(4)}`; let j = key.get(k); if (j === undefined) { j = pos.length / 3; key.set(k, j); pos.push(P.getX(i), P.getY(i), P.getZ(i)); col.push(Cl ? Cl.getX(i) : 1, Cl ? Cl.getY(i) : 1, Cl ? Cl.getZ(i) : 1); } remap[i] = j; }
   const src = g.index.array, idx = new Uint32Array(src.length); for (let i = 0; i < src.length; i++) idx[i] = remap[src[i]];
   const fp = new Float32Array(pos), [out] = SIMP.simplify(idx, fp, 3, want * 3, 0.05, []); if (!out || out.length < 24) return g;
-  const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.BufferAttribute(fp, 3)); ng.setIndex(new THREE.BufferAttribute(out, 1)); ng.computeVertexNormals(); ng.computeBoundingSphere(); return ng;
+  const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.BufferAttribute(fp, 3)); ng.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); ng.setIndex(new THREE.BufferAttribute(out, 1)); ng.computeVertexNormals(); ng.computeBoundingSphere(); return ng;
 }
 const TCOLS = [-2, 2], TH = SEC_R * ROW / 5, TROWS = NSEC * 5;   // (two columns of tiles under the four routes, five a section, 4.32 m along the wall: a section ends on a tile edge, under its ledge)
-const tileFlip = (row, col) => [hh(row * 3.7 + col * 1.3 + 0.5) < 0.5, hh(row * 5.1 + col * 2.9 + 7.3) < 0.5];
+// a tile's place: which of the section's four, mirrored left-right and/or up-down, and (rock only: B3's boulders and slabs look right on their side) a quarter turn
+function tileVar(row, col) { const s = Math.floor(row / 5), a = hh(row * 3.7 + col * 1.3 + 0.5), b = hh(row * 5.1 + col * 2.9 + 7.3), c = hh(row * 1.9 + col * 7.1 + 2.2), turn = s !== 2 && s !== 3;
+  return { v: Math.floor(a * 3.999), mx: b < 0.5, my: c < 0.5, rot: turn && hh(row * 8.3 + col * 0.7 + 4.4) < 0.5 }; }
+// a tile mesh read into its grid: the geometry, the grid's size and the vertex at each grid point (B3's tiles are welded grids: 33 × 33 points, the ice core 17 × 17)
+function tileGrid(mesh) { const g = mesh.geometry, P = g.attributes.position, n = Math.round(Math.sqrt(P.count)), N1 = n - 1, GI = new Int32Array(n * n).fill(-1);
+  for (let i = 0; i < P.count; i++) GI[cl(Math.round(P.getY(i) / 4 * N1), 0, N1) * n + cl(Math.round((P.getX(i) + 2) / 4 * N1), 0, N1)] = i;
+  return { geo: g, n, GI, ok: n * n === P.count && GI.every((i) => i >= 0), rough: mesh.material.roughness ?? 0.8 }; }
+const SHELL_OP = 0.62, SHELL_TINT = 0xbcd9f5;   // (the ice shell: see-through enough for its deep blue core to show, a cold blue)
+function edgeMean(t) { const Pp = t.geo.attributes.position, Cc = t.geo.attributes.color, N1 = t.n - 1, e = new THREE.Color(0, 0, 0), m = new THREE.Color(0, 0, 0); let ne = 0, ze = 0;
+  for (let i = 0; i < Pp.count; i++) { const r = Cc ? Cc.getX(i) : 0.5, g = Cc ? Cc.getY(i) : 0.5, b = Cc ? Cc.getZ(i) : 0.5; m.r += r; m.g += g; m.b += b;
+    const gx = Math.round((Pp.getX(i) + 2) / 4 * N1), gy = Math.round(Pp.getY(i) / 4 * N1); if (gx === 0 || gy === 0 || gx === N1 || gy === N1) { e.r += r; e.g += g; e.b += b; ze += Pp.getZ(i); ne++; } }
+  return { e: e.multiplyScalar(1 / ne), m: m.multiplyScalar(1 / Pp.count), z: ze / ne }; }
 async function loadKit() {
   const P = (f) => loadGLB(`models/climb/${f}.glb?v=${KV}`);
   const simp = import('/adventures/lib/meshopt_simplifier.module.js').then(async (m) => { await m.MeshoptSimplifier.ready; return m.MeshoptSimplifier; }).catch(() => null);
-  const [hs, ld, SIMP, ...ws] = await Promise.all([P('climb-holds'), P('climb-ledge'), simp, ...[1, 2, 3, 4, 5].map((k) => P(`climb-wall-s${k}`))]);
-  for (const g of ws) { let mesh = null; g.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; }); const pos = mesh.geometry.attributes.position, G = new Float32Array(41 * 41), GI = new Int32Array(41 * 41);
-    for (let i = 0; i < pos.count; i++) { const j = cl(Math.round(pos.getY(i) * 10), 0, 40) * 41 + cl(Math.round((pos.getX(i) + 2) * 10), 0, 40); G[j] = pos.getZ(i); GI[j] = i; }   // (the tile's relief on its 0.1 m grid, and which vertex is where)
-    KIT.tiles.push(mesh.geometry); KIT.grids.push(G); KIT.gidx.push(GI); KIT.rough.push(mesh.material.roughness ?? 0.75); }
-  // the holds: B3's shapes thinned to ~56 triangles (seen from 6 m and more, about 25 pixels wide: the plan gives all the holds 8k)
-  for (const n of ['Jug', 'Edge', 'Sloper']) { const m = hs.scene.getObjectByName(`SM_Hold_${n}`), gp = hs.scene.getObjectByName(`Grip_${n}`); KIT.holds.push(SIMP ? liteHold(SIMP, m.geometry) : m.geometry); KIT.grip.push(gp ? gp.position.clone() : new THREE.Vector3(0, 0.05, 0.06)); }
-  ld.scene.traverse((o) => { if (o.isMesh && !KIT.ledge) KIT.ledge = o; });
-}
-// the wall's relief there (the tile's own bumps, so the holds and hands sit on the rock); 0 off the tiles
-function reliefAt(u, h) {
-  if (!KIT.grids.length || u <= -4 || u >= 4 || h <= 0 || h >= TOP) return 0;
-  const col = u < 0 ? 0 : 1, row = Math.min(TROWS - 1, Math.floor(h / TH)), [mx, my] = tileFlip(row, col);
-  let x = u - TCOLS[col], y = (h - row * TH) / TH * 4; if (mx) x = -x; if (my) y = 4 - y;
-  const G = KIT.grids[Math.floor(row / 5)], fx = cl((x + 2) * 10, 0, 39.999), fy = cl(y * 10, 0, 39.999), ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, j0 = iy * 41 + ix, j1 = j0 + 41;
-  return lerp(lerp(G[j0], G[j0 + 1], tx), lerp(G[j1], G[j1 + 1], tx), ty);
+  const [hs, ld, pr, sm, SIMP, ...ws] = await Promise.all([P('climb-holds'), P('climb-ledge'), P('climb-props').catch(() => null), P('climb-summit').catch(() => null), simp, ...[1, 2, 3, 4, 5].map((k) => P(`climb-wall-s${k}`))]);
+  ws.forEach((g, s) => { const vars = [];
+    for (const v of 'ABCD') { const m = g.scene.getObjectByName(`SM_ClimbWall_S${s + 1}_${v}`), sh = g.scene.getObjectByName(`SM_ClimbWall_S${s + 1}_${v}_Ice`); if (!m || !m.isMesh) continue;
+      const t = tileGrid(m); t.shell = sh && sh.isMesh ? tileGrid(sh) : null; if (t.ok && (!t.shell || t.shell.ok)) vars.push(t); }
+    if (!vars.length) throw new Error(`climb-wall-s${s + 1}: no tiles`);
+    KIT.sec.push(vars);
+    // the colour and depth all along the tiles' edges (the same on every edge: the wall round the tiles meets them there) and the tiles' mean colour;
+    // for the ice, what the eye sees: the tinted shell over its core
+    const core = edgeMean(vars[0]), sh = vars[0].shell ? edgeMean(vars[0].shell) : null, tint = new THREE.Color(SHELL_TINT), mix = (a, b) => a.clone().multiply(tint).multiplyScalar(SHELL_OP).add(b.clone().multiplyScalar(1 - SHELL_OP));
+    KIT.edgeCol.push(sh ? mix(sh.e, core.e) : core.e); KIT.meanCol.push(sh ? mix(sh.m, core.m) : core.m); KIT.edgeZ.push(sh ? sh.z : core.z); });
+  // the holds: B3's shapes thinned to ~80 triangles with their chalk (seen from 6 m and more, about 25 pixels wide: the plan gives all the holds 8k)
+  for (const n of ['Jug', 'Edge', 'Sloper']) { const m = hs.scene.getObjectByName(`SM_Hold_${n}`), gp = hs.scene.getObjectByName(`Grip_${n}`); KIT.holds.push(SIMP ? liteHold(SIMP, m.geometry, 60) : m.geometry); KIT.grip.push(gp ? gp.position.clone() : new THREE.Vector3(0, 0.05, 0.06)); }
+  for (const [k, n] of [['rock', 'SM_Climb_Ledge'], ['ice', 'SM_Climb_Ledge_Ice'], ['snow', 'SM_Climb_Ledge_Snow']]) KIT.ledge[k] = ld.scene.getObjectByName(n) || null;
+  if (pr) for (const n of ['Icicle_Big', 'Rope_Fixed', 'Rope_Coil', 'Anchor', 'Tent', 'Backpack']) KIT.props[n] = pr.scene.getObjectByName(`SM_${n}`) || null;
+  if (sm) KIT.summit = { flag: sm.scene.getObjectByName('SM_Summit_Flag'), ridge: sm.scene.getObjectByName('SM_Summit_Ridge'), cairn: sm.scene.getObjectByName('SM_Summit_Cairn'), clips: sm.animations || [] };
 }
 const HT = (lane, r, side) => Math.floor(hh(r * 2.31 + side * 0.77 + lane * 4.1) * 2.999);   // (which of B3's holds: 0 jug, 1 edge, 2 sloper)
 function cloneSkinned(src) {
@@ -128,8 +141,8 @@ async function makeClimber(E, file, lane, name, cast = true) {
 // the hold a limb uses: lane, row, side (+1 = his left = +X); route jugs (after a right answer) hold both hands on one big hold
 function latAt(C, r) { let o = 0; for (const [r0, off] of C.jugList) if (r >= r0) o = off * (1 - sstep(r0, r0 + 8, r)); return o; }
 function holdPos(C, r, side, out, d = 0.03) {
-  if (C.jugs.has(r)) { const u = C.u + C.jugs.get(r); return wp(u + side * 0.07, r * ROW, d + 0.02 + reliefAt(u, r * ROW), out); }
-  const u = C.u + latAt(C, r) + side * COL; return wp(u, r * ROW, d + reliefAt(u, r * ROW), out);
+  if (C.jugs.has(r)) { const u = C.u + C.jugs.get(r); return wp(u + side * 0.07, r * ROW, d + 0.02, out); }
+  const u = C.u + latAt(C, r) + side * COL; return wp(u, r * ROW, d, out);   // (B3's wall: nothing comes more than 2 cm out of the face plane, and his holds reach 16 cm back into it: holds sit on the plane)
 }
 // the targets for the wrist (hand) and the ankle (foot) on a hold; on a ledge row the hands grip its lip and the feet stand on its top
 const standZ = (r) => { prof(r * ROW, _pf); return r === 0 ? _pf.z - 0.3 : _pf.z; };   // (the ground: 0.3 m from the wall; a ledge: the middle of its top)
@@ -312,57 +325,105 @@ let _wc1 = null, _wc2 = null;
 function wallCol(u, h, out) {   // (the rock's colour: the section's two colours mixed by noise, blended into the next section near its ledge)
   if (!_wc1) { _wc1 = new THREE.Color(); _wc2 = new THREE.Color(); }
   const side = Math.max(0, Math.abs(u) - 5.8), k = cl(Math.floor((h + 1) / (SEC_R * ROW)), 0, NSEC - 1), sk = SECS[k], nb = SECS[Math.min(NSEC - 1, k + 1)], kb = sstep((k + 1) * SEC_R * ROW - 1.5, (k + 1) * SEC_R * ROW + 0.5, h);
+  if (KIT.edgeCol.length === NSEC) {   // (B3's colours: exactly his tiles' edge colour where this wall meets them, wandering toward their mean colour further out)
+    const k1 = Math.min(NSEC - 1, k + 1), far = sstep(4.05, 6.5, Math.abs(u));
+    out.copy(KIT.edgeCol[k]).lerp(KIT.edgeCol[k1], kb); _wc2.copy(KIT.meanCol[k]).lerp(KIT.meanCol[k1], kb); out.lerp(_wc2, far * (0.3 + 0.7 * vn2(u * 0.35 + 7, h * 0.3)));
+    return out.multiplyScalar(1 + far * (0.16 * vn2(u * 1.7, h * 1.3) - 0.08) - 0.12 * sstep(0, 3, side));
+  }
   out.setHex(sk.c0).lerp(_wc1.setHex(nb.c0), kb); _wc2.setHex(sk.c1).lerp(_wc1.setHex(nb.c1), kb); out.lerp(_wc2, vn2(u * 0.35 + 7, h * 0.3));
   return out.multiplyScalar(0.92 + 0.16 * vn2(u * 1.7, h * 1.3) - 0.12 * sstep(0, 3, side));
 }
-// B3's tiles bent onto the wall's profile (their relief out of the rock), each turned or mirrored by its place so no two neighbours repeat;
-// the ice tiles see-through over a dark blue depth; B3's ledge on every section's step
+// B3's tiles bent onto the wall's profile, each one of its section's four, turned or mirrored by its place so no two neighbours repeat. Each is rebuilt on
+// its grid as placed, so the three levels of detail (every grid line, every 2nd, every 4th) share its points and all face out of the wall
+function placeGrid(t, row, col, T) {
+  const sp = t.geo.attributes.position, sc = t.geo.attributes.color, n = t.n, N1 = n - 1, h1 = N1 / 2, P = new Float32Array(sp.count * 3), Cc = new Float32Array(sp.count * 3), PG = new Int32Array(n * n), v = new THREE.Vector3();
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const vi = t.GI[j * n + i]; let ci = i - h1, cj = j - h1;
+    if (T.rot) { const q = ci; ci = cj; cj = -q; } if (T.mx) ci = -ci; if (T.my) cj = -cj;
+    const pi = ci + h1, pj = cj + h1; PG[pj * n + pi] = vi;
+    wp(TCOLS[col] + pi / N1 * 4 - 2, row * TH + pj / N1 * TH, sp.getZ(vi), v); P[vi * 3] = v.x; P[vi * 3 + 1] = v.y; P[vi * 3 + 2] = v.z;
+    Cc[vi * 3] = sc ? sc.getX(vi) : 0.5; Cc[vi * 3 + 1] = sc ? sc.getY(vi) : 0.5; Cc[vi * 3 + 2] = sc ? sc.getZ(vi) : 0.5; }
+  const lv = [1, 2, 4].map((st) => { const I = []; for (let j = 0; j < N1; j += st) for (let i = 0; i < N1; i += st) { const a = PG[j * n + i], b = PG[j * n + i + st], c = PG[(j + st) * n + i], d = PG[(j + st) * n + i + st]; I.push(a, c, b, b, c, d); } return I; });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(Cc, 3)); g.setIndex(lv[0]); g.computeVertexNormals(); g.computeBoundingSphere();
+  return [g, ...lv.slice(1).map((I) => { const lg = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) lg.setAttribute(k, g.attributes[k]); lg.setIndex(I); lg.boundingSphere = g.boundingSphere; return lg; })];
+}
+// the ice tiles: B3's see-through shell over its blue core; B3's ledges on every section's step (rock, rock, ice with its icicles over the overhang, snow, snow)
+// (the ledges' rock with a little light of its own: its underside faces the dark ground light and went navy)
+const _lm = new Map(); function ledgeMat(m) { if (!_lm.has(m)) { const c = m.clone(); c.emissive = new THREE.Color(0x5a554e); c.emissiveIntensity = 1; _lm.set(m, c); } return _lm.get(m); }
 function buildTiles(E) {
-  const c0 = new THREE.Color(), v = new THREE.Vector3();
-  const mats = KIT.tiles.map((g, s) => SECS[s].ice ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: KIT.rough[s], metalness: 0, envMapIntensity: 0.8, transparent: true, opacity: 0.74, side: THREE.DoubleSide, forceSinglePass: true })
-    : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: Math.max(0.85, KIT.rough[s]), metalness: 0, envMapIntensity: 0.3, side: THREE.DoubleSide }));
+  const mats = KIT.sec.map((vars, s) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: SECS[s].ice ? vars[0].rough : Math.max(0.8, vars[0].rough), metalness: 0, envMapIntensity: SECS[s].ice ? 0.6 : 0.3, side: THREE.DoubleSide }));
+  const shellM = new THREE.MeshStandardMaterial({ color: SHELL_TINT, vertexColors: true, roughness: 0.12, metalness: 0, envMapIntensity: 1, transparent: true, opacity: SHELL_OP, side: THREE.DoubleSide, forceSinglePass: true });
   for (let row = 0; row < TROWS; row++) for (let col = 0; col < 2; col++) {
-    const s = Math.floor(row / 5), src = KIT.tiles[s], sp = src.attributes.position, n = sp.count, [mx, my] = tileFlip(row, col), P = new Float32Array(n * 3), Cc = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { let x = sp.getX(i), y = sp.getY(i); const z = sp.getZ(i); if (mx) x = -x; if (my) y = 4 - y;
-      const u = TCOLS[col] + x, h = row * TH + y * TH / 4; wp(u, h, z, v); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z;
-      wallCol(u, h, c0).multiplyScalar(cl(0.86 + 1.6 * z, 0.62, 1.1)); Cc[i * 3] = c0.r; Cc[i * 3 + 1] = c0.g; Cc[i * 3 + 2] = c0.b; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(Cc, 3));
-    const idx = src.index.array.slice(); if (mx === my) for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; }   // (x → X, y → up the wall, z → out of it is a mirror: one flip more keeps the faces outward)
-    g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals(); g.computeBoundingSphere();
-    // two lighter levels on the same vertices (every 2nd and every 4th grid line) for the tiles further away
-    const grp = new THREE.Group(), lv = [g, 2, 4].map((st) => { let lg = st; if (st !== g) { const GI = KIT.gidx[s], I = []; for (let j = 0; j < 40; j += st) for (let i = 0; i < 40; i += st) { const a = GI[j * 41 + i], b = GI[j * 41 + i + st], c = GI[(j + st) * 41 + i], d = GI[(j + st) * 41 + i + st]; I.push(a, c, b, b, c, d); }
-      lg = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) lg.setAttribute(k, g.attributes[k]); lg.setIndex(I); lg.boundingSphere = g.boundingSphere; }
-      const m = new THREE.Mesh(lg, mats[s]); m.receiveShadow = true; m.userData.noCast = true; m.visible = st === 4; grp.add(m); return m; });
-    grp.userData.lv = lv; grp.userData.c = g.boundingSphere.center; grp.userData.k = 2; E.scene.add(grp); S.tiles.push(grp);
+    const s = Math.floor(row / 5), T = tileVar(row, col), vars = KIT.sec[s], t = vars[T.v % vars.length], L0 = placeGrid(t, row, col, T), L1 = t.shell ? placeGrid(t.shell, row, col, T) : null;
+    const grp = new THREE.Group(), lv = [0, 1, 2].map((k) => { const m = new THREE.Mesh(L0[k], mats[s]); m.receiveShadow = true; m.userData.noCast = true; let o = m;
+      if (L1) { o = new THREE.Group(); o.add(m); const sh = new THREE.Mesh(L1[k], shellM); sh.receiveShadow = true; sh.userData.noCast = true; sh.renderOrder = 1; o.add(sh); }
+      o.visible = k === 2; grp.add(o); return o; });
+    grp.userData.lv = lv; grp.userData.c = L0[0].boundingSphere.center; grp.userData.k = 2; E.scene.add(grp); S.tiles.push(grp);
   }
-  // the ice's depth: a dark blue layer 0.3 m inside the see-through ice
-  const h0 = 3 * SEC_R * ROW, h1 = 4 * SEC_R * ROW, nu = 8, nh = Math.round((h1 - h0) / 0.5), P = [], I = [];
-  for (let j = 0; j <= nh; j++) for (let i = 0; i <= nu; i++) { wp(-4 + i, h0 + (h1 - h0) * j / nh, -0.3 - 0.1 * vn2(i * 0.9, j * 0.4), v); P.push(v.x, v.y, v.z); }
-  for (let j = 0; j < nh; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; I.push(a, c, b, b, c, d); }
-  const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); dg.setIndex(I); dg.computeVertexNormals();
-  const deep = S.deep = new THREE.Mesh(dg, new THREE.MeshStandardMaterial({ color: 0x174a78, roughness: 0.5, emissive: 0x0a2846, emissiveIntensity: 0.5, side: THREE.DoubleSide })); deep.userData.noCast = true; E.scene.add(deep);
-  // the ledges: B3's slab (its top flat at the middle of the step, its front at the lip, its back inside the wall above)
-  if (KIT.ledge) for (let k = 1; k <= NSEC; k++) { const hb = k * SEC_R * ROW; prof(hb - LEDGE_H / 2, _pf); const lz = _pf.z; prof(hb, _pf);
-    const L = new THREE.Mesh(KIT.ledge.geometry, KIT.ledge.material); L.rotation.y = Math.PI; L.position.set(0, _pf.y, lz + 1.024 - 0.12); L.receiveShadow = true; L.castShadow = false; L.userData.noCast = true; E.scene.add(L); S.ledges.push(L); }
+  // the ledges: B3's slabs, their top flat at the middle of the step, their front 12 cm out of the lip, their back inside the wall above
+  const kinds = ['rock', 'rock', 'ice', 'snow', 'snow'];
+  for (let k = 1; k <= NSEC; k++) { const src = KIT.ledge[kinds[k - 1]] || KIT.ledge.rock; if (!src) continue; const hb = k * SEC_R * ROW; prof(hb - LEDGE_H / 2, _pf); const lz = _pf.z; prof(hb, _pf);
+    const L = src.clone(); L.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = false; o.userData.noCast = true; if (/Ledge/.test(o.material.name)) o.material = ledgeMat(o.material); } });
+    L.rotation.set(0, Math.PI, 0); L.position.set(0, _pf.y, lz + 1.036 - 0.12); E.scene.add(L); S.ledges.push(L); }
+  buildProps(E);
+}
+// ---------- B3's props: fixed ropes beside the routes that swing in the wind (an anchor at each top), big icicles under the two high ledges, a camp at the foot ----------
+function propClone(E, src, cast = false) { const o = src.clone(); o.traverse((m) => { if (m.isMesh) { m.castShadow = cast; m.receiveShadow = true; if (!cast) m.userData.noCast = true; } }); E.scene.add(o); return o; }
+function buildProps(E) {
+  const K = KIT.props, v = new THREE.Vector3(); S.ropes = []; S.props = [];
+  // the ropes: two a section, 4 m each, clear of the ledges and of the hands and answer holds (one left of Rob's route, one between the 3rd and 4th routes)
+  if (K.Rope_Fixed) for (let s = 0; s < NSEC; s++) for (const [f, u] of [[0.33, 1.8], [0.72, -3.6], [0.55, 1.8]]) {
+    if (f === 0.55 && s !== 2) continue;   // (one more on the overhang, where they hang free)
+    const h = (s + f) * SEC_R * ROW, rope = propClone(E, K.Rope_Fixed); wp(u, h, 0, v); rope.position.copy(v); S.props.push(rope);
+    if (K.Anchor) { const an = propClone(E, K.Anchor); an.position.copy(v); holdQuat(h, an.quaternion); an.scale.setScalar(1.5); S.props.push(an); }
+    S.ropes.push({ o: rope, h, u, ph: hh(s * 3.1 + f * 7.7) * 6.28 }); }
+  // big icicles under the ice ledge (over the overhang) and the snow ledge over the ice wall, between the routes
+  if (K.Icicle_Big) for (const k of [3, 4]) for (const u of [-3.6, -1.8, 0, 1.8, 3.6]) { const hb = k * SEC_R * ROW; prof(hb - LEDGE_H / 2, _pf); const lz = _pf.z; prof(hb, _pf);
+    const ic = propClone(E, K.Icicle_Big), sc = 0.8 + 0.6 * hh(u * 3 + k); ic.position.set(u + 0.25 * (hh(u + k * 2) - 0.5), _pf.y - 0.3, lz + 0.18); ic.scale.set(sc, sc * (0.9 + 0.4 * hh(u * 7 + k)), sc); S.props.push(ic); }
+  // the camp at the foot of the wall, right of the routes: the tent, a backpack and a coil of rope
+  wp(5.2, 0, 0, v); const out = 1.9;
+  if (K.Tent) { const t = propClone(E, K.Tent, true); t.position.set(v.x, 0, v.z - out); t.rotation.y = Math.PI + 0.35; t.scale.setScalar(1.5); S.props.push(t); }
+  if (K.Backpack) { const b = propClone(E, K.Backpack, true); b.position.set(v.x - 1.5, 0, v.z - out + 0.6); b.rotation.y = Math.PI - 0.5; b.scale.setScalar(1.4); S.props.push(b); }
+  if (K.Rope_Coil) { const c = propClone(E, K.Rope_Coil); c.position.set(v.x - 1.1, 0, v.z - out - 0.4); c.scale.setScalar(1.4); S.props.push(c); }
+}
+// the ropes in the wind: lying down the slabs and the ice they slide side to side; on the overhang they hang free and swing out too; harder in a gust
+function ropeTick(E) {
+  if (!S.ropes) return; const W = S.wind, G = S.gust ? (S.gust.ph === 'blow' ? 1 : 0.3) : 0, d = _v1, x = _v2, y = _v3, z = _v4, me = S.me ? S.me.bodyH : 0;
+  for (const R of S.ropes) { if (Math.abs(R.h - me) > 26) continue; prof(R.h, _pf); const free = angAt(R.h - 2) > 92, t = E.T * (1.1 + 1.8 * W) + R.ph, a = (0.04 + 0.22 * W + 0.3 * G) * Math.sin(t) + 0.08 * G;
+    if (free) d.set(0, -1, 0).addScaledVector(z.set(0, _pf.ny, _pf.nz), (0.06 + 0.18 * W + 0.25 * G) * (0.6 + 0.4 * Math.sin(t * 0.7)));
+    else d.set(0, -_pf.ty, -_pf.tz).addScaledVector(z.set(0, _pf.ny, _pf.nz), 0.03);
+    d.x += a; d.normalize(); y.copy(d).negate(); z.set(0, _pf.ny, _pf.nz); z.addScaledVector(y, -z.dot(y)).normalize(); x.crossVectors(y, z); _m.makeBasis(x, y, z); R.o.quaternion.setFromRotationMatrix(_m); }
+}
+// ---------- B3's summit: the flag waving faster as the wind grows (its own 1 s clip), a snowy ridge behind the plateau, a cairn ----------
+function buildSummit(E) {
+  const K = KIT.summit; if (!K || !K.flag) return false; const v = new THREE.Vector3();
+  const f = K.flag; f.removeFromParent(); wp(LANES[ME], TOP + 3, 0, v); f.position.set(v.x, v.y - 0.05, v.z); f.rotation.set(0, Math.PI, 0); f.scale.setScalar(1.6);
+  f.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } }); E.scene.add(f); S.flagObj = f;
+  const clip = K.clips.find((c) => c.name === 'flag_wave'); if (clip) { S.flagMix = new THREE.AnimationMixer(f); S.flagMix.clipAction(clip).play(); }
+  if (K.ridge) for (const u of [-6, -2, 2, 6]) { const r = propClone(E, K.ridge); wp(u, TOP + 18.5, 0, v);   // (the skyline behind the plateau, seen from the wall; behind the podium's camera)
+    r.position.set(v.x, v.y + 0.8, v.z); r.rotation.y = Math.PI; S.props.push(r); }
+  if (K.cairn) { const c = propClone(E, K.cairn); wp(2.3, TOP + 3.6, 0, v); c.position.copy(v); c.scale.setScalar(1.5); S.props.push(c); }
+  return true;
 }
 function buildWall(E) {
   const { scene } = E, CH = 6, U0 = -11, U1 = 11, DU = 0.5, DHW = 0.5;
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.3 });
-  const iceM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0, envMapIntensity: 0.9, transparent: true, opacity: 0.92 });
+  const iceM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0, envMapIntensity: 0.9, transparent: !KIT.sec.length, opacity: KIT.sec.length ? 1 : 0.92 });   // (round B3's ice: his look, opaque)
   const c0 = new THREE.Color(), c1 = new THREE.Color(), cc = new THREE.Color(), v = new THREE.Vector3();
   const nearRoute = (u) => { let m = 9; for (const L of LANES) m = Math.min(m, Math.abs(u - L)); return m; };
   const LB = []; for (let k = 1; k <= NSEC; k++) LB.push(k * SEC_R * ROW);
-  const tiled = KIT.tiles.length === NSEC;   // (B3's tiles cover u -4..4 from the ground to the top; this wall goes round them)
-  for (let h0 = -1.5; h0 < TOP + 8; h0 += CH) {
-    const hs = []; for (let h = h0; h <= h0 + CH + 1e-6; h += DHW) hs.push(h);
+  const tiled = KIT.sec.length === NSEC, edgeZ = (h) => KIT.edgeZ[cl(Math.floor(h / (SEC_R * ROW)), 0, NSEC - 1)];   // (B3's tiles cover u -4..4 from the ground to the top; this wall goes round them)
+  // the columns: every 0.5 m round the tiles; behind them (hidden) only a few, dropping fast at their edges; the rows every 0.5 m, every 1 m on the flat summit
+  const US = []; for (let i = 0; i <= Math.round((U1 - U0) / DU); i++) { const u = U0 + i * DU; if (!tiled || Math.abs(u) >= 3.99) US.push(u); else if (u === -2 || u === 0 || u === 2) US.push(u); if (tiled && (u === -4 || u === 3.5)) US.push(u === -4 ? -3.9 : 3.9); }
+  for (let h0 = -1.5; h0 < TOP + 14; h0 += CH) {
+    const hs = [], dh = h0 > TOP + 1 ? 1 : DHW; for (let h = h0; h <= h0 + CH + 1e-6; h += dh) hs.push(h);
     for (const b of LB) for (const e of [-0.16, -0.1, -0.05, 0, 0.05, 0.1, 0.16]) if (b + e > h0 && b + e < h0 + CH) hs.push(b + e);   // (the ledge's lip and top need rows of their own)
     hs.sort((a, b) => a - b);
-    const nu = Math.round((U1 - U0) / DU), nh = hs.length - 1, P = [], C = [], I = [];
+    const nu = US.length - 1, nh = hs.length - 1, P = [], C = [], I = [];
     const ice = h0 + CH / 2 > 3 * SEC_R * ROW + 1 && h0 + CH / 2 < 4 * SEC_R * ROW - 1;
     for (let j = 0; j <= nh; j++) for (let i = 0; i <= nu; i++) {
-      const u = U0 + i * DU, h = hs[j], side = Math.max(0, Math.abs(u) - 5.8), lip = LB.some((b) => Math.abs(h - b) < 0.3) ? 0.15 : 1, amp = lerp(0.04, 0.32, sstep(0.35, 0.9, nearRoute(u))) * lip;
+      const u = US[i], h = hs[j], side = Math.max(0, Math.abs(u) - 5.8), lip = LB.some((b) => Math.abs(h - b) < 0.3) ? 0.15 : 1, amp = lerp(0.04, 0.32, sstep(0.35, 0.9, nearRoute(u))) * lip;
       let d = Math.pow(side, 1.5) * 0.45 - amp * vn2(u * 0.7 + 3, h * 0.55) - 0.12 * side * vn2(u * 0.3, h * 0.3 + 9);
-      if (tiled) d = lerp(d, Math.abs(u) < 3.99 ? -0.14 : -0.016, (1 - sstep(4, 5.5, Math.abs(u))) * sstep(-1.5, 0, h) * (1 - sstep(TOP, TOP + 1.5, h)));   // (meets the tiles' edges; behind them a plain wall, so no gap between two tiles of different detail shows the sky)
+      if (tiled) d = lerp(d, Math.abs(u) < 3.99 ? -0.22 : edgeZ(h), (1 - sstep(4, 5.5, Math.abs(u))) * sstep(-1.5, 0, h) * (1 - sstep(TOP, TOP + 1.5, h)));   // (meets the tiles' edges; behind them a plain wall, so no gap between two tiles of different detail shows the sky)
       wp(u, h, d, v); P.push(v.x, v.y, v.z);
       wallCol(u, h, c0); C.push(c0.r, c0.g, c0.b);
     }
@@ -379,21 +440,22 @@ function buildWall(E) {
   for (let i = 0; i < N; i++) { const a = hh(i * 3.1) * Math.PI - Math.PI, r = 9 + 40 * hh(i * 7.7); let x = Math.cos(a) * r * 1.2, z = -Math.abs(Math.sin(a)) * r - 2.5; if (Math.abs(x) < 6 && z > -7) z -= 6; const k = 1.4 + 2.2 * hh(i * 1.9);
     M.compose(v.set(x, 1.3 * k - 0.1, z), q, s.set(k * 0.85, k, k * 0.85)); im.setMatrixAt(i, M); }
   im.castShadow = false; im.receiveShadow = true; im.userData.noCast = true; scene.add(im); E.far(im);
-  // the summit flag
-  prof(TOP + 3, _pf); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 3.2, 6), new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 0.4, roughness: 0.4 })); pole.position.set(LANES[ME], _pf.y + 1.6, _pf.z); scene.add(pole);
-  const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.8, 8, 2), new THREE.MeshStandardMaterial({ color: 0xff6b3d, side: THREE.DoubleSide, roughness: 0.7 })); flag.position.set(LANES[ME] - 0.68, _pf.y + 2.75, _pf.z); scene.add(flag); S.flag = flag; S.flagBase = flag.geometry.attributes.position.array.slice();
+  // the summit flag (B3's, or a plain one)
+  if (!buildSummit(E)) { prof(TOP + 3, _pf); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 3.2, 6), new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 0.4, roughness: 0.4 })); pole.position.set(LANES[ME], _pf.y + 1.6, _pf.z); scene.add(pole);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.8, 8, 2), new THREE.MeshStandardMaterial({ color: 0xff6b3d, side: THREE.DoubleSide, roughness: 0.7 })); flag.position.set(LANES[ME] - 0.68, _pf.y + 2.75, _pf.z); scene.add(flag); S.flag = flag; S.flagBase = flag.geometry.attributes.position.array.slice(); }
 }
 // the holds: B3's jug, edge and sloper (grey boxes before they load), one instanced mesh each, only those the camera sees; local z = out of the rock
 const HMAX = 220;
 function buildHolds(E) {
   const geos = KIT.holds.length ? KIT.holds : [0, 1, 2].map(() => { const g = new THREE.SphereGeometry(1, 6, 3); g.scale(0.085, 0.06, 0.07); g.translate(0, 0, 0.03); return g; });
-  S.holdIMs = geos.map((g) => { const IM = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), HMAX); IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); IM.setColorAt(0, new THREE.Color(1, 1, 1));
+  const vc = !!KIT.holds.length;   // (B3's holds carry their chalk as vertex colours)
+  S.holdIMs = geos.map((g) => { const IM = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, vertexColors: vc }), HMAX); IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); IM.setColorAt(0, new THREE.Color(1, 1, 1));
     IM.userData.noCast = true; IM.frustumCulled = false; IM.receiveShadow = true; E.scene.add(IM); return IM; });
   const jg = geos[0].clone(); jg.scale(1.5, 1.5, 1.5);   // (a route jug: where a right answer's leap landed, both hands on it)
-  S.jugIM = new THREE.InstancedMesh(jg, new THREE.MeshStandardMaterial({ color: 0xffb347, roughness: 0.6 }), 40); S.jugIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.jugIM.userData.noCast = true; S.jugIM.frustumCulled = false; E.scene.add(S.jugIM);
+  S.jugIM = new THREE.InstancedMesh(jg, new THREE.MeshStandardMaterial({ color: 0xffb347, roughness: 0.6, vertexColors: vc }), 40); S.jugIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.jugIM.userData.noCast = true; S.jugIM.frustumCulled = false; E.scene.add(S.jugIM);
   // the three answer holds: B3's jug, twice as big, one colour each with a soft glow
   const ag = geos[0].clone(); ag.scale(2, 2, 2);
-  S.jugs = [0, 1, 2].map((k) => { const m = new THREE.Mesh(ag, new THREE.MeshStandardMaterial({ color: [0xff8fc4, 0xffd84a, 0x6fe2ff][k], roughness: 0.5, emissive: [0xff6fb5, 0xffcd1c, 0x48d8ff][k], emissiveIntensity: 0.3 }));
+  S.jugs = [0, 1, 2].map((k) => { const m = new THREE.Mesh(ag, new THREE.MeshStandardMaterial({ color: [0xff8fc4, 0xffd84a, 0x6fe2ff][k], roughness: 0.5, vertexColors: vc, emissive: [0xff6fb5, 0xffcd1c, 0x48d8ff][k], emissiveIntensity: 0.3 }));
     m.visible = false; m.userData.noCast = true; m.userData.k = k; E.scene.add(m); return m; });
   S.frus = new THREE.Frustum(); S.sph = new THREE.Sphere(new THREE.Vector3(), 0.35); S.pm = new THREE.Matrix4();
 }
@@ -401,7 +463,7 @@ function buildHolds(E) {
 function tileLod(E) { const cp = E.camera.position; for (const g of S.tiles) { const u = g.userData, d = cp.distanceTo(u.c), k = Math.max(LOW ? 1 : 0, d < 8.5 ? 0 : d < 15 ? 1 : 2); if (k !== u.k) { u.lv[u.k].visible = false; u.lv[k].visible = true; u.k = k; } } }   // (Low: never the full tile)
 // a hold's turn: local x along -X, y up the wall, z out of it
 function holdQuat(h, q) { prof(h, _pf); _m.makeBasis(_v3.set(-1, 0, 0), _v4.set(0, _pf.ty, _pf.tz), _tmp.set(0, _pf.ny, _pf.nz)); return q.setFromRotationMatrix(_m); }
-const HCOL = [0xd9c6a3, 0xc9b28a, 0xb8a7d6, 0x9fe4ff, 0xf2f6ff];
+const HCOL = [0xffffff, 0xfff4e6, 0xf6efff, 0xe4f6ff, 0xffffff];   // (a light tint by section over B3's own hold colours)
 let _hc = null;
 function drawHolds(E) {
   const IMs = S.holdIMs, JM = S.jugIM, cnt = [0, 0, 0]; let nj = 0; const v = _v1, M = _m, q = _q, s = _v2, col = _hc || (_hc = new THREE.Color()), F = S.frus, cam = E.camera;
@@ -425,7 +487,8 @@ function drawHolds(E) {
 function buildFlakes(E) {
   const N = 700, P = new Float32Array(N * 3); for (let i = 0; i < N; i++) { P[i * 3] = (hh(i) - 0.5) * 24; P[i * 3 + 1] = (hh(i * 2.3) - 0.5) * 24; P[i * 3 + 2] = (hh(i * 5.1) - 0.5) * 16; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
-  const m = new THREE.PointsMaterial({ color: 0xffffff, size: 0.07, transparent: true, opacity: 0.85, depthWrite: false });
+  const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  const m = new THREE.PointsMaterial({ color: 0xffffff, size: 0.1, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.9, depthWrite: false });   // (round flakes, not squares)
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.userData.noCast = true; E.scene.add(pts); S.flakes = pts;
 }
 function tickFlakes(E, dt) {
@@ -475,7 +538,7 @@ function sndTick(E, rdt) {
 function askNow(E) {
   const C = S.me, i = S.qi, stop = stopRow(i), A = stop + 2;
   C.hidden = [stop, stop + 5];
-  const pos = [ANS_X, 0, -ANS_X].map((o) => { const u = C.u + latAt(C, A) + o; return wp(u, A * ROW, reliefAt(u, A * ROW), new THREE.Vector3()); });
+  const pos = [ANS_X, 0, -ANS_X].map((o) => { const u = C.u + latAt(C, A) + o; return wp(u, A * ROW, 0, new THREE.Vector3()); });
   S.jugs.forEach((m, k) => { m.position.copy(pos[k]); holdQuat(A * ROW, m.quaternion); m.visible = true; m.scale.setScalar(0.01); m.userData.on = true; });
   const q = { i, stop, A, pos, r: null, t0: E.T };
   S.q = q;
@@ -550,12 +613,11 @@ export default {
     const kit = loadKit().catch((e) => { console.warn('climb kit', e); });   // (without B3's kit the grey boxes stay: the game still plays)
     // with a friend (sports/mp.js): the friend climbs the route beside him (lane 2, Bruno's), the two computer climbers Rob and Holly the outer ones
     S.mp = !!(E.MP && E.MP.on); const RV = S.mp ? RIVALS.filter((r) => r.lane !== 2) : RIVALS;
-    const [me, fr, ...rv] = await Promise.all([makeClimber(E, FOX, ME, 'Foxino'), S.mp ? makeClimber(E, FOX, 2, (E.MP.fname || 'Friend').toUpperCase(), false) : null,
+    const [me, fr, ...rv] = await Promise.all([makeClimber(E, FOX, ME, 'Foxino'), S.mp ? makeClimber(E, FOX_FRIEND, 2, (E.MP.fname || 'Friend').toUpperCase(), false) : null,
       ...RV.map((r) => makeClimber(E, r.file, r.lane, r.name, false))]);   // (the others cast no shadow: the 100k budget)
     await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildFlakes(E); buildClouds(E);
     S.me = me; S.friend = fr; S.rivals = rv; rv.forEach((R, i) => { R.ai = { rate: RV[i].rate, bias: RV[i].bias, qi: 0 }; }); S.all = [me, ...(fr ? [fr] : []), ...rv];
     if (fr) {
-      fr.sc.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.setRGB(1, 0.72, 0.45); } });   // (an orange friend until B4's orange kit)
       E.onMp = (m) => { if (m && m.t === 'snow' && S.phase === 'climb') { S.me.slowT = 1; E.banner('SNOW!', `from ${fr.name}`, 1200); } };
       E.MP.onLost(() => { S.fLost = true; fr.root.visible = false; });
     }
@@ -586,6 +648,8 @@ export default {
     const P = S.pod || buildPodium(E), est = (R) => (R.fin ? R.finT : S.t + (TOPR - R.hr) / (R.ai ? R.ai.rate : 2.2) + 2.7 * (20 - (R.ai ? R.ai.qi : Math.floor(R.hr / 15))));
     const list = [{ C: S.me, t: S.finT, name: 'YOU' }, ...others().map((R) => ({ C: R, t: est(R), name: R.name.toUpperCase() }))].sort((a, b) => a.t - b.t);
     P.g.visible = true; S.phase = 'podium'; S.podT = 0; S.podList = list;
+    for (const IM of [...S.holdIMs, S.jugIM]) IM.count = 0; for (const m of S.jugs) m.visible = false;   // (the holds are below the edge now)
+    E.snapCam();   // (a cut to the podium: a flight there would see the whole top of the mountain at once)
     list.forEach((e, i) => { const C = e.C; C.pod = { i, at: P.spots[Math.min(i, 3)].clone() }; C.root.visible = true; C.gearOn = false; for (const o of C.gear) o.visible = false; C.st = 'pod'; });
     for (let j = 0; j < 4; j++) setTimeout(() => { if (S.phase === 'podium') E.spray.emit(P.spots[0].clone().add(new THREE.Vector3(0, 2.6, 0)), 30, 0, 2.5, 0, 2.2, 0.12); }, j * 260);
     snd.fanfare(); await E.wait(5.5);
@@ -605,7 +669,7 @@ export default {
   },
   update(E, dt, rdt) {
     if (!S.me) return;
-    if (S.phase === 'podium') { podTick(E, dt, rdt); tickFlakes(E, rdt); sndTick(E, rdt); this.flagTick(E); return; }
+    if (S.phase === 'podium') { podTick(E, dt, rdt); tickFlakes(E, rdt); sndTick(E, rdt); this.flagTick(E, rdt); return; }
     cloudTick(E, rdt);
     const C = S.me; S.wind = windAt(C.bodyH);
     if (S.phase === 'climb') {
@@ -647,7 +711,7 @@ export default {
     for (const ev of S.chips) { const X = ev.C; if (!X.root.visible) continue; const at = ev.i < 2 ? (ev.i === 0 ? X.axeL : X.axeR).localToWorld(_v1.set(0.21, 0, -0.02)) : _v1.copy(X.tgt[ev.i].p);
       prof(at.y, _pf); E.spray.emit(at, X === C ? 9 : 5, _pf.ny * 1.2, 0.6 + _pf.ny * 0.4, _pf.nz * 1.2, 0.7, 0.045); if (X === C) snd.chip(ev.i < 2); }
     S.chips.length = 0;
-    S.FA.update(rdt); drawHolds(E); tileLod(E); sndTick(E, rdt); tickFlakes(E, rdt); this.answerHolds(E, rdt); this.flagTick(E);
+    S.FA.update(rdt); drawHolds(E); tileLod(E); sndTick(E, rdt); tickFlakes(E, rdt); this.answerHolds(E, rdt); this.flagTick(E, rdt); ropeTick(E);
     E.focusAt = C.root.position;
     this.camera(E, rdt);
   },
@@ -656,17 +720,20 @@ export default {
       if (u.fade) { if ((u.fadeDelay -= rdt) > 0) continue; const s = m.scale.x - rdt * 3; if (s <= 0.02) { m.visible = false; u.fade = false; } else m.scale.setScalar(s); } }
     if (S.crumble) { const c = S.crumble; if (c.t === 0) for (let j = 0; j < 3; j++) E.spray.emit(c.at, 10, 0, -1.5, 0, 0.8, 0.09); c.t += rdt; if (c.t > 1) S.crumble = null; }
   },
-  flagTick(E) { const f = S.flag; if (!f) return; const P = f.geometry.attributes.position.array, B = S.flagBase, W = Math.max(0.3, S.wind);
+  flagTick(E, rdt = 1 / 60) { if (S.flagMix) { S.flagMix.timeScale = 0.55 + 1.5 * Math.max(0.2, S.wind); S.flagMix.update(rdt); return; } const f = S.flag; if (!f) return; const P = f.geometry.attributes.position.array, B = S.flagBase, W = Math.max(0.3, S.wind);
     for (let i = 0; i < P.length; i += 3) { const x = B[i] + 0.65; P[i + 2] = B[i + 2] + Math.sin(E.T * (4 + 6 * W) - x * 4) * 0.12 * x * W; } f.geometry.attributes.position.needsUpdate = true; },
   camera(E, rdt) {
     const C = S.me, k = cl(C.bodyH / TOP, 0, 1), W = S.wind, top = S.phase === 'summit';
     const sway = Math.sin(E.T * 1.1) * 0.25 * W + (S.gust && S.gust.ph === 'blow' ? Math.sin(E.T * 9) * 0.12 : 0);
-    const u = C.root.position.x * 0.85 + sway;
-    const pos = wp(u, (S.lookH ?? C.bodyH) - 0.4 + 0.8 * k, top ? 7.5 : 6.4 + 0.6 * W + (S.q ? 0.8 : 0), new THREE.Vector3()); pos.y += 1.6 * k;
+    // (with a friend near him on the wall: the camera moves over between the two and back, so the friend is always in the picture)
+    const F = S.friend, fOn = !!F && !S.fLost && F.root.visible && Math.abs(F.bodyH - C.bodyH) < 9; S.fMix = (S.fMix || 0) + ((fOn ? 1 : 0) - (S.fMix || 0)) * Math.min(1, rdt * 1.5);
+    const cx = lerp(C.root.position.x, F ? F.root.position.x : 0, 0.42 * S.fMix), back = S.fMix * (1.0 + 0.15 * Math.abs((F ? F.bodyH : 0) - C.bodyH));
+    const u = cx * 0.85 + sway;
+    const pos = wp(u, (S.lookH ?? C.bodyH) - 0.4 + 0.8 * k, (top ? 7.5 : 6.4 + 0.6 * W + (S.q ? 0.8 : 0)) + back, new THREE.Vector3()); pos.y += 1.6 * k;
     // (a question: the camera frames him and the three answer holds; else it looks a little above him, more down the drop the higher he is)
     const qh = S.q ? (S.q.A * ROW + C.bodyH) / 2 + 0.3 : C.bodyH + 1.5 - 1.6 * k;
     S.lookH = S.lookH == null ? qh : S.lookH + (qh - S.lookH) * Math.min(1, rdt * 2.5);
-    const look = wp(C.root.position.x, S.lookH, 0, new THREE.Vector3());
+    const look = wp(cx, S.lookH, 0, new THREE.Vector3());
     if (S.phase === 'menu' || S.phase === 'ready') { pos.set(C.root.position.x + 1.2, 2.2, -7.5); look.set(C.root.position.x, 1.8, 0); }
     E.cam(pos, look, 4, 58);
   },
