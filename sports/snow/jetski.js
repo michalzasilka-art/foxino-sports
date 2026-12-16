@@ -139,10 +139,17 @@ export default {
     S.ski.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     S.wake = makeWake(THREE, E.scene, 34, 0.7, 4.2, 0.85);
     // ---- three computer riders: Rob, Bruno and Holly (B4 brings their riders; for now a grey rider on a jet ski in their colour)
-    S.riders = [['ROB', 0x2f8fe0, -5.5], ['BRUNO', 0xe0442f, 5.5], ['HOLLY', 0x24b47a, -11]].map(([name, c, x], i) => { const g = new THREE.Group(), ski = mkSki(c); g.add(ski);
+    // (a party game: the friend is really on the water in Holly's place (their own phone's state, through sports/mp.js), with Rob and Bruno; the two
+    // players start side by side, the host on the left)
+    S.mp = !!(E.MP && E.MP.on); S.x0 = S.mp ? (E.MP.host ? -3 : 3) : 0;
+    const RD = S.mp ? [['ROB', 0x2f8fe0, -8], ['BRUNO', 0xe0442f, 8], [String(E.MP.fname || 'FRIEND').toUpperCase(), 0xff9a1f, -S.x0, true]] : [['ROB', 0x2f8fe0, -5.5], ['BRUNO', 0xe0442f, 5.5], ['HOLLY', 0x24b47a, -11]];
+    S.riders = RD.map(([name, c, x, friend], i) => { const g = new THREE.Group(), ski = mkSki(c); g.add(ski);
       const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }), body = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.5, 3, 8), m), head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 7), new THREE.MeshStandardMaterial({ color: 0xffd9b0, roughness: 0.7 }));
       body.position.set(0, 1.05, -0.3); body.rotation.x = 0.35; head.position.set(0, 1.55, -0.12); g.add(body, head); g.traverse((o) => { o.userData.noCast = true; }); E.scene.add(g);
-      return { name, g, x0: x, x, s: 0, v: 0, y: 0, vy: 0, air: false, skill: [0.98, 1.01, 0.96][i], wob: hh(i + 3) * 6, slowT: 0, wake: makeWake(THREE, E.scene, 22, 0.6, 3.2, 0.6) }; });
+      const mats = []; g.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; mats.push(o.material); } });   /* (its own materials: it fades when it is between the camera and him) */
+      const r = { mats, fade: 1, fadeSet: 1, name, g, x0: x, x, s: 0, v: 0, y: 0, vy: 0, air: false, skill: [0.98, 1.01, 0.96][i], wob: hh(i + 3) * 6, slowT: 0, wake: makeWake(THREE, E.scene, 22, 0.6, 3.2, 0.6) };
+      if (friend) { r.friend = true; r.tag = document.createElement('div'); r.tag.className = 'jsTag'; r.tag.textContent = name.slice(0, 12); document.body.appendChild(r.tag); }
+      return r; });
     prog(80, 'Waxing the waves…');
     // ---- the HUD extras: the turbo meter, rain on the lens
     if (!document.getElementById('jsCss')) { const st = document.createElement('style'); st.id = 'jsCss'; st.textContent = `
@@ -152,7 +159,8 @@ export default {
       #jsTurbo.full { box-shadow: 0 0 18px #9ff3ff; } #jsTurbo.hidden { opacity: 0; }
       #jsLens { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
       #jsLens i { position: absolute; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.7), rgba(200,235,255,.25) 45%, rgba(255,255,255,0) 70%); transition: opacity .9s ease-in; }
-      body.cine #jsTurbo { opacity: 0; }`; document.head.appendChild(st); }
+      body.cine #jsTurbo { opacity: 0; }
+      .jsTag { position: fixed; left: 0; top: 0; z-index: 1; transform: translate(-50%, -100%); padding: 4px 9px 5px; border-radius: 10px; background: rgba(255,140,30,.88); border: 2px solid #fff; color: #fff; font: 400 13px/1 'Lilita One', sans-serif; letter-spacing: .4px; text-shadow: 0 1px 0 #7a3a00; white-space: nowrap; pointer-events: none; display: none; }`; document.head.appendChild(st); }
     S.meterEl = document.createElement('div'); S.meterEl.id = 'jsTurbo'; S.meterEl.className = 'hidden'; S.meterEl.innerHTML = '<i></i><b>TURBO</b>'; document.body.appendChild(S.meterEl);
     S.lensEl = document.createElement('div'); S.lensEl.id = 'jsLens'; document.body.appendChild(S.lensEl);
     // ---- steering: drag left/right anywhere (the drag carries on from where the last one aimed), or the arrow keys / A D; swipe up (↑ W space) for a trick
@@ -209,11 +217,11 @@ export default {
     { const pts = []; let x = 0, y = 60; for (let i = 0; i < 9; i++) { pts.push(new THREE.Vector3(x, y, 0)); x += (hh(i * 7) - 0.5) * 8; y -= 7; } const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.5, 4); S.bolt = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xf6f4ff, toneMapped: false, fog: false })); S.bolt.visible = false; S.bolt.userData.noCast = true; E.scene.add(S.bolt); }
   },
   reset(E) {
-    Object.assign(S, { s: 0, x: 0, vx: 0, v: 0, vy: 0, air: false, airT: 0, pts: 0, right: 0, phase: 'menu', turboT: 0, splashT: 0, roll: 0, pitch: 0, yawOff: 0, place: 1, streak: 0, jumps: 0, tricks: 0, skims: 0, sec: -1, secLate: null, meter: 0, trick: null, trickReq: 0, slowT: 0, rockT: 0, ramp: null, boltT: 0, nextBolt: 6 });
+    Object.assign(S, { s: 0, x: S.x0 || 0, vx: 0, v: 0, vy: 0, air: false, airT: 0, pts: 0, right: 0, phase: 'menu', turboT: 0, splashT: 0, roll: 0, pitch: 0, yawOff: 0, place: 1, streak: 0, jumps: 0, tricks: 0, skims: 0, sec: -1, secLate: null, meter: 0, trick: null, trickReq: 0, slowT: 0, rockT: 0, ramp: null, boltT: 0, nextBolt: 6 });
     S.input.tx = null; S.y = null; if (S.FA) S.FA.reset(); if (S.wake) S.wake.reset();
     for (const g of S.gates) g.done = false;
     for (const o of S.items) { o.done = false; o.hit = false; if (o.t === 'barrel') { o.g.visible = true; o.foam.visible = false; o.foamT = 0; } }
-    S.riders.forEach((r, i) => { r.s = [3, 1.5, -1][i]; r.x = r.x0; r.v = 0; r.y = null; r.vy = 0; r.air = false; r.slowT = 0; r.wake && r.wake.reset(); });
+    S.riders.forEach((r, i) => { r.s = r.friend ? 0 : [3, 1.5, -1][i]; r.x = r.x0; r.n = 0; r.fin = false; if (r.tag) r.tag.style.display = 'none'; r.v = 0; r.y = null; r.vy = 0; r.air = false; r.slowT = 0; r.wake && r.wake.reset(); });
     if (S.meterEl) { S.meterEl.querySelector('i').style.height = '0%'; S.meterEl.className = 'hidden'; }
     E.snapCam && E.snapCam();
   },
@@ -238,9 +246,12 @@ export default {
       else if (!r.cancelled) { S.streak = 0; S.splashT = 1; E.pop('SPLASH!', at, 'bad'); for (let j = 0; j < 3; j++) E.spray.emit(at, 16, 0, 2, 0, 3, 0.2); E.sfx.thud && E.sfx.thud(); }
     }
     await E.until(() => S.s >= L);
-    S.phase = 'done'; const place = S.place; E.banner('FINISH!', `${PLACE[place]} place${place === 1 ? '!' : ''}`, 1800); E.sfx.cheer && E.sfx.cheer();
+    S.phase = 'done'; S.doneT = E.T; const place = S.place; E.banner('FINISH!', `${PLACE[place]} place${place === 1 ? '!' : ''}`, 1800); E.sfx.cheer && E.sfx.cheer();
     S.pts += [0, 300, 200, 100, 50][place];
     await E.wait(3);
+    // a party game: wait (a little) for the friend to finish too, so both see the results together; never if they left
+    const fr = S.riders.find((r) => r.friend);
+    if (fr && E.MP.alive && E.mpFriend && !E.mpFriend.fin) { E.banner(`WAITING FOR ${fr.name}…`, 'they are still riding', 2600); const t0 = E.T; await E.until(() => !E.MP.alive || (E.mpFriend && E.mpFriend.fin) || E.T - t0 > 20); }
     E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${PLACE[place]} place · ${S.tricks} trick${S.tricks === 1 ? '' : 's'} · ${S.jumps} jump${S.jumps === 1 ? '' : 's'}` });
   },
   gateAt(x) { let b = -1; GX.forEach((gx, k) => { if (Math.abs(x - gx) < GCLR + 0.4) b = k; }); return b; },
@@ -255,7 +266,7 @@ export default {
     if (race && S.secLate != null && !FA.open && E.T - FA.closedAt > 0.4) { E.banner(SECTIONS[S.secLate].name, SECTIONS[S.secLate].hint, 1100); S.secLate = null; }
     if (race || S.phase === 'done') {
       S.turboT = Math.max(0, S.turboT - dt); S.splashT = Math.max(0, S.splashT - dt); S.slowT = Math.max(0, S.slowT - dt); S.rockT = Math.max(0, S.rockT - dt);
-      const cruise = S.phase === 'done' ? 9 : S.turboT > 0 ? V_TURBO : V_CRUISE - (S.slowT > 0 ? 4 : 0);
+      const cruise = S.phase === 'done' ? (E.T - (S.doneT || 0) > 4 ? 3 : 9) : S.turboT > 0 ? V_TURBO : V_CRUISE - (S.slowT > 0 ? 4 : 0);
       S.v += (cruise - S.v) * (1 - Math.exp(-(S.turboT > 0 ? 2.5 : 0.9) * dt));
       const G = S.gates.find((g) => !g.done && g.s - S.s > -2);
       if (FA.open && G && G.s > S.s) { const cap = Math.max(V_CRUISE * 0.8, (G.s - S.s) / Math.max(0.3, 4.4 - FA.openFor())); if (S.v > cap) S.v = cap + (S.v - cap) * Math.exp(-8 * dt); }   // (boosts, or a question that came up late after a wrong answer, never cut its 4 s: he eases off a little)
@@ -270,10 +281,13 @@ export default {
       const w = 4.2, sub = Math.max(1, Math.ceil(dt / 0.012)), h = dt / sub;
       for (let j = 0; j < sub; j++) { S.vx += (w * w * (tx - S.x) - 2 * w * S.vx) * h; S.vx = cl(S.vx, -16, 16); S.x += S.vx * h; }
       if (Math.abs(S.x) > wall + 0.3) { S.x = Math.sign(S.x) * (wall + 0.3); S.vx *= -0.3; }   // (the cave walls: a soft bounce)
-    } else { S.s = 0; S.x = 0; }
+    } else { S.s = 0; S.x = S.x0 || 0; }
     this.place(E, rdt, t);
     this.course(E, dt, rdt, t);
     this.rivals(E, dt, rdt, t);
+    // the friend's phone gets ours 10 times a second (sports/mp.js); the lobby gets the progress and the points
+    if (S.mp && S.phase !== 'menu') E.mpSend({ ph: S.phase, s: Math.round(S.s * 100) / 100, x: Math.round(S.x * 100) / 100, v: Math.round(S.v * 10) / 10, tx: Math.round((S.trx || 0) * 100) / 100, ty: Math.round((S.try || 0) * 100) / 100, tu: S.turboT > 0 ? 1 : 0, n: S.tricks, tr: S.lastTrick || '', pts: S.pts, fin: S.phase === 'done' ? 1 : 0 });
+    if (race) E.send({ p: Math.min(1, S.s / L), v: String(S.pts) });
     this.cull();
     if (race) { E.hud(PLACE[S.place], `${S.pts} pts · JETSKI`); E.progress(S.s / L); }
     else if (S.phase !== 'done') E.hud('', 'JETSKI');
@@ -330,7 +344,7 @@ export default {
     S.yawOff += (cl(-S.vx * 0.02, -0.3, 0.3) - S.yawOff) * (1 - Math.exp(-6 * rdt));
     let ry = 0, rx = 0;
     if (S.trick) { const T = S.trick; T.T += rdt; const u = cl(T.T / T.dur, 0, 1), e = u * u * (3 - 2 * u); if (T.id === 'spin') ry = e * Math.PI * 2; if (T.id === 'flip') rx = -e * Math.PI * 2; T.u = u; }
-    S.ski.rotation.order = 'YXZ'; S.ski.rotation.set(S.pitch + rx, fr.yaw - S.yawOff + ry, S.roll);
+    S.ski.rotation.order = 'YXZ'; S.ski.rotation.set(S.pitch + rx, fr.yaw - S.yawOff + ry, S.roll); S.trx = rx; S.try = ry;
     if (S.bars) S.bars.rotation.y = cl(-S.vx * 0.04, -0.45, 0.45);
     // the wake and spray start at the craft (the wake rides the same waves and fades as it spreads); a water jet in a turbo
     const hAt = (x, z) => waveH(x, z, t, A), race = S.phase === 'race' || S.phase === 'done';
@@ -344,7 +358,7 @@ export default {
     S.jumps++; const p = S.ski.position; for (let j = 0; j < 2; j++) E.spray.emit(p, 18, 0, 2.4, 0, 3.6, 0.2); E.shake(0.15 + Math.min(0.25, airT * 0.15));
     if (airT > 0.75) this.lens(4 + Math.floor(airT * 4));
     const T = S.trick; S.trick = null; if (!T) return;
-    if (T.u >= 0.96) { S.tricks++; const add = 60; S.pts += add; this.fill(E, 0.34); E.pop(T.name, p, 'perfect', `+${add}`); E.sfx.star && E.sfx.star(2); }
+    if (T.u >= 0.96) { S.tricks++; S.lastTrick = T.name; const add = 60; S.pts += add; this.fill(E, 0.34); E.pop(T.name, p, 'perfect', `+${add}`); E.sfx.star && E.sfx.star(2); }
     else { S.splashT = 0.6; E.pop('WOBBLE!', p, 'bad'); }
   },
   // the turbo meter: tricks and skims fill it; full = a turbo by itself
@@ -388,11 +402,16 @@ export default {
     const P = S.path, fr = {}, race = S.phase === 'race' || S.phase === 'done';
     let ahead = 0;
     for (const r of S.riders) {
+      // the friend: where their own phone says they are (smoothed, a little ahead by their speed since the last word); hidden if they left
+      let F = null;
+      if (r.friend) { F = E.mpFriend; if (!(S.mp && E.MP.alive && F && F.s != null && F.ph !== 'menu')) { r.g.visible = false; r.tag.style.display = 'none'; r.wake.update(t, r.g.position.x, r.g.position.z, 1, 0, 0, (x, z) => waveH(x, z, t, S.amp)); continue; }
+        r.g.visible = true; const tgt = F.s + (F.fin ? 0 : Math.min(0.4, (performance.now() - F.at) / 1000) * (F.v || 0));
+        r.s = Math.abs(tgt - r.s) > 30 ? tgt : r.s + (tgt - r.s) * (1 - Math.exp(-6 * rdt)); r.v = F.v || 0; r.fin = !!F.fin; }
       r.slowT = Math.max(0, r.slowT - dt);
-      if (race) { const gapM = r.s - S.s, want = (V_CRUISE + 1.0) * r.skill + cl(-gapM * 0.06, -3, 3) + Math.sin(t * 0.3 + r.wob) * 1.2 - (r.slowT > 0 ? 5 : 0); r.v += (want - r.v) * (1 - Math.exp(-0.8 * dt)); if (r.s < L + 60) r.s += r.v * dt; }
+      if (race && !F) { const gapM = r.s - S.s, want = (V_CRUISE + 1.0) * r.skill + cl(-gapM * 0.06, -3, 3) + Math.sin(t * 0.3 + r.wob) * 1.2 - (r.slowT > 0 ? 5 : 0); r.v += (want - r.v) * (1 - Math.exp(-0.8 * dt)); if (r.s < L + 60) r.s += r.v * dt; }
       const G = S.gates.find((g) => g.s > r.s - 1), nx = S.items.find((o) => o.s > r.s + 3 && o.s < r.s + 50 && (o.t === 'ramp' || o.t === 'fast')), wall = SECTIONS[secOf(r.s)].wall - 1;
       const want = G && G.s - r.s < 50 ? GX[Math.floor(hh(G.i * 7 + r.wob) * 3)] : nx && hh(r.wob + nx.s) < 0.6 ? nx.x : r.x0 * (wall / LANE) + 3 * Math.sin(r.s * 0.03 + r.wob);
-      r.x += (cl(want, -wall, wall) - r.x) * (1 - Math.exp(-1.6 * dt));
+      r.x += ((F ? F.x : cl(want, -wall, wall)) - r.x) * (1 - Math.exp(-(F ? 8 : 1.6) * dt));
       // barrels: a rival bursts what it skims; foam slows it
       for (const o of S.items) { if (o.t !== 'barrel' || Math.abs(r.s - o.s) > 1.5 || Math.abs(r.x - o.x) > 2.6) continue; if (!o.done && race) { o.done = true; o.hit = true; this.burst(E, o, r.g.position); } else if (o.foamT > 0 && o.burstBy === 'me' && !r['foam' + o.s]) { r['foam' + o.s] = true; r.slowT = 1; } }
       P.frame(r.s, fr); const wx = fr.x + fr.rx * r.x, wz = fr.z + fr.rz * r.x; let hs = waveH(wx, wz, t, S.amp), pitch = -Math.atan2(waveH(wx + fr.fx, wz + fr.fz, t, S.amp) - waveH(wx - fr.fx, wz - fr.fz, t, S.amp), 2);
@@ -401,11 +420,22 @@ export default {
       if (r.y == null) r.y = hs; r.vy -= GRAV * rdt; let y = r.y + r.vy * rdt;
       if (r.onRamp && !rp && !r.air) { r.vy = 4.5 + r.v * 0.2; y = r.y + r.vy * rdt; r.air = true; r.onRamp = false; }
       if (y <= hs) { y = hs; r.vy = 0; r.air = false; } r.y = y; if (!rp) r.onRamp = false;
-      r.g.position.set(wx, y - 0.04, wz); r.g.rotation.order = 'YXZ'; r.g.rotation.set(r.air ? -0.1 : pitch, fr.yaw, Math.sin(t * 1.3 + r.wob) * 0.12);
+      r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.g.visible = dc > 5.5;   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
+      if (F) { const k = 1 - Math.exp(-15 * rdt); for (const [a, b] of [['tx', F.tx || 0], ['ty', F.ty || 0]]) { const c = r[a] || 0; r[a] = Math.abs(b - c) > 3 ? b : c + (b - c) * k; } if (r.air) { tx = r.tx; ty = r.ty; } }   /* (their tricks, only while it is in the air here) */
+      r.g.rotation.set((r.air ? -0.1 : pitch) + tx, fr.yaw + ty, Math.sin(t * 1.3 + r.wob) * 0.12);
       r.wake.update(t, wx - fr.fx * 1.4, wz - fr.fz * 1.4, fr.rx, fr.rz, race && !r.air ? 1 : 0, (x, z) => waveH(x, z, t, S.amp));
       if (race && rdt > 0.002 && !r.air && Math.random() < 0.35) E.spray.emit(_v.set(wx - fr.fx * 1.5, y + 0.1, wz - fr.fz * 1.5), 1, 0, 0.7, 0, 1.2, 0.12);
+      if (F && F.tu && race && rdt > 0.002 && !r.air) E.spray.emit(_v.set(wx - fr.fx * 1.5, y + 0.1, wz - fr.fz * 1.5), 2, -fr.fx * 3, 2.4, -fr.fz * 3, 2.4, 0.13);   // (their turbo jet)
       // its wake rocks him (a nudge and a wobble, never while a question is up)
+      // side by side: nobody rides through anybody. A computer rider makes room; the friend and he each nudge themselves away on their own phone (never during a question)
+      const dxs = r.x - S.x, dss = r.s - S.s;
+      if (S.phase === 'race' && Math.abs(dss) < 2.8 && Math.abs(dxs) < 1.7 && !S.air && !r.air) { if (!F) r.x += Math.sign(dxs || 1) * (1.7 - Math.abs(dxs)) * Math.min(1, 8 * dt); else if (!S.FA.open && S.rockT <= 0) { S.rockT = 0.6; S.vx -= Math.sign(dxs || 1) * 5; E.shake(0.1); } }
+      const blk = S.phase !== 'menu' && dss < -0.5 && dss > -8.5 && Math.abs(dxs) < 2.6; r.fade += ((blk ? 0.28 : 1) - r.fade) * (1 - Math.exp(-8 * rdt));   // (right behind him, in the camera's line: see-through)
+      if (Math.abs(r.fade - r.fadeSet) > 0.01) { r.fadeSet = r.fade; for (const m of r.mats) { m.opacity = r.fade; m.depthWrite = r.fade > 0.97; } }
       const ds = r.s - S.s; if (S.phase === 'race' && ds > 2.5 && ds < 14 && Math.abs(r.x - S.x) < 2.6 && !S.air && !S.FA.open && S.rockT <= 0) { S.rockT = 0.7; S.vx += Math.sign(S.x - r.x || 1) * 3; E.shake(0.08); }
+      if (F) { const sp = _v.copy(r.g.position); sp.y += 2.2; sp.project(E.camera); const vis = sp.z < 1 && Math.abs(sp.x) < 1.05 && Math.abs(sp.y) < 1.05 && !S.FA.open && dc > 8 && dc < 90;   /* (their name over them; never over a question) */
+        r.tag.style.display = vis ? 'block' : 'none'; if (vis) r.tag.style.transform = `translate(${((sp.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px, ${((-sp.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
+        if ((F.n || 0) > r.n) { r.n = F.n; if (vis && F.tr) E.pop(`${r.name}: ${F.tr}`, r.g.position.clone().setY(r.g.position.y + 1.8), 'good'); } }
       if (r.s > S.s) ahead++;
     }
     if (S.phase === 'race') S.place = ahead + 1;
