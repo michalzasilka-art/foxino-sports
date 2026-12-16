@@ -22,27 +22,33 @@
 // Models: Blender lanes A–D (canyon-obstacles-rock-lp, canyon-obstacles-mine-lp, canyon-hazards-lp, canyon-pickups-lp); simple stand-ins if one is missing.
 
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-const JET_GLB = 'models/canyon-jet-white.glb?v=1';   // (2026-12-16, Michal: "make it white and make it futuristic": lane A's white sci-fi jet, same parts and Seat as the F-16 one, models/canyon-jet.glb, which stays as the fallback below)
+const JET_GLB = 'models/canyon-jet-white-v2.glb?v=1';   // (2026-12-16, Michal: "make the jet lid smaller": lane A's v2, canopy 75% as wide and long and lower, Seat 0.10 m lower; Foxino scaled to fit, below)
+const JET_V1 = 'models/canyon-jet-white.glb?v=1';   // (2026-12-16, Michal: "make it white and make it futuristic": lane A's white sci-fi jet, same parts and Seat as the F-16 one, models/canyon-jet.glb, which stays as the fallback below)
 const JET_OLD = 'models/canyon-jet.glb?v=1';   // (2026-12-15, Michal: "make the plane like F16 animated jet": Blender lane A's jet, models/canyon-jet.glb, once it is in)
 const PLANE_GLB = 'models/canyon-plane.glb?v=1';   // (lane A's propeller plane, 8.7k triangles: used until the jet is in; the toy plane below only if both fail)
-const GAP = 260, G0 = 300, GATES = Array.from({ length: 10 }, (_, i) => G0 + i * GAP), L = GATES[9] + 150, ARCH_W = 6, ARCH_H = 6, ARCH_Y = 8, ARCH_X = 7.4, LS = 6, NCF = 4;   // (LS: the low-poly walls' step along the canyon, metres; NCF: floor columns)
-const BRIDGES = [GATES[2] - 75, GATES[6] - 75], EAGLES = [GATES[0] - 80, GATES[4] - 80, GATES[8] - 80], BALLOONS = [[200, -1], [GATES[2] + 120, 1], [GATES[5] + 100, -1], [GATES[8] + 60, 1]];
+const GAP = 190, G0 = 250, ASK = 112, GATES = Array.from({ length: 15 }, (_, i) => G0 + i * GAP), L = GATES[GATES.length - 1] + 150, ARCH_W = 6, ARCH_H = 6, ARCH_Y = 8, ARCH_X = 7.4, LS = 6, NCF = 4;   // (LS: the low-poly walls' step along the canyon, metres; NCF: floor columns)
+const BRIDGES = [GATES[3] - 70, GATES[8] - 70, GATES[12] - 70], EAGLES = [GATES[0] - 80, GATES[4] - 80, GATES[8] - 80, GATES[12] - 80], BALLOONS = [[200, -1], [GATES[3] + 100, 1], [GATES[7] + 90, -1], [GATES[11] + 60, 1]];   // (2026-12-16, Michal: "make questions more frequent": 15 arches 190 m apart, was 10 at 260 m)
 const JHX = 1.3, JHY = 0.55;   // (the jet's hit half-width and half-height: a little smaller than it looks, kids' rules)
-// the ten sections: zone = where the obstacles stand (from 46 m after the last question wall to 125 m before the next one: the run-up stays clear)
-// items: d = metres into the zone, u = sideways as a share of the floor's half-width (+ = right), pass = the side the rings go
+// the fifteen sections: zone = where the obstacles stand (from 46 m after the last question wall to 115 m before the next one: the question's run-up stays clear)
+// items: d = metres into the zone, u = sideways as a share of the floor's half-width (+ = right), pass = the side the coins go
 const SECTIONS = [
-  { name: 'FOLLOW THE RINGS', hint: 'They show the safe way', items: [{ t: 'spire', d: 55, u: 0.45, pass: -1 }, { t: 'spire', d: 105, u: -0.4, pass: 1 }] },
-  { name: 'ROCK SPIRES!', hint: 'Fly round them', items: [{ t: 'spire', d: 12, u: -0.35, pass: 1 }, { t: 'spire', d: 42, u: 0.35, pass: -1 }, { t: 'spire', d: 72, u: -0.35, pass: 1, v: 'B' }, { t: 'boost', d: 58, u: 0.02, y: 8.5 }] },
-  { name: 'OVER OR UNDER?', hint: 'The rock bridge', items: [{ t: 'bridge', d: 35, yb: 10, pass: -1 }, { t: 'boost', d: 35, u: 0, y: 17 }, { t: 'spire', d: 85, u: 0.3, pass: -1 }] },
-  { name: 'THE SLOT', hint: 'Zig-zag past the rock fins', items: [{ t: 'fin', d: 12, side: -1 }, { t: 'fin', d: 40, side: 1 }, { t: 'fin', d: 68, side: -1 }, { t: 'boost', d: 54, u: 0, y: 9 }] },
-  { name: 'THE MINE BRIDGE', hint: 'Pick a gap, or go over', items: [{ t: 'shield', d: 4, u: 0, y: 8 }, { t: 'trestle', d: 32, gap: 0 }, { t: 'boost', d: 32, u: 0, y: 18.5 }, { t: 'hoodoo', d: 80, u: -0.66, pass: 1 }, { t: 'hoodoo', d: 80, u: 0.66, pass: -1, pair: true }] },
-  { name: 'FALLING ROCKS!', hint: 'Watch the shadows', items: [{ t: 'boulder', d: 22, u: -0.4 }, { t: 'spire', d: 48, u: 0.1, pass: -1 }, { t: 'boulder', d: 72, u: 0.45 }, { t: 'boost', d: 90, u: -0.15, y: 8 }] },
-  { name: 'DUST DEVILS', hint: 'Slip past the swirls', items: [{ t: 'devil', d: 25, u: -0.45, amp: 0.22 }, { t: 'boost', d: 52, u: 0, y: 9 }, { t: 'devil', d: 80, u: 0.42, amp: 0.22 }] },
-  { name: 'GEYSERS', hint: 'Fly beside them', items: [{ t: 'shield', d: 2, u: 0, y: 8 }, { t: 'geyser', d: 16, u: -0.35, ph: 0 }, { t: 'geyser', d: 36, u: 0.35, ph: 0.9 }, { t: 'geyser', d: 56, u: -0.35, ph: 1.8 }, { t: 'bridge', d: 92, yb: 11, pass: -1 }, { t: 'boost', d: 92, u: 0.05, y: 17.5 }] },
-  { name: 'MIX IT UP', hint: 'Everything at once', items: [{ t: 'spire', d: 8, u: 0.35, pass: -1 }, { t: 'boost', d: 22, u: 0, y: 8.5 }, { t: 'spire', d: 34, u: -0.35, pass: 1 }, { t: 'fin', d: 60, side: 1 }, { t: 'boulder', d: 88, u: 0.38 }] },
-  { name: 'GRAND FINALE', hint: 'You can do it!', items: [{ t: 'trestle', d: 22, gap: 1 }, { t: 'devil', d: 50, u: 0.45, amp: 0.2 }, { t: 'boost', d: 50, u: -0.3, y: 9 }, { t: 'geyser', d: 66, u: -0.4, ph: 0.4 }, { t: 'geyser', d: 84, u: 0.3, ph: 1.6 }, { t: 'fin', d: 100, side: -1 }] },
+  { name: 'GRAB THE COINS', hint: 'They show the safe way', items: [{ t: 'spire', d: 45, u: 0.45, pass: -1 }, { t: 'spire', d: 78, u: -0.4, pass: 1 }] },
+  { name: 'ROCK SPIRES!', hint: 'Fly round them', items: [{ t: 'spire', d: 4, u: -0.35, pass: 1 }, { t: 'spire', d: 27, u: 0.35, pass: -1, v: 'B' }] },
+  { name: 'OVER OR UNDER?', hint: 'The rock bridge', items: [{ t: 'bridge', d: 14, yb: 10, pass: -1 }, { t: 'boost', d: 14, u: 0, y: 17 }] },
+  { name: 'THE SLOT', hint: 'Zig-zag past the rock fins', items: [{ t: 'fin', d: 4, side: -1 }, { t: 'fin', d: 27, side: 1 }] },
+  { name: 'THE MINE BRIDGE', hint: 'Pick a gap, or go over', items: [{ t: 'shield', d: -2, u: 0, y: 8 }, { t: 'trestle', d: 18, gap: 0 }, { t: 'boost', d: 18, u: 0, y: 18.5 }] },
+  { name: 'FALLING ROCKS!', hint: 'Watch the shadows', items: [{ t: 'boulder', d: 6, u: -0.4 }, { t: 'boulder', d: 28, u: 0.45 }] },
+  { name: 'DUST DEVILS', hint: 'Slip past the swirls', items: [{ t: 'devil', d: 4, u: -0.45, amp: 0.22 }, { t: 'devil', d: 27, u: 0.42, amp: 0.22 }] },
+  { name: 'GEYSERS', hint: 'Fly beside them', items: [{ t: 'geyser', d: 0, u: -0.35, ph: 0 }, { t: 'geyser', d: 14, u: 0.35, ph: 0.9 }, { t: 'geyser', d: 28, u: -0.35, ph: 1.8 }] },
+  { name: 'HOODOO GATE', hint: 'Through the middle!', items: [{ t: 'hoodoo', d: 12, u: -0.66, pass: 1 }, { t: 'hoodoo', d: 12, u: 0.66, pass: -1, pair: true }, { t: 'boost', d: 26, u: 0, y: 9 }] },
+  { name: 'BRIDGE AND SPIRE', hint: 'Under, then round', items: [{ t: 'bridge', d: 4, yb: 11, pass: -1 }, { t: 'boost', d: 4, u: 0.05, y: 17.5 }, { t: 'spire', d: 28, u: 0.3, pass: -1 }] },
+  { name: 'MIX IT UP', hint: 'Rocks and fins', items: [{ t: 'spire', d: 4, u: 0.35, pass: -1 }, { t: 'fin', d: 27, side: 1 }] },
+  { name: 'ROCKS AND SWIRLS', hint: 'Keep your eyes open', items: [{ t: 'shield', d: -2, u: 0, y: 8 }, { t: 'boulder', d: 6, u: 0.38 }, { t: 'devil', d: 28, u: -0.45, amp: 0.2 }] },
+  { name: 'MINE TRACK', hint: 'Find the gap', items: [{ t: 'trestle', d: 14, gap: 2 }, { t: 'boost', d: 14, u: 0, y: 18.5 }] },
+  { name: 'GEYSER SLALOM', hint: 'Steam and stone', items: [{ t: 'geyser', d: 2, u: 0.4, ph: 0.4 }, { t: 'fin', d: 27, side: -1 }] },
+  { name: 'GRAND FINALE', hint: 'You can do it!', items: [{ t: 'trestle', d: 12, gap: 1 }, { t: 'devil', d: 29, u: 0.45, amp: 0.2 }] },
 ];
-const FLAGS = [0xffffff, 0xff6b4a, 0x36b5e0, 0xffc928, 0x8f5bff, 0xff4d8d, 0x2fd39a, 0x36b5e0, 0xff8a2a, 0xffd34a];
+const FLAGS = [0xffffff, 0xff6b4a, 0x36b5e0, 0xffc928, 0x8f5bff, 0xff4d8d, 0x2fd39a, 0x36b5e0, 0xff8a2a, 0xffd34a, 0x6be0ff, 0xff6b4a, 0xb98cff, 0x2fd39a, 0xffd34a];
 const S = { s: 0, ox: 0, oy: 9, vx: 0, vy: 0, v: 0, pts: 0, rings: 0, right: 0, phase: 'menu', asking: -1, auto: null, boostT: 0, bumpT: 0, wob: 0,
   plane: null, prop: null, a: null, chunks: [], ringObjs: [], gates: [], input: { x: 0, y: 0, on: false, px: 0, py: 0, kx: 0, ky: 0 }, roll: 0, pitch: 0, yawOff: 0, shotT: 0, path: null };
 export const _S = S;
@@ -74,7 +80,7 @@ function makeCourse(P) {
   const fr = {}, obst = [], picks = [], vias = [{ s: -60, x: 0, y: 9 }, { s: 20, x: 0, y: 9 }], pens = [], zones = [];
   const via = (s, x, y, h) => { vias.push({ s: s - h, x, y }, { s: s + h, x, y }); };
   SECTIONS.forEach((sec, k) => {
-    const z0 = k === 0 ? 40 : GATES[k - 1] + 46, z1 = GATES[k] - 125, sc = k === 0 ? 1 : 0.85;   /* (46 m: the camera is clear of the last wall's arch ~1.7 s before the first obstacle) */ zones.push({ k, z0, z1 }); if (k > 0) pens.push({ s: z0 - 10, k });
+    const z0 = k === 0 ? 40 : GATES[k - 1] + 46, z1 = GATES[k] - 115, sc = 1;   /* (46 m: the camera is clear of the last wall's arch ~1.7 s before the first obstacle) */ zones.push({ k, z0, z1 }); if (k > 0) pens.push({ s: z0 - 10, k });
     for (const it of sec.items) {
       const s = z0 + it.d * sc; P.frame(s, fr); const e = fr.w - 2.8, x = (it.u || 0) * e, o = { ...it, s, x, k, e, w: fr.w, minD: 99 };
       if (it.t === 'boost' || it.t === 'shield') { picks.push(o); continue; }
@@ -98,26 +104,39 @@ function makeCourse(P) {
 const PROF = [[0, -1], [0.6, 0], [1.2, 5], [3.4, 6.2], [4.2, 14], [7.2, 15.4], [8.2, 25], [10.8, 26.2], [11.6, 1], [32, 1.04]];   // (the last two: the top, as a share of the canyon's height)
 const BAND = [0xd99a62, 0xc7643f, 0xe9a26a, 0xd0704a, 0xf2bf86, 0xb9553b, 0xe5935d, 0xc25d3e, 0xf0c690];
 // the canyon floor (2026-12-15, Michal: "make the ground ground not water"): dry sandy dirt, a gentle dip with soft humps; t = -1..1 across
-const floorV = (s, j) => (j <= 0 || j >= NCF ? -0.7 : -0.7 + 0.5 * vn(s * 0.045 + j * 1.3 + 3));
+const FLAT = new Set();   // (floor grid points kept flat under the oasis ponds: "s:j")
+const floorV = (s, j) => (j <= 0 || j >= NCF || FLAT.has(s + ':' + j) ? -0.7 : -0.7 + 0.5 * vn(s * 0.045 + j * 1.3 + 3));
 const floorH = (s, t) => { const u = (t + 1) / 2 * NCF, j0 = Math.max(0, Math.min(NCF - 1, Math.floor(u))), fj = u - j0, s0 = Math.floor(s / LS) * LS, fs = (s - s0) / LS;
   const a = floorV(s0, j0) + (floorV(s0, j0 + 1) - floorV(s0, j0)) * fj, b = floorV(s0 + LS, j0) + (floorV(s0 + LS, j0 + 1) - floorV(s0 + LS, j0)) * fj; return a + (b - a) * fs; };
+// (2026-12-16, Michal: "add some bushes or water to the canyon"): oasis ponds on the floor, one side then the other, clear of the arches and the obstacles; the floor under each is flat
+function makePonds(P, C) {
+  const out = [], fr = {}; let i = 0;
+  for (let s = 95; s < L - 40; s += 100 + 40 * hh(s * 0.37)) {
+    const big = hh(s * 1.9) < 0.45, hl = big ? 4.8 : 3.4, hw = big ? 2.7 : 2.0;
+    if (GATES.some((g) => Math.abs(s - g) < hl + 14) || C.obst.some((o) => Math.abs(o.s - s) < hl + 12)) continue;
+    P.frame(s, fr); const e = fr.w - 2.8, side = i++ % 2 ? 1 : -1, lat = side * Math.min(0.5 * e, e - hw - 0.8); out.push({ s, lat, big, side, hl, hw });
+    for (let gs = Math.floor((s - hl) / LS) * LS; gs <= Math.ceil((s + hl) / LS) * LS; gs += LS) { P.frame(gs, fr); const e2 = fr.w - 2.8, tl = (lat - hw - 0.5) / e2, th = (lat + hw + 0.5) / e2, step = 2 / NCF;   // (every grid point of a cell the pond touches)
+      for (let j = 0; j <= NCF; j++) { const tj = j / NCF * 2 - 1; if (tj > tl - step && tj < th + step) FLAT.add(gs + ':' + j); } }
+  }
+  return out;
+}
 function wallY(p, k, side) {   // height of profile point k (metres above the river)
   const [, hgt] = PROF[k]; return hgt <= 1.05 && k >= PROF.length - 2 ? p.h * hgt : hgt;
 }
 
 export default {
-  id: 'canyon', blurb: 'Fly through the canyon! Drag to steer, dodge the rocks, bridges and dust devils, follow the rings, and fly through the bubble with the right word.',
+  id: 'canyon', blurb: 'Fly through the canyon! Drag to steer, dodge the rocks, bridges and dust devils, grab the coins, and fly through the bubble with the right word.',
   look2: true, mood: 'canyon', moodSeed: 3.3,
   light: { sunDir: [-0.45, 0.75, 0.5], fog: [70, 360], env: 0.5, flakes: 0 },
   bestShown: (s) => `${s} points`, bestKey: 'canyon1',
   async build(E, prog) {
-    const { THREE } = E; S.path = makePath(); const P = S.path, fr = {}, fr2 = {}; S.course = makeCourse(P);
+    const { THREE } = E; S.path = makePath(); const P = S.path, fr = {}, fr2 = {}; S.course = makeCourse(P); FLAT.clear(); S.ponds = makePonds(P, S.course);
     // ---- (2026-12-15, Michal: "make everything look really, really good"): Blender lane C's tiling textures and mesas, lane D's props kit
     // the low-poly models (Blender lanes, models/<name>-lp.glb); the props and mesas fall back to the smooth ones, the arch wall and gates (sized for the old, wider canyon) to the ones made here
     const lp = (n, only) => E.loadGLB(`models/${n}-lp.glb?v=1`).catch(() => (only ? null : E.loadGLB(`models/${n}.glb?v=1`).catch((e) => { console.warn(n, e); return null; })));
     const TL = new THREE.TextureLoader(), tex = (n, srgb) => new Promise((res) => TL.load('models/canyon-tex/T_Canyon_' + n, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }, undefined, () => res(null)));
-    const [cliff, cliffN, cliffR, ledge, ledgeN, sand, sandN, waterN, foam, kitG, mesaG, archG, startG, finG] = await Promise.all([null, null, null, null, null, null, null, null, null,   /* (2026-12-15, Michal: "remodel the surroundings to be low poly": flat colours, no textures) */
-      lp('canyon-kit'), lp('canyon-mesas'),
+    const [cliff, cliffN, cliffR, ledge, ledgeN, sand, sandN, waterN, foam, kitG, mesaG, oasisG, archG, startG, finG] = await Promise.all([null, null, null, null, null, null, null, null, null,   /* (2026-12-15, Michal: "remodel the surroundings to be low poly": flat colours, no textures) */
+      lp('canyon-kit'), lp('canyon-mesas'), lp('canyon-oasis', true),
       lp('canyon-archwall', true), lp('canyon-startgate', true), lp('canyon-finishgate', true)]);
     S.tex = { cliff, cliffN, cliffR, ledge, ledgeN, sand, sandN, waterN, foam }; prog(20, 'Carving the canyon…');
     // ---- the canyon: per 60 m three meshes (cliff faces, ledges + foot, sandy banks) and the river. Indexed strips: smooth along the canyon,
@@ -160,6 +179,7 @@ export default {
       const w = ms[2];   /* (no river: the floor is part of the sand mesh) */
       S.chunks.push({ s0: c0, s1: c0 + CH, ms, w });
     }
+    if (oasisG) { S.oasisK = oasisG.scene; S.oasisK.updateMatrixWorld(true); }
     if (kitG) { S.kitAnims = kitG.animations || []; this.dress(E, kitG.scene, wig, hig); }
     if (mesaG) this.mesas(E, mesaG.scene);
     prog(40, 'Building the rock arches…');
@@ -185,11 +205,12 @@ export default {
     prog(55, 'Hanging the rings…');
     // ---- the rings: arcs of gold rings between the gates (they show the good line)
     const ringG = new THREE.TorusGeometry(1.5, 0.22, 6, 20), ringM = new THREE.MeshStandardMaterial({ color: 0xffc928, emissive: 0xff9a00, emissiveIntensity: 0.55, metalness: 0.6, roughness: 0.3 });
-    // (2026-12-16) the rings thread the course's safe line (S.course.line), every 10 m, never on a pickup's spot
-    const CO = S.course, starts = [40, ...GATES.map((g) => g + 25)];
-    starts.forEach((s0, k) => { const end = (GATES[k] ?? L - 40) - 55, n = Math.floor((end - s0) / 10);
-      for (let i = 0; i <= n; i++) { const s = s0 + i * 10; if (CO.picks.some((p) => Math.abs(p.s - s) < 6)) continue; P.frame(s, fr); const ln = CO.line(s), ox = ln.x, oy = ln.y;
-        const r = S.ringProto ? S.ringProto.clone() : new THREE.Mesh(ringG, ringM); if (S.ringProto) r.userData.star = r.getObjectByName('SM_RingStar'); r.position.set(fr.x + fr.rx * ox, fr.f + oy, fr.z + fr.rz * ox); r.rotation.y = fr.yaw; Object.assign(r.userData, { s, ox, oy, got: false, noCast: true }); r.traverse((o) => { o.userData.noCast = true; }); E.scene.add(r); S.ringObjs.push(r); } });   // (noCast: no shadows from the rings, they would double their triangles)
+    // (2026-12-16, Michal: "make coins appear less, like 5 in a row once per question"): one row of 5 coins per section, 6 m apart, on the safe line, clear of the pickups
+    const CO = S.course;
+    const clash = (s0) => { let n = 0; for (let i = 0; i < 5; i++) { const s = s0 + i * 6, ln = CO.line(s); for (const p of CO.picks) if (Math.hypot(p.s - s, p.x - ln.x, p.y - ln.y) < 4.5) n++; } return n; };
+    CO.zones.forEach((z) => { let s0 = z.k === 0 ? 52 : z.z0 - 2; for (let c = s0 + 1; c <= s0 + 8; c++) if (clash(c) < clash(s0)) s0 = c;
+      for (let i = 0; i < 5; i++) { const s = s0 + i * 6, k = z.k; P.frame(s, fr); const ln = CO.line(s), ox = ln.x, oy = ln.y;
+        const r = S.ringProto ? S.ringProto.clone() : new THREE.Mesh(ringG, ringM); if (S.ringProto) r.userData.star = r.getObjectByName('SM_RingStar'); r.position.set(fr.x + fr.rx * ox, fr.f + oy, fr.z + fr.rz * ox); r.rotation.y = fr.yaw; Object.assign(r.userData, { s, ox, oy, row: k, got: false, noCast: true }); r.traverse((o) => { o.userData.noCast = true; }); E.scene.add(r); S.ringObjs.push(r); } });   // (noCast: no shadows from the rings, they would double their triangles)
     prog(62, 'Placing the obstacles…');
     await this.buildObstacles(E);
     // ---- start and finish arches (the snow kit's gate with a banner)
@@ -202,7 +223,7 @@ export default {
     S.plane = new THREE.Group(); E.scene.add(S.plane);
     let seat = new THREE.Vector3(0, 0.42, -0.3);
     S.jet = null;
-    if (JET_GLB) try { const g = await E.loadGLB(JET_GLB).catch(() => E.loadGLB(JET_OLD)), root = g.scene; S.plane.add(root); root.updateMatrixWorld(true); const J = S.jet = { glow: [] };
+    if (JET_GLB) try { const g = await E.loadGLB(JET_GLB).catch(() => E.loadGLB(JET_V1)).catch(() => E.loadGLB(JET_OLD)), root = g.scene; S.jetV2 = !!root.getObjectByName('Seat') && root.getObjectByName('Seat').position.y < 0.2; S.plane.add(root); root.updateMatrixWorld(true); const J = S.jet = { glow: [] };
       root.traverse((o) => { const m = /^SM_Jet_(\w+)$/.exec(o.name); if (m) J[m[1]] = o; if (['Seat', 'Exhaust', 'WingtipL', 'WingtipR'].includes(o.name)) J[o.name] = o;
         if (!o.isMesh) return; o.castShadow = o.name === 'SM_Jet_Body'; if (!o.castShadow) o.userData.noCast = true;
         const mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -216,7 +237,7 @@ export default {
       root.updateMatrixWorld(true); S.surf = {};
       root.traverse((o) => { if (o.isMesh) { o.castShadow = o.name === 'SM_Plane_Body'; if (!o.castShadow) o.userData.noCast = true; } if (o.name === 'SM_Plane_Prop') S.prop = o; if (/^SM_Plane_(Aileron[LR]|Rudder|Elevator)$/.test(o.name)) S.surf[o.name.slice(9)] = o; if (o.name === 'Seat') seat = o.getWorldPosition(new THREE.Vector3()); }); }
     catch (e) { const t = toyPlane(THREE); S.plane.add(t.g); S.prop = t.prop; }
-    S.a = await E.makeActor({ gear: 'none' }); S.plane.add(S.a.g); S.a.g.position.copy(seat); if (S.jet) S.a.g.position.y += 0.05; S.a.g.scale.setScalar(S.jet ? 0.78 : 0.92);   /* (2026-12-15, Michal: "make the jet lid without foxino glitching through it": his ears stayed 0.29 m out of the glass; now inside it) */
+    S.a = await E.makeActor({ gear: 'none' }); S.plane.add(S.a.g); S.a.g.position.copy(seat); if (S.jet) S.a.g.position.y += 0.05; S.a.g.scale.setScalar(S.jet ? (S.jetV2 ? 0.68 : 0.78) : 0.92);   /* (2026-12-15, Michal: "make the jet lid without foxino glitching through it": his ears stayed 0.29 m out of the glass; now inside it) */
     S.a.g.traverse((o) => { if (o.isMesh) { o.castShadow = !S.jet; if (S.jet) o.userData.noCast = true; } });   /* (in the jet his shadow is the jet's: ~9k triangles saved) */
     // steering: drag anywhere (left/right, up/down), or the arrow keys / WASD
     const I = S.input, onBtn = (e) => e.target && e.target.closest && e.target.closest('button,.blabel,#card,a,input');
@@ -227,18 +248,18 @@ export default {
     addEventListener('pointerup', () => { I.on = false; }); addEventListener('pointercancel', () => { I.on = false; });
     const keys = {}; addEventListener('keydown', (e) => { keys[e.key] = 1; }); addEventListener('keyup', (e) => { keys[e.key] = 0; });
     I.keys = keys; E.drawDist = 330;
-    S.lines = makeSpeedLines(THREE, E.scene);
+    S.lines = makeSpeedLines(THREE, E.scene); S.sparks = makeSparks(THREE, E.scene);
     { const k = document.querySelector('#start .kicker'); if (k) k.textContent = 'FOXINO SPORTS'; }
     this.reset(E);
   },
   reset(E) {
-    Object.assign(S, { rollT: 0, burn: 0, canopy: 1, s: 0, ox: 0, oy: 9, vx: 0, vy: 0, v: 0, pts: 0, rings: 0, right: 0, phase: 'menu', asking: -1, auto: null, boostT: 0, bumpT: 0, wob: 0, roll: 0, pitch: 0, yawOff: 0, shotT: 0 });
+    Object.assign(S, { rollT: 0, burn: 0, canopy: 1, s: 0, ox: 0, oy: 9, vx: 0, vy: 0, v: 0, pts: 0, rings: 0, row: [], right: 0, phase: 'menu', asking: -1, auto: null, boostT: 0, bumpT: 0, wob: 0, roll: 0, pitch: 0, yawOff: 0, shotT: 0 });
     S.input.tx = null; S.input.ty = null;
     Object.assign(S, { inv: 0, ccT: 0, shield: false, shieldPop: false, bumps: 0, close: 0, clean: 0, boosts: 0, secHit: [] }); if (S.plane) S.plane.visible = true;
     if (S.course) { for (const o of S.course.obst) { Object.assign(o, { hit: false, minD: 99, ccDone: false }); if (o.t === 'boulder') { o.st = 0; if (o.rub) o.rub.forEach((r) => { r.visible = false; }); } }
       for (const p of S.course.picks) { p.got = false; if (p.m) { p.m.scale.setScalar(1); p.m.visible = true; } } for (const z of S.course.zones) { z.shown = false; z.scored = false; } }
     for (const r of S.ringObjs) { r.userData.got = false; r.visible = true; r.scale.setScalar(1); }
-    for (const g of S.gates) { g.done = false; g.glows.forEach((m) => { m.material.opacity = 0; }); }
+    for (const g of S.gates) { g.done = false; g.gone = false; g.glows.forEach((m) => { m.material.opacity = 0; }); }
     E.snapCam && E.snapCam();
   },
   menu() { S.phase = 'menu'; },
@@ -250,7 +271,7 @@ export default {
       const G = S.gates[i];
       // (2026-12-15, Michal: "every option will be bubble like now and you will have to fly through it without slowing down, no clicking"):
       // the question comes up ~5 s before the wall, a bubble sits in each arch, and the bubble he flies into is the answer
-      await E.until(() => S.s >= G.s - 118);
+      await E.until(() => S.s >= G.s - ASK);
       S.asking = i; let r = null;
       E.ask({ who: `ARCH ${i + 1} OF ${GATES.length}`, num: `${S.pts} pts`, size: 2.5, slow: 1, fly: true, note: 'Fly through the right word!',
         anchors: (out) => { for (let k = 0; k < 3; k++) out[k].copy(this.archPos(E, G, k)); } }).then((x) => { r = x; });
@@ -270,7 +291,7 @@ export default {
     await E.until(() => S.s >= L);
     S.phase = 'done'; S.snapCam = true; E.banner('FINISH!', `${S.pts} points`, 1800); E.cine(true); E.sfx.cheer && E.sfx.cheer();
     await E.wait(3.2); E.cine(false);
-    E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${S.right} of ${GATES.length} arches · ${S.rings} rings · ${S.close} close calls · ${S.clean} clean` });
+    E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${S.right} of ${GATES.length} arches · ${S.rings} coins · ${S.close} close calls · ${S.clean} clean` });
   },
   // ---------- (2026-12-16) the obstacles, pickups and pennants: Blender lanes A–D's low-poly models, simple stand-ins when one is missing ----------
   async buildObstacles(E) {
@@ -443,12 +464,14 @@ export default {
     this.place(E, P.frame(S.s, fr), rdt, t);
     // the rings: caught when he passes close to the centre
     for (const r of S.ringObjs) { const u = r.userData; if (!r.visible) continue; if (u.star) u.star.rotation.y += rdt * 3; else r.rotation.z += rdt * 0.8;
-      if (u.got) { r.scale.multiplyScalar(1 + rdt * 4); if (r.scale.x > 2.2) r.visible = false; continue; }
-      if (S.s >= u.s && S.s < u.s + 3) { if (Math.hypot(S.ox - u.ox, S.oy - u.oy) < 2.4) { u.got = true; S.rings++; S.pts += 10; E.sfx.star && E.sfx.star(Math.min(3, S.rings % 4)); E.spray.emit(r.position, 10, 0, 1, 0, 2.5, 0.12); } } }
+      if (u.got) { r.scale.multiplyScalar(Math.exp(-rdt * 9)); r.rotation.y += rdt * 14; if (r.scale.x < 0.06) r.visible = false; continue; }   // (a caught coin spins away small: it no longer fills the screen and hides the sparkles)
+      if (S.s >= u.s && S.s < u.s + 3) { if (Math.hypot(S.ox - u.ox, S.oy - u.oy) < 2.4) { u.got = true; S.rings++; S.pts += 20; const n = S.row[u.row] = (S.row[u.row] || 0) + 1; E.sfx.star && E.sfx.star(Math.min(3, n - 1));
+        if (S.sparks) S.sparks.burst(r.position, S.plane, S.v, n === 5 ? 70 : 40); if (n === 5) { S.pts += 50; E.pop('ALL 5 COINS!', S.plane.position, 'perfect', '+50'); } } } }
+    if (S.sparks) S.sparks.update(rdt);
     this.obstacles(E, dt, rdt, t);
     this.live(E, rdt, t);
     this.cull();
-    if (S.phase === 'fly') { E.hud(String(S.pts), `${S.rings} rings · CANYON FLIGHT`); E.progress(S.s / L); }
+    if (S.phase === 'fly') { E.hud(String(S.pts), `${S.rings} coin${S.rings === 1 ? '' : 's'} · CANYON FLIGHT`); E.progress(S.s / L); }
     this.camera(E, rdt, fr);
   },
   // the canyon's props (lane D's kit): merged per 60 m chunk and per material, so each chunk adds a few draws; positions follow the walls' own shape
@@ -456,7 +479,7 @@ export default {
     const { THREE } = E, P = S.path; K.updateMatrixWorld(true); const cache = {};
     for (const o of K.children) o.traverse((m) => { if (!m.isMesh) return; const mats = Array.isArray(m.material) ? m.material : [m.material];
       mats.forEach((mt, i) => { if (/^Glow/.test(mt.name)) { const b = new THREE.MeshBasicMaterial({ color: (mt.emissive && mt.emissive.getHex() ? mt.emissive : mt.color).clone(), toneMapped: false }); if (Array.isArray(m.material)) m.material[i] = b; else m.material = b; } }); });
-    const parts = (name) => cache[name] || (cache[name] = (() => { const o = K.getObjectByName(name); if (!o) return []; const inv = o.matrixWorld.clone().invert(), out = []; o.traverse((m) => { if (m.isMesh && !m.isSkinnedMesh) out.push({ g: m.geometry, mat: m.material, rel: inv.clone().multiply(m.matrixWorld) }); }); return out; })());
+    const parts = (name) => cache[name] || (cache[name] = (() => { const o = K.getObjectByName(name) || (S.oasisK && S.oasisK.getObjectByName(name)); if (!o) return []; const inv = o.matrixWorld.clone().invert(), out = []; o.traverse((m) => { if (m.isMesh && !m.isSkinnedMesh) out.push({ g: m.geometry, mat: m.material, rel: inv.clone().multiply(m.matrixWorld) }); }); return out; })());
     const norm = (g) => { const n = g.attributes.position.count, out = new THREE.BufferGeometry(); out.setAttribute('position', g.attributes.position.clone()); out.setAttribute('normal', g.attributes.normal.clone());   /* (copies: applyMatrix4 must not move the kit's own buffers) */
       const uv = new Float32Array(n * 2), c = new Float32Array(n * 3).fill(1); if (g.attributes.uv) for (let i = 0; i < n; i++) { uv[i * 2] = g.attributes.uv.getX(i); uv[i * 2 + 1] = g.attributes.uv.getY(i); }
       if (g.attributes.color) for (let i = 0; i < n; i++) { c[i * 3] = g.attributes.color.getX(i); c[i * 3 + 1] = g.attributes.color.getY(i); c[i * 3 + 2] = g.attributes.color.getZ(i); }
@@ -482,8 +505,24 @@ export default {
     for (const b of BRIDGES) { P.frame(b, fr); put(b, 'SM_RopeBridge', fr.x, fr.f + 21, fr.z, fr.yaw, (fr.w + 9.5) * 2 / 44, 1, 1); }   // rope bridges high across the canyon: he flies under them
     for (const [fs, side] of []) {   /* (no waterfalls since the floor is dry ground) */ P.frame(fs, fr); const lat = side * (fr.w + PROF[4][0] + wig(fs, side, 4) - 0.25), top = fr.f + PROF[4][1] + hig(fs, side, 4), low = fr.f + PROF[3][1] + hig(fs, side, 3);   // waterfalls off the second cliff
       put(fs, 'SM_Waterfall', fr.x + fr.rx * lat, top, fr.z + fr.rz * lat, Math.atan2(-side * fr.rx, -side * fr.rz), 0.75, (top - low) / 20, 0.75); }
+    // (2026-12-16) the oasis (lane B's kit): ponds with reeds, lily pads, bushes and palms round them; more bushes on the floor and the banks
+    if (S.oasisK) { const fr2 = {}, BU = ['SM_Bush_A', 'SM_Bush_B', 'SM_Bush_C', 'SM_BushFlower'], P2 = (s, lat, y) => { P.frame(s, fr2); return [fr2.x + fr2.rx * lat, fr2.f + y, fr2.z + fr2.rz * lat]; };
+      const nearPond = (s, lat) => (S.ponds || []).some((p) => Math.abs(s - p.s) < p.hl + 2.5 && Math.abs(lat - p.lat) < p.hw + 2.2);
+      for (const pd of S.ponds || []) { const { s, lat, hl, hw, side } = pd, y = -0.7; P.frame(s, fr);
+        put(s, pd.big ? 'SM_Pond_B' : 'SM_Pond_A', ...P2(s, lat, y), fr.yaw + Math.PI / 2 + (hh(s) - 0.5) * 0.2, 1);
+        put(s, 'SM_LilyPads', ...P2(s + hl * 0.25, lat - side * hw * 0.2, y + 0.05), hh(s * 3) * 6.28, 1);
+        put(s, 'SM_Reeds', ...P2(s - hl + 0.5, lat + side * (hw - 0.7), y), hh(s * 4) * 6.28, 1); put(s, 'SM_Reeds', ...P2(s + hl - 0.9, lat + side * (hw - 0.5), y), hh(s * 5) * 6.28, 0.85);
+        put(s, BU[Math.floor(hh(s * 6) * 4)], ...P2(s - hl - 1.2, lat + side * 0.8, y), hh(s * 7) * 6.28, 0.9); put(s, 'SM_BushFlower', ...P2(s + hl + 1.1, lat - side * 0.4, y), hh(s * 8) * 6.28, 0.85);
+        put(s, 'SM_PalmSmall', ...ledgeAt(s - 1.5, side, 2), hh(s * 9) * 6.28, 1.15); put(s, 'SM_PalmSmall', ...ledgeAt(s + 3.5, side, 2), hh(s * 11) * 6.28, 0.9); }
+      for (let s = 30; s < L + 120; s += 12) { if (nearGate(s)) continue; const t = (hh(s * 0.53) < 0.5 ? -1 : 1) * (0.55 + 0.4 * hh(s * 1.7)); P.frame(s, fr); const lat = t * (fr.w - 2.8); if (nearPond(s, lat)) continue;   // bushes on the floor
+        put(s, BU[Math.floor(hh(s * 2.3) * 4)], fr.x + fr.rx * lat, fr.f + floorH(s, t) - 0.1, fr.z + fr.rz * lat, hh(s * 3.1) * 6.28, 0.75 + 0.45 * hh(s * 4.1)); }
+      for (let s = 36; s < L + 120; s += 12) { if (nearGate(s)) continue; const side = hh(s * 0.77) < 0.5 ? -1 : 1;   // and on the sandy banks
+        put(s, BU[Math.floor(hh(s * 5.3) * 4)], ...bankAt(s, side, -0.6 + hh(s * 6.1) * 1.2), hh(s * 7.1) * 6.28, 0.8 + 0.4 * hh(s * 8.1)); }
+      for (let s = 140; s < L; s += 85) { if (nearGate(s)) continue; put(s, 'SM_PalmSmall', ...ledgeAt(s, hh(s * 0.29) < 0.5 ? -1 : 1, hh(s * 1.3) < 0.6 ? 2 : 4), hh(s * 2.7) * 6.28, 0.9 + 0.3 * hh(s)); }   // a palm on a ledge now and then
+    }
     for (const k in B) { const b = B[k], g = mergeGeometries(b.gs); if (!g) continue; g.computeBoundingSphere(); const m = new THREE.Mesh(g, b.mat); if (b.mat.isMeshStandardMaterial) b.mat.vertexColors = /Rock|ShrubGreen|CactusGreen|Wood/.test(b.mat.name) || b.mat.vertexColors;
-      m.receiveShadow = true; m.userData.noCast = true; E.scene.add(m); const ch = S.chunks.find((c) => c.s0 === b.c0); if (ch) ch.ms.push(m); if (b.mat.name === 'Water' && b.mat.map) { S.fallMap = b.mat.map; b.mat.map.wrapS = b.mat.map.wrapT = THREE.RepeatWrapping; } }
+      m.receiveShadow = true; m.userData.noCast = true; E.scene.add(m); const ch = S.chunks.find((c) => c.s0 === b.c0); if (ch) ch.ms.push(m); if (b.mat.name === 'Water' && b.mat.isMeshStandardMaterial && !b.mat.map) { Object.assign(b.mat, { roughness: 0.06, metalness: 0.15, envMapIntensity: 1.4, flatShading: false }); b.mat.emissive.setHex(0x0c4a56); }
+      if (b.mat.name === 'Water' && b.mat.map) { S.fallMap = b.mat.map; b.mat.map.wrapS = b.mat.map.wrapT = THREE.RepeatWrapping; } }
     // the ring (lane D: a gold ring with a star in it), the balloons, the eagles
     const ring = K.getObjectByName('SM_Ring'), star = K.getObjectByName('SM_RingStar');
     if (ring && star) { const g = new THREE.Group(), r = ring.clone(true), st = star.clone(true); r.position.set(0, 0, 0); st.position.set(0, 0, 0); st.name = 'SM_RingStar'; g.add(r, st); S.ringProto = g; }
@@ -514,7 +553,8 @@ export default {
     for (const m of S.mesas || []) m.visible = m.userData.s > S.s - 120 && m.userData.s < S.s + 520;
     for (const b of S.balloons || []) b.visible = b.userData.s > S.s - 60 && b.userData.s < S.s + 420;
     for (const c of S.chunks) { const on = c.s1 > S.s - 40 && c.s0 < S.s + 300; for (const m of c.ms) m.visible = on; c.w.visible = on; }
-    for (const g of S.gates) g.m.visible = g.s > S.s - 16 && g.s < S.s + 230;   /* (passed: hidden once the camera, 8.4 m behind, is through it) */
+    for (const g of S.gates) { const c = S.cam, open = c && g.xs.some((ax) => Math.abs(c.x - ax) < ARCH_W / 2 - 0.3) && c.y > ARCH_Y - ARCH_H / 2 + 0.6 && c.y < ARCH_Y + ARCH_H / 2 - 0.4;
+      if (c && S.phase === 'fly' && c.s > g.s - 5 && c.s < g.s + 5 && !open) g.gone = true; g.m.visible = !g.gone && g.s > S.s - 16 && g.s < S.s + 230; }   /* (and if he still would, the wall steps aside) */   /* (passed: hidden once the camera, 8.4 m behind, is through it) */
     for (const g of S.endGates || []) g.m.visible = g.s > S.s - 40 && g.s < S.s + 300;
     for (const r of S.ringObjs) if (!r.userData.got) r.visible = r.userData.s > S.s - 10 && r.userData.s < S.s + 190;   // (2026-12-15: the frame stays under 100k triangles)
   },
@@ -556,7 +596,8 @@ export default {
     // (the camera rides the canyon's own line behind him, never through a wall on a bend: its sideways offset stays inside the canyon)
     const inC = (ds, lat, up) => { const c = S.path.frame(S.s + ds, {}), m = Math.max(1, c.w - 3.6 + Math.max(0, S.oy + up - 5) * 0.3);   /* (narrow canyon: clear of the walls' bulges) */ lat = cl(lat, -m, m); return new THREE.Vector3(c.x + c.rx * lat, c.f + S.oy + up, c.z + c.rz * lat); };
     if (S.phase === 'done') { S.cam = null; pos = inC(11, S.ox * 0.4 + 1.5, 2.4); look = P.clone(); k = 8; fov = 50;   /* (k 8: a loose camera lags ~v/k metres and drifts onto the plane) */ }
-    else { pos = inC(-8.4, S.ox * 0.9, 3.7); S.cam = { s: S.s - 8.4, x: S.ox * 0.9, y: S.oy + 3.7 }; k = 6; look = P.clone().addScaledVector(f, 14).setY(P.y + (portrait ? 2.2 : 1.0)); fov += S.boostT > 0 ? 8 : 0; }
+    else { let gd = 99; for (const g of GATES) gd = Math.min(gd, Math.abs(S.s - 8.4 - g)); const up = 3.7 - 2.5 * (1 - sstep(3, 16, gd));   /* (2026-12-16: the camera dips through the arch with him: 3.7 m up it sat above the openings, inside the wall) */
+      pos = inC(-8.4, S.ox * 0.9, up); S.cam = { s: S.s - 8.4, x: S.ox * 0.9, y: S.oy + up }; k = 6; look = P.clone().addScaledVector(f, 14).setY(P.y + (portrait ? 2.2 : 1.0)); fov += S.boostT > 0 ? 8 : 0; }
     E.cam(pos, look, k, fov); if (S.snapCam && E.snapCam) { S.snapCam = false; E.snapCam(); }   /* (the finish: a cut to the front view, never a slide through the plane) */ E.focusAt = P; E.focus = P.distanceTo(E.camera.position);
     if (S.lines) S.lines.update(E.camera, rdt, S.phase === 'fly' ? (S.boostT > 0 || S.ccT > 0 ? 1 : S.rollT > 0 ? 0.7 : 0.18) : 0, S.v);
   },
@@ -578,6 +619,27 @@ function makeSpeedLines(THREE, scene, N = 36) {
       const cx = Math.cos(d.th) * d.r, cy = Math.sin(d.th) * d.r, tx = -Math.sin(d.th) * 0.025, ty = Math.cos(d.th) * 0.025, b = i * 12;
       pos.set([cx - tx, cy - ty, d.z - d.len, cx + tx, cy + ty, d.z - d.len, cx - tx, cy - ty, d.z, cx + tx, cy + ty, d.z], b); });
     g.attributes.position.needsUpdate = true; } };
+}
+// (2026-12-16, Michal: "make there like collect particles when collecting coins"): a gold sparkle burst that keeps pace with the jet and fans out round it
+function makeSparks(THREE, scene) {
+  const N = 200, g = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), col = new Float32Array(N * 3), life = new Float32Array(N), vel = new Float32Array(N * 3); let next = 0;
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('life', new THREE.BufferAttribute(life, 1));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexColors: true,
+    vertexShader: 'attribute float life; varying float vL; varying vec3 vC; void main(){ vL = life; vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = (0.5 + 0.5 * life) * 500.0 / max(1.0, -mv.z); }',
+    fragmentShader: 'varying float vL; varying vec3 vC; void main(){ if (vL <= 0.0) discard; vec2 d = gl_PointCoord - .5; float r = length(d); float star = smoothstep(.09, .0, min(abs(d.x), abs(d.y))) * smoothstep(.5, .1, r), core = smoothstep(.22, .12, r); float a = max(core, star) * min(1.0, vL * 2.0); gl_FragColor = vec4(mix(vC, vec3(1.0), core * 0.45), a); }' });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 4; scene.add(pts);
+  const F = new THREE.Vector3(), C = new THREE.Color();
+  return {
+    burst(p, plane, v, n) { F.set(0, 0, 1).applyQuaternion(plane.quaternion).multiplyScalar(v * 0.72);   // (nearly his pace: they burst out round the jet and drift back past the camera)
+      for (let k = 0; k < n; k++) { const i = next, a = Math.random() * 6.283, b = Math.acos(2 * Math.random() - 1), sp = 6 + Math.random() * 6; next = (next + 1) % N;
+        pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z;
+        vel[i * 3] = F.x + Math.sin(b) * Math.cos(a) * sp; vel[i * 3 + 1] = F.y + Math.cos(b) * sp + 3; vel[i * 3 + 2] = F.z + Math.sin(b) * Math.sin(a) * sp;
+        C.setHex(Math.random() < 0.25 ? 0xffffff : Math.random() < 0.5 ? 0xffd34a : 0xffaa22); col[i * 3] = C.r; col[i * 3 + 1] = C.g; col[i * 3 + 2] = C.b; life[i] = 0.7 + Math.random() * 0.3; } },
+    update(dt) { const drag = Math.exp(-2.2 * dt);
+      for (let i = 0; i < N; i++) { if (life[i] <= 0) continue; life[i] -= dt * 1.5; vel[i * 3 + 1] -= 3 * dt;
+        pos[i * 3] += vel[i * 3] * dt; pos[i * 3 + 1] += vel[i * 3 + 1] * dt; pos[i * 3 + 2] += vel[i * 3 + 2] * dt; }
+      g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true; g.attributes.life.needsUpdate = true; void drag; },
+  };
 }
 const THREE_V = (E, x, y, z) => new E.THREE.Vector3(x, y, z);
 // a skinned mesh copy with its own skeleton (what SkeletonUtils.clone does), for the eagles
