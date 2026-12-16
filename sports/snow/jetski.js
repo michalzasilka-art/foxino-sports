@@ -1,24 +1,28 @@
 // JETSKI (overnight 16 → 17 Dec 2026, plan pages 4–5, owner C1). A loud, splashy arcade race on the sea: throttle is automatic, drag left/right
 // (or the arrow keys) to steer. Twenty questions on the way: three inflatable gates side by side, a word over each; ride through your answer at
 // full speed (right = a 2 s turbo with a water jet, longer on every third right in a row; wrong = a splash of foam, no turbo, speed kept).
-// The run: five sections of four gates (harbour, palm reef, sea cave, shipwreck bay, storm finish).
+// Ramps and big waves throw him into the air: swipe up (or ↑ / W / space) for a trick, which fills the turbo meter. Pairs of buoys mark the fast
+// line. Skimming past a foam barrel bursts it behind him, onto whoever follows. Three computer riders (Rob, Bruno, Holly) race on the same water;
+// their wakes rock his jet ski, nobody is ever stopped dead. The run: five sections of four gates (harbour, palm reef, sea cave, shipwreck bay,
+// storm finish). The question strip is the shared sports/snow/fastask.js: no pause, no slow motion; no hazard hits him while a question is up.
 // The water is the star. ONE wave function (WAVES below) moves both the water you see (its vertex shader is written from the same table)
-// and the jet ski on it, so the craft always sits in the surface it is drawn on.
-// v0: grey boxes for everything but the water; the models from B1 replace them as they arrive.
+// and everything floating on it (the jet skis, gates, buoys, barrels, ramps), so nothing ever floats above or sinks into the surface it is drawn on.
+// Models: Blender lane A (B1) in models/jetski/ (jetski, gate, island, ramp); grey stand-ins when one is missing.
 
 import { makeFastAsk } from './fastask.js?v=1';
 
 const NG = 20, GAP = 170, G0 = 230, OPEN = 118, L = G0 + (NG - 1) * GAP + 150;   // (OPEN: the question comes up 118 m before its gates: ≥ 4.4 s even at full turbo)
-const GX = [-6.2, 0, 6.2], GW = 4.6, GH = 3.4, LANE = 15;   // (the three gates' centres across the lane, their inner width and height; the lane's half-width)
-const V_CRUISE = 20.5, V_TURBO = 26.5;
-const SECTIONS = [
-  { name: 'HARBOUR', hint: 'Steer through the gates', amp: 0.35, col: 0x2a9fd8 },
-  { name: 'PALM REEF', hint: 'Tight turns!', amp: 0.5, col: 0x26c6c0 },
-  { name: 'SEA CAVE', hint: 'Narrow lines', amp: 0.45, col: 0x1d5a8a },
-  { name: 'SHIPWRECK BAY', hint: 'Jump the waves!', amp: 0.9, col: 0x2a8fc0 },
-  { name: 'STORM FINISH', hint: 'Big waves!', amp: 1.35, col: 0x3a6f96 },
+const GX = [-6.3, 0, 6.3], GCLR = 1.85, LANE = 15;   // (the three gates' centres across the lane, half their clear opening; the lane's half-width)
+const V_CRUISE = 20.5, V_TURBO = 26.5, GRAV = 21;
+const secS0 = (k) => G0 - GAP / 2 + 4 * k * GAP, secOf = (s) => Math.max(0, Math.min(4, Math.floor((s - secS0(0)) / (4 * GAP))));
+const SECTIONS = [   // amp: the swell; col / deep: the water's crest and trough colours; dark: the light (the cave); wall: the lane's half-width
+  { name: 'HARBOUR', hint: 'Steer through the gates', amp: 0.35, col: 0x2a9fd8, deep: 0x11507e, dark: 1, wall: LANE },
+  { name: 'PALM REEF', hint: 'Follow the buoys!', amp: 0.45, col: 0x2fd2cc, deep: 0x13809a, dark: 1, wall: LANE },
+  { name: 'SEA CAVE', hint: 'Narrow lines', amp: 0.3, col: 0x2a86a8, deep: 0x0b3350, dark: 0.42, wall: 10.5 },
+  { name: 'SHIPWRECK BAY', hint: 'Jump! Swipe up for a trick', amp: 0.75, col: 0x2a8fc0, deep: 0x0f4a72, dark: 0.95, wall: LANE },
+  { name: 'STORM FINISH', hint: 'Big waves!', amp: 1.3, col: 0x3d7a96, deep: 0x16344c, dark: 0.62, wall: LANE },
 ];
-const secOf = (s) => Math.max(0, Math.min(4, Math.floor((s - G0 + GAP * 0.5) / (GAP * 4))));
+const TRICKS = [{ id: 'spin', name: '360 SPIN!', dur: 0.62 }, { id: 'flip', name: 'BACKFLIP!', dur: 0.72 }, { id: 'super', name: 'SUPERMAN!', dur: 0.6 }, { id: 'nohand', name: 'NO HANDS!', dur: 0.5 }];
 // ---------- the one wave function: a sum of travelling waves (height in metres at world x, z, time t; `amp` scales them all) ----------
 const WAVES = [   // dir (unit), wavelength m, height m, speed m/s
   { d: [0.96, 0.28], l: 34, a: 0.55, c: 5.2 },
@@ -35,13 +39,14 @@ ${WAVES.map((w) => `  ph = ${w.k.toFixed(6)} * (${w.d[0].toFixed(4)} * p.x + ${w
   return r * uAmp; }`;
 
 const S = { s: 0, x: 0, y: 0, vx: 0, vy: 0, v: 0, air: false, pts: 0, right: 0, phase: 'menu', turboT: 0, splashT: 0, roll: 0, pitch: 0, yawOff: 0,
-  gates: [], riders: [], input: { on: false, tx: null }, amp: 0.35, place: 1 };
+  gates: [], riders: [], items: [], input: { on: false, tx: null }, amp: 0.35, place: 1, meter: 0 };
 export const _S = S;
 if (typeof window !== 'undefined') window.JETSKI = S;   // (tests)
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), sstep = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const hh = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
-const BOT = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('bot')) || '';
-const HOW = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('how')) || 'ride';   // (tests: ?how=tap|world tries fastask's other two ways)
+const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
+const BOT = QS.get('bot') || '', HOW = QS.get('how') || 'ride';   // (tests: ?how=tap|world tries fastask's other two ways)
+const PLACE = ['', '1st', '2nd', '3rd', '4th'];
 
 // ---------- the course's line: a gently winding sea lane, sampled every metre ----------
 function makePath() {
@@ -50,20 +55,36 @@ function makePath() {
   const at = (s, k) => { const u = cl(s + 100, 0, n - 1.001), i = Math.floor(u), f = u - i; return k[i] + (k[i + 1] - k[i]) * f; };
   return { frame(s, o = {}) { o.x = at(s, X); o.z = at(s, Z); o.yaw = at(s, YAW); o.fx = Math.sin(o.yaw); o.fz = Math.cos(o.yaw); o.rx = -o.fz; o.rz = o.fx; return o; } };
 }
+// ---------- what floats on the lane: ramps, buoy pairs (the fast line), foam barrels; and the scenery of each section ----------
+function makeCourse() {
+  const it = [], add = (o) => { it.push(o); return o; };
+  for (let i = 0; i < NG; i++) {
+    const g = G0 + i * GAP, k = Math.floor(i / 4), sd = i % 2 ? 1 : -1;
+    // after the gate (his 3 s of pure play): a ramp in the wreck and the storm (and one to learn it in the harbour), buoy pairs elsewhere
+    if (k === 3 || (k === 4 && i % 2 === 0) || i === 2) add({ t: 'ramp', s: g + 24, x: sd * 3.2 });
+    else { const n = k === 1 ? 3 : 2; for (let j = 0; j < n; j++) add({ t: 'fast', s: g + 16 + j * 14, x: (j % 2 ? -1 : 1) * sd * (k === 2 ? 2.5 : 4.5) }); }
+    // foam barrels in the wreck and the storm, early in the run-up (a question is up then: they never hit him, but skimming still bursts them)
+    if (k >= 3) for (let j = 0; j < 3; j++) add({ t: 'barrel', s: g + GAP - OPEN + 12 + j * 9, x: sd * (j === 1 ? -1.5 : 1) * (2.5 + 4 * hh(i * 3 + j)) });
+  }
+  return it;
+}
 
 export default {
-  id: 'jetski', blurb: 'Race across the sea! Drag to steer, jump the waves and ride through the gate with the right word for a turbo.',
+  id: 'jetski', blurb: 'Race across the sea! Drag to steer, jump the waves, swipe up for tricks and ride through the gate with the right word for a turbo.',
   look2: true, mood: 'day', moodSeed: 2.1,
   light: { sunDir: [-0.4, 0.8, 0.45], fog: [90, 420], env: 0.7, flakes: 0 },
   bestShown: (s) => `${s} points`, bestKey: 'jetski1',
   async build(E, prog) {
-    const { THREE } = E; S.path = makePath(); const P = S.path, fr = {};
+    const { THREE } = E; S.path = makePath(); const P = S.path, fr = {}; _c = new THREE.Color(); _c2 = new THREE.Color(); _v = new THREE.Vector3();
     S.FA = makeFastAsk(E, { total: NG, burst: 'drops' });
-    prog(10, 'Filling the sea…');
+    prog(5, 'Filling the sea…');
+    const load = (n) => E.loadGLB(`models/jetski/${n}.glb?v=1`).then((g) => g.scene).catch((e) => { console.warn('jetski model', n, e); return null; });
+    const [skiM, gateM, islandM, rampM] = await Promise.all(['jetski', 'gate', 'island', 'ramp'].map(load));
+    prog(25, 'Filling the sea…');
     // ---- the water: one grid patch that travels with the camera; the vertex shader lifts it with waveHD, the fragment shader lights it with its slope
     const geo = new THREE.PlaneGeometry(220, 330, 66, 99); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, 120);   // (66 × 99 × 2 = 13k triangles; most of it ahead of the camera)
-    const wm = new THREE.MeshStandardMaterial({ color: 0x2a9fd8, roughness: 0.18, metalness: 0.05, envMapIntensity: 1.0 });
-    const U = S.waterU = { uT: { value: 0 }, uAmp: { value: 0.35 }, uDeep: { value: new THREE.Color(0x11507e) }, uFoam: { value: new THREE.Color(0xf4fbff) } };
+    const wm = new THREE.MeshStandardMaterial({ color: SECTIONS[0].col, roughness: 0.18, metalness: 0.05, envMapIntensity: 1.0 });
+    const U = S.waterU = { uT: { value: 0 }, uAmp: { value: 0.35 }, uDeep: { value: new THREE.Color(SECTIONS[0].deep) }, uFoam: { value: new THREE.Color(0xf4fbff) } };
     wm.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${GLSL_WAVES}\nvarying vec3 vWP; varying float vH;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>\n vec4 wp0 = modelMatrix * vec4(transformed, 1.0); vec3 hd = waveHD(wp0.xz); transformed.y += hd.x; vH = hd.x; vWP = wp0.xyz;`);
@@ -71,181 +92,345 @@ export default {
         float hs1(vec2 i) { return fract(sin(dot(i, vec2(12.9898, 78.233))) * 43758.5453); }
         float vnz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hs1(i), hs1(i + vec2(1.0, 0.0)), f.x), mix(hs1(i + vec2(0.0, 1.0)), hs1(i + vec2(1.0, 1.0)), f.x), f.y); }`)
         .replace('#include <color_fragment>', `#include <color_fragment>\n vec3 hdF = waveHD(vWP.xz); float hn = hdF.x / max(0.2, uAmp);
-          diffuseColor.rgb = mix(uDeep, diffuseColor.rgb, clamp(0.5 + 0.55 * hn, 0.0, 1.0));   // (troughs deep blue, crests lighter)
+          diffuseColor.rgb = mix(uDeep, diffuseColor.rgb, clamp(0.5 + 0.55 * hn, 0.0, 1.0));   // (troughs deep, crests lighter)
           float fn = vnz(vWP.xz * 0.8 + vec2(uT * 0.35, uT * 0.2)) * 0.6 + vnz(vWP.xz * 2.4 - vec2(uT * 0.5, 0.0)) * 0.4;
-          float fn2 = vnz(mat2(0.8, -0.6, 0.6, 0.8) * vWP.xz * 1.3 + uT * 0.25); float crest = smoothstep(0.7, 1.1, hn + 0.2 * fn) * smoothstep(0.45, 0.7, 0.5 * fn + 0.5 * fn2);   // (soft foam patches on the crests, drifting)
-          diffuseColor.rgb = mix(diffuseColor.rgb, uFoam, crest * 0.7);
+          float fn2 = vnz(mat2(0.8, -0.6, 0.6, 0.8) * vWP.xz * 1.3 + uT * 0.25); float crest = smoothstep(0.7, 1.1, hn + 0.2 * fn) * smoothstep(0.45, 0.7, 0.5 * fn + 0.5 * fn2);
+          diffuseColor.rgb = mix(diffuseColor.rgb, uFoam, crest * 0.7);   // (soft foam patches on the crests, drifting)
           // small ripples: in the light only (they never move the surface), for the glitter
           float r1 = 2.03 * (0.8 * vWP.x + 0.6 * vWP.z) - 5.6 * uT, r2 = 3.31 * (-0.5 * vWP.x + 0.87 * vWP.z) - 7.1 * uT; vec2 rip = (0.6 + 0.4 * uAmp) * (0.07 * cos(r1) * vec2(0.8, 0.6) + 0.05 * cos(r2) * vec2(-0.5, 0.87));`)
         .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\n normal = normalize((viewMatrix * vec4(normalize(vec3(-hdF.y - rip.x, 1.0, -hdF.z - rip.y)), 0.0)).xyz);`);
     };
-    S.water = new THREE.Mesh(geo, wm); S.water.frustumCulled = false; S.water.receiveShadow = false; S.water.userData.noCast = true; E.scene.add(S.water);
-    prog(30, 'Blowing up the gates…');
-    // ---- the gates: three inflatable arches side by side (grey boxes in the slots' colours), every GAP metres
-    const post = new THREE.CylinderGeometry(0.45, 0.5, GH + 0.6, 10), beam = new THREE.CylinderGeometry(0.45, 0.45, GW + 0.9, 10); beam.rotateZ(Math.PI / 2);
-    const gm = S.FA.COLORS.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45 }));
-    for (let i = 0; i < NG; i++) { const s = G0 + i * GAP; P.frame(s, fr); const g = new THREE.Group(); g.position.set(fr.x, 0, fr.z); g.rotation.y = fr.yaw;
-      GX.forEach((x, k) => { for (const sd of [-1, 1]) { const p = new THREE.Mesh(post, gm[k]); p.position.set(-(x + sd * (GW / 2 + 0.45)), (GH + 0.6) / 2 - 0.4, 0); g.add(p); }
-        const b = new THREE.Mesh(beam, gm[k]); b.position.set(-x, GH + 0.1, 0); g.add(b); });   // (the group's local +X is the rider's left: -x)
-      g.traverse((o) => { o.userData.noCast = true; }); E.scene.add(g); S.gates.push({ s, g, i, done: false }); }
-    // ---- buoys along the lane's edges (one instanced draw) and grey-box start and finish arches
-    { const bg = new THREE.SphereGeometry(0.55, 8, 5), bm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), N = Math.floor((L + 120) / 24) * 2;
-      const im = new THREE.InstancedMesh(bg, bm, N); im.userData.noCast = true; const M = S.M4 = new THREE.Matrix4(); let j = 0; S.buoys = [];
-      for (let s = -40; s < L + 80 && j < N; s += 24) for (const sd of [-1, 1]) { P.frame(s, fr); const lat = sd * (LANE + 1.5); S.buoys.push({ s, x: fr.x + fr.rx * lat, z: fr.z + fr.rz * lat, c: new THREE.Color(sd < 0 ? 0xff5a4a : 0xffd23a) }); im.setColorAt(j, S.buoys[S.buoys.length - 1].c); M.makeTranslation(0, -9, 0); im.setMatrixAt(j++, M); }
-      im.count = j; im.frustumCulled = false; E.scene.add(im); S.buoyIM = im; }
-    for (const [s, c] of [[6, 0x36b5e0], [L, 0xff4d6d]]) { P.frame(s, fr); const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 });
-      for (const sd of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.2, 9, 1.2), m); p.position.set(sd * (LANE + 1), 4, 0); g.add(p); }
-      const t = new THREE.Mesh(new THREE.BoxGeometry(LANE * 2 + 3.4, 1.6, 1.2), m); t.position.y = 8.6; g.add(t); g.position.set(fr.x, 0, fr.z); g.rotation.y = fr.yaw; E.scene.add(g); }
-    prog(60, 'Fuelling the jet ski…');
-    // ---- the jet ski (grey box) and Foxino on it
-    const mkSki = (c) => { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.4 }), d = new THREE.MeshStandardMaterial({ color: 0x2b2b3a, roughness: 0.6 });
-      const hull = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.5, 2.9), m); hull.position.y = 0.15; g.add(hull);
-      const nose = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.36, 0.8), m); nose.position.set(0, 0.3, 1.55); nose.rotation.x = 0.35; g.add(nose);
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.22, 1.1), d); seat.position.set(0, 0.5, -0.35); g.add(seat);
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 0.08), d); bar.position.set(0, 0.95, 0.55); g.add(bar); return g; };
-    S.ski = new THREE.Group(); E.scene.add(S.ski); S.ski.add(mkSki(0xff7d22));
-    try { S.a = await E.makeActor({ gear: 'none' }); S.ski.add(S.a.g); S.a.g.position.set(0, 0.55, -0.3); S.a.g.scale.setScalar(0.85); } catch (e) { console.warn('foxino', e); S.a = null; }
+    S.water = new THREE.Mesh(geo, wm); S.water.frustumCulled = false; S.water.userData.noCast = true; E.scene.add(S.water);
+    prog(40, 'Blowing up the gates…');
+    // ---- the gates: three inflatable arches side by side in the slots' colours (B1's gate.glb, the banner is where the word goes), every GAP metres
+    const gateProto = (k) => { const c = new THREE.Color(S.FA.COLORS[k]);
+      if (gateM) { const g = gateM.clone(true); g.traverse((o) => { if (!o.isMesh) return; o.userData.noCast = true; o.material = o.material.clone(); if (/Frame|Straps/.test(o.name)) o.material.color.lerp(c, o.name.includes('Frame') ? 0.9 : 0.5); if (o.material.emissive) { o.material.emissive.copy(c); o.material.emissiveIntensity = 0; } }); return g; }
+      const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, emissive: c, emissiveIntensity: 0 }), post = new THREE.CylinderGeometry(0.4, 0.45, 3.4, 10);
+      for (const sd of [-1, 1]) { const p = new THREE.Mesh(post, m); p.position.set(sd * 2.2, 1.6, 0); g.add(p); } const b = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.9, 0.3), new THREE.MeshStandardMaterial({ color: 0xffffff })); b.position.y = 2.5; g.add(b); return g; };
+    const protos = [0, 1, 2].map(gateProto);
+    for (let i = 0; i < NG; i++) { const s = G0 + i * GAP; P.frame(s, fr); const set = GX.map((x, k) => { const g = protos[k].clone(true); g.position.set(fr.x + fr.rx * x, 0, fr.z + fr.rz * x); g.rotation.y = fr.yaw; E.scene.add(g); return g; });
+      S.gates.push({ s, set, i, done: false, ph: hh(i) * 6 }); }
+    S.gateMats = []; for (const p of protos) p.traverse((o) => { if (o.isMesh && o.material.emissive) S.gateMats.push(o.material); });   // (clones share the protos' materials: they glow a little in the cave)
+    // ---- the floating course: ramps (B1's ramp.glb), buoy pairs, foam barrels
+    S.items = makeCourse();
+    const buoyG = new THREE.SphereGeometry(0.5, 8, 5), buoyM = [new THREE.MeshStandardMaterial({ color: 0xff5a4a, roughness: 0.5 }), new THREE.MeshStandardMaterial({ color: 0xffd23a, roughness: 0.5 })];
+    const barrelG = new THREE.CylinderGeometry(0.55, 0.55, 1.2, 10), barrelM = new THREE.MeshStandardMaterial({ color: 0xff8a2a, roughness: 0.5 }), bandM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), bandG = new THREE.CylinderGeometry(0.57, 0.57, 0.18, 10);
+    const foamG = new THREE.IcosahedronGeometry(1, 1), foamM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, transparent: true, opacity: 0.9, flatShading: false });
+    for (const o of S.items) {
+      P.frame(o.s, fr); o.wx = fr.x + fr.rx * o.x; o.wz = fr.z + fr.rz * o.x; o.yaw = fr.yaw; const g = new THREE.Group(); g.position.set(o.wx, 0, o.wz); g.rotation.y = fr.yaw;
+      if (o.t === 'ramp') { if (rampM) g.add(rampM.clone(true)); else { const m = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.3, 6.3), new THREE.MeshStandardMaterial({ color: 0xffb84a })); m.rotation.x = -Math.atan2(1.52, 6); m.position.y = 0.8; g.add(m); } }
+      else if (o.t === 'fast') { for (const sd of [-1, 1]) { const b = new THREE.Mesh(buoyG, buoyM[sd < 0 ? 0 : 1]); b.position.x = -sd * 1.7; g.add(b); } o.r = 1.7; }   // (local +X is his left)
+      else if (o.t === 'barrel') { const b = new THREE.Mesh(barrelG, barrelM); b.position.y = 0.25; g.add(b); for (const y of [-0.15, 0.55]) { const r = new THREE.Mesh(bandG, bandM); r.position.y = y; g.add(r); } o.foam = new THREE.Mesh(foamG, foamM.clone()); o.foam.visible = false; E.scene.add(o.foam); }
+      g.traverse((q) => { q.userData.noCast = true; }); E.scene.add(g); o.g = g;
+    }
+    prog(55, 'Building the harbour…');
+    this.scenery(E, islandM);
+    prog(65, 'Fuelling the jet ski…');
+    // ---- the jet ski (B1's jetski.glb: Seat, JetOut, Bow, the bars turn) and Foxino on it
+    const mkSki = (tint) => { if (skiM) { const g = skiM.clone(true); if (tint != null) g.traverse((o) => { if (o.isMesh && /Purple/.test(o.material.name)) { o.material = o.material.clone(); o.material.color.setHex(tint); if (/Deep/.test(o.material.name)) o.material.color.multiplyScalar(0.6); } }); return g; }
+      const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: tint ?? 0x7b3fd1, roughness: 0.4 }), d = new THREE.MeshStandardMaterial({ color: 0x2b2b3a, roughness: 0.6 });
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.45, 2.6), m); hull.position.y = 0.02; g.add(hull);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.2, 1.0), d); seat.position.set(0, 0.48, -0.42); g.add(seat);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 0.08), d); bar.name = 'SM_JetSki_Handlebar'; bar.position.set(0, 0.92, 0.14); g.add(bar); return g; };
+    S.ski = new THREE.Group(); E.scene.add(S.ski); S.craft = mkSki(null); S.ski.add(S.craft); S.craft.updateMatrixWorld(true);
+    S.bars = S.craft.getObjectByName('SM_JetSki_Handlebar'); S.jetOut = S.craft.getObjectByName('JetOut'); S.bow = S.craft.getObjectByName('Bow');
+    const seat = S.craft.getObjectByName('Seat'), seatP = seat ? seat.position.clone() : new THREE.Vector3(0, 0.6, -0.42);
+    try { S.a = await E.makeActor({ gear: 'none' }); S.craft.add(S.a.g); S.a.g.position.copy(seatP).add(new THREE.Vector3(0, -0.02, -0.22)); S.a.g.scale.setScalar(0.85); } catch (e) { console.warn('foxino', e); S.a = null; }
     S.ski.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     S.wake = makeWake(THREE, E.scene, 34, 0.7, 4.2, 0.85);
-    // ---- three computer riders (grey boxes): Rob, Bruno and Holly
-    S.riders = [['ROB', 0x36b5e0, -5.5], ['BRUNO', 0x8f5bff, 5.5], ['HOLLY', 0x2fd39a, -11]].map(([name, c, x], i) => { const g = mkSki(c); g.traverse((o) => { o.userData.noCast = true; }); E.scene.add(g);
-      return { name, g, x0: x, x, s: 0, v: 0, skill: [0.97, 1.0, 0.95][i], wob: hh(i + 3) * 6, wake: makeWake(THREE, E.scene, 22, 0.6, 3.2, 0.6) }; });
+    // ---- three computer riders: Rob, Bruno and Holly (B4 brings their riders; for now a grey rider on a jet ski in their colour)
+    S.riders = [['ROB', 0x2f8fe0, -5.5], ['BRUNO', 0xe0442f, 5.5], ['HOLLY', 0x24b47a, -11]].map(([name, c, x], i) => { const g = new THREE.Group(), ski = mkSki(c); g.add(ski);
+      const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }), body = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.5, 3, 8), m), head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 7), new THREE.MeshStandardMaterial({ color: 0xffd9b0, roughness: 0.7 }));
+      body.position.set(0, 1.05, -0.3); body.rotation.x = 0.35; head.position.set(0, 1.55, -0.12); g.add(body, head); g.traverse((o) => { o.userData.noCast = true; }); E.scene.add(g);
+      return { name, g, x0: x, x, s: 0, v: 0, y: 0, vy: 0, air: false, skill: [0.98, 1.01, 0.96][i], wob: hh(i + 3) * 6, slowT: 0, wake: makeWake(THREE, E.scene, 22, 0.6, 3.2, 0.6) }; });
     prog(80, 'Waxing the waves…');
-    // steering: drag left/right anywhere (the drag carries on from where the last one aimed), or the arrow keys / A D
+    // ---- the HUD extras: the turbo meter, rain on the lens
+    if (!document.getElementById('jsCss')) { const st = document.createElement('style'); st.id = 'jsCss'; st.textContent = `
+      #jsTurbo { position: fixed; right: calc(12px + var(--safe-r, 0px)); bottom: calc(70px + var(--safe-b, 0px)); z-index: 2; width: 26px; height: 120px; border-radius: 14px; background: rgba(29,22,64,.45); border: 3px solid #fff; overflow: hidden; pointer-events: none; transition: opacity .3s; }
+      #jsTurbo i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(0deg, #2fb6ff, #9ff3ff); transition: height .25s; }
+      #jsTurbo b { position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); font: 400 12px/1 'Lilita One', sans-serif; color: #fff; text-shadow: 0 2px 0 #1b0f4a; letter-spacing: .5px; }
+      #jsTurbo.full { box-shadow: 0 0 18px #9ff3ff; } #jsTurbo.hidden { opacity: 0; }
+      #jsLens { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+      #jsLens i { position: absolute; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.7), rgba(200,235,255,.25) 45%, rgba(255,255,255,0) 70%); transition: opacity .9s ease-in; }
+      body.cine #jsTurbo { opacity: 0; }`; document.head.appendChild(st); }
+    S.meterEl = document.createElement('div'); S.meterEl.id = 'jsTurbo'; S.meterEl.className = 'hidden'; S.meterEl.innerHTML = '<i></i><b>TURBO</b>'; document.body.appendChild(S.meterEl);
+    S.lensEl = document.createElement('div'); S.lensEl.id = 'jsLens'; document.body.appendChild(S.lensEl);
+    // ---- steering: drag left/right anywhere (the drag carries on from where the last one aimed), or the arrow keys / A D; swipe up (↑ W space) for a trick
     const I = S.input, onBtn = (e) => e.target && e.target.closest && e.target.closest('button,.blabel,#card,a,input');
-    addEventListener('pointerdown', (e) => { if (onBtn(e)) return; I.on = true; I.px = e.clientX; I.x0 = I.tx != null ? I.tx : S.x; I.tx = I.x0; });
+    addEventListener('pointerdown', (e) => { if (onBtn(e)) return; I.on = true; I.px = e.clientX; I.py = e.clientY; I.t0 = performance.now(); I.x0 = I.tx != null ? I.tx : S.x; I.tx = I.x0; I.swiped = false; });
     addEventListener('pointermove', (e) => { if (!I.on) return; const kx = (LANE * 2) / Math.max(260, innerWidth * 0.75); I.tx = I.x0 + (e.clientX - I.px) * kx;
-      if (Math.abs(I.tx) > LANE) { I.x0 -= I.tx - Math.sign(I.tx) * LANE; I.tx = Math.sign(I.tx) * LANE; } });
+      if (Math.abs(I.tx) > LANE) { I.x0 -= I.tx - Math.sign(I.tx) * LANE; I.tx = Math.sign(I.tx) * LANE; }
+      if (!I.swiped && I.py - e.clientY > Math.max(45, innerHeight * 0.06) && Math.abs(e.clientX - I.px) < (I.py - e.clientY) * 1.2) { I.swiped = true; S.trickReq = performance.now(); I.py = e.clientY; } });
     addEventListener('pointerup', () => { I.on = false; }); addEventListener('pointercancel', () => { I.on = false; });
-    const keys = {}; addEventListener('keydown', (e) => { keys[e.key] = 1; }); addEventListener('keyup', (e) => { keys[e.key] = 0; }); I.keys = keys;
+    const keys = {}; addEventListener('keydown', (e) => { keys[e.key] = 1; if (['ArrowUp', 'w', 'W', ' '].includes(e.key)) S.trickReq = performance.now(); }); addEventListener('keyup', (e) => { keys[e.key] = 0; }); I.keys = keys;
     E.drawDist = 400;
     this.reset(E);
   },
+  // ---------- the sections' scenery (grey boxes until B1's world kit is in): harbour piers and boats, palm islands, the sea cave, the wreck, storm rocks
+  scenery(E, islandM) {
+    const { THREE } = E, P = S.path, fr = {}; S.scen = [];
+    const put = (o, s, x, y = 0, ry = 0) => { P.frame(s, fr); o.position.set(fr.x + fr.rx * x, y, fr.z + fr.rz * x); o.rotation.y = fr.yaw + ry; o.traverse((q) => { q.userData.noCast = true; }); o.userData.s = s; E.scene.add(o); S.scen.push(o); return o; };
+    const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, ...o }), box = (w, h, d, m, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); return b; };
+    const wood = M(0xa8784e), white = M(0xf4f1ea), red = M(0xe0483a), rock = M(0x6c6a78, { flatShading: false }), sand = M(0xf0d9a0);
+    // harbour: a pier on each side, moored boats, a lighthouse at the start
+    for (let s = -40; s < secS0(1); s += 60) for (const sd of [-1, 1]) { const g = new THREE.Group(); g.add(box(4, 0.4, 60, wood, 0, 1.4, 0)); for (const z of [-27, -9, 9, 27]) g.add(box(0.4, 3, 0.4, wood, -1.6, 0, z), box(0.4, 3, 0.4, wood, 1.6, 0, z)); put(g, s + 30, sd * (LANE + 7)); }
+    for (let s = 20, i = 0; s < secS0(1); s += 38, i++) { const sd = i % 2 ? 1 : -1, g = new THREE.Group(), hullC = [0xffffff, 0x36b5e0, 0xffcd1c, 0xff6b4a][i % 4];
+      g.add(box(2.4, 1.0, 6, M(hullC), 0, 0.2, 0), box(1.6, 0.9, 2.2, white, 0, 1.1, -0.6), box(0.12, 6, 0.12, white, 0, 3.5, 0.8)); put(g, s, sd * (LANE + 3.2), 0, 0.1 * sd); }
+    { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2, 16, 12), white); c.position.y = 8; const b = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 2.5, 12), red); b.position.y = 11; const t = new THREE.Mesh(new THREE.ConeGeometry(1.8, 2.4, 12), red); t.position.y = 17.2;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(5, 6, 3, 10), rock); base.position.y = 0.5; g.add(base, c, b, t); put(g, -20, -(LANE + 22)); }
+    // palm reef: islands on both sides (and a few far ones elsewhere)
+    const island = () => { if (islandM) return islandM.clone(true); const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.CylinderGeometry(8, 10, 4, 12), sand); m.position.y = 0.4; g.add(m); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 7, 6), wood); p.position.set(1, 5.5, 0); g.add(p); const l = new THREE.Mesh(new THREE.ConeGeometry(3, 1.4, 7), M(0x3cb44a)); l.position.set(1, 9, 0); g.add(l); return g; };
+    for (let s = secS0(1) + 20, i = 0; s < secS0(2) - 30; s += 105, i++) { const sd = i % 2 ? 1 : -1; const g = put(island(), s, sd * (LANE + 14 + 6 * hh(s)), 0, hh(s) * 6); g.scale.setScalar(0.9 + 0.4 * hh(s * 3)); g.userData.far = 250; }   // (4k triangles each: at most three in view)
+    for (const [s, sd] of [[60, 1], [secS0(3) + 120, -1], [secS0(3) + 420, 1]]) { const g = put(island(), s, sd * (LANE + 40), 0, hh(s) * 6); g.scale.setScalar(1.3); g.userData.far = 250; }
+    // the sea cave: rock arches close together, dark walls and roof along the path, glowing crystals
+    { const c0 = secS0(2) + 10, c1 = secS0(3) - 10, rockD = M(0x3c3a4c, { flatShading: false }), N = Math.ceil((c1 - c0) / 6);
+      const pos = [], idx = []; const W = SECTIONS[2].wall + 1.5, Hh = 12;
+      for (let i = 0; i <= N; i++) { P.frame(c0 + i * 6, fr); const wob = (a) => 1 + 0.12 * Math.sin(i * 1.7 + a);
+        const pts = [[-W * wob(1), -2], [-W * wob(2), Hh * 0.7], [-W * 0.6, Hh * wob(3)], [W * 0.6, Hh * wob(4)], [W * wob(5), Hh * 0.7], [W * wob(6), -2]];   // (a rough rock ring: left wall, roof, right wall)
+        for (const [x, y] of pts) pos.push(fr.x + fr.rx * x, y, fr.z + fr.rz * x);
+        if (i < N) for (let j = 0; j < 5; j++) { const a = i * 6 + j, b = a + 6; idx.push(a, b, a + 1, a + 1, b, b + 1); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      const cave = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x3c3a4c, roughness: 0.95, side: THREE.DoubleSide })); cave.userData.noCast = true; E.scene.add(cave); S.cave = cave; void rockD;
+      const cg = new THREE.OctahedronGeometry(0.7, 0), cm = [0x6be0ff, 0xff7ee0, 0xb98cff].map((c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
+      for (let s = c0 + 8, i = 0; s < c1; s += 11, i++) { const sd = i % 2 ? 1 : -1, m = new THREE.Mesh(cg, cm[i % 3]); m.scale.set(0.7 + hh(s), 1.4 + 1.2 * hh(s * 2), 0.7 + hh(s * 3)); m.rotation.z = sd * 0.5; put(m, s, sd * (W - 0.6), 1.5 + 6 * hh(s * 5)); }
+      // the cave mouths: a big rock face round each opening
+      for (const s of [c0, c1]) { const f = new THREE.Group(); for (const sd of [-1, 1]) f.add(box(14, 26, 6, rock, sd * (W + 6.5), 8, 0)); f.add(box(2 * W + 2, 12, 6, rock, 0, Hh + 7, 0)); put(f, s, 0); } }
+    // shipwreck bay: a tilted old hull and masts on the sides
+    for (const [s, sd] of [[secS0(3) + 60, -1], [secS0(3) + 330, 1], [secS0(3) + 560, -1]]) { const g = new THREE.Group(), w = M(0x6e4a32), hull = box(6, 5, 20, w, 0, 0.5, 0); hull.rotation.z = sd * 0.35; hull.rotation.x = 0.08; g.add(hull);
+      const mast = box(0.5, 12, 0.5, w, 0, 6, 3); mast.rotation.z = -sd * 0.5; g.add(mast); const sail = box(0.1, 4, 5, white, sd * 1.6, 8, 3); sail.rotation.z = -sd * 0.5; g.add(sail); put(g, s, sd * (LANE + 9), 0, 0.4 * sd); }
+    // storm finish: dark rocks on both sides
+    for (let s = secS0(4), i = 0; s < L + 80; s += 45, i++) { const sd = i % 2 ? 1 : -1, r = new THREE.Mesh(new THREE.IcosahedronGeometry(4 + 3 * hh(s), 0), rock); r.scale.y = 1.4; put(r, s, sd * (LANE + 8 + 8 * hh(s * 2)), 1, hh(s) * 6); }
+    // start and finish: inflatable arches across the lane
+    for (const [s, c] of [[6, 0x36b5e0], [L, 0xff4d6d]]) { const g = new THREE.Group(), m = M(c, { roughness: 0.45 }); const tube = new THREE.TorusGeometry(LANE + 1.5, 0.9, 8, 28, Math.PI); const a = new THREE.Mesh(tube, m); a.scale.y = 0.55; g.add(a);
+      put(g, s, 0, -0.5); (S.ends = S.ends || []).push(g); }
+    // the storm: rain streaks round the camera (lines, no triangles) and a far lightning bolt
+    { const N = 360, pos = new Float32Array(N * 6); for (let i = 0; i < N; i++) { const x = (hh(i) - 0.5) * 50, y = hh(i * 2) * 26, z = (hh(i * 3) - 0.3) * 60; pos.set([x, y, z, x + 0.15, y + 1.3, z - 0.3], i * 6); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); S.rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xdfe8f5, transparent: true, opacity: 0, depthWrite: false })); S.rain.frustumCulled = false; S.rain.userData.noCast = true; E.scene.add(S.rain); S.rainPos = pos; }
+    { const pts = []; let x = 0, y = 60; for (let i = 0; i < 9; i++) { pts.push(new THREE.Vector3(x, y, 0)); x += (hh(i * 7) - 0.5) * 8; y -= 7; } const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.5, 4); S.bolt = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xf6f4ff, toneMapped: false, fog: false })); S.bolt.visible = false; S.bolt.userData.noCast = true; E.scene.add(S.bolt); }
+  },
   reset(E) {
-    Object.assign(S, { s: 0, x: 0, vx: 0, v: 0, vy: 0, air: false, pts: 0, right: 0, phase: 'menu', turboT: 0, splashT: 0, roll: 0, pitch: 0, yawOff: 0, place: 1, streak: 0, jumps: 0, sec: -1 });
-    S.input.tx = null; S.y = null; if (S.FA) S.FA.reset(); if (S.wake) S.wake.reset(); for (const r of S.riders) r.wake && r.wake.reset();
+    Object.assign(S, { s: 0, x: 0, vx: 0, v: 0, vy: 0, air: false, airT: 0, pts: 0, right: 0, phase: 'menu', turboT: 0, splashT: 0, roll: 0, pitch: 0, yawOff: 0, place: 1, streak: 0, jumps: 0, tricks: 0, skims: 0, sec: -1, secLate: null, meter: 0, trick: null, trickReq: 0, slowT: 0, rockT: 0, ramp: null, boltT: 0, nextBolt: 6 });
+    S.input.tx = null; S.y = null; if (S.FA) S.FA.reset(); if (S.wake) S.wake.reset();
     for (const g of S.gates) g.done = false;
-    S.riders.forEach((r, i) => { r.s = [3, 1.5, -1][i]; r.x = r.x0; r.v = 0; });
+    for (const o of S.items) { o.done = false; o.hit = false; if (o.t === 'barrel') { o.g.visible = true; o.foam.visible = false; o.foamT = 0; } }
+    S.riders.forEach((r, i) => { r.s = [3, 1.5, -1][i]; r.x = r.x0; r.v = 0; r.y = null; r.vy = 0; r.air = false; r.slowT = 0; r.wake && r.wake.reset(); });
+    if (S.meterEl) { S.meterEl.querySelector('i').style.height = '0%'; S.meterEl.className = 'hidden'; }
     E.snapCam && E.snapCam();
   },
   menu() { S.phase = 'menu'; },
   async run(E) {
     this.reset(E); S.phase = 'start'; const FA = S.FA;
     E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
-    E.banner('GO!', 'JETSKI', 900); S.phase = 'race'; S.v = 8;
+    S.base = { sun: E.sun.intensity, hemi: E.hemi.intensity, rim: E.rim.intensity, fog: E.fogColor != null ? E.fogColor : E.scene.fog.color.getHex() };   // (the cave and the storm dim these)
+    E.banner('GO!', 'JETSKI', 900); S.phase = 'race'; S.v = 9; S.meterEl.className = '';
     for (let i = 0; i < NG; i++) {
       const G = S.gates[i];
       await E.until(() => S.s >= G.s - OPEN && FA.ready());
       let r = null;
       FA.ask({ how: HOW, tag: `GATE ${i + 1}/${NG}`, left: () => (G.s - S.s) / OPEN,
-        anchors: (out) => { for (let k = 0; k < 3; k++) out[k].copy(this.gatePos(E, G, k, GH + 1.6)); } }).then((x) => { r = x; });
+        anchors: (out) => { for (let k = 0; k < 3; k++) { const g = G.set[k]; out[k].set(0, 2.5, -0.15).applyMatrix4(g.matrixWorld); } } }).then((x) => { r = x; });
       await E.until(() => S.s >= G.s || (r && !FA.open));
       if (!r) { const k = this.gateAt(S.x); FA.pass(HOW === 'ride' ? k : -1); }   // (ride: the gate he went through; tap/world: passing it unanswered is a miss)
       await E.until(() => r); G.done = true;
       const at = S.ski.position.clone().setY(S.ski.position.y + 1.5);
-      if (r.ok) { S.streak++; const add = 100 + 50 * Math.max(0, E.combo - 1); S.pts += add; S.right++; S.turboT = 2 + (S.streak % 3 === 0 ? 1 : 0); E.juice(r, at, `+${add}`); E.shake(0.25);
-        for (let j = 0; j < 3; j++) E.spray.emit(at, 14, 0, 1.5, 0, 4, 0.18); }
-      else if (!r.cancelled) { S.streak = 0; S.splashT = 1; E.pop('SPLASH!', at, 'bad'); for (let j = 0; j < 3; j++) E.spray.emit(at, 16, 0, 2, 0, 3, 0.2); }
+      if (r.ok) { S.streak++; const add = 100 + 50 * Math.max(0, E.combo - 1); S.pts += add; S.right++; S.turboT = Math.max(S.turboT, 2 + (S.streak % 3 === 0 ? 1 : 0)); E.juice(r, at, `+${add}`); E.shake(0.25);
+        if (S.streak % 3 === 0) E.pop('SUPER TURBO!', at, 'perfect'); for (let j = 0; j < 3; j++) E.spray.emit(at, 14, 0, 1.5, 0, 4, 0.18); }
+      else if (!r.cancelled) { S.streak = 0; S.splashT = 1; E.pop('SPLASH!', at, 'bad'); for (let j = 0; j < 3; j++) E.spray.emit(at, 16, 0, 2, 0, 3, 0.2); E.sfx.thud && E.sfx.thud(); }
     }
     await E.until(() => S.s >= L);
-    S.phase = 'done'; const place = S.place; E.banner('FINISH!', place === 1 ? '1st place!' : `${['', '1st', '2nd', '3rd', '4th'][place]} place`, 1800); E.sfx.cheer && E.sfx.cheer();
+    S.phase = 'done'; const place = S.place; E.banner('FINISH!', `${PLACE[place]} place${place === 1 ? '!' : ''}`, 1800); E.sfx.cheer && E.sfx.cheer();
     S.pts += [0, 300, 200, 100, 50][place];
     await E.wait(3);
-    E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${['', '1st', '2nd', '3rd', '4th'][place]} place · ${S.jumps} jump${S.jumps === 1 ? '' : 's'}` });
+    E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${PLACE[place]} place · ${S.tricks} trick${S.tricks === 1 ? '' : 's'} · ${S.jumps} jump${S.jumps === 1 ? '' : 's'}` });
   },
-  gatePos(E, G, k, y) { const fr = S.path.frame(G.s, {}), x = GX[k]; return new E.THREE.Vector3(fr.x + fr.rx * x, y, fr.z + fr.rz * x); },
-  gateAt(x) { let b = -1; GX.forEach((gx, k) => { if (Math.abs(x - gx) < GW / 2 + 0.5) b = k; }); return b; },
+  gateAt(x) { let b = -1; GX.forEach((gx, k) => { if (Math.abs(x - gx) < GCLR + 0.4) b = k; }); return b; },
   update(E, dt, rdt) {
-    if (!S.ski || !S.path) return; const { THREE } = E, P = S.path, I = S.input, t = E.T, FA = S.FA;
-    // the sea: its swell grows section by section (the storm at the end); the same amp lifts the water and the craft
-    const sec = secOf(S.s); S.amp += ((S.phase === 'menu' || S.phase === 'start' ? 0.35 : SECTIONS[sec].amp) - S.amp) * (1 - Math.exp(-0.5 * rdt));
-    S.waterU.uT.value = t; S.waterU.uAmp.value = S.amp; S.water.material.color.lerp(new THREE.Color(SECTIONS[sec].col), 1 - Math.exp(-rdt));
-    if (S.phase === 'race' && sec !== S.sec) { S.sec = sec; if (!FA.open) E.banner(SECTIONS[sec].name, SECTIONS[sec].hint, 1200); }
-    if (S.phase === 'race' || S.phase === 'done') {
-      S.turboT = Math.max(0, S.turboT - dt); S.splashT = Math.max(0, S.splashT - dt);
-      const cruise = S.phase === 'done' ? 9 : S.turboT > 0 ? V_TURBO : V_CRUISE;
-      S.v += (cruise - S.v) * (1 - Math.exp(-(S.turboT > 0 ? 2.5 : 0.9) * dt)); S.s += S.v * dt;
+    if (!S.ski || !S.path) return; const { THREE } = E, P = S.path, I = S.input, t = E.T, FA = S.FA, race = S.phase === 'race';
+    // the sea: swell, colours and light change section by section; the same amp lifts the water and everything on it
+    const sec = secOf(S.s), SC = SECTIONS[S.phase === 'menu' || S.phase === 'start' ? 0 : sec], k1 = 1 - Math.exp(-0.6 * rdt);
+    S.amp += (SC.amp - S.amp) * k1; S.waterU.uT.value = t; S.waterU.uAmp.value = S.amp;
+    S.water.material.color.lerp(_c.setHex(SC.col), k1); S.waterU.uDeep.value.lerp(_c.setHex(SC.deep), k1);
+    this.light(E, rdt, sec);
+    if (race && sec !== S.sec) { S.sec = sec; if (!FA.open) E.banner(SECTIONS[sec].name, SECTIONS[sec].hint, 1200); else S.secLate = sec; }
+    if (race && S.secLate != null && !FA.open && E.T - FA.closedAt > 0.4) { E.banner(SECTIONS[S.secLate].name, SECTIONS[S.secLate].hint, 1100); S.secLate = null; }
+    if (race || S.phase === 'done') {
+      S.turboT = Math.max(0, S.turboT - dt); S.splashT = Math.max(0, S.splashT - dt); S.slowT = Math.max(0, S.slowT - dt); S.rockT = Math.max(0, S.rockT - dt);
+      const cruise = S.phase === 'done' ? 9 : S.turboT > 0 ? V_TURBO : V_CRUISE - (S.slowT > 0 ? 4 : 0);
+      S.v += (cruise - S.v) * (1 - Math.exp(-(S.turboT > 0 ? 2.5 : 0.9) * dt));
+      const G = S.gates.find((g) => !g.done && g.s - S.s > -2);
+      if (FA.open && G && G.s > S.s) { const cap = Math.max(V_CRUISE * 0.8, (G.s - S.s) / Math.max(0.3, 4.4 - FA.openFor())); if (S.v > cap) S.v = cap + (S.v - cap) * Math.exp(-8 * dt); }   // (boosts, or a question that came up late after a wrong answer, never cut its 4 s: he eases off a little)
+      S.s += S.v * dt;
       // where he wants to be: the finger / keys, or (tests) the bot's gate
       let tx = S.x; const K = I.keys || {}, kx = (K.ArrowRight || K.d || K.D ? 1 : 0) - (K.ArrowLeft || K.a || K.A ? 1 : 0);
       if (I.on && I.tx != null) tx = I.tx; else if (kx) { tx = S.x + kx * 14 * dt * 2; I.tx = null; }
-      const G = S.gates.find((g) => !g.done && g.s - S.s > -2);
-      if (BOT && S.phase === 'race') { const k = FA.botPick(); tx = G && G.s - S.s < OPEN + 20 && k >= 0 ? GX[k] : 3 * Math.sin(S.s * 0.02); }
+      if (BOT && race) tx = this.botLine(G);
       // the gate assist: in the last 22 m he is drawn into the gate nearest where he is heading (never onto a post), gently
       if (G && G.s - S.s < 22 && G.s - S.s > 0) { const a = 1 - sstep(4, 22, G.s - S.s); let b = 0; GX.forEach((gx, k) => { if (Math.abs(gx - tx) < Math.abs(GX[b] - tx)) b = k; }); tx += (GX[b] - tx) * a * 0.85; }
-      tx = cl(tx, -LANE, LANE);
+      const wall = SECTIONS[secOf(S.s + 10)].wall; tx = cl(tx, -wall, wall);
       const w = 4.2, sub = Math.max(1, Math.ceil(dt / 0.012)), h = dt / sub;
       for (let j = 0; j < sub; j++) { S.vx += (w * w * (tx - S.x) - 2 * w * S.vx) * h; S.vx = cl(S.vx, -16, 16); S.x += S.vx * h; }
+      if (Math.abs(S.x) > wall + 0.3) { S.x = Math.sign(S.x) * (wall + 0.3); S.vx *= -0.3; }   // (the cave walls: a soft bounce)
     } else { S.s = 0; S.x = 0; }
     this.place(E, rdt, t);
+    this.course(E, dt, rdt, t);
     this.rivals(E, dt, rdt, t);
     this.cull();
-    if (S.phase === 'race') { E.hud(`${['', '1st', '2nd', '3rd', '4th'][S.place]}`, `${S.pts} pts · JETSKI`); E.progress(S.s / L); }
+    if (race) { E.hud(PLACE[S.place], `${S.pts} pts · JETSKI`); E.progress(S.s / L); }
     else if (S.phase !== 'done') E.hud('', 'JETSKI');
     FA.update(rdt);
     this.camera(E, rdt);
   },
-  // the craft on the wave: it floats at the surface's height and leans with its slope; off a crest that drops faster than gravity it flies
+  // the test bot: the gate fastask wants (right, or wrong for ?bot=wrong), otherwise the fast-line buoys, the ramps and round the barrels
+  botLine(G) {
+    const FA = S.FA, k = FA.botPick(); if (G && G.s - S.s < OPEN + 20 && k >= 0) return GX[k];
+    const nx = S.items.find((o) => !o.done && o.s > S.s + 2 && o.s < S.s + 60 && (o.t === 'fast' || o.t === 'ramp'));
+    return nx ? nx.x : 3 * Math.sin(S.s * 0.02);
+  },
+  // the light: the cave is dark (Foxino, the gates and the words stay bright), the storm grey with lightning far away
+  light(E, rdt, sec) {
+    if (!S.base) return; const race = S.phase === 'race' || S.phase === 'done';
+    const cave = race ? sstep(secS0(2) - 10, secS0(2) + 12, S.s) * (1 - sstep(secS0(3) - 14, secS0(3) + 8, S.s)) : 0, storm = race ? sstep(secS0(4) - 40, secS0(4) + 60, S.s) : 0;
+    const dk = 1 - cave * (1 - SECTIONS[2].dark) - storm * (1 - SECTIONS[4].dark);
+    S.boltT = Math.max(0, S.boltT - rdt); let flash = 0;
+    if (storm > 0.5) { S.nextBolt -= rdt; if (S.nextBolt <= 0) { S.nextBolt = 4 + 4 * Math.random(); S.boltT = 0.22; const f = S.path.frame(S.s + 260, {}), sd = Math.random() < 0.5 ? -1 : 1; S.bolt.position.set(f.x + f.rx * sd * 90, 0, f.z + f.rz * sd * 90); S.bolt.rotation.y = Math.random() * 6;
+      E.flash('rgba(235,240,255,.35)'); setTimeout(() => E.sfx.thud && E.sfx.thud(), 700); } }
+    if (S.boltT > 0) flash = S.boltT > 0.11 || S.boltT < 0.05 ? 1 : 0; S.bolt.visible = flash > 0;
+    E.sun.intensity = S.base.sun * dk * (1 + flash * 0.8); E.hemi.intensity = S.base.hemi * (0.55 + 0.45 * dk) * (1 + flash * 0.5); E.rim.intensity = S.base.rim * (0.8 + 0.2 * dk);
+    E.fogColor = _c.setHex(S.base.fog).lerp(_c2.setHex(cave > 0.5 ? 0x1a2a3a : 0x8796aa), Math.max(cave * 0.85, storm * 0.6)).getHex();
+    for (const m of S.gateMats) m.emissiveIntensity = cave * 0.55;   // (the gates glow a little in the dark)
+    S.rain.material.opacity = storm * 0.45; S.rain.visible = storm > 0.02;
+    if (S.rain.visible) { const c = E.camera.position, p = S.rainPos, n = p.length / 6, fall = rdt * 26; S.rain.position.set(c.x, 0, c.z); S.rain.rotation.y = S.path.frame(S.s, {}).yaw;
+      for (let i = 0; i < n; i++) { let y = p[i * 6 + 1] - fall; if (y < -1) y += 27; p[i * 6 + 1] = y; p[i * 6 + 4] = y + 1.3; } S.rain.geometry.attributes.position.needsUpdate = true; }
+  },
+  // the craft on the wave: it floats at the surface's height and leans with its slope; off a crest that drops faster than gravity, or off a ramp's lip, it flies
   place(E, rdt, t) {
     const P = S.path, fr = P.frame(S.s, {}), p = S.ski.position, A = S.amp;
-    const wx = fr.x + fr.rx * S.x, wz = fr.z + fr.rz * S.x, hs = waveH(wx, wz, t, A);
-    if (S.y == null) { S.y = hs; S.vy = 0; }
-    const g = 21; S.vy -= g * rdt; let y = S.y + S.vy * rdt;
-    if (y <= hs) { const was = S.air; const vSurf = (hs - (S.hsPrev ?? hs)) / Math.max(1e-3, rdt); y = hs; S.vy = Math.max(vSurf, 0); S.air = false;
-      if (was && S.airT > 0.45) { S.jumps++; E.spray.emit(p, 18, 0, 2.2, 0, 3.5, 0.2); E.shake(0.18); } S.airT = 0; }
-    else { if (!S.air && y - hs > 0.12) S.air = true; if (S.air) S.airT = (S.airT || 0) + rdt; }
-    S.y = y; S.hsPrev = hs;
-    p.set(wx, y - 0.05, wz);
-    // lean: the slope under it (front-back and side-to-side) plus the bank of the turn; smoothed, and frozen-ish in the air
+    const wx = fr.x + fr.rx * S.x, wz = fr.z + fr.rz * S.x;
     const d = 1.1, hf = waveH(wx + fr.fx * d, wz + fr.fz * d, t, A), hb = waveH(wx - fr.fx * d, wz - fr.fz * d, t, A), hl = waveH(wx - fr.rx * 0.6, wz - fr.rz * 0.6, t, A), hr = waveH(wx + fr.rx * 0.6, wz + fr.rz * 0.6, t, A);
-    const k = 1 - Math.exp(-(S.air ? 1.5 : 8) * rdt);
-    S.pitch += (cl(-Math.atan2(hf - hb, 2 * d), -0.5, 0.5) + (S.air ? -0.12 : 0) - S.pitch) * k;
-    S.roll += (cl(Math.atan2(hr - hl, 1.2) * 0.8 - S.vx * 0.045, -0.7, 0.7) - S.roll) * k;
+    let hs = Math.max(waveH(wx, wz, t, A), (hf + hb) / 2), rampPitch = null;   // (the higher of the middle and the ends: the waves never wash over the deck)
+    const rp = S.items.find((o) => o.t === 'ramp' && Math.abs(S.s - o.s) < 3.2 && Math.abs(S.x - o.x) < 2.1);
+    if (rp) { const u = (S.s - rp.s) / 6 + 0.5, ry = waveH(rp.wx, rp.wz, t, A) * 0.6 + 0.08 + cl(u, 0, 1) * 1.52; if (ry > hs - 0.05) { hs = ry; rampPitch = -Math.atan2(1.52, 6); S.ramp = rp; } }
+    if (S.y == null) { S.y = hs; S.vy = 0; }
+    S.vy -= GRAV * rdt; let y = S.y + S.vy * rdt;
+    if (S.ramp && !rp && !S.air) { S.vy = 4.5 + S.v * 0.2; y = S.y + S.vy * rdt; S.air = true; S.airT = 0; S.ramp.done = true; S.ramp = null; E.sfx.whoosh && E.sfx.whoosh(); }   // (off the lip: up he goes)
+    if (y <= hs) { const was = S.air, airT = S.airT || 0; const vSurf = (hs - (S.hsPrev ?? hs)) / Math.max(1e-3, rdt); y = hs; S.vy = Math.max(vSurf, 0); S.air = false; S.airT = 0;
+      if (was && airT > 0.35) this.land(E, airT); }
+    else { if (!S.air && y - hs > 0.12) { S.air = true; S.airT = 0; } if (S.air) S.airT = (S.airT || 0) + rdt; }
+    if (!rp) S.ramp = null;
+    S.y = y; S.hsPrev = hs;
+    p.set(wx, y - 0.04, wz);
+    // tricks: asked for by a swipe up while in the air (a recent one counts as soon as he takes off); the bot does one on every jump
+    if (S.air && !S.trick && S.phase === 'race' && (performance.now() - (S.trickReq || 0) < 450 || (BOT && S.airT > 0.05))) {
+      const left = (S.vy + Math.sqrt(Math.max(0, S.vy * S.vy + 2 * GRAV * Math.max(0, y - hs)))) / GRAV;   // (time until he is back on the water)
+      if (left > 0.42) { const tk = TRICKS[S.tricksTried = ((S.tricksTried || 0) + 1) % TRICKS.length]; S.trick = { ...tk, T: 0, dur: Math.min(tk.dur, left * 0.88) }; S.trickReq = 0; E.sfx.click && E.sfx.click(); } }
+    // lean: the slope under it (front-back and side-to-side) plus the bank of the turn; smoothed, slower in the air
+    const k = 1 - Math.exp(-(S.air ? 2 : 8) * rdt), wob = (S.splashT > 0 || S.rockT > 0 || S.slowT > 0) ? Math.sin(t * 16) * 0.12 : 0;
+    S.pitch += (cl(rampPitch != null ? rampPitch : -Math.atan2(hf - hb, 2 * d), -0.5, 0.5) + (S.air ? -0.1 + S.vy * 0.015 : 0) - S.pitch) * k;
+    S.roll += (cl(Math.atan2(hr - hl, 1.2) * 0.8 - S.vx * 0.045, -0.7, 0.7) + wob - S.roll) * k;
     S.yawOff += (cl(-S.vx * 0.02, -0.3, 0.3) - S.yawOff) * (1 - Math.exp(-6 * rdt));
-    S.ski.rotation.order = 'YXZ'; S.ski.rotation.set(S.pitch, fr.yaw - S.yawOff, S.roll);
-    // the wake and spray start at the craft (the wake rides the same waves and fades as it spreads)
+    let ry = 0, rx = 0;
+    if (S.trick) { const T = S.trick; T.T += rdt; const u = cl(T.T / T.dur, 0, 1), e = u * u * (3 - 2 * u); if (T.id === 'spin') ry = e * Math.PI * 2; if (T.id === 'flip') rx = -e * Math.PI * 2; T.u = u; }
+    S.ski.rotation.order = 'YXZ'; S.ski.rotation.set(S.pitch + rx, fr.yaw - S.yawOff + ry, S.roll);
+    if (S.bars) S.bars.rotation.y = cl(-S.vx * 0.04, -0.45, 0.45);
+    // the wake and spray start at the craft (the wake rides the same waves and fades as it spreads); a water jet in a turbo
     const hAt = (x, z) => waveH(x, z, t, A), race = S.phase === 'race' || S.phase === 'done';
     S.wake.update(t, wx - fr.fx * 1.4, wz - fr.fz * 1.4, fr.rx, fr.rz, race && !S.air ? (S.turboT > 0 ? 1.25 : 1) : 0, hAt);
-    if (S.phase === 'race' && !S.air && rdt > 0.002) { const back = new E.THREE.Vector3(wx - fr.fx * 1.6, hs + 0.1, wz - fr.fz * 1.6);
-      if (Math.random() < (S.turboT > 0 ? 0.9 : 0.45)) E.spray.emit(back, S.turboT > 0 ? 3 : 1, 0, 0.6, 0, S.turboT > 0 ? 2.2 : 1.2, 0.12); }
-    if (S.a) { S.a.pose(this.pose(t), 10, rdt); S.a.update(); }
+    if (S.phase === 'race' && !S.air && rdt > 0.002) { const back = _v.set(wx - fr.fx * 1.5, y + 0.1, wz - fr.fz * 1.5);
+      if (S.turboT > 0) { E.spray.emit(back, 3, -fr.fx * 3, 2.6, -fr.fz * 3, 2.4, 0.13); E.spray.emit(back, 2, 0, 1.8, 0, 3, 0.1); } else if (Math.random() < 0.5) E.spray.emit(back, 1, 0, 0.7, 0, 1.2, 0.12);
+      if (Math.abs(S.vx) > 7 && Math.random() < 0.6) E.spray.emit(_v.set(wx + fr.fx * 0.6, y + 0.2, wz + fr.fz * 0.6), 2, -Math.sign(S.vx) * fr.rx * 3, 1.6, -Math.sign(S.vx) * fr.rz * 3, 2, 0.12); }   // (a hard turn throws a sheet of spray)
+    if (S.a) { S.a.pose(this.pose(t), S.trick ? 18 : 10, rdt); S.a.update(); }
   },
+  land(E, airT) {
+    S.jumps++; const p = S.ski.position; for (let j = 0; j < 2; j++) E.spray.emit(p, 18, 0, 2.4, 0, 3.6, 0.2); E.shake(0.15 + Math.min(0.25, airT * 0.15));
+    if (airT > 0.75) this.lens(4 + Math.floor(airT * 4));
+    const T = S.trick; S.trick = null; if (!T) return;
+    if (T.u >= 0.96) { S.tricks++; const add = 60; S.pts += add; this.fill(E, 0.34); E.pop(T.name, p, 'perfect', `+${add}`); E.sfx.star && E.sfx.star(2); }
+    else { S.splashT = 0.6; E.pop('WOBBLE!', p, 'bad'); }
+  },
+  // the turbo meter: tricks and skims fill it; full = a turbo by itself
+  fill(E, a) {
+    S.meter = Math.min(1, S.meter + a); const el = S.meterEl; el.querySelector('i').style.height = `${S.meter * 100}%`; el.classList.toggle('full', S.meter >= 1);
+    if (S.meter >= 1) { S.meter = 0; S.turboT = Math.max(S.turboT, 2.5); setTimeout(() => { el.querySelector('i').style.height = '0%'; el.classList.remove('full'); }, 500); E.pop('TURBO!', S.ski.position, 'good'); E.sfx.star && E.sfx.star(3); E.shake(0.2); }
+  },
+  lens(n) { const el = S.lensEl; for (let i = 0; i < n; i++) { const d = document.createElement('i'), r = 30 + Math.random() * 70; d.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${r}px;height:${r}px;margin:-${r / 2}px`; el.appendChild(d);
+    setTimeout(() => { d.style.opacity = '0'; }, 400 + Math.random() * 500); setTimeout(() => d.remove(), 1600); } },
+  // the floating course: everything bobs on the waves; buoy pairs (fast line), ramps (in place()), barrels and their foam
+  course(E, dt, rdt, t) {
+    const FA = S.FA, race = S.phase === 'race';
+    for (const o of S.items) {
+      const near = o.s > S.s - 30 && o.s < S.s + 260; o.g.visible = near && !(o.t === 'barrel' && o.hit); if (o.foam) o.foam.visible = o.foamT > 0;
+      if (o.foamT > 0) { o.foamT -= dt; const u = 1 - o.foamT / 3.2; o.foam.scale.set(1.2 + 2.4 * Math.min(1, u * 3), 0.7 + 0.6 * Math.min(1, u * 3), 1.6 + 2.6 * Math.min(1, u * 3)); o.foam.material.opacity = 0.85 * Math.min(1, o.foamT); o.foam.position.y = waveH(o.wx, o.wz, t, S.amp) + 0.2; }
+      if (!near) continue;
+      o.g.position.y = waveH(o.wx, o.wz, t, S.amp) * (o.t === 'ramp' ? 0.6 : 1); if (o.t === 'barrel') o.g.rotation.z = Math.sin(t * 1.4 + o.s) * 0.12;
+      if (!race || o.done) continue;
+      const ds = S.s - o.s, dx = S.x - o.x;
+      if (o.t === 'fast' && ds > 0 && ds < 2.5) { o.done = true; if (Math.abs(dx) < o.r) { S.pts += 10; S.v += 2.5; E.pop('FAST LINE!', S.ski.position, 'good', '+10'); E.sfx.star && E.sfx.star(1); } }
+      if (o.t === 'barrel' && Math.abs(ds) < 1.2 && Math.abs(dx) < 2.6) { o.done = true; o.hit = true; this.burst(E, o, S.ski.position);
+        if (Math.abs(dx) < 1.0 && !FA.open) { S.slowT = 0.6; S.v = Math.max(12, S.v - 3); E.pop('BONK!', S.ski.position, 'bad'); E.shake(0.3); }   // (straight into it: a wobble, never a stop)
+        else { S.skims++; S.pts += 15; this.fill(E, 0.12); E.pop('SKIM!', S.ski.position, 'good', '+15'); } }
+      if (o.t === 'barrel' && o.foamT > 0 && Math.abs(ds) < 2.5 && Math.abs(dx) < 2.6 && !FA.open && !o.foamHitMe && o.burstBy !== 'me') { o.foamHitMe = true; S.slowT = 0.8; E.pop('FOAM!', S.ski.position, 'bad'); }
+    }
+  },
+  burst(E, o, at) { o.foamT = 3.2; o.foam.position.set(o.wx, at.y, o.wz); o.foam.rotation.y = o.yaw; o.burstBy = at === S.ski.position ? 'me' : 'rival'; for (let j = 0; j < 3; j++) E.spray.emit(_v.set(o.wx, at.y + 0.5, o.wz), 16, 0, 2.5, 0, 4, 0.22); E.sfx.pop && E.sfx.pop(true); },
   pose(t) {
     const p = { y: 0, tail: 0 }; for (const j of ['hips', 'spine', 'neck', 'head', 'armL', 'elbowL', 'armR', 'elbowR', 'legL', 'kneeL', 'ankleL', 'legR', 'kneeR', 'ankleR']) p[j] = [0, 0, 0];
-    p.legL = [-1.2, 0, 0.25]; p.legR = [-1.2, 0, -0.25]; p.kneeL = [1.5, 0, 0]; p.kneeR = [1.5, 0, 0];
-    p.spine = [0.35, 0, S.roll * 0.3]; p.head = [-0.25 + 0.03 * Math.sin(t * 3), 0, -S.roll * 0.4];
-    p.armL = [-1.0, 0, 0.35]; p.armR = [-1.0, 0, -0.35]; p.elbowL = [-0.6, 0, 0]; p.elbowR = [-0.6, 0, 0];
-    p.y = -0.35; return p;
+    const lean = S.roll, T = S.trick;
+    p.legL = [-1.25, 0, 0.3]; p.legR = [-1.25, 0, -0.3]; p.kneeL = [1.45, 0, 0]; p.kneeR = [1.45, 0, 0];
+    p.spine = [0.4 + (S.turboT > 0 ? 0.15 : 0), 0, lean * 0.35]; p.head = [-0.3 + 0.03 * Math.sin(t * 3), 0, -lean * 0.45];
+    p.armL = [-1.05, 0, 0.3]; p.armR = [-1.05, 0, -0.3]; p.elbowL = [-0.55, 0, 0]; p.elbowR = [-0.55, 0, 0];
+    if (T && T.id === 'nohand') { const a = Math.sin(Math.PI * cl(T.u || 0, 0, 1)); p.armL = [-1.05 - 1.6 * a, 0, 0.3 + 0.9 * a]; p.armR = [-1.05 - 1.6 * a, 0, -0.3 - 0.9 * a]; p.elbowL = p.elbowR = [-0.55 * (1 - a), 0, 0]; }
+    if (T && T.id === 'super') { const a = Math.sin(Math.PI * cl(T.u || 0, 0, 1)); p.legL = [-1.25 + 1.9 * a, 0, 0.3]; p.legR = [-1.25 + 1.9 * a, 0, -0.3]; p.kneeL = p.kneeR = [1.45 * (1 - a), 0, 0]; p.spine = [0.4 + 0.5 * a, 0, 0]; }
+    if (S.phase === 'done') { p.armR = [-2.6, 0, -0.4]; p.elbowR = [-0.2, 0, 0]; }   // (a wave at the finish)
+    p.y = -0.33; return p;
   },
-  // the computer riders: on the same water, near his pace (a little rubber band), weaving, through a gate of their own
+  // the computer riders: on the same water, near his pace (a little rubber band), through a gate of their own, over the ramps; their wakes rock him
   rivals(E, dt, rdt, t) {
     const P = S.path, fr = {}, race = S.phase === 'race' || S.phase === 'done';
     let ahead = 0;
     for (const r of S.riders) {
-      if (race) { const gapM = r.s - S.s, want = (V_CRUISE + 1.2) * r.skill + cl(-gapM * 0.05, -2.5, 2.5) + Math.sin(t * 0.3 + r.wob) * 1.2; r.v += (want - r.v) * (1 - Math.exp(-0.8 * dt)); if (r.s < L + 60) r.s += r.v * dt; }
-      const G = S.gates.find((g) => g.s > r.s - 1); r.x += ((G && G.s - r.s < 60 ? GX[Math.floor(hh(G.i + r.wob) * 3)] : r.x0 + 3 * Math.sin(r.s * 0.03 + r.wob)) - r.x) * (1 - Math.exp(-1.5 * dt));
-      P.frame(r.s, fr); const wx = fr.x + fr.rx * r.x, wz = fr.z + fr.rz * r.x, hs = waveH(wx, wz, t, S.amp);
-      r.g.position.set(wx, hs - 0.05, wz); r.wake.update(t, wx - fr.fx * 1.4, wz - fr.fz * 1.4, fr.rx, fr.rz, race ? 1 : 0, (x, z) => waveH(x, z, t, S.amp)); r.g.rotation.order = 'YXZ'; r.g.rotation.set(-Math.atan2(waveH(wx + fr.fx, wz + fr.fz, t, S.amp) - waveH(wx - fr.fx, wz - fr.fz, t, S.amp), 2), fr.yaw, Math.sin(t * 1.3 + r.wob) * 0.12);
+      r.slowT = Math.max(0, r.slowT - dt);
+      if (race) { const gapM = r.s - S.s, want = (V_CRUISE + 1.0) * r.skill + cl(-gapM * 0.06, -3, 3) + Math.sin(t * 0.3 + r.wob) * 1.2 - (r.slowT > 0 ? 5 : 0); r.v += (want - r.v) * (1 - Math.exp(-0.8 * dt)); if (r.s < L + 60) r.s += r.v * dt; }
+      const G = S.gates.find((g) => g.s > r.s - 1), nx = S.items.find((o) => o.s > r.s + 3 && o.s < r.s + 50 && (o.t === 'ramp' || o.t === 'fast')), wall = SECTIONS[secOf(r.s)].wall - 1;
+      const want = G && G.s - r.s < 50 ? GX[Math.floor(hh(G.i * 7 + r.wob) * 3)] : nx && hh(r.wob + nx.s) < 0.6 ? nx.x : r.x0 * (wall / LANE) + 3 * Math.sin(r.s * 0.03 + r.wob);
+      r.x += (cl(want, -wall, wall) - r.x) * (1 - Math.exp(-1.6 * dt));
+      // barrels: a rival bursts what it skims; foam slows it
+      for (const o of S.items) { if (o.t !== 'barrel' || Math.abs(r.s - o.s) > 1.5 || Math.abs(r.x - o.x) > 2.6) continue; if (!o.done && race) { o.done = true; o.hit = true; this.burst(E, o, r.g.position); } else if (o.foamT > 0 && o.burstBy === 'me' && !r['foam' + o.s]) { r['foam' + o.s] = true; r.slowT = 1; } }
+      P.frame(r.s, fr); const wx = fr.x + fr.rx * r.x, wz = fr.z + fr.rz * r.x; let hs = waveH(wx, wz, t, S.amp), pitch = -Math.atan2(waveH(wx + fr.fx, wz + fr.fz, t, S.amp) - waveH(wx - fr.fx, wz - fr.fz, t, S.amp), 2);
+      const rp = S.items.find((o) => o.t === 'ramp' && Math.abs(r.s - o.s) < 3.2 && Math.abs(r.x - o.x) < 2.1);
+      if (rp) { const ry = waveH(rp.wx, rp.wz, t, S.amp) * 0.6 + 0.08 + cl((r.s - rp.s) / 6 + 0.5, 0, 1) * 1.52; if (ry > hs) { hs = ry; pitch = -0.25; r.onRamp = true; } }
+      if (r.y == null) r.y = hs; r.vy -= GRAV * rdt; let y = r.y + r.vy * rdt;
+      if (r.onRamp && !rp && !r.air) { r.vy = 4.5 + r.v * 0.2; y = r.y + r.vy * rdt; r.air = true; r.onRamp = false; }
+      if (y <= hs) { y = hs; r.vy = 0; r.air = false; } r.y = y; if (!rp) r.onRamp = false;
+      r.g.position.set(wx, y - 0.04, wz); r.g.rotation.order = 'YXZ'; r.g.rotation.set(r.air ? -0.1 : pitch, fr.yaw, Math.sin(t * 1.3 + r.wob) * 0.12);
+      r.wake.update(t, wx - fr.fx * 1.4, wz - fr.fz * 1.4, fr.rx, fr.rz, race && !r.air ? 1 : 0, (x, z) => waveH(x, z, t, S.amp));
+      if (race && rdt > 0.002 && !r.air && Math.random() < 0.35) E.spray.emit(_v.set(wx - fr.fx * 1.5, y + 0.1, wz - fr.fz * 1.5), 1, 0, 0.7, 0, 1.2, 0.12);
+      // its wake rocks him (a nudge and a wobble, never while a question is up)
+      const ds = r.s - S.s; if (S.phase === 'race' && ds > 2.5 && ds < 14 && Math.abs(r.x - S.x) < 2.6 && !S.air && !S.FA.open && S.rockT <= 0) { S.rockT = 0.7; S.vx += Math.sign(S.x - r.x || 1) * 3; E.shake(0.08); }
       if (r.s > S.s) ahead++;
     }
     if (S.phase === 'race') S.place = ahead + 1;
   },
   cull() {
-    for (const g of S.gates) g.g.visible = g.s > S.s - 12 && g.s < S.s + 360;
-    if (S.buoyIM) { const M = S.M4, im = S.buoyIM; let j = 0; for (const b of S.buoys) { if (b.s < S.s - 30 || b.s > S.s + 300) continue; M.makeTranslation(b.x, waveH(b.x, b.z, S.waterU.uT.value, S.amp), b.z); im.setMatrixAt(j, M); im.setColorAt(j++, b.c); }
-      im.count = j; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }   // (only the ~28 near ones are drawn, bobbing on the same waves)
+    for (const g of S.gates) { const d = g.s - S.s, on = d > -8 && d < 176, inf = sstep(176, 150, d);   /* (one set in view at a time (two sets = 15k triangles): the next set inflates as it comes into view, from 176 m, after the camera is past the last one) */
+      for (const m of g.set) { m.visible = on; if (on) { const y = waveH(m.position.x, m.position.z, S.waterU.uT.value, S.amp); m.position.y = y * 0.85; m.rotation.z = Math.sin(S.waterU.uT.value * 1.1 + g.ph + m.position.x) * 0.04; m.scale.set(0.3 + 0.7 * inf, Math.max(0.02, inf), 0.3 + 0.7 * inf); } } }
+    for (const o of S.scen) o.visible = o.userData.s > S.s - 60 && o.userData.s < S.s + (o.userData.far || 330);
+    if (S.cave) S.cave.visible = S.s > secS0(2) - 330 && S.s < secS0(3) + 40;
+    for (const g of S.ends || []) g.visible = Math.abs(g.userData.s - S.s) < 330;
   },
   camera(E, rdt) {
     const { THREE } = E, P = S.path, portrait = innerHeight > innerWidth, p = S.ski.position;
     if (S.phase === 'menu' || S.phase === 'start') { const ang = E.T * 0.25 + 2.4; E.cam(new THREE.Vector3(p.x + Math.sin(ang) * 7, p.y + 2.2, p.z + Math.cos(ang) * 7), p.clone().setY(p.y + 0.8), 3, 52); E.focusAt = p; E.focus = 7;
       S.water.position.set(p.x, 0, p.z); S.water.rotation.y = 0; return; }
+    if (S.phase === 'done') { const f = P.frame(S.s + 8, {}); E.cam(new THREE.Vector3(f.x + f.rx * (S.x + 2), p.y + 2, f.z + f.rz * (S.x + 2)), p.clone().setY(p.y + 1), 3, 50); E.focusAt = p; E.focus = p.distanceTo(E.camera.position);
+      S.water.position.set(E.camera.position.x, 0, E.camera.position.z); S.water.rotation.y = f.yaw + Math.PI; return; }
     const c = P.frame(S.s - 7.5, {}), f = P.frame(S.s + 16, {}), lat = S.x * 0.85, fov = (portrait ? 68 : 58) + (S.turboT > 0 ? 7 : 0);
-    const pos = new THREE.Vector3(c.x + c.rx * lat, Math.max(p.y, 0) + 3.1, c.z + c.rz * lat), look = new THREE.Vector3(f.x + f.rx * S.x * 0.6, (portrait ? 1.6 : 1.0), f.z + f.rz * S.x * 0.6);
+    const pos = new THREE.Vector3(c.x + c.rx * lat, Math.max(p.y * 0.6, 0) + 3.1, c.z + c.rz * lat), look = new THREE.Vector3(f.x + f.rx * S.x * 0.6, (portrait ? 1.6 : 1.0) + Math.max(0, p.y) * 0.3, f.z + f.rz * S.x * 0.6);
     E.cam(pos, look, 6, fov); E.focusAt = p; E.focus = p.distanceTo(E.camera.position);
     // the water patch rides with the camera, turned to the course: most of it ahead
     const cr = P.frame(S.s, {}); S.water.position.set(E.camera.position.x, 0, E.camera.position.z); S.water.rotation.y = cr.yaw;
   },
 };
-
+let _c = null, _c2 = null, _v = null;   // (scratch objects, made in build(): THREE comes from the engine)
 // the white wake: a ribbon through the craft's last ~1.6 s of positions at the stern, lying on the waves, widening and fading as it ages (one draw, 2×N triangles)
 function makeWake(THREE, scene, N, w0, w1, a0, life = 1.6) {
   const pos = new Float32Array(N * 6), col = new Float32Array(N * 8).fill(1), idx = [], H = [];
