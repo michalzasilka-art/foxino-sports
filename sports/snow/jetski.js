@@ -77,7 +77,7 @@ export default {
   bestShown: (s) => `${s} points`, bestKey: 'jetski1',
   async build(E, prog) {
     const { THREE } = E; S.path = makePath(); const P = S.path, fr = {}; _c = new THREE.Color(); _c2 = new THREE.Color(); _v = new THREE.Vector3();
-    S.FA = makeFastAsk(E, { total: NG, burst: 'drops' });
+    S.FA = makeFastAsk(E, { total: NG, burst: 'drops', gap: 3.15 });   // (a hair over the 3 s of pure play, so a frame's rounding never makes it 2.99)
     prog(5, 'Filling the sea…');
     const load = (n) => E.loadGLB(`models/jetski/${n}.glb?v=1`).then((g) => g.scene).catch((e) => { console.warn('jetski model', n, e); return null; });
     const [skiM, gateM, islandM, rampM] = await Promise.all(['jetski', 'gate', 'island', 'ramp'].map(load));
