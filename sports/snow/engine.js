@@ -656,7 +656,7 @@ E.finish = async ({ score, shown, unit, better = 'high', line = '' }) => {
   $('endKick').textContent = NAMES[SPORT]; $('endMedal').textContent = MEDALS[medal] || '';
   $('endTitle').textContent = medal === 3 ? 'Gold medal!' : medal === 2 ? 'Silver medal!' : medal === 1 ? 'Bronze medal!' : 'Keep practising!';
   $('endScore').textContent = shown; $('endUnit').textContent = unit;
-  $('endLine').innerHTML = `${E.right} of ${E.asked} right${isBest ? ' · <b>new best!</b>' : best != null ? ` · best ${esc(E.bestShown ? E.bestShown(best) : best)}` : ''}${line ? `<br>${esc(line)}` : ''}`;
+  $('endLine').innerHTML = `${E.right} of ${E.asked} right${isBest ? ' · <b>new best!</b>' : best != null ? ` · best ${esc(MOD && MOD.bestShown ? MOD.bestShown(best) : E.bestShown ? E.bestShown(best) : best)}` : ''}${line ? `<br>${esc(line)}` : ''}`;
   const ml = $('missedList'); ml.innerHTML = E.missed.slice(-6).map((q) => `<li>${hints(q.before)}<b>${esc(q.right)}</b>${hints(q.after)}</li>`).join('');
   $('missed').classList.toggle('hidden', !E.missed.length);
   $('end').classList.remove('hidden'); $('hud').classList.add('hidden');
