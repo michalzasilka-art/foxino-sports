@@ -12,7 +12,7 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
 import { LOW, QL } from '/sports/perf.js?v=4';   // (Low: the -m model files, half the crowd; the particles scale with QL.fx; the engine does the rest)
-import { makeFastAsk } from './fastask.js?v=1';   // (C1's shared question strip: the sentence at the top, three big word buttons at the bottom)
+import { makeFastAsk } from './fastask.js?v=2';   // (C1's shared question strip: the sentence at the top, three big word buttons at the bottom)
 
 const G = 11.8;   // (a little more than real gravity: snappier, still floaty enough to read a trick)
 const CLEAR = 0.24;   // (a trick ends this long before the wheels touch)
@@ -141,19 +141,22 @@ function groundAtlas(THREE) {
   strip(4, wood); strip(GRAMP, wood);   // plywood: grain across the line
   // paint (G) and marks (B), added on top
   g.globalCompositeOperation = 'lighter';
-  strip(0, () => { for (const [L0, k, a] of [[-0.8, 2, 80], [0.8, 3, 80], [-4.6, 1, 46], [4.6, 2, 46]]) { const pts = []; for (let m = 0; m <= T; m += 1) pts.push([L0 + 0.3 * Math.sin(m / T * 6.2832 * k + L0), m]); path(pts, 0.34 * kx / sc, `rgb(0,0,${a})`); } }, true);   // dirt: tyre ruts
+  strip(0, () => { for (const [L0, k, a] of [[-0.8, 2, 80], [0.8, 3, 80], [-4.6, 1, 46], [4.6, 2, 46]]) { const pts = []; for (let m = 0; m <= T; m += 1) pts.push([L0 + 0.3 * Math.sin(m / T * 6.2832 * k + L0), m]); path(pts, 0.34 * kx / sc, `rgb(0,0,${a})`); }
+    for (let i = 0; i < 7; i++) { const L0 = -6 + 12 * rnd(), k = 1 + Math.floor(rnd() * 3), ph = rnd() * 6.28, pts = []; for (let m = 0; m <= T; m += 1) pts.push([L0 + 0.5 * Math.sin(m / T * 6.2832 * k + ph), m]); path(pts, 1.2, 'rgb(0,0,60)'); } }, true);   // dirt: tyre ruts and thin tyre tracks
   strip(1, () => {   // street: edge lines, lane dashes, a double chevron, cracks, patches, a manhole
-    for (const sd of [-1, 1]) { rect(sd * 8.35 - 0.1, sd * 8.35 + 0.1, -1, T + 1, 'rgb(0,228,0)'); for (let m = 0; m < T; m += 6) rect(sd * 3 - 0.08, sd * 3 + 0.08, m + 0.5, m + 3.5, 'rgb(0,214,0)'); }
+    for (const sd of [-1, 1]) { rect(sd * 8.35 - 0.1, sd * 8.35 + 0.1, -1, T + 1, 'rgb(0,228,0)'); for (let m = 0; m < T; m += 6) rect(sd * 3 - 0.08, sd * 3 + 0.08, m + 0.5, m + 3.5, 'rgb(0,214,0)');
+      rect(sd > 0 ? 8.6 : -9.4, sd > 0 ? 9.4 : -8.6, -1, T + 1, 'rgb(0,96,0)'); for (let m = 0; m < T; m += 1) rect(sd > 0 ? 8.6 : -9.4, sd > 0 ? 9.4 : -8.6, m, m + 0.06, 'rgb(0,0,120)'); }
     for (const m of [21.6, 23.1]) poly([[-1.2, m], [0, m + 1.3], [1.2, m], [1.2, m + 0.55], [0, m + 1.85], [-1.2, m + 0.55]], 'rgb(0,214,0)');
     for (let i = 0; i < 4; i++) { const L = -8 + 13 * rnd(), m = T * rnd(); rect(L, L + 2.2, m, m + 3.2, 'rgb(0,0,26)'); }
     for (let i = 0; i < 12; i++) { let L = -8 + 16 * rnd(), m = T * rnd(); const pts = [[L, m]]; for (let k = 0, n = 5 + Math.floor(rnd() * 6); k < n; k++) { L += (rnd() - 0.5) * 0.8; m += 0.2 + 0.5 * rnd(); pts.push([L, m]); } path(pts, 1.3, 'rgb(0,0,150)'); }
     blob(-6, 10, 0.4, 'rgb(0,0,70)'); blob(-6, 10, 0.3, 'rgb(0,0,40)'); for (let k = -2; k <= 2; k++) rect(7.4, 8.0, 36 + k * 0.12, 36 + k * 0.12 + 0.05, 'rgb(0,0,170)'); }, true);
-  strip(2, () => { for (let m = 0; m < T; m += 4) rect(-9.4, 9.4, m, m + 0.05, 'rgb(0,0,140)'); for (const L of [-4.5, 4.5]) rect(L - 0.04, L + 0.04, -1, T + 1, 'rgb(0,0,140)');   // bowl: joints and stains
+  strip(2, () => { for (let m = 0; m < T; m += 3) rect(-9.4, 9.4, m, m + 0.05, 'rgb(0,0,140)'); for (const L of [-6, -3, 0, 3, 6]) rect(L - 0.04, L + 0.04, -1, T + 1, 'rgb(0,0,140)');   // bowl: joints and stains
     for (let i = 0; i < 8; i++) blob(-8 + 16 * rnd(), T * rnd(), 0.5 + rnd(), 'rgb(0,0,40)'); }, true);
   strip(3, () => { for (let m = 0; m < T; m += 2.4) rect(-9.4, 9.4, m, m + 0.05, 'rgb(0,0,110)'); for (let L = -9; L < 9; L += 3) rect(L, L + 0.05, -1, T + 1, 'rgb(0,0,110)');   // roofs: panel seams, dashed safety lines
     for (const sd of [-1, 1]) for (let m = 0; m < T; m += 1.6) rect(sd * 8.3 - 0.1, sd * 8.3 + 0.1, m, m + 0.8, 'rgb(0,200,0)'); }, true);
   strip(4, () => sheets('rgb(0,0,150)'), true);   // mega deck: plywood sheets with screws
   strip(GRAMP, () => { sheets('rgb(0,0,150)'); for (const sd of [-1, 1]) { rect(sd > 0 ? 8.3 : -9.4, sd > 0 ? 9.4 : -8.3, -1, T + 1, 'rgb(0,0,90)'); rect(sd * 8.3 - 0.04, sd * 8.3 + 0.04, -1, T + 1, 'rgb(0,0,170)'); } }, true);   // ramps: sheets and dark edges
+  for (let i = 0; i < 5; i++) strip(i, () => { for (const sd of [-1, 1]) { const e = i === 1 ? 8.55 : 9.4, a = X(sd * 7.4), b = X(sd * e), gr = g.createLinearGradient(a, 0, b, 0); gr.addColorStop(0, 'rgb(0,0,0)'); gr.addColorStop(1, 'rgb(0,0,78)'); g.fillStyle = gr; g.fillRect(Math.min(a, b), 0, Math.abs(b - a), H); } }, true);   // (edge darkening; the street's stops at its kerbs)
   const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.anisotropy = LOW ? 2 : 8; return t;
 }
 function groundMat(THREE) {
