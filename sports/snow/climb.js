@@ -63,7 +63,7 @@ export const _S = S;
 // ---------- the climbers: one rider skeleton each (bike hidden), posed every frame and corrected with IK ----------
 const GLB = new Map();
 function loadGLB(path) { if (!GLB.has(path)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(path, L.loadAsync(path)); } return GLB.get(path); }
-const KV = 4;   // (the climb models' ?v= number)
+const KV = 6;   // (the climb models' ?v= number)
 const rideGLB = (file) => loadGLB(file.startsWith('climb-') ? `models/climb/${file}.glb?v=${KV}` : `models/mtb/${file}${MOB}.glb?v=5`);
 // B3's climber (the rider's body and rig in a climbing outfit, ice axes and crampons, 20 clips) and B4's copies of it: the friend in a magenta jacket, and the phone files
 const FOX = LOW ? 'climb-foxino-m' : 'climb-foxino', FOX_FRIEND = LOW ? 'climb-foxino-friend-m' : 'climb-foxino-friend';
@@ -85,7 +85,8 @@ function tileVar(row, col) { const s = Math.floor(row / 5), a = hh(row * 3.7 + c
 // a tile mesh read into its grid: the geometry, the grid's size and the vertex at each grid point (B3's tiles are welded grids: 33 × 33 points, the ice core 17 × 17)
 function tileGrid(mesh) { const g = mesh.geometry, P = g.attributes.position, n = Math.round(Math.sqrt(P.count)), N1 = n - 1, GI = new Int32Array(n * n).fill(-1);
   for (let i = 0; i < P.count; i++) GI[cl(Math.round(P.getY(i) / 4 * N1), 0, N1) * n + cl(Math.round((P.getX(i) + 2) / 4 * N1), 0, N1)] = i;
-  return { geo: g, n, GI, ok: n * n === P.count && GI.every((i) => i >= 0), rough: mesh.material.roughness ?? 0.8 }; }
+  return { geo: g, n, GI, ok: n * n === P.count && GI.every((i) => i >= 0), rough: mesh.material.roughness ?? 0.8,
+    map: mesh.material.map || null, nrm: mesh.material.normalMap || null, nsv: mesh.material.normalScale ? mesh.material.normalScale.clone() : null, gm: (mesh.material.userData && mesh.material.userData.grainMean) || 1 }; }
 const SHELL_OP = 0.62, SHELL_TINT = 0xbcd9f5;   // (the ice shell: see-through enough for its deep blue core to show, a cold blue)
 
 // ---------- wall detail (T2 206/208: B3's tiles are vertex colour only, ~12 cm a sample, so up close they read soft) ----------
@@ -100,6 +101,7 @@ function makeDetail(kind) {
   const fbm = (u, v, bx, by, o) => { let s = 0, w = 0.5, t = 0; for (let k = 0; k < 5; k++) { const px = bx << k, py = by << k; s += w * vn(u * px, v * py, px, py, o + k); t += w; w *= 0.5; } return s / t; };
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N, v = y / N, i = y * N + x;
     if (kind === 'ice') { const st = fbm(u, v, 12, 2, 1), cr = Math.pow(1 - Math.abs(2 * fbm(u, v, 3, 3, 9) - 1), 14); H[i] = 0.6 * st + 0.4 * fbm(u, v, 4, 4, 5) - 0.25 * cr; K[i] = 0.9 + 0.16 * (st - 0.5) + 0.22 * cr; }
+    else if (kind === 'grass') { const b = fbm(u, v, 4, 4, 2), sp = vn(u * 128, v * 128, 128, 128, 6); H[i] = 0.5 * b + 0.5 * sp; K[i] = 0.84 + 0.3 * (b - 0.5) + 0.22 * (sp - 0.5); }
     else { const b = fbm(u, v, 4, 4, 1), cr = Math.pow(1 - Math.abs(2 * fbm(u, v, 3, 3, 7) - 1), 10), sp = vn(u * 64, v * 64, 64, 64, 3); H[i] = 0.7 * b + 0.3 * sp - 0.45 * cr; K[i] = 0.86 + 0.28 * (b - 0.5) + 0.1 * (sp - 0.5) - 0.3 * cr; } }
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const cx = cv.getContext('2d'), im = cx.createImageData(N, N);
   const cn = document.createElement('canvas'); cn.width = cn.height = N; const nx = cn.getContext('2d'), nm = nx.createImageData(N, N), sN = kind === 'ice' ? 3 : 5;
@@ -113,8 +115,14 @@ function makeDetail(kind) {
 let DETAIL = null;
 const detailOf = (kind) => { DETAIL = DETAIL || {}; return DETAIL[kind] || (DETAIL[kind] = makeDetail(kind)); };
 // grain on a material (its colour lifted to keep the average brightness), the bumps on it too, or only the bumps (the ice shell: crack shine)
-function withDetail(m, kind, onlyBumps = false) { const D = detailOf(kind); if (!onlyBumps) { m.map = D.map; m.color.multiplyScalar(kind === 'ice' ? 1.08 : 1.16); }
-  m.normalMap = D.nrm; m.normalScale.set(kind === 'ice' ? 0.55 : 0.8, kind === 'ice' ? 0.55 : 0.8); m.needsUpdate = true; return m; }
+function withDetail(m, kind, onlyBumps = false, src = null) { const own = !!(src && src.map && (src.nrm || LOW)), D = own ? src : detailOf(kind);
+  if (own) for (const t of [D.map, D.nrm]) if (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+  if (!onlyBumps) { m.map = D.map; m.color.multiplyScalar(own ? 1 / D.gm : kind === 'ice' ? 1.08 : 1.16); }   // (keep the brightness: B3's grain averages grainMean)
+  m.normalMap = D.nrm || null; if (own && D.nsv) m.normalScale.copy(D.nsv); else m.normalScale.set(kind === 'ice' ? 0.55 : 0.8, kind === 'ice' ? 0.55 : 0.8);
+  if (kind === 'rock' && !onlyBumps) { m.onBeforeCompile = (sh) => { const sn = 'smoothstep(0.32, 0.6, dot(vColor.rgb, vec3(0.3333)))';   // (snow on the rock, a bright vertex colour: only a soft grain there, no dark cracks)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n  float clG = texture2D(map, vMapUv).r;\n  diffuseColor.rgb *= mix(clG, 1.0 + 0.25 * (clG - 1.0), ' + sn + ');\n#endif')
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - 0.65 * ' + sn + ');')); }; m.customProgramCacheKey = () => 'clRockSnow'; }
+  m.needsUpdate = true; return m; }
 function edgeMean(t) { const Pp = t.geo.attributes.position, Cc = t.geo.attributes.color, N1 = t.n - 1, e = new THREE.Color(0, 0, 0), m = new THREE.Color(0, 0, 0); let ne = 0, ze = 0;
   for (let i = 0; i < Pp.count; i++) { const r = Cc ? Cc.getX(i) : 0.5, g = Cc ? Cc.getY(i) : 0.5, b = Cc ? Cc.getZ(i) : 0.5; m.r += r; m.g += g; m.b += b;
     const gx = Math.round((Pp.getX(i) + 2) / 4 * N1), gy = Math.round(Pp.getY(i) / 4 * N1); if (gx === 0 || gy === 0 || gx === N1 || gy === N1) { e.r += r; e.g += g; e.b += b; ze += Pp.getZ(i); ne++; } }
@@ -122,7 +130,7 @@ function edgeMean(t) { const Pp = t.geo.attributes.position, Cc = t.geo.attribut
 async function loadKit() {
   const P = (f) => loadGLB(`models/climb/${f}.glb?v=${KV}`);
   const simp = import('/adventures/lib/meshopt_simplifier.module.js').then(async (m) => { await m.MeshoptSimplifier.ready; return m.MeshoptSimplifier; }).catch(() => null);
-  const [hs, ld, pr, sm, SIMP, ...ws] = await Promise.all([P('climb-holds'), P('climb-ledge'), P('climb-props').catch(() => null), P('climb-summit').catch(() => null), simp, ...[1, 2, 3, 4, 5].map((k) => P(`climb-wall-s${k}`))]);
+  const [hs, ld, pr, sm, bd, bi, SIMP, ...ws] = await Promise.all([P('climb-holds'), P('climb-ledge'), P('climb-props').catch(() => null), P('climb-summit').catch(() => null), P('climb-backdrop').catch(() => null), P('climb-birds').catch(() => null), simp, ...[1, 2, 3, 4, 5].map((k) => P(`climb-wall-s${k}`))]);
   ws.forEach((g, s) => { const vars = [];
     for (const v of 'ABCD') { const m = g.scene.getObjectByName(`SM_ClimbWall_S${s + 1}_${v}`), sh = g.scene.getObjectByName(`SM_ClimbWall_S${s + 1}_${v}_Ice`); if (!m || !m.isMesh) continue;
       const t = tileGrid(m); t.shell = sh && sh.isMesh ? tileGrid(sh) : null; if (t.ok && (!t.shell || t.shell.ok)) vars.push(t); }
@@ -132,10 +140,13 @@ async function loadKit() {
     // for the ice, what the eye sees: the tinted shell over its core
     const core = edgeMean(vars[0]), sh = vars[0].shell ? edgeMean(vars[0].shell) : null, tint = new THREE.Color(SHELL_TINT), mix = (a, b) => a.clone().multiply(tint).multiplyScalar(SHELL_OP).add(b.clone().multiplyScalar(1 - SHELL_OP));
     KIT.edgeCol.push(sh ? mix(sh.e, core.e) : core.e); KIT.meanCol.push(sh ? mix(sh.m, core.m) : core.m); KIT.edgeZ.push(sh ? sh.z : core.z); });
+  // (B3's per-section grain + normal maps, one repeat per 2 m, glTF's v downward: when every section has them, they are the one source; else the canvas maps)
+  KIT.bmaps = KIT.sec.length === NSEC && KIT.sec.every((v) => v[0].map && (v[0].nrm || LOW));   // (Low: perf.js keeps only the colour pictures)
   // the holds: B3's shapes thinned to ~80 triangles with their chalk (seen from 6 m and more, about 25 pixels wide: the plan gives all the holds 8k)
   for (const n of ['Jug', 'Edge', 'Sloper']) { const m = hs.scene.getObjectByName(`SM_Hold_${n}`), gp = hs.scene.getObjectByName(`Grip_${n}`); KIT.holds.push(SIMP ? liteHold(SIMP, m.geometry, 60) : m.geometry); KIT.grip.push(gp ? gp.position.clone() : new THREE.Vector3(0, 0.05, 0.06)); }
   for (const [k, n] of [['rock', 'SM_Climb_Ledge'], ['ice', 'SM_Climb_Ledge_Ice'], ['snow', 'SM_Climb_Ledge_Snow']]) KIT.ledge[k] = ld.scene.getObjectByName(n) || null;
   if (pr) for (const n of ['Icicle_Big', 'Rope_Fixed', 'Rope_Coil', 'Anchor', 'Tent', 'Backpack']) KIT.props[n] = pr.scene.getObjectByName(`SM_${n}`) || null;
+  KIT.back = bd; KIT.birds = bi;
   if (sm) KIT.summit = { flag: sm.scene.getObjectByName('SM_Summit_Flag'), ridge: sm.scene.getObjectByName('SM_Summit_Ridge'), cairn: sm.scene.getObjectByName('SM_Summit_Cairn'), clips: sm.animations || [] };
 }
 const HT = (lane, r, side) => Math.floor(hh(r * 2.31 + side * 0.77 + lane * 4.1) * 2.999);   // (which of B3's holds: 0 jug, 1 edge, 2 sloper)
@@ -360,7 +371,8 @@ function doMove(C, fast) {
 
 // ---------- the world: B3's tiles over the routes, a wall made here round them ----------
 let _wc1 = null, _wc2 = null;
-function wallCol(u, h, out) {   // (the rock's colour: the section's two colours mixed by noise, blended into the next section near its ledge)
+function wallCol(u, h, out) { wallCol0(u, h, out); if (h > TOP + 0.3) out.lerp(_wc1.setHex(0xeef3fa), sstep(TOP + 0.3, TOP + 1.6, h) * (0.85 + 0.15 * vn2(u * 0.5, h * 0.5))); return out; }   // (the plateau on top: snow)
+function wallCol0(u, h, out) {   // (the rock's colour: the section's two colours mixed by noise, blended into the next section near its ledge)
   if (!_wc1) { _wc1 = new THREE.Color(); _wc2 = new THREE.Color(); }
   const side = Math.max(0, Math.abs(u) - 5.8), k = cl(Math.floor((h + 1) / (SEC_R * ROW)), 0, NSEC - 1), sk = SECS[k], nb = SECS[Math.min(NSEC - 1, k + 1)], kb = sstep((k + 1) * SEC_R * ROW - 1.5, (k + 1) * SEC_R * ROW + 0.5, h);
   if (KIT.edgeCol.length === NSEC) {   // (B3's colours: exactly his tiles' edge colour where this wall meets them, wandering toward their mean colour further out)
@@ -373,23 +385,31 @@ function wallCol(u, h, out) {   // (the rock's colour: the section's two colours
 }
 // B3's tiles bent onto the wall's profile, each one of its section's four, turned or mirrored by its place so no two neighbours repeat. Each is rebuilt on
 // its grid as placed, so the three levels of detail (every grid line, every 2nd, every 4th) share its points and all face out of the wall
+const uvScale = () => (KIT.bmaps ? [0.5, -0.5, 0.5, -0.5] : [1 / DET, 1 / DET, 1 / DET1, 1 / DET1]);
 function placeGrid(t, row, col, T) {
-  const sp = t.geo.attributes.position, sc = t.geo.attributes.color, n = t.n, N1 = n - 1, h1 = N1 / 2, P = new Float32Array(sp.count * 3), Cc = new Float32Array(sp.count * 3), UV = new Float32Array(sp.count * 2), UV1 = new Float32Array(sp.count * 2), PG = new Int32Array(n * n), v = new THREE.Vector3();
+  const UVS = uvScale(), sp = t.geo.attributes.position, sc = t.geo.attributes.color, n = t.n, N1 = n - 1, h1 = N1 / 2, P = new Float32Array(sp.count * 3), Cc = new Float32Array(sp.count * 3), UV = new Float32Array(sp.count * 2), UV1 = new Float32Array(sp.count * 2), PG = new Int32Array(n * n), v = new THREE.Vector3();
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const vi = t.GI[j * n + i]; let ci = i - h1, cj = j - h1;
     if (T.rot) { const q = ci; ci = cj; cj = -q; } if (T.mx) ci = -ci; if (T.my) cj = -cj;
     const pi = ci + h1, pj = cj + h1; PG[pj * n + pi] = vi;
-    const wu = TCOLS[col] + pi / N1 * 4 - 2, wh = row * TH + pj / N1 * TH; wp(wu, wh, sp.getZ(vi), v); P[vi * 3] = v.x; P[vi * 3 + 1] = v.y; P[vi * 3 + 2] = v.z; UV[vi * 2] = wu / DET; UV[vi * 2 + 1] = wh / DET; UV1[vi * 2] = wu / DET1; UV1[vi * 2 + 1] = wh / DET1;
+    const wu = TCOLS[col] + pi / N1 * 4 - 2, wh = row * TH + pj / N1 * TH; wp(wu, wh, sp.getZ(vi), v); P[vi * 3] = v.x; P[vi * 3 + 1] = v.y; P[vi * 3 + 2] = v.z; UV[vi * 2] = wu * UVS[0]; UV[vi * 2 + 1] = wh * UVS[1]; UV1[vi * 2] = wu * UVS[2]; UV1[vi * 2 + 1] = wh * UVS[3];
     Cc[vi * 3] = sc ? sc.getX(vi) : 0.5; Cc[vi * 3 + 1] = sc ? sc.getY(vi) : 0.5; Cc[vi * 3 + 2] = sc ? sc.getZ(vi) : 0.5; }
-  const lv = [1, 2, 4].map((st) => { const I = []; for (let j = 0; j < N1; j += st) for (let i = 0; i < N1; i += st) { const a = PG[j * n + i], b = PG[j * n + i + st], c = PG[(j + st) * n + i], d = PG[(j + st) * n + i + st]; I.push(a, c, b, b, c, d); } return I; });
+  // (T2 207: a coarse cell on the tile's top or bottom edge keeps every vertex along that edge, a fan from its centre, so a row at one level meets a row at another without a crack)
+  const V = (i, j) => PG[j * n + i];
+  const lv = [1, 2, 4].map((st) => { const I = []; for (let j = 0; j < N1; j += st) for (let i = 0; i < N1; i += st) {
+    const bot = st > 1 && j === 0, top = st > 1 && j + st >= N1;
+    if (!bot && !top) { I.push(V(i, j), V(i, j + st), V(i + st, j), V(i + st, j), V(i, j + st), V(i + st, j + st)); continue; }
+    const ring = [[i, j], [i, j + st]]; if (top) for (let k = 1; k < st; k++) ring.push([i + k, j + st]); ring.push([i + st, j + st], [i + st, j]); if (bot) for (let k = st - 1; k > 0; k--) ring.push([i + k, j]);
+    const m = V(i + st / 2, j + st / 2); for (let k = 0; k < ring.length; k++) { const p = ring[k], q = ring[(k + 1) % ring.length]; I.push(m, V(p[0], p[1]), V(q[0], q[1])); } } return I; });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(Cc, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); g.setAttribute('uv1', new THREE.BufferAttribute(UV1, 2)); g.setIndex(lv[0]); g.computeVertexNormals(); g.computeBoundingSphere();
   return [g, ...lv.slice(1).map((I) => { const lg = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color', 'uv', 'uv1']) lg.setAttribute(k, g.attributes[k]); lg.setIndex(I); lg.boundingSphere = g.boundingSphere; return lg; })];
 }
 // the ice tiles: B3's see-through shell over its blue core; B3's ledges on every section's step (rock, rock, ice with its icicles over the overhang, snow, snow)
 // (the ledges' rock with a little light of its own: its underside faces the dark ground light and went navy)
 const _lm = new Map(); function ledgeMat(m) { if (!_lm.has(m)) { const c = m.clone(); c.emissive = new THREE.Color(0x5a554e); c.emissiveIntensity = 1; _lm.set(m, c); } return _lm.get(m); }
+const vars0 = (s) => KIT.sec[s][0];
 function buildTiles(E) {
-  const mats = KIT.sec.map((vars, s) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: SECS[s].ice ? vars[0].rough : Math.max(0.8, vars[0].rough), metalness: 0, envMapIntensity: SECS[s].ice ? 0.6 : 0.3, side: THREE.DoubleSide })).map((m, s) => withDetail(m, SECS[s].ice ? 'ice' : 'rock'));
-  const shellM = new THREE.MeshStandardMaterial({ color: SHELL_TINT, vertexColors: true, roughness: 0.12, metalness: 0, envMapIntensity: 1, transparent: true, opacity: SHELL_OP, side: THREE.DoubleSide, forceSinglePass: true }); withDetail(shellM, 'ice', true);   // (the shell: crack bumps catch the light)
+  const mats = KIT.sec.map((vars, s) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: SECS[s].ice ? vars[0].rough : Math.max(0.8, vars[0].rough), metalness: 0, envMapIntensity: SECS[s].ice ? 0.6 : 0.3, side: THREE.DoubleSide })).map((m, s) => withDetail(m, SECS[s].ice ? 'ice' : 'rock', false, KIT.bmaps ? vars0(s) : null));
+  const shellM = new THREE.MeshStandardMaterial({ color: SHELL_TINT, vertexColors: true, roughness: 0.12, metalness: 0, envMapIntensity: 1, transparent: true, opacity: SHELL_OP, side: THREE.DoubleSide, forceSinglePass: true }); withDetail(shellM, 'ice', true, KIT.bmaps ? (vars0(3).shell && vars0(3).shell.map ? vars0(3).shell : vars0(3)) : null);   // (the shell: crack bumps catch the light)
   for (let row = 0; row < TROWS; row++) for (let col = 0; col < 2; col++) {
     const s = Math.floor(row / 5), T = tileVar(row, col), vars = KIT.sec[s], t = vars[T.v % vars.length], L0 = placeGrid(t, row, col, T), L1 = t.shell ? placeGrid(t.shell, row, col, T) : null;
     const grp = new THREE.Group(), lv = [0, 1, 2].map((k) => { const m = new THREE.Mesh(L0[k], mats[s]); m.receiveShadow = true; m.userData.noCast = true; let o = m;
@@ -438,14 +458,15 @@ function buildSummit(E) {
   f.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } }); E.scene.add(f); S.flagObj = f;
   const clip = K.clips.find((c) => c.name === 'flag_wave'); if (clip) { S.flagMix = new THREE.AnimationMixer(f); S.flagMix.clipAction(clip).play(); }
   if (K.ridge) for (const u of [-4, 0, 4]) { const r = propClone(E, K.ridge); wp(u, TOP + 18.5, 0, v);   // (the skyline behind the plateau, seen from the wall; behind the podium's camera)
-    r.position.set(v.x, v.y + 0.8, v.z); r.rotation.y = Math.PI; S.props.push(r); }
+    r.position.set(v.x, v.y + 0.8, v.z); r.rotation.y = Math.PI; S.props.push(r); if (!u) { const bb = new THREE.Box3().setFromObject(r); S.crest = new THREE.Vector3(0, bb.max.y - 0.3, (bb.min.z + bb.max.z) / 2); } }
   return true;
 }
 function buildWall(E) {
-  const { scene } = E, CH = 6, U0 = -11, U1 = 11, DU = 0.5, DHW = 0.5;
+  const { scene } = E, CH = 6, U0 = -11, U1 = 11, DU = 0.5, DHW = 0.5, UVS = uvScale();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.3 });
   const iceM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0, envMapIntensity: 0.9, transparent: !KIT.sec.length, opacity: KIT.sec.length ? 1 : 0.92 });   // (round B3's ice: his look, opaque)
-  withDetail(mat, 'rock'); withDetail(iceM, 'ice');
+  const BM = KIT.bmaps, wallMs = [], wallMat = (s) => wallMs[s] || (wallMs[s] = withDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.3 }), 'rock', false, KIT.sec[s][0]));
+  if (!BM) withDetail(mat, 'rock'); withDetail(iceM, 'ice', false, BM ? KIT.sec[3][0] : null);
   const c0 = new THREE.Color(), c1 = new THREE.Color(), cc = new THREE.Color(), v = new THREE.Vector3();
   const nearRoute = (u) => { let m = 9; for (const L of LANES) m = Math.min(m, Math.abs(u - L)); return m; };
   const LB = []; for (let k = 1; k <= NSEC; k++) LB.push(k * SEC_R * ROW);
@@ -463,17 +484,19 @@ function buildWall(E) {
       let d = Math.pow(side, 1.5) * 0.45 - amp * vn2(u * 0.7 + 3, h * 0.55) - 0.12 * side * vn2(u * 0.3, h * 0.3 + 9);
       if (tiled) d = lerp(d, Math.abs(u) < 3.99 ? -0.22 : edgeZ(h), (1 - sstep(4, 5.5, Math.abs(u))) * sstep(-1.5, 0, h) * (1 - sstep(TOP, TOP + 1.5, h)));   // (meets the tiles' edges; behind them a plain wall, so no gap between two tiles of different detail shows the sky)
       wp(u, h, d, v); P.push(v.x, v.y, v.z);
-      wallCol(u, h, c0); C.push(c0.r, c0.g, c0.b); UV.push(u / DET, h / DET); UV1.push(u / DET1, h / DET1);
+      wallCol(u, h, c0); C.push(c0.r, c0.g, c0.b); UV.push(u * UVS[0], h * UVS[1]); UV1.push(u * UVS[2], h * UVS[3]);
     }
     for (let j = 0; j < nh; j++) for (let i = 0; i < nu; i++) {
       const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; I.push(a, c, b, b, c, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('uv1', new THREE.Float32BufferAttribute(UV1, 2)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, ice ? iceM : mat); m.receiveShadow = true; m.userData.noCast = true; scene.add(m); S.wall.push(m);
+    const m = new THREE.Mesh(g, ice ? iceM : BM ? wallMat(cl(Math.floor((h0 + CH / 2) / (SEC_R * ROW)), 0, NSEC - 1)) : mat); m.receiveShadow = true; m.userData.noCast = true; scene.add(m); S.wall.push(m);
   }
   if (tiled) buildTiles(E);
   void c1; void cc;
   // the ground at the foot of the wall, a forest round it
-  const gr = new THREE.Mesh(new THREE.CircleGeometry(160, 28), new THREE.MeshStandardMaterial({ color: 0x6f9a48, roughness: 1 })); gr.rotation.x = -Math.PI / 2; gr.position.set(0, -0.02, -40); gr.receiveShadow = true; scene.add(gr);
+  const grM = new THREE.MeshStandardMaterial({ color: 0x6f9a48, roughness: 1 });
+  { const D = KIT.bmaps ? vars0(0) : detailOf('grass'), rep = (t) => { const c = t.clone(); c.channel = 0; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(110, 110); c.needsUpdate = true; return c; }; grM.map = rep(D.map); grM.normalMap = D.nrm ? rep(D.nrm) : null; grM.color.multiplyScalar(KIT.bmaps ? 1 / D.gm : 1.12); }   // (T2: the start ground was flat green)
+  const gr = new THREE.Mesh(new THREE.CircleGeometry(160, 28), grM); gr.rotation.x = -Math.PI / 2; gr.position.set(0, -0.02, -40); gr.receiveShadow = true; scene.add(gr);
   const tg = new THREE.ConeGeometry(1, 2.6, 8, 1), tm = new THREE.MeshStandardMaterial({ color: 0x2f6b3a, roughness: 0.9 }), N = 70, im = new THREE.InstancedMesh(tg, tm, N), M = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
   for (let i = 0; i < N; i++) { const a = hh(i * 3.1) * Math.PI - Math.PI, r = 9 + 40 * hh(i * 7.7); let x = Math.cos(a) * r * 1.2, z = -Math.abs(Math.sin(a)) * r - 2.5; if (Math.abs(x) < 6 && z > -7) z -= 6; const k = 1.4 + 2.2 * hh(i * 1.9);
     M.compose(v.set(x, 1.3 * k - 0.1, z), q, s.set(k * 0.85, k, k * 0.85)); im.setMatrixAt(i, M); }
@@ -656,7 +679,7 @@ export default {
     S.mp = !!(E.MP && E.MP.on); const RV = S.mp ? RIVALS.filter((r) => r.lane !== 2) : RIVALS;
     const [me, fr, ...rv] = await Promise.all([makeClimber(E, FOX, ME, 'Foxino'), S.mp ? makeClimber(E, FOX_FRIEND, 2, (E.MP.fname || 'Friend').toUpperCase(), false) : null,
       ...RV.map((r) => makeClimber(E, `climb-${r.file.split('-')[0]}${LOW ? '-m' : ''}`, r.lane, r.name, false).catch(() => makeClimber(E, r.file, r.lane, r.name, false)))]);   // (B4's climbers in climbing kit with the 20 clips, axes and crampons; the riders if they fail)   // (the others cast no shadow: the 100k budget)
-    await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildFlakes(E); buildClouds(E);
+    await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildFlakes(E); buildClouds(E); buildBackdrop(E);
     S.me = me; S.friend = fr; S.rivals = rv; rv.forEach((R, i) => { R.ai = { rate: RV[i].rate, bias: RV[i].bias, qi: 0 }; }); S.all = [me, ...(fr ? [fr] : []), ...rv];
     if (fr) {
       E.onMp = (m) => { if (m && m.t === 'snow' && S.phase === 'climb') { S.me.slowT = 1; E.banner('SNOW!', `from ${fr.name}`, 1200); } };
@@ -672,7 +695,7 @@ export default {
     addEventListener('keydown', (e) => { if (S.phase !== 'climb') return; if (e.key === 'ArrowUp' || e.key === 'w') S.taps = Math.min(3, S.taps + 1); if (e.key === ' ') S.held = true; });
     addEventListener('keyup', (e) => { if (e.key === ' ') S.held = false; });
     S.FA = makeFastAsk(E, { total: 20, burst: 'snow' });
-    window.CLIMB = { S, ROW, TOPR, stopRow, wp };
+    window.CLIMB = { S, ROW, TOPR, stopRow, wp, KIT };
     prog(90, 'Roping up…'); this.reset(E);
   },
   reset(E) {
@@ -688,17 +711,18 @@ export default {
   async podium(E) {
     const P = S.pod || buildPodium(E), est = (R) => (R.fin ? R.finT : S.t + (TOPR - R.hr) / (R.ai ? R.ai.rate : 2.2) + 2.7 * (20 - (R.ai ? R.ai.qi : Math.floor(R.hr / 15))));
     const list = [{ C: S.me, t: S.finT, name: 'YOU' }, ...others().map((R) => ({ C: R, t: est(R), name: R.name.toUpperCase() }))].sort((a, b) => a.t - b.t);
-    P.g.visible = true; S.phase = 'podium'; S.podT = 0; S.podList = list;
+    P.g.visible = true; S.phase = 'podium'; S.podT = 0; S.podList = list; S.podDone = false;
+    if (S.flagObj) S.flagObj.position.x = P.P0.x - 2.35;   // (the flag stood right behind 2nd place: beside the steps now)
     for (const IM of [...S.holdIMs, S.jugIM]) IM.count = 0; for (const m of S.jugs) m.visible = false;   // (the holds are below the edge now)
     E.snapCam();   // (a cut to the podium: a flight there would see the whole top of the mountain at once)
     list.forEach((e, i) => { const C = e.C; C.pod = { i, at: P.spots[Math.min(i, 3)].clone() }; C.root.visible = true; C.gearOn = false; for (const o of C.gear) o.visible = false; C.st = 'pod'; });
     for (let j = 0; j < 4; j++) setTimeout(() => { if (S.phase === 'podium') E.spray.emit(P.spots[0].clone().add(new THREE.Vector3(0, 2.6, 0)), 30, 0, 2.5, 0, 2.2, 0.12); }, j * 260);
-    snd.fanfare(); await E.wait(5.5);
+    snd.fanfare(); await E.wait(5.5); S.podDone = true; { const el = document.getElementById('clPod'); if (el) el.hidden = true; }
   },
   async run(E) {
     this.reset(E); S.phase = 'ready';
     E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
-    E.banner('CLIMB!', SECS[0].name, 1100); S.phase = 'climb'; S.t = 0; S.banUntil = 1.7;   // (no question while a banner is up: it would cover the word holds)
+    E.banner('CLIMB!', SECS[0].name, 1100); S.phase = 'climb'; S.t = 0; S.banUntil = 2.4;   // (no question while a banner is up: it would cover the word holds)
     for (const C of S.all) startMove(C, 'grab', 0.5);
     await E.until(() => S.phase === 'summit');
     E.cine(true); E.sfx.cheer && E.sfx.cheer(); snd.fanfare();
@@ -734,7 +758,7 @@ export default {
       for (const R of S.rivals) rivalTick(E, R, dt); friendTick(E, dt);
       // a new section: its name, its mood
       const sec = secOf(C.hr); if (sec !== S.secShown && C.st === 'stand') {   // (standing on the ground or a ledge: the section that starts there)
-        S.secShown = sec; E.banner(`SECTION ${sec + 1}`, SECS[sec].name, 1500); S.banUntil = S.t + 1.8; if (E.moodc && E.moodc.to) E.moodc.to(SECS[sec].mood, 3); }
+        S.secShown = sec; E.banner(`SECTION ${sec + 1}`, SECS[sec].name, 1500); S.banUntil = S.t + 2.5; if (E.moodc && E.moodc.to) E.moodc.to(SECS[sec].mood, 3); }
       E.hud(`${Math.max(0, Math.round(C.bodyH))} m`, `${placeNow()} · ${E.fmtTime(S.t)}`); E.progress(C.hr / TOPR);
     } else if (S.phase === 'summit') {
       C.walk = Math.min(1.6, (C.walk || 0) + dt * 0.8); for (const R of S.rivals) rivalTick(E, R, dt); friendTick(E, dt);
@@ -778,7 +802,7 @@ export default {
     const look = wp(cx, S.lookH, 0, new THREE.Vector3());
     // (the summit: the plateau's normal points up, so the wall camera would look straight down on his helmet; instead it hangs out over the drop
     // a little below him and looks up past him at the flag, the ridge and the sky)
-    if (top) { const P = C.B.hips.getWorldPosition(new THREE.Vector3()); pos.set(P.x + 1.3, P.y + 0.3, P.z - 6.2); look.set(P.x - 0.2, P.y + 1.1, P.z + 2.0); }
+    if (top) { const P = C.B.hips.getWorldPosition(new THREE.Vector3()); pos.set(P.x + 1.3, P.y + 1.3, P.z - 5.6); look.set(P.x - 0.2, P.y + 1.25, P.z + 2.0); }
     if (S.phase === 'menu' || S.phase === 'ready') { pos.set(C.root.position.x + 1.2, 2.2, -7.5); look.set(C.root.position.x, 1.8, 0); }
     E.cam(pos, look, 4, 58);
   },
@@ -802,10 +826,36 @@ function buildClouds(E) {
   for (let i = 0; i < 34; i++) { const s = new THREE.Sprite(mat), a = (hh(i * 2.7) - 0.5) * 2.6, r = 14 + 150 * Math.pow(hh(i * 6.1), 0.8), sz = 26 + 30 * hh(i * 1.3);
     s.position.set(Math.sin(a) * r * 1.3, 30 + 9 * hh(i * 4.4), -8 - Math.cos(a) * r); s.scale.set(sz, sz * 0.45, 1); s.userData.base = s.position.clone(); s.userData.noCast = true; E.scene.add(s); S.clouds.push(s); }
 }
-function cloudTick(E, rdt) { if (!S.clouds) return; const W = S.wind, part = S.phase === 'summit' || S.phase === 'podium' ? 1 : 0; S.cloudPart = (S.cloudPart || 0) + (part - (S.cloudPart || 0)) * Math.min(1, rdt * 0.4);
+// ---------- B3's backdrop for the summit and the podium (the camera only looks out over the drop, toward -Z, from up there) ----------
+// two arcs of peaks (hazed less than the fog would: as if 0.6-0.7 of their distance), a sunrise glow behind them, snow plumes off the ridge, a flock circling below
+function buildBackdrop(E) {
+  const B = KIT.back, BI = KIT.birds; if (!B && !BI) return; const root = new THREE.Group(), v = new THREE.Vector3(); S.back = root; S.ribbons = []; E.scene.add(root); root.visible = false;
+  if (B) {
+    for (const [n, k] of [['SM_Peaks_Near', '0.7'], ['SM_Peaks_Far', '0.62']]) { const m = B.scene.getObjectByName(n); if (!m) continue; m.removeFromParent();
+      m.traverse((o) => { if (!o.isMesh) return; o.userData.noCast = true; o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false;
+        o.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\n  vFogDepth *= ' + k + ';\n#endif'); }; o.material.customProgramCacheKey = () => 'clPeaks' + k; });
+      root.add(m); }
+    prof(TOP + 1.6, _pf); const sr = B.scene.getObjectByName('SM_Sunrise_Glow');
+    if (sr) { sr.removeFromParent(); sr.position.set(0, _pf.y, _pf.z); sr.traverse((o) => { if (!o.isMesh) return; Object.assign(o.material, { fog: false, depthWrite: false, transparent: true }); o.renderOrder = -1; o.frustumCulled = false; o.userData.noCast = true; }); root.add(sr); }
+    const crest = S.crest || wp(0, TOP + 18.5, 0, v).clone().add(new THREE.Vector3(0, 3, 0));
+    [['A', -5], ['B', -1], ['C', 4]].forEach(([k, x]) => { const r = B.scene.getObjectByName('SM_SnowRibbon_' + k); if (!r) return; r.removeFromParent(); r.position.set(x, crest.y, crest.z);
+      r.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; o.userData.noCast = true; o.castShadow = false; o.material.depthWrite = false; const mp = o.material.map; if (mp) { mp.wrapS = mp.wrapT = THREE.RepeatWrapping; S.ribbonMap = mp; } });
+      root.add(r); S.ribbons.push(r); });
+  }
+  if (BI) { const f = BI.scene; f.removeFromParent(); f.scale.setScalar(2.2); f.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.userData.noCast = true; o.castShadow = false; } }); root.add(f); S.birds = f;
+    S.birdC = wp(0, TOP + 6, 0, v).clone().add(new THREE.Vector3(0, -5, -40)); S.birdMix = new THREE.AnimationMixer(f);
+    const cl = (n) => (BI.animations || []).find((c) => c.name === n); S.birdAct = ['flap', 'glide'].map((n) => { const c = cl(n); if (!c) return null; const a = S.birdMix.clipAction(c); a.play(); return a; }); }
+}
+function backTick(E, rdt) { const R = S.back; if (!R) return; const on = S.phase === 'summit' || S.phase === 'podium'; R.visible = on; if (!on) return;
+  if (S.ribbonMap) S.ribbonMap.offset.x -= rdt * 0.6 * (0.4 + S.wind);
+  S.ribbons.forEach((r, i) => { r.rotation.y = Math.sin(E.T * 0.9 + i * 2.1) * 0.08; });
+  if (S.birds) { const C = S.birdC, th = E.T * 0.16; S.birds.position.set(C.x + 15 * Math.cos(th), C.y + 1.2 * Math.sin(th * 2.3), C.z + 11 * Math.sin(th)); S.birds.rotation.set(0, Math.atan2(-15 * Math.sin(th), 11 * Math.cos(th)), 0.18);
+    const [fl, gl] = S.birdAct, w = sstep(-0.3, 0.3, Math.sin(E.T * 0.7)); if (fl) fl.weight = w; if (gl) gl.weight = 1 - w; S.birdMix.update(rdt); } }
+function cloudTick(E, rdt) { backTick(E, rdt); if (!S.clouds) return; const W = S.wind, part = S.phase === 'summit' || S.phase === 'podium' ? 1 : 0; S.cloudPart = (S.cloudPart || 0) + (part - (S.cloudPart || 0)) * Math.min(1, rdt * 0.4);
   for (const s of S.clouds) { const b = s.userData.base, k = S.cloudPart; s.position.set(b.x * (1 + 0.9 * k) + Math.sin(E.T * 0.05 + b.z) * 3 * (0.3 + W), b.y - 6 * k, b.z); s.material.opacity = 0.92 * (1 - 0.45 * k); } }
 function buildPodium(E) {
   const g = new THREE.Group(), P0 = wp(0, TOP + 6, 0, new THREE.Vector3()), rock = new THREE.MeshStandardMaterial({ color: 0x8b8f9c, roughness: 0.9 }), snow = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.6 });
+  { const D = KIT.bmaps ? vars0(1) : detailOf('rock'), c0 = (t) => { const c = t.clone(); c.channel = 0; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.needsUpdate = true; return c; }; rock.map = c0(D.map); rock.normalMap = D.nrm ? c0(D.nrm) : null; rock.normalScale.set(1.1, 1.1); rock.color.multiplyScalar(KIT.bmaps ? 1 / D.gm : 1.16); }   // (T2: the steps were plain boxes)
   const STEPS = [[0, 1.0, 0xf5b521], [-1.12, 0.7, 0xb9c3d6], [1.12, 0.45, 0xd08a4a]], spots = [];   // (narrow: all four fit a phone held upright)
   for (const [x, h, mc] of STEPS) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.08, h + 1, 1.1), rock); b.position.set(x, h / 2 - 0.5, 0); b.castShadow = b.receiveShadow = true; g.add(b);
     const cap = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.12, 1.16), snow); cap.position.set(x, h + 0.04, 0); cap.receiveShadow = true; g.add(cap);
@@ -831,7 +881,7 @@ function podTick(E, dt, rdt) {
   const k = sstep(0, 4, S.podT), cp = _v2.copy(P.P0).add(_tmp.set(0.5 - 0.5 * k, 1.75 - 0.1 * k, 9.6 - 1.4 * k)), lk = _v3.copy(P.P0).add(_tmp.set(0, 1.45, -0.3)); E.cam(cp.clone(), lk.clone(), 3, 50);
   // the names over the heads
   let el = document.getElementById('clPod'); if (!el) { el = document.createElement('div'); el.id = 'clPod'; el.style.cssText = 'position:fixed;inset:0;z-index:3;pointer-events:none'; document.body.appendChild(el); for (let j = 0; j < 4; j++) { const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:0;top:0;padding:4px 10px;border-radius:14px;color:#fff;font:400 16px/1.1 "Lilita One",sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.2);white-space:nowrap;will-change:transform'; el.appendChild(d); } }
-  el.hidden = false; S.podList.forEach((e, j) => { const d = el.children[j], v = e.C.B.head.getWorldPosition(_v1); v.y += 0.75; v.project(E.camera); const txt = `${['1st', '2nd', '3rd', '4th'][j]} ${e.name}`; if (d._t !== txt) { d.textContent = txt; d._t = txt; d.style.background = ['#f5b521', '#8f9bb3', '#c27a3a', '#6b7280'][j]; }
+  el.hidden = !!S.podDone; if (!S.podDone) S.podList.forEach((e, j) => { const d = el.children[j], v = e.C.B.head.getWorldPosition(_v1); v.y += 0.75; v.project(E.camera); const txt = `${['1st', '2nd', '3rd', '4th'][j]} ${e.name}`; if (d._t !== txt) { d.textContent = txt; d._t = txt; d.style.background = ['#f5b521', '#8f9bb3', '#c27a3a', '#6b7280'][j]; }
     d.style.transform = `translate(${(v.x * 0.5 + 0.5) * innerWidth - d.offsetWidth / 2}px, ${(-v.y * 0.5 + 0.5) * innerHeight}px)`; });
   cloudTick(E, rdt); S.wind = 0.45;
 }
