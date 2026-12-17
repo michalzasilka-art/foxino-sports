@@ -144,7 +144,8 @@ export default {
     const seat = S.craft.getObjectByName('Seat'), seatP = seat ? seat.position.clone() : new THREE.Vector3(0, 0.6, -0.42);
     S.a = null; S.fox = null; S.podA = null;
     if (FOX_ON) { try { S.fox = await makeClipRider(E, `models/jetski/${FOX_FILE}.glb?v=2`); } catch (e) { console.warn('foxino clips', e); S.fox = null; } }
-    if (S.fox) { S.ski.add(S.fox.sc); if (S.fox.hasCraft) { S.craft.visible = false; S.bars = null; S.jetOut = S.fox.jetOut || S.jetOut; S.bow = S.fox.bow || S.bow; }   // (B1's Foxino and his jet ski, 20 clips; the clips turn the bars)
+    if (S.fox) { S.fox.sc.traverse((o) => { if (o.isSkinnedMesh && !/Body/.test(o.name)) { o.castShadow = false; o.userData.noCast = true; } });   // (his goggles and jacket: no shadow of their own)
+      S.ski.add(S.fox.sc); if (S.fox.hasCraft) { S.craft.visible = false; S.bars = null; S.jetOut = S.fox.jetOut || S.jetOut; S.bow = S.fox.bow || S.bow; }   // (B1's Foxino and his jet ski, 20 clips; the clips turn the bars)
       try { S.podA = makeBoneRider(E, S.fox.podSrc); } catch (e) { console.warn('podium foxino', e); S.podA = null; } }   // (a still copy of him, posed by the podium)
     else { try { S.a = await E.makeActor({ gear: 'none' }); S.craft.add(S.a.g); S.a.g.position.copy(seatP).add(new THREE.Vector3(0, -0.02, -0.22)); S.a.g.scale.setScalar(0.85 * (skiM ? SK : 1)); } catch (e) { console.warn('foxino', e); S.a = null; } }
     S.face = (S.fox && S.fox.face) || (S.a && S.a.face) || null;
@@ -155,14 +156,17 @@ export default {
     // (a party game: the friend is really on the water in Holly's place (their own phone's state, through sports/mp.js), with Rob and Bruno; the two
     // players start side by side, the host on the left)
     S.mp = !!(E.MP && E.MP.on); S.x0 = S.mp ? (E.MP.host ? -3 : 3) : 0;
-    const RD = S.mp ? [['ROB', 0x2f8fe0, -8], ['BRUNO', 0xe0442f, 8], [String(E.MP.fname || 'FRIEND').toUpperCase(), 0xff9a1f, -S.x0, true]] : [['ROB', 0x2f8fe0, -5.5], ['BRUNO', 0xe0442f, 5.5], ['HOLLY', 0x24b47a, -11]];
-    S.riders = RD.map(([name, c, x, friend], i) => { const g = new THREE.Group(), ski = mkSki(c); g.add(ski);
-      const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }), body = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.3, 3, 8), m), head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 7), new THREE.MeshStandardMaterial({ color: 0xffd9b0, roughness: 0.7 }));
-      const sk = skiM ? 1 : 1 / SK; body.position.set(0, 0.6 * sk, -0.17 * sk); body.rotation.x = 0.35; head.position.set(0, 0.92 * sk, -0.07 * sk); g.add(body, head);
+    const RD = S.mp ? [['ROB', 0xe63d33, -8], ['BRUNO', 0x62b843, 8], [String(E.MP.fname || 'FRIEND').toUpperCase(), 0xf0399b, -S.x0, true]] : [['ROB', 0xe63d33, -5.5], ['BRUNO', 0x62b843, 5.5], ['HOLLY', 0x4d99f2, -11]];
+    // (B4's riders: Rob, Bruno the bear, Holly the hare and the friend (Foxino in magenta), each on a light jet ski, with Foxino's 20 clip names)
+    const RFILE = { ROB: 'rob', BRUNO: 'bear', HOLLY: 'hare' }, rv = FOX_ON ? await Promise.all(RD.map(([nm, , , fr]) => { const f = fr ? 'friend' : RFILE[nm]; return f ? makeClipRider(E, `models/jetski/${f}-jetski${QL.level === 'low' ? '-m' : ''}.glb?v=2`).catch((e) => { console.warn('rider', f, e); return null; }) : null; })) : RD.map(() => null);
+    S.riders = RD.map(([name, c, x, friend], i) => { const g = new THREE.Group(), R = rv[i], ski = R ? R.sc : mkSki(c); g.add(ski);
+      if (!R) { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }), body = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.3, 3, 8), m), head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 7), new THREE.MeshStandardMaterial({ color: 0xffd9b0, roughness: 0.7 }));
+      const sk = skiM ? 1 : 1 / SK; body.position.set(0, 0.6 * sk, -0.17 * sk); body.rotation.x = 0.35; head.position.set(0, 0.92 * sk, -0.07 * sk); g.add(body, head); }
       const lo = new THREE.Group(), hullLo = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.3, 1.5), new THREE.MeshStandardMaterial({ color: c, roughness: 0.45 })); hullLo.position.y = 0.05; lo.add(hullLo); lo.visible = false; g.add(lo);   /* (far off it is a speck: a box jet ski, 12 triangles instead of 3.9k) */
-      g.traverse((o) => { o.userData.noCast = true; }); E.scene.add(g);
+      g.traverse((o) => { o.userData.noCast = true; o.castShadow = false; }); E.scene.add(g);   // (the riders cast no shadow: their bodies would be drawn twice)
       const mats = []; g.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; mats.push(o.material); } });   /* (its own materials: it fades when it is between the camera and him) */
-      const r = { c, ski, lo, mats, fade: 1, fadeSet: 1, name, g, x0: x, x, s: 0, v: 0, y: 0, vy: 0, air: false, skill: [0.98, 1.01, 0.96][i], wob: hh(i + 3) * 6, slowT: 0, wake: makeWake(THREE, E.scene, 22, 0.6, 3.2, 0.6) };
+      let podA = null; if (R) { try { podA = makeBoneRider(E, R.podSrc); if (podA) podA.g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } }); } catch (e) { podA = null; } }   // (their still copy for the podium)
+      const r = { c, ski, lo, mats, clip: R, podA, vxs: 0, fade: 1, fadeSet: 1, name, g, x0: x, x, s: 0, v: 0, y: 0, vy: 0, air: false, skill: [0.98, 1.01, 0.96][i], wob: hh(i + 3) * 6, slowT: 0, wake: makeWake(THREE, E.scene, 22, 0.6, 3.2, 0.6) };
       if (friend) { r.friend = true; r.tag = document.createElement('div'); r.tag.className = 'jsTag'; r.tag.textContent = name.slice(0, 12); document.body.appendChild(r.tag); }
       return r; });
     prog(80, 'Waxing the waves…');
@@ -175,7 +179,7 @@ export default {
       #jsLens { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
       #jsLens i { position: absolute; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.7), rgba(200,235,255,.25) 45%, rgba(255,255,255,0) 70%); transition: opacity .9s ease-in; }
       body.cine #jsTurbo { opacity: 0; }
-      .jsTag { position: fixed; left: 0; top: 0; z-index: 1; transform: translate(-50%, -100%); padding: 4px 9px 5px; border-radius: 10px; background: rgba(255,140,30,.88); border: 2px solid #fff; color: #fff; font: 400 13px/1 'Lilita One', sans-serif; letter-spacing: .4px; text-shadow: 0 1px 0 #7a3a00; white-space: nowrap; pointer-events: none; display: none; }`; document.head.appendChild(st); }
+      .jsTag { position: fixed; left: 0; top: 0; z-index: 1; transform: translate(-50%, -100%); padding: 4px 9px 5px; border-radius: 10px; background: rgba(240,57,155,.9); border: 2px solid #fff; color: #fff; font: 400 13px/1 'Lilita One', sans-serif; letter-spacing: .4px; text-shadow: 0 1px 0 #7a3a00; white-space: nowrap; pointer-events: none; display: none; }`; document.head.appendChild(st); }
     S.meterEl = document.createElement('div'); S.meterEl.id = 'jsTurbo'; S.meterEl.className = 'hidden'; S.meterEl.innerHTML = '<i></i><b>TURBO</b>'; document.body.appendChild(S.meterEl);
     S.lensEl = document.createElement('div'); S.lensEl.id = 'jsLens'; document.body.appendChild(S.lensEl);
     // ---- steering: drag left/right anywhere (the drag carries on from where the last one aimed), or the arrow keys / A D; swipe up (↑ W space) for a trick
@@ -241,7 +245,7 @@ export default {
     S.input.tx = null; S.y = null; if (S.FA) S.FA.reset(); if (S.wake) S.wake.reset();
     for (const g of S.gates) g.done = false;
     for (const o of S.items) { o.done = false; o.hit = false; if (o.t === 'barrel') { o.g.visible = true; o.foam.visible = false; o.foamT = 0; } }
-    S.riders.forEach((r, i) => { r.s = r.friend ? 0 : [3, 1.5, -1][i]; r.x = r.x0; r.n = 0; r.fin = false; if (r.tag) r.tag.style.display = 'none'; r.v = 0; r.y = null; r.vy = 0; r.air = false; r.slowT = 0; r.wake && r.wake.reset(); });
+    S.riders.forEach((r, i) => { r.s = r.friend ? 0 : [3, 1.5, -1][i]; r.x = r.x0; r.n = 0; r.fin = false; if (r.tag) r.tag.style.display = 'none'; r.v = 0; r.y = null; r.vy = 0; r.air = false; r.slowT = 0; r.wake && r.wake.reset(); r.launched = false; r.doneT = 0; r.wasAir = false; r.cn = 0; r.vxs = 0; if (r.clip) r.clip.play('idle_float', 0); });
     if (S.meterEl) { S.meterEl.querySelector('i').style.height = '0%'; S.meterEl.className = 'hidden'; }
     E.snapCam && E.snapCam();
   },
@@ -290,20 +294,21 @@ export default {
     const rows = (S.finOrder || [{ me: true }]).map((o) => (o.me ? { me: true, name: 'YOU', line: `${S.pts} pts` } : { r: o.r, name: o.r.name, line: o.r.friend && E.mpFriend && E.mpFriend.pts != null ? `${E.mpFriend.pts} pts` : '' }));
     const tags = new K.Tags(), C = [];
     rows.forEach((R, i) => {
-      const at = i < 3 ? steps.tops[i].clone().add(steps.group.position) : new THREE.Vector3(2.85, TOP, 1.55), role = i === 0 ? 'cheer' : i === 1 ? 'clap' : 'wave';
+      const at = i < 3 ? steps.tops[i].clone().add(steps.group.position) : new THREE.Vector3(2.0, TOP, 2.2), role = i === 0 ? 'cheer' : i === 1 ? 'clap' : 'wave';
       let g, fox = null, back = null;
       if (R.me && S.podA) { fox = S.podA; g = fox.g; g.visible = true; if (S.fox && S.fox.body) S.fox.body.visible = false; }   // (B1's Foxino steps off his jet ski onto the block)
+      else if (R.r && R.r.podA) { fox = R.r.podA; g = fox.g; g.visible = true; }   // (B4's rider steps onto the block)
       else if (R.me && S.a) { fox = S.a; g = fox.g; back = { parent: g.parent, p: g.position.clone(), r: g.rotation.clone(), s: g.scale.clone() }; g.rotation.set(0, 0, 0); g.scale.setScalar(1); }
       else { g = new THREE.Group(); const c = R.r ? R.r.c : 0x888888, body = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.36, 3, 10), new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 })), head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), new THREE.MeshStandardMaterial({ color: 0xffd9b0, roughness: 0.7 }));
         body.position.y = 0.36; head.position.y = 0.78; g.add(body, head); }   // (B1's Foxino's size)
       root.add(g); g.position.copy(at); g.rotation.y = i === 1 ? 0.3 : i === 2 ? -0.3 : 0;
-      const head = fox && fox.fox && fox.fox.bones && fox.fox.bones.Head, up = i === 0 ? 0.42 : 0;
+      const head = fox && fox.fox && fox.fox.bones && fox.fox.bones.Head, up = i === 0 ? 0.42 : i === 3 ? -0.28 : 0;
       tags.add({ place: i + 1, name: R.name, line: R.line, me: !!R.me, scale: i === 0 ? 1.12 : i < 3 ? 1 : 0.82, at: head ? (v) => { head.getWorldPosition(v); v.y += 0.62 + up; return v; } : (v) => { g.getWorldPosition(v); v.y += 1.2 + up; return v; } });
       C.push({ g, fox, back, role, ph: i * 1.3, y0: at.y });
     });
     const moor = W(-DW / 2 - 1.15, 0, 0.5); S.wake.reset && S.wake.reset();   // (his jet ski, tied up alongside the pontoon)
     const conf = new K.Confetti({ n: 180 }), spray = new K.Spray({ n: 240, color: 0xe8fbff, size: 0.18 }); E.scene.add(conf.mesh, spray.points);
-    const aspect = innerWidth / innerHeight, fov1 = aspect < 1 ? 54 : 44, d = aspect < 1 ? K.fitDistance(4.6, 3.6, fov1, aspect) * 0.97 : K.fitDistance(7.8, 4.6, fov1, aspect) * 0.95;
+    const aspect = innerWidth / innerHeight, fov1 = aspect < 1 ? 54 : 44, d = aspect < 1 ? K.fitDistance((S.finOrder || []).length > 3 ? 5.2 : 4.4, 3.6, fov1, aspect) : K.fitDistance(7.8, 4.6, fov1, aspect) * 0.95;
     const cam = E.camera, end = W(0, TOP + 1.25 + d * 0.09, 0.6 + d), look1 = W(0, TOP + (aspect < 1 ? 1.6 : 1.75), 0.1), look0 = cam.getWorldDirection(new THREE.Vector3()).multiplyScalar(14).add(cam.position);
     const path = new K.CamPath({ points: [cam.position.clone(), W(DW * 1.1, 7, d * 0.75 + 4), end], look0, look1, fov0: cam.fov, fov1, dur: 3.0, drift: 0.22 });
     for (const id of ['hud']) { const el = document.getElementById(id); if (el) el.classList.add('hidden'); } if (S.meterEl) S.meterEl.className = 'hidden'; for (const r of S.riders) if (r.tag) r.tag.style.display = 'none';
@@ -312,7 +317,7 @@ export default {
       update(dt, t) { H.t += dt; conf.update(dt); spray.update(dt); if (S.podA && S.podA.face) S.podA.face.update(dt, true); S.ski.position.set(moor.x, waveH(moor.x, moor.z, t, S.amp) * 0.8 - 0.04, moor.z); S.ski.rotation.set(Math.sin(t * 1.1) * 0.03, fr.yaw + 0.08, Math.sin(t * 0.8) * 0.05); root.position.y = waveH(fr.x, fr.z, t, S.amp) * 0.3; root.rotation.z = Math.sin(t * 0.9) * 0.015;
         for (const c of C) { if (c.fox) { c.fox.pose(K.FOX_POSES[c.role](H.t, c.ph), 10, dt); c.fox.update && c.fox.update(); } else { const h = c.role === 'cheer' ? Math.abs(Math.sin(H.t * 5 + c.ph)) * 0.22 : c.role === 'clap' ? Math.abs(Math.sin(H.t * 7 + c.ph)) * 0.06 : 0; c.g.position.y = c.y0 + h; if (c.role === 'wave') c.g.rotation.z = Math.sin(H.t * 4 + c.ph) * 0.12; } }
         tags.update(E.camera); },
-      dispose() { if (S.podA) S.podA.g.removeFromParent(); if (S.fox && S.fox.body) S.fox.body.visible = true; for (const c of C) if (c.back) { c.back.parent.add(c.g); c.g.position.copy(c.back.p); c.g.rotation.copy(c.back.r); c.g.scale.copy(c.back.s); } tags.remove(); E.scene.remove(root, conf.mesh, spray.points); }
+      dispose() { if (S.podA) S.podA.g.removeFromParent(); for (const r of S.riders) if (r.podA) r.podA.g.removeFromParent(); if (S.fox && S.fox.body) S.fox.body.visible = true; for (const c of C) if (c.back) { c.back.parent.add(c.g); c.g.position.copy(c.back.p); c.g.rotation.copy(c.back.r); c.g.scale.copy(c.back.s); } tags.remove(); E.scene.remove(root, conf.mesh, spray.points); }
     };
     const spout = () => posts.forEach((p) => spray.burst(p.getWorldPosition(new THREE.Vector3()).setY(0.2), 26, { up: 6.2, spread: 0.9 }));
     (async () => { await E.wait(2.4); tags.show(); await E.wait(0.4); spout(); snd('splash', 0.8); conf.burst(W(-1.1, TOP + 2.6, 0.6), 70, { up: 5.5, spread: 2.2 }); conf.burst(W(1.1, TOP + 2.6, 0.6), 70, { up: 5.5, spread: 2.2 }); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) {}
@@ -337,6 +342,23 @@ export default {
         if (race && want === 'ride' && !S.FA.open && (S.lookT = (S.lookT || 0) - rdt) <= 0 && S.riders.some((r) => r.g.visible && r.s < S.s - 1 && r.s > S.s - 6)) { want = 'look_back'; S.lookT = 8; } }
       if (R.acts[want]) R.play(want, want === 'air' || want === 'look_back' ? 0.15 : 0.22); else if (want !== 'ride' && R.acts.ride && !R.acts[R.cur]) R.play('ride', 0.2);
     }
+    R.mixer.update(rdt);
+  },
+  // a rider's clip: the same names as Foxino's; computer riders sometimes trick off a ramp, the friend's tricks come from their phone
+  rivalClips(E, r, F, rdt, race) {
+    const R = r.clip, vx = r.vxs || 0, trk = (id, air) => { const nm = TRICK_CLIP[id]; if (!R.acts[nm]) return false; R.play(nm, 0.15, R.dur(nm) / Math.max(0.35, air)); return true; };
+    if (race && !r.launched) { r.launched = true; R.play('start_launch', 0.2); }
+    if (r.air && !r.wasAir) { const air = 0.85 * 2 * Math.max(1, r.vy) / GRAV, tk = !F && hh(r.s * 0.37 + r.wob) < 0.5 ? TRICKS[Math.floor(hh(r.s + r.wob) * TRICKS.length) % TRICKS.length] : null; if (!(tk && air > 0.5 && trk(tk.id, air))) R.play('takeoff', 0.15); }
+    else if (!r.air && r.wasAir) R.play('land', 0.15);
+    r.wasAir = r.air;
+    if (F && (F.n || 0) > (r.cn || 0)) { r.cn = F.n; const tk = TRICKS.find((k) => k.name === F.tr); if (tk) trk(tk.id, 0.7); }
+    if (r.slowT > 0.9 && !r.splashed) { r.splashed = true; R.play('splash_hit', 0.15); } if (r.slowT <= 0) r.splashed = false;
+    if (!R.busy()) { let want; const done = F ? r.fin : r.s >= L;
+      if (S.phase === 'menu' || S.phase === 'start') want = 'idle_float';
+      else if (done) { r.doneT = r.doneT || E.T; want = E.T - r.doneT > 1.2 ? 'cheer' : 'brake'; }
+      else if (r.air) want = 'air';
+      else want = Math.abs(vx) > 6 ? (vx * LEFT > 0 ? 'hard_turn_left' : 'hard_turn_right') : Math.abs(vx) > 2 ? (vx * LEFT > 0 ? 'lean_left' : 'lean_right') : (F ? F.tu : r.v > V_CRUISE * 1.12) ? 'ride_fast' : 'ride';
+      if (want !== R.cur && R.acts[want]) R.play(want, want === 'air' ? 0.15 : 0.22); }
     R.mixer.update(rdt);
   },
   // where a pop goes: over him, and one above the other while the last ones are still up (never stacked on top of each other)
@@ -504,7 +526,7 @@ export default {
       if (race && !F) { const gapM = r.s - S.s, want = (V_CRUISE + 1.0) * r.skill + cl(-gapM * 0.06, -3, 3) + Math.sin(t * 0.3 + r.wob) * 1.2 - (r.slowT > 0 ? 5 : 0); r.v += (want - r.v) * (1 - Math.exp(-0.8 * dt)); if (r.s < L + 60) r.s += r.v * dt; }
       const G = S.gates.find((g) => g.s > r.s - 1), nx = S.items.find((o) => o.s > r.s + 3 && o.s < r.s + 50 && (o.t === 'ramp' || o.t === 'fast')), wall = SECTIONS[secOf(r.s)].wall - 1;
       const want = G && G.s - r.s < 50 ? GX[Math.floor(hh(G.i * 7 + r.wob) * 3)] : nx && hh(r.wob + nx.s) < 0.6 ? nx.x : r.x0 * (wall / LANE) + 3 * Math.sin(r.s * 0.03 + r.wob);
-      r.x += ((F ? F.x : cl(want, -wall, wall)) - r.x) * (1 - Math.exp(-(F ? 8 : 1.6) * dt));
+      const px = r.x; r.x += ((F ? F.x : cl(want, -wall, wall)) - r.x) * (1 - Math.exp(-(F ? 8 : 1.6) * dt)); if (dt > 1e-4) r.vxs += ((r.x - px) / dt - r.vxs) * (1 - Math.exp(-6 * dt));
       // barrels: a rival bursts what it skims; foam slows it
       for (const o of S.items) { if (o.t !== 'barrel' || Math.abs(r.s - o.s) > 1.5 || Math.abs(r.x - o.x) > 2.6) continue; if (!o.done && race) { o.done = true; o.hit = true; this.burst(E, o, r.g.position); } else if (o.foamT > 0 && o.burstBy === 'me' && !r['foam' + o.s]) { r['foam' + o.s] = true; r.slowT = 1; } }
       P.frame(r.s, fr); const wx = fr.x + fr.rx * r.x, wz = fr.z + fr.rz * r.x; let hs = waveH(wx, wz, t, S.amp), pitch = -Math.atan2(waveH(wx + fr.fx, wz + fr.fz, t, S.amp) - waveH(wx - fr.fx, wz - fr.fz, t, S.amp), 2);
@@ -513,9 +535,10 @@ export default {
       if (r.y == null) r.y = hs; r.vy -= GRAV * rdt; let y = r.y + r.vy * rdt;
       if (r.onRamp && !rp && !r.air) { r.vy = 4.5 + r.v * 0.2; y = r.y + r.vy * rdt; r.air = true; r.onRamp = false; }
       if (y <= hs) { y = hs; r.vy = 0; r.air = false; } r.y = y; if (!rp) r.onRamp = false;
-      r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.g.visible = dc > 5.5; const lod = dc > 28; if (r.lo.visible !== lod) { r.lo.visible = lod; r.ski.visible = !lod; }   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
-      if (F) { const k = 1 - Math.exp(-15 * rdt); for (const [a, b] of [['tx', F.tx || 0], ['ty', F.ty || 0]]) { const c = r[a] || 0; r[a] = Math.abs(b - c) > 3 ? b : c + (b - c) * k; } if (r.air) { tx = r.tx; ty = r.ty; } }   /* (their tricks, only while it is in the air here) */
-      r.g.rotation.set((r.air ? -0.1 : pitch) + tx, fr.yaw + ty, Math.sin(t * 1.3 + r.wob) * 0.12);
+      r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.g.visible = dc > 5.5 && !S.pod; const lod = dc > 28; if (r.lo.visible !== lod) { r.lo.visible = lod; r.ski.visible = !lod; }   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
+      if (F) { const k = 1 - Math.exp(-15 * rdt); for (const [a, b] of [['tx', F.tx || 0], ['ty', F.ty || 0]]) { const c = r[a] || 0; r[a] = Math.abs(b - c) > 3 ? b : c + (b - c) * k; } if (r.air && !r.clip) { tx = r.tx; ty = r.ty; } }   /* (their tricks, only while it is in the air here; with clips the trick clip spins them) */
+      r.g.rotation.set((r.air ? -0.1 : pitch) + tx, fr.yaw + ty, Math.sin(t * 1.3 + r.wob) * (r.clip ? 0.05 : 0.12));
+      if (r.clip && r.g.visible && !lod) this.rivalClips(E, r, F, rdt, race); else if (r.clip) { r.wasAir = r.air; r.cn = F ? F.n || 0 : 0; }
       r.wake.update(t, wx - fr.fx * STERN, wz - fr.fz * STERN, fr.rx, fr.rz, race && !r.air ? 1 : 0, (x, z) => waveH(x, z, t, S.amp));
       if (race && rdt > 0.002 && !r.air && Math.random() < 0.35) spray(E, _v.set(wx - fr.fx * (STERN + 0.1), y + 0.1, wz - fr.fz * (STERN + 0.1)), 1, 0, 0.7, 0, 1.2, 0.12);
       if (F && F.tu && race && rdt > 0.002 && !r.air) spray(E, _v.set(wx - fr.fx * (STERN + 0.1), y + 0.1, wz - fr.fz * (STERN + 0.1)), 2, -fr.fx * 3, 2.4, -fr.fz * 3, 2.4, 0.13);   // (their turbo jet)
@@ -526,7 +549,7 @@ export default {
       const blk = S.phase !== 'menu' && dss < -0.5 && dss > -8.5 && Math.abs(dxs) < 2.6; r.fade += ((blk ? 0.28 : 1) - r.fade) * (1 - Math.exp(-8 * rdt));   // (right behind him, in the camera's line: see-through)
       if (Math.abs(r.fade - r.fadeSet) > 0.01) { r.fadeSet = r.fade; for (const m of r.mats) { m.opacity = r.fade; m.depthWrite = r.fade > 0.97; } }
       const ds = r.s - S.s; if (S.phase === 'race' && ds > 2.5 && ds < 14 && Math.abs(r.x - S.x) < 2.6 && !S.air && !S.FA.open && S.rockT <= 0) { S.rockT = 0.7; S.vx += Math.sign(S.x - r.x || 1) * 3; E.shake(0.08); }
-      if (F) { const sp = _v.copy(r.g.position); sp.y += 2.2; sp.project(E.camera); const vis = sp.z < 1 && Math.abs(sp.x) < 1.05 && Math.abs(sp.y) < 1.05 && !S.FA.open && dc > 8 && dc < 90;   /* (their name over them; never over a question) */
+      if (F) { const sp = _v.copy(r.g.position); sp.y += 2.2; sp.project(E.camera); const vis = sp.z < 1 && Math.abs(sp.x) < 1.05 && Math.abs(sp.y) < 1.05 && !S.FA.open && !S.pod && dc > 8 && dc < 90;   /* (their name over them; never over a question) */
         r.tag.style.display = vis ? 'block' : 'none'; if (vis) r.tag.style.transform = `translate(${((sp.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px, ${((-sp.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
         if ((F.n || 0) > r.n) { r.n = F.n; if (vis && F.tr) E.pop(`${r.name}: ${F.tr}`, r.g.position.clone().setY(r.g.position.y + 1.8), 'good'); } }
       if (r.s > S.s) ahead++;
