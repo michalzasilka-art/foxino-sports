@@ -433,7 +433,7 @@ export default {
     this.reset(E);
   },
   reset(E) {
-    Object.assign(S, { s: 0, x: 0, vx: 0, vs: 0, vy: 0, y: 0, air: false, ta: 0, T: 0, pts: 0, level: 0, phase: 'menu', finT: 0, fcs: 1, j: 0, coins: 0, trick: null, pend: null, land: 0, wob: 0, squash: 0, sqV: 0, lastTrick: null, camJ: 0, tricks: 0, best: '', jumpCam: null, landT: 9, want: 0 });
+    Object.assign(S, { s: 0, x: 0, vx: 0, vs: 0, vy: 0, y: 0, air: false, ta: 0, T: 0, pts: 0, level: 0, phase: 'menu', finT: 0, fwN: 0, fcs: 1, j: 0, coins: 0, trick: null, pend: null, land: 0, wob: 0, squash: 0, sqV: 0, lastTrick: null, camJ: 0, tricks: 0, best: '', jumpCam: null, landT: 9, want: 0 });
     S.input.tx = null; if (S.FA) S.FA.reset();
     for (const r of S.coinRows || []) { r.list.forEach((c, k) => { c.got = false; }); this.coinShow(r); }
     (S.rivals || []).forEach((R, i) => Object.assign(R, { s: -4 - 3 * i, x: R.lane, y: 0, air: false, trick: null, pts: 0, vs: 0, landT: 9, want: 0 }));
@@ -464,8 +464,7 @@ export default {
       await E.until(() => !S.air && S.s > jp.sK);
     }
     await E.until(() => S.s >= C.L - 30);
-    S.FA.cancel(); S.phase = 'done'; S.finT = 0; S.fcs = S.x > 0.5 ? -1 : 1; E.banner('FINISH!', `${S.pts} points`, 1800); if (S.crowd) S.crowd.cheer(1.4);
-    if (S.fw) { const fr = C.frame(C.L - 30), sd = -S.fcs; for (let k = 0; k < 7; k++) { const fw = -28 + 14 * hh(k), lat = sd * (2 + 10 * hh(k + 3)); setTimeout(() => S.fw.burst(fr.x + fr.fx * fw + fr.rx * lat, C.baseAt(C.L - 30) + 11 + 5 * hh(k + 7), fr.z + fr.fz * fw + fr.rz * lat), 150 + k * 400); } }   // (well behind him, over the stands: in the finish shot's upper third, above the FINISH banner)
+    S.FA.cancel(); S.phase = 'done'; S.finT = 0; S.fwN = 0; S.fcs = S.x > 0.5 ? -1 : 1; E.banner('FINISH!', `${S.pts} points`, 1800); if (S.crowd) S.crowd.cheer(1.4);
     await E.wait(3.2); E.cine(false);
     await E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${S.tricks} tricks · best ${S.best || '–'} · ${S.coins} coins` });
     const k = document.getElementById('endKick'); if (k) k.textContent = 'BMX';
@@ -631,7 +630,10 @@ export default {
     const pos = new THREE.Vector3(fr.x + fr.rx * lat + fr.fx * fw, back.y + (side.y - back.y) * J + 1.8 * Math.sin(Math.PI * J), fr.z + fr.rz * lat + fr.fz * fw), look = chaseLook.clone().lerp(P.clone().setY(P.y + 0.7), Jl);
     if (S.phase === 'done') { S.finT += rdt; const K = sstep(0.15, 1.7, S.finT), Kl = 1 - Math.pow(1 - K, 2.5), Kf = Math.pow(K, 1.5), cs = S.fcs || 1, la = S.x + cs * 4.2, fa = 6.5;
       const bl = dl(pos), bf = df(pos), L2 = bl + (la - bl) * Kl, F2 = bf + (fa - bf) * Kf, gy = C.ground(S.s + fa, la) + 1.6;
-      pos.set(fr.x + fr.rx * L2 + fr.fx * F2, pos.y + (gy - pos.y) * K + 1.2 * Math.sin(Math.PI * K), fr.z + fr.rz * L2 + fr.fz * F2); look.lerp(P.clone().setY(P.y + 1.3), K); }
+      pos.set(fr.x + fr.rx * L2 + fr.fx * F2, pos.y + (gy - pos.y) * K + 1.2 * Math.sin(Math.PI * K), fr.z + fr.rz * L2 + fr.fz * F2); look.lerp(P.clone().setY(P.y + 1.3), K);
+      // fireworks in the finish shot: placed from its final pose (ahead of him, looking back): 32-46 m out along the view, 15-21° up, within ±10°
+      if (S.fw && S.fwN < 7 && S.finT > 0.8 + S.fwN * 0.3) { const k = S.fwN++, cx = P.x + fr.fx * fa + fr.rx * (la - S.x), cz = P.z + fr.fz * fa + fr.rz * (la - S.x), dn = Math.hypot(P.x - cx, P.z - cz) || 1, dx = (P.x - cx) / dn, dz = (P.z - cz) / dn;
+        const D = 32 + 14 * hh(k), lx = (hh(k + 3) - 0.5) * 0.36 * D, h = (0.26 + 0.12 * hh(k + 7)) * D; S.fw.burst(cx + dx * D - dz * lx, gy + h, cz + dz * D + dx * lx); } }
     E.cam(pos, look, after >= 0 && after < 1.6 ? 5.5 : 4 + J * 1.2, (portrait ? 64 : 56) + J * (portrait ? -6 : -4));
     E.focus = P.distanceTo(E.camera.position);
   },
