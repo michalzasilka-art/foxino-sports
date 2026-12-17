@@ -290,7 +290,8 @@ function clipSet(C, n, t) {
 }
 function clipPick(C) {
   const st = C.st, p = C.p, ice = C.gearOn && axeRow(C, C.hr);
-  if (st === 'move') return ice ? clipSet(C, C.hr % 2 ? 'ice_swing_left' : 'ice_swing_right', p) : clipSet(C, 'climb_loop', ((C.hr % 2) + p) * 0.5);
+  if (st === 'move') { if (!ice) return clipSet(C, 'climb_loop', ((C.hr % 2) + p) * 0.5);   // (on ice: kick the crampons in, then swing an axe)
+    return p < 0.5 && C.acts.ice_kick_step ? clipSet(C, 'ice_kick_step', p * 2) : clipSet(C, C.hr % 2 ? 'ice_swing_left' : 'ice_swing_right', C.acts.ice_kick_step ? (p - 0.5) * 2 : p); }
   if (st === 'dyno') return clipSet(C, 'dyno', p);
   if (st === 'mantle') return clipSet(C, 'pull_over_ledge', p);
   if (st === 'grab') return clipSet(C, 'reach_up', p);
