@@ -110,10 +110,73 @@ function airTime(C, s0, y0, vs, vy, x = 0) {
 
 // ---------- grey boxes ----------
 function geoBuilder(THREE) {
-  const P = [], Cc = [], col = new THREE.Color();
-  const tri = (a, b, c, hex) => { P.push(...a, ...b, ...c); col.setHex(hex); for (let k = 0; k < 3; k++) Cc.push(col.r, col.g, col.b); };
-  const quad = (a, b, c, d, hex) => { tri(a, b, c, hex); tri(a, c, d, hex); };
-  return { P, quad, tri, build() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); return g; } };
+  const P = [], Cc = [], U = [], col = new THREE.Color(), o = { uv: false, def: [0, 0] };   // (o.def: the UV of every triangle given none)
+  const tri = (a, b, c, hex, uv) => { P.push(...a, ...b, ...c); col.setHex(hex); for (let k = 0; k < 3; k++) Cc.push(col.r, col.g, col.b); if (uv) { U.push(...uv); o.uv = true; } else for (let k = 0; k < 3; k++) U.push(o.def[0], o.def[1]); };
+  const quad = (a, b, c, d, hex, uv) => { tri(a, b, c, hex, uv && [uv[0], uv[1], uv[2], uv[3], uv[4], uv[5]]); tri(a, c, d, hex, uv && [uv[0], uv[1], uv[4], uv[5], uv[6], uv[7]]); };
+  return { P, quad, tri, o, build() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); if (o.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); g.computeBoundingSphere(); return g; } };
+}
+// the ground's picture: one strip per section and one for the ramps, 48 m of course per repeat, drawn once at load.
+// R: grain around the middle grey (x0.74..1.26), G: white paint, B: dark marks (cracks, joints, seams, ruts). The ground's shader reads the channels.
+const GA = { W: 192, H: 1024, N: 6, PAD: 8, TILE: 48 }, GSTRIP = { dirt: 0, street: 1, bowl: 2, roofs: 3, mega: 4 }, GRAMP = 5;
+const gu = (st, L) => (st * GA.W + GA.PAD + (cl(L, -9, 9) + 9) / 18 * (GA.W - 2 * GA.PAD)) / (GA.W * GA.N);
+function groundAtlas(THREE) {
+  const sc = LOW ? 0.5 : 1, W = GA.W * sc, H = GA.H * sc, PAD = GA.PAD * sc, T = GA.TILE, cv = document.createElement('canvas'); cv.width = W * GA.N; cv.height = H;
+  const g = cv.getContext('2d'), kx = (W - 2 * PAD) / 18, ky = H / T; let st = 0, rs = 7;
+  const rnd = () => { rs = (rs * 16807) % 2147483647; return rs / 2147483647; }, X = (L) => st * W + PAD + (L + 9) * kx, Y = (m) => H - m * ky;   // (flipY: v = 0 is the bottom row, so forward is up)
+  const strip = (i, fn, inner) => { st = i; g.save(); g.beginPath(); g.rect(i * W + (inner ? PAD : 0), 0, W - (inner ? 2 * PAD : 0), H); g.clip(); fn(); g.restore(); };
+  const blob = (L, m, r, style) => { g.fillStyle = style; for (const o of [-H, 0, H]) { g.beginPath(); g.ellipse(X(L), Y(m) + o, Math.max(1, r * kx), Math.max(1, r * ky), 0, 0, 6.2832); g.fill(); } };
+  const dots = (n, r0, r1, v0, v1, a) => { for (let i = 0, N = Math.round(n * sc); i < N; i++) { const r = r0 + (r1 - r0) * rnd(); g.fillStyle = `rgba(${Math.round(v0 + (v1 - v0) * rnd())},0,0,${a})`; g.fillRect(X(-9.4 + 18.8 * rnd()), Y(T * rnd()), Math.max(1, r * kx), Math.max(1, r * ky)); } };
+  const rect = (L0, L1, m0, m1, style) => { g.fillStyle = style; for (const o of [-H, 0, H]) g.fillRect(X(L0), Y(m1) + o, Math.max(1, (L1 - L0) * kx), Math.max(1, (m1 - m0) * ky)); };
+  const path = (pts, wd, style) => { g.strokeStyle = style; g.lineWidth = wd * sc; g.lineCap = g.lineJoin = 'round'; for (const o of [-H, 0, H]) { g.beginPath(); pts.forEach(([L, m], k) => (k ? g.lineTo(X(L), Y(m) + o) : g.moveTo(X(L), Y(m) + o))); g.stroke(); } };
+  const poly = (pts, style) => { g.fillStyle = style; g.beginPath(); pts.forEach(([L, m], k) => (k ? g.lineTo(X(L), Y(m)) : g.moveTo(X(L), Y(m)))); g.fill(); };
+  const mott = (n, r0, r1, lo, hi, a) => { for (let i = 0; i < n; i++) blob(-9 + 18 * rnd(), T * rnd(), r0 + (r1 - r0) * rnd(), `rgba(${rnd() < 0.5 ? lo : hi},0,0,${a})`); };
+  const wood = () => { for (let i = 0, N = Math.round(700 * sc); i < N; i++) { g.fillStyle = `rgba(${Math.round(90 + 80 * rnd())},0,0,0.35)`; g.fillRect(X(-9.4 + 18.8 * rnd()), Y(T * rnd()), (0.4 + 1.6 * rnd()) * kx, Math.max(1, 0.03 * ky)); } };
+  const sheets = (B) => { for (let r = 0; r * 1.2 < T; r++) { rect(-9.4, 9.4, r * 1.2, r * 1.2 + 0.04, B); for (let L = -9 + (r % 2) * 1.2; L < 9; L += 2.4) { rect(L, L + 0.06, r * 1.2, r * 1.2 + 1.2, B); rect(L + 0.15, L + 0.2, r * 1.2 + 0.12, r * 1.2 + 0.16, 'rgb(0,0,190)'); } } };
+  g.fillStyle = 'rgb(128,0,0)'; g.fillRect(0, 0, cv.width, H);
+  // grain (R)
+  strip(0, () => { mott(90, 0.6, 2.6, 70, 186, 0.4); dots(2600, 0.04, 0.12, 160, 240, 0.9); dots(1500, 0.04, 0.1, 30, 80, 0.8); });   // dirt: soft patches and pebbles
+  strip(1, () => { mott(40, 0.8, 3, 96, 160, 0.3); dots(9000, 0.03, 0.06, 64, 196, 0.7); });   // asphalt: fine grit
+  strip(2, () => { mott(60, 1, 3.5, 100, 156, 0.35); dots(2500, 0.03, 0.05, 104, 160, 0.5); });   // concrete: soft mottling
+  strip(3, () => { mott(30, 0.8, 2.5, 100, 156, 0.3); dots(12000, 0.03, 0.07, 56, 204, 0.8); });   // roof gravel
+  strip(4, wood); strip(GRAMP, wood);   // plywood: grain across the line
+  // paint (G) and marks (B), added on top
+  g.globalCompositeOperation = 'lighter';
+  strip(0, () => { for (const [L0, k, a] of [[-0.8, 2, 80], [0.8, 3, 80], [-4.6, 1, 46], [4.6, 2, 46]]) { const pts = []; for (let m = 0; m <= T; m += 1) pts.push([L0 + 0.3 * Math.sin(m / T * 6.2832 * k + L0), m]); path(pts, 0.34 * kx / sc, `rgb(0,0,${a})`); } }, true);   // dirt: tyre ruts
+  strip(1, () => {   // street: edge lines, lane dashes, a double chevron, cracks, patches, a manhole
+    for (const sd of [-1, 1]) { rect(sd * 8.35 - 0.1, sd * 8.35 + 0.1, -1, T + 1, 'rgb(0,228,0)'); for (let m = 0; m < T; m += 6) rect(sd * 3 - 0.08, sd * 3 + 0.08, m + 0.5, m + 3.5, 'rgb(0,214,0)'); }
+    for (const m of [21.6, 23.1]) poly([[-1.2, m], [0, m + 1.3], [1.2, m], [1.2, m + 0.55], [0, m + 1.85], [-1.2, m + 0.55]], 'rgb(0,214,0)');
+    for (let i = 0; i < 4; i++) { const L = -8 + 13 * rnd(), m = T * rnd(); rect(L, L + 2.2, m, m + 3.2, 'rgb(0,0,26)'); }
+    for (let i = 0; i < 12; i++) { let L = -8 + 16 * rnd(), m = T * rnd(); const pts = [[L, m]]; for (let k = 0, n = 5 + Math.floor(rnd() * 6); k < n; k++) { L += (rnd() - 0.5) * 0.8; m += 0.2 + 0.5 * rnd(); pts.push([L, m]); } path(pts, 1.3, 'rgb(0,0,150)'); }
+    blob(-6, 10, 0.4, 'rgb(0,0,70)'); blob(-6, 10, 0.3, 'rgb(0,0,40)'); for (let k = -2; k <= 2; k++) rect(7.4, 8.0, 36 + k * 0.12, 36 + k * 0.12 + 0.05, 'rgb(0,0,170)'); }, true);
+  strip(2, () => { for (let m = 0; m < T; m += 4) rect(-9.4, 9.4, m, m + 0.05, 'rgb(0,0,140)'); for (const L of [-4.5, 4.5]) rect(L - 0.04, L + 0.04, -1, T + 1, 'rgb(0,0,140)');   // bowl: joints and stains
+    for (let i = 0; i < 8; i++) blob(-8 + 16 * rnd(), T * rnd(), 0.5 + rnd(), 'rgb(0,0,40)'); }, true);
+  strip(3, () => { for (let m = 0; m < T; m += 2.4) rect(-9.4, 9.4, m, m + 0.05, 'rgb(0,0,110)'); for (let L = -9; L < 9; L += 3) rect(L, L + 0.05, -1, T + 1, 'rgb(0,0,110)');   // roofs: panel seams, dashed safety lines
+    for (const sd of [-1, 1]) for (let m = 0; m < T; m += 1.6) rect(sd * 8.3 - 0.1, sd * 8.3 + 0.1, m, m + 0.8, 'rgb(0,200,0)'); }, true);
+  strip(4, () => sheets('rgb(0,0,150)'), true);   // mega deck: plywood sheets with screws
+  strip(GRAMP, () => { sheets('rgb(0,0,150)'); for (const sd of [-1, 1]) { rect(sd > 0 ? 8.3 : -9.4, sd > 0 ? 9.4 : -8.3, -1, T + 1, 'rgb(0,0,90)'); rect(sd * 8.3 - 0.04, sd * 8.3 + 0.04, -1, T + 1, 'rgb(0,0,170)'); } }, true);   // ramps: sheets and dark edges
+  const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.anisotropy = LOW ? 2 : 8; return t;
+}
+function groundMat(THREE) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.25, map: groundAtlas(THREE) });
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '').replace('#include <color_fragment>', `#include <color_fragment>
+    #ifdef USE_MAP
+      { vec3 gx = texture2D( map, vMapUv ).rgb; diffuseColor.rgb *= ( 0.74 + 0.52 * gx.r ) * ( 1.0 - 0.55 * gx.b ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.93, 0.92, 0.88 ), 0.92 * gx.g ); }
+    #endif`); };
+  m.customProgramCacheKey = () => 'bmx-ground'; return m;
+}
+// the grey-box city's fronts: 4 bays x 4 floors of windows (3 m each), some lit at sunset (they glow a little)
+function facadeMat(THREE) {
+  const S = LOW ? 128 : 256, k = S / 12, mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; }, cv = mk(), ce = mk(), g = cv.getContext('2d'), ge = ce.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S); ge.fillStyle = '#000000'; ge.fillRect(0, 0, S, S);
+  for (let fl = 0; fl < 4; fl++) { const yb = S - fl * 3 * k; g.fillStyle = '#e2dcd4'; g.fillRect(0, yb - 0.24 * k, S, 0.24 * k);
+    for (let b = 0; b < 4; b++) { const x = (b * 3 + 0.75) * k, wW = 1.5 * k, y = yb - 2.55 * k, wH = 1.65 * k, lit = hh(fl * 4.7 + b * 1.9 + 0.3) < 0.38;
+      g.fillStyle = '#bdb3a8'; g.fillRect(x - 0.12 * k, y - 0.12 * k, wW + 0.24 * k, wH + 0.34 * k);
+      g.fillStyle = lit ? '#ffd28f' : '#465476'; g.fillRect(x, y, wW, wH);
+      if (!lit) { g.fillStyle = 'rgba(255,255,255,0.2)'; g.beginPath(); g.moveTo(x, y + wH * 0.55); g.lineTo(x + wW * 0.5, y); g.lineTo(x + wW * 0.72, y); g.lineTo(x, y + wH * 0.85); g.fill(); }
+      g.fillStyle = lit ? '#d9a868' : '#36405a'; g.fillRect(x + wW / 2 - 0.05 * k, y, 0.1 * k, wH);
+      if (lit) { ge.fillStyle = '#ffcf8a'; ge.fillRect(x, y, wW, wH); } } }
+  const tx = (c) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = LOW ? 2 : 4; return t; };
+  return new THREE.MeshStandardMaterial({ vertexColors: true, map: tx(cv), emissive: 0xffffff, emissiveMap: tx(ce), emissiveIntensity: 0.5, roughness: 0.85, metalness: 0, envMapIntensity: 0.25 });
 }
 function makeBike(THREE, { frame = 0xff7a2a, rider = null } = {}) {
   const m = (c, r = 0.5, mt = 0.2) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: mt });
@@ -352,10 +415,10 @@ function buildLooks(E, C, mat) {
     // the stands: three tiers each side, the crowd on them (instanced: one body + one head per person)
     const spots = [];
     for (let q = s0; q < s1; q += 2) { C.frame(q, fr); const f2 = {}; C.frame(q + 2, f2); const B = seg(q), y = C.baseAt(q), P = (F, l, yy) => [F.x + F.rx * l, yy, F.z + F.rz * l];
-      for (const sd of [-1, 1]) for (let t = 0; t < 3; t++) { const l0 = sd * (12.5 + t * 1.7), l1 = sd * (12.5 + (t + 1) * 1.7), h = 0.7 + t * 0.75, c = t % 2 ? 0x7a6a9a : 0x8f7fb0;
+      for (const sd of [-1, 1]) for (let t = 0; t < 3; t++) { const l0 = sd * (12.5 + t * 1.7), l1 = sd * (12.5 + (t + 1) * 1.7), h = 0.7 + t * 0.75, c = t % 2 ? 0x4fb0c8 : 0x66c4d8;
         const [la, lb] = sd > 0 ? [l0, l1] : [l1, l0]; B.quad(P(fr, la, y + h), P(fr, lb, y + h), P(f2, lb, y + h), P(f2, la, y + h), c);
-        const ln = sd * (12.5 + t * 1.7); if (sd > 0) B.quad(P(f2, ln, y + h - 0.75), P(fr, ln, y + h - 0.75), P(fr, ln, y + h), P(f2, ln, y + h), 0x5c4f74); else B.quad(P(fr, ln, y + h - 0.75), P(f2, ln, y + h - 0.75), P(f2, ln, y + h), P(fr, ln, y + h), 0x5c4f74);
-        for (let m = 0; m < 2; m++) { const qq = q + 0.5 + m, ff = {}; C.frame(qq, ff); if (hh(qq * 3.3 + t + sd) < (LOW ? 0.55 : 0.12)) continue; const ll = sd * (12.5 + t * 1.7 + 0.85 + (hh(qq + t) - 0.5) * 0.4); spots.push({ x: ff.x + ff.rx * ll, y: y + h, z: ff.z + ff.rz * ll, yaw: ff.yaw + (sd > 0 ? -Math.PI / 2 : Math.PI / 2), k: spots.length }); } } }
+        const ln = sd * (12.5 + t * 1.7); if (sd > 0) B.quad(P(f2, ln, y + h - 0.75), P(fr, ln, y + h - 0.75), P(fr, ln, y + h), P(f2, ln, y + h), 0xeae4d8); else B.quad(P(fr, ln, y + h - 0.75), P(f2, ln, y + h - 0.75), P(f2, ln, y + h), P(fr, ln, y + h), 0xeae4d8);
+        for (let m = 0; m < 2; m++) { const qq = q + 0.5 + m, ff = {}; C.frame(qq, ff); if (hh(qq * 3.3 + t + sd) < (LOW ? 0.55 : 0.2)) continue; const ll = sd * (12.5 + t * 1.7 + 0.85 + (hh(qq + t) - 0.5) * 0.4); spots.push({ x: ff.x + ff.rx * ll, y: y + h, z: ff.z + ff.rz * ll, yaw: ff.yaw + (sd > 0 ? Math.PI / 2 : -Math.PI / 2), k: spots.length }); } } }
     S.crowd = makeCrowd(THREE, E.scene, spots, s0);
     // the finish arch at the line (checkered beam, no words)
     if (KIT.parts && kitAt(THREE, C, C.L - 30, 0, 'arch_inflatable', { across: true, s: 1.55 })) { /* (the inflatable arch: 21 m span, over the whole line) */ }
@@ -375,8 +438,10 @@ function buildLooks(E, C, mat) {
 // the crowd: a body and a head per person (about 20 triangles), bouncing a little; a big trick makes them jump
 function makeCrowd(THREE, scene, spots, sFrom) {
   const N = spots.length, shirts = [0xff5a6a, 0xffc94a, 0x4ab8ff, 0x7ad85a, 0xc77aff, 0xff9a4a, 0xf2f0f6], furs = [0xffb36a, 0xc98a5a, 0xf2e6d8, 0x8a6a5a, 0xe8c49a];
-  const body = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.17, 0.23, 0.7, 6, 1, true), new THREE.MeshStandardMaterial({ roughness: 0.8 }), N);
-  const head = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.19, 0), new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true }), N);
+  const ni = (g) => (g.index ? g.toNonIndexed() : g), cone = (r, h, rx, rz, x, y, z) => { const g = new THREE.ConeGeometry(r, h, 3, 1, true); g.rotateX(rx); g.rotateZ(rz); g.translate(x, y, z); return ni(g); };
+  const headGeo = mergeGeometries([ni(new THREE.IcosahedronGeometry(0.19, 0)), cone(0.07, 0.17, 0, -0.38, 0.12, 0.17, 0), cone(0.07, 0.17, 0, 0.38, -0.12, 0.17, 0), cone(0.075, 0.13, Math.PI / 2, 0, 0, -0.03, 0.19)], false);   // (head, two ears, a snout toward +Z)
+  const body = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.22, 0.68, 5, 1, true), new THREE.MeshStandardMaterial({ roughness: 0.8 }), N);
+  const head = new THREE.InstancedMesh(headGeo || new THREE.OctahedronGeometry(0.19, 0), new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true }), N);
   const col = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
   spots.forEach((p, i) => { p.ph = hh(i * 1.31) * 6.28; p.w = 7 + hh(i * 2.7) * 4; body.setColorAt(i, col.setHex(shirts[i % shirts.length])); head.setColorAt(i, col.setHex(furs[Math.floor(hh(i * 4.1) * furs.length)])); });
   { const M0 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), V0 = new THREE.Vector3(), O = new THREE.Vector3(1, 1, 1), U = new THREE.Vector3(0, 1, 0);   // (resting matrices, so the view can cull them: bounding spheres with room for the jumps)
@@ -427,12 +492,12 @@ export default {
     prog(10, 'Building the line…');
     // ---- the ground: a ribbon 18 m wide, cut in 60 m chunks (hidden past the draw distance); fine rows on the ramps, coarse ones between
     await kitP;
-    const HW = 9, COLS = 18, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.25 });
+    const HW = 9, COLS = 18, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.25 }), gmat = groundMat(THREE), fmat = facadeMat(THREE);
     const rows = []; { let q = -60; while (q < C.L + 120) { rows.push(q); const near = C.J.some((jp) => [jp, jp.big].some((p) => p && ((q > p.k0 - 1 && q < p.sL + 0.75) || (q > p.sK - 0.75 && q < p.e1 + 1)))); q += near ? 0.25 : 2; } }
     const secAt = (q) => { let k = 0; for (const jp of C.J) if (q >= jp.s0 - 40) k = jp.k; return SECTIONS[k]; };
     const fr = {}, fr2 = {}, CH = 60; let r0 = 0;
     for (let c0 = -60; c0 < C.L + 120; c0 += CH) {
-      const B = geoBuilder(THREE); let r1 = r0; while (r1 < rows.length - 1 && rows[r1] < c0 + CH) r1++;
+      const B = geoBuilder(THREE), BF = geoBuilder(THREE); B.o.def = [GA.PAD / 2 / (GA.W * GA.N), 0.5]; let r1 = r0; while (r1 < rows.length - 1 && rows[r1] < c0 + CH) r1++;
       for (let r = r0; r < r1; r++) {
         const qa = rows[r], qb = rows[r + 1]; C.frame(qa, fr); C.frame(qb, fr2); const sec = secAt(qa), jx = C.jumpAt(qa) || C.jumpAt(qb), ba = C.baseAt(qa), bb = C.baseAt(qb), P = (f, lat, y) => [f.x + f.rx * lat, y, f.z + f.rz * lat];
         const H = (q, b, big) => { const jq = C.jumpAt(q); return b + (jq ? prof(big && jq.big ? jq.big : jq, q) : 0); }, hasBig = !!(jx && jx.big);
@@ -440,8 +505,8 @@ export default {
         for (let j = 0; j < COLS; j++) {
           const xa = -HW + 2 * HW * j / COLS, xb = xa + 2 * HW / COLS, big = inBig((xa + xb) / 2), ya = big ? gA : nA, yb = big ? gB : nB;
           const onRamp = Math.abs(ya - ba) > 0.05 || Math.abs(yb - bb) > 0.05;
-          const lane = (j + Math.floor(qa / 6)) % 2 ? 0.96 : 1.0, c = new THREE.Color(big && onRamp ? 0xff9a4a : onRamp ? sec.ramp : sec.ground).multiplyScalar(lane).getHex();
-          B.quad(P(fr, xa, ya), P(fr, xb, ya), P(fr2, xb, yb), P(fr2, xa, yb), c);
+          const c = new THREE.Color(big && onRamp ? 0xff9a4a : onRamp ? sec.ramp : sec.ground).getHex(), gs = onRamp ? GRAMP : GSTRIP[sec.id] ?? 1, u0 = gu(gs, xa), u1 = gu(gs, xb), v0 = qa / GA.TILE, v1 = qb / GA.TILE;
+          B.quad(P(fr, xa, ya), P(fr, xb, ya), P(fr2, xb, yb), P(fr2, xa, yb), c, [u0, v0, u1, v0, u1, v1, u0, v1]);
         }
         if (hasBig && (Math.abs(gA - nA) > 0.01 || Math.abs(gB - nB) > 0.01)) for (const se of [-1, 1]) {   // (the big line's side walls, facing the lower side)
           const e = jx.big.bx + se * BIG_HW, la = Math.min(gA, nA), ua = Math.max(gA, nA), lb = Math.min(gB, nB), ub = Math.max(gB, nB), wc = new THREE.Color(0xff9a4a).multiplyScalar(0.62).getHex();
@@ -461,17 +526,24 @@ export default {
           const pt = (u, v, y) => [cx + Math.cos(a) * u + Math.sin(a) * v, y, cz - Math.sin(a) * u + Math.cos(a) * v];
           if (h > 0 && KIT.parts && sec.id !== 'roofs' && sec.id !== 'mega' && (Math.round(q / 9) + (sd > 0 ? 1 : 0)) % 2 === 0 && hh(q * 0.53 + sd * 2.1) < 0.8 && kitAt(THREE, C, q, sd * (far + 4), h0 > 0.66 ? 'building_b' : h0 > 0.3 ? 'building_a' : 'building_c', { y: base, kind: 'b' })) continue;
           if (h === 0 && KIT.parts && kitAt(THREE, C, q, sd * (11 + 6 * h0), h0 < 0.5 ? 'tree_pine' : h0 < 0.8 ? 'tree_round' : 'bush', { y: C.baseAt(q) + 0.8, turn: h0 * 6.28, s: 0.9 + 0.4 * hh(q + sd) })) continue;
-          if (h > 0) { const cc = new THREE.Color(sec.side).lerp(new THREE.Color(0xf4e6d8), 0.35 + 0.4 * hh(q + sd * 3)).getHex(), top = base + h, hw = w / 2, hd = d / 2;
-            B.quad(pt(-hw, -hd, base), pt(hw, -hd, base), pt(hw, -hd, top), pt(-hw, -hd, top), cc); B.quad(pt(hw, hd, base), pt(-hw, hd, base), pt(-hw, hd, top), pt(hw, hd, top), cc);
-            B.quad(pt(-hw, hd, base), pt(-hw, -hd, base), pt(-hw, -hd, top), pt(-hw, hd, top), cc); B.quad(pt(hw, -hd, base), pt(hw, hd, base), pt(hw, hd, top), pt(hw, -hd, top), cc);
+          if (h > 0) { const cc = new THREE.Color(sec.side).lerp(new THREE.Color(0xf4e6d8), 0.35 + 0.4 * hh(q + sd * 3)).getHex(), top = base + h, hw = w / 2, hd = d / 2, fv = (y) => (y - base - 3.3) / 12, ou = Math.floor(hh(q * 0.9 + sd) * 4) / 4;
+            const F = (a, b, c2, d2, wd) => { const nb = Math.max(1, Math.round(wd / 3)) / 4; BF.quad(a, b, c2, d2, cc, [ou, fv(a[1]), ou + nb, fv(b[1]), ou + nb, fv(c2[1]), ou, fv(d2[1])]); };   // (whole 3 m bays of the windows picture per wall)
+            F(pt(-hw, -hd, base), pt(hw, -hd, base), pt(hw, -hd, top), pt(-hw, -hd, top), w); F(pt(hw, hd, base), pt(-hw, hd, base), pt(-hw, hd, top), pt(hw, hd, top), w);
+            F(pt(-hw, hd, base), pt(-hw, -hd, base), pt(-hw, -hd, top), pt(-hw, hd, top), d); F(pt(hw, -hd, base), pt(hw, hd, base), pt(hw, hd, top), pt(hw, -hd, top), d);
             B.quad(pt(-hw, -hd, top), pt(hw, -hd, top), pt(hw, hd, top), pt(-hw, hd, top), new THREE.Color(cc).multiplyScalar(0.85).getHex());
-            for (let fy = base + 2.2, k = 0; fy < top - 1.2; fy += 3, k++) { const u = sd * (hw + 0.04), lit = hh(q * 1.7 + k * 3.1 + sd) < 0.55, wc = lit ? 0xffd9a0 : 0x5c4f74, m = 0.6;   // (a strip of windows per floor, on the face toward the line; most lit at sunset)
-              if (sd > 0) B.quad(pt(u, -hd + m, fy), pt(u, hd - m, fy), pt(u, hd - m, fy + 1.1), pt(u, -hd + m, fy + 1.1), wc); else B.quad(pt(u, hd - m, fy), pt(u, -hd + m, fy), pt(u, -hd + m, fy + 1.1), pt(u, hd - m, fy + 1.1), wc); } }
+            if (sec.id !== 'roofs') {   // a shop front at street level on the side toward the line: dark glass, a door and an awning (seen from both sides)
+              const m = 0.5, y0 = base + 0.15, y1 = base + 2.9, dv = -hd + m + 0.4 + Math.max(0, d - 2 * m - 1.9) * hh(q + sd * 5), aw = [0xe85a5a, 0x3fb6a8, 0xf2b84a, 0x5a8ae8, 0xff8a3a][Math.floor(hh(q * 1.3 + sd) * 5)];
+              const face = (va, vb, ya, yb, uu, c) => { if (sd > 0) B.quad(pt(uu, va, ya), pt(uu, vb, ya), pt(uu, vb, yb), pt(uu, va, yb), c); else B.quad(pt(uu, vb, ya), pt(uu, va, ya), pt(uu, va, yb), pt(uu, vb, yb), c); };
+              face(-hd + m, hd - m, y0, y1, sd * (hw + 0.05), 0x3a4766); face(dv, dv + 1.1, y0, base + 2.3, sd * (hw + 0.09), 0x9a6a44);
+              const a0 = pt(sd * (hw + 0.05), -hd + m - 0.2, base + 3.3), a1 = pt(sd * (hw + 0.05), hd - m + 0.2, base + 3.3), a2 = pt(sd * (hw + 1.0), hd - m + 0.2, base + 2.85), a3 = pt(sd * (hw + 1.0), -hd + m - 0.2, base + 2.85);
+              B.quad(a0, a1, a2, a3, aw); B.quad(a0, a3, a2, a1, aw); }
+            }
           else { const tr = sd * (11 + 6 * h0), tx = fr.x + fr.rx * tr, tz = fr.z + fr.rz * tr, th = 3 + 2 * h0, R = 1.3 + 0.6 * h0, by = C.baseAt(q);   // a cone tree
             for (let k = 0; k < 6; k++) { const a0 = k / 6 * Math.PI * 2, a1 = (k + 1) / 6 * Math.PI * 2; B.tri([tx + Math.cos(a0) * R, by + 0.8, tz + Math.sin(a0) * R], [tx, by + 0.8 + th, tz], [tx + Math.cos(a1) * R, by + 0.8, tz + Math.sin(a1) * R], 0x3f8a4a); } }
         }
       }
-      const geo = B.build(), me = new THREE.Mesh(geo, mat); me.receiveShadow = true; me.userData.noCast = true; E.scene.add(me); E.far(me); r0 = r1;
+      const geo = B.build(), me = new THREE.Mesh(geo, gmat); me.receiveShadow = true; me.userData.noCast = true; E.scene.add(me); E.far(me); r0 = r1;
+      if (BF.P.length) { const mf = new THREE.Mesh(BF.build(), fmat); mf.receiveShadow = true; mf.userData.noCast = true; E.scene.add(mf); E.far(mf); }
     }
     // the kickers and landings get a bright lip line so the take-off reads from far
     { const B = geoBuilder(THREE); for (const jp of C.J) { C.frame(jp.sL, fr); C.frame(jp.sL - 0.35, fr2); const P = (f, lat, yy) => [f.x + f.rx * lat, yy, f.z + f.rz * lat];
