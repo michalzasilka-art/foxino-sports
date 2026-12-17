@@ -63,7 +63,7 @@ export const _S = S;
 // ---------- the climbers: one rider skeleton each (bike hidden), posed every frame and corrected with IK ----------
 const GLB = new Map();
 function loadGLB(path) { if (!GLB.has(path)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(path, L.loadAsync(path)); } return GLB.get(path); }
-const KV = 5;   // (the climb models' ?v= number)
+const KV = 6;   // (the climb models' ?v= number)
 const rideGLB = (file) => loadGLB(file.startsWith('climb-') ? `models/climb/${file}.glb?v=${KV}` : `models/mtb/${file}${MOB}.glb?v=5`);
 // B3's climber (the rider's body and rig in a climbing outfit, ice axes and crampons, 20 clips) and B4's copies of it: the friend in a magenta jacket, and the phone files
 const FOX = LOW ? 'climb-foxino-m' : 'climb-foxino', FOX_FRIEND = LOW ? 'climb-foxino-friend-m' : 'climb-foxino-friend';
@@ -115,10 +115,10 @@ function makeDetail(kind) {
 let DETAIL = null;
 const detailOf = (kind) => { DETAIL = DETAIL || {}; return DETAIL[kind] || (DETAIL[kind] = makeDetail(kind)); };
 // grain on a material (its colour lifted to keep the average brightness), the bumps on it too, or only the bumps (the ice shell: crack shine)
-function withDetail(m, kind, onlyBumps = false, src = null) { const own = !!(src && src.map && src.nrm), D = own ? src : detailOf(kind);
-  if (own) for (const t of [D.map, D.nrm]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+function withDetail(m, kind, onlyBumps = false, src = null) { const own = !!(src && src.map && (src.nrm || LOW)), D = own ? src : detailOf(kind);
+  if (own) for (const t of [D.map, D.nrm]) if (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
   if (!onlyBumps) { m.map = D.map; m.color.multiplyScalar(own ? 1 / D.gm : kind === 'ice' ? 1.08 : 1.16); }   // (keep the brightness: B3's grain averages grainMean)
-  m.normalMap = D.nrm; if (own && D.nsv) m.normalScale.copy(D.nsv); else m.normalScale.set(kind === 'ice' ? 0.55 : 0.8, kind === 'ice' ? 0.55 : 0.8);
+  m.normalMap = D.nrm || null; if (own && D.nsv) m.normalScale.copy(D.nsv); else m.normalScale.set(kind === 'ice' ? 0.55 : 0.8, kind === 'ice' ? 0.55 : 0.8);
   if (kind === 'rock' && !onlyBumps) { m.onBeforeCompile = (sh) => { const sn = 'smoothstep(0.32, 0.6, dot(vColor.rgb, vec3(0.3333)))';   // (snow on the rock, a bright vertex colour: only a soft grain there, no dark cracks)
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n  float clG = texture2D(map, vMapUv).r;\n  diffuseColor.rgb *= mix(clG, 1.0 + 0.25 * (clG - 1.0), ' + sn + ');\n#endif')
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - 0.65 * ' + sn + ');')); }; m.customProgramCacheKey = () => 'clRockSnow'; }
@@ -141,7 +141,7 @@ async function loadKit() {
     const core = edgeMean(vars[0]), sh = vars[0].shell ? edgeMean(vars[0].shell) : null, tint = new THREE.Color(SHELL_TINT), mix = (a, b) => a.clone().multiply(tint).multiplyScalar(SHELL_OP).add(b.clone().multiplyScalar(1 - SHELL_OP));
     KIT.edgeCol.push(sh ? mix(sh.e, core.e) : core.e); KIT.meanCol.push(sh ? mix(sh.m, core.m) : core.m); KIT.edgeZ.push(sh ? sh.z : core.z); });
   // (B3's per-section grain + normal maps, one repeat per 2 m, glTF's v downward: when every section has them, they are the one source; else the canvas maps)
-  KIT.bmaps = KIT.sec.length === NSEC && KIT.sec.every((v) => v[0].map && v[0].nrm);
+  KIT.bmaps = KIT.sec.length === NSEC && KIT.sec.every((v) => v[0].map && (v[0].nrm || LOW));   // (Low: perf.js keeps only the colour pictures)
   // the holds: B3's shapes thinned to ~80 triangles with their chalk (seen from 6 m and more, about 25 pixels wide: the plan gives all the holds 8k)
   for (const n of ['Jug', 'Edge', 'Sloper']) { const m = hs.scene.getObjectByName(`SM_Hold_${n}`), gp = hs.scene.getObjectByName(`Grip_${n}`); KIT.holds.push(SIMP ? liteHold(SIMP, m.geometry, 60) : m.geometry); KIT.grip.push(gp ? gp.position.clone() : new THREE.Vector3(0, 0.05, 0.06)); }
   for (const [k, n] of [['rock', 'SM_Climb_Ledge'], ['ice', 'SM_Climb_Ledge_Ice'], ['snow', 'SM_Climb_Ledge_Snow']]) KIT.ledge[k] = ld.scene.getObjectByName(n) || null;
@@ -495,7 +495,7 @@ function buildWall(E) {
   void c1; void cc;
   // the ground at the foot of the wall, a forest round it
   const grM = new THREE.MeshStandardMaterial({ color: 0x6f9a48, roughness: 1 });
-  { const D = KIT.bmaps ? vars0(0) : detailOf('grass'), rep = (t) => { const c = t.clone(); c.channel = 0; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(110, 110); c.needsUpdate = true; return c; }; grM.map = rep(D.map); grM.normalMap = rep(D.nrm); grM.color.multiplyScalar(KIT.bmaps ? 1 / D.gm : 1.12); }   // (T2: the start ground was flat green)
+  { const D = KIT.bmaps ? vars0(0) : detailOf('grass'), rep = (t) => { const c = t.clone(); c.channel = 0; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(110, 110); c.needsUpdate = true; return c; }; grM.map = rep(D.map); grM.normalMap = D.nrm ? rep(D.nrm) : null; grM.color.multiplyScalar(KIT.bmaps ? 1 / D.gm : 1.12); }   // (T2: the start ground was flat green)
   const gr = new THREE.Mesh(new THREE.CircleGeometry(160, 28), grM); gr.rotation.x = -Math.PI / 2; gr.position.set(0, -0.02, -40); gr.receiveShadow = true; scene.add(gr);
   const tg = new THREE.ConeGeometry(1, 2.6, 8, 1), tm = new THREE.MeshStandardMaterial({ color: 0x2f6b3a, roughness: 0.9 }), N = 70, im = new THREE.InstancedMesh(tg, tm, N), M = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
   for (let i = 0; i < N; i++) { const a = hh(i * 3.1) * Math.PI - Math.PI, r = 9 + 40 * hh(i * 7.7); let x = Math.cos(a) * r * 1.2, z = -Math.abs(Math.sin(a)) * r - 2.5; if (Math.abs(x) < 6 && z > -7) z -= 6; const k = 1.4 + 2.2 * hh(i * 1.9);
@@ -855,7 +855,7 @@ function cloudTick(E, rdt) { backTick(E, rdt); if (!S.clouds) return; const W = 
   for (const s of S.clouds) { const b = s.userData.base, k = S.cloudPart; s.position.set(b.x * (1 + 0.9 * k) + Math.sin(E.T * 0.05 + b.z) * 3 * (0.3 + W), b.y - 6 * k, b.z); s.material.opacity = 0.92 * (1 - 0.45 * k); } }
 function buildPodium(E) {
   const g = new THREE.Group(), P0 = wp(0, TOP + 6, 0, new THREE.Vector3()), rock = new THREE.MeshStandardMaterial({ color: 0x8b8f9c, roughness: 0.9 }), snow = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.6 });
-  { const D = KIT.bmaps ? vars0(1) : detailOf('rock'), c0 = (t) => { const c = t.clone(); c.channel = 0; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.needsUpdate = true; return c; }; rock.map = c0(D.map); rock.normalMap = c0(D.nrm); rock.normalScale.set(1.1, 1.1); rock.color.multiplyScalar(KIT.bmaps ? 1 / D.gm : 1.16); }   // (T2: the steps were plain boxes)
+  { const D = KIT.bmaps ? vars0(1) : detailOf('rock'), c0 = (t) => { const c = t.clone(); c.channel = 0; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.needsUpdate = true; return c; }; rock.map = c0(D.map); rock.normalMap = D.nrm ? c0(D.nrm) : null; rock.normalScale.set(1.1, 1.1); rock.color.multiplyScalar(KIT.bmaps ? 1 / D.gm : 1.16); }   // (T2: the steps were plain boxes)
   const STEPS = [[0, 1.0, 0xf5b521], [-1.12, 0.7, 0xb9c3d6], [1.12, 0.45, 0xd08a4a]], spots = [];   // (narrow: all four fit a phone held upright)
   for (const [x, h, mc] of STEPS) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.08, h + 1, 1.1), rock); b.position.set(x, h / 2 - 0.5, 0); b.castShadow = b.receiveShadow = true; g.add(b);
     const cap = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.12, 1.16), snow); cap.position.set(x, h + 0.04, 0); cap.receiveShadow = true; g.add(cap);
