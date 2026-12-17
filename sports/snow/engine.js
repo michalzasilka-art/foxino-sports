@@ -620,7 +620,7 @@ if (MP.on) {
     if (m.t === 'sync') { SEEN.add(m.tag); for (const w of SYNCW.slice()) if (w.tag === m.tag) { clearTimeout(w.t); SYNCW.splice(SYNCW.indexOf(w), 1); w.res(true); } return; }
     E.mpMsgs.push(m); if (E.onMp) E.onMp(m);
   });
-  MP.onLost(() => { E.mpFriend = null; for (const w of SYNCW.splice(0)) { clearTimeout(w.t); w.res(false); } E.banner(`${MP.fname.toUpperCase()} LEFT`, 'you go on alone', 1800); });
+  MP.onLost(() => { E.mpFriend = null; for (const id of ['friendChip', 'progFr']) { const el = document.getElementById(id); if (el) el.classList.add('hidden'); }   /* (2026-12-17 BUG 107: the friend chip and dot went stale after they left) */ for (const w of SYNCW.splice(0)) { clearTimeout(w.t); w.res(false); } E.banner(`${MP.fname.toUpperCase()} LEFT`, 'you go on alone', 1800); });
 }
 // ---------- the friend (inside the lobby: the parent page relays our state to the friend's phone and theirs to us) ----------
 E.friend = null;   // {name, p (progress 0..1), v (display value), x, y, z, yaw, extra, done, score}
