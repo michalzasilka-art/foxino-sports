@@ -510,7 +510,7 @@ export default {
   course(E, dt, rdt, t) {
     const FA = S.FA, race = S.phase === 'race';
     for (const o of S.items) {
-      const near = o.s > S.s - 30 && o.s < S.s + (o.t === 'ramp' ? 260 : 175);   // (buoys and barrels from 175 m: specks before that, and the storm's triangle peak) o.g.visible = near && !(o.t === 'barrel' && o.hit); if (o.foam) o.foam.visible = o.foamT > 0;
+      const near = o.s > S.s - 30 && o.s < S.s + (o.t === 'ramp' ? 260 : 175);   /* (buoys and barrels from 175 m: specks before that, and the storm's triangle peak) */ o.g.visible = near && !(o.t === 'barrel' && o.hit); if (o.foam) o.foam.visible = o.foamT > 0;
       if (o.foamT > 0) { o.foamT -= dt; const u = 1 - o.foamT / 3.2; o.foam.scale.set(1.2 + 2.4 * Math.min(1, u * 3), 0.7 + 0.6 * Math.min(1, u * 3), 1.6 + 2.6 * Math.min(1, u * 3)); o.foam.material.opacity = 0.85 * Math.min(1, o.foamT); o.foam.position.y = waveH(o.wx, o.wz, t, S.amp) + 0.2; }
       if (!near) continue;
       o.g.position.y = waveH(o.wx, o.wz, t, S.amp) * (o.t === 'ramp' ? 0.6 : 1); if (o.t === 'barrel') o.g.rotation.z = Math.sin(t * 1.4 + o.s) * 0.12;
@@ -562,7 +562,7 @@ export default {
       if (F) { const k = 1 - Math.exp(-15 * rdt); for (const [a, b] of [['tx', F.tx || 0], ['ty', F.ty || 0]]) { const c = r[a] || 0; r[a] = Math.abs(b - c) > 3 ? b : c + (b - c) * k; } if (r.air && !r.clip) { tx = r.tx; ty = r.ty; } }   /* (their tricks, only while it is in the air here; with clips the trick clip spins them) */
       r.g.rotation.set((r.air ? -0.1 : pitch) + tx, fr.yaw + ty, Math.sin(t * 1.3 + r.wob) * (r.clip ? 0.05 : 0.12));
       if (r.clip && r.g.visible && !lod) this.rivalClips(E, r, F, rdt, race); else if (r.clip) { r.wasAir = r.air; r.cn = F ? F.n || 0 : 0; }
-      r.wake.update(t, wx - fr.fx * STERN, wz - fr.fz * STERN, fr.rx, fr.rz, race && !r.air ? 1 : 0, (x, z) => waveH(x, z, t, S.amp));
+      r.wake.update(t, wx - fr.fx * STERN, wz - fr.fz * STERN, fr.rx, fr.rz, race && !r.air && r.g.visible ? 1 : 0,   /* (no foam from a rider hidden next to the camera: it smeared white over the screen's edge) */ (x, z) => waveH(x, z, t, S.amp));
       if (race && rdt > 0.002 && !r.air && Math.random() < 0.35) spray(E, _v.set(wx - fr.fx * (STERN + 0.1), y + 0.1, wz - fr.fz * (STERN + 0.1)), 1, 0, 0.7, 0, 1.2, 0.12);
       if (F && F.tu && race && rdt > 0.002 && !r.air) spray(E, _v.set(wx - fr.fx * (STERN + 0.1), y + 0.1, wz - fr.fz * (STERN + 0.1)), 2, -fr.fx * 3, 2.4, -fr.fz * 3, 2.4, 0.13);   // (their turbo jet)
       // its wake rocks him (a nudge and a wobble, never while a question is up)
