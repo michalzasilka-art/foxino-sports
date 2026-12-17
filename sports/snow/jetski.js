@@ -10,7 +10,7 @@
 // and everything floating on it (the jet skis, gates, buoys, barrels, ramps), so nothing ever floats above or sinks into the surface it is drawn on.
 // Models: Blender lane A (B1) in models/jetski/ (jetski, gate, island, ramp); grey stand-ins when one is missing.
 
-import { makeFastAsk } from './fastask.js?v=2';
+import { makeFastAsk } from './fastask.js?v=3';
 import { QL } from '/sports/perf.js?v=4';
 import { isMuted } from '/penalty/sound.js';
 import { MOODS } from '../mood.js?v=3';   // (the same module the engine uses)
@@ -150,7 +150,7 @@ export default {
     const [[skiM, gateM, islandM, rampM, buoyM2, barrelM2, archM], wkL] = await Promise.all([Promise.all(['jetski', 'gate', 'island', 'ramp', 'buoy', 'barrel', 'finish-arch'].map((n) => (n === 'jetski' && FOX_ON ? null : load(n)))), Promise.all(WKN.map(load))]), wk = {}; WKN.forEach((n, i) => { wk[n] = wkL[i]; });
     prog(25, 'Filling the sea…');
     // ---- the water: one grid patch that travels with the camera; the vertex shader lifts it with waveHD, the fragment shader lights it with its slope
-    const party = !!(E.MP && E.MP.on), seg = QL.level === 'low' ? [36, 54] : QL.level === 'medium' || party ? [46, 69] : [54, 81],   /* (a party game draws the friend's full Foxino: the water takes Medium's grid on High there, -2.4k triangles) */ geo = new THREE.PlaneGeometry(220, 330, seg[0], seg[1]); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, 120);   // (66 × 99 × 2 = 13k triangles; most of it ahead of the camera)
+    const party = !!(E.MP && E.MP.on), seg = QL.level === 'low' ? [36, 54] : party ? [40, 60] : QL.level === 'medium' ? [46, 69] : [54, 81],   /* (a party game draws the friend's full Foxino: the water takes Medium's grid on High there, -2.4k triangles) */ geo = new THREE.PlaneGeometry(220, 330, seg[0], seg[1]); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, 120);   // (66 × 99 × 2 = 13k triangles; most of it ahead of the camera)
     const wm = new THREE.MeshStandardMaterial({ color: SECTIONS[0].col, roughness: 0.18, metalness: 0.05, envMapIntensity: 1.0 });
     const U = S.waterU = { uRP: { value: ROL.map((r) => new THREE.Vector4(r.x, r.z, r.A, r.sg)) }, uRF: { value: ROL.map((r) => new THREE.Vector4(r.fx, r.fz, r.rx, r.rz)) }, uT: { value: 0 }, uAmp: { value: 0.35 }, uDeep: { value: new THREE.Color(SECTIONS[0].deep) }, uFoam: { value: new THREE.Color(0xf4fbff) } };
     wm.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U);
@@ -286,9 +286,9 @@ export default {
       const I = { parts, cap, far, rise, list: [], add(s, x, y = 0, ry = 0, sc = 1, sx = 1, c = null) { P.frame(s, fr); const wx = fr.x + fr.rx * x, wz = fr.z + fr.rz * x; if (r && !free(wx, wz, r * sc)) return null;
         const m = new THREE.Matrix4().compose(new THREE.Vector3(wx, y, wz), new THREE.Quaternion().setFromAxisAngle(UP, fr.yaw + ry), new THREE.Vector3(sc * sx, sc, sc)); I.list.push({ s, m, x: wx, z: wz, c }); return m; } };
       S.insts.push(I); return I; };
-    const ra = inst(wk['rock-a'], 12, 175, 1, null, 5), rb = inst(wk['rock-b'], 12, 175, 1, null, 5), rs = inst(wk['rock-stack'], 8, 260, 1, null, 7);
+    const PT = !!(E.MP && E.MP.on), ra = inst(wk['rock-a'], PT ? 8 : 12, 175, 1, null, 5), rb = inst(wk['rock-b'], PT ? 8 : 12, 175, 1, null, 5),   /* (PT: a party game draws the friend's full Foxino, 6.4k: fewer rocks, islands and walls) */ rs = inst(wk['rock-stack'], 8, 260, 1, null, 7);
     // harbour (round the start and finish): jetties out from both sides with a boat at each, the lighthouse on its rock (its lamp blinks)
-    { const pier = inst(wk.pier, 4, 150, 0), boat = inst(wk.boat, 3, 190, 0, null, 4);   /* (the nearest two jetties and three boats: 1.8k triangles a jetty piece, and the start is where all four riders bunch) */
+    { const pier = inst(wk.pier, 2, 130, 0), boat = inst(wk.boat, 2, 190, 0, null, 4);   /* (the nearest two jetties and three boats: 1.8k triangles a jetty piece, and the start is where all four riders bunch) */
       for (let s = -50, i = 0; s < 175; s += 90, i++) {   /* (a jetty is two 1,824-triangle pieces: three of them round the start, where all four riders bunch) */ const sd = i % 2 ? 1 : -1; if (Math.abs(s - ARCH) < 16) continue;
         if (pier && free(...wpos(s, sd * (LANE + 18)), 3)) for (let k = 0; k < 2; k++) pier.add(s, sd * (LANE + 5.5 + 8 * k), 0, Math.PI / 2);   // (two 8 m pieces end to end, out from the lane's edge)
         if (boat) { boat.add(s + 4.6, sd * (LANE + 6.5), 0, 0.12 * sd);  } }
@@ -310,7 +310,7 @@ export default {
     const isle = (s, x, sc, far) => { const [wx, wz] = wpos(s, x); if (!free(wx, wz, 14 * sc)) return; const g = put(island(), s, x, 0, hh(s) * 6); g.scale.setScalar(sc); g.userData.far = far; g.userData.rise = 1; };
     for (let s = ZU(1) + 25, i = 0; s < ZU(2) - 20; s += 80, i++) { const sd = i % 2 ? 1 : -1; isle(s, sd * (LANE + 16 + 6 * hh(s)), 0.9 + 0.4 * hh(s * 3), 215); }   // (4k triangles each: they rise from the sea 215 m ahead)
     for (const [s, sd] of [[700, 1], [1000, -1]]) isle(s, sd * (LANE + 40), 1.3, 250);
-    { const ism = inst(wk['island-small'], 4, 170, 1, null, 8), pm = inst(wk.palm, 4, 190, 1);
+    { const ism = inst(wk['island-small'], PT ? 2 : 4, 170, 1, null, 8), pm = inst(wk.palm, 4, 190, 1);
       for (let s = ZU(1) + 62, i = 0; s < ZU(2) - 20; s += 80, i++) { const sd = i % 2 ? -1 : 1; if (ism) ism.add(s, sd * (LANE + 10 + 5 * hh(s)), 0, hh(s * 5) * 6, 1 + 0.3 * hh(s * 7)); }
       for (let s = ZU(1) + 110, i = 0; s < ZU(2) - 20; s += 105, i++) { const sd = i % 2 ? 1 : -1, x = sd * (LANE + 6 + 3 * hh(s)), ry = hh(s * 7) * 6; if (rb && rb.add(s, x, 0, ry, 0.9) && pm) pm.add(s, x, 1.0, ry, 1.1); } }
     // the sea cave: a headland with a narrow tunnel through it: B1's mouth at each end, his tunnel pieces (narrowed) along the path, crystals on their marks;
@@ -338,7 +338,7 @@ export default {
       else { const r = i % 4 === 1 ? ra : rb; if (r) r.add(s, sd * (LANE + 6 + 6 * hh(s)), 0, hh(s) * 6, 1.3 + 0.6 * hh(s * 5)); } }
     // the inflatable track walls: along both sides of every tight bend and the tunnel's funnels, a piece every 3.9 m (B1's, or red and white tubes)
     { const src = wk['circuit-wall'] || (() => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 3.8, 8, 1), M(0xffffff, { roughness: 0.4 })); m.rotation.x = Math.PI / 2; m.position.y = 0.3; g.add(m); return g; })();
-      const wl = inst(src, 140, 150, 0), red = new THREE.Color(0xff4d4d), wht = new THREE.Color(0xffffff); S.walls = wl;
+      const wl = inst(src, PT ? 56 : 100, PT ? 90 : 120, 0), red = new THREE.Color(0xff4d4d), wht = new THREE.Color(0xffffff); S.walls = wl;
       if (wl) for (let u = 0, n = 0; u < C; u += 3.9) { const i = Math.floor(u); if (!WALLED[i] || (u > T0 + 2 && u < T1 - 2)) continue; const tilt = Math.atan2(WALLW[(i + 2) % C] - WALLW[(i + C - 2) % C], 4);   // (inside the tunnel its rock is the wall)
         for (const sd of [-1, 1]) { const x = sd * (WALLW[i] + 0.9); wl.add(u, x, 0, -sd * tilt, 1, 1, wk['circuit-wall'] ? null : (n++ % 2 ? red : wht)); } } }
     // the start and finish: B1's arch across the lane (or an inflatable ring)
