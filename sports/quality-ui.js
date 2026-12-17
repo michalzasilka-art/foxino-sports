@@ -23,7 +23,8 @@ const CSS = `.fsq{position:absolute;left:max(10px,env(safe-area-inset-left));bot
 .fsq menu button[aria-checked=true]{background:#e6dcff}
 .fsq menu b{display:block;font-size:15px;font-weight:900}.fsq menu small{display:block;margin-top:2px;font-size:12px;font-weight:700;opacity:.7}
 .fsq.top{bottom:auto;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}.fsq.top menu{bottom:auto;top:calc(100% + 8px);left:50%;transform:translateX(-50%)}
-.fsq>button{white-space:nowrap}`;   /* (.top: between the LEAVE and sound buttons of a start screen, where nothing else stands) */
+.fsq>button{white-space:nowrap}
+body:has(#partyCode:not([hidden])) > .fsq.top{top:calc(max(12px,env(safe-area-inset-top)) + 52px)}`;   /* (2026-12-17 BUG 108: in the lobby the pill covered the friend code; it steps down while the code shows) */   /* (.top: between the LEAVE and sound buttons of a start screen, where nothing else stands) */
 export function mountQuality(parent, { reload = true, top = false, picked = '' } = {}) {
   if (!parent || parent.querySelector('.fsq')) return null;
   if (!document.getElementById('fsq-css')) { const st = document.createElement('style'); st.id = 'fsq-css'; st.textContent = CSS; document.head.appendChild(st); }

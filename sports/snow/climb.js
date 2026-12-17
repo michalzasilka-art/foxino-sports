@@ -1,0 +1,902 @@
+// MOUNTAIN CLIMB (overnight 16 → 17 Dec 2026, the overnight plan's page 8: "A race up a frighteningly steep wall. It starts in warm sun among the
+// trees and ends in a blizzard on the summit. The higher you get, the more ice and wind."). Foxino climbs his own route on a 108 m wall in five
+// sections (forest rock 75°, grey wall 85°, the overhang 100°, ice wall 90°, summit 80°), with Rob, Bruno and Holly on the routes beside him.
+// Tap to climb (he climbs slowly by himself; every tap is one more move). Three holds above him carry the three words: tap one; right = a big
+// leap two holds up, wrong = the hold crumbles and he slips one hold and catches himself. Three right in a row drop loose snow on a rival.
+// Wind: one value 0..1 (by height) drives the snow, the gusts, the camera sway; a gust is announced 1.5 s ahead: press and hold to cling on,
+// or he slides one hold down. No gust while a question is open.
+// The holds are a ladder agreed with Blender B3: two columns 0.34 m apart (X ±0.17), a row every 0.36 m, hands three rows above the feet.
+// Hands and feet are put on the holds with two-bone inverse kinematics on the 65-bone rider skeleton (the Mountain Bike riders, bikes hidden,
+// until B3's climbers and their 20 clips arrive). Grey-box version: the wall, holds and ledges are made here.
+import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
+import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
+import { LOW, QL } from '/sports/perf.js?v=4';
+import { isMuted } from '/penalty/sound.js';
+import { makeFastAsk } from './fastask.js?v=2';   // (C1's shared question strip: the sentence in a strip at the top, the words on the holds)
+
+const Q = new URLSearchParams(location.search), BOT = Q.get('bot'), MOB = LOW ? '-m' : '';
+let THREE = null;
+// ---------- the course (rows of holds; a row = 0.36 m along the wall) ----------
+const ROW = 0.36, FR = 3, SEC_R = 60, NSEC = 5, TOPR = SEC_R * NSEC, TOP = TOPR * ROW;   // (108 m of wall)
+const QOFF = [8, 23, 38, 53];   // the stop rows in each section (hands there; the three answer holds two rows higher)
+const LANES = [-2.7, -0.9, 0.9, 2.7], ME = 1, COL = 0.17, ANS_X = 0.85, ASK_AHEAD = 8;
+const SECS = [
+  { name: 'FOREST ROCK', ang: 75, wind: 0.05, c0: 0x9b8566, c1: 0x6f8f45, mood: 'alpine' },
+  { name: 'GREY WALL', ang: 85, wind: 0.2, c0: 0x8f9198, c1: 0x6d7079, mood: 'alpine' },
+  { name: 'THE OVERHANG', ang: 100, wind: 0.4, c0: 0x75707e, c1: 0x5a5662, mood: 'alpine' },
+  { name: 'ICE WALL', ang: 90, wind: 0.7, c0: 0x86c6ea, c1: 0x3f8fca, ice: true, mood: 'snowfall' },
+  { name: 'SUMMIT', ang: 80, wind: 1.0, c0: 0xeef3fa, c1: 0xbecae0, mood: 'snowfall' },
+];
+const GUSTS = [[], [1], [0, 2], [0, 1, 2], [0, 1, 2]];   // (per section: after which question a gust comes)
+const RIVALS = [{ file: 'rob-ride', name: 'Rob', lane: 0, rate: 2.3, bias: 0 }, { file: 'bear-ride', name: 'Bruno', lane: 2, rate: 2.15, bias: -5 }, { file: 'hare-ride', name: 'Holly', lane: 3, rate: 2.45, bias: 5 }];   // (rows a second; bias: where each likes to be against Foxino)
+const cl = (v, a, b) => Math.max(a, Math.min(b, v)), sstep = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const hh = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+const vn2 = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), a = hh(xi + yi * 57), b = hh(xi + 1 + yi * 57), c = hh(xi + (yi + 1) * 57), d = hh(xi + 1 + (yi + 1) * 57); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+const stopRow = (i) => Math.floor(i / 4) * SEC_R + QOFF[i % 4];
+const isLedge = (r) => r % SEC_R === 0 && r >= 0 && r <= TOPR;
+const secOf = (r) => cl(Math.floor(r / SEC_R), 0, NSEC - 1);
+
+// ---------- the wall's profile: the five angles, blended over ±2 m, integrated along the wall (h = metres along it) ----------
+const H0 = -6, DH = 0.1, PN = Math.ceil((TOP + 16 - H0) / DH) + 1, PY = new Float32Array(PN), PZ = new Float32Array(PN), PA = new Float32Array(PN);
+function angAt(h) {
+  if (h > TOP) return lerp(SECS[4].ang, 6, sstep(TOP, TOP + 1.6, h));   // (the summit: the wall lies down into a little plateau)
+  let a = SECS[0].ang; for (let k = 1; k < NSEC; k++) a = lerp(a, SECS[k].ang, sstep(k * SEC_R * ROW - 2, k * SEC_R * ROW + 2, h)); return a;
+}
+// a ledge between two sections is a step in the wall: over 0.2 m of h the wall goes 0.6 m back (a flat top to stand on); h stays the parameter
+const LEDGE_D = 0.6, LEDGE_H = 0.2, ledgeStep = (h) => { let z = 0; for (let k = 1; k <= NSEC; k++) z += LEDGE_D * sstep(k * SEC_R * ROW - LEDGE_H / 2, k * SEC_R * ROW + LEDGE_H / 2, h); return z; };
+(function buildProfile() { const i0 = Math.round(-H0 / DH); PY[i0] = 0; PZ[i0] = 0;
+  for (let i = 0; i < PN; i++) PA[i] = angAt(H0 + i * DH) * Math.PI / 180;
+  for (let i = i0 + 1; i < PN; i++) { const a = (PA[i - 1] + PA[i]) / 2, h = H0 + i * DH; PY[i] = PY[i - 1] + Math.sin(a) * DH; PZ[i] = PZ[i - 1] + Math.cos(a) * DH + ledgeStep(h) - ledgeStep(h - DH); }
+  for (let i = i0 - 1; i >= 0; i--) { const a = (PA[i + 1] + PA[i]) / 2; PY[i] = PY[i + 1] - Math.sin(a) * DH; PZ[i] = PZ[i + 1] - Math.cos(a) * DH; } })();
+const prof = (h, o) => { const f = cl((h - H0) / DH, 0, PN - 1.001), i = Math.floor(f), t = f - i, a = PA[i] + (PA[i + 1] - PA[i]) * t;
+  o.y = PY[i] + (PY[i + 1] - PY[i]) * t; o.z = PZ[i] + (PZ[i + 1] - PZ[i]) * t; o.ty = Math.sin(a); o.tz = Math.cos(a); o.ny = o.tz; o.nz = -o.ty; return o; };   // (N: out of the wall, toward the climber)
+const _pf = {};
+function wp(u, h, d, out) { prof(h, _pf); return out.set(u, _pf.y + _pf.ny * d, _pf.z + _pf.nz * d); }
+const windAt = (h) => { let w = SECS[0].wind; for (let k = 1; k < NSEC; k++) w = lerp(w, SECS[k].wind, sstep(k * SEC_R * ROW - 4, k * SEC_R * ROW + 1, h)); return w; };
+
+// ---------- state ----------
+const S = { phase: 'menu', t: 0, me: null, rivals: [], all: [], qi: 0, q: null, lastAns: -99, gi: [], gust: null, held: false, downT: 0, taps: 0, wind: 0,
+  jugs: [], holdIMs: null, jugIM: null, flakes: null, built: false, finT: 0, place: 1, snowT: 0, chips: [], tiles: [], ledges: [], wall: [] };
+export const _S = S;
+
+// ---------- the climbers: one rider skeleton each (bike hidden), posed every frame and corrected with IK ----------
+const GLB = new Map();
+function loadGLB(path) { if (!GLB.has(path)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(path, L.loadAsync(path)); } return GLB.get(path); }
+const KV = 6;   // (the climb models' ?v= number)
+const rideGLB = (file) => loadGLB(file.startsWith('climb-') ? `models/climb/${file}.glb?v=${KV}` : `models/mtb/${file}${MOB}.glb?v=5`);
+// B3's climber (the rider's body and rig in a climbing outfit, ice axes and crampons, 20 clips) and B4's copies of it: the friend in a magenta jacket, and the phone files
+const FOX = LOW ? 'climb-foxino-m' : 'climb-foxino', FOX_FRIEND = LOW ? 'climb-foxino-friend-m' : 'climb-foxino-friend';
+
+// ---------- B3's kit (models/climb): four wall tiles a section (4 × 4 m on a 32 × 32 grid, every edge the same, so they fit turned and mirrored; the ice ones an
+// opaque core under a see-through shell), three holds with grip points, the ledges (rock, ice with icicles, snow), the props and the summit ----------
+const KIT = { sec: [], holds: [], grip: [], ledge: {}, props: {}, summit: null, edgeCol: [], meanCol: [], edgeZ: [] };
+function liteHold(SIMP, g, want = 80) {   // (welded by position first: the UV seams would stop the simplifier; each welded point keeps its chalk colour)
+  const P = g.attributes.position, Cl = g.attributes.color, key = new Map(), remap = new Uint32Array(P.count), pos = [], col = [];
+  for (let i = 0; i < P.count; i++) { const k = `${P.getX(i).toFixed(4)},${P.getY(i).toFixed(4)},${P.getZ(i).toFixed(4)}`; let j = key.get(k); if (j === undefined) { j = pos.length / 3; key.set(k, j); pos.push(P.getX(i), P.getY(i), P.getZ(i)); col.push(Cl ? Cl.getX(i) : 1, Cl ? Cl.getY(i) : 1, Cl ? Cl.getZ(i) : 1); } remap[i] = j; }
+  const src = g.index.array, idx = new Uint32Array(src.length); for (let i = 0; i < src.length; i++) idx[i] = remap[src[i]];
+  const fp = new Float32Array(pos), [out] = SIMP.simplify(idx, fp, 3, want * 3, 0.05, []); if (!out || out.length < 24) return g;
+  const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.BufferAttribute(fp, 3)); ng.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); ng.setIndex(new THREE.BufferAttribute(out, 1)); ng.computeVertexNormals(); ng.computeBoundingSphere(); return ng;
+}
+const TCOLS = [-2, 2], TH = SEC_R * ROW / 5, TROWS = NSEC * 5;   // (two columns of tiles under the four routes, five a section, 4.32 m along the wall: a section ends on a tile edge, under its ledge)
+// a tile's place: which of the section's four, mirrored left-right and/or up-down, and (rock only: B3's boulders and slabs look right on their side) a quarter turn
+function tileVar(row, col) { const s = Math.floor(row / 5), a = hh(row * 3.7 + col * 1.3 + 0.5), b = hh(row * 5.1 + col * 2.9 + 7.3), c = hh(row * 1.9 + col * 7.1 + 2.2), turn = s !== 2 && s !== 3;
+  return { v: Math.floor(a * 3.999), mx: b < 0.5, my: c < 0.5, rot: turn && hh(row * 8.3 + col * 0.7 + 4.4) < 0.5 }; }
+// a tile mesh read into its grid: the geometry, the grid's size and the vertex at each grid point (B3's tiles are welded grids: 33 × 33 points, the ice core 17 × 17)
+function tileGrid(mesh) { const g = mesh.geometry, P = g.attributes.position, n = Math.round(Math.sqrt(P.count)), N1 = n - 1, GI = new Int32Array(n * n).fill(-1);
+  for (let i = 0; i < P.count; i++) GI[cl(Math.round(P.getY(i) / 4 * N1), 0, N1) * n + cl(Math.round((P.getX(i) + 2) / 4 * N1), 0, N1)] = i;
+  return { geo: g, n, GI, ok: n * n === P.count && GI.every((i) => i >= 0), rough: mesh.material.roughness ?? 0.8,
+    map: mesh.material.map || null, nrm: mesh.material.normalMap || null, nsv: mesh.material.normalScale ? mesh.material.normalScale.clone() : null, gm: (mesh.material.userData && mesh.material.userData.grainMean) || 1 }; }
+const SHELL_OP = 0.62, SHELL_TINT = 0xbcd9f5;   // (the ice shell: see-through enough for its deep blue core to show, a cold blue)
+
+// ---------- wall detail (T2 206/208: B3's tiles are vertex colour only, ~12 cm a sample, so up close they read soft) ----------
+// a seamless grain map (rock: speckle and dark cracks; ice: down-flowing streaks and pale cracks) and a bump map from the same heights;
+// the grain repeats every DET m and the bumps every DET1 m (a second uv channel), so no pattern lines up. No triangles.
+const DET = 3.3, DET1 = 1.37;
+function makeDetail(kind) {
+  const N = LOW ? 256 : 512, H = new Float32Array(N * N), K = new Float32Array(N * N), seed = kind === 'ice' ? 71 : 13;
+  const rnd = (i, j, p, o) => hh(((i % p + p) % p) * 157.1 + ((j % p + p) % p) * 311.7 + o * 74.3 + seed);
+  const vn = (x, y, px, py, o) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), p = Math.max(px, py);
+    const a = rnd(i % px, j % py, p, o), b = rnd((i + 1) % px, j % py, p, o), c = rnd(i % px, (j + 1) % py, p, o), d = rnd((i + 1) % px, (j + 1) % py, p, o); return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; };
+  const fbm = (u, v, bx, by, o) => { let s = 0, w = 0.5, t = 0; for (let k = 0; k < 5; k++) { const px = bx << k, py = by << k; s += w * vn(u * px, v * py, px, py, o + k); t += w; w *= 0.5; } return s / t; };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N, v = y / N, i = y * N + x;
+    if (kind === 'ice') { const st = fbm(u, v, 12, 2, 1), cr = Math.pow(1 - Math.abs(2 * fbm(u, v, 3, 3, 9) - 1), 14); H[i] = 0.6 * st + 0.4 * fbm(u, v, 4, 4, 5) - 0.25 * cr; K[i] = 0.9 + 0.16 * (st - 0.5) + 0.22 * cr; }
+    else if (kind === 'grass') { const b = fbm(u, v, 4, 4, 2), sp = vn(u * 128, v * 128, 128, 128, 6); H[i] = 0.5 * b + 0.5 * sp; K[i] = 0.84 + 0.3 * (b - 0.5) + 0.22 * (sp - 0.5); }
+    else { const b = fbm(u, v, 4, 4, 1), cr = Math.pow(1 - Math.abs(2 * fbm(u, v, 3, 3, 7) - 1), 10), sp = vn(u * 64, v * 64, 64, 64, 3); H[i] = 0.7 * b + 0.3 * sp - 0.45 * cr; K[i] = 0.86 + 0.28 * (b - 0.5) + 0.1 * (sp - 0.5) - 0.3 * cr; } }
+  const cv = document.createElement('canvas'); cv.width = cv.height = N; const cx = cv.getContext('2d'), im = cx.createImageData(N, N);
+  const cn = document.createElement('canvas'); cn.width = cn.height = N; const nx = cn.getContext('2d'), nm = nx.createImageData(N, N), sN = kind === 'ice' ? 3 : 5;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, g = Math.round(cl(K[i], 0, 1) * 255); im.data.set([g, g, g, 255], i * 4);
+    const dx = (H[y * N + (x + 1) % N] - H[y * N + (x + N - 1) % N]) * sN, dy = (H[((y + N - 1) % N) * N + x] - H[((y + 1) % N) * N + x]) * sN, l = Math.hypot(dx, dy, 1);
+    nm.data.set([Math.round((-dx / l * 0.5 + 0.5) * 255), Math.round((-dy / l * 0.5 + 0.5) * 255), Math.round((1 / l * 0.5 + 0.5) * 255), 255], i * 4); }
+  cx.putImageData(im, 0, 0); nx.putImageData(nm, 0, 0);
+  const tex = (c, ch) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.channel = ch; return t; };
+  return { map: tex(cv, 0), nrm: tex(cn, 1) };
+}
+let DETAIL = null;
+const detailOf = (kind) => { DETAIL = DETAIL || {}; return DETAIL[kind] || (DETAIL[kind] = makeDetail(kind)); };
+// grain on a material (its colour lifted to keep the average brightness), the bumps on it too, or only the bumps (the ice shell: crack shine)
+function withDetail(m, kind, onlyBumps = false, src = null) { const own = !!(src && src.map && (src.nrm || LOW)), D = own ? src : detailOf(kind);
+  if (own) for (const t of [D.map, D.nrm]) if (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+  if (!onlyBumps) { m.map = D.map; m.color.multiplyScalar(own ? 1 / D.gm : kind === 'ice' ? 1.08 : 1.16); }   // (keep the brightness: B3's grain averages grainMean)
+  m.normalMap = D.nrm || null; if (own && D.nsv) m.normalScale.copy(D.nsv); else m.normalScale.set(kind === 'ice' ? 0.55 : 0.8, kind === 'ice' ? 0.55 : 0.8);
+  if (kind === 'rock' && !onlyBumps) { m.onBeforeCompile = (sh) => { const sn = 'smoothstep(0.32, 0.6, dot(vColor.rgb, vec3(0.3333)))';   // (snow on the rock, a bright vertex colour: only a soft grain there, no dark cracks)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n  float clG = texture2D(map, vMapUv).r;\n  diffuseColor.rgb *= mix(clG, 1.0 + 0.25 * (clG - 1.0), ' + sn + ');\n#endif')
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - 0.65 * ' + sn + ');')); }; m.customProgramCacheKey = () => 'clRockSnow'; }
+  m.needsUpdate = true; return m; }
+function edgeMean(t) { const Pp = t.geo.attributes.position, Cc = t.geo.attributes.color, N1 = t.n - 1, e = new THREE.Color(0, 0, 0), m = new THREE.Color(0, 0, 0); let ne = 0, ze = 0;
+  for (let i = 0; i < Pp.count; i++) { const r = Cc ? Cc.getX(i) : 0.5, g = Cc ? Cc.getY(i) : 0.5, b = Cc ? Cc.getZ(i) : 0.5; m.r += r; m.g += g; m.b += b;
+    const gx = Math.round((Pp.getX(i) + 2) / 4 * N1), gy = Math.round(Pp.getY(i) / 4 * N1); if (gx === 0 || gy === 0 || gx === N1 || gy === N1) { e.r += r; e.g += g; e.b += b; ze += Pp.getZ(i); ne++; } }
+  return { e: e.multiplyScalar(1 / ne), m: m.multiplyScalar(1 / Pp.count), z: ze / ne }; }
+// a time as the end card and the HUD show it: 2:38.1 (BUG 110: the best was raw seconds, 158.1)
+const fmtClimb = (s0) => { const s = Math.round(s0 * 10) / 10, m = Math.floor(s / 60), r = s - m * 60; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : `${r.toFixed(1)} s`; };
+async function loadKit() {
+  const P = (f) => loadGLB(`models/climb/${f}.glb?v=${KV}`);
+  const simp = import('/adventures/lib/meshopt_simplifier.module.js').then(async (m) => { await m.MeshoptSimplifier.ready; return m.MeshoptSimplifier; }).catch(() => null);
+  const [hs, ld, pr, sm, bd, bi, SIMP, ...ws] = await Promise.all([P('climb-holds'), P('climb-ledge'), P('climb-props').catch(() => null), P('climb-summit').catch(() => null), P('climb-backdrop').catch(() => null), P('climb-birds').catch(() => null), simp, ...[1, 2, 3, 4, 5].map((k) => P(`climb-wall-s${k}`))]);
+  ws.forEach((g, s) => { const vars = [];
+    for (const v of 'ABCD') { const m = g.scene.getObjectByName(`SM_ClimbWall_S${s + 1}_${v}`), sh = g.scene.getObjectByName(`SM_ClimbWall_S${s + 1}_${v}_Ice`); if (!m || !m.isMesh) continue;
+      const t = tileGrid(m); t.shell = sh && sh.isMesh ? tileGrid(sh) : null; if (t.ok && (!t.shell || t.shell.ok)) vars.push(t); }
+    if (!vars.length) throw new Error(`climb-wall-s${s + 1}: no tiles`);
+    KIT.sec.push(vars);
+    // the colour and depth all along the tiles' edges (the same on every edge: the wall round the tiles meets them there) and the tiles' mean colour;
+    // for the ice, what the eye sees: the tinted shell over its core
+    const core = edgeMean(vars[0]), sh = vars[0].shell ? edgeMean(vars[0].shell) : null, tint = new THREE.Color(SHELL_TINT), mix = (a, b) => a.clone().multiply(tint).multiplyScalar(SHELL_OP).add(b.clone().multiplyScalar(1 - SHELL_OP));
+    KIT.edgeCol.push(sh ? mix(sh.e, core.e) : core.e); KIT.meanCol.push(sh ? mix(sh.m, core.m) : core.m); KIT.edgeZ.push(sh ? sh.z : core.z); });
+  // (B3's per-section grain + normal maps, one repeat per 2 m, glTF's v downward: when every section has them, they are the one source; else the canvas maps)
+  KIT.bmaps = KIT.sec.length === NSEC && KIT.sec.every((v) => v[0].map && (v[0].nrm || LOW));   // (Low: perf.js keeps only the colour pictures)
+  // the holds: B3's shapes thinned to ~80 triangles with their chalk (seen from 6 m and more, about 25 pixels wide: the plan gives all the holds 8k)
+  for (const n of ['Jug', 'Edge', 'Sloper']) { const m = hs.scene.getObjectByName(`SM_Hold_${n}`), gp = hs.scene.getObjectByName(`Grip_${n}`); KIT.holds.push(SIMP ? liteHold(SIMP, m.geometry, 60) : m.geometry); KIT.grip.push(gp ? gp.position.clone() : new THREE.Vector3(0, 0.05, 0.06)); }
+  for (const [k, n] of [['rock', 'SM_Climb_Ledge'], ['ice', 'SM_Climb_Ledge_Ice'], ['snow', 'SM_Climb_Ledge_Snow']]) KIT.ledge[k] = ld.scene.getObjectByName(n) || null;
+  if (pr) for (const n of ['Icicle_Big', 'Rope_Fixed', 'Rope_Coil', 'Anchor', 'Tent', 'Backpack']) KIT.props[n] = pr.scene.getObjectByName(`SM_${n}`) || null;
+  KIT.back = bd; KIT.birds = bi;
+  if (sm) KIT.summit = { flag: sm.scene.getObjectByName('SM_Summit_Flag'), ridge: sm.scene.getObjectByName('SM_Summit_Ridge'), cairn: sm.scene.getObjectByName('SM_Summit_Cairn'), clips: sm.animations || [] };
+}
+const HT = (lane, r, side) => Math.floor(hh(r * 2.31 + side * 0.77 + lane * 4.1) * 2.999);   // (which of B3's holds: 0 jug, 1 edge, 2 sloper)
+function cloneSkinned(src) {
+  const out = src.clone(true), from = new Map(), to = new Map();
+  (function par(a, b) { from.set(b, a); to.set(a, b); for (let i = 0; i < a.children.length; i++) par(a.children[i], b.children[i]); })(src, out);
+  out.traverse((n) => { if (!n.isSkinnedMesh) return; const o = from.get(n); n.skeleton = o.skeleton.clone(); n.bindMatrix.copy(o.bindMatrix); n.skeleton.bones = o.skeleton.bones.map((b) => to.get(b)); n.bind(n.skeleton, n.bindMatrix); });
+  return out;
+}
+const RK = 1.69;   // (1.3 × the Mountain Bike size: Foxino ~1.1 m to the top of his head, arms 0.30 m, legs 0.41 m: the hold ladder is sized for this)
+const BN = { hips: 'Hips', spine: 'Spine1', chest: 'Spine2', head: 'Head', armL: 'LeftArm', foreL: 'LeftForeArm', handL: 'LeftHand', armR: 'RightArm', foreR: 'RightForeArm', handR: 'RightHand',
+  legL: 'LeftUpLeg', kneeL: 'LeftLeg', footL: 'LeftFoot', toeL: 'LeftToe_End', legR: 'RightUpLeg', kneeR: 'RightLeg', footR: 'RightFoot', toeR: 'RightToe_End', midL: 'LeftHandMiddle1', midR: 'RightHandMiddle1' };
+async function makeClimber(E, file, lane, name, cast = true) {
+  const g = await rideGLB(file), sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);
+  sc.traverse((o) => { if (/bike|wheel|fork|chain|pedal|crank|saddle|handle/i.test(o.name) && o !== sc) o.visible = false; if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; if (!o.isSkinnedMesh) o.userData.noCast = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
+  const root = new THREE.Group(); root.add(sc); E.scene.add(root);
+  const B = {}; for (const k in BN) { let b = null; sc.traverse((o) => { if (!b && o.isBone && o.name.replace(/^mixamorig:?/, '') === BN[k]) b = o; }); B[k] = b; }
+  const rest = new Map(); sc.traverse((o) => { if (o.isBone) rest.set(o, o.quaternion.clone()); });
+  root.updateMatrixWorld(true);
+  const wpos = (b) => b.getWorldPosition(new THREE.Vector3()), hip = wpos(B.hips), len = (a, b) => wpos(a).distanceTo(wpos(b));
+  const gear = []; sc.traverse((o) => { if (/^(IceAxe|Crampon)_/.test(o.name)) { gear.push(o); o.visible = false; } });
+  const C = { file, name, root, sc, B, rest, lane, u: LANES[lane], hipsLocal: hip, jugs: new Map(), jugList: [], hidden: null, gear, gearOn: false,
+    axeL: sc.getObjectByName('IceAxe_L'), axeR: sc.getObjectByName('IceAxe_R'),
+    armLen: len(B.armL, B.foreL) + len(B.foreL, B.handL), legLen: len(B.legL, B.kneeL) + len(B.kneeL, B.footL), footLen: len(B.footL, B.toeL),
+    hr: FR, st: 'stand', p: 0, dur: 0, queue: 0, restT: 0, from: null, to: null, bodyH: 0, wait: 0, slowT: 0, fin: false, finT: 0, ai: null, grabbed: false,
+    tgt: [0, 1, 2, 3].map(() => ({ p: new THREE.Vector3(), w: 1 })) };
+  // B3's 20 clips (when the file has them): they move the body, head, shoulders and fingers; the IK then puts the hands and feet on the holds
+  if (g.animations && g.animations.length) { C.mixer = new THREE.AnimationMixer(sc); C.acts = {}; for (const a of g.animations) C.acts[a.name] = C.mixer.clipAction(a); C.hipsRest = B.hips.position.clone(); }
+  return C;
+}
+// the hold a limb uses: lane, row, side (+1 = his left = +X); route jugs (after a right answer) hold both hands on one big hold
+function latAt(C, r) { let o = 0; for (const [r0, off] of C.jugList) if (r >= r0) o = off * (1 - sstep(r0, r0 + 8, r)); return o; }
+function holdPos(C, r, side, out, d = 0.03) {
+  if (C.jugs.has(r)) { const u = C.u + C.jugs.get(r); return wp(u + side * 0.07, r * ROW, d + 0.02, out); }
+  const u = C.u + latAt(C, r) + side * COL; return wp(u, r * ROW, d, out);   // (B3's wall: nothing comes more than 2 cm out of the face plane, and his holds reach 16 cm back into it: holds sit on the plane)
+}
+// the targets for the wrist (hand) and the ankle (foot) on a hold; on a ledge row the hands grip its lip and the feet stand on its top
+const standZ = (r) => { prof(r * ROW, _pf); return r === 0 ? _pf.z - 0.3 : _pf.z; };   // (the ground: 0.3 m from the wall; a ledge: the middle of its top)
+// the ice wall and the summit's snow: no holds; he plants an ice axe there (the pick in the ice on the hold's spot, the hand on the shaft below it)
+const axeRow = (C, r) => C.gearOn && C.axeL && secOf(r) >= 3 && r < TOPR && !C.jugs.has(r) && !isLedge(r);
+const AXE_DOWN = 0.14, AXE_OUT = 0.19;   // (the wrist: 14 cm below the spot and 19 cm out; the 36 cm shaft leans 32° into the wall, so the pick reaches the ice 25 cm above the spot)
+function wristOn(C, r, side, out) {
+  if (isLedge(r) && r > 0) { prof(r * ROW - LEDGE_H / 2 - 0.02, _pf); return out.set(C.u + latAt(C, r) + side * COL, _pf.y + 0.05, _pf.z - 0.17); }   // (the slab's front is 12 cm out from the lip)
+  if (axeRow(C, r)) { holdPos(C, r, side, out, 0); prof(r * ROW, _pf); return out.add(_tmp.set(0, -_pf.ty * AXE_DOWN + _pf.ny * AXE_OUT, -_pf.tz * AXE_DOWN + _pf.nz * AXE_OUT)); }
+  // (on B3's hold: the fingers on its grip point, the wrist 9 cm below it and 3 cm further out (holdPos is 3 cm off the rock); a route jug: its grip, 1.5 × as big)
+  const jk = C.jugs.has(r) ? 1.5 : 1, g = KIT.grip.length ? KIT.grip[C.jugs.has(r) ? 0 : HT(C.lane, r, side)] : null, gy = g ? g.y * jk - 0.09 : -0.09, gz = g ? g.z * jk : 0.075;
+  holdPos(C, r, side, out); prof(r * ROW, _pf); return out.add(_tmp.set(0, _pf.ty * gy + _pf.ny * gz, _pf.tz * gy + _pf.nz * gz));
+}
+function ankleOn(C, r, side, out) {
+  if (isLedge(r)) { const z = standZ(r); prof(r * ROW, _pf); return out.set(C.u + latAt(C, r) + side * 0.11, _pf.y + 0.1, z); }   // (the ground, a ledge, the summit: standing)
+  holdPos(C, r, side, out); prof(r * ROW, _pf); return out.add(_tmp.set(0, _pf.ty * 0.13 + _pf.ny * 0.25, _pf.tz * 0.13 + _pf.nz * 0.25));
+}
+let _tmp = null, _q = null, _q2 = null, _qp = null, _v1 = null, _v2 = null, _v3 = null, _v4 = null, _m = null, _qs = null, _qc = null;
+function initTmp() { _tmp = new THREE.Vector3(); _q = new THREE.Quaternion(); _q2 = new THREE.Quaternion(); _qp = new THREE.Quaternion(); _v1 = new THREE.Vector3(); _v2 = new THREE.Vector3(); _v3 = new THREE.Vector3(); _v4 = new THREE.Vector3(); _m = new THREE.Matrix4(); _qs = new THREE.Quaternion(); _qc = new THREE.Quaternion(); }
+// a world-space rotation applied to a bone about its own joint
+function rotWorld(bone, q) { bone.getWorldQuaternion(_q2); bone.parent.getWorldQuaternion(_qp); _q2.premultiply(q); bone.quaternion.copy(_qp.invert().multiply(_q2)); bone.updateMatrixWorld(true); }
+function aim(bone, tip, dir) { bone.getWorldPosition(_v1); tip.getWorldPosition(_v2); _v2.sub(_v1).normalize(); _q.setFromUnitVectors(_v2, dir); rotWorld(bone, _q); }
+// an ice axe in the hand: its shaft (the axe's +x) along dir, then turned about the shaft so its pick (-z) faces the wall (inw)
+function aimAxe(hand, axe, dir, inw) {
+  axe.getWorldPosition(_v1); axe.localToWorld(_v2.set(0.2, 0, 0)); _v2.sub(_v1).normalize(); _q.setFromUnitVectors(_v2, dir); rotWorld(hand, _q);
+  axe.getWorldPosition(_v1); axe.localToWorld(_v2.set(0, 0, -0.1)); _v2.sub(_v1); _v2.addScaledVector(dir, -_v2.dot(dir)); _v3.copy(inw).addScaledVector(dir, -inw.dot(dir));
+  if (_v2.lengthSq() < 1e-8 || _v3.lengthSq() < 1e-8) return; _v2.normalize(); _v3.normalize(); if (_v2.dot(_v3) < -0.999) _v3.addScaledVector(_tmp.crossVectors(dir, _v2), 0.05).normalize();
+  _q.setFromUnitVectors(_v2, _v3); rotWorld(hand, _q);
+}
+// two-bone IK: a (upper), b (lower), c (end joint) to target T (weight w: 0 = the pose as it is), bending toward the pole P
+function ik2(a, b, c, T, P, w) {
+  a.getWorldPosition(_v1); b.getWorldPosition(_v2); c.getWorldPosition(_v3);
+  const l1 = _v1.distanceTo(_v2), l2 = _v2.distanceTo(_v3);
+  const tgt = _v4.copy(_v3).lerp(T, w), dir = tgt.sub(_v1); let d = dir.length(); dir.multiplyScalar(1 / Math.max(1e-6, d)); d = cl(d, Math.abs(l1 - l2) + 0.01, (l1 + l2) * 0.999);
+  const ca = cl((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), sa = Math.sqrt(1 - ca * ca);
+  const pn = _tmp.copy(P).sub(_v1); pn.addScaledVector(dir, -pn.dot(dir)); if (pn.lengthSq() < 1e-8) pn.set(0, -1, 0); pn.normalize();
+  const bx = _v1.x + dir.x * l1 * ca + pn.x * l1 * sa, by = _v1.y + dir.y * l1 * ca + pn.y * l1 * sa, bz = _v1.z + dir.z * l1 * ca + pn.z * l1 * sa;
+  const ex = _v1.x + dir.x * d, ey = _v1.y + dir.y * d, ez = _v1.z + dir.z * d;   // (the end joint's place)
+  _v2.sub(_v1).normalize(); _v3.set(bx - _v1.x, by - _v1.y, bz - _v1.z).normalize(); _q.setFromUnitVectors(_v2, _v3); rotWorld(a, _q);
+  b.getWorldPosition(_v2); c.getWorldPosition(_v3); _v3.sub(_v2).normalize(); _v1.set(ex - _v2.x, ey - _v2.y, ez - _v2.z).normalize(); _q.setFromUnitVectors(_v3, _v1); rotWorld(b, _q);
+}
+
+// ---------- the pose: a stance (hands on row hr, feet on hr-3) blended through the current move ----------
+// limbs: 0 left hand, 1 right hand, 2 left foot, 3 right foot. Each has a target and a weight.
+const SIDE = [1, -1, 1, -1];
+function stance(C, hr) { const T = C.tgt; wristOn(C, hr, 1, T[0].p); wristOn(C, hr, -1, T[1].p); ankleOn(C, hr - FR, 1, T[2].p); ankleOn(C, hr - FR, -1, T[3].p); for (const t of T) t.w = 1; }
+const _st = [0, 1, 2, 3].map(() => null), _dst = [0, 1, 2, 3].map(() => null); const FLY = [0, 0, 0, 0]; let PL = null, HD = null, TD = null, FL = null, AX = null, AXI = null;
+function limbArc(out, a, b, k, lift) { out.copy(a).lerp(b, k); prof(out.y, _pf); const s = Math.sin(Math.PI * k) * lift; out.y += _pf.ny * s; out.z += _pf.nz * s; return out; }
+function poseClimber(E, C, dt) {
+  const T = C.tgt, R = C.root;
+  if (!_st[0]) { for (let i = 0; i < 4; i++) { _st[i] = new THREE.Vector3(); _dst[i] = new THREE.Vector3(); } PL = [0, 1, 2, 3].map(() => new THREE.Vector3()); HD = new THREE.Vector3(); TD = new THREE.Vector3(); FL = new THREE.Vector3(); AX = new THREE.Vector3(); AXI = new THREE.Vector3(); }
+  let standK = 0, bodyRow; FLY.fill(0);   // (FLY: how far each hand/foot is into its swing to the next hold, 0 on a hold)   // (standK: 1 = standing upright on the ground, a ledge or the summit)
+  const p = C.p;
+  if (C.st === 'move') {   // one row up: left foot, right foot, right hand, left hand (a quarter each: step up, then reach), the body rising through it
+    const r = C.hr; stance(C, r); const A = [_st[0], _st[1], _st[2], _st[3]];
+    wristOn(C, r - 1, 1, A[0]); wristOn(C, r - 1, -1, A[1]); ankleOn(C, r - 1 - FR, 1, A[2]); ankleOn(C, r - 1 - FR, -1, A[3]);
+    const order = [3, 2, 1, 0], ax = C.gearOn && axeRow(C, r); for (let k = 0; k < 4; k++) { const i = order[k], kk = sstep(k * 0.25, k * 0.25 + 0.25, p); FLY[i] = Math.sin(Math.PI * kk); limbArc(T[i].p, A[i], _dst[i].copy(T[i].p), kk, i < 2 ? (ax ? 0.22 : 0.1) : (ax ? 0.14 : 0.08)); }
+    // (on ice: each axe and crampon bites in with a spray of chips and a crack)
+    const li = Math.min(4, Math.floor(p * 4 + 0.03)); if (li > (C.liPrev || 0)) { C.liPrev = li; if (ax) S.chips.push({ C, i: order[li - 1] }); else if (C === S.me && order[li - 1] < 2) snd.grip(); }
+    bodyRow = r - 1 + sstep(0.1, 0.95, p);
+  } else if (C.st === 'dyno') {   // crouch, launch, both hands catch the jug two rows up, the feet swing in
+    const r = C.hr; stance(C, r); const A = [_st[0], _st[1], _st[2], _st[3]];
+    wristOn(C, r - 2, 1, A[0]); wristOn(C, r - 2, -1, A[1]); ankleOn(C, r - 2 - FR, 1, A[2]); ankleOn(C, r - 2 - FR, -1, A[3]);
+    const fly = sstep(0.22, 0.62, p), feet = sstep(0.55, 0.95, p);
+    for (let i = 0; i < 2; i++) { limbArc(T[i].p, A[i], _dst[i].copy(T[i].p), fly, 0.18); FLY[i] = Math.sin(Math.PI * fly); }
+    for (let i = 2; i < 4; i++) { const tp = _dst[i].copy(T[i].p); T[i].p.copy(A[i]).lerp(tp, feet); T[i].w = 1 - 0.85 * Math.sin(Math.PI * sstep(0.25, 0.9, p)); FLY[i] = 1 - sstep(0.85, 1, feet); }   // (the swinging feet don't pull him off the jug until they land)
+    bodyRow = r - 2 - 0.25 * Math.sin(Math.PI * sstep(0, 0.25, p)) * (p < 0.25 ? 1 : 0) + 2 * sstep(0.2, 0.7, p);
+  } else if (C.st === 'slip' || C.st === 'slide') {   // (slip: one hand reaches the crumbling hold first) down one row and catch
+    const r = C.hr; stance(C, r); const A = [_st[0], _st[1], _st[2], _st[3]];
+    wristOn(C, r + 1, 1, A[0]); wristOn(C, r + 1, -1, A[1]); ankleOn(C, r + 1 - FR, 1, A[2]); ankleOn(C, r + 1 - FR, -1, A[3]);
+    const reach = C.st === 'slip' ? Math.sin(Math.PI * sstep(0, 0.4, p)) : 0, drop = sstep(C.st === 'slip' ? 0.35 : 0.1, C.st === 'slip' ? 0.7 : 0.5, p);
+    for (let i = 0; i < 4; i++) { const tp = _dst[i].copy(T[i].p); T[i].p.copy(A[i]).lerp(tp, drop); }
+    if (reach > 0 && C.slipAt) { const i = C.slipAt.x > T[0].p.x ? 0 : 1; T[i].p.lerp(C.slipAt, reach); FLY[i] = reach; }
+    const air = Math.sin(Math.PI * sstep(0.3, 0.75, p)); T[0].w = T[1].w = 1 - 0.6 * air * (C.st === 'slip' ? 1 : 0.5);
+    bodyRow = r + 1 - drop;
+  } else if (C.st === 'mantle') {   // over the ledge: from hanging (hands on the lip) to standing on it
+    const r = C.hr; stance(C, r); const A = [_st[0], _st[1], _st[2], _st[3]]; for (let i = 0; i < 4; i++) A[i].copy(T[i].p);
+    ankleOn(C, r, 1, T[2].p); ankleOn(C, r, -1, T[3].p);
+    const up = sstep(0.1, 0.75, p), feet = sstep(0.45, 0.95, p);
+    for (let i = 2; i < 4; i++) { const tp = _dst[i].copy(T[i].p); limbArc(T[i].p, A[i], tp, feet, 0.25); }
+    T[0].w = T[1].w = 1 - sstep(0.55, 0.95, p);
+    bodyRow = r - FR + FR * up; standK = sstep(0.5, 1, p);
+  } else if (C.st === 'grab') {   // from standing (feet on row hr): the hands go up to the holds three rows up
+    const r = C.hr; stance(C, r + FR); const k = sstep(0, 1, p); T[0].w = T[1].w = k; bodyRow = r; standK = 1 - k;
+  } else if (C.st === 'stand' || C.st === 'summit') { const r = C.hr; stance(C, r); ankleOn(C, r, 1, T[2].p); ankleOn(C, r, -1, T[3].p); T[0].w = T[1].w = 0; bodyRow = r; standK = 1;
+    if (C.walk) { T[2].p.z += C.walk; T[3].p.z += C.walk; } }
+  else if (C.st === 'shake') {   // (after a crumbled hold: one hand off the wall, shaken out, then back on)
+    stance(C, C.hr); bodyRow = C.hr - FR; const i = C.shakeI || 0, k = Math.sin(Math.PI * cl(p * 1.25, 0, 1)); prof(C.hr * ROW, _pf);
+    T[i].p.add(_tmp.set(SIDE[i] * 0.12 * k + Math.sin(p * 60) * 0.035 * k, (-_pf.ty * 0.5 + _pf.ny * 0.3) * k, (-_pf.tz * 0.5 + _pf.nz * 0.3) * k));
+  } else { stance(C, C.hr); bodyRow = C.hr - FR; }
+  // the body: the hips 0.45 m above the feet row and 0.32 m off the wall, turned with the wall (upright when standing)
+  const fh = bodyRow * ROW; prof(fh + 0.45, _pf);
+  const uB = (T[0].p.x * T[0].w + T[1].p.x * T[1].w + T[2].p.x + T[3].p.x) / (2 + T[0].w + T[1].w);
+  const hips = _v4.set(uB, _pf.y + _pf.ny * 0.32, _pf.z + _pf.nz * 0.32);
+  if (standK > 0) { const rr = Math.round(bodyRow), sz = standZ(rr); prof(rr * ROW, _pf); const sy = _pf.y + 0.1 + C.legLen * 0.95; hips.y = lerp(hips.y, sy, standK); hips.z = lerp(hips.z, sz + 0.03 + (C.walk || 0), standK); }
+  // basis: X = his left (+X), Y = up the wall, Z = into the wall
+  prof(fh + 0.45, _pf); _m.makeBasis(_v1.set(1, 0, 0), _v2.set(0, _pf.ty, _pf.tz), _v3.set(0, -_pf.ny, -_pf.nz)); _qc.setFromRotationMatrix(_m);
+  _qs.identity(); R.quaternion.copy(_qc).slerp(_qs, standK);
+  if (C.sway) R.quaternion.multiply(_q.setFromAxisAngle(_v1.set(0, 0, 1), C.sway));
+  R.position.copy(hips).sub(_tmp.copy(C.hipsLocal).applyQuaternion(R.quaternion));
+  if (C.mixer) { clipPick(C); C.mixer.update(dt); clipKeep(C); C.B.hips.position.copy(C.hipsRest); C.root.updateMatrixWorld(true); } else for (const [b, q] of C.rest) b.quaternion.copy(q);
+  R.updateMatrixWorld(true);
+  // lean the chest in, the head up to look at the next holds
+  const B = C.B; _v1.set(1, 0, 0).applyQuaternion(R.quaternion);
+  const lk = C.mixer ? 0.4 : 1;   // (the clips lean and look by themselves)
+  if (B.spine) rotWorld(B.spine, _q.setFromAxisAngle(_v1, 0.14 * (1 - standK) * lk));
+  if (B.head) rotWorld(B.head, _q.setFromAxisAngle(_v1, -0.35 * (1 - standK) * lk));
+  // reach: if a hand or foot on a hold can't get there, the body moves toward it (the hands and feet always touch the holds); one in mid-swing pulls less, so it can't drag the others off theirs
+  for (let it = 0; it < 6; it++) { _v3.set(0, 0, 0); let n = 0;
+    const chk = (bone, t, L, i) => { const wt = (1 - 0.9 * FLY[i]) * sstep(0.25, 0.75, t.w) * (i < 2 ? 3 : 1);   // (hands first: after a leap to a side jug the feet hang short a moment, the hands never float beside the jug)
+      if (wt < 0.01) return; bone.getWorldPosition(_v2); const d = _v2.distanceTo(t.p), ex = d - L * 0.985; if (ex > 0) { _v3.addScaledVector(_v2.subVectors(t.p, _v2).normalize(), ex * wt); n += wt; } };
+    chk(B.armL, T[0], C.armLen, 0); chk(B.armR, T[1], C.armLen, 1); chk(B.legL, T[2], C.legLen, 2); chk(B.legR, T[3], C.legLen, 3);
+    if (!n) break; R.position.add(_v3.multiplyScalar(1 / n)); R.updateMatrixWorld(true); }
+  // the poles: elbows down and out, knees out and toward the wall
+  const up = _v1.set(0, 1, 0).applyQuaternion(R.quaternion), lf = _v2.set(1, 0, 0).applyQuaternion(R.quaternion), fw = _v3.set(0, 0, 1).applyQuaternion(R.quaternion);
+  const pl = PL;
+  const pole = (o, bone, s, kU, kS, kF) => { bone.getWorldPosition(o); return o.addScaledVector(up, kU).addScaledVector(lf, s * kS).addScaledVector(fw, kF); };
+  pole(pl[0], B.armL, 1, -0.5, 0.45, -0.25); pole(pl[1], B.armR, -1, -0.5, 0.45, -0.25);
+  if (standK > 0.5) { pole(pl[2], B.legL, 1, -0.2, 0.15, 0.6); pole(pl[3], B.legR, -1, -0.2, 0.15, 0.6); } else { pole(pl[2], B.legL, 1, -0.1, 0.5, 0.35); pole(pl[3], B.legR, -1, -0.1, 0.5, 0.35); }
+  ik2(B.armL, B.foreL, B.handL, T[0].p, pl[0], T[0].w); ik2(B.armR, B.foreR, B.handR, T[1].p, pl[1], T[1].w);
+  ik2(B.legL, B.kneeL, B.footL, T[2].p, pl[2], T[2].w); ik2(B.legR, B.kneeR, B.footR, T[3].p, pl[3], T[3].w);
+  // the hands over the holds (fingers up the wall and in), the toes into the wall (flat when standing)
+  prof(fh + 1, _pf); const hd = HD.set(0, _pf.ty * 0.85 - _pf.ny * 0.3, _pf.tz * 0.85 - _pf.nz * 0.3).normalize();
+  if (C.gearOn && C.axeL) {   // (the axes: the shaft up the wall and into it, the pick toward the ice)
+    prof(fh + 1.2, _pf); AX.set(0, _pf.ty * 0.85 - _pf.ny * 0.53, _pf.tz * 0.85 - _pf.nz * 0.53).normalize(); AXI.set(0, -_pf.ny, -_pf.nz);
+    if (T[0].w > 0.3) aimAxe(B.handL, C.axeL, AX, AXI); if (T[1].w > 0.3) aimAxe(B.handR, C.axeR, AX, AXI);
+  } else { if (B.midL && T[0].w > 0.3) aim(B.handL, B.midL, hd); if (B.midR && T[1].w > 0.3) aim(B.handR, B.midR, hd); }
+  prof(fh, _pf); const td = TD.set(0, -_pf.ny * 0.85 - _pf.ty * 0.3, -_pf.nz * 0.85 - _pf.tz * 0.3).normalize(); td.lerp(FL.set(0, -0.05, 1).normalize(), standK).normalize();
+  if (B.toeL && T[2].w > 0.3) aim(B.footL, B.toeL, td); if (B.toeR && T[3].w > 0.3) aim(B.footR, B.toeR, td);
+  C.bodyH = fh + 0.45; if (C.mixer) clipMark(C);
+  void dt; void E;
+}
+// three.js writes a bone from the clips only when the clip value changes; when a clip holds still (a held frame, a steady pose), put that value back
+// before the IK, or the look-up and reach turns pile up frame after frame and the head spins round
+function clipKeep(C) {
+  if (!C.keep) C.keep = [...new Set(Object.values(C.B))].filter((b) => b && b.isBone).map((b) => ({ b, clip: b.quaternion.clone(), wrote: null }));
+  for (const k of C.keep) { if (k.wrote && k.b.quaternion.equals(k.wrote)) k.b.quaternion.copy(k.clip); else k.clip.copy(k.b.quaternion); }
+}
+function clipMark(C) { for (const k of C.keep || []) (k.wrote || (k.wrote = k.b.quaternion.clone())).copy(k.b.quaternion); }
+
+// which clip goes with what he is doing (scrubbed by the move's progress, or looping), faded over 0.2 s
+function clipSet(C, n, t) {
+  const A = C.acts[n]; if (!A) return;
+  if (C.curA !== A) { const prev = C.curA; A.reset(); A.setEffectiveWeight(1); A.play(); if (prev) A.crossFadeFrom(prev, 0.2, false); C.curA = A; C.curN = n; }
+  if (t != null) { A.timeScale = 0; A.time = cl(t, 0, 0.999) * A.getClip().duration; } else A.timeScale = 1;
+}
+function clipPick(C) {
+  const st = C.st, p = C.p, ice = C.gearOn && axeRow(C, C.hr);
+  if (st === 'move') { if (!ice) { const v = C === S.me || C === S.friend ? 2 : (C.hr + C.lane) % 3;   // (the rivals mix in B3's reach clips, so they don't climb in step)
+      return v === 2 || !C.acts.reach_left ? clipSet(C, 'climb_loop', ((C.hr % 2) + p) * 0.5) : clipSet(C, v ? 'reach_right' : 'reach_left', p); }   // (on ice: kick the crampons in, then swing an axe)
+    return p < 0.5 && C.acts.ice_kick_step ? clipSet(C, 'ice_kick_step', p * 2) : clipSet(C, C.hr % 2 ? 'ice_swing_left' : 'ice_swing_right', C.acts.ice_kick_step ? (p - 0.5) * 2 : p); }
+  if (st === 'dyno') return clipSet(C, 'dyno', p);
+  if (st === 'mantle') return clipSet(C, 'pull_over_ledge', p);
+  if (st === 'grab') return clipSet(C, 'reach_up', p);
+  if (st === 'slip') return p < 0.4 ? clipSet(C, 'slip', p / 0.4) : clipSet(C, 'catch', (p - 0.4) / 0.6);
+  if (st === 'slide') return clipSet(C, 'slide_down', p);
+  if (st === 'shake') return clipSet(C, 'shake_arm', p);
+  if (st === 'summit') return clipSet(C, (C.walk || 0) < 1.55 ? 'summit_walk' : 'cheer_summit', null);
+  if (st === 'stand') return clipSet(C, 'ledge_idle', null);
+  if (C.restT < 0.35 && /climb_loop|ice_swing|reach_|ice_kick/.test(C.curN || '')) return;   // (between two quick moves: hold the last frame)
+  if (S.gust && S.gust.ph === 'blow') return clipSet(C, 'wind_brace', null);   // (everyone on the wall braces in a gust)
+  if (C.restT > 4 && C.restT < 5.5) return clipSet(C, 'look_down', (C.restT - 4) / 1.5);   // (waiting a while: a look down the drop)
+  return clipSet(C, S.wind > 0.45 ? 'wind_sway' : 'idle_hang', null);
+}
+
+// ---------- the climbing: moves, the queue (taps), the questions, the gusts ----------
+function startMove(C, st, dur) { C.st = st; C.p = 0; C.dur = dur; C.liPrev = 0; }
+function stepClimber(E, C, dt) {
+  if (C.st === 'stand' || C.st === 'idle') C.restT += dt;
+  if (C.slowT > 0) { C.slowT -= dt; return; }
+  if (['move', 'dyno', 'slip', 'slide', 'mantle', 'grab', 'shake'].includes(C.st)) {
+    C.p += dt / C.dur; if (C.p < 1) return;
+    const was = C.st; C.p = 0; C.restT = 0;
+    if (was === 'mantle') { C.st = 'stand'; C.standT = C.hr === TOPR ? 99 : 0.6; return; }
+    if (was === 'grab') { C.st = 'idle'; C.hr += FR; return; }
+    if (was === 'slip' && C.shakeI != null) { startMove(C, 'shake', 0.85); return; }
+    if (was === 'shake') C.shakeI = null;   // (a wrong answer costs the shake as well)
+    C.st = 'idle'; return;
+  }
+}
+function wantMove(C) { return C.st === 'idle' && C.hr <= TOPR; }   // (can he climb one more row now? at the top row: the pull onto the summit)
+function doMove(C, fast) {
+  if (isLedge(C.hr) && C.hr > 0) { startMove(C, 'mantle', 1.3); return; }
+  if (C.hr + 1 > TOPR) return;
+  C.hr += 1; startMove(C, 'move', fast ? 0.32 : 0.6);
+}
+
+// ---------- the world: B3's tiles over the routes, a wall made here round them ----------
+let _wc1 = null, _wc2 = null;
+function wallCol(u, h, out) { wallCol0(u, h, out); if (h > TOP + 0.3) out.lerp(_wc1.setHex(0xeef3fa), sstep(TOP + 0.3, TOP + 1.6, h) * (0.85 + 0.15 * vn2(u * 0.5, h * 0.5))); return out; }   // (the plateau on top: snow)
+function wallCol0(u, h, out) {   // (the rock's colour: the section's two colours mixed by noise, blended into the next section near its ledge)
+  if (!_wc1) { _wc1 = new THREE.Color(); _wc2 = new THREE.Color(); }
+  const side = Math.max(0, Math.abs(u) - 5.8), k = cl(Math.floor((h + 1) / (SEC_R * ROW)), 0, NSEC - 1), sk = SECS[k], nb = SECS[Math.min(NSEC - 1, k + 1)], kb = sstep((k + 1) * SEC_R * ROW - 1.5, (k + 1) * SEC_R * ROW + 0.5, h);
+  if (KIT.edgeCol.length === NSEC) {   // (B3's colours: exactly his tiles' edge colour where this wall meets them, wandering toward their mean colour further out)
+    const k1 = Math.min(NSEC - 1, k + 1), far = sstep(4.05, 6.5, Math.abs(u));
+    out.copy(KIT.edgeCol[k]).lerp(KIT.edgeCol[k1], kb); _wc2.copy(KIT.meanCol[k]).lerp(KIT.meanCol[k1], kb); out.lerp(_wc2, far * (0.3 + 0.7 * vn2(u * 0.35 + 7, h * 0.3)));
+    return out.multiplyScalar(1 + far * (0.16 * vn2(u * 1.7, h * 1.3) - 0.08) - 0.12 * sstep(0, 3, side));
+  }
+  out.setHex(sk.c0).lerp(_wc1.setHex(nb.c0), kb); _wc2.setHex(sk.c1).lerp(_wc1.setHex(nb.c1), kb); out.lerp(_wc2, vn2(u * 0.35 + 7, h * 0.3));
+  return out.multiplyScalar(0.92 + 0.16 * vn2(u * 1.7, h * 1.3) - 0.12 * sstep(0, 3, side));
+}
+// B3's tiles bent onto the wall's profile, each one of its section's four, turned or mirrored by its place so no two neighbours repeat. Each is rebuilt on
+// its grid as placed, so the three levels of detail (every grid line, every 2nd, every 4th) share its points and all face out of the wall
+const uvScale = () => (KIT.bmaps ? [0.5, -0.5, 0.5, -0.5] : [1 / DET, 1 / DET, 1 / DET1, 1 / DET1]);
+function placeGrid(t, row, col, T) {
+  const UVS = uvScale(), sp = t.geo.attributes.position, sc = t.geo.attributes.color, n = t.n, N1 = n - 1, h1 = N1 / 2, P = new Float32Array(sp.count * 3), Cc = new Float32Array(sp.count * 3), UV = new Float32Array(sp.count * 2), UV1 = new Float32Array(sp.count * 2), PG = new Int32Array(n * n), v = new THREE.Vector3();
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const vi = t.GI[j * n + i]; let ci = i - h1, cj = j - h1;
+    if (T.rot) { const q = ci; ci = cj; cj = -q; } if (T.mx) ci = -ci; if (T.my) cj = -cj;
+    const pi = ci + h1, pj = cj + h1; PG[pj * n + pi] = vi;
+    const wu = TCOLS[col] + pi / N1 * 4 - 2, wh = row * TH + pj / N1 * TH; wp(wu, wh, sp.getZ(vi), v); P[vi * 3] = v.x; P[vi * 3 + 1] = v.y; P[vi * 3 + 2] = v.z; UV[vi * 2] = wu * UVS[0]; UV[vi * 2 + 1] = wh * UVS[1]; UV1[vi * 2] = wu * UVS[2]; UV1[vi * 2 + 1] = wh * UVS[3];
+    Cc[vi * 3] = sc ? sc.getX(vi) : 0.5; Cc[vi * 3 + 1] = sc ? sc.getY(vi) : 0.5; Cc[vi * 3 + 2] = sc ? sc.getZ(vi) : 0.5; }
+  // (T2 207: a coarse cell on the tile's top or bottom edge keeps every vertex along that edge, a fan from its centre, so a row at one level meets a row at another without a crack)
+  const V = (i, j) => PG[j * n + i];
+  const lv = [1, 2, 4].map((st) => { const I = []; for (let j = 0; j < N1; j += st) for (let i = 0; i < N1; i += st) {
+    const bot = st > 1 && j === 0, top = st > 1 && j + st >= N1;
+    if (!bot && !top) { I.push(V(i, j), V(i, j + st), V(i + st, j), V(i + st, j), V(i, j + st), V(i + st, j + st)); continue; }
+    const ring = [[i, j], [i, j + st]]; if (top) for (let k = 1; k < st; k++) ring.push([i + k, j + st]); ring.push([i + st, j + st], [i + st, j]); if (bot) for (let k = st - 1; k > 0; k--) ring.push([i + k, j]);
+    const m = V(i + st / 2, j + st / 2); for (let k = 0; k < ring.length; k++) { const p = ring[k], q = ring[(k + 1) % ring.length]; I.push(m, V(p[0], p[1]), V(q[0], q[1])); } } return I; });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(Cc, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); g.setAttribute('uv1', new THREE.BufferAttribute(UV1, 2)); g.setIndex(lv[0]); g.computeVertexNormals(); g.computeBoundingSphere();
+  return [g, ...lv.slice(1).map((I) => { const lg = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color', 'uv', 'uv1']) lg.setAttribute(k, g.attributes[k]); lg.setIndex(I); lg.boundingSphere = g.boundingSphere; return lg; })];
+}
+// the ice tiles: B3's see-through shell over its blue core; B3's ledges on every section's step (rock, rock, ice with its icicles over the overhang, snow, snow)
+// (the ledges' rock with a little light of its own: its underside faces the dark ground light and went navy)
+const _lm = new Map(); function ledgeMat(m) { if (!_lm.has(m)) { const c = m.clone(); c.emissive = new THREE.Color(0x5a554e); c.emissiveIntensity = 1; _lm.set(m, c); } return _lm.get(m); }
+const vars0 = (s) => KIT.sec[s][0];
+function buildTiles(E) {
+  const mats = KIT.sec.map((vars, s) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: SECS[s].ice ? vars[0].rough : Math.max(0.8, vars[0].rough), metalness: 0, envMapIntensity: SECS[s].ice ? 0.6 : 0.3, side: THREE.DoubleSide })).map((m, s) => withDetail(m, SECS[s].ice ? 'ice' : 'rock', false, KIT.bmaps ? vars0(s) : null));
+  const shellM = new THREE.MeshStandardMaterial({ color: SHELL_TINT, vertexColors: true, roughness: 0.12, metalness: 0, envMapIntensity: 1, transparent: true, opacity: SHELL_OP, side: THREE.DoubleSide, forceSinglePass: true }); withDetail(shellM, 'ice', true, KIT.bmaps ? (vars0(3).shell && vars0(3).shell.map ? vars0(3).shell : vars0(3)) : null);   // (the shell: crack bumps catch the light)
+  for (let row = 0; row < TROWS; row++) for (let col = 0; col < 2; col++) {
+    const s = Math.floor(row / 5), T = tileVar(row, col), vars = KIT.sec[s], t = vars[T.v % vars.length], L0 = placeGrid(t, row, col, T), L1 = t.shell ? placeGrid(t.shell, row, col, T) : null;
+    const grp = new THREE.Group(), lv = [0, 1, 2].map((k) => { const m = new THREE.Mesh(L0[k], mats[s]); m.receiveShadow = true; m.userData.noCast = true; let o = m;
+      if (L1) { o = new THREE.Group(); o.add(m); const sh = new THREE.Mesh(L1[k], shellM); sh.receiveShadow = true; sh.userData.noCast = true; sh.renderOrder = 1; o.add(sh); }
+      o.visible = k === 2; grp.add(o); return o; });
+    grp.userData.lv = lv; grp.userData.c = L0[0].boundingSphere.center; grp.userData.k = 2; E.scene.add(grp); S.tiles.push(grp);
+  }
+  // the ledges: B3's slabs, their top flat at the middle of the step, their front 12 cm out of the lip, their back inside the wall above
+  const kinds = ['rock', 'rock', 'ice', 'snow', 'snow'];
+  for (let k = 1; k <= NSEC; k++) { const src = KIT.ledge[kinds[k - 1]] || KIT.ledge.rock; if (!src) continue; const hb = k * SEC_R * ROW; prof(hb - LEDGE_H / 2, _pf); const lz = _pf.z; prof(hb, _pf);
+    const L = src.clone(); L.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = false; o.userData.noCast = true; if (/Ledge/.test(o.material.name)) o.material = ledgeMat(o.material); } });
+    L.rotation.set(0, Math.PI, 0); L.position.set(0, _pf.y, lz + 1.036 - 0.12); E.scene.add(L); S.ledges.push(L); }
+  buildProps(E);
+}
+// ---------- B3's props: fixed ropes beside the routes that swing in the wind (an anchor at each top), big icicles under the two high ledges, a camp at the foot ----------
+function propClone(E, src, cast = false) { const o = src.clone(); o.traverse((m) => { if (m.isMesh) { m.castShadow = cast; m.receiveShadow = true; if (!cast) m.userData.noCast = true; } }); E.scene.add(o); return o; }
+function buildProps(E) {
+  const K = KIT.props, v = new THREE.Vector3(); S.ropes = []; S.props = [];
+  // the ropes: two a section, 4 m each, clear of the ledges and of the hands and answer holds (one left of Rob's route, one between the 3rd and 4th routes)
+  if (K.Rope_Fixed) for (let s = 0; s < NSEC; s++) for (const [f, u] of [[0.33, 1.8], [0.72, -3.6], [0.55, 1.8]]) {
+    if (f === 0.55 && s !== 2) continue;   // (one more on the overhang, where they hang free)
+    const h = (s + f) * SEC_R * ROW, rope = propClone(E, K.Rope_Fixed); wp(u, h, 0, v); rope.position.copy(v); S.props.push(rope);
+    if (K.Anchor) { const an = propClone(E, K.Anchor); an.position.copy(v); holdQuat(h, an.quaternion); an.scale.setScalar(1.5); S.props.push(an); }
+    S.ropes.push({ o: rope, h, u, ph: hh(s * 3.1 + f * 7.7) * 6.28 }); }
+  // big icicles under the ice ledge (over the overhang) and the snow ledge over the ice wall, between the routes
+  if (K.Icicle_Big) for (const k of [3, 4]) for (const u of [-3.6, -1.8, 0, 1.8, 3.6]) { const hb = k * SEC_R * ROW; prof(hb - LEDGE_H / 2, _pf); const lz = _pf.z; prof(hb, _pf);
+    const ic = propClone(E, K.Icicle_Big), sc = 0.8 + 0.6 * hh(u * 3 + k); ic.position.set(u + 0.25 * (hh(u + k * 2) - 0.5), _pf.y - 0.3, lz + 0.18); ic.scale.set(sc, sc * (0.9 + 0.4 * hh(u * 7 + k)), sc); S.props.push(ic); }
+  // the camp at the foot of the wall, right of the routes: the tent, a backpack and a coil of rope
+  wp(5.2, 0, 0, v); const out = 1.9;
+  if (K.Tent) { const t = propClone(E, K.Tent, true); t.position.set(v.x, 0, v.z - out); t.rotation.y = Math.PI + 0.35; t.scale.setScalar(1.5); S.props.push(t); }
+  if (K.Backpack) { const b = propClone(E, K.Backpack, true); b.position.set(v.x - 1.5, 0, v.z - out + 0.6); b.rotation.y = Math.PI - 0.5; b.scale.setScalar(1.4); S.props.push(b); }
+  if (K.Rope_Coil) { const c = propClone(E, K.Rope_Coil); c.position.set(v.x - 1.1, 0, v.z - out - 0.4); c.scale.setScalar(1.4); S.props.push(c); }
+}
+// the ropes in the wind: lying down the slabs and the ice they slide side to side; on the overhang they hang free and swing out too; harder in a gust
+function ropeTick(E) {
+  if (!S.ropes) return; const W = S.wind, G = S.gust ? (S.gust.ph === 'blow' ? 1 : 0.3) : 0, d = _v1, x = _v2, y = _v3, z = _v4, me = S.me ? S.me.bodyH : 0;
+  for (const R of S.ropes) { if (Math.abs(R.h - me) > 26) continue; prof(R.h, _pf); const free = angAt(R.h - 2) > 92, t = E.T * (1.1 + 1.8 * W) + R.ph, a = (0.04 + 0.22 * W + 0.3 * G) * Math.sin(t) + 0.08 * G;
+    if (free) d.set(0, -1, 0).addScaledVector(z.set(0, _pf.ny, _pf.nz), (0.06 + 0.18 * W + 0.25 * G) * (0.6 + 0.4 * Math.sin(t * 0.7)));
+    else d.set(0, -_pf.ty, -_pf.tz).addScaledVector(z.set(0, _pf.ny, _pf.nz), 0.03);
+    d.x += a; d.normalize(); y.copy(d).negate(); z.set(0, _pf.ny, _pf.nz); z.addScaledVector(y, -z.dot(y)).normalize(); x.crossVectors(y, z); _m.makeBasis(x, y, z); R.o.quaternion.setFromRotationMatrix(_m); }
+}
+// ---------- B3's summit: the flag waving faster as the wind grows (its own 1 s clip), a snowy ridge behind the plateau, a cairn ----------
+function buildSummit(E) {
+  const K = KIT.summit; if (!K || !K.flag) return false; const v = new THREE.Vector3();
+  const f = K.flag; f.removeFromParent(); wp(LANES[ME], TOP + 3, 0, v); f.position.set(v.x, v.y - 0.05, v.z); f.rotation.set(0, Math.PI, 0); f.scale.setScalar(1.6);
+  f.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } }); E.scene.add(f); S.flagObj = f;
+  const clip = K.clips.find((c) => c.name === 'flag_wave'); if (clip) { S.flagMix = new THREE.AnimationMixer(f); S.flagMix.clipAction(clip).play(); }
+  if (K.ridge) for (const u of [-4, 0, 4]) { const r = propClone(E, K.ridge); wp(u, TOP + 18.5, 0, v);   // (the skyline behind the plateau, seen from the wall; behind the podium's camera)
+    r.position.set(v.x, v.y + 0.8, v.z); r.rotation.y = Math.PI; S.props.push(r); if (!u) { const bb = new THREE.Box3().setFromObject(r); S.crest = new THREE.Vector3(0, bb.max.y - 0.3, (bb.min.z + bb.max.z) / 2); } }
+  return true;
+}
+function buildWall(E) {
+  const { scene } = E, CH = 6, U0 = -11, U1 = 11, DU = 0.5, DHW = 0.5, UVS = uvScale();
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.3 });
+  const iceM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0, envMapIntensity: 0.9, transparent: !KIT.sec.length, opacity: KIT.sec.length ? 1 : 0.92 });   // (round B3's ice: his look, opaque)
+  const BM = KIT.bmaps, wallMs = [], wallMat = (s) => wallMs[s] || (wallMs[s] = withDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.3 }), 'rock', false, KIT.sec[s][0]));
+  if (!BM) withDetail(mat, 'rock'); withDetail(iceM, 'ice', false, BM ? KIT.sec[3][0] : null);
+  const c0 = new THREE.Color(), c1 = new THREE.Color(), cc = new THREE.Color(), v = new THREE.Vector3();
+  const nearRoute = (u) => { let m = 9; for (const L of LANES) m = Math.min(m, Math.abs(u - L)); return m; };
+  const LB = []; for (let k = 1; k <= NSEC; k++) LB.push(k * SEC_R * ROW);
+  const tiled = KIT.sec.length === NSEC, edgeZ = (h) => KIT.edgeZ[cl(Math.floor(h / (SEC_R * ROW)), 0, NSEC - 1)];   // (B3's tiles cover u -4..4 from the ground to the top; this wall goes round them)
+  // the columns: every 0.5 m round the tiles; behind them (hidden) only a few, dropping fast at their edges; the rows every 0.5 m, every 1 m on the flat summit
+  const US = []; for (let i = 0; i <= Math.round((U1 - U0) / DU); i++) { const u = U0 + i * DU; if (!tiled || Math.abs(u) >= 3.99) US.push(u); else if (u === -2 || u === 0 || u === 2) US.push(u); if (tiled && (u === -4 || u === 3.5)) US.push(u === -4 ? -3.9 : 3.9); }
+  for (let h0 = -1.5; h0 < TOP + 14; h0 += CH) {
+    const hs = [], dh = h0 > TOP + 1 ? 1 : DHW; for (let h = h0; h <= h0 + CH + 1e-6; h += dh) hs.push(h);
+    for (const b of LB) for (const e of [-0.16, -0.1, -0.05, 0, 0.05, 0.1, 0.16]) if (b + e > h0 && b + e < h0 + CH) hs.push(b + e);   // (the ledge's lip and top need rows of their own)
+    hs.sort((a, b) => a - b);
+    const nu = US.length - 1, nh = hs.length - 1, P = [], C = [], I = [], UV = [], UV1 = [];
+    const ice = h0 + CH / 2 > 3 * SEC_R * ROW + 1 && h0 + CH / 2 < 4 * SEC_R * ROW - 1;
+    for (let j = 0; j <= nh; j++) for (let i = 0; i <= nu; i++) {
+      const u = US[i], h = hs[j], side = Math.max(0, Math.abs(u) - 5.8), lip = LB.some((b) => Math.abs(h - b) < 0.3) ? 0.15 : 1, amp = lerp(0.04, 0.32, sstep(0.35, 0.9, nearRoute(u))) * lip;
+      let d = Math.pow(side, 1.5) * 0.45 - amp * vn2(u * 0.7 + 3, h * 0.55) - 0.12 * side * vn2(u * 0.3, h * 0.3 + 9);
+      if (tiled) d = lerp(d, Math.abs(u) < 3.99 ? -0.22 : edgeZ(h), (1 - sstep(4, 5.5, Math.abs(u))) * sstep(-1.5, 0, h) * (1 - sstep(TOP, TOP + 1.5, h)));   // (meets the tiles' edges; behind them a plain wall, so no gap between two tiles of different detail shows the sky)
+      wp(u, h, d, v); P.push(v.x, v.y, v.z);
+      wallCol(u, h, c0); C.push(c0.r, c0.g, c0.b); UV.push(u * UVS[0], h * UVS[1]); UV1.push(u * UVS[2], h * UVS[3]);
+    }
+    for (let j = 0; j < nh; j++) for (let i = 0; i < nu; i++) {
+      const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; I.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('uv1', new THREE.Float32BufferAttribute(UV1, 2)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, ice ? iceM : BM ? wallMat(cl(Math.floor((h0 + CH / 2) / (SEC_R * ROW)), 0, NSEC - 1)) : mat); m.receiveShadow = true; m.userData.noCast = true; scene.add(m); S.wall.push(m);
+  }
+  if (tiled) buildTiles(E);
+  void c1; void cc;
+  // the ground at the foot of the wall, a forest round it
+  const grM = new THREE.MeshStandardMaterial({ color: 0x6f9a48, roughness: 1 });
+  { const D = KIT.bmaps ? vars0(0) : detailOf('grass'), rep = (t) => { const c = t.clone(); c.channel = 0; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(110, 110); c.needsUpdate = true; return c; }; grM.map = rep(D.map); grM.normalMap = D.nrm ? rep(D.nrm) : null; grM.color.multiplyScalar(KIT.bmaps ? 1 / D.gm : 1.12); }   // (T2: the start ground was flat green)
+  const gr = new THREE.Mesh(new THREE.CircleGeometry(160, 28), grM); gr.rotation.x = -Math.PI / 2; gr.position.set(0, -0.02, -40); gr.receiveShadow = true; scene.add(gr);
+  const tg = new THREE.ConeGeometry(1, 2.6, 8, 1), tm = new THREE.MeshStandardMaterial({ color: 0x2f6b3a, roughness: 0.9 }), N = 70, im = new THREE.InstancedMesh(tg, tm, N), M = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  for (let i = 0; i < N; i++) { const a = hh(i * 3.1) * Math.PI - Math.PI, r = 9 + 40 * hh(i * 7.7); let x = Math.cos(a) * r * 1.2, z = -Math.abs(Math.sin(a)) * r - 2.5; if (Math.abs(x) < 6 && z > -7) z -= 6; const k = 1.4 + 2.2 * hh(i * 1.9);
+    M.compose(v.set(x, 1.3 * k - 0.1, z), q, s.set(k * 0.85, k, k * 0.85)); im.setMatrixAt(i, M); }
+  im.castShadow = false; im.receiveShadow = true; im.userData.noCast = true; scene.add(im); E.far(im);
+  // the summit flag (B3's, or a plain one)
+  if (!buildSummit(E)) { prof(TOP + 3, _pf); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 3.2, 6), new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 0.4, roughness: 0.4 })); pole.position.set(LANES[ME], _pf.y + 1.6, _pf.z); scene.add(pole);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.8, 8, 2), new THREE.MeshStandardMaterial({ color: 0xff6b3d, side: THREE.DoubleSide, roughness: 0.7 })); flag.position.set(LANES[ME] - 0.68, _pf.y + 2.75, _pf.z); scene.add(flag); S.flag = flag; S.flagBase = flag.geometry.attributes.position.array.slice(); }
+}
+// the holds: B3's jug, edge and sloper (grey boxes before they load), one instanced mesh each, only those the camera sees; local z = out of the rock
+const HMAX = 220;
+function buildHolds(E) {
+  const geos = KIT.holds.length ? KIT.holds : [0, 1, 2].map(() => { const g = new THREE.SphereGeometry(1, 6, 3); g.scale(0.085, 0.06, 0.07); g.translate(0, 0, 0.03); return g; });
+  const vc = !!KIT.holds.length;   // (B3's holds carry their chalk as vertex colours)
+  S.holdIMs = geos.map((g) => { const IM = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, vertexColors: vc }), HMAX); IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); IM.setColorAt(0, new THREE.Color(1, 1, 1));
+    IM.userData.noCast = true; IM.frustumCulled = false; IM.receiveShadow = true; E.scene.add(IM); return IM; });
+  const jg = geos[0].clone(); jg.scale(1.5, 1.5, 1.5);   // (a route jug: where a right answer's leap landed, both hands on it)
+  S.jugIM = new THREE.InstancedMesh(jg, new THREE.MeshStandardMaterial({ color: 0xffb347, roughness: 0.6, vertexColors: vc }), 40); S.jugIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.jugIM.userData.noCast = true; S.jugIM.frustumCulled = false; E.scene.add(S.jugIM);
+  // the three answer holds: B3's jug, twice as big, one colour each with a soft glow
+  const ag = geos[0].clone(); ag.scale(2, 2, 2);
+  S.jugs = [0, 1, 2].map((k) => { const m = new THREE.Mesh(ag, new THREE.MeshStandardMaterial({ color: [0xff8fc4, 0xffd84a, 0x6fe2ff][k], roughness: 0.5, vertexColors: vc, emissive: [0xff6fb5, 0xffcd1c, 0x48d8ff][k], emissiveIntensity: 0.3 }));
+    m.visible = false; m.userData.noCast = true; m.userData.k = k; E.scene.add(m); return m; });
+  S.frus = new THREE.Frustum(); S.sph = new THREE.Sphere(new THREE.Vector3(), 0.35); S.pm = new THREE.Matrix4();
+}
+// the tiles' detail by distance: full within 8.5 m of the camera, every 2nd line to 15 m, every 4th beyond
+// (one level for a whole row of tiles, from the camera straight across to that row: no steps between two tiles side by side; the coarsest only past 20 m)
+function tileLod(E) { const cp = E.camera.position; for (const g of S.tiles) { const u = g.userData, d = Math.hypot(cp.y - u.c.y, cp.z - u.c.z), k = Math.max(LOW ? 1 : 0, d < 9.5 ? 0 : d < 20 ? 1 : 2); if (k !== u.k) { u.lv[u.k].visible = false; u.lv[k].visible = true; u.k = k; } } }   // (Low: never the full tile)
+// a hold's turn: local x along -X, y up the wall, z out of it
+function holdQuat(h, q) { prof(h, _pf); _m.makeBasis(_v3.set(-1, 0, 0), _v4.set(0, _pf.ty, _pf.tz), _tmp.set(0, _pf.ny, _pf.nz)); return q.setFromRotationMatrix(_m); }
+const HCOL = [0xe8c49a, 0xc9ced8, 0xaaa3bd, 0xd6ecff, 0xf2f6ff];   // (a tint by section over B3's chalky holds: warm forest rock, grey granite, dark slate, icy, snowy)
+let _hc = null;
+function drawHolds(E) {
+  const IMs = S.holdIMs, JM = S.jugIM, cnt = [0, 0, 0]; let nj = 0; const v = _v1, M = _m, q = _q, s = _v2, col = _hc || (_hc = new THREE.Color()), F = S.frus, cam = E.camera;
+  cam.updateMatrixWorld(); F.setFromProjectionMatrix(S.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  const r0 = Math.floor(S.me.hr) - (S.phase === 'summit' ? 9 : 22), r1 = Math.floor(S.me.hr) + 16;   // (at the summit the camera looks up at the top: the holds far below are a few pixels)
+  for (const C of S.all) { if (!C.root.visible) continue; for (let r = Math.max(1, r0); r <= Math.min(TOPR - 1, r1); r++) {
+    if (isLedge(r)) continue;
+    if (C.hidden && r > C.hidden[0] && r <= C.hidden[1]) continue;
+    if (C.jugs.has(r)) { if (nj >= 40) continue; holdPos(C, r, 0, v, 0); S.sph.center.copy(v); if (!F.intersectsSphere(S.sph)) continue; holdQuat(r * ROW, q); M.compose(v, q, s.set(1, 1, 1)); JM.setMatrixAt(nj++, M); continue; }
+    if (axeRow(C, r)) continue;   // (the ice: no holds, the axes go in anywhere)
+    let qd = false;
+    for (const side of [1, -1]) { const t = HT(C.lane, r, side); if (cnt[t] >= HMAX) continue; holdPos(C, r, side, v, 0); S.sph.center.copy(v); if (!F.intersectsSphere(S.sph)) continue;
+      if (!qd) { holdQuat(r * ROW, q); qd = true; }
+      const k = 0.85 + 0.3 * hh(r * 1.7 + side + C.lane * 5); M.compose(v, q, s.set(k, k * (0.9 + 0.2 * hh(r + side * 3)), k)); IMs[t].setMatrixAt(cnt[t], M);
+      col.setHex(HCOL[secOf(r)]).multiplyScalar(0.85 + 0.2 * hh(r * 3.3 + side)); IMs[t].setColorAt(cnt[t], col); cnt[t]++; }
+  } }
+  for (let t = 0; t < 3; t++) { const IM = IMs[t]; IM.count = cnt[t]; IM.instanceMatrix.needsUpdate = true; if (IM.instanceColor) IM.instanceColor.needsUpdate = true; }
+  JM.count = nj; JM.instanceMatrix.needsUpdate = true;
+}
+// the wind's snow: streaks round the camera, as many and as fast as the wind
+function buildFlakes(E) {
+  const N = 700, P = new Float32Array(N * 3); for (let i = 0; i < N; i++) { P[i * 3] = (hh(i) - 0.5) * 24; P[i * 3 + 1] = (hh(i * 2.3) - 0.5) * 24; P[i * 3 + 2] = (hh(i * 5.1) - 0.5) * 16; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  const m = new THREE.PointsMaterial({ color: 0xffffff, size: 0.1, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.9, depthWrite: false });   // (round flakes, not squares)
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.userData.noCast = true; E.scene.add(pts); S.flakes = pts;
+}
+function tickFlakes(E, dt) {
+  const F = S.flakes, P = F.geometry.attributes.position.array, W = S.wind, cam = E.camera.position, gust = S.gust && S.gust.ph === 'blow' ? 1 : S.gust ? 0.4 : 0;
+  const n = Math.round(lerp(40, 700, cl(W + gust * 0.3, 0, 1)) * (QL.fx ?? 1)); F.geometry.setDrawRange(0, n);   // (the quality level's share of the particles)
+  const vx = -(2 + 14 * W + 18 * gust), vy = -1.2 - 2 * W;
+  for (let i = 0; i < n; i++) { let x = P[i * 3] + vx * dt * (0.7 + 0.6 * hh(i)), y = P[i * 3 + 1] + vy * dt, z = P[i * 3 + 2];
+    const rx = x - cam.x, ry = y - cam.y, rz = z - cam.z; if (rx < -12) x += 24; if (rx > 12) x -= 24; if (ry < -12) y += 24; if (ry > 12) y -= 24; if (rz < -8) z += 16; if (rz > 8) z -= 16; P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; }
+  F.geometry.attributes.position.needsUpdate = true; F.material.size = 0.05 + 0.05 * W;
+}
+
+// ---------- the sounds (WebAudio, made here like the other sports' sounds; asleep until the first tap, silent when muted) ----------
+// the wind: a hiss and a low roar that grow with the wind value, swelling now and then, loudest in a gust; the ice: chips and a creak
+let AC = null; const SND = { ok: false };
+function sndInit() {
+  try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } if (SND.ok) return; const A = AC; SND.ok = true;
+  const n = A.sampleRate * 2, wb = A.createBuffer(1, n, A.sampleRate), wd = wb.getChannelData(0), bb = A.createBuffer(1, n, A.sampleRate), bd = bb.getChannelData(0); let br = 0;
+  for (let i = 0; i < n; i++) { wd[i] = Math.random() * 2 - 1; br = (br + 0.02 * wd[i]) / 1.02; bd[i] = br * 3.5; } SND.white = wb;
+  SND.master = A.createGain(); SND.master.gain.value = 0; SND.master.connect(A.destination);
+  const loop = (buf, type, f, q) => { const src = A.createBufferSource(); src.buffer = buf; src.loop = true; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = A.createGain(); g.gain.value = 0; src.connect(fl).connect(g).connect(SND.master); src.start(0, Math.random() * 1.5); return { fl, g }; };
+  SND.hiss = loop(wb, 'bandpass', 600, 0.7); SND.roar = loop(bb, 'lowpass', 260, 0.7); SND.whistle = loop(wb, 'bandpass', 1800, 9);
+}
+function blip(type, f0, f1, dur, vol, when = 0) { const A = AC, t = A.currentTime + when, o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.02, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(SND.master); o.start(t); o.stop(t + dur + 0.05); }
+function noiseHit(f, q, dur, vol, type = 'bandpass', when = 0, f1 = null) { const A = AC, t = A.currentTime + when, src = A.createBufferSource(); src.buffer = SND.white; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (f1) fl.frequency.exponentialRampToValueAtTime(f1, t + dur); fl.Q.value = q; const g = A.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.03, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); src.connect(fl).connect(g).connect(SND.master); src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05); }
+const snd = {
+  ok: () => SND.ok && AC && AC.state === 'running' && !isMuted(),
+  chip(axe) { if (!this.ok()) return; try { for (let i = 0; i < 3; i++) noiseHit(3500 + Math.random() * 2500, 5, 0.05, axe ? 0.16 : 0.09, 'bandpass', i * 0.025); if (axe) blip('sine', 2300 + Math.random() * 400, 1900, 0.09, 0.05); if (axe && Math.random() < 0.25) { blip('sawtooth', 95, 70, 0.5, 0.025, 0.1); noiseHit(500, 2, 0.45, 0.04, 'lowpass', 0.1); } } catch (e) {} },   // (the ice creaks now and then)
+  grip() { if (!this.ok()) return; try { noiseHit(900, 1.5, 0.05, 0.05, 'lowpass'); } catch (e) {} },
+  leap() { if (!this.ok()) return; try { noiseHit(400, 1.2, 0.45, 0.22, 'bandpass', 0, 2400); blip('triangle', 330, 660, 0.25, 0.06); } catch (e) {} },
+  crumble() { if (!this.ok()) return; try { for (let i = 0; i < 6; i++) noiseHit(250 + Math.random() * 600, 1.2, 0.12 + Math.random() * 0.1, 0.22, 'lowpass', i * 0.07); blip('sine', 120, 45, 0.3, 0.3); } catch (e) {} },
+  scrape() { if (!this.ok()) return; try { noiseHit(1600, 2, 0.5, 0.14, 'bandpass', 0, 350); } catch (e) {} },
+  gust() { if (!this.ok()) return; try { noiseHit(300, 1.1, 1.5, 0.12, 'bandpass', 0, 2200); } catch (e) {} },
+  held() { if (!this.ok()) return; try { blip('sine', 520, 780, 0.12, 0.08); blip('sine', 780, 1040, 0.14, 0.07, 0.1); } catch (e) {} },
+  fanfare() { if (!this.ok()) return; try { [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.38]].forEach(([f, d]) => { blip('triangle', f, f, 0.5, 0.12, d); blip('sine', f * 2, f * 2, 0.35, 0.04, d); }); } catch (e) {} },
+};
+function sndTick(E, rdt) {
+  if (!SND.ok || !AC) return; const on = AC.state === 'running' && !isMuted(); SND.master.gain.value = on ? 0.9 : 0; if (!on) return;
+  const play = S.phase === 'climb' || S.phase === 'summit' || S.phase === 'ready', W = play ? S.wind : 0.03, G = S.gust ? (S.gust.ph === 'blow' ? 1 : sstep(0, 1.5, S.gust.t) * 0.5) : 0;
+  const swell = 0.7 + 0.3 * Math.sin(E.T * 0.53) * Math.sin(E.T * 0.21 + 1), top = S.phase === 'summit' ? 0.5 : 1, k = 1 - Math.exp(-3 * rdt);
+  const set = (p, v) => { p.value += (v - p.value) * k; };
+  set(SND.hiss.g.gain, (0.012 + 0.13 * W * swell + 0.2 * G) * top); SND.hiss.fl.frequency.value = 420 + 900 * W + 700 * G + 120 * Math.sin(E.T * 0.37);
+  set(SND.roar.g.gain, (0.02 + 0.16 * W * swell + 0.18 * G) * top); SND.whistle.fl.frequency.value = 1500 + 600 * Math.sin(E.T * 0.8) + 500 * G;
+  set(SND.whistle.g.gain, (sstep(0.35, 1, W) * 0.035 * swell + 0.05 * G) * top);
+}
+
+// ---------- the questions on the holds ----------
+function askNow(E) {
+  const C = S.me, i = S.qi, stop = stopRow(i), A = stop + 2;
+  C.hidden = [stop, stop + 5];
+  const pos = [ANS_X, 0, -ANS_X].map((o) => { const u = C.u + latAt(C, A) + o; return wp(u, A * ROW, 0, new THREE.Vector3()); });
+  S.jugs.forEach((m, k) => { m.position.copy(pos[k]); holdQuat(A * ROW, m.quaternion); m.visible = true; m.scale.setScalar(0.01); m.userData.on = true; });
+  const q = { i, stop, A, pos, r: null, t0: E.T };
+  S.q = q;
+  S.FA.ask({ how: 'world', tag: `${(i % 4) + 1} / 4`, timeout: 14, anchors: (out) => { for (let k = 0; k < 3; k++) out[k].copy(pos[k]).add(_tmp.set(0, 0.22, 0)); } }).then((r) => { q.r = r; });   // (14 s without an answer: missed, it comes back later)
+}
+function resolveQ(E) {
+  const q = S.q, r = q.r, C = S.me; if (C.hr !== q.stop || C.st !== 'idle') return false;   // (he answers from the stop: a leap needs both hands on the holds)
+  S.q = null; S.qi++; S.lastAns = E.T; C.hidden = null;
+  const k = r && r.k >= 0 ? r.k : 1, ok = !!(r && r.ok && !r.skipped);   // (no answer in time: he reaches for the middle hold, it crumbles)
+  S.jugs.forEach((m, j) => { m.userData.on = false; if (j !== k || !ok) m.userData.fade = true; });
+  const at = q.pos[k].clone();
+  if (ok) {
+    const off = [ANS_X, 0, -ANS_X][k] + latAt(C, q.A); C.jugs.set(q.A, off); C.jugList.push([q.A, off]); C.hr = q.A; startMove(C, 'dyno', 1.0);
+    S.jugs[k].userData.fade = true; S.jugs[k].userData.fadeDelay = 0.55;
+    E.juice(r, at, 'BIG LEAP!'); snd.leap();
+    if (E.combo > 0 && E.combo % 3 === 0) snowDrop(E);
+  } else {
+    C.slipAt = at; C.shakeI = at.x > C.root.position.x ? 0 : 1; C.hr = q.stop - 1; startMove(C, 'slip', 1.15); S.crumble = { at, t: 0, k }; snd.crumble();
+    E.juice(r && r.q ? r : { ok: false, skipped: true }, at, 'it crumbles!');
+  }
+  return true;
+}
+function snowDrop(E) {   // three right in a row: loose snow falls on the rival just above (or the nearest); on the friend too (their phone slows them)
+  let best = null, bd = 1e9; for (const R of others()) { const d = R.hr - S.me.hr, sc = d >= 0 ? d : 1000 - d; if (!R.fin && sc < bd) { bd = sc; best = R; } }
+  if (!best) return; if (best === S.friend) E.MP.send({ t: 'snow' }); else best.slowT = 1.0; const at = best.B.head.getWorldPosition(new THREE.Vector3());
+  for (let j = 0; j < 4; j++) E.spray.emit(at.clone().add(new THREE.Vector3(0, 0.8, 0)), 16, 0, -2, 0, 1.2, 0.14);
+  E.banner('SNOW DROP!', `${best.name} slows down`, 1300);
+}
+// rivals: their own pace (rows a second), a pause at each question stop, then a leap (3 in 4) or a slip
+function rivalTick(E, R, dt) {
+  stepClimber(E, R, dt); if (R.fin || R.slowT > 0) return;
+  if (R.st === 'stand' && R.hr === TOPR) { R.fin = true; R.finT = S.t; return; }
+  if (R.st === 'stand' && (R.standT -= dt) <= 0) { startMove(R, 'grab', 0.5); return; }
+  if (R.st !== 'idle') return;
+  const qi = R.ai.qi; if (qi < 20 && R.hr === stopRow(qi)) { R.ai.wait = R.ai.wait ?? (0.6 + 1.3 * hh(qi * 7 + R.lane)); R.ai.wait -= dt; if (R.ai.wait > 0) return; R.ai.wait = null; R.ai.qi++;
+    if (hh(qi * 13.7 + R.lane * 3.3) < 0.75) { const off = [ANS_X, 0, -ANS_X][Math.floor(hh(qi + R.lane) * 3)]; R.jugs.set(R.hr + 2, off); R.jugList.push([R.hr + 2, off]); R.hr += 2; startMove(R, 'dyno', 1.0); } else { R.hr -= 1; startMove(R, 'slide', 0.9); }
+    return; }
+  // (a light catch-up: more than 12 rows from where they like to be, they speed up or ease off; inside that the questions decide)
+  const gap = R.hr - S.me.hr - R.ai.bias, band = gap > 12 ? 0.8 : gap < -12 ? 1.25 : 1;
+  if (R.ai.next == null) R.ai.next = 1 / (R.ai.rate * band * (0.85 + 0.3 * hh(R.hr * 0.37 + R.lane))) - 0.42;
+  R.ai.next -= dt; if (R.ai.next > 0) return; R.ai.next = null;
+  if (isLedge(R.hr) && R.hr > 0) { startMove(R, 'mantle', 1.3); return; }
+  R.hr += 1; startMove(R, 'move', 0.42);
+}
+
+// ---------- the gusts ----------
+function gustRows() { const out = []; for (let k = 0; k < NSEC; k++) for (const j of GUSTS[k]) out.push(k * SEC_R + QOFF[j] + 8); return out; }
+function gustTick(E, dt) {
+  const C = S.me;
+  if (!S.gust) {
+    const gr = S.gi[0]; if (gr == null || C.hr < gr || S.q || E.T - S.lastAns < 2 || C.st !== 'idle' && C.st !== 'move') return;
+    S.gi.shift(); S.gust = { ph: 'warn', t: 0 }; E.banner('GUST!', 'press and hold', 1500); snd.gust(); return;
+  }
+  const G = S.gust; G.t += dt;
+  if (G.ph === 'warn' && G.t >= 1.5) { G.ph = 'blow'; G.t = 0; G.ok = true; }
+  if (G.ph === 'blow') {
+    if (G.t > 0.25 && G.t < 0.75 && !S.held) G.ok = false;
+    if (G.t >= 0.75 && !G.done) { G.done = true; if (!G.ok && C.hr > FR + 1 && !isLedge(C.hr - FR - 1)) { C.hr -= 1; startMove(C, 'slide', 0.9); snd.scrape(); E.pop('SLIP!', C.B.head.getWorldPosition(new THREE.Vector3()), 'bad', 'hold on next time'); E.shake(0.5); }
+      else { E.pop('HELD ON!', C.B.head.getWorldPosition(new THREE.Vector3()), 'good'); snd.held(); } }
+    if (G.t >= 1.3) { S.gust = null; S.lastGust = E.T; }
+  }
+}
+
+export default {
+  id: 'climb', blurb: 'Race to the summit! Tap to climb, tap the hold with the right word for a big leap, and press and hold when the wind blows.',
+  look2: true, mood: 'day', moodSeed: 2.1,
+  light: { sunDir: [0.4, 0.75, 0.55], fog: [60, 320], env: 0.5, flakes: 0 },   // (mood.js turns this by the mood's azimuth: day and snowfall (+180°) light the wall from the climbers' side)
+  bestShown: (s) => fmtClimb(s), bestKey: 'climb1',
+  async build(E, prog) {
+    // (the end card's game name: the engine's NAMES list has no climb yet, so it would be blank; put it back whenever the engine clears it)
+    const kick = document.getElementById('endKick'); if (kick && !kick._climb) { kick._climb = true; new MutationObserver(() => { if (!kick.textContent.trim() && /[?&]sport=climb/.test(location.search)) kick.textContent = 'MOUNTAIN CLIMB'; }).observe(kick, { childList: true, characterData: true, subtree: true }); kick.textContent = 'MOUNTAIN CLIMB'; }
+    THREE = E.THREE; initTmp();
+    prog(10, 'Raising the mountain…');
+    const kit = loadKit().catch((e) => { console.warn('climb kit', e); });   // (without B3's kit the grey boxes stay: the game still plays)
+    // with a friend (sports/mp.js): the friend climbs the route beside him (lane 2, Bruno's), the two computer climbers Rob and Holly the outer ones
+    S.mp = !!(E.MP && E.MP.on); const RV = S.mp ? RIVALS.filter((r) => r.lane !== 2) : RIVALS;
+    const [me, fr, ...rv] = await Promise.all([makeClimber(E, FOX, ME, 'Foxino'), S.mp ? makeClimber(E, FOX_FRIEND, 2, (E.MP.fname || 'Friend').toUpperCase(), false) : null,
+      ...RV.map((r) => makeClimber(E, `climb-${r.file.split('-')[0]}${LOW ? '-m' : ''}`, r.lane, r.name, false).catch(() => makeClimber(E, r.file, r.lane, r.name, false)))]);   // (B4's climbers in climbing kit with the 20 clips, axes and crampons; the riders if they fail)   // (the others cast no shadow: the 100k budget)
+    await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildFlakes(E); buildClouds(E); buildBackdrop(E);
+    S.me = me; S.friend = fr; S.rivals = rv; rv.forEach((R, i) => { R.ai = { rate: RV[i].rate, bias: RV[i].bias, qi: 0 }; }); S.all = [me, ...(fr ? [fr] : []), ...rv];
+    if (fr) {
+      E.onMp = (m) => { if (m && m.t === 'snow' && S.phase === 'climb') { S.me.slowT = 1; E.banner('SNOW!', `from ${fr.name}`, 1200); } };
+      E.MP.onLost(() => { S.fLost = true; fr.root.visible = false; });
+    }
+    // input: a tap = one more move (queued); pressing and holding = cling on in the wind; a tap on an answer hold answers
+    const ray = new THREE.Raycaster(), nd = new THREE.Vector2(), onBtn = (e) => e.target && e.target.closest && e.target.closest('button,.blabel,#card,a,input,#start,#end');
+    const wake = () => { sndInit(); try { if (AC && AC.state === 'suspended') AC.resume(); } catch (e) {} }; addEventListener('pointerdown', wake); addEventListener('keydown', wake);   // (iOS: sound only after a tap)
+    addEventListener('pointerdown', (e) => { if (S.phase !== 'climb' || onBtn(e)) return; S.held = true; S.downT = performance.now();
+      if (S.q && !S.q.r) { nd.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(nd, E.camera); const hit = ray.intersectObjects(S.jugs.filter((m) => m.visible), false)[0]; if (hit) { S.FA.pass(hit.object.userData.k); return; } }
+      S.taps = Math.min(3, S.taps + 1); });
+    addEventListener('pointerup', () => { S.held = false; }); addEventListener('pointercancel', () => { S.held = false; });
+    addEventListener('keydown', (e) => { if (S.phase !== 'climb') return; if (e.key === 'ArrowUp' || e.key === 'w') S.taps = Math.min(3, S.taps + 1); if (e.key === ' ') S.held = true; });
+    addEventListener('keyup', (e) => { if (e.key === ' ') S.held = false; });
+    S.FA = makeFastAsk(E, { total: 20, burst: 'snow' });
+    window.CLIMB = { S, ROW, TOPR, stopRow, wp, KIT };
+    prog(90, 'Roping up…'); this.reset(E);
+  },
+  reset(E) {
+    for (const C of S.all) { Object.assign(C, { hr: 0, st: 'stand', p: 0, standT: 0.3, fin: false, finT: 0, slowT: 0, queue: 0, hidden: null, slipAt: null, shakeI: null, walk: 0, sway: 0 }); C.jugs.clear(); C.jugList.length = 0; if (C.ai) Object.assign(C.ai, { qi: 0, wait: null, next: null }); }
+    Object.assign(S, { phase: 'menu', t: 0, qi: 0, q: null, lastAns: -99, lastGust: -99, lookH: null, gust: null, held: false, taps: 0, finT: 0, crumble: null, sec: 0, gi: gustRows(), botT: 0, autoT: 0, secShown: 0 });
+    podHide(); for (const C of S.all) { C.pod = null; C.podT0 = null; }
+    S.jugs.forEach((m) => { m.visible = false; m.userData.on = false; m.userData.fade = false; m.userData.fadeDelay = 0; }); if (S.FA) S.FA.reset();
+    if (E.moodc && E.moodc.to) { E.moodc.to('day', 0.01); E.moodc.to('alpine', 0.01); }   // (alpine once the lead adds it to mood.js; unknown names are skipped)
+    for (const C of S.all) poseClimber(E, C, 0); drawHolds(E); E.snapCam && E.snapCam(); tileLod(E);
+  },
+  menu() { S.phase = 'menu'; },
+  // the podium on the summit plateau: snow-capped steps, the four climbers by their finish, the flag and the clouds behind, a snow burst
+  async podium(E) {
+    const P = S.pod || buildPodium(E), est = (R) => (R.fin ? R.finT : S.t + (TOPR - R.hr) / (R.ai ? R.ai.rate : 2.2) + 2.7 * (20 - (R.ai ? R.ai.qi : Math.floor(R.hr / 15))));
+    const list = [{ C: S.me, t: S.finT, name: 'YOU' }, ...others().map((R) => ({ C: R, t: est(R), name: R.name.toUpperCase() }))].sort((a, b) => a.t - b.t);
+    P.g.visible = true; S.phase = 'podium'; S.podT = 0; S.podList = list; S.podDone = false;
+    if (S.flagObj) S.flagObj.position.x = P.P0.x - 2.35;   // (the flag stood right behind 2nd place: beside the steps now)
+    for (const IM of [...S.holdIMs, S.jugIM]) IM.count = 0; for (const m of S.jugs) m.visible = false;   // (the holds are below the edge now)
+    E.snapCam();   // (a cut to the podium: a flight there would see the whole top of the mountain at once)
+    list.forEach((e, i) => { const C = e.C; C.pod = { i, at: P.spots[Math.min(i, 3)].clone() }; C.root.visible = true; C.gearOn = false; for (const o of C.gear) o.visible = false; C.st = 'pod'; });
+    for (let j = 0; j < 4; j++) setTimeout(() => { if (S.phase === 'podium') E.spray.emit(P.spots[0].clone().add(new THREE.Vector3(0, 2.6, 0)), 30, 0, 2.5, 0, 2.2, 0.12); }, j * 260);
+    snd.fanfare(); await E.wait(5.5); S.podDone = true; { const el = document.getElementById('clPod'); if (el) el.hidden = true; }
+  },
+  async run(E) {
+    this.reset(E); S.phase = 'ready';
+    E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
+    E.banner('CLIMB!', SECS[0].name, 1100); S.phase = 'climb'; S.t = 0; S.banUntil = 2.4;   // (no question while a banner is up: it would cover the word holds)
+    for (const C of S.all) startMove(C, 'grab', 0.5);
+    await E.until(() => S.phase === 'summit');
+    E.cine(true); E.sfx.cheer && E.sfx.cheer(); snd.fanfare();
+    const t = S.finT, rivalsT = others().map((R) => (R.fin ? R.finT : S.t + (TOPR - R.hr) / (R.ai ? R.ai.rate : 2.2) + 2.7 * (20 - (R.ai ? R.ai.qi : Math.floor(R.hr / 15)))));
+    const oth = others(); S.place = 1 + rivalsT.filter((x, j) => x < t - 0.05 || (Math.abs(x - t) <= 0.05 && oth[j] === S.friend && !E.MP.host)).length;   // (a dead heat with the friend: the host's phone counts first on both)
+    E.banner(S.place === 1 ? 'SUMMIT!' : `${['', '1st', '2nd', '3rd', '4th'][S.place]} PLACE`, E.fmtTime(t), 2200);
+    await E.wait(3.4); E.cine(false);
+    E.finish({ score: Math.round(t * 10) / 10, shown: E.fmtTime(t), unit: 'to the summit', better: 'low', line: `${['', '1st', '2nd', '3rd', '4th'][S.place]} of 4 climbers` });
+  },
+  update(E, dt, rdt) {
+    if (!S.me) return;
+    if (S.phase === 'podium') { podTick(E, dt, rdt); tickFlakes(E, rdt); sndTick(E, rdt); this.flagTick(E, rdt); return; }
+    cloudTick(E, rdt);
+    const C = S.me; S.wind = windAt(C.bodyH);
+    if (S.phase === 'climb') {
+      S.t += dt;
+      // the bot: taps three times a second, holds on through every gust
+      if (BOT && BOT !== 'idle') { S.botT -= dt; if (S.botT <= 0) { S.botT = 0.33; S.taps = Math.min(3, S.taps + 1); } S.held = !!S.gust; }
+      stepClimber(E, C, dt);
+      if (C.st === 'stand' && C.hr === TOPR) { S.phase = 'summit'; S.finT = S.t; C.st = 'summit'; }
+      else if (C.st === 'stand' && (C.standT -= dt) <= 0) { startMove(C, 'grab', 0.5); }
+      // the question: up ASK_AHEAD rows before its stop, at least 3 s after the last answer, never in a gust
+      const nextStop = S.qi < 20 ? stopRow(S.qi) : 1e9;
+      if (!S.q && S.qi < 20 && C.hr >= nextStop - ASK_AHEAD && S.FA.ready() && S.t >= (S.banUntil || 0) && E.T - S.lastAns >= 3 && !S.gust && E.T - S.lastGust >= 2 && C.st !== 'stand') askNow(E);
+      if (S.q && S.q.r) { if (C.hr < S.q.stop) S.taps = 3; resolveQ(E); }   // (answered early: he hurries up to the stop, then leaps)
+      // the climbing: a queued tap goes at once (fast move), else he climbs slowly by himself; never past the next question's stop
+      const block = C.hr >= nextStop || (S.gust && S.held);
+      if (!block && wantMove(C)) {
+        if (S.taps > 0) { S.taps--; doMove(C, true); }
+        else { S.autoT += dt; if (S.autoT > 0.45) { S.autoT = 0; doMove(C, false); } }
+      } else if (block) S.autoT = 0;
+      gustTick(E, dt);
+      for (const R of S.rivals) rivalTick(E, R, dt); friendTick(E, dt);
+      // a new section: its name, its mood
+      const sec = secOf(C.hr); if (sec !== S.secShown && C.st === 'stand') {   // (standing on the ground or a ledge: the section that starts there)
+        S.secShown = sec; E.banner(`SECTION ${sec + 1}`, SECS[sec].name, 1500); S.banUntil = S.t + 2.5; if (E.moodc && E.moodc.to) E.moodc.to(SECS[sec].mood, 3); }
+      E.hud(`${Math.max(0, Math.round(C.bodyH))} m`, `${placeNow()} · ${E.fmtTime(S.t)}`); E.progress(C.hr / TOPR);
+    } else if (S.phase === 'summit') {
+      C.walk = Math.min(1.6, (C.walk || 0) + dt * 0.8); for (const R of S.rivals) rivalTick(E, R, dt); friendTick(E, dt);
+      if (E.moodc && E.moodc.to && !S.sunrise) { S.sunrise = true; E.moodc.to('morning', 3); }
+    }
+    // the wind: the body sways, the flag flaps
+    const W = S.wind + (S.gust && S.gust.ph === 'blow' ? 0.8 : 0);
+    for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * W * (X === C && S.held ? 0.3 : 1) : 0;
+    for (const X of S.all) { const on = secOf(X.hr - 1) >= 3 && X.st !== 'summit' && X.hr < TOPR; if (X.gear.length && on !== X.gearOn) { X.gearOn = on; for (const o of X.gear) o.visible = on; } }   // (the ice axes and crampons: from the ice wall to the summit)
+    for (const X of S.all) if (X.root.visible) poseClimber(E, X, dt);
+    if (S.phase === 'climb' || S.phase === 'summit') {
+      E.mpSend({ hr: C.hr, st: C.st, p: +C.p.toFixed(3), dur: C.dur, fin: S.phase === 'summit', finT: S.finT, walk: C.walk || 0, jl: C.jugList });
+      E.send({ p: C.hr / TOPR, v: `${Math.max(0, Math.round(C.bodyH))} m` });   // (the lobby's party bar)
+    }
+    friendChip(E);
+    for (const ev of S.chips) { const X = ev.C; if (!X.root.visible) continue; const at = ev.i < 2 ? (ev.i === 0 ? X.axeL : X.axeR).localToWorld(_v1.set(0.21, 0, -0.02)) : _v1.copy(X.tgt[ev.i].p);
+      prof(at.y, _pf); E.spray.emit(at, X === C ? 9 : 5, _pf.ny * 1.2, 0.6 + _pf.ny * 0.4, _pf.nz * 1.2, 0.7, 0.045); if (X === C) snd.chip(ev.i < 2); }
+    S.chips.length = 0;
+    S.FA.update(rdt); drawHolds(E); tileLod(E); sndTick(E, rdt); tickFlakes(E, rdt); this.answerHolds(E, rdt); this.flagTick(E, rdt); ropeTick(E);
+    E.focusAt = C.root.position;
+    this.camera(E, rdt);
+  },
+  answerHolds(E, rdt) {
+    for (const m of S.jugs) { const u = m.userData; if (u.on) { m.scale.setScalar(Math.min(1, m.scale.x + rdt * 4) * (1 + 0.05 * Math.sin(E.T * 5 + u.k))); continue; }
+      if (u.fade) { if ((u.fadeDelay -= rdt) > 0) continue; const s = m.scale.x - rdt * 3; if (s <= 0.02) { m.visible = false; u.fade = false; } else m.scale.setScalar(s); } }
+    if (S.crumble) { const c = S.crumble; if (c.t === 0) for (let j = 0; j < 3; j++) E.spray.emit(c.at, 10, 0, -1.5, 0, 0.8, 0.09); c.t += rdt; if (c.t > 1) S.crumble = null; }
+  },
+  flagTick(E, rdt = 1 / 60) { if (S.flagMix) { S.flagMix.timeScale = 0.55 + 1.5 * Math.max(0.2, S.wind); S.flagMix.update(rdt); return; } const f = S.flag; if (!f) return; const P = f.geometry.attributes.position.array, B = S.flagBase, W = Math.max(0.3, S.wind);
+    for (let i = 0; i < P.length; i += 3) { const x = B[i] + 0.65; P[i + 2] = B[i + 2] + Math.sin(E.T * (4 + 6 * W) - x * 4) * 0.12 * x * W; } f.geometry.attributes.position.needsUpdate = true; },
+  camera(E, rdt) {
+    const C = S.me, k = cl(C.bodyH / TOP, 0, 1), W = S.wind, top = S.phase === 'summit';
+    const sway = Math.sin(E.T * 1.1) * 0.25 * W + (S.gust && S.gust.ph === 'blow' ? Math.sin(E.T * 9) * 0.12 : 0);
+    // (with a friend near him on the wall: the camera moves over between the two and back, so the friend is always in the picture)
+    const F = S.friend, fOn = !!F && !S.fLost && F.root.visible && Math.abs(F.bodyH - C.bodyH) < 9; S.fMix = (S.fMix || 0) + ((fOn ? 1 : 0) - (S.fMix || 0)) * Math.min(1, rdt * 1.5);
+    const cx = lerp(C.root.position.x, F ? F.root.position.x : 0, 0.42 * S.fMix), back = S.fMix * (1.0 + 0.15 * Math.abs((F ? F.bodyH : 0) - C.bodyH));
+    const u = cx * 0.85 + sway;
+    const pos = wp(u, (S.lookH ?? C.bodyH) - 0.4 + 0.8 * k, (top ? 7.5 : 6.4 + 0.6 * W + (S.q ? 0.8 : 0)) + back, new THREE.Vector3()); pos.y += 1.6 * k;
+    // (a question: the camera frames him and the three answer holds; else it looks a little above him, more down the drop the higher he is)
+    const qh = S.q ? (S.q.A * ROW + C.bodyH) / 2 + 0.3 : C.bodyH + 1.5 - 1.6 * k;
+    S.lookH = S.lookH == null ? qh : S.lookH + (qh - S.lookH) * Math.min(1, rdt * 2.5);
+    const look = wp(cx, S.lookH, 0, new THREE.Vector3());
+    // (the summit: the plateau's normal points up, so the wall camera would look straight down on his helmet; instead it hangs out over the drop
+    // a little below him and looks up past him at the flag, the ridge and the sky)
+    if (top) { const P = C.B.hips.getWorldPosition(new THREE.Vector3()); pos.set(P.x + 1.3, P.y + 1.3, P.z - 5.6); look.set(P.x - 0.2, P.y + 1.25, P.z + 2.0); }
+    if (S.phase === 'menu' || S.phase === 'ready') { pos.set(C.root.position.x + 1.2, 2.2, -7.5); look.set(C.root.position.x, 1.8, 0); }
+    E.cam(pos, look, 4, 58);
+  },
+};
+function others() { return [...S.rivals, ...(S.friend && !S.fLost ? [S.friend] : [])]; }
+function placeNow() { const me = S.me.hr; let p = 1; for (const R of others()) if (R.hr > me || R.fin) p++; return ['', '1st', '2nd', '3rd', '4th'][p]; }
+// the friend: their phone sends where they are ~10 times a second; between two messages their move plays on here
+function friendTick(E, dt) {
+  const X = S.friend; if (!X || S.fLost) return; const F = E.mpFriend;
+  if (F && F.at !== S.fAt && F.hr != null) {
+    S.fAt = F.at; Object.assign(X, { hr: F.hr, st: F.st, p: F.p, dur: F.dur || 0.5, fin: !!F.fin, finT: F.finT || 0, walk: F.walk || 0 });
+    if (F.jl && F.jl.length !== X.jugList.length) { X.jugList = F.jl.map((a) => a.slice()); X.jugs = new Map(X.jugList); }
+  } else if (['move', 'dyno', 'slip', 'slide', 'mantle', 'grab', 'shake'].includes(X.st)) X.p = Math.min(0.999, X.p + dt / X.dur);
+}
+// ---------- the clouds below (the overhang hangs over them; at the summit they part) and the podium ----------
+function cloudTex() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  for (let k = 0; k < 7; k++) { const cx = 30 + 68 * hh(k * 3.1), cy = 50 + 30 * hh(k * 1.7), r = 26 + 22 * hh(k * 5.3), gr = x.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function buildClouds(E) {
+  const mat = new THREE.SpriteMaterial({ map: cloudTex(), transparent: true, depthWrite: false, opacity: 0.92, fog: true }); S.clouds = [];
+  for (let i = 0; i < 34; i++) { const s = new THREE.Sprite(mat), a = (hh(i * 2.7) - 0.5) * 2.6, r = 14 + 150 * Math.pow(hh(i * 6.1), 0.8), sz = 26 + 30 * hh(i * 1.3);
+    s.position.set(Math.sin(a) * r * 1.3, 30 + 9 * hh(i * 4.4), -8 - Math.cos(a) * r); s.scale.set(sz, sz * 0.45, 1); s.userData.base = s.position.clone(); s.userData.noCast = true; E.scene.add(s); S.clouds.push(s); }
+}
+// ---------- B3's backdrop for the summit and the podium (the camera only looks out over the drop, toward -Z, from up there) ----------
+// two arcs of peaks (hazed less than the fog would: as if 0.6-0.7 of their distance), a sunrise glow behind them, snow plumes off the ridge, a flock circling below
+function buildBackdrop(E) {
+  const B = KIT.back, BI = KIT.birds; if (!B && !BI) return; const root = new THREE.Group(), v = new THREE.Vector3(); S.back = root; S.ribbons = []; E.scene.add(root); root.visible = false;
+  if (B) {
+    for (const [n, k] of [['SM_Peaks_Near', '0.7'], ['SM_Peaks_Far', '0.62']]) { const m = B.scene.getObjectByName(n); if (!m) continue; m.removeFromParent();
+      m.traverse((o) => { if (!o.isMesh) return; o.userData.noCast = true; o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false;
+        o.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\n  vFogDepth *= ' + k + ';\n#endif'); }; o.material.customProgramCacheKey = () => 'clPeaks' + k; });
+      root.add(m); }
+    prof(TOP + 1.6, _pf); const sr = B.scene.getObjectByName('SM_Sunrise_Glow');
+    if (sr) { sr.removeFromParent(); sr.position.set(0, _pf.y, _pf.z); sr.traverse((o) => { if (!o.isMesh) return; Object.assign(o.material, { fog: false, depthWrite: false, transparent: true }); o.renderOrder = -1; o.frustumCulled = false; o.userData.noCast = true; }); root.add(sr); }
+    const crest = S.crest || wp(0, TOP + 18.5, 0, v).clone().add(new THREE.Vector3(0, 3, 0));
+    [['A', -5], ['B', -1], ['C', 4]].forEach(([k, x]) => { const r = B.scene.getObjectByName('SM_SnowRibbon_' + k); if (!r) return; r.removeFromParent(); r.position.set(x, crest.y, crest.z);
+      r.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; o.userData.noCast = true; o.castShadow = false; o.material.depthWrite = false; const mp = o.material.map; if (mp) { mp.wrapS = mp.wrapT = THREE.RepeatWrapping; S.ribbonMap = mp; } });
+      root.add(r); S.ribbons.push(r); });
+  }
+  if (BI) { const f = BI.scene; f.removeFromParent(); f.scale.setScalar(2.2); f.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.userData.noCast = true; o.castShadow = false; } }); root.add(f); S.birds = f;
+    S.birdC = wp(0, TOP + 6, 0, v).clone().add(new THREE.Vector3(0, -5, -40)); S.birdMix = new THREE.AnimationMixer(f);
+    const cl = (n) => (BI.animations || []).find((c) => c.name === n); S.birdAct = ['flap', 'glide'].map((n) => { const c = cl(n); if (!c) return null; const a = S.birdMix.clipAction(c); a.play(); return a; }); }
+}
+function backTick(E, rdt) { const R = S.back; if (!R) return; const on = S.phase === 'summit' || S.phase === 'podium'; R.visible = on; if (!on) return;
+  if (S.ribbonMap) S.ribbonMap.offset.x -= rdt * 0.6 * (0.4 + S.wind);
+  S.ribbons.forEach((r, i) => { r.rotation.y = Math.sin(E.T * 0.9 + i * 2.1) * 0.08; });
+  if (S.birds) { const C = S.birdC, th = E.T * 0.16; S.birds.position.set(C.x + 15 * Math.cos(th), C.y + 1.2 * Math.sin(th * 2.3), C.z + 11 * Math.sin(th)); S.birds.rotation.set(0, Math.atan2(-15 * Math.sin(th), 11 * Math.cos(th)), 0.18);
+    const [fl, gl] = S.birdAct, w = sstep(-0.3, 0.3, Math.sin(E.T * 0.7)); if (fl) fl.weight = w; if (gl) gl.weight = 1 - w; S.birdMix.update(rdt); } }
+function cloudTick(E, rdt) { backTick(E, rdt); if (!S.clouds) return; const W = S.wind, part = S.phase === 'summit' || S.phase === 'podium' ? 1 : 0; S.cloudPart = (S.cloudPart || 0) + (part - (S.cloudPart || 0)) * Math.min(1, rdt * 0.4);
+  for (const s of S.clouds) { const b = s.userData.base, k = S.cloudPart; s.position.set(b.x * (1 + 0.9 * k) + Math.sin(E.T * 0.05 + b.z) * 3 * (0.3 + W), b.y - 6 * k, b.z); s.material.opacity = 0.92 * (1 - 0.45 * k); } }
+function buildPodium(E) {
+  const g = new THREE.Group(), P0 = wp(0, TOP + 6, 0, new THREE.Vector3()), rock = new THREE.MeshStandardMaterial({ color: 0x8b8f9c, roughness: 0.9 }), snow = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.6 });
+  { const D = KIT.bmaps ? vars0(1) : detailOf('rock'), c0 = (t) => { const c = t.clone(); c.channel = 0; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.needsUpdate = true; return c; }; rock.map = c0(D.map); rock.normalMap = D.nrm ? c0(D.nrm) : null; rock.normalScale.set(1.1, 1.1); rock.color.multiplyScalar(KIT.bmaps ? 1 / D.gm : 1.16); }   // (T2: the steps were plain boxes)
+  const STEPS = [[0, 1.0, 0xf5b521], [-1.12, 0.7, 0xb9c3d6], [1.12, 0.45, 0xd08a4a]], spots = [];   // (narrow: all four fit a phone held upright)
+  for (const [x, h, mc] of STEPS) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.08, h + 1, 1.1), rock); b.position.set(x, h / 2 - 0.5, 0); b.castShadow = b.receiveShadow = true; g.add(b);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.12, 1.16), snow); cap.position.set(x, h + 0.04, 0); cap.receiveShadow = true; g.add(cap);
+    const medal = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16), new THREE.MeshStandardMaterial({ color: mc, metalness: 0.6, roughness: 0.35, emissive: mc, emissiveIntensity: 0.15 })); medal.rotation.x = Math.PI / 2; medal.position.set(x, h * 0.5, 0.57); g.add(medal);
+    spots.push(new THREE.Vector3(x, h + 0.1, 0)); }
+  spots.push(new THREE.Vector3(-0.55, 0.05, -1.5));   // (4th: on the snow behind the steps)
+  g.position.copy(P0); g.position.y += 0.05; E.scene.add(g); g.visible = false;
+  S.pod = { g, P0, spots: spots.map((v) => v.add(g.position)) }; return S.pod;
+}
+function podHide() { if (S.pod) S.pod.g.visible = false; const el = document.getElementById('clPod'); if (el) el.hidden = true; }
+// on the podium: standing on his step facing the camera; Foxino plays his cheer (or stands if not 1st), the others wave with IK (their rest pose is a T)
+function podTick(E, dt, rdt) {
+  S.podT += rdt; const P = S.pod;
+  for (const e of S.podList) { const C = e.C, R = C.root, i = C.pod.i; R.quaternion.identity(); R.position.copy(C.pod.at);
+    if (C.mixer) { clipSet(C, i < 3 ? 'cheer_summit' : 'ledge_idle', null); if (C.podT0 == null) { C.podT0 = 1; if (i > 0 && C.acts.cheer_summit) C.acts.cheer_summit.time = i * 0.37; } C.mixer.update(dt); C.B.hips.position.copy(C.hipsRest); R.updateMatrixWorld(true); continue; }
+    for (const [b, q] of C.rest) b.quaternion.copy(q); R.updateMatrixWorld(true);
+    // (arms: a V over the head, 4th place arms down)
+    const B = C.B, up = i < 3; for (const [arm, fore, hand, s] of [[B.armL, B.foreL, B.handL, 1], [B.armR, B.foreR, B.handR, -1]]) { arm.getWorldPosition(_v1);
+      const w = up ? Math.sin(S.podT * 7 + s) * 0.08 : 0; PL[0].copy(_v1).add(_tmp.set(s * (up ? 0.32 + w : 0.1), up ? 0.55 : -0.48, up ? 0.1 : 0.05)); PL[1].copy(_v1).add(_tmp.set(s * 0.5, up ? 0 : -0.2, -0.3)); ik2(arm, fore, hand, PL[0], PL[1], 1); }
+    for (const [leg, knee, foot, s] of [[B.legL, B.kneeL, B.footL, 1], [B.legR, B.kneeR, B.footR, -1]]) { leg.getWorldPosition(_v1); PL[2].set(_v1.x + s * 0.03, C.pod.at.y + 0.09, _v1.z); PL[3].copy(_v1).add(_tmp.set(0, -0.2, 0.6)); ik2(leg, knee, foot, PL[2], PL[3], 1); }
+    if (B.toeL) aim(B.footL, B.toeL, FL.set(0, -0.05, 1).normalize()); if (B.toeR) aim(B.footR, B.toeR, FL); }   // (straight legs on the step, whatever the rider's rest pose)
+  // the camera: in front of the steps on the plateau, a slow push in; behind them the flag, the edge and the clouds below
+  const k = sstep(0, 4, S.podT), cp = _v2.copy(P.P0).add(_tmp.set(0.5 - 0.5 * k, 1.75 - 0.1 * k, 9.6 - 1.4 * k)), lk = _v3.copy(P.P0).add(_tmp.set(0, 1.45, -0.3)); E.cam(cp.clone(), lk.clone(), 3, 50);
+  // the names over the heads
+  let el = document.getElementById('clPod'); if (!el) { el = document.createElement('div'); el.id = 'clPod'; el.style.cssText = 'position:fixed;inset:0;z-index:3;pointer-events:none'; document.body.appendChild(el); for (let j = 0; j < 4; j++) { const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:0;top:0;padding:4px 10px;border-radius:14px;color:#fff;font:400 16px/1.1 "Lilita One",sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.2);white-space:nowrap;will-change:transform'; el.appendChild(d); } }
+  el.hidden = !!S.podDone; if (!S.podDone) S.podList.forEach((e, j) => { const d = el.children[j], v = e.C.B.head.getWorldPosition(_v1); v.y += 0.75; v.project(E.camera); const txt = `${['1st', '2nd', '3rd', '4th'][j]} ${e.name}`; if (d._t !== txt) { d.textContent = txt; d._t = txt; d.style.background = ['#f5b521', '#8f9bb3', '#c27a3a', '#6b7280'][j]; }
+    d.style.transform = `translate(${(v.x * 0.5 + 0.5) * innerWidth - d.offsetWidth / 2}px, ${(-v.y * 0.5 + 0.5) * innerHeight}px)`; });
+  cloudTick(E, rdt); S.wind = 0.45;
+}
+// where the friend is: a chip over their head, or at the screen's top or bottom edge with an arrow and how far up or down
+function friendChip(E) {
+  const X = S.friend; let el = document.getElementById('clFriend');
+  if (!X || S.fLost || S.phase === 'menu' || S.phase === 'podium') { if (el) el.hidden = true; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'clFriend'; el.style.cssText = 'position:fixed;left:0;top:0;z-index:3;pointer-events:none;padding:4px 10px;border-radius:14px;background:#ff8a2a;color:#fff;font:400 15px/1.1 "Lilita One",sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.2);white-space:nowrap;will-change:transform'; document.body.appendChild(el); }
+  const v = X.B.head.getWorldPosition(_v1); v.y += 0.45; v.project(E.camera); el.hidden = false;
+  const W = innerWidth, H = innerHeight, dm = Math.round((X.hr - S.me.hr) * ROW); let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H, txt = X.name;
+  if (v.z > 1) y = dm >= 0 ? 0 : H;
+  if (y < 120) { y = 120; txt = `▲ ${X.name} +${dm} m`; } else if (y > H - 70) { y = H - 70; txt = `▼ ${X.name} ${dm} m`; }
+  if (X.fin) txt = `${X.name} ★ TOP`;
+  if (el._t !== txt) { el.textContent = txt; el._t = txt; }
+  const w = el.offsetWidth; x = cl(x, w / 2 + 6, W - w / 2 - 6); el.style.transform = `translate(${x - w / 2}px, ${y}px)`;
+}

@@ -17,7 +17,7 @@ import { makeBubble } from '/penalty/props.js';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: the two players start together and see each other live)
 import { paintedSky, makePost } from '../look.js?v=6';
-import { makeMood, MOODS } from '../mood.js?v=2';   // (2026-12-15, Michal's style guide: mood presets; ?look=2 while it is tried, ?mood=day|morning|sunset|night|snowfall)
+import { makeMood, MOODS } from '../mood.js?v=3';   // (2026-12-15, Michal's style guide: mood presets; ?look=2 while it is tried, ?mood=day|morning|sunset|night|snowfall)
 import { loadXmasKit, placeKit, stringLights, bulbGlows } from '../xmas.js?v=5';
 import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4';
 import { mountQuality } from '/sports/quality-ui.js?v=1';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: nothing pops in after the loading screen; the memory rules for cheap phones)
@@ -44,7 +44,7 @@ const LOOK2 = QP.get('look') === '2', MOOD_Q = QP.get('mood');   // (the new loo
 const TINTS = [0xff6fb5, 0xffcd1c, 0x48d8ff], CSS_TINTS = ['#ff8fc4', '#ffd84a', '#6fe2ff'];
 export const WINTER_KIT = { shirt: '#ffcd2e', trim: '#7b3fd1', shorts: '#4a2a8c', socks: '#4a2a8c', boots: '#36d6e0' };
 export const FRIEND_KIT = { shirt: '#ff7d22', trim: '#ffffff', shorts: '#2b3a7a', socks: '#2b3a7a', boots: '#ffffff' };
-const NAMES = { canyon: 'CANYON FLIGHT', slalom: 'SLALOM', halfpipe: 'HALFPIPE', skijump: 'SKI JUMP', sled: 'SLED RUN', biathlon: 'SNOWBALL BIATHLON', paddling: 'PADDLING', mtb: 'MOUNTAIN BIKE' };
+const NAMES = { canyon: 'CANYON FLIGHT', slalom: 'SLALOM', halfpipe: 'HALFPIPE', skijump: 'SKI JUMP', sled: 'SLED RUN', biathlon: 'SNOWBALL BIATHLON', paddling: 'PADDLING', mtb: 'MOUNTAIN BIKE', jetski: 'JETSKI', bmx: 'BMX', climb: 'MOUNTAIN CLIMB' };
 
 // ---------- renderer, scene, camera ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
@@ -605,7 +605,7 @@ E.banner = (txt, small = '', ms = 1400) => { const wait = (E._popUntil || 0) - p
   b.classList.toggle('cm-bad', /WIPEOUT|OOPS|TOO SLOW|WEAK|LEFT/i.test(`${txt} ${small}`)); b.classList.toggle('cm-lift', $('fxText').children.length > 0);   /* (2026-11-26 night: the comic style; never on top of a word floating over Foxino) */ b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); b.hidden = false; clearTimeout(b._t); b._t = setTimeout(() => { b.hidden = true; }, ms); };
 E.hud = (big, small = '') => { $('hudBig').textContent = big; $('hudSmall').textContent = small; };
 E.progress = (u) => { $('progMe').style.left = `${clamp(u, 0, 1) * 100}%`; };
-E.fmtTime = (s) => { const m = Math.floor(s / 60), r = s - m * 60; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : r.toFixed(1); };
+E.fmtTime = (s0) => { const s = Math.round(s0 * 10) / 10, m = Math.floor(s / 60), r = s - m * 60; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : r.toFixed(1); };
 
 // ---------- (2026-11-25) the match channel: a start together (E.sync), our live state 10 times a second (E.mpSend), theirs (E.mpFriend) ----------
 E.MP = MP; E.mpFriend = null; E.mpMsgs = [];
@@ -620,7 +620,7 @@ if (MP.on) {
     if (m.t === 'sync') { SEEN.add(m.tag); for (const w of SYNCW.slice()) if (w.tag === m.tag) { clearTimeout(w.t); SYNCW.splice(SYNCW.indexOf(w), 1); w.res(true); } return; }
     E.mpMsgs.push(m); if (E.onMp) E.onMp(m);
   });
-  MP.onLost(() => { E.mpFriend = null; for (const w of SYNCW.splice(0)) { clearTimeout(w.t); w.res(false); } E.banner(`${MP.fname.toUpperCase()} LEFT`, 'you go on alone', 1800); });
+  MP.onLost(() => { E.mpFriend = null; for (const id of ['friendChip', 'progFr']) { const el = document.getElementById(id); if (el) el.classList.add('hidden'); }   /* (2026-12-17 BUG 107: the friend chip and dot went stale after they left) */ for (const w of SYNCW.splice(0)) { clearTimeout(w.t); w.res(false); } E.banner(`${MP.fname.toUpperCase()} LEFT`, 'you go on alone', 1800); });
 }
 // ---------- the friend (inside the lobby: the parent page relays our state to the friend's phone and theirs to us) ----------
 E.friend = null;   // {name, p (progress 0..1), v (display value), x, y, z, yaw, extra, done, score}
@@ -656,7 +656,7 @@ E.finish = async ({ score, shown, unit, better = 'high', line = '' }) => {
   $('endKick').textContent = NAMES[SPORT]; $('endMedal').textContent = MEDALS[medal] || '';
   $('endTitle').textContent = medal === 3 ? 'Gold medal!' : medal === 2 ? 'Silver medal!' : medal === 1 ? 'Bronze medal!' : 'Keep practising!';
   $('endScore').textContent = shown; $('endUnit').textContent = unit;
-  $('endLine').innerHTML = `${E.right} of ${E.asked} right${isBest ? ' · <b>new best!</b>' : best != null ? ` · best ${esc(E.bestShown ? E.bestShown(best) : best)}` : ''}${line ? `<br>${esc(line)}` : ''}`;
+  $('endLine').innerHTML = `${E.right} of ${E.asked} right${isBest ? ' · <b>new best!</b>' : best != null ? ` · best ${esc(MOD && MOD.bestShown ? MOD.bestShown(best) : E.bestShown ? E.bestShown(best) : best)}` : ''}${line ? `<br>${esc(line)}` : ''}`;
   const ml = $('missedList'); ml.innerHTML = E.missed.slice(-6).map((q) => `<li>${hints(q.before)}<b>${esc(q.right)}</b>${hints(q.after)}</li>`).join('');
   $('missed').classList.toggle('hidden', !E.missed.length);
   $('end').classList.remove('hidden'); $('hud').classList.add('hidden');
@@ -734,8 +734,8 @@ $('muteBtn').classList.toggle('muted', isMuted());
   const bar = (p, t) => { $('loadBar').style.width = `${p}%`; if (t) $('loadTxt').textContent = t; };
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
-    bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : SPORT === 'canyon' ? 'Carving the canyon…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 143, skijump: 18, sled: 3, biathlon: 3, paddling: 47, mtb: 48, canyon: 8 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : SPORT === 'canyon' ? 'Carving the canyon…' : SPORT === 'jetski' ? 'Filling the sea…' : SPORT === 'bmx' ? 'Building the ramps…' : SPORT === 'climb' ? 'Raising the mountain…' : 'Grooming the snow…');
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 143, skijump: 18, sled: 3, biathlon: 3, paddling: 47, mtb: 48, canyon: 8, jetski: 1, bmx: 1, climb: 1 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};

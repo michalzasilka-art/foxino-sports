@@ -14,6 +14,9 @@ const T = {
   halfpipe: { ...SNOW, card: 'card-halfpipe', a: '#1c2270', b: '#4a6fe0', ink: '#0c1050', glow: 'rgba(140,255,210,.4)', fill: 'linear-gradient(90deg,#ffffff,#9fe8ff)' },
   slalom: { ...SNOW, card: 'card-slalom' }, skijump: { ...SNOW, card: 'card-skijump' }, sled: { ...SNOW, card: 'card-sled' }, biathlon: { ...SNOW, card: 'card-biathlon' },
   mtb: { card: 'card-mtb', a: '#3f9a4c', b: '#0f4d2c', ink: '#0b3a1c', glow: 'rgba(255,214,90,.5)', fill: 'linear-gradient(90deg,#ffe27a,#f5a623)', knob: 'wheel', amb: 'leaves', font: "'Lilita One',sans-serif" },   // (2026-12-02: Mountain Bike)
+  climb: { ...SNOW, card: 'card-climb', a: '#2f74d6', b: '#123c84', ink: '#0a2450', glow: 'rgba(220,234,248,.5)', fill: 'linear-gradient(90deg,#ffd0b8,#ff6b3d)' },   // (2026-12-17: Mountain Climb)
+  bmx: { card: 'card-bmx', a: '#ff8a4a', b: '#5b2bb0', ink: '#2a1050', glow: 'rgba(255,190,120,.5)', fill: 'linear-gradient(90deg,#ffd84a,#ff7a2a)', knob: 'ring', amb: 'sparkle', font: "'Lilita One',sans-serif" },   // (2026-12-17: BMX)
+  jetski: { card: 'card-jetski', a: '#38c8f0', b: '#1660b8', ink: '#08305c', glow: 'rgba(160,240,255,.5)', fill: 'linear-gradient(90deg,#9ff3ff,#2fb6ff)', knob: 'ring', amb: 'sparkle', font: "'Lilita One',sans-serif" },
   canyon: { card: 'card-canyon', a: '#ff9a4a', b: '#a8362a', ink: '#4a1408', glow: 'rgba(255,214,120,.5)', fill: 'linear-gradient(90deg,#ffe27a,#ff9a2e)', knob: 'ring', amb: 'sparkle', font: "'Lilita One',sans-serif" },   // (2026-12-15: Canyon Flight)
   paddling: { card: 'card-paddling', a: '#17b6d8', b: '#06507e', ink: '#043552', glow: 'rgba(160,240,255,.5)', fill: 'linear-gradient(90deg,#c9f6ff,#2fc0ee)', knob: 'drop', amb: 'bubbles', font: "'Lilita One',sans-serif" },
 };
@@ -32,8 +35,8 @@ const KNOB = {
   const me = document.currentScript || document.querySelector('script[data-sport][src*="loading.js"]');
   const id = (me && me.dataset.sport) || (new URLSearchParams(location.search).get('bike') === '1' ? 'mtb' : null) || new URLSearchParams(location.search).get('sport') || 'halfpipe', t = T[id] || SNOW, card = `${ART}${t.card || 'card-halfpipe'}.webp?v=2`;
   el.classList.add('ld', `ld-${id}`);
-  const tt = document.getElementById('loadTitle'), NM = { slalom: 'SLALOM', halfpipe: 'HALFPIPE', skijump: 'SKI JUMP', sled: 'SLED RUN', biathlon: 'SNOWBALL BIATHLON', paddling: 'PADDLING', mtb: 'MOUNTAIN BIKE', canyon: 'CANYON FLIGHT' };   // (the snow engine's own names, shown from the first moment)
-  if (tt && NM[id]) tt.textContent = NM[id]; const tx = document.getElementById('loadTxt'); if (tx && id === 'paddling') tx.textContent = 'Filling the lake…'; if (tx && id === 'canyon') tx.textContent = 'Carving the canyon…'; if (tx && id === 'mtb') tx.textContent = 'Raking the trail…';
+  const tt = document.getElementById('loadTitle'), NM = { slalom: 'SLALOM', halfpipe: 'HALFPIPE', skijump: 'SKI JUMP', sled: 'SLED RUN', biathlon: 'SNOWBALL BIATHLON', paddling: 'PADDLING', mtb: 'MOUNTAIN BIKE', canyon: 'CANYON FLIGHT', jetski: 'JETSKI', bmx: 'BMX', climb: 'MOUNTAIN CLIMB' };   // (the snow engine's own names, shown from the first moment)
+  if (tt && NM[id]) tt.textContent = NM[id]; const tx = document.getElementById('loadTxt'); if (tx && id === 'paddling') tx.textContent = 'Filling the lake…'; if (tx && id === 'jetski') tx.textContent = 'Filling the sea…'; if (tx && id === 'bmx') tx.textContent = 'Building the ramps…'; if (tx && id === 'climb') tx.textContent = 'Raising the mountain…'; if (tx && id === 'canyon') tx.textContent = 'Carving the canyon…'; if (tx && id === 'mtb') tx.textContent = 'Raking the trail…';
   for (const [k, v] of Object.entries({ a: t.a, b: t.b, ink: t.ink, glow: t.glow, fill: t.fill, font: t.font })) el.style.setProperty(`--ld-${k}`, v);
   el.style.setProperty('--ld-knob', `url("data:image/svg+xml,${encodeURIComponent(KNOB[t.knob] || KNOB.flake)}")`);
   const bg = document.createElement('div'); bg.className = 'ld-bg'; bg.style.backgroundImage = `url(${card})`; el.prepend(bg);

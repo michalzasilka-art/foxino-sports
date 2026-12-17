@@ -13,7 +13,7 @@
 import { makeFastAsk } from './fastask.js?v=2';
 import { QL } from '/sports/perf.js?v=4';
 import { isMuted } from '/penalty/sound.js';
-import { MOODS } from '../mood.js?v=2';   // (the same module the engine uses)
+import { MOODS } from '../mood.js?v=3';   // (the same module the engine uses)
 import * as K from '../podium-kit.js?v=1';   // (the finish podium's shared pieces)   // (the game's mute button)   // (Low / Medium / High: the engine sets the resolution, shadows and haze; here the water grid, the spray and the rain, how far scenery is drawn)
 
 const NG = 20, LAPS = 3, OPEN = 118;   // (OPEN: the question comes up 118 m before its gates: ≥ 4.4 s even at full turbo)

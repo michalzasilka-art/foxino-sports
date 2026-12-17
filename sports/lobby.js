@@ -17,7 +17,7 @@ import { makeBall } from '/penalty/props.js';
 import { sfx, unlock } from '/penalty/sound.js';
 import { makePost, paintedSky } from './look.js?v=5';
 import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from './perf.js?v=4';
-import { mountQuality } from './quality-ui.js?v=1';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
+import { mountQuality } from './quality-ui.js?v=2';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
 import { scoreGame, renderPodium } from './podium.js?v=8';   // (2026-11-30: the standings podium after every game)
 
 const $ = (id) => document.getElementById(id);
@@ -42,6 +42,9 @@ const ACTS = [
   { id: 'paddling', name: 'Paddling', tag: 'PADDLE', pic: 'art/card-paddling.webp?v=1', snow: true },   // (2026-11-27: the 5th sport, a summer lake; runs in the snow engine: snow/paddling.js)
   { id: 'mtb', name: 'Mountain Bike', tag: 'MTB', pic: 'art/card-mtb.webp?v=1', snow: true },   // (2026-12-02: the 6th sport, built overnight B1–B7; runs in the snow engine: snow/mtb.js)
   { id: 'canyon', name: 'Canyon Flight', tag: 'FLY', pic: 'art/card-canyon.webp?v=4', snow: true },   // (2026-12-15: the 7th sport: a plane through a desert canyon; runs in the snow engine: snow/canyon.js)
+  { id: 'jetski', name: 'JetSki', tag: 'JET SKI', pic: 'art/card-jetski.webp?v=1', snow: true },   // (2026-12-17 overnight: C1; poster from I1)
+  { id: 'bmx', name: 'BMX', tag: 'BMX', pic: 'art/card-bmx.webp?v=1', snow: true },   // (2026-12-17 overnight: C2, BMX through a city at sunset; poster from I1)
+  { id: 'climb', name: 'Mountain Climb', tag: 'CLIMB', pic: 'art/card-climb.webp?v=1', snow: true },   // (2026-12-17 overnight: C3, a wall with questions on the holds; poster from I1)
   { id: 'sled', name: 'Sled Run', tag: 'SLED', pic: 'art/card-sled.webp?v=2', snow: true },
   { id: 'biathlon', name: 'Biathlon', tag: 'SNOWBALLS', pic: 'art/card-biathlon.webp?v=2', snow: true },
 ].filter((a) => !HIDDEN_ACTS.has(a.id));
@@ -299,6 +302,7 @@ function friendGone(msg) {
   if (!$('game').hidden && RUN && RUN.list[RUN.i] === 'penalty') { /* (the sport goes on alone) */ }
   if (!PT.host) { closePeer(); $('partyCode').hidden = true; }
   if (!$('party').hidden) partyCard();
+  if (RUN && RUN.i >= 0 && !$('result').hidden) showResult(RUN.i);   /* (2026-12-17 C3: a result card still waiting on the friend falls back to the solo card with NEXT) */
   renderMode();
 }
 function onParty(m) {
@@ -426,7 +430,7 @@ function showResult(i) {
     const A = ACTS.find((a) => a.id === id), th = RUN.their[i], MED = ['', '🥉 ', '🥈 ', '🥇 '];
     if (inParty() && !th) { RUN.waitTheirs = i; body = `<p class="kick">${esc(A.name.toUpperCase())}</p><h2>${esc(r.shown)} <small>${esc(r.unit)}</small></h2><p class="line">Waiting for ${esc(fname)} to finish…</p>`; }
     else if (th) { const better = r.better === 'low' ? r.score < th.score : r.score > th.score, draw = r.score === th.score;
-      body = `<p class="kick">${esc(A.name.toUpperCase())}</p><h2>${draw ? "It's a draw!" : better ? 'You win!' : `${esc(fname)} wins!`}</h2><div class="vs"><div class="who${better ? ' win' : ''}"><b>${esc(r.shown)}</b><span>YOU</span></div><b>·</b><div class="who${!better && !draw ? ' win' : ''}"><b>${esc(th.shown)}</b><span>${esc(fname.toUpperCase())}</span></div></div><p class="line">${esc(r.unit)}</p>`; }
+      body = `<p class="kick">${esc(A.name.toUpperCase())}</p><h2>${draw ? "It's a draw!" : better ? `You beat ${esc(fname)}!` : `${esc(fname)} beat you`}</h2><div class="vs"><div class="who${better ? ' win' : ''}"><b>${esc(r.shown)}</b><span>YOU</span></div><b>·</b><div class="who${!better && !draw ? ' win' : ''}"><b>${esc(th.shown)}</b><span>${esc(fname.toUpperCase())}</span></div></div><p class="line">${esc(r.unit)}</p>`; }
     else body = `<p class="kick">${esc(A.name.toUpperCase())}</p><h2>${MED[r.medal || 0]}${esc(r.shown)} <small>${esc(r.unit)}</small></h2><p class="line">${r.right ?? 0} of ${r.asked ?? 0} right</p>`;
   } else {
     const g = r.games || [0, 0];
@@ -439,7 +443,8 @@ function showResult(i) {
     void sum; btns = `<div class="btns"><button class="big" type="button" id="rDone">BACK TO THE STADIUM</button></div>`;   /* (the leaderboard above shows every game now) */
   } else if (inParty() && PT.host && id !== 'tennis' && !RUN.their[i] && !RUN.waitOver) { btns = `<p class="line">NEXT comes when ${esc(fname)} has finished…</p>`; clearTimeout(RUN.waitT); RUN.waitT = setTimeout(() => { if (RUN && RUN.i === i && !RUN.their[i]) { RUN.waitOver = true; showResult(i); } }, 45000); }   /* (2026-11-25: never pull the friend out of a sport they are still playing) */
   else if (!inParty() || PT.host) btns = `<div class="btns"><button class="big" type="button" id="rNext">NEXT: ${ACTS.find((a) => a.id === RUN.list[i + 1]).name.toUpperCase()} ›</button></div>`;
-  else btns = `<p class="line">Waiting for ${esc(fname)}…</p>`;
+  else if (RUN.waitOver) btns = `<div class="btns"><button class="big" type="button" id="rNext">NEXT: ${ACTS.find((a) => a.id === RUN.list[i + 1]).name.toUpperCase()} ›</button></div>`;
+  else { btns = `<p class="line">Waiting for ${esc(fname)}…</p>`; clearTimeout(RUN.waitT); RUN.waitT = setTimeout(() => { if (RUN && RUN.i === i) { RUN.waitOver = true; showResult(i); } }, 45000); }   /* (2026-12-17 C3: the guest: if the host never finishes or never taps NEXT, after 45 s it may go on alone) */
   // (2026-11-30, Michal: "3 standing podium after each game played, nothing saved") this game's medal points, then the standings screen:
   // the podium in front of the maps of the sports played (top half), the leaderboard with this game's result over it (bottom half)
   const pts = scoreGame(`${RUN.round}:${i}`, id, r, RUN.their[i], inParty(), isSnow(id));
