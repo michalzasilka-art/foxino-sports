@@ -33,7 +33,7 @@ const KNOB = {
 (function init() {
   const el = document.getElementById('loading'); if (!el || el.classList.contains('ld')) return;
   const me = document.currentScript || document.querySelector('script[data-sport][src*="loading.js"]');
-  const id = (me && me.dataset.sport) || (new URLSearchParams(location.search).get('bike') === '1' ? 'mtb' : null) || new URLSearchParams(location.search).get('sport') || 'halfpipe', t = T[id] || SNOW, card = `${ART}${t.card || 'card-halfpipe'}.webp?v=2`;
+  const id = (me && me.dataset.sport) || (new URLSearchParams(location.search).get('bike') === '1' ? 'mtb' : null) || new URLSearchParams(location.search).get('sport') || 'halfpipe', t = T[id] || SNOW, card = `${ART}${t.card || 'card-halfpipe'}.webp?v=3`;
   el.classList.add('ld', `ld-${id}`);
   const tt = document.getElementById('loadTitle'), NM = { slalom: 'SLALOM', halfpipe: 'HALFPIPE', skijump: 'SKI JUMP', sled: 'SLED RUN', biathlon: 'SNOWBALL BIATHLON', paddling: 'PADDLING', mtb: 'MOUNTAIN BIKE', canyon: 'CANYON FLIGHT', jetski: 'JETSKI', bmx: 'BMX', climb: 'MOUNTAIN CLIMB' };   // (the snow engine's own names, shown from the first moment)
   if (tt && NM[id]) tt.textContent = NM[id]; const tx = document.getElementById('loadTxt'); if (tx && id === 'paddling') tx.textContent = 'Filling the lake…'; if (tx && id === 'jetski') tx.textContent = 'Filling the sea…'; if (tx && id === 'bmx') tx.textContent = 'Building the ramps…'; if (tx && id === 'climb') tx.textContent = 'Raising the mountain…'; if (tx && id === 'canyon') tx.textContent = 'Carving the canyon…'; if (tx && id === 'mtb') tx.textContent = 'Raking the trail…';
