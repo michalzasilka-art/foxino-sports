@@ -116,11 +116,15 @@ export function makeFastAsk(E, o = {}) {
     try { A.opts.anchors(out); } catch (e) { return; }
     const W = innerWidth, H = innerHeight, top = strip.getBoundingClientRect().bottom + 8, L = [];
     for (let i = 0; i < A.n; i++) { const w = words[i]; pv.copy(out[i]).project(E.camera);
-      const vis = pv.z < 1 && pv.z > -1 && Math.abs(pv.x) < 1.6 && Math.abs(pv.y) < 1.6; if (!vis) { w.classList.remove('on'); continue; }
-      const bw = w.offsetWidth || 90, bh = w.offsetHeight || 44; L.push({ i, w, x: (pv.x * 0.5 + 0.5) * W, y: (-pv.y * 0.5 + 0.5) * H, bw, bh }); }
+      const vis = pv.z < 1 && pv.z > -1; if (!vis) { w.classList.remove('on'); continue; }   /* (BUG 112: ahead but off to the side on a bend: the words stay, pinned at the edge in their order, and slide in as the camera turns) */
+      const bw = w.offsetWidth || 90, bh = w.offsetHeight || 44; L.push({ i, w, x: cl((pv.x * 0.5 + 0.5) * W, -W, 2 * W), y: cl((-pv.y * 0.5 + 0.5) * H, -H, 2 * H), bw, bh }); }
     L.sort((a, b) => a.x - b.x);
     for (let pass = 0; pass < 3; pass++) for (let j = 1; j < L.length; j++) { const a = L[j - 1], b = L[j], need = (a.bw + b.bw) / 2 + 6 - (b.x - a.x); if (need > 0 && Math.abs(a.y - b.y) < (a.bh + b.bh) / 2) { a.x -= need / 2; b.x += need / 2; } }
-    for (const p of L) { p.x = cl(p.x, p.bw / 2 + 6, W - p.bw / 2 - 6); p.y = cl(p.y, top + p.bh / 2, H - p.bh / 2 - 60); p.w.style.transform = `translate(${p.x - p.bw / 2}px, ${p.y - p.bh / 2}px)`; if (!A.done || p.w.classList.contains('right')) p.w.classList.add('on'); }
+    for (const p of L) { p.x = cl(p.x, p.bw / 2 + 6, W - p.bw / 2 - 6); p.y = cl(p.y, top + p.bh / 2, H - p.bh / 2 - 60); }
+    for (let j = 1; j < L.length; j++) { const a = L[j - 1], b = L[j]; if (Math.abs(a.y - b.y) < (a.bh + b.bh) / 2) b.x = Math.max(b.x, a.x + (a.bw + b.bw) / 2 + 6); }   // (clamped to an edge they would stack: push them apart along the edge, still in order)
+    if (L.length) { const z = L[L.length - 1]; z.x = Math.min(z.x, W - z.bw / 2 - 6); }
+    for (let j = L.length - 2; j >= 0; j--) { const a = L[j], b = L[j + 1]; if (Math.abs(a.y - b.y) < (a.bh + b.bh) / 2) a.x = Math.min(a.x, b.x - (a.bw + b.bw) / 2 - 6); }
+    for (const p of L) { p.w.style.transform = `translate(${p.x - p.bw / 2}px, ${p.y - p.bh / 2}px)`; if (!A.done || p.w.classList.contains('right')) p.w.classList.add('on'); }
   }
   // the sentence fits in two lines and under 11.5% of the screen's height: the font steps down until it does, never under 15 px (BUG 102: the gap's inline box makes two lines a few px taller than 2 line-heights, so the old test took every two-line sentence for three and shrank it onto one line)
   function fit() {
