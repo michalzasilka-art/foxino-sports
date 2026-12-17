@@ -91,7 +91,7 @@ const SPLIT = [868, 905];   // (the shortcut: a sandbar splits the lane; on his 
 // the lane's half-width at each metre: 15 on open water, 13 on the walled bends (radius under 75 m), the tunnel's 6.8 (with a 40 m funnel each side); WALLED: inflatable walls along it
 const WALLW = new Float32Array(C), WALLED = new Uint8Array(C);
 { const raw = new Float32Array(C); for (let u = 0; u < C; u++) { const bend = Math.abs(LOOP.K[u]) > 1 / 75 && !(u > SPLIT[0] - 20 && u < SPLIT[1] + 10);
-    raw[u] = u > T0 - 40 && u < T1 + 40 ? LANE - (LANE - TW) * sstep(T0 - 40, T0, u) * (1 - sstep(T1, T1 + 40, u)) : bend ? 13 : LANE; WALLED[u] = bend || (u > T0 - 40 && u < T1 + 40) ? 1 : 0; }
+    raw[u] = Math.abs(((u - ARCH + C * 1.5) % C) - C / 2) < 9 ? 13.6 : u > T0 - 40 && u < T1 + 40 ? LANE - (LANE - TW) * sstep(T0 - 40, T0, u) * (1 - sstep(T1, T1 + 40, u)) : bend ? 13 : LANE; WALLED[u] = bend || (u > T0 - 40 && u < T1 + 40) ? 1 : 0; }
   for (let u = 0; u < C; u++) { let a = 0; for (let j = -10; j <= 10; j++) a += raw[(u + j + C) % C]; WALLW[u] = Math.min(raw[u], a / 21); }   // (smoothed, never wider than its own)
   for (let u = 0; u < C; u++) if (WALLED[u] && !WALLED[(u + C - 1) % C]) for (let j = 1; j <= 6; j++) WALLED[(u - j + C) % C] = 1; }
 const wallAt = (s) => WALLW[Math.floor(uOf(s))];
@@ -266,7 +266,7 @@ export default {
     addEventListener('pointerup', () => { I.on = false; }); addEventListener('pointercancel', () => { I.on = false; });
     addEventListener('pointerdown', sndWake); addEventListener('keydown', sndWake);   // (the sounds wake with the first tap or key)
     const keys = {}; addEventListener('keydown', (e) => { keys[e.key] = 1; if (['ArrowUp', 'w', 'W', ' '].includes(e.key)) S.trickReq = performance.now(); }); addEventListener('keyup', (e) => { keys[e.key] = 0; }); I.keys = keys;
-    E.drawDist = 400; S.warmN = 3;   // (see warm(): the third frame draws the hidden pieces once)
+    await this.podKit(E); sndInit(); if (AC && AC.state === 'running') AC.suspend().catch(() => {}); E.drawDist = 400; S.warmN = 3;   /* (BUG 225: the sound context opens here, behind the loading screen (49 ms on this PC); held suspended: the first tap or PLAY resumes it, as before) */   // (see warm(): the third frame draws the hidden pieces once)
     this.reset(E);
   },
   // ---------- the sections' scenery (grey boxes until B1's world kit is in): harbour piers and boats, palm islands, the sea cave, the wreck, storm rocks
@@ -286,9 +286,9 @@ export default {
       const I = { parts, cap, far, rise, list: [], add(s, x, y = 0, ry = 0, sc = 1, sx = 1, c = null) { P.frame(s, fr); const wx = fr.x + fr.rx * x, wz = fr.z + fr.rz * x; if (r && !free(wx, wz, r * sc)) return null;
         const m = new THREE.Matrix4().compose(new THREE.Vector3(wx, y, wz), new THREE.Quaternion().setFromAxisAngle(UP, fr.yaw + ry), new THREE.Vector3(sc * sx, sc, sc)); I.list.push({ s, m, x: wx, z: wz, c }); return m; } };
       S.insts.push(I); return I; };
-    const PT = !!(E.MP && E.MP.on), ra = inst(wk['rock-a'], PT ? 8 : 12, 175, 1, null, 5), rb = inst(wk['rock-b'], PT ? 8 : 12, 175, 1, null, 5),   /* (PT: a party game draws the friend's full Foxino, 6.4k: fewer rocks, islands and walls) */ rs = inst(wk['rock-stack'], 8, 260, 1, null, 7);
+    const PT = !!(E.MP && E.MP.on), ra = inst(wk['rock-a'], PT ? (innerWidth > innerHeight ? 6 : 8) : 12, 175, 1, null, 5), rb = inst(wk['rock-b'], PT ? (innerWidth > innerHeight ? 6 : 8) : 12, 175, 1, null, 5),   /* (PT: a party game draws the friend's full Foxino, 6.4k: fewer rocks, islands and walls) */ rs = inst(wk['rock-stack'], 8, 260, 1, null, 7);
     // harbour (round the start and finish): jetties out from both sides with a boat at each, the lighthouse on its rock (its lamp blinks)
-    { const pier = inst(wk.pier, 2, 130, 0), boat = inst(wk.boat, 2, 190, 0, null, 4);   /* (the nearest two jetties and three boats: 1.8k triangles a jetty piece, and the start is where all four riders bunch) */
+    { const PL = PT && innerWidth > innerHeight, pier = inst(wk.pier, PL ? 1 : 2, 130, 1), boat = PL ? null : inst(wk.boat, 2, 190, 0, null, 4);   /* (BUG 216: they rise out of the sea at the far edge; BUG 224: a party in landscape sees wider) */   /* (the nearest two jetties and three boats: 1.8k triangles a jetty piece, and the start is where all four riders bunch) */
       for (let s = -50, i = 0; s < 175; s += 90, i++) {   /* (a jetty is two 1,824-triangle pieces: three of them round the start, where all four riders bunch) */ const sd = i % 2 ? 1 : -1; if (Math.abs(s - ARCH) < 16) continue;
         if (pier && free(...wpos(s, sd * (LANE + 18)), 3)) for (let k = 0; k < 2; k++) pier.add(s, sd * (LANE + 5.5 + 8 * k), 0, Math.PI / 2);   // (two 8 m pieces end to end, out from the lane's edge)
         if (boat) { boat.add(s + 4.6, sd * (LANE + 6.5), 0, 0.12 * sd);  } }
@@ -323,10 +323,10 @@ export default {
         if (i < N) for (let j = 0; j < 5; j++) { const a = i * 6 + j, b = a + 6; idx.push(a, b, a + 1, a + 1, b, b + 1); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
       const cave = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: narrow ? 0x8e97ad : 0x2e2c3c, roughness: 0.95, side: THREE.DoubleSide }));   /* (with B1's pale narrow cave the shell matches its rock) */ cave.userData.noCast = true; E.scene.add(cave); S.cave = cave; S.caveAt = wpos((c0 + c1) / 2, 0);
-      const tun = inst(tsrc, 8, 92, 0, narrow ? null : /^WK_Rock$/),   /* (only its inside: the outer shell is never seen from in there, and the plain tube is the outside) */ cry = inst(wk.crystal, 16, 92, 0);
+      const tun = inst(tsrc, 8, 170, 0, narrow ? null : /^WK_Rock$/),   /* (BUG 218: from 170 m) */   /* (only its inside: the outer shell is never seen from in there, and the plain tube is the outside) */ cry = inst(wk.crystal, 16, 170, 0);
       if (tun) { const n = Math.round((c1 - c0 - 20) / 19) + 1, st = (c1 - c0 - 20) / (n - 1), em = ['CrystalL1', 'CrystalR2', 'CrystalR1', 'CrystalL2'].map((k) => { const o = tsrc.getObjectByName(k); return o ? o.matrixWorld.clone() : null; });
-        for (let i = 0; i < n; i++) { const s = c0 + 10 + st * i, m = tun.add(s, 0, 0, 0, 1.03, SX); if (cry) for (const k of [(i % 2) * 2, (i % 2) * 2 + 1]) if (em[k]) cry.list.push({ s, m: m.clone().multiply(em[k]) }); } }   // (pieces 3 % longer than their spacing: no cracks where the path bends)
-      if (wk['cave-mouth']) for (const [s, ry] of [[c0, 0], [c1, Math.PI]]) { const m = put(wk['cave-mouth'].clone(true), s, 0, 0, ry); m.scale.x = narrow ? TW / 10.5 : SX; m.userData.far = 300; }
+        for (let i = 0; i < n; i++) { const s = c0 + 10 + st * i, m = tun.add(s, 0, 0, 0, 1.03, SX); if (cry) for (const k of [(i % 2) * 2, (i % 2) * 2 + 1]) if (em[k]) { const e = em[k].clone(), p = new THREE.Vector3().setFromMatrixPosition(e); if (narrow) { e.setPosition(p.x + Math.sign(p.x || 1) * 2.0, p.y, p.z); e.multiply(new THREE.Matrix4().makeScale(0.75, 0.75, 0.75)); } cry.list.push({ s, m: m.clone().multiply(e) }); } } }   /* (BUG 221: in the narrow cave pushed 2 m into the rock, 3/4 size) */   // (pieces 3 % longer than their spacing: no cracks where the path bends)
+      if (wk['cave-mouth']) for (const [s, ry] of [[c0 + 8, 0], [c1 - 8, Math.PI]]) { const m = put(wk['cave-mouth'].clone(true), s, 0, 0, ry);   /* (BUG 220: 8 m in, its rock is outside the funnel's lane) */ m.scale.x = narrow ? TW / 10.5 : SX; m.userData.far = 300; }
       for (let s = ZU(2) + 5, i = 0; s < ZU(3) - 5; s += 34, i++) { if (s > c0 - 8 && s < c1 + 8) continue; const sd = i % 2 ? 1 : -1, r = i % 3 ? ra : rb; if (r) r.add(s, sd * (LANE + 5 + 5 * hh(s)), 0, hh(s) * 6, 1.2 + 0.7 * hh(s * 2)); } }   // (rocks on the headland's shore)
     // shipwreck bay: B1's wreck aground on the sides, rocks round it
     { const wr = inst(wk.wreck, 3, 260, 1, null, 10);
@@ -338,11 +338,11 @@ export default {
       else { const r = i % 4 === 1 ? ra : rb; if (r) r.add(s, sd * (LANE + 6 + 6 * hh(s)), 0, hh(s) * 6, 1.3 + 0.6 * hh(s * 5)); } }
     // the inflatable track walls: along both sides of every tight bend and the tunnel's funnels, a piece every 3.9 m (B1's, or red and white tubes)
     { const src = wk['circuit-wall'] || (() => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 3.8, 8, 1), M(0xffffff, { roughness: 0.4 })); m.rotation.x = Math.PI / 2; m.position.y = 0.3; g.add(m); return g; })();
-      const wl = inst(src, PT ? 56 : 100, PT ? 90 : 120, 0), red = new THREE.Color(0xff4d4d), wht = new THREE.Color(0xffffff); S.walls = wl;
+      const wl = inst(src, PT ? (innerWidth > innerHeight ? 44 : 56) : 100, PT ? 90 : 120, 1),   /* (BUG 217: rising out of the sea at the far edge) */ red = new THREE.Color(0xff4d4d), wht = new THREE.Color(0xffffff); S.walls = wl;
       if (wl) for (let u = 0, n = 0; u < C; u += 3.9) { const i = Math.floor(u); if (!WALLED[i] || (u > T0 + 2 && u < T1 - 2)) continue; const tilt = Math.atan2(WALLW[(i + 2) % C] - WALLW[(i + C - 2) % C], 4);   // (inside the tunnel its rock is the wall)
         for (const sd of [-1, 1]) { const x = sd * (WALLW[i] + 0.9); wl.add(u, x, 0, -sd * tilt, 1, 1, wk['circuit-wall'] ? null : (n++ % 2 ? red : wht)); } } }
     // the start and finish: B1's arch across the lane (or an inflatable ring)
-    { const g = new THREE.Group(); if (archM) { const a = archM.clone(true); a.scale.setScalar(1.45); g.add(a); } else { const a = new THREE.Mesh(new THREE.TorusGeometry(LANE + 1.5, 0.9, 8, 28, Math.PI), M(0xff4d6d, { roughness: 0.45 })); a.scale.y = 0.55; g.add(a); }
+    { const g = new THREE.Group(); if (archM) { const a = archM.clone(true); a.scale.set(1.68, 1.45, 1.45); g.add(a);   /* (BUG 219: wider, so its posts stand outside the lane; the lane narrows to 13.6 m under it) */ } else { const a = new THREE.Mesh(new THREE.TorusGeometry(LANE + 1.5, 0.9, 8, 28, Math.PI), M(0xff4d6d, { roughness: 0.45 })); a.scale.y = 0.55; g.add(a); }
       put(g, ARCH, 0, archM ? 0 : -0.5); g.userData.far = 260; S.ends = [g]; }
     // the storm: rain streaks round the camera (lines, no triangles) and a far lightning bolt
     { const N = Math.round(360 * QL.fx), pos = new Float32Array(N * 6); for (let i = 0; i < N; i++) { const x = (hh(i) - 0.5) * 50, y = hh(i * 2) * 26, z = (hh(i * 3) - 0.3) * 60; pos.set([x, y, z, x + 0.15, y + 1.3, z - 0.3], i * 6); }
@@ -396,14 +396,25 @@ export default {
   // ---------- the finish podium (the engine calls this from E.finish; ?podium=0 skips it): a floating pontoon past the finish line with the 1-2-3
   // blocks, Foxino and the others in finishing order (the friend in orange), name tags, water spouts at the corners and confetti over the winner,
   // the camera swinging round to its front. Built here from the shared sports/podium-kit.js (~6k triangles); the riders are stand-ins until B4's.
-  async podium(E) {
-    const { THREE } = E; await K.fontsReady();
-    const fr = S.path.frame(S.s + 34, {}), root = new THREE.Group(); root.position.set(fr.x, 0, fr.z); root.rotation.y = fr.yaw; root.name = 'podium'; E.scene.add(root); root.updateMatrixWorld(true);
-    const W = (x, y, z) => root.localToWorld(new THREE.Vector3(x, y, z)), DW = 7.4, DD = 5.6, TOP = 0.35;
+  // the podium's fixed pieces (deck, posts, bunting, the 1-2-3 blocks, confetti, spray): built once while loading, hidden, drawn once by warm()
+  async podKit(E) {
+    if (S.pk) return S.pk; const { THREE } = E; await K.fontsReady();
+    const root = new THREE.Group(), DW = 7.4, DD = 5.6, TOP = 0.35; root.name = 'podium';
     const dk = K.deck({ w: DW, d: DD, t: 0.6, wood: 0xd99a5a }); dk.position.y = TOP; root.add(dk);
     const posts = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => { const p = K.post({ h: 0.9 }); p.position.set(sx * (DW / 2 - 0.25), TOP, sz * (DD / 2 - 0.25)); root.add(p); return p; });
     for (const sz of [1, -1]) root.add(K.bunting(new THREE.Vector3(-DW / 2 + 0.25, TOP + 0.82, sz * (DD / 2 - 0.25)), new THREE.Vector3(DW / 2 - 0.25, TOP + 0.82, sz * (DD / 2 - 0.25)), { colors: sz > 0 ? [0x38c8f0, 0xff9a1f] : [0xff9a1f, 0x38c8f0], n: 14, sag: 0.3 }));
     const steps = K.podiumSteps({ colors: [0x7b3fd1, 0x2f8fe0, 0xff8a2a], heights: [1.1, 0.8, 0.56], w: 1.4, d: 1.2 }); steps.group.position.set(0, TOP, 0.3); root.add(steps.group);
+    const conf = new K.Confetti({ n: 180 }), spray = new K.Spray({ n: 240, color: 0xe8fbff, size: 0.18 });
+    root.visible = conf.mesh.visible = spray.points.visible = false; root.position.y = -60; E.scene.add(root, conf.mesh, spray.points);
+    const hide = () => { root.visible = conf.mesh.visible = spray.points.visible = false; root.position.set(0, -60, 0); root.updateMatrixWorld(true);   /* (parked under the sea while hidden) */ conf.life.fill(0); spray.life.fill(0); const z = new THREE.Matrix4().makeScale(0, 0, 0);
+      for (let i = 0; i < conf.n; i++) conf.mesh.setMatrixAt(i, z); for (let i = 0; i < spray.n; i++) spray.pos[i * 3 + 1] = -999; conf.mesh.instanceMatrix.needsUpdate = true; spray.points.geometry.attributes.position.needsUpdate = true; };
+    return (S.pk = { root, posts, steps, conf, spray, hide });
+  },
+  async podium(E) {
+    const { THREE } = E; await K.fontsReady();
+    const PK = await this.podKit(E), { root, posts, steps, conf, spray } = PK;   /* (BUG 222: built and drawn once while loading; here it is only moved into place and shown) */
+    const fr = S.path.frame(S.s + 34, {}); root.position.set(fr.x, 0, fr.z); root.rotation.y = fr.yaw; root.visible = conf.mesh.visible = spray.points.visible = true; root.updateMatrixWorld(true);
+    const W = (x, y, z) => root.localToWorld(new THREE.Vector3(x, y, z)), DW = 7.4, DD = 5.6, TOP = 0.35;
     const rows = (S.finOrder || [{ me: true }]).map((o) => (o.me ? { me: true, name: 'YOU', line: `${S.pts} pts` } : { r: o.r, name: o.r.name, line: o.r.friend && E.mpFriend && E.mpFriend.pts != null ? `${E.mpFriend.pts} pts` : '' }));
     const tags = new K.Tags(), C = [];
     rows.forEach((R, i) => {
@@ -420,7 +431,6 @@ export default {
       C.push({ g, fox, back, role, ph: i * 1.3, y0: at.y });
     });
     const moor = W(-DW / 2 - 1.15, 0, 0.5); S.wake.reset && S.wake.reset();   // (his jet ski, tied up alongside the pontoon)
-    const conf = new K.Confetti({ n: 180 }), spray = new K.Spray({ n: 240, color: 0xe8fbff, size: 0.18 }); E.scene.add(conf.mesh, spray.points);
     const aspect = innerWidth / innerHeight, fov1 = aspect < 1 ? 54 : 44, d = aspect < 1 ? K.fitDistance((S.finOrder || []).length > 3 ? 5.2 : 4.4, 3.6, fov1, aspect) : K.fitDistance(7.8, 4.6, fov1, aspect) * 0.95;
     const cam = E.camera, end = W(0, TOP + 1.25 + d * 0.09, 0.6 + d), look1 = W(0, TOP + (aspect < 1 ? 1.6 : 1.75), 0.1), look0 = look1.clone();   // (the camera turns to the podium at once: he has just stepped off the water onto it)
     const path = new K.CamPath({ points: [cam.position.clone(), W(DW * 1.1, 7, d * 0.75 + 4), end], look0, look1, fov0: cam.fov, fov1, dur: 3.0, drift: 0.22 });
@@ -430,7 +440,7 @@ export default {
       update(dt, t) { H.t += dt; conf.update(dt); spray.update(dt); if (S.podA && S.podA.face) S.podA.face.update(dt, true); S.ski.position.set(moor.x, waveH(moor.x, moor.z, t, S.amp) * 0.8 - 0.04, moor.z); S.ski.rotation.set(Math.sin(t * 1.1) * 0.03, fr.yaw + 0.08, Math.sin(t * 0.8) * 0.05); root.position.y = waveH(fr.x, fr.z, t, S.amp) * 0.3; root.rotation.z = Math.sin(t * 0.9) * 0.015;
         for (const c of C) { if (c.fox) { c.fox.pose(K.FOX_POSES[c.role](H.t, c.ph), 10, dt); c.fox.update && c.fox.update(); } else { const h = c.role === 'cheer' ? Math.abs(Math.sin(H.t * 5 + c.ph)) * 0.22 : c.role === 'clap' ? Math.abs(Math.sin(H.t * 7 + c.ph)) * 0.06 : 0; c.g.position.y = c.y0 + h; if (c.role === 'wave') c.g.rotation.z = Math.sin(H.t * 4 + c.ph) * 0.12; } }
         tags.update(E.camera); },
-      dispose() { if (S.podA) S.podA.g.removeFromParent(); for (const r of S.riders) if (r.podA) r.podA.g.removeFromParent(); if (S.fox && S.fox.body) S.fox.body.visible = true; for (const c of C) if (c.back) { c.back.parent.add(c.g); c.g.position.copy(c.back.p); c.g.rotation.copy(c.back.r); c.g.scale.copy(c.back.s); } tags.remove(); E.scene.remove(root, conf.mesh, spray.points); }
+      dispose() { if (S.podA) S.podA.g.removeFromParent(); for (const r of S.riders) if (r.podA) r.podA.g.removeFromParent(); if (S.fox && S.fox.body) S.fox.body.visible = true; for (const c of C) if (c.back) { c.back.parent.add(c.g); c.g.position.copy(c.back.p); c.g.rotation.copy(c.back.r); c.g.scale.copy(c.back.s); } tags.remove(); for (const c of C) if (!c.fox && !c.back) c.g.removeFromParent(); PK.hide(); }
     };
     const spout = () => posts.forEach((p) => spray.burst(p.getWorldPosition(new THREE.Vector3()).setY(0.2), 26, { up: 6.2, spread: 0.9 }));
     (async () => { await E.wait(2.4); tags.show(); await E.wait(0.4); spout(); snd('splash', 0.8); conf.burst(W(-1.1, TOP + 2.6, 0.6), 70, { up: 5.5, spread: 2.2 }); conf.burst(W(1.1, TOP + 2.6, 0.6), 70, { up: 5.5, spread: 2.2 }); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) {}
@@ -534,6 +544,10 @@ export default {
     for (const a of [S.podA, ...S.riders.map((r) => r.podA)]) { if (!a || !a.g || a.g.parent) continue;
       const g = a.g, v = g.visible, p = g.position.clone(); g.visible = true; g.position.copy(at); E.scene.add(g); g.updateMatrixWorld(true);
       undo.push(() => { E.scene.remove(g); g.visible = v; g.position.copy(p); g.updateMatrixWorld(true); }); }
+    if (S.meterEl && S.meterEl.className === 'hidden') { S.meterEl.className = ''; undo.push(() => { if (S.phase !== 'race') S.meterEl.className = 'hidden'; }); }   /* (BUG 225: the turbo meter is first drawn at GO: 90-100 ms of raster on this PC) */
+    try { E.banner('GO!', 'JETSKI', 250); const c = S.ski.position.clone().setY(S.ski.position.y + 1.5); E.pop('GREAT!', c, 'perfect', '+100'); E.pop('BOOST!', c, 'good'); E.pop('BONK!', c, 'bad'); S.FA.warmFx && S.FA.warmFx(); } catch (e) {}   /* (BUG 225: the first pop of each kind and the first answer burst, drawn once behind the loading screen) */
+    const pk = S.pk; if (pk && !pk.root.visible) { const p = pk.root.position.clone(); pk.root.position.copy(at); pk.root.visible = pk.conf.mesh.visible = pk.spray.points.visible = true; pk.root.updateMatrixWorld(true);
+      undo.push(() => { pk.root.position.copy(p); pk.root.updateMatrixWorld(true); pk.hide(); }); }   /* (BUG 222: the podium's own shaders and textures too) */
   },
   // the test bot: the gate fastask wants (right, or wrong for ?bot=wrong), otherwise the fast-line buoys, the ramps and round the barrels
   botLine(G) {
@@ -618,7 +632,7 @@ export default {
     const FA = S.FA, race = S.phase === 'race';
     for (const o of S.items) {
       const d = wrapD(o.s - S.s), k = occ(o, S.s), near = d > -30 && d < (o.t === 'ramp' || o.t === 'div' ? 165 : S.mp ? 130 : 160);   /* (ramps (2k triangles each: the wreck bay has four) and the sandbar from 165 m, the rest from 160 m: specks before that) */
-      o.g.visible = near && !(o.t === 'barrel' && o.hk === k); if (o.foam) o.foam.visible = o.foamT > 0;
+      o.g.visible = near && !S.pod && !(o.t === 'barrel' && o.hk === k); if (o.foam)   /* (BUG 223: not on the podium) */ o.foam.visible = o.foamT > 0;
       if (o.foamT > 0) { o.foamT -= dt; const u = 1 - o.foamT / 3.2; o.foam.scale.set(1.2 + 2.4 * Math.min(1, u * 3), 0.7 + 0.6 * Math.min(1, u * 3), 1.6 + 2.6 * Math.min(1, u * 3)); o.foam.material.opacity = 0.85 * Math.min(1, o.foamT); o.foam.position.y = waveH(o.wx, o.wz, t, S.amp) + 0.2; }
       if (!near) continue;
       if (o.t !== 'div' && o.t !== 'hoop') o.g.position.y = waveH(o.wx, o.wz, t, S.amp) * (o.t === 'ramp' ? 0.6 : 1) + (o.t === 'boost' ? 0.02 : 0);

@@ -73,6 +73,7 @@ export function makeFastAsk(E, o = {}) {
     // a new question may come once the last one has closed and he has had `gap` seconds of pure play
     ready: () => !FA.open && E.T - FA.closedAt >= gap,
     left: () => Math.max(0, total - E.asked),
+    warmFx() { try { burst(kind, innerWidth / 2, innerHeight / 2, { big: true }); burst(kind, innerWidth / 2, innerHeight / 2, { big: false }); } catch (e) {} },   // (the game's loading screen covers it: the first answer's burst is then not the first ever drawn)
     reset() { if (A && !A.done) { A.done = true; A.resolve({ ok: false, cancelled: true, skipped: true }); } hideAll(true); A = null; pend = []; FA.open = false; FA.closedAt = -99; FA.log = []; FA.q = null; },
     ask(opts = {}) {
       return new Promise((resolve) => {
