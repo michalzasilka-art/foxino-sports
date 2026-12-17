@@ -293,7 +293,7 @@ function clipPick(C) {
   if (st === 'summit') return clipSet(C, (C.walk || 0) < 1.55 ? 'summit_walk' : 'cheer_summit', null);
   if (st === 'stand') return clipSet(C, 'ledge_idle', null);
   if (C.restT < 0.35 && /climb_loop|ice_swing/.test(C.curN || '')) return;   // (between two quick moves: hold the last frame)
-  if (C === S.me && S.gust && S.gust.ph === 'blow') return clipSet(C, 'wind_brace', null);
+  if (S.gust && S.gust.ph === 'blow') return clipSet(C, 'wind_brace', null);   // (everyone on the wall braces in a gust)
   if (C.restT > 4 && C.restT < 5.5) return clipSet(C, 'look_down', (C.restT - 4) / 1.5);   // (waiting a while: a look down the drop)
   return clipSet(C, S.wind > 0.45 ? 'wind_sway' : 'idle_hang', null);
 }
@@ -399,9 +399,8 @@ function buildSummit(E) {
   const f = K.flag; f.removeFromParent(); wp(LANES[ME], TOP + 3, 0, v); f.position.set(v.x, v.y - 0.05, v.z); f.rotation.set(0, Math.PI, 0); f.scale.setScalar(1.6);
   f.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } }); E.scene.add(f); S.flagObj = f;
   const clip = K.clips.find((c) => c.name === 'flag_wave'); if (clip) { S.flagMix = new THREE.AnimationMixer(f); S.flagMix.clipAction(clip).play(); }
-  if (K.ridge) for (const u of [-6, -2, 2, 6]) { const r = propClone(E, K.ridge); wp(u, TOP + 18.5, 0, v);   // (the skyline behind the plateau, seen from the wall; behind the podium's camera)
+  if (K.ridge) for (const u of [-4, 0, 4]) { const r = propClone(E, K.ridge); wp(u, TOP + 18.5, 0, v);   // (the skyline behind the plateau, seen from the wall; behind the podium's camera)
     r.position.set(v.x, v.y + 0.8, v.z); r.rotation.y = Math.PI; S.props.push(r); }
-  if (K.cairn) { const c = propClone(E, K.cairn); wp(2.3, TOP + 3.6, 0, v); c.position.copy(v); c.scale.setScalar(1.5); S.props.push(c); }
   return true;
 }
 function buildWall(E) {
@@ -468,7 +467,7 @@ let _hc = null;
 function drawHolds(E) {
   const IMs = S.holdIMs, JM = S.jugIM, cnt = [0, 0, 0]; let nj = 0; const v = _v1, M = _m, q = _q, s = _v2, col = _hc || (_hc = new THREE.Color()), F = S.frus, cam = E.camera;
   cam.updateMatrixWorld(); F.setFromProjectionMatrix(S.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-  const r0 = Math.floor(S.me.hr) - 22, r1 = Math.floor(S.me.hr) + 16;
+  const r0 = Math.floor(S.me.hr) - (S.phase === 'summit' ? 9 : 22), r1 = Math.floor(S.me.hr) + 16;   // (at the summit the camera looks up at the top: the holds far below are a few pixels)
   for (const C of S.all) { if (!C.root.visible) continue; for (let r = Math.max(1, r0); r <= Math.min(TOPR - 1, r1); r++) {
     if (isLedge(r)) continue;
     if (C.hidden && r > C.hidden[0] && r <= C.hidden[1]) continue;
@@ -614,7 +613,7 @@ export default {
     // with a friend (sports/mp.js): the friend climbs the route beside him (lane 2, Bruno's), the two computer climbers Rob and Holly the outer ones
     S.mp = !!(E.MP && E.MP.on); const RV = S.mp ? RIVALS.filter((r) => r.lane !== 2) : RIVALS;
     const [me, fr, ...rv] = await Promise.all([makeClimber(E, FOX, ME, 'Foxino'), S.mp ? makeClimber(E, FOX_FRIEND, 2, (E.MP.fname || 'Friend').toUpperCase(), false) : null,
-      ...RV.map((r) => makeClimber(E, r.file, r.lane, r.name, false))]);   // (the others cast no shadow: the 100k budget)
+      ...RV.map((r) => makeClimber(E, `climb-${r.file.split('-')[0]}${LOW ? '-m' : ''}`, r.lane, r.name, false).catch(() => makeClimber(E, r.file, r.lane, r.name, false)))]);   // (B4's climbers in climbing kit with the 20 clips, axes and crampons; the riders if they fail)   // (the others cast no shadow: the 100k budget)
     await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildFlakes(E); buildClouds(E);
     S.me = me; S.friend = fr; S.rivals = rv; rv.forEach((R, i) => { R.ai = { rate: RV[i].rate, bias: RV[i].bias, qi: 0 }; }); S.all = [me, ...(fr ? [fr] : []), ...rv];
     if (fr) {
@@ -637,7 +636,7 @@ export default {
   reset(E) {
     for (const C of S.all) { Object.assign(C, { hr: 0, st: 'stand', p: 0, standT: 0.3, fin: false, finT: 0, slowT: 0, queue: 0, hidden: null, slipAt: null, shakeI: null, walk: 0, sway: 0 }); C.jugs.clear(); C.jugList.length = 0; if (C.ai) Object.assign(C.ai, { qi: 0, wait: null, next: null }); }
     Object.assign(S, { phase: 'menu', t: 0, qi: 0, q: null, lastAns: -99, lastGust: -99, lookH: null, gust: null, held: false, taps: 0, finT: 0, crumble: null, sec: 0, gi: gustRows(), botT: 0, autoT: 0, secShown: 0 });
-    podHide(); for (const C of S.all) C.pod = null;
+    podHide(); for (const C of S.all) { C.pod = null; C.podT0 = null; }
     S.jugs.forEach((m) => { m.visible = false; m.userData.on = false; m.userData.fade = false; m.userData.fadeDelay = 0; }); if (S.FA) S.FA.reset();
     if (E.moodc && E.moodc.to) { E.moodc.to('day', 0.01); E.moodc.to('alpine', 0.01); }   // (alpine once the lead adds it to mood.js; unknown names are skipped)
     for (const C of S.all) poseClimber(E, C, 0); drawHolds(E); E.snapCam && E.snapCam(); tileLod(E);
@@ -775,7 +774,7 @@ function podHide() { if (S.pod) S.pod.g.visible = false; const el = document.get
 function podTick(E, dt, rdt) {
   S.podT += rdt; const P = S.pod;
   for (const e of S.podList) { const C = e.C, R = C.root, i = C.pod.i; R.quaternion.identity(); R.position.copy(C.pod.at);
-    if (C.mixer) { clipSet(C, i === 0 ? 'cheer_summit' : 'ledge_idle', null); C.mixer.update(dt); C.B.hips.position.copy(C.hipsRest); R.updateMatrixWorld(true); continue; }
+    if (C.mixer) { clipSet(C, i < 3 ? 'cheer_summit' : 'ledge_idle', null); if (C.podT0 == null) { C.podT0 = 1; if (i > 0 && C.acts.cheer_summit) C.acts.cheer_summit.time = i * 0.37; } C.mixer.update(dt); C.B.hips.position.copy(C.hipsRest); R.updateMatrixWorld(true); continue; }
     for (const [b, q] of C.rest) b.quaternion.copy(q); R.updateMatrixWorld(true);
     // (arms: a V over the head, 4th place arms down)
     const B = C.B, up = i < 3; for (const [arm, fore, hand, s] of [[B.armL, B.foreL, B.handL, 1], [B.armR, B.foreR, B.handR, -1]]) { arm.getWorldPosition(_v1);
