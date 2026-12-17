@@ -122,10 +122,10 @@ export function makeFastAsk(E, o = {}) {
     for (let pass = 0; pass < 3; pass++) for (let j = 1; j < L.length; j++) { const a = L[j - 1], b = L[j], need = (a.bw + b.bw) / 2 + 6 - (b.x - a.x); if (need > 0 && Math.abs(a.y - b.y) < (a.bh + b.bh) / 2) { a.x -= need / 2; b.x += need / 2; } }
     for (const p of L) { p.x = cl(p.x, p.bw / 2 + 6, W - p.bw / 2 - 6); p.y = cl(p.y, top + p.bh / 2, H - p.bh / 2 - 60); p.w.style.transform = `translate(${p.x - p.bw / 2}px, ${p.y - p.bh / 2}px)`; if (!A.done || p.w.classList.contains('right')) p.w.classList.add('on'); }
   }
-  // the sentence fits in two lines and under 11.5% of the screen's height: the font steps down until it does
+  // the sentence fits in two lines and under 11.5% of the screen's height: the font steps down until it does, never under 15 px (BUG 102: the gap's inline box makes two lines a few px taller than 2 line-heights, so the old test took every two-line sentence for three and shrank it onto one line)
   function fit() {
-    const maxH = Math.max(34, innerHeight * 0.115) - 12; let fs = cl(innerWidth * 0.047, 15, 23);
-    sentEl.style.fontSize = fs + 'px'; for (let i = 0; i < 12 && (sentEl.scrollHeight > maxH || sentEl.scrollHeight > fs * 1.18 * 2 + 2) && fs > 11; i++) { fs -= 1; sentEl.style.fontSize = fs + 'px'; }
+    const maxH = Math.max(34, innerHeight * 0.115) - 12; let fs = cl(innerWidth * 0.052, 16, 24);
+    sentEl.style.fontSize = fs + 'px'; for (let i = 0; i < 12 && (sentEl.scrollHeight > maxH || sentEl.scrollHeight > fs * 1.18 * 2.6) && fs > 15; i++) { fs = Math.max(15, fs - 1); sentEl.style.fontSize = fs + 'px'; }
   }
   function answer(k) {
     const a = A; if (!a || a.done) return; a.done = true;

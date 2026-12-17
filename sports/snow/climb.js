@@ -12,7 +12,7 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { LOW, QL } from '/sports/perf.js?v=4';
 import { isMuted } from '/penalty/sound.js';
-import { makeFastAsk } from './fastask.js?v=1';   // (C1's shared question strip: the sentence in a strip at the top, the words on the holds)
+import { makeFastAsk } from './fastask.js?v=2';   // (C1's shared question strip: the sentence in a strip at the top, the words on the holds)
 
 const Q = new URLSearchParams(location.search), BOT = Q.get('bot'), MOB = LOW ? '-m' : '';
 let THREE = null;
@@ -127,6 +127,8 @@ function edgeMean(t) { const Pp = t.geo.attributes.position, Cc = t.geo.attribut
   for (let i = 0; i < Pp.count; i++) { const r = Cc ? Cc.getX(i) : 0.5, g = Cc ? Cc.getY(i) : 0.5, b = Cc ? Cc.getZ(i) : 0.5; m.r += r; m.g += g; m.b += b;
     const gx = Math.round((Pp.getX(i) + 2) / 4 * N1), gy = Math.round(Pp.getY(i) / 4 * N1); if (gx === 0 || gy === 0 || gx === N1 || gy === N1) { e.r += r; e.g += g; e.b += b; ze += Pp.getZ(i); ne++; } }
   return { e: e.multiplyScalar(1 / ne), m: m.multiplyScalar(1 / Pp.count), z: ze / ne }; }
+// a time as the end card and the HUD show it: 2:38.1 (BUG 110: the best was raw seconds, 158.1)
+const fmtClimb = (s0) => { const s = Math.round(s0 * 10) / 10, m = Math.floor(s / 60), r = s - m * 60; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : `${r.toFixed(1)} s`; };
 async function loadKit() {
   const P = (f) => loadGLB(`models/climb/${f}.glb?v=${KV}`);
   const simp = import('/adventures/lib/meshopt_simplifier.module.js').then(async (m) => { await m.MeshoptSimplifier.ready; return m.MeshoptSimplifier; }).catch(() => null);
@@ -668,7 +670,7 @@ export default {
   id: 'climb', blurb: 'Race to the summit! Tap to climb, tap the hold with the right word for a big leap, and press and hold when the wind blows.',
   look2: true, mood: 'day', moodSeed: 2.1,
   light: { sunDir: [0.4, 0.75, 0.55], fog: [60, 320], env: 0.5, flakes: 0 },   // (mood.js turns this by the mood's azimuth: day and snowfall (+180°) light the wall from the climbers' side)
-  bestShown: (s) => `${s.toFixed(1)} s`, bestKey: 'climb1',
+  bestShown: (s) => fmtClimb(s), bestKey: 'climb1',
   async build(E, prog) {
     // (the end card's game name: the engine's NAMES list has no climb yet, so it would be blank; put it back whenever the engine clears it)
     const kick = document.getElementById('endKick'); if (kick && !kick._climb) { kick._climb = true; new MutationObserver(() => { if (!kick.textContent.trim() && /[?&]sport=climb/.test(location.search)) kick.textContent = 'MOUNTAIN CLIMB'; }).observe(kick, { childList: true, characterData: true, subtree: true }); kick.textContent = 'MOUNTAIN CLIMB'; }
