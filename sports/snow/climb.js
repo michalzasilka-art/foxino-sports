@@ -86,7 +86,7 @@ function tileVar(row, col) { const s = Math.floor(row / 5), a = hh(row * 3.7 + c
 function tileGrid(mesh) { const g = mesh.geometry, P = g.attributes.position, n = Math.round(Math.sqrt(P.count)), N1 = n - 1, GI = new Int32Array(n * n).fill(-1);
   for (let i = 0; i < P.count; i++) GI[cl(Math.round(P.getY(i) / 4 * N1), 0, N1) * n + cl(Math.round((P.getX(i) + 2) / 4 * N1), 0, N1)] = i;
   return { geo: g, n, GI, ok: n * n === P.count && GI.every((i) => i >= 0), rough: mesh.material.roughness ?? 0.8,
-    map: mesh.material.map || null, nrm: mesh.material.normalMap || null, nsv: mesh.material.normalScale ? mesh.material.normalScale.clone() : null }; }
+    map: mesh.material.map || null, nrm: mesh.material.normalMap || null, nsv: mesh.material.normalScale ? mesh.material.normalScale.clone() : null, gm: (mesh.material.userData && mesh.material.userData.grainMean) || 1 }; }
 const SHELL_OP = 0.62, SHELL_TINT = 0xbcd9f5;   // (the ice shell: see-through enough for its deep blue core to show, a cold blue)
 
 // ---------- wall detail (T2 206/208: B3's tiles are vertex colour only, ~12 cm a sample, so up close they read soft) ----------
@@ -117,7 +117,7 @@ const detailOf = (kind) => { DETAIL = DETAIL || {}; return DETAIL[kind] || (DETA
 // grain on a material (its colour lifted to keep the average brightness), the bumps on it too, or only the bumps (the ice shell: crack shine)
 function withDetail(m, kind, onlyBumps = false, src = null) { const own = !!(src && src.map && src.nrm), D = own ? src : detailOf(kind);
   if (own) for (const t of [D.map, D.nrm]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
-  if (!onlyBumps) { m.map = D.map; if (!own) m.color.multiplyScalar(kind === 'ice' ? 1.08 : 1.16); }
+  if (!onlyBumps) { m.map = D.map; m.color.multiplyScalar(own ? 1 / D.gm : kind === 'ice' ? 1.08 : 1.16); }   // (keep the brightness: B3's grain averages grainMean)
   m.normalMap = D.nrm; if (own && D.nsv) m.normalScale.copy(D.nsv); else m.normalScale.set(kind === 'ice' ? 0.55 : 0.8, kind === 'ice' ? 0.55 : 0.8);
   if (kind === 'rock' && !onlyBumps) { m.onBeforeCompile = (sh) => { const sn = 'smoothstep(0.32, 0.6, dot(vColor.rgb, vec3(0.3333)))';   // (snow on the rock, a bright vertex colour: only a soft grain there, no dark cracks)
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n  float clG = texture2D(map, vMapUv).r;\n  diffuseColor.rgb *= mix(clG, 1.0 + 0.25 * (clG - 1.0), ' + sn + ');\n#endif')
@@ -495,7 +495,7 @@ function buildWall(E) {
   void c1; void cc;
   // the ground at the foot of the wall, a forest round it
   const grM = new THREE.MeshStandardMaterial({ color: 0x6f9a48, roughness: 1 });
-  { const D = KIT.bmaps ? vars0(0) : detailOf('grass'), rep = (t) => { const c = t.clone(); c.channel = 0; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(110, 110); c.needsUpdate = true; return c; }; grM.map = rep(D.map); grM.normalMap = rep(D.nrm); if (!KIT.bmaps) grM.color.multiplyScalar(1.12); }   // (T2: the start ground was flat green)
+  { const D = KIT.bmaps ? vars0(0) : detailOf('grass'), rep = (t) => { const c = t.clone(); c.channel = 0; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(110, 110); c.needsUpdate = true; return c; }; grM.map = rep(D.map); grM.normalMap = rep(D.nrm); grM.color.multiplyScalar(KIT.bmaps ? 1 / D.gm : 1.12); }   // (T2: the start ground was flat green)
   const gr = new THREE.Mesh(new THREE.CircleGeometry(160, 28), grM); gr.rotation.x = -Math.PI / 2; gr.position.set(0, -0.02, -40); gr.receiveShadow = true; scene.add(gr);
   const tg = new THREE.ConeGeometry(1, 2.6, 8, 1), tm = new THREE.MeshStandardMaterial({ color: 0x2f6b3a, roughness: 0.9 }), N = 70, im = new THREE.InstancedMesh(tg, tm, N), M = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
   for (let i = 0; i < N; i++) { const a = hh(i * 3.1) * Math.PI - Math.PI, r = 9 + 40 * hh(i * 7.7); let x = Math.cos(a) * r * 1.2, z = -Math.abs(Math.sin(a)) * r - 2.5; if (Math.abs(x) < 6 && z > -7) z -= 6; const k = 1.4 + 2.2 * hh(i * 1.9);
@@ -855,7 +855,7 @@ function cloudTick(E, rdt) { backTick(E, rdt); if (!S.clouds) return; const W = 
   for (const s of S.clouds) { const b = s.userData.base, k = S.cloudPart; s.position.set(b.x * (1 + 0.9 * k) + Math.sin(E.T * 0.05 + b.z) * 3 * (0.3 + W), b.y - 6 * k, b.z); s.material.opacity = 0.92 * (1 - 0.45 * k); } }
 function buildPodium(E) {
   const g = new THREE.Group(), P0 = wp(0, TOP + 6, 0, new THREE.Vector3()), rock = new THREE.MeshStandardMaterial({ color: 0x8b8f9c, roughness: 0.9 }), snow = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.6 });
-  { const D = KIT.bmaps ? vars0(1) : detailOf('rock'), c0 = (t) => { const c = t.clone(); c.channel = 0; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.needsUpdate = true; return c; }; rock.map = c0(D.map); rock.normalMap = c0(D.nrm); rock.normalScale.set(1.1, 1.1); if (!KIT.bmaps) rock.color.multiplyScalar(1.16); }   // (T2: the steps were plain boxes)
+  { const D = KIT.bmaps ? vars0(1) : detailOf('rock'), c0 = (t) => { const c = t.clone(); c.channel = 0; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.needsUpdate = true; return c; }; rock.map = c0(D.map); rock.normalMap = c0(D.nrm); rock.normalScale.set(1.1, 1.1); rock.color.multiplyScalar(KIT.bmaps ? 1 / D.gm : 1.16); }   // (T2: the steps were plain boxes)
   const STEPS = [[0, 1.0, 0xf5b521], [-1.12, 0.7, 0xb9c3d6], [1.12, 0.45, 0xd08a4a]], spots = [];   // (narrow: all four fit a phone held upright)
   for (const [x, h, mc] of STEPS) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.08, h + 1, 1.1), rock); b.position.set(x, h / 2 - 0.5, 0); b.castShadow = b.receiveShadow = true; g.add(b);
     const cap = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.12, 1.16), snow); cap.position.set(x, h + 0.04, 0); cap.receiveShadow = true; g.add(cap);
