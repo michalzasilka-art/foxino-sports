@@ -12,7 +12,7 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
 import { LOW, QL } from '/sports/perf.js?v=4';   // (Low: the -m model files, half the crowd; the particles scale with QL.fx; the engine does the rest)
-import { makeFastAsk } from './fastask.js?v=2';   // (C1's shared question strip: the sentence at the top, three big word buttons at the bottom)
+import { makeFastAsk } from './fastask.js?v=3';   // (C1's shared question strip: the sentence at the top, three big word buttons at the bottom)
 
 const G = 11.8;   // (a little more than real gravity: snappier, still floaty enough to read a trick)
 const CLEAR = 0.24;   // (a trick ends this long before the wheels touch)
