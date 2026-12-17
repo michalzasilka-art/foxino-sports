@@ -192,7 +192,7 @@ export default {
     addEventListener('pointerup', () => { I.on = false; }); addEventListener('pointercancel', () => { I.on = false; });
     addEventListener('pointerdown', sndWake); addEventListener('keydown', sndWake);   // (the sounds wake with the first tap or key)
     const keys = {}; addEventListener('keydown', (e) => { keys[e.key] = 1; if (['ArrowUp', 'w', 'W', ' '].includes(e.key)) S.trickReq = performance.now(); }); addEventListener('keyup', (e) => { keys[e.key] = 0; }); I.keys = keys;
-    E.drawDist = 400;
+    E.drawDist = 400; S.warmN = 3;   // (see warm(): the third frame draws the hidden pieces once)
     this.reset(E);
   },
   // ---------- the sections' scenery (grey boxes until B1's world kit is in): harbour piers and boats, palm islands, the sea cave, the wreck, storm rocks
@@ -428,6 +428,19 @@ export default {
     if (S.pod) S.pod.update(rdt, t);
     this.camera(E, rdt);
     sndTick(E, rdt);
+    this.warm(E);
+  },
+  // (T1's sign-off: the first race in a fresh window had one 0.8–0.9 s frame where the race hands over to the podium, the second race none.
+  //  The podium copies of the riders are never drawn in the race, and the rivals' copies keep their opaque materials (in the race theirs fade),
+  //  so their shaders compiled right there. On the third frame after the build they are drawn once, 30 m behind the camera, where nothing
+  //  shows; the next frame takes them out again.)
+  warm(E) {
+    if (S.warmUndo) { for (const f of S.warmUndo) f(); S.warmUndo = null; E.maxTris = 0; return; }
+    if (!(S.warmN > 0) || --S.warmN > 0 || QS.get('warm') === '0') return;   // (?warm=0: without it, for tests)
+    const undo = S.warmUndo = [], cam = E.camera, at = new E.THREE.Vector3(); cam.getWorldDirection(at); at.multiplyScalar(-30).add(cam.position);
+    for (const a of [S.podA, ...S.riders.map((r) => r.podA)]) { if (!a || !a.g || a.g.parent) continue;
+      const g = a.g, v = g.visible, p = g.position.clone(); g.visible = true; g.position.copy(at); E.scene.add(g); g.updateMatrixWorld(true);
+      undo.push(() => { E.scene.remove(g); g.visible = v; g.position.copy(p); g.updateMatrixWorld(true); }); }
   },
   // the test bot: the gate fastask wants (right, or wrong for ?bot=wrong), otherwise the fast-line buoys, the ramps and round the barrels
   botLine(G) {
