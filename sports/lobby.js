@@ -429,7 +429,7 @@ function showResult(i) {
     const A = ACTS.find((a) => a.id === id), th = RUN.their[i], MED = ['', '🥉 ', '🥈 ', '🥇 '];
     if (inParty() && !th) { RUN.waitTheirs = i; body = `<p class="kick">${esc(A.name.toUpperCase())}</p><h2>${esc(r.shown)} <small>${esc(r.unit)}</small></h2><p class="line">Waiting for ${esc(fname)} to finish…</p>`; }
     else if (th) { const better = r.better === 'low' ? r.score < th.score : r.score > th.score, draw = r.score === th.score;
-      body = `<p class="kick">${esc(A.name.toUpperCase())}</p><h2>${draw ? "It's a draw!" : better ? 'You win!' : `${esc(fname)} wins!`}</h2><div class="vs"><div class="who${better ? ' win' : ''}"><b>${esc(r.shown)}</b><span>YOU</span></div><b>·</b><div class="who${!better && !draw ? ' win' : ''}"><b>${esc(th.shown)}</b><span>${esc(fname.toUpperCase())}</span></div></div><p class="line">${esc(r.unit)}</p>`; }
+      body = `<p class="kick">${esc(A.name.toUpperCase())}</p><h2>${draw ? "It's a draw!" : better ? `You beat ${esc(fname)}!` : `${esc(fname)} beat you`}</h2><div class="vs"><div class="who${better ? ' win' : ''}"><b>${esc(r.shown)}</b><span>YOU</span></div><b>·</b><div class="who${!better && !draw ? ' win' : ''}"><b>${esc(th.shown)}</b><span>${esc(fname.toUpperCase())}</span></div></div><p class="line">${esc(r.unit)}</p>`; }
     else body = `<p class="kick">${esc(A.name.toUpperCase())}</p><h2>${MED[r.medal || 0]}${esc(r.shown)} <small>${esc(r.unit)}</small></h2><p class="line">${r.right ?? 0} of ${r.asked ?? 0} right</p>`;
   } else {
     const g = r.games || [0, 0];
