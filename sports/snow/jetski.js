@@ -96,7 +96,7 @@ const WALLW = new Float32Array(C), WALLED = new Uint8Array(C);
   for (let u = 0; u < C; u++) if (WALLED[u] && !WALLED[(u + C - 1) % C]) for (let j = 1; j <= 6; j++) WALLED[(u - j + C) % C] = 1; }
 const wallAt = (s) => WALLW[Math.floor(uOf(s))];
 // the storm's rolling waves: big smooth swells across the lane that throw him (and everyone) into the air; drawn by the water's shader too
-const CKIT = [];   // (B1's circuit kit files that have landed in models/jetski/ (kicker, boost, wall, slalom, pontoon, sandbar, cave-narrow); the rest are grey boxes)
+const CKIT = ['circuit-kicker', 'circuit-boost', 'circuit-wall', 'circuit-slalom', 'circuit-pontoon', 'circuit-sandbar', 'cave-narrow', 'hoop'];   // (B1's circuit kit files that have landed in models/jetski/ (kicker, boost, wall, slalom, pontoon, sandbar, cave-narrow); the rest are grey boxes)
 const ROLLERS = [950, 980, 1010, 1040].map((u) => ({ u, a: 2.1, sg: 6 })), ROL = [];   // (ROL: them in world xz; the shader gets the same four)
 for (const r of ROLLERS) { const u = r.u, y = LOOP.YAW[u], fx = Math.sin(y), fz = Math.cos(y); ROL.push({ x: LOOP.X[u], z: LOOP.Z[u], fx, fz, rx: -fz, rz: fx, A: r.a, a0: r.a, sg: r.sg }); }
 function rollH(x, z, t) { let h = 0; for (const r of ROL) { const dx = x - r.x, dz = z - r.z, a = dx * r.fx + dz * r.fz, b = Math.abs(dx * r.rx + dz * r.rz); if (b > 24 || Math.abs(a) > 20) continue; h += r.A * Math.exp(-(a * a) / (r.sg * r.sg)) * (1 - sstep(16, 24, b)); } return h; }
@@ -109,6 +109,7 @@ function makeCourse() {
   add({ t: 'boost', s: 432, x: 0 });
   add({ t: 'boost', s: 535, x: 0 });   // (in the tunnel)
   add({ t: 'ramp', s: 760, x: 0, k: 1.0, kick: true });   // (the wreck bay's big kicker)
+  add({ t: 'hoop', s: 774, x: 0, y: 4.9, r: 2.55 });   // (and a ring to fly through at the top of the jump)
   for (const s of [805, 831]) add({ t: 'ramp', s, x: -4, k: 0.85, dbl: true });   // (the double jump: he lands on the second one and goes again)
   add({ t: 'div', s: (SPLIT[0] + SPLIT[1]) / 2, a: SPLIT[0], b: SPLIT[1], x: 0, w: 2.2 });
   add({ t: 'ramp', s: 874, x: 6.5, k: 0.85, cut: true }); add({ t: 'boost', s: 897, x: 6.5, cut: true });   // (the shortcut: the kicker line onto a boost)
@@ -119,13 +120,19 @@ function makeCourse() {
 }
 // the 20 gates: spread evenly over the three laps, each moved to the nearest place clear of the features (so each lap has them in new places)
 function gatePlaces(items) {
-  const EX = [[ARCH - 12, ARCH + 15], [T0 - 5, T1 + 5], [SPLIT[0] - 8, SPLIT[1] + 6]];
-  for (const o of items) { if (o.t === 'ramp') EX.push([o.s - 8 - o.L / 2, o.s + 30]); else if (o.t === 'boost') EX.push([o.s - 6, o.s + 8]); else if (o.t === 'slalom') EX.push([o.s - 7, o.s + 7]); else if (o.t === 'barrel') EX.push([o.s - 5, o.s + 6]); }
+  const EX = [[ARCH - 12, ARCH + 15]];   /* (+ where the lane is under 9.2 m: the tunnel and its funnels have no room for three gates) */
+  for (let u = 0, a = -1; u <= C; u++) { const n = u < C && WALLW[u] < 9.2; if (n && a < 0) a = u; if (!n && a >= 0) { EX.push([a - 4, u + 4]); a = -1; } }
+  EX.push( [SPLIT[0] - 8, SPLIT[1] + 6]);
+  for (const o of items) { if (o.t === 'ramp') EX.push([o.s - 8 - o.L / 2, o.s + 30]); else if (o.t === 'boost') EX.push([o.s - 40, o.s + 8]);   /* (a boost just after a gate carries him through the pure play and eats the next question's time) */ else if (o.t === 'slalom') EX.push([o.s - 7, o.s + 7]); else if (o.t === 'barrel') EX.push([o.s - 5, o.s + 6]); }
   for (const r of ROLLERS) EX.push([r.u - 10, r.u + 14]);
   const bad = (s) => { const u = uOf(s); return EX.some(([a, b]) => (u >= a && u <= b) || (u + C >= a && u + C <= b) || (u - C >= a && u - C <= b)); };
+  /* the solved layout (17 Dec): every gap >= 165 m, so the 3.15 s of pure play after an answer still leaves the next question its full 118 m; 6/7/7 a lap, no gate in the 40 m before a boost pad.
+     Free water is short (ramps, tunnel, rollers), so a few spots come back on another lap: the pocket between the big kicker and the double jump is used every lap. Checked against the features; any clash -> the placer below */
+  const PRE = [154, 365, 608, 792, 995, 1161, 1329, 1508, 1681, 1847, 2029, 2206, 2379, 2577, 2775, 2940, 3105, 3270, 3471, 3637];
+  if (PRE.length === NG && PRE.every((s, i) => !bad(s) && s < L - 60 && (!i || s - PRE[i - 1] >= 160))) return PRE;
   const lo0 = 132, hi0 = L - 70, g = []; for (let i = 0; i < NG; i++) { const s0 = lo0 + i * (hi0 - lo0) / (NG - 1); let b = null; for (let d = 0; d < 120 && b == null; d++) for (const s1 of [s0 + d, s0 - d]) if (b == null && !bad(s1)) b = s1; g.push(Math.round(b)); }
   for (let it = 0; it < 40; it++) for (let i = 0; i < NG; i++) { const lo = i ? g[i - 1] : -1e9, hi = i < NG - 1 ? g[i + 1] : 1e9; let best = g[i], bv = -1;
-    for (let s1 = Math.max(lo0, lo + 1); s1 <= Math.min(hi0, hi - 1); s1++) { if (bad(s1)) continue; const v = Math.min(s1 - lo, hi - s1); if (v > bv) { bv = v; best = s1; } } g[i] = best; }
+    for (let s1 = Math.max(lo0, lo + 1); s1 <= Math.min(hi0, hi - 1); s1++) { if (bad(s1)) continue; let v = Math.min(s1 - lo, hi - s1); for (let j = 0; j < NG; j++) if (j !== i && Math.abs(wrapD(s1 - g[j])) < 45) v -= 80;   /* (and away from the other laps' gates: a new place each lap) */ if (v > bv) { bv = v; best = s1; } } g[i] = best; }
   return g;
 }
 
@@ -139,7 +146,7 @@ export default {
     S.FA = makeFastAsk(E, { total: NG, burst: 'drops', gap: 3.15 });   // (a hair over the 3 s of pure play, so a frame's rounding never makes it 2.99)
     prog(5, 'Filling the sea…');
     const load = (n) => E.loadGLB(`models/jetski/${n}.glb?v=3`).then((g) => g.scene).catch((e) => { console.warn('jetski model', n, e); return null; });
-    const WKN = ['island-small', 'palm', 'rock-a', 'rock-b', 'rock-stack', 'cave-tunnel', 'cave-mouth', 'crystal', 'wreck', 'pier', 'boat', 'lighthouse', ...CKIT.map((n) => (n === 'cave-narrow' ? n : `circuit-${n}`))];   // (B1's world kit; his circuit kit as its files land (CKIT))   // (B1's world kit)
+    const WKN = ['island-small', 'palm', 'rock-a', 'rock-b', 'rock-stack', 'cave-tunnel', 'cave-mouth', 'crystal', 'wreck', 'pier', 'boat', 'lighthouse', ...CKIT];   // (B1's world kit; his circuit kit as its files land (CKIT))   // (B1's world kit)
     const [[skiM, gateM, islandM, rampM, buoyM2, barrelM2, archM], wkL] = await Promise.all([Promise.all(['jetski', 'gate', 'island', 'ramp', 'buoy', 'barrel', 'finish-arch'].map((n) => (n === 'jetski' && FOX_ON ? null : load(n)))), Promise.all(WKN.map(load))]), wk = {}; WKN.forEach((n, i) => { wk[n] = wkL[i]; });
     prog(25, 'Filling the sea…');
     // ---- the water: one grid patch that travels with the camera; the vertex shader lifts it with waveHD, the fragment shader lights it with its slope
@@ -177,7 +184,7 @@ export default {
     const buoyG = new THREE.SphereGeometry(0.5, 8, 5), buoyM = [new THREE.MeshStandardMaterial({ color: 0xff5a4a, roughness: 0.5 }), new THREE.MeshStandardMaterial({ color: 0xffd23a, roughness: 0.5 })];
     const barrelG = new THREE.CylinderGeometry(0.55, 0.55, 1.2, 10), barrelM = new THREE.MeshStandardMaterial({ color: 0xff8a2a, roughness: 0.5 }), bandM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), bandG = new THREE.CylinderGeometry(0.57, 0.57, 0.18, 10);
     const foamG = new THREE.IcosahedronGeometry(1, 2), foamM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, transparent: true, opacity: 0.9, flatShading: false });
-    const ck = (n) => wk[n === 'cave-narrow' ? n : `circuit-${n}`] || null, kickM = ck('kicker'), boostM = ck('boost'), slalomM = ck('slalom'), sandM = ck('sandbar');
+    const ck = (n) => wk[n] || null, kickM = ck('circuit-kicker'), boostM = ck('circuit-boost'), slalomM = ck('circuit-slalom'), sandM = ck('circuit-sandbar'), hoopM = ck('hoop');
     const chev = (() => { const sh = new THREE.Shape([[-1.4, -0.7], [0, 0.5], [1.4, -0.7], [1.4, -0.05], [0, 1.15], [-1.4, -0.05]].map(([x, y]) => new THREE.Vector2(x, y))), g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return g; })();
     const chevM = new THREE.MeshBasicMaterial({ color: 0xffd23a, toneMapped: false, side: THREE.DoubleSide }); chevM.name = 'Boost';
     const padG = new THREE.PlaneGeometry(3.2, 5); padG.rotateX(-Math.PI / 2); const padM = new THREE.MeshStandardMaterial({ color: 0x1d3f8a, roughness: 0.5, transparent: true, opacity: 0.75, depthWrite: false });
@@ -189,10 +196,11 @@ export default {
         else { const pad = new THREE.Mesh(padG, padM); pad.position.y = 0.04; pad.renderOrder = 1; g.add(pad); for (let j = 0; j < 3; j++) { const c = new THREE.Mesh(chev, chevM); c.position.set(0, 0.07, -1.5 + j * 1.45); g.add(c); } } }   // (grey-box: a dark pad with three yellow chevrons)
       else if (o.t === 'slalom') { if (slalomM) g.add(slalomM.clone(true)); else { const m = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.6, 10), new THREE.MeshStandardMaterial({ color: o.x > 0 ? 0xff5a4a : 0xffd23a, roughness: 0.5 })); m.position.y = 0.55; g.add(m);
         const f = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.38), new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide })); f.position.set(0, 1.25, -0.3); f.rotation.y = Math.PI / 2; g.add(f); } o.r = 0.9; }
+      else if (o.t === 'hoop') { if (hoopM) { const m = hoopM.clone(true); m.position.y = o.y - 5.5; g.add(m); } else { const m = new THREE.Mesh(new THREE.TorusGeometry(o.r + 0.3, 0.3, 8, 24), new THREE.MeshStandardMaterial({ color: 0xff8a2a, roughness: 0.4 })); m.position.y = o.y; g.add(m); } }   /* (B1's ring: its centre at 5.5 in the file) */
       else if (o.t === 'div') { if (sandM) g.add(sandM.clone(true)); else { const f2 = {}; for (let j = 0; j < 6; j++) { const sj = o.a + (o.b - o.a) * (j + 0.5) / 6; P.frame(sj, f2); const dx = f2.x - o.wx, dz = f2.z - o.wz, c = Math.cos(-fr.yaw), sn = Math.sin(-fr.yaw), m = new THREE.Mesh(sandG, sandMat);   /* (six mounds along the path's own bend, so the bank is where he bumps into it) */
           m.scale.set(o.w + 0.4 - (j === 0 || j === 5 ? 0.7 : 0), 0.55, (o.b - o.a) / 12 + 1.2); m.position.set(dx * c + dz * sn, -0.05, -dx * sn + dz * c); m.rotation.y = f2.yaw - fr.yaw; g.add(m); }
           if (wk.palm) { const p = wk.palm.clone(true); p.position.set(0, 0.35, 4); p.scale.setScalar(1.1); g.add(p); } if (wk['rock-b']) { const r = wk['rock-b'].clone(true); r.position.set(0.3, 0, -9); r.scale.setScalar(0.8); g.add(r); } } }   // (grey-box: a sand bank, a palm, a rock)
-      else if (o.t === 'ramp') { const src = o.kick || o.dbl || o.cut ? kickM || rampM : rampM; if (src) { const m = src.clone(true); m.scale.setScalar(o.k); g.add(m); } else { const m = new THREE.Mesh(new THREE.BoxGeometry(4.2 * o.k, 0.3, o.L + 0.3), new THREE.MeshStandardMaterial({ color: 0xffb84a })); m.rotation.x = -Math.atan2(o.H, o.L); m.position.y = o.H / 2 + 0.04; g.add(m); } }
+      else if (o.t === 'ramp') { const src = kickM || rampM;   /* (B1's circuit kicker (736 triangles) for every ramp, the learner one too) */ if (src) { const m = src.clone(true); m.scale.setScalar(o.k); g.add(m); } else { const m = new THREE.Mesh(new THREE.BoxGeometry(4.2 * o.k, 0.3, o.L + 0.3), new THREE.MeshStandardMaterial({ color: 0xffb84a })); m.rotation.x = -Math.atan2(o.H, o.L); m.position.y = o.H / 2 + 0.04; g.add(m); } }
       else if (o.t === 'fast') { for (const sd of [-1, 1]) { const b = buoyM2 ? buoyM2.clone(true) : new THREE.Mesh(buoyG, buoyM[sd < 0 ? 0 : 1]); b.position.x = -sd * 1.7; g.add(b); } o.r = 1.7; }   // (local +X is his left)
       else if (o.t === 'barrel') { if (barrelM2) { const b = barrelM2.clone(true); b.scale.setScalar(1.15); g.add(b); } else { const b = new THREE.Mesh(barrelG, barrelM); b.position.y = 0.25; g.add(b); for (const y of [-0.15, 0.55]) { const r = new THREE.Mesh(bandG, bandM); r.position.y = y; g.add(r); } } o.foam = new THREE.Mesh(foamG, foamM.clone()); o.foam.visible = false; E.scene.add(o.foam); }
       g.traverse((q) => { q.userData.noCast = true; }); E.scene.add(g); o.g = g;
@@ -291,7 +299,7 @@ export default {
       if (!g) { g = new THREE.Group(); const deck = new THREE.Mesh(new THREE.BoxGeometry(3, 0.45, 10), wood); deck.position.y = 0.12; g.add(deck); const dk = M(0x2b2b3a), fl = [M(0x36b5e0, { side: THREE.DoubleSide }), M(0xff4d6d, { side: THREE.DoubleSide })];
         for (const z of [-4.4, 4.4]) for (const x of [-1.2, 1.2]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.5, 8), dk); b.position.set(x, 0.55, z); g.add(b); }
         [-3.5, 3.5].forEach((z, k) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4, 6), M(0xf4f1ea)); p.position.set(0, 2.3, z); g.add(p); const f = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.8), fl[k]); f.position.set(0, 3.8, z + 0.72); f.rotation.y = Math.PI / 2; g.add(f); }); }
-      const p = put(g, ARCH - 6, LANE + 3, 0); p.userData.far = 300; }
+      const p = put(g, ARCH - 6, LANE + 3, 0, wk['circuit-pontoon'] ? Math.PI : 0); p.userData.far = 300; }   /* (turned round: B1's pennants fly over the lane) */
     // palm reef: islands outside its long sweep, small islands between, a palm on a flat rock now and then; a few far islands elsewhere
     const mergeLo = (g) => { const by = new Map(); g.updateMatrix(); g.traverse((o) => { if (!o.isMesh) return; o.updateMatrix(); const k = o.material.color.getHex(); if (!by.has(k)) by.set(k, { m: o.material, gs: [] }); const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(o.matrix); by.get(k).gs.push(q); });
       const out = new THREE.Group(); for (const { m, gs } of by.values()) { let n = 0; for (const q of gs) n += q.attributes.position.count; const p3 = new Float32Array(n * 3), n3 = new Float32Array(n * 3); let o = 0;
@@ -314,7 +322,7 @@ export default {
         for (const [x, y] of pts) pos.push(fr.x + fr.rx * x, y, fr.z + fr.rz * x);
         if (i < N) for (let j = 0; j < 5; j++) { const a = i * 6 + j, b = a + 6; idx.push(a, b, a + 1, a + 1, b, b + 1); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-      const cave = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x2e2c3c, roughness: 0.95, side: THREE.DoubleSide })); cave.userData.noCast = true; E.scene.add(cave); S.cave = cave; S.caveAt = wpos((c0 + c1) / 2, 0);
+      const cave = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: narrow ? 0x8e97ad : 0x2e2c3c, roughness: 0.95, side: THREE.DoubleSide }));   /* (with B1's pale narrow cave the shell matches its rock) */ cave.userData.noCast = true; E.scene.add(cave); S.cave = cave; S.caveAt = wpos((c0 + c1) / 2, 0);
       const tun = inst(tsrc, 8, 92, 0, narrow ? null : /^WK_Rock$/),   /* (only its inside: the outer shell is never seen from in there, and the plain tube is the outside) */ cry = inst(wk.crystal, 16, 92, 0);
       if (tun) { const n = Math.round((c1 - c0 - 20) / 19) + 1, st = (c1 - c0 - 20) / (n - 1), em = ['CrystalL1', 'CrystalR2', 'CrystalR1', 'CrystalL2'].map((k) => { const o = tsrc.getObjectByName(k); return o ? o.matrixWorld.clone() : null; });
         for (let i = 0; i < n; i++) { const s = c0 + 10 + st * i, m = tun.add(s, 0, 0, 0, 1.03, SX); if (cry) for (const k of [(i % 2) * 2, (i % 2) * 2 + 1]) if (em[k]) cry.list.push({ s, m: m.clone().multiply(em[k]) }); } }   // (pieces 3 % longer than their spacing: no cracks where the path bends)
@@ -485,7 +493,7 @@ export default {
       const cruise = S.phase === 'done' ? (E.T - (S.doneT || 0) > 4 ? 3 : 9) : S.turboT > 0 ? V_TURBO : V_CRUISE - (S.slowT > 0 ? 4 : 0);
       S.v += (cruise - S.v) * (1 - Math.exp(-(S.turboT > 0 ? 2.5 : 0.9) * dt));
       const G = S.gates.find((g) => !g.done && g.s - S.s > -2);
-      if (FA.open && G && G.s > S.s) { const cap = Math.max(V_CRUISE * 0.8, (G.s - S.s) / Math.max(0.3, 4.4 - FA.openFor())); if (S.v > cap) S.v = cap + (S.v - cap) * Math.exp(-8 * dt); }   // (boosts, or a question that came up late after a wrong answer, never cut its 4 s: he eases off a little)
+      if (FA.open && G && G.s > S.s) { const cap = Math.max(V_CRUISE * 0.7, (G.s - S.s) / Math.max(0.3, 4.6 - FA.openFor())); if (S.v > cap) S.v = cap + (S.v - cap) * Math.exp(-8 * dt); }   // (boosts, or a question that came up late after a wrong answer, never cut its 4 s: he eases off a little)
       S.s += S.v * dt;
       // where he wants to be: the finger / keys, or (tests) the bot's gate
       let tx = S.x; const K = I.keys || {}, kx = (K.ArrowRight || K.d || K.D ? 1 : 0) - (K.ArrowLeft || K.a || K.A ? 1 : 0);
@@ -613,7 +621,7 @@ export default {
       o.g.visible = near && !(o.t === 'barrel' && o.hk === k); if (o.foam) o.foam.visible = o.foamT > 0;
       if (o.foamT > 0) { o.foamT -= dt; const u = 1 - o.foamT / 3.2; o.foam.scale.set(1.2 + 2.4 * Math.min(1, u * 3), 0.7 + 0.6 * Math.min(1, u * 3), 1.6 + 2.6 * Math.min(1, u * 3)); o.foam.material.opacity = 0.85 * Math.min(1, o.foamT); o.foam.position.y = waveH(o.wx, o.wz, t, S.amp) + 0.2; }
       if (!near) continue;
-      if (o.t !== 'div') o.g.position.y = waveH(o.wx, o.wz, t, S.amp) * (o.t === 'ramp' ? 0.6 : 1) + (o.t === 'boost' ? 0.02 : 0);
+      if (o.t !== 'div' && o.t !== 'hoop') o.g.position.y = waveH(o.wx, o.wz, t, S.amp) * (o.t === 'ramp' ? 0.6 : 1) + (o.t === 'boost' ? 0.02 : 0);
       if (o.t === 'barrel') o.g.rotation.z = Math.sin(t * 1.4 + o.s) * 0.12; else if (o.t === 'slalom') o.g.rotation.z = Math.sin(t * 1.7 + o.s) * 0.07;
       if (!race) continue;
       const ds = -d, dx = S.x - o.x;
@@ -624,6 +632,7 @@ export default {
       if (o.t === 'slalom' && ds > 0 && ds < 3) { o.dk = k; if (o.j === 0) S.slal = 0; const ok = o.x > 0 ? S.x > o.x + 0.5 : S.x < o.x - 0.5;   // (round each buoy on its outside: a weave)
         if (ok) { S.slal++; const all = o.j === 4 && S.slal === 5; S.pts += all ? 60 : 10; E.pop(all ? 'PERFECT SLALOM!' : 'SLALOM!', this.popAt(E), all ? 'perfect' : 'good', all ? '+60' : '+10'); if (all) { this.fill(E, 0.34); E.sfx.star && E.sfx.star(3); } else E.sfx.star && E.sfx.star(1); }
         else if (Math.abs(dx) < o.r + 0.3 && !FA.open) { S.rockT = 0.4; E.shake(0.06); } }   // (a bump on the buoy: a wobble, never a stop)
+      if (o.t === 'hoop' && ds > 0 && ds < 3) { o.dk = k; if (Math.abs(dx) < o.r && Math.abs(S.y + 0.7 - o.y) < o.r) { S.pts += 50; this.fill(E, 0.34); E.pop('THROUGH THE HOOP!', this.popAt(E), 'perfect', '+50'); E.sfx.star && E.sfx.star(3); } }
       if (o.t === 'barrel' && Math.abs(ds) < 1.2 && Math.abs(dx) < 2.6) { o.dk = o.hk = k; this.burst(E, o, S.ski.position);
         if (Math.abs(dx) < 1.0 && !FA.open) { S.slowT = 0.6; S.v = Math.max(12, S.v - 3); S.clipEv = 'wobble'; E.pop('BONK!', this.popAt(E), 'bad'); E.shake(0.3); }   // (straight into it: a wobble, never a stop)
         else { S.skims++; S.pts += 15; this.fill(E, 0.12); E.pop('SKIM!', this.popAt(E), 'good', '+15'); } }
