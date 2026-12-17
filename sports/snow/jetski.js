@@ -203,8 +203,8 @@ export default {
     const wood = M(0xa8784e), white = M(0xf4f1ea), red = M(0xe0483a), rock = M(0x6c6a78, { flatShading: false }), sand = M(0xf0d9a0);
     // B1's world kit: a piece that repeats is drawn as instances (one draw call per part, however many copies), and only its copies near the rider
     S.insts = []; const UP = new THREE.Vector3(0, 1, 0);
-    const inst = (src, cap, far, back = 12, rise = 1) => { if (!src) return null; src.updateMatrixWorld(true); const parts = [];
-      src.traverse((o) => { if (!o.isMesh) return; const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); const m = new THREE.InstancedMesh(g, o.material, cap); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = false; m.userData.noCast = true; E.scene.add(m); parts.push(m); });
+    const inst = (src, cap, far, back = 12, rise = 1, skip = null) => { if (!src) return null; src.updateMatrixWorld(true); const parts = [];
+      src.traverse((o) => { if (!o.isMesh || (skip && skip.test(o.material.name))) return; const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); const m = new THREE.InstancedMesh(g, o.material, cap); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = false; m.userData.noCast = true; E.scene.add(m); parts.push(m); });
       const I = { parts, cap, far, back, rise, list: [], add(s, x, y = 0, ry = 0, sc = 1) { P.frame(s, fr); const m = new THREE.Matrix4().compose(new THREE.Vector3(fr.x + fr.rx * x, y, fr.z + fr.rz * x), new THREE.Quaternion().setFromAxisAngle(UP, fr.yaw + ry), new THREE.Vector3(sc, sc, sc)); I.list.push({ s, m }); return m; } };
       S.insts.push(I); return I; };
     const ra = inst(wk['rock-a'], 10, 175), rb = inst(wk['rock-b'], 10, 175), rs = inst(wk['rock-stack'], 6, 260);
@@ -237,14 +237,14 @@ export default {
         if (i < N) for (let j = 0; j < 5; j++) { const a = i * 6 + j, b = a + 6; idx.push(a, b, a + 1, a + 1, b, b + 1); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
       const cave = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x2e2c3c, roughness: 0.95, side: THREE.DoubleSide })); cave.userData.noCast = true; E.scene.add(cave); S.cave = cave;
-      const tun = inst(wk['cave-tunnel'], 8, 92, 24, 0), cry = inst(wk.crystal, 16, 92, 24, 0);
+      const tun = inst(wk['cave-tunnel'], 8, 92, 24, 0, /^WK_Rock$/),   /* (only its inside: the outer shell (944 of its 1,712 triangles) is never seen from in there, and the plain tube is the outside) */ cry = inst(wk.crystal, 16, 92, 24, 0);
       if (tun) { const n = Math.round((c1 - c0 - 20) / 19) + 1, st = (c1 - c0 - 20) / (n - 1), em = ['CrystalL1', 'CrystalR2', 'CrystalR1', 'CrystalL2'].map((k) => { const o = wk['cave-tunnel'].getObjectByName(k); return o ? o.matrixWorld.clone() : null; });
         for (let i = 0; i < n; i++) { const s = c0 + 10 + st * i, m = tun.add(s, 0, 0, 0, 1.03); if (cry) for (const k of [(i % 2) * 2, (i % 2) * 2 + 1]) if (em[k]) cry.list.push({ s, m: m.clone().multiply(em[k]) }); } }   // (pieces 3 % longer than their spacing: no cracks where the path bends)
       if (wk['cave-mouth']) for (const [s, ry] of [[c0, 0], [c1, Math.PI]]) { const m = put(wk['cave-mouth'].clone(true), s, 0, 0, ry); m.userData.far = 400; } }
     // shipwreck bay: B1's wreck aground on the sides, rocks round it
     { const wr = inst(wk.wreck, 3, 260);
       if (wr) for (const [s, sd] of [[secS0(3) + 70, -1], [secS0(3) + 340, 1], [secS0(3) + 580, -1]]) wr.add(s, sd * (LANE + 9), 0.3, sd * 0.6 + 0.25, 1.4);
-      for (let s = secS0(3) + 25, i = 0; s < secS0(4) - 20; s += 52, i++) { const sd = i % 2 ? 1 : -1, r = i % 3 ? ra : rb; if (r) r.add(s, sd * (LANE + 6 + 7 * hh(s)), 0, hh(s) * 6, 1.1 + 0.7 * hh(s * 2)); } }
+      for (let s = secS0(3) + 25, i = 0; s < secS0(4) - 20; s += 78, i++) { const sd = i % 2 ? 1 : -1, r = i % 3 ? ra : rb; if (r) r.add(s, sd * (LANE + 6 + 7 * hh(s)), 0, hh(s) * 6, 1.3 + 0.8 * hh(s * 2)); } }
     // storm finish: sea stacks and rocks on both sides
     for (let s = secS0(4) - 10, i = 0; s < L + 90; s += 42, i++) { const sd = i % 2 ? 1 : -1;
       if (i % 2 === 0) { if (rs) rs.add(s, sd * (LANE + 10 + 8 * hh(s * 2)), 0, hh(s) * 6, 1 + 0.5 * hh(s * 3)); }
@@ -510,7 +510,7 @@ export default {
   course(E, dt, rdt, t) {
     const FA = S.FA, race = S.phase === 'race';
     for (const o of S.items) {
-      const near = o.s > S.s - 30 && o.s < S.s + (o.t === 'ramp' ? 260 : 175);   /* (buoys and barrels from 175 m: specks before that, and the storm's triangle peak) */ o.g.visible = near && !(o.t === 'barrel' && o.hit); if (o.foam) o.foam.visible = o.foamT > 0;
+      const near = o.s > S.s - 30 && o.s < S.s + (o.t === 'ramp' ? 215 : 160);   /* (ramps from 215 m, buoys and barrels from 160 m: specks before that, and the storm's triangle peak) */ o.g.visible = near && !(o.t === 'barrel' && o.hit); if (o.foam) o.foam.visible = o.foamT > 0;
       if (o.foamT > 0) { o.foamT -= dt; const u = 1 - o.foamT / 3.2; o.foam.scale.set(1.2 + 2.4 * Math.min(1, u * 3), 0.7 + 0.6 * Math.min(1, u * 3), 1.6 + 2.6 * Math.min(1, u * 3)); o.foam.material.opacity = 0.85 * Math.min(1, o.foamT); o.foam.position.y = waveH(o.wx, o.wz, t, S.amp) + 0.2; }
       if (!near) continue;
       o.g.position.y = waveH(o.wx, o.wz, t, S.amp) * (o.t === 'ramp' ? 0.6 : 1); if (o.t === 'barrel') o.g.rotation.z = Math.sin(t * 1.4 + o.s) * 0.12;
@@ -746,9 +746,9 @@ function makeWake(THREE, scene, N, w0, w1, a0, life = 1.6) {
 let FOAM = null;
 function foamTex(THREE) {
   if (FOAM) return FOAM; const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'); g.clearRect(0, 0, 64, 128);
-  for (let i = 0; i < 260; i++) { const u = Math.random(), x = u * 64, edge = Math.max(Math.exp(-((u - 0.5) ** 2) / 0.012), 0.8 * Math.exp(-((u - 0.12) ** 2) / 0.004), 0.8 * Math.exp(-((u - 0.88) ** 2) / 0.004));
+  for (let i = 0; i < 260; i++) { const u = Math.random(), x = u * 64, edge = Math.max(Math.exp(-((u - 0.5) ** 2) / 0.012), 0.8 * Math.exp(-((u - 0.2) ** 2) / 0.004), 0.8 * Math.exp(-((u - 0.8) ** 2) / 0.004));
     if (Math.random() > edge * 0.9 + 0.1) continue; const y = Math.random() * 128, r = 2 + Math.random() * 5; g.fillStyle = `rgba(255,255,255,${0.35 + 0.5 * Math.random()})`;
     for (const dy of [-128, 0, 128]) { g.beginPath(); g.arc(x, y + dy, r, 0, 6.283); g.fill(); } }
-  g.globalCompositeOperation = 'destination-in'; const gr = g.createLinearGradient(0, 0, 64, 0); for (const [o, a] of [[0, 0], [0.2, 1], [0.8, 1], [1, 0]]) gr.addColorStop(o, `rgba(255,255,255,${a})`); g.fillStyle = gr; g.fillRect(0, 0, 64, 128); g.globalCompositeOperation = 'source-over';   // (BUG 213: the foam fades out towards the ribbon's sides: no ruler-straight edges)
+  g.globalCompositeOperation = 'destination-in'; const gr = g.createLinearGradient(0, 0, 64, 0); for (const [o, a] of [[0, 0], [0.3, 1], [0.7, 1], [1, 0]]) gr.addColorStop(o, `rgba(255,255,255,${a})`); g.fillStyle = gr; g.fillRect(0, 0, 64, 128); g.globalCompositeOperation = 'source-over';   // (BUG 213: the foam fades out towards the ribbon's sides: no ruler-straight edges)
   FOAM = new THREE.CanvasTexture(c); FOAM.wrapT = THREE.RepeatWrapping; FOAM.colorSpace = THREE.SRGBColorSpace; return FOAM;
 }
