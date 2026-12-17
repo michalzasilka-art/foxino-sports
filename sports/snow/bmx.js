@@ -10,6 +10,7 @@
 // Grey boxes first (this file draws everything itself); the models from B2 replace the boxes as they arrive.
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
+import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
 import { LOW, QL } from '/sports/perf.js?v=4';   // (Low: the -m model files, half the crowd; the particles scale with QL.fx; the engine does the rest)
 import { makeFastAsk } from './fastask.js?v=1';   // (C1's shared question strip: the sentence at the top, three big word buttons at the bottom)
 
@@ -249,6 +250,55 @@ function cylQ(B, x, y0, z, r, h, n, col, r2 = r) {
   for (let k = 0; k < n; k++) { const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2, p = (a, rr, y) => [x + Math.cos(a) * rr, y, z + Math.sin(a) * rr];
     B.quad(p(a1, r, y0), p(a0, r, y0), p(a0, r2, y0 + h), p(a1, r2, y0 + h), col); if (r2 > 0.001) B.tri([x, y0 + h, z], p(a1, r2, y0 + h), p(a0, r2, y0 + h), col); }
 }
+// ---------- B2's world kit (bmx-world.glb, night/b2-bmx-models 80e6822): 34 pieces, each at the origin, metres, +Y up, front +Z. Loaded once;
+// placed pieces are merged per 120 m of course (culled past the draw distance like the rest); lamp glass glows; skyline strips stand far out.
+const KIT = { parts: null, segs: new Map(), lamps: [], far: [], cull: [] };   // (cull: [mesh, metres]: drawn only that close, x the graphics level's draw distance)
+function kitLoad(E) {
+  const { THREE } = E, L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+  return L.loadAsync('models/bmx/bmx-world.glb?v=1').then((gl) => {
+    const parts = {}, inv = new THREE.Matrix4(), M = new THREE.Matrix4();
+    const plain = (geo, m) => {   // (gltfpack's quantised attributes to plain floats, the node's dequantising transform baked in)
+      const pa = geo.attributes.position, na = geo.attributes.normal, ca = geo.attributes.color, n = pa.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3), Cc = new Float32Array(n * 3).fill(1);
+      for (let i = 0; i < n; i++) { const j = i * 3; P[j] = pa.getX(i); P[j + 1] = pa.getY(i); P[j + 2] = pa.getZ(i); if (na) { N[j] = na.getX(i); N[j + 1] = na.getY(i); N[j + 2] = na.getZ(i); } if (ca) { Cc[j] = ca.getX(i); Cc[j + 1] = ca.getY(i); Cc[j + 2] = ca.getZ(i); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(Cc, 3));
+      g.setIndex(geo.index ? Array.from(geo.index.array) : [...Array(n).keys()]); g.applyMatrix4(m); if (!na) g.computeVertexNormals(); return g; };
+    const mg = (a) => { if (!a.length) return null; const g = a.length === 1 ? a[0] : mergeGeometries(a); g.computeBoundingSphere(); return g; };
+    for (const root of gl.scene.children) { root.updateMatrixWorld(true); inv.copy(root.matrixWorld).invert(); const w = [], lamp = [], sub = {};
+      root.traverse((o) => { if (!o.isMesh) return; M.multiplyMatrices(inv, o.matrixWorld); const g = plain(o.geometry, M); let k = null; for (let q = o; q && q !== root; q = q.parent) if (/^crowd_[ab]$/.test(q.name)) k = q.name;
+        if (k) (sub[k] = sub[k] || []).push(g); else (o.material && o.material.name === 'Lamp' ? lamp : w).push(g); });
+      parts[root.name] = { world: mg(w), lamp: mg(lamp), sub: Object.fromEntries(Object.entries(sub).map(([k, v]) => [k, mg(v)])) }; }
+    KIT.parts = parts; return parts; });
+}
+// put a piece at world x,y,z turned by yaw (scale sx, sy, sz); q = course distance, for the 120 m merge (far: its own mesh, never distance-culled)
+function kitPut(THREE, q, name, x, y, z, yaw, sx = 1, sy = sx, sz = sx, far = false, kind = 'p') {
+  const p = KIT.parts && KIT.parts[name]; if (!p || !p.world) return false;
+  const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(sx, sy, sz));
+  if (far) KIT.far.push([p.world, m]); else { const k = Math.floor(q / (kind === 'b' ? 120 : 60)) + kind; if (!KIT.segs.has(k)) KIT.segs.set(k, []); KIT.segs.get(k).push([p.world, m]); }   // (props per 60 m, buildings per 120 m)
+  if (p.lamp) KIT.lamps.push([p.lamp, m]); return true;
+}
+// on the course: at distance q, lat metres to his right; the piece's front (+Z) faces the line, or with across its X runs across the line
+function kitAt(THREE, C, q, lat, name, { y = null, across = false, s = 1, sx = s, sy = s, turn = 0, far = false, kind = 'p' } = {}) {
+  const fr = C.frame(q, {}), sd = lat >= 0 ? 1 : -1;
+  return kitPut(THREE, q, name, fr.x + fr.rx * lat, y == null ? C.baseAt(q) : y, fr.z + fr.rz * lat, fr.yaw + (across ? 0 : sd * Math.PI / 2) + turn, sx, sy, s, far, kind);
+}
+function kitCull(E) {   // (the kit's own distance culling, every frame: a few dozen distance checks)
+  if (!KIT.cull.length) return; const cp = E.camera.position, v = KIT._v || (KIT._v = new E.THREE.Vector3()), kd = QL.dist || 1;
+  for (const [me, d] of KIT.cull) { const bs = me.geometry.boundingSphere; me.visible = v.copy(bs.center).applyMatrix4(me.matrixWorld).distanceTo(cp) - bs.radius < d * kd; }
+}
+function kitFlush(E, mat) {
+  const { THREE } = E, add = (list, m2, cull) => { const g = mergeGeometries(list.map(([g0, m]) => g0.clone().applyMatrix4(m))); if (!g) return; g.computeBoundingSphere(); const me = new THREE.Mesh(g, m2); me.receiveShadow = m2 === mat; me.userData.noCast = true; E.scene.add(me); if (cull) KIT.cull.push([me, cull]); };
+  for (const [k, list] of KIT.segs) add(list, mat, String(k).endsWith('b') ? 160 : 130);   // (buildings drawn to 160 m, props to 130 m: the plan's 14k city + 8k props on screen; no kit buildings at the mega ramp, where the finish shot looks back)
+  for (const it of KIT.far) add([it], mat, 300);   // (skyline strips: one mesh each, so the view culls them; none past the fog's 300 m)
+  if (KIT.lamps.length) add(KIT.lamps, new THREE.MeshBasicMaterial({ color: 0xffe6b0 }), false);
+  KIT.segs.clear(); KIT.lamps.length = 0; KIT.far.length = 0;
+}
+// a piece as its own object (the crowd stand: its crowd_a and crowd_b bob in turn)
+function kitObj(E, mat, name) {
+  const p = KIT.parts && KIT.parts[name]; if (!p) return null; const g = new E.THREE.Group(), sub = {};
+  const add = (geo) => { const m = new E.THREE.Mesh(geo, mat); m.userData.noCast = true; g.add(m); KIT.cull.push([m, 150]); return m; };
+  add(p.world); for (const [k, v] of Object.entries(p.sub)) if (v) sub[k] = add(v); g.userData.sub = sub; return g;
+}
+
 function buildLooks(E, C, mat) {
   const { THREE } = E, segs = new Map(), seg = (q) => { const k = Math.floor(q / 120); if (!segs.has(k)) segs.set(k, geoBuilder(THREE)); return segs.get(k); };
   const range = (id) => { const js = C.J.filter((jp) => jp.sec.id === id); return [js[0].s0 - 30, js[js.length - 1].s1 + 30]; };
@@ -257,8 +307,20 @@ function buildLooks(E, C, mat) {
   // the street plaza (and the mega ramp's run-up): lamp posts both sides, planters between
   for (const id of ['street', 'mega']) { const [a, b] = range(id);
     for (let q = a; q < b; q += 16) { if (nearJump(q, 4)) continue; C.frame(q, fr); const B = seg(q);
-      for (const sd of [-1, 1]) { const lat = sd * 8.8, y = C.ground(q, lat); boxQ(B, fr, lat, 0, y, 0.16, 0.16, 4.3, 0x3a3848); boxQ(B, fr, sd * 8.35, 0, y + 4.2, 0.9, 0.12, 0.1, 0x3a3848); heads.push({ fr: { ...fr }, lat: sd * 7.95, y: y + 4.05, s: 1 });
+      for (const sd of [-1, 1]) { if (KIT.parts) { if ((Math.round(q / 16) + (sd > 0 ? 1 : 0)) % 2 === 0) kitAt(THREE, C, q, sd * 9.05, 'lamp_post', { y: C.ground(q, sd * 8.8) }); continue; }
+        const lat = sd * 8.8, y = C.ground(q, lat); boxQ(B, fr, lat, 0, y, 0.16, 0.16, 4.3, 0x3a3848); boxQ(B, fr, sd * 8.35, 0, y + 4.2, 0.9, 0.12, 0.1, 0x3a3848); heads.push({ fr: { ...fr }, lat: sd * 7.95, y: y + 4.05, s: 1 });
         if (id === 'street' && !nearJump(q + 8, 4)) { const C2 = {}; C.frame(q + 8, C2); const y2 = C.ground(q + 8, sd * 8.4); boxQ(B, C2, sd * 8.4, 0, y2, 1.1, 1.1, 0.55, 0xb9b3c4); boxQ(B, C2, sd * 8.4, 0, y2 + 0.55, 0.8, 0.8, 0.45, 0x4f9a52); } } } }
+  if (KIT.parts) { const [a, b] = range('street');
+    for (let q = a + 12, k = 0; q < b; q += 23, k++) { if (nearJump(q, 6)) continue; const sd = k % 2 ? 1 : -1, pick = k % 5;
+      if (pick === 0) kitAt(THREE, C, q, sd * 12.4, k % 10 === 0 ? 'food_truck_a' : 'food_truck_b');
+      else if (pick === 1) kitAt(THREE, C, q, sd * 8.75, 'bench', { y: C.ground(q, sd * 8.75) });
+      else if (pick === 2) kitAt(THREE, C, q, sd * 8.0, 'planter_tree', { y: C.ground(q, sd * 8.0) });
+      else if (pick === 3) { for (let c = 0; c < 3; c++) kitAt(THREE, C, q + c * 1.4, sd * (8.2 + 0.25 * c), 'traffic_cone', { y: C.ground(q + c * 1.4, sd * 8.2) }); }
+      else kitAt(THREE, C, q, sd * 8.6, 'street_rail', { y: C.ground(q, sd * 8.6) }); } }
+  // the dirt line (kit only): bunting across the line between the jumps, hay bales by the landings
+  if (KIT.parts) { const [a, b] = range('dirt');
+    for (let q = a + 26; q < b; q += 38) if (!nearJump(q, 7)) kitAt(THREE, C, q, 0, 'bunting', { across: true, sx: 1.95, y: C.baseAt(q) });
+    for (const jp of C.J.filter((x) => x.sec.id === 'dirt')) for (const sd of [-1, 1]) kitAt(THREE, C, jp.s1 + 2, sd * 8.6, 'hay_bale', { y: C.ground(jp.s1 + 2, sd * 8.6), turn: 0.3 * sd }); }
   // the bowl: concrete quarter-pipes both sides (2.4 m transition, blue tile under the coping, a deck), the whole section long
   { const [a, b] = range('bowl'), R = 2.4, N = 4;
     for (let q = a; q < b; q += 2) { C.frame(q, fr); const f2 = {}; C.frame(q + 2, f2); const B = seg(q), y0 = C.baseAt(q), y1 = C.baseAt(q + 2);
@@ -275,16 +337,18 @@ function buildLooks(E, C, mat) {
   { const [a, b] = range('roofs');
     for (let q = a; q < b; q += 4) { if (nearJump(q, 1)) continue; C.frame(q + 2, fr); const B = seg(q); for (const sd of [-1, 1]) boxQ(B, fr, sd * 8.85, 0, C.baseAt(q), 0.3, 4.02, 0.55, 0xa8889a); }
     for (let q = a + 8, k = 0; q < b; q += 21, k++) { if (nearJump(q, 3)) continue; C.frame(q, fr); const B = seg(q), sd = k % 2 ? 1 : -1, y = C.baseAt(q);
+      if (KIT.parts) { if (k % 5 === 2) kitAt(THREE, C, q, sd * 8.05, 'water_tower', { y, s: 0.6 }); else { kitAt(THREE, C, q, sd * 8.0, 'roof_ac', { y }); kitAt(THREE, C, q + 3.5, sd * 8.25, k % 2 ? 'roof_vent' : 'roof_dish', { y: C.baseAt(q + 3.5) }); } continue; }
       if (k % 5 === 2) { const lat = sd * 8.2, cx = fr.x + fr.rx * lat, cz = fr.z + fr.rz * lat; for (const [u, v] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) boxQ(B, fr, lat + u, v, y, 0.12, 0.12, 2.2, 0x5a4a50);
         cylQ(B, cx, y + 2.2, cz, 0.78, 1.5, 8, 0x9a6a4a); cylQ(B, cx, y + 3.7, cz, 0.82, 0.6, 8, 0x6a4a42, 0); }
       else { boxQ(B, fr, sd * 8.0, 0, y, 1.3, 1.1, 0.95, 0xc8c4cc); boxQ(B, fr, sd * 8.0, 0.2, y + 0.95, 0.7, 0.5, 0.18, 0x8a8690); boxQ(B, fr, sd * 8.2, 3.5, y, 0.4, 0.4, 0.7, 0xb0aab6); } } }
   // the mega ramp: flags, four light towers, two stands with the crowd, the finish arch
   { const [a, b] = range('mega'), cols = [0xff4a6a, 0xffd84a, 0x4ac8ff, 0x7ae05a];
     for (let q = a, k = 0; q < b; q += 20, k++) { if (nearJump(q, 2)) continue; C.frame(q, fr); const B = seg(q);
-      for (const sd of [-1, 1]) { const lat = sd * 8.95, y = C.ground(q, lat), P = (l, fw, yy) => [fr.x + fr.rx * l + fr.fx * fw, yy, fr.z + fr.rz * l + fr.fz * fw], c = cols[(k + (sd > 0 ? 1 : 0)) % 4];
+      for (const sd of [-1, 1]) { if (KIT.parts && kitAt(THREE, C, q, sd * 9.1, 'flag_pole', { y: C.ground(q, sd * 8.95) })) continue;
+        const lat = sd * 8.95, y = C.ground(q, lat), P = (l, fw, yy) => [fr.x + fr.rx * l + fr.fx * fw, yy, fr.z + fr.rz * l + fr.fz * fw], c = cols[(k + (sd > 0 ? 1 : 0)) % 4];
         boxQ(B, fr, lat, 0, y, 0.1, 0.1, 5.2, 0xe8e8f0); const t0 = P(lat, 0, y + 5.1), t1 = P(lat, 0, y + 3.9), t2 = P(lat, 1.6, y + 4.5); B.tri(t0, t1, t2, c); B.tri(t0, t2, t1, c); } }
     const last = C.J[C.J.length - 1], s0 = last.s1 + 4, s1 = C.L - 2;   // (the stands line the finish straight, where the finish shot looks at them: ~330 people, ~6.6k triangles)
-    for (const [q, sd] of [[s0 + 10, -1], [s0 + 10, 1], [s1 - 5, -1], [s1 - 5, 1]]) { C.frame(q, fr); const B = seg(q), y = C.baseAt(q), lat = sd * 22; boxQ(B, fr, lat, 0, y, 0.6, 0.6, 15, 0x5a5868); boxQ(B, fr, lat - sd * 0.5, 0, y + 15, 2.6, 0.5, 1.1, 0x3a3848); heads.push({ fr: { ...fr }, lat: lat - sd * 0.5, y: y + 15.25, s: 4.2, f: 0.28 }); }
+    for (const [q, sd] of [[s0 + 10, -1], [s0 + 10, 1], [s1 - 5, -1], [s1 - 5, 1]]) { C.frame(q, fr); const B = seg(q), y = C.baseAt(q), lat = sd * 22; if (KIT.parts && kitAt(THREE, C, q, lat, 'light_tower', { y })) continue; boxQ(B, fr, lat, 0, y, 0.6, 0.6, 15, 0x5a5868); boxQ(B, fr, lat - sd * 0.5, 0, y + 15, 2.6, 0.5, 1.1, 0x3a3848); heads.push({ fr: { ...fr }, lat: lat - sd * 0.5, y: y + 15.25, s: 4.2, f: 0.28 }); }
     // the stands: three tiers each side, the crowd on them (instanced: one body + one head per person)
     const spots = [];
     for (let q = s0; q < s1; q += 2) { C.frame(q, fr); const f2 = {}; C.frame(q + 2, f2); const B = seg(q), y = C.baseAt(q), P = (F, l, yy) => [F.x + F.rx * l, yy, F.z + F.rz * l];
@@ -294,10 +358,16 @@ function buildLooks(E, C, mat) {
         for (let m = 0; m < 2; m++) { const qq = q + 0.5 + m, ff = {}; C.frame(qq, ff); if (hh(qq * 3.3 + t + sd) < (LOW ? 0.55 : 0.12)) continue; const ll = sd * (12.5 + t * 1.7 + 0.85 + (hh(qq + t) - 0.5) * 0.4); spots.push({ x: ff.x + ff.rx * ll, y: y + h, z: ff.z + ff.rz * ll, yaw: ff.yaw + (sd > 0 ? -Math.PI / 2 : Math.PI / 2), k: spots.length }); } } }
     S.crowd = makeCrowd(THREE, E.scene, spots, s0);
     // the finish arch at the line (checkered beam, no words)
-    { const q = C.L - 30; C.frame(q, fr); const B = seg(q), y = C.baseAt(q); for (const sd of [-1, 1]) boxQ(B, fr, sd * 9.6, 0, y, 1, 1, 6.2, 0xf2f0f6); for (let k = 0; k < 10; k++) boxQ(B, fr, -9.6 + 1.92 * k + 0.96, 0, y + 6.2, 1.92, 1, 1.2, k % 2 ? 0x2a2838 : 0xf2f0f6); } }
+    if (KIT.parts && kitAt(THREE, C, C.L - 30, 0, 'arch_inflatable', { across: true, s: 1.55 })) { /* (the inflatable arch: 21 m span, over the whole line) */ }
+    else { const q = C.L - 30; C.frame(q, fr); const B = seg(q), y = C.baseAt(q); for (const sd of [-1, 1]) boxQ(B, fr, sd * 9.6, 0, y, 1, 1, 6.2, 0xf2f0f6); for (let k = 0; k < 10; k++) boxQ(B, fr, -9.6 + 1.92 * k + 0.96, 0, y + 6.2, 1.92, 1, 1.2, k % 2 ? 0x2a2838 : 0xf2f0f6); } }
+  S.kitStands = [];
+  if (KIT.parts) { kitAt(THREE, C, 52, 0, 'arch_inflatable', { across: true, s: 1.55 });   // (52 m out: the whole arch frames the line in the menu shot)
+    for (const sd of [-1, 1]) { const g = kitObj(E, mat, 'crowd_stand'); if (!g) break; const f0 = C.frame(40, {}); g.position.set(f0.x + f0.rx * sd * 14.2, C.baseAt(40), f0.z + f0.rz * sd * 14.2); g.rotation.y = f0.yaw + sd * Math.PI / 2; E.scene.add(g); S.kitStands.push(g); }
+    for (let q = 0, k = 0; q < C.L; q += 240, k++) for (const sd of [-1, 1]) kitAt(THREE, C, q + (sd > 0 ? 120 : 0), sd * (175 + 45 * hh(k * 2 + sd)), (k + (sd > 0 ? 1 : 0)) % 2 ? 'skyline_a' : 'skyline_b', { y: C.baseAt(q) - 3, far: true, turn: (hh(k + 5 * sd) - 0.5) * 0.3 });
+    kitFlush(E, mat); }
   for (const B of segs.values()) { const me = new THREE.Mesh(B.build(), mat); me.receiveShadow = true; me.userData.noCast = true; E.scene.add(me); E.far(me); }
   // the glowing lamps
-  { const g = new THREE.BoxGeometry(0.5, 0.22, 0.5), m = new THREE.MeshBasicMaterial({ color: 0xffe2a6 }), im = new THREE.InstancedMesh(g, m, heads.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3();
+  if (heads.length) { const g = new THREE.BoxGeometry(0.5, 0.22, 0.5), m = new THREE.MeshBasicMaterial({ color: 0xffe2a6 }), im = new THREE.InstancedMesh(g, m, heads.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3();
     heads.forEach((h, i) => { const F = h.fr; V.set(F.x + F.rx * h.lat, h.y, F.z + F.rz * h.lat); Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), F.yaw); SC.set(h.s, h.f ? 2.6 : 1, h.s); M.compose(V, Q, SC); im.setMatrixAt(i, M); });
     im.userData.noCast = true; im.computeBoundingSphere(); E.scene.add(im); }
   S.fw = makeFireworks(THREE, E.scene);
@@ -309,7 +379,9 @@ function makeCrowd(THREE, scene, spots, sFrom) {
   const head = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.19, 0), new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true }), N);
   const col = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
   spots.forEach((p, i) => { p.ph = hh(i * 1.31) * 6.28; p.w = 7 + hh(i * 2.7) * 4; body.setColorAt(i, col.setHex(shirts[i % shirts.length])); head.setColorAt(i, col.setHex(furs[Math.floor(hh(i * 4.1) * furs.length)])); });
-  for (const m of [body, head]) { m.userData.noCast = true; m.castShadow = false; m.frustumCulled = false; scene.add(m); }
+  { const M0 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), V0 = new THREE.Vector3(), O = new THREE.Vector3(1, 1, 1), U = new THREE.Vector3(0, 1, 0);   // (resting matrices, so the view can cull them: bounding spheres with room for the jumps)
+    spots.forEach((p, i) => { Q0.setFromAxisAngle(U, p.yaw); V0.set(p.x, p.y + 0.35, p.z); M0.compose(V0, Q0, O); body.setMatrixAt(i, M0); V0.y += 0.52; M0.compose(V0, Q0, O); head.setMatrixAt(i, M0); }); }
+  for (const m of [body, head]) { m.userData.noCast = true; m.castShadow = false; m.computeBoundingSphere(); if (m.boundingSphere) m.boundingSphere.radius += 1; scene.add(m); }
   const C = { body, head, ch: 0, cheer(k) { C.ch = Math.max(C.ch, k); },
     update(t, dt, s) { const on = s > sFrom - 260; body.visible = head.visible = on; if (!on) return; C.ch = Math.max(0, C.ch - dt * 0.45);
       for (let i = 0; i < N; i++) { const p = spots[i], amp = 0.03 + 0.42 * Math.min(1, C.ch) * (0.6 + 0.4 * hh(i)), b = Math.abs(Math.sin(t * (C.ch > 0.05 ? p.w : 2) + p.ph)) * amp;
@@ -348,11 +420,13 @@ export default {
   light: { sunDir: [-0.5, 0.55, 0.65], fog: [70, 300], env: 0.5, flakes: 0 },
   bestShown: (s) => `${s} points`, bestKey: 'bmx2',   // (bmx2: the kinder scoring of 17 Dec; old bests were on the steeper scale)
   async build(E, prog) {
+    const kitP = kitLoad(E).catch((e) => { console.warn('bmx world kit', e); return null; });   // (if it fails: the grey boxes stay)
     const { THREE } = E; const C = S.C = makeCourse(); document.body.classList.add('bmx');
     { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
     { const k = document.querySelector('#start .kicker'); if (k) k.textContent = 'FOXINO SPORTS'; }
     prog(10, 'Building the line…');
     // ---- the ground: a ribbon 18 m wide, cut in 60 m chunks (hidden past the draw distance); fine rows on the ramps, coarse ones between
+    await kitP;
     const HW = 9, COLS = 18, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.25 });
     const rows = []; { let q = -60; while (q < C.L + 120) { rows.push(q); const near = C.J.some((jp) => [jp, jp.big].some((p) => p && ((q > p.k0 - 1 && q < p.sL + 0.75) || (q > p.sK - 0.75 && q < p.e1 + 1)))); q += near ? 0.25 : 2; } }
     const secAt = (q) => { let k = 0; for (const jp of C.J) if (q >= jp.s0 - 40) k = jp.k; return SECTIONS[k]; };
@@ -385,6 +459,8 @@ export default {
           const h0 = hh(q * 0.31 + sd * 7), far = (sec.id === 'mega' ? 24 : 14) + 10 * hh(q * 0.17 + sd), w = 5 + 4 * hh(q * 0.7 + sd), h = sec.id === 'dirt' ? 0 : 6 + 22 * h0 + (sec.id === 'roofs' ? 8 : 0), d = 6 + 3 * h0, lat = sd * (far + w / 2);
           const base = C.baseAt(q) - (sec.id === 'roofs' ? 6 : 0), cx = fr.x + fr.rx * lat, cz = fr.z + fr.rz * lat, a = fr.yaw;
           const pt = (u, v, y) => [cx + Math.cos(a) * u + Math.sin(a) * v, y, cz - Math.sin(a) * u + Math.cos(a) * v];
+          if (h > 0 && KIT.parts && sec.id !== 'roofs' && sec.id !== 'mega' && (Math.round(q / 9) + (sd > 0 ? 1 : 0)) % 2 === 0 && hh(q * 0.53 + sd * 2.1) < 0.8 && kitAt(THREE, C, q, sd * (far + 4), h0 > 0.66 ? 'building_b' : h0 > 0.3 ? 'building_a' : 'building_c', { y: base, kind: 'b' })) continue;
+          if (h === 0 && KIT.parts && kitAt(THREE, C, q, sd * (11 + 6 * h0), h0 < 0.5 ? 'tree_pine' : h0 < 0.8 ? 'tree_round' : 'bush', { y: C.baseAt(q) + 0.8, turn: h0 * 6.28, s: 0.9 + 0.4 * hh(q + sd) })) continue;
           if (h > 0) { const cc = new THREE.Color(sec.side).lerp(new THREE.Color(0xf4e6d8), 0.35 + 0.4 * hh(q + sd * 3)).getHex(), top = base + h, hw = w / 2, hd = d / 2;
             B.quad(pt(-hw, -hd, base), pt(hw, -hd, base), pt(hw, -hd, top), pt(-hw, -hd, top), cc); B.quad(pt(hw, hd, base), pt(-hw, hd, base), pt(-hw, hd, top), pt(hw, hd, top), cc);
             B.quad(pt(-hw, hd, base), pt(-hw, -hd, base), pt(-hw, -hd, top), pt(-hw, hd, top), cc); B.quad(pt(hw, -hd, base), pt(hw, hd, base), pt(hw, hd, top), pt(hw, -hd, top), cc);
@@ -447,7 +523,7 @@ export default {
   async run(E) {
     this.reset(E); S.phase = 'start';
     const sx = E.sfx; for (const n of ['3', '2', '1']) { E.banner(n, '', 700); sx.click && sx.click(); await E.wait(0.8); }
-    E.banner('GO!', 'BMX', 900); sx.whistle && sx.whistle(false); S.phase = 'ride';
+    E.banner('GO!', 'BMX', 900); S.standCh = 1.4; sx.whistle && sx.whistle(false); S.phase = 'ride';
     const C = S.C;
     for (let n = 0; n < C.J.length; n++) {
       const jp = C.J[n]; S.j = n;
@@ -512,11 +588,12 @@ export default {
     E.shake(0.22 + 0.12 * S.T); E.sfx.thud && E.sfx.thud(); E.sfx.step && E.sfx.step();
     const bigT = S.lastTrick && TRICKS.findIndex((x) => x.id === S.lastTrick) >= 3, mega = SECTIONS[S.C.J[S.j].k].id === 'mega';
     if (S.crowd && (bigT || S.bigLine || (mega && S.lastTrick))) S.crowd.cheer(bigT ? 1 : 0.6);
+    if (S.s < 140 || bigT) S.standCh = Math.max(S.standCh || 0, bigT ? 1 : 0.7);   // (the start stands cheer the first landings, and any big trick)
     if (S.fw && mega && S.lastTrick) { const p2 = S.bike.root.position; S.fw.burst(p2.x + fr.fx * 25 - fr.rx * 14, p2.y + 18, p2.z + fr.fz * 25 - fr.rz * 14); S.fw.burst(p2.x + fr.fx * 30 + fr.rx * 14, p2.y + 21, p2.z + fr.fz * 30 + fr.rz * 14); }
     if (S.lastTrick) { if (bigT && E.sfx.cheer) E.sfx.cheer(); S.lastTrick = null; }
   },
   update(E, dt, rdt) {
-    if (!S.bike || !S.C) return; const { THREE } = E, C = S.C, t = E.T;
+    if (!S.bike || !S.C) return; const { THREE } = E, C = S.C, t = E.T; kitCull(E);   // (first: the menu returns early below)
     const jp = C.J[Math.min(S.j, C.J.length - 1)];
     if (S.phase === 'menu' || S.phase === 'start') {
       S.s = 0; S.x = 0; S.y = C.ground(0, 0); S.vs = 0; this.place(E, rdt, t);
@@ -551,7 +628,7 @@ export default {
     // the coins
     for (const rw of S.coinRows) for (let k = 0; k < 5; k++) { const c = rw.list[k]; if (c.got || S.s < c.s - 0.4 || S.s > c.s + 0.6) continue; if (Math.abs(S.x - c.x) < 0.9 && Math.abs(S.y + 0.8 - c.p.y) < 1.2) { c.got = true; S.coins++; S.pts += 10; this.coinShow(rw, k); E.sfx.star && E.sfx.star(0); } }
     { const acc = -70 * S.squash - 10 * S.sqV; S.sqV += acc * rdt; S.squash = cl(S.squash + S.sqV * rdt, -0.3, 1); }   // (a damped spring: down, a little up, settled in ~0.6 s)
-    S.dust.update(rdt); if (S.fw) S.fw.update(rdt); if (S.crowd) S.crowd.update(t, rdt, S.s); S.landT += dt; S.land = Math.max(0, S.land - rdt * 0.9); S.wob = Math.max(0, S.wob - rdt * 1.1);
+    S.dust.update(rdt); if (S.fw) S.fw.update(rdt); if (S.crowd) S.crowd.update(t, rdt, S.s); if (S.kitStands && S.kitStands.length) { S.standCh = Math.max(0, (S.standCh || 0) - rdt * 0.5); const k2 = Math.min(1, S.standCh) * 0.26 + 0.015; for (const g of S.kitStands) { const sb = g.userData.sub; if (sb.crowd_a) sb.crowd_a.position.y = Math.abs(Math.sin(t * 8.5)) * k2; if (sb.crowd_b) sb.crowd_b.position.y = Math.abs(Math.cos(t * 8.5)) * k2; } } S.landT += dt; S.land = Math.max(0, S.land - rdt * 0.9); S.wob = Math.max(0, S.wob - rdt * 1.1);
     this.place(E, rdt, t);
     this.rivals(E, dt, t);
     if (E.MP && E.MP.on) { E.mpSend({ s: +S.s.toFixed(2), x: +S.x.toFixed(2), vs: +S.vs.toFixed(2), air: S.air ? 1 : 0, s0: S.s0, y0: S.y0, vy: S.vy, tr: S.trick ? [S.trick.id, +S.trick.t0.toFixed(3), +S.trick.d.toFixed(3)] : null, pts: S.pts, done: S.phase === 'done' ? 1 : 0 }); this.friendDraw(E, dt, t); }
