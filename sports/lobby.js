@@ -302,6 +302,7 @@ function friendGone(msg) {
   if (!$('game').hidden && RUN && RUN.list[RUN.i] === 'penalty') { /* (the sport goes on alone) */ }
   if (!PT.host) { closePeer(); $('partyCode').hidden = true; }
   if (!$('party').hidden) partyCard();
+  if (RUN && RUN.i >= 0 && !$('result').hidden) showResult(RUN.i);   /* (2026-12-17 C3: a result card still waiting on the friend falls back to the solo card with NEXT) */
   renderMode();
 }
 function onParty(m) {
@@ -442,7 +443,8 @@ function showResult(i) {
     void sum; btns = `<div class="btns"><button class="big" type="button" id="rDone">BACK TO THE STADIUM</button></div>`;   /* (the leaderboard above shows every game now) */
   } else if (inParty() && PT.host && id !== 'tennis' && !RUN.their[i] && !RUN.waitOver) { btns = `<p class="line">NEXT comes when ${esc(fname)} has finished…</p>`; clearTimeout(RUN.waitT); RUN.waitT = setTimeout(() => { if (RUN && RUN.i === i && !RUN.their[i]) { RUN.waitOver = true; showResult(i); } }, 45000); }   /* (2026-11-25: never pull the friend out of a sport they are still playing) */
   else if (!inParty() || PT.host) btns = `<div class="btns"><button class="big" type="button" id="rNext">NEXT: ${ACTS.find((a) => a.id === RUN.list[i + 1]).name.toUpperCase()} ›</button></div>`;
-  else btns = `<p class="line">Waiting for ${esc(fname)}…</p>`;
+  else if (RUN.waitOver) btns = `<div class="btns"><button class="big" type="button" id="rNext">NEXT: ${ACTS.find((a) => a.id === RUN.list[i + 1]).name.toUpperCase()} ›</button></div>`;
+  else { btns = `<p class="line">Waiting for ${esc(fname)}…</p>`; clearTimeout(RUN.waitT); RUN.waitT = setTimeout(() => { if (RUN && RUN.i === i) { RUN.waitOver = true; showResult(i); } }, 45000); }   /* (2026-12-17 C3: the guest: if the host never finishes or never taps NEXT, after 45 s it may go on alone) */
   // (2026-11-30, Michal: "3 standing podium after each game played, nothing saved") this game's medal points, then the standings screen:
   // the podium in front of the maps of the sports played (top half), the leaderboard with this game's result over it (bottom half)
   const pts = scoreGame(`${RUN.round}:${i}`, id, r, RUN.their[i], inParty(), isSnow(id));
