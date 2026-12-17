@@ -695,7 +695,7 @@ export default {
     addEventListener('keydown', (e) => { if (S.phase !== 'climb') return; if (e.key === 'ArrowUp' || e.key === 'w') S.taps = Math.min(3, S.taps + 1); if (e.key === ' ') S.held = true; });
     addEventListener('keyup', (e) => { if (e.key === ' ') S.held = false; });
     S.FA = makeFastAsk(E, { total: 20, burst: 'snow' });
-    window.CLIMB = { S, ROW, TOPR, stopRow, wp };
+    window.CLIMB = { S, ROW, TOPR, stopRow, wp, KIT };
     prog(90, 'Roping up…'); this.reset(E);
   },
   reset(E) {
