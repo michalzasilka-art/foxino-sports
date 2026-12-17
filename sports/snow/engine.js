@@ -605,7 +605,7 @@ E.banner = (txt, small = '', ms = 1400) => { const wait = (E._popUntil || 0) - p
   b.classList.toggle('cm-bad', /WIPEOUT|OOPS|TOO SLOW|WEAK|LEFT/i.test(`${txt} ${small}`)); b.classList.toggle('cm-lift', $('fxText').children.length > 0);   /* (2026-11-26 night: the comic style; never on top of a word floating over Foxino) */ b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); b.hidden = false; clearTimeout(b._t); b._t = setTimeout(() => { b.hidden = true; }, ms); };
 E.hud = (big, small = '') => { $('hudBig').textContent = big; $('hudSmall').textContent = small; };
 E.progress = (u) => { $('progMe').style.left = `${clamp(u, 0, 1) * 100}%`; };
-E.fmtTime = (s) => { const m = Math.floor(s / 60), r = s - m * 60; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : r.toFixed(1); };
+E.fmtTime = (s0) => { const s = Math.round(s0 * 10) / 10, m = Math.floor(s / 60), r = s - m * 60; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : r.toFixed(1); };
 
 // ---------- (2026-11-25) the match channel: a start together (E.sync), our live state 10 times a second (E.mpSend), theirs (E.mpFriend) ----------
 E.MP = MP; E.mpFriend = null; E.mpMsgs = [];
