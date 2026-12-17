@@ -283,7 +283,7 @@ function buildLooks(E, C, mat) {
     for (let q = a, k = 0; q < b; q += 20, k++) { if (nearJump(q, 2)) continue; C.frame(q, fr); const B = seg(q);
       for (const sd of [-1, 1]) { const lat = sd * 8.95, y = C.ground(q, lat), P = (l, fw, yy) => [fr.x + fr.rx * l + fr.fx * fw, yy, fr.z + fr.rz * l + fr.fz * fw], c = cols[(k + (sd > 0 ? 1 : 0)) % 4];
         boxQ(B, fr, lat, 0, y, 0.1, 0.1, 5.2, 0xe8e8f0); const t0 = P(lat, 0, y + 5.1), t1 = P(lat, 0, y + 3.9), t2 = P(lat, 1.6, y + 4.5); B.tri(t0, t1, t2, c); B.tri(t0, t2, t1, c); } }
-    const last = C.J[C.J.length - 1], s0 = last.sL - 26, s1 = last.s1 + 12;   // (the stands line the last, biggest jump: ~220 people, ~4.5k triangles)
+    const last = C.J[C.J.length - 1], s0 = last.s1 + 4, s1 = C.L - 2;   // (the stands line the finish straight, where the finish shot looks at them: ~330 people, ~6.6k triangles)
     for (const [q, sd] of [[s0 + 10, -1], [s0 + 10, 1], [s1 - 5, -1], [s1 - 5, 1]]) { C.frame(q, fr); const B = seg(q), y = C.baseAt(q), lat = sd * 22; boxQ(B, fr, lat, 0, y, 0.6, 0.6, 15, 0x5a5868); boxQ(B, fr, lat - sd * 0.5, 0, y + 15, 2.6, 0.5, 1.1, 0x3a3848); heads.push({ fr: { ...fr }, lat: lat - sd * 0.5, y: y + 15.25, s: 4.2, f: 0.28 }); }
     // the stands: three tiers each side, the crowd on them (instanced: one body + one head per person)
     const spots = [];
@@ -291,7 +291,7 @@ function buildLooks(E, C, mat) {
       for (const sd of [-1, 1]) for (let t = 0; t < 3; t++) { const l0 = sd * (12.5 + t * 1.7), l1 = sd * (12.5 + (t + 1) * 1.7), h = 0.7 + t * 0.75, c = t % 2 ? 0x7a6a9a : 0x8f7fb0;
         const [la, lb] = sd > 0 ? [l0, l1] : [l1, l0]; B.quad(P(fr, la, y + h), P(fr, lb, y + h), P(f2, lb, y + h), P(f2, la, y + h), c);
         const ln = sd * (12.5 + t * 1.7); if (sd > 0) B.quad(P(f2, ln, y + h - 0.75), P(fr, ln, y + h - 0.75), P(fr, ln, y + h), P(f2, ln, y + h), 0x5c4f74); else B.quad(P(fr, ln, y + h - 0.75), P(f2, ln, y + h - 0.75), P(f2, ln, y + h), P(fr, ln, y + h), 0x5c4f74);
-        for (let m = 0; m < 1; m++) { const qq = q + 1, ff = {}; C.frame(qq, ff); if (hh(qq * 3.3 + t + sd) < (LOW ? 0.55 : 0.12)) continue; const ll = sd * (12.5 + t * 1.7 + 0.85 + (hh(qq + t) - 0.5) * 0.4); spots.push({ x: ff.x + ff.rx * ll, y: y + h, z: ff.z + ff.rz * ll, yaw: ff.yaw + (sd > 0 ? -Math.PI / 2 : Math.PI / 2), k: spots.length }); } } }
+        for (let m = 0; m < 2; m++) { const qq = q + 0.5 + m, ff = {}; C.frame(qq, ff); if (hh(qq * 3.3 + t + sd) < (LOW ? 0.55 : 0.12)) continue; const ll = sd * (12.5 + t * 1.7 + 0.85 + (hh(qq + t) - 0.5) * 0.4); spots.push({ x: ff.x + ff.rx * ll, y: y + h, z: ff.z + ff.rz * ll, yaw: ff.yaw + (sd > 0 ? -Math.PI / 2 : Math.PI / 2), k: spots.length }); } } }
     S.crowd = makeCrowd(THREE, E.scene, spots, s0);
     // the finish arch at the line (checkered beam, no words)
     { const q = C.L - 30; C.frame(q, fr); const B = seg(q), y = C.baseAt(q); for (const sd of [-1, 1]) boxQ(B, fr, sd * 9.6, 0, y, 1, 1, 6.2, 0xf2f0f6); for (let k = 0; k < 10; k++) boxQ(B, fr, -9.6 + 1.92 * k + 0.96, 0, y + 6.2, 1.92, 1, 1.2, k % 2 ? 0x2a2838 : 0xf2f0f6); } }
@@ -433,7 +433,7 @@ export default {
     this.reset(E);
   },
   reset(E) {
-    Object.assign(S, { s: 0, x: 0, vx: 0, vs: 0, vy: 0, y: 0, air: false, ta: 0, T: 0, pts: 0, level: 0, phase: 'menu', j: 0, coins: 0, trick: null, pend: null, land: 0, wob: 0, squash: 0, sqV: 0, lastTrick: null, camJ: 0, tricks: 0, best: '', jumpCam: null, landT: 9, want: 0 });
+    Object.assign(S, { s: 0, x: 0, vx: 0, vs: 0, vy: 0, y: 0, air: false, ta: 0, T: 0, pts: 0, level: 0, phase: 'menu', finT: 0, fcs: 1, j: 0, coins: 0, trick: null, pend: null, land: 0, wob: 0, squash: 0, sqV: 0, lastTrick: null, camJ: 0, tricks: 0, best: '', jumpCam: null, landT: 9, want: 0 });
     S.input.tx = null; if (S.FA) S.FA.reset();
     for (const r of S.coinRows || []) { r.list.forEach((c, k) => { c.got = false; }); this.coinShow(r); }
     (S.rivals || []).forEach((R, i) => Object.assign(R, { s: -4 - 3 * i, x: R.lane, y: 0, air: false, trick: null, pts: 0, vs: 0, landT: 9, want: 0 }));
@@ -464,8 +464,8 @@ export default {
       await E.until(() => !S.air && S.s > jp.sK);
     }
     await E.until(() => S.s >= C.L - 30);
-    S.FA.cancel(); S.phase = 'done'; E.banner('FINISH!', `${S.pts} points`, 1800); if (S.crowd) S.crowd.cheer(1.4);
-    if (S.fw) { const fr = C.frame(C.L - 30); for (let k = 0; k < 7; k++) setTimeout(() => S.fw.burst(fr.x + fr.fx * (18 + 6 * hh(k)) + fr.rx * (k % 2 ? 1 : -1) * (6 + 8 * hh(k + 3)), C.baseAt(C.L) + 16 + 8 * hh(k + 7), fr.z + fr.fz * (18 + 6 * hh(k)) + fr.rz * (k % 2 ? 1 : -1) * (6 + 8 * hh(k + 3))), k * 420); } E.cine(true); E.sfx.whistle && E.sfx.whistle(true); E.sfx.cheer && E.sfx.cheer();
+    S.FA.cancel(); S.phase = 'done'; S.finT = 0; S.fcs = S.x > 0.5 ? -1 : 1; E.banner('FINISH!', `${S.pts} points`, 1800); if (S.crowd) S.crowd.cheer(1.4);
+    if (S.fw) { const fr = C.frame(C.L - 30), sd = -S.fcs; for (let k = 0; k < 7; k++) { const fw = -28 + 14 * hh(k), lat = sd * (2 + 10 * hh(k + 3)); setTimeout(() => S.fw.burst(fr.x + fr.fx * fw + fr.rx * lat, C.baseAt(C.L - 30) + 11 + 5 * hh(k + 7), fr.z + fr.fz * fw + fr.rz * lat), 150 + k * 400); } }   // (well behind him, over the stands: in the finish shot's upper third, above the FINISH banner)
     await E.wait(3.2); E.cine(false);
     await E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${S.tricks} tricks · best ${S.best || '–'} · ${S.coins} coins` });
     const k = document.getElementById('endKick'); if (k) k.textContent = 'BMX';
@@ -624,10 +624,14 @@ export default {
     const chaseLook = new THREE.Vector3(fr.x + fr.fx * 6 + fr.rx * S.x, S.y + (portrait ? 1.25 : 0.8), fr.z + fr.fz * 6 + fr.rz * S.x);
     // the side shot: beside the jump's middle, low, on the side away from him
     const ja = C.airOf(jp, S.x), mid = jp.sL + jp.v * ja.T * 0.42, fm = C.frame(mid), sd = S.x > 1.5 ? 1 : -1, off = 5.2 + ja.T * 1.5, sx = sd * Math.max(cl(Math.abs(S.x + sd * off), 0, 11.5), Math.abs(S.x) + 5.5),   /* (on his outer side: the big line is out there, and the rivals ride inside) */ side = new THREE.Vector3(fm.x + fm.rx * sx, C.baseAt(mid) + Math.max(ja.hk, ja.hl) + 1.4 + ja.T * 0.5, fm.z + fm.rz * sx);
+    if (S.air && S.j === C.J.indexOf(jp)) side.y = Math.max(side.y, P.y - 1.2);   // (a big jump goes up to ~20 m: the camera rises with him, so the city shows below the horizon, not only sky)
     // (the swing is an arc round him: out to the side first, then along; never straight over his head)
     const dl = (v) => (v.x - fr.x) * fr.rx + (v.z - fr.z) * fr.rz, df = (v) => (v.x - fr.x) * fr.fx + (v.z - fr.z) * fr.fz, Jl = 1 - Math.pow(1 - J, 2.5), Jf = Math.pow(J, 1.5);
     const lat = dl(back) + (dl(side) - dl(back)) * Jl, fw = df(back) + (df(side) - df(back)) * Jf;
     const pos = new THREE.Vector3(fr.x + fr.rx * lat + fr.fx * fw, back.y + (side.y - back.y) * J + 1.8 * Math.sin(Math.PI * J), fr.z + fr.rz * lat + fr.fz * fw), look = chaseLook.clone().lerp(P.clone().setY(P.y + 0.7), Jl);
+    if (S.phase === 'done') { S.finT += rdt; const K = sstep(0.15, 1.7, S.finT), Kl = 1 - Math.pow(1 - K, 2.5), Kf = Math.pow(K, 1.5), cs = S.fcs || 1, la = S.x + cs * 4.2, fa = 6.5;
+      const bl = dl(pos), bf = df(pos), L2 = bl + (la - bl) * Kl, F2 = bf + (fa - bf) * Kf, gy = C.ground(S.s + fa, la) + 1.6;
+      pos.set(fr.x + fr.rx * L2 + fr.fx * F2, pos.y + (gy - pos.y) * K + 1.2 * Math.sin(Math.PI * K), fr.z + fr.rz * L2 + fr.fz * F2); look.lerp(P.clone().setY(P.y + 1.3), K); }
     E.cam(pos, look, after >= 0 && after < 1.6 ? 5.5 : 4 + J * 1.2, (portrait ? 64 : 56) + J * (portrait ? -6 : -4));
     E.focus = P.distanceTo(E.camera.position);
   },
