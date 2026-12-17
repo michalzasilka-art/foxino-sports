@@ -90,7 +90,7 @@ export default {
     const [[skiM, gateM, islandM, rampM, buoyM2, barrelM2, archM], wkL] = await Promise.all([Promise.all(['jetski', 'gate', 'island', 'ramp', 'buoy', 'barrel', 'finish-arch'].map((n) => (n === 'jetski' && FOX_ON ? null : load(n)))), Promise.all(WKN.map(load))]), wk = {}; WKN.forEach((n, i) => { wk[n] = wkL[i]; });
     prog(25, 'Filling the sea…');
     // ---- the water: one grid patch that travels with the camera; the vertex shader lifts it with waveHD, the fragment shader lights it with its slope
-    const seg = QL.level === 'low' ? [36, 54] : QL.level === 'medium' ? [46, 69] : [54, 81], geo = new THREE.PlaneGeometry(220, 330, seg[0], seg[1]); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, 120);   // (66 × 99 × 2 = 13k triangles; most of it ahead of the camera)
+    const party = !!(E.MP && E.MP.on), seg = QL.level === 'low' ? [36, 54] : QL.level === 'medium' || party ? [46, 69] : [54, 81],   /* (a party game draws the friend's full Foxino: the water takes Medium's grid on High there, -2.4k triangles) */ geo = new THREE.PlaneGeometry(220, 330, seg[0], seg[1]); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, 120);   // (66 × 99 × 2 = 13k triangles; most of it ahead of the camera)
     const wm = new THREE.MeshStandardMaterial({ color: SECTIONS[0].col, roughness: 0.18, metalness: 0.05, envMapIntensity: 1.0 });
     const U = S.waterU = { uT: { value: 0 }, uAmp: { value: 0.35 }, uDeep: { value: new THREE.Color(SECTIONS[0].deep) }, uFoam: { value: new THREE.Color(0xf4fbff) } };
     wm.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U);
@@ -209,7 +209,7 @@ export default {
       S.insts.push(I); return I; };
     const ra = inst(wk['rock-a'], 10, 175), rb = inst(wk['rock-b'], 10, 175), rs = inst(wk['rock-stack'], 6, 260);
     // harbour: jetties out from both sides with a boat at each, the lighthouse on its rock (its lamp blinks)
-    { const pier = inst(wk.pier, 10, 210), boat = inst(wk.boat, 8, 240);
+    { const pier = inst(wk.pier, 10, 150), boat = inst(wk.boat, 8, 190);   /* (a jetty piece is 1,824 triangles: drawn from 150 m, the harbour start is where all four riders bunch) */
       for (let s = 35, i = 0; s < secS0(1) - 30; s += 120, i++) { const sd = i % 2 ? 1 : -1;
         if (pier) for (let j = 0; j < 2; j++) pier.add(s, sd * (LANE + 5.5 + 8 * j), 0, Math.PI / 2);   // (two 8 m pieces end to end, out from the lane's edge)
         if (boat) { boat.add(s + 4.6, sd * (LANE + 6.5), 0, 0.12 * sd); if (i % 2) boat.add(s + 58, -sd * (LANE + 9 + 8 * hh(s)), 0, hh(s * 3) * 6); } }
@@ -510,7 +510,7 @@ export default {
   course(E, dt, rdt, t) {
     const FA = S.FA, race = S.phase === 'race';
     for (const o of S.items) {
-      const near = o.s > S.s - 30 && o.s < S.s + (o.t === 'ramp' ? 215 : 160);   /* (ramps from 215 m, buoys and barrels from 160 m: specks before that, and the storm's triangle peak) */ o.g.visible = near && !(o.t === 'barrel' && o.hit); if (o.foam) o.foam.visible = o.foamT > 0;
+      const near = o.s > S.s - 30 && o.s < S.s + (o.t === 'ramp' ? 215 : S.mp ? 130 : 160);   /* (ramps from 215 m, buoys and barrels from 160 m: specks before that, and the storm's triangle peak) */ o.g.visible = near && !(o.t === 'barrel' && o.hit); if (o.foam) o.foam.visible = o.foamT > 0;
       if (o.foamT > 0) { o.foamT -= dt; const u = 1 - o.foamT / 3.2; o.foam.scale.set(1.2 + 2.4 * Math.min(1, u * 3), 0.7 + 0.6 * Math.min(1, u * 3), 1.6 + 2.6 * Math.min(1, u * 3)); o.foam.material.opacity = 0.85 * Math.min(1, o.foamT); o.foam.position.y = waveH(o.wx, o.wz, t, S.amp) + 0.2; }
       if (!near) continue;
       o.g.position.y = waveH(o.wx, o.wz, t, S.amp) * (o.t === 'ramp' ? 0.6 : 1); if (o.t === 'barrel') o.g.rotation.z = Math.sin(t * 1.4 + o.s) * 0.12;
@@ -558,7 +558,7 @@ export default {
       if (r.y == null) r.y = hs; r.vy -= GRAV * rdt; let y = r.y + r.vy * rdt;
       if (r.onRamp && !rp && !r.air) { r.vy = 4.5 + r.v * 0.2; y = r.y + r.vy * rdt; r.air = true; r.onRamp = false; }
       if (y <= hs) { y = hs; r.vy = 0; r.air = false; } r.y = y; if (!rp) r.onRamp = false;
-      r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.g.visible = dc > 5.5 && !S.pod; const lod = dc > 24; if (r.lo.visible !== lod) { r.lo.visible = lod; r.ski.visible = !lod; }   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
+      r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.g.visible = dc > 5.5 && !S.pod; const lod = dc > (S.mp ? 18 : 24);   /* (a party game: the friend is a full Foxino, so the others go light sooner) */ if (r.lo.visible !== lod) { r.lo.visible = lod; r.ski.visible = !lod; }   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
       if (F) { const k = 1 - Math.exp(-15 * rdt); for (const [a, b] of [['tx', F.tx || 0], ['ty', F.ty || 0]]) { const c = r[a] || 0; r[a] = Math.abs(b - c) > 3 ? b : c + (b - c) * k; } if (r.air && !r.clip) { tx = r.tx; ty = r.ty; } }   /* (their tricks, only while it is in the air here; with clips the trick clip spins them) */
       r.g.rotation.set((r.air ? -0.1 : pitch) + tx, fr.yaw + ty, Math.sin(t * 1.3 + r.wob) * (r.clip ? 0.05 : 0.12));
       if (r.clip && r.g.visible && !lod) this.rivalClips(E, r, F, rdt, race); else if (r.clip) { r.wasAir = r.air; r.cn = F ? F.n || 0 : 0; }
