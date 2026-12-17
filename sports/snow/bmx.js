@@ -25,7 +25,7 @@ const TRICKS = [
   { id: 'backflip', name: 'BACKFLIP', d: 1.33, pts: 400, clip: 'trick_backflip' },
   { id: 'flair', name: 'FLAIR', d: 1.33, pts: 500, clip: 'trick_flair' },
 ];
-const MIN_K = 0.6, MAX_K = 1.3;   // (a trick may run from 1/0.6 = 1.67× faster down to 1/1.45 slower than its own pace)
+const MIN_K = 0.6, MAX_K = 1.3, MUL_CAP = 5;   // (a trick may run from 1/0.6 = 1.67× faster down to 1/1.45 slower than its own pace)
 // the five sections, four jumps each: v = speed (m/s), hk = kicker height, hl = landing ramp height, T = designed air time, pit = how deep the gap is
 const SECTIONS = [
   { id: 'dirt', name: 'DIRT LINE', hint: 'Small jumps', dust: 0xd9a46e, ground: 0xb47a4a, ramp: 0xc98c58, side: 0x6a9a4a, base: 0, jumps: [[10.5, 1.0, 1.0, 1.2, 0.8], [10.5, 1.05, 1.0, 1.25, 0.8], [10.8, 1.1, 1.05, 1.3, 0.8], [10.8, 1.15, 1.1, 1.35, 0.8]] },
@@ -346,7 +346,7 @@ export default {
   id: 'bmx', blurb: 'Ride the BMX line through the city! Drag to pick your line and grab the coins. Tap the right word before each ramp: every right answer in a row unlocks a bigger trick.',
   look2: true, mood: 'city', moodSeed: 2.4,   // (the city mood: sports/mood.js, merged by the lead)
   light: { sunDir: [-0.5, 0.55, 0.65], fog: [70, 300], env: 0.5, flakes: 0 },
-  bestShown: (s) => `${s} points`, bestKey: 'bmx1',
+  bestShown: (s) => `${s} points`, bestKey: 'bmx2',   // (bmx2: the kinder scoring of 17 Dec; old bests were on the steeper scale)
   async build(E, prog) {
     const { THREE } = E; const C = S.C = makeCourse(); document.body.classList.add('bmx');
     { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
@@ -433,7 +433,7 @@ export default {
     this.reset(E);
   },
   reset(E) {
-    Object.assign(S, { s: 0, x: 0, vx: 0, vs: 0, vy: 0, y: 0, air: false, ta: 0, T: 0, pts: 0, level: 0, phase: 'menu', finT: 0, fwN: 0, fcs: 1, j: 0, coins: 0, trick: null, pend: null, land: 0, wob: 0, squash: 0, sqV: 0, lastTrick: null, camJ: 0, tricks: 0, best: '', jumpCam: null, landT: 9, want: 0 });
+    Object.assign(S, { s: 0, x: 0, vx: 0, vs: 0, vy: 0, y: 0, air: false, ta: 0, T: 0, pts: 0, level: 0, phase: 'menu', mul: 0, finT: 0, fwN: 0, fcs: 1, j: 0, coins: 0, trick: null, pend: null, land: 0, wob: 0, squash: 0, sqV: 0, lastTrick: null, camJ: 0, tricks: 0, best: '', jumpCam: null, landT: 9, want: 0 });
     S.input.tx = null; if (S.FA) S.FA.reset();
     for (const r of S.coinRows || []) { r.list.forEach((c, k) => { c.got = false; }); this.coinShow(r); }
     (S.rivals || []).forEach((R, i) => Object.assign(R, { s: -4 - 3 * i, x: R.lane, y: 0, air: false, trick: null, pts: 0, vs: 0, landT: 9, want: 0 }));
@@ -442,7 +442,7 @@ export default {
   coinShow(r, k = -1) {
     const m4 = r.m.userData.m4 || (r.m.userData.m4 = r.list.map((c, i) => { const a = new r.m.instanceMatrix.array.constructor(16); for (let j = 0; j < 16; j++) a[j] = r.m.instanceMatrix.array[i * 16 + j]; return a; }));
     r.list.forEach((c, i) => { if (k >= 0 && i !== k) return; for (let j = 0; j < 16; j++) r.m.instanceMatrix.array[i * 16 + j] = c.got ? 0 : m4[i][j]; }); r.m.instanceMatrix.needsUpdate = true; },
-  lvl(E) { if (!S.lvlEl) return; [...S.lvlEl.querySelectorAll('i')].forEach((el, i) => { el.className = i < S.level ? 'on' : i === S.level ? 'next' : ''; }); const c = (E && E.combo) || 0; S.lvlEl.querySelector('b').textContent = c >= 2 ? 'x' + c : ''; },
+  lvl(E) { if (!S.lvlEl) return; [...S.lvlEl.querySelectorAll('i')].forEach((el, i) => { el.className = i < S.level ? 'on' : i === S.level ? 'next' : ''; }); const c = S.mul || 0; S.lvlEl.querySelector('b').textContent = c >= 2 ? 'x' + c : ''; },
   menu() { S.phase = 'menu'; },
   async run(E) {
     this.reset(E); S.phase = 'start';
@@ -471,7 +471,10 @@ export default {
   },
   // a right answer: the next trick of the ladder, fitted into the air time (now, or from the take-off)
   onRight(E, jp, r) {
-    const tr = TRICKS[S.level], streak = Math.max(1, E.combo || 1), add = tr.pts * streak;
+    // (the kinder scoring, for kids: the multiplier goes up one step per right answer to at most x5, and a miss takes off two steps;
+    //  a miss keeps the trick ladder. 75% right ends at ~57% of a perfect score on average, 48-64% for most orders of the misses)
+    S.mul = Math.min(MUL_CAP, (S.mul || 0) + 1);
+    const tr = TRICKS[S.level], streak = Math.max(1, S.mul), add = tr.pts * streak;
     S.pts += add; S.tricks++; S.level = Math.min(TRICKS.length - 1, S.level + 1); this.lvl(E);
     const want = TRICKS.indexOf(tr);
     if (S.air) this.startTrick(E, want); else S.pend = { k: want };
@@ -480,7 +483,7 @@ export default {
     E.flash('rgba(120,255,170,.5)'); E.sfx.star && E.sfx.star(Math.min(3, streak)); if (!S.best || TRICKS.findIndex((t) => t.name === S.best) < want) S.best = tr.name;
   },
   onWrong(E, jp, r) {
-    S.level = Math.max(0, S.level - 2); this.lvl(E); S.pend = { plain: true }; S.wobNext = true;
+    S.mul = Math.max(0, (S.mul || 0) - 2); this.lvl(E); S.pend = { plain: true }; S.wobNext = true;   // (the trick ladder stays where it was)
     if (!r.timedOut && !r.skipped) { E.pop('OOPS!', S.bike.root.position.clone().add(new E.THREE.Vector3(0, 1.8, 0)), 'bad', 'plain jump'); E.flash('rgba(255,80,100,.45)'); E.sfx.thud && E.sfx.thud(); }
     else E.banner('TOO LATE', 'plain jump', 1100);
   },
