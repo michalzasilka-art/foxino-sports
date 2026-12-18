@@ -1,110 +1,125 @@
 {
  "about": "Jungle Climb plant kit: glTF +Y up, +Z out of the wall, origin at the attach point, metres. Bounds in glTF axes.",
- "atlas": "T_Plants (1024 px WebP in the GLB), cells fern (0, 0), fern_b (1, 0), palm (2, 0), leaf (3, 0), vine (0, 1), heart (1, 1), flower_o (2, 1), flower_b (3, 1), moss (0, 2), bark (1, 2), butterfly (2, 2), blade (3, 2), card1 (0, 3), card2 (1, 3), card3 (2, 3), card4 (3, 3)",
+ "atlas": "T_Plants (1024 px WebP in the GLB), cells fern (0, 0), brom (1, 0), palm (2, 0), leaf (3, 0), vine (0, 1), heart (1, 1), flower_o (2, 1), flower_b (3, 1), moss (0, 2), bark (1, 2), butterfly (2, 2), strap (3, 2), cards (0, 3), maiden (1, 3), fringe (2, 3), monstera (3, 3)",
  "pieces": {
   "SM_Plant_Fern_1": {
-   "tris": 160,
+   "tris": 220,
    "material": "M_Plant_Leaf",
-   "about": "wall fern, fronds all round, upper half fuller",
+   "about": "Boston fern: arching fronds all round, fuller above",
    "gltf_min": [
-    -0.581,
-    -0.465,
-    -0.062
+    -0.741,
+    -0.532,
+    -0.07
    ],
    "gltf_max": [
-    0.526,
-    0.312,
-    0.465
+    0.619,
+    0.376,
+    0.575
    ]
   },
   "SM_Plant_Fern_2": {
-   "tris": 120,
+   "tris": 144,
    "material": "M_Plant_Leaf",
-   "about": "tall upright fern fan",
+   "about": "bird's-nest fern: wide wavy glossy leaves, an upright fan",
    "gltf_min": [
-    -0.854,
-    -0.182,
-    -0.089
+    -0.658,
+    -0.129,
+    -0.057
    ],
    "gltf_max": [
-    0.724,
-    0.627,
-    0.763
+    0.605,
+    0.649,
+    0.653
    ]
   },
   "SM_Plant_Fern_3": {
-   "tris": 140,
+   "tris": 72,
    "material": "M_Plant_Leaf",
-   "about": "hanging fern under a ledge or bulge",
+   "about": "maidenhair fern: thin dark stems, round leaflets",
    "gltf_min": [
-    -0.415,
-    -0.749,
-    -0.053
+    -0.553,
+    -0.136,
+    -0.062
    ],
    "gltf_max": [
-    0.441,
-    0.122,
-    0.323
+    0.548,
+    0.449,
+    0.466
+   ]
+  },
+  "SM_Plant_Bromeliad_1": {
+   "tris": 200,
+   "material": "M_Plant_Leaf",
+   "about": "bromeliad rosette: green outer leaves, red-orange heart; sits on a shelf or moss cushion",
+   "gltf_min": [
+    -0.502,
+    -0.281,
+    -0.021
+   ],
+   "gltf_max": [
+    0.586,
+    0.472,
+    0.565
    ]
   },
   "SM_Plant_Moss_1": {
-   "tris": 70,
-   "material": "M_Plant",
-   "about": "moss cushion S, 0.35 m",
+   "tris": 84,
+   "material": "M_Plant + M_Plant_Leaf",
+   "about": "moss cushion S with fringe",
    "gltf_min": [
     -0.185,
-    -0.197,
+    -0.268,
     -0.015
    ],
    "gltf_max": [
-    0.195,
-    0.148,
-    0.179
+    0.194,
+    0.144,
+    0.18
    ]
   },
   "SM_Plant_Moss_2": {
-   "tris": 91,
-   "material": "M_Plant",
-   "about": "moss cushion M, 0.65 m",
+   "tris": 107,
+   "material": "M_Plant + M_Plant_Leaf",
+   "about": "moss cushion M with fringe",
    "gltf_min": [
-    -0.367,
-    -0.317,
+    -0.365,
+    -0.458,
     -0.015
    ],
    "gltf_max": [
-    0.334,
-    0.234,
-    0.325
+    0.335,
+    0.214,
+    0.369
    ]
   },
   "SM_Plant_Moss_3": {
-   "tris": 144,
-   "material": "M_Plant",
-   "about": "moss cushion L, 1.05 m",
+   "tris": 164,
+   "material": "M_Plant + M_Plant_Leaf",
+   "about": "moss cushion L, lobed, with fringe",
    "gltf_min": [
-    -0.519,
-    -0.449,
+    -0.514,
+    -0.691,
     -0.015
    ],
    "gltf_max": [
-    0.57,
-    0.354,
-    0.428
+    0.566,
+    0.376,
+    0.519
    ]
   },
   "SM_Plant_Moss_4": {
-   "tris": 198,
-   "material": "M_Plant",
-   "about": "moss cushion XL, 1.6 m",
+   "tris": 220,
+   "material": "M_Plant + M_Plant_Leaf",
+   "about": "moss cushion XL, long and lobed, with fringe",
    "gltf_min": [
-    -0.764,
-    -0.609,
+    -0.821,
+    -0.934,
     -0.015
    ],
    "gltf_max": [
-    0.884,
-    0.479,
-    0.501
+    0.827,
+    0.508,
+    0.608
    ]
   },
   "SM_Plant_Vine_1": {
@@ -153,99 +168,114 @@
    ]
   },
   "SM_Plant_Liana_1": {
-   "tris": 190,
+   "tris": 208,
    "material": "M_Plant_Leaf",
-   "about": "woody liana swag, 3 m to the right (+X), sags 0.85 m, short vines off it",
+   "about": "woody liana swag, 3 m to the right (+X), sags 0.85 m, leaf sprigs and short vines",
    "gltf_min": [
-    -0.025,
+    -0.028,
     -1.225,
-    -0.005
+    -0.01
    ],
    "gltf_max": [
-    3.025,
-    0.274,
+    3.029,
+    0.277,
     0.427
    ]
   },
   "SM_Plant_FlowerOrange_1": {
-   "tris": 108,
+   "tris": 144,
    "material": "M_Plant_Leaf",
-   "about": "orange flower cluster, 6 blooms on a leaf bed",
+   "about": "orange flower cluster: 6 hibiscus-like blooms on a mound of glossy leaves",
    "gltf_min": [
-    -0.38,
-    -0.364,
-    -0.047
+    -0.408,
+    -0.389,
+    -0.051
    ],
    "gltf_max": [
-    0.403,
-    0.356,
-    0.38
+    0.475,
+    0.389,
+    0.409
    ]
   },
   "SM_Plant_FlowerBlue_1": {
-   "tris": 114,
+   "tris": 144,
    "material": "M_Plant_Leaf",
-   "about": "blue flower cluster, 7 blooms on a leaf bed",
+   "about": "blue flower cluster: 6 blooms on a mound of glossy leaves",
    "gltf_min": [
-    -0.393,
-    -0.36,
-    -0.047
+    -0.459,
+    -0.41,
+    -0.052
    ],
    "gltf_max": [
-    0.398,
-    0.424,
-    0.399
+    0.456,
+    0.357,
+    0.436
    ]
   },
   "SM_Plant_Leaf_1": {
-   "tris": 96,
+   "tris": 168,
    "material": "M_Plant_Leaf",
-   "about": "big jungle leaves, 4, up to 0.95 m",
+   "about": "elephant ears: 3 big heart leaves on curved stalks, up to 0.85 m",
    "gltf_min": [
-    -0.537,
-    -0.269,
-    -0.087
+    -0.57,
+    -0.175,
+    -0.067
    ],
    "gltf_max": [
-    0.771,
-    0.763,
-    0.838
+    0.626,
+    0.961,
+    0.794
+   ]
+  },
+  "SM_Plant_Monstera_1": {
+   "tris": 168,
+   "material": "M_Plant_Leaf",
+   "about": "monstera: 3 giant split leaves on stalks, up to 1.05 m",
+   "gltf_min": [
+    -0.888,
+    -0.224,
+    -0.098
+   ],
+   "gltf_max": [
+    0.849,
+    1.223,
+    0.93
    ]
   },
   "SM_Plant_Palm_1": {
-   "tris": 206,
+   "tris": 246,
    "material": "M_Plant_Leaf",
    "about": "small palm growing out of a ledge or crack, about 1.4 m",
    "gltf_min": [
-    -0.889,
+    -0.81,
     -0.017,
-    -0.508
+    -0.615
    ],
    "gltf_max": [
-    0.907,
-    1.338,
-    1.113
+    0.978,
+    1.349,
+    1.136
    ]
   },
   "SM_Plant_Roots_1": {
-   "tris": 270,
+   "tris": 277,
    "material": "M_Plant",
-   "about": "tree roots down the rock, 1.7 m, three branches",
+   "about": "tree roots down the rock, 1.7 m, three branches and rootlets at the end",
    "gltf_min": [
-    -0.403,
-    -1.716,
-    -0.027
+    -0.425,
+    -1.929,
+    -0.034
    ],
    "gltf_max": [
-    0.347,
-    0.045,
+    0.382,
+    0.042,
     0.162
    ]
   },
   "SM_Plant_Butterfly_1": {
    "tris": 4,
    "material": "M_Plant_Leaf",
-   "about": "butterfly: two wing quads hinged on the body line (x = 0), wings at x < 0 and x > 0",
+   "about": "morpho butterfly: two wing quads hinged on the body line (x = 0), wings at x < 0 and x > 0",
    "gltf_min": [
     -0.09,
     -0.07,
@@ -290,7 +320,7 @@
   "SM_Plant_Card_3": {
    "tris": 2,
    "material": "M_Plant_Soft",
-   "about": "foreground fern frond leaning in from the bottom-left",
+   "about": "foreground fan of long leaves from the bottom-left",
    "gltf_min": [
     0.0,
     0.0,

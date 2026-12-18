@@ -23,12 +23,13 @@ rng = np.random.default_rng(11)
 # =====================================================================================================================
 CS, SS = 256, 2
 N = CS * SS
-CELL = {'fern': (0, 0), 'fern_b': (1, 0), 'palm': (2, 0), 'leaf': (3, 0),
+CELL = {'fern': (0, 0), 'brom': (1, 0), 'palm': (2, 0), 'leaf': (3, 0),
         'vine': (0, 1), 'heart': (1, 1), 'flower_o': (2, 1), 'flower_b': (3, 1),
-        'moss': (0, 2), 'bark': (1, 2), 'butterfly': (2, 2), 'blade': (3, 2),
-        'card1': (0, 3), 'card2': (1, 3), 'card3': (2, 3), 'card4': (3, 3)}
+        'moss': (0, 2), 'bark': (1, 2), 'butterfly': (2, 2), 'strap': (3, 2),
+        'cards': (0, 3), 'maiden': (1, 3), 'fringe': (2, 3), 'monstera': (3, 3)}
 OPAQUE_CELLS = {'moss', 'bark'}
-SOFT_CELLS = {'card1', 'card2', 'card3', 'card4'}
+SOFT_CELLS = {'cards'}                    # the four blurred foreground cards share one cell, a quadrant each (blur needs no pixels)
+CARD_Q = {1: (0, 1), 2: (1, 1), 3: (0, 0), 4: (1, 0)}   # card -> (column, row from the bottom) quadrant
 _x = (np.arange(N) + 0.5) / N
 S, T = np.meshgrid(_x, 1.0 - _x)          # s left->right, t bottom->top (row 0 is the top of the cell)
 PX = 1.0 / N
@@ -141,14 +142,49 @@ def paint():
     cells = {}
     # --- ferns: bright, saturated (ref1) ---
     cv = canvas(); frond(cv, 22, 0.45, 56, 0.22, C(0.08, 0.40, 0.04), C(0.58, 0.95, 0.14), C(0.32, 0.58, 0.10), curve=0.0); cells['fern'] = cv
-    cv = canvas(); frond(cv, 15, 0.46, 64, 0.27, C(0.14, 0.50, 0.05), C(0.70, 0.97, 0.22), C(0.40, 0.62, 0.12), curve=0.0); cells['fern_b'] = cv
+    # --- bromeliad strap leaves: green outer leaf in the left half, red-orange inner leaf in the right half ---
+    cv = canvas(); W_strap = lambda a: 0.20 * np.sin(np.pi * np.clip(a, 0, 1) ** 0.7) ** 0.4 * (1 - 0.35 * a)
+    leaf(cv, (0.25, 0.02), (0.25, 0.985), W_strap, C(0.10, 0.42, 0.06), C(0.48, 0.86, 0.16), rib=(C(0.30, 0.62, 0.12), 2.0),
+         light=0.25, edge=0.3, gloss=0.45)
+    leaf(cv, (0.75, 0.02), (0.75, 0.985), W_strap, C(0.98, 0.66, 0.08), C(0.92, 0.07, 0.04), rib=(C(1.0, 0.55, 0.10), 2.0),
+         light=0.25, edge=0.3, gloss=0.45)
+    cells['brom'] = cv
     cv = canvas(); frond(cv, 22, 0.47, 38, 0.12, C(0.05, 0.36, 0.06), C(0.40, 0.82, 0.12), C(0.42, 0.40, 0.14), curve=0.0); cells['palm'] = cv
-    # --- big jungle leaf with its stalk ---
-    cv = canvas()
-    cov = np.clip((2.5 * PX - np.abs(S - 0.5)) / PX + 0.5, 0, 1) * (T > 0.01) * (T < 0.24); put(cv, cov, C(0.30, 0.55, 0.10))
-    leaf(cv, (0.5, 0.17), (0.5, 0.985), W_heart(0.52), C(0.05, 0.36, 0.06), C(0.30, 0.78, 0.10), rib=(C(0.62, 0.85, 0.35), 3.0),
-         veins=7, vein_col=C(0.55, 0.88, 0.30), light=0.22, edge=0.35, gloss=0.35)
-    cells['leaf'] = cv
+    # --- elephant ear: a big glossy heart leaf with two lobes and a notch at the stalk (the stalk itself is geometry) ---
+    HP, HA = (0.5, 0.40), 0.36                                                # stalk point and size of the big heart leaves
+    def heart_r(th):                                                           # outline radius by angle from 'up' (th = 0 at the tip)
+        q = (np.abs(th) / np.pi) ** 3
+        return HA * (0.15 + 0.85 * (1 - q)) * (1 + 0.6 * np.maximum(0, np.cos(th)) ** 6)
+    def big_heart(cv, c0, c1, ribc, veinc, split=False):
+        """elephant ear / monstera: one heart outline around the stalk point, palmate veins, a glossy band; split cuts slits and holes"""
+        dx, dy = S - HP[0], T - HP[1]; th = np.arctan2(dx, dy); rp = np.hypot(dx, dy); R_ = heart_r(th)
+        cov = np.clip((R_ - rp) / PX + 0.5, 0, 1); u = np.clip(rp / R_, 0, 1)
+        g = np.clip((dy + 0.2) / 0.8, 0, 1)[..., None]
+        col = c0 + (c1 - c0) * g ** 0.8
+        shade = (1 + 0.18 * np.sign(dx)) * (1 - 0.32 * sstep(0.75, 1.0, u)) + 0.35 * np.exp(-((u - 0.55) / 0.16) ** 2) * (dx > 0) * (dy > 0)
+        col = col * shade[..., None]
+        for k in range(-4, 5):                                                 # palmate veins from the stalk point
+            va = k * math.radians(27) + (math.radians(6) * k / 4 if k else 0)
+            if abs(va) > math.radians(150):
+                continue
+            dth = np.abs(((th - va + np.pi) % (2 * np.pi)) - np.pi) * rp
+            wv = (3.0 if k == 0 else 1.8) * PX * (1.2 - 0.6 * u)
+            v = np.clip((wv - dth) / PX + 0.5, 0, 1) * (u < 0.94) * (rp > 0.01)
+            col = col + ((ribc if k == 0 else veinc) - col) * (0.8 * v)[..., None]
+        if split:
+            cut = np.zeros_like(cov)
+            for k in range(-4, 4):
+                sa = (k + 0.5) * math.radians(27)
+                if abs(sa) > math.radians(140):
+                    continue
+                dth = np.abs(((th - sa + np.pi) % (2 * np.pi)) - np.pi) * rp
+                cut = np.maximum(cut, (dth < 0.024 * (0.4 + u)) * (u > 0.42))             # slits from the edge in, between the veins
+                hx, hy = HP[0] + 0.33 * float(heart_r(np.array(sa))) * math.sin(sa), HP[1] + 0.33 * float(heart_r(np.array(sa))) * math.cos(sa)
+                if abs(sa) < math.radians(110):
+                    cut = np.maximum(cut, np.hypot(S - hx, T - hy) < 0.034)    # holes beside the midrib
+            cov = cov * (1 - sstep(0.3, 0.7, blur(cut.astype(np.float32), 1)))
+        put(cv, cov, col)
+    cv = canvas(); big_heart(cv, C(0.06, 0.40, 0.06), C(0.38, 0.82, 0.12), C(0.72, 0.94, 0.42), C(0.56, 0.90, 0.32)); cells['leaf'] = cv
     # --- small heart leaf (vines, flower beds) ---
     cv = canvas()
     cov = np.clip((2.0 * PX - np.abs(S - 0.5)) / PX + 0.5, 0, 1) * (T > 0.01) * (T < 0.2); put(cv, cov, C(0.25, 0.50, 0.10))
@@ -165,16 +201,17 @@ def paint():
              veins=4, vein_col=C(0.50, 0.90, 0.30), light=0.2, edge=0.3, gloss=0.25)
     cells['vine'] = cv
     # --- flowers ---
+    # --- orange hibiscus-like bloom: five broad round petals, a deeper centre, a yellow stamen column ---
     cv = canvas()
-    for k in range(6):
-        th = math.radians(15 + 60 * k); tip = (0.5 + 0.47 * math.cos(th), 0.5 + 0.47 * math.sin(th))
-        leaf(cv, (0.5, 0.5), tip, W_petal(0.3), C(1.0, 0.62, 0.04), C(0.98, 0.30, 0.0), rib=(C(0.90, 0.22, 0.0), 2.0), veins=0,
-             light=0.12, edge=0.25)
-    for k in range(6):
-        th = math.radians(45 + 60 * k + rng.uniform(-10, 10)); tip = (0.5 + 0.2 * math.cos(th), 0.5 + 0.2 * math.sin(th))
-        leaf(cv, (0.5, 0.5), tip, lambda a: 0.03 + 0 * a, C(0.85, 0.35, 0.05), C(0.55, 0.10, 0.04), light=0, edge=0)
-        put(cv, np.clip((0.022 - np.hypot(S - tip[0], T - tip[1])) / PX + 0.5, 0, 1), C(0.45, 0.08, 0.05))
-    r = np.hypot(S - 0.5, T - 0.5); put(cv, np.clip((0.055 - r) / PX + 0.5, 0, 1), C(1.0, 0.85, 0.2) * (1 - 2 * r)[..., None] + 0.1)
+    for k in range(5):
+        th = math.radians(90 + 72 * k + 8); tip = (0.5 + 0.48 * math.cos(th), 0.5 + 0.48 * math.sin(th))
+        leaf(cv, (0.5, 0.5), tip, lambda a: 0.50 * np.sin(np.pi * np.clip(a, 0, 1) ** 0.6) ** 0.45, C(1.0, 0.60, 0.04), C(0.98, 0.32, 0.0),
+             rib=(C(0.95, 0.28, 0.0), 1.5), veins=4, vein_col=C(1.0, 0.55, 0.08), light=0.14, edge=0.28)
+    r = np.hypot(S - 0.5, T - 0.5); put(cv, sstep(0.16, 0.06, r), C(0.92, 0.26, 0.02))
+    col_t = np.clip((T - 0.5) / 0.18, 0, 1); xs = 0.5 + 0.10 * col_t
+    put(cv, np.clip((0.012 - np.abs(S - xs)) / PX + 0.5, 0, 1) * (T > 0.5) * (T < 0.68), C(1.0, 0.88, 0.30))
+    for dx_, dy_ in ((0.0, 0.0), (0.02, 0.015), (-0.018, 0.02), (0.012, -0.018), (-0.01, -0.012)):
+        put(cv, np.clip((0.013 - np.hypot(S - 0.6 - dx_, T - 0.69 - dy_)) / PX + 0.5, 0, 1), C(1.0, 0.92, 0.25))
     cells['flower_o'] = cv
     cv = canvas()
     for k in range(5):
@@ -186,14 +223,14 @@ def paint():
     cells['flower_b'] = cv
     # --- moss: bright cushions of tufts (opaque) ---
     cv = canvas(); f = fbm(3)
-    base = C(0.20, 0.52, 0.07) + (C(0.55, 0.86, 0.16) - C(0.20, 0.52, 0.07)) * f[..., None]; cv[0][:] = base; cv[1][:] = 1
+    base = C(0.28, 0.58, 0.07) + (C(0.66, 0.90, 0.17) - C(0.28, 0.58, 0.07)) * f[..., None]; cv[0][:] = base; cv[1][:] = 1
     R = np.random.default_rng(5)
     for _ in range(1400):
         cx, cy, rr = R.random(), R.random(), R.uniform(0.008, 0.028)
         w_ = window(cx - rr, cx + rr, cy - rr, cy + rr); d = np.hypot(S[w_] - cx, T[w_] - cy)
         if d.size:
             m = np.clip((rr - d) / PX + 0.5, 0, 1); g = np.clip(1 - d / rr, 0, 1)[..., None]
-            hi = C(0.72, 0.98, 0.26) * R.uniform(0.88, 1.04); lo = C(0.16, 0.48, 0.06)
+            hi = C(0.84, 1.0, 0.30) * R.uniform(0.88, 1.0); lo = C(0.22, 0.52, 0.06)
             put(cv, m, lo + (hi - lo) * (0.25 + 0.75 * g ** 0.7), w_)
     cv[1][:] = 1; cells['moss'] = cv
     # --- bark / roots (opaque) ---
@@ -213,25 +250,56 @@ def paint():
     e1 = wing_cov(0.29, 0.66, 0.23, 0.13, math.radians(-32)); e1 = np.minimum(e1, wing_cov(0.36, 0.57, 0.13, 0.12, 0)); e2 = wing_cov(0.34, 0.36, 0.15, 0.16, math.radians(-30))
     e = np.minimum(e1, e2); half = (S < 0.5)
     cov = np.clip((1 - e) / 0.012 + 0.5, 0, 1) * half
-    inner = C(0.20, 0.72, 1.0); outer = C(0.02, 0.22, 0.85)
-    col = inner + (outer - inner) * np.clip(e, 0, 1)[..., None] ** 1.5
-    col = col * (1 - 0.92 * sstep(0.84, 0.90, e))[..., None]                   # dark border
+    inner = C(0.30, 0.86, 1.0); outer = C(0.03, 0.30, 0.95)                    # morpho blue, brightest near the body
+    col = inner + (outer - inner) * np.clip(e, 0, 1)[..., None] ** 1.3
+    col = col * (1 - 0.94 * sstep(0.70, 0.78, e))[..., None]                   # wide dark border
     put(cv, cov, col)
-    dx, dy = math.cos(math.radians(-32)), math.sin(math.radians(-32))     # three white spots near the forewing tip
-    for k in (-1, 0, 1):
-        px_, py_ = 0.29 - 0.165 * dx + 0.035 * k * (-dy), 0.66 - 0.165 * dy + 0.035 * k * dx
-        put(cv, np.clip((0.013 - np.hypot(S - px_, T - py_)) / PX + 0.5, 0, 1) * half, C(1, 1, 1))
+    def on_ring(cx, cy, rx, ry, rot, phi, k=0.86):                             # a point on the wing's border band
+        c, s_ = math.cos(rot), math.sin(rot); u, v = k * math.cos(phi), k * math.sin(phi)
+        return cx + rx * u * c - ry * v * s_, cy + rx * u * s_ + ry * v * c
+    for wing, phis in (((0.29, 0.66, 0.23, 0.13, math.radians(-32)), (120, 140, 160, 180, 200)), ((0.34, 0.36, 0.15, 0.16, math.radians(-30)), (190, 215, 240, 265))):
+        for ph_ in phis:
+            px_, py_ = on_ring(*wing, math.radians(ph_))
+            if e1[int((1 - py_) * N) % N, int(px_ * N) % N] < 0.70 and wing[1] < 0.5:
+                continue                                                       # hidden under the forewing
+            put(cv, np.clip((0.011 - np.hypot(S - px_, T - py_)) / PX + 0.5, 0, 1) * half, C(1, 1, 1))
+    for t_ in np.linspace(0, 1, 40):                                           # antenna with a knob (left half, mirrored below)
+        put(cv, np.clip((0.006 - np.hypot(S - (0.49 - 0.06 * t_), T - (0.77 + 0.16 * t_))) / PX + 0.5, 0, 1), C(0.06, 0.05, 0.07))
+    put(cv, np.clip((0.012 - np.hypot(S - 0.43, T - 0.93)) / PX + 0.5, 0, 1), C(0.06, 0.05, 0.07))
     rgb, a = cv; rgb[:, N // 2:] = rgb[:, :N // 2][:, ::-1]; a[:, N // 2:] = a[:, :N // 2][:, ::-1]
-    body = np.clip((0.018 - np.abs(S - 0.5)) / PX + 0.5, 0, 1) * (T > 0.28) * (T < 0.78)
-    put(cv, body, C(0.08, 0.06, 0.10))
+    body = np.clip((0.022 - np.abs(S - 0.5) * (1 + 0.6 * np.abs(T - 0.52) / 0.25)) / PX + 0.5, 0, 1) * (T > 0.27) * (T < 0.77)
+    put(cv, body, C(0.10, 0.08, 0.12))
+    put(cv, np.clip((0.026 - np.hypot(S - 0.5, T - 0.765)) / PX + 0.5, 0, 1), C(0.10, 0.08, 0.12))
     cells['butterfly'] = cv
-    # --- grass blades (stems and flower beds) ---
+    # --- bird's-nest fern: one wide, wavy, glossy strap leaf with a dark midrib ---
     cv = canvas()
-    for k in range(9):
-        x0 = 0.5 + rng.uniform(-0.06, 0.06); th = math.radians(-35 + 70 * k / 8 + rng.uniform(-5, 5)); l = rng.uniform(0.75, 0.95)
-        leaf(cv, (x0, 0.02), (x0 + l * math.sin(th), 0.02 + l * math.cos(th)), W_lance(0.035, 0.5), C(0.12, 0.45, 0.06), C(0.50, 0.88, 0.15),
-             light=0.15, edge=0.2)
-    cells['blade'] = cv
+    leaf(cv, (0.5, 0.02), (0.5, 0.985), lambda a: 0.23 * np.sin(np.pi * np.clip(a, 0, 1) ** 0.8) ** 0.5 * (1 + 0.09 * np.sin(28 * a)),
+         C(0.16, 0.52, 0.06), C(0.62, 0.93, 0.18), rib=(C(0.22, 0.34, 0.08), 2.5), veins=12, vein_col=C(0.55, 0.88, 0.25), light=0.25, edge=0.3, gloss=0.45)
+    cells['strap'] = cv
+    # --- maidenhair frond: a thin dark stem with round fan-shaped leaflets ---
+    cv = canvas()
+    stem_x = lambda t: 0.5 + 0.10 * np.sin(np.pi * np.clip(t, 0, 1) * 0.9)
+    for i in range(11):
+        t = 0.22 + 0.072 * i; x0 = float(stem_x(t)); sd = -1 if i % 2 else 1; l = 0.17 * (1 - 0.45 * i / 10)
+        th = math.radians(62 - 3 * i)
+        leaf(cv, (x0, t), (x0 + sd * l * math.sin(th), t + l * math.cos(th)), lambda a: 0.55 * np.sin(np.pi * np.clip(a, 0, 1) ** 0.45) ** 0.5,
+             C(0.40, 0.74, 0.10), C(0.74, 0.97, 0.28), veins=4, vein_col=C(0.82, 1.0, 0.40), light=0.2, edge=0.3)
+    put(cv, np.clip(((2.6 - 1.5 * T) * PX - np.abs(S - stem_x(T))) / PX + 0.5, 0, 1) * (T > 0.01) * (T < 0.97), C(0.12, 0.10, 0.06))
+    cells['maiden'] = cv
+    # --- moss fringe: strands hanging from a solid top band, bristly, tips brighter ---
+    cv = canvas(); R2 = np.random.default_rng(8)
+    for i in range(14):
+        x0 = 0.04 + 0.068 * i + R2.uniform(-0.025, 0.025); tb = R2.uniform(0.05, 0.55); x1 = x0 + R2.uniform(-0.07, 0.07)
+        leaf(cv, (x0, 0.995), (x1, tb), W_lance(R2.uniform(0.035, 0.07), 0.4), C(0.40, 0.70, 0.09), C(0.78, 0.98, 0.28), light=0.15, edge=0.2)
+        for k in range(int((0.99 - tb) / 0.045)):
+            u = (k + 0.5) * 0.045 / (0.99 - tb); xb, tb_ = x0 + (x1 - x0) * u, 0.99 - (0.99 - tb) * u
+            for sd in (-1, 1):
+                l = 0.05 * (1 - 0.5 * u)
+                leaf(cv, (xb, tb_), (xb + sd * l * 0.75, tb_ - l * 0.66), W_lance(0.12, 0.5), C(0.44, 0.74, 0.10), C(0.80, 0.98, 0.30), light=0.1, edge=0.2)
+    cells['fringe'] = cv
+    # --- monstera: the big heart leaf with split slits and holes ---
+    cv = canvas(); big_heart(cv, C(0.05, 0.36, 0.06), C(0.28, 0.72, 0.12), C(0.60, 0.88, 0.36), C(0.44, 0.82, 0.28), split=True)
+    cells['monstera'] = cv
     # --- foreground cards: big leaf silhouettes, heavily blurred (out of focus), soft alpha ---
     dark0, dark1 = C(0.03, 0.22, 0.05), C(0.16, 0.52, 0.10)
     def card(spec, seed):
@@ -247,15 +315,21 @@ def paint():
         keep = 1 - sstep(0.16, 0.38, np.hypot(S, (1 - T) if top else T))    # only the anchor corner may stay solid
         fade = np.maximum(edges, keep) * e(1 - S) * (e(T) if top else e(1 - T))
         return (prgb.astype(np.float32), np.clip(pa * 1.15 * fade, 0, 1).astype(np.float32))
-    cells['card1'] = card([((0.02, 0.02), (0.48, 0.86), 0.30), ((0.02, 0.02), (0.84, 0.58), 0.30), ((0.02, 0.02), (0.84, 0.16), 0.24)], 1)
-    cells['card2'] = card([((0.05, 0.98), (0.40, 0.14), 0.28), ((0.05, 0.98), (0.84, 0.34), 0.30), ((0.30, 0.98), (0.86, 0.72), 0.22)], 2)
+    cards = {1: card([((0.02, 0.02), (0.48, 0.86), 0.30), ((0.02, 0.02), (0.84, 0.58), 0.30), ((0.02, 0.02), (0.84, 0.16), 0.24)], 1),
+             2: card([((0.05, 0.98), (0.40, 0.14), 0.28), ((0.05, 0.98), (0.84, 0.34), 0.30), ((0.30, 0.98), (0.86, 0.72), 0.22)], 2)}
     cv = canvas()
     for k in range(6):
         th = math.radians(8 + 15 * k); l = 0.86 - 0.1 * abs(k - 2.5) / 2.5
         leaf(cv, (0.02, 0.02), (0.02 + l * math.cos(th), 0.02 + l * math.sin(th)), W_lance(0.09, 0.6), dark0, dark1, rib=(C(0.30, 0.60, 0.20), 3.0), light=0.25, edge=0.4)
     rgb, a = cv; k = int(0.02 * N); pa = blur(a, k); prgb = blur(rgb * a[..., None], k) / np.maximum(pa, 1e-4)[..., None]
-    cells['card3'] = soft_edges(prgb, pa, False)
-    cells['card4'] = card([((0.03, 0.03), (0.86, 0.86), 0.36)], 4)
+    cards[3] = soft_edges(prgb, pa, False)
+    cards[4] = card([((0.03, 0.03), (0.86, 0.86), 0.36)], 4)
+    crgb, ca = canvas(); H2 = N // 2                                          # each card at half size in its quadrant
+    for q, (qx, qt) in CARD_Q.items():
+        r_, a_ = cards[q]; r_ = r_.reshape(H2, 2, H2, 2, 3).mean(axis=(1, 3)); a_ = a_.reshape(H2, 2, H2, 2).mean(axis=(1, 3))
+        rows = slice(0, H2) if qt == 1 else slice(H2, N); cols = slice(0, H2) if qx == 0 else slice(H2, N)
+        crgb[rows, cols] = r_; ca[rows, cols] = a_
+    cells['cards'] = (crgb, ca)
     return cells
 
 
@@ -291,17 +365,28 @@ def cuv(cell, s, t):
     return ((cx + s) / 4.0, 1.0 - (cy + 1 - t) / 4.0)
 
 
+def cuvq(q, s, t):
+    """UV inside foreground card q's quadrant of the 'cards' cell (2 px inset)"""
+    qx, qt = CARD_Q[q]; e = 2.0 / (CS / 2)
+    return cuv('cards', (qx + e + s * (1 - 2 * e)) / 2, (qt + e + t * (1 - 2 * e)) / 2)
+
+
+STALK = ('heart', 0.49, 0.51, 0.02, 0.12)                 # the heart leaf's green stalk: stems and petioles map here
+
+
 class MB:
     def __init__(self):
-        self.v, self.uv, self.col, self.f = [], [], [], []
+        self.v, self.uv, self.col, self.f, self.fm = [], [], [], [], []
+        self.m = 0                                        # material slot for the faces that follow
 
     def vert(self, co, uv, c=1.0):
         self.v.append(Vector(co)); self.uv.append(uv); self.col.append(c); return len(self.v) - 1
 
     def face(self, *ix):
-        self.f.append(ix)
+        self.f.append(ix); self.fm.append(self.m)
 
     def obj(self, name, mat):
+        mats = mat if isinstance(mat, (list, tuple)) else [mat]
         me = bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in self.v], [], self.f)
         uvl = me.uv_layers.new(name='UVMap')
         for lp in me.loops:
@@ -312,10 +397,12 @@ class MB:
             ca.data[i].color = (cc[0], cc[1], cc[2], 1.0)
         me.color_attributes.active_color = ca; me.color_attributes.render_color_index = 0
         for p in me.polygons:
-            p.use_smooth = True
+            p.use_smooth = True; p.material_index = self.fm[p.index]
         me.validate(); me.update()
         o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
-        me.materials.append(mat); return o
+        for m in mats:
+            me.materials.append(m)
+        return o
 
 
 def rot_toward(d, g, ang):
@@ -347,7 +434,12 @@ def blade(mb, cell, base, d0, npref, length, width, nseg=4, droop=0.0, crease=0.
 
 
 def tube(mb, cell, pts, radii, sides=6, ao=(0.7, 1.0), trep=1.0, srep=1.0):
-    """a tube along points (roots, liana, palm trunk); UV wraps once round, t runs trep times along its length"""
+    """a tube along points (roots, liana, palm trunk, stalks); UV wraps once round, t runs trep times along its length.
+    cell may be a box (cell, s0, s1, t0, t1) to map the whole tube into part of a cell."""
+    if isinstance(cell, tuple):
+        cname, s0, s1, t0, t1 = cell; _cuv = lambda c_, s, t: cuv(cname, s0 + (s1 - s0) * s, t0 + (t1 - t0) * t)
+    else:
+        _cuv = cuv
     n = len(pts); rows = []; prev = None
     lens = [0.0]
     for i in range(1, n):
@@ -361,13 +453,13 @@ def tube(mb, cell, pts, radii, sides=6, ao=(0.7, 1.0), trep=1.0, srep=1.0):
         row = []
         for k in range(sides + 1):
             th = 2 * math.pi * k / sides; off = a * math.cos(th) + b * math.sin(th)
-            row.append(mb.vert(pts[i] + off * radii[i], cuv(cell, k / sides, tt), c))
+            row.append(mb.vert(pts[i] + off * radii[i], _cuv(cell, k / sides, tt), c))
         rows.append(row)
     for r0, r1 in zip(rows, rows[1:]):
         for k in range(sides):
             mb.face(r0[k], r0[k + 1], r1[k + 1], r1[k])
     # close the far end with a small cap (a point), the near end sits in the wall or the parent
-    tip = mb.vert(pts[-1] + (pts[-1] - pts[-2]).normalized() * radii[-1] * 0.8, cuv(cell, 0.5, tt), ao[1])
+    tip = mb.vert(pts[-1] + (pts[-1] - pts[-2]).normalized() * radii[-1] * 0.8, _cuv(cell, 0.5, tt), ao[1])
     for k in range(sides):
         mb.face(rows[-1][k], rows[-1][k + 1], tip)
 
@@ -382,43 +474,73 @@ def curve(p0, p1, sag, n, wiggle=0.0, seed=0, out=0.0):
     return pts
 
 
+# ---------- the pieces ----------
 def fan(i, n, a0, a1, r):
     return math.radians(a0 + (a1 - a0) * (i + 0.5) / n + r.uniform(-8, 8))
 
 
-# ---------- the pieces ----------
-def p_fern(name, cell, n, L, a0, a1, droop, seed, out=0.65, nseg=5):
+def p_fern(cell, n, L, a0, a1, droop, seed, out=0.65, nseg=5, wf=0.55, crease=0.10, base_spread=0.02):
+    """a fan of fronds or leaves from one base (Boston fern, bird's-nest fern, maidenhair)"""
     mb = MB(); r = random.Random(seed)
     for i in range(n):
         phi = fan(i, n, a0, a1, r); d0 = (OUTV * r.uniform(out * 0.8, out * 1.2) + RIGHT * math.cos(phi) + UP * math.sin(phi)).normalized()
         L_ = L * r.uniform(0.75, 1.05)
-        blade(mb, cell, OUTV * 0.02 + RIGHT * r.uniform(-0.02, 0.02), d0, (OUTV + UP * 0.6).normalized(), L_, L_ * 0.55, nseg=nseg,
-              droop=droop * r.uniform(0.8, 1.2), crease=0.10, twist=r.uniform(-0.3, 0.3), wscale=lambda u: 0.75 + 0.25 * math.sin(math.pi * min(1, u + 0.2)))
+        blade(mb, cell, OUTV * 0.02 + RIGHT * r.uniform(-base_spread, base_spread), d0, (OUTV + UP * 0.6).normalized(), L_, L_ * wf, nseg=nseg,
+              droop=droop * r.uniform(0.8, 1.2), crease=crease, twist=r.uniform(-0.3, 0.3), wscale=lambda u: 0.75 + 0.25 * math.sin(math.pi * min(1, u + 0.2)))
     return mb
 
 
-def p_leaf(name, seed):
+def rosette_dir(axis, az, el):
+    a = axis.normalized(); u1 = (RIGHT - a * RIGHT.dot(a)).normalized(); u2 = a.cross(u1)
+    d = (a * math.cos(el) + (u1 * math.cos(az) + u2 * math.sin(az)) * math.sin(el)).normalized()
+    if d.dot(OUTV) < 0.08:                                    # never into the rock
+        d = (d + OUTV * (0.08 - d.dot(OUTV)) * 1.5).normalized()
+    return d
+
+
+def p_bromeliad(seed):
+    """a bromeliad rosette sitting on a shelf or a moss cushion: green outer leaves, red-orange inner leaves"""
+    mb = MB(); r = random.Random(seed); axis = UP * 0.65 + OUTV * 0.76
+    for i in range(8):
+        d = rosette_dir(axis, 2 * math.pi * (i + r.uniform(-0.2, 0.2)) / 8, math.radians(r.uniform(52, 66)))
+        L = 0.58 * r.uniform(0.85, 1.1)
+        blade(mb, 'brom', OUTV * 0.03, d, axis, L, L * 0.26, nseg=4, droop=0.8, crease=0.18, s=(0.0, 0.5), ao=(0.5, 1.0))
+    for i in range(6):
+        d = rosette_dir(axis, 2 * math.pi * (i + 0.5 + r.uniform(-0.2, 0.2)) / 6, math.radians(r.uniform(22, 34)))
+        L = 0.50 * r.uniform(0.9, 1.1)
+        blade(mb, 'brom', OUTV * 0.05, d, axis, L, L * 0.26, nseg=3, droop=0.45, crease=0.20, s=(0.5, 1.0), ao=(0.65, 1.0))
+    return mb
+
+
+def p_bigleaf(cell, leaves, seed):
+    """big heart leaves (elephant ear, monstera) on curved stalks; the blade's notch sits on the stalk tip"""
     mb = MB(); r = random.Random(seed)
-    for k, (L, phi, out) in enumerate(((0.95, 70, 0.6), (0.7, 120, 0.8), (0.75, 25, 0.7), (0.5, 160, 0.9))):
-        d0 = (OUTV * out + RIGHT * math.cos(math.radians(phi)) + UP * math.sin(math.radians(phi))).normalized()
-        blade(mb, 'leaf', OUTV * 0.02, d0, (OUTV + UP * 0.4).normalized(), L, L * 0.78, nseg=6, droop=0.9, crease=0.12, twist=r.uniform(-0.25, 0.25))
+    for (Lb, phi, rise, stalk) in leaves:
+        dirn = (OUTV * 0.55 + RIGHT * math.cos(math.radians(phi)) + UP * math.sin(math.radians(phi))).normalized()
+        pts = [OUTV * 0.01]
+        for k in range(1, 5):
+            u = k / 4; pts.append(OUTV * 0.01 + (dirn * 0.55 + OUTV * 0.45 * (1 - u) + UP * rise * 0.3).normalized() * stalk * u)
+        tube(mb, STALK, pts, [0.022 - 0.008 * k / 4 for k in range(5)], sides=4, ao=(0.55, 0.9))
+        tip = pts[-1]; d0 = (dirn + UP * 0.25 + OUTV * 0.35).normalized()
+        blade(mb, cell, tip - d0 * 0.40 * Lb, d0, (OUTV + UP * 0.35).normalized(), Lb, Lb * 0.95, nseg=5, droop=0.85, crease=0.10,
+              twist=r.uniform(-0.2, 0.2), ao=(0.6, 1.0))
     return mb
 
 
-def p_palm(name, seed):
+def p_palm(seed):
     mb = MB(); r = random.Random(seed)
     pts = [OUTV * 0.03 + UP * 0.0]
     for i in range(1, 6):
         u = i / 5; pts.append(OUTV * (0.03 + 0.35 * u ** 1.4) + UP * (0.95 * u) + RIGHT * 0.05 * math.sin(u * 3))
     tube(mb, 'bark', pts, [0.075 - 0.03 * (i / 5) for i in range(6)], sides=6, ao=(0.55, 0.95), trep=2.0)
-    top = pts[-1]
-    for i in range(7):
-        phi = math.radians(360 * i / 7 + r.uniform(-12, 12)); d0 = (UP * 0.9 + (RIGHT * math.cos(phi) + OUTV * math.sin(phi)) * 1.0).normalized()
-        blade(mb, 'palm', top, d0, (OUTV + UP).normalized(), 0.85 * r.uniform(0.85, 1.05), 0.5, nseg=5, droop=1.5, crease=0.08, ao=(0.6, 1.0))
+    top = pts[-2].lerp(pts[-1], 0.8)                                       # fronds start inside the trunk top
+    for i in range(9):
+        phi = math.radians(360 * i / 9 + r.uniform(-10, 10)); d0 = (UP * 1.0 + (RIGHT * math.cos(phi) + OUTV * math.sin(phi)) * 1.0).normalized()
+        blade(mb, 'palm', top, d0, (OUTV + UP).normalized(), 0.9 * r.uniform(0.85, 1.05), 0.56, nseg=5, droop=1.6, crease=0.08, ao=(0.6, 1.0))
     return mb
 
 
-def p_vine(name, length, seed):
+def p_vine(length, seed):
     mb = MB(); r = random.Random(seed); W = 0.30; nseg = max(2, round(length / W))
     pts = [OUTV * 0.03]
     for i in range(1, nseg + 1):
@@ -437,10 +559,10 @@ def p_vine(name, length, seed):
     return mb
 
 
-def p_liana(name, seed):
+def p_liana(seed):
     mb = MB(); r = random.Random(seed)
     pts = curve(OUTV * 0.03, OUTV * 0.03 + RIGHT * 3.0 + UP * 0.25, 0.85, 14, wiggle=0.015, seed=seed, out=0.28)
-    tube(mb, 'bark', pts, [0.04 - 0.008 * abs(0.5 - i / 14) for i in range(15)], sides=6, ao=(0.75, 1.0), trep=5.0)
+    tube(mb, 'bark', pts, [0.045 - 0.008 * abs(0.5 - i / 14) for i in range(15)], sides=6, ao=(0.75, 1.0), trep=5.0)
     for k, u in enumerate((0.22, 0.45, 0.62, 0.8)):                           # short vines hanging off it
         p = pts[int(u * 14)]
         for side in (RIGHT, (RIGHT * 0.35 + OUTV).normalized()):
@@ -448,30 +570,41 @@ def p_liana(name, seed):
             v = [mb.vert(p - side * 0.13, cuv('vine', 0, 1), 0.8), mb.vert(p + side * 0.13, cuv('vine', 1, 1), 0.8),
                  mb.vert(p + DOWN * L + side * 0.1, cuv('vine', 1, 0), 1.0), mb.vert(p + DOWN * L - side * 0.1, cuv('vine', 0, 0), 1.0)]
             mb.face(v[0], v[3], v[2], v[1])
+    for k in range(9):                                                         # leaf sprigs along the top of the branch
+        u = 0.08 + 0.1 * k; p = pts[int(u * 14)] + UP * 0.03
+        d0 = (UP * 0.55 + OUTV * 0.3 + RIGHT * (1 if k % 2 else -1) * r.uniform(0.6, 0.9)).normalized()
+        blade(mb, 'heart', p, d0, OUTV, 0.17 * r.uniform(0.8, 1.2), 0.15, nseg=1, ao=(0.75, 1.0))
     return mb
 
 
-def p_roots(name, seed):
+def p_roots(seed):
     mb = MB(); r = random.Random(seed)
-    main = [OUTV * 0.05 + DOWN * 1.7 * (i / 10) + RIGHT * 0.12 * math.sin(i * 0.9) + OUTV * 0.03 * math.sin(i * 1.3) for i in range(11)]
-    tube(mb, 'bark', main, [0.09 - 0.068 * (i / 10) for i in range(11)], sides=5, ao=(0.6, 1.0), trep=3.0)
+    main = [OUTV * 0.05 + DOWN * 1.7 * (i / 8) + RIGHT * 0.12 * math.sin(i * 1.1) + OUTV * 0.03 * math.sin(i * 1.6) for i in range(9)]
+    tube(mb, 'bark', main, [0.09 - 0.062 * (i / 8) for i in range(9)], sides=5, ao=(0.6, 1.0), trep=3.0)
     for k, (u, sd, L) in enumerate(((0.22, -1, 0.75), (0.42, 1, 0.65), (0.62, -1, 0.5))):
-        p0 = main[int(u * 10)]
+        p0 = main[int(u * 8)]
         pts = [p0 + (RIGHT * sd * 0.6 + DOWN * 0.8).normalized() * L * (i / 5) + OUTV * (0.02 - 0.03 * (i / 5)) + DOWN * 0.04 * math.sin(i) for i in range(6)]
-        tube(mb, 'bark', pts, [0.048 - 0.034 * (i / 5) for i in range(6)], sides=5, ao=(0.7, 1.0), trep=1.5)
+        tube(mb, 'bark', pts, [0.048 - 0.034 * (i / 5) for i in range(6)], sides=4, ao=(0.7, 1.0), trep=1.5)
+    for k in range(4):
+        end = main[-2].lerp(main[-1], 0.55 + 0.15 * k)                       # staggered starts: no two rootlets share faces                                                         # thin rootlets fanning out at the end
+        ang = math.radians(-60 + 40 * k + r.uniform(-8, 8)); dvec = (RIGHT * math.sin(ang) + DOWN * math.cos(ang)).normalized()
+        pts = [end + dvec * 0.28 * (i / 2) + OUTV * (0.01 - 0.02 * i / 2) for i in range(3)]
+        tube(mb, 'bark', pts, [0.026 - 0.002 * k, 0.016, 0.008], sides=3, ao=(0.8, 1.0))
     return mb
 
 
-def p_flowers(name, cell, n, size, seed):
+def p_flowers(cell, n, size, seed):
+    """a mound of glossy heart leaves with n blooms on short stalks (two crossed cards each)"""
     mb = MB(); r = random.Random(seed)
-    for i in range(6):                                                        # a bed of leaves
-        phi = fan(i, 6, 0, 360, r); d0 = (OUTV * 0.9 + RIGHT * math.cos(phi) + UP * math.sin(phi)).normalized()
-        blade(mb, 'heart', OUTV * 0.02, d0, (OUTV + UP * 0.5).normalized(), 0.40 * r.uniform(0.85, 1.15), 0.30, nseg=3, droop=0.6, crease=0.12)
-    for i in range(n):                                                        # flowers on short stems
-        phi = fan(i, n, 0, 360, r); rr = r.uniform(0.17, 0.33) if i else 0.06   # never 0: a stem straight out of the wall has no side
-        head = OUTV * r.uniform(0.18, 0.30) + (RIGHT * math.cos(phi) + UP * math.sin(phi)) * rr
-        blade(mb, 'blade', OUTV * 0.03, (head - OUTV * 0.03).normalized(), OUTV, (head - OUTV * 0.03).length, 0.05, nseg=1, s=(0.42, 0.58), t=(0.02, 0.6))
-        sz = size * r.uniform(0.85, 1.15); nrm = (OUTV * 1.0 + UP * 0.35 + (head - OUTV * head.dot(OUTV)) * 1.5).normalized()
+    for i in range(9):
+        phi = fan(i, 9, 0, 360, r); d0 = (OUTV * 0.85 + RIGHT * math.cos(phi) + UP * math.sin(phi)).normalized()
+        blade(mb, 'heart', OUTV * 0.02, d0, (OUTV + UP * 0.5).normalized(), 0.44 * r.uniform(0.85, 1.15), 0.32, nseg=3, droop=0.7, crease=0.14)
+    for i in range(n):
+        phi = fan(i, n, 0, 360, r) if i else r.uniform(0, 6.28); rr = r.uniform(0.15, 0.27) if i else 0.05   # never 0: a stem straight out of the wall has no side
+        head = OUTV * r.uniform(0.24, 0.34) + (RIGHT * math.cos(phi) + UP * math.sin(phi)) * rr
+        blade(mb, STALK[0], OUTV * 0.03, (head - OUTV * 0.03).normalized(), OUTV, (head - OUTV * 0.03).length, 0.03, nseg=1,
+              s=(STALK[1], STALK[2]), t=(STALK[3], STALK[4]))
+        sz = size * r.uniform(0.9, 1.12); nrm = (OUTV * 1.0 + UP * 0.30 + (head - OUTV * head.dot(OUTV)) * 1.2).normalized()
         a = (UP - nrm * UP.dot(nrm)).normalized(); b = nrm.cross(a)
         for (aa, bb) in ((a, b), ((a + nrm * 0.9).normalized(), b)):          # two crossed cards: reads from the front and the side
             v = [mb.vert(head - aa * sz / 2 - bb * sz / 2, cuv(cell, 0, 0)), mb.vert(head - aa * sz / 2 + bb * sz / 2, cuv(cell, 1, 0)),
@@ -480,38 +613,40 @@ def p_flowers(name, cell, n, size, seed):
     return mb
 
 
-def p_moss(name, w, h, depth, segs, rings, seed):
-    """a thick, puffy moss cushion on the wall: a domed body with steep soft sides and a lumpy top, a scalloped fringe that
-    hangs over the lower edge, and an under-ring tucked 1.5 cm into the rock. COLOR_0 runs from a light top to a dark base."""
+def p_moss(w, h, depth, segs, rings, seed, lumpy=0.25):
+    """a thick, puffy moss cushion: a domed, lobed body with a lumpy top (M_Plant, opaque) and hanging fringe strands
+    over its lower edge and sides (M_Plant_Leaf, alpha-tested). The under-ring is tucked 1.5 cm into the rock.
+    COLOR_0 runs from a light yellow-green top to a dark base."""
     mb = MB(); r = random.Random(seed); ph = [r.uniform(0, 6.28) for _ in range(6)]
-    lumps = [(r.uniform(-0.6, 0.6), r.uniform(-0.5, 0.6), r.uniform(0.25, 0.45), r.uniform(0.10, 0.22)) for _ in range(5)]
+    lumps = [(r.uniform(-0.6, 0.6), r.uniform(-0.3, 0.6), r.uniform(0.28, 0.45), r.uniform(lumpy * 0.6, lumpy)) for _ in range(5)]
     def outline(th):
-        o = 1 + 0.07 * math.sin(3 * th + ph[0]) + 0.05 * math.sin(5 * th + ph[1])
-        lo = max(0.0, -math.sin(th))                                       # lower half: scalloped lobes that hang down
-        return o + 0.10 * lo * (0.5 + 0.5 * math.cos(segs * 0.5 * th + ph[2]))
-    def height(u, v, rr):                                                  # u, v in -1..1 over the ellipse
-        dome = (max(0.0, 1 - rr ** 2.2)) ** 0.42                         # steep, puffy sides
+        o = 1 + 0.06 * math.sin(3 * th + ph[0]) + 0.04 * math.sin(5 * th + ph[1])
+        o += 0.09 * max(0.0, math.sin(th)) * math.cos(3 * th + ph[5])           # humps along the top edge
+        lo = max(0.0, -math.sin(th))
+        return o + 0.08 * lo * (0.5 + 0.5 * math.cos(segs * 0.5 * th + ph[2]))
+    def height(u, v, rr):
+        dome = (max(0.0, 1 - rr ** 2.2)) ** 0.42
         bump = sum(a_ * math.exp(-((u - cx) ** 2 + (v - cy) ** 2) / (rad * rad)) for cx, cy, rad, a_ in lumps)
         bump += 0.05 * math.sin(5 * u + ph[3]) * math.sin(4 * v + ph[4])
         return depth * dome * (1 + bump)
-    LIGHT, DARK = (1.0, 1.0, 0.82), (0.36, 0.48, 0.30)
+    LIGHT, DARK = (1.0, 1.0, 0.78), (0.34, 0.46, 0.28)
     def col(rr, v, y):
         t = max(0.0, min(1.0, 0.55 * (1 - rr ** 1.6) + 0.30 * (0.5 + 0.5 * v) + 0.15 * (-y / max(depth, 1e-3))))
         return tuple(DARK[i] + (LIGHT[i] - DARK[i]) * t for i in range(3))
-    cy0 = 0.08                                                             # dome peak sits a little above centre
+    cy0 = 0.08
     y = height(0, cy0, 0); ctr = mb.vert((0, -y, h / 2 * cy0), cuv('moss', 0.5, 0.5), col(0, cy0, -y))
-    rows = []
+    rows = []; ringp = []
     for k in range(1, rings + 1):
-        rr = k / rings; row = []
+        rr = k / rings; row = []; rp = []
         for j in range(segs):
             th = 2 * math.pi * j / segs + (0.5 / segs if k % 2 else 0); o = outline(th) * rr
             u, v = math.cos(th) * o, math.sin(th) * o
             yy = height(u, v, rr); x, z = u * w / 2, v * h / 2 + cy0 * h / 2 * (1 - rr)
             if v < 0:
-                z -= h * 0.10 * rr ** 3 * (-v)                               # the lower fringe sags
-            row.append(mb.vert((x, -yy, z), cuv('moss', 0.5 + 0.42 * u, 0.5 + 0.42 * v), col(rr, v, -yy)))
-        rows.append(row)
-    under = []                                                             # the fringe curls back under into the rock
+                z -= h * 0.10 * rr ** 3 * (-v)
+            row.append(mb.vert((x, -yy, z), cuv('moss', 0.5 + 0.42 * u, 0.5 + 0.42 * v), col(rr, v, -yy))); rp.append((Vector((x, -yy, z)), v))
+        rows.append(row); ringp.append(rp)
+    under = []
     for j in range(segs):
         th = 2 * math.pi * j / segs + (0.5 / segs if rings % 2 else 0); o = outline(th) * 0.97
         u, v = math.cos(th) * o, math.sin(th) * o
@@ -524,10 +659,24 @@ def p_moss(name, w, h, depth, segs, rings, seed):
         for j in range(segs):
             j1 = (j + 1) % segs
             mb.face(r0[j], r1[j], r1[j1], r0[j1])
+    # the fringe: strands hang from the second-outermost ring over the sides and the lower edge
+    mb.m = 1; src = ringp[-2] if rings > 1 else ringp[-1]
+    for j in range(segs):
+        (p0, v0), (p1, v1) = src[j], src[(j + 1) % segs]
+        if (v0 + v1) / 2 > 0.25:
+            continue
+        L = h * r.uniform(0.34, 0.60) * (1.0 if (v0 + v1) / 2 < -0.2 else 0.65)
+        a = p0 + (p0 - p1) * 0.12 - OUTV * (p0.y * -0.45); b = p1 + (p1 - p0) * 0.12 - OUTV * (p1.y * -0.45)   # tops hidden inside the dome
+        a += OUTV * (0.012 * (j % 2)); b += OUTV * (0.012 * (j % 2))          # neighbours at two depths: no coplanar overlap
+        sag = OUTV * (0.03 - p0.y * 0.45) + DOWN * L; s0 = r.uniform(0.0, 0.45); s1 = s0 + 0.55
+        v = [mb.vert(a, cuv('fringe', s0, 1.0), 0.7), mb.vert(b, cuv('fringe', s1, 1.0), 0.7),
+             mb.vert(b + sag, cuv('fringe', s1, 0.0), 1.0), mb.vert(a + sag, cuv('fringe', s0, 0.0), 1.0)]
+        mb.face(v[0], v[3], v[2], v[1])
+    mb.m = 0
     return mb
 
 
-def p_butterfly(name):
+def p_butterfly():
     mb = MB(); W, H = 0.09, 0.14                                              # span 0.18, height 0.14, body along +Z (glTF +Y)
     a, b = mb.vert((0, 0, -H / 2), cuv('butterfly', 0.5, 0)), mb.vert((0, 0, H / 2), cuv('butterfly', 0.5, 1))
     l0, l1 = mb.vert((-W, -0.025, -H / 2), cuv('butterfly', 0, 0)), mb.vert((-W, -0.025, H / 2), cuv('butterfly', 0, 1))
@@ -536,11 +685,11 @@ def p_butterfly(name):
     return mb
 
 
-def p_card(name, cell, anchor):
+def p_card(q, anchor):
     """a 1 x 1 m soft leaf card facing +Z (glTF) with its origin at the anchor corner"""
     mb = MB(); x0, z0 = {'bl': (0, 0), 'tl': (0, -1)}[anchor]
-    v = [mb.vert((x0, 0, z0), cuv(cell, 0, 0)), mb.vert((x0 + 1, 0, z0), cuv(cell, 1, 0)),
-         mb.vert((x0 + 1, 0, z0 + 1), cuv(cell, 1, 1)), mb.vert((x0, 0, z0 + 1), cuv(cell, 0, 1))]
+    v = [mb.vert((x0, 0, z0), cuvq(q, 0, 0)), mb.vert((x0 + 1, 0, z0), cuvq(q, 1, 0)),
+         mb.vert((x0 + 1, 0, z0 + 1), cuvq(q, 1, 1)), mb.vert((x0, 0, z0 + 1), cuvq(q, 0, 1))]
     mb.face(*v)
     return mb
 
@@ -550,7 +699,7 @@ def mat(name, img, mode):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes.get('Principled BSDF')
     tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = img; tx.interpolation = 'Linear'
     nt.links.new(tx.outputs['Color'], b.inputs['Base Color'])
-    b.inputs['Roughness'].default_value = 0.62 if mode != 'OPAQUE' else 0.9
+    b.inputs['Roughness'].default_value = 0.55 if mode != 'OPAQUE' else 0.9
     if mode == 'MASK':
         rd = nt.nodes.new('ShaderNodeMath'); rd.operation = 'ROUND'; nt.links.new(tx.outputs['Alpha'], rd.inputs[0]); nt.links.new(rd.outputs[0], b.inputs['Alpha'])
     elif mode == 'BLEND':
@@ -562,29 +711,32 @@ def mat(name, img, mode):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 img = build_atlas()
 M_OP, M_LEAF, M_SOFT = mat('M_Plant', img, 'OPAQUE'), mat('M_Plant_Leaf', img, 'MASK'), mat('M_Plant_Soft', img, 'BLEND')
+MOSS = [M_OP, M_LEAF]
 
 PIECES = [
-    ('SM_Plant_Fern_1', lambda: p_fern('', 'fern', 8, 0.70, -30, 210, 1.3, 1), M_LEAF, 'wall fern, fronds all round, upper half fuller'),
-    ('SM_Plant_Fern_2', lambda: p_fern('', 'fern_b', 6, 1.00, 20, 160, 1.0, 2, out=0.5), M_LEAF, 'tall upright fern fan'),
-    ('SM_Plant_Fern_3', lambda: p_fern('', 'fern', 7, 0.80, 195, 345, 1.8, 6, out=0.8), M_LEAF, 'hanging fern under a ledge or bulge'),
-    ('SM_Plant_Moss_1', lambda: p_moss('', 0.38, 0.30, 0.15, 10, 3, 1), M_OP, 'moss cushion S, 0.35 m'),
-    ('SM_Plant_Moss_2', lambda: p_moss('', 0.68, 0.48, 0.24, 13, 3, 2), M_OP, 'moss cushion M, 0.65 m'),
-    ('SM_Plant_Moss_3', lambda: p_moss('', 1.08, 0.70, 0.33, 16, 4, 3), M_OP, 'moss cushion L, 1.05 m'),
-    ('SM_Plant_Moss_4', lambda: p_moss('', 1.60, 0.95, 0.42, 18, 5, 4), M_OP, 'moss cushion XL, 1.6 m'),
-    ('SM_Plant_Vine_1', lambda: p_vine('', 1.0, 1), M_LEAF, 'hanging vine 1 m'),
-    ('SM_Plant_Vine_2', lambda: p_vine('', 2.0, 2), M_LEAF, 'hanging vine 2 m'),
-    ('SM_Plant_Vine_3', lambda: p_vine('', 3.5, 3), M_LEAF, 'hanging vine 3.5 m'),
-    ('SM_Plant_Liana_1', lambda: p_liana('', 1), M_LEAF, 'woody liana swag, 3 m to the right (+X), sags 0.85 m, short vines off it'),
-    ('SM_Plant_FlowerOrange_1', lambda: p_flowers('', 'flower_o', 6, 0.27, 1), M_LEAF, 'orange flower cluster, 6 blooms on a leaf bed'),
-    ('SM_Plant_FlowerBlue_1', lambda: p_flowers('', 'flower_b', 7, 0.21, 2), M_LEAF, 'blue flower cluster, 7 blooms on a leaf bed'),
-    ('SM_Plant_Leaf_1', lambda: p_leaf('', 1), M_LEAF, 'big jungle leaves, 4, up to 0.95 m'),
-    ('SM_Plant_Palm_1', lambda: p_palm('', 1), M_LEAF, 'small palm growing out of a ledge or crack, about 1.4 m'),
-    ('SM_Plant_Roots_1', lambda: p_roots('', 1), M_OP, 'tree roots down the rock, 1.7 m, three branches'),
-    ('SM_Plant_Butterfly_1', lambda: p_butterfly(''), M_LEAF, 'butterfly: two wing quads hinged on the body line (x = 0), wings at x < 0 and x > 0'),
-    ('SM_Plant_Card_1', lambda: p_card('', 'card1', 'bl'), M_SOFT, 'foreground leaves from the bottom-left corner (1 x 1 m, origin bottom-left)'),
-    ('SM_Plant_Card_2', lambda: p_card('', 'card2', 'tl'), M_SOFT, 'foreground leaves hanging from the top-left corner (origin top-left)'),
-    ('SM_Plant_Card_3', lambda: p_card('', 'card3', 'bl'), M_SOFT, 'foreground fern frond leaning in from the bottom-left'),
-    ('SM_Plant_Card_4', lambda: p_card('', 'card4', 'bl'), M_SOFT, 'one big foreground leaf, bottom-left to top-right'),
+    ('SM_Plant_Fern_1', lambda: p_fern('fern', 11, 0.75, -25, 205, 1.4, 7, wf=0.5), M_LEAF, 'Boston fern: arching fronds all round, fuller above'),
+    ('SM_Plant_Fern_2', lambda: p_fern('strap', 9, 0.85, 25, 155, 0.7, 2, out=0.55, nseg=4, wf=0.42, crease=0.15), M_LEAF, "bird's-nest fern: wide wavy glossy leaves, an upright fan"),
+    ('SM_Plant_Fern_3', lambda: p_fern('maiden', 9, 0.62, 15, 165, 1.2, 3, out=0.45, nseg=4, wf=0.6, crease=0.0, base_spread=0.04), M_LEAF, 'maidenhair fern: thin dark stems, round leaflets'),
+    ('SM_Plant_Bromeliad_1', lambda: p_bromeliad(1), M_LEAF, 'bromeliad rosette: green outer leaves, red-orange heart; sits on a shelf or moss cushion'),
+    ('SM_Plant_Moss_1', lambda: p_moss(0.38, 0.30, 0.15, 10, 3, 1, 0.15), MOSS, 'moss cushion S with fringe'),
+    ('SM_Plant_Moss_2', lambda: p_moss(0.68, 0.48, 0.24, 13, 3, 2, 0.22), MOSS, 'moss cushion M with fringe'),
+    ('SM_Plant_Moss_3', lambda: p_moss(1.08, 0.70, 0.33, 16, 4, 3, 0.32), MOSS, 'moss cushion L, lobed, with fringe'),
+    ('SM_Plant_Moss_4', lambda: p_moss(1.60, 0.95, 0.42, 18, 5, 9, 0.38), MOSS, 'moss cushion XL, long and lobed, with fringe'),
+    ('SM_Plant_Vine_1', lambda: p_vine(1.0, 1), M_LEAF, 'hanging vine 1 m'),
+    ('SM_Plant_Vine_2', lambda: p_vine(2.0, 2), M_LEAF, 'hanging vine 2 m'),
+    ('SM_Plant_Vine_3', lambda: p_vine(3.5, 3), M_LEAF, 'hanging vine 3.5 m'),
+    ('SM_Plant_Liana_1', lambda: p_liana(1), M_LEAF, 'woody liana swag, 3 m to the right (+X), sags 0.85 m, leaf sprigs and short vines'),
+    ('SM_Plant_FlowerOrange_1', lambda: p_flowers('flower_o', 6, 0.27, 1), M_LEAF, 'orange flower cluster: 6 hibiscus-like blooms on a mound of glossy leaves'),
+    ('SM_Plant_FlowerBlue_1', lambda: p_flowers('flower_b', 6, 0.24, 2), M_LEAF, 'blue flower cluster: 6 blooms on a mound of glossy leaves'),
+    ('SM_Plant_Leaf_1', lambda: p_bigleaf('leaf', ((0.85, 70, 0.6, 0.55), (0.65, 125, 0.4, 0.40), (0.55, 25, 0.3, 0.32)), 1), M_LEAF, 'elephant ears: 3 big heart leaves on curved stalks, up to 0.85 m'),
+    ('SM_Plant_Monstera_1', lambda: p_bigleaf('monstera', ((1.05, 80, 0.6, 0.65), (0.85, 140, 0.4, 0.50), (0.75, 30, 0.3, 0.42)), 2), M_LEAF, 'monstera: 3 giant split leaves on stalks, up to 1.05 m'),
+    ('SM_Plant_Palm_1', lambda: p_palm(1), M_LEAF, 'small palm growing out of a ledge or crack, about 1.4 m'),
+    ('SM_Plant_Roots_1', lambda: p_roots(1), M_OP, 'tree roots down the rock, 1.7 m, three branches and rootlets at the end'),
+    ('SM_Plant_Butterfly_1', lambda: p_butterfly(), M_LEAF, 'morpho butterfly: two wing quads hinged on the body line (x = 0), wings at x < 0 and x > 0'),
+    ('SM_Plant_Card_1', lambda: p_card(1, 'bl'), M_SOFT, 'foreground leaves from the bottom-left corner (1 x 1 m, origin bottom-left)'),
+    ('SM_Plant_Card_2', lambda: p_card(2, 'tl'), M_SOFT, 'foreground leaves hanging from the top-left corner (origin top-left)'),
+    ('SM_Plant_Card_3', lambda: p_card(3, 'bl'), M_SOFT, 'foreground fan of long leaves from the bottom-left'),
+    ('SM_Plant_Card_4', lambda: p_card(4, 'bl'), M_SOFT, 'one big foreground leaf, bottom-left to top-right'),
 ]
 
 report = {}
@@ -594,7 +746,7 @@ for i, (name, fn, m, about) in enumerate(PIECES):
     bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
     lo = [min(v[k] for v in bb) for k in range(3)]; hi = [max(v[k] for v in bb) for k in range(3)]
     # report in glTF axes: x, y = Blender z, z = -Blender y
-    report[name] = {'tris': tris, 'material': m.name, 'about': about,
+    report[name] = {'tris': tris, 'material': (m.name if not isinstance(m, list) else ' + '.join(x.name for x in m)), 'about': about,
                     'gltf_min': [round(lo[0], 3), round(lo[2], 3), round(-hi[1], 3)], 'gltf_max': [round(hi[0], 3), round(hi[2], 3), round(-lo[1], 3)]}
 print('PLANTS_REPORT ' + json.dumps({k: v['tris'] for k, v in report.items()}))
 

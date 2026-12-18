@@ -19,7 +19,7 @@ for o in tops:                                 # three.js multiplies COLOR_0 in:
             nt.links.new(lk.from_socket, mx.inputs[6]); nt.links.new(va.outputs['Color'], mx.inputs[7]); nt.links.new(mx.outputs[2], b.inputs['Base Color'])
 # lay the wall pieces out in rows on a rock wall; cards and the butterfly in front of it, lower right
 wall = [o for o in tops if 'Card' not in o.name and 'Butterfly' not in o.name]
-slots = {'Fern': 0, 'Moss': 1, 'Vine': 2, 'Liana': 2, 'Flower': 3, 'Leaf': 3, 'Palm': 3, 'Roots': 2}
+slots = {'Fern': 0, 'Bromeliad': 0, 'Moss': 1, 'Vine': 2, 'Liana': 2, 'Flower': 3, 'Leaf': 3, 'Monstera': 3, 'Palm': 3, 'Roots': 2}
 rows = {}
 for o in wall:
     k = next(v for kk, v in slots.items() if kk in o.name); rows.setdefault(k, []).append(o)

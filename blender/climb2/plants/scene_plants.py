@@ -59,10 +59,10 @@ for i, (x, z) in enumerate(spots):
     if k in (0, 1, 2, 3, 4):
         n = ('SM_Plant_Moss_4', 'SM_Plant_Moss_3', 'SM_Plant_Moss_2', 'SM_Plant_Moss_3', 'SM_Plant_Moss_2')[k]
         place(n, x, z, R.uniform(0.85, 1.15), R.uniform(-20, 20)); tris_in += tri(n)
-        n2 = R.choice(('SM_Plant_Fern_1', 'SM_Plant_Fern_2', 'SM_Plant_Leaf_1', 'SM_Plant_FlowerOrange_1', 'SM_Plant_FlowerBlue_1'))
+        n2 = R.choice(('SM_Plant_Fern_1', 'SM_Plant_Fern_2', 'SM_Plant_Fern_3', 'SM_Plant_Bromeliad_1', 'SM_Plant_Bromeliad_1', 'SM_Plant_FlowerOrange_1', 'SM_Plant_FlowerBlue_1'))
         place(n2, x + R.uniform(-0.2, 0.2), z + R.uniform(0.0, 0.25), R.uniform(0.8, 1.1), R.uniform(-15, 15), sx=R.choice((1, -1)), y=-0.08); tris_in += tri(n2)
     elif k == 5:
-        n = R.choice(('SM_Plant_Fern_1', 'SM_Plant_Fern_3', 'SM_Plant_Leaf_1')); place(n, x, z, R.uniform(0.8, 1.15), R.uniform(-15, 15), sx=R.choice((1, -1))); tris_in += tri(n)
+        n = R.choice(('SM_Plant_Fern_1', 'SM_Plant_Fern_2', 'SM_Plant_Leaf_1', 'SM_Plant_Monstera_1')); place(n, x, z, R.uniform(0.8, 1.15), R.uniform(-15, 15), sx=R.choice((1, -1))); tris_in += tri(n)
     elif k == 9:
         n = R.choice(('SM_Plant_FlowerOrange_1', 'SM_Plant_FlowerBlue_1')); place(n, x, z, 1.0, R.uniform(-15, 15)); tris_in += tri(n)
         place('SM_Plant_Moss_1', x + 0.15, z - 0.15, 1.0); tris_in += tri('SM_Plant_Moss_1')
@@ -77,6 +77,8 @@ for i, (x, z) in enumerate(spots):
 for o in sc.objects:
     if o.type == 'MESH' and '.i' in o.name and abs(o.location.x) < 3.2 and 0 < o.location.z < 9.5:
         view += sum(len(p.vertices) - 2 for p in o.data.polygons)
+for i, x in enumerate((-1.35, 1.3)):                                          # big leaves at the wall foot, in frame
+    n = ('SM_Plant_Monstera_1', 'SM_Plant_Leaf_1')[i]; place(n, x, 1.55, 0.9, sx=(1 if x > 0 else -1), y=-0.05); tris_in += tri(n)
 print('SCENE_TRIS', tris_in, 'in view about', view)
 place('SM_Plant_Liana_1', -4.2, 8.6, 1.0); bf = place('SM_Plant_Butterfly_1', 0.9, 4.2, 2.2, 25, y=-0.35)
 
