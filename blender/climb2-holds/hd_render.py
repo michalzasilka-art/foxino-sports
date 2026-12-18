@@ -57,7 +57,7 @@ def place(name, u, v, rot=None, scale=1.0):
         o.rotation_euler = rot
     m = o.modifiers.new("Hull", "SOLIDIFY")                 # inverted hull, as the game will draw it
     m.thickness = 0.006 * scale; m.offset = 1.0; m.use_flip_normals = True; m.use_rim = False; m.material_offset = 1
-    m.use_even_offset = True
+    m.use_even_offset = False                               # a game hull pushes a fixed distance along the normal
     return o
 
 
@@ -101,7 +101,7 @@ tmp = OUT[:-4]
 # 1) the set, close up, 3/4 from below-left like the game camera
 lay = [("SM_Hold_Jug", -0.42, 0.42), ("SM_Hold_Edge", 0.0, 0.42), ("SM_Hold_Sloper", 0.42, 0.42),
        ("SM_Hold_Pinch", -0.42, 0.05), ("SM_Hold_Bar", 0.0, 0.05), ("SM_Hold_Crimp", 0.42, 0.05),
-       ("SM_Hold_Answer", -0.30, -0.38)]
+       ("SM_Hold_Answer", -0.27, -0.38), ("SM_Hold_AnswerRing", -0.27, -0.38)]
 # break pieces: spread out from their own centres, tumbling
 for k in range(7):
     o = bpy.data.objects.get("SM_HoldBreak_%d" % k)
@@ -110,7 +110,7 @@ for k in range(7):
     c = sum((Vector(b) for b in o.bound_box), Vector()) / 8
     d = Vector((c.x, c.z))
     d = d.normalized() if d.length > 1e-6 else Vector((1, 0))
-    lay.append(("SM_HoldBreak_%d" % k, 0.30 + d.x * 0.07, -0.42 + d.y * 0.07 - 0.02 * k % 3 * 0.02,
+    lay.append(("SM_HoldBreak_%d" % k, 0.33 + d.x * 0.07, -0.42 + d.y * 0.07 - 0.02 * k % 3 * 0.02,
                 Euler((0.25 * ((k * 37) % 5 - 2), 0.3 * ((k * 53) % 5 - 2), 0.2 * ((k * 17) % 5 - 2)))))
 look(lay, (-0.35, -1.75, -0.15), (0.0, 0.0, 0.02), 50, (RES, RES), tmp + "-set.png")
 # 2) phone strip: the same holds at their real size from 4.5 m (about 40 px each on a 1080 px wide image)
