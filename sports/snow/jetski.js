@@ -251,6 +251,7 @@ export default {
       #jsTurbo i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(0deg, #2fb6ff, #9ff3ff); transition: height .25s; }
       #jsTurbo b { position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); font: 400 12px/1 'Lilita One', sans-serif; color: #fff; text-shadow: 0 2px 0 #1b0f4a; letter-spacing: .5px; }
       #jsTurbo.full { box-shadow: 0 0 18px #9ff3ff; } #jsTurbo.hidden { opacity: 0; }
+      #fxText .ptext { will-change: transform; }   /* (a pop gets its own layer, as the banner does in comic.css 7: its shadows are not redrawn on every frame of its animation) */
       #jsLens { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
       #jsLens i { position: absolute; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.7), rgba(200,235,255,.25) 45%, rgba(255,255,255,0) 70%); transition: opacity .9s ease-in; }
       body.cine #jsTurbo { opacity: 0; }
@@ -286,7 +287,7 @@ export default {
       const I = { parts, cap, far, rise, list: [], add(s, x, y = 0, ry = 0, sc = 1, sx = 1, c = null) { P.frame(s, fr); const wx = fr.x + fr.rx * x, wz = fr.z + fr.rz * x; if (r && !free(wx, wz, r * sc)) return null;
         const m = new THREE.Matrix4().compose(new THREE.Vector3(wx, y, wz), new THREE.Quaternion().setFromAxisAngle(UP, fr.yaw + ry), new THREE.Vector3(sc * sx, sc, sc)); I.list.push({ s, m, x: wx, z: wz, c }); return m; } };
       S.insts.push(I); return I; };
-    const PT = !!(E.MP && E.MP.on), ra = inst(wk['rock-a'], PT ? (innerWidth > innerHeight ? 6 : 8) : 12, 175, 1, null, 5), rb = inst(wk['rock-b'], PT ? (innerWidth > innerHeight ? 6 : 8) : 12, 175, 1, null, 5),   /* (PT: a party game draws the friend's full Foxino, 6.4k: fewer rocks, islands and walls) */ rs = inst(wk['rock-stack'], 8, 260, 1, null, 7);
+    const PT = !!(E.MP && E.MP.on), ra = inst(wk['rock-a'], PT ? (innerWidth > innerHeight ? 4 : 8) : 12, 175, 1, null, 5), rb = inst(wk['rock-b'], PT ? (innerWidth > innerHeight ? 4 : 8) : 12, 175, 1, null, 5),   /* (PT: a party game draws the friend's full Foxino, 6.4k: fewer rocks, islands and walls) */ rs = inst(wk['rock-stack'], 8, 260, 1, null, 7);
     // harbour (round the start and finish): jetties out from both sides with a boat at each, the lighthouse on its rock (its lamp blinks)
     { const PL = PT && innerWidth > innerHeight, pier = inst(wk.pier, PL ? 2 : 4, 130, 1), boat = PL ? null : inst(wk.boat, 2, 190, 0, null, 4);   /* (BUG 216: they rise out of the sea at the far edge; BUG 224: a party in landscape sees wider) */   /* (the nearest two jetties and three boats: 1.8k triangles a jetty piece, and the start is where all four riders bunch) */
       for (let s = -50, i = 0; s < 175; s += 90, i++) {   /* (a jetty is two 1,824-triangle pieces: three of them round the start, where all four riders bunch) */ const sd = i % 2 ? 1 : -1; if (Math.abs(s - ARCH) < 16) continue;
@@ -310,7 +311,7 @@ export default {
     const isle = (s, x, sc, far) => { const [wx, wz] = wpos(s, x); if (!free(wx, wz, 14 * sc)) return; const g = put(island(), s, x, 0, hh(s) * 6); g.scale.setScalar(sc); g.userData.far = far; g.userData.rise = 1; };
     for (let s = ZU(1) + 25, i = 0; s < ZU(2) - 20; s += 80, i++) { const sd = i % 2 ? 1 : -1; isle(s, sd * (LANE + 16 + 6 * hh(s)), 0.9 + 0.4 * hh(s * 3), 215); }   // (4k triangles each: they rise from the sea 215 m ahead)
     for (const [s, sd] of [[700, 1], [1000, -1]]) isle(s, sd * (LANE + 40), 1.3, 250);
-    { const ism = inst(wk['island-small'], PT ? 2 : 4, 170, 1, null, 8), pm = inst(wk.palm, 4, 190, 1);
+    { const PLs = PT && innerWidth > innerHeight, ism = inst(wk['island-small'], PLs ? 1 : PT ? 2 : 4, 170, 1, null, 8), pm = inst(wk.palm, PLs ? 2 : 4, 190, 1);   /* (BUG 224: a landscape party sees the reef wide: one small island, two palms, four rocks of each kind) */
       for (let s = ZU(1) + 62, i = 0; s < ZU(2) - 20; s += 80, i++) { const sd = i % 2 ? -1 : 1; if (ism) ism.add(s, sd * (LANE + 10 + 5 * hh(s)), 0, hh(s * 5) * 6, 1 + 0.3 * hh(s * 7)); }
       for (let s = ZU(1) + 110, i = 0; s < ZU(2) - 20; s += 105, i++) { const sd = i % 2 ? 1 : -1, x = sd * (LANE + 6 + 3 * hh(s)), ry = hh(s * 7) * 6; if (rb && rb.add(s, x, 0, ry, 0.9) && pm) pm.add(s, x, 1.0, ry, 1.1); } }
     // the sea cave: a headland with a narrow tunnel through it: B1's mouth at each end, his tunnel pieces (narrowed) along the path, crystals on their marks;
