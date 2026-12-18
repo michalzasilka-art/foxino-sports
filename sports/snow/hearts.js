@@ -2,13 +2,14 @@
 // DOM + CSS only (inline SVG, no canvas, no CSS filters: the animated layers move by transform/opacity only, each on its own layer).
 //
 //   import { makeHearts } from './hearts.js?v=1';
-//   const H = makeHearts(3);                    // once, in build(); options: { top: '140px' (CSS length), sound: fn(kind) | false, parent }
+//   const H = makeHearts(3);                    // once, in build(); options: { top: '140px' | 140 | 'auto' (default: under the strip's 2-line maximum), sound: fn(kind) | false,
+//                                               //   sfx: fn(name) (C3's hook: 'heart' on a loss, 'refill' per refilled heart; replaces the built-in sounds), parent }
 //   H.lose();                                   // a wrong pick: the rightmost full heart cracks, pops into shards (sound 'crack', then 'pop'); returns the hearts left
 //   H.reset();                                  // refill to full, one by one (sound 'refill' each); H.reset(false) at once, no animation
 //   H.set(n);                                   // n full hearts at once (no animation)
-//   H.count / H.max                             // full hearts now / how many slots
+//   H.count (= H.left) / H.max                  // full hearts now / how many slots
 //   H.show(on);                                 // show or hide the row (hidden in the menu and the result screen)
-//   H.destroy();                                // remove the row and its style
+//   H.destroy(); (= H.dispose())                // remove the row and its style
 //
 // Sound: by default a tiny synthesized crack/pop/refill (Web Audio, quiet, muted with the game's mute). Pass sound: (kind) => … to use the
 // game's own sounds instead, or sound: false for none. kinds: 'crack', 'pop', 'refill'.
@@ -18,7 +19,7 @@ const CSS = `
 #hrtRow { position: fixed; right: calc(10px + var(--safe-r, 0px)); top: var(--hrt-top, calc(var(--safe-t, 0px) + 64px + max(48px, 11.5vh))); z-index: 4; display: flex; gap: 4px;
   pointer-events: none; transition: opacity .25s; }
 #hrtRow.off { opacity: 0; }
-.hrt { position: relative; width: var(--hrt-w, clamp(28px, 8vw, 40px)); aspect-ratio: 1 / 0.92; }
+.hrt { position: relative; width: var(--hrt-w, clamp(28px, 8.7vw, 40px)); aspect-ratio: 1 / 0.92; }
 .hrt > * { position: absolute; inset: 0; }
 .hrt svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .hrtFull, .hrtHalf, .hrtShard, .hrtCrack { will-change: transform, opacity; }
@@ -72,8 +73,8 @@ function synth(kind) {   // a quiet crack / pop / refill blip; nothing when the 
 
 export function makeHearts(n = 3, opts = {}) {
   if (!document.getElementById('hrtCss')) { const st = document.createElement('style'); st.id = 'hrtCss'; st.textContent = CSS; document.head.appendChild(st); }
-  const row = document.createElement('div'); row.id = 'hrtRow'; if (opts.top) row.style.setProperty('--hrt-top', opts.top); (opts.parent || document.body).appendChild(row);
-  const play = opts.sound === false ? () => {} : typeof opts.sound === 'function' ? (k) => { try { opts.sound(k); } catch (e) { /* the game's sound */ } } : synth;
+  const row = document.createElement('div'); row.id = 'hrtRow'; if (typeof opts.top === 'number') row.style.setProperty('--hrt-top', opts.top + 'px'); else if (opts.top && opts.top !== 'auto') row.style.setProperty('--hrt-top', opts.top); (opts.parent || document.body).appendChild(row);
+  const play = typeof opts.sfx === 'function' ? (k) => { if (k === 'pop') return; try { opts.sfx(k === 'crack' ? 'heart' : k); } catch (e) { /* the game's sound */ } } : opts.sound === false ? () => {} : typeof opts.sound === 'function' ? (k) => { try { opts.sound(k); } catch (e) { /* the game's sound */ } } : synth;
   const slots = [], timers = new Set(), later = (ms, fn) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); };
   for (let i = 0; i < n; i++) { const s = document.createElement('div'), id = ++uid; s.className = 'hrt full'; s.style.setProperty('--d', (i * 0.18).toFixed(2) + 's');
     let shards = ''; for (let k = 0; k < 6; k++) { const a = -2.6 + k * 1.05 + (k % 2) * 0.3, r = 70 + 40 * ((k * 37) % 5) / 4; shards += `<i class="hrtShard" style="--dx:${(Math.cos(a) * r).toFixed(0)}%;--dy:${(Math.sin(a) * r + 60).toFixed(0)}%;--rt:${(k % 2 ? 1 : -1) * (90 + k * 40)}deg;${k % 3 === 2 ? 'background:#ff9aa6;' : ''}"></i>`; }
@@ -99,6 +100,8 @@ export function makeHearts(n = 3, opts = {}) {
     },
     set(k) { timers.forEach((t) => clearTimeout(t)); timers.clear(); H.count = Math.max(0, Math.min(n, k | 0)); slots.forEach((s, i) => { s.className = 'hrt' + (i < H.count ? ' full' : ''); }); return H.count; },
     show(on = true) { row.classList.toggle('off', !on); },
+    get left() { return H.count; },
+    dispose() { H.destroy(); },
     destroy() { timers.forEach((t) => clearTimeout(t)); timers.clear(); row.remove(); if (!document.getElementById('hrtRow')) { const st = document.getElementById('hrtCss'); if (st) st.remove(); } },
   };
   return H;
