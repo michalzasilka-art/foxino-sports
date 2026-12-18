@@ -140,9 +140,9 @@ def fbm(seed, scales=(4, 8, 16, 32, 64), amps=(1, 0.6, 0.4, 0.25, 0.15)):
 def paint():
     cells = {}
     # --- ferns: bright, saturated (ref1) ---
-    cv = canvas(); frond(cv, 17, 0.44, 58, 0.16, C(0.10, 0.42, 0.04), C(0.55, 0.92, 0.12), C(0.30, 0.55, 0.10), curve=0.0); cells['fern'] = cv
-    cv = canvas(); frond(cv, 12, 0.46, 68, 0.22, C(0.16, 0.50, 0.05), C(0.68, 0.95, 0.20), C(0.40, 0.62, 0.12), curve=0.0); cells['fern_b'] = cv
-    cv = canvas(); frond(cv, 19, 0.46, 34, 0.085, C(0.06, 0.36, 0.06), C(0.36, 0.78, 0.10), C(0.42, 0.40, 0.14), curve=0.0); cells['palm'] = cv
+    cv = canvas(); frond(cv, 22, 0.45, 56, 0.22, C(0.08, 0.40, 0.04), C(0.58, 0.95, 0.14), C(0.32, 0.58, 0.10), curve=0.0); cells['fern'] = cv
+    cv = canvas(); frond(cv, 15, 0.46, 64, 0.27, C(0.14, 0.50, 0.05), C(0.70, 0.97, 0.22), C(0.40, 0.62, 0.12), curve=0.0); cells['fern_b'] = cv
+    cv = canvas(); frond(cv, 22, 0.47, 38, 0.12, C(0.05, 0.36, 0.06), C(0.40, 0.82, 0.12), C(0.42, 0.40, 0.14), curve=0.0); cells['palm'] = cv
     # --- big jungle leaf with its stalk ---
     cv = canvas()
     cov = np.clip((2.5 * PX - np.abs(S - 0.5)) / PX + 0.5, 0, 1) * (T > 0.01) * (T < 0.24); put(cv, cov, C(0.30, 0.55, 0.10))
@@ -202,7 +202,7 @@ def paint():
     g = 0.55 * f + 0.45 * st; col = C(0.20, 0.12, 0.06) + (C(0.52, 0.36, 0.20) - C(0.20, 0.12, 0.06)) * g[..., None]
     groove = sstep(0.0, 0.05, np.abs(((S * 7 + 0.3 * f) % 1.0) - 0.5) - 0.42)
     col = col * (1 - 0.35 * groove)[..., None]
-    mossy = sstep(0.62, 0.75, fbm(13, scales=(4, 8), amps=(1, 0.5)))[..., None]
+    mossy = 0.85 * sstep(0.78, 0.86, fbm(13, scales=(8, 16), amps=(1, 0.5)))[..., None]
     col = col * (1 - mossy) + (C(0.25, 0.60, 0.08) + 0.15 * f[..., None]) * mossy
     cv = (col.astype(np.float32), np.ones((N, N), np.float32)); cells['bark'] = cv
     # --- butterfly: left wing in the left half, mirrored on the right, the body down the middle ---
@@ -210,16 +210,17 @@ def paint():
     def wing_cov(cx, cy, rx, ry, rot):
         c, s_ = math.cos(rot), math.sin(rot); x, y = S - cx, T - cy; u = (x * c + y * s_) / rx; v = (-x * s_ + y * c) / ry
         return np.hypot(u, v)
-    e1 = wing_cov(0.27, 0.64, 0.22, 0.20, math.radians(20)); e2 = wing_cov(0.31, 0.34, 0.16, 0.17, math.radians(-25))
+    e1 = wing_cov(0.29, 0.66, 0.23, 0.13, math.radians(-32)); e1 = np.minimum(e1, wing_cov(0.36, 0.57, 0.13, 0.12, 0)); e2 = wing_cov(0.34, 0.36, 0.15, 0.16, math.radians(-30))
     e = np.minimum(e1, e2); half = (S < 0.5)
     cov = np.clip((1 - e) / 0.012 + 0.5, 0, 1) * half
     inner = C(0.20, 0.72, 1.0); outer = C(0.02, 0.22, 0.85)
     col = inner + (outer - inner) * np.clip(e, 0, 1)[..., None] ** 1.5
-    col = col * (1 - sstep(0.80, 0.86, e))[..., None]                          # black border
+    col = col * (1 - 0.92 * sstep(0.84, 0.90, e))[..., None]                   # dark border
     put(cv, cov, col)
-    for k in range(7):                                                         # white dots in the border
-        th = math.radians(110 + 22 * k); px_, py_ = 0.27 + 0.19 * math.cos(th), 0.64 + 0.17 * math.sin(th)
-        put(cv, np.clip((0.011 - np.hypot(S - px_, T - py_)) / PX + 0.5, 0, 1) * half, C(1, 1, 1))
+    dx, dy = math.cos(math.radians(-32)), math.sin(math.radians(-32))     # three white spots near the forewing tip
+    for k in (-1, 0, 1):
+        px_, py_ = 0.29 - 0.165 * dx + 0.035 * k * (-dy), 0.66 - 0.165 * dy + 0.035 * k * dx
+        put(cv, np.clip((0.013 - np.hypot(S - px_, T - py_)) / PX + 0.5, 0, 1) * half, C(1, 1, 1))
     rgb, a = cv; rgb[:, N // 2:] = rgb[:, :N // 2][:, ::-1]; a[:, N // 2:] = a[:, :N // 2][:, ::-1]
     body = np.clip((0.018 - np.abs(S - 0.5)) / PX + 0.5, 0, 1) * (T > 0.28) * (T < 0.78)
     put(cv, body, C(0.08, 0.06, 0.10))
@@ -239,17 +240,19 @@ def paint():
             leaf(cv, b, t, W_heart(W), dark0, dark1, rib=(C(0.30, 0.60, 0.20), 4.0), veins=6, vein_col=C(0.28, 0.62, 0.18), light=0.25, edge=0.4)
         rgb, a = cv; k = int(0.022 * N)
         pa = blur(a, k); prgb = blur(rgb * a[..., None], k) / np.maximum(pa, 1e-4)[..., None]
-        return (prgb.astype(np.float32), np.clip(pa * 1.15, 0, 1).astype(np.float32))
-    cells['card1'] = card([((0.02, 0.02), (0.55, 0.95), 0.30), ((0.02, 0.02), (0.92, 0.62), 0.30), ((0.02, 0.02), (0.88, 0.18), 0.24)], 1)
-    cells['card2'] = card([((0.05, 0.98), (0.45, 0.06), 0.28), ((0.05, 0.98), (0.90, 0.30), 0.30), ((0.30, 0.98), (0.95, 0.70), 0.22)], 2)
-    cv = canvas(); frond(cv, 12, 0.40, 60, 0.20, dark0, dark1, C(0.12, 0.35, 0.08)); rgb, a = cv
-    # rotate the frond card so it leans in from the bottom-left corner
-    yy, xx = np.mgrid[0:N, 0:N]; th = math.radians(-38); cx = cy = N / 2
-    sx = (xx - cx) * math.cos(th) - (yy - cy) * math.sin(th) + cx; sy = (xx - cx) * math.sin(th) + (yy - cy) * math.cos(th) + cy
-    sx = np.clip(sx.astype(int), 0, N - 1); sy = np.clip(sy.astype(int), 0, N - 1); rgb, a = rgb[sy, sx], a[sy, sx]
-    k = int(0.02 * N); pa = blur(a, k); prgb = blur(rgb * a[..., None], k) / np.maximum(pa, 1e-4)[..., None]
-    cells['card3'] = (prgb.astype(np.float32), np.clip(pa * 1.15, 0, 1).astype(np.float32))
-    cells['card4'] = card([((0.03, 0.03), (0.97, 0.97), 0.34)], 4)
+        return soft_edges(prgb, pa, spec[0][0][1] > 0.5)
+    def soft_edges(prgb, pa, top):
+        fade = sstep(0.0, 0.10, 1 - S) * (sstep(0.0, 0.10, T) if top else sstep(0.0, 0.10, 1 - T))
+        return (prgb.astype(np.float32), np.clip(pa * 1.15 * fade, 0, 1).astype(np.float32))
+    cells['card1'] = card([((0.02, 0.02), (0.48, 0.86), 0.30), ((0.02, 0.02), (0.84, 0.58), 0.30), ((0.02, 0.02), (0.84, 0.16), 0.24)], 1)
+    cells['card2'] = card([((0.05, 0.98), (0.40, 0.14), 0.28), ((0.05, 0.98), (0.84, 0.34), 0.30), ((0.30, 0.98), (0.86, 0.72), 0.22)], 2)
+    cv = canvas()
+    for k in range(6):
+        th = math.radians(8 + 15 * k); l = 0.86 - 0.1 * abs(k - 2.5) / 2.5
+        leaf(cv, (0.02, 0.02), (0.02 + l * math.cos(th), 0.02 + l * math.sin(th)), W_lance(0.09, 0.6), dark0, dark1, rib=(C(0.30, 0.60, 0.20), 3.0), light=0.25, edge=0.4)
+    rgb, a = cv; k = int(0.02 * N); pa = blur(a, k); prgb = blur(rgb * a[..., None], k) / np.maximum(pa, 1e-4)[..., None]
+    cells['card3'] = soft_edges(prgb, pa, False)
+    cells['card4'] = card([((0.03, 0.03), (0.86, 0.86), 0.36)], 4)
     return cells
 
 
@@ -448,11 +451,11 @@ def p_liana(name, seed):
 def p_roots(name, seed):
     mb = MB(); r = random.Random(seed)
     main = [OUTV * 0.05 + DOWN * 1.7 * (i / 10) + RIGHT * 0.12 * math.sin(i * 0.9) + OUTV * 0.03 * math.sin(i * 1.3) for i in range(11)]
-    tube(mb, 'bark', main, [0.065 - 0.05 * (i / 10) for i in range(11)], sides=5, ao=(0.6, 1.0), trep=3.0)
+    tube(mb, 'bark', main, [0.09 - 0.068 * (i / 10) for i in range(11)], sides=5, ao=(0.6, 1.0), trep=3.0)
     for k, (u, sd, L) in enumerate(((0.22, -1, 0.75), (0.42, 1, 0.65), (0.62, -1, 0.5))):
         p0 = main[int(u * 10)]
         pts = [p0 + (RIGHT * sd * 0.6 + DOWN * 0.8).normalized() * L * (i / 5) + OUTV * (0.02 - 0.03 * (i / 5)) + DOWN * 0.04 * math.sin(i) for i in range(6)]
-        tube(mb, 'bark', pts, [0.034 - 0.024 * (i / 5) for i in range(6)], sides=5, ao=(0.7, 1.0), trep=1.5)
+        tube(mb, 'bark', pts, [0.048 - 0.034 * (i / 5) for i in range(6)], sides=5, ao=(0.7, 1.0), trep=1.5)
     return mb
 
 
@@ -539,16 +542,16 @@ PIECES = [
     ('SM_Plant_Fern_1', lambda: p_fern('', 'fern', 8, 0.70, -30, 210, 1.3, 1), M_LEAF, 'wall fern, fronds all round, upper half fuller'),
     ('SM_Plant_Fern_2', lambda: p_fern('', 'fern_b', 6, 1.00, 20, 160, 1.0, 2, out=0.5), M_LEAF, 'tall upright fern fan'),
     ('SM_Plant_Fern_3', lambda: p_fern('', 'fern', 7, 0.80, 195, 345, 1.8, 6, out=0.8), M_LEAF, 'hanging fern under a ledge or bulge'),
-    ('SM_Plant_Moss_1', lambda: p_moss('', 0.35, 0.26, 0.09, 8, 3, 1), M_OP, 'moss cushion S, 0.35 m'),
-    ('SM_Plant_Moss_2', lambda: p_moss('', 0.65, 0.42, 0.14, 10, 3, 2), M_OP, 'moss cushion M, 0.65 m'),
-    ('SM_Plant_Moss_3', lambda: p_moss('', 1.05, 0.62, 0.20, 12, 4, 3), M_OP, 'moss cushion L, 1.05 m'),
-    ('SM_Plant_Moss_4', lambda: p_moss('', 1.60, 0.85, 0.26, 14, 5, 4), M_OP, 'moss cushion XL, 1.6 m'),
+    ('SM_Plant_Moss_1', lambda: p_moss('', 0.35, 0.26, 0.09, 10, 3, 1), M_OP, 'moss cushion S, 0.35 m'),
+    ('SM_Plant_Moss_2', lambda: p_moss('', 0.65, 0.42, 0.14, 12, 3, 2), M_OP, 'moss cushion M, 0.65 m'),
+    ('SM_Plant_Moss_3', lambda: p_moss('', 1.05, 0.62, 0.20, 14, 4, 3), M_OP, 'moss cushion L, 1.05 m'),
+    ('SM_Plant_Moss_4', lambda: p_moss('', 1.60, 0.85, 0.26, 16, 5, 4), M_OP, 'moss cushion XL, 1.6 m'),
     ('SM_Plant_Vine_1', lambda: p_vine('', 1.0, 1), M_LEAF, 'hanging vine 1 m'),
     ('SM_Plant_Vine_2', lambda: p_vine('', 2.0, 2), M_LEAF, 'hanging vine 2 m'),
     ('SM_Plant_Vine_3', lambda: p_vine('', 3.5, 3), M_LEAF, 'hanging vine 3.5 m'),
     ('SM_Plant_Liana_1', lambda: p_liana('', 1), M_LEAF, 'woody liana swag, 3 m to the right (+X), sags 0.85 m, short vines off it'),
-    ('SM_Plant_FlowerOrange_1', lambda: p_flowers('', 'flower_o', 4, 0.20, 1), M_LEAF, 'orange flower cluster on a leaf bed'),
-    ('SM_Plant_FlowerBlue_1', lambda: p_flowers('', 'flower_b', 6, 0.11, 2), M_LEAF, 'small blue flower cluster on a leaf bed'),
+    ('SM_Plant_FlowerOrange_1', lambda: p_flowers('', 'flower_o', 5, 0.20, 1), M_LEAF, 'orange flower cluster on a leaf bed'),
+    ('SM_Plant_FlowerBlue_1', lambda: p_flowers('', 'flower_b', 8, 0.11, 2), M_LEAF, 'small blue flower cluster on a leaf bed'),
     ('SM_Plant_Leaf_1', lambda: p_leaf('', 1), M_LEAF, 'big jungle leaves, 4, up to 0.95 m'),
     ('SM_Plant_Palm_1', lambda: p_palm('', 1), M_LEAF, 'small palm growing out of a ledge or crack, about 1.4 m'),
     ('SM_Plant_Roots_1', lambda: p_roots('', 1), M_OP, 'tree roots down the rock, 1.7 m, three branches'),

@@ -48,62 +48,62 @@
    ]
   },
   "SM_Plant_Moss_1": {
-   "tris": 40,
+   "tris": 50,
    "material": "M_Plant",
    "about": "moss cushion S, 0.35 m",
    "gltf_min": [
-    -0.172,
-    -0.146,
+    -0.173,
+    -0.151,
     -0.012
    ],
    "gltf_max": [
-    0.177,
-    0.114,
+    0.176,
+    0.115,
     0.09
    ]
   },
   "SM_Plant_Moss_2": {
-   "tris": 50,
+   "tris": 60,
    "material": "M_Plant",
    "about": "moss cushion M, 0.65 m",
    "gltf_min": [
-    -0.322,
-    -0.235,
+    -0.325,
+    -0.246,
     -0.012
    ],
    "gltf_max": [
-    0.327,
-    0.17,
+    0.325,
+    0.174,
     0.14
    ]
   },
   "SM_Plant_Moss_3": {
-   "tris": 84,
+   "tris": 98,
    "material": "M_Plant",
    "about": "moss cushion L, 1.05 m",
    "gltf_min": [
-    -0.466,
-    -0.353,
+    -0.489,
+    -0.375,
     -0.012
    ],
    "gltf_max": [
     0.584,
-    0.27,
+    0.294,
     0.2
    ]
   },
   "SM_Plant_Moss_4": {
-   "tris": 126,
+   "tris": 144,
    "material": "M_Plant",
    "about": "moss cushion XL, 1.6 m",
    "gltf_min": [
-    -0.77,
-    -0.468,
+    -0.762,
+    -0.483,
     -0.012
    ],
    "gltf_max": [
-    0.927,
-    0.392,
+    0.928,
+    0.416,
     0.26
    ]
   },
@@ -168,22 +168,22 @@
    ]
   },
   "SM_Plant_FlowerOrange_1": {
-   "tris": 96,
+   "tris": 102,
    "material": "M_Plant_Leaf",
    "about": "orange flower cluster on a leaf bed",
    "gltf_min": [
     -0.281,
-    -0.218,
+    -0.219,
     -0.029
    ],
    "gltf_max": [
     0.299,
-    0.245,
-    0.358
+    0.291,
+    0.349
    ]
   },
   "SM_Plant_FlowerBlue_1": {
-   "tris": 108,
+   "tris": 120,
    "material": "M_Plant_Leaf",
    "about": "small blue flower cluster on a leaf bed",
    "gltf_min": [
@@ -194,7 +194,7 @@
    "gltf_max": [
     0.276,
     0.206,
-    0.303
+    0.313
    ]
   },
   "SM_Plant_Leaf_1": {
@@ -232,14 +232,14 @@
    "material": "M_Plant",
    "about": "tree roots down the rock, 1.7 m, three branches",
    "gltf_min": [
-    -0.4,
-    -1.711,
-    -0.013
+    -0.403,
+    -1.716,
+    -0.027
    ],
    "gltf_max": [
-    0.344,
-    0.033,
-    0.139
+    0.347,
+    0.045,
+    0.162
    ]
   },
   "SM_Plant_Butterfly_1": {
