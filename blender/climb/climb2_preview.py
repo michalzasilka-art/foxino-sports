@@ -30,9 +30,25 @@ def imp(f):
 ZH = 8.0            # a zone: 2 tile rows
 SETBACK = 0.75
 lib = {}
+def toon_wall(mat):
+    """the toon walls as the game should draw them: the atlas unlit (its light is painted in), fog and outline on top"""
+    nt = mat.node_tree
+    img = next(n.image for n in nt.nodes if n.type == 'TEX_IMAGE' and n.image)
+    nt.nodes.clear()
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = img
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(t.outputs["Color"], em.inputs["Color"])
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(em.outputs[0], out.inputs[0])
+
+
 for k in range(1, 6):
     for o in imp(f"climb2-wall-s{k}.glb"):
         lib[o.name] = o
+        if o.active_material and o.active_material.get("toon") and not o.active_material.get("_toon_done"):
+            toon_wall(o.active_material)
+            o.active_material["_toon_done"] = 1
 ledges = {o.name: o for o in imp("climb2-ledge.glb")}
 summit = {o.name: o for o in imp("climb2-summit.glb")}
 
@@ -70,6 +86,16 @@ sc.render.threads_mode = 'FIXED'
 sc.render.threads = 4
 sc.view_settings.view_transform = 'Standard'            # like the game's plain sRGB output
 sc.view_settings.look = "None"
+sc.render.use_freestyle = True                            # stand-in for the game's screen outline pass
+sc.render.line_thickness_mode = 'ABSOLUTE'
+sc.render.line_thickness = 2.2
+_ls = sc.view_layers[0].freestyle_settings.linesets[0] if sc.view_layers[0].freestyle_settings.linesets else sc.view_layers[0].freestyle_settings.linesets.new("L")
+_ls.select_by_visibility = True
+_ls.select_silhouette = _ls.select_crease = True
+_ls.select_border = False                                 # (no lines on the tiles' open edges)
+sc.view_layers[0].freestyle_settings.crease_angle = math.radians(140)
+_ls.linestyle.color = (0.11, 0.10, 0.14)
+_ls.linestyle.thickness = 2.2
 sc.render.image_settings.file_format = "JPEG"
 sc.render.image_settings.quality = 88
 w = bpy.data.worlds.new("W")
@@ -101,6 +127,17 @@ def shot(name, loc, look, lens=35, size=(720, 1280)):
 
 
 shot("climb2-cliff.jpg", (16, -40, 50), (0, 3, 24), lens=36, size=(720, 1280))
+for k in range(1, 6):                                   # the game's climbing camera: 3.7 m out, 1.5 m to his left and 1.5 m
+    z0, y0 = (k - 1) * ZH, (k - 1) * SETBACK              # below, looking a metre above him; 58 deg tall, 9:16
+    h = z0 + 3.6
+    cam.data.sensor_fit = 'VERTICAL'
+    cam.data.angle_y = math.radians(58)
+    cam.location = Vector((-0.6 - 1.5, y0 - 3.7, h - 1.5))
+    cam.rotation_euler = (Vector((-0.45, y0, h + 1.0)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    sc.render.resolution_x, sc.render.resolution_y = 720, 1280
+    sc.render.filepath = os.path.join(OUT, f"climb2-game{k}.jpg")
+    bpy.ops.render.render(write_still=True)
+    cam.data.sensor_fit = 'AUTO'
 for k in range(1, 6):
     z0, y0 = (k - 1) * ZH, (k - 1) * SETBACK
     shot(f"climb2-zone{k}.jpg", (0.6, y0 - 7.5, z0 + 3.6), (0.0, y0, z0 + 4.4), lens=30)

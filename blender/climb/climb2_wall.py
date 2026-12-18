@@ -38,6 +38,7 @@ argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = argv[0] if argv else "//"
 BLEND = argv[1] if len(argv) > 1 else ""
 TEXDIR = argv[2] if len(argv) > 2 else tempfile.mkdtemp(prefix="climb2_tex_")
+ONLY = set(argv[3].split(",")) if len(argv) > 3 else set()    # build only these zones (S1,S2..): parallel runs
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import climb_detail  # noqa: E402
 
@@ -64,6 +65,11 @@ def lerp(a, b, t):
 def mix3(a, b, t):
     t = max(0.0, min(1.0, t))
     return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+def split(rock, moss, amt):
+    """a zone colour: rock, moss and how much moss (0..1). The toon bake uses only the amount (where the moss is)"""
+    return rock, moss, max(0.0, min(1.0, amt))
 
 
 def srgb(c):
@@ -195,7 +201,7 @@ def block_at(u, v, sd, sd0):
 
 def chip(u, v, sd, sd0):
     """worn, chipped block edges: the joint distance wobbles (tile_field: the same on every edge)"""
-    f = lambda s: (lambda a, b: 0.06 * fbm(Vector((a * 2.2 + s, b * 2.2, s * 0.7)), 2))
+    f = lambda s: (lambda a, b: 0.03 * fbm(Vector((a * 1.6 + s, b * 1.6, s * 0.7)), 2))
     return tile_field(u, v, f(sd), f(sd0), True, 23.0)
 
 
@@ -227,35 +233,28 @@ def facets(u, v, sd, sx, sy, ang, crackw, tilt, lo, hi, convex=0.02):
 
 
 def r_s1(u, v, sd):          # jungle floor (ref8): big warm plates, fractured on the diagonal, dark cracks
-    h, _, _ = facets(u, v, sd, 0.48, 0.36, 0.55, 0.13, 0.09, -0.135, -0.005, convex=0.035)
-    return h + 0.014 * fbm(Vector((u * 1.1, v * 1.1, sd + 2.0)), 2)
+    h, _, _ = facets(u, v, sd, 0.62, 0.48, 0.55, 0.12, 0.09, -0.135, -0.005, convex=0.035)
+    return h
 
 
-def r_s2(u, v, sd):          # huge boulders (ref5): long rounded domes on the diagonal, deep cracks between
-    ca, sa = math.cos(0.45), math.sin(0.45)
+def r_s2(u, v, sd):          # huge boulders (toon2 / ref5): big round domes, deep gaps between (the outline pass draws them)
+    ca, sa = math.cos(0.3), math.sin(0.3)
     x, y = u * ca - v * sa, u * sa + v * ca
-    p = Vector((x * 0.24 + sd, y * 0.42, sd * 0.51))
+    p = Vector((x * 0.62 + sd, y * 0.72, sd * 0.51))
     d, _ = noise.voronoi(p, distance_metric='DISTANCE', exponent=2.0)
     e = d[1] - d[0]
-    dome = smooth01(e / 0.42) ** 0.6
-    crack = 1.0 - smooth01(e / 0.18)                 # wide, deep cracks between the boulders
-    return -0.135 + 0.14 * dome - 0.025 * crack + 0.015 * fbm(Vector((u * 0.9, v * 0.9, sd + 6.0)), 2)
+    dome = math.sqrt(max(0.0, 1.0 - (1.0 - smooth01(e / 0.42)) ** 2))   # a round profile: steep at the gap, flat on top
+    return -0.15 + 0.15 * dome
 
 
 def r_s4(u, v, sd):          # misty canopy (ref7): dark slate plates, diagonal shelves, each plate's top a moss shelf
     h, _, _ = facets(u, v, sd, 0.5, 0.42, -0.55, 0.16, 0.07, -0.13, 0.0)   # (cracks 0.3 m wide: no zig-zag on the grid)
-    return h + 0.01 * fbm(Vector((u * 1.5, v * 1.5, sd + 4.0)), 2)
+    return h
 
 
-def r_s5(u, v, sd):          # sunny rock: stepped slabs (each step a little shelf for the grass)
-    warp = 0.30 * fbm(Vector((u * 0.28 + sd, v * 0.3, sd)), 2)
-    x = v * 0.95 + warp
-    saw = 1.0 - (x - math.floor(x))                # each step: a short face out, then a shelf leaning back (faces up)
-    step = smooth01(saw / 0.82) - smooth01((saw - 0.82) / 0.18)
-    p = Vector((u * 0.55 + sd, v * 0.4, sd * 0.61))
-    d, _ = noise.voronoi(p, distance_metric='DISTANCE', exponent=2.5)
-    crack = 1.0 - smooth01((d[1] - d[0]) / 0.30)
-    return -0.09 + 0.09 * step - 0.05 * crack + 0.02 * fbm(Vector((u * 1.2, v * 1.2, sd + 3.0)), 2)
+def r_s5(u, v, sd):          # sunny rock (toon2 panel 5): pale angular sandstone blocks, a step out between them
+    h, _, _ = facets(u, v, sd, 0.72, 0.62, 0.25, 0.11, 0.10, -0.135, -0.01, convex=0.03)
+    return h
 
 
 # ---------------------------------------------------------------- colour per zone (sRGB in, linear out)
@@ -275,7 +274,7 @@ def c_s1(d, nz, m1, m2, u, v, sd, sd0):    # ref8: warm brown-grey plates, dark 
     crack = 1.0 - smooth01((d + 0.112) / 0.035)
     rock = mix3(rock, (0.19, 0.12, 0.07), 0.9 * crack)                  # dark earth in the cracks
     moss = crack * smooth01((m1 - 0.58) / 0.07) + smooth01((nz - 0.16) / 0.07) * smooth01((m1 - 0.66) / 0.07)
-    return mix3(rock, moss_col(0.35 + 0.5 * m2), min(0.95, moss))
+    return split(rock, moss_col(0.35 + 0.5 * m2), min(0.95, moss))
 
 
 def c_s2(d, nz, m1, m2, u, v, sd, sd0):    # ref5: mid-dark warm grey granite, near-black cracks, crisp moss on the top edges
@@ -287,7 +286,7 @@ def c_s2(d, nz, m1, m2, u, v, sd, sd0):    # ref5: mid-dark warm grey granite, n
     thr = 0.09 - 0.07 * smooth01((m2 - 0.45) / 0.1)                     # the moss edge hangs lower in fringes
     cap = smooth01((nz - thr) / 0.05) * smooth01((m1 - 0.22) / 0.07)    # crisp: thick moss on each boulder's top
     crackmoss = deep * smooth01((m1 - 0.45) / 0.07)
-    return mix3(rock, moss_col(0.35 + 0.6 * m1), min(1.0, cap + 0.85 * crackmoss))
+    return split(rock, moss_col(0.35 + 0.6 * m1), min(1.0, cap + 0.85 * crackmoss))
 
 
 def joint_dir(u, v, sd):
@@ -311,7 +310,7 @@ def c_s3(d, nz, m1, m2, u, v, sd, sd0):    # ref6: stone blocks, each its own to
     moss = band * (hz * smooth01((m1 - 0.2) / 0.07) + (1 - hz) * smooth01((m1 - 0.55) / 0.07))
     moss += smooth01((nz - 0.10) / 0.07) * smooth01((m1 - 0.3) / 0.07)      # the course tops
     moss += smooth01((m1 - 0.78) / 0.05) * smooth01((m2 - 0.5) / 0.05)      # a few overgrown blocks
-    return mix3(stone, moss_col(0.25 + 0.6 * m2), min(1.0, moss))
+    return split(stone, moss_col(0.25 + 0.6 * m2), min(1.0, moss))
 
 
 def c_s4(d, nz, m1, m2, u, v, sd, sd0):    # ref7: dark wet rock, thick deep-green moss on every shelf and crack
@@ -321,7 +320,7 @@ def c_s4(d, nz, m1, m2, u, v, sd, sd0):    # ref7: dark wet rock, thick deep-gre
     rock = mix3(rock, (0.04, 0.06, 0.05), 0.8 * crack)
     moss = smooth01((nz - 0.03) / 0.07) * smooth01((m1 - 0.2) / 0.07) + crack * smooth01((m2 - 0.35) / 0.07)
     moss += smooth01((m1 - 0.7) / 0.05)
-    return mix3(rock, mix3((0.16, 0.36, 0.08), (0.44, 0.66, 0.14), m2), min(1.0, moss))
+    return split(rock, mix3((0.16, 0.36, 0.08), (0.44, 0.66, 0.14), m2), min(1.0, moss))
 
 
 def c_s5(d, nz, m1, m2, u, v, sd, sd0):    # ref9 lip rock: warm brown, grass and moss on every step
@@ -332,7 +331,7 @@ def c_s5(d, nz, m1, m2, u, v, sd, sd0):    # ref9 lip rock: warm brown, grass an
     rock = mix3(rock, (0.28, 0.21, 0.14), 0.7 * crack)
     grass = smooth01((nz - 0.05) / 0.05) * smooth01((m1 - 0.30) / 0.05) + 0.5 * crack * smooth01((m2 - 0.55) / 0.2)
     gcol = mix3((0.42, 0.62, 0.14), (0.70, 0.82, 0.24), m2)
-    return mix3(rock, gcol, min(0.95, grass))
+    return split(rock, gcol, min(0.95, grass))
 
 
 SECTIONS = {
@@ -349,7 +348,7 @@ BLUR = {"S3": 0.04, "S2": 0.09, "S4": 0.09, "S1": 0.09}   # (crisp moss edges: t
 
 
 def s3_noise(u, v, sd):
-    return 0.012 * fbm(Vector((u * 1.1 + sd, v * 1.1, sd * 0.3)), 2)
+    return 0.003 * fbm(Vector((u * 1.1 + sd, v * 1.1, sd * 0.3)), 2)
 
 
 _OFF = {}
@@ -430,7 +429,7 @@ def blur_grid(C, sigma):
     return sum(k[t] * P[:, t:t + C.shape[1]] for t in range(2 * r + 1))
 
 
-def build_tile(name, key, hfn, cfn, sd, material, n=N):
+def build_tile(name, key, hfn, cfn, sd, material, quad=0, n=N):
     m1f, m2f = mask_fns(key, sd)
     sd0 = SECTIONS[key][3]
     cell = TILE / n
@@ -452,13 +451,13 @@ def build_tile(name, key, hfn, cfn, sd, material, n=N):
             nv = Vector((-dx, -1.0, -dz)).normalized()          # surface y = -d(u, v): faces -Y
             nrm[vert] = nv
             lt = 1.0 + TOPL.get(key, 0.0) * max(-1.0, min(1.0, (nv.z - 0.35 * nv.x) / TOPL_N))   # (from above and a little from the left: tiles are never mirrored)   # (n.z: 0 on the top / bottom edges, equal on the side edges)
-            col[vert] = tuple(c * lt for c in cfn(d, nv.z, m1f(u, v), m2f(u, v), u, v, sd, sd0))
+            col[vert] = (1.0, 1.0, 1.0)                       # (toon: the atlas carries the colour; white so a multiply keeps it)
             row.append(vert)
         grid.append(row)
     C = np.array([[col[grid[j][i]] for i in range(n + 1)] for j in range(n + 1)], np.float64)
     D = np.array([[-grid[j][i].co.y for i in range(n + 1)] for j in range(n + 1)], np.float64)
     cav = blur_grid(D[..., None], AO_R / cell)[..., 0] - D          # + in hollows, - on bulges (metres)
-    ao = np.clip(1.0 - AO.get(key, 6.0) * cav, 0.5, 1.18)
+    ao = np.ones_like(cav)                                          # (toon: no baked cavity light in the vertex colour)
     STATS.setdefault(key, []).append((np.array([-vv.co.y for vv in bm.verts]), C.reshape(-1, 3)))
     Cb = blur_grid(C, BLUR.get(key, BLUR_M) / cell)
     for j in range(n + 1):
@@ -472,7 +471,7 @@ def build_tile(name, key, hfn, cfn, sd, material, n=N):
             f = bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
             for lp in f.loops:
                 co = lp.vert.co
-                lp[uvl].uv = ((co.x + TILE / 2) / climb_detail.REPEAT_M, co.z / climb_detail.REPEAT_M)
+                lp[uvl].uv = atlas_uv(co.x, co.z, quad)
     bm.verts.index_update()
     verts = list(bm.verts)
     normals = [nrm[vv] for vv in verts]
@@ -492,34 +491,177 @@ def build_tile(name, key, hfn, cfn, sd, material, n=N):
     return ob
 
 
-def detail_images(dkey, tag):
-    """the zone's grain + normal pair, saved as WebP and loaded back (the exporter then ships those bytes as they are)"""
-    G, Nm, stats = climb_detail.make(dkey, TEX_RES)
-    out = []
-    for kind, arr in (("grain", G), ("normal", Nm)):
-        if kind == "grain":
-            c = np.where(arr <= 0.0031308, arr * 12.92, 1.055 * np.power(arr, 1 / 2.4) - 0.055)   # stored as sRGB
-            rgba = np.dstack([c, c, c, np.ones_like(c)])
-        else:                                 # 2 x 2 box down to 256, renormalised
-            v = arr * 2 - 1
-            v = v.reshape(TEX_RES // 2, 2, TEX_RES // 2, 2, 3).mean((1, 3))
-            v /= np.linalg.norm(v, axis=-1, keepdims=True)
-            rgba = np.dstack([v * 0.5 + 0.5, np.ones(v.shape[:2], np.float32)])
-        name = f"T_{tag}_{'Grain' if kind == 'grain' else 'Normal'}"
-        im = bpy.data.images.new(name + "_gen", rgba.shape[1], rgba.shape[0], alpha=False)
-        im.pixels.foreach_set(rgba.astype(np.float32).ravel())
-        path = os.path.join(TEXDIR, name + ".webp")
-        im.filepath_raw = path
-        im.file_format = 'WEBP'
-        im.save(filepath=path, quality=TEX_Q[kind])
-        bpy.data.images.remove(im)
-        ld = bpy.data.images.load(path)
-        ld.name = name
-        ld.colorspace_settings.name = "sRGB" if kind == "grain" else "Non-Color"
-        ld.pack()
-        out.append(ld)
-    stats["bytes"] = [os.path.getsize(os.path.join(TEXDIR, i.name + ".webp")) for i in out]
-    return out[0], out[1], stats
+# ---------------------------------------------------------------- the toon atlas (Michal, 18 Dec late: "cartoon with outline")
+# One 1024 x 1024 colour picture per zone, a 512 quadrant per variant (A bottom-left, B bottom-right, C top-left, D top-right):
+# 496 px of tile (8 mm a texel) + an 8 px gutter of the same fields running on. Flat colours with hard steps: lit / mid /
+# shadow from the surface's slope, crevices in shadow, cracks as ink lines, moss as scalloped caps in two greens with a dark
+# rim. All of it from the continuous fields the mesh is built from, so it meets the next tile's picture at every edge.
+ATLAS, QUAD, GUT = 1024, 512, 8
+CONT = QUAD - 2 * GUT
+INK = (0.165, 0.137, 0.125)                                   # #2a2320
+TOON = {   # lit, mid, shadow (sRGB), from toon2-zones-summit.png
+    "S1": ((0.80, 0.52, 0.31), (0.64, 0.38, 0.22), (0.44, 0.25, 0.15)),
+    "S2": ((0.72, 0.73, 0.78), (0.55, 0.56, 0.62), (0.37, 0.38, 0.46)),
+    "S3": ((0.79, 0.75, 0.50), (0.65, 0.61, 0.39), (0.46, 0.43, 0.27)),
+    "S4": ((0.30, 0.37, 0.53), (0.20, 0.24, 0.37), (0.12, 0.14, 0.23)),
+    "S5": ((0.95, 0.87, 0.66), (0.86, 0.74, 0.53), (0.70, 0.57, 0.39)),
+}
+GREENS = {"moss": ((0.61, 0.80, 0.24), (0.31, 0.54, 0.16), (0.13, 0.24, 0.08)),     # #9ccc3c, #4f8a2a, rim
+          "grass": ((0.62, 0.83, 0.28), (0.33, 0.58, 0.17), (0.15, 0.28, 0.09))}
+WET = (0.37, 0.83, 0.90)                                      # zone 4's wet streaks (ref toon2)
+TONE = {"S1": (0.16, -0.14), "S2": (0.07, -0.05), "S3": (0.12, -0.10), "S4": (0.10, -0.08), "S5": (0.10, -0.08)}   # lit above, shadow below
+INK_Q = {"S1": 0.955, "S2": 0.97, "S3": 0.955, "S4": 0.96, "S5": 0.965}          # the deepest creases get ink
+CREV_Q = {"S1": 0.10, "S2": 0.12, "S3": 0.08, "S4": 0.10, "S5": 0.08}            # the lowest ground is in shadow
+SCALLOP = {"S5": (44, 16), "S2": (20, 13)}                   # scallop cells per 4 m (x, y; taller cells: drips); else MOSS_CELLS
+MOSS_CELLS, MOSS_K = (20, 20), 0.32
+MOSS_T = {"S1": 0.5, "S2": 0.5, "S3": 0.5, "S4": 0.5, "S5": 0.5}   # the moss threshold (higher: less moss)
+TOON_MOSS = {"S1": (0.18, 0.55), "S2": (0.05, 0.22), "S3": (0.05, 0.30), "S4": (0.07, 0.36), "S5": (0.14, 0.50)}   # (up-facing from, m1 from)
+DRAPE = {"S1": 0.12, "S2": 0.26, "S3": 0.18, "S4": 0.16, "S5": 0.10}   # how far a moss cap hangs down (m)
+DEEP_Q = {"S1": 0.025, "S2": 0.035, "S3": 0.02, "S4": 0.025, "S5": 0.02}   # the lowest ground: an ink line too
+ZBAKE = {}
+
+
+def atlas_uv(x, z, quad):
+    qx, qy = quad % 2, quad // 2
+    return ((qx * QUAD + GUT + (x + TILE / 2) / TILE * CONT) / ATLAS, (qy * QUAD + GUT + z / TILE * CONT) / ATLAS)
+
+
+def toon_sample(key, sd, hfn, cfn):
+    """the fields at half the atlas's resolution (one sample per 2 x 2 texels), 2 samples past the gutter for slopes,
+    and DRAPE metres more above (the moss cap hangs down that far from the up-facing tops)"""
+    m1f, m2f = mask_fns(key, sd)
+    sd0 = SECTIONS[key][3]
+    S = QUAD // 2
+    hs = 2 * TILE / CONT                                       # sample spacing (m)
+    K = int(round(DRAPE[key] / hs))
+    U = -TILE / 2 + (2 * np.arange(-2, S + 2) + 1 - GUT) / CONT * TILE
+    V = (2 * np.arange(-2, S + 2 + K) + 1 - GUT) / CONT * TILE
+    D = np.array([[hfn(u, v) for u in U] for v in V])          # rows v (up), columns u
+    dx = (D[1:-1, 2:] - D[1:-1, :-2]) / (2 * hs)
+    dz = (D[2:, 1:-1] - D[:-2, 1:-1]) / (2 * hs)
+    ln = np.sqrt(dx * dx + 1 + dz * dz)
+    lv_all = (-dz / ln) - 0.35 * (-dx / ln)                   # up-facing (and a little to the left): the light
+    lv = lv_all[1:S + 1, 1:-1]
+    # (the drape shrinks to nothing at the bottom and top edges: past the top is the next tile up, any tile, so a cap
+    # may not reach over; at the edge both tiles then see only the shared edge field)
+    kv = [int(max(0, min(K, (TILE - v) / hs, v / hs))) for v in V[2:S + 2]]
+    lvd = np.array([lv_all[1 + j:2 + j + kv[j], 1:-1].max(0) for j in range(S)])
+    Dc = D[2:S + 2, 2:-2]
+    box = sum(np.roll(np.roll(D, a, 0), b, 1) for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2))[2:S + 2, 2:-2] / 25.0
+    Uc, Vc = U[2:-2], V[2:S + 2]
+    l0, c0 = TOON_MOSS[key]
+    amt = np.zeros((S, S))
+    var = np.zeros((S, S))
+    for j, v in enumerate(Vc):
+        for i, u in enumerate(Uc):
+            amt[j, i] = smooth01((lvd[j, i] - l0) / 0.08) * smooth01((m1f(u, v) - c0) / 0.10)   # toon moss: caps (toon2)
+            var[j, i] = block_at(u, v, sd, sd0)[1] if key == "S3" else 0.0
+    return {"d": Dc, "vl": box - Dc, "lv": lv, "amt": amt, "var": var}
+
+
+def _up(A, nearest=False):
+    """half-res samples (centres at texel 2s + 1) -> texel centres (p + 0.5): bilinear (or nearest), separable"""
+    S = A.shape[0]
+    src = 2 * np.arange(S) + 1.0
+    dst = np.arange(2 * S) + 0.5
+    if nearest:
+        k = np.clip(np.round((dst - 1) / 2).astype(int), 0, S - 1)
+        return A[np.ix_(k, k)]
+    B = np.array([np.interp(dst, src, row) for row in A])
+    return np.array([np.interp(dst, src, col) for col in B.T]).T
+
+
+def _scallop(key, sd):
+    """round lobes for the moss edge: 1 at a cell's middle, 0 past 0.75 cell; periodic every 4 m (the tile)"""
+    ncx, ncy = SCALLOP.get(key, MOSS_CELLS)
+    rng = np.random.default_rng(int(sd * 100) % 9973 + 17)
+    J = rng.random((ncy, ncx, 2)) * 0.8 + 0.1
+    p = np.arange(QUAD) + 0.5
+    uu = (p - GUT) / CONT                                      # 0..1 across the tile (past it in the gutter)
+    X, Y = np.meshgrid(uu * ncx, uu * ncy)
+    ix, iy = np.floor(X).astype(int), np.floor(Y).astype(int)
+    best = np.full(X.shape, 9.0)
+    for oy in (-1, 0, 1):
+        for ox in (-1, 0, 1):
+            gx, gy = ix + ox, iy + oy
+            jj = J[gy % ncy, gx % ncx]
+            best = np.minimum(best, np.hypot(X - gx - jj[..., 0], (Y - gy - jj[..., 1]) * (ncy / ncx)))   # (round in metres... then
+    # stretched: a cell ncx/ncy times taller than wide reads as a drip or a grass tuft)
+    return np.clip(1.0 - best / 0.75, 0.0, 1.0)
+
+
+def _shift(M, k, ax):
+    """M moved k texels along an axis, but never across a tile edge (texel GUT or GUT + CONT): past one is the next
+    tile, any tile, so there a texel is compared with itself (no rim, no drip band made by the edge)"""
+    R = np.roll(M, k, ax)
+    i = np.arange(M.shape[ax])
+    j = i - k
+    cross = ((i >= GUT) != (j >= GUT)) | ((i < GUT + CONT) != (j < GUT + CONT)) | (j < 0) | (j >= M.shape[ax])
+    cross = cross[:, None] if ax == 0 else cross[None, :]
+    return np.where(cross, M, R)
+
+
+def toon_shade(key, F, th, sd):
+    d, vl, lv, amt = _up(F["d"]), _up(F["vl"]), _up(F["lv"]), _up(F["amt"])
+    var = _up(F["var"], nearest=(key == "S3"))
+    lit, mid, sh = (np.array(c) for c in TOON[key])
+    hi, lo = TONE[key]
+    tone = np.where(lv > hi, 2, np.where(lv < lo, 0, 1))
+    tone = np.where(d < th["crev"], 0, tone)                   # crevices in shadow
+    k = np.ones_like(d) if key != "S3" else 0.88 + 0.24 * var   # per-block tone (zone 3)
+    C = np.where((tone == 2)[..., None], lit, np.where((tone == 1)[..., None], mid, sh)) * k[..., None]
+    if key == "S4":                                            # wet streaks down the slabs: thin cyan lines on the lit rock
+        P = np.arange(QUAD) + 0.5
+        uu = (P - GUT) / CONT
+        Xg, Yg = np.meshgrid(uu, uu)
+        ph = (Xg * 7 + Yg * 7 + 0.35 * np.sin(Yg * 2 * np.pi * 2)) % 1.0
+        seg = np.sin(Yg * 2 * np.pi * 3 + Xg * 2 * np.pi) > 0.45
+        streak = (np.abs(ph - 0.5) < 0.012) & seg & (tone >= 1)
+        C = np.where(streak[..., None], np.array(WET), C)
+    cv = d < th["crev"]                                        # the gaps between rocks: an ink line round them (line work)
+    edge = cv & ~(_shift(cv, 3, 0) & _shift(cv, -3, 0) & _shift(cv, 3, 1) & _shift(cv, -3, 1))
+    ink = (vl > th["ink"]) | edge
+    C = np.where(ink[..., None], np.array(INK), C)
+    g_lt, g_dk, g_rim = (np.array(c) for c in GREENS["grass" if key == "S5" else "moss"])
+    mm = amt + MOSS_K * (_scallop(key, SECTIONS[key][3]) - 0.5) > MOSS_T[key]   # (one lobe pattern per zone: it runs on over every edge)
+    sh = lambda k, ax: _shift(mm, k, ax)
+    rim = mm & ~(sh(2, 0) & sh(-2, 0) & sh(2, 1) & sh(-2, 1))
+    low = mm & ~sh(7, 0)                                       # the moss's lower edge: a darker drip band
+    green = np.where(((lv > -0.02) & ~low)[..., None], g_lt, g_dk)
+    C = np.where(mm[..., None], green, C)
+    C = np.where(rim[..., None], g_rim, C)
+    return np.clip(C, 0.0, 1.0)
+
+
+def zone_atlas(key, fields, tag):
+    """the zone's picture: thresholds shared by its four tiles (so every edge meets), four quadrants, saved as WebP"""
+    allvl = np.concatenate([F["vl"].ravel() for F, _ in fields])
+    alld = np.concatenate([F["d"].ravel() for F, _ in fields])
+    th = {"ink": float(np.quantile(allvl, INK_Q[key])), "crev": float(np.quantile(alld, CREV_Q[key])),
+          "deep": float(np.quantile(alld, DEEP_Q[key]))}
+    A = np.zeros((ATLAS, ATLAS, 4), np.float32)
+    A[..., 3] = 1.0
+    for q, (F, sd) in enumerate(fields):
+        qx, qy = q % 2, q // 2
+        A[qy * QUAD:(qy + 1) * QUAD, qx * QUAD:(qx + 1) * QUAD, :3] = toon_shade(key, F, th, sd)
+    name = f"T_{tag}_Toon"
+    im = bpy.data.images.new(name + "_gen", ATLAS, ATLAS, alpha=False)
+    im.colorspace_settings.name = "Non-Color"                 # (the numbers are sRGB already: stored as they are)
+    im.pixels.foreach_set(A.ravel())
+    path = os.path.join(TEXDIR, name + ".webp")
+    im.filepath_raw = path
+    im.file_format = 'WEBP'
+    for qv in (90, 85, 80, 75, 70):
+        im.save(filepath=path, quality=qv)
+        if os.path.getsize(path) <= 150 * 1024:
+            break
+    bpy.data.images.remove(im)
+    ld = bpy.data.images.load(path)
+    ld.name = name
+    ld.colorspace_settings.name = "sRGB"
+    ld.pack()
+    ZBAKE[key] = {"bytes": os.path.getsize(path), "q": qv, **{k: round(v, 4) for k, v in th.items()}}
+    return ld
 
 
 def vc_material(name, rough, spec=0.5, tex=None, double=False):
@@ -529,7 +671,7 @@ def vc_material(name, rough, spec=0.5, tex=None, double=False):
     b = nt.nodes.get("Principled BSDF")
     ca = nt.nodes.new("ShaderNodeVertexColor")
     ca.layer_name = "Col"
-    if tex:                                   # grain x vertex colour; normal map from the same heights
+    if tex:                                   # the toon atlas x vertex colour (white)
         gi, ni, stats = tex
         tg = nt.nodes.new("ShaderNodeTexImage")
         tg.image = gi
@@ -540,13 +682,8 @@ def vc_material(name, rough, spec=0.5, tex=None, double=False):
         nt.links.new(tg.outputs["Color"], mix.inputs[6])
         nt.links.new(ca.outputs["Color"], mix.inputs[7])
         nt.links.new(mix.outputs[2], b.inputs["Base Color"])
-        tn = nt.nodes.new("ShaderNodeTexImage")
-        tn.image = ni
-        nm = nt.nodes.new("ShaderNodeNormalMap")
-        nm.inputs["Strength"].default_value = 1.0
-        nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
-        nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
-        m["grainMean"] = stats["grain_mean_linear"]
+        for k_, v_ in stats.items():
+            m[k_] = v_
     else:
         nt.links.new(ca.outputs["Color"], b.inputs["Base Color"])
     b.inputs["Roughness"].default_value = rough
@@ -567,13 +704,19 @@ def main():
         bpy.data.objects.remove(o)
     files = {}
     for k, (key, (relief, cfn, rough, base_seed, dkey)) in enumerate(SECTIONS.items()):
-        tex = detail_images(dkey, f"Climb2Wall_{key}")
-        TEXSTATS[key] = tex[2]
-        mat = vc_material(f"M_ClimbWall_{key}", rough, spec=0.35, tex=tex)
+        if ONLY and key not in ONLY:
+            continue
+        fields = []
+        for vi, var in enumerate(VARIANTS):
+            sd = base_seed + 3.7 * vi
+            fields.append((toon_sample(key, sd, height_fn(key, sd), cfn), sd))
+        atlas = zone_atlas(key, fields, f"Climb2Wall_{key}")
+        stats = {"grainMean": 1.0, "toon": 1, "atlas": "quadrant per variant: A bottom-left, B bottom-right, C top-left, D top-right"}
+        mat = vc_material(f"M_ClimbWall_{key}", 1.0, spec=0.0, tex=(atlas, None, stats))
         objs = []
         for vi, var in enumerate(VARIANTS):
             sd = base_seed + 3.7 * vi
-            objs.append(build_tile(f"SM_ClimbWall_{key}_{var}", key, height_fn(key, sd), cfn, sd, mat))
+            objs.append(build_tile(f"SM_ClimbWall_{key}_{var}", key, height_fn(key, sd), cfn, sd, mat, quad=vi))
         files[f"climb2-wall-{key.lower()}.glb"] = objs
     report = {}
     for fname, objs in files.items():
@@ -596,7 +739,7 @@ def main():
     if BLEND:
         bpy.ops.wm.save_as_mainfile(filepath=BLEND)
     print("CLIMB2_WALL", report)
-    print("CLIMB2_TEX", {k: {kk: v[kk] for kk in ("grain_mean_linear", "bytes")} for k, v in TEXSTATS.items()})
+    print("CLIMB2_TOON", ZBAKE)
     for key, L in STATS.items():
         D = np.concatenate([a for a, _ in L]); C = np.concatenate([b for _, b in L])
         green = (C[:, 1] > C[:, 0] * 1.25) & (C[:, 1] > C[:, 2] * 1.6)
