@@ -129,22 +129,22 @@ def vc_mat(name, rough, double=False, tex=None):
     return m
 
 
-def box_uv(co, n):
+def box_uv(co, n, rep=2.0):
     a = (abs(n.x), abs(n.y), abs(n.z))
     if a[0] >= a[1] and a[0] >= a[2]:
-        return (co.y / 2.0, co.z / 2.0)
+        return (co.y / rep, co.z / rep)
     if a[1] >= a[2]:
-        return (co.x / 2.0, co.z / 2.0)
-    return (co.x / 2.0, co.y / 2.0)
+        return (co.x / rep, co.z / rep)
+    return (co.x / rep, co.y / rep)
 
 
-def to_object(bm, name, cols, mat, uvfn=None, parent=None, smooth=True):
+def to_object(bm, name, cols, mat, uvfn=None, parent=None, smooth=True, rep=2.0):
     """bmesh -> object; cols: {vert: (r, g, b) sRGB}; uvs box-projected by each face's main axis (2 m repeat)"""
     bm.normal_update()
     uvl = bm.loops.layers.uv.new("UVMap")
     for f in bm.faces:
         for lp in f.loops:
-            lp[uvl].uv = box_uv(lp.vert.co, f.normal)
+            lp[uvl].uv = box_uv(lp.vert.co, f.normal, rep)
     bm.verts.index_update()
     order = list(bm.verts)
     cl = [cols.get(v, (0.5, 0.5, 0.5)) for v in order]
@@ -668,7 +668,7 @@ PODIUM = ((1, 0.0, 1.00), (2, 1.12, 0.70), (3, -1.12, 0.45))
 
 def summit_h(x, y):
     """the plateau's top (Blender: +y back into the mountain, z up)"""
-    mound = 0.28 * noise.noise(Vector((x * 0.16, y * 0.16, 1.7))) + 0.10 * noise.noise(Vector((x * 0.45, y * 0.45, 4.2)))
+    mound = 0.45 * noise.noise(Vector((x * 0.14, y * 0.14, 1.7))) + 0.14 * noise.noise(Vector((x * 0.4, y * 0.4, 4.2)))
     rise = 0.6 * smooth01((y - 9.0) / 7.0) * (0.6 + 0.4 * noise.noise(Vector((x * 0.2, 2.2, 0.3))))   # gently up at the back
     side = 0.5 * smooth01((abs(x) - 8.0) / 4.0)                                                       # and at the sides
     flat = smooth01(((Vector((x, y)) - POD).length - POD_R) / 1.5)
@@ -677,47 +677,76 @@ def summit_h(x, y):
     return k * (mound + rise + side)
 
 
-def podium(mat_rock):
-    """three chunky stone blocks with moss on their tops and running down the corners (ref9), no numbers"""
+def _rounded(p, k=4):
+    nrm = (abs(p.x) ** k + abs(p.y) ** k + abs(p.z) ** k) ** (1.0 / k)
+    inf = max(abs(p.x), abs(p.y), abs(p.z))
+    return p * (inf / nrm) if nrm > 0 else p
+
+
+def podium(mat_rock, mat_leaf):
+    """three chunky warm stone blocks, rounded, each with a thick moss cap draping over its top edges (ref9), no numbers.
+    The cap's top is the step height (1.0 / 0.7 / 0.45), where the Podium_N empties stand."""
     bm = bmesh.new()
     cols = {}
+    spans = []                                                # (first, end, part) vertex ranges: new vertices go at the end
     for (place, x, h) in PODIUM:
-        n0 = len(bm.verts)
-        ret = bmesh.ops.create_cube(bm, size=2.0)
-        vs = ret["verts"]
-        bmesh.ops.subdivide_edges(bm, edges=list({e for v in vs for e in v.link_edges}), cuts=4, use_grid_fill=True)
-        bm.verts.ensure_lookup_table()
-        sx, sy = 0.54, 0.55
-        z0, z1 = -0.25, h                                     # sunk 0.25 into the ground
-        sz = (z1 - z0) / 2
-        for v in list(bm.verts)[n0:]:                          # (this block's vertices: the new ones at the end)
-            p = v.co.copy()
-            nrm8 = (abs(p.x) ** 8 + abs(p.y) ** 8 + abs(p.z) ** 8) ** 0.125
-            inf = max(abs(p.x), abs(p.y), abs(p.z))
-            q = p * (inf / nrm8) if nrm8 > 0 else p            # a rounded box
-            w = Vector((q.x * sx, q.y * sy, q.z * sz))
-            bump = 0.018 * nz3(w.x * 3.1 + place * 5, w.y * 3.1, w.z * 3.1) + 0.008 * nz3(w.x * 9 + place, w.y * 9, w.z * 9)
-            if q.z > 0.97:
-                bump *= 0.25                                  # tops near flat: they stand on them
-            dirv = Vector((q.x / sx if abs(q.x) > 0.9 else 0, q.y / sy if abs(q.y) > 0.9 else 0, q.z if abs(q.z) > 0.9 else 0))
-            dirv = dirv.normalized() if dirv.length > 0 else Vector((0, 0, 1))
-            v.co = Vector((x + w.x, POD.y + w.y, z0 + sz + w.z)) + dirv * bump
+        for part in ("stone", "cap"):
+            n0 = len(bm.verts)
+            ret = bmesh.ops.create_cube(bm, size=2.0)
+            bmesh.ops.subdivide_edges(bm, edges=list({e for v in ret["verts"] for e in v.link_edges}),
+                                      cuts=6 if part == "stone" else 5, use_grid_fill=True)
+            bm.verts.ensure_lookup_table()
+            for v in list(bm.verts)[n0:]:
+                q = _rounded(v.co.copy(), 4 if part == "stone" else 5)
+                if part == "stone":
+                    sx, sy, z0, z1 = 0.54, 0.55, -0.25, h - 0.05
+                    w = Vector((q.x * sx, q.y * sy, z0 + (z1 - z0) * (q.z + 1) / 2))
+                    bump = 0.03 * nz3(w.x * 2.3 + place * 5, w.y * 2.3, w.z * 2.3) + 0.01 * nz3(w.x * 7 + place, w.y * 7, w.z * 7)
+                    dirv = Vector((q.x, q.y, 0)).normalized() if abs(q.z) < 0.95 else Vector((0, 0, 1))
+                    v.co = Vector((x + w.x, POD.y + w.y, w.z)) + dirv * (bump if abs(q.z) < 0.95 else 0.0)
+                else:
+                    ang = math.atan2(q.y, q.x)
+                    drape = 0.03 + 0.22 * max(0.0, nz3(math.cos(ang) * 3.1 + place * 3, math.sin(ang) * 3.1, 5.5)) ** 1.5
+                    zb, zt = h - 0.05 - drape, h + 0.006 * nz3(q.x * 4 + place, q.y * 4, 1.0)
+                    lump = 0.012 * nz3(q.x * 5 + place, q.y * 5, q.z * 5)            # moss cushions, not a mattress
+                    side = Vector((q.x, q.y, 0)).normalized() if abs(q.z) < 0.95 else Vector()
+                    v.co = Vector((x + q.x * 0.556, POD.y + q.y * 0.566, zb + (zt - zb) * (q.z + 1) / 2)) + side * lump
+            spans.append((n0, len(bm.verts), part))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.normal_update()
-    for v in bm.verts:
+    for i, v in enumerate(bm.verts):
         co, n = v.co, v.normal
         place = min(PODIUM, key=lambda t: abs(t[1] - co.x))
         h = place[2]
         p = 0.5 + 0.5 * nz3(co.x * 2.2, co.y * 2.2, co.z * 2.2 + 3.0)
-        rock = mix3((0.60, 0.48, 0.34), (0.88, 0.76, 0.58), (0.5 + 0.5 * n.z) * 0.6 + 0.4 * p)   # warm tan (ref9)
-        rock = mix3(rock, (0.30, 0.25, 0.19), 0.6 * smooth01((0.05 - co.z) / 0.25))      # earthy at the foot
-        rim = smooth01((co.z - (h - 0.10 - 0.25 * p)) / 0.06)                             # moss over the top edges
-        streak = smooth01((p - 0.62) / 0.08) * smooth01((co.z - (h - 0.55)) / 0.2)        # and running down a little
-        top = smooth01((n.z - 0.7) / 0.2) * smooth01((p - 0.58) / 0.12)                     # moss patches on the tops
-        moss = mix3((0.36, 0.56, 0.10), (0.62, 0.78, 0.18), p)
-        amt = min(1.0, rim * (1 - smooth01((n.z - 0.8) / 0.1)) * 0.9 + streak * 0.8 + top * 0.7)
-        cols[v] = mix3(rock, moss, amt)
-    return to_object(bm, "SM_Climb2_Summit_Podium", cols, mat_rock)
+        if next(pt for (a, b, pt) in spans if a <= i < b) == "stone":
+            band = 0.5 + 0.5 * math.sin(co.z * 19.0 + 3.0 * nz3(co.x * 1.5, co.y * 1.5, 2.0))   # faint layers in the stone
+            rock = mix3((0.58, 0.42, 0.26), (0.90, 0.72, 0.48), 0.35 + 0.35 * p + 0.3 * (0.5 + 0.5 * n.z))   # warm tan (ref9)
+            rock = mix3(rock, (0.50, 0.40, 0.29), 0.25 * band)
+            crk = smooth01((0.05 - abs(nz3(co.x * 3.0 + 7, co.y * 3.0, co.z * 3.0))) / 0.04)   # a few dark cracks
+            rock = mix3(rock, (0.30, 0.24, 0.17), 0.7 * crk)
+            rock = mix3(rock, (0.30, 0.25, 0.19), 0.6 * smooth01((0.08 - co.z) / 0.25))      # earthy at the foot
+            streak = smooth01((p - 0.66) / 0.06) * smooth01((co.z - (h - 0.6)) / 0.15)      # moss running down a little
+            cols[v] = mix3(rock, (0.34, 0.54, 0.10), 0.8 * streak)
+        else:
+            low = smooth01((h - 0.03 - co.z) / 0.15)
+            cols[v] = mix3(mix3((0.44, 0.64, 0.13), (0.68, 0.82, 0.22), p), (0.24, 0.42, 0.08), 0.75 * low)
+    ob = to_object(bm, "SM_Climb2_Summit_Podium", cols, mat_rock, rep=0.9)
+    # at the base: small ferns at the corners and little flower clusters (kept low in front of the steps)
+    rng = random.Random(55)
+    bp = bmesh.new()
+    pc = {}
+    for (cx, cy) in ((-1.78, POD.y - 0.5), (1.78, POD.y - 0.45), (-1.75, POD.y + 0.55), (1.76, POD.y + 0.6), (-0.3, POD.y - 0.72), (0.6, POD.y - 0.74)):
+        fern(bp, pc, Vector((cx, cy, 0.0)), rng.uniform(0.26, 0.36), rng, n=6)
+    for (cx, cy, kind_) in ((-1.25, POD.y + 0.72, "white"), (0.15, POD.y + 0.74, "yellow"), (1.3, POD.y + 0.73, "white"), (-1.85, POD.y + 0.05, "orange"), (1.86, POD.y - 0.05, "blue")):
+        for k in range(rng.randint(4, 6)):
+            x, y = cx + rng.uniform(-0.22, 0.22), cy + rng.uniform(-0.06, 0.1)
+            at = Vector((x, y, rng.uniform(0.08, 0.16)))
+            fn, fs = Vector((rng.uniform(-0.3, 0.3), rng.uniform(0.0, 0.5), 1)).normalized(), rng.uniform(0.05, 0.075)
+            tube(bp, pc, [Vector((x, y, -0.03)), at + fn * (fs * 0.25)], 0.007, 0.001, (0.30, 0.48, 0.14), sides=3, rot=rng.random() * 2)
+            flower(bp, pc, at, fn, fs, kind_, rng)
+    pl = to_object(bp, "SM_Climb2_Summit_Podium_Plants", pc, mat_leaf, parent=ob)
+    return ob, pl
 
 
 def summit(mat_grass, mat_leaf):
@@ -745,9 +774,11 @@ def summit(mat_grass, mat_leaf):
     bm.normal_update()
     for v in bm.verts:
         co, n = v.co, v.normal
-        p = 0.5 + 0.5 * nz3(co.x * 0.35, co.y * 0.35, 6.1)
-        gc = mix3((0.40, 0.62, 0.14), (0.66, 0.82, 0.24), p)
-        gc = mix3(gc, (0.78, 0.80, 0.36), 0.30 * smooth01((nz3(co.x * 0.6, co.y * 0.6, 9.9) - 0.25) / 0.2))   # sunny patches
+        p1 = smooth01(0.5 + 0.9 * nz3(co.x * 0.16, co.y * 0.16, 6.1))           # big patches: deep green .. mid green
+        p2 = smooth01(0.5 + 1.2 * nz3(co.x * 0.42, co.y * 0.42, 2.7))           # smaller: yellow-green tufts of light
+        gc = mix3((0.17, 0.38, 0.07), (0.38, 0.60, 0.13), p1)
+        gc = mix3(gc, (0.64, 0.78, 0.20), 0.75 * smooth01((p2 - 0.55) / 0.3))
+        gc = mix3(gc, (0.76, 0.74, 0.34), 0.35 * smooth01((nz3(co.x * 0.6, co.y * 0.6, 9.9) - 0.3) / 0.15))   # sunny dry spots
         steep = smooth01((0.6 - n.z) / 0.3)                  # the lip (ref9): warm rock with moss rolling over its top
         rk = mix3((0.50, 0.40, 0.30), (0.74, 0.62, 0.48), 0.5 + 0.5 * nz3(co.x * 1.3, co.z * 2, 4.4))
         mossy = smooth01((co.z + 0.35 + 0.2 * nz3(co.x * 0.8, 1.0, 7.0)) / 0.12)
@@ -775,7 +806,7 @@ def summit(mat_grass, mat_leaf):
     bf = bmesh.new()
     fcols = {}
     nfl = 0
-    while nfl < 130:
+    while nfl < 140:
         if rng.random() < 0.6:                               # flowers in little clusters, most round the podium
             a, r = rng.random() * 6.28, rng.uniform(POD_R + 0.6, 7.0)
             cx, cy = POD.x + math.cos(a) * r, POD.y + math.sin(a) * r
@@ -786,21 +817,23 @@ def summit(mat_grass, mat_leaf):
         if not clear(cx, cy):
             continue
         kind = rng.choice(("orange", "orange", "white", "white", "blue", "yellow"))
-        for s in range(rng.randint(3, 6)):
-            x, y = cx + rng.uniform(-0.4, 0.4), cy + rng.uniform(-0.4, 0.4)
+        for s in range(rng.randint(8, 13)):                   # a real cluster: one kind, close together
+            a_, r_ = rng.random() * 6.28, 0.55 * math.sqrt(rng.random())
+            x, y = cx + math.cos(a_) * r_, cy + math.sin(a_) * r_
             if not clear(x, y):
                 continue
             big = 1.6 if kind == "orange" else 1.0             # ref9's big orange lilies
             at = Vector((x, y, summit_h(x, y) + rng.uniform(0.12, 0.22) * big))
-            tube(bf, fcols, [at - Vector((0, 0, at.z - summit_h(x, y) + 0.03)), at + Vector((0, 0, 0.035))], 0.008, 0.006, (0.30, 0.48, 0.14), sides=3)
-            flower(bf, fcols, at, Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.5, 0.0), 1)).normalized(), rng.uniform(0.06, 0.1) * big, kind, rng)
+            fn, fs = Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.5, 0.0), 1)).normalized(), rng.uniform(0.06, 0.1) * big
+            tube(bf, fcols, [at - Vector((0, 0, at.z - summit_h(x, y) + 0.03)), at + fn * (fs * 0.25)], 0.008, 0.001, (0.30, 0.48, 0.14), sides=3)
+            flower(bf, fcols, at, fn, fs, kind, rng)                  # (the stalk ends in the flower's middle vertex: touching)
             nfl += 1
     fl = to_object(bf, "SM_Climb2_Summit_Flowers", fcols, mat_leaf, parent=ob)
     bp = bmesh.new()                                         # ferns and big leaves round the edges (ref9)
     pcols = {}
     placed = []
     tries = 0
-    while len(placed) < 26 and tries < 2000:
+    while len(placed) < 15 and tries < 2000:
         tries += 1
         x, y = rng.uniform(-SX + 0.8, SX - 0.8), rng.uniform(1.0, SY - 1.0)
         if not clear(x, y) or (Vector((x, y)) - POD).length < POD_R + 1.2 or abs(x) < 3.0 and y < 9.0:
@@ -809,21 +842,21 @@ def summit(mat_grass, mat_leaf):
             continue
         placed.append(Vector((x, y)))
         at = Vector((x, y, summit_h(x, y)))
-        if rng.random() < 0.65:
-            fern(bp, pcols, at, rng.uniform(0.45, 0.75), rng)
+        if rng.random() < 0.65:                              # a clump of 2-3 ferns
+            for t in range(rng.choice((2, 3))):
+                o = Vector((rng.uniform(-0.35, 0.35), rng.uniform(-0.35, 0.35), 0)) if t else Vector()
+                fern(bp, pcols, Vector((x + o.x, y + o.y, summit_h(x + o.x, y + o.y))), rng.uniform(0.4, 0.7), rng)
         else:
             for t in range(3):
                 ang = rng.random() * 6.28
                 big_leaf(bp, pcols, at + Vector((math.cos(ang) * 0.05, math.sin(ang) * 0.05, 0)),
                          Vector((math.cos(ang) * 0.6, math.sin(ang) * 0.6, 0.6)).normalized(), rng.uniform(0.5, 0.75), rng)
-    for (place, x, h) in PODIUM:                             # small ferns at the podium's back corners
-        for sx in (-1, 1):
-            if rng.random() < 0.6:
-                fern(bp, pcols, Vector((x + sx * 0.45, POD.y - 0.62, 0.0)), 0.28, rng, n=5)
     pf = to_object(bp, "SM_Climb2_Summit_Plants", pcols, mat_leaf, parent=ob)
     br = bmesh.new()
     rcols = {}
-    for (x, y, r) in ((-9.5, 13.0, 1.4), (10.0, 12.0, 1.1), (-10.5, 4.5, 0.8), (8.6, 14.5, 0.9)):
+    for (x, y, r) in ((-9.5, 13.0, 1.4), (10.0, 12.0, 1.1), (-10.5, 4.5, 0.8), (8.6, 14.5, 0.9),
+                      (-4.6, 8.2, 0.45), (4.9, 9.6, 0.38), (-3.4, 12.6, 0.55), (5.6, 4.2, 0.32), (-6.5, 5.0, 0.4),
+                      (3.0, 13.2, 0.3)):
         ret = bmesh.ops.create_icosphere(br, subdivisions=2, radius=r)
         for v in ret["verts"]:
             d = v.co.normalized()
@@ -835,9 +868,9 @@ def summit(mat_grass, mat_leaf):
         moss = smooth01((v.normal.z - 0.1) / 0.4)
         rcols[v] = mix3(mix3((0.46, 0.40, 0.32), (0.72, 0.64, 0.52), v.normal.z * 0.5 + 0.5), (0.40, 0.62, 0.14), moss)
     rk = to_object(br, "SM_Climb2_Summit_Rocks", rcols, bpy.data.materials["M_Climb2_Ledge"], parent=ob)
-    pod = podium(bpy.data.materials["M_Climb2_Ledge"])
+    pod, podpl = podium(bpy.data.materials["M_Climb2_Ledge"], mat_leaf)
     pod.parent = ob
-    kids = [gr, fl, pf, rk, pod]
+    kids = [gr, fl, pf, rk, pod, podpl]
     spot = bpy.data.objects.new("Podium_Spot", None)
     spot.empty_display_type = 'ARROWS'
     spot.location = (POD.x, POD.y, 0.0)
@@ -867,6 +900,8 @@ def export(objs, path):
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_apply=True,
                               export_materials='EXPORT', export_extras=True, export_image_format='AUTO',
                               export_cameras=False, export_lights=False, export_vertex_color='MATERIAL', export_normals=True)
+    import glb_bytecolors                     # vertex colours as normalized unsigned bytes: about half the file
+    print("BYTECOLORS", os.path.basename(path), glb_bytecolors.convert(path))
 
 
 def tris(o):

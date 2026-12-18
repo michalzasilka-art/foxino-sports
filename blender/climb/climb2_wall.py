@@ -238,8 +238,8 @@ def r_s2(u, v, sd):          # huge boulders (ref5): long rounded domes on the d
     d, _ = noise.voronoi(p, distance_metric='DISTANCE', exponent=2.0)
     e = d[1] - d[0]
     dome = smooth01(e / 0.42) ** 0.6
-    crack = 1.0 - smooth01(e / 0.10)
-    return -0.14 + 0.14 * dome - 0.015 * crack + 0.015 * fbm(Vector((u * 0.9, v * 0.9, sd + 6.0)), 2)
+    crack = 1.0 - smooth01(e / 0.18)                 # wide, deep cracks between the boulders
+    return -0.135 + 0.14 * dome - 0.025 * crack + 0.015 * fbm(Vector((u * 0.9, v * 0.9, sd + 6.0)), 2)
 
 
 def r_s4(u, v, sd):          # misty canopy (ref7): dark slate plates, diagonal shelves, each plate's top a moss shelf
@@ -268,25 +268,26 @@ def moss_col(m):
     return mix3(MOSS_DK, MOSS_LT, m)
 
 
-def c_s1(d, nz, m1, m2, u, v, sd, sd0):    # ref8: warm ochre-brown plates, dark cracks, a little moss in streaks
+def c_s1(d, nz, m1, m2, u, v, sd, sd0):    # ref8: warm brown-grey plates, dark earth in the cracks, a little crisp moss
     k = smooth01((d + 0.12) / 0.12)
-    rock = mix3((0.40, 0.31, 0.22), (0.68, 0.56, 0.41), k)
-    rock = mix3(rock, (0.60, 0.54, 0.46), 0.45 * m2)                   # cooler grey-brown patches
-    crack = 1.0 - smooth01((d + 0.116) / 0.04)
-    rock = mix3(rock, (0.24, 0.16, 0.10), 0.8 * crack)
-    moss = 0.7 * crack * smooth01((m1 - 0.5) / 0.15) + smooth01((nz - 0.12) / 0.2) * smooth01((m1 - 0.62) / 0.1)
-    return mix3(rock, moss_col(0.3 + 0.5 * m2), min(0.85, moss))
+    rock = mix3((0.32, 0.22, 0.13), (0.66, 0.50, 0.32), k)
+    rock = mix3(rock, (0.52, 0.46, 0.38), 0.25 * m2)                    # grey-brown patches
+    crack = 1.0 - smooth01((d + 0.112) / 0.035)
+    rock = mix3(rock, (0.19, 0.12, 0.07), 0.9 * crack)                  # dark earth in the cracks
+    moss = crack * smooth01((m1 - 0.58) / 0.07) + smooth01((nz - 0.16) / 0.07) * smooth01((m1 - 0.66) / 0.07)
+    return mix3(rock, moss_col(0.35 + 0.5 * m2), min(0.95, moss))
 
 
-def c_s2(d, nz, m1, m2, u, v, sd, sd0):    # ref5: warm grey granite boulders, thick moss caps on their tops, hanging down
-    k = smooth01((d + 0.13) / 0.11)
-    rock = mix3((0.40, 0.37, 0.31), (0.72, 0.68, 0.58), k)
-    rock = mix3(rock, (0.62, 0.56, 0.46), 0.3 * m2)
-    deep = 1.0 - smooth01((d + 0.12) / 0.025)
-    rock = mix3(rock, (0.20, 0.18, 0.15), 0.7 * deep)
-    drip = m2                                              # vertical streaks: the moss edge hangs down in fringes
-    cap = smooth01((nz + 0.06 - 0.12 * drip) / 0.16) * smooth01((m1 - 0.2) / 0.2) + 0.5 * smooth01((m1 - 0.7) / 0.12)
-    return mix3(rock, moss_col(0.25 + 0.7 * m1), min(0.95, cap))
+def c_s2(d, nz, m1, m2, u, v, sd, sd0):    # ref5: mid-dark warm grey granite, near-black cracks, crisp moss on the top edges
+    k = smooth01((d + 0.13) / 0.12)
+    rock = mix3((0.25, 0.20, 0.15), (0.55, 0.47, 0.36), k)
+    rock = mix3(rock, (0.52, 0.42, 0.29), 0.4 * m2)                    # warm ochre tint in places
+    deep = 1.0 - smooth01((d + 0.112) / 0.035)
+    rock = mix3(rock, (0.06, 0.09, 0.05), 0.92 * deep)                  # deep, near black-green cracks
+    thr = 0.09 - 0.07 * smooth01((m2 - 0.45) / 0.1)                     # the moss edge hangs lower in fringes
+    cap = smooth01((nz - thr) / 0.05) * smooth01((m1 - 0.22) / 0.07)    # crisp: thick moss on each boulder's top
+    crackmoss = deep * smooth01((m1 - 0.45) / 0.07)
+    return mix3(rock, moss_col(0.35 + 0.6 * m1), min(1.0, cap + 0.85 * crackmoss))
 
 
 def joint_dir(u, v, sd):
@@ -297,28 +298,30 @@ def joint_dir(u, v, sd):
     return 1.0 if dv <= dh else 0.0
 
 
-def c_s3(d, nz, m1, m2, u, v, sd, sd0):    # ref6: olive-tan stone blocks, thick moss along every course joint
+def c_s3(d, nz, m1, m2, u, v, sd, sd0):    # ref6: stone blocks, each its own tone, dark joints, crisp moss along the courses
     dj, key, edge = block_at(u, v, sd, sd0)
-    stone = mix3((0.50, 0.48, 0.36), (0.70, 0.66, 0.50), key)
-    stone = mix3(stone, (0.52, 0.54, 0.44), 0.35 * m2)
-    k = smooth01((d - JOINT_D) / 0.08)
-    joint = 1.0 - k
-    stone = mix3((0.20, 0.21, 0.13), stone, 0.3 + 0.7 * k)
+    k2 = (key * 7.31) % 1.0
+    stone = mix3((0.36, 0.34, 0.26), (0.72, 0.67, 0.51), key)
+    stone = mix3(stone, (0.48, 0.52, 0.38) if k2 < 0.5 else (0.70, 0.56, 0.42), 0.45 * abs(k2 - 0.5) * 2)   # greener / warmer
+    stone = mix3(stone, (0.52, 0.54, 0.44), 0.25 * m2)
+    k = smooth01((d - JOINT_D) / 0.07)
+    stone = mix3((0.07, 0.09, 0.05), stone, 0.15 + 0.85 * k)                  # dark joints
     hz = joint_dir(u, v, sd) if not edge else 1.0
-    moss = joint * (0.95 * hz + 0.5 * (1 - hz) * smooth01((m1 - 0.35) / 0.2))
-    moss += smooth01((nz - 0.06) / 0.2)                                 # the course tops
-    moss += 0.7 * smooth01((m1 - 0.72) / 0.1) * smooth01((m2 - 0.4) / 0.3)
-    return mix3(stone, moss_col(0.2 + 0.6 * m2), min(0.95, moss))
+    band = smooth01((0.075 - (d - JOINT_D)) / 0.02)                          # the joint and its worn edges
+    moss = band * (hz * smooth01((m1 - 0.2) / 0.07) + (1 - hz) * smooth01((m1 - 0.55) / 0.07))
+    moss += smooth01((nz - 0.10) / 0.07) * smooth01((m1 - 0.3) / 0.07)      # the course tops
+    moss += smooth01((m1 - 0.78) / 0.05) * smooth01((m2 - 0.5) / 0.05)      # a few overgrown blocks
+    return mix3(stone, moss_col(0.25 + 0.6 * m2), min(1.0, moss))
 
 
-def c_s4(d, nz, m1, m2, u, v, sd, sd0):    # ref7: dark wet grey slate, moss on every shelf, misty
+def c_s4(d, nz, m1, m2, u, v, sd, sd0):    # ref7: dark wet rock, thick deep-green moss on every shelf and crack
     k = smooth01((d + 0.12) / 0.12)
-    rock = mix3((0.17, 0.19, 0.19), (0.40, 0.42, 0.41), k)
-    crack = 1.0 - smooth01((d + 0.116) / 0.04)
-    rock = mix3(rock, (0.08, 0.10, 0.09), 0.7 * crack)
-    moss = smooth01((nz + 0.04) / 0.18) * smooth01((m1 - 0.2) / 0.2) + 0.8 * crack * smooth01((m2 - 0.35) / 0.2)
-    moss += 0.6 * smooth01((m1 - 0.66) / 0.1)
-    return mix3(rock, mix3(MOSS_DAMP, (0.42, 0.64, 0.16), m2), min(0.92, moss))
+    rock = mix3((0.11, 0.13, 0.13), (0.32, 0.34, 0.33), k)
+    crack = 1.0 - smooth01((d + 0.112) / 0.035)
+    rock = mix3(rock, (0.04, 0.06, 0.05), 0.8 * crack)
+    moss = smooth01((nz - 0.03) / 0.07) * smooth01((m1 - 0.2) / 0.07) + crack * smooth01((m2 - 0.35) / 0.07)
+    moss += smooth01((m1 - 0.7) / 0.05)
+    return mix3(rock, mix3((0.16, 0.36, 0.08), (0.44, 0.66, 0.14), m2), min(1.0, moss))
 
 
 def c_s5(d, nz, m1, m2, u, v, sd, sd0):    # ref9 lip rock: warm brown, grass and moss on every step
@@ -327,7 +330,7 @@ def c_s5(d, nz, m1, m2, u, v, sd, sd0):    # ref9 lip rock: warm brown, grass an
     rock = mix3(rock, (0.70, 0.64, 0.56), 0.3 * m2)
     crack = 1.0 - smooth01((d + 0.10) / 0.05)
     rock = mix3(rock, (0.28, 0.21, 0.14), 0.7 * crack)
-    grass = smooth01((nz - 0.03) / 0.15) * smooth01((m1 - 0.30) / 0.18) + 0.5 * crack * smooth01((m2 - 0.55) / 0.2)
+    grass = smooth01((nz - 0.05) / 0.05) * smooth01((m1 - 0.30) / 0.05) + 0.5 * crack * smooth01((m2 - 0.55) / 0.2)
     gcol = mix3((0.42, 0.62, 0.14), (0.70, 0.82, 0.24), m2)
     return mix3(rock, gcol, min(0.95, grass))
 
@@ -342,7 +345,7 @@ SECTIONS = {
 }
 ORIENTED = {"S1", "S2", "S3", "S4", "S5"}   # every zone has an up now (moss on the tops, light from above baked in):
                                             # the game mirrors tiles left-right only (no quarter turn, no up-down flip)
-BLUR = {"S3": 0.04, "S2": 0.2, "S4": 0.2}               # (S3's joints sit on grid lines that every detail level keeps: keep them sharp)
+BLUR = {"S3": 0.04, "S2": 0.09, "S4": 0.09, "S1": 0.09}   # (crisp moss edges: the refs)               # (S3's joints sit on grid lines that every detail level keeps: keep them sharp)
 
 
 def s3_noise(u, v, sd):
@@ -413,7 +416,7 @@ BLUR_M = 0.125              # colours blurred this much (gaussian sigma, m) insi
 BLUR_EDGE = 0.375           # levels show what the full grid shows; no blur on the edges (fading in over this)
 AO_R = 0.35                 # baked cavity light: hollows darker, bulges a little lighter, vs a 0.35 m blur of the relief
 AO = {"S1": 5.0, "S2": 8.0, "S3": 3.0, "S4": 5.0, "S5": 5.0}
-TOPL = {"S1": 0.28, "S2": 0.40, "S3": 0.22, "S4": 0.30, "S5": 0.30}   # baked light from above: up-facing lighter, undersides
+TOPL = {"S1": 0.32, "S2": 0.60, "S3": 0.25, "S4": 0.40, "S5": 0.30}   # baked light from above: up-facing lighter, undersides
 TOPL_N = 0.30                                                          # darker (the refs' painted look); full at |n.z| 0.3
 
 
@@ -448,7 +451,7 @@ def build_tile(name, key, hfn, cfn, sd, material, n=N):
             vert = bm.verts.new((u, -d, v))
             nv = Vector((-dx, -1.0, -dz)).normalized()          # surface y = -d(u, v): faces -Y
             nrm[vert] = nv
-            lt = 1.0 + TOPL.get(key, 0.0) * max(-1.0, min(1.0, nv.z / TOPL_N))   # (n.z: 0 on the top / bottom edges, equal on the side edges)
+            lt = 1.0 + TOPL.get(key, 0.0) * max(-1.0, min(1.0, (nv.z - 0.35 * nv.x) / TOPL_N))   # (from above and a little from the left: tiles are never mirrored)   # (n.z: 0 on the top / bottom edges, equal on the side edges)
             col[vert] = tuple(c * lt for c in cfn(d, nv.z, m1f(u, v), m2f(u, v), u, v, sd, sd0))
             row.append(vert)
         grid.append(row)
