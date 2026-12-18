@@ -1,0 +1,321 @@
+{
+ "about": "Jungle Climb plant kit: glTF +Y up, +Z out of the wall, origin at the attach point, metres. Bounds in glTF axes.",
+ "atlas": "T_Plants (1024 px WebP in the GLB), cells fern (0, 0), fern_b (1, 0), palm (2, 0), leaf (3, 0), vine (0, 1), heart (1, 1), flower_o (2, 1), flower_b (3, 1), moss (0, 2), bark (1, 2), butterfly (2, 2), blade (3, 2), card1 (0, 3), card2 (1, 3), card3 (2, 3), card4 (3, 3)",
+ "pieces": {
+  "SM_Plant_Fern_1": {
+   "tris": 160,
+   "material": "M_Plant_Leaf",
+   "about": "wall fern, fronds all round, upper half fuller",
+   "gltf_min": [
+    -0.581,
+    -0.465,
+    -0.062
+   ],
+   "gltf_max": [
+    0.526,
+    0.312,
+    0.465
+   ]
+  },
+  "SM_Plant_Fern_2": {
+   "tris": 120,
+   "material": "M_Plant_Leaf",
+   "about": "tall upright fern fan",
+   "gltf_min": [
+    -0.854,
+    -0.182,
+    -0.089
+   ],
+   "gltf_max": [
+    0.724,
+    0.627,
+    0.763
+   ]
+  },
+  "SM_Plant_Fern_3": {
+   "tris": 140,
+   "material": "M_Plant_Leaf",
+   "about": "hanging fern under a ledge or bulge",
+   "gltf_min": [
+    -0.415,
+    -0.749,
+    -0.053
+   ],
+   "gltf_max": [
+    0.441,
+    0.122,
+    0.323
+   ]
+  },
+  "SM_Plant_Moss_1": {
+   "tris": 40,
+   "material": "M_Plant",
+   "about": "moss cushion S, 0.35 m",
+   "gltf_min": [
+    -0.172,
+    -0.146,
+    -0.012
+   ],
+   "gltf_max": [
+    0.177,
+    0.114,
+    0.09
+   ]
+  },
+  "SM_Plant_Moss_2": {
+   "tris": 50,
+   "material": "M_Plant",
+   "about": "moss cushion M, 0.65 m",
+   "gltf_min": [
+    -0.322,
+    -0.235,
+    -0.012
+   ],
+   "gltf_max": [
+    0.327,
+    0.17,
+    0.14
+   ]
+  },
+  "SM_Plant_Moss_3": {
+   "tris": 84,
+   "material": "M_Plant",
+   "about": "moss cushion L, 1.05 m",
+   "gltf_min": [
+    -0.466,
+    -0.353,
+    -0.012
+   ],
+   "gltf_max": [
+    0.584,
+    0.27,
+    0.2
+   ]
+  },
+  "SM_Plant_Moss_4": {
+   "tris": 126,
+   "material": "M_Plant",
+   "about": "moss cushion XL, 1.6 m",
+   "gltf_min": [
+    -0.77,
+    -0.468,
+    -0.012
+   ],
+   "gltf_max": [
+    0.927,
+    0.392,
+    0.26
+   ]
+  },
+  "SM_Plant_Vine_1": {
+   "tris": 16,
+   "material": "M_Plant_Leaf",
+   "about": "hanging vine 1 m",
+   "gltf_min": [
+    -0.189,
+    -1.0,
+    -0.112
+   ],
+   "gltf_max": [
+    0.169,
+    0.0,
+    0.192
+   ]
+  },
+  "SM_Plant_Vine_2": {
+   "tris": 36,
+   "material": "M_Plant_Leaf",
+   "about": "hanging vine 2 m",
+   "gltf_min": [
+    -0.215,
+    -2.0,
+    -0.112
+   ],
+   "gltf_max": [
+    0.176,
+    0.0,
+    0.194
+   ]
+  },
+  "SM_Plant_Vine_3": {
+   "tris": 62,
+   "material": "M_Plant_Leaf",
+   "about": "hanging vine 3.5 m",
+   "gltf_min": [
+    -0.228,
+    -3.5,
+    -0.112
+   ],
+   "gltf_max": [
+    0.179,
+    0.0,
+    0.194
+   ]
+  },
+  "SM_Plant_Liana_1": {
+   "tris": 190,
+   "material": "M_Plant_Leaf",
+   "about": "woody liana swag, 3 m to the right (+X), sags 0.85 m, short vines off it",
+   "gltf_min": [
+    -0.025,
+    -1.225,
+    -0.005
+   ],
+   "gltf_max": [
+    3.025,
+    0.274,
+    0.427
+   ]
+  },
+  "SM_Plant_FlowerOrange_1": {
+   "tris": 96,
+   "material": "M_Plant_Leaf",
+   "about": "orange flower cluster on a leaf bed",
+   "gltf_min": [
+    -0.281,
+    -0.218,
+    -0.029
+   ],
+   "gltf_max": [
+    0.299,
+    0.245,
+    0.358
+   ]
+  },
+  "SM_Plant_FlowerBlue_1": {
+   "tris": 108,
+   "material": "M_Plant_Leaf",
+   "about": "small blue flower cluster on a leaf bed",
+   "gltf_min": [
+    -0.29,
+    -0.259,
+    -0.029
+   ],
+   "gltf_max": [
+    0.276,
+    0.206,
+    0.303
+   ]
+  },
+  "SM_Plant_Leaf_1": {
+   "tris": 96,
+   "material": "M_Plant_Leaf",
+   "about": "big jungle leaves, 4, up to 0.95 m",
+   "gltf_min": [
+    -0.537,
+    -0.269,
+    -0.087
+   ],
+   "gltf_max": [
+    0.771,
+    0.763,
+    0.838
+   ]
+  },
+  "SM_Plant_Palm_1": {
+   "tris": 206,
+   "material": "M_Plant_Leaf",
+   "about": "small palm growing out of a ledge or crack, about 1.4 m",
+   "gltf_min": [
+    -0.889,
+    -0.017,
+    -0.508
+   ],
+   "gltf_max": [
+    0.907,
+    1.338,
+    1.113
+   ]
+  },
+  "SM_Plant_Roots_1": {
+   "tris": 270,
+   "material": "M_Plant",
+   "about": "tree roots down the rock, 1.7 m, three branches",
+   "gltf_min": [
+    -0.4,
+    -1.711,
+    -0.013
+   ],
+   "gltf_max": [
+    0.344,
+    0.033,
+    0.139
+   ]
+  },
+  "SM_Plant_Butterfly_1": {
+   "tris": 4,
+   "material": "M_Plant_Leaf",
+   "about": "butterfly: two wing quads hinged on the body line (x = 0), wings at x < 0 and x > 0",
+   "gltf_min": [
+    -0.09,
+    -0.07,
+    -0.0
+   ],
+   "gltf_max": [
+    0.09,
+    0.07,
+    0.025
+   ]
+  },
+  "SM_Plant_Card_1": {
+   "tris": 2,
+   "material": "M_Plant_Soft",
+   "about": "foreground leaves from the bottom-left corner (1 x 1 m, origin bottom-left)",
+   "gltf_min": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "gltf_max": [
+    1.0,
+    1.0,
+    -0.0
+   ]
+  },
+  "SM_Plant_Card_2": {
+   "tris": 2,
+   "material": "M_Plant_Soft",
+   "about": "foreground leaves hanging from the top-left corner (origin top-left)",
+   "gltf_min": [
+    0.0,
+    -1.0,
+    -0.0
+   ],
+   "gltf_max": [
+    1.0,
+    0.0,
+    -0.0
+   ]
+  },
+  "SM_Plant_Card_3": {
+   "tris": 2,
+   "material": "M_Plant_Soft",
+   "about": "foreground fern frond leaning in from the bottom-left",
+   "gltf_min": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "gltf_max": [
+    1.0,
+    1.0,
+    -0.0
+   ]
+  },
+  "SM_Plant_Card_4": {
+   "tris": 2,
+   "material": "M_Plant_Soft",
+   "about": "one big foreground leaf, bottom-left to top-right",
+   "gltf_min": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "gltf_max": [
+    1.0,
+    1.0,
+    -0.0
+   ]
+  }
+ }
+}
