@@ -2,7 +2,7 @@
 
   blender -b --factory-startup -P climb2_preview.py -- <models_dir> <preview_dir>
 
-A little cliff: each zone 2 x 2 tiles (mixed variants, mirrored like climb.js does), its ledge on top, the next zone set
+A little cliff: each zone 2 x 2 tiles (mixed variants, never mirrored: the climb2 contract), its ledge on top, the next zone set
 back 0.75 m, the summit plateau over zone 5. Shots: the whole cliff, a 9:16 close-up of every zone (the game's climbing
 view: about 4 m from the wall), the ledges, the summit. No Cycles; EEVEE 16 samples, 4 threads.
 """
@@ -45,7 +45,7 @@ for k in range(1, 6):
             src = lib[f"SM_ClimbWall_S{k}_{var}"]
             t = src.copy()
             bpy.context.scene.collection.objects.link(t)
-            mx, mz = (c == 1), (r == 1 and k in (1, 2))        # mirrors (and a 180 turn on the oriented zones)
+            mx, mz = False, False                              # climb2: tiles are never mirrored or turned
             t.rotation_mode = 'XYZ'
             t.rotation_euler = (0, 0, 0)
             t.scale = (-1 if mx else 1, 1, -1 if mz else 1)
@@ -103,8 +103,18 @@ def shot(name, loc, look, lens=35, size=(720, 1280)):
 shot("climb2-cliff.jpg", (16, -40, 50), (0, 3, 24), lens=36, size=(720, 1280))
 for k in range(1, 6):
     z0, y0 = (k - 1) * ZH, (k - 1) * SETBACK
-    shot(f"climb2-zone{k}.jpg", (1.2, y0 - 4.2, z0 + 3.2), (0.3, y0, z0 + 5.4), lens=26)
-shot("climb2-ledges.jpg", (2.0, 1.0, 3 * ZH + 1.4), (-0.6, 3 * SETBACK + 0.4, 3 * ZH), lens=22, size=(1024, 640))
+    shot(f"climb2-zone{k}.jpg", (0.6, y0 - 7.5, z0 + 3.6), (0.0, y0, z0 + 4.4), lens=30)
 shot("climb2-summit.jpg", (0.0, 4 * SETBACK - 3.0, 5 * ZH + 3.2), (0.0, 4 * SETBACK + 9, 5 * ZH), lens=24, size=(1024, 640))
-for f in ("climb2-cliff.jpg",):
-    pass
+SP = S.location
+shot("climb2-podium.jpg", (SP.x + 1.2, SP.y + 6.0 + 6.5, SP.z + 2.6), (SP.x, SP.y + 6.0, SP.z + 0.7), lens=30, size=(1024, 640))
+# the five ledges side by side on their own, like ref11 (lit from the front-left)
+for o in list(bpy.context.scene.objects):
+    if o.type == 'MESH' and o.parent is None and o not in [ledges[f"SM_Climb2_Ledge_{k}"] for k in range(1, 6)]:
+        o.hide_render = True
+        for c in o.children_recursive:
+            c.hide_render = True
+for k in range(1, 6):
+    L = ledges[f"SM_Climb2_Ledge_{k}"]
+    L.location = (60.0, 0.0, 100.0 - (k - 1) * 1.6)
+shot("climb2-ledges.jpg", (63.5, -10.5, 100.5), (60.0, -0.5, 97.0), lens=40, size=(900, 1100))
+shot("climb2-ledges-close.jpg", (58.6, -5.2, 100.4), (57.6, -0.6, 97.6), lens=32, size=(800, 1100))

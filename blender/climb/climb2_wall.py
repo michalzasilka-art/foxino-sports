@@ -4,11 +4,11 @@
 
 Writes climb2-wall-s1.glb .. climb2-wall-s5.glb, each with nodes SM_ClimbWall_S<k>_A .. _D (all at the origin; the same
 node and material names as climb-wall-s*.glb, so climb.js reads them as it reads those). No ice: every zone is rock.
-  S1 jungle floor rock: rounded boulders, earth in the seams, roots over the rock, moss on the tops
-  S2 huge grey boulders: big domes, deep cracks filled with thick bright moss, moss caps
-  S3 overgrown old stone: blocks in courses (no symbols), mossy joints, moss on the block tops
-  S4 misty canopy rock: rounded vertical flutes, damp, mostly moss
-  S5 sunny rock: stepped warm slabs, grass on every step
+  S1 jungle floor (ref8): warm ochre plates fractured on the diagonal, dark cracks, a little moss
+  S2 huge boulders (ref5): long rounded warm-grey domes, thick moss caps hanging down their fronts
+  S3 overgrown old stone (ref6): olive-tan blocks in courses (no symbols), thick moss along the course joints
+  S4 misty canopy (ref7): dark wet slate plates, diagonal shelves, moss on every shelf
+  S5 sunny rock (ref9 lip): stepped warm brown slabs, grass on every step
 Each zone's four tiles share one material M_ClimbWall_S<k> carrying the zone's detail pair from climb_detail.py
 (J1..J5): a greyscale grain (baseColorTexture, multiplies the vertex colours) and a normal map from the same heights,
 WebP (grain 512 px, normal 256 px), REPEAT, one repeat per 2 m (the tiles' own UVs: x/2, z/2). grainMean (linear) is in
@@ -16,11 +16,12 @@ the material's extras: multiply the colour by 1/grainMean to keep the brightness
 
 Tile contract (the same as climb-wall):
   plane x in [-2, 2], z in [0, 4] (GLB: XY plane, +Y up), face toward Blender -Y (GLB +Z), origin bottom centre, a
-  welded 33 x 33 grid (2048 triangles). Every edge carries the same profile with zero slope across it and the same
-  colours, so tiles fit side by side and on top of each other in any order and mirrored. Relief BEHIND the face plane:
-  -0.15 m .. +0.02 m. Quarter turns: S1 and S2 only (S3 courses, S4 flutes and S5 steps have an up; 180 is fine).
+  welded 33 x 33 grid (2048 triangles). Any tile's right edge runs on into any tile's left edge (height, slope and
+  colour), any top into any bottom: place the four variants in any order, NEVER mirrored or turned (climb2: the
+  moss tops and the light from above are baked in, and mirrored seams made symmetric shapes). Relief BEHIND the face
+  plane: -0.15 m .. +0.02 m.
   S3: its blocks are 1 m courses (4 a tile) and every joint lies on a 0.5 m grid line, so all three of the game's
-  detail levels keep them; its tile edges are joints (top/bottom) and half blocks shared with the neighbour (sides).
+  detail levels keep them; its tile edges are joints (top/bottom) and blocks shared with the neighbour (sides).
 """
 import math
 import os
@@ -85,26 +86,38 @@ def soft_clip(x, lo=LO, hi=HI, k=0.025):
     return x
 
 
-# ---------------------------------------------------------------- the edge machinery (as climb_wall.py)
-def tile_field(u, v, f_inner, f_edge, oriented=False, off=17.0):
+# ---------------------------------------------------------------- the edge machinery (climb2: seamless, never mirrored)
+# Each edge band shows one field that runs ON across the seam: the left band samples it at X = +d, the right band at
+# X = -d (d = distance from the edge), so a tile's right edge flows into any tile's left edge with the same height and
+# slope; top and bottom bands the same with Y. Along an edge the field is made periodic (it fades into its own copy one
+# tile on over the last EDGE_P metres), so the corners match too. No mirror, no reflected copy: no symmetric shapes
+# where tiles meet. The game places the four variants in any order, never mirrored or turned.
+EDGE_P = 1.0
+
+
+def _periodic(F, t):
+    b = smooth01((t - (TILE - EDGE_P)) / EDGE_P)
+    return F(t) if b <= 0.0 else (1.0 - b) * F(t) + b * F(t - TILE)
+
+
+def tile_field(u, v, f_inner, f_edge, oriented=True, off=17.0):
     h = TILE / 2
     dists = (u + h, h - u, v, TILE - v)
-    ts = (v / TILE, v / TILE, (u + h) / TILE, (u + h) / TILE)
     s = [smooth01(d / EDGE_W) for d in dists]
     inner = s[0] * s[1] * s[2] * s[3]
     if inner >= 1.0 - 1e-9:
         return f_inner(u, v)
     num = wsum = 0.0
-    for k, (d, t, sk) in enumerate(zip(dists, ts, s)):
+    for k, (d, sk) in enumerate(zip(dists, s)):
         w = 1.0 - sk
         if w <= 0.0:
             continue
-        ph = smooth01(t)
-        y = d * d / EDGE_W
-        if oriented and k < 2:
-            e = 0.5 * (f_edge(y + off, TILE * ph) + f_edge(y + off, TILE * (1 - ph)))
-        else:
-            e = 0.5 * (f_edge(TILE * ph - h + off, y + 31.0) + f_edge(TILE * (1 - ph) - h + off, y + 31.0))
+        if k < 2:                                       # left (X = +d) / right (X = -d) band, periodic up the edge
+            X = d if k == 0 else -d
+            e = _periodic(lambda t: f_edge(off + X, t), v)
+        else:                                           # bottom (Y = +d) / top (Y = -d) band, periodic across
+            Y = d if k == 2 else -d
+            e = _periodic(lambda t: f_edge(off + 41.0 + t, 29.0 + Y), u + h)
         num += w * e
         wsum += w
     bnd = num / wsum
@@ -167,9 +180,9 @@ def hh(*a):
 def block_at(u, v, sd, sd0):
     """(distance to the nearest joint, a per-block value 0..1, edge block?) at a point"""
     c = min(3, max(0, int(v // COURSE)))
-    dv = min(v - c * COURSE, (c + 1) * COURSE - v)
+    dv = min(abs(v - c * COURSE), abs((c + 1) * COURSE - v))     # (abs: past an edge the joint is still the nearest)
     js = courses(sd)[c]
-    dh = min(abs(u - j) for j in js)
+    dh = min(abs(u - j) for j in js + [-TILE / 2 - EDGE_HALF[c], TILE / 2 + EDGE_HALF[c]])   # (+ the neighbours' joints)
     if u <= js[0] or u >= js[-1]:            # an edge block: the same in every tile (sd0, and course c ~ 3 - c)
         key = hh(sd0, min(c, 3 - c), 7.0)
         edge = True
@@ -188,44 +201,50 @@ def chip(u, v, sd, sd0):
 
 def r_s3_blocks(u, v, sd, sd0):
     dj, key, _ = block_at(u, v, sd, sd0)
-    dj = max(0.0, dj + chip(u, v, sd, sd0))
+    dj = max(0.0, dj + chip(u, v, sd, sd0) * smooth01(min(v, TILE - v) / 0.12))   # (the top / bottom joints exact)
     face = -0.012 - 0.035 * key                  # some blocks sit back a little
     round_top = 0.012 * smooth01(dj / 0.45)      # weathered: the faces round off toward their edges
     return JOINT_D + (face + round_top - JOINT_D) * smooth01(dj / BEVEL) ** 0.8
 
 
 # ---------------------------------------------------------------- interior relief per zone (+ toward the climber)
-def roots(u, v, sd):
-    """roots crawling over the rock: thick sinuous ridges (iso-lines of a stretched noise), only in places"""
-    n = noise.noise(Vector((u * 0.45 + sd, v * 0.28, sd * 0.29)))
-    r = 1.0 - smooth01(abs(n) / 0.09)
-    keep = smooth01((noise.noise(Vector((u * 0.3 + sd * 1.3, v * 0.3, 4.4))) + 0.05) / 0.25)
-    return r * keep
-
-
-def r_s1(u, v, sd):          # jungle floor: rounded boulders pressed together, earth in the seams, roots over them
-    p = Vector((u * 0.6 + sd, v * 0.6, sd * 0.37))
-    d, _ = noise.voronoi(p, distance_metric='DISTANCE', exponent=2.5)
-    dome = smooth01((d[1] - d[0]) / 0.45) ** 0.5
-    return 0.14 * dome - 0.13 + 0.025 * fbm(Vector((u * 0.9, v * 0.9, sd + 2.0)), 2)
-
-
-def r_s2(u, v, sd):          # huge boulders: big domes, deep cracks, moss cushions in the cracks
-    p = Vector((u * 0.42 + sd, v * 0.42, sd * 0.51))
-    d, _ = noise.voronoi(p, distance_metric='DISTANCE', exponent=2.2)
+# (matched to the lead's ChatGPT refs, 18 Dec: ref8 zone 1, ref5 zone 2, ref6 zone 3, ref7 zone 4, ref9 summit rock)
+def facets(u, v, sd, sx, sy, ang, crackw, tilt, lo, hi, convex=0.02):
+    """fractured rock plates: each voronoi cell a flat plate with its own height and tilt, dark cracks between
+    (the cracks go to `lo`, so the plates meet without steps); ang turns the fracture grain (diagonal shelves)"""
+    ca, sa = math.cos(ang), math.sin(ang)
+    x, y = u * ca - v * sa, u * sa + v * ca
+    p = Vector((x * sx + sd, y * sy, sd * 0.37))
+    d, pts = noise.voronoi(p, distance_metric='DISTANCE', exponent=2.0)
+    c = pts[0]
+    a1, a2, a3 = hh(c.x, c.y, c.z, 1.0), hh(c.x, c.y, c.z, 2.0), hh(c.x, c.y, c.z, 3.0)
+    loc = p - c
+    plate = lo + (hi - lo) * (0.55 + 0.45 * a1) + tilt * ((a2 - 0.5) * loc.x + (a3 - 0.15) * loc.y)
     e = d[1] - d[0]
-    dome = smooth01(e / 0.85) ** 0.55
-    crack = 1.0 - smooth01(e / 0.16)
-    cushion = 0.035 * crack * smooth01((noise.noise(Vector((u * 0.8 + sd, v * 0.8, 5.5))) + 0.3) / 0.4)
-    return -0.12 + 0.15 * dome - 0.06 * crack + cushion + 0.02 * fbm(Vector((u * 0.8, v * 0.8, sd + 6.0)), 2)
+    plate += convex * smooth01(e / 0.5)
+    crack = 1.0 - smooth01(e / crackw)
+    return plate * (1 - crack) + lo * crack, crack, a1
 
 
-def r_s4(u, v, sd):          # canopy rock: rounded vertical flutes, soft bulges
-    w = 0.35 * noise.noise(Vector((u * 0.35 + sd, v * 0.15, 2.1)))
-    n = noise.noise(Vector(((u + w) * 0.75 + sd, v * 0.12, 1.3)))
-    flute = smooth01(abs(n) * 1.7) ** 0.7
-    bulge = fbm(Vector((u * 0.6 + sd, v * 0.35, sd * 0.43)), 2, 2.0, 0.45)
-    return -0.12 + 0.12 * flute + 0.025 * bulge
+def r_s1(u, v, sd):          # jungle floor (ref8): big warm plates, fractured on the diagonal, dark cracks
+    h, _, _ = facets(u, v, sd, 0.48, 0.36, 0.55, 0.13, 0.09, -0.135, -0.005, convex=0.035)
+    return h + 0.014 * fbm(Vector((u * 1.1, v * 1.1, sd + 2.0)), 2)
+
+
+def r_s2(u, v, sd):          # huge boulders (ref5): long rounded domes on the diagonal, deep cracks between
+    ca, sa = math.cos(0.45), math.sin(0.45)
+    x, y = u * ca - v * sa, u * sa + v * ca
+    p = Vector((x * 0.24 + sd, y * 0.42, sd * 0.51))
+    d, _ = noise.voronoi(p, distance_metric='DISTANCE', exponent=2.0)
+    e = d[1] - d[0]
+    dome = smooth01(e / 0.42) ** 0.6
+    crack = 1.0 - smooth01(e / 0.10)
+    return -0.14 + 0.14 * dome - 0.015 * crack + 0.015 * fbm(Vector((u * 0.9, v * 0.9, sd + 6.0)), 2)
+
+
+def r_s4(u, v, sd):          # misty canopy (ref7): dark slate plates, diagonal shelves, each plate's top a moss shelf
+    h, _, _ = facets(u, v, sd, 0.5, 0.42, -0.55, 0.16, 0.07, -0.13, 0.0)   # (cracks 0.3 m wide: no zig-zag on the grid)
+    return h + 0.01 * fbm(Vector((u * 1.5, v * 1.5, sd + 4.0)), 2)
 
 
 def r_s5(u, v, sd):          # sunny rock: stepped slabs (each step a little shelf for the grass)
@@ -241,69 +260,75 @@ def r_s5(u, v, sd):          # sunny rock: stepped slabs (each step a little she
 
 # ---------------------------------------------------------------- colour per zone (sRGB in, linear out)
 # cfn(d, nz, m1, m2, u, v, sd, sd0): d height, nz up-facing (0 at the edges), m1/m2 soft masks 0..1
-MOSS_DK, MOSS_LT = (0.27, 0.50, 0.10), (0.56, 0.76, 0.16)        # bright jungle moss
-MOSS_DAMP = (0.20, 0.38, 0.12)
+MOSS_DK, MOSS_LT = (0.36, 0.56, 0.10), (0.66, 0.80, 0.18)        # bright yellow-green jungle moss (the refs)
+MOSS_DAMP = (0.18, 0.36, 0.12)
 
 
 def moss_col(m):
     return mix3(MOSS_DK, MOSS_LT, m)
 
 
-def c_s1(d, nz, m1, m2, u, v, sd, sd0):
-    k = smooth01((d - LO) / (HI - LO) * 1.25)
-    rock = mix3((0.36, 0.32, 0.27), (0.63, 0.58, 0.50), k)
-    rock = mix3(rock, (0.70, 0.64, 0.54), 0.35 * m2)
-    earth = 1.0 - smooth01((d + 0.092) / 0.04)                        # the seams: dark jungle earth
-    rock = mix3(rock, (0.28, 0.19, 0.12), 0.85 * earth)
-    rt = roots(u, v, sd) * inner_weight(u, v, 0.6)
-    rock = mix3(rock, mix3((0.36, 0.25, 0.16), (0.56, 0.42, 0.28), smooth01(nz * 2 + 0.5)), 0.9 * rt)
-    moss = smooth01((nz + 0.04) / 0.25) * smooth01((m1 - 0.38) / 0.12) + 0.6 * earth * smooth01((m2 - 0.6) / 0.12)
-    return mix3(rock, moss_col(m2), 0.9 * min(1.0, moss))
+def c_s1(d, nz, m1, m2, u, v, sd, sd0):    # ref8: warm ochre-brown plates, dark cracks, a little moss in streaks
+    k = smooth01((d + 0.12) / 0.12)
+    rock = mix3((0.40, 0.31, 0.22), (0.68, 0.56, 0.41), k)
+    rock = mix3(rock, (0.60, 0.54, 0.46), 0.45 * m2)                   # cooler grey-brown patches
+    crack = 1.0 - smooth01((d + 0.116) / 0.04)
+    rock = mix3(rock, (0.24, 0.16, 0.10), 0.8 * crack)
+    moss = 0.7 * crack * smooth01((m1 - 0.5) / 0.15) + smooth01((nz - 0.12) / 0.2) * smooth01((m1 - 0.62) / 0.1)
+    return mix3(rock, moss_col(0.3 + 0.5 * m2), min(0.85, moss))
 
 
-def c_s2(d, nz, m1, m2, u, v, sd, sd0):
-    k = smooth01((d - LO) / (HI - LO) * 1.2)
-    rock = mix3((0.30, 0.31, 0.32), (0.66, 0.66, 0.64), k)
-    rock = mix3(rock, (0.72, 0.71, 0.68), 0.25 * m2)
-    deep = 1.0 - smooth01((d + 0.118) / 0.035)                        # the cracks: moss grows thick in there
-    moss = 0.95 * deep * smooth01((m2 - 0.3) / 0.2) + smooth01((nz - 0.12) / 0.25) * smooth01((m1 - 0.45) / 0.12)
-    moss += 0.6 * smooth01((m1 - 0.8) / 0.08)                         # some boulders carry a whole moss cap
-    col = mix3(rock, moss_col(0.3 + 0.7 * m2), min(0.95, moss))
-    return mix3(col, (0.16, 0.20, 0.12), 0.5 * deep * (1 - min(1.0, moss)))
+def c_s2(d, nz, m1, m2, u, v, sd, sd0):    # ref5: warm grey granite boulders, thick moss caps on their tops, hanging down
+    k = smooth01((d + 0.13) / 0.11)
+    rock = mix3((0.40, 0.37, 0.31), (0.72, 0.68, 0.58), k)
+    rock = mix3(rock, (0.62, 0.56, 0.46), 0.3 * m2)
+    deep = 1.0 - smooth01((d + 0.12) / 0.025)
+    rock = mix3(rock, (0.20, 0.18, 0.15), 0.7 * deep)
+    drip = m2                                              # vertical streaks: the moss edge hangs down in fringes
+    cap = smooth01((nz + 0.06 - 0.12 * drip) / 0.16) * smooth01((m1 - 0.2) / 0.2) + 0.5 * smooth01((m1 - 0.7) / 0.12)
+    return mix3(rock, moss_col(0.25 + 0.7 * m1), min(0.95, cap))
 
 
-def c_s3(d, nz, m1, m2, u, v, sd, sd0):
+def joint_dir(u, v, sd):
+    """1 where the nearest joint is a horizontal one (the course joints: thick moss there in ref6), 0 vertical"""
+    c = min(3, max(0, int(v // COURSE)))
+    dv = min(abs(v - c * COURSE), abs((c + 1) * COURSE - v))
+    dh = min(abs(u - j) for j in courses(sd)[c] + [-TILE / 2 - EDGE_HALF[c], TILE / 2 + EDGE_HALF[c]])
+    return 1.0 if dv <= dh else 0.0
+
+
+def c_s3(d, nz, m1, m2, u, v, sd, sd0):    # ref6: olive-tan stone blocks, thick moss along every course joint
     dj, key, edge = block_at(u, v, sd, sd0)
-    stone = mix3((0.44, 0.43, 0.38), (0.68, 0.64, 0.54), key)
-    stone = mix3(stone, (0.40, 0.44, 0.36), 0.5 * smooth01((key - 0.75) / 0.1))   # a few green-stained blocks
-    stone = mix3(stone, (0.55, 0.56, 0.52), 0.4 * m2)                 # grey weathering
+    stone = mix3((0.50, 0.48, 0.36), (0.70, 0.66, 0.50), key)
+    stone = mix3(stone, (0.52, 0.54, 0.44), 0.35 * m2)
     k = smooth01((d - JOINT_D) / 0.08)
     joint = 1.0 - k
-    stone = mix3((0.22, 0.22, 0.17), stone, 0.25 + 0.75 * k)
-    moss = 0.9 * joint * smooth01((m1 - 0.25) / 0.2)                  # mossy joints
-    moss += smooth01((nz - 0.08) / 0.25) * 0.8                        # block tops
-    moss += 0.85 * smooth01((m1 - 0.66) / 0.1) * smooth01((m2 - 0.3) / 0.3)   # overgrown patches
+    stone = mix3((0.20, 0.21, 0.13), stone, 0.3 + 0.7 * k)
+    hz = joint_dir(u, v, sd) if not edge else 1.0
+    moss = joint * (0.95 * hz + 0.5 * (1 - hz) * smooth01((m1 - 0.35) / 0.2))
+    moss += smooth01((nz - 0.06) / 0.2)                                 # the course tops
+    moss += 0.7 * smooth01((m1 - 0.72) / 0.1) * smooth01((m2 - 0.4) / 0.3)
     return mix3(stone, moss_col(0.2 + 0.6 * m2), min(0.95, moss))
 
 
-def c_s4(d, nz, m1, m2, u, v, sd, sd0):
-    k = smooth01((d - LO) / (HI - LO) * 1.3)
-    rock = mix3((0.32, 0.35, 0.33), (0.56, 0.58, 0.54), k)            # damp, cool
-    groove = 1.0 - k
-    moss = smooth01((m1 - 0.45) / 0.2) * (0.5 + 0.5 * k) + 0.4 * smooth01((nz - 0.05) / 0.25)
-    col = mix3(rock, mix3(MOSS_DAMP, (0.46, 0.66, 0.20), m2 * k), min(0.92, moss))
-    return mix3(col, (0.12, 0.16, 0.12), 0.55 * groove ** 2)
+def c_s4(d, nz, m1, m2, u, v, sd, sd0):    # ref7: dark wet grey slate, moss on every shelf, misty
+    k = smooth01((d + 0.12) / 0.12)
+    rock = mix3((0.17, 0.19, 0.19), (0.40, 0.42, 0.41), k)
+    crack = 1.0 - smooth01((d + 0.116) / 0.04)
+    rock = mix3(rock, (0.08, 0.10, 0.09), 0.7 * crack)
+    moss = smooth01((nz + 0.04) / 0.18) * smooth01((m1 - 0.2) / 0.2) + 0.8 * crack * smooth01((m2 - 0.35) / 0.2)
+    moss += 0.6 * smooth01((m1 - 0.66) / 0.1)
+    return mix3(rock, mix3(MOSS_DAMP, (0.42, 0.64, 0.16), m2), min(0.92, moss))
 
 
-def c_s5(d, nz, m1, m2, u, v, sd, sd0):
+def c_s5(d, nz, m1, m2, u, v, sd, sd0):    # ref9 lip rock: warm brown, grass and moss on every step
     k = smooth01((d - LO) / (HI - LO) * 1.3)
-    rock = mix3((0.52, 0.47, 0.39), (0.80, 0.74, 0.62), k)            # warm, sunlit
-    rock = mix3(rock, (0.84, 0.80, 0.70), 0.3 * m2)
+    rock = mix3((0.50, 0.39, 0.28), (0.78, 0.66, 0.50), k)
+    rock = mix3(rock, (0.70, 0.64, 0.56), 0.3 * m2)
     crack = 1.0 - smooth01((d + 0.10) / 0.05)
-    rock = mix3(rock, (0.30, 0.26, 0.20), 0.7 * crack)
+    rock = mix3(rock, (0.28, 0.21, 0.14), 0.7 * crack)
     grass = smooth01((nz - 0.03) / 0.15) * smooth01((m1 - 0.30) / 0.18) + 0.5 * crack * smooth01((m2 - 0.55) / 0.2)
-    gcol = mix3((0.42, 0.62, 0.16), (0.70, 0.80, 0.26), m2)
-    gcol = mix3(gcol, (0.80, 0.76, 0.42), 0.4 * smooth01((m1 - 0.75) / 0.1))   # dry tips
+    gcol = mix3((0.42, 0.62, 0.14), (0.70, 0.82, 0.24), m2)
     return mix3(rock, gcol, min(0.95, grass))
 
 
@@ -311,12 +336,13 @@ SECTIONS = {
     #       relief, colour, roughness, seed base, detail maps
     "S1": (r_s1, c_s1, 0.86, 11.0, "J1"),
     "S2": (r_s2, c_s2, 0.84, 28.0, "J2"),
-    "S3": (None, c_s3, 0.82, 45.0, "J3"),
-    "S4": (r_s4, c_s4, 0.80, 62.0, "J4"),
+    "S3": (None, c_s3, 0.84, 45.0, "J3"),
+    "S4": (r_s4, c_s4, 0.58, 62.0, "J4"),    # wet: a little gloss
     "S5": (r_s5, c_s5, 0.84, 79.0, "J5"),
 }
-ORIENTED = {"S3", "S4", "S5"}     # an up: turn these 0 or 180 only (all: mirror is fine)
-BLUR = {"S3": 0.04}               # (S3's joints sit on grid lines that every detail level keeps: keep them sharp)
+ORIENTED = {"S1", "S2", "S3", "S4", "S5"}   # every zone has an up now (moss on the tops, light from above baked in):
+                                            # the game mirrors tiles left-right only (no quarter turn, no up-down flip)
+BLUR = {"S3": 0.04, "S2": 0.2, "S4": 0.2}               # (S3's joints sit on grid lines that every detail level keeps: keep them sharp)
 
 
 def s3_noise(u, v, sd):
@@ -342,14 +368,8 @@ def edge_offset(key):
     best = None
     for k in range(40):
         off = 17.0 + 2.9 * k
-        cs = []
-        for dist in (0.0, 0.25, 0.5):
-            y = dist * dist / EDGE_W
-            c = 0.5 * (fe(off - 2, y + 31.0) + fe(off + 2, y + 31.0))
-            if ori:
-                c = 0.5 * (c + 0.5 * (fe(y + off, 0.0) + fe(y + off, TILE)))
-            cs.append(c)
-        score = abs(cs[0] - med) + 0.5 * (abs(cs[1] - med) + abs(cs[2] - med))
+        cs = [0.5 * (fe(off + x, 0.0) + fe(off + 41.0, 29.0 + x)) for x in (0.0, 0.25, -0.25, 0.5, -0.5)]
+        score = abs(cs[0] - med) + 0.25 * sum(abs(c - med) for c in cs[1:])
         if best is None or score < best[0]:
             best = (score, off)
     _OFF[key] = best[1]
@@ -373,7 +393,7 @@ def height_fn(key, sd):
     return h
 
 
-MASK_SCALE = {"S4": ((0.55, 0.30), (0.9, 0.5)), "S5": ((0.6, 0.6), (0.9, 0.9))}
+MASK_SCALE = {"S2": ((0.55, 0.55), (1.6, 0.35)), "S4": ((0.6, 0.6), (0.9, 0.5)), "S5": ((0.6, 0.6), (0.9, 0.9))}   # (S2 m2: vertical fringes)
 
 
 def mask_fns(key, sd):
@@ -392,7 +412,9 @@ def mask_fns(key, sd):
 BLUR_M = 0.125              # colours blurred this much (gaussian sigma, m) inside a tile, so the game's coarse
 BLUR_EDGE = 0.375           # levels show what the full grid shows; no blur on the edges (fading in over this)
 AO_R = 0.35                 # baked cavity light: hollows darker, bulges a little lighter, vs a 0.35 m blur of the relief
-AO = {"S1": 6.0, "S2": 8.0, "S3": 3.0, "S4": 6.0, "S5": 5.0}
+AO = {"S1": 5.0, "S2": 8.0, "S3": 3.0, "S4": 5.0, "S5": 5.0}
+TOPL = {"S1": 0.28, "S2": 0.40, "S3": 0.22, "S4": 0.30, "S5": 0.30}   # baked light from above: up-facing lighter, undersides
+TOPL_N = 0.30                                                          # darker (the refs' painted look); full at |n.z| 0.3
 
 
 def blur_grid(C, sigma):
@@ -419,12 +441,15 @@ def build_tile(name, key, hfn, cfn, sd, material, n=N):
         for i in range(n + 1):
             u = -TILE / 2 + i * cell
             d = hfn(u, v)
-            dx = 0.0 if i in (0, n) else (hfn(u + e, v) - hfn(u - e, v)) / (2 * e)
-            dz = 0.0 if j in (0, n) else (hfn(u, v + e) - hfn(u, v - e)) / (2 * e)
+            dx = (hfn(u + e, v) - hfn(u - e, v)) / (2 * e)      # (past an edge the field runs on: the neighbour's slope)
+            dz = (hfn(u, v + e) - hfn(u, v - e)) / (2 * e)
+            if key == "S3" and j in (0, n):
+                dz = 0.0                                         # (S3: a joint's bottom; the block past it is the neighbour's)
             vert = bm.verts.new((u, -d, v))
             nv = Vector((-dx, -1.0, -dz)).normalized()          # surface y = -d(u, v): faces -Y
             nrm[vert] = nv
-            col[vert] = cfn(d, nv.z * inner_weight(u, v), m1f(u, v), m2f(u, v), u, v, sd, sd0)
+            lt = 1.0 + TOPL.get(key, 0.0) * max(-1.0, min(1.0, nv.z / TOPL_N))   # (n.z: 0 on the top / bottom edges, equal on the side edges)
+            col[vert] = tuple(c * lt for c in cfn(d, nv.z, m1f(u, v), m2f(u, v), u, v, sd, sd0))
             row.append(vert)
         grid.append(row)
     C = np.array([[col[grid[j][i]] for i in range(n + 1)] for j in range(n + 1)], np.float64)

@@ -182,13 +182,14 @@ def j3(R, rng):      # old weathered stone blocks: sandy grain, pitting, spalled
     return H, G
 
 
-def j4(R, rng):      # misty canopy rock: damp moss fluff, drip streaks running down, soft fractures
+def j4(R, rng):      # misty canopy (ref7): wet slate, sharp chips, cleavage cracks, a little moss fluff
+    chip = spectral(R, rng, 5, 30)
+    grain = spectral(R, rng, 1.5, 5)
+    cleave = spectral(R, rng, 3, 40, ax=0.4, ay=2.5)
+    c1 = sparse(R, rng, line(voronoi_edge(R, rng, 11, warp=3, sx=1.0, sy=0.7), 1.3), 0.55)
     fl = fluff(R, rng)
-    drip = spectral(R, rng, 3, 60, ay=8)
-    swell = spectral(R, rng, 30, 160, ay=2)
-    c1 = sparse(R, rng, line(voronoi_edge(R, rng, 9, warp=8, sx=1.0, sy=0.6), 1.4), 0.5)
-    H = 1.0 * fl + 0.6 * drip + 1.6 * swell - 2.5 * c1
-    G = 0.92 + 0.06 * fl - 0.05 * drip + 0.03 * swell - 0.35 * c1
+    H = 1.6 * chip + 0.4 * grain + 0.6 * cleave - 3.0 * c1 + 0.3 * fl
+    G = 0.93 + 0.05 * chip + 0.04 * grain + 0.03 * cleave - 0.38 * c1 + 0.03 * fl
     return H, G
 
 

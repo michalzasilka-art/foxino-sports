@@ -13,8 +13,11 @@ climb2-ledge.glb   SM_Climb2_Ledge_1 .. _5: one mossy ledge per zone (ledge k to
 climb2-summit.glb  SM_Climb2_Summit (grassy plateau, 24 m wide x -12..12, 16 m deep: GLB z 0 .. -16, top near y=0, its
                    front lip rounds down to y=-1.0 at z=+0.6..+0.7 to tuck over the wall's top edge; M_Climb2_Grass with the
                    G detail pair), children SM_Climb2_Summit_Grass (tufts), SM_Climb2_Summit_Flowers, SM_Climb2_Summit_Rocks
-                   (mossy boulders at the back corners), and the empty Podium_Spot: the middle of a flat, clear disc
-                   (2.6 m radius) for the podium, 6 m back from the lip. The walk from the lip to it is clear too.
+                   (mossy boulders at the back corners), SM_Climb2_Summit_Plants (ferns, big leaves), and
+                   SM_Climb2_Summit_Podium: three mossy stone steps (ref9, no numbers) on a flat clear disc 6 m back
+                   from the lip (the empty Podium_Spot, on the ground at its middle). Empties Podium_1 / _2 / _3 stand
+                   on top of the 1st (1.0 m), 2nd (0.7 m) and 3rd (0.45 m) step, Podium_4 on the grass toward the
+                   drop; the layout is climb.js's buildPodium once the GLB is turned pi like the ledges.
 """
 import math
 import os
@@ -253,17 +256,141 @@ def grass_tuft(bm, cols, at, h, rng, dry=0.0):
         bm.faces.new(vs)
 
 
-# ---------------------------------------------------------------- ledges
+# ---------------------------------------------------------------- more plants (ref10 / ref11)
+def ribbon_tri(bm, cols, a, b, c, ca, cb, cc):
+    vs = [bm.verts.new(p) for p in (a, b, c)]
+    for v, col in zip(vs, (ca, cb, cc)):
+        cols[v] = col
+    bm.faces.new(vs)
+    return vs
+
+
+def fern(bm, cols, at, size, rng, n=7, droop=1.5):
+    """a fern: n fronds arching up and out from one root, each a comb of leaflet triangles on a shared spine"""
+    up = Vector((0, 0, 1))
+    root = bm.verts.new(at - Vector((0, 0, 0.03)))          # (the root sits in the ground: attached)
+    cols[root] = (0.20, 0.34, 0.10)
+    a0 = rng.random() * 6.28
+    dk, lt = mix3((0.20, 0.42, 0.10), (0.30, 0.52, 0.12), rng.random()), mix3((0.48, 0.72, 0.18), (0.62, 0.82, 0.26), rng.random())
+    for f in range(n):
+        ang = a0 + f * 2 * math.pi / n + rng.uniform(-0.25, 0.25)
+        out = Vector((math.cos(ang), math.sin(ang), 0))
+        side = Vector((-math.sin(ang), math.cos(ang), 0))
+        L = size * rng.uniform(0.75, 1.1)
+        el = rng.uniform(0.95, 1.25)
+        segs = 7
+        p = at.copy()
+        prev = root
+        for i in range(segs):
+            t0, t1 = i / segs, (i + 1) / segs
+            a = el - droop * t1
+            d = out * math.cos(a) + up * math.sin(a)
+            q = p + d * (L / segs)
+            v = bm.verts.new(q)
+            cols[v] = mix3(dk, lt, t1 * 0.6)
+            w = L * 0.20 * math.sin(math.pi * (0.15 + 0.85 * t0)) + 0.01
+            for sg in (1, -1):
+                tip = p + side * (sg * w) + d * (w * 0.55) - up * (w * 0.12)
+                tv = bm.verts.new(tip)
+                cols[tv] = lt
+                bm.faces.new((prev, v, tv) if sg > 0 else (v, prev, tv))
+            prev, p = v, q
+
+
+def blade(bm, cols, base_v, base, d, side, length, width, c0, c1, fold=0.25):
+    """a long pointed leaf from a shared base vertex: mid ridge + two edges + tip (4 triangles)"""
+    nrm = side.cross(d).normalized()
+    mid = base + d * (length * 0.5)
+    l = mid + side * width - nrm * (width * fold)
+    r = mid - side * width - nrm * (width * fold)
+    m = bm.verts.new(mid + nrm * (width * 0.15))
+    lv, rv = bm.verts.new(l), bm.verts.new(r)
+    tip = bm.verts.new(base + d * length)
+    cols[m], cols[lv], cols[rv], cols[tip] = mix3(c0, c1, 0.5), mix3(c0, c1, 0.6), mix3(c0, c1, 0.6), c1
+    for f in ((base_v, m, lv), (base_v, rv, m), (m, tip, lv), (m, rv, tip)):
+        bm.faces.new(f)
+
+
+def bromeliad(bm, cols, at, size, rng):
+    """a jungle rosette: green outer straps, red-orange inner ones (ref7 / ref11)"""
+    up = Vector((0, 0, 1))
+    base = bm.verts.new(at - Vector((0, 0, 0.03)))
+    cols[base] = (0.28, 0.40, 0.12)
+    a0 = rng.random() * 6.28
+    for ring, (n, el, ln, c0, c1) in enumerate(((8, 0.55, 1.0, (0.22, 0.46, 0.10), (0.50, 0.74, 0.20)),
+                                               (6, 1.05, 0.75, (0.90, 0.30, 0.06), (1.00, 0.62, 0.12)))):
+        for k in range(n):
+            ang = a0 + ring * 0.4 + k * 2 * math.pi / n + rng.uniform(-0.15, 0.15)
+            out = Vector((math.cos(ang), math.sin(ang), 0))
+            e = el + rng.uniform(-0.12, 0.12)
+            d = (out * math.cos(e) + up * math.sin(e)).normalized()
+            side = Vector((-math.sin(ang), math.cos(ang), 0))
+            blade(bm, cols, base, at, d, side, size * ln * rng.uniform(0.85, 1.1), size * 0.09, c0, c1)
+
+
+def big_leaf(bm, cols, at, d, size, rng):
+    """a broad heart-shaped jungle leaf on a short stalk (no holes): a fan of triangles round its middle"""
+    up = Vector((0, 0, 1))
+    side = d.cross(up).normalized() if abs(d.z) < 0.99 else Vector((1, 0, 0))
+    nrm = side.cross(d).normalized()
+    stalk_top = at + d * (size * 0.30)
+    tube(bm, cols, [at - Vector((0, 0, 0.04)), at + d * (size * 0.15), stalk_top], 0.012, 0.009, (0.24, 0.42, 0.12), sides=3,
+         rot=rng.random() * 2.1)                          # (turned at random: two stalks never share a plane)
+    dk, lt = (0.12, 0.36, 0.10), mix3((0.30, 0.60, 0.14), (0.42, 0.70, 0.18), rng.random())
+    cen = stalk_top + d * (size * 0.5)
+    c = bm.verts.new(cen + nrm * (size * 0.04))
+    cols[c] = lt
+    st = bm.verts.new(stalk_top)                              # the notch at the stalk
+    cols[st] = dk
+    ring = [st]
+    for k in range(1, 12):                                    # heart outline round from one lobe to the tip to the other
+        ang = -math.pi + 2 * math.pi * k / 12
+        r = size * 0.5 * (1.0 + 0.18 * math.cos(ang))        # wide lobes, a pointed tip
+        px, py = math.cos(ang) * r, math.sin(ang) * r * 0.8
+        if k in (1, 11):
+            px += size * 0.12
+        sag = -0.12 * size * (py / size) ** 2 * 4
+        v = bm.verts.new(cen + d * px + side * py + nrm * sag)
+        cols[v] = mix3(lt, dk, 0.35 + 0.3 * rng.random())
+        ring.append(v)
+    ring.append(st)
+    for a, b in zip(ring, ring[1:]):
+        bm.faces.new((c, a, b))
+
+
+def fringe(bm, cols, p0, p1, p2, w, c0, c1):
+    """moss hanging over a lip: a ribbon from inside the rock (p0) over the nose (p1) down to a point (p2)"""
+    s = Vector((w, 0, 0))
+    a, b = bm.verts.new(p0 - s), bm.verts.new(p0 + s)
+    c, d = bm.verts.new(p1 - s * 0.8), bm.verts.new(p1 + s * 0.8)
+    t = bm.verts.new(p2)
+    for v in (a, b, c, d):
+        cols[v] = c0
+    cols[t] = c1
+    bm.faces.new((a, b, d))
+    bm.faces.new((a, d, c))
+    bm.faces.new((c, d, t))
+
+
+def root_over(bm, cols, pts, r0, r1, col):
+    tube(bm, cols, pts, r0, r1, col, sides=5, rot=0.3)
+
+
+# ---------------------------------------------------------------- ledges (ref11: one look per zone)
 LEDGE_PROFILE = [(0.20, 0.06), (-0.20, 0.0), (-0.50, -0.005), (-0.72, -0.018), (-0.86, -0.04), (-0.95, -0.08),
                  (-0.99, -0.13), (-0.99, -0.19), (-0.95, -0.25), (-0.87, -0.31), (-0.74, -0.36), (-0.52, -0.39),
                  (-0.20, -0.40), (0.20, -0.40)]
-ZONE = {   # rock dark/light, moss amount, grass top?, flower kinds
-    1: ((0.36, 0.31, 0.25), (0.62, 0.56, 0.47), 0.55, False, ("orange", "blue")),
-    2: ((0.34, 0.35, 0.36), (0.66, 0.66, 0.64), 0.75, False, ("orange", "blue")),
-    3: ((0.40, 0.39, 0.34), (0.66, 0.63, 0.54), 0.65, False, ("orange", "pink")),
-    4: ((0.30, 0.33, 0.31), (0.54, 0.56, 0.52), 0.85, False, ("blue", "pink")),
-    5: ((0.52, 0.47, 0.39), (0.80, 0.74, 0.62), 0.60, True, ("orange", "yellow", "blue")),
+BLOCK_PROFILE = [(0.20, 0.06), (-0.20, 0.0), (-0.47, -0.002), (-0.50, -0.003), (-0.53, -0.003), (-0.60, -0.004), (-0.86, -0.012), (-0.95, -0.03), (-0.99, -0.07),
+                 (-0.99, -0.180), (-0.965, -0.205), (-0.99, -0.230), (-0.99, -0.33), (-0.96, -0.38), (-0.88, -0.41),
+                 (-0.20, -0.42), (0.20, -0.42)]             # zone 3: a cut-stone slab, two courses (joint at -0.205)
+ZONE = {   # rock dark/light, moss amount, top kind, flower kinds
+    1: ((0.40, 0.31, 0.22), (0.70, 0.58, 0.44), 0.35, "earth", ("orange",)),
+    2: ((0.42, 0.41, 0.38), (0.70, 0.68, 0.62), 1.00, "moss", ("blue", "white")),
+    3: ((0.50, 0.47, 0.37), (0.76, 0.71, 0.56), 0.55, "stone", ("orange",)),
+    4: ((0.19, 0.22, 0.22), (0.42, 0.45, 0.44), 0.45, "moss", ("orange",)),
+    5: ((0.50, 0.40, 0.30), (0.78, 0.66, 0.52), 0.50, "grass", ("white", "yellow")),
 }
+FLOWER["white"] = ((0.95, 0.95, 0.90), (1.0, 1.0, 0.97))
 NX = 56
 HALF = 4.0
 
@@ -271,34 +398,82 @@ HALF = 4.0
 def ledge_shape(k, x):
     env = end_env(x, HALF, 0.4)
     s = k * 3.1
+    if k == 3:                                               # cut stone: straighter
+        return 0.03 * env * nz3(x * 0.4 + s, 3.3, 1.1), 0.01 * env * nz3(x * 1.1 + s, 7.7, 2.2), 1.0
     lip = 0.13 * env * nz3(x * 0.55 + s, 3.3, 1.1) + 0.04 * env * nz3(x * 1.7 + s, 1.3, 4.1)
     sag = 0.03 * env * nz3(x * 1.1 + s, 7.7, 2.2)
     thick = 1.0 + 0.3 * env * nz3(x * 0.7 + s, 5.5, 8.8)
     return lip, sag, thick
 
 
+def block_joints(k):
+    """zone 3: the vertical joints of the two courses, staggered (x positions)"""
+    rng = random.Random(300 + k)
+    out = []
+    for c in range(2):
+        x, js = -HALF + rng.uniform(0.3, 0.9) + 0.45 * c, []
+        while x < HALF - 0.3:
+            js.append(x)
+            x += rng.uniform(0.85, 1.25)
+        out.append(js)
+    return out
+
+
+def ledge_ring(k, x, prof):
+    lip, sag, thick = ledge_shape(k, x)
+    pts = []
+    for (y, z) in prof:
+        front = smooth01((-y - 0.3) / 0.5)
+        yy = y + lip * front
+        zz = z + sag * front * (1.0 if z > -0.05 else 0.4)
+        if z < -0.05:
+            zz = -0.05 + (zz + 0.05) * thick
+        if z > -0.05 and -0.92 < y < 0.15:              # a moss / grass cushion on the top, rounding over the lip
+            zz += (0.05 if ZONE[k][3] == "moss" else 0.035) * smooth01((0.15 - y) / 0.3) * (0.6 + 0.4 * nz3(x * 2.1 + k, y * 2, 3.3))
+        pts.append(Vector((x, yy, zz)))
+    return pts
+
+
+def top_z(ring, y):
+    """the top surface z of a ring at depth y"""
+    best = None
+    for p, q in zip(ring, ring[1:]):
+        if min(p.y, q.y) - 1e-6 <= y <= max(p.y, q.y) + 1e-6 and min(p.z, q.z) > -0.12:
+            t = 0.0 if abs(q.y - p.y) < 1e-9 else (y - p.y) / (q.y - p.y)
+            z = p.z + (q.z - p.z) * t
+            best = z if best is None else max(best, z)
+    return best if best is not None else 0.0
+
+
+def front_y(ring, z):
+    """the front-most surface y of a ring at height z"""
+    best = None
+    for p, q in zip(ring, ring[1:]):
+        if min(p.z, q.z) - 1e-6 <= z <= max(p.z, q.z) + 1e-6 and min(p.y, q.y) < -0.4:
+            t = 0.0 if abs(q.z - p.z) < 1e-9 else (z - p.z) / (q.z - p.z)
+            y = p.y + (q.y - p.y) * t
+            best = y if best is None else min(best, y)
+    return best if best is not None else -0.9
+
+
 def ledge(k, mat_rock, mat_leaf):
-    dk, lt, mossamt, grass, kinds = ZONE[k]
+    dk, lt, mossamt, top, kinds = ZONE[k]
+    prof = BLOCK_PROFILE if k == 3 else LEDGE_PROFILE
+    joints = block_joints(k) if k == 3 else [[], []]
+    xs = [-HALF + 2 * HALF * i / NX for i in range(NX + 1)]
+    for js in joints:                                       # sharp joints: stations either side of each
+        for j in js:
+            xs += [j - 0.03, j + 0.03]
+    xs = sorted(set(round(x, 4) for x in xs))
     bm = bmesh.new()
     cols = {}
-    stations = []
-    for i in range(NX + 1):
-        x = -HALF + 2 * HALF * i / NX
-        lip, sag, thick = ledge_shape(k, x)
-        ring = []
-        for j, (y, z) in enumerate(LEDGE_PROFILE):
-            front = smooth01((-y - 0.3) / 0.5)
-            yy = y + lip * front
-            zz = z + sag * front * (1.0 if z > -0.05 else 0.4)
-            if z < -0.05:
-                zz = -0.05 + (zz + 0.05) * thick
-            if z > -0.05 and -0.92 < y < 0.15:              # a moss / grass cushion on the top, rounding over the lip
-                zz += 0.035 * smooth01((0.15 - y) / 0.3) * (0.6 + 0.4 * nz3(x * 2.1 + k, y * 2, 3.3))
-            v = bm.verts.new((x, yy, zz))
-            ring.append(v)
-        stations.append(ring)
-    m = len(LEDGE_PROFILE)
-    for i in range(NX):
+    stations, rings = [], {}
+    for x in xs:
+        pts = ledge_ring(k, x, prof)
+        rings[x] = pts
+        stations.append([bm.verts.new(p) for p in pts])
+    m = len(prof)
+    for i in range(len(xs) - 1):
         for j in range(m):
             a, b = stations[i][j], stations[i][(j + 1) % m]
             c, d = stations[i + 1][(j + 1) % m], stations[i + 1][j]
@@ -309,59 +484,174 @@ def ledge(k, mat_rock, mat_leaf):
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.normal_update()
+
+    def joint_at(co):                                       # zone 3: 1 on a joint of the front face or the top
+        if k != 3:
+            return 0.0
+        if co.y > -0.9:                                     # the top: flagstones (the upper course's joints, one row joint)
+            if co.z < -0.03 or co.y > 0.0:
+                return 0.0
+            return 1.0 if any(abs(co.x - j) < 0.035 for j in joints[0]) or abs(co.y + 0.5) < 0.03 else 0.0
+        if abs(co.z + 0.205 * 1.0) < 0.02:
+            return 1.0
+        c = 0 if co.z > -0.205 else 1
+        return 1.0 if any(abs(co.x - j) < 0.035 for j in joints[c]) and -0.40 < co.z < -0.01 else 0.0
+    if k == 3:                                              # push the joints in: real grooves
+        for v in bm.verts:
+            if joint_at(v.co) > 0.5 and v.co.y < -0.94:
+                v.co.y += 0.028
+            elif joint_at(v.co) > 0.5:
+                v.co.z -= 0.015
+        bm.normal_update()
     for v in bm.verts:
         co, n = v.co, v.normal
         rock = mix3(dk, lt, (0.35 + 0.65 * smooth01(n.z * 0.5 + 0.5)) * (0.7 + 0.3 * nz3(co.x * 1.3 + k, co.z * 3, 1.0)))
+        if k == 3:                                          # per-block tone
+            c = 0 if co.z > -0.205 else 1
+            bi = sum(1 for j in joints[c] if j < co.x)
+            rock = mix3(rock, mix3(dk, lt, 0.5), 0.25 * ((bi * 0.618 + c * 0.3) % 1.0))
+            rock = mix3(rock, (0.24, 0.25, 0.16), 0.7 * joint_at(co))
         under = smooth01((-n.z - 0.5) / 0.4)
         rock = mix3(rock, mix3(dk, (0.18, 0.20, 0.15), 0.5), 0.5 * under)
         patch = 0.5 + 0.5 * nz3(co.x * 0.9 + k * 2.3, co.y * 0.9, 2.2)
-        top = smooth01((n.z - 0.35) / 0.35)
-        drip = smooth01((n.z + 0.45) / 0.3) * smooth01((patch - (1.0 - mossamt)) / 0.15) * smooth01((co.z + 0.26 + 0.08 * patch) / 0.1)   # moss draping over the lip
-        green = min(1.0, top * (0.6 + 0.6 * mossamt) + drip)
-        if grass:
+        topf = smooth01((n.z - 0.35) / 0.35)
+        drip = smooth01((n.z + 0.45) / 0.3) * smooth01((patch - (1.0 - mossamt)) / 0.15) * smooth01((co.z + 0.26 + 0.08 * patch) / 0.1)
+        moss = mix3((0.36, 0.56, 0.10), (0.64, 0.80, 0.18), patch)
+        if top == "earth":                                  # ref11 #1: brown earth on top, green at its edges
+            edge = smooth01((abs(co.x) - 3.0) / 0.6) + smooth01((-co.y - 0.90) / 0.06)      # the ends and the front rim
+            earth = mix3((0.42, 0.27, 0.14), (0.58, 0.40, 0.22), patch)
+            col = mix3(rock, mix3(earth, moss, min(1.0, edge * 0.8)), topf)
+            col = mix3(col, moss, 0.6 * drip * smooth01((patch - 0.55) / 0.1))
+        elif top == "stone":                                # ref11 #3: flat stones on top, moss in patches and joints
+            col = mix3(rock, moss, min(1.0, topf * smooth01((patch - 0.45) / 0.15) + 0.8 * joint_at(co) + 0.6 * drip * smooth01((patch - 0.5) / 0.1)))
+        elif top == "grass":
             gc = mix3((0.44, 0.64, 0.16), (0.68, 0.80, 0.26), patch)
-        else:
-            gc = mix3((0.27, 0.50, 0.10), (0.56, 0.76, 0.16), patch)
-        cols[v] = mix3(rock, gc, green * 0.95)
+            col = mix3(rock, gc, min(1.0, topf + drip) * 0.95)
+        else:                                               # moss blanket (zone 2 all of it, zone 4 in patches)
+            amt = topf * (1.0 if mossamt >= 1.0 else smooth01((patch - (1.0 - mossamt)) / 0.2)) + drip
+            col = mix3(rock, moss if k != 4 else mix3((0.22, 0.42, 0.12), (0.46, 0.66, 0.16), patch), min(1.0, amt) * 0.95)
+        cols[v] = col
     ob = to_object(bm, f"SM_Climb2_Ledge_{k}", cols, mat_rock)
     ob.location = (0, 0, 0)
 
-    # plants: vines from under the lip, flowers on the lip, in the gaps between the lanes
+    def ring_at(x):
+        return rings[min(rings, key=lambda q: abs(q - x))]
+
+    # plants. Lanes (x = -2.7, -0.9, 0.9, 2.7 +- 0.45) stay clear below the ledge: only the gaps get hanging things
     rng = random.Random(100 + k)
     bp = bmesh.new()
     pc = {}
     for gx in GAPS:
         vx = []
-        for s in range(rng.choice((2, 2, 3, 3))):
+        nv = {1: 1, 2: 1, 3: 3, 4: 3, 5: 1}[k]
+        for s in range(nv + rng.choice((0, 1))):
             x = gx + rng.uniform(-0.26, 0.26)
             if abs(x) > HALF - 0.15 or any(abs(x - q) < 0.12 for q in vx):
                 continue
             vx.append(x)
             lip, sag, thick = ledge_shape(k, x)
             nose = Vector((x, -0.99 + lip + rng.uniform(0.03, 0.06), -0.17))
-            vine(bp, pc, nose, rng.uniform(0.35, 1.25) * (1.2 if k == 4 else 1.0), Vector((0, -1, 0)), rng)
+            vine(bp, pc, nose, rng.uniform(0.45, 1.3) * (1.25 if k in (3, 4) else 1.0), Vector((0, -1, 0)), rng)
         placed = []
-        for s in range(rng.choice((3, 4))):                   # flowers and a few leaves on the lip top
-            x = gx + rng.uniform(-0.34, 0.34)
-            if any(abs(x - q) < 0.17 for q in placed):
+        nfl = {1: 2, 2: 3, 3: 1, 4: 0, 5: 5}[k]
+        for s in range(nfl):                                # flowers on the lip top
+            x = gx + rng.uniform(-0.36, 0.36)
+            if any(abs(x - q) < 0.17 for q in placed) or abs(x) > HALF - 0.2:
                 continue
             placed.append(x)
-            if abs(x) > HALF - 0.2:
-                continue
             lip, sag, thick = ledge_shape(k, x)
-            y = rng.uniform(-0.82, -0.55) + lip * smooth01((rng.uniform(0.55, 0.82) - 0.3) / 0.5)
-            at = Vector((x, y, 0.045 + sag * 0.5 + rng.uniform(0.0, 0.03)))
+            y = rng.uniform(-0.80, -0.45) + lip * 0.8
+            at = Vector((x, y, 0.05 + sag * 0.5 + rng.uniform(0.0, 0.03)))
             flower(bp, pc, at, Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.55, -0.15), 1)).normalized(), rng.uniform(0.06, 0.09), rng.choice(kinds), rng)
             tube(bp, pc, [at - Vector((0, 0, 0.09)), at + Vector((0, 0, 0.035))], 0.008, 0.006, (0.30, 0.48, 0.14), sides=3)
+            ang0 = rng.random() * 6.28
             for t in range(2):
-                ang = rng.random() * 6.28
+                ang = ang0 + t * rng.uniform(2.0, 4.2)         # (the two leaves well apart: never one plane)
                 leaf(bp, pc, at + Vector((math.cos(ang) * 0.004, math.sin(ang) * 0.004, -0.06 - 0.02 * t)),
                      Vector((math.cos(ang), math.sin(ang), 0.4)).normalized(), Vector((0, 0, 1)), rng.uniform(0.06, 0.09), rng)
-        if grass:
-            for s in range(4):
-                x = gx + rng.uniform(-0.35, 0.35)
+        if top == "grass":
+            for s in range(9):
+                x = gx + rng.uniform(-0.42, 0.42)
                 if abs(x) < HALF - 0.1:
-                    grass_tuft(bp, pc, Vector((x, rng.uniform(-0.8, -0.1), 0.02)), rng.uniform(0.14, 0.24), rng, 0.3)
+                    grass_tuft(bp, pc, Vector((x, rng.uniform(-0.85, -0.1), 0.03)), rng.uniform(0.14, 0.26), rng, 0.25)
+    # big plants at the two ends only (gaps -3.6 / 3.6: more than 0.45 m from the outer lanes)
+    for sx in (-1, 1):
+        x = sx * (3.62 + rng.uniform(-0.05, 0.05))
+        at = Vector((x, -0.55 + rng.uniform(-0.05, 0.05), 0.04))
+        if k == 1:
+            fern(bp, pc, at, 0.45, rng)
+        elif k == 2:
+            fern(bp, pc, at + Vector((0, 0.25, 0.02)), 0.40, rng, n=6)
+        elif k == 4:
+            bromeliad(bp, pc, at, 0.42, rng)
+            big_leaf(bp, pc, at + Vector((-sx * 0.05, 0.30, 0.0)), Vector((sx * 0.25, -0.5, 0.75)).normalized(), 0.55, rng)
+            big_leaf(bp, pc, at + Vector((sx * 0.12, 0.22, 0.0)), Vector((-sx * 0.15, -0.4, 0.85)).normalized(), 0.45, rng)
+        elif k == 5:
+            fern(bp, pc, at + Vector((0, 0.2, 0)), 0.32, rng, n=5)
+    # zone 1: roots over the front (ref11 #1); zone 3: a thick root round the left end (ref11 #3)
+    root_c = (0.40, 0.27, 0.16)
+    if k == 1:
+        for (xa, dx, r, ph) in ((-3.25, 0.45, 0.055, 0.0), (-2.0, -0.35, 0.045, 1.3), (-0.55, 0.30, 0.05, 2.1),
+                                (0.75, -0.40, 0.042, 3.3), (2.05, 0.35, 0.055, 4.2), (3.05, -0.30, 0.04, 5.0)):
+            pts = []
+            for i in range(15):
+                t = i / 14
+                x = xa + dx * t + 0.07 * math.sin(t * 7.0 + ph)
+                rg = ring_at(x)
+                ye = front_y(rg, -0.06)
+                zmin = min(q.z for q in rg) + 0.07
+                if t < 0.35:                                # over the top toward the nose
+                    y = -0.30 + (ye + 0.04 + 0.30) * (t / 0.35)
+                    z = top_z(rg, y) + r * 0.35
+                    pts.append(Vector((x, y, z)))
+                else:                                       # down the front and under, half sunk in the rock
+                    z = -0.07 + (zmin + 0.07) * ((t - 0.35) / 0.65)
+                    pts.append(Vector((x, front_y(rg, z) + r * 0.5, z)))
+            root_over(bp, pc, pts, r, r * 0.45, mix3(root_c, (0.52, 0.38, 0.24), rng.random()))
+    if k == 3:
+        pts = []
+        for i in range(12):
+            t = i / 11
+            x = -3.85 + 0.25 * math.sin(t * 3.0)
+            rg = ring_at(x)
+            z = 0.12 - 0.95 * t
+            if z > -0.02:
+                y = -0.2 - 0.8 * (t / 0.15)
+                y = max(y, front_y(rg, -0.04) - 0.03)
+            elif z > -0.40:
+                y = front_y(rg, z) - 0.045
+            else:
+                y = -0.98 + 0.1 * (z + 0.40)
+            pts.append(Vector((x, y, min(z, 0.08))))
+        root_over(bp, pc, pts, 0.09, 0.04, root_c)
+    # zone 2: moss hanging over the whole lip in fringes (ref5 / ref11 #2); it stays on the ledge's own front
+    if k == 2:
+        x, n = -HALF + 0.07, 0
+        while x < HALF - 0.07:
+            rg = ring_at(x)
+            gap = min(abs(x - g) for g in GAPS) < 0.4
+            L = rng.uniform(0.08, 0.30) * (1.0 if n % 2 else 0.6) + (rng.uniform(0.1, 0.3) if gap else 0.0)
+            off = 0.014 * (n % 4)                            # (strips that overlap never share a plane: 4 depths)
+            w = rng.uniform(0.028, 0.042)
+            rows = []
+            for (z, ww, out) in ((-0.03, 1.0, None), (-0.08, 0.95, 0.03), (-0.10 - 0.55 * L, 0.85, 0.04), (-0.10 - L, 0.4, 0.05)):
+                lying = out is None or out < 0.035             # the part lying over the lip: apart in z; the hanging part: in y
+                if out is None:
+                    y = front_y(rg, -0.10) + 0.16
+                else:
+                    y = front_y(rg, max(z, min(q.z for q in rg) + 0.05)) - out - (0.0 if lying else off)
+                xx = x + (0.0 if out is None else rng.uniform(-0.012, 0.012))
+                zz = z - (off if lying else 0.0)
+                tl = 0.12 * ((n % 5) - 2) * w * ww                  # each strip turned a little its own way (5 turns)
+                dy, dz = (0.0, tl) if lying else (tl, 0.0)
+                rows.append((bp.verts.new((xx - w * ww, y - dy, zz - dz)), bp.verts.new((xx + w * ww, y + dy, zz + dz))))
+            for j, (a, b) in enumerate(rows):
+                pc[a] = pc[b] = mix3((0.36, 0.56, 0.10), (0.62, 0.80, 0.20), j / 3.0 + rng.uniform(-0.15, 0.15))
+            for (a, b), (c, d) in zip(rows, rows[1:]):
+                bp.faces.new((a, b, d))
+                bp.faces.new((a, d, c))
+            x += rng.uniform(0.042, 0.058)
+            n += 1
     pl = to_object(bp, f"SM_Climb2_Ledge_{k}_Plants", pc, mat_leaf, parent=ob)
     return ob, pl
 
@@ -370,6 +660,10 @@ def ledge(k, mat_rock, mat_leaf):
 SX, SY = 12.0, 16.0
 POD = Vector((0.0, 6.0))
 POD_R = 2.6
+# the podium as climb.js lays it out (its group is not turned; the summit GLB is placed turned pi like the ledges, so
+# here x is mirrored): 1st in the middle 1.0 m, 2nd 0.7 m and 3rd 0.45 m; blocks 1.08 wide, 1.1 deep. Front (the
+# podium camera's side) = Blender +Y (the GLB's -Z, turned to the game's +Z).
+PODIUM = ((1, 0.0, 1.00), (2, 1.12, 0.70), (3, -1.12, 0.45))
 
 
 def summit_h(x, y):
@@ -381,6 +675,49 @@ def summit_h(x, y):
     path = smooth01((abs(x) - 1.6) / 1.2) if y < POD.y else 1.0                                        # the walk from the lip
     k = flat * path * smooth01((y - 1.0) / 2.0)
     return k * (mound + rise + side)
+
+
+def podium(mat_rock):
+    """three chunky stone blocks with moss on their tops and running down the corners (ref9), no numbers"""
+    bm = bmesh.new()
+    cols = {}
+    for (place, x, h) in PODIUM:
+        n0 = len(bm.verts)
+        ret = bmesh.ops.create_cube(bm, size=2.0)
+        vs = ret["verts"]
+        bmesh.ops.subdivide_edges(bm, edges=list({e for v in vs for e in v.link_edges}), cuts=4, use_grid_fill=True)
+        bm.verts.ensure_lookup_table()
+        sx, sy = 0.54, 0.55
+        z0, z1 = -0.25, h                                     # sunk 0.25 into the ground
+        sz = (z1 - z0) / 2
+        for v in list(bm.verts)[n0:]:                          # (this block's vertices: the new ones at the end)
+            p = v.co.copy()
+            nrm8 = (abs(p.x) ** 8 + abs(p.y) ** 8 + abs(p.z) ** 8) ** 0.125
+            inf = max(abs(p.x), abs(p.y), abs(p.z))
+            q = p * (inf / nrm8) if nrm8 > 0 else p            # a rounded box
+            w = Vector((q.x * sx, q.y * sy, q.z * sz))
+            bump = 0.018 * nz3(w.x * 3.1 + place * 5, w.y * 3.1, w.z * 3.1) + 0.008 * nz3(w.x * 9 + place, w.y * 9, w.z * 9)
+            if q.z > 0.97:
+                bump *= 0.25                                  # tops near flat: they stand on them
+            dirv = Vector((q.x / sx if abs(q.x) > 0.9 else 0, q.y / sy if abs(q.y) > 0.9 else 0, q.z if abs(q.z) > 0.9 else 0))
+            dirv = dirv.normalized() if dirv.length > 0 else Vector((0, 0, 1))
+            v.co = Vector((x + w.x, POD.y + w.y, z0 + sz + w.z)) + dirv * bump
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.normal_update()
+    for v in bm.verts:
+        co, n = v.co, v.normal
+        place = min(PODIUM, key=lambda t: abs(t[1] - co.x))
+        h = place[2]
+        p = 0.5 + 0.5 * nz3(co.x * 2.2, co.y * 2.2, co.z * 2.2 + 3.0)
+        rock = mix3((0.60, 0.48, 0.34), (0.88, 0.76, 0.58), (0.5 + 0.5 * n.z) * 0.6 + 0.4 * p)   # warm tan (ref9)
+        rock = mix3(rock, (0.30, 0.25, 0.19), 0.6 * smooth01((0.05 - co.z) / 0.25))      # earthy at the foot
+        rim = smooth01((co.z - (h - 0.10 - 0.25 * p)) / 0.06)                             # moss over the top edges
+        streak = smooth01((p - 0.62) / 0.08) * smooth01((co.z - (h - 0.55)) / 0.2)        # and running down a little
+        top = smooth01((n.z - 0.7) / 0.2) * smooth01((p - 0.58) / 0.12)                     # moss patches on the tops
+        moss = mix3((0.36, 0.56, 0.10), (0.62, 0.78, 0.18), p)
+        amt = min(1.0, rim * (1 - smooth01((n.z - 0.8) / 0.1)) * 0.9 + streak * 0.8 + top * 0.7)
+        cols[v] = mix3(rock, moss, amt)
+    return to_object(bm, "SM_Climb2_Summit_Podium", cols, mat_rock)
 
 
 def summit(mat_grass, mat_leaf):
@@ -409,10 +746,12 @@ def summit(mat_grass, mat_leaf):
     for v in bm.verts:
         co, n = v.co, v.normal
         p = 0.5 + 0.5 * nz3(co.x * 0.35, co.y * 0.35, 6.1)
-        gc = mix3((0.36, 0.58, 0.14), (0.62, 0.78, 0.24), p)
-        gc = mix3(gc, (0.76, 0.74, 0.40), 0.35 * smooth01((nz3(co.x * 0.6, co.y * 0.6, 9.9) - 0.25) / 0.2))   # sunny dry patches
-        soil = smooth01((0.55 - n.z) / 0.3)                  # the steep lip: earth and rock
-        cols[v] = mix3(gc, (0.42, 0.34, 0.24), soil)
+        gc = mix3((0.40, 0.62, 0.14), (0.66, 0.82, 0.24), p)
+        gc = mix3(gc, (0.78, 0.80, 0.36), 0.30 * smooth01((nz3(co.x * 0.6, co.y * 0.6, 9.9) - 0.25) / 0.2))   # sunny patches
+        steep = smooth01((0.6 - n.z) / 0.3)                  # the lip (ref9): warm rock with moss rolling over its top
+        rk = mix3((0.50, 0.40, 0.30), (0.74, 0.62, 0.48), 0.5 + 0.5 * nz3(co.x * 1.3, co.z * 2, 4.4))
+        mossy = smooth01((co.z + 0.35 + 0.2 * nz3(co.x * 0.8, 1.0, 7.0)) / 0.12)
+        cols[v] = mix3(gc, mix3(rk, (0.42, 0.62, 0.14), mossy * 0.9), steep)
     ob = to_object(bm, "SM_Climb2_Summit", cols, mat_grass)
 
     rng = random.Random(7)
@@ -420,30 +759,68 @@ def summit(mat_grass, mat_leaf):
     bg = bmesh.new()
     gcols = {}
     tufts = 0
-    while tufts < 330:
-        x, y = rng.uniform(-SX + 0.5, SX - 0.5), rng.uniform(0.3, SY - 0.5)
+    while tufts < 380:
+        if tufts % 5 < 3:                                    # 3 in 5 within 7 m of the podium
+            a, r = rng.random() * 6.28, rng.uniform(POD_R + 0.3, 7.0)
+            x, y = POD.x + math.cos(a) * r, POD.y + math.sin(a) * r
+            if not (-SX + 0.5 < x < SX - 0.5 and 0.3 < y < SY - 0.5):
+                continue
+        else:
+            x, y = rng.uniform(-SX + 0.5, SX - 0.5), rng.uniform(0.3, SY - 0.5)
         if not clear(x, y):
             continue
-        grass_tuft(bg, gcols, Vector((x, y, summit_h(x, y) - 0.02)), rng.uniform(0.18, 0.32), rng, rng.random() * 0.5)
+        grass_tuft(bg, gcols, Vector((x, y, summit_h(x, y) - 0.02)), rng.uniform(0.18, 0.32), rng, rng.random() * 0.4)
         tufts += 1
     gr = to_object(bg, "SM_Climb2_Summit_Grass", gcols, mat_leaf, parent=ob)
     bf = bmesh.new()
     fcols = {}
     nfl = 0
-    while nfl < 120:
-        cx, cy = rng.uniform(-SX + 1, SX - 1), rng.uniform(0.6, SY - 1)    # flowers in little clusters
+    while nfl < 130:
+        if rng.random() < 0.6:                               # flowers in little clusters, most round the podium
+            a, r = rng.random() * 6.28, rng.uniform(POD_R + 0.6, 7.0)
+            cx, cy = POD.x + math.cos(a) * r, POD.y + math.sin(a) * r
+            if not (-SX + 1 < cx < SX - 1 and 0.6 < cy < SY - 1):
+                continue
+        else:
+            cx, cy = rng.uniform(-SX + 1, SX - 1), rng.uniform(0.6, SY - 1)
         if not clear(cx, cy):
             continue
-        kind = rng.choice(("orange", "blue", "pink", "yellow"))
+        kind = rng.choice(("orange", "orange", "white", "white", "blue", "yellow"))
         for s in range(rng.randint(3, 6)):
             x, y = cx + rng.uniform(-0.4, 0.4), cy + rng.uniform(-0.4, 0.4)
             if not clear(x, y):
                 continue
-            at = Vector((x, y, summit_h(x, y) + rng.uniform(0.12, 0.22)))
+            big = 1.6 if kind == "orange" else 1.0             # ref9's big orange lilies
+            at = Vector((x, y, summit_h(x, y) + rng.uniform(0.12, 0.22) * big))
             tube(bf, fcols, [at - Vector((0, 0, at.z - summit_h(x, y) + 0.03)), at + Vector((0, 0, 0.035))], 0.008, 0.006, (0.30, 0.48, 0.14), sides=3)
-            flower(bf, fcols, at, Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.5, 0.0), 1)).normalized(), rng.uniform(0.06, 0.1), kind, rng)
+            flower(bf, fcols, at, Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.5, 0.0), 1)).normalized(), rng.uniform(0.06, 0.1) * big, kind, rng)
             nfl += 1
     fl = to_object(bf, "SM_Climb2_Summit_Flowers", fcols, mat_leaf, parent=ob)
+    bp = bmesh.new()                                         # ferns and big leaves round the edges (ref9)
+    pcols = {}
+    placed = []
+    tries = 0
+    while len(placed) < 26 and tries < 2000:
+        tries += 1
+        x, y = rng.uniform(-SX + 0.8, SX - 0.8), rng.uniform(1.0, SY - 1.0)
+        if not clear(x, y) or (Vector((x, y)) - POD).length < POD_R + 1.2 or abs(x) < 3.0 and y < 9.0:
+            continue
+        if any((Vector((x, y)) - q).length < 1.4 for q in placed):
+            continue
+        placed.append(Vector((x, y)))
+        at = Vector((x, y, summit_h(x, y)))
+        if rng.random() < 0.65:
+            fern(bp, pcols, at, rng.uniform(0.45, 0.75), rng)
+        else:
+            for t in range(3):
+                ang = rng.random() * 6.28
+                big_leaf(bp, pcols, at + Vector((math.cos(ang) * 0.05, math.sin(ang) * 0.05, 0)),
+                         Vector((math.cos(ang) * 0.6, math.sin(ang) * 0.6, 0.6)).normalized(), rng.uniform(0.5, 0.75), rng)
+    for (place, x, h) in PODIUM:                             # small ferns at the podium's back corners
+        for sx in (-1, 1):
+            if rng.random() < 0.6:
+                fern(bp, pcols, Vector((x + sx * 0.45, POD.y - 0.62, 0.0)), 0.28, rng, n=5)
+    pf = to_object(bp, "SM_Climb2_Summit_Plants", pcols, mat_leaf, parent=ob)
     br = bmesh.new()
     rcols = {}
     for (x, y, r) in ((-9.5, 13.0, 1.4), (10.0, 12.0, 1.1), (-10.5, 4.5, 0.8), (8.6, 14.5, 0.9)):
@@ -456,14 +833,31 @@ def summit(mat_grass, mat_leaf):
     br.normal_update()
     for v in br.verts:
         moss = smooth01((v.normal.z - 0.1) / 0.4)
-        rcols[v] = mix3(mix3((0.36, 0.36, 0.36), (0.60, 0.59, 0.56), v.normal.z * 0.5 + 0.5), (0.36, 0.60, 0.14), moss)
+        rcols[v] = mix3(mix3((0.46, 0.40, 0.32), (0.72, 0.64, 0.52), v.normal.z * 0.5 + 0.5), (0.40, 0.62, 0.14), moss)
     rk = to_object(br, "SM_Climb2_Summit_Rocks", rcols, bpy.data.materials["M_Climb2_Ledge"], parent=ob)
+    pod = podium(bpy.data.materials["M_Climb2_Ledge"])
+    pod.parent = ob
+    kids = [gr, fl, pf, rk, pod]
     spot = bpy.data.objects.new("Podium_Spot", None)
     spot.empty_display_type = 'ARROWS'
     spot.location = (POD.x, POD.y, 0.0)
     bpy.context.scene.collection.objects.link(spot)
     spot.parent = ob
-    return ob, [gr, fl, rk, spot]
+    kids.append(spot)
+    for (place, x, h) in PODIUM:                             # where each climber stands (the top of each step)
+        e = bpy.data.objects.new(f"Podium_{place}", None)
+        e.empty_display_type = 'PLAIN_AXES'
+        e.location = (x, POD.y, h)
+        bpy.context.scene.collection.objects.link(e)
+        e.parent = ob
+        kids.append(e)
+    e = bpy.data.objects.new("Podium_4", None)               # 4th: on the grass beside the steps, toward the drop
+    e.empty_display_type = 'PLAIN_AXES'
+    e.location = (0.55, POD.y - 1.5, 0.0)
+    bpy.context.scene.collection.objects.link(e)
+    e.parent = ob
+    kids.append(e)
+    return ob, kids
 
 
 def export(objs, path):
