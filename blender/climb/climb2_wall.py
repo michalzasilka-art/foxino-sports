@@ -391,6 +391,8 @@ def mask_fns(key, sd):
 # ---------------------------------------------------------------- mesh
 BLUR_M = 0.125              # colours blurred this much (gaussian sigma, m) inside a tile, so the game's coarse
 BLUR_EDGE = 0.375           # levels show what the full grid shows; no blur on the edges (fading in over this)
+AO_R = 0.35                 # baked cavity light: hollows darker, bulges a little lighter, vs a 0.35 m blur of the relief
+AO = {"S1": 6.0, "S2": 8.0, "S3": 3.0, "S4": 6.0, "S5": 5.0}
 
 
 def blur_grid(C, sigma):
@@ -426,13 +428,17 @@ def build_tile(name, key, hfn, cfn, sd, material, n=N):
             row.append(vert)
         grid.append(row)
     C = np.array([[col[grid[j][i]] for i in range(n + 1)] for j in range(n + 1)], np.float64)
+    D = np.array([[-grid[j][i].co.y for i in range(n + 1)] for j in range(n + 1)], np.float64)
+    cav = blur_grid(D[..., None], AO_R / cell)[..., 0] - D          # + in hollows, - on bulges (metres)
+    ao = np.clip(1.0 - AO.get(key, 6.0) * cav, 0.5, 1.18)
     STATS.setdefault(key, []).append((np.array([-vv.co.y for vv in bm.verts]), C.reshape(-1, 3)))
     Cb = blur_grid(C, BLUR.get(key, BLUR_M) / cell)
     for j in range(n + 1):
         for i in range(n + 1):
             u, v = -TILE / 2 + i * cell, j * cell
             w = smooth01(min(u + TILE / 2, TILE / 2 - u, v, TILE - v) / BLUR_EDGE)
-            col[grid[j][i]] = tuple(C[j, i] * (1 - w) + Cb[j, i] * w)
+            f = 1.0 + (ao[j, i] - 1.0) * w                           # baked cavity light, none on the edges
+            col[grid[j][i]] = tuple((C[j, i] * (1 - w) + Cb[j, i] * w) * f)
     for j in range(n):
         for i in range(n):
             f = bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))

@@ -163,11 +163,11 @@ def j2(R, rng):      # huge grey boulders: granite speckle, deep fractures, moss
     xt = spectral(R, rng, 1.5, 4)
     dark = sstep(1.0, 1.6, xt)
     light = sstep(1.0, 1.6, -xt)
-    c1 = sparse(R, rng, line(voronoi_edge(R, rng, 8, warp=4), 1.8), 0.6)
-    c2 = sparse(R, rng, line(voronoi_edge(R, rng, 28, warp=2), 0.9), 0.3)
+    c1 = sparse(R, rng, line(voronoi_edge(R, rng, 8, warp=4), 1.8), 0.45)
+    c2 = sparse(R, rng, line(voronoi_edge(R, rng, 28, warp=2), 0.9), 0.2)
     fl = fluff(R, rng)
-    H = 2.4 * bump + 0.35 * xt - 4.0 * c1 - 1.2 * c2 + 0.5 * fl
-    G = 0.93 + 0.04 * bump - 0.20 * dark + 0.06 * light - 0.45 * c1 - 0.18 * c2 + 0.04 * fl
+    H = 2.4 * bump + 0.35 * xt - 4.0 * c1 - 0.5 * c2 + 0.5 * fl
+    G = 0.93 + 0.04 * bump - 0.20 * dark + 0.06 * light - 0.40 * c1 - 0.07 * c2 + 0.04 * fl
     return H, G
 
 
@@ -216,10 +216,14 @@ SECTIONS = {"S1": (s1, 101), "S2": (s2, 202), "S3": (s3, 303), "S4": (s4, 404), 
             "J1": (j1, 111), "J2": (j2, 222), "J3": (j3, 333), "J4": (j4, 444), "J5": (j5, 555), "G": (g, 777)}
 
 
+RELIEF = {"J1": 1.8, "J2": 1.8, "J3": 1.5, "J4": 1.5, "J5": 1.7, "G": 1.4}   # (jungle: a more rugged rock skin)
+
+
 def make(key, res=512):
     fn, seed = SECTIONS[key]
     rng = np.random.default_rng(seed)
     H, G = fn(res, rng)
+    H = H * RELIEF.get(key, 1.0)
     G = G - 0.30 * np.clip(blur(H, 3.0) - H, 0, None) / 4.0      # hollows a little darker (cavity), same heights
     G = np.clip(G, 0.0, 1.0).astype(np.float32)
     Hm = H.astype(np.float64) * 1e-3                             # mm -> m

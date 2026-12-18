@@ -68,7 +68,7 @@ sc.render.engine = 'BLENDER_EEVEE' if 'BLENDER_EEVEE' in [e.identifier for e in 
 sc.eevee.taa_render_samples = 16
 sc.render.threads_mode = 'FIXED'
 sc.render.threads = 4
-sc.view_settings.view_transform = 'AgX' if 'AgX' in [i.identifier for i in sc.view_settings.bl_rna.properties['view_transform'].enum_items] else 'Filmic'
+sc.view_settings.view_transform = 'Standard'            # like the game's plain sRGB output
 sc.view_settings.look = "None"
 sc.render.image_settings.file_format = "JPEG"
 sc.render.image_settings.quality = 88
@@ -100,7 +100,7 @@ def shot(name, loc, look, lens=35, size=(720, 1280)):
     print("SHOT", name)
 
 
-shot("climb2-cliff.jpg", (14, -34, 26), (0, 2, 21), lens=40, size=(720, 1280))
+shot("climb2-cliff.jpg", (16, -40, 50), (0, 3, 24), lens=36, size=(720, 1280))
 for k in range(1, 6):
     z0, y0 = (k - 1) * ZH, (k - 1) * SETBACK
     shot(f"climb2-zone{k}.jpg", (1.2, y0 - 4.2, z0 + 3.2), (0.3, y0, z0 + 5.4), lens=26)

@@ -311,12 +311,12 @@ def ledge(k, mat_rock, mat_leaf):
     bm.normal_update()
     for v in bm.verts:
         co, n = v.co, v.normal
-        rock = mix3(dk, lt, smooth01(n.z * 0.5 + 0.5) * (0.7 + 0.3 * nz3(co.x * 1.3 + k, co.z * 3, 1.0)))
-        under = smooth01((-n.z - 0.3) / 0.5)
+        rock = mix3(dk, lt, (0.35 + 0.65 * smooth01(n.z * 0.5 + 0.5)) * (0.7 + 0.3 * nz3(co.x * 1.3 + k, co.z * 3, 1.0)))
+        under = smooth01((-n.z - 0.5) / 0.4)
         rock = mix3(rock, mix3(dk, (0.18, 0.20, 0.15), 0.5), 0.5 * under)
         patch = 0.5 + 0.5 * nz3(co.x * 0.9 + k * 2.3, co.y * 0.9, 2.2)
         top = smooth01((n.z - 0.35) / 0.35)
-        drip = smooth01((n.z + 0.1) / 0.3) * smooth01((patch - (1.05 - mossamt)) / 0.15) * smooth01((co.z + 0.2) / 0.12)
+        drip = smooth01((n.z + 0.45) / 0.3) * smooth01((patch - (1.0 - mossamt)) / 0.15) * smooth01((co.z + 0.26 + 0.08 * patch) / 0.1)   # moss draping over the lip
         green = min(1.0, top * (0.6 + 0.6 * mossamt) + drip)
         if grass:
             gc = mix3((0.44, 0.64, 0.16), (0.68, 0.80, 0.26), patch)
@@ -332,8 +332,8 @@ def ledge(k, mat_rock, mat_leaf):
     pc = {}
     for gx in GAPS:
         vx = []
-        for s in range(rng.choice((1, 2, 2, 3))):
-            x = gx + rng.uniform(-0.22, 0.22)
+        for s in range(rng.choice((2, 2, 3, 3))):
+            x = gx + rng.uniform(-0.26, 0.26)
             if abs(x) > HALF - 0.15 or any(abs(x - q) < 0.12 for q in vx):
                 continue
             vx.append(x)
@@ -341,9 +341,9 @@ def ledge(k, mat_rock, mat_leaf):
             nose = Vector((x, -0.99 + lip + rng.uniform(0.03, 0.06), -0.17))
             vine(bp, pc, nose, rng.uniform(0.35, 1.25) * (1.2 if k == 4 else 1.0), Vector((0, -1, 0)), rng)
         placed = []
-        for s in range(rng.choice((2, 3))):                   # flowers and a few leaves on the lip top
-            x = gx + rng.uniform(-0.3, 0.3)
-            if any(abs(x - q) < 0.22 for q in placed):
+        for s in range(rng.choice((3, 4))):                   # flowers and a few leaves on the lip top
+            x = gx + rng.uniform(-0.34, 0.34)
+            if any(abs(x - q) < 0.17 for q in placed):
                 continue
             placed.append(x)
             if abs(x) > HALF - 0.2:
@@ -420,7 +420,7 @@ def summit(mat_grass, mat_leaf):
     bg = bmesh.new()
     gcols = {}
     tufts = 0
-    while tufts < 170:
+    while tufts < 330:
         x, y = rng.uniform(-SX + 0.5, SX - 0.5), rng.uniform(0.3, SY - 0.5)
         if not clear(x, y):
             continue
@@ -430,7 +430,7 @@ def summit(mat_grass, mat_leaf):
     bf = bmesh.new()
     fcols = {}
     nfl = 0
-    while nfl < 70:
+    while nfl < 120:
         cx, cy = rng.uniform(-SX + 1, SX - 1), rng.uniform(0.6, SY - 1)    # flowers in little clusters
         if not clear(cx, cy):
             continue
