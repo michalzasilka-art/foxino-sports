@@ -69,6 +69,7 @@ html[data-fx="snow"] #trickCard i.x { background: linear-gradient(180deg, #ff7fb
 
 /* ---- the pop-in: a punchy overshoot, then it settles (the pop-ups' own moves stay; this adds the comic punch) ---- */
 html[data-fx="snow"] #banner.pop, html[data-fx="tennis"] #banner.pop { animation: cmPop .8s cubic-bezier(.2, 1.9, .4, 1) both; }
+html[data-fx="snow"] #banner, html[data-fx="tennis"] #banner { will-change: transform; }   /* (2026-12-18: its own layer, drawn once and then only scaled: the four drop-shadows and the burst were redrawn on every frame of the pop, a 90-110 ms frame at GO; T2 BUG 225) */
 @keyframes cmPop { 0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; } 55% { transform: translate(-50%, -50%) scale(1.16); opacity: 1; } 78% { transform: translate(-50%, -50%) scale(.95); } 100% { transform: translate(-50%, -50%) scale(1); } }
 html[data-fx="snow"] #jumpMeter.done b { animation: cmMeter .6s cubic-bezier(.2, 1.9, .4, 1); }
 @keyframes cmMeter { 0% { scale: .6; } 60% { scale: 1.18; } 100% { scale: 1; } }
