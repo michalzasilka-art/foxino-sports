@@ -8,8 +8,8 @@ climb2-ledge.glb   SM_Climb2_Ledge_1 .. _5: one mossy ledge per zone (ledge k to
                    chain end to end. Each has a child SM_Climb2_Ledge_<k>_Plants (vines hanging from the lip, flowers on
                    it; double-sided M_Climb2_Leaf). Vines and flowers keep clear of the four lanes (x = -2.7, -0.9,
                    0.9, 2.7 +- 0.45): they sit at x ~ -3.6, -1.8, 0, 1.8, 3.6.
-                   Rock material M_Climb2_Ledge: the J2 detail pair (grain 512 + normal 256 WebP, uv = 2 m repeat,
-                   grainMean in extras), like the walls.
+                   Rock material M_Climb2_Ledge: one 2048 toon atlas for the five ledges (flat tone steps, ink cracks,
+                   moss caps with drips; extras toon 1, grainMean 1: draw unlit), vertex colour white.
 climb2-summit.glb  SM_Climb2_Summit (grassy plateau, 24 m wide x -12..12, 16 m deep: GLB z 0 .. -16, top near y=0, its
                    front lip rounds down to y=-1.0 at z=+0.6..+0.7 to tuck over the wall's top edge; M_Climb2_Grass with the
                    G detail pair), children SM_Climb2_Summit_Grass (tufts), SM_Climb2_Summit_Flowers, SM_Climb2_Summit_Rocks
@@ -18,6 +18,7 @@ climb2-summit.glb  SM_Climb2_Summit (grassy plateau, 24 m wide x -12..12, 16 m d
                    from the lip (the empty Podium_Spot, on the ground at its middle). Empties Podium_1 / _2 / _3 stand
                    on top of the 1st (1.0 m), 2nd (0.7 m) and 3rd (0.45 m) step, Podium_4 on the grass toward the
                    drop; the layout is climb.js's buildPodium once the GLB is turned pi like the ledges.
+                   Toon atlases (1024): M_Climb2_Grass (the plateau), M_Climb2_Podium (the steps and the boulders).
 """
 import math
 import os
@@ -36,6 +37,7 @@ BLEND = argv[1] if len(argv) > 1 else ""
 TEXDIR = argv[2] if len(argv) > 2 else tempfile.mkdtemp(prefix="climb2p_tex_")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import climb_detail  # noqa: E402
+import climb2_toonbake as TB  # noqa: E402
 
 LANES = (-2.7, -0.9, 0.9, 2.7)
 GAPS = (-3.6, -1.8, 0.0, 1.8, 3.6)
@@ -701,12 +703,12 @@ def podium(mat_rock, mat_leaf):
                 if part == "stone":
                     sx, sy, z0, z1 = 0.54, 0.55, -0.25, h - 0.05
                     w = Vector((q.x * sx, q.y * sy, z0 + (z1 - z0) * (q.z + 1) / 2))
-                    bump = 0.03 * nz3(w.x * 2.3 + place * 5, w.y * 2.3, w.z * 2.3) + 0.01 * nz3(w.x * 7 + place, w.y * 7, w.z * 7)
+                    bump = 0.012 * nz3(w.x * 2.3 + place * 5, w.y * 2.3, w.z * 2.3)     # (toon: clean block faces)
                     dirv = Vector((q.x, q.y, 0)).normalized() if abs(q.z) < 0.95 else Vector((0, 0, 1))
                     v.co = Vector((x + w.x, POD.y + w.y, w.z)) + dirv * (bump if abs(q.z) < 0.95 else 0.0)
                 else:
                     ang = math.atan2(q.y, q.x)
-                    drape = 0.03 + 0.22 * max(0.0, nz3(math.cos(ang) * 3.1 + place * 3, math.sin(ang) * 3.1, 5.5)) ** 1.5
+                    drape = 0.04 + 0.07 * max(0.0, nz3(math.cos(ang) * 3.1 + place * 3, math.sin(ang) * 3.1, 5.5)) ** 1.2   # (the drips are painted below)
                     zb, zt = h - 0.05 - drape, h + 0.006 * nz3(q.x * 4 + place, q.y * 4, 1.0)
                     lump = 0.012 * nz3(q.x * 5 + place, q.y * 5, q.z * 5)            # moss cushions, not a mattress
                     side = Vector((q.x, q.y, 0)).normalized() if abs(q.z) < 0.95 else Vector()
@@ -893,6 +895,133 @@ def summit(mat_grass, mat_leaf):
     return ob, kids
 
 
+# ---------------------------------------------------------------- toon paint (Michal: "cartoon with outline"; toon2)
+def ledge_paint(k):
+    dk, lt, mossamt, top, kinds = ZONE[k]
+    xs = np.linspace(-HALF - 0.2, HALF + 0.2, 801)
+    sag = np.array([ledge_shape(k, x)[1] for x in xs])
+    pal = TB.TOON[k]
+    drip = {1: TB.lobes(810, -5, 5, (0.15, 0.35), (0.03, 0.07), (0.02, 0.08)),
+            2: TB.lobes(820, -5, 5, (0.10, 0.22), (0.05, 0.11), (0.05, 0.21)),
+            3: TB.lobes(830, -5, 5, (0.18, 0.40), (0.03, 0.08), (0.03, 0.12)),
+            4: TB.lobes(840, -5, 5, (0.12, 0.28), (0.04, 0.09), (0.03, 0.15)),
+            5: TB.lobes(850, -5, 5, (0.03, 0.06), (0.02, 0.04), (0.02, 0.07), tri=True)}[k]
+    joints = block_joints(k) if k == 3 else None
+    keep = {1: 0.45, 2: 0.62, 3: 0.66, 4: 0.52, 5: 0.42}[k]
+
+    def fn(P, N):
+        x, y, z = P[:, 0], P[:, 1], P[:, 2]
+        nz = N[:, 2]
+        C = TB.tones(nz - 0.35 * N[:, 0], pal, 0.32, -0.30)
+        ink = TB.cracks(P, N, 0.5, 0.011, keep, 40 + k)
+        if k == 3:                                           # the cut joints: ink lines
+            jt = np.zeros(len(x), bool)
+            topm = (z > -0.035) & (y < 0.0) & (y > -0.9)
+            for j in joints[0]:
+                jt |= topm & (np.abs(x - j) < 0.012)
+            jt |= topm & (np.abs(y + 0.5) < 0.010)
+            fr = y < -0.9
+            jt |= fr & (np.abs(z + 0.205) < 0.010)
+            for c, js in enumerate(joints):
+                band = (z > -0.205) if c == 0 else (z < -0.205)
+                for j in js:
+                    jt |= fr & band & (np.abs(x - j) < 0.012) & (z > -0.40) & (z < -0.01)
+            ink |= jt
+        C[ink] = TB.INK
+        if k == 4:                                           # wet streaks down the front
+            ph = (x * 5.0 + 0.25 * np.sin(z * 9.0 + x)) % 1.0
+            st = (np.abs(ph - 0.5) < 0.035) & (N[:, 1] < -0.4) & (TB.vnoise(np.c_[x * 1.5, z * 0.8, x * 0 + 3.3], 44) > 0.45)
+            C[st] = TB.WET
+        s = np.interp(x, xs, sag)
+        depth = z - (-0.06 + s - drip(x))
+        upf = nz > 0.55
+        patch = TB.fbm(np.c_[x * 0.55, y * 0.0 + k, x * 0.0 + 0.7], 60 + k)
+        tpatch = TB.fbm(np.c_[x * 1.1, y * 1.1, x * 0.0 + 2.1], 70 + k)
+        if k == 2:                                           # one thick cap over the whole lip
+            C = TB.moss_paint(C, depth > 0, depth, upf)
+        elif k == 4:                                         # moss shelves in stretches, patches on the top
+            C = TB.moss_paint(C, ((depth > 0) & (patch > 0.47)) | (upf & (tpatch > 0.56) & (depth > 0)), depth, upf)
+        elif k == 3:                                         # flagstones on top, moss now and then
+            C = TB.moss_paint(C, ((depth > 0) & (patch > 0.55)) | (upf & (tpatch > 0.62) & (depth > 0)), depth, upf)
+        elif k == 1:                                         # earth on top, a little moss over the rim
+            earth = np.where((TB.vnoise(np.c_[x * 2.5, y * 2.5, x * 0 + 1.0], 81) > 0.55)[:, None],
+                             np.array((0.52, 0.34, 0.18)), np.array((0.64, 0.44, 0.24)))
+            C = np.where((upf & (depth > 0.03))[:, None], earth, C)
+            C = TB.moss_paint(C, (depth > 0) & ~(upf & (depth > 0.03)) & (patch > 0.5), depth, upf)
+        else:                                                # grass on top, a zig-zag fringe over the rim
+            C = TB.moss_paint(C, depth > 0, depth, upf, greens=(TB.GRASS_LT, TB.GRASS_DK, TB.GRASS_RIM))
+        return C
+    return fn
+
+
+def summit_paint():
+    drip = TB.lobes(900, -SX - 1, SX + 1, (0.10, 0.28), (0.05, 0.12), (0.03, 0.18))
+    sun = np.array((0.80, 0.89, 0.40))
+
+    def fn(P, N):
+        x, y, z = P[:, 0], P[:, 1], P[:, 2]
+        nz = N[:, 2]
+        C = TB.tones(nz - 0.35 * N[:, 0], TB.TOON["tan"], 0.35, -0.30)
+        C[TB.cracks(P, N, 0.55, 0.012, 0.45, 91)] = TB.INK
+        depth = np.where(y > -0.32, 9.0, z - (-0.14 - drip(x)))   # (the plateau itself is all grass; the lip: rock under drips)
+        C = TB.moss_paint(C, depth > 0, depth, nz > 0.6, greens=(TB.GRASS_LT, TB.GRASS_DK, TB.GRASS_RIM))
+        f = TB.fbm(np.c_[x * 0.21, y * 0.21, x * 0 + 1.3], 11) + 0.10 * (TB.vnoise(np.c_[x * 2.4, y * 2.4, x * 0 + 5], 12) - 0.5)
+        f2 = TB.fbm(np.c_[x * 0.33, y * 0.33, x * 0 + 7.7], 13) + 0.08 * (TB.vnoise(np.c_[x * 3.1, y * 3.1, x * 0 + 2], 14) - 0.5)
+        g = np.where((f > 0.60)[:, None], np.array((0.49, 0.72, 0.22)), TB.GRASS_LT)   # a slightly deeper green in patches
+        g = np.where((f2 > 0.68)[:, None], sun, g)
+        return np.where(((nz > 0.6) & (depth > 0))[:, None], g, C)
+    return fn
+
+
+def podium_paint():
+    pal = TB.TOON["tan"]
+    dr = {place: (TB.lobes(910 + place, x - 1, x + 1, (0.09, 0.2), (0.04, 0.08), (0.03, 0.16)),
+                  TB.lobes(920 + place, -1, 1, (0.09, 0.2), (0.04, 0.08), (0.03, 0.16))) for (place, x, h) in PODIUM}
+
+    def fn(P, N):
+        x, y, z = P[:, 0], P[:, 1], P[:, 2]
+        C = TB.tones(0.55 * N[:, 2] + 0.45 * N[:, 1] - 0.35 * N[:, 0], pal, 0.42, 0.02)
+        C[TB.cracks(P, N, 0.30, 0.009, 0.48, 95)] = TB.INK
+        bx = np.array([t[1] for t in PODIUM])
+        bi = np.argmin(np.abs(x[:, None] - bx[None, :]), 1)
+        hh = np.array([t[2] for t in PODIUM])[bi]
+        side = np.abs(N[:, 0]) > np.abs(N[:, 1])
+        d = np.zeros(len(x))
+        for i, (place, xb, h) in enumerate(PODIUM):
+            m = bi == i
+            fx, fy = dr[place]
+            d[m] = np.where(side[m], fy(y[m] - POD.y + 0.37 * np.sign(x[m] - xb)), fx(x[m]))
+        depth = z - (hh - 0.17 - d)
+        return TB.moss_paint(C, depth > 0, depth, N[:, 2] > 0.6)
+    return fn
+
+
+def rocks_paint():
+    def fn(P, N):
+        nz = N[:, 2]
+        C = TB.tones(nz - 0.35 * N[:, 0], TB.TOON["tan"], 0.35, -0.25)
+        C[TB.cracks(P, N, 0.4, 0.010, 0.5, 97)] = TB.INK
+        m = nz + 0.25 * (TB.vnoise(P * 3.0, 98) - 0.5)
+        return TB.moss_paint(C, m > 0.42, (m - 0.42) * 0.6, nz > 0.8)
+    return fn
+
+
+def toon_plants(ob):
+    """the leaves, grass and flowers: brighter, more saturated cartoon colours (still vertex colour)"""
+    ca = ob.data.color_attributes.get("Col")
+    if not ca:
+        return
+    a = np.empty(len(ca.data) * 4, np.float32)
+    ca.data.foreach_get("color", a)
+    a = a.reshape(-1, 4)
+    c = np.where(a[:, :3] <= 0.0031308, a[:, :3] * 12.92, 1.055 * np.power(np.clip(a[:, :3], 0, None), 1 / 2.4) - 0.055)
+    l = c.mean(1, keepdims=True)
+    c = np.clip((l + (c - l) * 1.35) * 1.06, 0, 1)
+    a[:, :3] = np.where(c <= 0.04045, c / 12.92, np.power((c + 0.055) / 1.055, 2.4))
+    ca.data.foreach_set("color", a.ravel())
+
+
+
 def export(objs, path):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs:
@@ -914,9 +1043,10 @@ def tris(o):
 def main():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
-    rock = vc_mat("M_Climb2_Ledge", 0.84, tex=detail_pair("J2", "Climb2Ledge"))
-    grassm = vc_mat("M_Climb2_Grass", 0.9, tex=detail_pair("G", "Climb2Grass"))
+    rock = vc_mat("M_Climb2_Ledge", 0.84)
+    grassm = vc_mat("M_Climb2_Grass", 0.9)
     leafm = vc_mat("M_Climb2_Leaf", 0.6, double=True)
+    leafm["toon"] = 1                                        # (vertex colour, drawn unlit like the rest)
     report = {}
     led = []
     for k in range(1, 6):
@@ -926,6 +1056,32 @@ def main():
         report[ob.name] = {"rock": tris(ob), "plants": tris(pl)}
     sm, kids = summit(grassm, leafm)
     report[sm.name] = {"plateau": tris(sm), **{c.name: tris(c) for c in kids if c.type == 'MESH'}}
+    # the toon atlases: UVs packed per atlas, then painted
+    import time
+    t0 = time.time()
+    rocks5 = [o for o in led if o.parent is None]
+    TB.smart_uv(rocks5, margin=0.002)
+    img, st = TB.bake([(o, ledge_paint(k + 1)) for k, o in enumerate(rocks5)], 2048, "T_Climb2Ledge_Toon", TEXDIR, 520)
+    report["atlas_ledge"] = st
+    mat = TB.toon_material("M_Climb2_Ledge", img)
+    TB.smart_uv([sm], margin=0.003)
+    img, st = TB.bake([(sm, summit_paint())], 1024, "T_Climb2Grass_Toon", TEXDIR, 200)
+    report["atlas_grass"] = st
+    TB.toon_material("M_Climb2_Grass", img)
+    pod = next(o for o in kids if o.name == "SM_Climb2_Summit_Podium")
+    rk = next(o for o in kids if o.name == "SM_Climb2_Summit_Rocks")
+    TB.smart_uv([pod, rk], margin=0.003)
+    img, st = TB.bake([(pod, podium_paint()), (rk, rocks_paint())], 1024, "T_Climb2Podium_Toon", TEXDIR, 200)
+    report["atlas_podium"] = st
+    pm = TB.toon_material("M_Climb2_Podium", img)
+    pod.data.materials[0] = pm
+    rk.data.materials[0] = pm
+    for o in rocks5 + [sm, pod, rk]:
+        TB.whiten(o)
+    for o in bpy.data.objects:
+        if o.type == 'MESH' and o.active_material is leafm:
+            toon_plants(o)
+    report["bake_s"] = round(time.time() - t0, 1)
     for o in led:
         if o.parent is None:
             o.location = (0, 0, 0)

@@ -33,12 +33,17 @@ lib = {}
 def toon_wall(mat):
     """the toon walls as the game should draw them: the atlas unlit (its light is painted in), fog and outline on top"""
     nt = mat.node_tree
-    img = next(n.image for n in nt.nodes if n.type == 'TEX_IMAGE' and n.image)
+    img = next((n.image for n in nt.nodes if n.type == 'TEX_IMAGE' and n.image), None)
     nt.nodes.clear()
-    t = nt.nodes.new("ShaderNodeTexImage")
-    t.image = img
     em = nt.nodes.new("ShaderNodeEmission")
-    nt.links.new(t.outputs["Color"], em.inputs["Color"])
+    if img is not None:
+        t = nt.nodes.new("ShaderNodeTexImage")
+        t.image = img
+        nt.links.new(t.outputs["Color"], em.inputs["Color"])
+    else:                                                 # (the plants: their vertex colour)
+        ca = nt.nodes.new("ShaderNodeVertexColor")
+        ca.layer_name = ""                                 # (the active colour layer: the importer names it)
+        nt.links.new(ca.outputs["Color"], em.inputs["Color"])
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     nt.links.new(em.outputs[0], out.inputs[0])
 
@@ -51,6 +56,12 @@ for k in range(1, 6):
             o.active_material["_toon_done"] = 1
 ledges = {o.name: o for o in imp("climb2-ledge.glb")}
 summit = {o.name: o for o in imp("climb2-summit.glb")}
+for o in list(ledges.values()) + list(summit.values()):
+    for ms in getattr(o, "material_slots", []):
+        m = ms.material
+        if m and m.get("toon") and not m.get("_toon_done"):
+            toon_wall(m)
+            m["_toon_done"] = 1
 
 made = []
 for k in range(1, 6):
@@ -93,6 +104,14 @@ _ls = sc.view_layers[0].freestyle_settings.linesets[0] if sc.view_layers[0].free
 _ls.select_by_visibility = True
 _ls.select_silhouette = _ls.select_crease = True
 _ls.select_border = False                                 # (no lines on the tiles' open edges)
+_nl = bpy.data.collections.new("NoLines")                 # plants: no stand-in lines (they would smother the flowers)
+sc.collection.children.link(_nl)
+for _o in bpy.data.objects:
+    if _o.type == 'MESH' and any(ms.material and ms.material.use_backface_culling is False for ms in _o.material_slots):
+        _nl.objects.link(_o)
+_ls.select_by_collection = True
+_ls.collection = _nl
+_ls.collection_negation = 'EXCLUSIVE'
 sc.view_layers[0].freestyle_settings.crease_angle = math.radians(140)
 _ls.linestyle.color = (0.11, 0.10, 0.14)
 _ls.linestyle.thickness = 2.2

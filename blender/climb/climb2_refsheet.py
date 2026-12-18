@@ -35,14 +35,26 @@ if len(argv) > 4 and argv[4] == "toon":       # the five zones at the game camer
     ref.scale(wtop, round(h0 * wtop / w0))
     R2 = np.array(ref.pixels[:], dtype=np.float32).reshape(ref.size[1], ref.size[0], 4)
     G = 8
+    mid = [load(PREV + f"/climb2-{n}.jpg") for n in ("podium", "summit", "ledges-close")]   # the props: the ref's bottom panel
+    strip = np.full((H, sum(t.shape[1] for t in mid) + 8 * (len(mid) - 1), 4), 0.13, np.float32)
+    x = 0
+    for t in mid:
+        strip[:, x:x + t.shape[1]] = t
+        x += t.shape[1] + 8
+    si = bpy.data.images.new("strip", strip.shape[1], H)
+    si.pixels[:] = strip.ravel()
+    si.scale(wtop, round(H * wtop / strip.shape[1]))
+    M2 = np.array(si.pixels[:], dtype=np.float32).reshape(si.size[1], si.size[0], 4)
     W = wtop + 2 * G
-    HT = H + R2.shape[0] + 3 * G
+    HT = H + M2.shape[0] + R2.shape[0] + 4 * G
     sheet = np.full((HT, W, 4), 0.13, np.float32)
     sheet[:, :, 3] = 1.0
     x = G
     for t in top:
         sheet[HT - G - H:HT - G, x:x + t.shape[1]] = t
         x += t.shape[1] + 8
+    y0 = HT - 2 * G - H - M2.shape[0]
+    sheet[y0:y0 + M2.shape[0], G:G + M2.shape[1]] = M2
     sheet[G:G + R2.shape[0], G:G + R2.shape[1]] = R2
     out = bpy.data.images.new("sheet", W, HT)
     out.pixels[:] = sheet.ravel()

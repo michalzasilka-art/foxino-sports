@@ -237,14 +237,28 @@ def r_s1(u, v, sd):          # jungle floor (ref8): big warm plates, fractured o
     return h
 
 
-def r_s2(u, v, sd):          # huge boulders (toon2 / ref5): big round domes, deep gaps between (the outline pass draws them)
+def _s2_cell(u, v, sd):
+    """zone 2's boulder at (u, v): its rounded inset t (0 at the gap .. 1 inside) and its centre's height vc (m)"""
     ca, sa = math.cos(0.3), math.sin(0.3)
     x, y = u * ca - v * sa, u * sa + v * ca
-    p = Vector((x * 0.62 + sd, y * 0.72, sd * 0.51))
-    d, _ = noise.voronoi(p, distance_metric='DISTANCE', exponent=2.0)
+    p = Vector((x * 0.66 + sd, y * 0.74, sd * 0.51))
+    d, pts = noise.voronoi(p, distance_metric='DISTANCE', exponent=2.0)
     e = d[1] - d[0]
-    dome = math.sqrt(max(0.0, 1.0 - (1.0 - smooth01(e / 0.42)) ** 2))   # a round profile: steep at the gap, flat on top
-    return -0.15 + 0.15 * dome
+    t = max(0.0, min(1.0, e / 0.55, (0.84 - d[0]) / 0.42))      # (the far corners pulled in: round pebbles, not polygons)
+    fx, fy = (pts[0].x - sd) / 0.66, pts[0].y / 0.74
+    return t, -fx * sa + fy * ca, e
+
+
+def r_s2(u, v, sd):          # huge boulders (toon2 / ref5): big round bulges, deep gaps between (the outline pass draws them)
+    t, _, _ = _s2_cell(u, v, sd)
+    dome = math.sqrt(max(0.0, 1.0 - (1.0 - t) ** 2)) ** 0.8
+    return -0.155 + 0.17 * dome
+
+
+def s2_cap(u, v, sd):
+    """zone 2's moss cap: a thick band along each boulder's upper outline (a hat), fading out down the sides (toon2)"""
+    t, vc, e = _s2_cell(u, v, sd)
+    return smooth01((0.72 - t) / 0.12) * smooth01((v - vc + 0.06) / 0.22) * smooth01(t / 0.08)
 
 
 def r_s4(u, v, sd):          # misty canopy (ref7): dark slate plates, diagonal shelves, each plate's top a moss shelf
@@ -498,25 +512,26 @@ def build_tile(name, key, hfn, cfn, sd, material, quad=0, n=N):
 # rim. All of it from the continuous fields the mesh is built from, so it meets the next tile's picture at every edge.
 ATLAS, QUAD, GUT = 1024, 512, 8
 CONT = QUAD - 2 * GUT
+SS = 3                                                        # shaded at 3 x 3 sub-texels, averaged: smooth (anti-aliased) edges
 INK = (0.165, 0.137, 0.125)                                   # #2a2320
 TOON = {   # lit, mid, shadow (sRGB), from toon2-zones-summit.png
     "S1": ((0.80, 0.52, 0.31), (0.64, 0.38, 0.22), (0.44, 0.25, 0.15)),
     "S2": ((0.72, 0.73, 0.78), (0.55, 0.56, 0.62), (0.37, 0.38, 0.46)),
     "S3": ((0.79, 0.75, 0.50), (0.65, 0.61, 0.39), (0.46, 0.43, 0.27)),
-    "S4": ((0.30, 0.37, 0.53), (0.20, 0.24, 0.37), (0.12, 0.14, 0.23)),
+    "S4": ((0.37, 0.43, 0.58), (0.30, 0.35, 0.49), (0.22, 0.26, 0.38)),   # slate blue-grey (#56658a .. #36415e): holds and lines read on it
     "S5": ((0.95, 0.87, 0.66), (0.86, 0.74, 0.53), (0.70, 0.57, 0.39)),
 }
 GREENS = {"moss": ((0.61, 0.80, 0.24), (0.31, 0.54, 0.16), (0.13, 0.24, 0.08)),     # #9ccc3c, #4f8a2a, rim
           "grass": ((0.62, 0.83, 0.28), (0.33, 0.58, 0.17), (0.15, 0.28, 0.09))}
 WET = (0.37, 0.83, 0.90)                                      # zone 4's wet streaks (ref toon2)
-TONE = {"S1": (0.16, -0.14), "S2": (0.07, -0.05), "S3": (0.12, -0.10), "S4": (0.10, -0.08), "S5": (0.10, -0.08)}   # lit above, shadow below
+TONE = {"S1": (0.16, -0.14), "S2": (0.22, -0.12), "S3": (0.12, -0.10), "S4": (0.02, -0.22), "S5": (0.10, -0.08)}   # lit above, shadow below
 INK_Q = {"S1": 0.955, "S2": 0.97, "S3": 0.955, "S4": 0.96, "S5": 0.965}          # the deepest creases get ink
 CREV_Q = {"S1": 0.10, "S2": 0.12, "S3": 0.08, "S4": 0.10, "S5": 0.08}            # the lowest ground is in shadow
-SCALLOP = {"S5": (44, 16), "S2": (20, 13)}                   # scallop cells per 4 m (x, y; taller cells: drips); else MOSS_CELLS
+SCALLOP = {"S5": (44, 16), "S2": (18, 10), "S4": (26, 16)}                   # scallop cells per 4 m (x, y; taller cells: drips); else MOSS_CELLS
 MOSS_CELLS, MOSS_K = (20, 20), 0.32
 MOSS_T = {"S1": 0.5, "S2": 0.5, "S3": 0.5, "S4": 0.5, "S5": 0.5}   # the moss threshold (higher: less moss)
-TOON_MOSS = {"S1": (0.18, 0.55), "S2": (0.05, 0.22), "S3": (0.05, 0.30), "S4": (0.07, 0.36), "S5": (0.14, 0.50)}   # (up-facing from, m1 from)
-DRAPE = {"S1": 0.12, "S2": 0.26, "S3": 0.18, "S4": 0.16, "S5": 0.10}   # how far a moss cap hangs down (m)
+TOON_MOSS = {"S1": (0.18, 0.55), "S2": (0.40, 0.12), "S3": (0.05, 0.30), "S4": (0.10, 0.30), "S5": (0.14, 0.50)}   # (up-facing from, m1 from)
+DRAPE = {"S1": 0.12, "S2": 0.30, "S3": 0.18, "S4": 0.20, "S5": 0.10}   # how far a moss cap hangs down (m)
 DEEP_Q = {"S1": 0.025, "S2": 0.035, "S3": 0.02, "S4": 0.025, "S5": 0.02}   # the lowest ground: an ink line too
 ZBAKE = {}
 
@@ -550,20 +565,25 @@ def toon_sample(key, sd, hfn, cfn):
     box = sum(np.roll(np.roll(D, a, 0), b, 1) for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2))[2:S + 2, 2:-2] / 25.0
     Uc, Vc = U[2:-2], V[2:S + 2]
     l0, c0 = TOON_MOSS[key]
+    if key == "S2":
+        capf = lambda u, v: tile_field(u, v, lambda a, b: s2_cap(a, b, sd), lambda a, b: s2_cap(a, b, sd0), True, edge_offset(key))
     amt = np.zeros((S, S))
     var = np.zeros((S, S))
     for j, v in enumerate(Vc):
         for i, u in enumerate(Uc):
-            amt[j, i] = smooth01((lvd[j, i] - l0) / 0.08) * smooth01((m1f(u, v) - c0) / 0.10)   # toon moss: caps (toon2)
+            if key == "S2":                                  # caps over the top of every boulder
+                amt[j, i] = capf(u, v) * smooth01((m1f(u, v) - c0) / 0.10)
+            else:
+                amt[j, i] = smooth01((lvd[j, i] - l0) / 0.08) * smooth01((m1f(u, v) - c0) / 0.10)   # toon moss: caps (toon2)
             var[j, i] = block_at(u, v, sd, sd0)[1] if key == "S3" else 0.0
     return {"d": Dc, "vl": box - Dc, "lv": lv, "amt": amt, "var": var}
 
 
 def _up(A, nearest=False):
-    """half-res samples (centres at texel 2s + 1) -> texel centres (p + 0.5): bilinear (or nearest), separable"""
+    """half-res samples (centres at texel 2s + 1) -> sub-texel centres ((p + 0.5) / SS): bilinear (or nearest), separable"""
     S = A.shape[0]
     src = 2 * np.arange(S) + 1.0
-    dst = np.arange(2 * S) + 0.5
+    dst = (np.arange(2 * S * SS) + 0.5) / SS
     if nearest:
         k = np.clip(np.round((dst - 1) / 2).astype(int), 0, S - 1)
         return A[np.ix_(k, k)]
@@ -576,7 +596,7 @@ def _scallop(key, sd):
     ncx, ncy = SCALLOP.get(key, MOSS_CELLS)
     rng = np.random.default_rng(int(sd * 100) % 9973 + 17)
     J = rng.random((ncy, ncx, 2)) * 0.8 + 0.1
-    p = np.arange(QUAD) + 0.5
+    p = (np.arange(QUAD * SS) + 0.5) / SS
     uu = (p - GUT) / CONT                                      # 0..1 across the tile (past it in the gutter)
     X, Y = np.meshgrid(uu * ncx, uu * ncy)
     ix, iy = np.floor(X).astype(int), np.floor(Y).astype(int)
@@ -593,10 +613,12 @@ def _scallop(key, sd):
 def _shift(M, k, ax):
     """M moved k texels along an axis, but never across a tile edge (texel GUT or GUT + CONT): past one is the next
     tile, any tile, so there a texel is compared with itself (no rim, no drip band made by the edge)"""
+    k = int(round(k * SS))                                     # (k in texels; M in sub-texels)
     R = np.roll(M, k, ax)
     i = np.arange(M.shape[ax])
     j = i - k
-    cross = ((i >= GUT) != (j >= GUT)) | ((i < GUT + CONT) != (j < GUT + CONT)) | (j < 0) | (j >= M.shape[ax])
+    g, c = GUT * SS, CONT * SS
+    cross = ((i >= g) != (j >= g)) | ((i < g + c) != (j < g + c)) | (j < 0) | (j >= M.shape[ax])
     cross = cross[:, None] if ax == 0 else cross[None, :]
     return np.where(cross, M, R)
 
@@ -611,12 +633,12 @@ def toon_shade(key, F, th, sd):
     k = np.ones_like(d) if key != "S3" else 0.88 + 0.24 * var   # per-block tone (zone 3)
     C = np.where((tone == 2)[..., None], lit, np.where((tone == 1)[..., None], mid, sh)) * k[..., None]
     if key == "S4":                                            # wet streaks down the slabs: thin cyan lines on the lit rock
-        P = np.arange(QUAD) + 0.5
+        P = (np.arange(QUAD * SS) + 0.5) / SS
         uu = (P - GUT) / CONT
         Xg, Yg = np.meshgrid(uu, uu)
         ph = (Xg * 7 + Yg * 7 + 0.35 * np.sin(Yg * 2 * np.pi * 2)) % 1.0
         seg = np.sin(Yg * 2 * np.pi * 3 + Xg * 2 * np.pi) > 0.45
-        streak = (np.abs(ph - 0.5) < 0.012) & seg & (tone >= 1)
+        streak = (np.abs(ph - 0.5) < 0.010) & seg & (tone >= 1)
         C = np.where(streak[..., None], np.array(WET), C)
     cv = d < th["crev"]                                        # the gaps between rocks: an ink line round them (line work)
     edge = cv & ~(_shift(cv, 3, 0) & _shift(cv, -3, 0) & _shift(cv, 3, 1) & _shift(cv, -3, 1))
@@ -625,11 +647,12 @@ def toon_shade(key, F, th, sd):
     g_lt, g_dk, g_rim = (np.array(c) for c in GREENS["grass" if key == "S5" else "moss"])
     mm = amt + MOSS_K * (_scallop(key, SECTIONS[key][3]) - 0.5) > MOSS_T[key]   # (one lobe pattern per zone: it runs on over every edge)
     sh = lambda k, ax: _shift(mm, k, ax)
-    rim = mm & ~(sh(2, 0) & sh(-2, 0) & sh(2, 1) & sh(-2, 1))
+    rim = mm & ~(sh(1.7, 0) & sh(-1.7, 0) & sh(1.7, 1) & sh(-1.7, 1))
     low = mm & ~sh(7, 0)                                       # the moss's lower edge: a darker drip band
     green = np.where(((lv > -0.02) & ~low)[..., None], g_lt, g_dk)
     C = np.where(mm[..., None], green, C)
     C = np.where(rim[..., None], g_rim, C)
+    C = C.reshape(QUAD, SS, QUAD, SS, 3).mean((1, 3))        # the sub-texels averaged: edges anti-aliased
     return np.clip(C, 0.0, 1.0)
 
 
