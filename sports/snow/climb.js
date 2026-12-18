@@ -176,7 +176,8 @@ async function loadKit() {
   if (sm && sm.scene.getObjectByName('SM_Climb2_Summit')) KIT.summit2 = sm.scene;
   else if (sm) KIT.summit = { flag: sm.scene.getObjectByName('SM_Summit_Flag'), ridge: sm.scene.getObjectByName('SM_Summit_Ridge'), cairn: sm.scene.getObjectByName('SM_Summit_Cairn'), clips: sm.animations || [] };
 }
-let NH = 3; const HT = (lane, r, side) => Math.floor(hh(r * 2.31 + side * 0.77 + lane * 4.1) * (NH - 0.001));   // (which hold shape: 0 jug, 1 edge, 2 sloper, 3 pinch, 4 bar, 5 crimp)
+let NH = 3; const HW = [0.3, 0.38, 0.65, 0.8, 0.86, 1];   // (B1's six: mostly round jugs and slopers as in Michal's ref1, fewer long edges and bars)
+const HT = (lane, r, side) => { const x = hh(r * 2.31 + side * 0.77 + lane * 4.1); if (NH !== 6) return Math.floor(x * (NH - 0.001)); let i = 0; while (x > HW[i]) i++; return i; };   // (which hold shape: 0 jug, 1 edge, 2 sloper, 3 pinch, 4 bar, 5 crimp)
 function cloneSkinned(src) {
   const out = src.clone(true), from = new Map(), to = new Map();
   (function par(a, b) { from.set(b, a); to.set(a, b); for (let i = 0; i < a.children.length; i++) par(a.children[i], b.children[i]); })(src, out);
@@ -560,6 +561,14 @@ function plantGeo(src) {   // (B2's pieces are quantized: to plain floats, the n
   else if (g.getAttribute('color').itemSize === 4) { const a = g.getAttribute('color'), f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); } g.setAttribute('color', new THREE.BufferAttribute(f, 3)); }
   if (s.index) g.setIndex(Array.from(s.index.array)); g.applyMatrix4(src.matrixWorld); return g;
 }
+function buildCards(E) {
+  const P = KIT.plantP; if (!P || !P.Card_1 || LOW) return; const cam = E.camera; S.cards = [];
+  for (const [n, sx] of [['Card_1', 1], ['Card_3', -1]]) { const p = P[n], m = KIT.plantM[p.mat].clone(); Object.assign(m, { depthTest: false, depthWrite: false, fog: false, transparent: true, alphaTest: 0.02 });
+    const o = new THREE.Mesh(p.geo, m); o.renderOrder = 50; o.frustumCulled = false; o.userData.sx = sx; o.userData.noCast = true; cam.add(o); S.cards.push(o); }
+}
+function cardTick(E) { if (!S.cards) return; const cam = E.camera, d = 0.5, hy = Math.tan(cam.fov * Math.PI / 360) * d, hx = hy * cam.aspect, k = Math.min(hx, hy) * (cam.aspect < 1 ? 0.62 : 0.32), G = S.gust && S.gust.ph === 'blow' ? 1 : 0;
+  const on = S.phase === 'climb' || S.phase === 'ready'; for (const o of S.cards) { o.visible = on; if (!on) continue; const sx = o.userData.sx, w = Math.sin(E.T * 1.3 + sx) * 0.05 + G * 0.12 * Math.sin(E.T * 9 + sx);
+    o.position.set(-sx * (hx + k * 0.12), -hy - k * 0.1, -d); o.scale.set(sx * k, k, k); o.rotation.set(0, 0, sx * (w - 0.02)); } }
 function buildPlants(E) {
   const sc = KIT.plants.scene, P = {}, mats = {}; sc.updateMatrixWorld(true);
   sc.traverse((o) => { if (!o.isMesh) return; let p = o; while (p.parent && !/^SM_Plant_/.test(p.name)) p = p.parent; const n = p.name.replace('SM_Plant_', ''); if (!n) return;
@@ -601,7 +610,7 @@ function buildPlants(E) {
   S.plants = []; let tris = 0;
   for (const [key, L] of bands) { const g = mergeGeometries(L, false); if (!g) continue; g.computeBoundingSphere(); const m = new THREE.Mesh(g, mats[key.split(':')[1]]);
     m.name = "PL_" + key; m.castShadow = false; m.receiveShadow = true; m.userData.noCast = true; E.scene.add(m); S.plants.push(m); tris += g.index.count / 3; }
-  S.plantTris = tris; S.plantN = want.length;
+  S.plantTris = tris; S.plantN = want.length; buildCards(E);
 }
 function buildWall(E) {
   const { scene } = E, CH = 6, U0 = -11, U1 = 11, DU = 0.5, DHW = 0.5, UVS = uvScale();
@@ -972,7 +981,7 @@ export default {
     const W = S.wind + (S.gust && S.gust.ph === 'blow' ? 0.8 : 0);
     for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * W * (X === C && S.held ? 0.3 : 1) : 0;
     for (const X of S.all) if (X.root.visible) poseClimber(E, X, dt);
-    climbRopeTick(); if (S.FX) S.FX.update(rdt, E.camera); if (S.fallU) S.fallU.value += rdt;
+    climbRopeTick(); if (S.FX) S.FX.update(rdt, E.camera); if (S.fallU) S.fallU.value += rdt; cardTick(E);
     if (S.H) { const on = S.phase === 'climb' || S.phase === 'ready'; if (on !== S.hOn) { S.hOn = on; S.H.show(on); } }
     if (S.phase === 'climb' || S.phase === 'summit') {
       E.mpSend({ hr: C.hr, st: C.st, p: +C.p.toFixed(3), dur: C.dur, fin: S.phase === 'summit', finT: S.finT, walk: C.walk || 0, jl: C.jugList, fl: C.fall ? [C.fall.from, C.fall.to] : 0 });
