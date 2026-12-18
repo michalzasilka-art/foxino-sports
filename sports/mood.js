@@ -98,8 +98,8 @@ export function makeMood({ scene, renderer, hemi, sun, rim, post, sunDir, onFog 
   }
   const _c = Array.from({ length: 9 }, () => new THREE.Color());
   function env() {   // the reflections (water, ice, shiny gear) from this sky
-    try { const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), m2 = mesh.clone(); es.add(m2);
-      const old = scene.environment; scene.environment = pm.fromScene(es, 0.0, 0.1, 200).texture; pm.dispose(); if (old && old.dispose && old !== scene.environment) old.dispose(); } catch (e) {}
+    try { const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), m2 = mesh.clone(); if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere(); m2.geometry = new THREE.SphereGeometry(mesh.geometry.boundingSphere.radius, 16, 8); es.add(m2);   // (2026-12-18: a 256-tri copy of the sky for the six cube faces, not the 2.2k one: the full sky cost 13k triangles in the frame a mood change ends)
+      const old = scene.environment; scene.environment = pm.fromScene(es, 0.0, 0.1, 200).texture; pm.dispose(); m2.geometry.dispose(); if (old && old.dispose && old !== scene.environment) old.dispose(); } catch (e) {}
   }
   write(1); env();
   return {
