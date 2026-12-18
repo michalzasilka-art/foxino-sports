@@ -21,6 +21,7 @@ rng = np.random.default_rng(11)
 # =====================================================================================================================
 # Atlas: 4 x 4 cells of 256 px, painted at 512 px per cell and averaged down (anti-aliasing for free)
 # =====================================================================================================================
+TOON = True                               # cartoon-with-outline look: flat colour, 2 tone steps, one dark vein, crisp alpha, no AO gradients
 CS, SS = 256, 2
 N = CS * SS
 CELL = {'fern': (0, 0), 'brom': (1, 0), 'palm': (2, 0), 'leaf': (3, 0),
@@ -28,12 +29,26 @@ CELL = {'fern': (0, 0), 'brom': (1, 0), 'palm': (2, 0), 'leaf': (3, 0),
         'moss': (0, 2), 'bark': (1, 2), 'butterfly': (2, 2), 'strap': (3, 2),
         'cards': (0, 3), 'maiden': (1, 3), 'fringe': (2, 3), 'monstera': (3, 3)}
 OPAQUE_CELLS = {'moss', 'bark'}
-SOFT_CELLS = {'cards'}                    # the four blurred foreground cards share one cell, a quadrant each (blur needs no pixels)
+SOFT_CELLS = set() if TOON else {'cards'}                    # the four blurred foreground cards share one cell, a quadrant each (blur needs no pixels)
 CARD_Q = {1: (0, 1), 2: (1, 1), 3: (0, 0), 4: (1, 0)}   # card -> (column, row from the bottom) quadrant
 _x = (np.arange(N) + 0.5) / N
 S, T = np.meshgrid(_x, 1.0 - _x)          # s left->right, t bottom->top (row 0 is the top of the cell)
 PX = 1.0 / N
 C = lambda *c: np.array(c, dtype=np.float32)
+HEX = lambda h: C(*[int(h[i:i + 2], 16) / 255.0 for i in (1, 3, 5)])
+MOSS_LIT, MOSS_DARK = HEX('#9ccc3c'), HEX('#4f8a2a')
+LIME_LIT, LIME_SHD = HEX('#a6d93a'), HEX('#3f8f2a')                     # toon ref greens (toon1-gameplay, toon2-zones-summit)
+MOSS_DRIP = MOSS_LIT + (MOSS_DARK - MOSS_LIT) * 0.45      # shadow half of the light drips (toon refs: lime moss draping over the rock)
+
+
+def tones(c0, c1):
+    """the lit and shadow tone of a c0 -> c1 ramp (lit is the brighter one)"""
+    a, b = c0 + (c1 - c0) * 0.90, c0 + (c1 - c0) * 0.36
+    lum = lambda c: float(c @ C(0.3, 0.59, 0.11))
+    lit, shd = (a, b) if lum(a) >= lum(b) else (b, a)
+    if lit[1] > lit[0] and lit[1] > lit[2]:                                    # greens: pull toward the toon refs' lime lit side and mid-green shadow
+        lit = lit * 0.45 + LIME_LIT * 0.55; shd = shd * 0.45 + LIME_SHD * 0.55
+    return lit, shd
 
 
 def sstep(e0, e1, x):
@@ -79,6 +94,14 @@ def leaf(cv, base, tip, wfun, c0, c1, rib=None, veins=0, vein_col=None, light=0.
     cov = np.clip(((w - np.abs(d)) * L) / PX + 0.5, 0, 1) * np.clip(a * L / PX + 0.5, 0, 1) * np.clip((1 - a) * L / PX + 0.5, 0, 1)
     if cov.max() <= 0:
         return
+    if TOON:                                                                   # cartoon: flat lit half, flat shadow half, one dark vein
+        lit, shd = tones(c0, c1)
+        col = shd + (lit - shd) * np.clip(d * L / PX + 0.5, 0, 1)[..., None]
+        if rib is not None:
+            r = np.clip((rib[1] * 0.75 * PX - np.abs(d) * L) / PX + 0.5, 0, 1) * (ac < 0.86) * (ac > 0.015)
+            col = col + (shd * 0.55 - col) * r[..., None]
+        put(cv, cov, col, w_)
+        return
     col = c0 + (c1 - c0) * (ac[..., None] ** 0.8)
     ratio = np.abs(d) / np.maximum(w, 1e-4)
     shade = np.where(d > 0, 1 + light, 1 - light * 0.4) * (1 - edge * sstep(0.7, 1.0, ratio))
@@ -118,12 +141,15 @@ def frond(cv, n, lmax, ang, W, c0, c1, ribc, curve=0.0, t0=0.03, t1=0.97, tipc=N
         for sd in (-1, 1):
             th = math.radians(ang) * (1 + 0.15 * u)
             b = (xr(t), t); tp = (b[0] + sd * l * math.sin(th), t + l * math.cos(th))
+            if TOON:                                                           # one flat tone per leaflet: lit on one side of the midrib, shadow on the other
+                tn = tones(c0, tipc if tipc is not None else c1)[0 if sd < 0 else 1]; leaf(cv, b, tp, W_lance(W, 0.7), tn, tn)
+                continue
             leaf(cv, b, tp, W_lance(W, 0.7), c0 * (0.85 + 0.15 * u), (tipc if tipc is not None else c1), veins=0, light=0.22, edge=0.35)
     # the midrib on top
     ts = np.clip((T - t0) / (t1 - t0), 0, 1); xs = 0.5 + curve * np.sin(np.pi * ts)
     wd = (3.5 - 2.5 * ts) * PX
     cov = np.clip((wd - np.abs(S - xs)) / PX + 0.5, 0, 1) * (T > t0) * (T < t1)
-    put(cv, cov, ribc)
+    put(cv, cov, tones(c0, c1)[1] * 0.55 if TOON else ribc)
 
 
 def noise(scale, seed):
@@ -141,7 +167,7 @@ def fbm(seed, scales=(4, 8, 16, 32, 64), amps=(1, 0.6, 0.4, 0.25, 0.15)):
 def paint():
     cells = {}
     # --- ferns: bright, saturated (ref1) ---
-    cv = canvas(); frond(cv, 22, 0.45, 56, 0.22, C(0.08, 0.40, 0.04), C(0.58, 0.95, 0.14), C(0.32, 0.58, 0.10), curve=0.0); cells['fern'] = cv
+    cv = canvas(); frond(cv, 10 if TOON else 22, 0.50 if TOON else 0.45, 56, 0.34 if TOON else 0.22, C(0.08, 0.40, 0.04), C(0.58, 0.95, 0.14), C(0.32, 0.58, 0.10), curve=0.0); cells['fern'] = cv
     # --- bromeliad strap leaves: green outer leaf in the left half, red-orange inner leaf in the right half ---
     cv = canvas(); W_strap = lambda a: 0.20 * np.sin(np.pi * np.clip(a, 0, 1) ** 0.7) ** 0.4 * (1 - 0.35 * a)
     leaf(cv, (0.25, 0.02), (0.25, 0.985), W_strap, C(0.10, 0.42, 0.06), C(0.48, 0.86, 0.16), rib=(C(0.30, 0.62, 0.12), 2.0),
@@ -149,7 +175,7 @@ def paint():
     leaf(cv, (0.75, 0.02), (0.75, 0.985), W_strap, C(0.98, 0.66, 0.08), C(0.92, 0.07, 0.04), rib=(C(1.0, 0.55, 0.10), 2.0),
          light=0.25, edge=0.3, gloss=0.45)
     cells['brom'] = cv
-    cv = canvas(); frond(cv, 22, 0.47, 38, 0.12, C(0.05, 0.36, 0.06), C(0.40, 0.82, 0.12), C(0.42, 0.40, 0.14), curve=0.0); cells['palm'] = cv
+    cv = canvas(); frond(cv, 12 if TOON else 22, 0.47, 38, 0.18 if TOON else 0.12, C(0.05, 0.36, 0.06), C(0.40, 0.82, 0.12), C(0.42, 0.40, 0.14), curve=0.0); cells['palm'] = cv
     # --- elephant ear: a big glossy heart leaf with two lobes and a notch at the stalk (the stalk itself is geometry) ---
     HP, HA = (0.5, 0.40), 0.36                                                # stalk point and size of the big heart leaves
     def heart_r(th):                                                           # outline radius by angle from 'up' (th = 0 at the tip)
@@ -159,11 +185,16 @@ def paint():
         """elephant ear / monstera: one heart outline around the stalk point, palmate veins, a glossy band; split cuts slits and holes"""
         dx, dy = S - HP[0], T - HP[1]; th = np.arctan2(dx, dy); rp = np.hypot(dx, dy); R_ = heart_r(th)
         cov = np.clip((R_ - rp) / PX + 0.5, 0, 1); u = np.clip(rp / R_, 0, 1)
-        g = np.clip((dy + 0.2) / 0.8, 0, 1)[..., None]
-        col = c0 + (c1 - c0) * g ** 0.8
-        shade = (1 + 0.18 * np.sign(dx)) * (1 - 0.32 * sstep(0.75, 1.0, u)) + 0.35 * np.exp(-((u - 0.55) / 0.16) ** 2) * (dx > 0) * (dy > 0)
-        col = col * shade[..., None]
-        for k in range(-4, 5):                                                 # palmate veins from the stalk point
+        if TOON:
+            lit, shd = tones(c0, c1); col = shd + (lit - shd) * np.clip(dx / PX + 0.5, 0, 1)[..., None]
+            v = np.clip((2.6 * PX * (1.2 - 0.6 * u) - np.abs(dx)) / PX + 0.5, 0, 1) * (dy > 0) * (u < 0.9)
+            col = col + (shd * 0.55 - col) * v[..., None]
+        else:
+            g = np.clip((dy + 0.2) / 0.8, 0, 1)[..., None]
+            col = c0 + (c1 - c0) * g ** 0.8
+            shade = (1 + 0.18 * np.sign(dx)) * (1 - 0.32 * sstep(0.75, 1.0, u)) + 0.35 * np.exp(-((u - 0.55) / 0.16) ** 2) * (dx > 0) * (dy > 0)
+            col = col * shade[..., None]
+        for k in (range(-4, 5) if not TOON else ()):                                                 # palmate veins from the stalk point
             va = k * math.radians(27) + (math.radians(6) * k / 4 if k else 0)
             if abs(va) > math.radians(150):
                 continue
@@ -173,15 +204,15 @@ def paint():
             col = col + ((ribc if k == 0 else veinc) - col) * (0.8 * v)[..., None]
         if split:
             cut = np.zeros_like(cov)
-            for k in range(-4, 4):
-                sa = (k + 0.5) * math.radians(27)
+            for k in (range(-3, 3) if TOON else range(-4, 4)):
+                sa = (k + 0.5) * math.radians(34 if TOON else 27)
                 if abs(sa) > math.radians(140):
                     continue
                 dth = np.abs(((th - sa + np.pi) % (2 * np.pi)) - np.pi) * rp
-                cut = np.maximum(cut, (dth < 0.024 * (0.4 + u)) * (u > 0.42))             # slits from the edge in, between the veins
+                cut = np.maximum(cut, (dth < (0.032 if TOON else 0.024) * (0.4 + u)) * (u > (0.50 if TOON else 0.42)))             # slits from the edge in, between the veins
                 hx, hy = HP[0] + 0.33 * float(heart_r(np.array(sa))) * math.sin(sa), HP[1] + 0.33 * float(heart_r(np.array(sa))) * math.cos(sa)
                 if abs(sa) < math.radians(110):
-                    cut = np.maximum(cut, np.hypot(S - hx, T - hy) < 0.034)    # holes beside the midrib
+                    cut = np.maximum(cut, np.hypot(S - hx, T - hy) < (0.040 if TOON else 0.034))    # holes beside the midrib
             cov = cov * (1 - sstep(0.3, 0.7, blur(cut.astype(np.float32), 1)))
         put(cv, cov, col)
     cv = canvas(); big_heart(cv, C(0.06, 0.40, 0.06), C(0.38, 0.82, 0.12), C(0.72, 0.94, 0.42), C(0.56, 0.90, 0.32)); cells['leaf'] = cv
@@ -206,8 +237,8 @@ def paint():
     for k in range(5):
         th = math.radians(90 + 72 * k + 8); tip = (0.5 + 0.48 * math.cos(th), 0.5 + 0.48 * math.sin(th))
         leaf(cv, (0.5, 0.5), tip, lambda a: 0.50 * np.sin(np.pi * np.clip(a, 0, 1) ** 0.6) ** 0.45, C(1.0, 0.60, 0.04), C(0.98, 0.32, 0.0),
-             rib=(C(0.95, 0.28, 0.0), 1.5), veins=4, vein_col=C(1.0, 0.55, 0.08), light=0.14, edge=0.28)
-    r = np.hypot(S - 0.5, T - 0.5); put(cv, sstep(0.16, 0.06, r), C(0.92, 0.26, 0.02))
+             rib=None if TOON else (C(0.95, 0.28, 0.0), 1.5), veins=4, vein_col=C(1.0, 0.55, 0.08), light=0.14, edge=0.28)
+    r = np.hypot(S - 0.5, T - 0.5); put(cv, np.clip((0.12 - r) / PX + 0.5, 0, 1) if TOON else sstep(0.16, 0.06, r), C(0.88, 0.12, 0.04) if TOON else C(0.92, 0.26, 0.02))
     col_t = np.clip((T - 0.5) / 0.18, 0, 1); xs = 0.5 + 0.10 * col_t
     put(cv, np.clip((0.012 - np.abs(S - xs)) / PX + 0.5, 0, 1) * (T > 0.5) * (T < 0.68), C(1.0, 0.88, 0.30))
     for dx_, dy_ in ((0.0, 0.0), (0.02, 0.015), (-0.018, 0.02), (0.012, -0.018), (-0.01, -0.012)):
@@ -217,7 +248,7 @@ def paint():
     for k in range(5):
         th = math.radians(90 + 72 * k); tip = (0.5 + 0.46 * math.cos(th), 0.5 + 0.46 * math.sin(th))
         leaf(cv, (0.5, 0.5), tip, lambda a: 0.46 * np.sin(np.pi * a ** 0.65) ** 0.5, C(0.85, 0.93, 1.0), C(0.20, 0.45, 1.0),
-             rib=(C(0.10, 0.22, 0.75), 1.5), light=0.12, edge=0.3)
+             rib=None if TOON else (C(0.10, 0.22, 0.75), 1.5), light=0.12, edge=0.3)
     r = np.hypot(S - 0.5, T - 0.5); put(cv, np.clip((0.08 - r) / PX + 0.5, 0, 1), C(1.0, 1.0, 1.0))
     put(cv, np.clip((0.035 - r) / PX + 0.5, 0, 1), C(1.0, 0.82, 0.15))
     cells['flower_b'] = cv
@@ -232,7 +263,16 @@ def paint():
             m = np.clip((rr - d) / PX + 0.5, 0, 1); g = np.clip(1 - d / rr, 0, 1)[..., None]
             hi = C(0.84, 1.0, 0.30) * R.uniform(0.88, 1.0); lo = C(0.22, 0.52, 0.06)
             put(cv, m, lo + (hi - lo) * (0.25 + 0.75 * g ** 0.7), w_)
-    cv[1][:] = 1; cells['moss'] = cv
+    cv[1][:] = 1
+    if TOON:
+        dx, dy = S - 0.5, T - 0.55; th = np.arctan2(dy, dx); rp = np.hypot(dx, dy)
+        rb = 0.25 + 0.03 * np.abs(np.sin(5.5 * th))                     # scallops: rounded bumps round the cap edge
+        cap = np.clip((rb - rp) / PX + 0.5, 0, 1)
+        cv[0][:] = MOSS_DARK + (MOSS_LIT - MOSS_DARK) * cap[..., None]
+        for cx, cy, rr in ((0.40, 0.66, 0.05), (0.58, 0.70, 0.04), (0.47, 0.55, 0.035), (0.63, 0.58, 0.03)):   # a few clean light puffs on the cap
+            put(cv, np.clip((rr - np.hypot(S - cx, T - cy)) / PX + 0.5, 0, 1), MOSS_LIT * 1.08)
+        cv[1][:] = 1
+    cells['moss'] = cv
     # --- bark / roots (opaque) ---
     cv = canvas(); f = fbm(9, scales=(4, 8, 16), amps=(1, 0.5, 0.3))
     st = noise(64, 21); st = np.repeat(st[N // 2:N // 2 + 1, :], N, axis=0)   # vertical streaks
@@ -241,6 +281,10 @@ def paint():
     col = col * (1 - 0.35 * groove)[..., None]
     mossy = 0.85 * sstep(0.78, 0.86, fbm(13, scales=(8, 16), amps=(1, 0.5)))[..., None]
     col = col * (1 - mossy) + (C(0.25, 0.60, 0.08) + 0.15 * f[..., None]) * mossy
+    if TOON:
+        x = (S * 6 + 0.06 * np.sin(T * 2 * np.pi * 2)) % 1.0
+        col = np.where((np.abs(x - 0.5) > 0.40)[..., None], C(0.42, 0.27, 0.13), C(0.74, 0.54, 0.31)) * np.ones((N, N, 1), np.float32)
+        col = np.where(((S * 6) % 1.0 < 0.5)[..., None] & (np.abs(x - 0.5) <= 0.40)[..., None], C(0.62, 0.43, 0.23), col)
     cv = (col.astype(np.float32), np.ones((N, N), np.float32)); cells['bark'] = cv
     # --- butterfly: left wing in the left half, mirrored on the right, the body down the middle ---
     cv = canvas()
@@ -252,7 +296,9 @@ def paint():
     cov = np.clip((1 - e) / 0.012 + 0.5, 0, 1) * half
     inner = C(0.30, 0.86, 1.0); outer = C(0.03, 0.30, 0.95)                    # morpho blue, brightest near the body
     col = inner + (outer - inner) * np.clip(e, 0, 1)[..., None] ** 1.3
-    col = col * (1 - 0.94 * sstep(0.70, 0.78, e))[..., None]                   # wide dark border
+    col = col * (1 - 0.94 * sstep(0.70, 0.78, e))[..., None]
+    if TOON:
+        col = np.where((e < 0.45)[..., None], C(0.32, 0.82, 1.0), C(0.04, 0.42, 0.98)); col = np.where((e > 0.74)[..., None], C(0.06, 0.05, 0.10), col)                   # wide dark border
     put(cv, cov, col)
     def on_ring(cx, cy, rx, ry, rot, phi, k=0.86):                             # a point on the wing's border band
         c, s_ = math.cos(rot), math.sin(rot); u, v = k * math.cos(phi), k * math.sin(phi)
@@ -279,11 +325,12 @@ def paint():
     # --- maidenhair frond: a thin dark stem with round fan-shaped leaflets ---
     cv = canvas()
     stem_x = lambda t: 0.5 + 0.10 * np.sin(np.pi * np.clip(t, 0, 1) * 0.9)
-    for i in range(11):
-        t = 0.22 + 0.072 * i; x0 = float(stem_x(t)); sd = -1 if i % 2 else 1; l = 0.17 * (1 - 0.45 * i / 10)
+    nl = 7 if TOON else 11
+    for i in range(nl):
+        t = 0.22 + (0.105 if TOON else 0.072) * i; x0 = float(stem_x(t)); sd = -1 if i % 2 else 1; l = (0.25 if TOON else 0.17) * (1 - 0.45 * i / (nl - 1))
         th = math.radians(62 - 3 * i)
         leaf(cv, (x0, t), (x0 + sd * l * math.sin(th), t + l * math.cos(th)), lambda a: 0.55 * np.sin(np.pi * np.clip(a, 0, 1) ** 0.45) ** 0.5,
-             C(0.40, 0.74, 0.10), C(0.74, 0.97, 0.28), veins=4, vein_col=C(0.82, 1.0, 0.40), light=0.2, edge=0.3)
+             *((tones(C(0.40, 0.74, 0.10), C(0.74, 0.97, 0.28))[i % 2],) * 2 if TOON else (C(0.40, 0.74, 0.10), C(0.74, 0.97, 0.28))), veins=4, vein_col=C(0.82, 1.0, 0.40), light=0.2, edge=0.3)
     put(cv, np.clip(((2.6 - 1.5 * T) * PX - np.abs(S - stem_x(T))) / PX + 0.5, 0, 1) * (T > 0.01) * (T < 0.97), C(0.12, 0.10, 0.06))
     cells['maiden'] = cv
     # --- moss fringe: strands hanging from a solid top band, bristly, tips brighter ---
@@ -296,6 +343,16 @@ def paint():
             for sd in (-1, 1):
                 l = 0.05 * (1 - 0.5 * u)
                 leaf(cv, (xb, tb_), (xb + sd * l * 0.75, tb_ - l * 0.66), W_lance(0.12, 0.5), C(0.44, 0.74, 0.10), C(0.80, 0.98, 0.30), light=0.1, edge=0.2)
+    if TOON:                                                                   # a moss skirt: solid band, a hem of round-ended tongues, lit left halves
+        cv = canvas(); R2 = np.random.default_rng(8); k_ = 3; wdt = 1.0 / k_
+        band = np.clip((T - 0.80) / PX + 0.5, 0, 1); put(cv, band, MOSS_DRIP)
+        for i in range(-1, k_ + 1):
+            cx = (i + 0.5) * wdt; ln = R2.uniform(0.45, 0.80); rx = wdt * 0.56
+            body = np.clip((rx - np.abs(S - cx)) / PX + 0.5, 0, 1) * np.clip((T - (1 - ln + rx)) / PX + 0.5, 0, 1)
+            cap = np.clip((rx - np.hypot((S - cx), (T - (1 - ln + rx)))) / PX + 0.5, 0, 1)
+            cov = np.maximum(body, cap) * (T < 0.995)
+            col = np.where((S < cx)[..., None], MOSS_LIT, MOSS_DRIP)
+            put(cv, cov, col)
     cells['fringe'] = cv
     # --- monstera: the big heart leaf with split slits and holes ---
     cv = canvas(); big_heart(cv, C(0.05, 0.36, 0.06), C(0.28, 0.72, 0.12), C(0.60, 0.88, 0.36), C(0.44, 0.82, 0.28), split=True)
@@ -307,6 +364,8 @@ def paint():
         for (b, t, W) in spec:
             leaf(cv, b, t, W_heart(W), dark0, dark1, rib=(C(0.30, 0.60, 0.20), 4.0), veins=6, vein_col=C(0.28, 0.62, 0.18), light=0.25, edge=0.4)
         rgb, a = cv; k = int(0.022 * N)
+        if TOON:
+            return soft_edges(rgb, a, spec[0][0][1] > 0.5)
         pa = blur(a, k); prgb = blur(rgb * a[..., None], k) / np.maximum(pa, 1e-4)[..., None]
         return soft_edges(prgb, pa, spec[0][0][1] > 0.5)
     def soft_edges(prgb, pa, top):
@@ -314,14 +373,16 @@ def paint():
         edges = e(S) * e(1 - S) * e(T) * e(1 - T)
         keep = 1 - sstep(0.16, 0.38, np.hypot(S, (1 - T) if top else T))    # only the anchor corner may stay solid
         fade = np.maximum(edges, keep) * e(1 - S) * (e(T) if top else e(1 - T))
-        return (prgb.astype(np.float32), np.clip(pa * 1.15 * fade, 0, 1).astype(np.float32))
+        if TOON:
+            fade = (fade > 0.5).astype(np.float32)
+        return (prgb.astype(np.float32), np.clip(pa * (1.0 if TOON else 1.15) * fade, 0, 1).astype(np.float32))
     cards = {1: card([((0.02, 0.02), (0.48, 0.86), 0.30), ((0.02, 0.02), (0.84, 0.58), 0.30), ((0.02, 0.02), (0.84, 0.16), 0.24)], 1),
              2: card([((0.05, 0.98), (0.40, 0.14), 0.28), ((0.05, 0.98), (0.84, 0.34), 0.30), ((0.30, 0.98), (0.86, 0.72), 0.22)], 2)}
     cv = canvas()
     for k in range(6):
         th = math.radians(8 + 15 * k); l = 0.86 - 0.1 * abs(k - 2.5) / 2.5
         leaf(cv, (0.02, 0.02), (0.02 + l * math.cos(th), 0.02 + l * math.sin(th)), W_lance(0.09, 0.6), dark0, dark1, rib=(C(0.30, 0.60, 0.20), 3.0), light=0.25, edge=0.4)
-    rgb, a = cv; k = int(0.02 * N); pa = blur(a, k); prgb = blur(rgb * a[..., None], k) / np.maximum(pa, 1e-4)[..., None]
+    rgb, a = cv; k = int(0.02 * N); pa = a if TOON else blur(a, k); prgb = rgb if TOON else blur(rgb * a[..., None], k) / np.maximum(pa, 1e-4)[..., None]
     cards[3] = soft_edges(prgb, pa, False)
     cards[4] = card([((0.03, 0.03), (0.86, 0.86), 0.36)], 4)
     crgb, ca = canvas(); H2 = N // 2                                          # each card at half size in its quadrant
@@ -394,6 +455,8 @@ class MB:
         ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
         for i, c in enumerate(self.col):
             cc = c if isinstance(c, tuple) else (c, c, c)
+            if TOON:
+                cc = (1.0, 1.0, 1.0)
             ca.data[i].color = (cc[0], cc[1], cc[2], 1.0)
         me.color_attributes.active_color = ca; me.color_attributes.render_color_index = 0
         for p in me.polygons:
@@ -710,7 +773,8 @@ def mat(name, img, mode):
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 img = build_atlas()
-M_OP, M_LEAF, M_SOFT = mat('M_Plant', img, 'OPAQUE'), mat('M_Plant_Leaf', img, 'MASK'), mat('M_Plant_Soft', img, 'BLEND')
+M_OP, M_LEAF = mat('M_Plant', img, 'OPAQUE'), mat('M_Plant_Leaf', img, 'MASK')
+M_SOFT = M_LEAF if TOON else mat('M_Plant_Soft', img, 'BLEND')        # toon cards have crisp alpha: alpha-test, so they write depth and get outlines
 MOSS = [M_OP, M_LEAF]
 
 PIECES = [

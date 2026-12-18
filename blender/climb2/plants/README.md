@@ -14,6 +14,20 @@ The vegetation the climb game scatters on the jungle wall, beside the hold ladde
   (cards, butterfly) have none after gltfpack.
 - `plants.json` lists every piece: tris, material and bounds in glTF axes.
 
+## Cartoon-with-outline look (current)
+Michal's art change (CLIMB-JUNGLE-PLAN.md, bottom section; refs `night/ref/climb-jungle/toon1-gameplay.png` and `toon2-zones-summit.png`).
+`TOON = True` at the top of build_plants.py paints the atlas this way. Set it to False to get the painterly kit back:
+- Leaves: a flat lit half and a flat shadow half split along the midrib, plus one darker vein line. Greens are pulled to the ref lime (#a6d93a lit, #3f8f2a shadow). There are no side veins, gloss or gradients.
+- Ferns and palm have fewer, bigger leaflets, each one flat tone (lit on one side of the midrib, shadow on the other), so the outline pass doesn't turn them into stipple. Maidenhair has 7 big leaflets.
+- Moss: a #9ccc3c cap with a scalloped edge on a #4f8a2a rim, with a few clean light puffs. The fringe is now a skirt of round-ended lime drips (lit and shadow halves).
+- Flowers are flat 2-tone petals with no ribs. The hibiscus has a red centre and a yellow stamen; the blue flower has a white and yellow eye.
+- Bark is flat tan with clean darker stripes and grooves. The butterfly has two flat blues and a hard dark border.
+- Foreground cards: crisp toon leaves with hard alpha. They now use **M_Plant_Leaf (alpha-test)**, not M_Plant_Soft (BLEND), so they write depth and the screen edge pass outlines them. M_Plant_Soft is gone from the GLB.
+- Vertex colours are white (no baked AO gradients). gltfpack drops COLOR_0 on these meshes; the shading comes from the atlas and the game's cel shader.
+- All alpha edges are crisp (alpha-test), so the outline pass catches every leaf silhouette.
+
+Review renders: `--toon` on render_plants.py and scene_plants.py applies toon_look.py. That gives a 2-step cel shade and an unlit texture under the Standard view, plus a compositor outline in #1d1a24 (Sobel on log depth and normals, dilated by 1 px), standing in for C3's screen edge pass. compare_refs.py writes previews/compare-toon-refs.jpg: the 9:16 ref, our 9:16 scene and our sheet on top, with the zones ref below.
+
 ## Pieces (triangles)
 Target: `Main Session/night/ref/climb-jungle/ref10-plants-sheet.png` (plus ref7 canopy, ref8 wall foot).
 

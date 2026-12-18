@@ -289,7 +289,7 @@
   },
   "SM_Plant_Card_1": {
    "tris": 2,
-   "material": "M_Plant_Soft",
+   "material": "M_Plant_Leaf",
    "about": "foreground leaves from the bottom-left corner (1 x 1 m, origin bottom-left)",
    "gltf_min": [
     0.0,
@@ -304,7 +304,7 @@
   },
   "SM_Plant_Card_2": {
    "tris": 2,
-   "material": "M_Plant_Soft",
+   "material": "M_Plant_Leaf",
    "about": "foreground leaves hanging from the top-left corner (origin top-left)",
    "gltf_min": [
     0.0,
@@ -319,7 +319,7 @@
   },
   "SM_Plant_Card_3": {
    "tris": 2,
-   "material": "M_Plant_Soft",
+   "material": "M_Plant_Leaf",
    "about": "foreground fan of long leaves from the bottom-left",
    "gltf_min": [
     0.0,
@@ -334,7 +334,7 @@
   },
   "SM_Plant_Card_4": {
    "tris": 2,
-   "material": "M_Plant_Soft",
+   "material": "M_Plant_Leaf",
    "about": "one big foreground leaf, bottom-left to top-right",
    "gltf_min": [
     0.0,

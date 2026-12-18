@@ -45,4 +45,6 @@ sc.render.engine = 'BLENDER_EEVEE'; sc.eevee.taa_render_samples = 16; sc.render.
 sz = int(arg('--size', '1600')); sc.render.resolution_x, sc.render.resolution_y = sz, int(sz * 0.62)
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'
 sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 90; sc.render.filepath = arg('--out')
+if '--toon' in argv:                                                          # cartoon-with-outline review look (toon_look.py)
+    import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import toon_look; toon_look.apply(sc)
 bpy.ops.render.render(write_still=True); print('RENDERED', arg('--out'))

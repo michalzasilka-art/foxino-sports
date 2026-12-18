@@ -102,4 +102,10 @@ sc.render.engine = 'BLENDER_EEVEE'; sc.eevee.taa_render_samples = 16; sc.render.
 sc.render.resolution_x, sc.render.resolution_y = 576, 1024
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'
 sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 90; sc.render.filepath = arg('--out')
+if '--toon' in argv:                                                          # cartoon-with-outline review look (toon_look.py)
+    rb_ = rock.node_tree.nodes['Principled BSDF'].inputs['Base Color']                # flat cartoon rock for the review
+    for l_ in list(rb_.links):
+        rock.node_tree.links.remove(l_)
+    rb_.default_value = (0.25, 0.16, 0.11, 1)
+    import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import toon_look; toon_look.apply(sc)
 bpy.ops.render.render(write_still=True); print('RENDERED', arg('--out'))
