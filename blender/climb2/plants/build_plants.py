@@ -168,7 +168,7 @@ def paint():
     cv = canvas()
     for k in range(6):
         th = math.radians(15 + 60 * k); tip = (0.5 + 0.47 * math.cos(th), 0.5 + 0.47 * math.sin(th))
-        leaf(cv, (0.5, 0.5), tip, W_petal(0.3), C(1.0, 0.80, 0.18), C(1.0, 0.36, 0.02), rib=(C(0.95, 0.28, 0.02), 2.0), veins=0,
+        leaf(cv, (0.5, 0.5), tip, W_petal(0.3), C(1.0, 0.62, 0.04), C(0.98, 0.30, 0.0), rib=(C(0.90, 0.22, 0.0), 2.0), veins=0,
              light=0.12, edge=0.25)
     for k in range(6):
         th = math.radians(45 + 60 * k + rng.uniform(-10, 10)); tip = (0.5 + 0.2 * math.cos(th), 0.5 + 0.2 * math.sin(th))
@@ -179,21 +179,21 @@ def paint():
     cv = canvas()
     for k in range(5):
         th = math.radians(90 + 72 * k); tip = (0.5 + 0.46 * math.cos(th), 0.5 + 0.46 * math.sin(th))
-        leaf(cv, (0.5, 0.5), tip, lambda a: 0.46 * np.sin(np.pi * a ** 0.65) ** 0.5, C(0.80, 0.88, 1.0), C(0.12, 0.32, 1.0),
+        leaf(cv, (0.5, 0.5), tip, lambda a: 0.46 * np.sin(np.pi * a ** 0.65) ** 0.5, C(0.85, 0.93, 1.0), C(0.20, 0.45, 1.0),
              rib=(C(0.10, 0.22, 0.75), 1.5), light=0.12, edge=0.3)
     r = np.hypot(S - 0.5, T - 0.5); put(cv, np.clip((0.08 - r) / PX + 0.5, 0, 1), C(1.0, 1.0, 1.0))
     put(cv, np.clip((0.035 - r) / PX + 0.5, 0, 1), C(1.0, 0.82, 0.15))
     cells['flower_b'] = cv
     # --- moss: bright cushions of tufts (opaque) ---
     cv = canvas(); f = fbm(3)
-    base = C(0.16, 0.48, 0.06) + (C(0.45, 0.80, 0.12) - C(0.16, 0.48, 0.06)) * f[..., None]; cv[0][:] = base; cv[1][:] = 1
+    base = C(0.20, 0.52, 0.07) + (C(0.55, 0.86, 0.16) - C(0.20, 0.52, 0.07)) * f[..., None]; cv[0][:] = base; cv[1][:] = 1
     R = np.random.default_rng(5)
     for _ in range(1400):
         cx, cy, rr = R.random(), R.random(), R.uniform(0.008, 0.028)
         w_ = window(cx - rr, cx + rr, cy - rr, cy + rr); d = np.hypot(S[w_] - cx, T[w_] - cy)
         if d.size:
             m = np.clip((rr - d) / PX + 0.5, 0, 1); g = np.clip(1 - d / rr, 0, 1)[..., None]
-            hi = C(0.62, 0.95, 0.22) * R.uniform(0.85, 1.05); lo = C(0.12, 0.42, 0.05)
+            hi = C(0.72, 0.98, 0.26) * R.uniform(0.88, 1.04); lo = C(0.16, 0.48, 0.06)
             put(cv, m, lo + (hi - lo) * (0.25 + 0.75 * g ** 0.7), w_)
     cv[1][:] = 1; cells['moss'] = cv
     # --- bark / roots (opaque) ---
@@ -242,7 +242,10 @@ def paint():
         pa = blur(a, k); prgb = blur(rgb * a[..., None], k) / np.maximum(pa, 1e-4)[..., None]
         return soft_edges(prgb, pa, spec[0][0][1] > 0.5)
     def soft_edges(prgb, pa, top):
-        fade = sstep(0.0, 0.10, 1 - S) * (sstep(0.0, 0.10, T) if top else sstep(0.0, 0.10, 1 - T))
+        e = lambda x: sstep(0.025, 0.13, x)
+        edges = e(S) * e(1 - S) * e(T) * e(1 - T)
+        keep = 1 - sstep(0.16, 0.38, np.hypot(S, (1 - T) if top else T))    # only the anchor corner may stay solid
+        fade = np.maximum(edges, keep) * e(1 - S) * (e(T) if top else e(1 - T))
         return (prgb.astype(np.float32), np.clip(pa * 1.15 * fade, 0, 1).astype(np.float32))
     cells['card1'] = card([((0.02, 0.02), (0.48, 0.86), 0.30), ((0.02, 0.02), (0.84, 0.58), 0.30), ((0.02, 0.02), (0.84, 0.16), 0.24)], 1)
     cells['card2'] = card([((0.05, 0.98), (0.40, 0.14), 0.28), ((0.05, 0.98), (0.84, 0.34), 0.30), ((0.30, 0.98), (0.86, 0.72), 0.22)], 2)
@@ -463,9 +466,9 @@ def p_flowers(name, cell, n, size, seed):
     mb = MB(); r = random.Random(seed)
     for i in range(6):                                                        # a bed of leaves
         phi = fan(i, 6, 0, 360, r); d0 = (OUTV * 0.9 + RIGHT * math.cos(phi) + UP * math.sin(phi)).normalized()
-        blade(mb, 'heart', OUTV * 0.02, d0, (OUTV + UP * 0.5).normalized(), 0.30 * r.uniform(0.8, 1.15), 0.22, nseg=3, droop=0.6, crease=0.12)
+        blade(mb, 'heart', OUTV * 0.02, d0, (OUTV + UP * 0.5).normalized(), 0.40 * r.uniform(0.85, 1.15), 0.30, nseg=3, droop=0.6, crease=0.12)
     for i in range(n):                                                        # flowers on short stems
-        phi = fan(i, n, 0, 360, r); rr = r.uniform(0.08, 0.22)
+        phi = fan(i, n, 0, 360, r); rr = r.uniform(0.17, 0.33) if i else 0.06   # never 0: a stem straight out of the wall has no side
         head = OUTV * r.uniform(0.18, 0.30) + (RIGHT * math.cos(phi) + UP * math.sin(phi)) * rr
         blade(mb, 'blade', OUTV * 0.03, (head - OUTV * 0.03).normalized(), OUTV, (head - OUTV * 0.03).length, 0.05, nseg=1, s=(0.42, 0.58), t=(0.02, 0.6))
         sz = size * r.uniform(0.85, 1.15); nrm = (OUTV * 1.0 + UP * 0.35 + (head - OUTV * head.dot(OUTV)) * 1.5).normalized()
@@ -478,21 +481,43 @@ def p_flowers(name, cell, n, size, seed):
 
 
 def p_moss(name, w, h, depth, segs, rings, seed):
-    """a soft cushion stuck on the wall: an ellipse of rings, lumpy outline, the rim tucked 1 cm into the rock"""
-    mb = MB(); r = random.Random(seed); ph = [r.uniform(0, 6.28) for _ in range(3)]
+    """a thick, puffy moss cushion on the wall: a domed body with steep soft sides and a lumpy top, a scalloped fringe that
+    hangs over the lower edge, and an under-ring tucked 1.5 cm into the rock. COLOR_0 runs from a light top to a dark base."""
+    mb = MB(); r = random.Random(seed); ph = [r.uniform(0, 6.28) for _ in range(6)]
+    lumps = [(r.uniform(-0.6, 0.6), r.uniform(-0.5, 0.6), r.uniform(0.25, 0.45), r.uniform(0.10, 0.22)) for _ in range(5)]
     def outline(th):
-        return 1 + 0.10 * math.sin(3 * th + ph[0]) + 0.06 * math.sin(5 * th + ph[1]) + 0.04 * math.sin(7 * th + ph[2])
-    ctr = mb.vert(OUTV * depth + UP * h * 0.06, cuv('moss', 0.5, 0.5), 1.0)
+        o = 1 + 0.07 * math.sin(3 * th + ph[0]) + 0.05 * math.sin(5 * th + ph[1])
+        lo = max(0.0, -math.sin(th))                                       # lower half: scalloped lobes that hang down
+        return o + 0.10 * lo * (0.5 + 0.5 * math.cos(segs * 0.5 * th + ph[2]))
+    def height(u, v, rr):                                                  # u, v in -1..1 over the ellipse
+        dome = (max(0.0, 1 - rr ** 2.2)) ** 0.42                         # steep, puffy sides
+        bump = sum(a_ * math.exp(-((u - cx) ** 2 + (v - cy) ** 2) / (rad * rad)) for cx, cy, rad, a_ in lumps)
+        bump += 0.05 * math.sin(5 * u + ph[3]) * math.sin(4 * v + ph[4])
+        return depth * dome * (1 + bump)
+    LIGHT, DARK = (1.0, 1.0, 0.82), (0.36, 0.48, 0.30)
+    def col(rr, v, y):
+        t = max(0.0, min(1.0, 0.55 * (1 - rr ** 1.6) + 0.30 * (0.5 + 0.5 * v) + 0.15 * (-y / max(depth, 1e-3))))
+        return tuple(DARK[i] + (LIGHT[i] - DARK[i]) * t for i in range(3))
+    cy0 = 0.08                                                             # dome peak sits a little above centre
+    y = height(0, cy0, 0); ctr = mb.vert((0, -y, h / 2 * cy0), cuv('moss', 0.5, 0.5), col(0, cy0, -y))
     rows = []
     for k in range(1, rings + 1):
         rr = k / rings; row = []
         for j in range(segs):
             th = 2 * math.pi * j / segs + (0.5 / segs if k % 2 else 0); o = outline(th) * rr
-            x, z = math.cos(th) * w / 2 * o, math.sin(th) * h / 2 * o
-            y = -depth * (1 - rr ** 2) ** 0.55 * (1 + 0.12 * math.sin(th * 4 + ph[0]) * rr) + (0.012 if k == rings else 0)
-            z += -h * 0.05 * rr ** 2                                         # a little sag at the bottom edge
-            row.append(mb.vert((x, y, z), cuv('moss', 0.5 + 0.40 * math.cos(th) * o, 0.5 + 0.40 * math.sin(th) * o), 0.55 + 0.45 * (1 - rr ** 3)))
+            u, v = math.cos(th) * o, math.sin(th) * o
+            yy = height(u, v, rr); x, z = u * w / 2, v * h / 2 + cy0 * h / 2 * (1 - rr)
+            if v < 0:
+                z -= h * 0.10 * rr ** 3 * (-v)                               # the lower fringe sags
+            row.append(mb.vert((x, -yy, z), cuv('moss', 0.5 + 0.42 * u, 0.5 + 0.42 * v), col(rr, v, -yy)))
         rows.append(row)
+    under = []                                                             # the fringe curls back under into the rock
+    for j in range(segs):
+        th = 2 * math.pi * j / segs + (0.5 / segs if rings % 2 else 0); o = outline(th) * 0.97
+        u, v = math.cos(th) * o, math.sin(th) * o
+        z = v * h / 2 - (h * 0.10 * (-v) if v < 0 else 0) + (0.02 if v < 0 else -0.01)
+        under.append(mb.vert((u * w / 2 * 0.98, 0.015, z), cuv('moss', 0.5 + 0.44 * u, 0.5 + 0.44 * v), DARK))
+    rows.append(under)
     for j in range(segs):
         mb.face(ctr, rows[0][j], rows[0][(j + 1) % segs])
     for r0, r1 in zip(rows, rows[1:]):
@@ -542,16 +567,16 @@ PIECES = [
     ('SM_Plant_Fern_1', lambda: p_fern('', 'fern', 8, 0.70, -30, 210, 1.3, 1), M_LEAF, 'wall fern, fronds all round, upper half fuller'),
     ('SM_Plant_Fern_2', lambda: p_fern('', 'fern_b', 6, 1.00, 20, 160, 1.0, 2, out=0.5), M_LEAF, 'tall upright fern fan'),
     ('SM_Plant_Fern_3', lambda: p_fern('', 'fern', 7, 0.80, 195, 345, 1.8, 6, out=0.8), M_LEAF, 'hanging fern under a ledge or bulge'),
-    ('SM_Plant_Moss_1', lambda: p_moss('', 0.35, 0.26, 0.09, 10, 3, 1), M_OP, 'moss cushion S, 0.35 m'),
-    ('SM_Plant_Moss_2', lambda: p_moss('', 0.65, 0.42, 0.14, 12, 3, 2), M_OP, 'moss cushion M, 0.65 m'),
-    ('SM_Plant_Moss_3', lambda: p_moss('', 1.05, 0.62, 0.20, 14, 4, 3), M_OP, 'moss cushion L, 1.05 m'),
-    ('SM_Plant_Moss_4', lambda: p_moss('', 1.60, 0.85, 0.26, 16, 5, 4), M_OP, 'moss cushion XL, 1.6 m'),
+    ('SM_Plant_Moss_1', lambda: p_moss('', 0.38, 0.30, 0.15, 10, 3, 1), M_OP, 'moss cushion S, 0.35 m'),
+    ('SM_Plant_Moss_2', lambda: p_moss('', 0.68, 0.48, 0.24, 13, 3, 2), M_OP, 'moss cushion M, 0.65 m'),
+    ('SM_Plant_Moss_3', lambda: p_moss('', 1.08, 0.70, 0.33, 16, 4, 3), M_OP, 'moss cushion L, 1.05 m'),
+    ('SM_Plant_Moss_4', lambda: p_moss('', 1.60, 0.95, 0.42, 18, 5, 4), M_OP, 'moss cushion XL, 1.6 m'),
     ('SM_Plant_Vine_1', lambda: p_vine('', 1.0, 1), M_LEAF, 'hanging vine 1 m'),
     ('SM_Plant_Vine_2', lambda: p_vine('', 2.0, 2), M_LEAF, 'hanging vine 2 m'),
     ('SM_Plant_Vine_3', lambda: p_vine('', 3.5, 3), M_LEAF, 'hanging vine 3.5 m'),
     ('SM_Plant_Liana_1', lambda: p_liana('', 1), M_LEAF, 'woody liana swag, 3 m to the right (+X), sags 0.85 m, short vines off it'),
-    ('SM_Plant_FlowerOrange_1', lambda: p_flowers('', 'flower_o', 5, 0.20, 1), M_LEAF, 'orange flower cluster on a leaf bed'),
-    ('SM_Plant_FlowerBlue_1', lambda: p_flowers('', 'flower_b', 8, 0.11, 2), M_LEAF, 'small blue flower cluster on a leaf bed'),
+    ('SM_Plant_FlowerOrange_1', lambda: p_flowers('', 'flower_o', 6, 0.27, 1), M_LEAF, 'orange flower cluster, 6 blooms on a leaf bed'),
+    ('SM_Plant_FlowerBlue_1', lambda: p_flowers('', 'flower_b', 7, 0.21, 2), M_LEAF, 'blue flower cluster, 7 blooms on a leaf bed'),
     ('SM_Plant_Leaf_1', lambda: p_leaf('', 1), M_LEAF, 'big jungle leaves, 4, up to 0.95 m'),
     ('SM_Plant_Palm_1', lambda: p_palm('', 1), M_LEAF, 'small palm growing out of a ledge or crack, about 1.4 m'),
     ('SM_Plant_Roots_1', lambda: p_roots('', 1), M_OP, 'tree roots down the rock, 1.7 m, three branches'),
