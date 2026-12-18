@@ -1,15 +1,16 @@
 """Jungle Climb holds (B1, 18 Dec 2026): sports/snow/models/climb/climb2-holds.glb. Run headless:
   blender -b --factory-startup -P hd_build.py -- --out <climb2-holds.glb> [--blend <climb2-holds.blend>] [--grey]
 
-Look (ref2 in Main Session/night/ref/climb-jungle, our own design): a glossy white ceramic pad sitting in a thick bright
-blue rubber rim, two small steel bolts. Colours are vertex colours (COLOR_0, linear) on ONE material, M_Climb2_Hold.
+Look (cartoon with outline since 18 Dec; shapes after ref2, our own design): a flat white pad sitting in a thick royal
+blue rim (#1f4fd8), two simple dark dots for the bolts. Holds are fully smooth and closed (the game draws an inverted-hull
+outline); break pieces keep crisp cut edges. Colours are vertex colours (COLOR_0, linear) on ONE material, M_Climb2_Hold.
 
 Axes = B3's climb-holds.glb (glTF): x across the wall, y up the wall, z out of the wall; the wall face is z 0 and every
 hold reaches 0.12 m behind it (relief tolerance). All meshes and Grip_* empties sit at the scene root, origin 0, like B3's.
 In Blender that is (u across, v up, w out) -> (x = u, y = -w, z = v).
 
 Nodes: SM_Hold_Jug, _Edge, _Sloper, _Pinch, _Bar, _Crimp (about 200-250 tris), SM_Hold_Answer (big round-ish oval jug, flat pad
-for the word, <= 400 tris, Word_Answer empty at the pad centre), SM_HoldBreak_0..6 (the answer hold cut into seven pieces
+for the word, <= 600 tris, Word_Answer empty at the pad centre), SM_HoldBreak_0..6 (the answer hold cut into seven pieces
 that fit back together in the answer hold's own frame; cut faces show the ceramic's inside, the back is cut off just
 behind the wall face so they tumble as chunks), Grip_<name> empties for the fingers (top front of each hold).
 --grey: the same shapes in one grey (the greybox commit).
@@ -26,8 +27,15 @@ OUT, BLEND, GREY = arg("--out"), arg("--blend"), "--grey" in argv
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
 
-# linear vertex colours (no pure black or white)
-COL = {"pad": (0.86, 0.84, 0.79), "rim": (0.018, 0.055, 0.66), "bolt": (0.40, 0.42, 0.45), "core": (0.66, 0.64, 0.60)}
+def lin(h):
+    """#rrggbb (sRGB) -> linear"""
+    c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
+
+
+# cartoon look (cel + outline, 18 Dec): flat colours, linear vertex colours, no pure black or white.
+# Shadow tones for the game's cel step: rim #13308a, pad about #b9bccb.
+COL = {"pad": lin("#f3f2ee"), "rim": lin("#1f4fd8"), "bolt": lin("#232a3c"), "core": lin("#d6d0c2")}
 if GREY:
     COL = {k: (0.5, 0.5, 0.5) for k in COL}
 ZONE = {"rim": 0, "pad": 1, "bolt": 2, "core": 3}
@@ -130,7 +138,11 @@ def min_halfwidth(pts):
 
 
 # ------------------------------------------------------------------ one hold
-def hold_bm(outline, H, t=None, pad_rings=None, back=-0.12, tilt=None):
+RIM4 = [(0.0, 0.0), (0.10, 0.62), (0.50, 1.0), (1.05, 0.76)]                       # a fat round roll
+RIM6 = [(0.0, 0.0), (0.05, 0.42), (0.20, 0.84), (0.50, 1.0), (0.82, 0.92), (1.05, 0.76)]   # rounder (answer hold)
+
+
+def hold_bm(outline, H, t=None, pad_rings=None, back=-0.12, tilt=None, rim=RIM4):
     """outline: 2D CCW points (outer rim at the wall face). H = (rim top w, pad top w).
     Returns bmesh (Blender coords) with face material_index = zone, plus the pad's 3D centre."""
     n = len(outline)
@@ -138,7 +150,7 @@ def hold_bm(outline, H, t=None, pad_rings=None, back=-0.12, tilt=None):
     t = t or min(0.044, 0.50 * min_halfwidth(outline))
     rim_w, pad_w = H
     # rim profile: (inward offset, w)
-    prof = [(0.0, 0.0), (0.10 * t, rim_w * 0.62), (0.50 * t, rim_w), (1.05 * t, rim_w * 0.76)]   # a fat round roll
+    prof = [(a * t, b * rim_w) for a, b in rim]
     bm = bmesh.new()
     rings = []
     def tw(u, v, w):
@@ -150,7 +162,7 @@ def hold_bm(outline, H, t=None, pad_rings=None, back=-0.12, tilt=None):
     pr = pad_rings or [(0.93, rim_w * 0.90), (0.55, pad_w - 0.004)]
     for s, w in pr:
         rings.append([bm.verts.new(B(g.x * s, g.y * s, tw(g.x * s, g.y * s, w))) for g in groove])
-    zone_of_band = ["rim", "rim", "rim"] + ["pad"] * len(pr)
+    zone_of_band = ["rim"] * (len(prof) - 1) + ["pad"] * len(pr)
     for b, (A, C) in enumerate(zip(rings, rings[1:])):
         for i in range(n):
             j = (i + 1) % n
@@ -168,11 +180,11 @@ def hold_bm(outline, H, t=None, pad_rings=None, back=-0.12, tilt=None):
     return bm, t
 
 
-NB = 5
+NB = 6
 
 
 def add_bolts(bm, spots, stud=False):
-    """small 5-sided steel bolts sunk into the pad at 2D spots (found by casting down onto the pad)"""
+    """bolt heads as simple dark dots: low 6-sided domes sunk into the pad at 2D spots (found by casting down onto the pad)"""
     bm.normal_update()
     tree = BVHTree.FromBMesh(bm)
     for (u, v) in spots:
@@ -181,7 +193,7 @@ def add_bolts(bm, spots, stud=False):
         if loc is None:
             continue
         M_ = Matrix.Translation(loc) @ Vector((0, 0, 1)).rotation_difference(nrm).to_matrix().to_4x4()
-        r, h0, h1, h2 = 0.0115, -0.006, 0.0035, 0.0068
+        r, h0, h1, h2 = 0.012, -0.004, 0.0022, 0.0036
         if stud:                                           # break pieces: a 6-tri stud (square pyramid) reads the same
             q = [bm.verts.new(M_ @ Vector((r * math.cos(a), r * math.sin(a), h0))) for a in (math.pi / 4 + math.pi / 2 * k for k in range(4))]
             ap = bm.verts.new(M_ @ Vector((0, 0, h2)))
@@ -192,11 +204,12 @@ def add_bolts(bm, spots, stud=False):
         lo = [bm.verts.new(M_ @ Vector((r * math.cos(a), r * math.sin(a), h0))) for a in (2 * math.pi * k / NB for k in range(NB))]
         hi = [bm.verts.new(M_ @ Vector((r * math.cos(a), r * math.sin(a), h1))) for a in (2 * math.pi * k / NB for k in range(NB))]
         tp = bm.verts.new(M_ @ Vector((0, 0, h2)))
-        bt = bm.verts.new(M_ @ Vector((0, 0, h0)))
+        fs = [bm.faces.new(lo[::-1])]                       # flat bottom (an n-gon, triangulated later)
         for k in range(NB):
             j = (k + 1) % NB
-            for f in (bm.faces.new((lo[k], lo[j], hi[j], hi[k])), bm.faces.new((hi[k], hi[j], tp)), bm.faces.new((lo[j], lo[k], bt))):
-                f.material_index = ZONE["bolt"]
+            fs += [bm.faces.new((lo[k], lo[j], hi[j], hi[k])), bm.faces.new((hi[k], hi[j], tp))]
+        for f in fs:
+            f.material_index = ZONE["bolt"]
 
 
 # ------------------------------------------------------------------ objects, colours, material
@@ -205,14 +218,14 @@ _nt = MAT.node_tree
 _bs = next(n for n in _nt.nodes if n.type == "BSDF_PRINCIPLED")
 _ca = _nt.nodes.new("ShaderNodeVertexColor"); _ca.layer_name = "Col"
 _nt.links.new(_ca.outputs["Color"], _bs.inputs["Base Color"])
-_bs.inputs["Roughness"].default_value = 0.32
+_bs.inputs["Roughness"].default_value = 0.6
 _bs.inputs["Metallic"].default_value = 0.0
-MAT.diffuse_color = (0.86, 0.84, 0.79, 1)
+MAT.diffuse_color = (*COL["pad"], 1)
 
 ROOTC = bpy.data.collections.new("Climb2Holds"); bpy.context.scene.collection.children.link(ROOTC)
 
 
-def to_object(name, bm, cname):
+def to_object(name, bm, cname, hard=None):
     c = bpy.data.collections.get(cname) or bpy.data.collections.new(cname)
     if c.name not in ROOTC.children:
         ROOTC.children.link(c)
@@ -220,10 +233,11 @@ def to_object(name, bm, cname):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     for f in bm.faces:
         f.smooth = True
-    for e in bm.edges:                                      # hard edge only where the bolts meet the pad
-        if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(80):
-            e.smooth = False
-    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    if hard:                                                # break pieces only: crisp edges at the cuts
+        for e in bm.edges:
+            if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(hard):
+                e.smooth = False
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], ngon_method="BEAUTY")
     bm.normal_update()
     uvl = bm.loops.layers.uv.verify()                       # box projection by face normal (cut faces are side-on)
     for f in bm.faces:
@@ -265,13 +279,13 @@ def tris(o):
 # ------------------------------------------------------------------ the six holds + the answer hold
 SPEC = {
     # name: (outline, (rim top, pad top), bolt spots as fractions of the half-size, tilt)
-    "Jug": (ol_ellipse(0.118, 0.105, 14), (0.062, 0.088), [(-0.58, 0.05), (0.58, 0.05)], None),
+    "Jug": (ol_ellipse(0.118, 0.105, 16), (0.062, 0.088), [(-0.46, 0.05), (0.46, 0.05)], None),
     "Edge": (ol_stadium(0.140, 0.046, 16), (0.040, 0.050), [(-0.70, 0.0), (0.70, 0.0)], None),
-    "Sloper": (ol_bean(0.128, 0.078, 14), (0.050, 0.068), [(-0.55, -0.25), (0.55, 0.30)],
+    "Sloper": (ol_bean(0.128, 0.078, 16), (0.050, 0.068), [(-0.28, 0.0), (0.50, 0.20)],
                lambda u, v: 0.016 * (u / 0.128)),
-    "Pinch": (ol_peanut(0.100, 0.066, 0.30, 14, True), (0.052, 0.070), [(0.0, 0.58), (0.0, -0.58)], None),
+    "Pinch": (ol_peanut(0.100, 0.066, 0.30, 16, True), (0.052, 0.070), [(0.0, 0.48), (0.0, -0.48)], None),
     "Bar": (ol_peanut(0.160, 0.062, 0.30, 16, False), (0.048, 0.064), [(-0.70, 0.0), (0.70, 0.0)], None),
-    "Crimp": (ol_rtri(0.105, 0.034, 14), (0.046, 0.060), [(-0.48, -0.36), (0.48, -0.36)], None),
+    "Crimp": (ol_rtri(0.125, 0.040, 15), (0.046, 0.060), [(-0.32, -0.22), (0.32, -0.22)], None),
 }
 report = {}
 for name, (ol, H, bolts, tilt) in SPEC.items():
@@ -284,14 +298,14 @@ for name, (ol, H, bolts, tilt) in SPEC.items():
     report[o.name] = tris(o)
 
 # answer hold: a big round-ish jug (0.40 x 0.30 m) with a flat pad for the word
-ANS_OL = centred(ol_super(0.200, 0.150, 2.6, 24))
+ANS_OL = centred(ol_super(0.200, 0.150, 2.6, 30))
 ANS_H = (0.070, 0.092)
 ANS_PAD = [(0.94, 0.080), (0.72, 0.0900), (0.40, 0.092)]
-ANS_BOLTS = [(-0.80, 0.0), (0.80, 0.0)]
+ANS_BOLTS = [(-0.62, 0.0), (0.62, 0.0)]
 
 
-def answer_bm(ol, back=-0.12, pad=None, bolts=True):
-    bm, t = hold_bm(ol, ANS_H, pad_rings=pad or ANS_PAD, t=0.046, back=back)
+def answer_bm(ol, back=-0.12, pad=None, bolts=True, rim=RIM6):
+    bm, t = hold_bm(ol, ANS_H, pad_rings=pad or ANS_PAD, t=0.046, back=back, rim=rim)
     if bolts:
         hu = max(abs(p.x) for p in ol); hv = max(abs(p.y) for p in ol)
         add_bolts(bm, [(fx * hu, fy * hv) for fx, fy in ANS_BOLTS])
@@ -327,7 +341,7 @@ cx, cy = 0.035, -0.02                                     # crack centre a littl
 angs = [0.25, 1.3, 2.3, 2.85, 3.45, 4.3, 5.3]           # 7 wedges, a little uneven (the bolt ones narrow)
 for k in range(len(angs)):
     a0, a1 = angs[k], angs[(k + 1) % len(angs)] + (2 * math.pi if k == len(angs) - 1 else 0)
-    bm = answer_bm(src_ol, back=-0.03, pad=[(0.6, 0.089)], bolts=False)   # shallow back: chunks, not columns
+    bm = answer_bm(src_ol, back=-0.03, pad=[(0.6, 0.089)], bolts=False, rim=RIM4)   # shallow back: chunks, not columns
     c3 = B(cx, cy, 0)
     # wedge between the rays at a0 and a1 (each < 180 deg): keep the inner side of both planes
     for a, sgn in ((a0, 1), (a1, -1)):
@@ -342,7 +356,7 @@ for k in range(len(angs)):
         if a0 <= a < a1 or a0 <= a + 2 * math.pi < a1:
             mine.append((fx * hu, fy * hv))
     add_bolts(bm, mine, stud=True)
-    o = to_object("SM_HoldBreak_%d" % k, bm, "Break")
+    o = to_object("SM_HoldBreak_%d" % k, bm, "Break", hard=60)
     report[o.name] = tris(o)
     PIECES.append(o)
 

@@ -17,6 +17,36 @@ def B(u, v, w):
     return Vector((u, -w, v))
 
 
+# cel look like the game: one crisp shadow step (lit x1, shadow x0.42 -> rim #1f4fd8 / #13308a) + inverted-hull outline
+TOON = bpy.data.materials.new("Toon")
+_n = TOON.node_tree.nodes; _l = TOON.node_tree.links
+for _x in list(_n):
+    if _x.type != "OUTPUT_MATERIAL":
+        _n.remove(_x)
+_out = next(x for x in _n if x.type == "OUTPUT_MATERIAL")
+_vc = _n.new("ShaderNodeVertexColor"); _vc.layer_name = "Col"
+_ge = _n.new("ShaderNodeNewGeometry")                      # N.L with a fixed light (upper left, front), like a game toon shader
+_bw = _n.new("ShaderNodeVectorMath"); _bw.operation = "DOT_PRODUCT"
+_bw.inputs[1].default_value = Vector((-0.42, -0.62, 0.66)).normalized()
+_l.new(_ge.outputs["Normal"], _bw.inputs[0])
+_rp = _n.new("ShaderNodeValToRGB"); _rp.color_ramp.interpolation = "CONSTANT"
+_rp.color_ramp.elements[0].color = (0.42, 0.44, 0.52, 1); _rp.color_ramp.elements[1].position = 0.12
+_rp.color_ramp.elements[1].color = (1, 1, 1, 1); _l.new(_bw.outputs["Value"], _rp.inputs[0])
+_mx = _n.new("ShaderNodeMix"); _mx.data_type = "RGBA"; _mx.blend_type = "MULTIPLY"; _mx.inputs[0].default_value = 1.0
+_l.new(_vc.outputs["Color"], _mx.inputs[6]); _l.new(_rp.outputs[0], _mx.inputs[7])
+_em = _n.new("ShaderNodeEmission"); _l.new(_mx.outputs[2], _em.inputs[0]); _l.new(_em.outputs[0], _out.inputs[0])
+LINE = bpy.data.materials.new("Outline")
+LINE.use_backface_culling = True
+_n = LINE.node_tree.nodes
+for _x in list(_n):
+    if _x.type != "OUTPUT_MATERIAL":
+        _n.remove(_x)
+_em = _n.new("ShaderNodeEmission"); _em.inputs[0].default_value = (0.012, 0.014, 0.03, 1)
+LINE.node_tree.links.new(_em.outputs[0], next(x for x in _n if x.type == "OUTPUT_MATERIAL").inputs[0])
+for _me in {o.data for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("SM_")}:
+    _me.materials.clear(); _me.materials.append(TOON); _me.materials.append(LINE)
+
+
 def place(name, u, v, rot=None, scale=1.0):
     src = bpy.data.objects[name]
     o = bpy.data.objects.new(name + "_r", src.data)
@@ -25,6 +55,9 @@ def place(name, u, v, rot=None, scale=1.0):
     o.scale = (scale,) * 3
     if rot:
         o.rotation_euler = rot
+    m = o.modifiers.new("Hull", "SOLIDIFY")                 # inverted hull, as the game will draw it
+    m.thickness = 0.006 * scale; m.offset = 1.0; m.use_flip_normals = True; m.use_rim = False; m.material_offset = 1
+    m.use_even_offset = True
     return o
 
 
@@ -50,10 +83,15 @@ bs = next(n for n in wm.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
 bs.inputs["Base Color"].default_value = (0.16, 0.17, 0.15, 1); bs.inputs["Roughness"].default_value = 0.9
 wall.data.materials.append(wm)
 sun = bpy.data.lights.new("Sun", "SUN"); sun.energy = 3.2; sun.color = (1.0, 0.93, 0.82); sun.angle = math.radians(8)
-so = bpy.data.objects.new("Sun", sun); sc.collection.objects.link(so); so.rotation_euler = (math.radians(55), 0, math.radians(-35))
+so = bpy.data.objects.new("Sun", sun); sc.collection.objects.link(so); so.rotation_euler = (math.radians(38), 0, math.radians(-32))
 sc.world = bpy.data.worlds.new("W")
 bg = next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND")
 bg.inputs["Color"].default_value = (0.55, 0.68, 0.80, 1); bg.inputs["Strength"].default_value = 0.9
+_wn = sc.world.node_tree; _lp = _wn.nodes.new("ShaderNodeLightPath"); _bg2 = _wn.nodes.new("ShaderNodeBackground")
+_bg2.inputs["Color"].default_value = (0.55, 0.68, 0.80, 1); _ms = _wn.nodes.new("ShaderNodeMixShader")
+_wo = next(n for n in _wn.nodes if n.type == "OUTPUT_WORLD")
+_wn.links.new(_lp.outputs["Is Camera Ray"], _ms.inputs[0]); _wn.links.new(bg.outputs[0], _ms.inputs[1]); _wn.links.new(_bg2.outputs[0], _ms.inputs[2])
+_wn.links.new(_ms.outputs[0], _wo.inputs[0])
 cd = bpy.data.cameras.new("Cam"); co = bpy.data.objects.new("Cam", cd); sc.collection.objects.link(co); sc.camera = co
 sc.render.engine = "BLENDER_EEVEE"
 sc.view_settings.view_transform = "Standard"
