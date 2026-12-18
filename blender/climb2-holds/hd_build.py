@@ -8,7 +8,7 @@ Axes = B3's climb-holds.glb (glTF): x across the wall, y up the wall, z out of t
 hold reaches 0.12 m behind it (relief tolerance). All meshes and Grip_* empties sit at the scene root, origin 0, like B3's.
 In Blender that is (u across, v up, w out) -> (x = u, y = -w, z = v).
 
-Nodes: SM_Hold_Jug, _Edge, _Sloper, _Pinch, _Bar, _Crimp (about 200-250 tris), SM_Hold_Answer (big oval jug, flat pad
+Nodes: SM_Hold_Jug, _Edge, _Sloper, _Pinch, _Bar, _Crimp (about 200-250 tris), SM_Hold_Answer (big round-ish oval jug, flat pad
 for the word, <= 400 tris, Word_Answer empty at the pad centre), SM_HoldBreak_0..6 (the answer hold cut into seven pieces
 that fit back together in the answer hold's own frame; cut faces show the ceramic's inside, the back is cut off just
 behind the wall face so they tumble as chunks), Grip_<name> empties for the fingers (top front of each hold).
@@ -71,6 +71,11 @@ def ol_stadium(a, b, n):
     return resample_closed(dense(lambda t: (a * sgnpow(math.cos(t), 0.28), b * math.sin(t))), n)
 
 
+def ol_super(a, b, e, n):
+    """superellipse |x/a|^e + |y/b|^e = 1 (e 2 = ellipse, higher = squarer)"""
+    return resample_closed(dense(lambda t: (a * sgnpow(math.cos(t), 2 / e), b * sgnpow(math.sin(t), 2 / e))), n)
+
+
 def ol_bean(a, b, n):
     """kidney / teardrop: a big lobe at +u, narrower at -u, a soft dent in the top edge"""
     def f(t):
@@ -130,10 +135,10 @@ def hold_bm(outline, H, t=None, pad_rings=None, back=-0.12, tilt=None):
     Returns bmesh (Blender coords) with face material_index = zone, plus the pad's 3D centre."""
     n = len(outline)
     nr = normals2(outline)
-    t = t or min(0.034, 0.42 * min_halfwidth(outline))
+    t = t or min(0.044, 0.50 * min_halfwidth(outline))
     rim_w, pad_w = H
     # rim profile: (inward offset, w)
-    prof = [(0.0, 0.0), (0.12 * t, rim_w * 0.72), (0.55 * t, rim_w), (1.12 * t, rim_w * 0.70)]
+    prof = [(0.0, 0.0), (0.10 * t, rim_w * 0.62), (0.50 * t, rim_w), (1.05 * t, rim_w * 0.76)]   # a fat round roll
     bm = bmesh.new()
     rings = []
     def tw(u, v, w):
@@ -141,8 +146,8 @@ def hold_bm(outline, H, t=None, pad_rings=None, back=-0.12, tilt=None):
     for off, w in prof:
         rings.append([bm.verts.new(B(p.x - nr[i].x * off, p.y - nr[i].y * off, tw(p.x, p.y, w)))
                       for i, p in enumerate(outline)])
-    groove = [Vector((p.x - nr[i].x * 1.12 * t, p.y - nr[i].y * 1.12 * t)) for i, p in enumerate(outline)]
-    pr = pad_rings or [(0.92, rim_w * 0.70 + 0.35 * (pad_w - rim_w * 0.70)), (0.55, pad_w - 0.004)]
+    groove = [Vector((p.x - nr[i].x * 1.05 * t, p.y - nr[i].y * 1.05 * t)) for i, p in enumerate(outline)]
+    pr = pad_rings or [(0.93, rim_w * 0.90), (0.55, pad_w - 0.004)]
     for s, w in pr:
         rings.append([bm.verts.new(B(g.x * s, g.y * s, tw(g.x * s, g.y * s, w))) for g in groove])
     zone_of_band = ["rim", "rim", "rim"] + ["pad"] * len(pr)
@@ -216,7 +221,7 @@ def to_object(name, bm, cname):
     for f in bm.faces:
         f.smooth = True
     for e in bm.edges:                                      # hard edge only where the bolts meet the pad
-        if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(62):
+        if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(80):
             e.smooth = False
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     bm.normal_update()
@@ -245,7 +250,7 @@ def to_object(name, bm, cname):
 
 def grip(name, outline, H, cname, inset=0.35):
     vt = max(p.y for p in outline)
-    t = min(0.034, 0.42 * min_halfwidth(outline))
+    t = min(0.044, 0.50 * min_halfwidth(outline))
     e = bpy.data.objects.new("Grip_" + name, None)
     e.empty_display_size = 0.03
     e.location = B(0, vt - inset * t * 2, H[0] * 0.95)
@@ -279,14 +284,14 @@ for name, (ol, H, bolts, tilt) in SPEC.items():
     report[o.name] = tris(o)
 
 # answer hold: a big round-ish jug (0.40 x 0.30 m) with a flat pad for the word
-ANS_OL = centred(ol_stadium(0.200, 0.150, 20))
+ANS_OL = centred(ol_super(0.200, 0.150, 2.6, 24))
 ANS_H = (0.070, 0.092)
-ANS_PAD = [(0.94, 0.082), (0.72, 0.0905), (0.40, 0.092)]
+ANS_PAD = [(0.94, 0.080), (0.72, 0.0900), (0.40, 0.092)]
 ANS_BOLTS = [(-0.80, 0.0), (0.80, 0.0)]
 
 
 def answer_bm(ol, back=-0.12, pad=None, bolts=True):
-    bm, t = hold_bm(ol, ANS_H, pad_rings=pad or ANS_PAD, t=0.040, back=back)
+    bm, t = hold_bm(ol, ANS_H, pad_rings=pad or ANS_PAD, t=0.046, back=back)
     if bolts:
         hu = max(abs(p.x) for p in ol); hv = max(abs(p.y) for p in ol)
         add_bolts(bm, [(fx * hu, fy * hv) for fx, fy in ANS_BOLTS])
@@ -294,7 +299,7 @@ def answer_bm(ol, back=-0.12, pad=None, bolts=True):
 
 
 o = to_object("SM_Hold_Answer", answer_bm(ANS_OL), "Answer")
-grip("Answer", ANS_OL, ANS_H, "Answer", inset=0.3)
+grip("Answer", ANS_OL, ANS_H, "Answer", inset=0.25)
 wa = bpy.data.objects.new("Word_Answer", None); wa.empty_display_size = 0.05
 wa.location = B(0, 0, ANS_H[1] + 0.002); bpy.data.collections["Answer"].objects.link(wa)
 report[o.name] = tris(o)
@@ -317,7 +322,7 @@ def cut(bm, co, no):
 
 
 PIECES = []
-src_ol = centred(ol_stadium(0.200, 0.150, 10))
+src_ol = centred(ol_super(0.200, 0.150, 2.6, 10))
 cx, cy = 0.035, -0.02                                     # crack centre a little off the middle
 angs = [0.25, 1.3, 2.3, 2.85, 3.45, 4.3, 5.3]           # 7 wedges, a little uneven (the bolt ones narrow)
 for k in range(len(angs)):
