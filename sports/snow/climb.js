@@ -1234,13 +1234,15 @@ function raceTick(E) {
   if (B.tT !== tT || B.tB !== tB || B.W !== W || B.H !== H) { B.tT = tT; B.tB = tB; B.W = W; B.H = H; B.el.style.setProperty('--rT', tT + 'px'); B.el.style.setProperty('--rB', tB + 'px'); B.h = H - tT - tB; }
   const list = B.mk.filter((k) => k.C.root.visible && !(k.C === S.friend && S.fLost));
   for (const k of B.mk) { const C = k.C, f = C.fin || (C === S.me && S.phase === 'summit') ? 1 : cl((C.bodyH - 0.45) / (TOP - 0.45), 0, 1); k.ty = (1 - f) * B.h; k.dx = 0;
-    let p = 1; for (const o of list) if (o !== k && ((o.C.fin && !C.fin) || o.C.hr > C.hr)) p++; const ps = String(p); if (ps !== k.p) { k.p = ps; k.b.textContent = ps; } }
-  // (two faces at the same height: the later one steps out to the right so both show)
-  const srt = list.slice().sort((a, b) => (b.C === S.me) - (a.C === S.me) || a.ty - b.ty), XS = [0, 26, 48]; for (let i = 0; i < srt.length; i++) { let c = 0; while (c < 2 && srt.slice(0, i).some((o) => o.col === c && Math.abs(srt[i].ty - o.ty) < srt[i].r + o.r - 2)) c++; srt[i].col = c; srt[i].dx = XS[c]; }
+    let p = 1; for (const o of list) if (o !== k && ((o.C.fin && !C.fin) || rowNow(o.C) > rowNow(C))) p++; const ps = String(p); if (ps !== k.p) { k.p = ps; k.b.textContent = ps; } }
+  // (faces at the same height step out to the right, up to four columns; the left ones on top so each place badge shows)
+  const srt = list.slice().sort((a, b) => (b.C === S.me) - (a.C === S.me) || a.ty - b.ty), XS = [0, 24, 42, 60]; for (let i = 0; i < srt.length; i++) { let c = 0; while (c < 3 && srt.slice(0, i).some((o) => o.col === c && Math.abs(srt[i].ty - o.ty) < srt[i].r + o.r - 2)) c++; srt[i].col = c; srt[i].dx = XS[c]; const z = srt[i].C === S.me ? 9 : 8 - c; if (srt[i].z !== z) { srt[i].z = z; srt[i].m.style.zIndex = z; } }
   for (const k of B.mk) { const vis = list.includes(k); if (vis !== k.vis) { k.vis = vis; k.m.style.display = vis ? '' : 'none'; } if (!vis) continue;
     const x = 21 - k.r + k.dx, y = k.ty - k.r; if (Math.abs(x - k.x) > 0.2 || Math.abs(y - k.y) > 0.2) { k.x = x; k.y = y; k.m.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } } }
 function others() { return [...S.rivals, ...(S.friend && !S.fLost ? [S.friend] : [])]; }
-function placeNow() { const me = S.me.hr; let p = 1; for (const R of others()) if (R.hr > me || R.fin) p++; return ['', '1st', '2nd', '3rd', '4th'][p]; }
+// (a falling climber counts from the row the fall ends on: hr drops only when the rope has stopped, ~1 s later, while the race bar's face already slides)
+const rowNow = (C) => (C.fall && C.fall.to != null ? Math.min(C.hr, C.fall.to) : C.hr);
+function placeNow() { const me = rowNow(S.me); let p = 1; for (const R of others()) if (rowNow(R) > me || R.fin) p++; return ['', '1st', '2nd', '3rd', '4th'][p]; }
 // the friend: their phone sends where they are ~10 times a second; between two messages their move plays on here
 function friendTick(E, dt) {
   const X = S.friend; if (!X || S.fLost) return; const F = E.mpFriend;
@@ -1332,5 +1334,5 @@ function friendChip(E) {
   if (y < 120) { y = 120; txt = `▲ ${X.name} +${dm} m`; } else if (y > H - 70) { y = H - 70; txt = `▼ ${X.name} ${dm} m`; }
   if (X.fin) txt = `${X.name} ★ TOP`;
   if (el._t !== txt) { el.textContent = txt; el._t = txt; }
-  const w = el.offsetWidth; x = cl(x, w / 2 + 6, W - w / 2 - 6); el.style.transform = `translate(${x - w / 2}px, ${y}px)`;
+  const w = el.offsetWidth; x = cl(x, w / 2 + (S.rOn ? 72 : 6), W - w / 2 - 6);   /* (clear of the race bar on the left edge) */ el.style.transform = `translate(${x - w / 2}px, ${y}px)`;
 }
