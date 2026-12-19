@@ -1212,8 +1212,8 @@ export default {
 //  The start ledge at the bottom, the summit flag at the top, the five zones as bands; a round face per climber (a picture of its own model on its
 //  colour: ui/climb/face-*.webp, drawn once offline from the game's models, so the bar costs no triangles), Foxino's bigger with a white ring; each with its place. Heights from bodyH, so a fall slides down the bar)
 const RACE_C = { Foxino: '#ffb321', Rob: '#e8423a', Bruno: '#3d9be9', Holly: '#ff6fae' }, ZONE_C = ['#9a7442', '#63b548', '#b1a893', '#2f9a5e', '#ffcd3c'];
-const RCSS = `#clRace{position:fixed;left:calc(4px + env(safe-area-inset-left,0px));top:var(--rT);bottom:var(--rB);width:56px;z-index:4;pointer-events:none;display:none}
-body.clRace #clRace{display:block} body.clRace #prog{display:none !important}
+const RCSS = `#clRace{position:fixed;left:calc(4px + env(safe-area-inset-left,0px));top:var(--rT);bottom:var(--rB);width:56px;z-index:4;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
+body.clRace #clRace{opacity:1;visibility:visible;transition:opacity .25s} body.clNoProg #prog{display:none !important}
 #clRace .trk{position:absolute;left:15px;top:0;bottom:0;width:12px;border-radius:7px;overflow:hidden;box-shadow:0 0 0 2.5px #fff,0 2px 7px rgba(0,0,0,.4);display:flex;flex-direction:column-reverse}
 #clRace .trk i{flex:1} #clRace .trk i+i{border-bottom:2px solid rgba(255,255,255,.75)}
 #clRace .flg{position:absolute;left:19px;top:-25px;width:22px;height:24px}
@@ -1222,7 +1222,7 @@ body.clRace #clRace{display:block} body.clRace #prog{display:none !important}
 #clRace .mk b{position:absolute;right:-7px;bottom:-6px;min-width:15px;height:15px;padding:0 2px;box-sizing:border-box;border-radius:8px;background:#1d1640;color:#fff;font:900 10px/15px ${WFONT};text-align:center;box-shadow:0 0 0 1.5px #fff}
 #clRace .mk.me b{min-width:18px;height:18px;font-size:12px;line-height:18px;border-radius:9px;right:-8px;bottom:-7px}`;
 function raceTick(E) {
-  const on = (S.phase === 'climb' || S.phase === 'summit' || S.phase === 'ready') && !!S.me; if (on !== !!S.rOn) { S.rOn = on; document.body.classList.toggle('clRace', on); }
+  const on = (S.phase === 'climb' || S.phase === 'ready') && !!S.me; if (on !== !!S.rOn) { S.rOn = on; document.body.classList.toggle('clRace', on); if (on) document.body.classList.add('clNoProg'); }   // (off from the summit camera on: it faded over the podium's labels)
   if (!on) return; let B = S.race;
   if (!B) { if (!document.getElementById('clRaceCss')) { const st = document.createElement('style'); st.id = 'clRaceCss'; st.textContent = RCSS; document.head.appendChild(st); }
     const el = document.createElement('div'); el.id = 'clRace'; el.innerHTML = '<div class="trk">' + ZONE_C.map((c) => `<i style="background:${c}"></i>`).join('') + '</div><svg class="flg" viewBox="0 0 22 24"><rect x="1" y="1" width="3" height="23" rx="1.5" fill="#fff" stroke="#1d1640" stroke-width="1.2"/><path d="M4 2 L21 7 L4 12 Z" fill="#ff4d3a" stroke="#1d1640" stroke-width="1.2" stroke-linejoin="round"/></svg>';
@@ -1234,7 +1234,7 @@ function raceTick(E) {
   if (B.tT !== tT || B.tB !== tB || B.W !== W || B.H !== H) { B.tT = tT; B.tB = tB; B.W = W; B.H = H; B.el.style.setProperty('--rT', tT + 'px'); B.el.style.setProperty('--rB', tB + 'px'); B.h = H - tT - tB; }
   const list = B.mk.filter((k) => k.C.root.visible && !(k.C === S.friend && S.fLost));
   for (const k of B.mk) { const C = k.C, f = C.fin || (C === S.me && S.phase === 'summit') ? 1 : cl((C.bodyH - 0.45) / (TOP - 0.45), 0, 1); k.ty = (1 - f) * B.h; k.dx = 0;
-    let p = 1; for (const o of list) if (o !== k && ((o.C.fin && !C.fin) || rowNow(o.C) > rowNow(C))) p++; const ps = String(p); if (ps !== k.p) { k.p = ps; k.b.textContent = ps; } }
+    let p = 1; for (const o of list) if (o !== k && ahead(o.C, C)) p++; const ps = String(p); if (ps !== k.p) { k.p = ps; k.b.textContent = ps; } }
   // (faces at the same height step out to the right, up to four columns; the left ones on top so each place badge shows)
   const srt = list.slice().sort((a, b) => (b.C === S.me) - (a.C === S.me) || a.ty - b.ty), XS = [0, 26, 50, 74]; for (let i = 0; i < srt.length; i++) { let c = 0; while (c < 3 && srt.slice(0, i).some((o) => o.col === c && Math.abs(srt[i].ty - o.ty) < srt[i].r + o.r - 2)) c++; srt[i].col = c; srt[i].dx = XS[c]; const z = srt[i].C === S.me ? 9 : 8 - c; if (srt[i].z !== z) { srt[i].z = z; srt[i].m.style.zIndex = z; } }
   for (const k of B.mk) { const vis = list.includes(k); if (vis !== k.vis) { k.vis = vis; k.m.style.display = vis ? '' : 'none'; } if (!vis) continue;
@@ -1242,8 +1242,10 @@ function raceTick(E) {
 function others() { return [...S.rivals, ...(S.friend && !S.fLost ? [S.friend] : [])]; }
 // (a falling climber counts from where its body is now (as its face on the race bar), never below the row the fall ends on: hr drops only when the
 //  rope has stopped, ~1 s later; so the place changes as the falling face passes another climber, on the bar and in the HUD alike)
+const finAt = (C) => (C === S.me ? (S.phase === 'summit' || S.phase === 'podium' ? S.finT : null) : C.fin ? C.finT : null);   // (when a climber reached the top, else null: finishers rank by it)
+const ahead = (A, B) => { const fa = finAt(A), fb = finAt(B); return fa != null ? fb == null || fa < fb : fb == null && rowNow(A) > rowNow(B); };   // (A is placed before B)
 const rowNow = (C) => (C.fall && C.fall.to != null ? Math.min(C.hr, Math.max(C.fall.to, C.bodyH / ROW + FR)) : C.hr);
-function placeNow() { const me = rowNow(S.me); let p = 1; for (const R of others()) if (rowNow(R) > me || R.fin) p++; return ['', '1st', '2nd', '3rd', '4th'][p]; }
+function placeNow() { let p = 1; for (const R of others()) if (ahead(R, S.me)) p++; return ['', '1st', '2nd', '3rd', '4th'][p]; }
 // the friend: their phone sends where they are ~10 times a second; between two messages their move plays on here
 function friendTick(E, dt) {
   const X = S.friend; if (!X || S.fLost) return; const F = E.mpFriend;
@@ -1328,8 +1330,9 @@ function podTick(E, dt, rdt) {
 function friendChip(E) {
   const X = S.friend; let el = document.getElementById('clFriend');
   if (!X || S.fLost || S.phase === 'menu' || S.phase === 'podium') { if (el) el.hidden = true; return; }
-  if (!el) { el = document.createElement('div'); el.id = 'clFriend'; el.style.cssText = 'position:fixed;left:0;top:0;z-index:3;pointer-events:none;padding:4px 10px;border-radius:14px;background:#ff8a2a;color:#fff;font:400 15px/1.1 "Lilita One",sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.2);white-space:nowrap;will-change:transform'; document.body.appendChild(el); }
-  const v = X.B.head.getWorldPosition(_v1); v.y += 0.45; v.project(E.camera); el.hidden = false;
+  if (S.phase === 'summit') { if (el) el.style.opacity = '0'; return; }   // (from the summit camera on: it sat on the podium's labels)
+  if (!el) { el = document.createElement('div'); el.id = 'clFriend'; el.style.cssText = 'position:fixed;left:0;top:0;z-index:3;pointer-events:none;transition:opacity .45s;padding:4px 10px;border-radius:14px;background:#ff8a2a;color:#fff;font:400 15px/1.1 "Lilita One",sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.2);white-space:nowrap;will-change:transform'; document.body.appendChild(el); }
+  const v = X.B.head.getWorldPosition(_v1); v.y += 0.45; v.project(E.camera); el.hidden = false; el.style.opacity = '1';
   const W = innerWidth, H = innerHeight, dm = Math.round((X.hr - S.me.hr) * ROW); let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H, txt = X.name;
   if (v.z > 1) y = dm >= 0 ? 0 : H;
   if (y < 120) { y = 120; txt = `▲ ${X.name} +${dm} m`; } else if (y > H - 70) { y = H - 70; txt = `▼ ${X.name} ${dm} m`; }
