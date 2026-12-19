@@ -1236,12 +1236,13 @@ function raceTick(E) {
   for (const k of B.mk) { const C = k.C, f = C.fin || (C === S.me && S.phase === 'summit') ? 1 : cl((C.bodyH - 0.45) / (TOP - 0.45), 0, 1); k.ty = (1 - f) * B.h; k.dx = 0;
     let p = 1; for (const o of list) if (o !== k && ((o.C.fin && !C.fin) || rowNow(o.C) > rowNow(C))) p++; const ps = String(p); if (ps !== k.p) { k.p = ps; k.b.textContent = ps; } }
   // (faces at the same height step out to the right, up to four columns; the left ones on top so each place badge shows)
-  const srt = list.slice().sort((a, b) => (b.C === S.me) - (a.C === S.me) || a.ty - b.ty), XS = [0, 24, 42, 60]; for (let i = 0; i < srt.length; i++) { let c = 0; while (c < 3 && srt.slice(0, i).some((o) => o.col === c && Math.abs(srt[i].ty - o.ty) < srt[i].r + o.r - 2)) c++; srt[i].col = c; srt[i].dx = XS[c]; const z = srt[i].C === S.me ? 9 : 8 - c; if (srt[i].z !== z) { srt[i].z = z; srt[i].m.style.zIndex = z; } }
+  const srt = list.slice().sort((a, b) => (b.C === S.me) - (a.C === S.me) || a.ty - b.ty), XS = [0, 26, 50, 74]; for (let i = 0; i < srt.length; i++) { let c = 0; while (c < 3 && srt.slice(0, i).some((o) => o.col === c && Math.abs(srt[i].ty - o.ty) < srt[i].r + o.r - 2)) c++; srt[i].col = c; srt[i].dx = XS[c]; const z = srt[i].C === S.me ? 9 : 8 - c; if (srt[i].z !== z) { srt[i].z = z; srt[i].m.style.zIndex = z; } }
   for (const k of B.mk) { const vis = list.includes(k); if (vis !== k.vis) { k.vis = vis; k.m.style.display = vis ? '' : 'none'; } if (!vis) continue;
     const x = 21 - k.r + k.dx, y = k.ty - k.r; if (Math.abs(x - k.x) > 0.2 || Math.abs(y - k.y) > 0.2) { k.x = x; k.y = y; k.m.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } } }
 function others() { return [...S.rivals, ...(S.friend && !S.fLost ? [S.friend] : [])]; }
-// (a falling climber counts from the row the fall ends on: hr drops only when the rope has stopped, ~1 s later, while the race bar's face already slides)
-const rowNow = (C) => (C.fall && C.fall.to != null ? Math.min(C.hr, C.fall.to) : C.hr);
+// (a falling climber counts from where its body is now (as its face on the race bar), never below the row the fall ends on: hr drops only when the
+//  rope has stopped, ~1 s later; so the place changes as the falling face passes another climber, on the bar and in the HUD alike)
+const rowNow = (C) => (C.fall && C.fall.to != null ? Math.min(C.hr, Math.max(C.fall.to, C.bodyH / ROW + FR)) : C.hr);
 function placeNow() { const me = rowNow(S.me); let p = 1; for (const R of others()) if (rowNow(R) > me || R.fin) p++; return ['', '1st', '2nd', '3rd', '4th'][p]; }
 // the friend: their phone sends where they are ~10 times a second; between two messages their move plays on here
 function friendTick(E, dt) {
