@@ -157,10 +157,11 @@ function toonMat(m, alpha = false) { if (!m) return m; if (_tm.has(m)) return _t
 if (TOON) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) MOODS[n].grade = { sat: 1.0, warm: 0.02, gold: 0, vig: 0.28, con: 0.04, blur: 0, glow: 0 };
 // the answer words: printed on the pills (toon1): big, bold, dark navy, as wide as the pill's plate allows (C1's chips, restyled here, not in fastask.js)
 const WFONT = "'Nunito', 'Arial Rounded MT Bold', 'Arial Black', system-ui, sans-serif";
-const WCSS = `body.clToon .faW span { background: none !important; border: 0 !important; box-shadow: none !important; padding: .22em .18em !important; color: #14245c !important; font-family: ${WFONT} !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: 0 !important; text-shadow: none !important; }
+const WCSS = `body.clToon .faW span { background: none !important; border: 0 !important; box-shadow: none !important; padding: .22em .18em !important; color: #14245c !important; font-family: ${WFONT} !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: 0 !important; text-shadow: none !important; -webkit-text-stroke: .2em #fff !important; paint-order: stroke fill !important; }
 body.clToon .faW.right span { color: #0b8a39 !important; text-shadow: 0 0 6px #fff, 0 0 14px #9dffbf !important; }
+/* (the white rim round each letter: the rope or a hold edge behind a word never merges with it, "It" never reads "|t") */
 html[data-fx] body.clToon #banner { filter: none !important; background-image: linear-gradient(180deg, var(--cm-hi) 0%, var(--cm-hi) 30%, var(--cm-mid) 31%, var(--cm-lo) 100%) !important; -webkit-background-clip: text !important; background-clip: text !important; }
-@media (orientation: portrait) { body.clToon.clAsk #banner { top: 31%; } }
+@media (orientation: portrait) { body.clToon.clAsk #banner { top: 31%; } html[data-fx] body.clToon #banner.cm-lift { top: 31% !important; } }   /* (a banner lifted off a pop word (comic.css: 25%) would sit on the hearts row) */
 html[data-fx] body.clToon #banner.cm-bad { background-image: linear-gradient(180deg, var(--cm-bhi) 0%, var(--cm-bhi) 30%, var(--cm-bmid) 31%, var(--cm-blo) 100%) !important; }`;
 // (the banners: the comic lettering and its ink stroke, without the four drop-shadow filters and the burst picture behind: the first draw of those
 //  cost the GPU 50-90 ms in the frame a SECTION banner came up (Edge trace: a page-tile raster, not the 3D), so a section change hitched)
@@ -318,8 +319,8 @@ function ankleOn(C, r, side, out) {
   if (isLedge(r)) { const z = standZ(r); prof(r * ROW, _pf); return out.set(C.u + latAt(C, r) + side * 0.11, _pf.y + 0.1, z); }   // (the ground, a ledge, the summit: standing)
   holdPos(C, r, side, out); prof(r * ROW, _pf); return out.add(_tmp.set(0, _pf.ty * 0.13 + _pf.ny * 0.25, _pf.tz * 0.13 + _pf.nz * 0.25));
 }
-let _tmp = null, _q = null, _q2 = null, _qp = null, _v1 = null, _v2 = null, _v3 = null, _v4 = null, _m = null, _qs = null, _qc = null;
-function initTmp() { _tmp = new THREE.Vector3(); _q = new THREE.Quaternion(); _q2 = new THREE.Quaternion(); _qp = new THREE.Quaternion(); _v1 = new THREE.Vector3(); _v2 = new THREE.Vector3(); _v3 = new THREE.Vector3(); _v4 = new THREE.Vector3(); _m = new THREE.Matrix4(); _qs = new THREE.Quaternion(); _qc = new THREE.Quaternion(); }
+let _tmp = null, _q = null, _q2 = null, _qp = null, _v1 = null, _v2 = null, _v3 = null, _v4 = null, _v5 = null, _m = null, _qs = null, _qc = null;
+function initTmp() { _tmp = new THREE.Vector3(); _v5 = new THREE.Vector3(); _q = new THREE.Quaternion(); _q2 = new THREE.Quaternion(); _qp = new THREE.Quaternion(); _v1 = new THREE.Vector3(); _v2 = new THREE.Vector3(); _v3 = new THREE.Vector3(); _v4 = new THREE.Vector3(); _m = new THREE.Matrix4(); _qs = new THREE.Quaternion(); _qc = new THREE.Quaternion(); }
 // a world-space rotation applied to a bone about its own joint
 function rotWorld(bone, q) { bone.getWorldQuaternion(_q2); bone.parent.getWorldQuaternion(_qp); _q2.premultiply(q); bone.quaternion.copy(_qp.invert().multiply(_q2)); bone.updateMatrixWorld(true); }
 function aim(bone, tip, dir) { bone.getWorldPosition(_v1); tip.getWorldPosition(_v2); _v2.sub(_v1).normalize(); _q.setFromUnitVectors(_v2, dir); rotWorld(bone, _q); }
@@ -901,7 +902,7 @@ function landed(E) { S.falling = false; S.hearts = 3; if (S.H) S.H.reset(); if (
 // ---------- the safety ropes: each climber's rope from the harness up to the anchor on the next ledge (one instanced mesh, one draw) ----------
 function buildRopes(E) {
   const g = new THREE.CylinderGeometry(0.012, 0.012, 1, 5, 1, true); g.translate(0, 0.5, 0);
-  S.ropeIM = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffb21e, roughness: 0.6, emissive: 0x7a4200, emissiveIntensity: 0.3 }), 6);
+  S.ropeIM = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffb21e, roughness: 0.6, emissive: 0x7a4200, emissiveIntensity: 0.3 }), 12);
   S.ropeIM.frustumCulled = false; S.ropeIM.userData.noCast = true; S.ropeIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); E.scene.add(S.ropeIM);
 }
 function climbRopeTick() {
@@ -909,7 +910,12 @@ function climbRopeTick() {
   if (S.phase !== 'podium') for (const C of S.all) { if (!C.root.visible || C.st === 'summit' || C.fin || C.hr >= TOPR) continue;
     const La = Math.min(TOPR, (secOf(C.hr) + 1) * SEC_R); C.B.hips.getWorldPosition(_v1); prof(_v1.y, _pf); _v1.add(_tmp.set(0, -_pf.ny * 0.08, -_pf.nz * 0.08));   // (the harness: the front of the hips, toward the wall)
     wp(C.u + latAt(C, La), La * ROW + 0.04, 0.14, _v2); _v3.subVectors(_v2, _v1); const L = _v3.length(); if (L < 0.2) continue;
-    _q.setFromUnitVectors(_v4.set(0, 1, 0), _v3.multiplyScalar(1 / L)); _m.compose(_v1, _q, _v4.set(1, L, 1)); IM.setMatrixAt(n++, _m); }
+    // (a question open: the rope goes behind any answer pill it crosses (a gap over the pill), so a word like "I" never sits on a black line)
+    let cuts = null; if (S.q && S.q.pos && Math.abs(_v3.y) > 0.05) for (const p of S.q.pos) { const tc = (p.y - _v1.y) / _v3.y; if (tc <= 0 || tc >= 1) continue;
+      if (Math.hypot(_v1.x + _v3.x * tc - p.x, _v1.z + _v3.z * tc - p.z) > 0.18 * AS + 0.12) continue; const h = 0.21 / Math.abs(_v3.y); (cuts ||= []).push([tc - h, tc + h]); }
+    _q.setFromUnitVectors(_v4.set(0, 1, 0), _tmp.copy(_v3).multiplyScalar(1 / L));
+    let t0 = 0; for (const [a, b] of [...(cuts || []).sort((x, y) => x[0] - y[0]), [1, 1]]) { const t1 = Math.min(1, Math.max(t0, a));
+      if (t1 - t0 > 0.02 && n < 12) { _m.compose(_v5.copy(_v1).addScaledVector(_v3, t0), _q, _v4.set(1, L * (t1 - t0), 1)); IM.setMatrixAt(n++, _m); } t0 = Math.max(t0, Math.min(1, b)); } }
   IM.count = n; IM.instanceMatrix.needsUpdate = true;
 }
 // a stand-in for C2's hearts.js: three red hearts top right, a lost one grey
