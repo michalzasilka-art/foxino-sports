@@ -87,13 +87,16 @@ const FOX = LOW ? 'climb-foxino-m' : 'climb-foxino', FOX_FRIEND = LOW ? 'climb-f
 
 // ---------- B3's kit (models/climb): four wall tiles a section (4 × 4 m on a 32 × 32 grid, every edge the same, so they fit turned and mirrored; the ice ones an
 // opaque core under a see-through shell), three holds with grip points, the ledges (rock, ice with icicles, snow), the props and the summit ----------
-const KIT = { sec: [], holds: [], grip: [], ledge: {}, props: {}, summit: null, edgeCol: [], meanCol: [], edgeZ: [] };
-function liteHold(SIMP, g, want = 80) {   // (welded by position first: the UV seams would stop the simplifier; each welded point keeps its chalk colour)
+const KIT = { sec: [], holds: [], holdsLo: [], grip: [], ledge: {}, props: {}, summit: null, edgeCol: [], meanCol: [], edgeZ: [] };
+function liteHold(SIMP, g, want = 80, byCol = false) {   // (welded by position first: the UV seams would stop the simplifier; each welded point keeps its chalk colour)
+  // (byCol: by position and colour: B1's white pad, blue rim and dark bolt dots stay apart; their edges and the dots are kept exactly (LockBorder), the dots'
+  //  dark points are locked whole; only the rounded rim and pad between them thin out; each point keeps the shape's own normal, so the toon light and shade fall as on the full hold)
   const P = g.attributes.position, Cl = g.attributes.color, key = new Map(), remap = new Uint32Array(P.count), pos = [], col = [];
-  for (let i = 0; i < P.count; i++) { const k = `${P.getX(i).toFixed(4)},${P.getY(i).toFixed(4)},${P.getZ(i).toFixed(4)}`; let j = key.get(k); if (j === undefined) { j = pos.length / 3; key.set(k, j); pos.push(P.getX(i), P.getY(i), P.getZ(i)); col.push(Cl ? Cl.getX(i) : 1, Cl ? Cl.getY(i) : 1, Cl ? Cl.getZ(i) : 1); } remap[i] = j; }
+  for (let i = 0; i < P.count; i++) { const k = `${P.getX(i).toFixed(4)},${P.getY(i).toFixed(4)},${P.getZ(i).toFixed(4)}` + (byCol && Cl ? `|${Cl.getX(i).toFixed(2)},${Cl.getY(i).toFixed(2)},${Cl.getZ(i).toFixed(2)}` : ''); let j = key.get(k); if (j === undefined) { j = pos.length / 3; key.set(k, j); pos.push(P.getX(i), P.getY(i), P.getZ(i)); col.push(Cl ? Cl.getX(i) : 1, Cl ? Cl.getY(i) : 1, Cl ? Cl.getZ(i) : 1); } remap[i] = j; }
   const src = g.index.array, idx = new Uint32Array(src.length); for (let i = 0; i < src.length; i++) idx[i] = remap[src[i]];
-  const fp = new Float32Array(pos), [out] = SIMP.simplify(idx, fp, 3, want * 3, 0.05, []); if (!out || out.length < 24) return g;
-  const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.BufferAttribute(fp, 3)); ng.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); ng.setIndex(new THREE.BufferAttribute(out, 1)); ng.computeVertexNormals(); ng.computeBoundingSphere(); return ng;
+  const fp = new Float32Array(pos), [out] = byCol && SIMP.simplifyWithAttributes ? SIMP.simplifyWithAttributes(idx, fp, 3, new Float32Array(col), 3, [1, 1, 1], Uint8Array.from({ length: pos.length / 3 }, (_, j) => +(col[3 * j] + col[3 * j + 1] + col[3 * j + 2] < 0.6)), want * 3, 0.05, ['LockBorder']) : SIMP.simplify(idx, fp, 3, want * 3, 0.05, []); if (!out || out.length < 24) return g;
+  const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.BufferAttribute(fp, 3)); ng.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); ng.setIndex(new THREE.BufferAttribute(out, 1));
+  const N = g.attributes.normal; if (byCol && N) { const nn = new Float32Array(pos.length); for (let i = 0; i < P.count; i++) { const j = remap[i] * 3; nn[j] += N.getX(i); nn[j + 1] += N.getY(i); nn[j + 2] += N.getZ(i); } ng.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); ng.normalizeNormals(); } else ng.computeVertexNormals(); ng.computeBoundingSphere(); return ng;
 }
 const TCOLS = [-2, 2], TH = SEC_R * ROW / 5, TROWS = NSEC * 5;   // (two columns of tiles under the four routes, five a section, 4.32 m along the wall: a section ends on a tile edge, under its ledge)
 // a tile's place: which of the section's four, mirrored left-right and/or up-down, and (rock only: B3's boulders and slabs look right on their side) a quarter turn
@@ -158,6 +161,7 @@ if (TOON) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) MOODS[n
 // the answer words: printed on the pills (toon1): big, bold, dark navy, as wide as the pill's plate allows (C1's chips, restyled here, not in fastask.js)
 const WFONT = "'Nunito', 'Arial Rounded MT Bold', 'Arial Black', system-ui, sans-serif";
 const WCSS = `body.clToon .faW span { background: none !important; border: 0 !important; box-shadow: none !important; padding: .22em .18em !important; color: #14245c !important; font-family: ${WFONT} !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: 0 !important; text-shadow: none !important; -webkit-text-stroke: .2em #fff !important; paint-order: stroke fill !important; }
+body.clFar .faW { opacity: 0 !important; pointer-events: none !important; }
 body.clToon .faW.right span { color: #0b8a39 !important; text-shadow: 0 0 6px #fff, 0 0 14px #9dffbf !important; }
 /* (the white rim round each letter: the rope or a hold edge behind a word never merges with it, "It" never reads "|t") */
 html[data-fx] body.clToon #banner { filter: none !important; background-image: linear-gradient(180deg, var(--cm-hi) 0%, var(--cm-hi) 30%, var(--cm-mid) 31%, var(--cm-lo) 100%) !important; -webkit-background-clip: text !important; background-clip: text !important; }
@@ -182,6 +186,24 @@ function domWarm(E) { try { const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ!', NUM = '+01
     const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:6px;top:40%;opacity:.03;pointer-events:none;z-index:1;font:900 24px ' + WFONT;
     d.innerHTML = '<span style="color:#0b8a39;-webkit-text-stroke:.2em #fff;paint-order:stroke fill;text-shadow:0 0 6px #fff,0 0 14px #9dffbf">' + AZ + AZ.toLowerCase() + '</span> <span style="color:#14245c;-webkit-text-stroke:.2em #fff;paint-order:stroke fill">' + AZ.toLowerCase() + '</span><div style="width:90px;height:30px;border-radius:16px;background:#fff;box-shadow:0 0 0 4px #4dff8a,0 8px 20px rgba(0,0,0,.18)"></div>';
     document.body.appendChild(d); setTimeout(() => d.remove(), 1500); } catch (e) { console.warn("domWarm", e); } }
+// (BUG 227, landscape, a question: the framer measures on a camera of its own, set where the real one is heading (no lag: it never overshoots while the
+//  real camera glides). Its rules: the pills' tops and his shoulders share the band under the strip; the camera drops and looks up when he is still far
+//  below; the middle plate ~62-74 px wide (words ~22 px). At a new question it runs ~8 s of its steps at once: the camera heads straight for the framing)
+function lsFrame(E, C, u, cx, k, d0, n, dt) {
+  const R = E.camera, cam = S.lsCam || (S.lsCam = new THREE.PerspectiveCamera()); cam.fov = R.fov; cam.aspect = R.aspect; cam.near = R.near; cam.far = R.far; cam.updateProjectionMatrix();
+  const H = innerHeight, W = innerWidth, q = S.q, J = 0.18 * AS * jugK(), st = document.getElementById('faStrip'), r = st && st.getBoundingClientRect(), lim = (r && r.height ? r.bottom : 0) + 0.03 * H;
+  const sh = [C.B.armL.getWorldPosition(new THREE.Vector3()), C.B.armR.getWorldPosition(new THREE.Vector3())], pt = q.pos.map((p) => p.clone().add(_tmp.set(0, 0.17 * jugK(), 0)));
+  const pa = q.pos[1].clone().add(_tmp.set(-J, 0, 0)), pb = q.pos[1].clone().add(_tmp.set(J, 0, 0)), pos = new THREE.Vector3(), look = new THREE.Vector3(), v = new THREE.Vector3(), sy = (p) => (-v.copy(p).project(cam).y * 0.5 + 0.5) * H;
+  let lo = S.lsLow || 0, X = S.lsLowX || 0, D = S.lsD || 0, L = S.lsLift || 0;
+  for (let i = 0; i < n; i++) { const lh = (q.A * ROW + C.bodyH) / 2 + 0.25 + L; wp(u, lh - CAM_LOW - lo + 0.8 * k, d0 + D, pos); pos.y += 1.4 * k; wp(cx + 0.25, lh, 0, look);
+    cam.position.copy(pos); cam.lookAt(look); cam.updateMatrixWorld();
+    let yP = 1e9; for (const p of pt) yP = Math.min(yP, sy(p)); const yS = Math.max(sy(sh[0]), sy(sh[1]));
+    v.copy(pa).project(cam); const ax = v.x, ay = v.y; v.copy(pb).project(cam); const pp = Math.hypot((v.x - ax) * W / 2, (v.y - ay) * H / 2);
+    const topM = yP - lim, botM = H - yS - 0.025 * H, e = (botM - topM) / H, m = Math.min(topM, botM) / H;
+    X = cl(X + (pp < 58 && m < 0.05 ? 1.2 : -0.8) * dt, 0, 2.2); lo += (LS_LOW + X - lo) * Math.min(1, dt * 2);
+    L = cl(L + cl(e, -0.3, 0.3) * 6 * dt, -4, 4);
+    D = cl(D + (m < 0.02 || pp > 74 ? 1.4 : m > 0.05 && pp < 62 ? -cl((62 - pp) / 8, 1.2, 3.5) : 0) * dt, -1.3, 1.6); }
+  S.lsLow = lo; S.lsLowX = X; S.lsD = D; S.lsLift = L; if (n > 1) S.lookH = (q.A * ROW + C.bodyH) / 2 + 0.25 + L; }
 let KEYL = null;
 function holdToon(color = 0xffffff) { if (!KEYL) KEYL = new THREE.Vector3(-0.5, 0.62, 0.6).normalize();   // (the key light from the upper left, in the camera's space: the same on every hold, as painted)
   const m = new THREE.MeshBasicMaterial({ vertexColors: true, color });
@@ -263,7 +285,7 @@ async function loadKit() {
   // (B1's jungle holds: white glossy pads in fat blue rims, six shapes ~210 triangles, the big answer jug and its seven break pieces, each where it sits in the jug)
   const an = hs.scene.getObjectByName('SM_Hold_Answer'), j2 = !!an;
   for (const n of ['Jug', 'Edge', 'Sloper', 'Pinch', 'Bar', 'Crimp']) { const m = hs.scene.getObjectByName(`SM_Hold_${n}`), gp = hs.scene.getObjectByName(`Grip_${n}`); if (!m) continue;
-    KIT.holds.push(SIMP && !j2 ? liteHold(SIMP, m.geometry, 60) : m.geometry); KIT.grip.push(gp ? gp.position.clone() : new THREE.Vector3(0, 0.05, 0.06)); }
+    KIT.holds.push(SIMP && !j2 ? liteHold(SIMP, m.geometry, 60) : m.geometry); if (SIMP && j2) KIT.holdsLo.push(liteHold(SIMP, m.geometry, 120, true)); KIT.grip.push(gp ? gp.position.clone() : new THREE.Vector3(0, 0.05, 0.06)); }
   NH = KIT.holds.length || 3;
   { const rg = hs.scene.getObjectByName('SM_Hold_AnswerRing'); KIT.ring = rg ? rg.geometry.clone().scale(AS, AS, AS) : null; }
   if (an) { KIT.answer = an.geometry.clone().scale(AS, AS, AS); const ga = hs.scene.getObjectByName('Grip_Answer'); KIT.gripA = ga ? ga.position.clone().multiplyScalar(AS) : null; KIT.holdRough = an.material.roughness ?? 0.35;
@@ -308,7 +330,7 @@ async function makeClimber(E, file, lane, name, cast = true) {
 function latAt(C, r) { let o = 0; for (const [r0, off] of C.jugList) if (r >= r0) o = off * (1 - sstep(r0, r0 + 8, r)); return o; }
 // the holds are staggered: each side has a hold every other row (his left on even rows, his right on odd ones), so they can be big, as in Michal's ref1;
 // a hand or foot goes to its side's hold at or below the row (a route jug or a ledge: every row). One move = one hand and the other foot (a diagonal)
-const LS_LOW = +(new URLSearchParams(location.search).get('lslow') ?? 1.4), LANDK = 1.35, isLand = () => innerWidth > innerHeight * 1.05, jugK = () => (isLand() ? LANDK : 1);   // (landscape: the answer jugs and their words 1.35x: the short screen shows them small)
+const LS_NEAR = +(Q.get('lsnear') ?? 4), LS_LOW = +(new URLSearchParams(location.search).get('lslow') ?? 1.4), LANDK = 1.35, isLand = () => innerWidth > innerHeight * 1.05, jugK = () => (isLand() ? LANDK : 1);   // (landscape: the answer jugs and their words 1.35x: the short screen shows them small)
 const HS = 1.45, AS = 1.2, CAM_SIDE = +(Q.get('cside') ?? 1.5), CAM_LOW = +(Q.get('clow') ?? 1.5);   // (the holds' size over B1's, made for a 0.36 m ladder; the answer jug's)
 const onRow = (r, side) => ((r + (side > 0 ? 0 : 1)) & 1) === 0;
 const sideRow = (C, r, side) => (C.jugs.has(r) || isLedge(r) || onRow(r, side) ? r : r - 1);
@@ -777,12 +799,15 @@ function buildWall(E) {
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.8, 8, 2), new THREE.MeshStandardMaterial({ color: 0xff6b3d, side: THREE.DoubleSide, roughness: 0.7 })); flag.position.set(LANES[ME] - 0.68, _pf.y + 2.75, _pf.z); scene.add(flag); S.flag = flag; S.flagBase = flag.geometry.attributes.position.array.slice(); }
 }
 // the holds: B3's jug, edge and sloper (grey boxes before they load), one instanced mesh each, only those the camera sees; local z = out of the rock
-const HMAX = 220;
+const HMAX = 220, HLOD = +(Q.get('hlod') ?? 4.5);   // (?hlod=0: every hold at full detail)
 function buildHolds(E) {
   const geos = KIT.holds.length ? KIT.holds : [0, 1, 2].map(() => { const g = new THREE.SphereGeometry(1, 6, 3); g.scale(0.085, 0.06, 0.07); g.translate(0, 0, 0.03); return g; });
   const vc = !!KIT.holds.length;   // (B3's holds carry their chalk as vertex colours)
   const HM = TOON && vc ? holdToon() : null; S.holdIMs = geos.map((g) => { const IM = new THREE.InstancedMesh(g, HM || new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: KIT.holdRough ?? 0.7, vertexColors: vc }), HMAX); IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); IM.setColorAt(0, new THREE.Color(1, 1, 1));
     IM.userData.noCast = true; IM.frustumCulled = false; IM.receiveShadow = true; E.scene.add(IM); return IM; });
+  // (BUG 229: the far holds, past HLOD m from the camera (12-30 px wide on screen), as B1's shapes thinned to ~120 triangles (of 284): the landscape camera sees ~55 holds)
+  S.holdLo = HLOD > 0 && KIT.holdsLo.length === geos.length ? KIT.holdsLo.map((g, t) => { const IM = new THREE.InstancedMesh(g, S.holdIMs[t].material, HMAX); IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); IM.setColorAt(0, new THREE.Color(1, 1, 1));
+    IM.count = 0; IM.userData.noCast = true; IM.frustumCulled = false; IM.receiveShadow = true; E.scene.add(IM); return IM; }) : null;
   const jg = KIT.answer || geos[0].clone().scale(1.5, 1.5, 1.5);   // (a route jug: the answer hold where a right answer's leap landed, both hands on it)
   S.jugIM = new THREE.InstancedMesh(jg, HM || new THREE.MeshStandardMaterial({ color: KIT.answer ? 0xffffff : 0xffb347, roughness: KIT.holdRough ?? 0.6, vertexColors: vc }), 40); S.jugIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.jugIM.userData.noCast = true; S.jugIM.frustumCulled = false; E.scene.add(S.jugIM);
   // the three answer holds: B3's jug, twice as big, one colour each with a soft glow
@@ -807,7 +832,7 @@ function holdQuat(h, q) { prof(h, _pf); _m.makeBasis(_v3.set(-1, 0, 0), _v4.set(
 const HCOL = [0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff];   // (the jungle holds carry their own white and blue)
 let _hc = null;
 function drawHolds(E) {
-  const IMs = S.holdIMs, JM = S.jugIM, cnt = IMs.map(() => 0); let nj = 0; const v = _v1, M = _m, q = _q, s = _v2, col = _hc || (_hc = new THREE.Color()), F = S.frus, cam = E.camera;
+  const IMs = S.holdIMs, JM = S.jugIM, cnt = IMs.map(() => 0), LO = S.holdLo, cntL = IMs.map(() => 0), cp = E.camera.position, d2 = (HLOD * cl(innerHeight / 390, 1, 1.6)) ** 2; let nj = 0;   /* (a tall desktop window shows a hold bigger: its thin holds start further out, 7.2 m) */ const v = _v1, M = _m, q = _q, s = _v2, col = _hc || (_hc = new THREE.Color()), F = S.frus, cam = E.camera;
   cam.updateMatrixWorld(); F.setFromProjectionMatrix(S.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   const vr = S.me.fall ? Math.round(S.me.bodyH / ROW) + FR : S.me.hr, r0 = Math.floor(vr) - (S.phase === 'summit' ? 9 : 22), r1 = Math.floor(vr) + 16;   // (on the rope: round where he is now)   // (at the summit the camera looks up at the top: the holds far below are a few pixels)
   for (const C of S.all) { if (!C.root.visible) continue; for (let r = Math.max(1, r0); r <= Math.min(TOPR - 1, r1); r++) {
@@ -818,10 +843,11 @@ function drawHolds(E) {
     let qd = false;
     for (const side of [1, -1]) { if (!onRow(r, side)) continue; const t = HT(C.lane, r, side); if (cnt[t] >= HMAX) continue; holdPos(C, r, side, v, 0); S.sph.center.copy(v); if (!F.intersectsSphere(S.sph)) continue;
       if (!qd) { holdQuat(r * ROW, q); qd = true; }
-      const k = HS * (0.9 + 0.2 * hh(r * 1.7 + side + C.lane * 5)); M.compose(v, q, s.set(k, k * (0.92 + 0.16 * hh(r + side * 3)), k)); IMs[t].setMatrixAt(cnt[t], M);
-      col.setHex(HCOL[secOf(r)]).multiplyScalar(0.85 + 0.2 * hh(r * 3.3 + side)); IMs[t].setColorAt(cnt[t], col); cnt[t]++; }
+      const k = HS * (0.9 + 0.2 * hh(r * 1.7 + side + C.lane * 5)); M.compose(v, q, s.set(k, k * (0.92 + 0.16 * hh(r + side * 3)), k));
+      const far = LO && v.distanceToSquared(cp) > d2, IM = far ? LO[t] : IMs[t], ct = far ? cntL : cnt; if (ct[t] >= HMAX) continue; IM.setMatrixAt(ct[t], M);
+      col.setHex(HCOL[secOf(r)]).multiplyScalar(0.85 + 0.2 * hh(r * 3.3 + side)); IM.setColorAt(ct[t], col); ct[t]++; }
   } }
-  for (let t = 0; t < IMs.length; t++) { const IM = IMs[t]; IM.count = cnt[t]; IM.instanceMatrix.needsUpdate = true; if (IM.instanceColor) IM.instanceColor.needsUpdate = true; }
+  for (let t = 0; t < IMs.length; t++) for (const [IM, c] of [[IMs[t], cnt[t]], ...(LO ? [[LO[t], cntL[t]]] : [])]) { IM.count = c; IM.instanceMatrix.needsUpdate = true; if (IM.instanceColor) IM.instanceColor.needsUpdate = true; }
   JM.count = nj; JM.instanceMatrix.needsUpdate = true;
 }
 // ---------- the sounds (WebAudio, made here like the other sports' sounds; asleep until the first tap, silent when muted) ----------
@@ -1024,8 +1050,9 @@ export default {
     // input: a tap = one more move (queued); pressing and holding = cling on in the wind; a tap on an answer hold answers
     const ray = new THREE.Raycaster(), nd = new THREE.Vector2(), onBtn = (e) => e.target && e.target.closest && e.target.closest('button,.blabel,#card,a,input,#start,#end');
     const wake = () => { sndInit(); try { if (AC && AC.state === 'suspended') AC.resume(); } catch (e) {} }; addEventListener('pointerdown', wake); addEventListener('keydown', wake);   // (iOS: sound only after a tap)
+    addEventListener('keydown', (e) => { if (S.q && S.q.far && /^[123]$/.test(e.key)) e.stopImmediatePropagation(); }, true);   // (landscape: no answer by key 1-3 while the words still wait)
     addEventListener('pointerdown', (e) => { if (S.phase !== 'climb' || onBtn(e)) return; S.held = true; S.downT = performance.now();
-      if (S.q && !S.q.r) { nd.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(nd, E.camera); const hit = ray.intersectObjects(S.jugs.filter((m) => m.visible), false)[0]; if (hit) { S.FA.pass(hit.object.userData.k); return; } }
+      if (S.q && !S.q.r && !S.q.far) { nd.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(nd, E.camera); const hit = ray.intersectObjects(S.jugs.filter((m) => m.visible), false)[0]; if (hit) { S.FA.pass(hit.object.userData.k); return; } }
       S.taps = Math.min(3, S.taps + 1); });
     addEventListener('pointerup', () => { S.held = false; }); addEventListener('pointercancel', () => { S.held = false; });
     addEventListener('keydown', (e) => { if (S.phase !== 'climb') return; if (e.key === 'ArrowUp' || e.key === 'w') S.taps = Math.min(3, S.taps + 1); if (e.key === ' ') S.held = true; });
@@ -1051,7 +1078,7 @@ export default {
     const list = [{ C: S.me, t: S.finT, name: 'YOU' }, ...others().map((R) => ({ C: R, t: est(R), name: R.name.toUpperCase() }))].sort((a, b) => a.t - b.t);
     P.g.visible = true; S.phase = 'podium'; S.podT = 0; S.podFog = [E.scene.fog.near, E.scene.fog.far]; S.podList = list; S.podDone = false; if (S.H) { S.H.show(false); S.hOn = false; }
     if (S.flagObj) S.flagObj.position.x = P.P0.x - 2.35;   // (the flag stood right behind 2nd place: beside the steps now)
-    for (const IM of [...S.holdIMs, S.jugIM]) IM.count = 0; for (const m of S.jugs) m.visible = false;   // (the holds are below the edge now)
+    for (const IM of [...S.holdIMs, ...(S.holdLo || []), S.jugIM]) IM.count = 0; for (const m of S.jugs) m.visible = false;   // (the holds are below the edge now)
     E.snapCam();   // (a cut to the podium: a flight there would see the whole top of the mountain at once)
     list.forEach((e, i) => { const C = e.C; C.pod = { i, at: P.spots[Math.min(i, 3)].clone() }; C.root.visible = true; C.gearOn = false; for (const o of C.gear) o.visible = false; C.st = 'pod'; });
     for (let j = 0; j < 4; j++) setTimeout(() => { if (S.phase === 'podium') E.spray.emit(P.spots[0].clone().add(new THREE.Vector3(0, 2.6, 0)), 30, 0, 2.5, 0, 2.2, 0.12); }, j * 260);
@@ -1087,6 +1114,10 @@ export default {
       if (!S.q && !C.fall && S.qi < 20 && C.hr >= nextStop - ASK_AHEAD && S.FA.ready() && S.t >= (S.banUntil || 0) && E.T - S.lastAns >= 3 && !S.gust && E.T - S.lastGust >= 2 && C.st !== 'stand') askNow(E);
       if (BOT === 'pat' && S.q && !S.q.r && !S.q.bot && E.T - S.q.t0 > 0.9) { S.q.bot = true; const pk = S.FA.botPick(); if (pk >= 0) S.FA.pass(PAT[S.q.i] === 'w' ? (pk + 1) % 3 : pk); }   // (before fastask's own bot answers, at 1.5 s)
       if (S.q && S.q.r) { if (C.hr < S.q.stop) S.taps = 3; resolveQ(E); }   // (answered early: he hurries up to the stop, then leaps)
+      // (BUG 227, landscape: a question asked with him still more than LS_NEAR rows under its holds (a section's first: 8-10) cannot frame him and
+      //  readable words on the short screen: the strip comes up (the sentence can be read), the holds and their words wait, and he scrambles up at
+      //  the tapped pace till he is near, so the wait costs no time; then the holds and words come up and the camera frames them)
+      if (S.q) { const f = !S.q.near && isLand() && S.q.A - C.hr > LS_NEAR; if (!f) S.q.near = true; S.q.far = f; if (f) S.taps = Math.max(S.taps, 1); }
       // the climbing: a queued tap goes at once (fast move), else he climbs slowly by himself; never past the next question's stop
       const block = C.hr >= nextStop || (S.gust && S.held);
       if (!block && wantMove(C)) {
@@ -1107,6 +1138,7 @@ export default {
     for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * W * (X === C && S.held ? 0.3 : 1) : 0;
     for (const X of S.all) if (X.root.visible) poseClimber(E, X, dt);
     climbRopeTick(); if (S.FX) S.FX.update(rdt, E.camera); if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
+    if (!!(S.q && S.q.far) !== !!S.farCls) { S.farCls = !!(S.q && S.q.far); document.body.classList.toggle('clFar', S.farCls); }   // (landscape: the words wait till he is near)
     if (S.H) { const on = S.phase === 'climb' || S.phase === 'ready'; if (on !== S.hOn) { S.hOn = on; S.H.show(on); } }
     if (S.phase === 'climb' || S.phase === 'summit') {
       E.mpSend({ hr: C.hr, st: C.st, p: +C.p.toFixed(3), dur: C.dur, fin: S.phase === 'summit', finT: S.finT, walk: C.walk || 0, jl: C.jugList, fl: C.fall ? [C.fall.from, C.fall.to] : 0 });
@@ -1123,7 +1155,7 @@ export default {
   answerHolds(E, rdt) {
     if (S.ringM) S.ringM.opacity = 0.7 + 0.3 * Math.sin(E.T * 4.5);
     if (S.ringM2) S.ringM2.color.setHex(0xffd23a).multiplyScalar(1.0 + 0.35 * (0.5 + 0.5 * Math.sin(E.T * 5)));   // (the yellow ring round the answer pills: a soft pulse)
-    for (const m of S.jugs) { const u = m.userData; if (u.on) { u.g = Math.min(1, (u.g || 0) + rdt * 4); m.scale.setScalar(u.g * jugK() * (1 + 0.05 * Math.sin(E.T * 5 + u.k))); continue; }
+    for (const m of S.jugs) { const u = m.userData; if (u.on) { u.g = S.q && S.q.far ? 0 : Math.min(1, (u.g || 0) + rdt * 4); m.scale.setScalar(u.g * jugK() * (1 + 0.05 * Math.sin(E.T * 5 + u.k))); continue; }
       if (u.fade) { if ((u.fadeDelay -= rdt) > 0) continue; const s = m.scale.x - rdt * 3; if (s <= 0.02) { m.visible = false; u.fade = false; } else m.scale.setScalar(s); } }
     if (S.crumble) { const c = S.crumble; if (c.t === 0) for (let j = 0; j < 3; j++) E.spray.emit(c.at, 10, 0, -1.5, 0, 0.8, 0.06); c.t += rdt; if (c.t > 1) S.crumble = null; }
   },
@@ -1136,7 +1168,9 @@ export default {
     const F = S.friend, fOn = !!F && !S.fLost && F.root.visible && Math.abs(F.bodyH - C.bodyH) < 9; S.fMix = (S.fMix || 0) + ((fOn ? 1 : 0) - (S.fMix || 0)) * Math.min(1, rdt * 1.5);
     const cx = lerp(C.root.position.x, F ? F.root.position.x : 0, 0.42 * S.fMix), back = S.fMix * (1.0 + 0.15 * Math.abs((F ? F.bodyH : 0) - C.bodyH));
     const u = cx + CAM_SIDE + sway;   // (from his left and a little below, looking up past him: Michal's ref1)
-    const pos = wp(u, (S.lookH ?? C.bodyH) - CAM_LOW - (S.lsLow || 0) + 0.8 * k, (top ? 7.5 : 3.7 + 0.4 * W + (S.q ? 0.5 : 0) + (C.fall ? 0.7 : 0)) + back + (S.lsD || 0), new THREE.Vector3()); pos.y += 1.4 * k;   // (close, as in Michal's ref1: he and the three holds fill the picture)
+    const qq = S.q && !S.q.far ? S.q : null;   // (a landscape question whose holds still wait: framed as between questions)
+    const d0 = (top ? 7.5 : 3.7 + 0.4 * W + (qq ? 0.5 : 0) + (C.fall ? 0.7 : 0)) + back;
+    const pos = wp(u, (S.lookH ?? C.bodyH) - CAM_LOW - (S.lsLow || 0) + 0.8 * k, d0 + (S.lsD || 0), new THREE.Vector3()); pos.y += 1.4 * k;   // (close, as in Michal's ref1: he and the three holds fill the picture)
     // (a question: the camera frames him and the three answer holds; else it looks a little above him, more down the drop the higher he is)
     // (C3 WIP, ported by the lead for v171: if the hearts or the question strip cover an answer hold, the camera looks a little higher until they clear)
     const LD = isLand(); if (S.q && !top && !LD) { let lim = 0; for (const id of ['hrtRow', 'faStrip']) { const el = document.getElementById(id); if (el) { const r = el.getBoundingClientRect(); if (r.height) lim = Math.max(lim, r.bottom); } } lim += 10;
@@ -1150,26 +1184,22 @@ export default {
     //  land on screen: during a question the pills' tops and his head and shoulders share the band under the strip, as close as fits;
     //  between questions all of him sits in the lower middle. Portrait never runs it: its offsets ease back to zero.)
     if (LD && !top && S.phase === 'climb' && E.camera) { const H = innerHeight, sy = (p) => (-p.project(E.camera).y * 0.5 + 0.5) * H;
-      const yHt = sy(C.B.head.getWorldPosition(_v1).add(_tmp.set(0, 0.2, 0))), yS = Math.max(sy(C.B.armL.getWorldPosition(_v1)), sy(C.B.armR.getWorldPosition(_v1)));
-      let e, m, span = 0;
-      if (S.q) { const st = document.getElementById('faStrip'), r = st && st.getBoundingClientRect(), lim = (r && r.height ? r.bottom : 0) + 0.03 * H;
-        let yP = 1e9; for (const p of S.q.pos) yP = Math.min(yP, sy(_v1.copy(p).add(_tmp.set(0, 0.17 * jugK(), 0))));
-        const topM = yP - lim, botM = H - yS - 0.025 * H; e = (botM - topM) / H; m = Math.min(topM, botM) / H; }
-      else { const yF = Math.max(sy(C.B.footL.getWorldPosition(_v1)), sy(C.B.footR.getWorldPosition(_v1))); e = (0.6 * H - (yHt + yF) / 2) / H; span = (yF - yHt) / H; m = Math.min(yHt - 0.18 * H, 0.95 * H - yF) / H; }
-      const pq = S.q ? S.platePx || 0 : 0; S.lsLowX = cl((S.lsLowX || 0) + (S.q && pq > 0 && pq < 58 && m < 0.05 ? 1.2 : -0.8) * rdt, 0, 2.2);   /* (he is still well below the pills (a section's first question): the camera drops further, so pills and head both fit closer) */
-      S.lsLow = (S.lsLow || 0) + ((S.q ? LS_LOW + S.lsLowX : 0) - (S.lsLow || 0)) * Math.min(1, rdt * 2);   // (a question: the camera drops and looks up more steeply: the gap between him and the pills shrinks on screen, the pills' width does not)
-      S.lsLift = cl((S.lsLift || 0) + cl(e, -0.3, 0.3) * 6 * rdt, -4, 4);
-      const pp = pq, goBack = m < 0.02 || span > 0.62 || pp > 74, goNear = S.q ? m > 0.05 && pp > 0 && pp < 62 : m > 0.06 && span < 0.45;   // (a question: the middle plate ~62-74 px wide on screen, words ~22 px)
-      S.lsD = cl((S.lsD || 0) + (goBack ? 1.4 : goNear ? -(S.q ? cl((62 - pp) / 8, 1.2, 3.5) : 1.2) : 0) * rdt, -1.3, 1.6); }
+      if (qq) { const fresh = qq !== S.lsQ; if (fresh) { S.lsQ = qq; S.lsGlide = 0.7; } lsFrame(E, C, u, cx, k, d0, fresh ? 160 : 1, fresh ? 0.05 : Math.min(0.1, rdt * 2)); }
+      else { const yHt = sy(C.B.head.getWorldPosition(_v1).add(_tmp.set(0, 0.2, 0))), yF = Math.max(sy(C.B.footL.getWorldPosition(_v1)), sy(C.B.footR.getWorldPosition(_v1)));
+        const e = (0.6 * H - (yHt + yF) / 2) / H, span = (yF - yHt) / H, m = Math.min(yHt - 0.18 * H, 0.95 * H - yF) / H;
+        S.lsLowX = Math.max(0, (S.lsLowX || 0) - 0.8 * rdt); S.lsLow = (S.lsLow || 0) * Math.max(0, 1 - rdt * 2);
+        S.lsLift = cl((S.lsLift || 0) + cl(e, -0.3, 0.3) * 6 * rdt, -4, 4);
+        S.lsD = cl((S.lsD || 0) + (m < 0.02 || span > 0.62 ? 1.4 : m > 0.06 && span < 0.45 ? -1.2 : 0) * rdt, -1.3, 1.6); } }
     else if (!LD || top) { S.lsLift = (S.lsLift || 0) * Math.max(0, 1 - rdt * 3); S.lsD = (S.lsD || 0) * Math.max(0, 1 - rdt * 3); S.lsLow = (S.lsLow || 0) * Math.max(0, 1 - rdt * 3); S.lsLowX = 0; }
-    const qh = (S.q ? (S.q.A * ROW + C.bodyH) / 2 + 0.25 : C.bodyH + 1.0 - 1.2 * k) + (S.askLift || 0) + (S.lsLift || 0);
-    S.lookH = S.lookH == null ? qh : S.lookH + (qh - S.lookH) * Math.min(1, rdt * (C.fall ? 7 : 2.5));
-    const look = wp(cx + 0.15 + (S.q ? 0.1 : 0), S.lookH, 0, new THREE.Vector3());   // (him in the middle, both side answer holds in view)
+    const qh = (qq ? (qq.A * ROW + C.bodyH) / 2 + 0.25 : C.bodyH + 1.0 - 1.2 * k) + (S.askLift || 0) + (S.lsLift || 0);
+    const gl = (S.lsGlide = Math.max(0, (S.lsGlide || 0) - rdt)) > 0;   // (landscape, the first 0.7 s of a question: the camera heads for its framing quickly)
+    S.lookH = S.lookH == null ? qh : S.lookH + (qh - S.lookH) * Math.min(1, rdt * (C.fall ? 7 : gl ? 6 : 2.5));
+    const look = wp(cx + 0.15 + (qq ? 0.1 : 0), S.lookH, 0, new THREE.Vector3());   // (him in the middle, both side answer holds in view)
     // (the summit: the plateau's normal points up, so the wall camera would look straight down on his helmet; instead it hangs out over the drop
     // a little below him and looks up past him at the flag, the ridge and the sky)
     if (top) { const P = C.B.hips.getWorldPosition(new THREE.Vector3()); pos.set(P.x + 1.3, P.y + 1.3, P.z - 5.6); look.set(P.x - 0.2, P.y + 1.25, P.z + 2.0); }
     if (S.phase === 'menu' || S.phase === 'ready') { pos.set(C.root.position.x + 1.2, 2.2, -7.5); look.set(C.root.position.x, 1.8, 0); }
-    E.cam(pos, look, 4, 58);
+    E.cam(pos, look, gl ? 7 : 4, 58);
   },
 };
 function others() { return [...S.rivals, ...(S.friend && !S.fLost ? [S.friend] : [])]; }
