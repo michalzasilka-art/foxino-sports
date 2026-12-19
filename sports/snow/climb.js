@@ -13,7 +13,7 @@ import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { LOW, QL } from '/sports/perf.js?v=4';
 import { isMuted } from '/penalty/sound.js';
 import { makeFastAsk } from './fastask.js?v=3';   // (C1's shared question strip: the sentence in a strip at the top, the words on the holds)
-import { MOODS } from '/sports/mood.js?v=3';
+import { MOODS } from '/sports/mood.js?v=4';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';   // (the same module the engine uses: the jungle moods are added to it here, before the engine makes the sky)
 // the jungle's three moods (warm low sun, a soft blue-green haze in the fog, green hills on the sky's ridges)
 Object.assign(MOODS, {
@@ -1017,7 +1017,15 @@ export default {
     const u = cx + CAM_SIDE + sway;   // (from his left and a little below, looking up past him: Michal's ref1)
     const pos = wp(u, (S.lookH ?? C.bodyH) - CAM_LOW + 0.8 * k, (top ? 7.5 : 3.7 + 0.4 * W + (S.q ? 0.5 : 0) + (C.fall ? 0.7 : 0)) + back, new THREE.Vector3()); pos.y += 1.4 * k;   // (close, as in Michal's ref1: he and the three holds fill the picture)
     // (a question: the camera frames him and the three answer holds; else it looks a little above him, more down the drop the higher he is)
-    const qh = S.q ? (S.q.A * ROW + C.bodyH) / 2 + 0.25 : C.bodyH + 1.0 - 1.2 * k;
+    // (C3 WIP, ported by the lead for v171: if the hearts or the question strip cover an answer hold, the camera looks a little higher until they clear)
+    if (S.q && !top) { let lim = 0; for (const id of ['hrtRow', 'faStrip']) { const el = document.getElementById(id); if (el) { const r = el.getBoundingClientRect(); if (r.height) lim = Math.max(lim, r.bottom); } } lim += 10;
+      let y0 = 1e9; for (const p of S.q.pos) { _v1.copy(p).add(_tmp.set(0, 0.16, 0)).project(E.camera); y0 = Math.min(y0, (-_v1.y * 0.5 + 0.5) * innerHeight); }
+      S.askLift = cl((S.askLift || 0) + (y0 < lim ? 1.8 : y0 > lim + 70 ? -0.5 : 0) * rdt, 0, 1.6); } else S.askLift = Math.max(0, (S.askLift || 0) - rdt);
+    // (v171: while the camera lifts, a word that is still under the hearts wins: the hearts fade back behind it)
+    { const hr = document.getElementById('hrtRow'); if (hr) { if (!S.hDimCss) { S.hDimCss = 1; const st = document.createElement('style'); st.textContent = '#hrtRow.hDim:not(.off){opacity:.28;z-index:2}'; document.head.appendChild(st); }
+      let hit = false; if (S.q) { const H = hr.getBoundingClientRect(); for (const w of document.querySelectorAll('.faW.on')) { const r = w.getBoundingClientRect(); if (r.width && r.left < H.right && r.right > H.left && r.top < H.bottom && r.bottom > H.top) { hit = true; break; } } }
+      if (hit !== !!S.hDim) { S.hDim = hit; hr.classList.toggle('hDim', hit); } } }
+    const qh = (S.q ? (S.q.A * ROW + C.bodyH) / 2 + 0.25 : C.bodyH + 1.0 - 1.2 * k) + (S.askLift || 0);
     S.lookH = S.lookH == null ? qh : S.lookH + (qh - S.lookH) * Math.min(1, rdt * (C.fall ? 7 : 2.5));
     const look = wp(cx + 0.15 + (S.q ? 0.1 : 0), S.lookH, 0, new THREE.Vector3());   // (him in the middle, both side answer holds in view)
     // (the summit: the plateau's normal points up, so the wall camera would look straight down on his helmet; instead it hangs out over the drop
