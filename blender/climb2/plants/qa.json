@@ -4,18 +4,19 @@
   "pass": true,
   "errors": [],
   "warnings": [
-   "asset lowest point z=-0.2806 (not resting on ground plane z=0)"
+   "QA_SM_Plant_Bromeliad_1: duplicate verts=78 loose verts=0",
+   "asset lowest point z=-0.4111 (not resting on ground plane z=0)"
   ],
-  "ground_z": -0.2806,
+  "ground_z": -0.4111,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_Bromeliad_1": {
-    "verts": 192,
-    "faces": 200,
-    "tris": 200,
+    "verts": 156,
+    "faces": 52,
+    "tris": 52,
     "ngons": 0,
     "boundary_edges": 156,
     "nonmanifold_edges": 0,
@@ -24,8 +25,8 @@
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 0,
-    "islands": 14,
+    "duplicate_verts": 78,
+    "islands": 52,
     "inside_out_islands": 0,
     "scale": [
      1.0,
@@ -35,35 +36,36 @@
     "materials": 1
    }
   },
-  "tris": 200
+  "tris": 52
  },
  "SM_Plant_Butterfly_1": {
   "ok": true,
   "pass": true,
   "errors": [],
   "warnings": [
-   "asset lowest point z=-0.07 (not resting on ground plane z=0)"
+   "QA_SM_Plant_Butterfly_1: duplicate verts=11 loose verts=0",
+   "asset lowest point z=-0.077 (not resting on ground plane z=0)"
   ],
-  "ground_z": -0.07,
+  "ground_z": -0.077,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_Butterfly_1": {
-    "verts": 6,
-    "faces": 4,
-    "tris": 4,
+    "verts": 24,
+    "faces": 8,
+    "tris": 8,
     "ngons": 0,
-    "boundary_edges": 6,
+    "boundary_edges": 24,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 0,
-    "islands": 1,
+    "duplicate_verts": 11,
+    "islands": 8,
     "inside_out_islands": 0,
     "scale": [
      1.0,
@@ -73,33 +75,36 @@
     "materials": 1
    }
   },
-  "tris": 4
+  "tris": 8
  },
  "SM_Plant_Card_1": {
   "ok": true,
   "pass": true,
   "errors": [],
-  "warnings": [],
-  "ground_z": 0.0,
+  "warnings": [
+   "QA_SM_Plant_Card_1: duplicate verts=30 loose verts=0",
+   "asset lowest point z=-0.1371 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.1371,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_Card_1": {
-    "verts": 4,
-    "faces": 2,
-    "tris": 2,
+    "verts": 60,
+    "faces": 24,
+    "tris": 24,
     "ngons": 0,
-    "boundary_edges": 4,
+    "boundary_edges": 60,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 0,
-    "islands": 1,
+    "duplicate_verts": 30,
+    "islands": 18,
     "inside_out_islands": 0,
     "scale": [
      1.0,
@@ -109,35 +114,36 @@
     "materials": 1
    }
   },
-  "tris": 2
+  "tris": 24
  },
  "SM_Plant_Card_2": {
   "ok": true,
   "pass": true,
   "errors": [],
   "warnings": [
-   "asset lowest point z=-1.0 (not resting on ground plane z=0)"
+   "QA_SM_Plant_Card_2: duplicate verts=30 loose verts=0",
+   "asset lowest point z=-0.84 (not resting on ground plane z=0)"
   ],
-  "ground_z": -1.0,
+  "ground_z": -0.84,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_Card_2": {
-    "verts": 4,
-    "faces": 2,
-    "tris": 2,
+    "verts": 60,
+    "faces": 24,
+    "tris": 24,
     "ngons": 0,
-    "boundary_edges": 4,
+    "boundary_edges": 60,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 0,
-    "islands": 1,
+    "duplicate_verts": 30,
+    "islands": 18,
     "inside_out_islands": 0,
     "scale": [
      1.0,
@@ -147,33 +153,36 @@
     "materials": 1
    }
   },
-  "tris": 2
+  "tris": 24
  },
  "SM_Plant_Card_3": {
   "ok": true,
   "pass": true,
   "errors": [],
-  "warnings": [],
-  "ground_z": 0.0,
+  "warnings": [
+   "QA_SM_Plant_Card_3: duplicate verts=60 loose verts=0",
+   "asset lowest point z=-0.0358 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.0358,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_Card_3": {
-    "verts": 4,
-    "faces": 2,
-    "tris": 2,
+    "verts": 120,
+    "faces": 48,
+    "tris": 48,
     "ngons": 0,
-    "boundary_edges": 4,
+    "boundary_edges": 120,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 0,
-    "islands": 1,
+    "duplicate_verts": 60,
+    "islands": 36,
     "inside_out_islands": 0,
     "scale": [
      1.0,
@@ -183,147 +192,75 @@
     "materials": 1
    }
   },
-  "tris": 2
+  "tris": 48
  },
  "SM_Plant_Card_4": {
   "ok": true,
   "pass": true,
   "errors": [],
-  "warnings": [],
-  "ground_z": 0.0,
+  "warnings": [
+   "QA_SM_Plant_Card_4: duplicate verts=42 loose verts=0",
+   "asset lowest point z=-0.1015 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.1015,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_Card_4": {
-    "verts": 4,
-    "faces": 2,
-    "tris": 2,
+    "verts": 84,
+    "faces": 30,
+    "tris": 30,
     "ngons": 0,
-    "boundary_edges": 4,
+    "boundary_edges": 84,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 0,
-    "islands": 1,
+    "duplicate_verts": 42,
+    "islands": 27,
     "inside_out_islands": 0,
     "scale": [
      1.0,
      1.0,
      1.0
     ],
-    "materials": 1
+    "materials": 2
    }
   },
-  "tris": 2
+  "tris": 30
  },
  "SM_Plant_Fern_1": {
   "ok": true,
   "pass": true,
   "errors": [],
   "warnings": [
-   "asset lowest point z=-0.5322 (not resting on ground plane z=0)"
+   "QA_SM_Plant_Fern_1: duplicate verts=90 loose verts=0",
+   "asset lowest point z=-0.4366 (not resting on ground plane z=0)"
   ],
-  "ground_z": -0.5322,
+  "ground_z": -0.4366,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_Fern_1": {
-    "verts": 198,
-    "faces": 220,
-    "tris": 220,
-    "ngons": 0,
-    "boundary_edges": 154,
-    "nonmanifold_edges": 0,
-    "wire_edges": 0,
-    "loose_verts": 0,
-    "degenerate_faces": 0,
-    "zero_length_edges": 0,
-    "inconsistent_normals_edges": 0,
-    "duplicate_verts": 0,
-    "islands": 11,
-    "inside_out_islands": 0,
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "materials": 1
-   }
-  },
-  "tris": 220
- },
- "SM_Plant_Fern_2": {
-  "ok": true,
-  "pass": true,
-  "errors": [],
-  "warnings": [
-   "asset lowest point z=-0.1289 (not resting on ground plane z=0)"
-  ],
-  "ground_z": -0.1289,
-  "zfighting": [],
-  "floating": [],
-  "back_to_back": [],
-  "enclosed": [],
-  "objects": {
-   "QA_SM_Plant_Fern_2": {
-    "verts": 135,
-    "faces": 144,
-    "tris": 144,
-    "ngons": 0,
-    "boundary_edges": 108,
-    "nonmanifold_edges": 0,
-    "wire_edges": 0,
-    "loose_verts": 0,
-    "degenerate_faces": 0,
-    "zero_length_edges": 0,
-    "inconsistent_normals_edges": 0,
-    "duplicate_verts": 0,
-    "islands": 9,
-    "inside_out_islands": 0,
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "materials": 1
-   }
-  },
-  "tris": 144
- },
- "SM_Plant_Fern_3": {
-  "ok": true,
-  "pass": true,
-  "errors": [],
-  "warnings": [
-   "asset lowest point z=-0.1363 (not resting on ground plane z=0)"
-  ],
-  "ground_z": -0.1363,
-  "zfighting": [],
-  "floating": [],
-  "back_to_back": [],
-  "enclosed": [],
-  "objects": {
-   "QA_SM_Plant_Fern_3": {
-    "verts": 90,
+    "verts": 180,
     "faces": 72,
     "tris": 72,
     "ngons": 0,
-    "boundary_edges": 90,
+    "boundary_edges": 180,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 0,
-    "islands": 9,
+    "duplicate_verts": 90,
+    "islands": 54,
     "inside_out_islands": 0,
     "scale": [
      1.0,
@@ -335,226 +272,229 @@
   },
   "tris": 72
  },
+ "SM_Plant_Fern_2": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "QA_SM_Plant_Fern_2: duplicate verts=70 loose verts=0",
+   "asset lowest point z=-0.0036 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.0036,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_Plant_Fern_2": {
+    "verts": 140,
+    "faces": 56,
+    "tris": 56,
+    "ngons": 0,
+    "boundary_edges": 140,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 70,
+    "islands": 42,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 56
+ },
+ "SM_Plant_Fern_3": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "QA_SM_Plant_Fern_3: duplicate verts=36 loose verts=0",
+   "asset lowest point z=0.0153 (not resting on ground plane z=0)"
+  ],
+  "ground_z": 0.0153,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_Plant_Fern_3": {
+    "verts": 72,
+    "faces": 24,
+    "tris": 24,
+    "ngons": 0,
+    "boundary_edges": 72,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 36,
+    "islands": 24,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 24
+ },
  "SM_Plant_FlowerBlue_1": {
   "ok": true,
   "pass": true,
   "errors": [],
   "warnings": [
-   "asset lowest point z=-0.41 (not resting on ground plane z=0)"
+   "QA_SM_Plant_FlowerBlue_1: duplicate verts=117 loose verts=0",
+   "asset lowest point z=-0.1382 (not resting on ground plane z=0)"
   ],
-  "ground_z": -0.41,
+  "ground_z": -0.1382,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_FlowerBlue_1": {
-    "verts": 180,
-    "faces": 144,
-    "tris": 144,
+    "verts": 264,
+    "faces": 96,
+    "tris": 96,
     "ngons": 0,
-    "boundary_edges": 162,
+    "boundary_edges": 264,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 0,
-    "islands": 27,
+    "duplicate_verts": 117,
+    "islands": 84,
     "inside_out_islands": 0,
     "scale": [
      1.0,
      1.0,
      1.0
     ],
-    "materials": 1
+    "materials": 2
    }
   },
-  "tris": 144
+  "tris": 96
  },
  "SM_Plant_FlowerOrange_1": {
   "ok": true,
   "pass": true,
   "errors": [],
   "warnings": [
-   "asset lowest point z=-0.3886 (not resting on ground plane z=0)"
+   "QA_SM_Plant_FlowerOrange_1: duplicate verts=117 loose verts=0",
+   "asset lowest point z=-0.1467 (not resting on ground plane z=0)"
   ],
-  "ground_z": -0.3886,
+  "ground_z": -0.1467,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_FlowerOrange_1": {
-    "verts": 180,
-    "faces": 144,
-    "tris": 144,
+    "verts": 264,
+    "faces": 96,
+    "tris": 96,
     "ngons": 0,
-    "boundary_edges": 162,
+    "boundary_edges": 264,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 0,
-    "islands": 27,
+    "duplicate_verts": 117,
+    "islands": 84,
     "inside_out_islands": 0,
     "scale": [
      1.0,
      1.0,
      1.0
     ],
-    "materials": 1
+    "materials": 2
    }
   },
-  "tris": 144
+  "tris": 96
  },
  "SM_Plant_Leaf_1": {
   "ok": true,
   "pass": true,
   "errors": [],
   "warnings": [
-   "QA_SM_Plant_Leaf_1: duplicate verts=15 loose verts=0",
-   "asset lowest point z=-0.1746 (not resting on ground plane z=0)"
+   "QA_SM_Plant_Leaf_1: duplicate verts=108 loose verts=0",
+   "asset lowest point z=-0.0363 (not resting on ground plane z=0)"
   ],
-  "ground_z": -0.1746,
+  "ground_z": -0.0363,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_Leaf_1": {
-    "verts": 132,
-    "faces": 168,
-    "tris": 168,
+    "verts": 216,
+    "faces": 72,
+    "tris": 72,
     "ngons": 0,
-    "boundary_edges": 84,
+    "boundary_edges": 216,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 15,
-    "islands": 6,
+    "duplicate_verts": 108,
+    "islands": 72,
     "inside_out_islands": 0,
     "scale": [
      1.0,
      1.0,
      1.0
     ],
-    "materials": 1
+    "materials": 2
    }
   },
-  "tris": 168
+  "tris": 72
  },
  "SM_Plant_Liana_1": {
   "ok": true,
   "pass": true,
   "errors": [],
   "warnings": [
-   "QA_SM_Plant_Liana_1: duplicate verts=15 loose verts=0",
-   "asset lowest point z=-1.225 (not resting on ground plane z=0)"
+   "QA_SM_Plant_Liana_1: duplicate verts=116 loose verts=0",
+   "asset lowest point z=-0.8822 (not resting on ground plane z=0)"
   ],
-  "ground_z": -1.225,
+  "ground_z": -0.8822,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_Liana_1": {
-    "verts": 174,
-    "faces": 208,
-    "tris": 208,
-    "ngons": 0,
-    "boundary_edges": 104,
-    "nonmanifold_edges": 0,
-    "wire_edges": 0,
-    "loose_verts": 0,
-    "degenerate_faces": 0,
-    "zero_length_edges": 0,
-    "inconsistent_normals_edges": 0,
-    "duplicate_verts": 15,
-    "islands": 18,
-    "inside_out_islands": 0,
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "materials": 1
-   }
-  },
-  "tris": 208
- },
- "SM_Plant_Monstera_1": {
-  "ok": true,
-  "pass": true,
-  "errors": [],
-  "warnings": [
-   "QA_SM_Plant_Monstera_1: duplicate verts=15 loose verts=0",
-   "asset lowest point z=-0.2243 (not resting on ground plane z=0)"
-  ],
-  "ground_z": -0.2243,
-  "zfighting": [],
-  "floating": [],
-  "back_to_back": [],
-  "enclosed": [],
-  "objects": {
-   "QA_SM_Plant_Monstera_1": {
-    "verts": 132,
-    "faces": 168,
-    "tris": 168,
-    "ngons": 0,
-    "boundary_edges": 84,
-    "nonmanifold_edges": 0,
-    "wire_edges": 0,
-    "loose_verts": 0,
-    "degenerate_faces": 0,
-    "zero_length_edges": 0,
-    "inconsistent_normals_edges": 0,
-    "duplicate_verts": 15,
-    "islands": 6,
-    "inside_out_islands": 0,
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "materials": 1
-   }
-  },
-  "tris": 168
- },
- "SM_Plant_Moss_1": {
-  "ok": true,
-  "pass": true,
-  "errors": [],
-  "warnings": [
-   "asset lowest point z=-0.2682 (not resting on ground plane z=0)"
-  ],
-  "ground_z": -0.2682,
-  "zfighting": [],
-  "floating": [],
-  "back_to_back": [],
-  "enclosed": [],
-  "objects": {
-   "QA_SM_Plant_Moss_1": {
-    "verts": 69,
+    "verts": 248,
     "faces": 84,
     "tris": 84,
     "ngons": 0,
-    "boundary_edges": 38,
+    "boundary_edges": 248,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 0,
-    "islands": 8,
+    "duplicate_verts": 116,
+    "islands": 82,
     "inside_out_islands": 0,
     "scale": [
      1.0,
@@ -566,109 +506,229 @@
   },
   "tris": 84
  },
+ "SM_Plant_Monstera_1": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "QA_SM_Plant_Monstera_1: duplicate verts=162 loose verts=0",
+   "asset lowest point z=-0.0363 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.0363,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_Plant_Monstera_1": {
+    "verts": 324,
+    "faces": 108,
+    "tris": 108,
+    "ngons": 0,
+    "boundary_edges": 324,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 162,
+    "islands": 108,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 2
+   }
+  },
+  "tris": 108
+ },
+ "SM_Plant_Moss_1": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "QA_SM_Plant_Moss_1: duplicate verts=90 loose verts=0",
+   "asset lowest point z=-0.2137 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.2137,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_Plant_Moss_1": {
+    "verts": 180,
+    "faces": 60,
+    "tris": 60,
+    "ngons": 0,
+    "boundary_edges": 180,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 90,
+    "islands": 60,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 60
+ },
  "SM_Plant_Moss_2": {
   "ok": true,
   "pass": true,
   "errors": [],
   "warnings": [
-   "asset lowest point z=-0.4578 (not resting on ground plane z=0)"
+   "QA_SM_Plant_Moss_2: duplicate verts=150 loose verts=0",
+   "asset lowest point z=-0.306 (not resting on ground plane z=0)"
   ],
-  "ground_z": -0.4578,
+  "ground_z": -0.306,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_Moss_2": {
-    "verts": 85,
-    "faces": 107,
-    "tris": 107,
+    "verts": 300,
+    "faces": 100,
+    "tris": 100,
     "ngons": 0,
-    "boundary_edges": 45,
+    "boundary_edges": 300,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 0,
-    "islands": 9,
+    "duplicate_verts": 150,
+    "islands": 100,
     "inside_out_islands": 0,
     "scale": [
      1.0,
      1.0,
      1.0
     ],
-    "materials": 2
+    "materials": 1
    }
   },
-  "tris": 107
+  "tris": 100
  },
  "SM_Plant_Moss_3": {
   "ok": true,
   "pass": true,
   "errors": [],
   "warnings": [
-   "asset lowest point z=-0.691 (not resting on ground plane z=0)"
+   "QA_SM_Plant_Moss_3: duplicate verts=300 loose verts=0",
+   "asset lowest point z=-0.4069 (not resting on ground plane z=0)"
   ],
-  "ground_z": -0.691,
+  "ground_z": -0.4069,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_Moss_3": {
-    "verts": 121,
-    "faces": 164,
-    "tris": 164,
+    "verts": 600,
+    "faces": 200,
+    "tris": 200,
     "ngons": 0,
-    "boundary_edges": 56,
+    "boundary_edges": 600,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 0,
-    "islands": 11,
+    "duplicate_verts": 300,
+    "islands": 200,
     "inside_out_islands": 0,
     "scale": [
      1.0,
      1.0,
      1.0
     ],
-    "materials": 2
+    "materials": 1
    }
   },
-  "tris": 164
+  "tris": 200
  },
  "SM_Plant_Moss_4": {
   "ok": true,
   "pass": true,
   "errors": [],
   "warnings": [
-   "asset lowest point z=-0.9342 (not resting on ground plane z=0)"
+   "QA_SM_Plant_Moss_4: duplicate verts=450 loose verts=0",
+   "asset lowest point z=-0.5295 (not resting on ground plane z=0)"
   ],
-  "ground_z": -0.9342,
+  "ground_z": -0.5295,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_Moss_4": {
-    "verts": 153,
-    "faces": 220,
-    "tris": 220,
+    "verts": 900,
+    "faces": 300,
+    "tris": 300,
     "ngons": 0,
-    "boundary_edges": 62,
+    "boundary_edges": 900,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 0,
-    "islands": 12,
+    "duplicate_verts": 450,
+    "islands": 300,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 300
+ },
+ "SM_Plant_Palm_1": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "QA_SM_Plant_Palm_1: duplicate verts=165 loose verts=0",
+   "asset lowest point z=-0.02 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.02,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_Plant_Palm_1": {
+    "verts": 330,
+    "faces": 122,
+    "tris": 122,
+    "ngons": 0,
+    "boundary_edges": 330,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 165,
+    "islands": 104,
     "inside_out_islands": 0,
     "scale": [
      1.0,
@@ -678,75 +738,36 @@
     "materials": 2
    }
   },
-  "tris": 220
- },
- "SM_Plant_Palm_1": {
-  "ok": true,
-  "pass": true,
-  "errors": [],
-  "warnings": [
-   "QA_SM_Plant_Palm_1: duplicate verts=6 loose verts=0",
-   "asset lowest point z=-0.0165 (not resting on ground plane z=0)"
-  ],
-  "ground_z": -0.0165,
-  "zfighting": [],
-  "floating": [],
-  "back_to_back": [],
-  "enclosed": [],
-  "objects": {
-   "QA_SM_Plant_Palm_1": {
-    "verts": 205,
-    "faces": 246,
-    "tris": 246,
-    "ngons": 0,
-    "boundary_edges": 144,
-    "nonmanifold_edges": 0,
-    "wire_edges": 0,
-    "loose_verts": 0,
-    "degenerate_faces": 0,
-    "zero_length_edges": 0,
-    "inconsistent_normals_edges": 0,
-    "duplicate_verts": 6,
-    "islands": 10,
-    "inside_out_islands": 0,
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "materials": 1
-   }
-  },
-  "tris": 246
+  "tris": 122
  },
  "SM_Plant_Roots_1": {
   "ok": true,
   "pass": true,
   "errors": [],
   "warnings": [
-   "QA_SM_Plant_Roots_1: duplicate verts=39 loose verts=0",
-   "asset lowest point z=-1.9293 (not resting on ground plane z=0)"
+   "QA_SM_Plant_Roots_1: duplicate verts=133 loose verts=0",
+   "asset lowest point z=-1.9 (not resting on ground plane z=0)"
   ],
-  "ground_z": -1.9293,
+  "ground_z": -1.9,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_Roots_1": {
-    "verts": 200,
-    "faces": 277,
-    "tris": 277,
+    "verts": 266,
+    "faces": 102,
+    "tris": 102,
     "ngons": 0,
-    "boundary_edges": 107,
+    "boundary_edges": 266,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 39,
-    "islands": 8,
+    "duplicate_verts": 133,
+    "islands": 82,
     "inside_out_islands": 0,
     "scale": [
      1.0,
@@ -756,123 +777,123 @@
     "materials": 1
    }
   },
-  "tris": 277
+  "tris": 102
  },
  "SM_Plant_Vine_1": {
   "ok": true,
   "pass": true,
   "errors": [],
   "warnings": [
-   "QA_SM_Plant_Vine_1: duplicate verts=8 loose verts=0",
-   "asset lowest point z=-1.0 (not resting on ground plane z=0)"
+   "QA_SM_Plant_Vine_1: duplicate verts=38 loose verts=0",
+   "asset lowest point z=-1.014 (not resting on ground plane z=0)"
   ],
-  "ground_z": -1.0,
+  "ground_z": -1.014,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_Vine_1": {
-    "verts": 32,
-    "faces": 16,
-    "tris": 16,
+    "verts": 84,
+    "faces": 28,
+    "tris": 28,
     "ngons": 0,
-    "boundary_edges": 32,
+    "boundary_edges": 84,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 8,
-    "islands": 8,
+    "duplicate_verts": 38,
+    "islands": 28,
     "inside_out_islands": 0,
     "scale": [
      1.0,
      1.0,
      1.0
     ],
-    "materials": 1
+    "materials": 2
    }
   },
-  "tris": 16
+  "tris": 28
  },
  "SM_Plant_Vine_2": {
   "ok": true,
   "pass": true,
   "errors": [],
   "warnings": [
-   "QA_SM_Plant_Vine_2: duplicate verts=24 loose verts=0",
-   "asset lowest point z=-2.0 (not resting on ground plane z=0)"
+   "QA_SM_Plant_Vine_2: duplicate verts=52 loose verts=0",
+   "asset lowest point z=-2.0002 (not resting on ground plane z=0)"
   ],
-  "ground_z": -2.0,
+  "ground_z": -2.0002,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_Vine_2": {
-    "verts": 72,
-    "faces": 36,
-    "tris": 36,
+    "verts": 118,
+    "faces": 40,
+    "tris": 40,
     "ngons": 0,
-    "boundary_edges": 72,
+    "boundary_edges": 118,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 24,
-    "islands": 18,
+    "duplicate_verts": 52,
+    "islands": 39,
     "inside_out_islands": 0,
     "scale": [
      1.0,
      1.0,
      1.0
     ],
-    "materials": 1
+    "materials": 2
    }
   },
-  "tris": 36
+  "tris": 40
  },
  "SM_Plant_Vine_3": {
   "ok": true,
   "pass": true,
   "errors": [],
   "warnings": [
-   "QA_SM_Plant_Vine_3: duplicate verts=44 loose verts=0",
-   "asset lowest point z=-3.5 (not resting on ground plane z=0)"
+   "QA_SM_Plant_Vine_3: duplicate verts=81 loose verts=0",
+   "asset lowest point z=-3.5007 (not resting on ground plane z=0)"
   ],
-  "ground_z": -3.5,
+  "ground_z": -3.5007,
   "zfighting": [],
   "floating": [],
   "back_to_back": [],
   "enclosed": [],
   "objects": {
    "QA_SM_Plant_Vine_3": {
-    "verts": 124,
-    "faces": 62,
-    "tris": 62,
+    "verts": 184,
+    "faces": 66,
+    "tris": 66,
     "ngons": 0,
-    "boundary_edges": 124,
+    "boundary_edges": 184,
     "nonmanifold_edges": 0,
     "wire_edges": 0,
     "loose_verts": 0,
     "degenerate_faces": 0,
     "zero_length_edges": 0,
     "inconsistent_normals_edges": 0,
-    "duplicate_verts": 44,
-    "islands": 31,
+    "duplicate_verts": 81,
+    "islands": 59,
     "inside_out_islands": 0,
     "scale": [
      1.0,
      1.0,
      1.0
     ],
-    "materials": 1
+    "materials": 2
    }
   },
-  "tris": 62
+  "tris": 66
  }
 }

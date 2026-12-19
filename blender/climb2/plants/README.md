@@ -3,6 +3,37 @@
 The vegetation the climb game scatters on the jungle wall, beside the hold ladder (never on it).
 `sports/snow/models/climb/climb2-plants.glb`, meshopt (`gltfpack -cc -kn -km -ke`), one 1024 px WebP atlas inside.
 
+## v173 bright LOW-POLY kit (current)
+Brief: night/briefs/CLIMB-JUNGLE-PLAN.md, section "v173 LOW-POLY REDO". Built by **build_lowpoly.py**. build_plants.py is the older painted/toon kit, kept for history: the toon version is 197b9b9.
+- The same 23 object names, conventions and attach points. Solid geometry only, with no alpha cards. Pieces are flat leaf blades and fans (2–8 tris a blade), low-poly icosphere clusters (moss, flower bushes), prisms (stems, trunks, roots) and 5-petal star flowers.
+- Flat-shaded, one normal per face. Colours are per face in COLOR_0 (linear): leaves #3fae5a / #6cc644 / #2f9a4e, moss tops lime #8fd14f (faces looking up), flowers orange #ff8a1f / pink #ff6fa8 with yellow #ffd23a centres, bromeliad heart red / amber, bark #a8794a.
+- There's no texture, no UVs and no painted light; the game lights them.
+- Two opaque materials, roughness 0.9, metal 0, extras {"lowpoly": true} (three.js material.userData.lowpoly):
+  - M_Plant: single-sided, closed shapes.
+  - M_Plant_Leaf: double-sided, blades, leaves, petals and wings.
+- Moss has no fringe any more: round lumps hang off the lower edge. Its top faces are lime.
+- **FlowerBlue_1 is now PINK** (the brief's palette is orange, pink and yellow); the name is kept for climb.js.
+- The cards (Card_1..4) are solid leaf geometry in the same 1 x 1 m box, facing +Z, origin at the anchor corner.
+- The butterfly keeps its hinge on x = 0, now with shaped fore and hind wings (8 tris).
+
+| Piece | Tris |
+|---|---|
+| Fern_1 / 2 / 3 | 72 / 56 / 24 |
+| Bromeliad_1 | 52 |
+| Moss_1..4 | 60 / 100 / 200 / 300 |
+| Vine_1..3 | 28 / 40 / 66 |
+| Liana_1 | 84 |
+| FlowerOrange_1, FlowerBlue_1 (pink) | 96 / 96 |
+| Leaf_1, Monstera_1 | 72 / 108 |
+| Palm_1 | 122 |
+| Roots_1 | 102 |
+| Butterfly_1 | 8 |
+| Card_1..4 | 24 / 24 / 48 / 30 |
+
+Whole kit: 1,812 tris and 55 KB packed (gltfpack -cc -kn -km -ke). The previews are sheet.jpg and sheet-far.jpg (the same sheet at 560 px, to check how it reads from 6–10 m). render_plants.py --lowpoly gives warm rock, sky and the Khronos PBR Neutral view.
+
+# Older notes (toon and painted kits)
+
 ## Conventions
 - glTF +Y up, **+Z out of the wall**, metres, **origin at the attach point** (where it touches the rock).
 - Every piece is a top-level node named `SM_Plant_<Kind>_<n>`. Scale them freely; sizes below are as built.

@@ -17,6 +17,8 @@ for o in tops:                                 # three.js multiplies COLOR_0 in:
             va = nt.nodes.new('ShaderNodeVertexColor'); va.layer_name = o.data.color_attributes[0].name
             mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1
             nt.links.new(lk.from_socket, mx.inputs[6]); nt.links.new(va.outputs['Color'], mx.inputs[7]); nt.links.new(mx.outputs[2], b.inputs['Base Color'])
+        elif o.data.color_attributes:                                          # low-poly kit: the colour is COLOR_0 alone
+            va = nt.nodes.new('ShaderNodeVertexColor'); va.layer_name = o.data.color_attributes[0].name; nt.links.new(va.outputs['Color'], b.inputs['Base Color'])
 # lay the wall pieces out in rows on a rock wall; cards and the butterfly in front of it, lower right
 wall = [o for o in tops if 'Card' not in o.name and 'Butterfly' not in o.name]
 slots = {'Fern': 0, 'Bromeliad': 0, 'Moss': 1, 'Vine': 2, 'Liana': 2, 'Flower': 3, 'Leaf': 3, 'Monstera': 3, 'Palm': 3, 'Roots': 2}
@@ -45,6 +47,13 @@ sc.render.engine = 'BLENDER_EEVEE'; sc.eevee.taa_render_samples = 16; sc.render.
 sz = int(arg('--size', '1600')); sc.render.resolution_x, sc.render.resolution_y = sz, int(sz * 0.62)
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'
 sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 90; sc.render.filepath = arg('--out')
+if '--lowpoly' in argv:                                                       # v173 low-poly review: warm rock, sky, neutral tone mapping (like three.js Neutral)
+    rb.inputs['Base Color'].default_value = (0.26, 0.20, 0.14, 1)             # #8d7a66
+    w.node_tree.nodes['Background'].inputs[0].default_value = (0.35, 0.69, 1.0, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.7
+    try:
+        sc.view_settings.view_transform = 'Khronos PBR Neutral'; sc.view_settings.look = 'None'
+    except TypeError:
+        sc.view_settings.view_transform = 'Standard'
 if '--toon' in argv:                                                          # cartoon-with-outline review look (toon_look.py)
     import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import toon_look; toon_look.apply(sc)
 bpy.ops.render.render(write_still=True); print('RENDERED', arg('--out'))
