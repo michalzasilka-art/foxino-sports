@@ -161,16 +161,27 @@ const WCSS = `body.clToon .faW span { background: none !important; border: 0 !im
 body.clToon .faW.right span { color: #0b8a39 !important; text-shadow: 0 0 6px #fff, 0 0 14px #9dffbf !important; }
 /* (the white rim round each letter: the rope or a hold edge behind a word never merges with it, "It" never reads "|t") */
 html[data-fx] body.clToon #banner { filter: none !important; background-image: linear-gradient(180deg, var(--cm-hi) 0%, var(--cm-hi) 30%, var(--cm-mid) 31%, var(--cm-lo) 100%) !important; -webkit-background-clip: text !important; background-clip: text !important; }
+@media (orientation: landscape) { html[data-fx] body.clToon.clAsk #banner { top: 72% !important; left: 21% !important; font-size: clamp(24px, 7.5vh, 46px) !important; } }   /* (landscape, a question up: the banner small, low on the left, off the pills and him) */
 @media (orientation: portrait) { body.clToon.clAsk #banner { top: 31%; } html[data-fx] body.clToon #banner.cm-lift { top: 31% !important; } }   /* (a banner lifted off a pop word (comic.css: 25%) would sit on the hearts row) */
 html[data-fx] body.clToon #banner.cm-bad { background-image: linear-gradient(180deg, var(--cm-bhi) 0%, var(--cm-bhi) 30%, var(--cm-bmid) 31%, var(--cm-blo) 100%) !important; }`;
 // (the banners: the comic lettering and its ink stroke, without the four drop-shadow filters and the burst picture behind: the first draw of those
 //  cost the GPU 50-90 ms in the frame a SECTION banner came up (Edge trace: a page-tile raster, not the 3D), so a section change hitched)
 let _wctx = null;
-function wordTick(E) { if (!TOON || !S.q || !KIT.answer) return; const els = document.querySelectorAll('.faW'), W = innerWidth, H = innerHeight, cam = E.camera; if (!_wctx) _wctx = document.createElement('canvas').getContext('2d');
+function wordTick(E) { if (!TOON || !S.q || !KIT.answer) return; const LW = isLand(); /* (landscape: the words fill a little more of the plate; the white rim keeps them clear) */ const els = document.querySelectorAll('.faW'), W = innerWidth, H = innerHeight, cam = E.camera; if (!_wctx) _wctx = document.createElement('canvas').getContext('2d');
   for (let k = 0; k < 3 && k < els.length; k++) { const J = S.jugs[k], sp = els[k].querySelector('span'); if (!sp || !J.visible) continue; J.updateMatrixWorld();
     _v1.set(-0.18 * AS, 0, 0.065 * AS).applyMatrix4(J.matrixWorld).project(cam); _v2.set(0.18 * AS, 0, 0.065 * AS).applyMatrix4(J.matrixWorld).project(cam);
     const pw = Math.hypot((_v2.x - _v1.x) * W / 2, (_v2.y - _v1.y) * H / 2), txt = sp.textContent || ''; if (sp._t !== txt) { _wctx.font = '900 100px ' + WFONT; sp._w = Math.max(1, _wctx.measureText(txt).width) / 100; sp._t = txt; }
-    sp.style.fontSize = Math.max(13, Math.min(pw * 0.7 / sp._w, pw * 0.34)).toFixed(1) + 'px'; } }
+    if (k === 1) S.platePx = pw;   // (the middle plate's width on screen: the landscape framer's measure)
+    sp.style.fontSize = Math.max(13, LW ? Math.min(pw * 0.78 / sp._w, pw * 0.37) : Math.min(pw * 0.7 / sp._w, pw * 0.34)).toFixed(1) + 'px'; } }
+// (BUG 228: the first right answer drew a 100-190 ms GPU frame: the page's first pop word, edge flash, answer burst, green word glow and strip ring.
+//  As jetski does (its BUG 225): each once, behind the loading screen, so their glyphs and paint pipelines are ready before Play)
+function domWarm(E) { try { const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ!', NUM = '+0123456789', at = S.me.B.head.getWorldPosition(new THREE.Vector3());
+    const fx = document.getElementById('fxText'), n0 = fx ? fx.children.length : 0; for (const k of ['perfect', 'good', 'bad']) E.pop(AZ, at, k, NUM);
+    setTimeout(() => { while (fx && fx.children.length > n0) fx.lastElementChild.remove(); }, 700); E.banner('GO!', SECS[0].name, 250); E.flash('rgba(120,255,170,.55)');
+    if (S.FA && S.FA.warmFx) requestAnimationFrame(() => requestAnimationFrame(() => S.FA.warmFx()));   /* (from a frame of its own: called inside the long loading task, the burst's first step got a time before its start and its drops flew off unseen, never drawn) */
+    const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:6px;top:40%;opacity:.03;pointer-events:none;z-index:1;font:900 24px ' + WFONT;
+    d.innerHTML = '<span style="color:#0b8a39;-webkit-text-stroke:.2em #fff;paint-order:stroke fill;text-shadow:0 0 6px #fff,0 0 14px #9dffbf">' + AZ + AZ.toLowerCase() + '</span> <span style="color:#14245c;-webkit-text-stroke:.2em #fff;paint-order:stroke fill">' + AZ.toLowerCase() + '</span><div style="width:90px;height:30px;border-radius:16px;background:#fff;box-shadow:0 0 0 4px #4dff8a,0 8px 20px rgba(0,0,0,.18)"></div>';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 1500); } catch (e) { console.warn("domWarm", e); } }
 let KEYL = null;
 function holdToon(color = 0xffffff) { if (!KEYL) KEYL = new THREE.Vector3(-0.5, 0.62, 0.6).normalize();   // (the key light from the upper left, in the camera's space: the same on every hold, as painted)
   const m = new THREE.MeshBasicMaterial({ vertexColors: true, color });
@@ -223,8 +234,11 @@ function prewarm(E) { const R = E.renderer, hid = []; E.scene.traverse((o) => { 
   const seen = new Set(); E.scene.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'alphaMap']) { const t = m[k]; if (t && !seen.has(t)) { seen.add(t); try { R.initTexture(t); } catch (e) {} } } });
   // (the geometry too: a mesh's buffers go to the GPU the first time it is drawn: every tile's fine level, every zone's plants and ledge, drawn once at load
   // into a tiny picture with nothing culled)
-  try { const cul = []; E.scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { cul.push(o); o.frustumCulled = false; } }); for (const g of S.tiles || []) for (const m of g.userData.lv) m.visible = true;
-    const tiny = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), old = R.getRenderTarget(), sh = R.shadowMap.enabled; R.shadowMap.enabled = false; R.setRenderTarget(tiny); R.render(E.scene, E.camera); R.setRenderTarget(old); R.shadowMap.enabled = sh; tiny.dispose();
+  // (BUG 228: an InstancedMesh still at count 0 (the jugs he has taken: none till the first right answer) is never drawn, so its first draw (a
+  //  first-use GPU frame of 90-190 ms) came at the first right answer: one instance each for this draw; and on High into the real (multisampled) target)
+  try { const cul = [], ims = []; E.scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { cul.push(o); o.frustumCulled = false; } if (o.isInstancedMesh && o.count === 0 && o.instanceMatrix.count > 0) { ims.push(o); o.count = 1; } }); for (const g of S.tiles || []) for (const m of g.userData.lv) m.visible = true;
+    const PF = E.POSTFX, real = PF && PF.GFX.level > 0 ? PF.target() : null, tiny = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), old = R.getRenderTarget(), sh = R.shadowMap.enabled; R.shadowMap.enabled = false;
+    R.setRenderTarget(tiny); R.render(E.scene, E.camera); if (real) { R.setRenderTarget(real); R.render(E.scene, E.camera); } R.setRenderTarget(old); R.shadowMap.enabled = sh; tiny.dispose(); for (const o of ims) o.count = 0;
     for (const o of cul) o.frustumCulled = true; for (const g of S.tiles || []) g.userData.lv.forEach((m, k) => { m.visible = k === g.userData.k; }); } catch (e) { console.warn('prewarm geo', e); }
   for (const o of hid) o.visible = false; return seen.size; }
 const fmtClimb = (s0) => { const s = Math.round(s0 * 10) / 10, m = Math.floor(s / 60), r = s - m * 60; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : `${r.toFixed(1)} s`; };
@@ -294,6 +308,7 @@ async function makeClimber(E, file, lane, name, cast = true) {
 function latAt(C, r) { let o = 0; for (const [r0, off] of C.jugList) if (r >= r0) o = off * (1 - sstep(r0, r0 + 8, r)); return o; }
 // the holds are staggered: each side has a hold every other row (his left on even rows, his right on odd ones), so they can be big, as in Michal's ref1;
 // a hand or foot goes to its side's hold at or below the row (a route jug or a ledge: every row). One move = one hand and the other foot (a diagonal)
+const LS_LOW = +(new URLSearchParams(location.search).get('lslow') ?? 1.4), LANDK = 1.35, isLand = () => innerWidth > innerHeight * 1.05, jugK = () => (isLand() ? LANDK : 1);   // (landscape: the answer jugs and their words 1.35x: the short screen shows them small)
 const HS = 1.45, AS = 1.2, CAM_SIDE = +(Q.get('cside') ?? 1.5), CAM_LOW = +(Q.get('clow') ?? 1.5);   // (the holds' size over B1's, made for a 0.36 m ladder; the answer jug's)
 const onRow = (r, side) => ((r + (side > 0 ? 0 : 1)) & 1) === 0;
 const sideRow = (C, r, side) => (C.jugs.has(r) || isLedge(r) || onRow(r, side) ? r : r - 1);
@@ -683,7 +698,8 @@ function buildPlants(E) {
   const busy = (r) => { const s = r - Math.floor(r / SEC_R) * SEC_R; return QOFF.some((q) => s >= q - 1 && s <= q + 6); };
   const clear = (h0, h1) => { for (let r = Math.floor(h0 / ROW); r <= Math.ceil(h1 / ROW); r++) if (busy(r) || isLedge(r)) return false; return true; };
   const want = [], add = (n, u, h, s = 1, flip = false, rz = 0) => { if (P[n]) want.push({ n, u, h, s, flip, rz }); };
-  const lo = LOW ? 0.36 : 1, R = (i) => hh(i * 12.9898 + 0.31), pick = (x, L) => { let a = 0; for (const [n, w] of L) { a += w; if (x < a) return n; } return L[L.length - 1][0]; };
+  // (BUG 229: a landscape screen sees a wider strip of wall: about a fifth fewer plants (two-player landscape High stays under 90k))
+  const lo = LOW ? 0.36 : isLand() ? 0.78 : 1, R = (i) => hh(i * 12.9898 + 0.31), pick = (x, L) => { let a = 0; for (const [n, w] of L) { a += w; if (x < a) return n; } return L[L.length - 1][0]; };
   let i = 0;
   // (1) the gaps: moss cushions and flowers on the bulges, small ferns and bromeliads, vines hanging in the clear rows
   const GAP = [['Moss_1', 0.2], ['Moss_2', 0.14], ['FlowerOrange_1', 0.1], ['FlowerBlue_1', 0.08], ['Fern_3', 0.14], ['Fern_1', 0.08], ['Bromeliad_1', 0.08], ['Vine_1', 0.1], ['Vine_2', 0.08]];
@@ -850,10 +866,10 @@ function askNow(E) {
   const C = S.me, i = S.qi, stop = stopRow(i), A = stop + 2;
   C.hidden = [stop, stop + 5];
   const pos = [ANS_X, 0, -ANS_X].map((o) => { const u = C.u + latAt(C, A) + o; return wp(u, A * ROW, 0, new THREE.Vector3()); });
-  S.jugs.forEach((m, k) => { m.position.copy(pos[k]); holdQuat(A * ROW, m.quaternion); m.visible = true; m.scale.setScalar(0.01); m.userData.on = true; });
+  S.jugs.forEach((m, k) => { m.position.copy(pos[k]); holdQuat(A * ROW, m.quaternion); m.visible = true; m.scale.setScalar(0.01); m.userData.on = true; m.userData.g = 0; });
   const q = { i, stop, A, pos, r: null, t0: E.T };
   S.q = q;
-  S.FA.ask({ how: 'world', tag: `${(i % 4) + 1} / 4`, timeout: 14, anchors: (out) => { prof(A * ROW, _pf); const ny = _pf.ny, nz = _pf.nz; for (let k = 0; k < 3; k++) { out[k].copy(pos[k]); if (TOON && KIT.answer) { out[k].y += ny * 0.065 * AS; out[k].z += nz * 0.065 * AS; } else out[k].y += 0.03; } } }).then((r) => { q.r = r; });   // (the word on the hold)   // (14 s without an answer: missed, it comes back later)
+  S.FA.ask({ how: 'world', tag: `${(i % 4) + 1} / 4`, timeout: 14, anchors: (out) => { prof(A * ROW, _pf); const ny = _pf.ny, nz = _pf.nz; for (let k = 0; k < 3; k++) { out[k].copy(pos[k]); if (TOON && KIT.answer) { out[k].y += ny * 0.065 * AS * jugK(); out[k].z += nz * 0.065 * AS * jugK(); } else out[k].y += 0.03; } } }).then((r) => { q.r = r; });   // (the word on the hold)   // (14 s without an answer: missed, it comes back later)
 }
 function resolveQ(E) {
   const q = S.q, r = q.r, C = S.me; if (C.hr !== q.stop || C.st !== 'idle') return false;   // (he answers from the stop: a leap needs both hands on the holds)
@@ -912,7 +928,7 @@ function climbRopeTick() {
     wp(C.u + latAt(C, La), La * ROW + 0.04, 0.14, _v2); _v3.subVectors(_v2, _v1); const L = _v3.length(); if (L < 0.2) continue;
     // (a question open: the rope goes behind any answer pill it crosses (a gap over the pill), so a word like "I" never sits on a black line)
     let cuts = null; if (S.q && S.q.pos && Math.abs(_v3.y) > 0.05) for (const p of S.q.pos) { const tc = (p.y - _v1.y) / _v3.y; if (tc <= 0 || tc >= 1) continue;
-      if (Math.hypot(_v1.x + _v3.x * tc - p.x, _v1.z + _v3.z * tc - p.z) > 0.18 * AS + 0.12) continue; const h = 0.21 / Math.abs(_v3.y); (cuts ||= []).push([tc - h, tc + h]); }
+      if (Math.hypot(_v1.x + _v3.x * tc - p.x, _v1.z + _v3.z * tc - p.z) > 0.18 * AS * jugK() + 0.12) continue; const h = 0.21 * jugK() / Math.abs(_v3.y); (cuts ||= []).push([tc - h, tc + h]); }
     _q.setFromUnitVectors(_v4.set(0, 1, 0), _tmp.copy(_v3).multiplyScalar(1 / L));
     let t0 = 0; for (const [a, b] of [...(cuts || []).sort((x, y) => x[0] - y[0]), [1, 1]]) { const t1 = Math.min(1, Math.max(t0, a));
       if (t1 - t0 > 0.02 && n < 12) { _m.compose(_v5.copy(_v1).addScaledVector(_v3, t0), _q, _v4.set(1, L * (t1 - t0), 1)); IM.setMatrixAt(n++, _m); } t0 = Math.max(t0, Math.min(1, b)); } }
@@ -1015,7 +1031,7 @@ export default {
     addEventListener('keydown', (e) => { if (S.phase !== 'climb') return; if (e.key === 'ArrowUp' || e.key === 'w') S.taps = Math.min(3, S.taps + 1); if (e.key === ' ') S.held = true; });
     addEventListener('keyup', (e) => { if (e.key === ' ') S.held = false; });
     S.FA = makeFastAsk(E, { total: 20, burst: 'drops' });
-    prog(90, 'Roping up…'); this.reset(E); S.warmed = prewarm(E);
+    prog(90, 'Roping up…'); this.reset(E); S.warmed = prewarm(E); domWarm(E);
     window.CLIMB = { S, ROW, TOPR, stopRow, wp, KIT };   // (after the warm-up draw: test tools start counting here)
   },
   reset(E) {
@@ -1107,7 +1123,7 @@ export default {
   answerHolds(E, rdt) {
     if (S.ringM) S.ringM.opacity = 0.7 + 0.3 * Math.sin(E.T * 4.5);
     if (S.ringM2) S.ringM2.color.setHex(0xffd23a).multiplyScalar(1.0 + 0.35 * (0.5 + 0.5 * Math.sin(E.T * 5)));   // (the yellow ring round the answer pills: a soft pulse)
-    for (const m of S.jugs) { const u = m.userData; if (u.on) { m.scale.setScalar(Math.min(1, m.scale.x + rdt * 4) * (1 + 0.05 * Math.sin(E.T * 5 + u.k))); continue; }
+    for (const m of S.jugs) { const u = m.userData; if (u.on) { u.g = Math.min(1, (u.g || 0) + rdt * 4); m.scale.setScalar(u.g * jugK() * (1 + 0.05 * Math.sin(E.T * 5 + u.k))); continue; }
       if (u.fade) { if ((u.fadeDelay -= rdt) > 0) continue; const s = m.scale.x - rdt * 3; if (s <= 0.02) { m.visible = false; u.fade = false; } else m.scale.setScalar(s); } }
     if (S.crumble) { const c = S.crumble; if (c.t === 0) for (let j = 0; j < 3; j++) E.spray.emit(c.at, 10, 0, -1.5, 0, 0.8, 0.06); c.t += rdt; if (c.t > 1) S.crumble = null; }
   },
@@ -1120,17 +1136,33 @@ export default {
     const F = S.friend, fOn = !!F && !S.fLost && F.root.visible && Math.abs(F.bodyH - C.bodyH) < 9; S.fMix = (S.fMix || 0) + ((fOn ? 1 : 0) - (S.fMix || 0)) * Math.min(1, rdt * 1.5);
     const cx = lerp(C.root.position.x, F ? F.root.position.x : 0, 0.42 * S.fMix), back = S.fMix * (1.0 + 0.15 * Math.abs((F ? F.bodyH : 0) - C.bodyH));
     const u = cx + CAM_SIDE + sway;   // (from his left and a little below, looking up past him: Michal's ref1)
-    const pos = wp(u, (S.lookH ?? C.bodyH) - CAM_LOW + 0.8 * k, (top ? 7.5 : 3.7 + 0.4 * W + (S.q ? 0.5 : 0) + (C.fall ? 0.7 : 0)) + back, new THREE.Vector3()); pos.y += 1.4 * k;   // (close, as in Michal's ref1: he and the three holds fill the picture)
+    const pos = wp(u, (S.lookH ?? C.bodyH) - CAM_LOW - (S.lsLow || 0) + 0.8 * k, (top ? 7.5 : 3.7 + 0.4 * W + (S.q ? 0.5 : 0) + (C.fall ? 0.7 : 0)) + back + (S.lsD || 0), new THREE.Vector3()); pos.y += 1.4 * k;   // (close, as in Michal's ref1: he and the three holds fill the picture)
     // (a question: the camera frames him and the three answer holds; else it looks a little above him, more down the drop the higher he is)
     // (C3 WIP, ported by the lead for v171: if the hearts or the question strip cover an answer hold, the camera looks a little higher until they clear)
-    if (S.q && !top) { let lim = 0; for (const id of ['hrtRow', 'faStrip']) { const el = document.getElementById(id); if (el) { const r = el.getBoundingClientRect(); if (r.height) lim = Math.max(lim, r.bottom); } } lim += 10;
+    const LD = isLand(); if (S.q && !top && !LD) { let lim = 0; for (const id of ['hrtRow', 'faStrip']) { const el = document.getElementById(id); if (el) { const r = el.getBoundingClientRect(); if (r.height) lim = Math.max(lim, r.bottom); } } lim += 10;
       let y0 = 1e9; for (const p of S.q.pos) { _v1.copy(p).add(_tmp.set(0, 0.16, 0)).project(E.camera); y0 = Math.min(y0, (-_v1.y * 0.5 + 0.5) * innerHeight); }
       S.askLift = cl((S.askLift || 0) + (y0 < lim ? 1.8 : y0 > lim + 70 ? -0.5 : 0) * rdt, 0, 1.6); } else S.askLift = Math.max(0, (S.askLift || 0) - rdt);
     // (v171: while the camera lifts, a word that is still under the hearts wins: the hearts fade back behind it)
     { const hr = document.getElementById('hrtRow'); if (hr) { if (!S.hDimCss) { S.hDimCss = 1; const st = document.createElement('style'); st.textContent = '#hrtRow.hDim:not(.off){opacity:.28;z-index:2}'; document.head.appendChild(st); }
       let hit = false; if (S.q) { const H = hr.getBoundingClientRect(); for (const w of document.querySelectorAll('.faW.on')) { const r = w.getBoundingClientRect(); if (r.width && r.left < H.right && r.right > H.left && r.top < H.bottom && r.bottom > H.top) { hit = true; break; } } }
       if (hit !== !!S.hDim) { S.hDim = hit; hr.classList.toggle('hDim', hit); } } }
-    const qh = (S.q ? (S.q.A * ROW + C.bodyH) / 2 + 0.25 : C.bodyH + 1.0 - 1.2 * k) + (S.askLift || 0);
+    // (BUG 227, landscape: the short screen cannot hold him and the answer row as portrait frames them. A framer of its own, from where things
+    //  land on screen: during a question the pills' tops and his head and shoulders share the band under the strip, as close as fits;
+    //  between questions all of him sits in the lower middle. Portrait never runs it: its offsets ease back to zero.)
+    if (LD && !top && S.phase === 'climb' && E.camera) { const H = innerHeight, sy = (p) => (-p.project(E.camera).y * 0.5 + 0.5) * H;
+      const yHt = sy(C.B.head.getWorldPosition(_v1).add(_tmp.set(0, 0.2, 0))), yS = Math.max(sy(C.B.armL.getWorldPosition(_v1)), sy(C.B.armR.getWorldPosition(_v1)));
+      let e, m, span = 0;
+      if (S.q) { const st = document.getElementById('faStrip'), r = st && st.getBoundingClientRect(), lim = (r && r.height ? r.bottom : 0) + 0.03 * H;
+        let yP = 1e9; for (const p of S.q.pos) yP = Math.min(yP, sy(_v1.copy(p).add(_tmp.set(0, 0.17 * jugK(), 0))));
+        const topM = yP - lim, botM = H - yS - 0.025 * H; e = (botM - topM) / H; m = Math.min(topM, botM) / H; }
+      else { const yF = Math.max(sy(C.B.footL.getWorldPosition(_v1)), sy(C.B.footR.getWorldPosition(_v1))); e = (0.6 * H - (yHt + yF) / 2) / H; span = (yF - yHt) / H; m = Math.min(yHt - 0.18 * H, 0.95 * H - yF) / H; }
+      const pq = S.q ? S.platePx || 0 : 0; S.lsLowX = cl((S.lsLowX || 0) + (S.q && pq > 0 && pq < 58 && m < 0.05 ? 1.2 : -0.8) * rdt, 0, 2.2);   /* (he is still well below the pills (a section's first question): the camera drops further, so pills and head both fit closer) */
+      S.lsLow = (S.lsLow || 0) + ((S.q ? LS_LOW + S.lsLowX : 0) - (S.lsLow || 0)) * Math.min(1, rdt * 2);   // (a question: the camera drops and looks up more steeply: the gap between him and the pills shrinks on screen, the pills' width does not)
+      S.lsLift = cl((S.lsLift || 0) + cl(e, -0.3, 0.3) * 6 * rdt, -4, 4);
+      const pp = pq, goBack = m < 0.02 || span > 0.62 || pp > 74, goNear = S.q ? m > 0.05 && pp > 0 && pp < 62 : m > 0.06 && span < 0.45;   // (a question: the middle plate ~62-74 px wide on screen, words ~22 px)
+      S.lsD = cl((S.lsD || 0) + (goBack ? 1.4 : goNear ? -(S.q ? cl((62 - pp) / 8, 1.2, 3.5) : 1.2) : 0) * rdt, -1.3, 1.6); }
+    else if (!LD || top) { S.lsLift = (S.lsLift || 0) * Math.max(0, 1 - rdt * 3); S.lsD = (S.lsD || 0) * Math.max(0, 1 - rdt * 3); S.lsLow = (S.lsLow || 0) * Math.max(0, 1 - rdt * 3); S.lsLowX = 0; }
+    const qh = (S.q ? (S.q.A * ROW + C.bodyH) / 2 + 0.25 : C.bodyH + 1.0 - 1.2 * k) + (S.askLift || 0) + (S.lsLift || 0);
     S.lookH = S.lookH == null ? qh : S.lookH + (qh - S.lookH) * Math.min(1, rdt * (C.fall ? 7 : 2.5));
     const look = wp(cx + 0.15 + (S.q ? 0.1 : 0), S.lookH, 0, new THREE.Vector3());   // (him in the middle, both side answer holds in view)
     // (the summit: the plateau's normal points up, so the wall camera would look straight down on his helmet; instead it hangs out over the drop
