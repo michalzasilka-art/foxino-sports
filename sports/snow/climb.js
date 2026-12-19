@@ -176,7 +176,7 @@ function wordTick(E) { if (!TOON || !S.q || !KIT.answer) return; const LW = isLa
     _v1.set(-0.18 * AS, 0, 0.065 * AS).applyMatrix4(J.matrixWorld).project(cam); _v2.set(0.18 * AS, 0, 0.065 * AS).applyMatrix4(J.matrixWorld).project(cam);
     const pw = Math.hypot((_v2.x - _v1.x) * W / 2, (_v2.y - _v1.y) * H / 2), txt = sp.textContent || ''; if (sp._t !== txt) { _wctx.font = '900 100px ' + WFONT; sp._w = Math.max(1, _wctx.measureText(txt).width) / 100; sp._t = txt; }
     if (k === 1) S.platePx = pw;   // (the middle plate's width on screen: the landscape framer's measure)
-    sp.style.fontSize = Math.max(13, LW ? Math.min(pw * 0.78 / sp._w, pw * 0.37) : Math.min(pw * 0.7 / sp._w, pw * 0.34)).toFixed(1) + 'px'; } }
+    sp.style.fontSize = Math.max(13, LW ? Math.min(pw * 0.78 / sp._w, pw * 0.37) : Math.min(pw * 0.76 / sp._w, pw * 0.36)).toFixed(1) + 'px'; } }
 // (BUG 228: the first right answer drew a 100-190 ms GPU frame: the page's first pop word, edge flash, answer burst, green word glow and strip ring.
 //  As jetski does (its BUG 225): each once, behind the loading screen, so their glyphs and paint pipelines are ready before Play)
 function domWarm(E) { try { const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ!', NUM = '+0123456789', at = S.me.B.head.getWorldPosition(new THREE.Vector3());
@@ -195,14 +195,14 @@ function lsFrame(E, C, u, cx, k, d0, n, dt) {
   const sh = [C.B.armL.getWorldPosition(new THREE.Vector3()), C.B.armR.getWorldPosition(new THREE.Vector3())], pt = q.pos.map((p) => p.clone().add(_tmp.set(0, 0.17 * jugK(), 0)));
   const pa = q.pos[1].clone().add(_tmp.set(-J, 0, 0)), pb = q.pos[1].clone().add(_tmp.set(J, 0, 0)), pos = new THREE.Vector3(), look = new THREE.Vector3(), v = new THREE.Vector3(), sy = (p) => (-v.copy(p).project(cam).y * 0.5 + 0.5) * H;
   let lo = S.lsLow || 0, X = S.lsLowX || 0, D = S.lsD || 0, L = S.lsLift || 0;
-  for (let i = 0; i < n; i++) { const lh = (q.A * ROW + C.bodyH) / 2 + 0.25 + L; wp(u, lh - CAM_LOW - lo + 0.8 * k, d0 + D, pos); pos.y += 1.4 * k; wp(cx + 0.25, lh, 0, look);
+  for (let i = 0; i < n; i++) { const lh = (q.A * ROW + C.bodyH) / 2 + 0.25 + L; wp(u, lh - CAM_LOW - lo + 0.8 * k, d0 + D, pos); pos.y += 1.4 * k; wp(cx + 0.25, lh, 0, look); zoomOut(pos, look, ZQ);
     cam.position.copy(pos); cam.lookAt(look); cam.updateMatrixWorld();
     let yP = 1e9; for (const p of pt) yP = Math.min(yP, sy(p)); const yS = Math.max(sy(sh[0]), sy(sh[1]));
     v.copy(pa).project(cam); const ax = v.x, ay = v.y; v.copy(pb).project(cam); const pp = Math.hypot((v.x - ax) * W / 2, (v.y - ay) * H / 2);
     const topM = yP - lim, botM = H - yS - 0.025 * H, e = (botM - topM) / H, m = Math.min(topM, botM) / H;
-    X = cl(X + (pp < 58 && m < 0.05 ? 1.2 : -0.8) * dt, 0, 2.2); lo += (LS_LOW + X - lo) * Math.min(1, dt * 2);
+    X = cl(X + (pp < 64 && m < 0.05 ? 1.2 : -0.8) * dt, 0, 2.2); lo += (LS_LOW + X - lo) * Math.min(1, dt * 2);
     L = cl(L + cl(e, -0.3, 0.3) * 6 * dt, -4, 4);
-    D = cl(D + (m < 0.02 || pp > 74 ? 1.4 : m > 0.05 && pp < 62 ? -cl((62 - pp) / 8, 1.2, 3.5) : 0) * dt, -1.3, 1.6); }
+    D = cl(D + (m < 0.02 || pp > 86 ? 1.4 : m > 0.05 && pp < 72 ? -cl((72 - pp) / 8, 1.2, 3.5) : 0) * dt, -1.6, 1.6); }   /* (v173: the plate 72-86 px: words ~20 px+ with the bigger pills) */
   S.lsLow = lo; S.lsLowX = X; S.lsD = D; S.lsLift = L; if (n > 1) S.lookH = (q.A * ROW + C.bodyH) / 2 + 0.25 + L; }
 let KEYL = null;
 function holdToon(color = 0xffffff) { if (!KEYL) KEYL = new THREE.Vector3(-0.5, 0.62, 0.6).normalize();   // (the key light from the upper left, in the camera's space: the same on every hold, as painted)
@@ -285,7 +285,7 @@ async function loadKit() {
   // (B1's jungle holds: white glossy pads in fat blue rims, six shapes ~210 triangles, the big answer jug and its seven break pieces, each where it sits in the jug)
   const an = hs.scene.getObjectByName('SM_Hold_Answer'), j2 = !!an;
   for (const n of ['Jug', 'Edge', 'Sloper', 'Pinch', 'Bar', 'Crimp']) { const m = hs.scene.getObjectByName(`SM_Hold_${n}`), gp = hs.scene.getObjectByName(`Grip_${n}`); if (!m) continue;
-    KIT.holds.push(SIMP && !j2 ? liteHold(SIMP, m.geometry, 60) : m.geometry); if (SIMP && j2) KIT.holdsLo.push(liteHold(SIMP, m.geometry, 120, true)); KIT.grip.push(gp ? gp.position.clone() : new THREE.Vector3(0, 0.05, 0.06)); }
+    KIT.holds.push(SIMP && !j2 ? liteHold(SIMP, m.geometry, 60) : m.geometry); if (SIMP && j2) KIT.holdsLo.push(liteHold(SIMP, m.geometry, LOW ? 80 : 120, true)); /* (v173, Low: as thin as the dots and edges allow, ~72-98: the wide camera sees ~130 holds) */ KIT.grip.push(gp ? gp.position.clone() : new THREE.Vector3(0, 0.05, 0.06)); }
   NH = KIT.holds.length || 3;
   { const rg = hs.scene.getObjectByName('SM_Hold_AnswerRing'); KIT.ring = rg ? rg.geometry.clone().scale(AS, AS, AS) : null; }
   if (an) { KIT.answer = an.geometry.clone().scale(AS, AS, AS); const ga = hs.scene.getObjectByName('Grip_Answer'); KIT.gripA = ga ? ga.position.clone().multiplyScalar(AS) : null; KIT.holdRough = an.material.roughness ?? 0.35;
@@ -330,7 +330,12 @@ async function makeClimber(E, file, lane, name, cast = true) {
 function latAt(C, r) { let o = 0; for (const [r0, off] of C.jugList) if (r >= r0) o = off * (1 - sstep(r0, r0 + 8, r)); return o; }
 // the holds are staggered: each side has a hold every other row (his left on even rows, his right on odd ones), so they can be big, as in Michal's ref1;
 // a hand or foot goes to its side's hold at or below the row (a route jug or a ledge: every row). One move = one hand and the other foot (a diagonal)
-const LS_NEAR = +(Q.get('lsnear') ?? 4), LS_LOW = +(new URLSearchParams(location.search).get('lslow') ?? 1.4), LANDK = 1.35, isLand = () => innerWidth > innerHeight * 1.05, jugK = () => (isLand() ? LANDK : 1);   // (landscape: the answer jugs and their words 1.35x: the short screen shows them small)
+const LS_NEAR = +(Q.get('lsnear') ?? 4), LS_LOW = +(new URLSearchParams(location.search).get('lslow') ?? 1.4), LANDK = +(Q.get('lk') ?? 2.0), PORTK = +(Q.get('pk') ?? 1.85), isLand = () => innerWidth > innerHeight * 1.05, jugK = () => (isLand() ? LANDK : PORTK), jugZ = () => Math.min(jugK(), 1.3);   // (landscape: the answer jugs and their words 1.35x: the short screen shows them small)
+// (v173, Michal: "make it from more far away": the camera sits ZW times further out between questions and ZQ times for a question (his words stay ~20 px+);
+//  his answer pills are 1.85-2x as big (only 1.3x as thick), MY_X apart and nudged MY_S away from Rob's route so the big pills never touch Rob's holds)
+const ZW0 = +(Q.get('zw') ?? 0), ZWf = () => ZW0 || (isLand() ? 2.4 : LOW ? 2.05 : 2.2), ZQ = +(Q.get('zq') ?? 1.8), AHEAD = +(Q.get('ahead') ?? 1.0), MY_X = +(Q.get('ansx') ?? 1.0), MY_S = 0.1, myOff = (k) => [MY_X, 0, -MY_X][k] - MY_S;
+// (out Z times, to the side and down less (more frontal: the three pills nearly the same size): a level camera; from far below the climbers under him came up big in the front of the picture)
+const ZV = +(Q.get('zv') ?? 0.3), ZSD = +(Q.get('zs') ?? 0.5), zoomOut = (pos, look, Z) => { pos.sub(look); pos.x *= 1 + (Z - 1) * ZSD; pos.z *= Z; pos.y *= 1 + (Z - 1) * ZV; pos.add(look); };
 const HS = 1.45, AS = 1.2, CAM_SIDE = +(Q.get('cside') ?? 1.5), CAM_LOW = +(Q.get('clow') ?? 1.5);   // (the holds' size over B1's, made for a 0.36 m ladder; the answer jug's)
 const onRow = (r, side) => ((r + (side > 0 ? 0 : 1)) & 1) === 0;
 const sideRow = (C, r, side) => (C.jugs.has(r) || isLedge(r) || onRow(r, side) ? r : r - 1);
@@ -832,9 +837,9 @@ function holdQuat(h, q) { prof(h, _pf); _m.makeBasis(_v3.set(-1, 0, 0), _v4.set(
 const HCOL = [0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff];   // (the jungle holds carry their own white and blue)
 let _hc = null;
 function drawHolds(E) {
-  const IMs = S.holdIMs, JM = S.jugIM, cnt = IMs.map(() => 0), LO = S.holdLo, cntL = IMs.map(() => 0), cp = E.camera.position, d2 = (HLOD * cl(innerHeight / 390, 1, 1.6)) ** 2; let nj = 0;   /* (a tall desktop window shows a hold bigger: its thin holds start further out, 7.2 m) */ const v = _v1, M = _m, q = _q, s = _v2, col = _hc || (_hc = new THREE.Color()), F = S.frus, cam = E.camera;
+  const IMs = S.holdIMs, JM = S.jugIM, cnt = IMs.map(() => 0), LO = S.holdLo, cntL = IMs.map(() => 0), cp = E.camera.position, d2 = (HLOD * cl(innerHeight / 390, 1, 1.25)) ** 2; let nj = 0;   /* (a tall window shows a hold bigger: its thin holds start further out, up to 5.6 m; v173's camera is ~9 m out, so nearly all are thin) */ const v = _v1, M = _m, q = _q, s = _v2, col = _hc || (_hc = new THREE.Color()), F = S.frus, cam = E.camera;
   cam.updateMatrixWorld(); F.setFromProjectionMatrix(S.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-  const vr = S.me.fall ? Math.round(S.me.bodyH / ROW) + FR : S.me.hr, r0 = Math.floor(vr) - (S.phase === 'summit' ? 9 : 22), r1 = Math.floor(vr) + 16;   // (on the rope: round where he is now)   // (at the summit the camera looks up at the top: the holds far below are a few pixels)
+  const vr = S.me.fall ? Math.round(S.me.bodyH / ROW) + FR : S.me.hr, r0 = Math.floor(vr) - (S.phase === 'summit' ? 9 : 22), r1 = Math.floor(vr) + 26;   // (on the rope: round where he is now)   // (at the summit the camera looks up at the top: the holds far below are a few pixels)
   for (const C of S.all) { if (!C.root.visible) continue; for (let r = Math.max(1, r0); r <= Math.min(TOPR - 1, r1); r++) {
     if (isLedge(r)) continue;
     if (C.hidden && r > C.hidden[0] && r <= C.hidden[1]) continue;
@@ -891,11 +896,11 @@ function sndTick(E, rdt) {
 function askNow(E) {
   const C = S.me, i = S.qi, stop = stopRow(i), A = stop + 2;
   C.hidden = [stop, stop + 5];
-  const pos = [ANS_X, 0, -ANS_X].map((o) => { const u = C.u + latAt(C, A) + o; return wp(u, A * ROW, 0, new THREE.Vector3()); });
+  const pos = [0, 1, 2].map((j) => { const u = C.u + latAt(C, A) + myOff(j); return wp(u, A * ROW, 0, new THREE.Vector3()); });
   S.jugs.forEach((m, k) => { m.position.copy(pos[k]); holdQuat(A * ROW, m.quaternion); m.visible = true; m.scale.setScalar(0.01); m.userData.on = true; m.userData.g = 0; });
   const q = { i, stop, A, pos, r: null, t0: E.T };
   S.q = q;
-  S.FA.ask({ how: 'world', tag: `${(i % 4) + 1} / 4`, timeout: 14, anchors: (out) => { prof(A * ROW, _pf); const ny = _pf.ny, nz = _pf.nz; for (let k = 0; k < 3; k++) { out[k].copy(pos[k]); if (TOON && KIT.answer) { out[k].y += ny * 0.065 * AS * jugK(); out[k].z += nz * 0.065 * AS * jugK(); } else out[k].y += 0.03; } } }).then((r) => { q.r = r; });   // (the word on the hold)   // (14 s without an answer: missed, it comes back later)
+  S.FA.ask({ how: 'world', tag: `${(i % 4) + 1} / 4`, timeout: 14, anchors: (out) => { prof(A * ROW, _pf); const ny = _pf.ny, nz = _pf.nz; for (let k = 0; k < 3; k++) { out[k].copy(pos[k]); if (TOON && KIT.answer) { out[k].y += ny * 0.065 * AS * jugZ(); out[k].z += nz * 0.065 * AS * jugZ(); } else out[k].y += 0.03; } } }).then((r) => { q.r = r; });   // (the word on the hold)   // (14 s without an answer: missed, it comes back later)
 }
 function resolveQ(E) {
   const q = S.q, r = q.r, C = S.me; if (C.hr !== q.stop || C.st !== 'idle') return false;   // (he answers from the stop: a leap needs both hands on the holds)
@@ -904,7 +909,7 @@ function resolveQ(E) {
   S.jugs.forEach((m, j) => { m.userData.on = false; if (j !== k || ok) m.userData.fade = true; });
   const at = q.pos[k].clone();
   if (ok) {
-    const off = [ANS_X, 0, -ANS_X][k] + latAt(C, q.A); C.jugs.set(q.A, off); C.jugList.push([q.A, off]); C.hr = q.A; startMove(C, 'dyno', 1.0);
+    const off = myOff(k) + latAt(C, q.A); C.jugs.set(q.A, off); C.jugList.push([q.A, off]); C.hr = q.A; startMove(C, 'dyno', 1.0);
     S.jugs[k].userData.fade = true; S.jugs[k].userData.fadeDelay = 0.55;
     E.juice(r, at, 'BIG LEAP!'); snd.leap();
     if (E.combo > 0 && E.combo % 3 === 0) snowDrop(E);
@@ -1042,7 +1047,7 @@ export default {
     { const [mkH, mkFX] = await Promise.all([modOr('./hearts.js?v=1', 'makeHearts'), modOr('./junglefx.js?v=1', 'makeJungleFX')]);
       S.H = mkH ? mkH(3) : stubHearts(3); S.Hown = !mkH; S.H.show(false); S.hOn = false;   // (C2's hearts make their own crack, pop and refill sounds)
       try { S.FX = mkFX ? mkFX(THREE, E.scene, { low: LOW }) : null; if (S.FX) placeFX(E); } catch (e) { console.warn('junglefx', e); S.FX = null; } }
-    S.me = me; S.friend = fr; S.rivals = rv; rv.forEach((R, i) => { R.ai = { rate: RV[i].rate, bias: RV[i].bias, qi: 0 }; }); S.all = [me, ...(fr ? [fr] : []), ...rv];
+    S.me = me; S.friend = fr; S.rivals = rv; rv.forEach((R, i) => { R.ai = { rate: RV[i].rate, bias: RV[i].bias, qi: 0 }; }); S.all = [me, ...(fr ? [fr] : []), ...rv]; for (const n of ['foxino', 'rob', 'bruno', 'holly']) new Image().src = `ui/climb/face-${n}.webp?v=1`;   // (the race bar's faces, ready before Play)
     if (fr) {
       E.onMp = (m) => { if (m && m.t === 'snow' && S.phase === 'climb') { S.me.slowT = 1; E.banner('LEAVES!', `from ${fr.name}`, 1200); } };
       E.MP.onLost(() => { S.fLost = true; fr.root.visible = false; });
@@ -1137,7 +1142,7 @@ export default {
     const W = S.wind + (S.gust && S.gust.ph === 'blow' ? 0.8 : 0);
     for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * W * (X === C && S.held ? 0.3 : 1) : 0;
     for (const X of S.all) if (X.root.visible) poseClimber(E, X, dt);
-    climbRopeTick(); if (S.FX) S.FX.update(rdt, E.camera); if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
+    climbRopeTick(); if (S.FX) S.FX.update(rdt, E.camera); if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); raceTick(E); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
     if (!!(S.q && S.q.far) !== !!S.farCls) { S.farCls = !!(S.q && S.q.far); document.body.classList.toggle('clFar', S.farCls); }   // (landscape: the words wait till he is near)
     if (S.H) { const on = S.phase === 'climb' || S.phase === 'ready'; if (on !== S.hOn) { S.hOn = on; S.H.show(on); } }
     if (S.phase === 'climb' || S.phase === 'summit') {
@@ -1155,8 +1160,8 @@ export default {
   answerHolds(E, rdt) {
     if (S.ringM) S.ringM.opacity = 0.7 + 0.3 * Math.sin(E.T * 4.5);
     if (S.ringM2) S.ringM2.color.setHex(0xffd23a).multiplyScalar(1.0 + 0.35 * (0.5 + 0.5 * Math.sin(E.T * 5)));   // (the yellow ring round the answer pills: a soft pulse)
-    for (const m of S.jugs) { const u = m.userData; if (u.on) { u.g = S.q && S.q.far ? 0 : Math.min(1, (u.g || 0) + rdt * 4); m.scale.setScalar(u.g * jugK() * (1 + 0.05 * Math.sin(E.T * 5 + u.k))); continue; }
-      if (u.fade) { if ((u.fadeDelay -= rdt) > 0) continue; const s = m.scale.x - rdt * 3; if (s <= 0.02) { m.visible = false; u.fade = false; } else m.scale.setScalar(s); } }
+    for (const m of S.jugs) { const u = m.userData; if (u.on) { u.g = S.q && S.q.far ? 0 : Math.min(1, (u.g || 0) + rdt * 4); const s = u.g * (1 + 0.05 * Math.sin(E.T * 5 + u.k)); m.scale.set(s * jugK(), s * jugK(), s * jugZ()); continue; }
+      if (u.fade) { if ((u.fadeDelay -= rdt) > 0) continue; const s = m.scale.x - rdt * 3; if (s <= 0.02) { m.visible = false; u.fade = false; } else m.scale.multiplyScalar(s / m.scale.x); } }
     if (S.crumble) { const c = S.crumble; if (c.t === 0) for (let j = 0; j < 3; j++) E.spray.emit(c.at, 10, 0, -1.5, 0, 0.8, 0.06); c.t += rdt; if (c.t > 1) S.crumble = null; }
   },
   flagTick(E, rdt = 1 / 60) { if (S.flagMix) { S.flagMix.timeScale = 0.55 + 1.5 * Math.max(0.2, S.wind); S.flagMix.update(rdt); return; } const f = S.flag; if (!f) return; const P = f.geometry.attributes.position.array, B = S.flagBase, W = Math.max(0.3, S.wind);
@@ -1169,7 +1174,7 @@ export default {
     const cx = lerp(C.root.position.x, F ? F.root.position.x : 0, 0.42 * S.fMix), back = S.fMix * (1.0 + 0.15 * Math.abs((F ? F.bodyH : 0) - C.bodyH));
     const u = cx + CAM_SIDE + sway;   // (from his left and a little below, looking up past him: Michal's ref1)
     const qq = S.q && !S.q.far ? S.q : null;   // (a landscape question whose holds still wait: framed as between questions)
-    const d0 = (top ? 7.5 : 3.7 + 0.4 * W + (qq ? 0.5 : 0) + (C.fall ? 0.7 : 0)) + back;
+    const d0 = (top ? 7.5 : 3.7 + 0.4 * W + (qq ? 0.5 : 0) + (C.fall ? 0.7 : 0)) + back / lerp(ZWf(), ZQ, S.zMix || 0);   /* (the step back for a friend near him: as before, not scaled by the wide zoom: the wide view holds them both) */
     const pos = wp(u, (S.lookH ?? C.bodyH) - CAM_LOW - (S.lsLow || 0) + 0.8 * k, d0 + (S.lsD || 0), new THREE.Vector3()); pos.y += 1.4 * k;   // (close, as in Michal's ref1: he and the three holds fill the picture)
     // (a question: the camera frames him and the three answer holds; else it looks a little above him, more down the drop the higher he is)
     // (C3 WIP, ported by the lead for v171: if the hearts or the question strip cover an answer hold, the camera looks a little higher until they clear)
@@ -1191,17 +1196,49 @@ export default {
         S.lsLift = cl((S.lsLift || 0) + cl(e, -0.3, 0.3) * 6 * rdt, -4, 4);
         S.lsD = cl((S.lsD || 0) + (m < 0.02 || span > 0.62 ? 1.4 : m > 0.06 && span < 0.45 ? -1.2 : 0) * rdt, -1.3, 1.6); } }
     else if (!LD || top) { S.lsLift = (S.lsLift || 0) * Math.max(0, 1 - rdt * 3); S.lsD = (S.lsD || 0) * Math.max(0, 1 - rdt * 3); S.lsLow = (S.lsLow || 0) * Math.max(0, 1 - rdt * 3); S.lsLowX = 0; }
-    const qh = (qq ? (qq.A * ROW + C.bodyH) / 2 + 0.25 : C.bodyH + 1.0 - 1.2 * k) + (S.askLift || 0) + (S.lsLift || 0);
+    const qh = (qq ? (qq.A * ROW + C.bodyH) / 2 + 0.25 : C.bodyH + 1.0 - 1.2 * k + AHEAD) + (S.askLift || 0) + (S.lsLift || 0);
     const gl = (S.lsGlide = Math.max(0, (S.lsGlide || 0) - rdt)) > 0;   // (landscape, the first 0.7 s of a question: the camera heads for its framing quickly)
     S.lookH = S.lookH == null ? qh : S.lookH + (qh - S.lookH) * Math.min(1, rdt * (C.fall ? 7 : gl ? 6 : 2.5));
     const look = wp(cx + 0.15 + (qq ? 0.1 : 0), S.lookH, 0, new THREE.Vector3());   // (him in the middle, both side answer holds in view)
     // (the summit: the plateau's normal points up, so the wall camera would look straight down on his helmet; instead it hangs out over the drop
     // a little below him and looks up past him at the flag, the ridge and the sky)
+    S.zMix = (S.zMix || 0) + ((qq ? 1 : 0) - (S.zMix || 0)) * Math.min(1, rdt * 5); zoomOut(pos, look, lerp(ZWf(), ZQ, S.zMix));   // (v173: wide; a question zooms in a little)
     if (top) { const P = C.B.hips.getWorldPosition(new THREE.Vector3()); pos.set(P.x + 1.3, P.y + 1.3, P.z - 5.6); look.set(P.x - 0.2, P.y + 1.25, P.z + 2.0); }
     if (S.phase === 'menu' || S.phase === 'ready') { pos.set(C.root.position.x + 1.2, 2.2, -7.5); look.set(C.root.position.x, 1.8, 0); }
     E.cam(pos, look, gl ? 7 : 4, 58);
   },
 };
+// (v173, Michal: "a vertical bar on the side so you can see how your opponents doing": the race up the left edge in place of the bottom bar.
+//  The start ledge at the bottom, the summit flag at the top, the five zones as bands; a round face per climber (a picture of its own model on its
+//  colour: ui/climb/face-*.webp, drawn once offline from the game's models, so the bar costs no triangles), Foxino's bigger with a white ring; each with its place. Heights from bodyH, so a fall slides down the bar)
+const RACE_C = { Foxino: '#ffb321', Rob: '#e8423a', Bruno: '#3d9be9', Holly: '#ff6fae' }, ZONE_C = ['#9a7442', '#63b548', '#b1a893', '#2f9a5e', '#ffcd3c'];
+const RCSS = `#clRace{position:fixed;left:calc(4px + env(safe-area-inset-left,0px));top:var(--rT);bottom:var(--rB);width:56px;z-index:4;pointer-events:none;display:none}
+body.clRace #clRace{display:block} body.clRace #prog{display:none !important}
+#clRace .trk{position:absolute;left:15px;top:0;bottom:0;width:12px;border-radius:7px;overflow:hidden;box-shadow:0 0 0 2.5px #fff,0 2px 7px rgba(0,0,0,.4);display:flex;flex-direction:column-reverse}
+#clRace .trk i{flex:1} #clRace .trk i+i{border-bottom:2px solid rgba(255,255,255,.75)}
+#clRace .flg{position:absolute;left:19px;top:-25px;width:22px;height:24px}
+#clRace .mk{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--c) center/cover no-repeat;box-shadow:0 0 0 2.5px var(--c),0 2px 5px rgba(0,0,0,.45);will-change:transform}
+#clRace .mk.me{width:34px;height:34px;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c),0 2px 6px rgba(0,0,0,.5);z-index:3}
+#clRace .mk b{position:absolute;right:-7px;bottom:-6px;min-width:15px;height:15px;padding:0 2px;box-sizing:border-box;border-radius:8px;background:#1d1640;color:#fff;font:900 10px/15px ${WFONT};text-align:center;box-shadow:0 0 0 1.5px #fff}
+#clRace .mk.me b{min-width:18px;height:18px;font-size:12px;line-height:18px;border-radius:9px;right:-8px;bottom:-7px}`;
+function raceTick(E) {
+  const on = (S.phase === 'climb' || S.phase === 'summit' || S.phase === 'ready') && !!S.me; if (on !== !!S.rOn) { S.rOn = on; document.body.classList.toggle('clRace', on); }
+  if (!on) return; let B = S.race;
+  if (!B) { if (!document.getElementById('clRaceCss')) { const st = document.createElement('style'); st.id = 'clRaceCss'; st.textContent = RCSS; document.head.appendChild(st); }
+    const el = document.createElement('div'); el.id = 'clRace'; el.innerHTML = '<div class="trk">' + ZONE_C.map((c) => `<i style="background:${c}"></i>`).join('') + '</div><svg class="flg" viewBox="0 0 22 24"><rect x="1" y="1" width="3" height="23" rx="1.5" fill="#fff" stroke="#1d1640" stroke-width="1.2"/><path d="M4 2 L21 7 L4 12 Z" fill="#ff4d3a" stroke="#1d1640" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+    document.body.appendChild(el); B = S.race = { el, h: 0, mk: [] };
+    for (const C of S.all) { const me = C === S.me, hex = me ? RACE_C.Foxino : C === S.friend ? '#d63bd0' : RACE_C[C.name] || '#8a8aa0', m = document.createElement('div'); m.className = 'mk' + (me ? ' me' : ''); m.style.setProperty('--c', hex);
+      m.innerHTML = '<b></b>'; const fn = me || C === S.friend ? 'foxino' : RACE_C[C.name] ? C.name.toLowerCase() : ''; if (fn) m.style.backgroundImage = `url(ui/climb/face-${fn}.webp?v=1)`; el.appendChild(m); B.mk.push({ C, m, b: m.firstChild, r: me ? 17 : 13, hex, y: -1, x: -1, p: '' }); } }
+  // (the top (its flag 25 px higher) below LEAVE and a two-line question strip (portrait: to ~120 px; landscape: the strip starts right of it); the bottom clear of the edge)
+  const W = innerWidth, H = innerHeight, land = isLand(), tT = Math.round(land ? Math.max(104, 0.27 * H) : Math.max(152, 0.18 * H)), tB = Math.round(land ? 22 : Math.max(40, 0.06 * H));
+  if (B.tT !== tT || B.tB !== tB || B.W !== W || B.H !== H) { B.tT = tT; B.tB = tB; B.W = W; B.H = H; B.el.style.setProperty('--rT', tT + 'px'); B.el.style.setProperty('--rB', tB + 'px'); B.h = H - tT - tB; }
+  const list = B.mk.filter((k) => k.C.root.visible && !(k.C === S.friend && S.fLost));
+  for (const k of B.mk) { const C = k.C, f = C.fin || (C === S.me && S.phase === 'summit') ? 1 : cl((C.bodyH - 0.45) / (TOP - 0.45), 0, 1); k.ty = (1 - f) * B.h; k.dx = 0;
+    let p = 1; for (const o of list) if (o !== k && ((o.C.fin && !C.fin) || o.C.hr > C.hr)) p++; const ps = String(p); if (ps !== k.p) { k.p = ps; k.b.textContent = ps; } }
+  // (two faces at the same height: the later one steps out to the right so both show)
+  const srt = list.slice().sort((a, b) => (b.C === S.me) - (a.C === S.me) || a.ty - b.ty), XS = [0, 26, 48]; for (let i = 0; i < srt.length; i++) { let c = 0; while (c < 2 && srt.slice(0, i).some((o) => o.col === c && Math.abs(srt[i].ty - o.ty) < srt[i].r + o.r - 2)) c++; srt[i].col = c; srt[i].dx = XS[c]; }
+  for (const k of B.mk) { const vis = list.includes(k); if (vis !== k.vis) { k.vis = vis; k.m.style.display = vis ? '' : 'none'; } if (!vis) continue;
+    const x = 21 - k.r + k.dx, y = k.ty - k.r; if (Math.abs(x - k.x) > 0.2 || Math.abs(y - k.y) > 0.2) { k.x = x; k.y = y; k.m.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } } }
 function others() { return [...S.rivals, ...(S.friend && !S.fLost ? [S.friend] : [])]; }
 function placeNow() { const me = S.me.hr; let p = 1; for (const R of others()) if (R.hr > me || R.fin) p++; return ['', '1st', '2nd', '3rd', '4th'][p]; }
 // the friend: their phone sends where they are ~10 times a second; between two messages their move plays on here
