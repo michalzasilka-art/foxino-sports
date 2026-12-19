@@ -158,7 +158,12 @@ if (TOON) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) MOODS[n
 // the answer words: printed on the pills (toon1): big, bold, dark navy, as wide as the pill's plate allows (C1's chips, restyled here, not in fastask.js)
 const WFONT = "'Nunito', 'Arial Rounded MT Bold', 'Arial Black', system-ui, sans-serif";
 const WCSS = `body.clToon .faW span { background: none !important; border: 0 !important; box-shadow: none !important; padding: .22em .18em !important; color: #14245c !important; font-family: ${WFONT} !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: 0 !important; text-shadow: none !important; }
-body.clToon .faW.right span { color: #0b8a39 !important; text-shadow: 0 0 6px #fff, 0 0 14px #9dffbf !important; }`;
+body.clToon .faW.right span { color: #0b8a39 !important; text-shadow: 0 0 6px #fff, 0 0 14px #9dffbf !important; }
+html[data-fx] body.clToon #banner { filter: none !important; background-image: linear-gradient(180deg, var(--cm-hi) 0%, var(--cm-hi) 30%, var(--cm-mid) 31%, var(--cm-lo) 100%) !important; -webkit-background-clip: text !important; background-clip: text !important; }
+@media (orientation: portrait) { body.clToon.clAsk #banner { top: 31%; } }
+html[data-fx] body.clToon #banner.cm-bad { background-image: linear-gradient(180deg, var(--cm-bhi) 0%, var(--cm-bhi) 30%, var(--cm-bmid) 31%, var(--cm-blo) 100%) !important; }`;
+// (the banners: the comic lettering and its ink stroke, without the four drop-shadow filters and the burst picture behind: the first draw of those
+//  cost the GPU 50-90 ms in the frame a SECTION banner came up (Edge trace: a page-tile raster, not the 3D), so a section change hitched)
 let _wctx = null;
 function wordTick(E) { if (!TOON || !S.q || !KIT.answer) return; const els = document.querySelectorAll('.faW'), W = innerWidth, H = innerHeight, cam = E.camera; if (!_wctx) _wctx = document.createElement('canvas').getContext('2d');
   for (let k = 0; k < 3 && k < els.length; k++) { const J = S.jugs[k], sp = els[k].querySelector('span'); if (!sp || !J.visible) continue; J.updateMatrixWorld();
@@ -1079,7 +1084,7 @@ export default {
     const W = S.wind + (S.gust && S.gust.ph === 'blow' ? 0.8 : 0);
     for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * W * (X === C && S.held ? 0.3 : 1) : 0;
     for (const X of S.all) if (X.root.visible) poseClimber(E, X, dt);
-    climbRopeTick(); if (S.FX) S.FX.update(rdt, E.camera); if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E);
+    climbRopeTick(); if (S.FX) S.FX.update(rdt, E.camera); if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
     if (S.H) { const on = S.phase === 'climb' || S.phase === 'ready'; if (on !== S.hOn) { S.hOn = on; S.H.show(on); } }
     if (S.phase === 'climb' || S.phase === 'summit') {
       E.mpSend({ hr: C.hr, st: C.st, p: +C.p.toFixed(3), dur: C.dur, fin: S.phase === 'summit', finT: S.finT, walk: C.walk || 0, jl: C.jugList, fl: C.fall ? [C.fall.from, C.fall.to] : 0 });
