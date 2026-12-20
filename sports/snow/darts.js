@@ -17,6 +17,7 @@ import { burst } from '../burst.js?v=2';
 
 const Q = new URLSearchParams(location.search), BOT = Q.get('bot'), PAT = (Q.get('pat') || '').toLowerCase();
 const NQ = Math.max(1, Math.min(15, +Q.get('nq') || 12));
+const PCAM = (Q.get('pcam') || '0.35,1.5,2.5,1.62').split(',').map(Number);   // (portrait: the camera behind his right shoulder: x from the lane middle, height, metres behind his feet, the height it looks at; ?pcam= for tuning)
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, ease = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
 const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 const ord = K.ord, FONT = "'Lilita One', 'Arial Black', sans-serif", SFONT = "Nunito, 'Arial Rounded MT Bold', 'Arial Black', sans-serif";
@@ -182,7 +183,8 @@ const shuffle3 = (n) => { const a = [...Array(n).keys()]; for (let i = a.length 
 
 // ---------- the race column: four faces and their points, the order as it stands ----------
 const RCSS = `#dtCol{position:fixed;left:calc(8px + var(--safe-l,0px));bottom:calc(14px + var(--safe-b,0px));z-index:4;display:flex;flex-direction:column;gap:4px;pointer-events:none;transition:opacity .3s}
-#dtCol.off{opacity:0}#dtCol .r{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 3px;border-radius:99px;background:rgba(29,22,64,.72);color:#fff;font:400 16px/1 ${FONT};transition:transform .35s ease}
+#dtCol.off{opacity:0}#dtCol .r{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 3px;border-radius:99px;background:rgba(29,22,64,.72);color:#fff;font:400 16px/1 ${FONT};transform-origin:left center}
+#dtCol .r.up{animation:dtUp .45s ease}@keyframes dtUp{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
 #dtCol .r.me{background:#ff7d22}#dtCol .r img{width:28px;height:28px;border-radius:50%;background:#fff;object-fit:cover;border:2px solid var(--c)}#dtCol .r b{min-width:2.2em;text-align:right}#dtCol .r i{font-style:normal;opacity:.8;font-size:12px;min-width:2.2em}
 #dtHint{position:fixed;left:50%;bottom:calc(18px + var(--safe-b,0px));transform:translateX(-50%);z-index:4;padding:8px 16px;border-radius:99px;background:rgba(29,22,64,.8);color:#fff;font:400 clamp(16px,4.4vw,22px)/1 ${FONT};letter-spacing:.5px;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap}
 #dtHint.on{opacity:1}#dtHint b{color:#ffd23f}
@@ -195,7 +197,10 @@ function makeColumn() {
     r.innerHTML = `<img alt="" src="ui/climb/face-${P.face}.webp?v=1"><i>${esc(P.me ? 'YOU' : P.name.slice(0, 6).toUpperCase())}</i><b>0</b>`; col.appendChild(r); return { P, r, b: r.querySelector('b') }; });
   S.bar = { col, rows, hint };
 }
-function columnTick() { if (!S.bar) return; const order = [...S.bar.rows].sort((a, b) => b.P.score - a.P.score || (a.P.me ? -1 : 1)); order.forEach((R, i) => { R.r.style.transform = `translateY(${(i - S.bar.rows.indexOf(R)) * 38}px)`; R.b.textContent = R.P.score; }); }
+function columnTick() {   // a clean list in score order: the rows are re-ordered in the page (never slid over each other); one that climbs gives a little pulse
+  if (!S.bar) return; const col = S.bar.col, order = [...S.bar.rows].sort((a, b) => b.P.score - a.P.score || (a.P.me ? -1 : b.P.me ? 1 : 0));
+  order.forEach((R, i) => { R.b.textContent = R.P.score; const was = [...col.children].indexOf(R.r); if (col.children[i] !== R.r) col.insertBefore(R.r, col.children[i] || null); if (was > i) { R.r.classList.remove('up'); void R.r.offsetWidth; R.r.classList.add('up'); } });
+}
 function hint(html) { if (!S.bar) return; S.bar.hint.innerHTML = html || ''; S.bar.hint.classList.toggle('on', !!html); }
 
 // ---------- poses (the climbers' Mixamo bones, aimed in the model's own frame: +z its front, +x its left) ----------
@@ -210,13 +215,13 @@ function posePlayer(P, t, dt) {
   const u = P.throwT, aimOn = S.phase === 'aim' || S.phase === 'throw' || S.phase === 'next' || (P.throwT >= 0 && P.throwT < 1);
   if (P.pod) return;
   if (!aimOn && P.throwT < 0) return;
-  let ua = [-0.3, 0.42, 0.85], fa = [-0.05, 0.92, -0.3];   // (upper arm forward and up, the forearm up and a little back: the dart by his ear)
+  let ua = [-0.55, 0.62, 0.55], fa = [-0.1, 0.97, -0.2];   // (upper arm forward and up, the forearm up and a little back: the dart by his ear)
   if (u >= 0) {
     const w = ease(u / 0.35), r = ease((u - 0.35) / (REL - 0.35 + 0.08)), f = ease((u - REL) / 0.4);
-    fa = [lerp(-0.05, -0.05, w), lerp(0.92, 0.55, w), lerp(-0.3, -0.8, w)];   // (the wind-up: the forearm leans back)
-    if (u > 0.35) { fa = [lerp(-0.05, -0.08, r), lerp(0.55, 0.12, r), lerp(-0.8, 0.98, r)]; ua = [lerp(-0.3, -0.25, r), lerp(0.42, 0.22, r), lerp(0.85, 0.95, r)]; }
+    fa = [lerp(-0.1, -0.1, w), lerp(0.97, 0.6, w), lerp(-0.2, -0.8, w)];   // (the wind-up: the forearm leans back)
+    if (u > 0.35) { fa = [lerp(-0.05, -0.08, r), lerp(0.55, 0.12, r), lerp(-0.8, 0.98, r)]; ua = [lerp(-0.55, -0.25, r), lerp(0.62, 0.22, r), lerp(0.55, 0.95, r)]; }
     if (u > REL) { fa = [-0.08, lerp(0.12, -0.25, f), lerp(0.98, 0.95, f)]; ua = [-0.25, lerp(0.22, 0.05, f), 0.95]; }
-    if (u >= 1) { ua = [-0.3, 0.42, 0.85]; fa = [-0.05, 0.92, -0.3]; }
+    if (u >= 1) { ua = [-0.55, 0.62, 0.55]; fa = [-0.1, 0.97, -0.2]; }
   }
   aim(C, 'RightArm', ...ua); aim(C, 'RightForeArm', ...fa);
   aim(C, 'LeftArm', 0.35, -0.75, 0.45, 0.8); aim(C, 'LeftForeArm', 0.15, -0.3, 0.9, 0.8);   // (the other arm forward for balance)
@@ -334,8 +339,9 @@ export default {
   menu() { S.phase = 'menu'; },
   async run(E) {
     this.reset(E); S.phase = 'ready'; if (S.bar) S.bar.col.classList.remove('off');
+    E.banner('DARTS!', 'Stop the line on the right word', 1300); await E.wait(1.45);   // (the title first, over the range, gone before the first question is on the board)
+    S.phase = 'set';   // (the camera flies in behind him during 3-2-1, so it has settled when the question comes)
     E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
-    E.banner('DARTS!', 'Stop the line on the right word', 1200); await E.wait(0.6);
     for (S.qi = 0; S.qi < NQ; S.qi++) {
       // the question: the host makes it (and sends it), the friend waits for it; alone, our own
       let q = null, lay = null, perm = null; S.riv = null;
@@ -409,8 +415,11 @@ export default {
     // behind him, about at the sign's and board's height (no looking up): the sign, the board and, at the bottom, his head and throwing arm.
     // Portrait fits the board's width (1.9 m); landscape fits sign-and-board's height (2.35 m) from farther back, so the boards beside his show.
     const midY = (BY - BACK_R + SIGN_Y + 0.25) / 2;
-    let d, fov; if (port) { d = LINE_Z + 2.1; fov = (2 * Math.atan(0.97 / (d * aspect)) * 180) / Math.PI; } else { d = LINE_Z + 1.9; fov = (2 * Math.atan(1.42 / d) * 180) / Math.PI / 0.78; }   /* (landscape: the engine draws 0.78 of the fov it is given) */
-    const pos = new THREE.Vector3(x0, midY + (port ? 0.14 : 0.2), d), look = new THREE.Vector3(x0, midY + (port ? -0.02 : 0.16), 0);
+    let pos, look, fov;
+    if (port) {   // behind and a little right of him, about his shoulder's height: his right shoulder, arm and dart in the lower right, the sign and board filling the width
+      pos = new THREE.Vector3(x0 + PCAM[0], PCAM[1], LINE_Z + PCAM[2]); look = new THREE.Vector3(x0 - 0.02, PCAM[3], 0);
+      fov = (2 * Math.atan(1.0 / (pos.distanceTo(look) * aspect)) * 180) / Math.PI;
+    } else { const d = LINE_Z + 1.9; fov = (2 * Math.atan(1.42 / d) * 180) / Math.PI / 0.78; pos = new THREE.Vector3(x0, midY + 0.2, d); look = new THREE.Vector3(x0, midY + 0.16, 0); }   /* (landscape: the engine draws 0.78 of the fov it is given) */
     if (S.me.fly && !S.me.fly.stuck && !S.me.fly.off) { pos.z -= 0.25 * Math.sin(Math.PI * cl(S.me.fly.t / S.me.fly.T, 0, 1)); }
     E.cam(pos, look, 4, fov); E.focusAt = new THREE.Vector3(x0, 1.2, 1.4); E.focus = pos.z;
   },
