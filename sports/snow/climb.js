@@ -140,7 +140,7 @@ function tileVar(row, col) { const s = tSec(row), a = hh(row * 3.7 + col * 1.3 +
 function tileGrid(mesh) { const g = mesh.geometry, P = g.attributes.position, n = Math.round(Math.sqrt(P.count)), N1 = n - 1, GI = new Int32Array(n * n).fill(-1);
   for (let i = 0; i < P.count; i++) GI[cl(Math.round(P.getY(i) / 4 * N1), 0, N1) * n + cl(Math.round((P.getX(i) + 2) / 4 * N1), 0, N1)] = i;
   return { geo: g, n, GI, ok: n * n === P.count && GI.every((i) => i >= 0), rough: mesh.material.roughness ?? 0.8,
-    uv: g.attributes.uv || null, toon: !!(mesh.material.userData && mesh.material.userData.toon), lp: isLP(mesh.material), sculpt: !!(mesh.material.userData && mesh.material.userData.sculpt), map: mesh.material.map || null, nrm: mesh.material.normalMap || null, nsv: mesh.material.normalScale ? mesh.material.normalScale.clone() : null, gm: (mesh.material.userData && mesh.material.userData.grainMean) || 1 }; }
+    uv: g.attributes.uv || null, toon: !!(mesh.material.userData && mesh.material.userData.toon), lp: isLP(mesh.material), wvc: !!(mesh.material.userData && mesh.material.userData.worldvc), sculpt: !!(mesh.material.userData && mesh.material.userData.sculpt), map: mesh.material.map || null, nrm: mesh.material.normalMap || null, nsv: mesh.material.normalScale ? mesh.material.normalScale.clone() : null, gm: (mesh.material.userData && mesh.material.userData.grainMean) || 1 }; }
 const SHELL_OP = 0.62, SHELL_TINT = 0xbcd9f5;   // (the ice shell: see-through enough for its deep blue core to show, a cold blue)
 
 // ---------- wall detail (T2 206/208: B3's tiles are vertex colour only, ~12 cm a sample, so up close they read soft) ----------
@@ -236,9 +236,9 @@ const WROCK = [+(Q.get('rock1') ?? 0xc3c7c4), ROCKH, +(Q.get('rock3') ?? 0x8d929
 function initWorlds() { WU.uWR.value = WROCK.map((h) => new THREE.Color(h)); WU.uWY.value = new THREE.Vector3(...[1, 2, 3].map((k) => (k < NSEC ? prof(k * SEC_R * ROW, {}).y : 1e4))); }
 const WGLSL = `uniform vec3 uWR[4]; uniform vec3 uWY;
 vec3 wRock(vec3 wp, vec3 wn, out float snow) { float b1 = smoothstep(uWY.x - 1.2, uWY.x + 0.1, wp.y), b2 = smoothstep(uWY.y - 1.2, uWY.y + 0.1, wp.y), b3 = smoothstep(uWY.z - 1.2, uWY.z + 0.1, wp.y);
-  vec3 R = mix(mix(mix(uWR[0], uWR[1], b1), uWR[2], b2), uWR[3], b3); float up = smoothstep(0.5, 0.78, wn.y);
+  vec3 R = mix(mix(mix(uWR[0], uWR[1], b1), uWR[2], b2), uWR[3], b3); float up = smoothstep(0.32, 0.62, wn.y);
   R = mix(R, vec3(0.36, 0.6, 0.26), smoothstep(0.62, 0.86, wn.y) * 0.75 * (1.0 - b1));   // (the nature hill's tops: a moss green)
-  snow = up * b2 * (1.0 - b3); return mix(R, vec3(0.97, 0.98, 1.0), snow); }   // (the snowy world: white on every top)
+  snow = up * b2 * (1.0 - b3); return mix(R, vec3(1.0), snow); }   // (the snowy world: white on every top)
 `;
 function monoVC(m, mode) { if (!MONO) return mode === 'far' ? m : sandVC(m); const c = new THREE.Color(ROCKH), W = WORLDS && mode !== 'far', R = W ? 'wRock(wpW, wnW, snowW)' : `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`, ob = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => { if (ob) ob.call(m, sh, r); if (W) { Object.assign(sh.uniforms, WU); sh.vertexShader = sh.vertexShader.replace('void main() {', WGLSL + 'void main() {'); }
@@ -403,13 +403,16 @@ function prewarm(E) { const R = E.renderer, hid = []; E.scene.traverse((o) => { 
 const fmtClimb = (s0) => { const s = Math.round(s0 * 10) / 10, m = Math.floor(s / 60), r = s - m * 60; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : `${r.toFixed(1)} s`; };
 async function loadKit() {
   const P = (f) => loadGLB(`models/climb/${f}.glb?v=${KV}`), P2 = (f) => P(`climb2-${f}`).catch(() => P(`climb-${f}`));   // (the jungle kit as each piece lands)
-  const LMN = ['ruin-arch', 'ruin-face', 'ruin-pillar', 'ruin-blocks', 'ruin-steps', 'cave-alcove'], lmP = WORLDS ? Promise.all(LMN.map((n) => P('climb2-' + n).catch(() => null))) : Promise.resolve([]);   // (v178: B1's desert ruins, B3's cave alcove)
+  const LMN = ['ruin-arch', 'ruin-face', 'ruin-pillar', 'ruin-blocks', 'ruin-steps', 'cave-alcove', 'cave-alcove-snow'], lmP = WORLDS ? Promise.all(LMN.map((n) => P('climb2-' + n).catch(() => null))) : Promise.resolve([]);
+  const LFN = ['leaf-vines', 'leaf-moss', 'leaf-creepers', 'leaf-bushes', 'leaf-trees', 'leaf-litter', 'leaf-grass', 'leaf-desert', 'snow-pines', 'snow-shrubs'], lfP = WORLDS && Q.get('leaf') !== '0' ? Promise.all(LFN.map((n) => P('climb2-' + n).catch(() => null))) : Promise.resolve([]);   // (v178: B2's greenery for the worlds)   // (v178: B1's desert ruins, B3's cave alcove)
   const itP = WORLDS ? P('climb2-icetool').catch(() => null) : Promise.resolve(null), iaP = WORLDS ? Promise.all([P('climb2-iceanswer'), P('climb2-iceanswer-crack'), P('climb2-iceslab')]).catch(() => null) : Promise.resolve(null);   // (v178: B1's ice kit)   // (v178: B1's ice tool, one in each hand in the ice world)
   const qsP = Q.get('qbar') === '1' ? Promise.resolve(null) : Promise.all([P('climb2-qslab'), P('climb2-qslab-s')]).catch(() => null);   // (v176: B1's question slabs, big and small)
   const simp = import('/adventures/lib/meshopt_simplifier.module.js').then(async (m) => { await m.MeshoptSimplifier.ready; return m.MeshoptSimplifier; }).catch(() => null);
-  const [hs, ld, pr, sm, bd, pl, bi, SIMP, ...ws] = await Promise.all([P2('holds'), P2('ledge'), P('climb-props').catch(() => null), P2('summit').catch(() => null), P('climb2-backdrop').catch(() => null), P('climb2-plants').catch(() => null), P('climb-birds').catch(() => null), simp, ...[1, 2, 3, 4, 5].slice(0, NSEC).map((k) => Q.get('wdir') ? P(`${Q.get('wdir').replace(/[^\w/]/g, '')}climb2-wall-s${k}`) : P2(`wall-s${k}`))]);
-  ws.forEach((g, s) => { const vars = [];
-    for (const v of 'ABCD') { const m = g.scene.getObjectByName(`SM_ClimbWall_S${s + 1}_${v}`), sh = g.scene.getObjectByName(`SM_ClimbWall_S${s + 1}_${v}_Ice`); if (!m || !m.isMesh) continue;
+  const [hs, ld, pr, sm, bd, pl, bi, SIMP, ...ws] = await Promise.all([P2('holds'), P2('ledge'), P('climb-props').catch(() => null), P2('summit').catch(() => null), P('climb2-backdrop').catch(() => null), P('climb2-plants').catch(() => null), P('climb-birds').catch(() => null), simp, ...(WORLDS ? WTILE.map((n) => P(`climb2-wall-${n.toLowerCase()}`).catch(() => P2(`wall-s${n === 'S3' ? 2 : 1}`))) : [1, 2, 3, 4, 5].slice(0, NSEC).map((k) => Q.get('wdir') ? P(`${Q.get('wdir').replace(/[^\w/]/g, '')}climb2-wall-s${k}`) : P2(`wall-s${k}`)))]);
+  const trs = WORLDS ? await Promise.all(['T12', 'T23', 'T34'].map((n) => P(`climb2-wall-${n.toLowerCase()}`).catch(() => null))) : [];
+  KIT.trans = trs.map((g, s) => { if (!g) return null; const out = []; for (const v of 'AB') { const m = g.scene.getObjectByName(`SM_ClimbWall_T${s + 1}${s + 2}_${v}`); if (m && m.isMesh) { const t = tileGrid(m); if (t.ok) out.push(t); } } return out.length ? out : null; });
+  ws.forEach((g, s) => { const vars = [], nm = WORLDS ? (g.scene.getObjectByName(`SM_ClimbWall_${WTILE[s]}_A`) ? WTILE[s] : `S${s === 1 ? 2 : 1}`) : `S${s + 1}`;
+    for (const v of 'ABCDE') { const m = g.scene.getObjectByName(`SM_ClimbWall_${nm}_${v}`), sh = g.scene.getObjectByName(`SM_ClimbWall_${nm}_${v}_Ice`); if (!m || !m.isMesh) continue;
       const t = tileGrid(m); t.shell = sh && sh.isMesh ? tileGrid(sh) : null; if (t.ok && (!t.shell || t.shell.ok)) vars.push(t); }
     if (!vars.length) throw new Error(`climb-wall-s${s + 1}: no tiles`);
     KIT.sec.push(vars);
@@ -418,6 +421,7 @@ async function loadKit() {
     const core = edgeMean(vars[0]), sh = vars[0].shell ? edgeMean(vars[0].shell) : null, tint = new THREE.Color(SHELL_TINT), mix = (a, b) => a.clone().multiply(tint).multiplyScalar(SHELL_OP).add(b.clone().multiplyScalar(1 - SHELL_OP));
     KIT.edgeCol.push(sh ? mix(sh.e, core.e) : core.e); KIT.meanCol.push(sh ? mix(sh.m, core.m) : core.m); KIT.edgeZ.push(sh ? sh.z : core.z); });
   // (B3's per-section grain + normal maps, one repeat per 2 m, glTF's v downward: when every section has them, they are the one source; else the canvas maps)
+  if (WORLDS && WU.uWR.value) KIT.sec.forEach((v, s) => { if (v[0].wvc && KIT.meanCol[s]) WU.uWR.value[s].copy(KIT.meanCol[s]); });   // (v178: the ledges and far rock in B3's world colours)
   KIT.bmaps = KIT.sec.length === NSEC && KIT.sec.every((v) => v[0].map && (v[0].nrm || LOW));
   KIT.toon = TOON && KIT.sec.length === NSEC && KIT.sec.every((v) => v[0].toon && v[0].map && v[0].uv);   // (B3's cartoon tiles: one painted atlas a zone, a quadrant a tile)
   KIT.lp = LPL && KIT.sec.length === NSEC && KIT.sec.every((v) => v[0].lp);   // (B3's low-poly tiles: vertex colour, flat facets, lit)
@@ -426,7 +430,7 @@ async function loadKit() {
   if (KIT.toon) KIT.sec.forEach((v, s) => { const c = atlasMean(v[0].map); KIT.edgeCol[s] = c; KIT.meanCol[s] = c.clone(); });   // (Low: perf.js keeps only the colour pictures)
   // the holds: B3's shapes thinned to ~80 triangles with their chalk (seen from 6 m and more, about 25 pixels wide: the plan gives all the holds 8k)
   // (B1's jungle holds: white glossy pads in fat blue rims, six shapes ~210 triangles, the big answer jug and its seven break pieces, each where it sits in the jug)
-  { const it = await itP; KIT.icetool = it ? it.scene : null; } KIT.lm = {}; (await lmP).forEach((g, i) => { if (g) KIT.lm[LMN[i]] = g.scene; });
+  { const it = await itP; KIT.icetool = it ? it.scene : null; } KIT.lm = {}; (await lmP).forEach((g, i) => { if (g) KIT.lm[LMN[i]] = g.scene; }); KIT.leaf = (await lfP).filter(Boolean).map((g) => g.scene);
   { const ia = await iaP; const pm = ia && ia[0].scene.getObjectByName('SM_IcePatch'), cm = ia && ia[1].scene.getObjectByName('SM_IcePatchCrack'), wo = ia && ia[1].scene.getObjectByName('WaterOut'), sl = ia && ia[2].scene.getObjectByName('SM_IceSlab'), st = ia && ia[2].scene.getObjectByName('Text_QSlab');
     if (pm && cm) KIT.ice = { patch: pm.geometry, crack: cm.geometry, water: wo ? wo.position.clone() : new THREE.Vector3(0, -0.15, 0.04) };
     if (sl && st) { sl.geometry.computeBoundingBox(); const b = sl.geometry.boundingBox; KIT.qslIce = { geo: sl.geometry, fw: +st.userData.face_w || 2.3, fh: +st.userData.face_h || 0.64, fz: st.position.z, w: b.max.x - b.min.x, h: b.max.y - b.min.y }; } }
@@ -854,12 +858,15 @@ function placeGrid(t, row, col, T, uc = null, dFn = null, LVS = ULV) {
 // (the ledges' rock with a little light of its own: its underside faces the dark ground light and went navy)
 const _lm = new Map(); function ledgeMat(m) { if (!_lm.has(m)) { const c = m.clone(); c.emissive = new THREE.Color(0x5a554e); c.emissiveIntensity = 1; _lm.set(m, c); } return _lm.get(m); }
 const vars0 = (s) => KIT.sec[s][0];
+const WTILE = ['W1', 'S3', 'W3', 'W4'];   // (v178: B3's world tiles; the desert keeps his s3 under the one peach)
+let _wvcM = null; const wvcM = () => _wvcM || (_wvcM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));   // (B3's world tiles carry their own colours (worldvc): drawn as they are)
+const tileOf = (row, s, k) => { const tr = WORLDS && KIT.trans && row % 4 === 3 && s < 3 ? KIT.trans[s] : null, vars = tr || KIT.sec[s]; return vars[k % vars.length]; };
 function buildTiles(E) {
   const mats = KIT.lp ? KIT.sec.map(() => lpWallM()) : KIT.toon ? KIT.sec.map((vars) => { vars[0].map.anisotropy = 8; return new THREE.MeshBasicMaterial({ map: vars[0].map, side: THREE.DoubleSide }); }) : KIT.sec.map((vars, s) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: SECS[s].ice ? vars[0].rough : Math.max(0.8, vars[0].rough), metalness: 0, envMapIntensity: SECS[s].ice ? 0.6 : 0.3, side: THREE.DoubleSide })).map((m, s) => withDetail(m, SECS[s].ice ? 'ice' : 'rock', false, KIT.bmaps ? vars0(s) : null));
   const shellM = new THREE.MeshStandardMaterial({ color: SHELL_TINT, vertexColors: true, roughness: 0.12, metalness: 0, envMapIntensity: 1, transparent: true, opacity: SHELL_OP, side: THREE.DoubleSide, forceSinglePass: true }); if (!KIT.lp) withDetail(shellM, 'ice', true, KIT.bmaps ? (vars0(3).shell && vars0(3).shell.map ? vars0(3).shell : vars0(3)) : null);   // (the shell: crack bumps catch the light)
   for (let row = 0; row < TROWS; row++) for (let col = 0; col < 2; col++) {
-    const s = tSec(row), T = tileVar(row, col), vars = KIT.sec[s], t = vars[T.v % vars.length], L0 = placeGrid(t, row, col, T), L1 = t.shell ? placeGrid(t.shell, row, col, T) : null; WZ.set(row * 64 + TCOLS[col] + 32, L0);
-    const grp = new THREE.Group(), lv = [0, 1, 2].map((k) => { const m = new THREE.Mesh(L0[k], mats[s]); m.name = "TILE_" + k; m.receiveShadow = true; m.userData.noCast = true; let o = m;
+    const s = tSec(row), T = tileVar(row, col), t = tileOf(row, s, T.v), L0 = placeGrid(t, row, col, T), L1 = t.shell ? placeGrid(t.shell, row, col, T) : null; WZ.set(row * 64 + TCOLS[col] + 32, L0);
+    const grp = new THREE.Group(), lv = [0, 1, 2].map((k) => { const m = new THREE.Mesh(L0[k], t.wvc && KIT.lp ? wvcM() : mats[s]); m.name = "TILE_" + k; m.receiveShadow = true; m.userData.noCast = true; let o = m;
       if (L1) { o = new THREE.Group(); o.add(m); const sh = new THREE.Mesh(L1[k], shellM); sh.receiveShadow = true; sh.userData.noCast = true; sh.renderOrder = 1; o.add(sh); }
       o.visible = k === 2; grp.add(o); return o; });
     grp.userData.lv = lv; grp.userData.c = L0[0].boundingSphere.center; grp.userData.k = 2; E.scene.add(grp); S.tiles.push(grp);
@@ -868,8 +875,8 @@ function buildTiles(E) {
   // the near column at every 2nd grid line at most, the far one every 4th)
   if (KIT.toon || KIT.lp) { const dFn = (u, h) => { const s = Math.max(0, Math.abs(u) - 5.8); return Math.pow(s, 1.5) * 0.45 - 0.12 * s * vn2(u * 0.3, h * 0.3 + 9); };
     for (let row = 0; row < TROWS; row++) for (const [uc, ci, mk] of [[-6, 2, LOW ? 2 : 1], [6, 3, LOW ? 2 : 1], [-10, 4, 2], [10, 5, 2]]) {
-      const s = tSec(row), T = tileVar(row, ci), vars = KIT.sec[s], t = vars[(T.v + ci) % vars.length], L0 = placeGrid(t, row, 0, T, uc, dFn, OLV); WZ.set(row * 64 + uc + 32, L0);
-      const grp = new THREE.Group(), lv = L0.map((g, k) => { const m = new THREE.Mesh(g, mats[s]); m.name = 'TILE_O' + k; m.userData.noCast = true; m.visible = k === 2; grp.add(m); return m; });
+      const s = tSec(row), T = tileVar(row, ci), t = tileOf(row, s, T.v + ci), L0 = placeGrid(t, row, 0, T, uc, dFn, OLV); WZ.set(row * 64 + uc + 32, L0);
+      const grp = new THREE.Group(), lv = L0.map((g, k) => { const m = new THREE.Mesh(g, t.wvc && KIT.lp ? wvcM() : mats[s]); m.name = 'TILE_O' + k; m.userData.noCast = true; m.visible = k === 2; grp.add(m); return m; });
       grp.userData.lv = lv; grp.userData.c = L0[0].boundingSphere.center; grp.userData.k = 2; grp.userData.minK = mk; grp.userData.ox = true; E.scene.add(grp); S.tiles.push(grp); } }
   // the ledges: B3's slabs, their top flat at the middle of the step, their front 12 cm out of the lip, their back inside the wall above
   const kinds = ['rock', 'rock', 'rock', 'rock', 'rock'];
@@ -987,45 +994,89 @@ function buildCards(E) {
 function cardTick(E) { if (!S.cards) return; const cam = E.camera, d = 0.5, hy = Math.tan(cam.fov * Math.PI / 360) * d, hx = hy * cam.aspect, k = Math.min(hx, hy) * (cam.aspect < 1 ? 0.62 : 0.32), G = S.gust && S.gust.ph === 'blow' ? 1 : 0;
   const on = (S.phase === 'climb' || S.phase === 'ready') && !(WORLDS && (S.secShown ?? 0) >= 2); for (const o of S.cards) { o.visible = on; if (!on) continue; const sx = o.userData.sx, w = Math.sin(E.T * 1.3 + sx) * 0.05 + G * 0.12 * Math.sin(E.T * 9 + sx);
     o.position.set(-sx * (hx + k * 0.12), -hy - k * 0.1, -d); o.scale.set(sx * k, k, k); o.rotation.set(0, 0, sx * (w - 0.02)); } }
+// (v178: where B2's world greenery goes. Hanging pieces: the outer columns (clear of every lane's holds and answer pills: |u| >= 3.75 over the piece's whole width) at any
+// row away from a ledge, and the gaps between the lanes (the piece within +-0.5) only in rows with no question (answer pills, slab); drapes and grass strips on the
+// ledges' lips; bushes, ferns, flowers, pines on the ledge tops and the foot, never in a lane. The nature hill gets lots, the desert a few dry ones, the snowy world pines)
+function leafScatter(want, P, LB, R, pick, clear, lo0) { let i = 5000; const K = +(Q.get('lfd') || 1) * lo0, WH = SEC_R * ROW, push = (o) => { if (P[o.n]) want.push(o); };
+  const ext = (n, s, f) => { const b = LB[n]; return { x0: -s * f * b.max.x, x1: -s * f * b.min.x, y0: s * b.min.y, y1: s * b.max.y }; };   // (world x offsets: kit +x is world -x)
+  const LEDGE_U = [[1, -5.25, 1.5], [1, 4.95, 1.2], [1, 7.2, 0.8], [1, -8.3, 1.3], [1, 9.6, 1.3], [2, -5.05, 1.9]];   // (the ruins and the cave: keep clear)
+  const nearLedge = (h0, h1) => { for (let r = Math.floor(h0 / ROW) - 2; r <= Math.ceil(h1 / ROW) + 2; r++) if (isLedge(r)) return true; return false; };
+  // (1) hanging, on the outer columns
+  const OUT = [[['Leaf_Curtain_1', 0.13], ['Leaf_Curtain_2', 0.08], ['Leaf_Vine_3m', 0.1], ['Leaf_Vine_4m', 0.07], ['Leaf_Creeper_1', 0.1], ['Leaf_Creeper_2', 0.08], ['Leaf_MossTuft_2', 0.12], ['Leaf_MossTuft_3', 0.12], ['Leaf_TreeTop_1', 0.11], ['Leaf_TreeTop_2', 0.09]],
+    [['LeafDry_Curtain_1', 0.15], ['LeafDry_Vine_3m', 0.25], ['LeafDry_Creeper_1', 0.3], ['LeafDry_MossTuft_2', 0.3]],
+    [['Snow_DwarfPine_1', 0.3], ['Snow_DwarfPine_2', 0.2], ['Snow_Shrub_1', 0.3], ['Snow_Shrub_2', 0.2]]], OD = [0.95, 0.42, 0.34];
+  for (let w = 0; w < 3; w++) for (const side of [-1, 1]) for (let h = w * WH + 0.7; h < (w + 1) * WH - 0.4; h += 0.85) { i++; if (R(i) > OD[w] * K) continue;
+    const n = pick(R(i + 0.3), OUT[w]); if (!LB[n]) continue; const s = /Curtain|Tree/.test(n) ? 0.9 + 0.2 * R(i + 1.1) : 0.85 + 0.35 * R(i + 1.1), hv = h + (R(i + 0.7) - 0.5) * 0.4;
+    let best = null; for (const f of [1, -1]) { const e = ext(n, s, f), inner = side > 0 ? e.x0 : -e.x1; if (!best || inner > best.inner) best = { f, e, inner }; }
+    const dz = 0.7 * s * Math.max(0, LB[n].max.z), u = side * Math.max((clear(hv + best.e.y0, hv + best.e.y1) ? 3.85 : 4.75) + dz - best.inner, 3.95 + dz + 1.2 * R(i + 0.5));   // (beside a question's rows: further out (landscape sees the outer columns from the side))   // (a piece standing out of the wall looks nearer the middle from the camera: more room) if (Math.abs(u) + (side > 0 ? best.e.x1 : -best.e.x0) > 6.4) continue;
+    if (nearLedge(hv + best.e.y0, hv + best.e.y1) || hv + best.e.y0 < 0.3) continue; push({ n, u, h: hv, s, flip: best.f < 0, rz: 0 }); }
+  // (2) hanging, in the gaps between the lanes (rows with no question only)
+  const GAPL = [[['Leaf_MossTuft_1', 0.35], ['Leaf_MossTuft_2', 0.25], ['Leaf_Vine_2m', 0.25], ['Leaf_Vine_3m', 0.15]], [['LeafDry_MossTuft_2', 1]], [['Snow_Shrub_1', 1]]], GD = [0.9, 0.3, 0.25];
+  for (let w = 0; w < 3; w++) for (const gu of [-1.8, 0, 1.8]) for (let h = w * WH + 0.6; h < (w + 1) * WH; h += 0.5) { i++; if (R(i) > GD[w] * K) continue;
+    const n = pick(R(i + 0.3), GAPL[w]); if (!LB[n]) continue; const s = 0.8 + 0.25 * R(i + 1.1), f = R(i + 1.7) < 0.5 ? 1 : -1, e = ext(n, s, f), u = gu + (R(i + 0.5) - 0.5) * 0.2;
+    if (u + e.x0 < gu - 0.52 || u + e.x1 > gu + 0.52 || !clear(h + e.y0, h + e.y1 + 0.2) || nearLedge(h + e.y0, h + e.y1)) continue; push({ n, u, h, s, flip: f < 0, rz: 0 }); h += 0.6; }
+  // (3) the ledges' lips (drapes on the outer columns, grass strips beside the lanes) and tops (bushes, pines), and the foot
+  const ray = new THREE.Raycaster(), lipAt = (k, u) => { const L = S.ledges[k - 1]; if (!L) return null; const hb = k * SEC_R * ROW; prof(hb, _pf); ray.set(_tmp.set(u, _pf.y + 1.5, _pf.z - 0.6), new THREE.Vector3(0, -1, 0)); ray.far = 3;
+    let hit = ray.intersectObject(L, true)[0]; if (!hit) return null; const top = hit.point.y; ray.set(_tmp.set(u, top - 0.06, _pf.z - 3), new THREE.Vector3(0, 0, 1)); ray.far = 4; hit = ray.intersectObject(L, true)[0];
+    return hit ? new THREE.Vector3(u, top, hit.point.z) : null; };
+  const LIP = [['Leaf_Drape_1', 'Leaf_Drape_2', 'Leaf_GrassStrip_1'], ['LeafDry_Drape_1', null, null], [null, null, null]];
+  for (let k = 1; k <= 3 && k <= NSEC - 1; k++) { const [d1, d2, gs] = LIP[k - 1];
+    for (const side of [-1, 1]) for (let u = 3.95; u < 6.2; u += 0.75) { i++; const n = R(i) < 0.55 ? d1 : d2 || d1; if (!n || !LB[n] || R(i + 0.2) > 0.8 * K) continue; const s = 0.9 + 0.2 * R(i + 0.4), e = ext(n, s, 1), uu = side * (u - (side > 0 ? e.x0 : -e.x1));
+      if (Math.abs(uu) > 6.2 || LEDGE_U.some(([kk, lu, r]) => kk === k && Math.abs(uu - lu) < r)) continue; const at = lipAt(k, uu); if (at) { push({ n, u: uu, h: at.y, s, flip: false, rz: (R(i + 0.6) - 0.5) * 0.2, at }); u += 0.9; } }
+    if (gs && LB[gs]) for (const gu of [-1.8, 0, 1.8, -4.4, 4.4]) { i++; if (R(i) > 0.85 * K) continue; const s = Math.abs(gu) > 3 ? 0.9 : 0.5, at = lipAt(k, gu + (R(i + 0.3) - 0.5) * 0.1); if (at) push({ n: gs, u: at.x, h: at.y, s, flip: R(i + 0.5) < 0.5, rz: 0, at }); } }
+  const TOPS = [null, [['LeafDry_Bush_1', 0.35], ['LeafDry_Fern_2', 0.35], ['LeafDry_Grass_1', 0.3]], [['Snow_Pine_S', 0.3], ['Snow_Pine_M', 0.2], ['Snow_DwarfPine_1', 0.2], ['Snow_Shrub_2', 0.15], ['Snow_Fern_1', 0.15]]];
+  const FOOT = [['Leaf_Bush_1', 0.14], ['Leaf_Bush_2', 0.1], ['Leaf_Fern_1', 0.14], ['Leaf_Fern_2', 0.12], ['Leaf_Grass_1', 0.12], ['Leaf_Grass_2', 0.1], ['Leaf_Flowers_1', 0.1], ['Leaf_Flowers_2', 0.1], ['Leaf_Litter_1', 0.08]];
+  for (let k = 0; k <= 2; k++) { const L = k ? TOPS[k] : FOOT; if (!L) continue;
+    for (let u = -9.6; u <= 9.6; u += 0.55) { i++; if (R(i) > (k ? 0.55 : 0.85) * K) continue; const n = pick(R(i + 0.3), L); if (!LB[n]) continue; const big = /Pine_M|Bush_2/.test(n), s = (Math.abs(u) < 3.9 ? 0.6 : big ? 1 : 0.85) + 0.2 * R(i + 0.5), e = ext(n, s, 1);
+      if (LANES.some((l) => u + e.x1 > l - 0.45 && u + e.x0 < l + 0.45) || (k && LEDGE_U.some(([kk, lu, r]) => kk === k && Math.abs(u - lu) < r + 0.3)) || (Math.abs(u) < 3.9 && s * LB[n].max.y > 0.6)) continue;
+      const hb = k * SEC_R * ROW; prof(hb + 0.15, _pf); const z = _pf.z - 0.04 - 0.15 * R(i + 0.9); prof(hb, _pf); const y = k ? _pf.y + ledgeDY(k * SEC_R, u, z - 0.3) : -0.02;
+      push({ n, u, h: Math.max(0.1, y), s, flip: R(i + 1.1) < 0.5, rz: (R(i + 1.3) - 0.5) * 1.2, at: new THREE.Vector3(u, y, z) }); u += big ? 0.6 : 0.2; } }
+  return i; }
 function buildPlants(E) {
   const sc = KIT.plants.scene, P = {}, mats = {}; sc.updateMatrixWorld(true);
   sc.traverse((o) => { if (!o.isMesh) return; let p = o; while (p.parent && !/^SM_(Plant|Prop)_/.test(p.name)) p = p.parent; const n = p.name.replace(/^SM_(Plant|Prop)_/, ''); if (!n || n === p.name) return;   // (v175: B2's props (plank, rope coil, banner) come in the same kit)
     const m = o.material; if (TOON && !mats[m.name]) mats[m.name] = toonMat(m);
     if (!mats[m.name]) { const c = m.clone(); c.vertexColors = true; if (!/Soft/.test(m.name) && (c.alphaTest || m.transparent || c.map)) { c.alphaTest = Math.max(0.45, c.alphaTest || 0); c.transparent = false; } c.side = THREE.DoubleSide; mats[m.name] = c; }
     (P[n] = P[n] || []).push({ geo: plantGeo(o), mat: m.name }); });
+  const LF = WORLDS && KIT.leaf && KIT.leaf.length > 0, LB = {};   // (v178: B2's world greenery: SM_Leaf_* (nature hill), SM_LeafDry_* (desert), SM_Snow_* (snowy); one mesh each, identity)
+  if (LF) for (const s of KIT.leaf) { s.updateMatrixWorld(true); s.traverse((o) => { if (!o.isMesh) return; const n = (/^SM_/.test(o.name) ? o.name : o.parent ? o.parent.name : '').replace(/^SM_/, ''); if (!/^(Leaf|LeafDry|Snow)_/.test(n)) return;   /* (gltfpack: the mesh is a child of the named node) */ const m = o.material;
+    if (TOON && !mats[m.name]) mats[m.name] = toonMat(m); if (!mats[m.name]) { const c = m.clone(); c.vertexColors = true; c.side = THREE.DoubleSide; mats[m.name] = c; }
+    const g = plantGeo(o); g.computeBoundingBox(); LB[n] = g.boundingBox; (P[n] = P[n] || []).push({ geo: g, mat: m.name }); }); }
   KIT.plantP = P; KIT.plantM = mats;
   // (where they may go: never on a ladder (the routes' holds reach lane +-0.35, the answer jugs lane +-0.96), never over a question's rows (the answer jugs of two
   // routes sit in each gap then), never across a ledge; the gaps between the routes and the wall beyond the outer routes; the foot of the wall)
   const busy = (r) => { for (let i = 0; i < NQ; i++) { const s = stopRow(i); if (r >= s - 1 && r <= s + 10) return true;   /* (v176: and the question slab over the answer row) */ } return false; };
   const clear = (h0, h1) => { for (let r = Math.floor(h0 / ROW); r <= Math.ceil(h1 / ROW); r++) if (busy(r) || isLedge(r)) return false; return true; };
-  const want = [], add = (n, u, h, s = 1, flip = false, rz = 0) => { if (!P[n]) return; if (WORLDS) { const w = secOf(Math.round(h / ROW)); if (w === 3 || (w === 2 && !/Moss|Fern|Roots/.test(n))) return; } want.push({ n, u, h, s, flip, rz }); };   // (v178 worlds: the snowy world keeps only moss and ferns, the ice none)
+  const want = [], add = (n, u, h, s = 1, flip = false, rz = 0) => { if (!P[n]) return; if (WORLDS && !/^(Leaf|LeafDry|Snow)_/.test(n)) { const w = secOf(Math.round(h / ROW)); if (w === 3 || (w === 2 && !/Moss|Fern|Roots/.test(n))) return; } want.push({ n, u, h, s, flip, rz }); };   // (v178 worlds: the snowy world keeps only moss and ferns, the ice none)
   // (BUG 229: a landscape screen sees a wider strip of wall: about a fifth fewer plants (two-player landscape High stays under 90k))
   const lo = (LOW ? 0.36 : isLand() ? 0.78 : 1) * (CANYON ? +(Q.get('pdens') ?? 0.34) : 1), R = (i) =>   /* (v175 canyon: sparse life, a third of the jungle's) */ hh(i * 12.9898 + 0.31), pick = (x, L) => { let a = 0; for (const [n, w] of L) { a += w; if (x < a) return n; } return L[L.length - 1][0]; };
   const WPD = (Q.get('wpd') || '1,0.34,0.18,0').split(',').map(Number), lo0 = LOW ? 0.36 : isLand() ? 0.78 : 1, loH = (h) => (WORLDS ? lo0 * WPD[secOf(Math.round(h / ROW))] : lo);   // (v178: lots of green on the nature hill)
-  let i = 0;
+  let i = 0; if (LF) i = leafScatter(want, P, LB, R, pick, clear, lo0);
   // (1) the gaps: moss cushions and flowers on the bulges, small ferns and bromeliads, vines hanging in the clear rows
   const GAP = [['Moss_1', 0.2], ['Moss_2', 0.14], ['FlowerOrange_1', 0.1], ['FlowerBlue_1', 0.08], ['Fern_3', 0.14], ['Fern_1', 0.08], ['Bromeliad_1', 0.08], ['Vine_1', 0.1], ['Vine_2', 0.08]];
-  for (const gu of [-3.6, -1.8, 0, 1.8, 3.6]) for (let r = 1; r < TOPR - 2; r += 1.35) { i++; if (R(i) > 0.72 * loH(r * ROW)) continue;
+  if (!LF) for (const gu of [-3.6, -1.8, 0, 1.8, 3.6]) for (let r = 1; r < TOPR - 2; r += 1.35) { i++; if (R(i) > 0.72 * loH(r * ROW)) continue;
     const u = gu + (R(i + 0.5) - 0.5) * 0.3, h = r * ROW + R(i + 0.7) * ROW, n = pick(R(i + 0.9), GAP), vine = /Vine/.test(n), len = vine ? (n === 'Vine_1' ? 1 : 2) : 0.5;
     if (!clear(h - len, h + 0.3)) continue;
     const k = /Moss/.test(n) ? 0.85 + 0.3 * R(i + 1.1) : /Flower/.test(n) ? 0.55 + 0.15 * R(i + 1.3) : /Bromeliad/.test(n) ? 0.5 + 0.1 * R(i + 1.3) : /Fern_1/.test(n) ? 0.5 : vine ? 0.9 : 0.7;
     add(n, u, h, k, R(i + 1.7) < 0.5); }
   // (2) beyond the outer routes: the lush edges of the refs: big moss, roots and lianas down the rock, monstera, palms, bird's-nest ferns, bromeliads, long vines
   const SIDE = [['Moss_3', 0.13], ['Moss_4', 0.09], ['Roots_1', 0.1], ['Vine_3', 0.1], ['Vine_2', 0.06], ['Monstera_1', 0.08], ['Fern_2', 0.1], ['Fern_1', 0.07], ['Palm_1', 0.05], ['Bromeliad_1', 0.08], ['Leaf_1', 0.06], ['FlowerOrange_1', 0.04], ['FlowerBlue_1', 0.04], ['Liana_1', 0.05]];
-  for (const side of [-1, 1]) for (let h = 1.4; h < TOP - 0.6; h += 0.8) { i++; if (R(i) > 0.8 * loH(h)) continue;
+  if (!LF) for (const side of [-1, 1]) for (let h = 1.4; h < TOP - 0.6; h += 0.8) { i++; if (R(i) > 0.8 * loH(h)) continue;
     const u = side * (4.0 + 1.6 * R(i + 0.5)), hv = h + (R(i + 0.7) - 0.5) * 0.5, r = Math.round(hv / ROW); if (isLedge(r) || isLedge(r + 1) || isLedge(r - 1) || isLedge(r - 2) || isLedge(r + 2)) continue;
     const n = pick(R(i + 0.3), SIDE), k = /Moss|Roots|Vine/.test(n) ? 0.9 + 0.3 * R(i + 1.1) : /Liana/.test(n) ? 0.8 : 0.75 + 0.3 * R(i + 1.1);
     add(n, /Liana/.test(n) ? side * 4.15 : u, hv, k, /Liana/.test(n) ? side < 0 : R(i + 1.9) < 0.5); }
   // (3) the foot of the wall: big leaves, monstera, palms, bromeliads and flowers in the gaps and round the routes' ends (the start stays clear)
   const FOOT = [['Monstera_1', 0.22], ['Leaf_1', 0.18], ['Palm_1', 0.12], ['Bromeliad_1', 0.16], ['FlowerOrange_1', 0.16], ['FlowerBlue_1', 0.08], ['Fern_2', 0.08]];
-  for (let u = -10.4; u <= 10.4; u += 0.9) { i++; if (LANES.some((l) => Math.abs(u - l) < 0.55) || R(i) > 0.7 * loH(0)) continue; add(pick(R(i + 0.4), FOOT), u + (R(i + 0.6) - 0.5) * 0.3, 0.12, 0.8 + 0.4 * R(i + 0.8), R(i + 1) < 0.5); }
+  if (!LF) for (let u = -10.4; u <= 10.4; u += 0.9) { i++; if (LANES.some((l) => Math.abs(u - l) < 0.55) || R(i) > 0.7 * loH(0)) continue; add(pick(R(i + 0.4), FOOT), u + (R(i + 0.6) - 0.5) * 0.3, 0.12, 0.8 + 0.4 * R(i + 0.8), R(i + 1) < 0.5); }
   // (4) v175 canyon: B2's few man-made bits, beyond the outer routes (|u| 4.1-4.6: clear of every route's holds and answer pills), none near a ledge
   if (CANYON) for (const [n, h, side, u0] of [['Plank_1', 12.2, -1, 4.3], ['Plank_1', 49.4, 1, 4.25], ['Plank_1', 80.3, -1, 4.35], ['RopeCoil_1', 27.5, 1, 4.15], ['RopeCoil_1', 58.6, -1, 4.2], ['RopeCoil_1', 95.2, 1, 4.15],
     ['Banner_1', 17.4, 1, 4.5], ['Banner_1', 38.1, -1, 4.45], ['Banner_1', 72.6, 1, 4.5]]) { const r = Math.round(h / ROW); if ([-2, -1, 0, 1, 2].some((k) => isLedge(r + k))) continue; add(n, side * u0, h, 1, side < 0); }
   // build: per 6 m band and per material, one merged mesh
   const bands = new Map(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc3 = new THREE.Vector3(), v = new THREE.Vector3(), qz = new THREE.Quaternion();
-  for (const w of want) { const b = Math.floor(w.h / PL_BAND); holdQuat(w.h, q); qz.setFromAxisAngle(_tmp.set(0, 0, 1), w.rz + (/Plank|RopeCoil|Banner/.test(w.n) ? 0 : /Vine|Roots|Liana/.test(w.n) ? 0.12 : 0.5) * (hh(w.u * 7.1 + w.h) - 0.5)); q.multiply(qz);
-    wp(w.u, w.h, -0.02 + rockAt(w.u, w.h, 0.12, 0.1), v); M.compose(v, q, sc3.set(w.flip ? -w.s : w.s, w.s, w.s));
+  for (const w of want) { const b = Math.floor(w.h / PL_BAND);
+    if (w.at) { q.setFromAxisAngle(_tmp.set(0, 1, 0), Math.PI + (w.rz || 0)); v.copy(w.at); }   // (v178: upright on a ledge or the foot, or hung from a ledge's lip: kit +Z toward the camera)
+    else { holdQuat(w.h, q); qz.setFromAxisAngle(_tmp.set(0, 0, 1), w.rz + (/Plank|RopeCoil|Banner/.test(w.n) ? 0 : /Vine|Roots|Liana|Curtain|Creeper|Moss/.test(w.n) ? 0.12 : 0.5) * (hh(w.u * 7.1 + w.h) - 0.5)); q.multiply(qz);
+    wp(w.u, w.h, -0.02 + rockAt(w.u, w.h, 0.12, 0.1), v); } M.compose(v, q, sc3.set(w.flip ? -w.s : w.s, w.s, w.s));
     for (const p of P[w.n]) { const key = b + ':' + p.mat; let L = bands.get(key); if (!L) bands.set(key, L = []); const g = p.geo.clone().applyMatrix4(M);
       if (w.flip) { const ix = g.index.array; for (let j = 0; j < ix.length; j += 3) { const t = ix[j]; ix[j] = ix[j + 1]; ix[j + 1] = t; } } L.push(g); } }
   S.plants = []; let tris = 0;
@@ -1327,7 +1378,7 @@ function buildLandmarks(E) { const L = KIT.lm; if (!WORLDS || !L || Q.get('lm') 
     o.traverse((m) => { if (!m.isMesh) return; m.castShadow = false; m.receiveShadow = true; m.userData.noCast = true; if (TOON && kitFlag(m.material)) m.material = toonMat(m.material); });
     o.rotation.set(0, Math.PI, 0); o.position.set(u, y + ledgeDY(k * SEC_R, u, z - 0.3) + dy, z); E.scene.add(o); o.updateMatrixWorld(true); return o; };
   put('ruin-arch', 1, -5.25); put('ruin-face', 1, 4.95); put('ruin-pillar', 1, 7.2); put('ruin-blocks', 1, -8.3); put('ruin-steps', 1, 9.6);   // (the arch on Foxino's side, |u| > 3.9: clear of every route's answer slabs)
-  const cv = put('cave-alcove', 2, -5.05); if (!cv) return; const gt = fireGlowTex(), w = (n) => { const o = cv.getObjectByName(n); return o ? o.getWorldPosition(new THREE.Vector3()) : null; };
+  const cv = put(L['cave-alcove-snow'] ? 'cave-alcove-snow' : 'cave-alcove', 2, -5.05); if (!cv) return; const gt = fireGlowTex(), w = (n) => { const o = cv.getObjectByName(n); return o ? o.getWorldPosition(new THREE.Vector3()) : null; };
   for (const [n, h, g] of [['FireSpot', 0.42, 1.3], ['TorchFlame_L', 0.2, 0.55], ['TorchFlame_R', 0.2, 0.55]]) { const p = w(n); if (!p) continue;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); sp.scale.setScalar(g); sp.position.copy(p).add(_tmp.set(0, h * 0.4, -0.05)); sp.userData.noCast = true; E.scene.add(sp);
     let fk = null; if (!LOW) { fk = makeFlame({ height: h, width: 1, seed: S.lmFire.length + 1, map: S.lmFire.length % 2 }); fk.object.position.copy(p); E.scene.add(fk.object); fk.object.traverse((m) => { m.userData.noCast = true; }); }
