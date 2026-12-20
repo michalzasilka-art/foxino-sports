@@ -38,7 +38,7 @@ BLEND = argv[1] if len(argv) > 1 else ""
 
 TILE, N = 4.0, 32
 CELL = TILE / N
-LO, HI = -0.15, 0.02
+LO, HI = -0.4, 0.0                           # v176: deep relief, all of it behind the hold plane
 R_AO = 2                                     # the AO reach in cells (0.25 m)
 BAND, RAMP = R_AO * CELL + 0.06, 1.0        # P alone in the band, the own relief faded in over the ramp
 VARIANTS = "ABCD"
@@ -52,11 +52,11 @@ def hexc(h):
 
 GRAD = [hexc("a8492a"), hexc("c8643a"), hexc("e08a4f"), hexc("f3b277"), hexc("ffd9a6")]   # crevice .. highlight
 ZONES = {   # tint: (colour to mix toward, how much), bright: palette offset; masses: how many, their height; strata: strength
-    "S1": dict(seed=11, tint=("cf9a45", 0.22), bright=-0.02, masses=(3, 4), mass_a=(0.06, 0.085), strata=0.9, cracks=(0, 1)),
-    "S2": dict(seed=23, tint=("b9532f", 0.22), bright=-0.03, masses=(2, 3), mass_a=(0.05, 0.075), strata=1.25, cracks=(0, 1)),
-    "S3": dict(seed=37, tint=("e08a4f", 0.0), bright=0.0, masses=(2, 4), mass_a=(0.055, 0.08), strata=1.0, cracks=(0, 1)),
-    "S4": dict(seed=41, tint=("e7a08e", 0.26), bright=0.03, masses=(2, 3), mass_a=(0.06, 0.09), strata=0.8, cracks=(0, 1)),
-    "S5": dict(seed=53, tint=("efcfa3", 0.3), bright=0.05, masses=(2, 3), mass_a=(0.05, 0.075), strata=1.1, cracks=(0, 1), dust=True),
+    "S1": dict(seed=11, tint=("cf9a45", 0.22), bright=-0.02, masses=(2, 3), mass_a=(0.17, 0.21), strata=0.95, cracks=(0, 1)),
+    "S2": dict(seed=23, tint=("b9532f", 0.22), bright=-0.03, masses=(2, 3), mass_a=(0.16, 0.2), strata=1.1, cracks=(0, 1)),
+    "S3": dict(seed=37, tint=("e08a4f", 0.0), bright=0.0, masses=(2, 3), mass_a=(0.17, 0.21), strata=1.0, cracks=(0, 1)),
+    "S4": dict(seed=41, tint=("e7a08e", 0.26), bright=0.03, masses=(2, 3), mass_a=(0.18, 0.22), strata=0.9, cracks=(0, 1)),
+    "S5": dict(seed=53, tint=("efcfa3", 0.3), bright=0.05, masses=(2, 3), mass_a=(0.16, 0.2), strata=1.05, cracks=(0, 1), dust=True),
 }
 
 
@@ -84,9 +84,11 @@ def sstep(a, b, x):
 
 
 # ---------------------------------------------------------------- P: the shared field (periodic over 4 m in u and v)
-LINES = [(0.5, 0.4, 0.1, 2.6, 0.03), (1.8, 1.9, 0.08, 5.0, 0.035), (3.0, 4.1, 0.1, 0.8, 0.03)]   # height, phases, wander
-W_BROAD = wave_set(5, 6, 2, 0.014)
-W_COLN = wave_set(7, 6, 2, 0.05)                    # colour breakup, broad (periodic too)
+LINES = [(0.5, 0.4, 0.05, 2.6, 0.02), (1.7, 1.9, 0.04, 5.0, 0.02), (3.2, 4.1, 0.05, 0.8, 0.02)]   # height, phases, wander
+# (gaps 1.2, 1.5, 1.3 m: a strata lip every 1.2-1.5 m, the same heights in every tile of every zone)
+W_BROAD = wave_set(5, 6, 2, 0.03)
+W_COLN = wave_set(7, 6, 2, 0.05)
+FLAT = "f7dcc0"                                    # v176: one light colour (C3 overrides the vertex colours)
 
 
 def line_v(k, u):
@@ -94,20 +96,23 @@ def line_v(k, u):
     return h + a1 * np.sin(TAU * u / TILE + p1) + a2 * np.sin(TAU * 2 * u / TILE + p2)
 
 
-def lip(s):
-    """a strata ledge across s = v - the line: a rounded nose just under the line, a recessed band under it, the top a
-    little set back (it faces up)"""
-    return 0.034 * np.exp(-((s + 0.1) / 0.18) ** 2) - 0.03 * np.exp(-((s + 0.42) / 0.17) ** 2)
-
-
-def strata(u, v):
-    """each line's ledge (a list), with the line taken at its nearest period"""
-    out = []
+def strata(u, v, offs=None):
+    """the strata bands: from a lip's nose (just behind the hold plane) its top face slopes back and up into the wall
+    (~37 deg: it faces up, lit), then the band's face, recessed ~0.3 m, then the next lip's underside comes out toward
+    the next nose (it faces down: shadow). Piecewise, rounded by the supersampling."""
+    Ls = []
     for k in range(len(LINES)):
-        lv = line_v(k, u)
-        s = np.mod(v - lv + TILE / 2, TILE) - TILE / 2
-        out.append(lip(s))
-    return out
+        lv = line_v(k, u) + (offs[k] if offs is not None else 0)
+        Ls += [lv - TILE, lv, lv + TILE]
+    Ls = np.stack(Ls)
+    below = np.where(Ls <= v, Ls, -1e9).max(0)
+    above = np.where(Ls > v, Ls, 1e9).min(0)
+    s, G = v - below, above - below
+    d = np.where(s < 0.45, -0.02 - 0.33 * s / 0.45,
+        np.where(s < G - 0.24, -0.35 + 0.04 * (s - 0.45) / np.maximum(G - 0.69, 1e-3),
+        np.where(s < G - 0.05, -0.31 + 0.27 * (s - (G - 0.24)) / 0.19,
+                 -0.04 + 0.02 * (s - (G - 0.05)) / 0.05)))
+    return d
 
 
 def mask(u, v):
@@ -116,34 +121,40 @@ def mask(u, v):
 
 
 def own(key, var, u, v, w):
-    """the variant's masses, its strata strength along each line, its crack"""
+    """the variant's big masses (1-2 m, 0.3-0.4 m out; one may be a shallow hollow), its strata strength, its crack"""
     z = ZONES[key]
     r = random.Random(z["seed"] * 31 + "ABCD".index(var) * 977)
     d = np.zeros_like(u)
+    mm = np.zeros_like(u)
     cs = []
-    for _ in range(r.randint(*z["masses"])):                      # large rounded masses, apart from each other
+    nm = r.randint(*z["masses"])
+    for m in range(nm):
         for _t in range(60):
             cu, cv = r.uniform(-0.75, 0.75), r.uniform(1.0, 3.0)
-            if all(math.hypot(cu - a, cv - b) > 1.5 for a, b in cs):
+            if all(math.hypot(cu - a, cv - b) > 1.7 for a, b in cs):
                 break
         cs.append((cu, cv))
-        ru, rv, a = r.uniform(0.95, 1.6), r.uniform(0.75, 1.25), r.uniform(*z["mass_a"]) * 1.0
+        ru, rv = r.uniform(1.2, 1.6), r.uniform(0.9, 1.2)
+        a = r.uniform(*z["mass_a"]) * (-0.5 if (m == nm - 1 and r.random() < 0.35) else 1.0)
         rot = r.uniform(-0.5, 0.5)
         x, y = (u - cu) * math.cos(rot) + (v - cv) * math.sin(rot), -(u - cu) * math.sin(rot) + (v - cv) * math.cos(rot)
         rr = np.sqrt((x / ru) ** 2 + (y / rv) ** 2)
-        d += a * (1 - sstep(0.2, 1.0, rr)) * (1 + 0.12 * (1 - rr).clip(0, 1))     # (a big pillow: a soft rim, a calm top)
-    mods = [0.55 + 0.6 * r.random() + 0.45 * np.sin(TAU * u / r.uniform(3.0, 5.5) + r.uniform(0, TAU)) for _ in LINES]
+        b = 1 - sstep(0.35, 1.0, rr)
+        d += a * b                                                # (a broad boss: a calm top, a soft rim)
+        if a > 0:
+            mm = np.maximum(mm, b)
+    mods = [0.88 + 0.24 * r.random() + 0.15 * np.sin(TAU * u / r.uniform(3.0, 5.5) + r.uniform(0, TAU)) for _ in LINES]
     crack = np.zeros_like(u)
-    for _ in range(r.randint(*z["cracks"])):                      # a long soft leaning crack
+    for _ in range(r.randint(*z["cracks"])):
         u0, v0, v1 = r.uniform(-0.7, 0.7), r.uniform(1.0, 1.4), r.uniform(2.6, 3.0)
         sl = r.choice((-1, 1)) * r.uniform(0.45, 0.7)
         t = np.clip((v - v0) / (v1 - v0), 0, 1)
         cu = u0 + sl * (v - v0) + 0.05 * np.sin(TAU * v / 1.4 + u0)
-        k = np.exp(-(np.abs(u - cu) / 0.14) ** 2) * sstep(0.0, 0.3, np.minimum(t, 1 - t))
-        d -= 0.03 * k
+        k = np.exp(-(np.abs(u - cu) / 0.16) ** 2) * sstep(0.0, 0.3, np.minimum(t, 1 - t))
+        d -= 0.07 * k
         crack = np.maximum(crack, k)
-    d += waves(wave_set(z["seed"] * 7 + "ABCD".index(var), 5, 2, 0.012), u, v)
-    return d, mods, crack
+    d += waves(wave_set(z["seed"] * 7 + "ABCD".index(var), 5, 2, 0.025), u, v)
+    return d, mods, crack, mm
 
 
 def soft(raw):
@@ -151,21 +162,44 @@ def soft(raw):
     return mid + half * np.tanh((raw - mid) / half)
 
 
-def field(key, var, u, v):
+def raw(key, var, u, v):
     """P at the edges (base + the three strata ledges + a broad undulation); in the middle the variant's masses and its
     strata strength (the same lines, stronger or fainter)"""
     w = mask(u, v)
-    o, mods, crack = own(key, var, u, v, w)
-    st = strata(u, v)
-    sf = ZONES[key]["strata"]
-    d = -0.09 + waves(W_BROAD, u, v)
-    for k, sk in enumerate(st):
-        d = d + sk * (1 + w * (sf * mods[k] - 1))
-    return soft(d + w * o), np.zeros_like(u), crack * w
+    o, mods, crack, mm = own(key, var, u, v, w)
+    rv_ = random.Random(ZONES[key]["seed"] * 53 + "ABCD".index(var) * 131)
+    offs = [w * (rv_.uniform(0.07, 0.13) * np.sin(TAU * u / rv_.uniform(2.2, 3.6) + rv_.uniform(0, TAU))
+                 + rv_.uniform(-0.12, 0.12)) for _ in LINES]           # (each variant's own wander in the middle)
+    st = strata(u, v, offs)
+    mod = ZONES[key]["strata"] * sum(mods) / len(mods)
+    st = -0.2 + (st + 0.2) * (1 + w * (mod - 1)) * (1 - 0.65 * w * mm)   # (the same lines everywhere, fainter in the middle; a mass swells over them)
+    return st + waves(W_BROAD, u, v) + w * o, crack * w
+
+
+_LIFT = {}
+
+
+def field(key, var, u, v):
+    """raw minus c * mask, c set so that the tile's middle averages the shared depth (no 4 m column rhythm: every
+    tile's middle is neither higher nor lower than its seams on average); the seam band is untouched (mask 0)"""
+    if (key, var) not in _LIFT:
+        gu, gv = np.meshgrid(np.linspace(-2, 2, 65), np.linspace(0, TILE, 65))
+        dr, _ = raw(key, var, gu, gv)
+        pr = strata(gu, gv) + waves(W_BROAD, gu, gv)
+        w = mask(gu, gv)
+        _LIFT[(key, var)] = float(((dr - pr) * w).sum() / (w * w).sum())
+    d, cr = raw(key, var, u, v)
+    return soft(d - _LIFT[(key, var)] * mask(u, v)), np.zeros_like(u), cr
 
 
 # ---------------------------------------------------------------- colour: broad, calm, low contrast
 def colours(key, D, TONE, CR, uu, vv):
+    """v176: one flat light colour (the game lights the form; C3 overrides the vertex colours)"""
+    n = D.shape[0] - 2 * (R_AO + 1)
+    return np.broadcast_to(hexc(FLAT), (n, n, 3)).copy()
+
+
+def colours_v175(key, D, TONE, CR, uu, vv):
     """D on the extended grid (R_AO + 1 extra cells round the tile); returns colours for the tile's own points"""
     z = ZONES[key]
     E = R_AO + 1
@@ -212,10 +246,11 @@ def build_tile(key, var, name, mat):
     ii = np.arange(-E, n + E)
     uu, vv = np.meshgrid(-2 + ii * CELL, ii * CELL)
     D, TONE, CR = 0.0, 0.0, 0.0                                       # (3 x 3 samples a point: no stair-steps on the grid)
-    for ox in (-CELL / 3, 0.0, CELL / 3):
-        for oy in (-CELL / 3, 0.0, CELL / 3):
+    OFF = [-CELL * 0.4, -CELL * 0.2, 0.0, CELL * 0.2, CELL * 0.4]         # (5 x 5 over a cell: rounds the lips' edges)
+    for ox in OFF:
+        for oy in OFF:
             d_, t_, c_ = field(key, var, uu + ox, vv + oy)
-            D, TONE, CR = D + d_ / 9, TONE + t_ / 9, CR + c_ / 9
+            D, TONE, CR = D + d_ / 25, TONE + t_ / 25, CR + c_ / 25
     C = colours(key, D, TONE, CR, uu[E:E + n, E:E + n], vv[E:E + n, E:E + n])
     Dt = D[E:E + n, E:E + n]
     # normals from the field on both sides of the edge (the same on a seam's two sides: no shading line)
