@@ -29,7 +29,8 @@ const vib = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e
 // art stay (snow/slalom.js, sled.js, biathlon.js): take an id out of HIDDEN_ACTS to bring it back
 // (2026-11-25, the user: "Remove game street ball from foxino sports") Streetball out the same way (streetball/ stays; ?dev still opens it there)
 // (2026-12-07, Michal: "Remove completely ski jump from the game") Ski Jump out the same way (snow/skijump.js stays; ?dev still opens it there)
-const HIDDEN_ACTS = new Set(['slalom', 'sled', 'biathlon', 'streetball', 'skijump']);
+// (2026-12-20, Michal: "remove for now jet skis bmx and plane sports") Canyon Flight, JetSki and BMX out the same way (snow/canyon.js, jetski.js, bmx.js stay; ?dev still opens them)
+const HIDDEN_ACTS = new Set(['slalom', 'sled', 'biathlon', 'streetball', 'skijump', 'canyon', 'jetski', 'bmx']);
 // (2026-11-27, Paddling P3: open to everyone: the 5th sport; it was behind ?paddling=1 during P1/P2)
 const ACTS = [
   { id: 'penalty', name: 'Penalties', tag: 'FOOTBALL', pic: 'art/card-penalties.webp?v=1' },
