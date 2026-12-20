@@ -204,7 +204,7 @@ if (LPL) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.a
 // (Sunlit Canyon: pale blue sky warming to peach at the horizon, peach/lavender far ridges, a low warm sun from the side (sunAz -1.3 against the
 //  climb's sunDir: from +x (screen left), 17° in front of the wall, 20° up), a cool blue fill over a warm rock bounce, the haze nearer)
 if (CANYON) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.assign(MOODS[n], { top: 0x76aee6, hor: 0xf6cfa8, ridge: [0xf0c3a2, 0xdcae9e, 0xc39daa], sun: 0xffc48a, sunI: +(Q.get('sun') ?? 4.2),
-  sunEl: +(Q.get('sel') ?? 0.34), sunAz: +(Q.get('saz') ?? -1.3), sunK: 0.8, hemiSky: 0x8fb4ec, hemiGround: 0xb0603a, hemi: +(Q.get('hemi') ?? 0.8), rim: 0xffd2a4, rimI: 0.25,
+  sunEl: +(Q.get('sel') ?? 0.62) /* (v175 calm walls: the strata lips are horizontal: a higher sun lights their tops and shades under them; lower read flatter) */, sunAz: +(Q.get('saz') ?? -1.3), sunK: 0.8, hemiSky: 0x8fb4ec, hemiGround: 0xb0603a, hemi: +(Q.get('hemi') ?? 0.55) /* (less blue fill: the lips' shade keeps its contrast) */, rim: 0xffd2a4, rimI: 0.25,
   exposure: +(Q.get('exp') ?? 1.0), fogK: +(Q.get('fogk') ?? 1.5), grade: { sat: 1.02, warm: 0.04, gold: 0, vig: 0.12, con: 0.06, blur: 0, glow: 0 } });
 // the answer words: printed on the pills (toon1): big, bold, dark navy, as wide as the pill's plate allows (C1's chips, restyled here, not in fastask.js)
 const WFONT = "'Nunito', 'Arial Rounded MT Bold', 'Arial Black', system-ui, sans-serif";
