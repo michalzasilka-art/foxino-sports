@@ -23,26 +23,32 @@ const ord = K.ord, FONT = "'Lilita One', 'Arial Black', sans-serif", SFONT = "Nu
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---------- the range (metres): the boards face +Z at z = 0, the players stand on the throw line facing -Z ----------
+// Lane A's kit (darts/b1 bb51fba, sports/snow/models/darts/): the board 1.0 m (its dart face to r 0.42 at z 0.06, the gold rim to 0.47), a target 0.32 m
+// (word/bull disc r 0.07, inner to 0.105, outer to 0.135, rim 0.16; its face at z 0.03), the dart (soft tip at the origin pointing -z, 0.16 m), the sign
+// 1.6 × 0.5 (text face 1.44 × 0.36 at z 0.046), the stand (Board_Anchor y 1.73, Sign_Anchor y 2.58, its throw mat at z 2.37). Here the board and the
+// targets are scaled up so a word reads on a phone (390 px wide), and the board hangs lower, just under the sign, so the two read as one.
+const KIT = 'models/darts/', KIT_V = 1, BS = 1.5, TS = 1.3, DS = 1.8;
 const LANEW = 3.1, LANES = [-1.5, -0.5, 0.5, 1.5].map((k) => k * LANEW), ME = 1;
-const BY = 1.72, BR = 0.78, LINE_Z = 3.2, SWEEP = 0.9;   // (board centre height and radius; the lines sweep ±SWEEP: past the board's edge, so a miss is possible)
-const TR = 0.19, R_BULL = 0.05, R_IN = 0.115;            // (an answer target: its radius; the bull's and the inner ring's)
+const BY = 1.52, BR = 0.42 * BS, RIM_R = 0.47 * BS, BACK_R = 0.5 * BS, FACE_Z = 0.06 * BS, RIM_Z = 0.112 * BS, BACK_Z = 0.07 * BS;   // (the board's centre, its dart face, gold rim and octagon backing)
+const LINE_Z = 2.62, SWEEP = 0.74;   // (the players' feet, just behind the stand's throw mat at 2.37; the lines sweep ±SWEEP: over the rim, so a miss is possible)
+const TR = 0.135 * TS, R_BULL = 0.07 * TS, R_IN = 0.105 * TS, T_RIM = 0.16 * TS, TGT_Z = FACE_Z + 0.03 * TS;   // (a target's scoring radius, bull, inner ring, rim; its face)
 const PTS = { bull: 50, inner: 25, outer: 10 }, STREAK = 5, STREAK_MAX = 20;
-const PILL_W = 0.44, PILL_H = 0.13, PILL_DY = TR + 0.08;   // (a word's plate under its target)
-const SIGN_W = 2.0, SIGN_H = 0.6, SIGN_Y = BY + BR + 0.22 + SIGN_H / 2;
+const PILL_W = 0.5, PILL_H = 0.11;   // (the word: a band across the target's middle, on the kit's word disc and a little past it, so a word of 9 letters reads)
+const SIGN_Y = 2.58, SIGN_FW = 1.44, SIGN_FH = 0.36, SIGN_FZ = 0.046;
 const SWEEP_T0 = 1.6, SWEEP_T1 = 0.95, LOCK_AFTER = 10;   // (one side-to-side pass at Q1 / at the last question; a sweep locks by itself after 10 s)
-const SLOT_COL = ['#ff7eb6', '#ffd84a', '#5fd8ff'];       // (fastask's three colours, left to right)
+const SLOT_COL = ['#ff7eb6', '#ffd84a', '#5fd8ff'];       // (fastask's three colours, left to right: each target's rim)
 const PLAYER_COL = [0xff6b3d, 0x3d8bff, 0x2fbf6a, 0xb45cff];
-// the three targets' places on the board (x, y from its centre): a few patterns, mirrored and turned a little every question; the word sits under each
+// the three targets' places on the board (x, y from its centre): a few patterns, mirrored and turned a little every question (layoutOk checks each)
 const LAYOUTS = [
-  [[0, 0.36], [-0.36, -0.16], [0.36, -0.16]], [[0, -0.36], [-0.36, 0.22], [0.36, 0.22]], [[-0.4, 0.28], [0.4, 0.28], [0, -0.22]],
-  [[-0.47, 0.06], [0, 0.06], [0.47, 0.06]], [[-0.3, 0.34], [0.34, 0.16], [-0.12, -0.3]],
+  [[0, 0.3], [-0.3, -0.2], [0.3, -0.2]], [[0, -0.3], [-0.3, 0.2], [0.3, 0.2]], [[-0.28, 0.27], [0.28, 0.27], [0, -0.3]],
+  [[-0.3, 0.25], [0.3, 0.05], [-0.05, -0.32]], [[-0.33, 0.0], [0.15, 0.3], [0.15, -0.3]],
 ];
-const RIVALS = [{ file: 'climb-rob', name: 'Rob', face: 'rob', h: 1.18, p: 0.78, sd: 0.07 }, { file: 'climb-bear', name: 'Bruno', face: 'bruno', h: 1.28, p: 0.7, sd: 0.085 },
-  { file: 'climb-hare', name: 'Holly', face: 'holly', h: 1.22, p: 0.84, sd: 0.06 }];
-const MODELS = { /* (Blender lane A / D: filled in as their files land; until then the stand-ins below) */ };
+const RIVALS = [{ file: 'climb-rob', name: 'Rob', face: 'rob', h: 1.18, p: 0.78, sd: 0.06 }, { file: 'climb-bear', name: 'Bruno', face: 'bruno', h: 1.28, p: 0.7, sd: 0.07 },
+  { file: 'climb-hare', name: 'Holly', face: 'holly', h: 1.22, p: 0.84, sd: 0.05 }];
+const MODELS = {};   // (the kit's scenes, loaded in build(); lane D's venue still to come: until then the lawn, trees and tents below)
 
 const S = { phase: 'menu', qi: 0, q: null, lay: null, perm: null, players: [], me: null, friend: null, built: false, pts: 0, right: 0, place: 1,
-  sweep: null, lockX: 0, lockY: 0, phT: 0, tapQ: false, throwT: -1, darts: [], words: [], signTx: null, pod: null, podT: 0, dq: new Map(), dt: new Map(), mp: false, hint: null, bar: null };
+  sweep: null, lockX: 0, lockY: 0, phT: 0, tapQ: false, throwT: -1, darts: [], words: [], signTx: null, pod: null, podT: 0, dq: new Map(), dt: new Map(), mp: false, midRope: [], hint: null, bar: null };
 export const _S = S;
 let THREE = null;
 
@@ -61,52 +67,33 @@ function snd(kind) {
     g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14); o.start(t); o.stop(t + 0.15); }
 }
 
-// ---------- canvases: the board's face, a target's rings, a word, the sign ----------
+// ---------- canvases: a word band, the sign's text (the kit has no text: the game draws it) ----------
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 function redraw(tex, draw) { const c = tex.image, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); draw(g, c.width, c.height); tex.needsUpdate = true; }
-function boardFace(g, W) {   // friendly segments and rings, no numbers
-  const c = W / 2, R = c - 2, SEG = ['#bfe8ff', '#fff3c4'], RING = ['#7b3fd1', '#ff8a2a'];
-  g.fillStyle = '#2a1a5e'; g.beginPath(); g.arc(c, c, R, 0, 7); g.fill();
-  for (let i = 0; i < 16; i++) { g.fillStyle = SEG[i % 2]; g.beginPath(); g.moveTo(c, c); g.arc(c, c, R * 0.9, (i / 16) * 6.2832, ((i + 1) / 16) * 6.2832); g.fill(); }
-  g.lineWidth = R * 0.05; for (const [k, col] of [[0.86, RING[0]], [0.55, RING[1]], [0.25, RING[0]]]) { g.strokeStyle = col; g.globalAlpha = 0.55; g.beginPath(); g.arc(c, c, R * k, 0, 7); g.stroke(); }
-  g.globalAlpha = 1; g.strokeStyle = '#ffffff'; g.lineWidth = R * 0.012; for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.2832; g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.cos(a) * R * 0.9, c + Math.sin(a) * R * 0.9); g.stroke(); }
-}
-function targetFace(g, W, col) {
-  const c = W / 2, R = c - 2, k = (r) => R * r / TR;
-  g.fillStyle = '#1d1640'; g.beginPath(); g.arc(c, c, R, 0, 7); g.fill();
-  g.fillStyle = col; g.beginPath(); g.arc(c, c, R * 0.94, 0, 7); g.fill();
-  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(c, c, k(R_IN), 0, 7); g.fill();
-  g.fillStyle = '#ff4d6d'; g.beginPath(); g.arc(c, c, k(R_BULL), 0, 7); g.fill();
-  g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(c, c, k(R_BULL) * 0.45, 0, 7); g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = R * 0.03; g.beginPath(); g.arc(c, c, R * 0.94 - R * 0.015, 0, 7); g.stroke();
-}
 function fitFont(g, text, maxW, big, small, fam, wt = '') { let fs = big; for (; fs > small; fs -= 2) { g.font = `${wt}${fs}px ${fam}`; if (g.measureText(text).width <= maxW) break; } g.font = `${wt}${fs}px ${fam}`; return fs; }
-function wordPill(g, W, H, text, col, state) {   // state: '' | 'right' | 'wrong'
-  const r = H / 2 - 4, bg = state === 'right' ? '#2fbf6a' : state === 'wrong' ? '#ff4d6d' : '#ffffff', ink = state ? '#ffffff' : '#1d1640';
-  g.fillStyle = 'rgba(20,10,60,.35)'; rr(g, 6, 10, W - 8, H - 12, r); g.fill();
-  g.fillStyle = state ? bg : col; rr(g, 3, 3, W - 8, H - 12, r); g.fill();
-  g.fillStyle = bg; rr(g, 13, 13, W - 28, H - 32, r - 10); g.fill();
-  g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; fitFont(g, text, W - 56, Math.round(H * 0.56), 22, FONT); g.fillText(text, W / 2 - 2, H / 2 - 3);
+function wordPill(g, W, H, text, col, state) {   // state: '' | 'right' | 'wrong'; the band across a target: its slot colour round a white middle
+  if (!text) return; const r = H / 2 - 3, bg = state === 'right' ? '#2fbf6a' : state === 'wrong' ? '#ff4d6d' : '#ffffff', ink = state ? '#ffffff' : '#1d1640';
+  g.fillStyle = state ? bg : col; rr(g, 2, 2, W - 4, H - 4, r); g.fill(); g.fillStyle = '#1d1640'; g.lineWidth = 4; rr(g, 2, 2, W - 4, H - 4, r); g.stroke();
+  g.fillStyle = bg; rr(g, 11, 11, W - 22, H - 22, r - 9); g.fill();
+  g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; fitFont(g, text, W - 44, Math.round(H * 0.66), 24, FONT); g.fillText(text, W / 2, H / 2 + 2);
 }
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-// the sign: the sentence, the blank a yellow line (filled green or red with the word that was hit); 2 lines, 3 at most for a long one
-function signDraw(g, W, H, q, tag, fill) {
-  g.fillStyle = '#5b2bb0'; rr(g, 0, 0, W, H, 34); g.fill(); g.fillStyle = '#fffdf4'; rr(g, 12, 12, W - 24, H - 24, 26); g.fill();
-  g.fillStyle = '#5b2bb0'; g.font = `30px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'top'; const tw = g.measureText(tag).width + 28; rr(g, 30, 24, tw, 42, 21); g.fill(); g.fillStyle = '#fff'; g.fillText(tag, 44, 30);
+// the sign's text (on the kit sign's cream face): the sentence, the blank a yellow line (filled green or red with the word that was hit); 2 lines, 3 for a long one
+function signDraw(g, W, H, q, fill) {
   if (!q) return;
   const BL = '\u0001', toks = `${q.before} ${BL} ${q.after}`.replace(/\s+/g, ' ').trim().split(' ');
   const blankW = (fs) => (fill ? (g.font = `900 ${fs}px ${SFONT}`, g.measureText(fill.text).width + fs * 0.7) : fs * 2.6);
-  let lines = null, fs = 66;
-  for (; fs >= 30; fs -= 3) {
-    g.font = `900 ${fs}px ${SFONT}`; const sp = g.measureText(' ').width, maxW = W - 90; lines = [[]]; let w = 0;
+  let lines = null, fs = 92;
+  for (; fs >= 34; fs -= 3) {
+    g.font = `900 ${fs}px ${SFONT}`; const sp = g.measureText(' ').width, maxW = W - 24; lines = [[]]; let w = 0;
     for (const t of toks) { const tw2 = t === BL ? blankW(fs) : (g.font = `900 ${fs}px ${SFONT}`, g.measureText(t).width); if (w && w + sp + tw2 > maxW) { lines.push([]); w = 0; } lines[lines.length - 1].push([t, tw2]); w += (w ? sp : 0) + tw2; }
-    if (lines.length <= 2 && fs * 1.2 * lines.length <= H - 100) break; if (lines.length === 3 && fs <= 42 && fs * 1.18 * 3 <= H - 84) break;
+    if (lines.length <= 2 && fs * 1.16 * lines.length <= H - 8) break; if (lines.length === 3 && fs * 1.1 * 3 <= H - 6) break;
   }
-  g.font = `900 ${fs}px ${SFONT}`; const sp = g.measureText(' ').width, lh = fs * 1.2, top = 76 + (H - 92 - lh * lines.length) / 2; let paren = false;
+  g.font = `900 ${fs}px ${SFONT}`; const sp = g.measureText(' ').width, lh = fs * (lines.length > 2 ? 1.1 : 1.16), top = (H - lh * lines.length) / 2; let paren = false;
   lines.forEach((L, li) => { const lw = L.reduce((a, [, w], i) => a + w + (i ? sp : 0), 0); let x = (W - lw) / 2; const y = top + li * lh + lh / 2;
     for (const [t, w] of L) {
-      if (t === BL) { if (fill) { g.fillStyle = fill.ok ? '#2fbf6a' : '#ff4d6d'; rr(g, x, y - fs * 0.62, w, fs * 1.18, fs * 0.3); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(fill.text, x + w / 2, y + 2); }
-        else { g.fillStyle = '#ffcd1c'; g.fillRect(x + 4, y + fs * 0.34, w - 8, Math.max(6, fs * 0.13)); } }
+      if (t === BL) { if (fill) { g.fillStyle = fill.ok ? '#2fbf6a' : '#ff4d6d'; rr(g, x, y - fs * 0.6, w, fs * 1.14, fs * 0.3); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(fill.text, x + w / 2, y + 2); }
+        else { g.fillStyle = '#ffb800'; g.fillRect(x + 4, y + fs * 0.32, w - 8, Math.max(7, fs * 0.13)); } }
       else { if (t.startsWith('(')) paren = true; g.fillStyle = paren ? '#7a6aa8' : '#1d1640'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y + 2); if (t.includes(')')) paren = false; }
       x += w + sp; } });
 }
@@ -120,24 +107,14 @@ async function makePlayer(E, { file, name, lane, h, color, face, me = false, fri
   sc.traverse((o) => { if (/IceAxe|Crampon/i.test(o.name)) o.visible = false; if (o.isMesh) { o.castShadow = me || friend; o.receiveShadow = true; if (!o.castShadow) o.userData.noCast = true; } });
   const C = K.rigMixamo(sc, h); C.g.traverse((o) => { if (o.isMesh && !(me || friend)) { o.castShadow = false; o.userData.noCast = true; } });
   sc.traverse((o) => { if (/IceAxe|Crampon/i.test(o.name)) o.visible = false; });   /* (rigMixamo's box: with the gear hidden first, so the height is his) */
-  C.g.position.set(LANES[lane] + 0.26, 0, LINE_Z); C.g.rotation.y = Math.PI; E.scene.add(C.g);
+  C.g.position.set(LANES[lane] + 0.14, 0, LINE_Z); C.g.rotation.y = Math.PI; E.scene.add(C.g);
   const P = { name, lane, color, face, me, friend, ai, C, score: 0, last: null, throwT: -1, ph: Math.random() * 6, hand: makeDart(color), fly: null, aim: null, thrown: false, landed: false, darts: [] };
   P.hand.visible = false; E.scene.add(P.hand); return P;
 }
-// a soft-tip dart (stand-in): a rounded tip, a chunky barrel, a bright four-fin flight in the player's colour; +Z is the tip
-let DART_GEO = null;
-function makeDart(color) {
-  if (!DART_GEO) {
-    const tip = new THREE.CapsuleGeometry(0.009, 0.05, 2, 6); tip.rotateX(Math.PI / 2); tip.translate(0, 0, 0.135);
-    const bar = new THREE.CylinderGeometry(0.02, 0.016, 0.12, 8); bar.rotateX(Math.PI / 2); bar.translate(0, 0, 0.06);
-    const sh = new THREE.CylinderGeometry(0.007, 0.007, 0.08, 5); sh.rotateX(Math.PI / 2); sh.translate(0, 0, -0.04);
-    const fl = new THREE.PlaneGeometry(0.09, 0.075); fl.translate(0, 0, 0); fl.rotateY(Math.PI / 2); fl.translate(0, 0, -0.085); const fl2 = fl.clone(); fl2.rotateZ(Math.PI / 2);
-    DART_GEO = { tip, bar, sh, fl, fl2 };
-  }
-  const g = new THREE.Group(), body = new THREE.MeshStandardMaterial({ color: 0xf4f6ff, roughness: 0.35, metalness: 0.1 }), col = new THREE.MeshStandardMaterial({ color, roughness: 0.5, side: THREE.DoubleSide });
-  g.add(new THREE.Mesh(DART_GEO.tip, col), new THREE.Mesh(DART_GEO.bar, body), new THREE.Mesh(DART_GEO.sh, col), new THREE.Mesh(DART_GEO.fl, col), new THREE.Mesh(DART_GEO.fl2, col));
-  g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } }); g.scale.setScalar(1.35); return g;
-}
+// a soft-tip dart (the kit's, scaled DS): its Barrel and Flight in the player's colour; turned so its tip leads along +Z, the group's origin at the tip
+function tintClone(src, color) { const o = src.clone(true); o.traverse((m) => { if (!m.isMesh) return; m.castShadow = false; m.userData.noCast = true;
+  if (m.material && m.material.userData && m.material.userData.tint) { m.material = m.material.clone(); m.material.color.set(color); } }); return o; }
+function makeDart(color) { const g = new THREE.Group(), d = tintClone(MODELS.dart, color); d.rotation.y = Math.PI; d.scale.setScalar(DS); g.add(d); return g; }
 function buildRange(E) {
   const root = new THREE.Group(); root.name = 'range'; E.scene.add(root);
   // the lawn: a wide disc, two greens in soft patches; mown stripes along the lanes
@@ -145,12 +122,11 @@ function buildRange(E) {
     for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), n = 0.5 + 0.25 * Math.sin(x * 0.13 + z * 0.07) + 0.25 * Math.sin(x * 0.05 - z * 0.11); c.copy(a).lerp(b, cl(n, 0, 1)); C.set([c.r, c.g, c.b], i * 3); }
     gg.setAttribute('color', new THREE.BufferAttribute(C, 3)); const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); m.receiveShadow = true; root.add(m); }
   for (let l = 0; l < 4; l++) { const s = new THREE.Mesh(new THREE.PlaneGeometry(LANEW * 0.92, LINE_Z + 2.2), new THREE.MeshLambertMaterial({ color: l % 2 ? 0x8fd06a : 0x84c962 })); s.rotation.x = -Math.PI / 2; s.position.set(LANES[l], 0.004, (LINE_Z + 2.2) / 2 - 0.3); s.receiveShadow = true; root.add(s);
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(LANEW * 0.7, 0.09), new THREE.MeshLambertMaterial({ color: 0xffffff })); line.rotation.x = -Math.PI / 2; line.position.set(LANES[l], 0.008, LINE_Z - 0.25); root.add(line);
-    const mat = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.7), new THREE.MeshLambertMaterial({ color: PLAYER_COL[l] })); mat.rotation.x = -Math.PI / 2; mat.position.set(LANES[l] + 0.26, 0.009, LINE_Z + 0.15); mat.name = 'laneMat'; root.add(mat); }
+  }
   // low rope posts between the lanes
   const postG = new THREE.CylinderGeometry(0.05, 0.06, 0.8, 8), postM = new THREE.MeshLambertMaterial({ color: 0xffffff }), ropeM = new THREE.MeshLambertMaterial({ color: 0xff8a2a });
-  for (let k = 0; k < 5; k++) { const x = (k - 2) * LANEW; for (const z of [0.6, LINE_Z + 0.4]) { const p = new THREE.Mesh(postG, postM); p.position.set(x, 0.4, z); root.add(p); }
-    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, LINE_Z - 0.2, 5), ropeM); r.rotation.x = Math.PI / 2; r.position.set(x, 0.72, (LINE_Z + 1.0) / 2); root.add(r); }
+  for (let k = 0; k < 5; k++) { const x = (k - 2) * LANEW; for (const z of [0.6, LINE_Z + 0.4]) { const p = new THREE.Mesh(postG, postM); p.position.set(x, 0.4, z); root.add(p); if (k === 2) S.midRope.push(p); }
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, LINE_Z - 0.2, 5), ropeM); r.rotation.x = Math.PI / 2; r.position.set(x, 0.72, (LINE_Z + 1.0) / 2); root.add(r); if (k === 2) S.midRope.push(r); }   /* (the middle rope: out of the podium's way at the end) */
   // trees and a hedge behind the boards; a striped tent to one side
   const trunkG = new THREE.CylinderGeometry(0.16, 0.22, 1.6, 7), crownG = new THREE.IcosahedronGeometry(1.4, 0), trunkM = new THREE.MeshLambertMaterial({ color: 0x8a5a3a }), crownM = new THREE.MeshLambertMaterial({ color: 0x3f9a4a, flatShading: true });
   const TREES = [[-11, -6, 1.2], [-7.5, -9, 1.5], [-2, -10, 1.3], [3.5, -9.5, 1.6], [8, -8, 1.3], [12, -5, 1.4], [-14, 2, 1.5], [14.5, 3, 1.6], [-16, 9, 1.4], [17, 10, 1.3], [-24, -14, 2.2], [22, -16, 2.4], [0, -22, 2.6], [-12, -20, 2.0], [12, -21, 2.1]];
@@ -162,38 +138,39 @@ function buildRange(E) {
     wall.position.y = 0.9; cone.position.y = 2.6; tent.add(wall, cone); tent.position.set(-10.5, 0, 4.5); root.add(tent); const t2 = tent.clone(); t2.position.set(11, 0, 5.5); t2.children[1].material = new THREE.MeshLambertMaterial({ color: 0x36b5e0, flatShading: true }); root.add(t2); }
   return root;
 }
-// one lane's board: a stand with a backing panel, the board, three answer targets with their words, the sign above
+// one lane's board: the kit stand, its board (scaled, a little lower), the sign on its rail with the sentence, three answer targets with their word bands
 function buildBoard(E, lane, shared) {
   const g = new THREE.Group(); g.position.set(LANES[lane], 0, 0); E.scene.add(g);
-  const wood = new THREE.MeshLambertMaterial({ color: 0xc98a4a }), back = new THREE.MeshLambertMaterial({ color: 0x24305e });
-  for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, SIGN_Y + SIGN_H / 2 + 0.05, 0.12), wood); leg.position.set(sx * (SIGN_W / 2 + 0.02), (SIGN_Y + SIGN_H / 2 + 0.05) / 2, -0.12); leg.castShadow = true; g.add(leg); }
-  const panel = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.0, 0.08), back); panel.position.set(0, BY, -0.07); panel.castShadow = true; panel.receiveShadow = true; g.add(panel);
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(BR + 0.035, BR + 0.035, 0.07, 48, 1, true), new THREE.MeshLambertMaterial({ color: 0x1d1640 })); rim.rotation.x = Math.PI / 2; rim.position.set(0, BY, 0.0); g.add(rim);
-  const face = new THREE.Mesh(new THREE.CircleGeometry(BR, 48), new THREE.MeshLambertMaterial({ map: shared.faceTx })); face.position.set(0, BY, 0.03); face.receiveShadow = true; g.add(face);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), new THREE.MeshBasicMaterial({ map: shared.signTx, toneMapped: false })); sign.position.set(0, SIGN_Y, 0.02); g.add(sign);
-  const signBack = new THREE.Mesh(new THREE.BoxGeometry(SIGN_W + 0.08, SIGN_H + 0.08, 0.05), wood); signBack.position.set(0, SIGN_Y, -0.015); g.add(signBack);
+  const shadows = (o, cast) => o.traverse((m) => { if (m.isMesh) { m.castShadow = cast; m.receiveShadow = true; if (!cast) m.userData.noCast = true; } });
+  const stand = MODELS.stand.clone(true); shadows(stand, true); g.add(stand);
+  const board = MODELS.board.clone(true); board.scale.setScalar(BS); board.position.set(0, BY, 0); shadows(board, true); g.add(board);
+  const sign = MODELS.sign.clone(true); sign.position.set(0, SIGN_Y, 0); shadows(sign, false); g.add(sign);
+  const text = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_FW, SIGN_FH), shared.signM); text.position.set(0, SIGN_Y, SIGN_FZ + 0.004); text.renderOrder = 2; g.add(text);
   const T = [];
   for (let k = 0; k < 3; k++) {
-    const t = new THREE.Group(), disc = new THREE.Mesh(new THREE.CircleGeometry(TR, 40), new THREE.MeshLambertMaterial({ map: shared.tgtTx[k] })), pill = new THREE.Mesh(new THREE.PlaneGeometry(PILL_W, PILL_H), shared.wordM[k]);
-    const halo = new THREE.Mesh(new THREE.RingGeometry(TR * 1.02, TR * 1.32, 40), new THREE.MeshBasicMaterial({ color: 0x4dff8a, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
-    disc.position.z = 0.045; pill.position.set(0, -PILL_DY, 0.05); halo.position.z = 0.042; t.add(disc, pill, halo); t.position.set(0, BY, 0); g.add(t); T.push({ g: t, halo, pill, disc });
+    const t = new THREE.Group(), tg = MODELS.target.clone(true); tg.scale.setScalar(TS); tg.position.z = FACE_Z;
+    tg.traverse((m) => { if (!m.isMesh) return; m.castShadow = false; m.userData.noCast = true; m.receiveShadow = true; if (m.material.userData && m.material.userData.tint) m.material = shared.rimM[k]; });
+    const pill = new THREE.Mesh(new THREE.PlaneGeometry(PILL_W, PILL_H), shared.wordM[k]); pill.position.z = FACE_Z + 0.044 * TS + 0.004;   /* (over the rim's top: the band is wider than the target) */ pill.renderOrder = 2;
+    const halo = new THREE.Mesh(new THREE.RingGeometry(T_RIM * 1.0, T_RIM * 1.3, 40), new THREE.MeshBasicMaterial({ color: 0x4dff8a, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+    halo.position.z = FACE_Z + 0.003; halo.renderOrder = 1; t.add(tg, pill, halo); t.position.set(0, BY, 0); g.add(t); T.push({ g: t, halo, pill });
   }
-  const lineX = new THREE.Mesh(new THREE.PlaneGeometry(0.03, SWEEP * 2), shared.lineM), lineY = new THREE.Mesh(new THREE.PlaneGeometry(SWEEP * 2, 0.03), shared.lineM);
-  const lockX = new THREE.Mesh(new THREE.PlaneGeometry(0.022, SWEEP * 2), shared.lockM), cross = new THREE.Mesh(new THREE.RingGeometry(0.045, 0.065, 24), shared.lineM);
-  for (const o of [lineX, lineY, lockX, cross]) { o.visible = false; o.position.set(0, BY, 0.065); o.renderOrder = 3; g.add(o); }
-  return { lane, g, T, lineX, lineY, lockX, cross, sign };
+  const LZ = RIM_Z + 0.02, lineX = new THREE.Mesh(new THREE.PlaneGeometry(0.026, SWEEP * 2), shared.lineM), lineY = new THREE.Mesh(new THREE.PlaneGeometry(SWEEP * 2, 0.026), shared.lineM);
+  const lockX = new THREE.Mesh(new THREE.PlaneGeometry(0.02, SWEEP * 2), shared.lockM), cross = new THREE.Mesh(new THREE.RingGeometry(0.04, 0.058, 24), shared.lineM);
+  for (const o of [lineX, lineY, lockX, cross]) { o.visible = false; o.position.set(0, BY, LZ); o.renderOrder = 3; g.add(o); }
+  return { lane, g, T, lineX, lineY, lockX, cross, sign, LZ };
 }
 
 // ---------- the question: the host's in a party, else our own ----------
 function packIds() { const P = window.FSQ ? FSQ.packs() : []; let ids = []; try { ids = JSON.parse(localStorage.getItem('sports-packs') || 'null') || JSON.parse(localStorage.getItem('tennis-packs') || '[]') || []; } catch (e) {}
   ids = ids.filter((id) => P.some((p) => p.id === id)); return ids.length ? ids : P.length ? [P[0].id] : []; }
 function makeQ(E) { const q = window.FSQ ? FSQ.make(FSQ.packs(), packIds(), { n: 3, count: E.asked }) : null; if (!q) return null; return { before: q.before, after: q.after, right: q.right, correct: q.correct, words: q.words.map((w) => ({ text: w.text })) }; }
-function layoutOk(pts) {   // every target and word plate inside the board, none on another
+function layoutOk(pts) {   // every target and its word band inside the dart face, none on another
   const rc = (cx, cy, x, y, r) => { const dx = Math.max(Math.abs(x - cx) - PILL_W / 2, 0), dy = Math.max(Math.abs(y - cy) - PILL_H / 2, 0); return Math.hypot(dx, dy) < r; };
-  for (let i = 0; i < pts.length; i++) { const [x, y] = pts[i], py = y - PILL_DY;
-    if (Math.hypot(x, y) + TR > BR - 0.03 || Math.hypot(Math.abs(x) + PILL_W / 2, Math.abs(py) + PILL_H / 2) > BR - 0.015) return false;
+  for (let i = 0; i < pts.length; i++) { const [x, y] = pts[i];
+    if (Math.hypot(x, y) + T_RIM > BR - 0.02) return false;
+    for (const cx of [x - PILL_W / 2 + PILL_H / 2, x + PILL_W / 2 - PILL_H / 2]) if (Math.hypot(cx, y) + PILL_H / 2 > BR - 0.01) return false;
     for (let j = 0; j < pts.length; j++) { if (i === j) continue; const [u, v] = pts[j];
-      if (Math.hypot(x - u, y - v) < 2 * TR + 0.05 || rc(x, py, u, v, TR + 0.02) || (Math.abs(x - u) < PILL_W + 0.02 && Math.abs(py - (v - PILL_DY)) < PILL_H + 0.02)) return false; } }
+      if (Math.hypot(x - u, y - v) < 2 * T_RIM + 0.04 || rc(x, y, u, v, T_RIM + 0.02) || (Math.abs(x - u) < PILL_W + 0.02 && Math.abs(y - v) < PILL_H + 0.02)) return false; } }
   return true;
 }
 function makeLayout() {
@@ -248,18 +225,23 @@ function posePlayer(P, t, dt) {
 function handPos(P, out) { const h = P.C.bones.RightHand || P.C.bones.RightForeArm; h.getWorldPosition(out); return out; }
 
 // ---------- a throw: the dart leaves his hand at the release and flies an arc to (x, y) on his board ----------
-function boardPoint(lane, x, y, out) { return out.set(LANES[lane] + x, BY + y, 0.045); }
+const inBack = (x, y) => Math.max(Math.abs(x), Math.abs(y), (Math.abs(x) + Math.abs(y)) / Math.SQRT2) <= BACK_R * 0.985;   // (the octagon backing)
+function surfZ(x, y) { const r = Math.hypot(x, y); if (S.lay && scoreOf(x, y).slot >= 0) return TGT_Z; return r <= BR ? FACE_Z : r <= RIM_R ? RIM_Z : inBack(x, y) ? BACK_Z : null; }
+function boardPoint(lane, x, y, out) { const z = surfZ(x, y); return out.set(LANES[lane] + x, BY + y, z == null ? 0 : z); }
 function launch(E, P) {
   const from = handPos(P, new THREE.Vector3()), to = boardPoint(P.lane, P.aim.x, P.aim.y, new THREE.Vector3());
   const d = P.darts.find((x) => !x.visible) || (() => { const m = makeDart(P.color); E.scene.add(m); P.darts.push(m); return m; })();
-  d.visible = true; P.fly = { d, from, to, t: 0, T: 0.34 + from.distanceTo(to) * 0.012 }; P.hand.visible = false;
+  d.visible = true; P.fly = { d, from, to, t: 0, T: 0.34 + from.distanceTo(to) * 0.012, off: surfZ(P.aim.x, P.aim.y) == null }; P.hand.visible = false;
   if (P.me) snd('whoosh');
 }
 function flyTick(E, P, dt) {
   const F = P.fly; if (!F) return; F.t += dt; const u = Math.min(1, F.t / F.T), d = F.d, arc = 0.24 * F.from.distanceTo(F.to) / 3.3;
   if (u < 1) { d.position.copy(F.from).lerp(F.to, u); d.position.y += Math.sin(Math.PI * u) * arc; const v = V2.copy(F.to).sub(F.from).multiplyScalar(1 / F.T); v.y += Math.cos(Math.PI * u) * Math.PI * arc / F.T;
-    d.quaternion.setFromUnitVectors(V1.set(0, 0, 1), v.normalize()); d.position.addScaledVector(v, -0.17); return; }
-  if (!F.stuck) { F.stuck = true; F.wob = 0; d.position.copy(F.to).add(V1.set(0, 0, 0.165)); F.q0 = d.quaternion.clone().slerp(new THREE.Quaternion().setFromUnitVectors(V1.set(0, 0, 1), V2.set(0, -0.12, -1).normalize()), 0.6); landed(E, P); }
+    d.quaternion.setFromUnitVectors(V1.set(0, 0, 1), v.normalize()); return; }
+  if (!F.stuck) { F.stuck = true; F.wob = 0; F.vy = 0; d.position.copy(F.to).add(V1.set(0, 0, F.off ? 0 : -0.012)); F.q0 = d.quaternion.clone().slerp(new THREE.Quaternion().setFromUnitVectors(V1.set(0, 0, 1), V2.set(0, -0.12, -1).normalize()), 0.6); landed(E, P); }
+  if (F.off) {   // (past the board: it drops to the grass and lies there)
+    if (d.position.y > 0.03) { F.vy -= 9.8 * dt; d.position.y = Math.max(0.03, d.position.y + F.vy * dt); d.position.z += 0.6 * dt; d.rotateX(4 * dt); } else { d.quaternion.setFromAxisAngle(V1.set(0, 1, 0), 0.7).multiply(Q1.setFromAxisAngle(V2.set(1, 0, 0), 0.1)); }
+    F.wob += dt; if (F.wob > 1.6) P.fly = null; return; }
   F.wob += dt; const a = 0.16 * Math.exp(-7 * F.wob) * Math.sin(F.wob * 34); d.quaternion.copy(F.q0).multiply(Q1.setFromAxisAngle(V1.set(1, 0, 0), a));
   if (F.wob > 1.2) P.fly = null;
 }
@@ -286,7 +268,7 @@ function landed(E, P) {
 }
 function showResult(E, r, ok) {
   const B = S.boards[ME], c = S.q.correct, hitText = r.word >= 0 ? S.q.words[r.word].text : null;
-  redraw(S.signTx, (g, W, H) => signDraw(g, W, H, S.q, S.tag, { text: ok ? S.q.right : hitText || S.q.right, ok: ok || false }));
+  redraw(S.signTx, (g, W, H) => signDraw(g, W, H, S.q, { text: ok ? S.q.right : hitText || S.q.right, ok: ok || false }));
   for (let k = 0; k < S.lay.length; k++) { const w = S.perm[k], st = w === c ? 'right' : w === r.word ? 'wrong' : ''; if (st) { redraw(S.wordTx[k], (g, W, H) => wordPill(g, W, H, S.q.words[w].text, SLOT_COL[k], st)); B.T[k].halo.material.color.set(st === 'right' ? 0x4dff8a : 0xff4d6d); B.T[k].haloT = 1.4; } }
 }
 function comboChip(E) { const el = document.getElementById('combo'); if (!el) return; if (E.combo >= 2) { el.hidden = false; el.innerHTML = `🔥 <b>${E.combo}</b> in a row`; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } else el.hidden = true; }
@@ -294,7 +276,7 @@ function comboChip(E) { const el = document.getElementById('combo'); if (!el) re
 // ---------- a question on every board ----------
 function setQuestion(E, q, lay, perm) {
   S.q = q; S.lay = lay.slice(0, q.words.length); S.perm = perm; S.tag = `${S.qi + 1} / ${NQ}`;
-  redraw(S.signTx, (g, W, H) => signDraw(g, W, H, q, S.tag, null));
+  redraw(S.signTx, (g, W, H) => signDraw(g, W, H, q, null));
   for (let k = 0; k < 3; k++) { const on = k < q.words.length; if (on) redraw(S.wordTx[k], (g, W, H) => wordPill(g, W, H, q.words[perm[k]].text, SLOT_COL[k], ''));
     for (const B of S.boards) { const T = B.T[k]; T.g.visible = on; if (on) { T.g.position.set(lay[k][0], BY + lay[k][1], 0); T.pop = 0; } T.halo.material.opacity = 0; T.haloT = 0; } }
   for (const P of S.players) { P.aim = null; P.thrown = false; P.landed = false; P.throwT = -1; P.fly = null; for (const d of P.darts) d.visible = false; }
@@ -314,9 +296,13 @@ export default {
     THREE = E.THREE; V1 = new THREE.Vector3(); V2 = new THREE.Vector3(); Q1 = new THREE.Quaternion(); Q2 = new THREE.Quaternion(); Q3 = new THREE.Quaternion();
     const kick = document.getElementById('endKick'); if (kick) kick.textContent = 'DARTS';
     prog(10, 'Setting up the boards…'); await K.fontsReady(); try { await document.fonts.load(`900 40px Nunito`); } catch (e) {}
-    S.signTx = canvasTex(1024, 300, (g, W, H) => signDraw(g, W, H, null, 'DARTS', null));
-    S.wordTx = [0, 1, 2].map((k) => canvasTex(512, 144, (g, W, H) => wordPill(g, W, H, '', SLOT_COL[k], '')));
-    const shared = { faceTx: canvasTex(1024, 1024, (g, W) => boardFace(g, W)), signTx: S.signTx, tgtTx: SLOT_COL.map((c) => canvasTex(256, 256, (g, W) => targetFace(g, W, c))),
+    const [kb, kt, kd, ks, kst] = await Promise.all(['darts-board', 'darts-target', 'darts-dart', 'darts-sign', 'darts-stand'].map((n) => loadGLB(`${KIT}${n}.glb?v=${KIT_V}`)));
+    MODELS.board = kb.scene; MODELS.target = kt.scene; MODELS.dart = kd.scene; MODELS.sign = ks.scene; MODELS.stand = kst.scene;
+    S.signTx = canvasTex(1024, 256, () => {});
+    S.wordTx = [0, 1, 2].map(() => canvasTex(512, 112, () => {}));
+    const rimSrc = (() => { let m = null; MODELS.target.traverse((o) => { if (o.isMesh && o.material.userData && o.material.userData.tint) m = o.material; }); return m; })();
+    const shared = { signM: new THREE.MeshBasicMaterial({ map: S.signTx, transparent: true, depthWrite: false, toneMapped: false }),
+      rimM: SLOT_COL.map((c) => { const m = rimSrc ? rimSrc.clone() : new THREE.MeshLambertMaterial({ vertexColors: true }); m.color.set(c); return m; }),
       wordM: S.wordTx.map((t) => new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false })),
       lineM: new THREE.MeshBasicMaterial({ color: 0xfff27a, toneMapped: false, depthWrite: false, transparent: true, opacity: 0.95 }), lockM: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, depthWrite: false, transparent: true, opacity: 0.55 }) };
     buildRange(E); S.boards = [0, 1, 2, 3].map((l) => buildBoard(E, l, shared));
@@ -338,9 +324,10 @@ export default {
   reset(E) {
     S.phase = 'menu'; S.qi = 0; S.pts = 0; S.right = 0; S.q = null; S.tapQ = false; S.dq.clear(); S.dt.clear(); E.combo = 0; comboChip(E);
     for (const P of S.players) { P.score = 0; P.last = null; P.streak = 0; P.mpPts = null; P.throwT = -1; P.fly = null; P.aim = null; P.pod = null; P.hand.visible = false; for (const d of P.darts) d.visible = false;
-      P.C.g.position.set(LANES[P.lane] + 0.26, 0, LINE_Z); P.C.g.rotation.set(0, Math.PI, 0); P.C.y0 = 0; P.C.g.visible = true; }
+      P.C.g.position.set(LANES[P.lane] + 0.14, 0, LINE_Z); P.C.g.rotation.set(0, Math.PI, 0); P.C.y0 = 0; P.C.g.visible = true; }
     for (const B of S.boards) { for (const T of B.T) T.g.visible = false; for (const o of [B.lineX, B.lineY, B.lockX, B.cross]) o.visible = false; }
-    redraw(S.signTx, (g, W, H) => signDraw(g, W, H, null, 'DARTS', null));
+    redraw(S.signTx, () => {});
+    for (const o of S.midRope) o.visible = true;
     if (S.pod) { S.pod.root.visible = false; if (S.pod.tags) { S.pod.tags.remove(); S.pod.tags = null; } }
     if (S.bar) { S.bar.col.classList.add('off'); hint(''); } columnTick(); E.snapCam();
   },
@@ -351,13 +338,15 @@ export default {
     E.banner('DARTS!', 'Stop the line on the right word', 1200); await E.wait(0.6);
     for (S.qi = 0; S.qi < NQ; S.qi++) {
       // the question: the host makes it (and sends it), the friend waits for it; alone, our own
-      let q = null, lay = null, perm = null;
-      if (S.mp && E.MP.alive && !E.MP.host) { const t0 = E.T; await E.until(() => S.dq.has(S.qi) || !E.MP.alive || E.T - t0 > 5); const m = S.dq.get(S.qi); if (m) { q = m.q; lay = m.lay; perm = m.perm; } }
+      let q = null, lay = null, perm = null; S.riv = null;
+      if (S.mp && E.MP.alive && !E.MP.host) { const t0 = E.T; await E.until(() => S.dq.has(S.qi) || !E.MP.alive || E.T - t0 > 5); const m = S.dq.get(S.qi); if (m) { q = m.q; lay = m.lay; perm = m.perm; S.riv = m.riv || null; } }
       if (!q) { q = makeQ(E); if (!q) { q = { before: 'Hit the', after: 'target!', right: 'yellow', correct: 1, words: [{ text: 'pink' }, { text: 'yellow' }, { text: 'blue' }] }; } lay = makeLayout(); perm = shuffle3(q.words.length); }
-      if (S.mp && E.MP.alive && E.MP.host) E.MP.send({ t: 'dq', i: S.qi, q, lay, perm });
       E.asked++; setQuestion(E, q, lay, perm); E.sfx.bubble && E.sfx.bubble();
       // the rivals' plan for this throw: which word, where, when they let go (after Foxino's, or alone after a while)
       for (const P of S.players) if (P.ai) { const right = Math.random() < P.ai.p; P.plan = { word: right ? q.correct : (q.correct + 1 + Math.floor(Math.random() * (q.words.length - 1))) % q.words.length, delay: 0.15 + Math.random() * 0.7 }; P.aim = pickAim(P, P.plan.word); }
+      // (a party: the host's rival throws, so both phones show the same race and podium)
+      if (S.mp && S.riv) for (const P of S.players) { const r = P.ai && S.riv[P.lane]; if (r) { P.plan = { word: r.w, delay: r.d }; P.aim = { x: r.x, y: r.y }; } }
+      if (S.mp && E.MP.alive && E.MP.host) { const riv = {}; for (const P of S.players) if (P.ai) riv[P.lane] = { w: P.plan.word, d: +P.plan.delay.toFixed(2), x: +P.aim.x.toFixed(4), y: +P.aim.y.toFixed(4) }; E.MP.send({ t: 'dq', i: S.qi, q, lay, perm, riv }); }
       S.botAim = null; S.phase = 'aim'; S.sweep = 'x'; S.phT = 0; S.s0 = Math.random() < 0.5 ? 0 : 1; S.tapQ = false; S.qT0 = E.T; hint(S.qi < 2 ? 'TAP to stop the line <b>↔</b>' : '<b>↔</b>');
       await E.until(() => S.sweep === 'done');
       S.phase = 'throw'; hint(''); S.me.throwT = 0; S.me.aim = { x: S.lockX, y: S.lockY };
@@ -388,10 +377,10 @@ export default {
         else { S.lockY = v; S.sweep = 'done'; }
       }
       B.lineX.visible = S.sweep === 'x'; B.lockX.visible = S.sweep === 'y'; B.lineY.visible = S.sweep === 'y'; B.cross.visible = S.sweep === 'y';
-      if (S.sweep === 'x') B.lineX.position.x = v; else if (S.sweep === 'y') { B.lockX.position.x = S.lockX; B.lineY.position.y = BY + v; B.cross.position.set(S.lockX, BY + v, 0.066); }
+      if (S.sweep === 'x') B.lineX.position.x = v; else if (S.sweep === 'y') { B.lockX.position.x = S.lockX; B.lineY.position.y = BY + v; B.cross.position.set(S.lockX, BY + v, B.LZ + 0.001); }
       if (S.mp) E.mpSend({ i: S.qi, sw: S.sweep, v: +v.toFixed(3), lx: +S.lockX.toFixed(3) });
     } else { S.tapQ = false; if (S.phase !== 'aim') { B.lineX.visible = B.lineY.visible = B.lockX.visible = false; B.cross.visible = S.phase === 'throw' && !S.me.landed; } }
-    if (S.phase === 'throw' && !S.me.landed) B.cross.position.set(S.lockX, BY + S.lockY, 0.066);
+    if (S.phase === 'throw' && !S.me.landed) B.cross.position.set(S.lockX, BY + S.lockY, B.LZ + 0.001);
     // the friend's lines on their board (their live state), their dart when it comes
     if (S.friend) { const F = E.mpFriend, FB = S.boards[S.friend.lane], on = !!(F && F.i === S.qi && S.phase === 'aim' && !S.friend.thrown && E.MP.alive);
       FB.lineX.visible = on && F.sw === 'x'; FB.lineY.visible = FB.lockX.visible = on && F.sw === 'y'; FB.cross.visible = false;
@@ -405,7 +394,7 @@ export default {
       if (P.throwT >= 0 && P.throwT < 1) { const was = P.throwT; P.throwT = Math.min(1, P.throwT + dt / 0.75); if (was < REL && P.throwT >= REL) launch(E, P); }
       posePlayer(P, t, rdt); flyTick(E, P, dt);
       const holding = S.q && (S.phase === 'aim' || S.phase === 'throw') && (P.throwT < REL); P.hand.visible = !!holding && !P.pod;
-      if (P.hand.visible) { handPos(P, P.hand.position); const fw = P.C.bones.RightForeArm; fw.getWorldPosition(V1); V2.copy(P.hand.position).sub(V1).normalize(); P.hand.quaternion.setFromUnitVectors(V1.set(0, 0, 1), V2.lerp(new THREE.Vector3(0, 0.15, -1), 0.55).normalize()); }
+      if (P.hand.visible) { handPos(P, P.hand.position); const fw = P.C.bones.RightForeArm; fw.getWorldPosition(V1); V2.copy(P.hand.position).sub(V1).normalize(); P.hand.quaternion.setFromUnitVectors(V1.set(0, 0, 1), V2.lerp(new THREE.Vector3(0, 0.15, -1), 0.55).normalize()); P.hand.position.addScaledVector(V2, 0.1); }
     }
     // the targets pop in; the halos fade
     for (const Bd of S.boards) for (const T of Bd.T) { if (T.pop != null && T.pop < 1) { T.pop = Math.min(1, T.pop + rdt * 4.5); const s = 1 + 0.25 * Math.sin(Math.PI * T.pop) * (1 - T.pop); T.g.scale.setScalar(ease(T.pop) * s + 0.001); }
@@ -414,13 +403,15 @@ export default {
     this.camera(E, rdt);
   },
   camera(E, rdt) {
-    const aspect = innerWidth / innerHeight, port = aspect < 1, fov = port ? 52 : 40, x0 = LANES[ME];
+    const aspect = innerWidth / innerHeight, port = aspect < 1, x0 = LANES[ME];
     if (S.phase === 'menu' || S.phase === 'ready' || S.phase === 'done') {   // the range from the side, turning slowly
       const a = 0.55 + Math.sin(E.T * 0.12) * 0.15, r = port ? 15 : 12; E.cam(new THREE.Vector3(Math.sin(a) * r, port ? 4.2 : 3.4, LINE_Z + Math.cos(a) * r * 0.75), new THREE.Vector3(0, 1.6, 0.6), 3, port ? 58 : 44); return; }
-    // over his left shoulder: the sign, the board and his throwing arm; landscape a little wider (the boards beside his)
-    const w = port ? 2.12 : 4.2, h = port ? 3.2 : 2.6, d = K.fitDistance(w, h, fov, aspect), lookY = port ? BY + 0.38 : BY + 0.3;
-    const pos = new THREE.Vector3(x0 - (port ? 0.32 : 0.55), port ? 1.72 : 1.85, Math.max(LINE_Z + 0.9, d)), look = new THREE.Vector3(x0 + (port ? 0 : 0.05), lookY, 0);
-    if (S.me.fly && !S.me.fly.stuck) { pos.lerp(new THREE.Vector3(x0, BY + 0.2, d * 0.82), 0.25); }
+    // behind him, about at the sign's and board's height (no looking up): the sign, the board and, at the bottom, his head and throwing arm.
+    // Portrait fits the board's width (1.9 m); landscape fits sign-and-board's height (2.35 m) from farther back, so the boards beside his show.
+    const midY = (BY - BACK_R + SIGN_Y + 0.25) / 2;
+    let d, fov; if (port) { d = LINE_Z + 2.1; fov = (2 * Math.atan(0.97 / (d * aspect)) * 180) / Math.PI; } else { d = LINE_Z + 1.9; fov = (2 * Math.atan(1.42 / d) * 180) / Math.PI / 0.78; }   /* (landscape: the engine draws 0.78 of the fov it is given) */
+    const pos = new THREE.Vector3(x0, midY + (port ? 0.14 : 0.2), d), look = new THREE.Vector3(x0, midY + (port ? -0.02 : 0.16), 0);
+    if (S.me.fly && !S.me.fly.stuck && !S.me.fly.off) { pos.z -= 0.25 * Math.sin(Math.PI * cl(S.me.fly.t / S.me.fly.T, 0, 1)); }
     E.cam(pos, look, 4, fov); E.focusAt = new THREE.Vector3(x0, 1.2, 1.4); E.focus = pos.z;
   },
   // ---------- the podium: in front of the boards, 1-2-3, everyone else behind; built once while loading (its shaders warmed), shown at the end ----------
@@ -432,7 +423,7 @@ export default {
   },
   async podium(E) {
     const P = this.podKit(E), list = S.order || [...S.players].sort((a, b) => b.score - a.score); P.root.visible = true; P.conf.mesh.visible = true; S.phase = 'podium'; S.podT = 0;
-    for (const pl of S.players) { pl.hand.visible = false; for (const d of pl.darts) d.visible = false; }
+    for (const pl of S.players) { pl.hand.visible = false; for (const d of pl.darts) d.visible = false; } for (const o of S.midRope) o.visible = false;
     for (const B of S.boards) for (const T of B.T) T.g.visible = false;
     P.root.updateMatrixWorld(true); const tags = new K.Tags(); P.tags = tags;
     list.forEach((pl, i) => { const C = pl.C, at = i < 3 ? P.steps.tops[i].clone().applyMatrix4(P.root.matrixWorld) : P.root.localToWorld(new THREE.Vector3(1.75, 0, -0.9));
@@ -442,7 +433,9 @@ export default {
     const aspect = innerWidth / innerHeight, fov1 = aspect < 1 ? 52 : 42, d = K.fitDistance(aspect < 1 ? 4.2 : 6.4, 3.2, fov1, aspect), c = P.root.localToWorld(new THREE.Vector3(0, 0, 0));
     P.path = new K.CamPath({ points: [E.camera.position.clone(), c.clone().add(new THREE.Vector3(3.5, 3.2, d * 0.7 + 2)), c.clone().add(new THREE.Vector3(0, 1.5 + d * 0.06, d))], look0: c.clone().add(new THREE.Vector3(0, 1.3, -1)), look1: c.clone().add(new THREE.Vector3(0, 1.25, 0)), fov0: E.camera.fov, fov1, dur: 2.6, drift: 0.18 });
     setTimeout(() => tags.show(true), 1800); for (let j = 0; j < 4; j++) setTimeout(() => { if (S.phase === 'podium') P.conf.burst(c.clone().add(new THREE.Vector3(0, 2.6, 0)), 50, { up: 6, spread: 2.4 }); }, 1500 + j * 300);
-    await E.wait(6.2); S.phase = 'podiumHold';
+    let tapped = false; const tap = () => { if (S.podT > 2.2) tapped = true; }; addEventListener('pointerdown', tap);
+    try { await E.until(() => tapped || S.podT >= 6.5); } finally { removeEventListener('pointerdown', tap); tags.show(false); }
+    S.phase = 'podiumHold';
   },
   podTick(E, rdt) {
     const P = S.pod; if (!P) return; S.podT += rdt; P.conf.update(rdt);
