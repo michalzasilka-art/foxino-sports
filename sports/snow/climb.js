@@ -68,6 +68,7 @@ const stopRow = (i) => (B2B ? STOPS[Math.min(i, NQ - 1)] : Math.floor(i / 4) * S
 // (v176, T1 bug 1: after a fall his next stop could be 40+ rows over the ledge he landed on: the slabs far above, 16 s of climbing with nothing to read.
 //  When a question is due that far above him, his own stops from it on are planned again: the first a few moves up, the rest spread evenly to the last
 //  (rivals keep the shared plan))
+const LS_K0 = +(Q.get('lsk0') ?? 0.8);   // (landscape questions: the camera's height as at least 80% up the wall)
 const ASK_GAP = +(Q.get('askgap') ?? 0.7);   // (B2B: the next question 0.7 s after an answer, while the last one's slabs fade)
 let MYST = null; const STOP_GAP = +(Q.get('stopgap') ?? 20), myStop = (i) => (MYST ? MYST[Math.min(i, NQ - 1)] : stopRow(i));
 function replanStops(i, from) { const last = STOPS[NQ - 1], n = NQ - i, s0 = Math.min(last, 2 * Math.round((from + 12) / 2)), D = n > 1 ? (last - s0) / (n - 1) : 0, out = (MYST || STOPS).slice();
@@ -1505,7 +1506,10 @@ export default {
     const u = cx + CAM_SIDE + sway;   // (from his left and a little below, looking up past him: Michal's ref1)
     const qq = S.q && !S.q.far ? S.q : null;   // (a landscape question whose holds still wait: framed as between questions)
     const d0 = (top ? 7.5 : 3.7 + 0.4 * W + (qq ? 0.5 : 0) + (C.fall ? 0.7 : 0)) + back / lerp(ZWf(), ZQ, S.zMix || 0);   /* (the step back for a friend near him: as before, not scaled by the wide zoom: the wide view holds them both) */
-    const pos = wp(u, (S.lookH ?? C.bodyH) - CAM_LOW - (S.lsLow || 0) + 0.8 * k, d0 + (S.lsD || 0), new THREE.Vector3()); pos.y += 1.4 * k;   // (close, as in Michal's ref1: he and the three holds fill the picture)
+    // (v176 lead: landscape, the first questions: low on the wall (k ~0.1) the camera sat ~1 m lower than from Q6 on and looked up steeply: the slab slanted,
+    //  his head over the middle pill. A question in landscape frames from at least k 0.8's height, as Q12 does)
+    const kc = qq && !top && isLand() ? Math.max(k, LS_K0) : k;
+    const pos = wp(u, (S.lookH ?? C.bodyH) - CAM_LOW - (S.lsLow || 0) + 0.8 * kc, d0 + (S.lsD || 0), new THREE.Vector3()); pos.y += 1.4 * kc;   // (close, as in Michal's ref1: he and the three holds fill the picture)
     // (a question: the camera frames him and the three answer holds; else it looks a little above him, more down the drop the higher he is)
     // (C3 WIP, ported by the lead for v171: if the hearts or the question strip cover an answer hold, the camera looks a little higher until they clear)
     const LD = isLand(); if (S.q && !top && !LD) { let lim = 0; for (const id of ['hrtRow', 'faStrip']) { const el = document.getElementById(id); if (el) { const r = el.getBoundingClientRect(); if (r.height) lim = Math.max(lim, r.bottom); } } lim += 10;
@@ -1520,7 +1524,7 @@ export default {
     //  land on screen: during a question the pills' tops and his head and shoulders share the band under the strip, as close as fits;
     //  between questions all of him sits in the lower middle. Portrait never runs it: its offsets ease back to zero.)
     if (LD && !top && S.phase === 'climb' && E.camera) { const H = innerHeight, sy = (p) => (-p.project(E.camera).y * 0.5 + 0.5) * H;
-      if (qq) { const fresh = qq !== S.lsQ; if (fresh) { S.lsQ = qq; S.lsGlide = 0.7; } lsFrame(E, C, u, cx, k, d0, fresh ? 160 : 1, fresh ? 0.05 : Math.min(0.1, rdt * 2)); }
+      if (qq) { const fresh = qq !== S.lsQ; if (fresh) { S.lsQ = qq; S.lsGlide = 0.7; } lsFrame(E, C, u, cx, kc, d0, fresh ? 160 : 1, fresh ? 0.05 : Math.min(0.1, rdt * 2)); }
       else { const yHt = sy(C.B.head.getWorldPosition(_v1).add(_tmp.set(0, 0.2, 0))), yF = Math.max(sy(C.B.footL.getWorldPosition(_v1)), sy(C.B.footR.getWorldPosition(_v1)));
         const e = (0.6 * H - (yHt + yF) / 2) / H, span = (yF - yHt) / H, m = Math.min(yHt - 0.18 * H, 0.95 * H - yF) / H;
         S.lsLowX = Math.max(0, (S.lsLowX || 0) - 0.8 * rdt); S.lsLow = (S.lsLow || 0) * Math.max(0, 1 - rdt * 2);
