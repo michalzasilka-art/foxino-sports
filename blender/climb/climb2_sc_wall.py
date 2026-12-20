@@ -1,5 +1,5 @@
-"""Jungle Climb v175 "SUNLIT CANYON" wall tiles (B3): big soft sculpted sandstone. Same files, names and tile contract
-as v173 (ec3de68):
+"""Jungle Climb v175 "SUNLIT CANYON" wall tiles (B3), the calm pass: big soft sculpted sandstone. Same files, names and
+tile contract as v173 (ec3de68):
 
   blender -b --factory-startup -P climb2_sc_wall.py -- <models_out_dir> [<blend_out>]
 
@@ -8,17 +8,20 @@ face toward -Y = GLB +Z), the relief behind the face plane (-0.15 .. +0.02 m, a 
 tileGrid and rebuilds it on its placed grid; the holds stay on the face plane as before. Tiles are never mirrored or
 turned; any edge meets any other edge, of any zone.
 
-The look (plan, "v175 SUNLIT CANYON REDO"): rounded bulges, layered strata (each layer a rounded mass, its underside
-tucked in like a lip over the one below), a few overhang lips and cracks. SMOOTH normals. Colour per vertex from the warm
-palette (crevice #a8492a, shadow #c8643a, mid #e08a4f, light #f3b277, top-facing highlight #ffd9a6) with a cavity AO
-baked from the relief (hollows, cracks, under the lips go dark). Five tints of one sandstone: S1 ochre, S2 terracotta,
+The look (lead, after eedfcec: BIG, CALM forms): per tile 2-4 large rounded masses (1.2-3 m), three long strata ledges
+running across (a soft rounded lip, a darker recessed band under it, a slightly set-back top), wide smooth stretches
+between, at most one soft crack. SMOOTH normals (custom normals from the field). Colour per vertex from the warm palette
+(crevice #a8492a, shadow #c8643a, mid #e08a4f, light #f3b277, highlight #ffd9a6), broad and low-contrast: lighter where
+the rock faces up, darker undersides, AO only in real recesses. Five tints of one sandstone: S1 ochre, S2 terracotta,
 S3 orange, S4 rosy peach, S5 pale and dusty.
 Material M_ClimbWall_S<k>: vertex colour, roughness 0.9, extras lowpoly true (the lit kit path) and sculpt true (draw
 SMOOTH: no flat facets).
 
-How the edges meet: the depth is P(u, v), one field shared by every zone and periodic over 4 m (strata + soft lumps),
-plus the zone/variant's own bulges, lips, cracks and flutes, faded in from 0.375 m (the AO reach) to 0.875 m inside each
-edge. So the outer 0.375 m of every tile is P alone, and the AO there only ever sees P, on both sides of a seam.
+How the edges meet: the depth is P(u, v), one field shared by every zone and periodic over 4 m (the three strata lines,
+wandering periodically, + a very broad undulation), plus the zone/variant's own masses, strata strength and crack, faded
+in from 0.31 m (the AO reach + 6 cm) to 1.31 m inside each edge. So the outer 0.31 m of every tile is P alone, and the AO
+there only ever sees P, on both sides of a seam. The strata lines are the same in every tile: they line up at every
+seam, the variants only make them stronger or fainter in the middle.
 """
 import math
 import os
@@ -36,8 +39,8 @@ BLEND = argv[1] if len(argv) > 1 else ""
 TILE, N = 4.0, 32
 CELL = TILE / N
 LO, HI = -0.15, 0.02
-R_AO = 3                                     # the AO reach in cells (0.375 m)
-BAND, RAMP = R_AO * CELL + 0.06, 0.5                # P alone in the band, the own relief faded in over the ramp
+R_AO = 2                                     # the AO reach in cells (0.25 m)
+BAND, RAMP = R_AO * CELL + 0.06, 1.0        # P alone in the band, the own relief faded in over the ramp
 VARIANTS = "ABCD"
 TAU = 2 * math.pi
 
@@ -48,16 +51,15 @@ def hexc(h):
 
 
 GRAD = [hexc("a8492a"), hexc("c8643a"), hexc("e08a4f"), hexc("f3b277"), hexc("ffd9a6")]   # crevice .. highlight
-ZONES = {   # tint: (colour to mix toward, how much), bright: an offset on the palette position; the relief's character
-    "S1": dict(seed=11, tint=("cf9a45", 0.22), bright=-0.02, bulges=(4, 6), bulge_a=(0.045, 0.075), lips=(0, 1), cracks=(0, 1), flutes=0.0),
-    "S2": dict(seed=23, tint=("b9532f", 0.22), bright=-0.03, bulges=(2, 3), bulge_a=(0.03, 0.055), lips=(2, 3), cracks=(0, 1), flutes=0.0),
-    "S3": dict(seed=37, tint=("e08a4f", 0.0), bright=0.0, bulges=(3, 4), bulge_a=(0.035, 0.06), lips=(1, 2), cracks=(0, 1), flutes=0.0),
-    "S4": dict(seed=41, tint=("e7a08e", 0.26), bright=0.03, bulges=(1, 2), bulge_a=(0.03, 0.05), lips=(0, 1), cracks=(0, 1), flutes=0.0),
-    "S5": dict(seed=53, tint=("efcfa3", 0.3), bright=0.05, bulges=(2, 3), bulge_a=(0.03, 0.05), lips=(1, 1), cracks=(0, 1), flutes=0.0, dust=True),
+ZONES = {   # tint: (colour to mix toward, how much), bright: palette offset; masses: how many, their height; strata: strength
+    "S1": dict(seed=11, tint=("cf9a45", 0.22), bright=-0.02, masses=(3, 4), mass_a=(0.06, 0.085), strata=0.9, cracks=(0, 1)),
+    "S2": dict(seed=23, tint=("b9532f", 0.22), bright=-0.03, masses=(2, 3), mass_a=(0.05, 0.075), strata=1.25, cracks=(0, 1)),
+    "S3": dict(seed=37, tint=("e08a4f", 0.0), bright=0.0, masses=(2, 4), mass_a=(0.055, 0.08), strata=1.0, cracks=(0, 1)),
+    "S4": dict(seed=41, tint=("e7a08e", 0.26), bright=0.03, masses=(2, 3), mass_a=(0.06, 0.09), strata=0.8, cracks=(0, 1)),
+    "S5": dict(seed=53, tint=("efcfa3", 0.3), bright=0.05, masses=(2, 3), mass_a=(0.05, 0.075), strata=1.1, cracks=(0, 1), dust=True),
 }
 
 
-# ---------------------------------------------------------------- P: the shared field (periodic over 4 m in u and v)
 def wave_set(seed, n, kmax, amp, ky0=0):
     r = random.Random(seed)
     out = []
@@ -76,97 +78,72 @@ def waves(ws, u, v):
     return s
 
 
-W_LUMP = wave_set(5, 14, 4, 0.030)
-W_LUMP2 = wave_set(6, 10, 7, 0.012, ky0=1)
-W_COLN = wave_set(7, 10, 6, 0.05)                  # colour breakup (periodic too)
-
-
-class Strata:
-    """layered sandstone: big layers (sum 4 m: periodic in v), each a rounded mass broken into pillows along u (whole
-    cycles over 4 m: periodic in u), its bulge low (a lip over the layer below); the lines wander"""
-    def __init__(self, seed, layers=None):
-        r = random.Random(seed)
-        if layers is None:
-            layers = []
-            while sum(layers) < TILE - 1e-6:
-                h = r.choice((0.75, 1.0, 1.25, 1.5))
-                if sum(layers) + h > TILE - 0.6:
-                    h = TILE - sum(layers)
-                layers.append(h)
-        self.L = np.array(layers)
-        self.B = np.cumsum([0.0] + list(layers))
-        self.off = r.uniform(0, TILE)
-        self.warp = [(1, 0, r.uniform(0, TAU), 0.14), (2, 0, r.uniform(0, TAU), 0.07), (3, 1, r.uniform(0, TAU), 0.03)]
-        self.amp = [(r.choice((1, 2)), r.uniform(0, TAU), r.uniform(0.55, 0.7), r.uniform(0.3, 0.45)) for _ in layers]
-        self.pill = [(r.choice((1, 2, 2, 3)), r.uniform(0, TAU)) for _ in layers]
-        self.tone = [r.uniform(-0.09, 0.09) for _ in layers]
-
-    def __call__(self, u, v):
-        wv = v + self.off + waves(self.warp, u, v)
-        x = np.mod(wv, TILE)
-        idx = np.clip(np.searchsorted(self.B, x, side="right") - 1, 0, len(self.L) - 1)
-        s = (x - self.B[idx]) / self.L[idx]
-        sp = np.where(s < 0.3, 0.5 * s / 0.3, 0.5 + 0.5 * (s - 0.3) / 0.7)
-        g = np.sin(np.pi * np.clip(sp, 0, 1)) ** 0.65
-        amp = np.zeros_like(u)
-        for i, (m, ph, a0, a1) in enumerate(self.amp):
-            pm, pph = self.pill[i]
-            pill = (0.5 + 0.5 * np.cos(TAU * pm * (u + 0.35 * np.sin(TAU * v / TILE + ph)) / TILE + pph)) ** 0.6
-            amp = np.where(idx == i, np.clip(a0 + a1 * np.sin(TAU * m * u / TILE + ph), 0.2, 1.0) * (0.3 + 0.7 * pill), amp)
-        return g * amp, np.array(self.tone)[idx]
-
-
-S_COMMON = Strata(3, [1.0, 0.75, 1.25, 1.0])
-
-
-def relief(st, u, v):
-    g, tone = st(u, v)
-    return -0.07 + 0.12 * (g - 0.4) + 0.7 * waves(W_LUMP, u, v) + waves(W_LUMP2, u, v), tone
-
-
-# ---------------------------------------------------------------- the zone / variant's own relief
 def sstep(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
 
 
+# ---------------------------------------------------------------- P: the shared field (periodic over 4 m in u and v)
+LINES = [(0.5, 0.4, 0.1, 2.6, 0.03), (1.8, 1.9, 0.08, 5.0, 0.035), (3.0, 4.1, 0.1, 0.8, 0.03)]   # height, phases, wander
+W_BROAD = wave_set(5, 6, 2, 0.014)
+W_COLN = wave_set(7, 6, 2, 0.05)                    # colour breakup, broad (periodic too)
+
+
+def line_v(k, u):
+    h, p1, a1, p2, a2 = LINES[k]
+    return h + a1 * np.sin(TAU * u / TILE + p1) + a2 * np.sin(TAU * 2 * u / TILE + p2)
+
+
+def lip(s):
+    """a strata ledge across s = v - the line: a rounded nose just under the line, a recessed band under it, the top a
+    little set back (it faces up)"""
+    return 0.034 * np.exp(-((s + 0.1) / 0.18) ** 2) - 0.03 * np.exp(-((s + 0.42) / 0.17) ** 2)
+
+
+def strata(u, v):
+    """each line's ledge (a list), with the line taken at its nearest period"""
+    out = []
+    for k in range(len(LINES)):
+        lv = line_v(k, u)
+        s = np.mod(v - lv + TILE / 2, TILE) - TILE / 2
+        out.append(lip(s))
+    return out
+
+
 def mask(u, v):
     e = np.minimum(np.minimum(u + 2, 2 - u), np.minimum(v, TILE - v))
-    return sstep(BAND, BAND + RAMP, e)
+    return sstep(BAND, BAND + RAMP, e) ** 0.7
 
 
-def own_relief(key, var, u, v):
+def own(key, var, u, v, w):
+    """the variant's masses, its strata strength along each line, its crack"""
     z = ZONES[key]
     r = random.Random(z["seed"] * 31 + "ABCD".index(var) * 977)
     d = np.zeros_like(u)
+    cs = []
+    for _ in range(r.randint(*z["masses"])):                      # large rounded masses, apart from each other
+        for _t in range(60):
+            cu, cv = r.uniform(-0.75, 0.75), r.uniform(1.0, 3.0)
+            if all(math.hypot(cu - a, cv - b) > 1.5 for a, b in cs):
+                break
+        cs.append((cu, cv))
+        ru, rv, a = r.uniform(0.95, 1.6), r.uniform(0.75, 1.25), r.uniform(*z["mass_a"]) * 1.0
+        rot = r.uniform(-0.5, 0.5)
+        x, y = (u - cu) * math.cos(rot) + (v - cv) * math.sin(rot), -(u - cu) * math.sin(rot) + (v - cv) * math.cos(rot)
+        rr = np.sqrt((x / ru) ** 2 + (y / rv) ** 2)
+        d += a * (1 - sstep(0.2, 1.0, rr)) * (1 + 0.12 * (1 - rr).clip(0, 1))     # (a big pillow: a soft rim, a calm top)
+    mods = [0.55 + 0.6 * r.random() + 0.45 * np.sin(TAU * u / r.uniform(3.0, 5.5) + r.uniform(0, TAU)) for _ in LINES]
     crack = np.zeros_like(u)
-    for _ in range(r.randint(*z["bulges"])):                      # rounded bulges
-        cu, cv = r.uniform(-1.0, 1.0), r.uniform(1.0, 3.0)
-        ru, rv, a = r.uniform(0.45, 0.85), r.uniform(0.4, 0.75), r.uniform(*z["bulge_a"])
-        q = ((u - cu) / ru) ** 2 + ((v - cv) / rv) ** 2
-        d += a * np.exp(-1.6 * q)
-    for _ in range(r.randint(*z["lips"])):                        # overhang lips: out sharply, back gently above
-        cv, cu, hw = r.uniform(1.1, 2.9), r.uniform(-0.6, 0.6), r.uniform(0.6, 1.1)
-        a = r.uniform(0.04, 0.06)
-        du = np.exp(-((u - cu) / hw) ** 2)
-        cvu = cv + 0.18 * np.sin(TAU * (u - cu) / 2.6 + cv)                  # (a curved lip, soft ends)
-        dv = np.where(v < cvu, np.exp(-((cvu - v) / 0.11) ** 2), np.exp(-((v - cvu) / 0.42) ** 2))
-        d += a * du * dv
-    for _ in range(r.randint(*z["cracks"])):                      # cracks: a long leaning groove
-        u0, v0, v1 = r.uniform(-0.8, 0.8), r.uniform(0.9, 1.3), r.uniform(2.7, 3.1)
-        sl, ph = r.choice((-1, 1)) * r.uniform(0.25, 0.45), r.uniform(0, TAU)
+    for _ in range(r.randint(*z["cracks"])):                      # a long soft leaning crack
+        u0, v0, v1 = r.uniform(-0.7, 0.7), r.uniform(1.0, 1.4), r.uniform(2.6, 3.0)
+        sl = r.choice((-1, 1)) * r.uniform(0.45, 0.7)
         t = np.clip((v - v0) / (v1 - v0), 0, 1)
-        cu = u0 + sl * (v - v0) + 0.06 * np.sin(TAU * v / 1.3 + ph)
-        ends = np.minimum(t, 1 - t)
-        dd = np.abs(u - cu)
-        k = np.exp(-(dd / 0.1) ** 2) * sstep(0.0, 0.3, ends)
-        d -= 0.04 * k
+        cu = u0 + sl * (v - v0) + 0.05 * np.sin(TAU * v / 1.4 + u0)
+        k = np.exp(-(np.abs(u - cu) / 0.14) ** 2) * sstep(0.0, 0.3, np.minimum(t, 1 - t))
+        d -= 0.03 * k
         crack = np.maximum(crack, k)
-    if z["flutes"]:                                                # S4: tall rounded flutes
-        ph = r.uniform(0, TAU)
-        d += z["flutes"] * (np.cos(TAU * u / 0.85 + ph + 0.25 * np.sin(TAU * v / 3.0))) * sstep(0.6, 1.4, v) * sstep(0.6, 1.4, TILE - v)
-    d += waves(wave_set(z["seed"] * 7 + "ABCD".index(var), 8, 6, 0.012), u, v)
-    return d, crack
+    d += waves(wave_set(z["seed"] * 7 + "ABCD".index(var), 5, 2, 0.012), u, v)
+    return d, mods, crack
 
 
 def soft(raw):
@@ -175,22 +152,25 @@ def soft(raw):
 
 
 def field(key, var, u, v):
-    """the shared field at the edges, the variant's own strata in the middle (+ its bulges, lips, cracks)"""
-    p, pt = relief(S_COMMON, u, v)
-    q, qt = relief(Strata(ZONES[key]["seed"] * 101 + "ABCD".index(var) * 13), u, v)
-    o, crack = own_relief(key, var, u, v)
+    """P at the edges (base + the three strata ledges + a broad undulation); in the middle the variant's masses and its
+    strata strength (the same lines, stronger or fainter)"""
     w = mask(u, v)
-    return soft(p * (1 - 0.85 * w) + q * 0.85 * w + w * o), pt * (1 - w) + qt * w, crack * w
+    o, mods, crack = own(key, var, u, v, w)
+    st = strata(u, v)
+    sf = ZONES[key]["strata"]
+    d = -0.09 + waves(W_BROAD, u, v)
+    for k, sk in enumerate(st):
+        d = d + sk * (1 + w * (sf * mods[k] - 1))
+    return soft(d + w * o), np.zeros_like(u), crack * w
 
 
-# ---------------------------------------------------------------- colour: palette position from AO, cavity, facing
+# ---------------------------------------------------------------- colour: broad, calm, low contrast
 def colours(key, D, TONE, CR, uu, vv):
     """D on the extended grid (R_AO + 1 extra cells round the tile); returns colours for the tile's own points"""
     z = ZONES[key]
     E = R_AO + 1
     n = D.shape[0] - 2 * E
-    # horizon AO: in 8 directions, the steepest rise within R_AO cells
-    ao = np.zeros((n, n))
+    ao = np.zeros((n, n))                                # horizon AO in 8 directions within R_AO cells
     core = D[E:E + n, E:E + n]
     dirs = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)]
     for dx, dy in dirs:
@@ -202,18 +182,15 @@ def colours(key, D, TONE, CR, uu, vv):
         ao += np.arctan(best) / (math.pi / 2)
     ao /= len(dirs)
     lap = (D[E + 1:E + 1 + n, E:E + n] + D[E - 1:E - 1 + n, E:E + n] + D[E:E + n, E + 1:E + 1 + n] + D[E:E + n, E - 1:E - 1 + n]) / 4 - core
-    cav = np.clip(lap / 0.012, 0, 1)                    # (a crease / groove)
+    cav = np.clip(lap / 0.015, 0, 1)
     dv = (D[E + 1:E + 1 + n, E:E + n] - D[E - 1:E - 1 + n, E:E + n]) / (2 * CELL)
-    du = (D[E:E + n, E + 1:E + 1 + n] - D[E:E + n, E - 1:E - 1 + n]) / (2 * CELL)
-    up = np.clip(-dv, -1.5, 1.5)                         # (+: the surface leans back as it rises: faces up)
+    up = np.clip(-dv, -1.5, 1.5)                         # (+: faces up)
     out = (core - LO) / (HI - LO)                        # (0 deep .. 1 proud)
-    tone = TONE[E:E + n, E:E + n]
     cr = CR[E:E + n, E:E + n]
-    cn = waves(W_COLN, uu, vv)                           # (periodic breakup, the same on both sides of a seam)
-    t = (0.52 + z["bright"] + 0.48 * np.tanh(1.4 * up) + 0.40 * (out - 0.55) - 2.2 * ao - 0.45 * cav - 0.2 * cr
-         + 1.3 * tone + 1.6 * cn)
-    t = np.clip(t, 0, 1)
-    # palette gradient
+    cn = waves(W_COLN, uu, vv)
+    t = (0.54 + z["bright"] + 0.3 * np.tanh(1.3 * up) + 0.3 * (out - 0.45) - 1.5 * np.maximum(ao - 0.03, 0)
+         - 0.12 * cav - 0.12 * cr + 0.6 * cn)
+    t = np.clip(t, 0.22, 0.9)
     x = t * (len(GRAD) - 1)
     i0 = np.clip(np.floor(x).astype(int), 0, len(GRAD) - 2)
     f = (x - i0)[..., None]
@@ -221,9 +198,9 @@ def colours(key, D, TONE, CR, uu, vv):
     C = G[i0] * (1 - f) + G[i0 + 1] * f
     tc, tk = z["tint"]
     if tk:
-        C = C * (1 - tk) + hexc(tc) * tk * (0.55 + 0.9 * t[..., None]) / 1.0
+        C = C * (1 - tk) + hexc(tc) * tk * (0.55 + 0.9 * t[..., None])
     if z.get("dust"):                                     # S5: pale dust settles on what faces up
-        dust = np.clip(np.tanh(2.0 * up) * 0.8, 0, 1)[..., None] * 0.3
+        dust = np.clip(np.tanh(2.0 * up) * 0.8, 0, 1)[..., None] * 0.25
         C = C * (1 - dust) + hexc("f3dcb8") * dust
     return np.clip(C, 0, 1)
 
