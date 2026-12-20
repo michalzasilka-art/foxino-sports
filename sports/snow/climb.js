@@ -235,8 +235,8 @@ if (LPL) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.a
   hemiSky: 0xcfe7ff, hemiGround: 0x8fbf62, hemi: +(Q.get('hemi') ?? 1.25), rim: 0xfff4e0, rimI: 0.35, exposure: 1.0, fogK: +(Q.get('fogk') ?? 2.4), grade: { sat: 1.05, warm: 0.03, gold: 0, vig: 0.14, con: 0.04, blur: 0, glow: 0 } });
 // (Sunlit Canyon: pale blue sky warming to peach at the horizon, peach/lavender far ridges, a low warm sun from the side (sunAz -1.3 against the
 //  climb's sunDir: from +x (screen left), 17° in front of the wall, 20° up), a cool blue fill over a warm rock bounce, the haze nearer)
-if (CANYON) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.assign(MOODS[n], { top: 0x76aee6, hor: 0xf6cfa8, ridge: [0xf0c3a2, 0xdcae9e, 0xc39daa], sun: +(Q.get('sunc') ?? (MONO ? 0xfff0dc : 0xffe4c4)), sunI: +(Q.get('sun') ?? (MONO ? 7.5 : 5.4)),   /* (v175 colour pass: a near-neutral warm sun; the rock carries the warmth) */
-  sunEl: +(Q.get('sel') ?? 0.62) /* (v175 calm walls: the strata lips are horizontal: a higher sun lights their tops and shades under them; lower read flatter) */, sunAz: +(Q.get('saz') ?? -1.3), sunK: 0.8, hemiSky: +(Q.get('hs') ?? (MONO ? 0xb4cef0 : 0x9cc0f0)), hemiGround: +(Q.get('hg') ?? (MONO ? 0xf0b48c : 0xc79a7a)), hemi: +(Q.get('hemi') ?? (MONO ? 1.0 : 0.6)) /* (less blue fill: the lips' shade keeps its contrast) */, rim: 0xffd2a4, rimI: 0.25,
+if (CANYON) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.assign(MOODS[n], { top: 0x76aee6, hor: 0xf6cfa8, ridge: [0xf0c3a2, 0xdcae9e, 0xc39daa], sun: +(Q.get('sunc') ?? (MONO ? 0xfff0dc : 0xffe4c4)), sunI: +(Q.get('sun') ?? (MONO ? 7 : 5.4)),   /* (v175 colour pass: a near-neutral warm sun; the rock carries the warmth) */
+  sunEl: +(Q.get('sel') ?? 0.62) /* (v175 calm walls: the strata lips are horizontal: a higher sun lights their tops and shades under them; lower read flatter) */, sunAz: +(Q.get('saz') ?? -1.3), sunK: 0.8, hemiSky: +(Q.get('hs') ?? (MONO ? 0xc4d4ee : 0x9cc0f0)), hemiGround: +(Q.get('hg') ?? (MONO ? 0xffcaa4 : 0xc79a7a)), hemi: +(Q.get('hemi') ?? (MONO ? 2.3 : 0.6)) /* (less blue fill: the lips' shade keeps its contrast) */, rim: 0xffd2a4, rimI: 0.25,
   exposure: +(Q.get('exp') ?? (MONO ? 1.1 : 1.0)) /* (v176 one light rock: a stronger, more neutral sun and a warm bright ground fill: no dark ledge undersides) */, fogK: +(Q.get('fogk') ?? 1.5), grade: { sat: +(Q.get('gsat') ?? 1.02), warm: +(Q.get('gwarm') ?? 0), gold: 0, vig: 0.12, con: +(Q.get('gcon') ?? 0.06), blur: 0, glow: 0 } });
 // the answer words: printed on the pills (toon1): big, bold, dark navy, as wide as the pill's plate allows (C1's chips, restyled here, not in fastask.js)
 const WFONT = "'Nunito', 'Arial Rounded MT Bold', 'Arial Black', system-ui, sans-serif";
@@ -351,7 +351,7 @@ const fmtClimb = (s0) => { const s = Math.round(s0 * 10) / 10, m = Math.floor(s 
 async function loadKit() {
   const P = (f) => loadGLB(`models/climb/${f}.glb?v=${KV}`), P2 = (f) => P(`climb2-${f}`).catch(() => P(`climb-${f}`));   // (the jungle kit as each piece lands)
   const simp = import('/adventures/lib/meshopt_simplifier.module.js').then(async (m) => { await m.MeshoptSimplifier.ready; return m.MeshoptSimplifier; }).catch(() => null);
-  const [hs, ld, pr, sm, bd, pl, bi, SIMP, ...ws] = await Promise.all([P2('holds'), P2('ledge'), P('climb-props').catch(() => null), P2('summit').catch(() => null), P('climb2-backdrop').catch(() => null), P('climb2-plants').catch(() => null), P('climb-birds').catch(() => null), simp, ...[1, 2, 3, 4, 5].map((k) => P2(`wall-s${k}`))]);
+  const [hs, ld, pr, sm, bd, pl, bi, SIMP, ...ws] = await Promise.all([P2('holds'), P2('ledge'), P('climb-props').catch(() => null), P2('summit').catch(() => null), P('climb2-backdrop').catch(() => null), P('climb2-plants').catch(() => null), P('climb-birds').catch(() => null), simp, ...[1, 2, 3, 4, 5].map((k) => Q.get('wdir') ? P(`${Q.get('wdir').replace(/[^\w/]/g, '')}climb2-wall-s${k}`) : P2(`wall-s${k}`))]);
   ws.forEach((g, s) => { const vars = [];
     for (const v of 'ABCD') { const m = g.scene.getObjectByName(`SM_ClimbWall_S${s + 1}_${v}`), sh = g.scene.getObjectByName(`SM_ClimbWall_S${s + 1}_${v}_Ice`); if (!m || !m.isMesh) continue;
       const t = tileGrid(m); t.shell = sh && sh.isMesh ? tileGrid(sh) : null; if (t.ok && (!t.shell || t.shell.ok)) vars.push(t); }
@@ -434,12 +434,32 @@ const LS_NEAR = +(Q.get('lsnear') ?? 4), LS_LOW = +(new URLSearchParams(location
 const ZFAR = () => +(Q.get('zfar') ?? (isLand() ? ZQ : 2.5)),   /* (landscape: lsFrame frames it) */ ZW0 = +(Q.get('zw') ?? 0), ZWf = () => ZW0 || (isLand() ? 2.4 : LOW ? 2.05 : 2.2), ZQ = +(Q.get('zq') ?? 1.8), AHEAD = +(Q.get('ahead') ?? 1.0), MY_X = +(Q.get('ansx') ?? 1.0), MY_S = 0.1, myOff = (k) => [MY_X, 0, -MY_X][k] * NWK() - MY_S;
 // (out Z times, to the side and down less (more frontal: the three pills nearly the same size): a level camera; from far below the climbers under him came up big in the front of the picture)
 const ZV = +(Q.get('zv') ?? 0.3), ZSD = +(Q.get('zs') ?? 0.5), zoomOut = (pos, look, Z) => { pos.sub(look); pos.x *= 1 + (Z - 1) * ZSD; pos.z *= Z; pos.y *= 1 + (Z - 1) * ZV; pos.add(look); };
-const HS = 1.45, AS = 1.2, CAM_SIDE = +(Q.get('cside') ?? 1.5), CAM_LOW = +(Q.get('clow') ?? 1.5);   // (the holds' size over B1's, made for a 0.36 m ladder; the answer jug's)
+const HMUL = +(Q.get('hmul') ?? (MONO ? 1.18 : 1)), HSC = +(Q.get('hsc') ?? (MONO ? 1.12 : 1));   // (v176 light rock: the holds' faces lighter (light grey stone, not dark specks); hsc: a test of their drawn size)
+const HS = 1.45 * HSC, AS = 1.2, CAM_SIDE = +(Q.get('cside') ?? 1.5), CAM_LOW = +(Q.get('clow') ?? 1.5);   // (the holds' size over B1's, made for a 0.36 m ladder; the answer jug's)
 const onRow = (r, side) => (SP === 2 ? (((r + (side > 0 ? 0 : 2)) % 4) + 4) % 4 === 0 : ((r + (side > 0 ? 0 : 1)) & 1) === 0);
 const sideRow = (C, r, side) => { for (let k = 0; k <= 2 * SP - 1; k++) { const rr = r - k; if (C.jugs.has(rr) || isLedge(rr) || onRow(rr, side)) return rr; } return r - 2 * SP + 1; };
+// (v176 deep walls: B3's relief is all behind the hold plane (z -0.03..-0.39, lips every 1.2-1.5 m): the rock's depth at a point, kept per tile as the
+//  tiles are placed (their grid, bilinear); everything that sits on the rock (holds, answer slabs, jugs, plants, rope anchors) sits on its most forward
+//  point under it; the climbers keep their distance from the plane (the grips reach back into the rock), only kept off a lip; &seat=0: all on the plane as before)
+const WZ = new Map(), SEAT = Q.get('seat') !== '0';
+function wz(u, h) { const row = cl(Math.floor(h / TH), 0, TROWS - 1), uc = 4 * Math.round((u - 2) / 4) + 2, t = WZ.get(row * 64 + uc + 32); if (!t) return 0;
+  const n = t.n, N1 = n - 1, fi = cl((u - uc + 2) / 4 * N1, 0, N1 - 1e-4), fj = cl((h - row * TH) / TH * N1, 0, N1 - 1e-4), i = Math.floor(fi), j = Math.floor(fj), a = fi - i, b = fj - j, Z = t.zr;
+  return (Z[j * n + i] * (1 - a) + Z[j * n + i + 1] * a) * (1 - b) + (Z[(j + 1) * n + i] * (1 - a) + Z[(j + 1) * n + i + 1] * a) * b; }
+// a hold's (slab's, jug's) depth: its base plane SEAT_IN into the most forward rock under its footprint
+const seatZ = (u, h, ru = 0.08, rh = 0.08) => SEAT && WZ.size ? rockAt(u, h, ru * HSC, rh * HSC) - SEAT_IN : 0;
+function rockAt(u, h, ru = 0.08, rh = 0.08) { if (!SEAT || !WZ.size) return 0; let m = wz(u, h);
+  for (const [a, b] of [[ru, 0], [-ru, 0], [0, rh], [0, -rh], [ru * 0.7, rh * 0.7], [-ru * 0.7, rh * 0.7], [ru * 0.7, -rh * 0.7], [-ru * 0.7, -rh * 0.7]]) m = Math.max(m, wz(u + a, h + b)); return m; }
+const SEAT_IN = +(Q.get('seatin') ?? 0.02);   // (a hold's back sinks this far into the rock under it)
+// a point kept at least minD in front of the rock (its height on the wall found by two steps along the profile): a swinging foot's straight path
+// would cut through a lip that juts out between two footholds; the hips keep the belly off a lip
+const _pk = {}; function keepOff(p, minD) { if (!SEAT || !WZ.size) return p; let h = p.y; for (let k = 0; k < 2; k++) { prof(h, _pk); h += (p.y - _pk.y) * _pk.ty + (p.z - _pk.z) * _pk.tz; } prof(h, _pk);
+  const need = rockAt(p.x, h, 0.08, 0.14) + minD - ((p.y - _pk.y) * _pk.ny + (p.z - _pk.z) * _pk.nz); if (need > 0) { p.y += _pk.ny * need; p.z += _pk.nz * need; } return p; }
+const KEEP_F = +(Q.get('keepf') ?? 0.12), KEEP_H = +(Q.get('keeph') ?? 0.34), KEEP_B = +(Q.get('keepb') ?? 0.12), KEEP_CH = Q.get('keepch') === '1';   // (the hips' target is ~0.2 m out from the pelvis bone)
+// a foot smearing on the bare rock: on the most forward rock round the shoe (its toe reaches ~12 cm, above or below the ankle)
+function footPos(C, r, side, out) { const u = C.u + latAt(C, r) + side * COL; return wp(u, r * ROW, SEAT && WZ.size ? rockAt(u, r * ROW, 0.1, 0.2) : 0, out); }
 function holdPos(C, r, side, out, d = 0.03) {
-  if (C.jugs.has(r)) { const u = C.u + C.jugs.get(r); return wp(u + side * 0.07, r * ROW, d + 0.02, out); }
-  const u = C.u + latAt(C, r) + side * COL; return wp(u, r * ROW, d, out);   // (B3's wall: nothing comes more than 2 cm out of the face plane, and his holds reach 16 cm back into it: holds sit on the plane)
+  if (C.jugs.has(r)) { const u = C.u + C.jugs.get(r); return wp(u + side * 0.07, r * ROW, d + 0.02 + seatZ(u, r * ROW, 0.22, 0.12), out); }
+  const u = C.u + latAt(C, r) + side * COL; return wp(u, r * ROW, d + seatZ(u, r * ROW), out);   // (B3's wall: nothing comes more than 2 cm out of the face plane, and his holds reach 16 cm back into it: holds sit on the plane)
 }
 // the targets for the wrist (hand) and the ankle (foot) on a hold; on a ledge row the hands grip its lip and the feet stand on its top
 const standZ = (r) => { prof(r * ROW, _pf); return r === 0 ? _pf.z - 0.3 : _pf.z; };   // (the ground: 0.3 m from the wall; a ledge: the middle of its top)
@@ -460,10 +480,10 @@ function wristOn(C, r, side, out) {
 function ankleOn(C, r, side, out) {
   if (SP === 2 && MATCH && !isLedge(r) && C.fdrop) {   // (v176: the feet smear on the rock leg-length under his hips (one 12 cm lower); on a ledge when it is that low)
     let Lb = r; if (!isLedge(r)) { const y = (r + FR) * ROW - C.fdrop - (side > 0 ? 0 : 0.12); Lb = Math.max(0, Math.floor(y / ROW / SEC_R) * SEC_R);
-      if (y > Lb * ROW + 0.12) { holdPos(C, y / ROW, side, out, 0); out.x += side * (Math.max(0.16, C.hipW * 0.55) - COL); prof(y, _pf); return out.add(_tmp.set(0, _pf.ty * 0.05 + _pf.ny * 0.15, _pf.tz * 0.05 + _pf.nz * 0.15)); } }
+      if (y > Lb * ROW + 0.12) { footPos(C, y / ROW, side, out); out.x += side * (Math.max(0.16, C.hipW * 0.55) - COL); prof(y, _pf); return out.add(_tmp.set(0, _pf.ty * 0.05 + _pf.ny * 0.15, _pf.tz * 0.05 + _pf.nz * 0.15)); } }
     const z = standZ(Lb); prof(Lb * ROW, _pf); return out.set(C.u + latAt(C, Lb) + side * 0.11, _pf.y + 0.1, z); }
   if (SP === 2) { r = side > 0 ? r : r - 1;   // (spaced holds: the feet smear on the bare rock (one a row lower), standing on a ledge or a jug they reach)
-    if (!isLedge(r) && !C.jugs.has(r)) { holdPos(C, r, side, out, 0); prof(r * ROW, _pf); return out.add(_tmp.set(0, _pf.ty * 0.05 + _pf.ny * 0.15, _pf.tz * 0.05 + _pf.nz * 0.15)); } }
+    if (!isLedge(r) && !C.jugs.has(r)) { footPos(C, r, side, out); prof(r * ROW, _pf); return out.add(_tmp.set(0, _pf.ty * 0.05 + _pf.ny * 0.15, _pf.tz * 0.05 + _pf.nz * 0.15)); } }
   else r = sideRow(C, r, side);
   if (isLedge(r)) { const z = standZ(r); prof(r * ROW, _pf); return out.set(C.u + latAt(C, r) + side * 0.11, _pf.y + 0.1, z); }   // (the ground, a ledge, the summit: standing)
   holdPos(C, r, side, out); prof(r * ROW, _pf); return out.add(_tmp.set(0, _pf.ty * 0.13 + _pf.ny * 0.25, _pf.tz * 0.13 + _pf.nz * 0.25));
@@ -580,10 +600,12 @@ function poseClimber(E, C, dt) {
     T[i].p.add(_tmp.set(SIDE[i] * 0.12 * k + Math.sin(p * 60) * 0.035 * k, (-_pf.ty * 0.5 + _pf.ny * 0.3) * k, (-_pf.tz * 0.5 + _pf.nz * 0.3) * k));
   } else { stance(C, C.hr); bodyRow = C.hr - FR; }
   // the body: the hips 0.45 m above the feet row and 0.32 m off the wall, turned with the wall (upright when standing)
+  if (standK < 1) for (let i = 2; i < 4; i++) keepOff(T[i].p, KEEP_F);
   const fh = bodyRow * ROW; prof(fh + (MATCH && C.hipUp != null ? C.hipUp : 0.45), _pf);
   const uB = (T[0].p.x * T[0].w + T[1].p.x * T[1].w + T[2].p.x + T[3].p.x) / (2 + T[0].w + T[1].w);
-  const hips = _v4.set(uB, _pf.y + _pf.ny * (0.32 + hang), _pf.z + _pf.nz * (0.32 + hang));
-  if (standK > 0) { const rr = Math.round(bodyRow), sz = standZ(rr); prof(rr * ROW, _pf); const sy = _pf.y + 0.1 + C.legLen * 0.95; hips.y = lerp(hips.y, sy, standK); hips.z = lerp(hips.z, sz + 0.03 + (C.walk || 0), standK); }
+  const bd = 0.32 + hang;
+  const hips = _v4.set(uB, _pf.y + _pf.ny * bd, _pf.z + _pf.nz * bd);
+  if (standK > 0) { const rr = Math.round(bodyRow), sz = standZ(rr); prof(rr * ROW, _pf); const sy = _pf.y + 0.1 + C.legLen * 0.95; hips.y = lerp(hips.y, sy, standK); hips.z = lerp(hips.z, sz + 0.03 + (C.walk || 0), standK); } else keepOff(hips, KEEP_H);
   // basis: X = his left (+X), Y = up the wall, Z = into the wall
   prof(fh + 0.45, _pf); _m.makeBasis(_v1.set(1, 0, 0), _v2.set(0, _pf.ty, _pf.tz), _v3.set(0, -_pf.ny, -_pf.nz)); _qc.setFromRotationMatrix(_m);
   _qs.identity(); R.quaternion.copy(_qc).slerp(_qs, standK);
@@ -602,6 +624,9 @@ function poseClimber(E, C, dt) {
       if (wt < 0.01) return; bone.getWorldPosition(_v2); const d = _v2.distanceTo(t.p), ex = d - L * 0.985; if (ex > 0) { _v3.addScaledVector(_v2.subVectors(t.p, _v2).normalize(), ex * wt); n += wt; } };
     chk(B.armL, T[0], C.armLen, 0); chk(B.armR, T[1], C.armLen, 1); chk(B.legL, T[2], C.legLen, 2); chk(B.legR, T[3], C.legLen, 3);
     if (!n) break; R.position.add(_v3.multiplyScalar(1 / n)); R.updateMatrixWorld(true); }
+  // (v176 deep walls: the reach pulls him toward grips that sit back in the rock: the pelvis and chest stay KEEP_B off the rock in front of them, the reach gives way)
+  if (SEAT && WZ.size && standK < 1) { let mx = 0; for (const b of KEEP_CH ? [B.hips, B.spine] : [B.hips]) { if (!b) continue; b.getWorldPosition(_v2); _v1.copy(_v2); keepOff(_v1, KEEP_B); mx = Math.max(mx, _v1.distanceTo(_v2)); if (mx === _v1.distanceTo(_v2) && mx > 0) _v3.subVectors(_v1, _v2); }
+    if (mx > 0) { R.position.add(_v3.multiplyScalar(1 - standK)); R.updateMatrixWorld(true); } }
   // the poles: elbows down and out, knees out and toward the wall
   const up = _v1.set(0, 1, 0).applyQuaternion(R.quaternion), lf = _v2.set(1, 0, 0).applyQuaternion(R.quaternion), fw = _v3.set(0, 0, 1).applyQuaternion(R.quaternion);
   const pl = PL;
@@ -709,11 +734,11 @@ const sp0 = (t) => t.geo.attributes.position;
 const ULV = [[1, 1], [2, 2], [4, 4]], OLV = [...ULV, [2, 1], [4, 1], [4, 2]];   // (BUG 235: an outer column held coarser than its distance asks is coarsened across only (every row kept): the strata run on through the seam with the route tiles)
 function placeGrid(t, row, col, T, uc = null, dFn = null, LVS = ULV) {
   const sN = CANYON && t.sculpt ? t.geo.attributes.normal : null, NN = sN ? new Float32Array(sp0(t).count * 3) : null;   // (B3's sculpted tiles: their own normals (computed here they jump up to 20° at a tile's edge))
-  const UVS = uvScale(), sp = t.geo.attributes.position, sc = t.geo.attributes.color, n = t.n, N1 = n - 1, h1 = N1 / 2, P = new Float32Array(sp.count * 3), Cc = new Float32Array(sp.count * 3), UV = new Float32Array(sp.count * 2), UV1 = new Float32Array(sp.count * 2), PG = new Int32Array(n * n), v = new THREE.Vector3();
+  const ZR = new Float32Array(t.n * t.n), UVS = uvScale(), sp = t.geo.attributes.position, sc = t.geo.attributes.color, n = t.n, N1 = n - 1, h1 = N1 / 2, P = new Float32Array(sp.count * 3), Cc = new Float32Array(sp.count * 3), UV = new Float32Array(sp.count * 2), UV1 = new Float32Array(sp.count * 2), PG = new Int32Array(n * n), v = new THREE.Vector3();
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const vi = t.GI[j * n + i]; let ci = i - h1, cj = j - h1;
     if (T.rot) { const q = ci; ci = cj; cj = -q; } if (T.mx) ci = -ci; if (T.my) cj = -cj;
     const pi = ci + h1, pj = cj + h1; PG[pj * n + pi] = vi;
-    const wu = (uc ?? TCOLS[col]) + pi / N1 * 4 - 2, wh = row * TH + pj / N1 * TH; wp(wu, wh, sp.getZ(vi) + (dFn ? dFn(wu, wh) : 0), v); P[vi * 3] = v.x; P[vi * 3 + 1] = v.y; P[vi * 3 + 2] = v.z;
+    const wu = (uc ?? TCOLS[col]) + pi / N1 * 4 - 2, wh = row * TH + pj / N1 * TH, dz = sp.getZ(vi) + (dFn ? dFn(wu, wh) : 0); ZR[pj * n + pi] = dz; wp(wu, wh, dz, v); P[vi * 3] = v.x; P[vi * 3 + 1] = v.y; P[vi * 3 + 2] = v.z;
     if (KIT.toon && t.uv) { UV[vi * 2] = t.uv.getX(vi); UV[vi * 2 + 1] = t.uv.getY(vi); } else { UV[vi * 2] = wu * UVS[0]; UV[vi * 2 + 1] = wh * UVS[1]; } UV1[vi * 2] = wu * UVS[2]; UV1[vi * 2 + 1] = wh * UVS[3];
     Cc[vi * 3] = sc ? sc.getX(vi) : 0.5; Cc[vi * 3 + 1] = sc ? sc.getY(vi) : 0.5; Cc[vi * 3 + 2] = sc ? sc.getZ(vi) : 0.5;
     if (NN && ZT && !MONO) { zTint(wh, _zt); Cc[vi * 3] *= _zt[0]; Cc[vi * 3 + 1] *= _zt[1]; Cc[vi * 3 + 2] *= _zt[2]; }
@@ -732,7 +757,7 @@ function placeGrid(t, row, col, T, uc = null, dFn = null, LVS = ULV) {
     const ring = [[i, j], [i, j + st]]; if (top) for (let k = 1; k < st; k++) ring.push([i + k, j + st]); ring.push([i + st, j + st], [i + st, j]); if (bot) for (let k = st - 1; k > 0; k--) ring.push([i + k, j]);
     const m = V(i + st / 2, j + st / 2); for (let k = 0; k < ring.length; k++) { const p = ring[k], q = ring[(k + 1) % ring.length]; if (KIT.lp && !CANYON) { const a = V(p[0], p[1]), b = V(q[0], q[1]); I.push(...flatTri(m, a, b, Cc)); } else I.push(m, V(p[0], p[1]), V(q[0], q[1])); } } return I; });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(Cc, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); g.setAttribute('uv1', new THREE.BufferAttribute(UV1, 2)); g.setIndex(lv[0]); if (NN) g.setAttribute('normal', new THREE.BufferAttribute(NN, 3)); else g.computeVertexNormals(); g.computeBoundingSphere();
-  return [g, ...lv.slice(1).map((I) => { const lg = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color', 'uv', 'uv1']) lg.setAttribute(k, g.attributes[k]); lg.setIndex(I); lg.boundingSphere = g.boundingSphere; return lg; })];
+  return Object.assign([g, ...lv.slice(1).map((I) => { const lg = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color', 'uv', 'uv1']) lg.setAttribute(k, g.attributes[k]); lg.setIndex(I); lg.boundingSphere = g.boundingSphere; return lg; })], { zr: ZR, n: t.n });
 }
 // the ice tiles: B3's see-through shell over its blue core; B3's ledges on every section's step (rock, rock, ice with its icicles over the overhang, snow, snow)
 // (the ledges' rock with a little light of its own: its underside faces the dark ground light and went navy)
@@ -742,7 +767,7 @@ function buildTiles(E) {
   const mats = KIT.lp ? KIT.sec.map(() => lpWallM()) : KIT.toon ? KIT.sec.map((vars) => { vars[0].map.anisotropy = 8; return new THREE.MeshBasicMaterial({ map: vars[0].map, side: THREE.DoubleSide }); }) : KIT.sec.map((vars, s) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: SECS[s].ice ? vars[0].rough : Math.max(0.8, vars[0].rough), metalness: 0, envMapIntensity: SECS[s].ice ? 0.6 : 0.3, side: THREE.DoubleSide })).map((m, s) => withDetail(m, SECS[s].ice ? 'ice' : 'rock', false, KIT.bmaps ? vars0(s) : null));
   const shellM = new THREE.MeshStandardMaterial({ color: SHELL_TINT, vertexColors: true, roughness: 0.12, metalness: 0, envMapIntensity: 1, transparent: true, opacity: SHELL_OP, side: THREE.DoubleSide, forceSinglePass: true }); if (!KIT.lp) withDetail(shellM, 'ice', true, KIT.bmaps ? (vars0(3).shell && vars0(3).shell.map ? vars0(3).shell : vars0(3)) : null);   // (the shell: crack bumps catch the light)
   for (let row = 0; row < TROWS; row++) for (let col = 0; col < 2; col++) {
-    const s = tSec(row), T = tileVar(row, col), vars = KIT.sec[s], t = vars[T.v % vars.length], L0 = placeGrid(t, row, col, T), L1 = t.shell ? placeGrid(t.shell, row, col, T) : null;
+    const s = tSec(row), T = tileVar(row, col), vars = KIT.sec[s], t = vars[T.v % vars.length], L0 = placeGrid(t, row, col, T), L1 = t.shell ? placeGrid(t.shell, row, col, T) : null; WZ.set(row * 64 + TCOLS[col] + 32, L0);
     const grp = new THREE.Group(), lv = [0, 1, 2].map((k) => { const m = new THREE.Mesh(L0[k], mats[s]); m.name = "TILE_" + k; m.receiveShadow = true; m.userData.noCast = true; let o = m;
       if (L1) { o = new THREE.Group(); o.add(m); const sh = new THREE.Mesh(L1[k], shellM); sh.receiveShadow = true; sh.userData.noCast = true; sh.renderOrder = 1; o.add(sh); }
       o.visible = k === 2; grp.add(o); return o; });
@@ -752,7 +777,7 @@ function buildTiles(E) {
   // the near column at every 2nd grid line at most, the far one every 4th)
   if (KIT.toon || KIT.lp) { const dFn = (u, h) => { const s = Math.max(0, Math.abs(u) - 5.8); return Math.pow(s, 1.5) * 0.45 - 0.12 * s * vn2(u * 0.3, h * 0.3 + 9); };
     for (let row = 0; row < TROWS; row++) for (const [uc, ci, mk] of [[-6, 2, LOW ? 2 : 1], [6, 3, LOW ? 2 : 1], [-10, 4, 2], [10, 5, 2]]) {
-      const s = tSec(row), T = tileVar(row, ci), vars = KIT.sec[s], t = vars[(T.v + ci) % vars.length], L0 = placeGrid(t, row, 0, T, uc, dFn, OLV);
+      const s = tSec(row), T = tileVar(row, ci), vars = KIT.sec[s], t = vars[(T.v + ci) % vars.length], L0 = placeGrid(t, row, 0, T, uc, dFn, OLV); WZ.set(row * 64 + uc + 32, L0);
       const grp = new THREE.Group(), lv = L0.map((g, k) => { const m = new THREE.Mesh(g, mats[s]); m.name = 'TILE_O' + k; m.userData.noCast = true; m.visible = k === 2; grp.add(m); return m; });
       grp.userData.lv = lv; grp.userData.c = L0[0].boundingSphere.center; grp.userData.k = 2; grp.userData.minK = mk; grp.userData.ox = true; E.scene.add(grp); S.tiles.push(grp); } }
   // the ledges: B3's slabs, their top flat at the middle of the step, their front 12 cm out of the lip, their back inside the wall above
@@ -769,7 +794,7 @@ function buildProps(E) {
   // the ropes: two a section, 4 m each, clear of the ledges and of the hands and answer holds (one left of Rob's route, one between the 3rd and 4th routes)
   if (K.Rope_Fixed && !KIT.plants) for (let s = 0; s < NSEC; s++) for (const [f, u] of [[0.33, 1.8], [0.72, -3.6], [0.55, 1.8]]) {
     if (f === 0.55 && s !== 2) continue;   // (one more on the overhang, where they hang free)
-    const h = (s + f) * SEC_R * ROW, rope = propClone(E, K.Rope_Fixed); wp(u, h, 0, v); rope.position.copy(v); S.props.push(rope);
+    const h = (s + f) * SEC_R * ROW, rope = propClone(E, K.Rope_Fixed); wp(u, h, rockAt(u, h, 0.05, 0.05), v); rope.position.copy(v); S.props.push(rope);
     if (K.Anchor) { const an = propClone(E, K.Anchor); an.position.copy(v); holdQuat(h, an.quaternion); an.scale.setScalar(1.5); S.props.push(an); }
     S.ropes.push({ o: rope, h, u, ph: hh(s * 3.1 + f * 7.7) * 6.28 }); }
   if (false && K.Icicle_Big) for (const k of [3, 4]) for (const u of [-3.6, -1.8, 0, 1.8, 3.6]) { const hb = k * SEC_R * ROW; prof(hb - LEDGE_H / 2, _pf); const lz = _pf.z; prof(hb, _pf);
@@ -908,7 +933,7 @@ function buildPlants(E) {
   // build: per 6 m band and per material, one merged mesh
   const bands = new Map(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc3 = new THREE.Vector3(), v = new THREE.Vector3(), qz = new THREE.Quaternion();
   for (const w of want) { const b = Math.floor(w.h / PL_BAND); holdQuat(w.h, q); qz.setFromAxisAngle(_tmp.set(0, 0, 1), w.rz + (/Plank|RopeCoil|Banner/.test(w.n) ? 0 : /Vine|Roots|Liana/.test(w.n) ? 0.12 : 0.5) * (hh(w.u * 7.1 + w.h) - 0.5)); q.multiply(qz);
-    wp(w.u, w.h, -0.02, v); M.compose(v, q, sc3.set(w.flip ? -w.s : w.s, w.s, w.s));
+    wp(w.u, w.h, -0.02 + rockAt(w.u, w.h, 0.12, 0.1), v); M.compose(v, q, sc3.set(w.flip ? -w.s : w.s, w.s, w.s));
     for (const p of P[w.n]) { const key = b + ':' + p.mat; let L = bands.get(key); if (!L) bands.set(key, L = []); const g = p.geo.clone().applyMatrix4(M);
       if (w.flip) { const ix = g.index.array; for (let j = 0; j < ix.length; j += 3) { const t = ix[j]; ix[j] = ix[j + 1]; ix[j + 1] = t; } } L.push(g); } }
   S.plants = []; let tris = 0;
@@ -939,7 +964,7 @@ function buildWall(E) {
     for (let j = 0; j <= nh; j++) for (let i = 0; i <= nu; i++) {
       const u = US[i], h = hs[j], side = Math.max(0, Math.abs(u) - 5.8), lip = LB.some((b) => Math.abs(h - b) < 0.3) ? 0.15 : 1, amp = lerp(0.04, 0.32, sstep(0.35, 0.9, nearRoute(u))) * lip;
       let d = Math.pow(side, 1.5) * 0.45 - amp * vn2(u * 0.7 + 3, h * 0.55) - 0.12 * side * vn2(u * 0.3, h * 0.3 + 9);
-      if (tiled) d = lerp(d, Math.abs(u) < 3.99 ? -0.22 : edgeZ(h), (1 - sstep(4, 5.5, Math.abs(u))) * sstep(-1.5, 0, h) * (1 - sstep(TOP, TOP + 1.5, h)));   // (meets the tiles' edges; behind them a plain wall, so no gap between two tiles of different detail shows the sky)
+      if (tiled) d = lerp(d, Math.abs(u) < 3.99 ? (KIT.lp ? -0.5 : -0.22) : edgeZ(h), (1 - sstep(4, 5.5, Math.abs(u))) * sstep(-1.5, 0, h) * (1 - sstep(TOP, TOP + 1.5, h)));   // (meets the tiles' edges; behind them a plain wall, so no gap between two tiles of different detail shows the sky)
       wp(u, h, d, v); P.push(v.x, v.y, v.z);
       wallCol(u, h, c0); C.push(c0.r, c0.g, c0.b); UV.push(u * UVS[0], h * UVS[1]); UV1.push(u * UVS[2], h * UVS[3]);
     }
@@ -969,7 +994,7 @@ const HMAX = 220, HLOD = +(Q.get('hlod') ?? 4.5);   // (?hlod=0: every hold at f
 function buildHolds(E) {
   const geos = KIT.holds.length ? KIT.holds : [0, 1, 2].map(() => { const g = new THREE.SphereGeometry(1, 6, 3); g.scale(0.085, 0.06, 0.07); g.translate(0, 0, 0.03); return g; });
   const vc = !!KIT.holds.length;   // (B3's holds carry their chalk as vertex colours)
-  const HM = TOON && vc ? (KIT.holdLP ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !CANYON, emissive: CANYON ? +(Q.get('hlift') ?? 0x262c34) : 0 })   /* (canyon: a cool lift: B1's pale stone stays grey on the orange rock, not beige) */ : holdToon()) : null; S.holdIMs = geos.map((g) => { const IM = new THREE.InstancedMesh(g, HM || new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: KIT.holdRough ?? 0.7, vertexColors: vc }), HMAX); IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); IM.setColorAt(0, new THREE.Color(1, 1, 1));
+  const HM = TOON && vc ? (KIT.holdLP ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !CANYON, emissive: CANYON ? +(Q.get('hlift') ?? (MONO ? 0x4c525a : 0x262c34)) : 0 })   /* (canyon: a cool lift: B1's pale stone stays grey on the orange rock, not beige) */ : holdToon()) : null; S.holdIMs = geos.map((g) => { const IM = new THREE.InstancedMesh(g, HM || new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: KIT.holdRough ?? 0.7, vertexColors: vc }), HMAX); IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); IM.setColorAt(0, new THREE.Color(1, 1, 1));
     IM.userData.noCast = true; IM.frustumCulled = false; IM.receiveShadow = true; E.scene.add(IM); return IM; });
   // (BUG 229: the far holds, past HLOD m from the camera (12-30 px wide on screen), as B1's shapes thinned to ~120 triangles (of 284): the landscape camera sees ~55 holds)
   S.holdLo = HLOD > 0 && KIT.holdsLo.length === geos.length ? KIT.holdsLo.map((g, t) => { const IM = new THREE.InstancedMesh(g, S.holdIMs[t].material, HMAX); IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); IM.setColorAt(0, new THREE.Color(1, 1, 1));
@@ -1037,7 +1062,7 @@ function drawHolds(E) {
       if (!qd) { holdQuat(r * ROW, q); qd = true; }
       const k = HS * (0.9 + 0.2 * hh(r * 1.7 + side + C.lane * 5)); M.compose(v, q, s.set(k, k * (0.92 + 0.16 * hh(r + side * 3)), k));
       const far = LO && v.distanceToSquared(cp) > d2, IM = far ? LO[t] : IMs[t], ct = far ? cntL : cnt; if (ct[t] >= HMAX) continue; IM.setMatrixAt(ct[t], M);
-      col.setHex(CANYON && KIT.holdLP ? 0xffffff : HCOL[secOf(r)]).multiplyScalar((CANYON && KIT.holdLP ? 0.92 : 0.85) + (CANYON && KIT.holdLP ? 0.08 : 0.2) * hh(r * 3.3 + side));   /* (canyon: B1's own pale stone, no zone tint) */ IM.setColorAt(ct[t], col); ct[t]++; }
+      col.setHex(CANYON && KIT.holdLP ? 0xffffff : HCOL[secOf(r)]).multiplyScalar(((CANYON && KIT.holdLP ? 0.92 : 0.85) + (CANYON && KIT.holdLP ? 0.08 : 0.2) * hh(r * 3.3 + side)) * (CANYON && KIT.holdLP ? HMUL : 1));   /* (canyon: B1's own pale stone, no zone tint) */ IM.setColorAt(ct[t], col); ct[t]++; }
   } }
   for (let t = 0; t < IMs.length; t++) for (const [IM, c] of [[IMs[t], cnt[t]], ...(LO ? [[LO[t], cntL[t]]] : [])]) { IM.count = c; IM.instanceMatrix.needsUpdate = true; if (IM.instanceColor) IM.instanceColor.needsUpdate = true; }
   JM.count = nj; JM.instanceMatrix.needsUpdate = true;
@@ -1083,7 +1108,7 @@ function sndTick(E, rdt) {
 function askNow(E) {
   const C = S.me, i = S.qi, stop = stopRow(i), A = stop + 2;
   C.hidden = [stop, stop + 5];
-  const pos = [0, 1, 2].map((j) => { const u = C.u + latAt(C, A) + myOff(j); return wp(u, A * ROW, 0, new THREE.Vector3()); });
+  const pos = [0, 1, 2].map((j) => { const u = C.u + latAt(C, A) + myOff(j); return wp(u, A * ROW, seatZ(u, A * ROW, 0.3, 0.12), new THREE.Vector3()); });
   S.jugs.forEach((m, k) => { m.position.copy(pos[k]); holdQuat(A * ROW, m.quaternion); m.visible = true; m.scale.setScalar(0.01); m.userData.on = true; m.userData.g = 0; });
   const q = { i, stop, A, pos, r: null, t0: E.T };
   S.q = q;
@@ -1257,7 +1282,7 @@ export default {
     // (BUG 232: both sound setups (climb's and the engine's, ~90 ms each: a new AudioContext opens the audio device, 2 s of noise is made) ran in the
     //  Play tap's frame; made here during the menu (they wait suspended), the tap only resumes them)
     if (Q.get('audwarm') !== '0') setTimeout(() => { try { sndInit(); } catch (e) {} import('/penalty/sound.js').then((m) => { try { m.unlock(); } catch (e) {} }).catch(() => {}); }, 1500);
-    window.CLIMB = { S, ROW, TOPR, SEC_R, NQ, B2B, stopRow, wp, KIT, TROWS };   // (after the warm-up draw: test tools start counting here)
+    window.CLIMB = { wz: (u, h) => wz(u, h), rockAt: (u, h, a, b) => rockAt(u, h, a, b), S, ROW, TOPR, SEC_R, NQ, B2B, stopRow, wp, KIT, TROWS };   // (after the warm-up draw: test tools start counting here)
   },
   reset(E) {
     if (S.podFog) { E.scene.fog.near = S.podFog[0]; E.scene.fog.far = S.podFog[1]; S.podFog = null; }   // (the climb's haze back)
