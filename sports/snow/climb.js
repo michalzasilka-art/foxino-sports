@@ -80,7 +80,7 @@ export const _S = S;
 // ---------- the climbers: one rider skeleton each (bike hidden), posed every frame and corrected with IK ----------
 const GLB = new Map();
 function loadGLB(path) { if (!GLB.has(path)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(path, L.loadAsync(path)); } return GLB.get(path); }
-const KV = 9;   // (the climb models' ?v= number)
+const KV = 10;   // (the climb models' ?v= number)
 const rideGLB = (file) => loadGLB(file.startsWith('climb-') ? `models/climb/${file}.glb?v=${KV}` : `models/mtb/${file}${MOB}.glb?v=5`);
 // B3's climber (the rider's body and rig in a climbing outfit, ice axes and crampons, 20 clips) and B4's copies of it: the friend in a magenta jacket, and the phone files
 const FOX = LOW ? 'climb-foxino-m' : 'climb-foxino', FOX_FRIEND = LOW ? 'climb-foxino-friend-m' : 'climb-foxino-friend';
@@ -157,6 +157,10 @@ const TOON = !/[?&]toon=0/.test(location.search), LPL = TOON && !/[?&]toon=1/.te
 // ---------- v173, the low-poly look (Michal 19 Dec: "redo the graphics to be like crossy road walk about mini golf"; brief "v173 LOW-POLY REDO") ----------
 // The lanes' kits flag their materials userData.lowpoly: drawn LIT (a warm sun with real shadows, a soft sky fill), flat facets (one normal a face, from the
 // screen), roughness-free Lambert (cheap on a phone), no ink lines (&edge=1 brings them back). &toon=1: the 18 Dec cartoon look; &toon=0: the older lit look.
+// ---------- v175 "Sunlit Canyon" (Michal 20 Dec, a photo of another climbing game: its MOOD only): smooth sculpted rock (no flat facets, no flat colour),
+// a low warm sun raking in from the side to show the rock's forms, soft shadows, a cool blue sky fill, peach haze. &look=v174: the low-poly jungle light.
+// Tuning: &saz (sun round the wall, rad), &sel (sun height 0-1), &sun, &hemi, &fogk, &exp
+const CANYON = LPL && !/[?&]look=v174/.test(location.search);
 const kitFlag = (m) => !!(m && m.userData && (m.userData.toon || m.userData.lowpoly)), isLP = (m) => !!(LPL && m && m.userData && m.userData.lowpoly);
 const _lpm = new Map();
 // (Lead 19 Dec: "make every face one solid colour": the vertex colour is read flat (one vertex's colour for the whole triangle, the last one of the three);
@@ -179,11 +183,11 @@ function quadFlat(I, a, b, c, d, C) { const Q = [a, b, c, d]; let w = 0, wn = -1
   if (X === b) I.push(a, c, b, c, d, b); else if (X === c) I.push(b, a, c, d, b, c);   // (diagonal b-c: (a, c, b) and (b, c, d), turned so X is last)
   else if (X === a) I.push(c, d, a, d, b, a); else I.push(a, c, d, b, a, d); }   // (diagonal a-d: (a, c, d) and (a, d, b))
 function flatTri(a, b, c, C) { const ab = _cdA(C, a, b), ac = _cdA(C, a, c), bc = _cdA(C, b, c), w = ab <= ac && ab <= bc ? (ac <= bc ? 0 : 1) : ac <= bc ? (ab <= bc ? 0 : 2) : (ab <= ac ? 1 : 2); return w === 0 ? [b, c, a] : w === 1 ? [c, a, b] : [a, b, c]; }
-const _fg = new WeakSet(); function flatGeo(g) { if (!g || _fg.has(g) || !g.index || !g.attributes.color) return; _fg.add(g); flatIdx(g.index.array, g.attributes.color); g.index.needsUpdate = true; }
+const _fg = new WeakSet(); function flatGeo(g) { if (CANYON || !g || _fg.has(g) || !g.index || !g.attributes.color) return; _fg.add(g); flatIdx(g.index.array, g.attributes.color); g.index.needsUpdate = true; }
 function lpMat(m) { if (!m) return m; if (_lpm.has(m)) return _lpm.get(m);
-  const a = m.alphaTest > 0 || m.transparent, b = new THREE.MeshLambertMaterial({ name: m.name, map: m.map || null, color: m.color ? m.color.clone() : 0xffffff, vertexColors: !!m.vertexColors, side: m.side, flatShading: true, alphaTest: a ? Math.max(0.5, m.alphaTest || 0) : 0 });
-  if (b.map) b.map.anisotropy = 8; if (b.vertexColors) flatVC(b); _lpm.set(m, b); return b; }
-let _lpW = null; const lpWallM = () => _lpW || (_lpW = flatVC(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })));
+  const a = m.alphaTest > 0 || m.transparent, b = new THREE.MeshLambertMaterial({ name: m.name, map: m.map || null, color: m.color ? m.color.clone() : 0xffffff, vertexColors: !!m.vertexColors, side: m.side, flatShading: !CANYON, alphaTest: a ? Math.max(0.5, m.alphaTest || 0) : 0 });
+  if (b.map) b.map.anisotropy = 8; if (b.vertexColors && !CANYON) flatVC(b); _lpm.set(m, b); return b; }
+let _lpW = null; const lpWallM = () => _lpW || (_lpW = CANYON ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }) : flatVC(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })));
 const _tm = new Map();
 function toonMat(m, alpha = false) { if (!m) return m; if (isLP(m)) return lpMat(m); if (_tm.has(m)) return _tm.get(m);
   const a = alpha || m.alphaTest > 0 || m.transparent, b = new THREE.MeshBasicMaterial({ name: m.name, map: m.map || null, color: m.color ? m.color.clone() : 0xffffff, vertexColors: !!m.vertexColors, side: m.side, alphaTest: a ? Math.max(0.5, m.alphaTest || 0) : 0 });
@@ -192,6 +196,11 @@ if (TOON) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) MOODS[n
 // (the low-poly look's light: a light-blue sky and haze, a warm sun, a sky-blue fill over a grass-green bounce, the fog pushed far back, a clean grade)
 if (LPL) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.assign(MOODS[n], { top: 0x56aef0, hor: 0xd2ecff, ridge: [0xb8dcf2, 0x9fd0ec, 0x86c2e6], sun: 0xfff1d8, sunI: +(Q.get('sun') ?? 2.6),
   hemiSky: 0xcfe7ff, hemiGround: 0x8fbf62, hemi: +(Q.get('hemi') ?? 1.25), rim: 0xfff4e0, rimI: 0.35, exposure: 1.0, fogK: +(Q.get('fogk') ?? 2.4), grade: { sat: 1.05, warm: 0.03, gold: 0, vig: 0.14, con: 0.04, blur: 0, glow: 0 } });
+// (Sunlit Canyon: pale blue sky warming to peach at the horizon, peach/lavender far ridges, a low warm sun from the side (sunAz -1.3 against the
+//  climb's sunDir: from +x (screen left), 17° in front of the wall, 20° up), a cool blue fill over a warm rock bounce, the haze nearer)
+if (CANYON) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.assign(MOODS[n], { top: 0x76aee6, hor: 0xf6cfa8, ridge: [0xf0c3a2, 0xdcae9e, 0xc39daa], sun: 0xffc48a, sunI: +(Q.get('sun') ?? 4.2),
+  sunEl: +(Q.get('sel') ?? 0.34), sunAz: +(Q.get('saz') ?? -1.3), sunK: 0.8, hemiSky: 0x8fb4ec, hemiGround: 0xc9845a, hemi: +(Q.get('hemi') ?? 0.8), rim: 0xffd2a4, rimI: 0.25,
+  exposure: +(Q.get('exp') ?? 1.0), fogK: +(Q.get('fogk') ?? 1.5), grade: { sat: 1.02, warm: 0.04, gold: 0, vig: 0.12, con: 0.06, blur: 0, glow: 0 } });
 // the answer words: printed on the pills (toon1): big, bold, dark navy, as wide as the pill's plate allows (C1's chips, restyled here, not in fastask.js)
 const WFONT = "'Nunito', 'Arial Rounded MT Bold', 'Arial Black', system-ui, sans-serif";
 const WCSS = `body.clToon .faW span { background: none !important; border: 0 !important; box-shadow: none !important; padding: .22em .18em !important; color: #14245c !important; font-family: ${WFONT} !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: 0 !important; text-shadow: none !important; -webkit-text-stroke: .2em #fff !important; paint-order: stroke fill !important; }
@@ -315,7 +324,7 @@ async function loadKit() {
   KIT.bmaps = KIT.sec.length === NSEC && KIT.sec.every((v) => v[0].map && (v[0].nrm || LOW));
   KIT.toon = TOON && KIT.sec.length === NSEC && KIT.sec.every((v) => v[0].toon && v[0].map && v[0].uv);   // (B3's cartoon tiles: one painted atlas a zone, a quadrant a tile)
   KIT.lp = LPL && KIT.sec.length === NSEC && KIT.sec.every((v) => v[0].lp);   // (B3's low-poly tiles: vertex colour, flat facets, lit)
-  if (KIT.lp) for (const t of KIT.sec[2]) { const C = t.geo.attributes.color; if (!C || t._lime) continue; t._lime = true;   // (Lead: zone 3's lime was very bright: 15% less saturated)
+  if (KIT.lp && !CANYON) for (const t of KIT.sec[2]) { const C = t.geo.attributes.color; if (!C || t._lime) continue; t._lime = true;   // (Lead: zone 3's lime was very bright: 15% less saturated)
     for (let i = 0; i < C.count; i++) { const r = C.getX(i), g = C.getY(i), b = C.getZ(i); if (!(g > 0.2 && g > r * 1.15 && g > b * 1.6)) continue; const L = 0.2126 * r + 0.7152 * g + 0.0722 * b; C.setXYZ(i, L + (r - L) * 0.85, L + (g - L) * 0.85, L + (b - L) * 0.85); } C.needsUpdate = true; }
   if (KIT.toon) KIT.sec.forEach((v, s) => { const c = atlasMean(v[0].map); KIT.edgeCol[s] = c; KIT.meanCol[s] = c.clone(); });   // (Low: perf.js keeps only the colour pictures)
   // the holds: B3's shapes thinned to ~80 triangles with their chalk (seen from 6 m and more, about 25 pixels wide: the plan gives all the holds 8k)
@@ -609,9 +618,9 @@ function placeGrid(t, row, col, T, uc = null, dFn = null) {
   const V = (i, j) => PG[j * n + i];
   const lv = [1, 2, 4].map((st) => { const I = []; for (let j = 0; j < N1; j += st) for (let i = 0; i < N1; i += st) {
     const bot = st > 1 && j === 0, top = st > 1 && j + st >= N1;
-    if (!bot && !top) { if (KIT.lp) quadFlat(I, V(i, j), V(i + st, j), V(i, j + st), V(i + st, j + st), Cc); else I.push(V(i, j), V(i, j + st), V(i + st, j), V(i + st, j), V(i, j + st), V(i + st, j + st)); continue; }
+    if (!bot && !top) { if (KIT.lp && !CANYON) quadFlat(I, V(i, j), V(i + st, j), V(i, j + st), V(i + st, j + st), Cc); else I.push(V(i, j), V(i, j + st), V(i + st, j), V(i + st, j), V(i, j + st), V(i + st, j + st)); continue; }
     const ring = [[i, j], [i, j + st]]; if (top) for (let k = 1; k < st; k++) ring.push([i + k, j + st]); ring.push([i + st, j + st], [i + st, j]); if (bot) for (let k = st - 1; k > 0; k--) ring.push([i + k, j]);
-    const m = V(i + st / 2, j + st / 2); for (let k = 0; k < ring.length; k++) { const p = ring[k], q = ring[(k + 1) % ring.length]; if (KIT.lp) { const a = V(p[0], p[1]), b = V(q[0], q[1]); I.push(...flatTri(m, a, b, Cc)); } else I.push(m, V(p[0], p[1]), V(q[0], q[1])); } } return I; });
+    const m = V(i + st / 2, j + st / 2); for (let k = 0; k < ring.length; k++) { const p = ring[k], q = ring[(k + 1) % ring.length]; if (KIT.lp && !CANYON) { const a = V(p[0], p[1]), b = V(q[0], q[1]); I.push(...flatTri(m, a, b, Cc)); } else I.push(m, V(p[0], p[1]), V(q[0], q[1])); } } return I; });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(Cc, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); g.setAttribute('uv1', new THREE.BufferAttribute(UV1, 2)); g.setIndex(lv[0]); g.computeVertexNormals(); g.computeBoundingSphere();
   return [g, ...lv.slice(1).map((I) => { const lg = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color', 'uv', 'uv1']) lg.setAttribute(k, g.attributes[k]); lg.setIndex(I); lg.boundingSphere = g.boundingSphere; return lg; })];
 }
@@ -701,8 +710,8 @@ function buildJungleBack(E) {
   g.traverse((o) => { if (!o.isMesh) return; o.castShadow = false; o.userData.noCast = true; const m = o.material, n = m.name; if (LOW && o.name === 'SM_Valley_Plants') { o.visible = false; return; }
     if (n === 'Sky') { o.material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthWrite: false, side: THREE.BackSide }); o.material.side = THREE.DoubleSide; o.renderOrder = -1; o.frustumCulled = false; o.receiveShadow = false; return; }
     if (LPL && m.userData && m.userData.lowpoly && (n === 'Backdrop' || n === 'Water' || n === 'Foam')) { if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.material = lpMat(m); o.receiveShadow = n !== 'Foam'; if (n === 'Water') S.pond = o; return; }
-    if (n === 'BackdropFar') { const k = JB_FOG[o.name] ?? 0.5; let fm = farM.get(k);
-      if (!fm) { fm = LPL ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }) : new THREE.MeshBasicMaterial({ vertexColors: true }); fm.onBeforeCompile = (sh) => { if (LPL) { sh.vertexShader = sh.vertexShader.replace('#include <color_pars_vertex>', THREE.ShaderChunk.color_pars_vertex.replace(/varying vec(3|4) vColor/g, 'flat varying vec$1 vColor')); sh.fragmentShader = sh.fragmentShader.replace('#include <color_pars_fragment>', THREE.ShaderChunk.color_pars_fragment.replace(/varying vec(3|4) vColor/g, 'flat varying vec$1 vColor')); } sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\n  vFogDepth *= ' + k.toFixed(2) + ';\n#endif'); }; fm.customProgramCacheKey = () => 'jbFar' + k + (LPL ? 'L' : ''); farM.set(k, fm); }
+    if (n === 'BackdropFar') { const k = JB_FOG[o.name] ?? 0.5; let fm = farM.get(k); if (CANYON && !o.geometry.attributes.normal) o.geometry.computeVertexNormals();   // (smooth light needs normals: B4's far layers have none (they went black))
+      if (!fm) { fm = LPL ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !CANYON, side: THREE.DoubleSide }) : new THREE.MeshBasicMaterial({ vertexColors: true }); fm.onBeforeCompile = (sh) => { if (LPL && !CANYON) { sh.vertexShader = sh.vertexShader.replace('#include <color_pars_vertex>', THREE.ShaderChunk.color_pars_vertex.replace(/varying vec(3|4) vColor/g, 'flat varying vec$1 vColor')); sh.fragmentShader = sh.fragmentShader.replace('#include <color_pars_fragment>', THREE.ShaderChunk.color_pars_fragment.replace(/varying vec(3|4) vColor/g, 'flat varying vec$1 vColor')); } sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\n  vFogDepth *= ' + k.toFixed(2) + ';\n#endif'); }; fm.customProgramCacheKey = () => 'jbFar' + k + (LPL ? 'L' : '') + (CANYON ? 'C' : ''); farM.set(k, fm); }
       o.material = fm; o.receiveShadow = false; o.frustumCulled = false; return; }
     if (n === 'Foam') { o.material = new THREE.MeshBasicMaterial({ vertexColors: true }); o.receiveShadow = false; return; }
     if (TOON && (n === 'Backdrop' || n === 'Water')) { o.material = S.jbM || (S.jbM = new THREE.MeshBasicMaterial({ vertexColors: true })); o.receiveShadow = false; if (n === 'Water') S.pond = o; return; }
@@ -885,7 +894,7 @@ function climbShadowTick() { const X = S.cShadow; if (!X) return; let n = 0;
 // the climbers take no shadow (their posts would mark them from inside)
 function lpLight(E, list) { E.scene.traverse((o) => { if (o.isMesh) { const c = !!o.userData.lpCast; o.castShadow = c; o.userData.noCast = !c; } });
   for (const C of list) if (C) C.root.traverse((o) => { if (o.isMesh) o.receiveShadow = false; });
-  if (E.sun) { E.sun.castShadow = true; E.sun.shadow.bias = -0.0005; E.sun.shadow.normalBias = 0.04; } }
+  if (E.sun) { E.sun.castShadow = true; E.sun.shadow.bias = -0.0005; E.sun.shadow.normalBias = 0.04; if (CANYON) E.sun.shadow.radius = +(Q.get('srad') ?? 7); } }   // (canyon: soft edges)
 // a soft glow ring (additive): clear in the middle, where the hold sits
 function glowTex() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 26, 64, 64, 64);
   g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.9)'); g.addColorStop(0.68, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
