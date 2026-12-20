@@ -148,8 +148,8 @@ def palette(world, core, ao, up, out, uu, vv, ice=None):
     if world == 1:
         C = mixa(np.broadcast_to(ROCK1, (n, n, 3)), ROCK1 * 0.8, rec + 0.15 * (1 - out))
         mn = waves(W_MOSS, uu, vv)
-        m = sstep(0.22, 0.6, up + 0.25 * mn) * (0.75 + 0.25 * np.tanh(3 * mn))
-        moss = mixa(np.broadcast_to(MOSS_D, (n, n, 3)), MOSS_L, sstep(0.4, 1.1, up))
+        m = sstep(0.12, 0.45, up + 0.35 * mn) * (0.8 + 0.2 * np.tanh(3 * mn))
+        moss = mixa(np.broadcast_to(MOSS_D, (n, n, 3)), MOSS_L, sstep(0.3, 1.0, up))
         return mixa(C, moss, m * 0.95)
     if world == 3:
         C = mixa(np.broadcast_to(ROCK3, (n, n, 3)), ROCK3D, rec + 0.2 * (1 - out))
