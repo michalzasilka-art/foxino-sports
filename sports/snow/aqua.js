@@ -107,7 +107,7 @@ export default {
     S.water = new THREE.Object3D(); S.waterU = { uT: { value: 0 }, uAmp: { value: 0.05 } };   // (no sea under the islands: the river is the map's own water)
     prog(40, 'Hanging the hoops…');
     // ---- the hoops: three over the gap's middle of each question jump, one per lane, in the answer slots' colours (a ring and a see-through disc); shared by the laps
-    const ringG = new THREE.TorusGeometry(HR, 0.26, 8, 24), discG = new THREE.CircleGeometry(HR - 0.12, 24);
+    const ringG = new THREE.TorusGeometry(HR, 0.26, 6, 22), discG = new THREE.CircleGeometry(HR - 0.12, 24);
     S.hoopSets = [0, 1, 2, 3].map((j) => !ASKJ.includes(j) ? null : GX.map((x, k) => { const c = new THREE.Color(S.FA.COLORS[k]), g = new THREE.Group();
       const ring = new THREE.Mesh(ringG, new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, emissive: c, emissiveIntensity: 0.3 })), disc = new THREE.Mesh(discG, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
       g.add(ring, disc); const u = MID[j], p = route(u, -x), a = angleAt(u); g.position.set(p[0], 1.25 + rise(j, u), p[1]); g.rotation.y = Math.PI / 2 - a;
@@ -154,6 +154,7 @@ export default {
       const r = { c, ski, lo, mats, clip: R, podA, vxs: 0, fade: 1, fadeSet: 1, name, g, x0: x, x, s: 0, v: 0, y: 0, vy: 0, air: false, skill: [0.98, 1.0, 0.96][i], wob: hh(i + 3) * 6, slowT: 0, wake: makeWake(THREE, E.scene, 22, 0.6, 3.2, 0.6) };
       if (friend) { r.friend = true; r.tag = document.createElement('div'); r.tag.className = 'jsTag'; r.tag.textContent = name.slice(0, 12); document.body.appendChild(r.tag); }
       return r; });
+    { const sp = (o) => o.traverse((q) => { if (!q.isMesh) return; for (const m of [].concat(q.material)) if (m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true; }); for (const r of S.riders) sp(r.g); if (S.ski) sp(S.ski); }   // (see-through and two-sided, so they can fade: three drew each of them twice, ~14k a frame)
     prog(80, 'Polishing the hoops…');
     // ---- the HUD extras: the turbo meter, rain on the lens
     if (!document.getElementById('jsCss')) { const st = document.createElement('style'); st.id = 'jsCss'; st.textContent = `
@@ -198,7 +199,7 @@ export default {
           o.material = m; } });
       mapM.updateMatrixWorld(true); S.map = mapM;
       // big pieces cut into 32 m tiles (by each triangle's middle), so the camera inside the ring of islands draws only the tiles in front of it
-      const big = []; mapM.traverse((o) => { if (o.isMesh && o.geometry.attributes.position.count > 6000) big.push(o); });
+      const big = []; mapM.traverse((o) => { if (o.isMesh && (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 > 2500) big.push(o); });
       for (const o of big) { const g0 = o.geometry, gi = g0.index ? g0.toNonIndexed() : g0, P = gi.attributes.position, n = P.count / 3, cells = new Map(), T = 32, m = o.matrixWorld, v = new THREE.Vector3();
         for (let t = 0; t < n; t++) { let cx = 0, cz = 0; for (let j = 0; j < 3; j++) { v.fromBufferAttribute(P, t * 3 + j).applyMatrix4(m); cx += v.x; cz += v.z; } const key = Math.floor(cx / 3 / T) + ',' + Math.floor(cz / 3 / T); let c = cells.get(key); if (!c) cells.set(key, (c = [])); c.push(t); }
         if (cells.size < 2) continue; const par = o.parent;
@@ -532,7 +533,7 @@ export default {
       P.frame(r.s, fr); const wx = fr.x + fr.rx * r.x, wz = fr.z + fr.rz * r.x, ur = uOf(r.s), Jr = jumpAt(ur), air = race && Jr >= 0 && ur >= LIFT(Jr), y = hLine(ur), pitch = Jr >= 0 ? -Math.atan((hLine(ur + 0.6) - hLine(ur - 0.6)) / 1.2) * (air ? 0.85 : 1) : 0;
       if (air && !r.air) r.vy = GRAV * (SPAN(Jr) / Math.max(8, r.v || V_CRUISE)) / 1.7;   // (their clips' air time, from the flight)
       r.air = air; r.y = y;
-      r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.g.visible = dc > 5.5 && !S.pod; const lth = S.mp ? (!r.friend && innerWidth > innerHeight ? 10 : 18) : 24, lod = dc > lth + (r.lo.visible ? -1.5 : 1.5);   /* (BUG 226: 3 m between going light and going full again: no one-frame flips) */   /* (BUG 224: a party in landscape sees more riders at once: the computer riders go light from 10 m) */   /* (a party game: the friend is a full Foxino, so the others go light sooner) */ if (r.lo.visible !== lod) { r.lo.visible = lod; r.ski.visible = !lod; }   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
+      r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.g.visible = dc > 5.5 && !S.pod; { const cs = dc < 24; if (r.cs !== cs) { r.cs = cs; r.g.traverse((o) => { if (!o.isMesh) return; if (o.userData.cast0 == null) o.userData.cast0 = o.castShadow; o.castShadow = cs && o.userData.cast0; }); } }   /* (a shadow only near the camera: the shadow pass drew every rival again) */ const lth = (S.mp ? (!r.friend && innerWidth > innerHeight ? 10 : 18) : 24) * (QL.level === 'low' && !r.friend ? 0.6 : 1), lod = dc > lth + (r.lo.visible ? -1.5 : 1.5);   /* (BUG 226: 3 m between going light and going full again: no one-frame flips) */   /* (BUG 224: a party in landscape sees more riders at once: the computer riders go light from 10 m) */   /* (a party game: the friend is a full Foxino, so the others go light sooner) */ if (r.lo.visible !== lod) { r.lo.visible = lod; r.ski.visible = !lod; }   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
       if (F) { const k = 1 - Math.exp(-15 * rdt); for (const [a, b] of [['tx', F.tx || 0], ['ty', F.ty || 0]]) { const c = r[a] || 0; r[a] = Math.abs(b - c) > 3 ? b : c + (b - c) * k; } if (r.air && !r.clip) { tx = r.tx; ty = r.ty; } }   /* (their tricks, only while it is in the air here; with clips the trick clip spins them) */
       r.g.rotation.set((r.air ? -0.1 : pitch) + tx, fr.yaw + ty, Math.sin(t * 1.3 + r.wob) * (r.clip ? 0.05 : 0.12));
       if (r.clip && r.g.visible && !lod) this.rivalClips(E, r, F, rdt, race); else if (r.clip) { r.wasAir = r.air; r.cn = F ? F.n || 0 : 0; }
@@ -555,11 +556,12 @@ export default {
   },
   cull(E) {
     const t = S.waterU.uT.value, fx = S.hoopFx, a = fx ? E.T - fx.t : 9;
-    if (S.arch) S.arch.visible = !!S.pod || E.camera.position.distanceTo(S.arch.position) < 150 * QL.dist;   // (the arch: only near, ~6k)
-    for (const [j, set] of (S.hoopSets || []).entries()) if (set) for (const h of set) { h.userData.ring.rotation.z = Math.sin(t * 1.3 + j * 2 + h.userData.k) * 0.06;
+    if (S.arch) S.arch.visible = !!S.pod || E.camera.position.distanceTo(S.arch.position) < 80;   // (the arch: only near, ~6k)
+    const nG = S.gates.find((g) => !g.done), pG = S.gates.filter((g) => g.done).pop(), showSet = (set) => (nG && nG.set === set) || (pG && pG.set === set && S.s - pG.s < 30) || S.phase === 'menu' || S.phase === 'start';   // (only the next question's hoops, and the last ones while he is still under them)
+    for (const [j, set] of (S.hoopSets || []).entries()) if (set) { const on = showSet(set); for (const h of set) h.visible = on; if (on) for (const h of set) { h.userData.ring.rotation.z = Math.sin(t * 1.3 + j * 2 + h.userData.k) * 0.06;
       const dc = E.camera.position.distanceTo(h.position), op = Math.max(0.12, Math.min(1, (dc - 2.5) / 5)); h.userData.ring.material.opacity = op; h.userData.ring.material.transparent = op < 1; h.children[1].visible = op > 0.6;   // (fading as the camera goes through)
       const on = fx && fx.set === set && h.userData.k === fx.k && a < 1.2, m = h.userData.ring.material; m.emissiveIntensity = on ? 1.2 * (1 - a / 1.2) + 0.3 : 0.3; h.scale.setScalar(on ? 1 + 0.18 * Math.sin(Math.min(1, a / 0.3) * Math.PI) : 1);
-      if (on && !h.userData.flash) { h.userData.flash = true; m.emissive.setHex(fx.ok ? 0x3cff6a : 0xff4a3a); } else if (!on && h.userData.flash) { h.userData.flash = false; m.emissive.copy(m.color); } }
+      if (on && !h.userData.flash) { h.userData.flash = true; m.emissive.setHex(fx.ok ? 0x3cff6a : 0xff4a3a); } else if (!on && h.userData.flash) { h.userData.flash = false; m.emissive.copy(m.color); } } }
   },
   camera(E, rdt) {
     const { THREE } = E, P = S.path, portrait = innerHeight > innerWidth, p = S.ski.position;
