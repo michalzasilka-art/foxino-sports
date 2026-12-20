@@ -37,7 +37,11 @@ let THREE = null;
 //  questions": B2B: NQ questions (&nq=10..15, 12 by default) one after another, the next up the moment the last one is done, its holds QD rows above; the wall
 //  only as long as they need (12: 64.8 m). &b2b=0 (or the older looks): the v175 climb, 20 questions on 108 m)
 const B2B = !/[?&](b2b=0|toon=[01]|look=v174|sp=1)(&|$)/.test(location.search), NQ = B2B ? Math.max(10, Math.min(15, Math.round(+(Q.get('nq') ?? 12)) || 12)) : 20, Q0 = 16, QD = 14, QTAIL = 10;
-const ROW = 0.36, FR = 3, SEC_R = B2B ? 2 * Math.round((Q0 + QD * (NQ - 1) + 2 + QTAIL) / 10) : 60, NSEC = 5, TOPR = SEC_R * NSEC, TOP = TOPR * ROW;   // (v175: 108 m of wall)
+// (v178, Michal: "make the sections more different": FOUR WORLDS, 48 rows (17.3 m) each, a ledge between them on a tile seam: NATURE HILL (light grey rock, lots
+//  of green), DESERT CANYON (the v176 peach), SNOWY PEAKS (dark grey, snow on every top), ICE WALL (ice tools, no holds). One rock colour, light, fog and sky a
+//  world. &worlds=0: the v177 climb)
+const WORLDS = B2B && Q.get('worlds') !== '0' && Q.get('mono') !== '0';
+const ROW = 0.36, FR = 3, SEC_R = WORLDS ? 48 : B2B ? 2 * Math.round((Q0 + QD * (NQ - 1) + 2 + QTAIL) / 10) : 60, NSEC = WORLDS ? 4 : 5, TOPR = SEC_R * NSEC, TOP = TOPR * ROW;   // (v175: 108 m of wall)
 // (v175, Michal: "make the piles further away" = the holds spaced apart: SP = 2: a hand hold every 2nd row in a lane (0.72 m, the sides taking turns,
 //  so a reaching hand goes 1.44 m), the feet on the bare rock between, every move two rows (a reach with a little hop), the same metres a second.
 //  &sp=1 (or the older looks) is the 0.36 m ladder)
@@ -52,6 +56,8 @@ const SECS = [
   { name: 'ROSE OVERHANG', ang: 95, wind: 0.4, c0: 0x87857a, c1: 0x4f7d3c, mood: 'jcanopy' },
   { name: 'SUNNY TOP', ang: 80, wind: 0.55, c0: 0x9a9580, c1: 0x7fa64a, mood: 'jsunny' },
 ];
+if (WORLDS) SECS.splice(0, 5, { name: 'NATURE HILL', ang: 78, wind: 0.05, c0: 0x8f8a78, c1: 0x5f8a3e, mood: 'w1', fog: 1.25 }, { name: 'DESERT CANYON', ang: 85, wind: 0.15, c0: 0x9a978c, c1: 0x6a8f45, mood: 'w2', fog: 1 },
+  { name: 'SNOWY PEAKS', ang: 90, wind: 0.35, c0: 0x87857a, c1: 0x4f7d3c, mood: 'w3', fog: 0.72 }, { name: 'ICE WALL', ang: 88, wind: 0.45, c0: 0x9a9580, c1: 0x7fa64a, mood: 'w4', fog: 0.85 });
 const GUSTS = [[], [1], [0, 2], [0, 1, 2], [0, 1, 2]];   // (per section: after which question a gust comes)
 const RIVALS = [{ file: 'rob-ride', name: 'Rob', lane: 1, rate: 2.3, bias: 0 }, { file: 'bear-ride', name: 'Bruno', lane: 2, rate: 2.15, bias: -5 }, { file: 'hare-ride', name: 'Holly', lane: 3, rate: 2.45, bias: 5 }];   // (rows a second; bias: where each likes to be against Foxino)
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), sstep = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -61,7 +67,8 @@ const vn2 = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - x
 // (B2B: the stops spread evenly from row Q0 to QTAIL rows under the top, on even rows, none 6 rows under a ledge to 4 over it (his hands would be on the ledge, or
 //  the answer holds in it); a stop moved off a ledge pulls its neighbours along: 12-16 rows apart, ~7 s at his own pace)
 const stopBad = (s) => { for (let k = 1; k < NSEC; k++) { const L = k * SEC_R; if (s > L - 6 && s < L + 4) return L; } return 0; };
-const STOPS = B2B ? (() => { const last = TOPR - QTAIL - 2, D = (last - Q0) / (NQ - 1), out = [], bad = stopBad;
+const STOPS = WORLDS ? (() => { const out = []; for (let w = 0; w < NSEC; w++) { const n = Math.floor((w + 1) * NQ / NSEC) - Math.floor(w * NQ / NSEC), a = n > 3 ? 8 : 12, b = n > 3 ? 38 : 36;
+    for (let j = 0; j < n; j++) out.push(w * SEC_R + 2 * Math.round((n > 1 ? a + j * (b - a) / (n - 1) : 24) / 2)); } return out; })() : B2B ? (() => { const last = TOPR - QTAIL - 2, D = (last - Q0) / (NQ - 1), out = [], bad = stopBad;
   for (let i = 0; i < NQ; i++) { let s = 2 * Math.round((Q0 + i * D) / 2); const L = bad(s); if (L) s = s - (L - 6) < L + 4 - s ? L - 6 : L + 4; out.push(s); }
   for (let it = 0; it < 30; it++) for (let i = 1; i < NQ - 1; i++) { const m = 2 * Math.round((out[i - 1] + out[i + 1]) / 4); if (!bad(m)) out[i] = m; } return out; })() : null;
 const stopRow = (i) => (B2B ? STOPS[Math.min(i, NQ - 1)] : Math.floor(i / 4) * SEC_R + QOFF[i % 4]);
@@ -81,7 +88,7 @@ const secOf = (r) => cl(Math.floor(r / SEC_R), 0, NSEC - 1);
 // ---------- the wall's profile: the five angles, blended over ±2 m, integrated along the wall (h = metres along it) ----------
 const H0 = -6, DH = 0.1, PN = Math.ceil((TOP + 16 - H0) / DH) + 1, PY = new Float32Array(PN), PZ = new Float32Array(PN), PA = new Float32Array(PN);
 function angAt(h) {
-  if (h > TOP) return lerp(SECS[4].ang, 6, sstep(TOP, TOP + 1.6, h));   // (the summit: the wall lies down into a little plateau)
+  if (h > TOP) return lerp(SECS[NSEC - 1].ang, 6, sstep(TOP, TOP + 1.6, h));   // (the summit: the wall lies down into a little plateau)
   let a = SECS[0].ang; for (let k = 1; k < NSEC; k++) a = lerp(a, SECS[k].ang, sstep(k * SEC_R * ROW - 2, k * SEC_R * ROW + 2, h)); return a;
 }
 // a ledge between two sections is a step in the wall: over 0.2 m of h the wall goes 0.6 m back (a flat top to stand on); h stays the parameter
@@ -224,12 +231,26 @@ const WDS = +(Q.get('wds') ?? 0.5), WDL = +(Q.get('wdl') ?? 2.0);   // (measured
 //  painted strata, baked AO and zone tints are dropped. mode 'all': the wall tiles (every vertex); 'hue': a kit material holding rock and plants (a
 //  reddish vertex colour is rock, an olive one stays); 'far': B4's unlit far layers (their baked sun and haze kept: the rock's hue, at their brightness))
 const MONO = CANYON && Q.get('mono') !== '0', ROCKH = +(Q.get('rock') ?? 0xf7dcc0);   // (tuned from #f2c194: lit faces near cream, shade soft terracotta)
-function monoVC(m, mode) { if (!MONO) return mode === 'far' ? m : sandVC(m); const c = new THREE.Color(ROCKH), R = `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`, ob = m.onBeforeCompile;
-  m.onBeforeCompile = (sh, r) => { if (ob) ob.call(m, sh, r); sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
+const WROCK = [+(Q.get('rock1') ?? 0xc3c7c4), ROCKH, +(Q.get('rock3') ?? 0x8d929b), +(Q.get('rock4') ?? 0xd8ecfb)], WU = { uWR: { value: null }, uWY: { value: null } };   // (made in load(), when THREE is here)
+function initWorlds() { WU.uWR.value = WROCK.map((h) => new THREE.Color(h)); WU.uWY.value = new THREE.Vector3(...[1, 2, 3].map((k) => (k < NSEC ? prof(k * SEC_R * ROW, {}).y : 1e4))); }
+const WGLSL = `uniform vec3 uWR[4]; uniform vec3 uWY;
+vec3 wRock(vec3 wp, vec3 wn, out float snow) { float b1 = smoothstep(uWY.x - 1.2, uWY.x + 0.1, wp.y), b2 = smoothstep(uWY.y - 1.2, uWY.y + 0.1, wp.y), b3 = smoothstep(uWY.z - 1.2, uWY.z + 0.1, wp.y);
+  vec3 R = mix(mix(mix(uWR[0], uWR[1], b1), uWR[2], b2), uWR[3], b3); float up = smoothstep(0.5, 0.78, wn.y);
+  R = mix(R, vec3(0.36, 0.6, 0.26), smoothstep(0.62, 0.86, wn.y) * 0.75 * (1.0 - b1));   // (the nature hill's tops: a moss green)
+  snow = up * b2 * (1.0 - b3); return mix(R, vec3(0.97, 0.98, 1.0), snow); }   // (the snowy world: white on every top)
+`;
+function monoVC(m, mode) { if (!MONO) return mode === 'far' ? m : sandVC(m); const c = new THREE.Color(ROCKH), W = WORLDS && mode !== 'far', R = W ? 'wRock(wpW, wnW, snowW)' : `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`, ob = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => { if (ob) ob.call(m, sh, r); if (W) { Object.assign(sh.uniforms, WU); sh.vertexShader = sh.vertexShader.replace('void main() {', WGLSL + 'void main() {'); }
+    sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
+  ${W ? `vec4 wp4W = vec4(position, 1.0);
+  #ifdef USE_INSTANCING
+  wp4W = instanceMatrix * wp4W;
+  #endif
+  vec3 wpW = (modelMatrix * wp4W).xyz, wnW = normalize(mat3(modelMatrix) * normal); float snowW = 0.0;` : ''}
   #ifdef USE_COLOR
   { vec3 c0 = vColor.rgb, R = ${R}; float k = ${mode === 'all' ? '1.0' : 'smoothstep(1.1, 1.5, c0.r / max(c0.g, 0.001))'};
     ${mode === 'far' ? 'R *= dot(c0, vec3(0.2126, 0.7152, 0.0722)) / dot(R, vec3(0.2126, 0.7152, 0.0722));' : ''} vColor.rgb = mix(c0, R, k); }
-  #endif`); }; const ok = m.customProgramCacheKey; m.customProgramCacheKey = () => (ok ? ok.call(m) : '') + 'mono' + mode + ROCKH; m.needsUpdate = true; return m; }
+  #endif`); }; const ok = m.customProgramCacheKey; m.customProgramCacheKey = () => (ok ? ok.call(m) : '') + 'mono' + mode + ROCKH + (WORLDS ? 'W' : ''); m.needsUpdate = true; return m; }
 function sandVC(m) { if (!CANYON || (WDS === 0 && WDL === 1)) return m; m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
   #ifdef USE_COLOR
     vColor.rgb = mix(vColor.rgb, vec3(dot(vColor.rgb, vec3(0.2126, 0.7152, 0.0722))), ${WDS.toFixed(3)}) * ${WDL.toFixed(3)};
@@ -248,6 +269,11 @@ if (LPL) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.a
 if (CANYON) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.assign(MOODS[n], { top: 0x76aee6, hor: 0xf6cfa8, ridge: [0xf0c3a2, 0xdcae9e, 0xc39daa], sun: +(Q.get('sunc') ?? (MONO ? 0xfff0dc : 0xffe4c4)), sunI: +(Q.get('sun') ?? (MONO ? 7 : 5.4)),   /* (v175 colour pass: a near-neutral warm sun; the rock carries the warmth) */
   sunEl: +(Q.get('sel') ?? 0.62) /* (v175 calm walls: the strata lips are horizontal: a higher sun lights their tops and shades under them; lower read flatter) */, sunAz: +(Q.get('saz') ?? -1.3), sunK: 0.8, hemiSky: +(Q.get('hs') ?? (MONO ? 0xc4d4ee : 0x9cc0f0)), hemiGround: +(Q.get('hg') ?? (MONO ? 0xffcaa4 : 0xc79a7a)), hemi: +(Q.get('hemi') ?? (MONO ? 2.3 : 0.6)) /* (less blue fill: the lips' shade keeps its contrast) */, rim: 0xffd2a4, rimI: 0.25,
   exposure: +(Q.get('exp') ?? (MONO ? 1.1 : 1.0)) /* (v176 one light rock: a stronger, more neutral sun and a warm bright ground fill: no dark ledge undersides) */, fogK: +(Q.get('fogk') ?? 1.5), grade: { sat: +(Q.get('gsat') ?? 1.02), warm: +(Q.get('gwarm') ?? 0), gold: 0, vig: 0.12, con: +(Q.get('gcon') ?? 0.06), blur: 0, glow: 0 } });
+if (WORLDS) { const D = MOODS.jungle, W = (o) => Object.assign({}, D, { grade: Object.assign({}, D.grade, o.grade || {}) }, o, { grade: Object.assign({}, D.grade, o.grade || {}) });
+  MOODS.w2 = W({});
+  MOODS.w1 = W({ top: 0x5aa8ee, hor: 0xd8eef0, ridge: [0xb6d6bf, 0x8fbf9c, 0x6fa67e], sun: 0xfff4e2, sunI: 5.6, hemiSky: 0xcfe6ff, hemiGround: 0xbcd8a0, hemi: 2.2, rim: 0xfff2d8, exposure: 1.05, grade: { sat: 1.08 } });
+  MOODS.w3 = W({ top: 0x6d8ec2, hor: 0xd6dee9, ridge: [0xe6ecf4, 0xbcc8da, 0x93a1ba], sun: 0xe6eeff, sunI: 5.2, sunEl: 0.5, hemiSky: 0xc8d4ea, hemiGround: 0xaab2c2, hemi: 2.1, rim: 0xdfe8ff, exposure: 1.04, grade: { sat: 0.96, warm: -0.05 } });
+  MOODS.w4 = W({ top: 0x4a98e6, hor: 0xdcedf8, ridge: [0xf0f7fc, 0xcbe2f4, 0xa6cbea], sun: 0xf4f9ff, sunI: 6, hemiSky: 0xd8ecff, hemiGround: 0xa6c8e0, hemi: 2.3, rim: 0xe8f4ff, exposure: 1.05, grade: { sat: 1.02, warm: -0.04 } }); }
 // the answer words: printed on the pills (toon1): big, bold, dark navy, as wide as the pill's plate allows (C1's chips, restyled here, not in fastask.js)
 const WFONT = "'Nunito', 'Arial Rounded MT Bold', 'Arial Black', system-ui, sans-serif";
 const WCSS = `body.clToon .faW span { background: none !important; border: 0 !important; box-shadow: none !important; padding: .22em .18em !important; color: #14245c !important; font-family: ${WFONT} !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: 0 !important; text-shadow: none !important; -webkit-text-stroke: .2em #fff !important; paint-order: stroke fill !important; }
@@ -376,9 +402,10 @@ function prewarm(E) { const R = E.renderer, hid = []; E.scene.traverse((o) => { 
 const fmtClimb = (s0) => { const s = Math.round(s0 * 10) / 10, m = Math.floor(s / 60), r = s - m * 60; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : `${r.toFixed(1)} s`; };
 async function loadKit() {
   const P = (f) => loadGLB(`models/climb/${f}.glb?v=${KV}`), P2 = (f) => P(`climb2-${f}`).catch(() => P(`climb-${f}`));   // (the jungle kit as each piece lands)
+  const itP = WORLDS ? P('climb2-icetool').catch(() => null) : Promise.resolve(null);   // (v178: B1's ice tool, one in each hand in the ice world)
   const qsP = Q.get('qbar') === '1' ? Promise.resolve(null) : Promise.all([P('climb2-qslab'), P('climb2-qslab-s')]).catch(() => null);   // (v176: B1's question slabs, big and small)
   const simp = import('/adventures/lib/meshopt_simplifier.module.js').then(async (m) => { await m.MeshoptSimplifier.ready; return m.MeshoptSimplifier; }).catch(() => null);
-  const [hs, ld, pr, sm, bd, pl, bi, SIMP, ...ws] = await Promise.all([P2('holds'), P2('ledge'), P('climb-props').catch(() => null), P2('summit').catch(() => null), P('climb2-backdrop').catch(() => null), P('climb2-plants').catch(() => null), P('climb-birds').catch(() => null), simp, ...[1, 2, 3, 4, 5].map((k) => Q.get('wdir') ? P(`${Q.get('wdir').replace(/[^\w/]/g, '')}climb2-wall-s${k}`) : P2(`wall-s${k}`))]);
+  const [hs, ld, pr, sm, bd, pl, bi, SIMP, ...ws] = await Promise.all([P2('holds'), P2('ledge'), P('climb-props').catch(() => null), P2('summit').catch(() => null), P('climb2-backdrop').catch(() => null), P('climb2-plants').catch(() => null), P('climb-birds').catch(() => null), simp, ...[1, 2, 3, 4, 5].slice(0, NSEC).map((k) => Q.get('wdir') ? P(`${Q.get('wdir').replace(/[^\w/]/g, '')}climb2-wall-s${k}`) : P2(`wall-s${k}`))]);
   ws.forEach((g, s) => { const vars = [];
     for (const v of 'ABCD') { const m = g.scene.getObjectByName(`SM_ClimbWall_S${s + 1}_${v}`), sh = g.scene.getObjectByName(`SM_ClimbWall_S${s + 1}_${v}_Ice`); if (!m || !m.isMesh) continue;
       const t = tileGrid(m); t.shell = sh && sh.isMesh ? tileGrid(sh) : null; if (t.ok && (!t.shell || t.shell.ok)) vars.push(t); }
@@ -397,6 +424,7 @@ async function loadKit() {
   if (KIT.toon) KIT.sec.forEach((v, s) => { const c = atlasMean(v[0].map); KIT.edgeCol[s] = c; KIT.meanCol[s] = c.clone(); });   // (Low: perf.js keeps only the colour pictures)
   // the holds: B3's shapes thinned to ~80 triangles with their chalk (seen from 6 m and more, about 25 pixels wide: the plan gives all the holds 8k)
   // (B1's jungle holds: white glossy pads in fat blue rims, six shapes ~210 triangles, the big answer jug and its seven break pieces, each where it sits in the jug)
+  { const it = await itP; KIT.icetool = it ? it.scene : null; }
   KIT.qsl = ((await qsP) || []).map((g) => { const m = g.scene.getObjectByName('SM_QSlab'), t = g.scene.getObjectByName('Text_QSlab'); if (!m || !m.isMesh || !t) return null; m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox;
     return { geo: m.geometry, fw: +t.userData.face_w || 2.3, fh: +t.userData.face_h || 0.64, fz: t.position.z, w: b.max.x - b.min.x, h: b.max.y - b.min.y }; }).filter(Boolean);
   const an = hs.scene.getObjectByName('SM_Hold_Answer'), j2 = !!an; { const hj = hs.scene.getObjectByName('SM_Hold_Jug'); KIT.holdLP = !!(hj && isLP(hj.material)); }
@@ -413,6 +441,19 @@ async function loadKit() {
   if (sm && sm.scene.getObjectByName('SM_Climb2_Summit')) KIT.summit2 = sm.scene;
   else if (sm) KIT.summit = { flag: sm.scene.getObjectByName('SM_Summit_Flag'), ridge: sm.scene.getObjectByName('SM_Summit_Ridge'), cairn: sm.scene.getObjectByName('SM_Summit_Cairn'), clips: sm.animations || [] };
 }
+// (v178: the ice tools: B1's tool (grip at its origin, shaft +Y, pick +Z) in a holder the old axe code knows (shaft +X, pick -Z), on each hand bone: the shaft
+//  along the knuckle line (the head over the index finger), the pick the way the fingers point, the grip a little into the palm. The grip in the climber's colour)
+const TOOL_COL = [0xff8a1f, 0x3a8dff, 0xf2b705, 0xff5fa8], TOOL_S = +(Q.get('its') ?? 1);
+function giveTools(C, sc, lane) { if (!KIT.icetool || C.axeL) return; const fb = (n) => { let b = null; sc.traverse((o) => { if (!b && o.isBone && o.name.replace(/^mixamorig:?/, '') === n) b = o; }); return b; }, w = (b) => b.getWorldPosition(new THREE.Vector3());
+  const R = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1)), tq = new THREE.Quaternion().setFromRotationMatrix(R);
+  for (const [side, S0] of [['L', 'Left'], ['R', 'Right']]) { const H = C.B['hand' + side], M = C.B['mid' + side], I = fb(S0 + 'HandIndex1'), P = fb(S0 + 'HandPinky1'), T = fb(S0 + 'HandThumb1'); if (!H || !M || !I || !P) continue;
+    const h = w(H), d = w(M).sub(h), f = d.clone().normalize(), k = w(I).sub(w(P)); k.addScaledVector(f, -k.dot(f)).normalize(); let n = new THREE.Vector3().crossVectors(f, k);
+    if (T) { const t = w(T).sub(h); t.addScaledVector(f, -t.dot(f)).addScaledVector(k, -t.dot(k)); if (t.dot(n) < 0) n.negate(); }
+    const g = h.clone().addScaledVector(f, d.length() * 0.75).addScaledVector(n, d.length() * 0.35), Y = new THREE.Vector3().crossVectors(f.clone().negate(), k);   // (holder: X = k (shaft), Z = -f (so -Z, its pick, = f))
+    const Wm = new THREE.Matrix4().makeBasis(k, new THREE.Vector3().crossVectors(new THREE.Vector3().copy(f).negate(), k).normalize(), f.clone().negate()).setPosition(g); void Y;
+    const G = new THREE.Group(); G.name = 'IceAxe_' + side; H.add(G); new THREE.Matrix4().copy(H.matrixWorld).invert().multiply(Wm).decompose(G.position, G.quaternion, G.scale); G.scale.multiplyScalar(TOOL_S);
+    const tool = KIT.icetool.clone(true); tool.quaternion.copy(tq); tool.traverse((o) => { if (!o.isMesh) return; o.material = lpMat(o.material).clone(); if (o.material.userData.tint || /Grip$/.test(o.name)) o.material.color.setHex(TOOL_COL[lane % 4]); o.castShadow = false; o.userData.noCast = true; o.frustumCulled = false; });
+    G.add(tool); G.visible = false; C.gear.push(G); C['axe' + side] = G; } }
 let NH = 3; const HW = [0.3, 0.38, 0.65, 0.8, 0.86, 1];   // (B1's six: mostly round jugs and slopers as in Michal's ref1, fewer long edges and bars)
 const HT = (lane, r, side) => { const x = hh(r * 2.31 + side * 0.77 + lane * 4.1); if (NH !== 6) return Math.floor(x * (NH - 0.001)); let i = 0; while (x > HW[i]) i++; return i; };   // (which hold shape: 0 jug, 1 edge, 2 sloper, 3 pinch, 4 bar, 5 crimp)
 function cloneSkinned(src) {
@@ -438,6 +479,7 @@ async function makeClimber(E, file, lane, name, cast = true) {
     armLen: len(B.armL, B.foreL) + len(B.foreL, B.handL), legLen: len(B.legL, B.kneeL) + len(B.kneeL, B.footL), footLen: len(B.footL, B.toeL),
     hr: FR, st: 'stand', p: 0, dur: 0, queue: 0, restT: 0, from: null, to: null, bodyH: 0, wait: 0, slowT: 0, fin: false, finT: 0, ai: null, grabbed: false,
     tgt: [0, 1, 2, 3].map(() => ({ p: new THREE.Vector3(), w: 1 })) };
+  giveTools(C, sc, lane);
   // B3's 20 clips (when the file has them): they move the body, head, shoulders and fingers; the IK then puts the hands and feet on the holds
   // (v176: the hang and the feet from his own body: the hips hang arm×0.85 + the torso under the wrists, the ankles leg×0.78 under the hips (Rob's short legs, Bruno's long arms))
   { const sh = wpos(B.armL).add(wpos(B.armR)).multiplyScalar(0.5), hp = wpos(B.legL).add(wpos(B.legR)).multiplyScalar(0.5), tor = sh.y - hp.y;
@@ -583,6 +625,7 @@ function stance(C, hr) { const T = C.tgt; wristOn(C, hr, 1, T[0].p); wristOn(C, 
 const _st = [0, 1, 2, 3].map(() => null), _dst = [0, 1, 2, 3].map(() => null); const FLY = [0, 0, 0, 0], FK = [-1, -1, -1, -1], FA = [0, 1, 2, 3].map(() => null), FB = [0, 1, 2, 3].map(() => null); let PL = null, HD = null, TD = null, FL = null, AX = null, AXI = null;
 function limbArc(out, a, b, k, lift) { out.copy(a).lerp(b, k); prof(out.y, _pf); const s = Math.sin(Math.PI * k) * lift; out.y += _pf.ny * s; out.z += _pf.nz * s; return out; }
 function poseClimber(E, C, dt) {
+  { const g = WORLDS && !!C.axeL && S.phase === 'climb' && C.hr >= 3 * SEC_R && C.hr < TOPR; if (g !== C.gearOn) { C.gearOn = g; for (const o of C.gear) o.visible = g; } }   // (v178: the ice tools out from the ice world's ledge)
   const T = C.tgt, R = C.root;
   if (!_st[0]) { for (let i = 0; i < 4; i++) { _st[i] = new THREE.Vector3(); _dst[i] = new THREE.Vector3(); } PL = [0, 1, 2, 3].map(() => new THREE.Vector3()); HD = new THREE.Vector3(); TD = new THREE.Vector3(); FL = new THREE.Vector3(); AX = new THREE.Vector3(); AXI = new THREE.Vector3(); }
   let standK = 0, bodyRow, hang = 0; FLY.fill(0); FK.fill(-1); if (!FA[0]) for (let i = 0; i < 4; i++) { FA[i] = new THREE.Vector3(); FB[i] = new THREE.Vector3(); }   // (FLY: how far each hand/foot is into its swing to the next hold, 0 on a hold)   // (standK: 1 = standing upright on the ground, a ledge or the summit)
@@ -937,7 +980,7 @@ function buildCards(E) {
     const o = new THREE.Mesh(p.geo, m); o.renderOrder = 50; o.frustumCulled = false; o.userData.sx = sx; o.userData.noCast = true; cam.add(o); S.cards.push(o); }
 }
 function cardTick(E) { if (!S.cards) return; const cam = E.camera, d = 0.5, hy = Math.tan(cam.fov * Math.PI / 360) * d, hx = hy * cam.aspect, k = Math.min(hx, hy) * (cam.aspect < 1 ? 0.62 : 0.32), G = S.gust && S.gust.ph === 'blow' ? 1 : 0;
-  const on = S.phase === 'climb' || S.phase === 'ready'; for (const o of S.cards) { o.visible = on; if (!on) continue; const sx = o.userData.sx, w = Math.sin(E.T * 1.3 + sx) * 0.05 + G * 0.12 * Math.sin(E.T * 9 + sx);
+  const on = (S.phase === 'climb' || S.phase === 'ready') && !(WORLDS && (S.secShown ?? 0) >= 2); for (const o of S.cards) { o.visible = on; if (!on) continue; const sx = o.userData.sx, w = Math.sin(E.T * 1.3 + sx) * 0.05 + G * 0.12 * Math.sin(E.T * 9 + sx);
     o.position.set(-sx * (hx + k * 0.12), -hy - k * 0.1, -d); o.scale.set(sx * k, k, k); o.rotation.set(0, 0, sx * (w - 0.02)); } }
 function buildPlants(E) {
   const sc = KIT.plants.scene, P = {}, mats = {}; sc.updateMatrixWorld(true);
@@ -950,26 +993,27 @@ function buildPlants(E) {
   // routes sit in each gap then), never across a ledge; the gaps between the routes and the wall beyond the outer routes; the foot of the wall)
   const busy = (r) => { for (let i = 0; i < NQ; i++) { const s = stopRow(i); if (r >= s - 1 && r <= s + 10) return true;   /* (v176: and the question slab over the answer row) */ } return false; };
   const clear = (h0, h1) => { for (let r = Math.floor(h0 / ROW); r <= Math.ceil(h1 / ROW); r++) if (busy(r) || isLedge(r)) return false; return true; };
-  const want = [], add = (n, u, h, s = 1, flip = false, rz = 0) => { if (P[n]) want.push({ n, u, h, s, flip, rz }); };
+  const want = [], add = (n, u, h, s = 1, flip = false, rz = 0) => { if (!P[n]) return; if (WORLDS) { const w = secOf(Math.round(h / ROW)); if (w === 3 || (w === 2 && !/Moss|Fern|Roots/.test(n))) return; } want.push({ n, u, h, s, flip, rz }); };   // (v178 worlds: the snowy world keeps only moss and ferns, the ice none)
   // (BUG 229: a landscape screen sees a wider strip of wall: about a fifth fewer plants (two-player landscape High stays under 90k))
   const lo = (LOW ? 0.36 : isLand() ? 0.78 : 1) * (CANYON ? +(Q.get('pdens') ?? 0.34) : 1), R = (i) =>   /* (v175 canyon: sparse life, a third of the jungle's) */ hh(i * 12.9898 + 0.31), pick = (x, L) => { let a = 0; for (const [n, w] of L) { a += w; if (x < a) return n; } return L[L.length - 1][0]; };
+  const WPD = (Q.get('wpd') || '1,0.34,0.18,0').split(',').map(Number), lo0 = LOW ? 0.36 : isLand() ? 0.78 : 1, loH = (h) => (WORLDS ? lo0 * WPD[secOf(Math.round(h / ROW))] : lo);   // (v178: lots of green on the nature hill)
   let i = 0;
   // (1) the gaps: moss cushions and flowers on the bulges, small ferns and bromeliads, vines hanging in the clear rows
   const GAP = [['Moss_1', 0.2], ['Moss_2', 0.14], ['FlowerOrange_1', 0.1], ['FlowerBlue_1', 0.08], ['Fern_3', 0.14], ['Fern_1', 0.08], ['Bromeliad_1', 0.08], ['Vine_1', 0.1], ['Vine_2', 0.08]];
-  for (const gu of [-3.6, -1.8, 0, 1.8, 3.6]) for (let r = 1; r < TOPR - 2; r += 1.35) { i++; if (R(i) > 0.72 * lo) continue;
+  for (const gu of [-3.6, -1.8, 0, 1.8, 3.6]) for (let r = 1; r < TOPR - 2; r += 1.35) { i++; if (R(i) > 0.72 * loH(r * ROW)) continue;
     const u = gu + (R(i + 0.5) - 0.5) * 0.3, h = r * ROW + R(i + 0.7) * ROW, n = pick(R(i + 0.9), GAP), vine = /Vine/.test(n), len = vine ? (n === 'Vine_1' ? 1 : 2) : 0.5;
     if (!clear(h - len, h + 0.3)) continue;
     const k = /Moss/.test(n) ? 0.85 + 0.3 * R(i + 1.1) : /Flower/.test(n) ? 0.55 + 0.15 * R(i + 1.3) : /Bromeliad/.test(n) ? 0.5 + 0.1 * R(i + 1.3) : /Fern_1/.test(n) ? 0.5 : vine ? 0.9 : 0.7;
     add(n, u, h, k, R(i + 1.7) < 0.5); }
   // (2) beyond the outer routes: the lush edges of the refs: big moss, roots and lianas down the rock, monstera, palms, bird's-nest ferns, bromeliads, long vines
   const SIDE = [['Moss_3', 0.13], ['Moss_4', 0.09], ['Roots_1', 0.1], ['Vine_3', 0.1], ['Vine_2', 0.06], ['Monstera_1', 0.08], ['Fern_2', 0.1], ['Fern_1', 0.07], ['Palm_1', 0.05], ['Bromeliad_1', 0.08], ['Leaf_1', 0.06], ['FlowerOrange_1', 0.04], ['FlowerBlue_1', 0.04], ['Liana_1', 0.05]];
-  for (const side of [-1, 1]) for (let h = 1.4; h < TOP - 0.6; h += 0.8) { i++; if (R(i) > 0.8 * lo) continue;
+  for (const side of [-1, 1]) for (let h = 1.4; h < TOP - 0.6; h += 0.8) { i++; if (R(i) > 0.8 * loH(h)) continue;
     const u = side * (4.0 + 1.6 * R(i + 0.5)), hv = h + (R(i + 0.7) - 0.5) * 0.5, r = Math.round(hv / ROW); if (isLedge(r) || isLedge(r + 1) || isLedge(r - 1) || isLedge(r - 2) || isLedge(r + 2)) continue;
     const n = pick(R(i + 0.3), SIDE), k = /Moss|Roots|Vine/.test(n) ? 0.9 + 0.3 * R(i + 1.1) : /Liana/.test(n) ? 0.8 : 0.75 + 0.3 * R(i + 1.1);
     add(n, /Liana/.test(n) ? side * 4.15 : u, hv, k, /Liana/.test(n) ? side < 0 : R(i + 1.9) < 0.5); }
   // (3) the foot of the wall: big leaves, monstera, palms, bromeliads and flowers in the gaps and round the routes' ends (the start stays clear)
   const FOOT = [['Monstera_1', 0.22], ['Leaf_1', 0.18], ['Palm_1', 0.12], ['Bromeliad_1', 0.16], ['FlowerOrange_1', 0.16], ['FlowerBlue_1', 0.08], ['Fern_2', 0.08]];
-  for (let u = -10.4; u <= 10.4; u += 0.9) { i++; if (LANES.some((l) => Math.abs(u - l) < 0.55) || R(i) > 0.7 * lo) continue; add(pick(R(i + 0.4), FOOT), u + (R(i + 0.6) - 0.5) * 0.3, 0.12, 0.8 + 0.4 * R(i + 0.8), R(i + 1) < 0.5); }
+  for (let u = -10.4; u <= 10.4; u += 0.9) { i++; if (LANES.some((l) => Math.abs(u - l) < 0.55) || R(i) > 0.7 * loH(0)) continue; add(pick(R(i + 0.4), FOOT), u + (R(i + 0.6) - 0.5) * 0.3, 0.12, 0.8 + 0.4 * R(i + 0.8), R(i + 1) < 0.5); }
   // (4) v175 canyon: B2's few man-made bits, beyond the outer routes (|u| 4.1-4.6: clear of every route's holds and answer pills), none near a ledge
   if (CANYON) for (const [n, h, side, u0] of [['Plank_1', 12.2, -1, 4.3], ['Plank_1', 49.4, 1, 4.25], ['Plank_1', 80.3, -1, 4.35], ['RopeCoil_1', 27.5, 1, 4.15], ['RopeCoil_1', 58.6, -1, 4.2], ['RopeCoil_1', 95.2, 1, 4.15],
     ['Banner_1', 17.4, 1, 4.5], ['Banner_1', 38.1, -1, 4.45], ['Banner_1', 72.6, 1, 4.5]]) { const r = Math.round(h / ROW); if ([-2, -1, 0, 1, 2].some((k) => isLedge(r + k))) continue; add(n, side * u0, h, 1, side < 0); }
@@ -1250,6 +1294,27 @@ function qsTick1(QS, rdt) {
 //  plant cards at the screen's edge drop what falls in the slab's picture rectangle in front of its back, while a slab shows. Their materials get a
 //  discard by clip position (junglefx.js untouched); the rect is NDC, empty when no slab)
 const QSR = { value: null }, QSZ = { value: -2 };   // (THREE comes in load(): the vector is made there)
+// (v178 worlds: light snowfall round the camera in the snowy world and a few twinkling glints on the ice; neither in front of the question slab, the snow thin
+//  over the answer row too (the slab's rectangle reaches one slab height lower for it))
+const WFX_VS = 'uniform float uT, uH, uSz, uA; uniform vec3 uCam, uBox; uniform vec4 uQsR; uniform float uQsZ, uSnow; attribute float aR; varying float vA; varying vec4 vQ;\n' +
+  'void main() { vec3 p; float a = uA; if (uSnow > 0.5) { vec3 o = vec3(sin(uT * 0.4 + aR * 6.3) * 0.6, -uT * (0.55 + 0.35 * aR), cos(uT * 0.3 + aR * 9.0) * 0.4); p = uCam + (fract(position + o / uBox) - 0.5) * uBox; }' +
+  ' else { p = position; a *= pow(max(0.0, sin(uT * (1.1 + aR) + aR * 40.0)), 10.0); }' +
+  ' vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; vQ = gl_Position; gl_PointSize = uSz * (0.6 + 0.8 * aR) * uH * projectionMatrix[1][1] * 0.5 / max(0.3, -mv.z);' +
+  ' vA = a * (uSnow > 0.5 ? smoothstep(0.4, 1.2, -mv.z) : 1.0); }';
+const WFX_FS = 'uniform vec4 uQsR; uniform float uQsZ, uSnow; varying float vA; varying vec4 vQ;\n' +
+  'void main() { vec3 q = vQ.xyz / vQ.w; float y0 = uQsR.y - (uSnow > 0.5 ? (uQsR.w - uQsR.y) : 0.0); if (q.x > uQsR.x && q.x < uQsR.z && q.y > y0 && q.y < uQsR.w && (uSnow > 0.5 || q.z < uQsZ)) discard;' +
+  ' vec2 c = gl_PointCoord - 0.5; float d = length(c), k = uSnow > 0.5 ? smoothstep(0.5, 0.2, d) : max(smoothstep(0.5, 0.0, d) * 0.6, max(smoothstep(0.08, 0.0, abs(c.x)) * smoothstep(0.5, 0.0, abs(c.y)), smoothstep(0.08, 0.0, abs(c.y)) * smoothstep(0.5, 0.0, abs(c.x))));' +
+  ' if (k * vA < 0.01) discard; gl_FragColor = vec4(uSnow > 0.5 ? vec3(1.0) : vec3(0.92, 0.97, 1.0), k * vA); }';
+function buildWorldFX(E) { if (!WORLDS || Q.get('wfx') === '0') return; const mk = (pos, n, snow, sz) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(Float32Array.from({ length: n }, (_, i) => hh(i * 3.31 + (snow ? 0.7 : 5.1))), 1));
+    const U = { uT: { value: 0 }, uH: { value: 800 }, uSz: { value: sz }, uA: { value: 0 }, uCam: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(9, 8, 7) }, uQsR: QSR, uQsZ: QSZ, uSnow: { value: snow ? 1 : 0 } };
+    const o = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: WFX_VS, fragmentShader: WFX_FS, transparent: true, depthWrite: false, fog: false }));
+    o.frustumCulled = false; o.renderOrder = 40; o.visible = false; o.userData.noCast = true; E.scene.add(o); return o; };
+  const nS = LOW ? 140 : 380, ps = []; for (let i = 0; i < nS; i++) ps.push(hh(i * 1.7 + 0.1), hh(i * 2.3 + 0.5), hh(i * 3.9 + 0.9));
+  const nG = LOW ? 24 : 60, pg = [], v = new THREE.Vector3(), h0 = 3 * SEC_R * ROW + 0.6; for (let i = 0; i < nG; i++) { const u = (hh(i * 5.3 + 2) - 0.5) * 12, h = h0 + hh(i * 7.7 + 1) * (TOP - h0 - 0.4); wp(u, h, 0.06 + rockAt(u, h, 0.12, 0.1), v); pg.push(v.x, v.y, v.z); }
+  S.wfx = { snow: mk(ps, nS, true, 0.05), glint: mk(pg, nG, false, 0.16) }; }
+function worldFXTick(E, dt) { const W = S.wfx; if (!W) return; const cam = E.camera, y = cam.position.y, Y = WU.uWY.value, on = S.phase === 'climb' || S.phase === 'ready';
+  const aS = on ? sstep(Y.y - 3, Y.y + 0.5, y) * (1 - sstep(Y.z - 1, Y.z + 1.5, y)) : 0, aG = on ? sstep(Y.z - 4, Y.z, y) : 0, Hp = E.renderer.domElement.height;
+  for (const [o, a] of [[W.snow, aS * 0.85], [W.glint, aG]]) { o.visible = a > 0.01; if (!o.visible) continue; const U = o.material.uniforms; U.uA.value = a; U.uT.value += dt; U.uH.value = Hp; U.uCam.value.copy(cam.position); } }
 function qsGuard(E) { if (!QSR.value) QSR.value = new THREE.Vector4(2, 2, -2, -2); if (!QSLAB || Q.get('qsguard') === '0') return; const ms = new Set(), add = (o) => o && o.traverse((c) => { if (c.isMesh) for (const m of Array.isArray(c.material) ? c.material : [c.material]) if (m) ms.add(m); });
   for (const p of S.plants || []) add(p); for (const c of S.cards || []) add(c); if (S.FX && S.FX.parts) for (const p of Object.values(S.FX.parts)) if (/leaves|butterflies|burst/.test(p.name || '')) add(p);
   for (const m of ms) { if (m.userData.qsG) continue; m.userData.qsG = true; const ob = m.onBeforeCompile, ck = m.customProgramCacheKey;
@@ -1373,20 +1438,20 @@ function gustTick(E, dt) {
 
 export default {
   id: 'climb', blurb: 'Race up the jungle cliff! Tap to climb, tap the glowing hold with the right word for a big leap. Three wrong holds and you fall!',
-  look2: true, mood: 'jungle', moodSeed: 2.1,
+  look2: true, mood: WORLDS ? 'w1' : 'jungle', moodSeed: 2.1,
   light: { sunDir: [0.4, 0.75, 0.55], fog: [60, 320], env: 0.5, flakes: 0 },   // (mood.js turns this by the mood's azimuth: day and snowfall (+180°) light the wall from the climbers' side)
   bestShown: (s) => fmtClimb(s), bestKey: 'climb1',
   async build(E, prog) {
     // (the end card's game name: the engine's NAMES list has no climb yet, so it would be blank; put it back whenever the engine clears it)
     const kick = document.getElementById('endKick'); if (kick && !kick._climb) { kick._climb = true; new MutationObserver(() => { if (!kick.textContent.trim() && /[?&]sport=climb/.test(location.search)) kick.textContent = 'JUNGLE CLIMB'; }).observe(kick, { childList: true, characterData: true, subtree: true }); kick.textContent = 'JUNGLE CLIMB'; }
-    THREE = E.THREE; initTmp();
+    THREE = E.THREE; initTmp(); initWorlds();
     prog(10, 'Raising the mountain…');
     const kit = loadKit().catch((e) => { console.warn('climb kit', e); });   // (without B3's kit the grey boxes stay: the game still plays)
     // with a friend (sports/mp.js): the friend climbs the route beside him (lane 2, Bruno's), the two computer climbers Rob and Holly the outer ones
     S.mp = !!(E.MP && E.MP.on); const RV = S.mp ? RIVALS.filter((r) => r.lane !== 2) : RIVALS;
     const [me, fr, ...rv] = await Promise.all([makeClimber(E, FOX, ME, 'Foxino'), S.mp ? makeClimber(E, FOX_FRIEND, 2, (E.MP.fname || 'Friend').toUpperCase(), false) : null,
       ...RV.map((r) => makeClimber(E, `climb-${r.file.split('-')[0]}${LOW ? '-m' : ''}`, r.lane, r.name, false).catch(() => makeClimber(E, r.file, r.lane, r.name, false)))]);   // (B4's climbers in climbing kit with the 20 clips, axes and crampons; the riders if they fail)   // (the others cast no shadow: the 100k budget)
-    await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildQSlab(E); buildShards(E); buildRopes(E); buildClouds(E); buildBackdrop(E);
+    await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildQSlab(E); buildWorldFX(E); buildShards(E); buildRopes(E); buildClouds(E); buildBackdrop(E);
     if (TOON && (KIT.toon || KIT.lp)) { E.renderer.toneMapping = THREE.NeutralToneMapping; if (KIT.lp) { const L = [me, fr, ...rv]; buildClimbShadow(E, L); lpLight(E, L); } else { if (E.sun) E.sun.castShadow = false; E.scene.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } }); } makeEdges(E); document.body.classList.add('clToon'); if (!document.getElementById('clToonCss')) { const st = document.createElement('style'); st.id = 'clToonCss'; st.textContent = WCSS; document.head.appendChild(st); } }
     { const [mkH, mkFX] = await Promise.all([modOr('./hearts.js?v=1', 'makeHearts'), modOr('./junglefx.js?v=1', 'makeJungleFX')]);
       S.H = mkH ? mkH(3) : stubHearts(3); S.Hown = !mkH; S.H.show(false); S.hOn = false;   // (C2's hearts make their own crack, pop and refill sounds)
@@ -1424,7 +1489,7 @@ export default {
     if (S.qsU) for (const U of S.qsU) { U.grp.visible = false; U.on = false; } if (S.H) S.H.set(3); if (S.brk) { S.brk = null; for (const s of S.shards) s.m.visible = false; }
     podHide(); for (const C of S.all) { C.pod = null; C.podT0 = null; }
     S.jugAll.forEach((m) => { m.visible = false; m.userData.on = false; m.userData.fade = false; m.userData.fadeDelay = 0; }); if (S.FA) S.FA.reset();
-    if (E.moodc && E.moodc.to) E.moodc.to('jungle', 0.01);
+    if (E.moodc && E.moodc.to) E.moodc.to(WORLDS ? 'w1' : 'jungle', 0.01);
     for (const C of S.all) poseClimber(E, C, 0); drawHolds(E); E.snapCam && E.snapCam(); tileLod(E);
   },
   menu() { S.phase = 'menu'; },
@@ -1443,7 +1508,7 @@ export default {
   async run(E) {
     this.reset(E); S.phase = 'ready';
     E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
-    E.banner('CLIMB!', SECS[0].name, 1100); S.phase = 'climb'; S.t = 0; S.banUntil = 2.4;   // (no question while a banner is up: it would cover the word holds)
+    E.banner('CLIMB!', SECS[0].name, 1100); if (!S.fog0) S.fog0 = [E.scene.fog.near, E.scene.fog.far]; S.fogK = SECS[0].fog || 1; S.phase = 'climb'; S.t = 0; S.banUntil = 2.4;   // (no question while a banner is up: it would cover the word holds)
     for (const C of S.all) startMove(C, 'grab', 0.5);
     await E.until(() => S.phase === 'summit');
     E.cine(true); E.sfx.cheer && E.sfx.cheer(); snd.fanfare();
@@ -1486,8 +1551,9 @@ export default {
       gustTick(E, dt); brkTick(E, dt); if (S.sumKids) { const top = S.phase !== 'climb', on = top || S.me.hr > TOPR - (LOW ? 9 : 16); for (const o of S.sumKids) o.visible = on; if (S.sumMain) S.sumMain.material.visible = top || S.me.hr > TOPR - 30; } S.zone = secOf(C.fall ? C.fall.to : C.hr) + 1;
       for (const R of S.rivals) rivalTick(E, R, dt); friendTick(E, dt);
       // a new section: its name, its mood
+      if (WORLDS && S.fog0) { S.fogK = lerp(S.fogK || 1, SECS[S.secShown ?? 0].fog || 1, 1 - Math.exp(-dt / 1.2)); E.scene.fog.near = S.fog0[0] * S.fogK; E.scene.fog.far = S.fog0[1] * S.fogK; }   // (each world's own haze)
       const sec = secOf(C.hr); if (sec !== S.secShown && C.st === 'stand') {   // (standing on the ground or a ledge: the section that starts there)
-        S.secShown = sec; E.banner(`SECTION ${sec + 1}`, SECS[sec].name, 1500); S.banUntil = S.t + 2.5; if (E.moodc && E.moodc.to && E.moodc.name !== SECS[sec].mood) E.moodc.to(SECS[sec].mood, 3); }   // (the same mood again: no call (mood.js rebuilds its reflections after each change: the sky drawn six times in that frame))
+        S.secShown = sec; E.banner(WORLDS ? SECS[sec].name : `SECTION ${sec + 1}`, WORLDS ? `WORLD ${sec + 1} OF ${NSEC}` : SECS[sec].name, 1500); S.banUntil = S.t + 2.5; if (E.moodc && E.moodc.to && E.moodc.name !== SECS[sec].mood) E.moodc.to(SECS[sec].mood, 3); }   // (the same mood again: no call (mood.js rebuilds its reflections after each change: the sky drawn six times in that frame))
       E.hud(`${Math.max(0, Math.round(C.bodyH))} m`, `${placeNow()} · ${E.fmtTime(S.t)}`); E.progress(C.hr / TOPR);
     } else if (S.phase === 'summit') {
       C.walk = Math.min(1.6, (C.walk || 0) + dt * 0.8); for (const R of S.rivals) rivalTick(E, R, dt); friendTick(E, dt);
@@ -1496,7 +1562,7 @@ export default {
     const W = S.wind + (S.gust && S.gust.ph === 'blow' ? 0.8 : 0);
     for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * (W + (MATCH ? 0.4 : 0)) * (X === C && S.held ? 0.3 : 1) : 0;   /* (v176: a little hang sway in still air too; the rope hangs from his hips and follows) */
     for (const X of S.all) if (X.root.visible) poseClimber(E, X, dt);
-    climbRopeTick(); if (S.FX) S.FX.update(rdt, E.camera); if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); pickTick(E); qsRect(E); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
+    climbRopeTick(); if (S.FX) { S.FX.update(rdt, E.camera); if (WORLDS && S.FX.parts) { const on = (S.secShown ?? 0) < 2; for (const p of Object.values(S.FX.parts)) if (/leaves|butterflies/.test(p.name || '')) { if (!on) { if (p.visible) p.userData.wHid = true; p.visible = false; } else if (p.userData.wHid) { p.visible = true; p.userData.wHid = false; } } } } if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); pickTick(E); qsRect(E); worldFXTick(E, rdt); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
     if (!!(S.q && S.q.far) !== !!S.farCls) { S.farCls = !!(S.q && S.q.far); document.body.classList.toggle('clFar', S.farCls); }   // (landscape: the words wait till he is near)
     if (S.H) { const on = S.phase === 'climb' || S.phase === 'ready'; if (on !== S.hOn) { S.hOn = on; S.H.show(on); } }
     { const low = B2B && S.phase === 'climb'; if (low !== !!S.lowCls) { S.lowCls = low; document.body.classList.toggle('clLow', low);   // (B2B: a question is always up: the call-outs (wind, leaf drop, a section) go low and small, under him)
