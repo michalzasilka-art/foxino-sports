@@ -1,0 +1,117 @@
+{
+ "SM_Snow_Fern_1": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "QA_SM_Snow_Fern_1: duplicate verts=70 loose verts=0",
+   "asset lowest point z=-0.0337 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.0337,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_Snow_Fern_1": {
+    "verts": 732,
+    "faces": 440,
+    "tris": 440,
+    "ngons": 0,
+    "boundary_edges": 720,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 70,
+    "islands": 151,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 440
+ },
+ "SM_Snow_Shrub_1": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "asset lowest point z=-0.025 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.025,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_Snow_Shrub_1": {
+    "verts": 82,
+    "faces": 136,
+    "tris": 136,
+    "ngons": 0,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 0,
+    "islands": 7,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 136
+ },
+ "SM_Snow_Shrub_2": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "asset lowest point z=-0.0078 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.0078,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_Snow_Shrub_2": {
+    "verts": 132,
+    "faces": 220,
+    "tris": 220,
+    "ngons": 0,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 0,
+    "islands": 11,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 220
+ }
+}
