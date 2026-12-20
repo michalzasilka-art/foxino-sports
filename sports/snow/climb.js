@@ -191,8 +191,19 @@ function flatTri(a, b, c, C) { const ab = _cdA(C, a, b), ac = _cdA(C, a, c), bc 
 const _fg = new WeakSet(); function flatGeo(g) { if (CANYON || !g || _fg.has(g) || !g.index || !g.attributes.color) return; _fg.add(g); flatIdx(g.index.array, g.attributes.color); g.index.needsUpdate = true; }
 function lpMat(m) { if (!m) return m; if (_lpm.has(m)) return _lpm.get(m);
   const a = m.alphaTest > 0 || m.transparent, b = new THREE.MeshLambertMaterial({ name: m.name, map: m.map || null, color: m.color ? m.color.clone() : 0xffffff, vertexColors: !!m.vertexColors, side: m.side, flatShading: !CANYON, alphaTest: a ? Math.max(0.5, m.alphaTest || 0) : 0 });
-  if (b.map) b.map.anisotropy = 8; if (b.vertexColors && !CANYON) flatVC(b); _lpm.set(m, b); return b; }
-let _lpW = null; const lpWallM = () => _lpW || (_lpW = CANYON ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }) : flatVC(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })));
+  if (b.map) b.map.anisotropy = 8; if (b.vertexColors && !CANYON) flatVC(b); if (b.vertexColors && /Climb2_(Ledge|Podium|Grass)$/.test(m.name)) sandVC(b); _lpm.set(m, b); return b; }
+// (v175 canyon: B3's rock colours are deep orange (red ~9x blue); light only multiplies, so on screen they read as lava. The rock alone (walls, ledges, summit rock, never the
+// characters or plants) is pulled toward its own grey and lifted a little in the vertex shader: soft peach sandstone, the zones' own tints kept)
+// (the five zones' own sandstone: peach, terracotta, golden ochre, dusky rose, pale cream; B3's tints alone read alike in zones 2-4 once lit; blended over 3 m at each ledge)
+const ZT = Q.get('zt') === '0' ? null : [[1, 1, 1], [1.0, 0.84, 0.76], [1.03, 1.1, 0.74], [0.88, 0.78, 0.96], [1.04, 1.1, 1.16]];
+function zTint(h, o) { for (let i = 0; i < 3; i++) { let v = ZT[0][i]; for (let k = 1; k < NSEC; k++) v = lerp(v, ZT[k][i], sstep(k * SEC_R * ROW - 1.5, k * SEC_R * ROW + 1.5, h)); o[i] = v; } return o; }
+const _zt = [1, 1, 1];
+const WDS = +(Q.get('wds') ?? 0.5), WDL = +(Q.get('wdl') ?? 2.0);   // (measured: wall mid #e89f6e, highlights #f3b183, shade #c87c4f in zone 1)
+function sandVC(m) { if (!CANYON || (WDS === 0 && WDL === 1)) return m; m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
+  #ifdef USE_COLOR
+    vColor.rgb = mix(vColor.rgb, vec3(dot(vColor.rgb, vec3(0.2126, 0.7152, 0.0722))), ${WDS.toFixed(3)}) * ${WDL.toFixed(3)};
+  #endif`); }; m.customProgramCacheKey = () => 'sand' + WDS + ':' + WDL; return m; }
+let _lpW = null; const lpWallM = () => _lpW || (_lpW = CANYON ? sandVC(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })) : flatVC(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })));
 const _tm = new Map();
 function toonMat(m, alpha = false) { if (!m) return m; if (isLP(m)) return lpMat(m); if (_tm.has(m)) return _tm.get(m);
   const a = alpha || m.alphaTest > 0 || m.transparent, b = new THREE.MeshBasicMaterial({ name: m.name, map: m.map || null, color: m.color ? m.color.clone() : 0xffffff, vertexColors: !!m.vertexColors, side: m.side, alphaTest: a ? Math.max(0.5, m.alphaTest || 0) : 0 });
@@ -203,9 +214,9 @@ if (LPL) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.a
   hemiSky: 0xcfe7ff, hemiGround: 0x8fbf62, hemi: +(Q.get('hemi') ?? 1.25), rim: 0xfff4e0, rimI: 0.35, exposure: 1.0, fogK: +(Q.get('fogk') ?? 2.4), grade: { sat: 1.05, warm: 0.03, gold: 0, vig: 0.14, con: 0.04, blur: 0, glow: 0 } });
 // (Sunlit Canyon: pale blue sky warming to peach at the horizon, peach/lavender far ridges, a low warm sun from the side (sunAz -1.3 against the
 //  climb's sunDir: from +x (screen left), 17° in front of the wall, 20° up), a cool blue fill over a warm rock bounce, the haze nearer)
-if (CANYON) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.assign(MOODS[n], { top: 0x76aee6, hor: 0xf6cfa8, ridge: [0xf0c3a2, 0xdcae9e, 0xc39daa], sun: 0xffc48a, sunI: +(Q.get('sun') ?? 4.2),
-  sunEl: +(Q.get('sel') ?? 0.62) /* (v175 calm walls: the strata lips are horizontal: a higher sun lights their tops and shades under them; lower read flatter) */, sunAz: +(Q.get('saz') ?? -1.3), sunK: 0.8, hemiSky: 0x8fb4ec, hemiGround: 0xb0603a, hemi: +(Q.get('hemi') ?? 0.55) /* (less blue fill: the lips' shade keeps its contrast) */, rim: 0xffd2a4, rimI: 0.25,
-  exposure: +(Q.get('exp') ?? 1.0), fogK: +(Q.get('fogk') ?? 1.5), grade: { sat: 1.02, warm: 0.04, gold: 0, vig: 0.12, con: 0.06, blur: 0, glow: 0 } });
+if (CANYON) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.assign(MOODS[n], { top: 0x76aee6, hor: 0xf6cfa8, ridge: [0xf0c3a2, 0xdcae9e, 0xc39daa], sun: +(Q.get('sunc') ?? 0xffe4c4), sunI: +(Q.get('sun') ?? 5.4),   /* (v175 colour pass: a near-neutral warm sun; the rock carries the warmth) */
+  sunEl: +(Q.get('sel') ?? 0.62) /* (v175 calm walls: the strata lips are horizontal: a higher sun lights their tops and shades under them; lower read flatter) */, sunAz: +(Q.get('saz') ?? -1.3), sunK: 0.8, hemiSky: +(Q.get('hs') ?? 0x9cc0f0), hemiGround: +(Q.get('hg') ?? 0xc79a7a), hemi: +(Q.get('hemi') ?? 0.6) /* (less blue fill: the lips' shade keeps its contrast) */, rim: 0xffd2a4, rimI: 0.25,
+  exposure: +(Q.get('exp') ?? 1.0), fogK: +(Q.get('fogk') ?? 1.5), grade: { sat: +(Q.get('gsat') ?? 1.02), warm: +(Q.get('gwarm') ?? 0), gold: 0, vig: 0.12, con: +(Q.get('gcon') ?? 0.06), blur: 0, glow: 0 } });
 // the answer words: printed on the pills (toon1): big, bold, dark navy, as wide as the pill's plate allows (C1's chips, restyled here, not in fastask.js)
 const WFONT = "'Nunito', 'Arial Rounded MT Bold', 'Arial Black', system-ui, sans-serif";
 const WCSS = `body.clToon .faW span { background: none !important; border: 0 !important; box-shadow: none !important; padding: .22em .18em !important; color: #14245c !important; font-family: ${WFONT} !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: 0 !important; text-shadow: none !important; -webkit-text-stroke: .2em #fff !important; paint-order: stroke fill !important; }
@@ -623,6 +634,7 @@ function placeGrid(t, row, col, T, uc = null, dFn = null) {
     const wu = (uc ?? TCOLS[col]) + pi / N1 * 4 - 2, wh = row * TH + pj / N1 * TH; wp(wu, wh, sp.getZ(vi) + (dFn ? dFn(wu, wh) : 0), v); P[vi * 3] = v.x; P[vi * 3 + 1] = v.y; P[vi * 3 + 2] = v.z;
     if (KIT.toon && t.uv) { UV[vi * 2] = t.uv.getX(vi); UV[vi * 2 + 1] = t.uv.getY(vi); } else { UV[vi * 2] = wu * UVS[0]; UV[vi * 2 + 1] = wh * UVS[1]; } UV1[vi * 2] = wu * UVS[2]; UV1[vi * 2 + 1] = wh * UVS[3];
     Cc[vi * 3] = sc ? sc.getX(vi) : 0.5; Cc[vi * 3 + 1] = sc ? sc.getY(vi) : 0.5; Cc[vi * 3 + 2] = sc ? sc.getZ(vi) : 0.5;
+    if (NN && ZT) { zTint(wh, _zt); Cc[vi * 3] *= _zt[0]; Cc[vi * 3 + 1] *= _zt[1]; Cc[vi * 3 + 2] *= _zt[2]; }
     if (NN) { let a = sN.getX(vi), b = sN.getY(vi); const c = sN.getZ(vi); if (T.rot) { const q = a; a = b; b = -q; } if (T.mx) a = -a; if (T.my) b = -b;   // (the tile's turn and mirror, then along the wall's profile at that height)
       prof(wh, _pf); const x = a, y = b * _pf.ty + c * _pf.ny, z = b * _pf.tz + c * _pf.nz, l = Math.hypot(x, y, z) || 1; NN[vi * 3] = x / l; NN[vi * 3 + 1] = y / l; NN[vi * 3 + 2] = z / l; } }
   // (T2 207: a coarse cell on the tile's top or bottom edge keeps every vertex along that edge, a fan from its centre, so a row at one level meets a row at another without a crack)
@@ -881,7 +893,7 @@ function buildHolds(E) {
   const ag = KIT.answer || geos[0].clone().scale(2, 2, 2);
   ag.computeBoundingBox(); const bb = ag.boundingBox, rs = 1.5 * Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y), ringM = new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffd23c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const RM = KIT.ring && TOON ? new THREE.MeshBasicMaterial({ color: 0xffd23a }) : null; S.ringM2 = RM;
-  const PM = CANYON && KIT.holdLP && HM ? HM.clone() : null; if (PM) PM.emissive.setHex(+(Q.get('plift') ?? 0x4a463e));   // (canyon: the answer slabs' cream face stays bright under the warm sun (it went tan), the words keep their contrast)
+  const PM = CANYON && KIT.holdLP && HM ? HM.clone() : null; if (PM) { PM.emissive.setHex(+(Q.get('plift') ?? 0x8a9ca6)); PM.color.setHex(+(Q.get('pcol') ?? 0xffffff)); }   // (canyon: the answer slabs' cream face stays bright under the warm sun (it went tan), the words keep their contrast)
   S.jugs = [0, 1, 2].map((k) => { const m = new THREE.Mesh(ag, PM || HM || new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, vertexColors: vc, emissive: 0xffc93a, emissiveIntensity: 0.08 }));
     const ring = RM ? new THREE.Mesh(KIT.ring, RM) : new THREE.Mesh(new THREE.PlaneGeometry(rs, rs), ringM); if (RM) { m.add(ring); m.userData.ring = ring; ring.userData.noCast = true; m.visible = false; m.userData.noCast = true; m.userData.k = k; E.scene.add(m); return m; } ring.position.set((bb.max.x + bb.min.x) / 2, (bb.max.y + bb.min.y) / 2, 0.012); ring.renderOrder = 2; ring.userData.noCast = true; m.add(ring); m.userData.ring = ring;
     m.visible = false; m.userData.noCast = true; m.userData.k = k; E.scene.add(m); return m; });
