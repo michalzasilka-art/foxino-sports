@@ -80,7 +80,7 @@ export const _S = S;
 // ---------- the climbers: one rider skeleton each (bike hidden), posed every frame and corrected with IK ----------
 const GLB = new Map();
 function loadGLB(path) { if (!GLB.has(path)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(path, L.loadAsync(path)); } return GLB.get(path); }
-const KV = 8;   // (the climb models' ?v= number)
+const KV = 9;   // (the climb models' ?v= number)
 const rideGLB = (file) => loadGLB(file.startsWith('climb-') ? `models/climb/${file}.glb?v=${KV}` : `models/mtb/${file}${MOB}.glb?v=5`);
 // B3's climber (the rider's body and rig in a climbing outfit, ice axes and crampons, 20 clips) and B4's copies of it: the friend in a magenta jacket, and the phone files
 const FOX = LOW ? 'climb-foxino-m' : 'climb-foxino', FOX_FRIEND = LOW ? 'climb-foxino-friend-m' : 'climb-foxino-friend';
@@ -91,6 +91,7 @@ const KIT = { sec: [], holds: [], holdsLo: [], grip: [], ledge: {}, props: {}, s
 function liteHold(SIMP, g, want = 80, byCol = false) {   // (welded by position first: the UV seams would stop the simplifier; each welded point keeps its chalk colour)
   // (byCol: by position and colour: B1's white pad, blue rim and dark bolt dots stay apart; their edges and the dots are kept exactly (LockBorder), the dots'
   //  dark points are locked whole; only the rounded rim and pad between them thin out; each point keeps the shape's own normal, so the toon light and shade fall as on the full hold)
+  if (g.index && g.index.count / 3 <= want) return g;   // (B1's low-poly holds, ~100-126 triangles: already as thin as the far ones need)
   const P = g.attributes.position, Cl = g.attributes.color, key = new Map(), remap = new Uint32Array(P.count), pos = [], col = [];
   for (let i = 0; i < P.count; i++) { const k = `${P.getX(i).toFixed(4)},${P.getY(i).toFixed(4)},${P.getZ(i).toFixed(4)}` + (byCol && Cl ? `|${Cl.getX(i).toFixed(2)},${Cl.getY(i).toFixed(2)},${Cl.getZ(i).toFixed(2)}` : ''); let j = key.get(k); if (j === undefined) { j = pos.length / 3; key.set(k, j); pos.push(P.getX(i), P.getY(i), P.getZ(i)); col.push(Cl ? Cl.getX(i) : 1, Cl ? Cl.getY(i) : 1, Cl ? Cl.getZ(i) : 1); } remap[i] = j; }
   const src = g.index.array, idx = new Uint32Array(src.length); for (let i = 0; i < src.length; i++) idx[i] = remap[src[i]];
@@ -106,7 +107,7 @@ function tileVar(row, col) { const s = Math.floor(row / 5), a = hh(row * 3.7 + c
 function tileGrid(mesh) { const g = mesh.geometry, P = g.attributes.position, n = Math.round(Math.sqrt(P.count)), N1 = n - 1, GI = new Int32Array(n * n).fill(-1);
   for (let i = 0; i < P.count; i++) GI[cl(Math.round(P.getY(i) / 4 * N1), 0, N1) * n + cl(Math.round((P.getX(i) + 2) / 4 * N1), 0, N1)] = i;
   return { geo: g, n, GI, ok: n * n === P.count && GI.every((i) => i >= 0), rough: mesh.material.roughness ?? 0.8,
-    uv: g.attributes.uv || null, toon: !!(mesh.material.userData && mesh.material.userData.toon), map: mesh.material.map || null, nrm: mesh.material.normalMap || null, nsv: mesh.material.normalScale ? mesh.material.normalScale.clone() : null, gm: (mesh.material.userData && mesh.material.userData.grainMean) || 1 }; }
+    uv: g.attributes.uv || null, toon: !!(mesh.material.userData && mesh.material.userData.toon), lp: isLP(mesh.material), map: mesh.material.map || null, nrm: mesh.material.normalMap || null, nsv: mesh.material.normalScale ? mesh.material.normalScale.clone() : null, gm: (mesh.material.userData && mesh.material.userData.grainMean) || 1 }; }
 const SHELL_OP = 0.62, SHELL_TINT = 0xbcd9f5;   // (the ice shell: see-through enough for its deep blue core to show, a cold blue)
 
 // ---------- wall detail (T2 206/208: B3's tiles are vertex colour only, ~12 cm a sample, so up close they read soft) ----------
@@ -152,12 +153,45 @@ function edgeMean(t) { const Pp = t.geo.attributes.position, Cc = t.geo.attribut
 // The lanes' kits carry their light painted in (walls, ledges, summit, plants, backdrop): drawn unlit, the colours as painted. The holds carry their
 // lit tones as vertex colours and get two hard steps here (lit / x0.42 shadow) with a small white highlight. A screen pass draws the ink lines
 // from the depth (no triangles). ?toon=0: the old lit look; ?edge=0: no ink lines (T2 measures the pass)
-const TOON = !/[?&]toon=0/.test(location.search), EDGE = TOON && !/[?&]edge=0/.test(location.search);
+const TOON = !/[?&]toon=0/.test(location.search), LPL = TOON && !/[?&]toon=1/.test(location.search), EDGE = TOON && (LPL ? /[?&]edge=1/.test(location.search) : !/[?&]edge=0/.test(location.search));
+// ---------- v173, the low-poly look (Michal 19 Dec: "redo the graphics to be like crossy road walk about mini golf"; brief "v173 LOW-POLY REDO") ----------
+// The lanes' kits flag their materials userData.lowpoly: drawn LIT (a warm sun with real shadows, a soft sky fill), flat facets (one normal a face, from the
+// screen), roughness-free Lambert (cheap on a phone), no ink lines (&edge=1 brings them back). &toon=1: the 18 Dec cartoon look; &toon=0: the older lit look.
+const kitFlag = (m) => !!(m && m.userData && (m.userData.toon || m.userData.lowpoly)), isLP = (m) => !!(LPL && m && m.userData && m.userData.lowpoly);
+const _lpm = new Map();
+// (Lead 19 Dec: "make every face one solid colour": the vertex colour is read flat (one vertex's colour for the whole triangle, the last one of the three);
+//  flatIdx turns each triangle's corners so that vertex carries the colour two of them share: moss caps stay caps, the edges go hard as the facets.
+//  The same memory and triangles as before (no unwelding))
+function flatVC(m, more = null) { m.onBeforeCompile = (sh) => { if (more) more(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <color_pars_vertex>', THREE.ShaderChunk.color_pars_vertex.replace(/varying vec(3|4) vColor/g, 'flat varying vec$1 vColor'));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_pars_fragment>', THREE.ShaderChunk.color_pars_fragment.replace(/varying vec(3|4) vColor/g, 'flat varying vec$1 vColor')); };
+  const k0 = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => k0() + '|flatVC'; return m; }
+const _cd2 = (C, a, b) => { const x = C.getX(a) - C.getX(b), y = C.getY(a) - C.getY(b), z = C.getZ(a) - C.getZ(b); return x * x + y * y + z * z; };
+function flatIdx(I, C) { for (let i = 0; i + 2 < I.length; i += 3) { const a = I[i], b = I[i + 1], c = I[i + 2], ab = _cd2(C, a, b), ac = _cd2(C, a, c), bc = _cd2(C, b, c);
+    const w = ab <= ac && ab <= bc ? (ac <= bc ? 0 : 1) : ac <= bc ? (ab <= bc ? 0 : 2) : (ab <= ac ? 1 : 2);   // (the corner in the closest pair, nearer the third)
+    if (w === 0) { I[i] = b; I[i + 1] = c; I[i + 2] = a; } else if (w === 1) { I[i] = c; I[i + 1] = a; I[i + 2] = b; } } return I; }
+// (the tiles' grid cells: one colour a whole cell (its two triangles split along the diagonal through the corner whose colour most corners share; a 2-2 tie
+//  takes the less lime one), so a moss edge steps square along the grid instead of in sawteeth)
+const _cdA = (C, a, b) => { const x = C[3 * a] - C[3 * b], y = C[3 * a + 1] - C[3 * b + 1], z = C[3 * a + 2] - C[3 * b + 2]; return x * x + y * y + z * z; }, _lime = (C, a) => C[3 * a + 1] - Math.max(C[3 * a], C[3 * a + 2]);
+function quadFlat(I, a, b, c, d, C) { const Q = [a, b, c, d]; let w = 0, wn = -1;
+  for (let k = 0; k < 4; k++) { let n = 0; for (let l = 0; l < 4; l++) if (_cdA(C, Q[k], Q[l]) < 0.004) n++; if (n > wn || (n === wn && _lime(C, Q[k]) < _lime(C, Q[w]))) { wn = n; w = k; } }
+  const X = Q[w];   // (a bottom-left, b bottom-right, c top-left, d top-right; the same turn as (a, c, b))
+  if (X === b) I.push(a, c, b, c, d, b); else if (X === c) I.push(b, a, c, d, b, c);   // (diagonal b-c: (a, c, b) and (b, c, d), turned so X is last)
+  else if (X === a) I.push(c, d, a, d, b, a); else I.push(a, c, d, b, a, d); }   // (diagonal a-d: (a, c, d) and (a, d, b))
+function flatTri(a, b, c, C) { const ab = _cdA(C, a, b), ac = _cdA(C, a, c), bc = _cdA(C, b, c), w = ab <= ac && ab <= bc ? (ac <= bc ? 0 : 1) : ac <= bc ? (ab <= bc ? 0 : 2) : (ab <= ac ? 1 : 2); return w === 0 ? [b, c, a] : w === 1 ? [c, a, b] : [a, b, c]; }
+const _fg = new WeakSet(); function flatGeo(g) { if (!g || _fg.has(g) || !g.index || !g.attributes.color) return; _fg.add(g); flatIdx(g.index.array, g.attributes.color); g.index.needsUpdate = true; }
+function lpMat(m) { if (!m) return m; if (_lpm.has(m)) return _lpm.get(m);
+  const a = m.alphaTest > 0 || m.transparent, b = new THREE.MeshLambertMaterial({ name: m.name, map: m.map || null, color: m.color ? m.color.clone() : 0xffffff, vertexColors: !!m.vertexColors, side: m.side, flatShading: true, alphaTest: a ? Math.max(0.5, m.alphaTest || 0) : 0 });
+  if (b.map) b.map.anisotropy = 8; if (b.vertexColors) flatVC(b); _lpm.set(m, b); return b; }
+let _lpW = null; const lpWallM = () => _lpW || (_lpW = flatVC(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })));
 const _tm = new Map();
-function toonMat(m, alpha = false) { if (!m) return m; if (_tm.has(m)) return _tm.get(m);
+function toonMat(m, alpha = false) { if (!m) return m; if (isLP(m)) return lpMat(m); if (_tm.has(m)) return _tm.get(m);
   const a = alpha || m.alphaTest > 0 || m.transparent, b = new THREE.MeshBasicMaterial({ name: m.name, map: m.map || null, color: m.color ? m.color.clone() : 0xffffff, vertexColors: !!m.vertexColors, side: m.side, alphaTest: a ? Math.max(0.5, m.alphaTest || 0) : 0 });
   if (b.map) b.map.anisotropy = 8; _tm.set(m, b); return b; }
 if (TOON) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) MOODS[n].grade = { sat: 1.0, warm: 0.02, gold: 0, vig: 0.28, con: 0.04, blur: 0, glow: 0 };
+// (the low-poly look's light: a light-blue sky and haze, a warm sun, a sky-blue fill over a grass-green bounce, the fog pushed far back, a clean grade)
+if (LPL) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.assign(MOODS[n], { top: 0x56aef0, hor: 0xd2ecff, ridge: [0xb8dcf2, 0x9fd0ec, 0x86c2e6], sun: 0xfff1d8, sunI: +(Q.get('sun') ?? 2.6),
+  hemiSky: 0xcfe7ff, hemiGround: 0x8fbf62, hemi: +(Q.get('hemi') ?? 1.25), rim: 0xfff4e0, rimI: 0.35, exposure: 1.0, fogK: +(Q.get('fogk') ?? 2.4), grade: { sat: 1.05, warm: 0.03, gold: 0, vig: 0.14, con: 0.04, blur: 0, glow: 0 } });
 // the answer words: printed on the pills (toon1): big, bold, dark navy, as wide as the pill's plate allows (C1's chips, restyled here, not in fastask.js)
 const WFONT = "'Nunito', 'Arial Rounded MT Bold', 'Arial Black', system-ui, sans-serif";
 const WCSS = `body.clToon .faW span { background: none !important; border: 0 !important; box-shadow: none !important; padding: .22em .18em !important; color: #14245c !important; font-family: ${WFONT} !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: 0 !important; text-shadow: none !important; -webkit-text-stroke: .2em #fff !important; paint-order: stroke fill !important; }
@@ -280,10 +314,13 @@ async function loadKit() {
   // (B3's per-section grain + normal maps, one repeat per 2 m, glTF's v downward: when every section has them, they are the one source; else the canvas maps)
   KIT.bmaps = KIT.sec.length === NSEC && KIT.sec.every((v) => v[0].map && (v[0].nrm || LOW));
   KIT.toon = TOON && KIT.sec.length === NSEC && KIT.sec.every((v) => v[0].toon && v[0].map && v[0].uv);   // (B3's cartoon tiles: one painted atlas a zone, a quadrant a tile)
+  KIT.lp = LPL && KIT.sec.length === NSEC && KIT.sec.every((v) => v[0].lp);   // (B3's low-poly tiles: vertex colour, flat facets, lit)
+  if (KIT.lp) for (const t of KIT.sec[2]) { const C = t.geo.attributes.color; if (!C || t._lime) continue; t._lime = true;   // (Lead: zone 3's lime was very bright: 15% less saturated)
+    for (let i = 0; i < C.count; i++) { const r = C.getX(i), g = C.getY(i), b = C.getZ(i); if (!(g > 0.2 && g > r * 1.15 && g > b * 1.6)) continue; const L = 0.2126 * r + 0.7152 * g + 0.0722 * b; C.setXYZ(i, L + (r - L) * 0.85, L + (g - L) * 0.85, L + (b - L) * 0.85); } C.needsUpdate = true; }
   if (KIT.toon) KIT.sec.forEach((v, s) => { const c = atlasMean(v[0].map); KIT.edgeCol[s] = c; KIT.meanCol[s] = c.clone(); });   // (Low: perf.js keeps only the colour pictures)
   // the holds: B3's shapes thinned to ~80 triangles with their chalk (seen from 6 m and more, about 25 pixels wide: the plan gives all the holds 8k)
   // (B1's jungle holds: white glossy pads in fat blue rims, six shapes ~210 triangles, the big answer jug and its seven break pieces, each where it sits in the jug)
-  const an = hs.scene.getObjectByName('SM_Hold_Answer'), j2 = !!an;
+  const an = hs.scene.getObjectByName('SM_Hold_Answer'), j2 = !!an; { const hj = hs.scene.getObjectByName('SM_Hold_Jug'); KIT.holdLP = !!(hj && isLP(hj.material)); }
   for (const n of ['Jug', 'Edge', 'Sloper', 'Pinch', 'Bar', 'Crimp']) { const m = hs.scene.getObjectByName(`SM_Hold_${n}`), gp = hs.scene.getObjectByName(`Grip_${n}`); if (!m) continue;
     KIT.holds.push(SIMP && !j2 ? liteHold(SIMP, m.geometry, 60) : m.geometry); if (SIMP && j2) KIT.holdsLo.push(liteHold(SIMP, m.geometry, LOW ? 80 : 120, true)); /* (v173, Low: as thin as the dots and edges allow, ~72-98: the wide camera sees ~130 holds) */ KIT.grip.push(gp ? gp.position.clone() : new THREE.Vector3(0, 0.05, 0.06)); }
   NH = KIT.holds.length || 3;
@@ -572,9 +609,9 @@ function placeGrid(t, row, col, T, uc = null, dFn = null) {
   const V = (i, j) => PG[j * n + i];
   const lv = [1, 2, 4].map((st) => { const I = []; for (let j = 0; j < N1; j += st) for (let i = 0; i < N1; i += st) {
     const bot = st > 1 && j === 0, top = st > 1 && j + st >= N1;
-    if (!bot && !top) { I.push(V(i, j), V(i, j + st), V(i + st, j), V(i + st, j), V(i, j + st), V(i + st, j + st)); continue; }
+    if (!bot && !top) { if (KIT.lp) quadFlat(I, V(i, j), V(i + st, j), V(i, j + st), V(i + st, j + st), Cc); else I.push(V(i, j), V(i, j + st), V(i + st, j), V(i + st, j), V(i, j + st), V(i + st, j + st)); continue; }
     const ring = [[i, j], [i, j + st]]; if (top) for (let k = 1; k < st; k++) ring.push([i + k, j + st]); ring.push([i + st, j + st], [i + st, j]); if (bot) for (let k = st - 1; k > 0; k--) ring.push([i + k, j]);
-    const m = V(i + st / 2, j + st / 2); for (let k = 0; k < ring.length; k++) { const p = ring[k], q = ring[(k + 1) % ring.length]; I.push(m, V(p[0], p[1]), V(q[0], q[1])); } } return I; });
+    const m = V(i + st / 2, j + st / 2); for (let k = 0; k < ring.length; k++) { const p = ring[k], q = ring[(k + 1) % ring.length]; if (KIT.lp) { const a = V(p[0], p[1]), b = V(q[0], q[1]); I.push(...flatTri(m, a, b, Cc)); } else I.push(m, V(p[0], p[1]), V(q[0], q[1])); } } return I; });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(Cc, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); g.setAttribute('uv1', new THREE.BufferAttribute(UV1, 2)); g.setIndex(lv[0]); g.computeVertexNormals(); g.computeBoundingSphere();
   return [g, ...lv.slice(1).map((I) => { const lg = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color', 'uv', 'uv1']) lg.setAttribute(k, g.attributes[k]); lg.setIndex(I); lg.boundingSphere = g.boundingSphere; return lg; })];
 }
@@ -583,8 +620,8 @@ function placeGrid(t, row, col, T, uc = null, dFn = null) {
 const _lm = new Map(); function ledgeMat(m) { if (!_lm.has(m)) { const c = m.clone(); c.emissive = new THREE.Color(0x5a554e); c.emissiveIntensity = 1; _lm.set(m, c); } return _lm.get(m); }
 const vars0 = (s) => KIT.sec[s][0];
 function buildTiles(E) {
-  const mats = KIT.toon ? KIT.sec.map((vars) => { vars[0].map.anisotropy = 8; return new THREE.MeshBasicMaterial({ map: vars[0].map, side: THREE.DoubleSide }); }) : KIT.sec.map((vars, s) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: SECS[s].ice ? vars[0].rough : Math.max(0.8, vars[0].rough), metalness: 0, envMapIntensity: SECS[s].ice ? 0.6 : 0.3, side: THREE.DoubleSide })).map((m, s) => withDetail(m, SECS[s].ice ? 'ice' : 'rock', false, KIT.bmaps ? vars0(s) : null));
-  const shellM = new THREE.MeshStandardMaterial({ color: SHELL_TINT, vertexColors: true, roughness: 0.12, metalness: 0, envMapIntensity: 1, transparent: true, opacity: SHELL_OP, side: THREE.DoubleSide, forceSinglePass: true }); withDetail(shellM, 'ice', true, KIT.bmaps ? (vars0(3).shell && vars0(3).shell.map ? vars0(3).shell : vars0(3)) : null);   // (the shell: crack bumps catch the light)
+  const mats = KIT.lp ? KIT.sec.map(() => lpWallM()) : KIT.toon ? KIT.sec.map((vars) => { vars[0].map.anisotropy = 8; return new THREE.MeshBasicMaterial({ map: vars[0].map, side: THREE.DoubleSide }); }) : KIT.sec.map((vars, s) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: SECS[s].ice ? vars[0].rough : Math.max(0.8, vars[0].rough), metalness: 0, envMapIntensity: SECS[s].ice ? 0.6 : 0.3, side: THREE.DoubleSide })).map((m, s) => withDetail(m, SECS[s].ice ? 'ice' : 'rock', false, KIT.bmaps ? vars0(s) : null));
+  const shellM = new THREE.MeshStandardMaterial({ color: SHELL_TINT, vertexColors: true, roughness: 0.12, metalness: 0, envMapIntensity: 1, transparent: true, opacity: SHELL_OP, side: THREE.DoubleSide, forceSinglePass: true }); if (!KIT.lp) withDetail(shellM, 'ice', true, KIT.bmaps ? (vars0(3).shell && vars0(3).shell.map ? vars0(3).shell : vars0(3)) : null);   // (the shell: crack bumps catch the light)
   for (let row = 0; row < TROWS; row++) for (let col = 0; col < 2; col++) {
     const s = Math.floor(row / 5), T = tileVar(row, col), vars = KIT.sec[s], t = vars[T.v % vars.length], L0 = placeGrid(t, row, col, T), L1 = t.shell ? placeGrid(t.shell, row, col, T) : null;
     const grp = new THREE.Group(), lv = [0, 1, 2].map((k) => { const m = new THREE.Mesh(L0[k], mats[s]); m.name = "TILE_" + k; m.receiveShadow = true; m.userData.noCast = true; let o = m;
@@ -594,7 +631,7 @@ function buildTiles(E) {
   }
   // (cartoon: the wall beyond the routes is made of the same painted tiles, two more columns each side, curving out toward the gorge past 5.8 m as the old wall did;
   // the near column at every 2nd grid line at most, the far one every 4th)
-  if (KIT.toon) { const dFn = (u, h) => { const s = Math.max(0, Math.abs(u) - 5.8); return Math.pow(s, 1.5) * 0.45 - 0.12 * s * vn2(u * 0.3, h * 0.3 + 9); };
+  if (KIT.toon || KIT.lp) { const dFn = (u, h) => { const s = Math.max(0, Math.abs(u) - 5.8); return Math.pow(s, 1.5) * 0.45 - 0.12 * s * vn2(u * 0.3, h * 0.3 + 9); };
     for (let row = 0; row < TROWS; row++) for (const [uc, ci, mk] of [[-6, 2, LOW ? 2 : 1], [6, 3, LOW ? 2 : 1], [-10, 4, 2], [10, 5, 2]]) {
       const s = Math.floor(row / 5), T = tileVar(row, ci), vars = KIT.sec[s], t = vars[(T.v + ci) % vars.length], L0 = placeGrid(t, row, 0, T, uc, dFn);
       const grp = new THREE.Group(), lv = [0, 1, 2].map((k) => { const m = new THREE.Mesh(L0[k], mats[s]); m.name = 'TILE_O' + k; m.userData.noCast = true; m.visible = k === 2; grp.add(m); return m; });
@@ -602,7 +639,7 @@ function buildTiles(E) {
   // the ledges: B3's slabs, their top flat at the middle of the step, their front 12 cm out of the lip, their back inside the wall above
   const kinds = ['rock', 'rock', 'rock', 'rock', 'rock'];
   for (let k = 1; k <= NSEC; k++) { const src = KIT.ledge['z' + k] || KIT.ledge[kinds[k - 1]] || KIT.ledge.rock; if (!src) continue; const hb = k * SEC_R * ROW; prof(hb - LEDGE_H / 2, _pf); const lz = _pf.z; prof(hb, _pf);
-    const L = src.clone(); L.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = false; o.userData.noCast = true; if (TOON && o.material.userData && o.material.userData.toon) o.material = toonMat(o.material); else if (/Ledge/.test(o.material.name)) o.material = ledgeMat(o.material); else if (/Leaf/.test(o.material.name)) { o.material.alphaTest = Math.max(o.material.alphaTest || 0, 0.5); o.material.side = THREE.DoubleSide; } } });
+    const L = src.clone(); L.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = false; o.userData.noCast = true; if (TOON && kitFlag(o.material)) { o.material = toonMat(o.material); if (isLP(o.material) || LPL) flatGeo(o.geometry); if (LPL && !/Plants/.test(o.name)) o.userData.lpCast = true; } else if (/Ledge/.test(o.material.name)) o.material = ledgeMat(o.material); else if (/Leaf/.test(o.material.name)) { o.material.alphaTest = Math.max(o.material.alphaTest || 0, 0.5); o.material.side = THREE.DoubleSide; } } });
     L.rotation.set(0, Math.PI, 0); L.position.set(0, _pf.y, lz + 1.036 - 0.12); E.scene.add(L); S.ledges.push(L); }
   buildProps(E);
 }
@@ -638,7 +675,7 @@ function buildSummit(E) {
     for (const n of ['SM_Climb2_Summit_Podium', 'Podium_1', 'Podium_2', 'Podium_3', 'Podium_4', 'Podium_Spot']) { const o = g.getObjectByName(n); if (o) o.position.z += PODIUM_IN; }
     prof(TOP, _pf); const y = _pf.y + 0.01; prof(TOP + 0.15, _pf); g.rotation.set(0, Math.PI, 0); g.position.set(0, y, _pf.z);
     g.traverse((o) => { if (!o.isMesh) return; o.castShadow = false; o.receiveShadow = true; o.userData.noCast = true; const m = o.material;
-      if (TOON && m.userData && m.userData.toon) o.material = toonMat(m); else if (/Ledge|Grass/.test(m.name) && !/Leaf/.test(m.name)) o.material = ledgeMat(m); else { m.alphaTest = Math.max(m.alphaTest || 0, 0.5); m.side = THREE.DoubleSide; } });
+      if (TOON && kitFlag(m)) { o.material = toonMat(m); if (LPL) flatGeo(o.geometry); if (LPL && /_(Rocks|Podium)$/.test(o.name)) o.userData.lpCast = true; } else if (/Ledge|Grass/.test(m.name) && !/Leaf/.test(m.name)) o.material = ledgeMat(m); else { m.alphaTest = Math.max(m.alphaTest || 0, 0.5); m.side = THREE.DoubleSide; } });
     S.sumMain = g.getObjectByName('SM_Climb2_Summit');   // (its bounding sphere reaches the view from 18 m below, the lip itself only shows from ~10 m below)
     S.sumKids = ['Grass', 'Flowers', 'Rocks', 'Plants', 'Podium', 'Podium_Plants'].map((n) => g.getObjectByName('SM_Climb2_Summit_' + n)).filter(Boolean)
       .filter((o) => !(LOW && /Flowers|Plants/.test(o.name) && ((o.visible = false), true)));   // (Low, two-player: the flowers and plants stay out (8k))   // (behind the lip: not drawn till he is near the top)
@@ -663,8 +700,9 @@ function buildJungleBack(E) {
   const ms = E.moodc && E.moodc.mesh; if (ms && ms.geometry && ms.geometry.index && ms.geometry.index.count > 3000) { const r = ms.geometry.parameters ? ms.geometry.parameters.radius : 100; ms.geometry.dispose(); ms.geometry = new THREE.SphereGeometry(r, 16, 8); }
   g.traverse((o) => { if (!o.isMesh) return; o.castShadow = false; o.userData.noCast = true; const m = o.material, n = m.name; if (LOW && o.name === 'SM_Valley_Plants') { o.visible = false; return; }
     if (n === 'Sky') { o.material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthWrite: false, side: THREE.BackSide }); o.material.side = THREE.DoubleSide; o.renderOrder = -1; o.frustumCulled = false; o.receiveShadow = false; return; }
+    if (LPL && m.userData && m.userData.lowpoly && (n === 'Backdrop' || n === 'Water' || n === 'Foam')) { if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.material = lpMat(m); o.receiveShadow = n !== 'Foam'; if (n === 'Water') S.pond = o; return; }
     if (n === 'BackdropFar') { const k = JB_FOG[o.name] ?? 0.5; let fm = farM.get(k);
-      if (!fm) { fm = new THREE.MeshBasicMaterial({ vertexColors: true }); fm.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\n  vFogDepth *= ' + k.toFixed(2) + ';\n#endif'); }; fm.customProgramCacheKey = () => 'jbFar' + k; farM.set(k, fm); }
+      if (!fm) { fm = LPL ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }) : new THREE.MeshBasicMaterial({ vertexColors: true }); fm.onBeforeCompile = (sh) => { if (LPL) { sh.vertexShader = sh.vertexShader.replace('#include <color_pars_vertex>', THREE.ShaderChunk.color_pars_vertex.replace(/varying vec(3|4) vColor/g, 'flat varying vec$1 vColor')); sh.fragmentShader = sh.fragmentShader.replace('#include <color_pars_fragment>', THREE.ShaderChunk.color_pars_fragment.replace(/varying vec(3|4) vColor/g, 'flat varying vec$1 vColor')); } sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\n  vFogDepth *= ' + k.toFixed(2) + ';\n#endif'); }; fm.customProgramCacheKey = () => 'jbFar' + k + (LPL ? 'L' : ''); farM.set(k, fm); }
       o.material = fm; o.receiveShadow = false; o.frustumCulled = false; return; }
     if (n === 'Foam') { o.material = new THREE.MeshBasicMaterial({ vertexColors: true }); o.receiveShadow = false; return; }
     if (TOON && (n === 'Backdrop' || n === 'Water')) { o.material = S.jbM || (S.jbM = new THREE.MeshBasicMaterial({ vertexColors: true })); o.receiveShadow = false; if (n === 'Water') S.pond = o; return; }
@@ -760,14 +798,14 @@ function buildWall(E) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.3 });
   const iceM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0, envMapIntensity: 0.9, transparent: !KIT.sec.length, opacity: KIT.sec.length ? 1 : 0.92 });   // (round B3's ice: his look, opaque)
   const BM = KIT.bmaps, wallMs = [], wallMat = (s) => wallMs[s] || (wallMs[s] = withDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.3 }), 'rock', false, KIT.sec[s][0]));
-  if (!BM) withDetail(mat, 'rock'); withDetail(iceM, 'ice', false, BM ? KIT.sec[3][0] : null);
+  if (!KIT.lp) { if (!BM) withDetail(mat, 'rock'); withDetail(iceM, 'ice', false, BM ? KIT.sec[3][0] : null); }
   const c0 = new THREE.Color(), c1 = new THREE.Color(), cc = new THREE.Color(), v = new THREE.Vector3();
   const nearRoute = (u) => { let m = 9; for (const L of LANES) m = Math.min(m, Math.abs(u - L)); return m; };
   const LB = []; for (let k = 1; k <= NSEC; k++) LB.push(k * SEC_R * ROW);
   const tiled = KIT.sec.length === NSEC, edgeZ = (h) => KIT.edgeZ[cl(Math.floor(h / (SEC_R * ROW)), 0, NSEC - 1)];   // (B3's tiles cover u -4..4 from the ground to the top; this wall goes round them)
   // the columns: every 0.5 m round the tiles; behind them (hidden) only a few, dropping fast at their edges; the rows every 0.5 m, every 1 m on the flat summit
   const US = []; for (let i = 0; i <= Math.round((U1 - U0) / DU); i++) { const u = U0 + i * DU; if (!tiled || Math.abs(u) >= 3.99) US.push(u); else if (u === -2 || u === 0 || u === 2) US.push(u); if (tiled && (u === -4 || u === 3.5)) US.push(u === -4 ? -3.9 : 3.9); }
-  if (KIT.toon) US.splice(0, US.length, ...US.filter((u) => Math.abs(u) <= 4.001));   // (cartoon: the tiles go round; this is only the backing behind them)
+  if (KIT.toon || KIT.lp) US.splice(0, US.length, ...US.filter((u) => Math.abs(u) <= 4.001));   // (cartoon: the tiles go round; this is only the backing behind them)
   const HTOP = KIT.summit2 ? TOP + 0.4 : TOP + 14;   // (B3's summit sits on the top ledge: no code plateau under it)
   for (let h0 = -1.5; h0 < HTOP; h0 += CH) {
     const hs = [], dh = h0 > TOP + 1 ? 1 : DHW; for (let h = h0; h <= Math.min(h0 + CH, HTOP) + 1e-6; h += dh) hs.push(h); if (hs[hs.length - 1] < Math.min(h0 + CH, HTOP) - 1e-6) hs.push(Math.min(h0 + CH, HTOP));
@@ -785,7 +823,7 @@ function buildWall(E) {
     for (let j = 0; j < nh; j++) for (let i = 0; i < nu; i++) {
       const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; I.push(a, c, b, b, c, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('uv1', new THREE.Float32BufferAttribute(UV1, 2)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, KIT.toon ? (S.backM || (S.backM = new THREE.MeshBasicMaterial({ vertexColors: true }))) : ice ? iceM : BM ? wallMat(cl(Math.floor((h0 + CH / 2) / (SEC_R * ROW)), 0, NSEC - 1)) : mat); m.name = "WALL_" + h0; m.receiveShadow = true; m.userData.noCast = true; scene.add(m); S.wall.push(m);
+    const m = new THREE.Mesh(g, KIT.lp ? lpWallM() : KIT.toon ? (S.backM || (S.backM = new THREE.MeshBasicMaterial({ vertexColors: true }))) : ice ? iceM : BM ? wallMat(cl(Math.floor((h0 + CH / 2) / (SEC_R * ROW)), 0, NSEC - 1)) : mat); m.name = "WALL_" + h0; m.receiveShadow = true; m.userData.noCast = true; scene.add(m); S.wall.push(m);
   }
   if (tiled) buildTiles(E);
   void c1; void cc;
@@ -808,7 +846,7 @@ const HMAX = 220, HLOD = +(Q.get('hlod') ?? 4.5);   // (?hlod=0: every hold at f
 function buildHolds(E) {
   const geos = KIT.holds.length ? KIT.holds : [0, 1, 2].map(() => { const g = new THREE.SphereGeometry(1, 6, 3); g.scale(0.085, 0.06, 0.07); g.translate(0, 0, 0.03); return g; });
   const vc = !!KIT.holds.length;   // (B3's holds carry their chalk as vertex colours)
-  const HM = TOON && vc ? holdToon() : null; S.holdIMs = geos.map((g) => { const IM = new THREE.InstancedMesh(g, HM || new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: KIT.holdRough ?? 0.7, vertexColors: vc }), HMAX); IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); IM.setColorAt(0, new THREE.Color(1, 1, 1));
+  const HM = TOON && vc ? (KIT.holdLP ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }) : holdToon()) : null; S.holdIMs = geos.map((g) => { const IM = new THREE.InstancedMesh(g, HM || new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: KIT.holdRough ?? 0.7, vertexColors: vc }), HMAX); IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); IM.setColorAt(0, new THREE.Color(1, 1, 1));
     IM.userData.noCast = true; IM.frustumCulled = false; IM.receiveShadow = true; E.scene.add(IM); return IM; });
   // (BUG 229: the far holds, past HLOD m from the camera (12-30 px wide on screen), as B1's shapes thinned to ~120 triangles (of 284): the landscape camera sees ~55 holds)
   S.holdLo = HLOD > 0 && KIT.holdsLo.length === geos.length ? KIT.holdsLo.map((g, t) => { const IM = new THREE.InstancedMesh(g, S.holdIMs[t].material, HMAX); IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); IM.setColorAt(0, new THREE.Color(1, 1, 1));
@@ -823,15 +861,39 @@ function buildHolds(E) {
     const ring = RM ? new THREE.Mesh(KIT.ring, RM) : new THREE.Mesh(new THREE.PlaneGeometry(rs, rs), ringM); if (RM) { m.add(ring); m.userData.ring = ring; ring.userData.noCast = true; m.visible = false; m.userData.noCast = true; m.userData.k = k; E.scene.add(m); return m; } ring.position.set((bb.max.x + bb.min.x) / 2, (bb.max.y + bb.min.y) / 2, 0.012); ring.renderOrder = 2; ring.userData.noCast = true; m.add(ring); m.userData.ring = ring;
     m.visible = false; m.userData.noCast = true; m.userData.k = k; E.scene.add(m); return m; });
   S.ringM = ringM;
+  if (KIT.holdLP) { S.holdIMs.forEach((IM, t) => shadowTwin(IM, octOf(geos[t]))); if (S.holdLo) S.holdLo.forEach((IM, t) => shadowTwin(IM, octOf(geos[t]))); shadowTwin(S.jugIM, octOf(jg)); for (const m of S.jugs) m.userData.lpCast = true; }
   S.frus = new THREE.Frustum(); S.sph = new THREE.Sphere(new THREE.Vector3(), 0.35); S.pm = new THREE.Matrix4();
 }
+// (the low-poly look's shadows, cheap: a hold casts through a twin of 8 triangles, an octahedron its size, on the same instances; the climbers through
+//  a dozen 24-triangle posts on their bones (Foxino's own 25k never go to the shadow pass). The twins draw nothing in the picture: only in the sun's pass)
+let _twM = null;
+function shadowTwin(src, geo, n = 0) { _twM = _twM || new THREE.MeshBasicMaterial(); const tw = new THREE.InstancedMesh(geo, _twM, n || src.instanceMatrix.count); if (src) tw.instanceMatrix = src.instanceMatrix;
+  tw.castShadow = true; tw.receiveShadow = false; tw.frustumCulled = false; tw.userData.lpCast = true; tw.userData.twin = true; tw.userData.n = 0;
+  tw.onBeforeShadow = () => { tw.count = src ? src.count : tw.userData.n; }; tw.onBeforeRender = () => { tw.count = 0; }; if (src) src.add(tw); return tw; }
+function octOf(g, k = 0.8) { g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()).multiplyScalar(k / 2); const o = new THREE.OctahedronGeometry(1, 0); o.scale(s.x, s.y, s.z); o.translate(c.x, c.y, c.z); return o; }
+const CSEG = [['hips', 'chest', 0.13], ['chest', 'head', 0.1], ['head', null, 0.13], ['armL', 'foreL', 0.05], ['foreL', 'handL', 0.045], ['armR', 'foreR', 0.05], ['foreR', 'handR', 0.045], ['legL', 'kneeL', 0.07], ['kneeL', 'footL', 0.055], ['footL', 'toeL', 0.045], ['legR', 'kneeR', 0.07], ['kneeR', 'footR', 0.055], ['footR', 'toeR', 0.045]];
+function buildClimbShadow(E, list) { const g = new THREE.CylinderGeometry(1, 1, 1, 6, 1); const tw = shadowTwin(null, g, CSEG.length * list.length); tw.instanceMatrix.setUsage(THREE.DynamicDrawUsage); E.scene.add(tw); S.cShadow = { tw, list };
+  [_ca, _cb, _cd, _cs] = [0, 0, 0, 0].map(() => new THREE.Vector3()); _cq = new THREE.Quaternion(); _cm = new THREE.Matrix4(); _cy = new THREE.Vector3(0, 1, 0); }
+let _ca, _cb, _cd, _cq, _cs, _cm, _cy;   // (made with the twins: THREE is in only once the engine has loaded it)
+function climbShadowTick() { const X = S.cShadow; if (!X) return; let n = 0;
+  for (const C of X.list) { if (!C || !C.root.visible || !C.sc.visible || (C === S.friend && S.fLost)) continue; const B = C.B;
+    for (const [a, b, r] of CSEG) { if (!B[a]) continue; _ca.setFromMatrixPosition(B[a].matrixWorld);
+      if (b) { if (!B[b]) continue; _cb.setFromMatrixPosition(B[b].matrixWorld); } else { _cd.setFromMatrixPosition(B.chest.matrixWorld); _cb.copy(_ca).sub(_cd).normalize().multiplyScalar(0.3).add(_ca); }
+      _cd.subVectors(_cb, _ca); const L = _cd.length(); if (L < 1e-4) continue; _cq.setFromUnitVectors(_cy, _cd.multiplyScalar(1 / L)); _cm.compose(_ca.add(_cb).multiplyScalar(0.5), _cq, _cs.set(r, L, r)); X.tw.setMatrixAt(n++, _cm); } }
+  X.tw.userData.n = n; X.tw.instanceMatrix.needsUpdate = true; }
+// the light of the low-poly look: only the chosen ones cast (the climbers' and holds' twins, the answer jugs, the ledges' slabs, the summit's rocks and podium),
+// the climbers take no shadow (their posts would mark them from inside)
+function lpLight(E, list) { E.scene.traverse((o) => { if (o.isMesh) { const c = !!o.userData.lpCast; o.castShadow = c; o.userData.noCast = !c; } });
+  for (const C of list) if (C) C.root.traverse((o) => { if (o.isMesh) o.receiveShadow = false; });
+  if (E.sun) { E.sun.castShadow = true; E.sun.shadow.bias = -0.0005; E.sun.shadow.normalBias = 0.04; } }
 // a soft glow ring (additive): clear in the middle, where the hold sits
 function glowTex() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 26, 64, 64, 64);
   g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.9)'); g.addColorStop(0.68, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 // the tiles' detail by distance: full within 8.5 m of the camera, every 2nd line to 15 m, every 4th beyond
 // (one level for a whole row of tiles, from the camera straight across to that row: no steps between two tiles side by side; the coarsest only past 20 m)
-function tileLod(E) { const cp = E.camera.position; for (const g of S.tiles) { const u = g.userData, d = Math.hypot(cp.y - u.c.y, cp.z - u.c.z), k = Math.max(LOW ? 1 : 0, u.minK || 0, d < 9.5 ? 0 : d < 20 ? 1 : 2); if (k !== u.k) { u.lv[u.k].visible = false; u.lv[k].visible = true; u.k = k; } } }   // (Low: never the full tile)
+const TLOD = +(Q.get('tlod') ?? 1);   // (test: the tiles' detail distances × this)
+function tileLod(E) { const cp = E.camera.position; for (const g of S.tiles) { const u = g.userData, d = Math.hypot(cp.y - u.c.y, cp.z - u.c.z) / TLOD, k = Math.max(LOW ? 1 : 0, u.minK || 0, d < 9.5 ? 0 : d < 20 ? 1 : 2); if (k !== u.k) { u.lv[u.k].visible = false; u.lv[k].visible = true; u.k = k; } } }   // (Low: never the full tile)
 // a hold's turn: local x along -X, y up the wall, z out of it
 function holdQuat(h, q) { prof(h, _pf); _m.makeBasis(_v3.set(-1, 0, 0), _v4.set(0, _pf.ty, _pf.tz), _tmp.set(0, _pf.ny, _pf.nz)); return q.setFromRotationMatrix(_m); }
 const HCOL = [0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff];   // (the jungle holds carry their own white and blue)
@@ -1043,7 +1105,7 @@ export default {
     const [me, fr, ...rv] = await Promise.all([makeClimber(E, FOX, ME, 'Foxino'), S.mp ? makeClimber(E, FOX_FRIEND, 2, (E.MP.fname || 'Friend').toUpperCase(), false) : null,
       ...RV.map((r) => makeClimber(E, `climb-${r.file.split('-')[0]}${LOW ? '-m' : ''}`, r.lane, r.name, false).catch(() => makeClimber(E, r.file, r.lane, r.name, false)))]);   // (B4's climbers in climbing kit with the 20 clips, axes and crampons; the riders if they fail)   // (the others cast no shadow: the 100k budget)
     await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildShards(E); buildRopes(E); buildClouds(E); buildBackdrop(E);
-    if (TOON && KIT.toon) { E.renderer.toneMapping = THREE.NeutralToneMapping; if (E.sun) E.sun.castShadow = false; E.scene.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } }); makeEdges(E); document.body.classList.add('clToon'); if (!document.getElementById('clToonCss')) { const st = document.createElement('style'); st.id = 'clToonCss'; st.textContent = WCSS; document.head.appendChild(st); } }
+    if (TOON && (KIT.toon || KIT.lp)) { E.renderer.toneMapping = THREE.NeutralToneMapping; if (KIT.lp) { const L = [me, fr, ...rv]; buildClimbShadow(E, L); lpLight(E, L); } else { if (E.sun) E.sun.castShadow = false; E.scene.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } }); } makeEdges(E); document.body.classList.add('clToon'); if (!document.getElementById('clToonCss')) { const st = document.createElement('style'); st.id = 'clToonCss'; st.textContent = WCSS; document.head.appendChild(st); } }
     { const [mkH, mkFX] = await Promise.all([modOr('./hearts.js?v=1', 'makeHearts'), modOr('./junglefx.js?v=1', 'makeJungleFX')]);
       S.H = mkH ? mkH(3) : stubHearts(3); S.Hown = !mkH; S.H.show(false); S.hOn = false;   // (C2's hearts make their own crack, pop and refill sounds)
       try { S.FX = mkFX ? mkFX(THREE, E.scene, { low: LOW }) : null; if (S.FX) placeFX(E); } catch (e) { console.warn('junglefx', e); S.FX = null; } }
@@ -1079,7 +1141,7 @@ export default {
   menu() { S.phase = 'menu'; },
   // the podium on the summit plateau: snow-capped steps, the four climbers by their finish, the flag and the clouds behind, a snow burst
   async podium(E) {
-    const P = S.pod || buildPodium(E), est = (R) => (R.fin ? R.finT : S.t + (TOPR - R.hr) / (R.ai ? R.ai.rate : 2.2) + 2.7 * (20 - (R.ai ? R.ai.qi : Math.floor(R.hr / 15))));
+    const P = S.pod || buildPodium(E), est = (R) => (R.fin ? R.finT : S.sumEst && S.sumEst.has(R) ? S.sumEst.get(R) : estFin(R));   /* (T1: the order the bar showed as it faded) */
     const list = [{ C: S.me, t: S.finT, name: 'YOU' }, ...others().map((R) => ({ C: R, t: est(R), name: R.name.toUpperCase() }))].sort((a, b) => a.t - b.t);
     P.g.visible = true; S.phase = 'podium'; S.podT = 0; S.podFog = [E.scene.fog.near, E.scene.fog.far]; S.podList = list; S.podDone = false; if (S.H) { S.H.show(false); S.hOn = false; }
     if (S.flagObj) S.flagObj.position.x = P.P0.x - 2.35;   // (the flag stood right behind 2nd place: beside the steps now)
@@ -1142,7 +1204,7 @@ export default {
     const W = S.wind + (S.gust && S.gust.ph === 'blow' ? 0.8 : 0);
     for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * W * (X === C && S.held ? 0.3 : 1) : 0;
     for (const X of S.all) if (X.root.visible) poseClimber(E, X, dt);
-    climbRopeTick(); if (S.FX) S.FX.update(rdt, E.camera); if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); raceTick(E); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
+    climbRopeTick(); if (S.FX) S.FX.update(rdt, E.camera); if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
     if (!!(S.q && S.q.far) !== !!S.farCls) { S.farCls = !!(S.q && S.q.far); document.body.classList.toggle('clFar', S.farCls); }   // (landscape: the words wait till he is near)
     if (S.H) { const on = S.phase === 'climb' || S.phase === 'ready'; if (on !== S.hOn) { S.hOn = on; S.H.show(on); } }
     if (S.phase === 'climb' || S.phase === 'summit') {
@@ -1223,7 +1285,9 @@ body.clRace #clRace{opacity:1;visibility:visible;transition:opacity .25s} body.c
 #clRace .mk.me b{min-width:18px;height:18px;font-size:12px;line-height:18px;border-radius:9px;right:-8px;bottom:-7px}`;
 function raceTick(E) {
   const on = (S.phase === 'climb' || S.phase === 'ready') && !!S.me; if (on !== !!S.rOn) { S.rOn = on; document.body.classList.toggle('clRace', on); if (on) document.body.classList.add('clNoProg'); }   // (off from the summit camera on: it faded over the podium's labels)
-  if (!on) return; let B = S.race;
+  if (!on) { const B0 = S.race; if (B0 && S.phase === 'summit' && !B0.finP) { B0.finP = true; const L0 = B0.mk.filter((k) => k.vis); S.sumEst = new Map(); for (const R of others()) if (!R.fin) S.sumEst.set(R, estFin(R)); const tf = (C) => (C === S.me ? S.finT : C.fin ? C.finT : S.sumEst.get(C) ?? 1e9);   /* (T1: unfinished climbers by guessed finish, as the podium) */
+    for (const k of L0) { let p = 1; for (const o of L0) if (o !== k && tf(o.C) < tf(k.C)) p++; const ps = String(p); if (ps !== k.p) { k.p = ps; k.b.textContent = ps; } } } return; }   // (T1: the badges in finish order while the bar fades)
+  let B = S.race; if (B) B.finP = false; S.sumEst = null;
   if (!B) { if (!document.getElementById('clRaceCss')) { const st = document.createElement('style'); st.id = 'clRaceCss'; st.textContent = RCSS; document.head.appendChild(st); }
     const el = document.createElement('div'); el.id = 'clRace'; el.innerHTML = '<div class="trk">' + ZONE_C.map((c) => `<i style="background:${c}"></i>`).join('') + '</div><svg class="flg" viewBox="0 0 22 24"><rect x="1" y="1" width="3" height="23" rx="1.5" fill="#fff" stroke="#1d1640" stroke-width="1.2"/><path d="M4 2 L21 7 L4 12 Z" fill="#ff4d3a" stroke="#1d1640" stroke-width="1.2" stroke-linejoin="round"/></svg>';
     document.body.appendChild(el); B = S.race = { el, h: 0, mk: [] };
@@ -1243,7 +1307,7 @@ function raceTick(E) {
     // (BUG 234: the strip (landscape: it starts beside the bar's top) keeps the faces below its bottom while it shows)
     const st = document.getElementById('faStrip'), r = st && st.getBoundingClientRect(); B.sb = r && r.width && r.height && r.left < B.x0 + 21 + 74 * B.s + 30 ? r.bottom + 3 - tT : -1e9; }
   B.x0 = B.x0 ?? 4; B.rects = B.rects || [];
-  const srt = list.slice().sort((a, b) => (b.C === S.me) - (a.C === S.me) || a.ty - b.ty), XS = [0, 26, 50, 74]; for (let i = 0; i < srt.length; i++) { let c = 0; while (c < 3 && srt.slice(0, i).some((o) => o.col === c && Math.abs(srt[i].ty - o.ty) < (srt[i].r + o.r) * B.s - 2)) c++; srt[i].col = c; srt[i].dx = XS[c]; const z = srt[i].C === S.me ? 9 : 8 - c; if (srt[i].z !== z) { srt[i].z = z; srt[i].m.style.zIndex = z; } }
+  const srt = list.slice().sort((a, b) => (b.C === S.me) - (a.C === S.me) || a.ty - b.ty), XS = [0, 26, 50, 74]; for (let i = 0; i < srt.length; i++) { let c = 0; while (c < 3 && srt.slice(0, i).some((o) => o.col === c && Math.abs(srt[i].ty - o.ty) < (srt[i].r + o.r) * B.s + 6)) c++; srt[i].col = c; srt[i].dx = XS[c]; const z = srt[i].C === S.me ? 9 : 8 - c; if (srt[i].z !== z) { srt[i].z = z; srt[i].m.style.zIndex = z; } }
   for (const k of B.mk) { const vis = list.includes(k); if (vis !== k.vis) { k.vis = vis; k.m.style.display = vis ? '' : 'none'; } if (!vis) continue;
     const rs = k.r * B.s, x = 21 - rs + k.dx * B.s, y = Math.max(k.ty - rs, k.dx > 0 ? B.sb : -1e9); if (Math.abs(x - k.x) > 0.2 || Math.abs(y - k.y) > 0.2 || k.sc !== B.s) { k.x = x; k.y = y; k.sc = B.s; k.m.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${B.s})`; }
     // (BUG 233: a face (with its badge) over a pill, a word or the question strip fades to a quarter, behind the words)
@@ -1251,6 +1315,7 @@ function raceTick(E) {
 function others() { return [...S.rivals, ...(S.friend && !S.fLost ? [S.friend] : [])]; }
 // (a falling climber counts from where its body is now (as its face on the race bar), never below the row the fall ends on: hr drops only when the
 //  rope has stopped, ~1 s later; so the place changes as the falling face passes another climber, on the bar and in the HUD alike)
+const estFin = (R) => S.t + (TOPR - R.hr) / (R.ai ? R.ai.rate : 2.2) + 2.7 * (20 - (R.ai ? R.ai.qi : Math.floor(R.hr / 15)));   // (an unfinished climber's guessed finish time: the podium ranks by it)
 const finAt = (C) => (C === S.me ? (S.phase === 'summit' || S.phase === 'podium' ? S.finT : null) : C.fin ? C.finT : null);   // (when a climber reached the top, else null: finishers rank by it)
 const ahead = (A, B) => { const fa = finAt(A), fb = finAt(B); return fa != null ? fb == null || fa < fb : fb == null && rowNow(A) > rowNow(B); };   // (A is placed before B)
 const rowNow = (C) => (C.fall && C.fall.to != null ? Math.min(C.hr, Math.max(C.fall.to, C.bodyH / ROW + FR)) : C.hr);
@@ -1347,5 +1412,5 @@ function friendChip(E) {
   if (y < 120) { y = 120; txt = `▲ ${X.name} +${dm} m`; } else if (y > H - 70) { y = H - 70; txt = `▼ ${X.name} ${dm} m`; }
   if (X.fin) txt = `${X.name} ★ TOP`;
   if (el._t !== txt) { el.textContent = txt; el._t = txt; }
-  const w = el.offsetWidth; x = cl(x, w / 2 + (S.rOn ? 72 : 6), W - w / 2 - 6);   /* (clear of the race bar on the left edge) */ el.style.transform = `translate(${x - w / 2}px, ${y}px)`;
+  const w = el.offsetWidth; x = cl(x, w / 2 + (S.rOn && S.race ? (S.race.x0 ?? 4) + 21 + (74 + 13) * (S.race.s ?? 1) + 12 : 6), W - w / 2 - 6);   /* (clear of the race bar on the left edge) */ el.style.transform = `translate(${x - w / 2}px, ${y}px)`;
 }
