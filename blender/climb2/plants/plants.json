@@ -1,0 +1,462 @@
+{
+ "about": "Jungle Climb plant kit, v175 Sunlit Canyon: glTF +Y up, +Z out of the wall, origin at the attach point, metres. Smooth-shaded, colours in COLOR_0, no texture, no alpha; materials carry extras lowpoly=true (climb.js lit path) and canyon=true. Bounds in glTF axes.",
+ "total_tris": 2494,
+ "pieces": {
+  "SM_Plant_Fern_1": {
+   "tris": 64,
+   "materials": [
+    "M_Plant",
+    "M_Plant_Leaf"
+   ],
+   "about": "dry grass tuft, full (was Boston fern)",
+   "gltf_min": [
+    -0.28,
+    -0.038,
+    -0.018
+   ],
+   "gltf_max": [
+    0.324,
+    0.447,
+    0.404
+   ]
+  },
+  "SM_Plant_Fern_2": {
+   "tris": 56,
+   "materials": [
+    "M_Plant",
+    "M_Plant_Leaf"
+   ],
+   "about": "dry grass tuft, tall (was bird's-nest fern)",
+   "gltf_min": [
+    -0.406,
+    -0.039,
+    -0.022
+   ],
+   "gltf_max": [
+    0.298,
+    0.509,
+    0.398
+   ]
+  },
+  "SM_Plant_Fern_3": {
+   "tris": 44,
+   "materials": [
+    "M_Plant",
+    "M_Plant_Leaf"
+   ],
+   "about": "dry grass tuft, small (was maidenhair fern)",
+   "gltf_min": [
+    -0.312,
+    -0.037,
+    -0.02
+   ],
+   "gltf_max": [
+    0.25,
+    0.292,
+    0.322
+   ]
+  },
+  "SM_Plant_Bromeliad_1": {
+   "tris": 60,
+   "materials": [
+    "M_Plant",
+    "M_Plant_Leaf"
+   ],
+   "about": "small agave in a crack (was bromeliad)",
+   "gltf_min": [
+    -0.297,
+    -0.095,
+    -0.076
+   ],
+   "gltf_max": [
+    0.29,
+    0.36,
+    0.397
+   ]
+  },
+  "SM_Plant_Moss_1": {
+   "tris": 64,
+   "materials": [
+    "M_Plant"
+   ],
+   "about": "round olive shrub S, 0.38 m (was moss S)",
+   "gltf_min": [
+    -0.163,
+    -0.132,
+    -0.098
+   ],
+   "gltf_max": [
+    0.173,
+    0.137,
+    0.225
+   ]
+  },
+  "SM_Plant_Moss_2": {
+   "tris": 96,
+   "materials": [
+    "M_Plant"
+   ],
+   "about": "round olive shrub M, 0.68 m (was moss M)",
+   "gltf_min": [
+    -0.335,
+    -0.194,
+    -0.165
+   ],
+   "gltf_max": [
+    0.333,
+    0.221,
+    0.361
+   ]
+  },
+  "SM_Plant_Moss_3": {
+   "tris": 160,
+   "materials": [
+    "M_Plant"
+   ],
+   "about": "round olive shrub L, 1.05 m (was moss L)",
+   "gltf_min": [
+    -0.529,
+    -0.251,
+    -0.222
+   ],
+   "gltf_max": [
+    0.518,
+    0.339,
+    0.471
+   ]
+  },
+  "SM_Plant_Moss_4": {
+   "tris": 192,
+   "materials": [
+    "M_Plant"
+   ],
+   "about": "round olive shrub XL, 1.55 m (was moss XL)",
+   "gltf_min": [
+    -0.792,
+    -0.387,
+    -0.276
+   ],
+   "gltf_max": [
+    0.756,
+    0.447,
+    0.579
+   ]
+  },
+  "SM_Plant_Vine_1": {
+   "tris": 36,
+   "materials": [
+    "M_Plant",
+    "M_Plant_Leaf"
+   ],
+   "about": "hanging vine 1 m, down from the attach point",
+   "gltf_min": [
+    -0.131,
+    -1.001,
+    -0.027
+   ],
+   "gltf_max": [
+    0.21,
+    0.003,
+    0.122
+   ]
+  },
+  "SM_Plant_Vine_2": {
+   "tris": 50,
+   "materials": [
+    "M_Plant",
+    "M_Plant_Leaf"
+   ],
+   "about": "hanging vine 2 m",
+   "gltf_min": [
+    -0.206,
+    -2.0,
+    -0.027
+   ],
+   "gltf_max": [
+    0.216,
+    0.002,
+    0.122
+   ]
+  },
+  "SM_Plant_Vine_3": {
+   "tris": 80,
+   "materials": [
+    "M_Plant",
+    "M_Plant_Leaf"
+   ],
+   "about": "hanging vine 3.5 m",
+   "gltf_min": [
+    -0.199,
+    -3.501,
+    -0.027
+   ],
+   "gltf_max": [
+    0.207,
+    0.002,
+    0.122
+   ]
+  },
+  "SM_Plant_Liana_1": {
+   "tris": 132,
+   "materials": [
+    "M_Plant"
+   ],
+   "about": "rope swag 3 m to +X on two pegs (was liana)",
+   "gltf_min": [
+    -0.025,
+    -0.755,
+    -0.02
+   ],
+   "gltf_max": [
+    3.021,
+    0.304,
+    0.13
+   ]
+  },
+  "SM_Plant_FlowerOrange_1": {
+   "tris": 144,
+   "materials": [
+    "M_Plant",
+    "M_Plant_Leaf"
+   ],
+   "about": "shrub with ochre-yellow blooms",
+   "gltf_min": [
+    -0.402,
+    -0.123,
+    -0.047
+   ],
+   "gltf_max": [
+    0.423,
+    0.412,
+    0.385
+   ]
+  },
+  "SM_Plant_FlowerBlue_1": {
+   "tris": 144,
+   "materials": [
+    "M_Plant",
+    "M_Plant_Leaf"
+   ],
+   "about": "shrub with pale lilac blooms",
+   "gltf_min": [
+    -0.406,
+    -0.125,
+    -0.049
+   ],
+   "gltf_max": [
+    0.421,
+    0.417,
+    0.393
+   ]
+  },
+  "SM_Plant_Leaf_1": {
+   "tris": 96,
+   "materials": [
+    "M_Plant"
+   ],
+   "about": "low sage bush (was elephant ears)",
+   "gltf_min": [
+    -0.332,
+    -0.193,
+    -0.173
+   ],
+   "gltf_max": [
+    0.326,
+    0.226,
+    0.35
+   ]
+  },
+  "SM_Plant_Monstera_1": {
+   "tris": 116,
+   "materials": [
+    "M_Plant",
+    "M_Plant_Leaf"
+   ],
+   "about": "yucca rosette, wall foot (was monstera)",
+   "gltf_min": [
+    -0.482,
+    -0.085,
+    -0.121
+   ],
+   "gltf_max": [
+    0.553,
+    0.637,
+    0.673
+   ]
+  },
+  "SM_Plant_Palm_1": {
+   "tris": 210,
+   "materials": [
+    "M_Plant"
+   ],
+   "about": "small hardy tree clinging to the rock, about 1.2 m (was palm)",
+   "gltf_min": [
+    -0.615,
+    -0.045,
+    -0.076
+   ],
+   "gltf_max": [
+    0.647,
+    1.305,
+    0.723
+   ]
+  },
+  "SM_Plant_Roots_1": {
+   "tris": 102,
+   "materials": [
+    "M_Plant"
+   ],
+   "about": "roots down the rock, 1.9 m",
+   "gltf_min": [
+    -0.144,
+    -1.9,
+    -0.093
+   ],
+   "gltf_max": [
+    0.206,
+    0.011,
+    0.111
+   ]
+  },
+  "SM_Plant_Butterfly_1": {
+   "tris": 8,
+   "materials": [
+    "M_Plant_Leaf"
+   ],
+   "about": "pale ochre moth, wings hinged on x = 0",
+   "gltf_min": [
+    -0.094,
+    -0.077,
+    -0.0
+   ],
+   "gltf_max": [
+    0.094,
+    0.087,
+    0.025
+   ]
+  },
+  "SM_Plant_Card_1": {
+   "tris": 72,
+   "materials": [
+    "M_Plant",
+    "M_Plant_Leaf"
+   ],
+   "about": "foreground dry grass from the bottom-left corner (origin bottom-left)",
+   "gltf_min": [
+    -0.039,
+    -0.031,
+    -0.022
+   ],
+   "gltf_max": [
+    0.72,
+    0.684,
+    0.117
+   ]
+  },
+  "SM_Plant_Card_2": {
+   "tris": 32,
+   "materials": [
+    "M_Plant",
+    "M_Plant_Leaf"
+   ],
+   "about": "foreground vine hanging from the top-left corner (origin top-left)",
+   "gltf_min": [
+    -0.084,
+    -0.904,
+    -0.01
+   ],
+   "gltf_max": [
+    0.324,
+    0.003,
+    0.048
+   ]
+  },
+  "SM_Plant_Card_3": {
+   "tris": 88,
+   "materials": [
+    "M_Plant",
+    "M_Plant_Leaf"
+   ],
+   "about": "foreground fan of thin grass from the bottom-left",
+   "gltf_min": [
+    -0.04,
+    -0.029,
+    -0.02
+   ],
+   "gltf_max": [
+    0.728,
+    0.711,
+    0.118
+   ]
+  },
+  "SM_Plant_Card_4": {
+   "tris": 96,
+   "materials": [
+    "M_Plant"
+   ],
+   "about": "foreground shrub lumps in the bottom-left corner",
+   "gltf_min": [
+    0.005,
+    -0.033,
+    0.013
+   ],
+   "gltf_max": [
+    0.665,
+    0.532,
+    0.217
+   ]
+  },
+  "SM_Prop_Plank_1": {
+   "tris": 84,
+   "materials": [
+    "M_Plant"
+   ],
+   "about": "NEW: wooden plank ledge 1.2 x 0.52 m, top surface at the origin height",
+   "gltf_min": [
+    -0.624,
+    -0.439,
+    -0.036
+   ],
+   "gltf_max": [
+    0.572,
+    0.0,
+    0.53
+   ]
+  },
+  "SM_Prop_RopeCoil_1": {
+   "tris": 172,
+   "materials": [
+    "M_Plant"
+   ],
+   "about": "NEW: rope coil on a peg, hangs about 0.43 m below the origin",
+   "gltf_min": [
+    -0.215,
+    -0.426,
+    -0.031
+   ],
+   "gltf_max": [
+    0.217,
+    0.029,
+    0.222
+   ]
+  },
+  "SM_Prop_Banner_1": {
+   "tris": 96,
+   "materials": [
+    "M_Plant",
+    "M_Plant_Leaf"
+   ],
+   "about": "NEW: plain dusty-teal cloth banner on a 1.9 m pole 0.15 m out from the wall, origin at the pole foot",
+   "gltf_min": [
+    -0.04,
+    0.0,
+    0.112
+   ],
+   "gltf_max": [
+    0.64,
+    1.975,
+    0.205
+   ]
+  }
+ }
+}

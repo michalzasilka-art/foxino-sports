@@ -1,0 +1,154 @@
+{
+ "SM_Snow_DwarfPine_1": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "asset lowest point z=-0.0834 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.0834,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_Snow_DwarfPine_1": {
+    "verts": 211,
+    "faces": 378,
+    "tris": 378,
+    "ngons": 0,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 0,
+    "islands": 11,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 378
+ },
+ "SM_Snow_DwarfPine_2": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "asset lowest point z=-0.0767 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.0767,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_Snow_DwarfPine_2": {
+    "verts": 327,
+    "faces": 586,
+    "tris": 586,
+    "ngons": 0,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 0,
+    "islands": 17,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 586
+ },
+ "SM_Snow_Pine_M": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "asset lowest point z=-0.04 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.04,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_Snow_Pine_M": {
+    "verts": 168,
+    "faces": 308,
+    "tris": 308,
+    "ngons": 0,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 0,
+    "islands": 7,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 308
+ },
+ "SM_Snow_Pine_S": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "asset lowest point z=-0.04 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.04,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_Snow_Pine_S": {
+    "verts": 116,
+    "faces": 212,
+    "tris": 212,
+    "ngons": 0,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 0,
+    "islands": 5,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 212
+ }
+}

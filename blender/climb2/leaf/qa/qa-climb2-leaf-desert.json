@@ -1,0 +1,310 @@
+{
+ "SM_LeafDry_Bush_1": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "asset lowest point z=-0.0068 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.0068,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_LeafDry_Bush_1": {
+    "verts": 246,
+    "faces": 288,
+    "tris": 288,
+    "ngons": 0,
+    "boundary_edges": 144,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 0,
+    "islands": 27,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 288
+ },
+ "SM_LeafDry_Creeper_1": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "asset lowest point z=-1.6848 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -1.6848,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_LeafDry_Creeper_1": {
+    "verts": 319,
+    "faces": 254,
+    "tris": 254,
+    "ngons": 0,
+    "boundary_edges": 268,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 0,
+    "islands": 55,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 254
+ },
+ "SM_LeafDry_Curtain_1": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "QA_SM_LeafDry_Curtain_1: duplicate verts=6 loose verts=0",
+   "asset lowest point z=-2.7362 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -2.7362,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_LeafDry_Curtain_1": {
+    "verts": 717,
+    "faces": 524,
+    "tris": 524,
+    "ngons": 0,
+    "boundary_edges": 588,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 6,
+    "islands": 154,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 524
+ },
+ "SM_LeafDry_Drape_1": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "QA_SM_LeafDry_Drape_1: duplicate verts=5 loose verts=0",
+   "asset lowest point z=-2.2233 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -2.2233,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_LeafDry_Drape_1": {
+    "verts": 584,
+    "faces": 470,
+    "tris": 470,
+    "ngons": 0,
+    "boundary_edges": 452,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 5,
+    "islands": 118,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 470
+ },
+ "SM_LeafDry_Fern_2": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "QA_SM_LeafDry_Fern_2: duplicate verts=54 loose verts=0",
+   "asset lowest point z=-0.037 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.037,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_LeafDry_Fern_2": {
+    "verts": 570,
+    "faces": 344,
+    "tris": 344,
+    "ngons": 0,
+    "boundary_edges": 558,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 54,
+    "islands": 118,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 344
+ },
+ "SM_LeafDry_Grass_1": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "asset lowest point z=-0.0211 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.0211,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_LeafDry_Grass_1": {
+    "verts": 102,
+    "faces": 92,
+    "tris": 92,
+    "ngons": 0,
+    "boundary_edges": 72,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 0,
+    "islands": 19,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 92
+ },
+ "SM_LeafDry_MossTuft_2": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "asset lowest point z=-0.75 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -0.75,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_LeafDry_MossTuft_2": {
+    "verts": 230,
+    "faces": 272,
+    "tris": 272,
+    "ngons": 0,
+    "boundary_edges": 132,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 0,
+    "islands": 25,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 272
+ },
+ "SM_LeafDry_Vine_3m": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "QA_SM_LeafDry_Vine_3m: duplicate verts=1 loose verts=0",
+   "asset lowest point z=-3.2304 (not resting on ground plane z=0)"
+  ],
+  "ground_z": -3.2304,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_LeafDry_Vine_3m": {
+    "verts": 239,
+    "faces": 156,
+    "tris": 156,
+    "ngons": 0,
+    "boundary_edges": 212,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 1,
+    "islands": 54,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 156
+ }
+}
