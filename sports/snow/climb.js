@@ -1393,9 +1393,9 @@ function buildLandmarks(E) { const L = KIT.lm; if (!WORLDS || !L || Q.get('lm') 
 // (v178 Summit Club: Michal's generator builds his wall, ledges, plants, ruins, pines, crystals, cave and far mountains; merged per 5 m band into
 // one triangle list each, drawn with his own light (sun, the shadow map he bakes, the rim, the campfire's warmth, the blue haze behind the wall). His
 // x and z turn round (his camera looks -z, ours +z). Our climbers, holds, answers and slab are ours; his decor stays off the answer rows and the slab)
-function buildSummitWorld(E) { const SZ = +(Q.get('sz') ?? 0.1), Z = [];
-  for (let i = 0; i < NQ; i++) { const y = stopRow(i) * ROW; LANES.forEach((L, li) => { Z.push([-L - 1.08, -L + 1.08, y + 0.4, y + 1.12]); if (li === ME || li === 2) Z.push([-L - 1.3, -L + 1.3, y + 1.0, y + 2.15]); }); }   // (the answer pills (2 rows over the stop) and the slab right over them)
-  const DEC = /^(shelf|plant|vine|tree|relic|spire|ice|frost|moss|chips)$/, reject = (g) => DEC.test(g.tag) && g.max[2] > 0.25 && Z.some(([x0, x1, y0, y1]) => g.max[0] > x0 && g.min[0] < x1 && g.max[1] > y0 && g.min[1] < y1);
+function buildSummitWorld(E) { const SZ = +(Q.get('sz') ?? 0.1), SCB = +(Q.get('scb') ?? 2.5), Z = [];   // (SCB: band height; 2.5 m bands let the frustum drop more of the wall (2P High peak 94k with 5 m))
+  for (let i = 0; i < NQ; i++) { const y = stopRow(i) * ROW; LANES.forEach((L, li) => { Z.push([-L - 1.08, -L + 1.08, y + 0.4, y + 1.12]); if (li === ME || li === 2) Z.push([-L - 1.45, -L + 1.45, y + 1.0, y + 2.6]); }); }   // (the answer pills (2 rows over the stop) and the slab right over them; up to 2.6 m: a shelf sticking out 0.9 m just over it hid its corner from below)
+  const DEC = /^(shelf|plant|vine|tree|relic|spire|ice|frost|moss|chips)$/, SCR = +(Q.get('scrank') ?? (LOW ? 3 : 9)), reject = (g) => g.rank > SCR || DEC.test(g.tag) && g.max[2] > 0.25 && Z.some(([x0, x1, y0, y1]) => g.max[0] > x0 && g.min[0] < x1 && g.max[1] > y0 && g.min[1] < y1);
   const SC = buildSummitClub({ lanes: LANES.map((l) => -l).sort((a, b) => a - b), notch: +(Q.get('notch') ?? 0.3), noGrips: true, reject }), sun = SC.bake();
   const tex = new THREE.DataTexture(sun.bytes, sun.w, sun.h, THREE.RedFormat, THREE.UnsignedByteType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
   const U = { sun: { value: tex }, S: { value: new THREE.Vector4(sun.x0, sun.y0, sun.s / sun.w, sun.s / sun.h) }, eye: { value: new THREE.Vector3() } };
@@ -1414,8 +1414,8 @@ void main() { vec2 q = p.xy + vec2(.5, -.8) * p.z; vec3 N = normalize(n + vec3(.
   const mk = (list, name) => { let n = 0; for (const o of list) n += o.count * 9; const d = new Float32Array(n); let at = 0; for (const o of list) { d.set(o.data.subarray(0, o.count * 9), at); at += o.count * 9; }
     const ib = new THREE.InterleavedBuffer(d, 9), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('color', new THREE.InterleavedBufferAttribute(ib, 3, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(ib, 3, 6));
     g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = name; m.userData.noCast = true; m.onBeforeRender = eyeOf; G.add(m); return m; };
-  const bands = new Map(), far = []; for (const o of SC.objects) { if (o.alt) continue; if (o.tag === 'mountain' || o.tag === 'cloud') { far.push(o); continue; } const b = Math.floor(o.mid[1] / 5); if (!bands.has(b)) bands.set(b, []); bands.get(b).push(o); }
-  S.sumMeshes = [...bands].map(([b, L]) => { const m = mk(L, 'SC_' + b * 5); m.userData.y0 = b * 5; return m; }); if (far.length) { const fm = mk(far, 'SC_far'); fm.frustumCulled = false; S.sumMeshes.push(fm); }
+  const bands = new Map(), far = []; for (const o of SC.objects) { if (o.alt) continue; if (o.tag === 'mountain' || o.tag === 'cloud') { far.push(o); continue; } const b = Math.floor(o.mid[1] / SCB); if (!bands.has(b)) bands.set(b, []); bands.get(b).push(o); }
+  S.sumMeshes = [...bands].map(([b, L]) => { const m = mk(L, 'SC_' + b * SCB); m.userData.y0 = b * SCB; m.geometry.computeBoundingBox(); m.userData.box = m.geometry.boundingBox.clone().applyMatrix4(G.matrixWorld); m.frustumCulled = false; return m; });   // (own culling: a tight box per band, not three's loose sphere (a 2.5 m band ~14 m wide is a sphere of r 7+)) if (far.length) { const fm = mk(far, 'SC_far'); fm.frustumCulled = false; S.sumMeshes.push(fm); }
   // (his campfire: rebuilt every frame near the cave, as he draws it; a soft glow over it)
   const fg = new SC.Geometry(8000), fb = new THREE.InterleavedBuffer(new Float32Array(fg.data.length), 9); fb.setUsage(THREE.DynamicDrawUsage); const bg = new THREE.BufferGeometry();
   bg.setAttribute('position', new THREE.InterleavedBufferAttribute(fb, 3, 0)); bg.setAttribute('color', new THREE.InterleavedBufferAttribute(fb, 3, 3)); bg.setAttribute('normal', new THREE.InterleavedBufferAttribute(fb, 3, 6));
@@ -1423,7 +1423,8 @@ void main() { vec2 q = p.xy + vec2(.5, -.8) * p.z; vec3 N = normalize(n + vec3(.
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireGlowTex(), color: 0xffb51c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); glow.position.set(0, 42.08, 0.67); glow.scale.set(2.8, 2.8, 1); G.add(glow);
   S.sc = { SC, G, fg, fb, bg, fire, glow, U }; }
 function summitTick(E, dt) { const C = S.sc; if (!C) return; const cy = E.camera.position.y;
-  for (const m of S.sumMeshes) if (m.userData.y0 != null) m.visible = m.userData.y0 > cy - 19 && m.userData.y0 < cy + 15;   // (only the bands near the camera: from the summit it looks down the whole wall (96k))
+  const cam = E.camera; cam.updateMatrixWorld(); S.scF = S.scF || new THREE.Frustum(); S.scM = S.scM || new THREE.Matrix4(); S.scF.setFromProjectionMatrix(S.scM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  for (const m of S.sumMeshes) if (m.userData.box) m.visible = m.userData.y0 > cy - 19 && m.userData.y0 < cy + 15 && S.scF.intersectsBox(m.userData.box);   // (only the bands near the camera: from the summit it looks down the whole wall (96k))
   const near = Math.abs(cy - 42.2) < 14; C.fire.visible = C.glow.visible = near; if (!near) return;
   const t = E.T || performance.now() / 1000; C.fg.reset(); C.SC.blaze(C.fg, t); const n = Math.min(C.fg.count, C.fb.array.length / 9); C.fb.array.set(C.fg.data.subarray(0, n * 9)); C.fb.needsUpdate = true; C.bg.setDrawRange(0, n);
   C.glow.material.opacity = 0.62 + 0.1 * Math.sin(10 * t); }
