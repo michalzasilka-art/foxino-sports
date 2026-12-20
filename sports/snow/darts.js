@@ -29,9 +29,9 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 // 1.6 × 0.5 (text face 1.44 × 0.36 at z 0.046), the stand (Board_Anchor y 1.73, Sign_Anchor y 2.58, its throw mat at z 2.37). Here the board and the
 // targets are scaled up so a word reads on a phone (390 px wide), and the board hangs lower, just under the sign, so the two read as one.
 const KIT = 'models/darts/', KIT_V = 1, BS = 1.5, TS = 1.3, DS = 1.8;
-const LANEW = 3.1, LANES = [-1.5, -0.5, 0.5, 1.5].map((k) => k * LANEW), ME = 1;
+const LANEW = 2.2, LANES = [-1.5, -0.5, 0.5, 1.5].map((k) => k * LANEW), ME = 1;
 const BY = 1.52, BR = 0.42 * BS, RIM_R = 0.47 * BS, BACK_R = 0.5 * BS, FACE_Z = 0.06 * BS, RIM_Z = 0.112 * BS, BACK_Z = 0.07 * BS;   // (the board's centre, its dart face, gold rim and octagon backing)
-const LINE_Z = 2.62, SWEEP = 0.74;   // (the players' feet, just behind the stand's throw mat at 2.37; the lines sweep ±SWEEP: over the rim, so a miss is possible)
+const LINE_Z = 2.4, SWEEP = 0.74, DECK_Y = 0.08, FEET_Z = LINE_Z + 0.1;   // (lane D's venue: its throw line 2.4 m from the boards, on a deck 8 cm high; the players' feet just behind it; the lines sweep ±SWEEP: over the rim, so a miss is possible)
 const TR = 0.135 * TS, R_BULL = 0.07 * TS, R_IN = 0.105 * TS, T_RIM = 0.16 * TS, TGT_Z = FACE_Z + 0.03 * TS;   // (a target's scoring radius, bull, inner ring, rim; its face)
 const PTS = { bull: 50, inner: 25, outer: 10 }, STREAK = 5, STREAK_MAX = 20;
 const PILL_W = 0.5, PILL_H = 0.11;   // (the word: a band across the target's middle, on the kit's word disc and a little past it, so a word of 9 letters reads)
@@ -112,7 +112,7 @@ async function makePlayer(E, { file, name, lane, h, color, face, me = false, fri
   sc.traverse((o) => { if (/IceAxe|Crampon/i.test(o.name)) o.visible = false; if (o.isMesh) { o.castShadow = me || friend; o.receiveShadow = true; if (!o.castShadow) o.userData.noCast = true; } });
   const C = K.rigMixamo(sc, h); C.g.traverse((o) => { if (o.isMesh && !(me || friend)) { o.castShadow = false; o.userData.noCast = true; } });
   sc.traverse((o) => { if (/IceAxe|Crampon/i.test(o.name)) o.visible = false; });   /* (rigMixamo's box: with the gear hidden first, so the height is his) */
-  C.g.position.set(LANES[lane] + 0.14, 0, LINE_Z); C.g.rotation.y = Math.PI; E.scene.add(C.g);
+  C.g.position.set(LANES[lane] + 0.14, DECK_Y, FEET_Z); C.y0 = DECK_Y; C.g.rotation.y = Math.PI; E.scene.add(C.g);
   const P = { name, lane, color, face, me, friend, ai, C, score: 0, last: null, throwT: -1, ph: Math.random() * 6, hand: makeDart(color), fly: null, aim: null, thrown: false, landed: false, darts: [] };
   P.hand.visible = false; E.scene.add(P.hand);
   const clip = (n) => cg && cg.animations.find((a) => a.name === n), cA = clip('dart_aim'), cT = clip('dart_throw');
@@ -123,8 +123,13 @@ async function makePlayer(E, { file, name, lane, h, color, face, me = false, fri
 function tintClone(src, color) { const o = src.clone(true); o.traverse((m) => { if (!m.isMesh) return; m.castShadow = false; m.userData.noCast = true;
   if (m.material && m.material.userData && m.material.userData.tint) { m.material = m.material.clone(); m.material.color.set(color); } }); return o; }
 function makeDart(color) { const g = new THREE.Group(), d = tintClone(MODELS.dart, color); d.rotation.y = Math.PI; d.scale.setScalar(DS); g.add(d); return g; }
-function buildRange(E) {
+function buildRange(E, venue) {
   const root = new THREE.Group(); root.name = 'range'; E.scene.add(root);
+  if (venue) {   // lane D's garden-fair range: its lane 1 at x 0, throw lines z 0, boards z -2.4; one vertex-coloured low-poly material, lit, flat facets (no normals in the GLB)
+    const v = venue.scene, m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); v.position.set(LANES[0], 0, LINE_Z);
+    v.traverse((o) => { if (!o.isMesh) return; o.material = m; o.receiveShadow = true; o.castShadow = false; o.userData.noCast = true; if (/Planters|Poles|Bunting/.test(o.name)) S.midRope.push(o); });   /* (the planters between the lanes and the bunting poles: out of the podium's way, one pole stands right behind 1st place) */
+    root.add(v); return root;
+  }
   // the lawn: a wide disc, two greens in soft patches; mown stripes along the lanes
   { const gg = new THREE.CircleGeometry(140, 64, 0, Math.PI * 2); gg.rotateX(-Math.PI / 2); const P = gg.attributes.position, C = new Float32Array(P.count * 3), a = new THREE.Color(0x7cc55a), b = new THREE.Color(0x5aa748), c = new THREE.Color();
     for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), n = 0.5 + 0.25 * Math.sin(x * 0.13 + z * 0.07) + 0.25 * Math.sin(x * 0.05 - z * 0.11); c.copy(a).lerp(b, cl(n, 0, 1)); C.set([c.r, c.g, c.b], i * 3); }
@@ -329,7 +334,7 @@ export default {
       rimM: SLOT_COL.map((c) => { const m = rimSrc ? rimSrc.clone() : new THREE.MeshLambertMaterial({ vertexColors: true }); m.color.set(c); return m; }),
       wordM: S.wordTx.map((t) => new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false })),
       lineM: new THREE.MeshBasicMaterial({ color: 0xfff27a, toneMapped: false, depthWrite: false, transparent: true, opacity: 0.95 }), lockM: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, depthWrite: false, transparent: true, opacity: 0.55 }) };
-    buildRange(E); S.boards = [0, 1, 2, 3].map((l) => buildBoard(E, l, shared));
+    const venue = await loadGLB(`${KIT}darts-venue${LOW ? '-low' : ''}.glb?v=${KIT_V}`).catch(() => null); buildRange(E, venue); S.boards = [0, 1, 2, 3].map((l) => buildBoard(E, l, shared));
     prog(40, 'Sharpening the soft darts…');
     S.mp = !!(E.MP && E.MP.on);
     const lanesR = S.mp ? [0, 3] : [0, 2, 3], RV = S.mp ? [RIVALS[0], RIVALS[2]] : RIVALS;
@@ -348,7 +353,7 @@ export default {
   reset(E) {
     S.phase = 'menu'; S.qi = 0; S.pts = 0; S.right = 0; S.q = null; S.tapQ = false; S.dq.clear(); S.dt.clear(); E.combo = 0; comboChip(E);
     for (const P of S.players) { P.score = 0; P.last = null; P.streak = 0; P.mpPts = null; P.throwT = -1; P.fly = null; P.aim = null; P.pod = null; P.hand.visible = false; for (const d of P.darts) d.visible = false;
-      P.C.g.position.set(LANES[P.lane] + 0.14, 0, LINE_Z); P.C.g.rotation.set(0, Math.PI, 0); P.C.y0 = 0; P.C.g.visible = true; }
+      P.C.g.position.set(LANES[P.lane] + 0.14, DECK_Y, FEET_Z); P.C.g.rotation.set(0, Math.PI, 0); P.C.y0 = DECK_Y; P.C.g.visible = true; }
     for (const B of S.boards) { for (const T of B.T) T.g.visible = false; for (const o of [B.lineX, B.lineY, B.lockX, B.cross]) o.visible = false; }
     redraw(S.signTx, () => {});
     for (const o of S.midRope) o.visible = true;
