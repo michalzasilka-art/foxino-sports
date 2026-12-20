@@ -17,7 +17,7 @@ import { burst } from '../burst.js?v=2';
 
 const Q = new URLSearchParams(location.search), BOT = Q.get('bot'), PAT = (Q.get('pat') || '').toLowerCase();
 const NQ = Math.max(1, Math.min(15, +Q.get('nq') || 12));
-const PCAM = (Q.get('pcam') || '0.35,1.5,2.5,1.62').split(',').map(Number);   // (portrait: the camera behind his right shoulder: x from the lane middle, height, metres behind his feet, the height it looks at; ?pcam= for tuning)
+const PCAM = (Q.get('pcam') || '0.35,1.5,2.5,1.5').split(',').map(Number);   // (portrait: the camera behind his right shoulder: x from the lane middle, height, metres behind his feet, the height it looks at; ?pcam= for tuning)
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, ease = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
 const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 const ord = K.ord, FONT = "'Lilita One', 'Arial Black', sans-serif", SFONT = "Nunito, 'Arial Rounded MT Bold', 'Arial Black', sans-serif";
@@ -44,6 +44,9 @@ const LAYOUTS = [
   [[0, 0.3], [-0.3, -0.2], [0.3, -0.2]], [[0, -0.3], [-0.3, 0.2], [0.3, 0.2]], [[-0.28, 0.27], [0.28, 0.27], [0, -0.3]],
   [[-0.3, 0.25], [0.3, 0.05], [-0.05, -0.32]], [[-0.33, 0.0], [0.15, 0.3], [0.15, -0.3]],
 ];
+const CLIPS = { 'climb-foxino': 'foxino', 'climb-foxino-friend': 'foxino', 'climb-rob': 'rob', 'climb-bear': 'bear', 'climb-hare': 'hare' };
+const DART_DIR = { foxino: [-0.72, 0.63, 0.27], rob: [-0.70, 0.72, -0.01], bear: [-0.56, 0.82, -0.08], hare: [-0.64, 0.48, 0.61] };
+const T_THROW = 0.75, T_AIM = 2.0, GRIP = 0.14;   // (the clips' lengths; the dart's tip this far ahead of his wrist along the dart)
 const RIVALS = [{ file: 'climb-rob', name: 'Rob', face: 'rob', h: 1.18, p: 0.78, sd: 0.06 }, { file: 'climb-bear', name: 'Bruno', face: 'bruno', h: 1.28, p: 0.7, sd: 0.07 },
   { file: 'climb-hare', name: 'Holly', face: 'holly', h: 1.22, p: 0.84, sd: 0.05 }];
 const MODELS = {};   // (the kit's scenes, loaded in build(); lane D's venue still to come: until then the lawn, trees and tents below)
@@ -104,13 +107,17 @@ const GLB = new Map();
 function loadGLB(path) { if (!GLB.has(path)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(path, L.loadAsync(path)); } return GLB.get(path); }
 async function makePlayer(E, { file, name, lane, h, color, face, me = false, friend = false, ai = null }) {
   const g = await loadGLB(`models/climb/${file}${LOW ? '-m' : ''}.glb?v=10`).catch(() => loadGLB(`models/climb/${file}.glb?v=10`));
+  const ck = CLIPS[file] || 'foxino', cg = await loadGLB(`models/darts/darts-throw-clips-${ck}.glb?v=${KIT_V}`).catch(() => null);
   const sc = K.cloneSkinned(g.scene);
   sc.traverse((o) => { if (/IceAxe|Crampon/i.test(o.name)) o.visible = false; if (o.isMesh) { o.castShadow = me || friend; o.receiveShadow = true; if (!o.castShadow) o.userData.noCast = true; } });
   const C = K.rigMixamo(sc, h); C.g.traverse((o) => { if (o.isMesh && !(me || friend)) { o.castShadow = false; o.userData.noCast = true; } });
   sc.traverse((o) => { if (/IceAxe|Crampon/i.test(o.name)) o.visible = false; });   /* (rigMixamo's box: with the gear hidden first, so the height is his) */
   C.g.position.set(LANES[lane] + 0.14, 0, LINE_Z); C.g.rotation.y = Math.PI; E.scene.add(C.g);
   const P = { name, lane, color, face, me, friend, ai, C, score: 0, last: null, throwT: -1, ph: Math.random() * 6, hand: makeDart(color), fly: null, aim: null, thrown: false, landed: false, darts: [] };
-  P.hand.visible = false; E.scene.add(P.hand); return P;
+  P.hand.visible = false; E.scene.add(P.hand);
+  const clip = (n) => cg && cg.animations.find((a) => a.name === n), cA = clip('dart_aim'), cT = clip('dart_throw');
+  if (cA && cT) { P.mix = true; P.cA = bindClip(sc, cA); P.cT = bindClip(sc, cT); P.bl = Object.values(C.bones); P.sq = P.bl.map(() => new THREE.Quaternion()); P.hp0 = new THREE.Vector3(); P.tq = new THREE.Quaternion(); }
+  P.ddir = new THREE.Vector3(...DART_DIR[ck]).normalize(); P.aw = 0; P.at = 0; return P;
 }
 // a soft-tip dart (the kit's, scaled DS): its Barrel and Flight in the player's colour; turned so its tip leads along +Z, the group's origin at the tip
 function tintClone(src, color) { const o = src.clone(true); o.traverse((m) => { if (!m.isMesh) return; m.castShadow = false; m.userData.noCast = true;
@@ -209,11 +216,23 @@ function aim(C, k, x, y, z, amt = 1) { const b = C.bones[k]; if (!b || !b.childr
   b.getWorldPosition(V1); b.children[0].getWorldPosition(V2); const cur = V2.sub(V1).normalize(), t = V1.set(x, y, z).applyQuaternion(C.g.getWorldQuaternion(Q2)).normalize();
   b.getWorldQuaternion(Q3); b.parent.getWorldQuaternion(Q2).invert(); const want = Q2.multiply(Q1.setFromUnitVectors(cur, t).multiply(Q3)); b.quaternion.slerp(want, amt); }
 // aiming: the dart hand up beside his head; the throw (u: 0 → 1): a short wind-up back, the forearm whips forward, release at REL, follow-through
-const REL = 0.5;
+// the clips sampled straight onto his bones every frame (not an AnimationMixer: it skips a bone whose value has not changed since its last write, and poseMixamo has reset them all to standing)
+function bindClip(sc, clip) { return clip.tracks.map((tr) => { const i = tr.name.lastIndexOf('.'), o = sc.getObjectByName(tr.name.slice(0, i)), k = tr.name.slice(i + 1);
+  return o && (k === 'quaternion' || k === 'position') ? { v: o[k], it: tr.createInterpolant() } : null; }).filter(Boolean); }
+function applyClip(B, t) { for (const b of B) b.v.fromArray(b.it.evaluate(t)); }
+const REL = 0.45 / T_THROW;   // (the clip's release, 0.45 s into the throw: the dart leaves his hand then)
 function posePlayer(P, t, dt) {
   const C = P.C; K.poseMixamo(C, 'stand', t + P.ph);
   const u = P.throwT, aimOn = S.phase === 'aim' || S.phase === 'throw' || S.phase === 'next' || (P.throwT >= 0 && P.throwT < 1);
   if (P.pod) return;
+  if (P.mix) {   // lane A's dart_aim (a 2 s loop) and dart_throw (0.75 s), from his standing pose over 0.2 s
+    P.aw = cl(P.aw + (aimOn || u >= 0 && u < 1 ? 1 : -1) * dt * 5, 0, 1); if (P.aw <= 0) return;
+    for (let i = 0; i < P.bl.length; i++) P.sq[i].copy(P.bl[i].quaternion); const hip = C.bones.Hips; if (hip) P.hp0.copy(hip.position);
+    const thr = u >= 0 && u < 1; P.at = thr ? 0 : (P.at + dt) % T_AIM;
+    applyClip(thr ? P.cT : P.cA, thr ? Math.min(u * T_THROW, T_THROW - 1e-3) : P.at);
+    if (P.aw < 1) { for (let i = 0; i < P.bl.length; i++) { const q = P.bl[i].quaternion; P.tq.copy(q); q.copy(P.sq[i]).slerp(P.tq, P.aw); } if (hip) hip.position.lerpVectors(P.hp0, hip.position.clone(), P.aw); }
+    return;
+  }
   if (!aimOn && P.throwT < 0) return;
   let ua = [-0.55, 0.62, 0.55], fa = [-0.1, 0.97, -0.2];   // (upper arm forward and up, the forearm up and a little back: the dart by his ear)
   if (u >= 0) {
@@ -234,7 +253,7 @@ const inBack = (x, y) => Math.max(Math.abs(x), Math.abs(y), (Math.abs(x) + Math.
 function surfZ(x, y) { const r = Math.hypot(x, y); if (S.lay && scoreOf(x, y).slot >= 0) return TGT_Z; return r <= BR ? FACE_Z : r <= RIM_R ? RIM_Z : inBack(x, y) ? BACK_Z : null; }
 function boardPoint(lane, x, y, out) { const z = surfZ(x, y); return out.set(LANES[lane] + x, BY + y, z == null ? 0 : z); }
 function launch(E, P) {
-  const from = handPos(P, new THREE.Vector3()), to = boardPoint(P.lane, P.aim.x, P.aim.y, new THREE.Vector3());
+  const from = P.hand.visible ? P.hand.position.clone() : handPos(P, new THREE.Vector3()), to = boardPoint(P.lane, P.aim.x, P.aim.y, new THREE.Vector3());
   const d = P.darts.find((x) => !x.visible) || (() => { const m = makeDart(P.color); E.scene.add(m); P.darts.push(m); return m; })();
   d.visible = true; P.fly = { d, from, to, t: 0, T: 0.34 + from.distanceTo(to) * 0.012, off: surfZ(P.aim.x, P.aim.y) == null }; P.hand.visible = false;
   if (P.me) snd('whoosh');
@@ -400,7 +419,8 @@ export default {
       if (P.throwT >= 0 && P.throwT < 1) { const was = P.throwT; P.throwT = Math.min(1, P.throwT + dt / 0.75); if (was < REL && P.throwT >= REL) launch(E, P); }
       posePlayer(P, t, rdt); flyTick(E, P, dt);
       const holding = S.q && (S.phase === 'aim' || S.phase === 'throw') && (P.throwT < REL); P.hand.visible = !!holding && !P.pod;
-      if (P.hand.visible) { handPos(P, P.hand.position); const fw = P.C.bones.RightForeArm; fw.getWorldPosition(V1); V2.copy(P.hand.position).sub(V1).normalize(); P.hand.quaternion.setFromUnitVectors(V1.set(0, 0, 1), V2.lerp(new THREE.Vector3(0, 0.15, -1), 0.55).normalize()); P.hand.position.addScaledVector(V2, 0.1); }
+      if (P.hand.visible && P.mix) { const hb = P.C.bones.RightHand; hb.getWorldPosition(P.hand.position); hb.getWorldQuaternion(Q2); V2.copy(P.ddir).applyQuaternion(Q2).normalize(); P.hand.quaternion.setFromUnitVectors(V1.set(0, 0, 1), V2); P.hand.position.addScaledVector(V2, GRIP); }
+      else if (P.hand.visible) { handPos(P, P.hand.position); const fw = P.C.bones.RightForeArm; fw.getWorldPosition(V1); V2.copy(P.hand.position).sub(V1).normalize(); P.hand.quaternion.setFromUnitVectors(V1.set(0, 0, 1), V2.lerp(new THREE.Vector3(0, 0.15, -1), 0.55).normalize()); P.hand.position.addScaledVector(V2, 0.1); }
     }
     // the targets pop in; the halos fade
     for (const Bd of S.boards) for (const T of Bd.T) { if (T.pop != null && T.pop < 1) { T.pop = Math.min(1, T.pop + rdt * 4.5); const s = 1 + 0.25 * Math.sin(Math.PI * T.pop) * (1 - T.pop); T.g.scale.setScalar(ease(T.pop) * s + 0.001); }
