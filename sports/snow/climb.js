@@ -10,7 +10,8 @@
 // the holds with two-bone inverse kinematics on the 65-bone climber skeleton (B3/B4 climbers with 20 clips).
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { makeFlame } from './flamekit.js?v=1';   // (v178: the snowy world's campfire and torches, as halfpipe.js)
+import { makeFlame } from './flamekit.js?v=1';
+import { buildSummitClub } from './summit.js?v=1';   // (v178: Michal's Summit Club wall, worlds and look)   // (v178: the snowy world's campfire and torches, as halfpipe.js)
 import { LOW, QL } from '/sports/perf.js?v=4';
 import { isMuted } from '/penalty/sound.js';
 import { makeFastAsk } from './fastask.js?v=3';   // (C1's shared question strip: the sentence in a strip at the top, the words on the holds)
@@ -42,14 +43,15 @@ const B2B = !/[?&](b2b=0|toon=[01]|look=v174|sp=1)(&|$)/.test(location.search), 
 //  of green), DESERT CANYON (the v176 peach), SNOWY PEAKS (dark grey, snow on every top), ICE WALL (ice tools, no holds). One rock colour, light, fog and sky a
 //  world. &worlds=0: the v177 climb)
 const WORLDS = B2B && Q.get('worlds') !== '0' && Q.get('mono') !== '0';
-const ROW = 0.36, FR = 3, SEC_R = WORLDS ? 48 : B2B ? 2 * Math.round((Q0 + QD * (NQ - 1) + 2 + QTAIL) / 10) : 60, NSEC = WORLDS ? 4 : 5, TOPR = SEC_R * NSEC, TOP = TOPR * ROW;   // (v175: 108 m of wall)
+const SUMMIT = WORLDS && Q.get('summit') !== '0';   // (v178, Michal 20 Dec: his Summit Club map replaces the jungle: 4 worlds x 17.5 m, 70 m; &summit=0 the Blender four worlds)
+const ROW = SUMMIT ? 17.5 / 48 : 0.36, FR = 3, SEC_R = WORLDS ? 48 : B2B ? 2 * Math.round((Q0 + QD * (NQ - 1) + 2 + QTAIL) / 10) : 60, NSEC = WORLDS ? 4 : 5, TOPR = SEC_R * NSEC, TOP = TOPR * ROW;   // (v175: 108 m of wall)
 // (v175, Michal: "make the piles further away" = the holds spaced apart: SP = 2: a hand hold every 2nd row in a lane (0.72 m, the sides taking turns,
 //  so a reaching hand goes 1.44 m), the feet on the bare rock between, every move two rows (a reach with a little hop), the same metres a second.
 //  &sp=1 (or the older looks) is the 0.36 m ladder)
 const SP = /[?&](toon=[01]|look=v174|sp=1)(&|$)/.test(location.search) ? 1 : 2, GR = SP === 2 ? 4 : 3;   // (GR: rows from the feet up to the hands when he takes hold from standing)
 const QOFF = SP === 2 ? [8, 22, 38, 52] : [8, 23, 38, 53];   // the stop rows in each section (hands there; the three answer holds two rows higher; even rows when SP is 2)
 const AUTO_W = +(Q.get('autow') ?? 0.2);   // (B2B: his own pace, a move every 0.85 + 0.2 s: 1.9 rows a second, ~7 s up to the next holds)
-const LANES = [-2.7, -0.9, 0.9, 2.7], ME = 0, COL = 0.2, ANS_X = 0.72, ASK_AHEAD = 8;   // (ANS_X: the answer holds a little closer in: the camera is close, as in Michal's ref1)
+const LANES = SUMMIT ? [-1.7, 1.7, -4.65, 4.65] : [-2.7, -0.9, 0.9, 2.7], ME = 0, COL = 0.2, ANS_X = 0.72, ASK_AHEAD = 8;   // (ANS_X: the answer holds a little closer in: the camera is close, as in Michal's ref1)
 const SECS = [
   { name: 'SANDY START', ang: 75, wind: 0.05, c0: 0x8f8a78, c1: 0x5f8a3e, mood: 'jungle' },
   { name: 'RED LEDGES', ang: 85, wind: 0.15, c0: 0x9a978c, c1: 0x6a8f45, mood: 'jungle' },
@@ -59,6 +61,7 @@ const SECS = [
 ];
 if (WORLDS) SECS.splice(0, 5, { name: 'NATURE HILL', ang: 78, wind: 0.05, c0: 0x8f8a78, c1: 0x5f8a3e, mood: 'w1', fog: 1.25 }, { name: 'DESERT CANYON', ang: 85, wind: 0.15, c0: 0x9a978c, c1: 0x6a8f45, mood: 'w2', fog: 1 },
   { name: 'SNOWY PEAKS', ang: 90, wind: 0.35, c0: 0x87857a, c1: 0x4f7d3c, mood: 'w3', fog: 0.72 }, { name: 'ICE WALL', ang: 88, wind: 0.45, c0: 0x9a9580, c1: 0x7fa64a, mood: 'w4', fog: 0.85 });
+if (SUMMIT) SECS.forEach((s, i) => Object.assign(s, { ang: 90, name: ['NATURE HILL', 'DESERT CANYON', 'SNOWY MOUNTAIN', 'FROZEN ICE WALL'][i] }));   // (Summit: one straight wall; his world names)
 const GUSTS = [[], [1], [0, 2], [0, 1, 2], [0, 1, 2]];   // (per section: after which question a gust comes)
 const RIVALS = [{ file: 'rob-ride', name: 'Rob', lane: 1, rate: 2.3, bias: 0 }, { file: 'bear-ride', name: 'Bruno', lane: 2, rate: 2.15, bias: -5 }, { file: 'hare-ride', name: 'Holly', lane: 3, rate: 2.45, bias: 5 }];   // (rows a second; bias: where each likes to be against Foxino)
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), sstep = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -69,7 +72,8 @@ const vn2 = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - x
 //  the answer holds in it); a stop moved off a ledge pulls its neighbours along: 12-16 rows apart, ~7 s at his own pace)
 const stopBad = (s) => { for (let k = 1; k < NSEC; k++) { const L = k * SEC_R; if (s > L - 6 && s < L + 4) return L; } return 0; };
 const STOPS = WORLDS ? (() => { const out = []; for (let w = 0; w < NSEC; w++) { const n = Math.floor((w + 1) * NQ / NSEC) - Math.floor(w * NQ / NSEC), a = n > 3 ? 8 : 12, b = n > 3 ? 38 : 36;
-    for (let j = 0; j < n; j++) out.push(w * SEC_R + 2 * Math.round((n > 1 ? a + j * (b - a) / (n - 1) : 24) / 2)); } return out; })() : B2B ? (() => { const last = TOPR - QTAIL - 2, D = (last - Q0) / (NQ - 1), out = [], bad = stopBad;
+    const SOF = SUMMIT && w === 2 && n === 3 ? [8, 30, 40] : null;   // (Summit's snowy world: his cave with the campfire is at 41.5-44.6 m, between the middle routes: no question there)
+    for (let j = 0; j < n; j++) out.push(w * SEC_R + (SOF ? SOF[j] : 2 * Math.round((n > 1 ? a + j * (b - a) / (n - 1) : 24) / 2))); } return out; })() : B2B ? (() => { const last = TOPR - QTAIL - 2, D = (last - Q0) / (NQ - 1), out = [], bad = stopBad;
   for (let i = 0; i < NQ; i++) { let s = 2 * Math.round((Q0 + i * D) / 2); const L = bad(s); if (L) s = s - (L - 6) < L + 4 - s ? L - 6 : L + 4; out.push(s); }
   for (let it = 0; it < 30; it++) for (let i = 1; i < NQ - 1; i++) { const m = 2 * Math.round((out[i - 1] + out[i + 1]) / 4); if (!bad(m)) out[i] = m; } return out; })() : null;
 const stopRow = (i) => (B2B ? STOPS[Math.min(i, NQ - 1)] : Math.floor(i / 4) * SEC_R + QOFF[i % 4]);
@@ -93,7 +97,7 @@ function angAt(h) {
   let a = SECS[0].ang; for (let k = 1; k < NSEC; k++) a = lerp(a, SECS[k].ang, sstep(k * SEC_R * ROW - 2, k * SEC_R * ROW + 2, h)); return a;
 }
 // a ledge between two sections is a step in the wall: over 0.2 m of h the wall goes 0.6 m back (a flat top to stand on); h stays the parameter
-const LEDGE_D = 0.6, LEDGE_H = 0.2, ledgeStep = (h) => { let z = 0; for (let k = 1; k <= NSEC; k++) z += LEDGE_D * sstep(k * SEC_R * ROW - LEDGE_H / 2, k * SEC_R * ROW + LEDGE_H / 2, h); return z; };
+const LEDGE_D = SUMMIT ? 0 : 0.6, LEDGE_H = 0.2, ledgeStep = (h) => { let z = 0; for (let k = 1; k <= NSEC; k++) z += LEDGE_D * sstep(k * SEC_R * ROW - LEDGE_H / 2, k * SEC_R * ROW + LEDGE_H / 2, h); return z; };
 (function buildProfile() { const i0 = Math.round(-H0 / DH); PY[i0] = 0; PZ[i0] = 0;
   for (let i = 0; i < PN; i++) PA[i] = angAt(H0 + i * DH) * Math.PI / 180;
   for (let i = i0 + 1; i < PN; i++) { const a = (PA[i - 1] + PA[i]) / 2, h = H0 + i * DH; PY[i] = PY[i - 1] + Math.sin(a) * DH; PZ[i] = PZ[i - 1] + Math.cos(a) * DH + ledgeStep(h) - ledgeStep(h - DH); }
@@ -270,7 +274,7 @@ if (LPL) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.a
 if (CANYON) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.assign(MOODS[n], { top: 0x76aee6, hor: 0xf6cfa8, ridge: [0xf0c3a2, 0xdcae9e, 0xc39daa], sun: +(Q.get('sunc') ?? (MONO ? 0xfff0dc : 0xffe4c4)), sunI: +(Q.get('sun') ?? (MONO ? 7 : 5.4)),   /* (v175 colour pass: a near-neutral warm sun; the rock carries the warmth) */
   sunEl: +(Q.get('sel') ?? 0.62) /* (v175 calm walls: the strata lips are horizontal: a higher sun lights their tops and shades under them; lower read flatter) */, sunAz: +(Q.get('saz') ?? -1.3), sunK: 0.8, hemiSky: +(Q.get('hs') ?? (MONO ? 0xc4d4ee : 0x9cc0f0)), hemiGround: +(Q.get('hg') ?? (MONO ? 0xffcaa4 : 0xc79a7a)), hemi: +(Q.get('hemi') ?? (MONO ? 2.3 : 0.6)) /* (less blue fill: the lips' shade keeps its contrast) */, rim: 0xffd2a4, rimI: 0.25,
   exposure: +(Q.get('exp') ?? (MONO ? 1.1 : 1.0)) /* (v176 one light rock: a stronger, more neutral sun and a warm bright ground fill: no dark ledge undersides) */, fogK: +(Q.get('fogk') ?? 1.5), grade: { sat: +(Q.get('gsat') ?? 1.02), warm: +(Q.get('gwarm') ?? 0), gold: 0, vig: 0.12, con: +(Q.get('gcon') ?? 0.06), blur: 0, glow: 0 } });
-if (WORLDS) { const D = MOODS.jungle, W = (o) => Object.assign({}, D, { grade: Object.assign({}, D.grade, o.grade || {}) }, o, { grade: Object.assign({}, D.grade, o.grade || {}) });
+if (WORLDS) { const D = MOODS.jungle, W = (o) => Object.assign({}, D, { grade: Object.assign({}, D.grade, o.grade || {}) }, o, SUMMIT ? { top: 0x59aff5, hor: 0xddefff } : {}, { grade: Object.assign({}, D.grade, o.grade || {}) });
   MOODS.w2 = W({});
   MOODS.w1 = W({ top: 0x5aa8ee, hor: 0xd8eef0, ridge: [0xb6d6bf, 0x8fbf9c, 0x6fa67e], sun: 0xfff4e2, sunI: 5.6, hemiSky: 0xcfe6ff, hemiGround: 0xbcd8a0, hemi: 2.2, rim: 0xfff2d8, exposure: 1.05, grade: { sat: 1.08 } });
   MOODS.w3 = W({ top: 0x6d8ec2, hor: 0xd6dee9, ridge: [0xe6ecf4, 0xbcc8da, 0x93a1ba], sun: 0xe6eeff, sunI: 5.2, sunEl: 0.5, hemiSky: 0xc8d4ea, hemiGround: 0xaab2c2, hemi: 2.1, rim: 0xdfe8ff, exposure: 1.04, grade: { sat: 0.96, warm: -0.05 } });
@@ -403,8 +407,8 @@ function prewarm(E) { const R = E.renderer, hid = []; E.scene.traverse((o) => { 
 const fmtClimb = (s0) => { const s = Math.round(s0 * 10) / 10, m = Math.floor(s / 60), r = s - m * 60; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : `${r.toFixed(1)} s`; };
 async function loadKit() {
   const P = (f) => loadGLB(`models/climb/${f}.glb?v=${KV}`), P2 = (f) => P(`climb2-${f}`).catch(() => P(`climb-${f}`));   // (the jungle kit as each piece lands)
-  const LMN = ['ruin-arch', 'ruin-face', 'ruin-pillar', 'ruin-blocks', 'ruin-steps', 'cave-alcove', 'cave-alcove-snow'], lmP = WORLDS ? Promise.all(LMN.map((n) => P('climb2-' + n).catch(() => null))) : Promise.resolve([]);
-  const LFN = ['leaf-vines', 'leaf-moss', 'leaf-creepers', 'leaf-bushes', 'leaf-trees', 'leaf-litter', 'leaf-grass', 'leaf-desert', 'snow-pines', 'snow-shrubs'], lfP = WORLDS && Q.get('leaf') !== '0' ? Promise.all(LFN.map((n) => P('climb2-' + n).catch(() => null))) : Promise.resolve([]);   // (v178: B2's greenery for the worlds)   // (v178: B1's desert ruins, B3's cave alcove)
+  const LMN = ['ruin-arch', 'ruin-face', 'ruin-pillar', 'ruin-blocks', 'ruin-steps', 'cave-alcove', 'cave-alcove-snow'], lmP = WORLDS && !SUMMIT ? Promise.all(LMN.map((n) => P('climb2-' + n).catch(() => null))) : Promise.resolve([]);
+  const LFN = ['leaf-vines', 'leaf-moss', 'leaf-creepers', 'leaf-bushes', 'leaf-trees', 'leaf-litter', 'leaf-grass', 'leaf-desert', 'snow-pines', 'snow-shrubs'], lfP = WORLDS && !SUMMIT && Q.get('leaf') !== '0' ? Promise.all(LFN.map((n) => P('climb2-' + n).catch(() => null))) : Promise.resolve([]);   // (v178: B2's greenery for the worlds)   // (v178: B1's desert ruins, B3's cave alcove)
   const itP = WORLDS ? P('climb2-icetool').catch(() => null) : Promise.resolve(null), iaP = WORLDS ? Promise.all([P('climb2-iceanswer'), P('climb2-iceanswer-crack'), P('climb2-iceslab')]).catch(() => null) : Promise.resolve(null);   // (v178: B1's ice kit)   // (v178: B1's ice tool, one in each hand in the ice world)
   const qsP = Q.get('qbar') === '1' ? Promise.resolve(null) : Promise.all([P('climb2-qslab'), P('climb2-qslab-s')]).catch(() => null);   // (v176: B1's question slabs, big and small)
   const simp = import('/adventures/lib/meshopt_simplifier.module.js').then(async (m) => { await m.MeshoptSimplifier.ready; return m.MeshoptSimplifier; }).catch(() => null);
@@ -1085,6 +1089,7 @@ function buildPlants(E) {
   S.plantTris = tris; S.plantN = want.length; buildCards(E);
 }
 function buildWall(E) {
+  if (SUMMIT) { buildSummitWorld(E); buildSummit(E); return; }   // (Michal's wall instead of the tiles, the backing, the ground, the plants)
   const { scene } = E, CH = 6, U0 = -11, U1 = 11, DU = 0.5, DHW = 0.5, UVS = uvScale();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.3 });
   const iceM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0, envMapIntensity: 0.9, transparent: !KIT.sec.length, opacity: KIT.sec.length ? 1 : 0.92 });   // (round B3's ice: his look, opaque)
@@ -1384,6 +1389,41 @@ function buildLandmarks(E) { const L = KIT.lm; if (!WORLDS || !L || Q.get('lm') 
     let fk = null; if (!LOW) { fk = makeFlame({ height: h, width: 1, seed: S.lmFire.length + 1, map: S.lmFire.length % 2 }); fk.object.position.copy(p); E.scene.add(fk.object); fk.object.traverse((m) => { m.userData.noCast = true; }); }
     S.lmFire.push({ fk, sp, g, y: p.y }); }
   const lp = w('FireLight'); if (lp && !LOW) { S.lmLight = new THREE.PointLight(0xff9a48, +(Q.get('firei') ?? 5), 3.2, 2); S.lmLight.position.copy(lp); S.lmLight.castShadow = false; E.scene.add(S.lmLight); } }
+// (v178 Summit Club: Michal's generator builds his wall, ledges, plants, ruins, pines, crystals, cave and far mountains; merged per 5 m band into
+// one triangle list each, drawn with his own light (sun, the shadow map he bakes, the rim, the campfire's warmth, the blue haze behind the wall). His
+// x and z turn round (his camera looks -z, ours +z). Our climbers, holds, answers and slab are ours; his decor stays off the answer rows and the slab)
+function buildSummitWorld(E) { const SZ = +(Q.get('sz') ?? 0.1), Z = [];
+  for (let i = 0; i < NQ; i++) { const y = stopRow(i) * ROW; LANES.forEach((L, li) => { Z.push([-L - 1.15, -L + 1.15, y - 0.6, y + 0.8]); if (li === ME || li === 2) Z.push([-L - 1.5, -L + 1.5, y + 0.2, y + 4.2]); }); }
+  const DEC = /^(shelf|plant|vine|tree|relic|spire|ice|frost|moss|chips)$/, reject = (g) => DEC.test(g.tag) && Z.some(([x0, x1, y0, y1]) => g.max[0] > x0 && g.min[0] < x1 && g.max[1] > y0 && g.min[1] < y1);
+  const SC = buildSummitClub({ lanes: LANES.map((l) => -l).sort((a, b) => a - b), notch: +(Q.get('notch') ?? 0.3), noGrips: true, reject }), sun = SC.bake();
+  const tex = new THREE.DataTexture(sun.bytes, sun.w, sun.h, THREE.RedFormat, THREE.UnsignedByteType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+  const U = { sun: { value: tex }, S: { value: new THREE.Vector4(sun.x0, sun.y0, sun.s / sun.w, sun.s / sun.h) }, eye: { value: new THREE.Vector3() } };
+  const mat = new THREE.ShaderMaterial({ uniforms: U, vertexColors: true,
+    vertexShader: 'varying vec3 p; varying vec3 v; varying vec3 n; void main() { p = position; v = color; n = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec3 p; varying vec3 v; varying vec3 n; uniform sampler2D sun; uniform vec4 S; uniform vec3 eye;
+float shadow(sampler2D tex, vec4 transform, vec2 q, vec2 d, float depth) { vec2 uv = (q - transform.xy) * transform.zw; if (any(lessThan(uv, vec2(0.))) || any(greaterThan(uv, vec2(1.)))) return 0.;
+  vec4 r = vec4(texture2D(tex, uv + d).r, texture2D(tex, uv - d).r, texture2D(tex, uv + vec2(-d.x, d.y)).r, texture2D(tex, uv + vec2(d.x, -d.y)).r); return dot(smoothstep(vec4(depth), vec4(depth + .008), r), vec4(.25)); }
+void main() { vec2 q = p.xy + vec2(.5, -.8) * p.z; vec3 N = normalize(n + vec3(.0001)); float l = max(0., dot(normalize(vec3(-.5, .8, 1.)), N));
+  float depth = (p.z * 20. + 80. + .55 + (1. - l) * 1.15) / 255.; float a = shadow(sun, S, q, vec2(.013) * S.zw, depth); float lit = 1. - .94 * a;
+  vec3 light = vec3(.68, .745, .84) + .105 * N.y + vec3(.46, .395, .32) * l * lit; vec3 view = normalize(eye - p); float rim = pow(clamp(1. - abs(dot(N, view)), 0., 1.), 3.);
+  vec3 color = v * light + vec3(.048, .06, .073) * rim; color += vec3(.055, .023, .005) * max(0., 1. - length((p - vec3(0., 42.1, .4)) * vec3(.43, .58, .49)));
+  color = mix(color, vec3(.67, .84, .99), .65 * smoothstep(3., 30., -p.z)); gl_FragColor = vec4(color, 1.); }` });
+  const G = new THREE.Group(); G.name = 'SummitClub'; G.rotation.y = Math.PI; G.position.z = SZ; E.scene.add(G); G.updateMatrixWorld(true);
+  const eyeOf = (r, s, cam) => { U.eye.value.copy(cam.position); G.worldToLocal(U.eye.value); };
+  const mk = (list, name) => { let n = 0; for (const o of list) n += o.count * 9; const d = new Float32Array(n); let at = 0; for (const o of list) { d.set(o.data.subarray(0, o.count * 9), at); at += o.count * 9; }
+    const ib = new THREE.InterleavedBuffer(d, 9), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('color', new THREE.InterleavedBufferAttribute(ib, 3, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(ib, 3, 6));
+    g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = name; m.userData.noCast = true; m.onBeforeRender = eyeOf; G.add(m); return m; };
+  const bands = new Map(), far = []; for (const o of SC.objects) { if (o.alt) continue; if (o.tag === 'mountain' || o.tag === 'cloud') { far.push(o); continue; } const b = Math.floor(o.mid[1] / 5); if (!bands.has(b)) bands.set(b, []); bands.get(b).push(o); }
+  S.sumMeshes = [...bands].map(([b, L]) => mk(L, 'SC_' + b * 5)); if (far.length) { const fm = mk(far, 'SC_far'); fm.frustumCulled = false; S.sumMeshes.push(fm); }
+  // (his campfire: rebuilt every frame near the cave, as he draws it; a soft glow over it)
+  const fg = new SC.Geometry(8000), fb = new THREE.InterleavedBuffer(new Float32Array(fg.data.length), 9); fb.setUsage(THREE.DynamicDrawUsage); const bg = new THREE.BufferGeometry();
+  bg.setAttribute('position', new THREE.InterleavedBufferAttribute(fb, 3, 0)); bg.setAttribute('color', new THREE.InterleavedBufferAttribute(fb, 3, 3)); bg.setAttribute('normal', new THREE.InterleavedBufferAttribute(fb, 3, 6));
+  bg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 42.3, 0.6), 1.6); const fire = new THREE.Mesh(bg, mat); fire.onBeforeRender = eyeOf; fire.userData.noCast = true; G.add(fire);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireGlowTex(), color: 0xffb51c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); glow.position.set(0, 42.08, 0.67); glow.scale.set(2.8, 2.8, 1); G.add(glow);
+  S.sc = { SC, G, fg, fb, bg, fire, glow, U }; }
+function summitTick(E, dt) { const C = S.sc; if (!C) return; const cy = E.camera.position.y, near = Math.abs(cy - 42.2) < 14; C.fire.visible = C.glow.visible = near; if (!near) return;
+  const t = E.T || performance.now() / 1000; C.fg.reset(); C.SC.blaze(C.fg, t); const n = Math.min(C.fg.count, C.fb.array.length / 9); C.fb.array.set(C.fg.data.subarray(0, n * 9)); C.fb.needsUpdate = true; C.bg.setDrawRange(0, n);
+  C.glow.material.opacity = 0.62 + 0.1 * Math.sin(10 * t); }
 function landmarkTick(E, dt) { if (!S.lmFire) return; const cy = E.camera.position.y, t = E.T;
   for (const F of S.lmFire) { const on = Math.abs(cy - F.y) < 16; F.sp.visible = on; if (F.fk) { F.fk.object.visible = on; if (on) F.fk.update(dt, E.camera); } if (on) F.sp.scale.setScalar(F.g * (0.92 + 0.08 * Math.sin(t * 9 + F.y) + 0.05 * Math.sin(t * 23))); }
   if (S.lmLight) S.lmLight.intensity = Math.abs(cy - S.lmLight.position.y) < 16 ? +(Q.get('firei') ?? 5) * (0.85 + 0.15 * Math.sin(t * 11) * Math.sin(t * 7.3)) : 0; }
@@ -1554,7 +1594,7 @@ export default {
     S.mp = !!(E.MP && E.MP.on); const RV = S.mp ? RIVALS.filter((r) => r.lane !== 2) : RIVALS;
     const [me, fr, ...rv] = await Promise.all([makeClimber(E, FOX, ME, 'Foxino'), S.mp ? makeClimber(E, FOX_FRIEND, 2, (E.MP.fname || 'Friend').toUpperCase(), false) : null,
       ...RV.map((r) => makeClimber(E, `climb-${r.file.split('-')[0]}${LOW ? '-m' : ''}`, r.lane, r.name, false).catch(() => makeClimber(E, r.file, r.lane, r.name, false)))]);   // (B4's climbers in climbing kit with the 20 clips, axes and crampons; the riders if they fail)   // (the others cast no shadow: the 100k budget)
-    await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildQSlab(E); buildWorldFX(E); buildLandmarks(E); buildShards(E); buildRopes(E); buildClouds(E); buildBackdrop(E);
+    await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildQSlab(E); buildWorldFX(E); buildLandmarks(E); buildShards(E); buildRopes(E); if (!SUMMIT) { buildClouds(E); buildBackdrop(E); }
     if (TOON && (KIT.toon || KIT.lp)) { E.renderer.toneMapping = THREE.NeutralToneMapping; if (KIT.lp) { const L = [me, fr, ...rv]; buildClimbShadow(E, L); lpLight(E, L); } else { if (E.sun) E.sun.castShadow = false; E.scene.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } }); } makeEdges(E); document.body.classList.add('clToon'); if (!document.getElementById('clToonCss')) { const st = document.createElement('style'); st.id = 'clToonCss'; st.textContent = WCSS; document.head.appendChild(st); } }
     { const [mkH, mkFX] = await Promise.all([modOr('./hearts.js?v=1', 'makeHearts'), modOr('./junglefx.js?v=1', 'makeJungleFX')]);
       S.H = mkH ? mkH(3) : stubHearts(3); S.Hown = !mkH; S.H.show(false); S.hOn = false;   // (C2's hearts make their own crack, pop and refill sounds)
@@ -1666,7 +1706,7 @@ export default {
     const W = S.wind + (S.gust && S.gust.ph === 'blow' ? 0.8 : 0);
     for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * (W + (MATCH ? 0.4 : 0)) * (X === C && S.held ? 0.3 : 1) : 0;   /* (v176: a little hang sway in still air too; the rope hangs from his hips and follows) */
     for (const X of S.all) if (X.root.visible) poseClimber(E, X, dt);
-    climbRopeTick(); if (S.FX) { S.FX.update(rdt, E.camera); if (WORLDS && S.FX.parts) { const on = (S.secShown ?? 0) < 2; for (const p of Object.values(S.FX.parts)) if (/leaves|butterflies/.test(p.name || '')) { if (!on) { if (p.visible) p.userData.wHid = true; p.visible = false; } else if (p.userData.wHid) { p.visible = true; p.userData.wHid = false; } } } } if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); pickTick(E); qsRect(E); worldFXTick(E, rdt); waterTick(E, rdt); landmarkTick(E, rdt); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
+    climbRopeTick(); if (S.FX) { S.FX.update(rdt, E.camera); if (WORLDS && S.FX.parts) { const on = (S.secShown ?? 0) < 2; for (const p of Object.values(S.FX.parts)) if (/leaves|butterflies/.test(p.name || '')) { if (!on) { if (p.visible) p.userData.wHid = true; p.visible = false; } else if (p.userData.wHid) { p.visible = true; p.userData.wHid = false; } } } } if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); pickTick(E); qsRect(E); worldFXTick(E, rdt); waterTick(E, rdt); landmarkTick(E, rdt); summitTick(E, rdt); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
     if (!!(S.q && S.q.far) !== !!S.farCls) { S.farCls = !!(S.q && S.q.far); document.body.classList.toggle('clFar', S.farCls); }   // (landscape: the words wait till he is near)
     if (S.H) { const on = S.phase === 'climb' || S.phase === 'ready'; if (on !== S.hOn) { S.hOn = on; S.H.show(on); } }
     { const low = B2B && S.phase === 'climb'; if (low !== !!S.lowCls) { S.lowCls = low; document.body.classList.toggle('clLow', low);   // (B2B: a question is always up: the call-outs (wind, leaf drop, a section) go low and small, under him)
@@ -1745,7 +1785,7 @@ export default {
 // (v173, Michal: "a vertical bar on the side so you can see how your opponents doing": the race up the left edge in place of the bottom bar.
 //  The start ledge at the bottom, the summit flag at the top, the five zones as bands; a round face per climber (a picture of its own model on its
 //  colour: ui/climb/face-*.webp, drawn once offline from the game's models, so the bar costs no triangles), Foxino's bigger with a white ring; each with its place. Heights from bodyH, so a fall slides down the bar)
-const RACE_C = { Foxino: '#ffb321', Rob: '#e8423a', Bruno: '#3d9be9', Holly: '#ff6fae' }, ZONE_C = WORLDS ? ['#5cb847', '#f0bf8f', 'linear-gradient(0deg,#6b707a 0 72%,#f4f7fb 72% 100%)', '#7fbcec'] : ['#9a7442', '#63b548', '#b1a893', '#2f9a5e', '#ffcd3c'];   // (v178: the four worlds: grass, desert peach, snowy grey with its white cap, ice)
+const RACE_C = { Foxino: '#ffb321', Rob: '#e8423a', Bruno: '#3d9be9', Holly: '#ff6fae' }, ZONE_C = SUMMIT ? ['linear-gradient(0deg,#b2b6af 0 70%,#87ca3b 70% 100%)', 'linear-gradient(0deg,#f69b6b 0 70%,#ffc18c 70% 100%)', 'linear-gradient(0deg,#535e73 0 70%,#f5fbff 70% 100%)', 'linear-gradient(0deg,#72c7f7 0 70%,#e2ffff 70% 100%)'] : WORLDS ? ['#5cb847', '#f0bf8f', 'linear-gradient(0deg,#6b707a 0 72%,#f4f7fb 72% 100%)', '#7fbcec'] : ['#9a7442', '#63b548', '#b1a893', '#2f9a5e', '#ffcd3c'];   // (v178: the four worlds: grass, desert peach, snowy grey with its white cap, ice)
 const RCSS = `html[data-fx] #banner{z-index:6}#clRace{position:fixed;left:calc(4px + env(safe-area-inset-left,0px));top:var(--rT);bottom:var(--rB);width:56px;z-index:4;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
 body.clRace #clRace{opacity:1;visibility:visible;transition:opacity .25s} body.clNoProg #prog{display:none !important}
 #clRace .trk{position:absolute;left:15px;top:0;bottom:0;width:12px;border-radius:7px;overflow:hidden;box-shadow:0 0 0 2.5px #fff,0 2px 7px rgba(0,0,0,.4);display:flex;flex-direction:column-reverse}
