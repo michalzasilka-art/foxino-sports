@@ -1,0 +1,550 @@
+{
+ "about": "Jungle Climb v177 greenery: world 1 nature hill (climb2-leaf-{vines,moss,creepers,bushes,trees,litter,grass}.glb) and world 2 desert (climb2-leaf-desert.glb, SM_LeafDry_*). glTF +Y up, +Z out of the wall, metres; one mesh + one material (M_Leaf) per piece, identity transforms; smooth-shaded, colours in COLOR_0, no texture, no alpha; material extras lowpoly/canyon/leaf = true. Bounds in glTF axes.",
+ "total_tris": 11117,
+ "pieces": {
+  "SM_Leaf_Vine_2m": {
+   "file": "climb2-leaf-vines.glb",
+   "tris": 104,
+   "unfight_moved": 0,
+   "about": "hanging vine 2 m",
+   "pivot": "hanging: top attach point on the wall plane",
+   "gltf_min": [
+    -0.206,
+    -2.23,
+    -0.009
+   ],
+   "gltf_max": [
+    0.308,
+    0.033,
+    0.152
+   ]
+  },
+  "SM_Leaf_Vine_3m": {
+   "file": "climb2-leaf-vines.glb",
+   "tris": 156,
+   "unfight_moved": 0,
+   "about": "hanging vine 3 m",
+   "pivot": "hanging: top attach point on the wall plane",
+   "gltf_min": [
+    -0.264,
+    -3.23,
+    -0.009
+   ],
+   "gltf_max": [
+    0.242,
+    0.033,
+    0.142
+   ]
+  },
+  "SM_Leaf_Vine_4m": {
+   "file": "climb2-leaf-vines.glb",
+   "tris": 200,
+   "unfight_moved": 0,
+   "about": "hanging vine 4 m",
+   "pivot": "hanging: top attach point on the wall plane",
+   "gltf_min": [
+    -0.284,
+    -4.23,
+    -0.009
+   ],
+   "gltf_max": [
+    0.24,
+    0.032,
+    0.141
+   ]
+  },
+  "SM_Leaf_Curtain_1": {
+   "file": "climb2-leaf-vines.glb",
+   "tris": 670,
+   "unfight_moved": 2,
+   "about": "leaf curtain 1.2 m wide, strands to 2.5 m",
+   "pivot": "hanging: top attach point on the wall plane",
+   "gltf_min": [
+    -0.755,
+    -2.766,
+    0.024
+   ],
+   "gltf_max": [
+    0.727,
+    0.165,
+    0.199
+   ]
+  },
+  "SM_Leaf_Curtain_2": {
+   "file": "climb2-leaf-vines.glb",
+   "tris": 884,
+   "unfight_moved": 3,
+   "about": "leaf curtain 1.8 m wide, strands to 3.6 m",
+   "pivot": "hanging: top attach point on the wall plane",
+   "gltf_min": [
+    -1.101,
+    -3.809,
+    0.023
+   ],
+   "gltf_max": [
+    1.015,
+    0.151,
+    0.204
+   ]
+  },
+  "SM_Leaf_Drape_1": {
+   "file": "climb2-leaf-vines.glb",
+   "tris": 600,
+   "unfight_moved": 0,
+   "about": "drape over a ledge lip, 1 m wide, to 2 m below the lip",
+   "pivot": "drape: the lip front-top edge",
+   "gltf_min": [
+    -0.58,
+    -2.341,
+    -0.336
+   ],
+   "gltf_max": [
+    0.588,
+    0.089,
+    0.273
+   ]
+  },
+  "SM_Leaf_Drape_2": {
+   "file": "climb2-leaf-vines.glb",
+   "tris": 860,
+   "unfight_moved": 3,
+   "about": "drape over a ledge lip, 1.6 m wide, to 3.2 m below the lip",
+   "pivot": "drape: the lip front-top edge",
+   "gltf_min": [
+    -0.889,
+    -3.519,
+    -0.331
+   ],
+   "gltf_max": [
+    0.943,
+    0.086,
+    0.257
+   ]
+  },
+  "SM_Leaf_MossTuft_1": {
+   "file": "climb2-leaf-moss.glb",
+   "tris": 176,
+   "unfight_moved": 6,
+   "about": "hanging moss tuft S, about 0.35 m wide",
+   "pivot": "hanging: top attach point on the wall plane",
+   "gltf_min": [
+    -0.173,
+    -0.623,
+    -0.026
+   ],
+   "gltf_max": [
+    0.138,
+    0.003,
+    0.216
+   ]
+  },
+  "SM_Leaf_MossTuft_2": {
+   "file": "climb2-leaf-moss.glb",
+   "tris": 304,
+   "unfight_moved": 60,
+   "about": "hanging moss tuft M, about 0.6 m wide",
+   "pivot": "hanging: top attach point on the wall plane",
+   "gltf_min": [
+    -0.268,
+    -0.763,
+    -0.032
+   ],
+   "gltf_max": [
+    0.295,
+    0.006,
+    0.252
+   ]
+  },
+  "SM_Leaf_MossTuft_3": {
+   "file": "climb2-leaf-moss.glb",
+   "tris": 448,
+   "unfight_moved": 121,
+   "about": "hanging moss tuft L, about 0.9 m wide",
+   "pivot": "hanging: top attach point on the wall plane",
+   "gltf_min": [
+    -0.47,
+    -0.99,
+    -0.043
+   ],
+   "gltf_max": [
+    0.47,
+    0.007,
+    0.335
+   ]
+  },
+  "SM_Leaf_Creeper_1": {
+   "file": "climb2-leaf-creepers.glb",
+   "tris": 270,
+   "unfight_moved": 0,
+   "about": "flowering creeper 1.6 m down, pink blooms",
+   "pivot": "hanging: top attach point on the wall plane",
+   "gltf_min": [
+    -0.17,
+    -1.68,
+    0.002
+   ],
+   "gltf_max": [
+    0.885,
+    0.008,
+    0.122
+   ]
+  },
+  "SM_Leaf_Creeper_2": {
+   "file": "climb2-leaf-creepers.glb",
+   "tris": 404,
+   "unfight_moved": 0,
+   "about": "flowering creeper 2.4 m down, pink blooms",
+   "pivot": "hanging: top attach point on the wall plane",
+   "gltf_min": [
+    -1.282,
+    -2.475,
+    -0.004
+   ],
+   "gltf_max": [
+    0.159,
+    0.007,
+    0.125
+   ]
+  },
+  "SM_Leaf_Fern_1": {
+   "file": "climb2-leaf-bushes.glb",
+   "tris": 548,
+   "unfight_moved": 3,
+   "about": "big fern clump, about 1.4 m across",
+   "pivot": "ground: the base",
+   "gltf_min": [
+    -0.754,
+    -0.039,
+    -0.12
+   ],
+   "gltf_max": [
+    0.577,
+    0.637,
+    0.67
+   ]
+  },
+  "SM_Leaf_Fern_2": {
+   "file": "climb2-leaf-bushes.glb",
+   "tris": 344,
+   "unfight_moved": 0,
+   "about": "fern clump, about 1 m across",
+   "pivot": "ground: the base",
+   "gltf_min": [
+    -0.369,
+    -0.037,
+    -0.077
+   ],
+   "gltf_max": [
+    0.436,
+    0.508,
+    0.476
+   ]
+  },
+  "SM_Leaf_Bush_1": {
+   "file": "climb2-leaf-bushes.glb",
+   "tris": 320,
+   "unfight_moved": 0,
+   "about": "broad-leaf bush, about 0.9 m",
+   "pivot": "ground: the base",
+   "gltf_min": [
+    -0.582,
+    -0.014,
+    -0.005
+   ],
+   "gltf_max": [
+    0.623,
+    0.48,
+    0.553
+   ]
+  },
+  "SM_Leaf_Bush_2": {
+   "file": "climb2-leaf-bushes.glb",
+   "tris": 480,
+   "unfight_moved": 10,
+   "about": "broad-leaf bush, about 1.3 m",
+   "pivot": "ground: the base",
+   "gltf_min": [
+    -0.835,
+    -0.013,
+    -0.002
+   ],
+   "gltf_max": [
+    0.899,
+    0.94,
+    0.7
+   ]
+  },
+  "SM_Leaf_TreeTop_1": {
+   "file": "climb2-leaf-trees.glb",
+   "tris": 304,
+   "unfight_moved": 0,
+   "about": "leafy tree top leaning out of a crack, about 1.0 m up, 0.8 m out",
+   "pivot": "crack on the wall plane",
+   "gltf_min": [
+    -0.64,
+    -0.067,
+    -0.076
+   ],
+   "gltf_max": [
+    0.889,
+    1.283,
+    1.134
+   ]
+  },
+  "SM_Leaf_TreeTop_2": {
+   "file": "climb2-leaf-trees.glb",
+   "tris": 498,
+   "unfight_moved": 0,
+   "about": "bigger leafy tree top with a side branch crown, about 1.3 m up, 1.0 m out",
+   "pivot": "crack on the wall plane",
+   "gltf_min": [
+    -1.047,
+    -0.084,
+    -0.095
+   ],
+   "gltf_max": [
+    1.111,
+    1.599,
+    1.431
+   ]
+  },
+  "SM_Leaf_Litter_1": {
+   "file": "climb2-leaf-litter.glb",
+   "tris": 149,
+   "unfight_moved": 0,
+   "about": "fallen-leaf scatter for a ledge top, 1.3 x 0.6 m, a few pink petals",
+   "pivot": "ground: the base",
+   "gltf_min": [
+    -0.67,
+    0.006,
+    -0.303
+   ],
+   "gltf_max": [
+    0.724,
+    0.052,
+    0.393
+   ]
+  },
+  "SM_Leaf_Grass_1": {
+   "file": "climb2-leaf-grass.glb",
+   "tris": 92,
+   "unfight_moved": 2,
+   "about": "grass tuft for a ledge top, about 0.5 m",
+   "pivot": "ground: the base",
+   "gltf_min": [
+    -0.292,
+    -0.024,
+    -0.002
+   ],
+   "gltf_max": [
+    0.287,
+    0.357,
+    0.221
+   ]
+  },
+  "SM_Leaf_Grass_2": {
+   "file": "climb2-leaf-grass.glb",
+   "tris": 140,
+   "unfight_moved": 0,
+   "about": "wide grass tuft, about 0.9 m",
+   "pivot": "ground: the base",
+   "gltf_min": [
+    -0.483,
+    -0.023,
+    -0.002
+   ],
+   "gltf_max": [
+    0.456,
+    0.447,
+    0.285
+   ]
+  },
+  "SM_Leaf_GrassStrip_1": {
+   "file": "climb2-leaf-grass.glb",
+   "tris": 294,
+   "unfight_moved": 0,
+   "about": "grass along a ledge lip, 1.6 m, spilling over the edge",
+   "pivot": "drape: the lip front-top edge",
+   "gltf_min": [
+    -0.836,
+    -0.215,
+    -0.065
+   ],
+   "gltf_max": [
+    0.83,
+    0.332,
+    0.313
+   ]
+  },
+  "SM_Leaf_Flowers_1": {
+   "file": "climb2-leaf-grass.glb",
+   "tris": 180,
+   "unfight_moved": 15,
+   "about": "pink flower clump, about 0.45 m",
+   "pivot": "ground: the base",
+   "gltf_min": [
+    -0.187,
+    -0.028,
+    0.002
+   ],
+   "gltf_max": [
+    0.183,
+    0.425,
+    0.206
+   ]
+  },
+  "SM_Leaf_Flowers_2": {
+   "file": "climb2-leaf-grass.glb",
+   "tris": 292,
+   "unfight_moved": 33,
+   "about": "bigger pink flower clump, about 0.6 m",
+   "pivot": "ground: the base",
+   "gltf_min": [
+    -0.172,
+    -0.026,
+    -0.002
+   ],
+   "gltf_max": [
+    0.195,
+    0.511,
+    0.232
+   ]
+  },
+  "SM_LeafDry_Vine_3m": {
+   "file": "climb2-leaf-desert.glb",
+   "tris": 156,
+   "unfight_moved": 0,
+   "about": "dry-green hanging vine 3 m",
+   "pivot": "hanging: top attach point on the wall plane",
+   "gltf_min": [
+    -0.228,
+    -3.23,
+    -0.014
+   ],
+   "gltf_max": [
+    0.267,
+    0.033,
+    0.151
+   ]
+  },
+  "SM_LeafDry_Curtain_1": {
+   "file": "climb2-leaf-desert.glb",
+   "tris": 524,
+   "unfight_moved": 0,
+   "about": "dry-green leaf curtain 1.2 m wide, to 2.5 m",
+   "pivot": "hanging: top attach point on the wall plane",
+   "gltf_min": [
+    -0.813,
+    -2.736,
+    0.024
+   ],
+   "gltf_max": [
+    0.728,
+    0.154,
+    0.195
+   ]
+  },
+  "SM_LeafDry_Drape_1": {
+   "file": "climb2-leaf-desert.glb",
+   "tris": 470,
+   "unfight_moved": 0,
+   "about": "dry-green drape over a ledge lip, 1 m wide, to 2 m",
+   "pivot": "drape: the lip front-top edge",
+   "gltf_min": [
+    -0.648,
+    -2.223,
+    -0.31
+   ],
+   "gltf_max": [
+    0.62,
+    0.088,
+    0.283
+   ]
+  },
+  "SM_LeafDry_MossTuft_2": {
+   "file": "climb2-leaf-desert.glb",
+   "tris": 272,
+   "unfight_moved": 19,
+   "about": "dry-green hanging tuft, about 0.6 m",
+   "pivot": "hanging: top attach point on the wall plane",
+   "gltf_min": [
+    -0.299,
+    -0.75,
+    -0.031
+   ],
+   "gltf_max": [
+    0.275,
+    0.001,
+    0.257
+   ]
+  },
+  "SM_LeafDry_Creeper_1": {
+   "file": "climb2-leaf-desert.glb",
+   "tris": 254,
+   "unfight_moved": 1,
+   "about": "dry-green creeper 1.6 m, ochre blooms",
+   "pivot": "hanging: top attach point on the wall plane",
+   "gltf_min": [
+    -0.198,
+    -1.685,
+    0.002
+   ],
+   "gltf_max": [
+    0.897,
+    0.006,
+    0.125
+   ]
+  },
+  "SM_LeafDry_Bush_1": {
+   "file": "climb2-leaf-desert.glb",
+   "tris": 288,
+   "unfight_moved": 0,
+   "about": "dry-green broad-leaf bush, about 0.9 m",
+   "pivot": "ground: the base",
+   "gltf_min": [
+    -0.642,
+    -0.007,
+    -0.008
+   ],
+   "gltf_max": [
+    0.639,
+    0.452,
+    0.558
+   ]
+  },
+  "SM_LeafDry_Fern_2": {
+   "file": "climb2-leaf-desert.glb",
+   "tris": 344,
+   "unfight_moved": 0,
+   "about": "dry-green fern clump, about 1 m",
+   "pivot": "ground: the base",
+   "gltf_min": [
+    -0.57,
+    -0.037,
+    -0.08
+   ],
+   "gltf_max": [
+    0.364,
+    0.501,
+    0.4
+   ]
+  },
+  "SM_LeafDry_Grass_1": {
+   "file": "climb2-leaf-desert.glb",
+   "tris": 92,
+   "unfight_moved": 1,
+   "about": "dry grass tuft, straw tips, about 0.5 m",
+   "pivot": "ground: the base",
+   "gltf_min": [
+    -0.357,
+    -0.021,
+    -0.0
+   ],
+   "gltf_max": [
+    0.311,
+    0.373,
+    0.231
+   ]
+  }
+ }
+}
