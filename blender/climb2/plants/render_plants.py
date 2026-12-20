@@ -21,7 +21,7 @@ for o in tops:                                 # three.js multiplies COLOR_0 in:
             va = nt.nodes.new('ShaderNodeVertexColor'); va.layer_name = o.data.color_attributes[0].name; nt.links.new(va.outputs['Color'], b.inputs['Base Color'])
 # lay the wall pieces out in rows on a rock wall; cards and the butterfly in front of it, lower right
 wall = [o for o in tops if 'Card' not in o.name and 'Butterfly' not in o.name]
-slots = {'Fern': 0, 'Bromeliad': 0, 'Moss': 1, 'Vine': 2, 'Liana': 2, 'Flower': 3, 'Leaf': 3, 'Monstera': 3, 'Palm': 3, 'Roots': 2}
+slots = {'Fern': 0, 'Bromeliad': 0, 'Moss': 1, 'Vine': 2, 'Liana': 2, 'Flower': 3, 'Leaf': 3, 'Monstera': 3, 'Palm': 3, 'Roots': 2, 'Prop': 1}
 rows = {}
 for o in wall:
     k = next(v for kk, v in slots.items() if kk in o.name); rows.setdefault(k, []).append(o)
@@ -50,6 +50,14 @@ sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality 
 if '--lowpoly' in argv:                                                       # v173 low-poly review: warm rock, sky, neutral tone mapping (like three.js Neutral)
     rb.inputs['Base Color'].default_value = (0.26, 0.20, 0.14, 1)             # #8d7a66
     w.node_tree.nodes['Background'].inputs[0].default_value = (0.35, 0.69, 1.0, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.7
+    try:
+        sc.view_settings.view_transform = 'Khronos PBR Neutral'; sc.view_settings.look = 'None'
+    except TypeError:
+        sc.view_settings.view_transform = 'Standard'
+if '--canyon' in argv:                                                        # v175 Sunlit Canyon review: orange sandstone, pale sky, low warm raking sun
+    rb.inputs['Base Color'].default_value = (0.75, 0.25, 0.08, 1)             # #e08a4f
+    w.node_tree.nodes['Background'].inputs[0].default_value = (0.55, 0.70, 0.90, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.8
+    sun.rotation_euler = (math.radians(70), math.radians(-45), math.radians(-40)); sun.data.color = (1.0, 0.86, 0.68); sun.data.energy = 3.6
     try:
         sc.view_settings.view_transform = 'Khronos PBR Neutral'; sc.view_settings.look = 'None'
     except TypeError:

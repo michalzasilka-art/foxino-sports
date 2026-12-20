@@ -1,9 +1,38 @@
-# Jungle Climb plant kit: `climb2-plants.glb` (B2, 18 Dec 2026)
+# Jungle Climb plant kit: `climb2-plants.glb` (B2, 18–20 Dec 2026)
 
 The vegetation the climb game scatters on the jungle wall, beside the hold ladder (never on it).
 `sports/snow/models/climb/climb2-plants.glb`, meshopt (`gltfpack -cc -kn -km -ke`), one 1024 px WebP atlas inside.
 
-## v173 bright LOW-POLY kit (current)
+## v175 Sunlit Canyon kit (current, 20 Dec 2026)
+Brief: night/briefs/CLIMB-JUNGLE-PLAN.md, section "v175 SUNLIT CANYON REDO" (lead: sparse canyon life plus a few generic props, smooth-shaded, muted). Built by **build_canyon.py**; build_lowpoly.py is the v173 kit (db9aca5).
+- Smooth-shaded, soft and stylised. Shrubs are clusters of 8-segment domes (pole out of the wall, 32 tris each), which read rounder than icospheres of the same cost. Grass, agave and yucca are folded blades out of a small base clump. Vines, rope, trunks and roots are tubes with parallel-transport frames, so they never twist.
+- Colours are per vertex in COLOR_0 (linear) as soft gradients: olive #7a8f3a, sage #9aab6a and dark olive #56682a on the plants, dry grass #d9c27a on the blade tips, ochre #e0b84a / lilac #b9a3c9 blooms, bark #8a6a4a, wood #a27347, rope #c9a46a, cloth dusty teal #7fa59e. No texture, no UVs, no alpha.
+- Two opaque materials, roughness 0.9, metal 0, extras {"lowpoly": true, "canyon": true}. climb.js (C3, climb2/c3) lights kit materials by the lowpoly flag; under its canyon look that is a smooth Lambert.
+  - M_Plant: single-sided, closed shapes.
+  - M_Plant_Leaf: double-sided, blades, cloth, petals and wings.
+- The 23 old names are kept and mapped onto canyon pieces. Three new prop names are added.
+
+| Name | Now | Tris |
+|---|---|---|
+| Fern_1 / 2 / 3 | dry grass tufts: full / tall / small | 64 / 56 / 44 |
+| Bromeliad_1 | small agave in a crack | 60 |
+| Moss_1..4 | round olive shrubs, 0.34 / 0.67 / 1.05 / 1.55 m wide | 64 / 96 / 160 / 192 |
+| Vine_1..3 | hanging vines 1 / 2 / 3.5 m | 36 / 50 / 80 |
+| Liana_1 | rope swag, 3 m to +X on two pegs, sags 0.75 m | 132 |
+| FlowerOrange_1 / FlowerBlue_1 | shrubs with ochre / pale lilac blooms | 144 / 144 |
+| Leaf_1 | low sage bush | 96 |
+| Monstera_1 | yucca rosette for the wall foot | 116 |
+| Palm_1 | small hardy tree clinging to the rock, about 1.3 m | 210 |
+| Roots_1 | roots down the rock, 1.9 m | 102 |
+| Butterfly_1 | pale ochre moth, the same hinge on x = 0 | 8 |
+| Card_1..4 | foreground grass / hanging vine / thin grass fan / shrub lumps, same 1 x 1 m box and anchor corners | 72 / 32 / 88 / 96 |
+| **SM_Prop_Plank_1** (new) | wooden plank ledge 1.2 x 0.53 m with beams and braces; its top surface is at the origin height | 84 |
+| **SM_Prop_RopeCoil_1** (new) | rope coil on a wooden peg; hangs about 0.43 m below the origin | 172 |
+| **SM_Prop_Banner_1** (new) | plain dusty-teal cloth banner (no text, no pattern) on a 1.9 m pole 0.15 m out from the wall; origin at the pole foot | 96 |
+
+Whole kit: 2,494 tris and 45 KB packed (gltfpack -cc -kn -km -ke). Shrub backs and the tree's roots reach up to 0.28 m into the wall (z < 0), hidden in the rock. The previews are sheet.jpg and sheet-far.jpg (560 px, the 6–10 m read). render_plants.py --canyon gives orange sandstone, a pale sky and a low warm sun.
+
+## v173 bright LOW-POLY kit (previous, db9aca5)
 Brief: night/briefs/CLIMB-JUNGLE-PLAN.md, section "v173 LOW-POLY REDO". Built by **build_lowpoly.py**. build_plants.py is the older painted/toon kit, kept for history: the toon version is 197b9b9.
 - The same 23 object names, conventions and attach points. Solid geometry only, with no alpha cards. Pieces are flat leaf blades and fans (2–8 tris a blade), low-poly icosphere clusters (moss, flower bushes), prisms (stems, trunks, roots) and 5-petal star flowers.
 - Flat-shaded, one normal per face. Colours are per face in COLOR_0 (linear): leaves #3fae5a / #6cc644 / #2f9a4e, moss tops lime #8fd14f (faces looking up), flowers orange #ff8a1f / pink #ff6fa8 with yellow #ffd23a centres, bromeliad heart red / amber, bark #a8794a.
