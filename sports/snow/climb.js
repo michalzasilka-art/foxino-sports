@@ -10,6 +10,7 @@
 // the holds with two-bone inverse kinematics on the 65-bone climber skeleton (B3/B4 climbers with 20 clips).
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
+import { makeFlame } from './flamekit.js?v=1';   // (v178: the snowy world's campfire and torches, as halfpipe.js)
 import { LOW, QL } from '/sports/perf.js?v=4';
 import { isMuted } from '/penalty/sound.js';
 import { makeFastAsk } from './fastask.js?v=3';   // (C1's shared question strip: the sentence in a strip at the top, the words on the holds)
@@ -402,6 +403,7 @@ function prewarm(E) { const R = E.renderer, hid = []; E.scene.traverse((o) => { 
 const fmtClimb = (s0) => { const s = Math.round(s0 * 10) / 10, m = Math.floor(s / 60), r = s - m * 60; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : `${r.toFixed(1)} s`; };
 async function loadKit() {
   const P = (f) => loadGLB(`models/climb/${f}.glb?v=${KV}`), P2 = (f) => P(`climb2-${f}`).catch(() => P(`climb-${f}`));   // (the jungle kit as each piece lands)
+  const LMN = ['ruin-arch', 'ruin-face', 'ruin-pillar', 'ruin-blocks', 'ruin-steps', 'cave-alcove'], lmP = WORLDS ? Promise.all(LMN.map((n) => P('climb2-' + n).catch(() => null))) : Promise.resolve([]);   // (v178: B1's desert ruins, B3's cave alcove)
   const itP = WORLDS ? P('climb2-icetool').catch(() => null) : Promise.resolve(null), iaP = WORLDS ? Promise.all([P('climb2-iceanswer'), P('climb2-iceanswer-crack'), P('climb2-iceslab')]).catch(() => null) : Promise.resolve(null);   // (v178: B1's ice kit)   // (v178: B1's ice tool, one in each hand in the ice world)
   const qsP = Q.get('qbar') === '1' ? Promise.resolve(null) : Promise.all([P('climb2-qslab'), P('climb2-qslab-s')]).catch(() => null);   // (v176: B1's question slabs, big and small)
   const simp = import('/adventures/lib/meshopt_simplifier.module.js').then(async (m) => { await m.MeshoptSimplifier.ready; return m.MeshoptSimplifier; }).catch(() => null);
@@ -424,7 +426,7 @@ async function loadKit() {
   if (KIT.toon) KIT.sec.forEach((v, s) => { const c = atlasMean(v[0].map); KIT.edgeCol[s] = c; KIT.meanCol[s] = c.clone(); });   // (Low: perf.js keeps only the colour pictures)
   // the holds: B3's shapes thinned to ~80 triangles with their chalk (seen from 6 m and more, about 25 pixels wide: the plan gives all the holds 8k)
   // (B1's jungle holds: white glossy pads in fat blue rims, six shapes ~210 triangles, the big answer jug and its seven break pieces, each where it sits in the jug)
-  { const it = await itP; KIT.icetool = it ? it.scene : null; }
+  { const it = await itP; KIT.icetool = it ? it.scene : null; } KIT.lm = {}; (await lmP).forEach((g, i) => { if (g) KIT.lm[LMN[i]] = g.scene; });
   { const ia = await iaP; const pm = ia && ia[0].scene.getObjectByName('SM_IcePatch'), cm = ia && ia[1].scene.getObjectByName('SM_IcePatchCrack'), wo = ia && ia[1].scene.getObjectByName('WaterOut'), sl = ia && ia[2].scene.getObjectByName('SM_IceSlab'), st = ia && ia[2].scene.getObjectByName('Text_QSlab');
     if (pm && cm) KIT.ice = { patch: pm.geometry, crack: cm.geometry, water: wo ? wo.position.clone() : new THREE.Vector3(0, -0.15, 0.04) };
     if (sl && st) { sl.geometry.computeBoundingBox(); const b = sl.geometry.boundingBox; KIT.qslIce = { geo: sl.geometry, fw: +st.userData.face_w || 2.3, fh: +st.userData.face_h || 0.64, fz: st.position.z, w: b.max.x - b.min.x, h: b.max.y - b.min.y }; } }
@@ -1316,6 +1318,24 @@ function buildWorldFX(E) { if (!WORLDS || Q.get('wfx') === '0') return; const mk
   const nS = LOW ? 140 : 380, ps = []; for (let i = 0; i < nS; i++) ps.push(hh(i * 1.7 + 0.1), hh(i * 2.3 + 0.5), hh(i * 3.9 + 0.9));
   const nG = LOW ? 24 : 60, pg = [], v = new THREE.Vector3(), h0 = 3 * SEC_R * ROW + 0.6; for (let i = 0; i < nG; i++) { const u = (hh(i * 5.3 + 2) - 0.5) * 12, h = h0 + hh(i * 7.7 + 1) * (TOP - h0 - 0.4); wp(u, h, 0.06 + rockAt(u, h, 0.12, 0.1), v); pg.push(v.x, v.y, v.z); }
   S.wfx = { snow: mk(ps, nS, true, 0.05), glint: mk(pg, nG, false, 0.16) }; }
+// (v178: the worlds' landmarks, standing on their ledges beside the routes (never on a route, never in a question's rows): B1's ruins on the desert's ledge (the arch
+//  and the guardian face at the world's start, a broken pillar, blocks, steps); B3's little cave on the snowy world's first ledge with a campfire and two torches
+//  (flamekit; its light reaches 3 m, the question slab stays clear of orange; Low: glow sprites only))
+function fireGlowTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,200,120,0.9)'); g.addColorStop(0.35, 'rgba(255,140,60,0.45)'); g.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function buildLandmarks(E) { const L = KIT.lm; if (!WORLDS || !L || Q.get('lm') === '0') return; S.lmFire = [];
+  const put = (n, k, u, dy = 0) => { const src = L[n]; if (!src) return null; const hb = k * SEC_R * ROW; prof(hb, _pf); const y = _pf.y; prof(hb + 0.15, _pf); const z = _pf.z - 0.02, o = src.clone(true);
+    o.traverse((m) => { if (!m.isMesh) return; m.castShadow = false; m.receiveShadow = true; m.userData.noCast = true; if (TOON && kitFlag(m.material)) m.material = toonMat(m.material); });
+    o.rotation.set(0, Math.PI, 0); o.position.set(u, y + ledgeDY(k * SEC_R, u, z - 0.3) + dy, z); E.scene.add(o); o.updateMatrixWorld(true); return o; };
+  put('ruin-arch', 1, -5.25); put('ruin-face', 1, 4.95); put('ruin-pillar', 1, 7.2); put('ruin-blocks', 1, -8.3); put('ruin-steps', 1, 9.6);   // (the arch on Foxino's side, |u| > 3.9: clear of every route's answer slabs)
+  const cv = put('cave-alcove', 2, -5.05); if (!cv) return; const gt = fireGlowTex(), w = (n) => { const o = cv.getObjectByName(n); return o ? o.getWorldPosition(new THREE.Vector3()) : null; };
+  for (const [n, h, g] of [['FireSpot', 0.42, 1.3], ['TorchFlame_L', 0.2, 0.55], ['TorchFlame_R', 0.2, 0.55]]) { const p = w(n); if (!p) continue;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); sp.scale.setScalar(g); sp.position.copy(p).add(_tmp.set(0, h * 0.4, -0.05)); sp.userData.noCast = true; E.scene.add(sp);
+    let fk = null; if (!LOW) { fk = makeFlame({ height: h, width: 1, seed: S.lmFire.length + 1, map: S.lmFire.length % 2 }); fk.object.position.copy(p); E.scene.add(fk.object); fk.object.traverse((m) => { m.userData.noCast = true; }); }
+    S.lmFire.push({ fk, sp, g, y: p.y }); }
+  const lp = w('FireLight'); if (lp && !LOW) { S.lmLight = new THREE.PointLight(0xff9a48, +(Q.get('firei') ?? 5), 3.2, 2); S.lmLight.position.copy(lp); S.lmLight.castShadow = false; E.scene.add(S.lmLight); } }
+function landmarkTick(E, dt) { if (!S.lmFire) return; const cy = E.camera.position.y, t = E.T;
+  for (const F of S.lmFire) { const on = Math.abs(cy - F.y) < 16; F.sp.visible = on; if (F.fk) { F.fk.object.visible = on; if (on) F.fk.update(dt, E.camera); } if (on) F.sp.scale.setScalar(F.g * (0.92 + 0.08 * Math.sin(t * 9 + F.y) + 0.05 * Math.sin(t * 23))); }
+  if (S.lmLight) S.lmLight.intensity = Math.abs(cy - S.lmLight.position.y) < 16 ? +(Q.get('firei') ?? 5) * (0.85 + 0.15 * Math.sin(t * 11) * Math.sin(t * 7.3)) : 0; }
 function worldFXTick(E, dt) { const W = S.wfx; if (!W) return; const cam = E.camera, y = cam.position.y, Y = WU.uWY.value, on = S.phase === 'climb' || S.phase === 'ready';
   const aS = on ? sstep(Y.y - 3, Y.y + 0.5, y) * (1 - sstep(Y.z - 1, Y.z + 1.5, y)) : 0, aG = on ? sstep(Y.z - 4, Y.z, y) : 0, Hp = E.renderer.domElement.height;
   for (const [o, a] of [[W.snow, aS * 0.85], [W.glint, aG]]) { o.visible = a > 0.01; if (!o.visible) continue; const U = o.material.uniforms; U.uA.value = a; U.uT.value += dt; U.uH.value = Hp; U.uCam.value.copy(cam.position); } }
@@ -1483,7 +1503,7 @@ export default {
     S.mp = !!(E.MP && E.MP.on); const RV = S.mp ? RIVALS.filter((r) => r.lane !== 2) : RIVALS;
     const [me, fr, ...rv] = await Promise.all([makeClimber(E, FOX, ME, 'Foxino'), S.mp ? makeClimber(E, FOX_FRIEND, 2, (E.MP.fname || 'Friend').toUpperCase(), false) : null,
       ...RV.map((r) => makeClimber(E, `climb-${r.file.split('-')[0]}${LOW ? '-m' : ''}`, r.lane, r.name, false).catch(() => makeClimber(E, r.file, r.lane, r.name, false)))]);   // (B4's climbers in climbing kit with the 20 clips, axes and crampons; the riders if they fail)   // (the others cast no shadow: the 100k budget)
-    await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildQSlab(E); buildWorldFX(E); buildShards(E); buildRopes(E); buildClouds(E); buildBackdrop(E);
+    await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildQSlab(E); buildWorldFX(E); buildLandmarks(E); buildShards(E); buildRopes(E); buildClouds(E); buildBackdrop(E);
     if (TOON && (KIT.toon || KIT.lp)) { E.renderer.toneMapping = THREE.NeutralToneMapping; if (KIT.lp) { const L = [me, fr, ...rv]; buildClimbShadow(E, L); lpLight(E, L); } else { if (E.sun) E.sun.castShadow = false; E.scene.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } }); } makeEdges(E); document.body.classList.add('clToon'); if (!document.getElementById('clToonCss')) { const st = document.createElement('style'); st.id = 'clToonCss'; st.textContent = WCSS; document.head.appendChild(st); } }
     { const [mkH, mkFX] = await Promise.all([modOr('./hearts.js?v=1', 'makeHearts'), modOr('./junglefx.js?v=1', 'makeJungleFX')]);
       S.H = mkH ? mkH(3) : stubHearts(3); S.Hown = !mkH; S.H.show(false); S.hOn = false;   // (C2's hearts make their own crack, pop and refill sounds)
@@ -1595,7 +1615,7 @@ export default {
     const W = S.wind + (S.gust && S.gust.ph === 'blow' ? 0.8 : 0);
     for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * (W + (MATCH ? 0.4 : 0)) * (X === C && S.held ? 0.3 : 1) : 0;   /* (v176: a little hang sway in still air too; the rope hangs from his hips and follows) */
     for (const X of S.all) if (X.root.visible) poseClimber(E, X, dt);
-    climbRopeTick(); if (S.FX) { S.FX.update(rdt, E.camera); if (WORLDS && S.FX.parts) { const on = (S.secShown ?? 0) < 2; for (const p of Object.values(S.FX.parts)) if (/leaves|butterflies/.test(p.name || '')) { if (!on) { if (p.visible) p.userData.wHid = true; p.visible = false; } else if (p.userData.wHid) { p.visible = true; p.userData.wHid = false; } } } } if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); pickTick(E); qsRect(E); worldFXTick(E, rdt); waterTick(E, rdt); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
+    climbRopeTick(); if (S.FX) { S.FX.update(rdt, E.camera); if (WORLDS && S.FX.parts) { const on = (S.secShown ?? 0) < 2; for (const p of Object.values(S.FX.parts)) if (/leaves|butterflies/.test(p.name || '')) { if (!on) { if (p.visible) p.userData.wHid = true; p.visible = false; } else if (p.userData.wHid) { p.visible = true; p.userData.wHid = false; } } } } if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); pickTick(E); qsRect(E); worldFXTick(E, rdt); waterTick(E, rdt); landmarkTick(E, rdt); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
     if (!!(S.q && S.q.far) !== !!S.farCls) { S.farCls = !!(S.q && S.q.far); document.body.classList.toggle('clFar', S.farCls); }   // (landscape: the words wait till he is near)
     if (S.H) { const on = S.phase === 'climb' || S.phase === 'ready'; if (on !== S.hOn) { S.hOn = on; S.H.show(on); } }
     { const low = B2B && S.phase === 'climb'; if (low !== !!S.lowCls) { S.lowCls = low; document.body.classList.toggle('clLow', low);   // (B2B: a question is always up: the call-outs (wind, leaf drop, a section) go low and small, under him)
@@ -1674,11 +1694,11 @@ export default {
 // (v173, Michal: "a vertical bar on the side so you can see how your opponents doing": the race up the left edge in place of the bottom bar.
 //  The start ledge at the bottom, the summit flag at the top, the five zones as bands; a round face per climber (a picture of its own model on its
 //  colour: ui/climb/face-*.webp, drawn once offline from the game's models, so the bar costs no triangles), Foxino's bigger with a white ring; each with its place. Heights from bodyH, so a fall slides down the bar)
-const RACE_C = { Foxino: '#ffb321', Rob: '#e8423a', Bruno: '#3d9be9', Holly: '#ff6fae' }, ZONE_C = ['#9a7442', '#63b548', '#b1a893', '#2f9a5e', '#ffcd3c'];
+const RACE_C = { Foxino: '#ffb321', Rob: '#e8423a', Bruno: '#3d9be9', Holly: '#ff6fae' }, ZONE_C = WORLDS ? ['#5cb847', '#f0bf8f', 'linear-gradient(0deg,#6b707a 0 72%,#f4f7fb 72% 100%)', '#7fbcec'] : ['#9a7442', '#63b548', '#b1a893', '#2f9a5e', '#ffcd3c'];   // (v178: the four worlds: grass, desert peach, snowy grey with its white cap, ice)
 const RCSS = `html[data-fx] #banner{z-index:6}#clRace{position:fixed;left:calc(4px + env(safe-area-inset-left,0px));top:var(--rT);bottom:var(--rB);width:56px;z-index:4;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
 body.clRace #clRace{opacity:1;visibility:visible;transition:opacity .25s} body.clNoProg #prog{display:none !important}
 #clRace .trk{position:absolute;left:15px;top:0;bottom:0;width:12px;border-radius:7px;overflow:hidden;box-shadow:0 0 0 2.5px #fff,0 2px 7px rgba(0,0,0,.4);display:flex;flex-direction:column-reverse}
-#clRace .trk i{flex:1} #clRace .trk i+i{border-bottom:2px solid rgba(255,255,255,.75)}
+#clRace .trk i{flex:1} #clRace .trk i+i{border-bottom:${WORLDS ? '2.5px solid #1d1640' : '2px solid rgba(255,255,255,.75)'}}
 #clRace .flg{position:absolute;left:19px;top:-25px;width:22px;height:24px}
 #clRace .mk{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--c) center/cover no-repeat;box-shadow:0 0 0 2.5px var(--c),0 2px 5px rgba(0,0,0,.45);will-change:transform}
 #clRace .mk.me{width:34px;height:34px;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c),0 2px 6px rgba(0,0,0,.5);z-index:3}
