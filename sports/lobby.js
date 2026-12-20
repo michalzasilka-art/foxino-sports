@@ -46,6 +46,7 @@ const ACTS = [
   { id: 'jetski', name: 'JetSki', tag: 'JET SKI', pic: 'art/card-jetski.webp?v=2', snow: true },   // (2026-12-17 overnight: C1; poster from I1, ChatGPT 17 Dec)
   { id: 'bmx', name: 'BMX', tag: 'BMX', pic: 'art/card-bmx.webp?v=2', snow: true },   // (2026-12-17 overnight: C2, BMX through a city at sunset; poster from I1, ChatGPT 17 Dec)
   { id: 'climb', name: 'Jungle Climb', tag: 'CLIMB', pic: 'art/card-climb-jungle.webp?v=1', snow: true },   // (2026-12-18: Jungle Climb remake, poster from ChatGPT)   // (2026-12-17 overnight: C3, a wall with questions on the holds; poster from I1, ChatGPT 17 Dec)
+  { id: 'darts', name: 'Darts', tag: 'DARTS', pic: 'art/card-darts.webp?v=1', snow: true },   // (2026-12-20: C2, soft-tip darts with the answers on the board; stand-in poster until I1's)
   { id: 'sled', name: 'Sled Run', tag: 'SLED', pic: 'art/card-sled.webp?v=2', snow: true },
   { id: 'biathlon', name: 'Biathlon', tag: 'SNOWBALLS', pic: 'art/card-biathlon.webp?v=2', snow: true },
 ].filter((a) => !HIDDEN_ACTS.has(a.id));
