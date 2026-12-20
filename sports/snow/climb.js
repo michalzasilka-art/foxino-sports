@@ -518,6 +518,7 @@ const LS_NEAR = +(Q.get('lsnear') ?? 4), LS_LOW = +(new URLSearchParams(location
 const ZFAR = () => +(Q.get('zfar') ?? (isLand() ? ZQ : 2.5)),   /* (landscape: lsFrame frames it) */ ZW0 = +(Q.get('zw') ?? 0), ZWf = () => ZW0 || (isLand() ? 2.4 : LOW ? 2.05 : 2.2), ZQ = +(Q.get('zq') ?? 1.8), AHEAD = +(Q.get('ahead') ?? 1.0), MY_X = +(Q.get('ansx') ?? 1.0), MY_S = 0.1, myOff = (k) => [MY_X, 0, -MY_X][k] * NWK() - MY_S;
 // (out Z times, to the side and down less (more frontal: the three pills nearly the same size): a level camera; from far below the climbers under him came up big in the front of the picture)
 const ZV = +(Q.get('zv') ?? 0.3), ZSD = +(Q.get('zs') ?? 0.5), zoomOut = (pos, look, Z) => { pos.sub(look); pos.x *= 1 + (Z - 1) * ZSD; pos.z *= Z; pos.y *= 1 + (Z - 1) * ZV; pos.add(look); };
+const SC_INK = [0xffb321, 0xe8423a, 0x3d9be9, 0xff6fae];   // (Summit: each route's holds in its climber's race colour (RACE_C), as Michal colours his routes; the answer pills and slab stay as they are)
 const HMUL = +(Q.get('hmul') ?? (MONO ? 1.18 : 1)), HSC = +(Q.get('hsc') ?? (MONO ? 1.12 : 1));   // (v176 light rock: the holds' faces lighter (light grey stone, not dark specks); hsc: a test of their drawn size)
 const HS = 1.45 * HSC, AS = 1.2, CAM_SIDE = +(Q.get('cside') ?? 1.5), CAM_LOW = +(Q.get('clow') ?? 1.5);   // (the holds' size over B1's, made for a 0.36 m ladder; the answer jug's)
 const onRow = (r, side) => (SP === 2 ? (((r + (side > 0 ? 0 : 2)) % 4) + 4) % 4 === 0 : ((r + (side > 0 ? 0 : 1)) & 1) === 0);
@@ -1215,7 +1216,7 @@ function drawHolds(E) {
       if (!qd) { holdQuat(r * ROW, q); qd = true; }
       const k = HS * (0.9 + 0.2 * hh(r * 1.7 + side + C.lane * 5)); M.compose(v, q, s.set(k, k * (0.92 + 0.16 * hh(r + side * 3)), k));
       const far = LO && v.distanceToSquared(cp) > d2, IM = far ? LO[t] : IMs[t], ct = far ? cntL : cnt; if (ct[t] >= HMAX) continue; IM.setMatrixAt(ct[t], M);
-      col.setHex(CANYON && KIT.holdLP ? 0xffffff : HCOL[secOf(r)]).multiplyScalar(((CANYON && KIT.holdLP ? 0.92 : 0.85) + (CANYON && KIT.holdLP ? 0.08 : 0.2) * hh(r * 3.3 + side)) * (CANYON && KIT.holdLP ? HMUL : 1));   /* (canyon: B1's own pale stone, no zone tint) */ IM.setColorAt(ct[t], col); ct[t]++; }
+      col.setHex(SUMMIT ? SC_INK[C.lane | 0] : CANYON && KIT.holdLP ? 0xffffff : HCOL[secOf(r)]).multiplyScalar(((CANYON && KIT.holdLP ? 0.92 : 0.85) + (CANYON && KIT.holdLP ? 0.08 : 0.2) * hh(r * 3.3 + side)) * (CANYON && KIT.holdLP ? HMUL : 1));   /* (canyon: B1's own pale stone, no zone tint) */ IM.setColorAt(ct[t], col); ct[t]++; }
   } }
   for (let t = 0; t < IMs.length; t++) for (const [IM, c] of [[IMs[t], cnt[t]], ...(LO ? [[LO[t], cntL[t]]] : [])]) { IM.count = c; IM.instanceMatrix.needsUpdate = true; if (IM.instanceColor) IM.instanceColor.needsUpdate = true; }
   JM.count = nj; JM.instanceMatrix.needsUpdate = true;
@@ -1393,8 +1394,8 @@ function buildLandmarks(E) { const L = KIT.lm; if (!WORLDS || !L || Q.get('lm') 
 // one triangle list each, drawn with his own light (sun, the shadow map he bakes, the rim, the campfire's warmth, the blue haze behind the wall). His
 // x and z turn round (his camera looks -z, ours +z). Our climbers, holds, answers and slab are ours; his decor stays off the answer rows and the slab)
 function buildSummitWorld(E) { const SZ = +(Q.get('sz') ?? 0.1), Z = [];
-  for (let i = 0; i < NQ; i++) { const y = stopRow(i) * ROW; LANES.forEach((L, li) => { Z.push([-L - 1.15, -L + 1.15, y - 0.6, y + 0.8]); if (li === ME || li === 2) Z.push([-L - 1.5, -L + 1.5, y + 0.2, y + 4.2]); }); }
-  const DEC = /^(shelf|plant|vine|tree|relic|spire|ice|frost|moss|chips)$/, reject = (g) => DEC.test(g.tag) && Z.some(([x0, x1, y0, y1]) => g.max[0] > x0 && g.min[0] < x1 && g.max[1] > y0 && g.min[1] < y1);
+  for (let i = 0; i < NQ; i++) { const y = stopRow(i) * ROW; LANES.forEach((L, li) => { Z.push([-L - 1.08, -L + 1.08, y + 0.4, y + 1.12]); if (li === ME || li === 2) Z.push([-L - 1.3, -L + 1.3, y + 1.0, y + 2.15]); }); }   // (the answer pills (2 rows over the stop) and the slab right over them)
+  const DEC = /^(shelf|plant|vine|tree|relic|spire|ice|frost|moss|chips)$/, reject = (g) => DEC.test(g.tag) && g.max[2] > 0.25 && Z.some(([x0, x1, y0, y1]) => g.max[0] > x0 && g.min[0] < x1 && g.max[1] > y0 && g.min[1] < y1);
   const SC = buildSummitClub({ lanes: LANES.map((l) => -l).sort((a, b) => a - b), notch: +(Q.get('notch') ?? 0.3), noGrips: true, reject }), sun = SC.bake();
   const tex = new THREE.DataTexture(sun.bytes, sun.w, sun.h, THREE.RedFormat, THREE.UnsignedByteType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
   const U = { sun: { value: tex }, S: { value: new THREE.Vector4(sun.x0, sun.y0, sun.s / sun.w, sun.s / sun.h) }, eye: { value: new THREE.Vector3() } };
@@ -1414,14 +1415,16 @@ void main() { vec2 q = p.xy + vec2(.5, -.8) * p.z; vec3 N = normalize(n + vec3(.
     const ib = new THREE.InterleavedBuffer(d, 9), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('color', new THREE.InterleavedBufferAttribute(ib, 3, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(ib, 3, 6));
     g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = name; m.userData.noCast = true; m.onBeforeRender = eyeOf; G.add(m); return m; };
   const bands = new Map(), far = []; for (const o of SC.objects) { if (o.alt) continue; if (o.tag === 'mountain' || o.tag === 'cloud') { far.push(o); continue; } const b = Math.floor(o.mid[1] / 5); if (!bands.has(b)) bands.set(b, []); bands.get(b).push(o); }
-  S.sumMeshes = [...bands].map(([b, L]) => mk(L, 'SC_' + b * 5)); if (far.length) { const fm = mk(far, 'SC_far'); fm.frustumCulled = false; S.sumMeshes.push(fm); }
+  S.sumMeshes = [...bands].map(([b, L]) => { const m = mk(L, 'SC_' + b * 5); m.userData.y0 = b * 5; return m; }); if (far.length) { const fm = mk(far, 'SC_far'); fm.frustumCulled = false; S.sumMeshes.push(fm); }
   // (his campfire: rebuilt every frame near the cave, as he draws it; a soft glow over it)
   const fg = new SC.Geometry(8000), fb = new THREE.InterleavedBuffer(new Float32Array(fg.data.length), 9); fb.setUsage(THREE.DynamicDrawUsage); const bg = new THREE.BufferGeometry();
   bg.setAttribute('position', new THREE.InterleavedBufferAttribute(fb, 3, 0)); bg.setAttribute('color', new THREE.InterleavedBufferAttribute(fb, 3, 3)); bg.setAttribute('normal', new THREE.InterleavedBufferAttribute(fb, 3, 6));
   bg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 42.3, 0.6), 1.6); const fire = new THREE.Mesh(bg, mat); fire.onBeforeRender = eyeOf; fire.userData.noCast = true; G.add(fire);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireGlowTex(), color: 0xffb51c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); glow.position.set(0, 42.08, 0.67); glow.scale.set(2.8, 2.8, 1); G.add(glow);
   S.sc = { SC, G, fg, fb, bg, fire, glow, U }; }
-function summitTick(E, dt) { const C = S.sc; if (!C) return; const cy = E.camera.position.y, near = Math.abs(cy - 42.2) < 14; C.fire.visible = C.glow.visible = near; if (!near) return;
+function summitTick(E, dt) { const C = S.sc; if (!C) return; const cy = E.camera.position.y;
+  for (const m of S.sumMeshes) if (m.userData.y0 != null) m.visible = m.userData.y0 > cy - 19 && m.userData.y0 < cy + 15;   // (only the bands near the camera: from the summit it looks down the whole wall (96k))
+  const near = Math.abs(cy - 42.2) < 14; C.fire.visible = C.glow.visible = near; if (!near) return;
   const t = E.T || performance.now() / 1000; C.fg.reset(); C.SC.blaze(C.fg, t); const n = Math.min(C.fg.count, C.fb.array.length / 9); C.fb.array.set(C.fg.data.subarray(0, n * 9)); C.fb.needsUpdate = true; C.bg.setDrawRange(0, n);
   C.glow.material.opacity = 0.62 + 0.1 * Math.sin(10 * t); }
 function landmarkTick(E, dt) { if (!S.lmFire) return; const cy = E.camera.position.y, t = E.T;
