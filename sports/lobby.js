@@ -29,7 +29,8 @@ const vib = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e
 // art stay (snow/slalom.js, sled.js, biathlon.js): take an id out of HIDDEN_ACTS to bring it back
 // (2026-11-25, the user: "Remove game street ball from foxino sports") Streetball out the same way (streetball/ stays; ?dev still opens it there)
 // (2026-12-07, Michal: "Remove completely ski jump from the game") Ski Jump out the same way (snow/skijump.js stays; ?dev still opens it there)
-const HIDDEN_ACTS = new Set(['slalom', 'sled', 'biathlon', 'streetball', 'skijump']);
+// (2026-12-20, Michal: "remove for now jet skis bmx and plane sports") Canyon Flight, JetSki and BMX out the same way (snow/canyon.js, jetski.js, bmx.js stay; ?dev still opens them)
+const HIDDEN_ACTS = new Set(['slalom', 'sled', 'biathlon', 'streetball', 'skijump', 'canyon', 'jetski', 'bmx']);
 // (2026-11-27, Paddling P3: open to everyone: the 5th sport; it was behind ?paddling=1 during P1/P2)
 const ACTS = [
   { id: 'penalty', name: 'Penalties', tag: 'FOOTBALL', pic: 'art/card-penalties.webp?v=1' },
@@ -44,7 +45,7 @@ const ACTS = [
   { id: 'canyon', name: 'Canyon Flight', tag: 'FLY', pic: 'art/card-canyon.webp?v=4', snow: true },   // (2026-12-15: the 7th sport: a plane through a desert canyon; runs in the snow engine: snow/canyon.js)
   { id: 'jetski', name: 'JetSki', tag: 'JET SKI', pic: 'art/card-jetski.webp?v=2', snow: true },   // (2026-12-17 overnight: C1; poster from I1, ChatGPT 17 Dec)
   { id: 'bmx', name: 'BMX', tag: 'BMX', pic: 'art/card-bmx.webp?v=2', snow: true },   // (2026-12-17 overnight: C2, BMX through a city at sunset; poster from I1, ChatGPT 17 Dec)
-  { id: 'climb', name: 'Mountain Climb', tag: 'CLIMB', pic: 'art/card-climb.webp?v=2', snow: true },   // (2026-12-17 overnight: C3, a wall with questions on the holds; poster from I1, ChatGPT 17 Dec)
+  { id: 'climb', name: 'Jungle Climb', tag: 'CLIMB', pic: 'art/card-climb-jungle.webp?v=1', snow: true },   // (2026-12-18: Jungle Climb remake, poster from ChatGPT)   // (2026-12-17 overnight: C3, a wall with questions on the holds; poster from I1, ChatGPT 17 Dec)
   { id: 'sled', name: 'Sled Run', tag: 'SLED', pic: 'art/card-sled.webp?v=2', snow: true },
   { id: 'biathlon', name: 'Biathlon', tag: 'SNOWBALLS', pic: 'art/card-biathlon.webp?v=2', snow: true },
 ].filter((a) => !HIDDEN_ACTS.has(a.id));
