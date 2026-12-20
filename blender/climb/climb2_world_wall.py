@@ -44,14 +44,34 @@ def load_module(fname):
 
 
 WL = load_module("climb2_sc_wall.py")
-hexc, sstep, waves, mask, line_v, line_offs = WL["hexc"], WL["sstep"], WL["waves"], WL["mask"], WL["line_v"], WL["line_offs"]
+hexc, sstep, waves, mask, line_v = WL["hexc"], WL["sstep"], WL["waves"], WL["mask"], WL["line_v"]
+line_offs0 = WL["line_offs"]
+RAMP0 = WL["RAMP"]
+RAMPS = {"W4": 0.6}                 # (the ice's own relief right up to the seam band: no calm 1.3 m frame per tile)
+
+
+def line_offs(key, var, u, w):
+    """W4: the lips wander but never step up or down per tile (the steps drew a box on every tile)"""
+    if key != "W4":
+        return line_offs0(key, var, u, w)
+    r = random.Random(WZ[key]["seed"] * 59 + WL["VI"](var) * 137)
+    out = []
+    for _ in WL["LINES"]:                   # (big uneven sags and humps, a sharper kink here and there: frozen run-off)
+        a1, p1, f1 = r.uniform(0.1, 0.17), r.uniform(1.6, 3.2), r.uniform(0, TAU)
+        a2, p2, f2 = r.uniform(0.04, 0.08), r.uniform(0.7, 1.2), r.uniform(0, TAU)
+        ck, ca = r.uniform(-1.2, 1.2), r.uniform(-0.12, 0.12)
+        out.append(w * (a1 * np.sin(TAU * u / p1 + f1) + a2 * np.sin(TAU * u / p2 + f2) + ca * np.exp(-((u - ck) / 0.35) ** 2)))
+    return out
+
+
+WL["line_offs"] = line_offs
 LINES, TAU, CELL, R_AO, LO, HI = WL["LINES"], WL["TAU"], WL["CELL"], WL["R_AO"], WL["LO"], WL["HI"]
 
 # ---------------------------------------------------------------- the worlds' tiles
 WZ = {   # geometry (as the v176 zones) + which world's colour below / above the top lip, snow lips, ice features
     "W1": dict(seed=61, masses=(2, 3), mass_a=(0.17, 0.21), strata=1.0, cracks=(0, 1), lo=1, hi=1),
     "W3": dict(seed=71, masses=(2, 3), mass_a=(0.17, 0.21), strata=1.05, cracks=(0, 1), lo=3, hi=3, snow=(0, 1, 2)),
-    "W4": dict(seed=83, masses=(1, 2), mass_a=(0.08, 0.12), strata=0.8, cracks=(0, 0), lo=4, hi=4, ice=(0, 1, 2), flutes=True),
+    "W4": dict(seed=83, masses=(1, 2), mass_a=(0.08, 0.12), strata=1.0, cracks=(0, 0), lo=4, hi=4, ice=(0, 1, 2), flutes=True),
     "T12": dict(seed=91, masses=(2, 3), mass_a=(0.17, 0.21), strata=1.0, cracks=(0, 1), lo=1, hi=2),
     "T23": dict(seed=97, masses=(2, 3), mass_a=(0.17, 0.21), strata=1.0, cracks=(0, 1), lo=2, hi=3, snow=(2,)),
     "T34": dict(seed=103, masses=(2, 3), mass_a=(0.15, 0.19), strata=1.05, cracks=(0, 0), lo=3, hi=4, snow=(0, 1), ice=(2,)),
@@ -61,6 +81,12 @@ for k, z in WZ.items():
     WL["ZONES"][k] = dict(z, tint=("ffffff", 0.0), bright=0.0)
 
 raw0 = WL["raw"]
+
+
+def hat(x):
+    """a ridge with a shallow trough each side, zero mean across: the ice's flutes add no net height (a net rise
+    would be taken back by the tile's lift as a step round the middle: the box)"""
+    return np.exp(-x * x) - 0.5 * np.exp(-x * x / 4)
 
 
 def extras(key, var, u, v, w, d, icem):
@@ -75,17 +101,32 @@ def extras(key, var, u, v, w, d, icem):
         s = v - (line_v(k, u) + offs[k])
         add += 0.035 * np.exp(-((s - 0.07) / 0.1) ** 2)              # (a soft roll of snow on the nose's top)
     if z.get("flutes"):
-        for _ in range(r.randint(4, 6)):                             # frozen flutes: vertical ridges down the ice
-            cu, wd, a = r.uniform(-1.3, 1.3), r.uniform(0.11, 0.2), r.uniform(0.035, 0.06)
-            add += a * np.exp(-((u - cu - 0.06 * np.sin(TAU * v / r.uniform(1.6, 2.6) + r.uniform(0, TAU))) / wd) ** 2)
-        if r.random() < 0.6:                                         # a frozen waterfall: one wide bulging column
-            cu = r.uniform(-0.8, 0.8)
-            add += 0.09 * np.exp(-((u - cu) / 0.45) ** 2) * sstep(0.4, 1.2, v) * (1 - sstep(2.8, 3.7, v))
+        for _ in range(r.randint(6, 9)):                             # frozen flutes: curving ridges of uneven length,
+            cu, wd, a = r.uniform(-1.75, 1.75), r.uniform(0.08, 0.26), r.uniform(0.03, 0.07)   # running over the lips
+            v0 = r.uniform(-0.6, 1.8)
+            v1 = v0 + r.uniform(1.6, 4.4)
+            cv = cu + r.uniform(0.04, 0.12) * np.sin(TAU * v / r.uniform(1.1, 2.6) + r.uniform(0, TAU)) + r.uniform(-0.1, 0.1) * (v - v0)
+            wv = wd * (0.7 + 0.5 * sstep(v0, v1, v))                   # (thin at the top, fatter where it pooled)
+            add += a * hat((u - cv) / wv) * sstep(v0 - 0.2, v0 + 0.3, v) * (1 - sstep(v1 - 0.3, v1 + 0.2, v))
+        for _ in range(r.randint(2, 4)):                             # frozen drips: a thin run ending in a round bead
+            cu, v1, L = r.uniform(-1.75, 1.75), r.uniform(0.4, 3.6), r.uniform(0.3, 0.8)
+            add += 0.03 * np.exp(-((u - cu) / 0.06) ** 2) * sstep(v1 - 0.05, v1 + 0.1, v) * (1 - sstep(v1 + L - 0.1, v1 + L, v))
+            add += 0.06 * np.exp(-(((u - cu) / 0.12) ** 2 + ((v - v1) / 0.11) ** 2))
+        if r.random() < 0.6:                                         # a frozen waterfall: one wide, leaning column
+            cu, wd = r.uniform(-1.2, 1.2), r.uniform(0.3, 0.55)
+            v0, v1 = r.uniform(0.2, 1.0), r.uniform(2.6, 3.9)
+            cv = cu + r.uniform(-0.12, 0.12) * (v - 2) + 0.08 * np.sin(TAU * v / 2.3 + r.uniform(0, TAU))
+            add += r.uniform(0.06, 0.1) * hat((u - cv) / wd) * sstep(v0, v0 + 0.8, v) * (1 - sstep(v1 - 0.8, v1, v))
     d = d + w * add
-    for k in z.get("ice", ()):                                       # icicles: chunky cones hanging from the nose
+    for k in z.get("ice", ()):                                       # icicles: clusters of 1-4 cones under the nose
         lv = line_v(k, u) + offs[k]
-        for _ in range(r.randint(3, 5)):
-            ui, L, r0 = r.uniform(-1.3, 1.3), r.uniform(0.5, 0.85), r.uniform(0.15, 0.22)
+        cones = []
+        for _ in range(r.randint(1, 3)):
+            cc = r.uniform(-1.7, 1.7)
+            for _ in range(r.randint(1, 4)):
+                cones.append(cc + r.uniform(-0.28, 0.28))
+        for ui in cones:
+            L, r0 = r.uniform(0.25, 0.9), r.uniform(0.09, 0.2)
             t = (lv - v) / L                                         # 0 at the nose .. 1 at the tip
             rad = r0 * np.clip(1 - t, 0, 1) ** 0.75 + 1e-4
             q = (u - ui) / rad
@@ -157,7 +198,7 @@ def palette(world, core, ao, up, out, uu, vv, ice=None):
         snow = mixa(np.broadcast_to(SNOW_S, (n, n, 3)), SNOW, sstep(0.45, 0.9, up))
         return mixa(C, snow, sn)
     C = mixa(np.broadcast_to(ICE_D, (n, n, 3)), ICE_M, sstep(0.05, 0.6, out))
-    C = mixa(C, ICE_T, sstep(0.3, 0.8, up) * 0.85 + 0.25 * sstep(0.85, 1.0, out))
+    C = mixa(C, ICE_T, sstep(0.45, 1.0, up) * 0.55 + 0.3 * sstep(0.8, 1.0, out))
     C = mixa(C, ICE_AO, rec * 0.8)
     if ice is not None:
         C = mixa(C, mixa(np.broadcast_to(ICICLE, (n, n, 3)), ICICLE_TIP, 1 - sstep(-0.25, -0.12, core)), sstep(0.2, 0.6, ice))
@@ -195,6 +236,7 @@ def main():
     for si, (key, vars_) in enumerate(SETS):
         mat = material(key)
         objs, rng = [], []
+        WL["RAMP"] = RAMPS.get(key, RAMP0)
         for var in vars_:
             WL["colours"] = make_colours(key, var)
             ob, nflip, dmin, dmax = WL["build_tile"](key, var, f"SM_ClimbWall_{key}_{var}", mat)
