@@ -742,11 +742,18 @@ function stepClimber(E, C, dt) {
     C.st = 'idle'; return;
   }
 }
+// (v177, Michal: "when you answer earlier, the foxino or any other character climbs faster". A right answer sets the climber's pace till the next
+//  answer: x1.6 inside the first fifth of QB_T seconds, falling to x1.0 at QB_T; a wrong one, x1.0. Taps still give the fast move; no 2-row move
+//  is shorter than 0.5 s. A quick climber kicks up a little chalk with each boosted move. Rivals: from their own reading time; the friend: their own, sent)
+const QB_T = +(Q.get('qbt') ?? 7), QB_MAX = +(Q.get('qbmax') ?? 1.6), QB_MIN_DUR = 0.5, qBoost = (a) => 1 + (QB_MAX - 1) * cl((QB_T - a) / (QB_T * 0.8), 0, 1);
+let _E = null;
+function qbSet(C, q) { if (q.bset || !q.r) return; q.bset = true; const r = q.r, ok = !!(r.ok && !r.skipped); C.boost = ok ? qBoost(r.secs ?? 99) : 1; q.boost = C.boost; }
+function climbPuff(C) { if (!_E || !_E.spray || (C.boost || 1) < 1.15 || !C.root.visible) return; for (const n of ['footL', 'footR']) { const b = C.B[n]; if (b) _E.spray.emit(b.getWorldPosition(_v4), 4, 0, -0.5, 0, 0.4, 0.05); } }
 function wantMove(C) { return C.st === 'idle' && C.hr <= TOPR; }   // (can he climb one more row now? at the top row: the pull onto the summit)
 function doMove(C, fast) {
   if (isLedge(C.hr) && C.hr > 0) { startMove(C, 'mantle', 1.3); return; }
   if (C.hr + SP > TOPR) return;
-  C.hr += SP; startMove(C, 'move', SP === 2 ? (fast ? 0.64 : 0.85) : fast ? 0.32 : 0.6);   // (spaced: two rows a move, the same pace)
+  C.hr += SP; startMove(C, 'move', Math.max(SP === 2 ? QB_MIN_DUR : QB_MIN_DUR / 2, (SP === 2 ? (fast ? 0.64 : 0.85) : fast ? 0.32 : 0.6) / (C.boost || 1))); climbPuff(C);   // (spaced: two rows a move, the same pace; v177: a quick answer's pace)
 }
 
 // ---------- the world: B3's tiles over the routes, a wall made here round them ----------
@@ -1158,7 +1165,7 @@ function askNow(E) {
   if (S.qs && S.FA.open) qsShow(C, q, S.FA.q);   // (FA.open: a real question (none found: FA.q is still the last one))   // (14 s without an answer: missed, it comes back later)
 }
 function resolveQ(E) {
-  const q = S.q, r = q.r, C = S.me; if (C.hr !== q.stop || C.st !== 'idle') return false;   // (he answers from the stop: a leap needs both hands on the holds)
+  const q = S.q, r = q.r, C = S.me; if (C.hr !== q.stop || C.st !== 'idle') return false; qbSet(C, q);   // (he answers from the stop: a leap needs both hands on the holds)
   S.q = null; S.qi++; S.lastAns = E.T; C.hidOld = C.hidden; C.hidden = null; qsDone(r);   // (T1 nit: its holds stay hidden till the slabs have shrunk away (a hold no longer shows inside a slab))
   const k = r && r.k >= 0 ? r.k : 1, ok = !!(r && r.ok && !r.skipped);   // (no answer in time: he reaches for the middle hold, it crumbles)
   S.jugs.forEach((m, j) => { m.userData.on = false; if (j !== k || ok) m.userData.fade = true; });
@@ -1166,7 +1173,7 @@ function resolveQ(E) {
   if (ok) {
     const off = myOff(k) + latAt(C, q.A); C.jugs.set(q.A, off); C.jugList.push([q.A, off]); C.hr = q.A; startMove(C, 'dyno', 1.0);
     S.jugs[k].userData.fade = true; S.jugs[k].userData.fadeDelay = 0.55;
-    E.juice(r, B2B ? C.B.head.getWorldPosition(new THREE.Vector3()) : at, 'BIG LEAP!'); snd.leap();   /* (B2B: by his head, clear of the next question's holds) */
+    E.juice(r, B2B ? C.B.head.getWorldPosition(new THREE.Vector3()) : at, (q.boost || 1) >= 1.15 ? `QUICK! ×${q.boost.toFixed(1)}` : 'BIG LEAP!'); snd.leap();   /* (B2B: by his head, clear of the next question's holds) */
     if (E.combo > 0 && E.combo % 3 === 0) snowDrop(E);
   } else {
     const lost = !!(r && r.q && !r.ok && !r.timedOut && !r.skipped);   // (a wrong word costs a heart; no answer in time only breaks the hold)
@@ -1239,6 +1246,23 @@ function qsTick(rdt) { if (S.qsU) for (const QS of S.qsU) if (QS.grp.visible) qs
 function qsTick1(QS, rdt) {
   if (QS.on) QS.g = Math.min(1, QS.g + rdt * 4); else if ((QS.delay -= rdt) <= 0) { QS.g -= rdt * 3.5; if (QS.g <= 0) { QS.g = 0; QS.grp.visible = false; } }
   const e = QS.on ? 1 - Math.pow(1 - QS.g, 3) : QS.g; QS.grp.scale.setScalar(Math.max(0.01, e) * (QS.s || 1)); }
+// (v176 lead: nothing in front of the slab: C2's floating leaves, butterflies and gust leaves, the wall plants (a re-planned stop can sit by one) and the
+//  plant cards at the screen's edge drop what falls in the slab's picture rectangle in front of its back, while a slab shows. Their materials get a
+//  discard by clip position (junglefx.js untouched); the rect is NDC, empty when no slab)
+const QSR = { value: null }, QSZ = { value: -2 };   // (THREE comes in load(): the vector is made there)
+function qsGuard(E) { if (!QSR.value) QSR.value = new THREE.Vector4(2, 2, -2, -2); if (!QSLAB || Q.get('qsguard') === '0') return; const ms = new Set(), add = (o) => o && o.traverse((c) => { if (c.isMesh) for (const m of Array.isArray(c.material) ? c.material : [c.material]) if (m) ms.add(m); });
+  for (const p of S.plants || []) add(p); for (const c of S.cards || []) add(c); if (S.FX && S.FX.parts) for (const p of Object.values(S.FX.parts)) if (/leaves|butterflies|burst/.test(p.name || '')) add(p);
+  for (const m of ms) { if (m.userData.qsG) continue; m.userData.qsG = true; const ob = m.onBeforeCompile, ck = m.customProgramCacheKey;
+    m.onBeforeCompile = function (sh, r) { if (ob) ob.call(this, sh, r); if (!/void main\(\)\s*\{/.test(sh.fragmentShader) || sh.vertexShader.lastIndexOf('}') < 0) return;
+      sh.uniforms.uQsR = QSR; sh.uniforms.uQsZ = QSZ; const vs = sh.vertexShader.replace(/void main\(\)/, 'varying vec4 vQsP;\nvoid main()'), e = vs.lastIndexOf('}');
+      sh.vertexShader = vs.slice(0, e) + '\n  vQsP = gl_Position;\n' + vs.slice(e);
+      sh.fragmentShader = sh.fragmentShader.replace(/void main\(\)\s*\{/, 'uniform vec4 uQsR; uniform float uQsZ; varying vec4 vQsP;\nvoid main() { { vec3 qn = vQsP.xyz / vQsP.w; if (qn.x > uQsR.x && qn.x < uQsR.z && qn.y > uQsR.y && qn.y < uQsR.w && qn.z < uQsZ) discard; }'); };
+    m.customProgramCacheKey = function () { return (ck ? ck.call(this) : '') + '|qsG'; }; m.needsUpdate = true; } }
+const _qc8 = []; function qsRect(E) { const R = QSR.value; if (!R) return; R.set(2, 2, -2, -2); QSZ.value = -2; if (!S.qsU || !E.camera) return; const cam = E.camera;
+  if (!_qc8.length) for (let i = 0; i < 8; i++) _qc8.push(new THREE.Vector3());
+  for (const U of S.qsU) { if (!U.grp.visible) continue; const g = U.slab.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; U.grp.updateMatrixWorld();
+    for (let i = 0; i < 8; i++) { const v = _qc8[i].set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(U.slab.matrixWorld).project(cam);
+      R.x = Math.min(R.x, v.x); R.y = Math.min(R.y, v.y); R.z = Math.max(R.z, v.x); R.w = Math.max(R.w, v.y); QSZ.value = Math.max(QSZ.value, v.z); } } }
 function buildShards(E) {   // (B1's pieces of the answer jug when they are in: KIT.pieces [{ geo, at }], each where it sits in the whole jug; else rough chunks)
   const W = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.35 }), B = new THREE.MeshStandardMaterial({ color: 0x2c4fd6, roughness: 0.45 }), P = KIT.pieces, PT = TOON ? holdToon() : null;
   const parts = P && P.length ? P : [...Array(8)].map((_, i) => ({ geo: new THREE.DodecahedronGeometry(i < 5 ? 0.055 : 0.04, 0), at: new THREE.Vector3((hh(i * 3.3) - 0.5) * 0.3, (hh(i * 5.7) - 0.5) * 0.24, 0.04), mat: i < 5 ? W : B }));
@@ -1316,14 +1340,15 @@ function rivalTick(E, R, dt) {
   if (R.st === 'stand' && (R.standT -= dt) <= 0) { startMove(R, 'grab', 0.5); return; }
   if (R.st !== 'idle') return;
   const qi = R.ai.qi; if (qi < NQ && R.hr === stopRow(qi)) { R.ai.wait = R.ai.wait ?? (B2B ? Math.max(0.15, RREAD[R.lane] * (0.75 + 0.5 * hh(qi * 7 + R.lane)) - (S.t - (R.ai.qT || 0))) : 0.6 + 1.3 * hh(qi * 7 + R.lane)); R.ai.wait -= dt; if (R.ai.wait > 0) return; R.ai.wait = null; R.ai.qi++; R.ai.qT = S.t + 0.6;
-    if (hh(qi * 13.7 + R.lane * 3.3) < 0.75) { const off = [ANS_X, 0, -ANS_X][Math.floor(hh(qi + R.lane) * 3)]; R.jugs.set(R.hr + 2, off); R.jugList.push([R.hr + 2, off]); R.hr += 2; startMove(R, 'dyno', 1.0); } else { R.hr -= SP; startMove(R, 'slide', 0.9); }
+    const ok = hh(qi * 13.7 + R.lane * 3.3) < 0.75; R.boost = ok ? qBoost(B2B ? RREAD[R.lane] * (0.75 + 0.5 * hh(qi * 7 + R.lane)) : 99) : 1;   // (v177: their reading time sets their pace)
+    if (ok) { const off = [ANS_X, 0, -ANS_X][Math.floor(hh(qi + R.lane) * 3)]; R.jugs.set(R.hr + 2, off); R.jugList.push([R.hr + 2, off]); R.hr += 2; startMove(R, 'dyno', 1.0); } else { R.hr -= SP; startMove(R, 'slide', 0.9); }
     return; }
   // (a light catch-up: more than 12 rows from where they like to be, they speed up or ease off; inside that the questions decide)
   const gap = R.hr - S.me.hr - R.ai.bias, band = gap > 12 ? 0.8 : gap < -12 ? 1.25 : 1;
-  const md = SP === 2 ? 0.8 : 0.42; if (R.ai.next == null) R.ai.next = SP / (R.ai.rate * band * (0.85 + 0.3 * hh(R.hr * 0.37 + R.lane))) - md;   // (rows a second as before: SP rows a move)
+  const bo = R.boost || 1, md = Math.max(SP === 2 ? QB_MIN_DUR : QB_MIN_DUR / 2, (SP === 2 ? 0.8 : 0.42) / bo); if (R.ai.next == null) R.ai.next = Math.max(0, SP / (R.ai.rate * bo * band * (0.85 + 0.3 * hh(R.hr * 0.37 + R.lane))) - md);   // (rows a second as before: SP rows a move)
   R.ai.next -= dt; if (R.ai.next > 0) return; R.ai.next = null;
   if (isLedge(R.hr) && R.hr > 0) { startMove(R, 'mantle', 1.3); return; }
-  R.hr += SP; startMove(R, 'move', md);
+  R.hr += SP; startMove(R, 'move', md); climbPuff(R);
 }
 
 // ---------- the gusts ----------
@@ -1382,7 +1407,7 @@ export default {
     addEventListener('keydown', (e) => { if (S.phase !== 'climb') return; if (e.key === 'ArrowUp' || e.key === 'w') S.taps = Math.min(3, S.taps + 1); if (e.key === ' ') S.held = true; });
     addEventListener('keyup', (e) => { if (e.key === ' ') S.held = false; });
     S.FA = makeFastAsk(E, { total: NQ, burst: 'drops', gap: B2B ? 0.6 : 3 });
-    prog(90, 'Roping up…'); this.reset(E); S.warmed = prewarm(E); domWarm(E);
+    prog(90, 'Roping up…'); this.reset(E); qsGuard(E); S.warmed = prewarm(E); domWarm(E);
     // (v176 light rock: the engine's answer flash (a 120 px inset glow at .55 alpha) washed the whole light frame green or red: the climb's own,
     //  a thin edge at .25 that fades a little faster; the engine's E.flash is only replaced here, so the other sports keep theirs; &softflash=0: the old one)
     if (CANYON && Q.get('softflash') !== '0') E.flash = (col) => { const f = document.getElementById('flash'); if (!f) return; const c = String(col).replace(/,\s*[\d.]+\)\s*$/, ',.25)');
@@ -1390,11 +1415,11 @@ export default {
     // (BUG 232: both sound setups (climb's and the engine's, ~90 ms each: a new AudioContext opens the audio device, 2 s of noise is made) ran in the
     //  Play tap's frame; made here during the menu (they wait suspended), the tap only resumes them)
     if (Q.get('audwarm') !== '0') setTimeout(() => { try { sndInit(); } catch (e) {} import('/penalty/sound.js').then((m) => { try { m.unlock(); } catch (e) {} }).catch(() => {}); }, 1500);
-    window.CLIMB = { jugK, wz: (u, h) => wz(u, h), rockAt: (u, h, a, b) => rockAt(u, h, a, b), S, ROW, TOPR, SEC_R, NQ, B2B, stopRow, wp, KIT, TROWS };   // (after the warm-up draw: test tools start counting here)
+    window.CLIMB = { QSR, jugK, wz: (u, h) => wz(u, h), rockAt: (u, h, a, b) => rockAt(u, h, a, b), S, ROW, TOPR, SEC_R, NQ, B2B, stopRow, wp, KIT, TROWS };   // (after the warm-up draw: test tools start counting here)
   },
   reset(E) {
     if (S.podFog) { E.scene.fog.near = S.podFog[0]; E.scene.fog.far = S.podFog[1]; S.podFog = null; }   // (the climb's haze back)
-    for (const C of S.all) { Object.assign(C, { hr: 0, st: 'stand', p: 0, standT: 0.3, fin: false, finT: 0, slowT: 0, queue: 0, hidden: null, hidOld: null, slipAt: null, shakeI: null, walk: 0, sway: 0, fall: null }); C.jugs.clear(); C.jugList.length = 0; if (C.ai) Object.assign(C.ai, { qi: 0, wait: null, next: null }); }
+    for (const C of S.all) { Object.assign(C, { hr: 0, st: 'stand', p: 0, standT: 0.3, fin: false, finT: 0, slowT: 0, queue: 0, hidden: null, hidOld: null, boost: 1, slipAt: null, shakeI: null, walk: 0, sway: 0, fall: null }); C.jugs.clear(); C.jugList.length = 0; if (C.ai) Object.assign(C.ai, { qi: 0, wait: null, next: null }); }
     MYST = null; Object.assign(S, { phase: 'menu', t: 0, qi: 0, q: null, lastAns: -99, lastGust: -99, lookH: null, gust: null, held: false, taps: 0, finT: 0, crumble: null, sec: 0, gi: gustRows(), botT: 0, autoT: 0, secShown: 0, hearts: 3, falls: 0, falling: false, lowerTo: null, zone: 1 });
     if (S.qsU) for (const U of S.qsU) { U.grp.visible = false; U.on = false; } if (S.H) S.H.set(3); if (S.brk) { S.brk = null; for (const s of S.shards) s.m.visible = false; }
     podHide(); for (const C of S.all) { C.pod = null; C.podT0 = null; }
@@ -1452,10 +1477,11 @@ export default {
       //  the tapped pace till he is near, so the wait costs no time; then the holds and words come up and the camera frames them)
       if (S.q) { const f = !B2B && !S.q.near && isLand() && S.q.A - C.hr > LS_NEAR; if (!f) S.q.near = true; S.q.far = f; if (f) S.taps = Math.max(S.taps, 1); }
       // the climbing: a queued tap goes at once (fast move), else he climbs slowly by himself; never past the next question's stop
+      _E = E; if (S.q && S.q.r) qbSet(C, S.q);   // (v177: the pace from the answer on)
       const block = C.hr >= nextStop || (S.gust && S.held);
       if (!block && wantMove(C)) {
         if (S.taps > 0) { S.taps = Math.max(0, S.taps - SP); doMove(C, true); }   // (spaced: a move takes two taps' worth, one tap still moves him)
-        else { S.autoT += dt; if (S.autoT > (B2B ? AUTO_W : SP === 2 ? 1.25 : 0.45)) { S.autoT = 0; doMove(C, false); } }
+        else { S.autoT += dt; if (S.autoT > (B2B ? AUTO_W : SP === 2 ? 1.25 : 0.45) / (C.boost || 1)) { S.autoT = 0; doMove(C, false); } }
       } else if (block) S.autoT = 0;
       gustTick(E, dt); brkTick(E, dt); if (S.sumKids) { const top = S.phase !== 'climb', on = top || S.me.hr > TOPR - (LOW ? 9 : 16); for (const o of S.sumKids) o.visible = on; if (S.sumMain) S.sumMain.material.visible = top || S.me.hr > TOPR - 30; } S.zone = secOf(C.fall ? C.fall.to : C.hr) + 1;
       for (const R of S.rivals) rivalTick(E, R, dt); friendTick(E, dt);
@@ -1470,13 +1496,13 @@ export default {
     const W = S.wind + (S.gust && S.gust.ph === 'blow' ? 0.8 : 0);
     for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * (W + (MATCH ? 0.4 : 0)) * (X === C && S.held ? 0.3 : 1) : 0;   /* (v176: a little hang sway in still air too; the rope hangs from his hips and follows) */
     for (const X of S.all) if (X.root.visible) poseClimber(E, X, dt);
-    climbRopeTick(); if (S.FX) S.FX.update(rdt, E.camera); if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); pickTick(E); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
+    climbRopeTick(); if (S.FX) S.FX.update(rdt, E.camera); if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); pickTick(E); qsRect(E); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
     if (!!(S.q && S.q.far) !== !!S.farCls) { S.farCls = !!(S.q && S.q.far); document.body.classList.toggle('clFar', S.farCls); }   // (landscape: the words wait till he is near)
     if (S.H) { const on = S.phase === 'climb' || S.phase === 'ready'; if (on !== S.hOn) { S.hOn = on; S.H.show(on); } }
     { const low = B2B && S.phase === 'climb'; if (low !== !!S.lowCls) { S.lowCls = low; document.body.classList.toggle('clLow', low);   // (B2B: a question is always up: the call-outs (wind, leaf drop, a section) go low and small, under him)
       if (!S.lowCss) { S.lowCss = 1; const st = document.createElement('style'); st.textContent = 'html[data-fx] body.clLow #banner,html[data-fx] body.clLow #banner.cm-lift{top:auto!important;bottom:calc(5% + env(safe-area-inset-bottom,0px));transform:translate(-50%,0);font-size:clamp(26px,8vw,46px)!important;animation:none}html[data-fx] body.clLow #banner small{font-size:.5em}@media (orientation:landscape){html[data-fx] body.clLow #banner,html[data-fx] body.clLow #banner.cm-lift{font-size:30px!important;bottom:calc(3% + env(safe-area-inset-bottom,0px))!important}}'; document.head.appendChild(st); } } }
     if (S.phase === 'climb' || S.phase === 'summit') {
-      E.mpSend({ hr: C.hr, st: C.st, p: +C.p.toFixed(3), dur: C.dur, fin: S.phase === 'summit', finT: S.finT, walk: C.walk || 0, jl: C.jugList, fl: C.fall ? [C.fall.from, C.fall.to] : 0 });
+      E.mpSend({ hr: C.hr, st: C.st, p: +C.p.toFixed(3), dur: C.dur, fin: S.phase === 'summit', finT: S.finT, walk: C.walk || 0, jl: C.jugList, fl: C.fall ? [C.fall.from, C.fall.to] : 0, bo: +(C.boost || 1).toFixed(2) });
       E.send({ p: C.hr / TOPR, v: `${Math.max(0, Math.round(C.bodyH))} m` });   // (the lobby's party bar)
     }
     friendChip(E);
@@ -1591,7 +1617,7 @@ function raceTick(E) {
 function others() { return [...S.rivals, ...(S.friend && !S.fLost ? [S.friend] : [])]; }
 // (a falling climber counts from where its body is now (as its face on the race bar), never below the row the fall ends on: hr drops only when the
 //  rope has stopped, ~1 s later; so the place changes as the falling face passes another climber, on the bar and in the HUD alike)
-const estFin = (R) => S.t + (TOPR - R.hr) / (R.ai ? R.ai.rate : 2.2) + (B2B ? 1.4 : 2.7) * (NQ - (R.ai ? R.ai.qi : B2B ? qDone(R.hr) : Math.floor(R.hr / 15)));   // (an unfinished climber's guessed finish time: the podium ranks by it)
+const estFin = (R) => S.t + (TOPR - R.hr) / ((R.ai ? R.ai.rate : 2.2) * (R.boost || 1)) + (B2B ? 1.4 : 2.7) * (NQ - (R.ai ? R.ai.qi : B2B ? qDone(R.hr) : Math.floor(R.hr / 15)));   // (an unfinished climber's guessed finish time: the podium ranks by it)
 const finAt = (C) => (C === S.me ? (S.phase === 'summit' || S.phase === 'podium' ? S.finT : null) : C.fin ? C.finT : null);   // (when a climber reached the top, else null: finishers rank by it)
 const ahead = (A, B) => { const fa = finAt(A), fb = finAt(B); return fa != null ? fb == null || fa < fb : fb == null && rowNow(A) > rowNow(B); };   // (A is placed before B)
 const rowNow = (C) => (C.fall && C.fall.to != null ? Math.min(C.hr, Math.max(C.fall.to, C.bodyH / ROW + FR)) : C.hr);
@@ -1600,8 +1626,8 @@ function placeNow() { let p = 1; for (const R of others()) if (ahead(R, S.me)) p
 function friendTick(E, dt) {
   const X = S.friend; if (!X || S.fLost) return; const F = E.mpFriend;
   if (F && F.at !== S.fAt && F.hr != null) {
-    S.fAt = F.at; Object.assign(X, { hr: F.hr, st: F.st, p: F.p, dur: F.dur || 0.5, fin: !!F.fin, finT: F.finT || 0, walk: F.walk || 0, fall: F.fl ? { from: F.fl[0], to: F.fl[1] } : null });
-    if ((X.st === 'fall' || X.st === 'lower') && !X.fall) X.st = 'idle';
+    const nm = F.st === 'move' && (X.st !== 'move' || F.hr !== X.hr); S.fAt = F.at; Object.assign(X, { boost: F.bo || 1, hr: F.hr, st: F.st, p: F.p, dur: F.dur || 0.5, fin: !!F.fin, finT: F.finT || 0, walk: F.walk || 0, fall: F.fl ? { from: F.fl[0], to: F.fl[1] } : null });
+    if ((X.st === 'fall' || X.st === 'lower') && !X.fall) X.st = 'idle'; if (nm) climbPuff(X);
     if (F.jl && F.jl.length !== X.jugList.length) { X.jugList = F.jl.map((a) => a.slice()); X.jugs = new Map(X.jugList); }
   } else if (['move', 'dyno', 'slip', 'slide', 'mantle', 'grab', 'shake', 'fall', 'lower'].includes(X.st)) X.p = Math.min(0.999, X.p + dt / X.dur);
 }
