@@ -111,7 +111,7 @@ function tileVar(row, col) { const s = Math.floor(row / 5), a = hh(row * 3.7 + c
 function tileGrid(mesh) { const g = mesh.geometry, P = g.attributes.position, n = Math.round(Math.sqrt(P.count)), N1 = n - 1, GI = new Int32Array(n * n).fill(-1);
   for (let i = 0; i < P.count; i++) GI[cl(Math.round(P.getY(i) / 4 * N1), 0, N1) * n + cl(Math.round((P.getX(i) + 2) / 4 * N1), 0, N1)] = i;
   return { geo: g, n, GI, ok: n * n === P.count && GI.every((i) => i >= 0), rough: mesh.material.roughness ?? 0.8,
-    uv: g.attributes.uv || null, toon: !!(mesh.material.userData && mesh.material.userData.toon), lp: isLP(mesh.material), map: mesh.material.map || null, nrm: mesh.material.normalMap || null, nsv: mesh.material.normalScale ? mesh.material.normalScale.clone() : null, gm: (mesh.material.userData && mesh.material.userData.grainMean) || 1 }; }
+    uv: g.attributes.uv || null, toon: !!(mesh.material.userData && mesh.material.userData.toon), lp: isLP(mesh.material), sculpt: !!(mesh.material.userData && mesh.material.userData.sculpt), map: mesh.material.map || null, nrm: mesh.material.normalMap || null, nsv: mesh.material.normalScale ? mesh.material.normalScale.clone() : null, gm: (mesh.material.userData && mesh.material.userData.grainMean) || 1 }; }
 const SHELL_OP = 0.62, SHELL_TINT = 0xbcd9f5;   // (the ice shell: see-through enough for its deep blue core to show, a cold blue)
 
 // ---------- wall detail (T2 206/208: B3's tiles are vertex colour only, ~12 cm a sample, so up close they read soft) ----------
@@ -613,14 +613,18 @@ function wallCol0(u, h, out) {   // (the rock's colour: the section's two colour
 // B3's tiles bent onto the wall's profile, each one of its section's four, turned or mirrored by its place so no two neighbours repeat. Each is rebuilt on
 // its grid as placed, so the three levels of detail (every grid line, every 2nd, every 4th) share its points and all face out of the wall
 const uvScale = () => (KIT.bmaps ? [0.5, -0.5, 0.5, -0.5] : [1 / DET, 1 / DET, 1 / DET1, 1 / DET1]);
+const sp0 = (t) => t.geo.attributes.position;
 function placeGrid(t, row, col, T, uc = null, dFn = null) {
+  const sN = CANYON && t.sculpt ? t.geo.attributes.normal : null, NN = sN ? new Float32Array(sp0(t).count * 3) : null;   // (B3's sculpted tiles: their own normals (computed here they jump up to 20° at a tile's edge))
   const UVS = uvScale(), sp = t.geo.attributes.position, sc = t.geo.attributes.color, n = t.n, N1 = n - 1, h1 = N1 / 2, P = new Float32Array(sp.count * 3), Cc = new Float32Array(sp.count * 3), UV = new Float32Array(sp.count * 2), UV1 = new Float32Array(sp.count * 2), PG = new Int32Array(n * n), v = new THREE.Vector3();
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const vi = t.GI[j * n + i]; let ci = i - h1, cj = j - h1;
     if (T.rot) { const q = ci; ci = cj; cj = -q; } if (T.mx) ci = -ci; if (T.my) cj = -cj;
     const pi = ci + h1, pj = cj + h1; PG[pj * n + pi] = vi;
     const wu = (uc ?? TCOLS[col]) + pi / N1 * 4 - 2, wh = row * TH + pj / N1 * TH; wp(wu, wh, sp.getZ(vi) + (dFn ? dFn(wu, wh) : 0), v); P[vi * 3] = v.x; P[vi * 3 + 1] = v.y; P[vi * 3 + 2] = v.z;
     if (KIT.toon && t.uv) { UV[vi * 2] = t.uv.getX(vi); UV[vi * 2 + 1] = t.uv.getY(vi); } else { UV[vi * 2] = wu * UVS[0]; UV[vi * 2 + 1] = wh * UVS[1]; } UV1[vi * 2] = wu * UVS[2]; UV1[vi * 2 + 1] = wh * UVS[3];
-    Cc[vi * 3] = sc ? sc.getX(vi) : 0.5; Cc[vi * 3 + 1] = sc ? sc.getY(vi) : 0.5; Cc[vi * 3 + 2] = sc ? sc.getZ(vi) : 0.5; }
+    Cc[vi * 3] = sc ? sc.getX(vi) : 0.5; Cc[vi * 3 + 1] = sc ? sc.getY(vi) : 0.5; Cc[vi * 3 + 2] = sc ? sc.getZ(vi) : 0.5;
+    if (NN) { let a = sN.getX(vi), b = sN.getY(vi); const c = sN.getZ(vi); if (T.rot) { const q = a; a = b; b = -q; } if (T.mx) a = -a; if (T.my) b = -b;   // (the tile's turn and mirror, then along the wall's profile at that height)
+      prof(wh, _pf); const x = a, y = b * _pf.ty + c * _pf.ny, z = b * _pf.tz + c * _pf.nz, l = Math.hypot(x, y, z) || 1; NN[vi * 3] = x / l; NN[vi * 3 + 1] = y / l; NN[vi * 3 + 2] = z / l; } }
   // (T2 207: a coarse cell on the tile's top or bottom edge keeps every vertex along that edge, a fan from its centre, so a row at one level meets a row at another without a crack)
   const V = (i, j) => PG[j * n + i];
   const lv = [1, 2, 4].map((st) => { const I = []; for (let j = 0; j < N1; j += st) for (let i = 0; i < N1; i += st) {
@@ -628,7 +632,7 @@ function placeGrid(t, row, col, T, uc = null, dFn = null) {
     if (!bot && !top) { if (KIT.lp && !CANYON) quadFlat(I, V(i, j), V(i + st, j), V(i, j + st), V(i + st, j + st), Cc); else I.push(V(i, j), V(i, j + st), V(i + st, j), V(i + st, j), V(i, j + st), V(i + st, j + st)); continue; }
     const ring = [[i, j], [i, j + st]]; if (top) for (let k = 1; k < st; k++) ring.push([i + k, j + st]); ring.push([i + st, j + st], [i + st, j]); if (bot) for (let k = st - 1; k > 0; k--) ring.push([i + k, j]);
     const m = V(i + st / 2, j + st / 2); for (let k = 0; k < ring.length; k++) { const p = ring[k], q = ring[(k + 1) % ring.length]; if (KIT.lp && !CANYON) { const a = V(p[0], p[1]), b = V(q[0], q[1]); I.push(...flatTri(m, a, b, Cc)); } else I.push(m, V(p[0], p[1]), V(q[0], q[1])); } } return I; });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(Cc, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); g.setAttribute('uv1', new THREE.BufferAttribute(UV1, 2)); g.setIndex(lv[0]); g.computeVertexNormals(); g.computeBoundingSphere();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(Cc, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); g.setAttribute('uv1', new THREE.BufferAttribute(UV1, 2)); g.setIndex(lv[0]); if (NN) g.setAttribute('normal', new THREE.BufferAttribute(NN, 3)); else g.computeVertexNormals(); g.computeBoundingSphere();
   return [g, ...lv.slice(1).map((I) => { const lg = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color', 'uv', 'uv1']) lg.setAttribute(k, g.attributes[k]); lg.setIndex(I); lg.boundingSphere = g.boundingSphere; return lg; })];
 }
 // the ice tiles: B3's see-through shell over its blue core; B3's ledges on every section's step (rock, rock, ice with its icicles over the overhang, snow, snow)
@@ -770,7 +774,7 @@ function cardTick(E) { if (!S.cards) return; const cam = E.camera, d = 0.5, hy =
     o.position.set(-sx * (hx + k * 0.12), -hy - k * 0.1, -d); o.scale.set(sx * k, k, k); o.rotation.set(0, 0, sx * (w - 0.02)); } }
 function buildPlants(E) {
   const sc = KIT.plants.scene, P = {}, mats = {}; sc.updateMatrixWorld(true);
-  sc.traverse((o) => { if (!o.isMesh) return; let p = o; while (p.parent && !/^SM_Plant_/.test(p.name)) p = p.parent; const n = p.name.replace('SM_Plant_', ''); if (!n) return;
+  sc.traverse((o) => { if (!o.isMesh) return; let p = o; while (p.parent && !/^SM_(Plant|Prop)_/.test(p.name)) p = p.parent; const n = p.name.replace(/^SM_(Plant|Prop)_/, ''); if (!n || n === p.name) return;   // (v175: B2's props (plank, rope coil, banner) come in the same kit)
     const m = o.material; if (TOON && !mats[m.name]) mats[m.name] = toonMat(m);
     if (!mats[m.name]) { const c = m.clone(); c.vertexColors = true; if (!/Soft/.test(m.name) && (c.alphaTest || m.transparent || c.map)) { c.alphaTest = Math.max(0.45, c.alphaTest || 0); c.transparent = false; } c.side = THREE.DoubleSide; mats[m.name] = c; }
     (P[n] = P[n] || []).push({ geo: plantGeo(o), mat: m.name }); });
@@ -781,7 +785,7 @@ function buildPlants(E) {
   const clear = (h0, h1) => { for (let r = Math.floor(h0 / ROW); r <= Math.ceil(h1 / ROW); r++) if (busy(r) || isLedge(r)) return false; return true; };
   const want = [], add = (n, u, h, s = 1, flip = false, rz = 0) => { if (P[n]) want.push({ n, u, h, s, flip, rz }); };
   // (BUG 229: a landscape screen sees a wider strip of wall: about a fifth fewer plants (two-player landscape High stays under 90k))
-  const lo = LOW ? 0.36 : isLand() ? 0.78 : 1, R = (i) => hh(i * 12.9898 + 0.31), pick = (x, L) => { let a = 0; for (const [n, w] of L) { a += w; if (x < a) return n; } return L[L.length - 1][0]; };
+  const lo = (LOW ? 0.36 : isLand() ? 0.78 : 1) * (CANYON ? +(Q.get('pdens') ?? 0.34) : 1), R = (i) =>   /* (v175 canyon: sparse life, a third of the jungle's) */ hh(i * 12.9898 + 0.31), pick = (x, L) => { let a = 0; for (const [n, w] of L) { a += w; if (x < a) return n; } return L[L.length - 1][0]; };
   let i = 0;
   // (1) the gaps: moss cushions and flowers on the bulges, small ferns and bromeliads, vines hanging in the clear rows
   const GAP = [['Moss_1', 0.2], ['Moss_2', 0.14], ['FlowerOrange_1', 0.1], ['FlowerBlue_1', 0.08], ['Fern_3', 0.14], ['Fern_1', 0.08], ['Bromeliad_1', 0.08], ['Vine_1', 0.1], ['Vine_2', 0.08]];
@@ -799,9 +803,12 @@ function buildPlants(E) {
   // (3) the foot of the wall: big leaves, monstera, palms, bromeliads and flowers in the gaps and round the routes' ends (the start stays clear)
   const FOOT = [['Monstera_1', 0.22], ['Leaf_1', 0.18], ['Palm_1', 0.12], ['Bromeliad_1', 0.16], ['FlowerOrange_1', 0.16], ['FlowerBlue_1', 0.08], ['Fern_2', 0.08]];
   for (let u = -10.4; u <= 10.4; u += 0.9) { i++; if (LANES.some((l) => Math.abs(u - l) < 0.55) || R(i) > 0.7 * lo) continue; add(pick(R(i + 0.4), FOOT), u + (R(i + 0.6) - 0.5) * 0.3, 0.12, 0.8 + 0.4 * R(i + 0.8), R(i + 1) < 0.5); }
+  // (4) v175 canyon: B2's few man-made bits, beyond the outer routes (|u| 4.1-4.6: clear of every route's holds and answer pills), none near a ledge
+  if (CANYON) for (const [n, h, side, u0] of [['Plank_1', 12.2, -1, 4.3], ['Plank_1', 49.4, 1, 4.25], ['Plank_1', 80.3, -1, 4.35], ['RopeCoil_1', 27.5, 1, 4.15], ['RopeCoil_1', 58.6, -1, 4.2], ['RopeCoil_1', 95.2, 1, 4.15],
+    ['Banner_1', 17.4, 1, 4.5], ['Banner_1', 38.1, -1, 4.45], ['Banner_1', 72.6, 1, 4.5]]) { const r = Math.round(h / ROW); if ([-2, -1, 0, 1, 2].some((k) => isLedge(r + k))) continue; add(n, side * u0, h, 1, side < 0); }
   // build: per 6 m band and per material, one merged mesh
   const bands = new Map(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc3 = new THREE.Vector3(), v = new THREE.Vector3(), qz = new THREE.Quaternion();
-  for (const w of want) { const b = Math.floor(w.h / PL_BAND); holdQuat(w.h, q); qz.setFromAxisAngle(_tmp.set(0, 0, 1), w.rz + (/Vine|Roots|Liana/.test(w.n) ? 0.12 : 0.5) * (hh(w.u * 7.1 + w.h) - 0.5)); q.multiply(qz);
+  for (const w of want) { const b = Math.floor(w.h / PL_BAND); holdQuat(w.h, q); qz.setFromAxisAngle(_tmp.set(0, 0, 1), w.rz + (/Plank|RopeCoil|Banner/.test(w.n) ? 0 : /Vine|Roots|Liana/.test(w.n) ? 0.12 : 0.5) * (hh(w.u * 7.1 + w.h) - 0.5)); q.multiply(qz);
     wp(w.u, w.h, -0.02, v); M.compose(v, q, sc3.set(w.flip ? -w.s : w.s, w.s, w.s));
     for (const p of P[w.n]) { const key = b + ':' + p.mat; let L = bands.get(key); if (!L) bands.set(key, L = []); const g = p.geo.clone().applyMatrix4(M);
       if (w.flip) { const ix = g.index.array; for (let j = 0; j < ix.length; j += 3) { const t = ix[j]; ix[j] = ix[j + 1]; ix[j + 1] = t; } } L.push(g); } }
@@ -874,7 +881,8 @@ function buildHolds(E) {
   const ag = KIT.answer || geos[0].clone().scale(2, 2, 2);
   ag.computeBoundingBox(); const bb = ag.boundingBox, rs = 1.5 * Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y), ringM = new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffd23c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const RM = KIT.ring && TOON ? new THREE.MeshBasicMaterial({ color: 0xffd23a }) : null; S.ringM2 = RM;
-  S.jugs = [0, 1, 2].map((k) => { const m = new THREE.Mesh(ag, HM || new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, vertexColors: vc, emissive: 0xffc93a, emissiveIntensity: 0.08 }));
+  const PM = CANYON && KIT.holdLP && HM ? HM.clone() : null; if (PM) PM.emissive.setHex(+(Q.get('plift') ?? 0x4a463e));   // (canyon: the answer slabs' cream face stays bright under the warm sun (it went tan), the words keep their contrast)
+  S.jugs = [0, 1, 2].map((k) => { const m = new THREE.Mesh(ag, PM || HM || new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, vertexColors: vc, emissive: 0xffc93a, emissiveIntensity: 0.08 }));
     const ring = RM ? new THREE.Mesh(KIT.ring, RM) : new THREE.Mesh(new THREE.PlaneGeometry(rs, rs), ringM); if (RM) { m.add(ring); m.userData.ring = ring; ring.userData.noCast = true; m.visible = false; m.userData.noCast = true; m.userData.k = k; E.scene.add(m); return m; } ring.position.set((bb.max.x + bb.min.x) / 2, (bb.max.y + bb.min.y) / 2, 0.012); ring.renderOrder = 2; ring.userData.noCast = true; m.add(ring); m.userData.ring = ring;
     m.visible = false; m.userData.noCast = true; m.userData.k = k; E.scene.add(m); return m; });
   S.ringM = ringM;
