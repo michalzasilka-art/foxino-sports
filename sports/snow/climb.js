@@ -34,7 +34,11 @@ const modOr = (p, n) => import(p).then((m) => m[n] || null).catch(() => null);
 let THREE = null;
 // ---------- the course (rows of holds; a row = 0.36 m along the wall) ----------
 const ROW = 0.36, FR = 3, SEC_R = 60, NSEC = 5, TOPR = SEC_R * NSEC, TOP = TOPR * ROW;   // (108 m of wall)
-const QOFF = [8, 23, 38, 53];   // the stop rows in each section (hands there; the three answer holds two rows higher)
+// (v175, Michal: "make the piles further away" = the holds spaced apart: SP = 2: a hand hold every 2nd row in a lane (0.72 m, the sides taking turns,
+//  so a reaching hand goes 1.44 m), the feet on the bare rock between, every move two rows (a reach with a little hop), the same metres a second.
+//  &sp=1 (or the older looks) is the 0.36 m ladder)
+const SP = /[?&](toon=[01]|look=v174|sp=1)(&|$)/.test(location.search) ? 1 : 2, GR = SP === 2 ? 4 : 3;   // (GR: rows from the feet up to the hands when he takes hold from standing)
+const QOFF = SP === 2 ? [8, 22, 38, 52] : [8, 23, 38, 53];   // the stop rows in each section (hands there; the three answer holds two rows higher; even rows when SP is 2)
 const LANES = [-2.7, -0.9, 0.9, 2.7], ME = 0, COL = 0.2, ANS_X = 0.72, ASK_AHEAD = 8;   // (ANS_X: the answer holds a little closer in: the camera is close, as in Michal's ref1)
 const SECS = [
   { name: 'JUNGLE FLOOR', ang: 75, wind: 0.05, c0: 0x8f8a78, c1: 0x5f8a3e, mood: 'jungle' },
@@ -161,7 +165,8 @@ const TOON = !/[?&]toon=0/.test(location.search), LPL = TOON && !/[?&]toon=1/.te
 // a low warm sun raking in from the side to show the rock's forms, soft shadows, a cool blue sky fill, peach haze. &look=v174: the low-poly jungle light.
 // Tuning: &saz (sun round the wall, rad), &sel (sun height 0-1), &sun, &hemi, &fogk, &exp
 const CANYON = LPL && !/[?&]look=v174/.test(location.search);
-const kitFlag = (m) => !!(m && m.userData && (m.userData.toon || m.userData.lowpoly)), isLP = (m) => !!(LPL && m && m.userData && m.userData.lowpoly);
+// (v175: the canyon kits flag {canyon: true} instead (and the backdrop {lit: false} on its baked far layers): the same lit path, smooth under CANYON)
+const kitFlag = (m) => !!(m && m.userData && (m.userData.toon || m.userData.lowpoly || m.userData.canyon)), isLP = (m) => !!(LPL && m && m.userData && (m.userData.lowpoly || m.userData.canyon));
 const _lpm = new Map();
 // (Lead 19 Dec: "make every face one solid colour": the vertex colour is read flat (one vertex's colour for the whole triangle, the last one of the three);
 //  flatIdx turns each triangle's corners so that vertex carries the colour two of them share: moss caps stay caps, the edges go hard as the facets.
@@ -199,7 +204,7 @@ if (LPL) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.a
 // (Sunlit Canyon: pale blue sky warming to peach at the horizon, peach/lavender far ridges, a low warm sun from the side (sunAz -1.3 against the
 //  climb's sunDir: from +x (screen left), 17° in front of the wall, 20° up), a cool blue fill over a warm rock bounce, the haze nearer)
 if (CANYON) for (const n of ['jungle', 'jcanopy', 'jsunny']) if (MOODS[n]) Object.assign(MOODS[n], { top: 0x76aee6, hor: 0xf6cfa8, ridge: [0xf0c3a2, 0xdcae9e, 0xc39daa], sun: 0xffc48a, sunI: +(Q.get('sun') ?? 4.2),
-  sunEl: +(Q.get('sel') ?? 0.34), sunAz: +(Q.get('saz') ?? -1.3), sunK: 0.8, hemiSky: 0x8fb4ec, hemiGround: 0xc9845a, hemi: +(Q.get('hemi') ?? 0.8), rim: 0xffd2a4, rimI: 0.25,
+  sunEl: +(Q.get('sel') ?? 0.34), sunAz: +(Q.get('saz') ?? -1.3), sunK: 0.8, hemiSky: 0x8fb4ec, hemiGround: 0xb0603a, hemi: +(Q.get('hemi') ?? 0.8), rim: 0xffd2a4, rimI: 0.25,
   exposure: +(Q.get('exp') ?? 1.0), fogK: +(Q.get('fogk') ?? 1.5), grade: { sat: 1.02, warm: 0.04, gold: 0, vig: 0.12, con: 0.06, blur: 0, glow: 0 } });
 // the answer words: printed on the pills (toon1): big, bold, dark navy, as wide as the pill's plate allows (C1's chips, restyled here, not in fastask.js)
 const WFONT = "'Nunito', 'Arial Rounded MT Bold', 'Arial Black', system-ui, sans-serif";
@@ -383,8 +388,8 @@ const ZW0 = +(Q.get('zw') ?? 0), ZWf = () => ZW0 || (isLand() ? 2.4 : LOW ? 2.05
 // (out Z times, to the side and down less (more frontal: the three pills nearly the same size): a level camera; from far below the climbers under him came up big in the front of the picture)
 const ZV = +(Q.get('zv') ?? 0.3), ZSD = +(Q.get('zs') ?? 0.5), zoomOut = (pos, look, Z) => { pos.sub(look); pos.x *= 1 + (Z - 1) * ZSD; pos.z *= Z; pos.y *= 1 + (Z - 1) * ZV; pos.add(look); };
 const HS = 1.45, AS = 1.2, CAM_SIDE = +(Q.get('cside') ?? 1.5), CAM_LOW = +(Q.get('clow') ?? 1.5);   // (the holds' size over B1's, made for a 0.36 m ladder; the answer jug's)
-const onRow = (r, side) => ((r + (side > 0 ? 0 : 1)) & 1) === 0;
-const sideRow = (C, r, side) => (C.jugs.has(r) || isLedge(r) || onRow(r, side) ? r : r - 1);
+const onRow = (r, side) => (SP === 2 ? (((r + (side > 0 ? 0 : 2)) % 4) + 4) % 4 === 0 : ((r + (side > 0 ? 0 : 1)) & 1) === 0);
+const sideRow = (C, r, side) => { for (let k = 0; k <= 2 * SP - 1; k++) { const rr = r - k; if (C.jugs.has(rr) || isLedge(rr) || onRow(rr, side)) return rr; } return r - 2 * SP + 1; };
 function holdPos(C, r, side, out, d = 0.03) {
   if (C.jugs.has(r)) { const u = C.u + C.jugs.get(r); return wp(u + side * 0.07, r * ROW, d + 0.02, out); }
   const u = C.u + latAt(C, r) + side * COL; return wp(u, r * ROW, d, out);   // (B3's wall: nothing comes more than 2 cm out of the face plane, and his holds reach 16 cm back into it: holds sit on the plane)
@@ -403,7 +408,9 @@ function wristOn(C, r, side, out) {
   holdPos(C, r, side, out); prof(r * ROW, _pf); return out.add(_tmp.set(0, _pf.ty * gy + _pf.ny * gz, _pf.tz * gy + _pf.nz * gz));
 }
 function ankleOn(C, r, side, out) {
-  r = sideRow(C, r, side);
+  if (SP === 2) { r = side > 0 ? r : r - 1;   // (spaced holds: the feet smear on the bare rock (one a row lower), standing on a ledge or a jug they reach)
+    if (!isLedge(r) && !C.jugs.has(r)) { holdPos(C, r, side, out, 0); prof(r * ROW, _pf); return out.add(_tmp.set(0, _pf.ty * 0.05 + _pf.ny * 0.15, _pf.tz * 0.05 + _pf.nz * 0.15)); } }
+  else r = sideRow(C, r, side);
   if (isLedge(r)) { const z = standZ(r); prof(r * ROW, _pf); return out.set(C.u + latAt(C, r) + side * 0.11, _pf.y + 0.1, z); }   // (the ground, a ledge, the summit: standing)
   holdPos(C, r, side, out); prof(r * ROW, _pf); return out.add(_tmp.set(0, _pf.ty * 0.13 + _pf.ny * 0.25, _pf.tz * 0.13 + _pf.nz * 0.25));
 }
@@ -445,11 +452,11 @@ function poseClimber(E, C, dt) {
   const p = C.p;
   if (C.st === 'move') {   // one row up: left foot, right foot, right hand, left hand (a quarter each: step up, then reach), the body rising through it
     const r = C.hr; stance(C, r); const A = [_st[0], _st[1], _st[2], _st[3]];
-    wristOn(C, r - 1, 1, A[0]); wristOn(C, r - 1, -1, A[1]); ankleOn(C, r - 1 - FR, 1, A[2]); ankleOn(C, r - 1 - FR, -1, A[3]);
+    wristOn(C, r - SP, 1, A[0]); wristOn(C, r - SP, -1, A[1]); ankleOn(C, r - SP - FR, 1, A[2]); ankleOn(C, r - SP - FR, -1, A[3]);
     const order = [3, 2, 1, 0].filter((i) => A[i].distanceToSquared(T[i].p) > 1e-6), nm = order.length || 1, ax = C.gearOn && axeRow(C, r);   // (only the limbs whose hold changes: feet first, then the hand)
-    for (let k = 0; k < order.length; k++) { const i = order[k], kk = sstep(k / nm, (k + 1) / nm, p); FLY[i] = Math.sin(Math.PI * kk); limbArc(T[i].p, A[i], _dst[i].copy(T[i].p), kk, i < 2 ? (ax ? 0.22 : 0.12) : (ax ? 0.14 : 0.09)); }
+    for (let k = 0; k < order.length; k++) { const i = order[k], kk = sstep(k / nm, (k + 1) / nm, p); FLY[i] = Math.sin(Math.PI * kk); limbArc(T[i].p, A[i], _dst[i].copy(T[i].p), kk, i < 2 ? (ax ? 0.22 : SP === 2 ? 0.2 : 0.12) : (ax ? 0.14 : 0.09)); }
     const li = Math.min(nm, Math.floor(p * nm + 0.03)); if (li > (C.liPrev || 0) && order.length) { C.liPrev = li; if (ax) S.chips.push({ C, i: order[li - 1] }); else if (C === S.me && order[li - 1] < 2) snd.grip(); }
-    bodyRow = r - 1 + sstep(0.1, 0.95, p);
+    bodyRow = SP === 2 ? r - 2 + 2 * sstep(0.2, 0.85, p) + 0.35 * Math.sin(Math.PI * sstep(0.45, 1, p)) : r - 1 + sstep(0.1, 0.95, p);   // (spaced: the feet step up, he pushes off them (a little hop, a third of a row over) as the hand reaches)
   } else if (C.st === 'dyno') {   // crouch, launch, both hands catch the jug two rows up, the feet swing in
     const r = C.hr; stance(C, r); const A = [_st[0], _st[1], _st[2], _st[3]];
     wristOn(C, r - 2, 1, A[0]); wristOn(C, r - 2, -1, A[1]); ankleOn(C, r - 2 - FR, 1, A[2]); ankleOn(C, r - 2 - FR, -1, A[3]);
@@ -459,12 +466,12 @@ function poseClimber(E, C, dt) {
     bodyRow = r - 2 - 0.25 * Math.sin(Math.PI * sstep(0, 0.25, p)) * (p < 0.25 ? 1 : 0) + 2 * sstep(0.2, 0.7, p);
   } else if (C.st === 'slip' || C.st === 'slide') {   // (slip: one hand reaches the crumbling hold first) down one row and catch
     const r = C.hr; stance(C, r); const A = [_st[0], _st[1], _st[2], _st[3]];
-    wristOn(C, r + 1, 1, A[0]); wristOn(C, r + 1, -1, A[1]); ankleOn(C, r + 1 - FR, 1, A[2]); ankleOn(C, r + 1 - FR, -1, A[3]);
+    wristOn(C, r + SP, 1, A[0]); wristOn(C, r + SP, -1, A[1]); ankleOn(C, r + SP - FR, 1, A[2]); ankleOn(C, r + SP - FR, -1, A[3]);
     const reach = C.st === 'slip' ? Math.sin(Math.PI * sstep(0, 0.4, p)) : 0, drop = sstep(C.st === 'slip' ? 0.35 : 0.1, C.st === 'slip' ? 0.7 : 0.5, p);
     for (let i = 0; i < 4; i++) { const tp = _dst[i].copy(T[i].p); T[i].p.copy(A[i]).lerp(tp, drop); }
     if (reach > 0 && C.slipAt) { const i = C.slipAt.x > T[0].p.x ? 0 : 1; T[i].p.lerp(C.slipAt, reach); FLY[i] = reach; }
     const air = Math.sin(Math.PI * sstep(0.3, 0.75, p)); T[0].w = T[1].w = 1 - 0.6 * air * (C.st === 'slip' ? 1 : 0.5);
-    bodyRow = r + 1 - drop;
+    bodyRow = r + SP * (1 - drop);
   } else if (C.st === 'mantle') {   // over the ledge: from hanging (hands on the lip) to standing on it
     const r = C.hr; stance(C, r); const A = [_st[0], _st[1], _st[2], _st[3]]; for (let i = 0; i < 4; i++) A[i].copy(T[i].p);
     ankleOn(C, r, 1, T[2].p); ankleOn(C, r, -1, T[3].p);
@@ -481,7 +488,7 @@ function poseClimber(E, C, dt) {
     if (standK > 0) { ankleOn(C, F.to, 1, _v1); T[2].p.lerp(_v1, standK); ankleOn(C, F.to, -1, _v1); T[3].p.lerp(_v1, standK); }
     T[2].w = T[3].w = 1 - 0.9 * air; FLY[2] = FLY[3] = air;
   } else if (C.st === 'grab') {   // from standing (feet on row hr): the hands go up to the holds three rows up
-    const r = C.hr; stance(C, r + FR); const k = sstep(0, 1, p); T[0].w = T[1].w = k; bodyRow = r; standK = 1 - k;
+    const r = C.hr; stance(C, r + GR); const k = sstep(0, 1, p); T[0].w = T[1].w = k; bodyRow = r + (GR - FR) * k; standK = 1 - k;
   } else if (C.st === 'stand' || C.st === 'summit') { const r = C.hr; stance(C, r); ankleOn(C, r, 1, T[2].p); ankleOn(C, r, -1, T[3].p); T[0].w = T[1].w = 0; bodyRow = r; standK = 1;
     if (C.walk) { T[2].p.z += C.walk; T[3].p.z += C.walk; } }
   else if (C.st === 'shake') {   // (after a crumbled hold: one hand off the wall, shaken out, then back on)
@@ -576,7 +583,7 @@ function stepClimber(E, C, dt) {
     if (was === 'fall') { startMove(C, 'lower', Math.max(1.4, (C.fall.from - FALL_DROP - C.fall.to) * ROW / 4.5)); return; }   // (lowered at 4.5 m a second)
     if (was === 'lower') { C.hr = C.fall.to; C.fall = null; C.st = 'stand'; C.standT = 1.1; if (C === S.me) landed(E); return; }
     if (was === 'mantle') { C.st = 'stand'; C.standT = C.hr === TOPR ? 99 : 0.6; return; }
-    if (was === 'grab') { C.st = 'idle'; C.hr += FR; return; }
+    if (was === 'grab') { C.st = 'idle'; C.hr += GR; return; }
     if (was === 'slip' && C.shakeI != null) { startMove(C, 'shake', 0.85); return; }
     if (was === 'shake') C.shakeI = null;   // (a wrong answer costs the shake as well)
     C.st = 'idle'; return;
@@ -585,8 +592,8 @@ function stepClimber(E, C, dt) {
 function wantMove(C) { return C.st === 'idle' && C.hr <= TOPR; }   // (can he climb one more row now? at the top row: the pull onto the summit)
 function doMove(C, fast) {
   if (isLedge(C.hr) && C.hr > 0) { startMove(C, 'mantle', 1.3); return; }
-  if (C.hr + 1 > TOPR) return;
-  C.hr += 1; startMove(C, 'move', fast ? 0.32 : 0.6);
+  if (C.hr + SP > TOPR) return;
+  C.hr += SP; startMove(C, 'move', SP === 2 ? (fast ? 0.64 : 0.85) : fast ? 0.32 : 0.6);   // (spaced: two rows a move, the same pace)
 }
 
 // ---------- the world: B3's tiles over the routes, a wall made here round them ----------
@@ -709,9 +716,10 @@ function buildJungleBack(E) {
   const ms = E.moodc && E.moodc.mesh; if (ms && ms.geometry && ms.geometry.index && ms.geometry.index.count > 3000) { const r = ms.geometry.parameters ? ms.geometry.parameters.radius : 100; ms.geometry.dispose(); ms.geometry = new THREE.SphereGeometry(r, 16, 8); }
   g.traverse((o) => { if (!o.isMesh) return; o.castShadow = false; o.userData.noCast = true; const m = o.material, n = m.name; if (LOW && o.name === 'SM_Valley_Plants') { o.visible = false; return; }
     if (n === 'Sky') { o.material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthWrite: false, side: THREE.BackSide }); o.material.side = THREE.DoubleSide; o.renderOrder = -1; o.frustumCulled = false; o.receiveShadow = false; return; }
-    if (LPL && m.userData && m.userData.lowpoly && (n === 'Backdrop' || n === 'Water' || n === 'Foam')) { if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.material = lpMat(m); o.receiveShadow = n !== 'Foam'; if (n === 'Water') S.pond = o; return; }
-    if (n === 'BackdropFar') { const k = JB_FOG[o.name] ?? 0.5; let fm = farM.get(k); if (CANYON && !o.geometry.attributes.normal) o.geometry.computeVertexNormals();   // (smooth light needs normals: B4's far layers have none (they went black))
-      if (!fm) { fm = LPL ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !CANYON, side: THREE.DoubleSide }) : new THREE.MeshBasicMaterial({ vertexColors: true }); fm.onBeforeCompile = (sh) => { if (LPL && !CANYON) { sh.vertexShader = sh.vertexShader.replace('#include <color_pars_vertex>', THREE.ShaderChunk.color_pars_vertex.replace(/varying vec(3|4) vColor/g, 'flat varying vec$1 vColor')); sh.fragmentShader = sh.fragmentShader.replace('#include <color_pars_fragment>', THREE.ShaderChunk.color_pars_fragment.replace(/varying vec(3|4) vColor/g, 'flat varying vec$1 vColor')); } sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\n  vFogDepth *= ' + k.toFixed(2) + ';\n#endif'); }; fm.customProgramCacheKey = () => 'jbFar' + k + (LPL ? 'L' : '') + (CANYON ? 'C' : ''); farM.set(k, fm); }
+    if (isLP(m) && (n === 'Backdrop' || n === 'Water' || n === 'Foam')) { if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.material = lpMat(m); o.receiveShadow = n !== 'Foam'; if (n === 'Water') S.pond = o; return; }
+    if (n === 'BackdropFar') { const k = JB_FOG[o.name] ?? 0.5; let fm = farM.get(k); if (CANYON && !o.geometry.attributes.normal && !(m.userData && m.userData.lit === false)) o.geometry.computeVertexNormals();   // (smooth light needs normals: B4's far layers have none (they went black))
+      const unlit = !!(m.userData && m.userData.canyon && m.userData.lit === false);   // (B4's canyon far layers: their sun and haze are baked in: unlit, with the fog scale)
+      if (!fm) { fm = LPL && !unlit ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !CANYON, side: THREE.DoubleSide }) : new THREE.MeshBasicMaterial({ vertexColors: true }); fm.onBeforeCompile = (sh) => { if (LPL && !CANYON && !unlit) { sh.vertexShader = sh.vertexShader.replace('#include <color_pars_vertex>', THREE.ShaderChunk.color_pars_vertex.replace(/varying vec(3|4) vColor/g, 'flat varying vec$1 vColor')); sh.fragmentShader = sh.fragmentShader.replace('#include <color_pars_fragment>', THREE.ShaderChunk.color_pars_fragment.replace(/varying vec(3|4) vColor/g, 'flat varying vec$1 vColor')); } sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\n  vFogDepth *= ' + k.toFixed(2) + ';\n#endif'); }; fm.customProgramCacheKey = () => 'jbFar' + k + (LPL ? 'L' : '') + (CANYON ? 'C' : '') + (unlit ? 'U' : ''); farM.set(k, fm); }
       o.material = fm; o.receiveShadow = false; o.frustumCulled = false; return; }
     if (n === 'Foam') { o.material = new THREE.MeshBasicMaterial({ vertexColors: true }); o.receiveShadow = false; return; }
     if (TOON && (n === 'Backdrop' || n === 'Water')) { o.material = S.jbM || (S.jbM = new THREE.MeshBasicMaterial({ vertexColors: true })); o.receiveShadow = false; if (n === 'Water') S.pond = o; return; }
@@ -855,7 +863,7 @@ const HMAX = 220, HLOD = +(Q.get('hlod') ?? 4.5);   // (?hlod=0: every hold at f
 function buildHolds(E) {
   const geos = KIT.holds.length ? KIT.holds : [0, 1, 2].map(() => { const g = new THREE.SphereGeometry(1, 6, 3); g.scale(0.085, 0.06, 0.07); g.translate(0, 0, 0.03); return g; });
   const vc = !!KIT.holds.length;   // (B3's holds carry their chalk as vertex colours)
-  const HM = TOON && vc ? (KIT.holdLP ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }) : holdToon()) : null; S.holdIMs = geos.map((g) => { const IM = new THREE.InstancedMesh(g, HM || new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: KIT.holdRough ?? 0.7, vertexColors: vc }), HMAX); IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); IM.setColorAt(0, new THREE.Color(1, 1, 1));
+  const HM = TOON && vc ? (KIT.holdLP ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !CANYON, emissive: CANYON ? +(Q.get('hlift') ?? 0x262c34) : 0 })   /* (canyon: a cool lift: B1's pale stone stays grey on the orange rock, not beige) */ : holdToon()) : null; S.holdIMs = geos.map((g) => { const IM = new THREE.InstancedMesh(g, HM || new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: KIT.holdRough ?? 0.7, vertexColors: vc }), HMAX); IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); IM.setColorAt(0, new THREE.Color(1, 1, 1));
     IM.userData.noCast = true; IM.frustumCulled = false; IM.receiveShadow = true; E.scene.add(IM); return IM; });
   // (BUG 229: the far holds, past HLOD m from the camera (12-30 px wide on screen), as B1's shapes thinned to ~120 triangles (of 284): the landscape camera sees ~55 holds)
   S.holdLo = HLOD > 0 && KIT.holdsLo.length === geos.length ? KIT.holdsLo.map((g, t) => { const IM = new THREE.InstancedMesh(g, S.holdIMs[t].material, HMAX); IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); IM.setColorAt(0, new THREE.Color(1, 1, 1));
@@ -921,7 +929,7 @@ function drawHolds(E) {
       if (!qd) { holdQuat(r * ROW, q); qd = true; }
       const k = HS * (0.9 + 0.2 * hh(r * 1.7 + side + C.lane * 5)); M.compose(v, q, s.set(k, k * (0.92 + 0.16 * hh(r + side * 3)), k));
       const far = LO && v.distanceToSquared(cp) > d2, IM = far ? LO[t] : IMs[t], ct = far ? cntL : cnt; if (ct[t] >= HMAX) continue; IM.setMatrixAt(ct[t], M);
-      col.setHex(HCOL[secOf(r)]).multiplyScalar(0.85 + 0.2 * hh(r * 3.3 + side)); IM.setColorAt(ct[t], col); ct[t]++; }
+      col.setHex(CANYON && KIT.holdLP ? 0xffffff : HCOL[secOf(r)]).multiplyScalar((CANYON && KIT.holdLP ? 0.92 : 0.85) + (CANYON && KIT.holdLP ? 0.08 : 0.2) * hh(r * 3.3 + side));   /* (canyon: B1's own pale stone, no zone tint) */ IM.setColorAt(ct[t], col); ct[t]++; }
   } }
   for (let t = 0; t < IMs.length; t++) for (const [IM, c] of [[IMs[t], cnt[t]], ...(LO ? [[LO[t], cntL[t]]] : [])]) { IM.count = c; IM.instanceMatrix.needsUpdate = true; if (IM.instanceColor) IM.instanceColor.needsUpdate = true; }
   JM.count = nj; JM.instanceMatrix.needsUpdate = true;
@@ -989,7 +997,7 @@ function resolveQ(E) {
     breakHold(E, k, at); snd.crumble();
     if (lost) { S.hearts = Math.max(0, S.hearts - 1); if (S.H) S.H.lose(); if (S.Hown) snd.heart(); }
     if (lost && S.hearts <= 0) { startFall(E, C); E.juice(r, at, 'whoa!'); }
-    else { C.slipAt = at; C.shakeI = at.x > C.root.position.x ? 0 : 1; C.hr = q.stop - 1; startMove(C, 'slip', 1.15); E.juice(r && r.q ? r : { ok: false, skipped: true }, at, lost ? 'it breaks!' : 'too slow!'); }
+    else { C.slipAt = at; C.shakeI = at.x > C.root.position.x ? 0 : 1; C.hr = q.stop - SP; startMove(C, 'slip', 1.15); E.juice(r && r.q ? r : { ok: false, skipped: true }, at, lost ? 'it breaks!' : 'too slow!'); }
   }
   return true;
 }
@@ -1070,14 +1078,14 @@ function rivalTick(E, R, dt) {
   if (R.st === 'stand' && (R.standT -= dt) <= 0) { startMove(R, 'grab', 0.5); return; }
   if (R.st !== 'idle') return;
   const qi = R.ai.qi; if (qi < 20 && R.hr === stopRow(qi)) { R.ai.wait = R.ai.wait ?? (0.6 + 1.3 * hh(qi * 7 + R.lane)); R.ai.wait -= dt; if (R.ai.wait > 0) return; R.ai.wait = null; R.ai.qi++;
-    if (hh(qi * 13.7 + R.lane * 3.3) < 0.75) { const off = [ANS_X, 0, -ANS_X][Math.floor(hh(qi + R.lane) * 3)]; R.jugs.set(R.hr + 2, off); R.jugList.push([R.hr + 2, off]); R.hr += 2; startMove(R, 'dyno', 1.0); } else { R.hr -= 1; startMove(R, 'slide', 0.9); }
+    if (hh(qi * 13.7 + R.lane * 3.3) < 0.75) { const off = [ANS_X, 0, -ANS_X][Math.floor(hh(qi + R.lane) * 3)]; R.jugs.set(R.hr + 2, off); R.jugList.push([R.hr + 2, off]); R.hr += 2; startMove(R, 'dyno', 1.0); } else { R.hr -= SP; startMove(R, 'slide', 0.9); }
     return; }
   // (a light catch-up: more than 12 rows from where they like to be, they speed up or ease off; inside that the questions decide)
   const gap = R.hr - S.me.hr - R.ai.bias, band = gap > 12 ? 0.8 : gap < -12 ? 1.25 : 1;
-  if (R.ai.next == null) R.ai.next = 1 / (R.ai.rate * band * (0.85 + 0.3 * hh(R.hr * 0.37 + R.lane))) - 0.42;
+  const md = SP === 2 ? 0.8 : 0.42; if (R.ai.next == null) R.ai.next = SP / (R.ai.rate * band * (0.85 + 0.3 * hh(R.hr * 0.37 + R.lane))) - md;   // (rows a second as before: SP rows a move)
   R.ai.next -= dt; if (R.ai.next > 0) return; R.ai.next = null;
   if (isLedge(R.hr) && R.hr > 0) { startMove(R, 'mantle', 1.3); return; }
-  R.hr += 1; startMove(R, 'move', 0.42);
+  R.hr += SP; startMove(R, 'move', md);
 }
 
 // ---------- the gusts ----------
@@ -1092,7 +1100,7 @@ function gustTick(E, dt) {
   if (G.ph === 'warn' && G.t >= 1.5) { G.ph = 'blow'; G.t = 0; G.ok = true; if (S.FX) S.FX.gust(new THREE.Vector3(-1, 0.1, 0), 1); }   // (the leaves blow across)
   if (G.ph === 'blow') {
     if (G.t > 0.25 && G.t < 0.75 && !S.held) G.ok = false;
-    if (G.t >= 0.75 && !G.done) { G.done = true; if (!G.ok && C.hr > FR + 1 && !isLedge(C.hr - FR - 1)) { C.hr -= 1; startMove(C, 'slide', 0.9); snd.scrape(); E.pop('SLIP!', C.B.head.getWorldPosition(new THREE.Vector3()), 'bad', 'hold on next time'); E.shake(0.5); }
+    if (G.t >= 0.75 && !G.done) { G.done = true; if (!G.ok && C.hr > FR + SP && !isLedge(C.hr - FR - SP)) { C.hr -= SP; startMove(C, 'slide', 0.9); snd.scrape(); E.pop('SLIP!', C.B.head.getWorldPosition(new THREE.Vector3()), 'bad', 'hold on next time'); E.shake(0.5); }
       else { E.pop('HELD ON!', C.B.head.getWorldPosition(new THREE.Vector3()), 'good'); snd.held(); } }
     if (G.t >= 1.3) { S.gust = null; S.lastGust = E.T; }
   }
@@ -1197,8 +1205,8 @@ export default {
       // the climbing: a queued tap goes at once (fast move), else he climbs slowly by himself; never past the next question's stop
       const block = C.hr >= nextStop || (S.gust && S.held);
       if (!block && wantMove(C)) {
-        if (S.taps > 0) { S.taps--; doMove(C, true); }
-        else { S.autoT += dt; if (S.autoT > 0.45) { S.autoT = 0; doMove(C, false); } }
+        if (S.taps > 0) { S.taps = Math.max(0, S.taps - SP); doMove(C, true); }   // (spaced: a move takes two taps' worth, one tap still moves him)
+        else { S.autoT += dt; if (S.autoT > (SP === 2 ? 1.25 : 0.45)) { S.autoT = 0; doMove(C, false); } }
       } else if (block) S.autoT = 0;
       gustTick(E, dt); brkTick(E, dt); if (S.sumKids) { const top = S.phase !== 'climb', on = top || S.me.hr > TOPR - (LOW ? 9 : 16); for (const o of S.sumKids) o.visible = on; if (S.sumMain) S.sumMain.material.visible = top || S.me.hr > TOPR - 30; } S.zone = secOf(C.fall ? C.fall.to : C.hr) + 1;
       for (const R of S.rivals) rivalTick(E, R, dt); friendTick(E, dt);
