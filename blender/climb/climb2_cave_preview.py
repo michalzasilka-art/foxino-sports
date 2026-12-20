@@ -2,7 +2,9 @@
 colour #f7dcc0 rock under the warm raking sun of the wall sheets, a stand-in flame (an orange glow + a warm point light at
 FireLight / TorchFlame_*: the game draws its own with flamekit.js).
 
-  blender -b --factory-startup -P climb2_cave_preview.py -- <wall_models_dir> <cave_models_dir> <out_dir>
+  blender -b --factory-startup -P climb2_cave_preview.py -- <wall_models_dir> <cave_models_dir> <out_dir> [snow]
+
+(snow: the -snow caves in climb2-wall-w3 tiles (taken from <cave_models_dir>), climb2-cave-snow.jpg)
 
 climb2-cave.jpg   the game camera (9 m out, Foxino's route) on the cave at the left outer column; the same on the alcove
                   at the right; the mouth close; the alcove close
@@ -16,6 +18,8 @@ from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 WD, CD, OUT = argv[0], argv[1], argv[2]
+SNOW = "snow" in argv[3:]
+SUF = "-snow" if SNOW else ""
 HERE = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(HERE, "climb2_sc_preview.py"), encoding="utf-8").read()
 src = src[:src.index("def cliff_copies")]                      # (the stage: sky, sun, haze, camera, aim/shot/sheet)
@@ -31,10 +35,10 @@ def impd(d, f):
     return [o for o in bpy.data.objects if o not in before]
 
 
-wall = {o.name[-1]: o for o in impd(WD, "climb2-wall-s3.glb") if o.type == 'MESH'}
-ctile = [o for o in impd(CD, "climb2-cave-tile.glb") if o.type == 'MESH'][0]
-mouth = impd(CD, "climb2-cave-mouth.glb")
-alc = impd(CD, "climb2-cave-alcove.glb")
+wall = {o.name[-1]: o for o in impd(CD if SNOW else WD, "climb2-wall-w3.glb" if SNOW else "climb2-wall-s3.glb") if o.type == 'MESH'}
+ctile = [o for o in impd(CD, f"climb2-cave-tile{SUF}.glb") if o.type == 'MESH'][0]
+mouth = impd(CD, f"climb2-cave-mouth{SUF}.glb")
+alc = impd(CD, f"climb2-cave-alcove{SUF}.glb")
 root = lambda objs: [o for o in objs if o.parent is None or o.parent not in objs][0]
 mroot, aroot = root(mouth), root(alc)
 V_F = 0.75
@@ -90,5 +94,5 @@ aim((-5.2, -4.6, 5.6), (-6.0, 0.4, 5.6), lens=30)
 shot(os.path.join(tmp, "mouth.jpg"), 720, 960)
 aim((7.4, -3.4, 6.0), (6.0, 0.0, 5.4), lens=35)
 shot(os.path.join(tmp, "alcove.jpg"), 720, 960)
-sheet(os.path.join(OUT, "climb2-cave.jpg"), [os.path.join(tmp, f) for f in ("game_cave.jpg", "game_alc.jpg", "mouth.jpg", "alcove.jpg")])
+sheet(os.path.join(OUT, f"climb2-cave{SUF}.jpg"), [os.path.join(tmp, f) for f in ("game_cave.jpg", "game_alc.jpg", "mouth.jpg", "alcove.jpg")])
 print("CAVE_PREVIEW done")

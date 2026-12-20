@@ -142,16 +142,23 @@ class Shell:
         return rings
 
 
-def shell_colour(sh, fire, inner_from, deep=1.0):
-    """the outside #f7dcc0; inside (from profile index inner_from on) darker toward the back; warm near the fire"""
+def shell_colour(sh, fire, inner_from, deep=1.0, rock=None, warm_in=False):
+    """the outside #f7dcc0 (or rock); inside (from profile index inner_from on) darker toward the back; warm near the
+    fire. warm_in (the snowy caves): warm brown from just inside the lip, against the cold grey outside"""
+    rock = rock or ROCK
+
     def fn(p, k, th):
-        c = ROCK
+        c = rock
         if k >= inner_from:
             t = sstep(sh.prof[inner_from][1], sh.prof[-1][1], p.y) * deep
-            c = mix(ROCK, DIM, sstep(0.0, 0.55, t))
-            c = mix(c, BACK, sstep(0.5, 1.0, t))
+            if warm_in:
+                c = mix(mix(rock, DIM, 0.75), DIM, sstep(0.0, 0.25, t))
+                c = mix(c, BACK, sstep(0.3, 1.0, t))
+            else:
+                c = mix(rock, DIM, sstep(0.0, 0.55, t))
+                c = mix(c, BACK, sstep(0.5, 1.0, t))
         elif k == inner_from - 1:                            # the lip's inner edge: a touch darker
-            c = mix(ROCK, DIM, 0.12)
+            c = mix(rock, DIM, 0.45 if warm_in else 0.12)
         d = (p - fire).length
         g = 0.5 * (1 - sstep(0.2, 1.9, d)) if k >= inner_from - 1 else 0.0
         return mix(c, GLOW, g)
@@ -284,6 +291,76 @@ def flip_if(M, probe_face_pred, want):
     return len(sel), s
 
 
+# ---------------------------------------------------------------- snow (the snowy world's caves)
+ROCK3 = hexc("6f737a")                                      # C3's world-3 rock
+SNOWC, SNOWS = hexc("f3f7fb"), hexc("d3deeb")
+
+
+def snow_on(M, rings, inner, seed):
+    """white on the outer rock's up-facing verts (the lip's top, the shelf, the skirt's shoulders), a little patchy"""
+    M.bm.normal_update()
+    r = random.Random(seed)
+    ph = [r.uniform(0, TAU) for _ in range(3)]
+    for k, ring in enumerate(rings[:inner]):
+        for vt in ring:
+            nz = vt.normal.z
+            nzz = nz + 0.15 * math.sin(3.1 * vt.co.x + ph[0]) * math.sin(2.3 * vt.co.z + ph[1])
+            sn = sstep(0.3, 0.62, nzz)
+            if sn > 0:
+                M.vcol[vt] = mix(M.vcol[vt], mix(SNOWS, SNOWC, sstep(0.55, 0.85, nz)), sn)
+
+
+def tube(M, pts, radii, flat, seg=6):
+    """a soft snow roll along pts (radius per point, the cross-section flattened by flat), its ends capped"""
+    rings = []
+    N = len(pts)
+    for i, p in enumerate(pts):
+        t = (pts[min(i + 1, N - 1)] - pts[max(i - 1, 0)]).normalized()
+        upv = Vector((0, 0, 1)) - t * t.z
+        if upv.length < 1e-3:
+            upv = Vector((0, -1, 0))
+        upv.normalize()
+        side = t.cross(upv)
+        ring = []
+        for j in range(seg):
+            a = TAU * j / seg
+            q = p + side * radii[i] * math.cos(a) + upv * radii[i] * flat * math.sin(a)
+            ring.append(M.v(q.to_tuple(), SNOWC if math.sin(a) > -0.2 else SNOWS))
+        rings.append((ring, p))
+    for (a, pa), (b, pb) in zip(rings, rings[1:]):
+        for j in range(seg):
+            k = (j + 1) % seg
+            m = (a[j].co + a[k].co + b[j].co + b[k].co) / 4
+            M.f([a[j], a[k], b[k], b[j]], want=(m - (pa + pb) / 2).to_tuple())
+    t0 = (pts[1] - pts[0]).normalized()
+    t1 = (pts[-1] - pts[-2]).normalized()
+    M.poly(rings[0][0], (-t0).to_tuple())
+    M.poly(rings[-1][0], t1.to_tuple())
+
+
+def snow_caps(sh, roll_k=(2, 3), roll_r=0.15, n_roll=16, drifts=True, drift_k=5, drift_r=0.09, n_drift=5):
+    """the SnowCap mesh: a soft roll along the top of the arch's lip, two little drifts on the floor's front edge"""
+    S = Mesh()
+    a0, a1 = math.radians(22), math.radians(158)
+    pts, rad = [], []
+    for i in range(n_roll):
+        th = a0 + (a1 - a0) * i / (n_roll - 1)
+        p = (sh.point(th, roll_k[0]) + sh.point(th, roll_k[1])) / 2 + Vector((0, 0, 0.5 * roll_r))
+        tap = sstep(0.0, 0.35, min(th - a0, a1 - th))
+        pts.append(p)
+        rad.append(roll_r * (0.15 + 0.85 * tap))
+    tube(S, pts, rad, 0.7)
+    if drifts:
+        for lo, hi in ((-65, -25), (-155, -115)):
+            pts, rad = [], []
+            for i in range(n_drift):
+                th = math.radians(lo + (hi - lo) * i / (n_drift - 1))
+                pts.append(sh.point(th, drift_k) + Vector((0, 0, 0.005)))
+                rad.append(drift_r * (0.2 + 0.8 * math.sin(math.pi * i / (n_drift - 1))))
+            tube(S, pts, rad, 0.45)
+    return S
+
+
 # ---------------------------------------------------------------- the pieces
 V_F = 0.75                         # the mouth's floor in the cave tile (tile metres from its bottom)
 MOUTH = dict(a=1.3, b_top=1.6, b_bot=0.6,
@@ -296,17 +373,21 @@ ALCOVE = dict(a=0.55, b_top=0.8, b_bot=0.25,
               inner=6, nt=36, seed=19)
 
 
-def make_mouth(mat_rock, mat_camp):
+def make_mouth(mat_rock, mat_camp, snow=False):
     P = MOUTH
-    sh = Shell(P["a"], P["b_top"], P["b_bot"], P["prof"], P["nt"], P["seed"], wob=0.1, lipw=0.06, noise=0.08)
+    sh = Shell(P["a"], P["b_top"], P["b_bot"], P["prof"], 44 if snow else P["nt"], P["seed"], wob=0.1, lipw=0.06, noise=0.08)
     fire = Vector((0.05, 0.35, 0.0))
     M = Mesh()
-    rings = sh.build(M, shell_colour(sh, fire + Vector((0, 0, 0.3)), P["inner"]))
+    rings = sh.build(M, shell_colour(sh, fire + Vector((0, 0, 0.3)), P["inner"], rock=ROCK3 if snow else None, warm_in=snow))
     n, s = flip_if(M, lambda f: f.calc_center_median().z < 0.05 and 0.1 < f.calc_center_median().y < 0.9 and abs(f.calc_center_median().x) < 0.6, (0, 0, 1))
-    rock = M.to_object("SM_ClimbCave_Mouth", mat_rock, weld=True, sharp=70.0)
+    if snow:
+        snow_on(M, rings, P["inner"], 3)
+    rock = M.to_object("SM_ClimbCave_Mouth" + ("_Snow" if snow else ""), mat_rock, weld=True, sharp=70.0)
+    if snow:
+        snow_caps(sh).to_object("SnowCap", mat_rock, parent=rock, weld=True, sharp=70.0)
     rng = random.Random(5)
     C = Mesh()
-    campfire(C, rng)
+    campfire(C, rng, n_st=7 if snow else 8)
     fs = obj_at(C, "FireSpot", mat_camp, fire, rock)
     empty("FireLight", fire + Vector((0, 0, 0.35)), rock)
     for nm, side in (("L", -1), ("R", 1)):
@@ -327,14 +408,18 @@ def make_mouth(mat_rock, mat_camp):
     return rock, sh, rings
 
 
-def make_alcove(mat_rock, mat_camp):
+def make_alcove(mat_rock, mat_camp, snow=False):
     P = ALCOVE
     sh = Shell(P["a"], P["b_top"], P["b_bot"], P["prof"], P["nt"], P["seed"], wob=0.09, lipw=0.04, noise=0.045, drop=0.6)
     fire = Vector((0.0, -0.28, 0.0))
     M = Mesh()
-    sh.build(M, shell_colour(sh, fire + Vector((0, 0, 0.18)), P["inner"], deep=0.55))
+    rings = sh.build(M, shell_colour(sh, fire + Vector((0, 0, 0.18)), P["inner"], deep=0.55, rock=ROCK3 if snow else None, warm_in=snow))
     flip_if(M, lambda f: f.calc_center_median().z < 0.03 and -0.45 < f.calc_center_median().y < -0.1 and abs(f.calc_center_median().x) < 0.3, (0, 0, 1))
-    rock = M.to_object("SM_ClimbCave_Alcove", mat_rock, weld=True, sharp=70.0)
+    if snow:
+        snow_on(M, rings, P["inner"], 4)
+    rock = M.to_object("SM_ClimbCave_Alcove" + ("_Snow" if snow else ""), mat_rock, weld=True, sharp=70.0)
+    if snow:
+        snow_caps(sh, roll_r=0.09, n_roll=12, drift_r=0.05, n_drift=4).to_object("SnowCap", mat_rock, parent=rock, weld=True, sharp=70.0)
     rng = random.Random(9)
     C = Mesh()
     campfire(C, rng, ring_r=0.17, n_st=6, st_r=0.055, logs=4, log_l=0.3, log_r=0.032)
@@ -375,7 +460,7 @@ def polar_outline(sh, rr_scale_bottom=0.0, n=720):
     return A, R
 
 
-def make_cave_tile(sh):
+def make_cave_tile(sh, snow=False):
     import numpy as np
     A0, R0 = polar_outline(sh)
     A1, R1 = polar_outline(sh, rr_scale_bottom=0.32)
@@ -397,9 +482,17 @@ def make_cave_tile(sh):
         return d, t, c * (1 - fl)
 
     WL["field"] = cave_field
-    mat = WL["sc_material"]("M_ClimbCave_Tile")
-    ob, nflip, dmin, dmax = WL["build_tile"]("S3", "B", "SM_ClimbCave_Tile", mat)
+    col0 = WL["colours"]
+    if snow:                                   # (the snowy world's tile colours: they match climb2-wall-w3 at the seams)
+        WW = load_module("climb2_world_wall.py")
+        WL["colours"] = WW["make_colours"]("W3", "A")
+        mat = WL["sc_material"]("M_ClimbCave_Tile_Snow")
+        mat["worldvc"] = True
+    else:
+        mat = WL["sc_material"]("M_ClimbCave_Tile")
+    ob, nflip, dmin, dmax = WL["build_tile"]("S3", "B", "SM_ClimbCave_Tile" + ("_Snow" if snow else ""), mat)
     WL["field"] = base_field
+    WL["colours"] = col0
     return ob, dmin, dmax
 
 
@@ -444,6 +537,26 @@ def main():
     assert not bad_names, bad_names
     export(fam(alc), os.path.join(OUT, "climb2-cave-alcove.glb"))
     rep["climb2-cave-alcove.glb"] = {o.name: tris(o) for o in fam(alc) if o.type == 'MESH'}
+    for o in fam(alc):
+        o.name = "alcove_" + o.name
+    tile.name = "desert_" + tile.name
+    srock, ssh, _r = make_mouth(mat_rock, mat_camp, snow=True)
+    spos = [[ssh.point(-math.pi / 2 + TAU * i / ssh.nt, k) for i in range(ssh.nt)] for k in range(len(ssh.prof) - 1)]
+    stile, sdmin, sdmax = make_cave_tile(ssh, snow=True)
+    print("CAVE_POCKET snow violations by ring:", check_pocket(stile, [[_V(p) for p in r] for r in spos], 0.0, V_F))
+    for name, objs in (("climb2-cave-mouth-snow.glb", fam(srock)), ("climb2-cave-tile-snow.glb", [stile])):
+        export(objs, os.path.join(OUT, name))
+        rep[name] = {o.name: tris(o) for o in objs if o.type == 'MESH'}
+    for o in fam(srock):
+        o.name = "smouth_" + o.name
+    salc, _s = make_alcove(mat_rock, mat_camp, snow=True)
+    bad_names = [o.name for o in fam(salc) if "." in o.name]
+    assert not bad_names, bad_names
+    export(fam(salc), os.path.join(OUT, "climb2-cave-alcove-snow.glb"))
+    rep["climb2-cave-alcove-snow.glb"] = {o.name: tris(o) for o in fam(salc) if o.type == 'MESH'}
+    salc.location = (5, 0, 4)
+    srock.location = (-5, 0, 4 + V_F)
+    stile.location = (-5, 0, 4)
     for f, d in rep.items():
         d["TOTAL"] = sum(d.values())
         d["bytes"] = os.path.getsize(os.path.join(OUT, f))
