@@ -33,12 +33,17 @@ const Q = new URLSearchParams(location.search), BOT = Q.get('bot'), MOB = LOW ? 
 const modOr = (p, n) => import(p).then((m) => m[n] || null).catch(() => null);
 let THREE = null;
 // ---------- the course (rows of holds; a row = 0.36 m along the wall) ----------
-const ROW = 0.36, FR = 3, SEC_R = 60, NSEC = 5, TOPR = SEC_R * NSEC, TOP = TOPR * ROW;   // (108 m of wall)
+// (v176, Michal: "question after question ... the time to answer the question will be until the fox climbs to the other piles ... make the map shorter, like 10 to 15
+//  questions": B2B: NQ questions (&nq=10..15, 12 by default) one after another, the next up the moment the last one is done, its holds QD rows above; the wall
+//  only as long as they need (12: 64.8 m). &b2b=0 (or the older looks): the v175 climb, 20 questions on 108 m)
+const B2B = !/[?&](b2b=0|toon=[01]|look=v174|sp=1)(&|$)/.test(location.search), NQ = B2B ? Math.max(10, Math.min(15, Math.round(+(Q.get('nq') ?? 12)) || 12)) : 20, Q0 = 16, QD = 14, QTAIL = 10;
+const ROW = 0.36, FR = 3, SEC_R = B2B ? 2 * Math.round((Q0 + QD * (NQ - 1) + 2 + QTAIL) / 10) : 60, NSEC = 5, TOPR = SEC_R * NSEC, TOP = TOPR * ROW;   // (v175: 108 m of wall)
 // (v175, Michal: "make the piles further away" = the holds spaced apart: SP = 2: a hand hold every 2nd row in a lane (0.72 m, the sides taking turns,
 //  so a reaching hand goes 1.44 m), the feet on the bare rock between, every move two rows (a reach with a little hop), the same metres a second.
 //  &sp=1 (or the older looks) is the 0.36 m ladder)
 const SP = /[?&](toon=[01]|look=v174|sp=1)(&|$)/.test(location.search) ? 1 : 2, GR = SP === 2 ? 4 : 3;   // (GR: rows from the feet up to the hands when he takes hold from standing)
 const QOFF = SP === 2 ? [8, 22, 38, 52] : [8, 23, 38, 53];   // the stop rows in each section (hands there; the three answer holds two rows higher; even rows when SP is 2)
+const AUTO_W = +(Q.get('autow') ?? 0.2);   // (B2B: his own pace, a move every 0.85 + 0.2 s: 1.9 rows a second, ~7 s up to the next holds)
 const LANES = [-2.7, -0.9, 0.9, 2.7], ME = 0, COL = 0.2, ANS_X = 0.72, ASK_AHEAD = 8;   // (ANS_X: the answer holds a little closer in: the camera is close, as in Michal's ref1)
 const SECS = [
   { name: 'JUNGLE FLOOR', ang: 75, wind: 0.05, c0: 0x8f8a78, c1: 0x5f8a3e, mood: 'jungle' },
@@ -53,7 +58,13 @@ const cl = (v, a, b) => Math.max(a, Math.min(b, v)), sstep = (a, b, x) => { cons
 const lerp = (a, b, t) => a + (b - a) * t;
 const hh = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 const vn2 = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), a = hh(xi + yi * 57), b = hh(xi + 1 + yi * 57), c = hh(xi + (yi + 1) * 57), d = hh(xi + 1 + (yi + 1) * 57); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
-const stopRow = (i) => Math.floor(i / 4) * SEC_R + QOFF[i % 4];
+// (B2B: the stops spread evenly from row Q0 to QTAIL rows under the top, on even rows, none 6 rows under a ledge to 4 over it (his hands would be on the ledge, or
+//  the answer holds in it); a stop moved off a ledge pulls its neighbours along: 12-16 rows apart, ~7 s at his own pace)
+const STOPS = B2B ? (() => { const last = TOPR - QTAIL - 2, D = (last - Q0) / (NQ - 1), out = [], bad = (s) => { for (let k = 1; k < NSEC; k++) { const L = k * SEC_R; if (s > L - 6 && s < L + 4) return L; } return 0; };
+  for (let i = 0; i < NQ; i++) { let s = 2 * Math.round((Q0 + i * D) / 2); const L = bad(s); if (L) s = s - (L - 6) < L + 4 - s ? L - 6 : L + 4; out.push(s); }
+  for (let it = 0; it < 30; it++) for (let i = 1; i < NQ - 1; i++) { const m = 2 * Math.round((out[i - 1] + out[i + 1]) / 4); if (!bad(m)) out[i] = m; } return out; })() : null;
+const stopRow = (i) => (B2B ? STOPS[Math.min(i, NQ - 1)] : Math.floor(i / 4) * SEC_R + QOFF[i % 4]);
+const qDone = (r) => { let n = 0; for (let i = 0; i < NQ; i++) if (stopRow(i) < r) n++; return n; };   // (questions under row r: a friend's guess)
 const isLedge = (r) => r % SEC_R === 0 && r >= 0 && r <= TOPR;
 const secOf = (r) => cl(Math.floor(r / SEC_R), 0, NSEC - 1);
 
@@ -103,9 +114,9 @@ function liteHold(SIMP, g, want = 80, byCol = false) {   // (welded by position 
   const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.BufferAttribute(fp, 3)); ng.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); ng.setIndex(new THREE.BufferAttribute(out, 1));
   const N = g.attributes.normal; if (byCol && N) { const nn = new Float32Array(pos.length); for (let i = 0; i < P.count; i++) { const j = remap[i] * 3; nn[j] += N.getX(i); nn[j + 1] += N.getY(i); nn[j + 2] += N.getZ(i); } ng.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); ng.normalizeNormals(); } else ng.computeVertexNormals(); ng.computeBoundingSphere(); return ng;
 }
-const TCOLS = [-2, 2], TH = SEC_R * ROW / 5, TROWS = NSEC * 5;   // (two columns of tiles under the four routes, five a section, 4.32 m along the wall: a section ends on a tile edge, under its ledge)
+const TCOLS = [-2, 2], TH = 12 * ROW, TROWS = Math.ceil(TOPR / 12), tSec = (row) => Math.min(NSEC - 1, Math.floor((row + 0.5) * 12 / SEC_R));   /* (v176: tiles stay 4.32 m; a shorter section's ledge falls inside a tile) */   // (two columns of tiles under the four routes, five a section, 4.32 m along the wall: a section ends on a tile edge, under its ledge)
 // a tile's place: which of the section's four, mirrored left-right and/or up-down, and (rock only: B3's boulders and slabs look right on their side) a quarter turn
-function tileVar(row, col) { const s = Math.floor(row / 5), a = hh(row * 3.7 + col * 1.3 + 0.5), b = hh(row * 5.1 + col * 2.9 + 7.3), c = hh(row * 1.9 + col * 7.1 + 2.2), turn = s !== 2 && s !== 3;
+function tileVar(row, col) { const s = tSec(row), a = hh(row * 3.7 + col * 1.3 + 0.5), b = hh(row * 5.1 + col * 2.9 + 7.3), c = hh(row * 1.9 + col * 7.1 + 2.2), turn = s !== 2 && s !== 3;
   void b; void c; void turn; return { v: Math.floor(a * 3.999), mx: false, my: false, rot: false }; }   // (B3's jungle tiles: upright, never mirrored: any edge meets any other)
 // a tile mesh read into its grid: the geometry, the grid's size and the vertex at each grid point (B3's tiles are welded grids: 33 × 33 points, the ice core 17 × 17)
 function tileGrid(mesh) { const g = mesh.geometry, P = g.attributes.position, n = Math.round(Math.sqrt(P.count)), N1 = n - 1, GI = new Int32Array(n * n).fill(-1);
@@ -259,9 +270,13 @@ function lsFrame(E, C, u, cx, k, d0, n, dt) {
     let yP = 1e9; for (const p of pt) yP = Math.min(yP, sy(p)); const yS = Math.max(sy(sh[0]), sy(sh[1]));
     v.copy(pa).project(cam); const ax = v.x, ay = v.y; v.copy(pb).project(cam); const pp = Math.hypot((v.x - ax) * W / 2, (v.y - ay) * H / 2);
     const topM = yP - lim, botM = H - yS - 0.025 * H, e = (botM - topM) / H, m = Math.min(topM, botM) / H;
-    X = cl(X + (pp < 64 && m < 0.05 ? 1.2 : -0.8) * dt, 0, 2.2); lo += (LS_LOW + X - lo) * Math.min(1, dt * 2);
-    L = cl(L + cl(e, -0.3, 0.3) * 6 * dt, -4, 4);
-    D = cl(D + (m < 0.02 || pp > 86 ? 1.4 : m > 0.05 && pp < 72 ? -cl((72 - pp) / 8, 1.2, 3.5) : 0) * dt, -1.6, 1.6); }   /* (v173: the plate 72-86 px: words ~20 px+ with the bigger pills) */
+    X = cl(X + (pp < 64 && m < 0.05 && !B2B ? 1.2 : -0.8) * dt, 0, 2.2);   /* (B2B: not lower: looking up from under him the plates only get flatter) */ lo += (LS_LOW + X - lo) * Math.min(1, dt * 2);
+    // (B2B: the next holds come up 4-6 m over him: the short screen cannot hold both at a readable size. The holds win: their plates stay 54 px+ (words ~19 px),
+    //  right under the strip; he climbs up into the picture from its bottom edge)
+    let ee = e; if (B2B) { if (topM < 0.01 * H) ee = 0.25; else if (botM < 0) ee = Math.max(-0.3, -topM / H); }
+    L = cl(L + cl(ee, -0.3, 0.3) * 6 * dt, -4, 4);
+    const dD = pp > 86 ? 1.4 : B2B && pp < LPP ? -1.4 : m < 0.02 ? (B2B && pp < LPP + 4 ? 0 : 1.4) : m > 0.05 && pp < 72 ? -cl((72 - pp) / 8, 1.2, 3.5) : 0;
+    D = cl(D + dD * dt, B2B ? -2.6 : -1.6, 1.6); }   /* (v173: the plate 72-86 px: words ~20 px+ with the bigger pills) */
   S.lsLow = lo; S.lsLowX = X; S.lsD = D; S.lsLift = L; if (n > 1) S.lookH = (q.A * ROW + C.bodyH) / 2 + 0.25 + L; }
 let KEYL = null;
 function holdToon(color = 0xffffff) { if (!KEYL) KEYL = new THREE.Vector3(-0.5, 0.62, 0.6).normalize();   // (the key light from the upper left, in the camera's space: the same on every hold, as painted)
@@ -392,10 +407,11 @@ async function makeClimber(E, file, lane, name, cast = true) {
 function latAt(C, r) { let o = 0; for (const [r0, off] of C.jugList) if (r >= r0) o = off * (1 - sstep(r0, r0 + 8, r)); return o; }
 // the holds are staggered: each side has a hold every other row (his left on even rows, his right on odd ones), so they can be big, as in Michal's ref1;
 // a hand or foot goes to its side's hold at or below the row (a route jug or a ledge: every row). One move = one hand and the other foot (a diagonal)
+const LPP = +(Q.get('lpp') ?? 46);   // (B2B landscape: the smallest plate on screen, px (words ~17 px))
 const LS_NEAR = +(Q.get('lsnear') ?? 4), LS_LOW = +(new URLSearchParams(location.search).get('lslow') ?? 1.4), LANDK = +(Q.get('lk') ?? 2.0), PORTK = +(Q.get('pk') ?? 1.85), isLand = () => innerWidth > innerHeight * 1.05, NWK = () => (isLand() ? 1 : cl(390 / innerWidth, 1, 1.1)), jugK = () => (isLand() ? LANDK : PORTK * NWK()),   /* (v173b: a 360 px phone: pills ×1.08) */ jugZ = () => Math.min(jugK(), 1.3);   // (landscape: the answer jugs and their words 1.35x: the short screen shows them small)
 // (v173, Michal: "make it from more far away": the camera sits ZW times further out between questions and ZQ times for a question (his words stay ~20 px+);
 //  his answer pills are 1.85-2x as big (only 1.3x as thick), MY_X apart and nudged MY_S away from Rob's route so the big pills never touch Rob's holds)
-const ZW0 = +(Q.get('zw') ?? 0), ZWf = () => ZW0 || (isLand() ? 2.4 : LOW ? 2.05 : 2.2), ZQ = +(Q.get('zq') ?? 1.8), AHEAD = +(Q.get('ahead') ?? 1.0), MY_X = +(Q.get('ansx') ?? 1.0), MY_S = 0.1, myOff = (k) => [MY_X, 0, -MY_X][k] * NWK() - MY_S;
+const ZFAR = () => +(Q.get('zfar') ?? (isLand() ? ZQ : 2.5)),   /* (landscape: lsFrame frames it) */ ZW0 = +(Q.get('zw') ?? 0), ZWf = () => ZW0 || (isLand() ? 2.4 : LOW ? 2.05 : 2.2), ZQ = +(Q.get('zq') ?? 1.8), AHEAD = +(Q.get('ahead') ?? 1.0), MY_X = +(Q.get('ansx') ?? 1.0), MY_S = 0.1, myOff = (k) => [MY_X, 0, -MY_X][k] * NWK() - MY_S;
 // (out Z times, to the side and down less (more frontal: the three pills nearly the same size): a level camera; from far below the climbers under him came up big in the front of the picture)
 const ZV = +(Q.get('zv') ?? 0.3), ZSD = +(Q.get('zs') ?? 0.5), zoomOut = (pos, look, Z) => { pos.sub(look); pos.x *= 1 + (Z - 1) * ZSD; pos.z *= Z; pos.y *= 1 + (Z - 1) * ZV; pos.add(look); };
 const HS = 1.45, AS = 1.2, CAM_SIDE = +(Q.get('cside') ?? 1.5), CAM_LOW = +(Q.get('clow') ?? 1.5);   // (the holds' size over B1's, made for a 0.36 m ladder; the answer jug's)
@@ -655,7 +671,7 @@ function buildTiles(E) {
   const mats = KIT.lp ? KIT.sec.map(() => lpWallM()) : KIT.toon ? KIT.sec.map((vars) => { vars[0].map.anisotropy = 8; return new THREE.MeshBasicMaterial({ map: vars[0].map, side: THREE.DoubleSide }); }) : KIT.sec.map((vars, s) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: SECS[s].ice ? vars[0].rough : Math.max(0.8, vars[0].rough), metalness: 0, envMapIntensity: SECS[s].ice ? 0.6 : 0.3, side: THREE.DoubleSide })).map((m, s) => withDetail(m, SECS[s].ice ? 'ice' : 'rock', false, KIT.bmaps ? vars0(s) : null));
   const shellM = new THREE.MeshStandardMaterial({ color: SHELL_TINT, vertexColors: true, roughness: 0.12, metalness: 0, envMapIntensity: 1, transparent: true, opacity: SHELL_OP, side: THREE.DoubleSide, forceSinglePass: true }); if (!KIT.lp) withDetail(shellM, 'ice', true, KIT.bmaps ? (vars0(3).shell && vars0(3).shell.map ? vars0(3).shell : vars0(3)) : null);   // (the shell: crack bumps catch the light)
   for (let row = 0; row < TROWS; row++) for (let col = 0; col < 2; col++) {
-    const s = Math.floor(row / 5), T = tileVar(row, col), vars = KIT.sec[s], t = vars[T.v % vars.length], L0 = placeGrid(t, row, col, T), L1 = t.shell ? placeGrid(t.shell, row, col, T) : null;
+    const s = tSec(row), T = tileVar(row, col), vars = KIT.sec[s], t = vars[T.v % vars.length], L0 = placeGrid(t, row, col, T), L1 = t.shell ? placeGrid(t.shell, row, col, T) : null;
     const grp = new THREE.Group(), lv = [0, 1, 2].map((k) => { const m = new THREE.Mesh(L0[k], mats[s]); m.name = "TILE_" + k; m.receiveShadow = true; m.userData.noCast = true; let o = m;
       if (L1) { o = new THREE.Group(); o.add(m); const sh = new THREE.Mesh(L1[k], shellM); sh.receiveShadow = true; sh.userData.noCast = true; sh.renderOrder = 1; o.add(sh); }
       o.visible = k === 2; grp.add(o); return o; });
@@ -665,7 +681,7 @@ function buildTiles(E) {
   // the near column at every 2nd grid line at most, the far one every 4th)
   if (KIT.toon || KIT.lp) { const dFn = (u, h) => { const s = Math.max(0, Math.abs(u) - 5.8); return Math.pow(s, 1.5) * 0.45 - 0.12 * s * vn2(u * 0.3, h * 0.3 + 9); };
     for (let row = 0; row < TROWS; row++) for (const [uc, ci, mk] of [[-6, 2, LOW ? 2 : 1], [6, 3, LOW ? 2 : 1], [-10, 4, 2], [10, 5, 2]]) {
-      const s = Math.floor(row / 5), T = tileVar(row, ci), vars = KIT.sec[s], t = vars[(T.v + ci) % vars.length], L0 = placeGrid(t, row, 0, T, uc, dFn);
+      const s = tSec(row), T = tileVar(row, ci), vars = KIT.sec[s], t = vars[(T.v + ci) % vars.length], L0 = placeGrid(t, row, 0, T, uc, dFn);
       const grp = new THREE.Group(), lv = [0, 1, 2].map((k) => { const m = new THREE.Mesh(L0[k], mats[s]); m.name = 'TILE_O' + k; m.userData.noCast = true; m.visible = k === 2; grp.add(m); return m; });
       grp.userData.lv = lv; grp.userData.c = L0[0].boundingSphere.center; grp.userData.k = 2; grp.userData.minK = mk; E.scene.add(grp); S.tiles.push(grp); } }
   // the ledges: B3's slabs, their top flat at the middle of the step, their front 12 cm out of the lip, their back inside the wall above
@@ -793,7 +809,7 @@ function buildPlants(E) {
   KIT.plantP = P; KIT.plantM = mats;
   // (where they may go: never on a ladder (the routes' holds reach lane +-0.35, the answer jugs lane +-0.96), never over a question's rows (the answer jugs of two
   // routes sit in each gap then), never across a ledge; the gaps between the routes and the wall beyond the outer routes; the foot of the wall)
-  const busy = (r) => { const s = r - Math.floor(r / SEC_R) * SEC_R; return QOFF.some((q) => s >= q - 1 && s <= q + 6); };
+  const busy = (r) => { for (let i = 0; i < NQ; i++) { const s = stopRow(i); if (r >= s - 1 && r <= s + 6) return true; } return false; };
   const clear = (h0, h1) => { for (let r = Math.floor(h0 / ROW); r <= Math.ceil(h1 / ROW); r++) if (busy(r) || isLedge(r)) return false; return true; };
   const want = [], add = (n, u, h, s = 1, flip = false, rz = 0) => { if (P[n]) want.push({ n, u, h, s, flip, rz }); };
   // (BUG 229: a landscape screen sees a wider strip of wall: about a fifth fewer plants (two-player landscape High stays under 90k))
@@ -999,7 +1015,7 @@ function askNow(E) {
   S.jugs.forEach((m, k) => { m.position.copy(pos[k]); holdQuat(A * ROW, m.quaternion); m.visible = true; m.scale.setScalar(0.01); m.userData.on = true; m.userData.g = 0; });
   const q = { i, stop, A, pos, r: null, t0: E.T };
   S.q = q;
-  S.FA.ask({ how: 'world', tag: `${(i % 4) + 1} / 4`, timeout: 14, anchors: (out) => { prof(A * ROW, _pf); const ny = _pf.ny, nz = _pf.nz; for (let k = 0; k < 3; k++) { out[k].copy(pos[k]); if (TOON && KIT.answer) { out[k].y += ny * 0.065 * AS * jugZ(); out[k].z += nz * 0.065 * AS * jugZ(); } else out[k].y += 0.03; } } }).then((r) => { q.r = r; });   // (the word on the hold)   // (14 s without an answer: missed, it comes back later)
+  S.FA.ask({ how: 'world', tag: B2B ? `${i + 1} / ${NQ}` : `${(i % 4) + 1} / 4`, timeout: B2B ? 0 : 14,   /* (B2B: no time limit: he waits at the holds, they pulse) */ anchors: (out) => { prof(A * ROW, _pf); const ny = _pf.ny, nz = _pf.nz; for (let k = 0; k < 3; k++) { out[k].copy(pos[k]); if (TOON && KIT.answer) { out[k].y += ny * 0.065 * AS * jugZ(); out[k].z += nz * 0.065 * AS * jugZ(); } else out[k].y += 0.03; } } }).then((r) => { q.r = r; });   // (the word on the hold)   // (14 s without an answer: missed, it comes back later)
 }
 function resolveQ(E) {
   const q = S.q, r = q.r, C = S.me; if (C.hr !== q.stop || C.st !== 'idle') return false;   // (he answers from the stop: a leap needs both hands on the holds)
@@ -1010,7 +1026,7 @@ function resolveQ(E) {
   if (ok) {
     const off = myOff(k) + latAt(C, q.A); C.jugs.set(q.A, off); C.jugList.push([q.A, off]); C.hr = q.A; startMove(C, 'dyno', 1.0);
     S.jugs[k].userData.fade = true; S.jugs[k].userData.fadeDelay = 0.55;
-    E.juice(r, at, 'BIG LEAP!'); snd.leap();
+    E.juice(r, B2B ? C.B.head.getWorldPosition(new THREE.Vector3()) : at, 'BIG LEAP!'); snd.leap();   /* (B2B: by his head, clear of the next question's holds) */
     if (E.combo > 0 && E.combo % 3 === 0) snowDrop(E);
   } else {
     const lost = !!(r && r.q && !r.ok && !r.timedOut && !r.skipped);   // (a wrong word costs a heart; no answer in time only breaks the hold)
@@ -1092,12 +1108,13 @@ function snowDrop(E) {   // three right in a row: loose leaves and twigs rain on
   E.banner('LEAF DROP!', `${best.name} slows down`, 1300);
 }
 // rivals: their own pace (rows a second), a pause at each question stop, then a leap (3 in 4) or a slip
+const RREAD = [0, 5.6, 6.6, 4.9];   // (B2B, by lane: each rival's reading time from the moment its question is up (Rob, Bruno, Holly); what is left when they get there, they wait)
 function rivalTick(E, R, dt) {
   stepClimber(E, R, dt); if (R.fin || R.slowT > 0) return;
   if (R.st === 'stand' && R.hr === TOPR) { R.fin = true; R.finT = S.t; return; }
   if (R.st === 'stand' && (R.standT -= dt) <= 0) { startMove(R, 'grab', 0.5); return; }
   if (R.st !== 'idle') return;
-  const qi = R.ai.qi; if (qi < 20 && R.hr === stopRow(qi)) { R.ai.wait = R.ai.wait ?? (0.6 + 1.3 * hh(qi * 7 + R.lane)); R.ai.wait -= dt; if (R.ai.wait > 0) return; R.ai.wait = null; R.ai.qi++;
+  const qi = R.ai.qi; if (qi < NQ && R.hr === stopRow(qi)) { R.ai.wait = R.ai.wait ?? (B2B ? Math.max(0.15, RREAD[R.lane] * (0.75 + 0.5 * hh(qi * 7 + R.lane)) - (S.t - (R.ai.qT || 0))) : 0.6 + 1.3 * hh(qi * 7 + R.lane)); R.ai.wait -= dt; if (R.ai.wait > 0) return; R.ai.wait = null; R.ai.qi++; R.ai.qT = S.t + 0.6;
     if (hh(qi * 13.7 + R.lane * 3.3) < 0.75) { const off = [ANS_X, 0, -ANS_X][Math.floor(hh(qi + R.lane) * 3)]; R.jugs.set(R.hr + 2, off); R.jugList.push([R.hr + 2, off]); R.hr += 2; startMove(R, 'dyno', 1.0); } else { R.hr -= SP; startMove(R, 'slide', 0.9); }
     return; }
   // (a light catch-up: more than 12 rows from where they like to be, they speed up or ease off; inside that the questions decide)
@@ -1109,11 +1126,13 @@ function rivalTick(E, R, dt) {
 }
 
 // ---------- the gusts ----------
-function gustRows() { const out = []; for (let k = 0; k < NSEC; k++) for (const j of GUSTS[k]) out.push(k * SEC_R + QOFF[j] + 8); return out; }
+function gustRows() { if (B2B) return [0.3, 0.55, 0.8].map((f) => Math.round(NQ * f));   // (B2B: after these questions, two moves into the climb to the next)
+  const out = []; for (let k = 0; k < NSEC; k++) for (const j of GUSTS[k]) out.push(k * SEC_R + QOFF[j] + 8); return out; }
 function gustTick(E, dt) {
   const C = S.me;
   if (!S.gust) {
-    const gr = S.gi[0]; if (gr == null || C.hr < gr || S.q || E.T - S.lastAns < 2 || C.st !== 'idle' && C.st !== 'move') return;
+    if (B2B && S.gi.length && S.qi > S.gi[0]) S.gi.shift();   // (climbed past its window: that one is skipped, the next can still come)
+    const gr = S.gi[0]; if (gr == null || (B2B ? S.qi < gr || C.hr < stopRow(gr - 1) + 6 || C.hr > stopRow(gr) - 6 : C.hr < gr || S.q) || E.T - S.lastAns < 2 || C.st !== 'idle' && C.st !== 'move') return;
     S.gi.shift(); S.gust = { ph: 'warn', t: 0 }; E.banner('WIND!', 'press and hold', 1500); snd.gust(); return;
   }
   const G = S.gust; G.t += dt;
@@ -1161,9 +1180,9 @@ export default {
     addEventListener('pointerup', () => { S.held = false; }); addEventListener('pointercancel', () => { S.held = false; });
     addEventListener('keydown', (e) => { if (S.phase !== 'climb') return; if (e.key === 'ArrowUp' || e.key === 'w') S.taps = Math.min(3, S.taps + 1); if (e.key === ' ') S.held = true; });
     addEventListener('keyup', (e) => { if (e.key === ' ') S.held = false; });
-    S.FA = makeFastAsk(E, { total: 20, burst: 'drops' });
+    S.FA = makeFastAsk(E, { total: NQ, burst: 'drops', gap: B2B ? 0.6 : 3 });
     prog(90, 'Roping up…'); this.reset(E); S.warmed = prewarm(E); domWarm(E);
-    window.CLIMB = { S, ROW, TOPR, stopRow, wp, KIT };   // (after the warm-up draw: test tools start counting here)
+    window.CLIMB = { S, ROW, TOPR, SEC_R, NQ, B2B, stopRow, wp, KIT };   // (after the warm-up draw: test tools start counting here)
   },
   reset(E) {
     if (S.podFog) { E.scene.fog.near = S.podFog[0]; E.scene.fog.far = S.podFog[1]; S.podFog = null; }   // (the climb's haze back)
@@ -1195,7 +1214,7 @@ export default {
     for (const C of S.all) startMove(C, 'grab', 0.5);
     await E.until(() => S.phase === 'summit');
     E.cine(true); E.sfx.cheer && E.sfx.cheer(); snd.fanfare();
-    const t = S.finT, rivalsT = others().map((R) => (R.fin ? R.finT : S.t + (TOPR - R.hr) / (R.ai ? R.ai.rate : 2.2) + 2.7 * (20 - (R.ai ? R.ai.qi : Math.floor(R.hr / 15)))));
+    const t = S.finT, rivalsT = others().map((R) => (R.fin ? R.finT : estFin(R)));
     const oth = others(); S.place = 1 + rivalsT.filter((x, j) => x < t - 0.05 || (Math.abs(x - t) <= 0.05 && oth[j] === S.friend && !E.MP.host)).length;   // (a dead heat with the friend: the host's phone counts first on both)
     E.banner(S.place === 1 ? 'SUMMIT!' : `${['', '1st', '2nd', '3rd', '4th'][S.place]} PLACE`, E.fmtTime(t), 2200);
     await E.wait(3.4); E.cine(false);
@@ -1209,24 +1228,25 @@ export default {
     if (S.phase === 'climb') {
       S.t += dt;
       // the bot: taps three times a second, holds on through every gust
-      if (BOT && BOT !== 'idle') { S.botT -= dt; if (S.botT <= 0) { S.botT = 0.33; S.taps = Math.min(3, S.taps + 1); } S.held = !!S.gust; }
+      if (BOT && BOT !== 'idle') { S.botT -= dt; if (S.botT <= 0) { S.botT = 0.33; if (!/[?&]notap=1/.test(location.search)) S.taps = Math.min(3, S.taps + 1); } S.held = !!S.gust; }   /* (tests: &notap=1: his own pace) */
       stepClimber(E, C, dt);
       if (C.st === 'stand' && C.hr === TOPR) { S.phase = 'summit'; S.finT = S.t; C.st = 'summit'; }
       else if (C.st === 'stand' && (C.standT -= dt) <= 0) { startMove(C, 'grab', 0.5); }
       // the question: up ASK_AHEAD rows before its stop, at least 3 s after the last answer, never in a gust
-      const nextStop = S.qi < 20 ? stopRow(S.qi) : 1e9;
-      if (!S.q && !C.fall && S.qi < 20 && C.hr >= nextStop - ASK_AHEAD && S.FA.ready() && S.t >= (S.banUntil || 0) && E.T - S.lastAns >= 3 && !S.gust && E.T - S.lastGust >= 2 && C.st !== 'stand') askNow(E);
+      const nextStop = S.qi < NQ ? stopRow(S.qi) : 1e9;
+      if (B2B) { if (!S.q && !C.fall && S.qi < NQ && S.FA.ready() && E.T - S.lastAns >= 0.6) askNow(E); }   // (B2B: the next one 0.6 s after the last, wherever he is, gusts and ledges or not)
+      else if (!S.q && !C.fall && S.qi < 20 && C.hr >= nextStop - ASK_AHEAD && S.FA.ready() && S.t >= (S.banUntil || 0) && E.T - S.lastAns >= 3 && !S.gust && E.T - S.lastGust >= 2 && C.st !== 'stand') askNow(E);
       if (BOT === 'pat' && S.q && !S.q.r && !S.q.bot && E.T - S.q.t0 > 0.9) { S.q.bot = true; const pk = S.FA.botPick(); if (pk >= 0) S.FA.pass(PAT[S.q.i] === 'w' ? (pk + 1) % 3 : pk); }   // (before fastask's own bot answers, at 1.5 s)
-      if (S.q && S.q.r) { if (C.hr < S.q.stop) S.taps = 3; resolveQ(E); }   // (answered early: he hurries up to the stop, then leaps)
+      if (S.q && S.q.r) { if (C.hr < S.q.stop && !B2B) S.taps = 3; resolveQ(E); }   /* (B2B: an early answer keeps his pace: he takes the hold when he gets there) */   // (answered early: he hurries up to the stop, then leaps)
       // (BUG 227, landscape: a question asked with him still more than LS_NEAR rows under its holds (a section's first: 8-10) cannot frame him and
       //  readable words on the short screen: the strip comes up (the sentence can be read), the holds and their words wait, and he scrambles up at
       //  the tapped pace till he is near, so the wait costs no time; then the holds and words come up and the camera frames them)
-      if (S.q) { const f = !S.q.near && isLand() && S.q.A - C.hr > LS_NEAR; if (!f) S.q.near = true; S.q.far = f; if (f) S.taps = Math.max(S.taps, 1); }
+      if (S.q) { const f = !B2B && !S.q.near && isLand() && S.q.A - C.hr > LS_NEAR; if (!f) S.q.near = true; S.q.far = f; if (f) S.taps = Math.max(S.taps, 1); }
       // the climbing: a queued tap goes at once (fast move), else he climbs slowly by himself; never past the next question's stop
       const block = C.hr >= nextStop || (S.gust && S.held);
       if (!block && wantMove(C)) {
         if (S.taps > 0) { S.taps = Math.max(0, S.taps - SP); doMove(C, true); }   // (spaced: a move takes two taps' worth, one tap still moves him)
-        else { S.autoT += dt; if (S.autoT > (SP === 2 ? 1.25 : 0.45)) { S.autoT = 0; doMove(C, false); } }
+        else { S.autoT += dt; if (S.autoT > (B2B ? AUTO_W : SP === 2 ? 1.25 : 0.45)) { S.autoT = 0; doMove(C, false); } }
       } else if (block) S.autoT = 0;
       gustTick(E, dt); brkTick(E, dt); if (S.sumKids) { const top = S.phase !== 'climb', on = top || S.me.hr > TOPR - (LOW ? 9 : 16); for (const o of S.sumKids) o.visible = on; if (S.sumMain) S.sumMain.material.visible = top || S.me.hr > TOPR - 30; } S.zone = secOf(C.fall ? C.fall.to : C.hr) + 1;
       for (const R of S.rivals) rivalTick(E, R, dt); friendTick(E, dt);
@@ -1244,6 +1264,8 @@ export default {
     climbRopeTick(); if (S.FX) S.FX.update(rdt, E.camera); if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
     if (!!(S.q && S.q.far) !== !!S.farCls) { S.farCls = !!(S.q && S.q.far); document.body.classList.toggle('clFar', S.farCls); }   // (landscape: the words wait till he is near)
     if (S.H) { const on = S.phase === 'climb' || S.phase === 'ready'; if (on !== S.hOn) { S.hOn = on; S.H.show(on); } }
+    { const low = B2B && S.phase === 'climb'; if (low !== !!S.lowCls) { S.lowCls = low; document.body.classList.toggle('clLow', low);   // (B2B: a question is always up: the call-outs (wind, leaf drop, a section) go low and small, under him)
+      if (!S.lowCss) { S.lowCss = 1; const st = document.createElement('style'); st.textContent = 'html[data-fx] body.clLow #banner,html[data-fx] body.clLow #banner.cm-lift{top:auto!important;bottom:calc(5% + env(safe-area-inset-bottom,0px));transform:translate(-50%,0);font-size:clamp(26px,8vw,46px)!important;animation:none}html[data-fx] body.clLow #banner small{font-size:.5em}'; document.head.appendChild(st); } } }
     if (S.phase === 'climb' || S.phase === 'summit') {
       E.mpSend({ hr: C.hr, st: C.st, p: +C.p.toFixed(3), dur: C.dur, fin: S.phase === 'summit', finT: S.finT, walk: C.walk || 0, jl: C.jugList, fl: C.fall ? [C.fall.from, C.fall.to] : 0 });
       E.send({ p: C.hr / TOPR, v: `${Math.max(0, Math.round(C.bodyH))} m` });   // (the lobby's party bar)
@@ -1259,7 +1281,8 @@ export default {
   answerHolds(E, rdt) {
     if (S.ringM) S.ringM.opacity = 0.7 + 0.3 * Math.sin(E.T * 4.5);
     if (S.ringM2) S.ringM2.color.setHex(0xffd23a).multiplyScalar(1.0 + 0.35 * (0.5 + 0.5 * Math.sin(E.T * 5)));   // (the yellow ring round the answer pills: a soft pulse)
-    for (const m of S.jugs) { const u = m.userData; if (u.on) { u.g = S.q && S.q.far ? 0 : Math.min(1, (u.g || 0) + rdt * 4); const s = u.g * (1 + 0.05 * Math.sin(E.T * 5 + u.k)); m.scale.set(s * jugK(), s * jugK(), s * jugZ()); continue; }
+    const wt = B2B && S.q && !S.q.r && S.me.hr === S.q.stop && S.me.st === 'idle'; S.waitK = cl((S.waitK || 0) + (wt ? 2 : -3) * rdt, 0, 1);   // (B2B: he is at the holds and waits for a word: they pulse harder)
+    for (const m of S.jugs) { const u = m.userData; if (u.on) { u.g = S.q && S.q.far ? 0 : Math.min(1, (u.g || 0) + rdt * 4); const s = u.g * (1 + (0.05 + 0.09 * S.waitK) * Math.sin(E.T * (5 + 2.5 * S.waitK) + u.k)); m.scale.set(s * jugK(), s * jugK(), s * jugZ()); continue; }
       if (u.fade) { if ((u.fadeDelay -= rdt) > 0) continue; const s = m.scale.x - rdt * 3; if (s <= 0.02) { m.visible = false; u.fade = false; } else m.scale.multiplyScalar(s / m.scale.x); } }
     if (S.crumble) { const c = S.crumble; if (c.t === 0) for (let j = 0; j < 3; j++) E.spray.emit(c.at, 10, 0, -1.5, 0, 0.8, 0.06); c.t += rdt; if (c.t > 1) S.crumble = null; }
   },
@@ -1301,7 +1324,10 @@ export default {
     const look = wp(cx + 0.15 + (qq ? 0.1 : 0), S.lookH, 0, new THREE.Vector3());   // (him in the middle, both side answer holds in view)
     // (the summit: the plateau's normal points up, so the wall camera would look straight down on his helmet; instead it hangs out over the drop
     // a little below him and looks up past him at the flag, the ridge and the sky)
-    S.zMix = (S.zMix || 0) + ((qq ? 1 : 0) - (S.zMix || 0)) * Math.min(1, rdt * 5); zoomOut(pos, look, lerp(ZWf(), ZQ, S.zMix));   // (v173: wide; a question zooms in a little)
+    S.zMix = (S.zMix || 0) + ((qq ? 1 : 0) - (S.zMix || 0)) * Math.min(1, rdt * 5);
+    // (B2B: the next holds come up 4-6 m over him: the camera steps back while they are far and comes in as he climbs to them, both always in the picture)
+    S.zFar = (S.zFar || 0) + ((B2B && qq ? cl((qq.A - C.hr - 4) / 9, 0, 1) : 0) - (S.zFar || 0)) * Math.min(1, rdt * 2);
+    zoomOut(pos, look, lerp(lerp(ZWf(), ZQ, S.zMix), ZFAR(), S.zFar));   // (v173: wide; a question zooms in a little)
     if (top) { const P = C.B.hips.getWorldPosition(new THREE.Vector3()); pos.set(P.x + 1.3, P.y + 1.3, P.z - 5.6); look.set(P.x - 0.2, P.y + 1.25, P.z + 2.0); }
     if (S.phase === 'menu' || S.phase === 'ready') { pos.set(C.root.position.x + 1.2, 2.2, -7.5); look.set(C.root.position.x, 1.8, 0); }
     E.cam(pos, look, gl ? 7 : 4, 58);
@@ -1352,7 +1378,7 @@ function raceTick(E) {
 function others() { return [...S.rivals, ...(S.friend && !S.fLost ? [S.friend] : [])]; }
 // (a falling climber counts from where its body is now (as its face on the race bar), never below the row the fall ends on: hr drops only when the
 //  rope has stopped, ~1 s later; so the place changes as the falling face passes another climber, on the bar and in the HUD alike)
-const estFin = (R) => S.t + (TOPR - R.hr) / (R.ai ? R.ai.rate : 2.2) + 2.7 * (20 - (R.ai ? R.ai.qi : Math.floor(R.hr / 15)));   // (an unfinished climber's guessed finish time: the podium ranks by it)
+const estFin = (R) => S.t + (TOPR - R.hr) / (R.ai ? R.ai.rate : 2.2) + (B2B ? 1.4 : 2.7) * (NQ - (R.ai ? R.ai.qi : B2B ? qDone(R.hr) : Math.floor(R.hr / 15)));   // (an unfinished climber's guessed finish time: the podium ranks by it)
 const finAt = (C) => (C === S.me ? (S.phase === 'summit' || S.phase === 'podium' ? S.finT : null) : C.fin ? C.finT : null);   // (when a climber reached the top, else null: finishers rank by it)
 const ahead = (A, B) => { const fa = finAt(A), fb = finAt(B); return fa != null ? fb == null || fa < fb : fb == null && rowNow(A) > rowNow(B); };   // (A is placed before B)
 const rowNow = (C) => (C.fall && C.fall.to != null ? Math.min(C.hr, Math.max(C.fall.to, C.bodyH / ROW + FR)) : C.hr);
