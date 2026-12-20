@@ -231,7 +231,7 @@ const WDS = +(Q.get('wds') ?? 0.5), WDL = +(Q.get('wdl') ?? 2.0);   // (measured
 //  painted strata, baked AO and zone tints are dropped. mode 'all': the wall tiles (every vertex); 'hue': a kit material holding rock and plants (a
 //  reddish vertex colour is rock, an olive one stays); 'far': B4's unlit far layers (their baked sun and haze kept: the rock's hue, at their brightness))
 const MONO = CANYON && Q.get('mono') !== '0', ROCKH = +(Q.get('rock') ?? 0xf7dcc0);   // (tuned from #f2c194: lit faces near cream, shade soft terracotta)
-const WROCK = [+(Q.get('rock1') ?? 0xc3c7c4), ROCKH, +(Q.get('rock3') ?? 0x8d929b), +(Q.get('rock4') ?? 0xd8ecfb)], WU = { uWR: { value: null }, uWY: { value: null } };   // (made in load(), when THREE is here)
+const WROCK = [+(Q.get('rock1') ?? 0xc3c7c4), ROCKH, +(Q.get('rock3') ?? 0x8d929b), +(Q.get('rock4') ?? 0x8cbde6)], WU = { uWR: { value: null }, uWY: { value: null } };   // (made in load(), when THREE is here)
 function initWorlds() { WU.uWR.value = WROCK.map((h) => new THREE.Color(h)); WU.uWY.value = new THREE.Vector3(...[1, 2, 3].map((k) => (k < NSEC ? prof(k * SEC_R * ROW, {}).y : 1e4))); }
 const WGLSL = `uniform vec3 uWR[4]; uniform vec3 uWY;
 vec3 wRock(vec3 wp, vec3 wn, out float snow) { float b1 = smoothstep(uWY.x - 1.2, uWY.x + 0.1, wp.y), b2 = smoothstep(uWY.y - 1.2, uWY.y + 0.1, wp.y), b3 = smoothstep(uWY.z - 1.2, uWY.z + 0.1, wp.y);
@@ -273,7 +273,7 @@ if (WORLDS) { const D = MOODS.jungle, W = (o) => Object.assign({}, D, { grade: O
   MOODS.w2 = W({});
   MOODS.w1 = W({ top: 0x5aa8ee, hor: 0xd8eef0, ridge: [0xb6d6bf, 0x8fbf9c, 0x6fa67e], sun: 0xfff4e2, sunI: 5.6, hemiSky: 0xcfe6ff, hemiGround: 0xbcd8a0, hemi: 2.2, rim: 0xfff2d8, exposure: 1.05, grade: { sat: 1.08 } });
   MOODS.w3 = W({ top: 0x6d8ec2, hor: 0xd6dee9, ridge: [0xe6ecf4, 0xbcc8da, 0x93a1ba], sun: 0xe6eeff, sunI: 5.2, sunEl: 0.5, hemiSky: 0xc8d4ea, hemiGround: 0xaab2c2, hemi: 2.1, rim: 0xdfe8ff, exposure: 1.04, grade: { sat: 0.96, warm: -0.05 } });
-  MOODS.w4 = W({ top: 0x4a98e6, hor: 0xdcedf8, ridge: [0xf0f7fc, 0xcbe2f4, 0xa6cbea], sun: 0xf4f9ff, sunI: 6, hemiSky: 0xd8ecff, hemiGround: 0xa6c8e0, hemi: 2.3, rim: 0xe8f4ff, exposure: 1.05, grade: { sat: 1.02, warm: -0.04 } }); }
+  MOODS.w4 = W({ top: 0x3f8ee0, hor: 0xcfe6f6, ridge: [0xf0f7fc, 0xcbe2f4, 0xa6cbea], sun: 0xf4f9ff, sunI: 6, hemiSky: 0xd8ecff, hemiGround: 0xa6c8e0, hemi: 2.3, rim: 0xe8f4ff, exposure: 1.05, grade: { sat: 1.02, warm: -0.04 } }); }
 // the answer words: printed on the pills (toon1): big, bold, dark navy, as wide as the pill's plate allows (C1's chips, restyled here, not in fastask.js)
 const WFONT = "'Nunito', 'Arial Rounded MT Bold', 'Arial Black', system-ui, sans-serif";
 const WCSS = `body.clToon .faW span { background: none !important; border: 0 !important; box-shadow: none !important; padding: .22em .18em !important; color: #14245c !important; font-family: ${WFONT} !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: 0 !important; text-shadow: none !important; -webkit-text-stroke: .2em #fff !important; paint-order: stroke fill !important; }
@@ -402,7 +402,7 @@ function prewarm(E) { const R = E.renderer, hid = []; E.scene.traverse((o) => { 
 const fmtClimb = (s0) => { const s = Math.round(s0 * 10) / 10, m = Math.floor(s / 60), r = s - m * 60; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : `${r.toFixed(1)} s`; };
 async function loadKit() {
   const P = (f) => loadGLB(`models/climb/${f}.glb?v=${KV}`), P2 = (f) => P(`climb2-${f}`).catch(() => P(`climb-${f}`));   // (the jungle kit as each piece lands)
-  const itP = WORLDS ? P('climb2-icetool').catch(() => null) : Promise.resolve(null);   // (v178: B1's ice tool, one in each hand in the ice world)
+  const itP = WORLDS ? P('climb2-icetool').catch(() => null) : Promise.resolve(null), iaP = WORLDS ? Promise.all([P('climb2-iceanswer'), P('climb2-iceanswer-crack'), P('climb2-iceslab')]).catch(() => null) : Promise.resolve(null);   // (v178: B1's ice kit)   // (v178: B1's ice tool, one in each hand in the ice world)
   const qsP = Q.get('qbar') === '1' ? Promise.resolve(null) : Promise.all([P('climb2-qslab'), P('climb2-qslab-s')]).catch(() => null);   // (v176: B1's question slabs, big and small)
   const simp = import('/adventures/lib/meshopt_simplifier.module.js').then(async (m) => { await m.MeshoptSimplifier.ready; return m.MeshoptSimplifier; }).catch(() => null);
   const [hs, ld, pr, sm, bd, pl, bi, SIMP, ...ws] = await Promise.all([P2('holds'), P2('ledge'), P('climb-props').catch(() => null), P2('summit').catch(() => null), P('climb2-backdrop').catch(() => null), P('climb2-plants').catch(() => null), P('climb-birds').catch(() => null), simp, ...[1, 2, 3, 4, 5].slice(0, NSEC).map((k) => Q.get('wdir') ? P(`${Q.get('wdir').replace(/[^\w/]/g, '')}climb2-wall-s${k}`) : P2(`wall-s${k}`))]);
@@ -425,6 +425,9 @@ async function loadKit() {
   // the holds: B3's shapes thinned to ~80 triangles with their chalk (seen from 6 m and more, about 25 pixels wide: the plan gives all the holds 8k)
   // (B1's jungle holds: white glossy pads in fat blue rims, six shapes ~210 triangles, the big answer jug and its seven break pieces, each where it sits in the jug)
   { const it = await itP; KIT.icetool = it ? it.scene : null; }
+  { const ia = await iaP; const pm = ia && ia[0].scene.getObjectByName('SM_IcePatch'), cm = ia && ia[1].scene.getObjectByName('SM_IcePatchCrack'), wo = ia && ia[1].scene.getObjectByName('WaterOut'), sl = ia && ia[2].scene.getObjectByName('SM_IceSlab'), st = ia && ia[2].scene.getObjectByName('Text_QSlab');
+    if (pm && cm) KIT.ice = { patch: pm.geometry, crack: cm.geometry, water: wo ? wo.position.clone() : new THREE.Vector3(0, -0.15, 0.04) };
+    if (sl && st) { sl.geometry.computeBoundingBox(); const b = sl.geometry.boundingBox; KIT.qslIce = { geo: sl.geometry, fw: +st.userData.face_w || 2.3, fh: +st.userData.face_h || 0.64, fz: st.position.z, w: b.max.x - b.min.x, h: b.max.y - b.min.y }; } }
   KIT.qsl = ((await qsP) || []).map((g) => { const m = g.scene.getObjectByName('SM_QSlab'), t = g.scene.getObjectByName('Text_QSlab'); if (!m || !m.isMesh || !t) return null; m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox;
     return { geo: m.geometry, fw: +t.userData.face_w || 2.3, fh: +t.userData.face_h || 0.64, fz: t.position.z, w: b.max.x - b.min.x, h: b.max.y - b.min.y }; }).filter(Boolean);
   const an = hs.scene.getObjectByName('SM_Hold_Answer'), j2 = !!an; { const hj = hs.scene.getObjectByName('SM_Hold_Jug'); KIT.holdLP = !!(hj && isLP(hj.material)); }
@@ -1097,7 +1100,7 @@ function buildHolds(E) {
   S.jugAll = [0, 1, 2, 3, 4, 5].map((k6) => { const k = k6 % 3, m = new THREE.Mesh(ag, PM || HM || new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, vertexColors: vc, emissive: 0xffc93a, emissiveIntensity: 0.08 }));
     const ring = RM ? new THREE.Mesh(KIT.ring, RM) : new THREE.Mesh(new THREE.PlaneGeometry(rs, rs), ringM); if (RM) { m.add(ring); m.userData.ring = ring; ring.userData.noCast = true; m.visible = false; m.userData.noCast = true; m.userData.k = k; E.scene.add(m); return m; } ring.position.set((bb.max.x + bb.min.x) / 2, (bb.max.y + bb.min.y) / 2, 0.012); ring.renderOrder = 2; ring.userData.noCast = true; m.add(ring); m.userData.ring = ring;
     m.visible = false; m.userData.noCast = true; m.userData.k = k; E.scene.add(m); return m; });
-  S.jugSets = [S.jugAll.slice(0, 3), S.jugAll.slice(3)]; S.jugs = S.jugSets[0];
+  S.jugSets = [S.jugAll.slice(0, 3), S.jugAll.slice(3)]; S.jugs = S.jugSets[0]; iceJugs(E, ag);
   S.ringM = ringM;
   if (KIT.holdLP) { S.holdIMs.forEach((IM, t) => shadowTwin(IM, octOf(geos[t]))); if (S.holdLo) S.holdLo.forEach((IM, t) => shadowTwin(IM, octOf(geos[t]))); shadowTwin(S.jugIM, octOf(jg)); for (const m of S.jugAll) m.userData.lpCast = true; }
   S.frus = new THREE.Frustum(); S.sph = new THREE.Sphere(new THREE.Vector3(), 0.35); S.pm = new THREE.Matrix4();
@@ -1202,6 +1205,7 @@ function askNow(E) {
   C.hidden = [stop, stop + 5];
   const us = [0, 1, 2].map((j) => C.u + latAt(C, A) + myOff(j)), pos = us.map((u) => wp(u, A * ROW, seatZ(u, A * ROW, 0.3, 0.12), new THREE.Vector3()));
   if (S.jugs.some((m) => m.visible)) { S.jugs = S.jugSets[S.jugs === S.jugSets[0] ? 1 : 0]; if (S.brk && S.jugs.includes(S.brk.J)) { S.brk = null; for (const s of S.shards) s.m.visible = false; } }
+  jugLook(WORLDS && secOf(stop) === 3);   // (v178: frosted ice patches in the ice world)
   S.jugs.forEach((m, k) => { m.userData.fade = false; m.userData.fadeDelay = 0; m.position.copy(pos[k]); holdQuat(A * ROW, m.quaternion); m.visible = true; m.scale.setScalar(0.01); m.userData.on = true; m.userData.g = 0; });
   const q = { i, stop, A, pos, us, r: null, t0: E.T };
   S.q = q;
@@ -1245,7 +1249,7 @@ function buildQSlab(E) {
   S.qsU = [0, 1].map(() => { const cv = document.createElement('canvas'); cv.width = QS_CW; cv.height = 256; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     const tm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }), grp = new THREE.Group(), slab = new THREE.Mesh(MS[0].geo, mat), txt = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), tm);
     slab.userData.noCast = true; txt.userData.noCast = true; txt.renderOrder = 2; grp.add(slab, txt); grp.visible = false; E.scene.add(grp);
-    return { MS, grp, slab, txt, cv, tex, on: false, g: 0, delay: 0, top: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }; });
+    return { MS, mat0: mat, grp, slab, txt, cv, tex, on: false, g: 0, delay: 0, top: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }; });
   S.qs = S.qsU[0];   // (two, used in turn, as the answer slabs)
   if (!document.getElementById('clQsCss')) { const st = document.createElement('style'); st.id = 'clQsCss'; st.textContent = 'body.clQS #faSent{display:none}body.clQS #faStrip{width:auto;padding:4px 6px}'; document.head.appendChild(st); }
   document.body.classList.add('clQS'); try { document.fonts && document.fonts.load('64px "Lilita One"'); } catch (e) {}
@@ -1271,13 +1275,13 @@ function qsShow(C, q, fq) {
   if (!S.qs || !fq) return; if (S.qs.grp.visible) S.qs = S.qsU[S.qs === S.qsU[0] ? 1 : 0]; const QS = S.qs, ctx = QS.cv.getContext('2d'), toks = qsTokens(fq), JK = jugK(), bb = S.agBB, pw = (bb.max.x - bb.min.x) * JK;
   const W = Math.abs(q.us[0] - q.us[2]) + pw + 0.04, uc = (q.us[0] + q.us[2]) / 2;
   // (the big slab, as wide as the row (x0.85-1.4); the small one when the row is narrow (the wall goes on past the middle tiles: the outer columns))
-  const big = QS.MS[0], sm = QS.MS[1] || big, M = W < +(Q.get('qssmall') ?? 2.4) ? sm : big, s = cl(W / M.w, 0.85, +(Q.get('qsmax') ?? 1.4));
+  const big = QS.MS[0], sm = QS.MS[1] || big, ICE = WORLDS && !!KIT.qslIce && secOf(q.stop) === 3, M = ICE ? KIT.qslIce : W < +(Q.get('qssmall') ?? 2.4) ? sm : big, s = cl(W / M.w, 0.85, +(Q.get('qsmax') ?? 1.4));
   const CH = Math.round(QS_CW * M.fh / M.fw), maxW = QS_CW - 40;
   let F = Math.min(QS_F, Math.floor(CH / 1.5)), L, gapW; for (;;) { ctx.font = `${F}px ${QS_FONT}`; gapW = Math.max(F * 2.6, ...fq.words.map((w) => ctx.measureText(w.text).width + F * 0.7)); L = qsLay(ctx, toks, F, maxW, gapW); if (L.length <= 3 && L.length * F * 1.2 + F * 0.3 <= CH || F <= QS_FMIN) break; F -= 3; }
   if (QS.cv.height !== CH) { QS.cv.height = CH; QS.tex.dispose(); QS.tex = new THREE.CanvasTexture(QS.cv); QS.tex.colorSpace = THREE.SRGBColorSpace; QS.tex.anisotropy = 8; QS.txt.material.map = QS.tex; QS.txt.material.needsUpdate = true; }
   QS.lay = { L, F, CH, gapW, fq }; qsDraw(null);
   const SW = M.w * s, H = M.h * s, hc = q.A * ROW + bb.max.y * JK + 0.08 + H / 2;
-  QS.slab.geometry = M.geo; QS.txt.scale.set(M.fw, M.fh, 1); QS.txt.position.z = M.fz + 0.008; QS.s = s;   // (the words 8 mm in front of the face (x s))
+  QS.slab.geometry = M.geo; QS.slab.material = ICE ? (S.iceSlabM || (S.iceSlabM = new THREE.MeshStandardMaterial({ color: 0xf2f9ff, roughness: 0.22, metalness: 0, envMapIntensity: 1.0, emissive: 0xa9c6de, emissiveIntensity: 0.4 }))) : QS.mat0; QS.txt.scale.set(M.fw, M.fh, 1); QS.txt.position.z = M.fz + 0.008; QS.s = s;   // (the words 8 mm in front of the face (x s))
   let z = -9; for (let i = 0; i <= 8; i++) for (let j = 0; j <= 4; j++) z = Math.max(z, SEAT && WZ.size ? wz(uc - SW / 2 + SW * i / 8, hc - H / 2 + H * j / 4) : 0);   // (its flat back 2 cm into the most forward rock under it)
   wp(uc, hc, z - SEAT_IN, QS.grp.position); holdQuat(hc, QS.grp.quaternion); QS.grp.visible = true; QS.grp.scale.setScalar(0.01); QS.on = true; QS.g = 0; QS.H = H; QS.W = SW;
   wp(uc + SW / 2, hc + H / 2, z + 0.1, QS.top[0]); wp(uc, hc + H / 2, z + 0.1, QS.top[1]); wp(uc - SW / 2, hc + H / 2, z + 0.1, QS.top[2]); q.top = QS.top;
@@ -1333,10 +1337,38 @@ function buildShards(E) {   // (B1's pieces of the answer jug when they are in: 
   const parts = P && P.length ? P : [...Array(8)].map((_, i) => ({ geo: new THREE.DodecahedronGeometry(i < 5 ? 0.055 : 0.04, 0), at: new THREE.Vector3((hh(i * 3.3) - 0.5) * 0.3, (hh(i * 5.7) - 0.5) * 0.24, 0.04), mat: i < 5 ? W : B }));
   S.shards = parts.map((p) => { const m = new THREE.Mesh(p.geo, PT && P && P.length ? PT : (p.mat || W)); m.visible = false; m.userData.noCast = true; E.scene.add(m); return { m, at: p.at, v: new THREE.Vector3(), w: new THREE.Vector3() }; });
 }
-function breakHold(E, k, at) { const J = S.jugs[k]; J.userData.on = false; J.userData.fade = false; S.brk = { t: 0, J, at: J.position.clone(), q: J.quaternion.clone(), s: J.scale.x, out: false }; void at; }
+function breakHold(E, k, at) { const J = S.jugs[k]; J.userData.on = false; J.userData.fade = false; S.brk = { t: 0, J, at: J.position.clone(), q: J.quaternion.clone(), s: J.scale.x, out: false, ice: !!J.userData.ice }; void at; }
+// (v178, Michal: "the right answer is where you will put it, wrong means hollow space and water starts pouring out of it": in the ice world the answers are B1's
+//  frosted patches (a dark blue backing so they read on the pale ice, the yellow ring as on the slabs); a wrong one cracks open (his crack piece) and water pours out
+//  of it with a splash below; a rival's wrong answer cracks the ice at their reach too, only when on screen, a shorter stream)
+function iceJugs(E, ag) { if (!KIT.ice) return; const bb = ag.boundingBox, P = KIT.ice.patch; P.computeBoundingBox(); const pb = P.boundingBox, pcx = (pb.max.x + pb.min.x) / 2, pcy = (pb.max.y + pb.min.y) / 2, bcx = (bb.max.x + bb.min.x) / 2, bcy = (bb.max.y + bb.min.y) / 2;
+  const sx = (bb.max.x - bb.min.x) / (pb.max.x - pb.min.x) * 1.02, sy = sx * +(Q.get('icey') ?? 0.66), fit = (g, k = 1, kz = 1, dz = 0) => g.clone().translate(-pcx, -pcy, 0).scale(sx * k, sy * k, sx * kz).translate(bcx, bcy, dz);
+  const I = KIT.ice; I.pG = fit(I.patch); I.cG = fit(I.crack); I.bG = fit(I.patch, 1.24, 0.35, -0.004); I.wo = I.water.clone().sub(new THREE.Vector3(pcx, pcy, 0)).multiply(new THREE.Vector3(sx, sy, sx)).add(new THREE.Vector3(bcx, bcy, 0));
+  S.iceM = new THREE.MeshStandardMaterial({ color: 0xeef8ff, roughness: 0.16, metalness: 0, envMapIntensity: 1.2, emissive: 0x9fc9ee, emissiveIntensity: 0.22 }); S.iceBackM = new THREE.MeshBasicMaterial({ color: 0x1d4a86 });
+  for (const m of S.jugAll) { const b = new THREE.Mesh(I.bG, S.iceBackM); b.visible = false; b.userData.noCast = true; m.add(b); m.userData.iceBack = b; m.userData.pill = { g: m.geometry, mat: m.material }; }
+  S.water = [0, 1, 2, 3].map((j) => waterMesh(E, j ? 36 : 72)); S.rCrack = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(I.cG, S.iceM), b = new THREE.Mesh(I.bG, S.iceBackM); m.add(b); m.visible = false; m.userData.noCast = true; b.userData.noCast = true; E.scene.add(m); return { m, t: 9 }; }); }
+function jugLook(ice) { if (!KIT.ice || !KIT.ice.pG) return; for (const m of S.jugs) { const u = m.userData; if (u.ice === ice) continue; m.geometry = ice ? KIT.ice.pG : u.pill.g; m.material = ice ? S.iceM : u.pill.mat; u.iceBack.visible = ice; u.ice = ice; } }
+const WATER_VS = 'uniform float uT, uLife, uA, uH; uniform vec3 uO, uN; attribute float aR; varying float vA;\n' +
+  'void main() { float ph = fract(aR * 7.13 + uT * 1.7), t = ph * 0.75, born = uT - t; vec3 s = vec3(fract(aR * 31.7) - 0.5, 0.0, fract(aR * 57.3) - 0.5);' +
+  ' vec3 p = uO + uN * (0.06 + 0.5 * t) + vec3(0.0, -0.25 * t - 4.9 * t * t, 0.0) + s * (0.04 + 0.22 * t);' +
+  ' vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = (0.08 + 0.1 * t) * uH * projectionMatrix[1][1] * 0.5 / max(0.3, -mv.z);' +
+  ' vA = uA * (1.0 - ph * 0.7) * step(0.0, born) * step(born, uLife); }';
+const WATER_FS = 'varying float vA; void main() { vec2 c = gl_PointCoord - 0.5; float d = length(c), k = smoothstep(0.5, 0.15, d); if (k * vA < 0.02) discard; gl_FragColor = vec4(mix(vec3(0.2, 0.55, 0.95), vec3(0.85, 0.95, 1.0), smoothstep(0.35, 0.0, d)), k * vA); }';
+function waterMesh(E, n) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(Float32Array.from({ length: n }, (_, i) => (i + 0.5) / n), 1));
+  const U = { uT: { value: 0 }, uLife: { value: 1 }, uA: { value: 0 }, uH: { value: 800 }, uO: { value: new THREE.Vector3() }, uN: { value: new THREE.Vector3(0, 0, -1) } };
+  const o = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: WATER_VS, fragmentShader: WATER_FS, transparent: true, depthWrite: false, fog: false })); o.frustumCulled = false; o.visible = false; o.renderOrder = 30; o.userData.noCast = true; E.scene.add(o); return { o, U, splash: 0 }; }
+function waterAt(j, at, life) { const W = S.water && S.water[j]; if (!W) return; prof(at.y, _pf); W.U.uO.value.copy(at); W.U.uN.value.set(0, _pf.ny, _pf.nz); W.U.uT.value = 0; W.U.uLife.value = life; W.U.uA.value = 1; W.o.visible = true; W.splash = 0.3; }
+function waterTick(E, dt) { if (!S.water) return; const Hp = E.renderer.domElement.height;
+  for (const W of S.water) { if (!W.o.visible) continue; const U = W.U; U.uT.value += dt; U.uH.value = Hp; if (U.uT.value > U.uLife.value + 0.8) W.o.visible = false;
+    if (W.splash > 0 && (W.splash -= dt) <= 0) { W.splash = 0; const p = _v4.copy(U.uO.value); p.y -= 1.4; p.addScaledVector(U.uN.value, 0.6); E.spray.emit(p, 9, 0, 1.6, 0, 0.7, 0.05); } }
+  for (const c of S.rCrack || []) { if (!c.m.visible) continue; c.t += dt; if (c.t > 1.6) { const s = c.m.scale.x - dt * 3; if (s <= 0.03) c.m.visible = false; else c.m.scale.setScalar(s); } } }
+function rivalCrack(E, R, qi) { const j = R.lane, c = S.rCrack && S.rCrack[j]; if (!c || !E) return; const h = (R.hr + 2) * ROW, u = R.u + latAt(R, R.hr + 2) + [ANS_X, 0, -ANS_X][Math.floor(hh(qi * 3.1 + R.lane) * 3)], p = wp(u, h, seatZ(u, h, 0.3, 0.12), _v5).clone();
+  const n = p.clone().project(E.camera); if (Math.abs(n.x) > 1.05 || Math.abs(n.y) > 1.05 || n.z > 1) return;   // (off screen: they just slip)
+  c.m.position.copy(p); holdQuat(h, c.m.quaternion); c.m.scale.setScalar(jugK()); c.m.visible = true; c.t = 0; waterAt(j, c.m.localToWorld(KIT.ice.wo.clone()), 0.8); E.spray.emit(p, 6, 0, 0.6, 0, 0.5, 0.04); }
 function brkTick(E, dt) {
   const b = S.brk; if (!b) return; b.t += dt; const J = b.J;
   if (b.t < 0.32) { J.quaternion.copy(b.q).multiply(_q.setFromAxisAngle(_v1.set(0, 0, 1), 0.08 * Math.sin(b.t * 70) * (1 - b.t / 0.32))); return; }   // (it shakes and cracks)
+  if (b.ice) { if (!b.out) { b.out = true; J.quaternion.copy(b.q); J.geometry = KIT.ice.cG; waterAt(0, J.localToWorld(KIT.ice.wo.clone()), 1.6); E.spray.emit(b.at, 8, 0, 0.8, 0, 0.6, 0.045); } if (b.t > 2.0 && !J.userData.fade) { J.userData.fade = true; J.userData.fadeDelay = 0; } if (b.t > 2.4) S.brk = null; return; }   // (v178: the ice cracks open, water pours out)
   if (!b.out) { b.out = true; J.visible = false; J.quaternion.copy(b.q); prof(b.at.y, _pf); S.crumble = { at: b.at, t: 0 };
     for (const s of S.shards) { s.m.position.copy(s.at).multiplyScalar(b.s).applyQuaternion(b.q).add(b.at); s.m.quaternion.copy(b.q); s.m.visible = true;
       _v2.copy(s.at).applyQuaternion(b.q).normalize(); s.v.copy(_v2).multiplyScalar(0.9 + 0.6 * Math.random()).add(_v3.set(0, _pf.ny, _pf.nz).multiplyScalar(1.2 + 0.8 * Math.random())); s.v.y += 1.2;
@@ -1406,7 +1438,7 @@ function rivalTick(E, R, dt) {
   if (R.st !== 'idle') return;
   const qi = R.ai.qi; if (qi < NQ && R.hr === stopRow(qi)) { R.ai.wait = R.ai.wait ?? (B2B ? Math.max(0.15, RREAD[R.lane] * (0.75 + 0.5 * hh(qi * 7 + R.lane)) - (S.t - (R.ai.qT || 0))) : 0.6 + 1.3 * hh(qi * 7 + R.lane)); R.ai.wait -= dt; if (R.ai.wait > 0) return; R.ai.wait = null; R.ai.qi++; R.ai.qT = S.t + 0.6;
     const ok = hh(qi * 13.7 + R.lane * 3.3) < 0.75; R.boost = ok ? qBoost(B2B ? RREAD[R.lane] * (0.75 + 0.5 * hh(qi * 7 + R.lane)) : 99) : 1;   // (v177: their reading time sets their pace)
-    if (ok) { const off = [ANS_X, 0, -ANS_X][Math.floor(hh(qi + R.lane) * 3)]; R.jugs.set(R.hr + 2, off); R.jugList.push([R.hr + 2, off]); R.hr += 2; startMove(R, 'dyno', 1.0); } else { R.hr -= SP; startMove(R, 'slide', 0.9); }
+    if (ok) { const off = [ANS_X, 0, -ANS_X][Math.floor(hh(qi + R.lane) * 3)]; R.jugs.set(R.hr + 2, off); R.jugList.push([R.hr + 2, off]); R.hr += 2; startMove(R, 'dyno', 1.0); } else { if (WORLDS && secOf(R.hr) === 3) rivalCrack(_E, R, qi); R.hr -= SP; startMove(R, 'slide', 0.9); }
     return; }
   // (a light catch-up: more than 12 rows from where they like to be, they speed up or ease off; inside that the questions decide)
   const gap = R.hr - S.me.hr - R.ai.bias, band = gap > 12 ? 0.8 : gap < -12 ? 1.25 : 1;
@@ -1488,6 +1520,7 @@ export default {
     MYST = null; Object.assign(S, { phase: 'menu', t: 0, qi: 0, q: null, lastAns: -99, lastGust: -99, lookH: null, gust: null, held: false, taps: 0, finT: 0, crumble: null, sec: 0, gi: gustRows(), botT: 0, autoT: 0, secShown: 0, hearts: 3, falls: 0, falling: false, lowerTo: null, zone: 1 });
     if (S.qsU) for (const U of S.qsU) { U.grp.visible = false; U.on = false; } if (S.H) S.H.set(3); if (S.brk) { S.brk = null; for (const s of S.shards) s.m.visible = false; }
     podHide(); for (const C of S.all) { C.pod = null; C.podT0 = null; }
+    for (const W of S.water || []) W.o.visible = false; for (const c of S.rCrack || []) c.m.visible = false;
     S.jugAll.forEach((m) => { m.visible = false; m.userData.on = false; m.userData.fade = false; m.userData.fadeDelay = 0; }); if (S.FA) S.FA.reset();
     if (E.moodc && E.moodc.to) E.moodc.to(WORLDS ? 'w1' : 'jungle', 0.01);
     for (const C of S.all) poseClimber(E, C, 0); drawHolds(E); E.snapCam && E.snapCam(); tileLod(E);
@@ -1562,7 +1595,7 @@ export default {
     const W = S.wind + (S.gust && S.gust.ph === 'blow' ? 0.8 : 0);
     for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * (W + (MATCH ? 0.4 : 0)) * (X === C && S.held ? 0.3 : 1) : 0;   /* (v176: a little hang sway in still air too; the rope hangs from his hips and follows) */
     for (const X of S.all) if (X.root.visible) poseClimber(E, X, dt);
-    climbRopeTick(); if (S.FX) { S.FX.update(rdt, E.camera); if (WORLDS && S.FX.parts) { const on = (S.secShown ?? 0) < 2; for (const p of Object.values(S.FX.parts)) if (/leaves|butterflies/.test(p.name || '')) { if (!on) { if (p.visible) p.userData.wHid = true; p.visible = false; } else if (p.userData.wHid) { p.visible = true; p.userData.wHid = false; } } } } if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); pickTick(E); qsRect(E); worldFXTick(E, rdt); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
+    climbRopeTick(); if (S.FX) { S.FX.update(rdt, E.camera); if (WORLDS && S.FX.parts) { const on = (S.secShown ?? 0) < 2; for (const p of Object.values(S.FX.parts)) if (/leaves|butterflies/.test(p.name || '')) { if (!on) { if (p.visible) p.userData.wHid = true; p.visible = false; } else if (p.userData.wHid) { p.visible = true; p.userData.wHid = false; } } } } if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); pickTick(E); qsRect(E); worldFXTick(E, rdt); waterTick(E, rdt); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
     if (!!(S.q && S.q.far) !== !!S.farCls) { S.farCls = !!(S.q && S.q.far); document.body.classList.toggle('clFar', S.farCls); }   // (landscape: the words wait till he is near)
     if (S.H) { const on = S.phase === 'climb' || S.phase === 'ready'; if (on !== S.hOn) { S.hOn = on; S.H.show(on); } }
     { const low = B2B && S.phase === 'climb'; if (low !== !!S.lowCls) { S.lowCls = low; document.body.classList.toggle('clLow', low);   // (B2B: a question is always up: the call-outs (wind, leaf drop, a section) go low and small, under him)
