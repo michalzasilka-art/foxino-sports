@@ -1279,6 +1279,10 @@ export default {
     addEventListener('keyup', (e) => { if (e.key === ' ') S.held = false; });
     S.FA = makeFastAsk(E, { total: NQ, burst: 'drops', gap: B2B ? 0.6 : 3 });
     prog(90, 'Roping up…'); this.reset(E); S.warmed = prewarm(E); domWarm(E);
+    // (v176 light rock: the engine's answer flash (a 120 px inset glow at .55 alpha) washed the whole light frame green or red: the climb's own,
+    //  a thin edge at .25 that fades a little faster; the engine's E.flash is only replaced here, so the other sports keep theirs; &softflash=0: the old one)
+    if (CANYON && Q.get('softflash') !== '0') E.flash = (col) => { const f = document.getElementById('flash'); if (!f) return; const c = String(col).replace(/,\s*[\d.]+\)\s*$/, ',.25)');
+      f.style.transition = 'none'; f.style.boxShadow = `inset 0 0 60px 8px ${c}`; f.style.opacity = '1'; void f.offsetWidth; f.style.transition = 'opacity .45s'; f.style.opacity = '0'; };
     // (BUG 232: both sound setups (climb's and the engine's, ~90 ms each: a new AudioContext opens the audio device, 2 s of noise is made) ran in the
     //  Play tap's frame; made here during the menu (they wait suspended), the tap only resumes them)
     if (Q.get('audwarm') !== '0') setTimeout(() => { try { sndInit(); } catch (e) {} import('/penalty/sound.js').then((m) => { try { m.unlock(); } catch (e) {} }).catch(() => {}); }, 1500);
