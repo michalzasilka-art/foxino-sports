@@ -196,11 +196,20 @@ export default {
               float g1 = vnz(vWP.xz * 0.45 + vec2(uT * 0.32, uT * 0.18)), g2 = vnz(mat2(0.8, -0.6, 0.6, 0.8) * vWP.xz * 0.9 - uT * 0.22);
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), smoothstep(0.62, 0.9, g1 * 0.55 + g2 * 0.45) * 0.28);`); };
           o.material = m; } });
-      mapM.updateMatrixWorld(true); E.scene.add(mapM); S.map = mapM;
+      mapM.updateMatrixWorld(true); S.map = mapM;
+      // big pieces cut into 32 m tiles (by each triangle's middle), so the camera inside the ring of islands draws only the tiles in front of it
+      const big = []; mapM.traverse((o) => { if (o.isMesh && o.geometry.attributes.position.count > 6000) big.push(o); });
+      for (const o of big) { const g0 = o.geometry, gi = g0.index ? g0.toNonIndexed() : g0, P = gi.attributes.position, n = P.count / 3, cells = new Map(), T = 32, m = o.matrixWorld, v = new THREE.Vector3();
+        for (let t = 0; t < n; t++) { let cx = 0, cz = 0; for (let j = 0; j < 3; j++) { v.fromBufferAttribute(P, t * 3 + j).applyMatrix4(m); cx += v.x; cz += v.z; } const key = Math.floor(cx / 3 / T) + ',' + Math.floor(cz / 3 / T); let c = cells.get(key); if (!c) cells.set(key, (c = [])); c.push(t); }
+        if (cells.size < 2) continue; const par = o.parent;
+        for (const [key, tris] of cells) { const g = new THREE.BufferGeometry(); for (const [nm, at] of Object.entries(gi.attributes)) { const w = at.itemSize, src = at.array, out = new src.constructor(tris.length * 3 * w); tris.forEach((t, i) => out.set(src.subarray(t * 3 * w, t * 3 * w + 3 * w), i * 3 * w)); g.setAttribute(nm, new THREE.BufferAttribute(out, w, at.normalized)); }
+          g.computeBoundingSphere(); const p = new THREE.Mesh(g, o.material); p.name = o.name + '_' + key; p.position.copy(o.position); p.quaternion.copy(o.quaternion); p.scale.copy(o.scale); p.userData.noCast = true; p.receiveShadow = true; par.add(p); }
+        par.remove(o); g0.dispose(); }
+      E.scene.add(mapM);
     }
     // the start and finish: B1's arch across the river, its posts on the banks
     { const g = new THREE.Group(); if (archM) { const a = archM.clone(true); a.scale.set(0.78, 0.95, 0.95); g.add(a); } else { const a = new THREE.Mesh(new THREE.TorusGeometry(6.6, 0.6, 8, 28, Math.PI), new THREE.MeshStandardMaterial({ color: 0xff4d6d, roughness: 0.45 })); a.scale.y = 0.75; g.add(a); }
-      S.path.frame(ARCH, fr); g.position.set(fr.x, 0, fr.z); g.rotation.y = fr.yaw; g.traverse((q) => { q.userData.noCast = true; }); E.scene.add(g); S.ends = [g]; }
+      S.path.frame(ARCH, fr); g.position.set(fr.x, 0, fr.z); g.rotation.y = fr.yaw; g.traverse((q) => { q.userData.noCast = true; }); E.scene.add(g); S.ends = [g]; S.arch = g; }
   },
   reset(E) {
     if (S.pod) { S.pod.dispose(); S.pod = null; } S.finOrder = null;
@@ -269,7 +278,7 @@ export default {
   async podium(E) {
     const { THREE } = E; await K.fontsReady();
     const PK = await this.podKit(E), { root, posts, steps, conf, spray } = PK;   /* (BUG 222: built and drawn once while loading; here it is only moved into place and shown) */
-    const fr = S.path.frame(S.s + 34, {}); root.position.set(fr.x, 0, fr.z); root.rotation.y = fr.yaw; root.visible = conf.mesh.visible = spray.points.visible = true; root.updateMatrixWorld(true);
+    const fr = S.path.frame(Math.min(Math.max(S.s + 10, L + 34), L + 50), {}); root.position.set(fr.x, 0, fr.z); root.rotation.y = fr.yaw; root.visible = conf.mesh.visible = spray.points.visible = true; root.updateMatrixWorld(true);
     const W = (x, y, z) => root.localToWorld(new THREE.Vector3(x, y, z)), DW = 7.4, DD = 5.6, TOP = 0.35;
     const rows = (S.finOrder || [{ me: true }]).map((o) => (o.me ? { me: true, name: 'YOU', line: `${S.pts} pts` } : { r: o.r, name: o.r.name, line: o.r.friend && E.mpFriend && E.mpFriend.pts != null ? `${E.mpFriend.pts} pts` : '' }));
     const tags = new K.Tags(), C = [];
@@ -546,6 +555,7 @@ export default {
   },
   cull(E) {
     const t = S.waterU.uT.value, fx = S.hoopFx, a = fx ? E.T - fx.t : 9;
+    if (S.arch) S.arch.visible = !!S.pod || E.camera.position.distanceTo(S.arch.position) < 150 * QL.dist;   // (the arch: only near, ~6k)
     for (const [j, set] of (S.hoopSets || []).entries()) if (set) for (const h of set) { h.userData.ring.rotation.z = Math.sin(t * 1.3 + j * 2 + h.userData.k) * 0.06;
       const dc = E.camera.position.distanceTo(h.position), op = Math.max(0.12, Math.min(1, (dc - 2.5) / 5)); h.userData.ring.material.opacity = op; h.userData.ring.material.transparent = op < 1; h.children[1].visible = op > 0.6;   // (fading as the camera goes through)
       const on = fx && fx.set === set && h.userData.k === fx.k && a < 1.2, m = h.userData.ring.material; m.emissiveIntensity = on ? 1.2 * (1 - a / 1.2) + 0.3 : 0.3; h.scale.setScalar(on ? 1 + 0.18 * Math.sin(Math.min(1, a / 0.3) * Math.PI) : 1);
