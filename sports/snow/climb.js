@@ -573,11 +573,12 @@ const iz = (u, h) => (IZ.z ? IZ.z[cl(Math.round((h - IZ.y0) / IZ.d), 0, IZ.h - 1
 const FSOLE = +(Q.get('fsole') ?? -0.012);   // (the sole's outside this far into the rock's face: no gap shows)
 const FUP = +(Q.get('fup') ?? 0.2);   // (bent knees: the feet this much of a leg higher than hanging straight)
 const latF = (C, r) => latAt(C, NAT ? r + FR : r);
+const _spot = new Map();
 function footPos(C, r, side, out, lat = null) { const u = C.u + (lat != null ? lat : latAt(C, r)) + side * COL;
-  if (ICEFIT && IZ.z && (NAT || secOf(r) >= 3)) { const h = r * ROW; let best = 1e9, bu = u, bh = h, bz = 0;
+  if (ICEFIT && IZ.z && (NAT || secOf(r) >= 3)) { const h = r * ROW, fk = Math.round(h * 500) * 8192 + Math.round((u + 8) * 500), kn = _spot.get(fk); if (kn) return wp(kn[0], kn[1], kn[2], out); let best = 1e9, bu = u, bh = h, bz = 0;   // (each foothold is looked for once)
     for (const dy of FDY) for (const dx of FDX) { let lo = 9, hi = -9; for (const a of [-0.1, -0.05, 0, 0.05, 0.1]) for (const b of [-0.05, 0.05]) { const z = iz(u + dx + b, h + dy + a); lo = Math.min(lo, z); hi = Math.max(hi, z); }
       const c = (hi - lo) - 0.3 * hi + 0.25 * Math.abs(dy) + 0.3 * Math.abs(dx); if (c < best) { best = c; bu = u + dx; bh = h + dy; bz = hi; } }
-    return wp(bu, bh, Math.max(bz, -0.25), out); }
+    if (_spot.size > 6000) _spot.clear(); _spot.set(fk, [bu, bh, Math.max(bz, -0.25)]); return wp(bu, bh, Math.max(bz, -0.25), out); }
   return wp(u, r * ROW, SEAT && WZ.size ? rockAt(u, r * ROW, 0.1, 0.2) : 0, out); }
 function holdPos(C, r, side, out, d = 0.03) {
   if (C.jugs.has(r)) { const u = C.u + C.jugs.get(r); return wp(u + side * 0.07, r * ROW, d + 0.02 + seatZ(u, r * ROW, 0.22, 0.12), out); }
