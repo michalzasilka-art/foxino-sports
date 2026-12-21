@@ -873,8 +873,8 @@ const mvLeap = (M, s) => { const from = s > 0 ? 'armR' : 'armL', H = M.clips.cli
 function mvKnee(C, j, T, dt) { const K = C.ikb[j + 2], q = C.root.quaternion, P = PL[j + 2]; K.ns = true; K.a.getWorldPosition(P).add(_tmp.set(SIDE[j] * 0.5, 0.4, 0.55).applyQuaternion(q)); ikB(K, T, P, 1, dt);
   prof(T.y, _pf); TD.set(0, -_pf.ny * 0.87 + _pf.ty * 0.49, -_pf.nz * 0.87 + _pf.tz * 0.49).normalize(); if (K.lc) { boneTo(K.c, K.lc, TD, K.Hc, 1); ankleCap(K); } }
 const MVK = LEGK && Q.get('mvk') === '1', _mw = [null, null, null];
-// (a hold breaks: with the hand-made slip he hangs on from the same hold and catches himself there; on ice, and for who has no clip yet, the code pose drops him a move)
-const slipClip = (C) => !!(C.mv && C.mv.clips.climb_slip_L && C.mv.clips.climb_slip_R && !C.gearOn && !(isLedge(C.hr) && C.hr > 0));
+// (a hold breaks: a wrong answer always drops him one move. The first hand-made slip hangs on in place, so the code pose plays until the slip with the drop in it is there; &slc=1 shows the first one)
+const SLC = Q.get('slc') === '1', slipClip = (C) => !!(SLC && C.mv && C.mv.clips.climb_slip_L && C.mv.clips.climb_slip_R && !C.gearOn && !(isLedge(C.hr) && C.hr > 0));
 function mvPose(E, C, dt) { const M = C.mv, r = C.hr, sw = swapOf(C), s = sw && sw.odd ? -leadOf(r) : leadOf(r), leap = C.st === 'dyno', move = leap || C.st === 'move', ice = C.gearOn && M.ice && !leap, nm = leap ? mvLeap(M, s) : (ice ? 'ice_' : 'climb_') + (move ? 'move_' : C.st === 'slip' ? 'slip_' : C.st === 'shake' && !ice && M.clips.climb_shake_L && M.clips.climb_shake_R ? 'shake_' : 'hang_') + (s > 0 ? 'L' : 'R'), G = leap || ice ? 0.6 : MVG, c = M.clips[nm], R = C.root, T = C.tgt, key = nm + r; if (!_mw[0]) for (let i = 0; i < 3; i++) _mw[i] = new THREE.Vector3(); M.o0 = ice ? M.fi : M.fr; M.W = M.o0.W; if (key !== M.key) M.hit = 0;
   if (!M.on) { mvSnap(C); mvRest(M); M.on = true; M.pin = {}; for (const K of C.ikb) { K.f = 1; K.qa = K.qb = K.pn = null; } } else if (key !== M.key && (move ? !M.wasMove : C.st === 'slip' || C.st === 'shake' || sw && !M.wasMove && M.hr === r)) mvSnap(C); M.key = key; M.hr = r; C.rsOn = !!sw; const st = sw ? sw.t : 9; M.wasMove = move;
   const t = leap ? C.p * c.dur : move ? mvTime(C, C.p, G) : C.st === 'slip' || C.st === 'shake' && !ice ? C.p * c.dur : (C.restT % c.dur), up = mvKey(c, 'up', t), k = move ? cl((up - M.o0.up) / (SP * ROW), 0, 1) : 1, r0 = move ? r - SP : r;
@@ -1570,7 +1570,7 @@ function askNow(E) {
   S.FA.ask({ how: 'world', tag: B2B ? `${i + 1} / ${NQ}` : `${(i % 4) + 1} / 4`, timeout: B2B ? 0 : 14,   /* (B2B: no time limit: he waits at the holds, they pulse) */ anchors: (out) => { prof(A * ROW, _pf); const ny = _pf.ny, nz = _pf.nz; for (let k = 0; k < 3; k++) { out[k].copy(pos[k]); if (TOON && KIT.answer) { out[k].y += ny * 0.065 * AS * jugZ(); out[k].z += nz * 0.065 * AS * jugZ(); } else out[k].y += 0.03; } } }).then((r) => { q.r = r; });   // (the word on the hold)
   if (S.qs && S.FA.open) qsShow(C, q, S.FA.q);   // (FA.open: a real question (none found: FA.q is still the last one))   // (14 s without an answer: missed, it comes back later)
 }
-const byHim = (C) => C.B.head.getWorldPosition(new THREE.Vector3()).add(_tmp.set(isLand() ? -1.9 : 0, isLand() ? -0.6 : -2.3, 0));   // (where PERFECT! and OOPS! stand: under him, beside him on a wide screen, off the question)
+const byHim = (C, dn = 0) => C.B.head.getWorldPosition(new THREE.Vector3()).add(_tmp.set(isLand() ? -1.9 : 0, isLand() ? -0.6 : -2.3 - dn, 0));   // (where PERFECT! and OOPS! stand: under him, beside him on a wide screen, off the question)
 function resolveQ(E) {
   const q = S.q, r = q.r, C = S.me; if (C.hr !== q.stop || C.st !== 'idle') return false; qbSet(C, q);   // (he answers from the stop: a leap needs both hands on the holds)
   S.q = null; S.qi++; S.lastAns = E.T; C.hidOld = C.hidden; C.hidden = null; qsDone(r);   // (T1 nit: its holds stay hidden till the slabs have shrunk away (a hold no longer shows inside a slab))
@@ -1586,8 +1586,8 @@ function resolveQ(E) {
     const lost = !!(r && r.q && !r.ok && !r.timedOut && !r.skipped);   // (a wrong word costs a heart; no answer in time only breaks the hold)
     breakHold(E, k, at); snd.crumble();
     if (lost) { S.hearts = Math.max(0, S.hearts - 1); if (S.H) S.H.lose(); if (S.Hown) snd.heart(); }
-    if (lost && S.hearts <= 0) { startFall(E, C); E.juice(r, at, 'whoa!'); }
-    else { C.slipAt = at; C.shakeI = at.x > C.root.position.x ? 0 : 1; if (slipClip(C)) startMove(C, 'slip', 1.3); else { C.hr = q.stop - SP; startMove(C, 'slip', 1.15); } E.juice(r && r.q ? r : { ok: false, skipped: true }, RCH ? byHim(C) : at, lost ? 'it breaks!' : 'too slow!'); }
+    if (lost && S.hearts <= 0) { E.juice(r, RCH ? byHim(C) : at, 'whoa!'); startFall(E, C); }
+    else { C.slipAt = at; C.shakeI = at.x > C.root.position.x ? 0 : 1; if (slipClip(C)) startMove(C, 'slip', 1.3); else { C.hr = q.stop - SP; startMove(C, 'slip', 1.15); } E.juice(r && r.q ? r : { ok: false, skipped: true }, RCH ? byHim(C, 0.55) : at, lost ? 'it breaks!' : 'too slow!'); }
   }
   return true;
 }
