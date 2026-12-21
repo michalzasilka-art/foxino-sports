@@ -549,6 +549,7 @@ const LS_NEAR = +(Q.get('lsnear') ?? 4), LS_LOW = +(new URLSearchParams(location
 //  his answer pills are 1.85-2x as big (only 1.3x as thick), MY_X apart and nudged MY_S away from Rob's route so the big pills never touch Rob's holds)
 const ZFAR = () => +(Q.get('zfar') ?? (isLand() ? ZQ : 2.5)),   /* (landscape: lsFrame frames it) */ ZW0 = +(Q.get('zw') ?? 0), ZWf = () => ZW0 || (isLand() ? 2.4 : LOW ? 2.05 : 2.2), ZQ = +(Q.get('zq') ?? 1.8), AHEAD = +(Q.get('ahead') ?? 1.0), MY_X = +(Q.get('ansx') ?? 1.0), MY_S = 0.1, myOff = (k) => [MY_X, 0, -MY_X][k] * NWK() - MY_S;
 // (out Z times, to the side and down less (more frontal: the three pills nearly the same size): a level camera; from far below the climbers under him came up big in the front of the picture)
+const CAM_FLOOR = 0.6, camFloor = (y) => { const d = y - CAM_FLOOR, b = CAM_FLOOR; return d >= b ? y : CAM_FLOOR + (d <= -b ? 0 : (d + b) * (d + b) / (4 * b)); };   // (T1: landscape, a big fall in the first world took the camera under the grass: from 1.2 m down it eases to a stop at 0.6 m)
 const ZV = +(Q.get('zv') ?? 0.3), ZSD = +(Q.get('zs') ?? 0.5), zoomOut = (pos, look, Z) => { pos.sub(look); pos.x *= 1 + (Z - 1) * ZSD; pos.z *= Z; pos.y *= 1 + (Z - 1) * ZV; pos.add(look); };
 const SC_INK = [0xffb321, 0xe8423a, 0x3d9be9, 0xff6fae];   // (Summit: each route's holds in its climber's race colour (RACE_C), as Michal colours his routes; the answer pills and slab stay as they are)
 const HMUL = +(Q.get('hmul') ?? (MONO ? 1.18 : 1)), HSC = +(Q.get('hsc') ?? (MONO ? 1.12 : 1));   // (v176 light rock: the holds' faces lighter (light grey stone, not dark specks); hsc: a test of their drawn size)
@@ -2231,7 +2232,7 @@ export default {
     S.zMix = (S.zMix || 0) + ((qq ? 1 : 0) - (S.zMix || 0)) * Math.min(1, rdt * 5);
     // (B2B: the next holds come up 4-6 m over him: the camera steps back while they are far and comes in as he climbs to them, both always in the picture)
     S.zFar = (S.zFar || 0) + ((B2B && qq ? cl((qq.A - C.hr - 4) / 9, 0, 1) : 0) - (S.zFar || 0)) * Math.min(1, rdt * 2);
-    zoomOut(pos, look, lerp(lerp(ZWf(), ZQ, S.zMix), ZFAR(), S.zFar));   // (v173: wide; a question zooms in a little)
+    zoomOut(pos, look, lerp(lerp(ZWf(), ZQ, S.zMix), ZFAR(), S.zFar)); pos.y = camFloor(pos.y);   // (v173: wide; a question zooms in a little)
     if (top) { const P = C.B.hips.getWorldPosition(new THREE.Vector3()); pos.set(P.x + 1.3, P.y + 1.3, P.z - 5.6); look.set(P.x - 0.2, P.y + 1.25, P.z + 2.0); }
     if (S.phase === 'menu' || S.phase === 'ready') { pos.set(C.root.position.x + 1.2, 2.2, -7.5); look.set(C.root.position.x, 1.8, 0); }
     E.cam(pos, look, gl ? 7 : 4, 58);
