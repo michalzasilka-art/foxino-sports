@@ -549,6 +549,7 @@ const LS_NEAR = +(Q.get('lsnear') ?? 4), LS_LOW = +(new URLSearchParams(location
 //  his answer pills are 1.85-2x as big (only 1.3x as thick), MY_X apart and nudged MY_S away from Rob's route so the big pills never touch Rob's holds)
 const ZFAR = () => +(Q.get('zfar') ?? (isLand() ? ZQ : 2.5)),   /* (landscape: lsFrame frames it) */ ZW0 = +(Q.get('zw') ?? 0), ZWf = () => ZW0 || (isLand() ? 2.4 : LOW ? 2.05 : 2.2), ZQ = +(Q.get('zq') ?? 1.8), AHEAD = +(Q.get('ahead') ?? 1.0), MY_X = +(Q.get('ansx') ?? 1.0), MY_S = 0.1, myOff = (k) => [MY_X, 0, -MY_X][k] * NWK() - MY_S;
 // (out Z times, to the side and down less (more frontal: the three pills nearly the same size): a level camera; from far below the climbers under him came up big in the front of the picture)
+const QC_ON = Q.get('qcam') === '0' ? 0 : 1, QC_HOLD = 0.7;   // (the camera's middle on the question board, see camera(); &qcam=0: always on him, as before)
 const CAM_FLOOR = 0.6, camFloor = (y) => { const d = y - CAM_FLOOR, b = CAM_FLOOR; return d >= b ? y : CAM_FLOOR + (d <= -b ? 0 : (d + b) * (d + b) / (4 * b)); };   // (T1: landscape, a big fall in the first world took the camera under the grass: from 1.2 m down it eases to a stop at 0.6 m)
 const ZV = +(Q.get('zv') ?? 0.3), ZSD = +(Q.get('zs') ?? 0.5), zoomOut = (pos, look, Z) => { pos.sub(look); pos.x *= 1 + (Z - 1) * ZSD; pos.z *= Z; pos.y *= 1 + (Z - 1) * ZV; pos.add(look); };
 const SC_INK = [0xffb321, 0xe8423a, 0x3d9be9, 0xff6fae];   // (Summit: each route's holds in its climber's race colour (RACE_C), as Michal colours his routes; the answer pills and slab stay as they are)
@@ -2078,7 +2079,7 @@ export default {
   reset(E) {
     if (S.podFog) { E.scene.fog.near = S.podFog[0]; E.scene.fog.far = S.podFog[1]; S.podFog = null; }   // (the climb's haze back)
     for (const C of S.all) { Object.assign(C, { hr: 0, st: 'stand', p: 0, standT: 0.3, fin: false, finT: 0, slowT: 0, queue: 0, hidden: null, hidOld: null, boost: 1, slipAt: null, shakeI: null, walk: 0, sway: 0, fall: null, crk: null, dropS: null }); C.jugs.clear(); C.jugList.length = 0; if (C.ai) Object.assign(C.ai, { qi: 0, qT: 0, wait: null, next: null }); }
-    MYST = null; if (S.me) { S.me.restH = null; S.me.drop = null; S.me.dropF = false; } Object.assign(S, { phase: 'menu', t: 0, qi: 0, q: null, lastAns: -99, lastGust: -99, lookH: null, gust: null, held: false, taps: 0, finT: 0, crumble: null, sec: 0, gi: gustRows(), botT: 0, autoT: 0, secShown: 0, hearts: 3, falls: 0, falling: false, lowerTo: null, zone: 1 });
+    MYST = null; S.qCx = null; S.qOp = S.qMid = 0; if (S.me) { S.me.restH = null; S.me.drop = null; S.me.dropF = false; } Object.assign(S, { phase: 'menu', t: 0, qi: 0, q: null, lastAns: -99, lastGust: -99, lookH: null, gust: null, held: false, taps: 0, finT: 0, crumble: null, sec: 0, gi: gustRows(), botT: 0, autoT: 0, secShown: 0, hearts: 3, falls: 0, falling: false, lowerTo: null, zone: 1 });
     if (S.qsU) for (const U of S.qsU) { U.grp.visible = false; U.on = false; } if (S.H) S.H.set(3); if (S.brk) { S.brk = null; for (const s of S.shards) s.m.visible = false; }
     podHide(); for (const C of S.all) { C.pod = null; C.podT0 = null; }
     for (const W of S.water || []) W.o.visible = false; for (const c of S.rCrack || []) c.m.visible = false;
@@ -2188,11 +2189,15 @@ export default {
     for (let i = 0; i < P.length; i += 3) { const x = B[i] + 0.65; P[i + 2] = B[i + 2] + Math.sin(E.T * (4 + 6 * W) - x * 4) * 0.12 * x * W; } f.geometry.attributes.position.needsUpdate = true; },
   camera(E, rdt) {
     const C = S.me, k = cl(C.bodyH / TOP, 0, 1), W = S.wind, top = S.phase === 'summit';
-    const sway = Math.sin(E.T * 1.1) * 0.25 * W + (S.gust && S.gust.ph === 'blow' ? Math.sin(E.T * 9) * 0.12 : 0);
+    // (lead, v180: after an outer answer he hangs a metre beside the route; the camera on him cut the open question's outer word off. An open question: the camera's middle is the board's;
+    //  between the questions most of the way there, so nothing swings when the next one opens; in a fall it is his again. The wind hardly moves the camera while he reads)
+    const qo = !!(S.q && !S.q.r && !S.q.far && !top), ez = (a, b, v) => a + (b - a) * Math.min(1, rdt * v), qc = (S.q ? S.q.pos[1].x : C.u) + (isLand() ? 0 : innerWidth < 380 ? 0.15 : 0.08);   /* (a few px off the race bar and its row of faces) */
+    S.qCx = S.qCx == null ? qc : ez(S.qCx, qc, 3); S.qOp = ez(S.qOp || 0, qo ? 1 : 0, qo ? 5 : 2); S.qMid = ez(S.qMid || 0, B2B && S.phase === 'climb' && !C.fall ? QC_HOLD : 0, 2); const qm = QC_ON * (S.qMid + (1 - S.qMid) * S.qOp);
+    const sway = (Math.sin(E.T * 1.1) * 0.25 * W + (S.gust && S.gust.ph === 'blow' ? Math.sin(E.T * 9) * 0.12 : 0)) * (1 - 0.92 * QC_ON * S.qOp);
     // (with a friend near him on the wall: the camera moves over between the two and back, so the friend is always in the picture)
     const F = S.friend, fOn = !!F && !S.fLost && F.root.visible && Math.abs(F.bodyH - C.bodyH) < 9; const ft = !fOn ? 0 : S.q && !top && !isLand() ? 0.2 : 1; S.fMix = (S.fMix || 0) + (ft - (S.fMix || 0)) * Math.min(1, rdt * (ft < S.fMix ? 4 : 1.5));   // (portrait, a question up: his slab wins, the friend's chip says where the friend is: the lean put the slab against the race bar, its words at 15 px)
    
-    const cx = lerp(C.root.position.x, F ? F.root.position.x : 0, 0.42 * S.fMix), back = S.fMix * (1.0 + 0.15 * Math.abs((F ? F.bodyH : 0) - C.bodyH));
+    const cx = lerp(lerp(C.root.position.x, S.qCx, qm), F ? F.root.position.x : 0, 0.42 * S.fMix), back = S.fMix * (1.0 + 0.15 * Math.abs((F ? F.bodyH : 0) - C.bodyH));
     const u = cx + CAM_SIDE + sway;   // (from his left and a little below, looking up past him: Michal's ref1)
     const qq = S.q && !S.q.far ? S.q : null;   // (a landscape question whose holds still wait: framed as between questions)
     const d0 = (top ? 7.5 : 3.7 + 0.4 * W + (qq ? 0.5 : 0) + (C.fall ? 0.7 : 0)) + back / lerp(ZWf(), ZQ, S.zMix || 0);   /* (the step back for a friend near him: as before, not scaled by the wide zoom: the wide view holds them both) */
