@@ -171,11 +171,15 @@ export default {
     S.lensEl = document.createElement('div'); S.lensEl.id = 'jsLens'; document.body.appendChild(S.lensEl);
     // ---- steering: drag left/right anywhere (the drag carries on from where the last one aimed), or the arrow keys / A D; swipe up (↑ W space) for a trick
     const I = S.input, onBtn = (e) => e.target && e.target.closest && e.target.closest('button,.blabel,#card,a,input');
-    addEventListener('pointerdown', (e) => { if (onBtn(e)) return; I.on = true; I.px = e.clientX; I.py = e.clientY; I.t0 = performance.now(); I.x0 = I.tx != null ? I.tx : S.x; I.tx = I.x0; I.swiped = false; });
-    addEventListener('pointermove', (e) => { if (!I.on) return; const kx = (LANE * 2) / Math.max(260, innerWidth * 0.75); I.tx = I.x0 + (e.clientX - I.px) * kx;
+    addEventListener('pointerdown', (e) => { if (onBtn(e)) return; I.on = true; I.px = e.clientX; I.py = e.clientY; I.t0 = performance.now(); I.x0 = I.tx != null ? I.tx : S.x; I.tx = I.x0; I.swiped = false; I.tc = false; });
+    const mv = (e) => { const kx = (LANE * 2) / Math.max(260, innerWidth * 0.75); I.tx = I.x0 + (e.clientX - I.px) * kx;
       if (Math.abs(I.tx) > LANE) { I.x0 -= I.tx - Math.sign(I.tx) * LANE; I.tx = Math.sign(I.tx) * LANE; }
-      if (!I.swiped && I.py - e.clientY > Math.max(45, innerHeight * 0.06) && Math.abs(e.clientX - I.px) < (I.py - e.clientY) * 1.2) { I.swiped = true; S.trickReq = performance.now(); I.py = e.clientY; } });
-    addEventListener('pointerup', () => { I.on = false; }); addEventListener('pointercancel', () => { I.on = false; });
+      if (!I.swiped && I.py - e.clientY > Math.max(45, innerHeight * 0.06) && Math.abs(e.clientX - I.px) < (I.py - e.clientY) * 1.2) { I.swiped = true; S.trickReq = performance.now(); I.py = e.clientY; } };
+    addEventListener('pointermove', (e) => { if (I.on && !I.tc) mv(e); });
+    addEventListener('pointerup', () => { I.on = false; I.tc = false; }); addEventListener('pointercancel', (e) => { if (e.pointerType === 'touch' && I.on) I.tc = true; else I.on = false; });   // (a phone that still takes the finger for a pan: the drag goes on from touchmove until touchend)
+    const steerT = () => S.phase === 'race' || S.phase === 'start';
+    addEventListener('touchmove', (e) => { if (!steerT() || onBtn(e)) return; if (e.cancelable) e.preventDefault(); const t = e.touches[0]; if (I.on && I.tc && t) mv(t); }, { passive: false });
+    const tEnd = (e) => { if (I.tc && !(e.touches && e.touches.length)) { I.on = false; I.tc = false; } }; addEventListener('touchend', tEnd); addEventListener('touchcancel', tEnd);
     addEventListener('pointerdown', sndWake); addEventListener('keydown', sndWake);   // (the sounds wake with the first tap or key)
     const keys = {}; addEventListener('keydown', (e) => { keys[e.key] = 1; if (['ArrowUp', 'w', 'W', ' '].includes(e.key)) S.trickReq = performance.now(); }); addEventListener('keyup', (e) => { keys[e.key] = 0; }); I.keys = keys;
     await this.podKit(E); sndInit(); if (AC && AC.state === 'running') AC.suspend().catch(() => {}); E.drawDist = 400; S.warmN = 3;   /* (BUG 225: the sound context opens here, behind the loading screen (49 ms on this PC); held suspended: the first tap or PLAY resumes it, as before) */   // (see warm(): the third frame draws the hidden pieces once)
@@ -355,7 +359,7 @@ export default {
   gateAt(x) { let b = -1; GX.forEach((gx, k) => { if (Math.abs(x - gx) < GCLR + 0.4) b = k; }); return b; },
   update(E, dt, rdt) {
     if (!S.ski || !S.path) return; const { THREE } = E, P = S.path, I = S.input, t = E.T, FA = S.FA, race = S.phase === 'race';
-    { const ta = race || S.phase === 'start' ? 'none' : ''; if (S.ta !== ta) { S.ta = ta; document.documentElement.style.touchAction = document.body.style.touchAction = ta; } }   // (snow.css says manipulation: a phone took a sideways finger drag as a pan and cancelled the steering after ~12 px)
+    { const ta = race || S.phase === 'start' ? 'none' : ''; if (S.ta !== ta) { S.ta = ta; document.documentElement.style.touchAction = document.body.style.touchAction = ta; const gl = document.getElementById('gl'); if (gl) gl.style.touchAction = ta; } }   // (snow.css says manipulation: a phone took a sideways finger drag as a pan and cancelled the steering after ~12 px)
     // the sea: swell, colours and light change section by section; the same amp lifts the water and everything on it
     const sec = secOf(S.s), SC = SECTIONS[S.phase === 'menu' || S.phase === 'start' ? 0 : sec], k1 = 1 - Math.exp(-0.6 * rdt);
     S.amp += (SC.amp - S.amp) * k1; S.waterU.uT.value = t; S.waterU.uAmp.value = S.amp;
