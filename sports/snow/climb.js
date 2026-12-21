@@ -1663,6 +1663,20 @@ function hudClear(E) {
   for (const id of HUD_IDS) { const el = document.getElementById(id); if (!el) continue; const was = el.classList.contains('clDim'); let hit = false;
     if (r && !(S.stripT && id === 'faStrip')) { const b = el.getBoundingClientRect(), m = was ? 20 : 12; hit = b.width > 0 && b.left < r[2] + m && b.right > r[0] - m && b.top < r[3] + m && b.bottom > r[1] - m; }
     if (hit !== was) el.classList.toggle('clDim', hit); } S.qsRect = r; }
+// (portrait: a call-out never lies on him, on the question or its answers: it takes the middle of the biggest free strip; during a leap or a PERFECT! it waits and comes after)
+const _bn = { y: -1, n: 0, on: false, q: null, last: null, t0: 0, free: 0 }, now = () => performance.now();
+function banWrap(E) { const f = E.banner; E.banner = (txt, small = '', ms = 1400) => { _bn.q = null; const a = [txt, small, ms]; if (S.lowCls && !isLand() && banBusy(E)) { _bn.q = a; return; } _bn.last = a; _bn.t0 = now(); f(txt, small, ms); }; }
+const banBusy = (E) => S.me && S.me.st === 'dyno' || (E._popUntil || 0) > now();
+function banTick(E, C) { const b = document.getElementById('banner'); if (!b) return; if (isLand()) { _bn.on = false; if (_bn.q) E.banner(..._bn.q); return; }
+  if (banBusy(E)) { _bn.free = now() + 350; if (!b.hidden && b.innerHTML) { b.hidden = true; clearTimeout(b._t); if (!_bn.q && _bn.last && now() - _bn.t0 < 800) _bn.q = _bn.last; } _bn.on = false; return; }
+  if (_bn.q && now() > _bn.free) E.banner(..._bn.q);
+  if (b.hidden || !b.innerHTML) { _bn.on = false; return; } const fresh = !_bn.on; _bn.on = true; if (!fresh && ++_bn.n % 4) return;
+  const H = innerHeight, bh = b.offsetHeight || 0.08 * H, m = 6, Y = (o, up) => { o.getWorldPosition(_v1); _v1.y += up; return (-_v1.project(E.camera).y * 0.5 + 0.5) * H; }, K = [[Y(C.B.head, 0.62), Math.max(Y(C.B.footL, -0.14), Y(C.B.footR, -0.14))]];
+  if (S.qsRect) K.push([S.qsRect[1] - 8, S.qsRect[3] + 8]); for (const e of document.querySelectorAll('.faW.on')) { const r = e.getBoundingClientRect(); if (r.height) K.push([r.top - 10, r.bottom + 12]); }
+  if (!fresh && K.every(([a, z]) => _bn.y + bh + m < a || _bn.y - m > z)) return;
+  K.sort((p, q) => p[0] - q[0]); let y0 = 0.24 * H, g = -1, y = 0.95 * H - bh; for (const [a, z] of [...K, [0.97 * H, H]]) { if (a - y0 > g) { g = a - y0; y = y0 + (g - bh) / 2; } y0 = Math.max(y0, z); }
+  _bn.y = y; b.style.setProperty('--bnY', y.toFixed(0) + 'px'); }
+const overHead = (C) => { const p = C.B.head.getWorldPosition(new THREE.Vector3()); p.y += 1.25; return p; };   // (a word about him stands over his head, not on it)
 function qsTick1(QS, rdt, E) {
   if (QS.on) QS.g = Math.min(1, QS.g + rdt * 4); else if ((QS.delay -= rdt) <= 0) { QS.g -= rdt * 3.5; if (QS.g <= 0) { QS.g = 0; QS.grp.visible = false; } }
   const e = QS.on ? 1 - Math.pow(1 - QS.g, 3) : QS.g; if (E && QS.p0) qsGrow(QS, E, rdt); const b = QS.b || 1;
@@ -1917,8 +1931,8 @@ function gustTick(E, dt) {
   if (G.ph === 'warn' && G.t >= 1.5) { G.ph = 'blow'; G.t = 0; G.ok = true; gustFX(new THREE.Vector3(-1, 0.1, 0), 1); }   // (the leaves blow across)
   if (G.ph === 'blow') {
     if (G.t > 0.25 && G.t < 0.75 && !S.held) G.ok = false;
-    if (G.t >= 0.75 && !G.done) { G.done = true; if (!G.ok && C.hr > FR + SP && !isLedge(C.hr - FR - SP)) { C.hr -= SP; startMove(C, 'slide', 0.9); snd.scrape(); E.pop('SLIP!', C.B.head.getWorldPosition(new THREE.Vector3()), 'bad', 'hold on next time'); E.shake(0.5); }
-      else { E.pop('HELD ON!', C.B.head.getWorldPosition(new THREE.Vector3()), 'good'); snd.held(); } }
+    if (G.t >= 0.75 && !G.done) { G.done = true; if (!G.ok && C.hr > FR + SP && !isLedge(C.hr - FR - SP)) { C.hr -= SP; startMove(C, 'slide', 0.9); snd.scrape(); E.pop('SLIP!', overHead(C), 'bad', 'hold on next time'); E.shake(0.5); }
+      else { E.pop('HELD ON!', overHead(C), 'good'); snd.held(); } }
     if (G.t >= 1.3) { S.gust = null; S.lastGust = E.T; }
   }
 }
@@ -1931,7 +1945,7 @@ export default {
   async build(E, prog) {
     // (the end card's game name: the engine's NAMES list has no climb yet, so it would be blank; put it back whenever the engine clears it)
     const kick = document.getElementById('endKick'); if (kick && !kick._climb) { kick._climb = true; new MutationObserver(() => { if (!kick.textContent.trim() && /[?&]sport=climb/.test(location.search)) kick.textContent = SUMMIT ? 'SUMMIT CLUB' : 'SUMMIT CLUB'; }).observe(kick, { childList: true, characterData: true, subtree: true }); kick.textContent = SUMMIT ? 'SUMMIT CLUB' : 'SUMMIT CLUB'; }
-    THREE = E.THREE; initTmp(); initWorlds();
+    THREE = E.THREE; initTmp(); initWorlds(); banWrap(E);
     prog(10, 'Raising the mountain…');
     const kit = loadKit().catch((e) => { console.warn('climb kit', e); });   // (without B3's kit the grey boxes stay: the game still plays)
     // with a friend (sports/mp.js): the friend climbs the route beside him (lane 2, Bruno's), the two computer climbers Rob and Holly the outer ones
@@ -2056,7 +2070,8 @@ export default {
     if (fw !== !!S.farCls) { S.farCls = fw; document.body.classList.toggle('clFar', S.farCls); }   // (landscape: the words wait till he is near)
     if (S.H) { const on = S.phase === 'climb' || S.phase === 'ready'; if (on !== S.hOn) { S.hOn = on; S.H.show(on); } }
     { const low = B2B && S.phase === 'climb'; if (low !== !!S.lowCls) { S.lowCls = low; document.body.classList.toggle('clLow', low);   // (B2B: a question is always up: the call-outs (wind, leaf drop, a section) go low and small, under him)
-      if (!S.lowCss) { S.lowCss = 1; const st = document.createElement('style'); st.textContent = 'html[data-fx] body.clLow #banner,html[data-fx] body.clLow #banner.cm-lift{top:auto!important;bottom:calc(5% + env(safe-area-inset-bottom,0px));transform:translate(-50%,0);font-size:clamp(26px,8vw,46px)!important;animation:none}html[data-fx] body.clLow #banner small{font-size:.5em}@media (orientation:landscape){html[data-fx] body.clLow #banner,html[data-fx] body.clLow #banner.cm-lift{font-size:30px!important;bottom:calc(3% + env(safe-area-inset-bottom,0px))!important}}'; document.head.appendChild(st); } } }
+      if (!S.lowCss) { S.lowCss = 1; const st = document.createElement('style'); st.textContent = 'html[data-fx] body.clLow #banner,html[data-fx] body.clLow #banner.cm-lift{top:auto!important;bottom:calc(5% + env(safe-area-inset-bottom,0px));transform:translate(-50%,0);font-size:clamp(26px,8vw,46px)!important;animation:none}html[data-fx] body.clLow #banner small{font-size:.5em}@media (orientation:portrait){html[data-fx] body.clLow #banner,html[data-fx] body.clLow #banner.cm-lift{bottom:auto!important;top:var(--bnY,88%)!important}}@media (orientation:landscape){html[data-fx] body.clLow #banner,html[data-fx] body.clLow #banner.cm-lift{font-size:30px!important;bottom:calc(3% + env(safe-area-inset-bottom,0px))!important}}'; document.head.appendChild(st); } }
+      if (low) banTick(E, C); }
     if (S.phase === 'climb' || S.phase === 'summit') {
       E.mpSend({ hr: C.hr, st: C.st, p: +C.p.toFixed(3), dur: C.dur, fin: S.phase === 'summit', finT: S.finT, walk: C.walk || 0, jl: C.jugList, fl: C.fall ? [C.fall.from, C.fall.to] : 0, bo: +(C.boost || 1).toFixed(2) });
       E.send({ p: C.hr / TOPR, v: `${Math.max(0, Math.round(C.bodyH))} m` });   // (the lobby's party bar)
