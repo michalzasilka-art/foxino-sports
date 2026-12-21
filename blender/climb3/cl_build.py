@@ -10,7 +10,7 @@ import sys, os, json, struct, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from mathutils import Vector, Matrix, Quaternion
-import cl_rig, cl_moves as M
+import cl_rig, cl_cap, cl_moves as M
 
 A = sys.argv[sys.argv.index("--") + 1:]
 SRC, TAG, OUT, VERIFY = A[:4]
@@ -82,8 +82,12 @@ for name in WANT:
     tracks, rises, ex = {j: [] for j in JOINTS}, [], []
     plain = {j: [] for j in JOINTS}
     path = {"fps": fps, "up": [], "side": [], "out": [], "armL": [], "armR": [], **{k: [round(x, 4) for x in v] for k, v in M.CONTACTS.get(name, {}).items()}, **getattr(M, "MARKS", {}).get(name, {})}
+    cap = getattr(M, "ARMCAP", None)
+    cap = cap(name) if cap else None
     for t in times:
         p, rise = fn(t)
+        if cap:
+            p = cl_cap.capped(r, M, name, t, p, rise, cap)
         D, G, Hp, S, off, info = r.solve(p, rise)
         for j, v in locals_of(G, Hp, S).items():
             tracks[j].append(v)
@@ -101,7 +105,7 @@ for name in WANT:
             path["arm" + k].append(round(info["reach" + k] / 0.985 if info["reach" + k] > 0.985 else 1.0, 3))
         rises.append(rise)
         ex.append({k: list(Hp[k]) for k in ("Hips", "Head", "LeftHand", "RightHand", "LeftForeArm", "RightForeArm", "LeftFoot", "RightFoot", "LeftLeg", "RightLeg")})
-    EXPECT[name] = {"times": times, "rise": rises, "heads": ex}
+    EXPECT[name] = {"times": times, "rise": rises, "heads": ex, "armL": path["armL"], "armR": path["armR"], "cap": cap}
     CL.append((name, times, tracks, plain, path))
 
 

@@ -158,6 +158,7 @@ class Rig:
             l1, l2 = self.AL[s]
             k = min(max(1.0, d / (0.985 * (l1 + l2))), smax)
             info["reach" + s] = d / (l1 + l2)
+            info["sh" + s], info["len" + s] = A.copy(), l1 + l2
             info["miss" + s] = max(0.0, d - 0.9995 * k * (l1 + l2))
             l1, l2 = l1 * k, l2 * k
             K[a] = k
