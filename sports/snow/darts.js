@@ -208,6 +208,11 @@ const RCSS = `#dtCol{position:fixed;left:calc(8px + var(--safe-l,0px));bottom:ca
 body.dtOn #prog{left:calc(19px + var(--safe-l,0px));transform:none;width:92px;bottom:calc(var(--dtColH,148px) + 30px + var(--safe-b,0px))}
 @media (orientation:portrait){body.dtOn #hudSmall{margin-top:12px}body.dtOn #combo{top:calc(76px + var(--safe-t,0px))}}
 @media (orientation:landscape){body.dtOn #combo{top:auto;left:calc(8px + var(--safe-l,0px));transform:none;transform-origin:left center;bottom:calc(var(--dtColH,148px) + 58px + var(--safe-b,0px))}body.dtOn #combo.bump{animation-name:dtCb}}
+/* the end card in landscape: two columns between LEAVE and the sound button, so all of it fits a 360 px high screen */
+@media (orientation:landscape) and (max-height:560px){body.dtOn #end{padding:calc(8px + var(--safe-t,0px)) calc(118px + var(--safe-r,0px)) calc(16px + var(--safe-b,0px)) calc(118px + var(--safe-l,0px))}
+body.dtOn #end .panel{box-sizing:border-box;width:min(560px,100%);padding:12px 16px 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto auto auto 1fr auto;column-gap:14px;grid-template-areas:"kick line" "medal line" "title miss" "score miss" "btns btns"}
+body.dtOn #endKick{grid-area:kick}body.dtOn #endMedal{grid-area:medal;font-size:50px}body.dtOn #endTitle{grid-area:title;font-size:26px}body.dtOn #end .endscore{grid-area:score}body.dtOn #endLine{grid-area:line;margin:0;align-self:center}
+body.dtOn #missed{grid-area:miss;margin:4px 0 0;max-height:calc(100vh - 226px)}body.dtOn #end .endbtns{grid-area:btns;flex-direction:row;align-items:center;justify-content:center;gap:12px}body.dtOn #againBtn{font-size:24px;padding:11px 22px 10px}}
 @keyframes dtCb{0%{transform:scale(.6)}60%{transform:scale(1.2)}}`;   /* (the progress bar: short, just above the score column, never under it or the TAP pill; the question line under LEAVE's bottom in portrait; the streak chip: under that line in portrait (the camera keeps the sign below it, see camera()), above the progress bar in landscape, where the sign is right under the top line) */
 function makeColumn() {
   if (!document.getElementById('dtCss')) { const st = document.createElement('style'); st.id = 'dtCss'; st.textContent = RCSS; document.head.appendChild(st); }
@@ -394,10 +399,11 @@ export default {
       S.phase = 'next'; S.pts = S.me.score; E.send({ p: (S.qi + 1) / NQ, v: `${S.pts} pts` });
       await E.wait(S.me.last && S.me.last.ok ? 1.05 : 1.45);
     }
-    S.phase = 'done'; hint(''); E.progress(1);
+    S.phase = 'done'; hint(''); E.progress(1); { const c = document.getElementById('combo'); if (c) c.hidden = true; }   // (the streak chip: gone before the podium and the end card)
     const order = [...S.players].sort((a, b) => b.score - a.score || (a.me ? -1 : b.me ? 1 : 0)); S.place = 1 + order.indexOf(S.me); S.order = order;
     E.banner(S.place === 1 ? 'YOU WIN!' : `${ord(S.place).toUpperCase()} PLACE`, `${S.me.score} points`, 2000); E.sfx.cheer && E.sfx.cheer(); await E.wait(2.2);
     if (S.bar) S.bar.col.classList.add('off');
+    E.medalFor = () => [0, 3, 2, 1, 0][S.place] || 0;   // (a contest: the medal goes by place, 1st gold .. 3rd bronze; the card still says how many were right)
     await E.finish({ score: S.me.score, shown: String(S.me.score), unit: 'points', better: 'high', line: `${ord(S.place)} of ${S.players.length} · ${S.right} of ${NQ} on the right word` });
   },
   update(E, dt, rdt) {
@@ -443,6 +449,7 @@ export default {
   },
   camera(E, rdt) {
     const aspect = innerWidth / innerHeight, port = aspect < 1, x0 = LANES[ME];
+    for (const B of S.boards) if (B !== S.boards[ME]) for (const T of B.T) T.pill.visible = port;   // (landscape shows the boards beside: words on your own only)
     if (S.bunt) { const over = S.phase === 'menu' || S.phase === 'ready' || S.phase === 'done', pod = S.phase === 'podium' || S.phase === 'podiumHold'; for (const o of S.bunt) o.visible = !pod && (over || !port); }   // (the bunting: in the overviews; while playing only in landscape, in portrait it hangs behind the top HUD; never at the podium, a pole stands behind 1st place)
     if (S.phase === 'menu' || S.phase === 'ready' || S.phase === 'done') {   // the range from the side, turning slowly
       const a = 0.55 + Math.sin(E.T * 0.12) * 0.15, r = port ? 15 : 12; E.cam(new THREE.Vector3(Math.sin(a) * r, port ? 4.2 : 3.4, LINE_Z + Math.cos(a) * r * 0.75), new THREE.Vector3(0, 1.6, 0.6), 3, port ? 58 : 44); return; }
