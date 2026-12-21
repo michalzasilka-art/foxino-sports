@@ -1,7 +1,12 @@
 import { makePodiumHP } from './podium-halfpipe.js?v=1';   // (2026-12-03: the 3D podium scene at the end of a run)
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
 import { setSnowText, hpuiInstall, trickName, drawSign, SNOW } from './hpui.js?v=4';   // (2026-11-28: the Snowboard text and score look)
-import { hpWorld } from './hpworld.js?v=1';   // (2026-12-21, Sky Peaks: the new course's world: islands, clouds, the lanes' models)
+import { hpWorld } from './hpworld.js?v=2';
+import { MOODS } from '../mood.js?v=4';   // (the same address as engine.js: the same object, so the preset below is there when the engine asks)
+// (2026-12-21, lead: "a chain of islands in the sky") Sky Peaks' own sky: his maps' blues, the horizon and the fog clearly blue, no mountain ridges
+// (their three colours are the horizon's: the bands melt away), a bright midday sun, a stronger fill and rim so Foxino's purple and orange read from behind
+if (!MOODS.skypeaks) MOODS.skypeaks = { top: 0x3f9bef, hor: 0x98ddff, ridge: [0x98ddff, 0x98ddff, 0x98ddff], sun: 0xfff6e8, sunI: 3.2, sunEl: 0.62, sunK: 0.6, sunAz: 3.14,
+  hemiSky: 0xe8f4ff, hemiGround: 0xa8bcd8, hemi: 1.25, rim: 0xffffff, rimI: 1.1, exposure: 1.0, fogK: 1.2, flakes: 0, flakeA: 0, grade: { sat: 1.15, warm: 0.05, gold: 0, vig: 0.28, con: 0.1, blur: 0, glow: 0 } };   // (2026-12-21, Sky Peaks: the new course's world: islands, clouds, the lanes' models)
 const HP2 = !/[?&]hp=old/.test(location.search + (() => { try { return window.parent !== window ? '&' + window.parent.location.search.slice(1) : ''; } catch (e) { return ''; } })());   // (2026-12-21, Michal: "completly redesign ... the halfpipe game": the new course is the game; ?hp=old = the course before)
 const HP2_ORDER = ['k1', 'r1', 'r2', 'k2', 'k4', 'p', 'r3', 'r4', 'k3', 'big'];   // (Sky Peaks: one fixed run; the campfire cave rides between the table top and the step-up; see models/hp2/course.json)
 import { tripoLoad, tripoField, tripoTick, tripoReset, tripoLodK, lampGlow, pineImpostor, forestWall, freeBakes, lodTrees } from './tripodress.js?v=4';   // (2026-12-01: the Tripo scene dressing)
@@ -1428,7 +1433,7 @@ async function askT(E, opts) { let bar = null, to = null;
   clearTimeout(to); if (bar) bar.remove(); signAnswer(E, r); if (r.timeout) { E.cancelAsk(); E.combo = 0; } return r; }
 export default {
   id: 'halfpipe', blurb: 'A kicker, a rail, the halfpipe and a HUGE big air. Right words make big tricks!',
-  look2: HP2, mood: 'alpine', moodSeed: 1.3,   // (Sky Peaks: a bright midday blue sky, crisp shadows; the old course keeps its golden evening)
+  look2: HP2, mood: 'skypeaks', moodSeed: 1.3,   // (Sky Peaks: a bright midday blue sky, crisp shadows; the old course keeps its golden evening)
   light: HP2 ? { sunDir: [-0.4, 0.75, 0.5], fog: [200, 760], exposure: 1.0, env: 0.5, flakes: 60, flakeA: 0.3 } : { sky: 'alpine-gold', skyYaw: 0.1, skyBase: 0.24, skySpan: 0.8, sunDisc: true,   /* (2026-12-02, Michal: the golden-hour picture for all games: the night became a golden evening, the sun low ahead down the hill) */   /* (the camera looks down a 17° hill: the painted mountains fill the band just under the horizon, over the treeline) */ sunDir: [-0.35, 0.5, 0.8], sun: 0xffb874, sunI: 3.3, hemiSky: 0x9aa6ff, hemiGround: 0x8f7aa0, hemi: 0.6, rim: 0xff9f6a, rimI: 1.0, exposure: 0.9, fog: [70, 380], fogColor: 0xf2c49c, env: 0.4, flakes: 220, flakeA: 0.5 },
   bestShown: (s) => `${s} points`, bestKey: 'halfpipe15',   // (S3: 15-question runs score more: their own best, not compared with the 12-question ones)
   async build(E, prog) { hpuiInstall(E); { const st = document.createElement('style'); st.textContent = '#combo{display:none!important}'; document.head.appendChild(st); }   /* (2026-11-30: only the total score on screen: no streak pill) */   /* (2026-11-28: the new text and score look) */
@@ -1449,7 +1454,8 @@ export default {
     if (!HP2) { S.mount = await E.addMountains(-240, 0x8890c8); applyLook(E); }   // (Sky Peaks: the mood's sky and far peaks)   // (S5: the location's sky, light and mountains)
     prog(60, 'Waxing the board…');
     S.a = NB ? await E.makeBoarder({ url: RIDER_URL }) : await E.makeActor({ gear: 'board' });
-    if (/[?&]party=1/.test(location.search)) { S.ghost = NB ? await E.makeBoarder({ friend: true, url: RIDER_URL }) : await E.makeActor({ gear: 'board', kit: E.FRIEND_KIT }); S.ghost.g.visible = false; S.ghost.g.traverse((o) => { o.castShadow = false; o.userData.noCast = true; }); }   /* (2026-11-25: the friend casts no shadow: under 100k a frame) */
+    if (HP2) hpLift(S.a.g, 0.24);
+    if (/[?&]party=1/.test(location.search)) { S.ghost = NB ? await E.makeBoarder({ friend: true, url: RIDER_URL }) : await E.makeActor({ gear: 'board', kit: E.FRIEND_KIT }); S.ghost.g.visible = false; S.ghost.g.traverse((o) => { o.castShadow = false; o.userData.noCast = true; }); if (HP2) hpLift(S.ghost.g, 0.2); }   /* (2026-11-25: the friend casts no shadow: under 100k a frame) */
     E.groundAt = (x, z) => gY(x, z) + (z > PIPE_A && z < PIPE_B && Math.abs(x - (S.pipeX || 0)) < W() + DECK ? pipeY(Math.abs(x - (S.pipeX || 0))) : 0) - 0.2;
     S.dd0 = E.drawDist = E.MP.on ? 118 : 155;   /* (2026-11-25: the longer course in deep forest: the far rows are the cheap firs; under 100k a frame) */
     this.reset(E);
@@ -1871,7 +1877,7 @@ export default {
       if (S.cave && S.phase === 'line' && pos.z > S.cave.m1 - CAVE_RAMP - 8 && pos.z < S.cave.m1 - 1) { const k = ss5((pos.z - (S.cave.m1 - CAVE_RAMP - 8)) / 10); pos.y = Math.max(pos.y, P.y + 2.6 + 1.6 * k, gY(pos.x, pos.z) + 2.4 + 1.2 * k); }   // (W2 rev: down the ramp the camera rides higher, looking down over him into the dark mouth)
       { const cz = pos.z, R = RAILS.find((r) => cz > r.a - 3 && cz < r.b + 4); if (R) { const top = -cz * S.SL + V(cz) + railH(R, Math.max(R.a, Math.min(R.b, cz))) + 0.35; pos.y = Math.max(pos.y, top + 2.4); }
         const K = FEAT.find((f) => f.k === 'kick' && cz > f.s - 2 && cz < f.s + f.len + (f.table || 0) + 3 && Math.abs(pos.x - X(cz)) < (f.w || 3) / 2 + 2.5); if (K) { const top = -cz * S.SL + V(cz) + (K.lip || 1) + (K.table ? 0.4 : 0); pos.y = Math.max(pos.y, top + 3.4); } }   /* (and beside a kicker or table top: over its top, never at the height of its side) (N14 polish: the wider zone covers the box models' end ramps, so the lens never presses into a box's top) */   // (never sitting on a rail (the rainbow arch passed just under the lens): over it)
-      look = new THREE.Vector3(P.x, P.y + (big ? 1.6 : 0.7), P.z + ahead); k = wide ? (innerWidth < innerHeight ? 11 : 7) : 5; fov = air && innerWidth > innerHeight ? 50 : 60;   /* (a portrait phone: a narrow screen shows any lag, so it keeps up faster) */
+      look = new THREE.Vector3(P.x, P.y + (big ? 1.6 : 0.7) + (HP2 && !inPipe && !air ? (innerWidth < innerHeight ? 1.5 : 0.9) : 0), P.z + ahead);   // (Sky Peaks: aimed higher: about half ground, half sky and islands) k = wide ? (innerWidth < innerHeight ? 11 : 7) : 5; fov = air && innerWidth > innerHeight ? 50 : 60;   /* (a portrait phone: a narrow screen shows any lag, so it keeps up faster) */
     }
     if (inGap(pos.z)) { const cx = X(pos.z), lim2 = gapHW(pos.z) - 2; pos.x = cx + Math.max(-lim2, Math.min(lim2, pos.x - cx)); }   // (R4: never inside the rock walls)
     if (PIPE_A < 1e8 && pos.z > PIPE_A - 30 && pos.z < PIPE_A + 1.5) { const px = S.pipeX || 0, l3 = S.FLAT - 0.3; pos.x = px + Math.max(-l3, Math.min(l3, pos.x - px)); }   // (N2 fix: behind the U-ramp's start the camera stays in line with its channel, never behind the solid end of a bank)
@@ -1895,4 +1901,6 @@ export default {
     bannerFade(E, rdt); lookTick(E); signPlace(E);   // (H33: the question's 3D sign)
   },
 };
+// (Sky Peaks, lead: "Foxino reads dark navy from behind") each of his materials glows a little with its own picture: purple and orange stay bright in the shade
+function hpLift(root, k) { root.traverse((o) => { if (!o.isMesh || !o.material || o.userData.lift) return; const m = o.material; o.userData.lift = 1; if (m.emissive) { if (m.map) { m.emissiveMap = m.map; m.emissive.setScalar(k); } else m.emissive.copy(m.color).multiplyScalar(k); m.needsUpdate = true; } }); }
 function smoothStep(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
