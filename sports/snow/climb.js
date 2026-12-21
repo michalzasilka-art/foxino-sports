@@ -72,7 +72,7 @@ const vn2 = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - x
 //  the answer holds in it); a stop moved off a ledge pulls its neighbours along: 12-16 rows apart, ~7 s at his own pace)
 const stopBad = (s) => { for (let k = 1; k < NSEC; k++) { const L = k * SEC_R; if (s > L - 6 && s < L + 4) return L; } return 0; };
 const STOPS = WORLDS ? (() => { const out = []; for (let w = 0; w < NSEC; w++) { const n = Math.floor((w + 1) * NQ / NSEC) - Math.floor(w * NQ / NSEC), a = n > 3 ? 8 : 12, b = n > 3 ? 38 : 36;
-    const SOF = SUMMIT && w === 2 && n === 3 ? [8, 30, 40] : null;   // (Summit's snowy world: his cave with the campfire is at 41.5-44.6 m, between the middle routes: no question there)
+    const SOF = SUMMIT && w === 2 && n === 3 ? [8, 34, 40] : null;   // (Summit's snowy world: his cave with the campfire (40.8-44.7 m, 1.56 m out from the wall) sits between the middle routes; from our low camera its top shows ~3 m higher, so no question from 39 to 48 m)
     for (let j = 0; j < n; j++) out.push(w * SEC_R + (SOF ? SOF[j] : 2 * Math.round((n > 1 ? a + j * (b - a) / (n - 1) : 24) / 2))); } return out; })() : B2B ? (() => { const last = TOPR - QTAIL - 2, D = (last - Q0) / (NQ - 1), out = [], bad = stopBad;
   for (let i = 0; i < NQ; i++) { let s = 2 * Math.round((Q0 + i * D) / 2); const L = bad(s); if (L) s = s - (L - 6) < L + 4 - s ? L - 6 : L + 4; out.push(s); }
   for (let it = 0; it < 30; it++) for (let i = 1; i < NQ - 1; i++) { const m = 2 * Math.round((out[i - 1] + out[i + 1]) / 4); if (!bad(m)) out[i] = m; } return out; })() : null;
@@ -84,8 +84,10 @@ const LS_K0 = +(Q.get('lsk0') ?? 0.8);   // (landscape questions: the camera's h
 const ASK_GAP = +(Q.get('askgap') ?? 0.7);   // (B2B: the next question 0.7 s after an answer, while the last one's slabs fade)
 let MYST = null; const STOP_GAP = +(Q.get('stopgap') ?? 20), myStop = (i) => (MYST ? MYST[Math.min(i, NQ - 1)] : stopRow(i));
 function replanStops(i, from) { const last = STOPS[NQ - 1], n = NQ - i, s0 = Math.min(last, 2 * Math.round((from + 12) / 2)), D = n > 1 ? (last - s0) / (n - 1) : 0, out = (MYST || STOPS).slice();
-  for (let k = 0; k < n; k++) { let s = 2 * Math.round((s0 + k * D) / 2); const L = stopBad(s); if (L) s = s - (L - 6) < L + 4 - s && L - 6 > from + 4 ? L - 6 : L + 4; out[i + k] = Math.max(s, k ? out[i + k - 1] + 6 : s); }
+  for (let k = 0; k < n; k++) { let s = 2 * Math.round((s0 + k * D) / 2); const L = stopBad(s); if (L) s = s - (L - 6) < L + 4 - s && L - 6 > from + 4 ? L - 6 : L + 4; let t = Math.max(s, k ? out[i + k - 1] + 6 : s); if (caveBad(t)) t = t - CAVE_R[0] < CAVE_R[1] - t && CAVE_R[0] > from + 4 && (!k || out[i + k - 1] + 6 <= CAVE_R[0]) ? CAVE_R[0] : CAVE_R[1]; out[i + k] = t; }
   MYST = out; }
+// (Summit: his cave's rows: no stop in them, also when the stops are planned again after a fall (the snowy world's own stops are 104 and 130))
+const CAVE_R = [2 * SEC_R + 8, 2 * SEC_R + 34]; function caveBad(s) { return SUMMIT && s > CAVE_R[0] && s < CAVE_R[1]; }
 const qDone = (r) => { let n = 0; for (let i = 0; i < NQ; i++) if (stopRow(i) < r) n++; return n; };   // (questions under row r: a friend's guess)
 const isLedge = (r) => r % SEC_R === 0 && r >= 0 && r <= TOPR;
 const secOf = (r) => cl(Math.floor(r / SEC_R), 0, NSEC - 1);
