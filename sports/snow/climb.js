@@ -498,7 +498,7 @@ function footFit(C, T, dt) { if (!(dt > 0) || !IZ.z || C.gearOn && !(RCH && ICEK
   for (let j = 0; j < 2; j++) { if (FLY[j + 2] > 0.02 || T[j + 2].w < 0.9 || !C.shoe[j].length) continue; m[j].getWorldPosition(_v1); if (_v1.distanceTo(T[j + 2].p) > 0.03) continue; let g = 9; for (const q of C.shoe[j]) { _v2.copy(q).applyMatrix4(m[j].matrixWorld); g = Math.min(g, pz - _v2.z - iz(_v2.x, _v2.y)); }
     if (g < 1) fd[j] = cl(fd[j] - cl(g + 0.006, -0.05, 0.05) * Math.min(1, dt * 9), -0.12, 0.08); } }
 async function makeClimber(E, file, lane, name, cast = true) {
-  const g = await rideGLB(file), mg = RCH && MVC && /foxino/.test(file) ? await loadGLB(`models/climb/climb-moves-foxino.glb?v=${KV}`).catch(() => null) : null, sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);   // (mg: Blender A's hand-made climbing clips, no mesh)
+  const g = await rideGLB(file), mg = RCH && MVC && /foxino/.test(file) ? await loadGLB(`models/climb/climb-foxino-moves.glb?v=${KV}`).catch(() => null) : null, sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);   // (mg: Blender A's hand-made climbing clips, no mesh)
   sc.traverse((o) => { if (/bike|wheel|fork|chain|pedal|crank|saddle|handle/i.test(o.name) && o !== sc) o.visible = false; if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; if (!o.isSkinnedMesh) o.userData.noCast = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
   const root = new THREE.Group(); root.add(sc); E.scene.add(root);
   const B = {}; for (const k in BN) { let b = null; sc.traverse((o) => { if (!b && o.isBone && o.name.replace(/^mixamorig:?/, '') === BN[k]) b = o; }); B[k] = b; }
@@ -749,7 +749,7 @@ function rchFit(C, sh, hp, tor) {   // (his own numbers: the hands clear of his 
   let hw = 0; const v = new THREE.Vector3(), under = (b) => { while (b) { if (b === C.B.head) return true; b = b.parent; } return false; };
   C.sc.traverse((o) => { if (!o.isSkinnedMesh) return; const ok = o.skeleton.bones.map(under), si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
     for (let i = 0; i < si.count; i += 3) { let h = 0; for (let k = 0; k < 4; k++) if (ok[si.getComponent(i, k)]) h += sw.getComponent(i, k); if (h < 0.5) continue; o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); hw = Math.max(hw, Math.abs(v.x - hp.x)); } });
-  const shw = Math.abs(C.B.armL.getWorldPosition(v).x - hp.x); C.headW = hw; C.shw = shw; C.tor = tor; C.colW = C.mv ? 0.5 : cl(Math.max(hw + 0.09, shw + Math.max(0.24, 0.85 * C.armLen)), shw + 0.1, 0.6);   /* (broad shoulders: the holds further out, or the low arm hides in front of his chest) */ C.jugX = Math.min(0.37, C.colW);
+  const shw = Math.abs(C.B.armL.getWorldPosition(v).x - hp.x); C.headW = hw; C.shw = shw; C.tor = tor; C.colW = C.mv ? 0.42 : cl(Math.max(hw + 0.09, shw + Math.max(0.24, 0.85 * C.armLen)), shw + 0.1, 0.6);   /* (broad shoulders: the holds further out, or the low arm hides in front of his chest) */ C.jugX = Math.min(0.37, C.colW);
   const dx = C.colW - shw - 0.1, L = C.armLen * RST; C.hdy = Math.min(0.42, Math.sqrt(Math.max(0.04, L * L - dx * dx - 0.0225)));
   C.hipUp = FR * ROW - 0.05 - C.hdy - tor; C.fdrop = 0.05 + C.hdy + tor + 0.85 * C.legLen; }
 // a foot smeared on the rock at x (from his route), height y (the ankle)
@@ -820,44 +820,51 @@ function rchPose(C, T, dt) {
 function rchEase(C, T, N, dt, on) { const E0 = C.re || (C.re = { key: '', t: 1, n: {}, l: {}, d: [0, 1, 2, 3].map(() => new THREE.Vector3()) }), sq = swapOf(C), key = C.st + C.hr + (sq ? (sq.t > 0.34 ? sq.odd : !sq.odd) : ''); if (!C.lastT) { C.lastT = [0, 1, 2, 3].map((i) => T[i].p.clone()); for (const k of RNK) { E0.n[k] = 0; E0.l[k] = N[k]; } E0.key = key; }
   if (key !== E0.key) { E0.key = key; E0.t = 0; for (const k of RNK) E0.n[k] = E0.l[k] - N[k]; for (let i = 0; i < 4; i++) { E0.d[i].subVectors(C.lastT[i], T[i].p); if (E0.d[i].lengthSq() > 1) E0.d[i].set(0, 0, 0); } }
   E0.t += dt; const g = 1 - sstep(0, 0.22, E0.t); for (const k of RNK) { N[k] += E0.n[k] * g; E0.l[k] = N[k]; } if (g > 0) for (let i = 0; i < 4; i++) T[i].p.addScaledVector(E0.d[i], g); for (let i = 0; i < 4; i++) C.lastT[i].copy(T[i].p); void on; }
-// ---------- (Blender A's clips) one move = climb_L or climb_R (the hand that reaches), waiting = hang_L or hang_R (the hand he hangs from). The clips own the
-//  whole pose, the arm and leg lengths too; the way up is their own curve (0..1 of a move). Here only: where he is on the wall, the time curve, and a small
-//  pull on a hand or shoe while it holds, so it meets the real hold and the real rock. &mvc=0: the code's own poses
-const MVC = Q.get('mvc') !== '0', MVP = { x: 0.5, y: 1.22, z: 0.211 }, MVG = 0.45;   // (his gripping wrist, from the root; the second the hand is on)
-const MVH = { climb_L: { armR: [-1, 0.29], armL: [0.45, 9], legL: [-1, 0.2], legR: [0.49, 9] }, hang_L: { armL: [-1, 9], legR: [-1, 9] } };   // (who holds, from and to; _R: the mirror)
-{ const mir = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k.slice(0, 3) + (k[3] === 'L' ? 'R' : 'L'), v])); MVH.climb_R = mir(MVH.climb_L); MVH.hang_R = mir(MVH.hang_L); }
-function mvBind(C, g) { const by = {}; C.sc.traverse((o) => { if (o.isBone) by[o.name] = o; }); const M = C.mv = { clips: {}, bones: Object.values(by), on: false, pin: {}, t: 1 }, js = g.parser && g.parser.json.animations || [];
+// ---------- (Blender A's clips, climb3/a) one move = climb_move_L or _R (the hand that reaches), waiting = climb_hang_L or _R (the hand he hangs from). The joints
+//  come from the clip; its extras say where the hips are (up, side, out: metres from the hang), how long each arm is and when a hand or shoe holds. Here only:
+//  where he is on the wall, the time curve, and a small pull on a hand or shoe while it holds, so it meets the real hold and the real rock. &mvc=0: the code's own poses
+const MVC = Q.get('mvc') !== '0', MVG = 0.6333, MVA = 1.7;   // (the part of a move when the hand is on; how far an arm may stretch)
+function mvBind(C, g) { const by = {}; C.sc.traverse((o) => { if (o.isBone) by[o.name] = o; }); const B = C.B, M = C.mv = { clips: {}, bones: Object.values(by), on: false, pin: {}, t: 1 }, js = g.parser && g.parser.json.animations || [];
   M.rest = M.bones.map((b) => [b, b.quaternion.clone(), b.position.clone()]); M.sn = M.bones.map((b) => ({ b, q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), uq: new THREE.Quaternion(), up: new THREE.Vector3(), us: new THREE.Vector3() })); M.rp = new THREE.Vector3(); M.rq = new THREE.Quaternion();
-  g.animations.forEach((a, i) => { const ex = (js[i] && js[i].extras) || {}, ch = []; for (const t of a.tracks) { const k = t.name.lastIndexOf('.'), b = by[t.name.slice(0, k)]; if (b) ch.push({ v: b[t.name.slice(k + 1)], it: t.createInterpolant() }); } M.clips[a.name] = { dur: a.duration, ch, rise: ex.rise, fps: ex.rise_fps || 60 }; });
-  if (!M.clips.climb_L || !M.clips.climb_R || !M.clips.hang_L || !M.clips.hang_R || !M.clips.climb_L.rise) C.mv = null; }
-const mvRise = (c, t) => { const a = c.rise, x = cl(t * c.fps, 0, a.length - 1), i = Math.min(a.length - 2, Math.floor(x)); return a[i] + (a[i + 1] - a[i]) * (x - i); };
+  M.arm = [[B.foreL, B.handL], [B.foreR, B.handR]].map(([f, h]) => ({ f, h, fp: f.position.clone(), hp: h.position.clone(), k: 1 }));
+  g.animations.forEach((a, i) => { const x = (js[i] && js[i].extras) || {}, ch = [], H = {}; for (const t of a.tracks) { const k = t.name.lastIndexOf('.'), b = by[t.name.slice(0, k)]; if (b && t.name.slice(k + 1) === 'quaternion') ch.push({ v: b.quaternion, it: t.createInterpolant() }); }
+    for (const [n, l] of [['handL', 'armL'], ['handR', 'armR'], ['footL', 'legL'], ['footR', 'legR']]) if (x[n]) H[l] = [x[n][0] <= 0 ? -1 : x[n][0], x[n][1] >= a.duration - 0.01 ? 9 : x[n][1]]; M.clips[a.name] = { dur: a.duration, ch, x, H }; });
+  const c = M.clips.climb_hang_L; if (!c || !c.x.up || !M.clips.climb_hang_R || !M.clips.climb_move_L || !M.clips.climb_move_R) { C.mv = null; return; }
+  mvSet(M, c, 0); C.root.updateMatrixWorld(true); M.W = B.handL.getWorldPosition(new THREE.Vector3()).sub(B.hips.getWorldPosition(_v1)); M.o0 = { up: c.x.up[0], out: c.x.out[0] }; mvRest(M); C.root.updateMatrixWorld(true); }   // (from the hips to the wrist he hangs from)
+const mvKey = (c, n, t) => { const a = c.x[n], x = cl(t * c.x.fps, 0, a.length - 1), i = Math.min(a.length - 2, Math.floor(x)); return a[i] + (a[i + 1] - a[i]) * (x - i); };
+function mvSet(M, c, t) { for (const ch of c.ch) ch.v.fromArray(ch.it.evaluate(Math.min(t, c.dur))); M.arm.forEach((A, i) => mvArm(A, mvKey(c, i ? 'armR' : 'armL', t))); }
+const mvArm = (A, k) => { A.k = cl(k, 0.8, MVA); A.f.position.copy(A.fp).multiplyScalar(A.k); A.h.position.copy(A.hp).multiplyScalar(A.k); };   // (evenly from the shoulder)
 // (a shorter move: the reach a little quicker, the settle a lot)
-function mvTime(C, p) { const D = C.dur, g = cl(MVG - (0.85 - D) * 0.25, 0.3, MVG), t = p * D; return t < g ? t * MVG / g : MVG + (t - g) * (0.85 - MVG) / Math.max(0.05, D - g); }
+function mvTime(C, p) { const D = C.dur, g = Math.min(0.85, (MVG * D + Math.max(0, 0.85 - D) * 0.1) / D); return p < g ? p * MVG / g : MVG + (p - g) * (1 - MVG) / (1 - g); }
 function mvSnapPose(M) { for (const s of M.sn) { (s.lq || (s.lq = new THREE.Quaternion())).copy(s.b.quaternion); (s.lp || (s.lp = new THREE.Vector3())).copy(s.b.position); (s.ls || (s.ls = new THREE.Vector3())).copy(s.b.scale); } M.shown = true; }
 function mvSnap(C) { const M = C.mv; for (const s of M.sn) { if (M.shown) { s.q.copy(s.lq); s.p.copy(s.lp); s.s.copy(s.ls); } else { s.q.copy(s.b.quaternion); s.p.copy(s.b.position); s.s.copy(s.b.scale); } } M.rp.copy(C.root.position); M.rq.copy(C.root.quaternion); M.t = 0; }
 function mvBlend(C, dt, T0) { const M = C.mv; if (M.t >= T0) return; M.t += dt; const g = 1 - sstep(0, T0, M.t); if (g <= 0) return; M.und = true; for (const s of M.sn) { s.uq.copy(s.b.quaternion); s.up.copy(s.b.position); s.us.copy(s.b.scale); s.b.quaternion.slerp(s.q, g); s.b.position.lerp(s.p, g); s.b.scale.lerp(s.s, g); } C.root.position.lerp(M.rp, g); C.root.quaternion.slerp(M.rq, g); C.root.updateMatrixWorld(true); }
 const mvRest = (M) => { for (const [b, q, p] of M.rest) { b.quaternion.copy(q); b.position.copy(p); b.scale.setScalar(1); } };
-// a whole limb turned about its joint, and lengthened or shortened, so its end meets the target
-function mvPull(a, e, T, w) { a.getWorldPosition(_v1); e.getWorldPosition(_v2); _v3.copy(_v2).lerp(T, w).sub(_v1); _v2.sub(_v1); const l = _v2.length(), k = cl(_v3.length() / Math.max(1e-4, l), 0.75, 1.25); _v2.normalize(); _v3.normalize(); _q.setFromUnitVectors(_v2, _v3); rotWorld(a, _q); a.scale.multiplyScalar(k); e.scale.multiplyScalar(1 / k); a.updateMatrixWorld(true); }
+// an arm turned about the shoulder, and made longer or shorter, so the wrist meets the target
+function mvPull(M, i, a, e, T, w) { if (w <= 0) return; a.getWorldPosition(_v1); e.getWorldPosition(_v2); _v3.copy(_v2).lerp(T, w).sub(_v1); _v2.sub(_v1); const l = _v2.length(), k = _v3.length() / Math.max(1e-4, l); _v2.normalize(); _v3.normalize(); _q.setFromUnitVectors(_v2, _v3); rotWorld(a, _q); mvArm(M.arm[i], M.arm[i].k * k); a.updateMatrixWorld(true); }
+// a leg at its true length: the knee opens or closes, the hip turns, the shoe keeps its angle
+const _lq = [];
+function mvLeg(a, b, e, T, w) { if (w <= 0) return; if (!_lq[0]) { _lq[0] = new THREE.Quaternion(); _lq[1] = new THREE.Vector3(); _lq[2] = new THREE.Vector3(); } e.getWorldQuaternion(_lq[0]); a.getWorldPosition(_v1); b.getWorldPosition(_v2); e.getWorldPosition(_v3); const l1 = _v1.distanceTo(_v2), l2 = _v2.distanceTo(_v3), d0 = _v1.distanceTo(_v3), t = _lq[1].copy(_v3).lerp(T, w), d = cl(t.distanceTo(_v1), Math.abs(l1 - l2) + 0.02, (l1 + l2) * 0.998);
+  const bend = (x) => Math.PI - Math.acos(cl((l1 * l1 + l2 * l2 - x * x) / (2 * l1 * l2), -1, 1)), ax = _lq[2].subVectors(_v2, _v1).cross(_v3.sub(_v2)); if (ax.lengthSq() < 1e-8) ax.set(1, 0, 0); ax.normalize(); rotWorld(b, _q.setFromAxisAngle(ax, bend(d) - bend(cl(d0, 0, (l1 + l2) * 0.9999)))); a.updateMatrixWorld(true);
+  e.getWorldPosition(_v3).sub(_v1).normalize(); _v2.copy(t).sub(_v1).normalize(); rotWorld(a, _q.setFromUnitVectors(_v3, _v2)); a.updateMatrixWorld(true); b.getWorldQuaternion(_q); e.quaternion.copy(_q.invert().multiply(_lq[0])); e.updateMatrixWorld(true); }
 const _mw = [null, null, null];
-function mvPose(E, C, dt) { const M = C.mv, r = C.hr, sw = swapOf(C), s = sw && sw.odd ? -leadOf(r) : leadOf(r), move = C.st === 'move', nm = (move ? 'climb_' : 'hang_') + (s > 0 ? 'L' : 'R'), c = M.clips[nm], R = C.root, T = C.tgt, key = nm + r; if (!_mw[0]) for (let i = 0; i < 3; i++) _mw[i] = new THREE.Vector3();
+function mvPose(E, C, dt) { const M = C.mv, r = C.hr, sw = swapOf(C), s = sw && sw.odd ? -leadOf(r) : leadOf(r), move = C.st === 'move', nm = (move ? 'climb_move_' : 'climb_hang_') + (s > 0 ? 'L' : 'R'), c = M.clips[nm], R = C.root, T = C.tgt, key = nm + r; if (!_mw[0]) for (let i = 0; i < 3; i++) _mw[i] = new THREE.Vector3();
   if (!M.on) { mvSnap(C); mvRest(M); M.on = true; M.pin = {}; } else if (key !== M.key && (move ? !M.wasMove : sw && !M.wasMove && M.hr === r)) mvSnap(C); M.key = key; M.hr = r; C.rsOn = !!sw; const st = sw ? sw.t : 9; M.wasMove = move;
-  const t = move ? mvTime(C, C.p) : (C.restT % c.dur), k = move ? mvRise(c, t) : 1, r0 = move ? r - SP : r;
-  // where he is: his root under the wrists on the holds, on the way from the last pair of holds to this one
-  const at = (rr, out) => { const w = wristOn(C, rr, leadOf(rr), _mw[0]); prof(w.y - 0.6, _pf); return out.set(C.u + latAt(C, rr), w.y - MVP.y, w.z - MVP.z); };
-  at(r, _mw[1]); if (move) at(r0, _mw[2]); else _mw[2].copy(_mw[1]); R.position.copy(_mw[2]).lerp(_mw[1], k); prof(R.position.y + 0.6, _pf); if (move) R.position.x = lerp(_mw[2].x, _mw[1].x, cl(k, 0, 1));
-  _m.makeBasis(_v1.set(1, 0, 0), _v2.set(0, _pf.ty, _pf.tz), _v3.set(0, -_pf.ny, -_pf.nz)); R.quaternion.setFromRotationMatrix(_m);
-  { const a = Math.asin(cl(-_pf.ny, -0.5, 0.5)); if (Math.abs(a) > 1e-3) { _v1.set(0, MVP.y, MVP.z); _v2.copy(_v1).applyQuaternion(R.quaternion); R.position.add(_v1.sub(_v2)); } }   // (a leaning wall: he turns about his hands)
-  for (const ch of c.ch) { const v = ch.it.evaluate(Math.min(t, c.dur)); ch.v.fromArray(v); } R.updateMatrixWorld(true);
+  const t = move ? mvTime(C, C.p) : (C.restT % c.dur), up = mvKey(c, 'up', t), k = move ? cl((up - M.o0.up) / (SP * ROW), 0, 1) : 1, r0 = move ? r - SP : r;
+  // where he is: the hips under the wrist he held at the start of this clip, moved as the clip says (from the last hold to this one: their own heights and depths)
+  _m.makeBasis(_v1.set(1, 0, 0), (prof(Math.max(r0 - 1.5, 0) * ROW + up, _pf), _v2.set(0, _pf.ty, _pf.tz)), _v3.set(0, -_pf.ny, -_pf.nz)); R.quaternion.setFromRotationMatrix(_m);
+  wristOn(C, r0, move ? leadOf(r0) : s, _mw[2]); if (move) { wristOn(C, r, leadOf(r), _mw[1]); _mw[1].y -= SP * ROW * _pf.ty; _mw[1].z -= SP * ROW * _pf.tz; _mw[2].lerp(_mw[1], k); }
+  _v1.set(0, up - M.o0.up - M.W.y, -(mvKey(c, 'out', t) - M.o0.out) - M.W.z).applyQuaternion(R.quaternion).add(_mw[2]); _v1.x = C.u + (move ? lerp(latAt(C, r0), latAt(C, r), k) : latAt(C, r)) + mvKey(c, 'side', t);
+  R.position.copy(_v1).sub(_v2.copy(C.hipsLocal).applyQuaternion(R.quaternion)); mvSet(M, c, t); R.updateMatrixWorld(true);
   mvBlend(C, dt, st < 0.7 ? 0.55 : 0.16);
   // the hands and shoes that hold
-  FLY.fill(1); LOOSE[0] = LOOSE[1] = 0; const H = MVH[nm], L = ['armL', 'armR', 'legL', 'legR'], En = ['handL', 'handR', 'footL', 'footR'];
-  for (let i = 0; i < 4; i++) { const h = H[L[i]], a = C.B[L[i]], e = C.B[En[i]], on = h && t >= h[0] && t <= h[1]; if (i < 2 && st < 0.7) { wristOn(C, r, SIDE[i], T[i].p); if (on || C.restT > SWT0 + 0.02) mvPull(a, e, T[i].p, on ? sstep(0.08, 0.36, st) : 1 - sstep(0.42, 0.62, st)); FLY[i] = 0; continue; } if (!on) { e.getWorldPosition(T[i].p); if (h && i < 2 && h[0] > 0 && t > h[0] - 0.12) { wristOn(C, r, SIDE[i], _mw[0]); T[i].p.copy(_mw[0]); mvPull(a, e, _mw[0], sstep(h[0] - 0.12, h[0], t)); } if (i > 1) M.pin[i] = null; continue; }
+  FLY.fill(1); LOOSE[0] = LOOSE[1] = 0; const H = c.H, L = ['armL', 'armR', 'legL', 'legR'], En = ['handL', 'handR', 'footL', 'footR'];
+  for (let i = 0; i < 4; i++) { const h = H[L[i]], a = C.B[L[i]], e = C.B[En[i]], on = h && t >= h[0] && t <= h[1]; if (i < 2 && st < 0.7) { wristOn(C, r, SIDE[i], T[i].p); if (on || C.restT > SWT0 + 0.02) mvPull(M, i, a, e, T[i].p, on ? sstep(0.08, 0.36, st) : 1 - sstep(0.42, 0.62, st)); FLY[i] = 0; continue; } if (!on) { e.getWorldPosition(T[i].p); if (h && i < 2 && h[0] > 0 && t > h[0] - 0.12) { wristOn(C, r, SIDE[i], _mw[0]); T[i].p.copy(_mw[0]); mvPull(M, i, a, e, _mw[0], sstep(h[0] - 0.12, h[0], t)); } if (i > 1) M.pin[i] = null; continue; }
     FLY[i] = 0; const ru = h[0] > 0 ? sstep(h[0], h[0] + 0.08, t) : 1, rd = h[1] < 9 ? 1 - sstep(h[1] - 0.05, h[1] + 0.001, t) : 1;
-    if (i < 2) { wristOn(C, h[0] > 0 || !move ? r : r0, SIDE[i], T[i].p); mvPull(a, e, T[i].p, rd); }
-    else { const j = i - 2; let P = M.pin[i]; if (P && e.getWorldPosition(_mw[1]).distanceToSquared(P.p) > 0.12) P = null; if (!P) { P = M.pin[i] = { p: e.getWorldPosition(new THREE.Vector3()), z: 0, n: 0 }; }
-      if (IZ.z && !C.gearOn && C.shoe && C.shoe[j].length && P.n < 40) { P.n++; _mw[0].copy(P.p); _mw[0].z += P.z; mvPull(a, e, _mw[0], 1); let g = 9; const pz = _pf.z; for (const q of C.shoe[j]) { _v2.copy(q).applyMatrix4(e.matrixWorld); prof(_v2.y, _pf); g = Math.min(g, _pf.z - _v2.z - iz(_v2.x, _v2.y)); } void pz; if (g < 1) P.z = cl(P.z + cl(g + 0.006, -0.3, 0.3) * (P.n < 4 ? 0.8 : 0.3), -0.12, 0.24); }
-      _mw[0].copy(P.p); _mw[0].z += P.z; T[i].p.copy(_mw[0]); mvPull(a, e, _mw[0], ru * rd); } }
+    if (i < 2) { wristOn(C, h[0] > 0 || !move ? r : r0, SIDE[i], T[i].p); mvPull(M, i, a, e, T[i].p, rd); }
+    else { const j = i - 2, kn = C.B[j ? 'kneeR' : 'kneeL']; let P = M.pin[i]; if (P && e.getWorldPosition(_mw[1]).distanceToSquared(P.p) > 0.12) P = null; if (!P) { P = M.pin[i] = { p: e.getWorldPosition(new THREE.Vector3()), z: 0, n: 0 }; }
+      if (IZ.z && !C.gearOn && C.shoe && C.shoe[j].length && P.n < 40) { P.n++; _mw[0].copy(P.p); _mw[0].z += P.z; mvLeg(a, kn, e, _mw[0], 1); let g = 9; const pz = _pf.z; for (const q of C.shoe[j]) { _v2.copy(q).applyMatrix4(e.matrixWorld); prof(_v2.y, _pf); g = Math.min(g, _pf.z - _v2.z - iz(_v2.x, _v2.y)); } void pz; if (g < 1) P.z = cl(P.z + cl(g + 0.006, -0.3, 0.3) * (P.n < 4 ? 0.8 : 0.3), -0.12, 0.24); }
+      _mw[0].copy(P.p); _mw[0].z += P.z; T[i].p.copy(_mw[0]); mvLeg(a, kn, e, _mw[0], ru * rd); } }
   const bodyRow = r0 - FR + (move ? SP * k : 0); if (move && C.liPrev < 1 && t >= MVG - 0.01) { C.liPrev = 1; if (C === S.me) snd.grip(); }
   if (!C.lastT) C.lastT = [0, 1, 2, 3].map(() => new THREE.Vector3()); for (let i = 0; i < 4; i++) C.lastT[i].copy(T[i].p); C.rsOn = false; C.natS = s; C.bodyH = bodyRow * ROW + 0.45; void E; }
 const _r0 = {}; function rchOff(C) { for (const k of RNK) _r0[k] = 0; C.rlat = null; return _r0; }
@@ -1597,7 +1604,7 @@ function qsDone(r) { const QS = S.qs; if (!QS || !QS.on || !QS.lay) return; cons
   if (ok) qsDraw(fq.right, '#2fbf6a'); else if (k >= 0 && fq.words[k]) qsDraw(fq.words[k].text, '#e5484d'); else qsDraw(fq.right, '#2fbf6a');
   QS.on = false; QS.delay = ok ? 0.75 : 1.1; }
 // (landscape: while the next answers are still far up, they are drawn bigger and a little further apart; at the holds they are their own size and place again)
-const ANSG = +(Q.get('ansg') ?? 1.5);
+const ANSG = +(Q.get('ansg') ?? 1.4);
 function ansGrow(rdt) { const q = S.q; if (!q || !LSK || !B2B || !isLand() || S.lsQ !== q || !S.lsPP) return; if (!q.p0) { q.p0 = q.pos.map((p) => p.x); q.gr = cl(LPP / S.lsPP, 1, ANSG); } q.gr += (cl(LPP / S.lsPP, 1, ANSG) - q.gr) * Math.min(1, rdt * 4); if (q.gr < 1.004) q.gr = 1;
   for (let k = 0; k < 3; k++) { q.pos[k].x = q.p0[1] + (q.p0[k] - q.p0[1]) * q.gr; const m = S.jugs[k]; if (m) { m.position.x = q.pos[k].x; m.userData.gr = q.gr; } }
   const QS = S.qs; if (QS && QS.on && q.top === QS.top) { const up = S.agBB.max.y * jugK() * (q.gr - 1), d = up - (QS.up || 0); QS.up = up; QS.p0.y += d; for (const t of QS.top) t.y += d; } }
