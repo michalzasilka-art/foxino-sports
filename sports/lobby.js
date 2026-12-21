@@ -44,6 +44,7 @@ const ACTS = [
   { id: 'mtb', name: 'Mountain Bike', tag: 'MTB', pic: 'art/card-mtb.webp?v=1', snow: true },   // (2026-12-02: the 6th sport, built overnight B1–B7; runs in the snow engine: snow/mtb.js)
   { id: 'canyon', name: 'Canyon Flight', tag: 'FLY', pic: 'art/card-canyon.webp?v=4', snow: true },   // (2026-12-15: the 7th sport: a plane through a desert canyon; runs in the snow engine: snow/canyon.js)
   { id: 'jetski', name: 'JetSki', tag: 'JET SKI', pic: 'art/card-jetski.webp?v=2', snow: true },   // (2026-12-17 overnight: C1; poster from I1, ChatGPT 17 Dec)
+  { id: 'aqua', name: 'Aqua Islands', tag: 'JET SKI', pic: 'art/card-aqua.webp?v=1', snow: true },   // (2026-12-20 night: C1, Michal's own Aqua Islands map as a race; card from an in-game shot)
   { id: 'bmx', name: 'BMX', tag: 'BMX', pic: 'art/card-bmx.webp?v=2', snow: true },   // (2026-12-17 overnight: C2, BMX through a city at sunset; poster from I1, ChatGPT 17 Dec)
   { id: 'climb', name: 'Jungle Climb', tag: 'CLIMB', pic: 'art/card-climb-jungle.webp?v=1', snow: true },   // (2026-12-18: Jungle Climb remake, poster from ChatGPT)   // (2026-12-17 overnight: C3, a wall with questions on the holds; poster from I1, ChatGPT 17 Dec)
   { id: 'sled', name: 'Sled Run', tag: 'SLED', pic: 'art/card-sled.webp?v=2', snow: true },
