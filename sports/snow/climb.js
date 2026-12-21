@@ -542,7 +542,12 @@ const SC_INK = [0xffb321, 0xe8423a, 0x3d9be9, 0xff6fae];   // (Summit: each rout
 const HMUL = +(Q.get('hmul') ?? (MONO ? 1.18 : 1)), HSC = +(Q.get('hsc') ?? (MONO ? 1.12 : 1));   // (v176 light rock: the holds' faces lighter (light grey stone, not dark specks); hsc: a test of their drawn size)
 const HS = 1.45 * HSC, AS = 1.2, CAM_SIDE = +(Q.get('cside') ?? 1.5), CAM_LOW = +(Q.get('clow') ?? 1.5);   // (the holds' size over B1's, made for a 0.36 m ladder; the answer jug's)
 const onRow = (r, side) => (SP === 2 ? (((r + (side > 0 ? 0 : 2)) % 4) + 4) % 4 === 0 : ((r + (side > 0 ? 0 : 1)) & 1) === 0);
-const sideRow = (C, r, side) => { for (let k = 0; k <= 2 * SP - 1; k++) { const rr = r - k; if (C.jugs.has(rr) || isLedge(rr) || onRow(rr, side)) return rr; } return r - 2 * SP + 1; };
+// (the rest holds: where he waits for an answer there is a second hold, level with his high one, so he can hang from either arm)
+const SWAP = Q.get('swap') !== '0', SWT0 = 3.6, SWT = 4.6, restRow = (C, r) => SWAP && RCH && C === S.me && r > 0 && !isLedge(r) && secOf(r) < 3 && !!((C.restH && C.restH.has(r)) || (B2B && S.phase === 'climb' && (MYST || STOPS).indexOf(r) >= S.qi));
+// (waiting: how many times he has changed arms, and how long ago)
+function swapOf(C) { const w = C.restT - SWT0; if (C.st !== 'idle' || !(w > 0) || S.gust || C.gearOn || !restRow(C, C.hr)) return null; const n = Math.floor(w / SWT); _sw.odd = n % 2 === 0; _sw.t = w - n * SWT; return _sw; }
+const _sw = { odd: false, t: 0 };
+const sideRow = (C, r, side) => { for (let k = 0; k <= 2 * SP - 1; k++) { const rr = r - k; if (C.rsOn && k === 0 || C.jugs.has(rr) || isLedge(rr) || onRow(rr, side)) return rr; } return r - 2 * SP + 1; };
 // (v176 deep walls: B3's relief is all behind the hold plane (z -0.03..-0.39, lips every 1.2-1.5 m): the rock's depth at a point, kept per tile as the
 //  tiles are placed (their grid, bilinear); everything that sits on the rock (holds, answer slabs, jugs, plants, rope anchors) sits on its most forward
 //  point under it; the climbers keep their distance from the plane (the grips reach back into the rock), only kept off a lip; &seat=0: all on the plane as before)
@@ -797,7 +802,7 @@ function rchPose(C, T, dt) {
     C.rlat = lat; return { row, N };
   }
   // waiting (or shaking out after a crumbled hold): he hangs from the long high arm, the other one loose
-  { const s = leadOf(r), lo = s > 0 ? 1 : 0, w = C.restT, on = sstep(0.25, 0.9, w), a = w * 1.5 + C.lane * 1.7, sh = C.B[lo ? 'armR' : 'armL'];
+  { const sw = swapOf(C), odd = sw && (sw.t > 0.34 ? sw.odd : !sw.odd), s = odd ? -leadOf(r) : leadOf(r), lo = s > 0 ? 1 : 0, w = C.restT, on = sstep(0.25, 0.9, sw && (sw.t > 0.34 ? 1 : 0) && (sw.odd || w > SWT0 + SWT) ? sw.t - 0.1 : w), a = w * 1.5 + C.lane * 1.7, sh = C.B[lo ? 'armR' : 'armL'];
     // (his legs hang easy: one knee up a little, and every few seconds the other one)
     { const c = w % 6.4, k = st === 'shake' ? 0 : sstep(2.6, 3.2, c) * (1 - sstep(5.8, 6.4, c)), hy = (r - FR) * ROW + hipU(C), lat = latAt(C, r), sg = -s, h = C.hipW * 0.5, up = lerp(0.4, 0.62, on) * C.legLen;
       if (!ice && w > 0.25) for (const sd of [1, -1]) { const hi = sd === sg ? 1 - k : k, i = sd > 0 ? 2 : 3; smear(C, lat + sd * (h + lerp(0.03, 0.19, hi)), hy - lerp(0.99 * C.legLen, up, hi), sd, _v3); T[i].p.copy(D[i]).lerp(_v3, sstep(0.25, 0.8, w)); const m = Math.sin(Math.PI * hi); if (hi > 0 && hi < 1) { T[i].p.z += _pf.nz * 0.06 * m; FLY[i] = m; } } else { T[2].p.copy(D[2]); T[3].p.copy(D[3]); } }
@@ -806,10 +811,11 @@ function rchPose(C, T, dt) {
     const off = !ice && !S.gust && !(isLedge(r) && r > 0) && L.snapOk && L.snap[lo].distanceToSquared(T[lo].p) > 9e-4 && L.snap[lo].distanceToSquared(T[lo].p) < 0.5; if (off) { T[lo].p.copy(L.snap[lo]); FLY[lo] = 1; }
     if (loose > 0) { const c = w % 5, shk = st === 'shake' ? 1 : bump(1.6, 2, 3.2, c), f = Math.sin(w * 34 + p * 30) * 0.045 * shk; if (st === 'shake') C.shakeI = lo; sh.getWorldPosition(_v2); prof(_v2.y, _pf);
       FA[lo].set(_v2.x + SIDE[lo] * (0.17 + 0.1 * shk) + f + 0.03 * Math.sin(a), _v2.y - (0.93 - 0.25 * shk) * C.armLen + Math.abs(f), _v2.z + 0.05 * _pf.nz); T[lo].p.lerp(FA[lo], loose); T[lo].p.x += SIDE[lo] * 0.12 * Math.sin(Math.PI * loose); FLY[lo] = off ? 1 : loose; LOOSE[lo] = loose; }
+    if (sw) { C.rsOn = true; const hi = 1 - lo; wristOn(C, r, SIDE[hi], T[hi].p); FLY[hi] = 0; if (sw.t < 0.34) { wristOn(C, r, SIDE[lo], _v3); const k = sstep(0, 0.32, sw.t); T[lo].p.lerp(_v3, k); T[lo].p.z += _pf.nz * 0.1 * Math.sin(Math.PI * k); LOOSE[lo] *= 1 - k; FLY[lo] = 1 - k; } C.rsOn = false; }
     C.rlat = latAt(C, r); return { row: r - FR, N }; }
 }
 // (a change of state never jumps: what is left of the old pose fades out over a fifth of a second)
-function rchEase(C, T, N, dt, on) { const E0 = C.re || (C.re = { key: '', t: 1, n: {}, l: {}, d: [0, 1, 2, 3].map(() => new THREE.Vector3()) }), key = C.st + C.hr; if (!C.lastT) { C.lastT = [0, 1, 2, 3].map((i) => T[i].p.clone()); for (const k of RNK) { E0.n[k] = 0; E0.l[k] = N[k]; } E0.key = key; }
+function rchEase(C, T, N, dt, on) { const E0 = C.re || (C.re = { key: '', t: 1, n: {}, l: {}, d: [0, 1, 2, 3].map(() => new THREE.Vector3()) }), sq = swapOf(C), key = C.st + C.hr + (sq ? (sq.t > 0.34 ? sq.odd : !sq.odd) : ''); if (!C.lastT) { C.lastT = [0, 1, 2, 3].map((i) => T[i].p.clone()); for (const k of RNK) { E0.n[k] = 0; E0.l[k] = N[k]; } E0.key = key; }
   if (key !== E0.key) { E0.key = key; E0.t = 0; for (const k of RNK) E0.n[k] = E0.l[k] - N[k]; for (let i = 0; i < 4; i++) { E0.d[i].subVectors(C.lastT[i], T[i].p); if (E0.d[i].lengthSq() > 1) E0.d[i].set(0, 0, 0); } }
   E0.t += dt; const g = 1 - sstep(0, 0.22, E0.t); for (const k of RNK) { N[k] += E0.n[k] * g; E0.l[k] = N[k]; } if (g > 0) for (let i = 0; i < 4; i++) T[i].p.addScaledVector(E0.d[i], g); for (let i = 0; i < 4; i++) C.lastT[i].copy(T[i].p); void on; }
 // ---------- (Blender A's clips) one move = climb_L or climb_R (the hand that reaches), waiting = hang_L or hang_R (the hand he hangs from). The clips own the
@@ -832,8 +838,8 @@ const mvRest = (M) => { for (const [b, q, p] of M.rest) { b.quaternion.copy(q); 
 // a whole limb turned about its joint, and lengthened or shortened, so its end meets the target
 function mvPull(a, e, T, w) { a.getWorldPosition(_v1); e.getWorldPosition(_v2); _v3.copy(_v2).lerp(T, w).sub(_v1); _v2.sub(_v1); const l = _v2.length(), k = cl(_v3.length() / Math.max(1e-4, l), 0.75, 1.25); _v2.normalize(); _v3.normalize(); _q.setFromUnitVectors(_v2, _v3); rotWorld(a, _q); a.scale.multiplyScalar(k); e.scale.multiplyScalar(1 / k); a.updateMatrixWorld(true); }
 const _mw = [null, null, null];
-function mvPose(E, C, dt) { const M = C.mv, r = C.hr, s = leadOf(r), move = C.st === 'move', nm = (move ? 'climb_' : 'hang_') + (s > 0 ? 'L' : 'R'), c = M.clips[nm], R = C.root, T = C.tgt, key = nm + r; if (!_mw[0]) for (let i = 0; i < 3; i++) _mw[i] = new THREE.Vector3();
-  if (!M.on) { mvSnap(C); mvRest(M); M.on = true; M.pin = {}; } else if (key !== M.key && move && !M.wasMove) mvSnap(C); M.key = key; M.wasMove = move;
+function mvPose(E, C, dt) { const M = C.mv, r = C.hr, sw = swapOf(C), s = sw && sw.odd ? -leadOf(r) : leadOf(r), move = C.st === 'move', nm = (move ? 'climb_' : 'hang_') + (s > 0 ? 'L' : 'R'), c = M.clips[nm], R = C.root, T = C.tgt, key = nm + r; if (!_mw[0]) for (let i = 0; i < 3; i++) _mw[i] = new THREE.Vector3();
+  if (!M.on) { mvSnap(C); mvRest(M); M.on = true; M.pin = {}; } else if (key !== M.key && (move ? !M.wasMove : sw && !M.wasMove && M.hr === r)) mvSnap(C); M.key = key; M.hr = r; C.rsOn = !!sw; const st = sw ? sw.t : 9; M.wasMove = move;
   const t = move ? mvTime(C, C.p) : (C.restT % c.dur), k = move ? mvRise(c, t) : 1, r0 = move ? r - SP : r;
   // where he is: his root under the wrists on the holds, on the way from the last pair of holds to this one
   const at = (rr, out) => { const w = wristOn(C, rr, leadOf(rr), _mw[0]); prof(w.y - 0.6, _pf); return out.set(C.u + latAt(C, rr), w.y - MVP.y, w.z - MVP.z); };
@@ -841,17 +847,17 @@ function mvPose(E, C, dt) { const M = C.mv, r = C.hr, s = leadOf(r), move = C.st
   _m.makeBasis(_v1.set(1, 0, 0), _v2.set(0, _pf.ty, _pf.tz), _v3.set(0, -_pf.ny, -_pf.nz)); R.quaternion.setFromRotationMatrix(_m);
   { const a = Math.asin(cl(-_pf.ny, -0.5, 0.5)); if (Math.abs(a) > 1e-3) { _v1.set(0, MVP.y, MVP.z); _v2.copy(_v1).applyQuaternion(R.quaternion); R.position.add(_v1.sub(_v2)); } }   // (a leaning wall: he turns about his hands)
   for (const ch of c.ch) { const v = ch.it.evaluate(Math.min(t, c.dur)); ch.v.fromArray(v); } R.updateMatrixWorld(true);
-  mvBlend(C, dt, 0.16);
+  mvBlend(C, dt, st < 0.7 ? 0.55 : 0.16);
   // the hands and shoes that hold
   FLY.fill(1); LOOSE[0] = LOOSE[1] = 0; const H = MVH[nm], L = ['armL', 'armR', 'legL', 'legR'], En = ['handL', 'handR', 'footL', 'footR'];
-  for (let i = 0; i < 4; i++) { const h = H[L[i]], a = C.B[L[i]], e = C.B[En[i]], on = h && t >= h[0] && t <= h[1]; if (!on) { e.getWorldPosition(T[i].p); if (h && i < 2 && h[0] > 0 && t > h[0] - 0.12) { wristOn(C, r, SIDE[i], _mw[0]); T[i].p.copy(_mw[0]); mvPull(a, e, _mw[0], sstep(h[0] - 0.12, h[0], t)); } if (i > 1) M.pin[i] = null; continue; }
+  for (let i = 0; i < 4; i++) { const h = H[L[i]], a = C.B[L[i]], e = C.B[En[i]], on = h && t >= h[0] && t <= h[1]; if (i < 2 && st < 0.7) { wristOn(C, r, SIDE[i], T[i].p); if (on || C.restT > SWT0 + 0.02) mvPull(a, e, T[i].p, on ? sstep(0.08, 0.36, st) : 1 - sstep(0.42, 0.62, st)); FLY[i] = 0; continue; } if (!on) { e.getWorldPosition(T[i].p); if (h && i < 2 && h[0] > 0 && t > h[0] - 0.12) { wristOn(C, r, SIDE[i], _mw[0]); T[i].p.copy(_mw[0]); mvPull(a, e, _mw[0], sstep(h[0] - 0.12, h[0], t)); } if (i > 1) M.pin[i] = null; continue; }
     FLY[i] = 0; const ru = h[0] > 0 ? sstep(h[0], h[0] + 0.08, t) : 1, rd = h[1] < 9 ? 1 - sstep(h[1] - 0.05, h[1] + 0.001, t) : 1;
     if (i < 2) { wristOn(C, h[0] > 0 || !move ? r : r0, SIDE[i], T[i].p); mvPull(a, e, T[i].p, rd); }
     else { const j = i - 2; let P = M.pin[i]; if (P && e.getWorldPosition(_mw[1]).distanceToSquared(P.p) > 0.12) P = null; if (!P) { P = M.pin[i] = { p: e.getWorldPosition(new THREE.Vector3()), z: 0, n: 0 }; }
       if (IZ.z && !C.gearOn && C.shoe && C.shoe[j].length && P.n < 40) { P.n++; _mw[0].copy(P.p); _mw[0].z += P.z; mvPull(a, e, _mw[0], 1); let g = 9; const pz = _pf.z; for (const q of C.shoe[j]) { _v2.copy(q).applyMatrix4(e.matrixWorld); prof(_v2.y, _pf); g = Math.min(g, _pf.z - _v2.z - iz(_v2.x, _v2.y)); } void pz; if (g < 1) P.z = cl(P.z + cl(g + 0.006, -0.3, 0.3) * (P.n < 4 ? 0.8 : 0.3), -0.12, 0.24); }
       _mw[0].copy(P.p); _mw[0].z += P.z; T[i].p.copy(_mw[0]); mvPull(a, e, _mw[0], ru * rd); } }
   const bodyRow = r0 - FR + (move ? SP * k : 0); if (move && C.liPrev < 1 && t >= MVG - 0.01) { C.liPrev = 1; if (C === S.me) snd.grip(); }
-  if (!C.lastT) C.lastT = [0, 1, 2, 3].map(() => new THREE.Vector3()); for (let i = 0; i < 4; i++) C.lastT[i].copy(T[i].p); C.natS = s; C.bodyH = bodyRow * ROW + 0.45; void E; }
+  if (!C.lastT) C.lastT = [0, 1, 2, 3].map(() => new THREE.Vector3()); for (let i = 0; i < 4; i++) C.lastT[i].copy(T[i].p); C.rsOn = false; C.natS = s; C.bodyH = bodyRow * ROW + 0.45; void E; }
 const _r0 = {}; function rchOff(C) { for (const k of RNK) _r0[k] = 0; C.rlat = null; return _r0; }
 function poseClimber(E, C, dt) {
   { const g = WORLDS && !!C.axeL && S.phase === 'climb' && C.hr >= 3 * SEC_R && C.hr < TOPR; if (g !== C.gearOn) { C.gearOn = g; for (const o of C.gear) o.visible = g; } }   // (v178: the ice tools out from the ice world's ledge)
@@ -1451,7 +1457,7 @@ function drawHolds(E) {
     if (C.jugs.has(r)) { if (nj >= 40) continue; holdPos(C, r, 0, v, 0); S.sph.center.copy(v); if (!F.intersectsSphere(S.sph)) continue; holdQuat(r * ROW, q); M.compose(v, q, s.set(RCH ? 1.6 : 1, 1, 1)); JM.setMatrixAt(nj++, M); continue; }
     if (axeRow(C, r)) continue;   // (the ice: no holds, the axes go in anywhere)
     let qd = false;
-    for (const side of [1, -1]) { if (!onRow(r, side)) continue; const t = HT(C.lane, r, side); if (cnt[t] >= HMAX) continue; holdPos(C, r, side, v, 0); S.sph.center.copy(v); if (!F.intersectsSphere(S.sph)) continue;
+    for (const side of [1, -1]) { if (!onRow(r, side) && !restRow(C, r)) continue; const t = HT(C.lane, r, side); if (cnt[t] >= HMAX) continue; holdPos(C, r, side, v, 0); S.sph.center.copy(v); if (!F.intersectsSphere(S.sph)) continue;
       if (!qd) { holdQuat(r * ROW, q); qd = true; }
       const k = HS * (0.9 + 0.2 * hh(r * 1.7 + side + C.lane * 5)); M.compose(v, q, s.set(k, k * (0.92 + 0.16 * hh(r + side * 3)), k));
       const far = LO && v.distanceToSquared(cp) > d2, IM = far ? LO[t] : IMs[t], ct = far ? cntL : cnt; if (ct[t] >= HMAX) continue; IM.setMatrixAt(ct[t], M);
@@ -1500,7 +1506,7 @@ function sndTick(E, rdt) {
 // ---------- the questions on the holds ----------
 function askNow(E) {
   const C = S.me, i = S.qi; if (B2B && myStop(i) - C.hr > STOP_GAP) replanStops(i, C.hr); const stop = myStop(i), A = stop + 2;
-  C.hidden = [stop, stop + 5];
+  C.hidden = [stop, stop + 5]; (C.restH = C.restH || new Set()).add(stop);
   const us = [0, 1, 2].map((j) => C.u + latAt(C, A) + myOff(j)), pos = us.map((u) => wp(u, A * ROW, seatZ(u, A * ROW, 0.3, 0.12), new THREE.Vector3()));
   if (S.jugs.some((m) => m.visible)) { S.jugs = S.jugSets[S.jugs === S.jugSets[0] ? 1 : 0]; if (S.brk && S.jugs.includes(S.brk.J)) { S.brk = null; for (const s of S.shards) s.m.visible = false; } }
   jugLook(WORLDS && secOf(stop) === 3);   // (v178: frosted ice patches in the ice world)
@@ -1914,7 +1920,7 @@ export default {
   reset(E) {
     if (S.podFog) { E.scene.fog.near = S.podFog[0]; E.scene.fog.far = S.podFog[1]; S.podFog = null; }   // (the climb's haze back)
     for (const C of S.all) { Object.assign(C, { hr: 0, st: 'stand', p: 0, standT: 0.3, fin: false, finT: 0, slowT: 0, queue: 0, hidden: null, hidOld: null, boost: 1, slipAt: null, shakeI: null, walk: 0, sway: 0, fall: null }); C.jugs.clear(); C.jugList.length = 0; if (C.ai) Object.assign(C.ai, { qi: 0, wait: null, next: null }); }
-    MYST = null; Object.assign(S, { phase: 'menu', t: 0, qi: 0, q: null, lastAns: -99, lastGust: -99, lookH: null, gust: null, held: false, taps: 0, finT: 0, crumble: null, sec: 0, gi: gustRows(), botT: 0, autoT: 0, secShown: 0, hearts: 3, falls: 0, falling: false, lowerTo: null, zone: 1 });
+    MYST = null; if (S.me) S.me.restH = null; Object.assign(S, { phase: 'menu', t: 0, qi: 0, q: null, lastAns: -99, lastGust: -99, lookH: null, gust: null, held: false, taps: 0, finT: 0, crumble: null, sec: 0, gi: gustRows(), botT: 0, autoT: 0, secShown: 0, hearts: 3, falls: 0, falling: false, lowerTo: null, zone: 1 });
     if (S.qsU) for (const U of S.qsU) { U.grp.visible = false; U.on = false; } if (S.H) S.H.set(3); if (S.brk) { S.brk = null; for (const s of S.shards) s.m.visible = false; }
     podHide(); for (const C of S.all) { C.pod = null; C.podT0 = null; }
     for (const W of S.water || []) W.o.visible = false; for (const c of S.rCrack || []) c.m.visible = false;
