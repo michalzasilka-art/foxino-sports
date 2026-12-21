@@ -310,7 +310,7 @@ function landed(E, P) {
 }
 function showResult(E, r, ok) {
   const B = S.boards[ME], c = S.q.correct, hitText = r.word >= 0 ? S.q.words[r.word].text : null;
-  redraw(S.signTx, (g, W, H) => signDraw(g, W, H, S.q, { text: ok ? S.q.right : hitText || S.q.right, ok: ok || false }));
+  redraw(S.signTx, (g, W, H) => signDraw(g, W, H, S.q, { text: ok ? S.q.right : hitText || S.q.right, ok: ok || !hitText }));   // (red only for a wrong word that was hit; a miss shows the right word, in green)
   for (let k = 0; k < S.lay.length; k++) { const w = S.perm[k], st = w === c ? 'right' : w === r.word ? 'wrong' : ''; if (st) { redraw(S.wordTx[k], (g, W, H) => wordPill(g, W, H, S.q.words[w].text, SLOT_COL[k], st)); B.T[k].halo.material.color.set(st === 'right' ? 0x4dff8a : 0xff4d6d); B.T[k].haloT = 1.4; } }
 }
 function comboChip(E) { const el = document.getElementById('combo'); if (!el) return; if (E.combo >= 2) { el.hidden = false; el.innerHTML = `🔥 <b>${E.combo}</b> in a row`; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } else el.hidden = true; }
@@ -399,7 +399,8 @@ export default {
       S.phase = 'next'; S.pts = S.me.score; E.send({ p: (S.qi + 1) / NQ, v: `${S.pts} pts` });
       await E.wait(S.me.last && S.me.last.ok ? 1.05 : 1.45);
     }
-    S.phase = 'done'; hint(''); E.progress(1); { const c = document.getElementById('combo'); if (c) c.hidden = true; }   // (the streak chip: gone before the podium and the end card)
+    S.phase = 'done'; hint(''); E.progress(1); if (S.q) redraw(S.signTx, (g, W, H) => signDraw(g, W, H, S.q, { text: S.q.right, ok: true }));   // (every sign: the right sentence, behind the podium and the end card)
+    { const c = document.getElementById('combo'); if (c) c.hidden = true; }   // (the streak chip: gone before the podium and the end card)
     const order = [...S.players].sort((a, b) => b.score - a.score || (a.me ? -1 : b.me ? 1 : 0)); S.place = 1 + order.indexOf(S.me); S.order = order;
     E.banner(S.place === 1 ? 'YOU WIN!' : `${ord(S.place).toUpperCase()} PLACE`, `${S.me.score} points`, 2000); E.sfx.cheer && E.sfx.cheer(); await E.wait(2.2);
     if (S.bar) S.bar.col.classList.add('off');
