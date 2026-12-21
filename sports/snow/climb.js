@@ -496,7 +496,7 @@ function footFit(C, T, dt) { if (!(dt > 0) || !IZ.z || C.gearOn) return; const p
   for (let j = 0; j < 2; j++) { if (FLY[j + 2] > 0.02 || T[j + 2].w < 0.9 || !C.shoe[j].length) continue; m[j].getWorldPosition(_v1); if (_v1.distanceTo(T[j + 2].p) > 0.03) continue; let g = 9; for (const q of C.shoe[j]) { _v2.copy(q).applyMatrix4(m[j].matrixWorld); g = Math.min(g, pz - _v2.z - iz(_v2.x, _v2.y)); }
     if (g < 1) C.fd[j] = cl(C.fd[j] - cl(g + 0.006, -0.05, 0.05) * Math.min(1, dt * 9), -0.12, 0.08); } }
 async function makeClimber(E, file, lane, name, cast = true) {
-  const g = await rideGLB(file), sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);
+  const g = await rideGLB(file), mg = RCH && MVC && /foxino/.test(file) ? await loadGLB(`models/climb/climb-moves-foxino.glb?v=${KV}`).catch(() => null) : null, sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);   // (mg: Blender A's hand-made climbing clips, no mesh)
   sc.traverse((o) => { if (/bike|wheel|fork|chain|pedal|crank|saddle|handle/i.test(o.name) && o !== sc) o.visible = false; if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; if (!o.isSkinnedMesh) o.userData.noCast = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
   const root = new THREE.Group(); root.add(sc); E.scene.add(root);
   const B = {}; for (const k in BN) { let b = null; sc.traverse((o) => { if (!b && o.isBone && o.name.replace(/^mixamorig:?/, '') === BN[k]) b = o; }); B[k] = b; }
@@ -509,7 +509,7 @@ async function makeClimber(E, file, lane, name, cast = true) {
     armLen: len(B.armL, B.foreL) + len(B.foreL, B.handL), legLen: len(B.legL, B.kneeL) + len(B.kneeL, B.footL), footLen: len(B.footL, B.toeL),
     hr: FR, st: 'stand', p: 0, dur: 0, queue: 0, restT: 0, from: null, to: null, bodyH: 0, wait: 0, slowT: 0, fin: false, finT: 0, ai: null, grabbed: false,
     tgt: [0, 1, 2, 3].map(() => ({ p: new THREE.Vector3(), w: 1 })) };
-  giveTools(C, sc, lane);
+  giveTools(C, sc, lane); if (mg) mvBind(C, mg);
   // B3's 20 clips (when the file has them): they move the body, head, shoulders and fingers; the IK then puts the hands and feet on the holds
   // (v176: the hang and the feet from his own body: the hips hang arm×0.85 + the torso under the wrists, the ankles leg×0.78 under the hips (Rob's short legs, Bruno's long arms))
   { const sh = wpos(B.armL).add(wpos(B.armR)).multiplyScalar(0.5), hp = wpos(B.legL).add(wpos(B.legR)).multiplyScalar(0.5), tor = sh.y - hp.y;
@@ -583,7 +583,7 @@ function footPos(C, r, side, out, lat = null) { const u = C.u + (lat != null ? l
   return wp(u, r * ROW, SEAT && WZ.size ? rockAt(u, r * ROW, 0.1, 0.2) : 0, out); }
 function holdPos(C, r, side, out, d = 0.03) {
   if (C.jugs.has(r)) { const u = C.u + C.jugs.get(r); return wp(u + side * (RCH ? C.jugX : 0.07), r * ROW, d + 0.02 + seatZ(u, r * ROW, 0.22, 0.12), out); }
-  const u = C.u + latAt(C, r) + side * colOf(C); return wp(u, r * ROW, d + seatZ(u, r * ROW), out);   // (B3's wall: nothing comes more than 2 cm out of the face plane, and his holds reach 16 cm back into it: holds sit on the plane)
+  const u = C.u + latAt(C, r) + side * colOf(C, r, side); return wp(u, r * ROW, d + seatZ(u, r * ROW), out);   // (B3's wall: nothing comes more than 2 cm out of the face plane, and his holds reach 16 cm back into it: holds sit on the plane)
 }
 // (v176, T1 bug 3: standing on a ledge he was sunk ~0.3 m into it: the profile's step is not B3's ledge model. Its real top, from a ray straight down
 //  onto the model at that spot (once a spot), lifts his feet and hips)
@@ -596,16 +596,17 @@ function ledgeDY(r, x, z) { if (!isLedge(r) || r <= 0 || r >= TOPR || !S.ledges 
 const NAT = MATCH && Q.get('nat') !== '0', NATL = NAT && SUMMIT;
 // (Michal, 21 Dec: "work on fixing the animations of climbing": from behind he saw no arms. RCH: each hand keeps its own side, wide of the head, and a move
 //  is ONE hand: from beside the hip past the other to its next hold (the holds were staggered so already); &reach=0: the matched hands of 590094a)
-const RCH = NAT && Q.get('reach') !== '0', colOf = (C) => (RCH ? C.colW : COL), leadOf = (r) => (onRow(r, 1) ? 1 : -1);
+// (rows 114-122: the cave stands out between the first two routes: the holds beside it come in, or it hides them)
+const RCH = NAT && Q.get('reach') !== '0', colOf = (C, r, side) => (!RCH ? COL : SUMMIT && r > 113 && r < 123 && C.lane < 2 && side === (C.lane ? -1 : 1) ? Math.min(C.colW, C.lane ? 0.26 : 0.38) : C.colW), leadOf = (r) => (onRow(r, 1) ? 1 : -1);
 const standZ = (r) => { prof(r * ROW, _pf); return r === 0 ? _pf.z - 0.3 : NATL && r < TOPR ? _pf.z - 0.07 : _pf.z; };   // (Summit: his ledges are 15-20 cm deep on a route)   // (the ground: 0.3 m from the wall; a ledge: the middle of its top)
 // the ice wall and the summit's snow: no holds; he plants an ice axe there (the pick in the ice on the hold's spot, the hand on the shaft below it)
 const axeRow = (C, r) => C.gearOn && C.axeL && secOf(r) >= 3 && r < TOPR && !C.jugs.has(r) && !isLedge(r);
 const AXE_DOWN = 0.14, AXE_OUT = 0.19;   // (the wrist: 14 cm below the spot and 19 cm out; the 36 cm shaft leans 32° into the wall, so the pick reaches the ice 25 cm above the spot)
 function wristOn(C, r, side, out) {
   r = !RCH && SP === 2 && MATCH && (r & 1) === 0 && !C.jugs.has(r) && !isLedge(r) && (onRow(r, 1) || onRow(r, -1)) ? r : sideRow(C, r, side);
-  if (isLedge(r) && r > 0) { prof(r * ROW - LEDGE_H / 2 - 0.02, _pf); return out.set(C.u + latAt(C, r) + side * colOf(C), _pf.y + (NATL ? 0.07 : 0.05), _pf.z - (NATL ? 0.24 : 0.17)); }   // (the slab's front is 12 cm out from the lip)
+  if (isLedge(r) && r > 0) { prof(r * ROW - LEDGE_H / 2 - 0.02, _pf); return out.set(C.u + latAt(C, r) + side * colOf(C, r, side), _pf.y + (NATL ? 0.07 : 0.05), _pf.z - (NATL ? 0.24 : 0.17)); }   // (the slab's front is 12 cm out from the lip)
   if (axeRow(C, r)) { holdPos(C, r, side, out, 0); let ao = AXE_OUT;
-    if (ICEFIT && IZ.z) { const u = C.u + latAt(C, r) + side * colOf(C), h = r * ROW; let rock = -9; for (const a of [-0.08, 0, 0.08]) for (const b of [-0.08, 0, 0.08]) rock = Math.max(rock, iz(u + a, h - AXE_DOWN + b));
+    if (ICEFIT && IZ.z) { const u = C.u + latAt(C, r) + side * colOf(C, r, side), h = r * ROW; let rock = -9; for (const a of [-0.08, 0, 0.08]) for (const b of [-0.08, 0, 0.08]) rock = Math.max(rock, iz(u + a, h - AXE_DOWN + b));
       ao = cl(AXE_OUT + (iz(u, h) + iz(u, h - 0.05) + iz(u, h + 0.05)) / 3, Math.max(0.02, rock + 0.1), AXE_OUT + 0.1); }   /* (the hand reaches in after the ice, never into the ice under it) */
     prof(r * ROW, _pf); return out.add(_tmp.set(0, -_pf.ty * AXE_DOWN + _pf.ny * ao, -_pf.tz * AXE_DOWN + _pf.nz * ao)); }
   // (on B3's hold: the fingers on its grip point, the wrist 9 cm below it and 3 cm further out (holdPos is 3 cm off the rock); a route jug: its grip, 1.5 × as big)
@@ -664,7 +665,7 @@ const TCAP = +(Q.get('tcap') ?? 17);   // (rad/s: ~32° in a 30 fps frame)
 function capTurn(K, k, bone, dt) { const q = bone.quaternion, o = K[k]; if (!o) { K[k] = q.clone(); return; } if (dt > 0) { const an = o.angleTo(q), mx = TCAP * Math.min(dt, 0.1); if (an > mx) { q.copy(o.slerp(q, mx / an)); bone.updateMatrixWorld(true); } } o.copy(q); }
 // (the cartoon stretch: the two bones grow with the reach, from almost straight up to AST times; the model file stays as it is)
 function stretch(K, T, w) { if (!K.pb) { K.pb = K.b.position.clone(); K.pc = K.c.position.clone(); K.L = K.b.getWorldPosition(new THREE.Vector3()).distanceTo(K.a.getWorldPosition(new THREE.Vector3())) + K.c.getWorldPosition(new THREE.Vector3()).distanceTo(K.b.getWorldPosition(new THREE.Vector3())); }
-  const d = K.a.getWorldPosition(_v1).distanceTo(T) / K.L, mx = K.arm ? AST : LST, f = w < 0.002 ? 1 : 1 + (cl(Math.max(1, d / 0.985), 1, mx) - 1) * w; if (Math.abs(f - (K.f || 1)) < 1e-4) return; K.f = f; K.b.position.copy(K.pb).multiplyScalar(f); K.c.position.copy(K.pc).multiplyScalar(f); K.a.updateMatrixWorld(true); }
+  const d = K.a.getWorldPosition(_v1).distanceTo(T) / (K.L * K.a.scale.x), mx = K.arm ? AST : LST, f = w < 0.002 ? 1 : 1 + (cl(Math.max(1, d / 0.985), 1, mx) - 1) * w; if (Math.abs(f - (K.f || 1)) < 1e-4) return; K.f = f; K.b.position.copy(K.pb).multiplyScalar(f); K.c.position.copy(K.pc).multiplyScalar(f); K.a.updateMatrixWorld(true); }
 function ikB(K, T, P, w, dt) {
   if (!_ikq[0]) { for (let i = 0; i < 5; i++) _ikq[i] = new THREE.Quaternion(); _ikm[0] = new THREE.Matrix4(); _ikm[1] = new THREE.Matrix4(); }
   if (RCH) stretch(K, T, w); if (w < 0.002) { if (NAT) { (K.qa || (K.qa = K.a.quaternion.clone())).copy(K.a.quaternion); (K.qb || (K.qb = K.b.quaternion.clone())).copy(K.b.quaternion); } return; } const { a, b, c } = K;
@@ -734,12 +735,12 @@ function rkey(K, q) { let i = 0; while (i < 4 && q > RK_T[i + 1]) i++; const t0 
 const RGRAB = 0.65;
 // (a quick answer's move is shorter: the settle gives way, not the reach)
 function rphase(C, p) { const g = cl(RGRAB * 0.85 / Math.max(0.3, C.dur), RGRAB, 0.8); return p < g ? p * RGRAB / g : RGRAB + (p - g) * (1 - RGRAB) / (1 - g); }
-const AST = +(Q.get('ast') ?? 1.55), RST = +(Q.get('rst') ?? 1.25), LST = 1.2;   // (how far an arm and a leg may stretch)
+const AST = +(Q.get('ast') ?? 1.6), RST = +(Q.get('rst') ?? 1.25), LST = 1.2;   // (how far an arm and a leg may stretch)
 function rchFit(C, sh, hp, tor) {   // (his own numbers: the hands clear of his head with the ears, how far under his hand the shoulders hang)
   let hw = 0; const v = new THREE.Vector3(), under = (b) => { while (b) { if (b === C.B.head) return true; b = b.parent; } return false; };
   C.sc.traverse((o) => { if (!o.isSkinnedMesh) return; const ok = o.skeleton.bones.map(under), si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
     for (let i = 0; i < si.count; i += 3) { let h = 0; for (let k = 0; k < 4; k++) if (ok[si.getComponent(i, k)]) h += sw.getComponent(i, k); if (h < 0.5) continue; o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); hw = Math.max(hw, Math.abs(v.x - hp.x)); } });
-  const shw = Math.abs(C.B.armL.getWorldPosition(v).x - hp.x); C.headW = hw; C.shw = shw; C.tor = tor; C.colW = cl(hw + 0.09, shw + 0.1, 0.48); C.jugX = Math.min(0.37, C.colW);
+  const shw = Math.abs(C.B.armL.getWorldPosition(v).x - hp.x); C.headW = hw; C.shw = shw; C.tor = tor; C.colW = C.mv ? 0.5 : cl(hw + 0.09, shw + 0.1, 0.48); C.jugX = Math.min(0.37, C.colW);
   const dx = C.colW - shw - 0.1, L = C.armLen * RST; C.hdy = Math.min(0.42, Math.sqrt(Math.max(0.04, L * L - dx * dx - 0.0225)));
   C.hipUp = FR * ROW - 0.05 - C.hdy - tor; C.fdrop = 0.05 + C.hdy + tor + 0.85 * C.legLen; }
 // a foot smeared on the rock at x (from his route), height y (the ankle)
@@ -798,11 +799,54 @@ function rchPose(C, T, dt) {
 function rchEase(C, T, N, dt, on) { const E0 = C.re || (C.re = { key: '', t: 1, n: {}, l: {}, d: [0, 1, 2, 3].map(() => new THREE.Vector3()) }), key = C.st + C.hr; if (!C.lastT) { C.lastT = [0, 1, 2, 3].map((i) => T[i].p.clone()); for (const k of RNK) { E0.n[k] = 0; E0.l[k] = N[k]; } E0.key = key; }
   if (key !== E0.key) { E0.key = key; E0.t = 0; for (const k of RNK) E0.n[k] = E0.l[k] - N[k]; for (let i = 0; i < 4; i++) { E0.d[i].subVectors(C.lastT[i], T[i].p); if (E0.d[i].lengthSq() > 1) E0.d[i].set(0, 0, 0); } }
   E0.t += dt; const g = 1 - sstep(0, 0.22, E0.t); for (const k of RNK) { N[k] += E0.n[k] * g; E0.l[k] = N[k]; } if (g > 0) for (let i = 0; i < 4; i++) T[i].p.addScaledVector(E0.d[i], g); for (let i = 0; i < 4; i++) C.lastT[i].copy(T[i].p); void on; }
+// ---------- (Blender A's clips) one move = climb_L or climb_R (the hand that reaches), waiting = hang_L or hang_R (the hand he hangs from). The clips own the
+//  whole pose, the arm and leg lengths too; the way up is their own curve (0..1 of a move). Here only: where he is on the wall, the time curve, and a small
+//  pull on a hand or shoe while it holds, so it meets the real hold and the real rock. &mvc=0: the code's own poses
+const MVC = Q.get('mvc') !== '0', MVP = { x: 0.5, y: 1.22, z: 0.211 }, MVG = 0.45;   // (his gripping wrist, from the root; the second the hand is on)
+const MVH = { climb_L: { armR: [-1, 0.29], armL: [0.45, 9], legL: [-1, 0.2], legR: [0.49, 9] }, hang_L: { armL: [-1, 9], legR: [-1, 9] } };   // (who holds, from and to; _R: the mirror)
+{ const mir = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k.slice(0, 3) + (k[3] === 'L' ? 'R' : 'L'), v])); MVH.climb_R = mir(MVH.climb_L); MVH.hang_R = mir(MVH.hang_L); }
+function mvBind(C, g) { const by = {}; C.sc.traverse((o) => { if (o.isBone) by[o.name] = o; }); const M = C.mv = { clips: {}, bones: Object.values(by), on: false, pin: {}, t: 1 }, js = g.parser && g.parser.json.animations || [];
+  M.rest = M.bones.map((b) => [b, b.quaternion.clone(), b.position.clone()]); M.sn = M.bones.map((b) => ({ b, q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), uq: new THREE.Quaternion(), up: new THREE.Vector3(), us: new THREE.Vector3() })); M.rp = new THREE.Vector3(); M.rq = new THREE.Quaternion();
+  g.animations.forEach((a, i) => { const ex = (js[i] && js[i].extras) || {}, ch = []; for (const t of a.tracks) { const k = t.name.lastIndexOf('.'), b = by[t.name.slice(0, k)]; if (b) ch.push({ v: b[t.name.slice(k + 1)], it: t.createInterpolant() }); } M.clips[a.name] = { dur: a.duration, ch, rise: ex.rise, fps: ex.rise_fps || 60 }; });
+  if (!M.clips.climb_L || !M.clips.climb_R || !M.clips.hang_L || !M.clips.hang_R || !M.clips.climb_L.rise) C.mv = null; }
+const mvRise = (c, t) => { const a = c.rise, x = cl(t * c.fps, 0, a.length - 1), i = Math.min(a.length - 2, Math.floor(x)); return a[i] + (a[i + 1] - a[i]) * (x - i); };
+// (a shorter move: the reach a little quicker, the settle a lot)
+function mvTime(C, p) { const D = C.dur, g = cl(MVG - (0.85 - D) * 0.25, 0.3, MVG), t = p * D; return t < g ? t * MVG / g : MVG + (t - g) * (0.85 - MVG) / Math.max(0.05, D - g); }
+function mvSnapPose(M) { for (const s of M.sn) { (s.lq || (s.lq = new THREE.Quaternion())).copy(s.b.quaternion); (s.lp || (s.lp = new THREE.Vector3())).copy(s.b.position); (s.ls || (s.ls = new THREE.Vector3())).copy(s.b.scale); } M.shown = true; }
+function mvSnap(C) { const M = C.mv; for (const s of M.sn) { if (M.shown) { s.q.copy(s.lq); s.p.copy(s.lp); s.s.copy(s.ls); } else { s.q.copy(s.b.quaternion); s.p.copy(s.b.position); s.s.copy(s.b.scale); } } M.rp.copy(C.root.position); M.rq.copy(C.root.quaternion); M.t = 0; }
+function mvBlend(C, dt, T0) { const M = C.mv; if (M.t >= T0) return; M.t += dt; const g = 1 - sstep(0, T0, M.t); if (g <= 0) return; M.und = true; for (const s of M.sn) { s.uq.copy(s.b.quaternion); s.up.copy(s.b.position); s.us.copy(s.b.scale); s.b.quaternion.slerp(s.q, g); s.b.position.lerp(s.p, g); s.b.scale.lerp(s.s, g); } C.root.position.lerp(M.rp, g); C.root.quaternion.slerp(M.rq, g); C.root.updateMatrixWorld(true); }
+const mvRest = (M) => { for (const [b, q, p] of M.rest) { b.quaternion.copy(q); b.position.copy(p); b.scale.setScalar(1); } };
+// a whole limb turned about its joint, and lengthened or shortened, so its end meets the target
+function mvPull(a, e, T, w) { a.getWorldPosition(_v1); e.getWorldPosition(_v2); _v3.copy(_v2).lerp(T, w).sub(_v1); _v2.sub(_v1); const l = _v2.length(), k = cl(_v3.length() / Math.max(1e-4, l), 0.75, 1.25); _v2.normalize(); _v3.normalize(); _q.setFromUnitVectors(_v2, _v3); rotWorld(a, _q); a.scale.multiplyScalar(k); e.scale.multiplyScalar(1 / k); a.updateMatrixWorld(true); }
+const _mw = [null, null, null];
+function mvPose(E, C, dt) { const M = C.mv, r = C.hr, s = leadOf(r), move = C.st === 'move', nm = (move ? 'climb_' : 'hang_') + (s > 0 ? 'L' : 'R'), c = M.clips[nm], R = C.root, T = C.tgt, key = nm + r; if (!_mw[0]) for (let i = 0; i < 3; i++) _mw[i] = new THREE.Vector3();
+  if (!M.on) { mvSnap(C); mvRest(M); M.on = true; M.pin = {}; } else if (key !== M.key && move && !M.wasMove) mvSnap(C); M.key = key; M.wasMove = move;
+  const t = move ? mvTime(C, C.p) : (C.restT % c.dur), k = move ? mvRise(c, t) : 1, r0 = move ? r - SP : r;
+  // where he is: his root under the wrists on the holds, on the way from the last pair of holds to this one
+  const at = (rr, out) => { const w = wristOn(C, rr, leadOf(rr), _mw[0]); prof(w.y - 0.6, _pf); return out.set(C.u + latAt(C, rr), w.y - MVP.y, w.z - MVP.z); };
+  at(r, _mw[1]); if (move) at(r0, _mw[2]); else _mw[2].copy(_mw[1]); R.position.copy(_mw[2]).lerp(_mw[1], k); prof(R.position.y + 0.6, _pf); if (move) R.position.x = lerp(_mw[2].x, _mw[1].x, cl(k, 0, 1));
+  _m.makeBasis(_v1.set(1, 0, 0), _v2.set(0, _pf.ty, _pf.tz), _v3.set(0, -_pf.ny, -_pf.nz)); R.quaternion.setFromRotationMatrix(_m);
+  { const a = Math.asin(cl(-_pf.ny, -0.5, 0.5)); if (Math.abs(a) > 1e-3) { _v1.set(0, MVP.y, MVP.z); _v2.copy(_v1).applyQuaternion(R.quaternion); R.position.add(_v1.sub(_v2)); } }   // (a leaning wall: he turns about his hands)
+  for (const ch of c.ch) { const v = ch.it.evaluate(Math.min(t, c.dur)); ch.v.fromArray(v); } R.updateMatrixWorld(true);
+  mvBlend(C, dt, 0.16);
+  // the hands and shoes that hold
+  FLY.fill(1); LOOSE[0] = LOOSE[1] = 0; const H = MVH[nm], L = ['armL', 'armR', 'legL', 'legR'], En = ['handL', 'handR', 'footL', 'footR'];
+  for (let i = 0; i < 4; i++) { const h = H[L[i]], a = C.B[L[i]], e = C.B[En[i]], on = h && t >= h[0] && t <= h[1]; if (!on) { e.getWorldPosition(T[i].p); if (h && i < 2 && h[0] > 0 && t > h[0] - 0.12) { wristOn(C, r, SIDE[i], _mw[0]); T[i].p.copy(_mw[0]); mvPull(a, e, _mw[0], sstep(h[0] - 0.12, h[0], t)); } if (i > 1) M.pin[i] = null; continue; }
+    FLY[i] = 0; const ru = h[0] > 0 ? sstep(h[0], h[0] + 0.08, t) : 1, rd = h[1] < 9 ? 1 - sstep(h[1] - 0.05, h[1] + 0.001, t) : 1;
+    if (i < 2) { wristOn(C, h[0] > 0 || !move ? r : r0, SIDE[i], T[i].p); mvPull(a, e, T[i].p, rd); }
+    else { const j = i - 2; let P = M.pin[i]; if (P && e.getWorldPosition(_mw[1]).distanceToSquared(P.p) > 0.12) P = null; if (!P) { P = M.pin[i] = { p: e.getWorldPosition(new THREE.Vector3()), z: 0, n: 0 }; }
+      if (IZ.z && !C.gearOn && C.shoe && C.shoe[j].length && P.n < 40) { P.n++; _mw[0].copy(P.p); _mw[0].z += P.z; mvPull(a, e, _mw[0], 1); let g = 9; const pz = _pf.z; for (const q of C.shoe[j]) { _v2.copy(q).applyMatrix4(e.matrixWorld); prof(_v2.y, _pf); g = Math.min(g, _pf.z - _v2.z - iz(_v2.x, _v2.y)); } void pz; if (g < 1) P.z = cl(P.z + cl(g + 0.006, -0.3, 0.3) * (P.n < 4 ? 0.8 : 0.3), -0.12, 0.24); }
+      _mw[0].copy(P.p); _mw[0].z += P.z; T[i].p.copy(_mw[0]); mvPull(a, e, _mw[0], ru * rd); } }
+  const bodyRow = r0 - FR + (move ? SP * k : 0); if (move && C.liPrev < 1 && t >= MVG - 0.01) { C.liPrev = 1; if (C === S.me) snd.grip(); }
+  if (!C.lastT) C.lastT = [0, 1, 2, 3].map(() => new THREE.Vector3()); for (let i = 0; i < 4; i++) C.lastT[i].copy(T[i].p); C.natS = s; C.bodyH = bodyRow * ROW + 0.45; void E; }
 const _r0 = {}; function rchOff(C) { for (const k of RNK) _r0[k] = 0; C.rlat = null; return _r0; }
 function poseClimber(E, C, dt) {
   { const g = WORLDS && !!C.axeL && S.phase === 'climb' && C.hr >= 3 * SEC_R && C.hr < TOPR; if (g !== C.gearOn) { C.gearOn = g; for (const o of C.gear) o.visible = g; } }   // (v178: the ice tools out from the ice world's ledge)
   const T = C.tgt, R = C.root;
   if (!_st[0]) { for (let i = 0; i < 4; i++) { _st[i] = new THREE.Vector3(); _dst[i] = new THREE.Vector3(); } PL = [0, 1, 2, 3].map(() => new THREE.Vector3()); HD = new THREE.Vector3(); TD = new THREE.Vector3(); FL = new THREE.Vector3(); AX = new THREE.Vector3(); AXI = new THREE.Vector3(); }
+  if (C.mv) { if (C.mv.und) { C.mv.und = false; mvSnapPose(C.mv); for (const s of C.mv.sn) { s.b.quaternion.copy(s.uq); s.b.position.copy(s.up); s.b.scale.copy(s.us); } }   // (the fade is laid on top and taken off again: nothing of it stays in the bones)
+    if (C.st === 'move' && !axeRow(C, C.hr) && !C.gearOn || (C.st === 'idle' || C.st === 'shake') && !C.gearOn && !S.gust && !(isLedge(C.hr) && C.hr > 0)) { mvPose(E, C, dt); C.mv.shown = false; return; }
+    if (C.mv.on) { mvSnap(C); C.mv.on = false; if (C.mixer) { C.mixer.stopAllAction(); C.curA = null; C.curN = ''; } mvRest(C.mv); C.keep = null; for (const K of C.ikb) { K.f = 1; K.qa = K.qb = K.pn = null; } } }
   let standK = 0, bodyRow, hang = 0; FLY.fill(0); FK.fill(-1); if (!FA[0]) for (let i = 0; i < 4; i++) { FA[i] = new THREE.Vector3(); FB[i] = new THREE.Vector3(); }   // (FLY: how far each hand/foot is into its swing to the next hold, 0 on a hold)   // (standK: 1 = standing upright on the ground, a ledge or the summit)
   const p = C.p, RN = RCH && /^(move|dyno|idle|shake)$/.test(C.st) ? rchPose(C, T, dt) : null;
   if (RN) bodyRow = RN.row;
@@ -925,7 +969,7 @@ function poseClimber(E, C, dt) {
   if (MATCH && C.ikb) { for (let i = 2; i < 4; i++) { const K = C.ikb[i]; if (K.lc && T[i].w > 0.3) boneTo(K.c, K.lc, td, K.Hc, Math.min(1, (T[i].w - 0.3) * 3)); } }
   else { if (B.toeL && T[2].w > 0.3) aim(B.footL, B.toeL, td); if (B.toeR && T[3].w > 0.3) aim(B.footR, B.toeR, td); }
   if (NAT && C.shoe && standK < 0.01 && (C.st === 'idle' || C.st === 'move')) footFit(C, T, dt);
-  C.bodyH = fh + 0.45; if (C.mixer) clipMark(C);
+  C.bodyH = fh + 0.45; if (C.mixer) clipMark(C); if (C.mv) { mvBlend(C, dt, 0.2); C.mv.shown = false; }
   void dt; void E;
 }
 // three.js writes a bone from the clips only when the clip value changes; when a clip holds still (a held frame, a steady pose), put that value back
