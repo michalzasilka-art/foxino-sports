@@ -232,11 +232,11 @@ export default {
     this.reset(E); S.phase = 'start'; const FA = S.FA; sndWake();
     E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
     S.base = { sun: E.sun.intensity, hemi: E.hemi.intensity, rim: E.rim.intensity, fog: E.fogColor != null ? E.fogColor : E.scene.fog.color.getHex() };   // (the cave and the storm dim these)
-    E.banner('GO!', 'AQUA ISLANDS', 900); S.phase = 'race'; S.clipEv = 'launch'; S.v = 9; S.meterEl.className = '';
+    E.banner('GO!', 'AQUA ISLANDS', 900); S.goT = E.T; S.phase = 'race'; S.clipEv = 'launch'; S.v = 9; S.meterEl.className = '';
     if (FROM || FROM_LAP > 1) { const s0 = (FROM_LAP - 1) * C + (FROM ? mod(MID[FROM - 1] - OFF, C) - 85 : 0);   /* (tests: ?from=1..4 starts 85 m before that jump, ?lap= in that lap) */ S.s = s0; for (const r of S.riders) r.s += s0; for (const g of S.gates) if (g.s < s0 + 20) g.done = true; S.y = null; S.lap = lapOf(s0); }
     for (let i = S.gates.findIndex((g) => !g.done); i >= 0 && i < NG; i++) {
       const G = S.gates[i];
-      await E.until(() => S.s >= G.s - OPEN && FA.ready());
+      await E.until(() => S.s >= G.s - OPEN && FA.ready() && E.T - S.goT >= 1);   // (not under the GO! banner: it hid Foxino)
       let r = null;
       FA.ask({ how: HOW, tag: `HOOP ${i + 1}/${NG}`, left: () => (G.s - S.s) / OPEN,
         anchors: (out) => { for (let k = 0; k < 3; k++) { const g = G.set[k]; out[k].set(0, HR + 1.0, 0).applyMatrix4(g.matrixWorld); } } }).then((x) => { r = x; });
