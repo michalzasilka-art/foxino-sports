@@ -2076,7 +2076,7 @@ export default {
   },
   reset(E) {
     if (S.podFog) { E.scene.fog.near = S.podFog[0]; E.scene.fog.far = S.podFog[1]; S.podFog = null; }   // (the climb's haze back)
-    for (const C of S.all) { Object.assign(C, { hr: 0, st: 'stand', p: 0, standT: 0.3, fin: false, finT: 0, slowT: 0, queue: 0, hidden: null, hidOld: null, boost: 1, slipAt: null, shakeI: null, walk: 0, sway: 0, fall: null }); C.jugs.clear(); C.jugList.length = 0; if (C.ai) Object.assign(C.ai, { qi: 0, wait: null, next: null }); }
+    for (const C of S.all) { Object.assign(C, { hr: 0, st: 'stand', p: 0, standT: 0.3, fin: false, finT: 0, slowT: 0, queue: 0, hidden: null, hidOld: null, boost: 1, slipAt: null, shakeI: null, walk: 0, sway: 0, fall: null, crk: null, dropS: null }); C.jugs.clear(); C.jugList.length = 0; if (C.ai) Object.assign(C.ai, { qi: 0, qT: 0, wait: null, next: null }); }
     MYST = null; if (S.me) { S.me.restH = null; S.me.drop = null; S.me.dropF = false; } Object.assign(S, { phase: 'menu', t: 0, qi: 0, q: null, lastAns: -99, lastGust: -99, lookH: null, gust: null, held: false, taps: 0, finT: 0, crumble: null, sec: 0, gi: gustRows(), botT: 0, autoT: 0, secShown: 0, hearts: 3, falls: 0, falling: false, lowerTo: null, zone: 1 });
     if (S.qsU) for (const U of S.qsU) { U.grp.visible = false; U.on = false; } if (S.H) S.H.set(3); if (S.brk) { S.brk = null; for (const s of S.shards) s.m.visible = false; }
     podHide(); for (const C of S.all) { C.pod = null; C.podT0 = null; }
