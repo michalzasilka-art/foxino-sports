@@ -8,6 +8,7 @@ from mathutils import Vector, Matrix, Quaternion
 
 P = "mixamorig:"
 I3 = Matrix.Identity(3)
+EASE = False                            # cl_moves turns it on for the climbers whose wrists come near a half turn (Rob, Holly)
 SIDES = (("L", "Left", 1.0), ("R", "Right", -1.0))
 
 
@@ -35,9 +36,9 @@ def slerp(a, b, k):
 # f?: ankle place, q?: foot pitch (+ toes up), y?: foot turned out, k?: knee out (0 to the wall .. 1 straight out to the side)
 BASE = dict(hx=0.0, hy=0.0, hz=0.0, hyaw=0.0, hpitch=0.0, htilt=0.0, syaw=0.0, spitch=0.0, stilt=0.0,
             nlook=0.0, nturn=0.0, ntilt=0.0)
-SIDE_KEYS = ("ax", "ay", "az", "g", "c", "u", "fx", "fy", "fz", "q", "y", "k", "m", "b", "o", "w")
-# w?: the loose hand flops (degrees); the ice axe: m? 1 = the hand holds it by the shaft (0: no axe), b?: how far the axe is swung back over the shoulder, o?: leaned out (degrees)
-for _k in ("mL", "mR", "bL", "bR", "oL", "oR", "wL", "wR"):
+SIDE_KEYS = ("ax", "ay", "az", "g", "c", "u", "fx", "fy", "fz", "q", "y", "k", "m", "b", "o", "w", "j")
+# w?: the loose hand flops (degrees); j?: 1 = the palm presses down on a ledge; the ice axe: m? 1 = the hand holds it by the shaft (0: no axe), b?: how far the axe is swung back over the shoulder, o?: leaned out (degrees)
+for _k in ("mL", "mR", "bL", "bR", "oL", "oR", "wL", "wR", "jL", "jR"):
     BASE[_k] = 0.0
 FLIP = {"hx", "hyaw", "htilt", "syaw", "stilt", "nturn", "ntilt"}
 
@@ -165,7 +166,7 @@ class Rig:
             dc = max(min(d, 0.9995 * (l1 + l2)), abs(l1 - l2) + 0.004)
             aa = (l1 * l1 - l2 * l2 + dc * dc) / (2 * dc)
             hh = math.sqrt(max(l1 * l1 - aa * aa, 1e-12))
-            pole = Vector((sg * 0.75, 0.35, -0.55)).lerp(Vector((sg * 0.62, 0.78, 0.1)), 1 - g)
+            pole = Vector((sg * 0.75, 0.35, -0.55)).lerp(Vector((sg * 0.62, 0.78, 0.1)), 1 - g * (1 - p["j" + s]))
             pp = (pole - u * pole.dot(u)).normalized()
             E, W = A + u * aa + pp * hh, A + u * dc
             nt = (-pp).cross(u).normalized() * -1.0
@@ -177,6 +178,8 @@ class Rig:
             fd = Vector((sg * 0.10, -0.42, 0.9)).normalized()         # gripping: fingers up over the hold, palm to the wall
             pn = Vector((0, -0.9, -0.42))
             grip = frame(fd, pn) @ frame(self.FING[s], self.PALM[s]).transposed()
+            if p["j" + s] > 0:                       # pressing: palm down on the top, fingers to the wall and a bit inward
+                grip = slerp(grip, frame(Vector((-sg * 0.35, -0.93, 0.05)), Vector((0, -0.12, -1))) @ frame(self.FING[s], self.PALM[s]).transposed(), p["j" + s])
             gh = slerp(gf, grip, g)
             if p["w" + s]:
                 gh = tilt(sg * p["w" + s]) @ gh
@@ -190,13 +193,14 @@ class Rig:
             tw = 2 * math.atan2(Vector((q.x, q.y, q.z)).dot(ax), q.w)
             tw = (tw + math.pi) % (2 * math.pi) - math.pi
             info["twist" + s] = math.degrees(tw)
-            tw = max(-1.6, min(1.6, tw))
+            fade = min(1.0, max(0.0, (math.pi - abs(tw)) / 0.9)) if EASE else 1.0         # (nothing to share where the turn could go either way: no flip there)
+            tw = max(-1.6, min(1.6, tw)) * fade * fade * (3 - 2 * fade)
             gf2 = Matrix.Rotation(0.5 * tw, 3, ax) @ gf
             gp = G[SS + "Shoulder"]
             D[a] = gp.transposed() @ gu
             D[b] = gu.transposed() @ gf2
             D[c] = gf2.transposed() @ gh
-            curl = 14.0 + 22.0 * g
+            curl = 14.0 + 22.0 * max(g, p["m" + s])
             for n, cax, w in self.CURL[s]:
                 D[n] = Matrix.Rotation(math.radians(curl * w), 3, cax)
             info["elbow" + s] = math.degrees((E - A).angle(W - E))

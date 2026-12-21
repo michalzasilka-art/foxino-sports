@@ -62,7 +62,7 @@ def hinge(ps, S, a, b, c):
     return math.degrees(u.angle(v)) * (1 if u.cross(v).dot(q @ ax0) > 0 else -1)
 
 
-PIN = {n: [({"L": "Left", "R": "Right"}[k.rstrip("2")[-1]] + k.rstrip("2")[:-1].capitalize(), k, *v) for k, v in c.items()] for n, c in M.CONTACTS.items()}
+PIN = {n: [({"L": "Left", "R": "Right"}[k.rstrip("23")[-1]] + k.rstrip("23")[:-1].capitalize(), k, *v) for k, v in c.items()] for n, c in M.CONTACTS.items()}
 rep, ends = {}, {}
 for name, ex in EXP.items():
     use(name)
@@ -130,8 +130,8 @@ for name, ex in EXP.items():
                  "ok": err < 1e-4 and all((x - v[0]).length < 0.001 for v in pins.values() for x in v) and all(a > 0 for a, _ in bend.values()) and max(ankle.values()) < 35}
 
 
-def gap(a, b):
-    d = max(((a[n][1] - b[n][1]).length * 1000, n) for n in a)
+def gap(a, b, v=(0, 0, 0)):                 # v: the second clip is played this much further (the hang above a ledge)
+    d = max(((a[n][1] - b[n][1] - Vector(v)).length * 1000, n) for n in a)
     q = max((min(x, 360 - x), n) for n in a for x in [math.degrees(a[n][0].rotation_difference(b[n][0]).angle)])
     s = max(abs(a[n][2] - b[n][2]) for n in a)
     return "%.3f mm %s / %.3f deg %s / scale %.4f" % (*d, *q, s)
@@ -139,10 +139,10 @@ def gap(a, b):
 
 for a, b in M.CHAINS:
     if a in ends and b in ends:
-        rep["%s>%s" % (a, b)] = gap(ends[a][1], ends[b][0])
+        rep["%s>%s" % (a, b)] = gap(ends[a][1], ends[b][0], getattr(M, "SHIFT", {}).get((a, b), (0, 0, 0)))
 for n in EXP:
-    if n[:-2] in ("climb_hang", "ice_hang"):
-        lc = loop_check.run(object=arm.name, action=ACT[n].name, frames=(0, int(M.HANG_T * FPS)))
+    if n[:-2] in ("climb_hang", "ice_hang") or n == "ledge_stand":
+        lc = loop_check.run(object=arm.name, action=ACT[n].name, frames=(0, int(M.CLIPS[n][0] * FPS)))
         rep["loop_" + n] = {k: v for k, v in lc.items() if k in ("ok", "pops", "hitches", "max_pop_deg", "max_pop_m")} or str(lc)[:300]
 # the delivered tracks: every joint turned as in the full version, hips at rest, no scale
 if os.path.exists(SRC + ".clip.glb"):

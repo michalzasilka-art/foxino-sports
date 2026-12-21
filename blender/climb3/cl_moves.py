@@ -2,6 +2,7 @@
 # The climber: environment variable CLIMBER (foxino, bear, rob, hare). All keys below are written in Foxino's numbers; fit() maps them.
 # Hands and feet are in the WALL's space (z includes the rise), the body in the root's. One move = STEP up.
 import math, os
+import cl_rig
 from cl_rig import BASE, SIDE_KEYS, mirror
 
 STEP = 2 * (17.5 / 48) / 1.69          # 2 rows of Summit's ladder in file units (0.4315 m)
@@ -11,15 +12,17 @@ WALL = -0.19                           # the wall's face (0.32 m in the game)
 
 WHO = os.environ.get("CLIMBER", "foxino")
 # hold: m from the middle in the game; hip, leg, uplegx: hip joint height, leg length, hip joint from the middle; sh, arm: shoulder height, arm length;
-# dy: how much further his body keeps off the wall than Foxino's (belly, big feet); low: how far below the shoulder the low hand goes, against Foxino's; turn: channel -> factor
-SIZE = {"foxino": dict(hold=0.42, hip=0.365, leg=0.245, uplegx=0.056, sh=0.537, shx=0.083, arm=0.177, dy=0.0),
-        "bear": dict(hold=0.55, hip=0.381, leg=0.292, uplegx=0.090, sh=0.614, shx=0.120, arm=0.243, dy=0.0, low=0.82),
-        "rob": dict(hold=0.60, hip=0.220, leg=0.164, uplegx=0.120, sh=0.507, shx=0.204, arm=0.228, dy=0.0),
-        "hare": dict(hold=0.40, hip=0.373, leg=0.279, uplegx=0.048, sh=0.522, shx=0.063, arm=0.171, dy=0.0)}
+# dy: how much further his body keeps off the wall than Foxino's (belly, big feet); low: how far below the shoulder the low hand goes, against Foxino's; wide: free hands no further out than Foxino's; fup: feet a little higher; fx, fy, hz, turn: channel -> factor
+SIZE = {"foxino": dict(fz=0.082, fy0=0.006, toe=0.122, belly=0.085, hy0=-0.002, hold=0.42, hip=0.365, leg=0.245, uplegx=0.056, sh=0.537, shx=0.083, arm=0.177, dy=0.0),
+        "bear": dict(fz=0.048, fy0=0.036, toe=0.153, belly=0.140, hy0=0.025, hold=0.55, hip=0.381, leg=0.292, uplegx=0.090, sh=0.614, shx=0.120, arm=0.243, dy=0.0, low=0.82, jug=0.48, catch=-0.045),
+        "rob": dict(fz=0.032, fy0=0.013, toe=0.166, belly=0.165, hy0=-0.021, hold=0.60, hip=0.220, leg=0.164, uplegx=0.120, sh=0.507, shx=0.204, arm=0.228, dy=0.0, wide=1, fup=0.013, jug=0.48, catch=-0.03, fx=1.0, fy=0.75, turn=dict(htilt=0.45, hyaw=0.6, hpitch=0.7, hx=0.7)),
+        "hare": dict(fz=0.082, fy0=-0.002, toe=0.119, belly=0.080, hy0=-0.013, hold=0.40, hip=0.373, leg=0.279, uplegx=0.048, sh=0.522, shx=0.063, arm=0.171, dy=0.0, hz=1.0, fup=0.007, catch=-0.02)}
+cl_rig.EASE = WHO in ("rob", "hare")
 F, Z = SIZE["foxino"], SIZE[WHO]
 KA, KL, KX = Z["arm"] / F["arm"], Z["leg"] / F["leg"], Z["hold"] / F["hold"]
 KFX = (Z["uplegx"] + KL * (0.16 - F["uplegx"])) / 0.16
-LXF = 0.37 / 1.69                       # the answer hold: the same for everybody
+LXF = 0.42 / 1.69 + 1e-5                # the answer hold in Foxino's keys (a hair off his route hold, so that fit() can tell them apart)
+LXZ = Z.get("jug", 0.42) / 1.69         # and this climber's
 
 
 class Body(float):
@@ -37,16 +40,20 @@ def fit(k, v):
     c = k[:-1] if k[-1] in "LR" and k[:-1] in SIDE_KEYS else k
     if c in ("az", "fz"):
         z, r = (v.z, v.r) if isinstance(v, Body) else (v - STEP, STEP) if v > (0.78 if c == "az" else 0.35) else (v, 0.0)
-        z = Z["sh"] + (z - F["sh"]) * (KA if z > F["sh"] else Z.get("low", KA)) if c == "az" else Z["hip"] - KL * (F["hip"] - z)
+        z = Z["sh"] + (z - F["sh"]) * (KA if z > F["sh"] else Z.get("low", KA)) if c == "az" else Z["hip"] - KL * (F["hip"] - z) + Z.get("fup", 0.0)
         return z + r
     if c == "ax":
-        return math.copysign(LXF, v) if abs(abs(v) - LXF) < 1e-6 else v * KX
+        for past in (0.0, 0.016):                    # on the answer hold, or just past it on the way in
+            if abs(abs(v) - LXF - past) < 1e-6:
+                return math.copysign(LXZ + past, v)
+        x = abs(v) - F["hold"] / 1.69
+        return v * KX if x < 0 or "wide" not in Z else math.copysign(Z["hold"] / 1.69 + x, v)
     if c == "fx":
-        return v * KFX
+        return v * Z.get("fx", KFX)
     if c in ("ay", "fy"):
-        return v - Z["dy"]
+        return v * (Z.get("fy", 1.0) if c == "fy" else 1.0) - Z["dy"]
     if c == "hz":
-        return v * KL
+        return v * Z.get("hz", KL)
     return v * Z.get("turn", {}).get(c, 1.0)
 
 
@@ -237,12 +244,12 @@ def al(t, z):
 LEAP_KEYS = {
     "hx": [(0.20, 0.039), (0.34, 0.016), (0.50, 0.000), (0.60, 0.000), (0.70, 0.004), (0.88, -0.038)],
     "hy": [(0.20, 0.036), (0.34, -0.01), (0.48, -0.02), (0.62, 0.018), (0.72, 0.032), (0.86, 0.018)],
-    "hz": [(0.20, -0.064), (0.25, -0.063), (0.38, 0.0), (0.50, 0.045), (0.60, 0.012), (0.70, -0.008), (0.86, -0.018)],
+    "hz": [(0.20, -0.064), (0.25, -0.063), (0.38, 0.0), (0.50, 0.045), (0.60, 0.012), (0.70, 0.004), (0.86, -0.018)],
     "hyaw": [(0.20, 12), (0.38, 0), (0.60, 0), (0.74, -8)],
-    "htilt": [(0.20, 4), (0.38, 2), (0.48, -4), (0.59, 0), (0.71, 15), (0.88, -14)],
+    "htilt": [(0.20, 4), (0.38, 2), (0.48, -4), (0.59, 0), (0.71, 8), (0.88, -14)],
     "hpitch": [(0.20, 20), (0.36, -2), (0.50, -8), (0.62, -2), (0.72, 12), (0.88, 2)],
     "syaw": [(0.20, -22), (0.38, 0), (0.60, 0), (0.80, 6)],
-    "stilt": [(0.20, -20), (0.38, -4), (0.48, 5), (0.60, 0), (0.71, -15), (0.88, 22)],
+    "stilt": [(0.20, -20), (0.38, -4), (0.48, 5), (0.60, 0), (0.71, -7), (0.88, 22)],
     "spitch": [(0.20, 14), (0.36, -6), (0.50, -12), (0.62, -4), (0.72, -4), (0.88, -4)],
     "nlook": [(0.18, 26), (0.36, 30), (0.52, 24), (0.62, 14), (0.74, 2)],
     "nturn": [(0.20, 2), (0.38, 0), (0.60, 0), (0.80, -4)],
@@ -273,6 +280,13 @@ LEAP_KEYS = {
     "yR": [(0.33, 45), (0.50, 14), (0.72, 10)],
     "kR": [(0.30, 0.66), (0.46, 0.45), (0.58, 0.4), (0.72, 0.3)],
 }
+if WHO != "foxino":                      # big heads: they catch with the head up between the hands and leaning back, so both arms stay clear of it
+    c = Z["catch"]
+    LEAP_KEYS["hz"][4:7] = [(0.60, 0.012 - 0.6 * c), (0.70, -0.008 - c), (0.86, -0.018)]
+    LEAP_KEYS["spitch"][3:5] = [(0.62, -10), (0.72, -12)]
+    LEAP_KEYS["nlook"][3:4] = [(0.62, 26)]
+    LEAP_KEYS["htilt"][4:5] = [(0.71, 6)]
+    LEAP_KEYS["stilt"][4:5] = [(0.71, -6)]
 _L = curves(HANG, B1, LEAP_T, LEAP_KEYS)
 
 
@@ -480,6 +494,10 @@ _N = [("climb_move_%s", "climb_move_%o"), ("climb_move_%s", "climb_hang_%s"), ("
       ("climb_hang_%s", "climb_slip_%s"), ("climb_slip_%s", "climb_hang_%s")]
 CHAINS = [tuple(x.replace("%s", s).replace("%o", o) for x in ab) for s, o in ("LR", "RL") for ab in _N]
 
+import sys, cl_ledge
+if WHO in cl_ledge.READY:
+    cl_ledge.add(sys.modules[__name__])
+
 # from here on in this climber's size, for the checks and the pictures
-HX, HY, HZ, LX = fit("axL", HX), fit("ayL", HY), fit("azL", HZ), LXF
+HX, HY, HZ, LX = fit("axL", HX), fit("ayL", HY), fit("azL", HZ), LXZ
 WALL, WALL_ICE = WALL - Z["dy"], WALL_ICE - Z["dy"]
