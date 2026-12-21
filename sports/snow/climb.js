@@ -833,9 +833,9 @@ function mvBind(C, g) { const by = {}; C.sc.traverse((o) => { if (o.isBone) by[o
   M.rest = M.bones.map((b) => [b, b.quaternion.clone(), b.position.clone()]); M.sn = M.bones.map((b) => ({ b, q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), uq: new THREE.Quaternion(), up: new THREE.Vector3(), us: new THREE.Vector3() })); M.rp = new THREE.Vector3(); M.rq = new THREE.Quaternion();
   M.arm = [[B.foreL, B.handL], [B.foreR, B.handR]].map(([f, h]) => ({ f, h, fp: f.position.clone(), hp: h.position.clone(), k: 1 }));
   g.animations.forEach((a, i) => { const x = (js[i] && js[i].extras) || {}, ch = [], H = {}; for (const t of a.tracks) { const k = t.name.lastIndexOf('.'), b = by[t.name.slice(0, k)]; if (b && t.name.slice(k + 1) === 'quaternion') ch.push({ v: b.quaternion, it: t.createInterpolant() }); }
-    for (const [n, l] of [['handL', 'armL'], ['handR', 'armR'], ['footL', 'legL'], ['footR', 'legR']]) if (x[n]) H[l] = [x[n][0] <= 0 ? -1 : x[n][0], x[n][1] >= a.duration - 0.01 ? 9 : x[n][1]]; M.clips[a.name] = { dur: a.duration, ch, x, H }; });
+    for (const [n, l] of [['handL', 'armL'], ['handR', 'armR'], ['footL', 'legL'], ['footR', 'legR']]) for (const m of [n, n + '2']) if (x[m]) (H[l] || (H[l] = [])).push([x[m][0] <= 0 ? -1 : x[m][0], x[m][1] >= a.duration - 0.01 ? 9 : x[m][1]]); M.clips[a.name] = { dur: a.duration, ch, x, H }; });
   const c = M.clips.climb_hang_L; if (!c || !c.x.up || !M.clips.climb_hang_R || !M.clips.climb_move_L || !M.clips.climb_move_R) { C.mv = null; return; }
-  mvSet(M, c, 0); C.root.updateMatrixWorld(true); M.W = B.handL.getWorldPosition(new THREE.Vector3()).sub(B.hips.getWorldPosition(_v1)); M.o0 = { up: c.x.up[0], out: c.x.out[0] }; mvRest(M); C.root.updateMatrixWorld(true); }   // (from the hips to the wrist he hangs from)
+  M.leap = !!(M.clips.climb_leap_L && M.clips.climb_leap_R); mvSet(M, c, 0); C.root.updateMatrixWorld(true); M.W = B.handL.getWorldPosition(new THREE.Vector3()).sub(B.hips.getWorldPosition(_v1)); M.o0 = { up: c.x.up[0], out: c.x.out[0] }; mvRest(M); C.root.updateMatrixWorld(true); }   // (from the hips to the wrist he hangs from)
 const mvKey = (c, n, t) => { const a = c.x[n], x = cl(t * c.x.fps, 0, a.length - 1), i = Math.min(a.length - 2, Math.floor(x)); return a[i] + (a[i + 1] - a[i]) * (x - i); };
 function mvSet(M, c, t) { for (const ch of c.ch) ch.v.fromArray(ch.it.evaluate(Math.min(t, c.dur))); M.arm.forEach((A, i) => mvArm(A, mvKey(c, i ? 'armR' : 'armL', t))); }
 const mvArm = (A, k) => { A.k = cl(k, 0.8, MVA); A.f.position.copy(A.fp).multiplyScalar(A.k); A.h.position.copy(A.hp).multiplyScalar(A.k); };   // (evenly from the shoulder)
@@ -853,12 +853,14 @@ function mvLeg(a, b, e, T, w) { if (w <= 0) return; if (!_lq[0]) { _lq[0] = new 
   const bend = (x) => Math.PI - Math.acos(cl((l1 * l1 + l2 * l2 - x * x) / (2 * l1 * l2), -1, 1)), ax = _lq[2].subVectors(_v2, _v1).cross(_v3.sub(_v2)); if (ax.lengthSq() < 1e-8) ax.set(1, 0, 0); ax.normalize(); rotWorld(b, _q.setFromAxisAngle(ax, bend(d) - bend(cl(d0, 0, (l1 + l2) * 0.9999)))); a.updateMatrixWorld(true);
   e.getWorldPosition(_v3).sub(_v1).normalize(); _v2.copy(t).sub(_v1).normalize(); rotWorld(a, _q.setFromUnitVectors(_v3, _v2)); a.updateMatrixWorld(true); b.getWorldQuaternion(_q); e.quaternion.copy(_q.invert().multiply(_lq[0])); e.updateMatrixWorld(true); }
 // (his leg in a clip, solved again: same place for the shoe, the kneecap out and toward the wall, the ankle near its rest, the leg its own length)
+// (the leap that starts on the other hand than the one he lands to hang from: read from its contacts, whatever its name)
+const mvLeap = (M, s) => { const from = s > 0 ? 'armR' : 'armL', H = M.clips.climb_leap_L.H[from]; return H && H[0][0] < 0 ? 'climb_leap_L' : 'climb_leap_R'; };
 function mvKnee(C, j, T, dt) { const K = C.ikb[j + 2], q = C.root.quaternion, P = PL[j + 2]; K.ns = true; K.a.getWorldPosition(P).add(_tmp.set(SIDE[j] * 0.5, 0.4, 0.55).applyQuaternion(q)); ikB(K, T, P, 1, dt);
   prof(T.y, _pf); TD.set(0, -_pf.ny * 0.87 + _pf.ty * 0.49, -_pf.nz * 0.87 + _pf.tz * 0.49).normalize(); if (K.lc) { boneTo(K.c, K.lc, TD, K.Hc, 1); ankleCap(K); } }
 const _mw = [null, null, null];
-function mvPose(E, C, dt) { const M = C.mv, r = C.hr, sw = swapOf(C), s = sw && sw.odd ? -leadOf(r) : leadOf(r), move = C.st === 'move', nm = (move ? 'climb_move_' : 'climb_hang_') + (s > 0 ? 'L' : 'R'), c = M.clips[nm], R = C.root, T = C.tgt, key = nm + r; if (!_mw[0]) for (let i = 0; i < 3; i++) _mw[i] = new THREE.Vector3();
+function mvPose(E, C, dt) { const M = C.mv, r = C.hr, sw = swapOf(C), s = sw && sw.odd ? -leadOf(r) : leadOf(r), leap = C.st === 'dyno', move = leap || C.st === 'move', nm = leap ? mvLeap(M, s) : (move ? 'climb_move_' : 'climb_hang_') + (s > 0 ? 'L' : 'R'), c = M.clips[nm], R = C.root, T = C.tgt, key = nm + r; if (!_mw[0]) for (let i = 0; i < 3; i++) _mw[i] = new THREE.Vector3();
   if (!M.on) { mvSnap(C); mvRest(M); M.on = true; M.pin = {}; for (const K of C.ikb) { K.f = 1; K.qa = K.qb = K.pn = null; } } else if (key !== M.key && (move ? !M.wasMove : sw && !M.wasMove && M.hr === r)) mvSnap(C); M.key = key; M.hr = r; C.rsOn = !!sw; const st = sw ? sw.t : 9; M.wasMove = move;
-  const t = move ? mvTime(C, C.p) : (C.restT % c.dur), up = mvKey(c, 'up', t), k = move ? cl((up - M.o0.up) / (SP * ROW), 0, 1) : 1, r0 = move ? r - SP : r;
+  const t = leap ? C.p * c.dur : move ? mvTime(C, C.p) : (C.restT % c.dur), up = mvKey(c, 'up', t), k = move ? cl((up - M.o0.up) / (SP * ROW), 0, 1) : 1, r0 = move ? r - SP : r;
   // where he is: the hips under the wrist he held at the start of this clip, moved as the clip says (from the last hold to this one: their own heights and depths)
   _m.makeBasis(_v1.set(1, 0, 0), (prof(Math.max(r0 - 1.5, 0) * ROW + up, _pf), _v2.set(0, _pf.ty, _pf.tz)), _v3.set(0, -_pf.ny, -_pf.nz)); R.quaternion.setFromRotationMatrix(_m);
   wristOn(C, r0, move ? leadOf(r0) : s, _mw[2]); if (move) { wristOn(C, r, leadOf(r), _mw[1]); _mw[1].y -= SP * ROW * _pf.ty; _mw[1].z -= SP * ROW * _pf.tz; _mw[2].lerp(_mw[1], k); }
@@ -867,7 +869,7 @@ function mvPose(E, C, dt) { const M = C.mv, r = C.hr, sw = swapOf(C), s = sw && 
   mvBlend(C, dt, st < 0.7 ? 0.55 : 0.16);
   // the hands and shoes that hold
   FLY.fill(1); LOOSE[0] = LOOSE[1] = 0; const H = c.H, L = ['armL', 'armR', 'legL', 'legR'], En = ['handL', 'handR', 'footL', 'footR'];
-  for (let i = 0; i < 4; i++) { const h = H[L[i]], a = C.B[L[i]], e = C.B[En[i]], on = h && t >= h[0] && t <= h[1]; if (i < 2 && st < 0.7) { wristOn(C, r, SIDE[i], T[i].p); if (on || C.restT > SWT0 + 0.02) mvPull(M, i, a, e, T[i].p, on ? sstep(0.08, 0.36, st) : 1 - sstep(0.42, 0.62, st)); FLY[i] = 0; continue; } if (!on) { e.getWorldPosition(T[i].p); if (h && i < 2 && h[0] > 0 && t > h[0] - 0.12) { wristOn(C, r, SIDE[i], _mw[0]); T[i].p.copy(_mw[0]); mvPull(M, i, a, e, _mw[0], sstep(h[0] - 0.12, h[0], t)); } if (i > 1) { M.pin[i] = null; if (LEGK) mvKnee(C, i - 2, T[i].p, dt); } continue; }
+  for (let i = 0; i < 4; i++) { const hs = H[L[i]], h = hs && (hs.find((x) => t <= x[1]) || hs[hs.length - 1]), a = C.B[L[i]], e = C.B[En[i]], on = h && t >= h[0] && t <= h[1]; if (i < 2 && st < 0.7) { wristOn(C, r, SIDE[i], T[i].p); if (on || C.restT > SWT0 + 0.02) mvPull(M, i, a, e, T[i].p, on ? sstep(0.08, 0.36, st) : 1 - sstep(0.42, 0.62, st)); FLY[i] = 0; continue; } if (!on) { e.getWorldPosition(T[i].p); if (h && i < 2 && h[0] > 0 && t > h[0] - 0.12) { wristOn(C, r, SIDE[i], _mw[0]); T[i].p.copy(_mw[0]); mvPull(M, i, a, e, _mw[0], sstep(h[0] - 0.12, h[0], t)); } if (i > 1) { M.pin[i] = null; if (LEGK) mvKnee(C, i - 2, T[i].p, dt); } continue; }
     FLY[i] = 0; const ru = h[0] > 0 ? sstep(h[0], h[0] + 0.08, t) : 1, rd = h[1] < 9 ? 1 - sstep(h[1] - 0.05, h[1] + 0.001, t) : 1;
     if (i < 2) { wristOn(C, h[0] > 0 || !move ? r : r0, SIDE[i], T[i].p); mvPull(M, i, a, e, T[i].p, rd); }
     else if (LEGK) { const j = i - 2; e.getWorldPosition(_mw[0]); let P = M.pin[i]; if (P && _mw[0].distanceToSquared(P.p) > 0.12) P = null; if (!P) P = M.pin[i] = { p: _mw[0].clone(), z: 0, n: 0 };
@@ -876,7 +878,7 @@ function mvPose(E, C, dt) { const M = C.mv, r = C.hr, sw = swapOf(C), s = sw && 
     else { const j = i - 2, kn = C.B[j ? 'kneeR' : 'kneeL']; let P = M.pin[i]; if (P && e.getWorldPosition(_mw[1]).distanceToSquared(P.p) > 0.12) P = null; if (!P) { P = M.pin[i] = { p: e.getWorldPosition(new THREE.Vector3()), z: 0, n: 0 }; }
       if (IZ.z && !C.gearOn && C.shoe && C.shoe[j].length && P.n < 40) { P.n++; _mw[0].copy(P.p); _mw[0].z += P.z; mvLeg(a, kn, e, _mw[0], 1); let g = 9; const pz = _pf.z; for (const q of C.shoe[j]) { _v2.copy(q).applyMatrix4(e.matrixWorld); prof(_v2.y, _pf); g = Math.min(g, _pf.z - _v2.z - iz(_v2.x, _v2.y)); } void pz; if (g < 1) P.z = cl(P.z + cl(g + 0.006, -0.3, 0.3) * (P.n < 4 ? 0.8 : 0.3), -0.12, 0.24); }
       _mw[0].copy(P.p); _mw[0].z += P.z; T[i].p.copy(_mw[0]); mvLeg(a, kn, e, _mw[0], ru * rd); } }
-  const bodyRow = r0 - FR + (move ? SP * k : 0); if (move && C.liPrev < 1 && t >= MVG - 0.01) { C.liPrev = 1; if (C === S.me) snd.grip(); }
+  const bodyRow = r0 - FR + (move ? SP * k : 0); if (move && C.liPrev < 1 && t >= (leap ? 0.6 : MVG) - 0.01) { C.liPrev = 1; if (C === S.me) snd.grip(); }
   if (!C.lastT) C.lastT = [0, 1, 2, 3].map(() => new THREE.Vector3()); for (let i = 0; i < 4; i++) C.lastT[i].copy(T[i].p); C.rsOn = false; C.natS = s; C.bodyH = bodyRow * ROW + 0.45; void E; }
 const _r0 = {}; function rchOff(C) { for (const k of RNK) _r0[k] = 0; C.rlat = null; return _r0; }
 function poseClimber(E, C, dt) {
@@ -884,7 +886,7 @@ function poseClimber(E, C, dt) {
   const T = C.tgt, R = C.root;
   if (!_st[0]) { for (let i = 0; i < 4; i++) { _st[i] = new THREE.Vector3(); _dst[i] = new THREE.Vector3(); } PL = [0, 1, 2, 3].map(() => new THREE.Vector3()); HD = new THREE.Vector3(); TD = new THREE.Vector3(); FL = new THREE.Vector3(); AX = new THREE.Vector3(); AXI = new THREE.Vector3(); }
   if (C.mv) { if (C.mv.und) { C.mv.und = false; mvSnapPose(C.mv); for (const s of C.mv.sn) { s.b.quaternion.copy(s.uq); s.b.position.copy(s.up); s.b.scale.copy(s.us); } }   // (the fade is laid on top and taken off again: nothing of it stays in the bones)
-    if (C.st === 'move' && !axeRow(C, C.hr) && !C.gearOn || (C.st === 'idle' || C.st === 'shake') && !C.gearOn && !S.gust && !(isLedge(C.hr) && C.hr > 0)) { mvPose(E, C, dt); C.mv.shown = false; return; }
+    if ((C.st === 'move' || C.st === 'dyno' && C.mv.leap) && !axeRow(C, C.hr) && !C.gearOn || (C.st === 'idle' || C.st === 'shake') && !C.gearOn && !S.gust && !(isLedge(C.hr) && C.hr > 0)) { mvPose(E, C, dt); C.mv.shown = false; return; }
     if (C.mv.on) { mvSnap(C); C.mv.on = false; if (C.mixer) { C.mixer.stopAllAction(); C.curA = null; C.curN = ''; } mvRest(C.mv); C.keep = null; for (const K of C.ikb) { K.f = 1; K.ns = false; K.qa = K.qb = K.pn = null; } } }
   let standK = 0, bodyRow, hang = 0; FLY.fill(0); FK.fill(-1); if (!FA[0]) for (let i = 0; i < 4; i++) { FA[i] = new THREE.Vector3(); FB[i] = new THREE.Vector3(); }   // (FLY: how far each hand/foot is into its swing to the next hold, 0 on a hold)   // (standK: 1 = standing upright on the ground, a ledge or the summit)
   C.icd = C.icd || 0; if (RCH && ICEK) C.icd += ((axeRow(C, C.hr) ? 0.13 : 0) - C.icd) * Math.min(1, dt * 7); const p = C.p, RN = RCH && /^(move|dyno|idle|shake)$/.test(C.st) ? rchPose(C, T, dt) : null;
@@ -1616,12 +1618,12 @@ function qsDone(r) { const QS = S.qs; if (!QS || !QS.on || !QS.lay) return; cons
   if (ok) qsDraw(fq.right, '#2fbf6a'); else if (k >= 0 && fq.words[k]) qsDraw(fq.words[k].text, '#e5484d'); else qsDraw(fq.right, '#2fbf6a');
   QS.on = false; QS.delay = ok ? 0.75 : 1.1; }
 // (landscape: while the next answers are still far up, they are drawn bigger and a little further apart; at the holds they are their own size and place again)
-const ANSG = +(Q.get('ansg') ?? 1.6), ANSC = 0.3, QST = 14;   // (at their largest the three move ANSC m toward the middle between the neighbours' holds: clear of both)
+const ANSG = +(Q.get('ansg') ?? 1.52), ANSC = 0.3, QST = 14;   // (at their largest the three move ANSC m toward the middle between the neighbours' holds: clear of both)
 function ansGrow(rdt) { const q = S.q; if (!q || !LSK || !B2B || !isLand() || S.lsQ !== q || !S.lsPP) return; if (!q.p0) { q.p0 = q.pos.map((p) => p.x); q.gr = cl(LPP / S.lsPP, 1, ANSG); } q.gr += (cl(LPP / S.lsPP, 1, ANSG) - q.gr) * Math.min(1, rdt * 4); if (q.gr < 1.004) q.gr = 1;
   for (let k = 0; k < 3; k++) { q.pos[k].x = q.p0[1] + ANSC * (q.gr - 1) / 0.6 + (q.p0[k] - q.p0[1]) * q.gr; const m = S.jugs[k]; if (m) { m.position.x = q.pos[k].x; m.userData.gr = q.gr; } }
   const QS = S.qs; if (QS && QS.on && q.top === QS.top) { const up = S.agBB.max.y * jugK() * (q.gr - 1), d = up - (QS.up || 0); QS.up = up; QS.p0.y += d; for (const t of QS.top) t.y += d; } }
 // (landscape, the question still so far up that its board's words are under QST px: the sentence in the strip at the top, till the board can be read)
-function qsStrip() { const QS = S.qs, on = !!(LSK && B2B && isLand() && S.q && S.phase === 'climb' && QS && QS.on && QS.px > 0 && QS.px < (S.stripT ? QST + 0.6 : QST)); if (on !== !!S.stripT) { S.stripT = on; document.body.classList.toggle('clQSt', on); }
+function qsStrip() { const QS = S.qs, on = !!(LSK && B2B && isLand() && S.q && S.phase === 'climb' && QS && QS.on && QS.px > 0 && QS.px < (S.stripT ? QST + 0.2 : QST)); if (on !== !!S.stripT) { S.stripT = on; document.body.classList.toggle('clQSt', on); }
   const far = !!(LSK && B2B && isLand() && S.q && S.q.gr > 1.15); if (far !== !!S.ansF) { S.ansF = far; document.body.classList.toggle('clAnsF', far); } }   // (small far answers: a taller, wider place to tap)
 function qsTick(rdt, E) { ansGrow(rdt); qsStrip(); if (S.qsU) for (const QS of S.qsU) if (QS.grp.visible) qsTick1(QS, rdt, E); if (E && S.qsU) hudClear(E); }
 // (T1, Summit: on the way up to it the words were 13-17 px on a small phone. The slab grows from its bottom edge (over the pills) till they are ~18.6 px, at most x QS_B,
