@@ -500,6 +500,13 @@ function shoeFit(C, wpos) { const B = C.B, an = wpos(B.footL), to = wpos(B.toeL)
 function footFit(C, T, dt) { if (!(dt > 0) || !IZ.z || C.gearOn && !(RCH && ICEK)) return; const fd = C.gearOn ? C.fi || (C.fi = [0, 0]) : C.fd; const pz = _pf.z, m = [C.B.footL, C.B.footR];
   for (let j = 0; j < 2; j++) { if (FLY[j + 2] > 0.02 || T[j + 2].w < 0.9 || !C.shoe[j].length) continue; m[j].getWorldPosition(_v1); if (_v1.distanceTo(T[j + 2].p) > 0.03) continue; let g = 9; for (const q of C.shoe[j]) { _v2.copy(q).applyMatrix4(m[j].matrixWorld); g = Math.min(g, pz - _v2.z - iz(_v2.x, _v2.y)); }
     if (g < 1) fd[j] = cl(fd[j] - cl(g + 0.006, -0.05, 0.05) * Math.min(1, dt * 9), -0.12, 0.08); } }
+// (the crampons came with Foxino's own mount: under Rob's, Bruno's and Holly's boots they hung lower and tilted, up to 17 cm off the sole. In the bind pose each one goes level under its own boot, along the foot)
+function cramponFit(C, wpos) { ['L', 'R'].forEach((k, j) => { const o = C.sc.getObjectByName('Crampon_' + k), ft = C.B['foot' + k], toe = C.B['toe' + k]; if (!o || !ft || !toe || o.parent !== ft || !C.shoe[j].length) return;
+  const d = wpos(toe).sub(wpos(ft)); d.y = 0; d.normalize(); const X = new THREE.Vector3(d.z, 0, -d.x), P = C.shoe[j].map((q) => q.clone().applyMatrix4(ft.matrixWorld)), R = (f) => { const a = P.map(f); return [Math.min(...a), Math.max(...a)]; }, x = R((p) => p.dot(X)), z = R((p) => p.dot(d)), y0 = R((p) => p.y)[0];
+  const G = new THREE.Box3(), inv = o.matrixWorld.clone().invert(); o.traverse((m) => { if (m.isMesh) { m.geometry.computeBoundingBox(); G.union(m.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(m.matrixWorld))); } });
+  const ws = o.getWorldScale(new THREE.Vector3()), s = cl((z[1] - z[0]) * 1.04 / Math.max(0.01, (G.max.z - G.min.z) * ws.z), 0.7, 1.2), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, new THREE.Vector3(0, 1, 0), d)); ws.multiplyScalar(s);
+  const c = G.getCenter(new THREE.Vector3()); c.y = G.max.y; c.multiply(ws).applyQuaternion(q); const at = X.clone().multiplyScalar((x[0] + x[1]) / 2).addScaledVector(d, (z[0] + z[1]) / 2).setY(y0 + 0.002).sub(c);
+  new THREE.Matrix4().compose(at, q, ws).premultiply(ft.matrixWorld.clone().invert()).decompose(o.position, o.quaternion, o.scale); o.updateMatrixWorld(true); }); }
 async function makeClimber(E, file, lane, name, cast = true) {
   const g = await rideGLB(file), mk = MVF.find((m) => file.includes(m[0])), mg = RCH && MVC && mk ? await loadGLB(`models/climb/climb-${mk[0]}-moves.glb?v=${KV}`).catch(() => null) : null, sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);   // (mg: Blender A's hand-made climbing clips, no mesh)
   sc.traverse((o) => { if (/bike|wheel|fork|chain|pedal|crank|saddle|handle/i.test(o.name) && o !== sc) o.visible = false; if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; if (!o.isSkinnedMesh) o.userData.noCast = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
@@ -521,7 +528,7 @@ async function makeClimber(E, file, lane, name, cast = true) {
   { const sh = wpos(B.armL).add(wpos(B.armR)).multiplyScalar(0.5), hp = wpos(B.legL).add(wpos(B.legR)).multiplyScalar(0.5), tor = sh.y - hp.y;
     C.hipUp = FR * ROW - 0.03 - 0.85 * C.armLen - tor; C.fdrop = 0.03 + 0.85 * C.armLen + tor + 0.78 * C.legLen; C.hipW = wpos(B.legL).distanceTo(wpos(B.legR));
     if (RCH) rchFit(C, sh, hp, tor); }
-  if (NAT) shoeFit(C, wpos);
+  if (NAT) shoeFit(C, wpos); if (C.shoe && !/foxino/.test(file) && Q.get('crf') !== '0') cramponFit(C, wpos);
   // (v176: twist-free IK: each limb bone's own axis to its child and its hinge axis (elbows fold forward, knees back), in the bone's frame, from the bind pose)
   C.ikb = [[B.armL, B.foreL, B.handL, 1, B.midL], [B.armR, B.foreR, B.handR, 1, B.midR], [B.legL, B.kneeL, B.footL, -1, B.toeL], [B.legR, B.kneeR, B.footR, -1, B.toeR]].map(([a, b, c, fold, tip]) => {
     const pa = wpos(a), pb = wpos(b), pc = wpos(c), D1 = pb.clone().sub(pa).normalize(), D2 = pc.clone().sub(pb).normalize();
