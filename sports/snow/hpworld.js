@@ -1,11 +1,12 @@
 // hpworld.js: the new Halfpipe's world, "Sky Peaks" (2026-12-21, Michal: "completly redesign with blender MCP only the halfpipe game using same
 // graphics and style of 3D models from the chatgpt maps Climb and jetskis"). The course is fixed: models/hp2/course.json (made by
 // blender/hp2/course.cjs) says where everything is; halfpipe.js lays the run out by the same rules. This file builds what is round the ride:
-//  · each world's GLB (models/hp2/w1..w4.glb from the Blender lanes, the course pieces in course.glb), each hidden when the camera is far;
+//  · each world's course (models/hp2/bw1..bw4.glb: lane B's piste, island edges and jumps, packed by blender/hp2/pack.cjs) and its scenery
+//    (models/hp2/w1..w4.glb: lanes C and D), each world hidden when the camera is far;
 //  · until a world has its model: the grey stand-in (models/hp2/course-grey.glb: the piste and the island tops) on a faceted rock underside;
 //  · the cloud sea below the islands and faceted clouds drifting past, all in one instanced mesh.
 // The sky, the sun and the fog are the engine's (look2 + the mood). Only ?sport=halfpipe without ?hp=old comes here.
-const V = 8;   // (the models' cache version)
+const V = 9;   // (the models' cache version)
 const ROCK = [0x535e73, 0x697284, 0x455069], SNOW = [0xf5fbff, 0xe6f0fa, 0xdbe7f5];
 const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 
@@ -23,9 +24,10 @@ export function hpWorld(E, g, C) {   // C: the course (course.json) plus { SL }
     for (const o of [...gl.scene.children]) { const m = /^(Piste|IslandTopMin)_W(\d)$/.exec(o.name); if (!m) continue; const grp = W.groups[+m[2] - 1]; if (!grp) continue; o.material = m[1] === 'Piste' ? pm : tm; o.receiveShadow = true; o.castShadow = false; grp.userData.grey.add(o); } })
     .catch((e) => console.warn('hp2 grey', e));
   // the lanes' models: each world, and the course pieces (B) in one file; missing files are fine (the grey stays)
-  W.ready = Promise.all([1, 2, 3, 4].map((i) => E.loadGLB(`models/hp2/w${i}.glb?v=${V}`).then((gl) => { const grp = W.groups[i - 1]; grp.userData.grey.visible = false; dress(gl.scene); grp.add(gl.scene); return true; }).catch(() => false)))
-    .then((have) => { W.have = have; return E.loadGLB(`models/hp2/course.glb?v=${V}`).then((gl) => { dress(gl.scene); g.add(gl.scene); W.course = gl.scene; return true; }).catch(() => false); });
-  function dress(root) { root.traverse((o) => { if (!o.isMesh) return; o.receiveShadow = true; o.castShadow = !/^(Island|Under|Cloud|Far|Peak|Piste)/i.test(o.name); if (o.material && /Glow|Fire|Flame/i.test(o.material.name)) o.castShadow = false; }); }
+  // (a world with its course hides its grey stand-in; C.onWorld(id) lets halfpipe.js hide its own code-built jumps, rails and pipe there)
+  W.ready = Promise.all([1, 2, 3, 4].map((i) => E.loadGLB(`models/hp2/bw${i}.glb?v=${V}`).then((gl) => { const grp = W.groups[i - 1]; grp.userData.grey.visible = false; for (const o of grp.userData.greyTop || []) o.visible = false; grp.userData.course = true; gl.scene.name = 'course'; dress(gl.scene); grp.add(gl.scene); if (C.onWorld) C.onWorld(i, gl.scene); return true; }).catch(() => false)))
+    .then((have) => { W.have = have; for (const i of [1, 2, 3, 4]) E.loadGLB(`models/hp2/w${i}.glb?v=${V}`).then((gl) => { gl.scene.name = 'scenery'; dress(gl.scene); W.groups[i - 1].add(gl.scene); if (C.onScenery) C.onScenery(i, gl.scene); }).catch(() => {}); return have.every(Boolean); });
+  function dress(root) { root.traverse((o) => { if (!o.isMesh) return; o.receiveShadow = true; o.castShadow = !/(Island|Under|Cloud|Far|Peak|Piste)/i.test(o.name || (o.parent && o.parent.name) || ''); if (o.material && /Glow|Fire|Flame/i.test(o.material.name)) o.castShadow = false; }); }
   W.clouds = makeClouds(THREE, C, yP); g.add(W.clouds);
   W.update = (rdt) => {
     const cz = E.camera.position.z, dd = E.drawDist;

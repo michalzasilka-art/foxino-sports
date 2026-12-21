@@ -1,7 +1,7 @@
 import { makePodiumHP } from './podium-halfpipe.js?v=1';   // (2026-12-03: the 3D podium scene at the end of a run)
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
 import { setSnowText, hpuiInstall, trickName, drawSign, SNOW } from './hpui.js?v=4';   // (2026-11-28: the Snowboard text and score look)
-import { hpWorld } from './hpworld.js?v=2';
+import { hpWorld } from './hpworld.js?v=3';
 import { MOODS } from '../mood.js?v=4';   // (the same address as engine.js: the same object, so the preset below is there when the engine asks)
 // (2026-12-21, lead: "a chain of islands in the sky") Sky Peaks' own sky: his maps' blues, the horizon and the fog clearly blue, no mountain ridges
 // (their three colours are the horizon's: the bands melt away), a bright midday sun, a stronger fill and rim so Foxino's purple and orange read from behind
@@ -1369,6 +1369,7 @@ function makeArch(E, text, color, z, hw, h, mat = null) {
 // The sign keeps everything the card had: what the question is for and its number, the sentence with its hints "(be)", the gap, then the
 // right word filled in (green) and "Yes!" / "The right word: …"; the answer clock runs just above the buttons. Then it flies off up the hill.
 const SIGN = { m: null, cv: null, tex: null, on: false, t0: 0, out: 0, who: '', q: null, res: null, ar: 3 };
+if (window.HPS === S) S.SIGN = SIGN;   // (tests: the question sign's place on screen)
 // (2026-11-28, Michal: "go back to the first design of questions") the question is the H33 3D sign again (v060-v080): a card in the camera's
 // view, high up, flying in and off. The cloud code below (QC, qcBuild, qcBurst, qcBits) is kept but not used.
 function signDraw(E) {   // (2026-11-28, Michal's IN RHYTHM! / STROKE card style; drawn by hpui.drawSign since 2026-11-30) the ChatGPT icy panel (only its plain middle band stretches), the header in its violet pill, the sentence in snowy lilac letters, the gap as a gold bar
@@ -1517,11 +1518,20 @@ export default {
     const M = S.fm || (S.fm = { snow: new THREE.MeshStandardMaterial({ color: 0xf2f5ff, roughness: 0.9, flatShading: true, side: THREE.DoubleSide }), sideM: new THREE.MeshStandardMaterial({ color: 0x9fb4f2, roughness: 0.8, flatShading: true, side: THREE.DoubleSide }), bigLip: new THREE.MeshStandardMaterial({ color: 0xff4d8d, roughness: 0.5, emissive: 0x5a0d2a }) });
     const acc = (id) => { const c = C.sections.find((s) => s.id === id); return c && c.accent ? new THREE.Color(c.accent).getHex() : 0x36b5e0; };
     const feat = new THREE.Group(); feat.name = 'HP2_CodeCourse'; g.add(feat); S.hpFeat = feat;
-    feat.add(S.pipeMesh = makePipe(THREE, S.wallM));
+    feat.add(S.pipeMesh = makePipe(THREE, S.wallM)); S.pipeMesh.userData.hz = PIPE_A;
     for (const K of KICKS) feat.add(K.mesh = makeKicker(THREE, K, M.snow, new THREE.MeshStandardMaterial({ color: acc(K.id), roughness: 0.5, emissive: new THREE.Color(acc(K.id)).multiplyScalar(0.25) }), M.sideM));
     feat.add(BIG.mesh = makeKicker(THREE, Object.assign(BIG, { spon: null }), M.snow, M.bigLip, M.sideM)); for (const R of RAILS) feat.add(R.mesh = makeRail(THREE, R));
+    for (const K of KICKS) K.mesh.userData.hz = K.s; BIG.mesh.userData.hz = BIG.s; for (const R of RAILS) R.mesh.userData.hz = R.a;
     g.add(makeArch(E, 'START', '#119cff', C.start.gateZ, 7.6, 4.9), makeArch(E, 'FINISH', '#ff7032', C.finish.gateZ, 6.6, 6.5));
-    S.hpW = hpWorld(E, g, Object.assign({ SL: S.SL }, C)); S.hpW.ready.then((has) => { if (has && S.cg === g) { feat.visible = false; precompile(E, g); } });   // (lane B's course pieces: the code-built ones step aside)
+    if (!E.scene.userData.hpQF) { E.scene.userData.hpQF = 1; const prev = E.scene.onBeforeRender; E.scene.onBeforeRender = function (...a) { try { hpQFrame(E); } catch (err) { console.warn('[hp] question frame', err); } if (prev) return prev.apply(this, a); }; }
+    // (lane B's course, world by world: in a world that has it, the code-built jumps, rails and pipe step aside; the ride itself stays the code's numbers, which B's models follow to the mm)
+    const onWorld = (i, root) => { if (S.cg !== g) return; const w = C.worlds[i - 1]; for (const o of feat.children) { const z = o.userData.hz; if (z != null && z >= w.z0 && z < w.z1) o.visible = false; }
+      // (B's START and FINISH gates have their own posts and a plain banner: the game's word goes onto that banner's uphill face, our own posts go)
+      for (const A of S.arches) { const a = A.userData.arch; if (!a || a.z < w.z0 || a.z >= w.z1) continue; let gate = null; root.traverse((o) => { if (!gate && /gate/i.test(o.name || '')) gate = o; });   // (the named node; after the pack its mesh is an unnamed child) if (!gate) continue;
+        root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gate), y0 = -a.z * S.SL, low = y0 + (a.text === 'START' ? 7.0 : 7.5), hi = bb.max.y, inner = Math.max(4, Math.min(-bb.min.x, bb.max.x) - 1.6);
+        for (const o of A.children) if (o !== a.b) o.visible = false;
+        const bw = inner * 2 * 0.86, bh = Math.max(0.8, Math.min(hi - low - 0.15, bw / 8)); a.b.scale.set(bw / (a.hw * 2), bh / a.b.userData.h, 1); a.b.position.set(X(a.z), low + (hi - low) / 2, bb.min.z - 0.04); } };
+    S.hpW = hpWorld(E, g, Object.assign({ SL: S.SL, onWorld }, C)); S.hpW.ready.then(() => { if (S.cg === g) precompile(E, g); });
     E.scene.add(g); precompile(E, g);
     if (old && E.disposeUnused) setTimeout(() => { if (!old.parent && S.cg !== old) E.disposeUnused(old); }, 5000);
   },
@@ -1897,10 +1907,68 @@ export default {
     if (!hold) look.x += CV.x / (k * 1.6);
     { const inAir = (S.phase === 'kair' || S.phase === 'bair' || S.phase === 'air') && !QC.g, kz = inAir ? 4 : 5; S.airZ = (S.airZ || 0) + ((inAir ? 1 : 0) - (S.airZ || 0)) * Math.min(1, rdt * kz); if (!/[?&]airzoom=0/.test(location.search)) fov *= 1 - 0.24 * ss5(S.airZ); }   // (D1b: in the air, once the cloud has burst, the lens eases in ~24% so the grab or spin fills the frame; it eases back out over the landing)
     if (SIGN.on && QC.g && QC.pos && !QC.chase) { const kin = Math.min(1, (performance.now() - SIGN.t0) / 600), w = (S.qLean ?? 0.32) * kin * (SIGN.res ? 0.6 : 1); look.lerp(QC.pos, w); pos.y += 1.0 * w; }   // (N16: the camera centres on the question's cloud, rising a little so Foxino stays in view below it)   // (N16: the camera turns a little toward the question's cloud, so it sits in the middle of the view with him)
+    if (HP2) { S.qfArm = rdt || 0.016; fov *= 1 + (S.qZoom || 0); }
     E.cam(pos, look, k, fov); E.focusAt = hold ? IG.holeC : P; E.focus = E.focusAt.distanceTo(E.camera.position);
     bannerFade(E, rdt); lookTick(E); signPlace(E);   // (H33: the question's 3D sign)
   },
 };
 // (Sky Peaks, lead: "Foxino reads dark navy from behind") each of his materials glows a little with its own picture: purple and orange stay bright in the shade
 function hpLift(root, k) { root.traverse((o) => { if (!o.isMesh || !o.material || o.userData.lift) return; const m = o.material; o.userData.lift = 1; if (m.emissive) { if (m.map) { m.emissiveMap = m.map; m.emissive.setScalar(k); } else m.emissive.copy(m.color).multiplyScalar(k); m.needsUpdate = true; } }); }
+// (2026-12-21, lead: "from the moment a question opens until it closes, his whole body incl. the board stays above the clock bar over the buttons
+// and below the question sign, in the air and on rails too") Sky Peaks' question framing. Each frame, just before the scene is drawn, his body is
+// measured on screen (skinned vertices, so grabs, spins and the board count) and the camera tilts the least that puts him between the sign's bottom
+// and the top of whatever button or clock bar is under him; if he does not fit, the lens widens a little. After the answer it eases back.
+const QF = { v: new Map(), p: null, q: null };
+function hpBodyPx(E, cam, step = 12) {   // his box on screen as angles from the camera's axis (up +) and x in px; null when behind the camera
+  const { THREE } = E; const p = QF.p || (QF.p = new THREE.Vector3()); let a0 = 9, a1 = -9, x0 = 1e9, x1 = -1e9, n = 0; const tf = Math.tan(cam.fov * Math.PI / 360), W = innerWidth;
+  S.a.g.traverse((o) => { if (!o.isMesh || !o.visible) return; const c = o.geometry.attributes.position.count, st = c < 1000 ? 1 : step;
+    for (let i = 0; i < c; i += st) { if (o.isSkinnedMesh) o.getVertexPosition(i, p); else p.fromBufferAttribute(o.geometry.attributes.position, i); p.applyMatrix4(o.matrixWorld).applyMatrix4(cam.matrixWorldInverse);
+      if (p.z > -0.05) continue; const a = Math.atan2(p.y, -p.z); a0 = Math.min(a0, a); a1 = Math.max(a1, a); const sx = (p.x / -p.z / (tf * cam.aspect) * 0.5 + 0.5) * W; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); n++; } });
+  return n ? { a0, a1, x0, x1 } : null;
+}
+// (2026-12-21, lead: "the horizon is a bit turquoise-grey; his is clearer blue. Faint ridge outlines are still visible: remove them completely")
+// The mood's sky is drawn without tone mapping, but the fog on the snow goes through ACES, which turns #98ddff grey-turquoise: the far snow
+// gets a fog colour that comes out of ACES as the sky's own horizon colour. And the sky shader loses its three ridge bands.
+function acesInv(THREE, c, exp) {   // the colour that three's ACESFilmicToneMapping turns into c (all linear)
+  const OUTi = new THREE.Matrix3().set(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602).invert();
+  const INi = new THREE.Matrix3().set(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777).invert();
+  const y = new THREE.Vector3(Math.min(c.r, 0.985), Math.min(c.g, 0.985), Math.min(c.b, 0.985)).applyMatrix3(OUTi);
+  const inv = (yy) => { yy = Math.max(0, Math.min(1.0, yy)); const A = 1 - 0.983729 * yy, B = 0.0245786 - 0.432951 * yy, C = -(0.000090537 + 0.238081 * yy); return (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A); };
+  const v = new THREE.Vector3(inv(y.x), inv(y.y), inv(y.z)).applyMatrix3(INi).multiplyScalar(0.6 / (exp || 1));
+  return new THREE.Color(Math.max(0, v.x), Math.max(0, v.y), Math.max(0, v.z));
+}
+function hpSkyFix(E) {
+  if (QF.sky) return; const sky = E.scene.children.find((o) => o.userData && o.userData.moodSky); if (!sky || !E.scene.fog) return; QF.sky = sky;
+  const m = sky.material; if (m && m.fragmentShader) { const fsh = m.fragmentShader.replace(/float h0 = [\s\S]*?if \(el < h2\)[^\n]*\n/, ''); if (fsh !== m.fragmentShader) { m.fragmentShader = fsh; m.needsUpdate = true; } else console.warn('[hp] sky: ridge code not found'); }
+  QF.fogC = acesFit(E.THREE, m.uniforms.uHor.value, E.renderer.toneMappingExposure);
+}
+// (#98ddff is brighter and bluer than ACES can give back exactly: the exact inverse needs a negative red; a short search finds the nearest one it can: #9bd9f6)
+function acesFit(THREE, c, exp = 1) {
+  const OUT = new THREE.Matrix3().set(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602), IN = new THREE.Matrix3().set(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777);
+  const rrt = (v) => (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081), V = new THREE.Vector3(), q = new THREE.Color();
+  const sr = (k) => { V.set(k.r, k.g, k.b).multiplyScalar(exp / 0.6).applyMatrix3(IN); V.set(rrt(V.x), rrt(V.y), rrt(V.z)).applyMatrix3(OUT); q.setRGB(Math.min(1, Math.max(0, V.x)), Math.min(1, Math.max(0, V.y)), Math.min(1, Math.max(0, V.z))).convertLinearToSRGB(); return [q.r, q.g, q.b]; };
+  const T0 = (() => { const k = c.clone().convertLinearToSRGB(); return [k.r, k.g, k.b]; })(), err = (k) => { const a = sr(k); return (a[0] - T0[0]) ** 2 + (a[1] - T0[1]) ** 2 + (a[2] - T0[2]) ** 2; };
+  let best = acesInv(THREE, c, exp), be = err(best), step = 0.5;
+  for (let it = 0; it < 400 && step > 1e-4; it++) { let imp = false; for (const ch of ["r", "g", "b"]) for (const d of [step, -step]) { const k = best.clone(); k[ch] = Math.max(0, k[ch] + d); const e = err(k); if (e < be) { be = e; best = k; imp = true; } } if (!imp) step *= 0.6; }
+  return best;
+}
+function hpQFrame(E) {
+  if (HP2) { hpSkyFix(E); if (QF.fogC && E.scene.fog) E.scene.fog.color.copy(QF.fogC); }
+  if (!HP2 || !S.qfArm || !S.a) return; const rdt = S.qfArm; S.qfArm = 0; const cam = E.camera, H = innerHeight, tf = Math.tan(cam.fov * Math.PI / 360);
+  const open = SIGN.on && SIGN.q && !SIGN.res && S.phase !== 'stop' && S.phase !== 'menu';
+  let want = 0;
+  if (open) {
+    const B = hpBodyPx(E, cam); if (B) {
+      const ang = (px) => Math.atan((1 - 2 * px / H) * tf), pad = 8;   // (a pixel row → its angle from the axis)
+      const top = (SIGN.botPx || 0) + pad; let bot = H - 24;   // (the progress line at the very bottom)
+      for (const el of document.querySelectorAll('.hpClock, body.tabs .blabel')) { const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue; if (r.right > B.x0 - pad && r.left < B.x1 + pad) bot = Math.min(bot, r.top - pad); }
+      const lo = B.a1 - ang(top), hi = B.a0 - ang(bot);   // (the tilt must be at least lo (his head under the sign) and at most hi (his board over the buttons))
+      const base = 0;   // (measured with the camera as the engine aimed it this frame: the tilt is absolute, never added up)
+      if (lo <= hi) { want = Math.max(lo, Math.min(hi, base)); S.qZoom = Math.max(0, (S.qZoom || 0) - rdt * 0.15); }
+      else { want = (lo + hi) / 2; S.qZoom = Math.min(0.35, (S.qZoom || 0) + rdt * 0.8); }
+    }
+    S.qPitch = (S.qPitch || 0) + (want - (S.qPitch || 0)) * Math.min(1, rdt * 22);
+  } else { S.qPitch = (S.qPitch || 0) * Math.max(0, 1 - rdt * 3.5); S.qZoom = Math.max(0, (S.qZoom || 0) - rdt * 0.5); }
+  if (Math.abs(S.qPitch) > 1e-4) { cam.rotateX(S.qPitch); cam.updateMatrixWorld(true); }
+}
 function smoothStep(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
