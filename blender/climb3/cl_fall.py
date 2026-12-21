@@ -11,7 +11,7 @@ RK = 1.69
 START_T, LOOP_T, LAND_T, BREAK = 0.75, 1.0, 0.50, 0.32
 OUT_FALL, OUT_SLIDE = 0.63, 0.51       # m, the hips from the wall
 ROPE = 0.12 / RK                       # the rope in front of the hips' plane, at the hand's height
-READY = ("foxino",)                    # climbers whose falls are delivered
+READY = ("foxino", "bear", "rob", "hare")     # climbers whose falls are delivered
 
 
 def add(M):
@@ -19,8 +19,10 @@ def add(M):
     HIP, SH, ARM, LEG, SX, UX, HY0 = Z["hip"], Z["sh"], Z["arm"], Z["leg"], Z["shx"], Z["uplegx"], Z["hy0"]
     TR = SH - HIP
     SIDES = (("L", 1), ("R", -1))
-    GRIP = TR + (1.42 if M.WHO == "foxino" else 1.3) * ARM           # the hand on the rope, over the hips
+    GRIP = TR + {"foxino": 1.42, "bear": 1.34, "rob": 1.52, "hare": 1.42}[M.WHO] * ARM           # the hand on the rope, over the hips
     lean = 1.0
+    AWAY = {"rob": 7, "hare": 4}.get(M.WHO, 0)          # the head further from the arm on the rope
+    DOWN = 0.80 if M.WHO != "rob" else 0.68           # the legs reaching for the ledge
 
     def joints(p):
         H = Vector((p["hx"], p["hy"] + HY0, HIP + p["hz"]))
@@ -86,7 +88,7 @@ def add(M):
             th = math.radians(8 + 36 * s2)
             u = dict(ZERO, rp=1.0, pin=0.0, hx=0.010 * s1, hy=hy_of(OUT_SLIDE), hz=0.010 * (c2 - 1),
                      hyaw=12 * math.sin(w - 0.4), htilt=lean * (23 + 5 * s1), hpitch=-4 + 3 * s2, syaw=-6 * s1, stilt=lean * (16 + 4 * math.sin(w - 0.6)), spitch=-4 + 3 * c2,
-                     nlook=2 + 12 * math.sin(w + 1.0), nturn=16 + 8 * math.sin(w - 0.8), ntilt=13 + 7 * math.sin(w - 1.0),
+                     nlook=2 + 12 * math.sin(w + 1.0), nturn=16 + 8 * math.sin(w - 0.8), ntilt=13 + AWAY + 7 * math.sin(w - 1.0),
                      axL=1.58 * math.cos(th), ayL=-0.10 + 0.12 * c2, azL=1.58 * math.sin(th), gL=0.0, cL=10 + 14 * s2, wL=30 * math.sin(2 * w - 1.2),
                      axR=0.4, ayR=-0.4, azR=1.1, gR=1.0, cR=34.0, wR=0.0)
             if ice:                                  # the axes: up and outwards, away from the head
@@ -116,7 +118,7 @@ def add(M):
             "spitch": [(0.12, -14), (0.26, -10), (0.41, 14), (0.55, -14)],
             "nlook": [(0.10, 28), (0.25, -14), (0.42, -26), (0.56, 20)],
             "nturn": [(0.12, 0), (0.41, 6)],
-            "ntilt": [(0.12, -8), (0.26, 8), (0.42, 24), (0.56, 6)],
+            "ntilt": [(0.12, -8), (0.26, 8 + AWAY), (0.42, 24), (0.56, 6 + AWAY)],
             "gL": [(0.08, 0.0), (0.60, 0.0)], "cL": [(0.12, 26), (0.26, 38), (0.41, -12), (0.55, 26)], "wL": [(0.12, -24), (0.27, 26), (0.42, -26), (0.56, 24)],
             "gR": [(0.08, 0.0), (0.18, 0.4), (0.26, 1.0)], "cR": [(0.12, 30), (0.26, 36), (0.41, 48), (0.55, 30)], "wR": [(0.10, -20), (0.22, 0)],
             "rp": [(0.12, 0.0), (0.25, 1.0), (0.60, 1.0)],
@@ -160,10 +162,12 @@ def add(M):
             "kL": [(0.24, 0.6), (0.34, 0.85)], "kR": [(0.24, 0.6), (0.34, 0.85)],
             **arm("L", [(0.12, 34, 1.55, 0.0), (0.25, 38, 1.50, 0.05), (0.34, 8, 1.50, 0.05), (0.43, -34, 1.20, 0.0)]),
             **arm("R", [(0.15, 54, 1.50, -0.05), (0.25, 38, 1.50, 0.05), (0.34, 6, 1.50, 0.05), (0.43, -34, 1.20, 0.0)]),
-            **leg("L", [(0.12, 0.30, 0.10, 0.80), (0.24, 0.1, 0.0, 0.9)]), **leg("R", [(0.12, 0.30, 0.05, 0.80), (0.24, 0.1, 0.0, 0.9)]),
+            **leg("L", [(0.12, 0.30, 0.10, DOWN), (0.24, 0.1, 0.0, 0.9)]), **leg("R", [(0.12, 0.30, 0.05, DOWN), (0.24, 0.1, 0.0, 0.9)]),
         }
         if ice:
             KL.update(mL=[(0.34, 1.0)], mR=[(0.34, 1.0)], oR=[(0.15, 52), (0.26, 60), (0.38, 74)], oL=[(0.13, 58), (0.26, 60), (0.38, 74)])
+        if ice and M.WHO != "foxino":                # the axes sink before the hands let go of their aim (else a hand turns the long way round)
+            KL.update(bL=[(0.25, 0.0), (0.42, -62.0)], bR=[(0.25, 0.0), (0.42, -62.0)])
         _L = curves(over(loop(0.0)), E, LAND_T, KL, before=(-0.08, over(loop(LOOP_T - 0.08))))
         M.CLIPS[pre + "_fall_land"] = (LAND_T, 60, lambda t: (pose({k: f(t) for k, f in _L.items()}, 0.0, FEET), 0.0))
         M.CONTACTS[pre + "_fall_land"] = {"footL": [0.24, LAND_T], "footR": [0.24, LAND_T]}
