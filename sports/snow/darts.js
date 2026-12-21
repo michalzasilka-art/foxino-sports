@@ -127,7 +127,7 @@ function buildRange(E, venue) {
   const root = new THREE.Group(); root.name = 'range'; E.scene.add(root);
   if (venue) {   // lane D's garden-fair range: its lane 1 at x 0, throw lines z 0, boards z -2.4; one vertex-coloured low-poly material, lit, flat facets (no normals in the GLB)
     const v = venue.scene, m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); v.position.set(LANES[0], 0, LINE_Z);
-    v.traverse((o) => { if (!o.isMesh) return; o.material = m; o.receiveShadow = true; o.castShadow = false; o.userData.noCast = true; if (/Planters|Poles|Bunting/.test(o.name)) S.midRope.push(o); });   /* (the planters between the lanes and the bunting poles: out of the podium's way, one pole stands right behind 1st place) */
+    S.bunt = []; v.traverse((o) => { if (!o.isMesh) return; o.material = m; o.receiveShadow = true; o.castShadow = false; o.userData.noCast = true; if (/Planters/.test(o.name)) S.midRope.push(o); if (/Poles|Bunting/.test(o.name)) S.bunt.push(o); });   /* (the planters between the lanes: out of the podium's way; the bunting: see camera()) */
     root.add(v); return root;
   }
   // the lawn: a wide disc, two greens in soft patches; mown stripes along the lanes
@@ -435,6 +435,7 @@ export default {
   },
   camera(E, rdt) {
     const aspect = innerWidth / innerHeight, port = aspect < 1, x0 = LANES[ME];
+    if (S.bunt) { const over = S.phase === 'menu' || S.phase === 'ready' || S.phase === 'done', pod = S.phase === 'podium' || S.phase === 'podiumHold'; for (const o of S.bunt) o.visible = !pod && (over || !port); }   // (the bunting: in the overviews; while playing only in landscape, in portrait it hangs behind the top HUD; never at the podium, a pole stands behind 1st place)
     if (S.phase === 'menu' || S.phase === 'ready' || S.phase === 'done') {   // the range from the side, turning slowly
       const a = 0.55 + Math.sin(E.T * 0.12) * 0.15, r = port ? 15 : 12; E.cam(new THREE.Vector3(Math.sin(a) * r, port ? 4.2 : 3.4, LINE_Z + Math.cos(a) * r * 0.75), new THREE.Vector3(0, 1.6, 0.6), 3, port ? 58 : 44); return; }
     // behind him, about at the sign's and board's height (no looking up): the sign, the board and, at the bottom, his head and throwing arm.
@@ -457,14 +458,14 @@ export default {
   },
   async podium(E) {
     const P = this.podKit(E), list = S.order || [...S.players].sort((a, b) => b.score - a.score); P.root.visible = true; P.conf.mesh.visible = true; S.phase = 'podium'; S.podT = 0;
-    for (const pl of S.players) { pl.hand.visible = false; for (const d of pl.darts) d.visible = false; } for (const o of S.midRope) o.visible = false;
+    for (const pl of S.players) { pl.hand.visible = false; for (const d of pl.darts) d.visible = false; } for (const o of S.midRope) o.visible = false; for (const o of S.bunt || []) o.visible = false;   // (the podium skips camera(), so its bunting rule: hidden here)
     for (const B of S.boards) for (const T of B.T) T.g.visible = false;
     P.root.updateMatrixWorld(true); const tags = new K.Tags(); P.tags = tags;
-    list.forEach((pl, i) => { const C = pl.C, at = i < 3 ? P.steps.tops[i].clone().applyMatrix4(P.root.matrixWorld) : P.root.localToWorld(new THREE.Vector3(1.75, 0, -0.9));
+    list.forEach((pl, i) => { const C = pl.C, at = i < 3 ? P.steps.tops[i].clone().applyMatrix4(P.root.matrixWorld) : P.root.localToWorld(new THREE.Vector3(2.15, 0, 0.2));
       C.g.position.copy(at); C.y0 = at.y; C.g.rotation.set(0, i === 1 ? 0.3 : i === 2 ? -0.3 : 0, 0); C.flip = i === 2; pl.pod = { role: i === 0 ? 'cheer' : i === 1 ? 'clap' : i === 2 ? 'wave' : 'clap', i };
       tags.add({ place: i + 1, name: pl.me ? 'YOU' : pl.name, line: `${pl.score} pts`, me: pl.me, scale: i === 0 ? 1.12 : i < 3 ? 1 : 0.82, at: (v) => { (C.bones.Head || C.g).getWorldPosition(v); v.y += 0.42; return v; } }); });
     P.root.updateMatrixWorld(true);
-    const aspect = innerWidth / innerHeight, fov1 = aspect < 1 ? 52 : 42, d = K.fitDistance(aspect < 1 ? 4.2 : 6.4, 3.2, fov1, aspect), c = P.root.localToWorld(new THREE.Vector3(0, 0, 0));
+    const aspect = innerWidth / innerHeight, fov1 = aspect < 1 ? 52 : 42, d = K.fitDistance(aspect < 1 ? 5.0 : 6.4, 3.2, fov1, aspect), c = P.root.localToWorld(new THREE.Vector3(0, 0, 0));
     P.path = new K.CamPath({ points: [E.camera.position.clone(), c.clone().add(new THREE.Vector3(3.5, 3.2, d * 0.7 + 2)), c.clone().add(new THREE.Vector3(0, 1.5 + d * 0.06, d))], look0: c.clone().add(new THREE.Vector3(0, 1.3, -1)), look1: c.clone().add(new THREE.Vector3(0, 1.25, 0)), fov0: E.camera.fov, fov1, dur: 2.6, drift: 0.18 });
     setTimeout(() => tags.show(true), 1800); for (let j = 0; j < 4; j++) setTimeout(() => { if (S.phase === 'podium') P.conf.burst(c.clone().add(new THREE.Vector3(0, 2.6, 0)), 50, { up: 6, spread: 2.4 }); }, 1500 + j * 300);
     let tapped = false; const tap = () => { if (S.podT > 2.2) tapped = true; }; addEventListener('pointerdown', tap);
