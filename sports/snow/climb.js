@@ -1514,6 +1514,10 @@ function climbRopeTick() {
     // (a question open: the rope goes behind any answer pill it crosses (a gap over the pill), so a word like "I" never sits on a black line)
     let cuts = null; if (S.q && S.q.pos && Math.abs(_v3.y) > 0.05) for (const p of S.q.pos) { const tc = (p.y - _v1.y) / _v3.y; if (tc <= 0 || tc >= 1) continue;
       if (Math.hypot(_v1.x + _v3.x * tc - p.x, _v1.z + _v3.z * tc - p.z) > 0.18 * AS * jugK() + 0.12) continue; const h = 0.21 * jugK() / Math.abs(_v3.y); (cuts ||= []).push([tc - h, tc + h]); }
+    // (v179, lead: the rope passes behind a question slab too (it ran over the words in the ice world): a gap where it crosses a slab's face)
+    if (Math.abs(_v3.y) > 0.05) for (const QS of S.qsU || []) { if (!QS.grp.visible || !QS.H) continue; const P = QS.grp.position, k = QS.grp.scale.x / (QS.s || 1), hh = QS.H * k / 2 + 0.04, hw = QS.W * k / 2 + 0.04;
+      const ta = (P.y - hh - _v1.y) / _v3.y, tb = (P.y + hh - _v1.y) / _v3.y, a = Math.max(0, Math.min(ta, tb)), b = Math.min(1, Math.max(ta, tb)); if (b <= a) continue;
+      if (Math.abs(_v1.x + _v3.x * (a + b) / 2 - P.x) > hw) continue; (cuts ||= []).push([a, b]); }
     _q.setFromUnitVectors(_v4.set(0, 1, 0), _tmp.copy(_v3).multiplyScalar(1 / L));
     let t0 = 0; for (const [a, b] of [...(cuts || []).sort((x, y) => x[0] - y[0]), [1, 1]]) { const t1 = Math.min(1, Math.max(t0, a));
       if (t1 - t0 > 0.02 && n < 12) { _m.compose(_v5.copy(_v1).addScaledVector(_v3, t0), _q, _v4.set(1, L * (t1 - t0), 1)); IM.setMatrixAt(n++, _m); } t0 = Math.max(t0, Math.min(1, b)); } }
