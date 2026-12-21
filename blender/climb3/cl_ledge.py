@@ -5,13 +5,13 @@
 import math
 
 RK = 1.69
-READY = ("foxino", "bear", "rob", "hare")                       # climbers whose ledge clips are delivered
+READY = ("foxino", "bear", "rob", "hare", "crew")                       # climbers whose ledge clips are delivered
 UP_T, ON_T, STAND_T = 1.30, 0.50, 2.0
 FOUR, FOUR_ICE = (0.0, -0.17, 1.50), (0.0, -0.068, 1.374)             # m: the hang four rows up, against the one under the edge (side, out, up)
 
 
-SHOES = {"foxino": -0.108, "bear": -0.102, "rob": -0.108, "hare": -0.069}   # m, further in than "toes at the wall's plane": the tips come to -0.06 / -0.07
-BODY = {"foxino": -0.032, "bear": 0.0, "rob": 0.0, "hare": -0.020}      # m, the hips against the same line: knees, belly and hands stay outside -0.03
+SHOES = {"foxino": -0.108, "bear": -0.102, "rob": -0.108, "hare": -0.069, "crew": -0.108}   # m, further in than "toes at the wall's plane": the tips come to -0.06 / -0.07
+BODY = {"foxino": -0.032, "bear": 0.0, "rob": 0.0, "hare": -0.020, "crew": -0.032}      # m, the hips against the same line: knees, belly and hands stay outside -0.03
 
 
 def add(M):
@@ -36,7 +36,7 @@ def add(M):
     OFFW = (BODY[M.WHO] - SHOES[M.WHO]) / RK + (max(0.0, BELLY + 0.014 - TOE * math.cos(math.radians(SY)) - 0.006) if M.WHO == "bear" else 0.0)      # the hips behind the feet
     SHORT = M.WHO == "rob"                              # his short legs
     LOW = LEG - math.sqrt(LEG * LEG - OFFW * OFFW) + (0.004 if SHORT else 0.0)                      # the legs lean: that much lower
-    STH = LZ + HIP - 0.019 - LOW                            # the hips
+    STH = LZ + HIP - 0.019 - LOW - (0.015 if M.WHO == "crew" else 0.0)        # the hips (the crew's long straight leg: knees a little softer)
     HAX, HAZ = max(SX + 0.52 * ARM, UX + 0.120), STH + TR - 0.74 * ARM                # the hands: hanging loose, a bit out from the sides
     STAND = dict(BASE, hx=0.0, hy=hy(AY + 0.006 + OFFW), hz=hz(STH), hyaw=0, hpitch=-2, htilt=0, syaw=0, spitch=-9, stilt=0, nlook=16, nturn=0, ntilt=0)
     for s, g in (("L", 1), ("R", -1)):
@@ -91,9 +91,9 @@ def add(M):
     DIP = LZ - TR - 1.30 * ARM
     CHIN = LZ - TR + 0.06 * ARM
     PRESS = LZ + 0.90 * ARM - TR * 0.88
-    KNEE = LZ + FZ + (0.46 if M.WHO == "bear" else 0.34) * LEG        # Bruno's thick leg cannot fold so far
+    KNEE = LZ + FZ + (0.46 if M.WHO in ("bear", "crew") else 0.34) * LEG        # Bruno's and the crew's thick legs cannot fold so far
     BY = EY + BELLY + 0.030                                          # the belly just clears the edge
-    TK = LZ + HIP - 0.003 - LOW                                           # tall
+    TK = LZ + HIP - 0.003 - LOW - (0.015 if M.WHO == "crew" else 0.0)     # tall
     FR, FL = min(AX * 1.9, AX + 0.065), AX
     OFF = LZ + HIP - 0.36 * LEG + TR - 1.20 * ARM                    # the hands as they come off, under the rising shoulders
 

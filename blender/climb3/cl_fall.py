@@ -11,7 +11,7 @@ RK = 1.69
 START_T, LOOP_T, LAND_T, BREAK = 0.75, 1.0, 0.50, 0.32
 OUT_FALL, OUT_SLIDE = 0.63, 0.51       # m, the hips from the wall
 ROPE = 0.12 / RK                       # the rope in front of the hips' plane, at the hand's height
-READY = ("foxino", "bear", "rob", "hare")     # climbers whose falls are delivered
+READY = ("foxino", "bear", "rob", "hare", "crew")     # climbers whose falls are delivered
 
 
 def add(M):
@@ -19,9 +19,11 @@ def add(M):
     HIP, SH, ARM, LEG, SX, UX, HY0 = Z["hip"], Z["sh"], Z["arm"], Z["leg"], Z["shx"], Z["uplegx"], Z["hy0"]
     TR = SH - HIP
     SIDES = (("L", 1), ("R", -1))
-    GRIP = TR + {"foxino": 1.42, "bear": 1.34, "rob": 1.52, "hare": 1.42}[M.WHO] * ARM           # the hand on the rope, over the hips
-    lean = 1.0
-    AWAY = {"rob": 7, "hare": 4}.get(M.WHO, 0)          # the head further from the arm on the rope
+    GRIP = TR + {"foxino": 1.42, "bear": 1.34, "rob": 1.52, "hare": 1.42, "crew": 0.15}[M.WHO] * ARM           # the hand on the rope, over the hips (the crew: in front of the chest - an arm straight up would sink into the helmet)
+    lean = 0.25 if M.WHO == "crew" else 1.0           # (the crew's big arms: he hangs more upright, his head clear of the arm on the rope)
+    AWAY = {"rob": 7, "hare": 4, "crew": -8}.get(M.WHO, 0)          # the head further from the arm on the rope
+    SPREAD = 0.45 if M.WHO == "crew" else 0.0
+    RX, RY = (0.02, 0.22) if M.WHO == "crew" else (0.0, 0.0)          # his hand on the rope: a little to his right and in front of the helmet
     DOWN = 0.80 if M.WHO != "rob" else 0.68           # the legs reaching for the ledge
 
     def joints(p):
@@ -48,8 +50,10 @@ def add(M):
         for s, g in SIDES:
             for c, J, k in (("a", A, ARM), ("f", L, LEG)):
                 v = J[s] + k * Vector((u[c + "x" + s], u[c + "y" + s], u[c + "z" + s]))
+                if c == "a" and SPREAD:                  # the crew's thick upper arm: a raised hand goes wider, the helmet stays clear
+                    v.x += g * SPREAD * max(0.0, v.z - A[s].z)
                 if c == "a" and s == "R":
-                    v = v.lerp(Vector((0.0, H.y - ROPE, H.z + GRIP)), rp)
+                    v = v.lerp(Vector((-RX, H.y - ROPE - RY, H.z + GRIP)), rp)
                 if c == "f" and feet:
                     v = v.lerp(feet[s], pin)
                 p[c + "x" + s], p[c + "y" + s], p[c + "z" + s] = v.x, v.y, v.z + rise

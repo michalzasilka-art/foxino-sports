@@ -3,7 +3,7 @@
 # and running; ONE hand catches the lower hold; he sinks too deep into that arm, swings; a foot scrapes down and stands; calm.
 # cl_moves calls add(). Keys in Foxino's numbers, for the _L clips (he starts on the left hand); heights with d(): over the falling body.
 DROP_T, BREAK, CATCH = 1.30, 0.32, 0.80
-READY = ("foxino", "bear", "rob", "hare")                    # climbers whose drops are delivered
+READY = ("foxino", "bear", "rob", "hare", "crew")                    # climbers whose drops are delivered
 
 
 def add(M):

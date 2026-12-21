@@ -181,12 +181,13 @@ loft(body, cloth, [[.030, .1665, .128], [.045, .1745, .1355], [.102, .1765, .137
 loft(body, cloth, [[.452, .118, .100], [.500, .112, .102], [.496, .098, .086]], [trim, trim], "Spine2", trim, trim)
 
 for S, s in (("Right", 1), ("Left", -1)):
-    def limb(a, k, b, one, two, w1, w2, c1, c2, cj, ends):
+    def limb(a, k, b, one, two, w1, w2, c1, c2, cj, ends, soft=None):
         """one closed tube through the knee or elbow: the rows of each half stay with their own bone, the band between them bends"""
         d1, d2 = k - a, b - k
         pa, pb = frame(a, d1, d1.cross(Vector((0, 0, 1)))), frame(k, d2, d2.cross(Vector((0, 0, 1))))
         piece()
-        rows = [[vert(pa(r_ * LB * x, u, r_ * LB * z), w1) for x, z in rnd] for u, r_ in one] + [[vert(pb(r_ * LB * x, u, r_ * LB * z), w2) for x, z in rnd] for u, r_ in two]
+        wr_ = lambda j: {w1: soft[1][j], soft[0]: 1 - soft[1][j]} if soft and j < len(soft[1]) else w1      # soft: (bone, share of w1 per first row)
+        rows = [[vert(pa(r_ * LB * x, u, r_ * LB * z), wr_(j)) for x, z in rnd] for j, (u, r_) in enumerate(one)] + [[vert(pb(r_ * LB * x, u, r_ * LB * z), w2) for x, z in rnd] for u, r_ in two]
         for band, (q0, q1) in zip(c1 + [cj] + c2, zip(rows, rows[1:])):
             for i in range(7):
                 face((q0[i], q0[(i + 1) % 7], q1[(i + 1) % 7], q1[i]), band)
@@ -204,9 +205,10 @@ for S, s in (("Right", 1), ("Left", -1)):
          [ink, shoe, shoe, lambda i: "ACC" if i == 0 else rim], S + "Foot", ink, trim)
     sh, el, wr = J[S + "Arm"], J[S + "ForeArm"], J[S + "Hand"]
     gl = wr + (wr - el).normalized() * WR
-    dome = [(-.118, .046), (-.078, .087), (-.012, .107), (.060, .101), (.172, .089), (.276, .0775)]          # (the padded shoulder is the sleeve's own round start)
+    dome = [(-.118, .044), (-.078, .081), (-.012, .099), (.060, .098), (.172, .089), (.276, .0775)]          # (the padded shoulder is the sleeve's own round start; a bit low on top, clear of the chin when the arm goes up)
     limb(sh, el, gl, dome, [(.042, .0785), (.086, .079), (.219, .060), (.257, .062), (.300, .055)],
-         S + "Arm", S + "ForeArm", [jacket, jacket, jacket, jacket, "#adb9c8"], [jacket, mist, trim, glove], "#a0afbe", (jacket, glove))
+         S + "Arm", S + "ForeArm", [jacket, jacket, jacket, jacket, "#adb9c8"], [jacket, mist, trim, glove], "#a0afbe", (jacket, glove),
+         soft=(S + "Shoulder", [0.35, 0.5, 0.72, 0.9]))      # the pad's top stays partly with the collarbone: a raised arm does not lift it into the jaw
     ell(el, (.0775 * LB, .0775 * LB, .0775 * LB), "#a0afbe", 7, 4, S + "ForeArm", ph(el, gl))
     # the glove: palm, fingers curled in, thumb. a: to the index side, b: along the hand, c: to the palm
     f = (wr - el).normalized()
