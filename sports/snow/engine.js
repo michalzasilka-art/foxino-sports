@@ -44,7 +44,7 @@ const LOOK2 = QP.get('look') === '2', MOOD_Q = QP.get('mood');   // (the new loo
 const TINTS = [0xff6fb5, 0xffcd1c, 0x48d8ff], CSS_TINTS = ['#ff8fc4', '#ffd84a', '#6fe2ff'];
 export const WINTER_KIT = { shirt: '#ffcd2e', trim: '#7b3fd1', shorts: '#4a2a8c', socks: '#4a2a8c', boots: '#36d6e0' };
 export const FRIEND_KIT = { shirt: '#ff7d22', trim: '#ffffff', shorts: '#2b3a7a', socks: '#2b3a7a', boots: '#ffffff' };
-const NAMES = { canyon: 'CANYON FLIGHT', slalom: 'SLALOM', halfpipe: 'HALFPIPE', skijump: 'SKI JUMP', sled: 'SLED RUN', biathlon: 'SNOWBALL BIATHLON', paddling: 'PADDLING', mtb: 'MOUNTAIN BIKE', jetski: 'JETSKI', aqua: 'AQUA ISLANDS', bmx: 'BMX', climb: 'JUNGLE CLIMB' };
+const NAMES = { canyon: 'CANYON FLIGHT', slalom: 'SLALOM', halfpipe: 'HALFPIPE', skijump: 'SKI JUMP', sled: 'SLED RUN', biathlon: 'SNOWBALL BIATHLON', paddling: 'PADDLING', mtb: 'MOUNTAIN BIKE', jetski: 'JETSKI', aqua: 'AQUA ISLANDS', bmx: 'BMX', climb: 'JUNGLE CLIMB', darts: 'DARTS' };
 
 // ---------- renderer, scene, camera ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
@@ -643,7 +643,7 @@ E.medalFor = () => { const f = E.asked ? E.right / E.asked : 1; return f >= 0.9 
 E.finish = async ({ score, shown, unit, better = 'high', line = '' }) => {
   E.running = false;
   const medal = E.medalFor(), key = `snow-best-${(MOD && MOD.bestKey) || SPORT}`, best = store.get(key, null);   // (a sport can keep a new best when its run changes)
-  const isBest = best == null || (better === 'high' ? score > best : score < best);
+  const isBest = (best == null || (better === 'high' ? score > best : score < best)) && !(better === 'high' && !(score > 0));   // (a points sport: 0 is never a new best)
   if (isBest) store.set(key, score);
   E.send({ done: true, score, v: shown, medal });
   // (2026-12-02, Prompt Queue podium cards) a sport may end with its own 3D podium scene: MOD.podium(E, result) builds it, runs its camera move
@@ -734,8 +734,8 @@ $('muteBtn').classList.toggle('muted', isMuted());
   const bar = (p, t) => { $('loadBar').style.width = `${p}%`; if (t) $('loadTxt').textContent = t; };
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
-    bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : SPORT === 'canyon' ? 'Carving the canyon…' : SPORT === 'jetski' ? 'Filling the sea…' : SPORT === 'aqua' ? 'Filling the lagoon…' : SPORT === 'bmx' ? 'Building the ramps…' : SPORT === 'climb' ? 'Growing the jungle…' : 'Grooming the snow…');
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 143, skijump: 19, sled: 3, biathlon: 3, paddling: 48, mtb: 48, canyon: 8, jetski: 5, aqua: 1, bmx: 2, climb: 9 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : SPORT === 'canyon' ? 'Carving the canyon…' : SPORT === 'jetski' ? 'Filling the sea…' : SPORT === 'aqua' ? 'Filling the lagoon…' : SPORT === 'bmx' ? 'Building the ramps…' : SPORT === 'climb' ? 'Growing the jungle…' : SPORT === 'darts' ? 'Setting up the boards…' : 'Grooming the snow…');
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 143, skijump: 19, sled: 3, biathlon: 3, paddling: 48, mtb: 48, canyon: 8, jetski: 5, aqua: 1, bmx: 2, climb: 9, darts: 1 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};
