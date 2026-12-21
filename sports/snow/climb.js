@@ -1287,6 +1287,14 @@ function slimLip(o, z0) {
     if (N) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); v.z /= lk; v.normalize().applyMatrix3(ni).normalize(); N.setXYZ(i, v.x, v.y, v.z); } }
   P.needsUpdate = true; if (N) N.needsUpdate = true; }
 // ---------- B3's summit: the flag waving faster as the wind grows (its own 1 s clip), a snowy ridge behind the plateau, a cairn ----------
+// (lead: a bush of Michal's summit covered the 4th's feet: whatever small thing of his stands within 0.8 m of that spot is taken out of its merged mesh)
+function pod4Clear(P, kg) { S.pod4Gone = []; const v = new THREE.Vector3();
+  if (kg) kg.traverse((o) => { if (!o.isMesh || !/Plant/i.test(o.name) || !o.geometry.index) return; o.updateMatrixWorld(true); const A = o.geometry.attributes.position, near = (i) => { v.fromBufferAttribute(A, i).applyMatrix4(o.matrixWorld); return Math.hypot(v.x - P.x, v.z - P.z) < 0.7 && v.y < P.y + 1.2; };   // (the summit kit's bushes by the steps: their triangles there folded to a point)
+    let ix = null, n = 0; const I = o.geometry.index; for (let t = 0; t < I.count; t += 3) { const a = I.getX(t); if (!near(a) && !near(I.getX(t + 1)) && !near(I.getX(t + 2))) continue; if (!ix) { o.geometry = o.geometry.clone(); ix = o.geometry.index; } ix.setX(t + 1, a); ix.setX(t + 2, a); n++; }
+    if (ix) { ix.needsUpdate = true; S.pod4Gone.push(o.name + ' ' + n); } });
+  const X = S.sc; if (!X) return; X.G.updateMatrixWorld(true); const M = X.G.matrixWorld;
+  for (const o of X.SC.objects) { if (!o._ib || !o.min || o.alt || /mountain|cloud|flag|wall|summit|ground/.test(o.tag || '')) continue; const sz = Math.max(o.max[0] - o.min[0], o.max[1] - o.min[1], o.max[2] - o.min[2]); if (sz > 1.6) continue;
+    v.fromArray(o.mid).applyMatrix4(M); if (Math.hypot(v.x - P.x, v.z - P.z) > 0.8 || Math.abs(v.y - P.y) > 1.6) continue; o._ib.array.fill(0, o._at, o._at + o.count * 9); o._ib.needsUpdate = true; S.pod4Gone.push((o.tag || '?') + ' ' + sz.toFixed(2)); } }
 function buildSummit(E) {
   if (KIT.summit2) { const g = KIT.summit2;
     for (const n of ['SM_Climb2_Summit_Podium', 'Podium_1', 'Podium_2', 'Podium_3', 'Podium_4', 'Podium_Spot']) { const o = g.getObjectByName(n); if (o) o.position.z += PODIUM_IN; }
@@ -1297,7 +1305,7 @@ function buildSummit(E) {
     S.sumKids = ['Grass', 'Flowers', 'Rocks', 'Plants', 'Podium', 'Podium_Plants'].map((n) => g.getObjectByName('SM_Climb2_Summit_' + n)).filter(Boolean)
       .filter((o) => !(LOW && /Flowers|Plants/.test(o.name) && ((o.visible = false), true)));   // (Low, two-player: the flowers and plants stay out (8k))   // (behind the lip: not drawn till he is near the top)
     E.scene.add(g); g.updateMatrixWorld(true); if (SUMMIT) slimLip(S.sumMain, g.position.z + LIPZ); const ps = g.getObjectByName('Podium_Spot'); if (ps) S.podSpot = ps.getWorldPosition(new THREE.Vector3());
-    const pe = [1, 2, 3, 4].map((k) => g.getObjectByName('Podium_' + k)); if (g.getObjectByName('SM_Climb2_Summit_Podium') && pe.every(Boolean)) { S.podSpots = pe.map((o) => o.getWorldPosition(new THREE.Vector3())); S.podSpots[3].copy(S.podSpot).add(_tmp.set(1.6, 0, 1.5)); if (CREW) { const o = Math.abs(S.podSpots[1].x - S.podSpot.x) > Math.abs(S.podSpots[2].x - S.podSpot.x) ? S.podSpots[1] : S.podSpots[2], sd = Math.sign(o.x - S.podSpot.x) || 1; S.podSpots[3].set(o.x + sd * POD4X, S.podSpot.y, o.z); } }   // (the crew are 1.75 m: in front of the steps the 4th stood like a giant in landscape; beside the outer step, on the ground)   // (4th: in front of the steps, on the camera's side, not hidden behind them)
+    const pe = [1, 2, 3, 4].map((k) => g.getObjectByName('Podium_' + k)); if (g.getObjectByName('SM_Climb2_Summit_Podium') && pe.every(Boolean)) { S.podSpots = pe.map((o) => o.getWorldPosition(new THREE.Vector3())); S.podSpots[3].copy(S.podSpot).add(_tmp.set(1.6, 0, 1.5)); if (CREW) { const o = Math.abs(S.podSpots[1].x - S.podSpot.x) > Math.abs(S.podSpots[2].x - S.podSpot.x) ? S.podSpots[1] : S.podSpots[2], sd = Math.sign(o.x - S.podSpot.x) || 1; S.podSpots[3].set(o.x + sd * POD4X, S.podSpot.y, o.z); pod4Clear(S.podSpots[3], g); } }   // (the crew are 1.75 m: in front of the steps the 4th stood like a giant in landscape; beside the outer step, on the ground)   // (4th: in front of the steps, on the camera's side, not hidden behind them)
     S.crest = wp(0, TOP + 18.5, 0, new THREE.Vector3()); return true; }
   const K = KIT.summit; if (!K || !K.flag) return false; const v = new THREE.Vector3();
   const f = K.flag; f.removeFromParent(); wp(LANES[ME], TOP + 3, 0, v); f.position.set(v.x, v.y - 0.05, v.z); f.rotation.set(0, Math.PI, 0); f.scale.setScalar(1.6);
@@ -1862,8 +1870,8 @@ void main() { vec2 q = p.xy + vec2(.5, -.8) * p.z; vec3 N = normalize(n + vec3(.
   color = mix(color, vec3(.67, .84, .99), .65 * smoothstep(3., 30., -p.z)); gl_FragColor = vec4(color, 1.); }` });
   const G = new THREE.Group(); G.name = 'SummitClub'; G.rotation.y = Math.PI; G.position.z = SZ; E.scene.add(G); G.updateMatrixWorld(true);
   const eyeOf = (r, s, cam) => { U.eye.value.copy(cam.position); G.worldToLocal(U.eye.value); };
-  const mk = (list, name) => { let n = 0; for (const o of list) n += o.count * 9; const d = new Float32Array(n); let at = 0; for (const o of list) { d.set(o.data.subarray(0, o.count * 9), at); at += o.count * 9; }
-    const ib = new THREE.InterleavedBuffer(d, 9), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('color', new THREE.InterleavedBufferAttribute(ib, 3, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(ib, 3, 6));
+  const mk = (list, name) => { let n = 0; for (const o of list) n += o.count * 9; const d = new Float32Array(n); let at = 0; for (const o of list) { d.set(o.data.subarray(0, o.count * 9), at); o._at = at; at += o.count * 9; }
+    const ib = new THREE.InterleavedBuffer(d, 9), g = new THREE.BufferGeometry(); for (const o of list) o._ib = ib; g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('color', new THREE.InterleavedBufferAttribute(ib, 3, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(ib, 3, 6));
     g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = name; m.userData.noCast = true; m.onBeforeRender = eyeOf; G.add(m); return m; };
   const bands = new Map(), far = []; for (const o of SC.objects) { if (o.alt) continue;
     if (LIPK < 1 && o.max && Math.abs(o.max[1] - 69.91) < 0.05 && o.max[1] - o.min[1] < 1.6 && Math.abs(o.mid[0]) < 6 && o.count % 13 === 0) { const D = o.data, n = o.count / 13; for (let k = 0; k < 13; k++) { let x = 0; for (let i = 0; i < n; i++) x += D[(k * n + i) * 9] / n;
