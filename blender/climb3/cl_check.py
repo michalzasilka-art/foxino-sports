@@ -64,6 +64,13 @@ def hinge(ps, S, a, b, c):
 
 PIN = {n: [({"L": "Left", "R": "Right"}[k.rstrip("23")[-1]] + k.rstrip("23")[:-1].capitalize(), k, *v) for k, v in c.items()] for n, c in M.CONTACTS.items()}
 rep, ends = {}, {}
+
+
+def held(name, s, t):                  # a hand on a hold or on the rope (its own cap: ARMCAP's second number)
+    w = {**M.CONTACTS.get(name, {}), **getattr(M, "MARKS", {}).get(name, {})}
+    return any(a - 1e-6 <= t <= b + 1e-6 for k, v in w.items() if (k.startswith("hand" + s) or k.startswith("rope" + s)) and isinstance(v, (list, tuple)) and len(v) == 2 for a, b in [v])
+
+
 for name, ex in EXP.items():
     use(name)
     err, pins, prev, spin, bend, touch, thigh, jerk, ankle, turn0, turned = 0.0, {}, None, (0, "", 0), {}, 0, 0, {}, {}, {}, {}
@@ -127,7 +134,9 @@ for name, ex in EXP.items():
                  "bend_deg": {k: (round(a), round(b)) for k, (a, b) in bend.items()},
                  "fastest_joint_rad_s": spin, "touch": jerk,
                  "ankle_twist_deg": {k: round(v) for k, v in ankle.items()}, "planted_foot_turns_deg": turned,
-                 "ok": err < 1e-4 and all((x - v[0]).length < 0.001 for v in pins.values() for x in v) and all(a > 0 for a, _ in bend.values()) and max(ankle.values()) < 35}
+                 "arm_max": [max(ex.get("armL", [1])), max(ex.get("armR", [1]))], "arm_cap": ex.get("cap"),
+                 "ok": (not ex.get("cap") or max(ex["armL"] + ex["armR"]) <= ex["cap"][1] + 1e-3 and all(
+                     x <= ex["cap"][0] + 1e-3 for s in "LR" for k, x in enumerate(ex["arm" + s]) if not held(name, s, ex["times"][k]))) and err < 1e-4 and all((x - v[0]).length < 0.001 for v in pins.values() for x in v) and all(a > 0 for a, _ in bend.values()) and max(ankle.values()) < 35}
 
 
 def gap(a, b, v=(0, 0, 0)):                 # v: the second clip is played this much further (the hang above a ledge)

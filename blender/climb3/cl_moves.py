@@ -20,6 +20,16 @@ SIZE = {"foxino": dict(fz=0.082, fy0=0.006, toe=0.122, belly=0.085, hy0=-0.002, 
         # Summit Club's own crew (climb4): a grown climber's long arms and legs, no stretch; up: how far over the shoulder the holds are, against Foxino's
         "crew": dict(fz=0.057, fy0=0.0, toe=0.115, belly=0.095, hy0=0.0, hold=0.50, hip=0.6036, leg=0.470, uplegx=0.064, sh=0.777, shx=0.126, arm=0.3485, dy=0.03, fup=0.022, low=1.72, back=0.055, up=1.36, jug=0.50, catch=-0.02, hz=1.0, turn=dict(c=0.5))}
 cl_rig.EASE = WHO in ("rob", "hare")
+HELD = {"climb_slip": 1.15, "ledge_up": 1.30}                    # the crew: a hand on its hold that cannot come closer without leaving it
+
+
+def ARMCAP(name):
+    """(free, held): how far the crew's arm may stretch in a clip (the game plays "armL"/"armR"); None: as built"""
+    if WHO != "crew":
+        return None
+    if "_fall" in name:
+        return (1.05, 1.05)
+    return (1.10, next((v for k, v in HELD.items() if name.startswith(k)), 1.10))
 F, Z = SIZE["foxino"], SIZE[WHO]
 KA, KL, KX = Z["arm"] / F["arm"], Z["leg"] / F["leg"], Z["hold"] / F["hold"]
 HY0 = HY
@@ -510,3 +520,6 @@ if WHO in cl_drop.READY:
     cl_drop.add(sys.modules[__name__])
 if WHO in cl_fall.READY:
     cl_fall.add(sys.modules[__name__])
+if WHO == "crew":                       # the summit, the podium and the start: the old in-file loops, by their old names (C3)
+    import cl_extra
+    cl_extra.add(sys.modules[__name__])
