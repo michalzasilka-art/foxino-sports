@@ -606,7 +606,7 @@ const NAT = MATCH && Q.get('nat') !== '0', NATL = NAT && SUMMIT;
 // (Michal, 21 Dec: "work on fixing the animations of climbing": from behind he saw no arms. RCH: each hand keeps its own side, wide of the head, and a move
 //  is ONE hand: from beside the hip past the other to its next hold (the holds were staggered so already); &reach=0: the matched hands of 590094a)
 // (rows 114-122: the cave stands out between the first two routes: the holds beside it come in, or it hides them)
-const RCH = NAT && Q.get('reach') !== '0', colOf = (C, r, side) => (!RCH ? COL : SUMMIT && r > 113 && r < 123 && C.lane < 2 && side === (C.lane ? -1 : 1) ? Math.min(C.colW, C.lane ? 0.26 : 0.38) : C.colW), leadOf = (r) => (onRow(r, 1) ? 1 : -1);
+const RCH = NAT && Q.get('reach') !== '0', colOf = (C, r, side) => (!RCH ? COL : SUMMIT && r === 6 && C.lane === 2 && side < 0 ? Math.min(C.colW, 0.37) : SUMMIT && r > 113 && r < 123 && C.lane < 2 && side === (C.lane ? -1 : 1) ? Math.min(C.colW, C.lane ? 0.26 : 0.38) : C.colW), leadOf = (r) => (onRow(r, 1) ? 1 : -1);
 const standZ = (r) => { prof(r * ROW, _pf); return r === 0 ? _pf.z - 0.3 : NATL && r < TOPR ? _pf.z - 0.07 : _pf.z; };   // (Summit: his ledges are 15-20 cm deep on a route)   // (the ground: 0.3 m from the wall; a ledge: the middle of its top)
 // the ice wall and the summit's snow: no holds; he plants an ice axe there (the pick in the ice on the hold's spot, the hand on the shaft below it)
 const axeRow = (C, r) => C.gearOn && C.axeL && secOf(r) >= 3 && r < TOPR && !C.jugs.has(r) && !isLedge(r);
@@ -749,7 +749,7 @@ function rchFit(C, sh, hp, tor) {   // (his own numbers: the hands clear of his 
   let hw = 0; const v = new THREE.Vector3(), under = (b) => { while (b) { if (b === C.B.head) return true; b = b.parent; } return false; };
   C.sc.traverse((o) => { if (!o.isSkinnedMesh) return; const ok = o.skeleton.bones.map(under), si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
     for (let i = 0; i < si.count; i += 3) { let h = 0; for (let k = 0; k < 4; k++) if (ok[si.getComponent(i, k)]) h += sw.getComponent(i, k); if (h < 0.5) continue; o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); hw = Math.max(hw, Math.abs(v.x - hp.x)); } });
-  const shw = Math.abs(C.B.armL.getWorldPosition(v).x - hp.x); C.headW = hw; C.shw = shw; C.tor = tor; C.colW = C.mv ? 0.5 : cl(hw + 0.09, shw + 0.1, 0.48); C.jugX = Math.min(0.37, C.colW);
+  const shw = Math.abs(C.B.armL.getWorldPosition(v).x - hp.x); C.headW = hw; C.shw = shw; C.tor = tor; C.colW = C.mv ? 0.5 : cl(Math.max(hw + 0.09, shw + Math.max(0.24, 0.85 * C.armLen)), shw + 0.1, 0.6);   /* (broad shoulders: the holds further out, or the low arm hides in front of his chest) */ C.jugX = Math.min(0.37, C.colW);
   const dx = C.colW - shw - 0.1, L = C.armLen * RST; C.hdy = Math.min(0.42, Math.sqrt(Math.max(0.04, L * L - dx * dx - 0.0225)));
   C.hipUp = FR * ROW - 0.05 - C.hdy - tor; C.fdrop = 0.05 + C.hdy + tor + 0.85 * C.legLen; }
 // a foot smeared on the rock at x (from his route), height y (the ankle)
@@ -812,7 +812,7 @@ function rchPose(C, T, dt) {
     const loose = !ice && !S.gust && !(isLedge(r) && r > 0) ? (st === 'shake' ? 1 : on) : 0;
     const off = !ice && !S.gust && !(isLedge(r) && r > 0) && L.snapOk && L.snap[lo].distanceToSquared(T[lo].p) > 9e-4 && L.snap[lo].distanceToSquared(T[lo].p) < 0.5; if (off) { T[lo].p.copy(L.snap[lo]); FLY[lo] = 1; }
     if (loose > 0) { const c = w % 5, shk = st === 'shake' ? 1 : bump(1.6, 2, 3.2, c), f = Math.sin(w * 34 + p * 30) * 0.045 * shk; if (st === 'shake') C.shakeI = lo; sh.getWorldPosition(_v2); prof(_v2.y, _pf);
-      FA[lo].set(_v2.x + SIDE[lo] * (0.17 + 0.1 * shk) + f + 0.03 * Math.sin(a), _v2.y - (0.93 - 0.25 * shk) * C.armLen + Math.abs(f), _v2.z + 0.05 * _pf.nz); T[lo].p.lerp(FA[lo], loose); T[lo].p.x += SIDE[lo] * 0.12 * Math.sin(Math.PI * loose); FLY[lo] = off ? 1 : loose; LOOSE[lo] = loose; }
+      FA[lo].set(_v2.x + SIDE[lo] * (0.17 + (C.shw > 0.18 ? 0.13 : 0) + 0.1 * shk) + f + 0.03 * Math.sin(a), _v2.y - (0.93 - 0.25 * shk) * C.armLen + Math.abs(f), _v2.z + (C.shw > 0.18 ? 0.14 : 0.05) * _pf.nz); T[lo].p.lerp(FA[lo], loose); T[lo].p.x += SIDE[lo] * 0.12 * Math.sin(Math.PI * loose); FLY[lo] = off ? 1 : loose; LOOSE[lo] = loose; }
     if (sw) { C.rsOn = true; const hi = 1 - lo; wristOn(C, r, SIDE[hi], T[hi].p); FLY[hi] = 0; if (sw.t < 0.34) { wristOn(C, r, SIDE[lo], _v3); const k = sstep(0, 0.32, sw.t); T[lo].p.lerp(_v3, k); T[lo].p.z += _pf.nz * 0.1 * Math.sin(Math.PI * k); LOOSE[lo] *= 1 - k; FLY[lo] = 1 - k; } C.rsOn = false; }
     C.rlat = latAt(C, r); return { row: r - FR, N }; }
 }
