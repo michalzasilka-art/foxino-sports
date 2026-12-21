@@ -5,7 +5,7 @@
 // friend in a party, and the field of the day: two of the winter cast (Rob, Stela) with their totals; 1st cheers, 2nd claps, 3rd waves.
 // The camera comes round from where you stopped to the front of the podium, looking up the hill; a snow burst and confetti, then it holds.
 // Models: the skier is the game's own; the cast are the standings' Tripo models (art/podium/3d/, loaded during the second jump).
-import * as K from '../podium-kit.js?v=2';
+import * as K from '../podium-kit.js?v=4';
 
 // (two rivals, not four: each cast model is ~14k triangles and the hill behind is busy; with them the frame stays under 100k on a phone)
 const CAST = { rob: { f: 'rob', h: 1.62, name: 'ROB' }, stela: { f: 'stela', h: 1.3, name: 'STELA' } };

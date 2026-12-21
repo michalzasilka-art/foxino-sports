@@ -6,7 +6,7 @@
 // 3rd waving, the rest of the field on a riser behind. The camera swings round from the finish to the front of the pontoon, water spouts at
 // the corners and confetti over the winner, the name tags come in, and it holds for reading (a tap after 3.5 s goes on).
 // No new model files: the crews and boats are the race's own (already loaded), the rest is built here; ~12k triangles.
-import * as K from '../podium-kit.js?v=1';
+import * as K from '../podium-kit.js?v=4';
 
 const DW = 8.6, DD = 6.4, TOP = 0.3;   // the pontoon: width, depth, the deck's height over the water
 // rows: [{ actor (your own Foxino, moved here from the boat) | crew: 'Robot'… (tint: the friend's orange), name, line, board, me, h }] in finishing order; z0: where the pontoon

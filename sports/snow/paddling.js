@@ -21,7 +21,7 @@ body.rvui .pdRes h3{line-height:0;margin-bottom:10px} body.rvui .pdRes h3 canvas
 body.rvui .pdRes li{background:rgba(42,155,176,.14)} body.rvui .pdRes li.me{background:#ffe3d0;box-shadow:0 0 0 3px #f36a45} body.rvui .pdRes li b{color:#1d7f95} body.rvui .pdRes li em{color:#2c5a66}
 body.rvui .pdRes .st big{color:#ffb020;-webkit-text-stroke:1.5px #10313d}`;
 import { isMuted } from '/penalty/sound.js';
-import { paddlingPodium, holdPodium } from './podium-paddling.js?v=2';   // (2026-12-02: the 3D podium on a pontoon at the end of the race)
+import { paddlingPodium, holdPodium } from './podium-paddling.js?v=3';   // (2026-12-02: the 3D podium on a pontoon at the end of the race)
 import { tripoLoad, tripoField, tripoTick, tripoReset, wordPlane, pineImpostor, freeBakes, lodTrees } from './tripodress.js?v=3';   // (2026-12-01: the Tripo lake dressing)
 const L = 300, LANE = 7, NB = 5;   // (the race length in metres, the lane width, the boats)
 // (P2) ten questions, one every 27 m; each has a 6-second rhythm bar, green from 1.5 s to 4.5 s. How an answer moves the crew's consistency:
