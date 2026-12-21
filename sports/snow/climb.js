@@ -492,9 +492,9 @@ function shoeFit(C, wpos) { const B = C.B, an = wpos(B.footL), to = wpos(B.toeL)
   C.shoe = ['L', 'R'].map((k) => { const out = new Set(); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let e = -1; e < 2; e++) { if (!a && !b && !e) continue; let m = -1e9, q = null; for (const p of PT[k]) { const d = p.x * a + p.y * b + p.z * e; if (d > m) { m = d; q = p; } } if (q) out.add(q); } return [...out]; }); C.fd = [0, 0];
   C.sole = hi > 0.02 ? hi : 0.8 * C.footLen + 0.02; const L = C.legLen, h = 0.24; C.fup = cl((0.78 * L - 0.45 * C.footLen + 0.07 - Math.sqrt(Math.max(0, (0.8 * L) ** 2 - h * h))) / L, FUP, 0.55); }
 // a planted foot presses in until its shoe meets the rock (each shoe turns its own way as the leg bends)
-function footFit(C, T, dt) { if (!(dt > 0) || !IZ.z || C.gearOn) return; const pz = _pf.z, m = [C.B.footL, C.B.footR];
+function footFit(C, T, dt) { if (!(dt > 0) || !IZ.z || C.gearOn && !(RCH && ICEK)) return; const fd = C.gearOn ? C.fi || (C.fi = [0, 0]) : C.fd; const pz = _pf.z, m = [C.B.footL, C.B.footR];
   for (let j = 0; j < 2; j++) { if (FLY[j + 2] > 0.02 || T[j + 2].w < 0.9 || !C.shoe[j].length) continue; m[j].getWorldPosition(_v1); if (_v1.distanceTo(T[j + 2].p) > 0.03) continue; let g = 9; for (const q of C.shoe[j]) { _v2.copy(q).applyMatrix4(m[j].matrixWorld); g = Math.min(g, pz - _v2.z - iz(_v2.x, _v2.y)); }
-    if (g < 1) C.fd[j] = cl(C.fd[j] - cl(g + 0.006, -0.05, 0.05) * Math.min(1, dt * 9), -0.12, 0.08); } }
+    if (g < 1) fd[j] = cl(fd[j] - cl(g + 0.006, -0.05, 0.05) * Math.min(1, dt * 9), -0.12, 0.08); } }
 async function makeClimber(E, file, lane, name, cast = true) {
   const g = await rideGLB(file), mg = RCH && MVC && /foxino/.test(file) ? await loadGLB(`models/climb/climb-moves-foxino.glb?v=${KV}`).catch(() => null) : null, sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);   // (mg: Blender A's hand-made climbing clips, no mesh)
   sc.traverse((o) => { if (/bike|wheel|fork|chain|pedal|crank|saddle|handle/i.test(o.name) && o !== sc) o.visible = false; if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; if (!o.isSkinnedMesh) o.userData.noCast = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
@@ -509,7 +509,8 @@ async function makeClimber(E, file, lane, name, cast = true) {
     armLen: len(B.armL, B.foreL) + len(B.foreL, B.handL), legLen: len(B.legL, B.kneeL) + len(B.kneeL, B.footL), footLen: len(B.footL, B.toeL),
     hr: FR, st: 'stand', p: 0, dur: 0, queue: 0, restT: 0, from: null, to: null, bodyH: 0, wait: 0, slowT: 0, fin: false, finT: 0, ai: null, grabbed: false,
     tgt: [0, 1, 2, 3].map(() => ({ p: new THREE.Vector3(), w: 1 })) };
-  giveTools(C, sc, lane); if (mg) mvBind(C, mg);
+  giveTools(C, sc, lane); if (RCH && ICEK) for (const a of [C.axeL, C.axeR]) if (a) { a.scale.multiply(new THREE.Vector3(1.2, 1.7, 1.3)); a.traverse((o) => { if (!o.isMesh) return; const f = (m) => { m = m.clone(); if (/grip|shaft/i.test(m.name)) m.color.setHex(TOOL_COL[lane % 4]); else m.color.setHex(0x26304f); return m; }; o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); }); }   // (the axes thicker, a longer pick, a dark head: they read on a phone, on light ice)
+  if (mg) mvBind(C, mg);
   // B3's 20 clips (when the file has them): they move the body, head, shoulders and fingers; the IK then puts the hands and feet on the holds
   // (v176: the hang and the feet from his own body: the hips hang arm×0.85 + the torso under the wrists, the ankles leg×0.78 under the hips (Rob's short legs, Bruno's long arms))
   { const sh = wpos(B.armL).add(wpos(B.armR)).multiplyScalar(0.5), hp = wpos(B.legL).add(wpos(B.legR)).multiplyScalar(0.5), tor = sh.y - hp.y;
@@ -571,6 +572,7 @@ function iceGrid(objs, sz) { const { x0: X0, y0: Y0, d: D, w: W, h: H } = IZ, Z 
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / A, v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / A; if (u < 0 || v < 0 || u + v > 1) continue; const z = d[a + 2] + u * (d[b + 2] - d[a + 2]) + v * (d[e + 2] - d[a + 2]); if (z > Z[y * W + x]) Z[y * W + x] = z; } } }
   for (let i = 0; i < Z.length; i++) Z[i] -= sz; IZ.z = Z; }
 const iz = (u, h) => (IZ.z ? IZ.z[cl(Math.round((h - IZ.y0) / IZ.d), 0, IZ.h - 1) * IZ.w + cl(Math.round((-u - IZ.x0) / IZ.d), 0, IZ.w - 1)] : 0);   // (over the hold plane, m; his x is mirrored)
+const ICEK = Q.get('icek') !== '0';   // (0: the feet on the ice as before)
 const FSOLE = +(Q.get('fsole') ?? -0.012);   // (the sole's outside this far into the rock's face: no gap shows)
 const FUP = +(Q.get('fup') ?? 0.2);   // (bent knees: the feet this much of a leg higher than hanging straight)
 const latF = (C, r) => latAt(C, NAT ? r + FR : r);
@@ -601,7 +603,7 @@ const RCH = NAT && Q.get('reach') !== '0', colOf = (C, r, side) => (!RCH ? COL :
 const standZ = (r) => { prof(r * ROW, _pf); return r === 0 ? _pf.z - 0.3 : NATL && r < TOPR ? _pf.z - 0.07 : _pf.z; };   // (Summit: his ledges are 15-20 cm deep on a route)   // (the ground: 0.3 m from the wall; a ledge: the middle of its top)
 // the ice wall and the summit's snow: no holds; he plants an ice axe there (the pick in the ice on the hold's spot, the hand on the shaft below it)
 const axeRow = (C, r) => C.gearOn && C.axeL && secOf(r) >= 3 && r < TOPR && !C.jugs.has(r) && !isLedge(r);
-const AXE_DOWN = 0.14, AXE_OUT = 0.19;   // (the wrist: 14 cm below the spot and 19 cm out; the 36 cm shaft leans 32° into the wall, so the pick reaches the ice 25 cm above the spot)
+const AXE_DOWN = 0.14, AXE_OUT = 0.19 + (RCH && ICEK ? 0.045 : 0);   // (the wrist: 14 cm below the spot and 19 cm out; the 36 cm shaft leans 32° into the wall, so the pick reaches the ice 25 cm above the spot)
 function wristOn(C, r, side, out) {
   r = !RCH && SP === 2 && MATCH && (r & 1) === 0 && !C.jugs.has(r) && !isLedge(r) && (onRow(r, 1) || onRow(r, -1)) ? r : sideRow(C, r, side);
   if (isLedge(r) && r > 0) { prof(r * ROW - LEDGE_H / 2 - 0.02, _pf); return out.set(C.u + latAt(C, r) + side * colOf(C, r, side), _pf.y + (NATL ? 0.07 : 0.05), _pf.z - (NATL ? 0.24 : 0.17)); }   // (the slab's front is 12 cm out from the lip)
@@ -726,7 +728,7 @@ const RK_T = [0, 0.2, 0.42, 0.65, 0.8, 1], RKEY = {
   rx: [0, 0.2, 0.02, -0.12, 0.08, 0],
   hl: [-0.1, -0.12, 0.04, 0.14, 0.12, 0.1],        // (the head leans away from the reaching arm)
   hy: [0.28, 0.25, 0.5, 0.45, 0.05, -0.28] };      // (and turns to the next hold, also when the chest turns the other way)
-const RNK = Object.keys(RKEY);
+const RNK = Object.keys(RKEY), IRY = [0, 0.01, 0.38, 0.78, 0.69, 0.73];   // (on the ice he goes up as he winds up: his feet kick in under him on the way)
 const _rk = [0, 0, 0, 0, 0, 0];
 function rsoft(K, f, y) { for (let i = 0; i < 6; i++) _rk[i] = K[i]; if (y) _rk[3] = lerp(0.77, K[3], f); _rk[4] = lerp((_rk[3] + K[5]) / 2, K[4], 0.25 + 0.75 * f); return _rk; }   // (a quick move settles in 0.1 s: a smaller overshoot, or he jolts)
 function rkey(K, q) { let i = 0; while (i < 4 && q > RK_T[i + 1]) i++; const t0 = RK_T[i], t1 = RK_T[i + 1], h = t1 - t0, u = cl((q - t0) / h, 0, 1), a = K[i], b = K[i + 1],
@@ -746,11 +748,17 @@ function rchFit(C, sh, hp, tor) {   // (his own numbers: the hands clear of his 
 // a foot smeared on the rock at x (from his route), height y (the ankle)
 function smear(C, x, y, side, out) { const h = y + (C.gearOn ? 0 : -0.45 * C.footLen), u = C.u + x, r = h / ROW, lb = Math.max(0, Math.floor(r / SEC_R + 1e-6) * SEC_R);
   if (lb * ROW > h - 0.02 && y < lb * ROW + 0.3) { /* (just over a ledge: on its top) */ const z = standZ(lb); prof(lb * ROW, _pf); return out.set(u, _pf.y + 0.1 + ledgeDY(lb, u, z), z); }
-  let hi = -9; if (IZ.z && !C.gearOn) { for (const dx of [-0.05, 0, 0.05]) for (const dy of [-0.06, 0, 0.06]) hi = Math.max(hi, iz(u + dx, h + dy)); hi = cl(hi, -0.25, 0.3); } else hi = 0;
-  prof(h, _pf); const fo = C.gearOn ? 0.15 : hi + C.sole + FSOLE + C.fd[side > 0 ? 0 : 1]; return out.set(u, _pf.y + (C.gearOn ? 0 : 0.45 * C.footLen * _pf.ty) + _pf.ny * fo, _pf.z + _pf.nz * fo + (C.gearOn ? 0 : 0.45 * C.footLen * _pf.tz)); }
+  let hi = -9; if (IZ.z && (!C.gearOn || ICEK)) { for (const dx of [-0.05, 0, 0.05]) for (const dy of [-0.06, 0, 0.06]) hi = Math.max(hi, iz(u + dx, h + dy)); hi = cl(hi, -0.25, 0.3); } else hi = 0;
+  prof(h, _pf); const fo = C.gearOn ? 0.15 + (ICEK ? hi + (C.fi ? C.fi[side > 0 ? 0 : 1] : 0) : 0) : hi + C.sole + FSOLE + C.fd[side > 0 ? 0 : 1]; return out.set(u, _pf.y + (C.gearOn ? 0 : 0.45 * C.footLen * _pf.ty) + _pf.ny * fo, _pf.z + _pf.nz * fo + (C.gearOn ? 0 : 0.45 * C.footLen * _pf.tz)); }
 // the feet at rest on row r: one knee high out to the side (across from the high hand), the other leg nearly straight
-function rchFeet(C, r, out) { const s = leadOf(r), hy = (r - FR) * ROW + C.hipUp, lat = latAt(C, r); smear(C, lat - s * (C.hipW * 0.5 + 0.21), hy - 0.4 * C.legLen, -s, out[s > 0 ? 3 : 2]); smear(C, lat + s * (C.hipW * 0.5 + 0.03), hy - 0.99 * C.legLen, s, out[s > 0 ? 2 : 3]); }
+const hipU = (C) => C.hipUp - (C.icd || 0);   // (on the axes he hangs lower: the hand is on the shaft, under the pick)
+function rchFeet(C, r, out) { const s = leadOf(r), hy = (r - FR) * ROW + hipU(C), lat = latAt(C, r); smear(C, lat - s * (C.hipW * 0.5 + 0.21), hy - 0.4 * C.legLen, -s, out[s > 0 ? 3 : 2]); smear(C, lat + s * (C.hipW * 0.5 + 0.03), hy - 0.99 * C.legLen, s, out[s > 0 ? 2 : 3]); }
 const _ra = [0, 1, 2, 3].map(() => null), _rn = {}, LOOSE = [0, 0], AXB = [0, 0];
+// the kicks of a move on the ice: one foot always stays in till the other has bitten higher up (short legs kick more often). [{f, a, b, y0, y}]: foot f swings from a to b (of the move) to y m over the hips' start
+function iceKicks(C, fp, soft) { const L = C.legLen, id = fp + '|' + soft.toFixed(2); C.ik = C.ik || {}; if (C.ik[id]) return C.ik[id]; const K = rsoft(IRY, soft, true).slice(), Y = (q) => rkey(K, q), out = [], fo = 5 - fp, y = { [fp]: -0.4 * L, [fo]: -0.99 * L }, fin = { [fp]: 0.73 - 0.99 * L, [fo]: 0.73 - 0.4 * L };
+  let s = fp, q = 0.04; for (let n = 0; n < 8; n++) { let ql = q; while (ql < 1 && Y(ql) - y[s] < 1.14 * L) ql += 0.01; if (ql >= 1) break; const g = 5 - s, b = Math.max(q + 0.09, ql - 0.01), a = Math.max(q, b - 0.14), h = Math.min(fin[g], Y(b) - 0.24 * L); out.push({ f: g, a, b, y0: y[g], y: h }); y[g] = h; s = g; q = b; }
+  for (const g of [5 - s, s]) if (Math.abs(y[g] - fin[g]) > 0.01) { const a = Math.max(q + 0.01, 0.68), b = Math.min(0.99, a + 0.14); out.push({ f: g, a, b, y0: y[g], y: fin[g] }); y[g] = fin[g]; q = b; }
+  return C.ik[id] = out; }
 // the limbs' targets and the body's keys for the wall states that climb this way; returns the body's row
 function rchPose(C, T, dt) {
   LOOSE[0] = LOOSE[1] = AXB[0] = AXB[1] = 0; const p = C.p, N = _rn, st = C.st, r = C.hr, fast = st + r; for (const k of RNK) N[k] = 0; if (!_ra[0]) for (let i = 0; i < 4; i++) _ra[i] = new THREE.Vector3();
@@ -759,26 +767,31 @@ function rchPose(C, T, dt) {
   wristOn(C, r, 1, T[0].p); wristOn(C, r, -1, T[1].p); for (const t of T) t.w = 1; const D = [T[0].p, T[1].p, _dst[2], _dst[3]]; rchFeet(C, r, D); const ice = C.gearOn && axeRow(C, r);
   if (st === 'move') { const q = rphase(C, p), s = leadOf(r), hi = s > 0 ? 0 : 1, lo = 1 - hi, fp = s > 0 ? 2 : 3, fo = 5 - fp, A = _ra;
     wristOn(C, r - SP, 1, A[0]); wristOn(C, r - SP, -1, A[1]); rchFeet(C, r - SP, A); C.natS = s;
-    const soft = cl((C.dur - 0.5) / 0.3, 0, 1); for (const k of RNK) N[k] = rkey(rsoft(RKEY[k], soft, k === 'y'), q) * (k === 'y' || k === 'o' || k === 'rx' ? 1 : s); const rise = N.y / 0.73; N.y = 0;
+    const soft = cl((C.dur - 0.5) / 0.3, 0, 1); for (const k of RNK) N[k] = rkey(rsoft(RKEY[k], soft, k === 'y'), q) * (k === 'y' || k === 'o' || k === 'rx' ? 1 : s); if (ice && ICEK) N.y = rkey(rsoft(IRY, soft, true), q); const rise = N.y / 0.73; N.y = 0;
     // the hands: the low one lets go, swings out wide past the head to its next hold; the other holds on (to a ledge or off an answer hold it follows)
     const swing = (i, a, b) => { const kk = sstep(a, b, q), from = L.snapOk ? L.snap[i] : A[i]; if (kk <= 0) { T[i].p.copy(from); return; } if (kk >= 1) return; _dst[i].copy(T[i].p); FLY[i] = Math.sin(Math.PI * kk); FK[i] = kk; FA[i].copy(from); FB[i].copy(_dst[i]); limbArc(T[i].p, from, _dst[i], kk, 0.2); };
     if (ice) { const sg = SIDE[hi], bk = sstep(0.1, 0.4, q), hit = cl((q - 0.46) / (0.62 - 0.46), 0, 1) ** 2.2, from = L.snapOk ? L.snap[hi] : A[hi]; _dst[hi].copy(T[hi].p); const sh = C.B[hi ? 'armR' : 'armL'].getWorldPosition(_v2); prof(sh.y, _pf);
-      _v3.set(sh.x + sg * 0.3, sh.y + 0.24, sh.z + _pf.nz * 0.3); T[hi].p.copy(from).lerp(_v3, bk); T[hi].p.x += sg * 0.14 * Math.sin(Math.PI * bk); T[hi].p.lerp(_dst[hi], hit); FLY[hi] = 1 - hit; AXB[hi] = bk * (1 - hit); const sk = q > 0.62 ? Math.exp(-(q - 0.62) * 22) * Math.sin((q - 0.62) * 95) : 0; N.x += 0.045 * sk; N.o += 0.03 * Math.abs(sk); N.rz += 0.08 * sk; }
+      _v3.set(sh.x + sg * (ICEK ? 0.44 : 0.3), sh.y + (ICEK ? 0.2 : 0.24), sh.z + _pf.nz * 0.3); T[hi].p.copy(from).lerp(_v3, bk); T[hi].p.x += sg * 0.14 * Math.sin(Math.PI * bk); T[hi].p.lerp(_dst[hi], hit); FLY[hi] = 1 - hit; AXB[hi] = bk * (1 - hit); const sk = q > 0.62 ? Math.exp(-(q - 0.62) * 22) * Math.sin((q - 0.62) * 95) : 0; N.x += 0.045 * sk; N.o += 0.03 * Math.abs(sk); N.rz += 0.08 * sk; }
     else { swing(hi, 0.14, RGRAB); if (q <= 0.3 && L.snapOk && L.snap[hi].distanceToSquared(A[hi]) > 9e-4) FLY[hi] = 1; }   // (it was off its hold already: it pulls on nothing)
     if (A[lo].distanceToSquared(T[lo].p) > 1e-4) swing(lo, 0.7, 0.98);
     else if (!ice && q > 0.8 && !C.jugs.has(r - SP)) { const g = sstep(0.8, 1, q); T[lo].p.x -= SIDE[lo] * 0.07 * g; T[lo].p.y += 0.07 * g; prof(T[lo].p.y, _pf); T[lo].p.z += _pf.nz * 0.1 * g; FLY[lo] = g; }   // (the low hand is done: it comes off as he sinks into the other arm)
     // the feet: the high one pushes till its leg is straight, then its toe drags up; the other swings up to a high knee as he grabs
     const kp = sstep(ice ? 0.78 : 0.4, ice ? 0.94 : 0.9, q), ko = sstep(ice ? 0.64 : 0.5, ice ? 0.8 : 0.74, q); limbArc(T[fp].p, A[fp], D[fp], kp, ice ? 0.12 : 0.02); FLY[fp] = Math.sin(Math.PI * kp);
-    if (!ice) { const hy = (r - SP - FR + SP * rise) * ROW + C.hipUp, k1 = sstep(0.74, 1, q), y = lerp(Math.max(A[fp].y, hy - 1.12 * C.legLen), D[fp].y, k1), k = cl((y - A[fp].y) / Math.max(0.05, D[fp].y - A[fp].y), 0, 1); if (k <= 0) T[fp].p.copy(A[fp]); else if (k1 >= 1) T[fp].p.copy(D[fp]); else { smear(C, lerp(A[fp].x, D[fp].x, sstep(0, 1, k)) - C.u, y, s, _v3); T[fp].p.copy(_v3); T[fp].p.z = lerp(lerp(A[fp].z, _v3.z, cl(k * 6, 0, 1)), D[fp].z, k1); } FLY[fp] = 0.6 * bump(0.02, 0.4, 0.98, k); }
-    A[fo].y = Math.max(A[fo].y, (r - SP - FR + SP * rise) * ROW + C.hipUp - 1.12 * C.legLen); limbArc(T[fo].p, A[fo], D[fo], ko, 0.09);   // (it hangs long under him till then)
+    if (!ice) { const hy = (r - SP - FR + SP * rise) * ROW + hipU(C), k1 = sstep(0.74, 1, q), y = lerp(Math.max(A[fp].y, hy - 1.12 * C.legLen), D[fp].y, k1), k = cl((y - A[fp].y) / Math.max(0.05, D[fp].y - A[fp].y), 0, 1); if (k <= 0) T[fp].p.copy(A[fp]); else if (k1 >= 1) T[fp].p.copy(D[fp]); else { smear(C, lerp(A[fp].x, D[fp].x, sstep(0, 1, k)) - C.u, y, s, _v3); T[fp].p.copy(_v3); T[fp].p.z = lerp(lerp(A[fp].z, _v3.z, cl(k * 6, 0, 1)), D[fp].z, k1); } FLY[fp] = 0.6 * bump(0.02, 0.4, 0.98, k); }
+    A[fo].y = Math.max(A[fo].y, (r - SP - FR + SP * rise) * ROW + hipU(C) - 1.12 * C.legLen); limbArc(T[fo].p, A[fo], D[fo], ko, 0.09);   // (it hangs long under him till then)
     FLY[fo] = Math.sin(Math.PI * ko);
+    if (ice && ICEK) { const hy = (r - SP - FR) * ROW + hipU(C), hb = hy + SP * ROW * rise; for (const f of [fp, fo]) { let c = null, y0 = f === fp ? -0.4 * C.legLen : -0.99 * C.legLen, k = 0; const all = iceKicks(C, fp, soft); for (const e of all) if (e.f === f) { if (q >= e.b) y0 = e.y; else if (q > e.a) { c = e; k = (q - e.a) / (e.b - e.a); } }
+        const ya = f === fp ? -0.4 * C.legLen : -0.99 * C.legLen, yb = f === fp ? 0.73 - 0.99 * C.legLen : 0.73 - 0.4 * C.legLen, X = (y) => lerp(A[f].x, D[f].x, cl((y - ya) / (yb - ya), 0, 1)) - C.u, sd = SIDE[f];
+        const y1 = Math.max(hy + y0, hb - 1.17 * C.legLen); smear(C, X(y0), y1, sd, T[f].p); FLY[f] = 0;
+        if (c) { smear(C, X(c.y), hy + c.y, sd, _v3); const e = k * k * (3 - 2 * k); _v2.copy(T[f].p); T[f].p.lerp(_v3, e); prof(T[f].p.y, _pf); T[f].p.addScaledVector(_v3.set(0, _pf.ny, _pf.nz), 0.17 * Math.sin(Math.PI * Math.min(1, k * 1.02)) ** 0.8 * (k < 0.98 ? 1 : 0)); FLY[f] = Math.sin(Math.PI * k); }
+        const n = all.filter((e) => e.f === f && q >= e.b).length; if (C.ikn === undefined || L.kf !== fast) { L.kf = fast; C.ikn = [0, 0]; } if (n > C.ikn[f - 2]) { C.ikn[f - 2] = n; if (C === S.me) S.chips.push({ C, i: f }); } } }
     if (C.liPrev < 1 && q >= RGRAB - 0.02) { C.liPrev = 1; if (ice) S.chips.push({ C, i: hi }); else if (C === S.me) snd.grip(); }
     C.rlat = lerp(latAt(C, r - SP), latAt(C, r), sstep(0.2, 0.8, q)); return { row: r - SP - FR + SP * rise, N };
   }
   if (st === 'dyno') { const A = _ra, d = cl((latAt(C, r) - latAt(C, r - SP)) / 0.6, -1, 1); C.dynS = d; wristOn(C, r - SP, 1, A[0]); wristOn(C, r - SP, -1, A[1]); rchFeet(C, r - SP, A);
     const s = leadOf(r), s0 = -s, fly = sstep(0.27, 0.6, p), cr = bump(-0.05, 0.2, 0.36, p), ca = sstep(0.6, 0.74, p) * (1 - sstep(0.8, 1, p)), air = bump(0.25, 0.46, 0.72, p), rest = 1 - sstep(0, 0.2, p), end = sstep(0.75, 1, p);
     for (let i = 0; i < 2; i++) { const from = L.snapOk ? L.snap[i] : A[i]; _dst[i].copy(T[i].p); limbArc(T[i].p, from, _dst[i], fly, 0.2); FLY[i] = Math.sin(Math.PI * fly); if (fly > 0 && fly < 1) { FK[i] = fly; FA[i].copy(from); FB[i].copy(_dst[i]); } }
-    const rise = -0.24 * cr + sstep(0.22, 0.6, p) + 0.12 * bump(0.45, 0.58, 0.72, p) - 0.1 * ca, row = r - SP - FR + SP * rise, hy = row * ROW + C.hipUp, lat = lerp(latAt(C, r - SP), latAt(C, r), sstep(0.25, 0.62, p));
+    const rise = -0.24 * cr + sstep(0.22, 0.6, p) + 0.12 * bump(0.45, 0.58, 0.72, p) - 0.1 * ca, row = r - SP - FR + SP * rise, hy = row * ROW + hipU(C), lat = lerp(latAt(C, r - SP), latAt(C, r), sstep(0.25, 0.62, p));
     for (let i = 2; i < 4; i++) { const sd = SIDE[i], go = sstep(0.27, 0.42, p), back = sstep(0.7, 0.92, p); prof(hy - C.legLen, _pf); FL.set(C.u + lat + sd * (C.hipW * 0.5 + 0.06) - d * 0.22 * air, _pf.y - 0.02, _pf.z + _pf.nz * 0.24); T[i].p.copy(A[i]).lerp(FL, go).lerp(D[i], back); FLY[i] = Math.max(go * (1 - back), 0); }
     N.x = -0.12 * d * cr + 0.08 * d * bump(0.58, 0.72, 0.92, p) + 0.05 * (s0 * rest + s * end); N.o = 0.12 * cr - 0.03 * air + 0.04 * ca; N.rz = 0.2 * d * cr - 0.3 * d * air + 0.18 * d * ca + 0.13 * (s0 * rest + s * end); N.rx = 0.2 * cr - 0.1 * air; N.ry = -0.1 * (s0 * rest + s * end); N.hl = -0.1 * d * air + 0.1 * (s0 * rest + s * end);
     C.rlat = lat; return { row, N };
@@ -786,7 +799,7 @@ function rchPose(C, T, dt) {
   // waiting (or shaking out after a crumbled hold): he hangs from the long high arm, the other one loose
   { const s = leadOf(r), lo = s > 0 ? 1 : 0, w = C.restT, on = sstep(0.25, 0.9, w), a = w * 1.5 + C.lane * 1.7, sh = C.B[lo ? 'armR' : 'armL'];
     // (his legs hang easy: one knee up a little, and every few seconds the other one)
-    { const c = w % 6.4, k = st === 'shake' ? 0 : sstep(2.6, 3.2, c) * (1 - sstep(5.8, 6.4, c)), hy = (r - FR) * ROW + C.hipUp, lat = latAt(C, r), sg = -s, h = C.hipW * 0.5, up = lerp(0.4, 0.62, on) * C.legLen;
+    { const c = w % 6.4, k = st === 'shake' ? 0 : sstep(2.6, 3.2, c) * (1 - sstep(5.8, 6.4, c)), hy = (r - FR) * ROW + hipU(C), lat = latAt(C, r), sg = -s, h = C.hipW * 0.5, up = lerp(0.4, 0.62, on) * C.legLen;
       if (!ice && w > 0.25) for (const sd of [1, -1]) { const hi = sd === sg ? 1 - k : k, i = sd > 0 ? 2 : 3; smear(C, lat + sd * (h + lerp(0.03, 0.19, hi)), hy - lerp(0.99 * C.legLen, up, hi), sd, _v3); T[i].p.copy(D[i]).lerp(_v3, sstep(0.25, 0.8, w)); const m = Math.sin(Math.PI * hi); if (hi > 0 && hi < 1) { T[i].p.z += _pf.nz * 0.06 * m; FLY[i] = m; } } else { T[2].p.copy(D[2]); T[3].p.copy(D[3]); } }
     N.x = 0.05 * s + 0.055 * on * Math.sin(a); N.rz = s * 0.13 + 0.1 * on * Math.sin(a); N.ry = -0.1 * s + 0.06 * on * Math.sin(a + 0.6); N.hl = 0.1 * s - 0.05 * on * Math.sin(a); N.y = 0.008 * Math.sin(w * 2.7) - 0.03 * on; N.o = 0.03 * on; N.hy = -0.28 * s + 0.22 * on * Math.sin(w * 0.7 + C.lane);
     const loose = !ice && !S.gust && !(isLedge(r) && r > 0) ? (st === 'shake' ? 1 : on) : 0;
@@ -848,7 +861,7 @@ function poseClimber(E, C, dt) {
     if (C.st === 'move' && !axeRow(C, C.hr) && !C.gearOn || (C.st === 'idle' || C.st === 'shake') && !C.gearOn && !S.gust && !(isLedge(C.hr) && C.hr > 0)) { mvPose(E, C, dt); C.mv.shown = false; return; }
     if (C.mv.on) { mvSnap(C); C.mv.on = false; if (C.mixer) { C.mixer.stopAllAction(); C.curA = null; C.curN = ''; } mvRest(C.mv); C.keep = null; for (const K of C.ikb) { K.f = 1; K.qa = K.qb = K.pn = null; } } }
   let standK = 0, bodyRow, hang = 0; FLY.fill(0); FK.fill(-1); if (!FA[0]) for (let i = 0; i < 4; i++) { FA[i] = new THREE.Vector3(); FB[i] = new THREE.Vector3(); }   // (FLY: how far each hand/foot is into its swing to the next hold, 0 on a hold)   // (standK: 1 = standing upright on the ground, a ledge or the summit)
-  const p = C.p, RN = RCH && /^(move|dyno|idle|shake)$/.test(C.st) ? rchPose(C, T, dt) : null;
+  C.icd = C.icd || 0; if (RCH && ICEK) C.icd += ((axeRow(C, C.hr) ? 0.13 : 0) - C.icd) * Math.min(1, dt * 7); const p = C.p, RN = RCH && /^(move|dyno|idle|shake)$/.test(C.st) ? rchPose(C, T, dt) : null;
   if (RN) bodyRow = RN.row;
   else if (C.st === 'move') {   // one row up: left foot, right foot, right hand, left hand (a quarter each: step up, then reach), the body rising through it
     const r = C.hr; stance(C, r); const A = [_st[0], _st[1], _st[2], _st[3]];
@@ -909,7 +922,7 @@ function poseClimber(E, C, dt) {
   // the body: the hips 0.45 m above the feet row and 0.32 m off the wall, turned with the wall (upright when standing)
   const NR = RCH ? (RN ? RN.N : rchOff(C)) : null; if (RCH) rchEase(C, T, NR, dt, !!RN);
   if (standK < 1) for (let i = 2; i < 4; i++) keepOff(T[i].p, KEEP_F);
-  const fh = bodyRow * ROW; prof(fh + (MATCH && C.hipUp != null ? C.hipUp : 0.45), _pf);
+  const fh = bodyRow * ROW; prof(fh + (MATCH && C.hipUp != null ? hipU(C) : 0.45), _pf);
   const uB = (T[0].p.x * T[0].w + T[1].p.x * T[1].w + T[2].p.x + T[3].p.x) / (2 + T[0].w + T[1].w);
   const N = RCH ? NR : NAT ? natBody(C, dt) : null, nk = RCH ? 1 - standK : N ? NATK * C.armLen * (1 - standK) : 0, bd = 0.32 + hang + (N ? N.o * nk : 0);
   const hips = _v4.set((RCH && C.rlat != null ? C.u + C.rlat : uB) + (N ? N.x * nk : 0), _pf.y + _pf.ny * bd + (N ? N.y * nk * _pf.ty : 0), _pf.z + _pf.nz * bd + (N ? N.y * nk * _pf.tz : 0));
@@ -961,7 +974,7 @@ function poseClimber(E, C, dt) {
   // the hands over the holds (fingers up the wall and in), the toes into the wall (flat when standing)
   prof(fh + 1, _pf); const hd = HD.set(0, _pf.ty * 0.85 - _pf.ny * 0.3, _pf.tz * 0.85 - _pf.nz * 0.3).normalize();
   if (C.gearOn && C.axeL) {   // (the axes: the shaft up the wall and into it, the pick toward the ice)
-    prof(fh + 1.2, _pf); AX.set(0, _pf.ty * 0.85 - _pf.ny * 0.53, _pf.tz * 0.85 - _pf.nz * 0.53).normalize(); AXI.set(0, -_pf.ny, -_pf.nz);
+    prof(fh + 1.2, _pf); { const a = RCH && ICEK ? 0.95 : 0.85, b = RCH && ICEK ? 0.3 : 0.53; AX.set(0, _pf.ty * a - _pf.ny * b, _pf.tz * a - _pf.nz * b).normalize(); } AXI.set(0, -_pf.ny, -_pf.nz);
     for (let i = 0; i < 2; i++) { if (T[i].w <= 0.3) continue; const bk = RCH ? AXB[i] : 0, d = bk > 0 ? _v5.copy(AX).applyAxisAngle(FL.set(1, 0, 0), -bk * 1.25).applyAxisAngle(FL.set(0, 0, 1), -SIDE[i] * bk * 0.35) : AX; aimAxe(i ? B.handR : B.handL, i ? C.axeR : C.axeL, d, bk > 0 ? FL.copy(AXI).applyAxisAngle(_v1.set(1, 0, 0), -bk * 1.25) : AXI); }
   } else if (MATCH && C.ikb) { for (let i = 0; i < 2; i++) { const K = C.ikb[i]; if (K.lc && T[i].w > 0.3) boneTo(K.c, K.lc, hd, K.Hc, Math.min(1, (T[i].w - 0.3) * 3) * (RCH ? 1 - LOOSE[i] : 1)); } }   // (a loose hand hangs on from its arm)   // (v176: the hand's whole turn: fingers up over the hold, its roll from the elbow's hinge (no flip))
   else { if (B.midL && T[0].w > 0.3) aim(B.handL, B.midL, hd); if (B.midR && T[1].w > 0.3) aim(B.handR, B.midR, hd); }
