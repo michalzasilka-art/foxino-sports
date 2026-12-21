@@ -1,9 +1,11 @@
 # cl_build.py - writes the climbing clips for one climber.
 #   blender -b --factory-startup -P cl_build.py -- <rig.glb> <tag> <clips_out.glb> <verify_out.glb> [clip,clip..]
-# clips_out: the Armature and its 65 joints, no mesh, no skin. The hips' height does NOT carry the rise of a move:
-# each climb clip's extras hold "rise", the root's way up (0..1 of one move) at 60 a second, to be played with it.
-# Rotations on every joint; Hips and both Arms also translation; Arms, Hands, UpLegs and Feet also scale (the stretch).
-# verify_out: the shipped rig with these clips in place of its own, for cl_check.py.
+# clips_out (C3's CLIP-SPEC): the Armature and its 65 joints, no mesh, no skin, no scale keys. In place: rotations on every
+# joint, the hips' translation stays at rest. The way of the hips (up, side = to his left, out = off the wall; GAME metres) is
+# in each clip's extras and in <clips_out>.json, with the contacts: with that path the planted hands and feet stand still,
+# once the game lengthens each arm evenly so that its wrist is on the hold.
+# verify_out: the shipped rig with path and stretch played in, for cl_check.py and cl_sheet.py; <verify_out>.clip.glb: the
+# shipped rig with exactly the delivered tracks.
 import sys, os, json, struct, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
@@ -72,21 +74,31 @@ def locals_of(G, Hp, S):
 
 TR = {"Hips", "LeftArm", "RightArm"}
 SC = {a + b for a in ("Left", "Right") for b in ("Arm", "Hand", "UpLeg", "Foot")}
-CL, EXPECT = [], {}
+CL, EXPECT, RK = [], {}, 1.69
 for name in WANT:
     dur, fps, fn = M.CLIPS[name]
     n = int(math.ceil(dur * fps - 1e-6))
     times = [min(k / fps, dur) for k in range(n + 1)]
     tracks, rises, ex = {j: [] for j in JOINTS}, [], []
+    plain = {j: [] for j in JOINTS}
+    path = {"fps": fps, "up": [], "side": [], "out": [], "armL": [], "armR": [], **M.CONTACTS.get(name, {})}
     for t in times:
         p, rise = fn(t)
         D, G, Hp, S, off, info = r.solve(p, rise)
         for j, v in locals_of(G, Hp, S).items():
             tracks[j].append(v)
+        G1, H1, S1 = r.fk({k: v for k, v in D.items() if isinstance(k, str)}, Vector(), {})
+        for j, v in locals_of(G1, H1, S1).items():
+            plain[j].append(v)
+        path["up"].append(round((rise + p["hz"]) * RK, 4))
+        path["side"].append(round(p["hx"] * RK, 4))
+        path["out"].append(round(p["hy"] * RK, 4))
+        for k in ("L", "R"):
+            path["arm" + k].append(round(info["reach" + k] / 0.985 if info["reach" + k] > 0.985 else 1.0, 3))
         rises.append(rise)
         ex.append({k: list(Hp[k]) for k in ("Hips", "Head", "LeftHand", "RightHand", "LeftForeArm", "RightForeArm", "LeftFoot", "RightFoot", "LeftLeg", "RightLeg")})
     EXPECT[name] = {"times": times, "rise": rises, "heads": ex}
-    CL.append((name, times, tracks, rises))
+    CL.append((name, times, tracks, plain, path))
 
 
 def pack(js, data, items, comps, typ, minmax=False):
@@ -104,14 +116,14 @@ def pack(js, data, items, comps, typ, minmax=False):
     return len(js["accessors"]) - 1
 
 
-def add(js, data, nodemap):
+def add(js, data, nodemap, full):
     anims = []
-    for name, times, tracks, rises in CL:
+    for name, times, tracks, plain, path in CL:
+        tracks = tracks if full else plain
         tf = pack(js, data, [(t,) for t in times], 1, "SCALAR", True)
         t2 = pack(js, data, [(times[0],), (times[-1],)], 1, "SCALAR", True)
         an = {"name": name, "channels": [], "samplers": []}
-        if max(rises) > 0:
-            an["extras"] = {"rise": [round(x / M.STEP, 4) for x in rises], "rise_fps": M.CLIPS[name][1], "step": round(M.STEP, 5)}
+        an["extras"] = path
 
         def track(j, path, vals, comps):
             const = all(max(abs(a - b) for a, b in zip(v, vals[0])) < 1e-5 for v in vals)
@@ -126,9 +138,9 @@ def add(js, data, nodemap):
                 qs.append((q.x, q.y, q.z, q.w))
                 prev = q
             track(j, "rotation", qs, 4)
-            if n in TR:
+            if n in (TR if full else {"Hips"}):
                 track(j, "translation", [tuple(v[0]) for v in tracks[j]], 3)
-            if n in SC:
+            if n in SC and full:
                 track(j, "scale", [tuple(v[2]) for v in tracks[j]], 3)
         anims.append(an)
     return anims
@@ -157,11 +169,13 @@ for o in keep:
 cj = {"asset": {"version": "2.0", "generator": "FoxSports B1 cl_build.py"}, "scene": 0, "scenes": [{"nodes": [0]}],
       "nodes": nodes, "bufferViews": [], "accessors": []}
 data = bytearray()
-cj["animations"] = add(cj, data, nmap)
+cj["animations"] = add(cj, data, nmap, False)
 glb_write(cj, data, OUT)
-vj = json.loads(json.dumps(JS))
-vd = bytearray(BIN)
-vj["animations"] = add(vj, vd, {j: j for j in JOINTS})
-glb_write(vj, vd, VERIFY)
+json.dump({c[0]: c[4] for c in CL}, open(OUT[:-4] + ".json", "w"), separators=(",", ":"))
+for full, path in ((True, VERIFY), (False, VERIFY + ".clip.glb")):
+    vj = json.loads(json.dumps(JS))
+    vd = bytearray(BIN)
+    vj["animations"] = add(vj, vd, {j: j for j in JOINTS}, full)
+    glb_write(vj, vd, path)
 json.dump(EXPECT, open(VERIFY + ".json", "w"))
 print("@@DONE", TAG, "bytes", os.path.getsize(OUT), {c[0]: len(c[1]) for c in CL})

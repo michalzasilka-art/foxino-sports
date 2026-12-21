@@ -9,7 +9,7 @@ from mathutils import Vector
 import cl_view, cl_moves as M
 A = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT, TAG = A[:3]
-FPS = 60
+FPS, PLAY = 60, 1 / 0.75
 sc = bpy.context.scene
 sc.render.fps = FPS
 for o in list(bpy.data.objects):
@@ -43,7 +43,7 @@ def row(n, ts, base, sil=False, size=None):
     out = []
     for t in ts:
         rise = play(n, t)
-        cam = M.STEP * t / M.CLIMB_T if n.startswith("climb") else 0.0
+        cam = M.STEP * t / M.CLIMB_T if ("move" in n) else 0.0
         out.append(v.shot(OUT + "/", up=rise + base * M.STEP, at=(0, 0, 0.50 + cam - rise), sil=sil, size=size))
     return out
 
@@ -55,11 +55,12 @@ def pad(im, h, w):
     return o
 
 
-TS = {"climb_L": [0, .08, .15, .23, .28, .33, .37, .41, .45, .52, .62, .85], "climb_R": [0, .08, .15, .23, .28, .33, .37, .41, .45, .52, .62, .85],
-      "hang_L": [0, .2, .4, .6, .8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2]}
+MT = [i / 30 for i in (0, 3, 6, 9, 11, 13, 15, 17, 19, 21, 24, 30)]
+TS = {"climb_move_L": MT, "climb_move_R": MT,
+      "climb_hang_L": [0, .2, .4, .6, .8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2]}
 if len(A) < 4 or "sheet" in A[3]:
     rows = []
-    for n, base in (("climb_L", -1), ("climb_R", 0), ("hang_L", 0)):       # (base: which hold the hand hangs from at the start)
+    for n, base in (("climb_move_L", -1), ("climb_move_R", 0), ("climb_hang_L", 0)):       # (base: which hold the hand hangs from at the start)
         rows += [row(n, TS[n], base), row(n, TS[n], base, True)]
         k = 90 / 300 * 1.5 / 1.0
         rows.append([pad(i, 144, 230) for i in row(n, TS[n], base, False, (int(230 * k / 2) * 2, int(300 * k / 2) * 2))])
@@ -69,13 +70,14 @@ if len(A) < 4 or "loop" in A[3]:
     d = OUT + "/_frames_%d" % os.getpid()
     os.makedirs(d)
     k, total, files = 0, 0.0, []
-    seq = [("climb_L", -1), ("climb_R", 0), ("climb_L", 1), ("hang_L", 2)]
+    seq = [("climb_move_L", -1), ("climb_move_R", 0), ("climb_move_L", 1), ("climb_move_R", 2), ("climb_move_L", 3), ("climb_hang_L", 4)]
     for n, base in seq:
         dur = M.CLIPS[n][0]
-        for i in range(int(round(dur * FPS))):
-            t = i / FPS
+        sp = PLAY if "move" in n else 1.0               # (the game plays a move in 0.5 to 0.85 s)
+        for i in range(int(round(dur / sp * FPS))):
+            t = min(i / FPS * sp, dur)
             rise = play(n, t)
-            cl = n.startswith("climb")
+            cl = ("move" in n)
             root = base * M.STEP + rise if cl else base * M.STEP
             cam = (base + t / dur) * M.STEP if cl else base * M.STEP
             a = v.shot(d + "/", up=root, at=(0, 0, 0.50 + cam - root), size=(420, 560))
