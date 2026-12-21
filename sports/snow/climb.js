@@ -123,7 +123,7 @@ export const _S = S;
 // ---------- the climbers: one rider skeleton each (bike hidden), posed every frame and corrected with IK ----------
 const GLB = new Map();
 function loadGLB(path) { if (!GLB.has(path)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(path, L.loadAsync(path)); } return GLB.get(path); }
-const KV = 12, KVM = 14;   // (the climb models' ?v= number; the hand-made clips' own)
+const KV = 12, KVM = 16;   // (the climb models' ?v= number; the hand-made clips' own)
 const rideGLB = (file) => loadGLB(file.startsWith('climb-') ? `models/climb/${file}.glb?v=${KV}` : `models/mtb/${file}${MOB}.glb?v=5`);
 // B3's climber (the rider's body and rig in a climbing outfit, ice axes and crampons, 20 clips) and B4's copies of it: the friend in a magenta jacket, and the phone files
 const FOX = LOW ? 'climb-foxino-m' : 'climb-foxino', FOX_FRIEND = LOW ? 'climb-foxino-friend-m' : 'climb-foxino-friend';
@@ -926,9 +926,35 @@ function ledPose(E, C, dt) { const M = C.mv, R = C.root, T = C.tgt, r = C.hr, st
   for (let i = 0; i < 4; i++) { const hs = H[L[i]] || [], a = C.B[L[i]], e = C.B[En[i]]; e.getWorldPosition(T[i].p); T[i].w = 1; const h = hs.find((x) => t >= x[0] && t <= x[1]); if (h) FLY[i] = 0;
     if (i < 2) { if (on) { const g = hs.find((x) => x[0] > 0); if (g && t > g[0] - 0.12) { wristOn(C, r + GR, SIDE[i], _mw[0]); T[i].p.copy(_mw[0]); mvPull(M, i, a, e, _mw[0], sstep(g[0] - 0.12, g[0], t)); } } }
     else if (h && k > 0.3) { const d = (i === 2 ? dyL : dyR) * k - dy; if (Math.abs(d) > 0.002) { T[i].p.y += d; mvLeg(a, C.B[i === 3 ? 'kneeR' : 'kneeL'], e, T[i].p, 1); } } }
+  if (C.gearOn && C.axeL && !up) axeOut(C);
   if (on && C.liPrev < 1 && t >= 0.32) { C.liPrev = 1; if (ice) S.chips.push({ C, i: 0 }); else if (C === S.me) snd.grip(); }
   if (!C.lastT) C.lastT = [0, 1, 2, 3].map(() => new THREE.Vector3()); for (let i = 0; i < 4; i++) C.lastT[i].copy(T[i].p);
   const br = up ? r - FR + FR * (0.72 * sstep(0.04, 0.56, p) + 0.28 * sstep(0.46, 0.9, p)) : on ? r + (GR - FR) * sstep(0.25, 1, p) : r; C.rsOn = false; C.natS = 1; C.bodyH = br * ROW + 0.45; void E; }
+// ---------- (Blender A's big fall) the hold broke with the last heart: he drops, the rope catches him (_start), he slides down it (a loop), and lands on the ledge his world
+//  starts from (_land). The clip says how far his hips drop from where they were at the break and how far they are off the wall; here: the way down, the hand on the real rope.
+//  With the axes his own set (they stay as his hands hold them, away from his head). &fallc=0: the code pose; a climber without these clips has it too
+const FALLC = Q.get('fallc') !== '0', FALL_LAND = 0.25, FALL_V = -1.8, fallClips = (C) => { const M = C.mv, k = C.gearOn && M && M.clips.ice_fall ? 'ice_' : 'climb_'; return FALLC && M && M.led && M.clips[k + 'fall'] && M.clips[k + 'fall_start_L'] && M.clips[k + 'fall_land'] ? k : null; };
+function fallPose(E, C, dt, kd) { const M = C.mv, R = C.root, T = C.tgt, F = C.fall, st = C.st, S0 = M.clips[kd + 'fall_start_L'], L0 = M.clips[kd + 'fall_land'], tl = st === 'lower' ? C.p * C.dur - (C.dur - L0.dur) : -1, land = tl >= 0, nm = kd + (st === 'fall' ? 'fall_start_L' : land ? 'fall_land' : 'fall'), c = M.clips[nm];
+  if (!M.fOn) { M.fOn = true; const h = C.B.hips.getWorldPosition(_v1); M.f0 = [h.x, h.y - (st === 'fall' ? mvKey(S0, 'up', C.p * C.dur) : -1.167), h.z]; mvSnap(C); mvRest(M); if (C.mixer) { C.mixer.stopAllAction(); C.curA = null; C.curN = ''; } C.keep = null; for (const K of C.ikb) { K.f = 1; K.ns = false; K.qa = K.qb = K.pn = null; } }
+  M.on = true; M.ledOn = M.wasMove = false; M.pin = {}; M.key = nm; M.hr = C.hr;
+  const t = st === 'fall' ? C.p * C.dur : land ? tl : (cl(C.p * C.dur / (C.dur - L0.dur), 0, 0.9999) * Math.max(1, Math.round((C.dur - L0.dur) / c.dur)) % 1) * c.dur, u = C.u + latAt(C, F.to), yT = F.to * ROW;
+  prof(yT, _pf); const zw = _pf.z, y0 = _pf.y, dy = ledgeDY(F.to, u, zw - 0.1), yB = y0 + dy + L0.x.up[0], yA = M.f0[1] - 1.167, D = C.dur - L0.dur; let y;
+  if (st === 'fall') y = M.f0[1] + mvKey(c, 'up', t); else if (land) y = y0 + dy + mvKey(c, 'up', t) + (t < 0.24 ? (FALL_V - (L0.x.up[2] - L0.x.up[0]) * L0.x.fps / 2) * t * (1 - t / 0.24) ** 2 : 0); else { const s = cl(C.p * C.dur / D, 0, 1), v1 = FALL_V * D; y = yA + (yB - yA) * s * s * (3 - 2 * s) + v1 * s * s * (s - 1) + mvKey(c, 'up', t) * (1 - sstep(0.8, 1, s)); }   // (as fast at the end as the landing starts)
+  const near = 1 - sstep(0.3, 1.6, y - yB), kl = land ? sstep(0, 0.24, t) : 0; prof(y, _pf); const z = lerp(_pf.z, zw, land ? 1 : near); _m.makeBasis(_v1.set(1, 0, 0), _v2.set(0, _pf.ty, _pf.tz), _v3.set(0, -_pf.ny, -_pf.nz)); R.quaternion.setFromRotationMatrix(_m).slerp(_qs.identity(), Math.max(kl, near));
+  const g = st === 'fall' ? 1 - sstep(0, 0.6, C.p) : 0, ub = lerp(C.u + latAt(C, Math.max(F.to, y / ROW + 2)), u, near); R.position.set(ub + mvKey(c, 'side', t), y, z - mvKey(c, 'out', t)); if (g > 0) { R.position.x = lerp(R.position.x, M.f0[0], g); if (M.fz == null || C.p < 0.02) M.fz = M.f0[2] - R.position.z; R.position.z += M.fz * g; } else M.fz = null;
+  R.position.sub(_v2.copy(C.hipsLocal).applyQuaternion(R.quaternion)); mvSet(M, c, t); R.updateMatrixWorld(true); mvBlend(C, dt, 0.14);
+  // the hand on the real rope (from the front of his hips up to the anchor)
+  const En = ['handL', 'handR', 'footL', 'footR']; FLY.fill(1); LOOSE[0] = LOOSE[1] = 0;
+  for (let i = 0; i < 2; i++) { const w = c.x[i ? 'ropeR' : 'ropeL']; if (!w || t > w[1] + 0.08) continue; const k = sstep(w[0] - 0.12, w[0], w[0] > 0 ? t : 9) * (1 - sstep(w[1], w[1] + 0.08, w[1] >= c.dur - 0.01 ? 0 : t)); if (k <= 0) continue;
+    const e = C.B[En[i]], m = C.B[i ? 'midR' : 'midL']; ropeLine(C, _mw[0], _mw[1]); e.getWorldPosition(_mw[2]); m.getWorldPosition(_v3).sub(_mw[2]).multiplyScalar(0.75); const q = (_mw[2].y + _v3.y - _mw[0].y) / Math.max(0.1, _mw[1].y - _mw[0].y); _mw[0].lerp(_mw[1], q).sub(_v3); M.rp0 = _mw[0].distanceTo(_mw[2]); mvPull(M, i, C.B[i ? 'armR' : 'armL'], e, _mw[0], k); FLY[i] = 0; }
+  if (land && C.gearOn && C.axeL) axeOut(C);
+  for (let i = 0; i < 4; i++) { C.B[En[i]].getWorldPosition(T[i].p); T[i].w = 1; }
+  if (!C.lastT) C.lastT = [0, 1, 2, 3].map(() => new THREE.Vector3()); for (let i = 0; i < 4; i++) C.lastT[i].copy(T[i].p); C.rsOn = false; C.natS = 1; C.bodyH = y + lerp(0.05, -0.13, kl); void E; }
+// (standing on the ice ledge, or landing there: an axe that would reach into the ice turns out of it, in his hand)
+function axeOut(C) { for (const k of ['L', 'R']) { const G = C['axe' + k], H = C.B['hand' + k]; if (!G || !G.visible) continue;
+    if (!G.userData.ends) { const I = new THREE.Matrix4().copy(G.matrixWorld).invert(), v = new THREE.Vector3(), E4 = [null, null, null, null], b = [-9, -9, -9, -9]; G.traverse((o) => { if (!o.isMesh) return; const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).applyMatrix4(I); [v.x, -v.x, v.z, -v.z].forEach((d, j) => { if (d > b[j]) { b[j] = d; E4[j] = v.clone(); } }); } }); G.userData.ends = E4.filter(Boolean); }
+    for (let n = 0; n < 3; n++) { let w = 0.012, q = null; for (const e of G.userData.ends) { G.localToWorld(_v1.copy(e)); prof(_v1.y, _pf); const g = _pf.z - _v1.z - iz(_v1.x, _v1.y); if (g < w) { w = g; q = _v1.clone(); } } if (!q) break;
+      H.getWorldPosition(_v2); q.sub(_v2); _v3.set(0, 0, -1).cross(q).negate(); const l = _v3.length(); if (l < 0.02) break; rotWorld(H, _q.setFromAxisAngle(_v3.multiplyScalar(1 / l), Math.min(0.6, (0.016 - w) / l))); } } }
 // (the axes in his hands: in the ice the shaft up the wall and the pick in it; on the wind-up the head goes back behind the shoulder, then the hit)
 function mvAxes(C, H, t, fh) { prof(fh + 1.2, _pf); AX.set(0, _pf.ty * 0.95 - _pf.ny * 0.3, _pf.tz * 0.95 - _pf.nz * 0.3).normalize(); AXI.set(0, -_pf.ny, -_pf.nz);
   for (let i = 0; i < 2; i++) { const hs = H[i ? 'armR' : 'armL'] || []; let bk = 0; const on = hs.some((h) => t >= h[0] && t <= h[1]); if (!on) { let a = 0, b = 1; for (const h of hs) { if (h[1] < t) a = Math.max(a, h[1]); if (h[0] > t) b = Math.min(b, h[0]); } const k = (t - a) / Math.max(0.01, b - a), big = b - a > 0.45 || !hs.some((h) => h[0] < 0); bk = (big ? 1 : 0.3) * sstep(0, 0.6, k) * (1 - Math.pow(cl((k - 0.72) / 0.28, 0, 1), 2)); }
@@ -940,6 +966,7 @@ function poseClimber(E, C, dt) {
   if (!_st[0]) { for (let i = 0; i < 4; i++) { _st[i] = new THREE.Vector3(); _dst[i] = new THREE.Vector3(); } PL = [0, 1, 2, 3].map(() => new THREE.Vector3()); HD = new THREE.Vector3(); TD = new THREE.Vector3(); FL = new THREE.Vector3(); AX = new THREE.Vector3(); AXI = new THREE.Vector3(); }
   if (C.mv) { if (C.mv.und) { C.mv.und = false; mvSnapPose(C.mv); for (const s of C.mv.sn) { s.b.quaternion.copy(s.uq); s.b.position.copy(s.up); s.b.scale.copy(s.us); } }   // (the fade is laid on top and taken off again: nothing of it stays in the bones)
     if (!_mw[0]) for (let i = 0; i < 3; i++) _mw[i] = new THREE.Vector3();
+    { const kd = C.fall && (C.st === 'fall' || C.st === 'lower') ? fallClips(C) : null; if (kd) { fallPose(E, C, dt, kd); C.mv.shown = false; return; } C.mv.fOn = false; }
     if (ledOn(C)) { ledPose(E, C, dt); C.mv.shown = false; return; }
     if ((C.st === 'move' && (!C.gearOn || C.mv.ice) || C.st === 'dyno' && C.mv.leap) || C.st === 'slip' && (dropClip(C) || slipClip(C)) || (C.st === 'idle' || C.st === 'shake') && (!C.gearOn || C.mv.ice) && !S.gust && !(isLedge(C.hr) && C.hr > 0)) { mvPose(E, C, dt); C.mv.shown = false; return; }
     if (C.mv.on) { mvSnap(C); C.mv.on = C.mv.ledOn = false; if (C.mixer) { C.mixer.stopAllAction(); C.curA = null; C.curN = ''; } mvRest(C.mv); C.keep = null; for (const K of C.ikb) { K.f = 1; K.ns = false; K.qa = K.qb = K.pn = null; } } }
@@ -1113,7 +1140,7 @@ function stepClimber(E, C, dt) {
   if (['move', 'dyno', 'slip', 'slide', 'mantle', 'grab', 'shake', 'fall', 'lower'].includes(C.st)) {
     C.p += dt / C.dur; if (C.p < 1) return;
     const was = C.st; C.p = 0; C.restT = 0;
-    if (was === 'fall') { startMove(C, 'lower', Math.max(1.4, (C.fall.from - FALL_DROP - C.fall.to) * ROW / 4.5)); return; }   // (lowered at 4.5 m a second)
+    if (was === 'fall') { startMove(C, 'lower', Math.max(1.4, (C.fall.from - FALL_DROP - C.fall.to) * ROW / 4.5) + (C.mv && fallClips(C) ? FALL_LAND : 0)); return; }   // (lowered at 4.5 m a second)
     if (was === 'lower') { C.hr = C.fall.to; C.fall = null; C.st = 'stand'; C.standT = 1.1; if (C === S.me) landed(E); return; }
     if (was === 'mantle') { C.st = 'stand'; C.standT = C.hr === TOPR ? 99 : 0.6; return; }
     if (was === 'grab') { C.st = 'idle'; C.hr += GR; return; }
@@ -1914,11 +1941,12 @@ function buildRopes(E) {
   S.ropeIM = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffb21e, roughness: 0.6, emissive: 0x7a4200, emissiveIntensity: 0.3 }), 12);
   S.ropeIM.frustumCulled = false; S.ropeIM.userData.noCast = true; S.ropeIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); E.scene.add(S.ropeIM);
 }
+function ropeLine(C, a, b) { const La = Math.min(TOPR, (secOf(C.hr) + 1) * SEC_R); C.B.hips.getWorldPosition(a); prof(a.y, _pf); a.add(_tmp.set(0, -_pf.ny * 0.08, -_pf.nz * 0.08));   // (the harness: the front of the hips, toward the wall)
+  wp(C.u + latAt(C, La), La * ROW + 0.04, 0.14, b); }
 function climbRopeTick() {
   const IM = S.ropeIM; if (!IM) return; let n = 0;
   if (S.phase !== 'podium') for (const C of S.all) { if (!C.root.visible || C.st === 'summit' || C.fin || C.hr >= TOPR) continue;
-    const La = Math.min(TOPR, (secOf(C.hr) + 1) * SEC_R); C.B.hips.getWorldPosition(_v1); prof(_v1.y, _pf); _v1.add(_tmp.set(0, -_pf.ny * 0.08, -_pf.nz * 0.08));   // (the harness: the front of the hips, toward the wall)
-    wp(C.u + latAt(C, La), La * ROW + 0.04, 0.14, _v2); _v3.subVectors(_v2, _v1); const L = _v3.length(); if (L < 0.2) continue;
+    ropeLine(C, _v1, _v2); _v3.subVectors(_v2, _v1); const L = _v3.length(); if (L < 0.2) continue;
     // (a question open: the rope goes behind any answer pill it crosses (a gap over the pill), so a word like "I" never sits on a black line)
     let cuts = null; if (S.q && S.q.pos && Math.abs(_v3.y) > 0.05) for (const p of S.q.pos) { const tc = (p.y - _v1.y) / _v3.y; if (tc <= 0 || tc >= 1) continue;
       if (Math.hypot(_v1.x + _v3.x * tc - p.x, _v1.z + _v3.z * tc - p.z) > 0.18 * AS * jugK() + 0.12) continue; const h = 0.21 * jugK() / Math.abs(_v3.y); (cuts ||= []).push([tc - h, tc + h]); }
@@ -1960,14 +1988,15 @@ function snowDrop(E) {   // three right in a row: loose leaves and twigs rain on
 }
 // rivals: their own pace (rows a second), a pause at each question stop, then a leap (3 in 4) or a slip
 const RREAD = [0, 5.6, 6.6, 4.9];   // (B2B, by lane: each rival's reading time from the moment its question is up (Rob, Bruno, Holly); what is left when they get there, they wait)
+const rivOk = (R, qi) => hh(qi * 13.7 + R.lane * 3.3) < 0.75, rivalBrk = (R) => { if (R.crk != null) { R.hr += SP; rivalCrack(_E, R, R.crk); R.hr -= SP; R.crk = null; } };   // (the ice breaks as his axe leaves it)
 function rivalTick(E, R, dt) {
-  stepClimber(E, R, dt); if (R.fin || R.slowT > 0) return;
+  stepClimber(E, R, dt); if (R.crk != null && (R.st !== 'slip' || R.p * R.dur >= 0.32)) rivalBrk(R); if (R.fin || R.slowT > 0) return;
   if (R.st === 'stand' && R.hr === TOPR) { R.fin = true; R.finT = S.t; return; }
   if (R.st === 'stand' && (R.standT -= dt) <= 0) { startMove(R, 'grab', 0.5); return; }
   if (R.st !== 'idle') return;
-  const qi = R.ai.qi; if (qi < NQ && R.hr === stopRow(qi)) { R.ai.wait = R.ai.wait ?? (B2B ? Math.max(0.15, RREAD[R.lane] * (0.75 + 0.5 * hh(qi * 7 + R.lane)) - (S.t - (R.ai.qT || 0))) : 0.6 + 1.3 * hh(qi * 7 + R.lane)); R.ai.wait -= dt; if (R.ai.wait > 0) return; R.ai.wait = null; R.ai.qi++; R.ai.qT = S.t + 0.6;
-    const ok = hh(qi * 13.7 + R.lane * 3.3) < 0.75; R.boost = ok ? qBoost(B2B ? RREAD[R.lane] * (0.75 + 0.5 * hh(qi * 7 + R.lane)) : 99) : 1;   // (v177: their reading time sets their pace)
-    if (ok) { const off = [ANS_X, 0, -ANS_X][Math.floor(hh(qi + R.lane) * 3)]; R.jugs.set(R.hr + 2, off); R.jugList.push([R.hr + 2, off]); R.hr += 2; startMove(R, 'dyno', 1.0); } else { if (WORLDS && secOf(R.hr) === 3) rivalCrack(_E, R, qi); R.hr -= SP; startMove(R, 'slide', 0.9); }
+  const qi = R.ai.qi; if (qi < NQ && R.hr === stopRow(qi)) { R.ai.wait = R.ai.wait ?? (B2B ? Math.max(0.15, RREAD[R.lane] * (0.75 + 0.5 * hh(qi * 7 + R.lane)) - (S.t - (R.ai.qT || 0)) - (rivOk(R, qi) ? 0 : 0.4)) : 0.6 + 1.3 * hh(qi * 7 + R.lane)); R.ai.wait -= dt; if (R.ai.wait > 0) return; R.ai.wait = null; R.ai.qi++; R.ai.qT = S.t + 0.6;
+    const ok = rivOk(R, qi); R.boost = ok ? qBoost(B2B ? RREAD[R.lane] * (0.75 + 0.5 * hh(qi * 7 + R.lane)) : 99) : 1;   // (v177: their reading time sets their pace)
+    if (ok) { const off = [ANS_X, 0, -ANS_X][Math.floor(hh(qi + R.lane) * 3)]; R.jugs.set(R.hr + 2, off); R.jugList.push([R.hr + 2, off]); R.hr += 2; startMove(R, 'dyno', 1.0); } else { const sw = swapOf(R); R.dropS = sw && sw.odd ? -leadOf(R.hr) : leadOf(R.hr); R.crk = WORLDS && secOf(R.hr) === 3 ? qi : null; R.hr -= SP; R.st = 'slip'; const n = dropClip(R); if (n) startMove(R, 'slip', R.mv.clips[n].dur); else { rivalBrk(R); startMove(R, 'slide', 0.9); } }   // (the hand-made drop: 0.4 s longer than the slide, so they answered that much sooner: the race keeps its pace)
     return; }
   // (a light catch-up: more than 12 rows from where they like to be, they speed up or ease off; inside that the questions decide)
   const gap = R.hr - S.me.hr - R.ai.bias, band = gap > 12 ? 0.8 : gap < -12 ? 1.25 : 1;
