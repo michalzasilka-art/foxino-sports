@@ -1,0 +1,35 @@
+// Packs a clip-only GLB (no meshes): drops keys that linear blending rebuilds within a tolerance, stores rotations as
+// normalised 16-bit, shares equal time lists. Names, extras, nodes and channel order stay as they are.
+// node pack_clips.mjs in.glb out.glb [degrees=0.1] [metres=0.0004]   -> prints sizes and the worst joint error over all frames
+import fs from 'node:fs'; import zlib from 'node:zlib';
+const [, , IN, OUT, DEG = '0.1', MET = '0.0004'] = process.argv, TOL = +DEG * Math.PI / 180, TOLM = +MET;
+const read = (f) => { const b = fs.readFileSync(f), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)), bin = b.subarray(28 + n); return { b, j, bin }; };
+const N = { SCALAR: 1, VEC3: 3, VEC4: 4 };
+const acc = (G, i) => { const a = G.j.accessors[i], v = G.j.bufferViews[a.bufferView], o = (v.byteOffset || 0) + (a.byteOffset || 0), n = a.count * N[a.type], r = new Float64Array(n), s = a.componentType === 5122;
+  for (let k = 0; k < n; k++) r[k] = s ? Math.max(G.bin.readInt16LE(o + k * 2) / 32767, -1) : G.bin.readFloatLE(o + k * 4); return r; };
+const slerp = (a, b, t) => { let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3], s = 1; if (d < 0) { d = -d; s = -1; } let u, w; if (d > 0.999999) { u = 1 - t; w = t * s; } else { const h = Math.acos(d), q = Math.sin(h); u = Math.sin((1 - t) * h) / q; w = Math.sin(t * h) / q * s; }
+  const r = [0, 1, 2, 3].map((k) => a[k] * u + b[k] * w), l = Math.hypot(...r); return r.map((x) => x / l); };
+const ang = (a, b) => 2 * Math.asin(Math.min(1, 0.5 * Math.min(Math.hypot(...a.map((x, k) => x - b[k])), Math.hypot(...a.map((x, k) => x + b[k]))))) ;
+const lerp = (a, b, t) => a.map((x, k) => x + (b[k] - x) * t), dist = (a, b) => Math.hypot(...a.map((x, k) => x - b[k]));
+const at = (T, V, w, t, rot) => { const n = T.length; const g = (i) => Array.from(V.subarray(i * w, i * w + w)); if (t <= T[0]) return g(0); if (t >= T[n - 1]) return g(n - 1); let i = 1; while (T[i] < t) i++; const f = (t - T[i - 1]) / (T[i] - T[i - 1]); return (rot ? slerp : lerp)(g(i - 1), g(i), f); };
+const thin = (T, K, rot) => { const mix = rot ? slerp : lerp, err = rot ? ang : dist, tol = rot ? TOL : TOLM, n = T.length;
+  if (K.every((k) => err(k, K[0]) <= tol * 0.25)) return [0];
+  const keep = new Set([0, n - 1]), go = (a, b) => { if (b - a < 2) return; let w = 0, wi = -1; for (let i = a + 1; i < b; i++) { const e = err(mix(K[a], K[b], (T[i] - T[a]) / (T[b] - T[a])), K[i]); if (e > w) { w = e; wi = i; } } if (w > tol) { keep.add(wi); go(a, wi); go(wi, b); } };
+  go(0, n - 1); return [...keep].sort((a, b) => a - b); };
+const S = read(IN), J = structuredClone(S.j); J.accessors = []; const parts = { t: [], r: [], p: [] }, off = { t: 0, r: 0, p: 0 }, VI = { t: 0, r: 1, p: 2 }, times = new Map(); let k0 = 0, k1 = 0;
+const add = (v, buf, count, type, ct, more) => { J.accessors.push({ bufferView: VI[v], byteOffset: off[v], componentType: ct, count, type, ...more }); parts[v].push(buf); off[v] += buf.length; return J.accessors.length - 1; };
+for (const A of J.animations) for (const c of A.channels) { const s = A.samplers[c.sampler], rot = c.target.path === 'rotation', w = rot ? 4 : 3, T = acc(S, s.input), V = acc(S, s.output), K = Array.from(T, (_, i) => Array.from(V.subarray(i * w, i * w + w)));
+  if (s.interpolation !== 'LINEAR' || !/^(rotation|translation)$/.test(c.target.path)) throw Error('unexpected channel');
+  const ix = thin(T, K, rot); k0 += T.length; k1 += ix.length;
+  const tb = Buffer.from(new Float32Array(ix.map((i) => T[i])).buffer), key = tb.toString('hex'); if (!times.has(key)) times.set(key, add('t', tb, ix.length, 'SCALAR', 5126, { min: [Math.fround(T[ix[0]])], max: [Math.fround(T[ix.at(-1)])] })); s.input = times.get(key);
+  s.output = rot ? add('r', Buffer.from(new Int16Array(ix.flatMap((i) => K[i].map((x) => Math.round(x * 32767)))).buffer), ix.length, 'VEC4', 5122, { normalized: true }) : add('p', Buffer.from(new Float32Array(ix.flatMap((i) => K[i])).buffer), ix.length, 'VEC3', 5126); }
+const vs = ['t', 'r', 'p'].map((v) => Buffer.concat(parts[v])); let o = 0; J.bufferViews = vs.map((b) => { const r = { buffer: 0, byteOffset: o, byteLength: b.length }; o += b.length; return r; }); const bin = Buffer.concat(vs); J.buffers = [{ byteLength: bin.length }];
+let js = Buffer.from(JSON.stringify(J)); js = Buffer.concat([js, Buffer.alloc((4 - js.length % 4) % 4, 32)]); const pad = Buffer.concat([bin, Buffer.alloc((4 - bin.length % 4) % 4)]), h = Buffer.alloc(20), h2 = Buffer.alloc(8);
+h.write('glTF', 0); h.writeUInt32LE(2, 4); h.writeUInt32LE(28 + js.length + pad.length, 8); h.writeUInt32LE(js.length, 12); h.write('JSON', 16); h2.writeUInt32LE(pad.length, 0); h2.writeUInt32LE(0x004e4942, 4); fs.writeFileSync(OUT, Buffer.concat([h, js, h2, pad]));
+// check: every joint's world position, original against packed, 120 times a second
+const D = read(OUT), par = {}; D.j.nodes.forEach((n, i) => (n.children || []).forEach((c) => { par[c] = i; })); const qm = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]], qv = (q, v) => { const u = q.slice(0, 3), c = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], t = c(u, v).map((x) => 2 * x), z = c(u, t); return v.map((x, i) => x + q[3] * t[i] + z[i]); };
+const pose = (G, A, t) => { const L = G.j.nodes.map((n) => ({ r: n.rotation || [0, 0, 0, 1], p: n.translation || [0, 0, 0], s: n.scale || [1, 1, 1] })); for (const c of A.ch) L[c.n][c.rot ? 'r' : 'p'] = at(c.T, c.V, c.rot ? 4 : 3, t, c.rot); const W = []; const f = (i) => { if (W[i]) return W[i]; const l = L[i]; if (par[i] == null) return W[i] = { r: l.r, p: l.p, s: l.s }; const P = f(par[i]); return W[i] = { r: qm(P.r, l.r), p: qv(P.r, l.p.map((x, k) => x * P.s[k])).map((x, k) => x + P.p[k]), s: P.s.map((x, k) => x * l.s[k]) }; }; L.forEach((_, i) => f(i)); return W; };
+const load = (G, A) => ({ ch: A.channels.map((c) => { const s = A.samplers[c.sampler]; return { n: c.target.node, rot: c.target.path === 'rotation', T: acc(G, s.input), V: acc(G, s.output) }; }) });
+let worst = 0, wn = ''; S.j.animations.forEach((A, i) => { const B = D.j.animations[i]; if (A.name !== B.name || JSON.stringify(A.extras) !== JSON.stringify(B.extras)) throw Error('name or extras changed'); const a = load(S, A), b = load(D, B), end = Math.max(...a.ch.map((c) => c.T.at(-1))); for (let t = 0; t <= end; t += 1 / 120) { const p = pose(S, a, t), q = pose(D, b, t); p.forEach((x, k) => { const e = dist(x.p, q[k].p); if (e > worst) { worst = e; wn = `${A.name} ${D.j.nodes[k].name} t=${t.toFixed(2)}`; } }); } });
+const br = (f) => zlib.brotliCompressSync(fs.readFileSync(f), { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } }).length, kb = (x) => Math.round(x / 1024) + ' KB';
+console.log(`${IN.split(/[\\/]/).pop()}: ${kb(S.b.length)} -> ${kb(D.b.length)}, brotli ${kb(br(IN))} -> ${kb(br(OUT))}, keys ${k0} -> ${k1}, worst joint error ${(worst * 1000).toFixed(2)} (file units x1000) at ${wn}`);
