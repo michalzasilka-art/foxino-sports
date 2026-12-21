@@ -303,7 +303,7 @@ function wordTick(E) { if (!TOON || !S.q || !KIT.answer) return; const LW = isLa
     _v1.set(-0.18 * AS, 0, 0.065 * AS).applyMatrix4(J.matrixWorld).project(cam); _v2.set(0.18 * AS, 0, 0.065 * AS).applyMatrix4(J.matrixWorld).project(cam);
     const pw = Math.hypot((_v2.x - _v1.x) * W / 2, (_v2.y - _v1.y) * H / 2), txt = sp.textContent || ''; if (sp._t !== txt) { _wctx.font = '900 100px ' + WFONT; sp._w = Math.max(1, _wctx.measureText(txt).width) / 100; sp._t = txt; }
     if (k === 1) S.platePx = pw;   // (the middle plate's width on screen: the landscape framer's measure)
-    sp.style.fontSize = Math.max(13, LW ? Math.min(pw * 0.78 / sp._w, pw * 0.37) : Math.min(pw * 0.76 / sp._w, pw * 0.36)).toFixed(1) + 'px'; } }
+    sp.style.fontSize = Math.max(LW ? 14.5 : 13, LW ? Math.min(pw * 0.78 / sp._w, pw * 0.37) : Math.min(pw * 0.76 / sp._w, pw * 0.36)).toFixed(1) + 'px'; } }
 // (v176, T1 nit: answered early, before he is at the holds: the strip's words close; the word he picked stays on its plate (green right, red wrong)
 //  till he takes the hold, and the slab's gap shows it at once)
 let _pick = null;
@@ -682,7 +682,7 @@ function ankleCap(K) { const c = K.c, r = _ikq[0].copy(c.quaternion).multiply(_i
   c.quaternion.copy(r.multiply(_ikq[2].setFromAxisAngle(a, t1)).multiply(K.cRest)); c.updateMatrixWorld(true); }
 function ikB(K, T, P, w, dt) {
   if (!_ikq[0]) { for (let i = 0; i < 5; i++) _ikq[i] = new THREE.Quaternion(); _ikm[0] = new THREE.Matrix4(); _ikm[1] = new THREE.Matrix4(); }
-  if (RCH) stretch(K, T, w); if (w < 0.002) { if (NAT) { (K.qa || (K.qa = K.a.quaternion.clone())).copy(K.a.quaternion); (K.qb || (K.qb = K.b.quaternion.clone())).copy(K.b.quaternion); } return; } const { a, b, c } = K;
+  if (RCH && !K.ns) stretch(K, T, w); if (w < 0.002) { if (NAT) { (K.qa || (K.qa = K.a.quaternion.clone())).copy(K.a.quaternion); (K.qb || (K.qb = K.b.quaternion.clone())).copy(K.b.quaternion); } return; } const { a, b, c } = K;
   c.quaternion.copy(K.cRest);   // (the wrist/ankle straight on the bone; the hand/foot aim after this turns it from there: no clip twist left in it)
   a.getWorldPosition(_v1); b.getWorldPosition(_v2); c.getWorldPosition(_v3); const l1 = _v1.distanceTo(_v2), l2 = _v2.distanceTo(_v3);
   const D = _v4.copy(T).sub(_v1); let d = D.length(); D.multiplyScalar(1 / Math.max(1e-6, d)); d = cl(d, Math.abs(l1 - l2) + 0.01, (l1 + l2) * 0.999);
@@ -852,9 +852,12 @@ const _lq = [];
 function mvLeg(a, b, e, T, w) { if (w <= 0) return; if (!_lq[0]) { _lq[0] = new THREE.Quaternion(); _lq[1] = new THREE.Vector3(); _lq[2] = new THREE.Vector3(); } e.getWorldQuaternion(_lq[0]); a.getWorldPosition(_v1); b.getWorldPosition(_v2); e.getWorldPosition(_v3); const l1 = _v1.distanceTo(_v2), l2 = _v2.distanceTo(_v3), d0 = _v1.distanceTo(_v3), t = _lq[1].copy(_v3).lerp(T, w), d = cl(t.distanceTo(_v1), Math.abs(l1 - l2) + 0.02, (l1 + l2) * 0.998);
   const bend = (x) => Math.PI - Math.acos(cl((l1 * l1 + l2 * l2 - x * x) / (2 * l1 * l2), -1, 1)), ax = _lq[2].subVectors(_v2, _v1).cross(_v3.sub(_v2)); if (ax.lengthSq() < 1e-8) ax.set(1, 0, 0); ax.normalize(); rotWorld(b, _q.setFromAxisAngle(ax, bend(d) - bend(cl(d0, 0, (l1 + l2) * 0.9999)))); a.updateMatrixWorld(true);
   e.getWorldPosition(_v3).sub(_v1).normalize(); _v2.copy(t).sub(_v1).normalize(); rotWorld(a, _q.setFromUnitVectors(_v3, _v2)); a.updateMatrixWorld(true); b.getWorldQuaternion(_q); e.quaternion.copy(_q.invert().multiply(_lq[0])); e.updateMatrixWorld(true); }
+// (his leg in a clip, solved again: same place for the shoe, the kneecap out and toward the wall, the ankle near its rest, the leg its own length)
+function mvKnee(C, j, T, dt) { const K = C.ikb[j + 2], q = C.root.quaternion, P = PL[j + 2]; K.ns = true; K.a.getWorldPosition(P).add(_tmp.set(SIDE[j] * 0.5, 0.4, 0.55).applyQuaternion(q)); ikB(K, T, P, 1, dt);
+  prof(T.y, _pf); TD.set(0, -_pf.ny * 0.87 + _pf.ty * 0.49, -_pf.nz * 0.87 + _pf.tz * 0.49).normalize(); if (K.lc) { boneTo(K.c, K.lc, TD, K.Hc, 1); ankleCap(K); } }
 const _mw = [null, null, null];
 function mvPose(E, C, dt) { const M = C.mv, r = C.hr, sw = swapOf(C), s = sw && sw.odd ? -leadOf(r) : leadOf(r), move = C.st === 'move', nm = (move ? 'climb_move_' : 'climb_hang_') + (s > 0 ? 'L' : 'R'), c = M.clips[nm], R = C.root, T = C.tgt, key = nm + r; if (!_mw[0]) for (let i = 0; i < 3; i++) _mw[i] = new THREE.Vector3();
-  if (!M.on) { mvSnap(C); mvRest(M); M.on = true; M.pin = {}; } else if (key !== M.key && (move ? !M.wasMove : sw && !M.wasMove && M.hr === r)) mvSnap(C); M.key = key; M.hr = r; C.rsOn = !!sw; const st = sw ? sw.t : 9; M.wasMove = move;
+  if (!M.on) { mvSnap(C); mvRest(M); M.on = true; M.pin = {}; for (const K of C.ikb) { K.f = 1; K.qa = K.qb = K.pn = null; } } else if (key !== M.key && (move ? !M.wasMove : sw && !M.wasMove && M.hr === r)) mvSnap(C); M.key = key; M.hr = r; C.rsOn = !!sw; const st = sw ? sw.t : 9; M.wasMove = move;
   const t = move ? mvTime(C, C.p) : (C.restT % c.dur), up = mvKey(c, 'up', t), k = move ? cl((up - M.o0.up) / (SP * ROW), 0, 1) : 1, r0 = move ? r - SP : r;
   // where he is: the hips under the wrist he held at the start of this clip, moved as the clip says (from the last hold to this one: their own heights and depths)
   _m.makeBasis(_v1.set(1, 0, 0), (prof(Math.max(r0 - 1.5, 0) * ROW + up, _pf), _v2.set(0, _pf.ty, _pf.tz)), _v3.set(0, -_pf.ny, -_pf.nz)); R.quaternion.setFromRotationMatrix(_m);
@@ -864,9 +867,12 @@ function mvPose(E, C, dt) { const M = C.mv, r = C.hr, sw = swapOf(C), s = sw && 
   mvBlend(C, dt, st < 0.7 ? 0.55 : 0.16);
   // the hands and shoes that hold
   FLY.fill(1); LOOSE[0] = LOOSE[1] = 0; const H = c.H, L = ['armL', 'armR', 'legL', 'legR'], En = ['handL', 'handR', 'footL', 'footR'];
-  for (let i = 0; i < 4; i++) { const h = H[L[i]], a = C.B[L[i]], e = C.B[En[i]], on = h && t >= h[0] && t <= h[1]; if (i < 2 && st < 0.7) { wristOn(C, r, SIDE[i], T[i].p); if (on || C.restT > SWT0 + 0.02) mvPull(M, i, a, e, T[i].p, on ? sstep(0.08, 0.36, st) : 1 - sstep(0.42, 0.62, st)); FLY[i] = 0; continue; } if (!on) { e.getWorldPosition(T[i].p); if (h && i < 2 && h[0] > 0 && t > h[0] - 0.12) { wristOn(C, r, SIDE[i], _mw[0]); T[i].p.copy(_mw[0]); mvPull(M, i, a, e, _mw[0], sstep(h[0] - 0.12, h[0], t)); } if (i > 1) M.pin[i] = null; continue; }
+  for (let i = 0; i < 4; i++) { const h = H[L[i]], a = C.B[L[i]], e = C.B[En[i]], on = h && t >= h[0] && t <= h[1]; if (i < 2 && st < 0.7) { wristOn(C, r, SIDE[i], T[i].p); if (on || C.restT > SWT0 + 0.02) mvPull(M, i, a, e, T[i].p, on ? sstep(0.08, 0.36, st) : 1 - sstep(0.42, 0.62, st)); FLY[i] = 0; continue; } if (!on) { e.getWorldPosition(T[i].p); if (h && i < 2 && h[0] > 0 && t > h[0] - 0.12) { wristOn(C, r, SIDE[i], _mw[0]); T[i].p.copy(_mw[0]); mvPull(M, i, a, e, _mw[0], sstep(h[0] - 0.12, h[0], t)); } if (i > 1) { M.pin[i] = null; if (LEGK) mvKnee(C, i - 2, T[i].p, dt); } continue; }
     FLY[i] = 0; const ru = h[0] > 0 ? sstep(h[0], h[0] + 0.08, t) : 1, rd = h[1] < 9 ? 1 - sstep(h[1] - 0.05, h[1] + 0.001, t) : 1;
     if (i < 2) { wristOn(C, h[0] > 0 || !move ? r : r0, SIDE[i], T[i].p); mvPull(M, i, a, e, T[i].p, rd); }
+    else if (LEGK) { const j = i - 2; e.getWorldPosition(_mw[0]); let P = M.pin[i]; if (P && _mw[0].distanceToSquared(P.p) > 0.12) P = null; if (!P) P = M.pin[i] = { p: _mw[0].clone(), z: 0, n: 0 };
+      const at = () => { _mw[1].copy(P.p); _mw[1].z += P.z; return T[i].p.copy(_mw[0]).lerp(_mw[1], ru * rd); }; mvKnee(C, j, at(), dt);
+      if (IZ.z && C.shoe && C.shoe[j].length && P.n < 40) for (let n = P.n++ < 3 ? 2 : 1; n > 0; n--) { let g = 9; for (const q of C.shoe[j]) { _v2.copy(q).applyMatrix4(e.matrixWorld); prof(_v2.y, _pf); g = Math.min(g, _pf.z - _v2.z - iz(_v2.x, _v2.y)); } if (g < 1) P.z = cl(P.z + cl(g + 0.006, -0.3, 0.3) * (P.n < 4 ? 0.8 : 0.3), -0.12, 0.24); if (P.n < 4) mvKnee(C, j, at(), 0); } }
     else { const j = i - 2, kn = C.B[j ? 'kneeR' : 'kneeL']; let P = M.pin[i]; if (P && e.getWorldPosition(_mw[1]).distanceToSquared(P.p) > 0.12) P = null; if (!P) { P = M.pin[i] = { p: e.getWorldPosition(new THREE.Vector3()), z: 0, n: 0 }; }
       if (IZ.z && !C.gearOn && C.shoe && C.shoe[j].length && P.n < 40) { P.n++; _mw[0].copy(P.p); _mw[0].z += P.z; mvLeg(a, kn, e, _mw[0], 1); let g = 9; const pz = _pf.z; for (const q of C.shoe[j]) { _v2.copy(q).applyMatrix4(e.matrixWorld); prof(_v2.y, _pf); g = Math.min(g, _pf.z - _v2.z - iz(_v2.x, _v2.y)); } void pz; if (g < 1) P.z = cl(P.z + cl(g + 0.006, -0.3, 0.3) * (P.n < 4 ? 0.8 : 0.3), -0.12, 0.24); }
       _mw[0].copy(P.p); _mw[0].z += P.z; T[i].p.copy(_mw[0]); mvLeg(a, kn, e, _mw[0], ru * rd); } }
@@ -879,7 +885,7 @@ function poseClimber(E, C, dt) {
   if (!_st[0]) { for (let i = 0; i < 4; i++) { _st[i] = new THREE.Vector3(); _dst[i] = new THREE.Vector3(); } PL = [0, 1, 2, 3].map(() => new THREE.Vector3()); HD = new THREE.Vector3(); TD = new THREE.Vector3(); FL = new THREE.Vector3(); AX = new THREE.Vector3(); AXI = new THREE.Vector3(); }
   if (C.mv) { if (C.mv.und) { C.mv.und = false; mvSnapPose(C.mv); for (const s of C.mv.sn) { s.b.quaternion.copy(s.uq); s.b.position.copy(s.up); s.b.scale.copy(s.us); } }   // (the fade is laid on top and taken off again: nothing of it stays in the bones)
     if (C.st === 'move' && !axeRow(C, C.hr) && !C.gearOn || (C.st === 'idle' || C.st === 'shake') && !C.gearOn && !S.gust && !(isLedge(C.hr) && C.hr > 0)) { mvPose(E, C, dt); C.mv.shown = false; return; }
-    if (C.mv.on) { mvSnap(C); C.mv.on = false; if (C.mixer) { C.mixer.stopAllAction(); C.curA = null; C.curN = ''; } mvRest(C.mv); C.keep = null; for (const K of C.ikb) { K.f = 1; K.qa = K.qb = K.pn = null; } } }
+    if (C.mv.on) { mvSnap(C); C.mv.on = false; if (C.mixer) { C.mixer.stopAllAction(); C.curA = null; C.curN = ''; } mvRest(C.mv); C.keep = null; for (const K of C.ikb) { K.f = 1; K.ns = false; K.qa = K.qb = K.pn = null; } } }
   let standK = 0, bodyRow, hang = 0; FLY.fill(0); FK.fill(-1); if (!FA[0]) for (let i = 0; i < 4; i++) { FA[i] = new THREE.Vector3(); FB[i] = new THREE.Vector3(); }   // (FLY: how far each hand/foot is into its swing to the next hold, 0 on a hold)   // (standK: 1 = standing upright on the ground, a ledge or the summit)
   C.icd = C.icd || 0; if (RCH && ICEK) C.icd += ((axeRow(C, C.hr) ? 0.13 : 0) - C.icd) * Math.min(1, dt * 7); const p = C.p, RN = RCH && /^(move|dyno|idle|shake)$/.test(C.st) ? rchPose(C, T, dt) : null;
   if (RN) bodyRow = RN.row;
@@ -1570,7 +1576,7 @@ function buildQSlab(E) {
     slab.userData.noCast = true; txt.userData.noCast = true; txt.renderOrder = 2; grp.add(slab, txt); grp.visible = false; E.scene.add(grp);
     return { MS, mat0: mat, grp, slab, txt, cv, tex, on: false, g: 0, delay: 0, top: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }; });
   S.qs = S.qsU[0];   // (two, used in turn, as the answer slabs)
-  if (!document.getElementById('clQsCss')) { const st = document.createElement('style'); st.id = 'clQsCss'; st.textContent = 'body.clQS #faSent{display:none}body.clQS #faStrip{width:auto;padding:4px 6px}'; document.head.appendChild(st); }
+  if (!document.getElementById('clQsCss')) { const st = document.createElement('style'); st.id = 'clQsCss'; st.textContent = 'body.clQS #faSent{display:none}body.clQS #faStrip{width:auto;padding:4px 6px}body.clQS.clQSt #faSent{display:block}body.clQS.clQSt #faStrip{width:max-content;max-width:min(600px,calc(100% - 200px));padding:5px 14px;opacity:1!important;top:calc(8px + var(--safe-t,0px))}body.clQSt #hudMain{opacity:0!important}body.clAnsF .faW{padding:13px 3px;min-width:36px}'; document.head.appendChild(st); }
   document.body.classList.add('clQS'); try { document.fonts && document.fonts.load('64px "Lilita One"'); } catch (e) {}
 }
 function qsTokens(q) { const out = [], add = (t) => { for (const seg of String(t || '').split(/(\([^)]*\))/)) { if (!seg) continue; if (/^\(.*\)$/.test(seg)) { out.push({ t: seg, h: 1 }); continue; } for (const w of seg.split(/\s+/)) if (w) out.push({ t: w, np: out.length > 0 && out[out.length - 1].gap && /^[.,!?;:]/.test(w) }); } };
@@ -1602,7 +1608,7 @@ function qsShow(C, q, fq) {
   const SW = M.w * s, H = M.h * s, hc = q.A * ROW + bb.max.y * JK + 0.08 + H / 2;
   QS.slab.geometry = M.geo; QS.slab.material = ICE ? (S.iceSlabM || (S.iceSlabM = new THREE.MeshStandardMaterial({ color: 0xf2f9ff, roughness: 0.22, metalness: 0, envMapIntensity: 1.0, emissive: 0xa9c6de, emissiveIntensity: 0.4 }))) : QS.mat0; QS.txt.scale.set(M.fw, M.fh, 1); QS.txt.position.z = M.fz + 0.008; QS.s = s;   // (the words 8 mm in front of the face (x s))
   let z = -9; for (let i = 0; i <= 8; i++) for (let j = 0; j <= 4; j++) z = Math.max(z, SEAT && WZ.size ? wz(uc - SW / 2 + SW * i / 8, hc - H / 2 + H * j / 4) : 0);   // (its flat back 2 cm into the most forward rock under it)
-  wp(uc, hc, z - SEAT_IN, QS.grp.position); holdQuat(hc, QS.grp.quaternion); QS.grp.visible = true; QS.grp.scale.setScalar(0.01); QS.on = true; QS.g = 0; QS.H = H; QS.W = SW; QS.b = 0; QS.nb = 0; QS.up = 0; (QS.p0 = QS.p0 || new THREE.Vector3()).copy(QS.grp.position); QS.fh = M.fh * s; QS.fw = M.fw * s;
+  wp(uc, hc, z - SEAT_IN, QS.grp.position); holdQuat(hc, QS.grp.quaternion); QS.grp.visible = true; QS.grp.scale.setScalar(0.01); QS.on = true; QS.g = 0; QS.H = H; QS.W = SW; QS.b = 0; QS.nb = 0; QS.px = 0; QS.up = 0; (QS.p0 = QS.p0 || new THREE.Vector3()).copy(QS.grp.position); QS.fh = M.fh * s; QS.fw = M.fw * s;
   wp(uc + SW / 2, hc + H / 2, z + 0.1, QS.top[0]); wp(uc, hc + H / 2, z + 0.1, QS.top[1]); wp(uc - SW / 2, hc + H / 2, z + 0.1, QS.top[2]); q.top = QS.top;
   C.hidden[1] = Math.max(C.hidden[1], Math.ceil((hc + H / 2 + 0.15) / ROW));   // (his holds under the slab stay hidden)
 }
@@ -1610,11 +1616,14 @@ function qsDone(r) { const QS = S.qs; if (!QS || !QS.on || !QS.lay) return; cons
   if (ok) qsDraw(fq.right, '#2fbf6a'); else if (k >= 0 && fq.words[k]) qsDraw(fq.words[k].text, '#e5484d'); else qsDraw(fq.right, '#2fbf6a');
   QS.on = false; QS.delay = ok ? 0.75 : 1.1; }
 // (landscape: while the next answers are still far up, they are drawn bigger and a little further apart; at the holds they are their own size and place again)
-const ANSG = +(Q.get('ansg') ?? 1.33);
+const ANSG = +(Q.get('ansg') ?? 1.6), ANSC = 0.3, QST = 14;   // (at their largest the three move ANSC m toward the middle between the neighbours' holds: clear of both)
 function ansGrow(rdt) { const q = S.q; if (!q || !LSK || !B2B || !isLand() || S.lsQ !== q || !S.lsPP) return; if (!q.p0) { q.p0 = q.pos.map((p) => p.x); q.gr = cl(LPP / S.lsPP, 1, ANSG); } q.gr += (cl(LPP / S.lsPP, 1, ANSG) - q.gr) * Math.min(1, rdt * 4); if (q.gr < 1.004) q.gr = 1;
-  for (let k = 0; k < 3; k++) { q.pos[k].x = q.p0[1] + (q.p0[k] - q.p0[1]) * q.gr; const m = S.jugs[k]; if (m) { m.position.x = q.pos[k].x; m.userData.gr = q.gr; } }
+  for (let k = 0; k < 3; k++) { q.pos[k].x = q.p0[1] + ANSC * (q.gr - 1) / 0.6 + (q.p0[k] - q.p0[1]) * q.gr; const m = S.jugs[k]; if (m) { m.position.x = q.pos[k].x; m.userData.gr = q.gr; } }
   const QS = S.qs; if (QS && QS.on && q.top === QS.top) { const up = S.agBB.max.y * jugK() * (q.gr - 1), d = up - (QS.up || 0); QS.up = up; QS.p0.y += d; for (const t of QS.top) t.y += d; } }
-function qsTick(rdt, E) { ansGrow(rdt); if (S.qsU) for (const QS of S.qsU) if (QS.grp.visible) qsTick1(QS, rdt, E); if (E && S.qsU) hudClear(E); }
+// (landscape, the question still so far up that its board's words are under QST px: the sentence in the strip at the top, till the board can be read)
+function qsStrip() { const QS = S.qs, on = !!(LSK && B2B && isLand() && S.q && S.phase === 'climb' && QS && QS.on && QS.px > 0 && QS.px < (S.stripT ? QST + 0.6 : QST)); if (on !== !!S.stripT) { S.stripT = on; document.body.classList.toggle('clQSt', on); }
+  const far = !!(LSK && B2B && isLand() && S.q && S.q.gr > 1.15); if (far !== !!S.ansF) { S.ansF = far; document.body.classList.toggle('clAnsF', far); } }   // (small far answers: a taller, wider place to tap)
+function qsTick(rdt, E) { ansGrow(rdt); qsStrip(); if (S.qsU) for (const QS of S.qsU) if (QS.grp.visible) qsTick1(QS, rdt, E); if (E && S.qsU) hudClear(E); }
 // (T1, Summit: on the way up to it the words were 13-17 px on a small phone. The slab grows from its bottom edge (over the pills) till they are ~18.6 px, at most x QS_B,
 //  and never past the screen's edges; at the holds it is its own size again)
 const QS_PX = +(Q.get('qspx') ?? 18.6), QS_B = +(Q.get('qsb') ?? 1.6), QS_BL = +(Q.get('qsbl') ?? 2.3); let _qa = null, _qb = null, _qu = null, _qr = null;   // (made in initTmp: three is not loaded yet here)
@@ -1624,8 +1633,8 @@ function qsGrow(QS, E, rdt) {
   px(_qa.copy(QS.p0).addScaledVector(_qu, QS.fh / 2)); px(_qb.copy(QS.p0).addScaledVector(_qu, -QS.fh / 2)); const fh = Math.hypot(_qa.x - _qb.x, _qa.y - _qb.y), font = QS.lay ? fh * QS.lay.F / QS.lay.CH : 99, yb = _qb.y; QS.above = yb < 4;
   px(_qa.copy(QS.p0).addScaledVector(_qr, QS.W / 2)); px(_qb.copy(QS.p0).addScaledVector(_qr, -QS.W / 2)); const xc = (_qa.x + _qb.x) / 2, hw = Math.abs(_qa.x - _qb.x) / 2;
   const lim = Math.min((Math.min(xc - (S.rOn ? (S.race && S.race.x0 || 4) + 36 : 6), W - 6 - xc)) / Math.max(1, hw), (yb - 6) / Math.max(1, fh * QS.H / QS.fh)), LS = LSK && B2B && isLand(), want = cl((LS ? 17.5 : QS_PX) / Math.max(1, font), 1, Math.max(1, Math.min(LS ? QS_BL : QS_B, lim)));
-  if (LS) { const nb = cl(17.5 / Math.max(1, font), 1, QS_BL); QS.nb = QS.nb ? QS.nb + (nb - QS.nb) * Math.min(1, rdt * 3) : nb; } else QS.nb = 1;
-  QS.b = QS.b ? QS.b + (want - QS.b) * Math.min(1, rdt * 5) : want; }
+  if (LS) { const nd = 17.5 / Math.max(1, font), nb = nd > QS_BL * (QS.farB ? 0.85 : 1) ? 1 : cl(nd, 1, QS_BL); QS.farB = nb === 1 && nd > 1.5; QS.nb = QS.nb ? QS.nb + (nb - QS.nb) * Math.min(1, rdt * 3) : nb; } else QS.nb = 1;
+  QS.b = QS.b ? QS.b + (want - QS.b) * Math.min(1, rdt * 5) : want; QS.px = font * QS.b; }
 // (T1: the height and time, the 4 / 12 strip, the hearts, the friend's chips lay over the sentence on the way up: whatever covers it fades back till it is clear)
 const HUD_IDS = ['leaveBtn', 'muteBtn', 'hudMain', 'faStrip', 'hrtRow', 'friendChip', 'clFriend', 'combo'];
 function hudClear(E) {
@@ -1633,7 +1642,7 @@ function hudClear(E) {
   if ((S.dimN = (S.dimN || 0) + 1) % 3) return; let r = null; const QS = S.qs, W = innerWidth, H = innerHeight;
   if (QS && QS.grp.visible && S.phase === 'climb') { r = [1e9, 1e9, -1e9, -1e9]; QS.txt.updateWorldMatrix(true, false); for (const [x, y] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) { _qa.set(x, y, 0).applyMatrix4(QS.txt.matrixWorld).project(E.camera); const X = (_qa.x * 0.5 + 0.5) * W, Y = (-_qa.y * 0.5 + 0.5) * H; r[0] = Math.min(r[0], X); r[1] = Math.min(r[1], Y); r[2] = Math.max(r[2], X); r[3] = Math.max(r[3], Y); } }
   for (const id of HUD_IDS) { const el = document.getElementById(id); if (!el) continue; const was = el.classList.contains('clDim'); let hit = false;
-    if (r) { const b = el.getBoundingClientRect(), m = was ? 20 : 12; hit = b.width > 0 && b.left < r[2] + m && b.right > r[0] - m && b.top < r[3] + m && b.bottom > r[1] - m; }
+    if (r && !(S.stripT && id === 'faStrip')) { const b = el.getBoundingClientRect(), m = was ? 20 : 12; hit = b.width > 0 && b.left < r[2] + m && b.right > r[0] - m && b.top < r[3] + m && b.bottom > r[1] - m; }
     if (hit !== was) el.classList.toggle('clDim', hit); } S.qsRect = r; }
 function qsTick1(QS, rdt, E) {
   if (QS.on) QS.g = Math.min(1, QS.g + rdt * 4); else if ((QS.delay -= rdt) <= 0) { QS.g -= rdt * 3.5; if (QS.g <= 0) { QS.g = 0; QS.grp.visible = false; } }
