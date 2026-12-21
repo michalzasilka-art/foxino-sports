@@ -63,7 +63,11 @@ if (WORLDS) SECS.splice(0, 5, { name: 'NATURE HILL', ang: 78, wind: 0.05, c0: 0x
   { name: 'SNOWY PEAKS', ang: 90, wind: 0.35, c0: 0x87857a, c1: 0x4f7d3c, mood: 'w3', fog: 0.72 }, { name: 'ICE WALL', ang: 88, wind: 0.45, c0: 0x9a9580, c1: 0x7fa64a, mood: 'w4', fog: 0.85 });
 if (SUMMIT) SECS.forEach((s, i) => Object.assign(s, { ang: 90, name: ['NATURE HILL', 'DESERT CANYON', 'SNOWY MOUNTAIN', 'FROZEN ICE WALL'][i] }));   // (Summit: one straight wall; his world names)
 const GUSTS = [[], [1], [0, 2], [0, 1, 2], [0, 1, 2]];   // (per section: after which question a gust comes)
-const RIVALS = [{ file: 'rob-ride', name: 'Rob', lane: 1, rate: 2.3, bias: 0 }, { file: 'bear-ride', name: 'Bruno', lane: 2, rate: 2.15, bias: -5 }, { file: 'hare-ride', name: 'Holly', lane: 3, rate: 2.45, bias: 5 }];   // (rows a second; bias: where each likes to be against Foxino)
+// (21 Dec, Michal: "For the climbing use the original characters from the file but make them a bit bulkier.": Max, Mia, Leo and Zoe of his Summit-Club.html: one body
+//  and one clip file for all four, each with its own accent (stripe, zip, boot cuff), by lane; &crew=0: Foxino, Rob, Bruno and Holly as before (Darts keeps them))
+const CREW = SUMMIT && Q.get('crew') !== '0', CREW_F = 'climb-crew', CREW_N = ['Max', 'Mia', 'Leo', 'Zoe'], CREW_C = [0xff7032, 0x119cff, 0xffcc1a, 0xad66ff], CREW_SKIN = [0xe3a67d, 0xf1d3b0, 0x8d5a3b, 0xc98d63], hexS = (n) => '#' + n.toString(16).padStart(6, '0');
+const CREW_H = [[2.1, 2.3, 1], [1.2, 1.25, 1.15], [1.2, 1.2, 1], [1.25, 1.25, 1.1]];   // (the stone and the light take the accents down: Max's orange came out brick red on the holds)
+const RIVALS = [{ file: 'rob-ride', name: 'Rob', lane: 1, rate: 2.3, bias: 0 }, { file: 'bear-ride', name: 'Bruno', lane: 2, rate: 2.15, bias: -5 }, { file: 'hare-ride', name: 'Holly', lane: 3, rate: 2.45, bias: 5 }]; if (CREW) for (const r of RIVALS) r.name = CREW_N[r.lane];   // (rows a second; bias: where each likes to be against Foxino)
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), sstep = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 const hh = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
@@ -123,8 +127,8 @@ export const _S = S;
 // ---------- the climbers: one rider skeleton each (bike hidden), posed every frame and corrected with IK ----------
 const GLB = new Map();
 function loadGLB(path) { if (!GLB.has(path)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(path, L.loadAsync(path)); } return GLB.get(path); }
-const KV = 12, KVM = 17;   // (the climb models' ?v= number; the hand-made clips' own)
-const rideGLB = (file) => loadGLB(file.startsWith('climb-') ? `models/climb/${file}.glb?v=${KV}` : `models/mtb/${file}${MOB}.glb?v=5`);
+const KV = 12, KVM = 17, KVC = 3;   // (the climb models' ?v= number; the hand-made clips' own; KVC: the crew's two files)
+const rideGLB = (file) => loadGLB(file.startsWith('climb-') ? `models/climb/${file}.glb?v=${file === CREW_F ? KVC : KV}` : `models/mtb/${file}${MOB}.glb?v=5`);
 // B3's climber (the rider's body and rig in a climbing outfit, ice axes and crampons, 20 clips) and B4's copies of it: the friend in a magenta jacket, and the phone files
 const FOX = LOW ? 'climb-foxino-m' : 'climb-foxino', FOX_FRIEND = LOW ? 'climb-foxino-friend-m' : 'climb-foxino-friend';
 
@@ -467,7 +471,7 @@ async function loadKit() {
 }
 // (v178: the ice tools: B1's tool (grip at its origin, shaft +Y, pick +Z) in a holder the old axe code knows (shaft +X, pick -Z), on each hand bone: the shaft
 //  along the knuckle line (the head over the index finger), the pick the way the fingers point, the grip a little into the palm. The grip in the climber's colour)
-const TOOL_COL = [0xff8a1f, 0x3a8dff, 0xf2b705, 0xff5fa8], TOOL_S = +(Q.get('its') ?? 1);
+const TOOL_COL = CREW ? CREW_C : [0xff8a1f, 0x3a8dff, 0xf2b705, 0xff5fa8], TOOL_S = +(Q.get('its') ?? 1);
 function giveTools(C, sc, lane) { if (!KIT.icetool || C.axeL) return; const fb = (n) => { let b = null; sc.traverse((o) => { if (!b && o.isBone && o.name.replace(/^mixamorig:?/, '') === n) b = o; }); return b; }, w = (b) => b.getWorldPosition(new THREE.Vector3());
   const R = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1)), tq = new THREE.Quaternion().setFromRotationMatrix(R);
   for (const [side, S0] of [['L', 'Left'], ['R', 'Right']]) { const H = C.B['hand' + side], M = C.B['mid' + side], I = fb(S0 + 'HandIndex1'), P = fb(S0 + 'HandPinky1'), T = fb(S0 + 'HandThumb1'); if (!H || !M || !I || !P) continue;
@@ -507,9 +511,14 @@ function cramponFit(C, wpos) { ['L', 'R'].forEach((k, j) => { const o = C.sc.get
   const ws = o.getWorldScale(new THREE.Vector3()), s = cl((z[1] - z[0]) * 1.04 / Math.max(0.01, (G.max.z - G.min.z) * ws.z), 0.7, 1.2), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, new THREE.Vector3(0, 1, 0), d)); ws.multiplyScalar(s);
   const c = G.getCenter(new THREE.Vector3()); c.y = G.max.y; c.multiply(ws).applyQuaternion(q); const at = X.clone().multiplyScalar((x[0] + x[1]) / 2).addScaledVector(d, (z[0] + z[1]) / 2).setY(y0 + 0.002).sub(c);
   new THREE.Matrix4().compose(at, q, ws).premultiply(ft.matrixWorld.clone().invert()).decompose(o.position, o.quaternion, o.scale); o.updateMatrixWorld(true); }); }
+// (the crew's colours: flat, as Michal's file draws them; "Accent" in the climber's own, "Skin" each one's own tone (the cheeks are a shade in the vertex colours); the other materials are shared by all four)
+const _crewM = new Map(), SKIN_LIT = +(Q.get('skinlit') ?? 0.32);   // (lead: the faces came out dark on the podium, Mia's grey: the skin lights itself a little)
+function crewTint(sc, lane) { const f = (m) => { const a = /accent/i.test(m.name), sk = /^skin/i.test(m.name), id = m.uuid + (a || sk ? lane : ''); let b = _crewM.get(id); if (!b) { b = new THREE.MeshLambertMaterial({ name: m.name, color: m.color.clone(), map: m.map || null, vertexColors: !!m.vertexColors, flatShading: true, side: m.side }); if (a) b.color.setHex(CREW_C[lane]); if (sk) { b.color.setHex(CREW_SKIN[lane]); b.emissive.setHex(CREW_SKIN[lane]).multiplyScalar(SKIN_LIT); } _crewM.set(id, b); } return b; };
+  sc.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); }); }
 async function makeClimber(E, file, lane, name, cast = true) {
-  const g = await rideGLB(file), mk = MVF.find((m) => file.includes(m[0])), mg = RCH && MVC && mk ? await loadGLB(`models/climb/climb-${mk[0]}-moves.glb?v=${KVM}`).catch(() => null) : null, sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);   // (mg: Blender A's hand-made climbing clips, no mesh)
+  const g = await rideGLB(file), mk = MVF.find((m) => file.includes(m[0])), mg = RCH && MVC && mk ? await loadGLB(`models/climb/climb-${mk[0]}-moves.glb?v=${mk[0] === 'crew' ? KVC : KVM}`).catch(() => null) : null, sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);   // (mg: Blender A's hand-made climbing clips, no mesh)
   sc.traverse((o) => { if (/bike|wheel|fork|chain|pedal|crank|saddle|handle/i.test(o.name) && o !== sc) o.visible = false; if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; if (!o.isSkinnedMesh) o.userData.noCast = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
+  if (file === CREW_F) crewTint(sc, lane);
   const root = new THREE.Group(); root.add(sc); E.scene.add(root);
   const B = {}; for (const k in BN) { let b = null; sc.traverse((o) => { if (!b && o.isBone && o.name.replace(/^mixamorig:?/, '') === BN[k]) b = o; }); B[k] = b; }
   const rest = new Map(); sc.traverse((o) => { if (o.isBone) rest.set(o, o.quaternion.clone()); });
@@ -534,8 +543,9 @@ async function makeClimber(E, file, lane, name, cast = true) {
     const pa = wpos(a), pb = wpos(b), pc = wpos(c), D1 = pb.clone().sub(pa).normalize(), D2 = pc.clone().sub(pb).normalize();
     const H = new THREE.Vector3().crossVectors(D1, new THREE.Vector3(0, 0, fold)).normalize();
     const loc = (bone, D) => { const qi = bone.getWorldQuaternion(new THREE.Quaternion()).invert(), h = H.clone().addScaledVector(D, -H.dot(D)).normalize(); return { d: D.clone().applyQuaternion(qi), h: h.applyQuaternion(qi) }; };
-    return { a, b, c, tip, la: loc(a, D1), lb: loc(b, D2), lc: tip ? loc(c, wpos(tip).sub(pc).normalize()) : null, arm: fold > 0, cRest: rest.get(c).clone(), Hc: new THREE.Vector3() }; });
-  if (g.animations && g.animations.length) { C.mixer = new THREE.AnimationMixer(sc); C.acts = {}; for (const a of g.animations) C.acts[a.name] = C.mixer.clipAction(a); C.hipsRest = B.hips.position.clone(); }
+    return { a, b, c, tip, la: loc(a, D1), lb: loc(b, D2), lc: tip ? loc(c, wpos(tip).sub(pc).normalize()) : null, arm: fold > 0, amax: file === CREW_F ? CREW_ARM : 0, cRest: rest.get(c).clone(), Hc: new THREE.Vector3() }; });
+  const AN = g.animations && g.animations.length ? g.animations : file === CREW_F && mg ? mg.animations.filter((a) => !/^(climb|ice)_|^ledge_(up|on|stand)/.test(a.name)) : [];   // (the crew: the standing, summit and podium loops come in the clip file)
+  if (AN.length) { C.mixer = new THREE.AnimationMixer(sc); C.acts = {}; for (const a of AN) C.acts[a.name] = C.mixer.clipAction(a); C.hipsRest = B.hips.position.clone(); }
   return C;
 }
 // the hold a limb uses: lane, row, side (+1 = his left = +X); route jugs (after a right answer) hold both hands on one big hold
@@ -552,7 +562,7 @@ const ZFAR = () => +(Q.get('zfar') ?? (isLand() ? ZQ : 2.5)),   /* (landscape: l
 const QC_ON = Q.get('qcam') === '0' ? 0 : 1, QC_HOLD = 0.7;   // (the camera's middle on the question board, see camera(); &qcam=0: always on him, as before)
 const CAM_FLOOR = 0.6, camFloor = (y) => { const d = y - CAM_FLOOR, b = CAM_FLOOR; return d >= b ? y : CAM_FLOOR + (d <= -b ? 0 : (d + b) * (d + b) / (4 * b)); };   // (T1: landscape, a big fall in the first world took the camera under the grass: from 1.2 m down it eases to a stop at 0.6 m)
 const ZV = +(Q.get('zv') ?? 0.3), ZSD = +(Q.get('zs') ?? 0.5), zoomOut = (pos, look, Z) => { pos.sub(look); pos.x *= 1 + (Z - 1) * ZSD; pos.z *= Z; pos.y *= 1 + (Z - 1) * ZV; pos.add(look); };
-const SC_INK = [0xffb321, 0xe8423a, 0x3d9be9, 0xff6fae];   // (Summit: each route's holds in its climber's race colour (RACE_C), as Michal colours his routes; the answer pills and slab stay as they are)
+const SC_INK = CREW ? CREW_C : [0xffb321, 0xe8423a, 0x3d9be9, 0xff6fae];   // (Summit: each route's holds in its climber's race colour (RACE_C), as Michal colours his routes; the answer pills and slab stay as they are)
 const HMUL = +(Q.get('hmul') ?? (MONO ? 1.18 : 1)), HSC = +(Q.get('hsc') ?? (MONO ? 1.12 : 1));   // (v176 light rock: the holds' faces lighter (light grey stone, not dark specks); hsc: a test of their drawn size)
 const HS = 1.45 * HSC, AS = 1.2, CAM_SIDE = +(Q.get('cside') ?? 1.5), CAM_LOW = +(Q.get('clow') ?? 1.5);   // (the holds' size over B1's, made for a 0.36 m ladder; the answer jug's)
 const onRow = (r, side) => (SP === 2 ? (((r + (side > 0 ? 0 : 2)) % 4) + 4) % 4 === 0 : ((r + (side > 0 ? 0 : 1)) & 1) === 0);
@@ -686,7 +696,7 @@ const TCAP = +(Q.get('tcap') ?? 17);   // (rad/s: ~32° in a 30 fps frame)
 function capTurn(K, k, bone, dt) { const q = bone.quaternion, o = K[k]; if (!o) { K[k] = q.clone(); return; } if (dt > 0) { const an = o.angleTo(q), mx = TCAP * Math.min(dt, 0.1); if (an > mx) { q.copy(o.slerp(q, mx / an)); bone.updateMatrixWorld(true); } } o.copy(q); }
 // (the cartoon stretch: the two bones grow with the reach, from almost straight up to AST times; the model file stays as it is)
 function stretch(K, T, w) { if (!K.pb) { K.pb = K.b.position.clone(); K.pc = K.c.position.clone(); K.L = K.b.getWorldPosition(new THREE.Vector3()).distanceTo(K.a.getWorldPosition(new THREE.Vector3())) + K.c.getWorldPosition(new THREE.Vector3()).distanceTo(K.b.getWorldPosition(new THREE.Vector3())); }
-  const d = K.a.getWorldPosition(_v1).distanceTo(T) / (K.L * K.a.scale.x), mx = K.arm ? AST : LST, f = w < 0.002 ? 1 : 1 + (cl(Math.max(1, d / 0.985), 1, mx) - 1) * w; if (Math.abs(f - (K.f || 1)) < 1e-4) return; K.f = f; K.b.position.copy(K.pb).multiplyScalar(f); K.c.position.copy(K.pc).multiplyScalar(f); K.a.updateMatrixWorld(true); }
+  const d = K.a.getWorldPosition(_v1).distanceTo(T) / (K.L * K.a.scale.x), mx = K.arm ? K.amax || AST : LST, f = w < 0.002 ? 1 : 1 + (cl(Math.max(1, d / 0.985), 1, mx) - 1) * w; if (Math.abs(f - (K.f || 1)) < 1e-4) return; K.f = f; K.b.position.copy(K.pb).multiplyScalar(f); K.c.position.copy(K.pc).multiplyScalar(f); K.a.updateMatrixWorld(true); }
 // (the ankle stays near its rest against the shin: turned about it at most ANKT, bent at most ANKB; the rest of the turn comes from the knee. &leg=0: as before)
 const LEGK = Q.get('leg') !== '0', ANKT = 0.5, ANKB = 0.75;
 function ankleCap(K) { const c = K.c, r = _ikq[0].copy(c.quaternion).multiply(_ikq[1].copy(K.cRest).invert()), a = K.lb.d; if (r.w < 0) r.set(-r.x, -r.y, -r.z, -r.w); const tw = 2 * Math.atan2(r.x * a.x + r.y * a.y + r.z * a.z, r.w), t1 = cl(Math.atan2(Math.sin(tw), Math.cos(tw)), -ANKT, ANKT);
@@ -841,13 +851,13 @@ function rchEase(C, T, N, dt, on) { const E0 = C.re || (C.re = { key: '', t: 1, 
 // ---------- (Blender A's clips, climb3/a) one move = climb_move_L or _R (the hand that reaches), waiting = climb_hang_L or _R (the hand he hangs from). The joints
 //  come from the clip; its extras say where the hips are (up, side, out: metres from the hang), how long each arm is and when a hand or shoe holds. Here only:
 //  where he is on the wall, the time curve, and a small pull on a hand or shoe while it holds, so it meets the real hold and the real rock. &mvc=0: the code's own poses
-const LEDC = Q.get('ledc') !== '0', MVC = Q.get('mvc') !== '0', MVG = 0.6333, MVA = 1.7;   // (the part of a move when the hand is on; how far an arm may stretch)
+const CREW_ARM = +(Q.get('crewarm') ?? 1.05), LEDC = Q.get('ledc') !== '0', MVC = Q.get('mvc') !== '0', MVG = 0.6333, MVA = 1.7;   // (the part of a move when the hand is on; how far an arm may stretch)
 // (whose hand-made clips are in: name, half the way between his holds, and which clips are approved; the rest stays with the code poses)
-const MVF = [['foxino', 0.42, /./], ['bear', 0.55, /./], ['rob', 0.6, /./], ['hare', 0.4, /./]];
+const MVF = [['foxino', 0.42, /./], ['bear', 0.55, /./], ['rob', 0.6, /./], ['hare', 0.4, /./], ['crew', 0.5, /./, CREW_ARM]];   // (4th: the longest a clip may make his arm; the crew's own fall clips once asked for 1.9)
 function mvBind(C, g, mk) { const by = {}; C.sc.traverse((o) => { if (o.isBone) by[o.name] = o; }); const B = C.B, M = C.mv = { clips: {}, bones: Object.values(by), on: false, pin: {}, t: 1 }, js = g.parser && g.parser.json.animations || [];
   M.rest = M.bones.map((b) => [b, b.quaternion.clone(), b.position.clone()]); M.sn = M.bones.map((b) => ({ b, q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), uq: new THREE.Quaternion(), up: new THREE.Vector3(), us: new THREE.Vector3() })); M.rp = new THREE.Vector3(); M.rq = new THREE.Quaternion();
   M.arm = [[B.foreL, B.handL], [B.foreR, B.handR]].map(([f, h]) => ({ f, h, fp: f.position.clone(), hp: h.position.clone(), k: 1 }));
-  M.col = mk[1]; g.animations.forEach((a, i) => { if (!mk[2].test(a.name)) return; const x = (js[i] && js[i].extras) || {}, ch = [], H = {}; for (const t of a.tracks) { const k = t.name.lastIndexOf('.'), b = by[t.name.slice(0, k)]; if (b && t.name.slice(k + 1) === 'quaternion') ch.push({ v: b.quaternion, it: t.createInterpolant() }); }
+  M.col = mk[1]; M.amax = mk[3] || MVA; g.animations.forEach((a, i) => { if (!mk[2].test(a.name)) return; const x = (js[i] && js[i].extras) || {}, ch = [], H = {}; for (const t of a.tracks) { const k = t.name.lastIndexOf('.'), b = by[t.name.slice(0, k)]; if (b && t.name.slice(k + 1) === 'quaternion') ch.push({ v: b.quaternion, it: t.createInterpolant() }); }
     for (const [n, l] of [['handL', 'armL'], ['handR', 'armR'], ['footL', 'legL'], ['footR', 'legR']]) for (const m of [n, n + '2', n + '3']) if (x[m]) (H[l] || (H[l] = [])).push([x[m][0] <= 0 ? -1 : x[m][0], x[m][1] >= a.duration - 0.01 ? 9 : x[m][1]]); M.clips[a.name] = { dur: a.duration, ch, x, H }; });
   const c = M.clips.climb_hang_L; if (!c || !c.x.up || !M.clips.climb_hang_R || !M.clips.climb_move_L || !M.clips.climb_move_R) { C.mv = null; return; }
   M.led = LEDC && ['ledge_up_L', 'ledge_up_ice_L', 'ledge_stand', 'ledge_on_L', 'ledge_on_ice_L'].every((n) => M.clips[n] && M.clips[n].x.up);
@@ -855,8 +865,8 @@ function mvBind(C, g, mk) { const by = {}; C.sc.traverse((o) => { if (o.isBone) 
   const w0 = (k) => { mvRest(M); mvSet(M, k, 0); C.root.updateMatrixWorld(true); return { W: B.handL.getWorldPosition(new THREE.Vector3()).sub(B.hips.getWorldPosition(_v1)), up: k.x.up[0], out: k.x.out[0] }; };
   M.ice = !!(ICEK && Q.get('mvi') !== '0' && ['ice_move_L', 'ice_move_R', 'ice_hang_L', 'ice_hang_R'].every((n) => M.clips[n] && M.clips[n].x.up)); M.fr = w0(c); M.fi = M.ice ? w0(M.clips.ice_hang_L) : M.fr; M.W = M.fr.W; M.o0 = M.fr; mvRest(M); C.root.updateMatrixWorld(true); }   // (from the hips to the wrist he hangs from)
 const mvKey = (c, n, t) => { const a = c.x[n], x = cl(t * c.x.fps, 0, a.length - 1), i = Math.min(a.length - 2, Math.floor(x)); return a[i] + (a[i + 1] - a[i]) * (x - i); };
-function mvSet(M, c, t) { for (const ch of c.ch) ch.v.fromArray(ch.it.evaluate(Math.min(t, c.dur))); M.arm.forEach((A, i) => mvArm(A, mvKey(c, i ? 'armR' : 'armL', t))); }
-const mvArm = (A, k) => { A.k = cl(k, 0.8, MVA); A.f.position.copy(A.fp).multiplyScalar(A.k); A.h.position.copy(A.hp).multiplyScalar(A.k); };   // (evenly from the shoulder)
+function mvSet(M, c, t) { for (const ch of c.ch) ch.v.fromArray(ch.it.evaluate(Math.min(t, c.dur))); M.arm.forEach((A, i) => mvArm(A, mvKey(c, i ? 'armR' : 'armL', t), M.amax)); }
+const mvArm = (A, k, mx = MVA) => { A.k = cl(k, 0.8, mx); A.f.position.copy(A.fp).multiplyScalar(A.k); A.h.position.copy(A.hp).multiplyScalar(A.k); };   // (evenly from the shoulder)
 // (a shorter move: the reach a little quicker, the settle a lot)
 function mvTime(C, p, G = MVG) { const D = C.dur, g = Math.min(0.85, (G * D + Math.max(0, 0.85 - D) * 0.1) / D); return p < g ? p * G / g : G + (p - g) * (1 - G) / (1 - g); }
 function mvSnapPose(M) { for (const s of M.sn) { (s.lq || (s.lq = new THREE.Quaternion())).copy(s.b.quaternion); (s.lp || (s.lp = new THREE.Vector3())).copy(s.b.position); (s.ls || (s.ls = new THREE.Vector3())).copy(s.b.scale); } M.shown = true; }
@@ -1061,7 +1071,7 @@ function poseClimber(E, C, dt) {
   for (let it = 0; it < 6; it++) { _v3.set(0, 0, 0); let n = 0;
     const chk = (bone, t, L, i) => { const wt = (1 - 0.9 * FLY[i]) * sstep(0.25, 0.75, t.w) * (i < 2 ? 3 * (MATCH ? 1 - standK : 1) : 1);   // (v176: still standing, the hands reach without hauling him up off his feet)   // (hands first: after a leap to a side jug the feet hang short a moment, the hands never float beside the jug)
       if (wt < 0.01) return; bone.getWorldPosition(_v2); const d = _v2.distanceTo(t.p), ex = d - L * 0.985; if (ex > 0) { _v3.addScaledVector(_v2.subVectors(t.p, _v2).normalize(), ex * wt); n += wt; } };
-    const La = C.armLen * (RCH ? AST : 1), Ll = C.legLen * (RCH ? LST : 1); chk(B.armL, T[0], La, 0); chk(B.armR, T[1], La, 1); chk(B.legL, T[2], Ll, 2); chk(B.legR, T[3], Ll, 3);
+    const La = C.armLen * (RCH ? C.ikb[0].amax || AST : 1), Ll = C.legLen * (RCH ? LST : 1); chk(B.armL, T[0], La, 0); chk(B.armR, T[1], La, 1); chk(B.legL, T[2], Ll, 2); chk(B.legR, T[3], Ll, 3);
     if (!n) break; R.position.add(_v3.multiplyScalar(1 / (NAT ? Math.max(1, n) : n))); R.updateMatrixWorld(true); }
   if (pg < 1) { R.position.lerp(PG0, 1 - pg); R.updateMatrixWorld(true); }
   // (v176 deep walls: the reach pulls him toward grips that sit back in the rock: the pelvis and chest stay KEEP_B off the rock in front of them, the reach gives way)
@@ -1076,7 +1086,7 @@ function poseClimber(E, C, dt) {
   else if (NAT) { pole(pl[2], B.legL, 1, 0.12, 0.8, 0.12); pole(pl[3], B.legR, -1, 0.12, 0.8, 0.12); }
   else { pole(pl[2], B.legL, 1, -0.1, 0.5, 0.35); pole(pl[3], B.legR, -1, -0.1, 0.5, 0.35); }
   if (MATCH && C.ikb) for (let i = 0; i < 4; i++) { let tp = T[i].p;
-    if (FK[i] > 0) { const K = C.ikb[i], s = FK[i], S0 = K.a.getWorldPosition(_v1), a = _v2.copy(FA[i]).sub(S0), b = _v3.copy(FB[i]).sub(S0), la = a.length(), lb = b.length(), L = (i < 2 ? C.armLen * (RCH ? AST : 1) : C.legLen);
+    if (FK[i] > 0) { const K = C.ikb[i], s = FK[i], S0 = K.a.getWorldPosition(_v1), a = _v2.copy(FA[i]).sub(S0), b = _v3.copy(FB[i]).sub(S0), la = a.length(), lb = b.length(), L = (i < 2 ? C.armLen * (RCH ? C.ikb[0].amax || AST : 1) : C.legLen);
       a.multiplyScalar(1 / Math.max(1e-4, la)); b.multiplyScalar(1 / Math.max(1e-4, lb)); const out = _v4.set(0, 0, -1).applyQuaternion(R.quaternion), m = _v5.copy(a).add(b).addScaledVector(out, i < 2 ? 1.1 : NAT && C.st === 'move' ? 0.42 : 0.8).normalize();
       const u = (1 - s) * (1 - s), v = 2 * s * (1 - s) * 1.15, z = s * s; tp = (FLT || (FLT = new THREE.Vector3())).set(a.x * u + m.x * v + b.x * z, a.y * u + m.y * v + b.y * z, a.z * u + m.z * v + b.z * z).normalize()
         .multiplyScalar(Math.min(L, lerp(la, lb, s) + Math.max(0, 0.72 * L - lerp(la, lb, s)) * Math.sin(Math.PI * s))).add(S0); }   /* (kept out from the joint mid-way, exactly the hold at both ends) */
@@ -1277,6 +1287,14 @@ function slimLip(o, z0) {
     if (N) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); v.z /= lk; v.normalize().applyMatrix3(ni).normalize(); N.setXYZ(i, v.x, v.y, v.z); } }
   P.needsUpdate = true; if (N) N.needsUpdate = true; }
 // ---------- B3's summit: the flag waving faster as the wind grows (its own 1 s clip), a snowy ridge behind the plateau, a cairn ----------
+// (lead: a bush of Michal's summit covered the 4th's feet: whatever small thing of his stands within 0.8 m of that spot is taken out of its merged mesh)
+function pod4Clear(P, kg) { S.pod4Gone = []; const v = new THREE.Vector3();
+  if (kg) kg.traverse((o) => { if (!o.isMesh || !/Plant/i.test(o.name) || !o.geometry.index) return; o.updateMatrixWorld(true); const A = o.geometry.attributes.position, near = (i) => { v.fromBufferAttribute(A, i).applyMatrix4(o.matrixWorld); return Math.hypot(v.x - P.x, v.z - P.z) < 0.7 && v.y < P.y + 1.2; };   // (the summit kit's bushes by the steps: their triangles there folded to a point)
+    let ix = null, n = 0; const I = o.geometry.index; for (let t = 0; t < I.count; t += 3) { const a = I.getX(t); if (!near(a) && !near(I.getX(t + 1)) && !near(I.getX(t + 2))) continue; if (!ix) { o.geometry = o.geometry.clone(); ix = o.geometry.index; } ix.setX(t + 1, a); ix.setX(t + 2, a); n++; }
+    if (ix) { ix.needsUpdate = true; S.pod4Gone.push(o.name + ' ' + n); } });
+  const X = S.sc; if (!X) return; X.G.updateMatrixWorld(true); const M = X.G.matrixWorld;
+  for (const o of X.SC.objects) { if (!o._ib || !o.min || o.alt || /mountain|cloud|flag|wall|summit|ground/.test(o.tag || '')) continue; const sz = Math.max(o.max[0] - o.min[0], o.max[1] - o.min[1], o.max[2] - o.min[2]); if (sz > 1.6) continue;
+    v.fromArray(o.mid).applyMatrix4(M); if (Math.hypot(v.x - P.x, v.z - P.z) > 0.8 || Math.abs(v.y - P.y) > 1.6) continue; o._ib.array.fill(0, o._at, o._at + o.count * 9); o._ib.needsUpdate = true; S.pod4Gone.push((o.tag || '?') + ' ' + sz.toFixed(2)); } }
 function buildSummit(E) {
   if (KIT.summit2) { const g = KIT.summit2;
     for (const n of ['SM_Climb2_Summit_Podium', 'Podium_1', 'Podium_2', 'Podium_3', 'Podium_4', 'Podium_Spot']) { const o = g.getObjectByName(n); if (o) o.position.z += PODIUM_IN; }
@@ -1287,7 +1305,7 @@ function buildSummit(E) {
     S.sumKids = ['Grass', 'Flowers', 'Rocks', 'Plants', 'Podium', 'Podium_Plants'].map((n) => g.getObjectByName('SM_Climb2_Summit_' + n)).filter(Boolean)
       .filter((o) => !(LOW && /Flowers|Plants/.test(o.name) && ((o.visible = false), true)));   // (Low, two-player: the flowers and plants stay out (8k))   // (behind the lip: not drawn till he is near the top)
     E.scene.add(g); g.updateMatrixWorld(true); if (SUMMIT) slimLip(S.sumMain, g.position.z + LIPZ); const ps = g.getObjectByName('Podium_Spot'); if (ps) S.podSpot = ps.getWorldPosition(new THREE.Vector3());
-    const pe = [1, 2, 3, 4].map((k) => g.getObjectByName('Podium_' + k)); if (g.getObjectByName('SM_Climb2_Summit_Podium') && pe.every(Boolean)) { S.podSpots = pe.map((o) => o.getWorldPosition(new THREE.Vector3())); S.podSpots[3].copy(S.podSpot).add(_tmp.set(1.6, 0, 1.5)); }   // (4th: in front of the steps, on the camera's side, not hidden behind them)
+    const pe = [1, 2, 3, 4].map((k) => g.getObjectByName('Podium_' + k)); if (g.getObjectByName('SM_Climb2_Summit_Podium') && pe.every(Boolean)) { S.podSpots = pe.map((o) => o.getWorldPosition(new THREE.Vector3())); S.podSpots[3].copy(S.podSpot).add(_tmp.set(1.6, 0, 1.5)); if (CREW) { const o = Math.abs(S.podSpots[1].x - S.podSpot.x) > Math.abs(S.podSpots[2].x - S.podSpot.x) ? S.podSpots[1] : S.podSpots[2], sd = Math.sign(o.x - S.podSpot.x) || 1; S.podSpots[3].set(o.x + sd * POD4X, S.podSpot.y, o.z); pod4Clear(S.podSpots[3], g); } }   // (the crew are 1.75 m: in front of the steps the 4th stood like a giant in landscape; beside the outer step, on the ground)   // (4th: in front of the steps, on the camera's side, not hidden behind them)
     S.crest = wp(0, TOP + 18.5, 0, new THREE.Vector3()); return true; }
   const K = KIT.summit; if (!K || !K.flag) return false; const v = new THREE.Vector3();
   const f = K.flag; f.removeFromParent(); wp(LANES[ME], TOP + 3, 0, v); f.position.set(v.x, v.y - 0.05, v.z); f.rotation.set(0, Math.PI, 0); f.scale.setScalar(1.6);
@@ -1576,7 +1594,7 @@ function drawHolds(E) {
       if (!qd) { holdQuat(r * ROW, q); qd = true; }
       const k = HS * (0.9 + 0.2 * hh(r * 1.7 + side + C.lane * 5)); M.compose(v, q, s.set(k, k * (0.92 + 0.16 * hh(r + side * 3)), k));
       const far = LO && v.distanceToSquared(cp) > d2, IM = far ? LO[t] : IMs[t], ct = far ? cntL : cnt; if (ct[t] >= HMAX) continue; IM.setMatrixAt(ct[t], M);
-      col.setHex(SUMMIT ? SC_INK[C.lane | 0] : CANYON && KIT.holdLP ? 0xffffff : HCOL[secOf(r)]).multiplyScalar(((CANYON && KIT.holdLP ? 0.92 : 0.85) + (CANYON && KIT.holdLP ? 0.08 : 0.2) * hh(r * 3.3 + side)) * (CANYON && KIT.holdLP ? HMUL : 1));   /* (canyon: B1's own pale stone, no zone tint) */ IM.setColorAt(ct[t], col); ct[t]++; }
+      col.setHex(SUMMIT ? SC_INK[C.lane | 0] : CANYON && KIT.holdLP ? 0xffffff : HCOL[secOf(r)]).multiplyScalar(((CANYON && KIT.holdLP ? 0.92 : 0.85) + (CANYON && KIT.holdLP ? 0.08 : 0.2) * hh(r * 3.3 + side)) * (CANYON && KIT.holdLP ? HMUL : 1)); if (CREW) { const g = CREW_H[C.lane]; col.r *= g[0]; col.g *= g[1]; col.b *= g[2]; }   /* (canyon: B1's own pale stone, no zone tint) */ IM.setColorAt(ct[t], col); ct[t]++; }
   } }
   for (let t = 0; t < IMs.length; t++) for (const [IM, c] of [[IMs[t], cnt[t]], ...(LO ? [[LO[t], cntL[t]]] : [])]) { IM.count = c; IM.instanceMatrix.needsUpdate = true; if (IM.instanceColor) IM.instanceColor.needsUpdate = true; }
   JM.count = nj; JM.instanceMatrix.needsUpdate = true;
@@ -1808,6 +1826,12 @@ function gustFX(dir, k) { if (snowWorld()) { const G = S.sgust; G.t = 0; G.U.uD.
 function snowGustTick(E, dt) { const G = S.sgust; if (!G) return; G.t += dt; const on = G.t < 2 && (S.phase === 'climb' || S.phase === 'ready'); G.o.visible = on; if (!on) return; const c = E.camera, t = Math.tan(c.fov * Math.PI / 360);
   G.U.uT.value = G.t; G.U.uA.value = G.k * sstep(0, 0.2, G.t) * (1 - sstep(1.3, 2, G.t)); G.U.uTan.value.set(t * c.aspect, t); G.U.uH.value = E.renderer.domElement.height; }
 function fireGlowTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,200,120,0.9)'); g.addColorStop(0.35, 'rgba(255,140,60,0.45)'); g.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+// (lead: at the start the crew floated: Michal's meadow lies 0.69 m under the start row everyone stands on (the animals floated too, smaller). A grassy bank
+//  along the foot of the wall, its top level with the start, so they stand on grass and their shadows fall on it; &step=0: none)
+const STEP_ON = CREW && Q.get('step') !== '0';
+function startStep(E) { if (!STEP_ON) return; prof(0, _pf); const H = 0.72, D = 1.5, W = 15.5, z0 = _pf.z + 0.15, top = new THREE.MeshLambertMaterial({ color: 0x85c342, flatShading: true }), side = new THREE.MeshLambertMaterial({ color: 0x8f6b48, flatShading: true });
+  const g = new THREE.BoxGeometry(W, H, D, 12, 1, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (y > 0 && z < D / 2 - 0.01) p.setY(i, y + 0.03 * Math.sin(x * 2.1 + z * 3)); if (y < 0 || z < -D / 2 + 0.01) p.setZ(i, z - 0.06 * Math.cos(x * 1.7)); } g.computeVertexNormals();
+  const m = new THREE.Mesh(g, [side, side, top, side, side, side]); m.position.set(0, _pf.y - H / 2 - 0.035, z0 - D / 2); m.receiveShadow = true; m.castShadow = false; m.userData.noCast = true; m.name = 'StartBank'; E.scene.add(m); S.startStep = m; }
 function buildLandmarks(E) { const L = KIT.lm; if (!WORLDS || !L || Q.get('lm') === '0') return; S.lmFire = [];
   const put = (n, k, u, dy = 0) => { const src = L[n]; if (!src) return null; const hb = k * SEC_R * ROW; prof(hb, _pf); const y = _pf.y; prof(hb + 0.15, _pf); const z = _pf.z - 0.02, o = src.clone(true);
     o.traverse((m) => { if (!m.isMesh) return; m.castShadow = false; m.receiveShadow = true; m.userData.noCast = true; if (TOON && kitFlag(m.material)) m.material = toonMat(m.material); });
@@ -1846,8 +1870,8 @@ void main() { vec2 q = p.xy + vec2(.5, -.8) * p.z; vec3 N = normalize(n + vec3(.
   color = mix(color, vec3(.67, .84, .99), .65 * smoothstep(3., 30., -p.z)); gl_FragColor = vec4(color, 1.); }` });
   const G = new THREE.Group(); G.name = 'SummitClub'; G.rotation.y = Math.PI; G.position.z = SZ; E.scene.add(G); G.updateMatrixWorld(true);
   const eyeOf = (r, s, cam) => { U.eye.value.copy(cam.position); G.worldToLocal(U.eye.value); };
-  const mk = (list, name) => { let n = 0; for (const o of list) n += o.count * 9; const d = new Float32Array(n); let at = 0; for (const o of list) { d.set(o.data.subarray(0, o.count * 9), at); at += o.count * 9; }
-    const ib = new THREE.InterleavedBuffer(d, 9), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('color', new THREE.InterleavedBufferAttribute(ib, 3, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(ib, 3, 6));
+  const mk = (list, name) => { let n = 0; for (const o of list) n += o.count * 9; const d = new Float32Array(n); let at = 0; for (const o of list) { d.set(o.data.subarray(0, o.count * 9), at); o._at = at; at += o.count * 9; }
+    const ib = new THREE.InterleavedBuffer(d, 9), g = new THREE.BufferGeometry(); for (const o of list) o._ib = ib; g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('color', new THREE.InterleavedBufferAttribute(ib, 3, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(ib, 3, 6));
     g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = name; m.userData.noCast = true; m.onBeforeRender = eyeOf; G.add(m); return m; };
   const bands = new Map(), far = []; for (const o of SC.objects) { if (o.alt) continue;
     if (LIPK < 1 && o.max && Math.abs(o.max[1] - 69.91) < 0.05 && o.max[1] - o.min[1] < 1.6 && Math.abs(o.mid[0]) < 6 && o.count % 13 === 0) { const D = o.data, n = o.count / 13; for (let k = 0; k < 13; k++) { let x = 0; for (let i = 0; i < n; i++) x += D[(k * n + i) * 9] / n;
@@ -2043,14 +2067,14 @@ export default {
     const kit = loadKit().catch((e) => { console.warn('climb kit', e); });   // (without B3's kit the grey boxes stay: the game still plays)
     // with a friend (sports/mp.js): the friend climbs the route beside him (lane 2, Bruno's), the two computer climbers Rob and Holly the outer ones
     S.mp = !!(E.MP && E.MP.on); const RV = S.mp ? RIVALS.filter((r) => r.lane !== 2) : RIVALS;
-    const [me, fr, ...rv] = await Promise.all([makeClimber(E, FOX, ME, 'Foxino'), S.mp ? makeClimber(E, FOX_FRIEND, 2, (E.MP.fname || 'Friend').toUpperCase(), false) : null,
-      ...RV.map((r) => makeClimber(E, `climb-${r.file.split('-')[0]}${LOW ? '-m' : ''}`, r.lane, r.name, false).catch(() => makeClimber(E, r.file, r.lane, r.name, false)))]);   // (B4's climbers in climbing kit with the 20 clips, axes and crampons; the riders if they fail)   // (the others cast no shadow: the 100k budget)
-    await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildQSlab(E); buildWorldFX(E); if (WORLDS) buildSnowGust(E); buildLandmarks(E); buildShards(E); buildRopes(E); if (!SUMMIT) { buildClouds(E); buildBackdrop(E); }
+    const [me, fr, ...rv] = await Promise.all([makeClimber(E, CREW ? CREW_F : FOX, ME, CREW ? CREW_N[ME] : 'Foxino').catch((e) => { if (!CREW) throw e; console.warn('crew', e); return makeClimber(E, FOX, ME, CREW_N[ME]); }), S.mp ? makeClimber(E, CREW ? CREW_F : FOX_FRIEND, 2, (E.MP.fname || 'Friend').toUpperCase(), false).catch((e) => { if (!CREW) throw e; return makeClimber(E, FOX_FRIEND, 2, (E.MP.fname || 'Friend').toUpperCase(), false); }) : null,
+      ...RV.map((r) => makeClimber(E, CREW ? CREW_F : `climb-${r.file.split('-')[0]}${LOW ? '-m' : ''}`, r.lane, r.name, false).catch(() => makeClimber(E, r.file, r.lane, r.name, false)))]);   // (B4's climbers in climbing kit with the 20 clips, axes and crampons; the riders if they fail)   // (the others cast no shadow: the 100k budget)
+    await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildQSlab(E); buildWorldFX(E); if (WORLDS) buildSnowGust(E); buildLandmarks(E); startStep(E); buildShards(E); buildRopes(E); if (!SUMMIT) { buildClouds(E); buildBackdrop(E); }
     if (TOON && (KIT.toon || KIT.lp)) { E.renderer.toneMapping = THREE.NeutralToneMapping; if (KIT.lp) { const L = [me, fr, ...rv]; buildClimbShadow(E, L); lpLight(E, L); } else { if (E.sun) E.sun.castShadow = false; E.scene.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } }); } makeEdges(E); document.body.classList.add('clToon'); if (!document.getElementById('clToonCss')) { const st = document.createElement('style'); st.id = 'clToonCss'; st.textContent = WCSS; document.head.appendChild(st); } }
     { const [mkH, mkFX] = await Promise.all([modOr('./hearts.js?v=1', 'makeHearts'), modOr('./junglefx.js?v=1', 'makeJungleFX')]);
       S.H = mkH ? mkH(3) : stubHearts(3); S.Hown = !mkH; S.H.show(false); S.hOn = false;   // (C2's hearts make their own crack, pop and refill sounds)
       try { S.FX = mkFX ? mkFX(THREE, E.scene, { low: LOW }) : null; if (S.FX) placeFX(E); } catch (e) { console.warn('junglefx', e); S.FX = null; } }
-    S.me = me; S.friend = fr; S.rivals = rv; rv.forEach((R, i) => { R.ai = { rate: RV[i].rate, bias: RV[i].bias, qi: 0 }; }); S.all = [me, ...(fr ? [fr] : []), ...rv]; for (const n of ['foxino', 'rob', 'bruno', 'holly']) new Image().src = `ui/climb/face-${n}.webp?v=1`;   // (the race bar's faces, ready before Play)
+    S.me = me; S.friend = fr; S.rivals = rv; rv.forEach((R, i) => { R.ai = { rate: RV[i].rate, bias: RV[i].bias, qi: 0 }; }); S.all = [me, ...(fr ? [fr] : []), ...rv]; for (const n of CREW ? CREW_N.map((n) => n.toLowerCase()) : ['foxino', 'rob', 'bruno', 'holly']) new Image().src = `ui/climb/face-${n}.webp?v=1`;   // (the race bar's faces, ready before Play)
     if (fr) {
       E.onMp = (m) => { if (m && m.t === 'snow' && S.phase === 'climb') { S.me.slowT = 1; E.banner('LEAVES!', `from ${fr.name}`, 1200); } };
       E.MP.onLost(() => { S.fLost = true; fr.root.visible = false; });
@@ -2246,7 +2270,7 @@ export default {
 // (v173, Michal: "a vertical bar on the side so you can see how your opponents doing": the race up the left edge in place of the bottom bar.
 //  The start ledge at the bottom, the summit flag at the top, the five zones as bands; a round face per climber (a picture of its own model on its
 //  colour: ui/climb/face-*.webp, drawn once offline from the game's models, so the bar costs no triangles), Foxino's bigger with a white ring; each with its place. Heights from bodyH, so a fall slides down the bar)
-const RACE_C = { Foxino: '#ffb321', Rob: '#e8423a', Bruno: '#3d9be9', Holly: '#ff6fae' }, ZONE_C = SUMMIT ? ['linear-gradient(0deg,#b2b6af 0 70%,#87ca3b 70% 100%)', 'linear-gradient(0deg,#f69b6b 0 70%,#ffc18c 70% 100%)', 'linear-gradient(0deg,#535e73 0 70%,#f5fbff 70% 100%)', 'linear-gradient(0deg,#72c7f7 0 70%,#e2ffff 70% 100%)'] : WORLDS ? ['#5cb847', '#f0bf8f', 'linear-gradient(0deg,#6b707a 0 72%,#f4f7fb 72% 100%)', '#7fbcec'] : ['#9a7442', '#63b548', '#b1a893', '#2f9a5e', '#ffcd3c'];   // (v178: the four worlds: grass, desert peach, snowy grey with its white cap, ice)
+const RACE_C = CREW ? Object.fromEntries(CREW_N.map((n, i) => [n, hexS(CREW_C[i])])) : { Foxino: '#ffb321', Rob: '#e8423a', Bruno: '#3d9be9', Holly: '#ff6fae' }, ZONE_C = SUMMIT ? ['linear-gradient(0deg,#b2b6af 0 70%,#87ca3b 70% 100%)', 'linear-gradient(0deg,#f69b6b 0 70%,#ffc18c 70% 100%)', 'linear-gradient(0deg,#535e73 0 70%,#f5fbff 70% 100%)', 'linear-gradient(0deg,#72c7f7 0 70%,#e2ffff 70% 100%)'] : WORLDS ? ['#5cb847', '#f0bf8f', 'linear-gradient(0deg,#6b707a 0 72%,#f4f7fb 72% 100%)', '#7fbcec'] : ['#9a7442', '#63b548', '#b1a893', '#2f9a5e', '#ffcd3c'];   // (v178: the four worlds: grass, desert peach, snowy grey with its white cap, ice)
 const RCSS = `html[data-fx] #banner{z-index:6}#clRace{position:fixed;left:calc(4px + env(safe-area-inset-left,0px));top:var(--rT);bottom:var(--rB);width:56px;z-index:4;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
 body.clRace #clRace{opacity:1;visibility:visible;transition:opacity .25s} body.clNoProg #prog{display:none !important}
 #clRace .trk{position:absolute;left:15px;top:0;bottom:0;width:12px;border-radius:7px;overflow:hidden;box-shadow:0 0 0 2.5px #fff,0 2px 7px rgba(0,0,0,.4);display:flex;flex-direction:column-reverse}
@@ -2264,8 +2288,8 @@ function raceTick(E) {
   if (!B) { if (!document.getElementById('clRaceCss')) { const st = document.createElement('style'); st.id = 'clRaceCss'; st.textContent = RCSS; document.head.appendChild(st); }
     const el = document.createElement('div'); el.id = 'clRace'; el.innerHTML = '<div class="trk">' + ZONE_C.map((c) => `<i style="background:${c}"></i>`).join('') + '</div><svg class="flg" viewBox="0 0 22 24"><rect x="1" y="1" width="3" height="23" rx="1.5" fill="#fff" stroke="#1d1640" stroke-width="1.2"/><path d="M4 2 L21 7 L4 12 Z" fill="#ff4d3a" stroke="#1d1640" stroke-width="1.2" stroke-linejoin="round"/></svg>';
     document.body.appendChild(el); B = S.race = { el, h: 0, mk: [] };
-    for (const C of S.all) { const me = C === S.me, hex = me ? RACE_C.Foxino : C === S.friend ? '#d63bd0' : RACE_C[C.name] || '#8a8aa0', m = document.createElement('div'); m.className = 'mk' + (me ? ' me' : ''); m.style.setProperty('--c', hex);
-      m.innerHTML = '<b></b>'; const fn = me || C === S.friend ? 'foxino' : RACE_C[C.name] ? C.name.toLowerCase() : ''; if (fn) m.style.backgroundImage = `url(ui/climb/face-${fn}.webp?v=1)`; el.appendChild(m); B.mk.push({ C, m, b: m.firstChild, r: me ? 17 : 13, hex, y: -1, x: -1, p: '' }); } }
+    for (const C of S.all) { const me = C === S.me, hex = CREW ? hexS(CREW_C[C.lane]) : me ? RACE_C.Foxino : C === S.friend ? '#d63bd0' : RACE_C[C.name] || '#8a8aa0', m = document.createElement('div'); m.className = 'mk' + (me ? ' me' : ''); m.style.setProperty('--c', hex);
+      m.innerHTML = '<b></b>'; const fn = CREW ? CREW_N[C.lane].toLowerCase() : me || C === S.friend ? 'foxino' : RACE_C[C.name] ? C.name.toLowerCase() : ''; if (fn) m.style.backgroundImage = `url(ui/climb/face-${fn}.webp?v=1)`; el.appendChild(m); B.mk.push({ C, m, b: m.firstChild, r: me ? 17 : 13, hex, y: -1, x: -1, p: '' }); } }
   // (the top (its flag 25 px higher) below LEAVE and a two-line question strip (portrait: to ~120 px; landscape: the strip starts right of it); the bottom clear of the edge)
   const W = innerWidth, H = innerHeight, land = isLand(), tT = Math.round(land ? Math.max(104, 0.27 * H) : Math.max(152, 0.18 * H)), tB = Math.round(land ? 22 : Math.max(40, 0.06 * H));
   if (B.tT !== tT || B.tB !== tB || B.W !== W || B.H !== H) { B.tT = tT; B.tB = tB; B.W = W; B.H = H; B.el.style.setProperty('--rT', tT + 'px'); B.el.style.setProperty('--rB', tB + 'px'); B.h = H - tT - tB; }
@@ -2338,7 +2362,7 @@ function backTick(E, rdt) { const R = S.back; if (!R) return; const on = S.phase
     const [fl, gl] = S.birdAct, w = sstep(-0.3, 0.3, Math.sin(E.T * 0.7)); if (fl) fl.weight = w; if (gl) gl.weight = 1 - w; S.birdMix.update(rdt); } }
 function cloudTick(E, rdt) { backTick(E, rdt); if (!S.clouds) return; const W = S.wind, part = S.phase === 'summit' || S.phase === 'podium' ? 1 : 0; S.cloudPart = (S.cloudPart || 0) + (part - (S.cloudPart || 0)) * Math.min(1, rdt * 0.4);
   for (const s of S.clouds) { const b = s.userData.base, k = S.cloudPart; s.position.set(b.x * (1 + 0.9 * k) + Math.sin(E.T * 0.05 + b.z) * 3 * (0.3 + W), b.y - 6 * k, b.z); s.material.opacity = 0.92 * (1 - 0.45 * k); } }
-const PODIUM_IN = 3, PCX = -0.3, PLX = 1.2, PCY = +(Q.get('pcy') ?? 7.2), PCZ = +(Q.get('pcz') ?? 9.4), PLY = +(Q.get('ply') ?? 0), PLZ = +(Q.get('plz') ?? -10);   // (high behind the steps, looking down over them and the lip (3 m on) into the valley: ref9)
+const POD4X = +(Q.get('pod4x') ?? 1.05), PODIUM_IN = 3, PCX = -0.3, PLX = 1.2, PCY = +(Q.get('pcy') ?? 7.2), PCZ = +(Q.get('pcz') ?? 9.4), PLY = +(Q.get('ply') ?? 0), PLZ = +(Q.get('plz') ?? -10);   // (high behind the steps, looking down over them and the lip (3 m on) into the valley: ref9)
 function buildPodium(E) {
   if (S.podSpots) { const g = new THREE.Group(); E.scene.add(g); S.pod = { g, P0: S.podSpot.clone(), spots: S.podSpots.map((v) => v.clone()) }; return S.pod; }   // (B3's stone steps on the summit: their empties are where each stands)
   const g = new THREE.Group(), P0 = S.podSpot ? S.podSpot.clone() : wp(0, TOP + 6, 0, new THREE.Vector3()), rock = new THREE.MeshStandardMaterial({ color: 0x8b8f9c, roughness: 0.9 }), snow = new THREE.MeshStandardMaterial({ color: 0x7cb04a, roughness: 0.85 });   // (moss caps on the steps)
@@ -2378,7 +2402,7 @@ function friendChip(E) {
   const X = S.friend; let el = document.getElementById('clFriend');
   if (!X || S.fLost || S.phase === 'menu' || S.phase === 'podium') { if (el) el.hidden = true; return; }
   if (S.phase === 'summit') { if (el) el.style.opacity = '0'; return; }   // (from the summit camera on: it sat on the podium's labels)
-  if (!el) { el = document.createElement('div'); el.id = 'clFriend'; el.style.cssText = 'position:fixed;left:0;top:0;z-index:3;pointer-events:none;transition:opacity .45s;padding:4px 10px;border-radius:14px;background:#ff8a2a;color:#fff;font:400 15px/1.1 "Lilita One",sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.2);white-space:nowrap;will-change:transform'; document.body.appendChild(el); }
+  if (!el) { el = document.createElement('div'); el.id = 'clFriend'; el.style.cssText = `position:fixed;left:0;top:0;z-index:3;pointer-events:none;transition:opacity .45s;padding:4px 10px;border-radius:14px;background:${CREW ? hexS(CREW_C[2]) : '#ff8a2a'};color:${CREW ? '#1d1640' : '#fff'};font:400 15px/1.1 "Lilita One",sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.2);white-space:nowrap;will-change:transform`; document.body.appendChild(el); }
   const v = X.B.head.getWorldPosition(_v1); v.y += 0.45; v.project(E.camera); el.hidden = false; el.style.opacity = '1';
   const W = innerWidth, H = innerHeight, dm = Math.round((X.hr - S.me.hr) * ROW); let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H, txt = X.name;
   if (v.z > 1) y = dm >= 0 ? 0 : H;
