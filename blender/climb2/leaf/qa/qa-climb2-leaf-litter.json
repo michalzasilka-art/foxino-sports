@@ -1,0 +1,41 @@
+{
+ "SM_Leaf_Litter_1": {
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "QA_SM_Leaf_Litter_1: duplicate verts=20 loose verts=0",
+   "asset lowest point z=0.006 (not resting on ground plane z=0)"
+  ],
+  "ground_z": 0.006,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+   "QA_SM_Leaf_Litter_1": {
+    "verts": 195,
+    "faces": 149,
+    "tris": 149,
+    "ngons": 0,
+    "boundary_edges": 159,
+    "nonmanifold_edges": 0,
+    "wire_edges": 0,
+    "loose_verts": 0,
+    "degenerate_faces": 0,
+    "zero_length_edges": 0,
+    "inconsistent_normals_edges": 0,
+    "duplicate_verts": 20,
+    "islands": 41,
+    "inside_out_islands": 0,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "materials": 1
+   }
+  },
+  "tris": 149
+ }
+}

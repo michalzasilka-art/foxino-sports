@@ -78,6 +78,10 @@ def waves(ws, u, v):
     return s
 
 
+def VI(var):
+    return "ABCDE".index(var)                     # (the variant's number; the world sets have five)
+
+
 def sstep(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
@@ -123,7 +127,7 @@ def mask(u, v):
 def own(key, var, u, v, w):
     """the variant's big masses (1-2 m, 0.3-0.4 m out; one may be a shallow hollow), its strata strength, its crack"""
     z = ZONES[key]
-    r = random.Random(z["seed"] * 31 + "ABCD".index(var) * 977)
+    r = random.Random(z["seed"] * 31 + VI(var) * 977)
     d = np.zeros_like(u)
     mm = np.zeros_like(u)
     cs = []
@@ -153,7 +157,7 @@ def own(key, var, u, v, w):
         k = np.exp(-(np.abs(u - cu) / 0.16) ** 2) * sstep(0.0, 0.3, np.minimum(t, 1 - t))
         d -= 0.07 * k
         crack = np.maximum(crack, k)
-    d += waves(wave_set(z["seed"] * 7 + "ABCD".index(var), 5, 2, 0.025), u, v)
+    d += waves(wave_set(z["seed"] * 7 + VI(var), 5, 2, 0.025), u, v)
     return d, mods, crack, mm
 
 
@@ -162,14 +166,19 @@ def soft(raw):
     return mid + half * np.tanh((raw - mid) / half)
 
 
+def line_offs(key, var, u, w):
+    """each variant's own wander of the strata lines in the middle (0 in the seam band)"""
+    rv_ = random.Random(ZONES[key]["seed"] * 53 + VI(var) * 131)
+    return [w * (rv_.uniform(0.07, 0.13) * np.sin(TAU * u / rv_.uniform(2.2, 3.6) + rv_.uniform(0, TAU))
+                 + rv_.uniform(-0.12, 0.12)) for _ in LINES]
+
+
 def raw(key, var, u, v):
     """P at the edges (base + the three strata ledges + a broad undulation); in the middle the variant's masses and its
     strata strength (the same lines, stronger or fainter)"""
     w = mask(u, v)
     o, mods, crack, mm = own(key, var, u, v, w)
-    rv_ = random.Random(ZONES[key]["seed"] * 53 + "ABCD".index(var) * 131)
-    offs = [w * (rv_.uniform(0.07, 0.13) * np.sin(TAU * u / rv_.uniform(2.2, 3.6) + rv_.uniform(0, TAU))
-                 + rv_.uniform(-0.12, 0.12)) for _ in LINES]           # (each variant's own wander in the middle)
+    offs = line_offs(key, var, u, w)
     st = strata(u, v, offs)
     mod = ZONES[key]["strata"] * sum(mods) / len(mods)
     st = -0.2 + (st + 0.2) * (1 + w * (mod - 1)) * (1 - 0.65 * w * mm)   # (the same lines everywhere, fainter in the middle; a mass swells over them)
