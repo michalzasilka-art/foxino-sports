@@ -734,7 +734,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   const bar = (p, t) => { $('loadBar').style.width = `${p}%`; if (t) $('loadTxt').textContent = t; };
   $('loadTitle').textContent = NAMES[SPORT] || 'SNOW SPORTS';
   try {
-    bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : SPORT === 'canyon' ? 'Carving the canyon…' : SPORT === 'jetski' ? 'Filling the sea…' : SPORT === 'bmx' ? 'Building the ramps…' : SPORT === 'climb' ? 'Growing the jungle…' : 'Grooming the snow…');
+    bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : SPORT === 'canyon' ? 'Carving the canyon…' : SPORT === 'jetski' ? 'Filling the sea…' : SPORT === 'bmx' ? 'Building the ramps…' : SPORT === 'climb' ? 'Chalking up…' : 'Grooming the snow…');
     MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 143, skijump: 18, sled: 3, biathlon: 3, paddling: 47, mtb: 48, canyon: 8, jetski: 4, bmx: 2, climb: 9 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
