@@ -19,7 +19,7 @@ const SEC = [
   { k: 'rail', id: 'r4', name: 'FUN BOX', world: 4, L: 12, h: 0.5, look: 'funbox', fun: true, top: 0.02, boxW: 0.7, accent: '#ad66ff' },
   { k: 'kick', id: 'k3', name: 'GAP JUMP', world: 4, len: 5, lip: 1.5, w: 4.4, back: 1.6, T: 1.35, H: 1.9, table: 0, gap: true, accent: '#119cff' },
   { k: 'big', id: 'big', name: 'BIG AIR', world: 4, len: 12, lip: 4.6, w: 9, back: 5, T: 3.6, H: 8.5, table: 0, accent: '#ff7032' }];
-const PIPE = { FLAT: 4.6, R: 5.6, WALLV: 0.4, DECK: 3.0, len: 125 };
+const PIPE = { FLAT: 2.6, R: 4.8, WALLV: 0.3, DECK: 3.0, len: 125 };   // (the game's own: halfpipe.json flat / R / wallV, build() sets them; DECK in halfpipe.js)
 // where a jump can really come down (metres past its lip, from bot runs of the live game: the slowest after a wipeout, the longest with slow-motion tricks)
 const LAND = require('./landings.json');
 
@@ -62,7 +62,7 @@ const ko = (id, z0, z1, x0, x1, h0, h1, why) => KO.push({ id, z0: r3(z0), z1: r3
 ko('ko_run', -6, STOP + 6, -5, 5, 0, 6.5, 'the ride line (he carves up to 1.45 m either side) and the follow camera (6-8.5 m behind him, 2.6-3.4 m over him)');
 ko('ko_menu', -4, 6, -5, 5, 0, 3.5, 'the menu camera circles him at 3.6 m, 1.5 m up, at z = 1');
 for (const K of [F.k1, F.k2, F.k4, F.k3]) ko('ko_air_' + K.id, K.s - 2, K.lipZ + LAND[K.id].max + 4, -4.5, 4.5, 0, K.lip + K.H + 4, K.name + ': the air and the camera over the kicker');
-ko('ko_pipe', F.p.a - 30, F.p.b + 6, -(PIPE_HW + 0.5), PIPE_HW + 0.5, -0.1, PIPE_TOP + 8, 'the halfpipe: airs up to 5 m over the lips, the camera up to 7 m across; only the pipe itself inside');
+ko('ko_pipe', F.p.a - 30, F.p.b + 6, -(PIPE_HW + 0.5), PIPE_HW + 0.5, -0.1, PIPE_TOP + 8, 'the halfpipe: airs up to 5 m over the lips, the camera up to 5.2 m across; only the pipe itself inside');
 ko('ko_big', BIG.s - 42, BIG.lipZ + LAND.big.max + 6, -7, 7, 0, BIG.lip + BIG.H + 6, 'BIG AIR: run-in (camera higher and 8.5 m back), the flight 8.5 m up, the landing');
 ko('ko_cave', F.cave.a - 4, F.cave.b + 4, -6, 6, 0, 6.5, 'inside the cave: the camera rides at most 5.1 m over the snow; the roof at least 6.5 m up, walls at least 6 m out');
 ko('ko_finish', FIN_Z - 6, STOP + 16, -9, 9, 0, 7, 'the finish and the podium scene (built in code where he stops, about 8 m wide)');
@@ -84,7 +84,7 @@ const doc = {
   worlds: WORLDS,
   sections: SEC.map((S) => S.k === 'kick' || S.k === 'big' ? kick(S) : S.k === 'rail' ? rail(S) : S.k === 'cave' ? { id: 'cave', kind: 'cave', name: S.name, world: 2, a: r3(S.a), b: r3(S.b), inner: { halfWidth: 6.5, height: 6.8 }, note: 'a short ride through the campfire cave: mouth at a, out at b; the piste runs straight through; the campfire in a side bay at x -7.5 .. -10 (outside the keep-out), warm light' }
     : { id: 'p', kind: 'pipe', name: S.name, world: 3, a: r3(S.a), b: r3(S.b), x: 0, flat: PIPE.FLAT, radius: PIPE.R, vert: PIPE.WALLV, deck: PIPE.DECK, top: r3(PIPE_TOP), halfWidth: PIPE_HW, profile: pipeProf(),
-      profileNote: '[x, y] for x >= 0 (mirror for x < 0), y over the snow plane, the same along a..b; he enters the flat bottom at a from the piste (the bottom is the plane itself); the lips at |x| = 10.2, 6.0 m up; decks 3 m wide; both ends open to the piste at the bottom, the walls ending in ramps down to the snow' }),
+      profileNote: '[x, y] for x >= 0 (mirror for x < 0), y over the snow plane, the same along a..b; he enters the flat bottom at a from the piste (the bottom is the plane itself); the lips at |x| = 7.4, 5.1 m up; decks 3 m wide (to |x| = 10.4); both ends open to the piste at the bottom, the walls ending in ramps down to the snow' }),
   voids: VOIDS, keepOut: KO,
   questions: 15, timing: 'as the live game: 4 kickers, 4 rails, 5 pipe airs, the big air (2) = 15',
   end: r3(END) };
