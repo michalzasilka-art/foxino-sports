@@ -480,6 +480,17 @@ function cloneSkinned(src) {
 const RK = 1.69;   // (1.3 × the Mountain Bike size: Foxino ~1.1 m to the top of his head, arms 0.30 m, legs 0.41 m: the hold ladder is sized for this)
 const BN = { hips: 'Hips', spine: 'Spine1', chest: 'Spine2', head: 'Head', armL: 'LeftArm', foreL: 'LeftForeArm', handL: 'LeftHand', armR: 'RightArm', foreR: 'RightForeArm', handR: 'RightHand',
   legL: 'LeftUpLeg', kneeL: 'LeftLeg', footL: 'LeftFoot', toeL: 'LeftToe_End', legR: 'RightUpLeg', kneeR: 'RightLeg', footR: 'RightFoot', toeR: 'RightToe_End', midL: 'LeftHandMiddle1', midR: 'RightHandMiddle1' };
+// each climber's own shoe: how far it reaches past the ankle toward the rock when the toes point up and in (each model's shoes differ: Rob's and Bruno's hung 6 cm short), and footholds high enough for his legs (Rob's are short)
+function shoeFit(C, wpos) { const B = C.B, an = wpos(B.footL), to = wpos(B.toeL), th = Math.atan2(0.49, 0.87) - Math.atan2(to.y - an.y, to.z - an.z), c = Math.cos(th), s = Math.sin(th), v = new THREE.Vector3(); let hi = -1;
+  const PT = { L: [], R: [] }, iq = {}; for (const k of ['L', 'R']) iq[k] = B['foot' + k].matrixWorld.clone().invert();
+  C.sc.traverse((o) => { if (!o.isSkinnedMesh || !o.visible) return; const bs = o.skeleton.bones, sd = bs.map((b) => { let q = b; while (q && q !== B.footL && q !== B.footR) q = q.parent; return q === B.footL ? 'L' : q === B.footR ? 'R' : 0; }), fi = bs.indexOf(B.footL), si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, own = new Set(bs.map((b, i) => { let q = b; while (q && q !== B.footL) q = q.parent; return q ? i : -1; })); if (fi < 0) return;
+    for (let i = 0; i < si.count; i++) { let w = 0; for (let k = 0; k < 4; k++) { const b = si.getComponent(i, k), x = sw.getComponent(i, k); if (own.has(b)) w += x; if (x > 0.5 && sd[b]) PT[sd[b]].push(o.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(o.matrixWorld).applyMatrix4(iq[sd[b]])); } if (w < 0.6) continue; o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).sub(an); hi = Math.max(hi, v.z * c - v.y * s); } });
+  C.shoe = ['L', 'R'].map((k) => { const out = new Set(); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let e = -1; e < 2; e++) { if (!a && !b && !e) continue; let m = -1e9, q = null; for (const p of PT[k]) { const d = p.x * a + p.y * b + p.z * e; if (d > m) { m = d; q = p; } } if (q) out.add(q); } return [...out]; }); C.fd = [0, 0];
+  C.sole = hi > 0.02 ? hi : 0.8 * C.footLen + 0.02; const L = C.legLen, h = 0.24; C.fup = cl((0.78 * L - 0.45 * C.footLen + 0.07 - Math.sqrt(Math.max(0, (0.8 * L) ** 2 - h * h))) / L, FUP, 0.55); }
+// a planted foot presses in until its shoe meets the rock (each shoe turns its own way as the leg bends)
+function footFit(C, T, dt) { if (!(dt > 0) || !IZ.z || C.gearOn) return; const pz = _pf.z, m = [C.B.footL, C.B.footR];
+  for (let j = 0; j < 2; j++) { if (FLY[j + 2] > 0.02 || T[j + 2].w < 0.9 || !C.shoe[j].length) continue; m[j].getWorldPosition(_v1); if (_v1.distanceTo(T[j + 2].p) > 0.03) continue; let g = 9; for (const q of C.shoe[j]) { _v2.copy(q).applyMatrix4(m[j].matrixWorld); g = Math.min(g, pz - _v2.z - iz(_v2.x, _v2.y)); }
+    if (g < 1) C.fd[j] = cl(C.fd[j] - cl(g + 0.006, -0.05, 0.05) * Math.min(1, dt * 9), -0.12, 0.08); } }
 async function makeClimber(E, file, lane, name, cast = true) {
   const g = await rideGLB(file), sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);
   sc.traverse((o) => { if (/bike|wheel|fork|chain|pedal|crank|saddle|handle/i.test(o.name) && o !== sc) o.visible = false; if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; if (!o.isSkinnedMesh) o.userData.noCast = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
@@ -499,6 +510,7 @@ async function makeClimber(E, file, lane, name, cast = true) {
   // (v176: the hang and the feet from his own body: the hips hang arm×0.85 + the torso under the wrists, the ankles leg×0.78 under the hips (Rob's short legs, Bruno's long arms))
   { const sh = wpos(B.armL).add(wpos(B.armR)).multiplyScalar(0.5), hp = wpos(B.legL).add(wpos(B.legR)).multiplyScalar(0.5), tor = sh.y - hp.y;
     C.hipUp = FR * ROW - 0.03 - 0.85 * C.armLen - tor; C.fdrop = 0.03 + 0.85 * C.armLen + tor + 0.78 * C.legLen; C.hipW = wpos(B.legL).distanceTo(wpos(B.legR)); }
+  if (NAT) shoeFit(C, wpos);
   // (v176: twist-free IK: each limb bone's own axis to its child and its hinge axis (elbows fold forward, knees back), in the bone's frame, from the bind pose)
   C.ikb = [[B.armL, B.foreL, B.handL, 1, B.midL], [B.armR, B.foreR, B.handR, 1, B.midR], [B.legL, B.kneeL, B.footL, -1, B.toeL], [B.legR, B.kneeR, B.footR, -1, B.toeR]].map(([a, b, c, fold, tip]) => {
     const pa = wpos(a), pb = wpos(b), pc = wpos(c), D1 = pb.clone().sub(pa).normalize(), D2 = pc.clone().sub(pb).normalize();
@@ -546,7 +558,7 @@ const KEEP_F = +(Q.get('keepf') ?? 0.12), KEEP_H = +(Q.get('keeph') ?? 0.34), KE
 // (T1, Summit's ice: up to 0.4 m deep gaps between its blocks: a foot or a pick set on the plane in front of one hung in the air. How deep the ice is, in
 //  5 cm cells, from Michal's own blocks (~15 ms, once); a foot takes the flushest spot within 15 cm, a pick reaches in after the ice. A row's target
 //  stands still, so this never jitters; &icefit=0: as before)
-const ICEFIT = SUMMIT && Q.get('icefit') !== '0', IZ = { x0: -5.4, y0: 51.5, d: 0.05, w: 216, h: 390, z: null }, FDY = [0, 0.05, -0.05, 0.1, -0.1, 0.15, -0.15], FDX = [0, 0.05, -0.05];
+const ICEFIT = SUMMIT && Q.get('icefit') !== '0', IZ = { x0: SUMMIT && MATCH && Q.get('nat') !== '0' ? -6.4 : -5.4, y0: SUMMIT && MATCH && Q.get('nat') !== '0' ? -1 : 51.5, d: 0.05, w: SUMMIT && MATCH && Q.get('nat') !== '0' ? 256 : 216, h: SUMMIT && MATCH && Q.get('nat') !== '0' ? 1440 : 390, z: null }, FDY = [0, 0.05, -0.05, 0.1, -0.1, 0.15, -0.15], FDX = [0, 0.05, -0.05];
 function iceGrid(objs, sz) { const { x0: X0, y0: Y0, d: D, w: W, h: H } = IZ, Z = new Float32Array(W * H).fill(-0.4 + sz);
   for (const o of objs) { if (o.alt || o.rank > 1 || o.tag === 'mountain' || o.max[1] < Y0 || o.min[1] > Y0 + H * D) continue; const d = o.data;
     for (let i = 0; i < o.count; i += 3) { const a = i * 9, b = a + 9, e = a + 18, ax = (d[a] - X0) / D, ay = (d[a + 1] - Y0) / D, bx = (d[b] - X0) / D, by = (d[b + 1] - Y0) / D, cx = (d[e] - X0) / D, cy = (d[e + 1] - Y0) / D, A = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(A) < 1e-6) continue;
@@ -554,9 +566,11 @@ function iceGrid(objs, sz) { const { x0: X0, y0: Y0, d: D, w: W, h: H } = IZ, Z 
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / A, v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / A; if (u < 0 || v < 0 || u + v > 1) continue; const z = d[a + 2] + u * (d[b + 2] - d[a + 2]) + v * (d[e + 2] - d[a + 2]); if (z > Z[y * W + x]) Z[y * W + x] = z; } } }
   for (let i = 0; i < Z.length; i++) Z[i] -= sz; IZ.z = Z; }
 const iz = (u, h) => (IZ.z ? IZ.z[cl(Math.round((h - IZ.y0) / IZ.d), 0, IZ.h - 1) * IZ.w + cl(Math.round((-u - IZ.x0) / IZ.d), 0, IZ.w - 1)] : 0);   // (over the hold plane, m; his x is mirrored)
+const FSOLE = +(Q.get('fsole') ?? -0.012);   // (the sole's outside this far into the rock's face: no gap shows)
+const FUP = +(Q.get('fup') ?? 0.2);   // (bent knees: the feet this much of a leg higher than hanging straight)
 const latF = (C, r) => latAt(C, NAT ? r + FR : r);
 function footPos(C, r, side, out, lat = null) { const u = C.u + (lat != null ? lat : latAt(C, r)) + side * COL;
-  if (ICEFIT && IZ.z && secOf(r) >= 3) { const h = r * ROW; let best = 1e9, bu = u, bh = h, bz = 0;
+  if (ICEFIT && IZ.z && (NAT || secOf(r) >= 3)) { const h = r * ROW; let best = 1e9, bu = u, bh = h, bz = 0;
     for (const dy of FDY) for (const dx of FDX) { let lo = 9, hi = -9; for (const a of [-0.1, -0.05, 0, 0.05, 0.1]) for (const b of [-0.05, 0.05]) { const z = iz(u + dx + b, h + dy + a); lo = Math.min(lo, z); hi = Math.max(hi, z); }
       const c = (hi - lo) - 0.3 * hi + 0.25 * Math.abs(dy) + 0.3 * Math.abs(dx); if (c < best) { best = c; bu = u + dx; bh = h + dy; bz = hi; } }
     return wp(bu, bh, Math.max(bz, -0.25), out); }
@@ -594,8 +608,8 @@ function wristOn(C, r, side, out) {
 }
 function ankleOn(C, r, side, out) {
   if (SP === 2 && MATCH && !isLedge(r) && C.fdrop) {   // (v176: the feet smear on the rock leg-length under his hips (one 12 cm lower); on a ledge when it is that low)
-    let Lb = r; if (!isLedge(r)) { const y = (r + FR) * ROW - C.fdrop - (side > 0 ? 0 : 0.12); Lb = Math.max(0, Math.floor(y / ROW / SEC_R) * SEC_R);
-      if (y > Lb * ROW + 0.12) { footPos(C, y / ROW, side, out, NAT ? latF(C, r) : null); out.x += side * (Math.max(0.16, C.hipW * 0.55) - COL); prof(y, _pf); return out.add(_tmp.set(0, _pf.ty * 0.05 + _pf.ny * 0.15, _pf.tz * 0.05 + _pf.nz * 0.15)); } }
+    let Lb = r; if (!isLedge(r)) { const y = (r + FR) * ROW - C.fdrop - (side > 0 ? 0 : NAT ? 0.07 : 0.12) + (NAT ? C.fup * C.legLen + (C.gearOn ? 0 : 0.45 * C.footLen) : 0); Lb = Math.max(0, Math.floor(y / ROW / SEC_R) * SEC_R);
+      if (y > Lb * ROW + 0.12) { footPos(C, y / ROW, side, out, NAT ? latF(C, r) : null); out.x += side * (Math.max(NAT ? 0.2 : 0.16, C.hipW * 0.55) - COL); prof(y, _pf); if (NAT && !C.gearOn) { const fo = C.sole + FSOLE + C.fd[side > 0 ? 0 : 1]; return out.add(_tmp.set(0, -_pf.ty * 0.45 * C.footLen + _pf.ny * fo, -_pf.tz * 0.45 * C.footLen + _pf.nz * fo)); } return out.add(_tmp.set(0, _pf.ty * 0.05 + _pf.ny * 0.15, _pf.tz * 0.05 + _pf.nz * 0.15)); } }
     const z = standZ(Lb), x = C.u + latAt(C, Lb) + side * 0.11; prof(Lb * ROW, _pf); return out.set(x, _pf.y + 0.1 + ledgeDY(Lb, x, z), z); }
   if (SP === 2) { r = side > 0 || isLedge(r) ? r : r - 1;   /* (T1 bug 3: on a ledge both feet on its top, not one under the lip) */   // (spaced holds: the feet smear on the bare rock (one a row lower), standing on a ledge or a jug they reach)
     if (!isLedge(r) && !C.jugs.has(r)) { footPos(C, r, side, out); prof(r * ROW, _pf); return out.add(_tmp.set(0, _pf.ty * 0.05 + _pf.ny * 0.15, _pf.tz * 0.05 + _pf.nz * 0.15)); } }
@@ -603,8 +617,8 @@ function ankleOn(C, r, side, out) {
   if (isLedge(r)) { const z = standZ(r), x = C.u + latAt(C, r) + side * 0.11; prof(r * ROW, _pf); return out.set(x, _pf.y + 0.1 + ledgeDY(r, x, z), z); }   // (the ground, a ledge, the summit: standing)
   holdPos(C, r, side, out); prof(r * ROW, _pf); return out.add(_tmp.set(0, _pf.ty * 0.13 + _pf.ny * 0.25, _pf.tz * 0.13 + _pf.nz * 0.25));
 }
-let FM = null, PG0 = null, FLT = null, _tmp = null, _q = null, _q2 = null, _qp = null, _v1 = null, _v2 = null, _v3 = null, _v4 = null, _v5 = null, _m = null, _qs = null, _qc = null;
-function initTmp() { FM = new THREE.Vector3(); PG0 = new THREE.Vector3(); _tmp = new THREE.Vector3(); _qa = new THREE.Vector3(); _qb = new THREE.Vector3(); _qu = new THREE.Vector3(); _qr = new THREE.Vector3(); _v5 = new THREE.Vector3(); _q = new THREE.Quaternion(); _q2 = new THREE.Quaternion(); _qp = new THREE.Quaternion(); _v1 = new THREE.Vector3(); _v2 = new THREE.Vector3(); _v3 = new THREE.Vector3(); _v4 = new THREE.Vector3(); _m = new THREE.Matrix4(); _qs = new THREE.Quaternion(); _qc = new THREE.Quaternion(); }
+let FM = null, FM2 = null, FM3 = null, PG0 = null, FLT = null, _tmp = null, _q = null, _q2 = null, _qp = null, _v1 = null, _v2 = null, _v3 = null, _v4 = null, _v5 = null, _m = null, _qs = null, _qc = null;
+function initTmp() { FM = new THREE.Vector3(); FM2 = new THREE.Vector3(); FM3 = new THREE.Vector3(); PG0 = new THREE.Vector3(); _tmp = new THREE.Vector3(); _qa = new THREE.Vector3(); _qb = new THREE.Vector3(); _qu = new THREE.Vector3(); _qr = new THREE.Vector3(); _v5 = new THREE.Vector3(); _q = new THREE.Quaternion(); _q2 = new THREE.Quaternion(); _qp = new THREE.Quaternion(); _v1 = new THREE.Vector3(); _v2 = new THREE.Vector3(); _v3 = new THREE.Vector3(); _v4 = new THREE.Vector3(); _m = new THREE.Matrix4(); _qs = new THREE.Quaternion(); _qc = new THREE.Quaternion(); }
 // a world-space rotation applied to a bone about its own joint
 function rotWorld(bone, q) { bone.getWorldQuaternion(_q2); bone.parent.getWorldQuaternion(_qp); _q2.premultiply(q); bone.quaternion.copy(_qp.invert().multiply(_q2)); bone.updateMatrixWorld(true); }
 function aim(bone, tip, dir) { bone.getWorldPosition(_v1); tip.getWorldPosition(_v2); _v2.sub(_v1).normalize(); _q.setFromUnitVectors(_v2, dir); rotWorld(bone, _q); }
@@ -637,9 +651,11 @@ function boneTo(bone, L, D, H, w) {   // (the world turn taking the bone's own a
   bone.getWorldQuaternion(_ikq[2]); if (w < 1) _ikq[0].copy(_ikq[2].slerp(_ikq[0], w));
   bone.parent.getWorldQuaternion(_ikq[3]); bone.quaternion.copy(_ikq[3].invert().multiply(_ikq[0])); bone.updateMatrixWorld(true);
 }
+const TCAP = +(Q.get('tcap') ?? 17);   // (rad/s: ~32° in a 30 fps frame)
+function capTurn(K, k, bone, dt) { const q = bone.quaternion, o = K[k]; if (!o) { K[k] = q.clone(); return; } if (dt > 0) { const an = o.angleTo(q), mx = TCAP * Math.min(dt, 0.1); if (an > mx) { q.copy(o.slerp(q, mx / an)); bone.updateMatrixWorld(true); } } o.copy(q); }
 function ikB(K, T, P, w, dt) {
   if (!_ikq[0]) { for (let i = 0; i < 5; i++) _ikq[i] = new THREE.Quaternion(); _ikm[0] = new THREE.Matrix4(); _ikm[1] = new THREE.Matrix4(); }
-  if (w < 0.002) return; const { a, b, c } = K;
+  if (w < 0.002) { if (NAT) { (K.qa || (K.qa = K.a.quaternion.clone())).copy(K.a.quaternion); (K.qb || (K.qb = K.b.quaternion.clone())).copy(K.b.quaternion); } return; } const { a, b, c } = K;
   c.quaternion.copy(K.cRest);   // (the wrist/ankle straight on the bone; the hand/foot aim after this turns it from there: no clip twist left in it)
   a.getWorldPosition(_v1); b.getWorldPosition(_v2); c.getWorldPosition(_v3); const l1 = _v1.distanceTo(_v2), l2 = _v2.distanceTo(_v3);
   const D = _v4.copy(T).sub(_v1); let d = D.length(); D.multiplyScalar(1 / Math.max(1e-6, d)); d = cl(d, Math.abs(l1 - l2) + 0.01, (l1 + l2) * 0.999);
@@ -652,7 +668,7 @@ function ikB(K, T, P, w, dt) {
   const H = _v3.crossVectors(pn, D).normalize(), Hk = H;
   const elb = new THREE.Vector3().copy(_v1).addScaledVector(D, l1 * ca).addScaledVector(pn, l1 * sa), end = new THREE.Vector3().copy(_v1).addScaledVector(D, d);
   const D1 = new THREE.Vector3().subVectors(elb, _v1).normalize(), D2 = end.sub(elb).normalize(), Hc = Hk.clone();
-  boneTo(a, K.la, D1, Hc, w); boneTo(b, K.lb, D2, Hc, w); K.Hc.copy(Hc);
+  boneTo(a, K.la, D1, Hc, w); if (NAT) capTurn(K, 'qa', a, dt); boneTo(b, K.lb, D2, Hc, w); if (NAT) capTurn(K, 'qb', b, dt); K.Hc.copy(Hc);
 }
 
 // ---------- the pose: a stance (hands on row hr, feet on hr-3) blended through the current move ----------
@@ -660,7 +676,10 @@ function ikB(K, T, P, w, dt) {
 const SIDE = [1, -1, 1, -1];
 function stance(C, hr) { const T = C.tgt; wristOn(C, hr, 1, T[0].p); wristOn(C, hr, -1, T[1].p); ankleOn(C, hr - FR, 1, T[2].p); ankleOn(C, hr - FR, -1, T[3].p); for (const t of T) t.w = 1; }
 const _st = [0, 1, 2, 3].map(() => null), _dst = [0, 1, 2, 3].map(() => null); const FLY = [0, 0, 0, 0], FK = [-1, -1, -1, -1], FA = [0, 1, 2, 3].map(() => null), FB = [0, 1, 2, 3].map(() => null); let PL = null, HD = null, TD = null, FL = null, AX = null, AXI = null;
-const NMID = 0.34;   // (how far up the pushing foot's first step goes)
+const NRISE = (p) => 0.35 * sstep(0.05, 0.9, p) + 0.65 * cl((p - 0.06) / 0.84, 0, 1);   // (the body's way up through a move: as fast as the standing leg can push)
+// where a foot stands part-way up the move: on the rock there (kept for the move, so it stays put)
+function natMid(C, r, side, a, b, k, out) { const M = C.nm || (C.nm = {}), key = (side > 0 ? 'l' : 'r') + (k > 0.8 ? 2 : 1), id = r * 100 + k; let m = M[key]; if (!m || m.id !== id) { m = M[key] = { id, d: 0 }; if (IZ.z && !C.gearOn) { const y = a.y + (b.y - a.y) * k + 0.45 * C.footLen, x = a.x + (b.x - a.x) * k; let hi = -9; for (const dx of [-0.05, 0, 0.05]) for (const dy of [-0.05, 0, 0.05]) hi = Math.max(hi, iz(x + dx, y + dy)); prof(y, _pf); m.d = _pf.z + _pf.nz * (Math.max(hi, -0.25) + C.sole + FSOLE + C.fd[side > 0 ? 0 : 1]) - (a.z + (b.z - a.z) * k); } }
+  out.copy(a).lerp(b, k); out.z += m.d; return out; }
 function limbArc(out, a, b, k, lift) { out.copy(a).lerp(b, k); prof(out.y, _pf); const s = Math.sin(Math.PI * k) * lift; out.y += _pf.ny * s; out.z += _pf.nz * s; return out; }
 // (natural climbing: the holds and the timing stay as they were; the body no longer rides up like a lift. A springy layer on the hips: he hangs on straight
 //  arms, shifts his weight onto the pushing foot, presses the hips to the wall to reach (the hand across from that foot), sinks back into the hang; a deep
@@ -670,8 +689,8 @@ const bump = (a, m, b, p) => (p < m ? sstep(a, m, p) : 1 - sstep(m, b, p));
 function natBody(C, dt) {
   const N = C.nb || (C.nb = { x: 0, y: 0, o: 0, rz: 0, ry: 0, rx: 0, v: { x: 0, y: 0, o: 0, rz: 0, ry: 0, rx: 0 }, si: -1, sk: 0, hs: 0 }), t = _nt, p = C.p, st = C.st, s = C.natS || 1; for (const k of NBK) t[k] = 0; let om = 13, ze = 1;
   if (st === 'move') { om = Math.max(13, 9.5 / C.dur);
-    const load = bump(-0.2, 0.1, 0.3, p), push = bump(0.16, 0.44, 0.72, p), sag = sstep(0.72, 1, p);   // (load: down and back over the foot he leaves standing; push: hips in, the reaching side up; sag: into the hang)
-    t.x = 0.16 * s * load - 0.2 * s * push; t.y = -0.12 * load - 0.1 * sag; t.o = 0.12 * load - 0.24 * push + 0.1 * sag; t.rz = -s * (0.05 * load - 0.2 * push); t.ry = s * (0.1 * load - 0.32 * push); t.rx = 0.1 * load - 0.06 * push;
+    const load = bump(-0.2, 0.08, 0.26, p), push = bump(0.3, 0.6, 0.86, p), sag = sstep(0.8, 1, p);   // (load: down and back over the foot he leaves standing; push: hips in, the reaching side up; sag: into the hang)
+    t.x = -0.16 * s * load - 0.2 * s * push + 0.16 * s * bump(0.14, 0.3, 0.46, p); t.y = -0.08 * load + 0.08 * push - 0.08 * sag; t.o = 0.1 * load - 0.22 * push + 0.08 * sag; t.rz = -s * (0.05 * load - 0.2 * push); t.ry = s * (0.1 * load - 0.32 * push); t.rx = 0.1 * load - 0.06 * push;
   } else if (st === 'dyno') { const d = C.dynS || 0, cr = bump(-0.05, 0.2, 0.34, p), fl = bump(0.22, 0.45, 0.66, p), ca = sstep(0.6, 0.78, p); om = 16; ze = p > 0.6 ? 0.42 : 0.9;   // (d: the side he leaps to)
     t.y = -0.4 * cr + 0.12 * fl - 0.2 * ca; t.o = 0.42 * cr - 0.22 * fl + 0.16 * ca; t.x = -0.42 * d * cr + 0.3 * d * bump(0.58, 0.74, 0.92, p); t.rz = 0.2 * d * cr - 0.32 * d * bump(0.6, 0.76, 0.95, p); t.rx = 0.2 * cr - 0.12 * fl;
   } else if (st === 'idle' || st === 'shake') { const w = C.restT, on = sstep(0.3, 1.4, w), a = w * 1.35 + C.lane * 1.7; ze = w < 0.6 && C.lastSt === 'dyno' ? 0.4 : 1; om = ze < 1 ? 14 : 9;
@@ -697,12 +716,13 @@ function poseClimber(E, C, dt) {
     if (SP === 2 && MATCH && nm === 4) { const lead = onRow(r, 1) ? 0 : 1; order[2] = lead; order[3] = 1 - lead; }
     const WIN = SP === 2 && MATCH && nm === 4 ? [[0.02, 0.3], [0.2, 0.48], [0.44, 0.77], [0.68, 1]] : null;
     for (let k = 0; k < order.length; k++) { const i = order[k], kk = WIN ? sstep(WIN[k][0], WIN[k][1], p) : sstep(k / nm, (k + 1) / nm, p); FLY[i] = Math.sin(Math.PI * kk); limbArc(T[i].p, A[i], _dst[i].copy(T[i].p), kk, i < 2 ? (ax ? 0.22 : SP === 2 ? 0.2 : 0.12) : (ax ? 0.14 : 0.09)); if (kk > 0 && kk < 1) { FK[i] = kk; FA[i].copy(A[i]); FB[i].copy(_dst[i]); } }
-    let nat = NAT && nm === 4; if (nat) { const lead = order[2], s = SIDE[lead], fa = s > 0 ? 3 : 2, fb = s > 0 ? 2 : 3, sw = (i, a, b, from, to, lift) => { const kk = sstep(a, b, p); if (kk <= 0) { T[i].p.copy(from); return; } FLY[i] = Math.max(FLY[i], Math.sin(Math.PI * kk)); limbArc(T[i].p, from, to, kk, lift); if (kk < 1) { FK[i] = kk; FA[i].copy(from); FB[i].copy(to); } };
-      C.natS = s; FLY.fill(0); FK.fill(-1); const md = FM.copy(A[fa]).lerp(_dst[fa], NMID); md.x += SIDE[fa] * 0.05;
-      if (p < 0.42) sw(fa, 0, 0.18, A[fa], md, 0.07); else sw(fa, 0.44, 0.78, md, _dst[fa], 0.1);
-      sw(fb, 0.15, 0.5, A[fb], _dst[fb], 0.12); sw(lead, 0.22, 0.64, A[lead], _dst[lead], ax ? 0.22 : 0.16); sw(1 - lead, 0.55, 0.88, A[1 - lead], _dst[1 - lead], ax ? 0.2 : 0.14); }
+    let nat = NAT && nm === 4; if (nat) { const lead = order[2], s = SIDE[lead], fa = s > 0 ? 2 : 3, fb = s > 0 ? 3 : 2, sw = (i, a, b, from, to, lift) => { const kk = sstep(a, b, p); if (kk <= 0) { T[i].p.copy(from); return; } FLY[i] = Math.max(FLY[i], Math.sin(Math.PI * kk)); limbArc(T[i].p, from, to, kk, lift); if (kk < 1) { FK[i] = kk; FA[i].copy(from); FB[i].copy(to); } };
+      C.natS = s; FLY.fill(0); FK.fill(-1); const ma = natMid(C, r, SIDE[fa], A[fa], _dst[fa], 0.23, FM), mb = natMid(C, r, SIDE[fb], A[fb], _dst[fb], 0.55, FM2), mc = natMid(C, r, SIDE[fa], A[fa], _dst[fa], 0.9, FM3);
+      if (p < 0.43) sw(fa, 0, 0.18, A[fa], ma, 0.05); else if (p < 0.9) sw(fa, 0.43, 0.7, ma, mc, 0.05); else sw(fa, 0.9, 1, mc, _dst[fa], 0.02);
+      if (p < 0.72) sw(fb, 0.18, 0.43, A[fb], mb, 0.05); else sw(fb, 0.72, 0.94, mb, _dst[fb], 0.05);
+      sw(lead, 0.34, 0.76, A[lead], _dst[lead], ax ? 0.22 : 0.16); sw(1 - lead, 0.68, 0.98, A[1 - lead], _dst[1 - lead], ax ? 0.2 : 0.14); }
     const li = Math.min(nm, Math.floor(p * nm + 0.03)); if (li > (C.liPrev || 0) && order.length) { C.liPrev = li; if (ax) S.chips.push({ C, i: order[li - 1] }); else if (C === S.me && order[li - 1] < 2) snd.grip(); }
-    bodyRow = nat ? -FR + r - 2 + 2 * (0.12 * sstep(0, 0.2, p) + 0.8 * sstep(0.06, 0.64, p) + 0.08 * sstep(0.56, 0.9, p)) : (MATCH ? -FR : 0) + (SP === 2 ? r - 2 + 2 * sstep(MATCH ? 0.12 : 0.2, 0.85, p) + 0.35 * Math.sin(Math.PI * sstep(0.45, 1, p)) : r - 1 + sstep(0.1, 0.95, p));   // (v176: -FR: the body's row is his feet's, as at rest (it was 3 rows high and the reach pull dragged it down: a lurch at each start and end))   // (spaced: the feet step up, he pushes off them (a little hop, a third of a row over) as the hand reaches)
+    bodyRow = nat ? -FR + r - 2 + 2 * NRISE(p) : (MATCH ? -FR : 0) + (SP === 2 ? r - 2 + 2 * sstep(MATCH ? 0.12 : 0.2, 0.85, p) + 0.35 * Math.sin(Math.PI * sstep(0.45, 1, p)) : r - 1 + sstep(0.1, 0.95, p));   // (v176: -FR: the body's row is his feet's, as at rest (it was 3 rows high and the reach pull dragged it down: a lurch at each start and end))   // (spaced: the feet step up, he pushes off them (a little hop, a third of a row over) as the hand reaches)
   } else if (C.st === 'dyno') {   // crouch, launch, both hands catch the jug two rows up, the feet swing in
     const r = C.hr; stance(C, r); const A = [_st[0], _st[1], _st[2], _st[3]];
     wristOn(C, r - 2, 1, A[0]); wristOn(C, r - 2, -1, A[1]); ankleOn(C, r - 2 - FR, 1, A[2]); ankleOn(C, r - 2 - FR, -1, A[3]);
@@ -784,10 +804,11 @@ function poseClimber(E, C, dt) {
   const pl = PL;
   const pole = (o, bone, s, kU, kS, kF) => { bone.getWorldPosition(o); return o.addScaledVector(up, kU).addScaledVector(lf, s * kS).addScaledVector(fw, kF); };
   pole(pl[0], B.armL, 1, -0.5, 0.45, -0.25); pole(pl[1], B.armR, -1, -0.5, 0.45, -0.25);
-  if (standK > 0.5) { pole(pl[2], B.legL, 1, -0.2, 0.15, 0.6); pole(pl[3], B.legR, -1, -0.2, 0.15, 0.6); } else { pole(pl[2], B.legL, 1, -0.1, 0.5, 0.35); pole(pl[3], B.legR, -1, -0.1, 0.5, 0.35); }
+  if (standK > 0.5) { pole(pl[2], B.legL, 1, -0.2, 0.15, 0.6); pole(pl[3], B.legR, -1, -0.2, 0.15, 0.6); } else if (NAT) { pole(pl[2], B.legL, 1, 0.12, 0.8, 0.12); pole(pl[3], B.legR, -1, 0.12, 0.8, 0.12); }
+  else { pole(pl[2], B.legL, 1, -0.1, 0.5, 0.35); pole(pl[3], B.legR, -1, -0.1, 0.5, 0.35); }
   if (MATCH && C.ikb) for (let i = 0; i < 4; i++) { let tp = T[i].p;
     if (FK[i] > 0) { const K = C.ikb[i], s = FK[i], S0 = K.a.getWorldPosition(_v1), a = _v2.copy(FA[i]).sub(S0), b = _v3.copy(FB[i]).sub(S0), la = a.length(), lb = b.length(), L = (i < 2 ? C.armLen : C.legLen);
-      a.multiplyScalar(1 / Math.max(1e-4, la)); b.multiplyScalar(1 / Math.max(1e-4, lb)); const out = _v4.set(0, 0, -1).applyQuaternion(R.quaternion), m = _v5.copy(a).add(b).addScaledVector(out, i < 2 ? 1.1 : 0.8).normalize();
+      a.multiplyScalar(1 / Math.max(1e-4, la)); b.multiplyScalar(1 / Math.max(1e-4, lb)); const out = _v4.set(0, 0, -1).applyQuaternion(R.quaternion), m = _v5.copy(a).add(b).addScaledVector(out, i < 2 ? 1.1 : NAT && C.st === 'move' ? 0.42 : 0.8).normalize();
       const u = (1 - s) * (1 - s), v = 2 * s * (1 - s) * 1.15, z = s * s; tp = (FLT || (FLT = new THREE.Vector3())).set(a.x * u + m.x * v + b.x * z, a.y * u + m.y * v + b.y * z, a.z * u + m.z * v + b.z * z).normalize()
         .multiplyScalar(Math.min(L, lerp(la, lb, s) + Math.max(0, 0.72 * L - lerp(la, lb, s)) * Math.sin(Math.PI * s))).add(S0); }   /* (kept out from the joint mid-way, exactly the hold at both ends) */
     if (NAT && i > 1 && (C.st === 'move' || C.st === 'dyno' || C.st === 'mantle' && standK < 1)) { const my = C.ikb[i].a.getWorldPosition(_v1).y - 0.36 * C.legLen; if (tp.y > my) { if (tp !== FLT) tp = (FLT || (FLT = new THREE.Vector3())).copy(tp); tp.y = my; } }
@@ -801,9 +822,10 @@ function poseClimber(E, C, dt) {
     if (T[0].w > 0.3) aimAxe(B.handL, C.axeL, AX, AXI); if (T[1].w > 0.3) aimAxe(B.handR, C.axeR, AX, AXI);
   } else if (MATCH && C.ikb) { for (let i = 0; i < 2; i++) { const K = C.ikb[i]; if (K.lc && T[i].w > 0.3) boneTo(K.c, K.lc, hd, K.Hc, Math.min(1, (T[i].w - 0.3) * 3)); } }   // (v176: the hand's whole turn: fingers up over the hold, its roll from the elbow's hinge (no flip))
   else { if (B.midL && T[0].w > 0.3) aim(B.handL, B.midL, hd); if (B.midR && T[1].w > 0.3) aim(B.handR, B.midR, hd); }
-  prof(fh, _pf); const td = TD.set(0, -_pf.ny * 0.85 - _pf.ty * 0.3, -_pf.nz * 0.85 - _pf.tz * 0.3).normalize(); td.lerp(FL.set(0, -0.05, 1).normalize(), standK).normalize();
+  prof(fh, _pf); const td = TD.set(0, -_pf.ny * 0.85 - _pf.ty * 0.3, -_pf.nz * 0.85 - _pf.tz * 0.3).normalize(); if (NAT && !C.gearOn) td.set(0, -_pf.ny * 0.87 + _pf.ty * 0.49, -_pf.nz * 0.87 + _pf.tz * 0.49); td.lerp(FL.set(0, -0.05, 1).normalize(), standK).normalize();
   if (MATCH && C.ikb) { for (let i = 2; i < 4; i++) { const K = C.ikb[i]; if (K.lc && T[i].w > 0.3) boneTo(K.c, K.lc, td, K.Hc, Math.min(1, (T[i].w - 0.3) * 3)); } }
   else { if (B.toeL && T[2].w > 0.3) aim(B.footL, B.toeL, td); if (B.toeR && T[3].w > 0.3) aim(B.footR, B.toeR, td); }
+  if (NAT && C.shoe && standK < 0.01 && (C.st === 'idle' || C.st === 'move')) footFit(C, T, dt);
   C.bodyH = fh + 0.45; if (C.mixer) clipMark(C);
   void dt; void E;
 }
@@ -1458,6 +1480,18 @@ function buildWorldFX(E) { if (!WORLDS || Q.get('wfx') === '0') return; const mk
 // (v178: the worlds' landmarks, standing on their ledges beside the routes (never on a route, never in a question's rows): B1's ruins on the desert's ledge (the arch
 //  and the guardian face at the world's start, a broken pillar, blocks, steps); B3's little cave on the snowy world's first ledge with a campfire and two torches
 //  (flamekit; its light reaches 3 m, the question slab stays clear of orange; Low: glow sprites only))
+// (the snow and ice worlds' gust: snowflakes stream across instead of green leaves; one draw, no triangles; behind the question slab's words as the snowfall)
+const SGV = 'uniform float uT, uH, uSz, uA; uniform vec2 uD, uTan; attribute float aR; varying float vA; varying vec4 vQ;' +
+  ' void main() { float d = 2.4 + position.z * 6.5; vec2 hw = d * uTan * 1.15; vec2 q = fract(position.xy + uD * uT * (0.7 + 0.6 * aR)) * 2.0 - 1.0; q.y += 0.05 * sin(uT * 7.0 + aR * 40.0);' +
+  ' gl_Position = projectionMatrix * vec4(q * hw, -d, 1.0); vQ = gl_Position; vA = uA * (0.55 + 0.45 * aR); gl_PointSize = uSz * (0.5 + aR) * uH * projectionMatrix[1][1] * 0.5 / d; }';
+function buildSnowGust(E) { const n = LOW ? 90 : 190, g = new THREE.BufferGeometry(), P = [], A = []; for (let i = 0; i < n; i++) { P.push(hh(i * 2.7 + 0.3), hh(i * 4.1 + 0.8), hh(i * 1.3 + 0.2)); A.push(hh(i * 6.1 + 0.4)); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(A, 1));
+  const U = { uT: { value: 0 }, uH: { value: 800 }, uSz: { value: 0.085 }, uA: { value: 0 }, uD: { value: new THREE.Vector2(1, 0) }, uTan: { value: new THREE.Vector2(1, 1) }, uQsR: QSR, uQsZ: QSZ, uSnow: { value: 1 } };
+  const o = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: SGV, fragmentShader: WFX_FS, transparent: true, depthWrite: false, depthTest: false, fog: false })); o.frustumCulled = false; o.renderOrder = 41; o.visible = false; o.userData.noCast = true; E.scene.add(o); S.sgust = { o, U, t: 9 }; }
+const snowWorld = () => WORLDS && !!S.sgust && secOf(S.me.hr) >= 2;
+function gustFX(dir, k) { if (snowWorld()) { const G = S.sgust; G.t = 0; G.U.uD.value.set(-dir.x * (dir.y < -0.5 ? 0.5 : 1.15), dir.y * (dir.y < -0.5 ? 0.9 : 0.6)); G.k = 0.5 + 0.5 * k; return; } if (S.FX) S.FX.gust(dir, k); }   // (the climbers' camera looks along +z: the wind's -x blows to the right)
+function snowGustTick(E, dt) { const G = S.sgust; if (!G) return; G.t += dt; const on = G.t < 2 && (S.phase === 'climb' || S.phase === 'ready'); G.o.visible = on; if (!on) return; const c = E.camera, t = Math.tan(c.fov * Math.PI / 360);
+  G.U.uT.value = G.t; G.U.uA.value = G.k * sstep(0, 0.2, G.t) * (1 - sstep(1.3, 2, G.t)); G.U.uTan.value.set(t * c.aspect, t); G.U.uH.value = E.renderer.domElement.height; }
 function fireGlowTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,200,120,0.9)'); g.addColorStop(0.35, 'rgba(255,140,60,0.45)'); g.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 function buildLandmarks(E) { const L = KIT.lm; if (!WORLDS || !L || Q.get('lm') === '0') return; S.lmFire = [];
   const put = (n, k, u, dy = 0) => { const src = L[n]; if (!src) return null; const hb = k * SEC_R * ROW; prof(hb, _pf); const y = _pf.y; prof(hb + 0.15, _pf); const z = _pf.z - 0.02, o = src.clone(true);
@@ -1476,7 +1510,9 @@ function buildLandmarks(E) { const L = KIT.lm; if (!WORLDS || !L || Q.get('lm') 
 function buildSummitWorld(E) { const SZ = +(Q.get('sz') ?? 0.1), SCB = +(Q.get('scb') ?? 2.5), Z = [];   // (SCB: band height; 2.5 m bands let the frustum drop more of the wall (2P High peak 94k with 5 m))
   for (let i = 0; i < NQ; i++) { const y = stopRow(i) * ROW; LANES.forEach((L, li) => { const w = li === ME ? 1.08 : 0.9; Z.push([-L - w, -L + w, y + 0.4, y + 1.12]); if (li === ME) Z.push([-L - 1.45, -L + 1.45, y + 1.0, y + 2.6]); }); }   // (the answer pills (2 rows over the stop) and the slab right over them; up to 2.6 m: a shelf sticking out 0.9 m just over it hid its corner from below; the others only leap to one hold there: narrower)
   for (const s of [52, 66, 82, 100, 148, 164]) { const L = LANES[ME], y = (s + 2) * ROW; Z.push([-L - 1.12, -L + 1.12, y - 1.3, y + 0.4], [-L - 1.6, -L + 1.6, y + 0.2, y + 2.2]); }   // (the rows his stops land on when they are planned again on the way (most runs): also from 1.3 m under the pills: seen from below, a shelf there hid their ends)
-  const DEC = /^(shelf|plant|vine|tree|relic|spire|ice|frost|moss|chips)$/, SCR = +(Q.get('scrank') ?? (LOW ? 3 : 9)), gone = [], reject = (g) => { if (g.rank > SCR) return true; if (!DEC.test(g.tag)) return false; const xc = (g.min[0] + g.max[0]) / 2;
+  const ZP = []; { const L = LANES[ME]; for (const s of [...Array(NQ).keys()].map((i) => stopRow(i)).concat([52, 66, 82, 100, 148, 164])) { const y = (s + 2) * ROW; ZP.push([-L - 1.5, -L + 1.68, y - 0.42, y + 0.4]); } }   // (round the three answers themselves nothing at all, however flat)
+  const DEC = /^(shelf|plant|vine|tree|relic|spire|ice|frost|moss|chips)$/, SCR = +(Q.get('scrank') ?? (LOW ? 3 : 9)), gone = [], reject = (g) => { if (g.rank > SCR) return true; if (g.rank > 1 && !/mountain|flag|cloud/.test(g.tag) && g.max[2] > 0.02 && ZP.some(([x0, x1, y0, y1]) => g.max[0] > x0 && g.min[0] < x1 && g.max[1] > y0 && g.min[1] < y1)) { if (g.tag === 'shelf') gone.push([g.min[0], g.max[0], g.min[1], g.max[1]]); return true; }
+    if (!DEC.test(g.tag)) return false; const xc = (g.min[0] + g.max[0]) / 2;
     if (!(g.max[2] > 0.25 && Z.some(([x0, x1, y0, y1]) => g.max[0] > x0 && g.min[0] < x1 && g.max[1] > y0 && g.min[1] < y1)) && !(g.tag !== 'shelf' && gone.some((s) => xc > s[0] && xc < s[1] && g.min[1] < s[3] + 0.3 && g.max[1] > s[2] - 0.3))) return false;
     if (g.tag === 'shelf') gone.push([g.min[0], g.max[0], g.min[1], g.max[1]]); return true; };   // (a shelf taken away takes its plants, trees and icicles along: they hung in the air)
 
@@ -1630,8 +1666,8 @@ function placeFX(E) {
 function snowDrop(E) {   // three right in a row: loose leaves and twigs rain on the rival just above (or the nearest); on the friend too (their phone slows them)
   let best = null, bd = 1e9; for (const R of others()) { const d = R.hr - S.me.hr, sc = d >= 0 ? d : 1000 - d; if (!R.fin && sc < bd) { bd = sc; best = R; } }
   if (!best) return; if (best === S.friend) E.MP.send({ t: 'snow' }); else best.slowT = 1.0; const at = best.B.head.getWorldPosition(new THREE.Vector3());
-  if (S.FX) S.FX.gust(new THREE.Vector3(0.3, -1, 0), 0.5); for (let j = 0; j < 4; j++) E.spray.emit(at.clone().add(new THREE.Vector3(0, 0.8, 0)), 16, 0, -2, 0, 1.2, 0.14);
-  E.banner('LEAF DROP!', `${best.name} slows down`, 1300);
+  const sn = snowWorld(); gustFX(new THREE.Vector3(0.3, -1, 0), 0.5); for (let j = 0; j < 4; j++) E.spray.emit(at.clone().add(new THREE.Vector3(0, 0.8, 0)), 16, 0, -2, 0, 1.2, 0.14);
+  E.banner(sn ? 'SNOW GUST!' : 'LEAF DROP!', `${best.name} slows down`, 1300);
 }
 // rivals: their own pace (rows a second), a pause at each question stop, then a leap (3 in 4) or a slip
 const RREAD = [0, 5.6, 6.6, 4.9];   // (B2B, by lane: each rival's reading time from the moment its question is up (Rob, Bruno, Holly); what is left when they get there, they wait)
@@ -1663,7 +1699,7 @@ function gustTick(E, dt) {
     S.gi.shift(); S.gust = { ph: 'warn', t: 0 }; E.banner('WIND!', 'press and hold', 1500); snd.gust(); return;
   }
   const G = S.gust; G.t += dt;
-  if (G.ph === 'warn' && G.t >= 1.5) { G.ph = 'blow'; G.t = 0; G.ok = true; if (S.FX) S.FX.gust(new THREE.Vector3(-1, 0.1, 0), 1); }   // (the leaves blow across)
+  if (G.ph === 'warn' && G.t >= 1.5) { G.ph = 'blow'; G.t = 0; G.ok = true; gustFX(new THREE.Vector3(-1, 0.1, 0), 1); }   // (the leaves blow across)
   if (G.ph === 'blow') {
     if (G.t > 0.25 && G.t < 0.75 && !S.held) G.ok = false;
     if (G.t >= 0.75 && !G.done) { G.done = true; if (!G.ok && C.hr > FR + SP && !isLedge(C.hr - FR - SP)) { C.hr -= SP; startMove(C, 'slide', 0.9); snd.scrape(); E.pop('SLIP!', C.B.head.getWorldPosition(new THREE.Vector3()), 'bad', 'hold on next time'); E.shake(0.5); }
@@ -1687,7 +1723,7 @@ export default {
     S.mp = !!(E.MP && E.MP.on); const RV = S.mp ? RIVALS.filter((r) => r.lane !== 2) : RIVALS;
     const [me, fr, ...rv] = await Promise.all([makeClimber(E, FOX, ME, 'Foxino'), S.mp ? makeClimber(E, FOX_FRIEND, 2, (E.MP.fname || 'Friend').toUpperCase(), false) : null,
       ...RV.map((r) => makeClimber(E, `climb-${r.file.split('-')[0]}${LOW ? '-m' : ''}`, r.lane, r.name, false).catch(() => makeClimber(E, r.file, r.lane, r.name, false)))]);   // (B4's climbers in climbing kit with the 20 clips, axes and crampons; the riders if they fail)   // (the others cast no shadow: the 100k budget)
-    await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildQSlab(E); buildWorldFX(E); buildLandmarks(E); buildShards(E); buildRopes(E); if (!SUMMIT) { buildClouds(E); buildBackdrop(E); }
+    await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildQSlab(E); buildWorldFX(E); if (WORLDS) buildSnowGust(E); buildLandmarks(E); buildShards(E); buildRopes(E); if (!SUMMIT) { buildClouds(E); buildBackdrop(E); }
     if (TOON && (KIT.toon || KIT.lp)) { E.renderer.toneMapping = THREE.NeutralToneMapping; if (KIT.lp) { const L = [me, fr, ...rv]; buildClimbShadow(E, L); lpLight(E, L); } else { if (E.sun) E.sun.castShadow = false; E.scene.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } }); } makeEdges(E); document.body.classList.add('clToon'); if (!document.getElementById('clToonCss')) { const st = document.createElement('style'); st.id = 'clToonCss'; st.textContent = WCSS; document.head.appendChild(st); } }
     { const [mkH, mkFX] = await Promise.all([modOr('./hearts.js?v=1', 'makeHearts'), modOr('./junglefx.js?v=1', 'makeJungleFX')]);
       S.H = mkH ? mkH(3) : stubHearts(3); S.Hown = !mkH; S.H.show(false); S.hOn = false;   // (C2's hearts make their own crack, pop and refill sounds)
@@ -1800,7 +1836,7 @@ export default {
     const W = S.wind + (S.gust && S.gust.ph === 'blow' ? 0.8 : 0);
     for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * (W + (MATCH ? 0.4 : 0)) * (X === C && S.held ? 0.3 : 1) : 0;   /* (v176: a little hang sway in still air too; the rope hangs from his hips and follows) */
     for (const X of S.all) if (X.root.visible) poseClimber(E, X, dt);
-    climbRopeTick(); if (S.FX) { S.FX.update(rdt, E.camera); if (WORLDS && S.FX.parts) { const on = (S.secShown ?? 0) < 2; for (const p of Object.values(S.FX.parts)) if (/leaves|butterflies/.test(p.name || '')) { if (!on) { if (p.visible) p.userData.wHid = true; p.visible = false; } else if (p.userData.wHid) { p.visible = true; p.userData.wHid = false; } } } } if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); pickTick(E); qsRect(E); worldFXTick(E, rdt); waterTick(E, rdt); landmarkTick(E, rdt); summitTick(E, rdt); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
+    climbRopeTick(); if (S.FX) { S.FX.update(rdt, E.camera); if (WORLDS && S.FX.parts) { const on = (S.secShown ?? 0) < 2; for (const p of Object.values(S.FX.parts)) if (/leaves|butterflies/.test(p.name || '')) { if (!on) { if (p.visible) p.userData.wHid = true; p.visible = false; } else if (p.userData.wHid) { p.visible = true; p.userData.wHid = false; } } } } if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); pickTick(E); qsRect(E); worldFXTick(E, rdt); snowGustTick(E, rdt); waterTick(E, rdt); landmarkTick(E, rdt); summitTick(E, rdt); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
     const fw = !!(S.q && (S.q.far || !S.q.r && S.qs && S.qs.on && S.qs.above));   /* (T1: a stop 28 rows up: its words sat at the screen's top ~1 s before their slab: they wait for it) */
     if (fw !== !!S.farCls) { S.farCls = fw; document.body.classList.toggle('clFar', S.farCls); }   // (landscape: the words wait till he is near)
     if (S.H) { const on = S.phase === 'climb' || S.phase === 'ready'; if (on !== S.hOn) { S.hOn = on; S.H.show(on); } }
@@ -2003,11 +2039,11 @@ function podTick(E, dt, rdt) {
     for (const [leg, knee, foot, s] of [[B.legL, B.kneeL, B.footL, 1], [B.legR, B.kneeR, B.footR, -1]]) { leg.getWorldPosition(_v1); PL[2].set(_v1.x + s * 0.03, C.pod.at.y + 0.09, _v1.z); PL[3].copy(_v1).add(_tmp.set(0, -0.2, 0.6)); ik2(leg, knee, foot, PL[2], PL[3], 1); }
     if (B.toeL) aim(B.footL, B.toeL, FL.set(0, -0.05, 1).normalize()); if (B.toeR) aim(B.footR, B.toeR, FL); }   // (straight legs on the step, whatever the rider's rest pose)
   // the camera: high behind the steps (they face it), a slow push in; past them the lip and the jungle valley (ref9)
-  const k = sstep(0, 4, S.podT), cp = _v2.copy(P.P0).add(_tmp.set(PCX + 0.3 - 0.3 * k, PCY - 0.2 * k, PCZ - 1.0 * k)), lk = _v3.copy(P.P0).add(_tmp.set(PLX, PLY, PLZ)); E.cam(cp.clone(), lk.clone(), 3, 50);   // (turned a little toward the open valley and the low sun, away from the big tower)
+  const k = sstep(0, 4, S.podT), LS = isLand(), cp = _v2.copy(P.P0).add(LS ? _tmp.set(PCX + 0.3 - 0.3 * k, 3.1 - 0.1 * k, 7.4 - 0.6 * k) : _tmp.set(PCX + 0.3 - 0.3 * k, PCY - 0.2 * k, PCZ - 1.0 * k)), lk = _v3.copy(P.P0).add(LS ? _tmp.set(0.1, 1.15, 0) : _tmp.set(PLX, PLY, PLZ)); E.cam(cp.clone(), lk.clone(), 3, 50);   // (turned a little toward the open valley and the low sun, away from the big tower)
   // the names over the heads
   let el = document.getElementById('clPod'); if (!el) { el = document.createElement('div'); el.id = 'clPod'; el.style.cssText = 'position:fixed;inset:0;z-index:3;pointer-events:none'; document.body.appendChild(el); for (let j = 0; j < 4; j++) { const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:0;top:0;padding:4px 10px;border-radius:14px;color:#fff;font:400 16px/1.1 "Lilita One",sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.2);white-space:nowrap;will-change:transform'; el.appendChild(d); } }
-  el.hidden = !!S.podDone; if (!S.podDone) S.podList.forEach((e, j) => { const d = el.children[j], v = e.C.B.head.getWorldPosition(_v1); v.y += 0.75; v.project(E.camera); const txt = `${['1st', '2nd', '3rd', '4th'][j]} ${e.name}`; if (d._t !== txt) { d.textContent = txt; d._t = txt; d.style.background = ['#f5b521', '#8f9bb3', '#c27a3a', '#6b7280'][j]; }
-    d.style.transform = `translate(${(v.x * 0.5 + 0.5) * innerWidth - d.offsetWidth / 2}px, ${(-v.y * 0.5 + 0.5) * innerHeight}px)`; });
+  el.hidden = !!S.podDone; if (!S.podDone) S.podList.forEach((e, j) => { const d = el.children[j], v = e.C.B.head.getWorldPosition(_v1); v.y += LS ? 0.42 : 0.75; v.project(E.camera); if (d._l !== LS) { d._l = LS; d.style.fontSize = LS ? '12px' : '16px'; d.style.padding = LS ? '2px 7px' : '4px 10px'; } const txt = `${['1st', '2nd', '3rd', '4th'][j]} ${e.name}`; if (d._t !== txt) { d.textContent = txt; d._t = txt; d.style.background = ['#f5b521', '#8f9bb3', '#c27a3a', '#6b7280'][j]; }
+    d.style.transform = `translate(${(v.x * 0.5 + 0.5) * innerWidth - d.offsetWidth / 2}px, ${(-v.y * 0.5 + 0.5) * innerHeight - (LS ? d.offsetHeight : 0)}px)`; });
   cloudTick(E, rdt); S.wind = 0.45;
 }
 // where the friend is: a chip over their head, or at the screen's top or bottom edge with an arrow and how far up or down
