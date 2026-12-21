@@ -767,6 +767,7 @@ const hipU = (C) => C.hipUp - (C.icd || 0);   // (on the axes he hangs lower: th
 function rchFeet(C, r, out) { const s = leadOf(r), hy = (r - FR) * ROW + hipU(C), lat = latAt(C, r); smear(C, lat - s * (C.hipW * 0.5 + 0.21), hy - 0.4 * C.legLen, -s, out[s > 0 ? 3 : 2]); smear(C, lat + s * (C.hipW * 0.5 + 0.03), hy - 0.99 * C.legLen, s, out[s > 0 ? 2 : 3]); }
 const _ra = [0, 1, 2, 3].map(() => null), _rn = {}, LOOSE = [0, 0], AXB = [0, 0];
 // the kicks of a move on the ice: one foot always stays in till the other has bitten higher up (short legs kick more often). [{f, a, b, y0, y}]: foot f swings from a to b (of the move) to y m over the hips' start
+const IDRAG = Q.get('idrag') !== '0', ISK = +(Q.get('isk') ?? 1);
 function iceKicks(C, fp, soft) { const L = C.legLen, id = fp + '|' + soft.toFixed(2); C.ik = C.ik || {}; if (C.ik[id]) return C.ik[id]; const K = rsoft(IRY, soft, true).slice(), Y = (q) => rkey(K, q), out = [], fo = 5 - fp, y = { [fp]: -0.4 * L, [fo]: -0.99 * L }, fin = { [fp]: 0.73 - 0.99 * L, [fo]: 0.73 - 0.4 * L };
   let s = fp, q = 0.04; for (let n = 0; n < 8; n++) { let ql = q; while (ql < 1 && Y(ql) - y[s] < 1.14 * L) ql += 0.01; if (ql >= 1) break; const g = 5 - s, b = Math.max(q + 0.09, ql - 0.01), a = Math.max(q, b - 0.14), h = Math.min(fin[g], Y(b) - 0.24 * L); out.push({ f: g, a, b, y0: y[g], y: h }); y[g] = h; s = g; q = b; }
   for (const g of [5 - s, s]) if (Math.abs(y[g] - fin[g]) > 0.01) { const a = Math.max(q + 0.01, 0.68), b = Math.min(0.99, a + 0.14); out.push({ f: g, a, b, y0: y[g], y: fin[g] }); y[g] = fin[g]; q = b; }
@@ -783,7 +784,7 @@ function rchPose(C, T, dt) {
     // the hands: the low one lets go, swings out wide past the head to its next hold; the other holds on (to a ledge or off an answer hold it follows)
     const swing = (i, a, b) => { const kk = sstep(a, b, q), from = L.snapOk ? L.snap[i] : A[i]; if (kk <= 0) { T[i].p.copy(from); return; } if (kk >= 1) return; _dst[i].copy(T[i].p); FLY[i] = Math.sin(Math.PI * kk); FK[i] = kk; FA[i].copy(from); FB[i].copy(_dst[i]); limbArc(T[i].p, from, _dst[i], kk, 0.2); };
     if (ice) { const sg = SIDE[hi], bk = sstep(0.1, 0.4, q), hit = cl((q - 0.46) / (0.62 - 0.46), 0, 1) ** 2.2, from = L.snapOk ? L.snap[hi] : A[hi]; _dst[hi].copy(T[hi].p); const sh = C.B[hi ? 'armR' : 'armL'].getWorldPosition(_v2); prof(sh.y, _pf);
-      _v3.set(sh.x + sg * (ICEK ? 0.44 : 0.3), sh.y + (ICEK ? 0.2 : 0.24), sh.z + _pf.nz * 0.3); T[hi].p.copy(from).lerp(_v3, bk); T[hi].p.x += sg * 0.14 * Math.sin(Math.PI * bk); T[hi].p.lerp(_dst[hi], hit); FLY[hi] = 1 - (ICEK ? sstep(0.34, 0.68, q) : hit);   /* (the body comes over to the new axe while the swing is on its way: no jolt at the hit) */ AXB[hi] = bk * (1 - hit); const sk = q > 0.62 ? Math.exp(-(q - 0.62) * 22) * Math.sin((q - 0.62) * 95) : 0; N.x += 0.045 * sk; N.o += 0.03 * Math.abs(sk); N.rz += 0.08 * sk; }
+      _v3.set(sh.x + sg * (ICEK ? 0.44 : 0.3), sh.y + (ICEK ? 0.2 : 0.24), sh.z + _pf.nz * 0.3); T[hi].p.copy(from).lerp(_v3, bk); T[hi].p.x += sg * 0.14 * Math.sin(Math.PI * bk); T[hi].p.lerp(_dst[hi], hit); FLY[hi] = 1 - (ICEK ? sstep(0.34, 0.68, q) : hit);   /* (the body comes over to the new axe while the swing is on its way: no jolt at the hit) */ AXB[hi] = bk * (1 - hit); const sk = q > 0.62 ? ISK * Math.exp(-(q - 0.62) * 22) * Math.sin((q - 0.62) * 95) : 0; N.x += 0.045 * sk; N.o += 0.03 * Math.abs(sk); N.rz += 0.08 * sk; }
     else { swing(hi, 0.14, RGRAB); if (q <= 0.3 && L.snapOk && L.snap[hi].distanceToSquared(A[hi]) > 9e-4) FLY[hi] = 1; }   // (it was off its hold already: it pulls on nothing)
     if (A[lo].distanceToSquared(T[lo].p) > 1e-4) swing(lo, 0.7, 0.98);
     else if (!ice && q > 0.8 && !C.jugs.has(r - SP)) { const g = sstep(0.8, 1, q); T[lo].p.x -= SIDE[lo] * 0.07 * g; T[lo].p.y += 0.07 * g; prof(T[lo].p.y, _pf); T[lo].p.z += _pf.nz * 0.1 * g; FLY[lo] = g; }   // (the low hand is done: it comes off as he sinks into the other arm)
@@ -794,8 +795,8 @@ function rchPose(C, T, dt) {
     FLY[fo] = Math.sin(Math.PI * ko);
     if (ice && ICEK) { const hy = (r - SP - FR) * ROW + hipU(C), hb = hy + SP * ROW * rise; for (const f of [fp, fo]) { let c = null, y0 = f === fp ? -0.4 * C.legLen : -0.99 * C.legLen, k = 0; const all = iceKicks(C, fp, soft); for (const e of all) if (e.f === f) { if (q >= e.b) y0 = e.y; else if (q > e.a) { c = e; k = (q - e.a) / (e.b - e.a); } }
         const ya = f === fp ? -0.4 * C.legLen : -0.99 * C.legLen, yb = f === fp ? 0.73 - 0.99 * C.legLen : 0.73 - 0.4 * C.legLen, X = (y) => lerp(A[f].x, D[f].x, cl((y - ya) / (yb - ya), 0, 1)) - C.u, sd = SIDE[f];
-        const y1 = Math.max(hy + y0, hb - 1.17 * C.legLen); smear(C, X(y0), y1, sd, T[f].p); FLY[f] = 0;
-        if (c) { smear(C, X(c.y), hy + c.y, sd, _v3); const e = k * k * (3 - 2 * k); _v2.copy(T[f].p); T[f].p.lerp(_v3, e); prof(T[f].p.y, _pf); T[f].p.addScaledVector(_v3.set(0, _pf.ny, _pf.nz), 0.17 * Math.sin(Math.PI * Math.min(1, k * 1.02)) ** 0.8 * (k < 0.98 ? 1 : 0)); FLY[f] = Math.sin(Math.PI * k); }
+        const y1 = Math.max(hy + y0, hb - 1.17 * C.legLen); smear(C, X(y0), y1, sd, T[f].p); FLY[f] = 0; const dr = IDRAG ? sstep(0, 0.07, y1 - hy - y0) : 0; if (dr > 0) { prof(T[f].p.y, _pf); T[f].p.addScaledVector(_v3.set(0, _pf.ny, _pf.nz), 0.11 * dr); FLY[f] = dr; }
+        if (c) { smear(C, X(c.y), hy + c.y, sd, _v3); const e = k * k * (3 - 2 * k); _v2.copy(T[f].p); T[f].p.lerp(_v3, e); prof(T[f].p.y, _pf); T[f].p.addScaledVector(_v3.set(0, _pf.ny, _pf.nz), 0.17 * Math.sin(Math.PI * Math.min(1, k * 1.02)) ** 0.8 * (k < 0.98 ? 1 : 0)); FLY[f] = Math.max(Math.sin(Math.PI * k), dr * (1 - k)); }
         const n = all.filter((e) => e.f === f && q >= e.b).length; if (C.ikn === undefined || L.kf !== fast) { L.kf = fast; C.ikn = [0, 0]; } if (n > C.ikn[f - 2]) { C.ikn[f - 2] = n; if (C === S.me) S.chips.push({ C, i: f }); } } }
     if (C.liPrev < 1 && q >= RGRAB - 0.02) { C.liPrev = 1; if (ice) S.chips.push({ C, i: hi }); else if (C === S.me) snd.grip(); }
     C.rlat = lerp(latAt(C, r - SP), latAt(C, r), sstep(0.2, 0.8, q)); return { row: r - SP - FR + SP * rise, N };
@@ -1184,6 +1185,14 @@ function ropeTick(E) {
     else d.set(0, -_pf.ty, -_pf.tz).addScaledVector(z.set(0, _pf.ny, _pf.nz), 0.03);
     d.x += a; d.normalize(); y.copy(d).negate(); z.set(0, _pf.ny, _pf.nz); z.addScaledVector(y, -z.dot(y)).normalize(); x.crossVectors(y, z); _m.makeBasis(x, y, z); R.o.quaternion.setFromRotationMatrix(_m); }
 }
+// the snow lip stood 0.65 m out over the wall, a metre deep: every climber went through it (he was gone for a second). It is a thin cornice now: what
+// stands out in front of LIPZ is pressed back to LIPK of its depth, so hands, body and knees pass in front of it (&lip=0: as it was)
+const LIPZ = -0.03, LIPK = +(Q.get('lip') === '0' ? 1 : Q.get('lipk') ?? 0.1);
+function slimLip(o, z0) {
+  if (!o || !o.isMesh || LIPK >= 1) return; const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, inv = o.matrixWorld.clone().invert(), nm = new THREE.Matrix3().getNormalMatrix(o.matrixWorld), ni = nm.clone().invert(), v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); if (v.z >= z0) continue; const lk = lerp(LIPK, 1, sstep(5.7, 6.6, Math.abs(v.x))); v.z = z0 + (v.z - z0) * lk; v.applyMatrix4(inv); P.setXYZ(i, v.x, v.y, v.z);
+    if (N) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); v.z /= lk; v.normalize().applyMatrix3(ni).normalize(); N.setXYZ(i, v.x, v.y, v.z); } }
+  P.needsUpdate = true; if (N) N.needsUpdate = true; }
 // ---------- B3's summit: the flag waving faster as the wind grows (its own 1 s clip), a snowy ridge behind the plateau, a cairn ----------
 function buildSummit(E) {
   if (KIT.summit2) { const g = KIT.summit2;
@@ -1194,7 +1203,7 @@ function buildSummit(E) {
     S.sumMain = g.getObjectByName('SM_Climb2_Summit');   // (its bounding sphere reaches the view from 18 m below, the lip itself only shows from ~10 m below)
     S.sumKids = ['Grass', 'Flowers', 'Rocks', 'Plants', 'Podium', 'Podium_Plants'].map((n) => g.getObjectByName('SM_Climb2_Summit_' + n)).filter(Boolean)
       .filter((o) => !(LOW && /Flowers|Plants/.test(o.name) && ((o.visible = false), true)));   // (Low, two-player: the flowers and plants stay out (8k))   // (behind the lip: not drawn till he is near the top)
-    E.scene.add(g); g.updateMatrixWorld(true); const ps = g.getObjectByName('Podium_Spot'); if (ps) S.podSpot = ps.getWorldPosition(new THREE.Vector3());
+    E.scene.add(g); g.updateMatrixWorld(true); if (SUMMIT) slimLip(S.sumMain, g.position.z + LIPZ); const ps = g.getObjectByName('Podium_Spot'); if (ps) S.podSpot = ps.getWorldPosition(new THREE.Vector3());
     const pe = [1, 2, 3, 4].map((k) => g.getObjectByName('Podium_' + k)); if (g.getObjectByName('SM_Climb2_Summit_Podium') && pe.every(Boolean)) { S.podSpots = pe.map((o) => o.getWorldPosition(new THREE.Vector3())); S.podSpots[3].copy(S.podSpot).add(_tmp.set(1.6, 0, 1.5)); }   // (4th: in front of the steps, on the camera's side, not hidden behind them)
     S.crest = wp(0, TOP + 18.5, 0, new THREE.Vector3()); return true; }
   const K = KIT.summit; if (!K || !K.flag) return false; const v = new THREE.Vector3();
@@ -1578,7 +1587,7 @@ function buildQSlab(E) {
     slab.userData.noCast = true; txt.userData.noCast = true; txt.renderOrder = 2; grp.add(slab, txt); grp.visible = false; E.scene.add(grp);
     return { MS, mat0: mat, grp, slab, txt, cv, tex, on: false, g: 0, delay: 0, top: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }; });
   S.qs = S.qsU[0];   // (two, used in turn, as the answer slabs)
-  if (!document.getElementById('clQsCss')) { const st = document.createElement('style'); st.id = 'clQsCss'; st.textContent = 'body.clQS #faSent{display:none}body.clQS #faStrip{width:auto;padding:4px 6px}body.clQS.clQSt #faSent{display:block}body.clQS.clQSt #faStrip{width:max-content;max-width:min(600px,calc(100% - 200px));padding:5px 14px;opacity:1!important;top:calc(8px + var(--safe-t,0px))}body.clQSt #hudMain{opacity:0!important}body.clAnsF .faW{padding:13px 3px;min-width:36px}'; document.head.appendChild(st); }
+  if (!document.getElementById('clQsCss')) { const st = document.createElement('style'); st.id = 'clQsCss'; st.textContent = 'body.clQS #faSent{display:none}body.clQS #faStrip{width:auto;padding:4px 6px}body.clQS.clQSt #faSent{display:block}body.clQS.clQSt #faStrip{width:max-content;max-width:min(600px,calc(100% - 200px));padding:5px 14px;opacity:1!important;top:calc(8px + var(--safe-t,0px))}body.clQSt #hudMain{opacity:0!important}body.clAnsF .faW{padding:0;min-width:36px}body.clAnsF .faW span{padding:.1em .1em!important}body.clAnsF .faW::after{content:"";position:absolute;inset:-15px -3px}'; document.head.appendChild(st); }
   document.body.classList.add('clQS'); try { document.fonts && document.fonts.load('64px "Lilita One"'); } catch (e) {}
 }
 function qsTokens(q) { const out = [], add = (t) => { for (const seg of String(t || '').split(/(\([^)]*\))/)) { if (!seg) continue; if (/^\(.*\)$/.test(seg)) { out.push({ t: seg, h: 1 }); continue; } for (const w of seg.split(/\s+/)) if (w) out.push({ t: w, np: out.length > 0 && out[out.length - 1].gap && /^[.,!?;:]/.test(w) }); } };
@@ -1640,7 +1649,7 @@ function qsGrow(QS, E, rdt) {
 // (T1: the height and time, the 4 / 12 strip, the hearts, the friend's chips lay over the sentence on the way up: whatever covers it fades back till it is clear)
 const HUD_IDS = ['leaveBtn', 'muteBtn', 'hudMain', 'faStrip', 'hrtRow', 'friendChip', 'clFriend', 'combo'];
 function hudClear(E) {
-  if (!S.dimCss) { S.dimCss = 1; const st = document.createElement('style'); st.textContent = '#leaveBtn,#muteBtn,#hudMain,#friendChip{transition:opacity .18s}.clDim{opacity:.1!important}'; document.head.appendChild(st); }
+  if (!S.dimCss) { S.dimCss = 1; const st = document.createElement('style'); st.textContent = '#leaveBtn,#muteBtn,#hudMain,#friendChip{transition:opacity .18s}.clDim{opacity:.1!important}#faStrip.clDim{opacity:0!important}'; document.head.appendChild(st); }
   if ((S.dimN = (S.dimN || 0) + 1) % 3) return; let r = null; const QS = S.qs, W = innerWidth, H = innerHeight;
   if (QS && QS.grp.visible && S.phase === 'climb') { r = [1e9, 1e9, -1e9, -1e9]; QS.txt.updateWorldMatrix(true, false); for (const [x, y] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) { _qa.set(x, y, 0).applyMatrix4(QS.txt.matrixWorld).project(E.camera); const X = (_qa.x * 0.5 + 0.5) * W, Y = (-_qa.y * 0.5 + 0.5) * H; r[0] = Math.min(r[0], X); r[1] = Math.min(r[1], Y); r[2] = Math.max(r[2], X); r[3] = Math.max(r[3], Y); } }
   for (const id of HUD_IDS) { const el = document.getElementById(id); if (!el) continue; const was = el.classList.contains('clDim'); let hit = false;
@@ -1729,7 +1738,10 @@ void main() { vec2 q = p.xy + vec2(.5, -.8) * p.z; vec3 N = normalize(n + vec3(.
   const mk = (list, name) => { let n = 0; for (const o of list) n += o.count * 9; const d = new Float32Array(n); let at = 0; for (const o of list) { d.set(o.data.subarray(0, o.count * 9), at); at += o.count * 9; }
     const ib = new THREE.InterleavedBuffer(d, 9), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('color', new THREE.InterleavedBufferAttribute(ib, 3, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(ib, 3, 6));
     g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = name; m.userData.noCast = true; m.onBeforeRender = eyeOf; G.add(m); return m; };
-  const bands = new Map(), far = []; for (const o of SC.objects) { if (o.alt) continue; if (o.tag === 'mountain' || o.tag === 'cloud') { far.push(o); continue; } const b = Math.floor(o.mid[1] / SCB); if (!bands.has(b)) bands.set(b, []); bands.get(b).push(o); }
+  const bands = new Map(), far = []; for (const o of SC.objects) { if (o.alt) continue;
+    if (LIPK < 1 && o.max && Math.abs(o.max[1] - 69.91) < 0.05 && o.max[1] - o.min[1] < 1.6 && Math.abs(o.mid[0]) < 6 && o.count % 13 === 0) { const D = o.data, n = o.count / 13; for (let k = 0; k < 13; k++) { let x = 0; for (let i = 0; i < n; i++) x += D[(k * n + i) * 9] / n;
+      const off = LANES.some((l) => Math.abs(x + l) < 0.62); for (let i = k * n; i < (k + 1) * n; i++) { if (off) D[i * 9] = D[i * 9 + 1] = D[i * 9 + 2] = 0; else D[i * 9 + 2] -= 0.2; } } }   /* (the icicles on the summit's lip: back with it, none on the four routes) */
+    if (o.tag === 'mountain' || o.tag === 'cloud') { far.push(o); continue; } const b = Math.floor(o.mid[1] / SCB); if (!bands.has(b)) bands.set(b, []); bands.get(b).push(o); }
   S.sumMeshes = [...bands].map(([b, L]) => { const m = mk(L, 'SC_' + b * SCB); m.userData.y0 = b * SCB; m.geometry.computeBoundingBox(); m.userData.box = m.geometry.boundingBox.clone().applyMatrix4(G.matrixWorld); m.frustumCulled = false; return m; });   // (own culling: a tight box per band, not three's loose sphere (a 2.5 m band ~14 m wide is a sphere of r 7+))
   if (far.length) { const fm = mk(far, 'SC_far'); fm.frustumCulled = false; S.sumMeshes.push(fm); }
   // (his campfire: rebuilt every frame near the cave, as he draws it; a soft glow over it)
