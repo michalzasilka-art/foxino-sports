@@ -4,13 +4,13 @@ import math
 from cl_rig import BASE, SIDE_KEYS, mirror
 
 STEP = 2 * (17.5 / 48) / 1.69          # 2 rows of Summit's ladder in file units (0.4315 m)
-HX, HY, HZ = 0.42 / 1.69, -0.125, 0.748       # the wrist on a hold: out from the middle, off the hips' plane, up from the root (left hand)
+HX, HY, HZ = 0.42 / 1.69, -0.125, 0.728       # the wrist on a hold: out from the middle, off the hips' plane, up from the root (left hand)
 WALL = -0.19                           # the wall's face (0.32 m in the game)
 
 # hanging from the LEFT hand: long arm, the body swung under it, right foot up on the rock with the knee out, left leg long
-HANG = dict(BASE, hx=0.022, hy=0.02, hz=-0.025, hyaw=4, hpitch=4, htilt=9, syaw=-10, spitch=-4, stilt=-21,
+HANG = dict(BASE, hx=0.026, hy=-0.012, hz=-0.012, hyaw=4, hpitch=4, htilt=9, syaw=-10, spitch=-4, stilt=-21,
             nlook=8, nturn=6, ntilt=-17,
-            axL=HX, ayL=HY, azL=HZ, gL=1.0, cL=30, uL=0.03,
+            axL=HX, ayL=HY, azL=HZ, gL=1.0, cL=36, uL=0.0,
             axR=-0.250, ayR=0.04, azR=0.392, gR=0.0, cR=-8, uR=0.0,
             fxR=-0.17, fyR=-0.06, fzR=0.20, qR=10, yR=45, kR=0.85,
             fxL=0.115, fyL=0.02, fzL=0.055, qL=-42, yL=12, kL=0.3)
@@ -57,7 +57,7 @@ CLIMB_T = 1.0
 LET, GRAB, FREE, OFF, LAND = 0.20, 19 / 30, 14 / 30, 8 / 30, 0.70   # hand lets go, hand grabs, other hand lets go, foot leaves, foot lands
 A0, A1 = mirror(HANG), lift(HANG, 1.0)
 W = STEP
-RISE = pchip([0.0, 0.18, 0.30, 0.42, 0.54, 0.65, 0.82, 1.0], [0.0, 0.0, 0.185, 0.505, 0.85, 1.045, 1.0, 1.0])
+RISE = pchip([0.0, 0.17, 0.30, 0.42, 0.54, 0.65, 0.82, 1.0], [0.0, 0.0, 0.215, 0.510, 0.84, 1.045, 1.0, 1.0])
 
 
 def at(t, z):
@@ -68,8 +68,8 @@ def at(t, z):
 CLIMB_KEYS = {
     # load: down and over to the right hand, over the left foot; then up through the left foot, hips in to the wall; settle low, swing
     "hx": [(0.20, -0.050), (0.36, 0.0), (0.56, 0.015), (0.78, 0.032)],
-    "hy": [(0.20, 0.045), (0.42, -0.005), (0.62, 0.0), (0.80, 0.03)],
-    "hz": [(0.20, -0.080), (0.36, -0.01), (0.54, 0.02), (0.80, -0.045)],
+    "hy": [(0.20, 0.012), (0.42, 0.002), (0.62, -0.018), (0.80, -0.002)],
+    "hz": [(0.19, -0.062), (0.38, -0.01), (0.54, 0.02), (0.80, -0.028)],
     "hyaw": [(0.20, -10), (0.50, 12), (0.80, 0)],
     "htilt": [(0.20, -12), (0.50, 13), (0.80, 5)],
     "hpitch": [(0.20, 10), (0.50, -3), (0.80, 7)],
@@ -83,17 +83,17 @@ CLIMB_KEYS = {
     # the left hand: back and down, wide outside the head, over the hold, down onto it
     "axL": [(0.18, 0.250), (0.34, 0.300), (0.48, 0.300), (0.59, HX + 0.012), (GRAB, HX), (0.80, HX)],
     "ayL": [(0.18, 0.060), (0.34, 0.01), (0.48, -0.07), (0.58, HY + 0.01), (GRAB, HY), (0.80, HY)],
-    "azL": [(0.18, 0.325), at(0.30, 0.42), at(0.42, 0.60), at(0.52, 0.73), (0.59, HZ + W + 0.020), (GRAB, HZ + W), (0.80, HZ + W)],
+    "azL": [(0.18, 0.325), at(0.30, 0.42), at(0.42, 0.60), at(0.52, 0.695), (0.60, HZ + W + 0.012), (GRAB, HZ + W), (0.80, HZ + W)],
     "gL": [(0.20, 0.0), (0.58, 1.0), (0.80, 1.0)],
     "cL": [(0.20, -10), (0.54, 34), (0.80, 28)],
-    "uL": [(0.20, 0.0), (0.54, 0.035), (0.80, 0.03)],
+    "uL": [(0.20, 0.0)],
     # the right hand: holds till he is past it, then opens and swings loose beside the hip
     "axR": [(FREE, -HX), (0.57, -0.296), (0.70, -0.290), (0.84, -0.264)],
     "ayR": [(FREE, HY), (0.57, -0.050), (0.70, 0.02), (0.84, 0.065)],
     "azR": [(FREE, HZ), (0.58, 0.422 + W), (0.70, 0.412 + W), (0.84, 0.380 + W)],
     "gR": [(0.30, 1.0), (0.76, 0.0), (0.84, 0.0)],
-    "cR": [(0.16, 32), (0.48, 4), (0.66, -14), (0.80, -4)],
-    "uR": [(0.20, 0.035), (0.54, 0.0), (0.80, 0.0)],
+    "cR": [(0.16, 38), (0.48, 4), (0.66, -14), (0.80, -4)],
+    "uR": [(0.20, 0.0)],
     # the left foot: planted, pushes straight, comes off the toe, trails long, swings under him
     "fxL": [(OFF, 0.17), (0.42, 0.145), (0.58, 0.120), (0.78, 0.065)],
     "fyL": [(OFF, -0.06), (0.42, -0.04), (0.56, 0.03), (0.78, 0.045)],
@@ -102,9 +102,9 @@ CLIMB_KEYS = {
     "yL": [(0.30, 45), (0.56, 20), (0.80, 8)],
     "kL": [(0.22, 0.85), (0.56, 0.35), (0.80, 0.3)],
     # the right knee: drives up and out, the foot lands just after the hand
-    "fxR": [(0.20, -0.125), (0.40, -0.180), (0.54, -0.205), (LAND, -0.17), (0.80, -0.17)],
+    "fxR": [(0.20, -0.120), (0.40, -0.180), (0.54, -0.205), (LAND, -0.17), (0.80, -0.17)],
     "fyR": [(0.20, 0.03), (0.40, 0.01), (0.56, -0.025), (LAND, -0.06), (0.80, -0.06)],
-    "fzR": [at(0.20, 0.060), at(0.30, 0.085), at(0.40, 0.165), at(0.50, 0.222), at(0.60, 0.258), (LAND, 0.20 + W), (0.80, 0.20 + W)],
+    "fzR": [at(0.12, 0.052), at(0.24, 0.054), at(0.32, 0.098), at(0.40, 0.165), at(0.50, 0.222), at(0.60, 0.258), (LAND, 0.20 + W), (0.80, 0.20 + W)],
     "qR": [(0.20, -48), (0.50, -14), (LAND, 10), (0.80, 10)],
     "yR": [(0.20, 14), (0.50, 45), (0.80, 45)],
     "kR": [(0.20, 0.35), (0.42, 0.95), (0.80, 0.85)],
@@ -132,7 +132,7 @@ def hang_L(t):
     c = (1 - math.cos(2 * w)) / 2                                 # breath
     p = dict(HANG)
     p["hx"] += -0.004 * a + 0.007 * b
-    p["hz"] += -0.014 * a + 0.010 * c
+    p["hz"] += -0.008 * a + 0.010 * c
     p["hy"] += 0.012 * a
     p["htilt"] += 13 * a + 5 * b
     p["hyaw"] += -5 * a
