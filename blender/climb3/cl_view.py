@@ -88,11 +88,11 @@ class View:
         for i in range(len(self.mats)):
             self.rig.body.data.materials[i] = self.black if sil else self.mats[i]
         for o in bpy.data.objects:
-            if o.type == "MESH" and o.name.startswith(("IceAxe", "Crampon")):
+            if o.type == "MESH" and o != self.rig.body and o not in self.props and not o.name.startswith("Icosphere"):
                 if "mats" not in o:
                     o["mats"] = [m.name for m in o.data.materials]
                 for i, m in enumerate(o["mats"]):
-                    o.data.materials[i] = self.black if sil else bpy.data.materials[m]
+                    o.data.materials[i] = self.black if sil else bpy.data.materials[m]   # (jacket, axes, crampons)
         r = self.sc.render
         w, h = size or (self.w, self.h)
         r.resolution_x, r.resolution_y = w, h

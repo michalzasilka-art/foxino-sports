@@ -23,9 +23,13 @@ arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
 EXP = json.load(open(SRC + ".json"))
 ACT = {n: next(a for a in bpy.data.actions if a.name.split("_Armature")[0] == n or a.name.startswith(n)) for n in EXP}
 body = max((o for o in bpy.data.objects if o.type == "MESH" and any(m.type == "ARMATURE" for m in o.modifiers)), key=lambda o: len(o.data.vertices))
-gn = [g.name[len(P):] if g.name.startswith(P) else g.name for g in body.vertex_groups]
-dom = [gn[max(v.groups, key=lambda g: g.weight).group] if v.groups else "" for v in body.data.vertices]
-polys = lambda f: [list(p.vertices) for p in body.data.polygons if all(f(dom[i]) for i in p.vertices)]
+SKIN = [o for o in bpy.data.objects if o.type == "MESH" and any(m.type == "ARMATURE" for m in o.modifiers)]      # body, jacket...
+dom, FACES = [], []
+for o in SKIN:
+    gn = [g.name[len(P):] if g.name.startswith(P) else g.name for g in o.vertex_groups]
+    FACES += [[len(dom) + i for i in p.vertices] for p in o.data.polygons]
+    dom += [gn[max(v.groups, key=lambda g: g.weight).group] if v.groups else "" for v in o.data.vertices]
+polys = lambda f: [p for p in FACES if all(f(dom[i]) for i in p)]
 PH = polys(lambda d: d in ("Head", "HeadTop_End"))
 PX = {s: polys(lambda d, s=s: d.startswith(s + "Hand") or d == s + "ForeArm") for s in ("Left", "Right")}
 PT = polys(lambda d: d in ("LeftUpLeg", "RightUpLeg", "Hips"))
@@ -98,10 +102,12 @@ for name, ex in EXP.items():
                     spin = (round(a, 1), n, round(t, 3))
         prev = loc
         dg = bpy.context.evaluated_depsgraph_get()
-        e = body.evaluated_get(dg)
-        m = e.to_mesh()
-        V = [e.matrix_world @ v.co for v in m.vertices]
-        e.to_mesh_clear()
+        V = []
+        for o in SKIN:
+            e = o.evaluated_get(dg)
+            m = e.to_mesh()
+            V += [e.matrix_world @ v.co for v in m.vertices]
+            e.to_mesh_clear()
         hb, tb = BVHTree.FromPolygons(V, PH), BVHTree.FromPolygons(V, PT)
         for s in PX:
             xb = BVHTree.FromPolygons(V, PX[s])

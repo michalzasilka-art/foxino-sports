@@ -1,12 +1,58 @@
 # cl_moves.py - the climbing clips as keys over cl_rig's pose numbers (Foxino's sizes; other climbers scale from them).
+# The climber: environment variable CLIMBER (foxino, bear, rob, hare). All keys below are written in Foxino's numbers; fit() maps them.
 # Hands and feet are in the WALL's space (z includes the rise), the body in the root's. One move = STEP up.
-import math
+import math, os
 from cl_rig import BASE, SIDE_KEYS, mirror
 
 STEP = 2 * (17.5 / 48) / 1.69          # 2 rows of Summit's ladder in file units (0.4315 m)
 HX, HY, HZ = 0.42 / 1.69, -0.125, 0.728       # the wrist on a hold: out from the middle, off the hips' plane, up from the root (left hand)
 FX, FY = -0.160, -0.100                # the raised foot on the rock (right)
 WALL = -0.19                           # the wall's face (0.32 m in the game)
+
+WHO = os.environ.get("CLIMBER", "foxino")
+# hold: m from the middle in the game; hip, leg, uplegx: hip joint height, leg length, hip joint from the middle; sh, arm: shoulder height, arm length;
+# dy: how much further his body keeps off the wall than Foxino's (belly, big feet); low: how far below the shoulder the low hand goes, against Foxino's; turn: channel -> factor
+SIZE = {"foxino": dict(hold=0.42, hip=0.365, leg=0.245, uplegx=0.056, sh=0.537, shx=0.083, arm=0.177, dy=0.0),
+        "bear": dict(hold=0.55, hip=0.381, leg=0.292, uplegx=0.090, sh=0.614, shx=0.120, arm=0.243, dy=0.0, low=0.82),
+        "rob": dict(hold=0.60, hip=0.220, leg=0.164, uplegx=0.120, sh=0.507, shx=0.204, arm=0.228, dy=0.0),
+        "hare": dict(hold=0.40, hip=0.373, leg=0.279, uplegx=0.048, sh=0.522, shx=0.063, arm=0.171, dy=0.0)}
+F, Z = SIZE["foxino"], SIZE[WHO]
+KA, KL, KX = Z["arm"] / F["arm"], Z["leg"] / F["leg"], Z["hold"] / F["hold"]
+KFX = (Z["uplegx"] + KL * (0.16 - F["uplegx"])) / 0.16
+LXF = 0.37 / 1.69                       # the answer hold: the same for everybody
+
+
+class Body(float):
+    """a height over the body's own (z) at a moment when the body is up by r"""
+    def __new__(cls, z, r):
+        o = float.__new__(cls, z + r)
+        o.z, o.r = z, r
+        return o
+
+
+def fit(k, v):
+    """one number of a pose, from Foxino's size to this climber's"""
+    if WHO == "foxino":
+        return v
+    c = k[:-1] if k[-1] in "LR" and k[:-1] in SIDE_KEYS else k
+    if c in ("az", "fz"):
+        z, r = (v.z, v.r) if isinstance(v, Body) else (v - STEP, STEP) if v > (0.78 if c == "az" else 0.35) else (v, 0.0)
+        z = Z["sh"] + (z - F["sh"]) * (KA if z > F["sh"] else Z.get("low", KA)) if c == "az" else Z["hip"] - KL * (F["hip"] - z)
+        return z + r
+    if c == "ax":
+        return math.copysign(LXF, v) if abs(abs(v) - LXF) < 1e-6 else v * KX
+    if c == "fx":
+        return v * KFX
+    if c in ("ay", "fy"):
+        return v - Z["dy"]
+    if c == "hz":
+        return v * KL
+    return v * Z.get("turn", {}).get(c, 1.0)
+
+
+def fitted(p):
+    return {k: fit(k, v) for k, v in p.items()}
+
 
 # hanging from the LEFT hand: long arm, the body swung under it, right foot up on the rock with the knee out, left leg long
 HANG = dict(BASE, hx=0.027, hy=0.02, hz=-0.025, hyaw=4, hpitch=4, htilt=9, syaw=-10, spitch=-4, stilt=-21,
@@ -20,7 +66,7 @@ HANG = dict(BASE, hx=0.027, hy=0.02, hz=-0.025, hyaw=4, hpitch=4, htilt=9, syaw=
 def lift(p, r):
     o = dict(p)
     for k in ("azL", "azR", "fzL", "fzR"):
-        o[k] += r * STEP
+        o[k] = Body(o[k], r * STEP)
     return o
 
 
@@ -47,7 +93,7 @@ def curves(first, last, dur, keys):
     """keys: channel -> [(t, value)...] between the first and the last pose"""
     out = {}
     for k in first:
-        ks = [(0.0, first[k])] + keys.get(k, []) + [(dur, last[k])]
+        ks = [(t, fit(k, v)) for t, v in [(0.0, first[k])] + keys.get(k, []) + [(dur, last[k])]]
         out[k] = pchip([t for t, _ in ks], [v for _, v in ks])
     return out
 
@@ -65,7 +111,7 @@ RISE0 = RISE
 
 def at(t, z, rise=None):
     """a height off the body's own at that moment, as a place on the wall"""
-    return t, z + (rise or RISE)(t) * W
+    return t, Body(z, (rise or RISE)(t) * W)
 
 
 CLIMB_KEYS = {
@@ -135,7 +181,7 @@ def hang_L(t):
     a = (1 - math.cos(w)) / 2                                     # 0..1..0, still at the seam
     b = math.sin(w) - 0.5 * math.sin(2 * w)                       # late: also still at the seam
     c = (1 - math.cos(2 * w)) / 2                                 # breath
-    p = dict(HANG)
+    p = fitted(HANG)
     p["hx"] += 0.012 * a + 0.008 * b
     p["hz"] += -0.014 * a + 0.010 * c
     p["hy"] += 0.012 * a
@@ -179,7 +225,7 @@ CONTACTS = {"climb_move_L": {"handR": [0, unwarp(0.29)], "handL": [38 / 60, CLIM
 # ------------------------------------------------------------------------------------------------ leap_L, 1.0 s
 # from hang_L: sinks into a deep crouch under the left hand, both feet on the rock, the free arm wound up behind; explodes; long
 # in the air; both hands catch the answer hold (LX from the middle) at 0.60; swings; the left hand drops: hang_R one move higher.
-LEAP_T, CATCH, LX = 1.0, 0.60, 0.37 / 1.69
+LEAP_T, CATCH, LX = 1.0, 0.60, LXF
 RISEL = pchip([0.0, 0.24, 0.31, 0.38, 0.47, 0.55, 0.62, 0.74, 1.0], [0.0, 0.0, 0.09, 0.38, 0.80, 0.98, 1.02, 1.0, 1.0])
 B1 = lift(mirror(HANG), 1.0)
 
@@ -317,7 +363,7 @@ def ice_hang_L(t):
     """hangs in the long left arm: breathes, sinks away from the ice, looks up and round; hands and feet stay in"""
     w = 2 * math.pi * t / HANG_T
     a, b, c = (1 - math.cos(w)) / 2, math.sin(w) - 0.5 * math.sin(2 * w), (1 - math.cos(2 * w)) / 2
-    p = dict(ICE)
+    p = fitted(ICE)
     p["hx"] += -0.020 * a - 0.006 * b
     p["hy"] += 0.016 * a
     p["hz"] += -0.010 * a + 0.010 * c
@@ -349,7 +395,7 @@ def hang_shake_L(t):
     e, v = _E(t), _V(t)
     f = 2 * math.pi * 4.6 * (t - 0.24)
     s, late = v * math.sin(f), v * math.sin(f - 1.1)
-    p = dict(HANG)
+    p = fitted(HANG)
     p["hx"] += 0.008 * e + 0.004 * s
     p["hz"] += -0.012 * e + 0.005 * s
     p["htilt"] += 5 * e + 1.5 * s
@@ -433,3 +479,7 @@ _N = [("climb_move_%s", "climb_move_%o"), ("climb_move_%s", "climb_hang_%s"), ("
       ("ice_hang_%s", "ice_move_%o"), ("ice_hang_%s", "ice_hang_%s"), ("climb_hang_%s", "climb_shake_%s"), ("climb_shake_%s", "climb_hang_%s"),
       ("climb_hang_%s", "climb_slip_%s"), ("climb_slip_%s", "climb_hang_%s")]
 CHAINS = [tuple(x.replace("%s", s).replace("%o", o) for x in ab) for s, o in ("LR", "RL") for ab in _N]
+
+# from here on in this climber's size, for the checks and the pictures
+HX, HY, HZ, LX = fit("axL", HX), fit("ayL", HY), fit("azL", HZ), LXF
+WALL, WALL_ICE = WALL - Z["dy"], WALL_ICE - Z["dy"]
