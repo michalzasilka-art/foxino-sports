@@ -307,6 +307,9 @@ function wordTick(E) { if (!TOON || !S.q || !KIT.answer) return; const LW = isLa
 // (v176, T1 nit: answered early, before he is at the holds: the strip's words close; the word he picked stays on its plate (green right, red wrong)
 //  till he takes the hold, and the slab's gap shows it at once)
 let _pick = null;
+function wordLock(E) { const q = S.q; if (!TOON || !KIT.answer || !q) return; const els = document.querySelectorAll('.faW:not(#clPick)'), W = innerWidth, H = innerHeight, st = isLand() ? document.getElementById('faStrip') : null, top = st ? st.getBoundingClientRect().bottom + 8 : -1e4;
+  for (let k = 0; k < 3 && k < els.length; k++) { const J = S.jugs[k], e = els[k]; if (!J.visible || !e.classList.contains('on')) continue; J.updateMatrixWorld(); _v1.set(0, 0, 0.065 * AS).applyMatrix4(J.matrixWorld).project(E.camera); if (_v1.z > 1) continue;
+    const x = (_v1.x * 0.5 + 0.5) * W, y = Math.max((-_v1.y * 0.5 + 0.5) * H, top + (st ? parseFloat(e.firstChild.style.fontSize) || 16 : 0) * 0.72); e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; } }
 function pickTick(E) { const q = S.q, r = q && q.r, k = r && r.k >= 0 ? r.k : -1, J = k >= 0 ? S.jugs[k] : null, fq = r && r.q;
   const show = !!(J && J.visible && fq && fq.words && fq.words[k] && !document.querySelector('.faW.on:not(#clPick)'));
   if (r && S.qs && S.qs.on && !q.filled && S.qs.lay) { q.filled = true; const ok = !!(r.ok && !r.skipped); if (k >= 0 && fq && fq.words[k]) qsDraw(fq.words[k].text, ok ? '#2fbf6a' : '#e5484d'); }
@@ -1948,6 +1951,8 @@ export default {
     // (the end card's game name: the engine's NAMES list has no climb yet, so it would be blank; put it back whenever the engine clears it)
     const kick = document.getElementById('endKick'); if (kick && !kick._climb) { kick._climb = true; new MutationObserver(() => { if (!kick.textContent.trim() && /[?&]sport=climb/.test(location.search)) kick.textContent = SUMMIT ? 'SUMMIT CLUB' : 'SUMMIT CLUB'; }).observe(kick, { childList: true, characterData: true, subtree: true }); kick.textContent = SUMMIT ? 'SUMMIT CLUB' : 'SUMMIT CLUB'; }
     THREE = E.THREE; initTmp(); initWorlds(); banWrap(E);
+    // (the words go on the pills when the frame is drawn: the engine eases the camera after our update, so placed there they hung behind, on the pills' upper edge, while it climbed to the next question)
+    E.scene.onBeforeRender = (r, sc, cam) => { if (cam !== E.camera || !S.wordT) return; S.wordT = false; if (S.q) wordTick(E); pickTick(E); if (S.q) wordLock(E); };
     prog(10, 'Raising the mountain…');
     const kit = loadKit().catch((e) => { console.warn('climb kit', e); });   // (without B3's kit the grey boxes stay: the game still plays)
     // with a friend (sports/mp.js): the friend climbs the route beside him (lane 2, Bruno's), the two computer climbers Rob and Holly the outer ones
@@ -2067,7 +2072,7 @@ export default {
     const W = S.wind + (S.gust && S.gust.ph === 'blow' ? 0.8 : 0);
     for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * (W + (MATCH ? 0.4 : 0)) * (X === C && S.held ? 0.3 : 1) : 0;   /* (v176: a little hang sway in still air too; the rope hangs from his hips and follows) */
     for (const X of S.all) if (X.root.visible) poseClimber(E, X, dt);
-    climbRopeTick(); if (S.FX) { S.FX.update(rdt, E.camera); if (WORLDS && S.FX.parts) { const on = (S.secShown ?? 0) < 2; for (const p of Object.values(S.FX.parts)) if (/leaves|butterflies/.test(p.name || '')) { if (!on) { if (p.visible) p.userData.wHid = true; p.visible = false; } else if (p.userData.wHid) { p.visible = true; p.userData.wHid = false; } } } } if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); pickTick(E); qsRect(E); worldFXTick(E, rdt); snowGustTick(E, rdt); waterTick(E, rdt); landmarkTick(E, rdt); summitTick(E, rdt); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
+    climbRopeTick(); if (S.FX) { S.FX.update(rdt, E.camera); if (WORLDS && S.FX.parts) { const on = (S.secShown ?? 0) < 2; for (const p of Object.values(S.FX.parts)) if (/leaves|butterflies/.test(p.name || '')) { if (!on) { if (p.visible) p.userData.wHid = true; p.visible = false; } else if (p.userData.wHid) { p.visible = true; p.userData.wHid = false; } } } } if (S.fallU) S.fallU.value += rdt; cardTick(E); qsRect(E); worldFXTick(E, rdt); snowGustTick(E, rdt); waterTick(E, rdt); landmarkTick(E, rdt); summitTick(E, rdt); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
     const fw = !!(S.q && (S.q.far || !S.q.r && S.qs && S.qs.on && S.qs.above));   /* (T1: a stop 28 rows up: its words sat at the screen's top ~1 s before their slab: they wait for it) */
     if (fw !== !!S.farCls) { S.farCls = fw; document.body.classList.toggle('clFar', S.farCls); }   // (landscape: the words wait till he is near)
     if (S.H) { const on = S.phase === 'climb' || S.phase === 'ready'; if (on !== S.hOn) { S.hOn = on; S.H.show(on); } }
@@ -2084,7 +2089,7 @@ export default {
     S.chips.length = 0;
     S.FA.update(rdt); drawHolds(E); tileLod(E); sndTick(E, rdt); this.answerHolds(E, rdt); this.flagTick(E, rdt); ropeTick(E);
     E.focusAt = C.root.position;
-    this.camera(E, rdt);
+    this.camera(E, rdt); S.wordT = true;
   },
   answerHolds(E, rdt) {
     if (S.ringM) S.ringM.opacity = 0.7 + 0.3 * Math.sin(E.T * 4.5); qsTick(rdt, E);
