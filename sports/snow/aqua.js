@@ -84,6 +84,11 @@ const uOf = (s) => mod(s + OFF, C), wrapD = (d) => mod(d + C / 2, C) - C / 2;
 const occ = (o, s) => Math.round((s - o.s) / C), isDone = (o, s) => o.dk === occ(o, s);
 const lapOf = (s) => cl(Math.floor((s - ARCH) / C) + 1, 1, LAPS);
 const secOf = (s) => { const u = uOf(s); for (let k = 3; k >= 0; k--) if (u >= MID[k]) return (k + 1) % 4; return 0; };   // (the island he is on: each jump lands on the next)
+// the end card in landscape: two columns between LEAVE and the sound button, so all of it fits a 360 px high screen (the same as Darts)
+const ENDCSS = ' @media (orientation:landscape) and (max-height:560px){body.aqOn #end{padding:calc(8px + var(--safe-t,0px)) calc(118px + var(--safe-r,0px)) calc(16px + var(--safe-b,0px)) calc(118px + var(--safe-l,0px))}' +
+  'body.aqOn #end .panel{box-sizing:border-box;width:min(560px,100%);padding:12px 16px 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto auto auto 1fr auto;column-gap:14px;grid-template-areas:"kick line" "medal line" "title miss" "score miss" "btns btns"}' +
+  'body.aqOn #endKick{grid-area:kick}body.aqOn #endMedal{grid-area:medal;font-size:50px}body.aqOn #endTitle{grid-area:title;font-size:26px}body.aqOn #end .endscore{grid-area:score}body.aqOn #endLine{grid-area:line;margin:0;align-self:center}' +
+  'body.aqOn #missed{grid-area:miss;margin:4px 0 0;max-height:calc(100vh - 226px)}body.aqOn #end .endbtns{grid-area:btns;flex-direction:row;align-items:center;justify-content:center;gap:12px}body.aqOn #againBtn{font-size:24px;padding:11px 22px 10px}}';
 const wallAt = (s) => Math.max(3.7, reach(uOf(s)) - 1.4);   // (inside Michal's buoys, 5.65 m out along the islands; the river opens to the outer hoops at the jumps)
 const ROL = []; function rollH() { return 0; }   // (no storm rollers here)
 function makeCourse() { return []; }   // (no floating course: the jumps are the islands' own ramps)
@@ -169,7 +174,7 @@ export default {
       .jsTag { position: fixed; left: 0; top: 0; z-index: 1; transform: translate(-50%, -100%); padding: 4px 9px 5px; border-radius: 10px; background: rgba(240,57,155,.9); border: 2px solid #fff; color: #fff; font: 400 13px/1 'Lilita One', sans-serif; letter-spacing: .4px; text-shadow: 0 1px 0 #7a3a00; white-space: nowrap; pointer-events: none; display: none; }`; document.head.appendChild(st); }
     S.meterEl = document.createElement('div'); S.meterEl.id = 'jsTurbo'; S.meterEl.className = 'hidden'; S.meterEl.innerHTML = '<i></i><b>TURBO</b>'; document.body.appendChild(S.meterEl);
     S.lensEl = document.createElement('div'); S.lensEl.id = 'jsLens'; document.body.appendChild(S.lensEl);
-    if (!document.getElementById('aqCss')) { const st = document.createElement('style'); st.id = 'aqCss'; st.textContent = 'body #faStrip { top: calc(62px + var(--safe-t, 0px)); } body #combo { top: calc(130px + var(--safe-t, 0px)); }'; document.head.appendChild(st); }   // (the question strip sat 2 px over the HUD's lap line)
+    if (!document.getElementById('aqCss')) { const st = document.createElement('style'); st.id = 'aqCss'; st.textContent = 'body #faStrip { top: calc(62px + var(--safe-t, 0px)); } body #combo { top: calc(130px + var(--safe-t, 0px)); }' + ENDCSS; document.body.classList.add('aqOn'); document.head.appendChild(st); }   // (the question strip sat 2 px over the HUD's lap line)
     // ---- steering: drag left/right anywhere (the drag carries on from where the last one aimed), or the arrow keys / A D; swipe up (↑ W space) for a trick
     const I = S.input, onBtn = (e) => e.target && e.target.closest && e.target.closest('button,.blabel,#card,a,input');
     addEventListener('pointerdown', (e) => { if (onBtn(e)) return; I.on = true; I.px = e.clientX; I.py = e.clientY; I.t0 = performance.now(); I.x0 = I.tx != null ? I.tx : S.x; I.tx = I.x0; I.swiped = false; I.tc = false; });
@@ -211,6 +216,8 @@ export default {
         for (const [key, tris] of cells) { const g = new THREE.BufferGeometry(); for (const [nm, at] of Object.entries(gi.attributes)) { const w = at.itemSize, src = at.array, out = new src.constructor(tris.length * 3 * w); tris.forEach((t, i) => out.set(src.subarray(t * 3 * w, t * 3 * w + 3 * w), i * 3 * w)); g.setAttribute(nm, new THREE.BufferAttribute(out, w, at.normalized)); }
           g.computeBoundingSphere(); const p = new THREE.Mesh(g, o.material); p.name = o.name + '_' + key; p.position.copy(o.position); p.quaternion.copy(o.quaternion); p.scale.copy(o.scale); p.userData.noCast = true; p.receiveShadow = true; par.add(p); }
         par.remove(o); g0.dispose(); }
+      // (the fox statue: a see-through copy of its material for the fade; worn while loading, so its shader is ready before the race)
+      S.foxM = []; mapM.traverse((o) => { if (o.isMesh && (/^Fox[ _]waterfall/.test(o.name) || (o.parent && /^Fox[ _]waterfall/.test(o.parent.name)))) { const m0 = o.material, m1 = m0.clone(); m1.transparent = true; o.material = m1; S.foxM.push({ o, m0, m1 }); } });
       E.scene.add(mapM);
     }
     // the start and finish: B1's arch across the river, its posts on the banks
@@ -582,9 +589,18 @@ export default {
     if (S.phase === 'done') { const f = P.frame(S.s + 3.4, {}), sd = S.x > 4 ? -1 : 1;   // (BUG 214: the finish shot from his front quarter, a little above him, quick to follow: all of Foxino in frame)
       E.cam(new THREE.Vector3(f.x + f.rx * (S.x + 3.5 * sd), Math.max(0, p.y) + 2.0, f.z + f.rz * (S.x + 3.5 * sd)), p.clone().setY(Math.max(0, p.y) + 0.7), 7, portrait ? 52 : 42); E.focusAt = p; E.focus = p.distanceTo(E.camera.position);
       S.water.position.set(E.camera.position.x, 0, E.camera.position.z); S.water.rotation.y = f.yaw + Math.PI; return; }
-    const c = P.frame(S.s - 6, {}), f = P.frame(S.s + 8.5, {}), lat = S.x * (0.55 + 0.35 * cl((p.y - 1) / 2.5, 0, 1)), uc = uOf(S.s), foxUp = 2.4 * sstep(MID[0] - 14, MID[0] - 5, uc) * (1 - sstep(MID[0] + 6, MID[0] + 18, uc)), fov = (portrait ? 68 : 58) + (S.turboT > 0 ? 7 : 0);
-    const hc = Math.max(hLine(uOf(S.s - 6)), Math.max(0, p.y) * 0.85), pos = new THREE.Vector3(c.x + c.rx * lat, hc + 2.35 + foxUp, c.z + c.rz * lat), look = new THREE.Vector3(f.x + f.rx * S.x * 0.8, (portrait ? 1.25 : 0.8) + Math.max(0, p.y) * 0.8, f.z + f.rz * S.x * 0.6);
-    E.cam(pos, look, 6, fov); E.focusAt = p; E.focus = p.distanceTo(E.camera.position);
+    const c = P.frame(S.s - 6, {}), f = P.frame(S.s + 8.5, {}), lat0 = portrait ? 0.8 : 0.55, lat = S.x * (lat0 + (0.9 - lat0) * cl((p.y - 1) / 2.5, 0, 1)), uc = uOf(S.s), foxUp = 2.4 * sstep(MID[0] - 14, MID[0] - 5, uc) * (1 - sstep(MID[0] + 6, MID[0] + 18, uc)), fov = (portrait ? 68 : 58) + (S.turboT > 0 ? 7 : 0);
+    const hc = Math.max(hLine(uOf(S.s - 6)), Math.max(0, p.y) * 0.85), pos = new THREE.Vector3(c.x + c.rx * lat, hc + 2.35 + foxUp, c.z + c.rz * lat), look = new THREE.Vector3(f.x + f.rx * S.x * 0.8, (portrait ? 1.25 : 0.8) + Math.max(0, p.y) * 0.8, f.z + f.rz * S.x * (portrait ? 0.8 : 0.6));
+    // (BUG 245: on the tight bends an outer lane left the narrow portrait frame. The chase is eased here as the engine did it, then turned so he stays inside the middle ~60 % of the width: a soft limit, no edge to feel)
+    if (!portrait) { S.chase = null; E.cam(pos, look, 6, fov); }
+    else {
+    let H = S.chase; if (!H || E.T - H.t > 0.25 || E.T < H.t) { const d = new THREE.Vector3(); E.camera.getWorldDirection(d); H = S.chase = { p: E.camera.position.clone(), l: E.camera.position.clone().addScaledVector(d, 9), t: 0 }; } H.t = E.T;
+    const ke = 1 - Math.exp(-6 * rdt); H.p.lerp(pos, ke); H.l.lerp(look, Math.min(1, ke * 1.6));
+    const vx = H.l.x - H.p.x, vz = H.l.z - H.p.z, him = Math.atan2(p.x - H.p.x, p.z - H.p.z), GH = S.gates.find((g) => !g.done && g.set), dh = GH ? GH.s - S.s : 0, yw = GH ? (1 - sstep(55, 85, dh)) * sstep(6, 18, dh) * 0.9 : 0, y0 = Math.atan2(vx, vz), yh = GH ? Math.atan2(GH.set[1].position.x - H.p.x, GH.set[1].position.z - H.p.z) - y0 : 0, off = him - (y0 + Math.atan2(Math.sin(yh), Math.cos(yh)) * yw), dl = Math.atan2(Math.sin(off), Math.cos(off)), lim = Math.atan(0.6 * Math.tan(E.camera.fov * Math.PI / 360) * innerWidth / innerHeight), yaw = him - lim * Math.tanh(dl / lim), vd = Math.hypot(vx, vz);
+    E.cam(H.p.clone(), new THREE.Vector3(H.p.x + Math.sin(yaw) * vd, H.l.y, H.p.z + Math.cos(yaw) * vd), 1e4, fov); }
+    E.focusAt = p; E.focus = p.distanceTo(E.camera.position);
+    // (the fox statue under jump 1: gone while he is in the air over it, back once it is behind the camera)
+    if (S.foxM && !(S.warmN > 0)) { const op = S.phase === 'race' ? 1 - sstep(MID[0] - 8, MID[0] - 1, uc) * (1 - sstep(MID[0] + 16, MID[0] + 24, uc)) : 1; for (const F of S.foxM) { F.o.visible = op > 0.03; F.o.material = op < 1 ? F.m1 : F.m0; F.m1.opacity = op; } }
     // the water patch rides with the camera, turned to the course: most of it ahead
     const cr = P.frame(S.s, {}); S.water.position.set(E.camera.position.x, 0, E.camera.position.z); S.water.rotation.y = cr.yaw;
   },
