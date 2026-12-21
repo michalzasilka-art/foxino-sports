@@ -36,7 +36,7 @@ const BIG = F.big, FIN_Z = r3(BIG.lipZ + LAND.big.max + 14), STOP = r3(FIN_Z + 1
 
 // ---- worlds (z ranges along the run) ----
 const WORLDS = [
-  { id: 1, name: 'Pine Village', z0: -40, z1: r3(F.r2.b + 12) },
+  { id: 1, name: 'Pine Village', z0: -70, z1: r3(F.r2.b + 12) },
   { id: 2, name: 'Snowy Canyon', z0: r3(F.r2.b + 12), z1: r3(F.p.a - 14) },
   { id: 3, name: 'Frozen Halfpipe', z0: r3(F.p.a - 14), z1: r3(F.p.b + 12) },
   { id: 4, name: 'Sky Islands', z0: r3(F.p.b + 12), z1: r3(STOP + 40) }];
@@ -61,6 +61,7 @@ const KO = [];
 const ko = (id, z0, z1, x0, x1, h0, h1, why) => KO.push({ id, z0: r3(z0), z1: r3(z1), x0: r3(x0), x1: r3(x1), h0: r3(h0), h1: r3(h1), why });
 ko('ko_run', -6, STOP + 6, -5, 5, 0, 6.5, 'the ride line (he carves up to 1.45 m either side) and the follow camera (6-8.5 m behind him, 2.6-3.4 m over him)');
 ko('ko_menu', -4, 6, -5, 5, 0, 3.5, 'the menu camera circles him at 3.6 m, 1.5 m up, at z = 1');
+ko('ko_classline', -62, 12, -3.5, 8.5, 0, 5, 'class mode: up to 20 riders wait in one file behind the start (to z -56); the teacher board camera stands at x 6, 3.4 m up, z 10, looking back up the line');
 for (const K of [F.k1, F.k2, F.k4, F.k3]) ko('ko_air_' + K.id, K.s - 2, K.lipZ + LAND[K.id].max + 4, -4.5, 4.5, 0, K.lip + K.H + 4, K.name + ': the air and the camera over the kicker');
 ko('ko_pipe', F.p.a - 30, F.p.b + 6, -(PIPE_HW + 0.5), PIPE_HW + 0.5, -0.1, PIPE_TOP + 8, 'the halfpipe: airs up to 5 m over the lips, the camera up to 5.2 m across; only the pipe itself inside');
 ko('ko_big', BIG.s - 42, BIG.lipZ + LAND.big.max + 6, -7, 7, 0, BIG.lip + BIG.H + 6, 'BIG AIR: run-in (camera higher and 8.5 m back), the flight 8.5 m up, the landing');
@@ -79,7 +80,7 @@ const doc = {
   frame: { up: '+Y', units: 'metres', downhill: '+Z', riderLeft: '+X', blender: 'Blender glTF import maps game (x, y, z) to Blender (x, -z, y): downhill is Blender -Y, up is +Z. Use the default glTF importer and exporter (+Y up), never move the grey reference, and export each world GLB in place (its world position, no root transform)',
     snowPlane: 'y = -z * 0.305731 (17 degrees); the piste is this plane, flat across, no rolls, no banking', slope: r3(SL) },
   piste: { halfWidth: 9, note: 'the groomed piste |x| <= 9 m everywhere on the islands (the pipe world: the pipe and its decks); match the plane to 2 cm where he rides', islandTopMinHalfWidth: 16, islandNote: 'snowy island top at least 16 m out from the line (pipe world: decks to |x| 10.4, island top from there to at least |x| 14.4), then the rocky edge and underside; outside the keep-out boxes everything is free' },
-  start: { z: 1, gateZ: 4, note: 'he waits at z = 1 (menu); start gate at z = 4, inner width at least 10 m, top at least 4.5 m; the start hut beside, outside |x| 6' },
+  start: { z: 1, gateZ: 4, note: 'he waits at z = 1 (menu); start gate at z = 4: posts outside |x| 7.5 (the class board camera stands at x 6 just below it), top at least 4.8 m; the start hut beside, outside |x| 9; the piste and island run uphill to z -70 (the class line waits there)' },
   finish: { gateZ: FIN_Z, stopZ: STOP, note: 'finish gate at gateZ (inner width at least 12 m, top at least 6 m); he slows to a stop about stopZ; the podium scene (code) is built where he stops' },
   worlds: WORLDS,
   sections: SEC.map((S) => S.k === 'kick' || S.k === 'big' ? kick(S) : S.k === 'rail' ? rail(S) : S.k === 'cave' ? { id: 'cave', kind: 'cave', name: S.name, world: 2, a: r3(S.a), b: r3(S.b), inner: { halfWidth: 6.5, height: 6.8 }, note: 'a short ride through the campfire cave: mouth at a, out at b; the piste runs straight through; the campfire in a side bay at x -7.5 .. -10 (outside the keep-out), warm light' }
@@ -131,7 +132,7 @@ for (const R of [F.r1, F.r2, F.r3, F.r4]) { const t = [], wx = R.boxW || 0.1, N 
 // the cave as a grey arch frame (a placeholder: Blender C builds it)
 { const C = F.cave, t = []; for (const zz of [C.a, C.b]) { box(t, -7.2, 3.6, zz, 1.2, 7.2, 1.0); box(t, 7.2, 3.6, zz, 1.2, 7.2, 1.0); box(t, 0, 7.4, zz, 15.6, 1.0, 1.0); } mesh('Cave_MouthFrames', 'feature', t); }
 // start and finish gates (frames), the podium spot
-{ const t = []; for (const [zz, w, h] of [[4, 10.5, 4.6], [FIN_Z, 12.5, 6.2]]) { box(t, -w / 2 - 0.3, h / 2, zz, 0.6, h, 0.6); box(t, w / 2 + 0.3, h / 2, zz, 0.6, h, 0.6); box(t, 0, h + 0.3, zz, w + 1.2, 0.6, 0.6); } mesh('Gates_StartFinish', 'marker', t);
+{ const t = []; for (const [zz, w, h] of [[4, 15.2, 4.8], [FIN_Z, 12.5, 6.2]]) { box(t, -w / 2 - 0.3, h / 2, zz, 0.6, h, 0.6); box(t, w / 2 + 0.3, h / 2, zz, 0.6, h, 0.6); box(t, 0, h + 0.3, zz, w + 1.2, 0.6, 0.6); } mesh('Gates_StartFinish', 'marker', t);
   const p = []; box(p, 0, 0.05, STOP, 8, 0.1, 4); mesh('PodiumSpot', 'marker', p); }
 // the ride line, voids, keep-out
 { const t = []; for (let zz = -4; zz < STOP; zz += 2) { if (VOIDS.some((v) => zz + 1 > v.z0 && zz + 1 < v.z1)) continue; quad(t, P(-0.12, 0.03, zz), P(-0.12, 0.03, zz + 2), P(0.12, 0.03, zz + 2), P(0.12, 0.03, zz)); } mesh('RideLine', 'line', t); }

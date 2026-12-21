@@ -1444,7 +1444,7 @@ export default {
     snowM = snowM || new THREE.MeshStandardMaterial({ color: 0xeef2fd, roughness: 0.88 }); pisteM = pisteM || new THREE.MeshStandardMaterial({ color: 0xe4ebfb, roughness: 0.8 });
     const wallM = pisteM.clone(); wallM.side = THREE.DoubleSide; wallM.onBeforeCompile = pisteM.onBeforeCompile;
     prog(30, 'Planting the trees…');
-    if (HP2) S.hpC = await E.loadJSON('models/hp2/course.json?v=1'); else [S.firepit, S.tripod] = await Promise.all(['camp-firepit', 'camp-tripod'].map((n) => E.loadGLB(`models/${n}.glb?v=1`).then((gl) => gl.scene).catch(() => null)));   // (R8: the Adventures fire pit and its tripod with the pot)
+    if (HP2) S.hpC = await E.loadJSON('models/hp2/course.json?v=2'); else [S.firepit, S.tripod] = await Promise.all(['camp-firepit', 'camp-tripod'].map((n) => E.loadGLB(`models/${n}.glb?v=1`).then((gl) => gl.scene).catch(() => null)));   // (R8: the Adventures fire pit and its tripod with the pot)
     S.wallM = wallM; S.snowM = snowM; S.pisteM = pisteM; this.course(E);   // (R2/R3: the ground, the pipe, the features and everything round them, for this run's order and route)   // (R2: the pipe, the features and everything round them, for this run's order)
     if (!HP2) { S.mount = await E.addMountains(-240, 0x8890c8); applyLook(E); }   // (Sky Peaks: the mood's sky and far peaks)   // (S5: the location's sky, light and mountains)
     prog(60, 'Waxing the board…');
@@ -1514,7 +1514,7 @@ export default {
     feat.add(S.pipeMesh = makePipe(THREE, S.wallM));
     for (const K of KICKS) feat.add(K.mesh = makeKicker(THREE, K, M.snow, new THREE.MeshStandardMaterial({ color: acc(K.id), roughness: 0.5, emissive: new THREE.Color(acc(K.id)).multiplyScalar(0.25) }), M.sideM));
     feat.add(BIG.mesh = makeKicker(THREE, Object.assign(BIG, { spon: null }), M.snow, M.bigLip, M.sideM)); for (const R of RAILS) feat.add(R.mesh = makeRail(THREE, R));
-    g.add(makeArch(E, 'START', '#119cff', C.start.gateZ, 5.6, 4.9), makeArch(E, 'FINISH', '#ff7032', C.finish.gateZ, 6.6, 6.5));
+    g.add(makeArch(E, 'START', '#119cff', C.start.gateZ, 7.6, 4.9), makeArch(E, 'FINISH', '#ff7032', C.finish.gateZ, 6.6, 6.5));
     S.hpW = hpWorld(E, g, Object.assign({ SL: S.SL }, C)); S.hpW.ready.then((has) => { if (has && S.cg === g) { feat.visible = false; precompile(E, g); } });   // (lane B's course pieces: the code-built ones step aside)
     E.scene.add(g); precompile(E, g);
     if (old && E.disposeUnused) setTimeout(() => { if (!old.parent && S.cg !== old) E.disposeUnused(old); }, 5000);

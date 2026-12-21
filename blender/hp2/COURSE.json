@@ -20,7 +20,7 @@
  "start": {
   "z": 1,
   "gateZ": 4,
-  "note": "he waits at z = 1 (menu); start gate at z = 4, inner width at least 10 m, top at least 4.5 m; the start hut beside, outside |x| 6"
+  "note": "he waits at z = 1 (menu); start gate at z = 4: posts outside |x| 7.5 (the class board camera stands at x 6 just below it), top at least 4.8 m; the start hut beside, outside |x| 9; the piste and island run uphill to z -70 (the class line waits there)"
  },
  "finish": {
   "gateZ": 610.7,
@@ -31,7 +31,7 @@
   {
    "id": 1,
    "name": "Pine Village",
-   "z0": -40,
+   "z0": -70,
    "z1": 100.95
   },
   {
@@ -1176,6 +1176,16 @@
    "h0": 0,
    "h1": 3.5,
    "why": "the menu camera circles him at 3.6 m, 1.5 m up, at z = 1"
+  },
+  {
+   "id": "ko_classline",
+   "z0": -62,
+   "z1": 12,
+   "x0": -3.5,
+   "x1": 8.5,
+   "h0": 0,
+   "h1": 5,
+   "why": "class mode: up to 20 riders wait in one file behind the start (to z -56); the teacher board camera stands at x 6, 3.4 m up, z 10, looking back up the line"
   },
   {
    "id": "ko_air_k1",
