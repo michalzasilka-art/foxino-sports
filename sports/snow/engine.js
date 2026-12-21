@@ -643,7 +643,7 @@ E.medalFor = () => { const f = E.asked ? E.right / E.asked : 1; return f >= 0.9 
 E.finish = async ({ score, shown, unit, better = 'high', line = '' }) => {
   E.running = false;
   const medal = E.medalFor(), key = `snow-best-${(MOD && MOD.bestKey) || SPORT}`, best = store.get(key, null);   // (a sport can keep a new best when its run changes)
-  const isBest = best == null || (better === 'high' ? score > best : score < best);
+  const isBest = (best == null || (better === 'high' ? score > best : score < best)) && !(better === 'high' && !(score > 0));   // (a points sport: 0 is never a new best)
   if (isBest) store.set(key, score);
   E.send({ done: true, score, v: shown, medal });
   // (2026-12-02, Prompt Queue podium cards) a sport may end with its own 3D podium scene: MOD.podium(E, result) builds it, runs its camera move

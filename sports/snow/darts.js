@@ -33,8 +33,9 @@ const LANEW = 2.2, LANES = [-1.5, -0.5, 0.5, 1.5].map((k) => k * LANEW), ME = 1;
 const BY = 1.52, BR = 0.42 * BS, RIM_R = 0.47 * BS, BACK_R = 0.5 * BS, FACE_Z = 0.06 * BS, RIM_Z = 0.112 * BS, BACK_Z = 0.07 * BS;   // (the board's centre, its dart face, gold rim and octagon backing)
 const LINE_Z = 2.4, SWEEP = 0.74, DECK_Y = 0.08, FEET_Z = LINE_Z + 0.1;   // (lane D's venue: its throw line 2.4 m from the boards, on a deck 8 cm high; the players' feet just behind it; the lines sweep ±SWEEP: over the rim, so a miss is possible)
 const TR = 0.135 * TS, R_BULL = 0.07 * TS, R_IN = 0.105 * TS, T_RIM = 0.16 * TS, TGT_Z = FACE_Z + 0.03 * TS;   // (a target's scoring radius, bull, inner ring, rim; its face)
+const POP_Y = BY + RIM_R - 0.04;   // (the points pop: on the board's top rim, above every word band, never over them)
 const PTS = { bull: 50, inner: 25, outer: 10 }, STREAK = 5, STREAK_MAX = 20;
-const PILL_W = 0.5, PILL_H = 0.11;   // (the word: a band across the target's middle, on the kit's word disc and a little past it, so a word of 9 letters reads)
+const PILL_W = 0.5, PILL_H = 0.125, PILL_PX = [512, 128];   // (the word: a band across the target's middle, on the kit's word disc and a little past it, so a word of 9 letters reads; its canvas, same shape)
 const SIGN_Y = 2.58, SIGN_FW = 1.44, SIGN_FH = 0.36, SIGN_FZ = 0.046;
 const SWEEP_T0 = 1.6, SWEEP_T1 = 0.95, LOCK_AFTER = 10;   // (one side-to-side pass at Q1 / at the last question; a sweep locks by itself after 10 s)
 const SLOT_COL = ['#ff7eb6', '#ffd84a', '#5fd8ff'];       // (fastask's three colours, left to right: each target's rim)
@@ -79,7 +80,10 @@ function wordPill(g, W, H, text, col, state) {   // state: '' | 'right' | 'wrong
   if (!text) return; const r = H / 2 - 3, bg = state === 'right' ? '#2fbf6a' : state === 'wrong' ? '#ff4d6d' : '#ffffff', ink = state ? '#ffffff' : '#1d1640';
   g.fillStyle = state ? bg : col; rr(g, 2, 2, W - 4, H - 4, r); g.fill(); g.fillStyle = '#1d1640'; g.lineWidth = 4; rr(g, 2, 2, W - 4, H - 4, r); g.stroke();
   g.fillStyle = bg; rr(g, 11, 11, W - 22, H - 22, r - 9); g.fill();
-  g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; fitFont(g, text, W - 44, Math.round(H * 0.66), 24, FONT); g.fillText(text, W / 2, H / 2 + 2);
+  // the word as big as the band lets it: each word's own glyphs fitted ("I" or "he" fill the band's height, a long word its width), so a word reads at 18+ CSS px on a 360 px phone
+  g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const ih = H - 28, mw = W - 48; let fs = Math.round(H * 1.15), m;
+  for (; fs > 24; fs -= 2) { g.font = `${fs}px ${FONT}`; m = g.measureText(text); if (m.width <= mw && m.actualBoundingBoxAscent + m.actualBoundingBoxDescent <= ih) break; }
+  g.font = `${fs}px ${FONT}`; m = g.measureText(text); g.fillText(text, W / 2, H / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
 }
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 // the sign's text (on the kit sign's cream face): the sentence, the blank a yellow line (filled green or red with the word that was hit); 2 lines, 3 for a long one
@@ -157,7 +161,7 @@ function buildBoard(E, lane, shared) {
   const shadows = (o, cast) => o.traverse((m) => { if (m.isMesh) { m.castShadow = cast; m.receiveShadow = true; if (!cast) m.userData.noCast = true; } });
   const stand = MODELS.stand.clone(true); shadows(stand, true); g.add(stand);
   const board = MODELS.board.clone(true); board.scale.setScalar(BS); board.position.set(0, BY, 0); shadows(board, true); g.add(board);
-  const sign = MODELS.sign.clone(true); sign.position.set(0, SIGN_Y, 0); shadows(sign, false); g.add(sign);
+  const sign = MODELS.sign.clone(true); sign.position.set(0, SIGN_Y, 0); shadows(sign, false); g.add(sign); if (lane === ME) S.signTop = new THREE.Box3().setFromObject(MODELS.sign).max.y + SIGN_Y;
   const text = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_FW, SIGN_FH), shared.signM); text.position.set(0, SIGN_Y, SIGN_FZ + 0.004); text.renderOrder = 2; g.add(text);
   const T = [];
   for (let k = 0; k < 3; k++) {
@@ -195,19 +199,23 @@ const shuffle3 = (n) => { const a = [...Array(n).keys()]; for (let i = a.length 
 
 // ---------- the race column: four faces and their points, the order as it stands ----------
 const RCSS = `#dtCol{position:fixed;left:calc(8px + var(--safe-l,0px));bottom:calc(14px + var(--safe-b,0px));z-index:4;display:flex;flex-direction:column;gap:4px;pointer-events:none;transition:opacity .3s}
-#dtCol.off{opacity:0}#dtCol .r{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 3px;border-radius:99px;background:rgba(29,22,64,.72);color:#fff;font:400 16px/1 ${FONT};transform-origin:left center}
+#dtCol.off{opacity:0}#dtCol .r{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 3px;border-radius:99px;background:rgba(29,22,64,.93);color:#fff;font:400 16px/1 ${FONT};transform-origin:left center}   /* (near solid: a neighbour's word bands behind it must not read through) */
 #dtCol .r.up{animation:dtUp .45s ease}@keyframes dtUp{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
 #dtCol .r.me{background:#ff7d22}#dtCol .r img{width:28px;height:28px;border-radius:50%;background:#fff;object-fit:cover;border:2px solid var(--c)}#dtCol .r b{min-width:2.2em;text-align:right}#dtCol .r i{font-style:normal;opacity:.8;font-size:12px;min-width:2.2em}
 #dtHint{position:fixed;left:50%;bottom:calc(18px + var(--safe-b,0px));transform:translateX(-50%);z-index:4;padding:8px 16px;border-radius:99px;background:rgba(29,22,64,.8);color:#fff;font:400 clamp(16px,4.4vw,22px)/1 ${FONT};letter-spacing:.5px;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap}
 #dtHint.on{opacity:1}#dtHint b{color:#ffd23f}
-@media (orientation:portrait){#dtHint{left:auto;right:calc(10px + var(--safe-r,0px));transform:none}}`;
+#dtHint{left:auto;right:calc(10px + var(--safe-r,0px));transform:none}
+body.dtOn #prog{left:calc(19px + var(--safe-l,0px));transform:none;width:92px;bottom:calc(var(--dtColH,148px) + 30px + var(--safe-b,0px))}
+@media (orientation:portrait){body.dtOn #hudSmall{margin-top:12px}body.dtOn #combo{top:calc(76px + var(--safe-t,0px))}}
+@media (orientation:landscape){body.dtOn #combo{top:auto;left:calc(8px + var(--safe-l,0px));transform:none;transform-origin:left center;bottom:calc(var(--dtColH,148px) + 58px + var(--safe-b,0px))}body.dtOn #combo.bump{animation-name:dtCb}}
+@keyframes dtCb{0%{transform:scale(.6)}60%{transform:scale(1.2)}}`;   /* (the progress bar: short, just above the score column, never under it or the TAP pill; the question line under LEAVE's bottom in portrait; the streak chip: under that line in portrait (the camera keeps the sign below it, see camera()), above the progress bar in landscape, where the sign is right under the top line) */
 function makeColumn() {
   if (!document.getElementById('dtCss')) { const st = document.createElement('style'); st.id = 'dtCss'; st.textContent = RCSS; document.head.appendChild(st); }
   const col = document.createElement('div'); col.id = 'dtCol'; col.className = 'off'; document.body.appendChild(col);
   const hint = document.createElement('div'); hint.id = 'dtHint'; document.body.appendChild(hint);
   const rows = S.players.map((P) => { const r = document.createElement('div'); r.className = 'r' + (P.me ? ' me' : ''); r.style.setProperty('--c', '#' + P.color.toString(16).padStart(6, '0'));
     r.innerHTML = `<img alt="" src="ui/climb/face-${P.face}.webp?v=1"><i>${esc(P.me ? 'YOU' : P.name.slice(0, 6).toUpperCase())}</i><b>0</b>`; col.appendChild(r); return { P, r, b: r.querySelector('b') }; });
-  S.bar = { col, rows, hint };
+  S.bar = { col, rows, hint }; document.body.classList.add('dtOn'); document.body.style.setProperty('--dtColH', `${rows.length * 38 - 4}px`);
 }
 function columnTick() {   // a clean list in score order: the rows are re-ordered in the page (never slid over each other); one that climbs gives a little pulse
   if (!S.bar) return; const col = S.bar.col, order = [...S.bar.rows].sort((a, b) => b.P.score - a.P.score || (a.P.me ? -1 : b.P.me ? 1 : 0));
@@ -286,10 +294,10 @@ function landed(E, P) {
   if (P.me) {
     snd('thunk'); E.shake(0.12); const at = boardPoint(P.lane, P.aim.x, P.aim.y, new THREE.Vector3());
     if (ok) { E.combo = (E.combo || 0) + 1; E.right++; S.right++;
-      E.pop(`+${pts}`, at.clone().setY(at.y + 0.25), r.ring === 'bull' ? 'perfect' : 'good', r.ring === 'bull' ? 'BULLSEYE!' : bonus ? `${r.ring.toUpperCase()} · streak +${bonus}` : r.ring.toUpperCase()); E.flash('rgba(120,255,170,.5)');
+      E.pop(`+${pts}`, at.clone().setY(POP_Y), r.ring === 'bull' ? 'perfect' : 'good', r.ring === 'bull' ? 'BULLSEYE!' : bonus ? `${r.ring.toUpperCase()} · streak +${bonus}` : r.ring.toUpperCase()); E.flash('rgba(120,255,170,.5)');
       E.sfx.star && E.sfx.star(Math.min(3, E.combo)); try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
       try { const p = at.clone().project(E.camera); burst('snow', (p.x * 0.5 + 0.5) * innerWidth, (-p.y * 0.5 + 0.5) * innerHeight, { big: r.ring === 'bull' }); } catch (e) {} }
-    else { E.combo = 0; if (!E.missed.includes(S.q)) E.missed.push(S.q); E.pop(r.word >= 0 ? 'WRONG WORD' : r.ring === 'off' ? 'MISSED!' : 'NO WORD', at.clone().setY(at.y + 0.25), 'bad', '0 points'); E.flash('rgba(255,80,100,.5)'); E.sfx.thud && E.sfx.thud(); }
+    else { E.combo = 0; if (!E.missed.includes(S.q)) E.missed.push(S.q); E.pop(r.word >= 0 ? 'WRONG WORD' : r.ring === 'off' ? 'MISSED!' : 'NO WORD', at.clone().setY(POP_Y), 'bad', '0 points'); E.flash('rgba(255,80,100,.5)'); E.sfx.thud && E.sfx.thud(); }
     comboChip(E); showResult(E, r, ok);
     if (S.mp && E.MP.alive) E.MP.send({ t: 'dt', i: S.qi, x: +P.aim.x.toFixed(4), y: +P.aim.y.toFixed(4), pts });
   }
@@ -328,7 +336,7 @@ export default {
     const [kb, kt, kd, ks, kst] = await Promise.all(['darts-board', 'darts-target', 'darts-dart', 'darts-sign', 'darts-stand'].map((n) => loadGLB(`${KIT}${n}.glb?v=${KIT_V}`)));
     MODELS.board = kb.scene; MODELS.target = kt.scene; MODELS.dart = kd.scene; MODELS.sign = ks.scene; MODELS.stand = kst.scene;
     S.signTx = canvasTex(1024, 256, () => {});
-    S.wordTx = [0, 1, 2].map(() => canvasTex(512, 112, () => {}));
+    S.wordTx = [0, 1, 2].map(() => canvasTex(PILL_PX[0], PILL_PX[1], () => {}));
     const rimSrc = (() => { let m = null; MODELS.target.traverse((o) => { if (o.isMesh && o.material.userData && o.material.userData.tint) m = o.material; }); return m; })();
     const shared = { signM: new THREE.MeshBasicMaterial({ map: S.signTx, transparent: true, depthWrite: false, toneMapped: false }),
       rimM: SLOT_COL.map((c) => { const m = rimSrc ? rimSrc.clone() : new THREE.MeshLambertMaterial({ vertexColors: true }); m.color.set(c); return m; }),
@@ -445,7 +453,14 @@ export default {
     if (port) {   // behind and a little right of him, about his shoulder's height: his right shoulder, arm and dart in the lower right, the sign and board filling the width
       pos = new THREE.Vector3(x0 + PCAM[0], PCAM[1], LINE_Z + PCAM[2]); look = new THREE.Vector3(x0 - 0.02, PCAM[3], 0);
       fov = (2 * Math.atan(1.0 / (pos.distanceTo(look) * aspect)) * 180) / Math.PI;
-    } else { const d = LINE_Z + 1.9; fov = (2 * Math.atan(1.42 / d) * 180) / Math.PI / 0.78; pos = new THREE.Vector3(x0, midY + 0.2, d); look = new THREE.Vector3(x0, midY + 0.16, 0); }   /* (landscape: the engine draws 0.78 of the fov it is given) */
+      if (S.vw !== innerWidth || S.vh !== innerHeight || !S.topPx) { const h = document.getElementById('hudSmall'), b = h ? h.getBoundingClientRect().bottom : 0; S.topPx = (b || 70) + 50; if (b) { S.vw = innerWidth; S.vh = innerHeight; } }   // (under the question line: the streak chip's 30 px and a gap)
+      const ppm = innerHeight / (2 * pos.distanceTo(look) * Math.tan((fov * Math.PI) / 360)), signPx = innerHeight / 2 - (S.signTop - look.y) * ppm;   // (px per metre at the board; the sign's top on screen)
+      if (signPx < S.topPx) { const dy = Math.min(0.3, (S.topPx - signPx) / ppm); pos.y += dy; look.y += dy; }
+    } else {   // landscape: the sign's top just under the question line, the board's bottom at the screen's bottom; the camera level (landscape: the engine draws 0.78 of the fov it is given)
+      if (S.vw !== innerWidth || S.vh !== innerHeight || !S.topL) { const h = document.getElementById('hudSmall'), b = h ? h.getBoundingClientRect().bottom : 0; S.topL = (b || 58) + 6; if (b) { S.vw = innerWidth; S.vh = innerHeight; } }
+      const lo = BY - BACK_R, hi = S.signTop || SIGN_Y + 0.3, avail = Math.max(120, innerHeight - S.topL - 4), half = ((hi - lo) * innerHeight) / (2 * avail), d = LINE_Z + 1.9;
+      fov = (2 * Math.atan(half / d) * 180) / Math.PI / 0.78; const cy = lo + ((innerHeight - 4 - innerHeight / 2) * (hi - lo)) / avail;   // (the height seen at the screen's middle)
+      pos = new THREE.Vector3(x0, cy, d); look = new THREE.Vector3(x0, cy, 0); }
     if (S.me.fly && !S.me.fly.stuck && !S.me.fly.off) { pos.z -= 0.25 * Math.sin(Math.PI * cl(S.me.fly.t / S.me.fly.T, 0, 1)); }
     E.cam(pos, look, 4, fov); E.focusAt = new THREE.Vector3(x0, 1.2, 1.4); E.focus = pos.z;
   },
