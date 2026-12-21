@@ -123,7 +123,7 @@ export const _S = S;
 // ---------- the climbers: one rider skeleton each (bike hidden), posed every frame and corrected with IK ----------
 const GLB = new Map();
 function loadGLB(path) { if (!GLB.has(path)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(path, L.loadAsync(path)); } return GLB.get(path); }
-const KV = 12, KVM = 13;   // (the climb models' ?v= number; the hand-made clips' own)
+const KV = 12, KVM = 14;   // (the climb models' ?v= number; the hand-made clips' own)
 const rideGLB = (file) => loadGLB(file.startsWith('climb-') ? `models/climb/${file}.glb?v=${KV}` : `models/mtb/${file}${MOB}.glb?v=5`);
 // B3's climber (the rider's body and rig in a climbing outfit, ice axes and crampons, 20 clips) and B4's copies of it: the friend in a magenta jacket, and the phone files
 const FOX = LOW ? 'climb-foxino-m' : 'climb-foxino', FOX_FRIEND = LOW ? 'climb-foxino-friend-m' : 'climb-foxino-friend';
@@ -876,28 +876,39 @@ function mvKnee(C, j, T, dt) { const K = C.ikb[j + 2], q = C.root.quaternion, P 
 const MVK = LEGK && Q.get('mvk') === '1', _mw = [null, null, null];
 // (a hold breaks: a wrong answer always drops him one move. The first hand-made slip hangs on in place, so the code pose plays until the slip with the drop in it is there; &slc=1 shows the first one)
 const SLC = Q.get('slc') === '1', slipClip = (C) => !!(SLC && C.mv && C.mv.clips.climb_slip_L && C.mv.clips.climb_slip_R && !C.gearOn && !(isLedge(C.hr) && C.hr > 0));
-function mvPose(E, C, dt) { const M = C.mv, r = C.hr, sw = swapOf(C), s = sw && sw.odd ? -leadOf(r) : leadOf(r), leap = C.st === 'dyno', move = leap || C.st === 'move', ice = C.gearOn && M.ice && !leap, nm = leap ? mvLeap(M, s) : (ice ? 'ice_' : 'climb_') + (move ? 'move_' : C.st === 'slip' ? 'slip_' : C.st === 'shake' && !ice && M.clips.climb_shake_L && M.clips.climb_shake_R ? 'shake_' : 'hang_') + (s > 0 ? 'L' : 'R'), G = leap || ice ? 0.6 : MVG, c = M.clips[nm], R = C.root, T = C.tgt, key = nm + r; M.o0 = ice ? M.fi : M.fr; M.W = M.o0.W; if (key !== M.key) M.hit = 0;
+// (Blender A's drop: he reaches up, the hold breaks, he falls one move and one hand catches. The letter is the hand he hangs on at the start (_same_: he has swapped it, and must
+//  end on that one). C.dropS: that hand; C.dropF: the last heart, only its start plays, then the big fall. &drop=0: the code slip)
+const DROPC = Q.get('drop') !== '0', DROP_ASK = 1.15;   // (seconds into the drop before the next question comes and the camera looks up at it: he has caught himself, the wrong sentence has been read)
+function dropClip(C) { const M = C.mv; if (!DROPC || !M || C.st !== 'slip') return null; const up = C.dropF ? C.hr : C.hr + SP, e = leadOf(up - SP), s0 = C.gearOn ? -e : C.dropS || leadOf(up), n = (C.gearOn ? 'ice_drop_' : s0 === e ? 'climb_drop_same_' : 'climb_drop_') + (s0 > 0 ? 'L' : 'R'), c = M.clips[n]; return c && c.x.up ? n : null; }
+// (what goes with it, at the clip's own times: the crumble, the heart and OOPS! as the hold breaks (its pieces too, brkTick), a jolt and the scrape as he catches)
+function dropTick(E, C) { const D = C.drop; if (!D) return; const t = C.st === 'slip' ? C.p * C.dur : 99;
+  if (!D.done && t >= D.brk) { D.done = true; snd.crumble(); if (D.lost) { S.hearts = Math.max(0, S.hearts - 1); if (S.H) S.H.lose(); if (S.Hown) snd.heart(); }
+    if (D.fall) { C.drop = null; C.dropF = false; E.juice(D.r, RCH ? byHim(C) : D.at, 'whoa!'); popSide(); startFall(E, C); return; }
+    E.juice(D.r && D.r.q ? D.r : { ok: false, skipped: true }, RCH ? byHim(C, 0.55) : D.at, D.lost ? 'it breaks!' : 'too slow!'); popSide(true); }
+  if (t >= D.cat) { C.drop = null; E.shake(0.25); snd.grip(); snd.scrape(); if (C.gearOn) S.chips.push({ C, i: leadOf(C.hr) > 0 ? 0 : 1 }); } }
+function mvPose(E, C, dt) { const M = C.mv, r = C.hr, sw = swapOf(C), dr = dropClip(C), rU = dr && !C.dropF ? r + SP : r, s = dr ? leadOf(rU - SP) : sw && sw.odd ? -leadOf(r) : leadOf(r), leap = C.st === 'dyno', move = leap || C.st === 'move', ice = C.gearOn && M.ice && !leap, nm = dr || (leap ? mvLeap(M, s) : (ice ? 'ice_' : 'climb_') + (move ? 'move_' : C.st === 'slip' ? 'slip_' : C.st === 'shake' && !ice && M.clips.climb_shake_L && M.clips.climb_shake_R ? 'shake_' : 'hang_') + (s > 0 ? 'L' : 'R')), G = leap || ice ? 0.6 : MVG, c = M.clips[nm], R = C.root, T = C.tgt, key = nm + r; M.o0 = ice ? M.fi : M.fr; M.W = M.o0.W; if (key !== M.key) M.hit = 0;
   if (M.ledOn) { M.ledOn = false; M.on = false; } if (!M.on) { mvSnap(C); mvRest(M); M.on = true; M.pin = {}; for (const K of C.ikb) { K.f = 1; K.qa = K.qb = K.pn = null; } } else if (key !== M.key && (move ? !M.wasMove || M.wasIce !== ice : C.st === 'slip' || C.st === 'shake' || sw && !M.wasMove && M.hr === r)) mvSnap(C); M.key = key; M.hr = r; C.rsOn = !!sw; const st = sw ? sw.t : 9; M.wasMove = move; M.wasIce = ice;   // (from an ice move into the leap and back: two sets of clips, their ends don't meet, so it blends)
  
-  const t = leap ? C.p * c.dur : move ? mvTime(C, C.p, G) : C.st === 'slip' || C.st === 'shake' && !ice ? C.p * c.dur : (C.restT % c.dur), up = mvKey(c, 'up', t), k = move ? cl((up - M.o0.up) / (SP * ROW), 0, 1) : 1, r0 = move ? r - SP : r;
+  const t = leap ? C.p * c.dur : move ? mvTime(C, C.p, G) : C.st === 'slip' || C.st === 'shake' && !ice ? C.p * c.dur : (C.restT % c.dur), up = mvKey(c, 'up', t), k = move || dr ? cl((up - M.o0.up) / (SP * ROW), 0, 1) : 1, r0 = move ? r - SP : dr ? rU - SP : r;
   // where he is: the hips under the wrist he held at the start of this clip, moved as the clip says (from the last hold to this one: their own heights and depths)
   _m.makeBasis(_v1.set(1, 0, 0), (prof(Math.max(r0 - 1.5, 0) * ROW + up, _pf), _v2.set(0, _pf.ty, _pf.tz)), _v3.set(0, -_pf.ny, -_pf.nz)); R.quaternion.setFromRotationMatrix(_m);
-  wristOn(C, r0, move ? leadOf(r0) : s, _mw[2]); if (move) { wristOn(C, r, leadOf(r), _mw[1]); _mw[1].y -= SP * ROW * _pf.ty; _mw[1].z -= SP * ROW * _pf.tz; _mw[2].lerp(_mw[1], k); }
-  _v1.set(0, up - M.o0.up - M.W.y, -(mvKey(c, 'out', t) - M.o0.out) - M.W.z).applyQuaternion(R.quaternion).add(_mw[2]); _v1.x = C.u + (move ? lerp(latAt(C, r0), latAt(C, r), k) : latAt(C, r)) + mvKey(c, 'side', t);
+  wristOn(C, r0, move ? leadOf(r0) : s, _mw[2]); const same = !!dr && dr.includes('_same_'), wristUp = (side, out) => { const o = C.rsOn; C.rsOn = o || same; wristOn(C, rU, side, out); C.rsOn = o; };   // (he had swapped hands: the one he hangs on is on the high hold too)
+  if (move || dr) { wristUp(same ? s : leadOf(rU), _mw[1]); _mw[1].y -= SP * ROW * _pf.ty; _mw[1].z -= SP * ROW * _pf.tz; _mw[2].lerp(_mw[1], k); }
+  _v1.set(0, up - M.o0.up - M.W.y, -(mvKey(c, 'out', t) - M.o0.out) - M.W.z).applyQuaternion(R.quaternion).add(_mw[2]); _v1.x = C.u + (move || dr ? lerp(latAt(C, r0), latAt(C, rU), k) : latAt(C, r)) + mvKey(c, 'side', t);
   R.position.copy(_v1).sub(_v2.copy(C.hipsLocal).applyQuaternion(R.quaternion)); mvSet(M, c, t); R.updateMatrixWorld(true);
   mvBlend(C, dt, st < 0.7 ? 0.55 : 0.16);
   // the hands and shoes that hold
   FLY.fill(1); LOOSE[0] = LOOSE[1] = 0; const H = c.H, L = ['armL', 'armR', 'legL', 'legR'], En = ['handL', 'handR', 'footL', 'footR'];
-  for (let i = 0; i < 4; i++) { const hs = H[L[i]], h = hs && (hs.find((x) => t <= x[1]) || hs[hs.length - 1]), a = C.B[L[i]], e = C.B[En[i]], on = h && t >= h[0] && t <= h[1]; if (i < 2 && st < 0.7) { wristOn(C, r, SIDE[i], T[i].p); if (on || C.restT > SWT0 + 0.02) mvPull(M, i, a, e, T[i].p, on ? sstep(0.08, 0.36, st) : 1 - sstep(0.42, 0.62, st)); FLY[i] = 0; continue; } if (!on) { e.getWorldPosition(T[i].p); if (h && i < 2 && h[0] > 0 && t > h[0] - 0.12 && t < h[0]) { wristOn(C, r, SIDE[i], _mw[0]); T[i].p.copy(_mw[0]); mvPull(M, i, a, e, _mw[0], sstep(h[0] - 0.12, h[0], t)); } if (i > 1) { M.pin[i] = null; if (MVK) mvKnee(C, i - 2, T[i].p, dt); } continue; }
+  for (let i = 0; i < 4; i++) { const hs = H[L[i]], h = hs && (hs.find((x) => t <= x[1]) || hs[hs.length - 1]), a = C.B[L[i]], e = C.B[En[i]], on = h && t >= h[0] && t <= h[1]; if (i < 2 && st < 0.7) { wristOn(C, r, SIDE[i], T[i].p); if (on || C.restT > SWT0 + 0.02) mvPull(M, i, a, e, T[i].p, on ? sstep(0.08, 0.36, st) : 1 - sstep(0.42, 0.62, st)); FLY[i] = 0; continue; } if (!on) { e.getWorldPosition(T[i].p); if (h && i < 2 && h[0] > 0 && t > h[0] - 0.12 && t < h[0]) { wristOn(C, dr ? r0 : r, SIDE[i], _mw[0]); T[i].p.copy(_mw[0]); mvPull(M, i, a, e, _mw[0], sstep(h[0] - 0.12, h[0], t)); } if (i > 1) { M.pin[i] = null; if (MVK) mvKnee(C, i - 2, T[i].p, dt); } continue; }
     FLY[i] = 0; const ru = h[0] > 0 ? sstep(h[0], h[0] + 0.08, t) : 1, rd = h[1] < 9 ? 1 - sstep(h[1] - 0.05, h[1] + 0.001, t) : 1;
-    if (i < 2) { wristOn(C, h[0] > 0 || !move ? r : r0, SIDE[i], T[i].p); mvPull(M, i, a, e, T[i].p, rd); }
+    if (i < 2) { if (dr && h[0] <= 0) wristUp(SIDE[i], T[i].p); else wristOn(C, dr ? r0 : h[0] > 0 || !move ? r : r0, SIDE[i], T[i].p); mvPull(M, i, a, e, T[i].p, rd); }
     else if (MVK) { const j = i - 2; e.getWorldPosition(_mw[0]); let P = M.pin[i]; if (P && _mw[0].distanceToSquared(P.p) > 0.12) P = null; if (!P) P = M.pin[i] = { p: _mw[0].clone(), z: 0, n: 0 };
       const at = () => { _mw[1].copy(P.p); _mw[1].z += P.z; return T[i].p.copy(_mw[0]).lerp(_mw[1], ru * rd); }; mvKnee(C, j, at(), dt);
       if (IZ.z && C.shoe && C.shoe[j].length && P.n < 40) for (let n = P.n++ < 3 ? 2 : 1; n > 0; n--) { let g = 9; for (const q of C.shoe[j]) { _v2.copy(q).applyMatrix4(e.matrixWorld); prof(_v2.y, _pf); g = Math.min(g, _pf.z - _v2.z - iz(_v2.x, _v2.y)); } if (g < 1) P.z = cl(P.z + cl(g + 0.006, -0.3, 0.3) * (P.n < 4 ? 0.8 : 0.3), -0.12, 0.24); if (P.n < 4) mvKnee(C, j, at(), 0); } }
     else { const j = i - 2, kn = C.B[j ? 'kneeR' : 'kneeL']; let P = M.pin[i]; if (P && e.getWorldPosition(_mw[1]).distanceToSquared(P.p) > 0.12) P = null; if (!P) { P = M.pin[i] = { p: e.getWorldPosition(new THREE.Vector3()), z: 0, n: 0 }; }
       if (IZ.z && (!C.gearOn || ice) && C.shoe && C.shoe[j].length && P.n < 40) { P.n++; _mw[0].copy(P.p); _mw[0].z += P.z; mvLeg(a, kn, e, _mw[0], 1); let g = 9; const pz = _pf.z; for (const q of C.shoe[j]) { _v2.copy(q).applyMatrix4(e.matrixWorld); prof(_v2.y, _pf); g = Math.min(g, _pf.z - _v2.z - iz(_v2.x, _v2.y)); } void pz; if (g < 1) P.z = cl(P.z + cl(g + 0.006, -0.3, 0.3) * (P.n < 4 ? 0.8 : 0.3), -0.12, 0.24); }
       _mw[0].copy(P.p); _mw[0].z += P.z; T[i].p.copy(_mw[0]); mvLeg(a, kn, e, _mw[0], ru * rd); } }
-  const bodyRow = r0 - FR + (move ? SP * k : 0); if (move && C.liPrev < 1 && t >= G - 0.01) { C.liPrev = 1; if (ice) S.chips.push({ C, i: s > 0 ? 0 : 1 }); else if (C === S.me) snd.grip(); }
+  const bodyRow = r0 - FR + (move || dr ? SP * k : 0); if (move && C.liPrev < 1 && t >= G - 0.01) { C.liPrev = 1; if (ice) S.chips.push({ C, i: s > 0 ? 0 : 1 }); else if (C === S.me) snd.grip(); }
   if (ice && move && C === S.me) for (const i of [2, 3]) for (const h of H[L[i]] || []) if (h[0] > 0 && t >= h[0] && !(M.hit & (1 << i))) { M.hit |= 1 << i; S.chips.push({ C, i }); }   // (each kick throws its chips)
   if (C.gearOn && C.axeL) mvAxes(C, H, t, bodyRow * ROW);
   if (!C.lastT) C.lastT = [0, 1, 2, 3].map(() => new THREE.Vector3()); for (let i = 0; i < 4; i++) C.lastT[i].copy(T[i].p); C.rsOn = false; C.natS = s; C.bodyH = bodyRow * ROW + 0.45; void E; }
@@ -930,7 +941,7 @@ function poseClimber(E, C, dt) {
   if (C.mv) { if (C.mv.und) { C.mv.und = false; mvSnapPose(C.mv); for (const s of C.mv.sn) { s.b.quaternion.copy(s.uq); s.b.position.copy(s.up); s.b.scale.copy(s.us); } }   // (the fade is laid on top and taken off again: nothing of it stays in the bones)
     if (!_mw[0]) for (let i = 0; i < 3; i++) _mw[i] = new THREE.Vector3();
     if (ledOn(C)) { ledPose(E, C, dt); C.mv.shown = false; return; }
-    if ((C.st === 'move' && (!C.gearOn || C.mv.ice) || C.st === 'dyno' && C.mv.leap) || C.st === 'slip' && slipClip(C) || (C.st === 'idle' || C.st === 'shake') && (!C.gearOn || C.mv.ice) && !S.gust && !(isLedge(C.hr) && C.hr > 0)) { mvPose(E, C, dt); C.mv.shown = false; return; }
+    if ((C.st === 'move' && (!C.gearOn || C.mv.ice) || C.st === 'dyno' && C.mv.leap) || C.st === 'slip' && (dropClip(C) || slipClip(C)) || (C.st === 'idle' || C.st === 'shake') && (!C.gearOn || C.mv.ice) && !S.gust && !(isLedge(C.hr) && C.hr > 0)) { mvPose(E, C, dt); C.mv.shown = false; return; }
     if (C.mv.on) { mvSnap(C); C.mv.on = C.mv.ledOn = false; if (C.mixer) { C.mixer.stopAllAction(); C.curA = null; C.curN = ''; } mvRest(C.mv); C.keep = null; for (const K of C.ikb) { K.f = 1; K.ns = false; K.qa = K.qb = K.pn = null; } } }
   let standK = 0, bodyRow, hang = 0; FLY.fill(0); FK.fill(-1); if (!FA[0]) for (let i = 0; i < 4; i++) { FA[i] = new THREE.Vector3(); FB[i] = new THREE.Vector3(); }   // (FLY: how far each hand/foot is into its swing to the next hold, 0 on a hold)   // (standK: 1 = standing upright on the ground, a ledge or the summit)
   C.icd = C.icd || 0; if (RCH && ICEK) C.icd += ((axeRow(C, C.hr) ? 0.13 : 0) - C.icd) * Math.min(1, dt * 7); const p = C.p, RN = RCH && /^(move|dyno|idle|shake)$/.test(C.st) ? rchPose(C, T, dt) : null;
@@ -1593,7 +1604,8 @@ function askNow(E) {
 }
 const byHim = (C, dn = 0) => C.B.head.getWorldPosition(new THREE.Vector3()).add(_tmp.set(isLand() ? -1.9 : 0, isLand() ? -0.6 : -2.3 - dn, 0));   // (where PERFECT! and OOPS! stand: under him, beside him on a wide screen, off the question)
 // (a wide screen: PERFECT! and OOPS! stand smaller under the hearts, right of all four climbers, instead of on the one next to him)
-function popSide() { if (!RCH || !isLand()) return; const d = document.getElementById('fxText')?.lastElementChild, H = document.querySelector('#hrtRow, #clHearts'), h = H && H.getBoundingClientRect(); if (!d) return;
+function popSide(low) { if (RCH && low && !isLand() && innerHeight < 720) { const d = document.getElementById('fxText')?.lastElementChild; if (d) d.style.top = innerHeight - 0.45 * d.offsetHeight - 4 + 'px'; }   // (a short phone: OOPS! at the very bottom, under his feet at the end of the drop)
+  if (!RCH || !isLand()) return; const d = document.getElementById('fxText')?.lastElementChild, H = document.querySelector('#hrtRow, #clHearts'), h = H && H.getBoundingClientRect(); if (!d) return;
   d.style.fontSize = Math.round(cl(innerWidth * 0.038, 24, 44)) + 'px'; const w = d.offsetWidth * 0.6 + 6, e = d.offsetHeight, x = h && h.width ? (h.left + h.right) / 2 : innerWidth - w; d.style.left = Math.min(x, innerWidth - w) + 'px'; d.style.top = Math.min(innerHeight - e, (h && h.width ? h.bottom : innerHeight * 0.36) + 1.45 * e + 6) + 'px'; }
 function resolveQ(E) {
   const q = S.q, r = q.r, C = S.me; if (C.hr !== q.stop || C.st !== 'idle') return false; qbSet(C, q);   // (he answers from the stop: a leap needs both hands on the holds)
@@ -1608,7 +1620,11 @@ function resolveQ(E) {
     if (E.combo > 0 && E.combo % 3 === 0) snowDrop(E);
   } else {
     const lost = !!(r && r.q && !r.ok && !r.timedOut && !r.skipped);   // (a wrong word costs a heart; no answer in time only breaks the hold)
-    breakHold(E, k, at); snd.crumble();
+    breakHold(E, k, at);
+    { const sw = swapOf(C), s0 = sw && sw.odd ? -leadOf(C.hr) : leadOf(C.hr), fall = lost && S.hearts <= 1, h0 = C.hr; C.dropS = s0; C.dropF = fall; C.st = 'slip'; if (!fall) C.hr = q.stop - SP; const n = dropClip(C);
+      if (n) { const x = C.mv.clips[n].x; C.slipAt = at; C.shakeI = fall ? null : at.x > C.root.position.x ? 0 : 1; C.drop = { brk: x.break ?? 0.32, cat: x.catch ?? 0.8, lost, fall, r, at }; startMove(C, 'slip', C.mv.clips[n].dur); if (S.qs && !S.qs.on) S.qs.delay = 1.4; return true; }
+      C.st = 'idle'; C.hr = h0; C.dropF = false; }
+    snd.crumble();
     if (lost) { S.hearts = Math.max(0, S.hearts - 1); if (S.H) S.H.lose(); if (S.Hown) snd.heart(); }
     if (lost && S.hearts <= 0) { E.juice(r, RCH ? byHim(C) : at, 'whoa!'); popSide(); startFall(E, C); }
     else { C.slipAt = at; C.shakeI = at.x > C.root.position.x ? 0 : 1; if (slipClip(C)) startMove(C, 'slip', 1.3); else { C.hr = q.stop - SP; startMove(C, 'slip', 1.15); } E.juice(r && r.q ? r : { ok: false, skipped: true }, RCH ? byHim(C, 0.55) : at, lost ? 'it breaks!' : 'too slow!'); popSide(); }
@@ -2027,7 +2043,7 @@ export default {
   reset(E) {
     if (S.podFog) { E.scene.fog.near = S.podFog[0]; E.scene.fog.far = S.podFog[1]; S.podFog = null; }   // (the climb's haze back)
     for (const C of S.all) { Object.assign(C, { hr: 0, st: 'stand', p: 0, standT: 0.3, fin: false, finT: 0, slowT: 0, queue: 0, hidden: null, hidOld: null, boost: 1, slipAt: null, shakeI: null, walk: 0, sway: 0, fall: null }); C.jugs.clear(); C.jugList.length = 0; if (C.ai) Object.assign(C.ai, { qi: 0, wait: null, next: null }); }
-    MYST = null; if (S.me) S.me.restH = null; Object.assign(S, { phase: 'menu', t: 0, qi: 0, q: null, lastAns: -99, lastGust: -99, lookH: null, gust: null, held: false, taps: 0, finT: 0, crumble: null, sec: 0, gi: gustRows(), botT: 0, autoT: 0, secShown: 0, hearts: 3, falls: 0, falling: false, lowerTo: null, zone: 1 });
+    MYST = null; if (S.me) { S.me.restH = null; S.me.drop = null; S.me.dropF = false; } Object.assign(S, { phase: 'menu', t: 0, qi: 0, q: null, lastAns: -99, lastGust: -99, lookH: null, gust: null, held: false, taps: 0, finT: 0, crumble: null, sec: 0, gi: gustRows(), botT: 0, autoT: 0, secShown: 0, hearts: 3, falls: 0, falling: false, lowerTo: null, zone: 1 });
     if (S.qsU) for (const U of S.qsU) { U.grp.visible = false; U.on = false; } if (S.H) S.H.set(3); if (S.brk) { S.brk = null; for (const s of S.shards) s.m.visible = false; }
     podHide(); for (const C of S.all) { C.pod = null; C.podT0 = null; }
     for (const W of S.water || []) W.o.visible = false; for (const c of S.rCrack || []) c.m.visible = false;
@@ -2071,13 +2087,13 @@ export default {
       S.t += dt;
       // the bot: taps three times a second, holds on through every gust
       if (BOT && BOT !== 'idle') { S.botT -= dt; if (S.botT <= 0) { S.botT = 0.33; if (!/[?&]notap=1/.test(location.search)) S.taps = Math.min(3, S.taps + 1); } S.held = !!S.gust; }   /* (tests: &notap=1: his own pace) */
-      stepClimber(E, C, dt);
+      stepClimber(E, C, dt); dropTick(E, C);
       if (C.st === 'stand' && C.hr === TOPR) { S.phase = 'summit'; S.finT = S.t; C.st = 'summit'; }
       else if (C.st === 'stand' && (C.standT -= dt) <= 0) { startMove(C, 'grab', 0.5); }
       // the question: up ASK_AHEAD rows before its stop, at least 3 s after the last answer, never in a gust
       const nextStop = S.qi < NQ ? myStop(S.qi) : 1e9;
       const slabs = S.jugAll.some((m) => m.visible && !m.userData.on) || !!(S.qsU && S.qsU.some((U) => U.grp.visible && !U.on)); if (!slabs) C.hidOld = null;   // (the last question's slabs gone: its holds come back)
-      if (B2B) { if (!S.q && !C.fall && S.qi < NQ && S.FA.ready() && E.T - S.lastAns >= ASK_GAP) askNow(E); }   // (B2B: the next one 0.6 s after the last (once the old slabs are gone), wherever he is, gusts and ledges or not)   // (B2B: the next one 0.6 s after the last, wherever he is, gusts and ledges or not)
+      if (B2B) { if (!S.q && !C.fall && S.qi < NQ && S.FA.ready() && E.T - S.lastAns >= ASK_GAP && !(C.st === 'slip' && C.p * C.dur < DROP_ASK && dropClip(C))) askNow(E); }   // (B2B: the next one 0.6 s after the last (once the old slabs are gone), wherever he is, gusts and ledges or not)   // (B2B: the next one 0.6 s after the last, wherever he is, gusts and ledges or not)
       else if (!S.q && !C.fall && S.qi < 20 && C.hr >= nextStop - ASK_AHEAD && S.FA.ready() && S.t >= (S.banUntil || 0) && E.T - S.lastAns >= 3 && !S.gust && E.T - S.lastGust >= 2 && C.st !== 'stand') askNow(E);
       if (BOT === 'pat' && S.q && !S.q.r && !S.q.bot && E.T - S.q.t0 > 0.9) { S.q.bot = true; const pk = S.FA.botPick(); if (pk >= 0) S.FA.pass(PAT[S.q.i] === 'w' ? (pk + 1) % 3 : pk); }   // (before fastask's own bot answers, at 1.5 s)
       if (S.q && S.q.r) { if (C.hr < S.q.stop && !B2B) S.taps = 3; resolveQ(E); }   /* (B2B: an early answer keeps his pace: he takes the hold when he gets there) */   // (answered early: he hurries up to the stop, then leaps)
@@ -2114,7 +2130,7 @@ export default {
       if (!S.lowCss) { S.lowCss = 1; const st = document.createElement('style'); st.textContent = 'html[data-fx] body.clLow #banner,html[data-fx] body.clLow #banner.cm-lift{top:auto!important;bottom:calc(5% + env(safe-area-inset-bottom,0px));transform:translate(-50%,0);font-size:clamp(26px,8vw,46px)!important;animation:none}html[data-fx] body.clLow #banner small{font-size:.5em}@media (orientation:portrait){html[data-fx] body.clLow #banner,html[data-fx] body.clLow #banner.cm-lift{bottom:auto!important;top:var(--bnY,88%)!important}}@media (orientation:landscape){html[data-fx] body.clLow #banner,html[data-fx] body.clLow #banner.cm-lift{font-size:30px!important;bottom:calc(3% + env(safe-area-inset-bottom,0px))!important}}'; document.head.appendChild(st); } }
       if (low) banTick(E, C); }
     if (S.phase === 'climb' || S.phase === 'summit') {
-      E.mpSend({ hr: C.hr, st: C.st, p: +C.p.toFixed(3), dur: C.dur, fin: S.phase === 'summit', finT: S.finT, walk: C.walk || 0, jl: C.jugList, fl: C.fall ? [C.fall.from, C.fall.to] : 0, bo: +(C.boost || 1).toFixed(2) });
+      E.mpSend({ hr: C.hr, st: C.dropF ? 'idle' : C.st, p: +C.p.toFixed(3), dur: C.dur, fin: S.phase === 'summit', finT: S.finT, walk: C.walk || 0, jl: C.jugList, fl: C.fall ? [C.fall.from, C.fall.to] : 0, bo: +(C.boost || 1).toFixed(2) });
       E.send({ p: C.hr / TOPR, v: `${Math.max(0, Math.round(C.bodyH))} m` });   // (the lobby's party bar)
     }
     friendChip(E);
