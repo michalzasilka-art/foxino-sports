@@ -1,7 +1,7 @@
 import { makePodiumHP } from './podium-halfpipe.js?v=1';   // (2026-12-03: the 3D podium scene at the end of a run)
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
 import { setSnowText, hpuiInstall, trickName, drawSign, SNOW } from './hpui.js?v=4';   // (2026-11-28: the Snowboard text and score look)
-import { hpWorld } from './hpworld.js?v=3';
+import { hpWorld } from './hpworld.js?v=4';
 import { MOODS } from '../mood.js?v=4';   // (the same address as engine.js: the same object, so the preset below is there when the engine asks)
 // (2026-12-21, lead: "a chain of islands in the sky") Sky Peaks' own sky: his maps' blues, the horizon and the fog clearly blue, no mountain ridges
 // (their three colours are the horizon's: the bands melt away), a bright midday sun, a stronger fill and rim so Foxino's purple and orange read from behind
@@ -1967,7 +1967,8 @@ function hpQFrame(E) {
       if (lo <= hi) { want = Math.max(lo, Math.min(hi, base)); S.qZoom = Math.max(0, (S.qZoom || 0) - rdt * 0.15); }
       else { want = (lo + hi) / 2; S.qZoom = Math.min(0.35, (S.qZoom || 0) + rdt * 0.8); }
     }
-    S.qPitch = (S.qPitch || 0) + (want - (S.qPitch || 0)) * Math.min(1, rdt * 22);
+    const age = (performance.now() - SIGN.t0) / 1000;   // (eased in over the first 0.3 s, then held exactly: he never slips under a button while the question is open)
+    S.qPitch = age < 0.3 ? (S.qPitch || 0) + (want - (S.qPitch || 0)) * Math.min(1, rdt * 20) : want;
   } else { S.qPitch = (S.qPitch || 0) * Math.max(0, 1 - rdt * 3.5); S.qZoom = Math.max(0, (S.qZoom || 0) - rdt * 0.5); }
   if (Math.abs(S.qPitch) > 1e-4) { cam.rotateX(S.qPitch); cam.updateMatrixWorld(true); }
 }

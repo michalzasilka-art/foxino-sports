@@ -4,9 +4,9 @@
 //  · each world's course (models/hp2/bw1..bw4.glb: lane B's piste, island edges and jumps, packed by blender/hp2/pack.cjs) and its scenery
 //    (models/hp2/w1..w4.glb: lanes C and D), each world hidden when the camera is far;
 //  · until a world has its model: the grey stand-in (models/hp2/course-grey.glb: the piste and the island tops) on a faceted rock underside;
-//  · the cloud sea below the islands and faceted clouds drifting past, all in one instanced mesh.
+//  · the sky's far peaks and its 50 drifting clouds (models/hp2/sky.glb, lane D); until it loads, faceted clouds of our own in one instanced mesh.
 // The sky, the sun and the fog are the engine's (look2 + the mood). Only ?sport=halfpipe without ?hp=old comes here.
-const V = 9;   // (the models' cache version)
+const V = 11;   // (the models' cache version)
 const ROCK = [0x535e73, 0x697284, 0x455069], SNOW = [0xf5fbff, 0xe6f0fa, 0xdbe7f5];
 const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 
@@ -25,13 +25,31 @@ export function hpWorld(E, g, C) {   // C: the course (course.json) plus { SL }
     .catch((e) => console.warn('hp2 grey', e));
   // the lanes' models: each world, and the course pieces (B) in one file; missing files are fine (the grey stays)
   // (a world with its course hides its grey stand-in; C.onWorld(id) lets halfpipe.js hide its own code-built jumps, rails and pipe there)
-  W.ready = Promise.all([1, 2, 3, 4].map((i) => E.loadGLB(`models/hp2/bw${i}.glb?v=${V}`).then((gl) => { const grp = W.groups[i - 1]; grp.userData.grey.visible = false; for (const o of grp.userData.greyTop || []) o.visible = false; grp.userData.course = true; gl.scene.name = 'course'; dress(gl.scene); grp.add(gl.scene); if (C.onWorld) C.onWorld(i, gl.scene); return true; }).catch(() => false)))
-    .then((have) => { W.have = have; for (const i of [1, 2, 3, 4]) E.loadGLB(`models/hp2/w${i}.glb?v=${V}`).then((gl) => { gl.scene.name = 'scenery'; dress(gl.scene); W.groups[i - 1].add(gl.scene); if (C.onScenery) C.onScenery(i, gl.scene); }).catch(() => {}); return have.every(Boolean); });
-  function dress(root) { root.traverse((o) => { if (!o.isMesh) return; o.receiveShadow = true; o.castShadow = !/(Island|Under|Cloud|Far|Peak|Piste)/i.test(o.name || (o.parent && o.parent.name) || ''); if (o.material && /Glow|Fire|Flame/i.test(o.material.name)) o.castShadow = false; }); }
+  W.ready = Promise.all([1, 2, 3, 4].map((i) => E.loadGLB(`models/hp2/bw${i}.glb?v=${V}`).then((gl) => { const grp = W.groups[i - 1]; grp.userData.grey.visible = false; for (const o of grp.userData.greyTop || []) o.visible = false; grp.userData.course = true; gl.scene.name = 'course'; dress(gl.scene); clipPiste(gl.scene); grp.add(gl.scene); if (C.onWorld) C.onWorld(i, gl.scene); return true; }).catch(() => false)))
+    .then((have) => { W.have = have; for (const i of [1, 2, 3, 4]) E.loadGLB(`models/hp2/w${i}.glb?v=${V}`).then((gl) => { gl.scene.name = 'scenery'; dress(gl.scene); gl.scene.traverse((o) => { if (/Smoke/i.test(o.name) && !o.isMesh) o.children.forEach((p, k) => { if (p.isMesh) { p.material = p.material.clone(); p.material.transparent = true; p.castShadow = false; W.smoke.push({ p, y0: p.position.y, s0: p.scale.clone(), k: k / Math.max(1, o.children.length) }); } }); }); W.groups[i - 1].add(gl.scene); if (C.onScenery) C.onScenery(i, gl.scene); }).catch(() => {}); return have.every(Boolean); });
+  // (2026-12-21, lead: the island outlines, edges and undersides are the scenery lanes' (C in worlds 1-2, D in 3-4); from lane B only the ride
+  // surface, the features, the pipe and the gates) B's piste node still holds its snow tops out to |x| 17, its lip, skirt and keel: its material
+  // keeps only |x| <= 9.3 and down to 0.4 m under the snow, a clean cut where C's and D's snow starts (|x| 8.7, tucked under it)
+  function clipPiste(root) { const n = new THREE.Vector3(0, 1, C.SL), L = n.length(); n.divideScalar(L);
+    W.clip = W.clip || [new THREE.Plane(new THREE.Vector3(-1, 0, 0), 9.3), new THREE.Plane(new THREE.Vector3(1, 0, 0), 9.3), new THREE.Plane(n, 0.4 / L)];
+    root.traverse((o) => { if (!o.isMesh) return; let p = o, pis = false; for (; p; p = p.parent) if (/Piste/i.test(p.name || '')) { pis = true; break; } if (!pis) return;
+      o.material = o.material.clone(); o.material.clippingPlanes = W.clip; E.renderer.localClippingEnabled = true; }); }
+  function dress(root) { root.traverse((o) => { if (!o.isMesh) return; o.receiveShadow = true; const nm = (o.name || '') + ' ' + ((o.parent && o.parent.name) || ''); o.castShadow = !/(Island|Under|Cloud|Far|Peak|Piste|Ground|Smoke)/i.test(nm); if (o.material && /Ice/i.test(o.material.name)) { o.material.roughness = 0.25; o.material.metalness = 0.05; o.material.envMapIntensity = 1.2; } if (o.material && /Glow|Fire|Flame/i.test(o.material.name)) o.castShadow = false; }); }
   W.clouds = makeClouds(THREE, C, yP); g.add(W.clouds);
+  W.drift = []; W.smoke = [];
+  E.loadGLB(`models/hp2/sky.glb?v=${V}`).then((gl) => { const root = gl.scene; root.name = 'HP2_Sky';
+    root.traverse((o) => { o.frustumCulled = o.isMesh ? true : o.frustumCulled; if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+    for (const o of root.children) { if (/^Cloud_/.test(o.name)) W.drift.push({ o, x0: o.position.x, v: 0.5 + hash(W.drift.length, 7) * 0.9 }); }
+    const peaks = root.getObjectByName('Sky_Peaks'); if (peaks) peaks.traverse((o) => { if (!o.isMesh) return;   // (far away in the haze: a third of the way to the horizon's blue, no scene fog)
+      const hor = new THREE.Color(0x98ddff); o.geometry = o.geometry.clone(); const cc = o.geometry.getAttribute('color');
+      if (cc) { const a = new THREE.Color(); for (let i = 0; i < cc.count; i++) { a.setRGB(cc.getX(i), cc.getY(i), cc.getZ(i)).lerp(hor, 0.38); cc.setXYZ(i, a.r, a.g, a.b); } cc.needsUpdate = true; }
+      o.material = o.material.clone(); o.material.fog = false; });
+    g.add(root); W.sky = root; W.clouds.visible = false; }).catch(() => {});
   W.update = (rdt) => {
     const cz = E.camera.position.z, dd = E.drawDist;
     for (const grp of W.groups) { const w = grp.userData.w; grp.visible = w.z1 > cz - 40 && w.z0 < cz + dd; }
+    for (const d of W.drift) d.o.position.x = d.x0 + ((d.v * W.t + 60) % 120) - 60;   // (each cloud drifts across its own 120 m and starts again)
+    for (const s of W.smoke) { const k = ((W.t * 0.25 + s.k) % 1); s.p.position.y = s.y0 + k * 2.2; s.p.scale.copy(s.s0).multiplyScalar(0.7 + k * 0.9); s.p.material.opacity = Math.min(1, k * 5) * (1 - k); }
     W.t += rdt; const cl = W.clouds; if (cl) { const U = cl.userData; for (let i = 0; i < U.n; i++) { const p = U.p[i]; let x = p.x + U.v[i] * W.t; x = ((x + 160) % 320 + 320) % 320 - 160; U.m.compose(U.v3.set(x, p.y, p.z), U.q[i], U.s[i]); cl.setMatrixAt(i, U.m); } cl.instanceMatrix.needsUpdate = true; }
   };
   return W;
