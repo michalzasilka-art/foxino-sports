@@ -1720,9 +1720,14 @@ function hudClear(E) {
     if (hit !== was) el.classList.toggle('clDim', hit); } S.qsRect = r; }
 // (portrait: a call-out never lies on him, on the question or its answers: it takes the middle of the biggest free strip; during a leap or a PERFECT! it waits and comes after)
 const _bn = { y: -1, n: 0, on: false, q: null, last: null, t0: 0, free: 0 }, now = () => performance.now();
-function banWrap(E) { const f = E.banner; E.banner = (txt, small = '', ms = 1400) => { _bn.q = null; const a = [txt, small, ms]; if (S.lowCls && !isLand() && banBusy(E)) { _bn.q = a; return; } _bn.last = a; _bn.t0 = now(); f(txt, small, ms); }; }
+function banWrap(E) { const f = E.banner; E.banner = (txt, small = '', ms = 1400) => { _bn.q = null; const a = [txt, small, ms], b = document.getElementById('banner'), side = isLand() && WORLDS && S.phase === 'climb' && SECS.some((s) => s.name === txt); if (S.lowCls && !isLand() && banBusy(E) || side && sideBusy(E)) { _bn.q = a; return; }
+  if (b) { b.classList.toggle('clSide', side); if (side) banSide(b); } _bn.last = a; _bn.t0 = now(); f(txt, small, ms); }; }
+// (a wide screen: a world's name stands where PERFECT! does, under the hearts, right of all four; never the two at once: the name waits)
+const sideBusy = (E) => (E._popUntil || 0) + 350 > now();
+function banSide(b) { if (!S.sideCss) { S.sideCss = 1; const st = document.createElement('style'); st.textContent = '@media (orientation:landscape){html[data-fx] body.clToon #banner.clSide.clSide{top:var(--sT)!important;left:var(--sL)!important;bottom:auto!important;transform:translate(-50%,0)!important;animation:none!important;font-size:clamp(16px,2.45vw,34px)!important;line-height:1.05!important;white-space:normal!important;width:max-content;max-width:var(--sW)!important}html[data-fx] body.clToon #banner.clSide small{font-size:.62em}}'; document.head.appendChild(st); }
+  const H = document.querySelector('#hrtRow, #clHearts'), h = H && H.getBoundingClientRect(), ok = h && h.width > 0, x = ok ? (h.left + h.right) / 2 : innerWidth * 0.89; b.style.setProperty('--sL', x + 'px'); b.style.setProperty('--sT', (ok ? h.bottom : innerHeight * 0.36) + 10 + 'px'); b.style.setProperty('--sW', 2 * (innerWidth - x) - 12 + 'px'); }
 const banBusy = (E) => S.me && S.me.st === 'dyno' || (E._popUntil || 0) > now();
-function banTick(E, C) { const b = document.getElementById('banner'); if (!b) return; if (isLand()) { _bn.on = false; if (_bn.q) E.banner(..._bn.q); return; }
+function banTick(E, C) { const b = document.getElementById('banner'); if (!b) return; if (isLand()) { _bn.on = false; const sb = sideBusy(E); if (sb && !b.hidden && b.innerHTML && b.classList.contains('clSide')) { b.hidden = true; clearTimeout(b._t); if (!_bn.q && _bn.last && now() - _bn.t0 < 900) _bn.q = _bn.last; } if (_bn.q && !sb) E.banner(..._bn.q); return; }
   if (banBusy(E)) { _bn.free = now() + 350; if (!b.hidden && b.innerHTML) { b.hidden = true; clearTimeout(b._t); if (!_bn.q && _bn.last && now() - _bn.t0 < 800) _bn.q = _bn.last; } _bn.on = false; return; }
   if (_bn.q && now() > _bn.free) E.banner(..._bn.q);
   if (b.hidden || !b.innerHTML) { _bn.on = false; return; } const fresh = !_bn.on; _bn.on = true; if (!fresh && ++_bn.n % 4) return;
