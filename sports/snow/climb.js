@@ -65,7 +65,7 @@ if (SUMMIT) SECS.forEach((s, i) => Object.assign(s, { ang: 90, name: ['NATURE HI
 const GUSTS = [[], [1], [0, 2], [0, 1, 2], [0, 1, 2]];   // (per section: after which question a gust comes)
 // (21 Dec, Michal: "For the climbing use the original characters from the file but make them a bit bulkier.": Max, Mia, Leo and Zoe of his Summit-Club.html: one body
 //  and one clip file for all four, each with its own accent (stripe, zip, boot cuff), by lane; &crew=0: Foxino, Rob, Bruno and Holly as before (Darts keeps them))
-const CREW = SUMMIT && Q.get('crew') !== '0', CREW_F = 'climb-crew', CREW_N = ['Max', 'Mia', 'Leo', 'Zoe'], CREW_C = [0xff7032, 0x119cff, 0xffcc1a, 0xad66ff], hexS = (n) => '#' + n.toString(16).padStart(6, '0');
+const CREW = SUMMIT && Q.get('crew') !== '0', CREW_F = 'climb-crew', CREW_N = ['Max', 'Mia', 'Leo', 'Zoe'], CREW_C = [0xff7032, 0x119cff, 0xffcc1a, 0xad66ff], CREW_SKIN = [0xe3a67d, 0xf1d3b0, 0x8d5a3b, 0xc98d63], hexS = (n) => '#' + n.toString(16).padStart(6, '0');
 const CREW_H = [[2.1, 2.3, 1], [1.2, 1.25, 1.15], [1.2, 1.2, 1], [1.25, 1.25, 1.1]];   // (the stone and the light take the accents down: Max's orange came out brick red on the holds)
 const RIVALS = [{ file: 'rob-ride', name: 'Rob', lane: 1, rate: 2.3, bias: 0 }, { file: 'bear-ride', name: 'Bruno', lane: 2, rate: 2.15, bias: -5 }, { file: 'hare-ride', name: 'Holly', lane: 3, rate: 2.45, bias: 5 }]; if (CREW) for (const r of RIVALS) r.name = CREW_N[r.lane];   // (rows a second; bias: where each likes to be against Foxino)
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), sstep = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -511,10 +511,10 @@ function cramponFit(C, wpos) { ['L', 'R'].forEach((k, j) => { const o = C.sc.get
   const ws = o.getWorldScale(new THREE.Vector3()), s = cl((z[1] - z[0]) * 1.04 / Math.max(0.01, (G.max.z - G.min.z) * ws.z), 0.7, 1.2), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, new THREE.Vector3(0, 1, 0), d)); ws.multiplyScalar(s);
   const c = G.getCenter(new THREE.Vector3()); c.y = G.max.y; c.multiply(ws).applyQuaternion(q); const at = X.clone().multiplyScalar((x[0] + x[1]) / 2).addScaledVector(d, (z[0] + z[1]) / 2).setY(y0 + 0.002).sub(c);
   new THREE.Matrix4().compose(at, q, ws).premultiply(ft.matrixWorld.clone().invert()).decompose(o.position, o.quaternion, o.scale); o.updateMatrixWorld(true); }); }
-// (the crew's colours: flat, as Michal's file draws them; "Accent" in the climber's own; the other materials are shared by all four)
+// (the crew's colours: flat, as Michal's file draws them; "Accent" in the climber's own, "Skin" each one's own tone (the cheeks are a shade in the vertex colours); the other materials are shared by all four)
 const _crewM = new Map();
-function crewTint(sc, lane) { const f = (m) => { const a = /accent/i.test(m.name), id = m.uuid + (a ? lane : ''); let b = _crewM.get(id); if (!b) { b = new THREE.MeshLambertMaterial({ name: m.name, color: m.color.clone(), map: m.map || null, vertexColors: !!m.vertexColors, flatShading: true, side: m.side }); if (a) b.color.setHex(CREW_C[lane]); _crewM.set(id, b); } return b; };
-  sc.traverse((o) => { if (o.isSkinnedMesh) o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); }); }
+function crewTint(sc, lane) { const f = (m) => { const a = /accent/i.test(m.name), sk = /^skin/i.test(m.name), id = m.uuid + (a || sk ? lane : ''); let b = _crewM.get(id); if (!b) { b = new THREE.MeshLambertMaterial({ name: m.name, color: m.color.clone(), map: m.map || null, vertexColors: !!m.vertexColors, flatShading: true, side: m.side }); if (a) b.color.setHex(CREW_C[lane]); if (sk) b.color.setHex(CREW_SKIN[lane]); _crewM.set(id, b); } return b; };
+  sc.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); }); }
 async function makeClimber(E, file, lane, name, cast = true) {
   const g = await rideGLB(file), mk = MVF.find((m) => file.includes(m[0])), mg = RCH && MVC && mk ? await loadGLB(`models/climb/climb-${mk[0]}-moves.glb?v=${mk[0] === 'crew' ? KVC : KVM}`).catch(() => null) : null, sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);   // (mg: Blender A's hand-made climbing clips, no mesh)
   sc.traverse((o) => { if (/bike|wheel|fork|chain|pedal|crank|saddle|handle/i.test(o.name) && o !== sc) o.visible = false; if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; if (!o.isSkinnedMesh) o.userData.noCast = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
@@ -544,7 +544,8 @@ async function makeClimber(E, file, lane, name, cast = true) {
     const H = new THREE.Vector3().crossVectors(D1, new THREE.Vector3(0, 0, fold)).normalize();
     const loc = (bone, D) => { const qi = bone.getWorldQuaternion(new THREE.Quaternion()).invert(), h = H.clone().addScaledVector(D, -H.dot(D)).normalize(); return { d: D.clone().applyQuaternion(qi), h: h.applyQuaternion(qi) }; };
     return { a, b, c, tip, la: loc(a, D1), lb: loc(b, D2), lc: tip ? loc(c, wpos(tip).sub(pc).normalize()) : null, arm: fold > 0, cRest: rest.get(c).clone(), Hc: new THREE.Vector3() }; });
-  if (g.animations && g.animations.length) { C.mixer = new THREE.AnimationMixer(sc); C.acts = {}; for (const a of g.animations) C.acts[a.name] = C.mixer.clipAction(a); C.hipsRest = B.hips.position.clone(); }
+  const AN = g.animations && g.animations.length ? g.animations : file === CREW_F && mg ? mg.animations.filter((a) => !/^(climb|ice)_|^ledge_(up|on|stand)/.test(a.name)) : [];   // (the crew: the standing, summit and podium loops come in the clip file)
+  if (AN.length) { C.mixer = new THREE.AnimationMixer(sc); C.acts = {}; for (const a of AN) C.acts[a.name] = C.mixer.clipAction(a); C.hipsRest = B.hips.position.clone(); }
   return C;
 }
 // the hold a limb uses: lane, row, side (+1 = his left = +X); route jugs (after a right answer) hold both hands on one big hold
@@ -852,7 +853,7 @@ function rchEase(C, T, N, dt, on) { const E0 = C.re || (C.re = { key: '', t: 1, 
 //  where he is on the wall, the time curve, and a small pull on a hand or shoe while it holds, so it meets the real hold and the real rock. &mvc=0: the code's own poses
 const LEDC = Q.get('ledc') !== '0', MVC = Q.get('mvc') !== '0', MVG = 0.6333, MVA = 1.7;   // (the part of a move when the hand is on; how far an arm may stretch)
 // (whose hand-made clips are in: name, half the way between his holds, and which clips are approved; the rest stays with the code poses)
-const MVF = [['foxino', 0.42, /./], ['bear', 0.55, /./], ['rob', 0.6, /./], ['hare', 0.4, /./], ['crew', 0.42, /./]];
+const MVF = [['foxino', 0.42, /./], ['bear', 0.55, /./], ['rob', 0.6, /./], ['hare', 0.4, /./], ['crew', 0.5, /./]];
 function mvBind(C, g, mk) { const by = {}; C.sc.traverse((o) => { if (o.isBone) by[o.name] = o; }); const B = C.B, M = C.mv = { clips: {}, bones: Object.values(by), on: false, pin: {}, t: 1 }, js = g.parser && g.parser.json.animations || [];
   M.rest = M.bones.map((b) => [b, b.quaternion.clone(), b.position.clone()]); M.sn = M.bones.map((b) => ({ b, q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), uq: new THREE.Quaternion(), up: new THREE.Vector3(), us: new THREE.Vector3() })); M.rp = new THREE.Vector3(); M.rq = new THREE.Quaternion();
   M.arm = [[B.foreL, B.handL], [B.foreR, B.handR]].map(([f, h]) => ({ f, h, fp: f.position.clone(), hp: h.position.clone(), k: 1 }));
