@@ -16,10 +16,14 @@ WHO = os.environ.get("CLIMBER", "foxino")
 SIZE = {"foxino": dict(fz=0.082, fy0=0.006, toe=0.122, belly=0.085, hy0=-0.002, hold=0.42, hip=0.365, leg=0.245, uplegx=0.056, sh=0.537, shx=0.083, arm=0.177, dy=0.0),
         "bear": dict(fz=0.048, fy0=0.036, toe=0.153, belly=0.140, hy0=0.025, hold=0.55, hip=0.381, leg=0.292, uplegx=0.090, sh=0.614, shx=0.120, arm=0.243, dy=0.0, low=0.82, jug=0.48, catch=-0.045),
         "rob": dict(fz=0.032, fy0=0.013, toe=0.166, belly=0.165, hy0=-0.021, hold=0.60, hip=0.220, leg=0.164, uplegx=0.120, sh=0.507, shx=0.204, arm=0.228, dy=0.0, wide=1, fup=0.013, jug=0.48, catch=-0.03, fx=1.0, fy=0.75, turn=dict(htilt=0.45, hyaw=0.6, hpitch=0.7, hx=0.7)),
-        "hare": dict(fz=0.082, fy0=-0.002, toe=0.119, belly=0.080, hy0=-0.013, hold=0.40, hip=0.373, leg=0.279, uplegx=0.048, sh=0.522, shx=0.063, arm=0.171, dy=0.0, hz=1.0, fup=0.007, catch=-0.02)}
+        "hare": dict(fz=0.082, fy0=-0.002, toe=0.119, belly=0.080, hy0=-0.013, hold=0.40, hip=0.373, leg=0.279, uplegx=0.048, sh=0.522, shx=0.063, arm=0.171, dy=0.0, hz=1.0, fup=0.007, catch=-0.02),
+        # Summit Club's own crew (climb4): a grown climber's long arms and legs, no stretch; up: how far over the shoulder the holds are, against Foxino's
+        "crew": dict(fz=0.057, fy0=0.0, toe=0.115, belly=0.095, hy0=0.0, hold=0.50, hip=0.6036, leg=0.470, uplegx=0.064, sh=0.777, shx=0.126, arm=0.3485, dy=0.03, fup=0.022, low=1.72, back=0.055, up=1.36, jug=0.50, catch=-0.02, hz=1.0, turn=dict(c=0.5))}
 cl_rig.EASE = WHO in ("rob", "hare")
 F, Z = SIZE["foxino"], SIZE[WHO]
 KA, KL, KX = Z["arm"] / F["arm"], Z["leg"] / F["leg"], Z["hold"] / F["hold"]
+HY0 = HY
+KO = 1.7 if WHO == "crew" else 1.0          # his long loose arm and leg swing further
 KFX = (Z["uplegx"] + KL * (0.16 - F["uplegx"])) / 0.16
 LXF = 0.42 / 1.69 + 1e-5                # the answer hold in Foxino's keys (a hair off his route hold, so that fit() can tell them apart)
 LXZ = Z.get("jug", 0.42) / 1.69         # and this climber's
@@ -40,7 +44,7 @@ def fit(k, v):
     c = k[:-1] if k[-1] in "LR" and k[:-1] in SIDE_KEYS else k
     if c in ("az", "fz"):
         z, r = (v.z, v.r) if isinstance(v, Body) else (v - STEP, STEP) if v > (0.78 if c == "az" else 0.35) else (v, 0.0)
-        z = Z["sh"] + (z - F["sh"]) * (KA if z > F["sh"] else Z.get("low", KA)) if c == "az" else Z["hip"] - KL * (F["hip"] - z) + Z.get("fup", 0.0)
+        z = Z["sh"] + (z - F["sh"]) * (Z.get("up", KA) if z > F["sh"] else Z.get("low", KA)) if c == "az" else Z["hip"] - KL * (F["hip"] - z) + Z.get("fup", 0.0)
         return z + r
     if c == "ax":
         for past in (0.0, 0.016):                    # on the answer hold, or just past it on the way in
@@ -51,7 +55,8 @@ def fit(k, v):
     if c == "fx":
         return v * Z.get("fx", KFX)
     if c in ("ay", "fy"):
-        return v * (Z.get("fy", 1.0) if c == "fy" else 1.0) - Z["dy"]
+        b = Z.get("back", 0.0) * min(1.0, max(0.0, (v - HY0) / (0.04 - HY0))) if c == "ay" else 0.0          # a loose hand hangs behind his thick thigh, not in it
+        return v * (Z.get("fy", 1.0) if c == "fy" else 1.0) - Z["dy"] + b
     if c == "hz":
         return v * Z.get("hz", KL)
     return v * Z.get("turn", {}).get(c, 1.0)
@@ -201,10 +206,10 @@ def hang_L(t):
     p["nturn"] += -8 * a
     p["cL"] += 2 * c
     p["cR"] += 3 * c - 5 * a
-    p["axR"] += 0.062 * a + 0.020 * b
+    p["axR"] += (0.062 * a + 0.020 * b) / KO
     p["ayR"] += 0.02 * a
     p["azR"] += -0.048 * a + 0.005 * c
-    p["fxL"] += 0.075 * a + 0.045 * b
+    p["fxL"] += (0.075 * a + 0.045 * b) * (1 + 0.3 * (KO - 1))
     p["fyL"] += 0.010 * a + 0.010 * b
     p["fzL"] += 0.012 * a
     p["qL"] += -6 * a
@@ -418,9 +423,9 @@ def hang_shake_L(t):
     p["nturn"] += -26 * e                                                 # looks down at the hand
     p["nlook"] += -14 * e
     p["ntilt"] += -3 * e + 2 * late
-    p["axR"] += -0.046 * e - 0.018 * s
+    p["axR"] += (-0.046 * e - 0.018 * s) * KO
     p["ayR"] += 0.030 * e
-    p["azR"] += 0.030 * e + 0.052 * s
+    p["azR"] += (0.030 * e + 0.052 * s) * KO
     p["wR"] += 34 * late
     p["cR"] += 6 * e + 7 * s
     p["fxL"] += 0.030 * e + 0.006 * s
