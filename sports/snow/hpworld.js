@@ -6,7 +6,12 @@
 //  · until a world has its model: the grey stand-in (models/hp2/course-grey.glb: the piste and the island tops) on a faceted rock underside;
 //  · the sky's far peaks and its 50 drifting clouds (models/hp2/sky.glb, lane D); until it loads, faceted clouds of our own in one instanced mesh.
 // The sky, the sun and the fog are the engine's (look2 + the mood). Only ?sport=halfpipe without ?hp=old comes here.
-const V = 11;   // (the models' cache version)
+import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
+import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
+const V = 12;
+// (the lanes pack with gltfpack -cc (meshopt), or their own quantized writer with EXT_mesh_gpu_instancing; the engine's loader has no meshopt
+// decoder, so the world files come through our own, as bmx.js and climb.js do)
+let LD = null; const loadW = (u) => { if (!LD) { LD = new GLTFLoader(); LD.setMeshoptDecoder(MeshoptDecoder); } return LD.loadAsync(u); };   // (the models' cache version)
 const ROCK = [0x535e73, 0x697284, 0x455069], SNOW = [0xf5fbff, 0xe6f0fa, 0xdbe7f5];
 const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 
@@ -20,13 +25,13 @@ export function hpWorld(E, g, C) {   // C: the course (course.json) plus { SL }
     const grey = new THREE.Group(); grey.name = 'grey'; grp.add(grey); grp.userData.grey = grey;
     for (const [a, b] of spans(w.z0, w.z1)) grey.add(underside(THREE, a, b, w.id === 3 ? 14.4 : 16, yP, flatMat(true))); }
   // the grey piste and tops (course-grey.glb); hidden in a world once its own model is there
-  E.loadGLB(`models/hp2/course-grey.glb?v=${V}`).then((gl) => { const pm = new THREE.MeshStandardMaterial({ color: 0xeef5fd, roughness: 0.85, flatShading: true }), tm = new THREE.MeshStandardMaterial({ color: 0xdbe7f5, roughness: 0.9, flatShading: true });
+  loadW(`models/hp2/course-grey.glb?v=${V}`).then((gl) => { const pm = new THREE.MeshStandardMaterial({ color: 0xeef5fd, roughness: 0.85, flatShading: true }), tm = new THREE.MeshStandardMaterial({ color: 0xdbe7f5, roughness: 0.9, flatShading: true });
     for (const o of [...gl.scene.children]) { const m = /^(Piste|IslandTopMin)_W(\d)$/.exec(o.name); if (!m) continue; const grp = W.groups[+m[2] - 1]; if (!grp) continue; o.material = m[1] === 'Piste' ? pm : tm; o.receiveShadow = true; o.castShadow = false; grp.userData.grey.add(o); } })
     .catch((e) => console.warn('hp2 grey', e));
   // the lanes' models: each world, and the course pieces (B) in one file; missing files are fine (the grey stays)
   // (a world with its course hides its grey stand-in; C.onWorld(id) lets halfpipe.js hide its own code-built jumps, rails and pipe there)
-  W.ready = Promise.all([1, 2, 3, 4].map((i) => E.loadGLB(`models/hp2/bw${i}.glb?v=${V}`).then((gl) => { const grp = W.groups[i - 1]; grp.userData.grey.visible = false; for (const o of grp.userData.greyTop || []) o.visible = false; grp.userData.course = true; gl.scene.name = 'course'; dress(gl.scene); clipPiste(gl.scene); grp.add(gl.scene); if (C.onWorld) C.onWorld(i, gl.scene); return true; }).catch(() => false)))
-    .then((have) => { W.have = have; for (const i of [1, 2, 3, 4]) E.loadGLB(`models/hp2/w${i}.glb?v=${V}`).then((gl) => { gl.scene.name = 'scenery'; dress(gl.scene); gl.scene.traverse((o) => { if (/Smoke/i.test(o.name) && !o.isMesh) o.children.forEach((p, k) => { if (p.isMesh) { p.material = p.material.clone(); p.material.transparent = true; p.castShadow = false; W.smoke.push({ p, y0: p.position.y, s0: p.scale.clone(), k: k / Math.max(1, o.children.length) }); } }); }); W.groups[i - 1].add(gl.scene); if (C.onScenery) C.onScenery(i, gl.scene); }).catch(() => {}); return have.every(Boolean); });
+  W.ready = Promise.all([1, 2, 3, 4].map((i) => loadW(`models/hp2/bw${i}.glb?v=${V}`).then((gl) => { const grp = W.groups[i - 1]; grp.userData.grey.visible = false; for (const o of grp.userData.greyTop || []) o.visible = false; grp.userData.course = true; gl.scene.name = 'course'; dress(gl.scene); clipPiste(gl.scene); grp.add(gl.scene); if (C.onWorld) C.onWorld(i, gl.scene); return true; }).catch(() => false)))
+    .then((have) => { W.have = have; for (const i of [1, 2, 3, 4]) loadW(`models/hp2/w${i}.glb?v=${V}`).then((gl) => { gl.scene.name = 'scenery'; dress(gl.scene); gl.scene.traverse((o) => { if (/Smoke/i.test(o.name) && !o.isMesh) o.children.forEach((p, k) => { if (p.isMesh) { p.material = p.material.clone(); p.material.transparent = true; p.castShadow = false; W.smoke.push({ p, y0: p.position.y, s0: p.scale.clone(), k: k / Math.max(1, o.children.length) }); } }); }); W.groups[i - 1].add(gl.scene); if (C.onScenery) C.onScenery(i, gl.scene); }).catch(() => {}); return have.every(Boolean); });
   // (2026-12-21, lead: the island outlines, edges and undersides are the scenery lanes' (C in worlds 1-2, D in 3-4); from lane B only the ride
   // surface, the features, the pipe and the gates) B's piste node still holds its snow tops out to |x| 17, its lip, skirt and keel: its material
   // keeps only |x| <= 9.3 and down to 0.4 m under the snow, a clean cut where C's and D's snow starts (|x| 8.7, tucked under it)
@@ -37,7 +42,7 @@ export function hpWorld(E, g, C) {   // C: the course (course.json) plus { SL }
   function dress(root) { root.traverse((o) => { if (!o.isMesh) return; o.receiveShadow = true; const nm = (o.name || '') + ' ' + ((o.parent && o.parent.name) || ''); o.castShadow = !/(Island|Under|Cloud|Far|Peak|Piste|Ground|Smoke)/i.test(nm); if (o.material && /Ice/i.test(o.material.name)) { o.material.roughness = 0.25; o.material.metalness = 0.05; o.material.envMapIntensity = 1.2; } if (o.material && /Glow|Fire|Flame/i.test(o.material.name)) o.castShadow = false; }); }
   W.clouds = makeClouds(THREE, C, yP); g.add(W.clouds);
   W.drift = []; W.smoke = [];
-  E.loadGLB(`models/hp2/sky.glb?v=${V}`).then((gl) => { const root = gl.scene; root.name = 'HP2_Sky';
+  loadW(`models/hp2/sky.glb?v=${V}`).then((gl) => { const root = gl.scene; root.name = 'HP2_Sky';
     root.traverse((o) => { o.frustumCulled = o.isMesh ? true : o.frustumCulled; if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
     for (const o of root.children) { if (/^Cloud_/.test(o.name)) W.drift.push({ o, x0: o.position.x, v: 0.5 + hash(W.drift.length, 7) * 0.9 }); }
     const peaks = root.getObjectByName('Sky_Peaks'); if (peaks) peaks.traverse((o) => { if (!o.isMesh) return;   // (far away in the haze: a third of the way to the horizon's blue, no scene fog)

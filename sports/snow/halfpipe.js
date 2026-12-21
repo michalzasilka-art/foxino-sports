@@ -1,7 +1,7 @@
-import { makePodiumHP } from './podium-halfpipe.js?v=1';   // (2026-12-03: the 3D podium scene at the end of a run)
+import { makePodiumHP } from './podium-halfpipe.js?v=2';   // (2026-12-03: the 3D podium scene at the end of a run)
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
 import { setSnowText, hpuiInstall, trickName, drawSign, SNOW } from './hpui.js?v=4';   // (2026-11-28: the Snowboard text and score look)
-import { hpWorld } from './hpworld.js?v=4';
+import { hpWorld } from './hpworld.js?v=5';
 import { MOODS } from '../mood.js?v=4';   // (the same address as engine.js: the same object, so the preset below is there when the engine asks)
 // (2026-12-21, lead: "a chain of islands in the sky") Sky Peaks' own sky: his maps' blues, the horizon and the fog clearly blue, no mountain ridges
 // (their three colours are the horizon's: the bands melt away), a bright midday sun, a stronger fill and rim so Foxino's purple and orange read from behind
@@ -1568,7 +1568,7 @@ export default {
       const fs = f.score ?? (parseInt(f.v, 10) || 0), win = S.pts >= fs, fr = { actor: S.ghost, name: String(f.name || QP.get('fname') || 'Friend').slice(0, 12), score: `${fs} pts`, sub: '' };
       me.step = win ? 0 : 1; fr.step = win ? 1 : 0; me.cheer = win; fr.cheer = !win; list.push(fr); }
     else { const m = res && res.medal != null ? res.medal : E.medalFor(); me.step = [-1, 2, 1, 0][m] ?? -1; me.cheer = m > 0; me.sub = `${['no medal yet', 'bronze', 'silver', 'gold'][m] || ''} · ${E.right}/${E.asked} right`; }
-    E.cine(false); S.pod.show(list, S.a.g.position.clone());
+    E.cine(false); if (HP2) S.pod.show(list, S.a.g.position.clone(), Math.PI, S.SL); else S.pod.show(list, S.a.g.position.clone());   // (Sky Peaks: looking down the hill, the frozen fox behind the podium)
     await S.pod.next(bot ? 5000 : 30000);
   },
   // (S4) the intro: a location card (its flag, its name) spins in and zooms into the place (~1.3 s; a tap skips it: alone you go straight on, in a
@@ -1889,6 +1889,8 @@ export default {
         const K = FEAT.find((f) => f.k === 'kick' && cz > f.s - 2 && cz < f.s + f.len + (f.table || 0) + 3 && Math.abs(pos.x - X(cz)) < (f.w || 3) / 2 + 2.5); if (K) { const top = -cz * S.SL + V(cz) + (K.lip || 1) + (K.table ? 0.4 : 0); pos.y = Math.max(pos.y, top + 3.4); } }   /* (and beside a kicker or table top: over its top, never at the height of its side) (N14 polish: the wider zone covers the box models' end ramps, so the lens never presses into a box's top) */   // (never sitting on a rail (the rainbow arch passed just under the lens): over it)
       look = new THREE.Vector3(P.x, P.y + (big ? 1.6 : 0.7) + (HP2 && !inPipe && !air ? (innerWidth < innerHeight ? 1.5 : 0.9) : 0), P.z + ahead);   // (Sky Peaks: aimed higher: about half ground, half sky and islands) k = wide ? (innerWidth < innerHeight ? 11 : 7) : 5; fov = air && innerWidth > innerHeight ? 50 : 60;   /* (a portrait phone: a narrow screen shows any lag, so it keeps up faster) */
     }
+    if (HP2 && S.phase === 'bair' && S.airT > 0) { const u = ss5((S.air / S.airT - 0.4) / 0.3), lz = BIG.s + BIG.len + 92;   // (2026-12-22, lead: "from the top of the flight on, let the camera tip down and forward, so the island, the finish gate and the fox come into view well before landing")
+      if (u > 0) { pos.y += 3.2 * u; pos.z -= 2 * u; const tgt = new THREE.Vector3(X(lz), -lz * S.SL + 1, lz); look.lerp(tgt, 0.5 * u); } }
     if (inGap(pos.z)) { const cx = X(pos.z), lim2 = gapHW(pos.z) - 2; pos.x = cx + Math.max(-lim2, Math.min(lim2, pos.x - cx)); }   // (R4: never inside the rock walls)
     if (PIPE_A < 1e8 && pos.z > PIPE_A - 30 && pos.z < PIPE_A + 1.5) { const px = S.pipeX || 0, l3 = S.FLAT - 0.3; pos.x = px + Math.max(-l3, Math.min(l3, pos.x - px)); }   // (N2 fix: behind the U-ramp's start the camera stays in line with its channel, never behind the solid end of a bank)
     if (inGap(pos.z) && (S.gap.kind === 'tunnel' || S.gap.kind === 'icecave')) pos.y = Math.min(pos.y, gY(X(pos.z), pos.z) + S.gap.h - 1.4);   // (R5: under the tunnel's roof)

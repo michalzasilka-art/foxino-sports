@@ -65,9 +65,12 @@ export function makePodiumHP(E) {
 
   let yawG = 0; const L = (x, y, z) => V3(x, y, z).applyAxisAngle(V3(0, 1, 0), yawG).add(G.position);
   // ---------- show ----------
-  P.show = (list, at) => { P.clear(); P.list = list; G.position.copy(at); yawG = 0; G.rotation.y = 0;   // (the podium faces down the hill: +z)
+  // (2026-12-22, Sky Peaks, lead: "turn the scene so the camera looks downhill, with the fox behind the podium") yaw turns the whole scene, and
+  // rise lifts the camera by the slope it stands on (m per m toward the camera: the hill rises behind a camera looking down it)
+  let riseG = 0;
+  P.show = (list, at, yaw = 0, rise = 0) => { P.clear(); P.list = list; G.position.copy(at); yawG = yaw; riseG = rise; G.rotation.y = yaw;   // (yaw 0: the podium faces down the hill: +z)
     for (const e of list) { const st = e.step >= 0 ? { x: STEP[e.step][0], y: STEP[e.step][1] + 0.11, z: 0 } : { x: -2.3, y: 0, z: 1.2 }, a = e.actor; e.at = st;
-      a.g.visible = true; a.g.position.copy(L(st.x, st.y, st.z)); a.g.rotation.set(0, Math.PI / 2 + (e.step === 1 ? 0.25 : e.step === 2 ? -0.25 : e.step < 0 ? 0.5 : 0), 0);   /* (the rider's model stands sideways on its board: a quarter turn faces the camera) */ if (a.fox && a.fox.root) a.fox.root.rotation.x = 0;
+      a.g.visible = true; a.g.position.copy(L(st.x, st.y, st.z)); a.g.rotation.set(0, yawG + Math.PI / 2 + (e.step === 1 ? 0.25 : e.step === 2 ? -0.25 : e.step < 0 ? 0.5 : 0), 0);   /* (the rider's model stands sideways on its board: a quarter turn faces the camera) */ if (a.fox && a.fox.root) a.fox.root.rotation.x = 0;
       if (a.isClip) a.again(e.cheer ? 'cheer' : (a.clips || []).includes('stance_idle') ? 'stance_idle' : 'cheer'); sign(e, st.x, e.step >= 0 ? 1.25 : st.z + 1.0); }
     G.visible = true; P.on = true; P.t = 0; document.body.classList.add('hppod'); E.snapCam(); P.camera();
     // the celebration: a burst of powder snow round the podium
@@ -82,7 +85,7 @@ export function makePodiumHP(E) {
   // the camera: from high beside the run it sweeps down and round to the front of the podium, then holds
   const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   P.camera = () => { const pr = innerWidth < innerHeight, D = pr ? 10.6 : 6.2, u = ease(P.t / 3.2), fov = pr ? 62 : 48;
-    const a = V3(-8 * (1 - u) + 0.3 * u, 6 * (1 - u) + (pr ? 1.9 : 1.5) * u, (D + 9) * (1 - u) + D * u), pos = L(a.x, a.y, a.z), lk = L(0, pr ? 1.75 : 1.15, 0); E.cam(pos, lk, 40, fov); E.focusAt = lk; E.focus = pos.distanceTo(lk); };
+    const a = V3(-8 * (1 - u) + 0.3 * u, 6 * (1 - u) + (pr ? 1.9 : 1.5) * u, (D + 9) * (1 - u) + D * u), pos = L(a.x, a.y + a.z * riseG, a.z), lk = L(0, (pr ? 1.75 : 1.15) + D * riseG * 0.35, 0); E.cam(pos, lk, 40, fov); E.focusAt = lk; E.focus = pos.distanceTo(lk); };
   P.next = (ms = 30000) => new Promise((res) => { const b = document.createElement('button'); b.id = 'podNext'; b.type = 'button'; b.textContent = 'NEXT ›';
     b.style.cssText = (innerWidth < innerHeight ? 'left:50%;transform:translateX(-50%);' : 'right:calc(22px + env(safe-area-inset-right,0px));') + "position:fixed;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:35;font:400 22px/1 'Lilita One',sans-serif;letter-spacing:1px;color:#1d1640;padding:12px 30px 14px;border:0;border-radius:99px;background:linear-gradient(180deg,#ffe066,#f5a623);box-shadow:0 0 0 4px #1d1640,0 6px 0 4px #1d1640;cursor:pointer";
     const done = () => { clearTimeout(t); b.remove(); res(); }, t = setTimeout(done, ms); b.onclick = done; setTimeout(() => document.body.appendChild(b), 2600); });
