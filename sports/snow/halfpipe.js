@@ -1,7 +1,7 @@
 import { makePodiumHP } from './podium-halfpipe.js?v=2';   // (2026-12-03: the 3D podium scene at the end of a run)
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
 import { setSnowText, hpuiInstall, trickName, drawSign, SNOW } from './hpui.js?v=4';   // (2026-11-28: the Snowboard text and score look)
-import { hpWorld } from './hpworld.js?v=5';
+import { hpWorld } from './hpworld.js?v=6';
 import { MOODS } from '../mood.js?v=4';   // (the same address as engine.js: the same object, so the preset below is there when the engine asks)
 // (2026-12-21, lead: "a chain of islands in the sky") Sky Peaks' own sky: his maps' blues, the horizon and the fog clearly blue, no mountain ridges
 // (their three colours are the horizon's: the bands melt away), a bright midday sun, a stronger fill and rim so Foxino's purple and orange read from behind
@@ -1693,6 +1693,7 @@ export default {
   takeoff(E, ph, K) { S.tc = null; S.phase = ph; S.air = 0; S.airT = K.T; S.airH = K.H; S.lip = K.lip; S.airN = (S.airN || 0) + 1; S.airTr = []; S.bOops = false; S.trick = null;
     if (S.pend) { if (S.pend.tr) S.airTr.push(S.pend.tr); if (S.pend.oops) S.bOops = true; S.pend = null; } S.ok8 = S.bOops ? 0.8 : 1; E.spray.emit(S.a.g.position, 16, 0, 3, 3, 1.6); },
   update(E, dt, rdt) {
+    if (HP2 && S.hpW) S.hpW.update(rdt);   // (first, in every phase: the menu, the countdown, the class board and the podium too; from the start line the camera sees down the whole course)
     if (CAST) { if (S.castM) S.castM.update(E, dt, rdt); return; }
     const a = S.a; if (!a) return; if (S.pod && S.pod.on) { S.pod.update(dt, rdt); return; }   /* (the podium scene places the riders and drives the camera) */ const t = E.T, { THREE } = E;
     let y = 0, roll = 0, pitch = 0, P, act = null;
@@ -1813,7 +1814,7 @@ export default {
     const nx = FEAT.find((f) => (f.k === 'pipe' ? !(S.pN >= HITS && S.phase !== 'cross' && S.phase !== 'air') : f.k === 'big' ? !S.b1 || S.phase === 'bair' : !S.done[f.id] || (S.kick === f && S.phase === 'kair') || (S.rail === f && S.phase === 'rail')));
     const where = !nx ? 'FINISH' : nx.k === 'big' ? (BIG.name || 'BIG AIR') : nx.k === 'pipe' ? `HALFPIPE · AIR ${Math.min(HITS, S.pN + (S.phase === 'air' ? 0 : 1))} OF ${HITS}` : nx.name;
     E.hud(`${Math.round(S.shown ?? S.pts)}`, where); E.progress(Math.min(1, S.s / STOP_Z));
-    this.camera(E, rdt); if (HP2 && S.hpW) S.hpW.update(rdt);
+    this.camera(E, rdt);
   },
   // (2026-11-25, the user: "animate the character when he's driving forward so he has knees bent and looking focused with his hands more from
   // his body; look up some snowboard poses") a real riding stance (the guides: knees and ankles flexed, low and centred over the board, head up
@@ -1957,7 +1958,7 @@ function acesFit(THREE, c, exp = 1) {
 function hpQFrame(E) {
   if (HP2) { hpSkyFix(E); if (QF.fogC && E.scene.fog) E.scene.fog.color.copy(QF.fogC); }
   if (!HP2 || !S.qfArm || !S.a) return; const rdt = S.qfArm; S.qfArm = 0; const cam = E.camera, H = innerHeight, tf = Math.tan(cam.fov * Math.PI / 360);
-  const open = SIGN.on && SIGN.q && !SIGN.res && S.phase !== 'stop' && S.phase !== 'menu';
+  const open = SIGN.on && SIGN.q && (!SIGN.res || document.body.classList.contains('tabs')) && S.phase !== 'stop' && S.phase !== 'menu';   // (2026-12-22 sheet: after the answer the buttons stay a moment with the right word green: he stays clear of them until they go)
   let want = 0;
   if (open) {
     const B = hpBodyPx(E, cam); if (B) {

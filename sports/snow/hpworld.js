@@ -8,7 +8,7 @@
 // The sky, the sun and the fog are the engine's (look2 + the mood). Only ?sport=halfpipe without ?hp=old comes here.
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-const V = 12;
+const V = 13;
 // (the lanes pack with gltfpack -cc (meshopt), or their own quantized writer with EXT_mesh_gpu_instancing; the engine's loader has no meshopt
 // decoder, so the world files come through our own, as bmx.js and climb.js do)
 let LD = null; const loadW = (u) => { if (!LD) { LD = new GLTFLoader(); LD.setMeshoptDecoder(MeshoptDecoder); } return LD.loadAsync(u); };   // (the models' cache version)
@@ -31,7 +31,7 @@ export function hpWorld(E, g, C) {   // C: the course (course.json) plus { SL }
   // the lanes' models: each world, and the course pieces (B) in one file; missing files are fine (the grey stays)
   // (a world with its course hides its grey stand-in; C.onWorld(id) lets halfpipe.js hide its own code-built jumps, rails and pipe there)
   W.ready = Promise.all([1, 2, 3, 4].map((i) => loadW(`models/hp2/bw${i}.glb?v=${V}`).then((gl) => { const grp = W.groups[i - 1]; grp.userData.grey.visible = false; for (const o of grp.userData.greyTop || []) o.visible = false; grp.userData.course = true; gl.scene.name = 'course'; dress(gl.scene); clipPiste(gl.scene); grp.add(gl.scene); if (C.onWorld) C.onWorld(i, gl.scene); return true; }).catch(() => false)))
-    .then((have) => { W.have = have; for (const i of [1, 2, 3, 4]) loadW(`models/hp2/w${i}.glb?v=${V}`).then((gl) => { gl.scene.name = 'scenery'; dress(gl.scene); gl.scene.traverse((o) => { if (/Smoke/i.test(o.name) && !o.isMesh) o.children.forEach((p, k) => { if (p.isMesh) { p.material = p.material.clone(); p.material.transparent = true; p.castShadow = false; W.smoke.push({ p, y0: p.position.y, s0: p.scale.clone(), k: k / Math.max(1, o.children.length) }); } }); }); W.groups[i - 1].add(gl.scene); if (C.onScenery) C.onScenery(i, gl.scene); }).catch(() => {}); return have.every(Boolean); });
+    .then((have) => { W.have = have; for (const i of [1, 2, 3, 4]) loadW(`models/hp2/w${i}.glb?v=${V}`).then((gl) => { gl.scene.name = 'scenery'; dress(gl.scene); gl.scene.traverse((o) => { if (/Flame/i.test(o.name) && !o.userData.fl) { o.userData.fl = 1; W.flames.push({ o, s0: o.scale.clone() }); o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xff7b12); m.material.emissiveIntensity = 1.6; m.castShadow = false; } }); } }); gl.scene.traverse((o) => { if (/Smoke/i.test(o.name) && !o.isMesh) o.children.forEach((p, k) => { if (p.isMesh) { p.material = p.material.clone(); p.material.transparent = true; p.castShadow = false; W.smoke.push({ p, y0: p.position.y, s0: p.scale.clone(), k: k / Math.max(1, o.children.length) }); } }); }); W.groups[i - 1].add(gl.scene); if (C.onScenery) C.onScenery(i, gl.scene); }).catch(() => {}); return have.every(Boolean); });
   // (2026-12-21, lead: the island outlines, edges and undersides are the scenery lanes' (C in worlds 1-2, D in 3-4); from lane B only the ride
   // surface, the features, the pipe and the gates) B's piste node still holds its snow tops out to |x| 17, its lip, skirt and keel: its material
   // keeps only |x| <= 9.3 and down to 0.4 m under the snow, a clean cut where C's and D's snow starts (|x| 8.7, tucked under it)
@@ -39,9 +39,13 @@ export function hpWorld(E, g, C) {   // C: the course (course.json) plus { SL }
     W.clip = W.clip || [new THREE.Plane(new THREE.Vector3(-1, 0, 0), 9.3), new THREE.Plane(new THREE.Vector3(1, 0, 0), 9.3), new THREE.Plane(n, 0.4 / L)];
     root.traverse((o) => { if (!o.isMesh) return; let p = o, pis = false; for (; p; p = p.parent) if (/Piste/i.test(p.name || '')) { pis = true; break; } if (!pis) return;
       o.material = o.material.clone(); o.material.clippingPlanes = W.clip; E.renderer.localClippingEnabled = true; }); }
-  function dress(root) { root.traverse((o) => { if (!o.isMesh) return; o.receiveShadow = true; const nm = (o.name || '') + ' ' + ((o.parent && o.parent.name) || ''); o.castShadow = !/(Island|Under|Cloud|Far|Peak|Piste|Ground|Smoke)/i.test(nm); if (o.material && /Ice/i.test(o.material.name)) { o.material.roughness = 0.25; o.material.metalness = 0.05; o.material.envMapIntensity = 1.2; } if (o.material && /Glow|Fire|Flame/i.test(o.material.name)) o.castShadow = false; }); }
+  // (2026-12-22: each node of a world is drawn only while it is near: from the pipe the camera looks down at world 4, whose fox falls and stands lie 250 m on)
+  W.nodes = [];
+  function track(root) { root.updateMatrixWorld(true); const bb = new THREE.Box3(), tmp = new THREE.Box3();
+    for (const n of root.children) { bb.makeEmpty(); n.traverse((o) => { if (!o.isMesh) return; if (o.isInstancedMesh) { o.computeBoundingBox(); tmp.copy(o.boundingBox).applyMatrix4(o.matrixWorld); } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); } bb.union(tmp); }); if (!bb.isEmpty()) W.nodes.push({ n, z0: bb.min.z, z1: bb.max.z }); } }
+  function dress(root) { track(root); root.traverse((o) => { if (!o.isMesh) return; o.receiveShadow = true; const nm = (o.name || '') + ' ' + ((o.parent && o.parent.name) || ''); o.castShadow = !/(Island|Under|Cloud|Far|Peak|Piste|Ground|Smoke)/i.test(nm); if (o.material && /Ice/i.test(o.material.name)) { o.material.roughness = 0.25; o.material.metalness = 0.05; o.material.envMapIntensity = 1.2; } if (o.material && /Glow|Fire|Flame/i.test(o.material.name)) o.castShadow = false; }); }
   W.clouds = makeClouds(THREE, C, yP); g.add(W.clouds);
-  W.drift = []; W.smoke = [];
+  W.drift = []; W.smoke = []; W.flames = [];   // (C's campfire: it glows and flickers; no point light: a new light mid-run recompiles every material)
   loadW(`models/hp2/sky.glb?v=${V}`).then((gl) => { const root = gl.scene; root.name = 'HP2_Sky';
     root.traverse((o) => { o.frustumCulled = o.isMesh ? true : o.frustumCulled; if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
     for (const o of root.children) { if (/^Cloud_/.test(o.name)) W.drift.push({ o, x0: o.position.x, v: 0.5 + hash(W.drift.length, 7) * 0.9 }); }
@@ -53,8 +57,10 @@ export function hpWorld(E, g, C) {   // C: the course (course.json) plus { SL }
   W.update = (rdt) => {
     const cz = E.camera.position.z, dd = E.drawDist;
     for (const grp of W.groups) { const w = grp.userData.w; grp.visible = w.z1 > cz - 40 && w.z0 < cz + dd; }
+    for (const k of W.nodes) k.n.visible = k.z1 > cz - 40 && k.z0 < cz + dd;
     for (const d of W.drift) d.o.position.x = d.x0 + ((d.v * W.t + 60) % 120) - 60;   // (each cloud drifts across its own 120 m and starts again)
     for (const s of W.smoke) { const k = ((W.t * 0.25 + s.k) % 1); s.p.position.y = s.y0 + k * 2.2; s.p.scale.copy(s.s0).multiplyScalar(0.7 + k * 0.9); s.p.material.opacity = Math.min(1, k * 5) * (1 - k); }
+    for (const fl of W.flames) { const k = 1 + 0.08 * Math.sin(W.t * 13) + 0.05 * Math.sin(W.t * 21 + 1.3); fl.o.scale.set(fl.s0.x * (2 - k), fl.s0.y * k * k, fl.s0.z * (2 - k)); }
     W.t += rdt; const cl = W.clouds; if (cl) { const U = cl.userData; for (let i = 0; i < U.n; i++) { const p = U.p[i]; let x = p.x + U.v[i] * W.t; x = ((x + 160) % 320 + 320) % 320 - 160; U.m.compose(U.v3.set(x, p.y, p.z), U.q[i], U.s[i]); cl.setMatrixAt(i, U.m); } cl.instanceMatrix.needsUpdate = true; }
   };
   return W;
