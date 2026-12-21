@@ -35,7 +35,10 @@ def slerp(a, b, k):
 # f?: ankle place, q?: foot pitch (+ toes up), y?: foot turned out, k?: knee out (0 to the wall .. 1 straight out to the side)
 BASE = dict(hx=0.0, hy=0.0, hz=0.0, hyaw=0.0, hpitch=0.0, htilt=0.0, syaw=0.0, spitch=0.0, stilt=0.0,
             nlook=0.0, nturn=0.0, ntilt=0.0)
-SIDE_KEYS = ("ax", "ay", "az", "g", "c", "u", "fx", "fy", "fz", "q", "y", "k")
+SIDE_KEYS = ("ax", "ay", "az", "g", "c", "u", "fx", "fy", "fz", "q", "y", "k", "m", "b", "o")
+# the ice axe: m? 1 = the hand holds it by the shaft (0: no axe), b?: how far the axe is swung back over the shoulder, o?: leaned out (degrees)
+for _k in ("mL", "mR", "bL", "bR", "oL", "oR"):
+    BASE[_k] = 0.0
 FLIP = {"hx", "hyaw", "htilt", "syaw", "stilt", "nturn", "ntilt"}
 
 
@@ -99,7 +102,17 @@ class Rig:
                     if n in BN and m in BN:
                         c.append((n, (H0[m] - H0[n]).normalized().cross(pn).normalized(), ang))
             self.CURL[s] = c
-        self.over = {}
+        # the axe in the hand, at rest: X along the shaft to the head, Y along the pick
+        self.AXE = {}
+        for s, S, sg in SIDES:
+            o = bpy.data.objects.get("IceAxe_" + s)
+            if o:
+                self.AXE[s] = o.matrix_world.to_3x3().normalized()
+            else:                                       # (as the game puts the axe into a hand: the shaft along the knuckles, the pick with the fingers)
+                f = self.FING[s]
+                k = H0[S + "HandIndex1"] - H0[S + "HandPinky1"]
+                k = (k - f * k.dot(f)).normalized()
+                self.AXE[s] = Matrix((k, f, k.cross(f))).transposed()
 
     def fk(self, D, off, K):
         G, Hp, S = {}, {}, {}
@@ -165,6 +178,10 @@ class Rig:
             pn = Vector((0, -0.9, -0.42))
             grip = frame(fd, pn) @ frame(self.FING[s], self.PALM[s]).transposed()
             gh = slerp(gf, grip, g)
+            if p["m" + s] > 0:
+                sw = pitch(-p["b" + s]) @ tilt(sg * p["o" + s])
+                sh, pk = sw @ Vector((0, -0.3, 0.954)), sw @ Vector((0, -0.954, -0.3))
+                gh = slerp(gh, Matrix((sh, pk, sh.cross(pk))).transposed() @ self.AXE[s].inverted(), p["m" + s])
             # half of the wrist's roll goes to the forearm (no candy-wrap at the wrist)
             ax = (W - E).normalized()
             q = (gh @ gf.transposed()).to_quaternion()

@@ -5,18 +5,20 @@ from mathutils import Vector
 
 
 class View:
-    def __init__(self, rig, wall_y, holds, w=300, h=360, dist=7.0, low=0.75, side=0.55, tall=1.5, gear=False):
+    def __init__(self, rig, wall_y, holds, w=300, h=360, dist=7.0, low=0.75, side=0.55, tall=1.5, gear=False, ice=False):
         sc = self.sc = bpy.context.scene
         self.rig, self.w, self.h = rig, w, h
         for o in bpy.data.objects:
             pn = o.parent.name if o.parent else ""
             if o.name.startswith(("IceAxe", "Crampon", "Icosphere")) or pn.startswith(("IceAxe", "Crampon")):
                 o.hide_render = not gear
+                if o.name.startswith("IceAxe"):
+                    o.delta_scale = (1.2, 1.3, 1.7)       # (as thick as the game draws them)
         self.props = []
         bpy.ops.mesh.primitive_grid_add(x_subdivisions=2, y_subdivisions=2, size=1, location=(0, wall_y - 0.002, 0.8), rotation=(math.pi / 2, 0, 0))
         wl = bpy.context.object
         wl.scale = (4, 6, 1)
-        wl.data.materials.append(self.mat("Wall", (0.62, 0.65, 0.66)))
+        wl.data.materials.append(self.mat("Ice", (0.50, 0.72, 0.86)) if ice else self.mat("Wall", (0.62, 0.65, 0.66)))
         self.props.append(wl)
         for i in range(-8, 14):                       # rows on the wall, so the rise shows
             bpy.ops.mesh.primitive_cube_add(size=1, location=(0, wall_y - 0.001, i * 0.21575))
@@ -54,7 +56,7 @@ class View:
             pass
         sc.render.resolution_x, sc.render.resolution_y = w, h
         sc.view_settings.view_transform = "Standard"
-        self.black = bpy.data.materials.new("Black")
+        self.black = bpy.data.materials.get("Black") or bpy.data.materials.new("Black")
         nt = self.black.node_tree
         nt.nodes.clear()
         em = nt.nodes.new("ShaderNodeEmission")
@@ -85,6 +87,12 @@ class View:
         self.bg.inputs[1].default_value = 1.0 if sil else 0.8
         for i in range(len(self.mats)):
             self.rig.body.data.materials[i] = self.black if sil else self.mats[i]
+        for o in bpy.data.objects:
+            if o.type == "MESH" and o.name.startswith(("IceAxe", "Crampon")):
+                if "mats" not in o:
+                    o["mats"] = [m.name for m in o.data.materials]
+                for i, m in enumerate(o["mats"]):
+                    o.data.materials[i] = self.black if sil else bpy.data.materials[m]
         r = self.sc.render
         w, h = size or (self.w, self.h)
         r.resolution_x, r.resolution_y = w, h

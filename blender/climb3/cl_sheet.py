@@ -107,7 +107,8 @@ def view(seq, **kw):
     if "v" in globals():
         for o in v.props + [v.cam, v.sun]:
             bpy.data.objects.remove(o)
-    v = cl_view.View(R, M.WALL, holds_for(seq), gear=gear, **kw)
+    ice = all(n.startswith("ice") for n in seq)
+    v = cl_view.View(R, M.WALL_ICE if ice else M.WALL, [] if ice else holds_for(seq), gear=gear, ice=ice, **kw)
 
 
 if "sheet" in WHAT:

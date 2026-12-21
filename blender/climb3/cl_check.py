@@ -120,8 +120,8 @@ def gap(a, b):
 for a, b in M.CHAINS:
     if a in ends and b in ends:
         rep["%s>%s" % (a, b)] = gap(ends[a][1], ends[b][0])
-for n in ("hang_L", "hang_R"):
-    if n in EXP:
+for n in EXP:
+    if "hang" in n:
         lc = loop_check.run(object=arm.name, action=ACT[n].name, frames=(0, int(M.HANG_T * FPS)))
         rep["loop_" + n] = {k: v for k, v in lc.items() if k in ("ok", "pops", "hitches", "max_pop_deg", "max_pop_m")} or str(lc)[:300]
 # the delivered file holds the very same tracks as the version played here

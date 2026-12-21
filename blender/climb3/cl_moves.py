@@ -236,6 +236,108 @@ both("leap", LEAP_T, 60, leap_L)
 CONTACTS["leap_L"] = {"handL": [0, 0.29], "handL2": [CATCH, 0.69], "handR": [CATCH, 0.74], "footR": [0, 0.32], "footL": [0.13, 0.32], "footL2": [0.83, LEAP_T]}
 
 
+
+# ------------------------------------------------------------------------------------------------ ice_L, 1.0 s; ice_hang_L, 2.4 s loop
+# both axes in the ice: the left one high (the wrist on the same place as on a hold), the right one at the chest; the front points in, knees out
+WALL_ICE = HY - 0.139                   # the ice stands further off than the rock: the shaft leans in to it
+IX, IZ_ = 0.290, 0.470                  # the lower axe's wrist
+FIR, FIL = 0.170, 0.095                 # the ankles, front points in
+ICE = dict(BASE, hx=0.035, hy=-0.030, hz=-0.030, hyaw=3, hpitch=3, htilt=7, syaw=-8, spitch=-3, stilt=-17,
+           nlook=8, nturn=5, ntilt=-16,
+           axL=HX, ayL=HY, azL=HZ, gL=1.0, cL=30, uL=0.03, mL=1.0, bL=0.0, oL=0.0,
+           axR=-IX, ayR=HY, azR=IZ_, gR=1.0, cR=2, uR=0.0, mR=1.0, bR=0.0, oR=0.0,
+           fxR=-0.135, fyR=-0.140, fzR=FIR, qR=4, yR=24, kR=0.85,
+           fxL=0.065, fyL=-0.135, fzL=FIL, qL=4, yL=10, kL=0.4)
+ICE_T, HIT, TAP, KICK1, KICK2 = 1.0, 0.60, 0.86, 0.74, 0.88
+I0, I1 = mirror(ICE), lift(ICE, 1.0)
+RISEI = pchip([0.0, 0.20, 0.32, 0.42, 0.50, 0.58, 0.66, 0.76, 1.0], [0.0, 0.0, 0.12, 0.45, 0.76, 0.96, 1.03, 1.0, 1.0])
+
+
+def ai(t, z):
+    return at(t, z, RISEI)
+
+
+ICE_KEYS = {
+    # sinks and twists away under the right axe; drives up; the hit goes through him; two kicks, each lifts him a little
+    "hx": [(0.20, -0.045), (0.38, 0.005), (0.56, 0.020), (0.68, 0.035), (0.82, 0.030)],
+    "hy": [(0.20, 0.022), (0.38, 0.020), (0.54, -0.010), (HIT, -0.028), (0.645, 0.022), (0.69, -0.024), (KICK1, -0.008), (0.79, -0.030), (KICK2, -0.022)],
+    "hz": [(0.20, -0.070), (0.36, -0.010), (0.54, 0.020), (HIT, 0.004), (0.645, -0.048), (0.69, -0.008), (KICK1, -0.044), (0.80, -0.018), (KICK2, -0.042)],
+    "hyaw": [(0.22, 14), (0.42, 12), (0.58, -8), (0.70, 0)],
+    "htilt": [(0.20, -13), (0.42, -4), (0.58, 11), (0.70, 5)],
+    "hpitch": [(0.20, 8), (0.42, -4), (0.58, 8), (0.66, 0), (0.80, 4)],
+    "syaw": [(0.22, 24), (0.42, 36), (0.58, -24), (0.68, -8)],
+    "stilt": [(0.22, 24), (0.42, 4), (0.58, -30), (0.66, -14), (0.74, -20)],
+    "spitch": [(0.22, 4), (0.42, -14), (0.58, 12), (0.645, -6), (0.70, 1)],
+    "nlook": [(0.16, 14), (0.42, 26), (0.58, 4), (0.645, 20), (0.70, 6), (0.82, 10)],
+    "nturn": [(0.16, 12), (0.42, 10), (0.60, 6)],
+    "ntilt": [(0.18, 20), (0.42, 2), (0.58, -22), (0.645, -12), (0.72, -18)],
+    # the left axe: out of the ice, wide and far back over the shoulder, held there while the body goes; whips over; hits; stays
+    "axL": [(0.05, IX + 0.004), (0.18, 0.310), (0.34, 0.312), (0.46, 0.312), (0.545, 0.312), (HIT, HX), (0.70, HX)],
+    "ayL": [(0.05, HY + 0.02), (0.18, 0.040), (0.34, 0.110), (0.46, 0.110), (0.545, -0.03), (HIT, HY), (0.70, HY)],
+    "azL": [(0.05, IZ_ + 0.005), ai(0.18, 0.490), ai(0.34, 0.640), ai(0.46, 0.730), ai(0.545, 0.785), (HIT, HZ + W), (0.70, HZ + W)],
+    "bL": [(0.05, 12), (0.18, 38), (0.34, 66), (0.46, 74), (0.545, 36), (HIT, -7), (0.64, 3), (0.70, 0)],
+    "oL": [(0.05, 2), (0.18, 34), (0.34, 74), (0.46, 72), (0.55, 24), (HIT, 0), (0.70, 0)],
+    "cL": [(0.18, 4), (0.42, 26), (HIT, 38), (0.68, 30)],
+    "uL": [(0.40, 0.0), (0.56, 0.04), (0.70, 0.03)],
+    # the right axe holds till the left one is in; comes out, goes in again lower down
+    "axR": [(0.465, -HX), (0.60, -0.305), (0.76, -0.325), (0.82, -0.315), (TAP, -IX), (0.94, -IX)],
+    "ayR": [(0.465, HY), (0.60, 0.030), (0.76, 0.050), (0.82, 0.0), (TAP, HY), (0.94, HY)],
+    "azR": [(0.465, HZ), ai(0.60, 0.385), ai(0.76, 0.505), ai(0.82, 0.530), (TAP, IZ_ + W), (0.94, IZ_ + W)],
+    "bR": [(0.465, 0), (0.62, 20), (0.78, 46), (TAP, -4), (0.92, 0)],
+    "oR": [(0.465, 0), (0.62, 14), (0.77, 48), (TAP, 0), (0.94, 0)],
+    "cR": [(0.20, 34), (0.45, 4), (0.62, -10), (0.80, 4)],
+    "uR": [(0.20, 0.035), (0.45, 0.0), (0.80, 0.0)],
+    # the feet: push, come out, trail; the right one kicks in high, then the left one low
+    "fxL": [(0.25, 0.135), (0.44, 0.120), (0.62, 0.085), (0.80, 0.080), (KICK2, 0.065), (0.95, 0.065)],
+    "fyL": [(0.25, -0.140), (0.44, 0.010), (0.62, 0.030), (0.785, 0.070), (KICK2, -0.135), (0.95, -0.135)],
+    "fzL": [(0.25, FIR), ai(0.44, 0.120), ai(0.62, 0.105), ai(0.785, 0.130), (KICK2, FIL + W), (0.95, FIL + W)],
+    "qL": [(0.26, 4), (0.42, -34), (0.62, -26), (0.785, -12), (KICK2, 7), (0.95, 4)],
+    "yL": [(0.28, 24), (0.62, 10)],
+    "kL": [(0.28, 0.85), (0.50, 0.45), (0.80, 0.4)],
+    "fxR": [(0.26, -0.065), (0.42, -0.080), (0.56, -0.135), (0.67, -0.150), (KICK1, -0.135), (0.84, -0.135)],
+    "fyR": [(0.26, -0.135), (0.42, 0.020), (0.56, 0.050), (0.65, 0.065), (KICK1, -0.140), (0.84, -0.140)],
+    "fzR": [(0.26, FIL), ai(0.42, 0.125), ai(0.56, 0.150), ai(0.65, 0.180), (KICK1, FIR + W), (0.84, FIR + W)],
+    "qR": [(0.24, 4), (0.40, -30), (0.56, -20), (0.65, -10), (KICK1, 7), (0.82, 4)],
+    "yR": [(0.26, 10), (0.60, 26)],
+    "kR": [(0.26, 0.4), (0.58, 0.85)],
+}
+_I = curves(I0, I1, ICE_T, ICE_KEYS)
+
+
+def ice_L(t):
+    return {k: f(t) for k, f in _I.items()}, RISEI(t) * STEP
+
+
+both("ice", ICE_T, 60, ice_L)
+CONTACTS["ice_L"] = {"handR": [0, 0.465], "handL": [HIT, ICE_T], "handR2": [TAP, ICE_T], "footL": [0, 0.25], "footR": [0, 0.25],
+                     "footR2": [KICK1, ICE_T], "footL2": [KICK2, ICE_T]}
+
+
+def ice_hang_L(t):
+    """hangs in the long left arm: breathes, sinks away from the ice, looks up and round; hands and feet stay in"""
+    w = 2 * math.pi * t / HANG_T
+    a, b, c = (1 - math.cos(w)) / 2, math.sin(w) - 0.5 * math.sin(2 * w), (1 - math.cos(2 * w)) / 2
+    p = dict(ICE)
+    p["hx"] += -0.020 * a - 0.006 * b
+    p["hy"] += 0.016 * a
+    p["hz"] += -0.010 * a + 0.010 * c
+    p["htilt"] += 5 * a + 2 * b
+    p["hyaw"] += -2 * a
+    p["stilt"] += -3 * a - 2 * b
+    p["syaw"] += 3 * a
+    p["spitch"] += -3 * c
+    p["ntilt"] += 5 * a - 3 * b
+    p["nlook"] += 14 * a - 3 * b
+    p["nturn"] += -10 * a
+    p["cL"] += 2 * c
+    p["cR"] += 3 * c
+    return p, 0.0
+
+
+both("ice_hang", HANG_T, 30, ice_hang_L)
+CONTACTS["ice_hang_L"] = {k: [0, HANG_T] for k in ("handL", "handR", "footL", "footR")}
+
+
 def _side(k):
     n = k.rstrip("2")
     return n[:-1] + "LR"[n[-1] == "L"] + k[len(n):]
@@ -246,4 +348,6 @@ for _n in list(CONTACTS):
 
 # which clip may follow which (the last pose is the next one's first)
 CHAINS = [("climb_L", "climb_R"), ("climb_R", "climb_L"), ("climb_L", "hang_L"), ("climb_R", "hang_R"), ("hang_L", "hang_L"), ("hang_R", "hang_R"),
-          ("hang_L", "climb_R"), ("hang_R", "climb_L"), ("hang_L", "leap_L"), ("hang_R", "leap_R"), ("leap_L", "hang_R"), ("leap_R", "hang_L")]
+          ("hang_L", "climb_R"), ("hang_R", "climb_L"), ("hang_L", "leap_L"), ("hang_R", "leap_R"), ("leap_L", "hang_R"), ("leap_R", "hang_L"),
+          ("ice_L", "ice_R"), ("ice_R", "ice_L"), ("ice_L", "ice_hang_L"), ("ice_R", "ice_hang_R"), ("ice_hang_L", "ice_R"), ("ice_hang_R", "ice_L"),
+          ("ice_hang_L", "ice_hang_L"), ("ice_hang_R", "ice_hang_R")]
