@@ -78,7 +78,7 @@ const doc = {
   name: 'Sky Peaks', version: 1, made: '2026-12-21 by C1 (blender/hp2/course.cjs)',
   frame: { up: '+Y', units: 'metres', downhill: '+Z', riderLeft: '+X', blender: 'Blender glTF import maps game (x, y, z) to Blender (x, -z, y): downhill is Blender -Y, up is +Z. Use the default glTF importer and exporter (+Y up), never move the grey reference, and export each world GLB in place (its world position, no root transform)',
     snowPlane: 'y = -z * 0.305731 (17 degrees); the piste is this plane, flat across, no rolls, no banking', slope: r3(SL) },
-  piste: { halfWidth: 9, note: 'the groomed piste |x| <= 9 m everywhere on the islands (the pipe world: the pipe and its decks); match the plane to 2 cm where he rides', islandTopMinHalfWidth: 16, islandNote: 'snowy island top at least 16 m out from the line (pipe world: 15 m past the decks, |x| >= 13.2 + 2), then the rocky edge and underside; outside the keep-out boxes everything is free' },
+  piste: { halfWidth: 9, note: 'the groomed piste |x| <= 9 m everywhere on the islands (the pipe world: the pipe and its decks); match the plane to 2 cm where he rides', islandTopMinHalfWidth: 16, islandNote: 'snowy island top at least 16 m out from the line (pipe world: decks to |x| 10.4, island top from there to at least |x| 14.4), then the rocky edge and underside; outside the keep-out boxes everything is free' },
   start: { z: 1, gateZ: 4, note: 'he waits at z = 1 (menu); start gate at z = 4, inner width at least 10 m, top at least 4.5 m; the start hut beside, outside |x| 6' },
   finish: { gateZ: FIN_Z, stopZ: STOP, note: 'finish gate at gateZ (inner width at least 12 m, top at least 6 m); he slows to a stop about stopZ; the podium scene (code) is built where he stops' },
   worlds: WORLDS,
