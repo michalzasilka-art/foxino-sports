@@ -355,6 +355,7 @@ export default {
   gateAt(x) { let b = -1; GX.forEach((gx, k) => { if (Math.abs(x - gx) < GCLR + 0.4) b = k; }); return b; },
   update(E, dt, rdt) {
     if (!S.ski || !S.path) return; const { THREE } = E, P = S.path, I = S.input, t = E.T, FA = S.FA, race = S.phase === 'race';
+    { const ta = race || S.phase === 'start' ? 'none' : ''; if (S.ta !== ta) { S.ta = ta; document.documentElement.style.touchAction = document.body.style.touchAction = ta; } }   // (snow.css says manipulation: a phone took a sideways finger drag as a pan and cancelled the steering after ~12 px)
     // the sea: swell, colours and light change section by section; the same amp lifts the water and everything on it
     const sec = secOf(S.s), SC = SECTIONS[S.phase === 'menu' || S.phase === 'start' ? 0 : sec], k1 = 1 - Math.exp(-0.6 * rdt);
     S.amp += (SC.amp - S.amp) * k1; S.waterU.uT.value = t; S.waterU.uAmp.value = S.amp;
