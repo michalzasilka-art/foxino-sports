@@ -1,0 +1,60 @@
+// hpworld.js: the new Halfpipe's world, "Sky Peaks" (2026-12-21, Michal: "completly redesign with blender MCP only the halfpipe game using same
+// graphics and style of 3D models from the chatgpt maps Climb and jetskis"). The course is fixed: models/hp2/course.json (made by
+// blender/hp2/course.cjs) says where everything is; halfpipe.js lays the run out by the same rules. This file builds what is round the ride:
+//  · each world's GLB (models/hp2/w1..w4.glb from the Blender lanes, the course pieces in course.glb), each hidden when the camera is far;
+//  · until a world has its model: the grey stand-in (models/hp2/course-grey.glb: the piste and the island tops) on a faceted rock underside;
+//  · the cloud sea below the islands and faceted clouds drifting past, all in one instanced mesh.
+// The sky, the sun and the fog are the engine's (look2 + the mood). Only ?sport=halfpipe without ?hp=old comes here.
+const V = 7;   // (the models' cache version)
+const ROCK = [0x535e73, 0x697284, 0x455069], SNOW = [0xf5fbff, 0xe6f0fa, 0xdbe7f5];
+const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+
+export function hpWorld(E, g, C) {   // C: the course (course.json) plus { SL }
+  const { THREE } = E, W = { groups: [], clouds: null, t: 0, C };
+  const yP = (z) => -z * C.SL;
+  const spans = (z0, z1) => { let L = [[z0, z1]]; for (const v of C.voids) L = L.flatMap(([p, q]) => v.z1 <= p || v.z0 >= q ? [[p, q]] : [[p, Math.min(q, v.z0)], [Math.max(p, v.z1), q]].filter(([u, w]) => w - u > 0.5)); return L; };
+  const flatMat = (vc) => new THREE.MeshStandardMaterial({ vertexColors: vc, color: 0xffffff, roughness: 0.92, metalness: 0, flatShading: true });
+  // one world: its group, the grey stand-in now, its own model when it loads
+  for (const w of C.worlds) { const grp = new THREE.Group(); grp.name = 'HP2_World' + w.id; grp.userData.w = w; g.add(grp); W.groups.push(grp);
+    const grey = new THREE.Group(); grey.name = 'grey'; grp.add(grey); grp.userData.grey = grey;
+    for (const [a, b] of spans(w.z0, w.z1)) grey.add(underside(THREE, a, b, w.id === 3 ? 14.4 : 16, yP, flatMat(true))); }
+  // the grey piste and tops (course-grey.glb); hidden in a world once its own model is there
+  E.loadGLB(`models/hp2/course-grey.glb?v=${V}`).then((gl) => { const pm = new THREE.MeshStandardMaterial({ color: 0xeef5fd, roughness: 0.85, flatShading: true }), tm = new THREE.MeshStandardMaterial({ color: 0xdbe7f5, roughness: 0.9, flatShading: true });
+    for (const o of [...gl.scene.children]) { const m = /^(Piste|IslandTopMin)_W(\d)$/.exec(o.name); if (!m) continue; const grp = W.groups[+m[2] - 1]; if (!grp) continue; o.material = m[1] === 'Piste' ? pm : tm; o.receiveShadow = true; o.castShadow = false; grp.userData.grey.add(o); } })
+    .catch((e) => console.warn('hp2 grey', e));
+  // the lanes' models: each world, and the course pieces (B) in one file; missing files are fine (the grey stays)
+  W.ready = Promise.all([1, 2, 3, 4].map((i) => E.loadGLB(`models/hp2/w${i}.glb?v=${V}`).then((gl) => { const grp = W.groups[i - 1]; grp.userData.grey.visible = false; dress(gl.scene); grp.add(gl.scene); return true; }).catch(() => false)))
+    .then((have) => { W.have = have; return E.loadGLB(`models/hp2/course.glb?v=${V}`).then((gl) => { dress(gl.scene); g.add(gl.scene); W.course = gl.scene; return true; }).catch(() => false); });
+  function dress(root) { root.traverse((o) => { if (!o.isMesh) return; o.receiveShadow = true; o.castShadow = !/^(Island|Under|Cloud|Far|Peak|Piste)/i.test(o.name); if (o.material && /Glow|Fire|Flame/i.test(o.material.name)) o.castShadow = false; }); }
+  W.clouds = makeClouds(THREE, C, yP); g.add(W.clouds);
+  W.update = (rdt) => {
+    const cz = E.camera.position.z, dd = E.drawDist;
+    for (const grp of W.groups) { const w = grp.userData.w; grp.visible = w.z1 > cz - 40 && w.z0 < cz + dd; }
+    W.t += rdt; const cl = W.clouds; if (cl) { const U = cl.userData; for (let i = 0; i < U.n; i++) { const p = U.p[i]; let x = p.x + U.v[i] * W.t; x = ((x + 160) % 320 + 320) % 320 - 160; U.m.compose(U.v3.set(x, p.y, p.z), U.q[i], U.s[i]); cl.setMatrixAt(i, U.m); } cl.instanceMatrix.needsUpdate = true; }
+  };
+  return W;
+}
+
+// a faceted rock underside under one island span: a ring at the top edge (snow lip), narrowing down in two rock rings to a point
+function underside(THREE, z0, z1, hw, yP, mat) {
+  const pos = [], col = [], N = 18, L = z1 - z0, cz = (z0 + z1) / 2;
+  const ring = (k, rx, rz, dy) => { const P = []; for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, j = 1 + 0.12 * (hash(i + k * 7, z0) - 0.5); const x = Math.cos(a) * rx * j, z = cz + Math.sin(a) * rz * j; P.push([x, yP(Math.max(z0, Math.min(z1, z))) - dy - 2.2 * hash(i, k + z0), z]); } return P; };
+  const rx = hw + 2, rz = L / 2 + 2, R0 = ring(0, rx, rz, 0.15), R1 = ring(1, rx * 0.86, rz * 0.9, 4 + L * 0.03), R2 = ring(2, rx * 0.55, rz * 0.62, 10 + L * 0.07), tip = [0, yP(cz) - 18 - L * 0.12, cz];
+  const tri = (a, b, c, k) => { pos.push(...a, ...b, ...c); const cc = new THREE.Color(k); for (let i = 0; i < 3; i++) col.push(cc.r, cc.g, cc.b); };
+  const band = (A, B, cols, f) => { for (let i = 0; i < N; i++) { const j = (i + 1) % N; tri(A[i], B[i], B[j], cols[(i + f) % cols.length]); tri(A[i], B[j], A[j], cols[(i + f + 1) % cols.length]); } };
+  band(R0, R1, [SNOW[1], ROCK[1], SNOW[2]], 0); band(R1, R2, ROCK, 1); for (let i = 0; i < N; i++) tri(R2[i], tip, R2[(i + 1) % N], ROCK[(i + 2) % 3]);
+  const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gm.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); gm.computeVertexNormals();
+  const m = new THREE.Mesh(gm, mat); m.name = 'Under'; m.receiveShadow = false; m.castShadow = false; return m;
+}
+
+// the cloud sea and drifting clouds: puffs of a 20-face icosahedron, flat white, each cloud 3-6 puffs; one instanced mesh
+function makeClouds(THREE, C, yP) {
+  const geo = new THREE.IcosahedronGeometry(1, 0), mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true, emissive: 0xdfefff, emissiveIntensity: 0.25 });
+  const P = []; let k = 0; const zA = -60, zB = C.end + 80;
+  for (let z = zA; z < zB; z += 34) for (const sd of [-1, 1]) for (let r = 0; r < 2; r++) { k++; const x = sd * (28 + r * 34 + hash(k, 1) * 22), y = yP(z) - 24 - r * 10 - hash(k, 2) * 12, n = 3 + Math.floor(hash(k, 3) * 4), s = 3.5 + hash(k, 4) * 3.5;
+    for (let i = 0; i < n; i++) P.push([x + (i - n / 2) * s * 0.9, y + hash(k, i + 5) * s * 0.5, z + (hash(k, i + 9) - 0.5) * s * 1.4, s * (0.7 + hash(k, i + 13) * 0.5)]); }
+  for (const v of C.voids) for (let z = v.z0 - 2; z < v.z1 + 2; z += 4) for (let x = -14; x <= 14; x += 6) { k++; const s = 3 + hash(k, 1) * 2.5; P.push([x + hash(k, 2) * 3, yP(z) - 9 - hash(k, 3) * 5, z, s]); }   // (the clouds seen through each gap)
+  const im = new THREE.InstancedMesh(geo, mat, P.length), U = im.userData = { n: P.length, p: [], v: [], q: [], s: [], m: new THREE.Matrix4(), v3: new THREE.Vector3() };
+  P.forEach(([x, y, z, s], i) => { U.p.push({ x, y, z }); U.v.push(0.6 + hash(i, 21) * 0.8); U.q.push(new THREE.Quaternion().setFromEuler(new THREE.Euler(hash(i, 22) * 3, hash(i, 23) * 3, 0))); U.s.push(new THREE.Vector3(s * 1.5, s * 0.75, s)); U.m.compose(U.v3.set(x, y, z), U.q[i], U.s[i]); im.setMatrixAt(i, U.m); });
+  im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.name = 'Clouds'; return im;
+}

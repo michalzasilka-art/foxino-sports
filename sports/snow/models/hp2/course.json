@@ -1,0 +1,1264 @@
+{
+ "name": "Sky Peaks",
+ "version": 1,
+ "made": "2026-12-21 by C1 (blender/hp2/course.cjs)",
+ "frame": {
+  "up": "+Y",
+  "units": "metres",
+  "downhill": "+Z",
+  "riderLeft": "+X",
+  "blender": "Blender glTF import maps game (x, y, z) to Blender (x, -z, y): downhill is Blender -Y, up is +Z. Use the default glTF importer and exporter (+Y up), never move the grey reference, and export each world GLB in place (its world position, no root transform)",
+  "snowPlane": "y = -z * 0.305731 (17 degrees); the piste is this plane, flat across, no rolls, no banking",
+  "slope": 0.306
+ },
+ "piste": {
+  "halfWidth": 9,
+  "note": "the groomed piste |x| <= 9 m everywhere on the islands (the pipe world: the pipe and its decks); match the plane to 2 cm where he rides",
+  "islandTopMinHalfWidth": 16,
+  "islandNote": "snowy island top at least 16 m out from the line (pipe world: decks to |x| 10.4, island top from there to at least |x| 14.4), then the rocky edge and underside; outside the keep-out boxes everything is free"
+ },
+ "start": {
+  "z": 1,
+  "gateZ": 4,
+  "note": "he waits at z = 1 (menu); start gate at z = 4, inner width at least 10 m, top at least 4.5 m; the start hut beside, outside |x| 6"
+ },
+ "finish": {
+  "gateZ": 610.7,
+  "stopZ": 620.7,
+  "note": "finish gate at gateZ (inner width at least 12 m, top at least 6 m); he slows to a stop about stopZ; the podium scene (code) is built where he stops"
+ },
+ "worlds": [
+  {
+   "id": 1,
+   "name": "Pine Village",
+   "z0": -40,
+   "z1": 100.95
+  },
+  {
+   "id": 2,
+   "name": "Snowy Canyon",
+   "z0": 100.95,
+   "z1": 207.25
+  },
+  {
+   "id": 3,
+   "name": "Frozen Halfpipe",
+   "z0": 207.25,
+   "z1": 358.25
+  },
+  {
+   "id": 4,
+   "name": "Sky Islands",
+   "z0": 358.25,
+   "z1": 660.7
+  }
+ ],
+ "sections": [
+  {
+   "id": "k1",
+   "kind": "kicker",
+   "name": "KICKER",
+   "world": 1,
+   "accent": "#119cff",
+   "x": 0,
+   "s": 18,
+   "lipZ": 22,
+   "len": 4,
+   "lip": 1,
+   "width": 3.6,
+   "table": 0,
+   "back": 1.4,
+   "airTime": 1.05,
+   "airHeight": 1.4,
+   "lipBar": {
+    "z0": 22,
+    "z1": 22.36,
+    "h": 1.06,
+    "note": "the lip edge; the accent colour, white chevrons on the run-in"
+   },
+   "profile": [
+    [
+     0,
+     0
+    ],
+    [
+     0.333,
+     0.015
+    ],
+    [
+     0.667,
+     0.048
+    ],
+    [
+     1,
+     0.095
+    ],
+    [
+     1.333,
+     0.154
+    ],
+    [
+     1.667,
+     0.226
+    ],
+    [
+     2,
+     0.308
+    ],
+    [
+     2.333,
+     0.4
+    ],
+    [
+     2.667,
+     0.502
+    ],
+    [
+     3,
+     0.613
+    ],
+    [
+     3.333,
+     0.733
+    ],
+    [
+     3.667,
+     0.863
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     4.35,
+     1
+    ],
+    [
+     5.75,
+     0
+    ]
+   ],
+   "profileNote": "[u, h]: u metres down the run from s, h metres over the snow plane; the ride surface; sides straight down to 0.3 m under the snow",
+   "landing": {
+    "min": 7,
+    "max": 16,
+    "note": "metres past the lip where he can come down"
+   }
+  },
+  {
+   "id": "r1",
+   "kind": "rail",
+   "name": "RAIL",
+   "world": 1,
+   "accent": "#ff7032",
+   "x": 0,
+   "a": 44.95,
+   "b": 57.95,
+   "h": 0.5,
+   "arch": 0,
+   "funHump": false,
+   "boxWidth": null,
+   "riderTop": 0.07,
+   "topLine": [
+    [
+     44.95,
+     0.5
+    ],
+    [
+     45.414,
+     0.5
+    ],
+    [
+     45.879,
+     0.5
+    ],
+    [
+     46.343,
+     0.5
+    ],
+    [
+     46.807,
+     0.5
+    ],
+    [
+     47.271,
+     0.5
+    ],
+    [
+     47.736,
+     0.5
+    ],
+    [
+     48.2,
+     0.5
+    ],
+    [
+     48.664,
+     0.5
+    ],
+    [
+     49.129,
+     0.5
+    ],
+    [
+     49.593,
+     0.5
+    ],
+    [
+     50.057,
+     0.5
+    ],
+    [
+     50.521,
+     0.5
+    ],
+    [
+     50.986,
+     0.5
+    ],
+    [
+     51.45,
+     0.5
+    ],
+    [
+     51.914,
+     0.5
+    ],
+    [
+     52.379,
+     0.5
+    ],
+    [
+     52.843,
+     0.5
+    ],
+    [
+     53.307,
+     0.5
+    ],
+    [
+     53.771,
+     0.5
+    ],
+    [
+     54.236,
+     0.5
+    ],
+    [
+     54.7,
+     0.5
+    ],
+    [
+     55.164,
+     0.5
+    ],
+    [
+     55.629,
+     0.5
+    ],
+    [
+     56.093,
+     0.5
+    ],
+    [
+     56.557,
+     0.5
+    ],
+    [
+     57.021,
+     0.5
+    ],
+    [
+     57.486,
+     0.5
+    ],
+    [
+     57.95,
+     0.5
+    ]
+   ],
+   "topNote": "[z, h]: the top of the bar or box over the snow plane (he stands riderTop higher); he hops on 1.4 m before a and off over the last metre to b + 2"
+  },
+  {
+   "id": "r2",
+   "kind": "box",
+   "name": "BOX",
+   "world": 1,
+   "accent": "#ad66ff",
+   "x": 0,
+   "a": 75.95,
+   "b": 88.95,
+   "h": 0.42,
+   "arch": 0,
+   "funHump": false,
+   "boxWidth": 0.7,
+   "riderTop": 0.02,
+   "topLine": [
+    [
+     75.95,
+     0.42
+    ],
+    [
+     76.414,
+     0.42
+    ],
+    [
+     76.879,
+     0.42
+    ],
+    [
+     77.343,
+     0.42
+    ],
+    [
+     77.807,
+     0.42
+    ],
+    [
+     78.271,
+     0.42
+    ],
+    [
+     78.736,
+     0.42
+    ],
+    [
+     79.2,
+     0.42
+    ],
+    [
+     79.664,
+     0.42
+    ],
+    [
+     80.129,
+     0.42
+    ],
+    [
+     80.593,
+     0.42
+    ],
+    [
+     81.057,
+     0.42
+    ],
+    [
+     81.521,
+     0.42
+    ],
+    [
+     81.986,
+     0.42
+    ],
+    [
+     82.45,
+     0.42
+    ],
+    [
+     82.914,
+     0.42
+    ],
+    [
+     83.379,
+     0.42
+    ],
+    [
+     83.843,
+     0.42
+    ],
+    [
+     84.307,
+     0.42
+    ],
+    [
+     84.771,
+     0.42
+    ],
+    [
+     85.236,
+     0.42
+    ],
+    [
+     85.7,
+     0.42
+    ],
+    [
+     86.164,
+     0.42
+    ],
+    [
+     86.629,
+     0.42
+    ],
+    [
+     87.093,
+     0.42
+    ],
+    [
+     87.557,
+     0.42
+    ],
+    [
+     88.021,
+     0.42
+    ],
+    [
+     88.486,
+     0.42
+    ],
+    [
+     88.95,
+     0.42
+    ]
+   ],
+   "topNote": "[z, h]: the top of the bar or box over the snow plane (he stands riderTop higher); he hops on 1.4 m before a and off over the last metre to b + 2"
+  },
+  {
+   "id": "k2",
+   "kind": "kicker",
+   "name": "TABLE TOP",
+   "world": 2,
+   "accent": "#ffcc1a",
+   "x": 0,
+   "s": 112.95,
+   "lipZ": 117.45,
+   "len": 4.5,
+   "lip": 1.3,
+   "width": 5,
+   "table": 6,
+   "back": 1.8,
+   "airTime": 1.45,
+   "airHeight": 1.9,
+   "lipBar": {
+    "z0": 117.45,
+    "z1": 117.81,
+    "h": 1.36,
+    "note": "the lip edge; the accent colour, white chevrons on the run-in"
+   },
+   "profile": [
+    [
+     0,
+     0
+    ],
+    [
+     0.375,
+     0.019
+    ],
+    [
+     0.75,
+     0.062
+    ],
+    [
+     1.125,
+     0.123
+    ],
+    [
+     1.5,
+     0.201
+    ],
+    [
+     1.875,
+     0.293
+    ],
+    [
+     2.25,
+     0.4
+    ],
+    [
+     2.625,
+     0.52
+    ],
+    [
+     3,
+     0.653
+    ],
+    [
+     3.375,
+     0.797
+    ],
+    [
+     3.75,
+     0.954
+    ],
+    [
+     4.125,
+     1.121
+    ],
+    [
+     4.5,
+     1.3
+    ],
+    [
+     10.85,
+     1.3
+    ],
+    [
+     12.65,
+     0
+    ]
+   ],
+   "profileNote": "[u, h]: u metres down the run from s, h metres over the snow plane; the ride surface; sides straight down to 0.3 m under the snow",
+   "landing": {
+    "min": 9,
+    "max": 22,
+    "note": "metres past the lip where he can come down"
+   }
+  },
+  {
+   "id": "cave",
+   "kind": "cave",
+   "name": "CAMPFIRE CAVE",
+   "world": 2,
+   "a": 147.2,
+   "b": 171.2,
+   "inner": {
+    "halfWidth": 6.5,
+    "height": 6.8
+   },
+   "note": "a short ride through the campfire cave: mouth at a, out at b; the piste runs straight through; the campfire in a side bay at x -7.5 .. -10 (outside the keep-out), warm light"
+  },
+  {
+   "id": "k4",
+   "kind": "kicker",
+   "name": "STEP-UP",
+   "world": 2,
+   "accent": "#87ca3b",
+   "x": 0,
+   "s": 185.2,
+   "lipZ": 189.2,
+   "len": 4,
+   "lip": 1.15,
+   "width": 4,
+   "table": 0,
+   "back": 1.4,
+   "airTime": 1.15,
+   "airHeight": 1.6,
+   "lipBar": {
+    "z0": 189.2,
+    "z1": 189.56,
+    "h": 1.21,
+    "note": "the lip edge; the accent colour, white chevrons on the run-in"
+   },
+   "profile": [
+    [
+     0,
+     0
+    ],
+    [
+     0.333,
+     0.017
+    ],
+    [
+     0.667,
+     0.055
+    ],
+    [
+     1,
+     0.109
+    ],
+    [
+     1.333,
+     0.178
+    ],
+    [
+     1.667,
+     0.26
+    ],
+    [
+     2,
+     0.354
+    ],
+    [
+     2.333,
+     0.46
+    ],
+    [
+     2.667,
+     0.577
+    ],
+    [
+     3,
+     0.705
+    ],
+    [
+     3.333,
+     0.844
+    ],
+    [
+     3.667,
+     0.992
+    ],
+    [
+     4,
+     1.15
+    ],
+    [
+     4.35,
+     1.15
+    ],
+    [
+     5.75,
+     0
+    ]
+   ],
+   "profileNote": "[u, h]: u metres down the run from s, h metres over the snow plane; the ride surface; sides straight down to 0.3 m under the snow",
+   "landing": {
+    "min": 8,
+    "max": 19,
+    "note": "metres past the lip where he can come down"
+   }
+  },
+  {
+   "id": "p",
+   "kind": "pipe",
+   "name": "HALFPIPE",
+   "world": 3,
+   "a": 221.25,
+   "b": 346.25,
+   "x": 0,
+   "flat": 2.6,
+   "radius": 4.8,
+   "vert": 0.3,
+   "deck": 3,
+   "top": 5.1,
+   "halfWidth": 10.4,
+   "profile": [
+    [
+     0,
+     0
+    ],
+    [
+     2.6,
+     0
+    ],
+    [
+     3.08,
+     0.024
+    ],
+    [
+     3.56,
+     0.097
+    ],
+    [
+     4.04,
+     0.221
+    ],
+    [
+     4.52,
+     0.401
+    ],
+    [
+     5,
+     0.643
+    ],
+    [
+     5.48,
+     0.96
+    ],
+    [
+     5.96,
+     1.372
+    ],
+    [
+     6.44,
+     1.92
+    ],
+    [
+     6.92,
+     2.708
+    ],
+    [
+     7.4,
+     4.8
+    ],
+    [
+     7.4,
+     5.1
+    ],
+    [
+     10.4,
+     5.1
+    ]
+   ],
+   "profileNote": "[x, y] for x >= 0 (mirror for x < 0), y over the snow plane, the same along a..b; he enters the flat bottom at a from the piste (the bottom is the plane itself); the lips at |x| = 7.4, 5.1 m up; decks 3 m wide (to |x| = 10.4); both ends open to the piste at the bottom, the walls ending in ramps down to the snow"
+  },
+  {
+   "id": "r3",
+   "kind": "rainbow",
+   "name": "RAINBOW RAIL",
+   "world": 4,
+   "accent": "#ff7032",
+   "x": 0,
+   "a": 364.25,
+   "b": 378.25,
+   "h": 0.45,
+   "arch": 1,
+   "funHump": false,
+   "boxWidth": null,
+   "riderTop": 0.07,
+   "topLine": [
+    [
+     364.25,
+     0.45
+    ],
+    [
+     364.75,
+     0.562
+    ],
+    [
+     365.25,
+     0.673
+    ],
+    [
+     365.75,
+     0.78
+    ],
+    [
+     366.25,
+     0.884
+    ],
+    [
+     366.75,
+     0.982
+    ],
+    [
+     367.25,
+     1.073
+    ],
+    [
+     367.75,
+     1.157
+    ],
+    [
+     368.25,
+     1.232
+    ],
+    [
+     368.75,
+     1.297
+    ],
+    [
+     369.25,
+     1.351
+    ],
+    [
+     369.75,
+     1.394
+    ],
+    [
+     370.25,
+     1.425
+    ],
+    [
+     370.75,
+     1.444
+    ],
+    [
+     371.25,
+     1.45
+    ],
+    [
+     371.75,
+     1.444
+    ],
+    [
+     372.25,
+     1.425
+    ],
+    [
+     372.75,
+     1.394
+    ],
+    [
+     373.25,
+     1.351
+    ],
+    [
+     373.75,
+     1.297
+    ],
+    [
+     374.25,
+     1.232
+    ],
+    [
+     374.75,
+     1.157
+    ],
+    [
+     375.25,
+     1.073
+    ],
+    [
+     375.75,
+     0.982
+    ],
+    [
+     376.25,
+     0.884
+    ],
+    [
+     376.75,
+     0.78
+    ],
+    [
+     377.25,
+     0.673
+    ],
+    [
+     377.75,
+     0.562
+    ],
+    [
+     378.25,
+     0.45
+    ]
+   ],
+   "topNote": "[z, h]: the top of the bar or box over the snow plane (he stands riderTop higher); he hops on 1.4 m before a and off over the last metre to b + 2"
+  },
+  {
+   "id": "r4",
+   "kind": "funbox",
+   "name": "FUN BOX",
+   "world": 4,
+   "accent": "#ad66ff",
+   "x": 0,
+   "a": 396.25,
+   "b": 408.25,
+   "h": 0.5,
+   "arch": 0,
+   "funHump": true,
+   "boxWidth": 0.7,
+   "riderTop": 0.02,
+   "topLine": [
+    [
+     396.25,
+     0.5
+    ],
+    [
+     396.679,
+     0.5
+    ],
+    [
+     397.107,
+     0.5
+    ],
+    [
+     397.536,
+     0.505
+    ],
+    [
+     397.964,
+     0.528
+    ],
+    [
+     398.393,
+     0.561
+    ],
+    [
+     398.821,
+     0.589
+    ],
+    [
+     399.25,
+     0.6
+    ],
+    [
+     399.679,
+     0.6
+    ],
+    [
+     400.107,
+     0.6
+    ],
+    [
+     400.536,
+     0.6
+    ],
+    [
+     400.964,
+     0.6
+    ],
+    [
+     401.393,
+     0.6
+    ],
+    [
+     401.821,
+     0.6
+    ],
+    [
+     402.25,
+     0.6
+    ],
+    [
+     402.679,
+     0.6
+    ],
+    [
+     403.107,
+     0.6
+    ],
+    [
+     403.536,
+     0.6
+    ],
+    [
+     403.964,
+     0.6
+    ],
+    [
+     404.393,
+     0.6
+    ],
+    [
+     404.821,
+     0.6
+    ],
+    [
+     405.25,
+     0.6
+    ],
+    [
+     405.679,
+     0.589
+    ],
+    [
+     406.107,
+     0.561
+    ],
+    [
+     406.536,
+     0.528
+    ],
+    [
+     406.964,
+     0.505
+    ],
+    [
+     407.393,
+     0.5
+    ],
+    [
+     407.821,
+     0.5
+    ],
+    [
+     408.25,
+     0.5
+    ]
+   ],
+   "topNote": "[z, h]: the top of the bar or box over the snow plane (he stands riderTop higher); he hops on 1.4 m before a and off over the last metre to b + 2"
+  },
+  {
+   "id": "k3",
+   "kind": "kicker",
+   "name": "GAP JUMP",
+   "world": 4,
+   "accent": "#119cff",
+   "x": 0,
+   "s": 432.25,
+   "lipZ": 437.25,
+   "len": 5,
+   "lip": 1.5,
+   "width": 4.4,
+   "table": 0,
+   "back": 1.6,
+   "airTime": 1.35,
+   "airHeight": 1.9,
+   "lipBar": {
+    "z0": 437.25,
+    "z1": 437.61,
+    "h": 1.56,
+    "note": "the lip edge; the accent colour, white chevrons on the run-in"
+   },
+   "profile": [
+    [
+     0,
+     0
+    ],
+    [
+     0.417,
+     0.022
+    ],
+    [
+     0.833,
+     0.071
+    ],
+    [
+     1.25,
+     0.142
+    ],
+    [
+     1.667,
+     0.232
+    ],
+    [
+     2.083,
+     0.339
+    ],
+    [
+     2.5,
+     0.462
+    ],
+    [
+     2.917,
+     0.6
+    ],
+    [
+     3.333,
+     0.753
+    ],
+    [
+     3.75,
+     0.92
+    ],
+    [
+     4.167,
+     1.1
+    ],
+    [
+     4.583,
+     1.294
+    ],
+    [
+     5,
+     1.5
+    ],
+    [
+     5.35,
+     1.5
+    ],
+    [
+     6.95,
+     0
+    ]
+   ],
+   "profileNote": "[u, h]: u metres down the run from s, h metres over the snow plane; the ride surface; sides straight down to 0.3 m under the snow",
+   "landing": {
+    "min": 9,
+    "max": 22,
+    "note": "metres past the lip where he can come down"
+   }
+  },
+  {
+   "id": "big",
+   "kind": "bigair",
+   "name": "BIG AIR",
+   "world": 4,
+   "accent": "#ff7032",
+   "x": 0,
+   "s": 489.7,
+   "lipZ": 501.7,
+   "len": 12,
+   "lip": 4.6,
+   "width": 9,
+   "table": 0,
+   "back": 5,
+   "airTime": 3.6,
+   "airHeight": 8.5,
+   "lipBar": {
+    "z0": 501.7,
+    "z1": 502.06,
+    "h": 4.66,
+    "note": "the lip edge; the accent colour, white chevrons on the run-in"
+   },
+   "profile": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0.067
+    ],
+    [
+     2,
+     0.219
+    ],
+    [
+     3,
+     0.436
+    ],
+    [
+     4,
+     0.711
+    ],
+    [
+     5,
+     1.038
+    ],
+    [
+     6,
+     1.416
+    ],
+    [
+     7,
+     1.84
+    ],
+    [
+     8,
+     2.309
+    ],
+    [
+     9,
+     2.821
+    ],
+    [
+     10,
+     3.374
+    ],
+    [
+     11,
+     3.968
+    ],
+    [
+     12,
+     4.6
+    ],
+    [
+     12.35,
+     4.6
+    ],
+    [
+     17.35,
+     0
+    ]
+   ],
+   "profileNote": "[u, h]: u metres down the run from s, h metres over the snow plane; the ride surface; sides straight down to 0.3 m under the snow",
+   "landing": {
+    "min": 45,
+    "max": 95,
+    "note": "metres past the lip where he can come down"
+   }
+  }
+ ],
+ "voids": [
+  {
+   "id": "void_rainbow",
+   "why": "the rainbow rail is a bridge between two islands: nothing under it",
+   "z0": 366.75,
+   "z1": 375.75,
+   "hw": 40
+  },
+  {
+   "id": "void_gap",
+   "why": "the gap jump: clouds in the gap",
+   "z0": 439.6,
+   "z1": 445.25,
+   "hw": 40
+  },
+  {
+   "id": "void_big",
+   "why": "the big air flies from the canyon island onto the last island",
+   "z0": 508.05,
+   "z1": 544.7,
+   "hw": 60
+  }
+ ],
+ "keepOut": [
+  {
+   "id": "ko_run",
+   "z0": -6,
+   "z1": 626.7,
+   "x0": -5,
+   "x1": 5,
+   "h0": 0,
+   "h1": 6.5,
+   "why": "the ride line (he carves up to 1.45 m either side) and the follow camera (6-8.5 m behind him, 2.6-3.4 m over him)"
+  },
+  {
+   "id": "ko_menu",
+   "z0": -4,
+   "z1": 6,
+   "x0": -5,
+   "x1": 5,
+   "h0": 0,
+   "h1": 3.5,
+   "why": "the menu camera circles him at 3.6 m, 1.5 m up, at z = 1"
+  },
+  {
+   "id": "ko_air_k1",
+   "z0": 16,
+   "z1": 42,
+   "x0": -4.5,
+   "x1": 4.5,
+   "h0": 0,
+   "h1": 6.4,
+   "why": "KICKER: the air and the camera over the kicker"
+  },
+  {
+   "id": "ko_air_k2",
+   "z0": 110.95,
+   "z1": 143.45,
+   "x0": -4.5,
+   "x1": 4.5,
+   "h0": 0,
+   "h1": 7.2,
+   "why": "TABLE TOP: the air and the camera over the kicker"
+  },
+  {
+   "id": "ko_air_k4",
+   "z0": 183.2,
+   "z1": 212.2,
+   "x0": -4.5,
+   "x1": 4.5,
+   "h0": 0,
+   "h1": 6.75,
+   "why": "STEP-UP: the air and the camera over the kicker"
+  },
+  {
+   "id": "ko_air_k3",
+   "z0": 430.25,
+   "z1": 463.25,
+   "x0": -4.5,
+   "x1": 4.5,
+   "h0": 0,
+   "h1": 7.4,
+   "why": "GAP JUMP: the air and the camera over the kicker"
+  },
+  {
+   "id": "ko_pipe",
+   "z0": 191.25,
+   "z1": 352.25,
+   "x0": -10.9,
+   "x1": 10.9,
+   "h0": -0.1,
+   "h1": 13.1,
+   "why": "the halfpipe: airs up to 5 m over the lips, the camera up to 5.2 m across; only the pipe itself inside"
+  },
+  {
+   "id": "ko_big",
+   "z0": 447.7,
+   "z1": 602.7,
+   "x0": -7,
+   "x1": 7,
+   "h0": 0,
+   "h1": 19.1,
+   "why": "BIG AIR: run-in (camera higher and 8.5 m back), the flight 8.5 m up, the landing"
+  },
+  {
+   "id": "ko_cave",
+   "z0": 143.2,
+   "z1": 175.2,
+   "x0": -6,
+   "x1": 6,
+   "h0": 0,
+   "h1": 6.5,
+   "why": "inside the cave: the camera rides at most 5.1 m over the snow; the roof at least 6.5 m up, walls at least 6 m out"
+  },
+  {
+   "id": "ko_finish",
+   "z0": 604.7,
+   "z1": 636.7,
+   "x0": -9,
+   "x1": 9,
+   "h0": 0,
+   "h1": 7,
+   "why": "the finish and the podium scene (built in code where he stops, about 8 m wide)"
+  }
+ ],
+ "questions": 15,
+ "timing": "as the live game: 4 kickers, 4 rails, 5 pipe airs, the big air (2) = 15",
+ "end": 629.7
+}
