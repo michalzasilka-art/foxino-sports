@@ -543,7 +543,23 @@ const _pk = {}; function keepOff(p, minD) { if (!SEAT || !WZ.size) return p; let
   const need = rockAt(p.x, h, 0.08, 0.14) + minD - ((p.y - _pk.y) * _pk.ny + (p.z - _pk.z) * _pk.nz); if (need > 0) { p.y += _pk.ny * need; p.z += _pk.nz * need; } return p; }
 const KEEP_F = +(Q.get('keepf') ?? 0.12), KEEP_H = +(Q.get('keeph') ?? 0.34), KEEP_B = +(Q.get('keepb') ?? 0.12), KEEP_CH = Q.get('keepch') === '1';   // (the hips' target is ~0.2 m out from the pelvis bone)
 // a foot smearing on the bare rock: on the most forward rock round the shoe (its toe reaches ~12 cm, above or below the ankle)
-function footPos(C, r, side, out) { const u = C.u + latAt(C, r) + side * COL; return wp(u, r * ROW, SEAT && WZ.size ? rockAt(u, r * ROW, 0.1, 0.2) : 0, out); }
+// (T1, Summit's ice: up to 0.4 m deep gaps between its blocks: a foot or a pick set on the plane in front of one hung in the air. How deep the ice is, in
+//  5 cm cells, from Michal's own blocks (~15 ms, once); a foot takes the flushest spot within 15 cm, a pick reaches in after the ice. A row's target
+//  stands still, so this never jitters; &icefit=0: as before)
+const ICEFIT = SUMMIT && Q.get('icefit') !== '0', IZ = { x0: -5.4, y0: 51.5, d: 0.05, w: 216, h: 390, z: null }, FDY = [0, 0.05, -0.05, 0.1, -0.1, 0.15, -0.15], FDX = [0, 0.05, -0.05];
+function iceGrid(objs, sz) { const { x0: X0, y0: Y0, d: D, w: W, h: H } = IZ, Z = new Float32Array(W * H).fill(-0.4 + sz);
+  for (const o of objs) { if (o.alt || o.rank > 1 || o.tag === 'mountain' || o.max[1] < Y0 || o.min[1] > Y0 + H * D) continue; const d = o.data;
+    for (let i = 0; i < o.count; i += 3) { const a = i * 9, b = a + 9, e = a + 18, ax = (d[a] - X0) / D, ay = (d[a + 1] - Y0) / D, bx = (d[b] - X0) / D, by = (d[b + 1] - Y0) / D, cx = (d[e] - X0) / D, cy = (d[e + 1] - Y0) / D, A = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(A) < 1e-6) continue;
+      const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx))), x1 = Math.min(W - 1, Math.floor(Math.max(ax, bx, cx))), y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy))), y1 = Math.min(H - 1, Math.floor(Math.max(ay, by, cy)));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / A, v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / A; if (u < 0 || v < 0 || u + v > 1) continue; const z = d[a + 2] + u * (d[b + 2] - d[a + 2]) + v * (d[e + 2] - d[a + 2]); if (z > Z[y * W + x]) Z[y * W + x] = z; } } }
+  for (let i = 0; i < Z.length; i++) Z[i] -= sz; IZ.z = Z; }
+const iz = (u, h) => (IZ.z ? IZ.z[cl(Math.round((h - IZ.y0) / IZ.d), 0, IZ.h - 1) * IZ.w + cl(Math.round((-u - IZ.x0) / IZ.d), 0, IZ.w - 1)] : 0);   // (over the hold plane, m; his x is mirrored)
+function footPos(C, r, side, out) { const u = C.u + latAt(C, r) + side * COL;
+  if (ICEFIT && IZ.z && secOf(r) >= 3) { const h = r * ROW; let best = 1e9, bu = u, bh = h, bz = 0;
+    for (const dy of FDY) for (const dx of FDX) { let lo = 9, hi = -9; for (const a of [-0.1, -0.05, 0, 0.05, 0.1]) for (const b of [-0.05, 0.05]) { const z = iz(u + dx + b, h + dy + a); lo = Math.min(lo, z); hi = Math.max(hi, z); }
+      const c = (hi - lo) - 0.3 * hi + 0.25 * Math.abs(dy) + 0.3 * Math.abs(dx); if (c < best) { best = c; bu = u + dx; bh = h + dy; bz = hi; } }
+    return wp(bu, bh, Math.max(bz, -0.25), out); }
+  return wp(u, r * ROW, SEAT && WZ.size ? rockAt(u, r * ROW, 0.1, 0.2) : 0, out); }
 function holdPos(C, r, side, out, d = 0.03) {
   if (C.jugs.has(r)) { const u = C.u + C.jugs.get(r); return wp(u + side * 0.07, r * ROW, d + 0.02 + seatZ(u, r * ROW, 0.22, 0.12), out); }
   const u = C.u + latAt(C, r) + side * COL; return wp(u, r * ROW, d + seatZ(u, r * ROW), out);   // (B3's wall: nothing comes more than 2 cm out of the face plane, and his holds reach 16 cm back into it: holds sit on the plane)
@@ -563,7 +579,10 @@ const AXE_DOWN = 0.14, AXE_OUT = 0.19;   // (the wrist: 14 cm below the spot and
 function wristOn(C, r, side, out) {
   r = SP === 2 && MATCH && (r & 1) === 0 && !C.jugs.has(r) && !isLedge(r) && (onRow(r, 1) || onRow(r, -1)) ? r : sideRow(C, r, side);
   if (isLedge(r) && r > 0) { prof(r * ROW - LEDGE_H / 2 - 0.02, _pf); return out.set(C.u + latAt(C, r) + side * COL, _pf.y + 0.05, _pf.z - 0.17); }   // (the slab's front is 12 cm out from the lip)
-  if (axeRow(C, r)) { holdPos(C, r, side, out, 0); prof(r * ROW, _pf); return out.add(_tmp.set(0, -_pf.ty * AXE_DOWN + _pf.ny * AXE_OUT, -_pf.tz * AXE_DOWN + _pf.nz * AXE_OUT)); }
+  if (axeRow(C, r)) { holdPos(C, r, side, out, 0); let ao = AXE_OUT;
+    if (ICEFIT && IZ.z) { const u = C.u + latAt(C, r) + side * COL, h = r * ROW; let rock = -9; for (const a of [-0.08, 0, 0.08]) for (const b of [-0.08, 0, 0.08]) rock = Math.max(rock, iz(u + a, h - AXE_DOWN + b));
+      ao = cl(AXE_OUT + (iz(u, h) + iz(u, h - 0.05) + iz(u, h + 0.05)) / 3, Math.max(0.02, rock + 0.1), AXE_OUT + 0.1); }   /* (the hand reaches in after the ice, never into the ice under it) */
+    prof(r * ROW, _pf); return out.add(_tmp.set(0, -_pf.ty * AXE_DOWN + _pf.ny * ao, -_pf.tz * AXE_DOWN + _pf.nz * ao)); }
   // (on B3's hold: the fingers on its grip point, the wrist 9 cm below it and 3 cm further out (holdPos is 3 cm off the rock); a route jug: its grip, 1.5 × as big)
   if (SP === 2 && MATCH && !C.jugs.has(r) && (r & 1) === 0 && !onRow(r, side)) { const hs = -side; if (onRow(r, hs)) {   // (the hold is on the other side: this hand matches onto it, beside the other one)
     const g = KIT.grip.length ? KIT.grip[HT(C.lane, r, hs)] : null, gy = g ? g.y * HS - 0.09 : -0.09, gz = g ? g.z * HS : 0.075;
@@ -583,7 +602,7 @@ function ankleOn(C, r, side, out) {
   holdPos(C, r, side, out); prof(r * ROW, _pf); return out.add(_tmp.set(0, _pf.ty * 0.13 + _pf.ny * 0.25, _pf.tz * 0.13 + _pf.nz * 0.25));
 }
 let FLT = null, _tmp = null, _q = null, _q2 = null, _qp = null, _v1 = null, _v2 = null, _v3 = null, _v4 = null, _v5 = null, _m = null, _qs = null, _qc = null;
-function initTmp() { _tmp = new THREE.Vector3(); _v5 = new THREE.Vector3(); _q = new THREE.Quaternion(); _q2 = new THREE.Quaternion(); _qp = new THREE.Quaternion(); _v1 = new THREE.Vector3(); _v2 = new THREE.Vector3(); _v3 = new THREE.Vector3(); _v4 = new THREE.Vector3(); _m = new THREE.Matrix4(); _qs = new THREE.Quaternion(); _qc = new THREE.Quaternion(); }
+function initTmp() { _tmp = new THREE.Vector3(); _qa = new THREE.Vector3(); _qb = new THREE.Vector3(); _qu = new THREE.Vector3(); _qr = new THREE.Vector3(); _v5 = new THREE.Vector3(); _q = new THREE.Quaternion(); _q2 = new THREE.Quaternion(); _qp = new THREE.Quaternion(); _v1 = new THREE.Vector3(); _v2 = new THREE.Vector3(); _v3 = new THREE.Vector3(); _v4 = new THREE.Vector3(); _m = new THREE.Matrix4(); _qs = new THREE.Quaternion(); _qc = new THREE.Quaternion(); }
 // a world-space rotation applied to a bone about its own joint
 function rotWorld(bone, q) { bone.getWorldQuaternion(_q2); bone.parent.getWorldQuaternion(_qp); _q2.premultiply(q); bone.quaternion.copy(_qp.invert().multiply(_q2)); bone.updateMatrixWorld(true); }
 function aim(bone, tip, dir) { bone.getWorldPosition(_v1); tip.getWorldPosition(_v2); _v2.sub(_v1).normalize(); _q.setFromUnitVectors(_v2, dir); rotWorld(bone, _q); }
@@ -1344,17 +1363,37 @@ function qsShow(C, q, fq) {
   const SW = M.w * s, H = M.h * s, hc = q.A * ROW + bb.max.y * JK + 0.08 + H / 2;
   QS.slab.geometry = M.geo; QS.slab.material = ICE ? (S.iceSlabM || (S.iceSlabM = new THREE.MeshStandardMaterial({ color: 0xf2f9ff, roughness: 0.22, metalness: 0, envMapIntensity: 1.0, emissive: 0xa9c6de, emissiveIntensity: 0.4 }))) : QS.mat0; QS.txt.scale.set(M.fw, M.fh, 1); QS.txt.position.z = M.fz + 0.008; QS.s = s;   // (the words 8 mm in front of the face (x s))
   let z = -9; for (let i = 0; i <= 8; i++) for (let j = 0; j <= 4; j++) z = Math.max(z, SEAT && WZ.size ? wz(uc - SW / 2 + SW * i / 8, hc - H / 2 + H * j / 4) : 0);   // (its flat back 2 cm into the most forward rock under it)
-  wp(uc, hc, z - SEAT_IN, QS.grp.position); holdQuat(hc, QS.grp.quaternion); QS.grp.visible = true; QS.grp.scale.setScalar(0.01); QS.on = true; QS.g = 0; QS.H = H; QS.W = SW;
+  wp(uc, hc, z - SEAT_IN, QS.grp.position); holdQuat(hc, QS.grp.quaternion); QS.grp.visible = true; QS.grp.scale.setScalar(0.01); QS.on = true; QS.g = 0; QS.H = H; QS.W = SW; QS.b = 0; (QS.p0 = QS.p0 || new THREE.Vector3()).copy(QS.grp.position); QS.fh = M.fh * s; QS.fw = M.fw * s;
   wp(uc + SW / 2, hc + H / 2, z + 0.1, QS.top[0]); wp(uc, hc + H / 2, z + 0.1, QS.top[1]); wp(uc - SW / 2, hc + H / 2, z + 0.1, QS.top[2]); q.top = QS.top;
   C.hidden[1] = Math.max(C.hidden[1], Math.ceil((hc + H / 2 + 0.15) / ROW));   // (his holds under the slab stay hidden)
 }
 function qsDone(r) { const QS = S.qs; if (!QS || !QS.on || !QS.lay) return; const fq = QS.lay.fq, ok = !!(r && r.ok && !r.skipped), k = r && r.k >= 0 ? r.k : -1;
   if (ok) qsDraw(fq.right, '#2fbf6a'); else if (k >= 0 && fq.words[k]) qsDraw(fq.words[k].text, '#e5484d'); else qsDraw(fq.right, '#2fbf6a');
   QS.on = false; QS.delay = ok ? 0.75 : 1.1; }
-function qsTick(rdt) { if (S.qsU) for (const QS of S.qsU) if (QS.grp.visible) qsTick1(QS, rdt); }
-function qsTick1(QS, rdt) {
+function qsTick(rdt, E) { if (S.qsU) for (const QS of S.qsU) if (QS.grp.visible) qsTick1(QS, rdt, E); if (E && S.qsU) hudClear(E); }
+// (T1, Summit: on the way up to it the words were 13-17 px on a small phone. The slab grows from its bottom edge (over the pills) till they are ~18.6 px, at most x QS_B,
+//  and never past the screen's edges; at the holds it is its own size again)
+const QS_PX = +(Q.get('qspx') ?? 18.6), QS_B = +(Q.get('qsb') ?? 1.6); let _qa = null, _qb = null, _qu = null, _qr = null;   // (made in initTmp: three is not loaded yet here)
+function qsGrow(QS, E, rdt) {
+  const cam = E.camera, W = innerWidth, H = innerHeight, px = (v) => { v.project(cam); v.x = (v.x * 0.5 + 0.5) * W; v.y = (-v.y * 0.5 + 0.5) * H; return v; };
+  _qu.set(0, 1, 0).applyQuaternion(QS.grp.quaternion); _qr.set(1, 0, 0).applyQuaternion(QS.grp.quaternion);
+  px(_qa.copy(QS.p0).addScaledVector(_qu, QS.fh / 2)); px(_qb.copy(QS.p0).addScaledVector(_qu, -QS.fh / 2)); const fh = Math.hypot(_qa.x - _qb.x, _qa.y - _qb.y), font = QS.lay ? fh * QS.lay.F / QS.lay.CH : 99, yb = _qb.y; QS.above = yb < 4;
+  px(_qa.copy(QS.p0).addScaledVector(_qr, QS.W / 2)); px(_qb.copy(QS.p0).addScaledVector(_qr, -QS.W / 2)); const xc = (_qa.x + _qb.x) / 2, hw = Math.abs(_qa.x - _qb.x) / 2;
+  const lim = Math.min((Math.min(xc - (S.rOn ? (S.race && S.race.x0 || 4) + 36 : 6), W - 6 - xc)) / Math.max(1, hw), (yb - 6) / Math.max(1, fh * QS.H / QS.fh)), want = cl(QS_PX / Math.max(1, font), 1, Math.max(1, Math.min(QS_B, lim)));
+  QS.b = QS.b ? QS.b + (want - QS.b) * Math.min(1, rdt * 5) : want; }
+// (T1: the height and time, the 4 / 12 strip, the hearts, the friend's chips lay over the sentence on the way up: whatever covers it fades back till it is clear)
+const HUD_IDS = ['leaveBtn', 'muteBtn', 'hudMain', 'faStrip', 'hrtRow', 'friendChip', 'clFriend', 'combo'];
+function hudClear(E) {
+  if (!S.dimCss) { S.dimCss = 1; const st = document.createElement('style'); st.textContent = '#leaveBtn,#muteBtn,#hudMain,#friendChip{transition:opacity .18s}.clDim{opacity:.1!important}'; document.head.appendChild(st); }
+  if ((S.dimN = (S.dimN || 0) + 1) % 3) return; let r = null; const QS = S.qs, W = innerWidth, H = innerHeight;
+  if (QS && QS.grp.visible && S.phase === 'climb') { r = [1e9, 1e9, -1e9, -1e9]; QS.txt.updateWorldMatrix(true, false); for (const [x, y] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) { _qa.set(x, y, 0).applyMatrix4(QS.txt.matrixWorld).project(E.camera); const X = (_qa.x * 0.5 + 0.5) * W, Y = (-_qa.y * 0.5 + 0.5) * H; r[0] = Math.min(r[0], X); r[1] = Math.min(r[1], Y); r[2] = Math.max(r[2], X); r[3] = Math.max(r[3], Y); } }
+  for (const id of HUD_IDS) { const el = document.getElementById(id); if (!el) continue; const was = el.classList.contains('clDim'); let hit = false;
+    if (r) { const b = el.getBoundingClientRect(), m = was ? 20 : 12; hit = b.width > 0 && b.left < r[2] + m && b.right > r[0] - m && b.top < r[3] + m && b.bottom > r[1] - m; }
+    if (hit !== was) el.classList.toggle('clDim', hit); } S.qsRect = r; }
+function qsTick1(QS, rdt, E) {
   if (QS.on) QS.g = Math.min(1, QS.g + rdt * 4); else if ((QS.delay -= rdt) <= 0) { QS.g -= rdt * 3.5; if (QS.g <= 0) { QS.g = 0; QS.grp.visible = false; } }
-  const e = QS.on ? 1 - Math.pow(1 - QS.g, 3) : QS.g; QS.grp.scale.setScalar(Math.max(0.01, e) * (QS.s || 1)); }
+  const e = QS.on ? 1 - Math.pow(1 - QS.g, 3) : QS.g; if (E && QS.p0) qsGrow(QS, E, rdt); const b = QS.b || 1;
+  QS.grp.scale.setScalar(Math.max(0.01, e) * (QS.s || 1) * b); if (QS.p0) QS.grp.position.copy(QS.p0).addScaledVector(_qu, QS.H * (b - 1) / 2); }
 // (v176 lead: nothing in front of the slab: C2's floating leaves, butterflies and gust leaves, the wall plants (a re-planned stop can sit by one) and the
 //  plant cards at the screen's edge drop what falls in the slab's picture rectangle in front of its back, while a slab shows. Their materials get a
 //  discard by clip position (junglefx.js untouched); the rect is NDC, empty when no slab)
@@ -1396,8 +1435,12 @@ function buildLandmarks(E) { const L = KIT.lm; if (!WORLDS || !L || Q.get('lm') 
 // one triangle list each, drawn with his own light (sun, the shadow map he bakes, the rim, the campfire's warmth, the blue haze behind the wall). His
 // x and z turn round (his camera looks -z, ours +z). Our climbers, holds, answers and slab are ours; his decor stays off the answer rows and the slab)
 function buildSummitWorld(E) { const SZ = +(Q.get('sz') ?? 0.1), SCB = +(Q.get('scb') ?? 2.5), Z = [];   // (SCB: band height; 2.5 m bands let the frustum drop more of the wall (2P High peak 94k with 5 m))
-  for (let i = 0; i < NQ; i++) { const y = stopRow(i) * ROW; LANES.forEach((L, li) => { Z.push([-L - 1.08, -L + 1.08, y + 0.4, y + 1.12]); if (li === ME || li === 2) Z.push([-L - 1.45, -L + 1.45, y + 1.0, y + 2.6]); }); }   // (the answer pills (2 rows over the stop) and the slab right over them; up to 2.6 m: a shelf sticking out 0.9 m just over it hid its corner from below)
-  const DEC = /^(shelf|plant|vine|tree|relic|spire|ice|frost|moss|chips)$/, SCR = +(Q.get('scrank') ?? (LOW ? 3 : 9)), reject = (g) => g.rank > SCR || DEC.test(g.tag) && g.max[2] > 0.25 && Z.some(([x0, x1, y0, y1]) => g.max[0] > x0 && g.min[0] < x1 && g.max[1] > y0 && g.min[1] < y1);
+  for (let i = 0; i < NQ; i++) { const y = stopRow(i) * ROW; LANES.forEach((L, li) => { const w = li === ME ? 1.08 : 0.9; Z.push([-L - w, -L + w, y + 0.4, y + 1.12]); if (li === ME) Z.push([-L - 1.45, -L + 1.45, y + 1.0, y + 2.6]); }); }   // (the answer pills (2 rows over the stop) and the slab right over them; up to 2.6 m: a shelf sticking out 0.9 m just over it hid its corner from below; the others only leap to one hold there: narrower)
+  for (const s of [52, 66, 82, 100, 148, 164]) { const L = LANES[ME], y = (s + 2) * ROW; Z.push([-L - 1.12, -L + 1.12, y - 1.3, y + 0.4], [-L - 1.6, -L + 1.6, y + 0.2, y + 2.2]); }   // (the rows his stops land on when they are planned again on the way (most runs): also from 1.3 m under the pills: seen from below, a shelf there hid their ends)
+  const DEC = /^(shelf|plant|vine|tree|relic|spire|ice|frost|moss|chips)$/, SCR = +(Q.get('scrank') ?? (LOW ? 3 : 9)), gone = [], reject = (g) => { if (g.rank > SCR) return true; if (!DEC.test(g.tag)) return false; const xc = (g.min[0] + g.max[0]) / 2;
+    if (!(g.max[2] > 0.25 && Z.some(([x0, x1, y0, y1]) => g.max[0] > x0 && g.min[0] < x1 && g.max[1] > y0 && g.min[1] < y1)) && !(g.tag !== 'shelf' && gone.some((s) => xc > s[0] && xc < s[1] && g.min[1] < s[3] + 0.3 && g.max[1] > s[2] - 0.3))) return false;
+    if (g.tag === 'shelf') gone.push([g.min[0], g.max[0], g.min[1], g.max[1]]); return true; };   // (a shelf taken away takes its plants, trees and icicles along: they hung in the air)
+
   const SC = buildSummitClub({ lanes: LANES.map((l) => -l).sort((a, b) => a - b), notch: +(Q.get('notch') ?? 0.3), noGrips: true, reject }), sun = SC.bake();
   const tex = new THREE.DataTexture(sun.bytes, sun.w, sun.h, THREE.RedFormat, THREE.UnsignedByteType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
   const U = { sun: { value: tex }, S: { value: new THREE.Vector4(sun.x0, sun.y0, sun.s / sun.w, sun.s / sun.h) }, eye: { value: new THREE.Vector3() } };
@@ -1417,13 +1460,14 @@ void main() { vec2 q = p.xy + vec2(.5, -.8) * p.z; vec3 N = normalize(n + vec3(.
     const ib = new THREE.InterleavedBuffer(d, 9), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('color', new THREE.InterleavedBufferAttribute(ib, 3, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(ib, 3, 6));
     g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = name; m.userData.noCast = true; m.onBeforeRender = eyeOf; G.add(m); return m; };
   const bands = new Map(), far = []; for (const o of SC.objects) { if (o.alt) continue; if (o.tag === 'mountain' || o.tag === 'cloud') { far.push(o); continue; } const b = Math.floor(o.mid[1] / SCB); if (!bands.has(b)) bands.set(b, []); bands.get(b).push(o); }
-  S.sumMeshes = [...bands].map(([b, L]) => { const m = mk(L, 'SC_' + b * SCB); m.userData.y0 = b * SCB; m.geometry.computeBoundingBox(); m.userData.box = m.geometry.boundingBox.clone().applyMatrix4(G.matrixWorld); m.frustumCulled = false; return m; });   // (own culling: a tight box per band, not three's loose sphere (a 2.5 m band ~14 m wide is a sphere of r 7+)) if (far.length) { const fm = mk(far, 'SC_far'); fm.frustumCulled = false; S.sumMeshes.push(fm); }
+  S.sumMeshes = [...bands].map(([b, L]) => { const m = mk(L, 'SC_' + b * SCB); m.userData.y0 = b * SCB; m.geometry.computeBoundingBox(); m.userData.box = m.geometry.boundingBox.clone().applyMatrix4(G.matrixWorld); m.frustumCulled = false; return m; });   // (own culling: a tight box per band, not three's loose sphere (a 2.5 m band ~14 m wide is a sphere of r 7+))
+  if (far.length) { const fm = mk(far, 'SC_far'); fm.frustumCulled = false; S.sumMeshes.push(fm); }
   // (his campfire: rebuilt every frame near the cave, as he draws it; a soft glow over it)
   const fg = new SC.Geometry(8000), fb = new THREE.InterleavedBuffer(new Float32Array(fg.data.length), 9); fb.setUsage(THREE.DynamicDrawUsage); const bg = new THREE.BufferGeometry();
   bg.setAttribute('position', new THREE.InterleavedBufferAttribute(fb, 3, 0)); bg.setAttribute('color', new THREE.InterleavedBufferAttribute(fb, 3, 3)); bg.setAttribute('normal', new THREE.InterleavedBufferAttribute(fb, 3, 6));
   bg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 42.3, 0.6), 1.6); const fire = new THREE.Mesh(bg, mat); fire.onBeforeRender = eyeOf; fire.userData.noCast = true; G.add(fire);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireGlowTex(), color: 0xffb51c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); glow.position.set(0, 42.08, 0.67); glow.scale.set(2.8, 2.8, 1); G.add(glow);
-  S.sc = { SC, G, fg, fb, bg, fire, glow, U }; }
+  S.sc = { SC, G, fg, fb, bg, fire, glow, U }; if (ICEFIT) iceGrid(SC.objects, SZ); }
 function summitTick(E, dt) { const C = S.sc; if (!C) return; const cy = E.camera.position.y;
   const cam = E.camera; cam.updateMatrixWorld(); S.scF = S.scF || new THREE.Frustum(); S.scM = S.scM || new THREE.Matrix4(); S.scF.setFromProjectionMatrix(S.scM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   for (const m of S.sumMeshes) if (m.userData.box) m.visible = m.userData.y0 > cy - 19 && m.userData.y0 < cy + 15 && S.scF.intersectsBox(m.userData.box);   // (only the bands near the camera: from the summit it looks down the whole wall (96k))
@@ -1596,7 +1640,7 @@ export default {
   bestShown: (s) => fmtClimb(s), bestKey: 'climb1',
   async build(E, prog) {
     // (the end card's game name: the engine's NAMES list has no climb yet, so it would be blank; put it back whenever the engine clears it)
-    const kick = document.getElementById('endKick'); if (kick && !kick._climb) { kick._climb = true; new MutationObserver(() => { if (!kick.textContent.trim() && /[?&]sport=climb/.test(location.search)) kick.textContent = 'JUNGLE CLIMB'; }).observe(kick, { childList: true, characterData: true, subtree: true }); kick.textContent = 'JUNGLE CLIMB'; }
+    const kick = document.getElementById('endKick'); if (kick && !kick._climb) { kick._climb = true; new MutationObserver(() => { if (!kick.textContent.trim() && /[?&]sport=climb/.test(location.search)) kick.textContent = SUMMIT ? 'SUMMIT CLUB' : 'JUNGLE CLIMB'; }).observe(kick, { childList: true, characterData: true, subtree: true }); kick.textContent = SUMMIT ? 'SUMMIT CLUB' : 'JUNGLE CLIMB'; }
     THREE = E.THREE; initTmp(); initWorlds();
     prog(10, 'Raising the mountain…');
     const kit = loadKit().catch((e) => { console.warn('climb kit', e); });   // (without B3's kit the grey boxes stay: the game still plays)
@@ -1633,7 +1677,7 @@ export default {
     // (BUG 232: both sound setups (climb's and the engine's, ~90 ms each: a new AudioContext opens the audio device, 2 s of noise is made) ran in the
     //  Play tap's frame; made here during the menu (they wait suspended), the tap only resumes them)
     if (Q.get('audwarm') !== '0') setTimeout(() => { try { sndInit(); } catch (e) {} import('/penalty/sound.js').then((m) => { try { m.unlock(); } catch (e) {} }).catch(() => {}); }, 1500);
-    window.CLIMB = { QSR, jugK, wz: (u, h) => wz(u, h), rockAt: (u, h, a, b) => rockAt(u, h, a, b), S, ROW, TOPR, SEC_R, NQ, B2B, stopRow, wp, KIT, TROWS };   // (after the warm-up draw: test tools start counting here)
+    window.CLIMB = { QSR, jugK, wz: (u, h) => wz(u, h), rockAt: (u, h, a, b) => rockAt(u, h, a, b), iz, S, ROW, TOPR, SEC_R, NQ, B2B, stopRow, wp, KIT, TROWS };   // (after the warm-up draw: test tools start counting here)
   },
   reset(E) {
     if (S.podFog) { E.scene.fog.near = S.podFog[0]; E.scene.fog.far = S.podFog[1]; S.podFog = null; }   // (the climb's haze back)
@@ -1670,6 +1714,7 @@ export default {
     const oth = others(); S.place = 1 + rivalsT.filter((x, j) => x < t - 0.05 || (Math.abs(x - t) <= 0.05 && oth[j] === S.friend && !E.MP.host)).length;   // (a dead heat with the friend: the host's phone counts first on both)
     E.banner(S.place === 1 ? 'SUMMIT!' : `${['', '1st', '2nd', '3rd', '4th'][S.place]} PLACE`, E.fmtTime(t), 2200);
     await E.wait(3.4); E.cine(false);
+    E.medalFor = () => [0, 3, 2, 1, 0][S.place] || 0;   // (a race: the medal goes by place, as in Aqua Islands; the card still says how many were right)
     E.finish({ score: Math.round(t * 10) / 10, shown: E.fmtTime(t), unit: 'to the summit', better: 'low', line: `${['', '1st', '2nd', '3rd', '4th'][S.place]} of 4 climbers` });
   },
   update(E, dt, rdt) {
@@ -1717,7 +1762,8 @@ export default {
     for (const X of S.all) X.sway = X.st === 'idle' || X.st === 'move' ? Math.sin(E.T * (1.3 + X.lane * 0.1)) * 0.03 * (W + (MATCH ? 0.4 : 0)) * (X === C && S.held ? 0.3 : 1) : 0;   /* (v176: a little hang sway in still air too; the rope hangs from his hips and follows) */
     for (const X of S.all) if (X.root.visible) poseClimber(E, X, dt);
     climbRopeTick(); if (S.FX) { S.FX.update(rdt, E.camera); if (WORLDS && S.FX.parts) { const on = (S.secShown ?? 0) < 2; for (const p of Object.values(S.FX.parts)) if (/leaves|butterflies/.test(p.name || '')) { if (!on) { if (p.visible) p.userData.wHid = true; p.visible = false; } else if (p.userData.wHid) { p.visible = true; p.userData.wHid = false; } } } } if (S.fallU) S.fallU.value += rdt; cardTick(E); wordTick(E); pickTick(E); qsRect(E); worldFXTick(E, rdt); waterTick(E, rdt); landmarkTick(E, rdt); summitTick(E, rdt); raceTick(E); climbShadowTick(); if (!!S.q !== !!S.askCls) { S.askCls = !!S.q; document.body.classList.toggle('clAsk', S.askCls); }   // (a question up: a banner moves up between the hearts and the answer holds)
-    if (!!(S.q && S.q.far) !== !!S.farCls) { S.farCls = !!(S.q && S.q.far); document.body.classList.toggle('clFar', S.farCls); }   // (landscape: the words wait till he is near)
+    const fw = !!(S.q && (S.q.far || !S.q.r && S.qs && S.qs.on && S.qs.above));   /* (T1: a stop 28 rows up: its words sat at the screen's top ~1 s before their slab: they wait for it) */
+    if (fw !== !!S.farCls) { S.farCls = fw; document.body.classList.toggle('clFar', S.farCls); }   // (landscape: the words wait till he is near)
     if (S.H) { const on = S.phase === 'climb' || S.phase === 'ready'; if (on !== S.hOn) { S.hOn = on; S.H.show(on); } }
     { const low = B2B && S.phase === 'climb'; if (low !== !!S.lowCls) { S.lowCls = low; document.body.classList.toggle('clLow', low);   // (B2B: a question is always up: the call-outs (wind, leaf drop, a section) go low and small, under him)
       if (!S.lowCss) { S.lowCss = 1; const st = document.createElement('style'); st.textContent = 'html[data-fx] body.clLow #banner,html[data-fx] body.clLow #banner.cm-lift{top:auto!important;bottom:calc(5% + env(safe-area-inset-bottom,0px));transform:translate(-50%,0);font-size:clamp(26px,8vw,46px)!important;animation:none}html[data-fx] body.clLow #banner small{font-size:.5em}@media (orientation:landscape){html[data-fx] body.clLow #banner,html[data-fx] body.clLow #banner.cm-lift{font-size:30px!important;bottom:calc(3% + env(safe-area-inset-bottom,0px))!important}}'; document.head.appendChild(st); } } }
@@ -1734,7 +1780,7 @@ export default {
     this.camera(E, rdt);
   },
   answerHolds(E, rdt) {
-    if (S.ringM) S.ringM.opacity = 0.7 + 0.3 * Math.sin(E.T * 4.5); qsTick(rdt);
+    if (S.ringM) S.ringM.opacity = 0.7 + 0.3 * Math.sin(E.T * 4.5); qsTick(rdt, E);
     if (S.ringM2) S.ringM2.color.setHex(0xffd23a).multiplyScalar(1.0 + 0.35 * (0.5 + 0.5 * Math.sin(E.T * 5)));   // (the yellow ring round the answer pills: a soft pulse)
     const wt = B2B && S.q && !S.q.r && S.me.hr === S.q.stop && S.me.st === 'idle'; S.waitK = cl((S.waitK || 0) + (wt ? 2 : -3) * rdt, 0, 1);   // (B2B: he is at the holds and waits for a word: they pulse harder)
     for (const m of S.jugAll) { const u = m.userData; if (u.on) { u.g = S.q && S.q.far ? 0 : Math.min(1, (u.g || 0) + rdt * 4); const s = u.g * (1 + (0.05 + 0.09 * S.waitK) * Math.sin(E.T * (5 + 2.5 * S.waitK) + u.k)); m.scale.set(s * jugK(), s * jugK(), s * jugZ()); continue; }
@@ -1747,21 +1793,24 @@ export default {
     const C = S.me, k = cl(C.bodyH / TOP, 0, 1), W = S.wind, top = S.phase === 'summit';
     const sway = Math.sin(E.T * 1.1) * 0.25 * W + (S.gust && S.gust.ph === 'blow' ? Math.sin(E.T * 9) * 0.12 : 0);
     // (with a friend near him on the wall: the camera moves over between the two and back, so the friend is always in the picture)
-    const F = S.friend, fOn = !!F && !S.fLost && F.root.visible && Math.abs(F.bodyH - C.bodyH) < 9; S.fMix = (S.fMix || 0) + ((fOn ? 1 : 0) - (S.fMix || 0)) * Math.min(1, rdt * 1.5);
+    const F = S.friend, fOn = !!F && !S.fLost && F.root.visible && Math.abs(F.bodyH - C.bodyH) < 9; const ft = !fOn ? 0 : S.q && !top && !isLand() ? 0.2 : 1; S.fMix = (S.fMix || 0) + (ft - (S.fMix || 0)) * Math.min(1, rdt * (ft < S.fMix ? 4 : 1.5));   // (portrait, a question up: his slab wins, the friend's chip says where the friend is: the lean put the slab against the race bar, its words at 15 px)
+   
     const cx = lerp(C.root.position.x, F ? F.root.position.x : 0, 0.42 * S.fMix), back = S.fMix * (1.0 + 0.15 * Math.abs((F ? F.bodyH : 0) - C.bodyH));
     const u = cx + CAM_SIDE + sway;   // (from his left and a little below, looking up past him: Michal's ref1)
     const qq = S.q && !S.q.far ? S.q : null;   // (a landscape question whose holds still wait: framed as between questions)
     const d0 = (top ? 7.5 : 3.7 + 0.4 * W + (qq ? 0.5 : 0) + (C.fall ? 0.7 : 0)) + back / lerp(ZWf(), ZQ, S.zMix || 0);   /* (the step back for a friend near him: as before, not scaled by the wide zoom: the wide view holds them both) */
     // (v176 lead: landscape, the first questions: low on the wall (k ~0.1) the camera sat ~1 m lower than from Q6 on and looked up steeply: the slab slanted,
     //  his head over the middle pill. A question in landscape frames from at least k 0.8's height, as Q12 does)
+    S.farBack = (S.farBack || 0) + ((qq && !top && !isLand() ? cl((qq.A * ROW - C.bodyH - 6) * 0.6, 0, 1.8) : 0) - (S.farBack || 0)) * Math.min(1, rdt * 3);   // (a stop 28 rows up: he hung off the bottom edge)
     const kc = qq && !top && isLand() ? Math.max(k, LS_K0) : k;
-    const pos = wp(u, (S.lookH ?? C.bodyH) - CAM_LOW - (S.lsLow || 0) + 0.8 * kc, d0 + (S.lsD || 0), new THREE.Vector3()); pos.y += 1.4 * kc;   // (close, as in Michal's ref1: he and the three holds fill the picture)
+    const pos = wp(u, (S.lookH ?? C.bodyH) - CAM_LOW - (S.lsLow || 0) + 0.8 * kc, d0 + (S.lsD || 0) + S.farBack, new THREE.Vector3()); pos.y += 1.4 * kc;   // (close, as in Michal's ref1: he and the three holds fill the picture)
     // (a question: the camera frames him and the three answer holds; else it looks a little above him, more down the drop the higher he is)
     // (C3 WIP, ported by the lead for v171: if the hearts or the question strip cover an answer hold, the camera looks a little higher until they clear)
     const LD = isLand(); if (S.q && !top && !LD) { let lim = 0; for (const id of ['hrtRow', 'faStrip']) { const el = document.getElementById(id); if (el) { const r = el.getBoundingClientRect(); if (r.height) lim = Math.max(lim, r.bottom); } } lim += 10;
       let y0 = 1e9; for (const p of S.q.pos) { _v1.copy(p).add(_tmp.set(0, 0.16, 0)).project(E.camera); y0 = Math.min(y0, (-_v1.y * 0.5 + 0.5) * innerHeight); }
       if (S.q.top) for (const p of S.q.top) { _v1.copy(p).project(E.camera); y0 = Math.min(y0, (-_v1.y * 0.5 + 0.5) * innerHeight); }   // (v176: the question slab over them)
-      S.askLift = cl((S.askLift || 0) + (y0 < lim ? 1.8 : y0 > lim + 70 ? -0.5 : 0) * rdt, 0, 1.6); } else S.askLift = Math.max(0, (S.askLift || 0) - rdt);
+      S.askLift = cl((S.askLift || 0) + (y0 < lim ? 4.5 : y0 > lim + 70 ? -0.5 : 0) * rdt, 0, 1.6); } else S.askLift = Math.max(0, (S.askLift || 0) - rdt);
+    if (qq && !top && !LD && qq !== S.ptQ) { S.ptQ = qq; S.lsGlide = 0.6; }   // (portrait too: a new question, the camera heads for it at once: the first half second had the slab at the screen's top edge)
     // (v171: while the camera lifts, a word that is still under the hearts wins: the hearts fade back behind it)
     { const hr = document.getElementById('hrtRow'); if (hr) { if (!S.hDimCss) { S.hDimCss = 1; const st = document.createElement('style'); st.textContent = '#hrtRow.hDim:not(.off){opacity:.28;z-index:2}'; document.head.appendChild(st); }
       let hit = false; if (S.q) { const H = hr.getBoundingClientRect(); for (const w of document.querySelectorAll('.faW.on')) { const r = w.getBoundingClientRect(); if (r.width && r.left < H.right && r.right > H.left && r.top < H.bottom && r.bottom > H.top) { hit = true; break; } } }
@@ -1825,7 +1874,7 @@ function raceTick(E) {
   // (BUG 233: on a narrow screen (360 px) the faces and their steps are smaller: four bunched reach x ~95, not 119)
   B.s = land ? 1 : cl(W / 430, 0.8, 1);
   // (the pills, words and strip on screen, read every 4th frame while a question is up: a face over one of them fades)
-  B.fr = (B.fr || 0) + 1; if (B.fr % 4 === 1) { const rr = []; if (S.q || S.jugAll.some((m) => m.visible)) for (const e of document.querySelectorAll(S.q ? '.faW.on' : '.faW'))   /* (BUG 236: also while the last question's slabs and words fade out) */ { const r = e.getBoundingClientRect(); if (r.width) rr.push([r.left, r.top, r.right, r.bottom]); } B.rects = rr; const er = B.el.getBoundingClientRect(); B.x0 = er.left; B.tOp = rr.some((r) => r[0] < er.left + 32 && r[2] > er.left + 10 && r[3] > er.top - 26 && r[1] < er.bottom) ? 0.25 : 1;   /* (a word over the bar's track or flag: they fade too) */
+  B.fr = (B.fr || 0) + 1; if (B.fr % 4 === 1) { const rr = []; if (S.q || S.jugAll.some((m) => m.visible)) for (const e of document.querySelectorAll(S.q ? '.faW.on' : '.faW'))   /* (BUG 236: also while the last question's slabs and words fade out) */ { const r = e.getBoundingClientRect(); if (r.width) rr.push([r.left, r.top, r.right, r.bottom]); } if (S.qsRect) rr.push(S.qsRect); B.rects = rr; const er = B.el.getBoundingClientRect(); B.x0 = er.left; B.tOp = rr.some((r) => r[0] < er.left + 32 && r[2] > er.left + 10 && r[3] > er.top - 26 && r[1] < er.bottom) ? 0.25 : 1;   /* (a word over the bar's track or flag: they fade too) */
     // (BUG 234: the strip (landscape: it starts beside the bar's top) keeps the faces below its bottom while it shows)
     const st = document.getElementById('faStrip'), r = st && st.getBoundingClientRect(); B.sb = r && r.width && r.height && r.left < B.x0 + 21 + 74 * B.s + 30 ? r.bottom + 3 - tT : -1e9; }
   B.x0 = B.x0 ?? 4; B.rects = B.rects || []; if ((B.tOp ?? 1) !== (B.tOp0 ?? 1)) { B.tOp0 = B.tOp; for (const e of B.el.querySelectorAll('.trk,.flg')) e.style.opacity = B.tOp; }
