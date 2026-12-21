@@ -111,7 +111,7 @@ class Rig:
             Hp[n] = (Hp[p] + Gp @ (self.H0[n] - self.H0[p]) * Sp + D.get(("t", n), Vector())) if p else (self.H0[n] + off)
         return G, Hp, S
 
-    def solve(self, p, rise=0.0, smax=1.62, lmax=1.0):
+    def solve(self, p, rise=0.0, smax=1.62, lmax=1.05):
         """rise: how far the root is up (m, file units); hands and feet are given in the wall's space, the body in the root's"""
         H0, D, K, info = self.H0, {}, {}, {}
         up = Vector((0, 0, rise))
@@ -188,15 +188,16 @@ class Rig:
             l1, l2 = self.LL[s]
             v = T - A
             d = v.length
-            k = min(max(1.0, d / (0.985 * (l1 + l2))), lmax)
-            info["legreach" + s] = d / (l1 + l2)
-            info["legmiss" + s] = max(0.0, d - 0.9995 * k * (l1 + l2))
-            K[a], K[c] = k, 1.0
-            l1, l2 = l1 * k, l2 * k
+            L0 = l1 + l2
+            x = d / L0                                       # soft end: near full length the thigh lengthens a little (up to lmax), so the knee never snaps
+            sx = x if x < 0.93 else 0.93 + 0.0685 * (1 - math.exp(-(x - 0.93) / 0.0685))
+            k = min((x / sx * L0 - l2) / l1, lmax)          # (the thigh only: a longer shin shows as a thin stick over the shoe)
+            info["legreach" + s] = x
+            info["legk" + s] = k
+            K[a], K[b] = k, 1.0
+            l1 = l1 * k
             u = v.normalized()
-            LM, da = 0.9985 * (l1 + l2), 0.93 * (l1 + l2)               # soft end: the knee never snaps straight
-            dc = d if d < da else da + (LM - da) * (1 - math.exp(-(d - da) / (LM - da)))
-            dc = max(dc, 0.42 * (l1 + l2))
+            dc = max(min(d, sx * (l1 + l2)), 0.42 * L0)
             info["legmiss" + s] = abs(dc - d)
             aa = (l1 * l1 - l2 * l2 + dc * dc) / (2 * dc)
             hh = math.sqrt(max(l1 * l1 - aa * aa, 1e-12))

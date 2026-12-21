@@ -5,13 +5,13 @@ from mathutils import Vector
 
 
 class View:
-    def __init__(self, rig, wall_y, holds, w=300, h=360, dist=7.0, low=0.75, side=0.55, tall=1.5):
+    def __init__(self, rig, wall_y, holds, w=300, h=360, dist=7.0, low=0.75, side=0.55, tall=1.5, gear=False):
         sc = self.sc = bpy.context.scene
         self.rig, self.w, self.h = rig, w, h
         for o in bpy.data.objects:
             pn = o.parent.name if o.parent else ""
             if o.name.startswith(("IceAxe", "Crampon", "Icosphere")) or pn.startswith(("IceAxe", "Crampon")):
-                o.hide_render = True
+                o.hide_render = not gear
         self.props = []
         bpy.ops.mesh.primitive_grid_add(x_subdivisions=2, y_subdivisions=2, size=1, location=(0, wall_y - 0.002, 0.8), rotation=(math.pi / 2, 0, 0))
         wl = bpy.context.object
@@ -30,7 +30,7 @@ class View:
             b.scale = (1.3, 0.8, 0.75)
             b.data.materials.append(self.mat("Hold", (0.75, 0.42, 0.08)))
             self.props.append(b)
-        sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
+        sun = self.sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
         sun.data.energy = 2.6
         sun.rotation_euler = (math.radians(48), math.radians(-18), 0)
         sc.collection.objects.link(sun)
@@ -60,7 +60,8 @@ class View:
         em = nt.nodes.new("ShaderNodeEmission")
         em.inputs[0].default_value = (0.01, 0.01, 0.02, 1)
         nt.links.new(em.outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs[0])
-        self.mats = list(rig.body.data.materials)
+        self.mats = getattr(rig, 'mats', None) or list(rig.body.data.materials)
+        rig.mats = self.mats
 
     def mat(self, name, col):
         m = bpy.data.materials.get(name)
@@ -71,11 +72,12 @@ class View:
             b.inputs["Roughness"].default_value = 0.95
         return m
 
-    def shot(self, tmp, up=0.0, at=(0, 0, 0.5), eye=None, sil=False, size=None):
+    def shot(self, tmp, up=0.0, aside=0.0, at=(0, 0, 0.5), eye=None, sil=False, size=None):
         """up: the wall scrolls down by this much (the root's rise) - the rig itself stays at the root"""
         for o in self.props:
             o.hide_render = sil
             o.delta_location.z = -up
+            o.delta_location.x = -aside
         A = Vector(at)
         self.cam.location = Vector(eye) if eye else A + Vector((-self.side, self.dist, -self.low))
         self.cam.rotation_euler = (A - self.cam.location).to_track_quat("-Z", "Y").to_euler()

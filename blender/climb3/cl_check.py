@@ -1,8 +1,8 @@
 # cl_check.py - plays the clips on the SHIPPED rig (cl_build.py's verify file) and checks them:
 # played = planned; planted hands and feet stay put on the wall; elbows and knees bend one way; no joint flips between
 # samples; the chain climb_L -> climb_R -> climb_L and climb -> hang have no jump; hang loops; hand/arm against the head.
-#   blender -b --factory-startup -P cl_check.py -- <verify.glb> <tag> <skills_dir>
-import sys, os, json, math
+#   blender -b --factory-startup -P cl_check.py -- <verify.glb> <tag> <skills_dir> [clips.glb]
+import sys, os, json, math, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from mathutils import Vector
@@ -58,7 +58,7 @@ def hinge(ps, S, a, b, c):
     return math.degrees(u.angle(v)) * (1 if u.cross(v).dot(q @ ax0) > 0 else -1)
 
 
-PIN = {n: [({"L": "Left", "R": "Right"}[k[-1]] + k[:-1].capitalize(), *v) for k, v in c.items()] for n, c in M.CONTACTS.items()}
+PIN = {n: [({"L": "Left", "R": "Right"}[k.rstrip("2")[-1]] + k.rstrip("2")[:-1].capitalize(), k, *v) for k, v in c.items()] for n, c in M.CONTACTS.items()}
 rep, ends = {}, {}
 for name, ex in EXP.items():
     use(name)
@@ -69,9 +69,9 @@ for name, ex in EXP.items():
         up = Vector((0, 0, ex["rise"][k]))
         for n, v in ex["heads"][k].items():
             err = max(err, (ps[n][1] - Vector(v)).length)
-        for b, t0, t1 in PIN[name]:
+        for b, k2, t0, t1 in PIN.get(name, []):
             if t0 - 1e-6 <= t <= t1 + 1e-6:
-                pins.setdefault(b, []).append(ps[b][1] + up)
+                pins.setdefault(k2, []).append(ps[b][1] + up)
         for S in ("Left", "Right"):
             for j, tr in (("elbow", ("Arm", "ForeArm", "Hand")), ("knee", ("UpLeg", "Leg", "Foot"))):
                 a = hinge(ps, S, *tr)
@@ -81,7 +81,7 @@ for name, ex in EXP.items():
         if prev:
             for n in loc:
                 a = prev[n].rotation_difference(loc[n]).angle          # rad/s of the joint, a move played in 0.5 s
-                a = min(a, 2 * math.pi - a) / max(ex["times"][k] - ex["times"][k - 1], 1e-6) * (2 if "move" in name else 1)
+                a = min(a, 2 * math.pi - a) / max(ex["times"][k] - ex["times"][k - 1], 1e-6) * (1.7 if name.startswith("climb") else 1)
                 if a > spin[0]:
                     spin = (round(a, 1), n, round(t, 3))
         prev = loc
@@ -117,37 +117,30 @@ def gap(a, b):
     return "%.3f mm %s / %.3f deg %s / scale %.4f" % (*d, *q, s)
 
 
-for a, b in (("climb_move_L", "climb_move_R"), ("climb_move_R", "climb_move_L"), ("climb_move_L", "climb_hang_L"), ("climb_hang_L", "climb_move_R"), ("climb_hang_L", "climb_hang_L"), ("climb_move_R", "climb_hang_R"), ("climb_hang_R", "climb_move_L"), ("climb_hang_R", "climb_hang_R")):
+for a, b in M.CHAINS:
     if a in ends and b in ends:
         rep["%s>%s" % (a, b)] = gap(ends[a][1], ends[b][0])
-for n in ("climb_hang_L", "climb_hang_R"):
+for n in ("hang_L", "hang_R"):
     if n in EXP:
         lc = loop_check.run(object=arm.name, action=ACT[n].name, frames=(0, int(M.HANG_T * FPS)))
         rep["loop_" + n] = {k: v for k, v in lc.items() if k in ("ok", "pops", "hitches", "max_pop_deg", "max_pop_m")} or str(lc)[:300]
-# the delivered tracks: every joint turned as in the full version, hips at rest, no scale
-if os.path.exists(SRC + ".clip.glb"):
-    full = {}
-    for name, ex in EXP.items():
-        use(name)
-        for t in ex["times"][::3]:
-            at(t)
-            full[name, t] = {b.name: b.matrix.to_quaternion() for b in arm.pose.bones}
-    for o in list(bpy.data.objects):
-        bpy.data.objects.remove(o)
-    for a in list(bpy.data.actions):
-        bpy.data.actions.remove(a)
-    bpy.ops.import_scene.gltf(filepath=SRC + ".clip.glb")
-    arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
-    ACT = {n: next(a for a in bpy.data.actions if a.name.startswith(n)) for n in EXP}
-    dq, dh, ds = 0.0, 0.0, 0.0
-    for (name, t), f in full.items():
-        use(name)
-        at(t)
-        for b in arm.pose.bones:
-            a = math.degrees(f[b.name].rotation_difference(b.matrix.to_quaternion()).angle)
-            dq = max(dq, min(a, 360 - a))
-            ds = max(ds, abs(b.matrix.to_scale().x - 1))
-        dh = max(dh, arm.pose.bones[P + "Hips"].location.length)
-    rep["delivered"] = {"turns_differ_deg": round(dq, 3), "hips_off_rest_m": round(dh, 6), "scale_off_1": round(ds, 5)}
+# the delivered file holds the very same tracks as the version played here
+if len(A) > 3:
+    def tracks(path):
+        b = open(path, "rb").read()
+        n = struct.unpack_from("<I", b, 12)[0]
+        js, d, out = json.loads(b[20:20 + n]), b[28 + n:], {}
+        for an in js["animations"]:
+            for c in an["channels"]:
+                sm = an["samplers"][c["sampler"]]
+                raw = []
+                for k in (sm["input"], sm["output"]):
+                    a = js["accessors"][k]
+                    o = js["bufferViews"][a["bufferView"]]["byteOffset"]
+                    raw.append(d[o:o + 4 * a["count"] * {"SCALAR": 1, "VEC3": 3, "VEC4": 4}[a["type"]]])
+                out[an["name"], js["nodes"][c["target"]["node"]]["name"], c["target"]["path"]] = raw
+        return out
+    a, b = tracks(SRC), tracks(A[3])
+    rep["delivered"] = {"tracks": len(b), "same_as_checked": a == b}
 for k, v in rep.items():
     print("@@", TAG, k, json.dumps(v))

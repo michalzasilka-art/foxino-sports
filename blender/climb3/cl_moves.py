@@ -4,16 +4,17 @@ import math
 from cl_rig import BASE, SIDE_KEYS, mirror
 
 STEP = 2 * (17.5 / 48) / 1.69          # 2 rows of Summit's ladder in file units (0.4315 m)
-HX, HY, HZ = 0.42 / 1.69, -0.125, 0.728       # the wrist on a hold: out from the middle, off the hips' plane, up from the root (left hand)
+HX, HY, HZ = 0.295, -0.125, 0.722       # the wrist on a hold: out from the middle, off the hips' plane, up from the root (left hand)
+FX, FY = -0.160, -0.100                # the raised foot on the rock (right)
 WALL = -0.19                           # the wall's face (0.32 m in the game)
 
 # hanging from the LEFT hand: long arm, the body swung under it, right foot up on the rock with the knee out, left leg long
-HANG = dict(BASE, hx=0.026, hy=-0.012, hz=-0.012, hyaw=4, hpitch=4, htilt=9, syaw=-10, spitch=-4, stilt=-21,
+HANG = dict(BASE, hx=0.045, hy=0.02, hz=-0.025, hyaw=4, hpitch=4, htilt=9, syaw=-10, spitch=-4, stilt=-21,
             nlook=8, nturn=6, ntilt=-17,
-            axL=HX, ayL=HY, azL=HZ, gL=1.0, cL=36, uL=0.0,
+            axL=HX, ayL=HY, azL=HZ, gL=1.0, cL=30, uL=0.03,
             axR=-0.250, ayR=0.04, azR=0.392, gR=0.0, cR=-8, uR=0.0,
-            fxR=-0.17, fyR=-0.06, fzR=0.20, qR=10, yR=45, kR=0.85,
-            fxL=0.115, fyL=0.02, fzL=0.055, qL=-42, yL=12, kL=0.3)
+            fxR=FX, fyR=FY, fzR=0.20, qR=10, yR=45, kR=0.85,
+            fxL=0.115, fyL=-0.015, fzL=0.062, qL=-20, yL=12, kL=0.3)
 
 
 def lift(p, r):
@@ -51,63 +52,63 @@ def curves(first, last, dur, keys):
     return out
 
 
-# ------------------------------------------------------------------------------------------------ climb_move_L, 1.0 s (C3's CLIP-SPEC times)
-# the game plays it in 0.5 to 0.85 s. LEFT reaches: it lets go at 0.20 and is on the new hold from 0.633
-CLIMB_T = 1.0
-LET, GRAB, FREE, OFF, LAND = 0.20, 19 / 30, 14 / 30, 8 / 30, 0.70   # hand lets go, hand grabs, other hand lets go, foot leaves, foot lands
+# ------------------------------------------------------------------------------------------------ climb_L, 0.85 s
+CLIMB_T = 0.85
+GRAB = 0.45                            # the left hand is on the new hold from here
 A0, A1 = mirror(HANG), lift(HANG, 1.0)
 W = STEP
-RISE = pchip([0.0, 0.17, 0.30, 0.42, 0.54, 0.65, 0.82, 1.0], [0.0, 0.0, 0.215, 0.510, 0.84, 1.045, 1.0, 1.0])
+RISE = pchip([0.0, 0.16, 0.24, 0.32, 0.40, 0.47, 0.58, 0.85], [0.0, 0.0, 0.16, 0.62, 0.97, 1.04, 1.0, 1.0])
+RISE0 = RISE
 
 
-def at(t, z):
+def at(t, z, rise=None):
     """a height off the body's own at that moment, as a place on the wall"""
-    return t, z + RISE(t) * W
+    return t, z + (rise or RISE)(t) * W
 
 
 CLIMB_KEYS = {
     # load: down and over to the right hand, over the left foot; then up through the left foot, hips in to the wall; settle low, swing
-    "hx": [(0.20, -0.050), (0.36, 0.0), (0.56, 0.015), (0.78, 0.032)],
-    "hy": [(0.20, 0.012), (0.42, 0.002), (0.62, -0.018), (0.80, -0.002)],
-    "hz": [(0.19, -0.062), (0.38, -0.01), (0.54, 0.02), (0.80, -0.028)],
-    "hyaw": [(0.20, -10), (0.50, 12), (0.80, 0)],
-    "htilt": [(0.20, -12), (0.50, 13), (0.80, 5)],
-    "hpitch": [(0.20, 10), (0.50, -3), (0.80, 7)],
-    "syaw": [(0.20, 14), (0.50, -16), (0.80, -7)],
-    "stilt": [(0.18, 24), (0.54, -28), (0.80, -17)],
-    "spitch": [(0.20, 8), (0.54, -9), (0.80, 0)],
+    "hx": [(0.15, -0.060), (0.27, 0.01), (0.40, 0.030), (0.57, 0.065)],
+    "hy": [(0.15, 0.045), (0.32, -0.005), (0.45, 0.0), (0.60, 0.03)],
+    "hz": [(0.15, -0.088), (0.27, -0.01), (0.40, 0.02), (0.60, -0.045)],
+    "hyaw": [(0.15, -10), (0.36, 12), (0.60, 0)],
+    "htilt": [(0.15, -12), (0.36, 13), (0.60, 5)],
+    "hpitch": [(0.15, 10), (0.36, -3), (0.60, 7)],
+    "syaw": [(0.15, 14), (0.36, -16), (0.60, -7)],
+    "stilt": [(0.13, 24), (0.38, -28), (0.60, -17)],
+    "spitch": [(0.15, 8), (0.38, -9), (0.60, 0)],
     # the head looks at the new hold first, then gets out of the arm's way, and nods a little late
-    "nlook": [(0.18, 20), (0.50, 24), (0.83, 2)],
-    "nturn": [(0.18, 14), (0.50, 12), (0.80, 4)],
-    "ntilt": [(0.17, 25), (0.56, -25), (0.84, -12)],
+    "nlook": [(0.13, 20), (0.36, 24), (0.62, 2)],
+    "nturn": [(0.13, 14), (0.36, 12), (0.60, 4)],
+    "ntilt": [(0.13, 24), (0.40, -24), (0.64, -11)],
     # the left hand: back and down, wide outside the head, over the hold, down onto it
-    "axL": [(0.18, 0.250), (0.34, 0.300), (0.48, 0.300), (0.59, HX + 0.012), (GRAB, HX), (0.80, HX)],
-    "ayL": [(0.18, 0.060), (0.34, 0.01), (0.48, -0.07), (0.58, HY + 0.01), (GRAB, HY), (0.80, HY)],
-    "azL": [(0.18, 0.325), at(0.30, 0.42), at(0.42, 0.60), at(0.52, 0.695), (0.60, HZ + W + 0.012), (GRAB, HZ + W), (0.80, HZ + W)],
-    "gL": [(0.20, 0.0), (0.58, 1.0), (0.80, 1.0)],
-    "cL": [(0.20, -10), (0.54, 34), (0.80, 28)],
-    "uL": [(0.20, 0.0)],
-    # the right hand: holds till he is past it, then opens and swings loose beside the hip
-    "axR": [(FREE, -HX), (0.57, -0.296), (0.70, -0.290), (0.84, -0.264)],
-    "ayR": [(FREE, HY), (0.57, -0.050), (0.70, 0.02), (0.84, 0.065)],
-    "azR": [(FREE, HZ), (0.58, 0.422 + W), (0.70, 0.412 + W), (0.84, 0.380 + W)],
-    "gR": [(0.30, 1.0), (0.76, 0.0), (0.84, 0.0)],
-    "cR": [(0.16, 38), (0.48, 4), (0.66, -14), (0.80, -4)],
-    "uR": [(0.20, 0.0)],
-    # the left foot: planted, pushes straight, comes off the toe, trails long, swings under him
-    "fxL": [(OFF, 0.17), (0.42, 0.145), (0.58, 0.120), (0.78, 0.065)],
-    "fyL": [(OFF, -0.06), (0.42, -0.04), (0.56, 0.03), (0.78, 0.045)],
-    "fzL": [(0.24, 0.20), at(0.36, 0.138), at(0.47, 0.100), at(0.60, 0.085), at(0.80, 0.045)],
-    "qL": [(0.22, 10), (0.44, -45), (0.60, -55), (0.80, -34)],
-    "yL": [(0.30, 45), (0.56, 20), (0.80, 8)],
-    "kL": [(0.22, 0.85), (0.56, 0.35), (0.80, 0.3)],
+    "axL": [(0.15, 0.235), (0.27, 0.315), (0.36, 0.322), (0.41, HX + 0.010), (GRAB, HX), (0.60, HX)],
+    "ayL": [(0.15, 0.075), (0.27, 0.02), (0.36, -0.07), (0.41, HY + 0.01), (GRAB, HY), (0.60, HY)],
+    "azL": [(0.15, 0.30), (0.27, 0.56), (0.36, HZ + W - 0.03), (0.41, HZ + W + 0.022), (GRAB, HZ + W), (0.60, HZ + W)],
+    "gL": [(0.15, 0.0), (0.30, 0.35), (0.40, 1.0), (0.60, 1.0)],
+    "cL": [(0.15, -10), (0.38, 34), (0.60, 28)],
+    "uL": [(0.15, 0.0), (0.38, 0.035), (0.60, 0.03)],
+    # the right hand: holds till he is past it, then drops behind and swings loose
+    "axR": [(0.29, -HX), (0.42, -0.275), (0.60, -0.262)],
+    "ayR": [(0.29, HY), (0.37, -0.02), (0.42, 0.03), (0.60, 0.07)],
+    "azR": [(0.29, HZ), (0.42, HZ + 0.115), (0.60, 0.380 + W)],
+    "gR": [(0.29, 1.0), (0.42, 0.0), (0.60, 0.0)],
+    "cR": [(0.15, 32), (0.33, 6), (0.46, -14), (0.60, -4)],
+    "uR": [(0.15, 0.035), (0.33, 0.0), (0.60, 0.0)],
+    # the left foot: planted, pushes nearly straight, comes off the toe, trails long, swings under him
+    "fxL": [(0.21, -FX), (0.31, 0.150), (0.42, 0.125), (0.58, 0.065)],
+    "fyL": [(0.21, FY), (0.31, -0.085), (0.42, -0.045), (0.58, 0.0)],
+    "fzL": [(0.20, 0.20), at(0.28, 0.120), at(0.36, 0.105), at(0.46, 0.098), at(0.60, 0.050)],
+    "qL": [(0.18, 10), (0.28, 14), (0.42, 6), (0.52, -10), (0.62, -26)],
+    "yL": [(0.24, 45), (0.40, 20), (0.60, 8)],
+    "kL": [(0.22, 0.85), (0.38, 0.35), (0.60, 0.3)],
     # the right knee: drives up and out, the foot lands just after the hand
-    "fxR": [(0.20, -0.120), (0.40, -0.180), (0.54, -0.205), (LAND, -0.17), (0.80, -0.17)],
-    "fyR": [(0.20, 0.03), (0.40, 0.01), (0.56, -0.025), (LAND, -0.06), (0.80, -0.06)],
-    "fzR": [at(0.12, 0.052), at(0.24, 0.054), at(0.32, 0.098), at(0.40, 0.165), at(0.50, 0.222), at(0.60, 0.258), (LAND, 0.20 + W), (0.80, 0.20 + W)],
-    "qR": [(0.20, -48), (0.50, -14), (LAND, 10), (0.80, 10)],
-    "yR": [(0.20, 14), (0.50, 45), (0.80, 45)],
-    "kR": [(0.20, 0.35), (0.42, 0.95), (0.80, 0.85)],
+    "fxR": [(0.15, -0.125), (0.30, -0.205), (0.40, -0.215), (0.49, FX), (0.60, FX)],
+    "fyR": [(0.15, 0.0), (0.30, -0.01), (0.40, -0.05), (0.49, FY), (0.60, FY)],
+    "fzR": [at(0.09, 0.054), at(0.17, 0.052), at(0.25, 0.120), at(0.33, 0.235), at(0.41, 0.265), (0.49, 0.20 + W), (0.60, 0.20 + W)],
+    "qR": [(0.15, -26), (0.32, -4), (0.49, 10), (0.60, 10)],
+    "yR": [(0.15, 14), (0.34, 45), (0.60, 45)],
+    "kR": [(0.15, 0.35), (0.30, 0.95), (0.60, 0.85)],
 }
 _C = curves(A0, A1, CLIMB_T, CLIMB_KEYS)
 
@@ -131,25 +132,25 @@ def hang_L(t):
     b = math.sin(w) - 0.5 * math.sin(2 * w)                       # late: also still at the seam
     c = (1 - math.cos(2 * w)) / 2                                 # breath
     p = dict(HANG)
-    p["hx"] += -0.004 * a + 0.007 * b
-    p["hz"] += -0.008 * a + 0.010 * c
+    p["hx"] += 0.012 * a + 0.008 * b
+    p["hz"] += -0.014 * a + 0.010 * c
     p["hy"] += 0.012 * a
-    p["htilt"] += 13 * a + 5 * b
+    p["htilt"] += 11 * a + 4 * b
     p["hyaw"] += -5 * a
     p["stilt"] += -5 * a
     p["spitch"] += -2.5 * c
-    p["ntilt"] += -5 * a - 4 * b
+    p["ntilt"] += -1 * a - 4 * b
     p["nlook"] += 12 * a - 3 * b
     p["nturn"] += -8 * a
     p["cL"] += 2 * c
     p["cR"] += 3 * c - 5 * a
-    p["axR"] += 0.018 * a + 0.014 * b
-    p["ayR"] += 0.035 * a
-    p["azR"] += -0.022 * a + 0.006 * c
+    p["axR"] += 0.062 * a + 0.020 * b
+    p["ayR"] += 0.02 * a
+    p["azR"] += -0.048 * a + 0.005 * c
     p["fxL"] += 0.075 * a + 0.045 * b
-    p["fyL"] += 0.02 * a + 0.015 * b
+    p["fyL"] += 0.010 * a + 0.010 * b
     p["fzL"] += 0.012 * a
-    p["qL"] += -8 * a
+    p["qL"] += -6 * a
     return p, 0.0
 
 
@@ -158,10 +159,91 @@ def hang_R(t):
     return mirror(p), r
 
 
-# planted from..to (s), for the game and for cl_check
-CONTACTS = {"climb_move_L": {"handR": [0, FREE], "handL": [GRAB, CLIMB_T], "footL": [0, 0.24], "footR": [LAND, CLIMB_T]},
-            "climb_hang_L": {"handL": [0, HANG_T], "footR": [0, HANG_T]}}
-CONTACTS["climb_move_R"] = {k[:-1] + "LR"[k[-1] == "L"]: v for k, v in CONTACTS["climb_move_L"].items()}
-CONTACTS["climb_hang_R"] = {k[:-1] + "LR"[k[-1] == "L"]: v for k, v in CONTACTS["climb_hang_L"].items()}
+CLIPS = {"climb_L": (CLIMB_T, 60, climb_L), "climb_R": (CLIMB_T, 60, climb_R), "hang_L": (HANG_T, 30, hang_L), "hang_R": (HANG_T, 30, hang_R)}
 
-CLIPS = {"climb_move_L": (CLIMB_T, 30, climb_L), "climb_move_R": (CLIMB_T, 30, climb_R), "climb_hang_L": (HANG_T, 30, hang_L), "climb_hang_R": (HANG_T, 30, hang_R)}
+# planted from..to (s), for the game and for cl_check
+CONTACTS = {"climb_L": {"handR": [0, 0.29], "handL": [GRAB, CLIMB_T], "footL": [0, 0.20], "footR": [0.49, CLIMB_T]},
+            "hang_L": {"handL": [0, HANG_T], "footR": [0, HANG_T]}}
+
+
+def both(name, dur, fps, fn):
+    """the clip and its mirror"""
+    CLIPS[name + "_L"], CLIPS[name + "_R"] = (dur, fps, fn), (dur, fps, lambda t: (mirror(fn(t)[0]), fn(t)[1]))
+
+
+
+# ------------------------------------------------------------------------------------------------ leap_L, 1.0 s
+# from hang_L: sinks into a deep crouch under the left hand, both feet on the rock, the free arm wound up behind; explodes; long
+# in the air; both hands catch the answer hold (LX from the middle) at 0.60; swings; the left hand drops: hang_R one move higher.
+LEAP_T, CATCH, LX = 1.0, 0.60, 0.37 / 1.69
+RISEL = pchip([0.0, 0.24, 0.31, 0.38, 0.47, 0.55, 0.62, 0.74, 1.0], [0.0, 0.0, 0.09, 0.38, 0.80, 0.98, 1.02, 1.0, 1.0])
+B1 = lift(mirror(HANG), 1.0)
+
+
+def al(t, z):
+    return at(t, z, RISEL)
+
+
+LEAP_KEYS = {
+    "hx": [(0.20, 0.060), (0.34, 0.025), (0.50, 0.0), (0.60, 0.0), (0.70, 0.006), (0.88, -0.058)],
+    "hy": [(0.20, 0.036), (0.34, -0.01), (0.48, -0.02), (0.62, 0.015), (0.72, 0.028), (0.86, 0.015)],
+    "hz": [(0.20, -0.081), (0.25, -0.080), (0.38, 0.0), (0.50, 0.045), (0.60, 0.012), (0.70, -0.040), (0.86, -0.018)],
+    "hyaw": [(0.20, 12), (0.38, 0), (0.60, 0), (0.74, -8)],
+    "htilt": [(0.20, 4), (0.38, 2), (0.48, -4), (0.59, 0), (0.71, 22), (0.88, -14)],
+    "hpitch": [(0.20, 20), (0.36, -2), (0.50, -8), (0.62, -2), (0.72, 12), (0.88, 2)],
+    "syaw": [(0.20, -22), (0.38, 0), (0.60, 0), (0.80, 6)],
+    "stilt": [(0.20, -20), (0.38, -4), (0.48, 5), (0.60, 0), (0.71, -23), (0.88, 22)],
+    "spitch": [(0.20, 14), (0.36, -6), (0.50, -12), (0.62, -4), (0.72, 6), (0.88, -4)],
+    "nlook": [(0.18, 26), (0.36, 30), (0.52, 24), (0.62, 14), (0.74, 2)],
+    "nturn": [(0.20, 2), (0.38, 0), (0.60, 0), (0.80, -4)],
+    "ntilt": [(0.20, -20), (0.38, 0), (0.60, 0), (0.70, -3), (0.90, 20)],
+    # the left hand: holds till the legs have fired, comes off, up to the new hold; later drops behind and hangs loose
+    "axL": [(0.29, HX), (0.38, 0.300), (0.48, 0.285), (0.56, LX + 0.016), (CATCH, LX), (0.69, LX), (0.81, 0.280), (0.92, 0.262)],
+    "ayL": [(0.29, HY), (0.38, -0.05), (0.48, -0.06), (0.56, HY + 0.02), (CATCH, HY), (0.69, HY), (0.81, 0.02), (0.92, 0.055)],
+    "azL": [(0.29, HZ), al(0.38, 0.62), al(0.48, 0.775), (0.56, HZ + W + 0.012), (CATCH, HZ + W), (0.69, HZ + W), (0.81, 0.51 + W), (0.92, 0.375 + W)],
+    "gL": [(0.29, 1.0), (0.38, 0.4), (0.54, 1.0), (0.69, 1.0), (0.80, 0.0)],
+    "cL": [(0.20, 32), (0.34, 16), (0.50, 34), (0.62, 32), (0.74, 30), (0.88, -10)],
+    "uL": [(0.29, 0.03), (0.40, 0.0), (0.52, 0.02), (0.62, 0.03), (0.74, 0.03), (0.84, 0.0)],
+    # the right hand: wound up low behind, thrown up wide outside the head
+    "axR": [(0.20, -0.240), (0.30, -0.300), (0.38, -0.330), (0.47, -0.285), (0.56, -LX - 0.016), (CATCH, -LX), (0.74, -LX), (0.90, -HX)],
+    "ayR": [(0.20, 0.125), (0.30, 0.060), (0.38, -0.03), (0.47, -0.06), (0.56, HY + 0.02), (CATCH, HY), (0.74, HY), (0.90, HY)],
+    "azR": [(0.20, 0.345), al(0.30, 0.420), al(0.38, 0.60), al(0.47, 0.755), (0.56, HZ + W + 0.012), (CATCH, HZ + W), (0.74, HZ + W), (0.90, HZ + W)],
+    "gR": [(0.30, 0.0), (0.54, 1.0), (0.90, 1.0)],
+    "cR": [(0.20, -14), (0.36, 14), (0.50, 34), (0.62, 32), (0.88, 30)],
+    "uR": [(0.34, 0.0), (0.52, 0.02), (0.62, 0.03), (0.90, 0.03)],
+    # the feet: the loose one comes up onto the rock too; both push till the legs are long; trail, swing up and past, land
+    "fxL": [(0.13, 0.175), (0.32, 0.175), (0.42, 0.135), (0.52, 0.115), (0.60, 0.110), (0.70, 0.250), (0.83, -FX), (0.90, -FX)],
+    "fyL": [(0.13, FY), (0.32, FY), (0.42, 0.01), (0.52, 0.035), (0.60, 0.04), (0.70, -0.045), (0.83, FY), (0.90, FY)],
+    "fzL": [(0.13, 0.175), (0.32, 0.175), al(0.42, 0.130), al(0.52, 0.155), al(0.60, 0.150), al(0.70, 0.175), (0.83, 0.20 + W), (0.90, 0.20 + W)],
+    "qL": [(0.13, 10), (0.30, 8), (0.42, -42), (0.56, -48), (0.70, -10), (0.83, 10)],
+    "yL": [(0.13, 40), (0.33, 40), (0.50, 12), (0.70, 30), (0.83, 45)],
+    "kL": [(0.13, 0.9), (0.30, 0.9), (0.46, 0.3), (0.58, 0.35), (0.72, 0.8), (0.83, 0.85)],
+    "fxR": [(0.32, FX), (0.42, -0.150), (0.52, -0.170), (0.60, -0.110), (0.70, 0.030), (0.86, -0.150)],
+    "fyR": [(0.32, FY), (0.42, 0.04), (0.52, 0.09), (0.60, 0.08), (0.70, 0.01), (0.86, -0.01)],
+    "fzR": [(0.32, 0.20), al(0.42, 0.150), al(0.52, 0.205), al(0.60, 0.170), al(0.70, 0.070), al(0.86, 0.065)],
+    "qR": [(0.30, 8), (0.42, -42), (0.56, -52), (0.70, -30), (0.86, -24)],
+    "yR": [(0.33, 45), (0.50, 14), (0.72, 10)],
+    "kR": [(0.30, 0.9), (0.46, 0.45), (0.58, 0.4), (0.72, 0.3)],
+}
+_L = curves(HANG, B1, LEAP_T, LEAP_KEYS)
+
+
+def leap_L(t):
+    return {k: f(t) for k, f in _L.items()}, RISEL(t) * STEP
+
+
+both("leap", LEAP_T, 60, leap_L)
+CONTACTS["leap_L"] = {"handL": [0, 0.29], "handL2": [CATCH, 0.69], "handR": [CATCH, 0.74], "footR": [0, 0.32], "footL": [0.13, 0.32], "footL2": [0.83, LEAP_T]}
+
+
+def _side(k):
+    n = k.rstrip("2")
+    return n[:-1] + "LR"[n[-1] == "L"] + k[len(n):]
+
+
+for _n in list(CONTACTS):
+    CONTACTS[_n[:-1] + "R"] = {_side(k): v for k, v in CONTACTS[_n].items()}
+
+# which clip may follow which (the last pose is the next one's first)
+CHAINS = [("climb_L", "climb_R"), ("climb_R", "climb_L"), ("climb_L", "hang_L"), ("climb_R", "hang_R"), ("hang_L", "hang_L"), ("hang_R", "hang_R"),
+          ("hang_L", "climb_R"), ("hang_R", "climb_L"), ("hang_L", "leap_L"), ("hang_R", "leap_R"), ("leap_L", "hang_R"), ("leap_R", "hang_L")]
