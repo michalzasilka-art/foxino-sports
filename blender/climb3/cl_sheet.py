@@ -33,6 +33,9 @@ def cam_up(n, t):
     d = M.CLIPS[n][0]
     if n.startswith(CLIMBS):
         return M.STEP * t / d
+    if "_drop" in n:
+        x = min(max((t - 0.36) / 0.5, 0), 1)
+        return M.STEP * (1 - x * x * (3 - 2 * x))
     if n.startswith("climb_leap"):
         x = min(max((t - 0.16) / 0.5, 0), 1)
         return M.STEP * x * x * (3 - 2 * x)
@@ -48,6 +51,9 @@ def holds_for(seq):
     x, z, out = 0.0, 0.0, []
     n = seq[0]
     s = side_of(n)
+    if "_drop" in n:
+        z = 2 * M.STEP
+        out += [(-s * M.HX, 0.0), (s * M.HX, -M.STEP), (s * M.HX, M.STEP)]
     if n.startswith(CLIMBS):
         out += [(-s * M.HX, 0.0), (s * M.HX, -M.STEP)]
     for n in seq:
@@ -55,6 +61,8 @@ def holds_for(seq):
         if n.startswith(CLIMBS):
             z += M.STEP
             out.append((x + s * M.HX, z))
+        elif "_drop" in n:
+            z -= M.STEP
         elif n.startswith("climb_leap"):
             out.append((x + s * M.HX, z))
             z += M.STEP
@@ -92,9 +100,10 @@ def pad(im, h, w):
 
 
 MT = [M.unwarp(i / 60) for i in (0, 5, 9, 14, 17, 20, 22, 25, 27, 31, 37)] + [1.0]
+DT = [0, .10, .24, .36, .43, .53, .63, .73, .80, .89, 1.02, 1.3]              # the wrong answer
 TS = {"climb_move": MT, "climb_hang": [0, .2, .4, .6, .8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2], "climb_leap": [0, .1, .2, .28, .34, .4, .47, .54, .6, .7, .82, 1.0],
       "ice_move": [0, .12, .24, .38, .46, .52, .57, .62, .68, .74, .88, 1.0], "ice_hang": [0, .2, .4, .6, .8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2],
-      "climb_shake": [0, .15, .3, .4, .5, .6, .7, .8, .9, 1.05, 1.25, 1.6], "climb_slip": [0, .07, .13, .19, .25, .34, .44, .54, .64, .76, .95, 1.3]}
+      "climb_shake": [0, .15, .3, .4, .5, .6, .7, .8, .9, 1.05, 1.25, 1.6], "climb_drop": DT, "ice_drop": DT, "climb_slip": [0, .07, .13, .19, .25, .34, .44, .54, .64, .76, .95, 1.3]}
 WHAT = A[3] if len(A) > 3 else "sheet,loop"
 SHEET = A[4].split(",") if len(A) > 4 else ["climb_move_L", "climb_move_R", "climb_hang_L"]
 SEQ = A[5].split(",") if len(A) > 5 else ["climb_move_L", "climb_move_R", "climb_move_L", "climb_move_R", "climb_move_L", "climb_hang_L"]

@@ -81,7 +81,7 @@ for name in WANT:
     times = [min(k / fps, dur) for k in range(n + 1)]
     tracks, rises, ex = {j: [] for j in JOINTS}, [], []
     plain = {j: [] for j in JOINTS}
-    path = {"fps": fps, "up": [], "side": [], "out": [], "armL": [], "armR": [], **{k: [round(x, 4) for x in v] for k, v in M.CONTACTS.get(name, {}).items()}}
+    path = {"fps": fps, "up": [], "side": [], "out": [], "armL": [], "armR": [], **{k: [round(x, 4) for x in v] for k, v in M.CONTACTS.get(name, {}).items()}, **getattr(M, "MARKS", {}).get(name, {})}
     for t in times:
         p, rise = fn(t)
         D, G, Hp, S, off, info = r.solve(p, rise)
