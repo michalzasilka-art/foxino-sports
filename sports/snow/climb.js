@@ -763,7 +763,8 @@ function rchPose(C, T, dt) {
     const swing = (i, a, b) => { const kk = sstep(a, b, q), from = L.snapOk ? L.snap[i] : A[i]; if (kk <= 0) { T[i].p.copy(from); return; } if (kk >= 1) return; _dst[i].copy(T[i].p); FLY[i] = Math.sin(Math.PI * kk); FK[i] = kk; FA[i].copy(from); FB[i].copy(_dst[i]); limbArc(T[i].p, from, _dst[i], kk, 0.2); };
     if (ice) { const sg = SIDE[hi], bk = sstep(0.1, 0.4, q), hit = cl((q - 0.46) / (0.62 - 0.46), 0, 1) ** 2.2, from = L.snapOk ? L.snap[hi] : A[hi]; _dst[hi].copy(T[hi].p); const sh = C.B[hi ? 'armR' : 'armL'].getWorldPosition(_v2); prof(sh.y, _pf);
       _v3.set(sh.x + sg * 0.3, sh.y + 0.24, sh.z + _pf.nz * 0.3); T[hi].p.copy(from).lerp(_v3, bk); T[hi].p.x += sg * 0.14 * Math.sin(Math.PI * bk); T[hi].p.lerp(_dst[hi], hit); FLY[hi] = 1 - hit; AXB[hi] = bk * (1 - hit); const sk = q > 0.62 ? Math.exp(-(q - 0.62) * 22) * Math.sin((q - 0.62) * 95) : 0; N.x += 0.045 * sk; N.o += 0.03 * Math.abs(sk); N.rz += 0.08 * sk; }
-    else swing(hi, 0.14, RGRAB); if (A[lo].distanceToSquared(T[lo].p) > 1e-4) swing(lo, 0.7, 0.98);
+    else { swing(hi, 0.14, RGRAB); if (q <= 0.3 && L.snapOk && L.snap[hi].distanceToSquared(A[hi]) > 9e-4) FLY[hi] = 1; }   // (it was off its hold already: it pulls on nothing)
+    if (A[lo].distanceToSquared(T[lo].p) > 1e-4) swing(lo, 0.7, 0.98);
     else if (!ice && q > 0.8 && !C.jugs.has(r - SP)) { const g = sstep(0.8, 1, q); T[lo].p.x -= SIDE[lo] * 0.07 * g; T[lo].p.y += 0.07 * g; prof(T[lo].p.y, _pf); T[lo].p.z += _pf.nz * 0.1 * g; FLY[lo] = g; }   // (the low hand is done: it comes off as he sinks into the other arm)
     // the feet: the high one pushes till its leg is straight, then its toe drags up; the other swings up to a high knee as he grabs
     const kp = sstep(ice ? 0.78 : 0.4, ice ? 0.94 : 0.9, q), ko = sstep(ice ? 0.64 : 0.5, ice ? 0.8 : 0.74, q); limbArc(T[fp].p, A[fp], D[fp], kp, ice ? 0.12 : 0.02); FLY[fp] = Math.sin(Math.PI * kp);
@@ -788,8 +789,9 @@ function rchPose(C, T, dt) {
       if (!ice && w > 0.25) for (const sd of [1, -1]) { const hi = sd === sg ? 1 - k : k, i = sd > 0 ? 2 : 3; smear(C, lat + sd * (h + lerp(0.03, 0.19, hi)), hy - lerp(0.99 * C.legLen, up, hi), sd, _v3); T[i].p.copy(D[i]).lerp(_v3, sstep(0.25, 0.8, w)); const m = Math.sin(Math.PI * hi); if (hi > 0 && hi < 1) { T[i].p.z += _pf.nz * 0.06 * m; FLY[i] = m; } } else { T[2].p.copy(D[2]); T[3].p.copy(D[3]); } }
     N.x = 0.05 * s + 0.055 * on * Math.sin(a); N.rz = s * 0.13 + 0.1 * on * Math.sin(a); N.ry = -0.1 * s + 0.06 * on * Math.sin(a + 0.6); N.hl = 0.1 * s - 0.05 * on * Math.sin(a); N.y = 0.008 * Math.sin(w * 2.7) - 0.03 * on; N.o = 0.03 * on; N.hy = -0.28 * s + 0.22 * on * Math.sin(w * 0.7 + C.lane);
     const loose = !ice && !S.gust && !(isLedge(r) && r > 0) ? (st === 'shake' ? 1 : on) : 0;
+    const off = !ice && !S.gust && !(isLedge(r) && r > 0) && L.snapOk && L.snap[lo].distanceToSquared(T[lo].p) > 9e-4 && L.snap[lo].distanceToSquared(T[lo].p) < 0.5; if (off) { T[lo].p.copy(L.snap[lo]); FLY[lo] = 1; }
     if (loose > 0) { const c = w % 5, shk = st === 'shake' ? 1 : bump(1.6, 2, 3.2, c), f = Math.sin(w * 34 + p * 30) * 0.045 * shk; if (st === 'shake') C.shakeI = lo; sh.getWorldPosition(_v2); prof(_v2.y, _pf);
-      FA[lo].set(_v2.x + SIDE[lo] * (0.17 + 0.1 * shk) + f + 0.03 * Math.sin(a), _v2.y - (0.93 - 0.25 * shk) * C.armLen + Math.abs(f), _v2.z + 0.05 * _pf.nz); T[lo].p.lerp(FA[lo], loose); T[lo].p.x += SIDE[lo] * 0.12 * Math.sin(Math.PI * loose); FLY[lo] = loose; LOOSE[lo] = loose; }
+      FA[lo].set(_v2.x + SIDE[lo] * (0.17 + 0.1 * shk) + f + 0.03 * Math.sin(a), _v2.y - (0.93 - 0.25 * shk) * C.armLen + Math.abs(f), _v2.z + 0.05 * _pf.nz); T[lo].p.lerp(FA[lo], loose); T[lo].p.x += SIDE[lo] * 0.12 * Math.sin(Math.PI * loose); FLY[lo] = off ? 1 : loose; LOOSE[lo] = loose; }
     C.rlat = latAt(C, r); return { row: r - FR, N }; }
 }
 // (a change of state never jumps: what is left of the old pose fades out over a fifth of a second)
