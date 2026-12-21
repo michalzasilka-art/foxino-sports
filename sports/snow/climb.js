@@ -336,7 +336,7 @@ const LSK = Q.get('lsk') !== '0', LSD = +(Q.get('lsd') ?? 5.5);   // (he and the
 function lsFrame(E, C, u, cx, k, d0, n, dt) {
   const R = E.camera, cam = S.lsCam || (S.lsCam = new THREE.PerspectiveCamera()); cam.fov = R.fov; cam.aspect = R.aspect; cam.near = R.near; cam.far = R.far; cam.updateProjectionMatrix();
   const H = innerHeight, W = innerWidth, q = S.q, J = 0.18 * AS * jugK(), st = document.getElementById('faStrip'), r = st && st.getBoundingClientRect(), lim = (r && r.height ? r.bottom : 0) + 0.03 * H;
-  const sh = [C.B.armL.getWorldPosition(new THREE.Vector3()), C.B.armR.getWorldPosition(new THREE.Vector3())], pt = q.pos.map((p) => p.clone().add(_tmp.set(0, 0.17 * jugK(), 0))).concat(q.top ? q.top.map((p) => p.clone()) : []);
+  const sh = [C.B.armL.getWorldPosition(new THREE.Vector3()), C.B.armR.getWorldPosition(new THREE.Vector3())], pt = q.pos.map((p) => p.clone().add(_tmp.set(0, 0.17 * jugK(), 0))).concat(q.top ? q.top.map((p) => { const c = p.clone(), Q0 = S.qs; if (LSK && B2B && Q0 && Q0.on && Q0.top === q.top && Q0.nb > 1) c.y += Q0.H * (Q0.nb - 1); return c; }) : []);   // (room for the question board as large as its words need it)
   const hipW = C.B.hips.getWorldPosition(new THREE.Vector3()), pa = q.pos[1].clone().add(_tmp.set(-J, 0, 0)), pb = q.pos[1].clone().add(_tmp.set(J, 0, 0)), pos = new THREE.Vector3(), look = new THREE.Vector3(), v = new THREE.Vector3(), sy = (p) => (-v.copy(p).project(cam).y * 0.5 + 0.5) * H;
   let lo = S.lsLow || 0, X = S.lsLowX || 0, D = S.lsD || 0, L = S.lsLift || 0;
   for (let i = 0; i < n; i++) { const lh = (q.A * ROW + C.bodyH) / 2 + 0.25 + L; wp(u, lh - CAM_LOW - lo + 0.8 * k, d0 + D, pos); pos.y += 1.4 * k; wp(cx + 0.25, lh, 0, look); zoomOut(pos, look, ZQ);
@@ -1602,7 +1602,7 @@ function qsShow(C, q, fq) {
   const SW = M.w * s, H = M.h * s, hc = q.A * ROW + bb.max.y * JK + 0.08 + H / 2;
   QS.slab.geometry = M.geo; QS.slab.material = ICE ? (S.iceSlabM || (S.iceSlabM = new THREE.MeshStandardMaterial({ color: 0xf2f9ff, roughness: 0.22, metalness: 0, envMapIntensity: 1.0, emissive: 0xa9c6de, emissiveIntensity: 0.4 }))) : QS.mat0; QS.txt.scale.set(M.fw, M.fh, 1); QS.txt.position.z = M.fz + 0.008; QS.s = s;   // (the words 8 mm in front of the face (x s))
   let z = -9; for (let i = 0; i <= 8; i++) for (let j = 0; j <= 4; j++) z = Math.max(z, SEAT && WZ.size ? wz(uc - SW / 2 + SW * i / 8, hc - H / 2 + H * j / 4) : 0);   // (its flat back 2 cm into the most forward rock under it)
-  wp(uc, hc, z - SEAT_IN, QS.grp.position); holdQuat(hc, QS.grp.quaternion); QS.grp.visible = true; QS.grp.scale.setScalar(0.01); QS.on = true; QS.g = 0; QS.H = H; QS.W = SW; QS.b = 0; QS.up = 0; (QS.p0 = QS.p0 || new THREE.Vector3()).copy(QS.grp.position); QS.fh = M.fh * s; QS.fw = M.fw * s;
+  wp(uc, hc, z - SEAT_IN, QS.grp.position); holdQuat(hc, QS.grp.quaternion); QS.grp.visible = true; QS.grp.scale.setScalar(0.01); QS.on = true; QS.g = 0; QS.H = H; QS.W = SW; QS.b = 0; QS.nb = 0; QS.up = 0; (QS.p0 = QS.p0 || new THREE.Vector3()).copy(QS.grp.position); QS.fh = M.fh * s; QS.fw = M.fw * s;
   wp(uc + SW / 2, hc + H / 2, z + 0.1, QS.top[0]); wp(uc, hc + H / 2, z + 0.1, QS.top[1]); wp(uc - SW / 2, hc + H / 2, z + 0.1, QS.top[2]); q.top = QS.top;
   C.hidden[1] = Math.max(C.hidden[1], Math.ceil((hc + H / 2 + 0.15) / ROW));   // (his holds under the slab stay hidden)
 }
@@ -1617,13 +1617,14 @@ function ansGrow(rdt) { const q = S.q; if (!q || !LSK || !B2B || !isLand() || S.
 function qsTick(rdt, E) { ansGrow(rdt); if (S.qsU) for (const QS of S.qsU) if (QS.grp.visible) qsTick1(QS, rdt, E); if (E && S.qsU) hudClear(E); }
 // (T1, Summit: on the way up to it the words were 13-17 px on a small phone. The slab grows from its bottom edge (over the pills) till they are ~18.6 px, at most x QS_B,
 //  and never past the screen's edges; at the holds it is its own size again)
-const QS_PX = +(Q.get('qspx') ?? 18.6), QS_B = +(Q.get('qsb') ?? 1.6); let _qa = null, _qb = null, _qu = null, _qr = null;   // (made in initTmp: three is not loaded yet here)
+const QS_PX = +(Q.get('qspx') ?? 18.6), QS_B = +(Q.get('qsb') ?? 1.6), QS_BL = +(Q.get('qsbl') ?? 2.3); let _qa = null, _qb = null, _qu = null, _qr = null;   // (made in initTmp: three is not loaded yet here)
 function qsGrow(QS, E, rdt) {
   const cam = E.camera, W = innerWidth, H = innerHeight, px = (v) => { v.project(cam); v.x = (v.x * 0.5 + 0.5) * W; v.y = (-v.y * 0.5 + 0.5) * H; return v; };
   _qu.set(0, 1, 0).applyQuaternion(QS.grp.quaternion); _qr.set(1, 0, 0).applyQuaternion(QS.grp.quaternion);
   px(_qa.copy(QS.p0).addScaledVector(_qu, QS.fh / 2)); px(_qb.copy(QS.p0).addScaledVector(_qu, -QS.fh / 2)); const fh = Math.hypot(_qa.x - _qb.x, _qa.y - _qb.y), font = QS.lay ? fh * QS.lay.F / QS.lay.CH : 99, yb = _qb.y; QS.above = yb < 4;
   px(_qa.copy(QS.p0).addScaledVector(_qr, QS.W / 2)); px(_qb.copy(QS.p0).addScaledVector(_qr, -QS.W / 2)); const xc = (_qa.x + _qb.x) / 2, hw = Math.abs(_qa.x - _qb.x) / 2;
-  const lim = Math.min((Math.min(xc - (S.rOn ? (S.race && S.race.x0 || 4) + 36 : 6), W - 6 - xc)) / Math.max(1, hw), (yb - 6) / Math.max(1, fh * QS.H / QS.fh)), want = cl(QS_PX / Math.max(1, font), 1, Math.max(1, Math.min(QS_B, lim)));
+  const lim = Math.min((Math.min(xc - (S.rOn ? (S.race && S.race.x0 || 4) + 36 : 6), W - 6 - xc)) / Math.max(1, hw), (yb - 6) / Math.max(1, fh * QS.H / QS.fh)), LS = LSK && B2B && isLand(), want = cl((LS ? 17.5 : QS_PX) / Math.max(1, font), 1, Math.max(1, Math.min(LS ? QS_BL : QS_B, lim)));
+  if (LS) { const nb = cl(17.5 / Math.max(1, font), 1, QS_BL); QS.nb = QS.nb ? QS.nb + (nb - QS.nb) * Math.min(1, rdt * 3) : nb; } else QS.nb = 1;
   QS.b = QS.b ? QS.b + (want - QS.b) * Math.min(1, rdt * 5) : want; }
 // (T1: the height and time, the 4 / 12 strip, the hearts, the friend's chips lay over the sentence on the way up: whatever covers it fades back till it is clear)
 const HUD_IDS = ['leaveBtn', 'muteBtn', 'hudMain', 'faStrip', 'hrtRow', 'friendChip', 'clFriend', 'combo'];
