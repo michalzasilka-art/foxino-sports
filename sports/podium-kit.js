@@ -51,7 +51,7 @@ export function podiumSteps({ colors = [0x7b3fd1, 0x3f7fe0, 0xff8a2a], heights =
     const mSide = new THREE.MeshStandardMaterial({ map: side, roughness: look === 'ice' ? 0.25 : 0.85, metalness: 0 }), mTop = new THREE.MeshStandardMaterial({ color: topC, roughness: look === 'ice' ? 0.2 : 0.8 });
     const mFront = new THREE.MeshStandardMaterial({ map: front, roughness: look === 'ice' ? 0.25 : 0.8 });
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [mSide, mSide, mTop, mSide, mFront, mSide]); b.position.set(X[i], h / 2, 0); b.castShadow = true; b.receiveShadow = true;
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.06, d + 0.06), new THREE.MeshStandardMaterial({ color: new THREE.Color(base).multiplyScalar(0.72), roughness: 0.7 })); trim.position.set(X[i], h - 0.03, 0); trim.castShadow = false;
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.06, d + 0.06), new THREE.MeshStandardMaterial({ color: new THREE.Color(base).multiplyScalar(0.72), roughness: 0.7 })); trim.position.set(X[i], h - 0.04, 0); trim.castShadow = false;
     group.add(b, trim); blocks.push(b); tops.push(new THREE.Vector3(X[i], h, 0.05));
   }
   return { group, tops, blocks, w, d };

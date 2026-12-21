@@ -10,7 +10,7 @@ import { makeFastAsk } from './fastask.js?v=3';
 import { QL } from '/sports/perf.js?v=4';
 import { isMuted } from '/penalty/sound.js';
 import { MOODS } from '../mood.js?v=4';   // (the same module the engine uses)
-import * as K from '../podium-kit.js?v=1'; import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';   // (the finish podium's shared pieces)   // (the game's mute button)   // (Low / Medium / High: the engine sets the resolution, shadows and haze; here the water grid, the spray and the rain, how far scenery is drawn)
+import * as K from '../podium-kit.js?v=4'; import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';   // (the finish podium's shared pieces)   // (the game's mute button)   // (Low / Medium / High: the engine sets the resolution, shadows and haze; here the water grid, the spray and the rain, how far scenery is drawn)
 
 const LAPS = 6, ASKJ = [0, 2], NG = LAPS * ASKJ.length, OPEN = 100, MAP_V = 1, HR = 2.25;   // (his jumps come in pairs ~4 s apart: the first of each pair has the hoops, the second is a trick jump, inside the 3 s of pure play. OPEN: the question comes up 100 m before its hoops, ≥ 4.5 s even at full turbo)
 const GX = [-6.15, 0, 6.15], GCLR = 1.85, LANE = 7.35;   // (Michal's three lanes; LANE: the river's widest half-width, at the jumps)
@@ -109,7 +109,7 @@ export default {
     // ---- the hoops: three over the gap's middle of each question jump, one per lane, in the answer slots' colours (a ring and a see-through disc); shared by the laps
     const ringG = new THREE.TorusGeometry(HR, 0.26, 6, 22), discG = new THREE.CircleGeometry(HR - 0.12, 24);
     S.hoopSets = [0, 1, 2, 3].map((j) => !ASKJ.includes(j) ? null : GX.map((x, k) => { const c = new THREE.Color(S.FA.COLORS[k]), g = new THREE.Group();
-      const ring = new THREE.Mesh(ringG, new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, emissive: c, emissiveIntensity: 0.3 })), disc = new THREE.Mesh(discG, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+      const ring = new THREE.Mesh(ringG, new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, emissive: c, emissiveIntensity: 0.3, transparent: true })), disc = new THREE.Mesh(discG, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
       g.add(ring, disc); const u = MID[j], p = route(u, -x), a = angleAt(u); g.position.set(p[0], 1.25 + rise(j, u), p[1]); g.rotation.y = Math.PI / 2 - a;
       g.traverse((o) => { o.userData.noCast = true; }); g.userData.ring = ring; g.userData.k = k; E.scene.add(g); return g; }));
     S.items = makeCourse(); const GP = gatePlaces();
@@ -159,7 +159,7 @@ export default {
     // ---- the HUD extras: the turbo meter, rain on the lens
     if (!document.getElementById('jsCss')) { const st = document.createElement('style'); st.id = 'jsCss'; st.textContent = `
       #jsTurbo { position: fixed; right: calc(12px + var(--safe-r, 0px)); bottom: calc(70px + var(--safe-b, 0px)); z-index: 2; width: 26px; height: 120px; border-radius: 14px; background: rgba(29,22,64,.45); border: 3px solid #fff; overflow: hidden; pointer-events: none; transition: opacity .3s; }
-      #jsTurbo i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(0deg, #2fb6ff, #9ff3ff); transition: height .25s; }
+      #jsTurbo i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: #5cc8ff; transition: height .25s; }   /* (one colour: the first fill's gradient cost a ~90 ms frame, a raster pipeline built on the first landing) */
       #jsTurbo b { position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); font: 400 12px/1 'Lilita One', sans-serif; color: #fff; text-shadow: 0 2px 0 #1b0f4a; letter-spacing: .5px; }
       #jsTurbo.full { box-shadow: 0 0 18px #9ff3ff; } #jsTurbo.hidden { opacity: 0; }
       #fxText .ptext { will-change: transform; }   /* (a pop gets its own layer, as the banner does in comic.css 7: its shadows are not redrawn on every frame of its animation) */
@@ -169,7 +169,7 @@ export default {
       .jsTag { position: fixed; left: 0; top: 0; z-index: 1; transform: translate(-50%, -100%); padding: 4px 9px 5px; border-radius: 10px; background: rgba(240,57,155,.9); border: 2px solid #fff; color: #fff; font: 400 13px/1 'Lilita One', sans-serif; letter-spacing: .4px; text-shadow: 0 1px 0 #7a3a00; white-space: nowrap; pointer-events: none; display: none; }`; document.head.appendChild(st); }
     S.meterEl = document.createElement('div'); S.meterEl.id = 'jsTurbo'; S.meterEl.className = 'hidden'; S.meterEl.innerHTML = '<i></i><b>TURBO</b>'; document.body.appendChild(S.meterEl);
     S.lensEl = document.createElement('div'); S.lensEl.id = 'jsLens'; document.body.appendChild(S.lensEl);
-    if (!document.getElementById('aqCss')) { const st = document.createElement('style'); st.id = 'aqCss'; st.textContent = 'body #faStrip { top: calc(62px + var(--safe-t, 0px)); }'; document.head.appendChild(st); }   // (the question strip sat 2 px over the HUD's lap line)
+    if (!document.getElementById('aqCss')) { const st = document.createElement('style'); st.id = 'aqCss'; st.textContent = 'body #faStrip { top: calc(62px + var(--safe-t, 0px)); } body #combo { top: calc(130px + var(--safe-t, 0px)); }'; document.head.appendChild(st); }   // (the question strip sat 2 px over the HUD's lap line)
     // ---- steering: drag left/right anywhere (the drag carries on from where the last one aimed), or the arrow keys / A D; swipe up (↑ W space) for a trick
     const I = S.input, onBtn = (e) => e.target && e.target.closest && e.target.closest('button,.blabel,#card,a,input');
     addEventListener('pointerdown', (e) => { if (onBtn(e)) return; I.on = true; I.px = e.clientX; I.py = e.clientY; I.t0 = performance.now(); I.x0 = I.tx != null ? I.tx : S.x; I.tx = I.x0; I.swiped = false; I.tc = false; });
@@ -243,10 +243,10 @@ export default {
       await E.until(() => S.s >= G.s || (r && !FA.open));
       if (!r) { const k = this.gateAt(S.x); FA.pass(HOW === 'ride' ? k : -1); }   // (ride: the gate he went through; tap/world: passing it unanswered is a miss)
       await E.until(() => r); G.done = true; S.hoopFx = { set: G.set, k: this.gateAt(S.x), ok: !!r.ok, t: E.T };   // (the hoop he flew through flashes green or red)
-      const at = this.popAt(E);
-      if (r.ok) { if (S.face) S.face.smile(1.4); S.streak++; const add = 100 + 50 * Math.max(0, E.combo - 1); S.pts += add; S.right++; S.turboT = Math.max(S.turboT, 2 + (S.streak % 3 === 0 ? 1 : 0)); snd('turbo'); E.juice(r, at, `+${add}`); E.shake(0.25);
+      const at = S.ski.position.clone().setY(S.ski.position.y + 1.5);
+      if (r.ok) { if (S.face) S.face.smile(1.4); S.streak++; const add = 100 + 50 * Math.max(0, E.combo - 1); S.pts += add; S.right++; S.turboT = Math.max(S.turboT, 2 + (S.streak % 3 === 0 ? 1 : 0)); snd('turbo'); E.juice(r, this.popAt(E), `+${add}`); E.shake(0.25);
         if (S.streak % 3 === 0) E.pop('SUPER TURBO!', this.popAt(E), 'perfect'); for (let j = 0; j < 3; j++) spray(E, at, 14, 0, 1.5, 0, 4, 0.18); }
-      else if (!r.cancelled) { S.streak = 0; S.splashT = 1; S.clipEv = 'splash'; E.pop('SPLASH!', at, 'bad'); for (let j = 0; j < 3; j++) spray(E, at, 16, 0, 2, 0, 3, 0.2); E.sfx.thud && E.sfx.thud(); }
+      else if (!r.cancelled) { S.streak = 0; S.splashT = 1; S.clipEv = 'splash'; E.pop('SPLASH!', this.popAt(E), 'bad'); for (let j = 0; j < 3; j++) spray(E, at, 16, 0, 2, 0, 3, 0.2); E.sfx.thud && E.sfx.thud(); }
     }
     await E.until(() => S.s >= L);
     S.phase = 'done'; S.doneT = E.T; const place = S.place; if (S.meterEl) S.meterEl.className = 'hidden';   // (BUG 104: the turbo meter goes with the race)
@@ -269,7 +269,7 @@ export default {
   async podKit(E) {
     if (S.pk) return S.pk; const { THREE } = E; await K.fontsReady();
     const root = new THREE.Group(), DW = 7.4, DD = 5.6, TOP = 0.35; root.name = 'podium';
-    const dk = K.deck({ w: DW, d: DD, t: 0.6, wood: 0xd99a5a }); dk.position.y = TOP; root.add(dk);
+    const dk = K.deck({ w: DW, d: DD, t: 0.6, wood: 0xd99a5a }); dk.position.y += TOP; root.add(dk);
     const posts = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => { const p = K.post({ h: 0.9 }); p.position.set(sx * (DW / 2 - 0.25), TOP, sz * (DD / 2 - 0.25)); root.add(p); return p; });
     for (const sz of [1, -1]) root.add(K.bunting(new THREE.Vector3(-DW / 2 + 0.25, TOP + 0.82, sz * (DD / 2 - 0.25)), new THREE.Vector3(DW / 2 - 0.25, TOP + 0.82, sz * (DD / 2 - 0.25)), { colors: sz > 0 ? [0x38c8f0, 0xff9a1f] : [0xff9a1f, 0x38c8f0], n: 14, sag: 0.3 }));
     const steps = K.podiumSteps({ colors: [0x7b3fd1, 0x2f8fe0, 0xff8a2a], heights: [1.1, 0.8, 0.56], w: 1.4, d: 1.2 }); steps.group.position.set(0, TOP, 0.3); root.add(steps.group);
@@ -303,8 +303,8 @@ export default {
       C.push({ g, fox, back, role, ph: i * 1.3, y0: at.y });
     });
     const moor = W(-DW / 2 - 1.15, 0, 0.5); S.wake.reset && S.wake.reset();   // (his jet ski, tied up alongside the pontoon)
-    const aspect = innerWidth / innerHeight, fov1 = aspect < 1 ? 54 : 44, d = aspect < 1 ? K.fitDistance((S.finOrder || []).length > 3 ? 5.2 : 4.4, 3.6, fov1, aspect) : K.fitDistance(7.8, 4.6, fov1, aspect) * 0.95;
-    const cam = E.camera, end = W(0, TOP + 1.25 + d * 0.09, 0.6 + d), look1 = W(0, TOP + (aspect < 1 ? 1.6 : 1.75), 0.1), look0 = look1.clone();   // (the camera turns to the podium at once: he has just stepped off the water onto it)
+    const aspect = innerWidth / innerHeight, fov1 = aspect < 1 ? 54 : 44, d = aspect < 1 ? K.fitDistance((S.finOrder || []).length > 3 ? 5.2 : 4.4, 3.6, fov1, aspect) : K.fitDistance(7.8, 4.6, fov1, aspect) * 1.14;
+    const cam = E.camera, end = W(0, TOP + 1.25 + d * 0.09, 0.6 + d), look1 = W(0, TOP + (aspect < 1 ? 1.6 : 1.45), 0.1), look0 = look1.clone();   // (the camera turns to the podium at once: he has just stepped off the water onto it)
     const path = new K.CamPath({ points: [cam.position.clone(), W(DW * 1.1, 7, d * 0.75 + 4), end], look0, look1, fov0: cam.fov, fov1, dur: 3.0, drift: 0.22 });
     for (const id of ['hud']) { const el = document.getElementById(id); if (el) el.classList.add('hidden'); } if (S.meterEl) S.meterEl.className = 'hidden'; for (const r of S.riders) if (r.tag) r.tag.style.display = 'none';
     const H = S.pod = { root, tags, C, conf, spray, t: 0,
@@ -357,7 +357,10 @@ export default {
     R.mixer.update(rdt);
   },
   // where a pop goes: over him, and one above the other while the last ones are still up (never stacked on top of each other)
-  popAt(E) { const now = E.T; S.pops = (S.pops || []).filter((x) => now - x < 1); S.pops.push(now); return S.ski.position.clone().setY(S.ski.position.y + 1.5 + (S.pops.length - 1) * 1.6); },
+  popAt(E) { const now = E.T; S.pops = (S.pops || []).filter((x) => now - x < 1); S.pops.push(now); const n = S.pops.length - 1, V = E.THREE.Vector3, W = innerWidth, H = innerHeight, safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t')) || 0;
+    const top = new V().copy(S.ski.position).setY(S.ski.position.y + 1.9).project(E.camera), ty = (-top.y * 0.5 + 0.5) * H, lo = 252 + safe;   // (a pop floats up ~80 px from where it starts: 252 keeps it under the strip and the chip)
+    let y = lo + n * 62, x = W / 2; if (W > H && y > ty - 34) { y = Math.max(lo, Math.min(ty - 34, H * 0.62)); x = W * [0.28, 0.72, 0.5][n % 3]; }
+    return new V(x / W * 2 - 1, 1 - y / H * 2, 0.5).unproject(E.camera); },
   gateAt(x) { let b = -1; GX.forEach((gx, k) => { if (Math.abs(x - gx) < GCLR + 0.4) b = k; }); return b; },
   update(E, dt, rdt) {
     if (!S.ski || !S.path) return; const { THREE } = E, P = S.path, I = S.input, t = E.T, FA = S.FA, race = S.phase === 'race';
@@ -540,7 +543,7 @@ export default {
       P.frame(r.s, fr); const wx = fr.x + fr.rx * r.x, wz = fr.z + fr.rz * r.x, ur = uOf(r.s), Jr = jumpAt(ur), air = race && Jr >= 0 && ur >= LIFT(Jr), y = hLine(ur), pitch = Jr >= 0 ? -Math.atan((hLine(ur + 0.6) - hLine(ur - 0.6)) / 1.2) * (air ? 0.85 : 1) : 0;
       if (air && !r.air) r.vy = GRAV * (SPAN(Jr) / Math.max(8, r.v || V_CRUISE)) / 1.7;   // (their clips' air time, from the flight)
       r.air = air; r.y = y;
-      r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.g.visible = dc > 5.5 && !S.pod; { const cs = dc < 24; if (r.cs !== cs) { r.cs = cs; r.g.traverse((o) => { if (!o.isMesh) return; if (o.userData.cast0 == null) o.userData.cast0 = o.castShadow; o.castShadow = cs && o.userData.cast0; }); } }   /* (a shadow only near the camera: the shadow pass drew every rival again) */ const lth = (S.mp ? (!r.friend && innerWidth > innerHeight ? 10 : 18) : 24) * (QL.level === 'low' && !r.friend ? 0.6 : 1), lod = dc > lth + (r.lo.visible ? -1.5 : 1.5);   /* (BUG 226: 3 m between going light and going full again: no one-frame flips) */   /* (BUG 224: a party in landscape sees more riders at once: the computer riders go light from 10 m) */   /* (a party game: the friend is a full Foxino, so the others go light sooner) */ if (r.lo.visible !== lod) { r.lo.visible = lod; r.ski.visible = !lod; }   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
+      r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.nk = race || S.phase === 'done' ? cl((-_v.copy(r.g.position).setY(y + 0.9).applyMatrix4(E.camera.matrixWorldInverse).z - 5) / 2.5, 0, 1) : (dc > 5.5 ? 1 : 0); r.g.visible = !S.pod && dc > 2.5 && (r.nk > 0 || r.fade > 0.04);   /* (near the camera he fades by depth: riding beside the camera he filled a corner of the frame) */ { const cs = dc < 24; if (r.cs !== cs) { r.cs = cs; r.g.traverse((o) => { if (!o.isMesh) return; if (o.userData.cast0 == null) o.userData.cast0 = o.castShadow; o.castShadow = cs && o.userData.cast0; }); } }   /* (a shadow only near the camera: the shadow pass drew every rival again) */ const lth = (S.mp ? (!r.friend && innerWidth > innerHeight ? 10 : 18) : 24) * (QL.level === 'low' && !r.friend ? 0.6 : 1), lod = dc > lth + (r.lo.visible ? -1.5 : 1.5);   /* (BUG 226: 3 m between going light and going full again: no one-frame flips) */   /* (BUG 224: a party in landscape sees more riders at once: the computer riders go light from 10 m) */   /* (a party game: the friend is a full Foxino, so the others go light sooner) */ if (r.lo.visible !== lod) { r.lo.visible = lod; r.ski.visible = !lod; }   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
       if (F) { const k = 1 - Math.exp(-15 * rdt); for (const [a, b] of [['tx', F.tx || 0], ['ty', F.ty || 0]]) { const c = r[a] || 0; r[a] = Math.abs(b - c) > 3 ? b : c + (b - c) * k; } if (r.air && !r.clip) { tx = r.tx; ty = r.ty; } }   /* (their tricks, only while it is in the air here; with clips the trick clip spins them) */
       r.g.rotation.set((r.air ? -0.1 : pitch) + tx, fr.yaw + ty, Math.sin(t * 1.3 + r.wob) * (r.clip ? 0.05 : 0.12));
       if (r.clip && r.g.visible && !lod) this.rivalClips(E, r, F, rdt, race); else if (r.clip) { r.wasAir = r.air; r.cn = F ? F.n || 0 : 0; }
@@ -551,7 +554,7 @@ export default {
       // side by side: nobody rides through anybody. A computer rider makes room; the friend and he each nudge themselves away on their own phone (never during a question)
       const dxs = r.x - S.x, dss = r.s - S.s;
       if (S.phase === 'race' && Math.abs(dss) < 2.8 && Math.abs(dxs) < 1.7 && !S.air && !r.air) { if (!F) r.x += Math.sign(dxs || 1) * (1.7 - Math.abs(dxs)) * Math.min(1, 8 * dt); else if (!S.FA.open && S.rockT <= 0) { S.rockT = 0.6; S.vx -= Math.sign(dxs || 1) * 5; E.shake(0.1); } }
-      const blk = S.phase !== 'menu' && dss < -0.5 && dss > -8.5 && Math.abs(dxs) < 2.6; r.fade += ((blk ? 0.28 : 1) - r.fade) * (1 - Math.exp(-8 * rdt));   // (right behind him, in the camera's line: see-through)
+      const blk = S.phase !== 'menu' && dss < -0.5 && dss > -8.5 && Math.abs(dxs) < 2.6; r.fade += (Math.min(blk ? 0.28 : 1, r.nk == null ? 1 : r.nk) - r.fade) * (1 - Math.exp(-8 * rdt));   // (right behind him, in the camera's line: see-through)
       if (Math.abs(r.fade - r.fadeSet) > 0.01) { r.fadeSet = r.fade; for (const m of r.mats) { m.opacity = r.fade; m.depthWrite = r.fade > 0.97; } }
       const ds = r.s - S.s; if (S.phase === 'race' && ds > 2.5 && ds < 14 && Math.abs(r.x - S.x) < 2.6 && !S.air && !S.FA.open && S.rockT <= 0) { S.rockT = 0.7; S.vx += Math.sign(S.x - r.x || 1) * 3; E.shake(0.08); }
       if (F) { const sp = _v.copy(r.g.position); sp.y += 2.2; sp.project(E.camera); const vis = sp.z < 1 && Math.abs(sp.x) < 1.05 && Math.abs(sp.y) < 1.05 && !S.FA.open && !S.pod && dc > 8 && dc < 90;   /* (their name over them; never over a question) */
@@ -566,7 +569,7 @@ export default {
     if (S.arch) S.arch.visible = !!S.pod || E.camera.position.distanceTo(S.arch.position) < 80;   // (the arch: only near, ~6k)
     const nG = S.gates.find((g) => !g.done), pG = S.gates.filter((g) => g.done).pop(), showSet = (set) => (nG && nG.set === set) || (pG && pG.set === set && S.s - pG.s < 30) || S.phase === 'menu' || S.phase === 'start';   // (only the next question's hoops, and the last ones while he is still under them)
     for (const [j, set] of (S.hoopSets || []).entries()) if (set) { const on = showSet(set); for (const h of set) h.visible = on; if (on) for (const h of set) { h.userData.ring.rotation.z = Math.sin(t * 1.3 + j * 2 + h.userData.k) * 0.06;
-      const dc = E.camera.position.distanceTo(h.position), op = Math.max(0.12, Math.min(1, (dc - 2.5) / 5)); h.userData.ring.material.opacity = op; h.userData.ring.material.transparent = op < 1; h.children[1].visible = op > 0.6;   // (fading as the camera goes through)
+      const dc = E.camera.position.distanceTo(h.position), op = Math.min(pG && pG.set === set && S.s > pG.s ? 0.4 : 1, Math.max(0.12, Math.min(1, (dc - 2.5) / 5))); h.userData.ring.material.opacity = op; h.children[1].visible = op > 0.6;   // (fading as the camera goes through)
       const on = fx && fx.set === set && h.userData.k === fx.k && a < 1.2, m = h.userData.ring.material; m.emissiveIntensity = on ? 1.2 * (1 - a / 1.2) + 0.3 : 0.3; h.scale.setScalar(on ? 1 + 0.18 * Math.sin(Math.min(1, a / 0.3) * Math.PI) : 1);
       if (on && !h.userData.flash) { h.userData.flash = true; m.emissive.setHex(fx.ok ? 0x3cff6a : 0xff4a3a); } else if (!on && h.userData.flash) { h.userData.flash = false; m.emissive.copy(m.color); } } }
   },
@@ -579,8 +582,8 @@ export default {
     if (S.phase === 'done') { const f = P.frame(S.s + 3.4, {}), sd = S.x > 4 ? -1 : 1;   // (BUG 214: the finish shot from his front quarter, a little above him, quick to follow: all of Foxino in frame)
       E.cam(new THREE.Vector3(f.x + f.rx * (S.x + 3.5 * sd), Math.max(0, p.y) + 2.0, f.z + f.rz * (S.x + 3.5 * sd)), p.clone().setY(Math.max(0, p.y) + 0.7), 7, portrait ? 52 : 42); E.focusAt = p; E.focus = p.distanceTo(E.camera.position);
       S.water.position.set(E.camera.position.x, 0, E.camera.position.z); S.water.rotation.y = f.yaw + Math.PI; return; }
-    const c = P.frame(S.s - 6, {}), f = P.frame(S.s + 8.5, {}), lat = S.x * 0.55, fov = (portrait ? 68 : 58) + (S.turboT > 0 ? 7 : 0);
-    const hc = Math.max(hLine(uOf(S.s - 6)), Math.max(0, p.y) * 0.85), pos = new THREE.Vector3(c.x + c.rx * lat, hc + 2.35, c.z + c.rz * lat), look = new THREE.Vector3(f.x + f.rx * S.x * 0.8, (portrait ? 1.25 : 0.8) + Math.max(0, p.y) * 0.8, f.z + f.rz * S.x * 0.6);
+    const c = P.frame(S.s - 6, {}), f = P.frame(S.s + 8.5, {}), lat = S.x * (0.55 + 0.35 * cl((p.y - 1) / 2.5, 0, 1)), uc = uOf(S.s), foxUp = 2.4 * sstep(MID[0] - 14, MID[0] - 5, uc) * (1 - sstep(MID[0] + 6, MID[0] + 18, uc)), fov = (portrait ? 68 : 58) + (S.turboT > 0 ? 7 : 0);
+    const hc = Math.max(hLine(uOf(S.s - 6)), Math.max(0, p.y) * 0.85), pos = new THREE.Vector3(c.x + c.rx * lat, hc + 2.35 + foxUp, c.z + c.rz * lat), look = new THREE.Vector3(f.x + f.rx * S.x * 0.8, (portrait ? 1.25 : 0.8) + Math.max(0, p.y) * 0.8, f.z + f.rz * S.x * 0.6);
     E.cam(pos, look, 6, fov); E.focusAt = p; E.focus = p.distanceTo(E.camera.position);
     // the water patch rides with the camera, turned to the course: most of it ahead
     const cr = P.frame(S.s, {}); S.water.position.set(E.camera.position.x, 0, E.camera.position.z); S.water.rotation.y = cr.yaw;
