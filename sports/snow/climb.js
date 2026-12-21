@@ -554,7 +554,8 @@ function iceGrid(objs, sz) { const { x0: X0, y0: Y0, d: D, w: W, h: H } = IZ, Z 
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / A, v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / A; if (u < 0 || v < 0 || u + v > 1) continue; const z = d[a + 2] + u * (d[b + 2] - d[a + 2]) + v * (d[e + 2] - d[a + 2]); if (z > Z[y * W + x]) Z[y * W + x] = z; } } }
   for (let i = 0; i < Z.length; i++) Z[i] -= sz; IZ.z = Z; }
 const iz = (u, h) => (IZ.z ? IZ.z[cl(Math.round((h - IZ.y0) / IZ.d), 0, IZ.h - 1) * IZ.w + cl(Math.round((-u - IZ.x0) / IZ.d), 0, IZ.w - 1)] : 0);   // (over the hold plane, m; his x is mirrored)
-function footPos(C, r, side, out) { const u = C.u + latAt(C, r) + side * COL;
+const latF = (C, r) => latAt(C, NAT ? r + FR : r);
+function footPos(C, r, side, out, lat = null) { const u = C.u + (lat != null ? lat : latAt(C, r)) + side * COL;
   if (ICEFIT && IZ.z && secOf(r) >= 3) { const h = r * ROW; let best = 1e9, bu = u, bh = h, bz = 0;
     for (const dy of FDY) for (const dx of FDX) { let lo = 9, hi = -9; for (const a of [-0.1, -0.05, 0, 0.05, 0.1]) for (const b of [-0.05, 0.05]) { const z = iz(u + dx + b, h + dy + a); lo = Math.min(lo, z); hi = Math.max(hi, z); }
       const c = (hi - lo) - 0.3 * hi + 0.25 * Math.abs(dy) + 0.3 * Math.abs(dx); if (c < best) { best = c; bu = u + dx; bh = h + dy; bz = hi; } }
@@ -572,13 +573,14 @@ function ledgeDY(r, x, z) { if (!isLedge(r) || r <= 0 || r >= TOPR || !S.ledges 
   const hit = _lray.intersectObjects(S.ledges, true).find((h) => h.object.isMesh && !/Plant|Leaf|Flower|Fern|Grass/i.test(h.object.name + ' ' + (h.object.material && h.object.material.name)));
   d = hit ? cl(hit.point.y - y0, -0.15, 0.6) : 0; _ltop.set(key, d); return d; }
 // the targets for the wrist (hand) and the ankle (foot) on a hold; on a ledge row the hands grip its lip and the feet stand on its top
-const standZ = (r) => { prof(r * ROW, _pf); return r === 0 ? _pf.z - 0.3 : _pf.z; };   // (the ground: 0.3 m from the wall; a ledge: the middle of its top)
+const NAT = MATCH && Q.get('nat') !== '0', NATL = NAT && SUMMIT;
+const standZ = (r) => { prof(r * ROW, _pf); return r === 0 ? _pf.z - 0.3 : NATL && r < TOPR ? _pf.z - 0.07 : _pf.z; };   // (Summit: his ledges are 15-20 cm deep on a route)   // (the ground: 0.3 m from the wall; a ledge: the middle of its top)
 // the ice wall and the summit's snow: no holds; he plants an ice axe there (the pick in the ice on the hold's spot, the hand on the shaft below it)
 const axeRow = (C, r) => C.gearOn && C.axeL && secOf(r) >= 3 && r < TOPR && !C.jugs.has(r) && !isLedge(r);
 const AXE_DOWN = 0.14, AXE_OUT = 0.19;   // (the wrist: 14 cm below the spot and 19 cm out; the 36 cm shaft leans 32° into the wall, so the pick reaches the ice 25 cm above the spot)
 function wristOn(C, r, side, out) {
   r = SP === 2 && MATCH && (r & 1) === 0 && !C.jugs.has(r) && !isLedge(r) && (onRow(r, 1) || onRow(r, -1)) ? r : sideRow(C, r, side);
-  if (isLedge(r) && r > 0) { prof(r * ROW - LEDGE_H / 2 - 0.02, _pf); return out.set(C.u + latAt(C, r) + side * COL, _pf.y + 0.05, _pf.z - 0.17); }   // (the slab's front is 12 cm out from the lip)
+  if (isLedge(r) && r > 0) { prof(r * ROW - LEDGE_H / 2 - 0.02, _pf); return out.set(C.u + latAt(C, r) + side * COL, _pf.y + (NATL ? 0.07 : 0.05), _pf.z - (NATL ? 0.24 : 0.17)); }   // (the slab's front is 12 cm out from the lip)
   if (axeRow(C, r)) { holdPos(C, r, side, out, 0); let ao = AXE_OUT;
     if (ICEFIT && IZ.z) { const u = C.u + latAt(C, r) + side * COL, h = r * ROW; let rock = -9; for (const a of [-0.08, 0, 0.08]) for (const b of [-0.08, 0, 0.08]) rock = Math.max(rock, iz(u + a, h - AXE_DOWN + b));
       ao = cl(AXE_OUT + (iz(u, h) + iz(u, h - 0.05) + iz(u, h + 0.05)) / 3, Math.max(0.02, rock + 0.1), AXE_OUT + 0.1); }   /* (the hand reaches in after the ice, never into the ice under it) */
@@ -593,7 +595,7 @@ function wristOn(C, r, side, out) {
 function ankleOn(C, r, side, out) {
   if (SP === 2 && MATCH && !isLedge(r) && C.fdrop) {   // (v176: the feet smear on the rock leg-length under his hips (one 12 cm lower); on a ledge when it is that low)
     let Lb = r; if (!isLedge(r)) { const y = (r + FR) * ROW - C.fdrop - (side > 0 ? 0 : 0.12); Lb = Math.max(0, Math.floor(y / ROW / SEC_R) * SEC_R);
-      if (y > Lb * ROW + 0.12) { footPos(C, y / ROW, side, out); out.x += side * (Math.max(0.16, C.hipW * 0.55) - COL); prof(y, _pf); return out.add(_tmp.set(0, _pf.ty * 0.05 + _pf.ny * 0.15, _pf.tz * 0.05 + _pf.nz * 0.15)); } }
+      if (y > Lb * ROW + 0.12) { footPos(C, y / ROW, side, out, NAT ? latF(C, r) : null); out.x += side * (Math.max(0.16, C.hipW * 0.55) - COL); prof(y, _pf); return out.add(_tmp.set(0, _pf.ty * 0.05 + _pf.ny * 0.15, _pf.tz * 0.05 + _pf.nz * 0.15)); } }
     const z = standZ(Lb), x = C.u + latAt(C, Lb) + side * 0.11; prof(Lb * ROW, _pf); return out.set(x, _pf.y + 0.1 + ledgeDY(Lb, x, z), z); }
   if (SP === 2) { r = side > 0 || isLedge(r) ? r : r - 1;   /* (T1 bug 3: on a ledge both feet on its top, not one under the lip) */   // (spaced holds: the feet smear on the bare rock (one a row lower), standing on a ledge or a jug they reach)
     if (!isLedge(r) && !C.jugs.has(r)) { footPos(C, r, side, out); prof(r * ROW, _pf); return out.add(_tmp.set(0, _pf.ty * 0.05 + _pf.ny * 0.15, _pf.tz * 0.05 + _pf.nz * 0.15)); } }
@@ -601,8 +603,8 @@ function ankleOn(C, r, side, out) {
   if (isLedge(r)) { const z = standZ(r), x = C.u + latAt(C, r) + side * 0.11; prof(r * ROW, _pf); return out.set(x, _pf.y + 0.1 + ledgeDY(r, x, z), z); }   // (the ground, a ledge, the summit: standing)
   holdPos(C, r, side, out); prof(r * ROW, _pf); return out.add(_tmp.set(0, _pf.ty * 0.13 + _pf.ny * 0.25, _pf.tz * 0.13 + _pf.nz * 0.25));
 }
-let FLT = null, _tmp = null, _q = null, _q2 = null, _qp = null, _v1 = null, _v2 = null, _v3 = null, _v4 = null, _v5 = null, _m = null, _qs = null, _qc = null;
-function initTmp() { _tmp = new THREE.Vector3(); _qa = new THREE.Vector3(); _qb = new THREE.Vector3(); _qu = new THREE.Vector3(); _qr = new THREE.Vector3(); _v5 = new THREE.Vector3(); _q = new THREE.Quaternion(); _q2 = new THREE.Quaternion(); _qp = new THREE.Quaternion(); _v1 = new THREE.Vector3(); _v2 = new THREE.Vector3(); _v3 = new THREE.Vector3(); _v4 = new THREE.Vector3(); _m = new THREE.Matrix4(); _qs = new THREE.Quaternion(); _qc = new THREE.Quaternion(); }
+let FM = null, PG0 = null, FLT = null, _tmp = null, _q = null, _q2 = null, _qp = null, _v1 = null, _v2 = null, _v3 = null, _v4 = null, _v5 = null, _m = null, _qs = null, _qc = null;
+function initTmp() { FM = new THREE.Vector3(); PG0 = new THREE.Vector3(); _tmp = new THREE.Vector3(); _qa = new THREE.Vector3(); _qb = new THREE.Vector3(); _qu = new THREE.Vector3(); _qr = new THREE.Vector3(); _v5 = new THREE.Vector3(); _q = new THREE.Quaternion(); _q2 = new THREE.Quaternion(); _qp = new THREE.Quaternion(); _v1 = new THREE.Vector3(); _v2 = new THREE.Vector3(); _v3 = new THREE.Vector3(); _v4 = new THREE.Vector3(); _m = new THREE.Matrix4(); _qs = new THREE.Quaternion(); _qc = new THREE.Quaternion(); }
 // a world-space rotation applied to a bone about its own joint
 function rotWorld(bone, q) { bone.getWorldQuaternion(_q2); bone.parent.getWorldQuaternion(_qp); _q2.premultiply(q); bone.quaternion.copy(_qp.invert().multiply(_q2)); bone.updateMatrixWorld(true); }
 function aim(bone, tip, dir) { bone.getWorldPosition(_v1); tip.getWorldPosition(_v2); _v2.sub(_v1).normalize(); _q.setFromUnitVectors(_v2, dir); rotWorld(bone, _q); }
@@ -658,7 +660,30 @@ function ikB(K, T, P, w, dt) {
 const SIDE = [1, -1, 1, -1];
 function stance(C, hr) { const T = C.tgt; wristOn(C, hr, 1, T[0].p); wristOn(C, hr, -1, T[1].p); ankleOn(C, hr - FR, 1, T[2].p); ankleOn(C, hr - FR, -1, T[3].p); for (const t of T) t.w = 1; }
 const _st = [0, 1, 2, 3].map(() => null), _dst = [0, 1, 2, 3].map(() => null); const FLY = [0, 0, 0, 0], FK = [-1, -1, -1, -1], FA = [0, 1, 2, 3].map(() => null), FB = [0, 1, 2, 3].map(() => null); let PL = null, HD = null, TD = null, FL = null, AX = null, AXI = null;
+const NMID = 0.34;   // (how far up the pushing foot's first step goes)
 function limbArc(out, a, b, k, lift) { out.copy(a).lerp(b, k); prof(out.y, _pf); const s = Math.sin(Math.PI * k) * lift; out.y += _pf.ny * s; out.z += _pf.nz * s; return out; }
+// (natural climbing: the holds and the timing stay as they were; the body no longer rides up like a lift. A springy layer on the hips: he hangs on straight
+//  arms, shifts his weight onto the pushing foot, presses the hips to the wall to reach (the hand across from that foot), sinks back into the hang; a deep
+//  crouch and a swing for a leap; waiting, he breathes, shifts about and shakes out an arm. In units of his arm; &nat=0: as before)
+const NATK = +(Q.get('natk') ?? 1), NBK = ['x', 'y', 'o', 'rz', 'ry', 'rx'], _nt = {};
+const bump = (a, m, b, p) => (p < m ? sstep(a, m, p) : 1 - sstep(m, b, p));
+function natBody(C, dt) {
+  const N = C.nb || (C.nb = { x: 0, y: 0, o: 0, rz: 0, ry: 0, rx: 0, v: { x: 0, y: 0, o: 0, rz: 0, ry: 0, rx: 0 }, si: -1, sk: 0, hs: 0 }), t = _nt, p = C.p, st = C.st, s = C.natS || 1; for (const k of NBK) t[k] = 0; let om = 13, ze = 1;
+  if (st === 'move') { om = Math.max(13, 9.5 / C.dur);
+    const load = bump(-0.2, 0.1, 0.3, p), push = bump(0.16, 0.44, 0.72, p), sag = sstep(0.72, 1, p);   // (load: down and back over the foot he leaves standing; push: hips in, the reaching side up; sag: into the hang)
+    t.x = 0.16 * s * load - 0.2 * s * push; t.y = -0.12 * load - 0.1 * sag; t.o = 0.12 * load - 0.24 * push + 0.1 * sag; t.rz = -s * (0.05 * load - 0.2 * push); t.ry = s * (0.1 * load - 0.32 * push); t.rx = 0.1 * load - 0.06 * push;
+  } else if (st === 'dyno') { const d = C.dynS || 0, cr = bump(-0.05, 0.2, 0.34, p), fl = bump(0.22, 0.45, 0.66, p), ca = sstep(0.6, 0.78, p); om = 16; ze = p > 0.6 ? 0.42 : 0.9;   // (d: the side he leaps to)
+    t.y = -0.4 * cr + 0.12 * fl - 0.2 * ca; t.o = 0.42 * cr - 0.22 * fl + 0.16 * ca; t.x = -0.42 * d * cr + 0.3 * d * bump(0.58, 0.74, 0.92, p); t.rz = 0.2 * d * cr - 0.32 * d * bump(0.6, 0.76, 0.95, p); t.rx = 0.2 * cr - 0.12 * fl;
+  } else if (st === 'idle' || st === 'shake') { const w = C.restT, on = sstep(0.3, 1.4, w), a = w * 1.35 + C.lane * 1.7; ze = w < 0.6 && C.lastSt === 'dyno' ? 0.4 : 1; om = ze < 1 ? 14 : 9;
+    t.y = -0.1 + 0.018 * Math.sin(w * 2.9); t.o = (NATL && isLedge(C.hr) ? 0.36 : 0.1) + 0.03 * on * Math.sin(a * 0.7); t.x = 0.2 * on * Math.sin(a); t.rz = 0.1 * on * Math.sin(a); t.ry = 0.14 * on * Math.sin(a + 0.6);
+  } else if (st === 'mantle') { t.o = 0.42 * bump(-0.3, 0.1, 0.8, p); t.rx = 0.12 * bump(0.35, 0.58, 0.9, p); t.x = 0.2 * bump(0.4, 0.62, 0.9, p) - 0.16 * bump(0.05, 0.3, 0.5, p); t.rz = -0.12 * bump(0.05, 0.3, 0.5, p) + 0.12 * bump(0.4, 0.62, 0.9, p); }
+  else om = 10;
+  if (st !== 'idle') C.lastSt = st;
+  for (let left = Math.min(dt, 0.1); left > 1e-5; left -= 0.012) { const h = Math.min(left, 0.012); for (const k of NBK) { N.v[k] += (om * om * (t[k] - N[k]) - 2 * ze * om * N.v[k]) * h; N[k] += N.v[k] * h; } }
+  // (waiting: now and then one hand comes off, hangs and shakes out, and goes back; never with the ice tools or in a gust; any move ends it at once)
+  { const w = C.restT, cyc = 7.2, c = w % cyc, on = st === 'idle' && !C.gearOn && !S.gust && !(S.q && S.q.r) && c > 1.9 && c < 3.5; if (on && N.sk < 0.02) N.si = (Math.floor(w / cyc) + C.lane) & 1; const g = on ? 1 : 0; N.sk += (g - N.sk) * (1 - Math.exp(-dt * (g ? 4.5 : st === 'idle' ? 5 : 14))); N.hs += dt; if (N.sk < 0.002) N.sk = 0; }
+  return N;
+}
 function poseClimber(E, C, dt) {
   { const g = WORLDS && !!C.axeL && S.phase === 'climb' && C.hr >= 3 * SEC_R && C.hr < TOPR; if (g !== C.gearOn) { C.gearOn = g; for (const o of C.gear) o.visible = g; } }   // (v178: the ice tools out from the ice world's ledge)
   const T = C.tgt, R = C.root;
@@ -672,12 +697,17 @@ function poseClimber(E, C, dt) {
     if (SP === 2 && MATCH && nm === 4) { const lead = onRow(r, 1) ? 0 : 1; order[2] = lead; order[3] = 1 - lead; }
     const WIN = SP === 2 && MATCH && nm === 4 ? [[0.02, 0.3], [0.2, 0.48], [0.44, 0.77], [0.68, 1]] : null;
     for (let k = 0; k < order.length; k++) { const i = order[k], kk = WIN ? sstep(WIN[k][0], WIN[k][1], p) : sstep(k / nm, (k + 1) / nm, p); FLY[i] = Math.sin(Math.PI * kk); limbArc(T[i].p, A[i], _dst[i].copy(T[i].p), kk, i < 2 ? (ax ? 0.22 : SP === 2 ? 0.2 : 0.12) : (ax ? 0.14 : 0.09)); if (kk > 0 && kk < 1) { FK[i] = kk; FA[i].copy(A[i]); FB[i].copy(_dst[i]); } }
+    let nat = NAT && nm === 4; if (nat) { const lead = order[2], s = SIDE[lead], fa = s > 0 ? 3 : 2, fb = s > 0 ? 2 : 3, sw = (i, a, b, from, to, lift) => { const kk = sstep(a, b, p); if (kk <= 0) { T[i].p.copy(from); return; } FLY[i] = Math.max(FLY[i], Math.sin(Math.PI * kk)); limbArc(T[i].p, from, to, kk, lift); if (kk < 1) { FK[i] = kk; FA[i].copy(from); FB[i].copy(to); } };
+      C.natS = s; FLY.fill(0); FK.fill(-1); const md = FM.copy(A[fa]).lerp(_dst[fa], NMID); md.x += SIDE[fa] * 0.05;
+      if (p < 0.42) sw(fa, 0, 0.18, A[fa], md, 0.07); else sw(fa, 0.44, 0.78, md, _dst[fa], 0.1);
+      sw(fb, 0.15, 0.5, A[fb], _dst[fb], 0.12); sw(lead, 0.22, 0.64, A[lead], _dst[lead], ax ? 0.22 : 0.16); sw(1 - lead, 0.55, 0.88, A[1 - lead], _dst[1 - lead], ax ? 0.2 : 0.14); }
     const li = Math.min(nm, Math.floor(p * nm + 0.03)); if (li > (C.liPrev || 0) && order.length) { C.liPrev = li; if (ax) S.chips.push({ C, i: order[li - 1] }); else if (C === S.me && order[li - 1] < 2) snd.grip(); }
-    bodyRow = (MATCH ? -FR : 0) + (SP === 2 ? r - 2 + 2 * sstep(MATCH ? 0.12 : 0.2, 0.85, p) + 0.35 * Math.sin(Math.PI * sstep(0.45, 1, p)) : r - 1 + sstep(0.1, 0.95, p));   // (v176: -FR: the body's row is his feet's, as at rest (it was 3 rows high and the reach pull dragged it down: a lurch at each start and end))   // (spaced: the feet step up, he pushes off them (a little hop, a third of a row over) as the hand reaches)
+    bodyRow = nat ? -FR + r - 2 + 2 * (0.12 * sstep(0, 0.2, p) + 0.8 * sstep(0.06, 0.64, p) + 0.08 * sstep(0.56, 0.9, p)) : (MATCH ? -FR : 0) + (SP === 2 ? r - 2 + 2 * sstep(MATCH ? 0.12 : 0.2, 0.85, p) + 0.35 * Math.sin(Math.PI * sstep(0.45, 1, p)) : r - 1 + sstep(0.1, 0.95, p));   // (v176: -FR: the body's row is his feet's, as at rest (it was 3 rows high and the reach pull dragged it down: a lurch at each start and end))   // (spaced: the feet step up, he pushes off them (a little hop, a third of a row over) as the hand reaches)
   } else if (C.st === 'dyno') {   // crouch, launch, both hands catch the jug two rows up, the feet swing in
     const r = C.hr; stance(C, r); const A = [_st[0], _st[1], _st[2], _st[3]];
     wristOn(C, r - 2, 1, A[0]); wristOn(C, r - 2, -1, A[1]); ankleOn(C, r - 2 - FR, 1, A[2]); ankleOn(C, r - 2 - FR, -1, A[3]);
-    const fly = sstep(0.22, 0.62, p), feet = sstep(0.55, 0.95, p);
+    if (NAT) C.dynS = cl((T[0].p.x + T[1].p.x - A[0].x - A[1].x) / 2 / 0.6, -1, 1);
+    const fly = sstep(NAT ? 0.27 : 0.22, NAT ? 0.6 : 0.62, p), feet = sstep(0.55, 0.95, p);
     for (let i = 0; i < 2; i++) { limbArc(T[i].p, A[i], _dst[i].copy(T[i].p), fly, 0.18); FLY[i] = Math.sin(Math.PI * fly); if (fly > 0 && fly < 1) { FK[i] = fly; FA[i].copy(A[i]); FB[i].copy(_dst[i]); } }
     for (let i = 2; i < 4; i++) { const tp = _dst[i].copy(T[i].p); T[i].p.copy(A[i]).lerp(tp, feet); T[i].w = 1 - 0.85 * Math.sin(Math.PI * sstep(0.25, 0.9, p)); FLY[i] = 1 - sstep(0.85, 1, feet); }   // (the swinging feet don't pull him off the jug until they land)
     bodyRow = (MATCH ? -FR : 0) + r - 2 - 0.25 * Math.sin(Math.PI * sstep(0, 0.25, p)) * (p < 0.25 ? 1 : 0) + 2 * sstep(0.2, 0.7, p);
@@ -691,11 +721,13 @@ function poseClimber(E, C, dt) {
     bodyRow = (MATCH ? -FR : 0) + r + SP * (1 - drop);
   } else if (C.st === 'mantle') {   // over the ledge: from hanging (hands on the lip) to standing on it
     const r = C.hr; stance(C, r); const A = [_st[0], _st[1], _st[2], _st[3]]; for (let i = 0; i < 4; i++) A[i].copy(T[i].p);
-    ankleOn(C, r, 1, T[2].p); ankleOn(C, r, -1, T[3].p);
-    const up = sstep(0.1, 0.75, p), feet = sstep(0.45, 0.95, p);
-    for (let i = 2; i < 4; i++) { const tp = _dst[i].copy(T[i].p); limbArc(T[i].p, A[i], tp, feet, 0.25); }
-    T[0].w = T[1].w = 1 - sstep(0.55, 0.95, p);
-    bodyRow = r - FR + FR * up; standK = sstep(0.5, 1, p);
+    ankleOn(C, r, 1, T[2].p); ankleOn(C, r, -1, T[3].p); C.natS = 1;
+    const up = NAT ? 0.72 * sstep(0.04, 0.56, p) + 0.28 * sstep(0.46, 0.9, p) : sstep(0.1, 0.75, p), feet = sstep(0.45, 0.95, p);
+    for (let i = 2; i < 4; i++) { const tp = _dst[i].copy(T[i].p); limbArc(T[i].p, A[i], tp, feet, 0.25); if (!NAT) continue;
+      const kk = i === 2 ? sstep(0.32, 0.6, p) : sstep(0.52, 0.84, p), rise = Math.max(0, FR * ROW * up - 0.1), a = A[i]; a.y += rise; a.z -= 0.05 * sstep(0, 0.2, rise) + (i === 2 ? 1 : -1) * 0.04 * Math.sin(p * 26) * sstep(0, 0.1, rise);   /* (till it steps over, a foot paddles up the wall under him) */
+      limbArc(T[i].p, a, tp, kk, 0.24); FLY[i] = 1 - sstep(0.85, 1, kk); if (kk > 0 && kk < 1) { FK[i] = kk; FA[i].copy(a); FB[i].copy(tp); } }
+    T[0].w = T[1].w = NAT ? 1 - sstep(0.5, 0.74, p) : 1 - sstep(0.55, 0.95, p);
+    bodyRow = r - FR + FR * up; standK = NAT ? sstep(0.56, 0.96, p) : sstep(0.5, 1, p);
   } else if (C.st === 'fall' || C.st === 'lower') {   // on the rope: off the wall, the hands on the rope over him, the feet walking down the wall
     const F = C.fall, fk = C.st === 'fall' ? p : 1, drop = FALL_DROP * sstep(0, 0.5, fk) - 0.6 * Math.sin(Math.PI * sstep(0.5, 1, fk));   // (a drop of a metre, the rope stretches and he bounces)
     const lk = C.st === 'lower' ? sstep(0, 1, p) : 0; bodyRow = lerp(F.from - drop, F.to, lk); standK = C.st === 'lower' ? sstep(0.9, 1, p) : 0; hang = 0.3 * (1 - standK);
@@ -717,13 +749,14 @@ function poseClimber(E, C, dt) {
   if (standK < 1) for (let i = 2; i < 4; i++) keepOff(T[i].p, KEEP_F);
   const fh = bodyRow * ROW; prof(fh + (MATCH && C.hipUp != null ? C.hipUp : 0.45), _pf);
   const uB = (T[0].p.x * T[0].w + T[1].p.x * T[1].w + T[2].p.x + T[3].p.x) / (2 + T[0].w + T[1].w);
-  const bd = 0.32 + hang;
-  const hips = _v4.set(uB, _pf.y + _pf.ny * bd, _pf.z + _pf.nz * bd);
+  const N = NAT ? natBody(C, dt) : null, nk = N ? NATK * C.armLen * (1 - standK) : 0, bd = 0.32 + hang + (N ? N.o * nk : 0);
+  const hips = _v4.set(uB + (N ? N.x * nk : 0), _pf.y + _pf.ny * bd + (N ? N.y * nk * _pf.ty : 0), _pf.z + _pf.nz * bd + (N ? N.y * nk * _pf.tz : 0));
   if (standK > 0) { const rr = Math.round(bodyRow), sz = standZ(rr); prof(rr * ROW, _pf); const sy = _pf.y + 0.1 + C.legLen * 0.95 + ledgeDY(rr, C.u + latAt(C, rr), sz); hips.y = lerp(hips.y, sy, standK); hips.z = lerp(hips.z, sz + 0.03 + (C.walk || 0), standK); } else keepOff(hips, KEEP_H);
   // basis: X = his left (+X), Y = up the wall, Z = into the wall
   prof(fh + 0.45, _pf); _m.makeBasis(_v1.set(1, 0, 0), _v2.set(0, _pf.ty, _pf.tz), _v3.set(0, -_pf.ny, -_pf.nz)); _qc.setFromRotationMatrix(_m);
   _qs.identity(); R.quaternion.copy(_qc).slerp(_qs, standK);
   if (C.sway) R.quaternion.multiply(_q.setFromAxisAngle(_v1.set(0, 0, 1), C.sway));
+  if (N) { const a = NATK * (1 - standK); R.quaternion.multiply(_q.setFromAxisAngle(_v1.set(0, 0, 1), N.rz * a)).multiply(_q.setFromAxisAngle(_v1.set(0, 1, 0), N.ry * a)).multiply(_q.setFromAxisAngle(_v1.set(1, 0, 0), N.rx * a)); }
   R.position.copy(hips).sub(_tmp.copy(C.hipsLocal).applyQuaternion(R.quaternion));
   if (C.mixer) { clipPick(C); C.mixer.update(dt); clipKeep(C); C.B.hips.position.copy(C.hipsRest); C.root.updateMatrixWorld(true); } else for (const [b, q] of C.rest) b.quaternion.copy(q);
   R.updateMatrixWorld(true);
@@ -732,12 +765,17 @@ function poseClimber(E, C, dt) {
   const lk = C.mixer ? 0.4 : 1;   // (the clips lean and look by themselves)
   if (B.spine) rotWorld(B.spine, _q.setFromAxisAngle(_v1, 0.14 * (1 - standK) * lk));
   if (B.head) rotWorld(B.head, _q.setFromAxisAngle(_v1, -0.35 * (1 - standK) * lk));
+  if (N && B.spine) { rotWorld(B.spine, _q.setFromAxisAngle(_v3.set(0, 0, 1).applyQuaternion(R.quaternion), N.rz * 0.6 * (1 - standK))); rotWorld(B.spine, _q.setFromAxisAngle(_v3.set(0, 1, 0).applyQuaternion(R.quaternion), N.ry * 0.7 * (1 - standK))); }
+  if (N && B.head) rotWorld(B.head, _q.setFromAxisAngle(_v3.set(0, 0, 1).applyQuaternion(R.quaternion), -N.rz * 1.2 * (1 - standK)));   // (the head stays level)
+  if (N && N.sk > 0 && standK < 0.5) { const i = N.si, k = sstep(0, 1, N.sk), sh = B[i ? 'armR' : 'armL'].getWorldPosition(_v2), f = Math.sin(N.hs * 38) * 0.035 * sstep(0.6, 1, k); _v3.set(sh.x + SIDE[i] * 0.3 * C.armLen + f, sh.y - 0.82 * C.armLen + Math.abs(f), sh.z + 0.28 * C.armLen * _pf.nz); const a = _st[i].copy(T[i].p); T[i].p.lerp(_v3, k); T[i].p.x += SIDE[i] * 0.75 * C.armLen * Math.sin(Math.PI * k); T[i].p.z += _pf.nz * 0.45 * C.armLen * Math.sin(Math.PI * k); FLY[i] = Math.max(FLY[i], k); void a; }
   // reach: if a hand or foot on a hold can't get there, the body moves toward it (the hands and feet always touch the holds); one in mid-swing pulls less, so it can't drag the others off theirs
+  const pg = NAT && C.st === 'mantle' ? 1 - sstep(0.36, 0.72, p) : 1; if (pg < 1) PG0.copy(R.position);
   for (let it = 0; it < 6; it++) { _v3.set(0, 0, 0); let n = 0;
     const chk = (bone, t, L, i) => { const wt = (1 - 0.9 * FLY[i]) * sstep(0.25, 0.75, t.w) * (i < 2 ? 3 * (MATCH ? 1 - standK : 1) : 1);   // (v176: still standing, the hands reach without hauling him up off his feet)   // (hands first: after a leap to a side jug the feet hang short a moment, the hands never float beside the jug)
       if (wt < 0.01) return; bone.getWorldPosition(_v2); const d = _v2.distanceTo(t.p), ex = d - L * 0.985; if (ex > 0) { _v3.addScaledVector(_v2.subVectors(t.p, _v2).normalize(), ex * wt); n += wt; } };
     chk(B.armL, T[0], C.armLen, 0); chk(B.armR, T[1], C.armLen, 1); chk(B.legL, T[2], C.legLen, 2); chk(B.legR, T[3], C.legLen, 3);
-    if (!n) break; R.position.add(_v3.multiplyScalar(1 / n)); R.updateMatrixWorld(true); }
+    if (!n) break; R.position.add(_v3.multiplyScalar(1 / (NAT ? Math.max(1, n) : n))); R.updateMatrixWorld(true); }
+  if (pg < 1) { R.position.lerp(PG0, 1 - pg); R.updateMatrixWorld(true); }
   // (v176 deep walls: the reach pulls him toward grips that sit back in the rock: the pelvis and chest stay KEEP_B off the rock in front of them, the reach gives way)
   if (SEAT && WZ.size && standK < 1) { let mx = 0; for (const b of KEEP_CH ? [B.hips, B.spine] : [B.hips]) { if (!b) continue; b.getWorldPosition(_v2); _v1.copy(_v2); keepOff(_v1, KEEP_B); mx = Math.max(mx, _v1.distanceTo(_v2)); if (mx === _v1.distanceTo(_v2) && mx > 0) _v3.subVectors(_v1, _v2); }
     if (mx > 0) { R.position.add(_v3.multiplyScalar(1 - standK)); R.updateMatrixWorld(true); } }
@@ -752,6 +790,7 @@ function poseClimber(E, C, dt) {
       a.multiplyScalar(1 / Math.max(1e-4, la)); b.multiplyScalar(1 / Math.max(1e-4, lb)); const out = _v4.set(0, 0, -1).applyQuaternion(R.quaternion), m = _v5.copy(a).add(b).addScaledVector(out, i < 2 ? 1.1 : 0.8).normalize();
       const u = (1 - s) * (1 - s), v = 2 * s * (1 - s) * 1.15, z = s * s; tp = (FLT || (FLT = new THREE.Vector3())).set(a.x * u + m.x * v + b.x * z, a.y * u + m.y * v + b.y * z, a.z * u + m.z * v + b.z * z).normalize()
         .multiplyScalar(Math.min(L, lerp(la, lb, s) + Math.max(0, 0.72 * L - lerp(la, lb, s)) * Math.sin(Math.PI * s))).add(S0); }   /* (kept out from the joint mid-way, exactly the hold at both ends) */
+    if (NAT && i > 1 && (C.st === 'move' || C.st === 'dyno' || C.st === 'mantle' && standK < 1)) { const my = C.ikb[i].a.getWorldPosition(_v1).y - 0.36 * C.legLen; if (tp.y > my) { if (tp !== FLT) tp = (FLT || (FLT = new THREE.Vector3())).copy(tp); tp.y = my; } }
     ikB(C.ikb[i], tp, pl[i], T[i].w, dt); }
   else { ik2(B.armL, B.foreL, B.handL, T[0].p, pl[0], T[0].w); ik2(B.armR, B.foreR, B.handR, T[1].p, pl[1], T[1].w);
     ik2(B.legL, B.kneeL, B.footL, T[2].p, pl[2], T[2].w); ik2(B.legR, B.kneeR, B.footR, T[3].p, pl[3], T[3].w); }
