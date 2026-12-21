@@ -110,7 +110,7 @@ function signDraw(g, W, H, q, fill) {
 const GLB = new Map();
 function loadGLB(path) { if (!GLB.has(path)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(path, L.loadAsync(path)); } return GLB.get(path); }
 async function makePlayer(E, { file, name, lane, h, color, face, me = false, friend = false, ai = null }) {
-  const g = await loadGLB(`models/climb/${file}${LOW ? '-m' : ''}.glb?v=10`).catch(() => loadGLB(`models/climb/${file}.glb?v=10`));
+  const g = await loadGLB(`models/climb/${file}${LOW ? '-m' : ''}.glb?v=12`).catch(() => loadGLB(`models/climb/${file}.glb?v=12`));
   const ck = CLIPS[file] || 'foxino', cg = await loadGLB(`models/darts/darts-throw-clips-${ck}.glb?v=${KIT_V}`).catch(() => null);
   const sc = K.cloneSkinned(g.scene);
   sc.traverse((o) => { if (/IceAxe|Crampon/i.test(o.name)) o.visible = false; if (o.isMesh) { o.castShadow = me || friend; o.receiveShadow = true; if (!o.castShadow) o.userData.noCast = true; } });
