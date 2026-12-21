@@ -494,7 +494,7 @@ _N = [("climb_move_%s", "climb_move_%o"), ("climb_move_%s", "climb_hang_%s"), ("
       ("climb_hang_%s", "climb_slip_%s"), ("climb_slip_%s", "climb_hang_%s")]
 CHAINS = [tuple(x.replace("%s", s).replace("%o", o) for x in ab) for s, o in ("LR", "RL") for ab in _N]
 
-import sys, cl_ledge, cl_drop
+import sys, cl_ledge, cl_drop, cl_fall
 if WHO in cl_ledge.READY:
     cl_ledge.add(sys.modules[__name__])
 
@@ -503,3 +503,5 @@ HX, HY, HZ, LX = fit("axL", HX), fit("ayL", HY), fit("azL", HZ), LXZ
 WALL, WALL_ICE = WALL - Z["dy"], WALL_ICE - Z["dy"]
 if WHO in cl_drop.READY:
     cl_drop.add(sys.modules[__name__])
+if WHO in cl_fall.READY:
+    cl_fall.add(sys.modules[__name__])

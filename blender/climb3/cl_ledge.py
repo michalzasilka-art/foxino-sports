@@ -1,13 +1,17 @@
 # cl_ledge.py - the clips at a ledge: ledge_up_L, ledge_up_ice_L, ledge_stand, ledge_on_L, ledge_on_ice_L (numbers: C3's LEDGE-SPEC.md).
 # cl_moves calls add(). Keys are absolute, in this climber's own size: heights from the ledge's top (LZ), depths from the wall's plane (WY),
 # the body from shoulder, hip, arm and leg lengths. The root stays at the row of the hang below the edge: the hips' path has the same zero as climb_hang_L.
-# Everybody stands further out than the spec's 0.07 m: his toes would be in the rock (see STAND_OUT).
+# The rock leans out over the shoes (measured in the game): the shoes go in under it, the body stays outside (SHOES, BODY).
 import math
 
 RK = 1.69
-READY = ("foxino",)                                                  # climbers whose ledge clips are delivered
+READY = ("foxino", "bear", "rob", "hare")                       # climbers whose ledge clips are delivered
 UP_T, ON_T, STAND_T = 1.30, 0.50, 2.0
 FOUR, FOUR_ICE = (0.0, -0.17, 1.50), (0.0, -0.068, 1.374)             # m: the hang four rows up, against the one under the edge (side, out, up)
+
+
+SHOES = {"foxino": -0.108, "bear": -0.102, "rob": -0.108, "hare": -0.069}   # m, further in than "toes at the wall's plane": the tips come to -0.06 / -0.07
+BODY = {"foxino": -0.032, "bear": 0.0, "rob": 0.0, "hare": -0.020}      # m, the hips against the same line: knees, belly and hands stay outside -0.03
 
 
 def add(M):
@@ -26,14 +30,17 @@ def add(M):
 
     # ---- standing: soles on the top, toes just off the wall and turned out, knees soft, leaning back a little, looking up at the wall
     SY = 24 if TOE < 0.14 else 36
-    AY = WY + TOE * math.cos(math.radians(SY)) + 0.006               # the ankle
+    AY = WY + TOE * math.cos(math.radians(SY)) + 0.006 + SHOES[M.WHO] / RK      # the ankle
     AX = max(0.066, UX * 0.98)
     M.STAND_OUT = (AY - WY) * RK
-    STH = LZ + HIP - 0.019                             # the hips
+    OFFW = (BODY[M.WHO] - SHOES[M.WHO]) / RK + (max(0.0, BELLY + 0.014 - TOE * math.cos(math.radians(SY)) - 0.006) if M.WHO == "bear" else 0.0)      # the hips behind the feet
+    SHORT = M.WHO == "rob"                              # his short legs
+    LOW = LEG - math.sqrt(LEG * LEG - OFFW * OFFW) + (0.004 if SHORT else 0.0)                      # the legs lean: that much lower
+    STH = LZ + HIP - 0.019 - LOW                            # the hips
     HAX, HAZ = max(SX + 0.52 * ARM, UX + 0.120), STH + TR - 0.74 * ARM                # the hands: hanging loose, a bit out from the sides
-    STAND = dict(BASE, hx=0.0, hy=hy(AY + 0.006), hz=hz(STH), hyaw=0, hpitch=-2, htilt=0, syaw=0, spitch=-9, stilt=0, nlook=16, nturn=0, ntilt=0)
+    STAND = dict(BASE, hx=0.0, hy=hy(AY + 0.006 + OFFW), hz=hz(STH), hyaw=0, hpitch=-2, htilt=0, syaw=0, spitch=-9, stilt=0, nlook=16, nturn=0, ntilt=0)
     for s, g in (("L", 1), ("R", -1)):
-        STAND.update({"ax" + s: g * HAX, "ay" + s: AY - 0.012, "az" + s: HAZ, "g" + s: 0.0, "c" + s: -6, "u" + s: 0.0, "j" + s: 0.0,
+        STAND.update({"ax" + s: g * HAX, "ay" + s: AY + OFFW - 0.012, "az" + s: HAZ, "g" + s: 0.0, "c" + s: -6, "u" + s: 0.0, "j" + s: 0.0,
                       "fx" + s: g * AX, "fy" + s: AY, "fz" + s: LZ + FZ, "q" + s: 0, "y" + s: SY, "k" + s: 0.42})
     M.STAND = STAND
 
@@ -69,7 +76,7 @@ def add(M):
         for q, g in (("L", 1), ("R", -1)):
             p["ax" + q] += g * (0.42 * ARM * e + 0.05 * ARM * s) + 0.016 * l
             p["az" + q] += 0.62 * ARM * e + 0.24 * ARM * s * g + 0.012 * c
-            p["ay" + q] += -0.014 * e
+            p["ay" + q] += 0.008 * e
             p["w" + q] += 42 * late * g
             p["c" + q] += 12 * e + 5 * s * g + 4 * c
         return p, 0.0
@@ -84,16 +91,16 @@ def add(M):
     DIP = LZ - TR - 1.30 * ARM
     CHIN = LZ - TR + 0.06 * ARM
     PRESS = LZ + 0.90 * ARM - TR * 0.88
-    KNEE = LZ + FZ + 0.34 * LEG
+    KNEE = LZ + FZ + (0.46 if M.WHO == "bear" else 0.34) * LEG        # Bruno's thick leg cannot fold so far
     BY = EY + BELLY + 0.030                                          # the belly just clears the edge
-    TK = LZ + HIP - 0.003                                            # tall
+    TK = LZ + HIP - 0.003 - LOW                                           # tall
     FR, FL = min(AX * 1.9, AX + 0.065), AX
     OFF = LZ + HIP - 0.36 * LEG + TR - 1.20 * ARM                    # the hands as they come off, under the rising shoulders
 
     def up_keys(H, AY=AY):
         K = {
             "hx": [(0.14, 0.022), (0.30, 0.010), (0.42, 0.0), (0.60, 0.0), (0.76, 0.012), (0.92, -0.020), (1.06, -0.030), (1.18, 0.0)],
-            "hy": [(0.16, hy(BY) + 0.012), (0.40, hy(BY) + 0.044), (0.58, hy(BY) + 0.006), (0.74, hy(BY) + 0.010), (0.90, hy(EY + 0.062)), (1.04, hy(AY + 0.062)), (1.18, hy(AY) + 0.004)],
+            "hy": [(0.16, hy(BY) + 0.012), (0.40, hy(BY) + 0.044), (0.58, hy(BY) + 0.006), (0.74, hy(BY) + 0.010), (0.90, hy(EY + 0.062)), (1.04, hy(AY + 0.062) + OFFW / 2), (1.18, hy(AY) + 0.004 + OFFW)],
             "hz": [(0.14, H["hz"] - 0.030), (0.28, H["hz"] + 0.012), (0.40, hz(DIP)), (0.58, hz(CHIN)), (0.74, hz(PRESS)), (0.90, hz(KNEE)), (1.03, hz(LZ + HIP - 0.36 * LEG)), (1.17, hz(TK))],
             "hyaw": [(0.14, 8), (0.30, -4), (0.44, 0), (0.62, 0), (0.80, 14), (0.95, 10), (1.10, 2)],
             "htilt": [(0.14, 12), (0.32, 0), (0.45, 0), (0.60, 0), (0.76, 9), (0.92, 7), (1.08, 2)],
@@ -106,13 +113,13 @@ def add(M):
             "ntilt": [(0.14, -20), (0.34, -4), (0.44, 0), (0.80, -8), (1.00, -4), (1.14, 0)],
             # the left hand: holds the edge, turns over, presses, comes off as he stands
             "axL": [(0.52, HX), (0.64, HX), (0.81, HX), (0.95, HX * 1.12), (1.15, HAX * 1.45)],
-            "ayL": [(0.52, HY), (0.64, PY), (0.81, PY), (0.95, PY + 0.030), (1.15, AY - 0.005)],
+            "ayL": [(0.52, HY), (0.64, PY), (0.81, PY), (0.95, PY + 0.030), (1.15, AY + OFFW - 0.005)],
             "azL": [(0.52, HZ), (0.64, PZ), (0.81, PZ), (0.95, OFF), (1.15, HAZ + 0.120)],
             "gL": [(0.80, 1.0), (0.94, 0.0)], "jL": [(0.52, 0.0), (0.64, 1.0), (0.87, 1.0), (0.99, 0.0)],
             "cL": [(0.14, 34), (0.40, 34), (0.58, 12), (0.74, -4), (0.95, 0), (1.12, 8)],
             # the right hand: swings back down, up over the edge, slap
             "axR": [(0.12, H["axR"] * 0.96), (0.21, -GX * 1.10), (0.27, -GX * 1.03), (0.30, -GX), (0.52, -GX), (0.64, -GX), (0.75, -GX), (0.86, -GX * 1.30), (1.01, -GX * 1.30), (1.17, -HAX * 1.45)],
-            "ayR": [(0.12, H["ayR"] + 0.060), (0.21, HY + 0.075), (0.27, HY - 0.004), (0.30, HY), (0.52, HY), (0.64, PY), (0.75, PY), (0.86, PY + 0.050), (1.01, PY + 0.040), (1.17, AY - 0.005)],
+            "ayR": [(0.12, H["ayR"] + 0.060), (0.21, HY + 0.075), (0.27, HY - 0.004), (0.30, HY), (0.52, HY), (0.64, PY), (0.75, PY), (0.86, PY + 0.050), (1.01, PY + 0.040), (1.17, AY + OFFW - 0.005)],
             "azR": [(0.12, H["azR"] - 0.030), (0.21, HZ - 0.040), (0.27, HZ + 0.050), (0.30, HZ), (0.52, HZ), (0.64, PZ), (0.75, PZ), (0.86, PZ + 0.10), (1.01, OFF + 0.05), (1.17, HAZ + 0.120)],
             "gR": [(0.12, 0.0), (0.26, 1.0), (0.74, 1.0), (0.86, 0.0)], "jR": [(0.52, 0.0), (0.64, 1.0), (0.74, 1.0), (0.86, 0.0)],
             "cR": [(0.12, -12), (0.27, 34), (0.42, 34), (0.58, 12), (0.74, -4), (0.98, 0), (1.12, 8)],
@@ -153,6 +160,8 @@ def add(M):
         TOP["fy" + s] -= IN
         TOP.update({"m" + s: 1.0, "b" + s: -78.0, "o" + s: 8.0})
     KI = up_keys(I, AY - IN)
+    if SHORT:
+        KI["hy"][4] = (0.90, hy(EY + 0.062 - IN))
     KI["hz"][0] = (0.14, I["hz"] - 0.018)
     KI["azL"][0:2] = [(0.30, HZ), (0.42, HZ + 0.012), (0.52, HZ + 0.012), (0.64, PZ)]
     KI["axR"][0:1] = [(0.06, I["axR"]), (0.13, I["axR"] * 1.12)]
@@ -188,8 +197,8 @@ def add(M):
         TX, TY, TZ = E["axL"], E["ayL"], E["azL"]
         O = {
             "hx": [(0.12, -0.012), (0.26, 0.010)],
-            "hy": [(0.12, STAND["hy"] + 0.050), (0.24, STAND["hy"] + 0.030), (0.36, E["hy"] + 0.006)],
-            "hz": [(0.12, STAND["hz"] - 0.34 * LEG), (0.19, STAND["hz"] - 0.05 * LEG), (0.30, E["hz"] + 0.012), (0.36, E["hz"] + 0.030), (0.44, E["hz"] - 0.012)],
+            "hy": [(0.12, STAND["hy"] + (0.015 if SHORT else 0.050)), (0.24, STAND["hy"] + 0.030), (0.36, E["hy"] + 0.006)],
+            "hz": [(0.12, STAND["hz"] - 0.34 * LEG), (0.19, STAND["hz"] - (0.13 if SHORT else 0.05) * LEG), (0.30, E["hz"] + 0.012), (0.36, E["hz"] + 0.030), (0.44, E["hz"] - 0.012)],
             "hyaw": [(0.12, -8), (0.28, 6)], "htilt": [(0.12, -4), (0.30, -4)], "hpitch": [(0.12, 14), (0.24, -6), (0.36, 4)],
             "syaw": [(0.12, 10), (0.30, -12)], "stilt": [(0.12, 6), (0.30, -10)], "spitch": [(0.12, 6), (0.24, -10), (0.36, -8)],
             "nlook": [(0.12, 30), (0.28, 32)], "ntilt": [(0.12, 0), (0.30, -8)],

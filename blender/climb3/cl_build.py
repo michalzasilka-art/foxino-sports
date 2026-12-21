@@ -95,6 +95,8 @@ for name in WANT:
         path["out"].append(round(p["hy"] * RK, 4))
         if name.startswith("ledge_"):                    # LEDGE-SPEC: the hips bone from the ledge's top and the wall's plane, not from its rest
             path["up"][-1], path["side"][-1], path["out"][-1] = (round(v * RK, 4) for v in (Hp["Hips"].z - M.LEDGE["top"], Hp["Hips"].x, Hp["Hips"].y - M.LEDGE["wall"]))
+        if name in getattr(M, "WAY", {}):
+            path["up"][-1], path["side"][-1], path["out"][-1] = (round(v, 4) for v in M.WAY[name](t, Hp["Hips"], rise))
         for k in ("L", "R"):
             path["arm" + k].append(round(info["reach" + k] / 0.985 if info["reach" + k] > 0.985 else 1.0, 3))
         rises.append(rise)

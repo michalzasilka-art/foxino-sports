@@ -3,7 +3,7 @@
 # and running; ONE hand catches the lower hold; he sinks too deep into that arm, swings; a foot scrapes down and stands; calm.
 # cl_moves calls add(). Keys in Foxino's numbers, for the _L clips (he starts on the left hand); heights with d(): over the falling body.
 DROP_T, BREAK, CATCH = 1.30, 0.32, 0.80
-READY = ("foxino",)                    # climbers whose drops are delivered
+READY = ("foxino", "bear", "rob", "hare")                    # climbers whose drops are delivered
 
 
 def add(M):
@@ -91,6 +91,10 @@ def add(M):
         "qR": [(0.82, -46), (0.93, -44), (1.05, -20), (1.17, -22)], "yR": [(0.82, 14), (1.05, 14)], "kR": [(0.82, 0.4), (1.05, 0.35)],
     })
 
+    if M.WHO in ("bear", "rob"):              # big heads: they swing out from under the catching arm
+        LAND["hx"] = [(0.80, 0.012), (0.90, 0.026), (1.03, -0.018), (1.15, -0.032)]
+        LAND["ntilt"] = [(0.80, 10), (0.90, 22), (1.02, 26), (1.15, 14)]
+
     # which channel is which in the mirror, and its sign
     FLIP = {}
     for k in M.ICE:
@@ -126,7 +130,7 @@ def add(M):
     I["hy"] = [(0.09, -0.010), (0.24, -0.030), (0.34, 0.040), (0.44, 0.062), (0.70, 0.040), (0.80, 0.000), (0.90, 0.020), (1.03, -0.010), (1.10, -0.034), (1.17, -0.026)]
     I["stilt"] = [x if x[0] != 0.24 else (0.24, -4) for x in I["stilt"]]
     I["syaw"] = [x if x[0] != 0.24 else (0.24, 8) for x in I["syaw"]]
-    I["hz"] = [(0.09, -0.052), (0.24, -0.012), (0.33, -0.004)] + I["hz"][3:]
+    I["hz"] = [(0.09, -0.052), (0.24, -0.012 if M.WHO == "foxino" else -0.030), (0.33, -0.004)] + I["hz"][3:]
     I["axR"][:4] = [(0.05, -IX - 0.004), (0.15, -0.325), (0.25, -0.275), (0.30, -0.260)]
     I["ayR"][:4] = [(0.05, HY + 0.02), (0.15, 0.030), (0.25, 0.000), (0.30, HY)]
     I["azR"][:4] = [(0.05, IZ + 0.005 + W), d(0.15, 0.560), d(0.25, 0.728), d(0.30, 0.715)]

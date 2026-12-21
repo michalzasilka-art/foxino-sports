@@ -141,7 +141,7 @@ for a, b in M.CHAINS:
     if a in ends and b in ends:
         rep["%s>%s" % (a, b)] = gap(ends[a][1], ends[b][0], getattr(M, "SHIFT", {}).get((a, b), (0, 0, 0)))
 for n in EXP:
-    if n[:-2] in ("climb_hang", "ice_hang") or n == "ledge_stand":
+    if n[:-2] in ("climb_hang", "ice_hang") or n in ("ledge_stand", "climb_fall", "ice_fall"):
         lc = loop_check.run(object=arm.name, action=ACT[n].name, frames=(0, int(M.CLIPS[n][0] * FPS)))
         rep["loop_" + n] = {k: v for k, v in lc.items() if k in ("ok", "pops", "hitches", "max_pop_deg", "max_pop_m")} or str(lc)[:300]
 # the delivered tracks: every joint turned as in the full version, hips at rest, no scale
