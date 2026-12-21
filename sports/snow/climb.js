@@ -63,7 +63,11 @@ if (WORLDS) SECS.splice(0, 5, { name: 'NATURE HILL', ang: 78, wind: 0.05, c0: 0x
   { name: 'SNOWY PEAKS', ang: 90, wind: 0.35, c0: 0x87857a, c1: 0x4f7d3c, mood: 'w3', fog: 0.72 }, { name: 'ICE WALL', ang: 88, wind: 0.45, c0: 0x9a9580, c1: 0x7fa64a, mood: 'w4', fog: 0.85 });
 if (SUMMIT) SECS.forEach((s, i) => Object.assign(s, { ang: 90, name: ['NATURE HILL', 'DESERT CANYON', 'SNOWY MOUNTAIN', 'FROZEN ICE WALL'][i] }));   // (Summit: one straight wall; his world names)
 const GUSTS = [[], [1], [0, 2], [0, 1, 2], [0, 1, 2]];   // (per section: after which question a gust comes)
-const RIVALS = [{ file: 'rob-ride', name: 'Rob', lane: 1, rate: 2.3, bias: 0 }, { file: 'bear-ride', name: 'Bruno', lane: 2, rate: 2.15, bias: -5 }, { file: 'hare-ride', name: 'Holly', lane: 3, rate: 2.45, bias: 5 }];   // (rows a second; bias: where each likes to be against Foxino)
+// (21 Dec, Michal: "For the climbing use the original characters from the file but make them a bit bulkier.": Max, Mia, Leo and Zoe of his Summit-Club.html: one body
+//  and one clip file for all four, each with its own accent (stripe, zip, boot cuff), by lane; &crew=0: Foxino, Rob, Bruno and Holly as before (Darts keeps them))
+const CREW = SUMMIT && Q.get('crew') !== '0', CREW_F = 'climb-crew', CREW_N = ['Max', 'Mia', 'Leo', 'Zoe'], CREW_C = [0xff7032, 0x119cff, 0xffcc1a, 0xad66ff], hexS = (n) => '#' + n.toString(16).padStart(6, '0');
+const CREW_H = [[2.1, 2.3, 1], [1.2, 1.25, 1.15], [1.2, 1.2, 1], [1.25, 1.25, 1.1]];   // (the stone and the light take the accents down: Max's orange came out brick red on the holds)
+const RIVALS = [{ file: 'rob-ride', name: 'Rob', lane: 1, rate: 2.3, bias: 0 }, { file: 'bear-ride', name: 'Bruno', lane: 2, rate: 2.15, bias: -5 }, { file: 'hare-ride', name: 'Holly', lane: 3, rate: 2.45, bias: 5 }]; if (CREW) for (const r of RIVALS) r.name = CREW_N[r.lane];   // (rows a second; bias: where each likes to be against Foxino)
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), sstep = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 const hh = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
@@ -123,8 +127,8 @@ export const _S = S;
 // ---------- the climbers: one rider skeleton each (bike hidden), posed every frame and corrected with IK ----------
 const GLB = new Map();
 function loadGLB(path) { if (!GLB.has(path)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(path, L.loadAsync(path)); } return GLB.get(path); }
-const KV = 12, KVM = 17;   // (the climb models' ?v= number; the hand-made clips' own)
-const rideGLB = (file) => loadGLB(file.startsWith('climb-') ? `models/climb/${file}.glb?v=${KV}` : `models/mtb/${file}${MOB}.glb?v=5`);
+const KV = 12, KVM = 17, KVC = 1;   // (the climb models' ?v= number; the hand-made clips' own; KVC: the crew's two files)
+const rideGLB = (file) => loadGLB(file.startsWith('climb-') ? `models/climb/${file}.glb?v=${file === CREW_F ? KVC : KV}` : `models/mtb/${file}${MOB}.glb?v=5`);
 // B3's climber (the rider's body and rig in a climbing outfit, ice axes and crampons, 20 clips) and B4's copies of it: the friend in a magenta jacket, and the phone files
 const FOX = LOW ? 'climb-foxino-m' : 'climb-foxino', FOX_FRIEND = LOW ? 'climb-foxino-friend-m' : 'climb-foxino-friend';
 
@@ -467,7 +471,7 @@ async function loadKit() {
 }
 // (v178: the ice tools: B1's tool (grip at its origin, shaft +Y, pick +Z) in a holder the old axe code knows (shaft +X, pick -Z), on each hand bone: the shaft
 //  along the knuckle line (the head over the index finger), the pick the way the fingers point, the grip a little into the palm. The grip in the climber's colour)
-const TOOL_COL = [0xff8a1f, 0x3a8dff, 0xf2b705, 0xff5fa8], TOOL_S = +(Q.get('its') ?? 1);
+const TOOL_COL = CREW ? CREW_C : [0xff8a1f, 0x3a8dff, 0xf2b705, 0xff5fa8], TOOL_S = +(Q.get('its') ?? 1);
 function giveTools(C, sc, lane) { if (!KIT.icetool || C.axeL) return; const fb = (n) => { let b = null; sc.traverse((o) => { if (!b && o.isBone && o.name.replace(/^mixamorig:?/, '') === n) b = o; }); return b; }, w = (b) => b.getWorldPosition(new THREE.Vector3());
   const R = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1)), tq = new THREE.Quaternion().setFromRotationMatrix(R);
   for (const [side, S0] of [['L', 'Left'], ['R', 'Right']]) { const H = C.B['hand' + side], M = C.B['mid' + side], I = fb(S0 + 'HandIndex1'), P = fb(S0 + 'HandPinky1'), T = fb(S0 + 'HandThumb1'); if (!H || !M || !I || !P) continue;
@@ -507,9 +511,14 @@ function cramponFit(C, wpos) { ['L', 'R'].forEach((k, j) => { const o = C.sc.get
   const ws = o.getWorldScale(new THREE.Vector3()), s = cl((z[1] - z[0]) * 1.04 / Math.max(0.01, (G.max.z - G.min.z) * ws.z), 0.7, 1.2), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, new THREE.Vector3(0, 1, 0), d)); ws.multiplyScalar(s);
   const c = G.getCenter(new THREE.Vector3()); c.y = G.max.y; c.multiply(ws).applyQuaternion(q); const at = X.clone().multiplyScalar((x[0] + x[1]) / 2).addScaledVector(d, (z[0] + z[1]) / 2).setY(y0 + 0.002).sub(c);
   new THREE.Matrix4().compose(at, q, ws).premultiply(ft.matrixWorld.clone().invert()).decompose(o.position, o.quaternion, o.scale); o.updateMatrixWorld(true); }); }
+// (the crew's colours: flat, as Michal's file draws them; "Accent" in the climber's own; the other materials are shared by all four)
+const _crewM = new Map();
+function crewTint(sc, lane) { const f = (m) => { const a = /accent/i.test(m.name), id = m.uuid + (a ? lane : ''); let b = _crewM.get(id); if (!b) { b = new THREE.MeshLambertMaterial({ name: m.name, color: m.color.clone(), map: m.map || null, vertexColors: !!m.vertexColors, flatShading: true, side: m.side }); if (a) b.color.setHex(CREW_C[lane]); _crewM.set(id, b); } return b; };
+  sc.traverse((o) => { if (o.isSkinnedMesh) o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); }); }
 async function makeClimber(E, file, lane, name, cast = true) {
-  const g = await rideGLB(file), mk = MVF.find((m) => file.includes(m[0])), mg = RCH && MVC && mk ? await loadGLB(`models/climb/climb-${mk[0]}-moves.glb?v=${KVM}`).catch(() => null) : null, sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);   // (mg: Blender A's hand-made climbing clips, no mesh)
+  const g = await rideGLB(file), mk = MVF.find((m) => file.includes(m[0])), mg = RCH && MVC && mk ? await loadGLB(`models/climb/climb-${mk[0]}-moves.glb?v=${mk[0] === 'crew' ? KVC : KVM}`).catch(() => null) : null, sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);   // (mg: Blender A's hand-made climbing clips, no mesh)
   sc.traverse((o) => { if (/bike|wheel|fork|chain|pedal|crank|saddle|handle/i.test(o.name) && o !== sc) o.visible = false; if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; if (!o.isSkinnedMesh) o.userData.noCast = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
+  if (file === CREW_F) crewTint(sc, lane);
   const root = new THREE.Group(); root.add(sc); E.scene.add(root);
   const B = {}; for (const k in BN) { let b = null; sc.traverse((o) => { if (!b && o.isBone && o.name.replace(/^mixamorig:?/, '') === BN[k]) b = o; }); B[k] = b; }
   const rest = new Map(); sc.traverse((o) => { if (o.isBone) rest.set(o, o.quaternion.clone()); });
@@ -552,7 +561,7 @@ const ZFAR = () => +(Q.get('zfar') ?? (isLand() ? ZQ : 2.5)),   /* (landscape: l
 const QC_ON = Q.get('qcam') === '0' ? 0 : 1, QC_HOLD = 0.7;   // (the camera's middle on the question board, see camera(); &qcam=0: always on him, as before)
 const CAM_FLOOR = 0.6, camFloor = (y) => { const d = y - CAM_FLOOR, b = CAM_FLOOR; return d >= b ? y : CAM_FLOOR + (d <= -b ? 0 : (d + b) * (d + b) / (4 * b)); };   // (T1: landscape, a big fall in the first world took the camera under the grass: from 1.2 m down it eases to a stop at 0.6 m)
 const ZV = +(Q.get('zv') ?? 0.3), ZSD = +(Q.get('zs') ?? 0.5), zoomOut = (pos, look, Z) => { pos.sub(look); pos.x *= 1 + (Z - 1) * ZSD; pos.z *= Z; pos.y *= 1 + (Z - 1) * ZV; pos.add(look); };
-const SC_INK = [0xffb321, 0xe8423a, 0x3d9be9, 0xff6fae];   // (Summit: each route's holds in its climber's race colour (RACE_C), as Michal colours his routes; the answer pills and slab stay as they are)
+const SC_INK = CREW ? CREW_C : [0xffb321, 0xe8423a, 0x3d9be9, 0xff6fae];   // (Summit: each route's holds in its climber's race colour (RACE_C), as Michal colours his routes; the answer pills and slab stay as they are)
 const HMUL = +(Q.get('hmul') ?? (MONO ? 1.18 : 1)), HSC = +(Q.get('hsc') ?? (MONO ? 1.12 : 1));   // (v176 light rock: the holds' faces lighter (light grey stone, not dark specks); hsc: a test of their drawn size)
 const HS = 1.45 * HSC, AS = 1.2, CAM_SIDE = +(Q.get('cside') ?? 1.5), CAM_LOW = +(Q.get('clow') ?? 1.5);   // (the holds' size over B1's, made for a 0.36 m ladder; the answer jug's)
 const onRow = (r, side) => (SP === 2 ? (((r + (side > 0 ? 0 : 2)) % 4) + 4) % 4 === 0 : ((r + (side > 0 ? 0 : 1)) & 1) === 0);
@@ -843,7 +852,7 @@ function rchEase(C, T, N, dt, on) { const E0 = C.re || (C.re = { key: '', t: 1, 
 //  where he is on the wall, the time curve, and a small pull on a hand or shoe while it holds, so it meets the real hold and the real rock. &mvc=0: the code's own poses
 const LEDC = Q.get('ledc') !== '0', MVC = Q.get('mvc') !== '0', MVG = 0.6333, MVA = 1.7;   // (the part of a move when the hand is on; how far an arm may stretch)
 // (whose hand-made clips are in: name, half the way between his holds, and which clips are approved; the rest stays with the code poses)
-const MVF = [['foxino', 0.42, /./], ['bear', 0.55, /./], ['rob', 0.6, /./], ['hare', 0.4, /./]];
+const MVF = [['foxino', 0.42, /./], ['bear', 0.55, /./], ['rob', 0.6, /./], ['hare', 0.4, /./], ['crew', 0.42, /./]];
 function mvBind(C, g, mk) { const by = {}; C.sc.traverse((o) => { if (o.isBone) by[o.name] = o; }); const B = C.B, M = C.mv = { clips: {}, bones: Object.values(by), on: false, pin: {}, t: 1 }, js = g.parser && g.parser.json.animations || [];
   M.rest = M.bones.map((b) => [b, b.quaternion.clone(), b.position.clone()]); M.sn = M.bones.map((b) => ({ b, q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), uq: new THREE.Quaternion(), up: new THREE.Vector3(), us: new THREE.Vector3() })); M.rp = new THREE.Vector3(); M.rq = new THREE.Quaternion();
   M.arm = [[B.foreL, B.handL], [B.foreR, B.handR]].map(([f, h]) => ({ f, h, fp: f.position.clone(), hp: h.position.clone(), k: 1 }));
@@ -1576,7 +1585,7 @@ function drawHolds(E) {
       if (!qd) { holdQuat(r * ROW, q); qd = true; }
       const k = HS * (0.9 + 0.2 * hh(r * 1.7 + side + C.lane * 5)); M.compose(v, q, s.set(k, k * (0.92 + 0.16 * hh(r + side * 3)), k));
       const far = LO && v.distanceToSquared(cp) > d2, IM = far ? LO[t] : IMs[t], ct = far ? cntL : cnt; if (ct[t] >= HMAX) continue; IM.setMatrixAt(ct[t], M);
-      col.setHex(SUMMIT ? SC_INK[C.lane | 0] : CANYON && KIT.holdLP ? 0xffffff : HCOL[secOf(r)]).multiplyScalar(((CANYON && KIT.holdLP ? 0.92 : 0.85) + (CANYON && KIT.holdLP ? 0.08 : 0.2) * hh(r * 3.3 + side)) * (CANYON && KIT.holdLP ? HMUL : 1));   /* (canyon: B1's own pale stone, no zone tint) */ IM.setColorAt(ct[t], col); ct[t]++; }
+      col.setHex(SUMMIT ? SC_INK[C.lane | 0] : CANYON && KIT.holdLP ? 0xffffff : HCOL[secOf(r)]).multiplyScalar(((CANYON && KIT.holdLP ? 0.92 : 0.85) + (CANYON && KIT.holdLP ? 0.08 : 0.2) * hh(r * 3.3 + side)) * (CANYON && KIT.holdLP ? HMUL : 1)); if (CREW) { const g = CREW_H[C.lane]; col.r *= g[0]; col.g *= g[1]; col.b *= g[2]; }   /* (canyon: B1's own pale stone, no zone tint) */ IM.setColorAt(ct[t], col); ct[t]++; }
   } }
   for (let t = 0; t < IMs.length; t++) for (const [IM, c] of [[IMs[t], cnt[t]], ...(LO ? [[LO[t], cntL[t]]] : [])]) { IM.count = c; IM.instanceMatrix.needsUpdate = true; if (IM.instanceColor) IM.instanceColor.needsUpdate = true; }
   JM.count = nj; JM.instanceMatrix.needsUpdate = true;
@@ -2043,14 +2052,14 @@ export default {
     const kit = loadKit().catch((e) => { console.warn('climb kit', e); });   // (without B3's kit the grey boxes stay: the game still plays)
     // with a friend (sports/mp.js): the friend climbs the route beside him (lane 2, Bruno's), the two computer climbers Rob and Holly the outer ones
     S.mp = !!(E.MP && E.MP.on); const RV = S.mp ? RIVALS.filter((r) => r.lane !== 2) : RIVALS;
-    const [me, fr, ...rv] = await Promise.all([makeClimber(E, FOX, ME, 'Foxino'), S.mp ? makeClimber(E, FOX_FRIEND, 2, (E.MP.fname || 'Friend').toUpperCase(), false) : null,
-      ...RV.map((r) => makeClimber(E, `climb-${r.file.split('-')[0]}${LOW ? '-m' : ''}`, r.lane, r.name, false).catch(() => makeClimber(E, r.file, r.lane, r.name, false)))]);   // (B4's climbers in climbing kit with the 20 clips, axes and crampons; the riders if they fail)   // (the others cast no shadow: the 100k budget)
+    const [me, fr, ...rv] = await Promise.all([makeClimber(E, CREW ? CREW_F : FOX, ME, CREW ? CREW_N[ME] : 'Foxino').catch((e) => { if (!CREW) throw e; console.warn('crew', e); return makeClimber(E, FOX, ME, CREW_N[ME]); }), S.mp ? makeClimber(E, CREW ? CREW_F : FOX_FRIEND, 2, (E.MP.fname || 'Friend').toUpperCase(), false).catch((e) => { if (!CREW) throw e; return makeClimber(E, FOX_FRIEND, 2, (E.MP.fname || 'Friend').toUpperCase(), false); }) : null,
+      ...RV.map((r) => makeClimber(E, CREW ? CREW_F : `climb-${r.file.split('-')[0]}${LOW ? '-m' : ''}`, r.lane, r.name, false).catch(() => makeClimber(E, r.file, r.lane, r.name, false)))]);   // (B4's climbers in climbing kit with the 20 clips, axes and crampons; the riders if they fail)   // (the others cast no shadow: the 100k budget)
     await kit; prog(40, 'Chalking the holds…'); buildWall(E); buildHolds(E); buildQSlab(E); buildWorldFX(E); if (WORLDS) buildSnowGust(E); buildLandmarks(E); buildShards(E); buildRopes(E); if (!SUMMIT) { buildClouds(E); buildBackdrop(E); }
     if (TOON && (KIT.toon || KIT.lp)) { E.renderer.toneMapping = THREE.NeutralToneMapping; if (KIT.lp) { const L = [me, fr, ...rv]; buildClimbShadow(E, L); lpLight(E, L); } else { if (E.sun) E.sun.castShadow = false; E.scene.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } }); } makeEdges(E); document.body.classList.add('clToon'); if (!document.getElementById('clToonCss')) { const st = document.createElement('style'); st.id = 'clToonCss'; st.textContent = WCSS; document.head.appendChild(st); } }
     { const [mkH, mkFX] = await Promise.all([modOr('./hearts.js?v=1', 'makeHearts'), modOr('./junglefx.js?v=1', 'makeJungleFX')]);
       S.H = mkH ? mkH(3) : stubHearts(3); S.Hown = !mkH; S.H.show(false); S.hOn = false;   // (C2's hearts make their own crack, pop and refill sounds)
       try { S.FX = mkFX ? mkFX(THREE, E.scene, { low: LOW }) : null; if (S.FX) placeFX(E); } catch (e) { console.warn('junglefx', e); S.FX = null; } }
-    S.me = me; S.friend = fr; S.rivals = rv; rv.forEach((R, i) => { R.ai = { rate: RV[i].rate, bias: RV[i].bias, qi: 0 }; }); S.all = [me, ...(fr ? [fr] : []), ...rv]; for (const n of ['foxino', 'rob', 'bruno', 'holly']) new Image().src = `ui/climb/face-${n}.webp?v=1`;   // (the race bar's faces, ready before Play)
+    S.me = me; S.friend = fr; S.rivals = rv; rv.forEach((R, i) => { R.ai = { rate: RV[i].rate, bias: RV[i].bias, qi: 0 }; }); S.all = [me, ...(fr ? [fr] : []), ...rv]; for (const n of CREW ? CREW_N.map((n) => n.toLowerCase()) : ['foxino', 'rob', 'bruno', 'holly']) new Image().src = `ui/climb/face-${n}.webp?v=1`;   // (the race bar's faces, ready before Play)
     if (fr) {
       E.onMp = (m) => { if (m && m.t === 'snow' && S.phase === 'climb') { S.me.slowT = 1; E.banner('LEAVES!', `from ${fr.name}`, 1200); } };
       E.MP.onLost(() => { S.fLost = true; fr.root.visible = false; });
@@ -2246,7 +2255,7 @@ export default {
 // (v173, Michal: "a vertical bar on the side so you can see how your opponents doing": the race up the left edge in place of the bottom bar.
 //  The start ledge at the bottom, the summit flag at the top, the five zones as bands; a round face per climber (a picture of its own model on its
 //  colour: ui/climb/face-*.webp, drawn once offline from the game's models, so the bar costs no triangles), Foxino's bigger with a white ring; each with its place. Heights from bodyH, so a fall slides down the bar)
-const RACE_C = { Foxino: '#ffb321', Rob: '#e8423a', Bruno: '#3d9be9', Holly: '#ff6fae' }, ZONE_C = SUMMIT ? ['linear-gradient(0deg,#b2b6af 0 70%,#87ca3b 70% 100%)', 'linear-gradient(0deg,#f69b6b 0 70%,#ffc18c 70% 100%)', 'linear-gradient(0deg,#535e73 0 70%,#f5fbff 70% 100%)', 'linear-gradient(0deg,#72c7f7 0 70%,#e2ffff 70% 100%)'] : WORLDS ? ['#5cb847', '#f0bf8f', 'linear-gradient(0deg,#6b707a 0 72%,#f4f7fb 72% 100%)', '#7fbcec'] : ['#9a7442', '#63b548', '#b1a893', '#2f9a5e', '#ffcd3c'];   // (v178: the four worlds: grass, desert peach, snowy grey with its white cap, ice)
+const RACE_C = CREW ? Object.fromEntries(CREW_N.map((n, i) => [n, hexS(CREW_C[i])])) : { Foxino: '#ffb321', Rob: '#e8423a', Bruno: '#3d9be9', Holly: '#ff6fae' }, ZONE_C = SUMMIT ? ['linear-gradient(0deg,#b2b6af 0 70%,#87ca3b 70% 100%)', 'linear-gradient(0deg,#f69b6b 0 70%,#ffc18c 70% 100%)', 'linear-gradient(0deg,#535e73 0 70%,#f5fbff 70% 100%)', 'linear-gradient(0deg,#72c7f7 0 70%,#e2ffff 70% 100%)'] : WORLDS ? ['#5cb847', '#f0bf8f', 'linear-gradient(0deg,#6b707a 0 72%,#f4f7fb 72% 100%)', '#7fbcec'] : ['#9a7442', '#63b548', '#b1a893', '#2f9a5e', '#ffcd3c'];   // (v178: the four worlds: grass, desert peach, snowy grey with its white cap, ice)
 const RCSS = `html[data-fx] #banner{z-index:6}#clRace{position:fixed;left:calc(4px + env(safe-area-inset-left,0px));top:var(--rT);bottom:var(--rB);width:56px;z-index:4;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
 body.clRace #clRace{opacity:1;visibility:visible;transition:opacity .25s} body.clNoProg #prog{display:none !important}
 #clRace .trk{position:absolute;left:15px;top:0;bottom:0;width:12px;border-radius:7px;overflow:hidden;box-shadow:0 0 0 2.5px #fff,0 2px 7px rgba(0,0,0,.4);display:flex;flex-direction:column-reverse}
@@ -2264,8 +2273,8 @@ function raceTick(E) {
   if (!B) { if (!document.getElementById('clRaceCss')) { const st = document.createElement('style'); st.id = 'clRaceCss'; st.textContent = RCSS; document.head.appendChild(st); }
     const el = document.createElement('div'); el.id = 'clRace'; el.innerHTML = '<div class="trk">' + ZONE_C.map((c) => `<i style="background:${c}"></i>`).join('') + '</div><svg class="flg" viewBox="0 0 22 24"><rect x="1" y="1" width="3" height="23" rx="1.5" fill="#fff" stroke="#1d1640" stroke-width="1.2"/><path d="M4 2 L21 7 L4 12 Z" fill="#ff4d3a" stroke="#1d1640" stroke-width="1.2" stroke-linejoin="round"/></svg>';
     document.body.appendChild(el); B = S.race = { el, h: 0, mk: [] };
-    for (const C of S.all) { const me = C === S.me, hex = me ? RACE_C.Foxino : C === S.friend ? '#d63bd0' : RACE_C[C.name] || '#8a8aa0', m = document.createElement('div'); m.className = 'mk' + (me ? ' me' : ''); m.style.setProperty('--c', hex);
-      m.innerHTML = '<b></b>'; const fn = me || C === S.friend ? 'foxino' : RACE_C[C.name] ? C.name.toLowerCase() : ''; if (fn) m.style.backgroundImage = `url(ui/climb/face-${fn}.webp?v=1)`; el.appendChild(m); B.mk.push({ C, m, b: m.firstChild, r: me ? 17 : 13, hex, y: -1, x: -1, p: '' }); } }
+    for (const C of S.all) { const me = C === S.me, hex = CREW ? hexS(CREW_C[C.lane]) : me ? RACE_C.Foxino : C === S.friend ? '#d63bd0' : RACE_C[C.name] || '#8a8aa0', m = document.createElement('div'); m.className = 'mk' + (me ? ' me' : ''); m.style.setProperty('--c', hex);
+      m.innerHTML = '<b></b>'; const fn = CREW ? CREW_N[C.lane].toLowerCase() : me || C === S.friend ? 'foxino' : RACE_C[C.name] ? C.name.toLowerCase() : ''; if (fn) m.style.backgroundImage = `url(ui/climb/face-${fn}.webp?v=1)`; el.appendChild(m); B.mk.push({ C, m, b: m.firstChild, r: me ? 17 : 13, hex, y: -1, x: -1, p: '' }); } }
   // (the top (its flag 25 px higher) below LEAVE and a two-line question strip (portrait: to ~120 px; landscape: the strip starts right of it); the bottom clear of the edge)
   const W = innerWidth, H = innerHeight, land = isLand(), tT = Math.round(land ? Math.max(104, 0.27 * H) : Math.max(152, 0.18 * H)), tB = Math.round(land ? 22 : Math.max(40, 0.06 * H));
   if (B.tT !== tT || B.tB !== tB || B.W !== W || B.H !== H) { B.tT = tT; B.tB = tB; B.W = W; B.H = H; B.el.style.setProperty('--rT', tT + 'px'); B.el.style.setProperty('--rB', tB + 'px'); B.h = H - tT - tB; }
@@ -2378,7 +2387,7 @@ function friendChip(E) {
   const X = S.friend; let el = document.getElementById('clFriend');
   if (!X || S.fLost || S.phase === 'menu' || S.phase === 'podium') { if (el) el.hidden = true; return; }
   if (S.phase === 'summit') { if (el) el.style.opacity = '0'; return; }   // (from the summit camera on: it sat on the podium's labels)
-  if (!el) { el = document.createElement('div'); el.id = 'clFriend'; el.style.cssText = 'position:fixed;left:0;top:0;z-index:3;pointer-events:none;transition:opacity .45s;padding:4px 10px;border-radius:14px;background:#ff8a2a;color:#fff;font:400 15px/1.1 "Lilita One",sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.2);white-space:nowrap;will-change:transform'; document.body.appendChild(el); }
+  if (!el) { el = document.createElement('div'); el.id = 'clFriend'; el.style.cssText = `position:fixed;left:0;top:0;z-index:3;pointer-events:none;transition:opacity .45s;padding:4px 10px;border-radius:14px;background:${CREW ? hexS(CREW_C[2]) : '#ff8a2a'};color:${CREW ? '#1d1640' : '#fff'};font:400 15px/1.1 "Lilita One",sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.2);white-space:nowrap;will-change:transform`; document.body.appendChild(el); }
   const v = X.B.head.getWorldPosition(_v1); v.y += 0.45; v.project(E.camera); el.hidden = false; el.style.opacity = '1';
   const W = innerWidth, H = innerHeight, dm = Math.round((X.hr - S.me.hr) * ROW); let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H, txt = X.name;
   if (v.z > 1) y = dm >= 0 ? 0 : H;
