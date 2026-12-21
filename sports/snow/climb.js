@@ -675,6 +675,11 @@ function capTurn(K, k, bone, dt) { const q = bone.quaternion, o = K[k]; if (!o) 
 // (the cartoon stretch: the two bones grow with the reach, from almost straight up to AST times; the model file stays as it is)
 function stretch(K, T, w) { if (!K.pb) { K.pb = K.b.position.clone(); K.pc = K.c.position.clone(); K.L = K.b.getWorldPosition(new THREE.Vector3()).distanceTo(K.a.getWorldPosition(new THREE.Vector3())) + K.c.getWorldPosition(new THREE.Vector3()).distanceTo(K.b.getWorldPosition(new THREE.Vector3())); }
   const d = K.a.getWorldPosition(_v1).distanceTo(T) / (K.L * K.a.scale.x), mx = K.arm ? AST : LST, f = w < 0.002 ? 1 : 1 + (cl(Math.max(1, d / 0.985), 1, mx) - 1) * w; if (Math.abs(f - (K.f || 1)) < 1e-4) return; K.f = f; K.b.position.copy(K.pb).multiplyScalar(f); K.c.position.copy(K.pc).multiplyScalar(f); K.a.updateMatrixWorld(true); }
+// (the ankle stays near its rest against the shin: turned about it at most ANKT, bent at most ANKB; the rest of the turn comes from the knee. &leg=0: as before)
+const LEGK = Q.get('leg') !== '0', ANKT = 0.5, ANKB = 0.75;
+function ankleCap(K) { const c = K.c, r = _ikq[0].copy(c.quaternion).multiply(_ikq[1].copy(K.cRest).invert()), a = K.lb.d; if (r.w < 0) r.set(-r.x, -r.y, -r.z, -r.w); const tw = 2 * Math.atan2(r.x * a.x + r.y * a.y + r.z * a.z, r.w), t1 = cl(Math.atan2(Math.sin(tw), Math.cos(tw)), -ANKT, ANKT);
+  _ikq[2].setFromAxisAngle(a, tw); r.multiply(_ikq[2].invert()); if (r.w < 0) r.set(-r.x, -r.y, -r.z, -r.w); const sw = 2 * Math.acos(Math.min(1, r.w)); if (sw > ANKB) r.slerp(_ikq[1].identity(), 1 - ANKB / sw);
+  c.quaternion.copy(r.multiply(_ikq[2].setFromAxisAngle(a, t1)).multiply(K.cRest)); c.updateMatrixWorld(true); }
 function ikB(K, T, P, w, dt) {
   if (!_ikq[0]) { for (let i = 0; i < 5; i++) _ikq[i] = new THREE.Quaternion(); _ikm[0] = new THREE.Matrix4(); _ikm[1] = new THREE.Matrix4(); }
   if (RCH) stretch(K, T, w); if (w < 0.002) { if (NAT) { (K.qa || (K.qa = K.a.quaternion.clone())).copy(K.a.quaternion); (K.qb || (K.qb = K.b.quaternion.clone())).copy(K.b.quaternion); } return; } const { a, b, c } = K;
@@ -975,7 +980,8 @@ function poseClimber(E, C, dt) {
   const pl = PL;
   const pole = (o, bone, s, kU, kS, kF) => { bone.getWorldPosition(o); return o.addScaledVector(up, kU).addScaledVector(lf, s * kS).addScaledVector(fw, kF); };
   pole(pl[0], B.armL, 1, -0.5, 0.45, -0.25); pole(pl[1], B.armR, -1, -0.5, 0.45, -0.25);
-  if (standK > 0.5) { pole(pl[2], B.legL, 1, -0.2, 0.15, 0.6); pole(pl[3], B.legR, -1, -0.2, 0.15, 0.6); } else if (NAT) { pole(pl[2], B.legL, 1, 0.12, 0.8, 0.12); pole(pl[3], B.legR, -1, 0.12, 0.8, 0.12); }
+  if (standK > 0.5) { pole(pl[2], B.legL, 1, -0.2, 0.15, 0.6); pole(pl[3], B.legR, -1, -0.2, 0.15, 0.6); } else if (LEGK && RCH) { const ic = C.gearOn ? 1 : 0, kU = 0.4, kS = ic ? 0.35 : 0.5, kF = ic ? 0.8 : 0.55; pole(pl[2], B.legL, 1, kU, kS, kF); pole(pl[3], B.legR, -1, kU, kS, kF); }   // (the kneecap out, up and toward the wall, also when the foot is high beside him: it never turns to the camera)
+  else if (NAT) { pole(pl[2], B.legL, 1, 0.12, 0.8, 0.12); pole(pl[3], B.legR, -1, 0.12, 0.8, 0.12); }
   else { pole(pl[2], B.legL, 1, -0.1, 0.5, 0.35); pole(pl[3], B.legR, -1, -0.1, 0.5, 0.35); }
   if (MATCH && C.ikb) for (let i = 0; i < 4; i++) { let tp = T[i].p;
     if (FK[i] > 0) { const K = C.ikb[i], s = FK[i], S0 = K.a.getWorldPosition(_v1), a = _v2.copy(FA[i]).sub(S0), b = _v3.copy(FB[i]).sub(S0), la = a.length(), lb = b.length(), L = (i < 2 ? C.armLen * (RCH ? AST : 1) : C.legLen);
@@ -994,7 +1000,7 @@ function poseClimber(E, C, dt) {
   } else if (MATCH && C.ikb) { for (let i = 0; i < 2; i++) { const K = C.ikb[i]; if (K.lc && T[i].w > 0.3) boneTo(K.c, K.lc, hd, K.Hc, Math.min(1, (T[i].w - 0.3) * 3) * (RCH ? 1 - LOOSE[i] : 1)); } }   // (a loose hand hangs on from its arm)   // (v176: the hand's whole turn: fingers up over the hold, its roll from the elbow's hinge (no flip))
   else { if (B.midL && T[0].w > 0.3) aim(B.handL, B.midL, hd); if (B.midR && T[1].w > 0.3) aim(B.handR, B.midR, hd); }
   prof(fh, _pf); const td = TD.set(0, -_pf.ny * 0.85 - _pf.ty * 0.3, -_pf.nz * 0.85 - _pf.tz * 0.3).normalize(); if (NAT && !C.gearOn) td.set(0, -_pf.ny * 0.87 + _pf.ty * 0.49, -_pf.nz * 0.87 + _pf.tz * 0.49); td.lerp(FL.set(0, -0.05, 1).normalize(), standK).normalize();
-  if (MATCH && C.ikb) { for (let i = 2; i < 4; i++) { const K = C.ikb[i]; if (K.lc && T[i].w > 0.3) boneTo(K.c, K.lc, td, K.Hc, Math.min(1, (T[i].w - 0.3) * 3)); } }
+  if (MATCH && C.ikb) { for (let i = 2; i < 4; i++) { const K = C.ikb[i]; if (K.lc && T[i].w > 0.3) boneTo(K.c, K.lc, td, K.Hc, Math.min(1, (T[i].w - 0.3) * 3)); if (LEGK && RCH) ankleCap(K); } }
   else { if (B.toeL && T[2].w > 0.3) aim(B.footL, B.toeL, td); if (B.toeR && T[3].w > 0.3) aim(B.footR, B.toeR, td); }
   if (NAT && C.shoe && standK < 0.01 && (C.st === 'idle' || C.st === 'move')) footFit(C, T, dt);
   C.bodyH = fh + 0.45; if (C.mixer) clipMark(C); if (C.mv) { mvBlend(C, dt, 0.2); C.mv.shown = false; }
