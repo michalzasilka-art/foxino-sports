@@ -24,7 +24,7 @@ class R:
 
 ACT = {n: next(a for a in bpy.data.actions if a.name.startswith(n)) for n in M.CLIPS if any(a.name.startswith(n) for a in bpy.data.actions)}
 GZ = M.HZ + 0.052
-CLIMBS = ("climb", "ice_L", "ice_R")
+CLIMBS = ("climb_move", "ice_move")
 ASIDE = 0.72 / 1.69                     # a leap to the side, in the video
 
 
@@ -33,7 +33,7 @@ def cam_up(n, t):
     d = M.CLIPS[n][0]
     if n.startswith(CLIMBS):
         return M.STEP * t / d
-    if n.startswith("leap"):
+    if n.startswith("climb_leap"):
         x = min(max((t - 0.16) / 0.5, 0), 1)
         return M.STEP * x * x * (3 - 2 * x)
     return 0.0
@@ -55,7 +55,7 @@ def holds_for(seq):
         if n.startswith(CLIMBS):
             z += M.STEP
             out.append((x + s * M.HX, z))
-        elif n.startswith("leap"):
+        elif n.startswith("climb_leap"):
             out.append((x + s * M.HX, z))
             z += M.STEP
             x += ASIDE * AS * s
@@ -91,13 +91,13 @@ def pad(im, h, w):
     return o
 
 
-MT = [i / 60 for i in (0, 5, 9, 14, 17, 20, 22, 25, 27, 31, 37, 51)]
-TS = {"climb": MT, "hang": [0, .2, .4, .6, .8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2], "leap": [0, .1, .2, .28, .34, .4, .47, .54, .6, .7, .82, 1.0],
-      "ice": [0, .12, .24, .38, .46, .52, .57, .62, .68, .74, .88, 1.0], "ice_hang": [0, .2, .4, .6, .8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2],
-      "shake": [0, .15, .3, .4, .5, .6, .7, .8, .9, 1.05, 1.25, 1.6], "slip": [0, .08, .14, .2, .28, .36, .46, .58, .7, .84, .98, 1.2]}
+MT = [M.unwarp(i / 60) for i in (0, 5, 9, 14, 17, 20, 22, 25, 27, 31, 37)] + [1.0]
+TS = {"climb_move": MT, "climb_hang": [0, .2, .4, .6, .8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2], "climb_leap": [0, .1, .2, .28, .34, .4, .47, .54, .6, .7, .82, 1.0],
+      "ice_move": [0, .12, .24, .38, .46, .52, .57, .62, .68, .74, .88, 1.0], "ice_hang": [0, .2, .4, .6, .8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2],
+      "climb_shake": [0, .15, .3, .4, .5, .6, .7, .8, .9, 1.05, 1.25, 1.6], "climb_slip": [0, .07, .13, .19, .25, .34, .44, .54, .64, .76, .95, 1.3]}
 WHAT = A[3] if len(A) > 3 else "sheet,loop"
-SHEET = A[4].split(",") if len(A) > 4 else ["climb_L", "climb_R", "hang_L"]
-SEQ = A[5].split(",") if len(A) > 5 else ["climb_L", "climb_R", "climb_L", "climb_R", "climb_L", "hang_L"]
+SHEET = A[4].split(",") if len(A) > 4 else ["climb_move_L", "climb_move_R", "climb_hang_L"]
+SEQ = A[5].split(",") if len(A) > 5 else ["climb_move_L", "climb_move_R", "climb_move_L", "climb_move_R", "climb_move_L", "climb_hang_L"]
 AS = 0.0
 gear = any(n.startswith("ice") for n in SHEET)
 
@@ -114,7 +114,7 @@ def view(seq, **kw):
 if "sheet" in WHAT:
     rows = []
     for n in SHEET:
-        tall = 1.75 if n.startswith("leap") else 1.5
+        tall = 1.75 if n.startswith("climb_leap") else 1.5
         w, h = 230, int(300 * tall / 1.5)
         view([n], w=w, h=h, tall=tall)
         ts = TS[n[:-2]]
@@ -135,7 +135,7 @@ if "loop" in WHAT:
         for i in range(int(round(dur * FPS))):
             t = min(i / FPS, dur)
             rise = play(n, t)
-            ax = X + (ASIDE * AS * side_of(n) * rise / M.STEP if n.startswith("leap") else 0.0)
+            ax = X + (ASIDE * AS * side_of(n) * rise / M.STEP if n.startswith("climb_leap") else 0.0)
             kw = dict(up=Z + rise, aside=ax, at=(0, 0, 0.50 + cam_up(n, t) - rise))
             a = v.shot(d + "/", size=(420, 560), **kw)
             b = v.shot(d + "/", sil=True, size=(420, 560), **kw)
@@ -148,9 +148,9 @@ if "loop" in WHAT:
             bpy.data.images.remove(im)
             files.append("%04d.png" % k)
             k += 1
-        if n.startswith(CLIMBS + ("leap",)):
+        if n.startswith(CLIMBS + ("climb_leap",)):
             Z += M.STEP
-        if n.startswith("leap"):
+        if n.startswith("climb_leap"):
             X += ASIDE * AS * side_of(n)
     s2 = bpy.data.scenes.new("Edit")
     s2.render.fps = FPS

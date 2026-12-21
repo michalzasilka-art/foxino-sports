@@ -35,9 +35,9 @@ def slerp(a, b, k):
 # f?: ankle place, q?: foot pitch (+ toes up), y?: foot turned out, k?: knee out (0 to the wall .. 1 straight out to the side)
 BASE = dict(hx=0.0, hy=0.0, hz=0.0, hyaw=0.0, hpitch=0.0, htilt=0.0, syaw=0.0, spitch=0.0, stilt=0.0,
             nlook=0.0, nturn=0.0, ntilt=0.0)
-SIDE_KEYS = ("ax", "ay", "az", "g", "c", "u", "fx", "fy", "fz", "q", "y", "k", "m", "b", "o")
-# the ice axe: m? 1 = the hand holds it by the shaft (0: no axe), b?: how far the axe is swung back over the shoulder, o?: leaned out (degrees)
-for _k in ("mL", "mR", "bL", "bR", "oL", "oR"):
+SIDE_KEYS = ("ax", "ay", "az", "g", "c", "u", "fx", "fy", "fz", "q", "y", "k", "m", "b", "o", "w")
+# w?: the loose hand flops (degrees); the ice axe: m? 1 = the hand holds it by the shaft (0: no axe), b?: how far the axe is swung back over the shoulder, o?: leaned out (degrees)
+for _k in ("mL", "mR", "bL", "bR", "oL", "oR", "wL", "wR"):
     BASE[_k] = 0.0
 FLIP = {"hx", "hyaw", "htilt", "syaw", "stilt", "nturn", "ntilt"}
 
@@ -124,7 +124,7 @@ class Rig:
             Hp[n] = (Hp[p] + Gp @ (self.H0[n] - self.H0[p]) * Sp + D.get(("t", n), Vector())) if p else (self.H0[n] + off)
         return G, Hp, S
 
-    def solve(self, p, rise=0.0, smax=1.62, lmax=1.05):
+    def solve(self, p, rise=0.0, smax=1.68, lmax=1.0):
         """rise: how far the root is up (m, file units); hands and feet are given in the wall's space, the body in the root's"""
         H0, D, K, info = self.H0, {}, {}, {}
         up = Vector((0, 0, rise))
@@ -178,6 +178,8 @@ class Rig:
             pn = Vector((0, -0.9, -0.42))
             grip = frame(fd, pn) @ frame(self.FING[s], self.PALM[s]).transposed()
             gh = slerp(gf, grip, g)
+            if p["w" + s]:
+                gh = tilt(sg * p["w" + s]) @ gh
             if p["m" + s] > 0:
                 sw = pitch(-p["b" + s]) @ tilt(sg * p["o" + s])
                 sh, pk = sw @ Vector((0, -0.3, 0.954)), sw @ Vector((0, -0.954, -0.3))
@@ -206,8 +208,8 @@ class Rig:
             v = T - A
             d = v.length
             L0 = l1 + l2
-            x = d / L0                                       # soft end: near full length the thigh lengthens a little (up to lmax), so the knee never snaps
-            sx = x if x < 0.93 else 0.93 + 0.0685 * (1 - math.exp(-(x - 0.93) / 0.0685))
+            x = d / L0                                       # soft end: near full length the knee eases into straight, it never snaps
+            sx = x if x < 0.97 else 0.97 + 0.0285 * (1 - math.exp(-(x - 0.97) / 0.0285))
             k = min((x / sx * L0 - l2) / l1, lmax)          # (the thigh only: a longer shin shows as a thin stick over the shoe)
             info["legreach" + s] = x
             info["legk" + s] = k
@@ -225,12 +227,18 @@ class Rig:
             nt = pp.cross(u).normalized()
             ur, fr = H0[b] - H0[a], H0[c] - H0[b]
             nr = ur.cross(fr).normalized()
-            if nr.dot(Vector((-1, 0, 0))) < 0:                          # the knee's hinge: it opens toward the front
+            if nr.x < 0:                                              # the kneecap's hinge points to HIS LEFT on both legs: the knee opens to the front
                 nr = -nr
-            nt = pp.cross(u).normalized()
             gth = frame(E - A, nt) @ frame(ur, nr).transposed()
             gsh = frame(W - E, nt) @ frame(fr, nr).transposed()
             foot = yaw(sg * p["y" + s]) @ pitch(-p["q" + s])
+            ax = (W - E).normalized()                                 # the ankle: hardly twists about the shin (free to 20, never past 32 degrees)
+            q = (foot @ gsh.transposed()).to_quaternion()
+            tw = 2 * math.atan2(Vector((q.x, q.y, q.z)).dot(ax), q.w)
+            tw = math.degrees((tw + math.pi) % (2 * math.pi) - math.pi)
+            t2 = tw if abs(tw) < 20 else math.copysign(20 + 12 * math.tanh((abs(tw) - 20) / 12), tw)
+            info["ankle" + s], info["ankle0" + s] = t2, tw
+            foot = Matrix.Rotation(math.radians(t2 - tw), 3, ax) @ foot
             D[a] = G["Hips"].transposed() @ gth
             D[b] = gth.transposed() @ gsh
             D[c] = gsh.transposed() @ foot

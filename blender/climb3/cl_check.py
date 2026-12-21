@@ -1,8 +1,8 @@
 # cl_check.py - plays the clips on the SHIPPED rig (cl_build.py's verify file) and checks them:
-# played = planned; planted hands and feet stay put on the wall; elbows and knees bend one way; no joint flips between
+# played = planned; planted hands and feet stay put on the wall; elbows and knees bend the right way round (hinge as at rest, angles positive); ankles twist under 35 degrees; planted feet do not turn; no joint flips between
 # samples; the chain climb_L -> climb_R -> climb_L and climb -> hang have no jump; hang loops; hand/arm against the head.
-#   blender -b --factory-startup -P cl_check.py -- <verify.glb> <tag> <skills_dir> [clips.glb]
-import sys, os, json, math, struct
+#   blender -b --factory-startup -P cl_check.py -- <verify.glb> <tag> <skills_dir>
+import sys, os, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from mathutils import Vector
@@ -62,7 +62,7 @@ PIN = {n: [({"L": "Left", "R": "Right"}[k.rstrip("2")[-1]] + k.rstrip("2")[:-1].
 rep, ends = {}, {}
 for name, ex in EXP.items():
     use(name)
-    err, pins, prev, spin, bend, touch, thigh, jerk = 0.0, {}, None, (0, "", 0), {}, 0, 0, {}
+    err, pins, prev, spin, bend, touch, thigh, jerk, ankle, turn0, turned = 0.0, {}, None, (0, "", 0), {}, 0, 0, {}, {}, {}, {}
     for k, t in enumerate(ex["times"]):
         at(t)
         ps = pose()
@@ -77,11 +77,23 @@ for name, ex in EXP.items():
                 a = hinge(ps, S, *tr)
                 lo, hi = bend.get(S + j, (999, -999))
                 bend[S + j] = (min(lo, a), max(hi, a))
+            r0 = [mw @ arm.data.bones[P + S + x].head_local for x in ("Leg", "Foot")]
+            rq = {x: mw.to_quaternion() @ arm.data.bones[P + S + x].matrix_local.to_quaternion() for x in ("Leg", "Foot")}
+            dl, df = ((mw.to_quaternion() @ ps[S + x][0]) @ rq[x].inverted() for x in ("Leg", "Foot"))
+            q = dl.inverted() @ df
+            ay = 2 * math.degrees(math.atan2(Vector((q.x, q.y, q.z)).dot((r0[1] - r0[0]).normalized()), q.w))
+            ay = (ay + 180) % 360 - 180
+            ankle[S] = max(ankle.get(S, 0), abs(ay))
+            for b, k2, t0, t1 in PIN.get(name, []):
+                if b == S + "Foot" and t0 - 1e-6 <= t <= t1 + 1e-6:
+                    q0 = turn0.setdefault(k2, df)
+                    x = math.degrees(q0.rotation_difference(df).angle)
+                    turned[k2] = round(max(turned.get(k2, 0), min(x, 360 - x)), 1)
         loc = {b.name[len(P):]: b.matrix_basis.to_quaternion() for b in arm.pose.bones}
         if prev:
             for n in loc:
                 a = prev[n].rotation_difference(loc[n]).angle          # rad/s of the joint, a move played in 0.5 s
-                a = min(a, 2 * math.pi - a) / max(ex["times"][k] - ex["times"][k - 1], 1e-6) * (1.7 if name.startswith("climb") else 1)
+                a = min(a, 2 * math.pi - a) / max(ex["times"][k] - ex["times"][k - 1], 1e-6) * (2 if "move" in name else 1)
                 if a > spin[0]:
                     spin = (round(a, 1), n, round(t, 3))
         prev = loc
@@ -107,7 +119,9 @@ for name, ex in EXP.items():
     rep[name] = {"played_vs_planned_mm": round(err * 1000, 3),
                  "slide_mm": {b: round(1000 * max((x - v[0]).length for x in v), 2) for b, v in pins.items()},
                  "bend_deg": {k: (round(a), round(b)) for k, (a, b) in bend.items()},
-                 "fastest_joint_rad_s": spin, "touch": jerk}
+                 "fastest_joint_rad_s": spin, "touch": jerk,
+                 "ankle_twist_deg": {k: round(v) for k, v in ankle.items()}, "planted_foot_turns_deg": turned,
+                 "ok": err < 1e-4 and all((x - v[0]).length < 0.001 for v in pins.values() for x in v) and all(a > 0 for a, _ in bend.values()) and max(ankle.values()) < 35}
 
 
 def gap(a, b):
@@ -121,26 +135,33 @@ for a, b in M.CHAINS:
     if a in ends and b in ends:
         rep["%s>%s" % (a, b)] = gap(ends[a][1], ends[b][0])
 for n in EXP:
-    if "hang" in n:
+    if n[:-2] in ("climb_hang", "ice_hang"):
         lc = loop_check.run(object=arm.name, action=ACT[n].name, frames=(0, int(M.HANG_T * FPS)))
         rep["loop_" + n] = {k: v for k, v in lc.items() if k in ("ok", "pops", "hitches", "max_pop_deg", "max_pop_m")} or str(lc)[:300]
-# the delivered file holds the very same tracks as the version played here
-if len(A) > 3:
-    def tracks(path):
-        b = open(path, "rb").read()
-        n = struct.unpack_from("<I", b, 12)[0]
-        js, d, out = json.loads(b[20:20 + n]), b[28 + n:], {}
-        for an in js["animations"]:
-            for c in an["channels"]:
-                sm = an["samplers"][c["sampler"]]
-                raw = []
-                for k in (sm["input"], sm["output"]):
-                    a = js["accessors"][k]
-                    o = js["bufferViews"][a["bufferView"]]["byteOffset"]
-                    raw.append(d[o:o + 4 * a["count"] * {"SCALAR": 1, "VEC3": 3, "VEC4": 4}[a["type"]]])
-                out[an["name"], js["nodes"][c["target"]["node"]]["name"], c["target"]["path"]] = raw
-        return out
-    a, b = tracks(SRC), tracks(A[3])
-    rep["delivered"] = {"tracks": len(b), "same_as_checked": a == b}
+# the delivered tracks: every joint turned as in the full version, hips at rest, no scale
+if os.path.exists(SRC + ".clip.glb"):
+    full = {}
+    for name, ex in EXP.items():
+        use(name)
+        for t in ex["times"][::3]:
+            at(t)
+            full[name, t] = {b.name: b.matrix.to_quaternion() for b in arm.pose.bones}
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o)
+    for a in list(bpy.data.actions):
+        bpy.data.actions.remove(a)
+    bpy.ops.import_scene.gltf(filepath=SRC + ".clip.glb")
+    arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    ACT = {n: next(a for a in bpy.data.actions if a.name.startswith(n)) for n in EXP}
+    dq, dh, ds = 0.0, 0.0, 0.0
+    for (name, t), f in full.items():
+        use(name)
+        at(t)
+        for b in arm.pose.bones:
+            a = math.degrees(f[b.name].rotation_difference(b.matrix.to_quaternion()).angle)
+            dq = max(dq, min(a, 360 - a))
+            ds = max(ds, abs(b.matrix.to_scale().x - 1))
+        dh = max(dh, arm.pose.bones[P + "Hips"].location.length)
+    rep["delivered"] = {"turns_differ_deg": round(dq, 3), "hips_off_rest_m": round(dh, 6), "scale_off_1": round(ds, 5)}
 for k, v in rep.items():
     print("@@", TAG, k, json.dumps(v))
