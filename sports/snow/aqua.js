@@ -169,6 +169,7 @@ export default {
       .jsTag { position: fixed; left: 0; top: 0; z-index: 1; transform: translate(-50%, -100%); padding: 4px 9px 5px; border-radius: 10px; background: rgba(240,57,155,.9); border: 2px solid #fff; color: #fff; font: 400 13px/1 'Lilita One', sans-serif; letter-spacing: .4px; text-shadow: 0 1px 0 #7a3a00; white-space: nowrap; pointer-events: none; display: none; }`; document.head.appendChild(st); }
     S.meterEl = document.createElement('div'); S.meterEl.id = 'jsTurbo'; S.meterEl.className = 'hidden'; S.meterEl.innerHTML = '<i></i><b>TURBO</b>'; document.body.appendChild(S.meterEl);
     S.lensEl = document.createElement('div'); S.lensEl.id = 'jsLens'; document.body.appendChild(S.lensEl);
+    if (!document.getElementById('aqCss')) { const st = document.createElement('style'); st.id = 'aqCss'; st.textContent = 'body #faStrip { top: calc(62px + var(--safe-t, 0px)); }'; document.head.appendChild(st); }   // (the question strip sat 2 px over the HUD's lap line)
     // ---- steering: drag left/right anywhere (the drag carries on from where the last one aimed), or the arrow keys / A D; swipe up (↑ W space) for a trick
     const I = S.input, onBtn = (e) => e.target && e.target.closest && e.target.closest('button,.blabel,#card,a,input');
     addEventListener('pointerdown', (e) => { if (onBtn(e)) return; I.on = true; I.px = e.clientX; I.py = e.clientY; I.t0 = performance.now(); I.x0 = I.tx != null ? I.tx : S.x; I.tx = I.x0; I.swiped = false; I.tc = false; });
@@ -257,6 +258,7 @@ export default {
     if (fr && E.MP.alive && E.mpFriend && !E.mpFriend.fin) { E.banner(`WAITING FOR ${fr.name}…`, 'they are still riding', 2600); const t0 = E.T; await E.until(() => !E.MP.alive || (E.mpFriend && E.mpFriend.fin) || E.T - t0 > 20); }
     const endKick = new MutationObserver(() => { const k = document.getElementById('endKick'); if (k && k.textContent !== 'AQUA ISLANDS') k.textContent = 'AQUA ISLANDS'; }), kEl = document.getElementById('endKick');
     if (kEl) { kEl.textContent = 'AQUA ISLANDS'; endKick.observe(kEl, { childList: true, characterData: true, subtree: true }); }
+    E.medalFor = () => [0, 3, 2, 1, 0][place] || 0;   // (a race: the medal goes by place, 1st gold .. 3rd bronze; the card still says how many were right)
     await E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${PLACE[place]} place · ${S.tricks} trick${S.tricks === 1 ? '' : 's'} · ${S.jumps} jump${S.jumps === 1 ? '' : 's'}` });
     if (kEl) kEl.textContent = 'AQUA ISLANDS'; endKick.disconnect(); if (S.meterEl) S.meterEl.className = 'hidden';
   },
