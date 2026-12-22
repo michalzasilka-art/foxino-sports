@@ -209,7 +209,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
       .jsTag { position: fixed; left: 0; top: 0; z-index: 1; transform: translate(-50%, -100%); padding: 4px 9px 5px; border-radius: 10px; background: rgba(240,57,155,.9); border: 2px solid #fff; color: #fff; font: 400 13px/1 'Lilita One', sans-serif; letter-spacing: .4px; text-shadow: 0 1px 0 #7a3a00; white-space: nowrap; pointer-events: none; display: none; }`; document.head.appendChild(st); }
     S.meterEl = document.createElement('div'); S.meterEl.id = 'jsTurbo'; S.meterEl.className = 'hidden'; S.meterEl.innerHTML = '<i></i><b>TURBO</b>'; document.body.appendChild(S.meterEl);
     S.lensEl = document.createElement('div'); S.lensEl.id = 'jsLens'; document.body.appendChild(S.lensEl);
-    if (!document.getElementById('aqCss')) { const st = document.createElement('style'); st.id = 'aqCss'; st.textContent = 'body #combo { top: calc(130px + var(--safe-t, 0px)); } @media (orientation: landscape) and (max-height: 560px) { body.aqOn #banner { top: 27%; font-size: 48px; } body.aqOn.ta-open #banner { top: 53%; font-size: 40px; } }' + ENDCSS;   /* (GO! clear of the answer cards) */ document.body.classList.add('aqOn'); document.head.appendChild(st); }
+    if (!document.getElementById('aqCss')) { const st = document.createElement('style'); st.id = 'aqCss'; st.textContent = 'body #combo { top: calc(130px + var(--safe-t, 0px)); } body.aqFin #banner { top: max(30%, 235px); } @media (orientation: landscape) and (max-height: 560px) { body.aqOn #banner { top: 27%; font-size: 48px; } body.aqOn.ta-open #banner { top: 53%; font-size: 40px; } }' + ENDCSS;   /* (GO! clear of the answer cards) */ document.body.classList.add('aqOn'); document.head.appendChild(st); }
     // ---- steering: drag left/right anywhere (the drag carries on from where the last one aimed), or the arrow keys / A D; swipe up (↑ W space) for a trick
     const I = S.input, onBtn = (e) => e.target && e.target.closest && e.target.closest('button,.blabel,#card,a,input');
     addEventListener('pointerdown', (e) => { if (onBtn(e)) return; I.on = true; I.px = e.clientX; I.py = e.clientY; I.t0 = performance.now(); I.x0 = I.tx != null ? I.tx : S.x; I.tx = I.x0; I.pick = null; I.swiped = false; I.tc = false; });
@@ -281,7 +281,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
   reset(E) {
     if (S.pod) { S.pod.dispose(); S.pod = null; } S.finOrder = null;
     Object.assign(S, { lap: 1, lapLate: null, slal: 0, s: 0, x: S.x0 || 0, vx: 0, v: 0, vy: 0, air: false, airT: 0, pts: 0, right: 0, phase: 'menu', turboT: 0, splashT: 0, roll: 0, pitch: 0, yawOff: 0, place: 1, streak: 0, jumps: 0, tricks: 0, skims: 0, sec: -1, secLate: null, meter: 0, trick: null, trickReq: 0, slowT: 0, rockT: 0, ramp: null, boltT: 0, nextBolt: 6, lane: 1, lock: null, hoopFx: null, sq: 0, sqv: 0, qlog: [], signG: null });
-    S.input.tx = S.input.pick = null; S.turn = mkTurn(); S.y = null; S.cA = null; for (const s of S.signs || []) s.m.visible = false; for (const r of S.rings || []) { r.t = 9; r.m.visible = false; } if (S.FA) S.FA.reset(); if (S.wake) S.wake.reset();
+    document.body.classList.remove('aqFin'); S.input.tx = S.input.pick = null; S.turn = mkTurn(); S.y = null; S.cA = null; for (const s of S.signs || []) s.m.visible = false; for (const r of S.rings || []) { r.t = 9; r.m.visible = false; } if (S.FA) S.FA.reset(); if (S.wake) S.wake.reset();
     for (const g of S.gates) g.done = false;
     for (const o of S.items) { o.done = false; o.hit = false; o.dk = null; o.hk = null; if (o.t === 'barrel') { o.g.visible = true; o.foam.visible = false; o.foamT = 0; } }
     S.riders.forEach((r, i) => { r.s = r.friend ? 0 : [4, 4, -4.5][i]; r.x = r.x0; r.n = 0; r.fin = false; if (r.tag) r.tag.style.display = 'none'; r.v = 0; r.y = null; r.vy = 0; r.air = false; r.slowT = 0; r.wake && r.wake.reset(); r.launched = false; r.doneT = 0; r.wasAir = false; r.cn = 0; r.vxs = r.vx = 0; r.turn = mkTurn(); if (r.clip) r.clip.play('idle_float', 0); });
@@ -314,6 +314,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     await E.until(() => S.s >= L);
     S.phase = 'done'; S.doneT = E.T; const place = S.place; if (S.meterEl) S.meterEl.className = 'hidden';   // (BUG 104: the turbo meter goes with the race)
     S.finOrder = [{ me: true, s: S.s }, ...S.riders.filter((r) => !r.friend || (E.MP.alive && E.mpFriend && E.mpFriend.s != null)).map((r) => ({ r, s: r.s }))].sort((a, b) => b.s - a.s);   // (the order as they crossed: the podium's)
+    document.body.classList.add('aqFin');   // (upright: the banner above his head, not over his face)
     E.banner('FINISH!', `${PLACE[place]} place${place === 1 ? '!' : ''}`, 1800); E.sfx.cheer && E.sfx.cheer();
     S.pts += [0, 300, 200, 100, 50][place];
     await E.wait(3);
@@ -454,7 +455,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
       // the ramp draws him into the lane nearest where he is heading, more and more over its last 14 m; from the lip on that lane is his (the hoop hangs right in it)
       const gp = laneGap(uOf(S.s)), dl = G ? G.lift - S.s : 99;
       if (S.lock != null) tx = GX[S.lock]; else if (dl < 14) { const b = cl(Math.round(tx / gp), -1, 1); tx += (b * GX[2] - tx) * (1 - sstep(0, 14, dl)); }
-      { const xn = S.x / gp + 1; if (Math.abs(xn - S.lane) > 0.6) S.lane = cl(Math.round(xn), 0, 2); if (dl < 3) S.lane = cl(Math.round(tx / gp), -1, 1) + 1; if (FA.open && S.lock == null) FA.lane(S.lane, cl(xn, 0, 2)); }   // (the lane he is in: his card stands up)
+      { const xn = S.x / gp + 1; if (Math.abs(xn - S.lane) > 0.62) S.lane = cl(Math.round(xn), 0, 2); if (dl < 3) S.lane = cl(Math.round(tx / gp), -1, 1) + 1; if (FA.open && S.lock == null) FA.lane(S.lane, dl < 3 ? S.lane : cl(xn, 0, 2)); }   // (the lane he is in: his card stands up. The same 0.62 as the cards use, so the lit card is always the lane that counts)
       const wall = wallAt(S.s + 10), wb = wallAt(S.s); tx = cl(tx, -wall, wall);
       const w = 5.2, sub = Math.max(1, Math.ceil(dt / 0.012)), h = dt / sub;
       for (let j = 0; j < sub; j++) { S.vx += (w * w * (tx - S.x) - 2 * w * S.vx) * h; S.vx = cl(S.vx, -16, 16); S.x += S.vx * h; }
@@ -670,9 +671,9 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     S.cT = (S.cT || 0) + ((S.turboT > 0 ? 1 : 0) - (S.cT || 0)) * (1 - Math.exp(-3 * rdt)); S.cP = S.cP == null ? ap : S.cP + (ap - S.cP) * (1 - Math.exp(-2.5 * rdt));
     const fr = P.frame(S.s, {}), f = P.frame(S.s + S.cA, {}), lat = portrait ? 0.86 : 0.7, cx = fr.x + fr.rx * S.x * lat, cz = fr.z + fr.rz * S.x * lat, tx = f.x + f.rx * S.x * 0.12, tz = f.z + f.rz * S.x * 0.12;
     const D = (portrait ? 7.3 : 7.6) + S.cP * (portrait ? 1.1 : 0.8) + S.cT * 0.5, sw = portrait ? 0.72 : 0.5, aimY = Math.atan2(tx - cx, tz - cz), dy = wrap(aimY - fr.yaw), back = fr.yaw + dy * sw, foxUp = (portrait ? 1.6 : 1.0) * sstep(MID[0] - 14, MID[0] - 5, uc) * (1 - sstep(MID[0] + 6, MID[0] + 18, uc));
-    const hc = Math.max(0, p.y) * 0.87, px = cx - Math.sin(back) * D, pz = cz - Math.cos(back) * D, py = hc + 2.75 + 0.75 * S.cP + foxUp;
+    const hc = Math.max(0, p.y) * 0.87, px = cx - Math.sin(back) * D, pz = cz - Math.cos(back) * D, py = hc + (portrait ? 3.0 : 3.1) + 0.6 * S.cP + 0.2 * S.cT + foxUp;   // (20° or more down on him: lower, and the ski's wing hides his feet)
     const fov = (portrait ? 65 : 58) + S.cP * (portrait ? 4 : 0) + S.cT * 5, tanV = Math.tan(E.camera.fov * Math.PI / 360), him = Math.atan2(p.x - px, p.z - pz), lim = Math.atan(0.55 * tanV * innerWidth / innerHeight), yaw = him - lim * Math.tanh(wrap(him - aimY) / lim);
-    const pitch = Math.tan(Math.atan(portrait ? 0.105 : 0.06)) + (S.air ? 0.02 : 0), r = -S.turn.k * 0.065;   // (it leans up to 3.7° into the turn with him)
+    const pitch = Math.tan(Math.atan(portrait ? 0.105 : 0.08)) + (S.air ? 0.02 : 0), r = -S.turn.k * 0.065;   // (it leans up to 3.7° into the turn with him)
     E.camera.up.set(Math.cos(yaw) * Math.sin(r), Math.cos(r), -Math.sin(yaw) * Math.sin(r));
     // (the finish: the same swing the other way, to his front quarter, on the side with more river)
     const done = S.phase === 'done', st = S.phase === 'start' ? 1 - sstep(0.15, 2.1, E.T - S.startT) : done ? sstep(0, 1.5, E.T - S.doneT) : 0, sd = done && S.x > 2 ? -1 : 1, pos = new THREE.Vector3(px, py, pz), look = new THREE.Vector3(px + Math.sin(yaw) * 12, py - 12 * pitch, pz + Math.cos(yaw) * 12);
