@@ -12,6 +12,7 @@ import { WORLDS, toyWorld, applyToy, makeBlobs, makeShade } from '../toy/toykit.
 import { makeToyFx } from '../toy/toyfx.js?v=3';
 import { addSnow } from '../toy/toysnow.js?v=1';
 import { makeTrack, sstep } from './hp3track.js?v=1';
+import { bootsOn, carver } from './models/hp3/boots.js?v=1';
 import { makeWorld, makeTrail } from './hp3world.js?v=1';
 import * as ACTION from './hp3act.js?v=1';
 import { makeUI } from './hp3ui.js?v=1';
@@ -22,10 +23,10 @@ const QS = new URLSearchParams(location.search), COURSE_V = 1.2, cl = (v, a, b) 
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const world = (n, alt) => (WORLDS[n] ? n : alt), GOLD = world('alps-gold', 'snow'), BLUE = world('alps-blue', 'snow'), NIGHT = world('alps-night', 'night');   // (Coder 3's three Alpine lights; until they are there the kit's snow and night)
 const KITS = QS.get('kits') === '0' ? [] : [['arena', 'arena-kit.glb', 'arena-kit.json'], ['houses', 'hp3-houses.glb', 'hp3-village.json', 'hp3-houses']], KIT_V = 1;   // (the pieces of the Blender lanes; what is missing is drawn with my simple shapes)
-const RIDER = { file: 'models/foxino-snowrider.glb?v=5', h: 1.3 };
+const RIDER = { file: 'models/hp3/foxino-hp3.glb?v=1', old: 'models/foxino-snowrider.glb?v=5', h: 1.3 };   // (old: only for the clips that the new file does not have yet: the tricks)
 // the others: know = how often they know the word, lane = their side of the middle (- left), tint until their own models arrive (Blender E)
 const RIVALS = [{ name: 'Rob', know: 0.5, lane: -1.3, end: [-2.4, 1.5], tint: 0x9fd0ff, slot: 0 }, { name: 'Bruno', know: 0.6, lane: 1.3, end: [2, 0.5], tint: 0xffc07a, slot: 2 }, { name: 'Holly', know: 0.72, lane: 1.3, end: [3.9, -1.5], tint: 0xf2a8e0, slot: 3 }];   // (end: where they stop beside him behind the finish)
-const ONCE = new Set(['land', 'wipeout', 'wipeout_back', 'cheer', 'windup_spin', 'windup_flip', 'slam_air', 'slam_roll']);
+const ONCE = { has: (n) => n !== 'rail_wait' && /^(land|pop|wobble|look_back|brake|wipeout|windup|slam|trick|rail_)/.test(n) };
 const NEED = { right: 1.15, wrong: 0.8 }, SLAM = () => (ACTION.N && ACTION.N.slam && ACTION.N.slam.end) || 2;   // (seconds in the air after the answer; how long a slam takes until he rides again)
 const S = { phase: 'menu', me: null, racers: [], q: null, log: [], pts: 0, clock: 0, time: 0 };
 export const _S = S;
@@ -35,16 +36,18 @@ function raceSeed() { if (QS.get('seed')) return +QS.get('seed') >>> 0; if (QS.g
 
 // ---------- a rider on his board ----------
 // root = where the board touches the snow, +Z = the way he rides, +Y = away from the snow; body = the group that hp3act.js turns in the tricks
+let OLDCLIPS = null;
 async function makeRider(E, def) {
-  const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(RIDER.file), sc = g.scene, root = new THREE.Group(), body = new THREE.Group(); sc.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(sc), k = RIDER.h / Math.max(0.1, bx.max.y - bx.min.y);
+  const LD = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), g = await LD().loadAsync(RIDER.file), sc = g.scene, more = g.animations.some((c) => /^trick_/.test(c.name)) ? [] : (await (OLDCLIPS = OLDCLIPS || LD().loadAsync(RIDER.old).then((x) => x.animations).catch(() => []))).filter((c) => !g.animations.some((d) => d.name === c.name) && !/^carve/.test(c.name)), root = new THREE.Group(), body = new THREE.Group(); sc.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(sc), k = RIDER.h / Math.max(0.1, bx.max.y - bx.min.y);
   sc.scale.setScalar(k); sc.rotation.y = -Math.PI / 2; body.add(sc); root.add(body); E.scene.add(root);   // (in the file he looks to +Z and the nose of the board to +X: turned, so that he stands sideways and the nose points down the hill)
   const me = !def; sc.traverse((o) => { if (!o.isMesh) return; o.castShadow = me; if (!me) o.userData.noCast = true; o.receiveShadow = false; o.frustumCulled = false; if (def) { o.material = o.material.clone(); o.material.color.set(def.tint); } }); applyToy(sc, { cast: me ? undefined : false });
-  const mixer = new THREE.AnimationMixer(sc), acts = {}; for (const c of g.animations) { const a = mixer.clipAction(c); if (ONCE.has(c.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } acts[c.name] = a; }
-  const R = { root, body, sc, mixer, acts, cur: '', curT: 0, dur: (n) => (acts[n] ? acts[n].getClip().duration : 1.2),
+  const mixer = new THREE.AnimationMixer(sc), acts = {}; for (const c of [...g.animations, ...more]) { const a = mixer.clipAction(c); if (ONCE.has(c.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } acts[c.name] = a; }
+  const boots = bootsOn(sc, THREE), steer = acts.carve_right ? carver(acts) : () => 0;
+  const R = { root, body, sc, mixer, acts, own: 0, cur: '', curT: 0, dur: (n) => (acts[n] ? acts[n].getClip().duration : 1.2),
     play(name, fade = 0.2, speed = 1) { const a = acts[name]; if (!a) return; if (name === R.cur && !ONCE.has(name)) { a.timeScale = speed; a.paused = false; return; } const old = acts[R.cur]; a.reset(); a.enabled = true; a.timeScale = speed; a.setEffectiveWeight(1); a.play(); if (old && old !== a) a.crossFadeFrom(old, Math.max(0.001, fade), false); R.cur = name; R.curT = 0; },
     busy() { const a = acts[R.cur]; return !!a && ONCE.has(R.cur) && a.time < a.getClip().duration - 0.04; } };
   R.face = E.faceRig ? E.faceRig(sc) : null; if (R.face && !R.face.ok) R.face = null; R.smile = (t) => { if (R.face) R.face.smile(t); };
-  R.tick = (dt) => { mixer.update(dt); R.curT += dt; if (R.face) { R.face.auto(R.cur); R.face.update(Math.min(0.1, dt)); } };
+  R.tick = (dt) => { steer(R.own, dt, (R.cur !== 'ride' && ONCE.has(R.cur)) || /^(grab|boardslide|noseslide|press|shifty)/.test(R.cur)); mixer.update(dt); boots(); R.curT += dt; if (R.face) { R.face.auto(R.cur); R.face.update(Math.min(0.1, dt)); } };
   R.play('stance_idle', 0); return R;
 }
 
@@ -87,15 +90,15 @@ function pose(st, R, dt, snap) {
   if (st.pipe) { const p = st.pipe; R.root.position.copy(p.pos); R.root.quaternion.copy(p.quat); st.in = Math.min(1, (st.in ?? 0) + dt * 2.2); if (st.in < 1) { const k = sstep(0, 1, st.in), h = T.heading(p.s), e = (st.offIn || 0) * (1 - k); if (st.q0) R.root.quaternion.slerpQuaternions(st.q0, p.quat, k); R.root.position.x -= Math.cos(h) * e; R.root.position.z += Math.sin(h) * e; } _v.set(0, 0, 1).applyQuaternion(p.quat); st.yaw = Math.atan2(_v.x, _v.z); st.pitch = Math.asin(cl(_v.y, -1, 1)); st.up = _w.set(0, 1, 0).applyQuaternion(p.quat).clone(); return; }
   st.in = 0; const s = st.s, A = st.air, e = 0.5, at = (q) => (st.stand ? st.off : dAt(st, q)); T.pos(s - e, at(s - e), _a); T.pos(s + e, at(s + e), _b); const yaw = Math.atan2(_b.x - _a.x, _b.z - _a.z); st.yaw = snap ? yaw : st.yaw + wrap(yaw - st.yaw) * ease(16, dt);
   const h = (q) => { T.pos(q - 0.6, at(q - 0.6), _a); T.pos(q + 0.6, at(q + 0.6), _b); return Math.atan2(_b.x - _a.x, _b.z - _a.z); }, k = wrap(h(s + 1.8) - h(s - 0.6)) / 2.4, bank = A || st.stand ? 0 : -Math.atan(T.bank(s)), carve = A || st.fall || st.stand ? 0 : -cl(Math.atan(st.v * st.v * k / 9.8), -1.05, 1.05); st.bankA = bank;   // (k = curvature, + = to the left. He lies into the bend; where the snow is banked it already does half of it)
-  const lean = bank + (carve - bank) * 0.62; st.lean += ((A ? 0 : lean) - st.lean) * (snap ? 1 : ease(A ? 5 : 9, dt));
+  const lean = bank + (carve - bank) * 0.62; st.lean += ((A ? 0 : lean) - st.lean) * (snap ? 1 : ease(A ? 5 : 9, dt)); st.tiltS = (st.tiltS || 0) + ((A ? 0 : bank) - (st.tiltS || 0)) * (snap ? 1 : ease(A ? 5 : 12, dt)); R.own = A || st.fall || st.stand ? 0 : carve - bank;   // (the figure gets only the slope of the snow; how far he lies over is in the carve clips)
   const pg = st.stand ? 0 : A ? Math.atan2(A.path ? (airY(A, Math.min(1, A.u + 0.02)) - airY(A, Math.max(0, A.u - 0.02))) / (0.04 * A.f.T) : A.f.dy(A.u), Math.max(6, A.f.v)) * 0.9 : Math.atan2(T.ride(s + 0.55, at(s + 0.55)) - T.ride(s - 0.55, at(s - 0.55)), 1.1); st.pitch += (pg - st.pitch) * (snap ? 1 : ease(A ? 9 : 20, dt));
-  T.pos(s, at(s), _a); R.root.position.set(_a.x, st.y, _a.z); R.root.rotation.set(-st.pitch, st.yaw, st.lean, 'YXZ'); st.q0 = R.root.quaternion.clone(); st.p0 = st.y; st.up = null;
+  T.pos(s, at(s), _a); R.root.position.set(_a.x, st.y, _a.z); R.root.rotation.set(-st.pitch, st.yaw, st.tiltS, 'YXZ'); st.q0 = R.root.quaternion.clone(); st.p0 = st.y; st.up = null;
 }
 // what his body does on the snow; in the air, at a landing and in a slam hp3act.js has him (ACT.owns)
 function clips(st, R) {
-  if (S.phase === 'menu' || S.phase === 'start') { if (R.cur !== 'stance_idle') R.play('stance_idle', 0.3); return; } if (st.fin && st.v < 2.5) { if (R.cur !== 'cheer') R.play('cheer', 0.3); return; }
-  if (st.air || st.fall || R.busy()) return; let want = 'ride'; if (st.pipe) want = st.pipe.seg === 'down' || st.pipe.seg === 'flat' ? 'pump' : 'ride'; else { const J = C.jumps.find((j) => j.kind !== 'pipe' && st.s > j.lip - 5.5 && st.s < j.lip), b = st.lean - st.bankA * 0.55; want = J ? 'pump' : b < -0.13 ? 'carve_left' : b > 0.13 ? 'carve_right' : 'ride'; }
-  if (want !== R.cur && (R.curT > 0.22 || R.cur === 'stance_idle')) R.play(want, 0.22, 1);
+  if (S.phase === 'menu' || S.phase === 'start') { if (R.cur !== 'stance_idle') R.play('stance_idle', 0.3); return; } if (st.fin && st.v < 9) { if (R.cur !== 'cheer' && R.cur !== 'brake') R.play('brake', 0.15); else if (R.cur === 'brake' && !R.busy()) R.play('cheer', 0.1); return; }
+  if (st.air || st.fall || R.busy()) return; let want = 'ride'; if (st.pipe) want = st.pipe.seg === 'down' || st.pipe.seg === 'flat' ? 'pump' : 'ride'; else { const J = C.jumps.find((j) => j.kind !== 'pipe' && st.s > j.lip - 7.5 && st.s < j.lip); if (J && J.lip - st.s < st.v * 0.24 && J.kind !== 'rail') want = 'pop'; else want = J ? 'crouch' : st.pitch < -0.5 ? 'steep' : st.v > 20.5 && Math.abs(R.own) < 0.2 ? 'tuck' : 'ride'; }
+  if (want !== R.cur && (R.curT > 0.22 || want === 'pop' || R.cur === 'stance_idle')) R.play(want, want === 'pop' ? 0.08 : 0.22, 1);
 }
 
 export default {
