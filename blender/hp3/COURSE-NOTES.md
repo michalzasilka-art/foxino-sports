@@ -2,7 +2,7 @@
 
 **APPROVED by the lead, 22 Dec 2026, 21:22** (version 1.1: order, features, flights, the 17 questions, the light zones). Build on it. From now on every change gets a new number and a line under Changes.
 
-**1.2, 21:45:** (1) The way into the pipe is one long S: he rides up the left wall and then across to the first lip on the right. For that the five lips of the pipe lie 16 m later (973, 1000, 1027, 1056, 1086); the pipe itself, its ends, the scaffold and everything after stay. (2) The floodlight masts stand BEHIND the stands: |d| 23, 29 m high, places in `masts`. (3) Long soft rolls of snow between the pieces (`rolls`): the snow there is up to 0.7 m higher. No piece on the course stands on a roll; pieces BESIDE the course get their height from the file as before.
+**1.2, 21:26:** (1) The way into the pipe is one long S: he rides up the left wall and then across to the first lip on the right. For that the five lips of the pipe lie 16 m later (973, 1000, 1027, 1056, 1086); the pipe itself, its ends, the scaffold and everything after stay. (2) The floodlight masts stand BEHIND the stands: |d| 23, 29 m high, places in `masts`. (3) Long soft rolls of snow between the pieces (`rolls`): the snow there is up to 0.7 m higher. No piece on the course stands on a roll; pieces BESIDE the course get their height from the file as before.
 
 **1.1, 21:00:** the valleys between two banks are soft (the snow there moved up or down by 0.9 m at most: s 316-326, 398-410, 474-490, 575-585, 672-690, 770-780, 844-858), the banks begin 3 m later behind a landing, the rail and the train stand 1.6 m higher. No line, no lip, no landing, no flight and no other piece moved.
 
@@ -62,4 +62,4 @@ Seen from behind and always in the middle; only the Austrian Alps; the question 
 
 v1: the first course.
 v1.1 (21:00): soft valleys, banks 3 m later, rail and train 1.6 m higher.
-v1.2 (21:45): longer way into the pipe (five lips 16 m later), masts behind the stands, rolls of snow between the pieces.
+v1.2 (21:26): longer way into the pipe (five lips 16 m later), masts behind the stands, rolls of snow between the pieces.

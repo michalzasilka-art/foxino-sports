@@ -14,9 +14,9 @@ import { addSnow } from '../toy/toysnow.js?v=1';
 import { makeTrack, sstep } from './hp3track.js?v=1';
 import { makeWorld } from './hp3world.js?v=1';
 import * as ACTION from './hp3act.js?v=1';
-import { makeUI } from './mtb2ui.js?v=3';
-import { makePodium } from './podium-mtb2.js?v=2';
-import { makeSound } from './mtb2snd.js?v=2';
+import { makeUI } from './hp3ui.js?v=1';
+import { makePodium } from './podium-hp3.js?v=1';
+import { makeSound } from './hp3snd.js?v=1';
 
 const QS = new URLSearchParams(location.search), COURSE_V = 1.2, cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), mix = (a, b, t) => a + (b - a) * t, ORD = ['st', 'nd', 'rd', 'th'], TAU = Math.PI * 2;
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -182,8 +182,8 @@ export default {
   // until Coder 5's moments are there: the helicopter's rotor turns and it banks away, the train runs under him
   plainMoments(dt) { ACT.view = S.phase === 'ride' && S.race < 2 && S.st.s < 20 ? { w: 1 - sstep(0.75, 1.9, S.race), az: 152, el: 4, share: 0.24, ls: 0.3, fov: 58, level: true, y: -0.1 } : null; const h = W.find('helicopter'), r = W.find('Rotor'), t = W.find('train'), s = S.st.s, M = C.moments; if (r) r.rotation.y += dt * 26; if (h) { const x = S.phase === 'ride' ? S.race : 0, p = T.pos(M.heli.s - x * x * 2, -x * x * 5, {}); h.position.set(p.x, T.ride(M.heli.s) + M.heli.up + x * x * 1.6, p.z); h.rotation.z = Math.min(0.5, x * 0.3); h.visible = x < 6; } if (t) { const d = M.train.k * (s - M.train.s), p = T.pos(M.train.s, d, {}); t.position.x = p.x; t.position.z = p.z; } },
   fx(E, dt, rdt) {
-    const st = S.st, P = S.me.root.position, on = !st.air && !st.fall && st.v > 5 && (S.phase === 'ride' || S.phase === 'done'), surf = st.pipe ? (st.air ? 'air' : 'snow') : st.air ? (st.air.on ? st.air.J.rail.on : 'air') : T.surface(st.s), own = S.snow === 'snow', o = own ? surf : surf === 'air' ? 'air' : surf === 'wood' || surf === 'steel' ? 'wood' : 'earth', dig = on ? cl(Math.abs(st.lean) / 0.7, 0, 1) : 0;
-    S.snd.ride({ v: st.v, on: o, brook: st.s > 340 && st.s < 480 ? 0.7 : 0, leaves: 0, slow: E.timeScale ?? E.slow, dig }); if (S.phase === 'ride') { S.snd.music({ streak: Math.max(0, E.combo || 0), slow: E.timeScale ?? E.slow, kmh: S.kmh, ask: false }); S.snd.crowd(Math.max(sstep(940, 970, st.s) * (1 - sstep(1110, 1140, st.s)) * 0.6, sstep(1160, 1200, st.s))); }
+    const st = S.st, P = S.me.root.position, on = !st.air && !st.fall && st.v > 5 && (S.phase === 'ride' || S.phase === 'done'), surf = st.pipe ? (st.air ? 'air' : 'snow') : st.air ? (st.air.on ? st.air.J.rail.on : 'air') : T.surface(st.s), own = S.snow === 'snow', o = own ? (surf === 'snow' && st.s > 14 && st.s < C.powderTo ? 'powder' : surf) : surf === 'air' ? 'air' : surf === 'wood' || surf === 'steel' ? 'wood' : 'earth', dig = on ? cl(Math.abs(st.lean) / 0.7, 0, 1) : 0;
+    if (S.snd.wind) S.snd.wind(mix(0.8, 0.3, sstep(120, 560, st.s)) * (S.phase === 'menu' ? 0.7 : 1)); S.snd.ride({ v: st.v, on: o, brook: st.s > 340 && st.s < 480 ? 0.7 : 0, leaves: 0, slow: E.timeScale ?? E.slow, dig }); if (S.phase === 'ride') { S.snd.music({ streak: Math.max(0, E.combo || 0), slow: E.timeScale ?? E.slow, kmh: S.kmh, ask: !!(S.q && !S.q.res) }); S.snd.crowd(Math.max(sstep(940, 970, st.s) * (1 - sstep(1110, 1140, st.s)) * 0.6, sstep(1160, 1200, st.s))); }
     // the edge cuts on the inner side of the bend and throws the snow to the outside, a little backwards; in the powder also straight on; at the stop a whole wall
     { const sn = Math.sin(st.yaw), cs = Math.cos(st.yaw), sd = Math.sign(st.lean) || 1; if (on && FX.spray) { const pow = st.s < C.powderTo && st.s > 14, k = st.fin && st.v > 5 ? 1.3 : Math.max(pow ? 0.45 : 0.15, dig) * sstep(4, 11, st.v); _v.set(P.x - sn * 0.35 - cs * sd * 0.14, P.y + 0.06, P.z - cs * 0.35 + sn * sd * 0.14); FX.spray(_v, _w.set(cs * sd * (0.25 + dig) - sn * 0.6, 0.5, -sn * sd * (0.25 + dig) - cs * 0.6), k); }
       if (st.rail && st.rail.on && st.rail.J.rail.on === 'steel' && FX.sparks) FX.sparks(_v.set(P.x - sn * 0.5, P.y, P.z - cs * 0.5), _w.set(-sn, 0.4, -cs), 1); if (FX.crystals) FX.crystals(S.phase === 'menu' ? 0.4 : S.light > 1.5 ? 1 : S.light > 0.6 ? 0.4 : 0.6); }
