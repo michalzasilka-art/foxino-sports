@@ -99,7 +99,7 @@ export function makeAct(E, { T, C, low = false }) {
   const PIPE = C && C.pipe && C.pipe.hits ? makePipe(T, C, THREE) : null; if (PIPE) T.pipeLine = PIPE;
   const reset = () => {
     Object.assign(M, { on: false, y: 0, vy: 0, ty: 0, tv: 0, slope: 0, roll: 0, hot: 0, hv: 0, h: 0, ht: 0, hs: 1, h0: 0, lift: 0, amp: 1, kind: 'jump', pp: 0, cr: 0, crS: 0, kick: 0, kk: 0, tr: 0, t: 0, dip: 0, dipV: 0, pow: 9, pb: 0, hit: 0, big: 0, last: false, seen: null, lag: 0 });
-    Object.assign(B, { hang: 0, yaw: 0, pit: 0, rol: 0, sink: 0, sinkV: 0, rev: 0, land: 9, tip: 0, dir: 1 }); api.owns = false; const w = innerWidth > innerHeight; free.top = w ? 0.19 : 0.18; free.bottom = w ? 0.7 : 0.84; M.ft = free.top; M.fb = free.bottom; };
+    Object.assign(B, { hang: 0, yaw: 0, pit: 0, rol: 0, sink: 0, sinkV: 0, rev: 0, land: 9, tip: 0, dir: 1 }); api.owns = false; const w = innerWidth > innerHeight; const big = innerWidth >= 700 && innerHeight >= 560; free.top = big ? 0.25 : w ? 0.19 : 0.2; free.bottom = big ? 0.78 : w ? 0.72 : 0.84; M.ft = free.top; M.fb = free.bottom; };
   // 0 .. 1 over the last 16 m before a lip: he already rises to where the question leaves him free
   const LIPS = ((C && C.jumps) || []).filter((J) => J.kind !== 'pipe' && !J.noQ).map((J) => J.lip), lipNear = (s) => { for (const l of LIPS) if (s <= l + 0.01 && s > l - 16) return sm((s - l + 16) / 14); return 0; };
   // where the question ends and the cards begin, measured when they are up
@@ -154,7 +154,7 @@ export function makeAct(E, { T, C, low = false }) {
       { const l = A || st.fall || pip ? 0 : st.lean || 0, h = T.heading(st.s); M.ln = first ? l : (M.ln || 0) + (l - (M.ln || 0)) * k(8); const w = Math.sin(M.ln) * N.mid; mid.set(P.x - Math.cos(h) * w, P.y + N.mid * Math.cos(M.ln), P.z + Math.sin(h) * w); } if (pip) { mid.set(0, N.mid, 0).applyQuaternion(pip.quat).add(P); }
 
       // ---- RIDE: low, close, wide, along the slope ----
-      const fr = cl(mix(R.fov0, R.fov1, M.hot * calm + (1 - calm) * 0.2) + M.kk * calm, 46, 88), sl = Math.max(0, M.slope), near = lipNear(st.s); let v = { yaw: c.yaw, el: R.el * D + M.slope * N.slope, dist: N.tall / (R.share * 2 * Math.tan(fr * D / 2)) * (1 - M.lg * 0.45), fov: fr, x: 0, y: R.y - N.steep * sm((sl / D - 18) / 18) + near * (pt ? 0.03 : 0.12), roll: M.roll, dy: (M.y - P.y) + M.dip * 0.1 };
+      const fr = cl(mix(R.fov0, R.fov1, M.hot * calm + (1 - calm) * 0.2) + M.kk * calm, 46, 88), sl = Math.max(0, M.slope), near = lipNear(st.s); let v = { yaw: c.yaw, el: R.el * D + M.slope * N.slope, dist: N.tall / (R.share * 2 * Math.tan(fr * D / 2)) * (1 - M.lg * 0.45), fov: fr, x: 0, y: R.y - N.steep * sm((sl / D - 18) / 18) + near * (pt ? 0.03 : 0.18), roll: M.roll, dy: (M.y - P.y) + M.dip * 0.1 };
       const blend = (w, o) => { if (w <= 0) return; v = { yaw: v.yaw + ang(o.yaw - v.yaw) * w, el: mix(v.el, o.el, w), dist: Math.exp(mix(Math.log(v.dist), Math.log(o.dist), w)), fov: mix(v.fov, o.fov, w), x: mix(v.x, o.x || 0, w), y: mix(v.y, o.y, w), roll: mix(v.roll, o.roll || 0, w), dy: mix(v.dy, o.dy || 0, w) }; };
       const distOf = (share, fov) => N.tall / (share * 2 * Math.tan(fov * D / 2)), h0 = T.heading(st.s);
 
