@@ -177,7 +177,11 @@ export default {
       else { if (st.fall && st.fall.kind) R.play('wipeout_fall', 0.03); S.snd.rustle(); this.dirt(R.root.position, 2.2, 3); if (!st.fall || !st.fall.kind) FX.dust(_v.copy(R.root.position).setY(R.root.position.y + 0.4), 1.5, [0x8edb4b, 0x4fc065, 0x3db66b]); try { navigator.vibrate && navigator.vibrate([50, 40, 90]); } catch (e) { /* no motor */ } } }
   },
   // earth in the air: Coder 3's clods and dust when they are there, else balls in the colours of the earth
-  dirt(p, k = 1, n = 1) { if (FX.clods) FX.clods(p, k); else for (let i = 0; i < n; i++) FX.dust(p, k * (1 - i * 0.25), DIRT); if (n > 1 && FX.dustCloud) FX.dustCloud(p, k * 0.8); },
+  dirt(p, k = 1, n = 1) {
+    if (!FX.clods) { for (let i = 0; i < n; i++) FX.dust(p, k * (1 - i * 0.25), DIRT); return; }
+    const st = S.st, fx = Math.sin(st.yaw), fz = Math.cos(st.yaw); if (st.v < 9 || n > 2) { FX.clods(p, Math.min(1, k * 0.5)); if (n > 2 && FX.dustCloud) FX.dustCloud(_v.copy(p).set(p.x + fx * 0.9, p.y, p.z + fz * 0.9), 0.6); return; }
+    for (const sd of [-1, 1]) FX.clods(_v.set(p.x + fx * 1.5 - fz * 1.15 * sd, p.y, p.z + fz * 1.5 + fx * 1.15 * sd), Math.min(0.62, k * 0.36));   // (he is fast and the lens flies 4 m behind him: the earth goes up left and right of him, so it never stands between them)
+  },
   target(st, open) {   // the speed he aims for (open: he is reading a fork's question)
     const P = C.ride.pace, s = st.s, F = T.fork(s); if (st.fin) return Math.max(0, (C.finish.stop - s) * 0.55);
     const h = T.heading(s + 5) - T.heading(s + 1), bend = Math.sqrt(P.bend / Math.max(0.02, Math.abs(h) / 4)), most = (v) => Math.min(v, Math.max(13, bend));   // (never too fast for the bend: he leans, he does not slide)
