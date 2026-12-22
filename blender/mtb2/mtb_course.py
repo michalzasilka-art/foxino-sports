@@ -54,8 +54,12 @@ class Course:
         F = self.fork(s); O = self.C['ford']
         if not F or F['id'] != O['id'] or d < self.OFF * 0.5: return 0
         x = s - F['s0']; return O['depth'] * _ss(O['x0'], O['x0'] + 5, x) * (1 - _ss(O['x1'] - 5, O['x1'], x))
+    def bridge_up(self, s, d):   # the wooden bridge of the brook fork has a round back
+        F = self.fork(s); B = self.C.get('bridge')
+        if not B or not F or F['id'] != B['id'] or abs(d) > self.OFF * 0.5: return 0
+        x = (s - F['s0'] - B['x0']) / (B['x1'] - B['x0']); return B['rise'] * math.sin(math.pi * x) ** 2 if 0 < x < 1 else 0
     def ride(self, s, d=0):
-        H = self.hw(s); return self.y(s) + self.bank(s) * _cl(d, -H, H) + self.feat(s) - self.ford_dip(s, d) + self.kick(s)
+        H = self.hw(s); return self.y(s) + self.bank(s) * _cl(d, -H, H) + self.feat(s) - self.ford_dip(s, d) + self.bridge_up(s, d) + self.kick(s)
     def kick(self, s):   # the one small jump on every path of a fork
         F = self.fork(s); K = self.C['fork']['kick']
         if not F: return 0

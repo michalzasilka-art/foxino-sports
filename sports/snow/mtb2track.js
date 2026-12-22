@@ -32,7 +32,8 @@ export function makeTrack(C) {
     // the right-hand path of the brook fork goes down through the shallow water
     fordDip(s, d) { const F = T.fork(s); if (!F || F.id !== FO.id || d < OFF * 0.5) return 0; const x = s - F.s0; return FO.depth * sstep(FO.x0, FO.x0 + 5, x) * (1 - sstep(FO.x1 - 5, FO.x1, x)); },
     // the surface he rides on; bonus: the second jump of a right path is up
-    ride: (s, d = 0, bonus = false, noRamps = false) => { const H = hw(s); return T.y(s) + T.bank(s) * cl(d, -H, H) + T.feat(s, noRamps) - T.fordDip(s, d) + (noRamps ? 0 : T.kickH(s, C.fork.kick)) + (bonus ? T.kickH(s, C.fork.bonus) : 0); },
+    bridgeUp(s, d) { const F = T.fork(s), B = C.bridge; if (!B || !F || F.id !== B.id || Math.abs(d) > OFF * 0.5) return 0; const x = (s - F.s0 - B.x0) / (B.x1 - B.x0); return x > 0 && x < 1 ? B.rise * Math.sin(Math.PI * x) ** 2 : 0; },   // (the wooden bridge has a round back)
+    ride: (s, d = 0, bonus = false, noRamps = false) => { const H = hw(s); return T.y(s) + T.bank(s) * cl(d, -H, H) + T.feat(s, noRamps) - T.fordDip(s, d) + T.bridgeUp(s, d) + (noRamps ? 0 : T.kickH(s, C.fork.kick)) + (bonus ? T.kickH(s, C.fork.bonus) : 0); },
     inVoid(s) { for (const V of C.voids) if (s > V.s0 && s < V.s1) return V; return null; },
     deck(s, k = 1) { for (const D of C.decks) if (s > D.s0 && s < D.s1 && (D.k == null || D.k === k)) return D; return null; },   // k = the path of a fork
     // what is under his wheels: 'earth' | 'wood' | 'water' | 'air' (for sounds and dust). k = his path

@@ -1,8 +1,8 @@
 {
  "name": "Toy Trail",
- "version": 3,
+ "version": 4,
  "made": "2026-12-22 by C2 (blender/mtb2/course.cjs)",
- "changes": "v3 (Michal's older wishes): the question of a jump opens in the air; steep rock start (s 0..27, he starts 11 m higher); linked S-bends with rollers; q8 is a little mountain of rock; every path of a fork has one jump, the right one a second (forks are 16 m longer, the brook crosses 16 m later); no animals; one flight per jump. v2: one green forest in four parts instead of four worlds (no meadow village, no cave, no beach); trail 3.3 m wide (4.5 m at jumps and splits); 31 m straight before every lip and split; rollers, dips, a brook. v1: the first course",
+ "changes": "v4: the wooden bridge of the brook fork has a round back, 0.6 m higher in the middle (see bridge); nothing else moved. v3 (Michal's older wishes): the question of a jump opens in the air; steep rock start (s 0..27, he starts 11 m higher); linked S-bends with rollers; q8 is a little mountain of rock; every path of a fork has one jump, the right one a second (forks are 16 m longer, the brook crosses 16 m later); no animals; one flight per jump. v2: one green forest in four parts instead of four worlds (no meadow village, no cave, no beach); trail 3.3 m wide (4.5 m at jumps and splits); 31 m straight before every lip and split; rollers, dips, a brook. v1: the first course",
  "frame": {
   "up": "+Y",
   "units": "metres",
@@ -150,6 +150,14 @@
   "depth": 0.75,
   "water": 0.62,
   "note": "in fork id, on path k, from s0 + x0 to s0 + x1 the path goes down by depth; the brook there stands water metres under the trail"
+ },
+ "bridge": {
+  "id": "q9",
+  "k": 1,
+  "x0": 47.5,
+  "x1": 62.5,
+  "rise": 0.6,
+  "note": "in fork id, on path k, x = s - s0 from x0 to x1: the path goes up by rise * sin(pi * (x - x0) / (x1 - x0)) squared, so it begins and ends flat"
  },
  "jumps": [
   {
@@ -1895,7 +1903,7 @@
    "s0": 921.5,
    "s1": 936.5,
    "halfWidth": 1.35,
-   "note": "middle path: a low wooden bridge on round posts, no railing higher than 0.5 m"
+   "note": "middle path: a low wooden bridge with a round back (0.6 m higher in the middle) on round posts, no railing higher than 0.5 m"
   },
   {
    "id": "brook-ford",
@@ -4519,7 +4527,7 @@
    "d": 3.1,
    "x": 92.922,
    "z": 807.851,
-   "ride": 28.164,
+   "ride": 28.764,
    "ground": 26.994
   },
   {
