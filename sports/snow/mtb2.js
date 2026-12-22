@@ -13,7 +13,7 @@ import { makeToyFx } from '../toy/toyfx.js?v=1';
 import { makeTrack, sstep } from './mtb2track.js?v=4';
 import { makeWorld } from './mtb2world.js?v=3';
 import { makeMap, DOT } from './mtb2map.js?v=3';
-import { makeUI } from './mtb2ui.js?v=1';
+import { makeUI } from './mtb2ui.js?v=2';
 import { makePodium } from './podium-mtb2.js?v=1';
 import { makeSound } from './mtb2snd.js?v=1';
 
@@ -134,6 +134,7 @@ export default {
     for (const Q of QL2) { await E.until(() => (Q.lip ? S.st.air && S.st.air.J === Q : S.st.s >= Q.open)); await this.ask(E, Q); }
     await E.until(() => S.st.fin); E.banner('FINISH!', `${S.pts} points`, 1900); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) { /* no sound */ }
     await E.until(() => S.st.v < 0.4); await E.wait(1.4); const place = this.order().findIndex((o) => o === S.st) + 1; S.ui.result({ place, of: S.racers.length + 1, time: S.st.finT, tricks: S.tricks }); S.snd.stop(true);
+    E.medalFor = () => [0, 3, 2, 1, 0][place] || 0;   // (a race: the medal goes by place, as in Aqua Islands and the climb; the card still says how many were right)
     E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${place}${ORD[place - 1]} of ${S.racers.length + 1} · ${E.fmtTime(S.st.finT)} s` });
   },
   // the end: everybody on the stumps (podium-mtb2.js), the player's name plate bright

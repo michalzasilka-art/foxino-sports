@@ -78,6 +78,11 @@ body.toyui .topbtn:active { transform: translateY(3px); box-shadow: inset 0 2px 
 #tuLine .bar q { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--t-ink); quotes: none; } #tuLine .bar q::before, #tuLine .bar q::after { content: none; }
 #tuLine .bar em { position: absolute; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: #fff url(/sports/snow/ui/mtb/head-foxino.webp) center 40% / 94% no-repeat; box-shadow: 0 0 0 2.5px var(--t-ink); }
 
+/* the words that pop up (TABLE TOP!, WOBBLE!, GO!): the title's lettering instead of the purple comic one */
+html[data-fx] body.toyui .ptext, html[data-fx] body.toyui #banner, html[data-fx] body.toyui .ptext small, html[data-fx] body.toyui #banner small { font-family: 'Lilita One', sans-serif !important; letter-spacing: .02em; background: none; color: var(--t-cream); -webkit-text-fill-color: currentColor; -webkit-text-stroke: .2em var(--t-ink); paint-order: stroke fill; filter: none; text-shadow: 0 .09em 0 var(--t-ink), 0 .13em 0 var(--t-ink) !important; }
+html[data-fx] body.toyui .ptext.perfect, html[data-fx] body.toyui #banner { color: #ffc928; } html[data-fx] body.toyui .ptext.bad, html[data-fx] body.toyui .ptext.bad small, html[data-fx] body.toyui #banner.cm-bad { color: #ff8f7a; } html[data-fx] body.toyui #banner { padding: .2em .4em .3em; }
+html[data-fx] body.toyui #banner small, html[data-fx] body.toyui .ptext small { color: var(--t-cream); }
+
 /* a new part of the forest */
 #tuPart { position: fixed; z-index: 2; left: 50%; top: 20%; opacity: 0; transform: translate(-50%, 0) scale(.85); padding: 10px 22px 14px; border-radius: 18px; background: var(--t-cream); color: var(--t-ink); font: 400 25px/1 'Lilita One', sans-serif; white-space: nowrap; box-shadow: inset 0 2px 0 #fffdf6, inset 0 -5px 0 #e8cfa0, 0 0 0 3px var(--t-ink); pointer-events: none; }
 #tuPart.on { animation: tu-part 2s ease-out; }
