@@ -1,7 +1,8 @@
 {
  "name": "Sky Peaks",
- "version": 1,
- "made": "2026-12-21 by C1 (blender/hp2/course.cjs)",
+ "version": 3,
+ "made": "2026-12-22 by C1 (blender/hp2/course.cjs)",
+ "changes": "v3: the river jump at the end of world 1 (section rv, river), the two Austrian houses in place of the step-up (section k4 now jumps onto roof 1; h2, h3 leave the roofs; houses, sideHouses), a narrower forest piste (piste.edge), the table-top ring rOut 4.6, narrower jump keep-outs (the camera stays behind him), 17 questions. worlds[].shiftFromV2: how far each world slid. v2: crazy jumps (bigger lips, longer and higher airs on a fixed flight, a cabin to fly over, a snow ring on the table top, a real step-up, a gap three times as wide, two giant rings on the Big Air, pipe airs 40 % higher). worlds[].shiftFromV1: how far each world slid downhill as a block. Everything inside a world keeps its distance except right after the bigger jumps",
  "frame": {
   "up": "+Y",
   "units": "metres",
@@ -13,7 +14,49 @@
  },
  "piste": {
   "halfWidth": 9,
-  "note": "the groomed piste |x| <= 9 m everywhere on the islands (the pipe world: the pipe and its decks); match the plane to 2 cm where he rides",
+  "edge": [
+   [
+    -70,
+    9
+   ],
+   [
+    12,
+    9
+   ],
+   [
+    20,
+    6
+   ],
+   [
+    147.6,
+    6
+   ],
+   [
+    157.6,
+    9
+   ],
+   [
+    236.5,
+    9
+   ],
+   [
+    244.5,
+    6
+   ],
+   [
+    303.5,
+    6
+   ],
+   [
+    315.5,
+    9
+   ],
+   [
+    799.8,
+    9
+   ]
+  ],
+  "note": "edge: [z, half width] of the groomed piste, straight lines between the points: 9 m at the start, 6 m through the forest, 9 m through the canyon and the cave, 6 m in the village, 9 m from the last landing on (the pipe world: the pipe and its decks); match the plane to 2 cm where he rides. The ride mesh may stop at edge + 0.3",
   "islandTopMinHalfWidth": 16,
   "islandNote": "snowy island top at least 16 m out from the line (pipe world: decks to |x| 10.4, island top from there to at least |x| 14.4), then the rocky edge and underside; outside the keep-out boxes everything is free"
  },
@@ -23,8 +66,8 @@
   "note": "he waits at z = 1 (menu); start gate at z = 4: posts outside |x| 7.5 (the class board camera stands at x 6 just below it), top at least 4.8 m; the start hut beside, outside |x| 9; the piste and island run uphill to z -70 (the class line waits there)"
  },
  "finish": {
-  "gateZ": 610.7,
-  "stopZ": 620.7,
+  "gateZ": 749.8,
+  "stopZ": 759.8,
   "note": "finish gate at gateZ (inner width at least 12 m, top at least 6 m); he slows to a stop about stopZ; the podium scene (code) is built where he stops"
  },
  "worlds": [
@@ -32,25 +75,457 @@
    "id": 1,
    "name": "Pine Village",
    "z0": -70,
-   "z1": 100.95
+   "z1": 157.6,
+   "shiftFromV1": {
+    "dz": 0,
+    "dy": 0,
+    "note": "world 1 stays (the start is fixed); its inside grows after the kicker"
+   },
+   "shiftFromV2": {
+    "dz": 0,
+    "dy": 0,
+    "note": "stays; new after the box: the river jump (z 113.2 on)"
+   }
   },
   {
    "id": 2,
    "name": "Snowy Canyon",
-   "z0": 100.95,
-   "z1": 207.25
+   "z0": 157.6,
+   "z1": 329.5,
+   "shiftFromV1": {
+    "dz": 56.65,
+    "dy": -17.32,
+    "note": "the whole world 2 block moves by (0, -17.32, 56.65) from v1, then its own changes"
+   },
+   "shiftFromV2": {
+    "dz": 50.4,
+    "dy": -15.409,
+    "note": "the canyon, the table top, its ring and the cave slide as one block; after the cave the step-up is gone, the two houses are new"
+   }
   },
   {
    "id": 3,
    "name": "Frozen Halfpipe",
-   "z0": 207.25,
-   "z1": 358.25
+   "z0": 329.5,
+   "z1": 480.5,
+   "shiftFromV1": {
+    "dz": 122.25,
+    "dy": -37.376,
+    "note": "the whole world 3 block moves by (0, -37.376, 122.25) from v1, then its own changes"
+   },
+   "shiftFromV2": {
+    "dz": 86.8,
+    "dy": -26.537,
+    "note": "the whole block slides, its inside is the same as version 2"
+   }
   },
   {
    "id": 4,
    "name": "Sky Islands",
-   "z0": 358.25,
-   "z1": 660.7
+   "z0": 480.5,
+   "z1": 799.8,
+   "shiftFromV1": {
+    "dz": 122.25,
+    "dy": -37.376,
+    "note": "the whole world 4 block moves by (0, -37.376, 122.25) from v1, then its own changes"
+   },
+   "shiftFromV2": {
+    "dz": 86.8,
+    "dy": -26.537,
+    "note": "the whole block slides, its inside is the same as version 2"
+   }
+  }
+ ],
+ "river": {
+  "z0": 127.6,
+  "z1": 142.6,
+  "y": -44.197,
+  "waterZ0": 128.6,
+  "waterZ1": 141.6,
+  "note": "one flat water level y; the snow is open from z0 to z1 across the whole island; banks from the plane at z0 and z1 down to the water; the bridge at x -9.2..-7.4 is fine (piste edge 6 there)"
+ },
+ "houses": [
+  {
+   "id": "house_1",
+   "z0": 267,
+   "z1": 282,
+   "length": 15,
+   "wallHalfWidth": 4.5,
+   "eaveHalfWidth": 5.6,
+   "strip": {
+    "width": 3.4,
+    "slopeDegrees": 9,
+    "line": [
+     [
+      267,
+      4.4,
+      -77.23
+     ],
+     [
+      267.5,
+      4.474,
+      -77.309
+     ],
+     [
+      268,
+      4.547,
+      -77.388
+     ],
+     [
+      268.5,
+      4.621,
+      -77.468
+     ],
+     [
+      269,
+      4.695,
+      -77.547
+     ],
+     [
+      269.5,
+      4.768,
+      -77.626
+     ],
+     [
+      270,
+      4.842,
+      -77.705
+     ],
+     [
+      270.5,
+      4.916,
+      -77.784
+     ],
+     [
+      271,
+      4.989,
+      -77.864
+     ],
+     [
+      271.5,
+      5.063,
+      -77.943
+     ],
+     [
+      272,
+      5.137,
+      -78.022
+     ],
+     [
+      272.5,
+      5.21,
+      -78.101
+     ],
+     [
+      273,
+      5.284,
+      -78.18
+     ],
+     [
+      273.5,
+      5.358,
+      -78.26
+     ],
+     [
+      274,
+      5.431,
+      -78.339
+     ],
+     [
+      274.5,
+      5.505,
+      -78.418
+     ],
+     [
+      275,
+      5.579,
+      -78.497
+     ],
+     [
+      275.5,
+      5.652,
+      -78.576
+     ],
+     [
+      276,
+      5.726,
+      -78.656
+     ],
+     [
+      276.5,
+      5.8,
+      -78.735
+     ],
+     [
+      277,
+      5.873,
+      -78.814
+     ],
+     [
+      277.5,
+      5.947,
+      -78.893
+     ],
+     [
+      278,
+      6.021,
+      -78.972
+     ],
+     [
+      278.5,
+      6.094,
+      -79.052
+     ],
+     [
+      279,
+      6.168,
+      -79.131
+     ],
+     [
+      279.5,
+      6.242,
+      -79.21
+     ],
+     [
+      280,
+      6.316,
+      -79.289
+     ],
+     [
+      280.5,
+      6.389,
+      -79.368
+     ],
+     [
+      281,
+      6.463,
+      -79.447
+     ],
+     [
+      281.5,
+      6.537,
+      -79.527
+     ],
+     [
+      282,
+      6.61,
+      -79.606
+     ]
+    ],
+    "lineNote": "[z, h over the snow plane, world y] of the pressed ridge snow he rides, flat across its width, exact to 2 cm"
+   },
+   "groundY": {
+    "front": -81.63,
+    "back": -86.216
+   },
+   "land": 271,
+   "note": "z0..z1 is the snow strip on the roof, end to end (the roof with its overhang; the walls stand about 1.2 m further in). The gable with the balcony faces him (uphill, -Z). The house stands upright, sunk at least 0.4 m into the slope. Roof and eaves inside |x| eaveHalfWidth; a gentle Tirol pitch (about 22-25 degrees) keeps the front wall under the eaves about 2.5 m high, so the balcony side can be seen. Chimney outside |x| 2.8, its top at most 1.2 m over the strip beside it. Nothing over the strip"
+  },
+  {
+   "id": "house_2",
+   "z0": 288.5,
+   "z1": 303.5,
+   "length": 15,
+   "wallHalfWidth": 4.5,
+   "eaveHalfWidth": 5.6,
+   "strip": {
+    "width": 3.4,
+    "slopeDegrees": 9,
+    "line": [
+     [
+      288.5,
+      4.4,
+      -83.803
+     ],
+     [
+      289,
+      4.474,
+      -83.882
+     ],
+     [
+      289.5,
+      4.547,
+      -83.962
+     ],
+     [
+      290,
+      4.621,
+      -84.041
+     ],
+     [
+      290.5,
+      4.695,
+      -84.12
+     ],
+     [
+      291,
+      4.768,
+      -84.199
+     ],
+     [
+      291.5,
+      4.842,
+      -84.278
+     ],
+     [
+      292,
+      4.916,
+      -84.358
+     ],
+     [
+      292.5,
+      4.989,
+      -84.437
+     ],
+     [
+      293,
+      5.063,
+      -84.516
+     ],
+     [
+      293.5,
+      5.137,
+      -84.595
+     ],
+     [
+      294,
+      5.21,
+      -84.674
+     ],
+     [
+      294.5,
+      5.284,
+      -84.754
+     ],
+     [
+      295,
+      5.358,
+      -84.833
+     ],
+     [
+      295.5,
+      5.431,
+      -84.912
+     ],
+     [
+      296,
+      5.505,
+      -84.991
+     ],
+     [
+      296.5,
+      5.579,
+      -85.07
+     ],
+     [
+      297,
+      5.652,
+      -85.15
+     ],
+     [
+      297.5,
+      5.726,
+      -85.229
+     ],
+     [
+      298,
+      5.8,
+      -85.308
+     ],
+     [
+      298.5,
+      5.873,
+      -85.387
+     ],
+     [
+      299,
+      5.947,
+      -85.466
+     ],
+     [
+      299.5,
+      6.021,
+      -85.546
+     ],
+     [
+      300,
+      6.094,
+      -85.625
+     ],
+     [
+      300.5,
+      6.168,
+      -85.704
+     ],
+     [
+      301,
+      6.27,
+      -85.755
+     ],
+     [
+      301.5,
+      6.408,
+      -85.77
+     ],
+     [
+      302,
+      6.574,
+      -85.757
+     ],
+     [
+      302.5,
+      6.764,
+      -85.72
+     ],
+     [
+      303,
+      6.977,
+      -85.66
+     ],
+     [
+      303.5,
+      7.21,
+      -85.579
+     ]
+    ],
+    "lineNote": "[z, h over the snow plane, world y] of the pressed ridge snow he rides, flat across its width, exact to 2 cm; the last 3 m rise into a small snow lip of 0.6 m, his take-off"
+   },
+   "groundY": {
+    "front": -88.203,
+    "back": -92.789
+   },
+   "land": 291.5,
+   "note": "z0..z1 is the snow strip on the roof, end to end (the roof with its overhang; the walls stand about 1.2 m further in). The gable with the balcony faces him (uphill, -Z). The house stands upright, sunk at least 0.4 m into the slope. Roof and eaves inside |x| eaveHalfWidth; a gentle Tirol pitch (about 22-25 degrees) keeps the front wall under the eaves about 2.5 m high, so the balcony side can be seen. Chimney outside |x| 2.8, its top at most 1.2 m over the strip beside it. Nothing over the strip"
+  }
+ ],
+ "sideHouses": [
+  {
+   "id": "side_1",
+   "x": 13.5,
+   "z": 270,
+   "faceX": -1,
+   "y": -82.547,
+   "box": {
+    "x0": 9,
+    "x1": 18,
+    "z0": 265,
+    "z1": 275
+   },
+   "note": "centre on the snow plane; the balcony side towards the piste (faceX); all of it inside box"
+  },
+  {
+   "id": "side_2",
+   "x": -13.5,
+   "z": 292.5,
+   "faceX": 1,
+   "y": -89.426,
+   "box": {
+    "x0": -18,
+    "x1": -9,
+    "z0": 287.5,
+    "z1": 297.5
+   },
+   "note": "centre on the snow plane; the balcony side towards the piste (faceX); all of it inside box"
   }
  ],
  "sections": [
@@ -62,19 +537,19 @@
    "accent": "#119cff",
    "x": 0,
    "s": 18,
-   "lipZ": 22,
-   "len": 4,
-   "lip": 1,
-   "width": 3.6,
+   "lipZ": 22.2,
+   "len": 4.2,
+   "lip": 1.9,
+   "width": 4.2,
    "table": 0,
-   "back": 1.4,
-   "airTime": 1.05,
-   "airHeight": 1.4,
+   "back": 2.2,
+   "airTime": 1.6,
+   "airHeight": 3.6,
    "lipBar": {
-    "z0": 22,
-    "z1": 22.36,
-    "h": 1.06,
-    "note": "the lip edge; the accent colour, white chevrons on the run-in"
+    "z0": 22.2,
+    "z1": 22.56,
+    "h": 1.96,
+    "note": "the lip edge: a slim bar in the accent colour; white chevrons on the run-in"
    },
    "profile": [
     [
@@ -82,67 +557,193 @@
      0
     ],
     [
-     0.333,
-     0.015
+     0.35,
+     0.028
     ],
     [
-     0.667,
-     0.048
+     0.7,
+     0.09
     ],
     [
-     1,
-     0.095
+     1.05,
+     0.18
     ],
     [
-     1.333,
-     0.154
+     1.4,
+     0.294
     ],
     [
-     1.667,
-     0.226
+     1.75,
+     0.429
     ],
     [
-     2,
-     0.308
+     2.1,
+     0.585
     ],
     [
-     2.333,
-     0.4
+     2.45,
+     0.76
     ],
     [
-     2.667,
-     0.502
+     2.8,
+     0.954
     ],
     [
-     3,
-     0.613
+     3.15,
+     1.165
     ],
     [
-     3.333,
-     0.733
+     3.5,
+     1.394
     ],
     [
-     3.667,
-     0.863
+     3.85,
+     1.639
     ],
     [
-     4,
-     1
+     4.2,
+     1.9
     ],
     [
-     4.35,
-     1
+     4.55,
+     1.9
     ],
     [
-     5.75,
+     6.75,
      0
     ]
    ],
    "profileNote": "[u, h]: u metres down the run from s, h metres over the snow plane; the ride surface; sides straight down to 0.3 m under the snow",
+   "flight": {
+    "D": 16,
+    "landZ": 38.2,
+    "landH": 0,
+    "speed": 10,
+    "apex": {
+     "z": 29.144,
+     "h": 4.61
+    },
+    "path": [
+     [
+      22.2,
+      1.9,
+      1.9
+     ],
+     [
+      23,
+      2.489,
+      2.489
+     ],
+     [
+      23.8,
+      3.006,
+      3.006
+     ],
+     [
+      24.6,
+      3.451,
+      3.451
+     ],
+     [
+      25.4,
+      3.824,
+      3.824
+     ],
+     [
+      26.2,
+      4.125,
+      4.125
+     ],
+     [
+      27,
+      4.354,
+      4.354
+     ],
+     [
+      27.8,
+      4.511,
+      4.511
+     ],
+     [
+      28.6,
+      4.596,
+      4.596
+     ],
+     [
+      29.4,
+      4.609,
+      4.609
+     ],
+     [
+      30.2,
+      4.55,
+      4.55
+     ],
+     [
+      31,
+      4.419,
+      4.394
+     ],
+     [
+      31.8,
+      4.216,
+      4.071
+     ],
+     [
+      32.6,
+      3.941,
+      3.613
+     ],
+     [
+      33.4,
+      3.594,
+      3.116
+     ],
+     [
+      34.2,
+      3.175,
+      2.654
+     ],
+     [
+      35,
+      2.684,
+      2.223
+     ],
+     [
+      35.8,
+      2.121,
+      1.754
+     ],
+     [
+      36.6,
+      1.486,
+      1.227
+     ],
+     [
+      37.4,
+      0.779,
+      0.642
+     ],
+     [
+      38.2,
+      0,
+      0
+     ]
+    ],
+    "note": "f = 0..1 through the air: z = lipZ + D f; h over the snow plane (his board) = lip (1-f) + landH f + 4 airHeight f (1-f), times (1 - 0.2 smootherstep((f - 0.5) / 0.3)) after a wrong answer (only the second half is lower). path: [z, h right, h wrong]. He spins and flips about his board, so his head can be 1.3 m under that line: keep 1.7 m clear under it"
+   },
    "landing": {
-    "min": 7,
-    "max": 16,
-    "note": "metres past the lip where he can come down"
+    "min": 14.5,
+    "max": 17.5,
+    "note": "metres past the lip: v2 always lands at flight.D (fixed flight), give the landing 3 m round it"
+   },
+   "cabin": {
+    "z0": 27.444,
+    "z1": 30.844,
+    "x0": -2.3,
+    "x1": 2.3,
+    "top": 2.74,
+    "note": "a small snowy log cabin standing on the piste under his flight: everything of it (roof, snow on it, chimney) inside x0..x1, z0..z1 and under top (metres over the plane); he flies over its roof"
    }
   },
   {
@@ -152,8 +753,8 @@
    "world": 1,
    "accent": "#ff7032",
    "x": 0,
-   "a": 44.95,
-   "b": 57.95,
+   "a": 51.2,
+   "b": 64.2,
    "h": 0.5,
    "arch": 0,
    "funHump": false,
@@ -161,119 +762,119 @@
    "riderTop": 0.07,
    "topLine": [
     [
-     44.95,
+     51.2,
      0.5
     ],
     [
-     45.414,
+     51.664,
      0.5
     ],
     [
-     45.879,
+     52.129,
      0.5
     ],
     [
-     46.343,
+     52.593,
      0.5
     ],
     [
-     46.807,
+     53.057,
      0.5
     ],
     [
-     47.271,
+     53.521,
      0.5
     ],
     [
-     47.736,
+     53.986,
      0.5
     ],
     [
-     48.2,
+     54.45,
      0.5
     ],
     [
-     48.664,
+     54.914,
      0.5
     ],
     [
-     49.129,
+     55.379,
      0.5
     ],
     [
-     49.593,
+     55.843,
      0.5
     ],
     [
-     50.057,
+     56.307,
      0.5
     ],
     [
-     50.521,
+     56.771,
      0.5
     ],
     [
-     50.986,
+     57.236,
      0.5
     ],
     [
-     51.45,
+     57.7,
      0.5
     ],
     [
-     51.914,
+     58.164,
      0.5
     ],
     [
-     52.379,
+     58.629,
      0.5
     ],
     [
-     52.843,
+     59.093,
      0.5
     ],
     [
-     53.307,
+     59.557,
      0.5
     ],
     [
-     53.771,
+     60.021,
      0.5
     ],
     [
-     54.236,
+     60.486,
      0.5
     ],
     [
-     54.7,
+     60.95,
      0.5
     ],
     [
-     55.164,
+     61.414,
      0.5
     ],
     [
-     55.629,
+     61.879,
      0.5
     ],
     [
-     56.093,
+     62.343,
      0.5
     ],
     [
-     56.557,
+     62.807,
      0.5
     ],
     [
-     57.021,
+     63.271,
      0.5
     ],
     [
-     57.486,
+     63.736,
      0.5
     ],
     [
-     57.95,
+     64.2,
      0.5
     ]
    ],
@@ -286,8 +887,8 @@
    "world": 1,
    "accent": "#ad66ff",
    "x": 0,
-   "a": 75.95,
-   "b": 88.95,
+   "a": 82.2,
+   "b": 95.2,
    "h": 0.42,
    "arch": 0,
    "funHump": false,
@@ -295,123 +896,340 @@
    "riderTop": 0.02,
    "topLine": [
     [
-     75.95,
+     82.2,
      0.42
     ],
     [
-     76.414,
+     82.664,
      0.42
     ],
     [
-     76.879,
+     83.129,
      0.42
     ],
     [
-     77.343,
+     83.593,
      0.42
     ],
     [
-     77.807,
+     84.057,
      0.42
     ],
     [
-     78.271,
+     84.521,
      0.42
     ],
     [
-     78.736,
+     84.986,
      0.42
     ],
     [
-     79.2,
+     85.45,
      0.42
     ],
     [
-     79.664,
+     85.914,
      0.42
     ],
     [
-     80.129,
+     86.379,
      0.42
     ],
     [
-     80.593,
+     86.843,
      0.42
     ],
     [
-     81.057,
+     87.307,
      0.42
     ],
     [
-     81.521,
+     87.771,
      0.42
     ],
     [
-     81.986,
+     88.236,
      0.42
     ],
     [
-     82.45,
+     88.7,
      0.42
     ],
     [
-     82.914,
+     89.164,
      0.42
     ],
     [
-     83.379,
+     89.629,
      0.42
     ],
     [
-     83.843,
+     90.093,
      0.42
     ],
     [
-     84.307,
+     90.557,
      0.42
     ],
     [
-     84.771,
+     91.021,
      0.42
     ],
     [
-     85.236,
+     91.486,
      0.42
     ],
     [
-     85.7,
+     91.95,
      0.42
     ],
     [
-     86.164,
+     92.414,
      0.42
     ],
     [
-     86.629,
+     92.879,
      0.42
     ],
     [
-     87.093,
+     93.343,
      0.42
     ],
     [
-     87.557,
+     93.807,
      0.42
     ],
     [
-     88.021,
+     94.271,
      0.42
     ],
     [
-     88.486,
+     94.736,
      0.42
     ],
     [
-     88.95,
+     95.2,
      0.42
     ]
    ],
    "topNote": "[z, h]: the top of the bar or box over the snow plane (he stands riderTop higher); he hops on 1.4 m before a and off over the last metre to b + 2"
+  },
+  {
+   "id": "rv",
+   "kind": "kicker",
+   "name": "RIVER JUMP",
+   "world": 1,
+   "accent": "#19c8c0",
+   "x": 0,
+   "s": 119.2,
+   "lipZ": 124.6,
+   "len": 5.4,
+   "lip": 2.4,
+   "width": 4.8,
+   "table": 0,
+   "back": 2.2,
+   "airTime": 2.05,
+   "airHeight": 3.7,
+   "lipBar": {
+    "z0": 124.6,
+    "z1": 124.96,
+    "h": 2.46,
+    "note": "the lip edge: a slim bar in the accent colour; white chevrons on the run-in"
+   },
+   "profile": [
+    [
+     0,
+     0
+    ],
+    [
+     0.45,
+     0.035
+    ],
+    [
+     0.9,
+     0.114
+    ],
+    [
+     1.35,
+     0.227
+    ],
+    [
+     1.8,
+     0.371
+    ],
+    [
+     2.25,
+     0.542
+    ],
+    [
+     2.7,
+     0.739
+    ],
+    [
+     3.15,
+     0.96
+    ],
+    [
+     3.6,
+     1.205
+    ],
+    [
+     4.05,
+     1.472
+    ],
+    [
+     4.5,
+     1.76
+    ],
+    [
+     4.95,
+     2.07
+    ],
+    [
+     5.4,
+     2.4
+    ],
+    [
+     5.75,
+     2.4
+    ],
+    [
+     7.95,
+     0
+    ]
+   ],
+   "profileNote": "[u, h]: u metres down the run from s, h metres over the snow plane; the ride surface; sides straight down to 0.3 m under the snow",
+   "flight": {
+    "D": 21,
+    "landZ": 145.6,
+    "landH": 0,
+    "speed": 10.24,
+    "apex": {
+     "z": 133.399,
+     "h": 5
+    },
+    "path": [
+     [
+      124.6,
+      2.4,
+      2.4
+     ],
+     [
+      125.65,
+      2.983,
+      2.983
+     ],
+     [
+      126.7,
+      3.492,
+      3.492
+     ],
+     [
+      127.75,
+      3.927,
+      3.927
+     ],
+     [
+      128.8,
+      4.288,
+      4.288
+     ],
+     [
+      129.85,
+      4.575,
+      4.575
+     ],
+     [
+      130.9,
+      4.788,
+      4.788
+     ],
+     [
+      131.95,
+      4.927,
+      4.927
+     ],
+     [
+      133,
+      4.992,
+      4.992
+     ],
+     [
+      134.05,
+      4.983,
+      4.983
+     ],
+     [
+      135.1,
+      4.9,
+      4.743
+     ],
+     [
+      136.15,
+      4.743,
+      3.811
+     ],
+     [
+      137.2,
+      4.512,
+      2.283
+     ],
+     [
+      138.25,
+      4.207,
+      0.668
+     ],
+     [
+      139.3,
+      3.828,
+      -0.518
+     ],
+     [
+      140.35,
+      3.375,
+      -1.149
+     ],
+     [
+      141.4,
+      2.848,
+      -0.103
+     ],
+     [
+      142.45,
+      2.247,
+      0.587
+     ],
+     [
+      143.5,
+      1.572,
+      0.834
+     ],
+     [
+      144.55,
+      0.823,
+      0.639
+     ],
+     [
+      145.6,
+      0,
+      0
+     ]
+    ],
+    "note": "f = 0..1 through the air: z = lipZ + D f; h over the snow plane (his board) = lip (1-f) + landH f + 4 airHeight f (1-f), times (1 - 0.2 smootherstep((f - 0.5) / 0.3)) after a wrong answer (only the second half is lower). path: [z, h right, h wrong]. He spins and flips about his board, so his head can be 1.3 m under that line: keep 1.7 m clear under it"
+   },
+   "landing": {
+    "min": 19.5,
+    "max": 22.5,
+    "note": "metres past the lip: v2 always lands at flight.D (fixed flight), give the landing 3 m round it"
+   },
+   "dip": {
+    "f0": 0.45,
+    "f": 0.752,
+    "z": 140.4,
+    "h": -1.173,
+    "d": 4.524,
+    "note": "a wrong answer: he drops to the water at z (h under the plane), skips off it with a big splash and still lands at flight.D: nothing stands in the river at |x| < 4 from z - 4 to the far bank"
+   }
   },
   {
    "id": "k2",
@@ -420,20 +1238,20 @@
    "world": 2,
    "accent": "#ffcc1a",
    "x": 0,
-   "s": 112.95,
-   "lipZ": 117.45,
-   "len": 4.5,
-   "lip": 1.3,
-   "width": 5,
-   "table": 6,
-   "back": 1.8,
-   "airTime": 1.45,
-   "airHeight": 1.9,
+   "s": 169.6,
+   "lipZ": 175.1,
+   "len": 5.5,
+   "lip": 2.5,
+   "width": 6,
+   "table": 10,
+   "back": 2.6,
+   "airTime": 2.2,
+   "airHeight": 4.8,
    "lipBar": {
-    "z0": 117.45,
-    "z1": 117.81,
-    "h": 1.36,
-    "note": "the lip edge; the accent colour, white chevrons on the run-in"
+    "z0": 175.1,
+    "z1": 175.46,
+    "h": 2.56,
+    "note": "the lip edge: a slim bar in the accent colour; white chevrons on the run-in"
    },
    "profile": [
     [
@@ -441,76 +1259,214 @@
      0
     ],
     [
-     0.375,
-     0.019
+     0.458,
+     0.037
     ],
     [
-     0.75,
-     0.062
+     0.917,
+     0.119
     ],
     [
-     1.125,
-     0.123
+     1.375,
+     0.237
     ],
     [
-     1.5,
-     0.201
+     1.833,
+     0.386
     ],
     [
-     1.875,
-     0.293
+     2.292,
+     0.564
     ],
     [
-     2.25,
-     0.4
+     2.75,
+     0.769
     ],
     [
-     2.625,
-     0.52
+     3.208,
+     1
     ],
     [
-     3,
-     0.653
-    ],
-    [
-     3.375,
-     0.797
-    ],
-    [
-     3.75,
-     0.954
+     3.667,
+     1.255
     ],
     [
      4.125,
-     1.121
+     1.533
     ],
     [
-     4.5,
-     1.3
+     4.583,
+     1.834
     ],
     [
-     10.85,
-     1.3
+     5.042,
+     2.156
     ],
     [
-     12.65,
+     5.5,
+     2.5
+    ],
+    [
+     15.85,
+     2.5
+    ],
+    [
+     18.45,
      0
     ]
    ],
    "profileNote": "[u, h]: u metres down the run from s, h metres over the snow plane; the ride surface; sides straight down to 0.3 m under the snow",
+   "flight": {
+    "D": 21.4,
+    "landZ": 196.5,
+    "landH": 0,
+    "speed": 9.73,
+    "apex": {
+     "z": 184.409,
+     "h": 6.13
+    },
+    "path": [
+     [
+      175.1,
+      2.5,
+      2.5
+     ],
+     [
+      176.17,
+      3.287,
+      3.287
+     ],
+     [
+      177.24,
+      3.978,
+      3.978
+     ],
+     [
+      178.31,
+      4.573,
+      4.573
+     ],
+     [
+      179.38,
+      5.072,
+      5.072
+     ],
+     [
+      180.45,
+      5.475,
+      5.475
+     ],
+     [
+      181.52,
+      5.782,
+      5.782
+     ],
+     [
+      182.59,
+      5.993,
+      5.993
+     ],
+     [
+      183.66,
+      6.108,
+      6.108
+     ],
+     [
+      184.73,
+      6.127,
+      6.127
+     ],
+     [
+      185.8,
+      6.05,
+      6.05
+     ],
+     [
+      186.87,
+      5.877,
+      5.843
+     ],
+     [
+      187.94,
+      5.608,
+      5.415
+     ],
+     [
+      189.01,
+      5.243,
+      4.806
+     ],
+     [
+      190.08,
+      4.782,
+      4.145
+     ],
+     [
+      191.15,
+      4.225,
+      3.531
+     ],
+     [
+      192.22,
+      3.572,
+      2.958
+     ],
+     [
+      193.29,
+      2.823,
+      2.333
+     ],
+     [
+      194.36,
+      1.978,
+      1.632
+     ],
+     [
+      195.43,
+      1.037,
+      0.855
+     ],
+     [
+      196.5,
+      0,
+      0
+     ]
+    ],
+    "note": "f = 0..1 through the air: z = lipZ + D f; h over the snow plane (his board) = lip (1-f) + landH f + 4 airHeight f (1-f), times (1 - 0.2 smootherstep((f - 0.5) / 0.3)) after a wrong answer (only the second half is lower). path: [z, h right, h wrong]. He spins and flips about his board, so his head can be 1.3 m under that line: keep 1.7 m clear under it"
+   },
    "landing": {
-    "min": 9,
-    "max": 22,
-    "note": "metres past the lip where he can come down"
-   }
+    "min": 19.9,
+    "max": 22.9,
+    "note": "metres past the lip: v2 always lands at flight.D (fixed flight), give the landing 3 m round it"
+   },
+   "rings": [
+    {
+     "id": "ring_k2",
+     "z": 183.66,
+     "x": 0,
+     "h": 6.408,
+     "y": -49.742,
+     "axis": [
+      0,
+      -0.236,
+      0.972
+     ],
+     "rIn": 3.6,
+     "rOut": 4.6,
+     "tableH": 2.5,
+     "centreOverTable": 3.908,
+     "stand": true,
+     "note": "centre (x, y, z) on his flight, its opening facing along axis (his direction there); clear inner radius rIn, nothing past rOut from the centre; chunky faceted snow, an accent stripe; lights up when he flies through after a right answer (code); this ring stands on the table top: its lower rim goes into the table (cut at the table surface)"
+    }
+   ]
   },
   {
    "id": "cave",
    "kind": "cave",
    "name": "CAMPFIRE CAVE",
    "world": 2,
-   "a": 147.2,
-   "b": 171.2,
+   "a": 210.5,
+   "b": 234.5,
    "inner": {
     "halfWidth": 6.5,
     "height": 6.8
@@ -520,24 +1476,24 @@
   {
    "id": "k4",
    "kind": "kicker",
-   "name": "STEP-UP",
+   "name": "ROOF JUMP",
    "world": 2,
    "accent": "#87ca3b",
    "x": 0,
-   "s": 185.2,
-   "lipZ": 189.2,
-   "len": 4,
-   "lip": 1.15,
-   "width": 4,
+   "s": 248.5,
+   "lipZ": 254.5,
+   "len": 6,
+   "lip": 2.8,
+   "width": 4.6,
    "table": 0,
-   "back": 1.4,
-   "airTime": 1.15,
-   "airHeight": 1.6,
+   "back": 2.2,
+   "airTime": 1.8,
+   "airHeight": 3.6,
    "lipBar": {
-    "z0": 189.2,
-    "z1": 189.56,
-    "h": 1.21,
-    "note": "the lip edge; the accent colour, white chevrons on the run-in"
+    "z0": 254.5,
+    "z1": 254.86,
+    "h": 2.86,
+    "note": "the lip edge: a slim bar in the accent colour; white chevrons on the run-in"
    },
    "profile": [
     [
@@ -545,76 +1501,463 @@
      0
     ],
     [
-     0.333,
-     0.017
-    ],
-    [
-     0.667,
-     0.055
+     0.5,
+     0.041
     ],
     [
      1,
-     0.109
+     0.133
     ],
     [
-     1.333,
-     0.178
-    ],
-    [
-     1.667,
-     0.26
+     1.5,
+     0.265
     ],
     [
      2,
-     0.354
+     0.433
     ],
     [
-     2.333,
-     0.46
-    ],
-    [
-     2.667,
-     0.577
+     2.5,
+     0.632
     ],
     [
      3,
-     0.705
+     0.862
     ],
     [
-     3.333,
-     0.844
-    ],
-    [
-     3.667,
-     0.992
+     3.5,
+     1.12
     ],
     [
      4,
-     1.15
+     1.405
     ],
     [
-     4.35,
-     1.15
+     4.5,
+     1.717
     ],
     [
-     5.75,
+     5,
+     2.054
+    ],
+    [
+     5.5,
+     2.415
+    ],
+    [
+     6,
+     2.8
+    ],
+    [
+     6.35,
+     2.8
+    ],
+    [
+     8.55,
      0
     ]
    ],
    "profileNote": "[u, h]: u metres down the run from s, h metres over the snow plane; the ride surface; sides straight down to 0.3 m under the snow",
+   "flight": {
+    "D": 16.5,
+    "landZ": 271,
+    "landH": 4.989384964536497,
+    "speed": 9.17,
+    "apex": {
+     "z": 264.004,
+     "h": 7.58
+    },
+    "path": [
+     [
+      254.5,
+      2.8,
+      2.8
+     ],
+     [
+      255.325,
+      3.593,
+      3.593
+     ],
+     [
+      256.15,
+      4.315,
+      4.315
+     ],
+     [
+      256.975,
+      4.964,
+      4.964
+     ],
+     [
+      257.8,
+      5.542,
+      5.542
+     ],
+     [
+      258.625,
+      6.047,
+      6.047
+     ],
+     [
+      259.45,
+      6.481,
+      6.481
+     ],
+     [
+      260.275,
+      6.842,
+      6.842
+     ],
+     [
+      261.1,
+      7.132,
+      7.132
+     ],
+     [
+      261.925,
+      7.349,
+      7.349
+     ],
+     [
+      262.75,
+      7.495,
+      7.495
+     ],
+     [
+      263.575,
+      7.568,
+      7.543
+     ],
+     [
+      264.4,
+      7.57,
+      7.425
+     ],
+     [
+      265.225,
+      7.499,
+      7.172
+     ],
+     [
+      266.05,
+      7.357,
+      6.879
+     ],
+     [
+      266.875,
+      7.142,
+      6.621
+     ],
+     [
+      267.7,
+      6.856,
+      6.395
+     ],
+     [
+      268.525,
+      6.497,
+      6.13
+     ],
+     [
+      269.35,
+      6.066,
+      5.807
+     ],
+     [
+      270.175,
+      5.564,
+      5.427
+     ],
+     [
+      271,
+      4.989,
+      4.989
+     ]
+    ],
+    "note": "f = 0..1 through the air: z = lipZ + D f; h over the snow plane (his board) = lip (1-f) + landH f + 4 airHeight f (1-f), times (1 - 0.2 smootherstep((f - 0.5) / 0.3)) after a wrong answer (only the second half is lower). path: [z, h right, h wrong]. He spins and flips about his board, so his head can be 1.3 m under that line: keep 1.7 m clear under it"
+   },
    "landing": {
-    "min": 8,
-    "max": 19,
-    "note": "metres past the lip where he can come down"
-   }
+    "min": 15,
+    "max": 18,
+    "note": "metres past the lip: v2 always lands at flight.D (fixed flight), give the landing 3 m round it"
+   },
+   "onto": "house_1"
+  },
+  {
+   "id": "h2",
+   "kind": "roof",
+   "name": "ROOF HOP",
+   "world": 2,
+   "x": 0,
+   "question": false,
+   "off": "house_1",
+   "onto": "house_2",
+   "s": 282,
+   "lipZ": 282,
+   "lip": 6.61,
+   "airTime": 1.15,
+   "airHeight": 1.7,
+   "flight": {
+    "D": 9.5,
+    "landZ": 291.5,
+    "landH": 4.842038723402373,
+    "speed": 8.26,
+    "apex": {
+     "z": 285.515,
+     "h": 7.54
+    },
+    "path": [
+     [
+      282,
+      6.61,
+      6.61
+     ],
+     [
+      282.475,
+      6.845,
+      6.845
+     ],
+     [
+      282.95,
+      7.045,
+      7.045
+     ],
+     [
+      283.425,
+      7.212,
+      7.212
+     ],
+     [
+      283.9,
+      7.345,
+      7.345
+     ],
+     [
+      284.375,
+      7.443,
+      7.443
+     ],
+     [
+      284.85,
+      7.508,
+      7.508
+     ],
+     [
+      285.325,
+      7.538,
+      7.538
+     ],
+     [
+      285.8,
+      7.535,
+      7.535
+     ],
+     [
+      286.275,
+      7.498,
+      7.498
+     ],
+     [
+      286.75,
+      7.426,
+      7.426
+     ],
+     [
+      287.225,
+      7.321,
+      7.309
+     ],
+     [
+      287.7,
+      7.181,
+      7.113
+     ],
+     [
+      288.175,
+      7.008,
+      6.853
+     ],
+     [
+      288.65,
+      6.8,
+      6.575
+     ],
+     [
+      289.125,
+      6.559,
+      6.313
+     ],
+     [
+      289.6,
+      6.284,
+      6.066
+     ],
+     [
+      290.075,
+      5.974,
+      5.801
+     ],
+     [
+      290.55,
+      5.631,
+      5.508
+     ],
+     [
+      291.025,
+      5.253,
+      5.189
+     ],
+     [
+      291.5,
+      4.842,
+      4.842
+     ]
+    ],
+    "note": "f = 0..1 through the air: z = lipZ + D f; h over the snow plane (his board) = lip (1-f) + landH f + 4 airHeight f (1-f), times (1 - 0.2 smootherstep((f - 0.5) / 0.3)) after a wrong answer (only the second half is lower). path: [z, h right, h wrong]. He spins and flips about his board, so his head can be 1.3 m under that line: keep 1.7 m clear under it"
+   },
+   "note": "no ramp to build: he takes off from the end of the roof strip"
+  },
+  {
+   "id": "h3",
+   "kind": "roof",
+   "name": "ROOF DROP",
+   "world": 2,
+   "x": 0,
+   "question": true,
+   "off": "house_2",
+   "onto": null,
+   "s": 303.5,
+   "lipZ": 303.5,
+   "lip": 7.21,
+   "airTime": 2.2,
+   "airHeight": 4.4,
+   "flight": {
+    "D": 19,
+    "landZ": 322.5,
+    "landH": 0,
+    "speed": 8.64,
+    "apex": {
+     "z": 309.105,
+     "h": 8.74
+    },
+    "path": [
+     [
+      303.5,
+      7.21,
+      7.21
+     ],
+     [
+      304.45,
+      7.686,
+      7.686
+     ],
+     [
+      305.4,
+      8.073,
+      8.073
+     ],
+     [
+      306.35,
+      8.373,
+      8.373
+     ],
+     [
+      307.3,
+      8.584,
+      8.584
+     ],
+     [
+      308.25,
+      8.708,
+      8.708
+     ],
+     [
+      309.2,
+      8.743,
+      8.743
+     ],
+     [
+      310.15,
+      8.691,
+      8.691
+     ],
+     [
+      311.1,
+      8.55,
+      8.55
+     ],
+     [
+      312.05,
+      8.322,
+      8.322
+     ],
+     [
+      313,
+      8.005,
+      8.005
+     ],
+     [
+      313.95,
+      7.601,
+      7.57
+     ],
+     [
+      314.9,
+      7.108,
+      6.931
+     ],
+     [
+      315.85,
+      6.528,
+      6.127
+     ],
+     [
+      316.8,
+      5.859,
+      5.275
+     ],
+     [
+      317.75,
+      5.103,
+      4.466
+     ],
+     [
+      318.7,
+      4.258,
+      3.695
+     ],
+     [
+      319.65,
+      3.326,
+      2.877
+     ],
+     [
+      320.6,
+      2.305,
+      1.988
+     ],
+     [
+      321.55,
+      1.197,
+      1.029
+     ],
+     [
+      322.5,
+      0,
+      0
+     ]
+    ],
+    "note": "f = 0..1 through the air: z = lipZ + D f; h over the snow plane (his board) = lip (1-f) + landH f + 4 airHeight f (1-f), times (1 - 0.2 smootherstep((f - 0.5) / 0.3)) after a wrong answer (only the second half is lower). path: [z, h right, h wrong]. He spins and flips about his board, so his head can be 1.3 m under that line: keep 1.7 m clear under it"
+   },
+   "note": "no ramp to build: he takes off from the end of the roof strip"
   },
   {
    "id": "p",
    "kind": "pipe",
    "name": "HALFPIPE",
    "world": 3,
-   "a": 221.25,
-   "b": 346.25,
+   "a": 343.5,
+   "b": 468.5,
    "x": 0,
    "flat": 2.6,
    "radius": 4.8,
@@ -680,6 +2023,17 @@
      5.1
     ]
    ],
+   "airs": {
+    "height": [
+     4.48,
+     6.94
+    ],
+    "time": [
+     1.36,
+     2.14
+    ],
+    "note": "v2: each air rises this high over the lip (metres; more with the streak), up to 7 m: deck pines stay under 5 m so he rises well above them"
+   },
    "profileNote": "[x, y] for x >= 0 (mirror for x < 0), y over the snow plane, the same along a..b; he enters the flat bottom at a from the piste (the bottom is the plane itself); the lips at |x| = 7.4, 5.1 m up; decks 3 m wide (to |x| = 10.4); both ends open to the piste at the bottom, the walls ending in ramps down to the snow"
   },
   {
@@ -689,8 +2043,8 @@
    "world": 4,
    "accent": "#ff7032",
    "x": 0,
-   "a": 364.25,
-   "b": 378.25,
+   "a": 486.5,
+   "b": 500.5,
    "h": 0.45,
    "arch": 1,
    "funHump": false,
@@ -698,119 +2052,119 @@
    "riderTop": 0.07,
    "topLine": [
     [
-     364.25,
+     486.5,
      0.45
     ],
     [
-     364.75,
+     487,
      0.562
     ],
     [
-     365.25,
+     487.5,
      0.673
     ],
     [
-     365.75,
+     488,
      0.78
     ],
     [
-     366.25,
+     488.5,
      0.884
     ],
     [
-     366.75,
+     489,
      0.982
     ],
     [
-     367.25,
+     489.5,
      1.073
     ],
     [
-     367.75,
+     490,
      1.157
     ],
     [
-     368.25,
+     490.5,
      1.232
     ],
     [
-     368.75,
+     491,
      1.297
     ],
     [
-     369.25,
+     491.5,
      1.351
     ],
     [
-     369.75,
+     492,
      1.394
     ],
     [
-     370.25,
+     492.5,
      1.425
     ],
     [
-     370.75,
+     493,
      1.444
     ],
     [
-     371.25,
+     493.5,
      1.45
     ],
     [
-     371.75,
+     494,
      1.444
     ],
     [
-     372.25,
+     494.5,
      1.425
     ],
     [
-     372.75,
+     495,
      1.394
     ],
     [
-     373.25,
+     495.5,
      1.351
     ],
     [
-     373.75,
+     496,
      1.297
     ],
     [
-     374.25,
+     496.5,
      1.232
     ],
     [
-     374.75,
+     497,
      1.157
     ],
     [
-     375.25,
+     497.5,
      1.073
     ],
     [
-     375.75,
+     498,
      0.982
     ],
     [
-     376.25,
+     498.5,
      0.884
     ],
     [
-     376.75,
+     499,
      0.78
     ],
     [
-     377.25,
+     499.5,
      0.673
     ],
     [
-     377.75,
+     500,
      0.562
     ],
     [
-     378.25,
+     500.5,
      0.45
     ]
    ],
@@ -823,8 +2177,8 @@
    "world": 4,
    "accent": "#ad66ff",
    "x": 0,
-   "a": 396.25,
-   "b": 408.25,
+   "a": 518.5,
+   "b": 530.5,
    "h": 0.5,
    "arch": 0,
    "funHump": true,
@@ -832,119 +2186,119 @@
    "riderTop": 0.02,
    "topLine": [
     [
-     396.25,
+     518.5,
      0.5
     ],
     [
-     396.679,
+     518.929,
      0.5
     ],
     [
-     397.107,
+     519.357,
      0.5
     ],
     [
-     397.536,
+     519.786,
      0.505
     ],
     [
-     397.964,
+     520.214,
      0.528
     ],
     [
-     398.393,
+     520.643,
      0.561
     ],
     [
-     398.821,
+     521.071,
      0.589
     ],
     [
-     399.25,
+     521.5,
      0.6
     ],
     [
-     399.679,
+     521.929,
      0.6
     ],
     [
-     400.107,
+     522.357,
      0.6
     ],
     [
-     400.536,
+     522.786,
      0.6
     ],
     [
-     400.964,
+     523.214,
      0.6
     ],
     [
-     401.393,
+     523.643,
      0.6
     ],
     [
-     401.821,
+     524.071,
      0.6
     ],
     [
-     402.25,
+     524.5,
      0.6
     ],
     [
-     402.679,
+     524.929,
      0.6
     ],
     [
-     403.107,
+     525.357,
      0.6
     ],
     [
-     403.536,
+     525.786,
      0.6
     ],
     [
-     403.964,
+     526.214,
      0.6
     ],
     [
-     404.393,
+     526.643,
      0.6
     ],
     [
-     404.821,
+     527.071,
      0.6
     ],
     [
-     405.25,
+     527.5,
      0.6
     ],
     [
-     405.679,
+     527.929,
      0.589
     ],
     [
-     406.107,
+     528.357,
      0.561
     ],
     [
-     406.536,
+     528.786,
      0.528
     ],
     [
-     406.964,
+     529.214,
      0.505
     ],
     [
-     407.393,
+     529.643,
      0.5
     ],
     [
-     407.821,
+     530.071,
      0.5
     ],
     [
-     408.25,
+     530.5,
      0.5
     ]
    ],
@@ -957,20 +2311,20 @@
    "world": 4,
    "accent": "#119cff",
    "x": 0,
-   "s": 432.25,
-   "lipZ": 437.25,
-   "len": 5,
-   "lip": 1.5,
-   "width": 4.4,
+   "s": 554.5,
+   "lipZ": 561,
+   "len": 6.5,
+   "lip": 3,
+   "width": 5.2,
    "table": 0,
-   "back": 1.6,
-   "airTime": 1.35,
-   "airHeight": 1.9,
+   "back": 2.6,
+   "airTime": 2.4,
+   "airHeight": 5.2,
    "lipBar": {
-    "z0": 437.25,
-    "z1": 437.61,
-    "h": 1.56,
-    "note": "the lip edge; the accent colour, white chevrons on the run-in"
+    "z0": 561,
+    "z1": 561.36,
+    "h": 3.06,
+    "note": "the lip edge: a slim bar in the accent colour; white chevrons on the run-in"
    },
    "profile": [
     [
@@ -978,67 +2332,185 @@
      0
     ],
     [
-     0.417,
-     0.022
+     0.542,
+     0.044
     ],
     [
-     0.833,
-     0.071
+     1.083,
+     0.143
     ],
     [
-     1.25,
-     0.142
+     1.625,
+     0.284
     ],
     [
-     1.667,
-     0.232
+     2.167,
+     0.463
     ],
     [
-     2.083,
-     0.339
+     2.708,
+     0.677
     ],
     [
-     2.5,
-     0.462
+     3.25,
+     0.923
     ],
     [
-     2.917,
-     0.6
+     3.792,
+     1.2
     ],
     [
-     3.333,
-     0.753
+     4.333,
+     1.506
     ],
     [
-     3.75,
-     0.92
+     4.875,
+     1.84
     ],
     [
-     4.167,
-     1.1
+     5.417,
+     2.2
     ],
     [
-     4.583,
-     1.294
+     5.958,
+     2.588
     ],
     [
-     5,
-     1.5
+     6.5,
+     3
     ],
     [
-     5.35,
-     1.5
+     6.85,
+     3
     ],
     [
-     6.95,
+     9.45,
      0
     ]
    ],
    "profileNote": "[u, h]: u metres down the run from s, h metres over the snow plane; the ride surface; sides straight down to 0.3 m under the snow",
+   "flight": {
+    "D": 22.8,
+    "landZ": 583.8,
+    "landH": 0,
+    "speed": 9.5,
+    "apex": {
+     "z": 570.758,
+     "h": 6.81
+    },
+    "path": [
+     [
+      561,
+      3,
+      3
+     ],
+     [
+      562.14,
+      3.838,
+      3.838
+     ],
+     [
+      563.28,
+      4.572,
+      4.572
+     ],
+     [
+      564.42,
+      5.202,
+      5.202
+     ],
+     [
+      565.56,
+      5.728,
+      5.728
+     ],
+     [
+      566.7,
+      6.15,
+      6.15
+     ],
+     [
+      567.84,
+      6.468,
+      6.468
+     ],
+     [
+      568.98,
+      6.682,
+      6.682
+     ],
+     [
+      570.12,
+      6.792,
+      6.792
+     ],
+     [
+      571.26,
+      6.798,
+      6.798
+     ],
+     [
+      572.4,
+      6.7,
+      6.7
+     ],
+     [
+      573.54,
+      6.498,
+      6.461
+     ],
+     [
+      574.68,
+      6.192,
+      5.982
+     ],
+     [
+      575.82,
+      5.782,
+      5.309
+     ],
+     [
+      576.96,
+      5.268,
+      4.578
+     ],
+     [
+      578.1,
+      4.65,
+      3.898
+     ],
+     [
+      579.24,
+      3.928,
+      3.262
+     ],
+     [
+      580.38,
+      3.102,
+      2.572
+     ],
+     [
+      581.52,
+      2.172,
+      1.798
+     ],
+     [
+      582.66,
+      1.138,
+      0.94
+     ],
+     [
+      583.8,
+      0,
+      0
+     ]
+    ],
+    "note": "f = 0..1 through the air: z = lipZ + D f; h over the snow plane (his board) = lip (1-f) + landH f + 4 airHeight f (1-f), times (1 - 0.2 smootherstep((f - 0.5) / 0.3)) after a wrong answer (only the second half is lower). path: [z, h right, h wrong]. He spins and flips about his board, so his head can be 1.3 m under that line: keep 1.7 m clear under it"
+   },
    "landing": {
-    "min": 9,
-    "max": 22,
-    "note": "metres past the lip where he can come down"
+    "min": 21.3,
+    "max": 24.3,
+    "note": "metres past the lip: v2 always lands at flight.D (fixed flight), give the landing 3 m round it"
    }
   },
   {
@@ -1048,20 +2520,20 @@
    "world": 4,
    "accent": "#ff7032",
    "x": 0,
-   "s": 489.7,
-   "lipZ": 501.7,
-   "len": 12,
-   "lip": 4.6,
-   "width": 9,
+   "s": 622.8,
+   "lipZ": 640.8,
+   "len": 18,
+   "lip": 7.5,
+   "width": 10,
    "table": 0,
-   "back": 5,
-   "airTime": 3.6,
-   "airHeight": 8.5,
+   "back": 7,
+   "airTime": 4.6,
+   "airHeight": 14,
    "lipBar": {
-    "z0": 501.7,
-    "z1": 502.06,
-    "h": 4.66,
-    "note": "the lip edge; the accent colour, white chevrons on the run-in"
+    "z0": 640.8,
+    "z1": 641.16,
+    "h": 7.56,
+    "note": "the lip edge: a slim bar in the accent colour; white chevrons on the run-in"
    },
    "profile": [
     [
@@ -1069,90 +2541,254 @@
      0
     ],
     [
-     1,
-     0.067
-    ],
-    [
-     2,
-     0.219
+     1.5,
+     0.11
     ],
     [
      3,
-     0.436
+     0.357
     ],
     [
-     4,
-     0.711
-    ],
-    [
-     5,
-     1.038
+     4.5,
+     0.71
     ],
     [
      6,
-     1.416
+     1.159
     ],
     [
-     7,
-     1.84
-    ],
-    [
-     8,
-     2.309
+     7.5,
+     1.693
     ],
     [
      9,
-     2.821
+     2.308
     ],
     [
-     10,
-     3.374
-    ],
-    [
-     11,
-     3.968
+     10.5,
+     3
     ],
     [
      12,
-     4.6
+     3.764
     ],
     [
-     12.35,
-     4.6
+     13.5,
+     4.599
     ],
     [
-     17.35,
+     15,
+     5.501
+    ],
+    [
+     16.5,
+     6.469
+    ],
+    [
+     18,
+     7.5
+    ],
+    [
+     18.35,
+     7.5
+    ],
+    [
+     25.35,
      0
     ]
    ],
    "profileNote": "[u, h]: u metres down the run from s, h metres over the snow plane; the ride surface; sides straight down to 0.3 m under the snow",
+   "flight": {
+    "D": 69,
+    "landZ": 709.8,
+    "landH": 0,
+    "speed": 15,
+    "apex": {
+     "z": 670.677,
+     "h": 18
+    },
+    "path": [
+     [
+      640.8,
+      7.5,
+      7.5
+     ],
+     [
+      644.25,
+      9.785,
+      9.785
+     ],
+     [
+      647.7,
+      11.79,
+      11.79
+     ],
+     [
+      651.15,
+      13.515,
+      13.515
+     ],
+     [
+      654.6,
+      14.96,
+      14.96
+     ],
+     [
+      658.05,
+      16.125,
+      16.125
+     ],
+     [
+      661.5,
+      17.01,
+      17.01
+     ],
+     [
+      664.95,
+      17.615,
+      17.615
+     ],
+     [
+      668.4,
+      17.94,
+      17.94
+     ],
+     [
+      671.85,
+      17.985,
+      17.985
+     ],
+     [
+      675.3,
+      17.75,
+      17.75
+     ],
+     [
+      678.75,
+      17.235,
+      17.137
+     ],
+     [
+      682.2,
+      16.44,
+      15.876
+     ],
+     [
+      685.65,
+      15.365,
+      14.091
+     ],
+     [
+      689.1,
+      14.01,
+      12.152
+     ],
+     [
+      692.55,
+      12.375,
+      10.35
+     ],
+     [
+      696,
+      10.46,
+      8.668
+     ],
+     [
+      699.45,
+      8.265,
+      6.837
+     ],
+     [
+      702.9,
+      5.79,
+      4.782
+     ],
+     [
+      706.35,
+      3.035,
+      2.503
+     ],
+     [
+      709.8,
+      0,
+      0
+     ]
+    ],
+    "note": "f = 0..1 through the air: z = lipZ + D f; h over the snow plane (his board) = lip (1-f) + landH f + 4 airHeight f (1-f), times (1 - 0.2 smootherstep((f - 0.5) / 0.3)) after a wrong answer (only the second half is lower). path: [z, h right, h wrong]. He spins and flips about his board, so his head can be 1.3 m under that line: keep 1.7 m clear under it"
+   },
    "landing": {
-    "min": 45,
-    "max": 95,
-    "note": "metres past the lip where he can come down"
-   }
+    "min": 67.5,
+    "max": 70.5,
+    "note": "metres past the lip: v2 always lands at flight.D (fixed flight), give the landing 3 m round it"
+   },
+   "rings": [
+    {
+     "id": "ring_big_1",
+     "z": 654.6,
+     "x": 0,
+     "h": 15.26,
+     "y": -184.871,
+     "axis": [
+      0,
+      0.072,
+      0.997
+     ],
+     "rIn": 4.5,
+     "rOut": 5.2,
+     "stand": false,
+     "note": "centre (x, y, z) on his flight, its opening facing along axis (his direction there); clear inner radius rIn, nothing past rOut from the centre; chunky faceted snow, an accent stripe; lights up when he flies through after a right answer (code); floats in the sky, nothing holds it"
+    },
+    {
+     "id": "ring_big_2",
+     "z": 670.677,
+     "x": 0,
+     "h": 18.301,
+     "y": -186.745,
+     "axis": [
+      0,
+      -0.292,
+      0.956
+     ],
+     "rIn": 4.5,
+     "rOut": 5.2,
+     "stand": false,
+     "note": "centre (x, y, z) on his flight, its opening facing along axis (his direction there); clear inner radius rIn, nothing past rOut from the centre; chunky faceted snow, an accent stripe; lights up when he flies through after a right answer (code); floats in the sky, nothing holds it"
+    }
+   ]
   }
  ],
  "voids": [
   {
+   "id": "river",
+   "kind": "river",
+   "why": "the river: the snow is open from z0 to z1 across its whole width; Blender C builds banks, water and waterfall there (no island end wall)",
+   "z0": 127.6,
+   "z1": 142.6,
+   "hw": 60,
+   "waterY": -44.197
+  },
+  {
+   "kind": "sky",
    "id": "void_rainbow",
    "why": "the rainbow rail is a bridge between two islands: nothing under it",
-   "z0": 366.75,
-   "z1": 375.75,
+   "z0": 489,
+   "z1": 498,
    "hw": 40
   },
   {
+   "kind": "sky",
    "id": "void_gap",
-   "why": "the gap jump: clouds in the gap",
-   "z0": 439.6,
-   "z1": 445.25,
+   "why": "the gap jump: clouds in the gap (v2: about three times as wide)",
+   "z0": 564.35,
+   "z1": 580.8,
    "hw": 40
   },
   {
+   "kind": "sky",
    "id": "void_big",
-   "why": "the big air flies from the canyon island onto the last island",
-   "z0": 508.05,
-   "z1": 544.7,
+   "why": "the big air flies from the canyon island onto the last island, through two giant rings",
+   "z0": 649.15,
+   "z1": 704.8,
    "hw": 60
   }
  ],
@@ -1160,7 +2796,17 @@
   {
    "id": "ko_run",
    "z0": -6,
-   "z1": 626.7,
+   "z1": 257.05,
+   "x0": -5,
+   "x1": 5,
+   "h0": 0,
+   "h1": 6.5,
+   "why": "the ride line (he carves up to 1.45 m either side) and the follow camera (6-8.5 m behind him, 2.6-3.4 m over him)"
+  },
+  {
+   "id": "ko_run_2",
+   "z0": 304,
+   "z1": 765.8,
    "x0": -5,
    "x1": 5,
    "h0": 0,
@@ -1189,68 +2835,164 @@
   },
   {
    "id": "ko_air_k1",
-   "z0": 16,
-   "z1": 42,
-   "x0": -4.5,
-   "x1": 4.5,
+   "z0": 14,
+   "z1": 46.2,
+   "x0": -5,
+   "x1": 5,
    "h0": 0,
-   "h1": 6.4,
-   "why": "KICKER: the air and the camera over the kicker"
+   "h1": 9.613,
+   "why": "KICKER: the run-in, the air and the jump camera (v3: it always stays straight behind him, so 5 m either side is enough)",
+   "allow": "the kicker and the log cabin (its roof under the cabin box top)"
+  },
+  {
+   "id": "ko_air_rv",
+   "z0": 115.2,
+   "z1": 153.6,
+   "x0": -5,
+   "x1": 5,
+   "h0": 0,
+   "h1": 9.997,
+   "why": "RIVER JUMP: the run-in, the air and the jump camera (v3: it always stays straight behind him, so 5 m either side is enough)",
+   "allow": "the kicker; the river lies under the plane"
   },
   {
    "id": "ko_air_k2",
-   "z0": 110.95,
-   "z1": 143.45,
-   "x0": -4.5,
-   "x1": 4.5,
+   "z0": 165.6,
+   "z1": 204.5,
+   "x0": -5,
+   "x1": 5,
    "h0": 0,
-   "h1": 7.2,
-   "why": "TABLE TOP: the air and the camera over the kicker"
+   "h1": 11.131,
+   "why": "TABLE TOP: the run-in, the air and the jump camera (v3: it always stays straight behind him, so 5 m either side is enough)",
+   "allow": "the table top and its snow ring"
   },
   {
    "id": "ko_air_k4",
-   "z0": 183.2,
-   "z1": 212.2,
-   "x0": -4.5,
-   "x1": 4.5,
+   "z0": 244.5,
+   "z1": 266.8,
+   "x0": -5,
+   "x1": 5,
    "h0": 0,
-   "h1": 6.75,
-   "why": "STEP-UP: the air and the camera over the kicker"
+   "h1": 12.578,
+   "why": "ROOF JUMP: the run-in, the air and the jump camera (v3: it always stays straight behind him, so 5 m either side is enough)",
+   "allow": "the kicker"
   },
   {
    "id": "ko_air_k3",
-   "z0": 430.25,
-   "z1": 463.25,
-   "x0": -4.5,
-   "x1": 4.5,
+   "z0": 550.5,
+   "z1": 591.8,
+   "x0": -5,
+   "x1": 5,
    "h0": 0,
-   "h1": 7.4,
-   "why": "GAP JUMP: the air and the camera over the kicker"
+   "h1": 11.808,
+   "why": "GAP JUMP: the run-in, the air and the jump camera (v3: it always stays straight behind him, so 5 m either side is enough)",
+   "allow": "the kicker; the gap itself is a void"
+  },
+  {
+   "id": "ko_house_1_1",
+   "z0": 267,
+   "z1": 272,
+   "x0": -2.6,
+   "x1": 2.6,
+   "h0": 5.187,
+   "h1": 13.137,
+   "why": "over the roof strip of house_1: he rides it, the camera follows 2-3 m over it; chimney, icicles, snow lumps stay outside |x| 2.6"
+  },
+  {
+   "id": "ko_house_1_2",
+   "z0": 272,
+   "z1": 277,
+   "x0": -2.6,
+   "x1": 2.6,
+   "h0": 5.923,
+   "h1": 13.873,
+   "why": "over the roof strip of house_1: he rides it, the camera follows 2-3 m over it; chimney, icicles, snow lumps stay outside |x| 2.6"
+  },
+  {
+   "id": "ko_house_1_3",
+   "z0": 277,
+   "z1": 282,
+   "x0": -2.6,
+   "x1": 2.6,
+   "h0": 6.66,
+   "h1": 14.61,
+   "why": "over the roof strip of house_1: he rides it, the camera follows 2-3 m over it; chimney, icicles, snow lumps stay outside |x| 2.6"
+  },
+  {
+   "id": "ko_house_2_1",
+   "z0": 288.5,
+   "z1": 293.5,
+   "x0": -2.6,
+   "x1": 2.6,
+   "h0": 5.187,
+   "h1": 13.137,
+   "why": "over the roof strip of house_2: he rides it, the camera follows 2-3 m over it; chimney, icicles, snow lumps stay outside |x| 2.6"
+  },
+  {
+   "id": "ko_house_2_2",
+   "z0": 293.5,
+   "z1": 298.5,
+   "x0": -2.6,
+   "x1": 2.6,
+   "h0": 5.923,
+   "h1": 13.873,
+   "why": "over the roof strip of house_2: he rides it, the camera follows 2-3 m over it; chimney, icicles, snow lumps stay outside |x| 2.6"
+  },
+  {
+   "id": "ko_house_2_3",
+   "z0": 298.5,
+   "z1": 303.5,
+   "x0": -2.6,
+   "x1": 2.6,
+   "h0": 7.26,
+   "h1": 15.21,
+   "why": "over the roof strip of house_2: he rides it, the camera follows 2-3 m over it; chimney, icicles, snow lumps stay outside |x| 2.6"
+  },
+  {
+   "id": "ko_lane",
+   "z0": 282,
+   "z1": 288.5,
+   "x0": -5,
+   "x1": 5,
+   "h0": 4.9,
+   "h1": 14.61,
+   "why": "the hop over the lane between the houses"
+  },
+  {
+   "id": "ko_drop",
+   "z0": 303.5,
+   "z1": 330.5,
+   "x0": -5,
+   "x1": 5,
+   "h0": 0,
+   "h1": 13.744,
+   "why": "ROOF DROP: off the end of roof 2 down to the snow"
   },
   {
    "id": "ko_pipe",
-   "z0": 191.25,
-   "z1": 352.25,
+   "z0": 313.5,
+   "z1": 474.5,
    "x0": -10.9,
    "x1": 10.9,
    "h0": -0.1,
-   "h1": 13.1,
-   "why": "the halfpipe: airs up to 5 m over the lips, the camera up to 5.2 m across; only the pipe itself inside"
+   "h1": 16.1,
+   "why": "the halfpipe: v2 airs up to 7 m over the lips, the camera over them; only the pipe itself inside"
   },
   {
    "id": "ko_big",
-   "z0": 447.7,
-   "z1": 602.7,
-   "x0": -7,
-   "x1": 7,
+   "z0": 580.8,
+   "z1": 721.8,
+   "x0": -8,
+   "x1": 8,
    "h0": 0,
-   "h1": 19.1,
-   "why": "BIG AIR: run-in (camera higher and 8.5 m back), the flight 8.5 m up, the landing"
+   "h1": 26.001,
+   "why": "BIG AIR: the run-in (camera higher and 8.5 m back), the flight 18 m up, the camera straight behind him, the landing",
+   "allow": "the ramp and the two rings"
   },
   {
    "id": "ko_cave",
-   "z0": 143.2,
-   "z1": 175.2,
+   "z0": 206.5,
+   "z1": 238.5,
    "x0": -6,
    "x1": 6,
    "h0": 0,
@@ -1259,8 +3001,8 @@
   },
   {
    "id": "ko_finish",
-   "z0": 604.7,
-   "z1": 636.7,
+   "z0": 743.8,
+   "z1": 775.8,
    "x0": -9,
    "x1": 9,
    "h0": 0,
@@ -1268,7 +3010,7 @@
    "why": "the finish and the podium scene (built in code where he stops, about 8 m wide)"
   }
  ],
- "questions": 15,
- "timing": "as the live game: 4 kickers, 4 rails, 5 pipe airs, the big air (2) = 15",
- "end": 629.7
+ "questions": 17,
+ "timing": "kicker, 2 rails, river, table top, roof jump, roof drop, 5 pipe airs, 2 rails, gap, big air (2) = 17 (the hop over the lane has none); every question 4.7 s as live",
+ "end": 768.8
 }

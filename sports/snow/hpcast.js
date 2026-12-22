@@ -184,10 +184,13 @@ const stalled = (r) => r.gone || (L.go && now() - r.last > STALL);
 // ---------- the stations: one camera at an angle per feature ----------
 function buildStations() {
   stations = []; ZONES = null;
+  const HW = S.hpW; if (HW && HW.all && !HW.allIn) HW.all.then(() => { if (S.hpW === HW && L.phase === 'grid') buildStations(); });   // (Sky Peaks 2: the cameras again once the trees and houses are in)
   const g = (x, z) => (E.groundAt ? E.groundAt(x, z) + 0.2 : X.gY(x, z));
   let side = 1;
   for (const f of X.FEAT) {
-    if (f.k === 'kick') { const end = f.s + f.len + (f.table || 0) + f.back + f.T * 11 + 2; stations.push({ k: 'kick', name: f.name, a: f.s - 8, b: end, v: 9, f, side: (side = -side) }); }
+    if (f.D && f.noQ) continue;   // (Sky Peaks 2: the hop between the roofs is in the roof jump's station)
+    if (f.k === 'kick' && f.D) { const hop = f.onto && X.FEAT.find((h) => h.noQ && h.D); stations.push({ k: 'kick', name: f.name, a: f.s - 8, b: hop ? hop.s + hop.D + 6 : f.s + f.len + f.D + 8, v: f.onto || f.roof ? 9.5 : 9, f, hop, side: f.onto ? -1 : f.roof ? 1 : (side = -side) }); }   // (its flight is fixed; the farmhouse beside each roof stands on the other side)
+    else if (f.k === 'kick') { const end = f.s + f.len + (f.table || 0) + f.back + f.T * 11 + 2; stations.push({ k: 'kick', name: f.name, a: f.s - 8, b: end, v: 9, f, side: (side = -side) }); }
     else if (f.k === 'rail') stations.push({ k: 'rail', name: f.name, a: f.a - 6, b: f.b + 6, v: 8, f, side: (side = -side) });
     else if (f.k === 'pipe' && X.PIPE_A < 1e8) { const m = (X.PIPE_A + X.PIPE_B) / 2; stations.push({ k: 'pipe', name: 'HALFPIPE', a: X.PIPE_A - 4, b: m, v: 8, half: 0, side: 1 }, { k: 'pipe', name: 'HALFPIPE', a: m, b: X.PIPE_B + 6, v: 8, half: 1, side: (side = -side) }); }
     else if (f.k === 'big') stations.push({ k: 'big', name: X.BIG.name || 'BIG AIR', a: X.BIG.s - 14, b: X.BIG.s + X.BIG.len + 98, v: 14, side: (side = -side) });
@@ -195,13 +198,30 @@ function buildStations() {
   const last = stations.length ? stations[stations.length - 1].b : 0;
   stations.push({ k: 'finish', name: 'FINISH', a: Math.max(last + 2, X.STOP_Z - 40), b: X.STOP_Z + 2, v: 9, side: 1 });
   const t0 = performance.now(), moved = [];
+  if (HW && HW.showAll) HW.showAll();
   E.scene.updateMatrixWorld(true);
   for (const st of stations) { const s0 = st.side; let ok = false;
     // (the gap jump of the 8-phone test: a pole filled the middle of the picture) the camera keeps a clear view of the line: the other side, or higher
-    for (const [sd, dy] of [[s0, 0], [-s0, 0], [s0, 3], [-s0, 3], [s0, 6]]) { st.side = sd; camFor(st, g); st.pos.y += dy; if (st.pos && sightOK(st)) { ok = true; if (sd !== s0 || dy) moved.push(st.name + (sd !== s0 ? " other side" : "") + (dy ? " +" + dy + " m" : "")); break; } }
+    if (S.hpC && st.k === 'big') { ok = trackFor(st); if (!ok) moved.push('BIG AIR: no clear ride-along'); continue; }
+    // (Sky Peaks 2: the deep forest starts 6.8 m from the line in world 1: the cameras there stand on the piste's edge, or a little higher)
+    const hw = S.hpC && (st.k === 'kick' || st.k === 'rail') ? edgeAt(st) - 0.7 : 1e9, spots = S.hpC ? [[s0, 0, hw], [-s0, 0, hw], [s0, 1.5, hw], [-s0, 1.5, hw], [s0, 0, hw * 0.7], [-s0, 0, hw * 0.7], [s0, 3, hw], [-s0, 3, hw], [s0, 5, hw * 0.7], [-s0, 5, hw * 0.7]] : [[s0, 0], [-s0, 0], [s0, 3], [-s0, 3], [s0, 6]];
+    for (const [sd, dy, mx] of spots) { st.side = sd; camFor(st, g); if (mx < Math.abs(st.pos.x) && !st.hop) st.pos.x = sd * mx; st.pos.y += dy; if (st.pos && sightOK(st)) { ok = true; if (sd !== s0 || dy) moved.push(st.name + (sd !== s0 ? " other side" : "") + (dy ? " +" + dy + " m" : "")); break; } }
     if (!ok) { st.side = s0; camFor(st, g); } }
   console.log("[hpcast] station cameras", Math.round(performance.now() - t0), "ms", moved.length ? "moved: " + moved.join(", ") : "all clear");
 }
+// (Sky Peaks 2) half the piste's width where a station's camera stands (course.json piste.edge: [z, half width])
+function edgeAt(st) { const L = S.hpC.piste && S.hpC.piste.edge; if (!L) return 9; const z = st.pos ? st.pos.z : st.b, z0 = st.a, z1 = Math.max(st.b, z); let w = 9; for (const [q, h] of L) if (q >= z0 - 12 && q <= z1 + 12) w = Math.min(w, h); let last = L[0][1]; for (const [q, h] of L) { if (q > (z0 + z1) / 2) break; last = h; } return Math.min(w, last); }
+// (Sky Peaks 2) the Big Air's ride-along: the offset beside the line that sees the rider all the way (the island's rock spires stand beside the ramp)
+function trackFor(st) {
+  const B = X.BIG, lip = B.s + B.len, F0 = S.hpC.sections.find((c) => c.id === 'big'), PT = F0.flight.path, hAt = (z) => { for (let i = 1; i < PT.length; i++) if (z <= PT[i][0]) { const [a, p] = PT[i - 1], [b, q] = PT[i]; return p + (q - p) * Math.max(0, (z - a) / (b - a)); } return 0; };
+  let best = null; for (const off of [12, 9.5, 14.5, 7.5]) for (const sd of [st.side, -st.side]) for (const up of [0, 3]) { let n = 0, m = 0; for (let tz = lip + 2; tz < lip + B.D + 8; tz += 5) { m++; const c = new THREE.Vector3(sd * off, trackY(sd * off, tz) + up, tz), z = tz - 2, r = new THREE.Vector3(0, -z * S.SL + hAt(z) + 0.7, z); if (clear2(c, r)) n++; } if (!best || n > best.n) best = { n, m, off, sd, up }; if (n === m) break; }
+  st.side = best.sd; st.off = best.off; st.up = best.up; camFor(st, (x, z) => (E.groundAt ? E.groundAt(x, z) + 0.2 : X.gY(x, z))); st.pos.x = best.sd * best.off; st.pos.y = trackY(st.pos.x, st.pos.z) + best.up; console.log('[hpcast] big air ride-along', JSON.stringify(best)); return best.n === best.m; }
+const trackY = (x, z) => { const gr = (a, b) => (E.groundAt ? E.groundAt(a, b) + 0.2 : X.gY(a, b)); return Math.max(gr(0, z), gr(x, z) + 1.5) + 5.5; };
+// (both ways: a camera inside a tree or a rock sees out through the back faces; from the rider's side its front faces are in the way)
+function clear2(a, b) { RC = RC || new THREE.Raycaster(); RC.camera = E.camera; RC.params.Points = { threshold: 0 }; RC.params.Line = { threshold: 0 };
+  for (const [p, q, n0, n1] of [[a, b, 0.3, 1.6], [b, a, 1.6, 0]]) { const d = q.clone().sub(p), len = d.length(); RC.set(p, d.normalize()); RC.near = n0; RC.far = Math.max(n0 + 0.1, len - n1);
+    if (RC.intersectObjects(E.scene.children, true).find((h) => h.object.isMesh && !h.object.isSkinnedMesh && vis(h.object) && !(h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5))) return false; }
+  return true; }
 // nothing solid between the camera and its look point, or the middle of its stretch of the line (riders are not built yet; particles and lines do not count)
 let RC = null;
 function sightOK(st) {
@@ -214,7 +234,7 @@ function sight(st) {
   RC.params.Points = { threshold: 0 }; RC.params.Line = { threshold: 0 };
   for (const p of pts) { const d = p.clone().sub(st.pos), len = d.length(); RC.set(st.pos, d.normalize()); RC.near = 0.5; RC.far = Math.max(0.6, len - 2.5);
     const hit = RC.intersectObjects(E.scene.children, true).find((h) => h.object.isMesh && !h.object.isSkinnedMesh && vis(h.object) && !(h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5));
-    if (hit) return false; }
+    if (hit) return false; if (S.hpC && p !== st.look && !clear2(st.pos, p)) return false; }
   return true;
 }
 function vis(o) { for (; o; o = o.parent) if (!o.visible) return false; return true; }
@@ -222,7 +242,8 @@ function vis(o) { for (; o; o = o.parent) if (!o.visible) return false; return t
 function camFor(st, g) {
   const { X: RX } = X, cl = (z, x, y) => { let px = x, py = y; if (X.inGap && X.inGap(z)) { const hw = X.gapHW(z) - 2, cx = RX(z); px = cx + Math.max(-hw, Math.min(hw, x - cx)); if (S.gap && (S.gap.kind === 'tunnel' || S.gap.kind === 'icecave')) py = Math.min(py, g(cx, z) + S.gap.h - 1.4); } return [px, py]; };
   let pz, px, py, lz, lx, ly, fov = 62, pan = 0.45;
-  if (st.k === 'kick') { const f = st.f, land = f.s + f.len + (f.table || 0) + f.T * 4.5; pz = land + 3; px = RX(pz) + st.side * 8.5; py = g(RX(pz), pz) + 5.4; lz = f.s + f.len + (f.table || 0) * 0.5 + 2; lx = f.x || RX(lz); ly = g(lx, lz) + (f.lip || 1) + f.H * 0.5; }   // (5.4 m up: over the piste's banner boards; at 4.2 m one filled a corner of the frame)
+  if (st.k === 'kick' && st.f.D) { const f = st.f, lip = f.s + f.len; pz = st.hop ? st.hop.s + 1 : lip + f.D + 3; const h = X.roofH ? Math.max(X.roofH(pz), X.roofH(pz - 3)) : 0; px = st.side * (st.hop ? 10.5 : 8.5); py = g(0, pz) + (h ? h + 2.2 : 5.4); lz = st.hop ? lip + 9 : lip + 3; lx = 0; ly = g(0, lz) + (f.lip || 1) + f.H * (st.hop ? 0.35 : 0.5); if (f.D > 19.5 || st.hop) pan = 0.6; }   // (Sky Peaks 2: past the landing; at the two houses over the lane between them, above the eaves)
+  else if (st.k === 'kick') { const f = st.f, land = f.s + f.len + (f.table || 0) + f.T * 4.5; pz = land + 3; px = RX(pz) + st.side * 8.5; py = g(RX(pz), pz) + 5.4; lz = f.s + f.len + (f.table || 0) * 0.5 + 2; lx = f.x || RX(lz); ly = g(lx, lz) + (f.lip || 1) + f.H * 0.5; }   // (5.4 m up: over the piste's banner boards; at 4.2 m one filled a corner of the frame)
   else if (st.k === 'rail') { const f = st.f, m = (f.a + f.b) / 2; pz = m + 3; px = (f.x || RX(pz)) + st.side * 9.5; py = g(RX(pz), pz) + 3.4; lz = m - 2; lx = f.x || RX(lz); ly = g(lx, lz) + 0.9; pan = 0.55; }
   else if (st.k === 'pipe') { const cx = S.pipeX || 0, base = (z) => -z * S.SL + X.V(z);
     if (!st.half) { pz = st.b + 3; px = cx; py = base(pz) + S.R + S.WALLV + 1.2; lz = st.a + 14; lx = cx; ly = base(lz) + 2.4; fov = 64; pan = 0.4; }   // (2026-12-07: from the pipe's middle, over the riders' heads, them coming at it; it was high in the mouth, watching their backs)   // (high in the pipe's mouth: past its DROP IN arch, which filled the first test's frame)
@@ -380,8 +401,8 @@ function update(e, dt, rdt) {
   if (L.phase === 'pod') { E.renderer.shadowMap.autoUpdate = true; if (L.pod) L.pod.update(dt, rdt); }
   else { const st = L.st;
     // (the Big Air) the camera rides along 12 m beside the line, a little ahead of the riders in the picture
-    if (L.phase === 'play' && st && st.track && L.cen && L.seen) { const tz = Math.max(st.pos.z, L.cen.z + 2), lx0 = X.X(tz), tx = lx0 + st.side * 12, gr = (x, z) => (E.groundAt ? E.groundAt(x, z) + 0.2 : X.gY(x, z));
-      const T = L.trk || (L.trk = new THREE.Vector3()); T.set(tx, Math.max(gr(lx0, tz), gr(tx, tz) + 1.5) + 5.5, tz); L.camPos.lerp(T, 1 - Math.exp(-rdt * 1.2));
+    if (L.phase === 'play' && st && st.track && L.cen && L.seen) { const tz = Math.max(st.pos.z, L.cen.z + 2), lx0 = X.X(tz), tx = lx0 + st.side * (st.off || 12), gr = (x, z) => (E.groundAt ? E.groundAt(x, z) + 0.2 : X.gY(x, z));
+      const T = L.trk || (L.trk = new THREE.Vector3()); T.set(tx, Math.max(gr(lx0, tz), gr(tx, tz) + 1.5) + 5.5 + (st.up || 0), tz); L.camPos.lerp(T, 1 - Math.exp(-rdt * 1.2));
       if (L.camLook.distanceToSquared(L.cen) > 100) L.camLook.copy(L.cen); }
     const look = L.camLook.clone();
     if ((L.phase === 'play' || L.phase === 'start' || L.phase === 'rows') && L.cen) look.lerp(L.cen, L.phase === 'start' ? 0.5 : st ? st.pan : 0.4);
@@ -445,6 +466,7 @@ function penAt(x, y, z) {
     // the pipe's end ramps: each profile point (ad, pipeY) runs straight down to the slope over zr(h) m (the same numbers as halfpipe.js builds them)
     if (X.PIPE_A < 1e8 && ad > S0.FLAT && ad < X.W() + X.DECK) { const dz = z >= X.PIPE_B ? z - X.PIPE_B : X.PIPE_A - z, hp = X.pipeY(ad), zz = 1.45 * hp + 0.6 * Math.max(0, hp - 0.2); if (dz < zz) p = Math.max(p, base + hp * (1 - dz / zz) - y); }
     for (const K of [...(X.KICKS || []), X.BIG]) if (K && z >= K.s && z < K.s + K.len && Math.abs(x - (K.x || 0)) < K.w / 2) p = Math.max(p, base + K.lip * Math.pow((z - K.s) / K.len, 1.7) - y);   // (the kickers)
+    if (X.roofH) { const rh = X.roofH(z), a0 = Math.abs(x); if (rh && a0 < 5) p = Math.max(p, base + rh - Math.max(0, a0 - 1.7) * 0.45 - y); }   // (the two roofs: the ridge strip, then down to the eaves)
     o[0] = p; return o; }
   const sd = x < px ? -1 : 1, ad = Math.abs(x - px), h = y - (-z * S0.SL + X.V(z)), R = S0.R, FL = S0.FLAT, Wd = X.W(), top = R + S0.WALLV, CL = Wd - 0.03, CR = Wd + 0.2, CT = top + 0.1;
   const set = (p, ex, ey) => { o[0] = p; o[1] = sd * ex; o[2] = ey; return o; }, round = () => { const dx = ad - FL, dy = h - R, d = Math.hypot(dx, dy) || 1; return set(d - R, -dx / d, -dy / d); };
@@ -479,7 +501,7 @@ function railClear(g, r) {
 let ZONES = null;
 const pipeK = (s) => (X.PIPE_A < 1e8 ? Math.min(1, Math.max(0, (X.PIPE_A - 2 - s) / 4, (s - X.PIPE_B - 2) / 4)) : 1);   // (0 in the halfpipe, 1 a few metres out of it)
 function openK(s) {
-  if (!ZONES) { ZONES = []; for (const f of X.FEAT) { if (f.k === 'kick') ZONES.push([f.s, f.s + f.len + (f.table || 0) + f.back + f.T * 11]); else if (f.k === 'rail') ZONES.push([f.a, f.b]); }
+  if (!ZONES) { ZONES = []; for (const f of X.FEAT) { if (f.k === 'kick') ZONES.push([f.s, f.D && X.kEnd ? X.kEnd(f) : f.s + f.len + (f.table || 0) + f.back + f.T * 11]); else if (f.k === 'rail') ZONES.push([f.a, f.b]); }
     if (X.PIPE_A < 1e8) ZONES.push([X.PIPE_A, X.PIPE_B]); if (X.BIG && X.BIG.s != null) ZONES.push([X.BIG.s, X.BIG.s + X.BIG.len + 60]); ZONES.push([X.STOP_Z - 30, 1e9]); }
   let k = 1; for (const [a, b] of ZONES) { const d = s < a ? a - s : s > b ? s - b : 0, w = s < a ? 7 : 5; if (d < w) k = Math.min(k, d / w); }
   return k * k * (3 - 2 * k);
@@ -551,7 +573,7 @@ function tagsTick(on) {
 // ---------- ?fake=N: recorded bot runs ride by themselves (tests and the demo without phones) ----------
 const NAMES = ['ANNA', 'BEN', 'CLARA', 'DAVID', 'EMA', 'FILIP', 'GRETA', 'HUGO', 'IVY', 'JAKUB', 'KLARA', 'LEO', 'MIA', 'NOAH', 'OLIVIA', 'PETR', 'ROSA', 'SAM', 'TEREZA', 'VIKTOR'];
 async function startFake(n) {
-  let runs = [], seed = null; try { const j = await (await fetch('hpfake.json?v=3')).json(); runs = j.runs || []; seed = j.seed ?? null; } catch (err) { console.warn('hpfake.json', err); }
+  let runs = [], seed = null; try { const j = await (await fetch(S.hpC ? 'hpfake2.json?v=1' : 'hpfake.json?v=3')).json(); runs = j.runs || []; seed = j.seed ?? null; } catch (err) { console.warn('hpfake.json', err); }
   L.fake = { runs, t0: 0, list: [], seed };
   if (seed != null) { S.forceSeed = seed >>> 0; X.course(); buildStations(); gridShot(true); }   // (the test runs' own course: recorded on this seed)
   for (let i = 0; i < n; i++) { const r = newRider('fake' + i, NAMES[i % NAMES.length], HEADS[i % HEADS.length]); L.fake.list.push({ r, run: runs.length ? runs[i % runs.length] : null, k: 0.85 + ((i * 7919) % 100) / 300, i: 0 }); }
