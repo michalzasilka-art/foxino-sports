@@ -30,7 +30,7 @@ export const RAMPS = { lime: [0xd2f277, 0x8edb4b, 0x3fa66b, 0x1f6a70], orange: [
 // the ten worlds: the guide's six colours each (page 7), its sun and haze (pages 7 to 9). sun: [colour, degrees above the horizon]; skies: [top, middle, haze]
 export const WORLDS = {
   wild: { ground: 0x86c846, second: 0x76b93f, structure: 0x7d4a2c, accent: 0xff6b5e, sky: 0x8fcdf0, shadow: 0x4f5bc8, trail: 0xb07a4e, rut: 0x7f5236, line: 0xcf9f6c, dust: 0xc99a68, plant: 0x2f8f50, plantShade: 0x0f5a5e, moss: 0x7da63a, wood: 0x7d4a2c, stone: 0x6b7394, haze: 0xe6dfb4,
-    sun: [0xffca80, 33], skies: [0x3f8fdc, 0x9ed2ec, 0xeadfb0], cloud: 0xfff1d6, clouds: 0.8, canopy: 0.4, soft: 0.9, lean: 0.2, air: 0.42, warm: 0.3, rim: 2.1, deep: 0.85, vig: 0.7, dap: [1.9, 0.35, 0.55], rimC: 0xffd894, grade: [0.16, 0.0, 0.3, 0.25] },
+    sun: [0xffca80, 33], skies: [0x3f8fdc, 0x9ed2ec, 0xeadfb0], cloud: 0xfff1d6, clouds: 0.8, canopy: 0.4, soft: 0.9, lean: 0.2, air: 0.42, warm: 0.3, rim: 2.1, deep: 0.85, vig: 0.7, dap: [2.1, 0.35, 0.95], canK: 1.5, rimC: 0xffd894, grade: [0.2, 0.0, 0.34, 0.25] },
   forest: { ground: 0x8edb4b, second: 0x7ccb4a, structure: 0xa8623a, accent: 0xff6b5e, sky: 0x7fd6ff, shadow: 0x2f6e8c, trail: 0xf2ce8b, plant: 0x3db66b, plantShade: 0x12776f, wood: 0xa8623a, stone: 0x6b7394, haze: 0xcfefe6,
     sun: [0xfff1cf, 54], skies: [0x3fa3f2, 0x7fd6ff, 0xcfefe6], cloud: 0xffffff, clouds: 1, canopy: 0.27, soft: 1.18 },
   meadow: { ground: 0x8edb4b, second: 0x5fc46a, structure: 0xf2ce8b, accent: 0xff6b5e, sky: 0x7fd6ff, shadow: 0x2f6e8c, sun: [0xfff6dd, 52], skies: [0x3fa3f2, 0x7fd6ff, 0xe2f5ff], cloud: 0xffffff, clouds: 1 },
@@ -69,7 +69,7 @@ export const LIGHT = { uSunC: { value: LIN(1.03, 1.0, 0.93) }, uShM: { value: LI
 
 const FS = `
 uniform vec3 diffuse, emissive; uniform float opacity;
-uniform sampler2D tCap; uniform float uCapK, uRimK, uMetal, uKeep, uTone, uRimW, uDeep; uniform vec3 uSunC, uShM, uShA, uRimC; uniform vec4 uGrade;
+uniform sampler2D tCap; uniform float uCapK, uRimK, uMetal, uKeep, uTone, uRimW, uDeep, uKick; uniform vec3 uSunC, uShM, uShA, uRimC; uniform vec4 uGrade;
 #ifdef TOY_GROUND
   uniform sampler2D uShMap, uDap; uniform vec4 uShBox; uniform float uCanopy, uTime; uniform vec3 uDapK; uniform vec2 uSunXZ; varying vec2 vToyP;
 #endif
@@ -145,6 +145,9 @@ void main() {
     float fr = 1.0 - clamp(dot(normal, V), 0.0, 1.0);
     float rr = smoothstep(0.52, 1.0, fr); rr *= rr;   // (only the round edges: the guide's plain pow(1 - N.V, 3) also greyed every flat top seen from a chase camera)
     col += rr * clamp(Nw.y + 0.4, 0.0, 1.0) * uRimC * uRimK * uRimW * (0.35 + 0.65 * smoothstep(0.0, 0.5, base));
+    if (uKick > 0.0 && uRimW > 1.0) {   // (a rider in the wild world: the low sun burns a gold line along his side of the body, the sky a thin cool one along the other: he never sinks into the dark wood)
+      float ke = smoothstep(0.32, 0.78, fr) * uKick * (uRimW - 1.0), kc = smoothstep(0.55, 0.95, fr) * uKick * (uRimW - 1.0);
+      col = mix(col, vec3(1.0, 0.70, 0.27), min(0.92, 1.35 * ke * smoothstep(-0.30, 0.45, nl) * (0.35 + 0.65 * smoothstep(0.01, 0.09, dot(base, vec3(0.3, 0.55, 0.15)))))); col += kc * (1.0 - smoothstep(-0.45, 0.15, nl)) * vec3(0.10, 0.20, 0.42); }
     #ifdef TOY_GLASS
       col = mix(col * 1.08 + 0.05, base * vec3(0.55, 0.5, 0.8), smoothstep(0.35, 0.95, fr) * 0.65);
       diffuseColor.a = clamp(opacity + 0.5 * smoothstep(0.3, 0.95, fr) + max(cap.r, cap.b) * 0.8, 0.0, 1.0);
@@ -193,7 +196,7 @@ const CACHE = new Map();
 //    ground: 1 = grass, 2 = the trail and wooden decks: takes the shade of the trees (makeShade) and the moving sun patches
 //    edge: a bright middle and a darker rim on a glow (effects) · cap, rim: the strength of the highlight and of the light edge
 export function toyMaterial(kind = 'plastic', o = {}) {
-  const D = KINDS[kind] || KINDS.plastic, key = o.own ? null : [kind, o.color != null ? C(o.color).getHexString() : '', o.map ? o.map.uuid : '', o.vertexColors ? 1 : 0, o.side ?? 0, o.sway || 0, o.swayH || 0, o.keep || 0, o.opacity ?? '', o.edge ? 1 : 0, o.transparent ? 1 : 0, o.alphaTest || 0, o.cap ?? '', o.rim ?? '', o.depthWrite ?? '', o.thin ? 1 : 0, o.ground || 0].join('|');
+  const D = KINDS[kind] || KINDS.plastic, key = o.own ? null : [kind, o.color != null ? C(o.color).getHexString() : '', o.map ? o.map.uuid : '', o.vertexColors ? 1 : 0, o.side ?? 0, o.sway || 0, o.swayH || 0, o.keep || 0, o.opacity ?? '', o.edge ? 1 : 0, o.transparent ? 1 : 0, o.alphaTest || 0, o.cap ?? '', o.rim ?? '', o.depthWrite ?? '', o.thin ? 1 : 0, o.ground || 0, o.kick || 0].join('|');
   if (key && CACHE.has(key)) return CACHE.get(key);
   const m = new THREE.MeshLambertMaterial({ color: o.color ?? 0xffffff, map: o.map || null, vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide });
   m.name = 'Toy_' + kind; m.defines = {}; m.forceSinglePass = true;   // (a see-through two-sided material would be drawn twice)
@@ -201,7 +204,7 @@ export function toyMaterial(kind = 'plastic', o = {}) {
   if (o.transparent) { m.transparent = true; m.opacity = o.opacity ?? 1; }
   if (D.glass) { m.defines.TOY_GLASS = ''; m.transparent = true; m.opacity = o.opacity ?? 0.34; m.depthWrite = false; }
   if (o.alphaTest) m.alphaTest = o.alphaTest; if (o.depthWrite != null) m.depthWrite = o.depthWrite;
-  const U = { tCap: { value: matcap(D.cap) }, uCapK: { value: o.cap ?? D.k }, uRimK: { value: o.rim ?? D.rim }, uMetal: { value: D.metal || 0 }, uKeep: { value: o.keep || 0 }, uSway: { value: o.sway || 0 }, uSwayH: { value: o.swayH || 1 } };
+  const U = { tCap: { value: matcap(D.cap) }, uCapK: { value: o.cap ?? D.k }, uRimK: { value: o.rim ?? D.rim }, uMetal: { value: D.metal || 0 }, uKeep: { value: o.keep || 0 }, uKick: { value: o.kick || 0 }, uSway: { value: o.sway || 0 }, uSwayH: { value: o.swayH || 1 } };
   m.userData.toy = kind; const sway = !!o.sway, thin = !!o.thin, gr = !!o.ground;   // (thin: the effects' rings, whose tube gets thinner: attributes aCore + aThin)
   m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U, LIGHT); sh.fragmentShader = FS; if (sway) sh.vertexShader = 'uniform float uTime, uWind, uSway, uSwayH; uniform vec4 uPush;\n' + sh.vertexShader.replace('#include <begin_vertex>', SWAY); if (thin) sh.vertexShader = 'attribute vec3 aCore; attribute float aThin;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = mix(aCore, transformed, aThin);'); };
   if (gr) { const f = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { f(sh, r); sh.vertexShader = 'varying vec2 vToyP;\n' + sh.vertexShader.replace('#include <project_vertex>', GROUND); }; }
@@ -244,6 +247,7 @@ export function makeShade(E, o = {}) {
 // emissive; a clone() of a toy material loses the look, so never clone one) · cast: false = no real shadow (everything but the main riders) · keep, cap, sway, swayH as in toyMaterial
 const BYNAME = [[/ToyShiny/i, 'shiny'], [/ToyMetal/i, 'metal'], [/ToyGlass/i, 'glass'], [/ToyGlow/i, 'glow'], [/ToyCloth/i, 'cloth'], [/ToyWood/i, 'wood'], [/ToyStone/i, 'stone'], [/ToyRubber/i, 'rubber'], [/ToyPearl/i, 'pearl']];
 export function applyToy(root, o = {}) {
+  let kick = o.kick; if (kick == null) { kick = 0; root.traverse((n) => { if (n.isSkinnedMesh) kick = 0.9; }); }   // (anything with bones is a rider, his bike belongs to him)
   root.traverse((n) => {
     if (!n.isMesh) return; const arr = Array.isArray(n.material);
     const ms = (arr ? n.material : [n.material]).map((m) => {
@@ -251,7 +255,7 @@ export function applyToy(root, o = {}) {
       const nm = m.name || '', hit = BYNAME.find(([r]) => r.test(nm)), kind = hit ? hit[1] : /Glow/i.test(nm) ? 'glow' : o.kind || 'plastic';
       if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
       return toyMaterial(kind, { color: m.color ? m.color.getHex() : 0xffffff, map: m.map || null, vertexColors: !!n.geometry.getAttribute('color') && (m.vertexColors || /M_Toy/i.test(nm)), side: m.side === THREE.DoubleSide ? THREE.DoubleSide : THREE.FrontSide,
-        transparent: kind !== 'glass' && m.transparent, opacity: (m.transparent || kind === 'glass') && m.opacity < 1 ? m.opacity : undefined, alphaTest: m.alphaTest || 0, own: o.own, keep: o.keep || 0, sway: o.sway || 0, swayH: o.swayH || 1,
+        transparent: kind !== 'glass' && m.transparent, opacity: (m.transparent || kind === 'glass') && m.opacity < 1 ? m.opacity : undefined, alphaTest: m.alphaTest || 0, own: o.own, kick, keep: o.keep || 0, sway: o.sway || 0, swayH: o.swayH || 1,
         cap: o.cap ?? (m.map && kind === 'plastic' ? 0.1 : undefined) });   // (a painted body has its own light and dark: half the highlight)
     });
     n.material = arr ? ms : ms[0]; if (o.cast === false) { n.castShadow = false; n.userData.noCast = true; }
@@ -368,6 +372,7 @@ export function toyTone(renderer) { LIGHT.uTone.value = renderer.toneMapping ===
 
 // toyWorld(E, name, o): o.ahead = the direction the path runs (Vector3; the lightest sky is there), o.fog = [near, far] metres, o.tone: false keeps the engine's tone mapping
 export function toyWorld(E, name = 'meadow', o = {}) {
+  let canK = (WORLDS[name] || {}).canK || 1;   // (a world may want the wood darker than the game says)
   const U = { uTop: { value: C(0) }, uMid: { value: C(0) }, uHor: { value: C(0) }, uCl: { value: C(0) }, uClS: { value: C(0) }, uAhead: { value: new THREE.Vector3(0, 0, -1) }, uClA: { value: 0 }, uDrift: { value: 0 }, uDark: { value: 0 }, tCl: { value: clouds() } };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 16, 10), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }', fragmentShader: SKY_FS }));
   sky.renderOrder = -999; sky.frustumCulled = false; sky.userData.noCast = true; sky.name = 'toySky'; E.scene.add(sky);
@@ -380,10 +385,10 @@ export function toyWorld(E, name = 'meadow', o = {}) {
   const mood = (n, s) => { const M = E.moodc; if (M && M.to) { if (M.mesh) M.mesh.visible = false; if (M.name !== 'toy-' + n) M.to('toy-' + n, s); } };
   const W = {
     sky, U, get name() { return cur; }, get def() { return WORLDS[cur]; },
-    fadeTo(n, secs = 2.5) {
+    fadeTo(n, secs = 2.5) { canK = (WORLDS[n] || {}).canK || 1;
       if (!WORLDS[n] || n === cur) return; const t = k * k * (3 - 2 * k), mid = { ...B }; if (k < 1) { for (const f of COLS) mid[f] = A[f].clone().lerp(B[f], t); mid.cla = L(A.cla, B.cla, t); mid.dark = L(A.dark, B.dark, t); mid.can = L(A.can, B.can, t); mid.rw = L(A.rw, B.rw, t); mid.deep = L(A.deep, B.deep, t); mid.dap = [0, 1, 2].map((i) => L(A.dap[i], B.dap[i], t)); mid.gr = [0, 1, 2, 3].map((i) => L(A.gr[i], B.gr[i], t)); if (A.fog && B.fog) mid.fog = [0, 1].map((i) => L(A.fog[i], B.fog[i], t)); }
       A = mid; B = snap(n); cur = n; k = 0; dur = Math.max(0.01, secs); mood(n, secs); },
-    canopy(v) { LIGHT.uCanopy.value = v; },   // (thick pines 0.5, an open clearing 0.1: change it slowly along the way)
+    canopy(v) { LIGHT.uCanopy.value = Math.min(0.75, v * canK); },   // (thick pines 0.5, an open clearing 0.1: change it slowly along the way)
     ahead(v) { U.uAhead.value.set(v.x, 0, v.z).normalize(); },
     push(x, y, z, on = 1) { LIGHT.uPush.value.set(x, y, z, on); },   // (the rider's place: grass and leaves bend away from him)
     update(dt) {
