@@ -15,7 +15,7 @@ export function makeShots(X) {
   function view(f, glide = 0) { CAM.from = glide && CAM.v ? CAM.v : null; CAM.f = f; CAM.t = 0; CAM.g = glide; CAM.gt = 0; }
   function moveCam(dt, rdt) { if (!CAM.f) return; CAM.t += dt; CAM.gt += rdt; let v = CAM.f(CAM.t, CAM.gt); if (CAM.from) { const k = sm(CAM.gt / CAM.g), o = CAM.from, l = (a, b) => a.map((q, i) => mix(q, b[i], k)); v = { pos: l(o.pos, v.pos), look: l(o.look, v.look), fov: mix(o.fov, v.fov, k), roll: mix(o.roll || 0, v.roll || 0, k), net: mix(o.net ?? 1, v.net ?? 1, k) }; if (k >= 1) CAM.from = null; } CAM.v = v;
     C.setCam(cam, v); E.shakeA = Math.max(0, E.shakeA - rdt * 2.4); if (E.shakeA > 0) { const s = E.shakeA * E.shakeA * 0.16; cam.position.x += (Math.random() - 0.5) * s; cam.position.y += (Math.random() - 0.5) * s; cam.rotateZ((Math.random() - 0.5) * s * 0.16); cam.updateMatrixWorld(); }
-    W.net.mesh.material.opacity = 0.92 * (v.net ?? 1); }
+    W.net.look(v.net ?? 1); }
 
   // ---------- slow motion as a window on the world's clock
   const slow = (t, a, b, k = 0.14, e = 0.05) => { const w = sm((t - a + e) / e) * (1 - sm((t - b) / e)); E.timeScale = E.slow = 1 - (1 - k) * w; }, real = () => { E.timeScale = E.slow = 1; };
@@ -25,11 +25,13 @@ export function makeShots(X) {
   const face = (A, x, z) => { A.root.rotation.set(0, Math.atan2(x, z), 0); };
 
   // ---------- measured once: where the toe is at the contact, where the leading hand is at the stretch
-  F.root.position.set(0, 0, 0); F.root.rotation.set(0, Math.PI, 0); F.do('kick', HIT.kick, Infinity, 0); const toeF = F.foot('R').clone(); R.root.position.set(0, 0, 0); R.root.rotation.set(0, Math.PI, 0); R.do('kick_R', HIT.rkick, Infinity, 0); const toeR = R.rob.J.footR.localToWorld(new V(0, 0, 0.14)).clone(); R.root.rotation.set(0, 0, 0); F.root.rotation.set(0, 0, 0);
-  const TURN = { high: 0.78, low: 1.3 }, RE = { F: { high: reachOf(F, 'k_dive_high_L', 'R', HIT.high, -TURN.high), low: reachOf(F, 'k_dive_low_L', 'L', HIT.low, -TURN.low) }, R: { high: reachOf(R, 'dive_high_L', 'R', HIT.high), low: reachOf(R, 'dive_low_L', 'L', HIT.low) } };
+  F.root.position.set(0, 0, 0); F.root.rotation.set(0, Math.PI, 0); F.do('kick', HIT.kick, Infinity, 0); const toeF = F.foot('R').clone(); F.root.rotation.set(0, 0, 0);
+  // Rob's clip says where the ball is from his feet: turned round, and seen as a toe like Foxino's
+  const toeR = new V(-R.kickAt.ball.x, 0, G.ball + 0.05 - R.kickAt.ball.z);
+  const TURN = { high: 0.78, low: 1.3 }, RE = { F: { high: reachOf(F, 'k_dive_high_L', 'R', HIT.high, -TURN.high), low: reachOf(F, 'k_dive_low_L', 'L', HIT.low, -TURN.low) } };
 
   // ---------- the run-up and the kick, for both: s = how far he is on his way (0 .. 1, 1 = the toe on the ball)
-  function runner(A, start, aimX = 0) { const fox = A === F, toe = fox ? toeF : toeR, end = new V(SPOT.x - toe.x, 0, SPOT.z + G.ball + 0.05 - toe.z), from = new V(...start), way = end.clone().sub(from), dist = Math.hypot(way.x, way.z), yaw = Math.atan2(way.x, way.z), tc = fox ? HIT.kick : HIT.rkick, kick = fox ? 'kick' : 'kick_R', LAST = Math.min(0.62, dist * 0.45), sK = 1 - LAST / dist, PH = 2 * Math.PI / (fox ? 1.75 : 1.5), ph0 = 0.9 - sK * dist * PH;
+  function runner(A, start, aimX = 0) { const fox = A === F, toe = fox ? toeF : toeR, end = new V(SPOT.x - toe.x, 0, SPOT.z + G.ball + 0.05 - toe.z), from = new V(...start), way = end.clone().sub(from), dist = Math.hypot(way.x, way.z), yaw = Math.atan2(way.x, way.z), tc = fox ? HIT.kick : HIT.rkick, kick = fox ? 'kick' : 'kick_R', LAST = Math.min(0.62, dist * 0.45), sK = 1 - LAST / dist, PH = 2 * Math.PI / (fox ? 1.75 : R.STRIDE), ph0 = 0.9 - sK * dist * PH;
     void aimX; let s = 0, k0 = -1; return { dist, sK, tc, get s() { return s; },
       // slow steps while the question is up
       slow(u, dt, t) { s = sK * 0.62 * u; A.root.position.set(from.x + way.x * s, 0, from.z + way.z * s); A.root.rotation.set(0, yaw, 0); const w = sm(u / 0.12); if (w < 0.5) A.do('ready', t, 14, dt); else A.do('run', ph0 + s * dist * PH, 16, dt); },
@@ -46,7 +48,12 @@ export function makeShots(X) {
   const intoNet = (k) => { const p = ball.position; W.net.hit(p.x, p.y, k); BL.mode = 'net'; BL.v.set(BL.v.x * 0.05, 0.4, 0.2); snd.net(); };
 
   // ---------- a dive that meets the ball: C = where the glove is at tHit. The body leaves the ground, turns, is at its highest point at the contact and falls
-  function dive(A, kind, c, tHit, o = {}) { const fox = A === F, L = c.x >= 0, k = L ? 1 : -1, hi = kind !== 'low', re = RE[fox ? 'F' : 'R'][hi ? 'high' : 'low'], h = re.t, off = 0.13, p = re.p, x0 = A.root.position.x, x1 = c.x - k * p.x, lift = Math.max(0, c.y - p.y), z0 = A.root.position.z, z1 = cl(c.z - p.z, -0.1, 0.9), side = (hi ? 'R' : 'L') === 'R' ? (L ? 'R' : 'L') : L ? 'L' : 'R', nm = (fox ? 'k_' : '') + (o.name || (hi ? 'dive_high' : 'dive_low')) + (L ? '_L' : '_R'), th = TURN[hi ? 'high' : 'low'], vx = (x1 - x0) / (h - off);
+  // after a dive that did not help: he ends it, gets up and is sad
+  const DV = { nm: '', u: 0 }, robOn = (dt) => { DV.u += dt; const c = R.J.clips[DV.nm]; if (!c) return; if (DV.u < c.length) R.do(DV.nm, DV.u, 20, dt); else if (c.up && typeof c.up === 'string' && DV.u < c.length + R.J.clips[c.up].length) R.do(c.up, DV.u - c.length, 12, dt); else R.do('sad', DV.u - c.length - 1.2, 8, dt); };
+  function robDive(kind, c, tHit, o = {}) { const L = c.x >= 0, k = L ? 1 : -1, q = R.reach(c.y > 1.5 ? 'high' : c.y > 0.5 ? 'mid' : 'low', L), miss = o.name === 'miss', nm = miss ? (L ? 'miss_L' : 'miss_R') : q.name, h = q.t, x0 = R.root.position.x, z0 = R.root.position.z, x1 = c.x - q.p.x, z1 = cl(c.z - q.p.z, -0.1, 0.9), lift = miss ? 0 : c.y - q.p.y, vx = (x1 - x0) / (h - q.off), land = q.land + Math.max(0, lift) * 0.25;
+    return { side: q.side, start: tHit - h, at(t, dt) { const u = t - (tHit - h); if (u < 0) { R.do('ready', E.T * 1.3, 14, dt); return; } const g = cl((u - q.off) / (h - q.off)), s = Math.max(0, u - h), w = cl(s / (land - h)); R.root.position.x = mix(x0, x1, Math.pow(g, 0.85)) + vx * 0.5 * (1 - Math.exp(-3.4 * s)) / 3.4; R.root.position.z = mix(z0, z1, g); R.root.rotation.set(0, 0, 0); DV.nm = nm; DV.u = u;
+        R.do(nm, u, u < 0.1 ? 26 : 90, dt, lift * (u < h ? 1 - (1 - g) ** 2 : 1 - w * w)); return u; } }; }
+  function dive(A, kind, c, tHit, o = {}) { if (A === R) return robDive(kind, c, tHit, o); const fox = A === F, L = c.x >= 0, k = L ? 1 : -1, hi = kind !== 'low', re = RE[fox ? 'F' : 'R'][hi ? 'high' : 'low'], h = re.t, off = 0.13, p = re.p, x0 = A.root.position.x, x1 = c.x - k * p.x, lift = Math.max(0, c.y - p.y), z0 = A.root.position.z, z1 = cl(c.z - p.z, -0.1, 0.9), side = (hi ? 'R' : 'L') === 'R' ? (L ? 'R' : 'L') : L ? 'L' : 'R', nm = (fox ? 'k_' : '') + (o.name || (hi ? 'dive_high' : 'dive_low')) + (L ? '_L' : '_R'), th = TURN[hi ? 'high' : 'low'], vx = (x1 - x0) / (h - off);
     return { side, start: tHit - h, at(t, dt) { const u = t - (tHit - h); if (u < 0) { A.do(fox ? 'k_ready' : 'ready', E.T * 1.3, 14, dt); return; } const g = cl((u - off) / (h - off)), s = Math.max(0, u - h); A.root.position.x = mix(x0, x1, Math.pow(g, 0.85)) + vx * 0.5 * (1 - Math.exp(-3.4 * s)) / 3.4; A.root.position.z = mix(z0, z1, g); const y = u < h ? lift * (1 - (1 - g) ** 2) : lift - 4.9 * s * s;
         let turn = 0; if (fox) { const fall = Math.max(0.3, Math.sqrt(lift / 4.9)); turn = u < off ? 0.2 * sm(u / off) : u < h ? mix(0.2, th, out(g)) : mix(th, 1.5, sm(s / fall)); A.root.rotation.set(0, 0, -k * turn); } else A.root.rotation.set(0, 0, 0);
         A.do(nm, u, u < 0.1 ? 26 : 60, dt, Math.max(0, y)); return u; } }; }
@@ -65,12 +72,12 @@ export function makeShots(X) {
 
   // ================================================= Foxino shoots =================================================
   const TYPES = { normal: { T: 0.55 }, curl: { T: 0.72, bend: 1.9 }, power: { T: 0.36, bend: 0.1, lift: 0.06 }, chip: { T: 1.02, top: 5.0 } };
-  const grass = (o = {}) => (t) => ({ pos: [up(0.3, 1.15), 0.34, up(12.5, 11.7) - t * 0.35], look: [up(0.0, -0.15), up(1.3, 1.05), 5], fov: fv(up(0.3, 0.66), 0.4), roll: o.roll || 0 });
+  const grass = (o = {}) => (t) => ({ pos: [up(0.3, 1.15), 0.3, up(12.4, 11.7) - t * 0.35], look: [up(0.0, -0.15), up(2.0, 1.2), 5], fov: fv(up(0.3, 0.66), 0.4), roll: o.roll || 0 });
   const front = () => (t) => ({ pos: [up(-1.35, -1.75), 0.3, up(6.3, 6.6) + t * 0.35], look: [up(-0.12, 0.15), up(1.0, 0.78), 9.9], fov: fv(up(0.25, 0.5), 0.3), roll: 0.06 });
   const sideOn = () => (t) => ({ pos: [up(-2.9, -3.6), 0.36, up(7.9, 7.5) + t * 0.15], look: [up(0.02, 0.1), up(0.98, 0.82), up(9.35, 8.9)], fov: fv(up(0.3, 0.62), 0.32), roll: 0.03 });
   // behind the ball in the air; it stays in front of the goal, so the net and the bubble fill the picture
   const chase = (x, y) => (t) => { const p = ball.position, z0 = up(5.3, 4.4), z = Math.max(p.z + 2.3, z0), k = cl((z - z0) / 5.6); return { pos: [mix(x * up(0.4, 0.5), p.x * 0.7 + 0.12, k), mix(up(1.25, 1.15), 0.62 + p.y * 0.35, k), z], look: [mix(x * up(0.68, 0.6), p.x * 0.8, k), mix(mix(1.7, y, 0.35), p.y * 0.6 + 0.35, k), -1.2], fov: fv(up(0.3, 0.6), 0.4) + (1 - k) * -4, roll: -0.02 * sg(x) }; };
-  const glove = (c, A, side) => (t) => { const m = (A.root.position.x + A.hand(side, _c).x) / 2; return { pos: [c.x * up(0.3, 0.4), mix(0.9, c.y, 0.3), up(5.7, 4.7) - t * 0.4], look: [c.x * up(0.16, 0.24) + m * up(0.6, 0.6), mix(1.3, c.y, 0.5), 0.3], fov: fv(up(0.29, 0.6), 0.38), roll: 0.035 * sg(c.x) }; };
+  const glove = (c, A, side) => (t) => { const m = A.root.position.x * 0.45 + A.hand(side, _c).x * 0.55; return { pos: [c.x * up(0.34, 0.4), mix(0.8, c.y, 0.3), up(5.7, 4.7) - t * 0.4], look: [c.x * up(0.1, 0.2) + m * up(0.86, 0.7), mix(0.95, c.y, 0.5) - up(0.1, 0), 0.3], fov: fv(up(0.29, 0.6), 0.38), roll: 0.035 * sg(c.x) }; };
 
   async function shoot(p) {   // p: { q, shot, dive, goal, type, n }
     const ty = TYPES[p.type] || TYPES.normal, b = corner(p.shot, false), sx = sg(b.x), tc = RUN.plan(), D = 0.22, f = flight(b, ty.T, { bend: ty.bend ? sx * ty.bend : -sx * 0.45, lift: ty.lift, top: ty.top }), tB = tc + f.T, how = p.goal ? '' : p.save, cz = 0.62, cp = f.at(f.when(cz)), tH = tc + f.when(cz), tN = tc + f.when(W.net.at(b.x, b.y) + 0.2); let st = 0, dv, ev = {}; void D;
@@ -85,7 +92,7 @@ export function makeShots(X) {
         if (p.goal) slow(t, p.type === 'power' ? tB - 0.02 : tB - 0.03, tB + 0.05, 0.3); else slow(t, tH - 0.07, tH + 0.05, 0.11); }
       if (t < tc) { ball.position.copy(SPOT); return; }
       if (st === 0) { putBall(f.at(t - tc, _a), dt); if (p.type === 'power' && FX.fire) FX.fire(ball.position, dt); once('pop', t > tB - 0.012, () => { X.pop(p.shot, p.goal); });
-        if (p.goal && t >= tN) { st = 1; intoNet(p.type === 'power' ? 1.35 : p.type === 'chip' ? 0.55 : 1); E.shake(0.7); X.result(true); W.cheer(1, 0, 2.6); W.cheer(0.0, 1); }
+        if (p.goal && t >= tN) { st = 1; intoNet(p.type === 'power' ? 1.35 : p.type === 'chip' ? 0.55 : 1); E.shake(0.7); X.result(true); W.cheer(1, null, 2.6); }
         if (!p.goal && t >= tH) { st = 1; X.result(false); snd.glove(); E.shake(0.6); FX.hit && FX.hit(cp, 0.34); W.cheer(1, 1, 2.2); deflect(how, cp, R, dv, sx); } }
       else if (BL.mode === 'hand') putBall(R.hand(dv.side, _a), dt); else if (BL.mode === 'path') BL.go(dt); else freeBall(dt); };
     await play(act, (p.goal ? tN : tH) + 0.02);
@@ -106,7 +113,7 @@ export function makeShots(X) {
     () => { const a = new V(-1.2, 0, 6.2), d = new V(-0.8, 0, -0.6); return { cam: (t) => ({ pos: [a.x + d.x * 3.1 + 0.35, 0.5, a.z + d.z * 3.1 + 0.5], look: [a.x, up(1.05, 0.95), a.z], fov: fv(up(0.27, 0.62), 0.4), roll: -0.04 }), act: (t, dt) => { F.root.position.copy(a); face(F, d.x, d.z); const u = (t % 0.72) / 0.72; F.do('c_jump', t, 20, dt, u < 0.72 ? 0.5 * Math.sin(Math.PI * u / 0.72) : null); } }; },
     () => { const c = new V(-2.2, 0, 4.6), r = 1.5; return { cam: (t) => ({ pos: [c.x - 3.2, 0.55, c.z - 1.9], look: [c.x, up(0.95, 0.8), c.z + 0.3], fov: fv(up(0.34, 0.66), 0.38), roll: 0.03 }), act: (t, dt) => { const a = -0.4 + t * 2.6; F.root.position.set(c.x + Math.cos(a) * r, 0, c.z + Math.sin(a) * r); face(F, -Math.sin(a), Math.cos(a)); F.root.rotation.order = 'YXZ'; F.root.rotation.z = 0.22; F.do('c_plane', t * 11, 20, dt); } }; },
     () => { const a = new V(-1.4, 0, 5.8), d = new V(-0.72, 0, -0.69); return { cam: (t) => ({ pos: [a.x + d.x * 3.0 + 0.4, 0.62, a.z + d.z * 3.0 + 0.3], look: [a.x, up(0.98, 0.85), a.z], fov: fv(up(0.27, 0.6), 0.38), roll: 0.03 * Math.sin(t * 3.8) }), act: (t, dt) => { F.root.position.copy(a); face(F, d.x, d.z); F.do('c_dance', t, 20, dt); } }; }];
-  async function joy(n, secs = 1.75) { const j = joys[n % joys.length](); F.root.rotation.order = 'XYZ'; ball.visible = true; view(j.cam); let e = 0; FX.confetti && FX.confetti(_a.copy(F.root.position).setY(2.4)); await play((t, dt) => { j.act(t, dt); freeBall(dt); R.do('oops', t, 8, dt); if (!e && t > 0.5) { e = 1; FX.confetti && FX.confetti(_a.copy(F.root.position).add(_b.set(0.6, 2.6, 0.4))); } }, secs); F.root.rotation.order = 'XYZ'; F.root.rotation.set(0, F.root.rotation.y, 0); }
+  async function joy(n, secs = 1.75) { const j = joys[n % joys.length](); F.root.rotation.order = 'XYZ'; ball.visible = true; view(j.cam); let e = 0; FX.confetti && FX.confetti(_a.copy(F.root.position).setY(2.4)); await play((t, dt) => { j.act(t, dt); freeBall(dt); robOn(dt); if (!e && t > 0.5) { e = 1; FX.confetti && FX.confetti(_a.copy(F.root.position).add(_b.set(0.6, 2.6, 0.4))); } }, secs); F.root.rotation.order = 'XYZ'; F.root.rotation.set(0, F.root.rotation.y, 0); }
 
   // ---------- after a save: Rob is proud, and something short and funny happens to Foxino
   async function robSaved(p) { const how = p.save, x = R.root.position.x; F.fox.face('oops');
@@ -115,7 +122,7 @@ export function makeShots(X) {
     else { const n = how === 'tip' ? 'win' : 'hold'; face(R, 0, 1); R.root.position.set(cl(x, -1.6, 1.6), 0, 0.5); const rx = R.root.position.x; view((t) => ({ pos: [rx + up(0.5, 0.9), 0.62, up(4.5, 3.9) - t * 0.2], look: [rx, up(1.12, 1.0), 0.4], fov: fv(up(0.27, 0.58), 0.4), roll: 0.03 })); R.face('happy'); if (n === 'hold') BL.mode = 'top'; await play((t, dt) => { R.root.rotation.set(0, 0, 0); R.do(n, t, 16, dt); if (n === 'hold') putBall(R.top(_a), 0); F.root.position.set(-0.4, 0, 8.4); face(F, 0, -1); F.do('s_head', t, 10, dt); }, 1.35); } }
 
   // ================================================= Foxino in goal =================================================
-  const behind = (c) => (t) => { const p = ball.position, k = cl(p.z / 9); return { pos: [c.x * mix(0.36, 0.1, k), mix(1.3, 1.6, k), up(-3.9, -3.7)], look: [c.x * mix(0.62, 0.3, k), mix(mix(1.2, c.y, 0.4), 1.25, k), 1.6], fov: fv(up(0.36, 0.72), 0.44), net: 0.34, roll: -0.04 * sg(c.x) * (1 - k) }; };
+  const behind = (c) => (t) => { const p = ball.position, k = cl(p.z / 9); return { pos: [c.x * mix(0.36, 0.1, k), mix(1.3, 1.6, k), up(-3.9, -3.7)], look: [c.x * mix(0.62, 0.3, k), mix(mix(1.2, c.y, 0.4), 1.25, k), 1.6], fov: fv(up(0.36, 0.72), 0.44), net: 0.22, roll: -0.04 * sg(c.x) * (1 - k) }; };
   async function keep(p) {   // p: { shot, dive, goal, save }
     const b = corner(p.shot, true), d = corner(p.dive, true), T = 0.8, tc = RUN.plan(), f = flight(b, T, { bend: -sg(b.x) * 0.4, lift: 0.35 }), cz = 0.6, tH = tc + f.when(cz), cp = f.at(f.when(cz)), sx = sg(b.x), tN = tc + f.when(W.net.at(b.x, b.y) + 0.2), slide = slideBubbles(true), ev = {}; let st = 0; const once = (k, on, fn) => { if (on && !ev[k]) { ev[k] = 1; fn(); } };
     const dv = !p.goal ? dive(F, b.y > 1.4 ? 'high' : 'low', cp, tH) : dive(F, d.y > 1.4 ? 'high' : 'low', new V(d.x, d.y, 0.6), tH + 0.04, d.y > 1.4 ? { name: 'miss' } : {}); F.fox.face('focus'); view(behind(b), 0.32);

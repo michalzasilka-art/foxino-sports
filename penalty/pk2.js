@@ -15,8 +15,9 @@ import * as C from './pk2cam.js?v=1';
 import * as L from './pk2logic.js?v=1';
 import { makeWorld } from './pk2world.js?v=1';
 import { makeFox } from './pk2fox.js?v=1';
-import { makeRob } from './rob.js?v=2';
-import { makeFoxActor, makeRobActor } from './pk2act.js?v=1';
+import { makeFoxActor } from './pk2act.js?v=1';
+import { makePodium } from '/sports/toy/toypodium.js?v=1';
+import { makeRobot } from './pk2rob.js?v=1';
 import { makeShots } from './pk2shot.js?v=1';
 import { makeAsk } from './pk2ask.js?v=1';
 import { makeLocker } from './pk2locker.js?v=1';
@@ -30,9 +31,8 @@ const step = (t, k) => { const x = $('loadText'), f = $('loadFill'); if (x) x.te
 const page = toyPage({ name: 'PENALTY STAR', sub: 'Tap the bubble with the right word!', sides: [['lockerBtn', 'LOCKER ROOM']] }); await page.ready;
 const E = makeStage({ shadow: 13, sunDir: new THREE.Vector3(-0.8, 0.52, 0.34).normalize() }), UI = makeScreens(E, { game: 'penalties', name: 'PENALTY STAR' }), TW = toyWorld(E, 'stadium', { fog: [70, 260], ahead: new THREE.Vector3(0, 0, -1) });
 step('Building the stadium…', 40);
-const [W, foxM] = await Promise.all([makeWorld(E), makeFox(E)]); step('Rob puts his gloves on…', 78);
-const robM = makeRob(); robM.root.scale.setScalar(C.ROB_H / 1.35); E.scene.add(robM.root); robM.root.traverse((o) => { if (o.isMesh && !o.material.isMeshBasicMaterial && !o.material.map) { o.material = toyMaterial('shiny', { color: o.material.color.getHex(), keep: 1, kick: 0.4 }); o.castShadow = true; } });
-const F = makeFoxActor(foxM, foxM.root.scale.x), R = makeRobActor(robM, robM.root.scale.x);
+const [W, foxM, R] = await Promise.all([makeWorld(E), makeFox(E), makeRobot(E, { height: C.ROB_H, low: E.low })]); step('Rob puts his gloves on…', 78);
+const F = makeFoxActor(foxM, foxM.root.scale.x);
 // a white ball with indigo pentagons and fine seams, painted once
 function makeBall() {
   const w = 512, h = 256, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), I = g.createImageData(w, h), P = (1 + Math.sqrt(5)) / 2, N = []; for (const s of [-1, 1]) for (const t of [-1, 1]) N.push([0, s, t * P], [s, t * P, 0], [t * P, 0, s]);
@@ -53,7 +53,7 @@ const snd = { step: () => sfx.step(), kick: (t) => SND.kick(t === 'power' ? 1.25
 function clack(u) { const A = SND.ctx, N = SND.nodes; if (!A || !N || isMuted()) return; const t = A.currentTime; for (const [type, f0, f1, len, v] of [['square', 150, 60, 0.05, 0.3], ['sine', 92, 58, 0.16, 0.7], ['triangle', 520 + 320 * u, 500 + 320 * u, 0.22, 0.1]]) { const o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g); g.connect(N.fx); o.start(t); o.stop(t + len + 0.02); } }
 const say = { speed: (v) => { if (v) UI.speed(v); } };
 const B = makeBubbles(E, { n: 4, onPick: (k) => pick(k) }), ASK = makeAsk();
-const X = { E, W, F, R, ball, B, FX, snd, say, pop: (k, good) => { const p = B.pos(k); B.burst(k); B.fade(k); sfx.pop(good); if (good) FX.reward(p, 0.9); else FX.dust(p, 0.7, [B.COLORS[k], 0xffffff]); }, result: (good) => result(good), bonk: () => new THREE.Vector3(0.3, 1.6, 7) };
+const X = { E, W, F, R, ball, B, FX, snd, say, pop: (k, good) => { const p = B.pos(k); B.burst(k); B.fade(k); sfx.pop(good); if (good) FX.reward(p, 0.9); }, result: (good) => result(good), bonk: () => new THREE.Vector3(0.3, 1.6, 7) };
 // the light of the last kick (pk2world.js has the two worlds) and back to the late sun
 X.dusk = () => { W.lamps(0); W.tickLamps(9, E.camera); TW.fadeTo('pkdusk', 0.7); }; X.floods = () => TW.fadeTo('pkfinal', 1.5); const day = () => { W.lamps(1); W.shine = 0.42; TW.fadeTo('stadium', 0.01); };
 const SH = makeShots(X);
@@ -77,7 +77,7 @@ function askOne() {
   return new Promise((res) => { answerNow = (a) => { answerNow = null; res(a); }; E.until(() => { if (!answerNow || S.q !== q) return true; const u = (clock() - askT0) / secs; S.u = cl(u); ASK.time(1 - u); if (u >= 1 || (MPG.on && MPG.kicks[S.qi])) { answerNow({ k: -1, t: secs }); return true; } return false; }); }); }
 
 // the phone is turned during a question or an answer: the bubbles go to their places in the new picture
-addEventListener('resize', () => setTimeout(() => { if (!S.q || !['aim', 'wait', 'answer'].includes(S.phase)) return; B.top = ASK.foot + 6; SH.bubbleItems(S.q, S.gk).forEach((n, i) => { const c = B.list[i]; if (c && c.it) Object.assign(c.it, { x: n.x, y: n.y, z: n.z, r: n.r }); }); }, 60));
+let laidOut = 0; const relay = () => { const a = E.camera.aspect; if (Math.abs(a - laidOut) < 0.01) return; laidOut = a; if (!S.q || !['aim', 'wait', 'answer'].includes(S.phase)) return; B.top = ASK.foot + 6; SH.bubbleItems(S.q, S.gk).forEach((n, i) => { const c = B.list[i]; if (c && c.it) Object.assign(c.it, { x: n.x, y: n.y, z: n.z, r: n.r }); }); };   // (the phone was turned: asked every frame, the picture may be ready later than the event)
 
 // ---------- one kick, from the question to the last cheer
 async function kick() {
@@ -105,12 +105,19 @@ async function play(qs) {
   for (;;) { if (S.qi >= 0 && !S.endless && L.shootoutOver(S.results)) break; if (S.qi + 1 >= L.KMAX || !S.questions[S.qi + 1]) break; S.qi++; S.gk = S.qi % 2 !== me(); S.q = S.questions[S.qi]; if (S.qi === 2 * L.REG) { E.banner('SUDDEN DEATH!', 'the next goal can win it', 1300); await rest(0.9); } await kick(); }
   await finish(); S.playing = false; }
 
+// ---------- the podium in front of the goal: the winner on the high step (?podium=0 = straight to the result)
+const POD = makePodium(E, { x: 0, y: 0, z: 5.2, yaw: 0, FX, plates: true, hold: 5.5 }), onStep = (A, acts) => { let y = 0, t = 0, what = 'idle'; return { root: A.root, play(w) { y = A.root.position.y; t = 0; what = w; }, tick(dt) { t += dt; const p = A.root.position, x = p.x, z = p.z; acts[what](t, dt); p.set(x, p.y + y, z); A.root.updateMatrixWorld(true); } }; };
+const foxStep = onStep(F, { cheer: (t, dt) => { const u = t % 4.4, k = (u / 0.72) % 1; if (u < 2.24) F.do('c_dance', t, 16, dt); else F.do('c_jump', u - 2.24, 16, dt, k < 0.72 ? 0.36 * Math.sin(Math.PI * k / 0.72) : null); F.fox.face('happy'); }, idle: (t, dt) => F.do('idle', t, 10, dt), sad: (t, dt) => { F.do('s_head', t, 8, dt); F.fox.face(t % 5 < 3.4 ? 'oops' : 'happy'); } });
+const robStep = onStep(R, { cheer: (t, dt) => { R.face('happy'); R.do('win', t, 14, dt); }, idle: (t, dt) => R.do('idle', t, 10, dt), sad: (t, dt) => { if (t < 2.4) R.do('sad', t, 10, dt); else R.do('wave', t, 8, dt); } });
+async function podium(won, a, b) { if (Q.get('podium') === '0') return; S.phase = 'podium'; F.keeper(false); F.root.rotation.set(0, 0, 0); ball.visible = false; W.show('back', true); W.net.look(1); const g = (n) => `${n} goal${n === 1 ? '' : 's'}`, me1 = { name: MPG.on ? MP.name : 'Foxino', R: foxStep, me: true, val: g(a), face: 'foxino' }, him1 = { name: MPG.on ? MP.fname : 'Rob', R: robStep, val: g(b), face: 'rob' };
+  await POD.show(won ? [me1, him1] : [him1, me1]); POD.hide(); ball.visible = true; }
+
 async function finish() {
   const w = L.shootoutWinner(S.results, S.ans, MPG.on), m = me(), won = w.w === m, kicks = w.na + w.nb, a = m ? w.b : w.a, b = m ? w.a : w.b; let right = 0; for (let k = 0; k < kicks; k++) { const x = S.ans[k] || {}, y = m ? x.g : x.h; if (y && y.ok) right++; }
   const share = kicks ? right / kicks : 0, stars = L.starsOf(share); S.phase = 'cheer'; S.end = { ...w, won, right, kicks, stars }; S.q = null; UI.score(null); document.body.classList.remove('pk-play');
-  SND.whistle(true); SND.music(null); SND.finish(won); W.cheer(1, won ? 0 : 1, 6); if (won) { await SH.joy(0, 2.4); } else await SH.robScored(); S.phase = 'end'; SH.menu();
+  SND.whistle(true); SND.music(null); SND.finish(won); W.cheer(1, won ? 0 : 1, 6); if (won) { await SH.joy(0, 2.4); } else await SH.robScored(); await podium(won, a, b); S.phase = 'end'; SH.menu();
   const all = store.get('penalty-best', {}), key = setKey(), prev = all[key], ps = prev && prev.kicks ? prev.right / prev.kicks : -1, fresh = !prev || stars > (prev.stars || 0) || (stars === (prev.stars || 0) && share > ps); if (fresh) { all[key] = { stars, right, kicks, won, score: `${w.a}–${w.b}`, v: 2 }; store.set('penalty-best', all); }
-  const how = w.how === 'goals' ? (kicks > 2 * L.REG ? 'in sudden death' : 'on penalties') : w.how === 'right' ? 'on right answers' : 'on faster answers'; UI.finish({ title: won ? 'YOU WIN!' : `${foe()} WINS`, medal: stars, score: `${a} : ${b}`, unit: how, best: fresh ? 'NEW BEST!' : prev && prev.kicks ? `${prev.right}/${prev.kicks}` : '', tiles: [[`${right}/${kicks}`, 'right words'], [String(S.best), 'in a row']], missed: E.missed }); packCard();
+  const how = w.how === 'goals' ? (kicks > 2 * L.REG ? 'in sudden death' : 'on penalties') : w.how === 'right' ? 'on right answers' : 'on faster answers'; UI.finish({ title: won ? 'YOU WIN!' : `${foe()} WINS`, medal: stars, score: `${a} : ${b}`, unit: how, best: fresh ? (won ? 'NEW BEST!' : '') : prev && prev.kicks ? `${prev.right}/${prev.kicks}` : '', tiles: [[`${right}/${kicks}`, fresh && !won ? 'right words · your best' : 'right words'], [String(S.best), 'in a row']], missed: E.missed }); packCard();
   if (LIST && window.parent !== window) window.parent.postMessage({ fs: 'finished', shootout: true, goals: a, vs: b, won, how: w.how, stars, right, of: kicks }, '*'); }
 
 // ---------- the packages of questions
@@ -144,7 +151,8 @@ async function friends() {
 // ---------- every frame
 const him = new THREE.Vector3();
 const frame = (dt, rdt) => {
-  RT += rdt; const calm = S.phase === 'menu' || S.phase === 'locker' || S.phase === 'end'; if (S.phase === 'aim' || S.phase === 'wait') { E.timeScale = E.slow = 0.3; SH.askTick(S.u || 0, dt, rdt); } SH.update(dt, rdt); R.update(dt, E.T); LK.update(rdt); if (calm) him.set(0, 1, 8); else him.copy(ball.position); W.update(dt, E.camera, him); TW.update(dt); FX.update(dt); B.update(rdt);
+  RT += rdt; relay(); if (POD.on) { POD.update(rdt); R.update(rdt, RT, E.camera); him.set(0, 1, 5); W.update(dt, E.camera, him); TW.update(dt); FX.update(dt); E.focusAt.set(0, 0, 5); E.focus = 8; SND.crowd(0.8); return; }
+  const calm = S.phase === 'menu' || S.phase === 'locker' || S.phase === 'end'; if (S.phase === 'aim' || S.phase === 'wait') { E.timeScale = E.slow = 0.3; SH.askTick(S.u || 0, dt, rdt); } SH.update(dt, rdt); R.update(rdt, RT, E.camera); LK.update(rdt); if (calm) him.set(0, 1, 8); else him.copy(ball.position); W.update(dt, E.camera, him); TW.update(dt); FX.update(dt); B.update(rdt);
   E.focusAt.set(0, 0, calm ? 8 : 5); E.focus = E.camera.position.distanceTo(F.root.position); noise += (noiseTo - noise) * Math.min(1, rdt * 0.9); SND.crowd(S.phase === 'last' ? 0.02 : noise); if (S.playing && S.phase !== 'cheer' && S.phase !== 'end') SND.music({ streak: S.streak, ask: S.phase === 'aim' || S.phase === 'wait' || S.phase === 'answer', slow: S.phase === 'last' || E.slow < 0.6 && S.phase === 'shot' }); };
 
 // ---------- start

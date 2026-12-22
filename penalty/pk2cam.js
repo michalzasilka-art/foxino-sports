@@ -17,11 +17,11 @@ export const wideOf = (aspect) => sm(0.72, 1.5, aspect);
 
 // 1. the question while Foxino shoots
 export function askShoot(aspect) { const k = wideOf(aspect);
-  return lens(aspect, { x: mix(0, 0.35, k), h: mix(2.3, 1.15, k), D: mix(15, 17.3, k), half: mix(3.44, 3.7, k), tall: mix(0, 6.7, k), line: mix(0.515, 0.735, k) }); }
+  return lens(aspect, { x: mix(0, 0.35, k), h: mix(1.95, 1.05, k), D: mix(14.7, 17.0, k), half: mix(3.4, 3.6, k), tall: mix(0, 6.4, k), line: mix(0.545, 0.75, k) }); }
 // 2. the question while Foxino is in goal. Upright: close behind him, he is big and the ball comes at him between the bubbles, which hang half way to the spot.
-//    With room to the sides: from behind the net, the whole goal in the picture (the stand behind the goal is taken away for it), the bubbles in the goal mouth.
+//    With room to the sides: the same place a little further back, he fills 40% of the height, the bubbles hang in the goal mouth beside him.
 export function askKeep(aspect) { const k = wideOf(aspect), far = k > 0.5;
-  return far ? { ...lens(aspect, { x: 0, h: 2.95, D: 9.5, half: 3.6, tall: 5.15, line: 0.8, dir: 1 }), net: 0.75 } : { ...lens(aspect, { x: 0, h: 2.35, D: 3.4, half: 0.97, tall: 0, line: 0.94, dir: 1 }), net: 0.12 }; }
+  return far ? { ...lens(aspect, { x: 0, h: 2.0, D: 4.2, half: 2.9, tall: 3.6, line: 0.935, dir: 1 }), net: 0.2 } : { ...lens(aspect, { x: 0, h: 2.35, D: 3.4, half: 0.97, tall: 0, line: 0.94, dir: 1 }), net: 0.12 }; }
 export function bubblesAt(keep, aspect) { const far = wideOf(aspect) > 0.5;
   return BUBBLES.map(([x, y]) => (!keep ? { x, y, z: G.bubZ, r: G.bubR } : far ? { x: -x, y, z: G.bubZ, r: G.bubR } : { x: -Math.sign(x) * 1.44, y: y > 1.4 ? 2.86 : 1.72, z: 5.2, r: 0.5 })); }
 // where he stands before the run-up: beside the ball upright, further out to the left when there is room

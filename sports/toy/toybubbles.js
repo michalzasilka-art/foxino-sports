@@ -17,7 +17,7 @@ const CSS = `
 #tb { position: fixed; inset: 0; z-index: 3; pointer-events: none; -webkit-user-select: none; user-select: none; }
 .tb-c { position: absolute; left: 0; top: 0; margin: 0; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; will-change: transform; display: block; }
 .tb-c[hidden] { display: none; }
-.tb-p { position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 74px; height: var(--ph, 42px); padding: 0 13px 3px; border-radius: 15px; background: var(--face); color: var(--txt); font: 400 25px/1.02 'Lilita One', sans-serif; letter-spacing: .2px; white-space: pre; text-align: center;
+.tb-p { position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 74px; height: var(--ph, 42px); padding: 0 13px 3px; border-radius: 15px; background: var(--face); color: var(--txt); font: 400 25px/1.02 'Lilita One', Nunito, sans-serif; letter-spacing: .2px; white-space: pre; text-align: center;
   box-shadow: inset 0 2px 0 var(--hi), inset 0 -5px 0 var(--edge), 0 0 0 3px ${INK}, 0 7px 0 -1px rgba(34, 28, 70, .3); transform: scale(0); transition: transform .2s cubic-bezier(.3, 1.6, .5, 1), opacity .14s; }
 .tb-c.on .tb-p { transform: none; }
 .tb-c.k0 { --face: #e84fb5; --edge: #a92f86; --hi: #ff8fd6; --txt: #fff; } .tb-c.k1 { --face: #ffc928; --edge: #c98a12; --hi: #ffe68f; --txt: ${INK}; }
@@ -50,7 +50,7 @@ export function makeBubbles(E, o = {}) {
   const B = { root: grp, el: root, list: L, top: 0, COLORS, SHAPES,
     show(items, gap = 0.08) { up = true; items.forEach((it, i) => { const c = L[i]; c.it = it; c.state = ''; c.at = t + i * gap; c.s = 0; c.to = 1; c.g.visible = false; c.w.textContent = it.text; c.m.innerHTML = ''; c.b.className = `tb-c k${i}`; c.b.hidden = false; c.b.setAttribute('aria-label', it.text); }); for (let i = items.length; i < n; i++) { L[i].it = null; L[i].b.hidden = true; L[i].g.visible = false; } B.fit(); },
     // one size for all words, as big as the longest allows
-    fit() { const big = innerWidth >= 700 && innerHeight >= 560, side = innerHeight <= 520 && innerWidth > innerHeight, max = big ? 36 : side ? 23 : 27, min = big ? 22 : 17, live = L.filter((c) => c.it); if (!live.length) return; const room = o.room ? o.room() : innerWidth * 0.43, pad = big ? 40 : 26;
+    fit() { const big = innerWidth >= 700 && innerHeight >= 560, side = innerHeight <= 520 && innerWidth > innerHeight, max = big ? 40 : side ? 28 : 27, min = big ? 22 : side ? 19 : 17, live = L.filter((c) => c.it); if (!live.length) return; const room = o.room ? o.room() : innerWidth * 0.43, pad = big ? 40 : 26;
       let fs = max; const wide = (f) => Math.max(...live.map((c) => widthOf(c.it.text, f))); while (fs > min && wide(fs) + pad > room) fs -= 0.5; for (const c of live) { let two = c.it.text; if (widthOf(two, fs) + pad > room && / /.test(two)) { const cuts = [...two.matchAll(/ /g)].map((m) => m.index); let bi = cuts[0], bm = 1e9; for (const i of cuts) { const m = Math.max(widthOf(two.slice(0, i), fs), widthOf(two.slice(i + 1), fs)); if (m < bm) { bm = m; bi = i; } } two = two.slice(0, bi) + '\n' + two.slice(bi + 1); }
         c.w.textContent = two; c.p.style.fontSize = fs + 'px'; c.p.style.setProperty('--ph', Math.round(fs * (two.includes('\n') ? 2.45 : 1.62)) + 'px'); c.pw = c.p.offsetWidth; c.ph = c.p.offsetHeight; } },
     // the one he has tapped: bigger, a white ring; nothing says yet whether it is right
