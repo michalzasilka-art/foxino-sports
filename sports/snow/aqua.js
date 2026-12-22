@@ -11,6 +11,7 @@
 // The map: his "Download GLB", slimmed, its river 100 m longer (models/aqua/aqua-map2.glb, blender/aqua2); the hoops, the arch and the riders are drawn here.
 import { makeFastAsk, laneShape, makeSign, COLORS as LANEC } from '../toy/toyask.js?v=1';
 import { applyToy, toyMaterial, toyTone } from '../toy/toykit.js?v=1';
+import { makeToyFx } from '../toy/toyfx.js?v=1';
 import { QL } from '/sports/perf.js?v=4';
 import { isMuted } from '/penalty/sound.js';
 import { MOODS } from '../mood.js?v=4';   // (the same module the engine uses)
@@ -137,7 +138,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     // ---- the hoops: three over each gap's middle, one per lane, in the lanes' colours (a ring and a see-through disc); shared by the laps
     const ringG = new THREE.TorusGeometry(HR + 0.08, 0.34, 8, 32), discG = new THREE.CircleGeometry(HR - 0.12, 24);
     S.hoopSets = [0, 1, 2, 3].map((j) => GX.map((x, k) => { const c = new THREE.Color(LANEC[k]), g = new THREE.Group();
-      const ring = new THREE.Mesh(ringG, toyMaterial('shiny', { color: LANEC[k], keep: 1, own: true, transparent: true })), disc = new THREE.Mesh(discG, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+      const ring = new THREE.Mesh(ringG, toyMaterial('glow', { color: LANEC[k], edge: true, keep: 1, own: true, transparent: true })), disc = new THREE.Mesh(discG, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
       ring.material.emissive.copy(c); ring.material.emissiveIntensity = 0; g.add(ring, disc); const u = MID[j], p = route(u, -x), a = angleAt(u); g.position.set(p[0], 1.25 + rise(j, u), p[1]); g.rotation.y = Math.PI / 2 - a;
       g.traverse((o) => { o.userData.noCast = true; }); g.userData.ring = ring; g.userData.k = k; E.scene.add(g); return g; }));
     S.items = makeCourse(); const GP = gatePlaces();
@@ -172,6 +173,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     S.wake = makeWake(THREE, E.scene, 34, 0.45, 3.6, 0.85); S.turn = mkTurn();
     // the splash rings where he lands: two flat rings that spread and fade
     { const rg = new THREE.RingGeometry(0.82, 1, 36); rg.rotateX(-Math.PI / 2); S.rings = [0, 1].map(() => { const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); m.frustumCulled = false; m.visible = false; m.renderOrder = 2; m.userData.noCast = true; E.scene.add(m); return { m, t: 9 }; }); }
+    S.tfx = makeToyFx(E, { low: QL.level === 'low' }); S.tfx.warm();   // (the toy effects: chunky drops, stars, speed streaks)
     // ---- three computer riders: Rob, Bruno and Holly (B4 brings their riders; for now a grey rider on a jet ski in their colour)
     // (a party game: the friend is really on the water in Holly's place (their own phone's state, through sports/mp.js), with Rob and Bruno; the two
     // players start side by side, the host on the left)
@@ -207,7 +209,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
       .jsTag { position: fixed; left: 0; top: 0; z-index: 1; transform: translate(-50%, -100%); padding: 4px 9px 5px; border-radius: 10px; background: rgba(240,57,155,.9); border: 2px solid #fff; color: #fff; font: 400 13px/1 'Lilita One', sans-serif; letter-spacing: .4px; text-shadow: 0 1px 0 #7a3a00; white-space: nowrap; pointer-events: none; display: none; }`; document.head.appendChild(st); }
     S.meterEl = document.createElement('div'); S.meterEl.id = 'jsTurbo'; S.meterEl.className = 'hidden'; S.meterEl.innerHTML = '<i></i><b>TURBO</b>'; document.body.appendChild(S.meterEl);
     S.lensEl = document.createElement('div'); S.lensEl.id = 'jsLens'; document.body.appendChild(S.lensEl);
-    if (!document.getElementById('aqCss')) { const st = document.createElement('style'); st.id = 'aqCss'; st.textContent = 'body #combo { top: calc(130px + var(--safe-t, 0px)); } @media (orientation: landscape) and (max-height: 560px) { body.ta-open #banner { top: 53%; font-size: 40px; } }' + ENDCSS;   /* (GO! clear of the answer cards) */ document.body.classList.add('aqOn'); document.head.appendChild(st); }
+    if (!document.getElementById('aqCss')) { const st = document.createElement('style'); st.id = 'aqCss'; st.textContent = 'body #combo { top: calc(130px + var(--safe-t, 0px)); } @media (orientation: landscape) and (max-height: 560px) { body.aqOn #banner { top: 27%; font-size: 48px; } body.aqOn.ta-open #banner { top: 53%; font-size: 40px; } }' + ENDCSS;   /* (GO! clear of the answer cards) */ document.body.classList.add('aqOn'); document.head.appendChild(st); }
     // ---- steering: drag left/right anywhere (the drag carries on from where the last one aimed), or the arrow keys / A D; swipe up (↑ W space) for a trick
     const I = S.input, onBtn = (e) => e.target && e.target.closest && e.target.closest('button,.blabel,#card,a,input');
     addEventListener('pointerdown', (e) => { if (onBtn(e)) return; I.on = true; I.px = e.clientX; I.py = e.clientY; I.t0 = performance.now(); I.x0 = I.tx != null ? I.tx : S.x; I.tx = I.x0; I.pick = null; I.swiped = false; I.tc = false; });
@@ -269,6 +271,8 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
       // (the fox statue: a see-through copy of its material for the fade; worn while loading, so its shader is ready before the race)
       S.foxM = []; mapM.traverse((o) => { if (o.isMesh && (/^Fox[ _]waterfall/.test(o.name) || (o.parent && /^Fox[ _]waterfall/.test(o.parent.name)))) { const m0 = o.material, m1 = m0.clone(); m1.transparent = true; o.material = m1; S.foxM.push({ o, m0, m1 }); } });
       E.scene.add(mapM);
+      // (small things far away, a few pixels each: ~3-5k triangles in the busiest view. Drawn only up to 100 m on Low, 150 m on High)
+      mapM.updateMatrixWorld(true); S.small = []; mapM.traverse((o) => { if (!o.isMesh || !/^(Golden|Pearl|Landing|Coral_garden|Pontoon|Shipwreck|Breakwater)/.test(/^(mesh|Mesh|Object)/.test(o.name) || !o.name ? (o.parent && o.parent.name) || '' : o.name)) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const b = o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld); S.small.push({ o, c: b.center, r: b.radius }); });
     }
     // the start and finish: B1's arch across the river, its posts on the banks
     { const g = new THREE.Group(); if (archM) { const a = archM.clone(true); a.scale.set(0.78, 0.95, 0.95); g.add(a); } else { const a = new THREE.Mesh(new THREE.TorusGeometry(6.6, 0.6, 8, 28, Math.PI), new THREE.MeshStandardMaterial({ color: 0xff4d6d, roughness: 0.45 })); a.scale.y = 0.75; g.add(a); }
@@ -304,8 +308,8 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
       if (r.q && !r.cancelled) this.signMark(r.q, took);
       const at = S.ski.position.clone().setY(S.ski.position.y + 1.5);
       if (r.ok) { if (S.face) S.face.smile(1.4); S.streak++; const add = 100 + 50 * Math.max(0, E.combo - 1); S.pts += add; S.right++; S.turboT = Math.max(S.turboT, 2 + (S.streak % 3 === 0 ? 1 : 0)); snd('turbo'); E.juice(r, this.popAt(E), `+${add}`); E.shake(0.25);
-        if (S.streak % 3 === 0) E.pop('SUPER TURBO!', this.popAt(E), 'perfect'); for (let j = 0; j < 3; j++) spray(E, at, 14, 0, 1.5, 0, 4, 0.18); }
-      else if (!r.cancelled) { S.streak = 0; S.splashT = 1; S.clipEv = 'splash'; E.pop('SPLASH!', this.popAt(E), 'bad'); for (let j = 0; j < 3; j++) spray(E, at, 16, 0, 2, 0, 3, 0.2); E.sfx.thud && E.sfx.thud(); }
+        if (S.streak % 3 === 0) E.pop('SUPER TURBO!', this.popAt(E), 'perfect'); S.tfx.reward(at, S.streak % 3 === 0 ? 1.7 : 1.3); }
+      else if (!r.cancelled) { S.streak = 0; S.splashT = 1; S.clipEv = 'splash'; E.pop('SPLASH!', this.popAt(E), 'bad'); S.tfx.splash(at, 1.5); E.sfx.thud && E.sfx.thud(); }
     }
     await E.until(() => S.s >= L);
     S.phase = 'done'; S.doneT = E.T; const place = S.place; if (S.meterEl) S.meterEl.className = 'hidden';   // (BUG 104: the turbo meter goes with the race)
@@ -469,7 +473,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     if (BARE) { if (S.a) S.a.g.visible = false; if (S.fox) S.fox.sc.visible = false; for (const r of S.riders) r.g.visible = false; }
     if (race) { E.hud(PLACE[S.place], `LAP ${S.lap}/${LAPS} · ${S.pts} pts`); E.progress(S.s / L); }
     else if (S.phase !== 'done') E.hud('', 'AQUA ISLANDS');
-    FA.update(rdt);
+    FA.update(rdt); if (race && S.turboT > 0) S.tfx.speed(_v.copy(S.ski.position).setY(S.ski.position.y + 0.6), _c3.set(Math.sin(S.ski.rotation.y), 0, Math.cos(S.ski.rotation.y)), rdt); S.tfx.update(rdt);
     if (S.pod) S.pod.update(rdt, t);
     this.camera(E, rdt);
     sndTick(E, rdt);
@@ -539,7 +543,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     if (S.fox && !S.pod) this.clips(E, rdt); else if (S.a && !S.pod) { S.a.pose(this.pose(t), S.trick ? 18 : 10, rdt); S.a.update(); }   // (on the podium the podium poses him)
   },
   land(E, airT) {
-    S.jumps++; S.clipEv = 'land'; if (S.face && !S.trick) S.face.smile(0.9); snd('splash', Math.min(1.2, 0.5 + airT * 0.5)); const p = S.ski.position; for (let j = 0; j < 2; j++) spray(E, p, 18, 0, 2.4, 0, 3.6, 0.2); E.shake(0.12 + Math.min(0.2, airT * 0.12)); S.sqv = 5.2; const rg = S.rings.find((r) => r.t > 0.6) || S.rings[0]; rg.t = 0; rg.m.position.set(p.x, 0.09, p.z);
+    S.jumps++; S.clipEv = 'land'; if (S.face && !S.trick) S.face.smile(0.9); snd('splash', Math.min(1.2, 0.5 + airT * 0.5)); const p = S.ski.position; spray(E, p, 18, 0, 2.4, 0, 3.6, 0.2); S.tfx.splash(_v.copy(p).setY(0.12), 1.2 + 0.3 * Math.min(1, airT)); E.shake(0.12 + Math.min(0.2, airT * 0.12)); S.sqv = 5.2; const rg = S.rings.find((r) => r.t > 0.6) || S.rings[0]; rg.t = 0; rg.m.position.set(p.x, 0.09, p.z);
     if (airT > 0.75) this.lens(4 + Math.floor(airT * 4));
     const T = S.trick; S.trick = null; if (!T) return;
     if (T.u >= 0.96) { S.tricks++; S.lastTrick = T.name; const add = 60; S.pts += add; this.fill(E, 0.34); E.pop(T.name, this.popAt(E), 'perfect', `+${add}`); E.sfx.star && E.sfx.star(2); }
@@ -616,7 +620,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
       if (air && !r.air) r.vy = GRAV * (SPAN(Jr) / Math.max(8, r.v || V_CRUISE)) / 1.7;   // (their clips' air time, from the flight)
       r.air = air; r.y = y;
       r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.nk = race || S.phase === 'done' ? cl((-_v.copy(r.g.position).setY(y + 0.9).applyMatrix4(E.camera.matrixWorldInverse).z - 5) / 2.5, 0, 1) : (dc > 5.5 ? 1 : 0); r.g.visible = !S.pod && dc > 2.5 && (r.nk > 0 || r.fade > 0.04);   /* (near the camera he fades by depth: riding beside the camera he filled a corner of the frame) */ { const cs = dc < 24; if (r.cs !== cs) { r.cs = cs; r.g.traverse((o) => { if (!o.isMesh) return; if (o.userData.cast0 == null) o.userData.cast0 = o.castShadow; o.castShadow = cs && o.userData.cast0; }); } }   /* (a shadow only near the camera: the shadow pass drew every rival again) */ const lth = (S.mp ? (!r.friend && innerWidth > innerHeight ? 10 : 18) : 24) * (QL.level === 'low' && !r.friend ? 0.6 : 1), lod = dc > lth + (r.lo.visible ? -1.5 : 1.5);   /* (BUG 226: 3 m between going light and going full again: no one-frame flips) */   /* (BUG 224: a party in landscape sees more riders at once: the computer riders go light from 10 m) */   /* (a party game: the friend is a full Foxino, so the others go light sooner) */ if (r.lo.visible !== lod) { r.lo.visible = lod; r.ski.visible = !lod; }
-      if (r.toy && !lod) { const lv = dc > (r.toyLv === 1 ? 13 : 11) ? 2 : 1; if (lv !== r.toyLv) { r.toyLv = lv; r.toy.show(lv); } if (r.toy.glow) r.toy.glow.visible = !!(F && F.tu) && r.fade > 0.9; }   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
+      if (r.toy && !lod) { const lv = QL.level === 'low' || dc > (r.toyLv === 1 ? 13 : 11) ? 2 : 1; if (lv !== r.toyLv) { r.toyLv = lv; r.toy.show(lv); } if (r.toy.glow) r.toy.glow.visible = !!(F && F.tu) && r.fade > 0.9; }   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
       if (F) { const k = 1 - Math.exp(-15 * rdt); for (const [a, b] of [['tx', F.tx || 0], ['ty', F.ty || 0]]) { const c = r[a] || 0; r[a] = Math.abs(b - c) > 3 ? b : c + (b - c) * k; } if (r.air && !r.clip) { tx = r.tx; ty = r.ty; } }   /* (their tricks, only while it is in the air here; with clips the trick clip spins them) */
       r.g.rotation.set((r.air ? -0.1 : pitch) + tx, fr.yaw - r.turn.n + ty, r.turn.k * BANK + Math.sin(t * 1.3 + r.wob) * (r.clip ? 0.04 : 0.1));
       if (r.clip && r.g.visible && !lod) this.rivalClips(E, r, F, rdt, race); else if (r.clip) { r.wasAir = r.air; r.cn = F ? F.n || 0 : 0; }
@@ -639,6 +643,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
   },
   cull(E) {
     const t = S.waterU.uT.value, fx = S.hoopFx, a = fx ? E.T - fx.t : 9;
+    { const far = QL.level === 'low' ? 100 : 150; for (const q of S.small || []) q.o.visible = E.camera.position.distanceTo(q.c) - q.r < far; }
     if (S.arch) S.arch.visible = !!S.pod || E.camera.position.distanceTo(S.arch.position) < 80;   // (the arch: only near, ~6k)
     const nG = S.gates.find((g) => !g.done), pG = S.gates.filter((g) => g.done).pop(), showSet = (set) => (nG && nG.set === set) || (pG && pG.set === set && S.s - pG.s < 30) || S.phase === 'menu' || S.phase === 'start';   // (only the next question's hoops, and the last ones while he is still under them)
     for (const [j, set] of (S.hoopSets || []).entries()) if (set) { const on = showSet(set); for (const h of set) h.visible = on; if (on) for (const h of set) { h.userData.ring.rotation.z = Math.sin(t * 1.3 + j * 2 + h.userData.k) * 0.06;
@@ -675,7 +680,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     E.cam(pos, look, 60, fov - (done ? st * 6 : 0));
     E.focusAt = p; E.focus = p.distanceTo(E.camera.position);
     // (the fox statue under jump 1: gone while he is in the air over it, back once it is behind the camera)
-    if (S.foxM && !(S.warmN > 0)) { const op = S.phase === 'race' ? 1 - sstep(MID[0] - 8, MID[0] - 1, uc) * (1 - sstep(MID[0] + 16, MID[0] + 24, uc)) : 1; for (const F of S.foxM) { F.o.visible = op > 0.03; F.o.material = op < 1 ? F.m1 : F.m0; F.m1.opacity = op; } }
+    if (S.foxM && !(S.warmN > 0)) { const op = S.phase === 'race' ? 1 - sstep(MID[0] - 13, MID[0] - 7.5, uc) * (1 - sstep(MID[0] + 16, MID[0] + 24, uc)) : 1; for (const F of S.foxM) { F.o.visible = op > 0.03; F.o.material = op < 1 ? F.m1 : F.m0; F.m1.opacity = op; } }
     // the water patch rides with the camera, turned to the course: most of it ahead
     const cr = P.frame(S.s, {}); S.water.position.set(E.camera.position.x, 0, E.camera.position.z); S.water.rotation.y = cr.yaw;
   },
