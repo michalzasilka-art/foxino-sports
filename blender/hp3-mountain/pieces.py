@@ -1,6 +1,6 @@
 """The game pieces of the mountain, against Coder 4's COURSE.json.
-    blender -b --factory-startup -P pieces.py -- <folder of COURSE.json + hp3_course.py> <out folder> [cornice slabs cliff towers crags crevasse river1 river2 icefall gorge tunnel far]
-writes <out>/<piece>.glb (plain, see pack.cjs for the packed ones). The helicopter is in heli.py."""
+    blender -b --factory-startup -P pieces.py -- <folder of COURSE.json + hp3_course.py> <out folder> [cornice slabs cliff towers crags crevasse river1 river2 icefall gorge tunnel]
+writes <out>/<piece>.glb (plain, see pack.cjs for the packed ones). The helicopter is in heli.py, the ring of far mountains in far.py."""
 import math
 import os
 import sys
@@ -679,102 +679,6 @@ def tunnel():
 
 # ------------------------------------------------------------------ the far mountains all round: sharp ridges in two chains and a deep valley. The points carry no colour but
 # what is there: r = in the sun, g = rock, b = haze, a = forest; hp3mountain.js colours that for gold, blue and night
-def far():
-    from vol import decimate
-    rs = np.random.RandomState(17)
-    PK = []                                                                          # x, z, top, slope, ribs, seed
-    for R, n, h0, h1, k0 in ((540, 13, 80, 170, 0.85), (720, 15, 140, 270, 0.95), (930, 19, 230, 390, 1.0), (1100, 23, 300, 470, 1.05)):
-        off = rs.uniform(0, 6.28)
-        for i in range(n):
-            a = off + (i + rs.uniform(-0.28, 0.28)) / n * 2 * math.pi
-            h = h0 + (h1 - h0) * rs.uniform(0, 1) ** 1.2
-            ahead = math.cos(a)                                                       # +z: where he rides to. A gap there: the valley he falls into
-            if ahead > 0:
-                b = abs(math.degrees(math.asin(math.sin(a))))
-                h *= {540: 0.22 + 0.78 * float(sst(20, 48, b)), 720: 0.40 + 0.60 * float(sst(9, 30, b)), 930: 0.62 + 0.38 * float(sst(3, 14, b))}.get(R, 1.0)
-            PK.append((math.sin(a) * R * rs.uniform(0.94, 1.06), math.cos(a) * R * rs.uniform(0.94, 1.06), h, k0 * rs.uniform(0.9, 1.15), int(rs.randint(6, 9)), i + int(R)))
-
-    def H(x, z):
-        r = np.hypot(x, z)
-        x0, z0 = x, z
-        x, z = x + 26 * noise(x / 190, z / 190, seed=70), z + 26 * noise(x / 190, z / 190, seed=71)
-        base = -78 + 12 * noise(x0 / 90, z0 / 90, seed=72) + 40 * sst(600, 1000, r)
-        y = base
-        for px, pz, top, k, ribs, sd in PK:
-            d, a = np.hypot(x - px, z - pz), np.arctan2(z - pz, x - px)
-            w = np.sqrt((((a * ribs / 2 / np.pi + 0.30 * noise(d / 110 + sd % 97, a * 0.9, seed=80) + sd * 0.37) % 1) * 2 - 1) ** 2 + 0.002)
-            y = smax(y, top - d * k * (0.56 + 0.78 * w ** 0.9 * sst(0, 60, d)) * (1 - 0.22 * sst(70, 300, d)), 3)
-        up = sst(15, 110, y - base)
-        for lam, amp, sd in ((96, 24, 73), (44, 11, 74)):
-            n = noise(x0 / lam + 0.5 * noise(x0 / lam, z0 / lam, seed=sd + 9), z0 / lam, seed=sd)
-            y = y + up * amp * ((1 - np.sqrt(n * n + 0.002) * 1.5) - 0.45)
-        return y
-    nodes, eyes = [], [(0, 55.0, 0), (0, 150.0, 0), (0, 262.0, 0)]
-    N8, na = 12, 1080
-    rr = np.concatenate([np.linspace(70, 420, 34, endpoint=False), np.linspace(420, 1180, 190)]).astype(np.float32)
-    nr = len(rr)
-    aa = (np.arange(na) / na * 2 * math.pi).astype(np.float32)
-    A, Rr = np.meshgrid(aa, rr, indexing="ij")
-    Y = np.concatenate([H(np.sin(A[k:k + 60]) * Rr[k:k + 60], np.cos(A[k:k + 60]) * Rr[k:k + 60]) for k in range(0, na, 60)])
-    fine = lambda a: 0.42 + 0.58 * sst(-0.35, 0.86, np.cos(a))                         # the side he rides to gets more triangles: the rest is made smaller while the mesh is thinned, then blown up again
-    P = np.stack([np.sin(A) * Rr, Y, np.cos(A) * Rr], -1) * fine(A)[..., None]
-    i, j = np.meshgrid(np.arange(na), np.arange(nr - 1), indexing="ij")
-    Q = np.stack([(i * nr + j).ravel(), (i * nr + j + 1).ravel(), ((i + 1) % na * nr + j + 1).ravel(), ((i + 1) % na * nr + j).ravel()], 1)
-    p, T = decimate(P.reshape(-1, 3), Q, 5600)
-    p = (p / fine(np.arctan2(p[:, 0], p[:, 2]))[:, None]).astype(np.float32)
-    f = np.cross(p[T[:, 1]] - p[T[:, 0]], p[T[:, 2]] - p[T[:, 0]])
-    T = T[:, ::-1] if f[:, 1].sum() < 0 else T
-    # what no eye in the middle can see goes (rays against the thinned mesh itself, so there are no gaps)
-    from mathutils import Vector
-    from mathutils.bvhtree import BVHTree
-    tree = BVHTree.FromPolygons([tuple(map(float, q)) for q in p], [tuple(map(int, t)) for t in T])
-    keep = np.zeros(len(T), bool)
-    W3 = [(1 / 3, 1 / 3, 1 / 3)] + [w for a in (0.96, 0.6) for w in ((a, (1 - a) / 2, (1 - a) / 2), ((1 - a) / 2, a, (1 - a) / 2), ((1 - a) / 2, (1 - a) / 2, a))] + [(0.49, 0.49, 0.02), (0.49, 0.02, 0.49), (0.02, 0.49, 0.49)]
-    for n, t in enumerate(T):
-        for w in W3:
-            q = p[t[0]] * w[0] + p[t[1]] * w[1] + p[t[2]] * w[2]
-            for e in eyes:
-                d = Vector(q.tolist()) - Vector(e)
-                hit = tree.ray_cast(Vector(e), d.normalized(), d.length - 1.2)
-                if hit[0] is None or hit[2] == n:
-                    keep[n] = True
-                    break
-            if keep[n]:
-                break
-    log("rays: kept", int(keep.sum()), "of", len(T))
-    T = T[keep]
-    root = np.arange(len(p))
-    for _ in range(60):
-        lo = root[T].min(1)
-        new = root.copy()
-        np.minimum.at(new, T.ravel(), np.repeat(lo, 3))
-        if (new == root).all():
-            break
-        root = new
-    u, k, cnt = np.unique(root[T[:, 0]], return_inverse=True, return_counts=True)
-    T = T[cnt[k] > 8]
-    V0, N0, I0, _ = M.normals(p, T, 30)
-    sec = np.round(np.arctan2(p[T].mean(1)[:, 0], p[T].mean(1)[:, 2]) / (2 * math.pi / N8)).astype(int) % N8
-    sec[np.hypot(p[T][:, :, 0], p[T][:, :, 2]).min(1) < 400] = N8                      # (the floor of the valley is a piece of its own, so the lens can leave out the mountains it does not see)
-    sun = np.array((0.86, 0.34, 0.42)) / np.linalg.norm((0.86, 0.34, 0.42))
-    tot = 0
-    for q in range(N8 + 1):
-        I = I0[sec == q]
-        u, k = np.unique(I, return_inverse=True)
-        V, N, I = V0[u], N0[u], k.reshape(-1, 3)
-        r = np.hypot(V[:, 0], V[:, 2])
-        nl = N @ sun
-        lit = sst(-0.05, 0.42, nl)
-        hgt = V[:, 1] + 40
-        rock = sst(0.80, 0.62, N[:, 1] + 0.08 * noise(V[:, 0] / 40, V[:, 1] / 30, V[:, 2] / 40, seed=90)) * sst(35, 90, hgt) * (0.55 + 0.45 * (1 - lit))
-        wood = sst(105, 60, hgt + 26 * noise(V[:, 0] / 60, V[:, 2] / 60, seed=91)) * sst(-0.35, 0.1, noise(V[:, 0] / 52, V[:, 2] / 52, seed=92) + 0.35)
-        haze = np.clip(0.04 + 0.74 * sst(330, 1160, r) + 0.42 * sst(190, -10, hgt) * sst(260, 760, r), 0, 0.94)
-        nodes.append(dict(name="Far_%d" % q, mesh=[("M_Far", [V, N, np.stack([lit, rock, haze, wood], 1), I])]))
-        tot += len(I)
-    log("far mountains", tot, "tops", [round(k[2]) for k in PK][:8])
-    write_glb(os.path.join(OUT, "far.glb"), nodes, {"M_Far": {}})
-
-
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for job in JOBS:
