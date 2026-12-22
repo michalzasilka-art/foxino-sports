@@ -3,11 +3,16 @@
 import * as THREE from './lib/three.module.min.js';
 import { GLTFLoader } from './lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { toyMaterial, applyToy } from '/sports/toy/toykit.js?v=3';
+import { toyMaterial, applyToy, WORLDS } from '/sports/toy/toykit.js?v=3';
+import { MOODS } from '/sports/mood.js?v=4';
 import { makeCrowd } from '/sports/toy/crowd/toycrowd.js?v=1';
 import { G } from './pk2cam.js?v=1';
 
 const MODEL_V = 1, V3 = THREE.Vector3;
+// the last kick: first the sun is gone and the lamps are out, then the floodlights: he and the goal stand in white light, the stand sinks into blue
+{ const s = WORLDS.stadium, add = (n, w) => { WORLDS[n] = { ...s, ...w }; const q = WORLDS[n]; MOODS['toy-' + n] = { ...MOODS['toy-stadium'], top: q.skies[0], hor: q.skies[2], ridge: [q.skies[2], q.skies[2], q.skies[2]], sun: q.sun[0], grade: { ...MOODS['toy-stadium'].grade, vig: q.vig } }; };
+  add('pkdusk', { sky: 0x1a2468, shadow: 0x1c2170, sun: [0x8fa0ff, 30], skies: [0x0b1240, 0x1d2a74, 0x4a4aa8], cloud: 0x2c3a8c, clouds: 0.5, dark: 1, soft: 0.8, lean: 0.36, air: 0.7, warm: 0.2, rim: 2.6, vig: 0.9, dim: 0x5d66b8, farK: 0.5, lamp: 0x8fa0ff, lampK: 0, lampH: 0, glow: [0x5a5bd0, 0.2], stars: 0.6, kick: [0xaebcff, 0x5f7dff], rimC: 0xc4ccff });
+  add('pkfinal', { sky: 0x1b2f86, shadow: 0x262a86, sun: [0xfff6e6, 30], skies: [0x0a1450, 0x1f3796, 0x5a62c4], cloud: 0x33459c, clouds: 0.5, dark: 1, soft: 0.86, lean: 0.34, air: 0.72, warm: 0.2, rim: 2.8, vig: 0.72, dim: 0xc3cdf6, farK: 0.72, lamp: 0xfffbe8, lampK: 1, lampH: 0.5, spot: 1, glow: [0x6a78e0, 0.3], stars: 0.8, kick: [0xfff3d8, 0x6f9dff], rimC: 0xfff2dc, grade: [0.2, 0.02, 0.24, 0.06] }); }
 export async function makeWorld(E, o = {}) {
   const root = new THREE.Group(); root.name = 'pk2world'; E.scene.add(root); const W = { root, hidden: {}, tris: 0 }, low = !!E.low;
   const [info, kit] = await Promise.all([fetch(`/penalty/models/pk2/arena.json?v=${MODEL_V}`).then((r) => r.json()), new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/penalty/models/pk2/arena.glb?v=${MODEL_V}`).then((g) => g.scene)]);
@@ -30,6 +35,13 @@ export async function makeWorld(E, o = {}) {
       if (ch) s.levels.forEach((L, i) => { let n = 0; for (const p of s.at) if (p.lv === i) { for (const im of L) im.setMatrixAt(n, p.m); n++; } for (const im of L) { im.count = n; im.visible = n > 0; im.instanceMatrix.needsUpdate = true; } });
       s.levels.forEach((L) => { for (const im of L) W.tris += im.count * im.userData.tri; }); } };
 
+  // ---------- the shine of the floodlights: one soft star per lamp, turned to the lens. W.lamps(u): 0 = all out, 1 = all on; they go on from the far end toward the goal
+  { const at = ((info.pieces.Lamp || {}).places || []).map((p) => new V3(p.x, (p.y || 0) - 0.2, p.z)).sort((a, b) => b.z - a.z || Math.abs(a.x) - Math.abs(b.x)), n = at.length, c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (let i = 0; i <= 16; i++) { const r = i / 16, a = Math.pow(1 - r, 5) * 0.75 + 0.6 * Math.exp(-r * r * 90); q.addColorStop(r, `rgba(255,${Math.round(252 - 12 * r)},${Math.round(236 - 36 * r)},${Math.min(1, a).toFixed(4)})`); } g.fillStyle = q; g.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false }), Math.max(1, n)), age = new Float32Array(n).fill(9), on = new Uint8Array(n).fill(1), s = new V3(), col = new THREE.Color(); im.name = 'LampShine'; im.frustumCulled = false; im.userData.noCast = true; im.renderOrder = 4; im.count = n; for (let i = 0; i < n; i++) im.setColorAt(i, col.setScalar(1)); root.add(im); W.shine = 0.42; W.lit = 1; const lampGlass = new Set(); for (const s of sets) if (s.name === 'Lamp') s.levels.flat().forEach((m) => { if (m.userData.glow) { m.material = toyMaterial('glow', { own: true, vertexColors: m.material.vertexColors }); lampGlass.add(m.material); } });
+    const nb = at.filter((p) => p.z < 4 && Math.abs(p.x) < 20).length, na = n - nb;   // (the far sides quickly, then the row over the goal, lamp by lamp)
+    W.lamps = (u) => { W.lit = u; const m = u < 0.3 ? Math.round(na * u / 0.3) : na + Math.round(nb * (u - 0.3) / 0.7); W.net.mesh.material.color.setScalar(0.3 + 0.7 * u); for (const l of lampGlass) l.color.setScalar(0.12 + 0.88 * Math.min(1, Math.max(0, u - 0.3) * 1.6)); let ch = 0; for (let i = 0; i < n; i++) { const v = i < m ? 1 : 0; if (v !== on[i]) { on[i] = v; age[i] = 0; ch++; } } return ch; };
+    W.tickLamps = (dt, cam) => { for (let i = 0; i < n; i++) { age[i] += dt; const side = Math.abs(at[i].x) > 20 ? (at[i].x < 0 ? 'left' : 'right') : at[i].z < 4 ? 'back' : 'far', k = on[i] && !(W.hidden[side] && side === 'back') ? W.shine * (1 + 1.6 * Math.exp(-age[i] * 5)) : 0; im.setMatrixAt(i, M4.compose(at[i], cam.quaternion, s.setScalar(k > 0 ? 2.6 + 2.4 * W.shine : 0.0001))); im.setColorAt(i, col.setScalar(Math.min(1, k))); } im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }; }
+
   // ---------- tufts of grass where the lens lies on the ground: round the ball, along the line, at the posts
   { const rnd = ((a) => () => { a = (a * 16807) % 2147483647; return a / 2147483647; })(77), n = low ? 70 : 150, L = [...parts('Tuft_A'), ...parts('Tuft_B')], half = L.map((p) => { const im = new THREE.InstancedMesh(p.g, p.mat, n); im.count = 0; im.name = 'Tufts'; im.userData.noCast = true; im.receiveShadow = false; im.frustumCulled = false; root.add(im); return im; });
     if (half.length) for (let i = 0; i < n * 1.6; i++) { const im = half[i % half.length], near = rnd() < 0.7, x = near ? (rnd() - 0.5) * 7 : (rnd() < 0.5 ? -1 : 1) * (3.1 + rnd() * 0.6), z = near ? 3.5 + rnd() * 9 : -0.1 + rnd() * 0.7; if (im.count >= n || Math.hypot(x, z - G.spot) < 0.42) continue; const s = 0.62 + 0.55 * rnd(); im.setMatrixAt(im.count++, M4.compose(new V3(x, 0, z), Q4.setFromAxisAngle(UP, rnd() * 6.28), new V3(s, s, s))); } }
@@ -42,7 +54,7 @@ export async function makeWorld(E, o = {}) {
 
   W.net = makeNet(E, root);
   W.show = (side, on) => { W.hidden[side] = !on; if (side === 'back') CR[0].root.visible = !!on; };
-  W.update = (dt, cam, him = null) => { W.net.update(dt); W.lod(cam); CR[1].update(dt, cam, him); if (CR[0].root.visible) CR[0].update(dt, cam, him); };
+  W.update = (dt, cam, him = null) => { W.net.update(dt); W.lod(cam); W.tickLamps(dt, cam); CR[1].update(dt, cam, him); if (CR[0].root.visible) CR[0].update(dt, cam, him); };
   return W;
 }
 

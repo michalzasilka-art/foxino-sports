@@ -14,7 +14,7 @@
 //                 stands under it (FA.lane(k, x) with x = 0 .. 2, his exact place between the lanes, lets Foxino slide along). Tapping a card or the
 //                 keys 1 2 3 call onPick(k): the game steers him there. At the lift-off FA.tuck() shrinks the cards away; FA.pass(k) is the answer.
 //   how: 'tap'    the cards sit in the thumb zone at the bottom; a tap (or the keys 1 2 3) IS the answer.
-// ask({ slot: 0 | 1 | 2 }) puts the right word in that place (two players: both phones have the same right path); without it the words stay in their order.
+// ask({ q }) asks a question the game has made itself (or the friend's phone sent). ask({ slot: 0 | 1 | 2 }) puts the right word in that place (two players: both phones have the same right path); without it the words stay in their order.
 // secs, timeout and the bar count real seconds (update(rdt)), also when the world runs in slow motion; closedAt and ready() stay on the engine's clock E.T.
 // (fastask's 'ride' means 'steer' here, its 'world' means 'tap'; anchors are not used: the words never float in the world)
 // Right: a tick on the card, a burst, gone in 0.45 s. Wrong: a cross on his card and a tick on the right one, with the whole right sentence, for 1 s
@@ -77,8 +77,8 @@ export function makeFastAsk(E, o = {}) {
     ask(opts = {}) {
       return new Promise((resolve) => {
         if (A && !A.done) FA.cancel();
-        let q = null, again = false;
-        if (pend.length && E.asked >= pend[0].after) { q = pend.shift().q; again = true; }   // (a missed one comes back, once)
+        let q = opts.q || null, again = false;   // (opts.q = a ready question from the game or from the friend's phone: { before, after, right, words: [{ text, ok }], correct })
+        if (!q && pend.length && E.asked >= pend[0].after) { q = pend.shift().q; again = true; }   // (a missed one comes back, once)
         const tapped = opts.how === 'tap' || opts.how === 'world', want = Math.min(tapped ? 4 : 3, opts.n || 3);   // (four answers only where he taps: a ride has three lanes)
         for (let i = 0; i < 8 && window.FSQ && (!q || (q.words.length < want && !again)); i++) q = FSQ.make(FSQ.packs(), packIds(), { n: want, count: E.asked }) || q;   // (three lanes, three words: a sentence with fewer is skipped if there is another)
         if (!q) { resolve({ ok: true, k: 0, skipped: true }); return; }
@@ -147,7 +147,7 @@ export function makeFastAsk(E, o = {}) {
     if (ok) {
       E.right++; E.combo = (E.combo || 0) + 1; E.sfx && E.sfx.pop && E.sfx.pop(true); try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
       try { const r = cards[k].getBoundingClientRect(); burst(kind, r.left + r.width / 2, r.top + r.height / 2, { big: secs < 4 }); } catch (e) {}
-    } else { E.combo = 0; if (!E.missed.includes(q)) E.missed.push(q); if (!a.again) pend.push({ q, after: E.asked + againAfter }); E.sfx && E.sfx.pop && E.sfx.pop(false); }
+    } else { E.combo = 0; if (!E.missed.includes(q)) E.missed.push(q); if (!a.again && !a.opts.q) pend.push({ q, after: E.asked + againAfter }); E.sfx && E.sfx.pop && E.sfx.pop(false); }
     combo(); closeT = setTimeout(() => { if (A === a) close(false); }, ok ? 450 : 1000);
     FA.open = false; FA.closedAt = E.T + (ok ? 0 : 1);
     a.resolve({ ok, k, q, secs, timedOut, again: a.again, grade: !ok ? 'bad' : secs < 4 ? 'perfect' : secs < 8 ? 'great' : 'good' });
