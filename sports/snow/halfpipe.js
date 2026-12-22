@@ -1182,6 +1182,7 @@ const AIRS = { air: 1, kair: 1, bair: 1 };   // (the three kinds of air: pipe, k
 const kickH = (K, z) => K.lip * Math.pow(Math.max(0, Math.min(1, (z - K.s) / K.len)), 1.7);
 // (Sky Peaks 2) where a kicker's ride ends (the fixed landing, or the end of the roof he lands on), the roof strip's height under him, and the solid
 // height over the plane at z of any jump (ramp, table, back, roof, cabin: for the camera)
+const FIN = (o) => o.ph === 'end' || o.ph === 'stop';   // (over the finish line)
 const houses = () => (HP2 && S.hpC && S.hpC.houses) || [], roofAt = (z) => houses().find((B) => z >= B.z0 && z <= B.z1);
 const roofH = (z) => { const B = roofAt(z); if (!B) return 0; const L = B.strip.line, n = L.length - 1, u = (z - B.z0) / (B.z1 - B.z0) * n, i = Math.min(n - 1, Math.floor(u)); return L[i][1] + (L[i + 1][1] - L[i][1]) * (u - i); };
 const kEnd = (K) => K.D ? (K.onto ? houses().find((B) => B.id === K.onto).z1 : K.s + K.len + Math.max(K.D, 0.35 + (K.table || 0) + K.back) + 3) : K.s + K.len + (K.table || 0) + K.back + K.T * 11 + 2;
@@ -1661,7 +1662,7 @@ export default {
     if (S.cg) for (const o of E.scene.children.slice(n0)) S.cg.add(o);   // (R2: the kit joins this run's course group: a new run rebuilds it)
     E.scene.updateMatrixWorld();   // (S4: the kit's world positions before the first far-cull: else the first intro frame drew every tree and snowman, ~105k)
   },
-  reset(E) { if (HP2) hpJumpReset(); if (S.pod) S.pod.hide(); if (QC.g) qcBurst(E, true); SIGN.on = false; if (SIGN.m) SIGN.m.visible = false; Object.assign(S, { pend: null, nextTrick: null, airN: 0, pN: 0, s: 1, d: 0, side: 1, phase: 'menu', u: 0, air: 0, trick: null, airTr: [], bOops: false, spin: 0, flip: 0, cork: 0, pts: 0, shown: null, due: 0, hit: 0, v: 4, wob: 0, landT: 0, shotT: 0, asking: false, k1: 0, r1: 0, p1: 0, b1: 0, done: {}, kick: null, rail: null, fall: 0, fr: 0, railFall: false, rt: null, railWob: false, railYaw: 0, railClip: "", head: 0, fbuf: [], fAt: 0, fTrickK: '', gOn: false, fin: false, pr: null, pHead: null, pRoll: 0, pRoll0: null, igMiss: false }); E.snapCam(); },
+  reset(E) { { const l = S.fbuf[S.fbuf.length - 1]; if (l && FIN(l)) { S.fbuf = []; S.gOn = false; } }   /* (2026-12-22: a rematch on the same page: the friend's last run is over, their next one starts afresh; one they have begun already stays) */ if (HP2) hpJumpReset(); if (S.pod) S.pod.hide(); if (QC.g) qcBurst(E, true); SIGN.on = false; if (SIGN.m) SIGN.m.visible = false; Object.assign(S, { pend: null, nextTrick: null, airN: 0, pN: 0, s: 1, d: 0, side: 1, phase: 'menu', u: 0, air: 0, trick: null, airTr: [], bOops: false, spin: 0, flip: 0, cork: 0, pts: 0, shown: null, due: 0, hit: 0, v: 4, wob: 0, landT: 0, shotT: 0, asking: false, k1: 0, r1: 0, p1: 0, b1: 0, done: {}, kick: null, rail: null, fall: 0, fr: 0, railFall: false, rt: null, railWob: false, railYaw: 0, railClip: "", head: 0, fbuf: [], fAt: 0, fTrickK: '', gOn: false, fin: false, pr: null, pHead: null, pRoll: 0, pRoll0: null, igMiss: false }); E.snapCam(); },
   menu() { S.phase = 'menu'; },
   // (2026-12-07) the teacher's whiteboard (?cast=1): hpcast.js draws the class's line, the cameras and the standings
   async cast(E) { const m = await import('./hpcast.js?v=4'), self = this; S.castM = m.default; if (S.a) S.a.g.visible = false;
@@ -1955,7 +1956,9 @@ export default {
   friendGhost(E, t, rdt) {
     const G = S.ghost, F = E.mpFriend, { THREE } = E; if (!F || !E.MP.alive) { G.g.visible = false; return; }
     const B = S.fbuf;
-    if (F.at !== S.fAt && F.ph && F.ph !== 'menu' && F.ph !== 'drop' && F.s != null) { S.fAt = F.at; if (!B.length || F.s >= B[B.length - 1].s) B.push(Object.assign({}, F)); }
+    if (F.at !== S.fAt && F.ph && F.s != null) { S.fAt = F.at; const l = B[B.length - 1], top = F.ph === 'menu' || F.ph === 'drop';
+      if (l && (top || F.s < l.s - 80)) { B.length = 0; S.gOn = false; }   // (they are back at the top: a rematch. Their old track goes)
+      if (!top && (B.length ? F.s >= B[B.length - 1].s : !FIN(F))) B.push(Object.assign({}, F)); }   // (a finish with no run before it = last round's)
     if (!B.length) {   // (the friend is still at the top: standing there, until they drop in)
       if (S.phase === 'menu' || S.phase === 'drop' || F.ph === 'menu' || F.ph === 'drop') { G.g.visible = true; G.g.position.set(-2.2, -1 * S.SL, 1); G.g.rotation.set(0, 0, 0); G.g.rotateX(SLA()); if (G.isClip) { G.want('stance_idle'); G.update(rdt); } else { G.pose(this.ridePose(t + 0.7, 0), 8, rdt); G.update(); } }
       else G.g.visible = false;
