@@ -1,7 +1,7 @@
 import { makePodiumHP } from './podium-halfpipe.js?v=3';   // (2026-12-03: the 3D podium scene at the end of a run)
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
 import { setSnowText, hpuiInstall, trickName, drawSign, SNOW } from './hpui.js?v=4';   // (2026-11-28: the Snowboard text and score look)
-import { hpWorld } from './hpworld.js?v=12';
+import { hpWorld } from './hpworld.js?v=14';
 import { MOODS } from '../mood.js?v=4';   // (the same address as engine.js: the same object, so the preset below is there when the engine asks)
 // (2026-12-21, lead: "a chain of islands in the sky") Sky Peaks' own sky: his maps' blues, the horizon and the fog clearly blue, no mountain ridges
 // (their three colours are the horizon's: the bands melt away), a bright midday sun, a stronger fill and rim so Foxino's purple and orange read from behind
@@ -2014,7 +2014,8 @@ export default {
       if (K) { const lipZ = K.s + K.len, big = K === BIG;
         if (!fl) { const u = ss5((S.s - (K.s - 14)) / 12), back = (big ? 8.5 : 6.2) - (big ? 2.5 : 1.4) * u; pos.set(X(S.s - back) + (P.x - X(S.s)) * 0.9, P.y + (big ? 3.4 : 2.6) - (big ? 1.6 : 1.3) * u, S.s - back); look.set(P.x, P.y + 0.9, P.z + 6); }
         else { const f = Math.min(1, S.air / S.airT), hi = (big ? 1.9 : 1.6) + (big ? 0.9 : 0.9) * ss5(f / 0.35), bk = big ? 6 - 0.8 * ss5(f / 0.3) : 5.4 - 0.5 * ss5(f / 0.35); k = big ? 10 : 8;   // (2026-12-22, lead: "he gets very small ... at least a sixth of the screen", "never behind or inside the cabin ... the same for the two houses": close behind and a little over him all the way, never far back; led by its own speed, so the smoothing does not drop back)
-          const V = S.camV || {}, lead = (v, m) => Math.max(-m, Math.min(m, (v || 0) / k)); pos.set(X(S.s - bk) + (P.x - X(P.z)) * 0.9, P.y + hi + lead(V.y, 1.6), S.s - bk + lead(V.z, 1.8)); look.set(P.x, P.y + 0.4 + 0.8 * ss5((f - 0.55) / 0.3) + lead(V.y, 1.6), P.z + 3); } }
+          const wet = S.fK && S.fK.dip ? ss5(f / 0.1) * (1 - ss5((f - 0.5) / 0.35)) : 0;   // (over the river: higher and tipped down, so the water runs under him while he answers)
+          const V = S.camV || {}, lead = (v, m) => Math.max(-m, Math.min(m, (v || 0) / k)); pos.set(X(S.s - bk) + (P.x - X(P.z)) * 0.9, P.y + hi + 1.3 * wet + lead(V.y, 1.6), S.s - bk + lead(V.z, 1.8)); look.set(P.x, P.y + 0.4 - (E.camera.aspect > 1 ? 0.5 : 2.1) * wet + 0.8 * ss5((f - 0.55) / 0.3) + lead(V.y, 1.6), P.z + 3); } }
       if (S.phase === 'air') { const w = S.pcam = E.damp(S.pcam || 0, S.asking || QC.g ? 0 : 1, 5, rdt); pos.y += (P.y + 2.8 - pos.y) * w; pos.z -= 0.8 * w; look.y += (P.y + (innerWidth < innerHeight ? -1.2 : 0.3) - look.y) * w; } else if (S.phase !== 'cross') S.pcam = 0;   // (the pipe airs from a little above: the lip, the decks and the pines far under him show how high he is)
       { let h = 0; for (const dz of [-1, 0, 2, 4]) h = Math.max(h, featH(pos.z + dz)); if (h > 0) pos.y = Math.max(pos.y, pl(pos.z) + h + 1.6); }   // (never inside a ramp, the table, the step or the cabin)
       for (const R of HJ.rings) { const c = R.grp.position; if (Math.abs(pos.z - c.z) > 2.2) continue; const dx = pos.x - c.x, dy = pos.y - c.y, r = Math.hypot(dx, dy); if (r > R.R.rIn - 1 && r < R.R.rOut + 1.6) { const t = (R.R.rIn - 1) / r; pos.x = c.x + dx * t; pos.y = c.y + dy * t; } } }   // (through a ring's opening, never into its snow)
