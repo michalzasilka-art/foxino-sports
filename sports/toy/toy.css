@@ -31,12 +31,13 @@
 .ta-c.k0 { --face: #e84fb5; --edge: #a92f86; --hi: #ff8fd6; --pale: #ffe9f6; transform-origin: 0 40%; }
 .ta-c.k1 { --face: #ffc928; --edge: #c98a12; --hi: #ffe68f; --pale: #fff6d6; transform-origin: 50% 40%; }
 .ta-c.k2 { --face: #2f6bff; --edge: #2347b8; --hi: #7ea5ff; --pale: #e6eeff; transform-origin: 100% 40%; }
+.ta-c.k3 { --face: #19c9be; --edge: #0e857f; --hi: #8ff5ea; --pale: #dcfaf6; transform-origin: 100% 40%; }
 .ta-c.k2 .ta-w, .ta-c.k0 .ta-w { color: #fff; }
 .ta-w { display: block; flex: none; text-align: center; white-space: pre; pointer-events: none; }
 .ta-sh { position: absolute; left: 50%; top: calc(var(--badge) * -.56); width: var(--badge); height: var(--badge); margin-left: calc(var(--badge) * -.5); pointer-events: none; }
 .ta-sh svg, .ta-mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
 #ta.on .ta-c { opacity: 1; transform: none; pointer-events: auto; }
-#ta.on .ta-c.k1 { transition-delay: .03s; } #ta.on .ta-c.k2 { transition-delay: .06s; } #ta.set .ta-c.ta-c { transition-delay: 0s; }
+#ta.on .ta-c.k1 { transition-delay: .03s; } #ta.on .ta-c.k2 { transition-delay: .06s; } #ta.on .ta-c.k3 { transition-delay: .09s; } #ta.set .ta-c.ta-c { transition-delay: 0s; }
 #ta.tap .ta-c:active { transform: translateY(4px); box-shadow: inset 0 2px 0 var(--hi), inset 0 -1px 0 var(--edge), 0 0 0 3px var(--ink); }
 
 /* steering: the other two rest (pale face, their colour as a thick frame), his own is full colour, bigger, with Foxino under it */
@@ -53,6 +54,9 @@
 /* tapping: the cards sit in the thumb zone */
 #ta.tap .ta-row { position: fixed; left: calc(var(--side) + var(--safe-l, 0px)); right: calc(var(--side) + var(--safe-r, 0px)); bottom: calc(var(--foot) + var(--safe-b, 0px)); width: auto; margin: 0 auto; }
 #ta.tap { --ch: 72px; }
+/* four answers: two by two, as the corners of a goal; every card keeps its shape on its left edge, so the word gets the whole height */
+#ta.four .ta-row { flex-wrap: nowrap; } #ta.grid .ta-row { flex-wrap: wrap; row-gap: 22px; } #ta.grid .ta-c { flex: 1 1 calc(50% - var(--gap)); } #ta.grid.tap { --ch: 62px; } #ta.grid .ta-c.k2 { transform-origin: 0 40%; }
+#ta.tap.long.four { --side: 6px; }
 
 /* three long words: the cards use the whole width */
 #ta.long { --gap: 5px; --side: 5px; } #ta.steer.lit.long .ta-c:not(.me) { transform: scale(.985); }
