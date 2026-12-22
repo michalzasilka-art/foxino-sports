@@ -1,0 +1,103 @@
+{
+ "pieces": {
+  "break_deck_1": {
+   "tris": 160,
+   "limit": 160,
+   "verts": 221,
+   "size_xyz_m": [
+    2.74,
+    0.34,
+    2.38
+   ],
+   "note": "origin: middle of the ridden surface (top of the planks); 2 m along the ride. Back end (-Z) snapped"
+  },
+  "break_deck_2": {
+   "tris": 160,
+   "limit": 160,
+   "verts": 221,
+   "size_xyz_m": [
+    2.68,
+    0.34,
+    2.39
+   ],
+   "note": "origin: middle of the ridden surface (top of the planks); 2 m along the ride. Back end (-Z) snapped"
+  },
+  "break_deck_3": {
+   "tris": 160,
+   "limit": 160,
+   "verts": 221,
+   "size_xyz_m": [
+    2.71,
+    0.34,
+    2.39
+   ],
+   "note": "origin: middle of the ridden surface (top of the planks); 2 m along the ride. Back end (-Z) snapped"
+  },
+  "break_post": {
+   "tris": 180,
+   "limit": 200,
+   "verts": 218,
+   "size_xyz_m": [
+    4.14,
+    7.6,
+    0.61
+   ],
+   "note": "origin like the deck's; the deck lies on its beam at y -0.30; feet at y -7.9 (0.4 m for the ground)"
+  },
+  "break_rope": {
+   "tris": 60,
+   "limit": 60,
+   "verts": 64,
+   "size_xyz_m": [
+    0.3,
+    1.35,
+    2.0
+   ],
+   "note": "origin like the deck's; his left side (+X). Turn by 180 degrees for the right side"
+  },
+  "break_bit_1": {
+   "tris": 24,
+   "limit": 40,
+   "verts": 33,
+   "size_xyz_m": [
+    1.03,
+    0.12,
+    0.27
+   ],
+   "note": "origin in its middle"
+  },
+  "break_bit_2": {
+   "tris": 40,
+   "limit": 40,
+   "verts": 56,
+   "size_xyz_m": [
+    0.85,
+    0.08,
+    0.25
+   ],
+   "note": "origin in its middle"
+  },
+  "break_bit_3": {
+   "tris": 20,
+   "limit": 40,
+   "verts": 28,
+   "size_xyz_m": [
+    0.93,
+    0.08,
+    0.1
+   ],
+   "note": "origin in its middle"
+  },
+  "break_bit_4": {
+   "tris": 24,
+   "limit": 40,
+   "verts": 33,
+   "size_xyz_m": [
+    0.72,
+    0.23,
+    0.16
+   ],
+   "note": "origin in its middle"
+  }
+ }
+}

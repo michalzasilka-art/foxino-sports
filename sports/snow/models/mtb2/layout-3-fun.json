@@ -1,0 +1,13 @@
+[
+{"piece": "forest_log_pile_01", "s": 62.0, "d": -4.7, "up": 0.0, "base": "ground", "turn": -0.4363, "scale": 1.0, "face": "trail"},
+{"piece": "forest_birdhouse_01", "s": 284.5, "d": -4.65, "up": 0.0, "base": "ground", "turn": -1.0472, "scale": 1.0, "face": "trail"},
+{"piece": "forest_hammock_01", "s": 376.5, "d": 4.65, "up": 0.0, "base": "ground", "turn": 0.4363, "scale": 1.0, "face": "trail"},
+{"piece": "forest_socks_01", "s": 595.5, "d": 4.76, "up": 0.0, "base": "ground", "turn": 0.4363, "scale": 1.0, "face": "trail"},
+{"piece": "forest_picnic_01", "s": 642.0, "d": 4.85, "up": 0.0, "base": "ground", "turn": 0.6981, "scale": 1.25, "face": "trail"},
+{"piece": "forest_boot_01", "s": 763.5, "d": 4.16, "up": 0.0, "base": "ground", "turn": 1.0472, "scale": 1.0, "face": "trail"},
+{"piece": "forest_log_pile_01", "s": 865.5, "d": 5.16, "up": 0.0, "base": "ground", "turn": 0.4363, "scale": 1.0, "face": "trail"},
+{"piece": "forest_swing_01", "s": 974.0, "d": -4.95, "up": 0.0, "base": "ground", "turn": -0.6109, "scale": 1.0, "face": "trail"},
+{"piece": "forest_boot_01", "s": 1087.5, "d": -4.1, "up": 0.0, "base": "ground", "turn": -1.0472, "scale": 1.0, "face": "trail"},
+{"piece": "forest_kite_01", "s": 1314.5, "d": -5.15, "up": 0.0, "base": "ground", "turn": -1.0472, "scale": 1.0, "face": "trail"},
+{"piece": "forest_hammock_01", "s": 1386.5, "d": -5.06, "up": 0.0, "base": "ground", "turn": -0.4363, "scale": 1.0, "face": "trail"}
+]

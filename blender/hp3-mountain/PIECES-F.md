@@ -4,6 +4,12 @@ Models: `sports/snow/models/hp3/*.glb` (13 files, 439 KB). Helper: `sports/snow/
 
 Pictures: `previews/pieces-ride.png` (the game's cameras, made without a browser) and `previews/pieces-start-screen.jpg` (real browser: the start screen with the helicopter).
 
+## Part 2 twice: mine and Blender D's
+
+The lead gave the ravine to Blender D while mine was already done. `addMountain(E, T, W, { low, part2: false })` leaves out river-1, river-2, ice-fall, gorge, tunnel and the crags from s 300 on, and does not touch their stand-ins, so `addRavine()` of Blender D (`hp3ravine.js`) can come right after it. Both in one picture: `previews/ravine-two-versions.png` (top mine, bottom Blender D). My advice: take Blender D's, it is a real ravine with tall walls on both sides.
+
+Test: `PART2=0 RAVINE=1 node ingame.cjs ...` with hp3ravine.js in the game folder and the rv-*.glb beside my models.
+
 ## Into the game: one line, right after makeWorld()
 
 ```js
