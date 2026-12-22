@@ -10,6 +10,9 @@ CHUNKS = [("wall_1", 314.0, 360.4), ("wall_2", 378.8, 439.4), ("wall_3", 457.2, 
 LOWER = [(462, 489, 1, 2.6), (566, 607, 1, 1.2), (470, 489, -1, 4.0)]                    # (from s, to s, side + = right, not higher): the look back and the avalanche need the room
 
 
+VILLAGE = 594.5
+
+
 def seep(rs, b, sg, zc, w, top, low, fine):
     """water that ran down the rock and froze: ribs of ice that lie on the face of the block b (sg: +1 the face looks towards +x) and hang down with ragged ends"""
     from gorges import WHITE
@@ -78,6 +81,9 @@ def make(out):
                                 B.append(wedge(rs, -d + sd * r * rs.uniform(-0.1, 0.35), z + rs.choice((-1, 1)) * r * rs.uniform(0.75, 1.0), r * rs.uniform(0.55, 0.75), gy - 4, t * rs.uniform(0.50, 0.78), "step", 5, **{**q, "small": False}))
                             free.append((round(s, 1), round(d, 1), round(r * 1.1, 1)))
                     s += step * rs.uniform(0.75, 1.25)
+        far_end = lambda b: S.s + max(p[2] for _, Q in stone.solid(b.planes) for p in Q)       # the village begins at s 594: its houses and walls stand there
+        B, ice = [b for b in B if far_end(b) < VILLAGE], [i for i in ice if far_end(i[0]) < VILLAGE]
+        free[:] = [f for f in free if f[0] + f[2] / 1.1 < VILLAGE]
         chunks.append((S.s, B))
         zm = lambda b: float(np.mean([p[2] for _, Q in stone.solid(b.planes) for p in Q]))
         halves = [("a", [b for b in B if zm(b) < 0]), ("b", [b for b in B if zm(b) >= 0])]    # two halves, so only the near one is drawn in full
