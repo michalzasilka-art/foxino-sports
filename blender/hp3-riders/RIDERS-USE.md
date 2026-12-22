@@ -1,5 +1,7 @@
 # The new riders of the extreme halfpipe: how the game uses them (Blender E, 22 Dec 2026, branch hp3/e)
 
+**Since 23 Dec 2026 the files are packed.** The loader needs `setMeshoptDecoder(MeshoptDecoder)`, and right after `loadAsync` comes `await clips(g, THREE)` (from boots.js): it fills `g.animations`. Without that line the rider has no clips and stands with his arms out.
+
 | file | what |
 |---|---|
 | `sports/snow/models/hp3/foxino-hp3.glb` | Foxino exactly as in `models/foxino-snowrider.glb` (Michal, 22 Dec: "use the old foxino model"): face, hair, goggles on the forehead, purple board with lightning, bindings, boots. 8,075 triangles, 2 draw calls. New are only the 42 clips and the skin weights of 468 points (boot buckles and one button that used to float) |
