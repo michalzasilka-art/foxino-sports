@@ -4,7 +4,7 @@ import numpy as np
 import hr_look as K
 C = lambda h: K.lin(K.h2(h))
 LEN, TOP, FLAT, KICK = .490, .034, .325, .088                                            # half length, height of the deck, where the tips begin to rise, how high
-LOOK = {'foxino': dict(deck='2F2A86', deck2='FF7A1F', base='FF7A1F', base2='2A2478', claw='FFE9C8', side='1E1A4E', edge='C9D3E6')}
+LOOK = {'foxino': dict(deck='2F2A86', deck2='FF8A26', base='FF9A33', base2='3A33A8', claw='FFF6E2', side='1E1A4E', edge='D5DEF0')}
 
 
 class Part:
@@ -54,8 +54,8 @@ def claw(x, z, L, w, tilt, bend=0.):
     a = np.radians(tilt); d, n = np.array([np.cos(a), np.sin(a)]), np.array([-np.sin(a), np.cos(a)]); c = np.array([x, z]); return [c - d * L / 2, c - d * L * .08 + n * w / 2, c + d * L / 2, c + d * L * .02 - n * w / 2]
 
 
-def board(who='foxino', nx=30, k=1.0):
-    L = {n: C(v) for n, v in LOOK[who].items()}; u = np.linspace(-1, 1, nx + 1); X = np.sign(u) * LEN * (1 - (1 - np.abs(u)) ** 1.55) * .9995; m = 3; parts = []; eps = 1e-4
+def board(who='foxino', nx=18, k=1.0):
+    L = {n: C(v) for n, v in LOOK[who].items()}; u = np.linspace(-1, 1, nx + 1); X = np.sign(u) * LEN * (1 - (1 - np.abs(u)) ** 1.8) * .9995; m = 3; parts = []; eps = 1e-4
     slope = lambda f, x: (f(x + eps) - f(x - eps)) / (2 * eps)
     def surf(P, top):                                                                    # a point of the plan (x, z) on the deck or the base, with its normal
         x = P[:, 0]; y = rise(x) + (thick(x) if top else 0); s = slope(lambda q: rise(q) + (thick(q) if top else 0), x); n = np.stack([-s, np.ones_like(s), np.zeros_like(s)], 1); n /= np.linalg.norm(n, axis=1, keepdims=True); return np.stack([x, y, P[:, 1]], 1), n if top else -n
@@ -66,7 +66,7 @@ def board(who='foxino', nx=30, k=1.0):
             q = np.array([[xi[i], -w[i]], [xi[i + 1], -w[i + 1]], [xi[i + 1], w[i + 1]], [xi[i], w[i]]]); q = q[[j for j in range(4) if np.linalg.norm(q[j] - q[j - 1]) > 1e-6]]
             if len(q) > 2: strips.append(q)
         if top: shapes = [(L['deck2'], [[.262, -.2], [.60, -.2], [.60, .2], [.372, .2]]), (L['deck2'], [[-.262, .2], [-.60, .2], [-.60, -.2], [-.372, -.2]])] + [(L['claw'], claw(x, 0, .235, .017, 68)) for x in (-.038, .0, .038)]
-        else: shapes = [(L['base2'], [[-.07, -.2], [.10, -.2], [.07, .2], [-.10, .2]]), (L['base2'], [[.335, -.2], [.60, -.2], [.60, .2], [.305, .2]]), (L['base2'], [[-.335, .2], [-.60, .2], [-.60, -.2], [-.305, -.2]])] + [(L['claw'], claw(sx * (x + .19), 0, .24, .020, 68)) for sx in (1, -1) for x in (-.040, 0, .040)]
+        else: shapes = [(L['base2'], [[-.07, -.2], [.10, -.2], [.07, .2], [-.10, .2]]), (L['base2'], [[.335, -.2], [.60, -.2], [.60, .2], [.305, .2]]), (L['base2'], [[-.335, .2], [-.60, .2], [-.60, -.2], [-.305, -.2]])] + [(L['claw'], claw(sx * (x + .19), 0, .24, .022, 68)) for sx in (1, -1) for x in (-.042, 0, .042)]
         left, col = [(p, L['deck'] if top else L['base']) for p in strips], []
         for c, quad in shapes:
             nxt = []
@@ -79,7 +79,7 @@ def board(who='foxino', nx=30, k=1.0):
         parts.append(Part('deck' if top else 'base', np.vstack(V), np.vstack(N), F, np.vstack(Q), gloss=.14))
     # sidewall and steel edge: rings round the outline
     def ring(ins, h, tilt): p = O - No * ins; x = p[:, 0]; y = rise(x) + h * thick(x); nn = np.stack([No[:, 0] * np.cos(tilt), np.full(nr, np.sin(tilt)), No[:, 1] * np.cos(tilt)], 1); return np.stack([p[:, 0], y, p[:, 1]], 1), nn
-    for nm, a, b, c in (('edge', ring(.008, 0, -1.2), ring(0, .13, -.35), L['edge']), ('side', ring(0, .13, -.1), ring(0, .72, .35), L['side']), ('bevel', ring(0, .72, .45), ring(.011, 1.0, 1.25), L['side'])):
+    for nm, a, b, c in (('edge', ring(.008, 0, -1.2), ring(0, .20, -.35), L['edge']), ('side', ring(0, .20, -.1), ring(.011, 1.0, .9), L['side'])):
         V = np.vstack([a[0], b[0]]); N = np.vstack([a[1], b[1]]); F = []
         for i in range(nr): j = (i + 1) % nr; F += [(i, j, nr + j), (i, nr + j, nr + i)]
         F = np.array(F); g = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); F = np.where(((g * N[F].mean(1)).sum(1) < 0)[:, None], F[:, ::-1], F); parts.append(Part(nm, V, N, F, np.tile(c, (len(V), 1)), 'M_ToyMetal' if nm == 'edge' else 'M_Toy', gloss=.7 if nm == 'edge' else .2))

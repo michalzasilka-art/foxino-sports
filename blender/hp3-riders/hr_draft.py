@@ -9,6 +9,7 @@ SC = 1.3 / .975                                                                 
 class Fox:
     def __init__(s, path=None, who='foxino', gear=True):
         r = s.r = Rider(path or os.path.join(MODELS, 'foxino-snowrider.glb')); s.body = next(i for i, n in enumerate(r.N) if 'mesh' in n and r.name[r.par[i]] == 'Body'); s.face(r, {'MouthClosed': 1}); s.p = Puppet(r); s.pic = {s.body: K.picture(r, s.body)}; s.board = BD.board(who); s.p.boardpts = np.vstack([p.V for p in s.board]); s.gear = []
+        s.p.hide = {i for i, n in enumerate(r.N) if 'mesh' in n and i != s.body}
         if gear: import hr_gear; s.gear = hr_gear.gear(s)
 
     def face(s, r, keys):
@@ -53,3 +54,25 @@ def picture(fox, pose, view, W, H, y=0., a=.38, more=(), **kw):
 
 def draft(fox, poses, path, views=(BACK, SIDE, Q34, SIDE2), W=300, H=320, y=0., ss=1, **kw):
     K.sheet(path, [[K.render(fox.items(p, y), *v, W, H, ss=ss, **kw) for v in views] for p in poses])
+
+
+def bake(fox, clip, fps=60, limit=9.):
+    """one clip as numbers: times, translations, rotations of all nodes, every frame. Elbows and knees that would flip from one side to the other are led round softly
+    (their direction is smoothed over time, only as much as needed: at most `limit` degrees in a frame). Returns also the fastest swing of an elbow or knee, degrees in a frame."""
+    T, lp, fn, y = clip; n = max(2, int(round(T * fps))) + 1; ts = np.linspace(0, T, n); Q = [fn(t) for t in ts]; p = fox.p; p.poles = {}; seen = []
+    for q in Q: p.world(q); seen.append(dict(p.seen))
+    use, worst = {}, 0
+    for k in seen[0]:
+        raw = np.array([s[k][0] for s in seen]); d = np.array([s[k][1] for s in seen]); best = None
+        for sg in (0, 1.5, 2.5, 4, 6, 9, 13, 18):
+            v = raw
+            if sg:
+                m = int(3 * sg); w = np.exp(-.5 * (np.arange(-m, m + 1) / sg) ** 2); w /= w.sum(); i = np.arange(-m, n + m); i = i % (n - 1) if lp else np.clip(i, 0, n - 1); v = np.stack([np.convolve(raw[i][:, c], w, 'valid') for c in range(3)], 1)
+            v = v - d * (v * d).sum(1, keepdims=True); L = np.linalg.norm(v, axis=1, keepdims=True); v = v / np.maximum(L, 1e-9); a = np.degrees(np.arccos(np.clip((v[1:] * v[:-1]).sum(1), -1, 1))).max()
+            if best is None or a < best[0]: best = (a, v, sg)
+            if a < limit: break
+        worst = max(worst, best[0])
+        if best[2]: use[k] = best[1]
+    TT, RR = [], []
+    for i in range(n): p.poles = {k: v[i] for k, v in use.items()}; a, b = p.local(Q[i], y(ts[i]) if callable(y) else y); TT.append(a); RR.append(b)
+    p.poles = {}; return ts, np.array(TT), np.array(RR), worst
