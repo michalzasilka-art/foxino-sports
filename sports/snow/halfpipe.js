@@ -1,14 +1,19 @@
 import { makePodiumHP } from './podium-halfpipe.js?v=3';   // (2026-12-03: the 3D podium scene at the end of a run)
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
 import { setSnowText, hpuiInstall, trickName, drawSign, SNOW } from './hpui.js?v=4';   // (2026-11-28: the Snowboard text and score look)
-import { hpWorld } from './hpworld.js?v=11';
+import { hpWorld } from './hpworld.js?v=12';
 import { MOODS } from '../mood.js?v=4';   // (the same address as engine.js: the same object, so the preset below is there when the engine asks)
 // (2026-12-21, lead: "a chain of islands in the sky") Sky Peaks' own sky: his maps' blues, the horizon and the fog clearly blue, no mountain ridges
 // (their three colours are the horizon's: the bands melt away), a bright midday sun, a stronger fill and rim so Foxino's purple and orange read from behind
 if (!MOODS.skypeaks) MOODS.skypeaks = { top: 0x3f9bef, hor: 0x98ddff, ridge: [0x98ddff, 0x98ddff, 0x98ddff], sun: 0xfff6e8, sunI: 2.0, sunEl: 0.62, sunK: 0, sunAz: 3.14,
   hemiSky: 0xe8f4ff, hemiGround: 0xa8bcd8, hemi: 0.3, rim: 0xffffff, rimI: 1.1, exposure: 1.05, fogK: 1.2, flakes: 0, flakeA: 0, grade: { sat: 1.1, warm: 0, gold: 0, vig: 0.22, con: 0.1, blur: 0, glow: 0 } };   // (2026-12-21, Sky Peaks: the new course's world: islands, clouds, the lanes' models)
 const HP2 = !/[?&]hp=old/.test(location.search + (() => { try { return window.parent !== window ? '&' + window.parent.location.search.slice(1) : ''; } catch (e) { return ''; } })());   // (2026-12-21, Michal: "completly redesign ... the halfpipe game": the new course is the game; ?hp=old = the course before)
-const HP2_ORDER = ['k1', 'r1', 'r2', 'k2', 'k4', 'p', 'r3', 'r4', 'k3', 'big'];   // (Sky Peaks: one fixed run; the campfire cave rides between the table top and the step-up; see models/hp2/course.json)
+const HP2_ORDER = ['k1', 'r1', 'r2', 'rv', 'k2', 'k4', 'h2', 'h3', 'p', 'r3', 'r4', 'k3', 'big'];   // (Sky Peaks: one fixed run; the campfire cave rides between the table top and the houses; see models/hp2/course.json)
+// (2026-12-22, Michal: "add some interesting jumps, like jumping over a river, or going onto a normal Austrian house that is covered in snow and
+// jumping on them") the river jump, and the two houses: k4 = the kicker up onto roof 1, h2 = the hop over the lane (no question), h3 = off roof 2.
+// Their places, shapes and flights come from course.json (layout); a roof has no ramp of its own (len 0)
+const HP2_MORE = [{ k: 'kick', id: 'rv', name: 'RIVER JUMP', s: 0, len: 5.4, lip: 2.4, w: 4.8, back: 2.2, T: 2.05, H: 3.7, lipC: 0x19c8c0 },
+  { k: 'kick', id: 'h2', name: 'ROOF HOP', s: 0, len: 0, lip: 6.6, w: 3.4, back: 0, T: 1.15, H: 1.7, roof: true, noQ: true }, { k: 'kick', id: 'h3', name: 'ROOF DROP', s: 0, len: 0, lip: 7.2, w: 3.4, back: 0, T: 2.2, H: 4.4, roof: true }];
 import { tripoLoad, tripoField, tripoTick, tripoReset, tripoLodK, lampGlow, pineImpostor, forestWall, freeBakes, lodTrees } from './tripodress.js?v=4';   // (2026-12-01: the Tripo scene dressing)
 // HALFPIPE (the snowboard run): a night course under the floodlights, top to bottom. (2026-11-25, the user: "make there more
 // jumps starting with classic jump going on to sliding bar going on to 3 question U ramp and finishing of with 2 question big jump")
@@ -19,7 +24,7 @@ import { tripoLoad, tripoField, tripoTick, tripoReset, tripoLodK, lampGlow, pine
 // With a friend: each phone shows the friend one kicker-length behind (when you land the first jump, they are just leaving its lip).
 // (2026-11-25, the user: "longer map surrounded by deep forest, with more unique jumps, so one run equals 12 questions") the course, top to
 // bottom: kicker · candy-cane rail · box · table-top · the halfpipe (3 airs) · rainbow rail · gap jump · step-up · the BIG AIR (2 questions)
-const HITS = 5, QN = 15;   // (the pipe airs; all the questions)   (2026-11-27, S3, Michal: "Make each now 15 questions long": 3 → 5 pipe airs + the FUN BOX = 15)
+const HITS = 5, QN = HP2 ? 17 : 15;   // (the pipe airs; all the questions)   (2026-11-27, S3, Michal: "Make each now 15 questions long": 3 → 5 pipe airs + the FUN BOX = 15)
 const FEAT = [   // the open-slope features in order (s/a: metres down the hill). kick = a kicker (a question in the air), rail = a rail or box (a question on it)
   { k: 'kick', id: 'k1', name: 'KICKER', s: 16, len: 4, lip: 1.0, w: 3.6, back: 1.4, T: 1.05, H: 1.4, lipC: 0x36b5e0 },
   { k: 'rail', id: 'r1', name: 'RAIL', a: 44, b: 57, h: 0.5, look: 'cane' },
@@ -233,7 +238,7 @@ function runSeeds(runN) {
 }
 const lsGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, lsSet = (k, v) => { try { if (!new URLSearchParams(location.search).has('seed')) localStorage.setItem(k, v); } catch (e) {} };
 function pickOrder(sd) {
-  if (HP2) return HP2_ORDER.map((id) => SECT.find((F) => F.id === id));
+  if (HP2) return HP2_ORDER.map((id) => SECT.concat(HP2_MORE).find((F) => F.id === id));
   if (sd.fixed) return shuffleOrder(sd.cur);
   if (sd.party) { const prev = orderKey(shuffleOrder(sd.prev)); let o = shuffleOrder(sd.cur); for (let k = 1; orderKey(o) === prev && k < 9; k++) o = shuffleOrder(sd.cur + k); return o; }   // (the round before is worked out the same way, so it never repeats)
   const last = lsGet('hp-order'); let o; for (let k = 0; k < 12; k++) { o = shuffleOrder(k ? (Math.random() * 4294967296) >>> 0 : sd.cur); if (orderKey(o) !== last) break; } return o;
@@ -965,7 +970,8 @@ function layout(o, route, seed) {
   if (HP2 && S.hpC) z = S.hpC.finish.gateZ + 13;   // (Sky Peaks: after the big air he rides on through the finish gate; 'end' starts 1 m past it)
   if (HP2 && S.hpC && S.hpC.version >= 2) for (const c of S.hpC.sections) {   // (Sky Peaks 2: the course is course.json's numbers, the shapes and the fixed flights too)
     const F = c.id === 'big' ? BIG : o.find((f) => f.id === c.id);
-    if (c.kind === 'kicker' || c.kind === 'bigair') { Object.assign(F, { s: c.s, len: c.len, lip: c.lip, w: c.width, table: c.table, back: c.back, T: c.airTime, H: c.airHeight, D: c.flight.D, land: c.flight.landH || 0, step: c.step || null, rings: c.rings || null, cabin: c.cabin || null, apex: c.flight.apex }); }
+    if (c.kind === 'kicker' || c.kind === 'bigair') { Object.assign(F, { s: c.s, len: c.len, lip: c.lip, w: c.width, table: c.table, back: c.back, T: c.airTime, H: c.airHeight, D: c.flight.D, land: c.flight.landH || 0, name: c.name, dip: c.dip || null, onto: c.onto || null, rings: c.rings || null, cabin: c.cabin || null, apex: c.flight.apex }); }
+    else if (c.kind === 'roof') Object.assign(F, { s: c.lipZ, lip: c.lip, T: c.airTime, H: c.airHeight, D: c.flight.D, land: c.flight.landH || 0, onto: c.onto || null, apex: c.flight.apex });
     else if (c.kind === 'pipe') { PIPE_A = c.a; PIPE_B = c.b; } else if (c.kind === 'cave') S.hpCave = { a: c.a, b: c.b }; else if (F) { F.a = c.a; F.b = c.b; } }
   STOP_Z = z; COURSE_END = STOP_Z + 12; FEAT.length = 0; FEAT.push(...o); S.secs = o; S.big = BIG; S.pipeA = () => PIPE_A; S.order = orderKey(o); S.L = COURSE_END; S.lastF = o[o.length - 1];
   S.route = route; S.zone = i0 >= 0 ? Z : null; S.gap = route.id === 'igloo' && i0 >= 0 ? ((ex) => ({ kind: 'igloo', zA: Z.b - 2, zB: Z.c + 2, hw: 8, ent: ex - 24, cz: ex - 9, R: 9, exit: ex }))(o[i0].s + o[i0].len + IG_WALL) : route.id === 'rockgap' && i0 >= 0 ? { kind: 'rockgap', zA: Z.b - 14, zB: Z.c + 14 } : route.id === 'tunnel' && i0 >= 0 ? { kind: 'tunnel', zA: Z.b - 8, zB: Z.c + 8, hw: 7, h: 6.4 } : route.id === 'icecave' && i0 >= 0 ? { kind: 'icecave', zA: Z.b - 8, zB: Z.c + 8, hw: 8, h: 8.2 } : null; S.inZone = i0 >= 0 ? o.slice(i0, i0 + n).map((F) => F.id) : []; if (route.n === 0 && i0 >= 0) S.inZone = ['(empty)'];
@@ -1009,8 +1015,8 @@ function hpCheck() { const C = S.hpC, bad = []; for (const c of C.sections) { co
   for (const k of ['s', 'a', 'b']) if (c[k] != null && Math.abs((F[k] ?? NaN) - c[k]) > 0.01) bad.push(`${c.id}.${k} ${F[k]} vs ${c[k]}`); }
   if (Math.abs(S.R + S.WALLV - C.sections.find((c) => c.id === 'p').top) > 0.01) bad.push('pipe top'); S.hpBad = bad; if (bad.length) console.warn('Sky Peaks: the course moved', bad); }
 // (Sky Peaks 2, 2026-12-22, Michal: "make the jumps crazier") the jumps' extras: the rings light up when he flies through after a right answer (a
-// glow, snow and stars), a spray and speed lines at the take-off, a big snow puff on the landing; the code's stand-ins for the cabin, the rings and
-// the step until the lanes' models have them (a ring or cabin in a scenery model hides ours; B's course for a world hides our step there)
+// glow, snow and stars), a spray and speed lines at the take-off, a big snow puff on the landing; the code's stand-ins for the cabin, the rings,
+// the river and the houses until the lanes' models have them (each one steps aside when a scenery model brings its own, by node name)
 const HJ = { rings: [], stars: null, sv: [], lines: null, linesT: 0, cabin: null };
 function hpPump(a) { if (S.phase !== 'line' || S.fall > 0) return 0; const K = [...KICKS, BIG].find((F) => F.D && (F === BIG ? !S.b1 : !S.done[F.id]) && S.s < F.s + F.len && S.s > F.s - 30); if (!K) return 0;
   const ttl = (K.s + K.len - S.s) / Math.max(2, S.v), d = (a.dur && a.dur.pump) || 1; return ttl < d ? Math.max(0.7, Math.min(2, d / Math.max(0.2, ttl))) : 0; }   // (a deeper crouch into the lip, then the pop: the pump clip, timed to end on the lip)
@@ -1022,19 +1028,27 @@ function hpJumpBuild(E, feat, g) {
     const st = new THREE.Mesh(new THREE.TorusGeometry(rm, tu * 1.06, 5, 22), new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, flatShading: true, emissive: c.clone().multiplyScalar(0.25) })); st.scale.z = 0.35; stand.add(st);
     const glow = new THREE.Mesh(new THREE.TorusGeometry(rm, tu * 1.7, 6, 32), new THREE.MeshBasicMaterial({ color: c.clone().lerp(new THREE.Color(0xffffff), 0.45), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
     glow.visible = false; grp.add(stand, glow); g.add(grp); HJ.rings.push({ K, R, grp, stand, glow, rm, t: -1, passed: false, done: false }); }
-  for (const K of KICKS) if (K.step) { const P = K.step, hw = P.width / 2, sh = new THREE.Shape(); sh.moveTo(0, -0.3); sh.lineTo(0, P.h); sh.lineTo(P.z1 - P.z0, P.h); sh.lineTo(P.z2 - P.z0, 0); sh.lineTo(P.z2 - P.z0, -0.3); sh.closePath();   // (the step-up's block: a profile in (z, h), across its width)
-    const geo = new THREE.ExtrudeGeometry(sh, { depth: P.width, bevelEnabled: false }); geo.rotateY(-Math.PI / 2); geo.translate(hw, 0, 0); { const A = geo.attributes.position; for (let i = 0; i < A.count; i++) A.setY(i, A.getY(i) - A.getZ(i) * S.SL); geo.computeVertexNormals(); }   /* (heights straight up from the plane, as he rides them) */
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xf2f5ff, roughness: 0.9, flatShading: true })); m.position.set(X(P.z0), -P.z0 * S.SL, P.z0); m.userData.hz = P.z0; m.name = 'HP2_Step'; feat.add(m); }
+  HJ.houses = houses().map((B) => { const L = B.strip.line, w = B.strip.width / 2, V = B.eaveHalfWidth, W2 = B.wallHalfWidth, wd = 1.75, grp = new THREE.Group(), roof = [], wall = [], q = (o, a, b, c, d) => o.push(...a, ...b, ...c, ...a, ...c, ...d);   // (a stand-in farmhouse: the ridge strip he rides, a wide roof, walls)
+    for (let i = 0; i < L.length - 1; i += 2) { const [za, , ya] = L[i], [zb, , yb] = L[i + 2]; q(roof, [-w, ya, za], [-w, yb, zb], [w, yb, zb], [w, ya, za]); for (const s of [-1, 1]) { q(roof, [s * w, ya, za], [s * w, yb, zb], [s * V, yb - wd, zb], [s * V, ya - wd, za]); q(roof, [s * V, ya - wd, za], [s * V, yb - wd, zb], [s * V, yb - wd - 0.4, zb], [s * V, ya - wd - 0.4, za]); } }
+    for (const [zz, , y] of [L[0], L[L.length - 1]]) q(roof, [-w, y, zz], [w, y, zz], [V, y - wd - 0.4, zz], [-V, y - wd - 0.4, zz]);
+    const za = B.z0 + 1.2, zb = B.z1 - 1.2, top = (z) => -z * S.SL + roofH(z) - wd - 0.3, bot = (z) => -z * S.SL - 0.5; for (const s of [-1, 1]) q(wall, [s * W2, bot(za), za], [s * W2, top(za), za], [s * W2, top(zb), zb], [s * W2, bot(zb), zb]); for (const zz of [za, zb]) q(wall, [-W2, bot(zz), zz], [W2, bot(zz), zz], [W2, top(zz) + 0.9, zz], [-W2, top(zz) + 0.9, zz]);
+    for (const [arr, col] of [[roof, 0xf5fbff], [wall, 0x9a6a3e]]) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.9, flatShading: true, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; grp.add(m); }
+    grp.name = 'HP2_' + B.id; grp.userData.id = B.id; g.add(grp); return grp; });
+  { const V = S.hpC.river; HJ.river = null; if (V) { const w = new THREE.Mesh(new THREE.PlaneGeometry(90, V.z1 - V.z0), new THREE.MeshStandardMaterial({ color: 0x35c3dd, roughness: 0.35 })); w.rotation.x = -Math.PI / 2; w.position.set(0, V.y, (V.z0 + V.z1) / 2); w.name = 'HP2_River'; g.add(w); HJ.river = w; } }
   const K1 = KICKS.find((K) => K.cabin); if (K1) { const C = K1.cabin, w = C.x1 - C.x0, d = C.z1 - C.z0, zc = (C.z0 + C.z1) / 2, cab = new THREE.Group(), wall = Math.min(1.7, C.top - 0.9);   // (a stand-in log cabin at its limits)
     const wm = new THREE.Mesh(new THREE.BoxGeometry(w - 0.6, wall, d - 0.5), new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.9, flatShading: true })); wm.position.y = wall / 2; cab.add(wm);
     const tri = new THREE.Shape(); tri.moveTo(-w / 2, 0); tri.lineTo(w / 2, 0); tri.lineTo(0, C.top - wall - 0.05); tri.closePath(); const rg = new THREE.ExtrudeGeometry(tri, { depth: d, bevelEnabled: false }); rg.translate(0, wall, -d / 2); cab.add(new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: 0xf5fbff, roughness: 0.9, flatShading: true })));
     cab.position.set(X(zc), -zc * S.SL, zc); cab.name = 'HP2_Cabin'; g.add(cab); HJ.cabin = cab; }
-  if (!HJ.stars) { const N = 48, geo = new THREE.OctahedronGeometry(0.16, 0); geo.scale(1, 1.3, 0.45); const im = HJ.stars = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffd84a, toneMapped: false, fog: false }), N); im.frustumCulled = false; im.count = 0; im.userData.p = []; E.scene.add(im); }
+  if (!HJ.stars) { const N = 48, geo = new THREE.OctahedronGeometry(0.16, 0); geo.scale(1, 1.3, 0.45); const im = HJ.stars = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false }), N); im.setColorAt(0, new THREE.Color(0xffd84a)); im.frustumCulled = false; im.count = 0; im.userData.p = []; E.scene.add(im); }
 }
 function hpScenery(root, id) {   // (a lane's scenery world: its own ring or cabin replaces ours)
   const names = []; root.traverse((o) => names.push(o.name || '')); const has = (re) => names.some((n) => re.test(n));
-  for (const R of HJ.rings) if (has(new RegExp('^' + R.R.id, 'i'))) R.stand.visible = false;   // (the lanes' node names: Ring_k2, Ring_big_1, Ring_big_2, Cabin_k1; the start hut is a cabin too, so the whole name counts)
-  if (HJ.cabin && has(/^cabin_k1/i)) HJ.cabin.visible = false; }
+  const RN = { ring_k2: /^(Ring_k2|W2_Snow_Ring)/i, ring_big_1: /^(Ring_big_1|SkyRing_1)/i, ring_big_2: /^(Ring_big_2|SkyRing_2)/i };   // (the lanes' node names)
+  for (const R of HJ.rings) { const re = RN[R.R.id]; if (!re || !has(re)) continue; R.stand.visible = false; R.stripe = [];
+    root.traverse((o) => { let p = o, mine = false; for (; p; p = p.parent) if (re.test(p.name || '')) { mine = true; break; } if (mine && o.isMesh && o.material && /stripe/i.test(`${o.name} ${(o.parent && o.parent.name) || ''} ${o.material.name}`)) { o.material = o.material.clone(); R.stripe.push({ m: o.material, e0: o.material.emissiveIntensity }); } }); }   // (its accent stripe lights up with the glow)
+  if (HJ.cabin && has(/^(Cabin_k1|W1_Jump_Cabin)/i)) HJ.cabin.visible = false;
+  if (HJ.river && has(/^W1_River/i)) HJ.river.visible = false;
+  for (const H of HJ.houses || []) if (has(new RegExp('^House_?' + H.userData.id.slice(-1), 'i'))) H.visible = false; }
 function hpTakeoff(E, K) { const p = S.a.g.position, big = K === BIG; E.spray.emit(p, big ? 46 : 30, 0, 3.4, Math.min(8, K.D / K.T * 0.5), 2.4, 0.15); try { E.sfx.whoosh && E.sfx.whoosh(); } catch (e) {}
   let el = HJ.lines; if (!el) { const cvs = E.renderer.domElement; el = HJ.lines = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 3deg at 50% 46%,rgba(255,255,255,0) 0deg 5deg,rgba(255,255,255,.55) 5deg 5.5deg,rgba(255,255,255,0) 5.5deg 11deg);-webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 46%,transparent 55%,#000 100%);mask-image:radial-gradient(ellipse 70% 60% at 50% 46%,transparent 55%,#000 100%)'; cvs.parentNode.insertBefore(el, cvs.nextSibling); }
   HJ.linesT = big ? 1.1 : 0.75; HJ.linesT0 = HJ.linesT; }
@@ -1044,14 +1058,18 @@ function hpRingLight(E, R) { const { THREE } = E; R.t = 0; R.glow.visible = true
   for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, d = new THREE.Vector3(Math.cos(a), Math.sin(a), 0).applyQuaternion(q), p = c.clone().addScaledVector(d, R.rm); E.spray.emit(p, 2, d.x * 3, 1 + d.y * 3, d.z * 3, 1.2, 0.16);
     HJ.sv.push({ p, v: d.multiplyScalar(4 + Math.random() * 3).add(new THREE.Vector3(0, 1.5, 0)), life: 1.2 + Math.random() * 0.4, spin: Math.random() * 6 }); }
   try { E.sfx.star && E.sfx.star(3); } catch (e) {} }
-function hpLand(E, K, big) { const p = S.a.g.position; if (K) { E.spray.emit(p, big ? 60 : 36, 0, 3.2, 2, 4.2, big ? 0.24 : 0.2); E.spray.emit(p, big ? 24 : 14, 3.5, 1.5, 1, 1.5, 0.18); E.spray.emit(p, big ? 24 : 14, -3.5, 1.5, 1, 1.5, 0.18); if (!S.bOops) E.shake(big ? 0.35 : 0.22); } else E.spray.emit(p, 16, 0, 2.6, 0, 2.6, 0.16); }
+function hpLand(E, K, big) { const p = S.a.g.position; if (K) { E.spray.emit(p, big ? 60 : 36, 0, 3.2, 2, 4.2, big ? 0.24 : 0.2); E.spray.emit(p, big ? 24 : 14, 3.5, 1.5, 1, 1.5, 0.18); E.spray.emit(p, big ? 24 : 14, -3.5, 1.5, 1, 1.5, 0.18); if (!S.bOops) E.shake(big ? 0.35 : 0.22); if (K.onto) hpRoofSnow(E, K.id === 'k4'); } else E.spray.emit(p, 16, 0, 2.6, 0, 2.6, 0.16); }
+function hpSplash(E) { const p = S.a.g.position.clone(); p.y = S.hpC.river.y + 0.1; for (const [n, vy, sp, sz] of [[46, 6.5, 2.6, 0.3], [36, 4, 4.6, 0.24], [24, 2, 6, 0.2]]) E.spray.emit(p, n, 0, vy, 2, sp, sz);
+  for (let i = 0; i < 30; i++) { const a = (i / 30) * Math.PI * 2, r = 1.5 + Math.random() * 3; HJ.sv.push({ p: p.clone(), v: new E.THREE.Vector3(Math.cos(a) * r, 4 + Math.random() * 4.5, Math.sin(a) * r + 1.5), life: 1.0 + Math.random() * 0.5, spin: Math.random() * 6, g: 9, drop: true }); }   // (drops of water)
+  E.shake(0.4); try { (E.sfx.splash || E.sfx.thud)(); } catch (e) {} }
+function hpRoofSnow(E, big) { const p = S.a.g.position, B = roofAt(S.s); if (!B) return; for (const s of [-1, 1]) for (let i = 0; i < (big ? 4 : 2); i++) { const q = p.clone(); q.x = s * B.eaveHalfWidth; q.y -= 1.9; q.z += (i - 1.5) * 1.4; E.spray.emit(q, 7, s * 0.8, 0.2, 0.6, 0.7, 0.24); } }   // (his weight shakes some snow off the eaves)
 function hpJumpTick(E, rdt) { const { THREE } = E;
-  for (const R of HJ.rings) if (R.t >= 0) { R.t += rdt; const k = R.t / 1.3; if (k >= 1) { R.t = -1; R.glow.visible = false; continue; } R.glow.material.opacity = (k < 0.12 ? k / 0.12 : 1 - (k - 0.12) / 0.88) * 0.95; R.glow.scale.setScalar(1 + 0.25 * k); }
+  for (const R of HJ.rings) if (R.t >= 0) { R.t += rdt; const k = R.t / 1.3; for (const s of R.stripe || []) s.m.emissiveIntensity = s.e0 + 3 * Math.max(0, 1 - R.t / 1.3); if (k >= 1) { R.t = -1; R.glow.visible = false; continue; } R.glow.material.opacity = (k < 0.12 ? k / 0.12 : 1 - (k - 0.12) / 0.88) * 0.95; R.glow.scale.setScalar(1 + 0.25 * k); }
   const im = HJ.stars; if (im) { const M = HJ.m || (HJ.m = new THREE.Matrix4()), Q = HJ.q || (HJ.q = new THREE.Quaternion()), sc = new THREE.Vector3(); HJ.sv = HJ.sv.filter((s) => (s.life -= rdt) > 0); let n = 0;
-    for (const s of HJ.sv) { if (n >= 48) break; s.v.y -= 3 * rdt; s.p.addScaledVector(s.v, rdt); s.spin += rdt * 6; Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.spin); sc.setScalar(Math.min(1, s.life * 1.5)); M.compose(s.p, Q, sc); im.setMatrixAt(n++, M); }
-    im.count = n; im.instanceMatrix.needsUpdate = true; }
+    for (const s of HJ.sv) { if (n >= 48) break; s.v.y -= (s.g || 3) * rdt; s.p.addScaledVector(s.v, rdt); s.spin += rdt * 6; Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.spin); sc.setScalar(Math.min(1, s.life * 1.5) * (s.drop ? 0.4 : 1)); M.compose(s.p, Q, sc); im.setColorAt(n, s.drop ? HJ.cD || (HJ.cD = new THREE.Color(0xbdf2ff)) : HJ.cS || (HJ.cS = new THREE.Color(0xffd84a))); im.setMatrixAt(n++, M); }
+    im.count = n; im.instanceMatrix.needsUpdate = true; if (n) im.instanceColor.needsUpdate = true; }
   if (HJ.lines && HJ.linesT > 0) { HJ.linesT = Math.max(0, HJ.linesT - rdt); const k = HJ.linesT / HJ.linesT0; HJ.lines.style.opacity = (0.55 * Math.min(1, k * 2.5) * k).toFixed(3); if (!HJ.linesT) HJ.lines.style.opacity = '0'; } }
-function hpJumpReset() { for (const R of HJ.rings) { R.passed = R.done = false; R.t = -1; R.glow.visible = false; } HJ.sv = []; HJ.linesT = 0; if (HJ.lines) HJ.lines.style.opacity = '0'; }
+function hpJumpReset() { S.landS = null; for (const R of HJ.rings) { R.passed = R.done = false; R.t = -1; R.glow.visible = false; for (const s of R.stripe || []) s.m.emissiveIntensity = s.e0; } HJ.sv = []; HJ.linesT = 0; if (HJ.lines) HJ.lines.style.opacity = '0'; }
 // (S5) each location's look: the painted sky (Norway: the northern lights), the fog, the ambient light, the rim light (Norway: aurora green), the mountains
 function applyLook(E) {
   const nor = S.loc && S.loc.id === 'norway', ak = S.loc && S.loc.id === 'alaska', { THREE } = E;
@@ -1162,11 +1180,12 @@ async function scoreFly(E, pts, at) { void at; if (!(pts > 0)) return; while (S.
   await new Promise((res) => { const f = () => { const k = Math.min(1, (performance.now() - t2) / tick); S.shown = from + pts * k; if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); S.shown = null; }
 const AIRS = { air: 1, kair: 1, bair: 1 };   // (the three kinds of air: pipe, kicker, big air)
 const kickH = (K, z) => K.lip * Math.pow(Math.max(0, Math.min(1, (z - K.s) / K.len)), 1.7);
-// (Sky Peaks 2) where a kicker's ride ends (the fixed landing, or the step-up's back), the step's height under him, and the solid height over the
-// plane at z of any jump (ramp, table, back, step: for the camera)
-const kEnd = (K) => K.D ? (K.step ? K.step.z2 : K.s + K.len + Math.max(K.D, 0.35 + (K.table || 0) + K.back)) + 3 : K.s + K.len + (K.table || 0) + K.back + K.T * 11 + 2;
-const stepH = (K, z) => { const P = K.step; return !P || z < P.z0 || z > P.z2 ? 0 : z <= P.z1 ? P.h : P.h * (1 - (z - P.z1) / (P.z2 - P.z1)); };
-const featH = (z) => { let h = 0; for (const K of [...KICKS, BIG]) { if (!K.len) continue; const e = K.s + K.len; if (z >= K.s && z < e) h = Math.max(h, kickH(K, z)); else if (z >= e && z < e + 0.35 + (K.table || 0)) h = Math.max(h, K.lip); else if (z >= e + 0.35 + (K.table || 0) && z < e + 0.35 + (K.table || 0) + K.back) h = Math.max(h, K.lip * (1 - (z - e - 0.35 - (K.table || 0)) / K.back)); if (K.step) h = Math.max(h, stepH(K, z)); if (K.cabin && z > K.cabin.z0 - 1 && z < K.cabin.z1 + 1) h = Math.max(h, K.cabin.top); } return h; };
+// (Sky Peaks 2) where a kicker's ride ends (the fixed landing, or the end of the roof he lands on), the roof strip's height under him, and the solid
+// height over the plane at z of any jump (ramp, table, back, roof, cabin: for the camera)
+const houses = () => (HP2 && S.hpC && S.hpC.houses) || [], roofAt = (z) => houses().find((B) => z >= B.z0 && z <= B.z1);
+const roofH = (z) => { const B = roofAt(z); if (!B) return 0; const L = B.strip.line, n = L.length - 1, u = (z - B.z0) / (B.z1 - B.z0) * n, i = Math.min(n - 1, Math.floor(u)); return L[i][1] + (L[i + 1][1] - L[i][1]) * (u - i); };
+const kEnd = (K) => K.D ? (K.onto ? houses().find((B) => B.id === K.onto).z1 : K.s + K.len + Math.max(K.D, 0.35 + (K.table || 0) + K.back) + 3) : K.s + K.len + (K.table || 0) + K.back + K.T * 11 + 2;
+const featH = (z) => { let h = roofH(z); for (const K of [...KICKS, BIG]) { if (!K.len) continue; const e = K.s + K.len; if (z >= K.s && z < e) h = Math.max(h, kickH(K, z)); else if (z >= e && z < e + 0.35 + (K.table || 0)) h = Math.max(h, K.lip); else if (z >= e + 0.35 + (K.table || 0) && z < e + 0.35 + (K.table || 0) + K.back) h = Math.max(h, K.lip * (1 - (z - e - 0.35 - (K.table || 0)) / K.back)); if (K.cabin && z > K.cabin.z0 - 1 && z < K.cabin.z1 + 1) h = Math.max(h, K.cabin.top); } return h; };
 const kickSlope = (K, z) => { const zz = Math.max(0, Math.min(1, (z - K.s) / K.len)); return K.lip * 1.7 * Math.pow(zz, 0.7) / K.len; };
 // a kicker made in code: the curved ramp up to the lip, a short table, the back down to the snow; a blue line on the lip
 function makeKicker(THREE, K, mat, lipMat, sideMat) {
@@ -1522,10 +1541,10 @@ async function askT(E, opts) { let bar = null, to = null;
     setTimeout(() => { bar = document.createElement('div'); bar.className = 'hpTime hpClock'; bar.innerHTML = '<i></i>'; bar.style.setProperty('--t', LIMIT + 's'); document.body.appendChild(bar); }, 0); })]);
   clearTimeout(to); if (bar) bar.remove(); signAnswer(E, r); if (r.timeout) { E.cancelAsk(); E.combo = 0; } return r; }
 export default {
-  id: 'halfpipe', blurb: 'A kicker, a rail, the halfpipe and a HUGE big air. Right words make big tricks!',
+  id: 'halfpipe', blurb: HP2 ? 'Fly over a river, ride on snowy roofs, then the halfpipe and a HUGE big air!' : 'A kicker, a rail, the halfpipe and a HUGE big air. Right words make big tricks!',
   look2: HP2, mood: 'skypeaks', moodSeed: 1.3,   // (Sky Peaks: a bright midday blue sky, crisp shadows; the old course keeps its golden evening)
   light: HP2 ? { sunDir: [-0.4, 0.75, 0.5], fog: [200, 760], exposure: 1.0, env: 0.5, flakes: 60, flakeA: 0.3 } : { sky: 'alpine-gold', skyYaw: 0.1, skyBase: 0.24, skySpan: 0.8, sunDisc: true,   /* (2026-12-02, Michal: the golden-hour picture for all games: the night became a golden evening, the sun low ahead down the hill) */   /* (the camera looks down a 17° hill: the painted mountains fill the band just under the horizon, over the treeline) */ sunDir: [-0.35, 0.5, 0.8], sun: 0xffb874, sunI: 3.3, hemiSky: 0x9aa6ff, hemiGround: 0x8f7aa0, hemi: 0.6, rim: 0xff9f6a, rimI: 1.0, exposure: 0.9, fog: [70, 380], fogColor: 0xf2c49c, env: 0.4, flakes: 220, flakeA: 0.5 },
-  bestShown: (s) => `${s} points`, bestKey: 'halfpipe15',   // (S3: 15-question runs score more: their own best, not compared with the 12-question ones)
+  bestShown: (s) => `${s} points`, bestKey: HP2 ? 'halfpipe17' : 'halfpipe15',   // (S3: 15-question runs score more: their own best, not compared with the 12-question ones)
   async build(E, prog) { hpuiInstall(E); { const st = document.createElement('style'); st.textContent = '#combo{display:none!important}'; document.head.appendChild(st); }   /* (2026-11-30: only the total score on screen: no streak pill) */   /* (2026-11-28: the new text and score look) */
     const { THREE } = E;
     const [g, J] = await Promise.all([E.loadGLB('models/halfpipe.glb?v=1'), E.loadJSON('models/halfpipe.json?v=1')]);
@@ -1539,7 +1558,7 @@ export default {
     snowM = snowM || new THREE.MeshStandardMaterial({ color: 0xeef2fd, roughness: 0.88 }); pisteM = pisteM || new THREE.MeshStandardMaterial({ color: 0xe4ebfb, roughness: 0.8 });
     const wallM = pisteM.clone(); wallM.side = THREE.DoubleSide; wallM.onBeforeCompile = pisteM.onBeforeCompile;
     prog(30, 'Planting the trees…');
-    if (HP2) S.hpC = await E.loadJSON('models/hp2/course.json?v=3'); else [S.firepit, S.tripod] = await Promise.all(['camp-firepit', 'camp-tripod'].map((n) => E.loadGLB(`models/${n}.glb?v=1`).then((gl) => gl.scene).catch(() => null)));   // (R8: the Adventures fire pit and its tripod with the pot)
+    if (HP2) S.hpC = await E.loadJSON('models/hp2/course.json?v=4'); else [S.firepit, S.tripod] = await Promise.all(['camp-firepit', 'camp-tripod'].map((n) => E.loadGLB(`models/${n}.glb?v=1`).then((gl) => gl.scene).catch(() => null)));   // (R8: the Adventures fire pit and its tripod with the pot)
     S.wallM = wallM; S.snowM = snowM; S.pisteM = pisteM; this.course(E);   // (R2/R3: the ground, the pipe, the features and everything round them, for this run's order and route)   // (R2: the pipe, the features and everything round them, for this run's order)
     if (!HP2) { S.mount = await E.addMountains(-240, 0x8890c8); applyLook(E); }   // (Sky Peaks: the mood's sky and far peaks)   // (S5: the location's sky, light and mountains)
     prog(60, 'Waxing the board…');
@@ -1608,9 +1627,9 @@ export default {
     const acc = (id) => { const c = C.sections.find((s) => s.id === id); return c && c.accent ? new THREE.Color(c.accent).getHex() : 0x36b5e0; };
     const feat = new THREE.Group(); feat.name = 'HP2_CodeCourse'; g.add(feat); S.hpFeat = feat;
     feat.add(S.pipeMesh = makePipe(THREE, S.wallM)); S.pipeMesh.userData.hz = PIPE_A;
-    for (const K of KICKS) feat.add(K.mesh = makeKicker(THREE, K, M.snow, new THREE.MeshStandardMaterial({ color: acc(K.id), roughness: 0.5, emissive: new THREE.Color(acc(K.id)).multiplyScalar(0.25) }), M.sideM));
+    for (const K of KICKS) if (!K.roof) feat.add(K.mesh = makeKicker(THREE, K, M.snow, new THREE.MeshStandardMaterial({ color: acc(K.id), roughness: 0.5, emissive: new THREE.Color(acc(K.id)).multiplyScalar(0.25) }), M.sideM));
     feat.add(BIG.mesh = makeKicker(THREE, Object.assign(BIG, { spon: null }), M.snow, M.bigLip, M.sideM)); for (const R of RAILS) feat.add(R.mesh = makeRail(THREE, R));
-    for (const K of KICKS) K.mesh.userData.hz = K.s; BIG.mesh.userData.hz = BIG.s; for (const R of RAILS) R.mesh.userData.hz = R.a;
+    for (const K of KICKS) if (!K.roof) K.mesh.userData.hz = K.s; BIG.mesh.userData.hz = BIG.s; for (const R of RAILS) R.mesh.userData.hz = R.a;
     g.add(makeArch(E, 'START', '#119cff', C.start.gateZ, 7.6, 4.9), makeArch(E, 'FINISH', '#ff7032', C.finish.gateZ, 6.6, 6.5));
     if (!E.scene.userData.hpQF) { E.scene.userData.hpQF = 1; const prev = E.scene.onBeforeRender; E.scene.onBeforeRender = function (...a) { try { hpQFrame(E); } catch (err) { console.warn('[hp] question frame', err); } if (prev) return prev.apply(this, a); }; }
     // (lane B's course, world by world: in a world that has it, the code-built jumps, rails and pipe step aside; the ride itself stays the code's numbers, which B's models follow to the mm)
@@ -1696,7 +1715,7 @@ export default {
     if (CLS) { clsPost({ cls: 'ready' }); await E.until(() => S.clsGo); }   /* (the class: every phone starts when the teacher presses START) */   // (H33: the answer-button styles are there from the first question)
     await this.intro(E);   // (S4: the location card spins in and zooms into the place; the camera sweeps down to him during the count)
     E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
-    E.banner('GO!', S.loc && S.loc.id === 'alaska' ? `${QN} QUESTIONS · NATURAL JUMPS · ICE CAVE · BIG LINE` : S.loc && S.loc.id === 'norway' ? `${QN} QUESTIONS · PARK · FOREST PATH · FROZEN RIVER` : `${QN} QUESTIONS · KICKERS · RAILS · PIPE · BIG AIR`, 900); S.phase = 'line'; if (HP2) E.snapCam();   // (Sky Peaks: the ride camera from the first frame after GO; easing in from the sweep left him off the side for two frames)
+    E.banner('GO!', S.loc && S.loc.id === 'alaska' ? `${QN} QUESTIONS · NATURAL JUMPS · ICE CAVE · BIG LINE` : S.loc && S.loc.id === 'norway' ? `${QN} QUESTIONS · PARK · FOREST PATH · FROZEN RIVER` : HP2 ? `${QN} QUESTIONS · RIVER · ROOFS · PIPE · BIG AIR` : `${QN} QUESTIONS · KICKERS · RAILS · PIPE · BIG AIR`, 900); S.phase = 'line'; if (HP2) E.snapCam();   // (Sky Peaks: the ride camera from the first frame after GO; easing in from the sweep left him off the side for two frames)
     const at = (dy = 1.5) => S.a.g.position.clone().setY(S.a.g.position.y + dy);
     let chain = Promise.resolve();   // (the points fly into the total one after another)
     const free = (pts) => { chain = chain.then(() => scoreFly(E, pts, at())).then(() => { S.pts += pts; E.send({ p: Math.min(0.95, S.s / STOP_Z), v: `${S.pts}` }); }); };
@@ -1718,6 +1737,7 @@ export default {
     // a trick decided before the take-off waits in S.pend; one answered in the air goes straight in
     const giveTrick = (tr, oops, phase) => { if (S.phase === phase) { const f = S.air / S.airT; if (tr) S.airTr.push({ ...tr, f0: f + 0.02 }); if (oops) S.bOops = true; } else S.pend = { tr, oops }; };
     for (const F of FEAT) {
+      if (F.noQ) { await E.until(() => S.done[F.id] && S.phase !== 'kair'); continue; }   // (Sky Peaks 2: the hop between the two roofs)
       if (F.k === 'kick') {   // a kicker: (2026-12-02, Michal: "ask the question once you jump, not before") the question right after the take-off, the air
         // floating in slow motion while it is up (at most half the flight goes by); a right word = a trick in the rest of the air; a miss = a crash
         await E.until(() => (S.phase === 'kair' && S.kick === F) || (S.phase === 'line' && S.s > F.s + F.len + 3));
@@ -1731,7 +1751,7 @@ export default {
         react(r); await E.until(() => S.phase !== 'kair'); if (due) free(due);
       } else if (F.k === 'rail') {   // a rail or box: the question on it (sliding on in slow motion); a right word = a slide; a miss = a wobble, then off and down at the end
         // (S2: the question on the approach, in slow motion up to the hop, so the trick (its 270 or shifty on) is known before he gets on)
-        await E.until(() => (S.phase === 'line' && S.s >= F.a - 1.4 - Math.max(4, S.v) * 1.25) || (S.phase === 'rail' && S.rail === F));
+        await E.until(() => (S.phase === 'line' && S.s >= Math.max(F.a - 1.4 - Math.max(4, S.v) * 1.25, HP2 && S.landS != null ? S.landS + 2.5 : -1e9)) || (S.phase === 'rail' && S.rail === F));
         S.asking = true; const r = await ask(F.name, slowTo(Math.max(0.3, (F.a - 1.4 - S.s) / Math.max(2, S.v))), over(F.a + 2.5, 2.8)); S.asking = false; S.hit++; let due = 0;
         const onIt = S.phase === 'rail' && S.rail === F;
         if (r.ok) { const T = pickLv(RAIL_LV, E.combo - 1 + (r.grade === 'perfect' ? 1 : 0), 'rail'), sc = score(r, T[2]); S.rt = { T, z0: onIt ? S.s : null, rail: F }; due = sc.pts; trickCard(T[0], 0, false, ''); }
@@ -1784,7 +1804,7 @@ export default {
     if (S.pend) { if (S.pend.tr) S.airTr.push(S.pend.tr); if (S.pend.oops) S.bOops = true; S.pend = null; } S.ok8 = S.bOops ? 0.8 : 1; E.spray.emit(S.a.g.position, 16, 0, 3, 3, 1.6);
     // (Sky Peaks 2: a fixed flight: from where he leaves the lip to lip + D, whatever his speed or answer, so the cabin, the rings, the gap and the
     // step are always cleared the same way; the slow motion of a trick or a question slows the whole flight evenly)
-    S.fK = HP2 && K.D ? K : null; if (S.fK) { S.fz0 = S.s; S.fD = K.s + K.len + K.D - S.s; S.fLand = K.land || 0; S.v = K.D / K.T; S.ringsLit = {}; if (HP2) hpTakeoff(E, K); } },
+    S.fK = HP2 && K.D ? K : null; if (S.fK) { S.fz0 = S.s; S.fD = K.s + K.len + K.D - S.s; S.fLand = K.land || 0; S.v = K.D / K.T; S.dipK = 0; S.splash = false; S.ringsLit = {}; if (K.roof) S.fall = 0; if (K.noQ && E.combo > 0) S.airTr.push({ T: ['', 0, 0, 0, Math.random() < 0.5 ? 'melon' : 'indy', 0], f0: 0.06, f1: 0.94 });   /* (the hop over the lane: no question; on a streak a quick grab) */ if (HP2) hpTakeoff(E, K); } },
   update(E, dt, rdt) {
     if (HP2 && S.hpW) S.hpW.update(rdt); if (HP2) hpJumpTick(E, rdt);   // (first, in every phase: the menu, the countdown, the class board and the podium too; from the start line the camera sees down the whole course)
     if (CAST) { if (S.castM) S.castM.update(E, dt, rdt); return; }
@@ -1828,8 +1848,8 @@ export default {
     } else if (S.phase === 'line' || S.phase === 'rail' || S.phase === 'end') {
       // the course down the middle: speed up for the kickers, steady over the rail, slower into the pipe, flat out to the big air
       const z = S.s, late = !S.b1 && z > BIG.s - 32 && z < BIG.s + BIG.len; let tv = late ? 15 : z >= PIPE_A - 4 && S.pN < HITS ? 6.5 : 8.5; if (S.phase === 'end') tv = 0;   /* (R2: flat out on the big air's run-in, slower into the pipe, wherever they are) */
-      tv *= (1 + Math.min(6, E.combo) * 0.025) * (S.fall > 0 ? 0.4 : 1); if (HP2 && S.fall <= 0 && S.phase === 'line') { const Kr = KICKS.find((K) => K.D && !S.done[K.id] && z > K.s - 26 && z < K.s + K.len); if (Kr) tv = Kr.D / Kr.T; else if (late && BIG.D) tv = BIG.D / BIG.T; }   /* (Sky Peaks 2: onto each lip at the speed of its flight) */   // (the streak: up to 15 % faster; a wipeout: slowed right down)
-      S.v = S.v < tv ? Math.min(tv, S.v + (late ? 3.6 : 3) * dt) : Math.max(tv, S.v - (S.phase === 'end' ? 6 : S.fall > 0 ? 7 : 3) * dt);
+      tv *= (1 + Math.min(6, E.combo) * 0.025) * (S.fall > 0 ? (HP2 && S.done.k4 && roofAt(z) ? 0.25 : 0.4) : 1); if (HP2 && S.fall <= 0 && S.phase === 'line') { const Kr = KICKS.find((K) => K.D && !S.done[K.id] && z > K.s - 26 && z < K.s + K.len); if (Kr) tv = Kr.D / Kr.T; else if (late && BIG.D) tv = BIG.D / BIG.T; }   /* (Sky Peaks 2: onto each lip at the speed of its flight) */   // (the streak: up to 15 % faster; a wipeout: slowed right down)
+      S.v = S.v < tv ? Math.min(tv, S.v + (late ? 3.6 : HP2 && S.done.k4 && roofAt(z) ? 7 : 3) * dt) : Math.max(tv, S.v - (S.phase === 'end' ? 6 : S.fall > 0 ? 7 : 3) * dt);
       const cA = S.phase === 'line' && S.fall <= 0 ? carveAmp(z) : 0; S.cT = (S.cT || 0) + dt * 1.9 * S.v / 8.5; const dT = cA * Math.sin(S.cT); S.cAx = -dT * Math.pow(1.9 * S.v / 8.5, 2); S.d = E.damp(S.d, dT, 3, dt); y = pipeY(Math.abs(S.d)); S.wob = Math.max(0, S.wob - dt);   // (N3: carving turns, not a dead straight line)
       let crouch = 0.25;
       if (S.phase === 'rail') {
@@ -1846,7 +1866,7 @@ export default {
         crouch = 0.5; if (S.wob > 0) roll += Math.sin(t * 9) * 0.12 * Math.min(1, S.wob);
       } else if (S.phase === 'line') {
         for (const K of [...KICKS, BIG]) if (z >= K.s && z < K.s + K.len) { y += kickH(K, z); pitch = Math.atan(kickSlope(K, z)); crouch = HP2 ? 0.6 + 0.4 * (z - K.s) / K.len : 0.4 + 0.5 * (z - K.s) / K.len; }
-        if (HP2) for (const K of KICKS) if (K.step && S.done[K.id]) { const h = stepH(K, z); if (h > 0) { y += h; if (z > K.step.z1) pitch = -Math.atan(K.step.h / (K.step.z2 - K.step.z1)); } }   // (Sky Peaks 2: on the step-up's top, then down its back)
+        if (HP2 && S.done.k4) { const B = roofAt(z); if (B) { const a = Math.max(B.z0, z - 0.2), b = Math.min(B.z1, z + 0.2); y += roofH(z); pitch = Math.atan((roofH(b) - roofH(a)) / (b - a)); if (dt > 0.002 && Math.random() < 0.3) E.spray.emit(S.a.g.position, 1, 0, 0.7, 0, 0.7, 0.09); } }   // (along the roof's pressed ridge snow)
         const K = KICKS.find((k) => !S.done[k.id] && z >= k.s + k.len), R = RAILS.find((r) => !S.done[r.id] && z >= r.a - 1.4);
         if (K) { S.done[K.id] = 1; S.kick = K; this.takeoff(E, 'kair', K); }
         else if (R) { S.done[R.id] = 1; S.rail = R; S.phase = 'rail'; }
@@ -1861,9 +1881,11 @@ export default {
     } else if (S.phase === 'kair' || S.phase === 'bair') {
       const f0 = S.air / S.airT, on = a.isClip && S.airTr.find((tr) => f0 > tr.f0 && f0 < tr.f1);
       const ap = S.fK && S.fK.apex ? (S.fK.apex.z - S.fK.s - S.fK.len) / S.fK.D : 0.43, top = S.fK && !S.asking ? 1 - 0.4 * Math.exp(-Math.pow((f0 - ap) / 0.07, 2)) : 1;   // (Sky Peaks 2: a short slow moment at the top of the flight)
-      S.air += dt * (on ? slowFor(on.f1 - on.f0) : 1) * top; const f = Math.min(1, S.air / S.airT);   // (a trick on: the air in gentle slow motion)
+      S.air += dt * (on ? slowFor(on.f1 - on.f0) : 1) * top * (S.fK && S.fK.dip && S.bOops && f0 > 0.42 && f0 < 0.9 ? 0.8 : 1); const f = Math.min(1, S.air / S.airT);   // (a trick on: the air in gentle slow motion)
       S.d = E.damp(S.d, 0, 3, dt); S.ok8 = E.damp(S.ok8 ?? 1, S.bOops ? 0.8 : 1, 5, dt);
-      if (S.fK) { const m = 1 - (1 - S.ok8) * ss5((f - 0.5) / 0.3), L = S.fLand; S.s = S.fz0 + S.fD * f; y = S.lip * (1 - f) + L * f + 4 * S.airH * f * (1 - f) * m; pitch = 0.6 * Math.atan((-S.lip + L + 4 * S.airH * (1 - 2 * f) * m) / Math.max(2, S.fD)) * (1 - ss5((f - 0.62) / 0.33)); hpAirTick(E, f); }   // (Sky Peaks 2: the fixed flight; a wrong answer lowers only its second half: the cabin, the rings and the gap are cleared the same way)
+      if (S.fK) { const D = S.fK.dip, L = S.fLand, m = D ? 1 : 1 - (1 - S.ok8) * ss5((f - 0.5) / 0.3); S.s = S.fz0 + S.fD * f; y = S.lip * (1 - f) + L * f + 4 * S.airH * f * (1 - f) * m; pitch = 0.6 * Math.atan((-S.lip + L + 4 * S.airH * (1 - 2 * f) * m) / Math.max(2, S.fD)) * (1 - ss5((f - 0.62) / 0.33)); hpAirTick(E, f);
+        if (D) { S.dipK = E.damp(S.dipK || 0, S.bOops ? 1 : 0, 14, dt); y -= S.dipK * D.d * (f < D.f ? ss5((f - D.f0) / (D.f - D.f0)) : Math.pow(1 - (f - D.f) / (1 - D.f), 2)); if (S.bOops && !S.splash && f >= D.f - 0.01) { S.splash = true; hpSplash(E); } } }   // (the river's wrong answer: down onto the water by the far bank, a big splash, and he skips off it like a stone onto the snow)
+        // (Sky Peaks 2: the fixed flight; a wrong answer lowers only its second half: the cabin, the rings and the gap are cleared the same way)
       else { y = S.lip * (1 - f) + 4 * S.airH * f * (1 - f) * S.ok8; pitch = 0.6 * Math.atan((-S.lip + 4 * S.airH * (1 - 2 * f) * S.ok8) / Math.max(2, S.v * S.airT)) * (1 - ss5((f - 0.62) / 0.33)); }   // (N6: nose up off the lip, level over the top, flat to the slope for the landing)
       S.spin = 0; S.flip = 0; S.cork = 0; S.tc = null;
       for (const tr of S.airTr) { const w = (f - tr.f0) / Math.max(0.05, tr.f1 - tr.f0), TT = a.isClip ? trickAt(tr.T, w, !!tr.fail) : null, k = TT ? TT.k : smoothStep(w);
@@ -1875,7 +1897,7 @@ export default {
       if (f >= 1) { const big = S.phase === 'bair'; if (!S.bOops && S.airTr.length && S.a.smile) S.a.smile(big ? 1.6 : 0.9);
         // (2026-12-08) a half-turn spin (180, 540, 900) lands switch: the heading takes the spin over and he pivots back round the same way (a revert)
         // instead of the old one-frame snap (a crash too: the live check found a failed 540 snapping 180° as he went down)
-        { const r = Math.atan2(Math.sin(S.spin), Math.cos(S.spin)), sg = Math.sign(S.spin); if (Math.abs(r) > 0.3) { S.head = (S.head || 0) + (sg > 0 ? (r > 0 ? r - 2 * Math.PI : r) : (r < 0 ? r + 2 * Math.PI : r)); S.revT = 0.7; } } S.phase = big && !HP2 && S.lastF && S.lastF.k === 'big' ? 'end' : 'line'; S.spin = 0; S.flip = 0; S.cork = 0; S.landT = 0.42; S.wob = 0; if (S.bOops) this.wipe(E); E.shake(big ? 0.5 : 0.3); E.spray.emit(a.g.position, big ? 40 : 22, 0, 2.5, 3, 2.4); if (S.fK) { hpLand(E, S.fK, big); S.fK = null; } }
+        { const r = Math.atan2(Math.sin(S.spin), Math.cos(S.spin)), sg = Math.sign(S.spin); if (Math.abs(r) > 0.3) { S.head = (S.head || 0) + (sg > 0 ? (r > 0 ? r - 2 * Math.PI : r) : (r < 0 ? r + 2 * Math.PI : r)); S.revT = 0.7; } } S.phase = big && !HP2 && S.lastF && S.lastF.k === 'big' ? 'end' : 'line'; S.spin = 0; S.flip = 0; S.cork = 0; S.landT = 0.42; S.wob = 0; if (S.bOops) this.wipe(E); E.shake(big ? 0.5 : 0.3); E.spray.emit(a.g.position, big ? 40 : 22, 0, 2.5, 3, 2.4); if (S.fK) { hpLand(E, S.fK, big); S.landS = S.s; S.fK = null; } }
     } else { P = E.SP.cheer(t); y = pipeY(Math.abs(S.d)); }
     // place: on the wall the board stands on the wall (roll), on a kicker it tips up, in the air the trick turns him
     if (S.gap && S.gap.kind === 'rockgap' && dt > 0 && inGap(S.s + 10) && Math.random() < dt * 1.6) { const z = S.s + 6 + Math.random() * 16, k = gapClose(z); if (k > 0.4) { const sd = Math.random() < 0.5 ? -1 : 1, hw = gapHW(z), x = X(z) + sd * (hw + 1.4); E.spray.emit(new THREE.Vector3(x, gY(x, z) + 1.2 + 11 * k * 0.95, z), 10, -sd * 1.1, -0.4, 0, 1.4, 0.18); } }   // (R4: snow drifting off the rock tops)
@@ -1991,14 +2013,15 @@ export default {
       const fl = S.phase === 'kair' || S.phase === 'bair', K = fl ? S.fK : S.phase === 'line' && !(S.fall > 0) ? [...KICKS, BIG].find((F) => F.D && (F === BIG ? !S.b1 : !S.done[F.id]) && S.s > F.s - 14 && S.s < F.s + F.len) : null, pl = (z) => -z * S.SL;
       if (K) { const lipZ = K.s + K.len, big = K === BIG;
         if (!fl) { const u = ss5((S.s - (K.s - 14)) / 12), back = (big ? 8.5 : 6.2) - (big ? 2.5 : 1.4) * u; pos.set(X(S.s - back) + (P.x - X(S.s)) * 0.9, P.y + (big ? 3.4 : 2.6) - (big ? 1.6 : 1.3) * u, S.s - back); look.set(P.x, P.y + 0.9, P.z + 6); }
-        else { const f = Math.min(1, S.air / S.airT), e = ss5(f), z0 = lipZ - (big ? 6 : 4.2), z1 = lipZ + K.D - (big ? 22 : 10), cz = Math.max(z0 + (z1 - z0) * e, S.s - (big ? 8 : 5.6)); pos.set(X(cz) + (P.x - X(P.z)) * 0.9, P.y + (big ? 2.4 : 1.6) + (big ? 1.2 : 0.9) * ss5(f / 0.35), cz); look.set(P.x, P.y + 0.4, P.z + 3); k = 7; } }
+        else { const f = Math.min(1, S.air / S.airT), hi = (big ? 1.9 : 1.6) + (big ? 0.9 : 0.9) * ss5(f / 0.35), bk = big ? 6 - 0.8 * ss5(f / 0.3) : 5.4 - 0.5 * ss5(f / 0.35); k = big ? 10 : 8;   // (2026-12-22, lead: "he gets very small ... at least a sixth of the screen", "never behind or inside the cabin ... the same for the two houses": close behind and a little over him all the way, never far back; led by its own speed, so the smoothing does not drop back)
+          const V = S.camV || {}, lead = (v, m) => Math.max(-m, Math.min(m, (v || 0) / k)); pos.set(X(S.s - bk) + (P.x - X(P.z)) * 0.9, P.y + hi + lead(V.y, 1.6), S.s - bk + lead(V.z, 1.8)); look.set(P.x, P.y + 0.4 + 0.8 * ss5((f - 0.55) / 0.3) + lead(V.y, 1.6), P.z + 3); } }
       if (S.phase === 'air') { const w = S.pcam = E.damp(S.pcam || 0, S.asking || QC.g ? 0 : 1, 5, rdt); pos.y += (P.y + 2.8 - pos.y) * w; pos.z -= 0.8 * w; look.y += (P.y + (innerWidth < innerHeight ? -1.2 : 0.3) - look.y) * w; } else if (S.phase !== 'cross') S.pcam = 0;   // (the pipe airs from a little above: the lip, the decks and the pines far under him show how high he is)
       { let h = 0; for (const dz of [-1, 0, 2, 4]) h = Math.max(h, featH(pos.z + dz)); if (h > 0) pos.y = Math.max(pos.y, pl(pos.z) + h + 1.6); }   // (never inside a ramp, the table, the step or the cabin)
       for (const R of HJ.rings) { const c = R.grp.position; if (Math.abs(pos.z - c.z) > 2.2) continue; const dx = pos.x - c.x, dy = pos.y - c.y, r = Math.hypot(dx, dy); if (r > R.R.rIn - 1 && r < R.R.rOut + 1.6) { const t = (R.R.rIn - 1) / r; pos.x = c.x + dx * t; pos.y = c.y + dy * t; } } }   // (through a ring's opening, never into its snow)
     if (HP2 && S.hpW && S.hpW.fire && S.a) { const F = S.hpW.fire, z = S.a.g.position.z, u = ss5((z - (S.hpCave ? S.hpCave.a - 6.2 : 141)) / 7) * (1 - ss5((z - F.z + 1) / 6));   // (2026-12-22, lead: "let the camera swing towards the fire a little": the look slides toward the campfire on the way in, back out past it)
       if (u > 0) { look.x += (F.x * 0.6 - look.x) * 0.75 * u; pos.x -= 0.8 * u; } }
     if (HP2 && S.phase === 'bair' && S.airT > 0) { const u = ss5((S.air / S.airT - 0.4) / 0.3), lz = BIG.s + BIG.len + (BIG.D ? BIG.D + 14 : 92);   // (2026-12-22, lead: "from the top of the flight on, let the camera tip down and forward, so the island, the finish gate and the fox come into view well before landing")
-      if (u > 0) { pos.y += (BIG.D ? 1.4 : 3.2) * u; pos.z -= (BIG.D ? 0 : 2) * u; const tgt = new THREE.Vector3(X(lz), -lz * S.SL + 1, lz); look.lerp(tgt, 0.5 * u); } }
+      if (u > 0) { pos.y += (BIG.D ? 0.5 : 3.2) * u; pos.z -= (BIG.D ? 0 : 2) * u; const tgt = new THREE.Vector3(X(lz), -lz * S.SL + 1, lz); look.lerp(tgt, (BIG.D ? 0.3 : 0.5) * u); } }
     if (inGap(pos.z)) { const cx = X(pos.z), lim2 = gapHW(pos.z) - 2; pos.x = cx + Math.max(-lim2, Math.min(lim2, pos.x - cx)); }   // (R4: never inside the rock walls)
     if (PIPE_A < 1e8 && pos.z > PIPE_A - 30 && pos.z < PIPE_A + 1.5) { const px = S.pipeX || 0, l3 = S.FLAT - 0.3; pos.x = px + Math.max(-l3, Math.min(l3, pos.x - px)); }   // (N2 fix: behind the U-ramp's start the camera stays in line with its channel, never behind the solid end of a bank)
     if (inGap(pos.z) && (S.gap.kind === 'tunnel' || S.gap.kind === 'icecave')) pos.y = Math.min(pos.y, gY(X(pos.z), pos.z) + S.gap.h - 1.4);   // (R5: under the tunnel's roof)
@@ -2013,7 +2036,7 @@ export default {
     // (the aim point is put at his own distance, the height scaled to keep the same tilt: it moves exactly with him, never swings wider)
     if (dl > 0.5 && !hold) { const L = Math.max(0.5, Math.hypot(look.x - C.x, look.z - C.z)), f = dl / L; look.y = C.y + (look.y - C.y) * f; look.x = P.x; look.z = P.z; }
     // (the camera smooths its aim, which trails a fast rider by speed / rate: aim that far ahead along his sideways motion, so he stays centred)
-    const CV = S.camV || (S.camV = { x: 0, px: P.x, ok: false }); if (rdt > 0) { const vx = CV.ok ? (P.x - CV.px) / rdt : 0; CV.x = E.damp(CV.x, Math.max(-25, Math.min(25, vx)), 12, rdt); CV.px = P.x; CV.ok = true; }
+    const CV = S.camV || (S.camV = { x: 0, px: P.x, ok: false }); if (rdt > 0) { const vx = CV.ok ? (P.x - CV.px) / rdt : 0; CV.x = E.damp(CV.x, Math.max(-25, Math.min(25, vx)), 12, rdt); if (HP2) for (const c of ['y', 'z']) { const v = CV['p' + c] != null ? (P[c] - CV['p' + c]) / rdt : 0; CV[c] = E.damp(CV[c] || 0, Math.max(-25, Math.min(25, v)), 12, rdt); CV['p' + c] = P[c]; } CV.px = P.x; CV.ok = true; }
     if (!hold) look.x += CV.x / (k * 1.6);
     { const inAir = (S.phase === 'kair' || S.phase === 'bair' || S.phase === 'air') && !QC.g, kz = inAir ? 4 : 5; S.airZ = (S.airZ || 0) + ((inAir ? 1 : 0) - (S.airZ || 0)) * Math.min(1, rdt * kz); if (!/[?&]airzoom=0/.test(location.search)) fov *= 1 - 0.24 * ss5(S.airZ); }   // (D1b: in the air, once the cloud has burst, the lens eases in ~24% so the grab or spin fills the frame; it eases back out over the landing)
     if (SIGN.on && QC.g && QC.pos && !QC.chase) { const kin = Math.min(1, (performance.now() - SIGN.t0) / 600), w = (S.qLean ?? 0.32) * kin * (SIGN.res ? 0.6 : 1); look.lerp(QC.pos, w); pos.y += 1.0 * w; }   // (N16: the camera centres on the question's cloud, rising a little so Foxino stays in view below it)   // (N16: the camera turns a little toward the question's cloud, so it sits in the middle of the view with him)
@@ -2078,7 +2101,7 @@ function hpQFrame(E) {
   if (open) {
     const B = hpBodyPx(E, cam); if (B) {
       const ang = (px) => Math.atan((1 - 2 * px / H) * tf), pad = 8;   // (a pixel row → its angle from the axis)
-      const top = Math.max(14, (SIGN.botPx || 0) + pad); let bot = H - 32;   // (the progress line at the very bottom)
+      const top = Math.max(14, (SIGN.botPx || 0) + pad * 2.25); let bot = H - 32;   // (the progress line at the very bottom)
       for (const el of document.querySelectorAll('.hpClock, body.tabs .blabel')) { const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue; if (r.right > B.x0 - pad && r.left < B.x1 + pad) bot = Math.min(bot, r.top - pad); }
       const lo = B.a1 - ang(top), hi = B.a0 - ang(bot);   // (the tilt must be at least lo (his head under the sign) and at most hi (his board over the buttons))
       const base = 0;   // (measured with the camera as the engine aimed it this frame: the tilt is absolute, never added up)

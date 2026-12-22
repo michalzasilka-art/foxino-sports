@@ -8,9 +8,9 @@
 // The sky, the sun and the fog are the engine's (look2 + the mood). Only ?sport=halfpipe without ?hp=old comes here.
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-const V = 16;
-// (Sky Peaks 2, 2026-12-22: COURSE v2 moved the jumps and slid worlds 2-4 downhill; only the world files the lanes have rebuilt for v2 load, the
-// rest ride the grey stand-in (models/hp2/course-grey.glb v2) until their new file is in)
+const V = 17;
+// (Sky Peaks 2, 2026-12-22: COURSE v3 moved the jumps and slid worlds 2-4 downhill; only the world files the lanes have rebuilt for v3 load, the
+// rest ride the grey stand-in (models/hp2/course-grey.glb v3) until their new file is in)
 const READY = { bw: [], w: [] };
 // (the lanes pack with gltfpack -cc (meshopt), or their own quantized writer with EXT_mesh_gpu_instancing; the engine's loader has no meshopt
 // decoder, so the world files come through our own, as bmx.js and climb.js do)
@@ -111,7 +111,7 @@ function makeClouds(THREE, C, yP) {
   const P = []; let k = 0; const zA = -60, zB = C.end + 80;
   for (let z = zA; z < zB; z += 34) for (const sd of [-1, 1]) for (let r = 0; r < 2; r++) { k++; const x = sd * (28 + r * 34 + hash(k, 1) * 22), y = yP(z) - 24 - r * 10 - hash(k, 2) * 12, n = 3 + Math.floor(hash(k, 3) * 4), s = 3.5 + hash(k, 4) * 3.5;
     for (let i = 0; i < n; i++) P.push([x + (i - n / 2) * s * 0.9, y + hash(k, i + 5) * s * 0.5, z + (hash(k, i + 9) - 0.5) * s * 1.4, s * (0.7 + hash(k, i + 13) * 0.5)]); }
-  for (const v of C.voids) for (let z = v.z0 - 2; z < v.z1 + 2; z += 4) for (let x = -14; x <= 14; x += 6) { k++; const s = 3 + hash(k, 1) * 2.5; P.push([x + hash(k, 2) * 3, yP(z) - 9 - hash(k, 3) * 5, z, s]); }   // (the clouds seen through each gap)
+  for (const v of C.voids) if (v.kind !== 'river') for (let z = v.z0 - 2; z < v.z1 + 2; z += 4) for (let x = -14; x <= 14; x += 6) { k++; const s = 3 + hash(k, 1) * 2.5; P.push([x + hash(k, 2) * 3, yP(z) - 9 - hash(k, 3) * 5, z, s]); }   // (the clouds seen through each gap)
   const im = new THREE.InstancedMesh(geo, mat, P.length), U = im.userData = { n: P.length, p: [], v: [], q: [], s: [], m: new THREE.Matrix4(), v3: new THREE.Vector3() };
   P.forEach(([x, y, z, s], i) => { U.p.push({ x, y, z }); U.v.push(0.6 + hash(i, 21) * 0.8); U.q.push(new THREE.Quaternion().setFromEuler(new THREE.Euler(hash(i, 22) * 3, hash(i, 23) * 3, 0))); U.s.push(new THREE.Vector3(s * 1.5, s * 0.75, s)); U.m.compose(U.v3.set(x, y, z), U.q[i], U.s[i]); im.setMatrixAt(i, U.m); });
   im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.name = 'Clouds'; return im;
