@@ -1,0 +1,57 @@
+# HALFPIPE EXTREME: the course, version 1 (Coder 4, 22 Dec 2026)
+
+Files in this folder: `COURSE.json` (all numbers), `course-grey.glb` (the course as a grey model, everything in its place), `course-map.png` (the map), `hp3_course.py` (the maths for Blender's Python, no bpy needed). Source: branch `hp3/c4`, `blender/hp3/`. The game rides exactly these numbers. Nobody types a height or a place by hand: ask the file.
+
+**Places.** `s` = metres along the middle line seen from above, `d` = metres to his RIGHT (left is negative), heights in metres. Game (x, y, z) = Blender (x, −z, y). The finish lies at height 0, the summit at 522 m.
+
+**How a piece is modelled.** At the origin, 1 unit = 1 m. A piece ON the course: he rides towards Blender −Y (game +Z), his right is −X. A piece BESIDE the course: its front looks towards Blender −Y; the code turns it to the course. Origin on the ground (or where the table says). Upright; the code never tilts a piece with the slope: a piece on a 40 degree slope needs a foot that goes 2 m into the hill.
+
+## The ride
+
+| s | what | numbers |
+|---|---|---|
+| −9 | **Helicopter.** The four stand on its skid, 3.4 m over the ridge | start.slots |
+| 14 → 34 | **The cornice.** Off the edge into the face, no question | 23 m down, 1.65 s |
+| 34 .. 96 | **The face.** 45 degrees, deep powder, the avalanche cracks behind him | moments.avalanche |
+| 120 → 154 | **Q1 CLIFF DROP** 9 m of rock | 26 m down, 2.0 s |
+| 200 → 231 | **Q2 THE TOWERS** between two rock towers, 8.4 m apart | 1.8 s |
+| 276 → 308 | **Q3 THE CREVASSE** 14 m wide, 18 m deep | 1.9 s |
+| 354 → 389 | **Q4 THE FALLEN GIANT** a trunk over the river: hop, 24 m of slide, hop | rail 358.5 .. 382.5 |
+| 436 → 470 | **Q5 RIVER GAP** 16 m of river, the frozen waterfall on his left | 2.0 s |
+| 506 .. 566 | **The snow tunnel**, **Q6** on the steel bar inside; the avalanche rolls over it into the gorge | rail 524 .. 550 |
+| 614 .. 634 | up the snow bank onto the first farmhouse | roofs house-a |
+| 634 → 663 | **Q7 ROOF TO ROOF** over the street, onto the second roof | 1.7 s |
+| 722 → 757 | **Q8 CHURCH STEPS** the long handrail | rail 726 .. 751 |
+| 806 → 841 | **Q9 OVER THE TRAIN** the red train runs under him, 6.8 m of air over it | 2.1 s |
+| 890 → 924 | **Q10 THE LAST ROOF** off a kicker on the third roof | 22 m down, 2.15 s |
+| 928 .. 1128 | **The pipe**, walls 7 m. **Q11 .. Q15** at 957, 984, 1011, 1040, 1070: 3.4, 4, 4.7, 5.3, 6 m over the lip | pipe.hits |
+| 1136 .. 1200 | **The scaffold**, 14 m high at its end | scaffold |
+| 1200 → 1250 | **Q16 + Q17 BIG AIR** 50 m, 11 m high, two rings of light, the crowd bridge below | 3.0 s |
+| 1290 | **Finish**, he stops at 1316 | finish |
+
+Light: evening gold to s 318, blue hour from 606, floodlit night from 926. Speed 17 to 20 m/s, on the face 76 km/h along the slope.
+
+**The flights** are in the file (`C.flight('q9')`, green bands in the grey model). In the air the question is open and the ride goes in slow motion: about 1.5 to 7 seconds are spent looking at your piece from the air. So the pieces he flies over are the ones that need the most work: crevasse, trunk and river, second river, street, steps, train, big air.
+
+## What he sees
+
+The camera is 4.5 m behind and 1.6 m over him, 62 to 74 degrees. On the snow the first 12 m beside the course fill most of the picture, the ground right in front of him most of the rest. In a flight Coder 5 swings it to one side (`jumps[].view`, `room` = how much free air there is left and right): **what stands inside `room` hides him.** The picture is upright on a phone, so height counts more than width.
+
+- Under 1 m high: from 0.15 m beside the course. Trunks, posts, walls: from 0.6 m. Crowns: 0.3 m, 1.6 m to 5 m over the snow. Things that whip past at 0.6 m make the speed: use that, everywhere.
+- Inside of a bend (`keepOut.bends`): nothing over 1.4 m within 2.2 m.
+- `keepOut.boxes`: his flights with the camera. Only the pieces of that jump go in, under his flight or outside `room`.
+- `C.blocked(s, d, r, top, bottom)` answers all of it; `C.check_layout(items, sizes)` a whole list. A tree is asked twice: trunk and crown.
+
+## Who draws what
+
+**The code** draws the ridden snow with its edges, the hill beside it (to 110 m), the snow ramps and banks, the walls of the pipe, water, trees and rocks from the lanes' kits (instanced), light, avalanche, spray. **The lanes** give the pieces in `sets` with their places, sizes and origins; each piece says what belongs to it. The ridden tops (roofs, trunk, rails, kickers) must lie at the heights in the file, at most 3 cm off: he slides on them. Where the code draws snow (roofs: 6.4 m wide in the middle, ramps), stay 4 cm below it.
+
+Triangles, in all steps together what one frame may hold: any frame at most 85,000 on High with two players, the four riders take up to 32,000 of it. So for the pieces: part 1 about 15,000 in view, part 2 about 18,000, part 3 about 24,000 (houses share walls, windows and roofs), part 4 about 14,000, part 5 about 18,000. One piece at most 5,000 near, with a light step (30 %) from 40 m on. One material per piece, vertex colours, windows and lamps in a second one named `Glow`.
+
+## Michal's wishes that stay in force
+
+Seen from behind and always in the middle; only the Austrian Alps; the question opens when he jumps, not before; the panel high up; only the total score; believable tricks, on rails too; a natural way into the pipe; the pipe is snow, not ice; a slim course; deep forest; colour on the snow before a jump at most 2.5 m; smooth, not low poly; bent knees; nobody is hurt; no brands, no words, no flags.
+
+## Changes
+
+v1: the first course. After the lead's yes every change gets a new number and a line here.
