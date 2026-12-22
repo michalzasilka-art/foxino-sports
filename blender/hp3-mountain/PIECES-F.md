@@ -2,6 +2,8 @@
 
 Models: `sports/snow/models/hp3/*.glb` (13 files, 439 KB). Helper: `sports/snow/hp3mountain.js`. Built against COURSE.json 1.2 (hp3/c4 `07fbf9d`), checked again in hp3/c4 `c851a1d` with the new snow and the kits.
 
+Pictures: `previews/pieces-ride.png` (the game's cameras, made without a browser) and `previews/pieces-start-screen.jpg` (real browser: the start screen with the helicopter).
+
 ## Into the game: one line, right after makeWorld()
 
 ```js
@@ -33,7 +35,7 @@ It wraps `W.draw`, so nothing else is needed. It does four things you should kno
 | helicopter | `helicopter_body`, `Rotor` (turns around y), `TailRotor` (turns around z) | 1,720 |
 | far | the ring in 12 pieces + the valley | 3,363, about 1,900 in one picture |
 
-My pieces in one picture: at most about 11,900 in part 1 (limit 15,000) and 10,900 in part 2 (limit 18,000). The whole picture with everything stays under 68,000 (limit 100,000).
+My pieces in one picture: at most about 11,900 in part 1 (limit 15,000) and 10,900 in part 2 (limit 18,000). The whole picture with everything: 67,000 to 74,000 at three places measured in a real browser (limit 100,000).
 Over the lead's limit for one piece: cliff (700), river canyons, crevasse and tunnel (1,200). They fill the picture where they stand, and both parts stay under their total.
 
 ## For the action (Coder 5)
