@@ -5,7 +5,7 @@
 // VERSION 1 (22 Dec 2026, C4): one run from the summit to the arena: helicopter, 45 degree face with an avalanche, cliffs, a ravine, a village, a moving train, a pipe with
 // 7 m walls, a big air of 48 m. Michal: "comepletly redo HalfPipe"; "make it extreme make it actionate"; his older wishes for the snowboard stand in COURSE-NOTES.md.
 const fs = require('fs'), path = require('path');
-const VERSION = 1, HERE = __dirname, GAME = path.join(HERE, '../../sports/snow');
+const VERSION = 1.1, HERE = __dirname, GAME = path.join(HERE, '../../sports/snow');
 const r3 = (v) => Math.round(v * 1000) / 1000, r2 = (v) => Math.round(v * 100) / 100, DEG = Math.PI / 180;
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
@@ -23,7 +23,7 @@ J({ id: 'q5', name: 'RIVER GAP', kind: 'jump', part: 2, lip: 436, landS: 470, ri
 J({ id: 'q6', name: 'THE SNOW TUNNEL', kind: 'rail', part: 2, lip: 520, landS: 556, right: { T: 2.1 }, ramp: { len: 4, h: 0.6, w: 3, pow: 1.5, look: 'a small snow kicker' }, rail: { from: 4, to: 30, y0: 0.1, y1: 0.85, on: 'steel', r: 0.09, look: 'a long steel bar on posts, one more on each side for the others' }, view: 'behind', room: { left: 2.6, right: 2.6 } });
 J({ id: 'q7', name: 'ROOF TO ROOF', kind: 'jump', part: 3, lip: 634, landS: 663, right: { T: 1.7 }, view: 'side', room: { left: 14, right: 14 } });
 J({ id: 'q8', name: 'CHURCH STEPS', kind: 'rail', part: 3, lip: 722, landS: 757, right: { T: 2.05 }, ramp: { len: 4, h: 0.5, w: 3, pow: 1.5, look: 'a snow kicker at the top step' }, rail: { from: 4, to: 29, y0: -0.1, y1: 0.9, on: 'steel', r: 0.07, look: 'the long handrail down the church steps, on stone posts' }, view: 'side', room: { left: 5, right: 12 } });
-J({ id: 'q9', name: 'OVER THE TRAIN', kind: 'jump', part: 3, lip: 806, landS: 841, right: { T: 2.1 }, ramp: { len: 8, h: 2.3, w: 4, pow: 1.6, look: 'a snow kicker against the wall of the railway' }, void: { id: 'railway', kind: 'railway', from: 5, to: 15, under: 6.2 }, view: 'side', room: { left: 14, right: 14 } });
+J({ id: 'q9', name: 'OVER THE TRAIN', kind: 'jump', part: 3, lip: 806, landS: 841, right: { T: 2.1 }, ramp: { len: 8, h: 2.3, w: 4, pow: 1.6, look: 'a snow kicker against the wall of the railway' }, void: { id: 'railway', kind: 'railway', from: 5, to: 15, under: 4.6 }, view: 'side', room: { left: 14, right: 14 } });
 J({ id: 'q10', name: 'THE LAST ROOF', kind: 'jump', part: 3, lip: 890, landS: 924, right: { T: 2.15 }, view: 'side', room: { left: 14, right: 14 } });
 const PIPE = { in: 928, s0: 928, full: 950, s1: 1120, out: 1128, flat: 2.2, R: 6.4, H: 7, vert: 0.6, wall: 0.6, phi: 90, side: 1, v0: 16.5, v1: 17.5, deck: 3, pace: 15.5, climb: 3.4, swing: 1.9, cross: 14 };
 { let s = 957, side = 1; [3.4, 4, 4.7, 5.3, 6].forEach((H, i) => { const T = Math.sqrt(8 * H / 9.8), D = r3(T * 7.6); J({ id: 'q' + (11 + i), name: ['FIRST WALL', 'SECOND WALL', 'THIRD WALL', 'FOURTH WALL', 'THE LAST WALL'][i], kind: 'pipe', part: 4, hit: i, side, lip: r3(s), landS: r3(s + D), right: { T: r3(T), H }, view: 'side', room: side > 0 ? { left: 14, right: 2.5 } : { left: 2.5, right: 14 } }); s += D + PIPE.cross; side = -side; }); }
@@ -52,10 +52,10 @@ const halfAt = (s) => { for (let i = 1; i < WIDTH.length; i++) if (s <= WIDTH[i]
 const rows = []; { let x = 0, y = 0, z = 0; const sub = 20; for (let s = S0; s <= S1; s++) { rows.push([x, y, z, headAt(s), 0, halfAt(s)]); for (let k = 0; k < sub; k++) { const m = s + (k + 0.5) / sub, h = headAt(m) * DEG; x += Math.sin(h) / sub; z += Math.cos(h) / sub; y -= slopeAt(m) / sub; } } }
 { const base = rows[FIN - S0][1] - stepAt(FIN), ox = rows[-S0][0], oz = rows[-S0][2]; for (const R of rows) { R[1] -= base; R[0] -= ox; R[2] -= oz; } }   // (the ridge at s 0 stands at x = 0, z = 0; the finish lies at y = 0)
 // banks: in the ravine and the village he rides up the walls of the bends, at most 40 degrees; flat near lips, landings, on roofs, in the pipe
-const flatAt = (s) => { let k = 1; for (const E of all) k *= 1 - ss(E.lip - 24, E.lip - 16, s) * (1 - ss(E.landS + 1, E.landS + 6, s)); return k; };
+const flatAt = (s) => { let k = 1; for (const E of all) k *= 1 - ss(E.lip - 24, E.lip - 16, s) * (1 - ss(E.landS + 4, E.landS + 10, s)); return k; };
 rows.forEach((R, i) => { const s = S0 + i, dh = (headAt(s + 1) - headAt(s - 1)) / 2 * DEG, a = Math.atan(17 * 17 * dh / 9.8) * 0.8, m = (s < 310 ? 16 : s > 920 ? 10 : 40) * DEG; R[4] = Math.tan(cl(a, -m, m)) * flatAt(s); });
 for (let k = 0; k < 2; k++) { const B = rows.map((R) => R[4]); rows.forEach((R, i) => { R[4] = (B[Math.max(0, i - 1)] + 2 * B[i] + B[Math.min(rows.length - 1, i + 1)]) / 4; }); }
-for (const R of rows) R[1] += Math.abs(R[4]) * R[5] * 0.7;   // (it turns round its inner edge: he rides UP the wall and down again)
+{ let up = rows.map((R) => Math.abs(R[4]) * R[5] * 0.7); for (let k = 0; k < 16; k++) up = up.map((u, i) => (up[Math.max(0, i - 1)] + 2 * u + up[Math.min(up.length - 1, i + 1)]) / 4); rows.forEach((R, i) => { R[1] += up[i]; }); }   // (it turns round its inner edge: he rides UP the wall and down again; made soft, or where the bank changes its side there would be a sharp valley)
 const Yl = (s) => { const f = cl(s - S0, 0, rows.length - 1.001), i = Math.floor(f); return rows[i][1] + (rows[i + 1][1] - rows[i][1]) * (f - i); }, Y = (s) => Yl(s) - stepAt(s);
 // the carving line between the questions
 const weave = [{ s0: 40, s1: 112, n: 2.5, amp: 2.6, side: 1 }, { s0: 1264, s1: 1300, n: 1, amp: 2, side: 1 }];
@@ -77,7 +77,7 @@ for (const R of [H['house-a'], H['house-c']]) {   // up over a bank, over the ro
   features.push({ id: 'house-b-roof', kind: 'roof', house: B.id, s0: B.eave, s1: B.eave2, halfWidth: 3.4, profile: prof((B.eave2 - B.eave) * 2, (x) => (B.eave + x < B.ridge ? B.yEave + B.rise * x / (B.ridge - B.eave) : B.yRidge - B.fall * (B.eave + x - B.ridge)) - Y(B.eave + x), B.eave2 - B.eave) });
   const h2 = B.yEave2 - Y(B.eave2); features.push({ id: 'house-b-bank', kind: 'bank', house: B.id, s0: B.eave2, s1: B.bank2, halfWidth: 3.4, profile: prof(24, (x) => h2 * (1 - ss(-0.4, 1, x / (B.bank2 - B.eave2))) / (1 - ss(-0.4, 1, 0)), B.bank2 - B.eave2) }); }
 features.sort((a, b) => a.s0 - b.s0); for (const f of features) for (const k of ['s0', 's1']) f[k] = r3(f[k]);
-const feat = (s) => { let h = 0; for (const F of features) if (s > F.s0 && s < F.s1) { const x = s - F.s0, P = F.profile; let i = 1; while (i < P.length - 1 && P[i][0] < x) i++; const [a, u] = P[i - 1], [b, v] = P[i]; h += u + (v - u) * (x - a) / (b - a || 1); } return h; };
+const feat = (s) => { let h = 0; for (const F of features) if (s > F.s0 && s <= F.s1) { const x = s - F.s0, P = F.profile; let i = 1; while (i < P.length - 1 && P[i][0] < x) i++; const [a, u] = P[i - 1], [b, v] = P[i]; h += u + (v - u) * (x - a) / (b - a || 1); } return h; };
 // the rails in the world's heights: y0 above = metres over the lip, y1 = over the snow
 for (const E of Q) if (E.rail) { const M = E.rail; M.s0 = r3(E.lip + M.from); M.s1 = r3(E.lip + M.to); M.y0 = r3(Y(E.lip) + E.ramp.h + M.y0); M.y1 = r3(Y(M.s1) + M.y1); M.len = r3(M.s1 - M.s0); }
 
@@ -156,7 +156,7 @@ const sets = [
   P('landing', 5, 'H', 1248, 0, [14, 14, 40], 'the front of the landing hill: snow on steel, its edge at s 1232'), P('finish', 5, 'H', FIN, 0, [40, 10, 60], 'the finish: a gate of steel at finish.s (posts outside |d| 7.6), stands on both sides, big screens without words, flares; the podium at finish.podium'),
   P('far', 1, 'F', 0, 0, [0, 0, 0], 'the far high Alps all round: big wedges with rock faces near the haze colour, 400 to 900 m out')];
 
-const doc = { name: 'Halfpipe', version: VERSION, made: '2026-12-22 by C4 (blender/hp3/course.cjs)', changes: 'v1: the first course',
+const doc = { name: 'Halfpipe', version: VERSION, made: '2026-12-22 by C4 (blender/hp3/course.cjs)', changes: 'v1: the first course · v1.1: the valleys between two banks are soft (the snow there moved up or down by 0.9 m at most, no piece moved sideways), the banks begin 3 m later behind a landing, the rail and the train 1.6 m higher',
   frame: { up: '+Y', units: 'metres', start: 'the ridge at s 0 stands at (0, y, 0); the ride goes towards +Z', finish: 'y = 0', s: 'metres along the middle line seen from above', d: 'metres to the RIGHT of the middle line as he rides (left is negative)', heading: 'degrees, 0 = +Z, + = he turns left (towards +X)', place: 'x = X(s) - cos(heading) d, z = Z(s) + sin(heading) d', blender: 'game (x, y, z) = Blender (x, -z, y); standard glTF exporter with +Y up. A piece is modelled at the origin with the riding direction towards game +Z = Blender -Y, his right = -X; the code puts it at (s, d) and turns it by the heading' },
   ride: { pace: PACE, answer: { total: 5.5, right: 1.15, wrong: 0.8, note: 'the question opens as he leaves the lip; the flight goes in slow motion, so slowly that he lands when the time is over; right = that many real seconds are left for the trick, wrong = for the tumble' }, slam: 2 }, powderTo: 118,
   trail: { border: { width: 0.5, height: 0.25 }, note: 'the ridden snow: half its width at s is the last column of line.rows. Ride surface = line - cliffs + bank * d + features, or the pipe' },

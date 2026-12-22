@@ -25,7 +25,7 @@ export function makeTrack(C) {
     // the line he carves between the questions: soft waves, 0 near every lip and landing
     weave(s) { for (const W of C.weave) if (s > W.s0 && s < W.s1) { const u = (s - W.s0) / (W.s1 - W.s0); return W.side * W.amp * Math.sin(2 * Math.PI * W.n * u) * Math.sin(Math.PI * u) ** 0.5; } return 0; },
     // ---- ramps, snow banks, roofs, landings: heights over the line, as wide as halfWidth ----
-    feat(s, d = 0, noRamps = false) { let h = 0; for (const F of C.features) if (s > F.s0 && s < F.s1 && Math.abs(d) <= F.halfWidth + 0.001 && !(noRamps && F.kind === 'ramp')) h += pl(F.profile, s - F.s0); return h; },
+    feat(s, d = 0, noRamps = false) { let h = 0; for (const F of C.features) if (s > F.s0 && s <= F.s1 && Math.abs(d) <= F.halfWidth + 0.001 && !(noRamps && F.kind === 'ramp')) h += pl(F.profile, s - F.s0); return h; },
     // ---- the pipe: grow 0 .. 1 = how far its walls have come out of the snow; a = metres along the wall from the middle (+ = right) ----
     grow(s) { return s <= PI.s0 || s >= PI.s1 ? 0 : sstep(PI.s0, PI.full, s); },
     pipeH(d) { const x = Math.abs(d) - PI.flat; return x <= 0 ? 0 : x >= PI.R ? PI.H : PI.R - Math.sqrt(PI.R * PI.R - x * x); },
