@@ -77,7 +77,7 @@ def snow_material():
     nt = m.node_tree
     b = nt.nodes.get('Principled BSDF')
     b.inputs['Roughness'].default_value = .9
-    im = bpy.data.images.new('pipe_cut', 256, 16, alpha=False)
+    im = bpy.data.images.new('pipe_cut', 256, 256, alpha=False)
     im.colorspace_settings.name = 'sRGB'
     im.pixels.foreach_set(cut_picture().ravel().astype('f4'))
     im.filepath_raw = os.path.join(bpy.app.tempdir, 'pipe_cut.png')
@@ -93,29 +93,58 @@ def snow_material():
 CUTS = 9                                                           # lines in 2.5 m of pipe: 25 to 31 cm apart, so they never flicker on a phone
 
 
-def cut_picture(w=256, h=16, metres=2.5):
-    """the marks of the pipe cutter: thin blue grooves with a bright edge. Along = 2.5 m of pipe (the picture repeats), up = how strong: the lower
-    half full strength, the upper quarter none"""
+# the picture, from its lower edge up: cut lines at full strength (0 .. .25), fading out (.. .5), plain (.. .5625), then the flat bottom of the pipe with tracks along the ride
+V_CUT, V_NONE, V_BOT = .12, .53, (.578, .984)
+BOTTOM = 10.0                                                      # metres of pipe in the bottom's part (the cut lines: 2.5)
+
+
+def bottom_picture(w, h, flat=2.2):
+    """old tracks of boards along the pipe's flat bottom, faint: long soft curves and a few from side to side. -> how much blue, how much light; both 0 .. 1"""
+    x = (np.arange(w) + .5) / w * math.tau
+    y = ((np.arange(h) + .5) / h * 2 - 1)[:, None] * flat
+    dark, lite = np.zeros((h, w)), np.zeros((h, w))
+    # (nearly straight: the lens is low and looks along them, so a wave of 20 cm in 10 m already looks like a crack)
+    long_ = [(-1.38, .055, .4, .9), (-.52, .04, 2.6, .6), (.26, .06, 4.4, 1.0), (1.02, .045, 1.3, .7), (1.62, .03, 3.3, .5)]
+    side = [(-1.75, .15, .10, .8), (1.70, -.30, .60, .7)]          # from one side towards the other: they fade in and out
+    T_ = [(y0 + a * np.sin(x + p), k * (.72 + .28 * np.sin(x + 2.1 * p)), 1) for y0, a, p, k in long_]
+    for y0, y1, at, k in side:
+        u = (x / math.tau + at) % 1
+        T_.append((y0 + (y1 - y0) * u, k * np.sin(math.pi * u) ** .7, 1 if y1 > y0 else -1))
+    for c, k, d in T_:
+        q = (y - c) * d
+        dark = np.maximum(dark, k * (.34 * np.exp(-(q / .13) ** 4) + .66 * np.exp(-((q - .10) / .035) ** 2)))
+        lite = np.maximum(lite, k * np.exp(-((q + .135) / .035) ** 2))
+    edge = np.clip((flat - .08 - abs(y)) / .55, 0, 1)
+    return dark * edge, lite * edge * (1 - dark)
+
+
+def cut_picture(w=256, h=256, metres=2.5):
+    """the marks of the pipe cutter on the walls: thin blue grooves with a bright edge, along = 2.5 m of pipe (the picture repeats). The flat bottom has none"""
     rnd = np.random.default_rng(5)
     gap = 1 + rnd.uniform(-.10, .10, CUTS)
     at = np.cumsum(gap) / gap.sum() * metres
     dep = rnd.uniform(.55, 1.0, CUTS)
     x = (np.arange(w) + .5) / w * metres
-    row = np.zeros(w)
-    lit = np.zeros(w)
+    row, lit = np.zeros(w), np.zeros(w)
     for c, k in zip(at, dep):
         q = (x - c + metres / 2) % metres - metres / 2
         row += k * np.exp(-(q / .021) ** 2)
         lit += k * np.exp(-((q - .055) / .026) ** 2)
     print('CUTS gaps cm', np.round(np.diff(np.concatenate([[at[-1] - metres], at])) * 100, 1))
     out = np.ones((h, w, 4))
-    for j in range(h):
-        v = (j + .5) / h
-        k = 1.0 if v < .5 else max(0.0, 1 - (v - .5) / .25)
-        s = np.array([.968, .974, .99]) * k + 1.0 * (1 - k)
-        for c in range(3):
-            groove = np.array([.70, .77, .95])[c]
-            out[j, :, c] = np.clip(s[c] * (1 - row * k) + groove * row * k + lit * k * .03, 0, 1)
+    j0, j1 = round(V_BOT[0] * h), round(V_BOT[1] * h)
+    bd, bl = bottom_picture(w, j1 - j0)
+    for c in range(3):
+        groove, s0, trk = (.70, .77, .95)[c], (.968, .974, .99)[c], (.76, .82, .97)[c]
+        for j in range(h):
+            v = (j + .5) / h
+            k = 1.0 if v < .25 else max(0.0, 1 - (v - .25) / .25)
+            s = s0 * k + 1 - k
+            out[j, :, c] = np.clip(s * (1 - row * k) + groove * row * k + lit * k * .03, 0, 1)
+        base = (.982, .986, .996)[c]
+        out[j0:j1, :, c] = np.clip(base * (1 - .85 * bd) + trk * .85 * bd + .02 * bl, 0, 1)
+        for a, b in ((round(.5 * h), j0), (j1, h)):                # plain snow between the parts
+            out[a:b, :, c] = 1
     return out
 
 

@@ -39,18 +39,18 @@ BAND = .18                                                         # the blue: t
 
 def columns(arc=10):
     """half the pipe outwards from the middle: (d, h, nd, nh, paint 0 snow .. 1 blue, place in the picture of the grooves)"""
-    P = [(PI['flat'], 0, 0, 1, 0, .69)]
+    P = [(PI['flat'], 0, 0, 1, 0, V_BOT), (PI['flat'], 0, 0, 1, 0, V_NONE)]      # (twice: here the bottom's part of the picture ends)
     for i in range(1, arc + 1):
         t = math.pi / 2 * i / arc
         r = PI['R'] + (.010 if i < arc else 0)                     # the corners lie 1 cm in the snow, the middles 1 cm over it: he always rides within 1 cm
-        P.append((PI['flat'] + r * math.sin(t), PI['R'] - r * math.cos(t), -math.sin(t), math.cos(t), 0, .69 - .44 * min(1, i / 3)))
-    P.append((PX, H - BAND, -1, 0, 0, .25))
-    P.append((PX, H - BAND, -1, 0, .7, .97))
-    P.append((PX, H, -1, 0, 1, .97))
-    P += [(PX + R0 * (1 - math.cos(a)), H + R0 * math.sin(a), -math.cos(a), math.sin(a), 1, .97) for a in (math.pi / 4, math.pi / 2)]
-    P.append((PX + .19, H + R0, 0, 1, 1, .97))
-    P.append((PX + .19, H + R0, 0, 1, 0, .97))
-    P += [(PX + 2.4, H + R0 - .01, 0, 1, 0, .97), (PX + 2.95, H - .22, .35, .94, 0, .97)]
+        P.append((PI['flat'] + r * math.sin(t), PI['R'] - r * math.cos(t), -math.sin(t), math.cos(t), 0, (V_NONE, .50, .36)[i] if i < 3 else V_CUT))      # no lines in the first metre, all of them from the third
+    P.append((PX, H - BAND, -1, 0, 0, V_CUT))
+    P.append((PX, H - BAND, -1, 0, .7, V_NONE))
+    P.append((PX, H, -1, 0, 1, V_NONE))
+    P += [(PX + R0 * (1 - math.cos(a)), H + R0 * math.sin(a), -math.cos(a), math.sin(a), 1, V_NONE) for a in (math.pi / 4, math.pi / 2)]
+    P.append((PX + .19, H + R0, 0, 1, 1, V_NONE))
+    P.append((PX + .19, H + R0, 0, 1, 0, V_NONE))
+    P += [(PX + 2.4, H + R0 - .01, 0, 1, 0, V_NONE), (PX + 2.95, H - .22, .35, .94, 0, V_NONE)]
     return P
 
 
@@ -65,14 +65,14 @@ def fade(c, d, a, k):
     return tone(d, a, 0) * (1 - k) + tone(d, a, c[4]) * k
 
 
-def sheet(name, cols, rows, point, col=None):
+def sheet(name, cols, rows, point, col=None, a0=0.0):
     """cols from the middle outwards, rows along the course; point(c, side, a) -> (d, a, h), normal, both in course directions"""
     full = [(c, -1) for c in cols[::-1]] + [(c, 1) for c in cols]
     V, N, C, K, F = [], [], [], [], []
     for a in rows:
         for c, sd in full:
             (d, aa, h), n = point(c, sd, a)
-            V.append((-d, -aa, h)), N.append(V3((-n[0], -n[1], n[2])).normalized()), K.append((a / 2.5, c[5])), C.append(col(c, d, a) if col else tone(d, a, c[4]))
+            V.append((-d, -aa, h)), N.append(V3((-n[0], -n[1], n[2])).normalized()), K.append(((a - a0) / BOTTOM, c[5][sd > 0]) if isinstance(c[5], tuple) else ((a - a0) / 2.5, c[5])), C.append(col(c, d, a) if col else tone(d, a, c[4]))
     m = len(full)
     for j in range(len(rows) - 1):
         for i in range(m - 1):
@@ -92,8 +92,9 @@ PL = 10.0                                                          # one piece o
 sn = lambda c, sd: (sd * c[2], S * c[3], c[3])                     # the snow falls with the course
 COLS = columns()
 straight = lambda c, sd, a: ((sd * c[0], a, c[1] - S * a), sn(c, sd))
-add(sheet('pipe', COLS, [0, PL / 2, PL], straight))
-add(sheet('pipe_LOD1', COLS, [0, PL], straight))                    # far away: half the triangles, the same corners at both ends
+LAP = .02                                                          # every piece reaches 2 cm into the next one, or dark dots show in the joint
+add(sheet('pipe', COLS, [0, PL / 2, PL + LAP], straight))
+add(sheet('pipe_LOD1', COLS, [0, PL + LAP], straight))                    # far away: half the triangles, the same corners at both ends
 
 # where the walls grow out of the slope (s 928 .. 950), by the course's numbers
 s0, s1 = PI['s0'], PI['full']
@@ -116,11 +117,11 @@ def grown(c, sd, a):
     return (sd * d, a, h - CO.y(s0)), V3((sd * nd, max(-.9, min(.9, fall)) * nh, max(nh, .02)))
 
 
-add(sheet('pipe_in', COLS, [0, 1, 2.3, 4, 5.5, 7, 8.51, 9.7, 11.2, 13.2, 15.2, 17.4, 19.6, 22], grown, col=lambda c, d, a: fade(c, d, a, T.sstep(.05, .45, CO.grow(inside(s0 + a))))))
-add(sheet('pipe_in_LOD1', COLS, [0, 2.3, 5.5, 8.51, 11.2, 15.2, 22], grown, col=lambda c, d, a: fade(c, d, a, T.sstep(.05, .45, CO.grow(inside(s0 + a))))))
+add(sheet('pipe_in', COLS, [0, 1, 2.3, 4, 5.5, 7, 8.51, 9.7, 11.2, 13.2, 15.2, 17.4, 19.6, 22 + LAP], grown, col=lambda c, d, a: fade(c, d, a, T.sstep(.05, .45, CO.grow(inside(s0 + a)))), a0=22))
+add(sheet('pipe_in_LOD1', COLS, [0, 2.3, 5.5, 8.51, 11.2, 15.2, 22 + LAP], grown, col=lambda c, d, a: fade(c, d, a, T.sstep(.05, .45, CO.grow(inside(s0 + a)))), a0=22))
 
 # where it ends (s 1120): the walls run down to the platform in 9 m instead of being cut off
-OUTC = COLS[:-2] + [(d, H + u, 0, 1, 0, .97) for d, u in ((PX + 2.4, .10), (13.0, .06), (17, .3), (22, .7), (28, 1.2), (34, 1.0))]
+OUTC = COLS[:-2] + [(d, H + u, 0, 1, 0, V_NONE) for d, u in ((PX + 2.4, .10), (13.0, .06), (17, .3), (22, .7), (28, 1.2), (34, 1.0))]
 yo = CO.y(1119.99)
 
 
@@ -145,7 +146,7 @@ for name, rows in (('pipe_out', [0, 1.2, 2.6, 4, 5.4, 6.8, 8.4, 10.5, 12.6]), ('
     add(sheet(name, OUTC, rows, ending, col=lambda c, d, a: fade(c, d, a, 1 - T.sstep(1.5, 6.5, a))))
 
 # old tracks from wall to wall: thin cuts that lie exactly on the pipe's own faces
-line = [(0, 0, 0, 1)] + [c[:4] for c in COLS if c[1] <= H - BAND + 1e-6][:-1]
+line = [(0, 0, 0, 1)] + [c[:4] for c in COLS[1:] if c[1] <= H - BAND + 1e-6][:-1]
 arc = [0.0]
 for p, q in zip(line, line[1:]):
     arc.append(arc[-1] + math.dist(p[:2], q[:2]))
@@ -188,7 +189,7 @@ def track(name, qa, ya, qb, yb, w=.15):
     for i in range(len(ts) - 1):
         for j in (0, 1):
             face(F, V, N, [i * 3 + j, i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3])
-    return mesh(name, V, N, F, C, [(.1, .97)] * len(V), mats=('M_ToySnow',))
+    return mesh(name, V, N, F, C, [(.1, V_NONE)] * len(V), mats=('M_ToySnow',))
 
 
 add(track('pipe_track_a', AMAX * .97, -7, -AMAX * .97, 7))

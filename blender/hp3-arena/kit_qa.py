@@ -85,7 +85,7 @@ if abs(worst[0]) > .03:
 # ---------------------------------------------------------------- 3
 def rim(k, q, s):
     V, _ = world(k, q)
-    return V[abs(V[:, 1] - s) < .02]
+    return V[abs(V[:, 1] - s) < .025]
 
 
 for a, b, s in (('pipe_in', 'pipe', PI['full']), ('pipe', 'pipe_out', PI['s1'])):
