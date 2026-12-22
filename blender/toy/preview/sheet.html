@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>Toy sheet</title>
+<!-- the sheet for the lead: puts the pictures of shoot.cjs (served from /o/) on one page. /o/sheet.json = { title, rows, tris, notes } -->
+<style>
+body{margin:0;background:#FFF3DA;color:#221C46;font:600 17px/1.4 "Nunito","Segoe UI",sans-serif;width:2000px}
+#p{padding:28px;display:grid;grid-template-columns:900px 1fr;gap:28px;box-sizing:border-box}
+h1{font-size:30px;margin:0;grid-column:1/-1}h2{font-size:18px;margin:0 0 6px}
+img{display:block;width:100%;border-radius:14px}.s{display:flex;flex-direction:column;gap:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}.w{background:#fff;padding:10px 0;border-radius:14px;width:100%!important}
+table{border-collapse:collapse;font-size:15px;width:100%}td{padding:3px 6px;white-space:nowrap;text-align:right;border-bottom:1px solid #e9dcc0}td:first-child{text-align:left}ol{margin:0;padding-left:22px;font-size:15.5px}li{margin-bottom:5px}
+</style><div id="p"></div><script type="module">
+const S = await fetch('/o/sheet.json').then((r) => r.json()), $ = document.getElementById('p'), pic = ([t, f, w]) => `<div><h2>${t}</h2><img ${w ? 'class="w"' : ''} src="/o/${f}"></div>`;
+$.innerHTML = `<h1>${S.title}</h1><div class="s"><div class="two">${S.big.map(pic).join('')}</div>${S.left.map(pic).join('')}
+<div class="two" style="grid-template-columns:1.15fr 1fr"><div><h2>Triangles: close / medium / far</h2><table>${S.tris.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div><div><h2>The five changes after my own review</h2><ol>${S.notes.map((n) => `<li>${n}</li>`).join('')}</ol></div></div>${S.foot.map(pic).join('')}</div>
+<div class="s">${S.rows.map(pic).join('')}</div>`;
+await Promise.all([...document.images].map((i) => i.decode())); window.READY = { w: 2000, h: Math.ceil(document.body.scrollHeight) };
+</script>

@@ -1,0 +1,93 @@
+<!doctype html><meta charset="utf-8"><title>Toy sample</title>
+<!-- Preview only (not part of the game): the guide's shader (GUIDE.txt page 16-18) in three.js, so the kit is judged as the
+     phone will show it. ?mode=ride|land|row|shapes|one  &grey=1  &turn=deg  &lod=0..2  &piece=name -->
+<style>html,body{margin:0;background:#cfeeff;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/penalty/lib/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
+import { MeshoptDecoder } from '/blender/mtb-bike/lib/meshopt_decoder.module.js';
+import { toyMaterial, applyToy, toyWorld, makeShade } from '/sports/toy/toykit.js';
+const Q = new URLSearchParams(location.search), mode = Q.get('mode') || 'ride', LOD = +(Q.get('lod') || 0), TURN = +(Q.get('turn') || 0);
+const C = (h) => new THREE.Color(h);                          // (hex = sRGB -> linear)
+const SUN = new THREE.Vector3(0.42, 0.78, -0.46).normalize();
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight); R.toneMapping = THREE.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(R.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 600);
+
+// ---- the game's own toy material (sports/toy/toykit.js, Coder 3); the ground also shows the soft shadows of what stands on it
+const INK = new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide });
+const plain = (hex, o = {}) => toyMaterial('plastic', { color: hex, cap: 0, rim: 0, ...o });
+const VCG = toyMaterial('plastic', { vertexColors: true, ground: 1, cap: 0.05, rim: 0 }), VCT = toyMaterial('plastic', { vertexColors: true, ground: 2, cap: 0.05, rim: 0 }), PLATE = () => toyMaterial('plastic', { color: '#b5e58a', ground: 1, cap: 0.05, rim: 0 });
+const sunL = new THREE.DirectionalLight(0xffffff, 1); sunL.position.copy(SUN).multiplyScalar(14); sunL.castShadow = true; sunL.shadow.mapSize.set(2048, 2048); sunL.shadow.radius = 5; sunL.shadow.bias = -0.0012; sunL.shadow.normalBias = 0.02;
+Object.assign(sunL.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: 1, far: 30 }); scene.add(sunL, sunL.target);
+
+const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const load = (u) => new Promise((ok, no) => L.load(u, ok, undefined, no));
+const [kit, info] = await Promise.all([load('/k/' + (Q.get('kit') || 'forest-kit-full.glb')), fetch('/k/kit.json').then((r) => r.json())]);
+const more = mode === 'set' || Q.get('sets') ? await Promise.all([load('/k/forest-sets-full.glb'), fetch('/k/sets.json').then((r) => r.json())]) : null; if (more) { kit.scene.add(more[0].scene); Object.assign(info, more[1]); }
+const src = {}; kit.scene.traverse((o) => { if (o.name && /^forest_/.test(o.name) && !(o.parent && /^forest_/.test(o.parent.name))) src[o.name] = o; });
+function piece(name, lod = 0) {
+  const s = src[name + (lod ? '_LOD' + lod : '')], g = s.clone(true); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0);
+  applyToy(g, { cast: false }); g.traverse((o) => { if (!o.isMesh) return; if (/trail/.test(name)) o.material = VCT; else if (mode === 'shapes') o.material = INK; o.receiveShadow = true; }); return g;
+}
+let fox = null, foxMix = null;
+async function foxino(clip = 'pedal', t = 0.32) {
+  const g = await load('/sports/snow/models/mtb/foxino-ride.glb'); g.scene.scale.setScalar(1.3);
+  applyToy(g.scene); g.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; });
+  foxMix = new THREE.AnimationMixer(g.scene); const c = g.animations.find((a) => a.name === clip) || g.animations[0]; foxMix.clipAction(c).play(); foxMix.setTime(t); return (fox = new THREE.Group().add(g.scene));
+}
+const E = { scene, renderer: R, Q: { dist: 1 }, sun: { position: SUN.clone().multiplyScalar(50), target: { position: new THREE.Vector3() } } }, SH = makeShade(E, { size: mode === 'side' ? 110 : 76 });
+function shadow(name, x, z, rot, k = 1) { const s = info[name].shadow; if (s) SH.add(x, z, s.r * k, s.h * k, s.rx ? { rx: s.rx * k, rz: s.rz * k, yaw: rot } : {}); }
+
+// ---- sky: three colours, the lightest part behind the path, a few big round clouds
+function sky() {
+  scene.fog = new THREE.Fog(0xffffff, 24, 120); const w = toyWorld(E, 'forest', { ahead: new THREE.Vector3(0, 0, 1), fog: [24, 120] }); if (Q.get('canopy')) w.canopy(+Q.get('canopy'));
+  // far hills, close to the sky colour
+  const hill = new THREE.SphereGeometry(1, 18, 8); for (const [x, z, a, b] of [[-46, 128, 54, 13], [40, 140, 60, 17], [2, 178, 66, 15], [-105, 150, 60, 20], [110, 150, 66, 22]]) { const m = plain('#57bd72'); const o2 = new THREE.Mesh(hill, m); o2.scale.set(a, b, a * .5); o2.position.set(x, -1, z); scene.add(o2); }
+  const pl = new THREE.Mesh(new THREE.CircleGeometry(400, 48).rotateX(-Math.PI / 2), plain('#8EDB4B')); pl.position.y = -0.4; scene.add(pl);
+}
+
+let tris = 0;
+if (mode === 'ride' || mode === 'land' || mode === 'side') {
+  sky(); const [gr, lay] = await Promise.all([load('/k/ground-sample.glb'), fetch('/k/layout-sample.json').then((r) => r.json())]);
+  gr.scene.traverse((o) => { if (o.isMesh) { o.material = /trail/.test(o.name) ? VCT : VCG; o.receiveShadow = true; } }); scene.add(gr.scene);
+  const by = [...lay.items].sort((a, b) => a.z - b.z);
+  for (const i of by) { const p = piece(i.piece, i.lod); p.position.set(i.x, i.y - 0.01, i.z); p.rotation.order = 'YXZ'; p.rotation.y = i.turn * Math.PI / 180; p.rotation.z = (i.roll || 0) * Math.PI / 180; p.scale.setScalar(i.size); scene.add(p); shadow(i.piece, i.x, i.z, i.turn * Math.PI / 180, i.size); }
+  scene.add(await foxino());
+  const land = mode === 'land', D = land ? 8.6 : 8.2, down = 17 * Math.PI / 180, off = Math.atan((land ? 0.10 : 0.12) * 2 * Math.tan(25 * Math.PI / 180)), a = down + off;
+  cam.position.set(0, 0.65 + Math.sin(a) * D, -Math.cos(a) * D); cam.lookAt(0, cam.position.y - Math.sin(down) * 10, cam.position.z + Math.cos(down) * 10);
+  if (mode === 'side') { cam.fov = 34; cam.position.set(-9, 5.2, -9); cam.lookAt(-0.4, 0.9, 8.5); cam.updateProjectionMatrix(); }
+} else if (mode === 'set') {                                   // a big piece on the real ground of the course (toy_layout.py ... preview); he is &ds metres before (-) or after it
+  sky(); const n = Q.get('piece'), [gr, sc] = await Promise.all([load(`/k/ground-${n}.glb`), fetch(`/k/scene-${n}.json`).then((r) => r.json())]), ds = +(Q.get('ds') || -14);
+  gr.scene.traverse((o) => { if (o.isMesh) { o.material = /trail/.test(o.name) ? VCT : VCG; o.receiveShadow = true; } }); scene.add(gr.scene);
+  for (const i of sc.items) { const p = piece(i.piece, i.lod); p.position.set(i.x, i.y, i.z); p.rotation.y = i.turn * Math.PI / 180; p.scale.setScalar(i.size); scene.add(p); shadow(i.piece, i.x, i.z, i.turn * Math.PI / 180, i.size); }
+  const at = (a) => { const q = Math.min(sc.line.length - 2, Math.max(0, (a - sc.line[0][0]) * 2)), k = Math.floor(q), f = q - k, A = sc.line[k], B = sc.line[k + 1]; return new THREE.Vector3(A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f, A[3] + (B[3] - A[3]) * f); };
+  const p = at(ds), q = at(ds + 1.2), up = +(Q.get('up') || 0), yaw = Math.atan2(q.x - p.x, q.z - p.z); p.y += up; const f = await foxino(); f.position.copy(p); f.rotation.order = 'YXZ'; f.rotation.y = yaw; if (!up) f.rotation.x = -Math.atan2(q.y - at(ds).y, 1.2); scene.add(f); sunL.position.add(p); sunL.target.position.copy(p);
+  const D = 8.2, down = +(Q.get('down') || 17) * Math.PI / 180, a = down + Math.atan(0.24 * Math.tan(25 * Math.PI / 180)), dir = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)); cam.position.copy(p).addScaledVector(dir, -Math.cos(a) * D); cam.position.y += 0.65 + Math.sin(a) * D; cam.lookAt(cam.position.clone().addScaledVector(dir, Math.cos(down) * 10).add(new THREE.Vector3(0, -Math.sin(down) * 10, 0)));
+} else if (mode === 'row') {
+  scene.background = C('#dff3ff'); const names = (Q.get('names') || 'forest_flowers_01,forest_mushrooms_01,forest_fern_01,forest_tuft_01,forest_bush_01,forest_rock_01,forest_stump_01,fox,forest_fence_01,forest_tree_round_01,forest_pine_01,forest_birch_01,forest_hut_01').split(',');
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), PLATE()); g.receiveShadow = true; g.position.y = -0.004; scene.add(g);
+  let x = 0; const W = { fox: 0.95, forest_flowers_01: 1.3, forest_tuft_01: 0.55, forest_mushrooms_01: 0.8, forest_fern_01: 1.2, forest_stump_01: 1.2, forest_tall_01: 4.2, forest_pine_small_01: 1.9, forest_reed_01: 0.9, forest_old_tree_01: 6.2, forest_trunk_01: 13, forest_stumps_jump_01: 4.6, forest_root_drop_01: 8.6, forest_hollow_log_01: 10.2, forest_wall_01: 13, forest_moss_01: 1.1, forest_flat_stones_01: 1.0, forest_leaves_01: 1.0, forest_border_log_01: 3.0, forest_border_log_02: 3.0, forest_pine_01: 2.9, forest_birch_01: 2.4, forest_bush_01: 1.5, forest_rock_01: 1.7, forest_fence_01: 2.1, forest_ramp_01: 3.0, forest_tree_round_01: 3.0, forest_hut_01: 4.9 }, gap = 0.42, tot = names.reduce((s, n) => s + W[n] + gap, -gap);
+  x = tot / 2; for (const n of names) { x -= W[n] / 2; const p = n === 'fox' ? await foxino('stand', 0.2) : piece(n, LOD); p.position.x = x; p.rotation.y = (TURN + (n === 'fox' ? 205 : 180)) * Math.PI / 180; scene.add(p); if (n !== 'fox') shadow(n, x, 0, p.rotation.y); else { sunL.position.x += x; sunL.target.position.x = x; } x -= W[n] / 2 + gap; }
+  cam.fov = 14; const D = tot / 2 / Math.tan(cam.fov * Math.PI / 360) / cam.aspect * 1.04; cam.position.set(0, 1.9 + D * 0.17, -D); cam.lookAt(0, 1.9, 0); cam.updateProjectionMatrix();
+} else if (mode === 'one') {
+  scene.background = C('#dff3ff'); const n = Q.get('piece'), p = piece(n, LOD), g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), PLATE()); g.position.y = -0.004; if (!/trail/.test(n)) scene.add(g);
+  p.rotation.y = (180 + TURN) * Math.PI / 180; scene.add(p); if (!/trail/.test(n)) shadow(n, 0, 0, p.rotation.y); const b = new THREE.Box3().setFromObject(p), c = b.getCenter(new THREE.Vector3()), r = b.getSize(new THREE.Vector3()).length() / 2; cam.fov = 22; const D = r / Math.sin(11 * Math.PI / 180) * 0.86, a = +(Q.get('down') || 14) * Math.PI / 180; cam.position.set(c.x, c.y + Math.sin(a) * D, c.z - Math.cos(a) * D); cam.lookAt(c); cam.updateProjectionMatrix();
+} else if (mode === 'turns') {                                 // one piece from the rider's side, the left, the front, the right
+  scene.background = C('#dff3ff'); const n = Q.get('piece'), g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), PLATE()); g.receiveShadow = true; g.position.y = -0.004; scene.add(g);
+  const T = [205, 270, 0, 125], wd = +(Q.get('w') || 7); T.forEach((t, i) => { const p = piece(n, LOD); p.position.x = (1.5 - i) * wd + (i ? 0 : -0.4); p.rotation.y = t * Math.PI / 180; scene.add(p); shadow(n, p.position.x, 0, p.rotation.y); });
+  const f = await foxino('stand', 0.2), fx = 0.5 * wd + 0.2; f.position.set(fx, 0, -3.4); f.rotation.y = 215 * Math.PI / 180; scene.add(f); sunL.position.x += fx; sunL.position.z -= 3.4; sunL.target.position.set(fx, 0, -3.4);
+  cam.fov = 16; const D = 2 * wd / Math.tan(cam.fov * Math.PI / 360) / cam.aspect * 1.02; cam.position.set(0, 0.7 + D * 0.24, -D); cam.lookAt(0, 0.7, 0); cam.updateProjectionMatrix();
+} else if (mode === 'shapes') {                                // 64 px black shapes, one after another into one strip
+  const names = ['forest_tree_round_01', 'forest_pine_01', 'forest_birch_01', 'forest_bush_01', 'forest_rock_01', 'forest_fence_01', 'forest_hut_01', 'forest_ramp_01', 'forest_stump_01', 'forest_fern_01', 'forest_flowers_01', 'forest_mushrooms_01', 'forest_tuft_01'], turn = { forest_ramp_01: 125, forest_hut_01: 172, forest_flowers_01: 180, forest_fence_01: 195 };
+  scene.background = new THREE.Color(1, 1, 1); R.setPixelRatio(1); const cv = document.createElement('canvas'), cw = 104; cv.width = cw * names.length; cv.height = 76; const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, 76);
+  R.setSize(cw, 64); const oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+  names.forEach((n, i) => { const p = piece(n, 0); p.rotation.y = (turn[n] || 200) * Math.PI / 180; scene.add(p); const b = new THREE.Box3().setFromObject(p), h = b.max.y / 2 * 1.02, w = h * cw / 64; let k = 1; const bw = Math.max(-b.min.x, b.max.x); if (bw > w) k = bw / w * 1.02; const cx = (b.min.x + b.max.x) / 2; Object.assign(oc, { left: -w * k, right: w * k, top: h * 2 * k, bottom: 0 }); oc.position.set(cx, 0.0, -30); oc.lookAt(cx, 0.0, 0); oc.updateProjectionMatrix(); R.render(scene, oc); x.drawImage(R.domElement, i * cw, 6); scene.remove(p); });
+  document.body.innerHTML = ''; document.body.appendChild(cv); window.READY = { w: cv.width, h: 76 }; throw 'shapes done';
+}
+SH.update(0, 0, 0, 1); R.render(scene, cam); R.info.reset(); R.render(scene, cam); tris = R.info.render.triangles;
+if (Q.get('grey')) { const c = document.createElement('canvas'); c.width = R.domElement.width; c.height = R.domElement.height; const x = c.getContext('2d'); x.drawImage(R.domElement, 0, 0); const d = x.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 0; i < a.length; i += 4) { const y = 0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2]; a[i] = a[i + 1] = a[i + 2] = y; } x.putImageData(d, 0, 0); c.style.cssText = `width:${innerWidth}px;height:${innerHeight}px`; document.body.innerHTML = ''; document.body.appendChild(c); }
+if (fox) { const b = new THREE.Box3().setFromObject(fox), p = (y) => new THREE.Vector3(0, y, 0).project(cam).y; window.FOXH = (p(1.29) - p(0)) / 2; }
+window.READY = { tris, fox: window.FOXH };
+</script>
