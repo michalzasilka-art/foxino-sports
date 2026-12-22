@@ -1,6 +1,6 @@
 # The summit picture (Blender F, part 1 of HALFPIPE EXTREME)
 
-One picture for Michal's yes or no. No model for the game yet.
+The picture that got the yes. **The models for the game are in [PIECES-F.md](PIECES-F.md).**
 
 - `previews/summit.png` the 45 degree face from the low game camera: 1.6 m high, 4.5 m behind him, 65 degrees upright, 780 x 1688
 - `previews/summit-grey.png` the same in grey
