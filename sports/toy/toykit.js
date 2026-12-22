@@ -243,7 +243,7 @@ const CACHE = new Map();
 //    ground: 1 = grass, 2 = the trail and wooden decks: takes the shade of the trees (makeShade) and the moving sun patches
 //    edge: a bright middle and a darker rim on a glow (effects) · cap, rim: the strength of the highlight and of the light edge
 export function toyMaterial(kind = 'plastic', o = {}) {
-  const D = KINDS[kind] || KINDS.plastic, key = o.own ? null : [kind, o.color != null ? C(o.color).getHexString() : '', o.map ? o.map.uuid : '', o.vertexColors ? 1 : 0, o.side ?? 0, o.sway || 0, o.swayH || 0, o.keep || 0, o.opacity ?? '', o.edge ? 1 : 0, o.transparent ? 1 : 0, o.alphaTest || 0, o.cap ?? '', o.rim ?? '', o.depthWrite ?? '', o.thin ? 1 : 0, o.ground || 0, o.kick || 0, o.low ? 1 : 0, o.plain ? 1 : 0].join('|');
+  const D = KINDS[kind] || KINDS.plastic, key = o.own ? null : [kind, o.color != null ? C(o.color).getHexString() : '', o.map ? o.map.uuid : '', o.vertexColors ? 1 : 0, o.side ?? 0, o.sway || 0, o.swayH || 0, o.keep || 0, o.opacity ?? '', o.edge ? 1 : 0, o.transparent ? 1 : 0, o.alphaTest || 0, o.cap ?? '', o.rim ?? '', o.depthWrite ?? '', o.thin ? 1 : 0, o.ground || 0, o.kick || 0, o.low ? 1 : 0, +o.plain || 0].join('|');
   if (key && CACHE.has(key)) return CACHE.get(key);
   const m = new THREE.MeshLambertMaterial({ color: o.color ?? 0xffffff, map: o.map || null, vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide });
   m.name = 'Toy_' + kind; m.defines = {}; m.forceSinglePass = true;   // (a see-through two-sided material would be drawn twice)
