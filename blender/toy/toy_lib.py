@@ -31,14 +31,19 @@ RAMPS = {
     "sand":   ("#FFEBB8", "#F2CE8B", "#C98F78", "#80587F"),
     "slate":  ("#A3B0CC", "#6B7394", "#4C4F80", "#332F62"),
     # Sunny meadow, close variants
-    "grass2": ("#A9E262", "#74C846", "#379566", "#1F6A70"),      # the second stripe, about 9% darker than lime
+    "grass2": ("#AEE36A", "#7CCB4A", "#3A9A68", "#1F6A70"),      # the second stripe, about 9% darker than lime
     "leaf":   ("#A9E35C", "#4FC065", "#23907C", "#1B5F70"),      # treetops (second colour 5FC46A, leaf 3DB66B)
     "leaf2":  ("#8EDB5E", "#3DB66B", "#1F857A", "#1A5668"),      # bushes, a step darker
     "wood":   ("#FFC98A", "#E39A5C", "#B0605F", "#6B3A60"),      # painted wood (clay A8623A, lighter)
     "bark":   ("#C98A5C", "#A8623A", "#7E4353", "#4E2A50"),
     "cream":  ("#FFFBEA", "#FFEFCF", "#EBC3A2", "#A87F92"),
-    "path":   ("#FFF3D6", "#F9DDA6", "#DDA585", "#8F6687"),      # the trail: sand F2CE8B, a step lighter, so every rider stands out
+    "path":   ("#FFF1CE", "#F7D89B", "#DBA384", "#8F6687"),      # the trail: sand F2CE8B, a step lighter, so every rider stands out
     "sky":    ("#A6E6FF", "#4FB9EC", "#3E7FC9", "#2F4A8C"),      # doors, shutters (sky 7FD6FF, stronger)
+    "pine":   ("#84DB86", "#36A873", "#1A7F75", "#125A6A"),      # pines: plants 3DB66B, one step cooler than the leafy trees
+    "young":  ("#DDF58A", "#A2DC55", "#4FAF63", "#23707A"),      # birch leaves, the lightest green
+    "white":  ("#FFFFFF", "#F6F1E8", "#CFC5DB", "#8C82B4"),      # birch bark
+    "slate2": ("#A9B6DA", "#7985B3", "#535A94", "#393A72"),      # roofs (stone 6B7394, a little lighter)
+    "cap":    ("#E3A878", "#B8703F", "#84474F", "#4E2A50"),      # small forest mushrooms
     "stone":  ("#E6E4EC", "#AEB5CE", "#7B80AC", "#565585"),
     "glass":  ("#C9F2FF", "#6CC6EE", "#3C78BE", "#2A4488"),
 }
