@@ -10,6 +10,7 @@ import { toyWorld } from '../toy/toykit.js?v=3';
 import { makeToyFx } from '../toy/toyfx.js?v=3';
 import { makeFastAsk } from '../toy/toyask.js?v=3';
 import { makePodium } from '../toy/toypodium.js?v=1';
+import { nameHTML, nameReady } from '../toy/toyname.js?v=1';
 import { mountQuality } from '../quality-ui.js?v=1';
 import { QL } from '../perf.js?v=4';
 import { MP } from '../mp.js?v=3';
@@ -51,9 +52,13 @@ const PACKS = window.FSQ ? FSQ.packs() : []; let packIds = (store.get('tennis-pa
 let RT = 0, GEN = 0; const LATER = []; const after = (s, fn) => { LATER.push({ t: RT + s, fn, g: GEN }); }; const forget = () => { GEN++; LATER.length = 0; };
 function later() { for (let i = 0; i < LATER.length; i++) { const w = LATER[i]; if (w.g !== GEN) { LATER.splice(i--, 1); continue; } if (RT >= w.t) { LATER.splice(i--, 1); w.fn(); i = -1; } } }
 
+const GL = new GLTFLoader(); GL.setMeshoptDecoder(MeshoptDecoder);
+// the score: the plate on the screen and the big board behind Rob
+const scoreBoard = (d) => { UI.score(d); if (d) CT.board({ me: COURT.names.a, him: COURT.names.b, a: d.a, b: d.b, na: d.na, nb: d.nb }); };
+
 // ---------- the players
 const P = { a: null, b: null }, side = (w) => (w === 'a' ? 1 : -1), other = (w) => (w === 'a' ? 'b' : 'a'), BODY = {};   // (a = you, near, looking toward -z; b = the far one)
-async function setOpponent(kind) { if (kind === 'fox' && !BODY.friend) BODY.friend = await makeFox({ E, kit: 'orange' }); if (kind === 'rob' && !BODY.rob) BODY.rob = await makeRobot({ E }); for (const k of ['rob', 'friend']) if (BODY[k]) BODY[k].root.visible = BODY[k].racket.visible = false; const f = kind === 'fox' ? BODY.friend : BODY.rob; f.root.visible = true; P.b.f = f; P.b.kind = kind; f.root.rotation.y = 0; }
+async function setOpponent(kind) { if (kind === 'fox' && !BODY.friend) BODY.friend = await makeFox({ E, kit: 'orange' }); if (kind === 'rob' && !BODY.rob) BODY.rob = await makeRobot({ E, low, gltf: GL }); for (const k of ['rob', 'friend']) if (BODY[k]) BODY[k].root.visible = BODY[k].racket.visible = false; const f = kind === 'fox' ? BODY.friend : BODY.rob; f.root.visible = true; P.b.f = f; P.b.kind = kind; f.root.rotation.y = 0; }
 const mk = (w) => ({ w, f: null, x: 0, z: side(w) * C.BASE, tx: 0, tz: side(w) * C.BASE, vx: 0, vz: 0, mood: '', stroke: 'fore', yaw: 0, hold: false });
 // the world place of the strings at the hit, for a player standing at (0, 0) and looking over the net
 const reach = (w, n) => { const p = P[w].f.hit(n).p, s = side(w), y = P[w].yaw, x = p.x * Math.cos(y) + p.z * Math.sin(y), z = -p.x * Math.sin(y) + p.z * Math.cos(y); return V(-x * s, p.y, -z * s); };
@@ -61,7 +66,7 @@ function movePlayers(dt) {
   for (const w of ['a', 'b']) {
     const p = P[w], f = p.f; if (!f || POD.on) continue;   // (on the podium the podium moves them)
     if (p.free) { f.update(dt); continue; }   // (a moment places him itself)
-    if (p.gap && w === 'b' && FA.open) { const cx = VIEW.x * 0.56 - 0.3; p.tx = cl(cx + (p.gap - cx) * 1.54, -2.8, 2.8); } else p.gap = 0;   // (while you read Rob stands between two gates as the lens sees them, never behind one)
+    if (p.gap && w === 'b' && FA.open) { const cx = upright() ? VIEW.x * 0.56 - 0.3 : VIEW.x * 0.62 - 0.75, z = upright() ? 15.7 : 17.2; p.tx = cl(cx + (p.gap - cx) * (z + 9) / z, -3.2, 3.2); } else p.gap = 0;   // (while you read Rob stands between two gates as the lens sees them, never behind one)
     // he runs: speeds up, brakes, never faster than a sprint
     const max = p.fast || 6.2; for (const a of ['x', 'z']) { const d = p['t' + a] - p[a], want = cl(d * 7, -max, max); p['v' + a] = damp(p['v' + a], want, 16, dt); p[a] += p['v' + a] * dt; }
     const sp = Math.hypot(p.vx, p.vz); f.root.position.set(p.x, 0, p.z); f.root.rotation.y = (w === 'a' ? Math.PI : 0) + damp(f.root.rotation.y - (w === 'a' ? Math.PI : 0), p.yaw, 12, dt);
@@ -119,7 +124,7 @@ function moveBall(dt) {
       if (B.i >= B.arcs.length) { const q = B.pending; B.swung = false; if (B.to && q) { doHit(B.to, q.k, q.ok, q.o || {}); return; }
         if (B.to && B.missed) { const s = side(B.to), X = V(end.x * 1.12, C.BALL, s * 11.3); launch([{ a: end, b: X, h: 0.45, d: 0.5 }, { a: X, b: V(X.x * 1.02, 0.8, s * 12), h: 0.2, d: 0.16 }, { a: V(X.x * 1.02, 0.8, s * 12), b: X.clone(), h: 0.1, d: 0.45 }], null); return; } B.mode = 'dead'; if (B.onEnd) { const g = B.onEnd; B.onEnd = null; g(); } return; }
     }
-    arcPos(B.arcs[B.i] || A, B.i < B.arcs.length ? B.u : 1, ball); if (B.tape && B.i === 0 && B.u > 0.5) { B.tape = 0; CT.tape(ball.x, 1); SND.net(1); } ballM.rotation.x += dt * 16 * B.scale * side(B.from) * -1; CT.trail(ball, B.scale > 0.6 ? cl(0.4 + 0.5 * (B.rate - 0.6), 0.4, 1.1) : 0);
+    arcPos(B.arcs[B.i] || A, B.i < B.arcs.length ? B.u : 1, ball); if (CT.gates.armed >= 0 && B.from === 'a' && B.i === 0 && B.to !== 'a' && ball.z < 0.15) { const g = CT.gates.pop(); if (g) { sfx.pop(true); FX.reward(tmp.copy(g), 0.9); FX.splash(tmp.copy(g).setY(g.y - 0.2), 0.55, [0xffffff, 0xfff0b8, 0xffd23c]); } } if (B.tape && B.i === 0 && B.u > 0.5) { B.tape = 0; CT.tape(ball.x, 1); SND.net(1); } ballM.rotation.x += dt * 16 * B.scale * side(B.from) * -1; CT.trail(ball, B.scale > 0.6 ? cl(0.4 + 0.5 * (B.rate - 0.6), 0.4, 1.1) : 0);
   } else { ball.y = Math.max(C.BALL, ball.y - dt * 3); CT.trail(ball, 0); }
   squash = Math.max(0, squash - dt * 7); ballM.scale.set(1 + 0.28 * squash, 1 - 0.3 * squash, 1 + 0.28 * squash); CT.blobs.set(2, ball.x, 0.028, ball.z, cl(0.3 - ball.y * 0.04, 0.12, 0.3));
 }
@@ -128,15 +133,19 @@ function ring() { const on = ASKT.on && B.mode === 'fly' && B.to === ASKT.w && !
 
 // ---------- the lens. Every view gives [place, look-at, opening upright, opening sideways]; view(name) cuts to it
 const VIEW = { n: 'menu', t: 0, x: 0 }, LOOKSBACK = { menu: 1, serve: 1, smash: 1, win: 1, pod: 1 };
-function view(n, o = {}) { if (VIEW.n === n && !o.force) return; VIEW.n = n; VIEW.t = 0; VIEW.o = o; if (o.cut !== false) E.snapCam(); CT.near(!!LOOKSBACK[n] || !!o.near); }
+// the sun stands so that it lights what the lens looks at, as in a film: behind your left shoulder when you look at Rob and the far stand, half left behind him when you look at Foxino's face. A cut hides the change
+const SUN = { front: V(-0.62, 0.6, 0.5).normalize(), back: V(-0.78, 0.5, -0.38).normalize() };
+function view(n, o = {}) { if (VIEW.n === n && !o.force) return; VIEW.n = n; VIEW.t = 0; VIEW.o = o; if (o.cut !== false) E.snapCam(); const bk = !!LOOKSBACK[n] || !!o.near; CT.near(bk); E.sunDir.copy(bk ? SUN.back : SUN.front); }
+// a wide screen: how far down and how wide open the lens looks so that the top of Rob comes to T and Foxino's feet to F (parts of the height), for a lens h metres high and d metres behind him
+function fitLens(h, d, T, F) { const a1 = Math.atan((h - 1.95) / (d + 18)), a2 = Math.atan(h / d); let lo = -0.4, hi = 0.7; for (let i = 0; i < 30; i++) { const p = (lo + hi) / 2, r = (Math.tan(a2 - p) - Math.tan(a1 - p)) * (T - 0.5) - Math.tan(a1 - p) * (F - T); if (r > 0) hi = p; else lo = p; } const p = (lo + hi) / 2, f = (F - T) / (Math.tan(a2 - p) - Math.tan(a1 - p)); return [p, 2 * Math.atan(0.5 / f) * 57.2958]; }
 const _p = V(), _l = V();
 function lens(rdt) {
   if (POD.on) return; VIEW.t += rdt; const p = P.a, up = upright(), t = VIEW.t, o = VIEW.o || {}; let f = up ? 44 : 26, k = 30;
   if (VIEW.n === 'play') {   // behind him: he stands above the cards, Rob and the gates in the middle of the picture; without a question the lens comes a little closer
     const q = VIEW.q = damp(VIEW.q ?? 0, ASKT.on || FA.open ? 0 : 1, 3, rdt), hx = cl((p.x + p.tx) / 2, -3.4, 3.4); VIEW.x = VIEW.fresh === false ? damp(VIEW.x, hx, 5.5, rdt) : hx; VIEW.fresh = false; k = 60;
     if (up) {   // (while he reads all three gates and he himself are in the picture, wherever he had to run: the lens turns and opens just so far)
-      const keep = lerp(9, 0.66, q), cx = cl(VIEW.x * lerp(0.56, 0.75, q) - 0.3, p.x - keep, p.x + keep),   /* (in a rally he may run as he likes, he stays in the picture) */ cz = 16.6 - 0.5 * q, as = innerWidth / innerHeight, g = C.GX[2] + 0.62, A = [Math.atan((-g - cx) / cz), Math.atan((g - cx) / cz), Math.atan((VIEW.x - 0.62 - cx) / (cz - C.BASE)), Math.atan((VIEW.x + 0.72 - cx) / (cz - C.BASE))], lo = Math.min(...A), hi = Math.max(...A), need = 2 * Math.atan(Math.tan((hi - lo) / 2 + 0.006) / as) * 57.3;
-      _p.set(cx, 3.0 - 0.25 * q, cz); _l.set(lerp(cx + Math.tan((lo + hi) / 2) * (cz + 2), cx, q), 0.9 + 0.1 * q, -2); f = lerp(cl(need, 43, 54), 42.5, q); } else { _p.set(VIEW.x * 0.6 - 0.8, 2.6 - 0.2 * q, 18.4 - 0.6 * q); _l.set(VIEW.x * 0.5, -0.35 + 0.55 * q, -2); f = 26; }
+      const keep = lerp(9, 0.66, q), cx = cl(VIEW.x * lerp(0.56, 0.75, q) - 0.3, p.x - keep, p.x + keep),   /* (in a rally he may run as he likes, he stays in the picture) */ cz = 15.7 - 0.5 * q, as = innerWidth / innerHeight, g = C.GX[2] + C.GR + 0.1, A = [Math.atan((-g - cx) / cz), Math.atan((g - cx) / cz), Math.atan((VIEW.x - 0.62 - cx) / (cz - C.BASE)), Math.atan((VIEW.x + 0.72 - cx) / (cz - C.BASE))], lo = Math.min(...A), hi = Math.max(...A), need = 2 * Math.atan(Math.tan((hi - lo) / 2 + 0.006) / as) * 57.3;
+      _p.set(cx, 2.55 - 0.15 * q, cz); _l.set(lerp(cx + Math.tan((lo + hi) / 2) * (cz + 2), cx, q), 0.72 + 0.12 * q, -2); f = lerp(cl(need, 43, 54), 42.5, q); } else { const sh = innerHeight <= 520, h = 1.9, d = 8.2, [pt, fv] = fitLens(h, d, lerp(sh ? 0.175 : 0.29, 0.17, q), lerp(sh ? 0.76 : 0.755, 0.87, q)), cx = VIEW.x * 0.62 - 0.75; _p.set(cx, h, C.BASE + d); _l.set(cx + 0.35, h - Math.tan(pt) * 20, C.BASE + d - 20); f = fv; }
   } else if (VIEW.n === 'serve') { const s = p.x >= 0 ? -1 : 1; _p.set(p.x + s * (1.9 - t * 0.25), 0.42, p.z - (up ? 3.1 : 2.7)); _l.set(p.x + s * 0.05, (up ? 1.55 : 1.22) + 0.25 * sm(t / 1), p.z); f = up ? 56 : 54; }
   else if (VIEW.n === 'smash') { _p.set(p.tx * 0.35 + 1.1, 1.05, 0.55); _l.lerpVectors(tmp.set(p.x, 1.2, p.z), ball, 0.22); f = up ? 58 : 44; k = 9; }
   else if (VIEW.n === 'over') { _p.set(p.x + 0.55, 2.0, p.z + (up ? 5.0 : 4.4) + t * 0.12); _l.set(p.x * 0.55, up ? 0.85 : 0.75, -6); f = up ? 50 : 36; }   // (over his shoulder: what his smash did to Rob)
@@ -152,7 +161,7 @@ function lens(rdt) {
 const COURT = {
   names: { a: 'YOU', b: 'ROB' }, onHit: null, pointN: 0,
   resetForServe(w) { for (const k of ['a', 'b']) { const p = P[k]; p.tx = (k === w ? 0.75 : -0.75) * (COURT.pointN % 2 ? -1 : 1); p.tz = side(k) * (k === w ? C.BASE - 0.05 : C.BASE); p.mood = ''; p.aim = null; p.free = false; p.yaw = 0; p.fast = 0; p.idle = ''; if (p.f) { p.f.stop(); } } ASKT.on = false; Object.assign(B, { mode: 'hold', holder: w, arcs: [], to: null, pending: null, queued: null, missed: false, late: false, swung: false, hit: null, rate: 1, scale: 1, n: 0, bonk: 0, onEnd: null }); },
-  ask(w, secs, serve) { if (serve) this.resetForServe(w); this.who = w; Object.assign(ASKT, { w, secs, end: RT + secs, on: !serve }); if (w === 'a') { CT.gates.show(); if (P.b.kind === 'rob') P.b.gap = P.b.x < 0 ? -0.875 : 0.875; } sfx.bubble(); },
+  ask(w, secs, serve) { C.GY = upright() ? 2.1 : 1.36; if (serve) this.resetForServe(w); this.who = w; Object.assign(ASKT, { w, secs, end: RT + secs, on: !serve }); if (w === 'a') { CT.gates.show(); if (P.b.kind === 'rob') P.b.gap = P.b.x < 0 ? -1.05 : 1.05; } sfx.bubble(); },
   hit(w, k, ok, o) {
     if (ASKT.w === w) ASKT.on = false; if (w === 'a' && CT.gates.on) { if (ok) CT.gates.hit(k); else CT.gates.right(this.right ?? 1); } P[other(w)].idle = '';
     if (B.mode === 'hold' && B.holder === w) { const p = P[w]; p.idle = ''; B.mode = 'toss'; B.tossq = { k, ok, km: o && o.km }; B.tossed = false; if (k < 0) { p.f.play('late'); B.mode = 'dead'; launch([{ a: ball.clone(), b: V(p.x + 0.9, C.BALL, p.z - 1.4), h: 0.2, d: 0.6 }, { a: V(p.x + 0.9, C.BALL, p.z - 1.4), b: V(p.x + 1.8, C.BALL, p.z - 2.6), h: 0.08, d: 0.7 }], null, w); } else p.f.play('serve'); }
@@ -172,7 +181,7 @@ const SOLO = {
   async start() {
     podHide(); forget(); unlock(); sfx.click(); await setOpponent('rob'); FA.reset(); E.newGame(); Object.assign(SOLO, { on: true, pts: [0, 0], games: [0, 0], server: 'a', rally: 0, right: 0, asked: 0, missed: [], long: 0, top: 0, wins: 0, auto: 0, plan: null }); clearScreens(); HV.classList.remove('on'); COURT.pointN = 0; COURT.onHit = SOLO.onHit; COURT.resetForServe('a'); P.a.x = P.a.tx; P.a.z = P.a.tz; P.b.x = P.b.tx; P.b.z = P.b.tz; VIEW.fresh = true; view('play', { force: true }); SOLO.score(); SND.start(); SND.clap(0.8, 1.6); crowd(0.18); after(0.35, () => SOLO.serve());
   },
-  score() { const [a, b] = SOLO.pts; UI.score({ me: 'foxino', him: 'rob', a: CALL[Math.min(3, a)], b: CALL[Math.min(3, b)], na: SOLO.games[0], nb: SOLO.games[1], serve: SOLO.server, streak: E.combo }); },
+  score() { const [a, b] = SOLO.pts; scoreBoard({ me: 'foxino', him: 'rob', a: CALL[Math.min(3, a)], b: CALL[Math.min(3, b)], na: SOLO.games[0], nb: SOLO.games[1], serve: SOLO.server, streak: E.combo }); },
   // one point away from the end of the match, for either of them
   matchPoint() { const [a, b] = SOLO.pts, [ga, gb] = SOLO.games; return (a === 3 && ga === gamesToWin - 1) || (b === 3 && gb === gamesToWin - 1); },
   serve() {
@@ -291,7 +300,7 @@ const FR = {
   },
   onHit(w, k, serve) { FR.ral++; FR.top = Math.max(FR.top || 0, FR.ral); if (serve && w === 'a') UI.speed(B.km); },
   mine: (g) => (FR.host ? `${g[0]} : ${g[1]}` : `${g[1]} : ${g[0]}`), flip: (p) => { const [a, b] = FR.host ? p : [p[1], p[0]]; return `${CALL[Math.min(3, a)]} : ${CALL[Math.min(3, b)]}`; },
-  scoreLine(p = FR.lp, g = FR.lg) { FR.lp = p; FR.lg = g; const [a, b] = FR.host ? p : [p[1], p[0]], [ga, gb] = FR.host ? g : [g[1], g[0]]; UI.score({ me: 'foxino', him: 'fox', a: CALL[Math.min(3, a)], b: CALL[Math.min(3, b)], na: ga, nb: gb, serve: FR.srv || 'a', streak: E.combo }); },
+  scoreLine(p = FR.lp, g = FR.lg) { FR.lp = p; FR.lg = g; const [a, b] = FR.host ? p : [p[1], p[0]], [ga, gb] = FR.host ? g : [g[1], g[0]]; scoreBoard({ me: 'foxino', him: 'fox', a: CALL[Math.min(3, a)], b: CALL[Math.min(3, b)], na: ga, nb: gb, serve: FR.srv || 'a', streak: E.combo }); },
   count(ok, secs, k) { FR.asked++; if (ok) FR.right++; else if (FR.my) FR.missed.push(FR.my.q); juice(ok, secs, k); FR.scoreLine(); },
   tap(k, secs) { const M = FR.my; if (!M || M.done) return; M.done = true; if (k >= 0) sfx.pick(); const ok = k >= 0 && k === M.q.correct; if (FR.host) FR.resolve('h', M.id, k, secs * 1000); else { FR.send({ t: 'ans', id: M.id, k, ms: Math.round(secs * 1000) }); FR.shown = M.id; FR.count(ok, secs, k); COURT.hit('a', k >= 0 && k < 3 ? k : -1, ok); } },
   finish(won, gms) { FR.on = false; FR.my = null; if (FA.open) FA.cancel(); const [ga, gb] = FR.host ? gms : [gms[1], gms[0]], who = won ? 'a' : 'b'; UI.score(null); for (const w of ['a', 'b']) { P[w].f.stop(); P[w].mood = w === who ? 'win' : 'sad'; } view(won ? 'win' : 'rob'); CT.cheer(1); FX.confetti(tmp.set(P[who].x, 2.6, P[who].z), 1, 40); E.banner(won ? 'YOU WIN!' : `${FR.names[FR.them()].toUpperCase()} WINS`, '', 1700, !won); low2(); SND.finish(won); crowd(0.6); after(2.2, async () => { await podium(won, ga, gb, FR.names[FR.me()] || 'You', FR.names[FR.them()] || 'Friend', FR.right, FR.asked); FR.finishEnd(won, ga, gb); }); },
@@ -301,7 +310,7 @@ const FR = {
 // ---------- the podium at the end, on the court before the near stand
 let POD = { on: false, hide() {} };
 async function podium(won, ga, gb, me, them, right, asked) {
-  if (QS.get('podium') === '0') return; if (!POD.show) POD = makePodium(E, { x: 0, z: 7.4, yaw: Math.PI, FX, hold: 6 }); const R = (f) => ({ root: f.root, play(w) { f.stop(); f.loop(w === 'cheer' ? 'win' : w === 'sad' ? 'sad' : 'stand'); }, tick: (dt) => f.update(dt) }), g = (n) => `${n} game${n === 1 ? '' : 's'}`, A = { name: me, R: R(P.a.f), scale: 1.14, me: true, val: `${right}/${asked} right`, face: 'foxino' }, Z = { name: them, R: R(P.b.f), scale: P.b.kind === 'rob' ? 0.92 : 1.14, val: g(gb), face: P.b.kind === 'rob' ? 'rob' : 'fox' }; A.val = `${g(ga)}`;
+  if (QS.get('podium') === '0') return; const R = (f) => ({ root: f.root, play(w) { f.stop(); f.loop(w === 'cheer' ? 'win' : w === 'sad' ? 'sad' : 'stand'); }, tick: (dt) => f.update(dt) }), g = (n) => `${n} game${n === 1 ? '' : 's'}`, A = { name: me, R: R(P.a.f), scale: 1.14, me: true, val: `${right}/${asked} right`, face: 'foxino' }, Z = { name: them, R: R(P.b.f), scale: P.b.kind === 'rob' ? 0.92 : 1.14, val: g(gb), face: P.b.kind === 'rob' ? 'rob' : 'fox' }; A.val = `${g(ga)}`;
   CT.gates.hide(); CT.net(false); CT.near(true); VIEW.n = 'pod'; ballM.visible = false; for (let i = 0; i < 3; i++) CT.blobs.hide(i); await POD.show(won ? [A, Z] : [Z, A]); }
 const podHide = () => { if (!POD.on) return; POD.hide(); CT.net(true); ballM.visible = true; };
 
@@ -320,9 +329,9 @@ addEventListener('pointerdown', (e) => { if (!FA.open || !CT || !CT.gates.on || 
 // ---------- the frame
 let quiet = false; function frame(dt, rdt) { RT += rdt; later(); if ((SOLO.on || SOLO.ending || FR.on) && !HV.classList.contains('on')) { SND.music({ streak: E.combo, ask: FA.open, slow: E.timeScale }); quiet = false; } else if (!quiet) { quiet = true; SND.music(null); } movePlayers(dt); if (P.a.tick) P.a.tick(dt); moveBall(dt); lens(rdt); ring(); CT.update(dt, E.camera, B.mode === 'fly' ? ball : null); WD.update(rdt); FX.update(dt); FA.update(rdt); if (POD.on) POD.update(rdt); }
 (async () => {
-  bar(12, 'Calling the players…'); const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder); P.a = mk('a'); P.b = mk('b');
-  try { useRacket((await gl.loadAsync(new URL('./models2/racket.glb?v=1', import.meta.url).href)).scene, low); } catch (e) { console.warn('racket', e); }
-  const [court, fox] = await Promise.all([makeCourt(E, { low, gltf: gl }), makeFox({ E, kit: 'violet' }), setOpponent('rob')]); CT = court; P.a.f = fox; fox.root.rotation.y = Math.PI; bar(70, 'Painting the lines…'); COURT.resetForServe('a'); menu(); $('start').classList.add('hidden'); frame(0.016, 0.016); E.step(0.016); FX.warm(); FA.warmFx();
+  bar(12, 'Calling the players…'); P.a = mk('a'); P.b = mk('b');
+  try { useRacket((await GL.loadAsync(new URL('./models2/racket.glb?v=1', import.meta.url).href)).scene, low); } catch (e) { console.warn('racket', e); }
+  const [court, fox] = await Promise.all([makeCourt(E, { low, gltf: GL }), makeFox({ E, kit: 'violet' }), setOpponent('rob')]); CT = court; P.a.f = fox; fox.root.rotation.y = Math.PI; bar(70, 'Painting the lines…'); COURT.resetForServe('a'); menu(); $('start').classList.add('hidden'); POD = makePodium(E, { x: 0, z: 7.4, yaw: Math.PI, FX, hold: 6 }); frame(0.016, 0.016); E.step(0.016); FX.warm(); FA.warmFx(); SND.prepare(); await nameReady();
   CT.near(true); await E.warm((t) => bar(90, t)); bar(100, 'Ready!'); E.run(frame, { menu: () => !$('start').classList.contains('hidden') }); $('loading').classList.add('gone'); const jc = (QS.get('join') || '').replace(/\D/g, '');
   window.TN = { E, SOLO, FR, COURT, B, P, FA, UI, CT, FX, WD, VIEW, view, menu, C, THREE, POD, get RT() { return RT; }, ball, tick(d) { E.step(d, frame); }, step(s, d = 1 / 30) { for (let t = 0; t < s; t += d) E.step(d, frame); E.draw(); return [E.tris, E.calls]; } };
   if (LIST) { const fm = QS.get('friend'), room = QS.get('room'); FR.fixedName = (QS.get('name') || 'Player').slice(0, 12); if (MP.on) FR.viaMP_start(); else if (fm && room) { try { await FR.libsReady(); } catch (e) {} if (fm === 'host') FR.create(room); else FR.join(room); } else SOLO.start(); }

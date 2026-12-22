@@ -1,77 +1,74 @@
-// TENNIS 2 · the centre court (Coder 3, 23 Dec 2026). Blender G's arena.glb when it is there, else a stand-in from code with the same names and measures (allgames/tennis/SIZES.md).
+// TENNIS 2 · the centre court (Coder 3, 23 Dec 2026): Blender G's arena (models2/arena.glb + arena.json), Blender H's crowd (toy/crowd), and what the game itself needs on it: three bubbles over the
+// net, bounce marks, the ball's trail, soft shadows, the score on the big board. All measures: allgames/tennis/SIZES.md.
 //   const W = await makeCourt(E, { low, gltf });     // gltf = a GLTFLoader with meshopt
-//   W.update(dt, camera, ball)   W.cheer(k, side) W.mood(k) W.hush(on) W.wave()   W.near(on) = the stand behind Foxino: only for lenses that look back
-//   W.gates.show(k3) .hit(k) .right(k) .hide()   W.mark(x, z)   W.trail(p, on)   W.tape(x, k) the net shakes
+//   W.update(dt, camera, ball)   W.cheer(k, side) W.mood(k) W.hush(on) W.wave()   W.near(on) = the stand behind Foxino: only for lenses that look back   W.net(on)   W.board({ a, b, na, nb, me, him })
+//   W.gates.show() .hit(k) (the others go, this one waits for the ball) .pop(k) .right(k) .hide()   W.mark(x, z)   W.trail(p, k)   W.tape(x, k) the net shakes
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-import { toyMaterial, applyToy, paint, makeBlobs } from '../toy/toykit.js?v=3';
+import { toyMaterial, applyToy, makeBlobs } from '../toy/toykit.js?v=3';
 import { laneShape, COLORS } from '../toy/toyask.js?v=3';
-import { makeCrowd, rows, steps } from '../toy/crowd/toycrowd.js?v=1';
+import { nameFont } from '../toy/toyname.js?v=1';
+import { makeCrowd } from '../toy/crowd/toycrowd.js?v=1';
 
-export const C = { L: 8.6, W: 4.0, SW: 3.0, SV: 4.6, NET: 0.7, BASE: 9, BALL: 0.11, GX: [-1.75, 0, 1.75], GY: 1.72 };   // the court: half length, half width, singles line, service line, height of the net, where they stand, the gates
+export const C = { L: 8.6, W: 4.0, SW: 3.0, SV: 4.6, NET: 0.7, BASE: 9, BALL: 0.11, GX: [-2.1, 0, 2.1], GY: 2.1, GR: 0.52 };   // the court: half length, half width, singles line, service line, height of the net, where they stand, the bubbles (GY: lower on a wide screen)
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, PI = Math.PI;
 const back = (t) => { t = cl(t, 0, 1) - 1; return t * t * (2.7 * t + 1.7) + 1; };   // (out of nothing, a little too far, back)
+// bright summer clothes: the violet half and the golden half, a few in white between them
+const CLOTHES = { share: 0.78, teams: [{ coat: [0xa678ff, 0xc39bff, 0x8a5cf0, 0xf7f0ff], hat: [0xffd23c, 0xffffff, 0xff8a3c], accent: [0xffd23c, 0xffffff] }, { coat: [0xffdc4a, 0xffc02e, 0xff9a3c, 0xfff6da], hat: [0x9a6cf5, 0xffffff, 0xff6b5e], accent: [0x9a6cf5, 0xffffff] }] };
+// where the lenses stand: the crowd's near pieces for these places are made behind the loading screen
+const LENSES = [[0, 2.6, 15.7], [2, 2, 17], [-2, 2, 17], [4.4, 9.4, 17.4], [0.7, 5.6, 18.6], [0, 2, 8]], LOOKBACK = [[0.6, 1.1, 0.6], [2.6, 0.45, 5.9], [-2.6, 0.45, 5.9], [1.3, 0.95, 2.5], [0, 2.5, -1.5], [3, 0.4, 5], [-3, 0.4, 5]];
 
-export async function makeCourt(E, { low = false, gltf = null } = {}) {
-  const S = E.scene, G = new THREE.Group(); G.name = 'court'; S.add(G); let arena = null, info = null;
-  if (gltf) try { [arena, info] = await Promise.all([gltf.loadAsync(new URL('./models2/arena.glb?v=1', import.meta.url).href).then((g) => g.scene), fetch(new URL('./models2/arena.json?v=1', import.meta.url).href).then((r) => (r.ok ? r.json() : null))]); } catch (e) { arena = null; }
-  const box = (w, h, d, c, x, y, z, ry = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (ry) g.rotateY(ry); g.translate(x, y, z); return paint(g, c); }, mesh = (list, o = {}, kind = 'plastic') => { const m = new THREE.Mesh(mergeGeometries(list), toyMaterial(kind, { vertexColors: true, ...o })); m.receiveShadow = true; m.userData.noCast = true; return m; };
-  let nearG = new THREE.Group(), tape = null, net = null; G.add(nearG);
-  // the front edges of the stands: the two sides, the bend behind Rob, the bend behind Foxino. [x, y, z] of the first row's feet
-  const R0 = 6.75, bend = (s, n = 15) => Array.from({ length: n }, (_, i) => { const a = -PI / 2 + PI * i / (n - 1); return [Math.sin(a) * R0 * s, 0.95, s * (-5.8 - Math.cos(a) * R0)]; }), how = { rows: low ? 7 : 9, side: -1, rise: 0.48, depth: 0.82, gap: 0.92, full: 0.96 };
-  const SIDES = [[[-R0, 0.95, 5.8], [-R0, 0.95, -5.8]], [[R0, 0.95, -5.8], [R0, 0.95, 5.8]]], FAR = bend(1), NEAR = bend(-1);
-  if (arena) {   // (High: the full pieces; Low: their light twins)
-    applyToy(arena, { cast: false }); const pick = (n) => { const a = arena.getObjectByName(n), b = arena.getObjectByName(n + '_LOD1'), use = low && b ? b : a, no = use === a ? b : a; if (no) no.removeFromParent(); return use; }; for (const n of [...new Set(arena.children.map((c) => c.name.replace(/_LOD1$/, '')))]) pick(n);
-    G.add(arena); for (const n of ['Stand_Near', 'Wall_Near', 'Stand_Near_LOD1', 'Wall_Near_LOD1']) { const o = arena.getObjectByName(n); if (o) nearG.add(o); } arena.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = false; o.userData.noCast = true; } }); const any = (n) => arena.getObjectByName(n) || arena.getObjectByName(n + '_LOD1'); tape = any('NetTape'); net = any('Net'); for (const o of [net, tape]) if (o) { o.userData.noCast = false; o.castShadow = true; }
-    if (!any('Trees')) { const gr = new THREE.Mesh(paint(new THREE.CircleGeometry(70, 40).rotateX(-PI / 2), 0x5cb84a), toyMaterial('plastic', { vertexColors: true, rim: 0, cap: 0 })); gr.position.y = -0.12; gr.userData.noCast = true; G.add(gr); }
-  } else {
-    const L = [], W2 = C.W, ln = (x0, z0, x1, z1, w = 0.08) => L.push(box(Math.abs(x1 - x0) + w, 0.02, Math.abs(z1 - z0) + w, 0xffffff, (x0 + x1) / 2, 0.012, (z0 + z1) / 2));
-    const ground = [box(90, 0.1, 90, 0x5cb84a, 0, -0.13, 0), box(12.4, 0.06, 25.4, 0x2a5fd0, 0, -0.05, 0), box(W2 * 2, 0.02, C.L * 2, 0x2f8be8, 0, 0, 0)]; { const g = new THREE.CircleGeometry(6.2, 30, 0, PI); g.rotateX(-PI / 2); g.translate(0, -0.03, -5.8); ground.push(paint(g.toNonIndexed().index ? g : g, 0x2a5fd0)); }
-    for (const s of [-1, 1]) { ln(s * W2, -C.L, s * W2, C.L); ln(s * C.SW, -C.L, s * C.SW, C.L); ln(-W2, s * C.L, W2, s * C.L); ln(-C.SW, s * C.SV, C.SW, s * C.SV); ln(0, s * C.L, 0, s * (C.L - 0.2)); } ln(0, -C.SV, 0, C.SV);
-    const court = mesh([...ground, ...L], { rim: 0, cap: 0 }); court.name = 'Court'; G.add(court);
-    // the wall round the run-off with the poster's waves, and the steps of the stands
-    const wall = (path, g) => { const l = []; for (let i = 0; i < path.length - 1; i++) { const [x0, , z0] = path[i], [x1, , z1] = path[i + 1], k = (R0 - 0.55) / R0, a = V(x0 * k, 0, z0 < -5.8 ? -5.8 + (z0 + 5.8) * k : z0 > 5.8 ? 5.8 + (z0 - 5.8) * k : z0), b = V(x1 * k, 0, z1 < -5.8 ? -5.8 + (z1 + 5.8) * k : z1 > 5.8 ? 5.8 + (z1 - 5.8) * k : z1), d = a.distanceTo(b), ry = -Math.atan2(b.z - a.z, b.x - a.x), m = a.clone().lerp(b, 0.5); l.push(box(d + 0.04, 1.15, 0.16, 0x5a2fb8, m.x, 0.57, m.z, ry), box(d + 0.05, 0.1, 0.22, 0xffffff, m.x, 1.18, m.z, ry), box(d + 0.045, 0.16 + 0.1 * Math.sin(i * 1.3), 0.19, 0xff8a2a, m.x, 0.5 + 0.18 * Math.sin(i * 0.9), m.z, ry)); } g.add(mesh(l)); };
-    wall(SIDES[0], G); wall(SIDES[1], G); wall(FAR, G); wall(NEAR, nearG); for (const [p, g] of [[SIDES[0], G], [SIDES[1], G], [FAR, G], [NEAR, nearG]]) { const st = new THREE.Mesh(steps(p, how), toyMaterial('plastic', { vertexColors: true })); st.receiveShadow = true; st.userData.noCast = true; g.add(st); }
-    // the net: posts, white tape, thin strips
-    const N = []; for (const s of [-1, 1]) N.push(box(0.14, 0.86, 0.14, 0x6a35d0, s * 4.6, 0.43, 0)); const w = 9.2; for (let i = 1; i < 30; i++) N.push(box(0.014, C.NET - 0.06, 0.012, 0x2b2670, -w / 2 + i * w / 30, C.NET / 2, 0)); for (let j = 0; j < 5; j++) N.push(box(w, 0.014, 0.012, 0x2b2670, 0, 0.06 + j * 0.125, 0)); net = mesh(N); net.name = 'Net'; G.add(net); tape = mesh([box(w, 0.075, 0.045, 0xffffff, 0, C.NET, 0), box(0.07, C.NET, 0.03, 0xffffff, 0, C.NET / 2, 0)]); tape.name = 'NetTape'; G.add(tape);
-  }
-  if (!arena || !(arena.getObjectByName('Trees') || arena.getObjectByName('Flood'))) {   // (what the arena does not have yet)
-    // four masts, trees behind the far end, the umpire's chair
-    const T = []; for (const [x, z] of [[-9.5, -17], [9.5, -17], [-14, 15], [14, 15]]) { const ry = Math.atan2(-x, -z); T.push(box(0.32, 11.5, 0.32, 0xe9e4f8, x, 5.75, z), box(3.4, 2.1, 0.4, 0x3b2f7a, x, 12, z, ry)); } G.add(mesh(T)); const glow = []; for (const [x, z] of [[-9.5, -17], [9.5, -17], [-14, 15], [14, 15]]) for (let i = 0; i < 12; i++) { const g = new THREE.CircleGeometry(0.33, 12); g.translate(((i % 4) - 1.5) * 0.78, (Math.floor(i / 4) - 1) * 0.66, 0.22); g.rotateY(Math.atan2(-x, -z)); g.translate(x, 12, z); glow.push(g); } const gl = new THREE.Mesh(mergeGeometries(glow), new THREE.MeshBasicMaterial({ color: 0xfff6d8, fog: false })); gl.userData.noCast = true; G.add(gl);
-    const tr = []; for (let i = 0; i < 24; i++) { const a = -1.35 + i * 0.118, r = 25 + (i % 3) * 2.2, g = new THREE.IcosahedronGeometry(2.7 + (i % 4) * 0.45, 2); g.scale(1, 0.92, 1); g.translate(Math.sin(a) * r, 3.6 + (i % 2) * 0.8, -4 - Math.cos(a) * r); tr.push(paint(g, i % 2 ? 0x3fa552 : 0x56b84e)); } G.add(mesh(tr, {}, 'leaf'));
-    const ch = [box(0.7, 0.09, 0.7, 0x5a2fb8, -5.15, 1.65, 0), box(0.09, 0.75, 0.7, 0x5a2fb8, -5.47, 2.05, 0)]; for (const x of [-0.3, 0.3]) for (const z of [-0.3, 0.3]) ch.push(box(0.07, 1.65, 0.07, 0xffffff, -5.15 + x, 0.82, z)); const cm = mesh(ch); cm.castShadow = true; cm.userData.noCast = false; G.add(cm);
-  }
+export async function makeCourt(E, { low = false, gltf } = {}) {
+  const S = E.scene, G = new THREE.Group(), url = (n) => new URL(`./models2/${n}?v=1`, import.meta.url).href; G.name = 'court'; S.add(G);
+  const [A, info] = await Promise.all([gltf.loadAsync(url('arena.glb')).then((g) => g.scene), fetch(url('arena.json')).then((r) => r.json())]); applyToy(A, { cast: false });
+  // ---------- the arena: every piece has a light twin. Big pieces: the full one (Low: the twin). Small and far ones: whichever the distance asks for, looked up when the lens moves
+  const full = new Set(['Court', 'Net', 'NetTape', 'Wall', 'Stand_Far', 'Stand_SideL', 'Stand_SideR', 'Trees', 'Hills', 'Cut', 'Board', 'Wall_Near', 'Stand_Near', 'Roof_Near']), nearG = new THREE.Group(), N = {}, props = []; G.add(nearG);
+  const calm = (o, shadow) => o.traverse((m) => { if (m.isMesh) { m.receiveShadow = true; m.castShadow = shadow; m.userData.noCast = !shadow; } });
+  for (const n of [...new Set(A.children.map((c) => c.name.replace(/_LOD1$/, '')))]) {
+    const a = A.getObjectByName(n), b = A.getObjectByName(n + '_LOD1'), big = full.has(n), home = /_Near$/.test(n) ? nearG : G;
+    for (const [x, y, z, r] of info.places[n] || [[0, 0, 0, 0]]) {
+      const pair = (big ? [low && b ? b : a] : [a || b, b || a]).map((o) => { const c = o.clone(); c.position.set(x, y, z); c.rotation.set(0, r || 0, 0); calm(c, n === 'Net' || n === 'NetTape' || n === 'Chair'); home.add(c); return c; });
+      if (big) N[n] = pair[0]; else { const s = new THREE.Box3().setFromObject(pair[0]).getBoundingSphere(new THREE.Sphere()); props.push({ a: pair[0], b: pair[1], c: s.center, r: s.radius, n, on: 0 }); pair[0].visible = false; } if (n === 'Screen') N.Screen = pair; } }
+  const net = N.Net, tape = N.NetTape, cut = N.Cut; nearG.visible = false;
+  // ---------- the score on the big board behind Rob
+  const bc = document.createElement('canvas'); bc.width = 512; bc.height = 194; const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace; bt.anisotropy = 4; const bm = new THREE.MeshBasicMaterial({ map: bt, fog: false }); for (const o of N.Screen || []) o.traverse((m) => { if (m.isMesh) m.material = bm; }); let btxt = '';
+  function board(d = {}) {
+    const key = JSON.stringify(d); if (key === btxt) return; btxt = key; const g = bc.getContext('2d'), font = nameFont; g.fillStyle = '#19143c'; g.fillRect(0, 0, 512, 194);
+    [[d.me || 'FOXINO', d.a ?? '0', d.na ?? 0, '#b58cff'], [d.him || 'ROB', d.b ?? '0', d.nb ?? 0, '#4fd6e0']].forEach(([n, p, w, c], i) => {
+      const y = 52 + i * 90, t = String(n).toUpperCase().slice(0, 10); g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(12, y - 40, 488, 80); g.fillStyle = c; g.fillRect(12, y - 40, 10, 80); g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#fff'; let px = 50; do { g.font = font(t, px); px -= 3; } while (g.measureText(t).width > 232 && px > 20); g.fillText(t, 38, y + 2);
+      g.textAlign = 'center'; g.font = font('0', 66); g.fillStyle = '#ffc928'; g.fillText(String(p), 340, y + 3); g.fillStyle = '#8fe4ff'; g.fillText(String(w), 456, y + 3); }); bt.needsUpdate = true; }
+  board();
 
-  // ---------- the people
-  const team = (u) => (u < 0.5 ? 0 : 1), seatsOf = (p) => rows(p, { ...how, team }), place = (l, a, b) => l.map((s) => ({ ...s, u: a + (b - a) * (s.u || 0) })), CS = [];
-  const mk = (seats, parent) => { const c = makeCrowd(E, seats, { toyMaterial, season: 'summer', colors: 'tennis', low, ...(low ? { dist: { near: 0, mid: 38, far: 80 } } : {}) }); if (parent && c.root) parent.add(c.root); CS.push(c); return c; };
-  // purple and yellow in blocks, as the two halves of the crowd (Blender G's arena.json has every seat: [x, y, z, face, u])
-  const own = (n) => ((info && info.seats && info.seats[n]) || []).map(([x, y, z, face, u]) => ({ x, y, z, face, u, team: Math.sin(u * 40) > -0.15 ? 0 : 1 })).filter((s, i) => !low || i % 4);
-  if (info && info.seats) mk([...own('Stand_Far'), ...own('Stand_SideL'), ...own('Stand_SideR')]); else mk([...place(seatsOf(SIDES[0]), 0.75, 1), ...place(seatsOf(FAR), 0, 0.5), ...place(seatsOf(SIDES[1]), 0.5, 0.75)]); const CN = mk(info && info.seats ? own('Stand_Near') : seatsOf(NEAR), nearG); nearG.visible = false;
-  try { CS[0].build([[0, 3, 16.6], [2, 2.6, 18.4], [0.6, 1.2, 0.8]]); CN.build([[0.6, 1.2, 0.8]]); } catch (e) { console.warn('crowd', e); }
+  // ---------- the people, on the seats of arena.json: [x, y, z, face, u once round the bowl]
+  const CS = [], own = (n) => (info.seats[n] || []).map(([x, y, z, face, u]) => ({ x, y, z, face, u, team: Math.sin(u * 40) > -0.15 ? 0 : 1 })).filter((s, i) => !low || i % 4), mk = (seats, parent) => { const c = makeCrowd(E, seats, { toyMaterial, season: 'summer', colors: CLOTHES, low, ...(low ? { dist: { near: 0, mid: 38, far: 80 } } : {}) }); if (parent) parent.add(c.root); CS.push(c); return c; };
+  mk([...own('Stand_Far'), ...own('Stand_SideL'), ...own('Stand_SideR')]); const CN = mk(own('Stand_Near'), nearG); try { CS[0].build([...LENSES, ...LOOKBACK]); CN.build(LOOKBACK); } catch (e) { console.warn('crowd', e); }
 
-  // ---------- the three gates over the net: he plays the ball through the one with the right word
+  // ---------- three bubbles over the net, each with its card's shape inside: he plays the ball through the right one, and the ball bursts it (the look of Coder 2's toybubbles.js; the words are on the cards)
+  const ballG = new THREE.SphereGeometry(1, low ? 14 : 20, low ? 10 : 14), ringG = new THREE.TorusGeometry(1, 0.07, low ? 5 : 7, low ? 22 : 32), dot = new THREE.SphereGeometry(1, 8, 6), white = toyMaterial('glow', { color: 0xffffff, keep: 1 });
   const gates = [0, 1, 2].map((k) => {
-    const s = laneShape(THREE, k, 0.5); s.holes.push(new THREE.Path(laneShape(THREE, k, 0.335).getPoints(22).reverse())); const g = new THREE.ExtrudeGeometry(s, { depth: 0.09, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 18 }); g.translate(0, 0, -0.045);
-    const m = new THREE.Mesh(paint(g, COLORS[k]), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: new THREE.Color(COLORS[k]), emissiveIntensity: 0.5 })); m.userData.noCast = true; m.position.set(C.GX[k], C.GY, 0); m.visible = false; m.scale.setScalar(0.001); G.add(m); return { m, k, st: 'off', t: 0 }; });
-  const GT = { on: false, list: gates,
-    show() { GT.on = true; gates.forEach((g) => { g.st = 'in'; g.t = -g.k * 0.05; g.m.visible = true; }); }, hide() { GT.on = false; gates.forEach((g) => { if (g.st !== 'off') { g.st = 'out'; g.t = 0; } }); },
-    hit(k) { gates.forEach((g) => { if (g.st === 'off') return; g.st = g.k === k ? 'pop' : 'out'; g.t = 0; }); GT.on = false; }, right(k) { gates.forEach((g) => { if (g.st === 'off') return; g.st = g.k === k ? 'right' : 'out'; g.t = 0; }); GT.on = false; },
-    at: (k) => gates[k].m.position, update(dt, T) { for (const g of gates) { if (g.st === 'off') continue; g.t += dt; const m = g.m; let s = 1; if (g.st === 'in') s = back(g.t / 0.3); else if (g.st === 'out') s = 1 - sm(g.t / 0.16); else if (g.st === 'pop') s = (1 + 0.5 * sm(g.t / 0.1)) * (1 - sm((g.t - 0.09) / 0.12)); else if (g.st === 'right') { s = 1 + 0.14 * Math.abs(Math.sin(g.t * 7)); if (g.t > 1.3) { g.st = 'out'; g.t = 0; } } m.scale.setScalar(Math.max(0.001, s)); m.position.y = C.GY + 0.05 * Math.sin(T * 2.4 + g.k); m.rotation.y = 0.16 * Math.sin(T * 1.5 + g.k * 2); if ((g.st === 'out' && g.t > 0.16) || (g.st === 'pop' && g.t > 0.22)) { g.st = 'off'; m.visible = false; } } } };
+    const g = new THREE.Group(), sg = new THREE.ExtrudeGeometry(laneShape(THREE, k, 0.5), { depth: 0.16, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 9 }); sg.translate(0, 0, -0.08);
+    const glass = new THREE.Mesh(ballG, toyMaterial('glass', { color: COLORS[k], opacity: 0.3, keep: 1 })), ring = new THREE.Mesh(ringG, toyMaterial('shiny', { color: COLORS[k], keep: 1 })), shape = new THREE.Mesh(sg, toyMaterial('shiny', { color: COLORS[k], keep: 1 })), hi = new THREE.Mesh(dot, white), h2 = new THREE.Mesh(dot, white);
+    glass.renderOrder = 5; hi.scale.set(0.17, 0.1, 0.05); hi.position.set(-0.5, 0.62, 0.55); hi.rotation.z = 0.7; h2.scale.set(0.06, 0.045, 0.03); h2.position.set(-0.72, 0.36, 0.55); g.add(shape, glass, ring, hi, h2); calm(g, false); g.traverse((m) => { m.receiveShadow = false; }); g.visible = false; g.scale.setScalar(0.001); G.add(g); return { m: g, shape, k, st: 'off', t: 0 }; });
+  const all = (f) => gates.forEach((g) => { if (g.st !== 'off') { g.st = f(g); g.t = 0; } });
+  const GT = { on: false, list: gates, armed: -1, at: (k) => gates[k].m.position,
+    show() { GT.on = true; GT.armed = -1; gates.forEach((g) => { g.st = 'in'; g.t = -g.k * 0.05; g.m.visible = true; g.m.position.set(C.GX[g.k], C.GY, 0); }); }, hide() { GT.on = false; GT.armed = -1; all(() => 'out'); },
+    hit(k) { all((g) => (g.k === k ? 'wait' : 'out')); GT.armed = k; GT.on = false; }, right(k) { all((g) => (g.k === k ? 'right' : 'out')); GT.on = false; GT.armed = -1; }, pop(k = GT.armed) { GT.armed = -1; const g = gates[k]; if (!g || g.st === 'off') return null; g.st = 'pop'; g.t = 0; return g.m.position; },
+    update(dt, T, cam) {
+      for (const g of gates) { if (g.st === 'off') continue; g.t += dt; const m = g.m; let s = 1; if (g.st === 'in') s = back(g.t / 0.32); else if (g.st === 'wait') { s = 1 + 0.1 * sm(g.t / 0.15); if (g.t > 3) { g.st = 'out'; g.t = 0; } } else if (g.st === 'out') s = 1 - sm(g.t / 0.16); else if (g.st === 'pop') s = g.t < 0.075 ? 1.1 + 0.5 * sm(g.t / 0.07) : 0; else if (g.st === 'right') { s = 1 + 0.12 * Math.abs(Math.sin(g.t * 6)); if (g.t > 1.3) { g.st = 'out'; g.t = 0; } }
+        m.scale.setScalar(Math.max(0.001, s * C.GR)); m.position.y = C.GY + 0.045 * Math.sin(T * 1.7 + g.k * 1.9); if (cam) m.quaternion.copy(cam.quaternion); g.shape.rotation.y = 0.35 * Math.sin(T * 1.3 + g.k * 2); if ((g.st === 'out' && g.t > 0.16) || (g.st === 'pop' && g.t > 0.08)) { g.st = 'off'; m.visible = false; } } } };
 
-  // ---------- bounce marks (a pale oval that fades by shrinking), the ball's fine solid trail, the soft shadows under players and ball
-  const mk0 = new THREE.CircleGeometry(0.13, 18); mk0.rotateX(-PI / 2); mk0.scale(1, 1, 1.5); const marks = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(mk0, new THREE.MeshBasicMaterial({ color: 0xd9efff, transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); m.visible = false; m.userData.noCast = true; m.renderOrder = 2; G.add(m); return { m, t: 9 }; }); let mi = 0;
-  const TN = 12, tp = new Float32Array(TN * 6), tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3)); { const I = []; for (let i = 0; i < TN - 1; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); tg.setIndex(I); } const trail = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ color: 0xf4ffc2, side: THREE.DoubleSide, fog: false })); trail.frustumCulled = false; trail.userData.noCast = true; trail.visible = false; S.add(trail); let hist = [], thick = 0; const a = V(), b = V(), c = V();
-  const blobs = makeBlobs(S, 3, { opacity: 0.42 }); let shake = 0, shX = 0, T = 0;
+  // ---------- bounce marks (a pale oval that goes by shrinking), the ball's fine solid trail, the soft shadows under players and ball
+  const mk0 = new THREE.CircleGeometry(0.13, 18); mk0.rotateX(-PI / 2); mk0.scale(1, 1, 1.5); const marks = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(mk0, new THREE.MeshBasicMaterial({ color: 0xd9efff, transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); m.visible = false; m.userData.noCast = true; m.renderOrder = 2; G.add(m); return { m, t: 9, k: 1 }; }); let mi = 0;
+  const TN = 12, tp = new Float32Array(TN * 6), tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3)); { const I = []; for (let i = 0; i < TN - 1; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); tg.setIndex(I); }
+  const trail = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ color: 0xf4ffc2, side: THREE.DoubleSide, fog: false })); trail.frustumCulled = false; trail.userData.noCast = true; trail.visible = false; S.add(trail); const hist = [], a = V(), b = V(), c = V(), blobs = makeBlobs(S, 3, { opacity: 0.42 }); let thick = 0, shake = 0, shX = 0, T = 0;
 
-  const W = { group: G, C, gates: GT, crowd: CS, info, arena: !!arena, blobs, tape: (x, k = 1) => { shake = k; shX = x; },
-    near(on) { nearG.visible = on; }, net(on) { for (const o of [net, tape]) if (o) o.visible = on; }, cheer(k = 1, team = null, s) { CS.forEach((c2) => c2.cheer(k, team, s)); }, mood(k) { CS.forEach((c2) => c2.mood(k)); }, hush(on) { CS.forEach((c2) => c2.hush(on)); }, wave(s = 4) { CS[0].wave(s); }, sing(on) { CS.forEach((c2) => c2.sing(on)); },
+  return { group: G, C, gates: GT, crowd: CS, info, arena: A, blobs, board, props, net(on) { net.visible = tape.visible = on; }, tape(x, k = 1) { shake = k; shX = x; },
+    near(on) { nearG.visible = on; if (cut) cut.visible = !on; }, cheer(k = 1, team = null, s) { CS.forEach((q) => q.cheer(k, team, s)); }, mood(k) { CS.forEach((q) => q.mood(k)); }, hush(on) { CS.forEach((q) => q.hush(on)); }, wave(s = 4) { CS[0].wave(s); }, sing(on) { CS.forEach((q) => q.sing(on)); },
     mark(x, z, k = 1) { const q = marks[mi = (mi + 1) % marks.length]; q.t = 0; q.k = k; q.m.position.set(x, 0.026, z); q.m.visible = true; },
     trail(p, k) { if (k <= 0.02) { hist.length = 0; trail.visible = false; return; } hist.unshift(p.clone()); if (hist.length > TN) hist.length = TN; thick = k; },
     update(dt, cam, ball) {
-      T += dt; GT.update(dt, T); for (const q of marks) { if (!q.m.visible) continue; q.t += dt; const s = q.t < 3 ? 1 : 1 - (q.t - 3) / 0.6; if (s <= 0) q.m.visible = false; else q.m.scale.setScalar(Math.max(0.01, s * q.k)); }
+      T += dt; GT.update(dt, T, cam); for (const q of marks) { if (!q.m.visible) continue; q.t += dt; const s = q.t < 3 ? 1 : 1 - (q.t - 3) / 0.6; if (s <= 0) q.m.visible = false; else q.m.scale.setScalar(Math.max(0.01, s * q.k)); }
+      for (const p of props) { const d = cam.position.distanceTo(p.c) - p.r, w = d < (low ? 3 : p.on === 1 ? 10 : 8.5) ? 1 : 2; if (w !== p.on) { p.on = w; p.a.visible = w === 1; p.b.visible = w === 2; } }
       if (hist.length > 2) { trail.visible = true; for (let i = 0; i < TN; i++) { const p = hist[Math.min(i, hist.length - 1)], n = hist[Math.min(i + 1, hist.length - 1)]; a.subVectors(p, n); b.subVectors(cam.position, p); c.crossVectors(a, b); if (c.lengthSq() < 1e-9) c.set(0, 1, 0); c.normalize().multiplyScalar(0.055 * thick * (1 - i / (TN - 1))); tp.set([p.x + c.x, p.y + c.y, p.z + c.z, p.x - c.x, p.y - c.y, p.z - c.z], i * 6); } tg.attributes.position.needsUpdate = true; }
-      if (shake > 0.01 && tape) { shake *= Math.exp(-dt * 4); tape.position.z = 0.06 * shake * Math.sin(T * 42); tape.rotation.z = 0.004 * shake * Math.sin(T * 37 + shX); if (net) net.position.z = tape.position.z * 0.7; }
-      for (const c2 of CS) if (c2 !== CN || nearG.visible) c2.update(dt, cam, ball || null); } };
-  return W;
+      if (shake > 0.01) { shake *= Math.exp(-dt * 4); tape.position.z = 0.06 * shake * Math.sin(T * 42); tape.rotation.z = 0.004 * shake * Math.sin(T * 37 + shX); net.position.z = tape.position.z * 0.7; }
+      for (const q of CS) if (q !== CN || nearG.visible) q.update(dt, cam, ball || null); } };
 }
