@@ -42,12 +42,12 @@ def board():
         'night' if .680 < math.hypot(p.x, p.z) < .7285 and -p.y < .1415 else 'gold' if math.hypot(p.x, p.z) < .6785 and -p.y > .1445 else 'violet' if math.hypot(p.x, p.z) > .7 else 'night',
         .5 + .42 * p.z / BACK + .10 * n.z, d * .8), mat='M_ToyShiny'))
     # the drum behind it, so it stays solid from the side
-    g.add(face(lathe([(.62, -.34), (.66, -.30), (.70, -.05), (BACK - .012, -.02), (BACK, -.02)], 40)).look('indigo', fn=lambda p, n, h, d: ('indigo', .45 + .35 * p.z / BACK, d)))
+    g.add(face(lathe([(.62, -.34), (.66, -.30), (.70, -.05), (BACK - .012, -.02), (BACK, -.02)], 56)).look('indigo', fn=lambda p, n, h, d: ('indigo', .45 + .35 * p.z / BACK, d)))
     # four clamps hold the ring
     for t in (45, 135, 225, 315):
         c = rbox(.15, .26, .13, .024, 2, taper=.86, swell=.004)
         c.move(loc=(0, -.03, .672))
-        b = face(lathe([(.030, 0), (.030, .010), (.022, .018), (0, .020)], 10)).move(loc=(0, -.158, .737))
+        b = face(lathe([(.030, 0), (.030, .010), (.022, .018), (0, .020)], 10)).move(loc=(0, -.1545, .737))
         c.look('red', fn=lambda p, n, h, d: ('red', .5 + .3 * n.z, d), mat='M_ToyShiny')
         b.look('steel', h=.7, mat='M_ToyMetal')
         c.add(b)
@@ -74,12 +74,12 @@ def target(k):
     s1, s2 = .027, .033
     g.add(face(lathe([(.179, s1), (TI + .003, s1)], n)).look('cream', fn=lambda p, q, h, d: ('white', .62 + .3 * z(p), d)))
     g.add(face(lathe([(TI + .003, s1 - .001), (TI, s2), (TB + .003, s2)], n)).look(name, fn=lambda p, q, h, d: (name, .60 + .30 * z(p), d)))
-    g.add(face(lathe([(TB + .003, s2 - .001), (TB, TZ), (.040, TZ + .001)], n)).look('white', fn=lambda p, q, h, d: ('white', .66 + .3 * z(p), d)))
-    g.add(face(lathe([(.040, TZ - .001), (.037, TZ + .005), (0, TZ + .008)], 28)).look('red', fn=lambda p, q, h, d: ('red', .62 + .3 * z(p), 0), mat='M_ToyShiny'))
+    g.add(face(lathe([(TB + .003, s2 - .001), (TB, TZ), (.034, TZ)], n)).look('white', fn=lambda p, q, h, d: ('white', .66 + .3 * z(p), d)))
+    g.add(face(lathe([(.040, TZ - .002), (.0395, TZ + .0035), (.036, TZ + .006), (0, TZ + .008)], 28)).look('red', fn=lambda p, q, h, d: ('red', .62 + .3 * z(p), 0), mat='M_ToyShiny'))
     # its shape on the top of the rim: the answer has a colour AND a shape
-    b = face(lathe([(.052, 0), (.052, .056), (.046, .066), (.0455, .066)], 18)).add(annulus(0, .0456, .066, 0, math.tau, 18))
+    b = face(lathe([(.052, 0), (.052, .056), (.046, .066), (.0456, .066)], 18)).add(annulus(0, .0456, .066, 0, math.tau, 18))
     b.look(name, fn=lambda p, q, h, d: (name, .5 + 2.2 * p.z, d))
-    s = extrude(shape(k, .029), .014, .005).move(loc=(0, -.078, 0)).look('white', h=.92, ao=0)
+    s = extrude(shape(k, .029), .014, .005 if k < 3 else .002).move(loc=(0, -.078, 0)).look('white', h=.92, ao=0)
     g.add(b.add(s).move(loc=(0, 0, .205)))
     return g, dict(ground=False, reach=.05, bias=.0015)
 
@@ -122,7 +122,7 @@ def fin(main, edge, low):
         rows.append([g.v((u - max(0, nu) * inset if u > .0011 else u, y, v - max(-1, min(1, nv * (1.4 if u < .0011 else 1))) * inset), (nu * (1 - abs(ny)), ny, nv * (1 - abs(ny)))) for u, v, nu, nv in o])
     g.poly(rows[0]), g.poly(rows[-1])
     for a, b in zip(rows, rows[1:]):
-        g.strip(a, b)
+        g.strip(a, b, False)                                   # (open at its root, inside the shaft)
     I = {i: k for k, r in enumerate(rows) for i in r}
     for i in range(len(g.V)):
         nm = edge if I[i] in (1, 2, 3, 4) else main
@@ -132,7 +132,7 @@ def fin(main, edge, low):
 
 def dart(who, low=False):
     main, second, third = DARTS[who]
-    s = 7 if low else 14
+    s = 7 if low else 18
     g = Geo()
     # the soft tip: a round nose, so everybody sees that it can't hurt
     tip = [(0, 0), (.0062, .0015), (.0088, .0065), (.0086, .0115), (.0066, .0160), (.0066, .0420), (.0100, .0480)]
@@ -152,7 +152,7 @@ def dart(who, low=False):
         g.add(lathe([(.0214, z), (.0218, z + .012), (.0205, z + .026), (.0160, z + .036), (.0125, z + .040)], s).look(second, fn=lambda p, n, h, d: (second, .55 + .25 * n.z, 0), mat='M_ToyShiny'))
         g.add(lathe([(.0070, z + .0375), (.0138, z + .0378), (.0152, z + .0400), (.0152, z + .0455), (.0138, z + .0478), (.0070, z + .0481)], s).look(third, fn=lambda p, n, h, d: (third, .62, 0), mat='M_ToyShiny'))
     # the shaft and the four fins
-    g.add(lathe([(.0110, .1550), (.0088, .1700), (.0088, .3180), (.0070, .3270), (0, .3290)] if not low else [(.0100, .1550), (.0085, .3200), (0, .3270)], s if low else 10).look(third, fn=lambda p, n, h, d: (third, .55, .3 * max(0, 1 - abs(p.z - .162) / .010))))
+    g.add(lathe([(.0110, .1550), (.0088, .1700), (.0088, .3180), (.0070, .3270), (0, .3290)] if not low else [(.0100, .1550), (.0085, .3200), (0, .3270)], s if low else 12).look(third, fn=lambda p, n, h, d: (third, .55, .3 * max(0, 1 - abs(p.z - .162) / .010))))
     for k in range(4):
         g.add(fin(main, second, low).move(rot=(0, 0, 45 + 90 * k)))
     return back(g), dict(ground=False, reach=.03, bias=.0008)
