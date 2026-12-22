@@ -9,7 +9,7 @@
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { LOW } from '/sports/perf.js?v=4';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-const V = 21;
+const V = 22;
 // (Sky Peaks 2, 2026-12-22: COURSE v3 moved the jumps and slid worlds 2-4 downhill; only the world files the lanes have rebuilt for v3 load, the
 // rest ride the grey stand-in (models/hp2/course-grey.glb v3) until their new file is in)
 const READY = { bw: [1, 2, 3, 4], w: [1, 2, 3, 4], f: [1, 2], houses: true };   // (f: lane C's forests of worlds 1-2, their own files; houses: lane A's farmhouses, in world coordinates)
@@ -73,7 +73,7 @@ export function hpWorld(E, g, C) {   // C: the course (course.json) plus { SL }
       o.parent.remove(o); G.dispose(); } }
   // (puffs rising from the campfire and the farmhouses' chimneys: each puff on its own clock)
   function smokeIn(root) { root.traverse((o) => { if (!/Smoke$/i.test(o.name) || !o.children.length) return; const L = []; for (const c of o.children) { let m = null; c.traverse((q) => { if (!m && q.isMesh) m = q; }); if (m) L.push([c, m]); }
-    L.forEach(([p, m], k) => { m.material = m.material.clone(); m.material.transparent = true; m.castShadow = false; p.material = m.material; W.smoke.push({ p, y0: p.position.y, s0: p.scale.clone(), k: k / L.length }); }); }); }
+    L.forEach(([p, m], k) => { m.material = m.material.clone(); m.material.transparent = true; m.castShadow = false; p.material = m.material; W.smoke.push({ p, x0: p.position.x, y0: p.position.y, s0: p.scale.clone(), k: k / L.length }); }); }); }
   // (lane C's river: the floes bob on the water and turn a little)
   function riverIn(root) { root.traverse((o) => { if (/^W1_River_Floe/i.test(o.name) && !(o.parent && /^W1_River_Floe/i.test(o.parent.name))) W.floes.push({ o, y0: o.position.y, r0: o.rotation.y, k: W.floes.length * 1.7 }); }); }
   // lane A's farmhouses: one file in world coordinates, drawn with world 2 (they stand at its end)
@@ -100,7 +100,7 @@ export function hpWorld(E, g, C) {   // C: the course (course.json) plus { SL }
     for (const grp of W.groups) { const w = grp.userData.w; grp.visible = w.z1 > cz - 40 && w.z0 < cz + dd; }
     for (const k of W.nodes) k.n.visible = k.z1 > cz - 40 && k.z0 < cz + dd;
     for (const d of W.drift) d.o.position.x = d.x0 + ((d.v * W.t + 60) % 120) - 60;   // (each cloud drifts across its own 120 m and starts again)
-    for (const s of W.smoke) { const k = ((W.t * 0.25 + s.k) % 1); s.p.position.y = s.y0 + k * 2.2; s.p.scale.copy(s.s0).multiplyScalar(0.7 + k * 0.9); s.p.material.opacity = Math.min(1, k * 5) * (1 - k); }
+    for (const s of W.smoke) { const k = ((W.t * 0.25 + s.k) % 1); s.p.position.y = s.y0 + k * 2.2; s.p.position.x = s.x0 - k * 0.9;   /* (Blender A: away from the strip he rides) */ s.p.scale.copy(s.s0).multiplyScalar(0.7 + k * 0.9); s.p.material.opacity = Math.min(1, k * 5) * (1 - k); }
     for (const f of W.floes) { f.o.position.y = f.y0 + 0.06 * Math.sin(W.t * 1.1 + f.k); f.o.rotation.y = f.r0 + 0.08 * Math.sin(W.t * 0.35 + f.k); f.o.rotation.z = 0.025 * Math.sin(W.t * 0.9 + f.k * 2); }
     for (const fl of W.flames) { const k = 1 + 0.08 * Math.sin(W.t * 13) + 0.05 * Math.sin(W.t * 21 + 1.3); fl.o.scale.set(fl.s0.x * (2 - k), fl.s0.y * k * k, fl.s0.z * (2 - k)); }
     W.t += rdt; const cl = W.clouds; if (cl) { const U = cl.userData; for (let i = 0; i < U.n; i++) { const p = U.p[i]; let x = p.x + U.v[i] * W.t; x = ((x + 160) % 320 + 320) % 320 - 160; U.m.compose(U.v3.set(x, p.y, p.z), U.q[i], U.s[i]); cl.setMatrixAt(i, U.m); } cl.instanceMatrix.needsUpdate = true; }
