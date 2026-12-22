@@ -19,7 +19,7 @@ export function makeAsk() {
   // as big as it goes: two lines at 26 px, three at 21, on a phone; the panel keeps the same height when the word comes in, so nothing jumps
   function fit() { if (!q) return; const side = innerHeight <= 520 && innerWidth > innerHeight, big = innerWidth >= 700 && innerHeight >= 560, ts = cl(parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1, 1, 1.6), max = (big ? 36 : side ? 21 : 26) * ts, min = big ? 24 : side ? 16 : 18, room = big ? 132 : side ? 50 : 84; let fs = max, h = 0;
     for (; ; fs -= 1) { txt.style.fontSize = fs + 'px'; line(true); h = txt.offsetHeight; line(false); h = Math.max(h, txt.offsetHeight); if (fs <= min || h <= room * Math.max(1, ts * 0.9)) break; } $('.ta-sw').style.minHeight = h + 'px'; line(full); A.foot = Math.round(root.classList.contains('on') ? foot() : 0); }
-  const foot = () => { const t = box.style.transition; const r = box.offsetTop + box.offsetParent.offsetTop + box.offsetHeight; void t; return r; };
+  const foot = () => { const t = box.style.transition; const r = box.offsetTop + (box.offsetParent ? box.offsetParent.offsetTop : 0) + box.offsetHeight; void t; return r; };
   const A = { foot: 0, el: root, get on() { return root.classList.contains('on'); },
     show(o) { q = o.q; full = false; tag.textContent = o.tag || ''; tag.classList.toggle('again', !!o.again); note.textContent = ''; root.classList.remove('done', 'still'); A.time(1); root.classList.add('on'); document.body.classList.add('ta-open'); fit(); A.foot = Math.round(foot()); },
     time(k) { fill.style.transform = `scaleX(${cl(k, 0, 1).toFixed(4)})`; bar.classList.toggle('low', k < 0.3); },

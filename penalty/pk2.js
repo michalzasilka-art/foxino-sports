@@ -61,7 +61,7 @@ const SH = makeShots(X);
 // ---------- the score at the top: mine always on the left
 function board(shooting = null) {
   const T = L.tally(S.results), m = me(), D = [[], []], from = Math.max(0, Math.ceil(Math.max(S.qi + 1, S.results.length) / 2) - L.REG); for (const t of [0, 1]) for (let i = from; i < from + L.REG; i++) { const r = S.results[i * 2 + t]; D[t].push(r == null ? null : r === 'goal' || r === 'let' ? 1 : 0); }
-  UI.score({ me: 'foxino', him: MPG.on ? 'fox' : 'rob', a: m ? T.b : T.a, b: m ? T.a : T.b, serve: shooting == null ? '' : shooting === m ? 'a' : 'b', streak: S.streak, dots: [D[m], D[1 - m]] }); }
+  UI.score({ me: 'foxino', him: 'rob', a: m ? T.b : T.a, b: m ? T.a : T.b, serve: shooting == null ? '' : shooting === m ? 'a' : 'b', streak: S.streak, dots: [D[m], D[1 - m]] }); }
 // the kick is decided: at the net or at the glove
 let noise = 0.3, noiseTo = 0.3; const crowdUp = (k) => { noise = Math.max(noise, k); };
 function result(good) {
@@ -124,7 +124,7 @@ function toMenu() { S.phase = 'menu'; day(); $('end').classList.add('hidden'); $
 const leave = () => { sfx.click(); if (Q.get('from') === 'sports') { location.href = '/sports/'; return; } if (window.parent !== window) window.parent.postMessage({ fugio: 'leave' }, '*'); else location.href = '/'; };
 $('leaveBtn').onclick = leave; $('playBtn').onclick = () => { wake(); sfx.click(); play(); }; $('againBtn').onclick = () => { wake(); sfx.click(); play(); }; $('menuBtn').onclick = () => { if (LIST) leave(); else { sfx.click(); toMenu(); } };
 const mute = $('muteBtn'), mark = () => mute.classList.toggle('muted', isMuted()); mark(); mute.onclick = () => { unlock(); setMuted(!isMuted()); mark(); if (!isMuted()) sfx.click(); };
-const LK = makeLocker({ F, SH, store, sfx, unlock, open: () => { S.phase = 'locker'; $('start').classList.add('hidden'); }, close: () => toMenu() }); $('lockerBtn').onclick = () => { sfx.click(); LK.open(); };
+const LK = makeLocker({ F, R, SH, store, sfx, unlock, open: () => { S.phase = 'locker'; $('start').classList.add('hidden'); }, close: () => toMenu() }); $('lockerBtn').onclick = () => { sfx.click(); LK.open(); };
 
 // ---------- with a friend: the host is the referee; both answer the same question, the kick runs when both have tapped (the rules and messages of game.js)
 const bot = (qi) => { const q = S.questions[qi]; return Math.random() < 0.65 ? q.correct : (q.correct + 1 + Math.floor(Math.random() * (q.opts.length - 1))) % q.opts.length; };

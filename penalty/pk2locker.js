@@ -19,7 +19,7 @@ const CSS = `
 @media (min-aspect-ratio: 1/1) { #locker .lp { left: auto; right: calc(14px + var(--safe-r, 0px)); width: min(46vw, 430px); margin: 0; } }
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) { #locker .lp { padding: 9px 14px 11px; } #locker h2 { font-size: 19px; margin-bottom: 7px; } #locker h2 small { line-height: 19px; } .lkp { margin: 8px 0 7px; } .lkp button { height: 30px; } .lkc { margin-bottom: 9px; } #locker .la .bigbtn, #locker .la .tu-side { height: 44px; font-size: 20px; } }`;
 
-export function makeLocker({ F, SH, store, sfx, unlock, open, close }) {
+export function makeLocker({ F, R, SH, store, sfx, unlock, open, close }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); const el = document.createElement('section'); el.id = 'locker'; el.className = 'hidden'; el.setAttribute('aria-label', 'Locker room');
   el.innerHTML = '<div class="lp"><h2>LOCKER ROOM<small>drag Foxino to turn him</small></h2><div class="lkk"></div><div class="lkp"></div><div class="lkc"></div><div class="la"><button type="button" class="tu-side">SHUFFLE</button><button type="button" class="bigbtn">DONE</button></div></div>'; document.body.appendChild(el);
   const kits = el.querySelector('.lkk'), parts = el.querySelector('.lkp'), cols = el.querySelector('.lkc'), LK = { kit: store.get('penalty-kit', {}) || {}, part: 'shirt', yaw: 0.35, vel: 0, drag: null, t: 9, on: false }, same = (a, b) => KIT_PARTS.every((p) => (a[p] || null) === (b[p] || null));
@@ -37,7 +37,7 @@ export function makeLocker({ F, SH, store, sfx, unlock, open, close }) {
   LK.wear = () => wear(null, false);
   LK.open = () => {
     unlock(); LK.on = true; LK.yaw = 0.35; LK.vel = 0; LK.t = 9; draw(); el.classList.remove('hidden'); open();
-    SH.S.t = 0; SH.S.act = (t, dt) => { F.root.position.set(0, 0, 9.6); F.root.rotation.set(0, LK.yaw, 0); if (LK.t < 1.44) { const u = (LK.t % 0.72) / 0.72; F.do('c_jump', LK.t, 18, dt, u < 0.72 ? 0.35 * Math.sin(Math.PI * u / 0.72) : null); } else F.do('idle', t, 9, dt); SH.ball.position.set(0.62, 0.2, 9.9); };
+    SH.S.t = 0; SH.S.act = (t, dt) => { F.root.position.set(0, 0, 9.6); F.root.rotation.set(0, LK.yaw, 0); if (LK.t < 1.44) { const u = (LK.t % 0.72) / 0.72; F.do('c_jump', LK.t, 18, dt, u < 0.72 ? 0.35 * Math.sin(Math.PI * u / 0.72) : null); } else F.do('idle', t, 9, dt); R.root.position.set(7, 0, 1.5); R.root.rotation.set(0, 0, 0); R.do('idle', t, 9, dt); SH.ball.position.set(0.62, 0.2, 9.9); };
     SH.view(() => ({ pos: [0, 0.95, SH.up(13.9, 13.2)], look: [SH.up(0, 1.15), SH.up(0.2, 0.8), 9.6], fov: SH.fv(SH.up(0.25, 0.66), 0.3) }), 0.35); };
   LK.close = (quiet) => { const was = LK.on; LK.on = false; el.classList.add('hidden'); if (was && !quiet) close(); };
   LK.update = (rdt) => { LK.t += rdt; if (LK.on && !LK.drag) { LK.yaw += LK.vel * rdt; LK.vel *= Math.exp(-3 * rdt); } }; return LK;
