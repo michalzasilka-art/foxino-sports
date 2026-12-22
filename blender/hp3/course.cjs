@@ -134,7 +134,7 @@ const sets = [
   P('cliff-1', 1, 'F', L('q1') + 0.5, 0, [40, 9.5, 4], 'the 9 m cliff: dark broken rock with snow ledges and icicles over |d| 0..20, top edge level with the snow at the lip'),
   P('towers', 1, 'F', L('q2') + 15, 0, [30, 18, 9], 'two rock towers, 16 m over the line, leaning a little towards each other; the free gap between them |d| 4.2 all the way up. Nodes Tower_L, Tower_R'),
   P('crevasse', 1, 'F', L('q3') + 13, 0, [120, 18, 14], 'the crevasse: walls of blue ice 14 m apart, 18 m deep, darker below; snow bridges outside |d| 12'),
-  P('trunk', 2, 'G', (by.q4.rail.s0 + by.q4.rail.s1) / 2, 0, [2.4, 2.4, by.q4.rail.len + 5], 'the fallen giant over the river: he slides on its top (jumps q4 rail: s0, s1, y0, y1 = the ridden top), torn roots at the far end below the ridden top, broken branches only on the sides below it'),
+  P('trunk', 2, 'G', (by.q4.rail.s0 + by.q4.rail.s1) / 2, 0, [2.4, 2.4, by.q4.rail.len + 5], 'the fallen giant over the river: he slides on its top (jumps q4 rail: s0, s1, y0, y1 = the ridden top), torn roots at the far end: nothing further than 1.5 m behind s 382.5 and nothing there higher than 0.5 m under the ridden top (he and the lens drop off that end), broken branches only on the sides below it'),
   P('river-1', 2, 'F', L('q4') + 15.5, 0, [120, 9, 17], 'the gorge of the river under the trunk: rock walls 9 m high, dark water with ice at the edges'),
   P('river-2', 2, 'F', L('q5') + 12, 0, [120, 8, 16], 'the second gorge: 16 m wide, 8 m deep, black water with broken ice'),
   P('ice-fall', 2, 'F', L('q5') + 12, -17, [14, 16, 6], 'the frozen waterfall on his left: a wall of ice columns 16 m high, it falls into the second gorge', { face: '+d' }),
