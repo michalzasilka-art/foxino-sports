@@ -13,17 +13,23 @@ export const N = {
   slowV: 9, fastV: 20,                                     // from .. to: the speeds between which the lens opens
   ride: { pt: { fov0: 62, fov1: 74, share: 0.2, el: 13, aim: 9 }, ls: { fov0: 55, fov1: 66, share: 0.21, el: 12, aim: 9.5 } },   // (el: how high the lens stands over him, aim: how far it looks down; the difference puts him a little under the middle)
   ahead: 0.42, turn: 5.2, slope: 0.82, roll: 0.3, rollMax: 8,   // (it looks 0.42 s ahead into the bend; it lies along the slope; it leans with him)
-  hero: { pt: { fov: 56, share: 0.3, az: 50, drift: 13, el: 5 }, ls: { fov: 48, share: 0.37, az: 54, drift: 12, el: 4 }, big: 0.8, wide: 3.6, in: 0.75, out: 0.72 },   // (az: how far round to the side, drift: how much further while he hangs there, wide: never further beside the middle of the trail)
+  hero: { pt: { fov: 56, share: 0.3, az: 50, drift: 13, el: 5 }, ls: { fov: 48, share: 0.37, az: 54, drift: 12, el: 4 }, big: 0.8, wide: 3.6, in: 0.75, from: 0.5, out: 0.8 },   // (az: how far round to the side, from, out: it starts back 0.5 s before the wheels touch and needs 0.8 s, so the landing is still seen a little from the side, drift: how much further while he hangs there, wide: never further beside the middle of the trail)
   crash: { az: 30, el: 15, share: 0.2 },
+  land: { nose: 0.17, hop: { kick: 0.05, jump: 0.09, big: 0.15 }, stop: 0.05 },   // (he comes down rear wheel first, the nose slaps after it, the bike jumps up once more; stop: the time stands still that long)
   low: 0.85,                                               // never nearer to the ground
 };
 const D = Math.PI / 180, cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), mix = (a, b, t) => a + (b - a) * t, sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, ang = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+// how far a trick is (0 .. 1) when the part w of the flight after the answer is over. A pose (table top, no-hander, superman): out in a flash, held in the air, back
+// in time; a turn (360, backflip): it starts at once, goes round evenly and is finished before the wheels touch, so he sees his landing
+const HOLD = (w) => (w < 0.22 ? 0.42 * sm(w / 0.22) : w < 0.62 ? 0.42 + 0.16 * (w - 0.22) / 0.4 : 0.58 + 0.42 * sm((w - 0.62) / 0.29)), TURN = (w) => { const x = cl(w / 0.9, 0, 1); return 0.45 * x + 0.55 * sm(x); };
+export const trickAt = (clip, w) => (/360|flip|whip|720/.test(clip) ? TURN : HOLD)(cl(w, 0, 1));
 
 export function makeAct(E, { T, C, dOf }) {
   const V3 = E.THREE.Vector3, cam = E.camera, pos = new V3(), look = new V3(), _a = {}, calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.3 : 1;
   const c = { s: 0, yaw: 0, back: 4.6, side: 0 }, M = {};   // (c: what the game reads; M: everything the camera remembers)
   const wide0 = innerWidth > innerHeight, free = { top: wide0 ? 0.19 : 0.17, bottom: wide0 ? 0.7 : 0.8 };                  // the part of the picture between the question and the cards (0 = the upper edge)
-  const reset = () => { Object.assign(M, { on: false, y: 0, vy: 0, ty: 0, tv: 0, slope: 0, roll: 0, hot: 0, h: 0, hs: 1, ht: 0, cr: 0, crS: 0, kick: 0, tr: 0, t: 0, snap: 0, hit: 0, dip: 0, dipV: 0, big: 0, uA: null }); };
+  const reset = () => { Object.assign(M, { on: false, y: 0, vy: 0, ty: 0, tv: 0, slope: 0, roll: 0, hot: 0, h: 0, hs: 1, ht: 0, cr: 0, crS: 0, kick: 0, kk: 0, tr: 0, t: 0, snap: 0, hit: 0, dip: 0, dipV: 0, big: 0, uA: null, nose: 0, noseV: 0, hopT: 9, hopH: 0, spd: 0 }); };
   reset();
   // where the question ends and the cards begin, measured once when they are up
   const measure = () => { if (typeof document === 'undefined' || !document.querySelector) return; const q = document.querySelector('#ta .ta-q'), r = document.querySelector('#ta .ta-row'); if (!q || !r || !q.getBoundingClientRect) return; const a = q.getBoundingClientRect(), b = r.getBoundingClientRect(); if (a.height > 8 && b.height > 8 && b.top > a.bottom) { free.top = a.bottom / innerHeight; free.bottom = (b.top - 14) / innerHeight; } };
@@ -38,9 +44,15 @@ export function makeAct(E, { T, C, dOf }) {
     on(name, A) {
       if (name === 'takeoff') { M.kick = Math.max(M.kick, 5); hurt(0.22); if (A && A.J) { M.ht = 1e-6; M.uA = null; M.big = A.J.big ? 1 : 0; M.hs = 0; } }
       else if (name === 'answer') { M.snap = 0.3; M.kick = 7; if (A) M.uA = A.u; }
-      else if (name === 'land') { const big = A && A.J && A.J.big, bad = A && A.J && !A.ok; hurt(bad ? 0.95 : big ? 0.85 : A && A.J ? 0.6 : 0.42); M.dipV -= bad ? 3.4 : big ? 3.6 : A && A.J ? 2.6 : 1.7; M.hit = bad ? 0.07 : A && A.J ? 0.05 : 0; M.kick = Math.min(M.kick, -5); if (bad) M.crS = 1; }
+      else if (name === 'land') { const big = A && A.J && A.J.big, bad = A && A.J && !A.ok; hurt(bad ? 0.95 : big ? 0.85 : A && A.J ? 0.6 : 0.42); M.dipV -= bad ? 3.4 : big ? 3.6 : A && A.J ? 2.6 : 1.7; M.hit = bad ? N.land.stop + 0.02 : A && A.J ? N.land.stop : 0; M.hopT = bad ? 9 : 0; M.hopH = big ? N.land.hop.big : A && A.J ? N.land.hop.jump : N.land.hop.kick; M.kick = Math.min(M.kick, -5); if (bad) M.crS = 1; }
       else if (name === 'sit') { hurt(0.7); M.dipV -= 1.6; } else if (name === 'hop') hurt(0.4); else if (name === 'up') { M.crS = 0; M.kick = 6; }
       else if (name === 'bump') { hurt(0.55); M.dipV -= 1.4; } else if (name === 'boost') M.kick = Math.max(M.kick, 6);
+    },
+    // his own body, after pose() and clips() and before the clips run on: the timing of the trick, the landing on the rear wheel, the small bounce
+    move(st, R, dt) {
+      const A = st.air, clip = R.cur; if (A && A.J && A.ok && /^trick_/.test(clip) && R.acts[clip]) { const a = R.acts[clip], d = a.getClip().duration, r = 1 / (A.T || A.f.T), w = (A.u - A.liftU) / Math.max(0.02, 1 - A.liftU), g = r / Math.max(0.02, 1 - A.liftU), t = trickAt(clip, w) * d; a.timeScale = Math.max(0.02, (trickAt(clip, w + 0.01) - trickAt(clip, w - 0.01)) / 0.02 * d * g); a.paused = false; a.time = cl(t - a.timeScale * dt, 0, d - 0.002); }
+      const want = A && !(A.J && A.ok === false) ? N.land.nose * sm((A.u - 0.62) / 0.36) * (A.kick ? 0.6 : 1) : 0; if (A) { M.nose += (want - M.nose) * ease(14, dt); M.noseV = 0; } else for (let i = 0; i < 2; i++) { M.noseV += (-M.nose * 620 - M.noseV * 21) * dt / 2; M.nose += M.noseV * dt / 2; }   // (on the ground a stiff spring slaps the front wheel down)
+      M.hopT += dt; const x = (M.hopT - 0.09) / 0.24, hop = !A && x > 0 && x < 1 ? 4 * M.hopH * x * (1 - x) : 0; if (Math.abs(M.nose) < 1e-4 && !hop) return; R.root.rotation.x -= M.nose; R.root.position.y += hop + (A ? 0 : R.wb / 2 * Math.abs(Math.sin(M.nose)));
     },
     covers(p) { if (M.h < 0.25) return false; const ax = pos.x, az = pos.z, bx = M.px - ax, bz = M.pz - az, l = bx * bx + bz * bz || 1, t = ((p.x - ax) * bx + (p.z - az) * bz) / l; return t > 0.02 && t < 0.86 && Math.hypot(ax + bx * t - p.x, az + bz * t - p.z) < 0.75; },
     camera({ st, P, q = null, others = [], snap = false, up = 0 }, rdt) {
@@ -54,14 +66,14 @@ export function makeAct(E, { T, C, dOf }) {
       const gy = T.ride(st.s, dOf(st, st.s)), go = J ? (J.big ? 1 : 0.8) : 0.55, ty = A ? mix(T.inVoid(st.s) ? T.y(st.s) : gy, st.y, go) : st.y;   // (in the air he climbs up the picture: the lens goes only half the way with him)
       if (first) { M.y = ty; M.ty = ty; M.tv = 0; M.vy = 0; } else { const v = (ty - M.ty) / Math.max(rdt, 0.004); M.ty = ty; M.tv += (cl(v, -30, 30) - M.tv) * ease(18, rdt); for (let i = 0, n = 2, h = rdt / n; i < n; i++) { M.vy += ((ty - M.y) * 130 + (M.tv - M.vy) * 15) * h; M.y += M.vy * h; } const e = M.y - ty, m = A ? 1 : 0.3; if (Math.abs(e) > m) { M.y = ty + Math.sign(e) * m; M.vy = M.tv; } }   // (a spring: it sinks into a hollow, floats over a crest)
       for (let i = 0; i < 2; i++) { M.dipV += (-M.dip * 160 - M.dipV * 13) * rdt / 2; M.dip += M.dipV * rdt / 2; }
-      M.kick += (0 - M.kick) * ease(3.2, rdt); M.roll += (cl(st.lean * N.roll, -N.rollMax * D, N.rollMax * D) * calm * (q ? 0.55 : 1) - M.roll) * k(6);
+      M.kick += (0 - M.kick) * ease(3.2, rdt); M.kk += (M.kick - M.kk) * ease(20, rdt); M.roll += (cl(st.lean * N.roll, -N.rollMax * D, N.rollMax * D) * calm * (q ? 0.55 : 1) - M.roll) * k(6);
       // HERO: 0 .. 1, in when he leaves the lip, out on the way down
-      if (M.ht > 0) { M.ht += rdt; if (!M.hs) { M.hs = pickSide(st, others); if (M.h < 0.02) M.az0 = 0; } if (q && M.ht > 0.3 && !M.seen) { measure(); M.seen = true; } const left = A ? (1 - A.u) * (A.T || A.f.T) : 0; if (!J || (M.uA != null && left < N.hero.out)) { M.ht = 0; M.seen = false; } }
-      M.hv = M.ht > 0 ? Math.min(1, (M.hv || 0) + rdt / N.hero.in) : Math.max(0, (M.hv || 0) - rdt / (N.hero.out + 0.1)); if (first) M.hv = 0; const h = M.h = sm(M.hv); if (h > 0.5 && M.ht > 0) M.dr = (M.dr || 0) + rdt; else if (h === 0) M.dr = 0;
+      if (M.ht > 0) { M.ht += rdt; if (!M.hs) { M.hs = pickSide(st, others); if (M.h < 0.02) M.az0 = 0; } if (q && M.ht > 0.3 && !M.seen) { measure(); M.seen = true; } const left = A ? (1 - A.u) * (A.T || A.f.T) : 0; if (!J || (M.uA != null && left < N.hero.from)) { M.ht = 0; M.seen = false; } }
+      M.hv = M.ht > 0 ? Math.min(1, (M.hv || 0) + rdt / N.hero.in) : Math.max(0, (M.hv || 0) - rdt / N.hero.out); if (first) M.hv = 0; const h = M.h = sm(M.hv); if (h > 0.5 && M.ht > 0) M.dr = (M.dr || 0) + rdt; else if (h === 0) M.dr = 0;
       M.cr += (M.crS - M.cr) * k(M.crS ? 5 : 2.6); const cr = M.cr * (1 - h);
 
       // the mix. RIDE's lens opens with the speed and comes nearer by exactly as much as he would have shrunk
-      const fr = cl(mix(R.fov0, R.fov1, M.hot * calm + (1 - calm) * 0.2) + M.kick * calm, 50, 82), fov = mix(fr, H.fov + M.kick * 0.6 * calm, h), share = mix(mix(R.share, N.crash.share, cr), H.share * (M.big ? N.hero.big : 1), h);
+      const fr = cl(mix(R.fov0, R.fov1, M.hot * calm + (1 - calm) * 0.2) + M.kk * calm, 50, 82), fov = mix(fr, H.fov + M.kk * 0.6 * calm, h), share = mix(mix(R.share, N.crash.share, cr), H.share * (M.big ? N.hero.big : 1), h);
       let dist = N.tall / (share * 2 * Math.tan(fov * D / 2)), azH = (H.az + H.drift * (1 - Math.exp(-(M.dr || 0) / 4))) * D; const side = M.hs || 1; { const d0 = dOf(st, st.s) * side, room = N.hero.wide - d0; if (!M.big && dist * Math.sin(azH) > room) azH = Math.asin(cl(room / dist, 0.2, 1)); }
       const az = side * mix(cr * N.crash.az * D, azH, h), el = mix(mix(R.el, N.crash.el, cr) * D + M.slope * N.slope, H.el * D, h), yaw = c.yaw + az;   // (yaw: the way the lens looks; + = it stands on his right and looks to the left)
       const fy = mix(M.y, P.y, Math.max(h, cr * 0.6)) + N.mid + M.dip * 0.09 * (1 - h * 0.5), sx = Math.sin(yaw), cz = Math.cos(yaw), ce = Math.cos(el);
