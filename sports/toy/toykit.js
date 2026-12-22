@@ -236,14 +236,14 @@ const SWAY = `#include <begin_vertex>
 // ---------- the material family (the guide's table, page 15): cap = highlight picture, k = its strength, rim = the light edge
 export const KINDS = { plastic: { cap: 'soft', k: 0.2, rim: 0.25 }, shiny: { cap: 'candy', k: 0.42, rim: 0.3 }, wood: { cap: 'soft', k: 0.09, rim: 0.16 }, stone: { cap: 'soft', k: 0.04, rim: 0.14 }, metal: { cap: 'metal', k: 0.6, rim: 0.2, metal: 0.6 },
   cloth: { cap: 'soft', k: 0.03, rim: 0.34 }, rubber: { cap: 'soft', k: 0.07, rim: 0.1 }, pearl: { cap: 'pearl', k: 0.42, rim: 0.3 }, glass: { cap: 'candy', k: 0.75, rim: 0.3, glass: true }, glow: { cap: 'soft', k: 0, rim: 0, glow: true },
-  snow: { cap: 'soft', k: 0, rim: 0, snow: true } };   // (snow: always a ground material; low: true = without the fine ripples and the glitter; plain: true = no wind ridges: roofs, cushions, small things)
+  snow: { cap: 'soft', k: 0, rim: 0, snow: true } };   // (snow: always a ground material; low: true = without the fine ripples and the glitter; plain: 0 .. 1 = how much of the wind ridges is taken away, true = all: roofs, cushions, small things; a model's M_ToySnow gets 1 from applyToy)
 const CACHE = new Map();
 // toyMaterial(kind, o): one shared material per look (the same call gives the same material back, so never change its numbers; { own: true } = a private one)
 // o: color, map, vertexColors, side, alphaTest, transparent + opacity · keep: 1 = keeps its full colour far away (gates, signs, goals) · sway + swayH (metres)
 //    ground: 1 = grass, 2 = the trail and wooden decks: takes the shade of the trees (makeShade) and the moving sun patches
 //    edge: a bright middle and a darker rim on a glow (effects) · cap, rim: the strength of the highlight and of the light edge
 export function toyMaterial(kind = 'plastic', o = {}) {
-  const D = KINDS[kind] || KINDS.plastic, key = o.own ? null : [kind, o.color != null ? C(o.color).getHexString() : '', o.map ? o.map.uuid : '', o.vertexColors ? 1 : 0, o.side ?? 0, o.sway || 0, o.swayH || 0, o.keep || 0, o.opacity ?? '', o.edge ? 1 : 0, o.transparent ? 1 : 0, o.alphaTest || 0, o.cap ?? '', o.rim ?? '', o.depthWrite ?? '', o.thin ? 1 : 0, o.ground || 0, o.kick || 0, o.low ? 1 : 0, o.plain ? 1 : 0].join('|');
+  const D = KINDS[kind] || KINDS.plastic, key = o.own ? null : [kind, o.color != null ? C(o.color).getHexString() : '', o.map ? o.map.uuid : '', o.vertexColors ? 1 : 0, o.side ?? 0, o.sway || 0, o.swayH || 0, o.keep || 0, o.opacity ?? '', o.edge ? 1 : 0, o.transparent ? 1 : 0, o.alphaTest || 0, o.cap ?? '', o.rim ?? '', o.depthWrite ?? '', o.thin ? 1 : 0, o.ground || 0, o.kick || 0, o.low ? 1 : 0, +o.plain || 0].join('|');
   if (key && CACHE.has(key)) return CACHE.get(key);
   const m = new THREE.MeshLambertMaterial({ color: o.color ?? 0xffffff, map: o.map || null, vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide });
   m.name = 'Toy_' + kind; m.defines = {}; m.forceSinglePass = true;   // (a see-through two-sided material would be drawn twice)
@@ -251,7 +251,7 @@ export function toyMaterial(kind = 'plastic', o = {}) {
   if (o.transparent) { m.transparent = true; m.opacity = o.opacity ?? 1; }
   if (D.glass) { m.defines.TOY_GLASS = ''; m.transparent = true; m.opacity = o.opacity ?? 0.34; m.depthWrite = false; }
   if (o.alphaTest) m.alphaTest = o.alphaTest; if (o.depthWrite != null) m.depthWrite = o.depthWrite;
-  const U = { tCap: { value: matcap(D.cap) }, uCapK: { value: o.cap ?? D.k }, uRimK: { value: o.rim ?? D.rim }, uMetal: { value: D.metal || 0 }, uKeep: { value: o.keep || 0 }, uKick: { value: o.kick || 0 }, uPlain: { value: o.plain ? 1 : 0 }, uSway: { value: o.sway || 0 }, uSwayH: { value: o.swayH || 1 } };
+  const U = { tCap: { value: matcap(D.cap) }, uCapK: { value: o.cap ?? D.k }, uRimK: { value: o.rim ?? D.rim }, uMetal: { value: D.metal || 0 }, uKeep: { value: o.keep || 0 }, uKick: { value: o.kick || 0 }, uPlain: { value: +o.plain || 0 }, uSway: { value: o.sway || 0 }, uSwayH: { value: o.swayH || 1 } };
   m.userData.toy = kind; const sway = !!o.sway, thin = !!o.thin, gr = !!o.ground;   // (thin: the effects' rings, whose tube gets thinner: attributes aCore + aThin)
   m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U, LIGHT); sh.fragmentShader = FS; if (sway) sh.vertexShader = 'uniform float uTime, uWind, uSway, uSwayH; uniform vec4 uPush;\n' + sh.vertexShader.replace('#include <begin_vertex>', SWAY); if (thin) sh.vertexShader = 'attribute vec3 aCore; attribute float aThin;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = mix(aCore, transformed, aThin);'); };
   if (gr) { const f = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { f(sh, r); sh.vertexShader = 'varying vec2 vToyP;\n' + sh.vertexShader.replace('#include <project_vertex>', GROUND); }; }
@@ -300,7 +300,7 @@ export function makeShade(E, o = {}) {
 // Anything else becomes soft plastic with its own picture and colour (the riders' shipped bodies).
 // o: kind (for the unnamed ones) · only(mesh, material) => do it? · own: true = private materials, for a rider that is faded or flashed by code (opacity, transparent,
 // emissive; a clone() of a toy material loses the look, so never clone one) · cast: false = no real shadow (everything but the main riders) · keep, cap, sway, swayH as in toyMaterial
-const BYNAME = [[/ToyShiny/i, 'shiny'], [/ToyMetal/i, 'metal'], [/ToyGlass/i, 'glass'], [/ToyGlow/i, 'glow'], [/ToyCloth/i, 'cloth'], [/ToyWood/i, 'wood'], [/ToyStone/i, 'stone'], [/ToyRubber/i, 'rubber'], [/ToyPearl/i, 'pearl']];
+const BYNAME = [[/ToyShiny/i, 'shiny'], [/ToyMetal/i, 'metal'], [/ToyGlass/i, 'glass'], [/ToyGlow/i, 'glow'], [/ToyCloth/i, 'cloth'], [/ToyWood/i, 'wood'], [/ToyStone/i, 'stone'], [/ToyRubber/i, 'rubber'], [/ToyPearl/i, 'pearl'], [/ToySnow/i, 'snow']];
 export function applyToy(root, o = {}) {
   let kick = o.kick; if (kick == null) { kick = 0; root.traverse((n) => { if (n.isSkinnedMesh) kick = 0.9; }); }   // (anything with bones is a rider, his bike belongs to him)
   root.traverse((n) => {
@@ -310,7 +310,7 @@ export function applyToy(root, o = {}) {
       const nm = m.name || '', hit = BYNAME.find(([r]) => r.test(nm)), kind = hit ? hit[1] : /Glow/i.test(nm) ? 'glow' : o.kind || 'plastic';
       if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
       return toyMaterial(kind, { color: m.color ? m.color.getHex() : 0xffffff, map: m.map || null, vertexColors: !!n.geometry.getAttribute('color') && (m.vertexColors || /M_Toy/i.test(nm)), side: m.side === THREE.DoubleSide ? THREE.DoubleSide : THREE.FrontSide,
-        transparent: kind !== 'glass' && m.transparent, opacity: (m.transparent || kind === 'glass') && m.opacity < 1 ? m.opacity : undefined, alphaTest: m.alphaTest || 0, own: o.own, kick, keep: o.keep || 0, sway: o.sway || 0, swayH: o.swayH || 1,
+        transparent: kind !== 'glass' && m.transparent, opacity: (m.transparent || kind === 'glass') && m.opacity < 1 ? m.opacity : undefined, alphaTest: m.alphaTest || 0, own: o.own, kick, low: kind === 'snow' ? o.low : undefined, plain: kind === 'snow' ? o.plain ?? 1 : undefined, keep: o.keep || 0, sway: o.sway || 0, swayH: o.swayH || 1,
         cap: o.cap ?? (m.map && kind === 'plastic' ? 0.1 : undefined) });   // (a painted body has its own light and dark: half the highlight)
     });
     n.material = arr ? ms : ms[0]; if (o.cast === false) { n.castShadow = false; n.userData.noCast = true; }
