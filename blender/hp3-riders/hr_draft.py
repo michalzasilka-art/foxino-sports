@@ -7,10 +7,11 @@ SC = 1.3 / .975                                                                 
 
 
 class Fox:
-    def __init__(s, path=None, who='foxino', gear=True):
-        r = s.r = Rider(path or os.path.join(MODELS, 'foxino-snowrider.glb')); s.body = next(i for i, n in enumerate(r.N) if 'mesh' in n and r.name[r.par[i]] == 'Body'); s.face(r, {'MouthClosed': 1}); s.p = Puppet(r); s.pic = {s.body: K.picture(r, s.body)}; s.board = BD.board(who); s.p.boardpts = np.vstack([p.V for p in s.board]); s.gear = []
-        s.p.hide = {i for i, n in enumerate(r.N) if 'mesh' in n and i != s.body}
-        if gear: import hr_gear; s.gear = hr_gear.gear(s)
+    """Foxino as he is shipped: his own purple board, bindings, boots, goggles on the forehead (Michal, 22 Dec 2026). The version with helmet, guards and new board: git tag hp3-riders-helmet"""
+    def __init__(s, path=None):
+        r = s.r = Rider(path or os.path.join(MODELS, 'foxino-snowrider.glb')); s.fixed = buckles(r); s.body = next(i for i, n in enumerate(r.N) if 'mesh' in n and r.name[r.par[i]] == 'Body'); s.face(r, {'MouthClosed': 1}); s.p = Puppet(r, .150, (12, -12), .022); s.old = next(i for i, n in enumerate(r.N) if 'mesh' in n and i != s.body); s.pic = {i: K.picture(r, i) for i in (s.body, s.old)}; s.board = []; s.gear = []
+        s.p.straight = True; s.p.under = .012; s.p.wider = .135 - .112                                        # (his board: 24 mm thick, 27 cm wide, its middle 12 mm over the snow; the poses were made for one with 22 cm)
+        s.p.reach = lambda g: np.array([g[0] * .62, g[1] - .011, g[2] + np.sign(g[2]) * .025])      # (the hand on the edge of this board, between the narrower boots)
 
     def face(s, r, keys):
         """the face keys the game's own face code sets (mouth closed)"""
@@ -27,13 +28,35 @@ class Fox:
         """the figure in the game's size, turned so that +Z is forward (as the game does), then turned and moved as asked"""
         T, R = s.p.local(pose, y) if isinstance(pose, dict) else pose; r = s.r; g = qmul(axis(AX[1], yaw - 90), [0, 0, 0, 1.]); g = g if turn is None else qmul(turn, g); at = np.array(at, float); out = []
         for i, _, V, N, F in r.skin(T, R):
-            if i == s.body: out.append((qrot(g, V) * k + at, qrot(g, N), F, s.pic[i], .10))
+            if i in s.pic: out.append((qrot(g, V) * k + at, qrot(g, N), F, s.pic[i], .10))
         b = s.p.X['Board']; q = qmul(R[b], qinv(s.p.Q0[b])); out += [(qrot(g, qrot(q, p.V) + T[b]) * k + at, qrot(g, qrot(q, p.N)), p.F, p.col, p.gloss) for p in s.board]
         P, Q = r.fk(T, R)
         for bone, part in s.gear:
             if part.mat == 'M_ToyGlass' and not glass: continue
             b = r.ix[bone]; q = qmul(Q[b], qinv(s.p.Q0[b])); out.append((qrot(g, qrot(q, part.V - s.p.P0[b]) + P[b]) * k + at, qrot(g, qrot(q, part.N)), part.F, part.col, part.gloss))
         return out
+
+
+def buckles(r):
+    """loose pieces that hang on the wrong bone. The four little buckles on top of the boots hang on the thigh in the shipped file (96 %), so in a deep bend they float at the knee; the tabs at the heel and two rivets hang on the foot alone, so the shaft leans away from them. They get the weights of the boot right beside them: only skin weights, no point moves in the rest pose.
+    Returns (mesh node, primitive, points, joints, weights as bytes)"""
+    n = next(n for n, q in enumerate(r.skins()) if len(q[2]) > 5000); i, k, X, N, J, W, F = r._s[n]; V = [v for a, _, v, _, _ in r.skin(r.T0, r.R0) if a == i][0]; _, inv = np.unique(np.round(V, 5), axis=0, return_inverse=True); inv = inv.ravel(); lab = np.arange(inv.max() + 1); E = inv[F]
+    while True:                                                                          # (pieces that hang together)
+        low = lab[E].min(1); new = lab.copy(); [np.minimum.at(new, E[:, c], low) for c in range(3)]; new = new[new]
+        if (new == lab).all(): break
+        lab = new
+    g = lab[inv]; nm = [r.name[q].split(':')[-1] for q in r.J]; J, W = J.copy(), W.copy(); big = np.nonzero(g == np.bincount(g).argmax())[0]; pts = []
+    for q in np.unique(g):
+        m = np.nonzero(g == q)[0]
+        if len(m) > 200 or V[m, 1].min() < .10 or V[m, 1].max() > .19: continue
+        side = 'Left' if V[m, 0].mean() > 0 else 'Right'; up, lo, ft = (nm.index(side + a) for a in ('UpLeg', 'Leg', 'Foot')); of = lambda i, b: float(np.where(J[i] == b, W[i], 0).sum(1).mean()); near = big[np.argsort(np.linalg.norm(V[big] - V[m].mean(0), axis=1))[:12]]
+        if not any(of(m, b) > .9 and of(near, b) < .5 for b in (up, ft)): continue
+        a = int(round(255 * of(near, lo) / (of(near, lo) + of(near, ft)))); J[m] = [lo, ft, 0, 0]; W[m] = np.array([a, 255 - a, 0, 0]) / 255.; pts += m.tolist()
+    ha, up = nm.index('LeftHand'), nm.index('LeftUpLeg')                                  # the button on his left trouser leg hangs on his hand by 19 % and flies off with it (its twin on the right is fine)
+    for q in np.unique(g):
+        m = np.nonzero(g == q)[0]
+        if len(m) < 60 and .25 < V[m, 1].min() and V[m, 1].max() < .32 and np.where(J[m] == ha, W[m], 0).sum(1).mean() > .1: J[m] = [up, 0, 0, 0]; W[m] = [1, 0, 0, 0]; pts += m.tolist()
+    r._s[n] = (i, k, X, N, J, W, F); pts = np.array(sorted(pts)); return i, k, pts, J[pts].astype(np.uint8), np.round(W[pts] * 255).astype(np.uint8)
 
 
 def sparse(r, i):

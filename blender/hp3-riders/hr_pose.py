@@ -58,7 +58,7 @@ class Puppet:
         for side in ('Left', 'Right'):
             for a, b, c, n in (('UpLeg', 'Leg', 'Foot', (1, 0, 0)), ('Arm', 'ForeArm', 'Hand', (-1, 0, 0))): i, j, k = X[side + a], X[side + b], X[side + c]; s.L[side + a] = (np.linalg.norm(P[j] - P[i]), np.linalg.norm(P[k] - P[j])); s.hinge[side + a] = np.array(n, float)
         s.hand = np.array([.028, -.062, .012])                                          # from the wrist to the middle of the palm (left hand, rest pose); mirrored for the right
-        s.poles, s.seen, s.hide = {}, {}, set(); s.fold = None; s.deck = None; s.force = None; s.follow = 0; s.kneeto = (.62, .70, .30)
+        s.poles, s.seen, s.hide = {}, {}, set(); s.straight = False; s.wider = 0.; s.under = 0.; s.reach = None; s.fold = None; s.deck = None; s.force = None; s.follow = 0; s.kneeto = (.62, .70, .30)
         s.nodes = [X[n] for n in ('Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'Board')] + [X[a + b] for a in ('Left', 'Right') for b in ('Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot')]
 
     def limb(s, Q, P, side, up, lo, en, tgt, pole):
@@ -74,7 +74,7 @@ class Puppet:
         Q[a] = qmul(quat(frame(mid - P[a], n) @ frame(ub, h0).T), s.Q0[a]); Q[b] = qmul(quat(frame(end - mid, n) @ frame(lb_, h0).T), s.Q0[b]); P[b], P[c] = mid, end; return np.linalg.norm(tgt - end)
 
     def ankle(s, side, B, pb):
-        sg = 1 if side == 'Left' else -1; f = s.P0[s.X[side + 'Foot']]; q = axis(AX[1], s.duck[0] if sg > 0 else s.duck[1]); v = qrot(q, f * [0, 1, 1] + [0, s.sole, 0]) + [sg * s.stance, 0, 0]; return pb + qrot(B, v), qmul(B, q)
+        sg = 1 if side == 'Left' else -1; f = s.P0[s.X[side + 'Foot']]; q = axis(AX[1], s.duck[0] if sg > 0 else s.duck[1]); v = f * [0, 1, 1] + [0, s.sole, 0]; v = (v if s.straight else qrot(q, v)) + [sg * s.stance, 0, 0]; return pb + qrot(B, v), qmul(B, q)
 
     def seat(s, h, Dh, B, pb):
         """the hips where both legs can reach their boots (not longer than stretched, not folded through each other)"""
@@ -92,7 +92,18 @@ class Puppet:
         s.moved = np.linalg.norm(h - h0); return h
 
     def world(s, p):
-        X, P, Q, r = s.X, {}, {}, s.r; s.miss = {}; B = EB(p['board']); pb = np.array(p['lift'], float); s.deck = qrot(B, AX[1]) if s.fold else None; Dh, Dc, Dd = E(p['pelvis']), E(p['chest']), E(p['head']); Dh = slerp(Dh, B, s.follow) if s.follow else Dh; hip = X['Hips']; P[hip] = s.seat(np.array(p['hips'], float), Dh, B, pb); Q[hip] = qmul(Dh, s.Q0[hip]); P[X['Board']] = pb; Q[X['Board']] = qmul(B, s.Q0[X['Board']])
+        """places and turns of all joints. Foxino on his wide board: when a hand stops short of the edge he grabs, the legs pull the board up to it"""
+        P, Q = s.world_(p)
+        if s.reach is None or max(p['grabL'][0], p['grabR'][0]) < 1e-3: return P, Q
+        q = dict(p)
+        for _ in range(3):
+            gap = sum(s.gap[k] * p['grab' + k][0] for k in 'LR'); n = np.linalg.norm(gap)
+            if n < 5e-4: break
+            q['lift'] = np.array(q['lift'], float) - gap * min(1., .05 / n); P, Q = s.world_(q)
+        return P, Q
+
+    def world_(s, p):
+        X, P, Q, r = s.X, {}, {}, s.r; s.miss = {}; s.gap = {}; B = EB(p['board']); pb = np.array(p['lift'], float); th = p['board'][1]; push = s.wider * np.tanh(th / 7) * np.array([0, np.sin(np.radians(th)), -np.cos(np.radians(th))]); pb = pb + push; s.deck = qrot(B, AX[1]) if s.fold else None; Dh, Dc, Dd = E(p['pelvis']), E(p['chest']), E(p['head']); Dh = slerp(Dh, B, s.follow) if s.follow else Dh; hip = X['Hips']; P[hip] = s.seat(np.array(p['hips'], float) + push, Dh, B, pb); Q[hip] = qmul(Dh, s.Q0[hip]); P[X['Board']] = pb + qrot(B, AX[1]) * s.under; Q[X['Board']] = qmul(B, s.Q0[X['Board']])
         def go(n, d): i = X[n]; P[i] = P[r.par[i]] + qrot(Q[r.par[i]], s.off[i]); Q[i] = qmul(d, s.Q0[i])
         for n, f in (('Spine', .30), ('Spine1', .65), ('Spine2', 1.)): go(n, slerp(Dh, Dc, f))
         go('Neck', slerp(Dc, Dd, .45)); go('Head', Dd)
@@ -103,11 +114,11 @@ class Puppet:
                 for key, q, o in (('grab', B, pb), ('snow', np.array([0, 0, 0, 1.]), 0)):
                     w = p[key + k][0]
                     if w > 1e-4:
-                        g = qrot(q, np.array(p[key + k][1:])) + o; dh = unit(g - P[a]); g = g - dh * np.linalg.norm(s.hand) * .92; tgt = tgt * (1 - w) + g * w
+                        g = qrot(q, s.reach(np.array(p[key + k][1:], float)) if s.reach and key == 'grab' else np.array(p[key + k][1:])) + o; dh = unit(g - P[a]); g = g - dh * np.linalg.norm(s.hand) * .92; tgt = tgt * (1 - w) + g * w
                 d = tgt - P[a]; far = np.linalg.norm(d) - L * .985
                 if far <= 0 or it == 3: break
                 u0 = unit(P[a] - P[sh]); u1 = unit(tgt - P[sh]); ang = np.degrees(np.arccos(np.clip(u0 @ u1, -1, 1))); turn = min(ang, 34 - 9 * it) * min(1., far / .07); q0 = qmul(axis(unit(np.cross(u0, u1)), turn), q0)
-            s.miss[side + 'Hand'] = s.limb(Q, P, side, 'Arm', 'ForeArm', 'Hand', tgt, pole); f = qmul(Q[b], qinv(s.Q0[b])); bend, twist = p['wrist' + k]; Q[h] = qmul(qmul(f, qmul(axis(unit(s.P0[h] - s.P0[b]), sg * twist), axis(s.hinge[side + 'Arm'], bend))), s.Q0[h])
+            s.miss[side + 'Hand'] = s.limb(Q, P, side, 'Arm', 'ForeArm', 'Hand', tgt, pole); s.gap[k] = tgt - P[h]; f = qmul(Q[b], qinv(s.Q0[b])); bend, twist = p['wrist' + k]; Q[h] = qmul(qmul(f, qmul(axis(unit(s.P0[h] - s.P0[b]), sg * twist), axis(s.hinge[side + 'Arm'], bend))), s.Q0[h])
             # (a knee always bends upwards too: when he sits deep the leg lies flat, and a knee that only points outwards would turn down through the board)
             go(side + 'UpLeg', Dh); i = X[side + 'UpLeg']; an, qf = s.ankle(side, B, pb); s.miss[side + 'Foot'] = s.limb(Q, P, side, 'UpLeg', 'Leg', 'Foot', an, qrot(B, np.array(s.kneeto) * m) if s.fold else qrot(slerp(Dh, B, .6), np.maximum(p['knee' + k], (-9, 1., -9)) * m)); f = X[side + 'Foot']; P[f] = an; Q[f] = qmul(qf, s.Q0[f])
         return P, Q
