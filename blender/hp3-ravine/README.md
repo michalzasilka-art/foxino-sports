@@ -37,7 +37,7 @@ After a change of COURSE.json: build, pack, raise `V` in `hp3ravine.js`.
   - overlapping pairs: 1 in cave_a, 3 in wall_1a, 2 in wall_2a, all at the foot of ice curtains or plates and facing away from each other; 2 edges with inconsistent winding in cave_b
   - shading normals against the face on ribs of the ice curtains (up to 43 in one wall)
 - Backs of faces seen from the real lens: 0.07 % in both rides.
-- Nearest to the lens: 0.56 m (snow at the edge of river-2, s 458), and 0.28 m (end of the right bar, s 550, only with wrong answers; the place of the bar is from COURSE.json).
+- Nearest to the lens: 0.56 m (snow at the edge of river-2, s 458), and 0.53 m (end of the right bar, s 549, only with wrong answers; the bar ends 0.5 m before the place in COURSE.json, measured in hp3/c4 49dddf1).
 
 ## Not checked
 In a browser, on a phone, with the real frame rate.

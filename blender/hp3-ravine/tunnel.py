@@ -222,7 +222,8 @@ def bars(fine=True):
     y = lambda s: R["y0"] + (R["y1"] - R["y0"]) * (s - R["s0"]) / (R["s1"] - R["s0"]) - C.y(s)
     r = R["r"]
     for name, d, col in (("Rail_L", -2.3, STEEL), ("Rail_M", 0.0, CORAL), ("Rail_R", 2.3, STEEL)):
-        s = [R["s0"], *(np.arange(R["s0"] + 2, R["s1"] - 0.5, 2) if fine else ()), R["s1"]]
+        end = R["s1"] - (0.5 if name == "Rail_R" else 0)                          # (the lens comes past the end of the right bar with wrong answers)
+        s = [R["s0"], *(np.arange(R["s0"] + 2, end - 0.5, 2) if fine else ()), end]
         P = [(-d, y(q) - r, q - S0) for q in s]
         P = [(-d, P[0][1] - 0.62, P[0][2] - 0.75), (-d, P[0][1] - 0.20, P[0][2] - 0.42)] + P + [(-d, P[-1][1] - 0.18, P[-1][2] + 0.42), (-d, P[-1][1] - 0.60, P[-1][2] + 0.75)]
         if not fine:

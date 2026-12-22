@@ -6,7 +6,7 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { applyToy, toyMaterial } from '../toy/toykit.js?v=3';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 
-const V = 2, DIR = 'models/hp3/';
+const V = 3, DIR = 'models/hp3/';
 // file: [the id in course.json `sets` (or [s, d] of its origin), metres from which on it is drawn lighter, drawn from s .. to s]
 const SETS = {
   'walls-1': [[337.2, 0], 40, 306, 366], 'river-1': ['river-1', 40, 350, 392], 'walls-2': [[409.1, 0], 40, 372, 446],
