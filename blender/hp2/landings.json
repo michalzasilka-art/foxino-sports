@@ -1,0 +1,2 @@
+{ "note": "metres past the lip where he comes down. Measured 21 Dec 2026 on v180 (bot, seeds 7 and 3): k1 11.7, k2 12.1-16.6, k4 12.7-13.8, k3 15.5-15.8, big 76.4-78.1, at 8.5-9.1 m/s (big 15.7-16.1). min = after a wipeout (about 6 m/s, big 12 m/s), max = full streak (+15 % speed) with slow-motion tricks.",
+  "k1": { "min": 7, "max": 16 }, "k2": { "min": 9, "max": 22 }, "k4": { "min": 8, "max": 19 }, "k3": { "min": 9, "max": 22 }, "big": { "min": 45, "max": 95 } }

@@ -1,6 +1,14 @@
-import { makePodiumHP } from './podium-halfpipe.js?v=1';   // (2026-12-03: the 3D podium scene at the end of a run)
+import { makePodiumHP } from './podium-halfpipe.js?v=3';   // (2026-12-03: the 3D podium scene at the end of a run)
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
 import { setSnowText, hpuiInstall, trickName, drawSign, SNOW } from './hpui.js?v=4';   // (2026-11-28: the Snowboard text and score look)
+import { hpWorld } from './hpworld.js?v=8';
+import { MOODS } from '../mood.js?v=4';   // (the same address as engine.js: the same object, so the preset below is there when the engine asks)
+// (2026-12-21, lead: "a chain of islands in the sky") Sky Peaks' own sky: his maps' blues, the horizon and the fog clearly blue, no mountain ridges
+// (their three colours are the horizon's: the bands melt away), a bright midday sun, a stronger fill and rim so Foxino's purple and orange read from behind
+if (!MOODS.skypeaks) MOODS.skypeaks = { top: 0x3f9bef, hor: 0x98ddff, ridge: [0x98ddff, 0x98ddff, 0x98ddff], sun: 0xfff6e8, sunI: 2.0, sunEl: 0.62, sunK: 0, sunAz: 3.14,
+  hemiSky: 0xe8f4ff, hemiGround: 0xa8bcd8, hemi: 0.3, rim: 0xffffff, rimI: 1.1, exposure: 1.05, fogK: 1.2, flakes: 0, flakeA: 0, grade: { sat: 1.1, warm: 0, gold: 0, vig: 0.22, con: 0.1, blur: 0, glow: 0 } };   // (2026-12-21, Sky Peaks: the new course's world: islands, clouds, the lanes' models)
+const HP2 = !/[?&]hp=old/.test(location.search + (() => { try { return window.parent !== window ? '&' + window.parent.location.search.slice(1) : ''; } catch (e) { return ''; } })());   // (2026-12-21, Michal: "completly redesign ... the halfpipe game": the new course is the game; ?hp=old = the course before)
+const HP2_ORDER = ['k1', 'r1', 'r2', 'k2', 'k4', 'p', 'r3', 'r4', 'k3', 'big'];   // (Sky Peaks: one fixed run; the campfire cave rides between the table top and the step-up; see models/hp2/course.json)
 import { tripoLoad, tripoField, tripoTick, tripoReset, tripoLodK, lampGlow, pineImpostor, forestWall, freeBakes, lodTrees } from './tripodress.js?v=4';   // (2026-12-01: the Tripo scene dressing)
 // HALFPIPE (the snowboard run): a night course under the floodlights, top to bottom. (2026-11-25, the user: "make there more
 // jumps starting with classic jump going on to sliding bar going on to 3 question U ramp and finishing of with 2 question big jump")
@@ -189,6 +197,7 @@ function runSeeds(runN) {
 }
 const lsGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, lsSet = (k, v) => { try { if (!new URLSearchParams(location.search).has('seed')) localStorage.setItem(k, v); } catch (e) {} };
 function pickOrder(sd) {
+  if (HP2) return HP2_ORDER.map((id) => SECT.find((F) => F.id === id));
   if (sd.fixed) return shuffleOrder(sd.cur);
   if (sd.party) { const prev = orderKey(shuffleOrder(sd.prev)); let o = shuffleOrder(sd.cur); for (let k = 1; orderKey(o) === prev && k < 9; k++) o = shuffleOrder(sd.cur + k); return o; }   // (the round before is worked out the same way, so it never repeats)
   const last = lsGet('hp-order'); let o; for (let k = 0; k < 12; k++) { o = shuffleOrder(k ? (Math.random() * 4294967296) >>> 0 : sd.cur); if (orderKey(o) !== last) break; } return o;
@@ -857,11 +866,13 @@ const ROUTES = [
 const LOCS = [
   { id: 'austria', name: 'AUSTRIA', sub: 'The Tyrol Alps · night run', flag: ['#ef3340', '#ffffff', '#ef3340'], ready: true, routes: ['straight', 'rockgap', 'tunnel', 'igloo', 'icecave'] },   // (W2: + the ice cave)
   { id: 'norway', name: 'NORWAY', sub: 'Fjord forest · the frozen river', flag: 'norway', ready: false, routes: ['forest'] },   // (S5; W1 2026-11-27, Michal: "only Austria map on the snowboard, no other": off, even with ?loc=)
-  { id: 'alaska', name: 'ALASKA', sub: 'Big mountain · the ice cave', flag: 'alaska', ready: false, routes: ['icecave'] }];   // (S6; W1: off, see Norway)
+  { id: 'alaska', name: 'ALASKA', sub: 'Big mountain · the ice cave', flag: 'alaska', ready: false, routes: ['icecave'] },
+  { id: 'peaks', name: 'SKY PEAKS', sub: 'Islands in the sky · the frozen pipe', flag: ['#59aff5', '#98ddff', '#ddefff'], ready: true, hp2: true, routes: ['straight'] }];   // (2026-12-21: the new course)   // (S6; W1: off, see Norway)
 function pickLoc(sd) {
+  if (HP2) return LOCS.find((l) => l.hp2);
   const want = new URLSearchParams(QALL).get('loc'), forced = want && LOCS.find((l) => l.id === want && l.ready); if (forced) return forced;
   const wr = new URLSearchParams(QALL).get('route'), rl = wr && LOCS.find((l) => l.ready && l.routes.includes(wr)); if (rl) return rl;   // (a test's ?route=igloo: the location that has it)
-  const can = LOCS.filter((l) => l.ready); if (can.length === 1) return can[0];
+  const can = LOCS.filter((l) => l.ready && !l.hp2); if (can.length === 1) return can[0];
   const at = (seed) => can[Math.floor(rng32(seed ^ 0x1b873593)() * can.length)];
   if (sd.fixed) return at(sd.cur);
   if (sd.party) { const prev = at(sd.prev); let l = at(sd.cur); for (let k = 1; l === prev && k < 9; k++) l = at(sd.cur + k); return l; }
@@ -892,6 +903,7 @@ const ss5 = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * t * (t * (t
 const NARROW = 0.6, pk = (z) => { let k = 1; for (const [a, b] of S.narrow || []) { const t = Math.min(ss5((z - a) / 8), ss5((b - z) / 8)); if (t > 0) k = Math.min(k, 1 - (1 - NARROW) * t); } return k; };
 const TURN = 45, SWING = 16;
 function layout(o, route, seed) {
+  S.hpCave = null;
   // the detour: which shuffled sections ride inside its zone (n in a row that the zone can hold, never the first section)
   let i0 = -1, n = 0; if (route.side && route.n === 0) { const r = rng32(seed ^ 0x27d4eb2f); i0 = 1 + Math.floor(r() * (o.length - 1)); }   // (R6: an empty zone (the igloo) between two sections)
   else if (route.side) { const r = rng32(seed ^ 0x27d4eb2f), N = route.n || 1, cand = [];
@@ -908,12 +920,13 @@ function layout(o, route, seed) {
   o.forEach((F, i) => { const last = i === o.length - 1;
     if (F.fr) { if (FR.a == null) FR.a = z; z += PG; }
     if (i === i0) { Z.a = z; z += TURN; Z.b = z; if (route.n === 0) { z += route.len; Z.c = z; z += TURN; Z.d = z; } else if (caveRun) { z += CAVE_RAMP + 2; Z.m1 = z - 2; } else if (route.id === 'igloo') z += 12; }   // (2026-12-01: straight in through the igloo's door to its jump)   // (W2: the ramp down to the cave mouth, dead straight)
-    if (F.k === 'kick') { F.s = z + 12; z = F.s + F.len + (F.table || 0) + F.back + F.T * 11 + 4; }
-    else if (F.k === 'rail') { F.a = z + 6; F.b = F.a + RLEN[F.id]; z = F.b + 12; }
+    if (F.k === 'kick') { F.s = z + 12; z = F.s + F.len + (F.table || 0) + F.back + F.T * 11 + 4; if (HP2 && F.id === 'k2') { S.hpCave = { a: z + 2, b: z + 26 }; z += 28; } }   // (Sky Peaks: the campfire cave's room after the table top)
+    else if (F.k === 'rail') { F.a = z + 6; F.b = F.a + RLEN[F.id]; z = F.b + 12; if (HP2 && F.id === 'r4') F.fun = true; }
     else if (F.k === 'pipe') { PIPE_A = z + 14; PIPE_B = PIPE_A + 125; z = PIPE_B + 12; }   // (S3: 5 airs need 125 m)
     else { BIG.s = z + 32; z = BIG.s + BIG.len + 96 + (last ? 20 : 22); }   /* (the big air: up to ~95 m of flight at full speed with slow-motion tricks) */
     if (F.fr) FR.b = z;
     if (i0 >= 0 && n > 0 && i === i0 + n - 1) { if (caveRun) { Z.m2 = z + 2; z += CAVE_RAMP + 6; } Z.c = z; z += TURN; Z.d = z; } });   // (W2: the climb back up, straight, before the turn home)
+  if (HP2 && S.hpC) z = S.hpC.finish.gateZ + 13;   // (Sky Peaks: after the big air he rides on through the finish gate; 'end' starts 1 m past it)
   STOP_Z = z; COURSE_END = STOP_Z + 12; FEAT.length = 0; FEAT.push(...o); S.secs = o; S.big = BIG; S.pipeA = () => PIPE_A; S.order = orderKey(o); S.L = COURSE_END; S.lastF = o[o.length - 1];
   S.route = route; S.zone = i0 >= 0 ? Z : null; S.gap = route.id === 'igloo' && i0 >= 0 ? ((ex) => ({ kind: 'igloo', zA: Z.b - 2, zB: Z.c + 2, hw: 8, ent: ex - 24, cz: ex - 9, R: 9, exit: ex }))(o[i0].s + o[i0].len + IG_WALL) : route.id === 'rockgap' && i0 >= 0 ? { kind: 'rockgap', zA: Z.b - 14, zB: Z.c + 14 } : route.id === 'tunnel' && i0 >= 0 ? { kind: 'tunnel', zA: Z.b - 8, zB: Z.c + 8, hw: 7, h: 6.4 } : route.id === 'icecave' && i0 >= 0 ? { kind: 'icecave', zA: Z.b - 8, zB: Z.c + 8, hw: 8, h: 8.2 } : null; S.inZone = i0 >= 0 ? o.slice(i0, i0 + n).map((F) => F.id) : []; if (route.n === 0 && i0 >= 0) S.inZone = ['(empty)'];
   // (W2, Michal: "the ice cave ... you go into the ground. There is some ice, there is some rock. It's basically a rock cave covered in ice, mostly")
@@ -943,13 +956,18 @@ function layout(o, route, seed) {
   busy.sort((p, q) => p[0] - q[0]); S.carveBusy = busy.map((b) => [b[0] - 1, b[1] + 1]).concat(S.gap ? [[S.gap.zA - 30, S.gap.zB + 30]] : [], S.zone ? [[S.zone.a - 4, (S.zone.d || S.zone.c) + 4]] : []); const free = []; let at = -1e9; for (const [p, q] of busy) { if (p > at + 12) free.push([at, p]); at = Math.max(at, q); }
   { const keep = [[-1e9, 26], [PIPE_A - 14, PIPE_B + 14], [BIG.s - 40, BIG.s + BIG.len + 100], [STOP_Z - 30, 1e9]]; if (S.zone) keep.push([S.zone.a - 6, (S.zone.d || S.zone.c) + 6]); if (S.gap) keep.push([S.gap.zA - 10, S.gap.zB + 10]);
     keep.sort((p2, q2) => p2[0] - q2[0]); const open = []; let at2 = -1e9; for (const [p2, q2] of keep) { if (p2 > at2 + 30) open.push([at2 + 2, p2 - 2]); at2 = Math.max(at2, q2); }
-    S.narrow = S.wild || S.forest ? [] : open.filter((r, i) => i % 2 === 0); }   // (the thinner parts: every other stretch between the start, the U-ramp, the big air, the detour and the finish)   // (the thinner parts: the long free stretches)
+    S.narrow = HP2 || S.wild || S.forest ? [] : open.filter((r, i) => i % 2 === 0); }   // (the thinner parts: every other stretch between the start, the U-ramp, the big air, the detour and the finish)   // (the thinner parts: the long free stretches)
   PV.fill(0); S.rolls = 0;
-  for (const [fa, fb] of free) { const L = fb - fa, nn = Math.max(1, Math.round(L / 22)), w = L / nn, fast = Math.abs(fb - (BIG.s - 10)) < 1, A = Math.min(1.5, w * w * 0.005) * (fast ? 0.35 : 1);   /* (on the big air's run-in he goes 15 m/s: lower rolls) */   /* (up to 1.5 m; a short roll lower, so he never lifts off a crest at riding speed) */
+  if (!HP2) for (const [fa, fb] of free) {   /* (Sky Peaks: a flat piste, no rolls: the lanes build on the plane) */ const L = fb - fa, nn = Math.max(1, Math.round(L / 22)), w = L / nn, fast = Math.abs(fb - (BIG.s - 10)) < 1, A = Math.min(1.5, w * w * 0.005) * (fast ? 0.35 : 1);   /* (on the big air's run-in he goes 15 m/s: lower rolls) */   /* (up to 1.5 m; a short roll lower, so he never lifts off a crest at riding speed) */
     for (let i = Math.max(0, Math.floor((fa - PZ0) / PST)); i < PN && PZ0 + i * PST <= fb; i++) { const zz = PZ0 + i * PST; PV[i] = A * Math.pow(Math.sin(Math.PI * (zz - fa) / w), 2); } S.rolls += nn; }
   for (const K of KICKS) K.x = X(K.s); for (const R of RAILS) R.x = X(R.a); BIG.x = X(BIG.s); S.pipeX = X(PIPE_A);
   lsSet('hp-order', S.order); lsSet('hp-route', route.id);
+  if (HP2 && S.hpC) hpCheck();
 }
+// (Sky Peaks) the run as laid out must be the course the lanes built to (models/hp2/course.json): a warning names any piece that moved
+function hpCheck() { const C = S.hpC, bad = []; for (const c of C.sections) { const F = c.id === 'cave' ? S.hpCave : c.id === 'p' ? { a: PIPE_A, b: PIPE_B } : c.id === 'big' ? BIG : FEAT.find((f) => f.id === c.id); if (!F) { bad.push(c.id + ' missing'); continue; }
+  for (const k of ['s', 'a', 'b']) if (c[k] != null && Math.abs((F[k] ?? NaN) - c[k]) > 0.01) bad.push(`${c.id}.${k} ${F[k]} vs ${c[k]}`); }
+  if (Math.abs(S.R + S.WALLV - C.sections.find((c) => c.id === 'p').top) > 0.01) bad.push('pipe top'); S.hpBad = bad; if (bad.length) console.warn('Sky Peaks: the course moved', bad); }
 // (S5) each location's look: the painted sky (Norway: the northern lights), the fog, the ambient light, the rim light (Norway: aurora green), the mountains
 function applyLook(E) {
   const nor = S.loc && S.loc.id === 'norway', ak = S.loc && S.loc.id === 'alaska', { THREE } = E;
@@ -1351,6 +1369,7 @@ function makeArch(E, text, color, z, hw, h, mat = null) {
 // The sign keeps everything the card had: what the question is for and its number, the sentence with its hints "(be)", the gap, then the
 // right word filled in (green) and "Yes!" / "The right word: …"; the answer clock runs just above the buttons. Then it flies off up the hill.
 const SIGN = { m: null, cv: null, tex: null, on: false, t0: 0, out: 0, who: '', q: null, res: null, ar: 3 };
+if (window.HPS === S) S.SIGN = SIGN;   // (tests: the question sign's place on screen)
 // (2026-11-28, Michal: "go back to the first design of questions") the question is the H33 3D sign again (v060-v080): a card in the camera's
 // view, high up, flying in and off. The cloud code below (QC, qcBuild, qcBurst, qcBits) is kept but not used.
 function signDraw(E) {   // (2026-11-28, Michal's IN RHYTHM! / STROKE card style; drawn by hpui.drawSign since 2026-11-30) the ChatGPT icy panel (only its plain middle band stretches), the header in its violet pill, the sentence in snowy lilac letters, the gap as a gold bar
@@ -1415,7 +1434,8 @@ async function askT(E, opts) { let bar = null, to = null;
   clearTimeout(to); if (bar) bar.remove(); signAnswer(E, r); if (r.timeout) { E.cancelAsk(); E.combo = 0; } return r; }
 export default {
   id: 'halfpipe', blurb: 'A kicker, a rail, the halfpipe and a HUGE big air. Right words make big tricks!',
-  light: { sky: 'alpine-gold', skyYaw: 0.1, skyBase: 0.24, skySpan: 0.8, sunDisc: true,   /* (2026-12-02, Michal: the golden-hour picture for all games: the night became a golden evening, the sun low ahead down the hill) */   /* (the camera looks down a 17° hill: the painted mountains fill the band just under the horizon, over the treeline) */ sunDir: [-0.35, 0.5, 0.8], sun: 0xffb874, sunI: 3.3, hemiSky: 0x9aa6ff, hemiGround: 0x8f7aa0, hemi: 0.6, rim: 0xff9f6a, rimI: 1.0, exposure: 0.9, fog: [70, 380], fogColor: 0xf2c49c, env: 0.4, flakes: 220, flakeA: 0.5 },
+  look2: HP2, mood: 'skypeaks', moodSeed: 1.3,   // (Sky Peaks: a bright midday blue sky, crisp shadows; the old course keeps its golden evening)
+  light: HP2 ? { sunDir: [-0.4, 0.75, 0.5], fog: [200, 760], exposure: 1.0, env: 0.5, flakes: 60, flakeA: 0.3 } : { sky: 'alpine-gold', skyYaw: 0.1, skyBase: 0.24, skySpan: 0.8, sunDisc: true,   /* (2026-12-02, Michal: the golden-hour picture for all games: the night became a golden evening, the sun low ahead down the hill) */   /* (the camera looks down a 17° hill: the painted mountains fill the band just under the horizon, over the treeline) */ sunDir: [-0.35, 0.5, 0.8], sun: 0xffb874, sunI: 3.3, hemiSky: 0x9aa6ff, hemiGround: 0x8f7aa0, hemi: 0.6, rim: 0xff9f6a, rimI: 1.0, exposure: 0.9, fog: [70, 380], fogColor: 0xf2c49c, env: 0.4, flakes: 220, flakeA: 0.5 },
   bestShown: (s) => `${s} points`, bestKey: 'halfpipe15',   // (S3: 15-question runs score more: their own best, not compared with the 12-question ones)
   async build(E, prog) { hpuiInstall(E); { const st = document.createElement('style'); st.textContent = '#combo{display:none!important}'; document.head.appendChild(st); }   /* (2026-11-30: only the total score on screen: no streak pill) */   /* (2026-11-28: the new text and score look) */
     const { THREE } = E;
@@ -1430,12 +1450,13 @@ export default {
     snowM = snowM || new THREE.MeshStandardMaterial({ color: 0xeef2fd, roughness: 0.88 }); pisteM = pisteM || new THREE.MeshStandardMaterial({ color: 0xe4ebfb, roughness: 0.8 });
     const wallM = pisteM.clone(); wallM.side = THREE.DoubleSide; wallM.onBeforeCompile = pisteM.onBeforeCompile;
     prog(30, 'Planting the trees…');
-    [S.firepit, S.tripod] = await Promise.all(['camp-firepit', 'camp-tripod'].map((n) => E.loadGLB(`models/${n}.glb?v=1`).then((gl) => gl.scene).catch(() => null)));   // (R8: the Adventures fire pit and its tripod with the pot)
+    if (HP2) S.hpC = await E.loadJSON('models/hp2/course.json?v=2'); else [S.firepit, S.tripod] = await Promise.all(['camp-firepit', 'camp-tripod'].map((n) => E.loadGLB(`models/${n}.glb?v=1`).then((gl) => gl.scene).catch(() => null)));   // (R8: the Adventures fire pit and its tripod with the pot)
     S.wallM = wallM; S.snowM = snowM; S.pisteM = pisteM; this.course(E);   // (R2/R3: the ground, the pipe, the features and everything round them, for this run's order and route)   // (R2: the pipe, the features and everything round them, for this run's order)
-    S.mount = await E.addMountains(-240, 0x8890c8); applyLook(E);   // (S5: the location's sky, light and mountains)
+    if (!HP2) { S.mount = await E.addMountains(-240, 0x8890c8); applyLook(E); }   // (Sky Peaks: the mood's sky and far peaks)   // (S5: the location's sky, light and mountains)
     prog(60, 'Waxing the board…');
     S.a = NB ? await E.makeBoarder({ url: RIDER_URL }) : await E.makeActor({ gear: 'board' });
-    if (/[?&]party=1/.test(location.search)) { S.ghost = NB ? await E.makeBoarder({ friend: true, url: RIDER_URL }) : await E.makeActor({ gear: 'board', kit: E.FRIEND_KIT }); S.ghost.g.visible = false; S.ghost.g.traverse((o) => { o.castShadow = false; o.userData.noCast = true; }); }   /* (2026-11-25: the friend casts no shadow: under 100k a frame) */
+    if (HP2) hpLift(S.a.g, 0.42);   // (2026-12-22: the sun now comes from the front right for the snow facets, so from behind he needs more of his own colour)
+    if (/[?&]party=1/.test(location.search)) { S.ghost = NB ? await E.makeBoarder({ friend: true, url: RIDER_URL }) : await E.makeActor({ gear: 'board', kit: E.FRIEND_KIT }); S.ghost.g.visible = false; S.ghost.g.traverse((o) => { o.castShadow = false; o.userData.noCast = true; }); if (HP2) hpLift(S.ghost.g, 0.2); }   /* (2026-11-25: the friend casts no shadow: under 100k a frame) */
     E.groundAt = (x, z) => gY(x, z) + (z > PIPE_A && z < PIPE_B && Math.abs(x - (S.pipeX || 0)) < W() + DECK ? pipeY(Math.abs(x - (S.pipeX || 0))) : 0) - 0.2;
     S.dd0 = E.drawDist = E.MP.on ? 118 : 155;   /* (2026-11-25: the longer course in deep forest: the far rows are the cheap firs; under 100k a frame) */
     this.reset(E);
@@ -1446,6 +1467,7 @@ export default {
   course(E) {
     const { THREE } = E, old = S.cg; if (old) E.scene.remove(old);   // (2026-12-02, perf audit: the old course is given back below, once the new one stands)
     const sd = runSeeds(S.runN || 0); S.loc = pickLoc(sd); lsSet('hp-loc', S.loc.id); layout(pickOrder(sd), pickRoute(sd, S.loc), sd.cur); S.L = COURSE_END;   // (S4: the location first)
+    if (HP2) return this.course2(E, old);
     S.banners = []; applyLook(E); const nor = S.loc.id === 'norway', FO = S.forest, inF = (z) => !!FO && z > FO.zA - 8 && z < FO.zB + 6;
     S.arches = []; S.boards = []; const g = new THREE.Group(); S.cg = g; const ground = makeGround(THREE, S.snowM, S.wild ? S.snowM : S.pisteM); g.add(ground); if (PIPE_A < 1e8) g.add(S.pipeMesh = makePipe(THREE, S.wallM));   // (S6: Alaska: no groomed piste, no U-ramp)
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -1489,9 +1511,33 @@ export default {
     precompile(E, g);   // (2026-12-01: every piece of the course, shaders for the real target and textures on the GPU, before the ride: nothing builds when it first comes into view)
     if (old && E.disposeUnused) setTimeout(() => { if (!old.parent && S.cg !== old) E.disposeUnused(old); }, 5000);   // (2026-12-02, perf audit: PLAY AGAIN no longer piles the old courses up on the GPU and in the far-cull list)
   },
+  // (2026-12-21) Sky Peaks: the ride's own pieces (the pipe, kickers, rails, big air: the game's exact shapes until lane B's models replace them),
+  // the START and FINISH arches (game text), the world round it (hpworld.js). No forest, floodlights, boards or Christmas kit.
+  course2(E, old) {
+    const { THREE } = E, C = S.hpC, g = new THREE.Group(); S.cg = g; S.banners = []; S.arches = []; S.boards = []; S.trees = null; S.treeItems = []; S.lightField = null;
+    const M = S.fm || (S.fm = { snow: new THREE.MeshStandardMaterial({ color: 0xf2f5ff, roughness: 0.9, flatShading: true, side: THREE.DoubleSide }), sideM: new THREE.MeshStandardMaterial({ color: 0x9fb4f2, roughness: 0.8, flatShading: true, side: THREE.DoubleSide }), bigLip: new THREE.MeshStandardMaterial({ color: 0xff4d8d, roughness: 0.5, emissive: 0x5a0d2a }) });
+    const acc = (id) => { const c = C.sections.find((s) => s.id === id); return c && c.accent ? new THREE.Color(c.accent).getHex() : 0x36b5e0; };
+    const feat = new THREE.Group(); feat.name = 'HP2_CodeCourse'; g.add(feat); S.hpFeat = feat;
+    feat.add(S.pipeMesh = makePipe(THREE, S.wallM)); S.pipeMesh.userData.hz = PIPE_A;
+    for (const K of KICKS) feat.add(K.mesh = makeKicker(THREE, K, M.snow, new THREE.MeshStandardMaterial({ color: acc(K.id), roughness: 0.5, emissive: new THREE.Color(acc(K.id)).multiplyScalar(0.25) }), M.sideM));
+    feat.add(BIG.mesh = makeKicker(THREE, Object.assign(BIG, { spon: null }), M.snow, M.bigLip, M.sideM)); for (const R of RAILS) feat.add(R.mesh = makeRail(THREE, R));
+    for (const K of KICKS) K.mesh.userData.hz = K.s; BIG.mesh.userData.hz = BIG.s; for (const R of RAILS) R.mesh.userData.hz = R.a;
+    g.add(makeArch(E, 'START', '#119cff', C.start.gateZ, 7.6, 4.9), makeArch(E, 'FINISH', '#ff7032', C.finish.gateZ, 6.6, 6.5));
+    if (!E.scene.userData.hpQF) { E.scene.userData.hpQF = 1; const prev = E.scene.onBeforeRender; E.scene.onBeforeRender = function (...a) { try { hpQFrame(E); } catch (err) { console.warn('[hp] question frame', err); } if (prev) return prev.apply(this, a); }; }
+    // (lane B's course, world by world: in a world that has it, the code-built jumps, rails and pipe step aside; the ride itself stays the code's numbers, which B's models follow to the mm)
+    const onWorld = (i, root) => { if (S.cg !== g) return; const w = C.worlds[i - 1]; for (const o of feat.children) { const z = o.userData.hz; if (z != null && z >= w.z0 && z < w.z1) o.visible = false; }
+      // (B's START and FINISH gates have their own posts and a plain banner: the game's word goes onto that banner's uphill face, our own posts go)
+      for (const A of S.arches) { const a = A.userData.arch; if (!a || a.z < w.z0 || a.z >= w.z1) continue; let gate = null; root.traverse((o) => { if (!gate && /gate/i.test(o.name || '')) gate = o; });   // (the named node; after the pack its mesh is an unnamed child) if (!gate) continue;
+        root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gate), y0 = -a.z * S.SL, low = y0 + (a.text === 'START' ? 7.0 : 7.5), hi = bb.max.y, inner = Math.max(4, Math.min(-bb.min.x, bb.max.x) - 1.6);
+        for (const o of A.children) if (o !== a.b) o.visible = false;
+        const bw = inner * 2 * 0.86, bh = Math.max(0.8, Math.min(hi - low - 0.15, bw / 8)); a.b.scale.set(bw / (a.hw * 2), bh / a.b.userData.h, 1); a.b.position.set(X(a.z), low + (hi - low) / 2, bb.min.z - 0.04); } };
+    S.hpW = hpWorld(E, g, Object.assign({ SL: S.SL, onWorld }, C)); S.hpW.ready.then(() => { if (S.cg === g) precompile(E, g); });
+    E.scene.add(g); precompile(E, g);
+    if (old && E.disposeUnused) setTimeout(() => { if (!old.parent && S.cg !== old) E.disposeUnused(old); }, 5000);
+  },
   // Christmas: lights along the pipe's lips and down both edges of the open slopes, trees, gifts and snowmen beside the course
   xmas(E, X) {
-    S.X = X; if (!X.ok || S.wild) return;   /* (S6: no Christmas kit on the wild Alaska mountain) */ const n0 = E.scene.children.length; const { THREE } = E, W0 = W(), deckY = (z) => -z * S.SL + S.R + S.WALLV, P = (x, z, dy = 0) => new THREE.Vector3((S.pipeX || 0) + x, deckY(z) + dy, z), G = (x, z, dy = 0) => new THREE.Vector3(routeX(z) + x, gY(routeX(z) + x, z) + dy, z);   // (R3: x along the route; X here is the kit)
+    S.X = X; if (!X.ok || S.wild || HP2) return;   /* (S6: no Christmas kit on the wild Alaska mountain) */ const n0 = E.scene.children.length; const { THREE } = E, W0 = W(), deckY = (z) => -z * S.SL + S.R + S.WALLV, P = (x, z, dy = 0) => new THREE.Vector3((S.pipeX || 0) + x, deckY(z) + dy, z), G = (x, z, dy = 0) => new THREE.Vector3(routeX(z) + x, gY(routeX(z) + x, z) + dy, z);   // (R3: x along the route; X here is the kit)
     for (const sd of [1, -1]) for (let z0 = PIPE_A; z0 < PIPE_B; z0 += 32) { const posts = []; for (let z = z0; z <= Math.min(PIPE_B, z0 + 32); z += 6.4) posts.push(P(sd * (W0 + 0.45), z, 1.15)); if (posts.length > 1) X.lights(posts, { sag: 0.25, per: 6, size: 0.14, glow: 1.1 }); }
     for (const [a, b] of [[-6, PIPE_A - 6], [PIPE_B + 4, STOP_Z + 6]]) for (const sd of [1, -1]) for (let z0 = a; z0 < b - 3; z0 += 30)   /* (R2: never a string with one post: the stretches have any length now) */ { if (inGap(z0) || inGap(Math.min(b, z0 + 30))) continue; const posts = []; for (let z = z0; z <= Math.min(b, z0 + 30); z += 6) posts.push(G(sd * 11, z, 1.0)); if (posts.length > 1) X.lights(posts, { sag: 0.25, per: 6, size: 0.13, glow: 1.1 }); }
     const spots = []; for (let z = 8, i = 0; z < STOP_Z - 10; z += 31) if ((z < PIPE_A - 14 || z > PIPE_B + 6) && !inGap(z) && !inGap(z + 10)) spots.push([z, i++]);   /* (R2: beside the open slopes of this run's course, never on the pipe's decks) */
@@ -1515,14 +1561,14 @@ export default {
   // result goes on to the lobby or the end screen. With a friend: the higher score on the 1st step, the other on the 2nd. Alone the medal picks
   // the step (gold 1st, silver 2nd, bronze 3rd, none: on the snow beside it).
   async podium(E, res) {
-    if (!S.a || S.phase !== 'stop' || CLS) return; if (!S.pod) S.pod = makePodiumHP(E);
+    if (!S.a || S.phase !== 'stop' || CLS) return; if (!S.pod) S.pod = makePodiumHP(E, HP2 ? { flagX0: 3.3, bunting: false } : {});
     const QP = new URLSearchParams(location.search), bot = QP.has('bot'), me = { actor: S.a, name: (QP.get('name') || '').slice(0, 12) || 'You', score: `${S.pts} pts`, sub: `${E.right}/${E.asked} right`, me: true }, list = [me];
     const f = S.ghost && E.friend && (E.friend.p != null || E.friend.done) ? E.friend : null;
     if (f) { if (!f.done) { E.banner(`WAITING FOR ${String(f.name || QP.get('fname') || 'your friend').toUpperCase()}…`, '', 2200); const t0 = performance.now(); await E.until(() => f.done || performance.now() - t0 > 8000); }
       const fs = f.score ?? (parseInt(f.v, 10) || 0), win = S.pts >= fs, fr = { actor: S.ghost, name: String(f.name || QP.get('fname') || 'Friend').slice(0, 12), score: `${fs} pts`, sub: '' };
       me.step = win ? 0 : 1; fr.step = win ? 1 : 0; me.cheer = win; fr.cheer = !win; list.push(fr); }
     else { const m = res && res.medal != null ? res.medal : E.medalFor(); me.step = [-1, 2, 1, 0][m] ?? -1; me.cheer = m > 0; me.sub = `${['no medal yet', 'bronze', 'silver', 'gold'][m] || ''} · ${E.right}/${E.asked} right`; }
-    E.cine(false); S.pod.show(list, S.a.g.position.clone());
+    E.cine(false); if (HP2) S.pod.show(list, S.a.g.position.clone(), Math.PI, S.SL); else S.pod.show(list, S.a.g.position.clone());   // (Sky Peaks: looking down the hill, the frozen fox behind the podium)
     await S.pod.next(bot ? 5000 : 30000);
   },
   // (S4) the intro: a location card (its flag, its name) spins in and zooms into the place (~1.3 s; a tap skips it: alone you go straight on, in a
@@ -1560,7 +1606,7 @@ export default {
     if (CLS) { clsPost({ cls: 'ready' }); await E.until(() => S.clsGo); }   /* (the class: every phone starts when the teacher presses START) */   // (H33: the answer-button styles are there from the first question)
     await this.intro(E);   // (S4: the location card spins in and zooms into the place; the camera sweeps down to him during the count)
     E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
-    E.banner('GO!', S.loc && S.loc.id === 'alaska' ? `${QN} QUESTIONS · NATURAL JUMPS · ICE CAVE · BIG LINE` : S.loc && S.loc.id === 'norway' ? `${QN} QUESTIONS · PARK · FOREST PATH · FROZEN RIVER` : `${QN} QUESTIONS · KICKERS · RAILS · PIPE · BIG AIR`, 900); S.phase = 'line';
+    E.banner('GO!', S.loc && S.loc.id === 'alaska' ? `${QN} QUESTIONS · NATURAL JUMPS · ICE CAVE · BIG LINE` : S.loc && S.loc.id === 'norway' ? `${QN} QUESTIONS · PARK · FOREST PATH · FROZEN RIVER` : `${QN} QUESTIONS · KICKERS · RAILS · PIPE · BIG AIR`, 900); S.phase = 'line'; if (HP2) E.snapCam();   // (Sky Peaks: the ride camera from the first frame after GO; easing in from the sweep left him off the side for two frames)
     const at = (dy = 1.5) => S.a.g.position.clone().setY(S.a.g.position.y + dy);
     let chain = Promise.resolve();   // (the points fly into the total one after another)
     const free = (pts) => { chain = chain.then(() => scoreFly(E, pts, at())).then(() => { S.pts += pts; E.send({ p: Math.min(0.95, S.s / STOP_Z), v: `${S.pts}` }); }); };
@@ -1647,6 +1693,7 @@ export default {
   takeoff(E, ph, K) { S.tc = null; S.phase = ph; S.air = 0; S.airT = K.T; S.airH = K.H; S.lip = K.lip; S.airN = (S.airN || 0) + 1; S.airTr = []; S.bOops = false; S.trick = null;
     if (S.pend) { if (S.pend.tr) S.airTr.push(S.pend.tr); if (S.pend.oops) S.bOops = true; S.pend = null; } S.ok8 = S.bOops ? 0.8 : 1; E.spray.emit(S.a.g.position, 16, 0, 3, 3, 1.6); },
   update(E, dt, rdt) {
+    if (HP2 && S.hpW) S.hpW.update(rdt);   // (first, in every phase: the menu, the countdown, the class board and the podium too; from the start line the camera sees down the whole course)
     if (CAST) { if (S.castM) S.castM.update(E, dt, rdt); return; }
     const a = S.a; if (!a) return; if (S.pod && S.pod.on) { S.pod.update(dt, rdt); return; }   /* (the podium scene places the riders and drives the camera) */ const t = E.T, { THREE } = E;
     let y = 0, roll = 0, pitch = 0, P, act = null;
@@ -1654,8 +1701,8 @@ export default {
       S.s = 1; S.d = 0; S.v = 4; y = 0;
       a.g.position.set(0, -S.s * S.SL, S.s); a.g.rotation.set(0, 0, 0); a.g.rotateX(SLA());
       if (a.isClip) { a.want('stance_idle'); a.update(dt || rdt); } else { a.pose(this.ridePose(t, 0), 8, rdt); a.update(); }
-      const Pp = a.g.position, ang = t * 0.15 + 0.6;
-      bannerFade(E, rdt); lookTick(E); if (S.phase === 'drop' && S.intro) this.introCam(E, THREE, Pp); else E.cam(new THREE.Vector3(Pp.x + Math.cos(ang) * 3.6, Pp.y + 1.5, Pp.z + Math.sin(ang) * 3.6), new THREE.Vector3(Pp.x, Pp.y + 0.8, Pp.z), 3, 50);
+      const Pp = a.g.position, ang = HP2 ? 0.34 + 0.22 * Math.sin(t * 0.25) : t * 0.15 + 0.6;   // (Sky Peaks, lead: "turn the menu camera so the cabin, pines and blue sky are behind him": from his downhill right, low, looking up the hill to the hut)
+      bannerFade(E, rdt); lookTick(E); if (S.phase === 'drop' && S.intro) this.introCam(E, THREE, Pp); else if (HP2) E.cam(new THREE.Vector3(Pp.x + Math.cos(ang) * 5.4, Pp.y + 0.45, Pp.z + Math.sin(ang) * 5.4), new THREE.Vector3(Pp.x - 0.4, Pp.y + 1.25, Pp.z - 0.3), 3, 50); else E.cam(new THREE.Vector3(Pp.x + Math.cos(ang) * 3.6, Pp.y + 1.5, Pp.z + Math.sin(ang) * 3.6), new THREE.Vector3(Pp.x, Pp.y + 0.8, Pp.z), 3, 50);
       E.focusAt = Pp; E.focus = 4; E.hud('0', 'SNOWBOARD'); if (S.ghost && E.MP.on) this.friendGhost(E, t, rdt); viewLod(E); return;
     }
     S.s += S.v * dt;
@@ -1731,7 +1778,7 @@ export default {
       if (f >= 1) { const big = S.phase === 'bair'; if (!S.bOops && S.airTr.length && S.a.smile) S.a.smile(big ? 1.6 : 0.9);
         // (2026-12-08) a half-turn spin (180, 540, 900) lands switch: the heading takes the spin over and he pivots back round the same way (a revert)
         // instead of the old one-frame snap (a crash too: the live check found a failed 540 snapping 180° as he went down)
-        { const r = Math.atan2(Math.sin(S.spin), Math.cos(S.spin)), sg = Math.sign(S.spin); if (Math.abs(r) > 0.3) { S.head = (S.head || 0) + (sg > 0 ? (r > 0 ? r - 2 * Math.PI : r) : (r < 0 ? r + 2 * Math.PI : r)); S.revT = 0.7; } } S.phase = big && S.lastF && S.lastF.k === 'big' ? 'end' : 'line'; S.spin = 0; S.flip = 0; S.cork = 0; S.landT = 0.42; S.wob = 0; if (S.bOops) this.wipe(E); E.shake(big ? 0.5 : 0.3); E.spray.emit(a.g.position, big ? 40 : 22, 0, 2.5, 3, 2.4); }
+        { const r = Math.atan2(Math.sin(S.spin), Math.cos(S.spin)), sg = Math.sign(S.spin); if (Math.abs(r) > 0.3) { S.head = (S.head || 0) + (sg > 0 ? (r > 0 ? r - 2 * Math.PI : r) : (r < 0 ? r + 2 * Math.PI : r)); S.revT = 0.7; } } S.phase = big && !HP2 && S.lastF && S.lastF.k === 'big' ? 'end' : 'line'; S.spin = 0; S.flip = 0; S.cork = 0; S.landT = 0.42; S.wob = 0; if (S.bOops) this.wipe(E); E.shake(big ? 0.5 : 0.3); E.spray.emit(a.g.position, big ? 40 : 22, 0, 2.5, 3, 2.4); }
     } else { P = E.SP.cheer(t); y = pipeY(Math.abs(S.d)); }
     // place: on the wall the board stands on the wall (roll), on a kicker it tips up, in the air the trick turns him
     if (S.gap && S.gap.kind === 'rockgap' && dt > 0 && inGap(S.s + 10) && Math.random() < dt * 1.6) { const z = S.s + 6 + Math.random() * 16, k = gapClose(z); if (k > 0.4) { const sd = Math.random() < 0.5 ? -1 : 1, hw = gapHW(z), x = X(z) + sd * (hw + 1.4); E.spray.emit(new THREE.Vector3(x, gY(x, z) + 1.2 + 11 * k * 0.95, z), 10, -sd * 1.1, -0.4, 0, 1.4, 0.18); } }   // (R4: snow drifting off the rock tops)
@@ -1841,11 +1888,16 @@ export default {
       if (S.cave && S.phase === 'line' && pos.z > S.cave.m1 - CAVE_RAMP - 8 && pos.z < S.cave.m1 - 1) { const k = ss5((pos.z - (S.cave.m1 - CAVE_RAMP - 8)) / 10); pos.y = Math.max(pos.y, P.y + 2.6 + 1.6 * k, gY(pos.x, pos.z) + 2.4 + 1.2 * k); }   // (W2 rev: down the ramp the camera rides higher, looking down over him into the dark mouth)
       { const cz = pos.z, R = RAILS.find((r) => cz > r.a - 3 && cz < r.b + 4); if (R) { const top = -cz * S.SL + V(cz) + railH(R, Math.max(R.a, Math.min(R.b, cz))) + 0.35; pos.y = Math.max(pos.y, top + 2.4); }
         const K = FEAT.find((f) => f.k === 'kick' && cz > f.s - 2 && cz < f.s + f.len + (f.table || 0) + 3 && Math.abs(pos.x - X(cz)) < (f.w || 3) / 2 + 2.5); if (K) { const top = -cz * S.SL + V(cz) + (K.lip || 1) + (K.table ? 0.4 : 0); pos.y = Math.max(pos.y, top + 3.4); } }   /* (and beside a kicker or table top: over its top, never at the height of its side) (N14 polish: the wider zone covers the box models' end ramps, so the lens never presses into a box's top) */   // (never sitting on a rail (the rainbow arch passed just under the lens): over it)
-      look = new THREE.Vector3(P.x, P.y + (big ? 1.6 : 0.7), P.z + ahead); k = wide ? (innerWidth < innerHeight ? 11 : 7) : 5; fov = air && innerWidth > innerHeight ? 50 : 60;   /* (a portrait phone: a narrow screen shows any lag, so it keeps up faster) */
+      look = new THREE.Vector3(P.x, P.y + (big ? 1.6 : 0.7) + (HP2 && !inPipe && !air ? (innerWidth < innerHeight ? 1.5 : 0.9) : 0), P.z + ahead);   // (Sky Peaks: aimed higher: about half ground, half sky and islands) k = wide ? (innerWidth < innerHeight ? 11 : 7) : 5; fov = air && innerWidth > innerHeight ? 50 : 60;   /* (a portrait phone: a narrow screen shows any lag, so it keeps up faster) */
     }
+    if (HP2 && S.hpW && S.hpW.fire && S.a) { const F = S.hpW.fire, z = S.a.g.position.z, u = ss5((z - 141) / 7) * (1 - ss5((z - F.z + 1) / 6));   // (2026-12-22, lead: "let the camera swing towards the fire a little": the look slides toward the campfire on the way in, back out past it)
+      if (u > 0) { look.x += (F.x * 0.6 - look.x) * 0.75 * u; pos.x -= 0.8 * u; } }
+    if (HP2 && S.phase === 'bair' && S.airT > 0) { const u = ss5((S.air / S.airT - 0.4) / 0.3), lz = BIG.s + BIG.len + 92;   // (2026-12-22, lead: "from the top of the flight on, let the camera tip down and forward, so the island, the finish gate and the fox come into view well before landing")
+      if (u > 0) { pos.y += 3.2 * u; pos.z -= 2 * u; const tgt = new THREE.Vector3(X(lz), -lz * S.SL + 1, lz); look.lerp(tgt, 0.5 * u); } }
     if (inGap(pos.z)) { const cx = X(pos.z), lim2 = gapHW(pos.z) - 2; pos.x = cx + Math.max(-lim2, Math.min(lim2, pos.x - cx)); }   // (R4: never inside the rock walls)
     if (PIPE_A < 1e8 && pos.z > PIPE_A - 30 && pos.z < PIPE_A + 1.5) { const px = S.pipeX || 0, l3 = S.FLAT - 0.3; pos.x = px + Math.max(-l3, Math.min(l3, pos.x - px)); }   // (N2 fix: behind the U-ramp's start the camera stays in line with its channel, never behind the solid end of a bank)
     if (inGap(pos.z) && (S.gap.kind === 'tunnel' || S.gap.kind === 'icecave')) pos.y = Math.min(pos.y, gY(X(pos.z), pos.z) + S.gap.h - 1.4);   // (R5: under the tunnel's roof)
+    if (HP2 && S.hpCave && pos.z > S.hpCave.a - 3 && pos.z < S.hpCave.b + 2) pos.y = Math.min(pos.y, -pos.z * S.SL + 5.1);   // (Sky Peaks: under the cave's roof, 6.8 m up)
     let hold = false;
     if (S.gap && S.gap.kind === 'igloo' && S.phase !== 'stop') { const G = S.gap;
       if (IG.cine) { IG.cine.t += rdt; if ((IG.cine.t > 0.8 && P.z > G.exit + 8) || IG.cine.t > 2.4) { IG.cine = null; E.snapCam(); } else { const cz = G.exit - 3.6; pos.set(X(cz), gY(X(cz), cz) + 2.5, cz); look = IG.holeC.clone(); k = 7; hold = true; } }   // (2026-12-01: a moment inside, looking at the hole he made)
@@ -1860,8 +1912,81 @@ export default {
     if (!hold) look.x += CV.x / (k * 1.6);
     { const inAir = (S.phase === 'kair' || S.phase === 'bair' || S.phase === 'air') && !QC.g, kz = inAir ? 4 : 5; S.airZ = (S.airZ || 0) + ((inAir ? 1 : 0) - (S.airZ || 0)) * Math.min(1, rdt * kz); if (!/[?&]airzoom=0/.test(location.search)) fov *= 1 - 0.24 * ss5(S.airZ); }   // (D1b: in the air, once the cloud has burst, the lens eases in ~24% so the grab or spin fills the frame; it eases back out over the landing)
     if (SIGN.on && QC.g && QC.pos && !QC.chase) { const kin = Math.min(1, (performance.now() - SIGN.t0) / 600), w = (S.qLean ?? 0.32) * kin * (SIGN.res ? 0.6 : 1); look.lerp(QC.pos, w); pos.y += 1.0 * w; }   // (N16: the camera centres on the question's cloud, rising a little so Foxino stays in view below it)   // (N16: the camera turns a little toward the question's cloud, so it sits in the middle of the view with him)
+    if (HP2) { S.qfArm = rdt || 0.016; fov *= 1 + (S.qZoom || 0); }
     E.cam(pos, look, k, fov); E.focusAt = hold ? IG.holeC : P; E.focus = E.focusAt.distanceTo(E.camera.position);
     bannerFade(E, rdt); lookTick(E); signPlace(E);   // (H33: the question's 3D sign)
   },
 };
+// (Sky Peaks, lead: "Foxino reads dark navy from behind") each of his materials glows a little with its own picture: purple and orange stay bright in the shade
+function hpLift(root, k) { root.traverse((o) => { if (!o.isMesh || !o.material || o.userData.lift) return; const m = o.material; o.userData.lift = 1; if (m.emissive) { if (m.map) { m.emissiveMap = m.map; m.emissive.setScalar(k); } else m.emissive.copy(m.color).multiplyScalar(k); m.needsUpdate = true; } }); }
+// (2026-12-21, lead: "from the moment a question opens until it closes, his whole body incl. the board stays above the clock bar over the buttons
+// and below the question sign, in the air and on rails too") Sky Peaks' question framing. Each frame, just before the scene is drawn, his body is
+// measured on screen (skinned vertices, so grabs, spins and the board count) and the camera tilts the least that puts him between the sign's bottom
+// and the top of whatever button or clock bar is under him; if he does not fit, the lens widens a little. After the answer it eases back.
+const QF = { v: new Map(), p: null, q: null };
+function hpBodyPx(E, cam, step = 12) {   // his box on screen as angles from the camera's axis (up +) and x in px; null when behind the camera
+  const { THREE } = E; const p = QF.p || (QF.p = new THREE.Vector3()); let a0 = 9, a1 = -9, x0 = 1e9, x1 = -1e9, n = 0; const tf = Math.tan(cam.fov * Math.PI / 360), W = innerWidth;
+  S.a.g.traverse((o) => { if (!o.isMesh || !o.visible) return; const c = o.geometry.attributes.position.count, st = c < 1000 ? 1 : step;
+    for (let i = 0; i < c; i += st) { if (o.isSkinnedMesh) o.getVertexPosition(i, p); else p.fromBufferAttribute(o.geometry.attributes.position, i); p.applyMatrix4(o.matrixWorld).applyMatrix4(cam.matrixWorldInverse);
+      if (p.z > -0.05) continue; const a = Math.atan2(p.y, -p.z); a0 = Math.min(a0, a); a1 = Math.max(a1, a); const sx = (p.x / -p.z / (tf * cam.aspect) * 0.5 + 0.5) * W; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); n++; } });
+  return n ? { a0, a1, x0, x1 } : null;
+}
+// (2026-12-21, lead: "the horizon is a bit turquoise-grey; his is clearer blue. Faint ridge outlines are still visible: remove them completely")
+// The mood's sky is drawn without tone mapping, but the fog on the snow goes through ACES, which turns #98ddff grey-turquoise: the far snow
+// gets a fog colour that comes out of ACES as the sky's own horizon colour. And the sky shader loses its three ridge bands.
+function acesInv(THREE, c, exp) {   // the colour that three's ACESFilmicToneMapping turns into c (all linear)
+  const OUTi = new THREE.Matrix3().set(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602).invert();
+  const INi = new THREE.Matrix3().set(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777).invert();
+  const y = new THREE.Vector3(Math.min(c.r, 0.985), Math.min(c.g, 0.985), Math.min(c.b, 0.985)).applyMatrix3(OUTi);
+  const inv = (yy) => { yy = Math.max(0, Math.min(1.0, yy)); const A = 1 - 0.983729 * yy, B = 0.0245786 - 0.432951 * yy, C = -(0.000090537 + 0.238081 * yy); return (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A); };
+  const v = new THREE.Vector3(inv(y.x), inv(y.y), inv(y.z)).applyMatrix3(INi).multiplyScalar(0.6 / (exp || 1));
+  return new THREE.Color(Math.max(0, v.x), Math.max(0, v.y), Math.max(0, v.z));
+}
+function hpSkyFix(E) {
+  if (QF.sky) return; const sky = E.scene.children.find((o) => o.userData && o.userData.moodSky); if (!sky || !E.scene.fog) return; QF.sky = sky;
+  const m = sky.material; if (m && m.fragmentShader) { const fsh = m.fragmentShader.replace(/float h0 = [\s\S]*?if \(el < h2\)[^\n]*\n/, ''); if (fsh !== m.fragmentShader) { m.fragmentShader = fsh; m.needsUpdate = true; } else console.warn('[hp] sky: ridge code not found'); }
+  const g0 = 'vec3 c = mix(uHor, uTop, pow(smoothstep(-.02, .5, el), .62));'; if (m.fragmentShader.includes(g0)) { m.uniforms.uVh = { value: 1 }; m.fragmentShader = 'uniform float uVh;\n' + m.fragmentShader.replace('if (el < -.015) c = uHor;', '').replace(g0, 'float v = gl_FragCoord.y / uVh; vec3 c = mix(uR0, uHor, smoothstep(.5, .68, v)); c = mix(c, uTop, max(smoothstep(.74, .97, v), smoothstep(.02, .25, el)));'); m.needsUpdate = true; }   // (by the height on the screen: running down a 17-degree hill nearly all the sky in view lies below eye level, so the dome's own up-angle gave one flat colour)
+  if (window.HPS === S) S.QF = QF; const T = E.THREE; QF.skyIn = SKY_IN.map((v) => new T.Color().setRGB(...v)); QF.fogC = QF.skyIn[2]; QF.sunV = new T.Vector3(0.5, 0.75, 0.45).normalize().multiplyScalar(90);
+}
+// (2026-12-22, lead: "lower half still greenish-grey teal ... #59aff5 top, #98ddff middle, #ddefff only at the very bottom" and the snow facets washed out)
+// Sky Peaks draws without tone mapping, like Blender's Standard view the lanes model in (ACES pulled the blues to teal-grey, pressed the white and
+// pale blue facets together and paled the run-ins; Neutral still paled the orange); lights set to match (sun 2.0, sky light 0.3). The
+// shared post pass tone-maps the sky too, so these are the inputs that come out as #59aff5 / #98ddff / #ddefff on screen (measured: lookcal.cjs)
+const SKY_IN = [[0.15, 0.429, 0.826], [0.354, 0.695, 1.0], [0.709, 0.824, 1.0]];   // (linear, through the post grade: on screen ~#59aff5 / #98ddff / #ddefff)
+// (#98ddff is brighter and bluer than ACES can give back exactly: the exact inverse needs a negative red; a short search finds the nearest one it can: #9bd9f6)
+function acesFit(THREE, c, exp = 1) {
+  const OUT = new THREE.Matrix3().set(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602), IN = new THREE.Matrix3().set(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777);
+  const rrt = (v) => (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081), V = new THREE.Vector3(), q = new THREE.Color();
+  const sr = (k) => { V.set(k.r, k.g, k.b).multiplyScalar(exp / 0.6).applyMatrix3(IN); V.set(rrt(V.x), rrt(V.y), rrt(V.z)).applyMatrix3(OUT); q.setRGB(Math.min(1, Math.max(0, V.x)), Math.min(1, Math.max(0, V.y)), Math.min(1, Math.max(0, V.z))).convertLinearToSRGB(); return [q.r, q.g, q.b]; };
+  const T0 = (() => { const k = c.clone().convertLinearToSRGB(); return [k.r, k.g, k.b]; })(), err = (k) => { const a = sr(k); return (a[0] - T0[0]) ** 2 + (a[1] - T0[1]) ** 2 + (a[2] - T0[2]) ** 2; };
+  let best = acesInv(THREE, c, exp), be = err(best), step = 0.5;
+  for (let it = 0; it < 400 && step > 1e-4; it++) { let imp = false; for (const ch of ["r", "g", "b"]) for (const d of [step, -step]) { const k = best.clone(); k[ch] = Math.max(0, k[ch] + d); const e = err(k); if (e < be) { be = e; best = k; imp = true; } } if (!imp) step *= 0.6; }
+  return best;
+}
+function hpQFrame(E) {
+  if (HP2) { hpSkyFix(E); if (QF.fogC && E.scene.fog) E.scene.fog.color.copy(QF.fogC); const R = E.renderer; const tmW = QF.tm ?? E.THREE.NoToneMapping; if (R.toneMapping !== tmW) R.toneMapping = tmW;
+    if (QF.sky && QF.skyIn) { const U = QF.sky.material.uniforms; if (U.uVh) { E.renderer.getDrawingBufferSize(QF.dbs || (QF.dbs = new E.THREE.Vector2())); U.uVh.value = QF.dbs.y; } U.uTop.value.copy(QF.skyIn[0]); U.uHor.value.copy(QF.skyIn[1]); U.uR0.value.copy(QF.skyIn[2]); }
+    if (QF.sunV) { E.sun.position.copy(E.sun.target.position).add(QF.sunV); E.sun.updateMatrixWorld(); E.sun.target.updateMatrixWorld(); } }
+  if (!HP2 || !S.qfArm || !S.a) return; const rdt = S.qfArm; S.qfArm = 0; const cam = E.camera, H = innerHeight, tf = Math.tan(cam.fov * Math.PI / 360);
+  const open = SIGN.on && SIGN.q && (!SIGN.res || document.body.classList.contains('tabs')) && S.phase !== 'stop' && S.phase !== 'menu';   // (2026-12-22 sheet: after the answer the buttons stay a moment with the right word green: he stays clear of them until they go)
+  let want = 0;
+  if (open) {
+    const B = hpBodyPx(E, cam); if (B) {
+      const ang = (px) => Math.atan((1 - 2 * px / H) * tf), pad = 8;   // (a pixel row → its angle from the axis)
+      const top = Math.max(14, (SIGN.botPx || 0) + pad); let bot = H - 32;   // (the progress line at the very bottom)
+      for (const el of document.querySelectorAll('.hpClock, body.tabs .blabel')) { const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue; if (r.right > B.x0 - pad && r.left < B.x1 + pad) bot = Math.min(bot, r.top - pad); }
+      const lo = B.a1 - ang(top), hi = B.a0 - ang(bot);   // (the tilt must be at least lo (his head under the sign) and at most hi (his board over the buttons))
+      const base = 0;   // (measured with the camera as the engine aimed it this frame: the tilt is absolute, never added up)
+      if (lo <= hi) { want = Math.max(lo, Math.min(hi, base)); S.qZoom = Math.max(0, (S.qZoom || 0) - rdt * 0.15); }
+      else { want = (lo + hi) / 2; S.qZoom = Math.min(0.35, (S.qZoom || 0) + rdt * 0.8); }
+    }
+    const age = (performance.now() - SIGN.t0) / 1000;   // (eased in over the first 0.3 s, then held exactly: he never slips under a button while the question is open)
+    S.qPitch = age < 0.3 ? (S.qPitch || 0) + (want - (S.qPitch || 0)) * Math.min(1, rdt * 20) : want;
+  } else if (S.phase !== 'menu' && S.phase !== 'stop' && !(S.pod && S.pod.on)) {   // (2026-12-22, lead: "whole body in the picture in every frame of the run, not only during questions": the tilt eases home but never lets him slip off the top or under the progress line)
+    let p = (S.qPitch || 0) * Math.max(0, 1 - rdt * 3.5), z = Math.max(0, (S.qZoom || 0) - rdt * 0.5); const B = hpBodyPx(E, cam);
+    if (B) { const ang = (px) => Math.atan((1 - 2 * px / H) * tf), lo = B.a1 - ang(14), hi = B.a0 - ang(H - 32); if (lo <= hi) p = Math.max(lo, Math.min(hi, p)); else { p = (lo + hi) / 2; z = Math.min(0.35, (S.qZoom || 0) + rdt * 0.8); } }
+    S.qPitch = p; S.qZoom = z;
+  } else { S.qPitch = (S.qPitch || 0) * Math.max(0, 1 - rdt * 3.5); S.qZoom = Math.max(0, (S.qZoom || 0) - rdt * 0.5); }
+  if (Math.abs(S.qPitch) > 1e-4) { cam.rotateX(S.qPitch); cam.updateMatrixWorld(true); }
+}
 function smoothStep(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
