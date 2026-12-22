@@ -45,7 +45,7 @@ T.RAMPS.update({
     'cloth3': ('#5F98A8', '#35687E', '#26455E', '#182C44'),
     'cloth4': ('#A8708C', '#74405F', '#4A2A4C', '#2C1B38'),
     'cloth5': ('#8C94B4', '#5D6488', '#3E4266', '#26284A'),
-    'fan': ('#FFC45C', '#FF9130', '#D9554A', '#8C2F63'),
+    'fan': ('#E89A4C', '#C96C34', '#9C4246', '#6A2A58'),
     'face': ('#E8BE9C', '#B98A74', '#855E68', '#553C58'),
     'iron2': ('#A6AEC8', '#6A7298', '#454A74', '#2A2C54'),
 })
@@ -380,7 +380,7 @@ def inrun():
 RUN = inrun()
 LIP = RUN[-1]
 print('INRUN', [(round(a, 1), round(b, 1)) for a, b in RUN], 'floor', round(ZF, 1))
-V0, AN = 19.3, math.radians(36)
+V0, AN = 18.6, math.radians(36)
 fly = lambda d: LIP[1] + math.tan(AN) * d - 9.81 * d * d / 2 / (V0 * math.cos(AN)) ** 2
 
 
@@ -608,7 +608,7 @@ merge('sea_folk', parts, rim=.6)
 
 # plain cloths on poles, in the riders' colours
 g = Geo()
-for i, (y, r, h, c) in enumerate(((33.5, 5, 3.6, 'foxo'),)):
+for i, (y, r, h, c) in enumerate(()):
     p = G(12.05 + r * .86, y, K.deck + 1.75 + r * .96)
     q = p + V3((-.5, .4, h + 1.0))
     g.add(rod(p + V3((0, 0, 1.1)), q, .03, 4, 'iron2'))
@@ -622,7 +622,7 @@ for i, (y, r, h, c) in enumerate(((33.5, 5, 3.6, 'foxo'),)):
     m.look(c, ao=0, fn=lambda p_, n_, _, k, c=c: (c, .55, k))
     V, N, F, C = arrays(m)
     SC.add(f'cloth{i}', V, N, F, C, mat='toy', two=1, rim=.4)
-put('poles', g)
+# put('poles', g)
 
 # ------------------------------------------------------------------ masts
 aimR = (0.5, 9.0, 1.0)
@@ -646,8 +646,9 @@ def alps(name, dist, base, amp, seed, col, n=170, m=26, wid=2.4, top=None):
         q = V3((a * 9, t * 1.3, 0)) + o
         r = 1 - abs(noise.noise(V3((a * 5.0, 0, 0)) + o)) * 1.6
         pk = .45 + .55 * max(0, r) ** 1.6
-        d = 1 - abs(noise.noise(q * 1.1)) * 1.1 - abs(noise.noise(q * 2.6)) * .34 - abs(noise.noise(q * 6.0)) * .09
-        return amp * pk * (T.sstep(0, 1, t) ** 1.25 if t <= 1 else 1 - (t - 1) * 1.2) * (.45 + .62 * d)
+        q = q + V3((noise.noise(q * 1.7) * .22, noise.noise(q * 1.7 + V3((9, 2, 5))) * .22, 0))
+        d = 1 - abs(noise.noise(q * 1.3)) * 1.2 - abs(noise.noise(q * 2.8)) * .42 - abs(noise.noise(q * 6.0)) * .15 - abs(noise.noise(q * 13.0)) * .05
+        return amp * pk * (T.sstep(0, 1, t) ** 1.25 if t <= 1 else 1 - (t - 1) * 1.2) * (.42 + .70 * d)
     P = []
     for j in range(m):
         t = 1.15 * j / (m - 1)
@@ -665,14 +666,14 @@ def alps(name, dist, base, amp, seed, col, n=170, m=26, wid=2.4, top=None):
             dy = P[min(j + 1, m - 1)][i] - P[max(j - 1, 0)][i]
             nn = dx.cross(dy).normalized()
             nn = nn if nn.z > 0 else -nn
-            k = T.sstep(.38, .62, nn.z + .10 * noise.noise(P[j][i] * .012))
+            k = T.sstep(.36, .56, nn.z + .10 * noise.noise(P[j][i] * .012))
             r.append((P[j][i], nn, 0, 0, ROCK * (1 - k) + SNO * k))
         rows.append(r)
     sheet(rows, name, mat='toy', nocast=1, haze=0, rim=0)
 
 
-alps('alps1', 900, -260, 430, 3, '#C9D6FF')
-alps('alps2', 480, -190, 170, 8, '#A9B8F0', n=130, m=20)
+alps('alps1', 900, -260, 430, 3, '#DCE6FF', n=420, m=60)
+alps('alps2', 480, -190, 170, 8, '#A9B8F0', n=300, m=40)
 
 # ------------------------------------------------------------------ powder: from the lip up to him
 FX = V3((K.fox[0], K.fox[1], K.fox[2] - S * K.fox[1]))
@@ -692,7 +693,7 @@ for i in range(190):
     c += V3((k.gauss(0, sp * .55), k.gauss(0, sp * .60) - .25, k.gauss(0, sp * .55) - .5 * (1 - t)))
     b = shard(k.uniform(.010, .036) * (1.7 if k.random() < .10 else 1), k).move(c, (k.uniform(0, 360), k.uniform(0, 360), k.uniform(0, 360)))
     clods.add(b.look('snowt', h=.8, ao=0))
-put('clods', clods, rim=1.4)
+put('clods', clods, rim=1.4, lum=.5)
 for i in range(64):
     t = (i + k.random()) / 64
     c = P0.lerp(FX, t * .93) + V3((0.35 * math.sin(t * math.pi), 0, 0.55 * math.sin(t * math.pi)))

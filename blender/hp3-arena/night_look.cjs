@@ -37,14 +37,14 @@ function raster(px, py, iz, id, w, h, Zb, Ib) {                                 
     for (let x = x0; x <= x1; x++, k++, u += ua, v += va, z += dzx) if (u >= -e && v >= -e && u + v <= 1 + e && z > Zb[k]) { Zb[k] = z; if (Ib) Ib[k] = id; } }
   return 1;
 }
-let seen = 0;
-for (const it of items) { const { p, f } = it, sx = new Float32Array(it.nv), sy = new Float32Array(it.nv), sz = new Float32Array(it.nv);
+let seen = 0; const keep = new RegExp(view.keep || '^$');                            // cutx = the model is sawn open there (side picture)
+for (const it of items) { const { p, f } = it, sx = new Float32Array(it.nv), sy = new Float32Array(it.nv), sz = new Float32Array(it.nv), tp = it.top ? 1.2 : 1;     // top = drawn over everything (words and measuring lines)
   for (let i = 0; i < it.nv; i++) { const d = [p[i * 3] - eye[0], p[i * 3 + 1] - eye[1], p[i * 3 + 2] - eye[2]]; sx[i] = dot(d, R); sy[i] = dot(d, U); sz[i] = dot(d, F); }
-  for (let t = 0; t < it.nf; t++) { const V = [f[t * 3], f[t * 3 + 1], f[t * 3 + 2]].map((i) => [sx[i], sy[i], sz[i]]); if (V.every((v) => v[2] < NEAR)) continue;
+  for (let t = 0; t < it.nf; t++) { const V = [f[t * 3], f[t * 3 + 1], f[t * 3 + 2]].map((i) => [sx[i], sy[i], sz[i]]); if (V.every((v) => v[2] < NEAR)) continue; if (view.cutx && !keep.test(it.name) && (p[f[t * 3] * 3] > view.cutx || p[f[t * 3 + 1] * 3] > view.cutx || p[f[t * 3 + 2] * 3] > view.cutx || Math.min(p[f[t * 3] * 3], p[f[t * 3 + 1] * 3], p[f[t * 3 + 2] * 3]) < ((it.name.startsWith('sea') && view.cutsea) || view.cutfar || -1e9))) continue;
     let P = V; if (V.some((v) => v[2] < NEAR)) { P = []; for (let i = 0; i < 3; i++) { const a = V[i], b = V[(i + 1) % 3]; if (a[2] >= NEAR) P.push(a); if ((a[2] >= NEAR) !== (b[2] >= NEAR)) { const q = (NEAR - a[2]) / (b[2] - a[2]); P.push(a.map((x, k) => x + (b[k] - x) * q)); } } }
     const X = P.map((v) => W / 2 + ox + v[0] / v[2] * foc), Y = P.map((v) => H / 2 + oy - v[1] / v[2] * foc);
     if (!it.two) { let ar = 0; for (let i = 0; i < X.length; i++) { const j = (i + 1) % X.length; ar += X[i] * Y[j] - X[j] * Y[i]; } if (ar >= 0) continue; }   // the game shows fronts only, so do we
-    let on = 0; for (let i = 1; i < P.length - 1; i++) on |= raster([X[0], X[i], X[i + 1]], [Y[0], Y[i], Y[i + 1]], [1 / P[0][2], 1 / P[i][2], 1 / P[i + 1][2]], it.t0 + t, W, H, Z, ID);
+    let on = 0; for (let i = 1; i < P.length - 1; i++) on |= raster([X[0], X[i], X[i + 1]], [Y[0], Y[i], Y[i + 1]], [tp / P[0][2], tp / P[i][2], tp / P[i + 1][2]], it.t0 + t, W, H, Z, ID);
     seen += on; } }
 
 // ------------------------------------------------------------------ the lamps
@@ -66,7 +66,7 @@ function beamAlong(b, D, far) {                                                 
   const o = sub(eye, b.p), R1 = (b.r0 || 0.4), dv = dot(D, b.d), ov = dot(o, b.d) + R1 / b.t, k = b.c2, A = dv * dv - k, B = 2 * (dv * ov - k * (dot(D, o) + dv * R1 / b.t)), oo = dot(o, o) + 2 * dot(o, b.d) * R1 / b.t + (R1 / b.t) ** 2, C = ov * ov - k * oo, q = B * B - 4 * A * C; if (q <= 0) return 0;
   let s = Math.sqrt(q), t0 = (-B - s) / (2 * A), t1 = (-B + s) / (2 * A); if (t0 > t1) [t0, t1] = [t1, t0];
   const inside = C > 0 && ov > 0; if (A < 0) { if (inside) t0 = 0; } else { if (inside) { t1 = t0 > 0 ? t0 : (t1 > 0 && dv < 0 ? t1 : far); t0 = 0; } else if (dv > 0) { t0 = t1; t1 = far; } else { t1 = t0; t0 = 0; return 0; } }
-  t0 = Math.max(t0, 0.3); t1 = Math.min(t1, far, 400); if (t1 <= t0) return 0; let sum = 0; const n = 12, dt = (t1 - t0) / n; for (let i = 0; i < n; i++) { const t = t0 + (i + 0.5) * dt; sum += inBeam(b, eye[0] + D[0] * t, eye[1] + D[1] * t, eye[2] + D[2] * t); } return sum * dt;
+  t0 = Math.max(t0, 0.3); t1 = Math.min(t1, far, view.reach || 400); if (t1 <= t0) return 0; let sum = 0; const n = 12, dt = (t1 - t0) / n; for (let i = 0; i < n; i++) { const t = t0 + (i + 0.5) * dt; sum += inBeam(b, eye[0] + D[0] * t, eye[1] + D[1] * t, eye[2] + D[2] * t); } return sum * dt;
 }
 
 // ------------------------------------------------------------------ the sky
@@ -132,13 +132,13 @@ for (const { p, s } of clouds) { const rad = p[3] * s[3]; if (rad < 0.4 || s[0] 
   const x0 = Math.max(0, Math.floor(s[0] - rad)), x1 = Math.min(W1 - 1, Math.ceil(s[0] + rad)), y0 = Math.max(0, Math.floor(s[1] - rad)), y1 = Math.min(H1 - 1, Math.ceil(s[1] + rad)), sd = p[5] || 0;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const u = (x + 0.5 - s[0]) / rad, v = -(y + 0.5 - s[1]) / rad, an = Math.atan2(v, u), wob = 1 + 0.10 * Math.sin(an * 3 + sd * 7) + 0.07 * Math.sin(an * 5 + sd * 13), q = (u * u + v * v) * wob * wob; if (q >= 1) continue; const vis = free(x, y, s[2]); if (!vis) continue;
     const al = Math.min(1, (1 - q) * (p[7] || 1.6)) ** 1.5 * p[4] * vis, j = (y * W1 + x) * 3, m = Math.sqrt(1 - q), wx = Math.max(0, u), wX = Math.max(0, -u), wy = Math.max(0, v), wY = Math.max(0, -v), sum = m + wx + wX + wy + wY;
-    for (let i = 0; i < 3; i++) { const c = (nn[0][i] * m + nn[1][i] * wx + nn[2][i] * wX + nn[3][i] * wy + nn[4][i] * wY) / sum * (p[6] ? p[6][i] : 0.92); pic[j + i] += (c - pic[j + i]) * al; } } }
+    for (let i = 0; i < 3; i++) { const c = (nn[0][i] * m + nn[1][i] * wx + nn[2][i] * wX + nn[3][i] * wy + nn[4][i] * wY) / sum * (p[6] ? p[6][i] : 0.92) * (view.puffk || 1); pic[j + i] += (c - pic[j + i]) * al; } } }
 let ng = 0;
 function glint(x, y, sz, col, al, star) { const r = Math.ceil(sz * (star ? 3.4 : 1.2)); for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) { if (i < 0 || j < 0 || i >= W1 || j >= H1) continue; const u = Math.abs(i + 0.5 - x) / sz, v = Math.abs(j + 0.5 - y) / sz, d = Math.hypot(u, v); let s = Math.max(0, 1 - d) ** 1.4; if (star) s += Math.max(0, 1 - (u * 0.30 + v * 4.6)) ** 1.5 * 0.9 + Math.max(0, 1 - (v * 0.30 + u * 4.6)) ** 1.5 * 0.9; if (s <= 0) continue; const m = (j * W1 + i) * 3; for (let q = 0; q < 3; q++) pic[m + q] += col[q] * s * al; const lm = ((j / LQ | 0) * lw + (i / LQ | 0)) * 3; for (let q = 0; q < 3; q++) glow[lm + q] += col[q] * s * al * 0.5 / (LQ * LQ); } }
 for (const c of view.crystals || []) { let sd = c.seed || 1; const rnd = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return sd / 4294967296; }, col = hex(c.col || '#EAF4FF');   // snow crystals: they shine where a beam hits them
-  for (let i = 0; i < c.n; i++) { const p = [0, 1, 2].map((k) => c.lo[k] + (c.hi[k] - c.lo[k]) * rnd()), a = rnd(), b2 = rnd(), s = proj([p[0], p[1], p[2] + (c.sl || 0) * p[1]]); if (!s || s[0] < 0 || s[1] < 0 || s[0] >= W1 || s[1] >= H1) continue; if (s[2] < (c.near || 2.5) || free(s[0] | 0, s[1] | 0, s[2]) < 0.5) continue;
+  for (let i = 0; i < c.n; i++) { const al = c.along ? rnd() : 0, p = c.along ? [0, 1, 2].map((k) => c.along[0][k] + (c.along[1][k] - c.along[0][k]) * al + (rnd() + rnd() - 1) * (c.rad[0] + (c.rad[1] - c.rad[0]) * al)) : [0, 1, 2].map((k) => c.lo[k] + (c.hi[k] - c.lo[k]) * rnd()), a = rnd(), b2 = rnd(), s = proj([p[0], p[1], p[2] + (c.sl || 0) * p[1]]); if (!s || s[0] < 0 || s[1] < 0 || s[0] >= W1 || s[1] >= H1) continue; if (s[2] < (c.near || 2.5) || free(s[0] | 0, s[1] | 0, s[2]) < 0.5) continue;
     if (view.quiet && view.quiet.some((q) => { const o = proj(q.p); return o && Math.hypot(o[0] - s[0], o[1] - s[1]) < q.r * o[3]; })) continue;
-    let l = c.min || 0.03; for (const q of beams) l += inBeam(q, p[0], p[1], p[2] + (c.sl || 0) * p[1]) * q.k * (c.k || 1); const sz = Math.max(0.55, c.size * (0.5 + a * a * 1.6) * s[3]) * (W1 / 780 < 1 ? 1 : 1); l = Math.min(1.7, l * (0.3 + b2 * b2 * 1.7)); if (l < 0.04) continue; glint(s[0], s[1], Math.min(sz, 9 * W1 / 780), col, l, b2 > 0.80 && l > 0.45); ng++; } }
+    let l = c.min || 0.03; for (const q of beams) l += inBeam(q, p[0], p[1], p[2] + (c.sl || 0) * p[1]) * q.k * (c.k || 1); const sz = Math.max(0.55, c.size * (0.5 + a * a * 1.6) * s[3]) * (W1 / 780 < 1 ? 1 : 1); l = Math.min(1.7, l * (0.3 + b2 * b2 * 1.7)); if (l < 0.04) continue; glint(s[0], s[1], Math.min(sz, 9 * W1 / 780), col, l, !c.plain && b2 > 0.80 && l > 0.45); ng++; } }
 
 // ------------------------------------------------------------------ the shine round everything that is brighter than the picture can show
 function blur(src, sg) { const r = Math.ceil(sg * 2.6), ke = []; let s = 0; for (let i = -r; i <= r; i++) { const v = Math.exp(-i * i / 2 / sg / sg); ke.push(v); s += v; } const tmp = new Float32Array(src.length), out = new Float32Array(src.length);
