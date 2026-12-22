@@ -1,0 +1,92 @@
+/* FOXINO SPORTS · toy kit: the question panel and the three answer cards (22 Dec 2026, Michal's "Polished toy" guide: thick rounded toy plastic,
+   cream panels, ink text, one shape and one colour per lane). Used by toyask.js. Every name starts with ta- so no older game is touched.
+   Sizes are for 390 px wide; --ts is the pupil's own text size (1 .. 2), set by toyask.js. */
+#ta { --ink: #221c46; --cream: #fff3da; --side: 8px; --gap: 8px; --top: 66px; --ch: 66px; --cr: 16px; --badge: 28px; --me: 34px; --qw: 640px; --cw: 640px; --foot: 44px;
+  position: fixed; inset: 0; z-index: 4; pointer-events: none; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#ta * { box-sizing: border-box; }
+.ta-col { position: absolute; left: calc(var(--side) + var(--safe-l, 0px)); right: calc(var(--side) + var(--safe-r, 0px)); top: calc(var(--top) + var(--safe-t, 0px)); display: flex; flex-direction: column; align-items: center; }
+
+/* the question: one cream panel, the counter as a small label on its top edge, the time as a thick bar in its foot */
+.ta-q { position: relative; width: 100%; max-width: var(--qw); padding: 11px 16px 17px; background: var(--cream); border-radius: 20px; box-shadow: inset 0 2px 0 #fffdf6, inset 0 -5px 0 #e8cfa0, 0 0 0 3px var(--ink), 0 9px 0 -1px rgba(34, 28, 70, .28);
+  opacity: 0; transform: scale(.85); transform-origin: 50% 0; transition: transform .12s ease-in, opacity .12s ease-in; }
+.ta-tag { position: absolute; left: 14px; top: -11px; padding: 4px 10px 5px; border-radius: 99px; background: var(--ink); color: #fff; font: 400 13px/1 'Lilita One', sans-serif; letter-spacing: .5px; white-space: nowrap; }
+.ta-tag.again { background: #ff9130; color: var(--ink); }
+.ta-sw { display: grid; align-content: center; }
+.ta-s { font: 900 22px/1.2 Nunito, system-ui, sans-serif; text-align: center; overflow-wrap: break-word; text-wrap: balance; }
+.ta-s i { font-style: normal; font-weight: 800; font-size: .84em; color: #6a5bc0; }
+.ta-gap { display: inline-block; min-width: 2.7em; height: 1.12em; margin: 0 .12em; vertical-align: -.2em; border-radius: .34em; background: #f0d9ab; box-shadow: inset 0 .11em 0 #d8b67c, inset 0 0 0 .07em #d8b67c; }
+.ta-gap.ok, .ta-gap.no { display: inline; min-width: 0; padding: .02em .34em .06em; vertical-align: baseline; box-shadow: none; background: #3db66b; color: var(--ink); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ta-bar { position: absolute; left: 16px; right: 16px; bottom: 7px; height: 6px; border-radius: 6px; background: rgba(34, 28, 70, .16); overflow: hidden; }
+.ta-bar b { display: block; height: 100%; border-radius: 6px; background: #ff9130; transform-origin: 0 50%; }
+.ta-bar.low b { background: #ff6b5e; }
+#ta.on .ta-q { opacity: 1; transform: none; animation: ta-open .25s ease-out; }
+@keyframes ta-open { 0% { transform: scale(.85); opacity: 0; } 65% { transform: scale(1.03); opacity: 1; } 100% { transform: none; } }
+
+/* the three cards: left, middle, right. They never travel; only the one he is heading for grows on its spot */
+.ta-row { position: relative; width: 100%; max-width: var(--cw); margin-top: calc(var(--badge) * .5 + 9px); display: flex; gap: var(--gap); }
+.ta-c { position: relative; flex: 1 1 0; min-width: 0; height: var(--ch); margin: 0; padding: calc(var(--badge) * .3) 5px 5px; border: 0; border-radius: var(--cr); cursor: pointer; font: 400 24px/1.02 'Lilita One', sans-serif; letter-spacing: .2px; color: var(--ink); touch-action: manipulation;
+  display: flex; align-items: center; justify-content: center; background: var(--face); box-shadow: inset 0 2px 0 var(--hi), inset 0 -5px 0 var(--edge), 0 0 0 3px var(--ink), 0 8px 0 -1px rgba(34, 28, 70, .28);
+  opacity: 0; transform: scale(.7); transition: transform .14s cubic-bezier(.3, 1.5, .5, 1), opacity .12s, background-color .1s; }
+.ta-c[hidden] { display: none; }
+.ta-c.k0 { --face: #e84fb5; --edge: #a92f86; --hi: #ff8fd6; --pale: #ffe9f6; transform-origin: 0 40%; }
+.ta-c.k1 { --face: #ffc928; --edge: #c98a12; --hi: #ffe68f; --pale: #fff6d6; transform-origin: 50% 40%; }
+.ta-c.k2 { --face: #2f6bff; --edge: #2347b8; --hi: #7ea5ff; --pale: #e6eeff; transform-origin: 100% 40%; }
+.ta-c.k2 .ta-w, .ta-c.k0 .ta-w { color: #fff; }
+.ta-w { display: block; flex: none; text-align: center; white-space: pre; pointer-events: none; }
+.ta-sh { position: absolute; left: 50%; top: calc(var(--badge) * -.56); width: var(--badge); height: var(--badge); margin-left: calc(var(--badge) * -.5); pointer-events: none; }
+.ta-sh svg, .ta-mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+#ta.on .ta-c { opacity: 1; transform: none; pointer-events: auto; }
+#ta.on .ta-c.k1 { transition-delay: .03s; } #ta.on .ta-c.k2 { transition-delay: .06s; } #ta.set .ta-c.ta-c { transition-delay: 0s; }
+#ta.tap .ta-c:active { transform: translateY(4px); box-shadow: inset 0 2px 0 var(--hi), inset 0 -1px 0 var(--edge), 0 0 0 3px var(--ink); }
+
+/* steering: the other two rest (pale face, their colour as a thick frame), his own is full colour, bigger, with Foxino under it */
+#ta.steer.lit .ta-c { background: var(--pale); box-shadow: inset 0 0 0 4px var(--face), inset 0 -8px 0 var(--face), 0 0 0 2px rgba(34, 28, 70, .55); transform: scale(.95); }
+#ta.steer.lit .ta-c .ta-w { color: var(--ink); }
+#ta.steer.lit .ta-c.me { z-index: 2; background: var(--face); box-shadow: inset 0 2px 0 var(--hi), inset 0 -5px 0 var(--edge), 0 0 0 4px var(--ink), 0 9px 0 0 rgba(34, 28, 70, .3); transform: scale(1.07); }
+#ta.steer.lit .ta-c.me.k0 .ta-w, #ta.steer.lit .ta-c.me.k2 .ta-w { color: #fff; }
+.ta-me { position: absolute; left: 0; top: calc(100% + 1px); width: calc((100% - 2 * var(--gap)) / 3); height: var(--me); opacity: 0; z-index: 3; pointer-events: none; will-change: transform; transition: opacity .15s; }
+.ta-me i { position: absolute; left: 50%; top: 6px; width: var(--me); height: var(--me); margin-left: calc(var(--me) * -.5); border-radius: 50%; background: #fff url(/sports/snow/ui/mtb/head-foxino.webp) center 40% / 92% no-repeat; box-shadow: 0 0 0 3px var(--ink); }
+.ta-me i::before { content: ''; position: absolute; left: 50%; top: -11px; margin-left: -9px; border: 9px solid transparent; border-top: 0; border-bottom: 11px solid var(--ink); }
+#ta.on.steer.lit .ta-me { opacity: 1; }
+#ta.tap .ta-me, #ta.shut .ta-me, #ta.tuck .ta-me { opacity: 0 !important; }
+
+/* tapping: the cards sit in the thumb zone */
+#ta.tap .ta-row { position: fixed; left: calc(var(--side) + var(--safe-l, 0px)); right: calc(var(--side) + var(--safe-r, 0px)); bottom: calc(var(--foot) + var(--safe-b, 0px)); width: auto; margin: 0 auto; }
+#ta.tap { --ch: 72px; }
+
+/* three long words: the cards use the whole width */
+#ta.long { --gap: 5px; --side: 5px; }
+
+/* at the lift-off the cards shrink away (FA.tuck) */
+#ta.on.tuck .ta-c { opacity: 0; transform: scale(.3); pointer-events: none; transition: transform .16s ease-in, opacity .16s ease-in; }
+
+/* the result: a tick or a cross, never only a colour */
+.ta-mark { position: absolute; left: 50%; top: -20px; width: 38px; height: 38px; margin-left: -19px; opacity: 0; transform: scale(.2); pointer-events: none; transition: transform .16s cubic-bezier(.3, 1.8, .5, 1), opacity .08s; }
+#ta.shut .ta-c { pointer-events: none; }
+#ta.on.shut .ta-c { opacity: .3; transform: scale(.88); }
+#ta.on.shut.yes .ta-c { opacity: 0; }
+#ta.on.shut .ta-c.right, #ta.on.shut .ta-c.wrong { opacity: 1; z-index: 2; transform: none; }
+#ta.on.shut .ta-c.right { transform: scale(1.07); background: var(--face); box-shadow: inset 0 2px 0 var(--hi), inset 0 -5px 0 var(--edge), 0 0 0 4px var(--ink), 0 0 0 9px #7df0a4; animation: ta-yes .32s ease-out; }
+#ta.on.shut .ta-c.right.k0 .ta-w, #ta.on.shut .ta-c.right.k2 .ta-w { color: #fff; }
+#ta.on.shut .ta-c.wrong { background: #d9d5ea; box-shadow: inset 0 -5px 0 #a9a3c8, 0 0 0 3px var(--ink); animation: ta-no .3s linear; }
+#ta.on.shut .ta-c.wrong .ta-w { color: #5a527f; text-decoration: line-through; text-decoration-thickness: .13em; }
+.ta-c.right .ta-mark, .ta-c.wrong .ta-mark { opacity: 1; transform: none; }
+.ta-c.right .ta-sh, .ta-c.wrong .ta-sh { opacity: 0; }
+@keyframes ta-yes { 0% { transform: scale(.9); } 55% { transform: scale(1.17); } 100% { transform: scale(1.07); } }
+@keyframes ta-no { 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } 100% { transform: none; } }
+
+/* while a question is up nothing else sits in its place */
+body.ta-open #combo, body.ta-open #friendChip { display: none; }
+
+@media (max-width: 374px) { #ta { --side: 6px; --gap: 7px; --ch: 62px; } .ta-q { padding-left: 12px; padding-right: 12px; } }
+/* a big screen (tablet, laptop, the class board) */
+@media (min-width: 700px) and (min-height: 560px) { #ta { --gap: 14px; --top: 72px; --ch: 86px; --cr: 20px; --badge: 36px; --me: 44px; --qw: 820px; --cw: 760px; --foot: 56px; } #ta.tap { --ch: 90px; } .ta-q { padding: 14px 24px 20px; } .ta-tag { font-size: 16px; top: -13px; } .ta-mark { width: 50px; height: 50px; top: -27px; margin-left: -25px; } }
+/* a phone on its side: the panel goes up between the two buttons (the engine's status line makes room), the cards right under it */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  #ta { --top: 13px; --ch: 52px; --cr: 14px; --badge: 24px; --me: 28px; --gap: 10px; --qw: 600px; --cw: 600px; --foot: 37px; } #ta.tap { --ch: 58px; }
+  .ta-col { left: calc(118px + var(--safe-l, 0px)); right: calc(118px + var(--safe-r, 0px)); } #ta.long { --gap: 10px; }
+  .ta-q { padding: 7px 14px 13px 104px; border-radius: 16px; min-height: 46px; } .ta-bar { bottom: 5px; height: 5px; } .ta-tag { left: 10px; top: 9px; padding: 6px 9px 7px; font-size: 12px; }
+  .ta-mark { width: 30px; height: 30px; top: -17px; margin-left: -15px; }
+  body.ta-open #hudMain { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { #ta *, #ta.on .ta-q, #ta.on.shut .ta-c { animation: none !important; } }
