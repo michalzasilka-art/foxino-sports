@@ -41,12 +41,12 @@ const ACTS = [
   { id: 'halfpipe', name: 'Halfpipe', tag: 'SNOWBOARD', pic: 'art/card-halfpipe.webp?v=2', snow: true },
   { id: 'skijump', name: 'Ski Jump', tag: 'SKI JUMP', pic: 'art/card-skijump.webp?v=2', snow: true },
   { id: 'paddling', name: 'Paddling', tag: 'PADDLE', pic: 'art/card-paddling.webp?v=1', snow: true },   // (2026-11-27: the 5th sport, a summer lake; runs in the snow engine: snow/paddling.js)
-  { id: 'mtb', name: 'Mountain Bike', tag: 'MTB', pic: 'art/card-mtb2.webp?v=1', snow: true },   // (2026-12-02: the 6th sport, built overnight B1–B7; runs in the snow engine: snow/mtb.js)
+  { id: 'mtb', name: 'Mountain Bike', tag: 'MTB', pic: 'art/card-mtb.webp?v=1', snow: true },   // (2026-12-02: the 6th sport, built overnight B1–B7; runs in the snow engine: snow/mtb.js)
   { id: 'canyon', name: 'Canyon Flight', tag: 'FLY', pic: 'art/card-canyon.webp?v=4', snow: true },   // (2026-12-15: the 7th sport: a plane through a desert canyon; runs in the snow engine: snow/canyon.js)
   { id: 'jetski', name: 'JetSki', tag: 'JET SKI', pic: 'art/card-jetski.webp?v=2', snow: true },   // (2026-12-17 overnight: C1; poster from I1, ChatGPT 17 Dec)
-  { id: 'aqua', name: 'Aqua Islands', tag: 'JET SKI', pic: 'art/card-aqua.webp?v=2', snow: true },   // (2026-12-20 night: C1, Michal's own Aqua Islands map as a race; card from an in-game shot)
+  { id: 'aqua', name: 'Aqua Islands', tag: 'JET SKI', pic: 'art/card-jetski.webp?v=2', snow: true },   // (2026-12-20 night: C1, Michal's own Aqua Islands map as a race; card from an in-game shot)
   { id: 'bmx', name: 'BMX', tag: 'BMX', pic: 'art/card-bmx.webp?v=2', snow: true },   // (2026-12-17 overnight: C2, BMX through a city at sunset; poster from I1, ChatGPT 17 Dec)
-  { id: 'climb', name: 'Summit Club', tag: 'CLIMB', pic: 'art/card-climb-summit.webp?v=2', snow: true },   // (2026-12-21: Summit Club, Michal's map; card from an in-game shot)   // (2026-12-18: Jungle Climb remake, poster from ChatGPT)   // (2026-12-17 overnight: C3, a wall with questions on the holds; poster from I1, ChatGPT 17 Dec)
+  { id: 'climb', name: 'Summit Club', tag: 'CLIMB', pic: 'art/card-climb.webp?v=2', snow: true },   // (2026-12-21: Summit Club, Michal's map; card from an in-game shot)   // (2026-12-18: Jungle Climb remake, poster from ChatGPT)   // (2026-12-17 overnight: C3, a wall with questions on the holds; poster from I1, ChatGPT 17 Dec)
   { id: 'darts', name: 'Darts', tag: 'DARTS', pic: 'art/card-darts.webp?v=1', snow: true },   // (2026-12-20: C2, soft-tip darts with the answers on the board; stand-in poster until I1's)
   { id: 'sled', name: 'Sled Run', tag: 'SLED', pic: 'art/card-sled.webp?v=2', snow: true },
   { id: 'biathlon', name: 'Biathlon', tag: 'SNOWBALLS', pic: 'art/card-biathlon.webp?v=2', snow: true },
@@ -55,6 +55,7 @@ const isSnow = (id) => !!(ACTS.find((a) => a.id === id) || {}).snow;
 const FRIEND_KIT = { shirt: '#ffffff', trim: '#ff7d22', shorts: '#ff7d22', socks: '#ff7d22' };
 let myName = store.get('tennis-name', '') || '';
 
+// (2026-12-22, Michal: "keep the image generated. Previous posters": Mountain Bike, Aqua Islands and Summit Club show their drawn posters again, not pictures from the game)
 // ---------- the renderer and the winter plaza in front of the Olympic stadium (v3, 2026-11-17) ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
 let pr = Math.min(window.devicePixelRatio || 1, QL.pr);
