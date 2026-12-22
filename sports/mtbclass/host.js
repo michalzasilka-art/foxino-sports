@@ -33,6 +33,12 @@ const P = new Map();   // pid → { pid, name, rider, online, n (join order), ld
 const newSeed = () => (Math.random() * 4294967295) >>> 0; let seed = Q.get('seed') != null ? (+Q.get('seed') >>> 0) : newSeed();   // (?seed=N: a test round on a known course)
 let H = null, phase = 'lobby', castReady = false, joined = 0, kickArm = null, game = null;
 const PACKS = window.FSQ ? FSQ.packs() : [];
+// (22 Dec 2026, C1) the new version of a game while it is tried out: host.html?mtbclass=new = the new Mountain Bike (mtb2.js) for the class. Only the teacher's page needs the word: the phones hear it
+// (ver) with every message that names a game. A new game gets ONE list of questions for the whole class, made when START is pressed and sent along: a seed alone would not do, for each phone
+// remembers which sentences it has used, so whoever comes in the second round would get others
+const NEWV = { mtb: Q.get('mtbclass') === 'new' }, ASKS = { mtb: 14 }; let qs = null;
+const verOf = (g) => (NEWV[g] ? 2 : undefined);
+const makeQs = () => { const n = NEWV[game] && ASKS[game]; if (!n || !window.FSQ) return null; const L = []; for (let i = 0; i < n; i++) { let q = null; for (let k = 0; k < 8 && (!q || q.words.length < 3); k++) q = FSQ.make(PACKS, packIds, { n: 3, count: i }) || q; if (q) L.push([q.before, q.after, q.correct, q.words.map((w) => w.text)]); } return L; };
 let packIds = (store.get('sports-packs', null) || []).filter((id) => PACKS.some((p) => p.id === id)); if (!packIds.length && PACKS.length) packIds = [PACKS[0].id];
 
 // ---------- the class Olympics (points by place, kept on this PC for 4 hours so a reload keeps the table) ----------
@@ -72,15 +78,15 @@ $('olyReset').onclick = () => { if (Date.now() - olyArm > 3000) { olyArm = Date.
 // ---------- the broadcast frame (the chosen game, loaded now, while the class joins) ----------
 const cast = $('cast');
 const castPost = (m) => { try { cast.contentWindow.postMessage(m, '*'); } catch (e) { /* loading */ } };
-const playersMsg = () => ({ cast: 'players', list: [...P.values()].filter((p) => p.online || phase !== 'lobby').map((p) => ({ id: p.pid, name: p.name, rider: p.rider, helm: p.helm | 0 })) });
+const playersMsg = () => ({ cast: 'players', list: [...P.values()].filter((p) => (p.online || phase !== 'lobby') && !p.bad).map((p) => ({ id: p.pid, name: p.name, rider: p.rider, helm: p.helm | 0 })) });   // (bad: his phone cannot start the game: the class rides without him)
 function pickGame(id, quiet = false) {
   if (!GAMES[id] || !GAMES[id].ready || phase !== 'lobby') return;
   if (id === game && cast.src) { renderGames(); return; }
   game = id; store.set('class-game', id); castReady = false; castModels = null;
   for (const [pid, p] of P) if (p.fake) P.delete(pid);   // (the test riders come from the broadcast: the new one sends its own)
-  for (const p of P.values()) p.ld = false;
-  cast.src = `${GAMES[id].cast}${FAKE ? `&fake=${FAKE}` : ''}${Q.get('first') ? `&first=${+Q.get('first') | 0}` : ''}`;   // (?first=N: tennis to N points, for tests)
-  if (H && !quiet) H.sendAll({ type: 'game', game: id, packs: packIds, seed });
+  for (const p of P.values()) { p.ld = false; p.bad = ''; }
+  cast.src = `${GAMES[id].cast}${NEWV[id] ? `&${id}=new` : ''}${FAKE ? `&fake=${FAKE}` : ''}${Q.get('first') ? `&first=${+Q.get('first') | 0}` : ''}`;   // (?first=N: tennis to N points, for tests)
+  if (H && !quiet) H.sendAll({ type: 'game', game: id, packs: packIds, seed, ver: verOf(id) });
   renderGames(); renderList();
 }
 function renderGames() {
@@ -115,7 +121,8 @@ addEventListener('message', (e) => {
 function renderList() {
   const L = [...P.values()].filter((p) => p.online), el = $('list'); $('count').textContent = L.length;
   el.classList.toggle('many', L.length > 12);
-  el.innerHTML = L.length ? L.map((p) => `<button type="button" class="chip${kickArm === p.pid ? ' kick' : ''}${p.fake || p.ld ? '' : ' loading'}" data-pid="${esc(p.pid)}" style="--c:${COLS[p.n % COLS.length]}" title="Click twice to remove"><i style="background-image:url(/sports/snow/ui/mtb/head-${p.rider}.webp);box-shadow:0 0 0 3px ${helmCss(p.rider, p.helm | 0)}" title="Helmet colour"></i><span>${esc(p.name)}</span></button>`).join('') : '<p class="empty">Players appear here when they join.</p>';
+  el.innerHTML = L.length ? L.map((p) => `<button type="button" class="chip${kickArm === p.pid ? ' kick' : ''}${p.fake || p.ld || p.bad ? '' : ' loading'}" data-pid="${esc(p.pid)}" style="--c:${COLS[p.n % COLS.length]}" title="Click twice to remove"><i style="background-image:url(/sports/snow/ui/mtb/head-${p.rider}.webp);box-shadow:0 0 0 3px ${helmCss(p.rider, p.helm | 0)}" title="Helmet colour"></i><span>${esc(p.name)}</span></button>`).join('') : '<p class="empty">Players appear here when they join.</p>';
+  for (const b of el.querySelectorAll('.chip')) { const p = P.get(b.dataset.pid); if (p && p.bad) { b.style.opacity = '.55'; b.title = `This phone cannot start the game (${p.bad}). The class can play without it.`; b.querySelector('span').textContent = `${p.name}: can't start`; } }
   renderStart(); if (H && phase === 'lobby') H.sendAll({ type: 'n', n: L.length });   // (the phones' waiting screen shows how many have joined)
 }
 // (2026-12-07, Michal: "make everything load on the PC and phones first before start") START waits until the whiteboard has every player's model
@@ -125,7 +132,7 @@ let castModels = null, waitT0 = 0, waitTm = 0;
 function renderStart() {
   const b = $('startBtn'), G = GAMES[game];
   if (!G) { b.disabled = true; b.textContent = 'CHOOSE A GAME'; return; }
-  const L = [...P.values()].filter((p) => p.online), n = L.length, slow = L.filter((p) => !p.fake && !p.ld).length, board = castReady && (!n || (castModels && castModels.ok && castModels.of >= n));
+  const L = [...P.values()].filter((p) => p.online && !p.bad), n = L.length, slow = L.filter((p) => !p.fake && !p.ld).length, board = castReady && (!n || (castModels && castModels.ok && castModels.of >= n));
   const waiting = n > 0 && (!board || slow > 0); if (waiting && !waitT0) waitT0 = Date.now(); if (!waiting) waitT0 = 0;
   const late = waitT0 && Date.now() - waitT0 > 30000 && castReady; clearTimeout(waitTm); if (waiting && !late) waitTm = setTimeout(renderStart, 1000);
   b.disabled = !castReady || (!n && !FAKE) || (waiting && !late);
@@ -145,11 +152,11 @@ pickGame(GAMES[Q.get('game')] && GAMES[Q.get('game')].ready ? Q.get('game') : (G
 $('startBtn').onclick = () => {
   if ($('startBtn').disabled || !game) return; phase = 'race'; document.body.classList.add('racing'); $('lobby').hidden = true; $('ctl').hidden = false; $('endBtn').hidden = false; $('againBtn').hidden = true; $('ctl').classList.remove('show');
   $('endBtn').textContent = game === 'tennis' ? 'End early' : 'End game';
-  castPost(playersMsg()); castPost({ cast: 'go' }); if (H) H.sendAll({ type: 'go', game, packs: packIds });
+  qs = makeQs(); castPost(playersMsg()); castPost({ cast: 'go' }); if (H) H.sendAll({ type: 'go', game, packs: packIds, ...(NEWV[game] ? { ver: verOf(game), seed, qs } : {}) });
   try { cast.focus(); } catch (e) { /* fine */ }
 };
 $('endBtn').onclick = () => { castPost({ cast: 'end' }); };
-$('againBtn').onclick = () => { phase = 'lobby'; seed = newSeed(); castPost({ cast: 'again' }); castPost({ cast: 'seed', seed }); if (H) H.sendAll({ type: 'again', game, packs: packIds, seed });
+$('againBtn').onclick = () => { phase = 'lobby'; seed = newSeed(); castPost({ cast: 'again' }); castPost({ cast: 'seed', seed }); if (H) H.sendAll({ type: 'again', game, packs: packIds, seed, ver: verOf(game) });
   for (const [pid, p] of P) if (!p.online) P.delete(pid); document.body.classList.remove('racing'); $('lobby').hidden = false; $('ctl').hidden = true; $('ctl').classList.remove('show'); renderGames(); renderOly(true); renderList(); castPost(playersMsg()); };
 $('fullBtn').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* not here */ } };
 // (2026-12-04) the teacher's tab in the background: the broadcast keeps the standings and the finish going once a second; on the way back a short note
@@ -168,13 +175,13 @@ let mouseT = 0; addEventListener('pointermove', () => { document.body.classList.
         const me2 = P.get(pid); assignHelms(); me2.sentHelm = me2.helm;   /* (the join reply carries it) */
         renderList(); castPost(playersMsg()); castPost({ cast: 'back', id: pid });
         const R = olyRanks(), r = R.find((x) => x.pid === pid);
-        return { phase, game, packs: packIds, n: [...P.values()].filter((p) => p.online).length, helm: me2.helm, seed, oly: r ? { rank: r.rank, n: R.length, pts: r.pts, last: r.last || 0 } : null };
+        return { phase, game, ver: verOf(game), qs: phase === 'race' && qs ? qs : undefined, packs: packIds, n: [...P.values()].filter((p) => p.online).length, helm: me2.helm, seed, oly: r ? { rank: r.rank, n: R.length, pts: r.pts, last: r.last || 0 } : null };
       },
       onMessage(pid, m) {
         if (m.type === 'st' && m.st && typeof m.st === 'object') {   /* (2026-12-04: phones send only what changed; the whole state every 3 s ("full")) */
           const p = P.get(pid); if (!p) return; p.st = m.st.full || !p.st ? m.st : Object.assign(p.st, m.st); castPost({ cast: 'st', id: pid, st: p.st }); }
         else if (m.type === 'up') { if (P.has(pid)) castPost({ cast: 'up', id: pid, m: m.m }); }   /* (a sport's own message from a phone) */
-        else if (m.type === 'ld') { const p = P.get(pid); if (p) { p.ld = !!m.ok && (m.game || 'mtb') === game; renderList(); } }   /* (this phone's game has loaded: START waits for every phone) */
+        else if (m.type === 'ld') { const p = P.get(pid); if (p) { p.ld = !!m.ok && (m.game || 'mtb') === game; const bad = m.bad && m.game === game ? String(m.bad).slice(0, 80) : ''; if (bad !== (p.bad || '')) { p.bad = bad; castPost(playersMsg()); } renderList(); } }   /* (this phone's game has loaded: START waits for every phone) */
         else if (m.type === 'rider') { const p = P.get(pid); if (p && RIDERS.includes(m.rider) && phase === 'lobby') { p.rider = m.rider; assignHelms(); renderList(); castPost(playersMsg()); } }
       },
       onGone(pid) { const p = P.get(pid); if (!p) return; p.online = false; if (phase === 'lobby') { P.delete(pid); assignHelms(); castPost(playersMsg()); } else castPost({ cast: 'gone', id: pid }); renderList(); },
@@ -183,6 +190,6 @@ let mouseT = 0; addEventListener('pointermove', () => { document.body.classList.
     $('code').textContent = code.replace(/(\d{3})(\d{3})/, '$1 $2');
     const qr = qrCanvas(url.href, 8), c = $('qr'); c.width = qr.width; c.height = qr.height; c.getContext('2d').drawImage(qr, 0, 0);
     $('netHint').textContent = 'Scan the QR code, or open fugio.co/mtb and type the code';
-    window.MTBC = { code, P, OL: () => OL, get game() { return game; }, get phase() { return phase; }, get seed() { return seed; } };
+    window.MTBC = { code, P, OL: () => OL, get game() { return game; }, get phase() { return phase; }, get seed() { return seed; }, get qs() { return qs; } };
   } catch (e) { console.error(e); $('netHint').textContent = 'Could not open the class. Check the internet and reload the page.'; }
 })();
