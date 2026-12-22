@@ -176,7 +176,7 @@ export default {
       if (!st.air && !st.pipe && !st.fall) st.off += (0 - st.off) * ease(1.4, dt); if (!st.fin && st.s >= C.finish.s) { st.fin = true; st.finT = S.race; S.phase = 'done'; } for (const r of S.racers) this.rival(E, r, dt); void px; }
     for (const [x, R] of this.all()) { const r = S.racers.find((q) => q.st === x); if (r && r.net && r.net.on) { this.friendPose(r, dt); R.tick(dt); continue; } pose(x, R, dt); clips(x, R); if (x === st) ACT.body(st, R, dt, rdt); else this.rivalBody(x, R, dt, rdt); R.tick(dt); }
     { const v = S.phase === 'ride' && dt > 1e-5 ? S.me.root.position.distanceTo(S.lastP || S.me.root.position) / dt : st.v; if (v < 60) S.kmh += (v * 3.6 - S.kmh) * ease(4, rdt); (S.lastP = S.lastP || new THREE.Vector3()).copy(S.me.root.position); st.kmh = S.kmh; }
-    FA.update(rdt); this.fx(E, dt, rdt); this.camera(E, rdt, false); const e = S.cam && S.cam.behind ? S.cam.behind : 0; W.update(rdt, st.s, S.me && S.me.root.position); W.draw(st.s - e, E.camera);
+    FA.update(rdt); this.fx(E, dt, rdt); this.camera(E, rdt, false); const e = S.cam && S.cam.behind ? S.cam.behind : 0; W.update(rdt, st.s, S.me && S.me.root.position); W.draw(st.s - e, E.camera); if (TK && W.mats.deck) TK.mesh.material = st.s > 944 ? W.mats.deck : W.mats.ground;
     for (const r of S.racers) { const d = r.st.s - st.s, m = S.phase === 'menu' || S.phase === 'start'; r.R.root.visible = m || st.fin || (d > -14 && d < 150 && !ACT.covers(r.R.root.position) && !(r.friend && (st.pipe || S.q) && r.R.root.position.distanceTo(S.me.root.position) < 1.3)); } this.hud(E);
   },
   // ---------- two players: the friend's phone sends where he is, how he lies in the air and his clip six times a second; here he follows a third of a second later, smoothly.
