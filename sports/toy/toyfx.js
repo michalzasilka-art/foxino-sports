@@ -37,7 +37,8 @@ export function makeToyFx(E, o = {}) {
     dust(p, k = 1, col = [P.cream, 0xfbe6bd, P.sand]) { const n = N(5); for (let i = 0; i < n; i++) add('ball', p, { col: col[i % col.length], s: RND(0.16, 0.27) * k, life: 0.4, vel: out(i, n, RND(0.9, 1.7) * k, RND(1.1, 1.9) * k), drag: 4.5, hold: 0.1 }); },
     splash(p, k = 1, col = [0xffffff, 0x8fe9ff, P.sky]) { const n = N(8); add('ring', p, { col: 0xf2fdff, s: 0.35 * k, grow: 1.7 * k, life: 0.5, face: 'up', off: X.position.set(0, 0.06, 0) }); for (let i = 0; i < n; i++) add('drop', p, { col: col[i % 3], s: RND(0.13, 0.22) * k, life: 0.5, vel: out(i, n, RND(2.6, 4.4) * k, RND(1.2, 2.3) * k), g: 11, drag: 0.8, face: 'vel', hold: 0.45 }); },
     hit(p, k = 1) { add('star', p, { col: 0xffffff, s: 0.75 * k, life: 0.075, face: 'cam', hold: 1, r0: RND(-0.3, 0.3) }); const n = N(6); for (let i = 0; i < n; i++) { const a = i / n * TAU + RND(-0.3, 0.3); camDir(Math.cos(a), Math.sin(a)); add('chunk', p, { col: [P.gold, P.orange, 0xffffff][i % 3], s: RND(0.1, 0.17) * k, life: 0.3, delay: 0.03, vel: v.multiplyScalar(RND(3.2, 4.6) * k), drag: 5, spin: RND(-9, 9) }); } },
-    reward(p, k = 1) { add('star', p, { col: P.cream, s: 0.6 * k, life: 0.07, face: 'cam', hold: 1 }); add('ring', p, { col: P.gold, s: 0.3 * k, grow: 1.5 * k, life: 0.45, delay: 0.04, face: 'cam' }); const n = N(8); for (let i = 0; i < n; i++) { const a = i / n * TAU + 0.2; camDir(Math.cos(a), Math.sin(a)); add('star', p, { col: i % 2 ? P.cream : P.gold, s: RND(0.15, 0.24) * k, life: 0.6, delay: 0.04, vel: v.multiplyScalar(RND(2.6, 3.8) * k), drag: 3.4, face: 'cam', spin: RND(-5, 5), hold: 0.4 }); } },
+    // (22 Dec, the lead: it hid the trick. A short flash, then ring and stars BEHIND the place, seen from the lens: whoever takes the star stays in front of them)
+    reward(p, k = 1) { add('star', p, { col: P.cream, s: 0.4 * k, life: 0.1, face: 'cam', hold: 0.6 }); E.camera.getWorldDirection(fw).multiplyScalar(0.35 + 0.9 * k); p = bp.copy(p).add(fw); add('ring', p, { col: P.gold, s: 0.35 * k, grow: 1.45 * k, life: 0.32, delay: 0.03, face: 'cam' }); const n = N(8); for (let i = 0; i < n; i++) { const a = i / n * TAU + 0.2; camDir(Math.cos(a), Math.sin(a)); add('star', p, { col: i % 2 ? P.cream : P.gold, s: RND(0.13, 0.2) * k, life: 0.42, delay: 0.03, vel: v.multiplyScalar(RND(4.4, 5.8) * k), drag: 4.2, face: 'cam', spin: RND(-5, 5), hold: 0.4 }); } },
     power(p, k = 1) { const n = N(10); for (let i = 0; i < n; i++) add('ball', p, { col: i % 2 ? P.violet : 0x5ff0ff, s: 0.15 * k, life: 0.6, delay: i * 0.02, spiral: { a: i / n * TAU * 2, r: 0.75 * k, up: 2.2 * k, w: 9 }, hold: 0.5 }); },
     ice(p, k = 1) { const n = N(6); for (let i = 0; i < n; i++) { const d = { col: i % 2 ? 0xffffff : 0xbfe8ff, s: RND(0.16, 0.26) * k, life: 0.5, vel: out(i, n, RND(1.8, 3) * k, RND(1.4, 2.2) * k).clone(), g: 7, drag: 1.4, face: 'vel', hold: 0.4 }; add('gem', p, d); add('gem2', p, d); } },
     appear(p, col = P.sky, k = 1) { add('column', p, { col: 0xffffff, s: 0.62 * k, sy: 3.6, life: 0.4, face: 'stand', hold: 0.15 }); add('ring', p, { col, s: 0.3 * k, grow: 1.5 * k, life: 0.5, face: 'up', off: X.position.set(0, 0.08, 0) }); },
@@ -64,9 +65,24 @@ export function makeToyFx(E, o = {}) {
       for (const n in M) { const m = M[n], k = cnt[n]; if (!k && !m.count) { m.visible = false; continue; } m.count = k; m.visible = k > 0; if (k) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; if (n === 'ring') m.geometry.getAttribute('aThin').needsUpdate = true; } }
     },
   };
-  let spT = 0, fiT = 0;
+  let spT = 0, fiT = 0; const fw = new THREE.Vector3(), bp = new THREE.Vector3();
   function camDir(x, y) { return v.set(x, y, 0).applyQuaternion(E.camera.quaternion); }
   return FX;
+}
+
+// Soft beams of sunlight between the trees (22 Dec, for the pine wood): a few wide, pale strips that stand in the sun's direction and always turn to the lens. One draw call,
+// 2 triangles each, nothing on Low (it gives an empty helper back there, so the game needs no test). They fade out near the lens, far away, at the foot and at the top.
+//   const BM = makeBeams(E, [{ x, y, z, w: 1.6, h: 11 }, …]);     // y = the ground there; few of them, beside the trail, never on it: 5 or 6 in sight are enough
+//   BM.update(dt);                                                // every frame; BM.k = 0 .. 1 to fade them all (0 = not drawn)
+export function makeBeams(E, places, o = {}) {
+  const n = places.length; if (!n || (o.low ?? (E.Q && E.Q.level === 'low'))) return { mesh: null, k: 0, update() {}, dispose() {} };
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n;
+  g.setAttribute('aAt', new THREE.InstancedBufferAttribute(new Float32Array(places.flatMap((p) => [p.x, p.y || 0, p.z])), 3)); g.setAttribute('aWh', new THREE.InstancedBufferAttribute(new Float32Array(places.flatMap((p, i) => [p.w || 1.6, p.h || 11, (i * 2.399) % 6.283])), 3));
+  const U = { uSun: { value: new THREE.Vector3(0.3, 0.9, 0.3) }, uT: { value: 0 }, uK: { value: o.k ?? 0.55 }, uCol: { value: new THREE.Color(o.color ?? 0xfff3cf) } }, m = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+    vertexShader: 'attribute vec3 aAt, aWh; uniform vec3 uSun; varying vec2 vU; varying float vA; void main() { vec3 mid = aAt + uSun * aWh.y * 0.4, to = cameraPosition - mid; vec3 side = normalize(cross(uSun, to)); vec3 p = aAt + uSun * aWh.y * position.y + side * aWh.x * position.x * (1.0 - 0.38 * position.y); float d = length(to); vA = smoothstep(5.0, 13.0, d) * (1.0 - smoothstep(48.0, 85.0, d)); vU = vec2(position.x * 2.0, position.y); vA *= 0.8 + 0.2 * sin(aWh.z); gl_Position = vA < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(p, 1.0); }',
+    fragmentShader: 'uniform vec3 uCol; uniform float uK, uT; varying vec2 vU; varying float vA; void main() { float e = 1.0 - vU.x * vU.x; float a = e * e * smoothstep(0.0, 0.16, vU.y) * (1.0 - smoothstep(0.55, 1.0, vU.y)) * vA * uK * (0.88 + 0.12 * sin(uT * 0.7 + vU.x * 2.0)); gl_FragColor = vec4(uCol, a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.userData.noCast = true; mesh.name = 'toyBeams'; E.scene.add(mesh); const base = U.uK.value;
+  return { mesh, k: 1, update(dt) { U.uT.value += dt; U.uK.value = base * this.k; mesh.visible = this.k > 0.01; if (E.sun) U.uSun.value.copy(E.sun.position).sub(E.sun.target.position).normalize(); if (U.uSun.value.y < 0.3) U.uSun.value.set(0.3, 0.9, 0.3).normalize(); }, dispose() { E.scene.remove(mesh); g.dispose(); m.dispose(); } };
 }
 
 // the body's squash and stretch (the guide, page 25): 15 to 20% flatter on landing, 10 to 15% longer with speed, wider or thinner so the volume stays, 0.25 s to settle.

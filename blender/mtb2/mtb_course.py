@@ -82,14 +82,15 @@ class Course:
         w = self.spread(s)
         if w > 0.2:
             m = self.OFF * w / 2; y += G['island'] * _ss(0.45, 1, w) * max(0, 1 - ((abs(d) - m) / max(0.5, m - self.PW - self.BO)) ** 2) ** 1.5
+        dug = 0
         for V in G['cuts']:
             b = V['bank']
             if V['s0'] - b < s < V['s1'] + b:
-                f = _ss(V['s0'] - b, V['s0'], s) * (1 - _ss(V['s1'], V['s1'] + b, s)) * ((1 - _ss(V['half'], V['half'] + b, abs(d))) if V.get('half') else 1); y += (V['y'] - y) * f
+                f = _ss(V['s0'] - b, V['s0'], s) * (1 - _ss(V['s1'], V['s1'] + b, s)) * ((1 - _ss(V['half'], V['half'] + b, abs(d))) if V.get('half') else 1); y += (V['y'] - y) * f; dug = max(dug, f)
         b = self.brook_at(s, d); O = self.C['brook']
         if b and b[0] < b[2] + O['bank'] + 2.5:
             e, wy, h = b; lev = wy + 0.12
-            if lev > y: y += (lev - y) * (1 - _ss(h + O['bank'], h + O['bank'] + 2.5, e))
+            if lev > y: y += (lev - y) * (1 - dug) * (1 - _ss(h + O['bank'], h + O['bank'] + 2.5, e))
             y += (wy - O['depth'] - y) * (1 - _ss(h * 0.75, h + O['bank'], e))
         return y
 
