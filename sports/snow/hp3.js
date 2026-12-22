@@ -8,8 +8,9 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { LOW } from '/sports/perf.js?v=4';
 import { makeFastAsk } from '../toy/toyask.js?v=2';
-import { WORLDS, toyWorld, applyToy, makeBlobs, makeShade } from '../toy/toykit.js?v=1';
-import { makeToyFx } from '../toy/toyfx.js?v=1';
+import { WORLDS, toyWorld, applyToy, makeBlobs, makeShade } from '../toy/toykit.js?v=3';
+import { makeToyFx } from '../toy/toyfx.js?v=3';
+import { addSnow } from '../toy/toysnow.js?v=1';
 import { makeTrack, sstep } from './hp3track.js?v=1';
 import { makeWorld } from './hp3world.js?v=1';
 import * as ACTION from './hp3act.js?v=1';
@@ -98,7 +99,7 @@ function clips(st, R) {
 
 export default {
   id: 'halfpipe', blurb: '', bestKey: 'hp3run', bestShown: (s) => `${s} points`,   // (its own best score: the games before it keep theirs)
-  look2: true, mood: 'toy-' + GOLD, light: { sky: 'day', skyYaw: 0.3, sunDir: [0.84, 0.36, -0.34], sun: 0xffe0b0, sunI: 2.5, hemiSky: 0xbfd6ff, hemiGround: 0x8a8fd0, hemi: 1.0, rim: 0xffe4c0, rimI: 0.5, exposure: 1.0, fog: [60, 330], fogColor: 0xe4f0ff, env: 0.4, flakes: 120, flakeA: 0.35 },
+  look2: true, mood: 'toy-' + GOLD, light: { sky: 'day', skyYaw: 0.3, sunDir: [0.86, 0.30, 0.42], sun: 0xffe0b0, sunI: 2.5, hemiSky: 0xbfd6ff, hemiGround: 0x8a8fd0, hemi: 1.0, rim: 0xffe4c0, rimI: 0.5, exposure: 1.0, fog: [60, 330], fogColor: 0xe4f0ff, env: 0.4, flakes: 120, flakeA: 0.35 },
   async build(E, prog) {
     THREE = E.THREE; _v = new THREE.Vector3(); _w = new THREE.Vector3(); document.body.classList.add('mtb2', 'hp3'); if (!document.getElementById('hp3Css')) { const st = document.createElement('style'); st.id = 'hp3Css'; st.textContent = CSS; document.head.appendChild(st); }
     prog(5, 'Flying to the summit…'); C = await (await fetch(`models/hp3/course.json?v=${COURSE_V}`)).json(); T = makeTrack(C); TOTAL = C.ride.answer.total; QL = []; for (const J of C.jumps) if (J.qs) J.qs.forEach((q, i) => QL.push({ id: q.id, J, u0: q.u0, u1: q.u1, part: i })); else if (!J.noQ) QL.push({ id: J.id, J, u0: 0, u1: 1, part: 0 }); LAST = QL[QL.length - 1].J.landS;
@@ -107,7 +108,7 @@ export default {
     prog(20, 'Grooming the snow…'); const FOGS = { [GOLD]: [70, 360], [BLUE]: [40, 260], [NIGHT]: [45, 270] }; TW = toyWorld(E, GOLD, { fog: FOGS[GOLD], fogs: FOGS, ahead: new THREE.Vector3(0, 0, 1) }); SH = makeShade(E); W = await makeWorld(E, T, { low: LOW, shade: SH }); ACT.solids = W.solids; E.groundAt = null; E.drawDist = 1600;
     prog(60, 'Waxing the boards…'); const [me, ...rs] = await Promise.all([makeRider(E, null), ...(QS.get('solo') === '1' ? [] : RIVALS.map((r) => makeRider(E, r).catch(() => null)))]); S.me = me; S.racers = rs.map((R, i) => (R ? { R, def: RIVALS[i], name: RIVALS[i].name, st: null } : null)).filter(Boolean);
     if (/[?&]party=1/.test(location.search) && window.parent !== window && S.racers.length > 2) { const fr = S.racers[2]; fr.friend = true; fr.name = (QS.get('fname') || 'Friend').slice(0, 12); for (const r of S.racers) if (r !== fr) r.def = { ...r.def, lane: -1.3 }; }   // (two players: the friend takes Holly's place and has the right side for himself)
-    FA = makeFastAsk(E, { total: QL.length, burst: 'drops', gap: 0 }); if (FA.warmFx) FA.warmFx(); FX = makeToyFx(E, { low: LOW }); FX.warm(); BL = makeBlobs(E.scene, 4); S.ui = makeUI(E, { name: 'HALFPIPE' }); S.snd = makeSound(E); S.snow = S.snd.avalanche ? 'snow' : 'earth';
+    FA = makeFastAsk(E, { total: QL.length, burst: 'drops', gap: 0 }); if (FA.warmFx) FA.warmFx(); FX = addSnow(makeToyFx(E, { low: LOW }), E, { low: LOW }); FX.warm(); BL = makeBlobs(E.scene, 4); S.ui = makeUI(E, { name: 'HALFPIPE' }); S.snd = makeSound(E); S.snow = S.snd.avalanche ? 'snow' : 'earth';
     MOM = ACTION.makeMoments ? await ACTION.makeMoments(E, { T, C, act: ACT, FX, snd: S.snd, low: LOW, find: W.find }) : null; S.marks = QL.map((Q) => cl((Q.J.lip + (Q.part ? 25 : 0)) / C.finish.s, 0, 1));
     { const s = C.finish.podium, p = T.pos(s, 0, {}); S.pod = makePodium(E, { x: p.x, y: T.ride(s, 0), z: p.z, yaw: T.heading(s) + Math.PI, FX }); }
     this.reset(E); window.HP3 = { S, T, C, W, FA, FX, TW, SH, ACT, PIPE, MOM, QL }; prog(98, 'Ready to drop!');
@@ -146,12 +147,12 @@ export default {
   },
   wordAt(E, more = 0) { const p = S.me.root.position.clone(); p.y += (innerWidth > innerHeight ? 1.5 : 2.2) + more; E.camera.updateMatrixWorld(); const v = p.clone().project(E.camera), top = Math.min(0.64, 1 - 200 / innerHeight); if (v.y > top) { v.y = top; p.copy(v.unproject(E.camera)); } return p; },
   score(E, r) { if (!r.ok || r.skipped) return; const run = Math.min(9, Math.max(0, E.combo - 1)), fast = Math.round(40 * Math.max(0, 1 - (r.secs || 9) / 9)); S.pts += 100 + 50 * run + fast; },   // (a bigger streak is worth more, a fast answer a little)
-  spray(p, k = 1, dir = null) { if (FX.spray && dir) FX.spray(p, dir, k); else if (FX.powder) FX.powder(p, k); else FX.dust(p, k, [0xffffff, 0xeaf3ff, 0xd4e4fa]); },
+  spray(p, k = 1) { if (FX.powder) FX.powder(p, Math.min(1.6, k)); else FX.dust(p, k, [0xffffff, 0xeaf3ff, 0xd4e4fa]); },
   // what happens to him on the way
   event(E, name, A) {
     const st = S.st, P = S.me.root.position; if ((name === 'takeoff' || name === 'second') && !A.plain) A.trick = trickAt(A.J, st.streak + (name === 'second' ? 1 : 0), name === 'second' ? 17 : A.J.q); if (name !== 'rail' && name !== 'off') ACT.on(name === 'takeoff' && st.rail === A ? 'rail' : name, A);   // (for his camera a slide begins at the lip)
     if (name === 'takeoff') { S.snd.takeoff(); this.spray(P, 1); }
-    else if (name === 'rail') { S.snd.hit(0.5); if (FX.sparks && A.J.rail.on === 'steel') FX.sparks(P, 1); }
+    else if (name === 'rail') { S.snd.hit(0.5); }
     else if (name === 'land') { const k = A.J.big ? 1.7 : A.plain ? 0.8 : 1.15; S.snd.land(k); S.snd.hit(A.J.big ? 1.3 : 0.9); this.spray(P, 1.3 * k); if (FX.land) FX.land(P, 0.8 * k); if (!A.plain) { st.boostT = 1.1; S.snd.boost(); if (A.J.big) E.pop('STOMPED IT!', this.wordAt(E), 'perfect'); } const L = S.log.find((x) => x.id === A.J.id); if (L) L.land = +S.clock.toFixed(2); }
     else if (name === 'slam') { (S.snd.crash || S.snd.land)(1); S.snd.hit(1); this.spray(P, 2.4); if (FX.snowCloud) FX.snowCloud(P, 1); try { navigator.vibrate && navigator.vibrate([50, 40, 90]); } catch (e) { /* no motor */ } }
     else if (name === 'up') { S.snd.land(0.5); this.spray(P, 1); }
@@ -183,7 +184,9 @@ export default {
   fx(E, dt, rdt) {
     const st = S.st, P = S.me.root.position, on = !st.air && !st.fall && st.v > 5 && (S.phase === 'ride' || S.phase === 'done'), surf = st.pipe ? (st.air ? 'air' : 'snow') : st.air ? (st.air.on ? st.air.J.rail.on : 'air') : T.surface(st.s), own = S.snow === 'snow', o = own ? surf : surf === 'air' ? 'air' : surf === 'wood' || surf === 'steel' ? 'wood' : 'earth', dig = on ? cl(Math.abs(st.lean) / 0.7, 0, 1) : 0;
     S.snd.ride({ v: st.v, on: o, brook: st.s > 340 && st.s < 480 ? 0.7 : 0, leaves: 0, slow: E.timeScale ?? E.slow, dig }); if (S.phase === 'ride') { S.snd.music({ streak: Math.max(0, E.combo || 0), slow: E.timeScale ?? E.slow, kmh: S.kmh, ask: false }); S.snd.crowd(Math.max(sstep(940, 970, st.s) * (1 - sstep(1110, 1140, st.s)) * 0.6, sstep(1160, 1200, st.s))); }
-    if (on && (S.sprayT -= dt) <= 0) { S.sprayT = 0.07; const pow = st.s < C.powderTo && st.s > 14, k = (pow ? 0.75 : 0.25) + 0.6 * dig + (st.fin ? 0.8 : 0); if (k > 0.35) { _v.set(P.x - Math.sin(st.yaw) * 0.7, P.y + 0.1, P.z - Math.cos(st.yaw) * 0.7); this.spray(_v, 0.55 * k, _w.set(-Math.sin(st.yaw), 0.4, -Math.cos(st.yaw))); } }
+    // the edge cuts on the inner side of the bend and throws the snow to the outside, a little backwards; in the powder also straight on; at the stop a whole wall
+    { const sn = Math.sin(st.yaw), cs = Math.cos(st.yaw), sd = Math.sign(st.lean) || 1; if (on && FX.spray) { const pow = st.s < C.powderTo && st.s > 14, k = st.fin && st.v > 5 ? 1.3 : Math.max(pow ? 0.45 : 0.15, dig) * sstep(4, 11, st.v); _v.set(P.x - sn * 0.35 - cs * sd * 0.14, P.y + 0.06, P.z - cs * 0.35 + sn * sd * 0.14); FX.spray(_v, _w.set(cs * sd * (0.25 + dig) - sn * 0.6, 0.5, -sn * sd * (0.25 + dig) - cs * 0.6), k); }
+      if (st.rail && st.rail.on && st.rail.J.rail.on === 'steel' && FX.sparks) FX.sparks(_v.set(P.x - sn * 0.5, P.y, P.z - cs * 0.5), _w.set(-sn, 0.4, -cs), 1); if (FX.crystals) FX.crystals(S.phase === 'menu' ? 0.4 : S.light > 1.5 ? 1 : S.light > 0.6 ? 0.4 : 0.6); }
     if (FX.speedLines) FX.speedLines(S.phase === 'ride' && !S.q && !st.fall ? sstep(15, 23, S.kmh / 3.6) : 0); const h = S.cam ? S.cam.yaw : st.yaw; TW.canopy(0); TW.ahead(_v.set(Math.sin(h), 0, Math.cos(h))); TW.push(P.x, st.y, P.z); TW.update(rdt); FX.update(dt); SH.update(P.x, P.z, Math.sin(h), Math.cos(h));
     // the light: gold, blue hour from the end of the ravine, floodlit night from the last roof
     const L = C.lights, w = st.s > L.nightFrom ? NIGHT : st.s > L.blueFrom ? BLUE : GOLD; if (w !== S.world) { S.world = w; TW.fadeTo(w, w === NIGHT ? 3.5 : 5); } const want = sstep(L.gold[1], L.blue, st.s) + sstep(L.nightFrom, L.night + 10, st.s); if (Math.abs(want - S.light) > 0.002) { S.light += (want - S.light) * ease(1.5, rdt); W.tint(S.light); }
