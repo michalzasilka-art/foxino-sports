@@ -16,11 +16,12 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 
 const FILE = '/sports/snow/models/hp3/arena-kit', BIG = '/sports/snow/models/hp3/arena-big', V = '?v=2', cl = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
-const TINT = [0xffffff, 0xffd8cf, 0xcfdcff, 0xdcffea, 0xb8b8d2].map((c) => new THREE.Color(c));
+const TINT = [];
 
 export async function makeArena(E, T, o = {}) {
   const get = (f) => Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f + '.glb' + V), fetch(f + '.json' + V).then((r) => r.json())]);
   const low = !!o.low, [[g, K0], big] = await Promise.all([o.kit && o.kit.info.seats ? [o.kit, o.kit.info] : get(FILE), o.big === false ? null : get(BIG).catch((e) => { console.warn('halfpipe: no big-air pieces', String(e).slice(0, 120)); return null; })]);
+  TINT.length = 0; TINT.push(...K0.seats.tint.map((c) => new THREE.Color(c)));
   // both kits as one: the second also has more places for pieces of the first
   const K = big ? { ...K0, pieces: { ...K0.pieces, ...big[1].pieces }, detail: Object.fromEntries(['high', 'low'].map((k) => [k, { ...K0.detail[k], ...big[1].detail[k] }])) } : K0; for (const [n, L] of Object.entries(big ? big[1].more : {})) if (K.pieces[n]) K.pieces[n] = { ...K.pieces[n], place: [...K.pieces[n].place, ...L] };
   const D = K.detail[low ? 'low' : 'high'], FAR = o.far || (low ? 210 : 280), root = new THREE.Group(); root.name = 'hp3arena'; (o.parent || E.scene).add(root); const scenes = [g.scene, ...(big ? [big[0].scene] : [])]; for (const x of scenes) x.updateMatrixWorld(true);
@@ -49,8 +50,9 @@ export async function makeArena(E, T, o = {}) {
     const turn = p.turn || 0, m = at(p.s, p.d, p.up, turn), c = new THREE.Vector3(...P.min).add(new THREE.Vector3(...P.max)).multiplyScalar(0.5).applyMatrix4(m), r = new THREE.Vector3(...P.max).sub(new THREE.Vector3(...P.min)).length() / 2, it = { name, s: p.s, h: T.heading(p.s) + turn, m, c, r, o: new THREE.Vector3().setFromMatrixPosition(m) };
     if (name === 'ring') { const G = new THREE.Group(); G.name = p.name; G.position.copy(it.o); G.rotation.set(-p.tilt, T.heading(p.s), 0, 'YXZ'); it.lv = ['ring', 'ring_LOD1'].map((n) => { const L = new THREE.Group(); nodes[n].traverse((x) => { if (x.isMesh) { const w = new THREE.Mesh(metres(x), mat(x.material, x.geometry)); w.name = p.name + '_' + n; w.userData.noCast = true; L.add(w); } }); G.add(L); return L; }); root.add(G); it.G = G; rings.push(it); continue; }
     if (name === 'mast') { const L = P.points.Lamp_1, a = new THREE.Vector3(...L.at).applyMatrix4(m), dir = new THREE.Vector3(...L.up).transformDirection(m); lamps.push({ at: a.toArray(), dir: dir.toArray(), len: 34, r0: 0.9, r1: 5.5, glare: 1.2 }); solids.push({ x: it.o.x, z: it.o.z, r: 1.1, y0: it.o.y - 1, y1: it.o.y + P.max[1] }); }
-    const person = (x, y, z, face) => { v.set(x, y, z).applyMatrix4(m); return { x: v.x, y: v.y, z: v.z, face, k: 0.94 + 0.16 * rnd(), ph: rnd() * TAU, w: 5 + 3 * rnd(), n: 'fan_' + 'abc'[Math.floor(rnd() * 3)], c: TINT[Math.floor(rnd() * TINT.length)] }; };
-    if (/^(stand|level)_[RL]$/.test(name)) { const sd = name.endsWith('R') ? 1 : -1, fall = name[0] === 's' ? K.fall : 0; it.side = name.slice(-1); it.kind = name.slice(0, 5); it.ph = rnd() * TAU; it.fans = K.seats.at.map(([, x, a, z]) => person(-sd * x, z - fall * a, a, it.h + sd * Math.PI / 2)); }
+    // who sits there (which person, size, tint) comes from the kit, so that the painted crowd further away shows the same people
+    const person = (x, y, z, face, w = K.seats.at[Math.floor(rnd() * K.seats.at.length)].slice(4)) => { v.set(x, y, z).applyMatrix4(m); return { x: v.x, y: v.y, z: v.z, face, k: w[1], ph: rnd() * TAU, w: 5 + 3 * rnd(), n: 'fan_' + 'abcd'[w[0]], c: TINT[w[2]] }; };
+    if (/^(stand|level)_[RL]$/.test(name)) { const sd = name.endsWith('R') ? 1 : -1, fall = name[0] === 's' ? K.fall : 0; it.side = name.slice(-1); it.kind = name.slice(0, 5); it.ph = rnd() * TAU; it.fans = K.seats.at.map(([, x, a, z, ...w]) => person(-sd * x, z - fall * a, a, it.h + sd * Math.PI / 2, w)); }
     if (name === 'finish') for (const x of [-8.8, 8.8]) { v.set(x, 0, 0).applyMatrix4(m); solids.push({ x: v.x, z: v.z, r: 1, y0: v.y - 1, y1: v.y + 12 }); }
     if (!/^pipe|^ring$/.test(name)) { const e = m.elements; foot.push({ x: c.x, z: c.z, ux: e[8], uz: e[10], a: (P.max[2] - P.min[2]) / 2, b: (P.max[0] - P.min[0]) / 2 }); }   // (its rectangle on the ground)
     if (P.people) it.ppl = P.people.map(([x, y, z, w]) => person(x, y, z, it.h + w));
