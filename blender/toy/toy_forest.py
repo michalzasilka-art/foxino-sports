@@ -19,7 +19,7 @@ from toy_lib import (V3, Geo, balls, export, extrude, lathe, mix, rbox, round_ou
                      tube)
 
 LIMIT = {                                                     # triangles close / medium / far; the big trees have one more: near (the lead: nearer than 12 m up to 900)
-    "forest_tree_round_01": (900, 600, 300, 120), "forest_pine_01": (900, 350, 180, 80), "forest_birch_01": (900, 600, 300, 120), "forest_tall_01": (900, 600, 300, 120),
+    "forest_tree_round_01": (900, 600, 300, 120, 56), "forest_pine_01": (900, 350, 180, 80), "forest_birch_01": (900, 600, 300, 120), "forest_tall_01": (900, 600, 300, 120, 56),
     "forest_wall_01": (300, 220, 60), "forest_bush_01": (220, 110, 50), "forest_fern_01": (120, 60, 24), "forest_flowers_01": (240, 120, 48),
     "forest_mushrooms_01": (180, 90, 40), "forest_tuft_01": (30, 15, 6), "forest_moss_01": (120, 60, 24), "forest_stump_01": (400, 200, 80), "forest_rock_01": (400, 200, 80),
     "forest_border_log_01": (120, 60, 30), "forest_border_log_02": (180, 80, 30), "forest_flat_stones_01": (120, 60, 24), "forest_leaves_01": (40, 15, 6),
@@ -36,9 +36,83 @@ def puffs(ramp, S, own=0.55):
     return f
 
 
+def far_front(S, soft, trunk, bark, leaf, plump=0.5):
+    """a leafy tree for far away: only its front (-y), which the game turns to the camera. The outline of the balls S has 14 corners,
+    the crown is a dome behind them that shades like one ball, the trunk three faces of a round post. trunk = [(radius, z)], bark / leaf = heights of the gradient"""
+    A = sum(r * r for *_, r in S)
+    cx, cz = (sum(s[i] * s[3] ** 2 for s in S) / A for i in (0, 2))
+
+    def lumpy(a):                                             # how far the crown reaches from its middle in this direction (the balls flow into each other)
+        d, q = 0.0, 0.0
+        for _ in range(40):
+            p = (cx + math.cos(a) * q, cz + math.sin(a) * q)
+            e = -math.log(sum(math.exp(-(math.hypot(p[0] - x, p[1] - z) - r) / soft) for x, y, z, r in S)) * soft
+            q -= e
+        return q
+    R = [lumpy(math.tau * k / 360) for k in range(360)]
+    ex = [math.cos(math.tau * k / 360) * r for k, r in enumerate(R)]
+    ez = [math.sin(math.tau * k / 360) * r for k, r in enumerate(R)]
+    ox, oz, wx, wz = (max(ex) + min(ex)) / 2, (max(ez) + min(ez)) / 2, (max(ex) - min(ex)) / 2, (max(ez) - min(ez)) / 2
+    cx, cz = cx + ox, cz + oz                                 # the middle of the picture of the crown
+    P = [(x - ox, z - oz) for x, z in zip(ex, ez)]
+    ang = sorted((math.atan2(z, x) % math.tau, math.hypot(x, z)) for x, z in P)
+
+    def reach(a):                                             # its lumpy outline, filled up towards an egg (rounder with few corners)
+        a %= math.tau
+        k = min(range(360), key=lambda i: abs((ang[i][0] - a + math.pi) % math.tau - math.pi))
+        egg = 1 / math.hypot(math.cos(a) / wx, math.sin(a) / wz)
+        return ang[k][1] * (1 - plump) + plump * max(egg, ang[k][1])
+
+    def area(A):                                              # of the shape with corners in these directions
+        q = [(math.cos(a) * reach(a), math.sin(a) * reach(a)) for a in A]
+        return sum(p[0] * r[1] - p[1] * r[0] for p, r in zip(q, q[1:] + q[:1])) / 2
+    best = [math.tau * (i + 0.5) / 14 for i in range(14)]
+    step = 0.12
+    for _ in range(12):                                       # move the corners to where the curve needs them
+        for i in range(14):
+            best = max((best[:i] + [best[i] + d] + best[i + 1:] for d in (0.0, -step, step)), key=area)
+        step *= 0.75
+    full = sum(reach(math.tau * k / 360) ** 2 for k in range(360)) * math.pi / 360
+    grow = math.sqrt(full / area(best))                       # as big in the picture as the round one
+    g = Geo()
+    rows = []
+    for n, f, ph in ((14, 1.0, 0.0), (10, 0.74, 0.5), (5, 0.32, 0.0)):
+        ids = []
+        for i in range(n):
+            u = 14 * (i + ph) / n
+            a0, a1 = best[int(u) % 14] + math.tau * (int(u) // 14), best[(int(u) + 1) % 14] + math.tau * ((int(u) + 1) // 14)
+            a = a0 + (a1 - a0) * (u % 1)
+            r = reach(a) * grow
+            out = math.sqrt(max(0.0, 1 - f * f))
+            ids.append((a, g.v((cx + math.cos(a) * r * f, -out * 0.85 * r, cz + math.sin(a) * r * f), (math.cos(a) * f, -max(out, 0.10), math.sin(a) * f))))
+        rows.append(ids)
+    for A_, B_ in zip(rows, rows[1:]):                        # join two rings with different numbers of points
+        i = j = 0
+        n, m = len(A_), len(B_)
+        while i < n or j < m:
+            a, b = A_[i % n][1], B_[j % m][1]
+            ta, tb = A_[i % n][0] + math.tau * (i // n), B_[j % m][0] + math.tau * (j // m)
+            na, nb = A_[(i + 1) % n][0] + math.tau * ((i + 1) // n), B_[(j + 1) % m][0] + math.tau * ((j + 1) // m)
+            if j >= m or (i < n and na - tb <= nb - ta):
+                g.tri(a, A_[(i + 1) % n][1], b)
+                i += 1
+            else:
+                g.tri(a, B_[(j + 1) % m][1], b)
+                j += 1
+    g.poly([i for _, i in rows[-1]])
+    g.look("leaf", leaf[0], leaf[1], ao=0.0, fn=puffs("leaf", S))
+    t = Geo()
+    L = [[t.v((r * math.sin(a), -r * math.cos(a), z), (math.sin(a), -math.cos(a), 0.1)) for a in (-math.pi / 2, -math.pi / 6, math.pi / 6, math.pi / 2)] for r, z in trunk]
+    for A_, B_ in zip(L, L[1:]):
+        t.strip(A_, B_, closed=False)
+    return g.add(t.look("bark", *bark, ao=0.0, fn=lambda p, n, h, d: ("bark", h, 0.55 if p.z > trunk[1][1] + 0.1 else 0.0)))   # (darker under the leaves)
+
+
 def tree(l):
     g = Geo()
     S = [(-0.46, -0.16, 2.16, 1.06), (0.70, -0.04, 2.50, 0.88), (-0.02, 0.16, 3.32, 0.86)]
+    if l == 4:
+        return far_front(S, 0.22, [(0.38, 0.0), (0.21, 0.42), (0.19, 1.75)], (0.0, 1.9), (1.1, 4.2))
     crown = balls(S, (6, 3.5, 2.5, 2)[l], k=0.20, centre=(0.06, 0.0, 2.58), one=0.42)
     crown.look("leaf", 1.1, 4.2, ao=0.95, fn=puffs("leaf", S))
     trunk = lathe([(0.40, 0.0), (0.27, 0.20), (0.205, 0.62), (0.19, 1.45)] if l < 2 else [(0.38, 0.0), (0.22, 0.35), (0.19, 1.45)]
@@ -283,8 +357,13 @@ def stump(l):
     return g
 
 
+TALL_BALLS = [(-0.95, -0.10, 7.05, 1.25), (0.95, 0.10, 7.45, 1.20), (0.0, -0.05, 8.55, 1.35), (0.15, 0.35, 7.00, 1.05)]
+
+
 def tall(l):
     """a tall forest tree: a long bare trunk (it may stand close to the trail) with its crown high above the riders"""
+    if l == 4:
+        return far_front(TALL_BALLS, 0.26, [(0.60, 0.0), (0.33, 0.75), (0.21, 6.6)], (-0.4, 7.0), (5.6, 9.9))
     g = Geo()
     n = (18, 9, 6, 4)[l]
     prof = [(0.66, 0.0), (0.43, 0.32), (0.335, 1.1), (0.29, 3.2), (0.25, 6.0), (0.20, 7.6)] if l < 2 else [(0.60, 0.0), (0.36, 0.55), (0.28, 3.4), (0.21, 7.6)] if l == 2 else [(0.50, 0.0), (0.24, 7.6)]
@@ -298,7 +377,7 @@ def tall(l):
         for a, z, s in ((25, 4.6, 1.0), (200, 5.5, 0.85)):
             c, q = math.cos(math.radians(a)), math.sin(math.radians(a))
             g.add(tube([(c * 0.15, q * 0.15, z), (c * 0.60 * s, q * 0.60 * s, z + 0.32), (c * 1.05 * s, q * 1.05 * s, z + 0.95)], [0.12, 0.095, 0.06], (5, 4)[l], dome=False).look("bark", -0.4, 7.0, ao=0.5))
-    S = [(-0.95, -0.10, 7.05, 1.25), (0.95, 0.10, 7.45, 1.20), (0.0, -0.05, 8.55, 1.35), (0.15, 0.35, 7.00, 1.05)]
+    S = TALL_BALLS
     crown = balls(S, (5, 4, 2.5, 2)[l], k=0.24, centre=(0.03, 0.05, 7.6), one=0.40)
     g.add(crown.look("leaf", 5.6, 9.9, ao=0.95, fn=puffs("leaf", S)))
     return g.deform(lambda p: (p.x + 0.20 * math.sin(p.z * 0.42), p.y, p.z))
@@ -948,7 +1027,7 @@ def main(out):
             g = fn(l)
             if name in MATERIAL:
                 g.mat = [MATERIAL[name]] * len(g.mat)
-            ob = to_object(g, name + ("", "_LOD1", "_LOD2", "_LOD3")[l], col, {"reach": 0.9 if any(k in name for k in BIG + ("hut",)) else 0.45}, stands="trail" not in name)
+            ob = to_object(g, name + ("", "_LOD1", "_LOD2", "_LOD3", "_LOD4")[l], col, {"reach": 0.9 if any(k in name for k in BIG + ("hut",)) else 0.45}, stands="trail" not in name)
             objs.append(ob)
             t.append(tris(ob))
             f_ = f_ if l else fit(name, g)

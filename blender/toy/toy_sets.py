@@ -15,6 +15,7 @@ import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import toy_forest as K
+import toy_fun as FUN
 from toy_lib import Geo, V3, balls, export, lathe, sstep, to_object, tris, tube
 from mathutils.geometry import tessellate_polygon
 
@@ -390,6 +391,16 @@ def main(course, out):
         d = [round(x, 2) for x in objs[-3].dimensions]
         info[name] = dict(tris=t, limit=LIMIT[name], size_xyz_m=[d[0], d[2], d[1]], place=PLACE[name], shadow=SHADOW[name], lod_from=(30, 65))
         print("TOY", name, "s", PLACE[name]["s"], t, "limit", LIMIT[name], "OVER" if any(a > b for a, b in zip(t, LIMIT[name])) else "ok", d)
+    for name, fn in FUN.PIECES.items():                       # the log pile and the small funny things: they stand anywhere
+        t = []
+        for l in range(3):
+            g = fn(l)
+            g.mat = ["M_ToyShiny" if name in FUN.SHINY else "M_ToyWood"] * len(g.mat)
+            objs.append(to_object(g, name + ("", "_LOD1", "_LOD2")[l], col, {"reach": 0.5, "ground": True}, stands=True))
+            t.append(tris(objs[-1]))
+        d = [round(x, 2) for x in objs[-3].dimensions]
+        info[name] = dict(tris=t, limit=FUN.LIMIT[name], size_xyz_m=[d[0], d[2], d[1]], shadow=FUN.SHADOW[name], lod_from=(18, 40))
+        print("TOY", name, t, "limit", FUN.LIMIT[name], "OVER" if any(a > b for a, b in zip(t, FUN.LIMIT[name])) else "ok", d)
     export(objs, os.path.join(out, "forest-sets-full.glb"))
     with open(os.path.join(out, "sets.json"), "w") as f:
         json.dump(dict(info, course=C.C["version"]), f, indent=1)

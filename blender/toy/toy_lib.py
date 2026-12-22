@@ -29,6 +29,7 @@ RAMPS = {
     "blue":   ("#62A8FF", "#2F6BFF", "#3B3FCB", "#2F2585"),
     "coral":  ("#FFA07A", "#FF6B5E", "#CC3F6E", "#7D2A6B"),
     "sand":   ("#FFEBB8", "#F2CE8B", "#C98F78", "#80587F"),
+    "yellow": ("#FFF08A", "#FFC928", "#DE8339", "#8C4A5E"),      # the boot, the kite
     "slate":  ("#A3B0CC", "#6B7394", "#4C4F80", "#332F62"),
     # Sunny meadow, close variants
     "grass2": ("#AEE36A", "#7CCB4A", "#3A9A68", "#1F6A70"),      # the second stripe, about 9% darker than lime
