@@ -19,6 +19,7 @@ import qa_check
 from hp3_course import Course
 CO = Course(HP3 + '/COURSE.json')
 PI, S = CO.C['pipe'], .30
+S0, S1 = PI['s0'], PI['s1']
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=glb)
 OB = {o.name: o for o in bpy.data.objects if o.type == 'MESH'}
@@ -131,10 +132,10 @@ def layout(eye, low=False):
                 L.append((k if d < d2 else 'stand_back_' + c + ('_LOD1' if d > d3 else '') if back else k + ('_LOD2' if d > d3 else '_LOD1'), q))
                 if d < d1:
                     sd = 1 if c == 'R' else -1
-                    for i, (r, x, a, z) in enumerate(K['seats']['at']):
+                    for i, (r, x, a, z, who, *_) in enumerate(K['seats']['at']):
                         f = dict(s=q['s'] + a, d=q['d'] + sd * x, up=q['up'] + z - 0 * a, turn=sd * (math.pi / 2 + (-.35 if back else .35)))
                         e = np.linalg.norm(np.array([f['d'], f['s'], CO.y(f['s']) + f['up'] + 1]) - eye)
-                        L.append(('fan_' + 'abc'[(i * 7 + r) % 3] + ('' if e < Q['fan'] else '_LOD1'), f))
+                        L.append(('fan_' + 'abcd'[who] + ('' if e < Q['fan'] else '_LOD1'), f))
                 elif d < d2:
                     b = 'back_' if back else ''
                     L += [(f'crowd_{b}{c}_{h}', q) for h in 'ab']
@@ -152,7 +153,7 @@ def layout(eye, low=False):
 
 
 def cams():
-    for s in range(934, 1126, 16):
+    for s in range(int(S0) + 6, int(S1) + 6, 16):
         for d, h in ((0, 1.6), (-5, 3.2), (5, 3.2)):
             yield np.array([d, s, CO.ride(s, d) + h]), (0, 1, -.28), 'behind him'
     for id in ('q11', 'q12', 'q13', 'q14', 'q15'):
@@ -162,9 +163,9 @@ def cams():
             e = np.array([sd * dx, m + ds, CO.y(m + ds) + up])
             t = np.array([sd * 9.3, m, CO.y(m) + 10.5]) - e
             yield e, tuple(t / np.linalg.norm(t)), 'in the air'
-    for d, s, up in ((-3, 1138, 5), (3, 1130, 3), (0, 1110, 2), (4, 1090, 9), (-4, 1040, 10), (0, 1000, 4)):
-        yield np.array([d, s, CO.y(min(s, 1119)) + up]), (0, -1, .22), 'looking back up'
-    for d, s, up in ((-6, 916, 9.5), (0, 930, 3), (0, 1190, 6), (0, 1206, 18)):
+    for d, s, up in ((-3, S1 + 18, 5), (3, S1 + 10, 3), (0, S1 - 10, 2), (4, S1 - 30, 9), (-4, S1 - 80, 10), (0, S0 + 72, 4)):
+        yield np.array([d, s, CO.y(min(s, S1 - 1)) + up]), (0, -1, .22), 'looking back up'
+    for d, s, up in ((-6, S0 - 12, 9.5), (0, S0 + 2, 3), (0, S1 + 70, 6), (0, S1 + 86, 18)):
         yield np.array([d, s, CO.y(s) + up]), (0, 1, -.28), 'before and after the pipe'
 
 

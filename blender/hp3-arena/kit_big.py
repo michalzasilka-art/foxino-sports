@@ -16,7 +16,8 @@ SRC = open(HERE + '/kit.py', encoding='utf8').read()              # the same bui
 cut = lambda a, b: SRC[SRC.index(a):SRC.index(b)]
 exec(cut('OBJ, INFO = [], {}', '# ================================================================ the pipe'), globals())
 exec(cut('SL, ROWN, DX', "for sd, c in ((1, 'R'), (-1, 'L')):\n    add(solid('stand_'"), globals())
-FLOOR = CO.ground(1200, 30)                                        # the pit under the jump
+Z = CO.C['pipe']['s1']                                             # the end of the pipe: every place after it is counted from here
+FLOOR = CO.ground((Z + 80), 30)                                        # the pit under the jump
 PLACE = {}
 
 
@@ -58,7 +59,7 @@ def rodn(a, b, r, n=3, ramp='steel', **kw):
 
 
 # ================================================================ the gate over the start of the in-run: two lattice towers with fire, a girder with lamps
-GS = 1139.0
+GS = (Z + 19)
 
 
 def gate(l):
@@ -113,8 +114,8 @@ for l in range(2):
 put('gate', GS, 0)
 
 # ================================================================ the scaffold: the in-run on steel pipes, up to 26 m over the pit
-SS, W0, UND = 1168.0, 3.72, .56                                    # its station; the legs' distance from the middle; how far under the ridden snow the steel begins
-BENT = [1143.6, 1146.8, 1150.4, 1155, 1161.5, 1168, 1174.5, 1181, 1187.5, 1194, 1199.7]
+SS, W0, UND = (Z + 48), 3.72, .56                                    # its station; the legs' distance from the middle; how far under the ridden snow the steel begins
+BENT = [(Z + 23.6), (Z + 26.8), (Z + 30.4), (Z + 35), (Z + 41.5), (Z + 48), (Z + 54.5), (Z + 61), (Z + 67.5), (Z + 74), (Z + 79.7)]
 
 
 def scaffold(l):
@@ -144,7 +145,7 @@ def scaffold(l):
                         g.add(rodn(P(i, sd, lv(i, b)), P(i + 1, sd, lv(i + 1, b)), .075 if l == 0 else .11, 3))
                     q = (a, b) if (k + i) % 2 else (b, a)
                     g.add(rodn(P(i, sd, lv(i, q[0])), P(i + 1, sd, lv(i + 1, q[1])), .065 if l == 0 else .10, 3))
-    st = [1140.5, 1143.6, 1146.8, 1150.4] + [1155 + 4.45 * i for i in range(11)] if l == 0 else [1141, 1146, 1150.4, 1160, 1170, 1180, 1190, 1199.6]
+    st = [(Z + 20.5), (Z + 23.6), (Z + 26.8), (Z + 30.4)] + [(Z + 35) + 4.45 * i for i in range(11)] if l == 0 else [(Z + 21), (Z + 26), (Z + 30.4), (Z + 40), (Z + 50), (Z + 60), (Z + 70), (Z + 79.6)]
     for s, q in zip(st, st[1:]):                                   # the deck from below: a dark tray, its sides
         y0, y1 = CO.y(s) - .46, CO.y(q) - .46
         for sd in (-1, 1):
@@ -152,7 +153,7 @@ def scaffold(l):
             strip4(g, V if sd > 0 else V[::-1], (-sd, 0, 0), 'ink', .42, ao=0)
         strip4(g, [at(s, -4.06, y0 - .55), at(q, -4.06, y1 - .55), at(q, 4.06, y1 - .55), at(s, 4.06, y0 - .55)], (0, 0, -1), 'ink', .16, ao=0)
         for sd in (-1, 1):                                         # the rail: a coral band on posts
-            if s < 1143:
+            if s < (Z + 23):
                 continue
             a, b = at(s, sd * 4.32, CO.y(s)), at(q, sd * 4.32, CO.y(q))
             u = V3((0, 0, 1))
@@ -161,7 +162,7 @@ def scaffold(l):
                 g.add(rodn(a - u * .75, a + u * 1.12, .045, 3, 'iron2'))
                 g.add(rodn(a + u * 1.12, b + u * 1.12, .05, 3, 'iron2', h=.8))
     if l == 0:
-        for s in (1150.4, 1163.9, 1177.3):                         # fire all the way down
+        for s in ((Z + 30.4), (Z + 43.9), (Z + 57.3)):                         # fire all the way down
             for sd in (-1, 1):
                 c = at(s, sd * 5.15, CO.y(s) + 1.0)
                 g.add(rodn(at(s, sd * 4.06, CO.y(s) - .9), c + V3((0, 0, .05)), .07, 3, 'iron2'))
@@ -179,16 +180,16 @@ for l in range(2):
 put('scaffold', SS, 0)
 
 # ================================================================ the big kicker: the world draws its snow (|d| 3.28); this is the steel round it, the coral edge and the two big fires
-KS = 1192.0
+KS = (Z + 72)
 
 
 def kicker():
     g, at, fire = Geo(), frame_at(KS), []
-    prof = lambda s: 5.4 * max(0, (s - 1184) / 16) ** 1.5
-    st = [1184.4, 1188, 1191.4, 1194.6, 1197.4, 1200.0]
+    prof = lambda s: 5.4 * max(0, (s - (Z + 64)) / 16) ** 1.5
+    st = [(Z + 64.4), (Z + 68), (Z + 71.4), (Z + 74.6), (Z + 77.4), (Z + 80)]
     line = CO.y
     for sd in (-1, 1):
-        Ps = [at(s, sd * 3.56, line(min(s, 1199.99)) + prof(s)) for s in st]
+        Ps = [at(s, sd * 3.56, line(min(s, (Z + 79.99))) + prof(s)) for s in st]
         for a, b in zip(Ps, Ps[1:]):                               # the edge of light coral along the ramp, 25 cm beside the snow
             q = Geo()
             u, r = V3((0, 0, 1)), V3((-sd, 0, 0))
@@ -197,27 +198,27 @@ def kicker():
             q.F = [i if (q.V[i[1]] - q.V[i[0]]).cross(q.V[i[2]] - q.V[i[0]]).dot(q.N[i[0]] + q.N[i[1]] + q.N[i[2]]) > 0 else tuple(i[::-1]) for i in q.F]
             g.add(q.look('rail', ao=0, fn=lambda p, m, _, k: ('rail', .42 + .4 * max(0, m.z), 0)))
         for i, s in enumerate(st[1:], 1):                          # the frame: posts and a zigzag from the deck to the edge
-            lo = at(s, sd * 3.72, line(min(s, 1199.99)) - .5)
+            lo = at(s, sd * 3.72, line(min(s, (Z + 79.99))) - .5)
             g.add(rodn(lo, Ps[i] - V3((0, 0, .25)), .10, 4, 'iron2'))
             if i > 1:
                 lo0 = at(st[i - 1], sd * 3.72, line(st[i - 1]) - .5)
                 g.add(rodn(lo0, Ps[i] - V3((0, 0, .35)), .065, 3))
                 if i > 2:
                     g.add(rodn(Ps[i - 1] - V3((0, 0, .35)), lo, .065, 3))
-        c = at(1199.2, sd * 5.5, line(1199) + 4.6)                 # the two big fires beside the lip, on lattice arms
+        c = at((Z + 79.2), sd * 5.5, line((Z + 79)) + 4.6)                 # the two big fires beside the lip, on lattice arms
         for z in (-.4, 2.6):
-            g.add(rodn(at(1199.2, sd * 3.75, line(1199) + z), c, .09, 4, 'iron2'))
-        g.add(rodn(at(1199.2, sd * 3.75, line(1199) + 1.1), (at(1199.2, sd * 3.75, line(1199) - .4) + c) / 2, .06, 3))
+            g.add(rodn(at((Z + 79.2), sd * 3.75, line((Z + 79)) + z), c, .09, 4, 'iron2'))
+        g.add(rodn(at((Z + 79.2), sd * 3.75, line((Z + 79)) + 1.1), (at((Z + 79.2), sd * 3.75, line((Z + 79)) - .4) + c) / 2, .06, 3))
         g.add(bowl(c, .85, 8))
         fire.append(c + V3((0, 0, .55)))
-    y = line(1199.9)
+    y = line((Z + 79.9))
     n = 6                                                          # under the lip: a lattice before the snow's front
     for z in (.3, 2.4, 4.7):
-        g.add(rodn(at(1200.22, -3.5, y + z), at(1200.22, 3.5, y + z), .10, 4, 'iron2'))
+        g.add(rodn(at((Z + 80.22), -3.5, y + z), at((Z + 80.22), 3.5, y + z), .10, 4, 'iron2'))
     for z0, z1 in ((.3, 2.4), (2.4, 4.7)):
         for k in range(n):
             q = (z0, z1) if k % 2 else (z1, z0)
-            g.add(rodn(at(1200.22, -3.5 + 7 * k / n, y + q[0]), at(1200.22, -3.5 + 7 * (k + 1) / n, y + q[1]), .06, 3))
+            g.add(rodn(at((Z + 80.22), -3.5 + 7 * k / n, y + q[0]), at((Z + 80.22), -3.5 + 7 * (k + 1) / n, y + q[1]), .06, 3))
     return g, fire
 
 
@@ -278,6 +279,7 @@ def bridge(l):
                 an = math.atan2(e.y, e.x) - math.atan2(c.y, c.x)
                 R = Matrix.Rotation(an, 3, 'Z')
                 q.V, q.N = [R @ v + p for v in q.V], [R @ n for n in q.N]
+                g.TT = {**getattr(g, 'TT', {}), **{i + len(g.V): t for i, t in q.TT.items()}}
                 g.add(q)
     return g, glow(lamps, '#FFC46A'), at, z, W
 
@@ -297,12 +299,12 @@ for l in range(2):
         INFO['crowd-bridge']['people'] = ppl                       # [x, y, z in the piece's own frame, the way they look: 0 = ahead, pi = back up the hill]
 put('crowd-bridge', BR['s'], 0)
 
-# ================================================================ the front of the landing: its edge at s 1232, 11 m over the pit
-LS = 1232.0
+# ================================================================ the front of the landing: its edge at s (Z + 112), 11 m over the pit
+LS = (Z + 112)
 
 
 def landing():
-    g, at, y = Geo(), frame_at(LS), CO.y(1232.2)
+    g, at, y = Geo(), frame_at(LS), CO.y((Z + 112.2))
     lo = FLOOR - .5
     q = Geo()                                                      # the edge
     rows = [[q.v(at(LS - .12 + a, d, y + h), (0, ny, nz)) for a, h, ny, nz in ((-.10, -.95, 1, 0), (-.10, -.02, .8, .5), (.16, .07, 0, 1), (.62, .035, 0, 1))] for d in (-4.0, 4.0)]
@@ -312,18 +314,18 @@ def landing():
     X4 = (-4.0, -1.35, 1.35, 4.0)
     for d in X4:
         g.add(rodn(at(LS - .55, d, lo), at(LS - .30, d, y - .5), .15, 4, 'iron2'))
-    Z = [FLOOR + .3, FLOOR + 3.9, FLOOR + 7.4, y - .8]
-    for i, h in enumerate(Z):
+    ZH = [FLOOR + .3, FLOOR + 3.9, FLOOR + 7.4, y - .8]
+    for i, h in enumerate(ZH):
         o = .24 if i == 3 else 0
         g.add(rodn(at(LS - .5 + o, -4.0, h), at(LS - .5 + o, 4.0, h), .10, 4, 'iron2'))
         if i:
             for k in range(3):
                 for m in (0, 1):
-                    g.add(rodn(at(LS - .5 - .07 * m, X4[k + m], Z[i - 1]), at(LS - .5 - .07 * m, X4[k + 1 - m], h), .06, 3))
+                    g.add(rodn(at(LS - .5 - .07 * m, X4[k + m], ZH[i - 1]), at(LS - .5 - .07 * m, X4[k + 1 - m], h), .06, 3))
     for sd in (-1, 1):                                             # its sides run back into the hill
-        st = [LS - .5, 1235, 1238, 1241]
-        T_ = lambda s: CO.y(max(s, 1232.2)) - .7
-        G_ = lambda s: CO.ground(max(s, 1232.2), sd * 4.8) - .4
+        st = [LS - .5, (Z + 115), (Z + 118), (Z + 121)]
+        T_ = lambda s: CO.y(max(s, (Z + 112.2))) - .7
+        G_ = lambda s: CO.ground(max(s, (Z + 112.2)), sd * 4.8) - .4
         for a, b in zip(st, st[1:]):
             g.add(rodn(at(b, sd * 4.45, G_(b)), at(b, sd * 4.35, T_(b)), .13, 4, 'iron2'))
             g.add(rodn(at(a, sd * 4.35, T_(a)), at(b, sd * 4.35, T_(b)), .10, 3, 'iron2'))
@@ -430,9 +432,9 @@ for i in range(12):                                                # slanting be
 glow(lp, lambda p, n: (lambda u: C3_[int(u)] + (C3_[min(3, int(u) + 1)] - C3_[int(u)]) * (u - int(u)))(clamp((p.x + SW) / (2 * SW), 0, .999) * 3) * (.55 + .35 * abs(math.sin(p.x * 2.1 + p.z * .8))))
 add(pair('screen', g, lp))
 point('screen', 'Screen_1', (0, .27, SZ), (0, 1, 0), [2 * SW, 2 * SH])
-yF = CO.y(1320)
+yF = CO.y((Z + 200))
 for sd in (-1, 1):
-    put('screen', 1349.5, sd * 9.5, yF - CO.y(1349.5), -sd * .16)
+    put('screen', (Z + 229.5), sd * 9.5, yF - CO.y((Z + 229.5)), -sd * .16)
 
 # ================================================================ the podium: three blocks of pressed snow in steel, a light in the medal's colour (front = +z in the game, steps as STUMPS in podium-hp3.js)
 STUMPS = [(0, 1.30, .98, '#FFC928'), (-1.95, .92, .88, '#DFE9FF'), (1.95, .62, .88, '#FF9A4A')]
@@ -477,7 +479,7 @@ for sd, c in ((1, 'R'), (-1, 'L')):
     for way, bk in ((1, ''), (-1, 'back_')):
         for n, name in ((2, f'level_{c}_LOD1' if way > 0 else f'level_back_{c}'), (1, f'level_{c}_LOD2' if way > 0 else f'level_back_{c}_LOD1')):
             far = stand(sd, 1)
-            for i, (k, x, a, z) in enumerate(seat_places(7)):
+            for i, (k, x, a, z) in enumerate(seat_places()):
                 far_fan(far, sd, x, a, z, 100 * k + i, n, way)
             add(solid(name, course(far)))
         for part in (0, 1):
@@ -514,11 +516,11 @@ def row(c, S0, n, d, floor):
 
 
 for c in 'RL':
-    row(c, 1164, 8, 30, FLOOR)                                     # the pit
-    row(c, 1296, 5, 11.8, yF)                                      # beside the run-out
+    row(c, (Z + 44), 8, 30, FLOOR)                                     # the pit
+    row(c, (Z + 176), 5, 11.8, yF)                                      # beside the run-out
 # the big flight: the lens swings to one side of him (pickSide in hp3act.js: where no rival flies, so it can be either), looks 30 to 60 degrees across, a little down:
 # there, on both hillsides, a curved stand climbs the snow and he flies in front of it
-AC, AR_, AN_ = 1220.0, 45.0, [28.5, 38.9, 49.3, 59.7, 70.1, 80.5]
+AC, AR_, AN_ = (Z + 100), 45.0, [28.5, 38.9, 49.3, 59.7, 70.1, 80.5]
 for sd in (1, -1):
     for a in AN_:
         t = math.radians(a)
@@ -534,9 +536,9 @@ for sd in (1, -1):
     a = math.radians(44)
     more('mast', AC + 56 * math.cos(a), sd * 56 * math.sin(a), max(27, CO.ground(AC + 56 * math.cos(a), sd * 56 * math.sin(a)) - 1.2) - CO.y(AC + 56 * math.cos(a)), sd * (math.pi / 2 - a))
 for i in range(3):                                                 # and behind the podium, across the way
-    put('level_R', 1339.2, (1 - i) * SL, yF - CO.y(1339.2), math.pi / 2)
-more('stand_end_a', 1339.2, 12, yF - CO.y(1339.2), math.pi / 2), more('stand_end_b', 1339.2, -12, yF - CO.y(1339.2), math.pi / 2)
-for s, d, f in ((1184, 40, FLOOR), (1212, -40, FLOOR), (1306, 23, yF), (1318, -23, yF)):
+    put('level_R', (Z + 219.2), (1 - i) * SL, yF - CO.y((Z + 219.2)), math.pi / 2)
+more('stand_end_a', (Z + 219.2), 12, yF - CO.y((Z + 219.2)), math.pi / 2), more('stand_end_b', (Z + 219.2), -12, yF - CO.y((Z + 219.2)), math.pi / 2)
+for s, d, f in (((Z + 64), 40, FLOOR), ((Z + 92), -40, FLOOR), ((Z + 186), 23, yF), ((Z + 198), -23, yF)):
     more('mast', s, d, f - CO.y(s), math.copysign(math.pi / 2 + math.radians(28), d))
 for k in list(PLACE):
     if k[0] == '+':

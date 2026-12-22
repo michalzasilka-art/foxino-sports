@@ -36,9 +36,12 @@ T.RAMPS.update({
     'coatA': ('#5C78D0', '#3A54A8', '#2A3A80', '#1B2458'),
     'coatB': ('#9A78D0', '#6E4EA8', '#4C3580', '#2E2058'),
     'coatC': ('#58A2AC', '#357884', '#265766', '#173648'),
+    'coatD': ('#FFAFA0', '#DE6A78', '#A0466E', '#5C2C5C'),
     'hatA': ('#FFA868', '#EE7A38', '#B34C44', '#74305A'),
     'hatB': ('#8FD0EE', '#4FA3D4', '#3A71AC', '#26457C'),
     'hatC': ('#FFF4DE', '#EAD9C4', '#B7A2B4', '#736490'),
+    'hatD': ('#FFE08A', '#F2B63C', '#B97A44', '#734A50'),
+    'mouth': ('#A8324E', '#8A2140', '#6A1734', '#4A1028'),
     'skin': ('#FFE0C0', '#E8B590', '#B9807C', '#7A5068'),
     'mitt': ('#FFF6E6', '#F0E2D2', '#BDAEC4', '#776C9C'),
 })
@@ -169,9 +172,16 @@ def mesh(name, V, N, F, C, U=None, mats=('M_Toy',), fm=None):
     return o
 
 
+def tinted(g, C):
+    """people of the painted crowd: each in the tint the game gives the same person from near (g.TT: point -> linear colour)"""
+    for i, t in getattr(g, 'TT', {}).items():
+        C[i] = np.array(C[i]) * t
+    return C
+
+
 def solid(name, g, reach=.6, ground=False):
     """a Geo -> an object, painted; only the points in use"""
-    C = T.paint(g, ground=ground, reach=reach)
+    C = tinted(g, T.paint(g, ground=ground, reach=reach))
     used = sorted({i for f in g.F for i in f})
     new = {o: i for i, o in enumerate(used)}
     names = sorted(set(g.mat))
@@ -190,7 +200,7 @@ def glow(g, col):
 
 def pair(name, g, lamps=None, **kw):
     """steel and lamps in one object with two materials"""
-    C = T.paint(g, ground=False, reach=kw.get('reach', .6)) if len(g.V) else []
+    C = tinted(g, T.paint(g, ground=False, reach=kw.get('reach', .6))) if len(g.V) else []
     parts = [(g, C)] + ([(lamps, lamps.paint_glow)] if lamps else [])
     V, N, F, K, M = [], [], [], [], []
     names = sorted({m for q, _ in parts for m in q.mat})

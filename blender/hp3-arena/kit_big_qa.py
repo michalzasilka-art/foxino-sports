@@ -50,7 +50,8 @@ def world(k, q):
     return np.stack([x * c + z * s + p[0], -(-x * s + z * c + p[-1]), V[:, 2] + CO.y(q['s']) + q['up']], 1), F     # (kept as x, -z, height: right-handed)
 
 
-SS = np.arange(1110, 1365, .2)
+Z = CO.C['pipe']['s1']
+SS = np.arange((Z + -10), (Z + 245), .2)
 LINE = np.array([(*CO.pos(s, 0), CO.heading(s)) for s in SS])
 
 
@@ -84,12 +85,12 @@ print('2 nearest to his board in the big flight (within 4.5 m of the middle; min
 
 L = json.load(open(lens))
 # the game's snow, as a cover
-gs, gd = np.concatenate([np.arange(1110, 1136, 2), np.arange(1136, 1199.9, 1.6), [1199.95, 1200.05], np.arange(1201, 1231.9, 3), [1231.95, 1232.05], np.arange(1233, 1362, 1.6)]), [-70, -40, -20, -12, -8, -5, -4.05, -3.95, -3.3, -3.2, 0, 3.2, 3.3, 3.95, 4.05, 5, 8, 12, 20, 40, 70]
+gs, gd = np.concatenate([np.arange((Z + -10), (Z + 16), 2), np.arange((Z + 16), (Z + 79.9), 1.6), [(Z + 79.95), (Z + 80.05)], np.arange((Z + 81), (Z + 111.9), 3), [(Z + 111.95), (Z + 112.05)], np.arange((Z + 113), (Z + 242), 1.6)]), [-70, -40, -20, -12, -8, -5, -4.05, -3.95, -3.3, -3.2, 0, 3.2, 3.3, 3.95, 4.05, 5, 8, 12, 20, 40, 70]
 SV, SF = [], []
 for s in gs:
     for d in gd:
         p = CO.pos(s, d)
-        SV.append((p[0], -p[-1], CO.ride(s, d) if abs(d) < min(4, CO.half_all(s) + .1) and not CO.in_void(s) and not 1136 <= s <= 1200 else CO.y(s) if abs(d) < 4 and 1136 <= s <= 1184 else CO.ride(s, d) if abs(d) < 3.25 and 1184 < s <= 1200 else CO.y(s) - .02 if abs(d) < 4 and 1184 < s <= 1200 else CO.ground(s, d)))
+        SV.append((p[0], -p[-1], CO.ride(s, d) if abs(d) < min(4, CO.half_all(s) + .1) and not CO.in_void(s) and not (Z + 16) <= s <= (Z + 80) else CO.y(s) if abs(d) < 4 and (Z + 16) <= s <= (Z + 64) else CO.ride(s, d) if abs(d) < 3.25 and (Z + 64) < s <= (Z + 80) else CO.y(s) - .02 if abs(d) < 4 and (Z + 64) < s <= (Z + 80) else CO.ground(s, d)))
 m = len(gd)
 for i in range(len(gs) - 1):
     for j in range(m - 1):

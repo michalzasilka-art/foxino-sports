@@ -122,7 +122,7 @@ add(sheet('pipe_in_LOD1', COLS, [0, 2.3, 5.5, 8.51, 11.2, 15.2, 22 + LAP], grown
 
 # where it ends (s 1120): the walls run down to the platform in 9 m instead of being cut off
 OUTC = COLS[:-2] + [(d, H + u, 0, 1, 0, V_NONE) for d, u in ((PX + 2.4, .10), (13.0, .06), (17, .3), (22, .7), (28, 1.2), (34, 1.0))]
-yo = CO.y(1119.99)
+yo = CO.y(PI['s1'] - .01)
 
 
 def ending_at(c, sd, a):
@@ -131,7 +131,7 @@ def ending_at(c, sd, a):
     out = max(0, c[0] - PX)
     run = 8.0 + 1.1 * math.sin(sd * 2 + c[0] * .5) * min(1, out / 5) + out * .12
     k = 1 - T.sstep(-.12, 1, a / run)
-    return CO.y(1120 + a) - yo + (.16 + .03 * out) * min(1, out) * (1 - k) - .30 * T.sstep(.86, 1, a / run) * min(1, out / 2 + .1) + k / (1 - T.sstep(-.12, 1, 0)) * c[1]
+    return CO.y(PI['s1'] + a) - yo + (.16 + .03 * out) * min(1, out) * (1 - k) - .30 * T.sstep(.86, 1, a / run) * min(1, out / 2 + .1) + k / (1 - T.sstep(-.12, 1, 0)) * c[1]
 
 
 def ending(c, sd, a):
@@ -251,33 +251,122 @@ def stand(sd, l=0):
     return g
 
 
-def far_fan(g, sd, x, a, z, k, tris, way=1):
-    """a person far away: 6, 2 or 1 triangles, turned up the hill, where he comes from (way -1: down the hill, for a camera that looks back up)"""
-    r = random.Random(k)
-    coat, hat = r.choice((('coatA', 'hatA'), ('coatB', 'hatC'), ('coatC', 'hatA'), ('coatA', 'hatC'), ('coatB', 'hatB')))
-    y = math.radians(38 + r.uniform(-14, 14)) * way
-    f = V3((-sd * math.cos(y), -math.sin(y), 0))                   # where the person looks
-    u = V3((-f.y, f.x, 0))
-    o, q, s = V3((sd * x, a, z)), Geo(), r.uniform(.94, 1.12)
-    P = lambda i, j, e=0: o + u * i * s + V3((0, 0, j * s)) + f * e
-    if tris > 2:
-        q.poly([q.v(P(-.24, 0), f), q.v(P(.24, 0), f), q.v(P(.36, 1.05), f + u * .4), q.v(P(-.36, 1.05), f - u * .4)])
-        q.look(coat, ao=0, fn=lambda p, m, _, e: (coat, clamp(.05 + .55 * (p.z - z)), 0))
-        h = Geo()
-        h.poly([h.v(P(-.05, 1.08, .06), f), h.v(P(.22, 1.36, .06), f + u * .4), h.v(P(.04, 1.70, .04), f + V3((0, 0, .5))), h.v(P(-.22, 1.40, .06), f - u * .4)])
-        q.add(h.look(hat, h=.6, ao=0))
-        j = (1.02, 1.85) if r.random() < .75 else (.62, 1.38)
+# ================================================================ people: round heads with woolly hats, shoulders, a scarf, mittens. They look towards Blender's -Y
+# who sits on which seat is decided once, by the seat's number: near and far show the same person, so nobody changes when the picture switches
+KIND = [('coatA', 'hatA', 'hatA', 0.0), ('coatB', 'hatC', 'rail', .06), ('coatC', 'hatD', 'hatD', -.05), ('coatD', 'hatB', 'hatB', 0.0)]      # coat, hat, scarf, how they lean
+ARMS = [(((-.45, -.06, 1.30), (-.52, -.10, 1.82)), ((.45, -.06, 1.30), (.55, -.10, 1.76))),              # both arms up
+        (((-.42, -.06, 1.38), (-.44, -.10, 1.98)), ((.47, -.10, .94), (.30, -.40, 1.10))),               # one waves, one fist in front
+        (((-.46, -.06, 1.38), (-.10, -.12, 1.94)), ((.46, -.06, 1.38), (.10, -.12, 1.94))),              # claps over the head
+        (((-.45, -.06, 1.32), (-.47, -.14, 1.84)), ((.45, -.06, 1.32), (.47, -.14, 1.84)))]              # holds a scarf up high
+TINTS = ['#FFFFFF', '#FFEBD2', '#FFDCCB', '#EFE6F5', '#DDBFA8', '#B4907A']                      # only warm ones: the tint also colours the face, light to dark
+
+
+def who(key):
+    """seat number -> (kind, size, tint); every sixth is a child"""
+    r = random.Random(7000 + key * 13)
+    return r.choices((0, 1, 2, 3), (35, 30, 27, 8))[0], round(r.uniform(.70, .82) if r.random() < .17 else r.uniform(.92, 1.13), 3), r.randrange(len(TINTS))
+
+
+def now(g, f):
+    """paint at once: f(point, normal) -> (ramp, height on it)"""
+    for i, (p, n) in enumerate(zip(g.V, g.N)):
+        q, h = f(p, n)
+        g.M[i] = (q, None, None, 0, 1, clamp(h), None)
+    return g
+
+
+def person(k, near):
+    coat, hat, scarf, lean = KIND[k]
+    g, front = Geo(), lambda c, n: n.y < .75
+    cloth = lambda p, n: (coat, .44 + .40 * clamp((p.z - .42) / .7) + .12 * n.z)
+    if near:                                                       # 87 triangles (97 with the long scarf), open at the back
+        g.add(now(lathe([(.21, 0), (.25, .47)], 6, -math.pi / 2, (1.0, .72)).cull(front), lambda p, n: ('ink2', .16 + .5 * p.z)))        # trousers, then a padded jacket with round shoulders
+        g.add(now(lathe([(.315, .42), (.375, .90), (.275, 1.14)], 6, -math.pi / 2, (1.0, .72)).cull(front), cloth))
+        g.add(now(lathe([(.27, 1.08), (.20, 1.235)], 6, -math.pi / 2, (1.0, .9)).cull(front), lambda p, n: (scarf, .66 if p.z > 1.2 else .34)))
+        g.add(now(lathe([(.17, 1.20), (.24, 1.40)], 8, -math.pi / 2 + math.pi / 8).cull(lambda c, n: n.y < .4), lambda p, n: ('skin', .62 + .3 * (p.z - 1.22) / .2 - .25 * max(0, n.y))))
+        g.add(now(lathe([(.258, 1.415), (.228, 1.61), (0, 1.735)], 8, -math.pi / 2 + math.pi / 8).cull(front), lambda p, n: (hat, .52 + .34 * n.z)))
+        b = Geo()                                                  # the bobble
+        b.poly([b.v((.092 * math.cos(a), -.10 - .03 * math.sin(a), 1.775 + .088 * math.sin(a)), (math.cos(a), -1, math.sin(a))) for a in [math.tau * i / 6 for i in range(6)]])
+        g.add(now(b, lambda p, n: ('mitt', .66 + .2 * n.z)))
+        f = Geo()                                                  # two eyes and a laughing mouth, 12 mm in front of the face
+        S = lambda x, z: f.v((x, -(.17 + .07 * (z - 1.20) / .2) * math.cos(math.pi / 8) - .012, z), (0, -1, 0))
         for m in (-1, 1):
-            t = Geo()
-            t.tri(t.v(P(m * .24, j[0]), f), t.v(P(m * .40, j[0] - .08), f), t.v(P(m * (.56 if j[1] > 1.5 else .74), j[1]), f))
-            q.add(t.look(coat, ao=0, fn=lambda p, n, _, e: ('mitt' if p.z - z > (j[1] - .1) * s else coat, .5, 0)))
-    elif tris == 1:
-        q.tri(q.v(P(-.40, 1.62), f + V3((0, 0, .4))), q.v(P(.40, 1.62), f + V3((0, 0, .4))), q.v(P(r.uniform(-.1, .1), .1), f))
-        q.look(coat, ao=0, fn=lambda p, m, _, e: (hat if p.z - z > 1.3 * s else coat, clamp(.05 + .3 * (p.z - z)), 0))
+            f.quad(S(m * .076 - .021, 1.335), S(m * .076 + .021, 1.335), S(m * .076 + .021, 1.39), S(m * .076 - .021, 1.39))
+        eyes = len(f.V)
+        f.quad(S(-.034, 1.256), S(.034, 1.256), S(.064, 1.310), S(-.064, 1.310))
+        now(f, lambda p, n: ('ink', .12))
+        for i in range(eyes, len(f.V)):
+            f.M[i] = ('mouth', None, None, 0, 1, .5, None)
+        g.add(f)
+        for m, (e, h) in zip((-1, 1), ARMS[k]):
+            e, h = V3(e), V3(h)
+            t = tube([(m * .28, 0, 1.0), e, h], [.105, .09, .07], 3, dome=False).cull(lambda c, n: n.y < .6 and n.z < .6)               # nobody sees them from above
+            g.add(now(t, lambda p, n: (coat, .66 + .12 * (p.z - 1) + .12 * n.z)))
+            d, w = (h - e).normalized(), Geo()                     # a round mitten
+            u = d.cross(V3((0, 1, 0))).normalized()
+            q = d.cross(u)
+            c = h + d * .05
+            O = [w.v(c + a * .10, a) for a in (d, -d, u, -u, q, -q)]
+            for a in (0, 1):
+                for x, y in ((2, 4), (4, 3), (3, 5), (5, 2)):
+                    w.tri(O[a], O[x], O[y])
+            g.add(now(w.cull(lambda c, n: n.y < .45), lambda p, n: ('mitt', .62 + .25 * n.z)))
+    else:                                                          # 14 triangles: the same outline as a card, its light bent round
+        P = lambda q, L, ny=-1: [q.v((x, y, z), (x * 2.2, ny, nz)) for x, y, z, nz in L]
+        q = Geo()
+        q.poly(P(q, [(-.24, 0, 0, 0), (.24, 0, 0, 0), (.375, 0, .92, .1), (.21, 0, 1.24, .6), (-.21, 0, 1.24, .6), (-.375, 0, .92, .1)]))
+        g.add(now(q, lambda p, n: (coat, .30 + .50 * clamp(p.z / 1.1) + .10 * n.z)))
+        q = Geo()
+        q.poly(P(q, [(-.14, -.05, 1.22, -.2), (.14, -.05, 1.22, -.2), (.235, -.05, 1.43, .1), (-.235, -.05, 1.43, .1)]))
+        g.add(now(q, lambda p, n: ('skin', .55 + .3 * (p.z - 1.22) / .2)))
+        q = Geo()
+        q.poly(P(q, [(-.255, -.06, 1.42, .1), (.255, -.06, 1.42, .1), (.215, -.06, 1.62, .6), (0, -.06, 1.76, 1.0), (-.215, -.06, 1.62, .6)]))
+        g.add(now(q, lambda p, n: (hat, .50 + .30 * n.z)))
+        for m, (e, h) in zip((-1, 1), ARMS[k]):
+            e, h, q = V3(e), V3(h), Geo()
+            s = [V3((m * .23, .02, 1.12)), V3((m * .36, .02, .92))]
+            if k == 3:
+                q.tri(*[q.v(p, (m * .4, -1, .1)) for p in (*s, h)])
+            else:
+                q.poly([q.v(p, (m * .4, -1, .1)) for p in (*s, h + V3((m * .07, 0, .05)), h + V3((-m * .07, 0, .07)))])
+            g.add(now(q, lambda p, n, h=h: (coat, .80 if (p - h).length < .14 else .62)))
+    if k == 3:                                                     # the scarf held high: stripes, no sign and no flag
+        X = [(-.66, 1.56), (-.47, 1.90), (-.16, 1.83), (.16, 1.83), (.47, 1.90), (.66, 1.56)] if near else [(-.60, 1.80), (.60, 1.80)]
+        for i in range(len(X) - 1):
+            q, (x0, z0), (x1, z1) = Geo(), X[i], X[i + 1]
+            o = lambda x: (.17 if abs(x) < .6 else .02) if near else 0
+            q.quad(q.v((x0, -.17, z0 - .09), (x0 * .5, -1, 0)), q.v((x1, -.17, z1 - .09), (x1 * .5, -1, 0)), q.v((x1 + (.15 if near and x1 > .6 else 0), -.16, z1 + .09), (x1 * .5, -1, .3)), q.v((x0 - (.15 if near and x0 < -.6 else 0), -.16, z0 + .09), (x0 * .5, -1, .3)))
+            c = ('rail', 'mitt')[i % 2]
+            g.add(now(q, lambda p, n, c=c: (c, .62 + .15 * n.z)))
+    for i, p in enumerate(g.V):
+        g.V[i] = V3((p.x + lean * p.z, p.y - abs(lean) * .4 * p.z, p.z))
+    return g
+
+
+def far_fan(g, sd, x, a, z, key, tris, way=1):
+    """a person of the painted crowd: 13, 4 or 1 triangles, turned up the hill, where he comes from (way -1: down the hill, for a camera that looks back up)"""
+    k, s, tint = who(key)
+    y = math.radians(38 + random.Random(key).uniform(-14, 14)) * way
+    f = V3((-sd * math.cos(y), -math.sin(y), 0))                   # where the person looks
+    u, o, q = V3((-f.y, f.x, 0)), V3((sd * x, a, z)), Geo()
+    if tris > 2:
+        q = person(k, False)
+        for i, p in enumerate(q.V):                                # (-Y becomes f, X becomes u)
+            n = q.N[i]
+            q.V[i], q.N[i] = o + (u * p.x - f * p.y + V3((0, 0, p.z))) * s, u * n.x - f * n.y + V3((0, 0, n.z))
     else:
-        w = r.uniform(.18, .34)
-        q.poly([q.v(P(-.36, .45), f), q.v(P(.36, .45), f), q.v(P(w, 1.66), f + V3((0, 0, .4))), q.v(P(-.52 + w, 1.74), f + V3((0, 0, .4)))])
-        q.look(coat, ao=0, fn=lambda p, m, _, e: (hat if p.z - z > 1.3 * s else coat, clamp(.05 + .3 * (p.z - z)), 0))
+        coat, hat = KIND[k][:2]
+        P = lambda i, j, e=0.0, b=0.0: q.v(o + (u * i + V3((0, 0, j)) + f * e) * s, f + u * b + V3((0, 0, .3)))
+        if tris == 1:
+            q.tri(P(-.40, 1.62), P(.40, 1.62), P(0, .1))
+            now(q, lambda p, n: (hat, .6) if p.z - z > 1.3 * s else (coat, .4))
+        else:
+            q.poly([P(-.27, .2, 0, -.3), P(.27, .2, 0, .3), P(.38, 1.2, 0, .3), P(-.38, 1.2, 0, -.3)])
+            q.poly([P(-.18, 1.22, .05, -.3), P(.18, 1.22, .05, .3), P(.20, 1.70, .05, .3), P(-.20, 1.70, .05, -.3)])
+            now(q, lambda p, n: (coat, .38 + .3 * (p.z - z) / s) if p.z - z < 1.21 * s else ('skin', .62) if p.z - z < 1.4 * s else (hat, .66))
+    if not hasattr(g, 'TT'):
+        g.TT = {}
+    g.TT.update({i + len(g.V): L(TINTS[tint]) for i in range(len(q.V))})
     g.add(q)
 
 
@@ -286,7 +375,7 @@ for sd, c in ((1, 'R'), (-1, 'L')):
     for way, bk in ((1, ''), (-1, 'back_')):                       # back_ = the same stand for a camera further down the hill
         for n, name in ((2, f'stand_{c}_LOD1' if way > 0 else f'stand_back_{c}'), (1, f'stand_{c}_LOD2' if way > 0 else f'stand_back_{c}_LOD1')):
             far = stand(sd, 1)
-            for i, (k, x, a, z) in enumerate(seat_places(7)):
+            for i, (k, x, a, z) in enumerate(seat_places()):
                 far_fan(far, sd, x, a, z, 100 * k + i, n, way)
             add(solid(name, course(far, S)))
         for part in (0, 1):                                        # the crowd in the middle distance: two halves that hop in turns
@@ -307,57 +396,8 @@ for m, name in ((-1, 'stand_end_a'), (1, 'stand_end_b')):          # closes the 
     add(solid(name, course(g)))
 
 
-# ================================================================ people: they look towards Blender's -Y
-def person(k, near, arms, lean=0.0):
-    coat, hat = (('coatA', 'hatA'), ('coatB', 'hatB'), ('coatC', 'hatC'))[k]
-    g = Geo()
-    if near:                                                       # 60 triangles, open at the back
-        b = lathe([(.24, 0), (.35, .94), (.12, 1.22)], 6, 0, (1.0, .72))
-        g.add(b.look(coat, z0=-.3, z1=1.25, ao=0))
-        h = lathe([(.13, 1.10), (.205, 1.38)], 6, 0, (1.0, .95))
-        h.cull(lambda c, n: n.y < .3)                              # (the hat hides the open neck)
-        g.add(h.look('skin', ao=0, fn=lambda p, n, _, e: ('skin', clamp(.62 - .25 * n.y - .5 * (1.38 - p.z)), 0)))
-        h = lathe([(.225, 1.36), (.20, 1.55), (0, 1.69)], 6, 0, (1.0, .95))
-        g.add(h.look(hat, ao=0, fn=lambda p, n, _, e: (hat, .50 + .3 * n.z, 0)))
-        g.cull(lambda c, n: n.y < .75)
-        for m, (e, f) in zip((-1, 1), arms):
-            t, e, f = tube([(m * .29, 0, 1.02), e, f], [.085, .07, .085], 3, dome=False), V3(e), V3(f)
-            t.cull(lambda c, n: n.y < .6 and n.z < .6)               # nobody sees them from above
-            t.look(coat, ao=0, fn=lambda p, n, _, q, f=f: ('mitt' if (p - f).length < .12 else coat, .55 + .15 * n.z, 0))
-            g.add(t)
-            w, d = Geo(), (f - e).normalized()                     # the mitten closes the arm
-            q = [w.v(f + V3((x, y, 0)) * .085, d) for x, y in ((-.95, .3), (.95, .3), (0, -1.0))]
-            w.tri(*q)
-            w.F = [i if (w.V[i[1]] - w.V[i[0]]).cross(w.V[i[2]] - w.V[i[0]]).dot(d) > 0 else (i[0], i[2], i[1]) for i in w.F]
-            g.add(w.look('mitt', h=.7, ao=0))
-    else:                                                          # 14 triangles
-        N = [V3((-.85, -.5, 0)), V3((0, -1, 0)), V3((.85, -.5, 0))]
-        q = Geo()
-        lo = [q.v(p, n) for n, p in zip(N, ((-.25, .10, 0), (0, -.18, 0), (.25, .10, 0)))]
-        hi = [q.v(p, n + V3((0, 0, .25))) for n, p in zip(N, ((-.36, .08, 1.02), (0, -.24, .98), (.36, .08, 1.02)))]
-        nk = q.v((0, .03, 1.24), (0, -.4, 1))
-        for i in (0, 1):
-            q.quad(lo[i], lo[i + 1], hi[i + 1], hi[i]), q.tri(hi[i], hi[i + 1], nk)
-        g.add(q.look(coat, z0=-.3, z1=1.25, ao=0))
-        h = Geo()
-        c = h.v((0, -.20, 1.36), (0, -1, 0))
-        h.fan(c, [h.v(p, n) for p, n in (((0, 0, 1.70), (0, -.3, 1)), ((-.21, .04, 1.40), (-1, -.3, .2)), ((0, -.05, 1.12), (0, -.6, -.6)), ((.21, .04, 1.40), (1, -.3, .2)))])
-        g.add(h.look(hat, ao=0, fn=lambda p, n, _, e: ('skin' if p.z < 1.38 else hat, .62, 0)))
-        for m, (e, f) in zip((-1, 1), arms):
-            f, t = V3(f), Geo()
-            t.poly([t.v(p, (m * .4, -1, .1)) for p in (V3((m * .24, -.03, 1.08)), V3((m * .37, .02, .90)), f + V3((m * .09, 0, -.02)), f + V3((m * -.07, 0, .03)))])
-            t.F = [i if (t.V[i[1]] - t.V[i[0]]).cross(t.V[i[2]] - t.V[i[0]]).y < 0 else (i[0], i[2], i[1]) for i in t.F]      # both halves look forward
-            g.add(t.look(coat, ao=0, fn=lambda p, n, _, q, f=f: ('mitt' if (p - f).length < .12 else coat, .55, 0)))
-    for i, p in enumerate(g.V):
-        g.V[i] = V3((p.x + lean * p.z, p.y - abs(lean) * .4 * p.z, p.z))
-    return g
-
-
-up = lambda m, o=.52, z=1.92: ((m * .50, -.04, 1.40), (m * o, -.08, z))
-POSE = [[up(-1), up(1)], [up(-1, .40, 2.0), ((.58, -.10, .92), (.46, -.34, 1.26))], [((-.44, -.26, 1.10), (-.10, -.50, 1.42)), ((.44, -.26, 1.10), (.10, -.50, 1.42))]]
-for k, n in enumerate('abc'):
-    add(solid('fan_' + n, person(k, True, POSE[k], (0, .06, -.05)[k])))
-    add(solid(f'fan_{n}_LOD1', person(k, False, POSE[k], (0, .06, -.05)[k])))
+for k, n in enumerate('abcd'):
+    add(solid('fan_' + n, person(k, True))), add(solid(f'fan_{n}_LOD1', person(k, False)))
 
 # ================================================================ the floodlight mast: it stands behind the stands, so its lowest 8 m are only four legs
 MH, FOOT, HID, TILT = CO.C['masts'][0]['h'], 1.5, 8.0, 38.0
@@ -467,8 +507,9 @@ for i in range(round((PI['s1'] - PI['full']) / PL)):
     put('pipe', PI['full'] + i * PL, 0)
 put('pipe_in', PI['s0'], 0), put('pipe_out', PI['s1'] - .01, 0)
 rnd = random.Random(8)
-for i in range(12):
-    put('pipe_track_' + 'ab'[i % 2], 959 + i * 12.6 + rnd.uniform(-2.5, 2.5), 0)
+NT = round((PI['s1'] - PI['full'] - 18) / 12.6)
+for i in range(NT):
+    put('pipe_track_' + 'ab'[i % 2], PI['full'] + 9 + i * 12.6 + rnd.uniform(-2.5, 2.5), 0)
 N = int((PI['s1'] - PI['full'] - 1) // SL)                          # stands along the whole pipe, without a gap
 for sd, c in ((1, 'R'), (-1, 'L')):
     a = PI['full'] + .5
@@ -486,9 +527,9 @@ for k, u in enumerate(CO.jump('q16')['rings']):
     put('ring', s, 0, h, 0, name=f'Ring_{k + 1}', tilt=round(tilt, 4)), put('ring_legs', s, 0, h)
 for k, v in PLACE.items():
     INFO[k]['place'] = v
-seats = lambda: [[k, round(x, 2), round(a, 2), round(z, 2)] for k, x, a, z in seat_places()]
+seats = lambda: [[k, round(x, 2), round(a, 2), round(z, 2), *who(100 * k + i)] for i, (k, x, a, z) in enumerate(seat_places())]
 print('PIECES', {k: v['tris'] for k, v in INFO.items()})
 print('MASTS', len(PLACE['mast']), 'STANDS', [PLACE['stand_R'][i]['s'] for i in (0, -1)])
 DETAIL = {k: dict(stand=a, fan=b, mast=c, pipe=d, pipe_in=e, pipe_out=e, ring=f, pipe_track=g) for k, a, b, c, d, e, f, g in (('high', [24, 50, 110], 15, [62, 110], 45, 60, 40, 45), ('low', [20, 45, 90], 0, [0, 90], 35, 45, 30, 35))}
-json.dump(dict(detail=DETAIL, course=CO.C['version'], fall=S, deck=DECK, seats=dict(note='people of one stand: [row, metres outwards from the boards, metres ahead of the middle, height over the deck]; minus fall x metres ahead', at=seats()), pieces=INFO), open(OUT + '/arena-kit.json', 'w'))
+json.dump(dict(detail=DETAIL, course=CO.C['version'], fall=S, deck=DECK, seats=dict(note='people of one stand: [row, metres outwards from the boards, metres ahead of the middle, height over the deck, which person (fan_a .. d), size, tint]; minus fall x metres ahead', at=seats(), tint=TINTS), pieces=INFO), open(OUT + '/arena-kit.json', 'w'))
 export(OUT + '/arena-kit-full.glb', OBJ)
