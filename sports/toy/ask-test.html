@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- toy kit, local test of the question panel and the cards (not linked from anywhere, not for publishing). A stand-in engine clock, real question packages.
+     ?how=steer|tap  ?q=short|mid|long|word|words|max or ?pack=A2-G44  ?bg=<picture>  · drag or arrow keys move the lane, SPACE = lift-off, ENTER = answer with the lane, N = next -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Toy cards test</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/sports/snow/snow.css?v=2"><style>body{margin:0;height:100vh;background:linear-gradient(#4cc3ff,#cfeeff 45%,#3ed6c5 46%,#2a9fd0);background-size:cover;background-position:center;overflow:hidden}</style></head>
+<body><div id="hud"><div id="hudMain"><span id="hudBig">1st</span><span id="hudSmall">LAP 1/4 · 220 pts</span></div><div id="prog"><i id="progMe" style="left:20%"></i></div></div><div id="combo" hidden></div>
+<button id="leaveBtn" class="topbtn">‹ LEAVE</button><button id="muteBtn" class="topbtn">♪</button>
+<script src="/sports/packages.js?v=1"></script><script src="/sports/qbank.js?v=1"></script>
+<script type="module">
+import * as TA from './toyask.js?v=1';
+const Q = new URLSearchParams(location.search), how = Q.get('how') || 'steer'; if (Q.get('bg')) document.body.style.backgroundImage = `url(${Q.get('bg')})`;
+const E = { T: 0, asked: 2, right: 0, combo: 0, missed: [] }; let last = performance.now(), x = 1, len = 7;
+const FIX = { short: ['This is my ball. ', ' is red.', ['He', 'It', 'She'], 1], mid: ['My sister (go) ', ' to school by bus every day.', ['go', 'goes', 'going'], 1], long: ["'I have a headache,' Lucy told the teacher. — Lucy told the teacher that she ", ' (have) a headache.', ['had', 'haves', 'having'], 0],
+  word: ['Eva was happy when her new job came with more ', '.', ['representative', 'responsibility', 'disappointment'], 1], words: ['This is ', ' hotel in the whole city.', ['more expensive', 'the more expensive', 'the most expensive'], 2],
+  max: ["'I need help with my homework,' Tereza told her dad. — Tereza told her dad that she ", ' (need) help with her homework.', ['needed', 'need', 'needing'], 0], granny: ['My ', ' live in a small village near the sea.', ['grandchildren', 'great-grandparents', 'granddaughter'], 1] };
+const mk = FSQ.make, fx = FIX[Q.get('q')]; if (fx) FSQ.make = () => ({ before: fx[0], after: fx[1], right: fx[2][fx[3]], words: fx[2].map((text, i) => ({ text, ok: i === fx[3] })), correct: fx[3] }); else if (Q.get('pack')) localStorage.setItem('sports-packs', JSON.stringify([Q.get('pack')]));
+const FA = TA.makeFastAsk(E, { total: 16, burst: 'drops', onPick: (k) => { x = k; } });
+const ask = () => { const t0 = E.T; FA.ask({ how, tag: how === 'tap' ? 'JUMP 3 / 14' : 'JUMP 3 / 16', left: () => 1 - (E.T - t0) / len }).then((r) => { window.R = r; }); };
+addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') x = Math.max(0, x - 1); if (e.key === 'ArrowRight') x = Math.min(2, x + 1); if (e.key === ' ') FA.tuck(); if (e.key === 'Enter') FA.pass(Math.round(x)); if (e.key === 'n') ask(); });
+addEventListener('pointermove', (e) => { if (e.buttons) x = Math.max(0, Math.min(2, e.clientX / innerWidth * 3 - 0.5)); });
+const f = (t) => { E.T += (t - last) / 1000 * (window.HOLD ? 0 : 1); last = t; if (how !== 'tap' && !window.NOLANE) FA.lane(Math.round(x), x); FA.update(); requestAnimationFrame(f); }; requestAnimationFrame(f);
+window.TT = { E, FA, TA, ask, setX: (v) => { x = v; }, FIX, mk }; await document.fonts.load('400 20px "Lilita One"'); await document.fonts.load('900 20px Nunito'); window.READY = 1; if (!Q.get('wait')) ask();
+</script></body></html>
