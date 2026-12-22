@@ -23,7 +23,7 @@ export function makePodium(E, o = {}) {
   // ---- the blocks (until Blender H's podium is there)
   if (o.stump) { const s = o.stump; s.position.set(0, 0, 0); s.rotation.set(0, 0, 0); applyToy(s, { cast: false }); G.add(s); }
   else STUMPS.forEach(([x, h, r], i) => {
-    const w = r * 2.02, b = new THREE.Mesh(paint(roundBox(w, h + 0.3, w * 0.92, 0.1, 2), 0xeaf2ff), snow); b.geometry.computeBoundingBox(); b.position.set(x, h - b.geometry.boundingBox.max.y, 0); G.add(b);
+    const w = r * 2.02, b = new THREE.Mesh(paint(roundBox(w, h + 0.3, w * 0.92, 0.1, 2), 0xb4c6f2), snow); b.geometry.computeBoundingBox(); b.position.set(x, h - b.geometry.boundingBox.max.y, 0); G.add(b);
     const e = new THREE.Mesh(new THREE.BoxGeometry(w * 1.02, 0.07, w * 0.94), steel); e.position.set(x, h - 0.16, 0); G.add(e); const l = new THREE.Mesh(new THREE.BoxGeometry(w * 0.86, 0.06, 0.05), toyMaterial('glow', { color: [0xffc928, 0xdfe9ff, 0xff9a4a][i], keep: 1 })); l.position.set(x, 0.12, w * 0.47); G.add(l); });
   G.traverse((m) => { if (m.isMesh) { m.userData.noCast = true; m.receiveShadow = true; } });
   const B = makeBlobs(G, 5, { opacity: 0.4 }); STUMPS.forEach(([x, , r], i) => B.set(i, x, 0, 0, r * 1.75)); B.hide(3); B.hide(4);
