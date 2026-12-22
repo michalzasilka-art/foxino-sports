@@ -55,7 +55,7 @@
 #ta.tap { --ch: 72px; }
 
 /* three long words: the cards use the whole width */
-#ta.long { --gap: 5px; --side: 5px; }
+#ta.long { --gap: 5px; --side: 5px; } #ta.steer.lit.long .ta-c:not(.me) { transform: scale(.985); }
 
 /* at the lift-off the cards shrink away (FA.tuck) */
 #ta.on.tuck .ta-c { opacity: 0; transform: scale(.3); pointer-events: none; transition: transform .16s ease-in, opacity .16s ease-in; }
