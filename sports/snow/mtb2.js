@@ -34,7 +34,7 @@ function whoosh(vol = 0.4) { if (isMuted()) return; try { const A = AC || (AC = 
 
 // ---------- a rider on his toy bike, with his clips ----------
 async function makeRider(E, file, cast) {
-  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = await L.loadAsync(`models/mtb2/${file}${MOB}.glb?v=1`), sc = g.scene, root = new THREE.Group(), body = new THREE.Group(); sc.scale.setScalar(RIDER_K); body.add(sc); root.add(body); E.scene.add(root);
+  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = await L.loadAsync(`models/mtb2/${file}${cast ? MOB : '-m'}.glb?v=1`), sc = g.scene, root = new THREE.Group(), body = new THREE.Group(); sc.scale.setScalar(RIDER_K); body.add(sc); root.add(body); E.scene.add(root);
   sc.traverse((o) => { if (!o.isMesh) return; o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; o.receiveShadow = false; if (o.isSkinnedMesh) o.frustumCulled = false; }); applyToy(sc, { cast: cast ? undefined : false });
   const n = (nm) => sc.getObjectByName(nm), bikeN = n('mtb_bike'), bs = bikeN ? bikeN.scale.x : 0.8, fork = n('fork_bars'), rest = fork ? fork.quaternion.clone() : null, axis = new THREE.Vector3(0, 0.941, 0.337).normalize(), q = new THREE.Quaternion(), wF = n('wheel_front'), wR = n('wheel_rear');
   const levels = [[], [], []]; sc.traverse((o) => { const m = /_LOD(\d)$/.exec(o.name); if (m) levels[+m[1]].push(o); }); const glow = n('HeadGlow'); if (glow) glow.visible = false;
