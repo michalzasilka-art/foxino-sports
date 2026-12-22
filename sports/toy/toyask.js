@@ -15,6 +15,7 @@
 // Right: a tick on the card, a burst, gone in 0.45 s. Wrong: a cross on his card and a tick on the right one, with the whole right sentence, for 1 s
 // while play goes on; the missed question comes back once. FA.bottom() is the lowest pixel the question covers, for the camera.
 import { burst } from '../burst.js?v=2';
+import { isMuted } from '/penalty/sound.js';
 
 export const COLORS = ['#E84FB5', '#FFC928', '#2F6BFF'], EDGES = ['#A92F86', '#C98A12', '#2347B8'], SHAPES = ['triangle', 'circle', 'square'], INK = '#221C46', CREAM = '#FFF3DA';
 // the three shapes in a 100 x 100 box, corners as round as a toy's
@@ -42,6 +43,10 @@ export function fitWord(t, w, h, max, min) {
   }
 }
 
+// a light tick when another card lights up (a wooden 'tock' of 25 ms) and 10 ms of vibration; the mute button silences the sound
+let AC = null; const ctx = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} return AC; };
+function tick() { try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} if (isMuted()) return; try { const A = ctx(), t = A.currentTime, q = A.createOscillator(), g = A.createGain(); q.type = 'triangle'; q.frequency.setValueAtTime(1180, t); q.frequency.exponentialRampToValueAtTime(620, t + 0.03); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.11, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035); q.connect(g).connect(A.destination); q.start(t); q.stop(t + 0.045); } catch (e) {} }
+
 export function makeFastAsk(E, o = {}) {
   const total = o.total || 20, gap = o.gap ?? 3, againAfter = o.againAfter ?? 2, kind = o.burst || 'confetti';
   if (!document.getElementById('taCss')) { const l = document.createElement('link'); l.id = 'taCss'; l.rel = 'stylesheet'; l.href = new URL('./toy.css?v=1', import.meta.url).href; l.onload = () => fit(); document.head.appendChild(l); }
@@ -49,10 +54,11 @@ export function makeFastAsk(E, o = {}) {
   root.innerHTML = `<div class="ta-col"><div class="ta-q" role="status"><span class="ta-tag"></span><div class="ta-sw"><div class="ta-s"></div></div><div class="ta-bar"><b></b></div></div><div class="ta-row">${[0, 1, 2].map((k) => `<button type="button" class="ta-c k${k}" data-k="${k}"><span class="ta-w"></span><span class="ta-sh">${shapeSVG(k)}</span><span class="ta-mark"></span></button>`).join('')}<div class="ta-me"><i></i></div></div></div>`;
   document.body.appendChild(root);
   const $ = (s) => root.querySelector(s), qEl = $('.ta-q'), tagEl = $('.ta-tag'), sEl = $('.ta-s'), barEl = $('.ta-bar'), barB = $('.ta-bar b'), row = $('.ta-row'), meEl = $('.ta-me'), cards = [...root.querySelectorAll('.ta-c')];
-  let A = null, pend = [], closeT = null, hideT = null, laneK = -2, laneX = -9, barV = -1;
+  let A = null, pend = [], closeT = null, hideT = null, laneK = -2, laneX = -9, barV = -1, lastK = 1;
   const pickOf = (a) => a.opts.onPick || o.onPick, live = () => A && !A.done && !A.tucked;
   const choose = (k) => { if (!live() || k >= A.n) return; if (A.tap) { if (E.T - A.t0 > 0.25) answer(k); } else { const f = pickOf(A); if (f) f(k); } };   // (a tap in the first quarter second was meant for the game, not for the card that just appeared)
   cards.forEach((b, k) => { b.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (A && !A.tap) choose(k); }); b.addEventListener('click', (e) => { e.stopPropagation(); if (A && A.tap) choose(k); }); });
+  addEventListener('pointerdown', ctx, { once: true, capture: true });   // (phones allow sound only after a touch)
   addEventListener('keydown', (e) => { if (/^[123]$/.test(e.key) && !e.repeat) choose(+e.key - 1); });
 
   const FA = {
@@ -76,17 +82,18 @@ export function makeFastAsk(E, o = {}) {
         FA.q = q; FA.open = true; laneK = -2; laneX = -9; barV = -1;
         tagEl.textContent = again ? 'AGAIN!' : (opts.tag || `${E.asked} / ${total}`); tagEl.className = 'ta-tag' + (again ? ' again' : '');
         cards.forEach((b, k) => { b.hidden = k >= n; b.className = `ta-c k${k}`; b.setAttribute('aria-label', k < n ? `${['left', 'middle', 'right'][k]}: ${q.words[k].text}` : ''); b.lastElementChild.innerHTML = ''; });
-        root.className = tap ? 'tap' : 'steer'; root.style.opacity = ''; root.style.visibility = ''; bar(1); fit(); void root.offsetWidth; root.classList.add('on'); document.body.classList.add('ta-open');
+        root.className = tap ? 'tap' : 'steer'; root.style.opacity = ''; root.style.visibility = ''; bar(1); fit(); void root.offsetWidth; root.classList.add('on'); document.body.classList.add('ta-open'); if (!tap) FA.lane(Math.min(lastK, n - 1));   // (one card is always lit, from the first moment: the lane he was in last)
         setTimeout(() => { if (A && !A.done) root.classList.add('set'); }, 300);
         E.sfx && E.sfx.bubble && E.sfx.bubble();
       });
     },
-    // steer: the lane he is heading for (0 left, 1 middle, 2 right). x (0 .. 2, optional) = his exact place: Foxino slides with it, a k of -1 (between two
-    // lanes) means the nearest one, and the card changes only once he is clearly over the middle line (no flicker)
+    // steer: the lane he is heading for (0 left, 1 middle, 2 right). x (0 .. 2, optional) = his exact place: Foxino slides with it. Exactly one card is lit all the
+    // time: a k of -1 (between two lanes) means the nearest one, or the last one when x is not given, and the card changes only once he is clearly over the
+    // line between two lanes (0.12 of a lane, about 0.4 m: no flicker). Each change ticks
     lane(k, x) {
       if (!A || A.done || A.tap) return;
-      if (x != null) { const near = cl(Math.round(x), 0, A.n - 1); if (k < 0) k = near; if (laneK >= 0 && k !== laneK && Math.abs(x - laneK) < 0.6) k = laneK; }
-      if (k !== laneK) { laneK = k; root.classList.toggle('lit', k >= 0 && k < A.n); cards.forEach((b, i) => b.classList.toggle('me', i === k)); }
+      if (x != null) { const near = cl(Math.round(x), 0, A.n - 1); if (!(k >= 0)) k = near; if (laneK >= 0 && k !== laneK && Math.abs(x - laneK) < 0.62) k = laneK; } else if (!(k >= 0)) k = laneK >= 0 ? laneK : lastK;
+      if (k !== laneK) { if (laneK >= 0 && E.T - A.t0 > 0.12) tick(); laneK = lastK = k; root.classList.toggle('lit', k >= 0 && k < A.n); cards.forEach((b, i) => b.classList.toggle('me', i === k)); }
       const p = cl(x ?? k, 0, 2); if (Math.abs(p - laneX) > 0.004) { laneX = p; meEl.style.transform = `translateX(calc(${(p * 100).toFixed(1)}% + ${p.toFixed(3)} * var(--gap)))`; }
     },
     tuck() { if (A && !A.done && !A.tucked) { A.tucked = true; root.classList.add('tuck'); } },   // (the lift-off: the cards make room for the hoops, the sentence stays)
@@ -105,7 +112,7 @@ export function makeFastAsk(E, o = {}) {
   function sentence(q, full) { sEl.innerHTML = `${hints(q.before)}${full ? `<span class="ta-gap ok">${esc(q.right)}</span>` : '<span class="ta-gap"></span>'}${hints(q.after)}`; }
   function bar(v) { if (Math.abs(v - barV) < 0.004) return; barV = v; barB.style.transform = `scaleX(${v.toFixed(3)})`; barEl.classList.toggle('low', v < 0.3); }
 
-  // Sizes. The words: 26 px at 390 wide, all three alike, two lines where that is bigger; a long one goes down to 17. The sentence: 22 px, at most three
+  // Sizes. The words: 26 px at 390 wide, all three alike, two lines where that is bigger; a long one goes down to 17. The sentence: 24 px when it fits in two lines, else 22 px, at most three
   // lines down to 19 px, four at 18 (two and three on a phone on its side); the room for the
   // right word is kept free from the start, so nothing jumps when it appears. The cards never end below 40% of the screen, so the rider stays free. The pupil's own text size
   // counts too: the sentence grows first, then the cards take what room is left.
@@ -114,6 +121,7 @@ export function makeFastAsk(E, o = {}) {
     const ts = cl(parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1, 1, 2); root.style.removeProperty('--ch');
     const badge = parseFloat(getComputedStyle(root).getPropertyValue('--badge')) || 28, words = A.q.words.slice(0, A.n).map((x) => x.text), max = Math.round((big ? 36 : side ? 25 : 26) * Math.min(ts, 1.4)), lines = (fs) => (side ? (fs >= 18 ? 2 : 3) : fs >= 19 ? 3 : 4), limit = H * (side ? 0.44 : ts > 1.15 ? 0.45 : 0.4), top = qEl.offsetParent ? qEl.offsetParent.offsetTop : 60, rest = A.tap ? 0 : row.offsetHeight + badge / 2 + 9, sw = sEl.parentNode, lo2 = 15;
     let F, lo, fs = Math.round((big ? 30 : side ? 21 : W < 375 ? 21 : 22) * ts); sw.style.minHeight = '';
+    if (!side && !big) { const f = Math.round(24 * ts), rows = (p) => { sEl.style.fontSize = p + 'px'; sentence(A.q, true); const h = sEl.offsetHeight; sentence(A.q, false); return Math.round(Math.max(h, sEl.offsetHeight) / (p * 1.2)); }; if (rows(f) <= Math.min(2, rows(fs))) fs = f; }   // (a short sentence: 24 px when that costs no extra line, two at most)
     for (; ; fs--) { sEl.style.fontSize = fs + 'px'; sentence(A.q, true); const h1 = sEl.offsetHeight; sentence(A.q, false); const h = Math.max(h1, sEl.offsetHeight); if (fs <= lo2 || (h <= fs * 1.2 * lines(fs) + 8 && top + qEl.offsetHeight - sEl.offsetHeight + h + rest <= limit)) { sw.style.minHeight = h + 'px'; break; } }
     if (ts > 1) { const c = cards[0].offsetHeight, free = A.tap ? H : limit - top - qEl.offsetHeight - rest; root.style.setProperty('--ch', Math.round(Math.max(c, Math.min(c * (side ? 1.15 : 1.3), c + free))) + 'px'); }
     for (const long of [false, true]) { root.classList.toggle('long', long); const w = cards[0].clientWidth - (big ? 22 : 12), h = cards[0].clientHeight - badge * 0.3 - 8; F = words.map((t) => fitWord(t, w, h, max, 17)); lo = Math.min(...F.map((f) => f.fs)); F = F.map((f, k) => (f.fs > lo * 1.12 ? fitWord(words[k], w, h, lo * 1.12, 13) : f)); if (lo >= 19) break; }
