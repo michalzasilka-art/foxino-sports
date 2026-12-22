@@ -44,8 +44,8 @@ function shadow(name, x, z, rot, k = 1) { const s = info[name].shadow; if (s) SH
 function sky() {
   scene.fog = new THREE.Fog(0xffffff, 24, 120); const w = toyWorld(E, 'forest', { ahead: new THREE.Vector3(0, 0, 1), fog: [24, 120] }); if (Q.get('canopy')) w.canopy(+Q.get('canopy'));
   // far hills, close to the sky colour
-  const hill = new THREE.SphereGeometry(1, 18, 8); for (const [x, z, a, b] of [[-46, 128, 54, 13], [40, 140, 60, 17], [2, 178, 66, 15], [-105, 150, 60, 20], [110, 150, 66, 22]]) { const m = plain('#57bd72'); const o2 = new THREE.Mesh(hill, m); o2.scale.set(a, b, a * .5); o2.position.set(x, -1, z); scene.add(o2); }
-  const pl = new THREE.Mesh(new THREE.CircleGeometry(400, 48).rotateX(-Math.PI / 2), plain('#8EDB4B')); pl.position.y = -0.4; scene.add(pl);
+  const hill = new THREE.SphereGeometry(1, 18, 8); for (const [x, z, a, b] of [[-46, 128, 54, 13], [40, 140, 60, 17], [2, 178, 66, 15], [-105, 150, 60, 20], [110, 150, 66, 22]]) { const m = plain('#57bd72'); const o2 = new THREE.Mesh(hill, m); o2.scale.set(a, b, a * .5); o2.position.set(x, mode === 'set' ? -12 : -1, z); scene.add(o2); }
+  const pl = new THREE.Mesh(new THREE.CircleGeometry(400, 48).rotateX(-Math.PI / 2), plain('#8EDB4B')); pl.position.y = mode === 'set' ? -14 : -0.4; scene.add(pl);
 }
 
 let tris = 0;
@@ -68,7 +68,7 @@ if (mode === 'ride' || mode === 'land' || mode === 'side') {
 } else if (mode === 'row') {
   scene.background = C('#dff3ff'); const names = (Q.get('names') || 'forest_flowers_01,forest_mushrooms_01,forest_fern_01,forest_tuft_01,forest_bush_01,forest_rock_01,forest_stump_01,fox,forest_fence_01,forest_tree_round_01,forest_pine_01,forest_birch_01,forest_hut_01').split(',');
   const g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), PLATE()); g.receiveShadow = true; g.position.y = -0.004; scene.add(g);
-  let x = 0; const W = { fox: 0.95, forest_flowers_01: 1.3, forest_tuft_01: 0.55, forest_mushrooms_01: 0.8, forest_fern_01: 1.2, forest_stump_01: 1.2, forest_tall_01: 4.2, forest_pine_small_01: 1.9, forest_reed_01: 0.9, forest_old_tree_01: 6.2, forest_trunk_01: 13, forest_stumps_jump_01: 4.6, forest_root_drop_01: 8.6, forest_hollow_log_01: 10.2, forest_wall_01: 13, forest_moss_01: 1.1, forest_flat_stones_01: 1.0, forest_leaves_01: 1.0, forest_border_log_01: 3.0, forest_border_log_02: 3.0, forest_pine_01: 2.9, forest_birch_01: 2.4, forest_bush_01: 1.5, forest_rock_01: 1.7, forest_fence_01: 2.1, forest_ramp_01: 3.0, forest_tree_round_01: 3.0, forest_hut_01: 4.9 }, gap = 0.42, tot = names.reduce((s, n) => s + W[n] + gap, -gap);
+  let x = 0; const W = { fox: 0.95, forest_flowers_01: 1.3, forest_tuft_01: 0.55, forest_mushrooms_01: 0.8, forest_fern_01: 1.2, forest_stump_01: 1.2, forest_tall_01: 4.2, forest_pine_small_01: 1.9, forest_reed_01: 0.9, forest_old_tree_01: 6.2, forest_trunk_01: 13, forest_stumps_jump_01: 4.6, forest_root_drop_01: 8.6, forest_hollow_log_01: 10.2, forest_wall_01: 13, forest_moss_01: 1.1, forest_flat_stones_01: 1.0, forest_leaves_01: 1.0, forest_border_log_01: 3.0, forest_border_log_02: 3.0, forest_pine_01: 2.9, forest_birch_01: 2.4, forest_bush_01: 1.5, forest_rock_01: 1.7, forest_fence_01: 2.1, forest_ramp_01: 3.0, forest_tree_round_01: 3.0, forest_hut_01: 4.9, forest_valley_fence_01: 2.1 }, gap = 0.42, tot = names.reduce((s, n) => s + W[n] + gap, -gap);
   x = tot / 2; for (const n of names) { x -= W[n] / 2; const p = n === 'fox' ? await foxino('stand', 0.2) : piece(n, LOD); p.position.x = x; p.rotation.y = (TURN + (n === 'fox' ? 205 : 180)) * Math.PI / 180; scene.add(p); if (n !== 'fox') shadow(n, x, 0, p.rotation.y); else { sunL.position.x += x; sunL.target.position.x = x; } x -= W[n] / 2 + gap; }
   cam.fov = 14; const D = tot / 2 / Math.tan(cam.fov * Math.PI / 360) / cam.aspect * 1.04; cam.position.set(0, 1.9 + D * 0.17, -D); cam.lookAt(0, 1.9, 0); cam.updateProjectionMatrix();
 } else if (mode === 'one') {

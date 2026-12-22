@@ -924,6 +924,18 @@ def layout(at):
     return R
 
 
+def fit(name, g=None):
+    """the room a piece needs, in the words of the course's rules (metres at size 1): trunk and crown radius, where the crown begins, its top"""
+    g = g or PIECES[name](0)
+    R = lambda p: math.hypot(p.x, p.y)
+    crown = [p for p, m in zip(g.V, g.M) if m[0] in ("leaf", "pine", "young")] if any(k in name for k in BIG) else []
+    if not crown:
+        r = round(max(R(p) for p in g.V), 2)
+        return {"trunk": r, "crown": r, "from": 0, "top": round(max(p.z for p in g.V), 2)}
+    low = {id(p) for p in crown}
+    return {"trunk": round(max(R(p) for p in g.V if id(p) not in low and p.z < 1.0), 2), "crown": round(max(R(p) for p in crown), 2), "from": round(min(p.z for p in crown), 2), "top": round(max(p.z for p in g.V), 2)}
+
+
 def main(out):
     os.makedirs(out, exist_ok=True)
     for o in list(bpy.data.objects):
@@ -939,10 +951,11 @@ def main(out):
             ob = to_object(g, name + ("", "_LOD1", "_LOD2", "_LOD3")[l], col, {"reach": 0.9 if any(k in name for k in BIG + ("hut",)) else 0.45}, stands="trail" not in name)
             objs.append(ob)
             t.append(tris(ob))
+            f_ = f_ if l else fit(name, g)
             d = d or [round(x, 2) for x in ob.dimensions]
         over = [a for a, b in zip(t, LIMIT[name]) if a > b]
         info[name] = dict(tris=t, limit=LIMIT[name], size_xyz_m=[d[0], d[2], d[1]], verts=[len(o.data.vertices) for o in objs[-len(t):]],
-                          shadow=SHADOW.get(name), lod_from=next(v for k, v in LOD_FROM.items() if k in name))
+                          shadow=SHADOW.get(name), fit=f_, lod_from=next(v for k, v in LOD_FROM.items() if k in name))
         print("TOY", name, t, "limit", LIMIT[name], "OVER" if over else "ok", d)
     export(objs, os.path.join(out, "forest-kit-full.glb"))
     with open(os.path.join(out, "kit.json"), "w") as f:
