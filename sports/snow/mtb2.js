@@ -9,7 +9,7 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { LOW } from '/sports/perf.js?v=4';
 import { makeFastAsk } from '../toy/toyask.js?v=2';
-import { toyWorld, applyToy, makeBlobs, makeShade } from '../toy/toykit.js?v=3';
+import { toyWorld, applyToy, makeBlobs, makeShade, toyMaterial } from '../toy/toykit.js?v=3';
 import { makeToyFx, makeBeams } from '../toy/toyfx.js?v=3';
 import { makeTrack, sstep } from './mtb2track.js?v=6';
 import { makeWorld } from './mtb2world.js?v=18';
@@ -62,13 +62,13 @@ function shadowTwin(o, cells = 30) {
   const t = new THREE.SkinnedMesh(G, twinM ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); t.name = 'ShadowTwin'; t.bind(o.skeleton, o.bindMatrix); t.castShadow = true; t.receiveShadow = false; t.frustumCulled = false; t.onBeforeShadow = () => G.setDrawRange(0, Infinity); t.onBeforeRender = () => G.setDrawRange(0, 0); o.add(t); o.castShadow = false; o.userData.noCast = true; return t;
 }
 // ---------- a rider on his downhill bike, with his clips ----------
-async function makeRider(E, file, cast) {
-  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = await L.loadAsync(`models/mtb2/${cast ? file + MOB : file.replace('-ride', '-lite') + '-m'}.glb?v=5`), sc = g.scene, root = new THREE.Group(), body = new THREE.Group(); sc.scale.setScalar(RIDER_K); body.add(sc); root.add(body); E.scene.add(root);
+async function makeRider(E, file, cast, given) {   // (given: the teacher's board has 20 riders, it loads each file once and brings a copy)
+  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = given || await L.loadAsync(`models/mtb2/${cast ? file + MOB : file.replace('-ride', '-lite') + '-m'}.glb?v=5`), sc = g.scene, root = new THREE.Group(), body = new THREE.Group(); sc.scale.setScalar(RIDER_K); body.add(sc); root.add(body); E.scene.add(root);
   sc.traverse((o) => { if (!o.isMesh) return; o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; o.receiveShadow = false; if (o.isSkinnedMesh) o.frustumCulled = false; }); applyToy(sc, { cast: cast ? undefined : false }); if (cast) { const L = []; sc.traverse((o) => { if (o.isSkinnedMesh) L.push(o); }); const n = (o) => (o.geometry.index ? o.geometry.index.count : 0), top = Math.max(...L.map(n)); for (const o of L) if (n(o) > 9000) shadowTwin(o); else if (n(o) < top || top > 9000) { o.castShadow = false; o.userData.noCast = true; } }
   const n = (nm) => sc.getObjectByName(nm), bikeN = n('mtb_bike'), bs = bikeN ? bikeN.scale.x : 0.8, fork = n('fork_bars'), rest = fork ? fork.quaternion.clone() : null, axis = new THREE.Vector3(0, 0.941, 0.337).normalize(), q = new THREE.Quaternion(), wF = n('wheel_front'), wR = n('wheel_rear');
   const levels = [[], [], []]; sc.traverse((o) => { const m = /_LOD(\d)$/.exec(o.name); if (m) levels[+m[1]].push(o); }); const glow = n('HeadGlow'); if (glow) glow.visible = false;
   const mixer = new THREE.AnimationMixer(sc), acts = {}; for (const c of g.animations) { const a = mixer.clipAction(c); if (ONCE.has(c.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } acts[c.name] = a; }
-  if (cast) for (const [k, b] of [['trick_frontflip', 'trick_backflip'], ['trick_720', 'trick_360'], ['trick_backflip_nohander', 'trick_backflip']]) if (!acts[k] && acts[b]) acts[k] = acts[b];   // (a light rider without the three newest tricks shows the nearest one)
+  if (cast || given) for (const [k, b] of [['trick_frontflip', 'trick_backflip'], ['trick_720', 'trick_360'], ['trick_backflip_nohander', 'trick_backflip']]) if (!acts[k] && acts[b]) acts[k] = acts[b];   // (a light rider without the three newest tricks shows the nearest one)
   const R = { root, body, sc, mixer, acts, cur: '', curT: 0, cv: 0, lv: -1,
     lod(l) { if (l === R.lv) return; R.lv = l; levels.forEach((L, i) => L.forEach((o) => { o.visible = i === l; })); }, lamp(on) { if (glow) glow.visible = on; },   // (one level of the bike is drawn: 0 = the player's, 1 = near, 2 = far)
     wb: 0.614 * bs * RIDER_K, wr: 0.19 * bs * RIDER_K, dur: (nm) => (acts[nm] ? acts[nm].getClip().duration : 1.2),
@@ -176,7 +176,7 @@ export default {
   },
   all: () => [[S.st, S.me], ...S.racers.map((r) => [r.st, r.R])],
   menu() { S.phase = 'menu'; S.cam = null; },
-  async cast(E) { S.board = await (await import('./mtb2cast.js?v=1')).start(E, { S, T, W, C, FX, TW, SH, BL, CLR, makeRider, newState, pose, game: this }); },
+  async cast(E) { S.board = await (await import('./mtb2cast.js?v=1')).start(E, { THREE, S, T, W, C, FX, TW, SH, CLR, makeRider, makeBlobs, toyMaterial, newState, pose, game: this }); },
   async run(E) {
     this.reset(E); if (CL) { await CL.wait(); this.reset(E); }   // (the class: everybody starts when the teacher presses START; then the round's seed is known)
     S.phase = 'start'; S.t3 = 0; S.big.count(0); E.snapCam(); S.snd.start(); for (const n of ['3', '2', '1']) { E.banner(n, '', 600); await E.wait(0.7); }
@@ -241,7 +241,7 @@ export default {
     const down = T.y(s) - T.y(s + 4); if (st.boostT > 0) return most(P.boost); return most((open ? P.run : P.quick) + (P.chute - P.quick) * sstep(0.7, 2, down));   // (down: metres he falls on the next 4: a chute makes him fast)
   },
   update(E, dt, rdt) {
-    if (!S.me || !S.st) return; if (S.pod.on) { const s = C.finish.podium; S.pod.update(rdt); { const L = S.podFires; if (L.length) FX.fire(L[S.fi = (S.fi + 1) % L.length].localToWorld((S.fireAt ||= new THREE.Vector3()).set(0, 0.36, 0)), rdt, 1.1); } FA.update(rdt); FX.update(dt); TW.canopy(0.08); TW.update(rdt); { const g = S.pod.group.position, h = T.heading(s); SH.update(g.x, g.z, Math.sin(h), Math.cos(h)); } W.update(rdt, s, E.camera); W.draw(s, E.camera); S.snd.ride({ v: 0, leaves: 0.7 }); return; } const st = S.st, riding = S.phase === 'ride'; const q = S.q; S.uT += dt;   // (the cards count real seconds, FA.update(rdt): a tap counts at once in slow motion too)
+    if (!S.me || !S.st) return; if (S.pod.on) { const s = C.finish.podium; S.pod.update(rdt); { const L = S.podFires; if (L.length) FX.fire(L[S.fi = (S.fi + 1) % L.length].localToWorld((S.fireAt ||= new THREE.Vector3()).set(0, 0.36, 0)), rdt, 1.1); } FA.update(rdt); FX.update(dt); TW.canopy(0.08); TW.update(rdt); { const g = S.pod.group.position, h = T.heading(s); SH.update(g.x, g.z, Math.sin(h), Math.cos(h)); } W.update(rdt, s, E.camera); W.draw(s, E.camera); S.snd.ride({ v: 0, leaves: 0.7 }); return; } if (S.board) { S.board.update(E, dt, rdt); return; } const st = S.st, riding = S.phase === 'ride'; const q = S.q; S.uT += dt;   // (the cards count real seconds, FA.update(rdt): a tap counts at once in slow motion too)
     if (riding && q && !q.res) {   // the time to answer, in real seconds; the slow motion that keeps it fair
       q.t += rdt; const left = Math.max(0.05, TOTAL - q.t); let slow = 1;
       if (q.fork) { const m = q.Q.s0 - 0.5 - st.s; slow = m < 15 ? cl((Math.max(0.05, m) / Math.max(4, st.v)) / left, 0.02, 1) : cl((m - 14) / Math.max(4, st.v) / Math.max(0.3, 4.2 - q.t), 0.5, 1); } else if (st.air) slow = S.act.slow(st, left);   // (a fork: he keeps his full speed, the world runs a little slower while he reads)   // (the time is over just before he lands: the last moment of the flight shows what happened)

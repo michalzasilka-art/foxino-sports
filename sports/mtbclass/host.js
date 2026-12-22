@@ -107,7 +107,7 @@ function assignHelms() {
 addEventListener('message', (e) => {
   if (e.source !== cast.contentWindow) return; const m = e.data; if (!m || typeof m !== 'object' || !m.cast) return;
   if (m.cast === 'models') { castModels = m; renderStart(); }
-  else if (m.cast === 'ready') { castReady = true; castPost({ cast: 'seed', seed }); castPost({ cast: 'packs', packs: packIds }); castPost(playersMsg()); renderStart(); }
+  else if (m.cast === 'ready') { castReady = true; castPost({ cast: 'seed', seed }); castPost({ cast: 'packs', packs: packIds }); castPost(playersMsg()); if (phase === 'race' && NEWV[game]) castPost({ cast: 'go' }); renderStart(); }
   else if (m.cast === 'fakes' && FAKE) { m.list.forEach((x, i) => P.set(x.id, { pid: x.id, name: String(x.name).charAt(0) + String(x.name).slice(1).toLowerCase(), rider: RIDERS.includes(x.rider) ? x.rider : 'fox', online: true, n: i, fake: true, helm: x.helm | 0, helmFor: RIDERS.includes(x.rider) ? x.rider : 'fox' })); joined = Math.max(joined, m.list.length); renderList(); }   /* (?fake=N: the demo riders stand in the lobby like joined phones) */
   else if (m.cast === 'pos' && H) { const d = m.list.map((x) => x[2] ?? 0), l = m.list.map((x) => x[3] ?? 1), k = m.list.map((x) => x[4] || 'fox'), j = m.list.map((x) => x[5] ?? 0); m.list.forEach(([id, p], i) => { if (P.has(id) && !P.get(id).fake) H.send(id, { type: 'pos', p, n: m.n, d, i, l, k, j }); }); }   /* (d: every rider's progress for the phones' minimap, i: which one is this phone) */
   else if (m.cast === 'to' && H) { const p = P.get(m.id); if (p && !p.fake) H.send(m.id, { type: 'to', m: m.m }); }   /* (a sport's own message to one phone) */
