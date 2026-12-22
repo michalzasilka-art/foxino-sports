@@ -354,6 +354,9 @@ def crags():
 ICE_T, ICE_M, ICE_B = hexl("#BFE6F6"), hexl("#5CA6DC"), hexl("#16307A")
 
 
+LAYER = [np.array(c) for c in ((1.18, 1.10, 1.02), (0.80, 0.92, 1.06), (1.06, 1.12, 1.10), (0.62, 0.78, 1.00), (0.92, 1.00, 1.04))]   # storeys of old ice: milky, blue, light, deep, middle
+
+
 def ice_paint(y0, y1, seed=3):
     """light above, dark blue below; the worn edges are the lightest"""
     def f(P, N, c, A, edge):
@@ -366,18 +369,21 @@ def ice_paint(y0, y1, seed=3):
     return f
 
 
-def chasm(id, ice=False, seed=5, reach=46, row2=0.6, extra=None, step=6.2, skip=None):
+def chasm(id, ice=False, seed=5, reach=46, row2=0.6, extra=None, step=6.2, skip=None, layers=None):
     p, cut = Place(C, id), next(c for c in C.C["ground"]["cuts"] if c["id"] == id)
     s0, s1, fl = cut["s0"], cut["s1"], cut["y"] - p.y
     z0, z1 = s0 - p.s, s1 - p.s
     g = p.patch(s0 - 4, s1 + 4, -reach - 12, reach + 12, 0.4, 1.0)
     near, far = p.patch(s0 - 6, s0 - cut["bank"] - 0.05, -reach - 12, reach + 12, 0.5, 1.0), p.patch(s1 + cut["bank"] + 0.05, s1 + 6, -reach - 12, reach + 12, 0.5, 1.0)
-    rs, B = np.random.RandomState(seed), []
+    rs, B, B1 = np.random.RandomState(seed), [], []                                  # B near, B1 from far: the same but for the layers
     for sd, zw, rim in ((-1, z0, near), (1, z1, far)):                                 # the wall under the lip, and the wall he flies at
         x = -reach
         while x < reach:
             ax = abs(x)
             w = (step + 0.16 * max(0, ax - 10)) * rs.uniform(0.8, 1.25)
+            lay = bool(layers) and sd > 0 and layers[0] < x < layers[1]
+            if lay:
+                w = rs.uniform(1.5, 3.7)
             x += w / 2
             if skip and sd > 0 and skip[0] - w * 0.4 < x < skip[1] + w * 0.4:
                 x += w / 2
@@ -391,14 +397,27 @@ def chasm(id, ice=False, seed=5, reach=46, row2=0.6, extra=None, step=6.2, skip=
             if ax - r > 9.4:                                                              # beside his way the wall goes up in steps, not along the hill
                 lift, cap = 0.25 * abs(cap[0]) * r, (0.28 * cap[0], cap[1])
             q = dict(sides=5, slope=(2, 9), turn=math.pi / 2 * -sd + rs.uniform(-0.35, 0.35), flat=(1.0, 1.35 / r + 0.05), edge=0.20, snow=0.8, light=0.9, small=ax > 17)
+            if lay:                                                                       # the wall he sees right before he jumps: narrow columns of old ice in storeys, each storey its own blue, snow on the ledges
+                y1, z, k, n = top - 0.40, zw + rs.uniform(-0.1, 0.55), 0, rs.randint(2, 4)
+                B1.append(wedge(rs, x, z, r, fl - 1.5, y1, "step", cap=cap, **q))
+                while k < n:
+                    y0 = fl - 1.5 if k == n - 1 else y1 - rs.uniform(1.3, 3.4) * (1 + 0.5 * k)
+                    b = wedge(rs, x + rs.uniform(-0.12, 0.12) * w, z, r * rs.uniform(0.98, 1.10), y0 - (0.5 if k < n - 1 else 0), y1, "step", cap=cap if k == 0 else (rs.uniform(-0.10, 0.10), rs.uniform(-0.12, 0.02)), **{**q, "slope": (0, 5), "turn": -math.pi / 2 + rs.uniform(-0.42, 0.42), "edge": 0.16 if k < 2 else 0.0})
+                    b.small, b.plain = k > 1, k > 0                                       # (the deep storeys without worn edges, their snow with fewer rings)
+                    b.tint = LAYER[(rs.randint(0, 2) + 2 * k) % len(LAYER)]
+                    B.append(b)
+                    y1, z, k = y0, z - rs.uniform(0.30, 0.85), k + 1
+                x += w / 2
+                continue
             B.append(wedge(rs, x, zw + sd * rs.uniform(0.0, 0.35), r, fl - 1.5, top + lift - (rs.uniform(-0.3, 0.8) if ax - r > 9.4 else 0.40), "step", cap=cap, **q))
             if rs.uniform() < row2 and ax < 30:
                 B.append(wedge(rs, x + rs.uniform(-0.3, 0.3) * w, zw - sd * rs.uniform(0.8, 1.5), r * rs.uniform(0.5, 0.8), fl - 1.5, fl + H * rs.uniform(0.30, 0.74), "step", **{**q, "slope": (4, 12), "flat": (1.0, 0.8)}))
             x += w / 2
     if extra:
         B += extra(rs, p, fl, z0, z1, near, far)
+    B1 = B1 + [b for b in B if not hasattr(b, "tint")]
     kw = dict(paint=ice_paint(fl - 1, fl + (C.y(s0 - 2) - cut["y"]) + 1.0), mat="M_ToyShiny") if ice else dict(warm=0.35)
-    m = [stone.build(L, g, 0.5, seed, fine=fine, snow_h=0.45, **kw) for L, fine in ((B, True), (B, False))]
+    m = [stone.build(L, g, 0.5, seed, fine=fine, snow_h=0.45, **kw) for L, fine in ((B, True), (B1, False))]
     # the snow behind the blocks he flies at: a low bank from their backs up to the edge, or the dark cut of the hill shows as a line
     lid, k = [], cut["bank"]
     xs = np.unique(np.concatenate([np.linspace(-20, 20, 23), np.linspace(20, reach, 8), -np.linspace(20, reach, 8)]))
@@ -447,7 +466,7 @@ def crevasse():
         for x, z, h, r in ((-15.5, -1.5, 12.5, 2.1), (13.5, 2.2, 11, 1.9), (27, -1.0, 13, 2.6), (-30, 1.5, 12, 2.6), (3.5, 1.0, 6.0, 1.5), (-6.5, -1.2, 7.0, 1.4)):
             out.append(wedge(rs, x, z, r, fl - 1.5, fl + h, "step" if h > 8 else "point", 5, slope=(1, 6), lean=(rs.uniform(-0.12, 0.12), rs.uniform(-0.05, 0.05)), snow=1.0, edge=0.2))
         return out
-    p, m, fl, z0, z1, near, far, rs = chasm("crevasse", True, 5, 44, 0.5, towers_of_ice, 5.6)
+    p, m, fl, z0, z1, near, far, rs = chasm("crevasse", True, 5, 44, 0.5, towers_of_ice, 5.6, layers=(-15, 17))
     br = []
     for x0, w, sag in ((-18.5, 2.2, 0.9), (21.0, 2.8, 1.2), (-36, 3.0, 0.8)):           # snow bridges, well beside his flight
         n = 7

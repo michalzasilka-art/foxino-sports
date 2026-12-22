@@ -33,7 +33,7 @@ It wraps `W.draw`, so nothing else is needed. It does four things you should kno
 | cliff-1 | rock face of the 9 m drop, s 120 | 1,338 / 468 |
 | towers | `Tower_L`, `Tower_R` (the gap is 4.5 m free on each side) | 615 + 599 / 474 |
 | crags | `crag_a` to `crag_d` | 290 to 500 / 70 to 160 |
-| crevasse | s 282, with ice towers and snow bridges beside his flight | 2,609 / 1,685 |
+| crevasse | s 282, with ice towers and snow bridges beside his flight. The wall he jumps at stands in storeys of old ice, each its own blue, snow on the ledges (`layers=` in `chasm()`) | 3,403 / 1,785 |
 | river-1, river-2 | the two canyons with broken ice | 2,306 and 2,312 / 1,158 and 1,049 |
 | ice-fall | the frozen waterfall | 705 / 211 |
 | tunnel | `Ice`, `Snow`, `Rail_L`, `Rail_M`, `Rail_R` | 1,852 |

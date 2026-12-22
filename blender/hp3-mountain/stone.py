@@ -203,10 +203,10 @@ def build(blocks, ground=None, bury=0.8, seed=1, warm=0.5, light=1.0, fine=True,
                 c = lerp(c, ROCK_L, light * b.light * np.clip(0.42 + 0.75 * N[:, 1], 0.12, 1) * (0.7 + 0.5 * y))
             c = lerp(np.broadcast_to(ROCK_D, P.shape), c, 0.10 + 0.90 * A) * (sky * tone * (0.92 + 0.16 * noise(P[:, 0] / 1.9, P[:, 1] / 1.1, P[:, 2] / 1.9, seed)))[:, None]
             if paint is not None:
-                c = paint(P, N, c, A, t is None)
+                c = paint(P, N, c, A, t is None) * getattr(b, "tint", 1.0)
             add(P, N, c, [(0, i, i + 1) for i in range(1, len(P) - 1)])
             if t is not None and b.snow > 0 and b.N[t][1] > 0.66 and area(P) > 0.5:
-                s = pillow(P, b.N[t], b.snow * snow_h * rs.uniform(0.8, 1.25), rs, fine and not b.small)
+                s = pillow(P, b.N[t], b.snow * snow_h * rs.uniform(0.8, 1.25), rs, fine and not b.small and not getattr(b, "plain", False))
                 if s is not None:
                     V, Nn, I = s
                     if ground is None or not (V[:, 1] < ground(V[:, 0], V[:, 2])).all():
