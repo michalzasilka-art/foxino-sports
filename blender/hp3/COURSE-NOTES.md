@@ -1,4 +1,8 @@
-# HALFPIPE EXTREME: the course, version 1.1 (Coder 4, 22 Dec 2026)
+# HALFPIPE EXTREME: the course, version 1.2 (Coder 4, 22 Dec 2026)
+
+**APPROVED by the lead, 22 Dec 2026, 21:22** (version 1.1: order, features, flights, the 17 questions, the light zones). Build on it. From now on every change gets a new number and a line under Changes.
+
+**1.2, 21:45:** (1) The way into the pipe is one long S: he rides up the left wall and then across to the first lip on the right. For that the five lips of the pipe lie 16 m later (973, 1000, 1027, 1056, 1086); the pipe itself, its ends, the scaffold and everything after stay. (2) The floodlight masts stand BEHIND the stands: |d| 23, 29 m high, places in `masts`. (3) Long soft rolls of snow between the pieces (`rolls`): the snow there is up to 0.7 m higher. No piece on the course stands on a roll; pieces BESIDE the course get their height from the file as before.
 
 **1.1, 21:00:** the valleys between two banks are soft (the snow there moved up or down by 0.9 m at most: s 316-326, 398-410, 474-490, 575-585, 672-690, 770-780, 844-858), the banks begin 3 m later behind a landing, the rail and the train stand 1.6 m higher. No line, no lip, no landing, no flight and no other piece moved.
 
@@ -26,7 +30,7 @@ Files in this folder: `COURSE.json` (all numbers), `course-grey.glb` (the course
 | 722 → 757 | **Q8 CHURCH STEPS** the long handrail | rail 726 .. 751 |
 | 806 → 841 | **Q9 OVER THE TRAIN** the red train runs under him, 6.8 m of air over it | 2.1 s |
 | 890 → 924 | **Q10 THE LAST ROOF** off a kicker on the third roof | 22 m down, 2.15 s |
-| 928 .. 1128 | **The pipe**, walls 7 m. **Q11 .. Q15** at 957, 984, 1011, 1040, 1070: 3.4, 4, 4.7, 5.3, 6 m over the lip | pipe.hits |
+| 928 .. 1128 | **The pipe**, walls 7 m. **Q11 .. Q15** at 973, 1000, 1027, 1056, 1086: 3.4, 4, 4.7, 5.3, 6 m over the lip | pipe.hits |
 | 1136 .. 1200 | **The scaffold**, 14 m high at its end | scaffold |
 | 1200 → 1250 | **Q16 + Q17 BIG AIR** 50 m, 11 m high, two rings of light, the crowd bridge below | 3.0 s |
 | 1290 | **Finish**, he stops at 1316 | finish |
@@ -56,4 +60,6 @@ Seen from behind and always in the middle; only the Austrian Alps; the question 
 
 ## Changes
 
-v1: the first course. After the lead's yes every change gets a new number and a line here.
+v1: the first course.
+v1.1 (21:00): soft valleys, banks 3 m later, rail and train 1.6 m higher.
+v1.2 (21:45): longer way into the pipe (five lips 16 m later), masts behind the stands, rolls of snow between the pieces.

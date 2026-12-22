@@ -18,7 +18,7 @@ import { makeUI } from './mtb2ui.js?v=3';
 import { makePodium } from './podium-mtb2.js?v=2';
 import { makeSound } from './mtb2snd.js?v=2';
 
-const QS = new URLSearchParams(location.search), COURSE_V = 1.1, cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), mix = (a, b, t) => a + (b - a) * t, ORD = ['st', 'nd', 'rd', 'th'], TAU = Math.PI * 2;
+const QS = new URLSearchParams(location.search), COURSE_V = 1.2, cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), mix = (a, b, t) => a + (b - a) * t, ORD = ['st', 'nd', 'rd', 'th'], TAU = Math.PI * 2;
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const world = (n, alt) => (WORLDS[n] ? n : alt), GOLD = world('alps-gold', 'snow'), BLUE = world('alps-blue', 'snow'), NIGHT = world('alps-night', 'night');   // (Coder 3's three Alpine lights; until they are there the kit's snow and night)
 const RIDER = { file: 'models/foxino-snowrider.glb?v=5', h: 1.3 };
