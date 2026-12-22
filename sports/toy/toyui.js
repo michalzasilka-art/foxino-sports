@@ -64,7 +64,7 @@ export function toyPage(o = {}) {
 <section id="end" class="screen hidden" aria-label="Results"><div class="panel"><p class="kicker" id="endKick"></p><div class="medal" id="endMedal"></div><h2 id="endTitle"></h2><div class="endscore"><b id="endScore">0</b><span id="endUnit"></span></div><p class="endline" id="endLine"></p><div id="missed" class="missed hidden"><small>Learn these sentences</small><ol id="missedList"></ol></div>
 <div class="endbtns"><button id="againBtn" class="bigbtn" type="button">PLAY AGAIN</button><button id="menuBtn" class="linkbtn" type="button">MENU</button></div></div></section>`;
   B.insertBefore(t.content, $('gl').nextSibling); let v = S ? S.on : null; const seg = $('lenSeg'); if (seg) seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; v = b.dataset.v; seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); if (S.pick) S.pick(v); });
-  const ready = css('/sports/snow/snow.css?v=2'); return { ready, seg: () => v };
+  const ready = D.querySelector('link[href*="/snow.css"]') ? Promise.resolve() : css('/sports/snow/snow.css?v=2'); return { ready, seg: () => v };
 }
 
 const CSS = `
