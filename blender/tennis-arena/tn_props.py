@@ -67,12 +67,12 @@ def net(l=0, cell=.145, w=.0085):
 # ------------------------------------------------------------------ umpire's chair: looks to -y
 def chair(l=0):
     b = Bag()
-    n = (10, 6, 4)[l]
+    n = (8, 5, 4)[l]
     fr = grad('cap', 'cap_d', 'vio', 0, 1.8)
     H = 1.80
     for sx in (-1, 1):
         for y0, y1 in ((-.72, -.30), (.62, .26)):
-            tube(b, [(sx * .46, y0, .03), (sx * .33, y1, H)], .046, n, fr, ends='oo')
+            tube(b, [(sx * .46, y0, .03), (sx * .33, y1, H)], .042, n, fr, ends='oo')
             if l < 2:                                               # rubber feet
                 rbox(b, (sx * .46, y0, 0), X, Y, Z, (-.075, .075), (-.075, .075), (0, .07), .02, 'ink2', skip='D')
         if l < 2:
@@ -110,13 +110,13 @@ def chair(l=0):
             for sx in (-1, 1):
                 b.box((sx * .40, 0, 0), X, Y, Z, (-.045, .045), (-.34, .22), (2.30, 2.38), 'orange')
     # the parasol: eight fields, violet and cream, hanging a little between its ribs
-    parasol(b, V3((0, .10, 0)), 3.78, 3.34, 1.22, l)
+    parasol(b, V3((0, .10, 0)), 3.74, 3.36, 1.02, l)
     tube(b, [(0, .37, 1.86), (0, .37, 2.9), (0, .10, 3.40), (0, .10, 3.76)], .030, (8, 5, 4)[l], 'cap_d', ends='oo')
     return b
 
 
 def parasol(b, c, top, low, rad, l):
-    m, k2 = ((4, 4), (2, 2), (1, 1))[l]
+    m, k2 = ((3, 3), (2, 1), (1, 1))[l]
     def pt(a, t, f, dz=0.0):                                       # a = angle, t = place between two ribs, f = from the middle to the hem
         s = math.sin(math.pi * t) * f
         r = .02 + (rad - .02) * f * (1 - .055 * math.sin(math.pi * t))
@@ -230,13 +230,13 @@ def bag(l=0):
 def basket(l=0):
     """a basket on wheels full of balls"""
     b = Bag()
-    n = (18, 10, 6)[l]
+    n = (16, 9, 6)[l]
     f = grad('lilac', 'vio', 'wall_d', .30, .80)
     if l == 2:
         b.lathe([(.25, .05), (.36, .80), (.2, .92), (0, .98)], n, ['wall', 'vio', 'lime', 'lime'])
         return b
     b.lathe([(.0, .30), (.23, .30), (.25, .33), (.335, .75)], n, f)
-    b.lathe([(.328, .742), (.372, .745), (.385, .775), (.372, .805), (.335, .81), (.315, .79), (.30, .70)], n, ['cap_d', 'cap_d', 'cap', 'cap', 'cap', 'cap_d', 'wall'])
+    b.lathe([(.328, .742), (.372, .745), (.385, .775), (.372, .805), (.335, .81), (.315, .79), (.30, .70)], n, ['cap_d', 'cap_d', 'cap', 'cap', 'cap', 'cap_d', 'wall'], turn=True)
     for z, r in ((.45, .273), (.60, .305)):                        # two orange hoops laid round it
         b.lathe([(r - .010, z - .030), (r + .013, z - .018), (r + .018, z + .018), (r + .000, z + .032)], n, ['orange_d', 'orange', 'orange', 'orange_l'])
     for i in range(3):
@@ -249,9 +249,9 @@ def basket(l=0):
     r = .10                                                         # the balls: a hill, only what looks out
     R1 = [(0, 0, .935)] + [(.172 * math.cos(a), .172 * math.sin(a), .87) for a in [math.tau * i / 6 + .2 for i in range(6)]]
     if l == 0:
-        R1 += [(.235 * math.cos(a), .235 * math.sin(a), .775) for a in [math.tau * i / 9 for i in range(9)]]
+        R1 += [(.235 * math.cos(a), .235 * math.sin(a), .775) for a in [math.tau * (i + .3) / 9 for i in range(9)]]
     for x, y, z in R1:
-        hemi(b, (x, y, z), r if l == 0 else .125, 9 if l == 0 else 6, 4 if l == 0 else 2)
+        hemi(b, (x, y, z), r if l == 0 else .125, 8 if l == 0 else 5, 3 if l == 0 else 2)
     b.lathe([(.318, .765), (.20, .80), (0, .86)], n, 'lime_d')
     return b
 
@@ -260,35 +260,6 @@ def hemi(b, c, r, n, k):
     c = V3(c)
     pr = [(max(1e-4, r * math.sin(t)), r * math.cos(t)) for t in [math.pi * .62 * (1 - i / k) for i in range(k + 1)]]
     b.lathe(pr, n, lambda p, nn, i, j: mix('lime_d', 'lime', clamp(.55 + (p.z - c.z) / r * .7)), c)
-    return b
-
-
-# ------------------------------------------------------------------ score frame: looks to -y, 0 = the middle of the picture
-SCREEN = (8.4, 2.625)
-
-
-def board(l=0):
-    b = Bag()
-    w, h = SCREEN[0] / 2, SCREEN[1] / 2
-    e = .34
-    f = lambda p, n=None: mix('ink', 'ink2', clamp(.5 + p.z / 3.3)) if n is None else mix(mix('ink', 'ink2', clamp(.5 + p.z / 3)), 'vio', .22 * clamp(n.z) + .12 * clamp(-n.y))
-    if l == 0:
-        for sx in (-1, 1):
-            rbox(b, (sx * (w + e / 2), 0, 0), X, Y, Z, (-e / 2, e / 2), (-.17, .34), (-h - e, h + e), .09, f)
-        for sz in (-1, 1):
-            rbox(b, (0, 0, sz * (h + e / 2)), X, Y, Z, (-w - .1, w + .1), (-.13, .32), (-e / 2, e / 2), .08, f, skip='LR')
-        for y, s in ((.02, -1), (.30, 1)):
-            b.quad([(-w - .05, y, -h - .05), (w + .05, y, -h - .05), (w + .05, y, h + .05), (-w - .05, y, h + .05)], 'ink', Y * s)
-        for i in range(17):                                         # lamps all round
-            for sz in (-1, 1):
-                bulb(b, (-w + 2 * w * i / 16, -.13, sz * (h + e / 2)), -Y, .066, i + (sz > 0))
-        for sx in (-1, 1):
-            for i in range(5):
-                bulb(b, (sx * (w + e / 2), -.17, -h + .1 + (2 * h - .2) * i / 4), -Y, .066, i)
-        for sx in (-1, 1):                                          # two arms up to the roof
-            tube(b, [(sx * 2.9, .10, h + e - .08), (sx * 2.9, .16, h + e + .10), (sx * 2.9, .40, h + e + .20), (sx * 2.9, .95, h + e + .22)], .085, 8, grad('lilac', 'vio', 'wall', 1.5, 2.0), ends='oo')
-    else:
-        b.box((0, 0, 0), X, Y, Z, (-w - e, w + e), (-.02, .34), (-h - e, h + e), 'ink2', 'B' if l == 2 else '', tone=(1.5, 1, .7))
     return b
 
 
@@ -302,76 +273,6 @@ def bulb(b, p, n, r, k=0, m=5):
     c = ('lamp', 'lampg')[k % 2]
     for i in range(m):
         b.tri([R[i], R[(i + 1) % m], t], [c, c, 'lamp'], (R[i] + R[(i + 1) % m]) / 2 - p + n * r, 'G')
-    return b
-
-
-def fir(b, pts, r=.17, n=7, seed=1, snow=True, bulbs=0):
-    """a garland of fir along points: thick, a little bumpy, snow on top, small lamps in it"""
-    P = [V3(p) for p in pts]
-    R = [r * (.86 + .30 * h2(i, seed)) for i in range(len(P))]
-    R[0], R[-1] = r * .6, r * .6
-    tube(b, P, R, n, lambda p, nn, i, j: mix(mix('green_d', 'green', clamp(.5 + .7 * nn.z)), 'snow', (sst(.35, .8, nn.z) if snow else 0)), 'C', ends='rr')
-    for i in range(bulbs):
-        k = 1 + (len(P) - 3) * (i + .5) / bulbs
-        a = int(k)
-        p = P[a].lerp(P[a + 1], k - a)
-        bulb(b, p + V3((0, -r * .90, (-.35 + .7 * h2(i, seed + 3)) * r)), -Y, .055, i)
-    return b
-
-
-# ------------------------------------------------------------------ floodlight: looks to -y, foot at 0
-def flood(l=0, H=14.2):
-    b = Bag()
-    f = grad('cap', 'lilac', 'wall', 5, H)
-    b.lathe([(.30, 0), (.20, H * .55), (.15, H)], (12, 6, 4)[l], f)
-    if l == 0:
-        b.lathe([(.55, 0), (.52, .35), (.34, .5), (.27, .9)], 12, grad('lilac', 'vio', 'wall_d', 0, .9))
-    d = V3((0, -math.cos(.42), -math.sin(.42)))
-    u = X.cross(d)
-    if u.z < 0:
-        u = -u
-    c = V3((0, -.30, H))
-    W_, H_ = 1.95, 1.40
-    fr = lambda p, n=None: mix('steel_dd', 'steel', clamp(.35 + .5 * (n.z if n is not None else 0)))
-    if l == 0:
-        rbox(b, c, X, -d, u, (-W_, W_), (0, .34), (-H_, H_), .11, fr)
-        rbox(b, c, X, -d, u, (-.5, .5), (.32, .62), (-.6, .6), .08, 'steel_dd', skip='F')
-    else:
-        b.box(c, X, -d, u, (-W_, W_), (0, .3), (-H_, H_), 'steel_dd', '' if l == 1 else 'B')
-    n = (12, 8, 5)[l]
-    for i in range(4):
-        for j in range(3):
-            o = c + X * (-1.42 + .947 * i) + u * (-.90 + .90 * j)
-            if l == 0:
-                ring = lambda r, z: [o + X * math.cos(math.tau * k / n) * r + u * math.sin(math.tau * k / n) * r + d * z for k in range(n)]
-                b.sheet([ring(.415, -.01), ring(.42, .10), ring(.385, .13), ring(.355, .06)], lambda p, nn, q, jj: ('steel_d', 'cap_d', 'cap', 'orange')[q], None, close=True)
-                R1, R2 = ring(.355, .06), ring(.18, .02)
-                b.sheet([R1, R2], lambda p, nn, q, jj: ('lampg', 'lamp')[q], d, 'G', close=True)
-                fan(b, R2, 'white', d, 'G')
-            else:
-                fan(b, [o + X * math.cos(math.tau * (k + .5) / n) * .40 + u * math.sin(math.tau * (k + .5) / n) * .40 + d * .02 for k in range(n)], 'lamp', d, 'G')
-    b.lamps.append((c + d * .4, 60, 1.6))
-    return b
-
-
-# ------------------------------------------------------------------ flag: pole and cloth apart (the cloth moves); the cloth flies to +x
-def flagpole(l=0):
-    b = Bag()
-    b.lathe([(.055, 0), (.04, 2.92)], 8 if l == 0 else 4, grad('white', 'cap', 'cap_d', 0, 2.9))
-    if l == 0:
-        b.lathe([(.16, -.02), (.15, .08), (.052, .16)], 10, grad('cap', 'cap_d', 'lilac', 0, .2))
-        ball(b, (0, 0, 2.95), .085, 10, 6, grad('orange_l', 'orange', 'orange_d', 2.87, 3.03))
-    return b
-
-
-def flag(c='vio', c2='lilac', l=0):
-    b = Bag()
-    n, m = (8, 2) if l == 0 else (3, 1)
-    L, H = 1.75, .98
-    P = [[V3((L * i / n, .075 * math.sin(i / n * 6.0) * (i / n) ** .6, 2.30 + H * (j / m - .5) * (1 - .86 * i / n) - .10 * (i / n) ** 2)) for j in range(m + 1)] for i in range(n + 1)]
-    f = lambda p, nn, i, j: mix(c, c2, clamp(.15 + .45 * i / n + (.25 if j == m else 0)))
-    b.sheet(P, f, Y, 'C')
-    b.sheet([[p - Y * .006 for p in r] for r in P], lambda p, nn, i, j: tuple(x * .88 for x in f(p, nn, i, j)), -Y, 'C')
     return b
 
 
@@ -434,7 +335,7 @@ def tree(l=0, H=4.6):
                 if l == 0:
                     ball(b, p, .098 - .006 * t, 8, 5, lambda v, nn, i_, j_, c=c, p=p: mix(col(c, .72), c, clamp(.5 + 5 * (v.z - p.z))), 'S')
                     a2 = a + math.pi / m
-                    ball(b, (math.cos(a2) * r * .70, math.sin(a2) * r * .70, zl + dz * .27), .046, 5, 3, 'lampg', 'G')
+                    ball(b, (math.cos(a2) * r * .665, math.sin(a2) * r * .665, zl + dz * .27), .046, 5, 3, 'lampg', 'G')
                 else:
                     ball(b, p, .11, 5, 3, c)
     s, c = .34, V3((0, 0, H + .18))                                 # the star: thick, five points, both sides
