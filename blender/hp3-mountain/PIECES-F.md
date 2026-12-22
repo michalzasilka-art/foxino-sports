@@ -11,6 +11,8 @@ Pictures: `previews/pieces-ride.png` (the game's cameras, made without a browser
 3. **What whips past him** (`close`): 20 rock teeth and snow fins in the first 110 m. The nearest passes him at 1.5 m; closer is not possible, the others ride 1.3 m beside him.
 4. **The helicopter**: a cabin with seats, harness, light and windows, a rescue winch, intakes, blade holders and links.
 
+5. **The two breaking edges** (`cornice` s 14, `cliff-1` s 120): where the four fly through, the snow stands on a ledge about 0.9 m under the edge. Before, it covered the board (Coder 5 measured it). Now at least 0.18 m of air under each board, on the cliff 0.40 m, all right, all wrong and mixed: `FRAMES=edge.cjs`. Picture: `previews/edges-free-board.png`.
+
 Checked in hp3/c4 `c22d3f2`: every frame from the start to s 122, nobody touches a tooth or a plate (least 0.19 m free), nothing stands between him and the lens (`FRAMES=touch.cjs`).
 
 ## Part 2 twice: mine and Blender D's
@@ -22,7 +24,7 @@ Test: `PART2=0 RAVINE=1 node ingame.cjs ...` with hp3ravine.js in the game folde
 ## Into the game: one line, right after makeWorld()
 
 ```js
-import { addMountain } from './hp3mountain.js?v=4';
+import { addMountain } from './hp3mountain.js?v=5';
 const M = await addMountain(E, T, W, { low: LOW });        // swaps the stand-ins, adds the rocks beside the run, the far mountains and the helicopter
 ```
 
@@ -37,10 +39,10 @@ It wraps `W.draw`, so nothing else is needed. It does four things you should kno
 
 | File | Nodes | Triangles near / far |
 |---|---|---|
-| cornice | the breaking edge at s 14 | 744 / 130 |
+| cornice | the breaking edge at s 14, with the notch they fly through | 744 / 130 |
 | slabs | `Plates_I` (on the run), `Plates_O` (beside), `Cracks`; the helper finds the single plates again | 12,096 + 5,786 in the file, 3,200 to 7,100 in one picture |
 | close | `tooth_a` to `tooth_c`, `fin_a`, `fin_b`; places in `NEAR` | 108 to 218 each |
-| cliff-1 | rock face of the 9 m drop, s 120 | 1,338 / 468 |
+| cliff-1 | rock face of the 9 m drop, s 120 | 1,200 / 460 |
 | towers | `Tower_L`, `Tower_R` (the gap is 4.5 m free on each side) | 615 + 599 / 474 |
 | crags | `crag_a` to `crag_d` | 290 to 500 / 70 to 160 |
 | crevasse | s 282, with ice towers and snow bridges beside his flight. The wall he jumps at stands in storeys of old ice, each its own blue, snow on the ledges (`layers=` in `chasm()`) | 3,403 / 1,785 |
@@ -51,7 +53,7 @@ It wraps `W.draw`, so nothing else is needed. It does four things you should kno
 | helicopter | `helicopter_body`, `Rotor` (turns around y), `TailRotor` (turns around z) | 2,466 |
 | far | four walls in 12 pieces + the valley floor, `far.webp` 3,072 x 1,024 | 2,966, at most 1,322 in one picture |
 
-The whole picture with everything: at most 74,000 in the newest game without a browser (limit 100,000).
+The whole picture with everything, measured over a ride of 749 m in Edge with hp3/c4 `c22d3f2` and all my pieces switched on: at most 70,337 triangles and 68 draws (at s 85), 56 frames per second, no errors (limit 100,000).
 Over the lead's limit for one piece: slabs (1,200), cliff (700), river canyons, crevasse and tunnel (1,200). They fill the picture where they stand, and both parts stay under their total.
 
 ## For the action (Coder 5)
@@ -66,6 +68,9 @@ Over the lead's limit for one piece: slabs (1,200), cliff (700), river canyons, 
 - `blender -b --factory-startup -P pieces.py -- <game>/blender/hp3 <out> [jobs]`, `heli.py -- <out>`, `far.py -- <out>`, then `node pack.cjs <out>`
 - `qa.py`: the asset check. `check.cjs`: every point against the course's own keep-out rules.
 - `foot.cjs`: does every rock stand in the snow, also where the hill falls 45 degrees along the run.
+- `touch.cjs`: the near-miss check. `ALL=1 SHOTS=122 SW=20 SHH=40 COLS=1 SS=1 MODE=right FRAMES=<full path>/touch.cjs node ingame.cjs <game folder> <folder with the .glb files> <picture.png>`. MODE is right, wrong or mix (his answers). It prints the smallest gap between each rider or the lens and the teeth, fins and plates up to s 125; riders in the air are left out.
+- `edge.cjs`: the air between each board and the snow of the two edges, called the same way (`SHOTS=128`).
+- `FAR=1 FARDIR=<out folder of far.py>` in front of `ingame.cjs` draws the ring as well.
 - `ingame.cjs`: pictures from the game's cameras without a browser. `serve.cjs`: the real game with these pieces for a browser.
 - gltfpack needs `-kn -km`. It sorts the triangles anew: the helper sorts the cracks again after loading.
 

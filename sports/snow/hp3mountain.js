@@ -8,7 +8,7 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { applyToy, toyMaterial } from '../toy/toykit.js?v=3';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 
-const V = 4, DIR = 'models/hp3/';
+const V = 5, DIR = 'models/hp3/';
 const AT = { 'ice-fall': { s: 455.4, d: 13.2, turn: 180 } };   // (the frozen waterfall comes over the wall he flies at, where the side lens looks: at its first place on his left no lens ever sees it)
 const SETS = { cornice: ['cornice', 60], 'cliff-1': ['cliff-1', 60], towers: ['towers', 62], crevasse: ['crevasse', 50], 'river-1': ['river-1', 60], 'river-2': ['river-2', 60], 'ice-fall': ['ice-fall', 55], gorge: ['gorge', 50], tunnel: ['tunnel', 0] };   // file: [the id in course.json `sets`, metres from which on it is drawn lighter]
 // the crags beside the run: [piece, s, d, turn in degrees (0 = its face looks at the run), scale]
