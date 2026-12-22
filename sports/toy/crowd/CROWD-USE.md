@@ -43,7 +43,7 @@ Look at the first picture: if you see their backs, change the sign of `side`. Fo
 | Shape | Triangles for one person | From, High / Low |
 |---|---|---|
 | near | 140 to 200 | 0 to 12 m / never; people seen from the SIDE: to 16 m / 8 m (the middle ones are flat) |
-| middle | 17 | to 42 m / 0 to 26 m |
+| middle | 21 to 23 | to 42 m / 0 to 26 m |
 | far | 4 | to 130 m / to 75 m |
 | dot | 1 | beyond |
 
