@@ -29,6 +29,10 @@ The side picture leaves out the towers and the part of the avalanche beside him,
 - The whole face is violet, the gold edge on him is gone, and he nearly sinks into the shade.
 - With the sun 17 degrees high, a direction from (0.91, y, 0.27) to (0.80, y, 0.53) lights the face (0.40 to 0.58) and keeps the look of summit.png.
 
+**Settled with Coder 3 on 22 Dec 2026:** the evening sun of parts 1 and 2 is now (0.86, y, 0.42), 17 degrees high. The lead or Michal may still change it. `previews/summit-new-sun.png` shows my scene with it: 0.50 on the face, the look holds, only the light on top of the right rock is gone.
+
+The cloud is Coder 3's, in code. From here come only solid pieces: crack edge, slabs, blocks.
+
 Try another sun: set `HP3_SUN` to "[x, y, z]" before face.py.
 
 ## Numbers
