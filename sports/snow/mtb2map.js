@@ -1,7 +1,7 @@
 // TOY TRAIL: the mini map (Michal: "make it align with the real map, not just in the percentage, but the real map, in 2D"). The real trail from above at its real
 // scale: a window that moves with him, downhill is up; the three paths of every fork, the jumps, the brook, the pond, the finish, and every rider where he really is.
 // The trail is drawn once in metres; each frame only the window and the dots move.
-const DOT = { me: '#ff8a1f', 'rob-ride': '#ff5a4e', 'bear-ride': '#2f9e4f', 'hare-ride': '#e84fb5', friend: '#2f6bff' }, W = 92, H = 104, K = 0.74;
+export const DOT = { me: '#ff8a1f', 'rob-ride': '#ff5a4e', 'bear-ride': '#2f9e4f', 'hare-ride': '#e84fb5', friend: '#2f6bff' }, W = 92, H = 104, K = 0.74;
 const CSS = `
 #mtb2Map { position: fixed; right: calc(12px + var(--safe-r, 0px)); top: calc(58px + var(--safe-t, 0px)); z-index: 2; width: ${W}px; height: ${H}px; box-sizing: border-box; border: 4px solid #fff3da; border-radius: 20px; background: #6cc96a; overflow: hidden; box-shadow: 0 4px 0 rgba(34, 28, 70, .25); opacity: 0; transition: opacity .2s; pointer-events: none; }
 #mtb2Map.on { opacity: 1; }
