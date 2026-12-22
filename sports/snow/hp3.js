@@ -151,7 +151,7 @@ export default {
   // what happens to him on the way
   event(E, name, A) {
     const st = S.st, P = S.me.root.position; if ((name === 'takeoff' || name === 'second') && !A.plain) A.trick = trickAt(A.J, st.streak + (name === 'second' ? 1 : 0), name === 'second' ? 17 : A.J.q); if (name !== 'rail' && name !== 'off') ACT.on(name === 'takeoff' && st.rail === A ? 'rail' : name, A);   // (for his camera a slide begins at the lip)
-    if (name === 'takeoff') { S.snd.takeoff(); this.spray(P, 1); }
+    if (name === 'takeoff') { S.snd.takeoff(); this.spray(_v.set(P.x - Math.sin(st.yaw) * 1.2, P.y - 0.1, P.z - Math.cos(st.yaw) * 1.2), 0.45); }   // (behind him: the question opens now, nothing may cover him)
     else if (name === 'rail') { S.snd.hit(0.5); }
     else if (name === 'land') { const k = A.J.big ? 1.7 : A.plain ? 0.8 : 1.15; S.snd.land(k); S.snd.hit(A.J.big ? 1.3 : 0.9); this.spray(P, 1.3 * k); if (FX.land) FX.land(P, 0.8 * k); if (!A.plain) { st.boostT = 1.1; S.snd.boost(); if (A.J.big) E.pop('STOMPED IT!', this.wordAt(E), 'perfect'); } const L = S.log.find((x) => x.id === A.J.id); if (L) L.land = +S.clock.toFixed(2); }
     else if (name === 'slam') { (S.snd.crash || S.snd.land)(1); S.snd.hit(1); this.spray(P, 2.4); if (FX.snowCloud) FX.snowCloud(P, 1); try { navigator.vibrate && navigator.vibrate([50, 40, 90]); } catch (e) { /* no motor */ } }
@@ -214,7 +214,7 @@ export default {
   },
   camera(E, rdt, snap) {
     const st = S.st, pt = innerWidth < innerHeight, P = S.me.root.position; if ((S.phase === 'menu' || S.phase === 'start') && st.stand) { ACT.off(); S.camWas = 0; S.cam = { yaw: T.heading(C.start.s), behind: 40, back: 0 }; const u = S.phase === 'start' ? Math.min(1, S.t3 / 2.1) : 0, h = T.heading(C.start.s), a = 0.32 - 0.7 * u, far = (pt ? 8.6 : 6.2) - 1.6 * u, y = T.ride(C.start.s) + C.start.up, p = T.pos(C.start.s, 0, {}); E.focusAt = null; E.cam(new THREE.Vector3(p.x + Math.sin(h + a) * far, y + 0.5 - 0.5 * u, p.z + Math.cos(h + a) * far), new THREE.Vector3(p.x, y + (pt ? 1.1 : 0.9), p.z), 3, 50); return; }   // (they stand on the skid of the helicopter, the Alps behind them)
-    if (st.fin && st.v < 3) { ACT.off(); S.camWas = 0; const h = st.yaw; E.cam(new THREE.Vector3(P.x + Math.sin(h) * 5.2 + Math.cos(h) * 1.6, P.y + 1.7, P.z + Math.cos(h) * 5.2 - Math.sin(h) * 1.6), new THREE.Vector3(P.x, P.y + 0.95, P.z), 3, 50); return; }
+    if (st.fin && st.v < 3) { ACT.off(); const h = st.yaw; E.cam(new THREE.Vector3(P.x + Math.sin(h) * 5.2 + Math.cos(h) * 1.6, P.y + 1.7, P.z + Math.cos(h) * 5.2 - Math.sin(h) * 1.6), new THREE.Vector3(P.x, P.y + 0.95, P.z), S.camWas === 2 ? 3 : 1e4, 50); S.camWas = 2; return; }   // (a cut, not a swing through him)
     S.cam = ACT.camera({ st, P, q: S.q, others: S.racers.map((r) => r.st), snap: snap || S.camWas !== 1 }, rdt); S.camWas = 1;
   },
 };
