@@ -5,9 +5,12 @@
 // VERSION 1 (22 Dec 2026, C4): one run from the summit to the arena: helicopter, 45 degree face with an avalanche, cliffs, a ravine, a village, a moving train, a pipe with
 // 7 m walls, a big air of 48 m. Michal: "comepletly redo HalfPipe"; "make it extreme make it actionate"; his older wishes for the snowboard stand in COURSE-NOTES.md.
 const fs = require('fs'), path = require('path');
-const VERSION = 1.2, HERE = __dirname, GAME = path.join(HERE, '../../sports/snow');
+const VERSION = 2, HERE = __dirname, GAME = path.join(HERE, '../../sports/snow');
 const r3 = (v) => Math.round(v * 1000) / 1000, r2 = (v) => Math.round(v * 100) / 100, DEG = Math.PI / 180;
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// VERSION 2 (23 Dec 2026): Michal: "make the URamps max 3 questions long": three hits in the pipe (4, 5 and 6 m), 15 questions; the pipe is 60 m shorter and everything behind it stands 60 m further up the course: k(s) = the place in version 1
+const BACK = 60, k = (s) => s - BACK;
 
 // ---------- the ride: every question at its place ----------
 // lip = where he leaves the snow, landS = where he touches it again, T = seconds of the flight at full speed
@@ -25,27 +28,27 @@ J({ id: 'q7', name: 'ROOF TO ROOF', kind: 'jump', part: 3, lip: 634, landS: 663,
 J({ id: 'q8', name: 'CHURCH STEPS', kind: 'rail', part: 3, lip: 722, landS: 757, right: { T: 2.05 }, ramp: { len: 4, h: 0.5, w: 3, pow: 1.5, look: 'a snow kicker at the top step' }, rail: { from: 4, to: 29, y0: -0.1, y1: 0.9, on: 'steel', r: 0.07, look: 'the long handrail down the church steps, on stone posts' }, view: 'side', room: { left: 5, right: 12 } });
 J({ id: 'q9', name: 'OVER THE TRAIN', kind: 'jump', part: 3, lip: 806, landS: 841, right: { T: 2.1 }, ramp: { len: 8, h: 2.3, w: 4, pow: 1.6, look: 'a snow kicker against the wall of the railway' }, void: { id: 'railway', kind: 'railway', from: 5, to: 15, under: 4.6 }, view: 'side', room: { left: 14, right: 14 } });
 J({ id: 'q10', name: 'THE LAST ROOF', kind: 'jump', part: 3, lip: 890, landS: 924, right: { T: 2.15 }, view: 'side', room: { left: 14, right: 14 } });
-const PIPE = { in: 928, s0: 928, full: 950, s1: 1120, out: 1128, flat: 2.2, R: 6.4, H: 7, vert: 0.6, wall: 0.6, phi: 90, side: 1, swingDeg: 42, v0: 16.5, v1: 17.5, deck: 3, pace: 15.5, climb: 3.4, swing: 1.9, cross: 14 };
-{ let s = 973, side = 1; [3.4, 4, 4.7, 5.3, 6].forEach((H, i) => { const T = Math.sqrt(8 * H / 9.8), D = r3(T * 7.6); J({ id: 'q' + (11 + i), name: ['FIRST WALL', 'SECOND WALL', 'THIRD WALL', 'FOURTH WALL', 'THE LAST WALL'][i], kind: 'pipe', part: 4, hit: i, side, lip: r3(s), landS: r3(s + D), right: { T: r3(T), H }, view: 'side', room: side > 0 ? { left: 14, right: 2.5 } : { left: 2.5, right: 14 } }); s += D + PIPE.cross; side = -side; }); }
-J({ id: 'q16', name: 'BIG AIR', kind: 'big', big: true, part: 5, lip: 1200, landS: 1250, right: { T: 3.0 }, ramp: { len: 16, h: 5.4, w: 6, pow: 1.5, look: 'the big kicker: snow on a tower of steel' }, qs: [{ id: 'q16', u0: 0, u1: 0.5 }, { id: 'q17', u0: 0.5, u1: 1 }], rings: [0.3, 0.68], view: 'side', room: { left: 16, right: 16 } });
+const PIPE = { in: 928, s0: 928, full: 950, s1: k(1120), out: k(1128), flat: 2.2, R: 6.4, H: 7, vert: 0.6, wall: 0.6, phi: 90, side: 1, swingDeg: 42, v0: 16.5, v1: 17.5, deck: 3, pace: 15.5, climb: 3.4, swing: 1.9, cross: 14 };
+{ let s = 971, side = 1; [4, 5, 6].forEach((H, i) => { const T = Math.sqrt(8 * H / 9.8), D = r3(T * 7.6); J({ id: 'q' + (11 + i), name: ['FIRST WALL', 'SECOND WALL', 'THE LAST WALL'][i], kind: 'pipe', part: 4, hit: i, side, lip: r3(s), landS: r3(s + D), right: { T: r3(T), H }, view: 'side', room: side > 0 ? { left: 14, right: 2.5 } : { left: 2.5, right: 14 } }); s += D + PIPE.cross; side = -side; }); }
+J({ id: 'q14', name: 'BIG AIR', kind: 'big', big: true, part: 5, lip: k(1200), landS: k(1250), right: { T: 3.0 }, ramp: { len: 16, h: 5.4, w: 6, pow: 1.5, look: 'the big kicker: snow on a tower of steel' }, qs: [{ id: 'q14', u0: 0, u1: 0.5 }, { id: 'q15', u0: 0.5, u1: 1 }], rings: [0.3, 0.68], view: 'side', room: { left: 16, right: 16 } });
 const by = Object.fromEntries(Q.map((E) => [E.id, E])), L = (id) => by[id].lip, Z = (id) => by[id].landS, all = [cornice, ...Q];
 PIPE.hits = Q.filter((E) => E.kind === 'pipe').map((E) => ({ id: E.id, side: E.side, lip: E.lip, landS: E.landS, H: E.right.H }));
-const FIN = 1290, STOP = 1316, S0 = -60, S1 = 1380;
+const FIN = k(1290), STOP = k(1316), S0 = -60, S1 = k(1380);
 
 // ---------- bends: heading (degrees, + = he turns left). Straight for 18 m before every lip and over every flight ----------
-const BENDS = [[42, 22, 10], [66, 24, -16], [162, 18, 22], [237, 15, -26], [313, 13, 34], [322, 14, -30], [394, 14, -36], [404, 14, 40], [474, 14, 30], [485, 13, -34], [562, 18, 30], [579, 17, -22], [668, 14, -26], [682, 16, 30], [762, 13, 28], [773, 13, -34], [843, 13, -24], [853, 14, 26], [1132, 20, -14], [1262, 20, 14]].map(([s, len, deg]) => ({ s0: s, s1: s + len, deg }));
+const BENDS = [[42, 22, 10], [66, 24, -16], [162, 18, 22], [237, 15, -26], [313, 13, 34], [322, 14, -30], [394, 14, -36], [404, 14, 40], [474, 14, 30], [485, 13, -34], [562, 18, 30], [579, 17, -22], [668, 14, -26], [682, 16, 30], [762, 13, 28], [773, 13, -34], [843, 13, -24], [853, 14, 26], [k(1132), 20, -14], [k(1262), 20, 14]].map(([s, len, deg]) => ({ s0: s, s1: s + len, deg }));
 const headAt = (s) => BENDS.reduce((h, B) => h + B.deg * ss(B.s0, B.s1, s), 0);
 
 // ---------- heights: the slope (metres down per metre of s); cliffs come on top ----------
 const SLOPE = [[S0, -0.3], [-24, -0.12], [-14, 0.02], [0, 0.08], [13, 0.16], [15, 0.9], [19, 1], [94, 1], [107, 0.24], [120, 0.16], [123, 0.12], [136, 0.2], [143, 0.92], [166, 0.92], [178, 0.42], [190, 0.3], [200, 0.2], [214, 0.2], [224, 0.84], [240, 0.84], [253, 0.4], [268, 0.22], [276, 0.16], [294, 0.14], [302, 0.76], [316, 0.74], [330, 0.42], [344, 0.24],
-  [354, 0.2], [378, 0.3], [386, 0.5], [402, 0.5], [418, 0.3], [430, 0.16], [454, 0.14], [463, 0.7], [478, 0.66], [494, 0.34], [510, 0.14], [526, 0.14], [534, 0.26], [562, 0.4], [580, 0.36], [598, 0.2], [676, 0.2], [690, 0.34], [706, 0.2], [720, 0.12], [724, 0.42], [752, 0.44], [768, 0.34], [784, 0.18], [806, 0.14], [822, 0.14], [831, 0.66], [846, 0.62], [858, 0.22], [890, 0.2], [904, 0.2], [913, 0.78], [926, 0.72], [940, 0.3], [1112, 0.3],
-  [1130, 0.3], [1140, 0.62], [1172, 0.62], [1184, 0.1], [1200, 0], [1228, 0.12], [1239, 0.92], [1260, 0.88], [1277, 0.16], [1290, 0.04], [1300, 0], [S1, 0]];
+  [354, 0.2], [378, 0.3], [386, 0.5], [402, 0.5], [418, 0.3], [430, 0.16], [454, 0.14], [463, 0.7], [478, 0.66], [494, 0.34], [510, 0.14], [526, 0.14], [534, 0.26], [562, 0.4], [580, 0.36], [598, 0.2], [676, 0.2], [690, 0.34], [706, 0.2], [720, 0.12], [724, 0.42], [752, 0.44], [768, 0.34], [784, 0.18], [806, 0.14], [822, 0.14], [831, 0.66], [846, 0.62], [858, 0.22], [890, 0.2], [904, 0.2], [913, 0.78], [926, 0.72], [940, 0.3], [k(1112), 0.3],
+  ...[[1130, 0.3], [1140, 0.62], [1172, 0.62], [1184, 0.1], [1200, 0], [1228, 0.12], [1239, 0.92], [1260, 0.88], [1277, 0.16], [1290, 0.04], [1300, 0]].map(([s, h]) => [k(s), h]), [S1, 0]];
 const slopeAt = (s) => { for (let i = 1; i < SLOPE.length; i++) if (s <= SLOPE[i][0]) return SLOPE[i - 1][1] + (SLOPE[i][1] - SLOPE[i - 1][1]) * ss(SLOPE[i - 1][0], SLOPE[i][0], s); return 0; };
 const cliffs = all.filter((E) => E.cliff).map((E) => ({ id: E.id, s: E.lip, run: E.cliff.run, h: E.cliff.h }));
 const stepAt = (s) => cliffs.reduce((h, K) => h + K.h * cl((s - K.s) / K.run, 0, 1), 0);
 
 // ---------- half the ridden width ----------
-const WIDTH = [[S0, 4], [0, 3.4], [16, 4.5], [30, 7.5], [96, 7.5], [116, 4.4], [150, 5.5], [190, 3.6], [235, 4], [262, 3], [306, 3.6], [318, 2.5], [352, 2.4], [392, 2.6], [430, 2.3], [472, 2.7], [508, 2.7], [560, 2.7], [600, 3], [622, 3], [676, 3.2], [700, 2.5], [790, 2.5], [842, 3], [868, 2.8], [920, 3.4], [930, 4], [1126, 4], [1140, 3.4], [1236, 3.4], [1250, 5.5], [1290, 7], [S1, 7]];
+const WIDTH = [[S0, 4], [0, 3.4], [16, 4.5], [30, 7.5], [96, 7.5], [116, 4.4], [150, 5.5], [190, 3.6], [235, 4], [262, 3], [306, 3.6], [318, 2.5], [352, 2.4], [392, 2.6], [430, 2.3], [472, 2.7], [508, 2.7], [560, 2.7], [600, 3], [622, 3], [676, 3.2], [700, 2.5], [790, 2.5], [842, 3], [868, 2.8], [920, 3.4], [930, 4], [k(1126), 4], [k(1140), 3.4], [k(1236), 3.4], [k(1250), 5.5], [k(1290), 7], [S1, 7]];
 const halfAt = (s) => { for (let i = 1; i < WIDTH.length; i++) if (s <= WIDTH[i][0]) return WIDTH[i - 1][1] + (WIDTH[i][1] - WIDTH[i - 1][1]) * ss(WIDTH[i - 1][0], WIDTH[i][0], s); return WIDTH.at(-1)[1]; };
 
 // ---------- the line ----------
@@ -61,7 +64,7 @@ const ROLLS = [[40, 94, 3, 0.34], [160, 190, 2, 0.2], [238, 264, 2, 0.18], [318,
 rows.forEach((R, i) => { const s = S0 + i; for (const [a, b, n, h] of ROLLS) if (s > a && s < b) { const u = (s - a) / (b - a); R[1] += h * (1 - Math.cos(2 * Math.PI * n * u)) * ss(0, 0.5 / n, u) * (1 - ss(1 - 0.5 / n, 1, u)); } });
 const Yl = (s) => { const f = cl(s - S0, 0, rows.length - 1.001), i = Math.floor(f); return rows[i][1] + (rows[i + 1][1] - rows[i][1]) * (f - i); }, Y = (s) => Yl(s) - stepAt(s);
 // the carving line between the questions
-const weave = [{ s0: 40, s1: 112, n: 2.5, amp: 2.6, side: 1 }, { s0: 1264, s1: 1300, n: 1, amp: 2, side: 1 }];
+const weave = [{ s0: 40, s1: 112, n: 2.5, amp: 2.6, side: 1 }, { s0: k(1264), s1: k(1300), n: 1, amp: 2, side: 1 }];
 
 // ---------- ramps, roofs, banks as height profiles over the line ----------
 const features = [], prof = (n, f, len) => Array.from({ length: n + 1 }, (_, i) => [r3(len * i / n), r3(f(len * i / n))]);
@@ -89,10 +92,10 @@ const voids = [], cuts = [], decks = [], A = H['house-a'], B = H['house-b'], CC 
 for (const E of Q) if (E.void) { const V = E.void, a = E.lip + V.from, b = E.lip + V.to, wy = r3(Y(b) - V.under); voids.push({ id: V.id, kind: V.kind, q: E.id, s0: r3(a), s1: r3(b), floor: wy, half: V.kind === 'crevasse' ? 70 : 90 });
   cuts.push({ id: V.id, s0: r3(a + 1.2), s1: r3(b - 1.2), bank: 1.2, y: r3(wy - (V.kind === 'river' ? 0.8 : 0)), half: V.kind === 'crevasse' ? 60 : 90 }); }
 voids.push({ id: 'street', kind: 'street', q: 'q7', s0: A.ridge + 0.01, s1: B.eave, floor: r3(Y(648)), half: 80 }, { id: 'yard', kind: 'street', q: 'q10', s0: CC.eave2 + 0.01, s1: CC.eave2 + 8, floor: r3(Y(CC.eave2 + 4)), half: 40 });
-const SC = { id: 'scaffold', s0: 1136, s1: 1200, under: 14 };
+const SC = { id: 'scaffold', s0: k(1136), s1: k(1200), under: 14 };
 decks.push({ ...SC, kind: 'steel', halfWidth: 4, note: 'the in-run: snow on a scaffold of steel pipes; the hill falls away under it, at the lip it stands 14 m and the kicker over the ground' });
-voids.push({ id: 'arena', kind: 'arena', q: 'q16', s0: 1200.01, s1: 1232, floor: r3(Y(1200) - SC.under), half: 60 });
-cuts.push({ id: 'scaffold', s0: 1158, s1: 1228, bank: 16, y: r3(Y(1200) - SC.under), half: 46 });
+voids.push({ id: 'arena', kind: 'arena', q: 'q14', s0: k(1200) + 0.01, s1: k(1232), floor: r3(Y(k(1200)) - SC.under), half: 60 });
+cuts.push({ id: 'scaffold', s0: k(1158), s1: k(1228), bank: 16, y: r3(Y(k(1200)) - SC.under), half: 46 });
 const TUN = { id: 'tunnel', s0: 506, s1: 566, inner: 4.3, axis: 1.9, outer: 6.4, bars: [-2.3, 0, 2.3], note: 'a tunnel of snow and ice: a round tube, inner radius clear, its middle line this high over the snow; light falls in through holes. Three steel bars side by side. The avalanche rolls over it' };
 
 // ---------- the hill beside the course: height over the edge of the course at these distances from it ----------
@@ -105,7 +108,7 @@ const keys = [
   K(452, [0, 1.2, 6, 14, 26, 42, 60, 80], [0, 0.8, 3.6, 8, 15, 26, 40, 56]), K(492, [0, 1.8, 7, 13, 22, 35, 52, 72], [0, 1.2, 4, 8, 14, 22, 32, 44]), K(536, [0, 3.4, 6.2, 9, 15, 26, 42, 62], [0, 3.4, 6, 6, 2, -12, -34, -60]),
   K(572, [0, 1, 3.4, 7, 13, 24, 40, 60], [0, 0, -1, -5, -16, -34, -56, -78]), K(604, [0, 0.4, 1.4, 3, 6, 12, 24, 42], [0, 0, -0.4, -1.6, -5, -14, -30, -50]), K(690, [0, 0.3, 1, 2.2, 4.4, 10, 20, 38], [0, 0, -0.2, -0.8, -2.4, -7, -16, -32]),
   K(740, [0, 0.2, 0.8, 1.8, 4, 9, 18, 36], [0, 0, -0.2, -0.8, -2.2, -6, -14, -28]), K(880, [0, 0.2, 0.8, 2, 4.4, 9, 18, 34], [0, 0, -0.2, -0.8, -2, -6, -13, -26]), K(PIPE.full, [0, 0, 0.4, 1, 2, 5, 12, 26], [0, 0, 0.4, 1, 2, 3, 4, 4]),
-  K(1040, [0, 0, 0.2, 0.6, 1.2, 3, 9, 22], [0, 0, 0.2, 0.6, 1.2, 2, 3, 6]), K(1134, [0, 0, 0.2, 0.6, 1.4, 4, 10, 24], [0, 0, 0.2, 0.6, 1.4, 3, 6, 14]), K(1250, [0, 0, 0.3, 1, 2.4, 7, 16, 34], [0, 0, 0.3, 1, 2.4, 6, 13, 26]), K(STOP, [0, 0, 0, 0.2, 1, 6, 16, 34], [0, 0, 0, 0.2, 1, 5, 13, 26])];
+  K(1010, [0, 0, 0.2, 0.6, 1.2, 3, 9, 22], [0, 0, 0.2, 0.6, 1.2, 2, 3, 6]), K(k(1134), [0, 0, 0.2, 0.6, 1.4, 4, 10, 24], [0, 0, 0.2, 0.6, 1.4, 3, 6, 14]), K(k(1250), [0, 0, 0.3, 1, 2.4, 7, 16, 34], [0, 0, 0.3, 1, 2.4, 6, 13, 26]), K(STOP, [0, 0, 0, 0.2, 1, 6, 16, 34], [0, 0, 0, 0.2, 1, 5, 13, 26])];
 
 // ---------- keep-out ----------
 const boxes = Q.filter((E) => E.kind !== 'pipe').map((E) => { const D = E.landS - E.lip; let top = 0; const h = 9.8 * E.right.T ** 2 / 8, y0 = Y(E.lip - 0.01) + feat(E.lip - 0.01), y1 = Y(E.landS) + feat(E.landS); for (let u = 0; u <= 1; u += 0.05) top = Math.max(top, y0 + (y1 - y0) * u + 4 * h * u * (1 - u) - Y(E.lip + D * u)); const rm = E.room;
@@ -118,11 +121,11 @@ const keepOut = { small: 0.15, trunk: 0.6, crown: 0.3, inside: 2.2, height: 5, s
 const tMid = L('q9') + 10, train = { s: tMid, rail: r3(voids.find((V) => V.id === 'railway').floor + 0.35), cars: 4, carLen: 13, gap: 1, height: 3.7, width: 2.9, from: 80, to: 90, k: 1.15, note: 'the red mountain train goes across the course under his flight, from his left to his right. Its middle stands at d = k (s - s of the track) metres when he is at s: so it always runs under him, however long he thinks, and never meets him' };
 const moments = { heli: { s: -9, up: 3.4, d: 0, land: -1.5, T: 0.95, note: 'the helicopter hangs across the ridge, its open door to him; the four stand on its skid (start.slots) and jump down onto the ridge at GO; then it banks away to the left' },
   avalanche: { from: 40, crack: 21, behind: [26, 15], tunnel: r3(TUN.s0 + 20), end: 600, side: 1, note: 'the face cracks at s = crack when he is at from; the wall of snow follows him behind metres away (first, nearest), never nearer; it rolls over the tunnel while he slides inside and falls into the gorge on his right between the tunnel and end' },
-  train, big: { lip: L('q16'), landS: Z('q16'), rings: 2, bridge: { s: 1222, up: 2.2, note: 'the bridge for the crowd across the gap, its top far below his flight' } } };
+  train, big: { lip: L('q14'), landS: Z('q14'), rings: 2, bridge: { s: k(1222), up: 2.2, note: 'the bridge for the crowd across the gap, its top far below his flight' } } };
 const lights = { gold: [S0, 318], blueFrom: 560, blue: 606, nightFrom: 896, night: 926 };
 
 // ---------- the five parts ----------
-const W2 = 312, W3 = 590, W4 = 926, W5 = 1130, parts = [
+const W2 = 312, W3 = 590, W4 = 926, W5 = k(1130), parts = [
   { id: 1, name: 'The Summit', s0: S0, s1: W2, light: 'gold', world: 'open: a ridge with a cornice, a 45 degree face of deep powder, black rock breaking through, far peaks all round, the valley far below on his right' },
   { id: 2, name: 'The Ravine', s0: W2, s1: W3, light: 'gold', world: 'closed: rock and dark spruces heavy with snow on both sides, 0.6 m from the course; the river, a frozen waterfall, the tunnel; then the gorge opens on his right' },
   { id: 3, name: 'The Village', s0: W3, s1: W4, light: 'blue', world: 'a steep old Tirol village: farmhouses of dark timber left and right, warm windows, lanterns, the church on his left, the railway' },
@@ -152,15 +155,15 @@ const sets = [
   P('train', 3, 'G', tMid, 0, [55, 3.7, 2.9], 'the red mountain train: an engine and three cars, each 13 m long with 1 m between them (nodes Car_0..3, Car_0 = the engine in front; origin on the rail in the middle of the car, it drives towards its own +X), warm windows, a headlight, snow on the roofs'),
   P('house-c', 3, 'G', CC.ridge, 0, [15, 9, 14], 'the last house: a broad low roof, s 877, 884, 890 with a snow kicker at its downhill edge; 7 m of air behind it'),
   P('pipe', 4, 'H', (PIPE.s0 + PIPE.s1) / 2, 0, [23, 7, PIPE.s1 - PIPE.s0], 'the pipe: the code draws the snow (flat 2.2, curve 6.4, straight 0.6, lip 8.6 from the middle, 7 m high); the lane gives the lip (a thin blue edge of ice), its two mouths and the deck edges'),
-  P('stands', 4, 'H', 1034, 0, [54, 12, 150], 'stands and fences on both decks: from |d| 12.5 to 21, s 959..1110, steep (first row 2.1 m over the deck, 1.15 m up per row, 8 rows); the crowd'), P('masts', 4, 'H', 1034, 0, [50, 29, 170], 'floodlight masts 29 m high at |d| 23, BEHIND the stands, at the places in masts (left and right in turns); nodes Lamp: the code gives them light'),
-  P('scaffold', 5, 'H', 1168, 0, [10, 16, 64], 'the in-run: a scaffold of steel pipes and boards under the snow, 8 m wide, from s 1136 to the lip at 1200; at the lip its feet stand 14 m under the line'),
-  P('big-kicker', 5, 'H', L('q16') - 8, 0, [8, 6, 16], 'the big kicker: ridden top 6 m wide, h = 5.4 (x / 16)^1.5, coral edge on the last 0.5 m, fire points left and right (Fire_L, Fire_R)'),
-  P('rings', 5, 'H', mid(by.q16), 0, [13, 13, 22], 'Ring_1, Ring_2: two rings of light, inner radius 5, see jumps q16 rings, origin in the middle'), P('crowd-bridge', 5, 'H', 1222, 0, [40, 5, 4], 'the bridge for the crowd over the gap, its top at most 2.2 m over the line (moments.big.bridge)'),
-  P('landing', 5, 'H', 1248, 0, [14, 14, 40], 'the front of the landing hill: snow on steel, its edge at s 1232'), P('finish', 5, 'H', FIN, 0, [40, 10, 60], 'the finish: a gate of steel at finish.s (posts outside |d| 7.6), stands on both sides, big screens without words, flares; the podium at finish.podium'),
+  P('stands', 4, 'H', 1004, 0, [54, 12, 90], 'stands and fences on both decks: from |d| 12.5 to 21, s 959..1050, steep (first row 2.1 m over the deck, 1.15 m up per row, 8 rows); the crowd'), P('masts', 4, 'H', 1004, 0, [50, 29, 110], 'floodlight masts 29 m high at |d| 23, BEHIND the stands, at the places in masts (left and right in turns); nodes Lamp: the code gives them light'),
+  P('scaffold', 5, 'H', k(1168), 0, [10, 16, 64], 'the in-run: a scaffold of steel pipes and boards under the snow, 8 m wide, from s ' + SC.s0 + ' to the lip at ' + SC.s1 + '; at the lip its feet stand 14 m under the line'),
+  P('big-kicker', 5, 'H', L('q14') - 8, 0, [8, 6, 16], 'the big kicker: ridden top 6 m wide, h = 5.4 (x / 16)^1.5, coral edge on the last 0.5 m, fire points left and right (Fire_L, Fire_R)'),
+  P('rings', 5, 'H', mid(by.q14), 0, [13, 13, 22], 'Ring_1, Ring_2: two rings of light, inner radius 5, see jumps q14 rings, origin in the middle'), P('crowd-bridge', 5, 'H', k(1222), 0, [40, 5, 4], 'the bridge for the crowd over the gap, its top at most 2.2 m over the line (moments.big.bridge)'),
+  P('landing', 5, 'H', k(1248), 0, [14, 14, 40], 'the front of the landing hill: snow on steel, its edge at s ' + k(1232)), P('finish', 5, 'H', FIN, 0, [40, 10, 60], 'the finish: a gate of steel at finish.s (posts outside |d| 7.6), stands on both sides, big screens without words, flares; the podium at finish.podium'),
   P('far', 1, 'F', 0, 0, [0, 0, 0], 'the far high Alps all round: big wedges with rock faces near the haze colour, 400 to 900 m out')];
 
-const masts = []; for (let k = 0, s = 950; s < 1118; s += 16, k++) masts.push([s, (k % 4 === 1 || k % 4 === 2 ? -1 : 1) * 23, 29]);
-const doc = { name: 'Halfpipe', version: VERSION, made: '2026-12-22 by C4 (blender/hp3/course.cjs)', changes: 'v1: the first course · v1.1: the valleys between two banks are soft (the snow there moved up or down by 0.9 m at most, no piece moved sideways), the banks begin 3 m later behind a landing, the rail and the train 1.6 m higher · v1.2: a longer way into the pipe (its five lips 16 m later, the pipe itself does not move), masts behind the stands, long soft rolls of snow between the pieces',
+const masts = []; for (let n = 0, s = 950; s < k(1118); s += 16, n++) masts.push([s, (n % 4 === 1 || n % 4 === 2 ? -1 : 1) * 23, 29]);
+const doc = { name: 'Halfpipe', version: VERSION, made: '2026-12-22 by C4 (blender/hp3/course.cjs)', changes: 'v1: the first course · v1.1: the valleys between two banks are soft (the snow there moved up or down by 0.9 m at most, no piece moved sideways), the banks begin 3 m later behind a landing, the rail and the train 1.6 m higher · v1.2: a longer way into the pipe (its five lips 16 m later, the pipe itself does not move), masts behind the stands, long soft rolls of snow between the pieces · v2: three hits in the pipe instead of five (4, 5, 6 m over the lip), so 15 questions: the pipe is Q11 to Q13, the big air Q14 and Q15; the pipe is 60 m shorter and everything behind it stands 60 m further up; nothing before s 928 changes',
   masts: masts.map(([s, d, h]) => ({ s, d, h })), rolls: ROLLS.map(([s0, s1, n, h]) => ({ s0, s1, n, h })),
   frame: { up: '+Y', units: 'metres', start: 'the ridge at s 0 stands at (0, y, 0); the ride goes towards +Z', finish: 'y = 0', s: 'metres along the middle line seen from above', d: 'metres to the RIGHT of the middle line as he rides (left is negative)', heading: 'degrees, 0 = +Z, + = he turns left (towards +X)', place: 'x = X(s) - cos(heading) d, z = Z(s) + sin(heading) d', blender: 'game (x, y, z) = Blender (x, -z, y); standard glTF exporter with +Y up. A piece is modelled at the origin with the riding direction towards game +Z = Blender -Y, his right = -X; the code puts it at (s, d) and turns it by the heading' },
   ride: { pace: PACE, answer: { total: 5.5, right: 1.15, wrong: 0.8, note: 'the question opens as he leaves the lip; the flight goes in slow motion, so slowly that he lands when the time is over; right = that many real seconds are left for the trick, wrong = for the tumble' }, slam: 2 }, powderTo: 118,
@@ -172,7 +175,7 @@ const doc = { name: 'Halfpipe', version: VERSION, made: '2026-12-22 by C4 (blend
 (async () => {
   const src = fs.readFileSync(path.join(GAME, 'hp3track.js'), 'utf8'), { makeTrack } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64')), T = makeTrack(doc);
   // points for the Python twin (and for anybody who writes his own reader) to check against
-  doc.check = [[-9, 0], [5, 3], [14.2, 0], [60, -4], [90, 12], [120.5, 2], [170, -9], [215, 5], [289, 0], [330, -7], [366, 30], [400, 2], [446, 0], [540, -5], [590, 24], [629, 1], [640, 0], [656, -2], [665, 2], [680, 1], [740, -9], [816, 0], [880, 2], [940, 5], [960, 8.2], [1010, -7], [1050, 16], [1160, 3], [1199, 0], [1215, 10], [1250, -3], [1300, 12]].map(([s, d]) => { const p = T.pos(s, d); return { s, d, x: r3(p.x), z: r3(p.z), ride: r3(T.ride(s, d)), ground: r3(T.ground(s, d)) }; });
+  doc.check = [[-9, 0], [5, 3], [14.2, 0], [60, -4], [90, 12], [120.5, 2], [170, -9], [215, 5], [289, 0], [330, -7], [366, 30], [400, 2], [446, 0], [540, -5], [590, 24], [629, 1], [640, 0], [656, -2], [665, 2], [680, 1], [740, -9], [816, 0], [880, 2], [940, 5], [960, 8.2], [1010, -7], [1050, 16], [k(1160), 3], [k(1199), 0], [k(1215), 10], [k(1250), -3], [k(1300), 12]].map(([s, d]) => { const p = T.pos(s, d); return { s, d, x: r3(p.x), z: r3(p.z), ride: r3(T.ride(s, d)), ground: r3(T.ground(s, d)) }; });
   let grey = null; if (fs.existsSync(path.join(HERE, 'grey.cjs'))) grey = require('./grey.cjs')(doc, T, path.join(HERE, 'course-grey.glb')); if (fs.existsSync(path.join(HERE, 'map.cjs'))) require('./map.cjs')(doc, T, path.join(HERE, 'course-map.png'));
   const js = JSON.stringify(doc, null, 1).replace(/\[\s+(-?[\d.e-]+(?:,\s+-?[\d.e-]+)*)\s+\]/g, (m, a) => '[' + a.replace(/\s+/g, ' ') + ']');
   fs.writeFileSync(path.join(HERE, 'COURSE.json'), js); fs.writeFileSync(path.join(GAME, 'models/hp3/course.json'), JSON.stringify(doc));

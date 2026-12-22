@@ -1,6 +1,8 @@
-# HALFPIPE EXTREME: the course, version 1.2 (Coder 4, 22 Dec 2026)
+# HALFPIPE EXTREME: the course, version 2 (Coder 4, 23 Dec 2026)
 
 **APPROVED by the lead, 22 Dec 2026, 21:22** (version 1.1: order, features, flights, the 17 questions, the light zones). Build on it. From now on every change gets a new number and a line under Changes.
+
+**2, 23 Dec 2026** (Michal: "make the URamps max 3 questions long"): the pipe has THREE hits instead of five: 4, 5 and 6 m over the lip, at 971, 999 and 1028. The run has 15 questions: Q1 to Q10 as before, the pipe Q11 to Q13, the big air Q14 + Q15 (the jump is called `q14`). The pipe is 60 m shorter: its straight part goes from 950 to 1060 (110 m), it ends at 1068 (before: 1128). Everything behind it (scaffold, kicker, rings, bridge, landing, finish, podium, bends) stands exactly 60 m further up the course: s in version 2 = s in version 1.2 minus 60. Nothing before s 928 moved in s, d, x or z; seen from the finish (y = 0) everything there stands 18 m lower, `T.y(s)` gives the right height as always. Masts: seven, 950 to 1046.
 
 **1.2, 21:26:** (1) The way into the pipe is one long S: he rides up the left wall and then across to the first lip on the right. For that the five lips of the pipe lie 16 m later (973, 1000, 1027, 1056, 1086); the pipe itself, its ends, the scaffold and everything after stay. (2) The floodlight masts stand BEHIND the stands: |d| 23, 29 m high, places in `masts`. (3) Long soft rolls of snow between the pieces (`rolls`): the snow there is up to 0.7 m higher. No piece on the course stands on a roll; pieces BESIDE the course get their height from the file as before.
 
@@ -30,10 +32,10 @@ Files in this folder: `COURSE.json` (all numbers), `course-grey.glb` (the course
 | 722 → 757 | **Q8 CHURCH STEPS** the long handrail | rail 726 .. 751 |
 | 806 → 841 | **Q9 OVER THE TRAIN** the red train runs under him, 6.8 m of air over it | 2.1 s |
 | 890 → 924 | **Q10 THE LAST ROOF** off a kicker on the third roof | 22 m down, 2.15 s |
-| 928 .. 1128 | **The pipe**, walls 7 m. **Q11 .. Q15** at 973, 1000, 1027, 1056, 1086: 3.4, 4, 4.7, 5.3, 6 m over the lip | pipe.hits |
-| 1136 .. 1200 | **The scaffold**, 14 m high at its end | scaffold |
-| 1200 → 1250 | **Q16 + Q17 BIG AIR** 50 m, 11 m high, two rings of light, the crowd bridge below | 3.0 s |
-| 1290 | **Finish**, he stops at 1316 | finish |
+| 928 .. 1068 | **The pipe**, walls 7 m. **Q11, Q12, Q13** at 971, 999, 1028: 4, 5, 6 m over the lip | pipe.hits |
+| 1076 .. 1140 | **The scaffold**, 14 m high at its end | scaffold |
+| 1140 → 1190 | **Q14 + Q15 BIG AIR** 50 m, 11 m high, two rings of light, the crowd bridge below | 3.0 s |
+| 1230 | **Finish**, he stops at 1256 | finish |
 
 Light: evening gold to s 318, blue hour from 606, floodlit night from 926. Speed 17 to 20 m/s, on the face 76 km/h along the slope.
 
@@ -63,3 +65,4 @@ Seen from behind and always in the middle; only the Austrian Alps; the question 
 v1: the first course.
 v1.1 (21:00): soft valleys, banks 3 m later, rail and train 1.6 m higher.
 v1.2 (21:26): longer way into the pipe (five lips 16 m later), masts behind the stands, rolls of snow between the pieces.
+v2 (23 Dec 2026): three hits in the pipe, 15 questions, everything behind the pipe 60 m further up.
