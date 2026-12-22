@@ -6,7 +6,7 @@
 //   await CL.wait();                              // "ready" to the teacher, then the teacher's START; from here on FSQ.make() deals the class's list, CL.seed is the round's
 //   CL.place, CL.n, CL.dots                       // from the board once a second: { d: [0..1 …], i: which one is he, k: figures, j: numbers }
 //   CL.onPodium = (m) => …; CL.onHelm = (h) => …  // m = { list: [{ id, name, rider, helm, pts, time, place }], me }
-//   CL.podiumOver();  CL.fail(why);
+//   CL.podiumOver();  CL.fail(why);  CL.up(m);  CL.onMsg = (m) => …           // up, onMsg: the game's own words to and from the board
 // Messages from the page: { cls: 'go', seed, qs } · 'pos' · 'helm' · 'podium' · 'msg'.  To the page: { cls: 'ready' } · { cls: 'fail', why } · { cls: 'podiumOver' }; the state goes with E.send().
 // A question on its way is [before, after, number of the right word, [words]].
 const QS = new URLSearchParams(location.search), ON = QS.get('cls') === '1' && window.parent !== window;
@@ -30,6 +30,7 @@ export function clsPhone(o = {}) {
   CL.wait = () => new Promise((res) => { started = res; up({ cls: 'ready' }); if (CL.go) res(); });
   CL.fail = (why) => up({ cls: 'fail', why: String(why || '').slice(0, 120) });
   CL.podiumOver = () => up({ cls: 'podiumOver' });
+  CL.up = (m) => up({ cls: 'up', m });   // (a word of the game to its board; the board's words come to CL.onMsg)
   // a picture that is lost for good (the phone took the graphics away): the page says so and the class goes on without him
   addEventListener('webglcontextlost', (e) => { setTimeout(() => { const g = e.target && e.target.getContext && (e.target.getContext('webgl2') || e.target.getContext('webgl')); if (!g || g.isContextLost()) CL.fail('the picture was lost'); }, 4000); }, true);
   window.CLSPHONE = CL;   // (tests)

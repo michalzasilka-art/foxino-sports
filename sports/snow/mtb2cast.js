@@ -9,7 +9,9 @@ import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { makeLine } from './clsline.js?v=1';
 import { makeScreen, makeDirector, COLS } from './clsboard.js?v=1';
 import { makeFarRiders } from './mtb2far.js?v=1';
-import { helmHex } from './mtb-helmet.js?v=2';
+import { helmHex } from './mtb-helmet.js?v=3';
+import { copyOf, airOf } from './mtb2mates.js?v=1';
+import { pack, NEAR } from './clsmates.js?v=1';
 
 // ================= all numbers =================
 export const G = { tris: 82000, gap: 1.95, lanes: [0, 0.8, -0.8, 1.6, -1.6], near: 46, grid: { first: -4.1, row: 1.95, per: 5, wide: 0.82 }, end: { home: 3, podium: 11 }, tall: 1.75 };
@@ -29,15 +31,13 @@ const TRICK = { trick_tabletop: 'TABLETOP!', trick_nohander: 'NO HANDS!', trick_
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, IDLE = { k: 1, clip: 'idle_start', ct: 0, cs: 0, a: '' };
 const post = (m) => { try { if (window.parent !== window) window.parent.postMessage(m, '*'); } catch (e) { /* gone */ } };
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-// a copy of a rider with a skeleton of his own; shape, pictures and clips are shared
-function copyOf(g) { const a = g.scene, b = a.clone(true), A = [], B = [], M = new Map(); a.traverse((o) => A.push(o)); b.traverse((o) => B.push(o)); A.forEach((o, i) => M.set(o, B[i])); A.forEach((o, i) => { if (!o.isSkinnedMesh) return; const s = o.skeleton.clone(); s.bones = o.skeleton.bones.map((x) => M.get(x)); B[i].bind(s, o.bindMatrix); }); return { scene: b, animations: g.animations }; }
 
 export async function start(E, X) {
   const { S, T, W, C, FX, TW, SH, THREE } = X, V3 = THREE.Vector3, L = makeLine({ start: C.start.riders, finish: C.finish.s, questions: C.jumps.length + C.forks.length }), SP = spotsOf(C);
   const B = { L, phase: 'grid', homeT: 0, t: 0, cam: { s: C.start.riders, behind: 0 }, me: null, G, free: true }, F = new Map(), _p = {}, _v = new V3(), _w = new V3(), _n = new V3(), fr = new THREE.Frustum(), _m = new THREE.Matrix4(), ball = new THREE.Sphere(new V3(), 1.5);
-  const FL = Object.fromEntries(C.jumps.map((J) => [J.id, T.flight(J)])), RIDE = (s, d, b) => T.ride(s, d, b);
+  const RIDE = (s, d, b) => T.ride(s, d, b);
   const ASK = [...C.jumps.map((J) => J.lip), ...C.forks.map((f) => f.s0)];   // (where the questions come)
-  const dOf = (st, s) => T.pathD(s, st.k) + st.off * (1 - 0.35 * T.spread(s));
+  const dOf = (st, s) => T.pathD(s, st.k) + st.off * (1 - 0.35 * T.spread(s)), air = airOf(T, C, dOf);
 
   // ---------- the trail as the director knows it ----------
   const way = { start: C.start.riders, finish: C.finish.s, pos: T.pos, heading: T.heading, half: (s) => (T.spread(s) > 0 ? T.halfAll(s) : T.hw(s)), gap: (s) => !!T.inVoid(s) || S.big.gone(s), y: (s, d) => (Math.abs(d) <= way.half(s) ? RIDE(s, d) : Math.max(RIDE(s, Math.sign(d) * way.half(s)), T.ground(s, d))),
@@ -51,19 +51,24 @@ export async function start(E, X) {
   const GL = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), FILES = new Map(), file = (skin) => { const k = `${X.CLR[skin] || 'foxino-ride'}-m`; if (!FILES.has(k)) FILES.set(k, GL.loadAsync(`models/mtb2/${k}.glb?v=5`).then((g) => ({ g, k, skin }), () => (k === 'foxino-ride-m' ? null : file('fox').then((x) => x && { ...x, skin: 'fox' })))); return FILES.get(k); };
   const tris = (R, l) => { let n = 0; R.root.traverse((o) => { if (o.isMesh && !(l === 1 ? /_LOD[02]$/ : /_LOD[01]$/).test(o.name)) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
   const wear = (r) => { let f = F.get(r.id); if (f && f.rider === r.rider) return f; if (f && f.R) E.scene.remove(f.R.root); const root = new THREE.Group(), body = new THREE.Group(); root.add(body); f = { r, rider: r.rider, skin: X.CLR[r.rider] ? r.rider : 'fox', st: X.newState({ s: C.start.riders }), A: { root, body, wb: 0.64, spin() {} }, R: null, full: false, lane: 0, laneT: 0, hold: 0, up: 0, cost: [4600, 4000], done: false, i: r.i, P: root.position }; F.set(r.id, f); r.col = COLS[r.i % COLS.length]; r.view = { P: f.P, yaw: 0, s: 0, d: 0, v: 0, air: false, fall: false, read: false, seen: false };
-    f.job = file(r.rider).then(async (x) => { if (!x || F.get(r.id) !== f) return; f.skin = x.skin; const R = await X.makeRider(E, x.k.replace(/-m$/, ''), false, copyOf(x.g)); if (F.get(r.id) !== f) { E.scene.remove(R.root); return; } f.R = R; f.cost = [tris(R, 1), tris(R, 2)]; R.root.visible = false; }).catch((e) => console.warn('rider', e)).then(() => { f.done = true; models(); }); return f; };
+    f.job = file(r.rider).then(async (x) => { if (!x || F.get(r.id) !== f) return; f.skin = x.skin; const R = await X.makeRider(E, x.k.replace(/-m$/, ''), false, copyOf(x.g), 0); if (F.get(r.id) !== f) { E.scene.remove(R.root); return; } f.R = R; f.cost = [tris(R, 1), tris(R, 2)]; R.root.visible = false; }).catch((e) => console.warn('rider', e)).then(() => { f.done = true; models(); }); return f; };
+  const paint = (f) => { if (f.R && f.R.helm !== f.r.helm) f.R.wear(f.r.helm); };   // (his helmet in his own colour, as on his phone)
   const off = (id) => { const f = F.get(id); if (f) { if (f.R) E.scene.remove(f.R.root); F.delete(id); } UI.remove(id); };
   const models = () => { const A = [...L.R.values()].filter((r) => !r.gone), n = A.filter((r) => F.get(r.id) && F.get(r.id).done).length; post({ cast: 'models', n, of: A.length, ok: n === A.length }); };
 
   // ---------- messages ----------
   const say = () => { const A = L.order(); post({ cast: 'pos', n: A.length, list: A.map((r) => [r.id, r.place, L.progress(r), 1, r.rider, r.i]) }); };
+  // twice a second every phone hears who is near it (clsmates.js), and while the class gathers, which riders there are
+  const kinds = () => { const K = {}; for (const r of L.R.values()) if (!r.gone) K[X.CLR[r.rider] ? r.rider : 'fox'] = (K[X.CLR[r.rider] ? r.rider : 'fox'] || 0) + 1; return K; }; let kindT = 0; const tellKinds = () => { clearTimeout(kindT); kindT = setTimeout(() => { if (B.phase === 'grid') post({ cast: 'toAll', m: { kinds: kinds() } }); }, 1500); };
+  setInterval(() => { if (B.phase !== 'race') return; const t = performance.now(); for (const r of L.R.values()) { if (r.gone || r.lost || (r.fin && t - r.finW > 9000)) continue; const A = L.near(r, NEAR.n, { ...NEAR, like: (q, d) => (Math.abs(d) < 0.5 && r.pool && r.pool.includes(q.rider) ? 3 : 0) }); if (A.length || r.nearN) post({ cast: 'to', id: r.id, m: { near: A.map((q) => pack(q, t)) } }); r.nearN = A.length; } }, NEAR.every * 1000);
   const end = () => { if (B.phase !== 'race') return; B.phase = 'done'; say(); const R = L.results(); post({ cast: 'done', list: R }); podium(R); };
   const second = (dt) => { if (B.phase !== 'race') return; say(); B.homeT = L.check() ? B.homeT + dt : 0; if (B.homeT > G.end.home) end(); };
   const fresh = () => { for (const f of F.values()) Object.assign(f, { st: X.newState({ s: C.start.riders }), lane: 0, laneT: 0, hold: 0, up: 0, seen: 0, evs: [], n: 0, air: null }); };
   const clear = () => { L.reset(); fresh(); D.reset(); UI.clear(); S.pod.hide(); W.reset(); S.big.reset(); FX.clear(); B.homeT = 0; B.t = 0; B.free = false; B.count = null; const rng = mulb((B.seed || 0) ^ 0x5bd1e995); C.forks.forEach((f) => W.dress(f, Math.floor(rng() * 3))); };   // (the right path of every fork is the same on all phones, so the board can put the second ramp there from the start)
   addEventListener('message', (e) => {
     if (e.source !== window.parent) return; const m = e.data; if (!m || typeof m !== 'object') return;
-    if (m.cast === 'players') { const ids = new Set(m.list.map((p) => p.id)); for (const p of m.list) wear(L.add(p)); for (const r of [...L.R.values()]) if (!ids.has(r.id)) { if (B.phase === 'grid') { L.remove(r.id); off(r.id); } else r.gone = true; } models(); }
+    if (m.cast === 'players') { const ids = new Set(m.list.map((p) => p.id)); for (const p of m.list) wear(L.add(p)); for (const r of [...L.R.values()]) if (!ids.has(r.id)) { if (B.phase === 'grid') { L.remove(r.id); off(r.id); } else r.gone = true; } models(); tellKinds(); }
+    else if (m.cast === 'up') { const r = L.R.get(m.id), w = m.m; if (r && w && w.mates) post({ cast: 'to', id: m.id, m: { kinds: kinds() } }); if (r && w && Array.isArray(w.pool)) r.pool = w.pool.slice(0, 3).map(String); }
     else if (m.cast === 'st') { if (B.phase === 'race') word(m.id, L.state(m.id, m.st)); }
     else if (m.cast === 'gone') { if (B.phase === 'grid') { L.remove(m.id); off(m.id); models(); } else L.lost(m.id); }
     else if (m.cast === 'back') L.back(m.id);
@@ -89,9 +94,7 @@ export async function start(E, X) {
   }
   // his height: on the trail, or on the flight the course says; a late right answer throws him higher (his phone tells how much)
   function height(f, dt) {
-    const st = f.st, s = st.s, n = f.r.now || IDLE; let A = null;
-    for (const J of C.jumps) { const q = FL[J.id]; if (s > q.s0 && s < q.s1) { A = { J, f: q, u: (s - q.s0) / (q.s1 - q.s0) }; break; } if (q.s0 > s) break; }
-    const K = !A && T.fork(s); if (K) for (const b of [C.fork.kick, st.bonus ? C.fork.bonus : null]) { if (!b) continue; const lip = K.s0 + b.x + b.len; if (s > lip && s < lip + b.D) { const two = b === C.fork.bonus, y0 = T.ride(lip - 0.001, dOf(st, lip), two), y1 = T.ride(lip + b.D, dOf(st, lip + b.D)); A = { kick: K, two, f: { D: b.D, T: b.T, y: (u) => y0 + (y1 - y0) * u + 4 * b.H * u * (1 - u), dy: (u) => (y1 - y0 + 4 * b.H * (1 - 2 * u)) / b.T }, u: (s - lip) / b.D }; } }
+    const st = f.st, s = st.s, n = f.r.now || IDLE, A = air(st, s);
     let up = 0; if (A && A.J && n.air && f.r.y > 0) { const u = (f.r.s - A.f.s0) / (A.f.s1 - A.f.s0); if (u > 0 && u < 1) up = cl(f.r.y - A.f.y(u), 0, 4); }
     f.up += (up - f.up) * ease(A ? 7 : 12, dt); const was = st.air; st.air = A; if (A) A.ok = true; const y = A ? A.f.y(A.u) + f.up * sm((1 - A.u) / 0.2) : T.ride(s, dOf(st, s), st.bonus && !!T.fork(s)); st.y = y + (B.phase === 'race' ? S.big.lift(st, dt) : 0);
     if (was && !A) { st.sqV -= 0.7; f.landT = 0; f.landed = was; } f.landT = (f.landT ?? 9) + dt; st.sqV += (-st.sq * 190 - st.sqV * 15) * dt; st.sq = cl(st.sq + st.sqV * dt, -0.2, 0.12); st.turn = n.ro && A ? [0, n.ro, 0, 0, 0, 0] : null; st.fall = !A && /^wipeout_fall/.test(n.clip) ? st.fall || {} : null; st.fin = !!n.fin;
@@ -116,7 +119,7 @@ export async function start(E, X) {
     B.cam = cam; const shot = D.shot, me = B.phase === 'grid' || !shot || shot.kind === 'spot' ? null : shot.r; fr.setFromProjectionMatrix(_m.multiplyMatrices(E.camera.projectionMatrix, E.camera.matrixWorldInverse.copy(E.camera.matrixWorld).invert()));
     // who is drawn, and how
     const cut = shot && shot.t === 0; if (cut) B.cutT = 3; const world = Math.max(B.cutT-- > 0 ? 50000 : 20000, (E.tris || 40000) - (B.drawn || 0)); let left = G.tris - world - 1500; const V = []; let drawn = 0; for (const f of A) { ball.center.copy(f.A.root.position); ball.center.y += 0.8; f.dist = ball.center.distanceTo(E.camera.position); f.on = fr.intersectsSphere(ball) && f.dist < 150 && (f.dist > 1.8 || f.r === me); if (f.on) V.push(f); } V.sort((a, b) => (b.r === me) - (a.r === me) || a.dist * (a.full ? 0.85 : 1) - b.dist * (b.full ? 0.85 : 1)); if (FAR) FAR.begin(); left -= V.length * 290;
-    for (const f of V) { const was = f.full, lv = f.r === me || (f.dist < 9 && left > 25000) ? 1 : 2, cost = f.cost[lv - 1]; f.full = !!f.R && left > cost && (f.dist < G.near || f.r === me || !FAR); if (f.full) { left -= cost; drawn += cost; const R = f.R; R.lod(lv); R.root.position.copy(f.A.root.position); R.root.quaternion.copy(f.A.root.quaternion); R.body.position.copy(f.A.body.position); R.body.quaternion.copy(f.A.body.quaternion); R.body.scale.copy(f.A.body.scale); if (!f.st.air) R.spin(f.st.v, rdt); act(f, rdt, !was || !R.root.visible); R.root.visible = true; } else if (FAR) { FAR.put(f.skin, f.r.helm, f.A.body); drawn += 280; } }
+    for (const f of V) { const was = f.full, lv = f.r === me || (f.dist < 9 && left > 25000) ? 1 : 2, cost = f.cost[lv - 1]; f.full = !!f.R && left > cost && (f.dist < G.near || f.r === me || !FAR); if (f.full) { left -= cost; drawn += cost; const R = f.R; paint(f); R.lod(lv); R.root.position.copy(f.A.root.position); R.root.quaternion.copy(f.A.root.quaternion); R.body.position.copy(f.A.body.position); R.body.quaternion.copy(f.A.body.quaternion); R.body.scale.copy(f.A.body.scale); if (!f.st.air) R.spin(f.st.v, rdt); act(f, rdt, !was || !R.root.visible); R.root.visible = true; } else if (FAR) { FAR.put(f.skin, f.r.helm, f.A.body); drawn += 280; } }
     if (FAR) FAR.end(); for (const f of F.values()) if (f.R && !(f.on && f.full)) { f.full = false; f.R.root.visible = false; } B.drawn = drawn; B.V = V;
     A.forEach((f, i) => { if (!f.on) { BL.hide(i); return; } const Q = f.A.root.position, s = f.st.s, d = dOf(f.st, s), y = way.gap(s) ? -99 : T.ride(s, d, f.st.bonus && !!T.fork(s)), h = T.heading(s), g = (T.ride(s + 0.6, d) - T.ride(s - 0.6, d)) / 1.2, b = T.bank(s); BL.set(i, Q.x, y, Q.z, 0.88, Math.max(0, Q.y - y), _n.set(-g * Math.sin(h) + b * Math.cos(h), 1, -g * Math.cos(h) - b * Math.sin(h)).normalize()); }); for (let i = A.length; i < 20; i++) BL.hide(i);
     moments(A, cam, dt, rdt); scene(A, me, cam, dt, rdt); page(order, me, V, now, race);

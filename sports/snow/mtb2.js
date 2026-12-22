@@ -9,7 +9,8 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { LOW } from '/sports/perf.js?v=4';
 import { makeFastAsk } from '../toy/toyask.js?v=2';
-import { toyWorld, applyToy, makeBlobs, makeShade, toyMaterial } from '../toy/toykit.js?v=3';
+import { toyWorld, applyToy, makeBlobs, makeShade } from '../toy/toykit.js?v=3';
+import { toyMaterial } from '../toy/toykit.js?v=3';
 import { makeToyFx, makeBeams } from '../toy/toyfx.js?v=3';
 import { makeTrack, sstep } from './mtb2track.js?v=6';
 import { makeWorld } from './mtb2world.js?v=18';
@@ -47,7 +48,7 @@ const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >
 function raceSeed() { if (CL && CL.seed != null) return CL.seed; if (QS.get('seed')) return +QS.get('seed') >>> 0; if (QS.get('party') === '1' || /^(host|join)$/.test(QS.get('mp') || '')) { const k = `${QS.get('mps') || ''}|${QS.get('mpr') || 0}|${QS.get('mpi') || 0}`; let h = 2166136261; for (const ch of k) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; } return (Math.random() * 4294967295) >>> 0; }
 
 // fork and rear shock (Blender A's suspension.js): front, rear = how far they are pushed in, 0 .. 0.045 m of the bike's own size; back comes how far the rider sinks and nods
-const SIZE = { foxino: 0.795, rob: 0.66, bear: 0.825, hare: 0.902 };
+const SIZE = { foxino: 0.795, rob: 0.66, bear: 0.825, hare: 0.902, cat: 1.05, raccoon: 0.902, otter: 1.0, panda: 1.09 };
 function suspension(sc, who) {
   const n = (x) => sc.getObjectByName(x), slide = n('fork_slide'), swing = n('swing'), shock = n('shock'); if (!slide || !swing) return null; const y0 = slide.position.y, z0 = slide.position.z, K = (SIZE[who] || 0.8) * RIDER_K, out = { down: 0, pitch: 0 };
   return (f, r) => { f = cl(f, 0, 0.045); r = cl(r, 0, 0.045); slide.position.y = y0 + 0.941 * f; slide.position.z = z0 + 0.3386 * f; const a = r / 0.2539, c = Math.cos(a), s = Math.sin(a), y = 0.128 - 0.096 * c - 0.06 * s, z = 0.108 - 0.096 * s + 0.06 * c; swing.rotation.x = -a; if (shock) { shock.rotation.x = Math.atan2(y, z); shock.scale.z = Math.hypot(y, z) / 0.17102; } out.down = K * (0.941 * f + r) / 2; out.pitch = (0.941 * f - r) / 0.614; return out; };
@@ -62,9 +63,11 @@ function shadowTwin(o, cells = 30) {
   const t = new THREE.SkinnedMesh(G, twinM ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); t.name = 'ShadowTwin'; t.bind(o.skeleton, o.bindMatrix); t.castShadow = true; t.receiveShadow = false; t.frustumCulled = false; t.onBeforeShadow = () => G.setDrawRange(0, Infinity); t.onBeforeRender = () => G.setDrawRange(0, 0); o.add(t); o.castShadow = false; o.userData.noCast = true; return t;
 }
 // ---------- a rider on his downhill bike, with his clips ----------
-async function makeRider(E, file, cast, given) {   // (given: the teacher's board has 20 riders, it loads each file once and brings a copy)
-  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = given || await L.loadAsync(`models/mtb2/${cast ? file + MOB : file.replace('-ride', '-lite') + '-m'}.glb?v=5`), sc = g.scene, root = new THREE.Group(), body = new THREE.Group(); sc.scale.setScalar(RIDER_K); body.add(sc); root.add(body); E.scene.add(root);
-  sc.traverse((o) => { if (!o.isMesh) return; o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; o.receiveShadow = false; if (o.isSkinnedMesh) o.frustumCulled = false; }); applyToy(sc, { cast: cast ? undefined : false }); if (cast) { const L = []; sc.traverse((o) => { if (o.isSkinnedMesh) L.push(o); }); const n = (o) => (o.geometry.index ? o.geometry.index.count : 0), top = Math.max(...L.map(n)); for (const o of L) if (n(o) > 9000) shadowTwin(o); else if (n(o) < top || top > 9000) { o.castShadow = false; o.userData.noCast = true; } }
+// given: the teacher's board has 20 riders, it loads each file once and brings a copy. helm: the number of his helmet's colour in the class (0 = his own), own: materials of his own (a classmate who fades)
+let HELM = null; const helmMat = (m) => toyMaterial('plastic', { map: m.map, side: m.side, own: true, kick: 0.9, cap: 0.1 });
+async function makeRider(E, file, cast, given, helm, own) {
+  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = given || await L.loadAsync(`models/mtb2/${cast ? file + MOB : file.replace('-ride', '-lite') + '-m'}.glb?v=5`), sc = g.scene, root = new THREE.Group(), body = new THREE.Group(), who = file.replace(/ino-ride|-lite/, ''); if (HELM && helm != null) HELM.helmPrep(THREE, sc, who); sc.scale.setScalar(RIDER_K); body.add(sc); root.add(body); E.scene.add(root);
+  sc.traverse((o) => { if (!o.isMesh) return; o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; o.receiveShadow = false; if (o.isSkinnedMesh) o.frustumCulled = false; }); applyToy(sc, { cast: cast ? undefined : false, own }); if (cast) { const L = []; sc.traverse((o) => { if (o.isSkinnedMesh) L.push(o); }); const n = (o) => (o.geometry.index ? o.geometry.index.count : 0), top = Math.max(...L.map(n)); for (const o of L) if (n(o) > 9000) shadowTwin(o); else if (n(o) < top || top > 9000) { o.castShadow = false; o.userData.noCast = true; } }
   const n = (nm) => sc.getObjectByName(nm), bikeN = n('mtb_bike'), bs = bikeN ? bikeN.scale.x : 0.8, fork = n('fork_bars'), rest = fork ? fork.quaternion.clone() : null, axis = new THREE.Vector3(0, 0.941, 0.337).normalize(), q = new THREE.Quaternion(), wF = n('wheel_front'), wR = n('wheel_rear');
   const levels = [[], [], []]; sc.traverse((o) => { const m = /_LOD(\d)$/.exec(o.name); if (m) levels[+m[1]].push(o); }); const glow = n('HeadGlow'); if (glow) glow.visible = false;
   const mixer = new THREE.AnimationMixer(sc), acts = {}; for (const c of g.animations) { const a = mixer.clipAction(c); if (ONCE.has(c.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } acts[c.name] = a; }
@@ -80,6 +83,7 @@ async function makeRider(E, file, cast, given) {   // (given: the teacher's boar
   // the bend, mixed into whatever runs: + = left. The fork turns by exactly the angle the hands of the clip expect
   R.carve = (lean, dt, wob) => { const c = R.cv += ((BENDS_WITH.has(R.cur) ? cl(-lean / 0.46, -1, 1) : 0) - R.cv) * ease(BENDS_WITH.has(R.cur) ? 6 : 14, dt), l = Math.max(0, c), r = Math.max(0, -c); for (const k in acts) acts[k].weight = 1 - l - r; acts.carve_left.weight = l; acts.carve_right.weight = r; R.steer(10 * Math.PI / 180 * (l - r) + wob); };
   R.sus = suspension(sc, /^foxino/.test(file) ? 'foxino' : file.split('-')[0]);
+  R.helm = 0; R.wear = (h) => { if (HELM && helm != null) HELM.helmSet(R, who, h, false, helmMat); }; if (helm) R.wear(helm);
   R.lod(cast && !LOW ? 0 : 1); R.play('idle_start', 0); return R;
 }
 // where a rider is and what he does; the same rules move the player and the rivals. res: his answers, by question id: { ok, k (the path he takes) }
@@ -161,24 +165,24 @@ export default {
     C = await (await fetch(`models/mtb2/course.json?v=${COURSE_V}`)).json(); C.moments.start = { s0: 0.6, s1: C.moments.drop.s1 }; C.moments.tree.d = 6.2; T = makeTrack(C); places(C, T); S.act = makeAct(E, { T, C, dOf }); TOTAL = C.ride.answer.total; QL2 = [...C.jumps, ...C.forks].sort((a, b) => a.q - b.q);
     prog(20, 'Raking the trail…'); E.scene.traverse((x) => { if (x.isDirectionalLight && x.castShadow) S.sun = x; }); if (!E.sun) E.sun = S.sun;   // (the kit's tree shade reads the sun's side there)
     TW = toyWorld(E, 'wild', { fog: [26, 140], ahead: new THREE.Vector3(0, 0, 1) }); SH = makeShade(E); const [kit, sets, hills, layouts] = await kits; W = await makeWorld(E, T, { low: LOW, shade: SH, kit, sets, hills, layouts }); E.groundAt = null; E.drawDist = 900;
-    prog(60, 'Pumping up the tyres…'); const [me, ...rs] = await Promise.all([CL ? makeRider(E, CL.file, true).catch(() => makeRider(E, 'foxino-ride', true)) : makeRider(E, 'foxino-ride', true), ...(CL || CAST || QS.get('solo') === '1' ? [] : RIVALS.map((r) => makeRider(E, r.file, false).catch(() => null)))]); S.me = me; S.racers = rs.map((R, i) => (R ? { R, def: RIVALS[i], name: RIVALS[i].name, st: null } : null)).filter(Boolean);
+    prog(60, 'Pumping up the tyres…'); if (CL || CAST) HELM = await import('./mtb-helmet.js?v=3').catch(() => null); const [me, ...rs] = await Promise.all([CL ? makeRider(E, CL.file, true, null, CL.helm).catch(() => makeRider(E, 'foxino-ride', true, null, CL.helm)) : makeRider(E, 'foxino-ride', true), ...(CL || CAST || QS.get('solo') === '1' ? [] : RIVALS.map((r) => makeRider(E, r.file, false).catch(() => null)))]); S.me = me; S.racers = rs.map((R, i) => (R ? { R, def: RIVALS[i], name: RIVALS[i].name, st: null } : null)).filter(Boolean);
     if (/[?&]party=1/.test(location.search) && window.parent !== window) { const fr = S.racers.find((r) => r.def.file === 'hare-ride'); if (fr) { fr.friend = true; fr.name = (QS.get('fname') || 'Friend').slice(0, 12); fr.def = { ...fr.def, lane: 1 }; for (const r of S.racers) if (r !== fr) { r.def = { ...r.def, lane: -1, slot: r.def.slot === 2 ? 1 : r.def.slot }; } S.slot = 2; } }   // (two players: the friend has the right side for himself, the two others ride on the left)
     FA = makeFastAsk(E, { total: QL2.length, burst: 'drops', gap: 0 }); if (FA.warmFx) FA.warmFx(); FX = makeToyFx(E, { low: LOW }); FX.power = FX.hit; if (FX.clods) FX.dust = (p, k = 1) => FX.clods(p, Math.min(0.9, 0.5 * k)); FX.warm();   /* (no balls in this game: sparks and torn earth) */ BL = makeBlobs(E.scene, 4); S.beams = makeBeams(E, W.beams, { low: LOW, k: 0.6, color: 0xffd894 }); S.map = makeMap(T, C); document.body.append(S.map.el); S.ui = makeUI(E, { name: 'MOUNTAIN BIKE' }); S.snd = makeSound(E); S.big = await makeBig(E, { T, C, act: S.act, W, FX, snd: S.snd, low: LOW, find: W.geo }); S.fires = W.flames; S.fi = S.smT = 0;   // (the torches at the start tower and at the monster ramp)
     { const M = C.moments, big = S.big.root.children; S.far = [[big.filter((x) => /^(Deck|Post|Chips|Rope)/.test(x.name)), M.bridge.s0 - 155, M.bridge.s1 + 9], [big.filter((x) => /^(FallingTree|StartFlap)/.test(x.name)), -1e9, M.tree.s + 30]]; } S.marks = QL2.map((Q) => (Q.lip ?? Q.s0) / C.finish.s);
     { const s = C.finish.podium, p = T.pos(s, 0, {}); const podium = sets && sets.getObjectByName('podium'); S.podFires = []; S.pod = makePodium(E, { x: p.x, y: T.ride(s, 0), z: p.z, yaw: T.heading(s) + Math.PI, FX, stump: podium }); if (podium) S.podFires = [9, 10].map((i) => sets.getObjectByName('Flare_' + i)).filter(Boolean).map((x) => { podium.add(x); return x; }); S.water = C.brook.rows.map(([a, d]) => { const b = T.pos(a, d, {}); return [b.x, b.z]; }); }
-    this.reset(E); window.MTB2 = { S, T, W, C, FA, FX, TW, SH }; if (CL) CL.onPodium = (m) => this.clsPodium(E, m); prog(98, 'Ready to ride!');
+    this.reset(E); window.MTB2 = { S, T, W, C, FA, FX, TW, SH }; if (CL) { CL.onPodium = (m) => this.clsPodium(E, m); CL.onHelm = (h) => S.me.wear(h); S.mt = await import('./mtb2mates.js?v=1').then((m) => m.makeMates(E, { THREE, S, T, C, CL, CLR, BL, makeRider, newState, dOf, pose, toyMaterial, low: LOW, game: this, lift: (x, dt) => S.big.lift(x, dt) })).catch((e) => { console.warn('no classmates', e); return null; }); }   /* (the nearest three ride beside him) */ prog(98, 'Ready to ride!');
   },
   reset(E) {
     const seed = raceSeed(), rng = mulb(seed), rng2 = mulb(seed ^ 0x5bd1e995); S.slots = C.forks.map(() => Math.floor(rng2() * 3));   // (two players: the same path of a fork is the right one on both phones)
     if (FA) FA.reset(); if (FX) FX.clear(); if (S.pod) S.pod.hide(); W.reset(); S.act.reset(); if (S.big) S.big.reset(); S.camWas = 0; Object.assign(S, { phase: 'menu', q: null, qn: 0, pts: 0, clock: 0, time: 0, race: 0, over: 0, ans: '', log: [], falls: 0, can: 0.1, dustT: 0, cam: null, uT: 0, slowTop: 0, fovK: 0, run: 0, tricks: 0, dress: {}, wet: 0, wetT: 0 });
     S.st = newState({ off: C.start.slots[S.slot], s: C.start.riders }); for (const r of S.racers) { r.st = newState({ off: C.start.slots[r.def.slot], s: C.start.riders }); r.lane = r.def.lane; r.pass = false; r.plan = Object.fromEntries(QL2.map((Q) => { const ok = rng() < r.def.know; return [Q.id, { ok, at: r.def.think * (0.7 + 0.7 * rng()), k: Math.floor(rng() * 3) }]; })); }
-    E.slow = 1; for (const [st, R] of this.all()) { step(st, 0, 0, () => {}); pose(st, R, 0, true); R.play('idle_start', 0); } this.camera(E, 0, true); E.snapCam();
+    if (S.mt) S.mt.reset(); E.slow = 1; for (const [st, R] of this.all()) { step(st, 0, 0, () => {}); pose(st, R, 0, true); R.play('idle_start', 0); } this.camera(E, 0, true); E.snapCam();
   },
-  all: () => [[S.st, S.me], ...S.racers.map((r) => [r.st, r.R])],
+  all: () => [[S.st, S.me], ...(S.mt ? S.mt.list() : S.racers.map((r) => [r.st, r.R]))],
   menu() { S.phase = 'menu'; S.cam = null; },
   async cast(E) { S.board = await (await import('./mtb2cast.js?v=1')).start(E, { THREE, S, T, W, C, FX, TW, SH, CLR, makeRider, makeBlobs, toyMaterial, newState, pose, game: this }); },
   async run(E) {
-    this.reset(E); if (CL) { await CL.wait(); this.reset(E); }   // (the class: everybody starts when the teacher presses START; then the round's seed is known)
+    this.reset(E); if (CL) { if (S.mt) S.mt.hello(); await CL.wait(); this.reset(E); }   // (the class: everybody starts when the teacher presses START; then the round's seed is known)
     S.phase = 'start'; S.t3 = 0; S.big.count(0); E.snapCam(); S.snd.start(); for (const n of ['3', '2', '1']) { E.banner(n, '', 600); await E.wait(0.7); }
     E.banner('GO!', '', 900); S.phase = 'ride'; S.big.go(); S.snd.boost();
     for (const Q of QL2) { await E.until(() => (Q.lip ? S.st.air && S.st.air.J === Q : S.st.s >= Q.open && (!S.st.fall || S.st.fall.t > 1.74))); await this.ask(E, Q); }   // (a fork's question waits until he is back on his bike)
@@ -263,7 +267,8 @@ export default {
      
       for (const r of S.racers) this.rival(E, r, dt, rdt); }
     const wide = S.phase === 'menu' && innerWidth > innerHeight; if (S.phase === 'menu') for (const [x, i] of [[st, S.slot], ...S.racers.map((r) => [r.st, r.def.slot])]) x.off = wide ? [-2.35, -1.4, 1.4, 2.35][i] : C.start.slots[i];   // (a wide screen: two on each side of the PLAY button)
-    for (const [x, R] of this.all()) { pose(x, R, dt); clips(x, R); R.carve(x.lean, dt, x.wb || 0); if (R.face) R.face.hold = /^wipeout/.test(R.cur) ? 'closed' : null; if (x === st) S.act.move(st, R, dt); fly(x, R, dt, rdt); spring(x, R, dt); R.tick(dt); if (R === S.me && !LOW) R.lod(S.phase !== 'ride' || S.act.M.h > 0.02 || S.act.M.vw > 0.02 ? 0 : 1); if (R !== S.me) { const e = x.s - st.s, menu = S.phase === 'menu' || S.phase === 'start'; R.lod(menu || Math.abs(e) < 13 ? 1 : 2); R.root.visible = menu || st.fin || (e > -(S.slot === 2 && S.racers.some((r) => r.friend && r.st === x) ? 2.2 : (S.cam ? S.cam.back : 6) + 1.5) && e < 150 && !this.atLens(E, x, R) && !this.before(E, x, R) && !this.alone(E, x, R) && !S.act.covers(R.root.position)); if (e < 60) R.root.position.y += S.big.lift(x, dt); } }   // (a rival behind the lens is not drawn; a friend close behind him neither, he would stand in front of the player: the line and the map show where he is)
+    if (S.mt) S.mt.update(dt, rdt);
+    for (const [x, R] of this.all()) { pose(x, R, dt); clips(x, R); R.carve(x.lean, dt, x.wb || 0); if (R.face) R.face.hold = /^wipeout/.test(R.cur) ? 'closed' : null; if (x === st) S.act.move(st, R, dt); fly(x, R, dt, rdt); spring(x, R, dt); R.tick(dt); if (R === S.me && !LOW) R.lod(S.phase !== 'ride' || S.act.M.h > 0.02 || S.act.M.vw > 0.02 ? 0 : 1); if (R !== S.me) { const e = x.s - st.s, menu = S.phase === 'menu' || S.phase === 'start'; R.lod(menu || Math.abs(e) < 13 ? 1 : 2); R.root.visible = menu || st.fin || (e > -(S.slot === 2 && S.racers.some((r) => r.friend && r.st === x) ? 2.2 : (S.cam ? S.cam.back : 6) + 1.5) && e < 150 && !this.atLens(E, x, R) && !this.before(E, x, R) && !this.alone(E, x, R) && !S.act.covers(R.root.position)); if (e < 60) R.root.position.y += S.big.lift(x, dt); } } if (S.mt) S.mt.after(!!S.q || (!riding && S.phase !== 'start'));   // (a rival behind the lens is not drawn; a friend close behind him neither, he would stand in front of the player: the line and the map show where he is)
     S.me.lamp(st.s > C.log.s0 - 4 && st.s < C.log.s1 + 3);
     FA.update(rdt); this.fx(E, dt, rdt);
     W.update(rdt, S.cam ? S.cam.s : st.s, E.camera, S.cam ? S.cam.behind || 0 : 0); W.gate(S.phase !== 'menu' && !S.big.ahead); this.camera(E, rdt, false); W.draw(S.cam ? S.cam.s : st.s, E.camera); this.hud(E);
@@ -334,8 +339,8 @@ export default {
   },
   // the class's podium, when the last one is home: the first three as the riders they chose
   async clsPodium(E, m) {
-    if (S.phase !== 'done' && S.phase !== 'podium') return; const top = m.list.slice(0, 3), Rs = await Promise.all(top.map((o) => (o.id === m.me ? S.me : makeRider(E, CLR[o.rider] || 'foxino-ride', false).catch(() => makeRider(E, 'foxino-ride', true)).catch(() => null))));
-    this.still([[S.st, S.me], ...Rs.filter((R) => R && R !== S.me).map((R) => [newState(), R])]); S.phase = 'podium'; if (!top.some((o) => o.id === m.me)) S.me.root.visible = false;
+    if (S.phase !== 'done' && S.phase !== 'podium') return; const top = m.list.slice(0, 3), Rs = await Promise.all(top.map((o) => (o.id === m.me ? S.me : makeRider(E, CLR[o.rider] || 'foxino-ride', false, null, o.helm | 0).catch(() => makeRider(E, 'foxino-ride', true)).catch(() => null))));
+    if (S.mt) S.mt.reset(); this.still([[S.st, S.me], ...Rs.filter((R) => R && R !== S.me).map((R) => [newState(), R])]); S.phase = 'podium'; if (!top.some((o) => o.id === m.me)) S.me.root.visible = false;
     await S.pod.show(top.map((o, i) => ({ name: o.name, R: Rs[i], me: o.id === m.me, pts: o.pts, face: `/sports/snow/ui/mtb/head-${CLR[o.rider] ? o.rider : 'fox'}.webp` })), { hold: 9 }); CL.podiumOver();
   },
   // the camera: the menu and the finish here, the ride and the jumps in mtb2act.js
