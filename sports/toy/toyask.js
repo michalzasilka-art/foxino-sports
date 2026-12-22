@@ -11,6 +11,8 @@
 //                 stands under it (FA.lane(k, x) with x = 0 .. 2, his exact place between the lanes, lets Foxino slide along). Tapping a card or the
 //                 keys 1 2 3 call onPick(k): the game steers him there. At the lift-off FA.tuck() shrinks the cards away; FA.pass(k) is the answer.
 //   how: 'tap'    the cards sit in the thumb zone at the bottom; a tap (or the keys 1 2 3) IS the answer.
+// ask({ slot: 0 | 1 | 2 }) puts the right word in that place (two players: both phones have the same right path); without it the words stay in their order.
+// secs, timeout and the bar count real seconds (update(rdt)), also when the world runs in slow motion; closedAt and ready() stay on the engine's clock E.T.
 // (fastask's 'ride' means 'steer' here, its 'world' means 'tap'; anchors are not used: the words never float in the world)
 // Right: a tick on the card, a burst, gone in 0.45 s. Wrong: a cross on his card and a tick on the right one, with the whole right sentence, for 1 s
 // while play goes on; the missed question comes back once. FA.bottom() is the lowest pixel the question covers, for the camera.
@@ -54,9 +56,9 @@ export function makeFastAsk(E, o = {}) {
   root.innerHTML = `<div class="ta-col"><div class="ta-q" role="status"><span class="ta-tag"></span><div class="ta-sw"><div class="ta-s"></div></div><div class="ta-bar"><b></b></div></div><div class="ta-row">${[0, 1, 2].map((k) => `<button type="button" class="ta-c k${k}" data-k="${k}"><span class="ta-w"></span><span class="ta-sh">${shapeSVG(k)}</span><span class="ta-mark"></span></button>`).join('')}<div class="ta-me"><i></i></div></div></div>`;
   document.body.appendChild(root);
   const $ = (s) => root.querySelector(s), qEl = $('.ta-q'), tagEl = $('.ta-tag'), sEl = $('.ta-s'), barEl = $('.ta-bar'), barB = $('.ta-bar b'), row = $('.ta-row'), meEl = $('.ta-me'), cards = [...root.querySelectorAll('.ta-c')];
-  let A = null, pend = [], closeT = null, hideT = null, laneK = -2, laneX = -9, barV = -1, lastK = 1;
+  let A = null, pend = [], closeT = null, hideT = null, now = 0, wall = 0, laneK = -2, laneX = -9, barV = -1, lastK = 1;
   const pickOf = (a) => a.opts.onPick || o.onPick, live = () => A && !A.done && !A.tucked;
-  const choose = (k) => { if (!live() || k >= A.n) return; if (A.tap) { if (E.T - A.t0 > 0.25) answer(k); } else { const f = pickOf(A); if (f) f(k); } };   // (a tap in the first quarter second was meant for the game, not for the card that just appeared)
+  const choose = (k) => { if (!live() || k >= A.n) return; if (A.tap) { if (now - A.t0 > 0.25) answer(k); } else { const f = pickOf(A); if (f) f(k); } };   // (a tap in the first quarter second was meant for the game, not for the card that just appeared)
   cards.forEach((b, k) => { b.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (A && !A.tap) choose(k); }); b.addEventListener('click', (e) => { e.stopPropagation(); if (A && A.tap) choose(k); }); });
   addEventListener('pointerdown', ctx, { once: true, capture: true });   // (phones allow sound only after a touch)
   addEventListener('keydown', (e) => { if (/^[123]$/.test(e.key) && !e.repeat) choose(+e.key - 1); });
@@ -76,9 +78,10 @@ export function makeFastAsk(E, o = {}) {
         const want = Math.min(3, opts.n || 3);
         for (let i = 0; i < 8 && window.FSQ && (!q || (q.words.length < want && !again)); i++) q = FSQ.make(FSQ.packs(), packIds(), { n: want, count: E.asked }) || q;   // (three lanes, three words: a sentence with fewer is skipped if there is another)
         if (!q) { resolve({ ok: true, k: 0, skipped: true }); return; }
+        const sl = opts.slot; if (sl >= 0 && sl < q.words.length && sl !== q.correct) { const w = q.words, r = q.correct; [w[sl], w[r]] = [w[r], w[sl]]; q.correct = sl; }   // (two players: the same place is right on both phones)
         E.asked++; E.slow = 1; clearTimeout(closeT); clearTimeout(hideT);
         const how = opts.how || 'steer', tap = how === 'tap' || how === 'world', n = q.words.length;
-        A = { q, opts, how, tap, again, t0: E.T, done: false, tucked: false, resolve, n, bot: pick(q, E.asked) };
+        A = { q, opts, how, tap, again, t0: now, done: false, tucked: false, resolve, n, bot: pick(q, E.asked) };
         FA.q = q; FA.open = true; laneK = -2; laneX = -9; barV = -1;
         tagEl.textContent = again ? 'AGAIN!' : (opts.tag || `${E.asked} / ${total}`); tagEl.className = 'ta-tag' + (again ? ' again' : '');
         cards.forEach((b, k) => { b.hidden = k >= n; b.className = `ta-c k${k}`; b.setAttribute('aria-label', k < n ? `${['left', 'middle', 'right'][k]}: ${q.words[k].text}` : ''); b.lastElementChild.innerHTML = ''; });
@@ -93,20 +96,21 @@ export function makeFastAsk(E, o = {}) {
     lane(k, x) {
       if (!A || A.done || A.tap) return;
       if (x != null) { const near = cl(Math.round(x), 0, A.n - 1); if (!(k >= 0)) k = near; if (laneK >= 0 && k !== laneK && Math.abs(x - laneK) < 0.62) k = laneK; } else if (!(k >= 0)) k = laneK >= 0 ? laneK : lastK;
-      if (k !== laneK) { if (laneK >= 0 && E.T - A.t0 > 0.12) tick(); laneK = lastK = k; root.classList.toggle('lit', k >= 0 && k < A.n); cards.forEach((b, i) => b.classList.toggle('me', i === k)); }
+      if (k !== laneK) { if (laneK >= 0 && now - A.t0 > 0.12) tick(); laneK = lastK = k; root.classList.toggle('lit', k >= 0 && k < A.n); cards.forEach((b, i) => b.classList.toggle('me', i === k)); }
       const p = cl(x ?? k, 0, 2); if (Math.abs(p - laneX) > 0.004) { laneX = p; meEl.style.transform = `translateX(calc(${(p * 100).toFixed(1)}% + ${p.toFixed(3)} * var(--gap)))`; }
     },
     tuck() { if (A && !A.done && !A.tucked) { A.tucked = true; root.classList.add('tuck'); } },   // (the lift-off: the cards make room for the hoops, the sentence stays)
     pass(k) { if (A && !A.done) answer(k); },   // (steer: he went through lane k; -1 = through none of them)
     cancel() { if (!A || A.done) return; A.done = true; E.asked = Math.max(0, E.asked - 1); const r = A.resolve; close(true); FA.open = false; FA.closedAt = E.T; r({ ok: false, cancelled: true, skipped: true }); },
     botPick: () => (A && !A.done ? A.bot : -1),
-    openFor: () => (A && !A.done ? E.T - A.t0 : 0),
+    openFor: () => (A && !A.done ? now - A.t0 : 0),
     bottom: () => { if (!A) return 0; const r = (A.tap || A.tucked ? qEl : row).getBoundingClientRect(); return r.bottom + (A.tap || A.tucked ? 0 : parseFloat(getComputedStyle(root).getPropertyValue('--me')) + 8); },
-    update() {
-      if (!A || A.done) return;
-      const tl = A.opts.timeout, left = A.opts.left ? cl(A.opts.left(), 0, 1) : tl ? cl(1 - (E.T - A.t0) / tl, 0, 1) : 1; bar(left);
-      if (tl && E.T - A.t0 >= tl) answer(-1);   // (no answer in time: counts as missed)
-      else if (BOT && BOT !== 'idle' && A.tap && E.T - A.t0 >= BOTMS / 1000 && A.bot >= 0) answer(A.bot);   // (tests: the tap way answers by itself)
+    // rdt = the real seconds since the last picture: the question counts real time, however slow the world runs (left out: the page's own clock)
+    update(rdt) {
+      const w = performance.now(); now += typeof rdt === 'number' ? rdt : Math.min(0.1, (w - wall) / 1000); wall = w; if (!A || A.done) return;
+      const tl = A.opts.timeout, left = A.opts.left ? cl(A.opts.left(), 0, 1) : tl ? cl(1 - (now - A.t0) / tl, 0, 1) : 1; bar(left);
+      if (tl && now - A.t0 >= tl) answer(-1);   // (no answer in time: counts as missed)
+      else if (BOT && BOT !== 'idle' && A.tap && now - A.t0 >= BOTMS / 1000 && A.bot >= 0) answer(A.bot);   // (tests: the tap way answers by itself)
     },
   };
   function sentence(q, full) { sEl.innerHTML = `${hints(q.before)}${full ? `<span class="ta-gap ok">${esc(q.right)}</span>` : '<span class="ta-gap"></span>'}${hints(q.after)}`; }
@@ -114,12 +118,13 @@ export function makeFastAsk(E, o = {}) {
 
   // Sizes. The words: 26 px at 390 wide, all three alike, two lines where that is bigger; a long one goes down to 17. The sentence: 24 px when it fits in two lines, else 22 px, at most three
   // lines down to 19 px, four at 18 (two and three on a phone on its side); the room for the
-  // right word is kept free from the start, so nothing jumps when it appears. The cards never end below 40% of the screen, so the rider stays free. The pupil's own text size
+  // right word is kept free from the start, so nothing jumps when it appears. The cards never end below 40% of the screen, and in the
+  // tap way the panel not below 28%, so the rider stays free (at a jump he hangs in the air between panel and cards). The pupil's own text size
   // counts too: the sentence grows first, then the cards take what room is left.
   function fit() {
     if (!A) return; const W = innerWidth, H = innerHeight, side = H <= 520 && W >= H, big = W >= 700 && H >= 560;
     const ts = cl(parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1, 1, 2); root.style.removeProperty('--ch');
-    const badge = parseFloat(getComputedStyle(root).getPropertyValue('--badge')) || 28, words = A.q.words.slice(0, A.n).map((x) => x.text), max = Math.round((big ? 36 : side ? 25 : 26) * Math.min(ts, 1.4)), lines = (fs) => (side ? (fs >= 18 ? 2 : 3) : fs >= 19 ? 3 : 4), limit = H * (side ? 0.44 : ts > 1.15 ? 0.45 : 0.4), top = qEl.offsetParent ? qEl.offsetParent.offsetTop : 60, rest = A.tap ? 0 : row.offsetHeight + badge / 2 + 9, sw = sEl.parentNode, lo2 = 15;
+    const badge = parseFloat(getComputedStyle(root).getPropertyValue('--badge')) || 28, words = A.q.words.slice(0, A.n).map((x) => x.text), max = Math.round((big ? 36 : side ? 25 : 26) * Math.min(ts, 1.4)), lines = (fs) => (side ? (fs >= 18 ? 2 : 3) : fs >= 19 ? 3 : 4), limit = H * (A.tap ? (ts > 1.15 ? 0.34 : 0.28) : side ? 0.44 : ts > 1.15 ? 0.45 : 0.4), top = qEl.offsetParent ? qEl.offsetParent.offsetTop : 60, rest = A.tap ? 0 : row.offsetHeight + badge / 2 + 9, sw = sEl.parentNode, lo2 = 15;
     let F, lo, fs = Math.round((big ? 30 : side ? 21 : W < 375 ? 21 : 22) * ts); sw.style.minHeight = '';
     if (!side && !big) { const f = Math.round(24 * ts), rows = (p) => { sEl.style.fontSize = p + 'px'; sentence(A.q, true); const h = sEl.offsetHeight; sentence(A.q, false); return Math.round(Math.max(h, sEl.offsetHeight) / (p * 1.2)); }; if (rows(f) <= Math.min(2, rows(fs))) fs = f; }   // (a short sentence: 24 px when that costs no extra line, two at most)
     for (; ; fs--) { sEl.style.fontSize = fs + 'px'; sentence(A.q, true); const h1 = sEl.offsetHeight; sentence(A.q, false); const h = Math.max(h1, sEl.offsetHeight); if (fs <= lo2 || (h <= fs * 1.2 * lines(fs) + 8 && top + qEl.offsetHeight - sEl.offsetHeight + h + rest <= limit)) { sw.style.minHeight = h + 'px'; break; } }
@@ -129,7 +134,7 @@ export function makeFastAsk(E, o = {}) {
   }
   function answer(k) {
     const a = A; if (!a || a.done) return; a.done = true;
-    const q = a.q, ok = k === q.correct, secs = E.T - a.t0, timedOut = k < 0;
+    const q = a.q, ok = k === q.correct, secs = now - a.t0, timedOut = k < 0;
     FA.log.push({ secs, ok, again: a.again, how: a.how });
     sentence(q, true);
     root.classList.remove('tuck', 'lit', 'set'); root.classList.add('shut'); root.classList.toggle('yes', ok); cards.forEach((b) => b.classList.remove('me'));
