@@ -1,7 +1,7 @@
 // The sound of a stadium, made in code, no downloads (23 Dec 2026, C3), for Tennis and Penalties: a crowd that murmurs, holds its breath, sighs, roars and claps; rackets, balls, shoes, a kicked
 // football, gloves, the net, the post, a heartbeat; and the stadium track (toymusic3.js). The words stay in front. The mute button and a hidden tab silence everything.
 //   import { makeStadium } from '../toy/toystad.js?v=1';
-//   const SND = makeStadium();                    // build(); the audio engine itself starts with SND.start() after a touch (PLAY)
+//   const SND = makeStadium();                    // build(); SND.prepare() behind the loading screen fills the audio engine (still silent), so the tap on PLAY costs no frame; SND.start() after a touch lets it sound
 //   SND.crowd(k)      the stand all the time, 0 = nobody breathes, 0.15 = between the points, 0.6 = a long rally, 1 = the last seconds. Call it when it changes or every frame
 //   SND.cheer(k) SND.ooh(k) SND.aww(k) SND.clap(k)      a roar with whistles; a held breath; a sigh; two seconds of clapping hands
 //   SND.pock(k, serve) SND.bounce(k) SND.swing(k) SND.squeak() SND.net(k)          tennis: strings, ball on the court, the racket in the air, a shoe, the net
@@ -28,6 +28,7 @@ export function makeStadium(o = {}) {
     N.bed = gain(0, N.out); loop(N.b.low, filt('lowpass', 1500, 0.4, N.bed), 1); loop(N.b.pink, filt('bandpass', 520, 0.5, gain(0.5, N.bed)), 1); N.roar = gain(0, N.out); N.roarF = filt('lowpass', 2600, 0.4, N.roar); loop(N.b.shout, N.roarF, 1); N.hands = gain(0, N.out); loop(N.b.claps, filt('highpass', 500, 0.4, N.hands), 1);
     if (RAW.music) { MU = makeTrack(A, N.out, RAW.music, { vol: o.musicVol ?? 0.56 }); RAW.music = null; }
   }
+  function watch() { document.addEventListener('visibilitychange', () => { if (!on) return; if (document.hidden) A.suspend().catch(() => {}); else A.resume().catch(() => {}); }); setInterval(() => { if (on) to(N.out.gain, isMuted() ? 0 : 1, 0.05); }, 200); }
   // ---- short sounds
   function puff(b, type, f0, f1, dur, vol, q = 0.8, at = 0, peak = 0.2) { if (!live()) return; const t = A.currentTime + at, s = A.createBufferSource(), g = gain(0, N.fx), f = filt(type, f0, q, g); s.buffer = N.b[b]; s.connect(f); f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.03, dur * peak)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.start(t, rnd()); s.stop(t + dur + 0.03); }
   function tone(type, f0, f1, dur, vol, at = 0, att = 0.002) { if (!live()) return; const t = A.currentTime + at, q = A.createOscillator(), g = gain(0, N.fx); q.type = type; q.frequency.setValueAtTime(f0, t); q.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); q.connect(g); q.start(t); q.stop(t + dur + 0.02); }
@@ -36,7 +37,8 @@ export function makeStadium(o = {}) {
   function swell(p, v, hold, fall) { const t = A.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, 0.07); p.setTargetAtTime(p === N.roar.gain ? 0.5 * bed * bed * 0.5 : 0, t + hold, fall); }
   const SND = {
     get ctx() { return A; }, get nodes() { return N; }, RAW,
-    start(ctx) { try { if (!A) { A = ctx || new (window.AudioContext || window.webkitAudioContext)(); build(); if (!ctx) { document.addEventListener('visibilitychange', () => { if (document.hidden) A.suspend().catch(() => {}); else A.resume().catch(() => {}); }); setInterval(() => to(N.out.gain, on && !isMuted() ? 1 : 0, 0.05), 200); } } if (A.state === 'suspended' && !ctx) A.resume(); on = true; to(N.out.gain, isMuted() ? 0 : 1, 0.05); } catch (e) { A = null; } },
+    prepare() { try { if (!A) { A = new (window.AudioContext || window.webkitAudioContext)(); build(); watch(); } } catch (e) { A = null; } },
+    start(ctx) { try { if (!A) { A = ctx || new (window.AudioContext || window.webkitAudioContext)(); build(); if (!ctx) watch(); } if (A.state === 'suspended' && !ctx) A.resume(); on = true; to(N.out.gain, isMuted() ? 0 : 1, 0.05); } catch (e) { A = null; } },
     stop() { if (!A || !N) return; on = false; if (MU) MU.stop(); to(N.out.gain, 0, 0.3); },
     crowd(k) { if (!A || !N) return; k = cl(k || 0, 0, 1); if (Math.abs(k - bed) < 0.01) return; bed = k; to(N.bed.gain, 0.5 * Math.sqrt(k) * (k > 0 ? 1 : 0), k ? 0.35 : 0.12); if (A.currentTime > mark) { to(N.roar.gain, 0.25 * k * k, 0.4); to(N.hands.gain, k > 0.5 ? 0.5 * (k - 0.5) : 0, 0.4); } },
     cheer(k = 1) { if (!live()) return; k = cl(k, 0, 1.2); const h = 0.5 + 1.5 * k; mark = A.currentTime + h + 0.6; to(N.roarF.frequency, 1800 + 3600 * k, 0.05); swell(N.roar.gain, 0.28 + 0.55 * k, h, 0.7); swell(N.hands.gain, 0.15 + 0.38 * k, h + 0.5, 0.8); const n = Math.round(k * 4); for (let i = 0; i < n; i++) { const t = R(0.1, 1.5), f = R(1500, 2100); tone('sine', f, f * R(1.25, 1.6), 0.16, 0.035, t, 0.02); tone('sine', f * 1.5, f * 0.9, 0.3, 0.035, t + 0.17, 0.02); } },
