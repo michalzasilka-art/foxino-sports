@@ -55,7 +55,7 @@ def main():
     g = 4; full = [np.concatenate([x for i, p in enumerate(r) for x in ((np.ones((p.shape[0], g, 3)), p) if i else (p,))], 1) for r in rows]; w = min(x.shape[1] for x in full); J = []; y = 0; it_ = iter(TEXT)
     for r in rows:
         x = 0
-        for p in r: J.append((x, y, p.shape[1], *next(it_))); x += p.shape[1] + g
+        for p in r: J.append((x, y + (w_(338) if len(r) == 6 else 0), p.shape[1], *next(it_))); x += p.shape[1] + g
         y += r[0].shape[0] + g
     import json; json.dump([dict(x=a, y=b, w=c, t=t, s=max(int(z * Z), 9)) for a, b, c, t, z in J], open(os.path.join(OUT, 'labels.json'), 'w')); K.png(os.path.join(OUT, 'extreme-1.png' if not DR else 'draft.png'), np.concatenate([y for i, x in enumerate(full) for y in ((np.ones((g, w, 3)), x[:, :w]) if i else (x[:, :w],))], 0))
 
