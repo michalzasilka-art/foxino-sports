@@ -23,7 +23,7 @@ export const N = {
   hero: { pt: { fov: 58, share: [0.35, 0.42], az: [12, 34], el: [24, 2] }, ls: { fov: 48, share: [0.41, 0.47], az: [16, 44], el: [20, 1] }, tau: 2.3, drift: 4.6, in: 0.62, out: 0.75, from: 0.42 },
   rail: { az: [22, 44], el: [13, 5], share: 0.95 },
   over: { az: [16, 40], el: [54, 39], share: 0.78, under: 12 },        // over the railway the lens stands higher: the train runs under his board
-  pow: { stop: 0.06, back: 0.8, two: 0.66, up: 5, fov: 14, under: [-17, -21], in: 4.2, out: 0.26, side: 50, swing: [3.8, 1.5] },          // the right answer: the time cracks to a stop, then everything explodes; the lens is thrown back and dives under him: the trick stands against the sky
+  pow: { stop: 0.06, back: 0.8, two: 0.66, up: 5, fov: 14, under: [-17, -21], in: 4.2, out: 0.36, side: 50, swing: [3.8, 1.5] },          // the right answer: the time cracks to a stop, then everything explodes; the lens is thrown back and dives under him: the trick stands against the sky
   big: { share: 0.62, el: 17, az: -14, fov: 70 },          // the big air after its last answer: far back, he turns over the lights
   crash: { az: 24, el: 11, share: 0.42 },
   pipe: { back: 5.0, up: 1.15, side: 0.58, lift: 0.4, share: 0.21, fov: [40, 74], az: [58, -30], el: [-24, 21], tau: 0.95, drift: -3.2, from: 0.8, roll: 7 },   // (between the walls the lens stays low over the flat bottom and looks up at him; in the air it rises beside him until the pipe lies open below)
@@ -70,9 +70,9 @@ export function makePipe(T, C, THREE) {
       const e0 = hh[i], e1 = hh[i + 1]; while (h.side * q > -Q) { const m = sm(1 - Math.max(0, h.side * q) / Q), vq = up(q, mix(e0, e1, m), -h.side), y = h.side * q; W.push([q, vq, y > F ? 'down' : y > -F ? 'flat' : 'up']); q += vq * dt; }
       const Tc = W.length * dt, Ua = U, Ub = UA[i + 1], Um = (nx.lip - h.landS) / Tc; let s = h.landS, sum = 0; const V = W.map((_, j) => { const z = (j + 0.5) / W.length; return [mix(Ua, Ub, z), 6 * z * (1 - z)]; }); for (const o of V) sum += o[0]; const amp = Um - sum / V.length;
       W.forEach((o, j) => { const vs = V[j][0] + amp * V[j][1]; row(s, o[0], vs, o[1], o[2], o[2] === 'up' ? i + 1 : i, 0, 0, 0, Math.hypot(vs, o[1])); s += vs * dt; });
-    } else {   // out: down the last wall, one long carve back to straight ahead, in the middle again where the pipe ends
+    } else {   // out: down the last wall, one hard carve back to straight ahead; on the flat bottom before the walls end (they end in a cut: higher up he would drop), in the middle again a little later
       let s = h.landS, vq = 0, vs = U, e = 0; while (Math.abs(q) > F * 1.7) { vq = up(q, hh[i], -h.side); row(s, q, vs, vq, 'out', i, 0, 0, 0, Math.hypot(vs, vq)); q += vq * dt; s += vs * dt; }
-      const an = Math.atan2(vq, vs), To = 0.95; let A = an, V = Math.hypot(vq, vs); for (; e < To; e += dt) { const g = an * (1 - sm(e / To)), da = g - A; A = g; V += (v1 - V) * dt; vs = V * Math.cos(A); vq = V * Math.sin(A); row(s, q, vs, vq, 'out', i, 0, Math.atan(V * da / dt / G) * 0.72, 0, V); q += vq * dt; s += vs * dt; }
+      const an = Math.atan2(vq, vs), To = 0.62; let A = an, V = Math.hypot(vq, vs); for (; e < To; e += dt) { const g = an * (1 - sm(e / To)), da = g - A; A = g; V += (v1 - V) * dt; vs = V * Math.cos(A); vq = V * Math.sin(A); row(s, q, vs, vq, 'out', i, 0, Math.atan(V * da / dt / G) * 0.72, 0, V); q += vq * dt; s += vs * dt; }
       const q0 = q, s0 = s; while (s < P.out) { const z = (s - s0) / (P.out - s0), e2 = q0 * (1 - sm(z)); vq = (e2 - q) / dt; q = e2; vs = Math.sqrt(Math.max(1, V * V - vq * vq)); V += (v1 - V) * dt; row(s, q, vs, vq, 'out', i, 0, 0, 0, V); s += vs * dt; } } });
   { let l = 0; const k = dt / 0.14; for (const o of rows) o[8] = l += (o[8] - l) * k; l = 0; for (let i = rows.length - 1; i >= 0; i--) rows[i][8] = l += (rows[i][8] - l) * k; for (let i = 0; i < 40; i++) rows[i][8] *= sm(i / 40); }   // (nobody leans over in no time)
   const N1 = rows.length - 1, len = rows[N1][10], secs = t;
