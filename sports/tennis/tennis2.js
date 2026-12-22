@@ -66,7 +66,7 @@ function movePlayers(dt) {
   for (const w of ['a', 'b']) {
     const p = P[w], f = p.f; if (!f || POD.on) continue;   // (on the podium the podium moves them)
     if (p.free) { f.update(dt); continue; }   // (a moment places him itself)
-    if (p.gap && w === 'b' && FA.open) { const cx = upright() ? VIEW.x * 0.56 - 0.3 : VIEW.x * 0.62 - 0.75, z = upright() ? 15.7 : 17.2; p.tx = cl(cx + (p.gap - cx) * (z + 9) / z, -3.2, 3.2); } else p.gap = 0;   // (while you read Rob stands between two gates as the lens sees them, never behind one)
+    if (p.gap && w === 'b' && FA.open) { const cx = camX(), z = upright() ? 15 : 17.2; p.tx = cl(cx + (p.gap - cx) * (z + 9) / z, -3.2, 3.2); } else p.gap = 0;   // (while you read Rob stands between two gates as the lens sees them, never behind one)
     // he runs: speeds up, brakes, never faster than a sprint
     const max = p.fast || 6.2; for (const a of ['x', 'z']) { const d = p['t' + a] - p[a], want = cl(d * 7, -max, max); p['v' + a] = damp(p['v' + a], want, 16, dt); p[a] += p['v' + a] * dt; }
     const sp = Math.hypot(p.vx, p.vz); f.root.position.set(p.x, 0, p.z); f.root.rotation.y = (w === 'a' ? Math.PI : 0) + damp(f.root.rotation.y - (w === 'a' ? Math.PI : 0), p.yaw, 12, dt);
@@ -137,6 +137,7 @@ const VIEW = { n: 'menu', t: 0, x: 0 }, LOOKSBACK = { menu: 1, serve: 1, smash: 
 const SUN = { front: V(-0.62, 0.6, 0.5).normalize(), back: V(-0.78, 0.5, -0.38).normalize() };
 function view(n, o = {}) { if (VIEW.n === n && !o.force) return; VIEW.n = n; VIEW.t = 0; VIEW.o = o; if (o.cut !== false) E.snapCam(); const bk = !!LOOKSBACK[n] || !!o.near; CT.near(bk); E.sunDir.copy(bk ? SUN.back : SUN.front); }
 // a wide screen: how far down and how wide open the lens looks so that the top of Rob comes to T and Foxino's feet to F (parts of the height), for a lens h metres high and d metres behind him
+const camX = (q = 0) => (upright() ? VIEW.x * lerp(0.84, 0.8, q) - 0.18 : VIEW.x * 0.62 - 0.75);   // (where the lens stands for his place VIEW.x)
 function fitLens(h, d, T, F) { const a1 = Math.atan((h - 1.95) / (d + 18)), a2 = Math.atan(h / d); let lo = -0.4, hi = 0.7; for (let i = 0; i < 30; i++) { const p = (lo + hi) / 2, r = (Math.tan(a2 - p) - Math.tan(a1 - p)) * (T - 0.5) - Math.tan(a1 - p) * (F - T); if (r > 0) hi = p; else lo = p; } const p = (lo + hi) / 2, f = (F - T) / (Math.tan(a2 - p) - Math.tan(a1 - p)); return [p, 2 * Math.atan(0.5 / f) * 57.2958]; }
 const _p = V(), _l = V();
 function lens(rdt) {
@@ -144,8 +145,8 @@ function lens(rdt) {
   if (VIEW.n === 'play') {   // behind him: he stands above the cards, Rob and the gates in the middle of the picture; without a question the lens comes a little closer
     const q = VIEW.q = damp(VIEW.q ?? 0, ASKT.on || FA.open ? 0 : 1, 3, rdt), hx = cl((p.x + p.tx) / 2, -3.4, 3.4); VIEW.x = VIEW.fresh === false ? damp(VIEW.x, hx, 5.5, rdt) : hx; VIEW.fresh = false; k = 60;
     if (up) {   // (while he reads all three gates and he himself are in the picture, wherever he had to run: the lens turns and opens just so far)
-      const keep = lerp(9, 0.66, q), cx = cl(VIEW.x * lerp(0.56, 0.75, q) - 0.3, p.x - keep, p.x + keep),   /* (in a rally he may run as he likes, he stays in the picture) */ cz = 15.7 - 0.5 * q, as = innerWidth / innerHeight, g = C.GX[2] + C.GR + 0.1, A = [Math.atan((-g - cx) / cz), Math.atan((g - cx) / cz), Math.atan((VIEW.x - 0.62 - cx) / (cz - C.BASE)), Math.atan((VIEW.x + 0.72 - cx) / (cz - C.BASE))], lo = Math.min(...A), hi = Math.max(...A), need = 2 * Math.atan(Math.tan((hi - lo) / 2 + 0.006) / as) * 57.3;
-      _p.set(cx, 2.55 - 0.15 * q, cz); _l.set(lerp(cx + Math.tan((lo + hi) / 2) * (cz + 2), cx, q), 0.72 + 0.12 * q, -2); f = lerp(cl(need, 43, 54), 42.5, q); } else { const sh = innerHeight <= 520, h = 1.9, d = 8.2, [pt, fv] = fitLens(h, d, lerp(sh ? 0.175 : 0.29, 0.17, q), lerp(sh ? 0.76 : 0.755, 0.87, q)), cx = VIEW.x * 0.62 - 0.75; _p.set(cx, h, C.BASE + d); _l.set(cx + 0.35, h - Math.tan(pt) * 20, C.BASE + d - 20); f = fv; }
+      const keep = lerp(9, 0.66, q), cx = cl(camX(q), p.x - keep, p.x + keep),   /* (in a rally he may run as he likes, he stays in the picture) */ cz = 15.0 - 0.4 * q, as = innerWidth / innerHeight, g = C.GX[2] + C.GR + 0.26, A = [Math.atan((-g - cx) / cz), Math.atan((g - cx) / cz), Math.atan((VIEW.x - (p.stroke === 'back' ? 0.8 : 0.5) - cx) / (cz - C.BASE)), Math.atan((VIEW.x + (p.stroke === 'back' ? 0.5 : 0.8) - cx) / (cz - C.BASE))], lo = Math.min(...A), hi = Math.max(...A), need = 2 * Math.atan(Math.tan((hi - lo) / 2 + 0.006) / as) * 57.3;
+      _p.set(cx, 2.35 - 0.1 * q, cz); _l.set(lerp(cx + Math.tan((lo + hi) / 2) * (cz + 2), cx, q), 0.56 + 0.14 * q, -2); f = lerp(cl(need, 43, 55), 42.5, q); } else { const sh = innerHeight <= 520, h = 1.9, d = 8.2, [pt, fv] = fitLens(h, d, lerp(sh ? 0.175 : 0.29, 0.17, q), lerp(sh ? 0.76 : 0.755, 0.87, q)), cx = camX(q); _p.set(cx, h, C.BASE + d); _l.set(cx + 0.35, h - Math.tan(pt) * 20, C.BASE + d - 20); f = fv; }
   } else if (VIEW.n === 'serve') { const s = p.x >= 0 ? -1 : 1; _p.set(p.x + s * (1.9 - t * 0.25), 0.42, p.z - (up ? 3.1 : 2.7)); _l.set(p.x + s * 0.05, (up ? 1.55 : 1.22) + 0.25 * sm(t / 1), p.z); f = up ? 56 : 54; }
   else if (VIEW.n === 'smash') { _p.set(p.tx * 0.35 + 1.1, 1.05, 0.55); _l.lerpVectors(tmp.set(p.x, 1.2, p.z), ball, 0.22); f = up ? 58 : 44; k = 9; }
   else if (VIEW.n === 'over') { _p.set(p.x + 0.55, 2.0, p.z + (up ? 5.0 : 4.4) + t * 0.12); _l.set(p.x * 0.55, up ? 0.85 : 0.75, -6); f = up ? 50 : 36; }   // (over his shoulder: what his smash did to Rob)
@@ -161,7 +162,7 @@ function lens(rdt) {
 const COURT = {
   names: { a: 'YOU', b: 'ROB' }, onHit: null, pointN: 0,
   resetForServe(w) { for (const k of ['a', 'b']) { const p = P[k]; p.tx = (k === w ? 0.75 : -0.75) * (COURT.pointN % 2 ? -1 : 1); p.tz = side(k) * (k === w ? C.BASE - 0.05 : C.BASE); p.mood = ''; p.aim = null; p.free = false; p.yaw = 0; p.fast = 0; p.idle = ''; if (p.f) { p.f.stop(); } } ASKT.on = false; Object.assign(B, { mode: 'hold', holder: w, arcs: [], to: null, pending: null, queued: null, missed: false, late: false, swung: false, hit: null, rate: 1, scale: 1, n: 0, bonk: 0, onEnd: null }); },
-  ask(w, secs, serve) { C.GY = upright() ? 2.1 : 1.36; if (serve) this.resetForServe(w); this.who = w; Object.assign(ASKT, { w, secs, end: RT + secs, on: !serve }); if (w === 'a') { CT.gates.show(); if (P.b.kind === 'rob') P.b.gap = P.b.x < 0 ? -1.05 : 1.05; } sfx.bubble(); },
+  ask(w, secs, serve) { C.GY = upright() ? 2.1 : 1.27; if (serve) this.resetForServe(w); this.who = w; Object.assign(ASKT, { w, secs, end: RT + secs, on: !serve }); if (w === 'a') { CT.gates.show(); if (P.b.kind === 'rob') P.b.gap = P.b.x < 0 ? -0.99 : 0.99; } sfx.bubble(); },
   hit(w, k, ok, o) {
     if (ASKT.w === w) ASKT.on = false; if (w === 'a' && CT.gates.on) { if (ok) CT.gates.hit(k); else CT.gates.right(this.right ?? 1); } P[other(w)].idle = '';
     if (B.mode === 'hold' && B.holder === w) { const p = P[w]; p.idle = ''; B.mode = 'toss'; B.tossq = { k, ok, km: o && o.km }; B.tossed = false; if (k < 0) { p.f.play('late'); B.mode = 'dead'; launch([{ a: ball.clone(), b: V(p.x + 0.9, C.BALL, p.z - 1.4), h: 0.2, d: 0.6 }, { a: V(p.x + 0.9, C.BALL, p.z - 1.4), b: V(p.x + 1.8, C.BALL, p.z - 2.6), h: 0.08, d: 0.7 }], null, w); } else p.f.play('serve'); }

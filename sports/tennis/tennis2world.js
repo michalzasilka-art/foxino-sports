@@ -9,7 +9,7 @@ import { laneShape, COLORS } from '../toy/toyask.js?v=3';
 import { nameFont } from '../toy/toyname.js?v=1';
 import { makeCrowd } from '../toy/crowd/toycrowd.js?v=1';
 
-export const C = { L: 8.6, W: 4.0, SW: 3.0, SV: 4.6, NET: 0.7, BASE: 9, BALL: 0.11, GX: [-2.1, 0, 2.1], GY: 2.1, GR: 0.52 };   // the court: half length, half width, singles line, service line, height of the net, where they stand, the bubbles (GY: lower on a wide screen)
+export const C = { L: 8.6, W: 4.0, SW: 3.0, SV: 4.6, NET: 0.7, BASE: 9, BALL: 0.11, GX: [-1.98, 0, 1.98], GY: 2.1, GR: 0.52 };   // the court: half length, half width, singles line, service line, height of the net, where they stand, the bubbles (GY: lower on a wide screen)
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, PI = Math.PI;
 const back = (t) => { t = cl(t, 0, 1) - 1; return t * t * (2.7 * t + 1.7) + 1; };   // (out of nothing, a little too far, back)
 // bright summer clothes: the violet half and the golden half, a few in white between them
@@ -25,12 +25,13 @@ export async function makeCourt(E, { low = false, gltf } = {}) {
   const calm = (o, shadow) => o.traverse((m) => { if (m.isMesh) { m.receiveShadow = true; m.castShadow = shadow; m.userData.noCast = !shadow; } });
   for (const n of [...new Set(A.children.map((c) => c.name.replace(/_LOD1$/, '')))]) {
     const a = A.getObjectByName(n), b = A.getObjectByName(n + '_LOD1'), big = full.has(n), home = /_Near$/.test(n) ? nearG : G;
-    for (const [x, y, z, r] of info.places[n] || [[0, 0, 0, 0]]) {
+    for (const [x, y0, z, r] of info.places[n] || [[0, 0, 0, 0]]) { const y = y0 + (n === 'Board' || n === 'Screen' ? 1.05 : 0);   // (the score above the heads of the last row)
       const pair = (big ? [low && b ? b : a] : [a || b, b || a]).map((o) => { const c = o.clone(); c.position.set(x, y, z); c.rotation.set(0, r || 0, 0); calm(c, n === 'Net' || n === 'NetTape' || n === 'Chair'); home.add(c); return c; });
       if (big) N[n] = pair[0]; else { const s = new THREE.Box3().setFromObject(pair[0]).getBoundingSphere(new THREE.Sphere()); props.push({ a: pair[0], b: pair[1], c: s.center, r: s.radius, n, on: 0 }); pair[0].visible = false; } if (n === 'Screen') N.Screen = pair; } }
   const net = N.Net, tape = N.NetTape, cut = N.Cut; nearG.visible = false;
   // ---------- the score on the big board behind Rob
-  const bc = document.createElement('canvas'); bc.width = 512; bc.height = 194; const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace; bt.anisotropy = 4; const bm = new THREE.MeshBasicMaterial({ map: bt, fog: false }); for (const o of N.Screen || []) o.traverse((m) => { if (m.isMesh) m.material = bm; }); let btxt = '';
+  const bc = document.createElement('canvas'); bc.width = 512; bc.height = 194; const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace; bt.anisotropy = 4; const bm = new THREE.MeshBasicMaterial({ map: bt, fog: false }); for (const o of N.Screen || []) o.traverse((m) => { if (!m.isMesh) return; const g = m.geometry = m.geometry.clone(), p = g.attributes.position, u = new Float32Array(p.count * 2); g.computeBoundingBox(); const x = g.boundingBox; for (let i = 0; i < p.count; i++) { u[i * 2] = (p.getX(i) - x.min.x) / (x.max.x - x.min.x); u[i * 2 + 1] = (p.getY(i) - x.min.y) / (x.max.y - x.min.y); } g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); m.material = bm; });   // (its picture coordinates do not survive the packing: taken from the face itself)
+  let btxt = '';
   function board(d = {}) {
     const key = JSON.stringify(d); if (key === btxt) return; btxt = key; const g = bc.getContext('2d'), font = nameFont; g.fillStyle = '#19143c'; g.fillRect(0, 0, 512, 194);
     [[d.me || 'FOXINO', d.a ?? '0', d.na ?? 0, '#b58cff'], [d.him || 'ROB', d.b ?? '0', d.nb ?? 0, '#4fd6e0']].forEach(([n, p, w, c], i) => {
