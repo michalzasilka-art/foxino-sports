@@ -6,8 +6,8 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { toyMaterial, applyToy, makeField } from '../toy/toykit.js?v=3';
 import { makeFloods } from '../toy/toysnow.js?v=1';
 import { sstep } from './hp3track.js?v=1';
-import { makeArena } from './hp3arena.js?v=3';
-import { CRAGS } from './hp3mountain.js?v=1';
+import { makeArena } from './hp3arena.js?v=4';
+import { CRAGS } from './hp3mountain.js?v=2';
 
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2, C3 = (h) => new THREE.Color(h);
 const K = { snow: C3(0xe9f1fc), run: C3(0xf8fbff), rut: C3(0xd3e0f4), hollow: C3(0xc9d8f0), shade: C3(0xa9bbe6), rock: C3(0x5b6078), rock2: C3(0x40435c), ice: C3(0x9ad6f2), deep: C3(0x2a6ba6), stone: C3(0x8b8896), coral: C3(0xff5a4a), wood: C3(0x6d4630), wood2: C3(0x4c3024), wall: C3(0xe9dcc6), steel: C3(0x8f9ab4), dark: C3(0x3a3f58), water: C3(0x1d4a63), red: C3(0xc92f2b), warm: C3(0xffc566), green: C3(0x1f5a4c), green2: C3(0x123c3c) };
@@ -246,9 +246,13 @@ export async function makeWorld(E, T, o = {}) {
     // k = 0 gold, 1 blue hour, 2 night
     tint(k) { W.night = k; if (W.tinted === k) return; W.tinted = k; const a = Math.min(1, Math.floor(k)), t = cl(k - a, 0, 1); for (const [at, L] of FM) { const A = L[a], B = L[a + 1], o = at.array; for (let i = 0; i < o.length; i++) o[i] = A[i] + (B[i] - A[i]) * t; at.needsUpdate = true; } },
     // a lane's model in the place of the simple one: root = its object, modelled at the origin
+    // pieces with THREE.LOD inside (Blender F's) become one mesh for each material and `len` metres: near steps up to nd metres ahead, light steps from there on
+    melt(list, name, nd = ND, len = 60) { const CK = new Map(); root.updateMatrixWorld(true); const walk = (o, far, G) => { if (o.isLOD) return walk(o.levels[far ? o.levels.length - 1 : 0].object, far, G); if (o.isMesh) { if (!G.bags.has(o.material)) G.bags.set(o.material, new Bag()); G.bags.get(o.material).add(o.geometry, o.matrixWorld, o.geometry.attributes.color ? null : C3(0xffffff)); } for (const c of o.children) walk(c, far, G); };
+      for (const L of list) { const k = LIST.indexOf(L); if (k < 0) continue; LIST.splice(k, 1); L.o.updateWorldMatrix(true, true); for (const far of [0, 1]) { const key = Math.floor((L.a + L.b) / 2 / len) + '|' + far, G = CK.get(key) || CK.set(key, { far, a: 1e9, b: -1e9, bags: new Map() }).get(key); G.a = Math.min(G.a, L.a); G.b = Math.max(G.b, L.b); walk(L.o, far, G); } root.remove(L.o); }
+      for (const [key, G] of CK) for (const [mat, B] of G.bags) { mesh(B, mat, name + '_' + key, G.a, G.b); Object.assign(LIST[LIST.length - 1], { lod: G.far ? 2 : 1, nd }); } },
     swap(id, obj, at = null) { const g = PIECE[id]; if (!g || !obj) return false; for (const c of [...g.children]) g.remove(c); const D = S[id]; if (D) { g.position.copy(V(D.s, D.d, at ? at.y : D.d ? T.ground(D.s, D.d) : T.y(D.s))); g.rotation.set(0, T.heading(D.s) + (D.face ? (D.d >= 0 ? Math.PI / 2 : -Math.PI / 2) : 0), 0); } applyToy(obj, { cast: false }); g.add(obj); return true; },
     update(rdt, s, him = null) { if (arena) arena.update(rdt, him); W.arena = arena; FL.k = s > 780 ? cl(W.night - 0.9, 0, 1) : 0; FL.update(rdt); },   // (the floodlights go on with the night; from the last roofs he sees them stand in the valley)
-    draw(s, cam) { if (arena) arena.draw(s, cam); const v = low ? 210 : 280, up = sstep(120, 0, s) * 150; for (const L of LIST) L.o.visible = L.b > s - 16 && L.a < s + v + up + (L.ahead || 0) && !L.hide && (!L.lod || (L.lod === 1) === (L.a < s + ND)); const e = cam.matrixWorld.elements; far.position.set(e[12], e[13] - 60 - 0.36 * cl(e[13], 0, 540), e[14]); field.update(); },
+    draw(s, cam) { if (arena) arena.draw(s, cam); const v = low ? 210 : 280, up = sstep(120, 0, s) * 150; for (const L of LIST) L.o.visible = L.b > s - 16 && L.a < s + v + up + (L.ahead || 0) && !L.hide && (!L.lod || (L.lod === 1) === (L.a < s + (L.nd || ND))); const e = cam.matrixWorld.elements; far.position.set(e[12], e[13] - 60 - 0.36 * cl(e[13], 0, 540), e[14]); field.update(); },
     reset() {} };
   // (a piece far behind the lens is not drawn; when the lens looks back, hp3.js gives draw() a smaller s)
   W.tint(0); return W;
