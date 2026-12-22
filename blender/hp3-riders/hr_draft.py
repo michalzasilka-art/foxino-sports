@@ -75,10 +75,12 @@ def bake(fox, clip, fps=60, limit=9.):
             if a < limit: break
         worst = max(worst, best[0])
         if best[2]: use[k] = best[1]
-    path = None
+    path = alt = None; ends = np.zeros(n) if lp else np.clip(1 - np.minimum(np.arange(n), np.arange(n)[::-1]) / 8., 0, 1); ends = ends * ends * (3 - 2 * ends)
     def solve():
         TT, RR = [], []
-        for i in range(n): p.force = None if path is None else path[i]; p.poles = {k: v[i] for k, v in use.items()}; a, b = p.local(Q[i], y(ts[i]) if callable(y) else y); TT.append(a); RR.append(b)
+        for i in range(n):
+            if alt: p.kneeto, p.follow = tuple(np.array(alt[0]) * (1 - ends[i]) + np.array(own[0]) * ends[i]), alt[1] * (1 - ends[i]) + own[1] * ends[i]      # (the ends as in every clip)
+            p.force = None if path is None else path[i]; p.poles = {k: v[i] for k, v in use.items()}; a, b = p.local(Q[i], y(ts[i]) if callable(y) else y); TT.append(a); RR.append(b)
         return np.array(TT), np.array(RR)
     TT, RR = solve(); X = p.X; again = False
     if p.fold:                                                                                # short legs: the hips glide over the board (at most 20 mm a frame against it)
@@ -88,7 +90,7 @@ def bake(fox, clip, fps=60, limit=9.):
         for fo in (own[1], .6, .8, 1.):
           for kn in (own[0], (.40, .90, .0), (-.35, .80, .50), (-.10, .60, .80), (-.35, .80, -.50), (.70, .65, -.30)):            # (a knee that still snaps: another direction for this clip, or hips that follow the board more)
             if best[0] < 40: break
-            p.kneeto, p.follow = kn, fo; path = None; a, b = solve(); W, G = fox.r.fk(a, b); path = glide(qrot(qmul(p.Q0[X['Board']], qinv(G[:, X['Board']])), W[:, X['Hips']] - W[:, X['Board']]), .020)
+            alt = (kn, fo); path = None; a, b = solve(); W, G = fox.r.fk(a, b); path = glide(qrot(qmul(p.Q0[X['Board']], qinv(G[:, X['Board']])), W[:, X['Hips']] - W[:, X['Board']]), .020)
             if path is not None: a, b = solve()
             best = min(best, (snap(b), a, b), key=lambda q: q[0])
         _, TT, RR = best; p.kneeto, p.follow = own; p.force = None

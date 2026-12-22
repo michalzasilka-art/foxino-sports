@@ -8,7 +8,7 @@ a = sys.argv[sys.argv.index('--') + 1:]; sys.path.insert(0, a[0]); import qa_che
 
 def seen(obs, res=90):
     V, F, name = [], [], []
-    for o in obs: n = len(V); V += [v.co[:] for v in o.data.vertices]; F += [tuple(i + n for i in p.vertices) for p in o.data.polygons]; name += [o.name] * len(o.data.polygons)
+    for o in obs: n = len(V); V += [v.co[:] for v in o.data.vertices]; F += [tuple(i + n for i in p.vertices) for p in o.data.polygons]; name += [o.name if (m := o.data.materials[p.material_index] if o.data.materials else None) is None or m.use_backface_culling else None for p in o.data.polygons]      # (None = drawn on both sides)
     t = BVHTree.FromPolygons(V, F); X = np.array(V); c = (X.min(0) + X.max(0)) / 2; r = np.linalg.norm(X - c, axis=1).max(); bad, tot, at = {}, 0, {}
     for d in [np.array((x, y, z), float) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if x or y or z]:
         d /= np.linalg.norm(d); u = np.cross(d, [.13, .37, .92]); u /= np.linalg.norm(u); w = np.cross(d, u)
@@ -17,7 +17,7 @@ def seen(obs, res=90):
                 h = t.ray_cast(Vector(c + d * 2 * r + (u * i + w * j) * r), Vector(-d))
                 if h[0] is not None:
                     tot += 1
-                    if h[1].dot(Vector(-d)) > .02: bad[name[h[2]]] = bad.get(name[h[2]], 0) + 1; at.setdefault(name[h[2]], []).append([round(x, 3) for x in h[0]])
+                    if h[1].dot(Vector(-d)) > .02 and name[h[2]]: bad[name[h[2]]] = bad.get(name[h[2]], 0) + 1; at.setdefault(name[h[2]], []).append([round(x, 3) for x in h[0]])
     return tot, bad, {k: v[::max(1, len(v) // 4)][:4] for k, v in at.items()}
 
 

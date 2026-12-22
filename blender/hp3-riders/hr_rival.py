@@ -72,8 +72,8 @@ def rival_gear(s):
         if CUFF[who]:
             c, c2 = CUFF[who]; d = kn - a; n = 9; tr = F[(np.abs(V[F].mean(1)[:, 0] - a[0]) < .08) & (V[F].mean(1)[:, 1] < kn[1] + .03)]; rg = []
             for u, o in ((-.12, .004), (.05, .011), (.62, .013), (.72, .009), (.70, -.004)):
-                m_ = a + d * u; q = [max(0, rays(V, tr, m_, np.array([[np.sin(t), 0, np.cos(t)]]))[0]) for t in np.arange(n) / n * 2 * np.pi]; q = np.minimum(q, .060); rg.append(np.array([m_ + np.array([np.sin(t), 0, np.cos(t)]) * (max(q[i], np.mean(q) * .9) + o) for i, t in enumerate(np.arange(n) / n * 2 * np.pi)]))
-            W, Fc = tube(rg, c, n); Fc = whole(W, Fc, W.mean(0)); cc = np.tile(C(c), (len(W), 1)); cc[3 * n:] = C(c2); out.append((side + 'Foot', BD.Part('cuff' + side[0], W, smooth_normals(W, Fc), Fc, cc, 'M_ToyShiny', side + 'Foot', .2)))
+                m_ = a + d * u; q = [max(0, rays(V, tr, m_, np.array([[np.sin(t), 0, np.cos(t)]]))[0]) for t in np.arange(n) / n * 2 * np.pi]; q = np.minimum(q, .060); rg.append(np.array([m_ + np.array([np.sin(t), 0, np.cos(t)]) * (max(q[i], np.mean(q) * .9) + o) for i, t in enumerate(np.arange(n) / n * 2 * np.pi)])) if o > 0 else rg.append(m_ + (rg[-1] - rg[-1].mean(0)) * .35)      # (closed on top, the leg stands in it)
+            W, Fc = tube(rg, c, n); Fc = whole(W, Fc, W.mean(0)); cc = np.tile(C(c), (len(W), 1)); cc[3 * n:] = C(c2); out.append((side + 'Leg', BD.Part('cuff' + side[0], W, smooth_normals(W, Fc), Fc, cc, 'M_ToyShiny', side + 'Leg', .2)))      # (the shaft follows the shin)
     s.bind = bindings(s, V, F); s.board += s.bind; return out
 
 
@@ -97,7 +97,7 @@ def flat(W, F): g = np.cross(W[F[:, 1]] - W[F[:, 0]], W[F[:, 2]] - W[F[:, 0]]); 
 
 
 def rival_file(who, path, names=None):
-    import hr_pack as PK; tmp = path + '.base'; open(tmp, 'wb').write(base(who)); fox = Rival(who, tmp); os.remove(tmp); o = PK.Out(fox.r); n = PK.gear_in(o, fox, fox.body, 0); PK.boots(o, fox); info = PK.animate(o, fox, fox.body, names or list(PK.CLIPS), ((.3, 6e-4), (.55, 1.2e-3))); o.write(path); return n + len(fox.r.skins()[0][6]), info
+    import hr_pack as PK; tmp = path + '.base'; open(tmp, 'wb').write(base(who)); fox = Rival(who, tmp); os.remove(tmp); o = PK.Out(fox.r); n = PK.gear_in(o, fox, fox.body, 0); next(m for m in o.j['materials'] if m['name'] == 'M_ToyShiny')['doubleSided'] = True; PK.boots(o, fox); info = PK.animate(o, fox, fox.body, names or list(PK.CLIPS), ((.3, 6e-4), (.55, 1.2e-3))); o.write(path); return n + len(fox.r.skins()[0][6]), info
 
 
 if __name__ == '__main__':
