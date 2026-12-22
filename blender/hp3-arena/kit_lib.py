@@ -28,6 +28,7 @@ DECK = 7.10                                                        # the deck ov
 T.RAMPS.update({
     'steel': ('#C6CEE2', '#8F99B8', '#5E6690', '#363A66'),
     'iron2': ('#8E98BC', '#5C658E', '#3D4270', '#24264E'),
+    'pack': ('#EEF4FF', '#C6D5F4', '#8FA4DE', '#5666AE'),          # pressed snow
     'ink': ('#4A5AA8', '#2C3A80', '#1F2860', '#141A46'),           # the boards: deep blue
     'ink2': ('#6072C2', '#3B4C9C', '#293674', '#181F50'),
     'step': ('#6C78A6', '#48527E', '#30375E', '#1C2044'),

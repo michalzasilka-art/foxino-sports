@@ -1,15 +1,13 @@
-// The lines that put the arena into Coder 4's world (hp3world.js) and game (hp3.js); used by kit_game.cjs (browser) and kit_sim.cjs (Node). The same lines are in the hand-over note ARENA-KIT.md.
+// The lines for Coder 4's world that go with the second kit (big air, finish); the lines for the first kit are in the game already. Used by kit_game.cjs (browser) and kit_sim.cjs (Node);
+// the same lines are in the hand-over note ARENA-KIT.md. A line that is already in the game is skipped.
 const PATCH = {
   '/sports/snow/hp3world.js': [
-    ["import { sstep } from './hp3track.js?v=1';", "import { sstep } from './hp3track.js?v=1';\nimport { makeArena } from './hp3arena.js?v=1';"],
-    // the arena takes the place of addKit(AR, ...)
-    [/if \(AR\) \{ const P = AR\.info\.pieces, al = .*\}\n/, "const arena = AR ? await makeArena(E, T, { low, toyMaterial, parent: root, kit: AR }) : null;\n"],
-    // the beams start at the real lamps
-    [/beams\.push\((\{ at: a\.toArray\(\)[^}]*\})\)/, "if (!arena) beams.push({ at: a.toArray(), dir: b.sub(a).toArray(), len: 34, r0: 0.9, r1: 5.5, glare: 1.2 })"],
-    [/const FL = makeFloods\(/, "if (arena) beams.push(...arena.lamps); const FL = makeFloods("],
-    [/update\(rdt, s\) \{/, "update(rdt, s, him = null) { if (arena) arena.update(rdt, him); W.arena = arena;"],
-    [/draw\(s, cam\) \{/, "draw(s, cam) { if (arena) arena.draw(s, cam);"]],
+    // the simple shapes make room
+    ["    piece('scaffold',", "    if (!big) piece('scaffold',"], ["; piece('crowd-bridge',", "; if (!big) piece('crowd-bridge',"], ["  piece('finish',", "  if (!big) piece('finish',"],
+    ["kit: AR }) : null;", "kit: AR }) : null, big = arena && arena.kit.pieces.finish;"],
+    // the two beams over the finish start at the searchlights
+    // no tree in a stand
+    ["  const field = makeField(E, kit, items,", "  if (arena) for (let i = items.length - 1; i >= 0; i--) if (!arena.free(items[i].x, items[i].z, 1.6)) items.splice(i, 1);\n  const field = makeField(E, kit, items,"]],
   '/sports/snow/hp3.js': [
-    [/W\.update\(rdt, st\.s\)/, "W.update(rdt, st.s, S.me && S.me.root.position)"],
-    [/info: \{ pieces \}/, "info: { ...i, pieces }"]] };
+    ["yaw: T.heading(s) + Math.PI, FX });", "yaw: T.heading(s) + Math.PI, FX, stump: W.arena && W.arena.podium });"]] };
 module.exports = { PATCH };
