@@ -130,9 +130,12 @@ function lens(rdt) {
   if (POD.on) return; VIEW.t += rdt; const p = P.a, up = upright(), t = VIEW.t, o = VIEW.o || {}; let f = up ? 44 : 26, k = 30;
   if (VIEW.n === 'play') {   // behind him: he stands above the cards, Rob and the gates in the middle of the picture; without a question the lens comes a little closer
     const q = VIEW.q = damp(VIEW.q ?? 0, ASKT.on || FA.open ? 0 : 1, 3, rdt), hx = cl((p.x + p.tx) / 2, -3.4, 3.4); VIEW.x = VIEW.fresh === false ? damp(VIEW.x, hx, 5.5, rdt) : hx; VIEW.fresh = false; k = 60;
-    if (up) { _p.set(VIEW.x * 0.75 - 0.35, 3.0 - 0.25 * q, 16.6 - 0.5 * q); _l.set(VIEW.x * 0.6, 0.9 + 0.1 * q, -2); f = 44 - 1.5 * q; } else { _p.set(VIEW.x * 0.6 - 0.8, 2.6 - 0.2 * q, 18.4 - 0.6 * q); _l.set(VIEW.x * 0.5, -0.35 + 0.55 * q, -2); f = 26; }
+    if (up) {   // (while he reads all three gates and he himself are in the picture, wherever he had to run: the lens turns and opens just so far)
+      const cx = VIEW.x * lerp(0.56, 0.75, q) - 0.3, cz = 16.6 - 0.5 * q, as = innerWidth / innerHeight, g = C.GX[2] + 0.62, A = [Math.atan((-g - cx) / cz), Math.atan((g - cx) / cz), Math.atan((VIEW.x - 0.62 - cx) / (cz - C.BASE)), Math.atan((VIEW.x + 0.72 - cx) / (cz - C.BASE))], lo = Math.min(...A), hi = Math.max(...A), need = 2 * Math.atan(Math.tan((hi - lo) / 2 + 0.006) / as) * 57.3;
+      _p.set(cx, 3.0 - 0.25 * q, cz); _l.set(lerp(cx + Math.tan((lo + hi) / 2) * (cz + 2), VIEW.x * 0.6, q), 0.9 + 0.1 * q, -2); f = lerp(cl(need, 43, 54), 42.5, q); } else { _p.set(VIEW.x * 0.6 - 0.8, 2.6 - 0.2 * q, 18.4 - 0.6 * q); _l.set(VIEW.x * 0.5, -0.35 + 0.55 * q, -2); f = 26; }
   } else if (VIEW.n === 'serve') { const s = p.x >= 0 ? -1 : 1; _p.set(p.x + s * (1.9 - t * 0.25), 0.42, p.z - (up ? 3.1 : 2.7)); _l.set(p.x + s * 0.05, (up ? 1.55 : 1.35) + 0.25 * sm(t / 1), p.z); f = up ? 56 : 44; }
   else if (VIEW.n === 'smash') { _p.set(p.tx * 0.35 + 1.1, 1.05, 0.55); _l.lerpVectors(tmp.set(p.x, 1.2, p.z), ball, 0.22); f = up ? 58 : 44; k = 9; }
+  else if (VIEW.n === 'over') { _p.set(p.x + 1.15, 1.95, p.z + (up ? 4.6 : 4.0) + t * 0.12); _l.set(p.x * 0.4 - 0.2, up ? 0.95 : 0.85, -6); f = up ? 50 : 34; }   // (over his shoulder: what his smash did to Rob)
   else if (VIEW.n === 'dive') { const s = o.s || 1; _p.set(o.x + s * 0.4, 0.38, C.BASE - (up ? 4.1 : 3.4)); _l.set(lerp(p.x, o.x, 0.5), 0.62, p.z - 0.3); f = up ? 50 : 38; k = 12; }
   else if (VIEW.n === 'match') { const u = sm(t / 1.8); _p.set(lerp(10.5, 6.5, u), lerp(8.6, 6.2, u), lerp(13.5, 15.5, u)); _l.set(0, 0.3, lerp(0, 1.5, u)); f = up ? 56 : 34; }
   else if (VIEW.n === 'win') { const a = 0.42 - t * 0.16; _p.set(p.x + Math.sin(a) * 3.6, 0.75 + t * 0.1, p.z - Math.cos(a) * 3.6); _l.set(p.x, up ? 1.05 : 0.95, p.z); f = up ? 46 : 36; }
@@ -205,7 +208,7 @@ const SOLO = {
   lob(A) {
     const p = P.a, r = reach('a', 'smash'), H = V(cl(p.x * 0.35, -1.2, 1.2), r.y, 2.75), X = V((H.x > 0 ? -1 : 1) * 2.1, C.BALL, -5.6), out = V(X.x * 1.5, 1.5, -11.4); p.tx = H.x - r.x; p.tz = H.z - r.z; p.fast = 6.8; p.stroke = 'smash'; SOLO.wins++;
     launch([{ a: A.clone(), b: H, h: 3.1, d: 1.55 }], 'a', 'b'); B.hit = H; B.rate = 1; E.pop('SMASH IT!', tmp.set(P.b.x, 2, P.b.z), 'good'); after(0.28, () => { if (SOLO.on) view('smash'); });
-    B.pending = { w: 'a', k: 1, ok: true, o: { smash: true, km: Math.round(132 + rand(0, 26)), custom: (Q) => { launch([{ a: Q.clone(), b: X, h: 0, d: 0.3 }, { a: X.clone(), b: out, h: 0.9, d: 0.55 }], null, 'a'); B.rate = 1.6; E.slow = 0.3; E.timeScale = 0.3; UI.speed(B.km); E.shake(0.7); P.b.f.play('oops'); P.b.mood = 'oops'; after(0.42, () => { E.slow = 1; VIEW.fresh = true; view('play'); }); after(1.35, () => { p.fast = 0; SOLO.point(0, 'SMASH!'); }); } } }; B.swung = false;
+    B.pending = { w: 'a', k: 1, ok: true, o: { smash: true, km: Math.round(132 + rand(0, 26)), custom: (Q) => { launch([{ a: Q.clone(), b: X, h: 0, d: 0.3 }, { a: X.clone(), b: out, h: 0.9, d: 0.55 }], null, 'a'); B.rate = 1.6; E.slow = 0.3; E.timeScale = 0.3; UI.speed(B.km); E.shake(0.7); P.b.f.play('oops'); P.b.mood = 'oops'; after(0.42, () => { E.slow = 1; view('over'); }); after(1.35, () => { p.fast = 0; SOLO.point(0, 'SMASH!'); }); } } }; B.swung = false;
   },
   point(w, why) {
     if (!SOLO.on) return; E.slow = 1; SOLO.pts[w]++; let label = why || '', sub = ''; const g = SOLO.pts[w] >= 4; HV.classList.remove('on'); CT.hush(false);
@@ -313,7 +316,7 @@ function frame(dt, rdt) { RT += rdt; later(); movePlayers(dt); if (P.a.tick) P.a
   try { useRacket((await gl.loadAsync(new URL('./models2/racket.glb?v=1', import.meta.url).href)).scene, low); } catch (e) { console.warn('racket', e); }
   const [court, fox] = await Promise.all([makeCourt(E, { low, gltf: gl }), makeFox({ E, kit: 'violet' }), setOpponent('rob')]); CT = court; P.a.f = fox; fox.root.rotation.y = Math.PI; bar(70, 'Painting the lines…'); COURT.resetForServe('a'); menu(); $('start').classList.add('hidden'); frame(0.016, 0.016); E.step(0.016); FX.warm(); FA.warmFx();
   CT.near(true); await E.warm((t) => bar(90, t)); bar(100, 'Ready!'); E.run(frame, { menu: () => !$('start').classList.contains('hidden') }); $('loading').classList.add('gone'); const jc = (QS.get('join') || '').replace(/\D/g, '');
-  window.TN = { E, SOLO, FR, COURT, B, P, FA, UI, CT, FX, WD, VIEW, view, menu, C, THREE, POD, get RT() { return RT; }, step(s, d = 1 / 30) { for (let t = 0; t < s; t += d) E.step(d, frame); E.draw(); return [E.tris, E.calls]; } };
+  window.TN = { E, SOLO, FR, COURT, B, P, FA, UI, CT, FX, WD, VIEW, view, menu, C, THREE, POD, get RT() { return RT; }, ball, tick(d) { E.step(d, frame); }, step(s, d = 1 / 30) { for (let t = 0; t < s; t += d) E.step(d, frame); E.draw(); return [E.tris, E.calls]; } };
   if (LIST) { const fm = QS.get('friend'), room = QS.get('room'); FR.fixedName = (QS.get('name') || 'Player').slice(0, 12); if (MP.on) FR.viaMP_start(); else if (fm && room) { try { await FR.libsReady(); } catch (e) {} if (fm === 'host') FR.create(room); else FR.join(room); } else SOLO.start(); }
   else if (jc.length === 6) FR.open(jc); else $('start').classList.remove('hidden');
   mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '' });
