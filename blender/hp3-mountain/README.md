@@ -21,6 +21,16 @@ The picture maker is `draw.cjs` (Node, no graphics card). In the game the pictur
 
 The side picture leaves out the towers and the part of the avalanche beside him, and cuts the snow bank on the lens's side, so the slope can be seen.
 
+## The sun must stand ahead of him
+
+`previews/summit-game-sun.png` is the same scene with only the sun turned to the direction in Coder 3's LIGHTS.md, version 1: (0.84, y, -0.34), 17 degrees high, from his left and a little behind.
+
+- Every slope steeper than about 39 degrees then turns away from the sun. The 45 degree face gets no direct light (0 = edge on, 1 = full: -0.05; in my picture 0.61).
+- The whole face is violet, the gold edge on him is gone, and he nearly sinks into the shade.
+- With the sun 17 degrees high, a direction from (0.91, y, 0.27) to (0.80, y, 0.53) lights the face (0.40 to 0.58) and keeps the look of summit.png.
+
+Try another sun: set `HP3_SUN` to "[x, y, z]" before face.py.
+
 ## Numbers
 
 - Sun: from the left and ahead, 20 degrees high. Light 1.10 0.93 0.70, shade x 0.235 0.255 0.545, haze #9A92D2 (low) to #FFD39A (at the horizon)

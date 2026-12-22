@@ -16,7 +16,7 @@ from vol import Grid, noise, sst, smax, smin, hexl  # noqa: E402
 args = sys.argv[sys.argv.index("--") + 1:]
 OUT, JOBS = args[0], args[1:] or ["rocks", "near", "slabs", "powder", "low", "far", "side", "scene"]
 R2 = math.sqrt(0.5)
-SUN = np.array((0.78, 0.34, 0.52))
+SUN = np.array(json.loads(os.environ.get("HP3_SUN", "[0.78, 0.34, 0.52]")))    # towards the sun (x = his left, y = up, z = the way he rides); HP3_SUN tries another one
 SUN = SUN / np.linalg.norm(SUN)
 T0 = time.time()
 IDX = os.path.join(OUT, "meshes.json")
