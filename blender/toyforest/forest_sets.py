@@ -20,6 +20,8 @@ arg = lambda k, d=None: A[A.index('--' + k) + 1] if '--' + k in A else d
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
 sys.path.insert(0, arg('lib', os.path.join(HERE, '..', 'toy')))
+sys.path.insert(0, HERE)
+import start_rock                                                                      # noqa: E402
 import toy_lib as T                                                                    # noqa: E402
 from toy_lib import Geo, extrude, geodesic, lathe, rbox, round_outline, sstep, tube    # noqa: E402
 
@@ -37,7 +39,7 @@ T.LAB = {k: [T.oklab(T.s2l(T.hexrgb(h))) for h in v] for k, v in T.RAMPS.items()
 LIMIT = {                                                     # triangles close / middle / far (COURSE-NOTES.md; the small things: my own)
     "Ring_big_1": (700, 320, 135), "Ring_big_2": (700, 320, 135), "podium": (1100, 500, 150), "bunting": (220, 125, 45), "log_stand": (930, 460, 90), "log_stand_fans_a": (260, 110, 32), "log_stand_fans_b": (265, 110, 32),
     "start_gate": (900, 400, 120), "firewood": (490, 220, 50), "chop_block": (170, 80, 30), "bench": (150, 70, 40), "lantern": (225, 125, 40), "bike_rack": (720, 340, 100),
-    "finish_gate": (818, 400, 150), "big_ramp": (2000, 900, 250)}
+    "finish_gate": (818, 400, 150), "big_ramp": (2000, 900, 250), "start_rock": (1800, 700, 260)}
 WALL = "M_ToyWood"
 
 
@@ -377,7 +379,7 @@ def fans(l, odd):
 
 
 # ------------------------------------------------------------------ start
-SUP = 1.34                                                    # the gate stands 3 m down the steep start: so much longer are its trunks, and its cloth hangs over the riders' picture
+SUP = 0.0                                                     # (longer trunks, when it has to stand lower)
 
 
 def start_gate(l):
@@ -386,7 +388,7 @@ def start_gate(l):
     n = (10, 7, 5)[l]
     X, U = 3.90, SUP
     for sx in (-1, 1):
-        g.add(log((sx * X, 0, -0.30), (sx * X, 0, 4.86 + U), 0.42, n, "bark", taper=0.86, ends=(0, 0), foot=0.38 if l < 2 else 0.0, ao=0.5))
+        g.add(log((sx * X, 0, -0.06), (sx * X, 0, 4.86 + U), 0.42, n, "bark", taper=0.86, ends=(0, 0), foot=0.38 if l < 2 else 0.0, ao=0.5))
         g.add(lathe([(0.30, 4.72), (0.60, 4.70), (0.58, 4.84), (0.34, 5.08), (0, 5.20)] if l == 0 else [(0.30, 4.72), (0.60, 4.74), (0, 5.20)] if l == 1 else [(0.0, 4.72), (0.58, 4.76), (0, 5.20)], n).move((sx * X, 0, U)).look("b_moss", 4.5 + U, 5.3 + U, ao=0.3))
         if l < 2:
             g.add(log((sx * (X - 0.25), 0, 3.95 + U), (sx * (X - 1.02), 0, 4.68 + U), 0.12, (6, 4)[l], ends=(0, 0)))    # braces, over 4 m inside |x| 3.2
@@ -688,10 +690,12 @@ def big_ramp(l):
 
 
 # ------------------------------------------------------------------ all of it
+AIR = ("Ring", "start_rock")                                # these do not stand on a flat ground at z 0
 PIECES = {"Ring_big_1": ring_big, "Ring_big_2": lambda l: ring_big(l, 30), "podium": podium, "bunting": bunting, "log_stand": log_stand, "log_stand_fans_a": lambda l: fans(l, 0), "log_stand_fans_b": lambda l: fans(l, 1),
-          "start_gate": start_gate, "firewood": firewood, "chop_block": chop_block, "bench": bench, "lantern": lantern, "bike_rack": bike_rack, "finish_gate": finish_gate, "big_ramp": big_ramp}
-PLATES = {"StartPlate": (start_plate, "start_gate", dict(centre=[0, 5.81, 0.385], w=4.6, h=0.62)), "FinishPlate": (finish_plate, "finish_gate", dict(centre=[0, 4.90, 0.662], w=4.4, h=0.88))}
-FAR = {"Ring_big_1": (24, 58), "Ring_big_2": (24, 58), "podium": (24, 58), "log_stand": (24, 58), "start_gate": (24, 58), "finish_gate": (30, 70), "big_ramp": (30, 70)}    # metres from the camera where LOD1 and LOD2 begin (Coder 2: 24 and 58)
+          "start_gate": start_gate, "firewood": firewood, "chop_block": chop_block, "bench": bench, "lantern": lantern, "bike_rack": bike_rack, "finish_gate": finish_gate, "big_ramp": big_ramp,
+          "start_rock": lambda l: start_rock.build(l, T)}
+PLATES = {"StartPlate": (start_plate, "start_gate", dict(centre=[0, 4.47, 0.385], w=4.6, h=0.62)), "FinishPlate": (finish_plate, "finish_gate", dict(centre=[0, 4.90, 0.662], w=4.4, h=0.88))}
+FAR = {"Ring_big_1": (24, 58), "Ring_big_2": (24, 58), "podium": (24, 58), "log_stand": (24, 58), "start_gate": (24, 58), "finish_gate": (30, 70), "big_ramp": (30, 70), "start_rock": (45, 90)}    # metres from the camera where LOD1 and LOD2 begin (Coder 2: 24 and 58)
 SHADOW = {"podium": dict(r=1.0, h=1.0, rx=3.0, rz=1.0), "bunting": dict(r=0.25, h=3.0, rx=3.0, rz=0.2), "log_stand": dict(r=1.4, h=1.8, rx=5.3, rz=1.7), "start_gate": dict(r=0.6, h=5.0, rx=4.4, rz=0.5),
           "firewood": dict(r=0.6, h=1.8, rx=1.5, rz=0.6), "chop_block": dict(r=0.5, h=0.6), "bench": dict(r=0.4, h=0.55, rx=1.15, rz=0.35), "lantern": dict(r=0.35, h=2.4), "bike_rack": dict(r=0.5, h=1.0, rx=1.75, rz=0.45),
           "finish_gate": dict(r=1.2, h=6.4, rx=6.8, rz=0.6), "big_ramp": dict(r=2.0, h=5.0, rx=3.6, rz=8.0)}
@@ -708,7 +712,7 @@ def main():
 
     def make(g, name, **k):
         g.mat = [WALL if m == "M_Toy" else m for m in g.mat]
-        ob = T.to_object(g, name, col, k, stands=not name.startswith("Ring"))
+        ob = T.to_object(g, name, col, k, stands=not name.startswith(AIR))
         objs.append(ob)
         return ob
     for name, fn in PIECES.items():
@@ -716,7 +720,7 @@ def main():
             continue
         t, d = [], None
         for l in range(3):
-            ob = make(fn(l), name + ("", "_LOD1", "_LOD2")[l], reach=0.7, ground=not name.startswith("Ring"))
+            ob = make(fn(l), name + ("", "_LOD1", "_LOD2")[l], reach=0.7, ground=not name.startswith(AIR))
             t.append(T.tris(ob))
             if d is None:
                 P = [v.co for v in ob.data.vertices]
