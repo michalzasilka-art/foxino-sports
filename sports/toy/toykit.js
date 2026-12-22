@@ -146,8 +146,8 @@ void main() {
     float rr = smoothstep(0.52, 1.0, fr); rr *= rr;   // (only the round edges: the guide's plain pow(1 - N.V, 3) also greyed every flat top seen from a chase camera)
     col += rr * clamp(Nw.y + 0.4, 0.0, 1.0) * uRimC * uRimK * uRimW * (0.35 + 0.65 * smoothstep(0.0, 0.5, base));
     if (uKick > 0.0 && uRimW > 1.0) {   // (a rider in the wild world: the low sun burns a gold line along his side of the body, the sky a thin cool one along the other: he never sinks into the dark wood)
-      float ke = smoothstep(0.36, 0.80, fr) * uKick * (uRimW - 1.0), kc = smoothstep(0.55, 0.95, fr) * uKick * (uRimW - 1.0);
-      col += ke * smoothstep(-0.30, 0.45, nl) * vec3(1.0, 0.72, 0.36) * (0.30 + 0.70 * smoothstep(0.0, 0.4, base)) + kc * (1.0 - smoothstep(-0.45, 0.15, nl)) * vec3(0.10, 0.20, 0.42); }
+      float ke = smoothstep(0.32, 0.78, fr) * uKick * (uRimW - 1.0), kc = smoothstep(0.55, 0.95, fr) * uKick * (uRimW - 1.0);
+      col = mix(col, vec3(1.0, 0.70, 0.27), min(0.92, 1.35 * ke * smoothstep(-0.30, 0.45, nl) * (0.35 + 0.65 * smoothstep(0.01, 0.09, dot(base, vec3(0.3, 0.55, 0.15)))))); col += kc * (1.0 - smoothstep(-0.45, 0.15, nl)) * vec3(0.10, 0.20, 0.42); }
     #ifdef TOY_GLASS
       col = mix(col * 1.08 + 0.05, base * vec3(0.55, 0.5, 0.8), smoothstep(0.35, 0.95, fr) * 0.65);
       diffuseColor.a = clamp(opacity + 0.5 * smoothstep(0.3, 0.95, fr) + max(cap.r, cap.b) * 0.8, 0.0, 1.0);
