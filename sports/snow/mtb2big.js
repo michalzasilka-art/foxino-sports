@@ -65,7 +65,7 @@ export async function makeBig(E, { T, C, act, W, FX, snd, low = false, find = ()
   const chip = (d, n) => { for (let i = 0; i < n; i++) { const c = br.chips[br.ci++ % br.chips.length], a = rnd() * 6.28; c.t = 0; c.g = d.g; c.pos.copy(d.pos).add(_v.set((rnd() - 0.5) * 1.6, 0.1, (rnd() - 0.5) * 1.6)); c.v.set(Math.cos(a) * (0.6 + 1.6 * rnd()), 2.2 + 3.2 * rnd(), Math.sin(a) * (0.6 + 1.6 * rnd())); c.r.set(rnd() * 6, rnd() * 6, rnd() * 6); c.w.set(9 * (rnd() - 0.5), 7 * (rnd() - 0.5), 12 * (rnd() - 0.5)); } };
 
   // ================= 4. THE MONSTER: he flies through a ring and it bursts open (so it never stands between the lens and him) =================
-  const rings = (() => { const J = C.jumps.find((x) => x.id === M.monster), L = []; if (!J || !J.rings) return L; W.root.traverse((x) => { if (x.name === 'Ring') L.push({ x, t: -1 }); }); return L.slice(0, J.rings.length).map((r, i) => Object.assign(r, { u: J.rings[i].u, J })); })();
+  const rings = (() => { const J = M.monster && C.jumps.find((x) => x.big && x.rings), L = []; if (!J || !J.rings) return L; W.root.traverse((x) => { if (x.name === 'Ring') L.push({ x, t: -1 }); }); return L.slice(0, J.rings.length).map((r, i) => Object.assign(r, { u: J.rings[i].u, J })); })();
 
   const view = { w: 0, az: 0, el: 0, share: 0, fov: 0, y: null, up: 0, open: false, keep: 0 };
   const show = (w, o) => { view.w = w; view.az = (o.az || 0) * calm; view.el = o.el; view.share = o.share; view.ls = o.ls || 0; view.fov = o.fov || 0; view.up = o.up || 0; view.open = !!o.open; view.y = o.y ?? null; act.view = w > 0.001 ? view : null; };
