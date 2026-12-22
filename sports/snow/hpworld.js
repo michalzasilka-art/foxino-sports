@@ -53,7 +53,20 @@ export function hpWorld(E, g, C) {   // C: the course (course.json) plus { SL }
         const d = Math.hypot(v.x - fire.x, (v.y - fire.y) * 0.7, v.z - fire.z), w = Math.max(0, 1 - d / R) ** 1.6; if (w > 0) { r = r * (1 + 0.5 * w) + 0.3 * w; g = g * (1 + 0.08 * w) + 0.12 * w; b = b * (1 - 0.3 * w) + 0.02 * w; }
         a.setXYZ(i, Math.min(1, r), Math.min(1, g), Math.min(1, b)); }
       a.needsUpdate = true; }); }
-  function dress(root) { track(root); root.traverse((o) => { if (!o.isMesh) return; o.receiveShadow = true; const nm = (o.name || '') + ' ' + ((o.parent && o.parent.name) || ''); o.castShadow = !/(Island|Under|Cloud|Far|Peak|Piste|Ground|Smoke)/i.test(nm); if (o.material && /Ice/i.test(o.material.name)) { o.material.roughness = 0.25; o.material.metalness = 0.05; o.material.envMapIntensity = 1.2; } if (o.material && /Glow|Fire|Flame/i.test(o.material.name)) o.castShadow = false; }); }
+  // (2026-12-22: a lane's props come as one mesh per world (World 1's 15.7k triangles), drawn whole whenever any of it is in view; cut into
+  // 30 m slices along the run once at load, so the camera's own culling leaves out what is behind it and far to the sides)
+  function slice(root) { root.updateMatrixWorld(true); const big = []; root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry.index && o.geometry.index.count > 7500) big.push(o); });
+    const v = new THREE.Vector3();
+    for (const o of big) { const G = o.geometry, I = G.index.array, P = G.attributes.position, bins = new Map();
+      for (let i = 0; i < I.length; i += 3) { let z = 0; for (let k = 0; k < 3; k++) z += v.fromBufferAttribute(P, I[i + k]).applyMatrix4(o.matrixWorld).z; const b = Math.floor(z / 3 / 30); let L = bins.get(b); if (!L) bins.set(b, (L = [])); L.push(I[i], I[i + 1], I[i + 2]); }
+      if (bins.size < 2) continue;
+      for (const L of bins.values()) { const map = new Map(), idx = new Uint32Array(L.length); let n = 0; for (let i = 0; i < L.length; i++) { let m = map.get(L[i]); if (m === undefined) { m = n++; map.set(L[i], m); } idx[i] = m; }
+        const g = new THREE.BufferGeometry(); for (const [nm, A] of Object.entries(G.attributes)) { const s = A.itemSize, B = new THREE.BufferAttribute(new A.array.constructor(n * s), s, A.normalized), GET = ['getX', 'getY', 'getZ', 'getW'], SET = ['setX', 'setY', 'setZ', 'setW'];   /* (through the accessors: the packed files interleave their attributes) */
+          for (const [src, dst] of map) for (let c = 0; c < s; c++) B[SET[c]](dst, A[GET[c]](src)); g.setAttribute(nm, B); }
+        g.setIndex(new THREE.BufferAttribute(n > 65535 ? idx : new Uint16Array(idx), 1)); g.computeBoundingSphere(); g.computeBoundingBox();
+        const m = new THREE.Mesh(g, o.material); m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.name = o.name; m.renderOrder = o.renderOrder; o.parent.add(m); }
+      o.parent.remove(o); G.dispose(); } }
+  function dress(root) { slice(root); track(root); root.traverse((o) => { if (!o.isMesh) return; o.receiveShadow = true; const nm = (o.name || '') + ' ' + ((o.parent && o.parent.name) || ''); o.castShadow = !/(Island|Under|Cloud|Far|Peak|Piste|Ground|Smoke)/i.test(nm); if (o.material && /Ice/i.test(o.material.name)) { o.material.roughness = 0.25; o.material.metalness = 0.05; o.material.envMapIntensity = 1.2; } if (o.material && /Glow|Fire|Flame/i.test(o.material.name)) o.castShadow = false; }); }
   W.clouds = makeClouds(THREE, C, yP); g.add(W.clouds);
   W.drift = []; W.smoke = []; W.flames = [];   // (C's campfire: it glows and flickers; no point light: a new light mid-run recompiles every material)
   loadW(`models/hp2/sky.glb?v=${V}`).then((gl) => { const root = gl.scene; root.name = 'HP2_Sky';
