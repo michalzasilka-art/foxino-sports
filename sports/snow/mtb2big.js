@@ -23,7 +23,7 @@ export function places(C, T) {
 export async function makeBig(E, { T, C, act, W, FX, snd, low = false, find = () => null }) {
   const THREE = E.THREE, M = C.moments || {}, root = new THREE.Group(), p = {}, _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _m = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
   root.name = 'Moments'; E.scene.add(root);
-  const info = await fetch('models/mtb2/wild-kit.json?v=2').then((r) => r.json()).catch(() => ({})), S = {}, calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.35 : 1;
+  const info = await fetch('models/mtb2/wild-kit.json?v=3').then((r) => r.json()).catch(() => ({})), S = {}, calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.35 : 1;
   const EARTH = [0x8a5a3c, 0x6f4630, 0xa87a54], NEEDLE = [0x2f6b4a, 0x3f8a55, 0x24553c], CHIP = [0xb67c4b, 0xd39a62, 0x8f5236];
 
   // ---------- sounds: Coder 3's own when mtb2snd.js has them (crack, boom, creak, clank), else these, made of the noise that is already there ----------
