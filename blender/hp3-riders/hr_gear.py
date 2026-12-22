@@ -45,6 +45,8 @@ def split_x(V, N, F, cuts, tag):
 def quads(a, b, n, close=True): return [t for i in range(n if close else n - 1) for t in ((a + i, a + (i + 1) % n, b + (i + 1) % n), (a + i, b + (i + 1) % n, b + i))]
 def outward(V, F, c): g = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); m = ((V[F].mean(1) - c) * g).sum(1) < 0; return np.where(m[:, None], F[:, ::-1], F)
 
+def whole(V, F, c): g = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); return F[:, ::-1] if ((V[F].mean(1) - c) * g).sum() < 0 else F      # the whole band turned at once: neighbours always agree
+
 
 def helmet(V, F, nc=18, nr=6):
     hd = F[V[F][:, :, 1].min(1) > .60]; ear = (np.abs(V[hd][:, :, 0]).min(1) > .068) & (V[hd][:, :, 1].max(1) > .845); hd = hd[~ear]; az = np.arange(nc) * 2 * np.pi / nc
@@ -93,7 +95,7 @@ def helmet(V, F, nc=18, nr=6):
     for tag, c in ((True, c2), (False, c1)): g_ = np.array([f for f in F_ if st(set(int(x) for x in f)) == tag]); u_, inv_ = np.unique(g_, return_inverse=True); ff.append(inv_.reshape(-1, 3) + sum(map(len, vv))); vv.append(P[u_]); nn.append(N[u_]); cc.append(np.tile(c, (len(u_), 1)))
     parts = [Part('shell', np.vstack(vv), np.vstack(nn), np.vstack(ff), np.vstack(cc), 'M_ToyShiny', 'Head', .38)]
     # the rim: a thick rubber edge that closes the shell towards the head
-    R = P[(nr - 1) * nc:nr * nc]; out = (R - MID) * [1, 0, 1]; out /= np.linalg.norm(out, axis=1, keepdims=True); rings = [R + out * .001, R + out * .003 - [0, .010, 0], R - out * .018 - [0, .010, 0]]; W = np.vstack(rings); F_ = np.array(sum((quads(i * nc, (i + 1) * nc, nc) for i in range(2)), [])); F_ = outward(W, F_, W.mean(0) + [0, .02, 0]); parts.append(Part('rim', W, smooth_normals(W, F_), F_, np.tile(C(COL['trim']), (len(W), 1)), 'M_Toy', 'Head', .25)); return parts, lambda a, e: max(rays(P, SF, MID, np.array([[np.sin(a) * np.cos(e), np.sin(e), np.cos(a) * np.cos(e)]]))[0], rad(a, e) * .9)
+    R = P[(nr - 1) * nc:nr * nc]; out = (R - MID) * [1, 0, 1]; out /= np.linalg.norm(out, axis=1, keepdims=True); rings = [R, R + out * .003 - [0, .010, 0], R - out * .018 - [0, .010, 0]]; W = np.vstack(rings); F_ = np.array(sum((quads(i * nc, (i + 1) * nc, nc) for i in range(2)), [])); F_ = whole(W, F_, W.mean(0) + [0, .02, 0]); parts.append(Part('rim', W, smooth_normals(W, F_), F_, np.tile(C(COL['trim']), (len(W), 1)), 'M_Toy', 'Head', .25)); return parts, lambda a, e: max(rays(P, SF, MID, np.array([[np.sin(a) * np.cos(e), np.sin(e), np.cos(a) * np.cos(e)]]))[0], rad(a, e) * .9)
 
 
 EDGE = [(0, .036), (28, .045), (49, .046), (62, .032), (66, .003), (57, -.032), (36, -.046), (17, -.040), (0, -.012)]      # half of the outline round the eyes: angle, height over the middle; the other half is its mirror
@@ -106,7 +108,7 @@ def goggles(V, F, helm, y0=.7545, width=.0125):
     mid = at(0, y0, 0) + [0, 0, .05]; m0 = F_.min(1) >= n; fl = np.where(m0, (g * (W[F_].mean(1) - np.array([0, y0, MID[2]]))).sum(1) < 0, (g * (W[F_].mean(1) - (W[F_].mean(1) * 0 + S.mean(0)))).sum(1) < 0); F_ = np.where(fl[:, None], F_[:, ::-1], F_); gi = np.cross(W[Fi[:, 1]] - W[Fi[:, 0]], W[Fi[:, 2]] - W[Fi[:, 0]]); Fi = np.where(((gi * (W[Fi].mean(1) - W[2 * n:].mean(0))).sum(1) > 0)[:, None], Fi[:, ::-1], Fi); F_ = np.vstack([F_, Fi]); parts = [Part('frame', W, smooth_normals(W, F_), F_, np.tile(C(COL['frame']), (len(W), 1)), 'M_Toy', 'Head', .3)]
     kt_ = int(np.argmax([a for a, h in EDGE])); T_ = np.array(sorted([inn[i] for i in range(kt_ + 1)] + [inn[i] for i in range(n - kt_, n)])); B_ = np.array(sorted([inn[i] for i in range(kt_, len(EDGE))] + [inn[i] for i in range(len(EDGE), n - kt_ + 1)])); cols = np.linspace(max(T_[0, 0], B_[0, 0]), min(T_[-1, 0], B_[-1, 0]), 9); L = []
     for c in cols: L += [at(c, y0 + np.interp(c, *T_.T), pane(c) + .003), at(c, y0 + np.interp(c, *B_.T), pane(c) + .003)]
-    L = np.array(L); F_ = outward(L, np.array([t for i in range(8) for t in ((2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2))]), np.array([0, y0, MID[2]])); parts.append(Part('pane', L, smooth_normals(L, F_), F_, np.tile(C(COL['lens']), (len(L), 1)), 'M_ToyGlass', 'Head', .9))
+    L = np.array(L); F_ = np.array([t for i in range(8) for t in ((2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2))]); F_ = whole(L, F_[np.linalg.norm(np.cross(L[F_[:, 1]] - L[F_[:, 0]], L[F_[:, 2]] - L[F_[:, 0]]), axis=1) > 1e-7], np.array([0, y0, MID[2]])); parts.append(Part('pane', L, smooth_normals(L, F_), F_, np.tile(C(COL['lens']), (len(L), 1)), 'M_ToyGlass', 'Head', .9))
     # the strap goes round the OUTSIDE of the helmet
     S_ = np.linspace(66, 294, 15); hh = .017; ys = lambda a: y0 + .010 + .030 * np.sin(np.pi * (a - 66) / 228); W = []
     for a in S_:

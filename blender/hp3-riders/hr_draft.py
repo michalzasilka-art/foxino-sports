@@ -63,16 +63,72 @@ def bake(fox, clip, fps=60, limit=9.):
     for q in Q: p.world(q); seen.append(dict(p.seen))
     use, worst = {}, 0
     for k in seen[0]:
+        if p.fold and k.startswith('UpLeg'): continue                                         # (the rivals' knees have their own rule, below)
         raw = np.array([s[k][0] for s in seen]); d = np.array([s[k][1] for s in seen]); best = None
         for sg in (0, 1.5, 2.5, 4, 6, 9, 13, 18):
             v = raw
             if sg:
                 m = int(3 * sg); w = np.exp(-.5 * (np.arange(-m, m + 1) / sg) ** 2); w /= w.sum(); i = np.arange(-m, n + m); i = i % (n - 1) if lp else np.clip(i, 0, n - 1); v = np.stack([np.convolve(raw[i][:, c], w, 'valid') for c in range(3)], 1)
+                if not lp: e = np.clip(1 - np.minimum(np.arange(n), np.arange(n)[::-1]) / 5., 0, 1)[:, None] ** 2; v = v * (1 - e) + raw * e       # (the ends stay as posed: the clips fit together)
             v = v - d * (v * d).sum(1, keepdims=True); L = np.linalg.norm(v, axis=1, keepdims=True); v = v / np.maximum(L, 1e-9); a = np.degrees(np.arccos(np.clip((v[1:] * v[:-1]).sum(1), -1, 1))).max()
             if best is None or a < best[0]: best = (a, v, sg)
             if a < limit: break
         worst = max(worst, best[0])
         if best[2]: use[k] = best[1]
-    TT, RR = [], []
-    for i in range(n): p.poles = {k: v[i] for k, v in use.items()}; a, b = p.local(Q[i], y(ts[i]) if callable(y) else y); TT.append(a); RR.append(b)
-    p.poles = {}; return ts, np.array(TT), np.array(RR), worst
+    path = None
+    def solve():
+        TT, RR = [], []
+        for i in range(n): p.force = None if path is None else path[i]; p.poles = {k: v[i] for k, v in use.items()}; a, b = p.local(Q[i], y(ts[i]) if callable(y) else y); TT.append(a); RR.append(b)
+        return np.array(TT), np.array(RR)
+    TT, RR = solve(); X = p.X; again = False
+    if p.fold:                                                                                # short legs: the hips glide over the board (at most 20 mm a frame against it)
+        W, G = fox.r.fk(TT, RR); b = X['Board']; path = glide(qrot(qmul(p.Q0[b], qinv(G[:, b])), W[:, X['Hips']] - W[:, b]), .020)
+        if path is not None: TT, RR = solve()
+        snap = lambda R: max(2 * np.degrees(np.arccos(np.abs((R[1:, X[a + k]] * R[:-1, X[a + k]]).sum(1)).clip(0, 1))).max() for a in ('Left', 'Right') for k in ('UpLeg', 'Leg')); best = (snap(RR), TT, RR); own = p.kneeto, p.follow
+        for fo in (own[1], .6, .8, 1.):
+          for kn in (own[0], (.40, .90, .0), (-.35, .80, .50), (-.10, .60, .80), (-.35, .80, -.50), (.70, .65, -.30)):            # (a knee that still snaps: another direction for this clip, or hips that follow the board more)
+            if best[0] < 40: break
+            p.kneeto, p.follow = kn, fo; path = None; a, b = solve(); W, G = fox.r.fk(a, b); path = glide(qrot(qmul(p.Q0[X['Board']], qinv(G[:, X['Board']])), W[:, X['Hips']] - W[:, X['Board']]), .020)
+            if path is not None: a, b = solve()
+            best = min(best, (snap(b), a, b), key=lambda q: q[0])
+        _, TT, RR = best; p.kneeto, p.follow = own; p.force = None
+    for side in () if p.fold else ('Left', 'Right'):                                         # knees: the thigh is calmed, its knee leads a second solution (the boots stay exact)
+        i = X[side + 'UpLeg']; q = calm(RR[:, i], 24, lp)
+        if q is not None: R2 = RR.copy(); R2[:, i] = q; W, _ = fox.r.fk(TT, R2); g = np.array([p.group(q_)[0] for q_ in Q]); use['UpLeg' + str(i)] = unit_(qrot(qinv(g), W[:, X[side + 'Leg']] - W[:, i])); again = True      # (back into the frame before the turn of the trick)
+    if again: TT, RR = solve()
+    for side in ('Left', 'Right'):                                                           # arms: a snap is spread over a few frames
+        for k in ('Arm', 'ForeArm', 'Hand'):
+            q = calm(RR[:, X[side + k]], 26, lp)
+            if q is not None: RR[:, X[side + k]] = q
+    p.poles = {}; p.force = None; return ts, TT, RR, worst
+
+
+def unit_(v): return v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9)
+
+
+def glide(v, most):
+    """the same for a place: no step longer than `most`, first and last frame stay"""
+    v = v.copy(); w = np.zeros(len(v)); go = False
+    for _ in range(400):
+        hot = np.nonzero(np.linalg.norm(np.diff(v, axis=0), axis=1) > most)[0]
+        if not len(hot): break
+        go = True
+        for h in hot: w[max(0, h - 2):h + 4] = .5
+        w[0] = w[-1] = 0; m = v.copy(); m[1:-1] = (v[:-2] + 2 * v[1:-1] + v[2:]) / 4; v = v + (m - v) * w[:, None]
+    return v if go else None
+
+
+def calm(q, most, lp):
+    """no joint turns more than `most` degrees in a frame: only the frames round a snap are changed, first and last frame never. None = nothing to do"""
+    q = q.copy(); n = len(q)
+    for i in range(1, n):
+        if q[i] @ q[i - 1] < 0: q[i] = -q[i]
+    step = lambda: 2 * np.degrees(np.arccos(np.abs((q[1:] * q[:-1]).sum(1)).clip(0, 1))); st = step()
+    if st.max() <= most: return None
+    w = np.zeros(n)
+    for _ in range(400):
+        st = step(); hot = np.nonzero(st > most * .97)[0]
+        if not len(hot): break
+        for h in hot: w[max(0, h - 2):h + 4] = np.maximum(w[max(0, h - 2):h + 4], .5)
+        w[0] = w[-1] = 0; m = q.copy(); m[1:-1] = q[:-2] + 2 * q[1:-1] + q[2:]; m /= np.linalg.norm(m, axis=1, keepdims=True); q = q * (1 - w[:, None]) + m * w[:, None]; q /= np.linalg.norm(q, axis=1, keepdims=True)
+    return q

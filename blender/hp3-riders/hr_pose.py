@@ -29,7 +29,7 @@ def curve(keys, t):
 
 # one pose. hips: place from the middle of the board (metres of the file; the game shows them 1.33 times larger). hand: from the shoulder in arm lengths, in the chest's frame (x = outwards, y = up, z = forward).
 # grab: (weight, x, y, z) = the hand's middle ON the board, in the board's own frame, metres. snow: like grab but in the frame of the whole figure. elbow, knee: where they point (chest frame / figure's frame, x = outwards).
-REST = dict(turn=(0, 0, 0), at=(0, 0, 0), precess=(0,), board=(0, 0, 0), lift=(0, 0, 0), hips=(0, .25, -.02), pelvis=(0, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), handL=(.6, -.6, .3), handR=(.6, -.6, .3), elbowL=(.7, -.4, -.8), elbowR=(.7, -.4, -.8), wristL=(0, 0), wristR=(0, 0),
+REST = dict(turn=(0, 0, 0), at=(0, 0, 0), precess=(0,), cone=(0, 0, 0), tilt=(0, 0), board=(0, 0, 0), lift=(0, 0, 0), hips=(0, .25, -.02), pelvis=(0, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), handL=(.6, -.6, .3), handR=(.6, -.6, .3), elbowL=(.7, -.4, -.8), elbowR=(.7, -.4, -.8), wristL=(0, 0), wristR=(0, 0),
             grabL=(0, 0, 0, 0), grabR=(0, 0, 0, 0), snowL=(0, 0, 0, 0), snowR=(0, 0, 0, 0), kneeL=(.55, .25, 1), kneeR=(.55, .25, 1), shrug=(0, 0), low=(0,))
 
 
@@ -58,13 +58,18 @@ class Puppet:
         for side in ('Left', 'Right'):
             for a, b, c, n in (('UpLeg', 'Leg', 'Foot', (1, 0, 0)), ('Arm', 'ForeArm', 'Hand', (-1, 0, 0))): i, j, k = X[side + a], X[side + b], X[side + c]; s.L[side + a] = (np.linalg.norm(P[j] - P[i]), np.linalg.norm(P[k] - P[j])); s.hinge[side + a] = np.array(n, float)
         s.hand = np.array([.028, -.062, .012])                                          # from the wrist to the middle of the palm (left hand, rest pose); mirrored for the right
-        s.poles, s.seen, s.hide = {}, {}, set()
+        s.poles, s.seen, s.hide = {}, {}, set(); s.fold = None; s.deck = None; s.force = None; s.follow = 0; s.kneeto = (.62, .70, .30)
         s.nodes = [X[n] for n in ('Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'Board')] + [X[a + b] for a in ('Left', 'Right') for b in ('Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot')]
 
     def limb(s, Q, P, side, up, lo, en, tgt, pole):
         X = s.X; a, b, c = X[side + up], X[side + lo], X[side + en]; la, lb = s.L[side + up]; d = tgt - P[a]; D = np.clip(np.linalg.norm(d), np.hypot(la, lb) * .42, (la + lb) * .998); d = unit(d); pl = unit(pole - d * (pole @ d)); key_ = up + str(a); s.seen[key_] = (pl, d)
         if key_ in s.poles: pl = unit(s.poles[key_] - d * (s.poles[key_] @ d))
-        x = (la * la - lb * lb + D * D) / (2 * D); h = np.sqrt(max(la * la - x * x, 0)); mid = P[a] + d * x + pl * h; end = P[a] + d * D
+        x = (la * la - lb * lb + D * D) / (2 * D); h = np.sqrt(max(la * la - x * x, 0))
+        if up == 'UpLeg' and s.deck is not None and h > 1e-4:                               # the knee stays above the deck: as little turned up as that needs
+            u = s.deck; top = unit(u - d * (u @ d)); have, need = pl @ u, (lb * .10 - (d * (x - D)) @ u) / h
+            if have < need and top @ u > 1e-3:
+                t = min(1., need / (top @ u)); sd = pl - top * (pl @ top); sd = unit(sd) if np.linalg.norm(sd) > 1e-6 else unit(np.cross(top, d)); pl = top * t + sd * np.sqrt(1 - t * t)
+        mid = P[a] + d * x + pl * h; end = P[a] + d * D
         n = unit(np.cross(pl, d)) if up == 'UpLeg' else unit(np.cross(pl, d)); n = n if np.cross(mid - P[a], end - mid) @ n >= -1e-9 else -n; h0 = s.hinge[side + up]; ub, lb_ = s.P0[b] - s.P0[a], s.P0[c] - s.P0[b]
         Q[a] = qmul(quat(frame(mid - P[a], n) @ frame(ub, h0).T), s.Q0[a]); Q[b] = qmul(quat(frame(end - mid, n) @ frame(lb_, h0).T), s.Q0[b]); P[b], P[c] = mid, end; return np.linalg.norm(tgt - end)
 
@@ -73,16 +78,21 @@ class Puppet:
 
     def seat(s, h, Dh, B, pb):
         """the hips where both legs can reach their boots (not longer than stretched, not folded through each other)"""
+        if s.force is not None: s.moved = 0; return qrot(B, s.force) + pb
         X = s.X; J = [(s.ankle(side, B, pb)[0], qrot(qmul(Dh, s.Q0[X['Hips']]), s.off[X[side + 'UpLeg']]), *s.L[side + 'UpLeg']) for side in ('Left', 'Right')]; h0 = h.copy()
+        if s.fold:                                                                       # (short legs, big belly: he is lifted off the board once, never pushed over his boots to the other side)
+            u = qrot(B, AX[1]); up = []
+            for an, o, la, lb in J: d = h + o - an; a = d @ u; up.append(np.sqrt(max((s.fold * (la + lb)) ** 2 - (d @ d - a * a), 0)) - a)
+            h = h + u * max(0., *up)
         for _ in range(60):
             for an, o, la, lb in J:
-                d = h + o - an; n = np.linalg.norm(d); hi, lo = (la + lb) * .992, np.hypot(la, lb) * .46
+                d = h + o - an; n = np.linalg.norm(d); hi, lo = (la + lb) * (.95 if s.fold else .992), np.hypot(la, lb) * .46
                 if n > hi: h = h - d / n * (n - hi)
-                elif n < lo: h = h + unit(d + [0, 1e-4, 0]) * (lo - n)
+                elif n < lo and not s.fold: h = h + unit(d + [0, 1e-4, 0]) * (lo - n)
         s.moved = np.linalg.norm(h - h0); return h
 
     def world(s, p):
-        X, P, Q, r = s.X, {}, {}, s.r; s.miss = {}; B = EB(p['board']); pb = np.array(p['lift'], float); Dh, Dc, Dd = E(p['pelvis']), E(p['chest']), E(p['head']); hip = X['Hips']; P[hip] = s.seat(np.array(p['hips'], float), Dh, B, pb); Q[hip] = qmul(Dh, s.Q0[hip]); P[X['Board']] = pb; Q[X['Board']] = qmul(B, s.Q0[X['Board']])
+        X, P, Q, r = s.X, {}, {}, s.r; s.miss = {}; B = EB(p['board']); pb = np.array(p['lift'], float); s.deck = qrot(B, AX[1]) if s.fold else None; Dh, Dc, Dd = E(p['pelvis']), E(p['chest']), E(p['head']); Dh = slerp(Dh, B, s.follow) if s.follow else Dh; hip = X['Hips']; P[hip] = s.seat(np.array(p['hips'], float), Dh, B, pb); Q[hip] = qmul(Dh, s.Q0[hip]); P[X['Board']] = pb; Q[X['Board']] = qmul(B, s.Q0[X['Board']])
         def go(n, d): i = X[n]; P[i] = P[r.par[i]] + qrot(Q[r.par[i]], s.off[i]); Q[i] = qmul(d, s.Q0[i])
         for n, f in (('Spine', .30), ('Spine1', .65), ('Spine2', 1.)): go(n, slerp(Dh, Dc, f))
         go('Neck', slerp(Dc, Dd, .45)); go('Head', Dd)
@@ -99,13 +109,15 @@ class Puppet:
                 u0 = unit(P[a] - P[sh]); u1 = unit(tgt - P[sh]); ang = np.degrees(np.arccos(np.clip(u0 @ u1, -1, 1))); turn = min(ang, 34 - 9 * it) * min(1., far / .07); q0 = qmul(axis(unit(np.cross(u0, u1)), turn), q0)
             s.miss[side + 'Hand'] = s.limb(Q, P, side, 'Arm', 'ForeArm', 'Hand', tgt, pole); f = qmul(Q[b], qinv(s.Q0[b])); bend, twist = p['wrist' + k]; Q[h] = qmul(qmul(f, qmul(axis(unit(s.P0[h] - s.P0[b]), sg * twist), axis(s.hinge[side + 'Arm'], bend))), s.Q0[h])
             # (a knee always bends upwards too: when he sits deep the leg lies flat, and a knee that only points outwards would turn down through the board)
-            go(side + 'UpLeg', Dh); i = X[side + 'UpLeg']; an, qf = s.ankle(side, B, pb); s.miss[side + 'Foot'] = s.limb(Q, P, side, 'UpLeg', 'Leg', 'Foot', an, qrot(slerp(Dh, B, .6), np.maximum(p['knee' + k], (-9, 1., -9)) * m)); f = X[side + 'Foot']; P[f] = an; Q[f] = qmul(qf, s.Q0[f])
+            go(side + 'UpLeg', Dh); i = X[side + 'UpLeg']; an, qf = s.ankle(side, B, pb); s.miss[side + 'Foot'] = s.limb(Q, P, side, 'UpLeg', 'Leg', 'Foot', an, qrot(B, np.array(s.kneeto) * m) if s.fold else qrot(slerp(Dh, B, .6), np.maximum(p['knee' + k], (-9, 1., -9)) * m)); f = X[side + 'Foot']; P[f] = an; Q[f] = qmul(qf, s.Q0[f])
         return P, Q
 
     def group(s, p):
         """the whole figure: turn (yaw, pitch, roll) and, for corks, precess degrees round the axis CONE; then its place"""
         q = E(p['turn'])
-        if abs(p['precess'][0]) > 1e-6: q = qmul(axis(unit(s.CONE), p['precess'][0]), q)
+        c = np.array(p['cone'], float); c = c if np.linalg.norm(c) > .1 else s.CONE
+        if abs(p['precess'][0]) > 1e-6: q = qmul(axis(unit(c), p['precess'][0]), q)
+        a, b = p['tilt']; q = qmul(qmul(axis(AX[0], a), axis(AX[2], b)), q) if abs(a) + abs(b) > 1e-6 else q      # the axis itself leans: a = to his toe side, b = nose up; it does not turn with him
         return q, np.array(p['at'], float) + s.MID - qrot(q, s.MID)
 
     def local(s, p, y=None):

@@ -1,8 +1,8 @@
 """The finished rider file: python hr_pack.py <out.glb> [clip names, comma]
 foxino-hp3.glb = the shipped foxino-snowrider.glb: body, skin, face keys and colour picture byte for byte, the skeleton as it was; all old clips and the old board are out;
-new: board, goggles, open helmet, knee guards as ONE skinned piece ('Gear', M_ToyShiny, vertex colours) + the see-through pane ('GearPane', M_ToyGlass), the face key 'Fierce', the clips of hr_clips.py."""
+new: board, goggles, open helmet, knee guards as ONE skinned piece ('Gear', M_ToyShiny, vertex colours) + the see-through pane ('GearPane', M_ToyGlass), the face key 'Fierce', the clips of hr_clips.py and hr_tricks.py."""
 from hr_draft import *
-from hr_clips import CLIPS
+from hr_tricks import CLIPS
 FIERCE = dict(stance_idle=.35, ride=.55, steep=.8, tuck=1, carve_right=.85, carve_left=.85, crouch=.9, pump=.7, pop=1, air=.6, land=.8, land_deep=1, wobble=1, look_back=.5, brake=.6, cheer=0.)
 CTS = {'uint8': 5121, 'int8': 5120, 'uint16': 5123, 'float32': 5126, 'int16': 5122}
 
@@ -61,6 +61,7 @@ def gear_in(o, fox, body, nodes_under):
     r = fox.r; r.skins(); P0, Q0 = fox.p.P0, fox.p.Q0; M = np.zeros((len(r.N), 4, 4)); M[:, :3, :3] = qmat(Q0) * r.SW[:, None, None]; M[:, :3, 3] = P0; M[:, 3, 3] = 1; j = o.j; jn = list(r.J); n = 0
     parts = [('Board', p, True) for p in fox.board] + [(b, p, False) for b, p in fox.gear]; j['materials'] += [dict(name='M_ToyShiny', pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.45)), dict(name='M_ToyGlass', alphaMode='BLEND', pbrMetallicRoughness=dict(baseColorFactor=[*[round(float(c), 4) for c in fox.gear[0][1].col[0] * 0 + K.lin(K.h2('FF9A2E'))], .36], metallicFactor=0, roughnessFactor=.2))]; mt = len(j['materials'])
     for name, glass in (('Gear', False), ('GearPane', True)):
+        if not any((p.mat == 'M_ToyGlass') == glass for _, p, _ in parts): continue                    # (the rivals' goggles have no see-through pane)
         X, N, C, J, F, k = [], [], [], [], [], 0
         for b, p, onboard in parts:
             if (p.mat == 'M_ToyGlass') != glass: continue
@@ -70,6 +71,7 @@ def gear_in(o, fox, body, nodes_under):
         at = dict(POSITION=o.acc(X.astype(np.float32), 'VEC3', target=34962, mm=True), NORMAL=o.acc(N4, 'VEC3', True, 34962), JOINTS_0=o.acc(J4, 'VEC4', target=34962), WEIGHTS_0=o.acc(W4, 'VEC4', True, 34962))
         if not glass: C4 = np.full((len(C), 4), 255, np.uint8); C4[:, :3] = np.clip(np.round(C * 255), 0, 255); at['COLOR_0'] = o.acc(C4, 'VEC4', True, 34962)
         j['meshes'].append(dict(name=name, primitives=[dict(attributes=at, indices=o.acc(F.astype(np.uint16).reshape(-1, 1), 'SCALAR', target=34963, count=F.size), material=mt - 1 if glass else mt - 2)])); j['nodes'].append(dict(name=name, mesh=len(j['meshes']) - 1, skin=j['nodes'][body]['skin'])); j['nodes'][nodes_under]['children'].append(len(j['nodes']) - 1)
+    if not any(p.mat == 'M_ToyGlass' for _, p, _ in parts): j['materials'].pop()
     return n
 
 
@@ -78,25 +80,26 @@ def boots(o, fox):
     p = fox.p; X = p.X; T, R = p.local(CLIPS['ride'][2](0.)); W, Q = fox.r.fk(T, R); b = X['Board']; s = float(np.mean(fox.r.SW[b])); o.j['nodes'][b]['extras'] = dict(boots=[[round(float(v), 6) for v in (*(qrot(qinv(Q[b]), W[i] - W[b]) / s), *qmul(qinv(Q[b]), Q[i]))] for i in (X['LeftFoot'], X['RightFoot'])])
 
 
-def animate(o, fox, body, names, tol=(.14, 4e-4)):
+def animate(o, fox, body, names, tols=((.14, 4e-4), (.28, 7e-4))):
     """the clips, thinned; all keys in three shared pieces"""
-    j = o.j; j['animations'] = []; share, seen = {}, {}; nk = len(j['meshes'][j['nodes'][body]['mesh']]['extras']['targetNames']); info = {}
+    j = o.j; j['animations'] = []; share, seen = {}, {}; nm = j['meshes'][j['nodes'][body]['mesh']].get('extras', {}).get('targetNames', []); nk = len(nm); info = {}
     def put(a, typ, mm=False):
         a = np.round(np.clip(a, -1, 1) * 32767).astype(np.int16) if typ == 'VEC4' else np.asarray(a, np.float32); key = (a.tobytes(), typ)
         if key in seen: return seen[key]
         if typ not in share: j['bufferViews'].append(dict(buffer=0, byteLength=0)); o.d.append(b''); share[typ] = [len(o.d) - 1, bytearray()]
         s = share[typ]; d = dict(bufferView=s[0], byteOffset=len(s[1]), componentType=5122 if typ == 'VEC4' else 5126, count=len(a), type=typ, **({'normalized': True} if typ == 'VEC4' else {}), **(dict(min=[float(a.min())], max=[float(a.max())]) if mm else {})); s[1].extend(a.tobytes()); j['accessors'].append(d); seen[key] = len(j['accessors']) - 1; return seen[key]
     for n in names:
-        T, lp = CLIPS[n][:2]; ts, TT, RR, swing = bake(fox, CLIPS[n]); A = dict(name=n, channels=[], samplers=[]); k0 = len(share.get('VEC4', [0, b''])[1])
+        T, lp = CLIPS[n][:2]; tol = tols[0 if lp else 1]; ts, TT, RR, swing = bake(fox, CLIPS[n]); A = dict(name=n, channels=[], samplers=[]); k0 = len(share.get('VEC4', [0, b''])[1])
         if lp: TT[-1], RR[-1] = TT[0], RR[0]
-        def chan(node, path, t, v, typ): A['samplers'].append(dict(input=put(t, 'SCALAR', True), output=put(v, typ), interpolation='LINEAR')); A['channels'].append(dict(sampler=len(A['samplers']) - 1, target=dict(node=int(node), path=path)))
+        def chan(node, path, t, v, typ): A['samplers'].append(dict(input=put(t, 'SCALAR', True), output=put(v, typ))); A['channels'].append(dict(sampler=len(A['samplers']) - 1, target=dict(node=int(node), path=path)))
         for i in fox.p.nodes:
             for path, v, typ, tl in ([('translation', TT[:, i], 'VEC3', tol[1])] if i in (fox.p.X['Hips'], fox.p.X['Board']) else []) + [('rotation', RR[:, i], 'VEC4', tol[0])]:
                 t, q = thin(ts, v, path, tl)
                 if path == 'rotation': q = q / np.linalg.norm(q, axis=1, keepdims=True)
                 if len(t) == 2 and np.abs(q[0] - q[1]).max() < 2e-5: q = q[[0, 0]]
                 chan(i, path, t, q, typ)
-        w = np.zeros((2, nk)); nm = j['meshes'][j['nodes'][body]['mesh']]['extras']['targetNames']; w[:, nm.index('MouthClosed')] = 1; w[:, nm.index('Fierce')] = FIERCE.get(n, 1. if 'slam' in n else .8); chan(body, 'weights', np.array([0, T]), w.reshape(-1, 1), 'SCALAR'); j['animations'].append(A); info[n] = (round(T, 2), len(share['VEC4'][1]) - k0, round(float(swing), 1))
+        if nk: w = np.zeros((2, nk)); w[:, nm.index('MouthClosed')] = 1; w[:, nm.index('Fierce')] = FIERCE.get(n, 1. if 'slam' in n else .8); chan(body, 'weights', np.array([0, T]), w.reshape(-1, 1), 'SCALAR')
+        j['animations'].append(A); info[n] = (round(T, 2), len(share['VEC4'][1]) - k0, round(float(swing), 1))
     for i, b in share.values(): o.d[i] = bytes(b); j['bufferViews'][i]['byteLength'] = len(b)
     return info
 

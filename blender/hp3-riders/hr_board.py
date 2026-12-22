@@ -4,7 +4,8 @@ import numpy as np
 import hr_look as K
 C = lambda h: K.lin(K.h2(h))
 LEN, TOP, FLAT, KICK = .490, .034, .325, .088                                            # half length, height of the deck, where the tips begin to rise, how high
-LOOK = {'foxino': dict(deck='2F2A86', deck2='FF8A26', base='FF9A33', base2='3A33A8', claw='FFF6E2', side='1E1A4E', edge='D5DEF0')}
+LOOK = {'foxino': dict(deck='2F2A86', deck2='FF8A26', base='FF9A33', base2='3A33A8', claw='FFF6E2', side='1E1A4E', edge='D5DEF0'),
+        'rob': dict(deck='B3202A', deck2='2E9BE0', base='2EA8F0', base2='C4232E', claw='FFFFFF', side='1A2A48', edge='D5DEF0'), 'bear': dict(deck='1F7A3A', deck2='FFC928', base='FFD23A', base2='1F8A40', claw='FFFFFF', side='163A22', edge='D5DEF0'), 'hare': dict(deck='F4F7FF', deck2='FF5FA2', base='FF6BAA', base2='3BB4F2', claw='FFFFFF', side='2A4C9A', edge='D5DEF0')}
 
 
 class Part:
@@ -54,7 +55,7 @@ def claw(x, z, L, w, tilt, bend=0.):
     a = np.radians(tilt); d, n = np.array([np.cos(a), np.sin(a)]), np.array([-np.sin(a), np.cos(a)]); c = np.array([x, z]); return [c - d * L / 2, c - d * L * .08 + n * w / 2, c + d * L / 2, c + d * L * .02 - n * w / 2]
 
 
-def board(who='foxino', nx=18, k=1.0):
+def board(who='foxino', nx=18, k=1.0, claws=True):
     L = {n: C(v) for n, v in LOOK[who].items()}; u = np.linspace(-1, 1, nx + 1); X = np.sign(u) * LEN * (1 - (1 - np.abs(u)) ** 1.8) * .9995; m = 3; parts = []; eps = 1e-4
     slope = lambda f, x: (f(x + eps) - f(x - eps)) / (2 * eps)
     def surf(P, top):                                                                    # a point of the plan (x, z) on the deck or the base, with its normal
@@ -67,6 +68,7 @@ def board(who='foxino', nx=18, k=1.0):
             if len(q) > 2: strips.append(q)
         if top: shapes = [(L['deck2'], [[.262, -.2], [.60, -.2], [.60, .2], [.372, .2]]), (L['deck2'], [[-.262, .2], [-.60, .2], [-.60, -.2], [-.372, -.2]])] + [(L['claw'], claw(x, 0, .235, .017, 68)) for x in (-.038, .0, .038)]
         else: shapes = [(L['base2'], [[-.07, -.2], [.10, -.2], [.07, .2], [-.10, .2]]), (L['base2'], [[.335, -.2], [.60, -.2], [.60, .2], [.305, .2]]), (L['base2'], [[-.335, .2], [-.60, .2], [-.60, -.2], [-.305, -.2]])] + [(L['claw'], claw(sx * (x + .19), 0, .24, .022, 68)) for sx in (1, -1) for x in (-.042, 0, .042)]
+        if not claws: shapes = [q for q in shapes if q[0] is not L['claw']]
         left, col = [(p, L['deck'] if top else L['base']) for p in strips], []
         for c, quad in shapes:
             nxt = []

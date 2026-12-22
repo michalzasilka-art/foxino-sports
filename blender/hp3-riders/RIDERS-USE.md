@@ -2,9 +2,9 @@
 
 | file | what |
 |---|---|
-| `sports/snow/models/hp3/foxino-hp3.glb` | Foxino: his shipped body byte for byte, new board, open helmet, goggles, knee guards (870 triangles, 3 draw calls in all), one more face key `Fierce` (it is in the clips, do not write it) |
+| `sports/snow/models/hp3/foxino-hp3.glb` | Foxino: his shipped body byte for byte, new board, open helmet, goggles, knee guards (868 triangles, 3 draw calls in all), one more face key `Fierce` (it is in the clips, do not write it) |
 | `sports/snow/models/hp3/boots.js` | two small helpers: boots stay on the board in every mix; carving by steering strength |
-| `rob-hp3.glb`, `bear-hp3.glb`, `hare-hp3.glb` | the rivals: come last, same clip names |
+| `rob-hp3.glb`, `bear-hp3.glb`, `hare-hp3.glb` | the rivals Rob, Bruno, Holly: see the last part |
 
 Same frame as the old file: nose of the board = +X, toes = +Z, his height comes out at 1.3 m with the same bounding-box rule. Loader: no meshopt needed. The node `BoardMesh` is gone, the board is part of `Gear`; the joint `Board` is still there.
 
@@ -60,7 +60,7 @@ R.own = A || st.fall ? 0 : own;  root.rotation.z = bank (softened as before)
 
 Speed over the ground that fits the rolls: 7 m/s until .8, down to 3.5 at 1.2, then faster again (that is almost your curve now). Take a and b in turn. The lowest point is already on the snow in every frame: no sinking, no `HULL`.
 
-## Tricks: names and times are fixed, the clips come next
+## Tricks and rails: all in the file
 Every trick clip begins at the lip (where `pop` ends), ends where `land` begins, and has the same three parts:
 
 | time in the clip | part | the game sets |
@@ -74,3 +74,19 @@ Every trick clip begins at the lip (where `pop` ends), ends where `land` begins,
 Big air with two questions: `trick_big`, hang .30 to .80, first cork .80 to 1.70, second hang 1.70 to 2.20, second cork 2.20 to 3.40.
 A wrong answer: cross-fade to `slam_air_a` / `_b` in .12 s, from wherever he is in the hang.
 Rails: `rail_wait` (2 s loop, rides straight along it and balances: the question is open), then `rail_5050`, `rail_boardslide`, `rail_lipslide`, `rail_nosepress` (1.6 s, stretched to what is left of the rail; last .2 s = straight again and loaded for the hop off).
+
+### Which clip for which name
+Say only what he really shows. Three steps, small to big:
+
+| step | names for the screen (clip) |
+|---|---|
+| easy | METHOD (`trick_method`), INDY (`trick_indy`), STALEFISH (`trick_stalefish`), JAPAN (`trick_japan`), 360 (`trick_fs360`), BACKSIDE 360 (`trick_bs360`) |
+| strong | BACKFLIP (`trick_backflip`), 540 (`trick_fs540`), BACKSIDE 540 (`trick_bs540`), 720 (`trick_fs720`), BACKSIDE 720 (`trick_bs720`) |
+| biggest | 900 (`trick_fs900`), BACKSIDE 900 (`trick_bs900`), DOUBLE CORK 1080 (`trick_doublecork`); big air with two questions: DOUBLE CORK 1080 (`trick_big`) |
+| rails | 50-50 (`rail_5050`), BOARDSLIDE (`rail_boardslide`), LIPSLIDE (`rail_lipslide`), NOSE PRESS (`rail_nosepress`) |
+
+The old names FRONTFLIP, RODEO, DOUBLE BACKFLIP, NOSESLIDE and TAILSLIDE have no clip any more.
+
+## The rivals
+`rob-hp3.glb`, `bear-hp3.glb`, `hare-hp3.glb`: light bodies without life vests, own board, bindings, goggles, for Bruno and Holly also high boots and a neck warmer. 2,905 (Rob), 3,121 (Bruno), 3,101 (Holly) triangles with the board, 2 draw calls each. All 42 clips with the same names, times and rules, posed again for their own legs, bellies and arms. `boots()` and `carver` work the same.
+Size: scale by the bounding box as for Foxino; heights Rob 1.14 (with his antenna), Bruno 1.36, Holly 1.48 (with her ears) stand well beside his 1.3 m. No face keys: skip the face code. Do not tint their materials (`material.color` stays white), each has its own colours now.
