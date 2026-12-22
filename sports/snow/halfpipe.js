@@ -1,7 +1,7 @@
 import { makePodiumHP } from './podium-halfpipe.js?v=3';   // (2026-12-03: the 3D podium scene at the end of a run)
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
 import { setSnowText, hpuiInstall, trickName, drawSign, SNOW } from './hpui.js?v=4';   // (2026-11-28: the Snowboard text and score look)
-import { hpWorld } from './hpworld.js?v=14';
+import { hpWorld } from './hpworld.js?v=15';
 import { MOODS } from '../mood.js?v=4';   // (the same address as engine.js: the same object, so the preset below is there when the engine asks)
 // (2026-12-21, lead: "a chain of islands in the sky") Sky Peaks' own sky: his maps' blues, the horizon and the fog clearly blue, no mountain ridges
 // (their three colours are the horizon's: the bands melt away), a bright midday sun, a stronger fill and rim so Foxino's purple and orange read from behind
@@ -1664,7 +1664,7 @@ export default {
   reset(E) { if (HP2) hpJumpReset(); if (S.pod) S.pod.hide(); if (QC.g) qcBurst(E, true); SIGN.on = false; if (SIGN.m) SIGN.m.visible = false; Object.assign(S, { pend: null, nextTrick: null, airN: 0, pN: 0, s: 1, d: 0, side: 1, phase: 'menu', u: 0, air: 0, trick: null, airTr: [], bOops: false, spin: 0, flip: 0, cork: 0, pts: 0, shown: null, due: 0, hit: 0, v: 4, wob: 0, landT: 0, shotT: 0, asking: false, k1: 0, r1: 0, p1: 0, b1: 0, done: {}, kick: null, rail: null, fall: 0, fr: 0, railFall: false, rt: null, railWob: false, railYaw: 0, railClip: "", head: 0, fbuf: [], fAt: 0, fTrickK: '', gOn: false, fin: false, pr: null, pHead: null, pRoll: 0, pRoll0: null, igMiss: false }); E.snapCam(); },
   menu() { S.phase = 'menu'; },
   // (2026-12-07) the teacher's whiteboard (?cast=1): hpcast.js draws the class's line, the cameras and the standings
-  async cast(E) { const m = await import('./hpcast.js?v=3'), self = this; S.castM = m.default; if (S.a) S.a.g.visible = false;
+  async cast(E) { const m = await import('./hpcast.js?v=4'), self = this; S.castM = m.default; if (S.a) S.a.g.visible = false;
     await S.castM.start(E, { THREE: E.THREE, S, FEAT, KICKS, RAILS, BIG, get PIPE_A() { return PIPE_A; }, get PIPE_B() { return PIPE_B; }, get STOP_Z() { return STOP_Z; }, kEnd, roofH, houses, X, V, gY, pipeY, W, DECK, SLA, AIRS, RIDER_URL, inGap, gapHW, course: () => self.course(E), podium: makePodiumHP, tick: (rdt) => { bannerFade(E, rdt); lookTick(E); viewLod(E); } }); },
   // (2026-12-03, Michal through the Prompt Queue) the 3D podium scene (podium-halfpipe.js), through the engine's hook: after the run, before the
   // result goes on to the lobby or the end screen. With a friend: the higher score on the 1st step, the other on the 2nd. Alone the medal picks

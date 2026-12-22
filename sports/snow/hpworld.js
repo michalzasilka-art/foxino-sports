@@ -9,7 +9,7 @@
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { LOW } from '/sports/perf.js?v=4';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-const V = 19;
+const V = 20;
 // (Sky Peaks 2, 2026-12-22: COURSE v3 moved the jumps and slid worlds 2-4 downhill; only the world files the lanes have rebuilt for v3 load, the
 // rest ride the grey stand-in (models/hp2/course-grey.glb v3) until their new file is in)
 const READY = { bw: [1, 2, 3, 4], w: [1, 2, 3, 4], f: [1, 2], houses: true };   // (f: lane C's forests of worlds 1-2, their own files; houses: lane A's farmhouses, in world coordinates)
@@ -36,7 +36,8 @@ export function hpWorld(E, g, C) {   // C: the course (course.json) plus { SL }
   // the lanes' models: each world, and the course pieces (B) in one file; missing files are fine (the grey stays)
   // (a world with its course hides its grey stand-in; C.onWorld(id) lets halfpipe.js hide its own code-built jumps, rails and pipe there)
   W.ready = Promise.all([1, 2, 3, 4].map((i) => !READY.bw.includes(i) ? false : loadW(`models/hp2/bw${i}.glb?v=${V}`).then((gl) => { const grp = W.groups[i - 1]; grp.userData.grey.visible = false; for (const o of grp.userData.greyTop || []) o.visible = false; grp.userData.course = true; gl.scene.name = 'course'; dress(gl.scene); clipPiste(gl.scene); grp.add(gl.scene); if (C.onWorld) C.onWorld(i, gl.scene); return true; }).catch(() => false)))
-    .then((have) => { W.have = have; if (!have.every(Boolean)) greyIn(); for (const i of [1, 2, 3, 4].filter((i) => READY.w.includes(i))) loadW(`models/hp2/w${i}.glb?v=${V}`).then((gl) => { gl.scene.name = 'scenery'; dress(gl.scene); caveLight(gl.scene); gl.scene.traverse((o) => { if (/Flame/i.test(o.name) && !o.userData.fl) { o.userData.fl = 1; W.flames.push({ o, s0: o.scale.clone().multiplyScalar(1.4) });   /* (1.4x from its base, C's offer: it reads through the cave mouth in portrait from ~40 m) */ o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xff7b12); m.material.emissiveIntensity = 1.6; m.castShadow = false; } }); } }); smokeIn(gl.scene); riverIn(gl.scene); W.groups[i - 1].add(gl.scene); if (C.onScenery) C.onScenery(i, gl.scene); }).catch(() => {}); return have.every(Boolean); });
+    .then((have) => { W.have = have; if (!have.every(Boolean)) greyIn(); for (const i of [1, 2, 3, 4].filter((i) => READY.w.includes(i))) jobs.push(loadW(`models/hp2/w${i}.glb?v=${V}`).then((gl) => { gl.scene.name = 'scenery'; dress(gl.scene); caveLight(gl.scene); gl.scene.traverse((o) => { if (/Flame/i.test(o.name) && !o.userData.fl) { o.userData.fl = 1; W.flames.push({ o, s0: o.scale.clone().multiplyScalar(1.4) });   /* (1.4x from its base, C's offer: it reads through the cave mouth in portrait from ~40 m) */ o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xff7b12); m.material.emissiveIntensity = 1.6; m.castShadow = false; } }); } }); smokeIn(gl.scene); riverIn(gl.scene); W.groups[i - 1].add(gl.scene); if (C.onScenery) C.onScenery(i, gl.scene); }).catch(() => {})); return have.every(Boolean); });
+  W.all = W.ready.then(() => Promise.all(jobs)).then(() => { W.allIn = true; });
   // (2026-12-21, lead: the island outlines, edges and undersides are the scenery lanes' (C in worlds 1-2, D in 3-4); from lane B only the ride
   // surface, the features, the pipe and the gates) B's piste node still holds its snow tops out to |x| 17, its lip, skirt and keel: its material
   // keeps only |x| <= 9.3 and down to 0.4 m under the snow, a clean cut where C's and D's snow starts (|x| 8.7, tucked under it)
@@ -76,8 +77,9 @@ export function hpWorld(E, g, C) {   // C: the course (course.json) plus { SL }
   // (lane C's river: the floes bob on the water and turn a little)
   function riverIn(root) { root.traverse((o) => { if (/^W1_River_Floe/i.test(o.name) && !(o.parent && /^W1_River_Floe/i.test(o.parent.name))) W.floes.push({ o, y0: o.position.y, r0: o.rotation.y, k: W.floes.length * 1.7 }); }); }
   // lane A's farmhouses: one file in world coordinates, drawn with world 2 (they stand at its end)
-  if (READY.houses && C.houses) loadW(`models/hp2/houses.glb?v=${V}`).then((gl) => { gl.scene.name = 'houses'; dress(gl.scene); smokeIn(gl.scene); g.add(gl.scene); if (C.onScenery) C.onScenery(0, gl.scene); }).catch((e) => console.warn('hp2 houses', e));
-  for (const i of READY.f) loadW(`models/hp2/f${i}.glb?v=${V}`).then((gl) => { gl.scene.name = 'forest'; dress(gl.scene); W.groups[i - 1].add(gl.scene); }).catch((e) => console.warn('hp2 forest', e));
+  const jobs = [];   // (every scenery file: W.all = all of them in or failed; the class board places its cameras then)
+  if (READY.houses && C.houses) jobs.push(loadW(`models/hp2/houses.glb?v=${V}`).then((gl) => { gl.scene.name = 'houses'; dress(gl.scene); smokeIn(gl.scene); g.add(gl.scene); if (C.onScenery) C.onScenery(0, gl.scene); }).catch((e) => console.warn('hp2 houses', e)));
+  for (const i of READY.f) jobs.push(loadW(`models/hp2/f${i}.glb?v=${V}`).then((gl) => { gl.scene.name = 'forest'; dress(gl.scene); W.groups[i - 1].add(gl.scene); }).catch((e) => console.warn('hp2 forest', e)));
   // (Low graphics: the middle rows of the forest stay away and the near rows are thinned; the far rows and the fog still close the view)
   function thin(root) { if (!LOW) return; root.traverse((o) => { const n = (o.name || '') + ' ' + ((o.parent && o.parent.name) || ''); if (!/Forest/i.test(n)) return; if (/_Mid_/i.test(n)) { if (o.isMesh) o.visible = false; } else if (/_Near_/i.test(n) && o.isInstancedMesh) o.count = Math.ceil(o.count * 0.6); }); }
   function dress(root) { slice(root); thin(root); track(root); root.traverse((o) => { if (!o.isMesh) return; o.receiveShadow = true; const nm = (o.name || '') + ' ' + ((o.parent && o.parent.name) || ''); o.castShadow = !/(Island|Under|Cloud|Far|Peak|Piste|Ground|Smoke)/i.test(nm); if (o.material && /Ice/i.test(o.material.name)) { o.material.roughness = 0.25; o.material.metalness = 0.05; o.material.envMapIntensity = 1.2; } if (o.material && /Glow|Fire|Flame/i.test(o.material.name)) o.castShadow = false;
@@ -92,6 +94,7 @@ export function hpWorld(E, g, C) {   // C: the course (course.json) plus { SL }
       if (cc) { const a = new THREE.Color(); for (let i = 0; i < cc.count; i++) { a.setRGB(cc.getX(i), cc.getY(i), cc.getZ(i)).lerp(hor, 0.38); cc.setXYZ(i, a.r, a.g, a.b); } cc.needsUpdate = true; }
       o.material = o.material.clone(); o.material.fog = false; });
     g.add(root); W.sky = root; W.clouds.visible = false; }).catch(() => {});
+  W.showAll = () => { for (const q of W.groups) q.visible = true; for (const k of W.nodes) k.n.visible = true; };   // (the class board's clear-view check; the next update hides what is far again)
   W.update = (rdt) => {
     const cz = E.camera.position.z, dd = E.drawDist;
     for (const grp of W.groups) { const w = grp.userData.w; grp.visible = w.z1 > cz - 40 && w.z0 < cz + dd; }
