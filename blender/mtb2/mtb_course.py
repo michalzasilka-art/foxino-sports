@@ -78,7 +78,9 @@ class Course:
         while i < len(K) - 2 and s > K[i + 1]['s']: i += 1
         t = _ss(K[i]['s'], K[i + 1]['s'], s); at = lambda k: 0 if e <= 0 else _pl(list(zip(G['stations'], k[side])), e)
         y = self.y(s) + at(K[i]) * (1 - t) + at(K[i + 1]) * t; H = self.hw(s)
-        if e < 3: y += self.bank(s) * _cl(d, -H, H) * (1 if e <= 0 else 1 - _ss(0, 3, e))
+        W = self.C.get('wall'); u = _ss(W['s0'], W['s0'] + 3, s) * (1 - _ss(W['s1'] - 3, W['s1'], s)) if W else 0; bk = self.bank(s)
+        if e < 3: y += bk * _cl(d, -H, H) * (1 if e <= 0 else 1 - _ss(0, 3, e)) * (1 - u)
+        if u > 0: y -= u * abs(bk) * H * (1 - _ss(5, 14, e))   # under the wall ride the ground stays at the height of its foot
         w = self.spread(s)
         if w > 0.2:
             m = self.OFF * w / 2; y += G['island'] * _ss(0.45, 1, w) * max(0, 1 - ((abs(d) - m) / max(0.5, m - self.PW - self.BO)) ** 2) ** 1.5

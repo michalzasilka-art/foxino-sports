@@ -11,8 +11,8 @@ import { LOW } from '/sports/perf.js?v=4';
 import { makeFastAsk } from '../toy/toyask.js?v=2';
 import { toyWorld, applyToy, makeBlobs, makeShade } from '../toy/toykit.js?v=1';
 import { makeToyFx, makeBeams } from '../toy/toyfx.js?v=1';
-import { makeTrack, sstep } from './mtb2track.js?v=5';
-import { makeWorld } from './mtb2world.js?v=6';
+import { makeTrack, sstep } from './mtb2track.js?v=6';
+import { makeWorld } from './mtb2world.js?v=7';
 import { makeMap, DOT } from './mtb2map.js?v=4';
 import { makeUI } from './mtb2ui.js?v=3';
 import { makePodium } from './podium-mtb2.js?v=2';
@@ -20,7 +20,7 @@ import { makeSound } from './mtb2snd.js?v=2';
 import { makeAct } from './mtb2act.js?v=1';
 import { makeBig, places } from './mtb2big.js?v=1';
 
-const QS = new URLSearchParams(location.search), MOB = LOW ? '-m' : '', RIDER_K = 1.3, COURSE_V = 5, SIDE = 1.12, FALL = { 0: { hop: 1.12, end: 1.95 }, 1: { sit: 0.58, hop: 1.15, end: 1.75 } };   // (1 = the crash: over the bars, a slide, and up again at once; the part of the clip where he sat and shook his head runs by in a moment)
+const QS = new URLSearchParams(location.search), MOB = LOW ? '-m' : '', RIDER_K = 1.3, COURSE_V = 6, SIDE = 1.12, FALL = { 0: { hop: 1.12, end: 1.95 }, 1: { sit: 0.58, hop: 1.15, end: 1.75 } };   // (1 = the crash: over the bars, a slide, and up again at once; the part of the clip where he sat and shook his head runs by in a moment)
 const LAND_V = 19;   // (m/s: the most he keeps after a landing; all other speeds are in course.json, ride.pace)
 const calm = (R) => { if (!R.sur) { R.sur = []; R.root.traverse((o) => { const i = o.morphTargetDictionary && o.morphTargetDictionary.Surprise; if (i != null) R.sur.push([o, i]); }); } for (const [o, i] of R.sur) o.morphTargetInfluences[i] = 0; };   // (no surprised face in the crash: he is angry, not astonished)
 const DIRT = [0x8a5a3c, 0x6f4630, 0xa87a54], CUTE = /bunting|lantern|bench|bike_rack|chop_block|firewood|hut|flowers|mushrooms|birdhouse|hammock|socks|picnic|boot|swing|kite|fence|fans/;   // (the colours of the earth that flies; the set pieces that are out: he does not ride through a children's book)   // (SIDE: how far beside the middle a rival rides on the narrow trail)
