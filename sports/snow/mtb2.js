@@ -17,7 +17,7 @@ import { makeMap, DOT } from './mtb2map.js?v=4';
 import { makeUI } from './mtb2ui.js?v=4';
 import { makePodium } from './podium-mtb2.js?v=4';
 import { makeSound } from './mtb2snd.js?v=2';
-import { makeAct } from './mtb2act.js?v=2';
+import { makeAct } from './mtb2act.js?v=3';
 import { makeBig, places } from './mtb2big.js?v=3';
 
 const QS = new URLSearchParams(location.search), MOB = LOW ? '-m' : '', RIDER_K = 1.3, COURSE_V = 6, SIDE = 1.12;
@@ -166,7 +166,7 @@ export default {
   },
   reset(E) {
     const seed = raceSeed(), rng = mulb(seed), rng2 = mulb(seed ^ 0x5bd1e995); S.slots = C.forks.map(() => Math.floor(rng2() * 3));   // (two players: the same path of a fork is the right one on both phones)
-    if (FA) FA.reset(); if (FX) FX.clear(); if (S.pod) S.pod.hide(); W.reset(); S.act.reset(); if (S.big) S.big.reset(); S.camWas = 0; Object.assign(S, { phase: 'menu', q: null, qn: 0, pts: 0, clock: 0, time: 0, race: 0, log: [], falls: 0, can: 0.1, dustT: 0, cam: null, uT: 0, slowTop: 0, fovK: 0, run: 0, tricks: 0, dress: {}, wet: 0, wetT: 0 });
+    if (FA) FA.reset(); if (FX) FX.clear(); if (S.pod) S.pod.hide(); W.reset(); S.act.reset(); if (S.big) S.big.reset(); S.camWas = 0; Object.assign(S, { phase: 'menu', q: null, qn: 0, pts: 0, clock: 0, time: 0, race: 0, partDue: 0, upAt: -9, log: [], falls: 0, can: 0.1, dustT: 0, cam: null, uT: 0, slowTop: 0, fovK: 0, run: 0, tricks: 0, dress: {}, wet: 0, wetT: 0 });
     S.st = newState({ off: C.start.slots[S.slot], s: C.start.riders }); for (const r of S.racers) { r.st = newState({ off: C.start.slots[r.def.slot], s: C.start.riders }); r.lane = r.def.lane; r.pass = false; r.plan = Object.fromEntries(QL2.map((Q) => { const ok = rng() < r.def.know; return [Q.id, { ok, at: r.def.think * (0.7 + 0.7 * rng()), k: Math.floor(rng() * 3) }]; })); }
     E.slow = 1; for (const [st, R] of this.all()) { step(st, 0, 0, () => {}); pose(st, R, 0, true); R.play('idle_start', 0); } this.camera(E, 0, true); E.snapCam();
   },
@@ -211,7 +211,7 @@ export default {
   // what happens to the player on the way
   event(E, name, A) {
     S.act.on(name, A); const st = S.st, R = S.me, p = wordAt(E); if (name === 'takeoff') { S.snd.takeoff(); this.dirt(R.root.position, 0.8); if (A.J) { const L = S.log.find((x) => x.id === A.J.id); if (L) L.lip = +S.clock.toFixed(2); this.trick(E, A); } else R.play(A.two ? 'trick_nohander' : 'trick_tabletop', 0.03); }
-    else if (name === 'up') { R.play('ready', 0.05); E.pop('BACK ON THE BIKE!', p, 'good'); }
+    else if (name === 'up') { R.play('ready', 0.05); S.upAt = S.clock; E.pop('BACK ON THE BIKE!', p, 'good'); }
     else if (name === 'sit') { S.snd.land(1.3); S.snd.rustle(); this.dirt(R.root.position, 2, 2); }   // (the second hit)
     else if (name === 'hop') { S.snd.land(0.5); this.dirt(R.root.position, 1.1); }   // (up and after his bike)
     else if (name === 'back') { hit(st, 1.6); S.snd.land(0.9); this.dirt(R.root.position, 0.9); }   // (he jumps on)
@@ -245,7 +245,8 @@ export default {
     if (S.phase === 'start') S.big.count(S.t3 += rdt); S.big.update({ st, phase: S.phase, others: S.racers.map((r) => r.st) }, dt, rdt); for (const [L, a, b] of S.far) for (const x of L) x.visible = st.s > a && st.s < b;   // (the bridge and the tree are only drawn when he is near)
     if (riding && st.air && st.air.J && st.air.J.big && st.air.ok) E.slow = st.air.u > 0.4 && st.air.u < 0.56 ? 0.45 : 1;   // (the big one: a short slow moment at the top)
     if (riding || S.phase === 'done') { S.race += dt; if (!st.fin) { S.clock += rdt; S.time += dt; }   // (race: goes on for the rivals who come in after him)
-      st.vt = this.target(st, !!q); const w0 = T.part(st.s).id; step(st, dt, st.vt, (n, d) => this.event(E, n, d)); const w1 = T.part(st.s).id; if (w1 !== w0) { S.ui.part(C.parts[w1 - 1].name); S.log.push({ part: w1, at: +S.clock.toFixed(2) }); }
+      st.vt = this.target(st, !!q); const w0 = T.part(st.s).id; step(st, dt, st.vt, (n, d) => this.event(E, n, d)); const w1 = T.part(st.s).id; if (w1 !== w0) { S.partDue = w1; S.log.push({ part: w1, at: +S.clock.toFixed(2) }); }
+      if (S.partDue && !st.fall && !(st.air && st.air.J) && S.clock > S.upAt + 1.5) { S.ui.part(C.parts[S.partDue - 1].name); S.partDue = 0; }   // (the name of the new part waits while he falls, flies, and while BACK ON THE BIKE stands there)
       const F = T.fork(st.s), fr = F && st.res[F.id]; if (fr && !fr.ok && !st.air && (fr.hit || 0) < 2 && st.s > F.s0 + C.fork.slowAt[fr.hit || 0] - W.slowAhead(F, st.k, fr.hit || 0)) {   // (a wrong path slows him twice)
         const i = W.slowAt(F, st.k, fr.hit || 0), what = { q2: ['SPLAT!', 'RUSTLE!'], q5: ['RUSTLE!', 'BUMP!'], q12: ['SPLAT!', 'BUMP!'] }[F.id] || ['SPLASH!', 'BUMP!'], w = T.surface(st.s, st.k) === 'water' ? 'SPLASH!' : what[i] || 'OOPS!'; W.slowGone(F, st.k, fr.hit || 0); fr.hit = (fr.hit || 0) + 1; st.wob = 0.9; st.v *= 0.6; S.me.play('wobble', 0.12, 1.3); S.act.on('bump'); if (w === 'SPLASH!' || w === 'SPLAT!') S.snd.splash(); else S.snd.rustle(); if (w === 'SPLASH!') { for (const sd of [-1, 1, -1, 1, -1, 1, -1, 1]) FX.roost(S.me.root.position, _n.set(Math.cos(st.yaw) * sd + 0.25 * Math.sin(st.yaw), 0, -Math.sin(st.yaw) * sd + 0.25 * Math.cos(st.yaw)).normalize(), 1.6); FX.clods(S.me.root.position, 0.6); } else if (w === 'RUSTLE!' && FX.leaves) FX.leaves(S.me.root.position, _n.set(Math.sin(st.yaw), 0, Math.cos(st.yaw)), 1.6); else this.dirt(S.me.root.position, w === 'SPLAT!' ? 1.2 : 0.8); E.pop(w, wordAt(E), 'bad'); }
       if ((st.k !== 1 || st.bonus) && st.s >= st.forkEnd) { st.k = 1; st.bonus = false; }   // (he keeps his path until he has left the fork: he chose it before the split)
