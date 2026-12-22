@@ -4,6 +4,7 @@
 //   W.find(name)  a node anywhere in the world (Rotor, Car_0, Ring_1 …)     W.solids = [{ x, z, r, y0, y1 }]  trunks, rocks, masts, houses (the lens keeps clear of them)
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { toyMaterial, applyToy, makeField } from '../toy/toykit.js?v=3';
+import { makeFloods } from '../toy/toysnow.js?v=1';
 import { sstep } from './hp3track.js?v=1';
 
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2, C3 = (h) => new THREE.Color(h);
@@ -50,7 +51,7 @@ function forestKit() {
 }
 
 export async function makeWorld(E, T, o = {}) {
-  const C = T.C, low = !!o.low, root = new THREE.Group(); root.name = 'hp3world'; E.scene.add(root); const SH = o.shade || null, lamp = (x, z, r, k) => { if (SH && SH.lamp) SH.lamp(x, z, r, { k }); }, solids = [], rng = mulb(20261222), J = Object.fromEntries(C.jumps.map((x) => [x.id, x]));
+  const C = T.C, low = !!o.low, root = new THREE.Group(); root.name = 'hp3world'; E.scene.add(root); const beams = [], SH = o.shade || null, lamp = (x, z, r, k) => { if (SH && SH.lamp) SH.lamp(x, z, r, { k }); }, solids = [], rng = mulb(20261222), J = Object.fromEntries(C.jumps.map((x) => [x.id, x]));
   const M = { ground: toyMaterial('snow', { vertexColors: true, low }), thing: toyMaterial('plastic', { vertexColors: true, cap: 0.05, rim: 0.14 }), glow: toyMaterial('glow', { vertexColors: true, keep: 1 }), water: toyMaterial('shiny', { vertexColors: true, cap: 0.3, rim: 0.2 }) };
   const pt = {}, V = (s, d, y, v = new THREE.Vector3()) => { T.pos(s, d, pt); return v.set(pt.x, y, pt.z); }, A3 = (s, d, y) => { T.pos(s, d, pt); return [pt.x, y, pt.z]; };
   const LIST = [];   // (everything that is only drawn when he is near: { o, a, b } = between these places of the course)
@@ -138,7 +139,7 @@ export async function makeWorld(E, T, o = {}) {
   // the pipe's stands, crowd and floodlights
   const fans = [], fan = (s, d, y) => fans.push([s, d, y]);
   piece('stands', 952, 1112, (B, G) => { for (const sd of [-1, 1]) { for (let s = 958; s < 1106; s += 12) for (let k = 0; k < 4; k++) { const d = sd * (13.4 + k * 1.25), y = T.y(s) + C.pipe.H + 0.2 + k * 0.75; box(B, s, d, T.y(s) + C.pipe.H - 1.6, 1.25, 1.8 + k * 0.75, 11, K.dark, K.steel); if (!(low && k % 2)) for (let q = -5; q <= 5; q += 1.1) if (rng() < 0.82) fan(s + q + rng() * 0.4, d, y + (T.y(s + q) - T.y(s)) * 0); } for (let s = 952; s < 1112; s += 4) { const a = V(s, sd * 10.9, T.y(s) + C.pipe.H + 0.9).clone(), b = V(s + 4, sd * 10.9, T.y(s + 4) + C.pipe.H + 0.9).clone(); bar(B, a, b, 0.05, K.steel, 4); bar(B, V(s, sd * 10.9, T.y(s) + C.pipe.H - 0.4).clone(), a, 0.05, K.steel, 4); } } void G; });
-  piece('masts', 944, 1118, (B, G) => { let k = 0; for (let s = 950; s < 1118; s += 32, k++) { const sd = k % 2 ? 1 : -1; for (const [q, e] of [[s, sd], [s + 16, -sd]]) { if (q > 1116) continue; const d = e * 12, y = T.y(q) + C.pipe.H; bar(B, V(q, d, y - 1).clone(), V(q, d, y + 16).clone(), 0.26, K.steel, 6, 0.16); box(B, q, d - e * 0.5, y + 15.4, 2.6, 1.6, 0.4, K.dark, null, e * Math.PI / 2); for (const u of [-0.8, 0, 0.8]) for (const v of [0.4, 1.1]) { G.add(new THREE.CircleGeometry(0.3, 8), lay(q + u, d - e * 0.75, y + 15.4 + v, -e * Math.PI / 2), C3(0xffffff)); } solids.push({ ...xz(q, d), r: 0.3, y0: y - 1, y1: y + 16 }); { const p = xz(q, d - e * 9); lamp(p.x, p.z, 13, 0.55); } } } });
+  piece('masts', 944, 1118, (B, G) => { let k = 0; for (let s = 950; s < 1118; s += 32, k++) { const sd = k % 2 ? 1 : -1; for (const [q, e] of [[s, sd], [s + 16, -sd]]) { if (q > 1116) continue; const d = e * 12, y = T.y(q) + C.pipe.H; bar(B, V(q, d, y - 1).clone(), V(q, d, y + 16).clone(), 0.26, K.steel, 6, 0.16); box(B, q, d - e * 0.5, y + 15.4, 2.6, 1.6, 0.4, K.dark, null, e * Math.PI / 2); for (const u of [-0.8, 0, 0.8]) for (const v of [0.4, 1.1]) { G.add(new THREE.CircleGeometry(0.3, 8), lay(q + u, d - e * 0.75, y + 15.4 + v, -e * Math.PI / 2), C3(0xffffff)); } solids.push({ ...xz(q, d), r: 0.3, y0: y - 1, y1: y + 16 }); { const p = xz(q, d - e * 9); lamp(p.x, p.z, 13, 0.55); const a = V(q, d - e * 0.8, y + 16.2).clone(), b = V(q, d - e * 13, T.y(q)); beams.push({ at: a.toArray(), dir: b.sub(a).toArray(), len: 24, r0: 0.7, r1: 5, glare: 1 }); } } } });
   // the scaffold, the big kicker, rings, bridge, landing, finish
   { const D1 = D0, dy = (s) => T.y(Math.min(s, D1.s1 - 0.01)); const B0 = new Bag(), R = rowsOf(D1.s0, D1.s1 - 0.01, 2), n = R.length - 1; B0.sheet(n, 6, (i, j, v) => { const s = R[cl(i, 0, n)] + (i < 0 ? -0.5 : i > n ? 0.5 : 0), d = [-4, -3.9, -2, 0, 2, 3.9, 4][j]; V(s, d, dy(s) - (j % 6 ? 0 : 0.5), v); }, (i, j, c) => { c.copy(K.run).lerp(K.rut, 0.35 * noise(R[cl(i, 0, n)] * 0.5, j * 1.7)); if (!(j % 6)) c.copy(K.coral); }); mesh(B0, M.ground, 'Deck', D1.s0, D1.s1, true);
     piece('scaffold', D1.s0, D1.s1 + 2, (B) => { for (let s = 1150; s <= 1200; s += 5) { const yt = dy(s) - 0.5; for (const d of [-3.8, 3.8]) { const g = T.ground(s, d) - 0.5; if (yt - g < 0.8) continue; bar(B, V(s, d, g).clone(), V(s, d, yt).clone(), 0.14, K.steel, 5); if (s < 1200) { const s2 = s + 5, g2 = T.ground(s2, d), h = Math.min(yt - g, dy(s2) - 0.5 - g2); for (let y = 1; y < h - 1; y += 4.5) bar(B, V(s, d, g + y).clone(), V(s2, d, Math.min(g2 + y + 3.6, dy(s2) - 0.6)).clone(), 0.09, K.steel, 4); } } const g = T.ground(s, 0); if (yt - g > 3) bar(B, V(s, -3.8, g + 0.5).clone(), V(s, 3.8, yt - 0.4).clone(), 0.09, K.steel, 4); bar(B, V(s, -4, yt).clone(), V(s, 4, yt).clone(), 0.16, K.dark, 5); } });
@@ -168,13 +169,15 @@ export async function makeWorld(E, T, o = {}) {
   { const B = new Bag(), hz = C3(0xffffff); B.sheet(7, 40, (i, j, v) => { const r = [90, 90, 170, 280, 400, 540, 700, 900][Math.max(0, Math.min(7, i))] + (i < 0 ? -10 : i > 7 ? 10 : 0), a = -j / 40 * TAU; v.set(Math.sin(a) * r, -26 - 18 * Math.sin(a * 3 + r * 0.01), Math.cos(a) * r); }, (i, j, c) => { const k = h2(j % 40, i); c.set(k > 0.62 ? 0xe4ecfa : 0x2f5566).lerp(hz, 0.16 + 0.07 * i); }); const m = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), x = new THREE.Mesh(B.geo(), m); x.frustumCulled = false; x.userData.noCast = true; x.renderOrder = -21; x.name = 'Alps_valley'; far.add(x); FM.push([m]); }   // (the valley floor far below: forest and white meadows)
   const TINT = [[0xffe3bf, 0xf5d2ae, 0xf0c9a8], [0x8fa8e6, 0x93abe6, 0x9ab2ea], [0x343c78, 0x363f7c, 0x3b4484]].map((L) => L.map(C3));
 
+  for (const d of [-8.4, 8.4]) beams.push({ at: V(C.finish.s, d, T.y(C.finish.s) + 10).toArray(), dir: [d * 0.05, 1, 0.15], len: 46, r0: 0.6, r1: 5, sway: 0.5, glare: 0.35 });   // (two searchlights over the finish)
+  const FL = makeFloods(E, beams, { low }); FL.k = 0; FL.update(0);
   const W = { root, far, field, solids, items, pieces: PIECE, list: LIST, houses, mats: M, night: 0,
     find: (n) => root.getObjectByName(n) || null,
     // k = 0 gold, 1 blue hour, 2 night
     tint(k) { W.night = k; const a = Math.min(1, Math.floor(k)), t = cl(k - a, 0, 1); FM.forEach(([m], i) => m.color.copy(TINT[a][i % 3]).lerp(TINT[Math.min(2, a + 1)][i % 3], t)); },
     // a lane's model in the place of the simple one: root = its object, modelled at the origin
     swap(id, obj, at = null) { const g = PIECE[id]; if (!g || !obj) return false; for (const c of [...g.children]) g.remove(c); const D = S[id]; if (D) { g.position.copy(V(D.s, D.d, at ? at.y : D.d ? T.ground(D.s, D.d) : T.y(D.s))); g.rotation.set(0, T.heading(D.s) + (D.face ? (D.d >= 0 ? Math.PI / 2 : -Math.PI / 2) : 0), 0); } applyToy(obj, { cast: false }); g.add(obj); return true; },
-    update(rdt, s) { void rdt; void s; },
+    update(rdt, s) { FL.k = s > 780 ? cl(W.night - 0.9, 0, 1) : 0; FL.update(rdt); },   // (the floodlights go on with the night; from the last roofs he sees them stand in the valley)
     draw(s, cam) { const v = low ? 210 : 280, up = sstep(120, 0, s) * 150; for (const L of LIST) L.o.visible = L.b > s - 16 && L.a < s + v + up + (L.ahead || 0) && !L.hide; const e = cam.matrixWorld.elements; far.position.set(e[12], e[13] - 60 - 0.36 * cl(e[13], 0, 540), e[14]); field.update(); },
     reset() {} };
   // (a piece far behind the lens is not drawn; when the lens looks back, hp3.js gives draw() a smaller s)
