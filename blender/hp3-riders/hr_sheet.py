@@ -41,13 +41,13 @@ def main():
     P_h = M.P_(M.RIDE, head=(38, 4, -4)); F1 = pic(P_h, ((-2.3, .92, 2.3), (-.02, .74, .10), 15), 450, 470); F2 = pic(M.RIDE, ((-2.1, .80, 2.3), (0, .46, .05), 21), 450, 470)
     rows.append([label(D, 'Hard carve, heel side'), label(E1, 'New board: deck and base (rough)'), label(F1, 'Open helmet, goggles on the eyes'), label(F2, 'Stance 5 cm wider each side')])
     # 3: the double cork
-    S3 = ((-4.1, .0, .6), (0, .42, 0), 23); names = ('1  Pop', '2  Hang: question open', '3  First cork', '4  Second turn', '5  Second cork', '6  Stomp'); R = []
+    S3 = ((-4.1, .0, .6), (0, .42, 0), 23); names = ('Double cork 1080: 1  Pop', '2  Hang: question open', '3  First cork', '4  Second turn', '5  Second cork', '6  Stomp'); R = []
     for n, t in enumerate(M.CORK_SHOTS):
         land = n == 5; pf = np.vstack([cloud((0, .02, -.1), 60, (.75, .22, .80), (.05, .15), .60, 9, (0, .05, -.2), 60)]) if land else cloud((0, -.10, -.55), 26, (.18, .14, .35), (.03, .08), .5, 6, (0, -.15, -.45), 34) if n == 0 else None
         R.append(label(pic(at_time(M.CORK, t), S3 if not land else ((-4.1, .55, .6), (0, .50, 0), 23), 300, 380, ground=land, puffs=pf, y=0. if land else None), names[n], 17))
     rows.append(R)
     # 4 and 5: the slam
-    S2 = ((-3.7, 1.0, 2.0), (0, .46, 0), 25); names = ('1  Edge catches', '2  Thrown over it', '3  Impact', '4  First roll', '5  Bounce', '6  Second roll', '7  Slide, edge bites', '8  Up in one go, 1.7 s'); R = []
+    S2 = ((-3.7, 1.0, 2.0), (0, .46, 0), 25); names = ('Slam, 2 s: 1  Edge catches', '2  Thrown over it', '3  Impact', '4  First roll', '5  Bounce', '6  Second roll', '7  Slide, edge bites', '8  Up in one go, 1.7 s'); R = []
     pf = [cloud((-.05, .02, .20), 30, (.30, .16, .20), (.03, .10), .6, 11, (0, .1, .25), 40), np.vstack([cloud((0, .03, .10), 55, (.45, .22, .30), (.04, .14), .65, 12, (0, .1, .10), 60)]), np.vstack([cloud((0, .04, .45), 90, (.62, .34, .42), (.06, .19), .72, 13, (0, .12, .15), 90), cloud((0, .03, -.45), 30, (.4, .2, .3), (.05, .15), .5, 14)]), np.vstack([cloud((0, .05, -.10), 85, (.62, .34, .55), (.07, .21), .66, 15, (0, .1, -.2), 80)]),
           np.vstack([cloud((0, .05, -.50), 60, (.55, .30, .50), (.08, .22), .55, 16, (0, .1, -.25), 60)]), np.vstack([cloud((.05, .04, 0), 90, (.66, .34, .55), (.07, .20), .66, 17, (0, .1, .1), 90)]), np.vstack([wall((-.05, .01, .28), (-.35, 0, .65), (.5, 0, .1), .42, 110, 18, chips=90, low=.2), cloud((.1, .04, -.35), 40, (.5, .2, .5), (.06, .17), .5, 19)]), cloud((0, .03, -.55), 40, (.35, .13, .45), (.04, .12), .5, 20, (0, .05, -.3), 40)]
     for n, t in enumerate(M.SLAM_SHOTS): R.append(label(pic(at_time(M.SLAM, t), S2, 450, 400, y=M.hop(t), puffs=pf[n]), names[n], 18))
