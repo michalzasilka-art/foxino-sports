@@ -2,11 +2,13 @@
 
 | file | what |
 |---|---|
-| `sports/snow/models/hp3/foxino-hp3.glb` | Foxino: his shipped body byte for byte, new board, open helmet, goggles, knee guards (868 triangles, 3 draw calls in all), one more face key `Fierce` (it is in the clips, do not write it) |
+| `sports/snow/models/hp3/foxino-hp3.glb` | Foxino exactly as in `models/foxino-snowrider.glb` (Michal, 22 Dec: "use the old foxino model"): face, hair, goggles on the forehead, purple board with lightning, bindings, boots. 8,075 triangles, 2 draw calls. New are only the 42 clips and the skin weights of 468 points (boot buckles and one button that used to float) |
 | `sports/snow/models/hp3/boots.js` | two small helpers: boots stay on the board in every mix; carving by steering strength |
 | `rob-hp3.glb`, `bear-hp3.glb`, `hare-hp3.glb` | the rivals Rob, Bruno, Holly: see the last part |
 
-Same frame as the old file: nose of the board = +X, toes = +Z, his height comes out at 1.3 m with the same bounding-box rule. Loader: no meshopt needed. The node `BoardMesh` is gone, the board is part of `Gear`; the joint `Board` is still there.
+Same frame as the old file: nose of the board = +X, toes = +Z, his height comes out at 1.3 m with the same bounding-box rule. Loader: no meshopt needed. `BoardMesh`, `Body` and the joint `Board` are there as before.
+Face: as with the old file. The clips do not touch it, so your face code (`E.faceRig`) must run for him again; without it his mouth stays open. The key `Fierce` is gone.
+The version with helmet, knee guards and a new board is kept under the git tag `hp3-riders-helmet`.
 
 ## The three rules
 1. **`boots()` every frame.** Right after `mixer.update(dt)`, for every rider, always. Without it half a carve pulls the boots 15 cm off the board; with it 0 mm in every mix.

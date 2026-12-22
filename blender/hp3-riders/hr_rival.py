@@ -96,8 +96,18 @@ def bindings(s, V, F):
 def flat(W, F): g = np.cross(W[F[:, 1]] - W[F[:, 0]], W[F[:, 2]] - W[F[:, 0]]); g /= np.linalg.norm(g, axis=1, keepdims=True); return np.repeat(g, 3, 0), np.arange(len(F) * 3).reshape(-1, 3)
 
 
+def slam_fit(s):
+    """the flight before a slam ends at the height where this rider's slam begins"""
+    from hr_clips import slam_air, CATCH, CATCHB, CLIPS as C; out = {}; b = s.p.X['Board']
+    for n, end, sg, up in (('slam_air_a', CATCH, 1, .0764), ('slam_air_b', CATCHB, -1, .0576)):
+        _, _, fn, y = C['slam' + n[-2:]]; start = s.p.local(fn(0.), y(0.) if callable(y) else y)[0][b, 1]
+        for _ in range(3): up += start - s.p.local(slam_air(end, sg, up)[2](.8), None)[0][b, 1]
+        out[n] = slam_air(end, sg, up)
+    return out
+
+
 def rival_file(who, path, names=None):
-    import hr_pack as PK; tmp = path + '.base'; open(tmp, 'wb').write(base(who)); fox = Rival(who, tmp); os.remove(tmp); o = PK.Out(fox.r); n = PK.gear_in(o, fox, fox.body, 0); next(m for m in o.j['materials'] if m['name'] == 'M_ToyShiny')['doubleSided'] = True; PK.boots(o, fox); info = PK.animate(o, fox, fox.body, names or list(PK.CLIPS), ((.3, 6e-4), (.55, 1.2e-3))); o.write(path); return n + len(fox.r.skins()[0][6]), info
+    import hr_pack as PK; tmp = path + '.base'; open(tmp, 'wb').write(base(who)); fox = Rival(who, tmp); os.remove(tmp); o = PK.Out(fox.r); n = PK.gear_in(o, fox, fox.body, 0); next(m for m in o.j['materials'] if m['name'] == 'M_ToyShiny')['doubleSided'] = True; PK.boots(o, fox); PK.CLIPS.update(slam_fit(fox)); info = PK.animate(o, fox, fox.body, names or list(PK.CLIPS), ((.25, 5e-4), (.45, 1e-3))); o.write(path); return n + len(fox.r.skins()[0][6]), info
 
 
 if __name__ == '__main__':
