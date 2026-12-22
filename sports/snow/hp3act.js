@@ -186,7 +186,7 @@ export function makeAct(E, { T, C, low = false }) {
 
       // ---- PIPE: the lens low over the flat bottom, he shoots up the wall ----
       M.pp += ((pip ? 1 : 0) - M.pp) * k(pip ? 3.2 : 2.4); if (first) M.pp = pip ? 1 : 0;
-      if (M.pp > 0.001) { const X = N.pipe, y = P.y - T.y(st.s), dn = st.d || 0, a = Math.hypot(X.back, 0.001), dL = dn * X.side, up = (PIPE ? PIPE.surf(dL) * PIPE.grow(st.s) : 0) * 0.55 + X.up + X.lift * Math.max(0, y); T.pos(st.s - a, dL, _a); look.set(mid.x - _a.x, mid.y - (T.y(st.s - a) + up), mid.z - _a.z); const di = look.length(), fv = cl(2 * Math.atan(N.tall / (2 * X.share * di)) / D, X.fov[0], X.fov[1] - 4 + M.kk) * (pt ? 1 : 0.86); blend(sm(M.pp), { yaw: Math.atan2(look.x, look.z), el: -Math.asin(look.y / di), dist: di, fov: fv, y: pt ? -0.02 : -0.08, roll: M.roll * 0.6 - Math.sign(dn) * X.roll * D * sm(Math.abs(dn) / 9) * calm, dy: M.dip * 0.08 }); }
+      if (M.pp > 0.001) { const X = N.pipe, y = P.y - T.y(st.s), dn = st.d || 0, a = Math.hypot(X.back, 0.001), dL = dn * X.side, up = (PIPE ? PIPE.surf(dL) * PIPE.grow(st.s) : 0) * 0.55 + X.up + X.lift * Math.max(0, y); T.pos(st.s - a, dL, _a); look.set(mid.x - _a.x, mid.y - (T.y(st.s - a) + up), mid.z - _a.z); const di = look.length(), fv = cl(2 * Math.atan(N.tall / (2 * X.share * di)) / D, X.fov[0], X.fov[1] - 4 + M.kk) * (pt ? 1 : 0.86); blend(sm(M.pp), { yaw: Math.atan2(look.x, look.z), el: -Math.asin(look.y / di), dist: di, fov: fv, y: pt ? -0.02 : -0.03, roll: M.roll * 0.6 - Math.sign(dn) * X.roll * D * sm(Math.abs(dn) / 9) * calm, dy: M.dip * 0.08 }); }
 
       // ---- CRASH: a little from the side, so the roll is seen ----
       M.cr += (M.crS - M.cr) * k(M.crS ? 5 : 2.4); if (M.cr > 0.002) { const X = N.crash, yw = c.yaw + (M.cd || 1) * X.az * D, ev = X.el * D + M.slope * N.slope * 0.8, o = outline(yw, ev, k(14), O2), th = Math.tan(fr * D / 2), di = Math.max(distOf(X.share, fr), o.w / (0.84 * 2 * th * asp)), tn = di * th; blend(sm(M.cr) * (1 - 0.5 * sm(M.pp)), { yaw: yw, el: ev, dist: di, fov: fr, x: -o.x / (tn * asp), y: v.y * 0.6 - o.y / tn, roll: 0, dy: v.dy * 0.4 }); } else O2.on = false;
@@ -244,7 +244,7 @@ export function makeAct(E, { T, C, low = false }) {
         else if (p && p.seg !== 'out' && p.seg !== 'in') { const z = cl(p.q * (Math.sign(p.vq) || 1) / PIPE.lipQ, -1, 1), t = p.seg === 'up' ? (1 - z) * PIPE.lipQ / Math.max(3, Math.abs(p.vq)) : 9; if (t < 0.24) pin('pop', 0.24 - t, 0.08); else pin('pump', z < 0 ? 1 + 0.5 * z : 0.5 * z, 0.16); } }
       // the powder: he sinks in and comes out again
       for (let i = 0; i < 2; i++) { B.sinkV += (-B.sink * 150 - B.sinkV * 15) * dt / 2; B.sink = cl(B.sink + B.sinkV * dt / 2, -0.12, 0.05); }
-      const y = A || st.fall ? 0 : B.sink; if (sway < 1e-3 && Math.abs(y) < 1e-4) { if (G.rotation.x || G.rotation.y || G.rotation.z || G.position.y) { G.rotation.set(0, 0, 0); G.position.set(0, 0, 0); } return; }
+      const y = A || st.fall ? 0 : B.sink * (st.pipe ? 0.25 : 1);   /* (the pipe is hard snow) */ if (sway < 1e-3 && Math.abs(y) < 1e-4) { if (G.rotation.x || G.rotation.y || G.rotation.z || G.position.y) { G.rotation.set(0, 0, 0); G.position.set(0, 0, 0); } return; }
       const t = B.hang; G.rotation.set(H.sway[1] * D * sway * Math.sin(t * 0.9 + 0.6), H.sway[0] * D * sway * Math.sin(t * 1.25), H.sway[2] * D * sway * Math.sin(t * 0.7), 'YZX'); const v = look.set(0, N.mid, 0).applyEuler(G.rotation); G.position.set(-v.x, N.mid - v.y + y, -v.z);   // (round his own middle)
     },
   };
