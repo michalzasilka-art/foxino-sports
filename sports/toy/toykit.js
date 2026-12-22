@@ -1,0 +1,302 @@
+// FOXINO SPORTS · toy kit: Michal's "Polished toy" style guide as shared code (22 Dec 2026, C3). Smooth, chunky, rounded, like thick soft plastic: one
+// warm sun, blue-violet shade, a soft highlight, a light rim, haze in the sky's colour. Used by Aqua Islands 2 and Toy Trail, later by every game.
+//
+//   import { PALETTE, WORLDS, toyMaterial, applyToy, toyWorld, makeBlobs } from '../toy/toykit.js?v=1';
+//   export default { look2: true, mood: 'toy-meadow', light: { sunDir: [-0.5, 0.8, 0.4], fog: [45, 230], env: 0.4, flakes: 0 }, … }   // the engine starts in that world's light
+//   const W = toyWorld(E, 'meadow');       // in build(): sky, clouds, haze, sun, shade, no tone mapping (so a colour on screen IS its hex)
+//   W.fadeTo('autumn', 2.5);               // the next world: everything blends
+//   W.update(dt);                          // every frame, from the game's update()
+//   applyToy(gltf.scene);                  // a model by its material names (M_Toy, M_ToyShiny, …) and any textured body (its picture stays)
+//   new THREE.Mesh(geo, toyMaterial('plastic', { color: PALETTE.orange }))
+// In a game that keeps its own light (Aqua's map) only call applyToy / toyMaterial and toyTone(E.renderer): they follow the engine's own sun, shadows and
+// fog, and turn its tone mapping round, so the riders keep the guide's colours there too.
+//
+// How a colour is made (one shared shader; the numbers are fitted to the guide's own ramps, see SHADE):
+//   lit side   = the colour itself under a slightly warm sun, a little lighter and yellower where it faces the sun squarely
+//   shade side = the colour turned toward blue-violet and about a third darker, never black (lime -> green-teal, orange -> red, sand -> clay-rose)
+//   between    = smoothstep(-0.15, 0.55, N.L) x the sun's shadow map    + a MatCap highlight + a warm rim on the upper edges    then the haze
+import * as THREE from '/penalty/lib/three.module.min.js';
+import { MOODS } from '/sports/mood.js?v=4';   // (the same module the engine uses: the ten worlds are added to it as 'toy-<name>')
+
+export const PALETTE = { lime: 0x8edb4b, leaf: 0x3db66b, teal: 0x12776f, sky: 0x4cc3ff, blue: 0x2f6bff, indigo: 0x3a2e8c, violet: 0x8b5cf6, magenta: 0xe84fb5,
+  coral: 0xff6b5e, orange: 0xff9130, gold: 0xffc928, cream: 0xfff3da, sand: 0xf2ce8b, clay: 0xa8623a, slate: 0x6b7394, ink: 0x221c46 };
+// light / base / shade / deep, for what is painted by code (the shader makes the shade side by itself)
+export const RAMPS = { lime: [0xd2f277, 0x8edb4b, 0x3fa66b, 0x1f6a70], orange: [0xffc45c, 0xff9130, 0xd9554a, 0x8c2f63], blue: [0x62a8ff, 0x2f6bff, 0x3b3fcb, 0x2f2585],
+  coral: [0xffa07a, 0xff6b5e, 0xcc3f6e, 0x7d2a6b], sand: [0xffebb8, 0xf2ce8b, 0xc98f78, 0x80587f], slate: [0xa3b0cc, 0x6b7394, 0x4c4f80, 0x332f62] };
+// the ten worlds: the guide's six colours each (page 7), its sun and haze (pages 7 to 9). sun: [colour, degrees above the horizon]; skies: [top, middle, haze]
+export const WORLDS = {
+  meadow: { ground: 0x8edb4b, second: 0x5fc46a, structure: 0xf2ce8b, accent: 0xff6b5e, sky: 0x7fd6ff, shadow: 0x2f6e8c, sun: [0xfff6dd, 52], skies: [0x3fa3f2, 0x7fd6ff, 0xe2f5ff], cloud: 0xffffff, clouds: 1 },
+  desert: { ground: 0xffc983, second: 0xf08a4b, structure: 0xb5533c, accent: 0x2ec4b6, sky: 0x8fe0ff, shadow: 0x7a3e78, sun: [0xffcf94, 30], skies: [0x4fb4ec, 0x9fdff5, 0xffdcb8], cloud: 0xfff1e0, clouds: 0.8 },
+  snow: { ground: 0xeaf6ff, second: 0xb9ddf7, structure: 0xa8623a, accent: 0xff5d5d, sky: 0x8cc8ff, shadow: 0x5468b8, sun: [0xffe7b8, 30], skies: [0x5b9cf0, 0x8cc8ff, 0xe4f3ff], cloud: 0xffffff, clouds: 1 },
+  beach: { ground: 0xffe3a3, second: 0x3ed6c5, structure: 0x3db66b, accent: 0xff7aa8, sky: 0x5ccbff, shadow: 0x2c6fa8, sun: [0xfff8e6, 56], skies: [0x2b9cf0, 0x5ccbff, 0xcdf6f5], cloud: 0xffffff, clouds: 1 },
+  night: { ground: 0x3b3f7a, second: 0x5a57b0, structure: 0x8b5cf6, accent: 0xff9e7a, sky: 0x221c5a, shadow: 0x17133d, sun: [0x9db4ff, 45], skies: [0x17133d, 0x2b2670, 0x4b4aa0], cloud: 0x5a57b0, clouds: 0.7, dark: 1 },
+  cave: { ground: 0x4b3ba6, second: 0x7a5be0, structure: 0x3fd0e0, accent: 0xff8fc7, sky: 0x2a1f66, shadow: 0x1c1548, sun: [0xa8ecff, 58], skies: [0x1c1548, 0x2a1f66, 0x5a48b8], cloud: 0x5a48b8, clouds: 0, dark: 1 },
+  candy: { ground: 0xffc2d9, second: 0xff8db8, structure: 0xfff3da, accent: 0x5ed6c0, sky: 0xbde7ff, shadow: 0xa0488f, sun: [0xffeef2, 50], skies: [0x8fd0ff, 0xbde7ff, 0xfff3e2], cloud: 0xffffff, clouds: 1 },
+  autumn: { ground: 0xe8b04a, second: 0xc9783a, structure: 0x8a4b2e, accent: 0xe8453c, sky: 0xffd9a0, shadow: 0x5a3a6e, sun: [0xffd09a, 32], skies: [0xf6a96a, 0xffd9a0, 0xfff0c4], cloud: 0xfff4dc, clouds: 0.9 },
+  factory: { ground: 0xf4d35e, second: 0x6b7394, structure: 0x2f6bff, accent: 0xff9130, sky: 0xcfe3f5, shadow: 0x3a3f6b, sun: [0xfff1dc, 60], skies: [0x9fc3e8, 0xcfe3f5, 0xecf5fd], cloud: 0xffffff, clouds: 0 },
+  undersea: { ground: 0xf5dca0, second: 0x2fb8c6, structure: 0xff7f6b, accent: 0xff9ac8, sky: 0x2e8fd6, shadow: 0x1e3f8a, sun: [0xd2f8ff, 66], skies: [0x59c6ea, 0x2e8fd6, 0x2a7cc8], cloud: 0xbfeeff, clouds: 0 },
+};
+const C = (h) => new THREE.Color(h), LIN = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
+
+// ---------- the highlight pictures (MatCaps), drawn here: no downloads. One light from the top left in all four, so every object matches
+const CAPS = {};
+function matcap(name) {
+  if (CAPS[name]) return CAPS[name];
+  const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
+  const spot = (x, y, r, rgb, a, soft = 0, sy = 1) => { g.save(); g.translate(x * S, y * S); g.scale(1, sy); const q = g.createRadialGradient(0, 0, r * S * soft, 0, 0, r * S); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); g.globalCompositeOperation = 'lighter'; g.fillStyle = q; g.beginPath(); g.arc(0, 0, r * S, 0, 7); g.fill(); g.restore(); };
+  if (name === 'soft') { spot(0.36, 0.25, 0.3, '255,246,224', 0.95, 0.12, 0.8); spot(0.42, 0.2, 0.5, '255,226,170', 0.28); spot(0.5, 1.0, 0.44, '120,96,230', 0.34, 0, 0.6); }
+  else if (name === 'candy') { spot(0.34, 0.24, 0.17, '255,255,255', 1, 0.55, 0.72); spot(0.64, 0.72, 0.09, '255,255,255', 0.75, 0.4); spot(0.4, 0.2, 0.46, '255,236,200', 0.34); const q = g.createRadialGradient(S / 2, S / 2, S * 0.4, S / 2, S / 2, S * 0.5); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(1, 'rgba(214,226,255,0.5)'); g.fillStyle = q; g.fillRect(0, 0, S, S); }
+  else if (name === 'metal') { const q = g.createLinearGradient(0, 0, 0, S); for (const [t, k] of [[0, '#e9eeff'], [0.24, '#ffffff'], [0.4, '#c3c9ec'], [0.5, '#51508c'], [0.58, '#6d6ab0'], [0.8, '#a9a4dc'], [1, '#7d74c4']]) q.addColorStop(t, k); g.fillStyle = q; g.fillRect(0, 0, S, S); spot(0.33, 0.26, 0.2, '255,255,255', 0.9, 0.3, 0.5); }
+  else if (name === 'pearl') { spot(0.36, 0.26, 0.34, '255,250,245', 0.8, 0.1); spot(0.74, 0.6, 0.4, '255,150,205', 0.32); spot(0.26, 0.76, 0.4, '110,190,255', 0.34); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return (CAPS[name] = t);
+}
+
+// ---------- the light every toy material shares (one set of uniforms: a world change touches these, never the materials)
+// SHADE: shade = colour x M + A + a small turn for greens and for reds (gx, rx in the shader); fitted to the guide's six ramps in linear light
+const SHADE = { M: [0.535, 0.429, 0.518], A: [0, 0, 0.0727] };
+export const LIGHT = { uSunC: { value: LIN(1.03, 1.0, 0.93) }, uShM: { value: LIN(...SHADE.M) }, uShA: { value: LIN(...SHADE.A) }, uRimC: { value: C(0xffedc7) },
+  uTime: { value: 0 }, uWind: { value: 1 }, uTone: { value: 0 }, uPush: { value: new THREE.Vector4(0, -999, 0, 1) } };
+
+const FS = `
+uniform vec3 diffuse, emissive; uniform float opacity;
+uniform sampler2D tCap; uniform float uCapK, uRimK, uMetal, uKeep, uTone; uniform vec3 uSunC, uShM, uShA, uRimC;
+varying vec3 vViewPosition;
+#include <common>
+#include <packing>
+#include <dithering_pars_fragment>
+#include <color_pars_fragment>
+#include <uv_pars_fragment>
+#include <map_pars_fragment>
+#include <alphamap_pars_fragment>
+#include <alphatest_pars_fragment>
+#include <fog_pars_fragment>
+#include <bsdfs>
+#include <lights_pars_begin>
+#include <normal_pars_fragment>
+#include <shadowmap_pars_fragment>
+#include <shadowmask_pars_fragment>
+#include <logdepthbuf_pars_fragment>
+#include <clipping_planes_pars_fragment>
+// the engine's filmic curve turned round: in a game that keeps it (Aqua's own map) the toy colours still come out as their hex
+vec3 toyUntone(vec3 c) { c = clamp(c, 0.0, 0.94);
+  c = mat3(0.643038, 0.059269, 0.005962, 0.311187, 0.931436, 0.063929, 0.045775, 0.009295, 0.930118) * c;
+  vec3 a = 0.983729 * c - 1.0, b = 0.4329510 * c - 0.0245786, d = 0.238081 * c + 0.000090537;
+  vec3 v = (-b - sqrt(max(b * b - 4.0 * a * d, 0.0))) / (2.0 * a);
+  return mat3(1.764741, -0.147028, -0.036337, -0.675778, 1.160252, -0.162436, -0.088963, -0.013223, 1.198770) * v * 0.6 / uTone; }   // (may go below 0 for a pure blue: the curve needs that)
+void main() {
+  vec4 diffuseColor = vec4(diffuse, opacity);
+  #include <clipping_planes_fragment>
+  #include <logdepthbuf_fragment>
+  #include <map_fragment>
+  #include <color_fragment>
+  #include <alphamap_fragment>
+  #include <alphatest_fragment>
+  #include <normal_fragment_begin>
+  vec3 base = diffuseColor.rgb, V = normalize(vViewPosition), Nw = inverseTransformDirection(normal, viewMatrix);
+  #ifdef TOY_GLOW
+    vec3 col = base;
+    #ifdef TOY_EDGE
+      float ed = clamp(dot(normal, V), 0.0, 1.0);
+      col = mix(base * vec3(0.62, 0.5, 0.78) + vec3(0.0, 0.0, 0.05), mix(base, vec3(1.0), 0.14 * smoothstep(0.7, 1.0, ed)), smoothstep(0.05, 0.45, ed));
+    #endif
+  #else
+    #if NUM_DIR_LIGHTS > 0
+      float nl = dot(normal, directionalLights[0].direction);
+    #else
+      float nl = dot(Nw, vec3(0.45, 0.75, 0.48));
+    #endif
+    float lit = smoothstep(-0.15, 0.55, nl) * getShadowMask();
+    float gx = max(0.0, base.g - max(base.r, base.b)), rx = max(0.0, base.r - max(base.g, base.b));   // (green turns toward teal, orange and red toward coral-red)
+    vec3 shade = max(base * uShM + uShA + gx * vec3(-0.22, 0.18, 0.08) + rx * vec3(0.13, -0.035, -0.02), 0.0) * (0.93 + 0.12 * Nw.y);
+    vec3 sunny = mix(base, base * 0.92 + vec3(0.154, 0.17, 0.07), 0.22 * smoothstep(0.80, 1.0, nl)) * uSunC;
+    vec3 col = mix(shade, sunny, lit);
+    vec3 mx = normalize(vec3(V.z, 0.0, -V.x)), my = cross(V, mx);
+    vec3 cap = texture2D(tCap, vec2(dot(mx, normal), dot(my, normal)) * 0.495 + 0.5).rgb;
+    #ifdef TOY_METAL
+      col = mix(col, (base * 0.75 + 0.12) * cap * 1.35, uMetal);
+    #else
+      col += cap * uCapK * (0.35 + 0.65 * lit);
+    #endif
+    float fr = 1.0 - clamp(dot(normal, V), 0.0, 1.0);
+    float rr = smoothstep(0.52, 1.0, fr); rr *= rr;   // (only the round edges: the guide's plain pow(1 - N.V, 3) also greyed every flat top seen from a chase camera)
+    col += rr * clamp(Nw.y + 0.4, 0.0, 1.0) * uRimC * uRimK * (0.35 + 0.65 * smoothstep(0.0, 0.5, base));
+    #ifdef TOY_GLASS
+      col = mix(col * 1.08 + 0.05, base * vec3(0.55, 0.5, 0.8), smoothstep(0.35, 0.95, fr) * 0.65);
+      diffuseColor.a = clamp(opacity + 0.5 * smoothstep(0.3, 0.95, fr) + max(cap.r, cap.b) * 0.8, 0.0, 1.0);
+    #endif
+  #endif
+  col += emissive;   // (a flash: material.emissive on a private material, { own: true })
+  #ifdef USE_FOG
+    { float gy = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(gy), 0.2 * (1.0 - uKeep) * smoothstep(fogNear * 0.35, fogNear, vFogDepth)); }   // (the middle distance: 20% less colour)
+  #endif
+  if (uTone > 0.0) col = toyUntone(col);
+  gl_FragColor = vec4(col, diffuseColor.a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #ifdef USE_FOG
+    { float ff = smoothstep(fogNear, fogFar, vFogDepth) * (1.0 - 0.75 * uKeep); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ff); }
+  #endif
+  #include <premultiplied_alpha_fragment>
+  #include <dithering_fragment>
+}`;
+// leaves, grass and flags sway, more near the rider (o.sway = how far the top moves, in metres; the foot stays)
+const SWAY = `#include <begin_vertex>
+{ mat4 mm = modelMatrix;
+  #ifdef USE_INSTANCING
+    mm = modelMatrix * instanceMatrix;
+  #endif
+  vec3 o = mm[3].xyz; float h = clamp(position.y / uSwayH, 0.0, 1.0); h *= h; float ph = dot(o.xz, vec2(0.61, 0.43));
+  vec2 s = vec2(sin(uTime * 1.7 + ph), cos(uTime * 1.3 + ph * 1.7)) * uWind; vec2 dv = o.xz - uPush.xz; float dd = length(dv) + 0.001;
+  s += dv / dd * (1.0 - smoothstep(0.5, 3.2, dd)) * step(abs(o.y - uPush.y), 4.0) * uPush.w * 2.2;
+  transformed += (vec4(vec3(s.x, 0.0, s.y) * uSway * h, 0.0) * mm).xyz / max(dot(mm[0].xyz, mm[0].xyz), 0.0001); }`;
+
+// ---------- the material family (the guide's table, page 15): cap = highlight picture, k = its strength, rim = the light edge
+export const KINDS = { plastic: { cap: 'soft', k: 0.2, rim: 0.25 }, shiny: { cap: 'candy', k: 0.42, rim: 0.3 }, wood: { cap: 'soft', k: 0.09, rim: 0.16 }, stone: { cap: 'soft', k: 0.04, rim: 0.14 }, metal: { cap: 'metal', k: 0.6, rim: 0.2, metal: 0.6 },
+  cloth: { cap: 'soft', k: 0.03, rim: 0.34 }, rubber: { cap: 'soft', k: 0.07, rim: 0.1 }, pearl: { cap: 'pearl', k: 0.42, rim: 0.3 }, glass: { cap: 'candy', k: 0.75, rim: 0.3, glass: true }, glow: { cap: 'soft', k: 0, rim: 0, glow: true } };
+const CACHE = new Map();
+// toyMaterial(kind, o): one shared material per look (the same call gives the same material back, so never change its numbers; { own: true } = a private one)
+// o: color, map, vertexColors, side, alphaTest, transparent + opacity · keep: 1 = keeps its full colour far away (gates, signs, goals) · sway + swayH (metres)
+//    edge: a bright middle and a darker rim on a glow (effects) · cap, rim: the strength of the highlight and of the light edge
+export function toyMaterial(kind = 'plastic', o = {}) {
+  const D = KINDS[kind] || KINDS.plastic, key = o.own ? null : [kind, o.color != null ? C(o.color).getHexString() : '', o.map ? o.map.uuid : '', o.vertexColors ? 1 : 0, o.side ?? 0, o.sway || 0, o.swayH || 0, o.keep || 0, o.opacity ?? '', o.edge ? 1 : 0, o.transparent ? 1 : 0, o.alphaTest || 0, o.cap ?? '', o.rim ?? '', o.depthWrite ?? '', o.thin ? 1 : 0].join('|');
+  if (key && CACHE.has(key)) return CACHE.get(key);
+  const m = new THREE.MeshLambertMaterial({ color: o.color ?? 0xffffff, map: o.map || null, vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide });
+  m.name = 'Toy_' + kind; m.defines = {}; m.forceSinglePass = true;   // (a see-through two-sided material would be drawn twice)
+  if (D.glow) m.defines.TOY_GLOW = ''; if (o.edge) m.defines.TOY_EDGE = ''; if (D.metal) m.defines.TOY_METAL = '';
+  if (o.transparent) { m.transparent = true; m.opacity = o.opacity ?? 1; }
+  if (D.glass) { m.defines.TOY_GLASS = ''; m.transparent = true; m.opacity = o.opacity ?? 0.34; m.depthWrite = false; }
+  if (o.alphaTest) m.alphaTest = o.alphaTest; if (o.depthWrite != null) m.depthWrite = o.depthWrite;
+  const U = { tCap: { value: matcap(D.cap) }, uCapK: { value: o.cap ?? D.k }, uRimK: { value: o.rim ?? D.rim }, uMetal: { value: D.metal || 0 }, uKeep: { value: o.keep || 0 }, uSway: { value: o.sway || 0 }, uSwayH: { value: o.swayH || 1 } };
+  m.userData.toy = kind; const sway = !!o.sway, thin = !!o.thin;   // (thin: the effects' rings, whose tube gets thinner: attributes aCore + aThin)
+  m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U, LIGHT); sh.fragmentShader = FS; if (sway) sh.vertexShader = 'uniform float uTime, uWind, uSway, uSwayH; uniform vec4 uPush;\n' + sh.vertexShader.replace('#include <begin_vertex>', SWAY); if (thin) sh.vertexShader = 'attribute vec3 aCore; attribute float aThin;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = mix(aCore, transformed, aThin);'); };
+  m.customProgramCacheKey = () => 'toy1' + (sway ? 's' : '') + (thin ? 't' : '');
+  if (key) CACHE.set(key, m); return m;
+}
+
+// ---------- a whole model, by its material names: M_Toy (soft plastic), M_ToyShiny, M_ToyWood, M_ToyStone, M_ToyMetal, M_ToyCloth, M_ToyRubber, M_ToyGlass, M_ToyGlow, M_ToyPearl.
+// Anything else becomes soft plastic with its own picture and colour (the riders' shipped bodies).
+// o: kind (for the unnamed ones) · only(mesh, material) => do it? · own: true = private materials, for a rider that is faded or flashed by code (opacity, transparent,
+// emissive; a clone() of a toy material loses the look, so never clone one) · cast: false = no real shadow (everything but the main riders) · keep, cap, sway, swayH as in toyMaterial
+const BYNAME = [[/ToyShiny/i, 'shiny'], [/ToyMetal/i, 'metal'], [/ToyGlass/i, 'glass'], [/ToyGlow/i, 'glow'], [/ToyCloth/i, 'cloth'], [/ToyWood/i, 'wood'], [/ToyStone/i, 'stone'], [/ToyRubber/i, 'rubber'], [/ToyPearl/i, 'pearl']];
+export function applyToy(root, o = {}) {
+  root.traverse((n) => {
+    if (!n.isMesh) return; const arr = Array.isArray(n.material);
+    const ms = (arr ? n.material : [n.material]).map((m) => {
+      if (!m || (m.userData && m.userData.toy) || (o.only && !o.only(n, m))) return m;
+      const nm = m.name || '', hit = BYNAME.find(([r]) => r.test(nm)), kind = hit ? hit[1] : /Glow/i.test(nm) ? 'glow' : o.kind || 'plastic';
+      if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+      return toyMaterial(kind, { color: m.color ? m.color.getHex() : 0xffffff, map: m.map || null, vertexColors: !!n.geometry.getAttribute('color') && (m.vertexColors || /M_Toy/i.test(nm)), side: m.side === THREE.DoubleSide ? THREE.DoubleSide : THREE.FrontSide,
+        transparent: kind !== 'glass' && m.transparent, opacity: (m.transparent || kind === 'glass') && m.opacity < 1 ? m.opacity : undefined, alphaTest: m.alphaTest || 0, own: o.own, keep: o.keep || 0, sway: o.sway || 0, swayH: o.swayH || 1,
+        cap: o.cap ?? (m.map && kind === 'plastic' ? 0.1 : undefined) });   // (a painted body has its own light and dark: half the highlight)
+    });
+    n.material = arr ? ms : ms[0]; if (o.cast === false) { n.castShadow = false; n.userData.noCast = true; }
+  });
+  return root;
+}
+// new colours for one mesh ("one mesh, colours by swap"): vertex colours near a `from` colour take the `to` colour and keep their painted light and dark.
+// swapColors(geometry, [[0xff9130, 0x2f6bff], …]) gives a copy
+export function swapColors(geo, pairs) {
+  const g = geo.clone(), a = g.getAttribute('color'); if (!a) return g;
+  const lum = (c) => c.r * 0.3 + c.g * 0.55 + c.b * 0.15, F = pairs.map(([f, t]) => { const F0 = C(f); return { h: F0.getHSL({}), l: lum(F0), to: C(t) }; }), c = new THREE.Color(), h = {}, out = new Float32Array(a.count * 3);
+  for (let i = 0; i < a.count; i++) {
+    c.fromBufferAttribute(a, i); c.getHSL(h); let best = null, bd = 0.2;
+    for (const q of F) { let dh = Math.abs(q.h.h - h.h); dh = Math.min(dh, 1 - dh); const d = dh * 2.2 * Math.min(q.h.s, h.s) + Math.abs(q.h.s - h.s) * 0.35 + Math.abs(q.h.l - h.l) * 0.35; if (d < bd) { bd = d; best = q; } }
+    if (best) { const k = Math.min(1.35, Math.max(0.3, lum(c) / Math.max(0.02, best.l))); c.copy(best.to).multiplyScalar(k); }
+    c.toArray(out, i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(out, 3)); return g;
+}
+
+// ---------- shapes made by code in the same style
+// roundBox(w, h, d, r, seg): a rounded box whose flat sides stay flat and whose edges are round and smooth (the guide's bevel with weighted normals), foot at y = 0.
+// seg 1 = 108 triangles (a normal prop), seg 2 = 300 (a hero prop close to the camera)
+export function roundBox(w, h, d, r = Math.min(w, h, d) * 0.12, seg = 1) {
+  const n = seg * 2 + 1, g = new THREE.BoxGeometry(1, 1, 1, n, n, n), p = g.getAttribute('position'), nn = g.getAttribute('normal'), H = [w / 2, h / 2, d / 2], e = new THREE.Vector3(), q = [0, 0, 0]; r = Math.min(r, ...H);
+  for (let i = 0; i < p.count; i++) {
+    const s = [p.getX(i), p.getY(i), p.getZ(i)];
+    for (let k = 0; k < 3; k++) { const j = Math.round((s[k] + 0.5) * n), low = j <= seg, v = low ? j / seg - 1 : (j - seg - 1) / seg; q[k] = (low ? -1 : 1) * (H[k] - r); e.setComponent(k, Math.tan(v * Math.PI / 4)); }
+    e.normalize(); p.setXYZ(i, q[0] + e.x * r, q[1] + e.y * r + h / 2, q[2] + e.z * r); nn.setXYZ(i, e.x, e.y, e.z);
+  }
+  g.computeBoundingSphere(); return g;
+}
+// paint(geo, colour, { y0, y1 }): the guide's gradient trick into the vertex colours: the top 10% lighter and warmer, the bottom 15% darker and more violet
+export function paint(geo, color, o = {}) {
+  const p = geo.getAttribute('position'); geo.computeBoundingBox(); const y0 = o.y0 ?? geo.boundingBox.min.y, y1 = o.y1 ?? geo.boundingBox.max.y, b = C(color), top = b.clone().multiply(LIN(1.18, 1.14, 1.0)), bot = b.clone().multiply(LIN(0.7, 0.64, 0.88)), c = new THREE.Color(), a = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const t = Math.min(1, Math.max(0, (p.getY(i) - y0) / Math.max(1e-6, y1 - y0))); if (t < 0.5) c.copy(bot).lerp(b, Math.min(1, t * 2.6)); else c.copy(b).lerp(top, (t - 0.5) * 2); c.toArray(a, i * 3); }
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo;
+}
+
+// ---------- contact patches: a small soft violet patch under everything that stands or rides; under a moving thing it shrinks as it rises. One draw call
+// const B = makeBlobs(E.scene, 24); B.set(i, x, groundY, z, radius, heightAboveGround, groundNormal); B.hide(i)
+export function makeBlobs(scene, n = 32, o = {}) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.45, 'rgba(255,255,255,.72)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64);
+  const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: o.color ?? 0x3a2a78, transparent: true, opacity: o.opacity ?? 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), pg = new THREE.PlaneGeometry(2, 2); pg.rotateX(-Math.PI / 2);
+  const im = new THREE.InstancedMesh(pg, m, n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  im.frustumCulled = false; im.userData.noCast = true; im.renderOrder = 1; im.name = 'toyBlobs'; M.makeScale(0, 0, 0); for (let i = 0; i < n; i++) im.setMatrixAt(i, M); scene.add(im);
+  return { mesh: im,
+    set(i, x, y, z, r = 0.6, h = 0, nrm = null) { const k = Math.max(0, r * (1 - h / (o.reach ?? 6))); if (nrm) Q.setFromUnitVectors(UP, nrm); else Q.identity(); M.compose(P.set(x, y + 0.02, z), Q, S.set(k, 1, k)); im.setMatrixAt(i, M); im.instanceMatrix.needsUpdate = true; },
+    hide(i) { M.makeScale(0, 0, 0); im.setMatrixAt(i, M); im.instanceMatrix.needsUpdate = true; }, count(k) { im.count = k; } };
+}
+
+// ---------- the sky: three colours, the lightest part behind the path, big round clouds (one small picture, drawn once, tinted per world, four times round)
+let CLOUDS = null;
+function clouds() {
+  if (CLOUDS) return CLOUDS; const W = 1536, H = 384, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  // red = how much light, alpha = the cloud: a flat foot, big round heads, light from the top left, a darker belly
+  const puff = (cx, by, s, L) => {
+    const u = document.createElement('canvas'); u.width = W; u.height = H; const x = u.getContext('2d'), wd = Math.max(...L.map(([a, , r]) => Math.abs(a) + r)) * s; x.fillStyle = 'rgb(120,0,0)'; x.beginPath();
+    for (const [a, b, r] of L) { x.moveTo(cx + a * s + r * s, by - b * s); x.arc(cx + a * s, by - b * s, r * s, 0, 7); } x.fill(); x.beginPath(); x.roundRect(cx - wd * 1.02, by - s * 0.5, wd * 2.04, s * 0.5, s * 0.25); x.fill(); x.clearRect(0, by, W, H);
+    x.globalCompositeOperation = 'source-atop';
+    for (const [a, b, r] of L) { const px = cx + a * s, py = by - b * s, R = r * s, q = x.createRadialGradient(px - R * 0.3, py - R * 0.42, R * 0.1, px, py, R * 1.04); q.addColorStop(0, 'rgba(255,0,0,1)'); q.addColorStop(0.6, 'rgba(240,0,0,.92)'); q.addColorStop(1, 'rgba(180,0,0,0)'); x.fillStyle = q; x.beginPath(); x.arc(px, py, R, 0, 7); x.fill(); }
+    const f = x.createLinearGradient(0, by - s * 0.75, 0, by); f.addColorStop(0, 'rgba(110,0,0,0)'); f.addColorStop(1, 'rgba(95,0,0,.8)'); x.fillStyle = f; x.fillRect(0, by - s * 0.75, W, s * 0.75); g.drawImage(u, 0, 0); };
+  const A = [[-1.15, 0.42, 0.52], [-0.45, 0.72, 0.78], [0.42, 0.62, 0.66], [1.1, 0.4, 0.48]], B = [[-0.8, 0.42, 0.5], [0, 0.66, 0.72], [0.85, 0.42, 0.5]], D = [[-1.5, 0.38, 0.44], [-0.8, 0.62, 0.66], [0.1, 0.84, 0.86], [0.95, 0.56, 0.62], [1.6, 0.34, 0.4]];
+  puff(190, 318, 66, D); puff(560, 222, 46, B); puff(900, 300, 58, A); puff(1300, 246, 62, D);
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = false; t.anisotropy = 2; return (CLOUDS = t);
+}
+const SKY_FS = `uniform vec3 uTop, uMid, uHor, uCl, uClS, uAhead; uniform float uClA, uDrift, uDark; uniform sampler2D tCl; varying vec3 vD;
+  void main() { vec3 d = normalize(vD); float e = d.y, ah = max(0.0, dot(normalize(d.xz + 1e-5), uAhead.xz)); ah *= ah;
+    vec3 c = mix(uHor, uMid, smoothstep(0.0, 0.15 + 0.07 * ah, e)); c = mix(c, uTop, smoothstep(0.14, 0.62, e));
+    c = mix(c, mix(uHor, vec3(1.0), 0.4 * (1.0 - uDark)), ah * 0.45 * (1.0 - smoothstep(0.0, 0.16, abs(e - 0.01))));
+    float v = (e - 0.02) / 0.36, g = length(vec2(dFdx(e), dFdy(e)));
+    if (uClA > 0.01 && v > 0.0 && v < 1.0) { float u = atan(d.x, -d.z) / 1.5707963 + uDrift; vec4 k = textureGrad(tCl, vec2(u, v), vec2(g * 0.64, 0.0), vec2(0.0, g * 2.78));
+      float w = clamp(g * 40.0, 0.06, 0.45); vec3 cc = mix(uClS, uCl, smoothstep(0.36, 0.86, k.r)); c = mix(c, mix(cc, uHor, 0.3 * (1.0 - v)), smoothstep(0.5 - w, 0.5 + w, k.a) * uClA); }
+    gl_FragColor = vec4(c, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+
+// ---------- the worlds in the engine's own light (mood.js): the sun and its height, the sky light, the haze, a neutral grade. The sun's side comes from the game's light.sunDir
+const sunTint = (h) => { const c = C(h), l = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722; return c.multiplyScalar(1 / Math.max(0.2, l)).lerp(LIN(1, 1, 1), 0.66); };   // (the sun's warmth, not its brightness: a lit side stays its own colour)
+for (const [n, w] of Object.entries(WORLDS)) MOODS['toy-' + n] = { top: w.skies[0], hor: w.skies[2], ridge: [w.skies[2], w.skies[2], w.skies[2]], sun: w.sun[0], sunI: w.dark ? 1.6 : 2.6, sunEl: Math.sin(w.sun[1] * Math.PI / 180), sunK: 0, sunAz: 0,
+  hemiSky: w.dark ? w.skies[2] : 0xbfe3ff, hemiGround: w.dark ? w.shadow : 0x8a78c8, hemi: w.dark ? 1.4 : 1.1, rim: 0xffedc7, rimI: 0.5, exposure: 1, fogK: 1, flakes: 0, flakeA: 0, grade: { sat: 1, warm: 0, gold: 0, vig: 0, con: 0, blur: 0, glow: 0 } };
+// the fitted shade, leaning a little toward the world's own shadow colour
+function shadeOf(w) { const s = C(w.shadow), l = Math.max(0.02, s.r * 0.3 + s.g * 0.5 + s.b * 0.2), k = 0.16, sh = [s.r, s.g, s.b]; return [LIN(...SHADE.M.map((v, i) => v * (1 - k + k * Math.min(2.2, sh[i] / l)) * (w.dark ? 0.8 : 1))), LIN(...SHADE.A.map((v) => v * (w.dark ? 0.6 : 1)))]; }
+// for a game that keeps its own light (Aqua's map): the toy materials learn which tone mapping is on. Once in build(), and again whenever it changes
+export function toyTone(renderer) { LIGHT.uTone.value = renderer.toneMapping === THREE.ACESFilmicToneMapping ? Math.max(0.05, renderer.toneMappingExposure) : 0; }
+
+// toyWorld(E, name, o): o.ahead = the direction the path runs (Vector3; the lightest sky is there), o.fog = [near, far] metres, o.tone: false keeps the engine's tone mapping
+export function toyWorld(E, name = 'meadow', o = {}) {
+  const U = { uTop: { value: C(0) }, uMid: { value: C(0) }, uHor: { value: C(0) }, uCl: { value: C(0) }, uClS: { value: C(0) }, uAhead: { value: new THREE.Vector3(0, 0, -1) }, uClA: { value: 0 }, uDrift: { value: 0 }, uDark: { value: 0 }, tCl: { value: clouds() } };
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 16, 10), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }', fragmentShader: SKY_FS }));
+  sky.renderOrder = -999; sky.frustumCulled = false; sky.userData.noCast = true; sky.name = 'toySky'; E.scene.add(sky);
+  const COLS = ['top', 'mid', 'hor', 'cl', 'cls', 'sun', 'm', 'a'], TO = [U.uTop, U.uMid, U.uHor, U.uCl, U.uClS, LIGHT.uSunC, LIGHT.uShM, LIGHT.uShA], dist = (E.Q && E.Q.dist) || 1;
+  const snap = (n) => { const w = WORLDS[n] || WORLDS.meadow, [m, a] = shadeOf(w), cl = C(w.cloud); return { top: C(w.skies[0]), mid: C(w.skies[1]), hor: C(w.skies[2]), cl, cls: cl.clone().multiply(LIN(0.6, 0.68, 0.96)), cla: w.clouds, dark: w.dark ? 1 : 0, sun: sunTint(w.sun[0]), m, a, fog: (o.fogs && o.fogs[n]) || o.fog || null }; };
+  let A = snap(name), B = A, k = 1, dur = 1, cur = name; const fogC = new THREE.Color(), L = (a, b, t) => a + (b - a) * t;
+  const write = (t) => {
+    COLS.forEach((f, i) => TO[i].value.copy(A[f]).lerp(B[f], t)); U.uClA.value = L(A.cla, B.cla, t); U.uDark.value = L(A.dark, B.dark, t); fogC.copy(U.uHor.value);
+    const F = E.scene.fog; if (F) { F.color.copy(fogC); if (A.fog && B.fog) { F.near = L(A.fog[0], B.fog[0], t) * dist; F.far = L(A.fog[1], B.fog[1], t) * dist; } } if (E.fogColor != null) E.fogColor = fogC.getHex(); };
+  const mood = (n, s) => { const M = E.moodc; if (M && M.to) { if (M.mesh) M.mesh.visible = false; if (M.name !== 'toy-' + n) M.to('toy-' + n, s); } };
+  const W = {
+    sky, U, get name() { return cur; }, get def() { return WORLDS[cur]; },
+    fadeTo(n, secs = 2.5) {
+      if (!WORLDS[n] || n === cur) return; const t = k * k * (3 - 2 * k), mid = { ...B }; if (k < 1) { for (const f of COLS) mid[f] = A[f].clone().lerp(B[f], t); mid.cla = L(A.cla, B.cla, t); mid.dark = L(A.dark, B.dark, t); if (A.fog && B.fog) mid.fog = [0, 1].map((i) => L(A.fog[i], B.fog[i], t)); }
+      A = mid; B = snap(n); cur = n; k = 0; dur = Math.max(0.01, secs); mood(n, secs); },
+    ahead(v) { U.uAhead.value.set(v.x, 0, v.z).normalize(); },
+    push(x, y, z, on = 1) { LIGHT.uPush.value.set(x, y, z, on); },   // (the rider's place: grass and leaves bend away from him)
+    update(dt) {
+      LIGHT.uTime.value += dt; U.uDrift.value += dt * 0.0012; if (o.tone !== false && E.renderer.toneMapping !== THREE.NoToneMapping) E.renderer.toneMapping = THREE.NoToneMapping; toyTone(E.renderer);
+      if (k < 1) { k = Math.min(1, k + dt / dur); write(k * k * (3 - 2 * k)); if (k >= 1) A = B; } },
+    dispose() { E.scene.remove(sky); sky.geometry.dispose(); sky.material.dispose(); },
+  };
+  if (o.ahead) W.ahead(o.ahead); write(1); mood(name, 0.01); W.update(0); return W;
+}
