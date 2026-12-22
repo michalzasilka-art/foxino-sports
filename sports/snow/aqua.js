@@ -10,8 +10,8 @@
 // Built on jetski.js (same riders and jet skis, same questions, podium, party mode, sounds); the course is Michal's path module ported as it is.
 // The map: his "Download GLB", slimmed, its river 100 m longer (models/aqua/aqua-map2.glb, blender/aqua2); the hoops, the arch and the riders are drawn here.
 import { makeFastAsk, laneShape, makeSign, COLORS as LANEC } from '../toy/toyask.js?v=2';
-import { applyToy, toyMaterial, toyTone } from '../toy/toykit.js?v=2';
-import { makeToyFx } from '../toy/toyfx.js?v=2';
+import { applyToy, toyMaterial, toyTone } from '../toy/toykit.js?v=3';
+import { makeToyFx } from '../toy/toyfx.js?v=3';
 import { QL } from '/sports/perf.js?v=4';
 import { isMuted } from '/penalty/sound.js';
 import { MOODS } from '../mood.js?v=4';   // (the same module the engine uses)
