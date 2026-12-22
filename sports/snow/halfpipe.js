@@ -1,7 +1,7 @@
 import { makePodiumHP } from './podium-halfpipe.js?v=3';   // (2026-12-03: the 3D podium scene at the end of a run)
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
 import { setSnowText, hpuiInstall, trickName, drawSign, SNOW } from './hpui.js?v=4';   // (2026-11-28: the Snowboard text and score look)
-import { hpWorld } from './hpworld.js?v=15';
+import { hpWorld } from './hpworld.js?v=16';
 import { MOODS } from '../mood.js?v=4';   // (the same address as engine.js: the same object, so the preset below is there when the engine asks)
 // (2026-12-21, lead: "a chain of islands in the sky") Sky Peaks' own sky: his maps' blues, the horizon and the fog clearly blue, no mountain ridges
 // (their three colours are the horizon's: the bands melt away), a bright midday sun, a stronger fill and rim so Foxino's purple and orange read from behind
@@ -1045,7 +1045,7 @@ function hpScenery(root, id) {   // (a lane's scenery world: its own ring or cab
   const names = []; root.traverse((o) => names.push(o.name || '')); const has = (re) => names.some((n) => re.test(n));
   const RN = { ring_k2: /^(Ring_k2|W2_Snow_Ring)/i, ring_big_1: /^(Ring_big_1|SkyRing_1)/i, ring_big_2: /^(Ring_big_2|SkyRing_2)/i };   // (the lanes' node names)
   for (const R of HJ.rings) { const re = RN[R.R.id]; if (!re || !has(re)) continue; R.stand.visible = false; R.stripe = [];
-    root.traverse((o) => { let p = o, mine = false; for (; p; p = p.parent) if (re.test(p.name || '')) { mine = true; break; } if (mine && o.isMesh && o.material && /stripe/i.test(`${o.name} ${(o.parent && o.parent.name) || ''} ${o.material.name}`)) { o.material = o.material.clone(); R.stripe.push({ m: o.material, e0: o.material.emissiveIntensity }); } }); }   // (its accent stripe lights up with the glow)
+    root.traverse((o) => { let p = o, mine = false; for (; p; p = p.parent) if (re.test(p.name || '')) { mine = true; break; } if (mine && o.isMesh && o.material && /stripe/i.test(`${o.name} ${(o.parent && o.parent.name) || ''} ${o.material.name}`)) { o.material = o.material.clone(); if (o.material.emissive.getHex() === 0) { const c = S.hpC.sections.find((q) => (q.rings || []).some((r) => r.id === R.R.id)); o.material.emissive.set((c && c.accent) || '#ffc21a').multiplyScalar(0.42); }   /* (its own soft glow: the stripe faces the rider in the shade) */ R.stripe.push({ m: o.material, e0: o.material.emissiveIntensity }); } }); }   // (its accent stripe lights up with the glow)
   if (HJ.cabin && has(/^(Cabin_k1|W1_Jump_Cabin)/i)) HJ.cabin.visible = false;
   if (HJ.river && has(/^W1_River/i)) HJ.river.visible = false;
   for (const H of HJ.houses || []) if (has(new RegExp('^House_?' + H.userData.id.slice(-1), 'i'))) H.visible = false; }

@@ -9,7 +9,7 @@
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { LOW } from '/sports/perf.js?v=4';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-const V = 20;
+const V = 21;
 // (Sky Peaks 2, 2026-12-22: COURSE v3 moved the jumps and slid worlds 2-4 downhill; only the world files the lanes have rebuilt for v3 load, the
 // rest ride the grey stand-in (models/hp2/course-grey.glb v3) until their new file is in)
 const READY = { bw: [1, 2, 3, 4], w: [1, 2, 3, 4], f: [1, 2], houses: true };   // (f: lane C's forests of worlds 1-2, their own files; houses: lane A's farmhouses, in world coordinates)
