@@ -107,18 +107,17 @@ export function makeFastAsk(E, o = {}) {
 
   // Sizes. The words: 26 px at 390 wide, all three alike, two lines where that is bigger; a long one goes down to 17. The sentence: 22 px, at most three
   // lines down to 19 px, four at 18 (two and three on a phone on its side); the room for the
-  // right word is kept free from the start, so nothing jumps when it appears. The cards never end below 40% of the screen, so the rider stays free. The pupil's own text size counts too.
+  // right word is kept free from the start, so nothing jumps when it appears. The cards never end below 40% of the screen, so the rider stays free. The pupil's own text size
+  // counts too: the sentence grows first, then the cards take what room is left.
   function fit() {
     if (!A) return; const W = innerWidth, H = innerHeight, side = H <= 520 && W >= H, big = W >= 700 && H >= 560;
     const ts = cl(parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1, 1, 2); root.style.removeProperty('--ch');
-    const ch0 = parseFloat(getComputedStyle(cards[0]).height); if (ts > 1) root.style.setProperty('--ch', Math.round(ch0 * Math.min(ts, side ? 1.1 : 1.3)) + 'px');
-    const badge = parseFloat(getComputedStyle(root).getPropertyValue('--badge')) || 28, words = A.q.words.slice(0, A.n).map((x) => x.text), max = Math.round((big ? 36 : side ? 25 : 26) * ts); let F, lo;
-    for (const long of [false, true]) { root.classList.toggle('long', long); const w = cards[0].clientWidth - 12, h = cards[0].clientHeight - badge * 0.3 - 8; F = words.map((t) => fitWord(t, w, h, max, 17)); lo = Math.min(...F.map((f) => f.fs)); F = F.map((f, k) => (f.fs > lo * 1.12 ? fitWord(words[k], w, h, lo * 1.12, 13) : f)); if (lo >= 19) break; }
-    F.forEach((f, k) => { const s = cards[k].firstElementChild; s.textContent = f.text; s.style.fontSize = f.fs.toFixed(1) + 'px'; s.style.transform = f.sx && f.sx < 1 ? `scaleX(${f.sx.toFixed(3)})` : ''; });
-    const lines = (fs) => (side ? (fs >= 18 ? 2 : 3) : fs >= 19 ? 3 : 4), limit = H * (side ? 0.44 : 0.4), top = qEl.offsetParent ? qEl.offsetParent.offsetTop : 60, rest = A.tap ? 0 : row.offsetHeight + badge / 2 + 9;
-    let fs = Math.round((big ? 30 : side ? 21 : W < 375 ? 21 : 22) * ts); const lo2 = 15;
-    const sw = sEl.parentNode; sw.style.minHeight = '';
+    const badge = parseFloat(getComputedStyle(root).getPropertyValue('--badge')) || 28, words = A.q.words.slice(0, A.n).map((x) => x.text), max = Math.round((big ? 36 : side ? 25 : 26) * Math.min(ts, 1.4)), lines = (fs) => (side ? (fs >= 18 ? 2 : 3) : fs >= 19 ? 3 : 4), limit = H * (side ? 0.44 : ts > 1.15 ? 0.45 : 0.4), top = qEl.offsetParent ? qEl.offsetParent.offsetTop : 60, rest = A.tap ? 0 : row.offsetHeight + badge / 2 + 9, sw = sEl.parentNode, lo2 = 15;
+    let F, lo, fs = Math.round((big ? 30 : side ? 21 : W < 375 ? 21 : 22) * ts); sw.style.minHeight = '';
     for (; ; fs--) { sEl.style.fontSize = fs + 'px'; sentence(A.q, true); const h1 = sEl.offsetHeight; sentence(A.q, false); const h = Math.max(h1, sEl.offsetHeight); if (fs <= lo2 || (h <= fs * 1.2 * lines(fs) + 8 && top + qEl.offsetHeight - sEl.offsetHeight + h + rest <= limit)) { sw.style.minHeight = h + 'px'; break; } }
+    if (ts > 1) { const c = cards[0].offsetHeight, free = A.tap ? H : limit - top - qEl.offsetHeight - rest; root.style.setProperty('--ch', Math.round(Math.max(c, Math.min(c * (side ? 1.15 : 1.3), c + free))) + 'px'); }
+    for (const long of [false, true]) { root.classList.toggle('long', long); const w = cards[0].clientWidth - (big ? 22 : 12), h = cards[0].clientHeight - badge * 0.3 - 8; F = words.map((t) => fitWord(t, w, h, max, 17)); lo = Math.min(...F.map((f) => f.fs)); F = F.map((f, k) => (f.fs > lo * 1.12 ? fitWord(words[k], w, h, lo * 1.12, 13) : f)); if (lo >= 19) break; }
+    F.forEach((f, k) => { const s = cards[k].firstElementChild; s.textContent = f.text; s.style.fontSize = f.fs.toFixed(1) + 'px'; s.style.transform = f.sx && f.sx < 1 ? `scaleX(${f.sx.toFixed(3)})` : ''; });
   }
   function answer(k) {
     const a = A; if (!a || a.done) return; a.done = true;
@@ -163,9 +162,9 @@ export function laneShape(THREE, k, r = 1) {
 export function makeSign(word, k, opt = {}) {
   const c = opt.canvas || document.createElement('canvas'), W = 512, H = 256; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d'); g.clearRect(0, 0, W, H);
   const box = (x, y, w, h, r, f) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = f; g.fill(); };
-  box(4, 54, 504, 198, 52, INK); box(18, 68, 476, 170, 40, EDGES[k]); box(18, 68, 476, 152, 40, COLORS[k]); box(38, 88, 436, 112, 26, CREAM);
-  const f = fitWord(String(word), 408, 108, 88, 40), L = f.text.split('\n'); g.font = `400 ${f.fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; L.forEach((t, i) => g.fillText(t, W / 2, 147 + (i - (L.length - 1) / 2) * f.fs * 1.02));
-  g.save(); g.translate(W / 2 - 46, 2); g.scale(0.92, 0.92); const p = new Path2D(PATHS[k]); g.lineJoin = 'round'; g.lineWidth = 26; g.strokeStyle = '#fff'; g.stroke(p); g.lineWidth = 14; g.strokeStyle = INK; g.stroke(p); g.fillStyle = COLORS[k]; g.fill(p); g.restore();
-  if (opt.state) { const ok = opt.state === 'ok'; g.beginPath(); g.arc(452, 66, 52, 0, 7); g.fillStyle = ok ? '#3DB66B' : '#FF6B5E'; g.fill(); g.lineWidth = 12; g.strokeStyle = INK; g.stroke(); g.lineWidth = 17; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.beginPath(); if (ok) { g.moveTo(427, 68); g.lineTo(445, 86); g.lineTo(478, 48); } else { g.moveTo(432, 46); g.lineTo(472, 86); g.moveTo(472, 46); g.lineTo(432, 86); } g.stroke(); }
+  box(4, 46, 504, 206, 52, INK); box(16, 58, 480, 182, 42, EDGES[k]); box(16, 58, 480, 166, 42, COLORS[k]); box(32, 76, 448, 132, 28, CREAM);
+  const f = fitWord(String(word), 428, 128, 96, 40), L = f.text.split('\n'); g.font = `400 ${f.fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; L.forEach((t, i) => g.fillText(t, W / 2, 146 + (i - (L.length - 1) / 2) * f.fs * 1.02));
+  g.save(); g.translate(W / 2 - 41, 8); g.scale(0.82, 0.82); const p = new Path2D(PATHS[k]); g.lineJoin = 'round'; g.lineWidth = 26; g.strokeStyle = '#fff'; g.stroke(p); g.lineWidth = 14; g.strokeStyle = INK; g.stroke(p); g.fillStyle = COLORS[k]; g.fill(p); g.restore();
+  if (opt.state) { const ok = opt.state === 'ok'; g.beginPath(); g.arc(452, 62, 50, 0, 7); g.fillStyle = ok ? '#3DB66B' : '#FF6B5E'; g.fill(); g.lineWidth = 12; g.strokeStyle = INK; g.stroke(); g.lineWidth = 17; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.beginPath(); if (ok) { g.moveTo(427, 68); g.lineTo(445, 86); g.lineTo(478, 48); } else { g.moveTo(432, 46); g.lineTo(472, 86); g.moveTo(472, 46); g.lineTo(432, 86); } g.stroke(); }
   return c;
 }
