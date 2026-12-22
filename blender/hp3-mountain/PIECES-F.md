@@ -40,6 +40,7 @@ Over the lead's limit for one piece: cliff (700), river canyons, crevasse and tu
 
 - `M.slabs.plates[i] = { o, s, d, k }`, `M.slabs.pose(i, k)`: k 0 = lies in the snow, 1 = broken out. `M.slabs.cracks(s)`: the cracks are seen down to s. `M.slabs.front(s)`: both together.
 - By itself the break runs down the face ahead of him from s 38. `M.slabs.auto = false`: then only you move it.
+- Room for the cloud, measured: left s 58 to 110 (5 to 25 m) and both looks back are free. In the gorge five low rock teeth stand on the edge at s 566, 572, 590, 597, 604, 12 to 15 m on his right. Their tops stay below the run, the last one is about 0.6 m above it.
 - Helicopter: x = forwards, riders stand on the skid at z 0, the cabin wall is 0.35 m behind them. The second skid is at z -2.72, not -1.9.
 
 ## Tools
