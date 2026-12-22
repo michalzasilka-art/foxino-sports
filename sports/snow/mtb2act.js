@@ -19,14 +19,18 @@ export const N = {
   monster: { az: -12, el: 24, share: 0.15, ls: 0.21, fov: 70 },       // (the last jump after a right answer: the lens falls back and rises over him, so he turns in the air with the lake far below him)
   crash: { az: 30, el: 17, over: 15, share: 0.2, edge: 0.35 },        // (edge: the lens stays over the trail in a crash too, that far out to its side; 1 = the edge. In a bend it never swings to the side of the high wall and stands up to that much (over) higher, to look over the bank at him on the ground)
   land: { nose: 0.17, hop: { kick: 0.05, jump: 0.09, big: 0.15 }, stop: 0.05 },   // (he comes down rear wheel first, the nose slaps after it, the bike jumps up once more; stop: the time stands still that long)
+  sus: { kick: 0.032, jump: 0.045, crouch: 0.028, rough: 0.01, hz: 9 },           // (fork and rear shock, metres in the bike, 0.045 = pushed right in: a landing, the crouch before a lip, rough ground)
+  hang: { out: 0.5, a: 0.45, b: 0.85, creep: 3.4, fast: 0.78, spot: 0.06 },       // (every trick of Blender A: out into it in half a second, between a and b of the clip he hangs in the air while the question is open and never quite stands still, then the rest explodes. fast: the slowest that rest may go; spot: he is ready that long before the wheels touch)
   low: 0.85, edge: 0.62,                                               // never nearer to the ground
 };
 const D = Math.PI / 180, cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), mix = (a, b, t) => a + (b - a) * t, sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, ang = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-// how far a trick is (0 .. 1) when the part w of the flight after the answer is over. A pose (table top, no-hander, superman): out in a flash, held in the air, back
-// in time; a turn (360, backflip): it starts at once, goes round evenly and is finished before the wheels touch, so he sees his landing
-const HOLD = (w) => (w < 0.22 ? 0.42 * sm(w / 0.22) : w < 0.62 ? 0.42 + 0.16 * (w - 0.22) / 0.4 : 0.58 + 0.42 * sm((w - 0.62) / 0.29)), TURN = (w) => { const x = cl(w / 0.9, 0, 1); return 0.45 * x + 0.55 * sm(x); };
-export const trickAt = (clip, w) => (/360|flip|whip|720/.test(clip) ? TURN : HOLD)(cl(w, 0, 1));
+// the clock of a trick (seconds of its clip). hangAt: t real seconds after the lip, the question is open. goAt: sec seconds after the answer, from the place c0 where he hung to the end d, with air seconds
+// left: it starts at more than full speed, that is the reward, and slows down a little towards the end, so he sees his landing
+export const hangAt = (t) => { const H = N.hang, x = cl(t / H.out, 0, 1); return H.a * (1 - (1 - x) * (1 - x)) + (H.b - H.a) * (1 - Math.exp(-Math.max(0, t - H.out) / H.creep)); };
+export const goAt = (sec, c0, d, air) => { const D0 = Math.max(0.05, Math.min(air - N.hang.spot, (d - c0) / N.hang.fast)), x = cl(sec / D0, 0, 1); return c0 + (d - c0) * (0.4 * x + 0.6 * (1 - (1 - x) * (1 - x))); };
+// a landing in the suspension: right in within 0.05 s, out again, one small second dip
+const DIP = (t) => (t < 0 ? 0 : t < 0.05 ? t / 0.05 : t < 0.18 ? Math.cos((t - 0.05) / 0.13 * Math.PI / 2) : t < 0.24 ? 0 : t < 0.42 ? 0.27 * Math.sin((t - 0.24) / 0.18 * Math.PI) : 0);
 
 export function makeAct(E, { T, C, dOf }) {
   const V3 = E.THREE.Vector3, cam = E.camera, pos = new V3(), look = new V3(), _a = {}, calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.3 : 1;
@@ -40,7 +44,7 @@ export function makeAct(E, { T, C, dOf }) {
   const pickSide = (st, others) => { let L = 0, R = 0; const d = dOf(st, st.s); for (const o of others || []) { const e = o.s - st.s; if (e < -7 || e > 9) continue; const x = dOf(o, o.s) - d, w = 1 - Math.abs(e) / 10; if (x > 0.2) R += w; else if (x < -0.2) L += w; } return R > L + 0.05 ? -1 : L > R + 0.05 ? 1 : M.hs > 0 ? -1 : 1; };
   // where the lens really is on the trail (in a tight bend it swings out over the wall): in the ride it stays between the edges, and never under the ground. w = 1 the ride, 0 the views from the side; free = there is no trail (Coder 2)
   const lens = (st, back, w, free, cr = 0) => { const Q = T.toSD(pos.x, pos.z, st.s - back, 5); let s = Q.s; for (let i = 0; i < 2; i++) { const p = T.pos(s, 0, _a), a = T.heading(s); s = cl(s + (pos.x - p.x) * Math.sin(a) + (pos.z - p.z) * Math.cos(a), T.S0, T.S1); } const p = T.pos(s, 0, _a), a = T.heading(s), d = (p.x - pos.x) * Math.cos(a) + (pos.z - p.z) * Math.sin(a), m = T.spread(s) > 0 ? T.pathD(s, st.k) : 0, H = T.hw(s) * mix(N.edge, N.crash.edge, cr), go = (cl(d, m - H, m + H) - d) * w; pos.x -= Math.cos(a) * go; pos.z += Math.sin(a) * go; const e = d + go, fl = free ? T.ground(s, e) + N.low : T.inVoid(s) ? -1e9 : Math.max(T.ride(s, cl(e, -T.hw(s), T.hw(s))), Math.abs(e) > T.halfAll(s) ? T.ground(s, e) : -1e9) + N.low; if (pos.y < fl) pos.y = fl; };
-  const hurt = (a) => { M.tr = Math.min(1, Math.max(M.tr, a)); };
+  const gone = new Set(), hurt = (a) => { M.tr = Math.min(1, Math.max(M.tr, a)); };
 
   const api = { N, M, reset, view: null,
     off() { cam.up.set(0, 1, 0); M.on = false; },
@@ -48,20 +52,29 @@ export function makeAct(E, { T, C, dOf }) {
     // the flight's slow motion: he comes down just when his time is over (left = seconds he still has)
     slow: (st, left) => cl(((1 - st.air.u) * st.air.f.T - 0.28) / Math.max(0.05, left), 0.02, 1),
     on(name, A) {
-      if (name === 'takeoff') { M.kick = Math.max(M.kick, 5); hurt(0.22); if (A && A.J) { M.ht = 1e-6; M.uA = null; M.big = A.J.big ? 1 : 0; M.hs = 0; } }
+      if (name === 'takeoff') { M.kick = Math.max(M.kick, 5); hurt(0.22); if (A && A.J) { M.ht = 1e-6; M.uA = null; M.tA = null; M.tc = 0; M.big = A.J.big ? 1 : 0; M.hs = 0; } }
       else if (name === 'answer') { M.snap = 0.3; M.kick = 7; if (A) M.uA = A.u; }
       else if (name === 'land') { const big = A && A.J && A.J.big, bad = A && A.J && !A.ok; hurt(bad ? 0.95 : big ? 0.85 : A && A.J ? 0.6 : 0.42); M.dipV -= bad ? 3.4 : big ? 3.6 : A && A.J ? 2.6 : 1.7; M.hit = bad ? N.land.stop + 0.02 : A && A.J ? N.land.stop : 0; M.hopT = bad ? 9 : 0; M.hopH = big ? N.land.hop.big : A && A.J ? N.land.hop.jump : N.land.hop.kick; M.kick = Math.min(M.kick, -5); if (bad) M.crS = 1; }
-      else if (name === 'sit') { hurt(0.7); M.dipV -= 1.6; } else if (name === 'hop') hurt(0.4); else if (name === 'up') { M.crS = 0; M.kick = 6; }
+      else if (name === 'roll') { hurt(0.6); M.dipV -= 1.2; } else if (name === 'slide' || name === 'hop') hurt(0.4); else if (name === 'on') { hurt(0.6); M.dipV -= 1.8; M.crS = 0; } else if (name === 'up') { M.crS = 0; M.kick = 6; }   // (the crash: a roll, the slide, back on the bike)
       else if (name === 'bump') { hurt(0.55); M.dipV -= 1.4; } else if (name === 'boost') M.kick = Math.max(M.kick, 6);
       else if (name === 'drop') { M.kick = Math.max(M.kick, 7); hurt(0.35); } else if (name === 'crack') hurt(0.3); else if (name === 'boom') { hurt(0.9 * A); M.dipV -= 2.4 * A; } else if (name === 'split') hurt(0.34);
     },
     // his own body, after pose() and clips() and before the clips run on: the timing of the trick, the landing on the rear wheel, the small bounce
     move(st, R, dt) {
-      const A = st.air, clip = R.cur; if (A && A.J && A.ok && /^trick_/.test(clip) && R.acts[clip]) { const a = R.acts[clip], d = a.getClip().duration, r = 1 / (A.T || A.f.T), w = (A.u - A.liftU) / Math.max(0.02, 1 - A.liftU), g = r / Math.max(0.02, 1 - A.liftU), t = trickAt(clip, w) * d; a.timeScale = Math.max(0.02, (trickAt(clip, w + 0.01) - trickAt(clip, w - 0.01)) / 0.02 * d * g); a.paused = false; a.time = cl(t - a.timeScale * dt, 0, d - 0.002); }
+      const A = st.air, clip = R.cur; if (A && A.J && A.ok !== false && /^trick_/.test(clip) && R.acts[clip]) { const a = R.acts[clip], d = a.getClip().duration - 0.003, e = 0.02; let t, v;
+        if (A.ok == null) { t = M.tc = Math.max(M.tc, hangAt(M.ht)); v = (hangAt(M.ht + e) - hangAt(M.ht)) / e / Math.max(0.03, E.timeScale || 1); } else { if (M.tA == null) M.tA = M.tc; const T1 = A.T || A.f.T, sec = (A.u - A.liftU) * T1, air = (1 - A.liftU) * T1; t = goAt(sec, M.tA, d, air); v = (goAt(sec + e, M.tA, d, air) - t) / e; }
+        a.paused = false; a.enabled = true; a.timeScale = Math.max(0.001, v); a.time = cl(t - a.timeScale * dt, 0, d); }   // (the mixer adds that step again; a friend's phone gets the speed too)
       const want = A && !(A.J && A.ok === false) ? N.land.nose * sm((A.u - 0.62) / 0.36) * (A.kick ? 0.6 : 1) : 0; if (A) { M.nose += (want - M.nose) * ease(14, dt); M.noseV = 0; } else for (let i = 0; i < 2; i++) { M.noseV += (-M.nose * 620 - M.noseV * 21) * dt / 2; M.nose += M.noseV * dt / 2; }   // (on the ground a stiff spring slaps the front wheel down)
-      M.hopT += dt; const x = (M.hopT - 0.09) / 0.24, hop = !A && x > 0 && x < 1 ? 4 * M.hopH * x * (1 - x) : 0; if (Math.abs(M.nose) < 1e-4 && !hop) return; R.root.rotation.x -= M.nose; R.root.position.y += hop + (A ? 0 : R.wb / 2 * Math.abs(Math.sin(M.nose)));
+      M.hopT += dt; const x = (M.hopT - 0.16) / 0.24, hop = !A && x > 0 && x < 1 ? 4 * M.hopH * x * (1 - x) : 0; if (Math.abs(M.nose) < 1e-4 && !hop) return; R.root.rotation.x -= M.nose; R.root.position.y += hop + (A ? 0 : R.wb / 2 * Math.abs(Math.sin(M.nose)));
     },
-    covers(p) { if (M.vw > 0.2 && Math.hypot(p.x - pos.x, p.z - pos.z) < 2.5) return true; if (M.h < 0.25 && !(M.vw > 0.5 && api.view && api.view.open)) return false; const ax = pos.x, az = pos.z, bx = M.px - ax, bz = M.pz - az, l = bx * bx + bz * bz || 1, t = ((p.x - ax) * bx + (p.z - az) * bz) / l; return t > -0.3 && t < 0.9 && Math.hypot(ax + bx * t - p.x, az + bz * t - p.z) < (M.h > 0.25 ? 0.75 + 1.9 * (1 - t) : 0.75); },   // (in his big view nobody is nearer to the lens than he is: a rival there would be the giant of the picture)
+    // fork and rear shock, of every rider: the wheels come up, he sinks and nods, so the wheels stay on the ground
+    spring(st, R, dt, me) {
+      if (!R.sus) return; const Q = R.sq || (R.sq = { t: 9, k: 0, on: false, air: false, c: 0, n: 0 }), A = st.air, on = !!st.fall && !!st.fall.kind && st.fall.t > 1.73, X = N.sus; Q.t += dt; if (Q.air && !A && !st.fall) { Q.t = 0; Q.k = Q.kick ? X.kick : X.jump; } if (on && !Q.on) { Q.t = 0; Q.k = X.jump; } Q.on = on; Q.air = !!A; Q.kick = !!(A && A.kick);
+      if (A || (st.fall && !on)) { R.sus(0, 0); Q.c = 0; return; } Q.c += ((R.cur === 'crouch' ? X.crouch : 0) - Q.c) * ease(9, dt); let f = 0, r = 0; if (me && st.v > 8 && T.surface(st.s, st.k) !== 'water') { Q.n += dt * X.hz * 2 * Math.PI; const w = R.wb / Math.max(4, st.v) * X.hz * 2 * Math.PI, z = (a) => Math.max(0, 0.45 + 0.35 * Math.sin(a) + 0.3 * Math.sin(a * 0.63 + 1.7)), h = X.rough * cl((st.v - 8) / 8, 0, 1); f = h * z(Q.n); r = h * z(Q.n - w); }
+      const o = R.sus(Q.c + f + Q.k * DIP(Q.t - 0.05), Q.c + r + Q.k * DIP(Q.t)); if (st.turn) return; R.body.position.y -= o.down; R.body.rotation.x += o.pitch;
+    },
+    covers(p) { if (M.h > 0.25 && !M.big) { if (gone.has(p)) return true; const bx = M.px - pos.x, bz = M.pz - pos.z, ax = p.x - pos.x, az = p.z - pos.z, l = Math.hypot(bx, bz) || 1, r = Math.hypot(ax, az) || 1; if (r < l + 9 && Math.abs(ang(Math.atan2(ax, az) - Math.atan2(bx, bz))) < 0.62 / l + 0.5 / r) { gone.add(p); return true; } } else if (M.h < 0.05) gone.clear();   // (a rival right behind him would melt into his outline: in the big view he hangs there alone; whoever was hidden comes back with the ride)
+      if (M.vw > 0.2 && Math.hypot(p.x - pos.x, p.z - pos.z) < 2.5) return true; if (M.h < 0.25 && !(M.vw > 0.5 && api.view && api.view.open)) return false; const ax = pos.x, az = pos.z, bx = M.px - ax, bz = M.pz - az, l = bx * bx + bz * bz || 1, t = ((p.x - ax) * bx + (p.z - az) * bz) / l; return t > -0.3 && t < 0.9 && Math.hypot(ax + bx * t - p.x, az + bz * t - p.z) < (M.h > 0.25 ? 0.75 + 1.9 * (1 - t) : 0.75); },   // (in his big view nobody is nearer to the lens than he is: a rival there would be the giant of the picture)
     camera({ st, P, q = null, others = [], snap = false, up = 0 }, rdt) {
       const pt = innerWidth < innerHeight, asp = innerWidth / Math.max(1, innerHeight), first = snap || !M.on, k = (r) => (first ? 1 : ease(r, rdt)), A = st.air, J = A && A.J, R = pt ? N.ride.pt : N.ride.ls, H = pt ? N.hero.pt : N.hero.ls; M.on = true; M.t += rdt; M.px = P.x; M.pz = P.z;
       // time: back to full speed at once after the answer; a tiny stop when he lands gives the hit its weight
