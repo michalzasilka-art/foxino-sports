@@ -1,13 +1,16 @@
+"""where a thing must stand to be seen at a place of the picture (scratch): python cams.py ex ey fx fy"""
+import re, sys
 import numpy as np
-src=open('shot.py').read(); a=src.index('def basis'); b=src.index('def solve'); unit=lambda v: np.asarray(v,float)/np.linalg.norm(v); exec(src[a:b])
-S=.3; asp=780/1688
-def fit(eye,fov,roll,a,wa,q=(.35,.1)):
-    q=np.array(q,float); f=lambda q: screen(a,eye,basis(q[0],q[1],roll),fov,asp)-wa
-    for _ in range(80):
-        e=f(q); J=np.stack([(f(q+np.eye(2)[i]*1e-4)-e)/1e-4 for i in range(2)],1); q=q-np.linalg.solve(J,e)*.6
-    return q
-for ex in (2.6,3.4,4.2):
-  for fx,fy in ((8.4,12.0),(7.8,12.5),(7.8,14)):
-    for roll in (-8,-13,-18):
-        eye=np.array([ex,0,1.5]); fov=67; F=np.array([fx,fy,12.1-S*fy]); r=np.radians(roll); q=fit(eye,fov,r,F,(.58,.25)); B=basis(q[0],q[1],r); P=lambda *p: '%.2f,%.2f'%tuple(screen(p,eye,B,fov,asp))
-        print(ex,(fx,fy),roll,'px %d'%(1.3/np.linalg.norm(F-eye)*1688/2/np.tan(np.radians(fov/2))),'gate foot L/R',P(-8,50,-15),P(8,50,-15),'top',P(-6,50,1),P(6,50,1),'lip',P(9.8,fy,7-S*fy),'floor10',P(0,10,-3),'foot8',P(2.6,8,-2.4),'leftlip30',P(-9.8,30,-2),'leftfoot25',P(-2.6,25,-7.5))
+src = open('shot.py').read(); a = src.index('def basis'); b = src.index('def rot'); unit = lambda v: np.asarray(v, float) / np.linalg.norm(v)
+exec(src[a:b])
+FX = np.array([6.7, 13.4, 12.0 - .3 * 13.4]); W, H = 780, 1688
+for ex, ey in ((1.2, .6), (1.6, 0.), (.8, .4), (1.8, 1.0)):
+    eye = np.array([ex, ey, 1.1 - .3 * ey]); gate = np.array([0, 50, -7.])
+    q = solve(eye, 65, W / H, FX, (.55, .195), gate, .215); B = basis(*q); t = np.tan(np.radians(32.5))
+    print((ex, ey), np.degrees(q).round(1), 'gate', screen(gate, eye, B, 65, W / H).round(3), 'dist', np.linalg.norm(FX - eye).round(1))
+    for x, y in ((.72, .135),):
+        d = unit(B[2] + B[0] * (x - .5) * 2 * t * W / H + B[1] * (.5 - y) * 2 * t)
+        for D in (42, 48): p = eye + d * D; print('   lamp', p.round(1), 'over its deck', (p[2] - 7.1 + .3 * p[1]).round(1))
+    for r in range(8):
+        p = np.array([13.05 + .86 * r, 25, 7.1 + 2.1 + 1.15 * r + 1.6 - 7.5]); l = np.array([8.7, 25, 7.15 - 7.5]); k = (l[0] - ex) / (p[0] - ex); print('   row', r, 'seen over the lip by', round(p[2] - (eye[2] + (l[2] + 7.5 - 1.1) / (l[0] - ex) * (p[0] - ex) - .3 * (25 - ey)), 2), end='')
+    print()

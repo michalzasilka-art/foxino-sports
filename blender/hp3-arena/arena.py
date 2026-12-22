@@ -21,19 +21,27 @@ from nl_io import Scene
 from toy_lib import Geo, lathe, paint, rbox, tube
 
 out, foxfile, *rest = sys.argv[sys.argv.index('--') + 1:]
+import os
+NOTES = os.environ.get('HP3', 'C:/Users/micha/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_c583c902-f537-4298-a78b-1b7a9ac13ba8/halfpipe3')
+sys.path.insert(0, NOTES)
+from hp3_course import Course                                       # Coder 4's course: every height and place comes from there
+CO = Course(NOTES + '/COURSE.json')
+Y0, HZ = 1080.0, CO.y(1120) + 12.0                                  # my y = s - 1080, my z = his height - HZ; the bends of the course are pulled straight
+cz = lambda y, x=0.0: CO.ride(y + Y0, x) - HZ
+cg = lambda y, x=0.0: CO.ground(y + Y0, x) - HZ
 S = 0.30
 G = lambda x, y, h: V3((x, y, h - S * y))
 
 
 class K:
-    flat, R, deg, vert = 2.6, 7.2, 86.0, 0.3                      # the pipe: half its flat bottom, the round, how far it turns, the upright rest: 7.0 m high, 19.6 m from lip to lip
+    flat, R, deg, vert = CO.pipe['flat'], CO.pipe['R'], 90.0, CO.pipe['vert']   # the pipe of the course: 7.0 m high, 17.2 m from lip to lip
     y0, y1 = -26.0, 40.0                                          # the piece of pipe in the picture
     deck = 7.1
-    fence = 11.5                                                  # the barrier in front of the stand
+    fence = 12.5                                                  # the barrier in front of the stand
     gate = 50.0                                                   # the big-air gate, the scaffold's head
-    drop = 14.0                                                   # the scaffold's height
-    edge = 52.0                                                   # where the platform ends and the in-run falls away
-    fox = (7.7, 13.4, 12.1)                                      # 5 m over the lip
+    seat = 13.05                                                  # the first row of the stand
+    edge = 56.0                                                   # where the platform ends and the in-run falls away
+    fox = (6.7, 13.4, 12.0)                                      # 5 m over the lip
 
 
 T.RAMPS.update({
@@ -227,12 +235,12 @@ def person(seed, coat, hat, arms, stick=None):
 rnd = random.Random(4)
 UP, HALF, LOW, CLAP = (1, .5, .2), (.7, 1.1, .3), (-.5, .2, .4), (.35, -.5, 1.2)
 FOLK = []
-for i, (c, h) in enumerate((('cloth1', 'cloth4'), ('cloth2', 'fan'), ('cloth3', 'cloth5'), ('cloth4', 'cloth2'), ('cloth5', 'cloth1'), ('cloth1', 'fan'), ('cloth2', 'cloth3'), ('cloth3', 'cloth1'), ('fan', 'cloth2'), ('cloth5', 'cloth4'))):
+for i, (c, h) in enumerate((('cloth1', 'cloth4'), ('cloth2', 'fan'), ('cloth3', 'cloth5'), ('cloth4', 'cloth2'), ('cloth5', 'cloth1'), ('cloth1', 'cloth5'), ('cloth2', 'cloth3'), ('cloth3', 'cloth1'), ('fan', 'cloth2'), ('cloth5', 'cloth4'))):
     FOLK.append(person(i, c, h, [(UP, UP), (HALF, UP), (UP, LOW), (CLAP, CLAP), (UP, HALF), (HALF, HALF), (LOW, UP), (UP, UP), (HALF, UP), (CLAP, CLAP)][i]))
 print('PERSON tris', [len(p[2]) for p in FOLK])
 
 
-def crowd(name, side, ya, yb, rows, step=.62, x0=12.05, h0=1.75, dx=.86, dh=.96, keep=1.0, phones=.10):
+def crowd(name, side, ya, yb, rows, step=.62, x0=K.seat, h0=2.1, dx=.86, dh=1.15, keep=1.0, phones=.10):
     parts, dots = [], []
     for r in range(rows):
         n = int((yb - ya) / step)
@@ -283,8 +291,8 @@ def stand(side, ya, yb, rows, name, far=0):
         g.add(q.look('ink2' if i % 3 else 'iron2', h=.75 if i % 3 else .5, ao=0))
     put(name + '_boards', g, rim=.5)
     s = Geo()
-    top = K.deck + 1.75 + rows * .96
-    bx = side * (12.05 + rows * .86)
+    top = K.deck + 2.1 + rows * 1.15
+    bx = side * (K.seat + rows * .86)
     for i in range(n + 1):                                        # the steel behind and under it, the back wall's posts
         y = lerp(ya, yb, i / n)
         if i % 2 == 0:
@@ -296,16 +304,16 @@ def stand(side, ya, yb, rows, name, far=0):
     put(name + '_steel', s, rim=1)
     f = []
     for r in range(rows + 1):                                     # the steps
-        a, b = 12.05 - .43 + r * .86, 12.05 + .43 + r * .86
-        h = K.deck + 1.75 + r * .96
+        a, b = K.seat - .43 + r * .86, K.seat + .43 + r * .86
+        h = K.deck + 2.1 + r * 1.15
         q = Geo()
         q.quad(*(q.v(G(side * x, y, h), (0, 0, 1)) for x, y in ((a, ya), (a, yb), (b, yb), (b, ya))))
-        q.quad(*(q.v(G(side * a, y, hh), (-side, 0, 0)) for y, hh in ((ya, h - .96), (yb, h - .96), (yb, h), (ya, h))))
+        q.quad(*(q.v(G(side * a, y, hh), (-side, 0, 0)) for y, hh in ((ya, h - 1.15), (yb, h - 1.15), (yb, h), (ya, h))))
         q.look('ink', h=.2, ao=0)
         f.append(arrays(q))
     for y, m in ((ya, -1), (yb, 1)):                              # its ends are closed
         q = Geo()
-        q.poly([q.v(G(side * x, y, h), (0, m, 0)) for x, h in ((K.fence, K.deck), (12.05 + rows * .86, K.deck), (12.05 + rows * .86, top), (K.fence, K.deck + 1.9))])
+        q.poly([q.v(G(side * x, y, h), (0, m, 0)) for x, h in ((K.fence, K.deck), (K.seat + rows * .86, K.deck), (K.seat + rows * .86, top), (K.fence, K.deck + 1.9))])
         q.look('ink', h=.3, ao=0)
         f.append(arrays(q))
     merge(name + '_steps', f, rim=0)
@@ -350,75 +358,59 @@ def mast(name, x, y, H, to, w=1.5, floor=None, k=1.5, **kw):
 
 
 # ------------------------------------------------------------------ snow ground after the pipe
-Z0 = -S * K.edge                                                    # the platform's edge
-ZF = Z0 - K.drop                                                  # the arena's floor
-
-
-def inrun():
-    """the ridden line from the platform to the lip of the big ramp: [(y, z)]"""
-    y, z, P = K.edge, Z0, [(K.y1, -S * K.y1), (K.y1 + 6, -S * (K.y1 + 6)), (K.edge, Z0)]
-    a0, a1 = math.atan(S), math.radians(38)
-    for i in range(1, 7):
-        a = lerp(a0, a1, i / 6)
-        P.append((y + 14 * (math.sin(a) - math.sin(a0)), z - 14 * (math.cos(a0) - math.cos(a))))
-    y, z = P[-1]
-    rest = z - (ZF + 18 * (1 - math.cos(a1)))
-    y, z = y + rest / math.tan(a1), z - rest
-    P.append((y, z))
-    for i in range(1, 9):
-        a = a1 * (1 - i / 8)
-        P.append((y + 18 * (math.sin(a1) - math.sin(a)), z - 18 * (math.cos(a) - math.cos(a1))))
-    y, z = P[-1]
-    P.append((y + 4, z))
-    y += 4
-    for i in range(1, 11):
-        a = math.radians(36) * i / 10
-        P.append((y + 26 * math.sin(a), z + 26 * (1 - math.cos(a))))
-    return P
-
-
-RUN = inrun()
+BIG = CO.flight('q16')
+LY = BIG['s0'] - Y0                                                 # the lip of the big ramp
+KS = CO.jump('q16')['foot'] - Y0                                    # where the ramp begins
+Z0 = cz(K.edge)
+ZF = CO.C['voids'][-1]['floor'] - HZ                                # the arena's floor
+FLY = BIG['D']
+RUN = [(y, cz(y)) for y in [K.y1, 46, 52, K.edge] + [58 + 2 * i for i in range(int((KS - 58) / 2) + 1)]]
+IK = len(RUN) - 1
+RUN += [(LY - 16 + 1.6 * i, cz(LY - 16 + 1.6 * i - (.002 if i == 10 else 0))) for i in range(1, 11)]
 LIP = RUN[-1]
-print('INRUN', [(round(a, 1), round(b, 1)) for a, b in RUN], 'floor', round(ZF, 1))
-V0, AN = 18.6, math.radians(36)
-fly = lambda d: LIP[1] + math.tan(AN) * d - 9.81 * d * d / 2 / (V0 * math.cos(AN)) ** 2
-
-
-def land(d):
-    """the snow under the flight: the arena floor, the table, the landing"""
-    if d < 3:
-        return ZF
-    q = T.sstep(6, 24, d) * 3.4
-    if d < 32:
-        return ZF + q
-    return ZF + 3.4 - (d - 32) * .70 * T.sstep(30, 40, d) if d < 58 else max(ZF + 3.4 - 26 * .70 - (d - 58) * .12, -90)
+fly = lambda d: BIG['y'](d / FLY) - HZ
+AN = math.atan2(RUN[-1][1] - RUN[-2][1], 1.6)
+EDGE2 = CO.C['voids'][-1]['s1'] - Y0                                # the front of the landing hill
+print('RUN', [(round(a, 1), round(b, 1)) for a, b in RUN[::4]], 'lip', LIP, 'floor', round(ZF, 1), 'flight', FLY, 'landing front', EDGE2, round(cz(EDGE2 + .1), 1))
+land = lambda d: cz(LIP[0] + d) if LIP[0] + d > EDGE2 else ZF
 
 
 def ground(x, y):
     """everything beyond the pipe"""
-    if y <= K.edge:
-        b = -S * y
-        w = T.sstep(9, 13, abs(x)) * T.sstep(K.y1 + 8, K.y1, y) * K.deck
-        return b + w + max(0, abs(x) - 26) * .10
-    d = y - LIP[0]
-    f = land(d) if abs(x) < 9 else lerp(land(d), ZF + max(0, abs(x) - 9) * .30, T.sstep(9, 16, abs(x)))
-    if d > 32 and abs(x) >= 9:
-        f = lerp(land(d), land(d) + (abs(x) - 9) * .30, T.sstep(9, 16, abs(x)))
-    cliff = T.sstep(K.edge + .5, K.edge + 5.5, y)
-    return lerp(-S * K.edge, f, cliff) + max(0, abs(x) - 30) * .12
+    w = T.sstep(8.6, 12, abs(x)) * T.sstep(K.y1 + 8, K.y1, y) * K.deck
+    return cg(y, x) + w
 
 
-gx = [-150, -110, -80, -60, -45, -34, -26, -20, -16, -13, -11, -9, -6, -3, 0, 3, 6, 9, 11, 13, 16, 20, 26, 34, 45, 60, 80, 110, 150]
-gy = [K.y1 + q for q in (0, 2, 4, 6, 8, 10, 12, 13, 14, 15, 16, 17, 18)] + [K.y1 + 20 + i * 4 for i in range(44)]
+gx = [-150, -110, -80, -62, -54, -46, -34, -26, -20, -16, -13, -11, -9, -6, -3, 0, 3, 6, 9, 11, 13, 16, 20, 26, 34, 46, 54, 62, 80, 110, 150]
+gy = [K.y1 + q for q in (0, 2, 4, 6, 8, 10, 12, 13, 14, 15, 16, 17, 18)] + [K.y1 + 20 + i * 4 for i in range(50)]
 rows = []
 for y in gy:
     r = []
     for x in gx:
         e = .3
         n = V3((ground(x - e, y) - ground(x + e, y), ground(x, y - e) - ground(x, y + e), 2 * e)).normalized()
-        r.append((V3((x, y, ground(x, y) - (.35 if y > K.edge and abs(x) < 9 and y < LIP[0] else 0))), n, x, y, SNOWTOP * .9))
+        r.append((V3((x, y, ground(x, y) - (.25 if abs(x) < 9 and y > K.edge else 0))), n, x, y, SNOWTOP * .9))
     rows.append(r)
 sheet(rows, 'ground', nocast=1)
+
+rows = []                                                           # the landing: snow on steel, 14 m wide, its front edge at EDGE2
+for i in range(46):
+    y = EDGE2 + .02 + (0 if i == 0 else i * 2.0)
+    n = V3((0, cz(y) - cz(y + .5), .5)).normalized()
+    r = []
+    for x, dn, nn in ((-7.2, 1, V3((-1, 0, 0))), (-7.2, 0, V3((-.7, 0, .7))), (-7, 0, n), (-3.5, 0, n), (0, 0, n), (3.5, 0, n), (7, 0, n), (7.2, 0, V3((.7, 0, .7))), (7.2, 1, V3((1, 0, 0)))):
+        r.append((V3((x, y, cz(y) - (max(.3, cz(y) - cg(y, 9) + .3) if dn else 0))), nn, x, y, SNOWTOP))
+    rows.append(r)
+sheet(rows, 'landing', cut=.5)
+g = Geo()
+hy, top_ = EDGE2, cz(EDGE2 + .1)
+for i in range(7):                                                 # its front: dark boards in a steel frame, a coral edge on top
+    a, b = -7 + 2 * i + .03, -5 + 2 * i - .03
+    q = Geo()
+    q.quad(*(q.v((x, hy, z), (0, -1, 0)) for x, z in ((a, ZF - .4), (b, ZF - .4), (b, top_ - .5), (a, top_ - .5))))
+    g.add(q.look('ink' if i % 2 else 'ink2', h=.4, ao=.2))
+g.add(X.stripes((-7.1, hy - .05, top_ - .22), (7.1, hy - .05, top_ - .22), .44, .10, 15, up=V3((0, 0, 1))))
+put('landing_front', g, lum=.06)
 
 # ------------------------------------------------------------------ the scaffold: gate, in-run, big ramp
 CORAL = 'hazard'
@@ -470,40 +462,35 @@ for i, (y, z) in enumerate(RUN):
     pass
 yy = K.edge + 2.0
 bents = []
-while yy < RUN[16][0]:
+while yy < LIP[0] - 1:
     z = np.interp(yy, [a for a, _ in RUN], [b for _, b in RUN])
     bents.append((yy, float(z)))
     yy += 3.4
 for i, (y, z) in enumerate(bents):
-    h = z - ZF
+    f0 = min(cg(y, -5), cg(y, 5))
+    h = z - f0
     if h < 1.0:
         continue
     for s in (-1, 1):
-        g.add(beam((s * (WID + .5 + h * .05), y, ZF - .4), (s * (WID + .3), y, z - .35), .40, None, 'timber', up=(0, 1, 0), q=0))
-        g.add(beam((s * 1.5, y, ZF - .4), (s * 1.5, y, z - .35), .32, None, 'old', up=(0, 1, 0), q=0))
+        g.add(beam((s * (WID + .5 + h * .05), y, f0 - .4), (s * (WID + .3), y, z - .35), .40, None, 'timber', up=(0, 1, 0), q=0))
+        g.add(beam((s * 1.5, y, f0 - .4), (s * 1.5, y, z - .35), .32, None, 'old', up=(0, 1, 0), q=0))
         g.add(beam((s * (WID + .55), y, z + .1), (s * (WID + .75), y, z + 1.5), .16, None, 'iron', up=(0, 1, 0), q=0))
-        if i + 1 < len(bents) and bents[i + 1][1] - ZF > .8:      # braces along the side one sees
+        if i + 1 < len(bents) and bents[i + 1][1] - cg(bents[i + 1][0], 5) > .8:      # braces along the side one sees
             y1, z1 = bents[i + 1]
+            f1 = min(cg(y1, -5), cg(y1, 5))
             n = max(1, round(h / 4.0))
             for j in range(n):
-                a0, a1 = ZF + (z - .5 - ZF) * j / n, ZF + (z - .5 - ZF) * (j + 1) / n
-                b0, b1 = ZF + (z1 - .5 - ZF) * j / n, ZF + (z1 - .5 - ZF) * (j + 1) / n
+                a0, a1 = f0 + (z - .5 - f0) * j / n, f0 + (z - .5 - f0) * (j + 1) / n
+                b0, b1 = f1 + (z1 - .5 - f1) * j / n, f1 + (z1 - .5 - f1) * (j + 1) / n
                 x = s * (WID + .52)
                 g.add(crossed((x, y, a0), (x, y1, b1), (x, y1, b0), (x, y, a1), .15, (s, 0, 0), ramp='old', steel=.36))
                 if j:
                     g.add(beam((x, y, a0), (x, y1, b0), .24, None, 'timber', q=0))
     n = max(1, round(h / 4.0))
     for j in range(n):
-        a0, a1 = ZF + h * j / n, ZF + (h - .5) * (j + 1) / n
+        a0, a1 = f0 + h * j / n, f0 + (h - .5) * (j + 1) / n
         g.add(crossed((-WID - .3, y, a0), (WID + .3, y, a1), (WID + .3, y, a0), (-WID - .3, y, a1), .15, (0, -1, 0), ramp='old'))
     g.add(beam((-WID - 1.0, y, z - .32), (WID + 1.0, y, z - .32), .44, None, 'timber', q=0))
-for (ya, za), (yb, zb) in zip(RUN[-9:-1:2], RUN[-7::2]):         # the big ramp's own legs
-    h = zb - ZF
-    for s in (-1, 1):
-        g.add(beam((s * (WID + .4), yb, ZF - .4), (s * (WID + .3), yb, zb - .3), .42, None, 'timber', up=(0, 1, 0), q=0))
-        g.add(crossed((s * (WID + .4), ya, ZF), (s * (WID + .4), yb, zb - .5), (s * (WID + .4), yb, ZF), (s * (WID + .4), ya, za - .4), .16, (s, 0, 0), ramp='old', steel=.4))
-    if h > 1.2:
-        g.add(crossed((-WID - .3, yb, ZF), (WID + .3, yb, zb - .6), (WID + .3, yb, ZF), (-WID - .3, yb, zb - .6), .2, (0, 1, 0), ramp='old'))
 put('scaffold', g, rim=.7, reach=.5)
 
 rows = []                                                         # the snow on it, 35 cm thick, and its sides
@@ -513,19 +500,19 @@ for i, (y, z) in enumerate(RUN):
     u = V3((0, -t.z, t.y))
     p = V3((0, y, z))
     r = []
-    WD = lerp(1.75, 1.0, clamp((i - 17) / 10)) if i >= 15 else 1.0 + .75 * T.sstep(12, 16, i)
+    WD = 1.0
     for x, h, nx in ((-WID - .5, -.42, -1), (-WID - .5, -.05, -.8), (-WID - .3, .02, -.2), (-WID * .5, 0, 0), (0, 0, 0), (WID * .5, 0, 0), (WID + .3, .02, .2), (WID + .5, -.05, .8), (WID + .5, -.42, 1)):
         r.append((p + V3((x * WD, 0, 0)) + u * h, (u * (1 - abs(nx)) + V3((nx, 0, 0))).normalized(), x, y, SNOWTOP))
     rows.append(r)
 sheet(rows, 'inrun', cut=0)
 for s in (-1, 1):
     b = []
-    for i, (y, z) in enumerate(RUN[17:]):
-        w = (WID + .05) * lerp(1.75, 1.0, clamp(i / 10))
+    for i, (y, z) in enumerate(RUN[IK:]):
+        w = WID + .05
         b.append([(V3((s * w * m, y, z + .03)), V3((0, -.3, 1)).normalized(), 0, 0, BLUE) for m in (.93, .99)])
     sheet(b, f'guide{s}', mat='toy', lum=.45, nocast=1)
 for q in (-1.5, -.4, .9, 1.9):
-    b = [[(V3((q + o + .15 * math.sin(y * .2 + q), y, z + .025)), V3((0, -.3, 1)).normalized(), 0, 0, L('#A9B9EE')) for o in (-.09, .09)] for y, z in RUN[17:]]
+    b = [[(V3((q + o + .15 * math.sin(y * .2 + q), y, z + .025)), V3((0, -.3, 1)).normalized(), 0, 0, L('#A9B9EE')) for o in (-.09, .09)] for y, z in RUN[IK:]]
     sheet(b, f'runtrack{q}', mat='toy', nocast=1)
 e = Geo()                                                         # the lip of the big ramp
 t = V3((0, math.cos(AN), math.sin(AN)))
@@ -534,7 +521,7 @@ p = V3((0, *LIP))
 e.add(X.stripes(p - V3((WID + .5, 0, 0)) + u * .03, p + V3((WID + .5, 0, 0)) + u * .03, .34, .40, 13, up=u))
 put('ramplip', e, lum=.25)
 f = Geo()
-for i, (y, z) in enumerate(bents[1::2]):                          # fires all the way down, on iron posts outside the rail
+for i, (y, z) in enumerate(bents[1::3]):                          # fires all the way down, on iron posts outside the rail
     for s in (-1, 1):
         c = V3((s * (WID + 1.5), y, z + 1.7))
         f.add(lathe([(0, 0), (.22, .02), (.46, .34), (.40, .32), (0, .2)], 9).move(c).look('iron', ao=0))
@@ -573,8 +560,8 @@ def ringof(name, d, R=5.0):
     return (0, y, z)
 
 
-rings = [ringof('ring1', 19.0), ringof('ring2', 30.0)]
-by, bz = LIP[0] + 10.0, ZF + 4.6
+rings = [ringof('ring1', FLY * CO.jump('q16')['rings'][0]), ringof('ring2', FLY * CO.jump('q16')['rings'][1])]
+by, bz = CO.C['moments']['big']['bridge']['s'] - Y0, CO.y(CO.C['moments']['big']['bridge']['s']) - HZ + .3
 g = truss((-22, by, bz - .7), (22, by, bz - .7), 2.4, 1.2, 22, .09, ramp='iron2')
 for s in (-1, 1):
     for x in (9.5, 21):
@@ -588,10 +575,10 @@ for i in range(56):
     parts.append(turned(FOLK[q], rnd.choice((0, math.pi)) + rnd.uniform(-.6, .6), (rnd.uniform(-20, 20), by + rnd.choice((-.8, .8)), bz), rnd.uniform(1.2, 1.35)))
 merge('bridge_folk', parts, rim=.9)
 
-crowd_dots = crowd('crowdR', 1, -10, 39, 7, phones=.05)
-stand(1, -11, 40, 7, 'standR')
-crowd_dots += crowd('crowdL', -1, 10, 39, 7, step=.8, phones=.05)
-stand(-1, 10, 40, 7, 'standL', far=1)
+crowd_dots = crowd('crowdR', 1, -10, 39, 8, phones=.05)
+stand(1, -11, 40, 8, 'standR')
+crowd_dots += crowd('crowdL', -1, 10, 39, 8, step=.8, phones=.05)
+stand(-1, 10, 40, 8, 'standL', far=1)
 dots_to('phones', crowd_dots, .075, ('lamp', 'cream2', 'lamp'), k=1.5, bloom=.5)
 D2 = []                                                           # the hills left and right of the flight, full of people with lights
 for i in range(3000):
@@ -609,7 +596,7 @@ merge('sea_folk', parts, rim=.6)
 # plain cloths on poles, in the riders' colours
 g = Geo()
 for i, (y, r, h, c) in enumerate(()):
-    p = G(12.05 + r * .86, y, K.deck + 1.75 + r * .96)
+    p = G(K.seat + r * .86, y, K.deck + 1.75 + r * .96)
     q = p + V3((-.5, .4, h + 1.0))
     g.add(rod(p + V3((0, 0, 1.1)), q, .03, 4, 'iron2'))
     m = Geo()
@@ -627,12 +614,12 @@ for i, (y, r, h, c) in enumerate(()):
 # ------------------------------------------------------------------ masts
 aimR = (0.5, 9.0, 1.0)
 M1 = mast('mastR1', 15.6, 21.5, 26.0, aimR, w=1.7, floor=G(15.6, 21.5, K.deck).z)
-M2 = mast('mastR2', 23.6, 43.0, 33.0, (3, 16, 2), w=2.0, h=2.5)
+M2 = mast('mastR2', 23.4, 38.6, 29.0, (3, 16, 2), w=2.0, h=2.5)
 M3 = mast('mastL1', -18.9, -6.0, 20.0, (8, 14, 4))
 M4 = mast('mastL2', -18.9, 36.0, 18.0, (4, 26, -6))
 for s in (-1, 1):                                                 # the arena's own giants
-    mast(f'mastB{s}', s * 32, 96, 32, (0, 118, ZF), w=2.6, floor=ground(s * 32, 96), h=4.0, nx=6, nz=4, k=1.5)
-    mast(f'mastC{s}', s * 38, 150, 32, (0, 140, ZF - 8), w=2.6, floor=ground(s * 38, 150), h=4.0, nx=6, nz=4, k=1.5)
+    mast(f'mastB{s}', s * 58, 100, 34, (0, 118, ZF), w=2.6, floor=ground(s * 58, 100), h=4.0, nx=6, nz=4, k=1.5)
+    mast(f'mastC{s}', s * 40, 166, 34, (0, 168, ZF - 4), w=2.6, floor=ground(s * 40, 166), h=4.0, nx=6, nz=4, k=1.5)
 print('MASTS', masts)
 
 
@@ -715,7 +702,7 @@ SC.save_fox = None
 V, N, U, F = (d[pose + '|' + c] for c in 'VNUF')
 np.savez(out.replace('.scn', '-fox.npz'), V=V, N=N, U=U, F=F)
 meta = dict(fox=[round(q, 3) for q in FX], lip=[round(q, 3) for q in P0], masts=dict(masts), fires=[[round(q, 2) for q in f] for f in fires], rings=[[round(q, 2) for q in r] for r in rings], gate=[0, K.gate, -S * K.gate], biglip=[0, *LIP], floor=ZF,
-            flight=[[round(LIP[0] + q, 2), round(fly(q), 2)] for q in np.linspace(0, 47, 40)], ends=[K.y0, K.y1])
+            flight=[[round(LIP[0] + q, 2), round(fly(q), 2)] for q in np.linspace(0, FLY, 40)], front=[EDGE2, top_], run=[[round(a, 2), round(b, 2)] for a, b in RUN], land=[[y, round(cz(y), 2)] for y in range(int(EDGE2) + 1, 242, 4)], ground0=[[y, round(cg(y, 10.5), 2)] for y in range(40, 242, 2)], ramp=KS, ends=[K.y0, K.y1])
 import json
 json.dump(meta, open(out.replace('.scn', '.json'), 'w'), indent=1)
 import pickle

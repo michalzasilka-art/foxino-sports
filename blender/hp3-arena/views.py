@@ -26,12 +26,12 @@ def night(eye, SHADE, extra=()):
     foxy = ['fox']
     L = [dict(p=l1, to=[9, 18, 2], col=KEY, k=.12, r=70, out=42, sh=42, shadow=1, map=2560, soft=.10, **{'in': 6}),                 # the wide light from the left
          dict(p=list(SPOT), to=list(FX - [0, .6, 0]), col=FLOOD, k=1.0, r=70, out=10.5, sh=10.5, shadow=1, map=2560, soft=.05, **{'in': 5}),                   # the follow light from above: his shadow far below him
-         dict(p=l1, to=[9.0, 16.0, -.2], col=KEY, k=.80, r=90, out=9.5, **{'in': 2.5}),                                               # pools on the wall
-         dict(p=l2, to=[8.6, 24.5, -3.4], col=KEY, k=.95, r=60, out=9.5, **{'in': 2.5}),
-         dict(p=l2, to=[8.8, 36, -7.0], col=KEY, k=1.2, r=60, out=8.5, **{'in': 2.5}),
+         dict(p=l1, to=[8.0, 16.0, -.6], col=KEY, k=.80, r=90, out=9.5, **{'in': 2.5}),                                               # pools on the wall
+         dict(p=l2, to=[7.7, 24.5, -3.6], col=KEY, k=.95, r=60, out=9.5, **{'in': 2.5}),
+         dict(p=l2, to=[7.8, 36, -7.2], col=KEY, k=1.2, r=60, out=8.5, **{'in': 2.5}),
          dict(p=[-20, 12, 16], to=[-.5, 26, -7.8], col=FLOOD, k=.45, r=60, out=13, **{'in': 3}),
          dict(p=r2, to=[-2, 26, -8], col=FLOOD, k=.32, r=60, out=22, **{'in': 6}),
-         dict(p=[-6, 10, 14], to=[14, 24, 4], col=KEY, k=.62, r=60, out=60, item=['crowdR', 'standR'], **{'in': 30}),
+         dict(p=[-6, 10, 14], to=[15, 24, 5], col=KEY, k=.50, r=60, out=60, item=['crowdR', 'standR'], **{'in': 30}),
          dict(p=[-6, 2, 9], to=list(FX), col=KEY, k=2.7, r=200, out=20, item=foxy, **{'in': 12}),                                       # only for him
          dict(p=[16, 30, 20], to=list(FX), col='#CFE2FF', k=3.2, r=200, out=20, item=foxy, **{'in': 12}),
          dict(p=[-1500, -900, 1500], to=[0, 700, 0], col='#9DB2F0', k=.30, r=1e6, out=89, item=['alps'], **{'in': 88}),
@@ -39,7 +39,7 @@ def night(eye, SHADE, extra=()):
          dict(p=[0, 70, 2], to=[0, 94, -27], col=FLOOD, k=1.6, r=60, out=20, **{'in': 6})]
     for f in M['fires'][:2]:
         L.append(dict(p=f, dir=[0, 0, -1], col=FIRE, k=1.3, r=6, point=1))
-    B = [dict(p=list(SPOT), to=list(FX), ang=6.5, r0=1.5, len=48, col=FLOOD, k=.40),
+    B = [dict(p=[-60, 0, -60], to=[-60, 0, -80], ang=1, r0=.1, len=1, col=FLOOD, k=0),
          dict(p=r2, to=[0, 14, -2], ang=8, r0=1.8, len=58, col=FLOOD, k=.75),
          dict(p=l2, to=[8.8, 30, -5], ang=9, r0=1.4, len=34, col=KEY, k=.6),
          dict(p=l1, to=[7.6, 13, -1.6], ang=5, r0=1.4, len=60, col=KEY, k=.30),
@@ -71,7 +71,7 @@ def ahead(eye, B, fov, asp, x, y, dist):
 
 
 def hero():
-    eye = np.array([3.5, 1.2, 1.12]); fov = 65; W, H = 780, 1688
+    eye = np.array([1.6, 1.0, 1.10 - .3 * 1.0]); fov = 65; W, H = 780, 1688
     gate = np.array([0, 50, -15 + 8.])
     q = solve(eye, fov, W / H, FX, (.55, .195), gate, .215)
     B = basis(*q); print('yaw pitch roll', np.degrees(q).round(1), 'gate', screen(gate, eye, B, fov, W / H).round(3), 'dist', np.linalg.norm(FX - eye).round(1))
@@ -79,7 +79,7 @@ def hero():
     put_fox(R, FX)
     SHADE = np.array([1.0, 6.0, -.3 * 6])                          # outside the picture: a board seen from above throws only a thin line
     burst('fire1', eye, ahead(eye, B, fov, W / H, .125, .50, 230), 16, 90, '#FF9E3D', '#FFDFA0', 3, w=.14, k=.50)
-    burst('fire2', eye, ahead(eye, B, fov, W / H, .425, .565, 260), 10, 60, '#C77BFF', '#F1DCFF', 5, w=.15, k=.42)
+    burst('fire2', eye, ahead(eye, B, fov, W / H, .50, .47, 260), 9, 60, '#C77BFF', '#F1DCFF', 5, w=.15, k=.42)
     v = night(eye, SHADE)
     v['hide'] = ['^mastR1', '^track0']
     shafts = [b for b in v['beams'] if b.get('far') == 20000]
@@ -88,7 +88,7 @@ def hero():
              + [dict(plain=1, n=420, along=[b['p'], b['to']], rad=[.5, 1.15], size=.052, k=.10, min=.0, seed=20 + i, col=b['col']) for i, b in enumerate(shafts)],
              quiet=[dict(p=list(FX), r=.85)],
              flares=[dict(p=[float(x) for x in eye + (FX - eye) * 1.9 + np.array([1.2, 0, 1.0])], col='#A9BEFF', size=5.0, k=.26, over=0), dict(p=MA['mastR1'], col=FLOOD, size=.01, k=0), dict(p=MA['mastR2'], col=FLOOD, size=3.6, k=.60, rays=6, turn=.45, over=.15), dict(p=MA['mastL2'], col=KEY, size=2.2, k=.45, rays=6, turn=.3, over=.2)]
-             + [dict(p=[x, y, 7.1 + h - .3 * y], col='#FFFFFF', size=.55, k=.9, rays=4, over=0) for x, y, h in ((12.6, 16.2, 4.4), (14.2, 21.5, 6.2), (13.3, 27.5, 5.0), (15.6, 31.0, 7.6), (12.4, 35.5, 4.0))]
+             + [dict(p=[x, y, 7.1 + h - .3 * y], col='#FFFFFF', size=.55, k=.9, rays=4, over=0) for x, y, h in ((13.3, 15.0, 4.4), (16.2, 21.5, 8.2), (14.3, 27.5, 5.8), (17.6, 31.0, 9.8), (13.4, 35.5, 4.6))]
              + [dict(p=MA[k], col=FLOOD, size=4, k=.4, over=.2) for k in ('mastB-1', 'mastB1', 'mastC-1', 'mastC1')],
              puffk=1.35, marks=dict(shade=[float(x) for x in SHADE], fox=list(FX), gate=[float(x) for x in gate], lamp=MA['mastR1'], lip=M['lip'], ring=M['rings'][0]))
     return v
@@ -143,36 +143,37 @@ def dim(rx, k):
 
 
 def side():
-    """sawn open along the right lip and seen from the side, everything in its real size"""
-    fl = np.array(M['flight']); lipy, lipz = M['biglip'][1:]; ZF = M['floor']; top = -.3 * 52
-    eye = np.array([640, 60, 54.]); look = np.array([0, 60, -11.]); W, H = 2400, 1000
-    put_fox(rot(-34, 18, 100), FX)
-    i = 21; at = np.array([0, fl[i][0], fl[i][1] + .75]); put_fox(rot(-20, 12, 80), at)
+    """sawn open along the right lip and seen from the side, everything in its real size (the bends of the course pulled straight)"""
+    fl = np.array(M['flight']); lipy, lipz = M['biglip'][1:]; ZF = M['floor']; plat = np.array(M['run'])[3]; cx = 85.
+    eye = np.array([760, cx, 40.]); look = np.array([0, cx, -26.]); W, H = 3000, 1500
     dim('^(sea_folk|sea)$', .42); dim('^crowd', .55)
-    d0 = next(j for j in range(5, len(fl)) if fl[j][1] < ZF + 3.4 - max(0, fl[j][0] - lipy - 32) * .7)
-    line(fl[:d0 + 1], .26, '#FFB02E')
-    y0, z0 = FX[1], FX[2]; lip = 7.1 - .3 * y0
-    line([(y0 + q * 3.0, lip - .3 * q * 3.0 + (z0 - lip - .75) * (1 - q * q)) for q in np.linspace(-1, 1, 25)], .22, '#FFB02E', x=9.8)
-    circle(at[1], at[2], 1.75, '#FFFFFF'); circle(y0, z0, 1.75, '#FFFFFF', x=9.8)
-    pro = [(y, -.3 * y - .05) for y in (-26, 0, 40, 46)] + [(y, -.3 * y - .05) for y in (52,)] + [(52.3, ZF - .3), (lipy + 3, ZF - .2), (lipy + 12, ZF + .4), (lipy + 24, ZF + 3.2), (lipy + 33, ZF + 3.0)] + [(lipy + d, ZF + 3.4 - (d - 32) * .70 - .4) for d in (40, 50, 58)] + [(200, ZF - 32)]
-    V = [q for a, b in pro for q in ((a, b), (a, -140))]; flat('w_earth', 2.8, V, [t for j in range(len(pro) - 1) for t in ([2 * j, 2 * j + 1, 2 * j + 3], [2 * j, 2 * j + 3, 2 * j + 2])], '#0C1034', top=0)
-    s = 3.2; Y = '#FFD27A'
-    yb = y0 + 3.6; lb = 7.1 - .3 * yb; line([(-26, 7.1 + 7.8), (40, 7.1 - 12)], .30, '#2A93FF', x=9.9)          # the near lip, the wall below it is sawn away
-    bar((yb, lb), (yb, lb + 5), x=9.8); bar((yb, lb + 5), (yb, 15.5), w=.06, tick=0, x=9.8); word('5 m', yb, 19.0, s * 1.25, Y, mid=1, x=9.8); word('over the lip', yb, 16.4, s * .8, mid=1, x=9.8)
-    y = -26.; bar((y - 1.6, -.3 * y + .1), (y - 1.6, 7.1 - .3 * y)); word('7 m', y + .4, -.3 * y - 5.6, s * 1.25, Y); word('pipe wall', y + .4, -.3 * y - 8.4, s * .8)
-    bar((50.6, top), (50.6, ZF)); word('14 m', 41.2, ZF + 7.2, s * 1.25, Y); word('scaffold', 39.6, ZF + 4.2, s * .8)
-    bar((lipy + 1.4, ZF), (lipy + 1.4, lipz)); word('5 m', lipy + 1.4, ZF - 5.0, s * 1.25, Y, mid=1); word('ramp', lipy + 1.4, ZF - 7.6, s * .8, mid=1)
-    d1 = next(j for j in range(5, len(fl)) if fl[j][1] < ZF + 3.4 - max(0, fl[j][0] - lipy - 32) * .7); e = fl[d1]; hi = 3.
-    bar((lipy, hi), (e[0], hi)); bar((lipy, lipz + 1), (lipy, hi), w=.07, tick=0); bar((e[0], e[1] + 1), (e[0], hi), w=.07, tick=0)
-    word('45 m', (lipy + e[0]) / 2, hi + 1.4, s * 1.5, Y, mid=1); word('flight', (lipy + e[0]) / 2, hi - 3.4, s * .8, mid=1); print('flight', lipy, e, 'long', e[0] - lipy)
+    put_fox(rot(-34, 18, 100), FX); at = np.array([0, fl[20][0], fl[20][1] + .75]); put_fox(rot(-20, 12, 80), at)
+    line(fl, .30, '#FFB02E')
+    lh = 7.1; y0, z0 = FX[1], FX[2]; lip = lh - .3 * y0
+    line([(y0 + q * 3.0, lip - .3 * q * 3.0 + (z0 - lip - .75) * (1 - q * q)) for q in np.linspace(-1, 1, 25)], .26, '#FFB02E', x=8.6)
+    circle(at[1], at[2], 1.9, '#FFFFFF'); circle(y0, z0, 1.9, '#FFFFFF', x=8.6)
+    pro = [(y, -.3 * y - .05) for y in (-26, 0, 40, 46.5)]
+    V = [q for a, b in pro for q in ((a, b), (a, -200))]; quads = lambda n: [t for j in range(n - 1) for t in ([2 * j, 2 * j + 1, 2 * j + 3], [2 * j, 2 * j + 3, 2 * j + 2])]
+    flat('w_earth', 2.3, V, quads(len(pro)), '#0C1034', top=0)
+    pro = [(a, b) for a, b in M['ground0'] if a >= 45] + [(400, M['ground0'][-1][1])]
+    flat('w_earth2', 10.7, [q for a, b in pro for q in ((a, b), (a, -200))], quads(len(pro)), '#0C1034', top=0)
+    s = 4.0; Y = '#FFD27A'; two = lambda a, b, y, z, m=1, x=0.: (word(a, y, z, s * 1.25, Y, mid=m, x=x), word(b, y, z - 3.3, s * .8, mid=m, x=x))
+    yb = y0 + 3.6; lb = lh - .3 * yb; line([(-26, lh + 7.8), (40, lh - 12)], .30, '#2A93FF', x=8.7)          # the near lip, the wall below it is sawn away
+    bar((yb, lb), (yb, lb + 5), x=8.6); bar((yb, lb + 5), (yb, 15.5), w=.08, tick=0, x=8.6); two('5 m', 'over the lip', yb, 19.8, x=8.6)
+    y = -28.; bar((y, -.3 * y - .5), (y, 6.5 - .3 * y)); two('7 m', 'pipe wall', -25.0, .6, 0)
+    bar((plat[0] - 3, plat[1]), (plat[0] - 3, ZF)); two('42 m', 'platform', plat[0] - 11.5, (plat[1] + ZF) / 2 + .5)
+    x = lipy + 2.2; bar((x, ZF), (x, ZF + 14)); bar((x, ZF + 14), (x, lipz)); two('14 m', 'scaffold', x, ZF - 7.5); two('5.4 m', 'ramp', lipy - 12, lipz + 8.5)
+    e = fl[-1]; hi = -18.
+    bar((lipy, hi), (e[0], hi)); bar((lipy, lipz + 1), (lipy, hi), w=.08, tick=0); bar((e[0], e[1] + 1), (e[0], hi), w=.08, tick=0)
+    word('50 m', (lipy + e[0]) / 2, hi + 1.6, s * 1.5, Y, mid=1); word('flight', (lipy + e[0]) / 2, hi - 4.0, s * .8, mid=1); print('platform over the floor', plat[1] - ZF, 'lip over the floor', lipz - ZF, 'flight', e[0] - lipy)
     v = night(np.array([3.5, 1.2, 1.12]), np.array([1., 6, -1.8])); v['beams'] = [b for b in v['beams'] if b.get('far') != 20000][1:]; l2 = MA['mastL2']
     v['lights'] = [dict(p=[160, -40, 190], to=[0, 60, -20], col=FLOOD, k=.36, r=1e6, out=60, sh=26, shadow=1, map=3072, soft=.12, **{'in': 40}),
-                   dict(p=l2, to=[9, 30, -4], col=KEY, k=.6, r=60, out=30, **{'in': 6}), dict(p=[30, 8, 26], to=[-8.6, 14, 0], col=KEY, k=1.0, r=80, out=13, **{'in': 3}), dict(p=[30, 30, 22], to=[-8.6, 34, -6], col=KEY, k=.9, r=80, out=12, **{'in': 3}),
-                   dict(p=[60, 80, 20], to=[0, 82, -26], col=KEY, k=.8, r=90, out=16, **{'in': 4}), dict(p=[60, 135, 10], to=[0, 132, -34], col=KEY, k=.9, r=90, out=16, **{'in': 4}),
+                   dict(p=l2, to=[9, 30, -4], col=KEY, k=.6, r=60, out=30, **{'in': 6}), dict(p=[30, 8, 26], to=[-7.6, 14, 0], col=KEY, k=1.0, r=80, out=13, **{'in': 3}), dict(p=[30, 30, 22], to=[-7.6, 34, -6], col=KEY, k=.9, r=80, out=12, **{'in': 3}),
+                   dict(p=[60, 80, 20], to=[0, 104, -40], col=KEY, k=.8, r=90, out=16, **{'in': 4}), dict(p=[60, 165, 0], to=[0, 172, -60], col=KEY, k=.9, r=90, out=16, **{'in': 4}),
                    dict(p=[200, 0, 60], to=list(FX), col=KEY, k=1.6, r=1e6, out=80, item=['fox'], **{'in': 70})]
-    v.update(name='side', W=W, H=H, fov=float(np.degrees(2 * np.arctan(39.6 / np.linalg.norm(look - eye)))), eye=[float(q) for q in eye], look=[float(q) for q in look], roll=0, reach=1200, cutx=10.9, cutfar=-46, cutsea=-42, keep='^(fox|w_)',
+    v.update(name='side', W=W, H=H, fov=float(np.degrees(2 * np.arctan(60. / np.linalg.norm(look - eye)))), eye=[float(q) for q in eye], look=[float(q) for q in look], roll=0, reach=1200, cutx=10.9, cutfar=-64, cutsea=-60, keep='^(fox|w_)',
              hide=['^mastR', '^alps', '^track', '^clods'], crystals=[], flares=[dict(p=MA[k], col=FLOOD, size=5, k=.45, over=.3, rays=6, turn=.3) for k in ('mastL1', 'mastL2', 'mastB-1', 'mastC-1')],
-             haze=dict(**{'from': 640}, len=160, max=.6, k=.7, up=.0), sky=dict(top='#060A26', mid='#0B1040', low='#141A56', stars=0), marks=dict(fox=list(FX)))
+             haze=dict(**{'from': 780}, len=160, max=.6, k=.7, up=.0), sky=dict(top='#060A26', mid='#0B1040', low='#141A56', stars=0), marks=dict(fox=list(FX)))
     return v
 
 
