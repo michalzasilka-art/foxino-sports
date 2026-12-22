@@ -8,7 +8,7 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { applyToy, toyMaterial } from '../toy/toykit.js?v=3';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 
-const V = 2, DIR = 'models/hp3/';
+const V = 3, DIR = 'models/hp3/';
 const AT = { 'ice-fall': { s: 455.4, d: 13.2, turn: 180 } };   // (the frozen waterfall comes over the wall he flies at, where the side lens looks: at its first place on his left no lens ever sees it)
 const SETS = { cornice: ['cornice', 60], 'cliff-1': ['cliff-1', 60], towers: ['towers', 62], crevasse: ['crevasse', 50], 'river-1': ['river-1', 60], 'river-2': ['river-2', 60], 'ice-fall': ['ice-fall', 55], gorge: ['gorge', 50], tunnel: ['tunnel', 0] };   // file: [the id in course.json `sets`, metres from which on it is drawn lighter]
 // the crags beside the run: [piece, s, d, turn in degrees (0 = its face looks at the run), scale]
@@ -23,15 +23,28 @@ const CLOSE = 1.95, NEAR = [   // (before s 14 one metre more: there the four st
   ['tooth_b', 39, -1, 1.35], ['tooth_c', 43.5, 1, 1.5], ['tooth_a', 49, -1, 1.7], ['tooth_b', 54, 1, 1.5], ['tooth_c', 59, -1, 1.35], ['tooth_a', 64, 1, 1.6], ['tooth_b', 68.5, -1, 1.7],
   ['tooth_c', 74, 1, 1.6], ['tooth_a', 79, -1, 1.75], ['tooth_b', 83.5, 1, 1.5], ['tooth_c', 88.5, -1, 1.5], ['tooth_a', 94, 1, 1.7], ['tooth_b', 99, -1, 1.45], ['tooth_c', 104.5, 1, 1.1], ['tooth_a', 109.5, -1, 1.0],
 ];
-// the far mountains: what the points carry (r in the sun, g rock, b haze, a forest) gets the colours of the hour: gold, blue, night. The haze is the colour of the sky at the horizon
-const HOURS = [['#fff0cf', '#a893cf', '#b98f86', '#5d4c86', '#5a5a86'], ['#dbe6ff', '#8298dc', '#8b9ad2', '#4a5aa6', '#3f5597'], ['#7886cc', '#3a4488', '#49539a', '#2a3268', '#27305f']], HAZE = ['#ffcf9c', '#8b9ce0', '#2f3b8c'];   // snow in the sun, snow in the shade, rock in the sun, rock in the shade, forest
-function farMaterial(E) {
-  const L = HOURS.map((h) => h.map((c) => new THREE.Color(c))), HZ = HAZE.map((c) => new THREE.Color(c)), U = { c: { value: [0, 1, 2, 3, 4].map(() => new THREE.Color()) }, hz: { value: new THREE.Color() } };
-  const m = new THREE.ShaderMaterial({ name: 'M_Far', uniforms: U, vertexColors: false, fog: false, vertexShader: 'attribute vec4 color; varying vec4 vC; void main() { vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform vec3 c[5]; uniform vec3 hz; varying vec4 vC; void main() { float l = vC.r; vec3 s = mix(mix(c[1], c[0], l), mix(c[3], c[2], l), vC.g); s = mix(s, c[4] * (0.75 + 0.5 * l), vC.a * 0.85); gl_FragColor = vec4(mix(s, hz, vC.b), 1.0);\n#include <colorspace_fragment>\n }' });
-  m.hour = (k) => { const a = Math.min(1, Math.floor(k)), t = cl(k - a); U.c.value.forEach((c, i) => c.copy(L[a][i]).lerp(L[a + 1][i], t)); U.hz.value.copy(HZ[a]).lerp(HZ[a + 1], t); };
-  m.userData.far = (r, g, b, a) => { const C = U.c.value, k = ['r', 'g', 'b']; return k.map((q) => { let s = (C[1][q] + (C[0][q] - C[1][q]) * r) * (1 - g) + (C[3][q] + (C[2][q] - C[3][q]) * r) * g; s += (C[4][q] * (0.75 + 0.5 * r) - s) * a * 0.85; return s + (U.hz.value[q] - s) * b; }); };   // (the same sum for pictures without a graphics card)
-  m.userData.toy = 'far'; m.hour(0); return m;
+// The far mountains (blender/hp3-mountain/far.py): four thin walls cut along the crests, and one small picture with their light: r = (light + rock) / 2, g = light. The colours of the hour (gold, blue, night) and the air between the walls come from here.
+// Snow in the sun, snow in the shade, rock in the sun, rock in the shade, last light on the crests, air low down, air high up. The edge between sun and shade is drawn for every pixel, so it stays sharp however small the picture is.
+const HOURS = [['#fff3d8', '#9a90e0', '#c79a86', '#5b4a92', '#ffe0a4', '#bfa6da', '#f8cba2'], ['#a9bdf7', '#4458b8', '#6a6bb0', '#28307c', '#ff8d8c', '#7480d0', '#8f8fdc'], ['#5f78dc', '#26307f', '#3a4798', '#171d58', '#86a2f4', '#2b3790', '#2a3486']], LAST = [0.3, 0.85, 0.3], STRIP = [[-70, 270], [-70, 380], [-40, 470], [0, 520]], AIR = [0.04, 0.14, 0.27, 0.42];
+function farMaterial() {
+  const L = HOURS.map((h) => h.map((c) => new THREE.Color(c))), one = new THREE.DataTexture(new Uint8Array([64, 64, 64, 255]), 1, 1); one.needsUpdate = true; const U = { c: { value: HOURS[0].map(() => new THREE.Color()) }, last: { value: 0 }, o: { value: new THREE.Vector3() }, map: { value: one } };
+  const m = new THREE.ShaderMaterial({ name: 'M_Far', uniforms: U, vertexColors: false, fog: false, vertexShader: 'attribute vec4 color; varying vec3 vP; varying vec2 vC; uniform vec3 o; void main() { vC = color.rg; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz - o; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform vec3 c[7]; uniform float last; uniform sampler2D map; varying vec3 vP; varying vec2 vC;
+void main() { float w = floor(vC.x * 3.0 + 0.5), y = vP.y, a = degrees(atan(vP.x, vP.z)), u = a < -140.0 ? (a + 180.0) * 0.00325 : a < -75.0 ? 0.13 + (a + 140.0) * 0.00138462 : a < 75.0 ? 0.22 + (a + 75.0) * 0.0042 : 0.85 + (a - 75.0) * 0.00142857;
+  vec2 S = w < 0.5 ? vec2(-70.0, 270.0) : w < 1.5 ? vec2(-70.0, 380.0) : w < 2.5 ? vec2(-40.0, 470.0) : vec2(0.0, 520.0); float air = w < 0.5 ? 0.04 : w < 1.5 ? 0.14 : w < 2.5 ? 0.27 : 0.42, v = clamp((y - S.x) / S.y, 0.006, 0.994);
+  vec4 t = texture2D(map, vec2(u, (w + v) * 0.25)); float k = clamp(t.r * 2.0 - t.g, 0.0, 1.0), l = smoothstep(0.44, 0.58, t.g), q = clamp(t.g / 0.42, 0.0, 1.0), h = clamp(y / 420.0, 0.0, 1.0);
+  k = smoothstep(0.35, 0.65, k); vec3 s = mix(mix(c[1] * (0.72 + 0.46 * q), c[0], l), mix(c[3] * (0.72 + 0.46 * q), c[2], l), k); s = mix(s, c[4], l * last * smoothstep(0.1, 0.8, h));
+  float f = 1.0 - (1.0 - air) * (1.0 - 0.92 * smoothstep(230.0, -40.0, y - w * 40.0)); if (vC.y > 0.5) { f = 0.80 + 0.16 * smoothstep(0.0, 500.0, length(vP.xz)); s = c[1]; }
+  gl_FragColor = vec4(mix(s, mix(c[5], c[6], h), f), 1.0);
+#include <colorspace_fragment>
+}` });
+  m.hour = (k) => { const a = Math.min(1, Math.floor(k)), t = cl(k - a); U.c.value.forEach((c, i) => c.copy(L[a][i]).lerp(L[a + 1][i], t)); U.last.value = LAST[a] + (LAST[a + 1] - LAST[a]) * t; };
+  m.picture = (url) => { if (typeof document === 'undefined' || !document.createElementNS) return; new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; U.map.value = t; }, undefined, () => console.warn('halfpipe: no picture of the far mountains')); };
+  // the same sum for pictures without a graphics card (blender/hp3-mountain/gamelook.cjs): FARRAW = { w, h, d: two bytes a pixel }
+  const sm = (a, b, x) => ss(cl((x - a) / (b - a))), tex = (u, v, n) => { const R = globalThis.FARRAW; if (!R) return 64; const x = u * R.w - 0.5, y = v * R.h - 0.5, i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, at = (a, b) => R.d[(cl(b, 0, R.h - 1) * R.w + ((a % R.w) + R.w) % R.w) * 2 + n]; return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g; };
+  m.userData.far = (R, G, B, A, x, y, z) => { const C = U.c.value, o = U.o.value, X = x - o.x, Y = y - o.y, Z = z - o.z, w = Math.round(R * 3), a = Math.atan2(X, Z) * 57.29578, u = a < -140 ? (a + 180) * 0.00325 : a < -75 ? 0.13 + (a + 140) * 0.00138462 : a < 75 ? 0.22 + (a + 75) * 0.0042 : 0.85 + (a - 75) * 0.00142857, v = (w + cl((Y - STRIP[w][0]) / STRIP[w][1], 0.006, 0.994)) / 4, g = tex(u, v, 1) / 255, k = sm(0.35, 0.65, cl(tex(u, v, 0) / 255 * 2 - g)), l = sm(0.44, 0.58, g), q = 0.72 + 0.46 * cl(g / 0.42), h = cl(Y / 420), fl = G > 0.5, f = fl ? 0.80 + 0.16 * sm(0, 500, Math.hypot(X, Z)) : 1 - (1 - AIR[w]) * (1 - 0.92 * (1 - sm(-40, 230, Y - w * 40))), e = l * U.last.value * sm(0.1, 0.8, h);
+    return ['r', 'g', 'b'].map((n) => { let s = (C[1][n] * q * (1 - l) + C[0][n] * l) * (1 - k) + (C[3][n] * q * (1 - l) + C[2][n] * l) * k; s += (C[4][n] - s) * e; if (fl) s = C[1][n]; const t = C[5][n] + (C[6][n] - C[5][n]) * h; return s + (t - s) * f; }); };
+  m.origin = U.o.value; m.userData.toy = 'far'; m.hour(0); return m;
 }
 const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ss = (x) => x * x * (3 - 2 * x), hash = (i) => { const x = Math.sin(i * 91.7 + 3.1) * 43758.5; return x - Math.floor(x); };
 
@@ -86,7 +99,7 @@ export async function addMountain(E, T, W, o = {}) {
         T.pos(s, d, q); const h = T.heading(s), a = (T.ride(s + e, d) - T.ride(s - e, d)) / (2 * e), y = Math.max(T.ride(s, d), T.ground(s, d)); dn.set(Math.sin(h), a, Math.cos(h)).normalize(); lf.set(Math.cos(h), 0, -Math.sin(h)); up.crossVectors(dn, lf); stand.position.set(q.x, y, q.z); stand.quaternion.setFromRotationMatrix(B.makeBasis(lf, up, dn)); O.rotation.y = (/fin/.test(n) ? 0.12 * (hash(i) - 0.5) : 0.7 * (hash(i) - 0.5)); O.scale.set(k, k * (0.9 + 0.25 * hash(i + 5)), k); stand.userData.piece = 'close'; stand.userData.at = { n, s, d, r }; hang(stand, s - 2, s + 2); M.close.push(stand);
         if (W.solids) W.solids.push({ x: q.x, z: q.z, r: r + 0.25, y0: y - 1, y1: y + (box.max.y + 0.2) * k }); }); }),
     job('helicopter', (g) => { const H = g.getObjectByName('helicopter'), D = T.C.moments.heli; dress(g); H.name = 'helicopter_body'; if (W.pieces.helicopter) W.swap('helicopter', g, { y: T.ride(D.s) + (D.up || 3.4) }); }),
-    job('far', (g) => { const F = farMaterial(E), old = [...W.far.children]; g.traverse((n) => { if (n.isMesh) { n.material = F; n.renderOrder = -20; n.userData.noCast = true; } }); for (const x of old) W.far.remove(x); W.far.add(g); M.far = g; ticks.push(() => F.hour(W.night || 0)); }),
+    job('far', (g) => { const F = farMaterial(); F.picture(`models/hp3/far.webp?v=${V}`); const old = [...W.far.children]; g.traverse((n) => { if (n.isMesh) { n.material = F; n.renderOrder = -20; n.userData.noCast = true; } }); for (const x of old) W.far.remove(x); W.far.add(g); M.far = g; ticks.push(() => { F.hour(W.night || 0); F.origin.copy(W.far.position); }); }),
     job('slabs', (g) => { dress(g); M.slabs = breakingFace(g, T, W); hang(M.slabs.root, 26, 108); ticks.push(M.slabs.tick); }),
   ]);
   // few draws: rocks and big pieces melted together (hp3world.js)

@@ -1,6 +1,7 @@
 // node pack.cjs <folder of plain *.glb>      -> sports/snow/models/hp3/*.glb (gltfpack: meshopt; names of nodes and materials stay)
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process'), IN = process.argv[2], OUT = path.join(__dirname, '..', '..', 'sports', 'snow', 'models', 'hp3');
 const root = path.join(process.env.LOCALAPPDATA, 'npm-cache', '_npx'), PK = fs.readdirSync(root).map((d) => path.join(root, d, 'node_modules', 'gltfpack', 'cli.js')).find((f) => fs.existsSync(f)); if (!PK) throw new Error('gltfpack is not in the npx cache');
-const MINE = ['cornice', 'slabs', 'cliff-1', 'crags', 'towers', 'crevasse', 'river-1', 'river-2', 'ice-fall', 'gorge', 'tunnel', 'helicopter', 'far']; fs.mkdirSync(OUT, { recursive: true }); let a = 0, b = 0;
+const MINE = ['cornice', 'slabs', 'cliff-1', 'crags', 'towers', 'crevasse', 'river-1', 'river-2', 'ice-fall', 'gorge', 'tunnel', 'helicopter', 'close', 'far']; fs.mkdirSync(OUT, { recursive: true }); let a = 0, b = 0;
 for (const n of process.argv[3] ? process.argv.slice(3) : MINE) { const i = path.join(IN, n + '.glb'), o = path.join(OUT, n + '.glb'), r = spawnSync(process.execPath, [PK, '-i', i, '-o', o, '-cc', '-kn', '-km', '-vp', '16', '-vn', '10'], { encoding: 'utf8' }); if (r.status) throw new Error(n + ' ' + r.stderr + r.stdout); const x = fs.statSync(i).size, y = fs.statSync(o).size; a += x; b += y; console.log(n.padEnd(12), (x / 1024).toFixed(0).padStart(5), 'KB ->', (y / 1024).toFixed(0).padStart(4), 'KB'); }
+{ const w = path.join(IN, 'far.webp'); if (fs.existsSync(w)) fs.copyFileSync(w, path.join(OUT, 'far.webp')); }   // the light of the far mountains (far.py)
 console.log('all', (a / 1024).toFixed(0), 'KB ->', (b / 1024).toFixed(0), 'KB');
