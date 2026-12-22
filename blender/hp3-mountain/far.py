@@ -17,7 +17,8 @@ from mt_lib import write_glb  # noqa: E402
 OUT, *PRE = sys.argv[sys.argv.index("--") + 1:]
 T0 = time.time()
 log = lambda *a: print("[%5.1f]" % (time.time() - T0), *a, flush=True)
-EYE, TW, TH = 165.0, 3072, 256
+EYE, TW, TH, FINE = 165.0, 3072, 256, 3                                                 # FINE: looks for each point of the picture, across
+TW *= FINE
 WALL = (560.0, 740.0, 940.0, 1140.0)                                                   # where the four walls stand
 BAND = ((330, 640), (640, 835), (835, 1030), (1030, 1330))                             # what each one shows
 STRIP = ((-70.0, 270.0), (-70.0, 380.0), (-40.0, 470.0), (0.0, 520.0))
@@ -55,6 +56,9 @@ up = sst(10, 90, Y - base)
 for lam, amp, sd in ((115, 26, 73), (52, 11, 74), (24, 3.2, 77)):
     n = noise(X / lam + 0.5 * noise(X / lam, Z / lam, seed=sd + 9), Z / lam, seed=sd)
     Y += up * amp * ((1 - np.abs(n) * 1.5) - 0.45)
+for _ in range(1):                                                                     # (sharp ridges that run across the grid would come out as strings of beads)
+    for k in (0, 1):
+        Y = 0.5 * Y + 0.25 * (np.roll(Y, 1, k) + np.roll(Y, -1, k))
 log("range", Y.shape, "top", round(float(Y.max())))
 gx, gz = np.gradient(Y, G)
 bl = lambda A, x, z: _bl(A, (x + HALF) / G, (z + HALF) / G)
@@ -102,6 +106,11 @@ for w, ((b0, b1), Rw, (y0, span)) in enumerate(zip(BAND, WALL, STRIP)):
     rock[w] = sst(0.43, 0.56, steep + 0.17 * noise(x / 26, h / 42, z / 26, seed=90) + 0.04 * noise(x / 8, h / 12, z / 8, seed=91)) * sst(-20, 60, h) * (1 - hid[w])
     light[w] += (0.24 - light[w]) * hid[w]
     log("wall", w, "crest", crest[w].min().round(), crest[w].max().round())
+TW //= FINE                                                                            # (each point is the middle of its looks, and a breath softer up and down: no beads along steep edges)
+soft = lambda a: a.reshape(4, TH, TW, FINE).mean(3)
+light, rock, crest = soft(light), soft(rock), crest.reshape(4, TW, FINE).mean(2)
+up1 = lambda a: 0.25 * np.concatenate([a[:, :1], a[:, :-1]], 1) + 0.5 * a + 0.25 * np.concatenate([a[:, 1:], a[:, -1:]], 1)
+light, rock = up1(light), up1(rock)
 A = np.ones((4 * TH, TW, 4), np.float32)
 A[..., 0] = np.concatenate(0.5 * (light + rock))
 A[..., 1] = A[..., 2] = np.concatenate(light)

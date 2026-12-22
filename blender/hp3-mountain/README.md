@@ -13,7 +13,7 @@ The picture that got the yes. **The models for the game are in [PIECES-F.md](PIE
 |---|---|
 | Rocks, cracked snow, slabs, blocks | shapes built in Blender from volumes, with smooth normals and colour in the points |
 | Avalanche cloud, his spray, dust | painted by the picture maker, to show the look. Coder 3 makes the real cloud |
-| Valley and far peaks | 686,000 triangles, only for this picture. In the game: one painted backdrop |
+| Valley and far peaks | 686,000 triangles, only for this picture. In the game: far.py, see PIECES-F.md |
 | Foxino | today's `foxino-snowrider.glb`, clip `windup_spin` at 0.4 s, leaned 24 degrees |
 | Light | the sums of `toykit.js`, plus four things it does not have: fill light on rock and snow, wind marks on the snow, a gold edge on his side towards the sun, haze by height |
 
