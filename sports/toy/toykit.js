@@ -117,10 +117,12 @@ void main() {
     #ifdef TOY_GROUND   // the shade of the trees, and in it the sun that falls through the leaves: soft round patches that wander a little
       vec2 sq = (vToyP - uShBox.xy) * uShBox.z, sf = smoothstep(vec2(0.5), vec2(0.42), abs(sq)); float cov = max(texture2D(uShMap, vec2(sq.x + 0.5, 0.5 - sq.y)).r * sf.x * sf.y * uShBox.w, uCanopy);
       vec2 dw = vec2(sin(uTime * 0.53), cos(uTime * 0.41)) * 0.022; float spots = smoothstep(0.24, 0.86, texture2D(uDap, vToyP * 0.17 + dw).r * 0.62 + texture2D(uDap, vToyP.yx * 0.107 - dw * 1.4 + 0.37).r * 0.62);
+      spots = max(spots, 0.75 * smoothstep(0.5, 0.95, texture2D(uDap, vToyP * 0.43 + dw * 1.9 + 0.11).r));   // (small ones among the big, like single leaves)
       lit *= 1.0 - cov * (1.0 - 0.9 * spots);
     #endif
     float gx = max(0.0, base.g - max(base.r, base.b)), rx = max(0.0, base.r - max(base.g, base.b));   // (green turns toward teal, orange and red toward coral-red)
-    vec3 shade = max(base * uShM + uShA + gx * vec3(-0.22, 0.18, 0.08) + rx * vec3(0.13, -0.035, -0.02), 0.0) * (0.93 + 0.12 * Nw.y);
+    float wl = min(base.r, min(base.g, base.b)) * clamp((base.r - base.b) * 3.0, 0.0, 1.0);   // (cream and pale wood: their shade stays a warm rose-beige, not lavender)
+    vec3 shade = max(base * uShM + uShA + gx * vec3(-0.22, 0.18, 0.08) + rx * vec3(0.13, -0.035, -0.02) + wl * vec3(0.11, 0.085, -0.17), 0.0) * (0.93 + 0.12 * Nw.y);
     vec3 sunny = mix(base, base * 0.92 + vec3(0.154, 0.17, 0.07), 0.22 * smoothstep(0.80, 1.0, nl)) * uSunC;
     vec3 col = mix(shade, sunny, lit);
     #ifdef TOY_GROUND
@@ -263,14 +265,14 @@ export function swapColors(geo, pairs) {
 // ---------- many pieces of a kit, drawn cheaply: one instanced draw per piece and detail level, only what the lens can see, the near ones in full detail
 //   const F = makeField(E, gltf.scene, items, { lod: { meadow_tree_round_01: [16, 40] }, far: 150, sway: { meadow_tree_round_01: [0.05, 4.4] }, shade: SH });
 //   info: the kit's .json (lod_from, shadow { r, h, rx, rz } of every piece): then lod is not needed and the shade has the right size
-//   items: [{ piece, x, y, z, yaw, scale, tint }]   piece = the node's name without _LOD1 / _LOD2; tint = a colour it is multiplied with (0xffffff = none; small changes keep a wood from looking cloned)
+//   items: [{ piece, x, y, z, yaw, scale, tint }]   piece = the node's name without _LOD1 .. _LOD4 (as many levels as the kit has); tint = a colour it is multiplied with (0xffffff = none; small changes keep a wood from looking cloned)
 //   budget: triangles the field may use (46,000, on Low 30,000): when the lens sees more wood than that, the lighter versions begin nearer, until it fits. Small things (under 0.9 m) end at 55 m
 //   F.update();   every frame, after the camera has moved. F.tris, F.drawn = what it drew, F.k = how near the lighter versions begin now (1 = as the kit says)
 export function makeField(E, kit, items, o = {}) {
   kit.updateMatrixWorld(true); const K = new Map(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), f = new THREE.Vector3(), lastP = new THREE.Vector3(1e9, 0, 0), lastF = new THREE.Vector3(), white = new THREE.Color(1, 1, 1), box = new THREE.Box3();
   const by = {}; for (const it of items) (by[it.piece] = by[it.piece] || []).push(it);
   for (const [name, L] of Object.entries(by)) {
-    const inf = o.info && (o.info.pieces || o.info)[name], node = kit.getObjectByName(name); if (!node) { console.warn('toy field: no piece', name); continue; } const sw = (o.sway && o.sway[name]) || null, lv = [0, 1, 2].map((l) => (l ? kit.getObjectByName(`${name}_LOD${l}`) : node)).filter(Boolean), inv = new THREE.Matrix4();
+    const inf = o.info && (o.info.pieces || o.info)[name], node = kit.getObjectByName(name); if (!node) { console.warn('toy field: no piece', name); continue; } const sw = (o.sway && o.sway[name]) || null, lv = [0, 1, 2, 3, 4].map((l) => (l ? kit.getObjectByName(`${name}_LOD${l}`) : node)).filter(Boolean), inv = new THREE.Matrix4();
     const levels = lv.map((nd, l) => { inv.copy(nd.matrixWorld).invert(); const parts = []; nd.traverse((m) => { if (!m.isMesh || (l === 0 && /_LOD\d/.test(m.name + (m.parent ? m.parent.name : '')))) return; const one = new THREE.Object3D(); const c = m.clone(false); one.add(c); applyToy(one, { cast: false, sway: sw ? sw[0] : 0, swayH: sw ? sw[1] : 1 }); const im = new THREE.InstancedMesh(m.geometry, c.material, L.length); im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(L.length * 3).fill(1), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.userData.noCast = true; im.count = 0; im.visible = false; im.name = `F_${name}_${l}`; E.scene.add(im); parts.push({ im, loc: new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), tri: (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3 }); }); return parts; });
     box.setFromObject(node); const r0 = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, h0 = box.max.y - box.min.y;
     for (const it of L) { const k = it.scale || 1; it._m = new THREE.Matrix4().compose(V.set(it.x, it.y || 0, it.z), Q.setFromAxisAngle(UP, it.yaw || 0), S.setScalar(k)); it._r = r0 * k; it._c = it.tint != null ? C(it.tint) : white; if (o.shade && !(inf && inf.shadow === null)) { const s = (inf && inf.shadow) || { r: r0 * 0.92, h: h0 }; o.shade.add(it.x, it.z, s.r * k, s.h * k, s.rx ? { rx: s.rx * k, rz: s.rz * k, yaw: it.yaw || 0 } : {}); } }
@@ -280,8 +282,8 @@ export function makeField(E, kit, items, o = {}) {
     update(force) {
       const cam = E.camera; cam.updateMatrixWorld(); const e = cam.matrixWorld.elements; f.set(-e[8], 0, -e[10]).normalize(); V.set(e[12], e[13], e[14]); if (!force && lastP.distanceToSquared(V) < 0.5 && lastF.dot(f) > 0.9998) return; lastP.copy(V); lastF.copy(f);
       const th = Math.tan(cam.fov * Math.PI / 360) * cam.aspect * 1.08 + 0.05, qd = (E.Q && E.Q.dist) || 1, px = V.x, pz = V.z; if (F.tris > BUD) F.k = Math.max(0.12, F.k * (F.tris > BUD * 1.25 ? 0.8 : 0.95)); else if (F.tris < BUD * 0.86 && F.k < 1) F.k = Math.min(1, F.k * 1.03); F.tris = F.drawn = 0;
-      for (const g of K.values()) { const n = g.levels.map(() => 0), c0 = g.lod[0] * F.k, c1 = g.lod[1] * F.k, far = g.far * qd;
-        for (const it of g.L) { const dx = it.x - px, dz = it.z - pz, zf = dx * f.x + dz * f.z, r = it._r + 1.5; if (zf < -r || zf > far) continue; if (Math.abs(dx * -f.z + dz * f.x) > Math.max(0, zf + r) * th + r) continue; let l = zf < c0 ? 0 : zf < c1 ? 1 : 2; if (l >= g.levels.length) l = g.levels.length - 1; const j = n[l]++; for (const p of g.levels[l]) { p.im.setMatrixAt(j, M4.multiplyMatrices(it._m, p.loc)); p.im.instanceColor.setXYZ(j, it._c.r, it._c.g, it._c.b); } }
+      for (const g of K.values()) { const n = g.levels.map(() => 0), last = g.levels.length - 1, far = g.far * qd;
+        for (const it of g.L) { const dx = it.x - px, dz = it.z - pz, zf = dx * f.x + dz * f.z, r = it._r + 1.5; if (zf < -r || zf > far) continue; if (Math.abs(dx * -f.z + dz * f.x) > Math.max(0, zf + r) * th + r) continue; let l = 0; while (l < last && zf >= (g.lod[l] ?? 1e9) * F.k) l++; const j = n[l]++; for (const p of g.levels[l]) { p.im.setMatrixAt(j, M4.multiplyMatrices(it._m, p.loc)); p.im.instanceColor.setXYZ(j, it._c.r, it._c.g, it._c.b); } }
         g.levels.forEach((ps, l) => { for (const p of ps) { p.im.count = n[l]; p.im.visible = n[l] > 0; if (n[l]) { p.im.instanceMatrix.needsUpdate = true; p.im.instanceColor.needsUpdate = true; F.tris += n[l] * p.tri; F.drawn++; } } }); } },
     dispose() { for (const g of K.values()) for (const ps of g.levels) for (const p of ps) { E.scene.remove(p.im); p.im.dispose(); } } };
   return F;

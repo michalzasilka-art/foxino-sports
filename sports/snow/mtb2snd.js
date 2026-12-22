@@ -56,7 +56,7 @@ export function makeSound(E, o = {}) {
       to(N.leaves.gain, 0.03 + 0.07 * cl(d.leaves ?? 0.6, 0, 1), 0.5); to(N.brook.gain, 0.3 * Math.pow(cl(d.brook || 0, 0, 1), 1.5), 0.25);
       to(N.earth.gain, ground && g === 'earth' ? 0.085 * v : 0, T); to(N.earthF.frequency, (260 + 380 * v) * sl, 0.1); to(N.grit.gain, ground && g === 'earth' ? 0.018 * v * v : 0, T);
       to(N.wood.gain, ground && g === 'wood' ? 0.14 + 0.12 * v : 0, 0.03); N.woodS.playbackRate.setTargetAtTime(cl(v * 1.05, 0.15, 1.5) * (0.5 + 0.5 * sl), A.currentTime, 0.05); to(N.wet.gain, ground && g === 'water' ? 0.12 * v : 0, T);
-      to(N.hub.gain, (d.v || 0) > 1.5 ? (g === 'air' ? 0.02 : 0.009) : 0, 0.05); N.hubS.playbackRate.setTargetAtTime(cl(v * 0.95, 0.2, 1.3) * sl, A.currentTime, 0.08); to(N.air.gain, (g === 'air' ? 0.2 : 0.1) * v * v, 0.12); to(N.airF.frequency, (330 + 520 * v) * (0.6 + 0.4 * sl), 0.15);
+      to(N.hub.gain, (d.v || 0) > 1.5 ? (g === 'air' ? 0.02 : 0.009) : 0, 0.05); N.hubS.playbackRate.setTargetAtTime(cl(v * 0.95, 0.2, 1.3) * sl, A.currentTime, 0.08); to(N.air.gain, (g === 'air' ? 0.2 : 0.1) * v * v * (0.12 + 0.88 * sl), 0.12);   /* (he hangs in the air and reads: only the birds and a breath of wind) */ to(N.airF.frequency, (330 + 520 * v) * (0.6 + 0.4 * sl), 0.15);
     },
     takeoff() { puff('pink', 'bandpass', 380, 1500, 0.42, 0.34, 0.9); },
     // a soft thump: a deep round knock, the tyres' short scrub, a few leaves

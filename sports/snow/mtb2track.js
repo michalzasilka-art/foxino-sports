@@ -48,8 +48,8 @@ export function makeTrack(C) {
       const at = (j) => (e <= 0 ? 0 : pl(GP[j][side], e));
       let y = T.y(s) + at(i) * (1 - t) + at(i + 1) * t; { const H = hw(s); if (e <= 0) y += T.bank(s) * cl(d, -H, H); else if (e < 3) y += T.bank(s) * cl(d, -H, H) * (1 - sstep(0, 3, e)); }   // (a bank runs out softly beside the trail)
       const w = T.spread(s); if (w > 0.2) { const ad = Math.abs(d), m = OFF * w / 2; y += G.island * sstep(0.45, 1, w) * Math.pow(Math.max(0, 1 - Math.pow((ad - m) / Math.max(0.5, m - PW - BO.width), 2)), 1.5); }   // (the round mounds between a fork's paths)
-      for (const V of G.cuts) if (s > V.s0 - V.bank && s < V.s1 + V.bank) { const f = sstep(V.s0 - V.bank, V.s0, s) * (1 - sstep(V.s1, V.s1 + V.bank, s)) * (V.half ? 1 - sstep(V.half, V.half + V.bank, Math.abs(d)) : 1); y += (V.y - y) * f; }   // (the gap of q10, the pond)
-      const b = T.brookAt(s, d); if (b && b.e < b.half + BK.bank + 2.5) { const lev = b.y + 0.12; if (lev > y) y += (lev - y) * (1 - sstep(b.half + BK.bank, b.half + BK.bank + 2.5, b.e)); y += (b.y - BK.depth - y) * (1 - sstep(b.half * 0.75, b.half + BK.bank, b.e)); }   // (the brook digs its bed)
+      let dug = 0; for (const V of G.cuts) if (s > V.s0 - V.bank && s < V.s1 + V.bank) { const f = sstep(V.s0 - V.bank, V.s0, s) * (1 - sstep(V.s1, V.s1 + V.bank, s)) * (V.half ? 1 - sstep(V.half, V.half + V.bank, Math.abs(d)) : 1); y += (V.y - y) * f; dug = Math.max(dug, f); }   // (the gap of q10, the pond)
+      const b = T.brookAt(s, d); if (b && b.e < b.half + BK.bank + 2.5) { const lev = b.y + 0.12; if (lev > y) y += (lev - y) * (1 - dug) * (1 - sstep(b.half + BK.bank, b.half + BK.bank + 2.5, b.e)); y += (b.y - BK.depth - y) * (1 - sstep(b.half * 0.75, b.half + BK.bank, b.e)); }   // (the brook digs its bed)
       return y; },
     // ---- a flight: u = 0 at the lip .. 1 at the landing ----
     flight(J) { const F = J.right, y0 = T.ride(J.lip - 0.001), y1 = T.ride(J.lip + F.D); return { ...F, s0: J.lip, s1: J.lip + F.D, y0, y1, v: F.D / F.T, y: (u) => y0 + (y1 - y0) * u + 4 * F.H * u * (1 - u), dy: (u) => (y1 - y0 + 4 * F.H * (1 - 2 * u)) / F.T }; },
