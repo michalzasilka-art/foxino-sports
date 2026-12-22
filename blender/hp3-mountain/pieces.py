@@ -326,18 +326,24 @@ def slabs():
 # ------------------------------------------------------------------ dark crags that stand beside the run: four pieces, used many times
 def crags():
     nodes = []
-    for name, slope, seed, make in (
-        ("crag_a", 0.75, 41, lambda r: [*spire(r, 0, 0, 5.2, -14, 19, 3, (-0.10, -0.05), shrink=0.74), *spire(r, 3.4, -5.0, 4.2, -10, 13, 2, (-0.10, -0.04), shrink=0.72, first=0.6), *spire(r, 0.8, 5.0, 3.7, -16, 8.5, 2, (-0.08, 0.0), shrink=0.7, first=0.55), wedge(r, -3.6, 1.8, 2.2, -14, 3.6, "step", snow=1.2, small=True)]),
-        ("crag_b", 0.75, 57, lambda r: [*spire(r, 0, -6.5, 5.0, -8, 15, 2, (-0.12, 0), shrink=0.75, first=0.6), *spire(r, 0.6, 1.0, 4.8, -13, 11.5, 2, (-0.12, 0), shrink=0.75, first=0.55, top="step"), *spire(r, 0.2, 8.2, 4.4, -18, 6.0, 2, (-0.10, 0), shrink=0.7, first=0.6), wedge(r, -3.2, -2.6, 2.4, -12, 4.0, "step", snow=1.2, small=True)]),
-        ("crag_c", 0.35, 63, lambda r: [*spire(r, 0, 0, 3.8, -6, 9.5, 2, (0.05, 0), shrink=0.72, first=0.45), *spire(r, 2.6, 1.6, 2.6, -6, 5.0, 1, (0.03, 0.05)), wedge(r, -2.3, 1.4, 1.9, -6, 2.6, "step", snow=1.2), wedge(r, 0.8, -2.8, 1.8, -5, 3.2, "point", snow=1.0, small=True)]),
-        ("crag_d", 0.35, 78, lambda r: [wedge(r, 0, 0, 2.7, -5, 4.2, "point"), wedge(r, 2.7, -1.2, 2.2, -5, 2.7, "step", snow=1.2), wedge(r, -2.4, 1.2, 1.8, -5, 1.9, "step", snow=1.2), wedge(r, -4.4, -0.8, 1.2, -5, 1.0, "step", snow=1.2, small=True)])):
+    for name, slope, seed, deep, make in (
+        ("crag_a", 0.75, 41, 16, lambda r: [*spire(r, 0, 0, 5.2, -14, 19, 3, (-0.10, -0.05), shrink=0.74), *spire(r, 3.4, -5.0, 4.2, -10, 13, 2, (-0.10, -0.04), shrink=0.72, first=0.6), *spire(r, 0.8, 5.0, 3.7, -16, 8.5, 2, (-0.08, 0.0), shrink=0.7, first=0.55), wedge(r, -3.6, 1.8, 2.2, -14, 3.6, "step", snow=1.2, small=True)]),
+        ("crag_b", 0.75, 57, 18, lambda r: [*spire(r, 0, -6.5, 5.0, -8, 15, 2, (-0.12, 0), shrink=0.75, first=0.6), *spire(r, 0.6, 1.0, 4.8, -13, 11.5, 2, (-0.12, 0), shrink=0.75, first=0.55, top="step"), *spire(r, 0.2, 8.2, 4.4, -18, 6.0, 2, (-0.10, 0), shrink=0.7, first=0.6), wedge(r, -3.2, -2.6, 2.4, -12, 4.0, "step", snow=1.2, small=True)]),
+        ("crag_c", 0.35, 63, 9, lambda r: [*spire(r, 0, 0, 3.8, -6, 9.5, 2, (0.05, 0), shrink=0.72, first=0.45), *spire(r, 2.6, 1.6, 2.6, -6, 5.0, 1, (0.03, 0.05)), wedge(r, -2.3, 1.4, 1.9, -6, 2.6, "step", snow=1.2), wedge(r, 0.8, -2.8, 1.8, -5, 3.2, "point", snow=1.0, small=True)]),
+        ("crag_d", 0.35, 78, 7, lambda r: [wedge(r, 0, 0, 2.7, -5, 4.2, "point"), wedge(r, 2.7, -1.2, 2.2, -5, 2.7, "step", snow=1.2), wedge(r, -2.4, 1.2, 1.8, -5, 1.9, "step", snow=1.2), wedge(r, -4.4, -0.8, 1.2, -5, 1.0, "step", snow=1.2, small=True)])):
         rs = np.random.RandomState(seed)
         B = make(rs)
         g = lambda x, z, k=slope: -k * np.asarray(z, float) - 1.5 - 0.25 * np.abs(x)
+        for b in B:                                                                    # the feet go much deeper and keep all their walls: the breaking face falls 45 degrees along the run too, and nothing may hang over it
+            n, d = b.planes[-1]
+            c = np.concatenate([P for _, P, _ in b.cut()])
+            if -d < g(c[:, 0], c[:, 2]).max() + 3.0:                                   # (also an upper block, if its underside comes near the snow)
+                b.planes[-1] = (n, max(d, 5.0) + deep)
+                b.D[-1] = b.planes[-1][1]
         for e, L, fine in (("", B, True), ("_LOD1", [b for b in B if not b.small], False)):
             for b in L:
                 b.edge = 0.30
-            nodes.append(dict(name=name + e, mesh=stone.build(L, g, 1.2, seed, fine=fine, snow_h=0.6)))
+            nodes.append(dict(name=name + e, mesh=stone.build(L, g, 60, seed, fine=fine, snow_h=0.6)))
         P = points(nodes[-2]["mesh"])
         top = P[P[:, 1] > g(P[:, 0], P[:, 2]) + 1.5]
         log(name, "radius", round(float(np.hypot(top[:, 0], top[:, 2]).max()), 1), "x", top[:, 0].min().round(1), top[:, 0].max().round(1), "z", top[:, 2].min().round(1), top[:, 2].max().round(1), "top", P[:, 1].max().round(1))
@@ -393,6 +399,15 @@ def chasm(id, ice=False, seed=5, reach=46, row2=0.6, extra=None, step=6.2, skip=
         B += extra(rs, p, fl, z0, z1, near, far)
     kw = dict(paint=ice_paint(fl - 1, fl + (C.y(s0 - 2) - cut["y"]) + 1.0), mat="M_ToyShiny") if ice else dict(warm=0.35)
     m = [stone.build(L, g, 0.5, seed, fine=fine, snow_h=0.45, **kw) for L, fine in ((B, True), (B, False))]
+    # the snow behind the blocks he flies at: a low bank from their backs up to the edge, or the dark cut of the hill shows as a line
+    lid, k = [], cut["bank"]
+    xs = np.unique(np.concatenate([np.linspace(-20, 20, 23), np.linspace(20, reach, 8), -np.linspace(20, reach, 8)]))
+    for part in ([xs] if not skip else [xs[xs <= skip[0]], xs[xs >= skip[1]]]):
+        y = far(part, np.full_like(part, z1 + k + 0.12))
+        q = 0.5 + 0.5 * noise(part / 2.3, 1.7, seed=seed)
+        lid.append(sheet(np.stack([np.stack([part, y + dy, np.full_like(part, z1) + dz], 1) for dy, dz in ((-0.95, 0.10 - 0.25 * q), (-0.34 + 0.08 * q, 0.18), (-0.10 + 0.05 * q, 0.55 * k + 0.12), (0.022, k - 0.02), (far(part, np.full_like(part, z1 + k + 0.5)) - y + 0.026, k + 0.5), (far(part, np.full_like(part, z1 + k + 1.1)) - y - 0.05, k + 1.1))]),
+                         np.stack([np.repeat(lerp(M.SNOW[None], hexl("#9DB2E4")[None], np.array([a])), len(part), 0) for a in (0.8, 0.25, 0.0, 0.0, 0.0, 0.0)]), (0, 1, -0.5)))
+    m = [more(a, "M_ToySnow", lid) for a in m]
     log(id, "blocks", len(B), "floor", round(fl, 1), "origin y", round(p.y, 2), "highest over the snow at the line", round(max(float((points(m[0])[:, 1])[np.abs(points(m[0])[:, 0]) < 9].max()), -99), 2))
     return p, m, fl, z0, z1, near, far, rs
 

@@ -31,8 +31,8 @@ const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ss = (x) => x * x *
 
 export async function addMountain(E, T, W, o = {}) {
   const ld = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), want = (n) => !o.only || o.only.includes(n), M = { done: [], crags: [], slabs: null, T }, ticks = [];
-  // the snow on the rocks is the same snow as the hill's (material M_ToySnow), not plastic
-  const SNOW = toyMaterial('snow', { vertexColors: true, low: !!o.low }), dress = (r) => { r.traverse((n) => { if (n.isMesh && /ToySnow/.test(n.material.name)) n.material = SNOW; }); applyToy(r, { cast: false }); return r; };
+  // M_ToySnow gets the snow of the world: the edge, the slabs and the tunnel that of the hill, the rocks the calm one without wind ridges
+  const WM = W.mats || {}, HILL = WM.ground || toyMaterial('snow', { vertexColors: true, low: !!o.low }), ROCKS = WM.roof || HILL, dress = (r) => { const SNOW = /^(cornice|slabs|tunnel)$/.test(r.userData.piece) ? HILL : ROCKS; r.traverse((n) => { if (n.isMesh && /ToySnow/.test(n.material.name)) n.material = SNOW; }); applyToy(r, { cast: false }); return r; };
   const load = async (f) => { const g = (await ld.loadAsync(`${DIR}${f}.glb?v=${V}`)).scene; g.userData.piece = f; g.updateMatrixWorld(); return g; };
   const lod = (a, b, far) => { const L = new THREE.LOD(); L.name = a.name; L.addLevel(a, 0); if (b) L.addLevel(b, o.low ? far * 0.6 : far, 0.05); return L; };
   const lods = (root, far) => { for (const n of [...root.children]) { const m = root.getObjectByName(n.name + '_LOD1'); if (!m || /_LOD1$/.test(n.name)) continue; const p = n.position.clone(); n.position.set(0, 0, 0); m.position.set(0, 0, 0); const L = lod(n, m, far); L.position.copy(p); root.add(L); } return root; };
