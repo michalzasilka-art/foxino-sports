@@ -14,7 +14,7 @@ import { addSnow } from '../toy/toysnow.js?v=1';
 import { makeTrack, sstep } from './hp3track.js?v=1';
 import { bootsOn, carver } from './models/hp3/boots.js?v=1';
 import { makeWorld, makeTrail } from './hp3world.js?v=1';
-import { addMountain } from './hp3mountain.js?v=2';
+import { addMountain } from './hp3mountain.js?v=3';
 import * as ACTION from './hp3act.js?v=1';
 import { makeUI } from './hp3ui.js?v=1';
 import { makePodium } from './podium-hp3.js?v=1';
@@ -23,8 +23,8 @@ import { makeSound } from './hp3snd.js?v=1';
 const QS = new URLSearchParams(location.search), COURSE_V = 1.2, cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), mix = (a, b, t) => a + (b - a) * t, ORD = ['st', 'nd', 'rd', 'th'], TAU = Math.PI * 2;
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const world = (n, alt) => (WORLDS[n] ? n : alt), GOLD = world('alps-gold', 'snow'), BLUE = world('alps-blue', 'snow'), NIGHT = world('alps-night', 'night');   // (Coder 3's three Alpine lights; until they are there the kit's snow and night)
-const KITS = QS.get('kits') === '0' ? [] : [['arena', 'arena-kit.glb', 'arena-kit.json'], ['houses', 'hp3-houses.glb', 'hp3-village.json', 'hp3-houses'], ['train', 'hp3-train.glb', 'hp3-village.json', 'hp3-train'], ['church', 'hp3-church.glb', 'hp3-village.json', 'hp3-church'], ['trunk', 'hp3-trunk.glb', 'hp3-village.json', 'hp3-trunk'], ['crags', 'crags.glb', null], ['street', 'hp3-street.glb', 'hp3-village.json', 'hp3-street'], ['forest', 'hp3-forest.glb', 'hp3-village.json', 'hp3-forest']], KIT_V = 5;   // (the pieces of the Blender lanes; what is missing is drawn with my simple shapes)
-const RIDER = { file: 'models/hp3/foxino-hp3.glb?v=1', old: 'models/foxino-snowrider.glb?v=5', h: 1.3 };   // (old: only for the clips that the new file does not have yet: the tricks)
+const KITS = QS.get('kits') === '0' ? [] : [['arena', 'arena-kit.glb', 'arena-kit.json'], ['houses', 'hp3-houses.glb', 'hp3-village.json', 'hp3-houses'], ['train', 'hp3-train.glb', 'hp3-village.json', 'hp3-train'], ['church', 'hp3-church.glb', 'hp3-village.json', 'hp3-church'], ['trunk', 'hp3-trunk.glb', 'hp3-village.json', 'hp3-trunk'], ['crags', 'crags.glb', null], ['street', 'hp3-street.glb', 'hp3-village.json', 'hp3-street'], ['forest', 'hp3-forest.glb', 'hp3-village.json', 'hp3-forest']], KIT_V = 6;   // (the pieces of the Blender lanes; what is missing is drawn with my simple shapes)
+const RIDER = { file: 'models/hp3/foxino-hp3.glb?v=2', old: 'models/foxino-snowrider.glb?v=5', h: 1.3 };   // (old: only for the clips that the new file does not have yet: the tricks)
 // the others: know = how often they know the word, lane = their side of the middle (- left), tint until their own models arrive (Blender E)
 const RIVALS = [{ name: 'Rob', know: 0.5, lane: -1.3, end: [-2.4, 1.5], tint: 0x9fd0ff, slot: 0 }, { name: 'Bruno', know: 0.6, lane: 1.3, end: [2, 0.5], tint: 0xffc07a, slot: 2 }, { name: 'Holly', know: 0.72, lane: 1.3, end: [3.9, -1.5], tint: 0xf2a8e0, slot: 3 }];   // (end: where they stop beside him behind the finish)
 const ONCE = { has: (n) => n !== 'rail_wait' && /^(land|pop|wobble|look_back|brake|wipeout|windup|slam|trick|rail_)/.test(n) };
