@@ -59,13 +59,14 @@ let RAW = null; const raw = () => { if (RAW) return RAW; const s = atob(BYTES), 
 
 const HEAD = `attribute vec3 aCalm; attribute vec4 aO, aA; uniform float uCT, uIdle, uSync, uLook; uniform vec4 uJoy, uWave; uniform vec3 uHim;
 `, BODY = `vec3 transformed = position; {
-  // aO = place x, z, the way he looks, his size; aA = his own beat, when he jumps up, place along the stand, team
+  // aO = place x, z, the way he looks, his size (below 0 = a flat one); aA = his own beat, when he jumps up, place along the stand, team
   float joy = aA.w < 0.5 ? uJoy.x : aA.w < 1.5 ? uJoy.y : aA.w < 2.5 ? uJoy.z : uJoy.w, th = aA.y * 0.75, up = smoothstep(th, th + 0.25, joy), w = abs(aA.z - uWave.x);
   up = max(up, uWave.y * (1.0 - smoothstep(uWave.z * 0.35, uWave.z, w))); float ph = aA.x * 6.2832 * (1.0 - uSync), sp = mix(4.4 + 2.6 * fract(aA.x * 7.3), 5.2, uSync), pump = 0.5 + 0.5 * sin(uCT * sp * 1.6 + ph * 3.0);
   transformed += aCalm * (1.0 - up * (1.0 - 0.24 * pump) - (1.0 - up) * 0.09 * pump * uIdle);
   float a = 0.0; if (uLook > 0.0) { a = atan(uHim.x - aO.x, uHim.z - aO.y) - aO.z; a = clamp(atan(sin(a), cos(a)), -0.85, 0.85) * uLook; } a += 0.10 * sin(uCT * 0.9 + ph) * uIdle;
+  if (aO.w < 0.0) { float e = atan(cameraPosition.x - aO.x, cameraPosition.z - aO.y) - aO.z; e = atan(sin(e), cos(e)); if (abs(e) > 1.5708) e -= sign(e) * 3.14159; a += e - clamp(e, -0.85, 0.85); }   // the flat people (aO.w below 0) turn a little, so nobody is ever a thin line
   float c = cos(a), s = sin(a); vec2 q = transformed.xz - aO.xy; transformed.xz = aO.xy + vec2(q.x * c + q.y * s, q.y * c - q.x * s);
-  transformed.y += (0.025 * uIdle + (0.36 + 0.10 * aA.y) * up) * aO.w * abs(sin(uCT * sp + ph)); }`;
+  transformed.y += (0.025 * uIdle + (0.36 + 0.10 * aA.y) * up) * abs(aO.w) * abs(sin(uCT * sp + ph)); }`;
 // a dark hall: everybody is dimmed to uHall, and the light cones brighten those they touch (uSpot = x, z, radius, strength; uSpotC = colour). o.hall = the shared numbers, see makeHallLight()
 const HALL = { head: 'uniform vec3 uHall; uniform vec4 uSpot[6]; uniform vec3 uSpotC[6];\n', at: (p) => ` { vec3 hl = uHall; for (int i = 0; i < 6; i++) hl += uSpotC[i] * uSpot[i].w * (1.0 - smoothstep(0.45, 1.0, distance(${p}, uSpot[i].xy) / uSpot[i].z)); vColor.rgb *= hl; }` };
 export function makeHallLight(color = 0x8478c8) { return { uHall: { value: new THREE.Color(color) }, uSpot: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 1, 0)) }, uSpotC: { value: Array.from({ length: 6 }, () => new THREE.Color(1, 1, 1)) } }; }
@@ -93,7 +94,7 @@ export function makeCrowd(E, seats, o = {}) {
       for (let j = 0; j < g.n; j++) { const a = j * 3, b = (v + j) * 3, d = (v + j) * 4, X = g.P[a] * z, Y = g.P[a + 1] * z, Q = g.P[a + 2] * z; A.position[b] = p.x + X * c + Q * s; A.position[b + 1] = p.y + Y; A.position[b + 2] = p.z - X * s + Q * c; const nx = g.N[a], nz = g.N[a + 2]; A.normal[b] = nx * c + nz * s; A.normal[b + 1] = g.N[a + 1]; A.normal[b + 2] = -nx * s + nz * c; const wx = g.W[a] * z, wz = g.W[a + 2] * z; A.aCalm[b] = wx * c + wz * s; A.aCalm[b + 1] = g.W[a + 1] * z; A.aCalm[b + 2] = -wx * s + wz * c;
         // light 0 .. 1 -> from the violet shadow over the colour itself to its light side
         const C = p.c[g.Z[j]], h = g.H[j], m = cl(h / 0.62), l = cl((h - 0.62) / 0.38) * 0.24; A.color[b] = C.r * (0.40 + 0.60 * m) * (1 - l) + l; A.color[b + 1] = C.g * (0.33 + 0.67 * m) * (1 - l) + l; A.color[b + 2] = C.b * (0.52 + 0.48 * m) * (1 - l) + l;
-        A.aO[d] = p.x; A.aO[d + 1] = p.z; A.aO[d + 2] = p.face; A.aO[d + 3] = z; A.aA[d] = p.ph; A.aA[d + 1] = p.th; A.aA[d + 2] = p.u || 0; A.aA[d + 3] = p.team; }
+        A.aO[d] = p.x; A.aO[d + 1] = p.z; A.aO[d + 2] = p.face; A.aO[d + 3] = lod === 'near' ? z : -z; A.aA[d] = p.ph; A.aA[d + 1] = p.th; A.aA[d + 2] = p.u || 0; A.aA[d + 3] = p.team; }
       const n = g.nf * 3; for (let j = 0; j < n; j++) I[i++] = v + g.F[j]; if (g.f === g.nf) for (let j = 0; j < n; j += 3) { I[b2++] = v + g.F[j]; I[b2++] = v + g.F[j + 2]; I[b2++] = v + g.F[j + 1]; } else for (let j = n; j < g.f * 3; j++) I[b2++] = v + g.F[j]; v += g.n; }
     const G = new THREE.BufferGeometry(); for (const k in A) G.setAttribute(k, new THREE.BufferAttribute(A[k], k[1] === 'O' || k[1] === 'A' ? 4 : 3)); G.setIndex(new THREE.BufferAttribute(I, 1)); G.computeBoundingSphere(); G.boundingSphere.radius += 0.7;
     const M = new THREE.Mesh(G, mat); M.name = 'crowd_' + lod; M.castShadow = M.receiveShadow = false; M.userData.noCast = true; M.matrixAutoUpdate = false; M.visible = false; M.userData.tris = nt; M.userData.front = nf; root.add(M); return M; };
