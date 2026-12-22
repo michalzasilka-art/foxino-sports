@@ -223,14 +223,15 @@ def voronoi(S, box):
 
 
 def slabs():
-    S0, S1, W, K = 27.0, 107.0, 19.0, 1.4                                            # K: a metre of course is 1.4 m of slope here
-    rs, S = np.random.RandomState(8), []
-    a = S0 * K - 4
-    k = 0
-    while a < S1 * K + 4:
-        for b in (-17.6, -11.9, -6.1, 0.3, 6.1, 11.9, 17.6):
-            S.append((a + (3.6 if k % 2 else 0) * (1 if b % 2 < 1 else -0.4) + rs.uniform(-2.2, 2.2), b + rs.uniform(-1, 1) * (1.6 if abs(b) < 1 else 0.35)))
-        a += 7.4
+    """the breaking face: every plate of it. Cracks = the dark lines on the snow (they lie flat, he rides over them), Plates_* = the thick plates that burst out of it: O beside the run, I on the run (only behind him)"""
+    S0, S1, W, K = 27.0, 108.0, 15.6, 1.4                                            # K: a metre of course is 1.4 m of slope here
+    rs, S, a, k = np.random.RandomState(11), [], S0 * K - 3, 0
+    while a < S1 * K + 3:
+        for b in (-14.2, -10.6, -7.4, -4.4, -1.5, 1.5, 4.4, 7.4, 10.6, 14.2):
+            if abs(b) > 14 and k % 2:
+                continue
+            S.append((a + rs.uniform(-1.3, 1.3), b + (0.8 if k % 2 else -0.8) + rs.uniform(-0.8, 0.8)))
+        a += 4.4
         k += 1
     S = np.array(S)
     cells = voronoi(S, (S0 * K, S1 * K, -W, W))
@@ -238,89 +239,97 @@ def slabs():
     def rough(p, q):                                                                  # the same break seen from both plates
         r = np.random.RandomState(int(abs(p @ (13.1, 7.7) + q @ (13.1, 7.7)) * 1000) % 99991)
         n = np.array((q[1] - p[1], p[0] - q[0]))
-        return p + (q - p) * r.uniform(0.36, 0.64) + n * r.uniform(-0.13, 0.13) * (1 if tuple(p) < tuple(q) else -1)
-    nodes, used, o = [], set(), world(66, 0, on=lambda s, d: C.y(s))
+        return p + (q - p) * r.uniform(0.36, 0.64) + n * r.uniform(-0.12, 0.12) * (1 if tuple(p) < tuple(q) else -1)
+    nodes, B, o = [], [], world(66, 0, on=lambda s, d: C.y(s))
     ride = lambda s, d: max(C.ground(s, d), C.ride(s, d)) if abs(d) <= C.hw(s) else C.ground(s, d)
     P3 = lambda q, up=0.0: world(q[0] / K, q[1], up, ride) - o
+    DEEP, MID, HI = hexl("#2A43A2"), hexl("#5C79DA"), hexl("#C3D1F8")
     for i, (P, T) in enumerate(cells):
         s, d = S[i][0] / K, S[i][1]
-        if not (S0 + 2 < s < S1 - 2) or len(P) < 3:
+        if len(P) < 3 or not (S0 + 0.5 < s < S1 - 0.5):
             continue
-        h = max(C.half_all(q) for q in (s - 3, s, s + 3))
-        if abs(d) < 9 or np.abs(P[:, 1]).min() < h - 0.7 or (d < 0 and s > 74 and rs.uniform() < 0.6) or abs(d) > 13.5:
-            continue                                                                  # (a plate is never on the run)
-        L = [q for a in range(len(P)) for q in ((P[a], rough(P[a], P[(a + 1) % len(P)])) if np.linalg.norm(P[a] - P[(a + 1) % len(P)]) > 2.2 else (P[a],))]
-        L = np.array(L)
-        L[:, 1] = np.sign(d) * np.maximum(np.abs(L[:, 1]), h)
-        c = L.mean(0)
+        L = np.array([q for a in range(len(P)) for q in ((P[a], rough(P[a], P[(a + 1) % len(P)])) if np.linalg.norm(P[a] - P[(a + 1) % len(P)]) > 3.1 else (P[a],))])
+        L = np.array([q for a, q in enumerate(L) if np.linalg.norm(q - L[a - 1]) > 0.7])
+        c, m = L.mean(0), len(L)
         r = np.linalg.norm(L - c, axis=1, keepdims=True)
+        if m < 4 or r.min() < 0.8:
+            continue
+        h = max(C.half_all(q) for q in (s - 2, s, s + 2))
+        outer = np.abs(L[:, 1]).min() > h - 0.6
+        inset = lambda w: c + (L - c) * (1 - w / r)
         ctr = P3(c)
         nn = np.cross(P3(c + (1, 0)) - P3(c - (1, 0)), P3(c + (0, 1)) - P3(c - (0, 1)))
         nn *= np.sign(nn[1]) / np.linalg.norm(nn)
-        m, th = len(L), rs.uniform(0.85, 1.25)
-        R = []
-        for ins, dn, tone, w in ((0.55, th, 0, 0.0), (0.24, 0.10, 0.80, 0.25), (0.46, 0.0, 1.0, 1.0)):   # foot, the edge, the light top
-            q = c + (L - c) * (1 - (ins + rs.uniform(-0.05, 0.05, (m, 1))) / r)
-            p = np.array([P3(u) for u in q]) - nn * dn - ctr
+        ring = lambda I0, n0, n1: [f for b in range(m) for f in ((I0 + b, I0 + (b + 1) % m, n0 + (b + 1) % m), (I0 + b, n0 + (b + 1) % m, n0 + b))]
+
+        def face(V, N, I):
+            V, N, I = np.asarray(V), np.asarray(N), np.array(I)
+            f = np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]])
+            bad = np.einsum("ij,ij->i", f, N[I[:, 0]] + N[I[:, 1]] + N[I[:, 2]]) < 0
+            I[bad] = I[bad][:, ::-1]
+            return V, N / np.linalg.norm(N, axis=1, keepdims=True), I
+        # the plate itself, round its own middle
+        th, V, N, Cc = 1.9 if outer else 1.35, [], [], []
+        jag = rs.uniform(-0.07, 0.07, (m, 1))
+        for ins, dn, col, w in ((0.42, th, DEEP, 0.0), (0.26, 0.30, MID, 0.0), (0.20, 0.07, HI, 0.05), (0.20, 0.07, M.SNOW, 0.62), (0.40, 0.0, M.SNOW, 1.0)):
+            p = np.array([P3(u) for u in inset(ins + jag)]) - nn * dn - ctr
             out = p - nn * (p @ nn)[:, None]
             out /= np.linalg.norm(out, axis=1, keepdims=True)
-            n = out * (1 - w) + nn * w
-            col = lerp(np.broadcast_to(hexl("#6E8AD8"), (m, 3)), M.SNOW, np.full(m, tone))
-            R.append((p, n / np.linalg.norm(n, axis=1, keepdims=True), col))
-        V, N, Cc = [r0[0] for r0 in R] + [nn[None] * 0.07], [r0[1] for r0 in R] + [nn[None]], [r0[2] for r0 in R] + [M.SNOW[None]]
-        I = [f for a in range(2) for b in range(m) for f in ((a * m + b, a * m + (b + 1) % m, (a + 1) * m + (b + 1) % m), (a * m + b, (a + 1) * m + (b + 1) % m, (a + 1) * m + b))] + [(2 * m + b, 2 * m + (b + 1) % m, 3 * m) for b in range(m)]
-        V, N, Cc, I = np.concatenate(V), np.concatenate(N), np.concatenate(Cc), np.array(I)
-        f = np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]])
-        if (np.einsum("ij,ij->i", f, N[I[:, 0]])).sum() < 0:
-            I = I[:, ::-1]
-        nodes.append(dict(name="Slab_%03d_%s%02d" % (round(s), "L" if d < 0 else "R", len(nodes)), at=ctr, mesh=[("M_ToySnow", stone.tidy([V, N, Cc, I]))]))
-        used.add(i)
-    # the cracks: a dark open line with a light lip on the lower side; sorted from the top of the face down, so the game can let them run ahead of him
-    B, done = [], set()
-    for i, (P, T) in enumerate(cells):
-        for a in range(len(P)):
-            j, p, q = T[a], P[a], P[(a + 1) % len(P)]
-            k = (min(i, j), max(i, j))
-            if j < 0 or k in done or np.linalg.norm(p - q) < 1.0:
-                continue
-            done.add(k)
-            by = (i in used) + (j in used)
-            e = min(abs(p[1]), abs(q[1]))
-            across = abs(q[1] - p[1]) > abs(q[0] - p[0])
-            if by == 2 or e > 7.4 or rs.uniform() > (0.4 if by else 0.68 if across else 0.36):
-                continue
-            t = (q - p) / np.linalg.norm(q - p)
-            n = np.array((-t[1], t[0]))
-            n *= np.sign(n[0]) if abs(n[0]) > 0.5 else np.sign(n[1] * (p[1] + q[1]))    # the broken wall looks up the slope at him, or in towards the run
-            w0 = rs.uniform(0.20, 0.40)
-            m1 = rough(p, q)
-            V, Cc, Nn = [], [], []
-            for u, w, z in ((p - t * 0.1, 0.55, 0.6), (rough(p, m1), rs.uniform(0.8, 1.3), 1.0), (m1, rs.uniform(1.0, 1.7), 1.0), (rough(m1, q), rs.uniform(0.7, 1.3), 1.0), (q + t * 0.1, 0.55, 0.6)):
-                w *= w0
-                near = abs(u[1] - weave(u[0] / K))                # low where he rides, high beside him
-                h = (0.04 + 0.17 * sst(1.4, 3.6, near)) * z * (0.8 + 0.4 * rs.uniform())
-                o1 = 0.045 + 0.0065 * (len(B) % 7)
-                a0, a1, a2, a3 = P3(u - n * w, o1), P3(u + n * w * 0.30, o1), P3(u + n * w * 0.42, o1 + h), P3(u + n * (w * 0.42 + 0.35 + 2.6 * h), o1 - 0.035)
-                V += [a0, a1, a1, a2, a2, a3]
-                Cc += [hexl("#D3DEFA"), hexl("#2C47A6"), hexl("#3F5EC0"), hexl("#B4C6F2"), M.SNOW, M.SNOW]
-            V = np.array(V)
-            up = np.cross(V[25] - V[1], V[1] - V[0])
-            up *= np.sign(up[1]) / np.linalg.norm(up)
-            I = [(r0 + a, r0 + 6 + a, r0 + 6 + a + 1, r0 + a + 1) for r0 in range(0, 24, 6) for a in (0, 2, 4)]
-            I = np.array([f for a, b, c1, d1 in I for f in ((a, b, c1), (a, c1, d1))])
-            wall = P3(p) - P3(p + n)
-            wall[1] = 0
-            wall /= np.linalg.norm(wall)                                               # (level, up the slope: on a 45 degree face the broken wall leans over)
-            for k, f in enumerate(I):
-                g = np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]])
-                if g @ (wall + 0.15 * up if k % 6 in (2, 3) else up) < 0:
-                    I[k] = f[::-1].copy()
-            Nn = np.tile(np.stack([up, up, wall + up * 0.3, wall * 0.5 + up, up, up]), (5, 1))
-            B.append(((p[0] + q[0]) / 2, stone.tidy([V, Nn / np.linalg.norm(Nn, axis=1, keepdims=True), np.array(Cc), I])))
+            V.append(p), N.append(out * (1 - w) + nn * w), Cc.append(np.repeat(col[None], m, 0))
+        V.append(nn[None] * 0.05), N.append(nn[None]), Cc.append(M.SNOW[None])
+        I = ring(0, m, 0) + ring(m, 2 * m, 0) + ring(3 * m, 4 * m, 0) + [(4 * m + b, 4 * m + (b + 1) % m, 5 * m) for b in range(m)]
+        V, N, I = face(np.concatenate(V), np.concatenate(N), I)
+        nodes.append(dict(name="Slab_%03d_%s%s%03d" % (round(s), "L" if d < 0 else "R", "O" if outer else "I", len(nodes)), at=ctr, mesh=[("M_ToySnow", stone.tidy([V, N, np.concatenate(Cc), I]))]))
+        # its dark line on the snow, with a low light lip
+        up, g, wide = 0.045 + 0.004 * (i % 4), np.array([[0.05 + 0.42 * (abs(math.sin(q @ (12.9, 78.2)) * 43758.5) % 1.0) ** 1.8] for q in L]), rs.uniform(0.35, 0.55)      # (a crack opens and closes, the same from both plates)
+        a0, a1 = np.array([P3(u, up) for u in inset(0.004)]), np.array([P3(u, up) for u in inset(g)])
+        V, N, Cc, I = [a0, a1], [np.repeat(nn[None], m, 0)] * 2, [np.repeat(DEEP[None], m, 0), np.repeat(lerp(DEEP[None], MID[None], np.array([0.6])), m, 0)], ring(0, m, 0)
+        if not outer:
+            V += [np.array([P3(u, up + 0.03) for u in inset(g + 0.01)]), np.array([P3(u, -0.03) for u in inset(g + wide)])]
+            N += [np.repeat(nn[None], m, 0)] * 2
+            Cc += [np.repeat(M.SNOW[None], m, 0)] * 2
+            I = I + ring(2 * m, 3 * m, 0)
+        V, N, I = face(np.concatenate(V), np.concatenate(N), I)
+        B.append((S[i][0], stone.tidy([V, N, np.concatenate(Cc), I])))
     B.sort(key=lambda b: b[0])
+    n, X = [len(q["mesh"][0][1][3]) for q in nodes], nodes
+    log("outside", sum("O" in q["name"][9:] for q in X))
+    # two meshes for all plates (136 nodes would weigh five times as much): the game finds the single plates again, they do not touch each other
+    nodes = [dict(name="Plates_" + w, mesh=[("M_ToySnow", [np.asarray(x) for x in M.join([[q["mesh"][0][1][0] + q["at"], *q["mesh"][0][1][1:]] for q in X if w in q["name"][9:]])])]) for w in "IO"]
     nodes.append(dict(name="Cracks", mesh=[("M_ToySnow", [np.asarray(x) for x in M.join([b for _, b in B])])]))
-    log("plates", len(used), "triangles", sum(len(n["mesh"][0][1][3]) for n in nodes[:-1]), "half", round(C.half_all(60), 2), "nearest to the run", round(min(np.abs(cells[i][0][:, 1]).min() for i in used), 2), "cracks", len(B), "from s", round(B[0][0] / K, 1), "to", round(B[-1][0] / K, 1), "origin", o.round(2))
+    log("plates", len(n), "triangles", sum(n), "each", round(sum(n) / len(n)), "lines", sum(len(b[3]) for _, b in B), "half", round(C.half_all(60), 2))
     save("slabs", nodes)
+
+
+# ------------------------------------------------------------------ what whips past him in the first 120 m: rock teeth that break through the snow, and blades of snow the wind has cut
+def close():
+    nodes = []
+    for name, seed, L in (("tooth_a", 3, ((0, 0, 0.62, 1.30, "point", (0.55, 1.35), 0.10), (0.42, 0.75, 0.40, 0.62, "step", (0.8, 1.2), 0.05))),
+                          ("tooth_b", 8, ((0, 0, 0.80, 0.80, "step", (0.75, 1.25), 0.06), (-0.30, -0.78, 0.42, 0.44, "point", (0.8, 1.1), 0.0), (0.25, 0.95, 0.36, 0.36, "step", (1.0, 1.0), 0.0))),
+                          ("tooth_c", 14, ((0, 0, 0.56, 1.75, "point", (0.60, 1.20), -0.16), (0.10, -0.72, 0.46, 0.95, "point", (0.7, 1.2), -0.08)))):
+        rs = np.random.RandomState(seed)
+        B = [wedge(rs, x, z, r, -2.2, h, top, 5, slope=(7, 17), lean=(0.05, ln), flat=fl, turn=math.pi / 2 + rs.uniform(-0.2, 0.2), snow=0.8 if top == "step" else 0.0, edge=0.07, light=1.0) for x, z, r, h, top, fl, ln in L]
+        m = stone.build(B, None, 0, seed, warm=0.25, fine=True, snow_h=0.34)
+        # the snow the wind has packed against it: a skirt that runs out into the slope
+        n = 12
+        a = np.arange(n + 1) / n * 2 * math.pi
+        far_ = 1.0 + 0.35 * noise(np.cos(a) * 1.4 + seed, np.sin(a) * 1.4, seed=seed)
+        R = np.stack([np.stack([np.cos(a) * r * k, np.full(n + 1, y), np.sin(a) * r * k2 + z], 1) for r, k, k2, y, z in ((0.42, 0.85, 1.35, 0.26, 0.0), (0.95 * far_, 0.8, 1.35, 0.10, 0.10), (1.45 * far_, 0.8, 1.45, -0.14, 0.25))])
+        m = more(m, "M_ToySnow", [sheet(R, np.stack([np.repeat(c[None], n + 1, 0) for c in (hexl("#A9BCF0"), M.SNOW, M.SNOW)]), (0, 1, 0), close=True)])
+        nodes.append(dict(name=name, mesh=m))
+    for name, seed, ln, h in (("fin_a", 5, 3.6, 0.72), ("fin_b", 6, 2.5, 1.02)):                # the crest hangs over to -x, long along the way he rides
+        n = 9
+        u = np.linspace(0, 1, n + 1)
+        H = h * np.sin(math.pi * u ** 0.62) ** 0.8 * (1 + 0.20 * noise(u * 5, 0.3, seed=seed))
+        z = (u - 0.42) * ln
+        w = 0.55 + 0.75 * H
+        X = np.stack([1.15 * w, 0.62 * w, 0.10 * w - 0.06, -0.26 * w, -0.20 * w, 0.02 * w, -0.40 * w], 1)      # the long back, the crest, under the overhang, the foot
+        Y = np.stack([np.full(n + 1, -0.12), 0.42 * H, 0.92 * H, H, 0.84 * H, 0.30 * H, np.full(n + 1, -0.12)], 1)
+        P = np.stack([X, Y, np.repeat(z[:, None], 7, 1) + 0.25 * Y], 2)
+        Cc = np.stack([np.repeat(c[None], n + 1, 0) for c in (M.SNOW, M.SNOW, M.SNOW, M.SNOW, hexl("#8FA6EC"), hexl("#6F8AE0"), hexl("#C4D2F8"))], 1)
+        a, b = sheet(P[:, :4], Cc[:, :4], (0.3, 1, 0)), sheet(P[:, 3:], Cc[:, 3:], (-1, 0.1, 0))      # two sheets: the crest stays a sharp line
+        nodes.append(dict(name=name, mesh=[("M_ToySnow", stone.tidy([np.asarray(x) for x in M.join([a, b])]))]))
+    save("close", nodes)
 
 
 # ------------------------------------------------------------------ dark crags that stand beside the run: four pieces, used many times
