@@ -55,7 +55,11 @@ class Course:
         if not F or F['id'] != O['id'] or d < self.OFF * 0.5: return 0
         x = s - F['s0']; return O['depth'] * _ss(O['x0'], O['x0'] + 5, x) * (1 - _ss(O['x1'] - 5, O['x1'], x))
     def ride(self, s, d=0):
-        H = self.hw(s); return self.y(s) + self.bank(s) * _cl(d, -H, H) + self.feat(s) - self.ford_dip(s, d)
+        H = self.hw(s); return self.y(s) + self.bank(s) * _cl(d, -H, H) + self.feat(s) - self.ford_dip(s, d) + self.kick(s)
+    def kick(self, s):   # the one small jump on every path of a fork
+        F = self.fork(s); K = self.C['fork']['kick']
+        if not F: return 0
+        x = s - F['s0'] - K['x']; return K['lip'] * (x / K['len']) ** K['pow'] if 0 < x < K['len'] else 0
     def brook_at(self, s, d, reach=9):
         B = self.C['brook']['rows']
         if s < B[0][0] - reach or s > B[-1][0] + reach: return None

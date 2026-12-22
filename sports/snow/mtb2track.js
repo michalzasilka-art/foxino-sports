@@ -28,11 +28,11 @@ export function makeTrack(C) {
     // ---- ramps, landings, rollers: heights over the centre line ----
     feat(s, noRamps = false) { let h = 0; for (const F of C.features) if (s > F.s0 && s < F.s1 && !(noRamps && F.kind === 'ramp')) h += pl(F.profile, s - F.s0); return h; },
     featUp: (s) => T.feat(s, true),   // (how far the trail itself stands over the ground: landings, table tops, rollers; a ramp is a piece of its own)
-    bonusH(s, F = T.fork(s)) { if (!F) return 0; const B = C.fork.bonus, x = s - F.s0 - B.x; return x > 0 && x < B.len ? B.lip * Math.pow(x / B.len, B.pow) : 0; },
+    kickH(s, K, F = T.fork(s)) { if (!F) return 0; const x = s - F.s0 - K.x; return x > 0 && x < K.len ? K.lip * Math.pow(x / K.len, K.pow) : 0; },   // (K = C.fork.kick: the one jump of every path; C.fork.bonus: the second one of a right path)
     // the right-hand path of the brook fork goes down through the shallow water
     fordDip(s, d) { const F = T.fork(s); if (!F || F.id !== FO.id || d < OFF * 0.5) return 0; const x = s - F.s0; return FO.depth * sstep(FO.x0, FO.x0 + 5, x) * (1 - sstep(FO.x1 - 5, FO.x1, x)); },
-    // the surface he rides on; bonus: the small ramp of a right path is up
-    ride: (s, d = 0, bonus = false, noRamps = false) => { const H = hw(s); return T.y(s) + T.bank(s) * cl(d, -H, H) + T.feat(s, noRamps) - T.fordDip(s, d) + (bonus ? T.bonusH(s) : 0); },
+    // the surface he rides on; bonus: the second jump of a right path is up
+    ride: (s, d = 0, bonus = false, noRamps = false) => { const H = hw(s); return T.y(s) + T.bank(s) * cl(d, -H, H) + T.feat(s, noRamps) - T.fordDip(s, d) + (noRamps ? 0 : T.kickH(s, C.fork.kick)) + (bonus ? T.kickH(s, C.fork.bonus) : 0); },
     inVoid(s) { for (const V of C.voids) if (s > V.s0 && s < V.s1) return V; return null; },
     deck(s, k = 1) { for (const D of C.decks) if (s > D.s0 && s < D.s1 && (D.k == null || D.k === k)) return D; return null; },   // k = the path of a fork
     // what is under his wheels: 'earth' | 'wood' | 'water' | 'air' (for sounds and dust). k = his path
@@ -50,8 +50,8 @@ export function makeTrack(C) {
       for (const V of G.cuts) if (s > V.s0 - V.bank && s < V.s1 + V.bank) { const f = sstep(V.s0 - V.bank, V.s0, s) * (1 - sstep(V.s1, V.s1 + V.bank, s)) * (V.half ? 1 - sstep(V.half, V.half + V.bank, Math.abs(d)) : 1); y += (V.y - y) * f; }   // (the gap of q10, the pond)
       const b = T.brookAt(s, d); if (b && b.e < b.half + BK.bank + 2.5) { const lev = b.y + 0.12; if (lev > y) y += (lev - y) * (1 - sstep(b.half + BK.bank, b.half + BK.bank + 2.5, b.e)); y += (b.y - BK.depth - y) * (1 - sstep(b.half * 0.75, b.half + BK.bank, b.e)); }   // (the brook digs its bed)
       return y; },
-    // ---- a flight: u = 0 at the lip .. 1 at the landing (ok = the right answer's flight) ----
-    flight(J, ok) { const F = ok ? J.right : J.wrong, y0 = T.ride(J.lip - 0.001), y1 = T.ride(J.lip + F.D); return { ...F, s0: J.lip, s1: J.lip + F.D, y0, y1, v: F.D / F.T, y: (u) => y0 + (y1 - y0) * u + 4 * F.H * u * (1 - u), dy: (u) => (y1 - y0 + 4 * F.H * (1 - 2 * u)) / F.T }; },
+    // ---- a flight: u = 0 at the lip .. 1 at the landing ----
+    flight(J) { const F = J.right, y0 = T.ride(J.lip - 0.001), y1 = T.ride(J.lip + F.D); return { ...F, s0: J.lip, s1: J.lip + F.D, y0, y1, v: F.D / F.T, y: (u) => y0 + (y1 - y0) * u + 4 * F.H * u * (1 - u), dy: (u) => (y1 - y0 + 4 * F.H * (1 - 2 * u)) / F.T }; },
     part(s) { let w = C.parts[0]; for (const W of C.parts) if (s >= W.s0) w = W; return w; },
     // ---- keep-out: may something of radius r and height top..bottom (over the trail) stand at (s, d)? returns null when it may, else why not ----
     // e = metres from the outer edge of the border (in a fork: of the nearest path) to the piece. A tree is asked twice: its trunk, and its crown (own r, bottom)
