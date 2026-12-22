@@ -59,6 +59,7 @@ export function makeTrack(C) {
       const K = C.keepOut; let e = 1e9; if (s + r < C.start.from) return null;   // (behind the start of the trail)
       for (let q = s - r; q <= s + r + 1e-6; q += Math.max(0.5, r / 2 || 0.5)) { const w = T.spread(q), H = hw(q), h = H + (PW - H) * sstep(0, 0.6, w) + BO.width; e = Math.min(e, (w > 0 ? Math.min(...[0, 1, 2].map((k) => Math.abs(d - (k - 1) * OFF * w))) : Math.abs(d)) - h); }
       e -= r; if (bottom < K.height) { if (e < K.small) return 'on the trail'; if (top > 1 && bottom < 1.6 && e < K.trunk) return 'too close to the trail'; if (top > 1.6 && e < K.crown) return 'in the camera corridor'; }
+      { const G = C.log; if (s + r > G.s0 && s - r < G.s1 && Math.abs(d) - r < G.outer + 0.2 && bottom < G.axis + G.outer) return 'in the hollow tree'; }
       for (const B of K.boxes) if (s + r > B.s0 && s - r < B.s1 && Math.abs(d) - r < B.half && bottom < B.top && top > (B.bottom || 0)) return 'in ' + B.id;
       for (const B of K.bends) if (s + r > B.s0 && s - r < B.s1 && top > K.sightTop && bottom < K.height) { if (Math.sign(d) === B.side ? e < K.inside : top > 1.6 && e < K.outer) return Math.sign(d) === B.side ? 'on the inside of a bend (hides the way ahead)' : 'on the outside of a bend (the camera swings out there)'; }
       return null; },

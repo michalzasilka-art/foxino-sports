@@ -105,6 +105,8 @@ class Course:
             if e < K['small']: return 'on the trail'
             if top > 1 and bottom < 1.6 and e < K['trunk']: return 'too close to the trail'
             if top > 1.6 and e < K['crown']: return 'in the camera corridor'
+        G = self.C['log']
+        if s + r > G['s0'] and s - r < G['s1'] and abs(d) - r < G['outer'] + 0.2 and bottom < G['axis'] + G['outer']: return 'in the hollow tree'
         for B in K['boxes']:
             if s + r > B['s0'] and s - r < B['s1'] and abs(d) - r < B['half'] and bottom < B['top'] and top > B.get('bottom', 0): return 'in ' + B['id']
         for B in K['bends']:
