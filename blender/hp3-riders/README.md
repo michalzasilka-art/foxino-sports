@@ -10,6 +10,8 @@ Blender's own Python (numpy), no window, no render queue, about 6 minutes for al
     python hr_rival.py <out folder> [rob,bear,hare] [clip,clip]
     python hr_verify.py <foxino-snowrider.glb> <foxino-hp3.glb>  # proof: the shipped Foxino, byte for byte
     node hr_mix.mjs <rider.glb>                                  # real three.js mixer + boots.js: boots, joints, 500 mixes
+    python hr_slim.py <rider.glb> <small.glb>                    # LAST STEP: a third of the size (meshopt, clips as one block; clips() in boots.js unpacks them)
+    node hr_same.mjs <rider.glb> <small.glb>                     # proves that the small file is the same rider (meshes, face keys, picture, all clips)
     python hr_through.py <rider.glb>                             # goes any part of him through the board? (fingers round the edge in a grab are normal)
 
 With the heavy token:
@@ -29,7 +31,7 @@ With the heavy token:
 | hr_board.py | the rivals' boards (colours in `LOOK`) |
 | hr_gear.py | helmet, goggles, knee guards of the tagged version; not used now |
 | hr_rival.py | Rob, Bruno, Holly: bodies from the jet ski files, bindings, goggles, boots, neck warmer; `FIT` = how a pose is fitted to them |
-| hr_pack.py, hr_verify.py, hr_mix.mjs, hr_through.py, hr_qa.py | writes and checks the files |
+| hr_pack.py, hr_verify.py, hr_mix.mjs, hr_through.py, hr_qa.py, hr_slim.py, hr_same.mjs | writes and checks the files |
 | view.html, shoot.cjs | pictures in the game's own toy material |
 | hr_sheet.py, label.ps1 | the first sheet |
 
@@ -45,3 +47,5 @@ With the heavy token:
 
 - `buckles()` in hr_draft.py: 468 points of the shipped body hung on the wrong bone (boot buckles on the thigh, tabs and rivets on the foot, the left trouser button by 19 % on the hand) and floated in deep bends. They got the weights of the surface beside them; shape and rest pose are unchanged.
 - Heel-side carve of Foxino: the rear hand stays 12 cm (file size) over the snow.
+
+**The files in sports/snow/models/hp3 are the small ones** (hr_slim.py). hr_verify.py, hr_qa.py and hr_through.py read only full files: build them again with hr_pack.py / hr_rival.py, or take them from commit 335ccfc.

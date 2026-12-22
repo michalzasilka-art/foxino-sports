@@ -34,3 +34,18 @@ export function carver(acts, full = 0.78, speed = 9) {
   for (const a of [R, L]) { a.enabled = true; a.setEffectiveTimeScale(1); a.weight = 0; a.play(); }
   return (own, dt, now = false) => { const to = Math.max(-1, Math.min(1, own / full)); e += (to - e) * (1 - Math.exp(-(now ? 24 : speed) * dt)); if (Math.abs(e) < 0.004 && !to) e = 0; R.weight = Math.max(0, e); L.weight = Math.max(0, -e); const w = 1 - Math.abs(e); for (const a of base) a.weight = w; return e; };      // (.weight, not setEffectiveWeight: running cross-fades go on)
 }
+
+// The clips of the rider files are one packed block (a glTF clip list would cost 170 KB of text for each rider). Right after loading, before the mixer:
+//   const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(file); await clips(g, THREE);      g.animations is then the full list of AnimationClips, names as always
+// A file that still has its clips the usual way is left alone.
+export async function clips(g, THREE) {
+  const C = g.userData && g.userData.clips; if (!C || g.animations.length) return g.animations; const P = g.parser, view = (i) => P.getDependency('bufferView', i), [cn, tm, rt, ps] = await Promise.all([C.count, C.time, C.rot, C.pos].map(view)), N = new Uint8Array(cn), D = new Uint8Array(tm), Q = new Int16Array(rt), M = new Uint16Array(ps);
+  const turn = await Promise.all(C.turn.map((i) => P.getDependency('node', i))), move = await Promise.all(C.move.map((m) => P.getDependency('node', m[0]))); let c = 0, t = 0, q = 0, m = 0;
+  for (const [name, T] of C.names) {
+    const tracks = [], f = T / Math.round(T * 60), times = (n) => { const a = new Float32Array(n); let k = 0; for (let i = 0; i < n; i++) a[i] = Math.min(T, (k += D[t++]) * f); return a; };
+    for (const o of turn) { const n = N[c++], a = times(n), v = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) v[i] = Q[q++] / 32767; tracks.push(new THREE.QuaternionKeyframeTrack(o.name + '.quaternion', a, v)); }
+    move.forEach((o, i) => { const n = N[c++], a = times(n), v = new Float32Array(n * 3), [, lo, k] = C.move[i]; for (let y = 0; y < n; y++, m += 4) for (let x = 0; x < 3; x++) v[y * 3 + x] = lo[x] + M[m + x] * k; tracks.push(new THREE.VectorKeyframeTrack(o.name + '.position', a, v)); });
+    g.animations.push(new THREE.AnimationClip(name, T, tracks));
+  }
+  return g.animations;
+}
