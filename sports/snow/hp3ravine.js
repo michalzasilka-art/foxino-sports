@@ -3,7 +3,7 @@
 // One file per piece in models/hp3/ (rv-*.glb), built by blender/hp3-ravine/ravine.py. A node X with a sister X_LOD1 gets lighter from a distance on. With W.melt (hp3world.js) the pieces are melted together: few draws.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
-import { applyToy, toyMaterial } from '../toy/toykit.js?v=3';
+import { applyToy, toyMaterial } from '../toy/toykit.js?v=4';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 
 const V = 2, DIR = 'models/hp3/';

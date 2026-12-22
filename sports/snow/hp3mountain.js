@@ -5,7 +5,7 @@
 //            and a plate bursts out as soon as nobody has to ride over it any more: beside the lines at once, on a line right behind the last board. M.slabs.auto = false: then nobody moves them but you.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
-import { applyToy, toyMaterial } from '../toy/toykit.js?v=3';
+import { applyToy, toyMaterial } from '../toy/toykit.js?v=4';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 
 const V = 5, DIR = 'models/hp3/';

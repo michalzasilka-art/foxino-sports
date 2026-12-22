@@ -11,7 +11,7 @@
 //   ACT.pipe = makePipe(...)                  his line through the pipe, by the seconds he is in it
 // One camera: every view is { yaw, el, dist, fov, x, y, roll } round him, the views are mixed, and the lens always looks so that he is exactly where the view
 // wants him in the picture. So it moves on arcs, never cuts, and he can not leave the picture.
-import { toyMaterial } from '../toy/toykit.js?v=3';
+import { toyMaterial } from '../toy/toykit.js?v=4';
 import { makeAvalanche, makeFire } from '../toy/toysnow.js?v=1';
 // (3) angles in degrees, metres, seconds; share = his height as a part of the picture's height (in the hero view: what he really takes up, crouched or stretched); az + = the lens stands on his right, el + = over him; x, y = -1 .. 1.
 export const OWNCLIPS = true;   // (every clip this file plays is in Blender E's foxino-hp3.glb: the old file is not needed for them any more)

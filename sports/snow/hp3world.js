@@ -3,7 +3,7 @@
 //   W = makeWorld(E, T, { low, shade })      W.draw(s, camera) every frame after the camera     W.update(rdt, s)     W.tint(k0, k1) gold .. blue .. night 0 .. 2
 //   W.find(name)  a node anywhere in the world (Rotor, Car_0, Ring_1 …)     W.solids = [{ x, z, r, y0, y1 }]  trunks, rocks, masts, houses (the lens keeps clear of them)
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { toyMaterial, applyToy, makeField } from '../toy/toykit.js?v=3';
+import { toyMaterial, applyToy, makeField } from '../toy/toykit.js?v=4';
 import { makeFloods, makeGlowLines } from '../toy/toysnow.js?v=1';
 import { sstep } from './hp3track.js?v=1';
 import { makeArena } from './hp3arena.js?v=5';
