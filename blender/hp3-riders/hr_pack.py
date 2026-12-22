@@ -1,6 +1,6 @@
 """The finished rider file: python hr_pack.py <out.glb> [clip names, comma]
-foxino-hp3.glb = the shipped foxino-snowrider.glb: body, skin, face keys and colour picture byte for byte, the skeleton as it was; all old clips and the old board are out;
-new: board, goggles, open helmet, knee guards as ONE skinned piece ('Gear', M_ToyShiny, vertex colours) + the see-through pane ('GearPane', M_ToyGlass), the face key 'Fierce', the clips of hr_clips.py and hr_tricks.py."""
+foxino-hp3.glb = the shipped foxino-snowrider.glb: body, board, face keys and colour picture byte for byte, the skeleton as it was; new are only the clips of hr_clips.py and hr_tricks.py and the weights of 468 points.
+(The version with helmet, guards and new board: git tag hp3-riders-helmet. gear_in() and fierce() still serve the rivals and that version.)"""
 from hr_draft import *
 from hr_tricks import CLIPS
 FIERCE = dict(stance_idle=.35, ride=.55, steep=.8, tuck=1, carve_right=.85, carve_left=.85, crouch=.9, pump=.7, pop=1, air=.6, land=.8, land_deep=1, wobble=1, look_back=.5, brake=.6, cheer=0.)
@@ -80,7 +80,7 @@ def boots(o, fox):
     p = fox.p; X = p.X; T, R = p.local(CLIPS['ride'][2](0.)); W, Q = fox.r.fk(T, R); b = X['Board']; s = float(np.mean(fox.r.SW[b])); o.j['nodes'][b]['extras'] = dict(boots=[[round(float(v), 6) for v in (*(qrot(qinv(Q[b]), W[i] - W[b]) / s), *qmul(qinv(Q[b]), Q[i]))] for i in (X['LeftFoot'], X['RightFoot'])])
 
 
-def animate(o, fox, body, names, tols=((.14, 4e-4), (.28, 7e-4))):
+def animate(o, fox, body, names, tols=((.14, 4e-4), (.28, 7e-4)), face=True):
     """the clips, thinned; all keys in three shared pieces"""
     j = o.j; j['animations'] = []; share, seen = {}, {}; nm = j['meshes'][j['nodes'][body]['mesh']].get('extras', {}).get('targetNames', []); nk = len(nm); info = {}
     def put(a, typ, mm=False):
@@ -98,19 +98,19 @@ def animate(o, fox, body, names, tols=((.14, 4e-4), (.28, 7e-4))):
                 if path == 'rotation': q = q / np.linalg.norm(q, axis=1, keepdims=True)
                 if len(t) == 2 and np.abs(q[0] - q[1]).max() < 2e-5: q = q[[0, 0]]
                 chan(i, path, t, q, typ)
-        if nk: w = np.zeros((2, nk)); w[:, nm.index('MouthClosed')] = 1; w[:, nm.index('Fierce')] = FIERCE.get(n, 1. if 'slam' in n else .8); chan(body, 'weights', np.array([0, T]), w.reshape(-1, 1), 'SCALAR')
+        if nk and face: w = np.zeros((2, nk)); w[:, nm.index('MouthClosed')] = 1; w[:, nm.index('Fierce')] = FIERCE.get(n, 1. if 'slam' in n else .8); chan(body, 'weights', np.array([0, T]), w.reshape(-1, 1), 'SCALAR')
         j['animations'].append(A); info[n] = (round(T, 2), len(share['VEC4'][1]) - k0, round(float(swing), 1))
     for i, b in share.values(): o.d[i] = bytes(b); j['bufferViews'][i]['byteLength'] = len(b)
     return info
 
 
 def fox_file(path, names=None):
-    fox = Fox(); r = fox.r; body = fox.body; dead = next(i for i, n in enumerate(r.N) if 'mesh' in n and i != body); d, dn = fierce(Rider(os.path.join(MODELS, 'foxino-snowrider.glb')), body); o = Out(r); j = o.j
-    for k in ('mesh', 'skin', 'translation', 'rotation', 'scale'): j['nodes'][dead].pop(k, None)
-    j['nodes'][dead]['name'] = 'OldBoard'; root = next(i for i, n in enumerate(j['nodes']) if n.get('name') == 'Foxino'); p = j['meshes'][j['nodes'][body]['mesh']]['primitives'][0]; q = np.nonzero(np.abs(d).max(1) > 0)[0]; ix = o.view(q.astype(np.uint16)); t = {}
-    for key, v in (('POSITION', d[q]), ('NORMAL', dn[q])): v = v.astype(np.float32); iv = o.view(v); j['accessors'].append(dict(componentType=5126, count=len(d), type='VEC3', min=np.minimum(v.min(0), 0).astype(float).tolist(), max=np.maximum(v.max(0), 0).astype(float).tolist(), sparse=dict(count=len(q), indices=dict(bufferView=ix, componentType=5123), values=dict(bufferView=iv)))); t[key] = len(j['accessors']) - 1
-    m = j['meshes'][j['nodes'][body]['mesh']]; p['targets'].append(t); m['extras']['targetNames'].append('Fierce'); m['weights'] = [0.] * len(p['targets']); n = gear_in(o, fox, body, root); boots(o, fox); info = animate(o, fox, body, names or list(CLIPS)); o.write(path); return n, len(q), info
+    """the shipped file as it is: meshes, picture, materials, old board, face keys, skeleton. New: the clips, the weights of 468 points (hr_draft.buckles), and where the boots stand (for boots.js)"""
+    fox = Fox(); r = fox.r; o = Out(r); j = o.j; i, k, pts, J4, W4 = fox.fixed; at = j['meshes'][j['nodes'][i]['mesh']]['primitives'][k]['attributes']
+    for key, v in (('JOINTS_0', J4), ('WEIGHTS_0', W4)):
+        a = j['accessors'][at[key]]; b = j['bufferViews'][a['bufferView']]; d = np.frombuffer(o.d[a['bufferView']], np.uint8).reshape(-1, b['byteStride']).copy(); d[a.get('byteOffset', 0) // b['byteStride'] + pts] = v; o.d[a['bufferView']] = d.tobytes()      # (in place: the layout of the file stays)
+    boots(o, fox); info = animate(o, fox, fox.body, names or list(CLIPS), face=False); o.write(path); return len(pts), info
 
 
 if __name__ == '__main__':
-    a = sys.argv[1]; os.makedirs(os.path.dirname(os.path.abspath(a)), exist_ok=True); n, q, info = fox_file(a, sys.argv[2].split(',') if len(sys.argv) > 2 else None); print(os.path.basename(a), os.path.getsize(a), 'bytes, gear', n, 'triangles, Fierce moves', q, 'points'); [print('   %-14s %5.2f s %6d bytes  elbow/knee swing %.0f deg a frame' % (k, *v)) for k, v in info.items()]
+    a = sys.argv[1]; os.makedirs(os.path.dirname(os.path.abspath(a)), exist_ok=True); n, info = fox_file(a, sys.argv[2].split(',') if len(sys.argv) > 2 else None); print(os.path.basename(a), os.path.getsize(a), 'bytes,', n, 'points with new weights'); [print('   %-14s %5.2f s %6d bytes  elbow/knee swing %.0f deg a frame' % (k, *v)) for k, v in info.items()]
