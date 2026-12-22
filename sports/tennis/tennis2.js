@@ -13,7 +13,8 @@ import { makePodium } from '../toy/toypodium.js?v=1';
 import { mountQuality } from '../quality-ui.js?v=1';
 import { QL } from '../perf.js?v=4';
 import { MP } from '../mp.js?v=3';
-import { sfx, unlock, isMuted, setMuted, crowd } from '/penalty/sound.js';
+import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
+import { makeStadium } from '../toy/toystad.js?v=1';
 import { makeCourt, C } from './tennis2world.js?v=1';
 import { makeFox, makeRobot, useRacket } from './tennis2fig.js?v=1';
 
@@ -42,7 +43,8 @@ const bar = (p, t) => { const f = $('loadFill'), x = $('loadText'); if (f) f.sty
 
 // ---------- the stage, the light, the kit
 const E = makeStage({ shadow: 14, far: 300 }), low = E.low, WD = toyWorld(E, 'stadium', { fog: [60, 240], ahead: V(0, 0, -1) }), FX = makeToyFx(E, { low }), UI = makeScreens(E, { game: 'tennis' }), FA = makeFastAsk(E, { total: 99, burst: 'tennis' });
-E.focusAt.set(0, 0, 1);
+E.focusAt.set(0, 0, 1); const SND = makeStadium(), crowd = (k) => SND.crowd(k);
+addEventListener('pointerdown', () => { unlock(); SND.start(); }, { capture: true });
 const PACKS = window.FSQ ? FSQ.packs() : []; let packIds = (store.get('tennis-packs', []) || []).filter((id) => PACKS.some((p) => p.id === id)); if (!packIds.length && PACKS.length) packIds = [(PACKS.find((p) => p.level === 'A1') || PACKS[0]).id];
 
 // waits run on the frames (a slow phone never races, a test can step through): after(seconds, what). GEN: a new match forgets the old one's waits
@@ -64,7 +66,7 @@ function movePlayers(dt) {
     const max = p.fast || 6.2; for (const a of ['x', 'z']) { const d = p['t' + a] - p[a], want = cl(d * 7, -max, max); p['v' + a] = damp(p['v' + a], want, 16, dt); p[a] += p['v' + a] * dt; }
     const sp = Math.hypot(p.vx, p.vz); f.root.position.set(p.x, 0, p.z); f.root.rotation.y = (w === 'a' ? Math.PI : 0) + damp(f.root.rotation.y - (w === 'a' ? Math.PI : 0), p.yaw, 12, dt);
     const lft = w === 'a' ? p.vx < 0 : p.vx > 0; if (p.mood) f.loop(p.mood); else if (sp > 3.6 && Math.abs(p.vz) < 2.5) f.loop(lft ? 'side_L' : 'side_R'); else if (sp > 1) f.loop(Math.abs(p.vz) > 2.5 ? 'run' : lft ? 'side_L' : 'side_R'); else if (p.aim != null) { f.loop(p.stroke === 'back' ? 'aim_back' : 'aim_fore'); f.bt = p.aim * 1.2; } else f.loop(p.idle || 'ready');
-    if (sp > 3.4 && w === 'a' && (p.step = (p.step || 0) + dt) > 0.23) { p.step = 0; FX.dust(tmp.set(p.x, 0.05, p.z), 0.35, [0xdfeeff, 0xbcd8ff]); sfx.step(); }
+    if (sp > 3.4 && w === 'a' && (p.step = (p.step || 0) + dt) > 0.23) { p.step = 0; FX.dust(tmp.set(p.x, 0.05, p.z), 0.35, [0xdfeeff, 0xbcd8ff]); if (Math.random() < 0.6) SND.squeak(); }
     f.update(dt); CT.blobs.set(w === 'a' ? 0 : 1, p.x, 0.03, p.z, 0.5);
   }
 }
@@ -90,14 +92,14 @@ function shotTo(w, A, k, o = {}) {
 function doHit(w, k, ok, o = {}) {
   const p = P[w], A = o.at || B.hit || V(p.x, 1, p.z); p.aim = null;
   if (!ok) { if (o.serve) { launch([{ a: A.clone(), b: V(p.x + 0.1 * side(w), p.f.head(tmp).y + 0.22, p.z - 0.05), h: 0.1, d: 0.28 }, { a: V(p.x, p.f.head(tmp).y + 0.22, p.z), b: V(p.x + 0.7, C.BALL, p.z - 0.9), h: 0.5, d: 0.5 }, { a: V(p.x + 0.7, C.BALL, p.z - 0.9), b: V(p.x + 1.4, C.BALL, p.z - 1.6), h: 0.25, d: 0.4 }], null, w); B.bonk = 1; } else launch([{ a: A.clone(), b: V(A.x * 1.12, C.BALL, side(w) * 11.2), h: 0.35, d: 0.42 }, { a: V(A.x * 1.12, C.BALL, side(w) * 11.2), b: V(A.x * 1.16, 0.7, side(w) * 12), h: 0.2, d: 0.16 }, { a: V(A.x * 1.16, 0.7, side(w) * 12), b: V(A.x * 1.12, C.BALL, side(w) * 11.2), h: 0.1, d: 0.4 }], null, w); return; }
-  const hard = o.serve || o.smash || B.rate > 1.2 || (w === 'a' && E.combo >= 4); sfx.kick(); FX.hit(A, hard ? 0.62 : 0.42); squash = 1; if (w === 'a') { E.shake(hard ? 0.4 : 0.22); vib(18); } B.km = o.km || Math.round((o.serve ? 118 : 84) + 9 * Math.min(6, E.combo) + rand(-6, 9)); CT.mood(cl(0.14 + 0.09 * ((B.n = (B.n || 0) + 1)), 0, 0.7));
+  const hard = o.serve || o.smash || B.rate > 1.2 || (w === 'a' && E.combo >= 4); SND.pock(hard ? 1.25 : 0.85, o.serve || o.smash); FX.hit(A, hard ? 0.62 : 0.42); squash = 1; if (w === 'a') { E.shake(hard ? 0.4 : 0.22); vib(18); } B.km = o.km || Math.round((o.serve ? 118 : 84) + 9 * Math.min(6, E.combo) + rand(-6, 9)); CT.mood(cl(0.14 + 0.09 * ((B.n = (B.n || 0) + 1)), 0, 0.7));
   if (o.custom) o.custom(A); else shotTo(w, A.clone(), k, o); if (COURT.onHit) COURT.onHit(w, k, !!o.serve);
 }
 let squash = 0;
 function moveBall(dt) {
   const p = P[B.holder];
   if (B.mode === 'hold') {   // before the serve: he bounces it with his left hand
-    if (!p || !p.f) return; p.idle = 'bounce'; const f = p.f, h = f.hand(tmp), t = ((f.base === 'bounce' ? f.bt : RT) % 1 + 1) % 1, y = f.kind === 'fox' ? Math.abs(Math.cos(t * Math.PI)) : 1; ball.set(h.x, f.kind === 'fox' ? lerp(C.BALL, Math.max(0.3, h.y - 0.1), 1 - (1 - y) * (1 - y) * 0.98) : h.y + 0.13, h.z - side(B.holder) * 0.12); if (f.kind === 'fox' && t > 0.46 && B.lastT <= 0.46) { sfx.step(); } B.lastT = t; CT.trail(ball, 0);
+    if (!p || !p.f) return; p.idle = 'bounce'; const f = p.f, h = f.hand(tmp), t = ((f.base === 'bounce' ? f.bt : RT) % 1 + 1) % 1, y = f.kind === 'fox' ? Math.abs(Math.cos(t * Math.PI)) : 1; ball.set(h.x, f.kind === 'fox' ? lerp(C.BALL, Math.max(0.3, h.y - 0.1), 1 - (1 - y) * (1 - y) * 0.98) : h.y + 0.13, h.z - side(B.holder) * 0.12); if (f.kind === 'fox' && t > 0.46 && B.lastT <= 0.46) { SND.bounce(0.55); } B.lastT = t; CT.trail(ball, 0);
   } else if (B.mode === 'toss') {   // the clip leads: the ball leaves the left hand, and is where the strings will be at the hit
     const f = p.f, H = f.hit('serve'), s = side(B.holder), r = reach(B.holder, 'serve'), at = tm2.set(p.x + r.x, r.y, p.z + r.z), t0 = f.kind === 'fox' ? 0.5 : 0.55; if (f.t < t0 || !f.name) { f.hand(tmp); B.t0 = V(tmp.x, tmp.y + 0.12, tmp.z - s * 0.05); ball.copy(B.t0); } else { const u = cl((f.t - t0) / (H.t - t0), 0, 1); ball.lerpVectors(B.t0, at, u); ball.y += 4 * 0.95 * u * (1 - u); }
     if (f.t >= H.t || (!f.name && B.tossed)) { const q = B.tossq; B.mode = 'fly'; if (q.k < 0) { B.arcs = []; B.mode = 'dead'; } else doHit(B.holder, q.k, q.ok, { serve: true, at: at.clone(), km: q.km }); }
@@ -108,16 +110,16 @@ function moveBall(dt) {
     else if (waiting && (B.i > 0 || B.u > 0.5)) sc = 0.12;   // (the question is on its way from the other phone)
     if (B.to && B.pending) sc = 1.3; B.scale = damp(B.scale, sc, waiting ? 5 : 9, dt);
     // the swing: he starts it so that the strings are there when the ball is; if the ball is first it waits the last few hundredths
-    if (R && B.pending && B.pending.k >= 0 && lastA && !B.swung) { const f = R.f, st = B.pending.ok ? R.stroke : 'miss', H = B.pending.ok ? f.hit(st).t : 0.12, left = (1 - B.u) * A.d / Math.max(0.3, B.scale); if (left <= H + dt) { B.swung = true; R.aim = null; f.play(st, { at: Math.max(0, H - Math.max(left, 0.1)) }); } }
+    if (R && B.pending && B.pending.k >= 0 && lastA && !B.swung) { const f = R.f, st = B.pending.ok ? R.stroke : 'miss', H = B.pending.ok ? f.hit(st).t : 0.12, left = (1 - B.u) * A.d / Math.max(0.3, B.scale); if (left <= H + dt) { B.swung = true; R.aim = null; SND.swing(B.to === 'a' ? 0.9 : 0.4); f.play(st, { at: Math.max(0, H - Math.max(left, 0.1)) }); } }
     if (R && B.missed && lastA && !B.swung && B.u > 0.5) { B.swung = true; R.aim = null; const far = Math.abs(B.hit.x - R.x); if (B.to === 'b' && !B.late) R.f.play((B.hit.x - R.x) * -1 > 0 ? 'reach_R' : 'reach_L'); else R.f.play('late'); void far; }
     B.u += dt * B.scale / A.d; const f2 = R && R.f, ready = !B.swung || !f2.name || f2.t >= (B.pending && B.pending.ok ? f2.hit(R.stroke).t : 0.12) - 0.004;
     if (B.u >= 1 && lastA && B.to && !B.missed && (waiting ? (mine || (B.waitT = (B.waitT || 0) + dt) < 3) : !ready)) B.u = 1;
     else if (B.u >= 1) {
-      const end = A.b.clone(); B.i++; B.u = 0; if (end.y < 0.2) { sfx.thud(); CT.mark(end.x, end.z); FX.dust(tmp.set(end.x, 0.05, end.z), 0.42, [0xe8f3ff, 0xc4ddff, 0xffffff]); squash = 0.7; } if (B.bonk && B.i === 1) { B.bonk = 0; sfx.thud(); FX.hit(end, 0.5); }
+      const end = A.b.clone(); B.i++; B.u = 0; if (end.y < 0.2) { SND.bounce(0.9); CT.mark(end.x, end.z); FX.dust(tmp.set(end.x, 0.05, end.z), 0.42, [0xe8f3ff, 0xc4ddff, 0xffffff]); squash = 0.7; } if (B.bonk && B.i === 1) { B.bonk = 0; SND.bonk(); FX.hit(end, 0.5); }
       if (B.i >= B.arcs.length) { const q = B.pending; B.swung = false; if (B.to && q) { doHit(B.to, q.k, q.ok, q.o || {}); return; }
         if (B.to && B.missed) { const s = side(B.to), X = V(end.x * 1.12, C.BALL, s * 11.3); launch([{ a: end, b: X, h: 0.45, d: 0.5 }, { a: X, b: V(X.x * 1.02, 0.8, s * 12), h: 0.2, d: 0.16 }, { a: V(X.x * 1.02, 0.8, s * 12), b: X.clone(), h: 0.1, d: 0.45 }], null); return; } B.mode = 'dead'; if (B.onEnd) { const g = B.onEnd; B.onEnd = null; g(); } return; }
     }
-    arcPos(B.arcs[B.i] || A, B.i < B.arcs.length ? B.u : 1, ball); if (B.tape && B.i === 0 && B.u > 0.5) { B.tape = 0; CT.tape(ball.x, 1); } ballM.rotation.x += dt * 16 * B.scale * side(B.from) * -1; CT.trail(ball, B.scale > 0.6 ? cl(0.4 + 0.5 * (B.rate - 0.6), 0.4, 1.1) : 0);
+    arcPos(B.arcs[B.i] || A, B.i < B.arcs.length ? B.u : 1, ball); if (B.tape && B.i === 0 && B.u > 0.5) { B.tape = 0; CT.tape(ball.x, 1); SND.net(1); } ballM.rotation.x += dt * 16 * B.scale * side(B.from) * -1; CT.trail(ball, B.scale > 0.6 ? cl(0.4 + 0.5 * (B.rate - 0.6), 0.4, 1.1) : 0);
   } else { ball.y = Math.max(C.BALL, ball.y - dt * 3); CT.trail(ball, 0); }
   squash = Math.max(0, squash - dt * 7); ballM.scale.set(1 + 0.28 * squash, 1 - 0.3 * squash, 1 + 0.28 * squash); CT.blobs.set(2, ball.x, 0.028, ball.z, cl(0.3 - ball.y * 0.04, 0.12, 0.3));
 }
@@ -158,7 +160,7 @@ const COURT = {
     else if (B.mode === 'fly' || B.mode === 'toss') B.queued = { w, k, ok, o };
     else if (k >= 0) doHit(w, k, ok, o);
   },
-  point(w, label, sub) { CT.gates.hide(); if (label) E.banner(label, sub || '', 1350, w === 'b'); CT.cheer(w === 'a' ? 1 : 0.55); CT.mood(0.14); sfx.cheer(); crowd(0.5); after(1.2, () => crowd(0.12)); for (const k of ['a', 'b']) if (P[k].f && !P[k].free) { P[k].aim = null; if (!P[k].f.busy || /ready|fore|back/.test(P[k].f.name)) { if (k === w) P[k].f.play('fist'); else P[k].mood = 'sad'; } } COURT.pointN++; },
+  point(w, label, sub) { CT.gates.hide(); if (label) E.banner(label, sub || '', 1350, w === 'b'); CT.cheer(w === 'a' ? 1 : 0.55); CT.mood(0.14); if (w === 'a') SND.cheer(label === 'GAME!' ? 1.1 : 0.75); else SND.clap(0.6, 1.6); crowd(0.3); after(1.3, () => crowd(0.16)); for (const k of ['a', 'b']) if (P[k].f && !P[k].free) { P[k].aim = null; if (!P[k].f.busy || /ready|fore|back/.test(P[k].f.name)) { if (k === w) P[k].f.play('fist'); else P[k].mood = 'sad'; } } COURT.pointN++; },
   idle() { UI.score(null); CT.gates.hide(); FA.reset(); ASKT.on = false; this.resetForServe('a'); },
 };
 
@@ -168,7 +170,7 @@ const clearScreens = () => { for (const s of ['start', 'end', 'friend']) $(s).cl
 const SOLO = {
   on: false, pts: [0, 0], games: [0, 0], server: 'a', rally: 0, right: 0, asked: 0, missed: [], long: 0, top: 0, wins: 0,
   async start() {
-    podHide(); forget(); unlock(); sfx.click(); await setOpponent('rob'); FA.reset(); E.newGame(); Object.assign(SOLO, { on: true, pts: [0, 0], games: [0, 0], server: 'a', rally: 0, right: 0, asked: 0, missed: [], long: 0, top: 0, wins: 0, auto: 0, plan: null }); clearScreens(); HV.classList.remove('on'); COURT.pointN = 0; COURT.onHit = SOLO.onHit; COURT.resetForServe('a'); P.a.x = P.a.tx; P.a.z = P.a.tz; P.b.x = P.b.tx; P.b.z = P.b.tz; VIEW.fresh = true; view('play', { force: true }); SOLO.score(); sfx.whistle(); crowd(0.15); after(0.35, () => SOLO.serve());
+    podHide(); forget(); unlock(); sfx.click(); await setOpponent('rob'); FA.reset(); E.newGame(); Object.assign(SOLO, { on: true, pts: [0, 0], games: [0, 0], server: 'a', rally: 0, right: 0, asked: 0, missed: [], long: 0, top: 0, wins: 0, auto: 0, plan: null }); clearScreens(); HV.classList.remove('on'); COURT.pointN = 0; COURT.onHit = SOLO.onHit; COURT.resetForServe('a'); P.a.x = P.a.tx; P.a.z = P.a.tz; P.b.x = P.b.tx; P.b.z = P.b.tz; VIEW.fresh = true; view('play', { force: true }); SOLO.score(); SND.start(); SND.clap(0.8, 1.6); crowd(0.18); after(0.35, () => SOLO.serve());
   },
   score() { const [a, b] = SOLO.pts; UI.score({ me: 'foxino', him: 'rob', a: CALL[Math.min(3, a)], b: CALL[Math.min(3, b)], na: SOLO.games[0], nb: SOLO.games[1], serve: SOLO.server, streak: E.combo }); },
   // one point away from the end of the match, for either of them
@@ -193,42 +195,42 @@ const SOLO = {
   onHit(w, k, serve) {
     if (!SOLO.on) return;
     if (w === 'a') {
-      if (serve) { UI.speed(B.km); CT.cheer(0.4); after(0.12, () => { VIEW.fresh = true; view('play'); }); }
+      if (serve) { UI.speed(B.km); CT.cheer(0.4); SND.hit(0.8); after(0.12, () => { VIEW.fresh = true; view('play'); }); }
       const pl = SOLO.plan; if (SOLO.auto > 0 || pl === 'back') { if (SOLO.auto > 0) { B.rate = Math.min(1.5, B.rate + 0.14); } COURT.hit('b', robAim(k), true); }
       else if (pl === 'smash') { COURT.hit('b', 1, true, { custom: (A) => SOLO.lob(A) }); } else { B.missed = true; P.b.tx = P.b.x + cl(P.b.tx - P.b.x, -1.1, 1.1); SOLO.wins++; after(1.05, () => SOLO.point(0, pl === 'ace' ? 'ACE!' : 'WINNER!')); }
       if (SOLO.auto > 0) { SOLO.long++; }
-    } else if (SOLO.plan !== 'smash') { if (SOLO.auto > 0) { SOLO.auto--; SOLO.rally++; SOLO.top = Math.max(SOLO.top, SOLO.rally); CT.mood(0.5); if (SOLO.auto === 0) CT.cheer(0.5, null, 0.8); COURT.hit('a', Math.floor(Math.random() * 3), true, { gate: false }); } else { B.rate = 1; after(0.12, () => SOLO.ask(false)); } }
+    } else if (SOLO.plan !== 'smash') { if (SOLO.auto > 0) { SOLO.auto--; SOLO.rally++; SOLO.top = Math.max(SOLO.top, SOLO.rally); CT.mood(0.5); crowd(Math.min(0.75, 0.3 + SOLO.rally * 0.06)); if (SOLO.auto === 0) { CT.cheer(0.5, null, 0.8); SND.clap(0.6, 1.2); } COURT.hit('a', Math.floor(Math.random() * 3), true, { gate: false }); } else { B.rate = 1; after(0.12, () => SOLO.ask(false)); } }
   },
   // a right answer in the last moment: the ball swerves away, he throws himself and just reaches it
   dive(k) {
     const p = P.a, s = ball.x >= p.x - 0.05 ? 1 : -1, nm = s > 0 ? 'dive_R' : 'dive_L'; p.yaw = -s * 0.95; const r = reach('a', nm), H = V(cl(p.x + s * 2.0, -4.4, 4.4), r.y, C.BASE - 0.5), from = V(p.x, 0, p.z), to = V(H.x - r.x, 0, H.z - r.z), f = p.f, q = { w: 'a', k, ok: true };
-    CT.gates.hit(k); ASKT.on = false; p.free = true; p.aim = null; f.play(nm); view('dive', { x: H.x, s, near: true }); E.slow = 0.42; E.timeScale = 0.5; launch([{ a: ball.clone(), b: H, h: 0.35, d: 0.45 }], 'a', 'b'); B.scale = 1; B.hit = H; B.pending = q; B.swung = true; p.stroke = nm; SOLO.dives = (SOLO.dives || 0) + 1;
-    p.tick = (dt) => { const u = sm(f.t / 0.5), sl = f.t > 0.75 ? 0.35 * (1 - Math.exp(-(f.t - 0.75) * 5)) : 0; f.root.rotation.y = Math.PI + damp(f.root.rotation.y - Math.PI, f.t < 1.2 ? p.yaw : 0, 14, dt); p.x = lerp(from.x, to.x, u) + s * sl; p.z = lerp(from.z, to.z, u) - 0.25 * sl; f.root.position.set(p.x, 0, p.z); if (f.t > 0.7 && f.t < 0.72 + dt) { FX.dust(tmp.set(p.x, 0.05, p.z), 0.9, [0xe8f3ff, 0xc4ddff]); sfx.thud(); }
-      if (f.t > 0.62 && E.slow < 1) { E.slow = 1; CT.cheer(0.8); } if (f.t > 0.95 && VIEW.n === 'dive') { VIEW.fresh = true; view('play'); } if (!f.name) { p.free = false; p.tick = null; p.yaw = 0; p.vx = p.vz = 0; } }; E.pop('WHAT A SAVE!', tmp.set(p.x, 1.6, p.z), 'perfect');
+    CT.gates.hit(k); ASKT.on = false; p.free = true; p.aim = null; f.play(nm); SND.ooh(1); SND.swing(1); view('dive', { x: H.x, s, near: true }); E.slow = 0.42; E.timeScale = 0.5; launch([{ a: ball.clone(), b: H, h: 0.35, d: 0.45 }], 'a', 'b'); B.scale = 1; B.hit = H; B.pending = q; B.swung = true; p.stroke = nm; SOLO.dives = (SOLO.dives || 0) + 1;
+    p.tick = (dt) => { const u = sm(f.t / 0.5), sl = f.t > 0.75 ? 0.35 * (1 - Math.exp(-(f.t - 0.75) * 5)) : 0; f.root.rotation.y = Math.PI + damp(f.root.rotation.y - Math.PI, f.t < 1.2 ? p.yaw : 0, 14, dt); p.x = lerp(from.x, to.x, u) + s * sl; p.z = lerp(from.z, to.z, u) - 0.25 * sl; f.root.position.set(p.x, 0, p.z); if (f.t > 0.7 && f.t < 0.72 + dt) { FX.dust(tmp.set(p.x, 0.05, p.z), 0.9, [0xe8f3ff, 0xc4ddff]); SND.slide(1); }
+      if (f.t > 0.62 && E.slow < 1) { E.slow = 1; CT.cheer(0.8); SND.cheer(0.8); } if (f.t > 0.95 && VIEW.n === 'dive') { VIEW.fresh = true; view('play'); } if (!f.name) { p.free = false; p.tick = null; p.yaw = 0; p.vx = p.vz = 0; } }; E.pop('WHAT A SAVE!', tmp.set(p.x, 1.6, p.z), 'perfect');
   },
   // the point is his: Rob's ball comes short and high, he runs in, jumps and smashes it; seen from the net
   lob(A) {
     const p = P.a, r = reach('a', 'smash'), H = V(cl(p.x * 0.35, -1.2, 1.2), r.y, 2.75), X = V((H.x > 0 ? -1 : 1) * 2.1, C.BALL, -5.6), out = V(X.x * 1.5, 1.5, -11.4); p.tx = H.x - r.x; p.tz = H.z - r.z; p.fast = 6.8; p.stroke = 'smash'; SOLO.wins++;
-    launch([{ a: A.clone(), b: H, h: 3.1, d: 1.55 }], 'a', 'b'); B.hit = H; B.rate = 1; E.pop('SMASH IT!', tmp.set(P.b.x, 2, P.b.z), 'good'); after(0.28, () => { if (SOLO.on) view('smash'); });
-    B.pending = { w: 'a', k: 1, ok: true, o: { smash: true, km: Math.round(132 + rand(0, 26)), custom: (Q) => { launch([{ a: Q.clone(), b: X, h: 0, d: 0.3 }, { a: X.clone(), b: out, h: 0.9, d: 0.55 }], null, 'a'); B.rate = 1.6; E.slow = 0.3; E.timeScale = 0.3; UI.speed(B.km); E.shake(0.7); P.b.f.play('oops'); P.b.mood = 'oops'; after(0.42, () => { E.slow = 1; view('over'); }); after(1.35, () => { p.fast = 0; SOLO.point(0, 'SMASH!'); }); } } }; B.swung = false;
+    SND.ooh(0.8); launch([{ a: A.clone(), b: H, h: 3.1, d: 1.55 }], 'a', 'b'); B.hit = H; B.rate = 1; E.pop('SMASH IT!', tmp.set(P.b.x, 2, P.b.z), 'good'); after(0.28, () => { if (SOLO.on) view('smash'); });
+    B.pending = { w: 'a', k: 1, ok: true, o: { smash: true, km: Math.round(132 + rand(0, 26)), custom: (Q) => { launch([{ a: Q.clone(), b: X, h: 0, d: 0.3 }, { a: X.clone(), b: out, h: 0.9, d: 0.55 }], null, 'a'); B.rate = 1.6; E.slow = 0.3; E.timeScale = 0.3; UI.speed(B.km); SND.hit(1.4); E.shake(0.7); P.b.f.play('oops'); P.b.mood = 'oops'; after(0.42, () => { E.slow = 1; view('over'); }); after(1.35, () => { p.fast = 0; SOLO.point(0, 'SMASH!'); }); } } }; B.swung = false;
   },
   point(w, why) {
     if (!SOLO.on) return; E.slow = 1; SOLO.pts[w]++; let label = why || '', sub = ''; const g = SOLO.pts[w] >= 4; HV.classList.remove('on'); CT.hush(false);
     if (g) { SOLO.games[w]++; SOLO.pts = [0, 0]; SOLO.server = other(SOLO.server); label = w === 0 ? 'GAME!' : 'GAME ROB'; sub = `${SOLO.games[0]} : ${SOLO.games[1]}`; } else { sub = SOLO.pts[0] === 3 && SOLO.pts[1] === 3 ? 'deuce' : `${CALL[SOLO.pts[0]]} : ${CALL[SOLO.pts[1]]}`; if (!label) { label = sub === 'deuce' ? 'DEUCE' : sub; sub = ''; } }
-    COURT.point(w === 0 ? 'a' : 'b', label, sub); if (w === 1) after(0.2, () => sfx.aww()); if (g) CT.wave(3.5); SOLO.score();
-    if (SOLO.games[w] >= gamesToWin) { SOLO.on = false; after(0.9, () => SOLO.finish(w === 0)); return; } after(g ? 1.7 : 1.25, () => SOLO.serve());
+    COURT.point(w === 0 ? 'a' : 'b', label, sub); if (w === 1) after(0.1, () => SND.aww(0.8)); if (g) CT.wave(3.5); SOLO.score();
+    if (SOLO.games[w] >= gamesToWin) { SOLO.on = false; SOLO.ending = true; after(0.9, () => SOLO.finish(w === 0)); return; } after(g ? 1.7 : 1.25, () => SOLO.serve());
   },
   async finish(won) {
-    const [ga, gb] = SOLO.games, who = won ? 'a' : 'b'; UI.score(null); for (const w of ['a', 'b']) { P[w].f.stop(); P[w].mood = w === who ? 'win' : 'sad'; } view(won ? 'win' : 'rob'); CT.cheer(1); CT.mood(0.9); FX.confetti(tmp.set(P[who].x, 2.6, P[who].z), 1, 40); E.banner(won ? 'YOU WIN!' : 'ROB WINS', '', 1700, !won); sfx.cheer(); crowd(0.8);
+    const [ga, gb] = SOLO.games, who = won ? 'a' : 'b'; UI.score(null); for (const w of ['a', 'b']) { P[w].f.stop(); P[w].mood = w === who ? 'win' : 'sad'; } view(won ? 'win' : 'rob'); CT.cheer(1); CT.mood(0.9); FX.confetti(tmp.set(P[who].x, 2.6, P[who].z), 1, 40); E.banner(won ? 'YOU WIN!' : 'ROB WINS', '', 1700, !won); SND.finish(won); SOLO.ending = false; crowd(0.6);
     after(2.3, async () => { await podium(won, ga, gb, 'Foxino', 'Rob', SOLO.right, SOLO.asked); SOLO.finishEnd(won); });
   },
   finishEnd(won) {
     const [ga, gb] = SOLO.games, best = store.get('tennis-best', { wins: 0 }); if (won) { best.wins = (best.wins || 0) + 1; store.set('tennis-best', best); } P.a.yaw = 0;
-    UI.finish({ title: won ? 'You beat Rob!' : 'Rob won this time!', medal: won ? 3 : 2, score: `${ga} : ${gb}`, unit: 'games', tiles: [[`${SOLO.right}/${SOLO.asked}`, 'right words'], [SOLO.top, 'best rally'], [won ? best.wins : best.wins || 0, best.wins === 1 ? 'win' : 'wins']], missed: SOLO.missed }); $('againBtn').textContent = 'PLAY AGAIN'; renderStart(); crowd(0.1);
+    UI.finish({ title: won ? 'You beat Rob!' : 'Rob won this time!', medal: won ? 3 : 2, score: `${ga} : ${gb}`, unit: 'games', tiles: [[`${SOLO.right}/${SOLO.asked}`, 'right words'], [SOLO.top, 'best rally'], [won ? best.wins : best.wins || 0, best.wins === 1 ? 'win' : 'wins']], missed: SOLO.missed }); $('againBtn').textContent = 'PLAY AGAIN'; renderStart(); crowd(0.12);
     if (LIST && window.parent !== window) window.parent.postMessage({ ft: 'finished', won, games: [ga, gb], right: SOLO.right, asked: SOLO.asked }, '*');
   },
 };
-function heart() { for (let i = 0; i < 3; i++) after(0.15 + i * 0.55, () => { sfx.save(); after(0.16, () => sfx.step()); vib(20); }); }
+function heart() { for (let i = 0; i < 3; i++) after(0.15 + i * 0.6, () => { SND.heart(); vib(20); }); }
 // the answer: a word by speed, a light in the picture, the small balls burst out of the card (toyask does that)
 function juice(ok, secs, k) { const at = k >= 0 ? CT.gates.at(k) : tmp.set(P.a.x, 1.7, P.a.z); if (ok) { E.pop(secs < 2.5 ? 'PERFECT!' : secs < 5 ? 'GREAT!' : 'GOOD!', at, secs < 2.5 ? 'perfect' : 'good'); E.flash('rgba(255,214,110,.45)'); sfx.star(Math.min(2, E.combo - 1)); FX.reward(at, 0.7); CT.cheer(Math.min(0.8, 0.3 + E.combo * 0.1), null, 0.9); } else { E.pop(k < 0 ? 'TOO SLOW!' : 'OOPS!', at, 'bad'); E.flash('rgba(255,90,80,.5)'); vib([70, 40, 70]); E.shake(0.3); } }
 
@@ -278,12 +280,12 @@ const FR = {
   },
   apply(m) {
     const me = FR.me(), them = FR.them();
-    if (m.t === 'begin') { FR.on = true; FR.names = m.names; FR.games = m.games; podHide(); Object.assign(FR, { right: 0, asked: 0, missed: [], top: 0, ral: 0, turnShown: 0 }); forget(); FA.reset(); E.newGame(); SOLO.on = false; COURT.onHit = FR.onHit; clearScreens(); HV.classList.remove('on'); setOpponent('fox'); COURT.pointN = 0; COURT.resetForServe(FR.loc('h')); VIEW.fresh = true; view('play', { force: true }); FR.scoreLine([0, 0], [0, 0]); E.banner(`YOU vs ${FR.names[them].toUpperCase()}`, `first to ${m.games} game${m.games > 1 ? 's' : ''}`, 900); sfx.whistle(); return; }
+    if (m.t === 'begin') { FR.on = true; FR.names = m.names; FR.games = m.games; podHide(); Object.assign(FR, { right: 0, asked: 0, missed: [], top: 0, ral: 0, turnShown: 0 }); forget(); FA.reset(); E.newGame(); SOLO.on = false; COURT.onHit = FR.onHit; clearScreens(); HV.classList.remove('on'); setOpponent('fox'); COURT.pointN = 0; COURT.resetForServe(FR.loc('h')); VIEW.fresh = true; view('play', { force: true }); FR.scoreLine([0, 0], [0, 0]); E.banner(`YOU vs ${FR.names[them].toUpperCase()}`, `first to ${m.games} game${m.games > 1 ? 's' : ''}`, 900); SND.start(); SND.clap(0.8, 1.6); crowd(0.18); return; }
     if (!FR.on) return;
     if (m.t === 'ask') { const mine = m.who === me; if (FA.open) FA.cancel(); COURT.right = m.q.correct; if (m.serve) FR.ral = 0; view('play'); COURT.ask(FR.loc(m.who), m.secs, m.serve); clearTimeout(FR.selfT); FR.my = mine ? { id: m.id, q: m.q, done: false } : null; FR.srv = FR.loc(m.who); if (m.serve) FR.scoreLine();
       if (mine) { const M = FR.my; FA.ask({ how: 'tap', q: m.q, n: 3, timeout: m.secs, tag: m.serve ? 'YOUR SERVE' : 'YOUR SHOT' }).then((r) => { if (!r.cancelled && FR.my === M) FR.tap(r.k, r.secs); }); } else UI.part(m.serve ? `${FR.names[them]} serves` : `${FR.names[them]} is reading`); }
     if (m.t === 'hit') { const w = FR.loc(m.who), own = m.who === me && FR.shown === m.id; if (!own) { if (w === 'a') { if (FA.open) FA.pass(m.k); FR.count(m.ok, m.ms / 1000, m.k); } COURT.hit(w, m.k, m.ok); if (w === 'b' && m.ok) CT.cheer(0.4); } }
-    if (m.t === 'point') { const w = FR.loc(m.w); COURT.point(w, m.game ? (w === 'a' ? 'GAME!' : m.label) : m.label === 'DEUCE' ? 'DEUCE' : FR.flip(m.pts), m.game ? FR.mine(m.gms) : ''); if (w !== 'a') setTimeout(() => sfx.aww(), 200); FR.scoreLine(m.pts, m.gms); }
+    if (m.t === 'point') { const w = FR.loc(m.w); COURT.point(w, m.game ? (w === 'a' ? 'GAME!' : m.label) : m.label === 'DEUCE' ? 'DEUCE' : FR.flip(m.pts), m.game ? FR.mine(m.gms) : ''); if (w !== 'a') SND.aww(0.7); FR.scoreLine(m.pts, m.gms); }
     if (m.t === 'end') FR.finish(m.w === me, m.gms);
   },
   onHit(w, k, serve) { FR.ral++; FR.top = Math.max(FR.top || 0, FR.ral); if (serve && w === 'a') UI.speed(B.km); },
@@ -291,7 +293,7 @@ const FR = {
   scoreLine(p = FR.lp, g = FR.lg) { FR.lp = p; FR.lg = g; const [a, b] = FR.host ? p : [p[1], p[0]], [ga, gb] = FR.host ? g : [g[1], g[0]]; UI.score({ me: 'foxino', him: 'fox', a: CALL[Math.min(3, a)], b: CALL[Math.min(3, b)], na: ga, nb: gb, serve: FR.srv || 'a', streak: E.combo }); },
   count(ok, secs, k) { FR.asked++; if (ok) FR.right++; else if (FR.my) FR.missed.push(FR.my.q); juice(ok, secs, k); FR.scoreLine(); },
   tap(k, secs) { const M = FR.my; if (!M || M.done) return; M.done = true; if (k >= 0) sfx.pick(); const ok = k >= 0 && k === M.q.correct; if (FR.host) FR.resolve('h', M.id, k, secs * 1000); else { FR.send({ t: 'ans', id: M.id, k, ms: Math.round(secs * 1000) }); FR.shown = M.id; FR.count(ok, secs, k); COURT.hit('a', k >= 0 && k < 3 ? k : -1, ok); } },
-  finish(won, gms) { FR.on = false; FR.my = null; if (FA.open) FA.cancel(); const [ga, gb] = FR.host ? gms : [gms[1], gms[0]], who = won ? 'a' : 'b'; UI.score(null); for (const w of ['a', 'b']) { P[w].f.stop(); P[w].mood = w === who ? 'win' : 'sad'; } view(won ? 'win' : 'rob'); CT.cheer(1); FX.confetti(tmp.set(P[who].x, 2.6, P[who].z), 1, 40); E.banner(won ? 'YOU WIN!' : `${FR.names[FR.them()].toUpperCase()} WINS`, '', 1700, !won); after(2.2, async () => { await podium(won, ga, gb, FR.names[FR.me()] || 'You', FR.names[FR.them()] || 'Friend', FR.right, FR.asked); FR.finishEnd(won, ga, gb); }); },
+  finish(won, gms) { FR.on = false; FR.my = null; if (FA.open) FA.cancel(); const [ga, gb] = FR.host ? gms : [gms[1], gms[0]], who = won ? 'a' : 'b'; UI.score(null); for (const w of ['a', 'b']) { P[w].f.stop(); P[w].mood = w === who ? 'win' : 'sad'; } view(won ? 'win' : 'rob'); CT.cheer(1); FX.confetti(tmp.set(P[who].x, 2.6, P[who].z), 1, 40); E.banner(won ? 'YOU WIN!' : `${FR.names[FR.them()].toUpperCase()} WINS`, '', 1700, !won); SND.finish(won); crowd(0.6); after(2.2, async () => { await podium(won, ga, gb, FR.names[FR.me()] || 'You', FR.names[FR.them()] || 'Friend', FR.right, FR.asked); FR.finishEnd(won, ga, gb); }); },
   finishEnd(won, ga, gb) { P.a.yaw = 0; UI.finish({ title: won ? 'You won!' : `${FR.names[FR.them()]} won!`, medal: won ? 3 : 2, score: `${ga} : ${gb}`, unit: 'games', tiles: [[`${FR.right}/${FR.asked}`, 'right words'], [FR.top || 0, 'best rally']], missed: FR.missed }); $('againBtn').textContent = 'REMATCH'; if (LIST && window.parent !== window) window.parent.postMessage({ ft: 'finished', won, games: [ga, gb], right: FR.right, asked: FR.asked, friend: true }, '*'); },
 };
 
@@ -304,7 +306,7 @@ const podHide = () => { if (!POD.on) return; POD.hide(); CT.net(true); ballM.vis
 
 // ---------- menu and buttons
 function renderStart() { const ps = packIds.map((id) => PACKS.find((p) => p.id === id)).filter(Boolean), label = (p) => (window.FugioPacks && FugioPacks.label ? FugioPacks.label(p) : p.level); $('packBtn').innerHTML = ps.length ? `<small>${esc(ps.map(label).join(' · '))} · change the words ›</small>${esc(ps.length > 1 ? `${ps.length} packages` : ps[0].title)}` : 'Choose the words ›'; const best = store.get('tennis-best', { wins: 0 }); $('bestLine').textContent = best.wins ? `You have beaten Rob ${best.wins} time${best.wins > 1 ? 's' : ''}!` : ''; }
-function menu() { podHide(); forget(); SOLO.on = false; COURT.onHit = null; COURT.idle(); clearScreens(); HV.classList.remove('on'); Object.assign(P.a, { x: 0, z: 6.4, tx: 0, tz: 6.4, yaw: 0, mood: 'stand' }); P.b.x = P.b.tx = 0.6; B.mode = 'dead'; ball.set(0.55, C.BALL, 5.9); CT.hush(false); CT.mood(0.2); renderStart(); $('start').classList.remove('hidden'); view('menu', { force: true }); }
+function menu() { podHide(); forget(); SOLO.on = SOLO.ending = false; COURT.onHit = null; COURT.idle(); clearScreens(); HV.classList.remove('on'); Object.assign(P.a, { x: 0, z: 6.4, tx: 0, tz: 6.4, yaw: 0, mood: 'stand' }); P.b.x = P.b.tx = 0.6; B.mode = 'dead'; ball.set(0.55, C.BALL, 5.9); CT.hush(false); CT.mood(0.2); renderStart(); $('start').classList.remove('hidden'); view('menu', { force: true }); }
 $('playBtn').onclick = () => SOLO.start(); $('friendBtn').onclick = () => { sfx.click(); FR.open(); }; $('fCreate').onclick = () => FR.create(); $('fJoin').onclick = () => FR.join(); $('fBack').onclick = () => FR.back();
 $('againBtn').onclick = () => { if (FR.conn && FR.conn.open) { if (FR.host) FR.startMatch(); else { FR.send({ t: 'again' }); $('endTitle').textContent = 'Waiting for your friend…'; } } else SOLO.start(); }; $('menuBtn').onclick = () => { sfx.click(); if (FR.conn) { FR.back(); return; } menu(); };
 $('fCode').addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = d.length > 3 ? d.slice(0, 3) + ' ' + d.slice(3) : d; });
@@ -315,7 +317,7 @@ $('leaveBtn').onclick = () => { sfx.click(); FR.close(); if (/[?&]from=sports/.t
 addEventListener('pointerdown', (e) => { if (!FA.open || !CT || !CT.gates.on || e.target.closest('button, .screen')) return; let best = -1, bd = 46; for (let k = 0; k < 3; k++) { tmp.copy(CT.gates.at(k)).project(E.camera); const d = Math.hypot((tmp.x * 0.5 + 0.5) * innerWidth - e.clientX, (-tmp.y * 0.5 + 0.5) * innerHeight - e.clientY); if (d < bd) { bd = d; best = k; } } if (best >= 0 && FA.openFor() > 0.25) FA.pass(best); });
 
 // ---------- the frame
-function frame(dt, rdt) { RT += rdt; later(); movePlayers(dt); if (P.a.tick) P.a.tick(dt); moveBall(dt); lens(rdt); ring(); CT.update(dt, E.camera, B.mode === 'fly' ? ball : null); WD.update(rdt); FX.update(dt); FA.update(rdt); if (POD.on) POD.update(rdt); }
+let quiet = false; function frame(dt, rdt) { RT += rdt; later(); if ((SOLO.on || SOLO.ending || FR.on) && !HV.classList.contains('on')) { SND.music({ streak: E.combo, ask: FA.open, slow: E.timeScale }); quiet = false; } else if (!quiet) { quiet = true; SND.music(null); } movePlayers(dt); if (P.a.tick) P.a.tick(dt); moveBall(dt); lens(rdt); ring(); CT.update(dt, E.camera, B.mode === 'fly' ? ball : null); WD.update(rdt); FX.update(dt); FA.update(rdt); if (POD.on) POD.update(rdt); }
 (async () => {
   bar(12, 'Calling the players…'); const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder); P.a = mk('a'); P.b = mk('b');
   try { useRacket((await gl.loadAsync(new URL('./models2/racket.glb?v=1', import.meta.url).href)).scene, low); } catch (e) { console.warn('racket', e); }
