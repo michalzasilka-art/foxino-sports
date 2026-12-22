@@ -65,7 +65,7 @@ export async function makeCourt(E, { low = false, gltf = null } = {}) {
   const blobs = makeBlobs(S, 3, { opacity: 0.42 }); let shake = 0, shX = 0, T = 0;
 
   const W = { group: G, C, gates: GT, crowd: CS, info, arena: !!arena, blobs, tape: (x, k = 1) => { shake = k; shX = x; },
-    near(on) { nearG.visible = on; }, cheer(k = 1, team = null, s) { CS.forEach((c2) => c2.cheer(k, team, s)); }, mood(k) { CS.forEach((c2) => c2.mood(k)); }, hush(on) { CS.forEach((c2) => c2.hush(on)); }, wave(s = 4) { CS[0].wave(s); }, sing(on) { CS.forEach((c2) => c2.sing(on)); },
+    near(on) { nearG.visible = on; }, net(on) { for (const o of [net, tape]) if (o) o.visible = on; }, cheer(k = 1, team = null, s) { CS.forEach((c2) => c2.cheer(k, team, s)); }, mood(k) { CS.forEach((c2) => c2.mood(k)); }, hush(on) { CS.forEach((c2) => c2.hush(on)); }, wave(s = 4) { CS[0].wave(s); }, sing(on) { CS.forEach((c2) => c2.sing(on)); },
     mark(x, z, k = 1) { const q = marks[mi = (mi + 1) % marks.length]; q.t = 0; q.k = k; q.m.position.set(x, 0.026, z); q.m.visible = true; },
     trail(p, k) { if (k <= 0.02) { hist.length = 0; trail.visible = false; return; } hist.unshift(p.clone()); if (hist.length > TN) hist.length = TN; thick = k; },
     update(dt, cam, ball) {

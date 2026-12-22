@@ -9,6 +9,7 @@ import { makeScreens, toyPage } from '../toy/toyui.js?v=1';
 import { toyWorld } from '../toy/toykit.js?v=3';
 import { makeToyFx } from '../toy/toyfx.js?v=3';
 import { makeFastAsk } from '../toy/toyask.js?v=3';
+import { makePodium } from '../toy/toypodium.js?v=1';
 import { mountQuality } from '../quality-ui.js?v=1';
 import { QL } from '../perf.js?v=4';
 import { MP } from '../mp.js?v=3';
@@ -56,8 +57,9 @@ const mk = (w) => ({ w, f: null, x: 0, z: side(w) * C.BASE, tx: 0, tz: side(w) *
 const reach = (w, n) => { const p = P[w].f.hit(n).p, s = side(w), y = P[w].yaw, x = p.x * Math.cos(y) + p.z * Math.sin(y), z = -p.x * Math.sin(y) + p.z * Math.cos(y); return V(-x * s, p.y, -z * s); };
 function movePlayers(dt) {
   for (const w of ['a', 'b']) {
-    const p = P[w], f = p.f; if (!f) continue; if (POD.on) { f.update(dt); continue; }
+    const p = P[w], f = p.f; if (!f || POD.on) continue;   // (on the podium the podium moves them)
     if (p.free) { f.update(dt); continue; }   // (a moment places him itself)
+    if (p.gap && w === 'b' && FA.open) { const cx = VIEW.x * 0.56 - 0.3; p.tx = cl(cx + (p.gap - cx) * 1.54, -2.8, 2.8); } else p.gap = 0;   // (while you read Rob stands between two gates as the lens sees them, never behind one)
     // he runs: speeds up, brakes, never faster than a sprint
     const max = p.fast || 6.2; for (const a of ['x', 'z']) { const d = p['t' + a] - p[a], want = cl(d * 7, -max, max); p['v' + a] = damp(p['v' + a], want, 16, dt); p[a] += p['v' + a] * dt; }
     const sp = Math.hypot(p.vx, p.vz); f.root.position.set(p.x, 0, p.z); f.root.rotation.y = (w === 'a' ? Math.PI : 0) + damp(f.root.rotation.y - (w === 'a' ? Math.PI : 0), p.yaw, 12, dt);
@@ -77,7 +79,7 @@ let CT = null; const LAND = [-2.35, 0, 2.35];
 function launch(arcs, to, from) { B.arcs = arcs; B.i = 0; B.u = 0; B.mode = 'fly'; B.to = to; B.from = from || B.from; B.pending = null; B.missed = false; B.waitT = 0; }
 function arcOver(a, b, d, yNet, xNet = null) { const un = cl(Math.abs(a.z) / (Math.abs(a.z) + Math.abs(b.z)), 0.08, 0.92), q = 4 * un * (1 - un), A = { a, b, d, h: Math.max(0, (yNet - lerp(a.y, b.y, un)) / q), cx: 0 }; if (xNet != null) A.cx = cl((xNet - lerp(a.x, b.x, un)) / q, -2.2, 2.2); return A; }
 // which stroke the receiver plays, and where he has to stand for it
-function receive(to, H, stroke) { const p = P[to], s = side(to); if (!stroke) stroke = (H.x - p.x) * s >= -0.12 ? 'fore' : 'back'; p.stroke = stroke; const r = reach(to, stroke); H.y = r.y; p.tx = H.x - r.x; p.tz = H.z - r.z; p.aim = null; }
+function receive(to, H, stroke) { const p = P[to], s = side(to); if (!stroke) stroke = (H.x - p.x) * s >= -0.12 ? 'fore' : 'back'; p.stroke = stroke; const r = reach(to, stroke); H.y = r.y; p.tx = H.x - r.x; p.tz = H.z - r.z; p.aim = null; p.gap = 0; }
 // a shot from the strings at A to the other side: bounce, then up to where the other one meets it
 function shotTo(w, A, k, o = {}) {
   const s = side(w), to = other(w), tx = cl((k >= 0 ? LAND[k] : rand(-2.4, 2.4)) + rand(-0.25, 0.25), -C.SW + 0.35, C.SW - 0.35), bz = -s * (o.serve ? rand(3.3, 4.3) : rand(5.0, 7.0)), D = V(tx, C.BALL, bz), hx = cl(tx * 1.22 + rand(-0.3, 0.3), -3.5, 3.5), H = V(hx, 1, -s * (C.BASE - 0.6)), yN = w === 'a' && k >= 0 && o.gate !== false ? C.GY : rand(1.05, 1.35);
@@ -137,7 +139,7 @@ function lens(rdt) {
   else if (VIEW.n === 'smash') { _p.set(p.tx * 0.35 + 1.1, 1.05, 0.55); _l.lerpVectors(tmp.set(p.x, 1.2, p.z), ball, 0.22); f = up ? 58 : 44; k = 9; }
   else if (VIEW.n === 'over') { _p.set(p.x + 1.15, 1.95, p.z + (up ? 4.6 : 4.0) + t * 0.12); _l.set(p.x * 0.4 - 0.2, up ? 0.95 : 0.85, -6); f = up ? 50 : 34; }   // (over his shoulder: what his smash did to Rob)
   else if (VIEW.n === 'dive') { const s = o.s || 1; _p.set(o.x + s * 0.4, 0.38, C.BASE - (up ? 4.1 : 3.4)); _l.set(lerp(p.x, o.x, 0.5), 0.62, p.z - 0.3); f = up ? 50 : 38; k = 12; }
-  else if (VIEW.n === 'match') { const u = sm(t / 1.8); _p.set(lerp(10.5, 6.5, u), lerp(8.6, 6.2, u), lerp(13.5, 15.5, u)); _l.set(0, 0.3, lerp(0, 1.5, u)); f = up ? 56 : 34; }
+  else if (VIEW.n === 'match') { const u = sm(t / 1.8); _p.set(lerp(6.2, 2.6, u), lerp(9.2, 6.4, u), lerp(16.2, 18.2, u)); _l.set(0, 0.2, lerp(-0.5, -1.5, u)); f = up ? 50 : 32; }
   else if (VIEW.n === 'win') { const a = 0.42 - t * 0.16; _p.set(p.x + Math.sin(a) * 3.6, 0.75 + t * 0.1, p.z - Math.cos(a) * 3.6); _l.set(p.x, up ? 1.05 : 0.95, p.z); f = up ? 46 : 36; }
   else if (VIEW.n === 'rob') { const b = P.b; _p.set(b.x + 1.5, 0.9, b.z + 3.7); _l.set(b.x, 1.05, b.z); f = up ? 48 : 36; }
   else { const a = 0.32 + 0.1 * Math.sin(t * 0.35); _p.set(p.x + Math.sin(a) * 4.1, 0.95, p.z - Math.cos(a) * 4.1); _l.set(p.x, up ? 0.72 : 0.9, p.z); f = up ? 50 : 34; if (!up) { _l.x += 0.9; } }
@@ -148,7 +150,7 @@ function lens(rdt) {
 const COURT = {
   names: { a: 'YOU', b: 'ROB' }, onHit: null, pointN: 0,
   resetForServe(w) { for (const k of ['a', 'b']) { const p = P[k]; p.tx = (k === w ? 0.75 : -0.75) * (COURT.pointN % 2 ? -1 : 1); p.tz = side(k) * (k === w ? C.BASE - 0.05 : C.BASE); p.mood = ''; p.aim = null; p.free = false; p.yaw = 0; p.fast = 0; p.idle = ''; if (p.f) { p.f.stop(); } } ASKT.on = false; Object.assign(B, { mode: 'hold', holder: w, arcs: [], to: null, pending: null, queued: null, missed: false, late: false, swung: false, hit: null, rate: 1, scale: 1, n: 0, bonk: 0, onEnd: null }); },
-  ask(w, secs, serve) { if (serve) this.resetForServe(w); this.who = w; Object.assign(ASKT, { w, secs, end: RT + secs, on: !serve }); if (w === 'a') { CT.gates.show(); if (P.b.kind === 'rob') { const cx = VIEW.x * 0.75, m = P.b.x < cx * 0.6 ? -0.9 : 0.9; P.b.tx = cl(cx + (m - cx) * 1.52, -2.6, 2.6); } } sfx.bubble(); },
+  ask(w, secs, serve) { if (serve) this.resetForServe(w); this.who = w; Object.assign(ASKT, { w, secs, end: RT + secs, on: !serve }); if (w === 'a') { CT.gates.show(); if (P.b.kind === 'rob') P.b.gap = P.b.x < 0 ? -0.875 : 0.875; } sfx.bubble(); },
   hit(w, k, ok, o) {
     if (ASKT.w === w) ASKT.on = false; if (w === 'a' && CT.gates.on) { if (ok) CT.gates.hit(k); else CT.gates.right(this.right ?? 1); } P[other(w)].idle = '';
     if (B.mode === 'hold' && B.holder === w) { const p = P[w]; p.idle = ''; B.mode = 'toss'; B.tossq = { k, ok, km: o && o.km }; B.tossed = false; if (k < 0) { p.f.play('late'); B.mode = 'dead'; launch([{ a: ball.clone(), b: V(p.x + 0.9, C.BALL, p.z - 1.4), h: 0.2, d: 0.6 }, { a: V(p.x + 0.9, C.BALL, p.z - 1.4), b: V(p.x + 1.8, C.BALL, p.z - 2.6), h: 0.08, d: 0.7 }], null, w); } else p.f.play('serve'); }
@@ -166,7 +168,7 @@ const clearScreens = () => { for (const s of ['start', 'end', 'friend']) $(s).cl
 const SOLO = {
   on: false, pts: [0, 0], games: [0, 0], server: 'a', rally: 0, right: 0, asked: 0, missed: [], long: 0, top: 0, wins: 0,
   async start() {
-    POD.hide(); forget(); unlock(); sfx.click(); await setOpponent('rob'); FA.reset(); E.newGame(); Object.assign(SOLO, { on: true, pts: [0, 0], games: [0, 0], server: 'a', rally: 0, right: 0, asked: 0, missed: [], long: 0, top: 0, wins: 0, auto: 0, plan: null }); clearScreens(); HV.classList.remove('on'); COURT.pointN = 0; COURT.onHit = SOLO.onHit; COURT.resetForServe('a'); P.a.x = P.a.tx; P.a.z = P.a.tz; P.b.x = P.b.tx; P.b.z = P.b.tz; VIEW.fresh = true; view('play', { force: true }); SOLO.score(); sfx.whistle(); crowd(0.15); after(0.35, () => SOLO.serve());
+    podHide(); forget(); unlock(); sfx.click(); await setOpponent('rob'); FA.reset(); E.newGame(); Object.assign(SOLO, { on: true, pts: [0, 0], games: [0, 0], server: 'a', rally: 0, right: 0, asked: 0, missed: [], long: 0, top: 0, wins: 0, auto: 0, plan: null }); clearScreens(); HV.classList.remove('on'); COURT.pointN = 0; COURT.onHit = SOLO.onHit; COURT.resetForServe('a'); P.a.x = P.a.tx; P.a.z = P.a.tz; P.b.x = P.b.tx; P.b.z = P.b.tz; VIEW.fresh = true; view('play', { force: true }); SOLO.score(); sfx.whistle(); crowd(0.15); after(0.35, () => SOLO.serve());
   },
   score() { const [a, b] = SOLO.pts; UI.score({ me: 'foxino', him: 'rob', a: CALL[Math.min(3, a)], b: CALL[Math.min(3, b)], na: SOLO.games[0], nb: SOLO.games[1], serve: SOLO.server, streak: E.combo }); },
   // one point away from the end of the match, for either of them
@@ -200,7 +202,7 @@ const SOLO = {
   // a right answer in the last moment: the ball swerves away, he throws himself and just reaches it
   dive(k) {
     const p = P.a, s = ball.x >= p.x - 0.05 ? 1 : -1, nm = s > 0 ? 'dive_R' : 'dive_L'; p.yaw = -s * 0.95; const r = reach('a', nm), H = V(cl(p.x + s * 2.0, -4.4, 4.4), r.y, C.BASE - 0.5), from = V(p.x, 0, p.z), to = V(H.x - r.x, 0, H.z - r.z), f = p.f, q = { w: 'a', k, ok: true };
-    CT.gates.hit(k); ASKT.on = false; p.free = true; p.aim = null; f.play(nm); view('dive', { x: H.x, s, near: false }); E.slow = 0.42; E.timeScale = 0.5; launch([{ a: ball.clone(), b: H, h: 0.35, d: 0.45 }], 'a', 'b'); B.scale = 1; B.hit = H; B.pending = q; B.swung = true; p.stroke = nm; SOLO.dives = (SOLO.dives || 0) + 1;
+    CT.gates.hit(k); ASKT.on = false; p.free = true; p.aim = null; f.play(nm); view('dive', { x: H.x, s, near: true }); E.slow = 0.42; E.timeScale = 0.5; launch([{ a: ball.clone(), b: H, h: 0.35, d: 0.45 }], 'a', 'b'); B.scale = 1; B.hit = H; B.pending = q; B.swung = true; p.stroke = nm; SOLO.dives = (SOLO.dives || 0) + 1;
     p.tick = (dt) => { const u = sm(f.t / 0.5), sl = f.t > 0.75 ? 0.35 * (1 - Math.exp(-(f.t - 0.75) * 5)) : 0; f.root.rotation.y = Math.PI + damp(f.root.rotation.y - Math.PI, f.t < 1.2 ? p.yaw : 0, 14, dt); p.x = lerp(from.x, to.x, u) + s * sl; p.z = lerp(from.z, to.z, u) - 0.25 * sl; f.root.position.set(p.x, 0, p.z); if (f.t > 0.7 && f.t < 0.72 + dt) { FX.dust(tmp.set(p.x, 0.05, p.z), 0.9, [0xe8f3ff, 0xc4ddff]); sfx.thud(); }
       if (f.t > 0.62 && E.slow < 1) { E.slow = 1; CT.cheer(0.8); } if (f.t > 0.95 && VIEW.n === 'dive') { VIEW.fresh = true; view('play'); } if (!f.name) { p.free = false; p.tick = null; p.yaw = 0; p.vx = p.vz = 0; } }; E.pop('WHAT A SAVE!', tmp.set(p.x, 1.6, p.z), 'perfect');
   },
@@ -263,7 +265,7 @@ const FR = {
   },
   send(m) { if (FR.viaMP) { MP.send(m); return; } try { if (FR.conn && FR.conn.open) FR.conn.send(m); } catch (e) {} }, cast(m) { FR.send(m); FR.apply(m); },
   msg(m, remote) { if (m.t === 'full') { FR.err('That game already has two players.'); return; } if (FR.host && remote) { if (m.t === 'hello') { FR.names.g = String(m.name || 'Friend').slice(0, 12); $('fWait').textContent = `${FR.names.g} joined!`; if (FR.viaMP && FR.on) return; setTimeout(() => FR.startMatch(), FR.viaMP ? 300 : 700); } else if (m.t === 'ans') FR.resolve('g', m.id, +m.k, +m.ms); else if (m.t === 'again') FR.startMatch(); return; } FR.apply(m); },
-  startMatch() { POD.hide(); Object.assign(FR, { pts: [0, 0], gms: [0, 0], server: 'h', rally: 0, n: 0, streak: { h: 0, g: 0 } }); FR.cast({ t: 'begin', names: FR.names, games: FR.games }); setTimeout(() => FR.serveNext(), 1000); },
+  startMatch() { Object.assign(FR, { pts: [0, 0], gms: [0, 0], server: 'h', rally: 0, n: 0, streak: { h: 0, g: 0 } }); FR.cast({ t: 'begin', names: FR.names, games: FR.games }); setTimeout(() => FR.serveNext(), 1000); },
   serveNext() { if (!FR.on) return; FR.rally = 0; FR.askTurn(FR.server, true); },
   askTurn(who, serve) {
     if (!FR.on) return; const q = FSQ.make(PACKS, packIds, { n: 3, count: FR.n++ }); if (!q) return; const s0 = (FR.streak || (FR.streak = { h: 0, g: 0 }))[who] || 0, secs = Math.max(3, (11 - FR.n * 0.15 - FR.rally * 0.25 - Math.min(10, s0) * 0.45) * 2 / 3), id = (FR.turn ? FR.turn.id : 0) + 1;
@@ -276,7 +278,7 @@ const FR = {
   },
   apply(m) {
     const me = FR.me(), them = FR.them();
-    if (m.t === 'begin') { FR.on = true; FR.names = m.names; FR.games = m.games; Object.assign(FR, { right: 0, asked: 0, missed: [], top: 0, ral: 0, turnShown: 0 }); forget(); FA.reset(); E.newGame(); SOLO.on = false; COURT.onHit = FR.onHit; clearScreens(); HV.classList.remove('on'); setOpponent('fox'); COURT.pointN = 0; COURT.resetForServe(FR.loc('h')); VIEW.fresh = true; view('play', { force: true }); FR.scoreLine([0, 0], [0, 0]); E.banner(`YOU vs ${FR.names[them].toUpperCase()}`, `first to ${m.games} game${m.games > 1 ? 's' : ''}`, 900); sfx.whistle(); return; }
+    if (m.t === 'begin') { FR.on = true; FR.names = m.names; FR.games = m.games; podHide(); Object.assign(FR, { right: 0, asked: 0, missed: [], top: 0, ral: 0, turnShown: 0 }); forget(); FA.reset(); E.newGame(); SOLO.on = false; COURT.onHit = FR.onHit; clearScreens(); HV.classList.remove('on'); setOpponent('fox'); COURT.pointN = 0; COURT.resetForServe(FR.loc('h')); VIEW.fresh = true; view('play', { force: true }); FR.scoreLine([0, 0], [0, 0]); E.banner(`YOU vs ${FR.names[them].toUpperCase()}`, `first to ${m.games} game${m.games > 1 ? 's' : ''}`, 900); sfx.whistle(); return; }
     if (!FR.on) return;
     if (m.t === 'ask') { const mine = m.who === me; if (FA.open) FA.cancel(); COURT.right = m.q.correct; if (m.serve) FR.ral = 0; view('play'); COURT.ask(FR.loc(m.who), m.secs, m.serve); clearTimeout(FR.selfT); FR.my = mine ? { id: m.id, q: m.q, done: false } : null; FR.srv = FR.loc(m.who); if (m.serve) FR.scoreLine();
       if (mine) { const M = FR.my; FA.ask({ how: 'tap', q: m.q, n: 3, timeout: m.secs, tag: m.serve ? 'YOUR SERVE' : 'YOUR SHOT' }).then((r) => { if (!r.cancelled && FR.my === M) FR.tap(r.k, r.secs); }); } else UI.part(m.serve ? `${FR.names[them]} serves` : `${FR.names[them]} is reading`); }
@@ -293,13 +295,16 @@ const FR = {
   finishEnd(won, ga, gb) { P.a.yaw = 0; UI.finish({ title: won ? 'You won!' : `${FR.names[FR.them()]} won!`, medal: won ? 3 : 2, score: `${ga} : ${gb}`, unit: 'games', tiles: [[`${FR.right}/${FR.asked}`, 'right words'], [FR.top || 0, 'best rally']], missed: FR.missed }); $('againBtn').textContent = 'REMATCH'; if (LIST && window.parent !== window) window.parent.postMessage({ ft: 'finished', won, games: [ga, gb], right: FR.right, asked: FR.asked, friend: true }, '*'); },
 };
 
-// ---------- the podium at the end (toypodium.js when it is there)
-const POD = { on: false, hide() {} };
-async function podium() { /* step 4 */ }
+// ---------- the podium at the end, on the court before the near stand
+let POD = { on: false, hide() {} };
+async function podium(won, ga, gb, me, them, right, asked) {
+  if (QS.get('podium') === '0') return; if (!POD.show) POD = makePodium(E, { x: 0, z: 7.4, yaw: Math.PI, FX, hold: 6 }); const R = (f) => ({ root: f.root, play(w) { f.stop(); f.loop(w === 'cheer' ? 'win' : w === 'sad' ? 'sad' : 'stand'); }, tick: (dt) => f.update(dt) }), g = (n) => `${n} game${n === 1 ? '' : 's'}`, A = { name: me, R: R(P.a.f), me: true, val: `${right}/${asked} right`, face: 'foxino' }, Z = { name: them, R: R(P.b.f), val: g(gb), face: P.b.kind === 'rob' ? 'rob' : 'fox' }; A.val = `${g(ga)}`;
+  CT.gates.hide(); CT.net(false); CT.near(true); VIEW.n = 'pod'; ballM.visible = false; for (let i = 0; i < 3; i++) CT.blobs.hide(i); await POD.show(won ? [A, Z] : [Z, A]); }
+const podHide = () => { if (!POD.on) return; POD.hide(); CT.net(true); ballM.visible = true; };
 
 // ---------- menu and buttons
 function renderStart() { const ps = packIds.map((id) => PACKS.find((p) => p.id === id)).filter(Boolean), label = (p) => (window.FugioPacks && FugioPacks.label ? FugioPacks.label(p) : p.level); $('packBtn').innerHTML = ps.length ? `<small>${esc(ps.map(label).join(' · '))} · change the words ›</small>${esc(ps.length > 1 ? `${ps.length} packages` : ps[0].title)}` : 'Choose the words ›'; const best = store.get('tennis-best', { wins: 0 }); $('bestLine').textContent = best.wins ? `You have beaten Rob ${best.wins} time${best.wins > 1 ? 's' : ''}!` : ''; }
-function menu() { POD.hide(); forget(); SOLO.on = false; COURT.onHit = null; COURT.idle(); clearScreens(); HV.classList.remove('on'); Object.assign(P.a, { x: 0, z: 6.4, tx: 0, tz: 6.4, yaw: 0, mood: 'stand' }); P.b.x = P.b.tx = 0.6; B.mode = 'dead'; ball.set(0.55, C.BALL, 5.9); CT.hush(false); CT.mood(0.2); renderStart(); $('start').classList.remove('hidden'); view('menu', { force: true }); }
+function menu() { podHide(); forget(); SOLO.on = false; COURT.onHit = null; COURT.idle(); clearScreens(); HV.classList.remove('on'); Object.assign(P.a, { x: 0, z: 6.4, tx: 0, tz: 6.4, yaw: 0, mood: 'stand' }); P.b.x = P.b.tx = 0.6; B.mode = 'dead'; ball.set(0.55, C.BALL, 5.9); CT.hush(false); CT.mood(0.2); renderStart(); $('start').classList.remove('hidden'); view('menu', { force: true }); }
 $('playBtn').onclick = () => SOLO.start(); $('friendBtn').onclick = () => { sfx.click(); FR.open(); }; $('fCreate').onclick = () => FR.create(); $('fJoin').onclick = () => FR.join(); $('fBack').onclick = () => FR.back();
 $('againBtn').onclick = () => { if (FR.conn && FR.conn.open) { if (FR.host) FR.startMatch(); else { FR.send({ t: 'again' }); $('endTitle').textContent = 'Waiting for your friend…'; } } else SOLO.start(); }; $('menuBtn').onclick = () => { sfx.click(); if (FR.conn) { FR.back(); return; } menu(); };
 $('fCode').addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = d.length > 3 ? d.slice(0, 3) + ' ' + d.slice(3) : d; });
