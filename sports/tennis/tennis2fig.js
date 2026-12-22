@@ -33,13 +33,13 @@ function key(o) {
 const mixPose = (A, B, t) => { const o = {}; for (const k in A) o[k] = Array.isArray(A[k]) ? A[k].map((v, i) => lerp(v, B[k][i], t)) : lerp(A[k], B[k] ?? A[k], t); return o; };
 
 // ---------- the moves. [seconds, pose]; hit = the key where the strings meet the ball; loops are functions of the time
-const RDY = key({});
+const RDY = key({ bend: 0.45, lean: 0.22, open: 0.28, R: [[-0.62, -0.66, 0.42], [-0.12, 0.28, 0.95]], L: [[0.6, -0.7, 0.4], [-0.5, 0.2, 0.85]], rk: [-0.5, 0.8, 0.34] });
 const CF = key({ turn: -0.95, hip: -0.3, bend: 0.5, lean: 0.12, open: 0.3, legs: [0.25, -0.1], R: [[-0.75, -0.25, -0.6], [-0.45, 0.35, -0.85]], L: [[0.25, -0.25, 0.9], [-0.55, 0.05, 0.85]], rk: [-0.35, 0.75, -0.62], head: [0.02, 0.1, 0] });
 const CB = key({ turn: 1.05, hip: 0.35, bend: 0.5, lean: 0.14, open: 0.3, legs: [-0.1, 0.3], R: [[0.55, -0.6, 0.6], [0.8, -0.05, -0.25]], L: [[0.75, -0.55, -0.1], [0.45, 0.05, -0.6]], rk: [0.55, 0.6, -0.62], head: [0.02, -0.1, 0] });
 const SIT = { yaw: 6.28, sit: 1, bend: 1.35, open: 0.34, kneeL: 0.5, kneeR: 0.45, R: [[-0.6, -0.7, -0.3], [-0.2, -0.9, 0.1]], rk: [-0.3, 0.1, 0.95] }, SCR = [[0.55, 0.45, 0.6], [-0.75, 0.62, -0.1]];
 const FOX = {
-  ready: { loop: 0.86, f: (t) => { const s = t / 0.86 * PI, b = Math.abs(Math.sin(s)), p = key({ bend: 0.44 - 0.12 * b, lean: 0.2, open: 0.2, side: 0.03 * Math.sin(s * 2), rk: [0.12, 0.8, 0.6] }); p.air = 0.035 * b; return p; } },
-  side: { loop: 0.46, f: (t, d) => { const s = Math.sin(t / 0.46 * PI * 2), b = Math.abs(Math.cos(t / 0.46 * PI)), p = key({ bend: 0.42 - 0.1 * b, lean: 0.18, side: -0.1 * d, open: 0.26 + 0.2 * s, rk: [0.1, 0.8, 0.6] }); p.legL[2] += 0.1 * d; p.legR[2] += 0.1 * d; p.air = 0.06 * b; return p; } },
+  ready: { loop: 0.86, f: (t) => { const s = t / 0.86 * PI, b = Math.abs(Math.sin(s)), p = key({ bend: 0.52 - 0.14 * b, lean: 0.24, open: 0.3, side: 0.04 * Math.sin(s * 2), R: [[-0.62, -0.66, 0.42], [-0.12, 0.28, 0.95]], L: [[0.6, -0.7, 0.4], [-0.5, 0.2, 0.85]], rk: [-0.5, 0.8, 0.34] }); p.air = 0.04 * b; return p; } },
+  side: { loop: 0.46, f: (t, d) => { const s = Math.sin(t / 0.46 * PI * 2), b = Math.abs(Math.cos(t / 0.46 * PI)), p = key({ bend: 0.5 - 0.12 * b, lean: 0.22, side: -0.12 * d, open: 0.3 + 0.24 * s, R: [[-0.66, -0.62, 0.4], [-0.15, 0.25, 0.95]], L: [[0.66, -0.62, 0.4], [-0.3, 0.2, 0.92]], rk: [-0.5, 0.78, 0.38] }); p.legL[2] += 0.1 * d; p.legR[2] += 0.1 * d; p.air = 0.06 * b; return p; } },
   run: { loop: 0.5, f: (t) => { const ph = t / 0.5 * PI * 2, q = POSES.run(ph, 1), p = key({ lean: 0.32 }); for (const j of ['legL', 'legR', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'armL', 'elbowL', 'hips']) p[j] = q[j];
     const [a, b] = limb([-0.6, -0.75, 0.1 - 0.4 * Math.sin(ph)], [-0.2, -0.1, 0.95]); p.armR = a; p.elbowR = b; p.spine[1] = 0.18 * Math.sin(ph); p.rk = [-0.35, 0.35, 0.85]; p.air = 0.05 * Math.abs(Math.cos(ph)); return p; } },
   aim_fore: { hold: 1, keys: [[0, RDY], [0.32, key({ turn: -0.5, hip: -0.15, bend: 0.4, R: [[-0.7, -0.55, -0.1], [-0.4, 0.5, 0.3]], L: [[0.3, -0.45, 0.8], [-0.5, 0.1, 0.85]], rk: [-0.2, 0.95, 0.1] })], [1.2, CF]] },

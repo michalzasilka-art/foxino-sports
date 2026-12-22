@@ -44,7 +44,7 @@ export async function makeCourt(E, { low = false, gltf = null } = {}) {
 
   // ---------- the people
   const team = (u) => (u < 0.5 ? 0 : 1), seatsOf = (p) => rows(p, { ...how, team }), place = (l, a, b) => l.map((s) => ({ ...s, u: a + (b - a) * (s.u || 0) })), CS = [];
-  const mk = (seats, parent) => { const c = makeCrowd(E, seats, { toyMaterial, season: 'summer', colors: 'tennis', low }); if (parent && c.root) parent.add(c.root); CS.push(c); return c; };
+  const mk = (seats, parent) => { const c = makeCrowd(E, seats, { toyMaterial, season: 'summer', colors: 'tennis', low, ...(low ? { dist: { near: 0, mid: 38, far: 80 } } : {}) }); if (parent && c.root) parent.add(c.root); CS.push(c); return c; };
   // purple and yellow in blocks, as the two halves of the crowd (Blender G's arena.json has every seat: [x, y, z, face, u])
   const own = (n) => ((info && info.seats && info.seats[n]) || []).map(([x, y, z, face, u]) => ({ x, y, z, face, u, team: Math.sin(u * 40) > -0.15 ? 0 : 1 })).filter((s, i) => !low || i % 4);
   if (info && info.seats) mk([...own('Stand_Far'), ...own('Stand_SideL'), ...own('Stand_SideR')]); else mk([...place(seatsOf(SIDES[0]), 0.75, 1), ...place(seatsOf(FAR), 0, 0.5), ...place(seatsOf(SIDES[1]), 0.5, 0.75)]); const CN = mk(info && info.seats ? own('Stand_Near') : seatsOf(NEAR), nearG); nearG.visible = false;

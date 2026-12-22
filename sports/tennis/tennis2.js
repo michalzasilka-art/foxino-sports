@@ -53,7 +53,7 @@ function later() { for (let i = 0; i < LATER.length; i++) { const w = LATER[i]; 
 
 // ---------- the players
 const P = { a: null, b: null }, side = (w) => (w === 'a' ? 1 : -1), other = (w) => (w === 'a' ? 'b' : 'a'), BODY = {};   // (a = you, near, looking toward -z; b = the far one)
-async function setOpponent(kind) { if (kind === 'fox' && !BODY.friend) BODY.friend = await makeFox({ E, kit: 'orange' }); if (kind === 'rob' && !BODY.rob) BODY.rob = await makeRobot({ E }); for (const k of ['rob', 'friend']) if (BODY[k]) BODY[k].root.visible = false; const f = kind === 'fox' ? BODY.friend : BODY.rob; f.root.visible = true; P.b.f = f; P.b.kind = kind; f.root.rotation.y = 0; }
+async function setOpponent(kind) { if (kind === 'fox' && !BODY.friend) BODY.friend = await makeFox({ E, kit: 'orange' }); if (kind === 'rob' && !BODY.rob) BODY.rob = await makeRobot({ E }); for (const k of ['rob', 'friend']) if (BODY[k]) BODY[k].root.visible = BODY[k].racket.visible = false; const f = kind === 'fox' ? BODY.friend : BODY.rob; f.root.visible = true; P.b.f = f; P.b.kind = kind; f.root.rotation.y = 0; }
 const mk = (w) => ({ w, f: null, x: 0, z: side(w) * C.BASE, tx: 0, tz: side(w) * C.BASE, vx: 0, vz: 0, mood: '', stroke: 'fore', yaw: 0, hold: false });
 // the world place of the strings at the hit, for a player standing at (0, 0) and looking over the net
 const reach = (w, n) => { const p = P[w].f.hit(n).p, s = side(w), y = P[w].yaw, x = p.x * Math.cos(y) + p.z * Math.sin(y), z = -p.x * Math.sin(y) + p.z * Math.cos(y); return V(-x * s, p.y, -z * s); };
@@ -141,7 +141,7 @@ function lens(rdt) {
   else if (VIEW.n === 'smash') { _p.set(p.tx * 0.35 + 1.1, 1.05, 0.55); _l.lerpVectors(tmp.set(p.x, 1.2, p.z), ball, 0.22); f = up ? 58 : 44; k = 9; }
   else if (VIEW.n === 'over') { _p.set(p.x + 1.15, 1.95, p.z + (up ? 4.6 : 4.0) + t * 0.12); _l.set(p.x * 0.4 - 0.2, up ? 0.95 : 0.85, -6); f = up ? 50 : 34; }   // (over his shoulder: what his smash did to Rob)
   else if (VIEW.n === 'dive') { const s = o.s || 1; _p.set(o.x + s * 0.4, 0.38, C.BASE - (up ? 4.1 : 3.4)); _l.set(lerp(p.x, o.x, 0.5), 0.62, p.z - 0.3); f = up ? 50 : 38; k = 12; }
-  else if (VIEW.n === 'match') { const u = sm(t / 1.8); _p.set(lerp(6.2, 2.6, u), lerp(9.2, 6.4, u), lerp(16.2, 18.2, u)); _l.set(0, 0.2, lerp(-0.5, -1.5, u)); f = up ? 50 : 32; }
+  else if (VIEW.n === 'match') { const u = sm(t / 1.8); _p.set(lerp(4.4, 0.7, u), lerp(9.4, 5.6, u), lerp(17.4, 18.6, u)); _l.set(0, 0.2, lerp(0.5, -0.5, u)); f = up ? 48 : 32; }
   else if (VIEW.n === 'win') { const a = 0.42 - t * 0.16; _p.set(p.x + Math.sin(a) * 3.6, 0.75 + t * 0.1, p.z - Math.cos(a) * 3.6); _l.set(p.x, up ? 1.05 : 0.95, p.z); f = up ? 46 : 36; }
   else if (VIEW.n === 'rob') { const b = P.b; _p.set(b.x + 1.5, 0.9, b.z + 3.7); _l.set(b.x, 1.05, b.z); f = up ? 48 : 36; }
   else { const a = 0.32 + 0.1 * Math.sin(t * 0.35); _p.set(p.x + Math.sin(a) * 4.1, 0.95, p.z - Math.cos(a) * 4.1); _l.set(p.x, up ? 0.72 : 0.9, p.z); f = up ? 50 : 34; if (!up) { const s = 1.05; _l.x += s * Math.cos(a); _l.z += s * Math.sin(a); _p.x += s * 0.2; } }
@@ -188,7 +188,7 @@ const SOLO = {
     if (!ok) { COURT.hit('a', k, false); after(k < 0 ? 1.5 : 1.9, () => SOLO.point(1)); return; }
     SOLO.rally++; SOLO.top = Math.max(SOLO.top, SOLO.rally);
     // Rob returns about three in four; a fast answer (a hard shot) and a long rally make him miss more (tennis.js' numbers)
-    const pMiss = 0.18 + (secs < 2.5 ? 0.12 : secs < 4 ? 0.06 : 0) + Math.min(0.12, SOLO.rally * 0.02), robOk = Math.random() > pMiss; SOLO.plan = robOk ? 'back' : serve ? 'ace' : SOLO.wins % 2 ? 'pass' : 'smash'; SOLO.auto = robOk && !serve && E.combo >= 3 && E.combo % 3 === 0 ? 2 + Math.min(2, Math.floor(E.combo / 3) - 1) * 1 : 0; if (SOLO.auto) SOLO.auto = Math.min(4, SOLO.auto);
+    const fresh = serve && SOLO.aced; SOLO.aced = false; const pMiss = fresh ? 0 : 0.18 + (secs < 2.5 ? 0.12 : secs < 4 ? 0.06 : 0) + Math.min(0.12, SOLO.rally * 0.02), robOk = Math.random() > pMiss; if (serve && !robOk) SOLO.aced = true;   /* (never two aces in a row: the next serve comes back) */ SOLO.plan = robOk ? 'back' : serve ? 'ace' : SOLO.wins % 2 ? 'pass' : 'smash'; SOLO.auto = robOk && !serve && E.combo >= 3 && E.combo % 3 === 0 ? 2 + Math.min(2, Math.floor(E.combo / 3) - 1) * 1 : 0; if (SOLO.auto) SOLO.auto = Math.min(4, SOLO.auto);
     const km = serve ? Math.round(112 + Math.max(0, 1 - secs / 5) * 44 + Math.min(8, E.combo) * 3) : 0; if (serve) { view('serve'); E.slow = 1; COURT.hit('a', k, true, { km }); } else if (left < 0.22 && B.mode === 'fly' && B.to === 'a') SOLO.dive(k); else COURT.hit('a', k, true);
   },
   // the strings have met the ball: what comes next
@@ -221,7 +221,7 @@ const SOLO = {
     if (SOLO.games[w] >= gamesToWin) { SOLO.on = false; SOLO.ending = true; after(0.9, () => SOLO.finish(w === 0)); return; } after(g ? 1.7 : 1.25, () => SOLO.serve());
   },
   async finish(won) {
-    const [ga, gb] = SOLO.games, who = won ? 'a' : 'b'; UI.score(null); for (const w of ['a', 'b']) { P[w].f.stop(); P[w].mood = w === who ? 'win' : 'sad'; } view(won ? 'win' : 'rob'); CT.cheer(1); CT.mood(0.9); FX.confetti(tmp.set(P[who].x, 2.6, P[who].z), 1, 40); E.banner(won ? 'YOU WIN!' : 'ROB WINS', '', 1700, !won); SND.finish(won); SOLO.ending = false; crowd(0.6);
+    const [ga, gb] = SOLO.games, who = won ? 'a' : 'b'; UI.score(null); for (const w of ['a', 'b']) { P[w].f.stop(); P[w].mood = w === who ? 'win' : 'sad'; } view(won ? 'win' : 'rob'); CT.cheer(1); CT.mood(0.9); FX.confetti(tmp.set(P[who].x, 2.6, P[who].z), 1, 40); E.banner(won ? 'YOU WIN!' : 'ROB WINS', '', 1700, !won); low2(); SND.finish(won); SOLO.ending = false; crowd(0.6);
     after(2.3, async () => { await podium(won, ga, gb, 'Foxino', 'Rob', SOLO.right, SOLO.asked); SOLO.finishEnd(won); });
   },
   finishEnd(won) {
@@ -230,6 +230,7 @@ const SOLO = {
     if (LIST && window.parent !== window) window.parent.postMessage({ ft: 'finished', won, games: [ga, gb], right: SOLO.right, asked: SOLO.asked }, '*');
   },
 };
+const low2 = () => { const b = $('banner'); b.style.top = '76%'; after(1.9, () => { b.style.top = ''; }); };   // (the last word below him, not over his face)
 function heart() { for (let i = 0; i < 3; i++) after(0.15 + i * 0.6, () => { SND.heart(); vib(20); }); }
 // the answer: a word by speed, a light in the picture, the small balls burst out of the card (toyask does that)
 function juice(ok, secs, k) { const at = k >= 0 ? CT.gates.at(k) : tmp.set(P.a.x, 1.7, P.a.z); if (ok) { E.pop(secs < 2.5 ? 'PERFECT!' : secs < 5 ? 'GREAT!' : 'GOOD!', at, secs < 2.5 ? 'perfect' : 'good'); E.flash('rgba(255,214,110,.45)'); sfx.star(Math.min(2, E.combo - 1)); FX.reward(at, 0.7); CT.cheer(Math.min(0.8, 0.3 + E.combo * 0.1), null, 0.9); } else { E.pop(k < 0 ? 'TOO SLOW!' : 'OOPS!', at, 'bad'); E.flash('rgba(255,90,80,.5)'); vib([70, 40, 70]); E.shake(0.3); } }
@@ -293,14 +294,14 @@ const FR = {
   scoreLine(p = FR.lp, g = FR.lg) { FR.lp = p; FR.lg = g; const [a, b] = FR.host ? p : [p[1], p[0]], [ga, gb] = FR.host ? g : [g[1], g[0]]; UI.score({ me: 'foxino', him: 'fox', a: CALL[Math.min(3, a)], b: CALL[Math.min(3, b)], na: ga, nb: gb, serve: FR.srv || 'a', streak: E.combo }); },
   count(ok, secs, k) { FR.asked++; if (ok) FR.right++; else if (FR.my) FR.missed.push(FR.my.q); juice(ok, secs, k); FR.scoreLine(); },
   tap(k, secs) { const M = FR.my; if (!M || M.done) return; M.done = true; if (k >= 0) sfx.pick(); const ok = k >= 0 && k === M.q.correct; if (FR.host) FR.resolve('h', M.id, k, secs * 1000); else { FR.send({ t: 'ans', id: M.id, k, ms: Math.round(secs * 1000) }); FR.shown = M.id; FR.count(ok, secs, k); COURT.hit('a', k >= 0 && k < 3 ? k : -1, ok); } },
-  finish(won, gms) { FR.on = false; FR.my = null; if (FA.open) FA.cancel(); const [ga, gb] = FR.host ? gms : [gms[1], gms[0]], who = won ? 'a' : 'b'; UI.score(null); for (const w of ['a', 'b']) { P[w].f.stop(); P[w].mood = w === who ? 'win' : 'sad'; } view(won ? 'win' : 'rob'); CT.cheer(1); FX.confetti(tmp.set(P[who].x, 2.6, P[who].z), 1, 40); E.banner(won ? 'YOU WIN!' : `${FR.names[FR.them()].toUpperCase()} WINS`, '', 1700, !won); SND.finish(won); crowd(0.6); after(2.2, async () => { await podium(won, ga, gb, FR.names[FR.me()] || 'You', FR.names[FR.them()] || 'Friend', FR.right, FR.asked); FR.finishEnd(won, ga, gb); }); },
+  finish(won, gms) { FR.on = false; FR.my = null; if (FA.open) FA.cancel(); const [ga, gb] = FR.host ? gms : [gms[1], gms[0]], who = won ? 'a' : 'b'; UI.score(null); for (const w of ['a', 'b']) { P[w].f.stop(); P[w].mood = w === who ? 'win' : 'sad'; } view(won ? 'win' : 'rob'); CT.cheer(1); FX.confetti(tmp.set(P[who].x, 2.6, P[who].z), 1, 40); E.banner(won ? 'YOU WIN!' : `${FR.names[FR.them()].toUpperCase()} WINS`, '', 1700, !won); low2(); SND.finish(won); crowd(0.6); after(2.2, async () => { await podium(won, ga, gb, FR.names[FR.me()] || 'You', FR.names[FR.them()] || 'Friend', FR.right, FR.asked); FR.finishEnd(won, ga, gb); }); },
   finishEnd(won, ga, gb) { P.a.yaw = 0; UI.finish({ title: won ? 'You won!' : `${FR.names[FR.them()]} won!`, medal: won ? 3 : 2, score: `${ga} : ${gb}`, unit: 'games', tiles: [[`${FR.right}/${FR.asked}`, 'right words'], [FR.top || 0, 'best rally']], missed: FR.missed }); $('againBtn').textContent = 'REMATCH'; if (LIST && window.parent !== window) window.parent.postMessage({ ft: 'finished', won, games: [ga, gb], right: FR.right, asked: FR.asked, friend: true }, '*'); },
 };
 
 // ---------- the podium at the end, on the court before the near stand
 let POD = { on: false, hide() {} };
 async function podium(won, ga, gb, me, them, right, asked) {
-  if (QS.get('podium') === '0') return; if (!POD.show) POD = makePodium(E, { x: 0, z: 7.4, yaw: Math.PI, FX, hold: 6 }); const R = (f) => ({ root: f.root, play(w) { f.stop(); f.loop(w === 'cheer' ? 'win' : w === 'sad' ? 'sad' : 'stand'); }, tick: (dt) => f.update(dt) }), g = (n) => `${n} game${n === 1 ? '' : 's'}`, A = { name: me, R: R(P.a.f), me: true, val: `${right}/${asked} right`, face: 'foxino' }, Z = { name: them, R: R(P.b.f), val: g(gb), face: P.b.kind === 'rob' ? 'rob' : 'fox' }; A.val = `${g(ga)}`;
+  if (QS.get('podium') === '0') return; if (!POD.show) POD = makePodium(E, { x: 0, z: 7.4, yaw: Math.PI, FX, hold: 6 }); const R = (f) => ({ root: f.root, play(w) { f.stop(); f.loop(w === 'cheer' ? 'win' : w === 'sad' ? 'sad' : 'stand'); }, tick: (dt) => f.update(dt) }), g = (n) => `${n} game${n === 1 ? '' : 's'}`, A = { name: me, R: R(P.a.f), scale: 1.14, me: true, val: `${right}/${asked} right`, face: 'foxino' }, Z = { name: them, R: R(P.b.f), scale: P.b.kind === 'rob' ? 0.92 : 1.14, val: g(gb), face: P.b.kind === 'rob' ? 'rob' : 'fox' }; A.val = `${g(ga)}`;
   CT.gates.hide(); CT.net(false); CT.near(true); VIEW.n = 'pod'; ballM.visible = false; for (let i = 0; i < 3; i++) CT.blobs.hide(i); await POD.show(won ? [A, Z] : [Z, A]); }
 const podHide = () => { if (!POD.on) return; POD.hide(); CT.net(true); ballM.visible = true; };
 
