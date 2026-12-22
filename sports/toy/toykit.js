@@ -32,11 +32,11 @@ export const WORLDS = {
   // (2026-12-22 night, HALFPIPE EXTREME) one run from golden evening through the blue hour into the floodlit arena. snow = [in the light, lying flat, in the shade] of the 'snow' material, glit = its glitter,
   // kick = the riders' edge light [the sun's side, the other side], lamp = the colour of the pools SH.lamp() puts on the ground, glow = [colour, strength] round the sun in the sky, stars 0 .. 1, farK = how bright the far things stay (night: he stands in the light, the rest sinks)
   'alps-gold': { ground: 0xf6e2cf, second: 0xb9b6ea, structure: 0x5c4338, accent: 0xff5a3c, sky: 0x8fb0ea, shadow: 0x5b57c4, sun: [0xffbe78, 17], skies: [0x2f62bd, 0x97b0e4, 0xffcf9c], cloud: 0xfff0dc, clouds: 0.55, soft: 0.95, lean: 0.3, air: 0.6, warm: 0.62, rim: 2.2, deep: 0.55, vig: 0.7, dap: [2, 0, 0], rimC: 0xffd49a, grade: [0.16, 0, 0.32, 0.2],
-    snow: [0xfff2da, 0xf3d3bf, 0x767ad6], glit: 1, rel: 0.9, kick: [0xffb347, 0x6f7dff], lamp: 0xffb060, glow: [0xffc070, 1], stars: 0, farK: 1 },
+    snow: [0xfff2da, 0xf3d3bf, 0x767ad6], glit: 1, rel: 0.85, kick: [0xffb347, 0x6f7dff], lamp: 0xffb060, glow: [0xffc070, 1], stars: 0, farK: 1 },
   'alps-blue': { ground: 0xb8c9f4, second: 0x7f97dc, structure: 0x4a3a40, accent: 0xff7a3c, sky: 0x4a6fc4, shadow: 0x2f46a8, sun: [0xb9ccff, 52], skies: [0x12205c, 0x2c48a2, 0x8582d4], cloud: 0x626fc2, clouds: 0.5, soft: 0.62, lean: 0.36, air: 0.6, warm: 0.5, rim: 2.2, deep: 0.5, vig: 0.75, dap: [2, 0, 0], rimC: 0xbcd0ff, grade: [0.14, 0, 0.2, 0],
-    snow: [0xa3b8f6, 0x7089dc, 0x293c90], glit: 0.55, rel: 1.15, kick: [0xffa04a, 0x7fb0ff], lamp: 0xffa548, lampK: 1.4, lampH: 0.42, dim: 0xb8bede, glow: [0xff9a9a, 0.5], stars: 0.35, farK: 0.9 },
+    snow: [0xa3b8f6, 0x7089dc, 0x293c90], glit: 0.55, rel: 0.95, kick: [0xffa04a, 0x7fb0ff], lamp: 0xffa548, lampK: 1.4, lampH: 0.42, dim: 0xb8bede, glow: [0xff9a9a, 0.5], stars: 0.35, farK: 0.9 },
   'alps-night': { ground: 0xdfe6ff, second: 0x3b4796, structure: 0x262a4e, accent: 0xff5a3c, sky: 0x10154a, shadow: 0x141c62, sun: [0xf2f5ff, 60], skies: [0x04061f, 0x0d1448, 0x25307f], cloud: 0x25307f, clouds: 0, dark: 1, spot: 1, soft: 0.78, lean: 0.36, air: 0.75, warm: 0.2, rim: 2.4, deep: 0.4, vig: 0.85, dap: [2, 0, 0], rimC: 0xe6ecff, grade: [0.2, 0.06, 0.24, 0],
-    snow: [0xc6d2fb, 0x7384dc, 0x25338a], glit: 0.9, rel: 1.15, kick: [0xfff0d0, 0x4f9dff], lamp: 0xdfe8ff, glow: [0x4a5bd0, 0.12], stars: 1, farK: 0.42 },
+    snow: [0xc6d2fb, 0x7384dc, 0x25338a], glit: 0.9, rel: 0.95, kick: [0xfff0d0, 0x4f9dff], lamp: 0xdfe8ff, glow: [0x4a5bd0, 0.12], stars: 1, farK: 0.42 },
   wild: { ground: 0x86c846, second: 0x76b93f, structure: 0x7d4a2c, accent: 0xff6b5e, sky: 0x8fcdf0, shadow: 0x4f5bc8, trail: 0xb07a4e, rut: 0x7f5236, line: 0xcf9f6c, dust: 0xc99a68, plant: 0x2f8f50, plantShade: 0x0f5a5e, moss: 0x7da63a, wood: 0x7d4a2c, stone: 0x6b7394, haze: 0xe6dfb4,
     sun: [0xffca80, 33], skies: [0x3f8fdc, 0x9ed2ec, 0xeadfb0], cloud: 0xfff1d6, clouds: 0.8, canopy: 0.4, soft: 0.9, lean: 0.2, air: 0.42, warm: 0.3, rim: 2.1, deep: 0.85, vig: 0.7, dap: [2.1, 0.35, 0.95], canK: 1.5, rimC: 0xffd894, grade: [0.2, 0.0, 0.34, 0.25] },
   forest: { ground: 0x8edb4b, second: 0x7ccb4a, structure: 0xa8623a, accent: 0xff6b5e, sky: 0x7fd6ff, shadow: 0x2f6e8c, trail: 0xf2ce8b, plant: 0x3db66b, plantShade: 0x12776f, wood: 0xa8623a, stone: 0x6b7394, haze: 0xcfefe6,
@@ -155,9 +155,9 @@ void main() {
         float sd = 20.0;
       #endif
       vec2 sp = vToyP * vec2(0.052, 0.118), sx = vec2(uSunXZ.x * 0.004, (uSunXZ.y < 0.0 ? -1.0 : 1.0) * 0.0125);   // (long across the slope, short down it)
-      float near1 = (1.0 - smoothstep(14.0, 46.0, sd)) * (0.12 + 0.88 * smoothstep(0.42, 0.72, Nw.y)) * (1.0 - uPlain), rel = (texture2D(uSnT, sp + sx).r - texture2D(uSnT, sp - sx).r) * near1;
+      float near1 = (1.0 - smoothstep(14.0, 46.0, sd)) * (0.06 + 0.94 * smoothstep(0.52, 0.92, Nw.y)) * (1.0 - uPlain) * (0.22 + 0.78 * smoothstep(0.24, 0.62, texture2D(uSnT, vToyP * vec2(0.0085, 0.0125) + 0.21).r)), rel = (texture2D(uSnT, sp + sx).r - texture2D(uSnT, sp - sx).r) * near1;
       #if TOY_SNOW > 1
-        vec2 sp2 = vToyP * vec2(0.19, 0.46) + 0.37, sx2 = vec2(uSunXZ.x * 0.005, (uSunXZ.y < 0.0 ? -1.0 : 1.0) * 0.014); rel += 0.34 * (texture2D(uSnT, sp2 + sx2).r - texture2D(uSnT, sp2 - sx2).r) * (1.0 - smoothstep(6.0, 24.0, sd)) * smoothstep(0.42, 0.72, Nw.y) * (1.0 - uPlain);
+        vec2 sp2 = vToyP * vec2(0.19, 0.46) + 0.37, sx2 = vec2(uSunXZ.x * 0.005, (uSunXZ.y < 0.0 ? -1.0 : 1.0) * 0.014); rel += 0.34 * (texture2D(uSnT, sp2 + sx2).r - texture2D(uSnT, sp2 - sx2).r) * (1.0 - smoothstep(6.0, 24.0, sd)) * smoothstep(0.52, 0.92, Nw.y) * (1.0 - uPlain);
       #endif
       float sm = getShadowMask() * (1.0 - cov), rm = rel * uRel, sl = nl - rm, s1 = smoothstep(-0.16, 0.34, sl) * sm, s2 = smoothstep(0.34, 0.92, sl) * sm;
       col = mix(mix(uSnS, uSnM, s1), uSnL, s2) * min(vec3(1.12), base / vec3(0.81, 0.88, 0.97)); col = mix(col, uSnS, 0.55 * smoothstep(0.03, 0.42, rm) * near1); col += uSnL * 0.10 * smoothstep(0.03, 0.35, -rm) * sm;   // (the wind's marks: the lee side goes blue, the crest catches the light, also when the light stands high)
