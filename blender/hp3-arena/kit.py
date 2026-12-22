@@ -88,7 +88,7 @@ def face(F, V, N, q):
             F.append(t if A @ np.array(N[t[0]] + N[t[1]] + N[t[2]]) > 0 else (t[0], t[2], t[1]))
 
 
-PL = 10.0                                                          # one piece of pipe: 10 m, 17 of them from s 950 to 1120
+PL = 10.0                                                          # one piece of pipe: 10 m, as many as the straight part is long
 sn = lambda c, sd: (sd * c[2], S * c[3], c[3])                     # the snow falls with the course
 COLS = columns()
 straight = lambda c, sd, a: ((sd * c[0], a, c[1] - S * a), sn(c, sd))
@@ -96,7 +96,7 @@ LAP = .02                                                          # every piece
 add(sheet('pipe', COLS, [0, PL / 2, PL + LAP], straight))
 add(sheet('pipe_LOD1', COLS, [0, PL + LAP], straight))                    # far away: half the triangles, the same corners at both ends
 
-# where the walls grow out of the slope (s 928 .. 950), by the course's numbers
+# where the walls grow out of the slope, by the course's numbers
 s0, s1 = PI['s0'], PI['full']
 assert abs(CO.heading(s0) - CO.heading(PI['s1'])) < 1e-3, 'the pipe is bent now: rigid pieces no longer fit'
 inside = lambda s: min(max(s, s0 + 1e-3), PI['s1'] - 1e-3)
@@ -120,7 +120,7 @@ def grown(c, sd, a):
 add(sheet('pipe_in', COLS, [0, 1, 2.3, 4, 5.5, 7, 8.51, 9.7, 11.2, 13.2, 15.2, 17.4, 19.6, 22 + LAP], grown, col=lambda c, d, a: fade(c, d, a, T.sstep(.05, .45, CO.grow(inside(s0 + a)))), a0=22))
 add(sheet('pipe_in_LOD1', COLS, [0, 2.3, 5.5, 8.51, 11.2, 15.2, 22 + LAP], grown, col=lambda c, d, a: fade(c, d, a, T.sstep(.05, .45, CO.grow(inside(s0 + a)))), a0=22))
 
-# where it ends (s 1120): the walls run down to the platform in 9 m instead of being cut off
+# where it ends: the walls run down to the platform in 9 m instead of being cut off
 OUTC = COLS[:-2] + [(d, H + u, 0, 1, 0, V_NONE) for d, u in ((PX + 2.4, .10), (13.0, .06), (17, .3), (22, .7), (28, 1.2), (34, 1.0))]
 yo = CO.y(PI['s1'] - .01)
 
@@ -519,8 +519,9 @@ for sd, c in ((1, 'R'), (-1, 'L')):
     put('stand_end_b' if sd > 0 else 'stand_end_a', a + N * SL, sd * FENCE, DECK, 0 if sd > 0 else math.pi)
 for M in CO.C['masts']:                                            # behind the last row, turned a little up the hill: he sees the lamps, not their backs
     put('mast', M['s'], M['d'], H, math.copysign(math.pi / 2 + math.radians(28), M['d']))
-F = CO.flight('q16')
-for k, u in enumerate(CO.jump('q16')['rings']):
+BJ = next(j['id'] for j in CO.C['jumps'] if j.get('big'))                       # the big air, whatever its number
+F = CO.flight(BJ)
+for k, u in enumerate(CO.jump(BJ)['rings']):
     s, e = F['s0'] + F['D'] * u, .005
     tilt = math.atan2(F['y'](u + e) - F['y'](u - e), F['D'] * 2 * e)
     h = F['y'](u) + .7 - CO.y(s)

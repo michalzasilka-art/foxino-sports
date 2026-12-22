@@ -358,9 +358,10 @@ def mast(name, x, y, H, to, w=1.5, floor=None, k=1.5, **kw):
 
 
 # ------------------------------------------------------------------ snow ground after the pipe
-BIG = CO.flight('q16')
+BJ = next(j['id'] for j in CO.C['jumps'] if j.get('big'))
+BIG = CO.flight(BJ)
 LY = BIG['s0'] - Y0                                                 # the lip of the big ramp
-KS = CO.jump('q16')['foot'] - Y0                                    # where the ramp begins
+KS = CO.jump(BJ)['foot'] - Y0                                    # where the ramp begins
 Z0 = cz(K.edge)
 ZF = CO.C['voids'][-1]['floor'] - HZ                                # the arena's floor
 FLY = BIG['D']
@@ -560,7 +561,7 @@ def ringof(name, d, R=5.0):
     return (0, y, z)
 
 
-rings = [ringof('ring1', FLY * CO.jump('q16')['rings'][0]), ringof('ring2', FLY * CO.jump('q16')['rings'][1])]
+rings = [ringof('ring1', FLY * CO.jump(BJ)['rings'][0]), ringof('ring2', FLY * CO.jump(BJ)['rings'][1])]
 by, bz = CO.C['moments']['big']['bridge']['s'] - Y0, CO.y(CO.C['moments']['big']['bridge']['s']) - HZ + .3
 g = truss((-22, by, bz - .7), (22, by, bz - .7), 2.4, 1.2, 22, .09, ramp='iron2')
 for s in (-1, 1):

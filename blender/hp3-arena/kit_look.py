@@ -202,7 +202,7 @@ def make(which):
         q = np.array([.09, -.33, 0])
         R = rot(8, 0, 90)
     elif which == 'bigair':
-        F = CO.flight('q16')
+        F = CO.flight(next(j['id'] for j in CO.C['jumps'] if j.get('big')))
         s = F['s0'] + F['D'] * .2
         f = np.array([0, s - 1080, F['y'](.2) - HZ + .7])
         eye = f + np.array([-1.2, -5.2, 1.0])

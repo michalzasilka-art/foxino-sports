@@ -18,7 +18,8 @@ sys.path[:0] = [HP3, os.path.expanduser('~/.claude/skills/blender-asset-qa/scrip
 import qa_check
 from hp3_course import Course
 CO = Course(HP3 + '/COURSE.json')
-PI, S = CO.C['pipe'], .30
+PI = CO.C['pipe']
+S = (CO.y(PI['full']) - CO.y(PI['s1'] - 1)) / (PI['s1'] - 1 - PI['full'])
 S0, S1 = PI['s0'], PI['s1']
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=glb)
@@ -156,7 +157,7 @@ def cams():
     for s in range(int(S0) + 6, int(S1) + 6, 16):
         for d, h in ((0, 1.6), (-5, 3.2), (5, 3.2)):
             yield np.array([d, s, CO.ride(s, d) + h]), (0, 1, -.28), 'behind him'
-    for id in ('q11', 'q12', 'q13', 'q14', 'q15'):
+    for id in [q['id'] for q in PI['hits']]:
         J = CO.jump(id)
         m, sd = (J['lip'] + J['landS']) / 2, J['side']
         for dx, ds, up in ((4.6, -4.2, 9.7), (3.0, -6, 8.4), (6.5, 5, 9.0), (3.0, 7, 12.5), (1.0, -3, 3.0)):

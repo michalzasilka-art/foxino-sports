@@ -63,7 +63,7 @@ def on_course(p):
     return SS[i] + a[i], d[i]
 
 
-hit, fl = {}, CO.flight('q16')
+hit, fl = {}, CO.flight(next(j['id'] for j in CO.C['jumps'] if j.get('big')))
 near = {}
 for k, v in K['pieces'].items():
     for q in v.get('place', ()):

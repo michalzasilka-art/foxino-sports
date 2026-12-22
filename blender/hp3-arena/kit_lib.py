@@ -22,7 +22,7 @@ from hp3_course import Course
 
 CO = Course(NOTES + '/COURSE.json')
 PI = CO.pipe
-S = round(-(CO.y(1100) - CO.y(1000)) / 100, 4)                     # the pipe's fall: 0.30
+S = round((CO.y(PI['full']) - CO.y(PI['s1'] - 1)) / (PI['s1'] - 1 - PI['full']), 4)      # the pipe's fall, measured over the pipe itself: 0.30
 DECK = 7.10                                                        # the deck over the middle line
 
 T.RAMPS.update({
