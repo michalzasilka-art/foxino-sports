@@ -1,0 +1,14 @@
+// node shoot.cjs <kit_dir> <out_dir> <name=query[@WxH[xDPR]]> ...   pictures of view.html through Edge (take the heavy token first)
+const { chromium } = require('C:/Users/micha/FugioBots/node_modules/playwright-core'), http = require('http'), fs = require('fs'), path = require('path');
+// (a jobs.json beside the kit = [{ kit, out, shots: [...] }]: more pictures in the same turn)
+let [, , KIT, OUT, ...SH] = process.argv; const ROOT = path.resolve(__dirname, '../../..'), JOBS = [{ kit: KIT, out: OUT, shots: SH }]; if (fs.existsSync(path.join(KIT, 'jobs.json'))) JOBS.push(...JSON.parse(fs.readFileSync(path.join(KIT, 'jobs.json'), 'utf8')));
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.png': 'image/png', '.css': 'text/css' };
+const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = u.startsWith('/k/') ? path.join(KIT, u.slice(3)) : u.startsWith('/o/') ? path.join(OUT, u.slice(3)) : u.startsWith('/sports/toy/') && process.env.TOYKIT ? path.join(process.env.TOYKIT, u.slice(12)) : path.join(ROOT, u); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(d); }); });
+srv.listen(0, '127.0.0.1', async () => {
+  const base = `http://127.0.0.1:${srv.address().port}`, b = await chromium.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  try { for (const J of JOBS) { KIT = J.kit; OUT = J.out; fs.mkdirSync(OUT, { recursive: true }); console.log('KIT', KIT); for (const s of J.shots) { const i = s.indexOf('='), name = s.slice(0, i), [q, size = '390x844x2'] = s.slice(i + 1).split('@'), [w, h, d = 1] = size.split('x').map(Number);
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: d }), p = await ctx.newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message || String(e))); p.on('console', (c) => { if (c.type() === 'error') errs.push(c.text().slice(0, 600)); });
+    await p.goto(q.startsWith('/') ? base + q : `${base}/blender/toy/preview/view.html?${q}`); await p.waitForFunction('window.READY', null, { timeout: 40000 }).catch(() => errs.push('not ready')); const R = await p.evaluate('window.READY');
+    await p.screenshot({ path: path.join(OUT, name + '.png'), ...(R && R.w ? { clip: { x: 0, y: 0, width: R.w, height: R.h } } : {}) }); console.log('SHOT', name, JSON.stringify(R), errs.filter((e) => !/shapes done|favicon/.test(e)).slice(0, 3).join(' | ')); await ctx.close(); } } }
+  catch (e) { console.log('ERR', e.message); } await b.close(); srv.close();
+});
