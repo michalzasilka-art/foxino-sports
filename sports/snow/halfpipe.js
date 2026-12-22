@@ -1033,8 +1033,8 @@ function hpJumpBuild(E, feat, g) {
 }
 function hpScenery(root, id) {   // (a lane's scenery world: its own ring or cabin replaces ours)
   const names = []; root.traverse((o) => names.push(o.name || '')); const has = (re) => names.some((n) => re.test(n));
-  for (const R of HJ.rings) if (has(/ring/i) && R.R.z >= S.hpC.worlds[id - 1].z0 && R.R.z < S.hpC.worlds[id - 1].z1) R.stand.visible = false;
-  if (HJ.cabin && id === 1 && has(/cabin/i)) HJ.cabin.visible = false; }
+  for (const R of HJ.rings) if (has(new RegExp('^' + R.R.id, 'i'))) R.stand.visible = false;   // (the lanes' node names: Ring_k2, Ring_big_1, Ring_big_2, Cabin_k1; the start hut is a cabin too, so the whole name counts)
+  if (HJ.cabin && has(/^cabin_k1/i)) HJ.cabin.visible = false; }
 function hpTakeoff(E, K) { const p = S.a.g.position, big = K === BIG; E.spray.emit(p, big ? 46 : 30, 0, 3.4, Math.min(8, K.D / K.T * 0.5), 2.4, 0.15); try { E.sfx.whoosh && E.sfx.whoosh(); } catch (e) {}
   let el = HJ.lines; if (!el) { const cvs = E.renderer.domElement; el = HJ.lines = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 3deg at 50% 46%,rgba(255,255,255,0) 0deg 5deg,rgba(255,255,255,.55) 5deg 5.5deg,rgba(255,255,255,0) 5.5deg 11deg);-webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 46%,transparent 55%,#000 100%);mask-image:radial-gradient(ellipse 70% 60% at 50% 46%,transparent 55%,#000 100%)'; cvs.parentNode.insertBefore(el, cvs.nextSibling); }
   HJ.linesT = big ? 1.1 : 0.75; HJ.linesT0 = HJ.linesT; }
