@@ -142,7 +142,7 @@ def fall(rs, x0, x1, y0, top, z, fine=True, col=1.25, throw=1.0):
                 y = t + (0.16 if v < 1.03 else 0.0)
             P[i, j] = (xx, y, z - out)
             q = 0.5 + 0.5 * noise(np.array(u * 1.7), v * 9.0, seed=8)
-            K[i, j] = lerp(ICE_B[None], ICE_M, [0.30 + 0.38 * v])[0] if not ridge else lerp(lerp(ICE_M[None], ICE_T, [0.10 + 0.70 * v + 0.35 * (q - 0.5)]), WHITE, [0.45 * v * v + 0.40 * (q - 0.5)])[0]
+            K[i, j] = lerp(ICE_B[None], ICE_M, [0.30 + 0.38 * v])[0] if not ridge else lerp(lerp(ICE_M[None], ICE_T, [0.05 + 0.55 * v + 0.30 * (q - 0.5)]), WHITE, [0.22 * v * v + 0.25 * (q - 0.5)])[0]
             if v > 0.97:
                 K[i, j] = M.SNOW
     L.append(sheet(P, K, (0, 0.2, -1)))

@@ -3,6 +3,7 @@ import json
 import math
 import os
 import numpy as np
+from forest import plant
 from rv_lib import C, M, Straight, wedge, stone, noise, unit, lerp, sheet, ICE_T, ICE_M, ICE_B, parts, bent, tris, points, save, asked
 
 CHUNKS = [("wall_1", 314.0, 360.4), ("wall_2", 378.8, 439.4), ("wall_3", 457.2, 503.0), ("wall_4", 568.0, 606.0)]
@@ -45,7 +46,7 @@ def top_of(s, d, r, want):
 
 
 def make(out):
-    free, nodes = [], []
+    free, nodes, chunks = [], [], []
     for ci, (name, s0, s1) in enumerate(CHUNKS):
         S = Straight(s=(s0 + s1) / 2)
         g, rs, B, ice = S.ground(s0 - S.s - 3, s1 - S.s + 3, 30), np.random.RandomState(70 + ci), [], []
@@ -77,6 +78,7 @@ def make(out):
                                 B.append(wedge(rs, -d + sd * r * rs.uniform(-0.1, 0.35), z + rs.choice((-1, 1)) * r * rs.uniform(0.75, 1.0), r * rs.uniform(0.55, 0.75), gy - 4, t * rs.uniform(0.50, 0.78), "step", 5, **{**q, "small": False}))
                             free.append((round(s, 1), round(d, 1), round(r * 1.1, 1)))
                     s += step * rs.uniform(0.75, 1.25)
+        chunks.append((S.s, B))
         zm = lambda b: float(np.mean([p[2] for _, Q in stone.solid(b.planes) for p in Q]))
         halves = [("a", [b for b in B if zm(b) < 0]), ("b", [b for b in B if zm(b) >= 0])]    # two halves, so only the near one is drawn in full
         mine = []
@@ -101,5 +103,5 @@ def make(out):
         save(out, name.replace("wall_", "walls-"), mine)
         nodes += mine
         asked(S, np.concatenate([points(n["mesh"]) for n in mine if "LOD1" not in n["name"]]), s0 - 6, s1 + 6)
-    json.dump(dict(note="places of the rocks of the ravine: [s, d, radius]; no tree or loose rock of the code may stand there", free=free), open(os.path.join(out, "ravine.json"), "w"), separators=(",", ":"))
+    json.dump(dict(note="places of the rocks of the ravine: [s, d, radius]; no tree or loose rock of the code may stand there. trees: [s, d, foot over the line, scale, turn]", free=free, trees=plant(chunks)), open(os.path.join(out, "ravine.json"), "w"), separators=(",", ":"))
     print("rocks", len(free))
