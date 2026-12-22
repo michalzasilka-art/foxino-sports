@@ -108,6 +108,9 @@ def cones(L, sides=4, col=(M.ICE_L, M.ICE)):
     return out
 
 
+lerp1 = lambda a, b, k: a * (1 - k) + b * k
+
+
 # ------------------------------------------------------------------ the cornice: a lip of wind-packed snow that hangs over the face
 def cornice():
     p = Place(C, "cornice")
@@ -121,6 +124,9 @@ def cornice():
         top, bot = up(x, np.full_like(x, -0.1)), down(x, np.full_like(x, 0.7))
         H = top - bot
         thick = 0.42 + 0.18 * noise(x / 2.4, 9.0, seed=6)
+        # where the four fly through, the lip has already broken off: a ledge 0.9 m down. (His board tips forward at the edge: its nose passes 0.55 m under the edge, edge.cjs)
+        gone = 1 - sst(0, 0.7, np.abs(x) - 2.35 - 0.45 * (noise(x / 0.9, 2.2, seed=12) * 0.5 + 0.5))
+        gap = {1: (-0.02, 0.10), 2: (0.10, 0.93), 3: (0.55, 0.97), 4: (0.84, 1.08), 5: (0.76, 1.30), 6: (0.72, 1.46), 7: (0.66, 1.64)}
         #        z of the profile, height (0 = top, 1 = foot), shade
         prof = [(-1.4, -0.07 / 3.2, 0.0), (0.05, -0.065 / 3.2, 0.0), ("lip", -0.8, 0.0), ("lip", 0.05, 0.1), ("lip", 0.6, 0.35), ("lip", 1.0, 0.9), (0.95, "u", 1.0), (0.62, 0.40, 0.75), (0.66, 0.58, 0.55), (0.78, 0.80, 0.35), (1.5, 1.06, 0.1)]
         P, Cc = np.empty((len(prof), nd + 1, 3)), np.empty((len(prof), nd + 1, 3))
@@ -133,6 +139,8 @@ def cornice():
                 y = down(x, z) - 0.25
             if i == 9:
                 y = down(x, z) + 0.35
+            if i in gap:
+                z, y = lerp1(z, gap[i][0], gone), lerp1(y, top - gap[i][1] - (0.05 * noise(x / 0.8, i * 1.7, seed=13) if i > 1 else 0), gone)
             P[i] = np.stack([x, y, z], 1)
             Cc[i] = lerp(np.broadcast_to(M.SNOW, (len(x), 3)), hexl("#8FA6DC"), np.full(len(x), k) * (0.9 + 0.2 * noise(x / 2, i, seed=9)))
         if rows:
@@ -161,6 +169,9 @@ def cliff():
         t, b = float(up(np.array([x]), np.array([-0.6]))[0]), float(down(np.array([x]), np.array([1.5]))[0])
         mid = abs(x) < 6.5
         y1 = t - (0.16 if mid else rs.uniform(0.0, 1.3))
+        if abs(x) < 1.45 * r + 1.9:                                                   # where the four fly over it: a ledge 0.8 m under the edge, so that the nose of the board stays free (edge.cjs)
+            y1 = t - 1.06 - 0.10 * (abs(x) > 2)
+            log("ledge at", round(x, 1), "r", round(r, 1))
         B.append(wedge(rs, x, rs.uniform(-0.2, 0.25) - 0.45 * r * 0.5, r, b - 2.5, y1, "step", 5, slope=(2, 7), flat=(1.05, 0.95), tilt=0.03 if mid else None, snow=0.35 if mid else 0.9, edge=0.17))
         for lo, hi, dz, q, sm in ((0.45, 0.74, 0.95, 0.72, False), (0.12, 0.40, 1.75, 0.80, True)):              # steps in front of it
             if rs.uniform() < ((0.8 if not sm else 0.6) if abs(x) < 15 else 0.25):

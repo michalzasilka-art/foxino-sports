@@ -59,7 +59,7 @@ WAIT = P_(hips=(0, .185, -.070), pelvis=(6, 42, 0), chest=(14, 58, 0), head=(76,
 def rail_wait(t):
     a = TAU * t / 2.; s = np.sin; return add(WAIT, chest=(5 * s(a), 3 * s(2 * a), 12 * s(a + .3) + 4 * s(2 * a)), pelvis=(0, 0, 6 * s(a + 1.)), hips=(0, .008 * s(2 * a), -.012 * s(a)), board=(1.5 * s(a), 3 * s(a + .5), 0), head=(2 * s(a), 0, -6 * s(a + .3)), handL=(0, .45 * s(a + .4), .15 * s(2 * a)), handR=(0, -.45 * s(a + .4), .15 * s(2 * a + 1)))
 W0 = rail_wait(0.)
-LOW = P_(WAIT, hips=(-.02, .118, -.105), pelvis=(16, 60, -4), chest=(24, 100, -8), head=(80, 20, 0), handL=(1.0, .30, .40), snowR=(1, -.36, -.03, -.10), handR=(.8, -.6, .1), shrug=(6, -4))                       # 50-50: down to the knees, one hand drags along the rail
+LOW = P_(WAIT, hips=(-.02, .124, -.105), pelvis=(14, 54, -4), chest=(26, 70, -10), head=(80, 8, 0), handL=(1.05, .12, .25), handR=(1.05, .42, -.20), shrug=(8, 14))                       # 50-50: down to the knees, arms wide
 ACR = P_(turn=(88, 0, 0), hips=(0, .165, -.055), pelvis=(0, 40, 0), chest=(-10, 52, 0), head=(-4, 14, 0), handL=(1.1, .35, .15), handR=(1.1, .30, .05), elbow=(.9, .2, -.4), knee=(.8, .3, 1), board=(0, -5, 0), shrug=(12, 12))                             # boardslide: across, chest to the front
 LIP = P_(turn=(-88, 0, 0), hips=(0, .170, -.045), pelvis=(24, 34, 0), chest=(62, 40, -6), head=(112, 14, -6), handL=(1.1, .40, .05), handR=(1.1, .15, .30), elbow=(.9, .2, -.4), knee=(.8, .3, 1), board=(0, 5, 0), shrug=(14, 10))                     # lipslide: across the other way, his back to the front, looks over the shoulder
 NOSE = P_(hips=(.150, .235, -.050), pelvis=(26, 34, -22), chest=(44, 44, -34), head=(82, 4, -8), board=(0, 0, -21), handL=(.95, .10, .45), handR=(1.05, .85, -.25), elbow=(.9, .2, -.4), kneeL=(1.0, .4, 1), kneeR=(.4, .3, 1), shrug=(4, 22))                # nose press: all weight over the front foot, the tail high
@@ -69,4 +69,4 @@ def rail(hold, wob, hop=.05, more={}):
     return 1.6, False, at, hops([(.06, .24, hop), (1.34, 1.48, hop * .6)])
 
 
-CLIPS.update({'rail_wait': (2., True, rail_wait, 0.), 'rail_5050': rail(LOW, 2, .03, dict(hips=(-.03, .108, -.112), handL=(1.0, .50, .30))), 'rail_boardslide': rail(ACR, 3, more=dict(turn=(96, 0, 0), chest=(-16, 58, 0))), 'rail_lipslide': rail(LIP, 3, more=dict(turn=(-97, 0, 0), hips=(0, .158, -.050))), 'rail_nosepress': rail(NOSE, 2, .03, dict(board=(0, 0, -25), hips=(.165, .228, -.050)))})
+CLIPS.update({'rail_wait': (2., True, rail_wait, 0.), 'rail_5050': rail(LOW, 2, .03, dict(hips=(-.03, .114, -.112), chest=(30, 76, -14), handL=(1.05, .02, .30), handR=(1.05, .60, -.20))), 'rail_boardslide': rail(ACR, 3, more=dict(turn=(96, 0, 0), chest=(-16, 58, 0))), 'rail_lipslide': rail(LIP, 3, more=dict(turn=(-97, 0, 0), hips=(0, .158, -.050))), 'rail_nosepress': rail(NOSE, 2, .03, dict(board=(0, 0, -25), hips=(.165, .228, -.050)))})
