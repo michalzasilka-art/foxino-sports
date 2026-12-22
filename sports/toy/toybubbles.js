@@ -4,6 +4,7 @@
 //   import { makeBubbles } from '/sports/toy/toybubbles.js?v=1';
 //   const B = makeBubbles(E, { n: 4, onPick: (k) => … });      // a tap on the bubble or its plate, or the keys 1 2 3 4
 //   B.show([{ text, x, y, z, r }]);                            // they pop up one after the other
+//   B.pick(k);                                                 // tapped: bigger, with a white ring, no verdict yet
 //   B.right(k); B.wrong(k); B.burst(k); B.fade(k); B.hide();   // tick, cross, pop, quietly away, all away at once
 //   B.update(rdt, camera);                                     // every frame, after the camera stands: the plates follow their bubbles, never leave the screen, never cover each other
 //   B.top = 220;  B.rect(k)                                    // px: no plate above this line (the question's foot)
@@ -24,6 +25,7 @@ const CSS = `
 .tb-s { position: absolute; left: 50%; top: -17px; width: 26px; height: 26px; margin-left: -13px; } .tb-s svg, .tb-m svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .tb-m { position: absolute; left: 50%; top: -27px; width: 42px; height: 42px; margin-left: -21px; transform: scale(0); transition: transform .18s cubic-bezier(.3, 1.8, .5, 1); }
 .tb-c.right .tb-p { transform: scale(1.12); box-shadow: inset 0 2px 0 var(--hi), inset 0 -5px 0 var(--edge), 0 0 0 4px ${INK}, 0 0 0 9px #7df0a4; } .tb-c.right .tb-m, .tb-c.wrong .tb-m { transform: none; } .tb-c.right .tb-s, .tb-c.wrong .tb-s { opacity: 0; }
+.tb-c.pick .tb-p { transform: scale(1.14); box-shadow: inset 0 2px 0 var(--hi), inset 0 -5px 0 var(--edge), 0 0 0 4px ${INK}, 0 0 0 8px #fff; }
 .tb-c.wrong .tb-p { background: #d9d5ea; color: #5a527f; text-decoration: line-through; text-decoration-thickness: .12em; box-shadow: inset 0 -5px 0 #a9a3c8, 0 0 0 3px ${INK}; }
 .tb-c.gone { pointer-events: none; } .tb-c.gone .tb-p { transform: scale(0); opacity: 0; transition: transform .15s ease-in, opacity .15s; } .tb-c.shut { pointer-events: none; }
 .tb-c:active .tb-p { filter: brightness(1.08); }
@@ -51,6 +53,8 @@ export function makeBubbles(E, o = {}) {
     fit() { const big = innerWidth >= 700 && innerHeight >= 560, side = innerHeight <= 520 && innerWidth > innerHeight, max = big ? 36 : side ? 23 : 27, min = big ? 22 : 17, live = L.filter((c) => c.it); if (!live.length) return; const room = o.room ? o.room() : innerWidth * 0.43, pad = big ? 40 : 26;
       let fs = max; const wide = (f) => Math.max(...live.map((c) => widthOf(c.it.text, f))); while (fs > min && wide(fs) + pad > room) fs -= 0.5; for (const c of live) { let two = c.it.text; if (widthOf(two, fs) + pad > room && / /.test(two)) { const cuts = [...two.matchAll(/ /g)].map((m) => m.index); let bi = cuts[0], bm = 1e9; for (const i of cuts) { const m = Math.max(widthOf(two.slice(0, i), fs), widthOf(two.slice(i + 1), fs)); if (m < bm) { bm = m; bi = i; } } two = two.slice(0, bi) + '\n' + two.slice(bi + 1); }
         c.w.textContent = two; c.p.style.fontSize = fs + 'px'; c.p.style.setProperty('--ph', Math.round(fs * (two.includes('\n') ? 2.45 : 1.62)) + 'px'); c.pw = c.p.offsetWidth; c.ph = c.p.offsetHeight; } },
+    // the one he has tapped: bigger, a white ring; nothing says yet whether it is right
+    pick(k) { const c = L[k]; if (c && c.it) { c.b.classList.add('pick'); c.kick = 1; } },
     right(k) { mark(k, 'right', TICK); }, wrong(k) { mark(k, 'wrong', CROSS); },
     burst(k) { const c = L[k]; if (c && c.it) { c.to = 0; c.s = Math.min(c.s, 1); c.pop = 1; c.g.visible = false; } }, fade(k) { const c = L[k]; if (c && c.it) { c.to = 0; c.b.classList.add('gone'); c.state = c.state || 'gone'; } }, plateOff(k) { const c = L[k]; if (c) c.b.classList.add('gone'); },
     lock() { up = false; for (const c of L) c.b.classList.add('shut'); }, hide() { up = false; for (const c of L) { c.it = null; c.to = 0; c.g.visible = false; c.b.hidden = true; } }, get open() { return up; },
