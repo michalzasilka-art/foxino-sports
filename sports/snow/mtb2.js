@@ -70,7 +70,7 @@ function step(st, dt, vt, ev) {
   const A = st.air; st.y = A ? A.f.y(A.u) + (A.lift ? 4 * A.lift * (() => { const w = (A.u - A.liftU) / (1 - A.liftU); return w * (1 - w); })() : 0) : T.ride(st.s, dOf(st, st.s), st.bonus && !!T.fork(st.s));
   st.sqV += (-st.sq * 190 - st.sqV * 15) * dt; st.sq = cl(st.sq + st.sqV * dt, -0.2, 0.12);   // (squash and stretch: a spring that landings push down)
 }
-const _a = {}, _b = {}; let _v = null;
+const _a = {}, _b = {}; let _v = null, _n = null;
 function pose(st, R, dt, snap) {
   const s = st.s, half = R.wb / 2; T.pos(s - 0.35, dOf(st, s - 0.35), _a); T.pos(s + 0.35, dOf(st, s + 0.35), _b); const yaw = Math.atan2(_b.x - _a.x, _b.z - _a.z); let dy = yaw - st.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); st.yaw = snap ? yaw : st.yaw + dy * ease(14, dt);
   const h1 = headAhead(st, s + 1.6), h0 = headAhead(st, s - 0.4); let dh = h1 - h0; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); const k = dh / 2, A = st.air;   // (curvature, 1/m: + = to the left)
@@ -92,9 +92,9 @@ function clips(st, R) {
 
 export default {
   id: 'mtb', blurb: '', bestKey: 'toytrail', bestShown: (s) => `${s} points`,   // (a new best-score key: the old game keeps its own)
-  look2: true, mood: 'toy-forest', light: { sky: 'day', skyYaw: 0.3, sunDir: [0.5, 0.8, -0.35], sun: 0xfff1cf, sunI: 2.4, hemiSky: 0xbfe3ff, hemiGround: 0x8a78c8, hemi: 1.0, rim: 0xffedc7, rimI: 0.4, exposure: 1.0, fog: [38, 200], fogColor: 0xcfefe6, env: 0.4, flakes: 0, flakeA: 0 },   // (the kit's forest; the sun stands high behind his left shoulder)
+  look2: true, mood: 'toy-forest', light: { sky: 'day', skyYaw: 0.3, sunDir: [0.1, 0.8, -0.58], sun: 0xfff1cf, sunI: 2.4, hemiSky: 0xbfe3ff, hemiGround: 0x8a78c8, hemi: 1.0, rim: 0xffedc7, rimI: 0.4, exposure: 1.0, fog: [38, 200], fogColor: 0xcfefe6, env: 0.4, flakes: 0, flakeA: 0 },   // (the kit's forest; the sun stands high behind him: ramps, gates and his back are lit in every bend)
   async build(E, prog) {
-    THREE = E.THREE; _v = new THREE.Vector3(); document.body.classList.add('mtb2'); if (!document.getElementById('mtb2Css')) { const st = document.createElement('style'); st.id = 'mtb2Css'; st.textContent = CSS; document.head.appendChild(st); }
+    THREE = E.THREE; _v = new THREE.Vector3(); _n = new THREE.Vector3(); document.body.classList.add('mtb2'); if (!document.getElementById('mtb2Css')) { const st = document.createElement('style'); st.id = 'mtb2Css'; st.textContent = CSS; document.head.appendChild(st); }
     prog(5, 'Drawing the map…'); C = await (await fetch(`models/mtb2/course.json?v=${COURSE_V}`)).json(); T = makeTrack(C); TOTAL = C.ride.answer.total; QL2 = [...C.jumps, ...C.forks].sort((a, b) => a.q - b.q);
     prog(20, 'Raking the trail…'); E.scene.traverse((x) => { if (x.isDirectionalLight && x.castShadow) S.sun = x; }); if (!E.sun) E.sun = S.sun;   // (the kit's tree shade reads the sun's side there)
     TW = toyWorld(E, 'forest', { fog: [38, 200], ahead: new THREE.Vector3(0, 0, 1) }); SH = makeShade(E); W = await makeWorld(E, T, { low: LOW, shade: SH }); E.groundAt = null; E.drawDist = 900;
@@ -124,7 +124,7 @@ export default {
     const r = await FA.ask({ how: 'tap', tag: `${S.qn} / ${QL2.length}`, left: () => 1 - q.t / TOTAL }); q.res = r; r.late = !!r.timedOut || r.k == null || r.k < 0; L.answered = +q.t.toFixed(2); L.ok = r.ok; L.late = r.late; S.q = null; E.slow = 1; if (r.cancelled) return;
     const st = S.st, p = S.me.root.position.clone().add(new THREE.Vector3(0, 2.1, 0)); this.score(E, r); if (r.ok) S.me.smile(1.4); else S.run = 0;
     if (q.fork) { const right = r.q ? r.q.correct : 1, k = r.ok ? right : r.k != null && r.k >= 0 ? r.k : [0, 1, 2].filter((x) => x !== right)[Math.floor(Math.random() * 2)]; st.k = k; st.res[Q.id] = { ok: r.ok, k }; st.bonus = r.ok; W.dress(Q, right); st.forkEnd = Q.s1; if (r.ok) S.quick = true; else E.pop(r.late ? 'TOO SLOW!' : 'OOPS!', p, 'bad'); return; }
-    st.res[Q.id] = { ok: r.ok }; if (r.ok) { S.quick = true; W.stars(Q, true); FX.power(S.me.root.position, 0.9); } const A = st.air;
+    st.res[Q.id] = { ok: r.ok }; if (r.ok) { S.quick = true; W.stars(Q, true); FX.power(S.me.root.position, 0.7); } const A = st.air;
     if (A && A.J === Q) {   // (answered in the air) right: thrown up once more, with enough air left for the trick; wrong: he just comes down
       if (r.ok) { A.ok = true; const left = (1 - A.u) * A.f.T, need = Math.max(left, 1.15); A.T = A.f.T * need / Math.max(0.05, left); A.liftU = A.u; A.lift = 0.6 + (need - left) * 1.1; this.trick(E, A, need); } else { A.said = true; S.me.play('bush_land', 0.12); E.pop(r.late ? 'TOO SLOW!' : 'OOPS!', p, 'bad'); } }
     else if (!r.ok) E.pop('OOPS!', p, 'bad');
@@ -133,8 +133,8 @@ export default {
   trick(E, A, time) { const i = LADDER[Math.min(LADDER.length - 1, S.run++)]; A.trick = i; S.me.play(TRICK_CLIPS[i], S.me.cur === 'spring' ? 0.05 : 0.12, cl(S.me.dur(TRICK_CLIPS[i]) / Math.max(0.5, time + 0.05), 0.4, 2.2)); E.pop(`${TRICKS[i]}!`, S.me.root.position.clone().add(new THREE.Vector3(0, 2.3, 0)), 'perfect'); },
   // what happens to the player on the way
   event(E, name, A) {
-    const st = S.st, R = S.me, p = R.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)); if (name === 'takeoff') { whoosh(0.35); FX.dust(R.root.position, 0.9); if (A.J) { const L = S.log.find((x) => x.id === A.J.id); if (L) { L.lip = +S.clock.toFixed(2); L.read = +(L.lip - L.at).toFixed(2); } if (A.ok) this.trick(E, A, A.f.T); else R.play(A.ok === false ? 'bush_land' : 'air', 0.15); } else R.play('trick_tabletop', 0.1, cl(R.dur('trick_tabletop') / (A.f.T + 0.05), 0.6, 2.4)); }
-    else { E.shake(A.J && A.J.big ? 0.42 : 0.18); FX.land(R.root.position, A.J && A.J.big ? 1.7 : A.bonus ? 0.8 : 1.15); if (A.J) { const L = S.log.find((x) => x.id === A.J.id); if (L) L.land = +S.clock.toFixed(2); } if (A.ok) { R.play('land_deep', 0.06); R.smile(1.2); if (A.bonus) { st.boostT = 1.6; whoosh(0.45); } else if (A.J.big) E.pop('STOMPED IT!', p, 'perfect'); } else { st.wob = 1.5; st.slowT = 1.3; R.play('wobble', 0.1); if (!A.said) E.pop('WOBBLE!', p, 'bad'); } }
+    const st = S.st, R = S.me, p = R.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)); if (name === 'takeoff') { whoosh(0.35); FX.dust(R.root.position, 0.6); if (A.J) { const L = S.log.find((x) => x.id === A.J.id); if (L) { L.lip = +S.clock.toFixed(2); L.read = +(L.lip - L.at).toFixed(2); } if (A.ok) this.trick(E, A, A.f.T); else R.play(A.ok === false ? 'bush_land' : 'air', 0.15); } else R.play('trick_tabletop', 0.1, cl(R.dur('trick_tabletop') / (A.f.T + 0.05), 0.6, 2.4)); }
+    else { E.shake(A.J && A.J.big ? 0.42 : 0.18); FX.land(R.root.position, A.J && A.J.big ? 0.95 : A.bonus ? 0.5 : 0.62); if (A.J) { const L = S.log.find((x) => x.id === A.J.id); if (L) L.land = +S.clock.toFixed(2); } if (A.ok) { R.play('land_deep', 0.06); R.smile(1.2); if (A.bonus) { st.boostT = 1.6; whoosh(0.45); } else if (A.J.big) E.pop('STOMPED IT!', p, 'perfect'); } else { st.wob = 1.5; st.slowT = 1.3; R.play('wobble', 0.1); if (!A.said) E.pop('WOBBLE!', p, 'bad'); } }
   },
   target(st, quick, open) {   // the speed he aims for
     const P = C.ride.pace, s = st.s, F = T.fork(s); if (st.fin) return Math.max(0, (C.finish.stop - s) * 0.55);
@@ -157,13 +157,13 @@ export default {
       const F = T.fork(st.s); if (F && st.res[F.id] && !st.res[F.id].ok && st.s > F.s0 + 33 && !st.res[F.id].hit) { st.res[F.id].hit = true; st.wob = 1.2; S.me.play('wobble', 0.12); E.shake(0.25); { const i = W.slowAt(F, st.k), wet = i === 0 && F.id !== 'q5' || T.surface(st.s, st.k) === 'water'; if (wet) FX.splash(S.me.root.position, 1.3); else FX.dust(S.me.root.position, 1.5, F.id === 'q5' && i === 0 ? [0x8edb4b, 0x4fc065, 0x3db66b] : undefined); } E.pop(({ q5: ['RUSTLE!', 'BUMP!'] }[F.id] || ['SPLASH!', 'BUMP!'])[W.slowAt(F, st.k)] || 'OOPS!', S.me.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)), 'bad'); }
       if ((st.k !== 1 || st.bonus) && st.s >= st.forkEnd) { st.k = 1; st.bonus = false; }   // (he keeps his path until he has left the fork: he chose it before the split)
       st.off += (0 - st.off) * (st.s > 6 ? ease(1.2, dt) : 0); if (!st.fin && st.s >= C.finish.s) { st.fin = true; st.finT = S.race; S.phase = 'done'; }
-      if (st.air && st.air.J && st.air.ok) st.air.J.stars.forEach((u, i) => { if (st.air.u >= u) { const at = W.take(st.air.J, i); if (at) FX.reward(at, 0.8); } }); if (st.air && st.air.bonus) for (let i = 0; i < 5; i++) if (st.air.u >= (i + 0.5) / 5) { const at = W.takeFork(st.air.bonus, i); if (at) FX.reward(at, 0.6); }
+      if (st.air && st.air.J && st.air.ok) st.air.J.stars.forEach((u, i) => { if (st.air.u >= u) { const at = W.take(st.air.J, i); if (at) FX.reward(at, 0.42); } }); if (st.air && st.air.bonus) for (let i = 0; i < 5; i++) if (st.air.u >= (i + 0.5) / 5) { const at = W.takeFork(st.air.bonus, i); if (at) FX.reward(at, 0.36); }
       for (const r of S.racers) this.rival(E, r, dt, rdt); }
     const wide = S.phase === 'menu' && innerWidth > innerHeight; if (S.phase === 'menu') for (const [x, i] of [[st, 1], ...S.racers.map((r) => [r.st, r.def.slot])]) x.off = wide ? [-4.5, -3.3, 3.3, 4.5][i] : C.start.slots[i];   // (a wide screen: two on each side of the PLAY button)
     for (const [x, R] of this.all()) { pose(x, R, dt); clips(x, R); R.carve(x.lean, dt, x.wb || 0); R.tick(dt); if (R !== S.me) { const e = x.s - st.s, menu = S.phase === 'menu' || S.phase === 'start'; R.lod(menu || Math.abs(e) < 13 ? 1 : 2); R.root.visible = menu || st.fin || (e > -(S.cam ? S.cam.back : 6) - 1.5 && e < 150); } }   // (a rival behind the lens is not drawn)
     S.me.lamp(st.s > C.log.s0 - 4 && st.s < C.log.s1 + 3);
     FA.update(rdt); this.fx(E, dt, rdt);
-    W.update(rdt, S.cam ? S.cam.s : st.s, E.camera); this.camera(E, rdt, false); W.draw(S.cam ? S.cam.s : st.s, E.camera); this.hud(E);
+    W.update(rdt, S.cam ? S.cam.s : st.s, E.camera); W.gate(S.phase !== 'menu'); this.camera(E, rdt, false); W.draw(S.cam ? S.cam.s : st.s, E.camera); this.hud(E);
   },
   // dust, water and wind; the soft shade of the trees round him; how thick the leaves are over the four parts
   fx(E, dt, rdt) {
@@ -171,7 +171,8 @@ export default {
     if (on && S.dustT <= 0) { const u = T.surface(st.s, st.k); if (u === 'water') { FX.splash(P, 0.75); S.dustT = 0.13; } else if (u !== 'wood' && (Math.abs(st.lean) > 0.28 || st.wob > 0)) { FX.dust(_v.set(P.x - Math.sin(st.yaw) * 0.7, P.y + 0.05, P.z - Math.cos(st.yaw) * 0.7), 0.55); S.dustT = 0.16; } else S.dustT = 0.05; }
     if ((st.boostT > 0 || (st.air && st.air.ok)) && st.v > 10) FX.speed(P, _v.set(Math.sin(st.yaw), 0, Math.cos(st.yaw)), dt, 1);
     const part = T.part(st.s).id, can = st.s > C.jumps[C.jumps.length - 1].foot - 20 || st.s < 4 ? 0.08 : [0.2, 0.4, 0.3, 0.2][part - 1]; S.can += (can - S.can) * ease(0.7, rdt); TW.canopy(S.can); TW.ahead(_v.set(Math.sin(h), 0, Math.cos(h))); TW.push(P.x, st.y, P.z); TW.update(rdt); FX.update(dt); SH.update(P.x, P.z, Math.sin(h), Math.cos(h));
-    S.racers.forEach((r, i) => { const Q = r.R.root.position, y = T.inVoid(r.st.s) ? -99 : T.ride(r.st.s, dOf(r.st, r.st.s)); BL.set(i, Q.x, y, Q.z, 0.95, Math.max(0, Q.y - y)); }); { const y = T.inVoid(st.s) ? -99 : T.ride(st.s, dOf(st, st.s)); BL.set(3, P.x, y, P.z, 0.85, Math.max(0, P.y - y)); }
+    const up = (s, d) => { const h = T.heading(s), g = (T.ride(s + 0.6, d) - T.ride(s - 0.6, d)) / 1.2, b = T.bank(s), sx = Math.sin(h), cz = Math.cos(h); return _n.set(-g * sx + b * cz, 1, -g * cz - b * sx).normalize(); };   // (which way the trail looks there: the soft patch lies flat on it)
+    S.racers.forEach((r, i) => { const Q = r.R.root.position, y = T.inVoid(r.st.s) ? -99 : T.ride(r.st.s, dOf(r.st, r.st.s)); BL.set(i, Q.x, y, Q.z, 0.95, Math.max(0, Q.y - y), up(r.st.s, dOf(r.st, r.st.s))); }); { const y = T.inVoid(st.s) ? -99 : T.ride(st.s, dOf(st, st.s)); BL.set(3, P.x, y, P.z, 0.85, Math.max(0, P.y - y), up(st.s, dOf(st, st.s))); }
   },
   // a rival rides by the same rules with his own answers; a friend (2 players) comes from his own phone
   rival(E, r, dt, rdt) {
@@ -196,7 +197,7 @@ export default {
       if (S.phase === 'menu') { E.focusAt = null; if (S.sun) { S.sun.position.set(_a.x + fx * 50 + fz * 38, y + 62, _a.z + fz * 50 - fx * 38); S.sun.target.position.set(_a.x, y, _a.z); }   /* (the menu looks back at them: the sun stands on the lens' side) */ E.cam(new THREE.Vector3(_a.x + fx * far, y + 1.9, _a.z + fz * far), new THREE.Vector3(_a.x - fx * 3, y + (pt ? 1.7 : 1.3), _a.z - fz * 3), 3, 50); return; } }
     const A = st.air, big = !!(A && A.J && A.J.big), roll = C.features.some((f) => f.kind === 'rollers' && st.s > f.s0 - 2 && st.s < f.s1 + 2), ahead = T.heading(Math.min(T.S1, st.s + (A ? 8 : 6))); let dy = ahead - c.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); c.yaw += dy * k(4.5);
     const base = T.y(st.s) + (A ? Math.max(0, st.y - T.y(st.s)) * 0.72 : T.featUp(st.s) + (st.y - T.ride(st.s, dOf(st, st.s), false, true))); c.y += (base - c.y) * k(A ? 7 : roll ? 3.6 : 9); const grade = (T.y(st.s - 3) - T.y(st.s + 9)) / 12; c.tilt += (cl(grade, -0.05, 0.2) - c.tilt) * k(2.5);
-    const wantBack = (pt ? 6.0 : 6.6) + (big ? 4.4 : A ? 1.3 : 0); c.back += (wantBack - c.back) * k(big ? 1.8 : 3); c.s = st.s; const down = (17 * Math.PI / 180) + c.tilt * 0.45, hx = Math.sin(c.yaw), hz = Math.cos(c.yaw), mid = 0.95 + (pt ? 0.25 : 0.55);   // (mid: the point over his wheels that the lens looks at: he stands a little under the middle)
+    const wantBack = (pt ? 6.8 : 6.8) + (big ? 3.6 : A ? 1.0 : 0); c.back += (wantBack - c.back) * k(big ? 1.8 : 3); c.s = st.s; const down = ((pt ? 17 : 14) * Math.PI / 180) + c.tilt * 0.45, hx = Math.sin(c.yaw), hz = Math.cos(c.yaw), mid = pt ? 1.2 : 1.05;   // (mid: the point over his wheels that the lens looks at: he stands a little under the middle; on a phone on its side his wheels stay above the answer cards)
     const lx = P.x, ly = c.y + mid, lz = P.z, pos = new THREE.Vector3(lx - hx * c.back * Math.cos(down), ly + c.back * Math.sin(down), lz - hz * c.back * Math.cos(down)); S.fovK += ((st.boostT > 0 || st.v > 14.4 ? 5 : 0) - S.fovK) * k(3);
     if (st.fin && st.v < 3) { E.cam(new THREE.Vector3(P.x + hx * 5.2 + hz * 1.6, P.y + 1.7, P.z + hz * 5.2 - hx * 1.6), new THREE.Vector3(P.x, P.y + 0.95, P.z), 3, 50); return; }
     E.cam(pos, new THREE.Vector3(lx, ly, lz), 60, (pt ? 50 : 50 / 0.78) + S.fovK); E.focusAt = P; E.focus = c.back;
