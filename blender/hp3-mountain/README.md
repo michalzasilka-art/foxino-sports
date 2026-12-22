@@ -31,7 +31,13 @@ The side picture leaves out the towers and the part of the avalanche beside him,
 
 **Settled with Coder 3 on 22 Dec 2026:** the evening sun of parts 1 and 2 is now (0.86, y, 0.42), 17 degrees high. The lead or Michal may still change it. `previews/summit-new-sun.png` shows my scene with it: 0.50 on the face, the look holds, only the light on top of the right rock is gone.
 
-The cloud is Coder 3's, in code. From here come only solid pieces: crack edge, slabs, blocks.
+The cloud is Coder 3's, in code (`toysnow.js`), and it is in the game. Coder 5's PIECES.md says its blocks come with it and the crack is drawn by the code, so no avalanche pieces from here. Coder 3 had asked for crack edge, slabs and blocks: open until the lead says which.
+
+**Room for the cloud (Coder 5, 22 Dec 2026).** s = metres along the course, measured from its middle:
+
+- s 58 to 110, on his LEFT, 5 to 25 m: no tall rock. In summit.png the left tower stands 6.5 m from his line, so on this stretch it has to stand more than 25 m away and be much bigger to look the same.
+- s 566 to 604, on his RIGHT, 5 to 21 m: the gorge must be open there. Its far wall starts behind 21 m.
+- Looks back at s 44 to 60 and s 474 to 488: no tall rock that hides him or the cloud.
 
 Try another sun: set `HP3_SUN` to "[x, y, z]" before face.py.
 
