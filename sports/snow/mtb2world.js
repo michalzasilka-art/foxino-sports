@@ -17,7 +17,7 @@ export async function makeWorld(E, T, o = {}) {
   const THREE = E.THREE, C = T.C, scene = E.scene, LOW = !!o.low, root = new THREE.Group(); root.name = 'ToyTrail'; scene.add(root);
   const mat = (p) => new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, envMapIntensity: 0.25, ...p });
   const M = { ground: mat({ vertexColors: true }), trail: mat({ vertexColors: true, roughness: 0.75 }), toy: mat({ vertexColors: true }), grey: mat({ color: 0xaeb4c4 }), rock: mat({ vertexColors: true, side: THREE.BackSide }), glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
-    water: new THREE.MeshStandardMaterial({ color: 0x3ed6c5, roughness: 0.25, transparent: true, opacity: 0.86 }), seaDeep: new THREE.MeshStandardMaterial({ color: 0x35b9dd, roughness: 0.3 }), shape: SHAPE_COL.map((c) => mat({ color: c, roughness: 0.4, emissive: c, emissiveIntensity: 0.18 })) };
+    water: mat({ color: 0x3ed6c5, roughness: 0.6, transparent: true, opacity: 0.86 }), seaDeep: mat({ color: 0x35b9dd, roughness: 0.7 }), shape: SHAPE_COL.map((c) => mat({ color: c, roughness: 0.4, emissive: c, emissiveIntensity: 0.18 })) };
   const lookAt = (s, key, out) => { const W = T.world(s), n = C.worlds.find((w) => w.id === W.id + 1), a = LOOK[W.id][key]; out.setHex(a); if (n && W.id < 2) out.lerp(_c2.setHex(LOOK[n.id][key]), sstep(W.s1 - 14, W.s1 + 6, s)); return out; };
   const _c2 = new THREE.Color(), _c = new THREE.Color(), _c3 = new THREE.Color(), pt = {};
   const chunks = []; for (let s = T.S0; s < T.S1; s += CH) chunks.push({ s0: s, s1: Math.min(T.S1, s + CH), mid: s + CH / 2, all: [], near: [] });

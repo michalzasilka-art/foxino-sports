@@ -135,7 +135,8 @@ export default {
     if (!S.me || !S.st) return; const st = S.st, riding = S.phase === 'ride'; S.uT += dt; const q = S.q;
     if (riding && q && !q.res) {   // the time to answer, in real seconds; the slow motion that keeps it fair
       q.t += rdt; const left = Math.max(0.05, TOTAL - q.t); let slow = 1;
-      if (q.fork) { const m = q.Q.s0 - 0.5 - st.s; if (m < 15) slow = cl((Math.max(0.05, m) / Math.max(4, st.v)) / left, 0.02, 1); } else if (st.air) slow = cl((1 - st.air.u) * st.air.f.T / left, 0.02, 1);
+      if (q.fork) { const m = q.Q.s0 - 0.5 - st.s; if (m < 15) slow = cl((Math.max(0.05, m) / Math.max(4, st.v)) / left, 0.02, 1); } else if (st.air) slow = cl(((1 - st.air.u) * st.air.f.T - 0.28) / left, 0.02, 1);   // (the time is over just before he lands: the last moment of the flight shows what happened)
+     
       E.slow = slow; if (slow < 0.95) q.L.slow = +((q.L.slow || 0) + rdt).toFixed(2); if (q.t >= TOTAL) FA.pass(-1);
     } else if (S.phase === 'ride' && S.slowTop <= 0) E.slow = 1;
     if (riding && st.air && st.air.J && st.air.J.big && st.air.ok) E.slow = st.air.u > 0.4 && st.air.u < 0.56 ? 0.45 : 1;   // (the big one: a short slow moment at the top)
@@ -146,6 +147,7 @@ export default {
       st.off += (0 - st.off) * (st.s > 6 ? ease(1.2, dt) : 0); if (!st.fin && st.s >= C.finish.s) { st.fin = true; st.finT = S.race; S.phase = 'done'; }
       if (st.air && st.air.J && st.air.ok) st.air.J.stars.forEach((u, i) => { if (st.air.u >= u) W.take(st.air.J, i); }); if (st.air && st.air.bonus) for (let i = 0; i < 5; i++) if (st.air.u >= (i + 0.5) / 5) W.takeFork(st.air.bonus, i);
       for (const r of S.racers) this.rival(E, r, dt, rdt); }
+    const wide = S.phase === 'menu' && innerWidth > innerHeight; if (S.phase === 'menu') for (const [x, i] of [[st, 1], ...S.racers.map((r) => [r.st, r.def.slot])]) x.off = wide ? [-4.5, -3.3, 3.3, 4.5][i] : C.start.slots[i];   // (a wide screen: two on each side of the PLAY button)
     for (const [x, R] of this.all()) { pose(x, R, dt); clips(x, R); R.tick(dt); }
     FA.update(rdt);
     W.update(rdt, S.cam ? S.cam.s : st.s, E.camera); this.camera(E, rdt, false); this.hud(E);
@@ -154,10 +156,11 @@ export default {
   rival(E, r, dt, rdt) {
     const st = r.st; if (r.friend) { const f = E.friend; if (!f || f.s == null) return; st.s += (f.s + (f.fin ? 0 : (f.vv || 0) * 0.2) - st.s) * ease(5, rdt); st.v = f.vv || 0; st.k = f.k ?? 1; st.fin = !!f.fin; st.finT = f.finT || 0; st.off = 1.2; const y = T.ride(st.s, dOf(st, st.s)); st.y = f.air && f.y != null ? st.y + (f.y - st.y) * ease(10, rdt) : y; if (f.clip && f.clip !== r.R.cur && r.R.acts[f.clip]) r.R.play(f.clip, 0.2); return; }
     let quick = false, open = false; for (const Q of QL2) { if (st.s < Q.open || st.s > (Q.lip ?? Q.s0) || st.res[Q.id]) { if (st.res[Q.id] && st.s < (Q.lip ?? Q.s0)) quick = st.res[Q.id].ok; continue; } open = true; const P = r.plan[Q.id]; r.think = r.thinkQ === Q.id ? r.think + dt : 0; r.thinkQ = Q.id; if (r.think >= P.at || st.s > (Q.lip ?? Q.s0) - 2) { st.res[Q.id] = { ok: P.ok, k: P.k }; if (Q.s0) { st.k = P.k; st.forkEnd = Q.s1; } } }
-    const gap = S.st.s - st.s; st.vt = this.target(st, quick, open) * r.def.pace * (gap > 0.8 && gap < 9.5 && !st.fin ? (E.combo > 0 ? 0.82 : 1.1) : 1);   // (nobody stays close behind him, the lens is there: they drop back while he is right, and pass him when he was wrong)
+    const gap = S.st.s - st.s; st.vt = this.target(st, quick, open) * r.def.pace * (gap > 0.8 && gap < 9.5 && !st.fin ? (E.combo > 0 ? 0.82 : 1.1) : gap < 0 && E.asked > 2 ? 1 - 0.13 * sstep(0.7, 0.92, E.right / E.asked) : 1);   // (nobody stays close behind him, the lens is there: they drop back while he is right, and pass him when he was wrong. Ahead of him they wait a little when he knows nearly every word: the words decide the place, not how fast he reads)
     step(st, dt, st.vt, (n, A) => { if (n === 'takeoff') r.R.play(A.ok ? TRICK_CLIPS[(A.J ? A.J.q : 0) % 3] : 'air', 0.15); else { r.R.play('land', 0.1); if (!A.ok) { st.wob = 1.2; st.slowT = 1.2; } } });
     if (st.k !== 1 && st.s >= st.forkEnd) st.k = 1; if (!st.fin && st.s >= C.finish.s) { st.fin = true; st.finT = S.race; }
-    let want = st.s > 6 ? r.def.off : st.off; for (const o of S.racers) if (o !== r && Math.abs(o.st.s - st.s) < 2.6 && Math.abs(dOf(o.st, o.st.s) - dOf(st, st.s)) < 0.9 && st.s <= o.st.s) want = -Math.sign(o.st.off || 1) * 1.25; const bh = S.st.s - st.s; if (bh > 0.4 && bh < 10) want = Math.sign(r.def.off) * 2.05; if (st.fin) want = r.def.off * 1.6; st.off += (want - st.off) * ease(1.6, dt);
+    let want = st.s > 6 ? r.def.off : st.off; for (const o of S.racers) if (o !== r && Math.abs(o.st.s - st.s) < 2.6 && Math.abs(dOf(o.st, o.st.s) - dOf(st, st.s)) < 0.9 && st.s <= o.st.s) want = -Math.sign(o.st.off || 1) * 1.25; const bh = S.st.s - st.s; if (bh > 0.4 && bh < 10) want = Math.sign(r.def.off) * 2.05; if (C.jumps.some((J) => st.s > J.lip - 24 && st.s < J.lip + J.right.D)) want = cl(want, -1.45, 1.45);   // (on the ramp, not beside it)
+    if (st.fin) want = r.def.off * 1.6; st.off += (want - st.off) * ease(1.6, dt);
   },
   order: () => [S.st, ...S.racers.map((r) => r.st)].sort((a, b) => (a.fin && b.fin ? a.finT - b.finT : a.fin ? -1 : b.fin ? 1 : b.s - a.s)),
   hud(E) {
@@ -186,6 +189,7 @@ body.mtb2 #startSub, body.mtb2 #bestLine { display: none; }
 body.fa-open #mtb2Place, body.mtb2.fa-open #hudSmall { opacity: 0; }
 body.mtb2 #combo { top: calc(70px + var(--safe-t, 0px)); }
 #mtb2World { position: fixed; left: 50%; top: 21%; z-index: 2; opacity: 0; transform: translate(-50%, 0) scale(.85); padding: 9px 20px 10px; border-radius: 20px; background: #fff3da; color: #221c46; font: 400 24px/1 'Lilita One', sans-serif; white-space: nowrap; box-shadow: 0 5px 0 rgba(34, 28, 70, .25); pointer-events: none; }
+@media (orientation: landscape) { #mtb2World { top: 35%; } }
 #mtb2World.on { animation: mtb2World 1.9s ease-out; }
 @keyframes mtb2World { 0% { opacity: 0; transform: translate(-50%, 0) scale(.85); } 10% { opacity: 1; transform: translate(-50%, 0) scale(1.03); } 16%, 82% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -8px) scale(1); } }
 `;
