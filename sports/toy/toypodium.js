@@ -11,7 +11,7 @@ import { toyMaterial, applyToy, paint, makeBlobs } from './toykit.js?v=3';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const HEAD = { foxino: 'foxino', fox: 'fox', rob: 'rob', bruno: 'bear', bear: 'bear', holly: 'hare', hare: 'hare', cat: 'cat', panda: 'panda', otter: 'otter', raccoon: 'raccoon' }, pic = (n) => (/[./]/.test(n) ? n : `/sports/snow/ui/mtb/head-${HEAD[String(n).toLowerCase()] || 'foxino'}.webp`);
-const STEPS = { 2: [[-0.86, 1.0], [0.86, 0.58]], 3: [[0, 1.12], [-1.72, 0.74], [1.72, 0.46]], 4: [[0, 1.12], [-1.72, 0.74], [1.72, 0.46], [3.1, 0]] }, EDGE = [['#FFC928', '#C98A12'], ['#CFD6EA', '#8D96B8'], ['#E39A5E', '#A8623A'], ['#E9E6FA', '#BDB6E0']], W0 = 1.62, D0 = 1.5;
+const STEPS = { 2: [[-0.74, 1.0], [0.74, 0.56]], 3: [[0, 1.12], [-1.45, 0.74], [1.45, 0.46]], 4: [[0, 1.12], [-1.45, 0.74], [1.45, 0.46], [2.65, 0]] }, EDGE = [['#FFC928', '#C98A12'], ['#CFD6EA', '#8D96B8'], ['#E39A5E', '#A8623A'], ['#E9E6FA', '#BDB6E0']], W0 = 1.4, D0 = 1.4;
 
 export function makePodium(E, o = {}) {
   const G = new THREE.Group(); G.position.set(o.x || 0, o.y || 0, o.z || 0); G.rotation.y = o.yaw || 0; G.visible = false; G.name = 'toyPodium'; E.scene.add(G); G.updateMatrixWorld(true); const W = (x, y, z) => G.localToWorld(V(x, y, z));
@@ -44,7 +44,7 @@ export function makePodium(E, o = {}) {
       if (POD.t > 2.2 && !board.className) board.className = 'on'; if (o.FX && burst < 4 && POD.t > [0.35, 1.5, 3, 4.4][burst]) { o.FX.confetti(W([0, -1.6, 1.6, 0][burst], 2.7, 0.3), 0.9, 26); burst++; } POD.camera(); },
     // 0 .. 1.4 s: close to the player, like a portrait; then back and a little up until all of them fit, whatever the shape of the screen
     camera() {
-      const as = innerWidth / innerHeight, i = POD.me, [sx, sh] = S[i], u = ease((POD.t - 1.4) / 1.5), fov = pt ? 46 : 38, th = Math.tan(fov * Math.PI / 360), half = n === 2 ? 1.95 : n === 3 || pt ? 2.75 : 3.6, mx = n === 4 && !pt ? 0.65 : 0, D = Math.max(half / (th * as), (pt ? 2.4 : 1.75) / th) * 1.02 + 0.75, drift = 0.25 * Math.sin(POD.t * 0.5), near = Math.max(3.1, 0.85 / (th * as));
+      const as = innerWidth / innerHeight, i = POD.me, [sx, sh] = S[i], u = ease((POD.t - 1.4) / 1.5), fov = pt ? 46 : 38, th = Math.tan(fov * Math.PI / 360), half = n === 2 ? 1.5 : n === 3 || pt ? 2.25 : 3.0, mx = n === 4 && !pt ? 0.65 : 0, D = Math.max(half / (th * as), (pt ? 2.4 : 1.75) / th) * 1.02 + 0.75, drift = 0.25 * Math.sin(POD.t * 0.5), near = Math.max(3.1, 0.85 / (th * as));
       const a = V(sx + 0.95 - POD.t * 0.14, sh + 1.0, near), al = V(sx, sh + 0.92, 0), b = V(mx + drift, pt ? 2.5 : 1.75, D), bl = V(mx, pt ? 0.75 : 1.2, 0), p = a.lerp(b, u), l = al.lerp(bl, u); E.cam(W(p.x, p.y, p.z), W(l.x, l.y, l.z), 30, fov); E.focus = 8; },
     hide() { if (skip) { const s = skip; skip = null; s(); } if (!POD.on && !G.visible) return; POD.on = false; G.visible = false; board.className = ''; document.body.classList.remove('toypod'); for (const e of POD.list) if (e.R && e._p) { const r = e.R.root; r.position.copy(e._p); r.quaternion.copy(e._q); r.visible = e._v; r.scale.setScalar(e._s); e._p = null; } POD.list = []; },
   });
