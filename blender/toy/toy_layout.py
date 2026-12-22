@@ -63,6 +63,51 @@ def part2():
     return L
 
 
+# one small funny thing every 100 m or so, where no question is open and nothing else special stands: piece, about where, half its depth, half its width, top, how far it may turn
+FUN = (("log_pile", 48, 1.15, 1.3, 1.8, 25), ("birdhouse", 272, 0.5, 0.5, 2.6, 60), ("hammock", 378, 1.1, 1.9, 2.0, 25), ("socks", 586, 0.8, 1.8, 2.1, 25), ("picnic", 652, 1.3, 1.35, 1.1, 40), ("boot", 758, 0.55, 0.6, 1.7, 60),
+       ("log_pile", 850, 1.15, 1.3, 1.8, 25), ("swing", 974, 1.4, 2.2, 6.5, 35), ("boot", 1086, 0.55, 0.6, 1.7, 60), ("kite", 1302, 1.0, 1.0, 3.0, 60), ("hammock", 1378, 1.1, 1.9, 2.0, 25))
+
+
+BIGGER = {"picnic": 1.25}                                      # (flat things read small)
+
+
+def part_fun(others):
+    """looks for the best place near each s: free by the course's rules, flat, and as long in the picture as possible"""
+    L = []
+    wrap = lambda a: (a + math.pi) % math.tau - math.pi
+    for piece, s0, deep, wide, top, most in FUN:
+        best = None
+        for i in range(-32, 33):
+            s = s0 + i * 0.5
+            if C.spread(s) > 0:
+                continue
+            for side in (-1, 1):
+                for more in (0.35, 0.8, 1.4):
+                    d = side * (C.half_all(s) + deep + more)
+                    if any(C.blocked(s + q, d, deep, top, 0) for q in (-wide, 0, wide)) or any((o["s"] - s) ** 2 + (o["d"] - d) ** 2 < (wide + 1.5) ** 2 for o in others if o["d"]) or any(abs(o["s"] - s) < 12 for o in others if not o["d"]):
+                        continue
+                    b = [C.brook_at(s + q, d) for q in (-wide, 0, wide)]
+                    if any(q and abs(q[0]) < q[2] + deep + 1.0 for q in b):
+                        continue
+                    p = V3(C.place(s, d))
+                    slope = max(abs(C.place(s + q, d)[2] - p.z) for q in (-wide, wide))
+                    seen = 0
+                    for back in range(12, 40, 2):             # the lens is about 8 m behind him and sees 12 degrees to each side (upright phone)
+                        c, a = V3(C.on_trail(s - back, 0)), V3(C.on_trail(s - back + 8, 0))
+                        v, w = p - c, a - c
+                        ang = abs(wrap(math.atan2(v.y, v.x) - math.atan2(w.y, w.x)))
+                        seen += ang < math.radians(11)
+                    score = seen - 14 * max(0, slope - 0.10) - 0.06 * abs(s - s0) - 0.8 * more
+                    if best is None or score > best[0]:
+                        eye = V3(C.on_trail(s - 11, 0)) - p
+                        t = math.degrees(wrap(math.atan2(eye.x, -eye.y) - C.turn(s, d)))
+                        best = (score, seen, round(slope, 2), dict(piece=N(piece), s=round(s, 2), d=round(d, 2), turn=round(max(-most, min(most, t)), 1), scale=BIGGER.get(piece, 1.0)))
+        print("TOY fun", piece, "in the picture at", best[1], "of 14 distances, ground uneven by", best[2], "m", best[3]["s"], best[3]["d"], best[3]["turn"])
+        L.append(best[3])
+        others = others + [best[3]]
+    return L
+
+
 def as_the_game_reads(L):
     """in the lists above turn is in degrees and a piece on the trail looks ahead; the game wants radians, counted from the front looking at the trail"""
     return [dict(piece=i["piece"], s=i["s"], d=i["d"], up=0.0, base="ground", turn=round(-math.pi / 2 if i["d"] == 0 else math.radians(i["turn"]), 4), scale=i["scale"], face="ahead" if i["d"] == 0 else "trail") for i in L]
@@ -137,9 +182,10 @@ if __name__ == "__main__":
         bpy.data.objects.remove(ob)
     os.makedirs(A[1], exist_ok=True)
     L1, L2 = part1(), part2()
-    for f, L in (("layout-1-forest-edge.json", L1), ("layout-2-pine-forest.json", L2)):
+    L3 = part_fun(L1 + L2)
+    for f, L in (("layout-1-forest-edge.json", L1), ("layout-2-pine-forest.json", L2), ("layout-3-fun.json", L3)):
         print("TOY", f, len(L), "pieces, not allowed:", check(L))
         with open(os.path.join(A[1], f), "w") as h:
             h.write("[\n" + ",\n".join(json.dumps(i) for i in as_the_game_reads(L)) + "\n]\n")
     if "preview" in A[2:]:
-        preview(A[1], L1 + L2)
+        preview(A[1], L1 + L2 + L3)
