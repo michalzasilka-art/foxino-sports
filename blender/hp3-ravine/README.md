@@ -46,3 +46,7 @@ In a browser, on a phone, with the real frame rate.
 - With right answers the lens hangs on his left and looks to the right and down: the far wall on the right (d +3 to +13) is what one sees at the big gap, so the waterfall hangs there, not at d −17.
 - After the tunnel no lens looks into the last gorge on his right today.
 - `stone.build` leaves out faces that look down. What one sees from below needs `Roof` (rv_lib.py).
+
+## 23 Dec 2026
+
+The rocks end at s 594.5 (`VILLAGE` in `walls.py`), where the first houses stand: 148 rocks and 1,110 spruces. Only `rv-walls-4.glb` and the places in `hp3ravine.js` have changed.
