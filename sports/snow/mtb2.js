@@ -12,13 +12,13 @@ import { makeFastAsk } from '../toy/toyask.js?v=2';
 import { toyWorld, applyToy, makeBlobs, makeShade } from '../toy/toykit.js?v=3';
 import { makeToyFx, makeBeams } from '../toy/toyfx.js?v=3';
 import { makeTrack, sstep } from './mtb2track.js?v=6';
-import { makeWorld } from './mtb2world.js?v=17';
+import { makeWorld } from './mtb2world.js?v=18';
 import { makeMap, DOT } from './mtb2map.js?v=4';
 import { makeUI } from './mtb2ui.js?v=4';
 import { makePodium } from './podium-mtb2.js?v=3';
 import { makeSound } from './mtb2snd.js?v=2';
 import { makeAct } from './mtb2act.js?v=2';
-import { makeBig, places } from './mtb2big.js?v=1';
+import { makeBig, places } from './mtb2big.js?v=2';
 
 const QS = new URLSearchParams(location.search), MOB = LOW ? '-m' : '', RIDER_K = 1.3, COURSE_V = 6, SIDE = 1.12;
 // the two hard crashes (Blender A's clips, 2 s each): 1 = over the bars, 2 = the bike slides away under him. sit = the second hit, hop = up and running, back = he lands on his bike again;
