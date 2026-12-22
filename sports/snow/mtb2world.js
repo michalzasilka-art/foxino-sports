@@ -216,8 +216,6 @@ export async function makeWorld(E, T, o = {}) {
     const g = sheet(n, 2, (r, c, v) => { const q = sd > 0 ? c : 2 - c; let s = Math.min(T.S1, Math.max(T.S0, ch.s0 + (ch.s1 - ch.s0) * r / n)); const u = Math.round((s - T.S0) / 3), j = Math.sin(u * 12.9898) * 43758.5453, w = j - Math.floor(j), pk = tip ? (u % 2 ? 1 : 0.42) * (0.8 + 0.35 * w) : (u % 2 ? 1 : 0.76) * (0.85 + 0.25 * w), d = sd * (6 + e0 + q * 0.6), hole = C.ground.cuts.find((V) => V.id !== 'pond' && s > V.s0 - V.bank && s < V.s1 + V.bank && Math.abs(d) < V.half + V.bank + 2); if (hole) s = s * 2 < hole.s0 + hole.s1 ? hole.s0 - hole.bank - 0.3 : hole.s1 + hole.bank + 0.3; const dd = hole ? sd * (6 + e0) : d; T.pos(s, dd, pt); v.set(pt.x, T.ground(s, dd) - 0.5 + (hole ? 0 : 1) * H * [0, 0.55, 1][q] * (q === 2 ? pk : 1) * (q === 1 ? Math.min(1, pk * 1.4) : 1), pt.z); },
       (r, c, k) => { const q = sd > 0 ? c : 2 - c; hex([0x155445, 0x236c4c, 0x3f8f55][q], k); }); g.computeBoundingSphere(); const x = add(g, M.far, ch, 'Treeline'); void x; }
 
-  // ---------- the coral arrows on the rock of the start ----------
-  { const L = []; for (const s0 of [6.5, 12, 17.5]) for (const sd of LR) L.push(sheet(1, 3, (r, c, v) => { const q = Math.max(0, Math.min(3, sd > 0 ? c : 3 - c)) / 3, d = sd * (0.04 + 0.92 * q), s = s0 + 0.95 * (1 - q) + 0.42 * r; T.pos(s, d, pt); v.set(pt.x, ribY(s, d) + 0.035, pt.z); }, (r, c, k) => hex(0xff6b5e, k))); add(joinIx(L), M.trail, chunkAt(12), 'Arrows'); }
 
   // ---------- ramps, the things he jumps over, the hollow tree ----------
   const localTo = (g, s, d = 0, y = null) => { const h = T.heading(s); T.pos(s, d, pt); const x = new THREE.Object3D(); x.position.set(pt.x, y ?? T.y(s), pt.z); x.rotation.y = h; x.updateMatrix(); return g.applyMatrix4(x.matrix); };
