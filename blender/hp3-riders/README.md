@@ -10,6 +10,7 @@ Blender's own Python (numpy), no window, no render queue, about 6 minutes for al
     python hr_rival.py <out folder> [rob,bear,hare] [clip,clip]
     python hr_verify.py <foxino-snowrider.glb> <foxino-hp3.glb>  # proof: the shipped Foxino, byte for byte
     node hr_mix.mjs <rider.glb>                                  # real three.js mixer + boots.js: boots, joints, 500 mixes
+    python hr_through.py <rider.glb>                             # goes any part of him through the board? (fingers round the edge in a grab are normal)
 
 With the heavy token:
 
@@ -28,7 +29,7 @@ With the heavy token:
 | hr_board.py | the rivals' boards (colours in `LOOK`) |
 | hr_gear.py | helmet, goggles, knee guards of the tagged version; not used now |
 | hr_rival.py | Rob, Bruno, Holly: bodies from the jet ski files, bindings, goggles, boots, neck warmer; `FIT` = how a pose is fitted to them |
-| hr_pack.py, hr_verify.py, hr_mix.mjs, hr_qa.py | writes and checks the files |
+| hr_pack.py, hr_verify.py, hr_mix.mjs, hr_through.py, hr_qa.py | writes and checks the files |
 | view.html, shoot.cjs | pictures in the game's own toy material |
 | hr_sheet.py, label.ps1 | the first sheet |
 
@@ -37,7 +38,7 @@ With the heavy token:
 - File frame: +X nose of the board, +Z toes, +Y up; the game scales by the height. Regular stance, left foot in front.
 - Foxino's ankles at x ±0.150, feet turned ±12 degrees, exactly in his old bindings. His board: 24 mm thick, 27 cm wide, its joint 12 mm over the base (`under`, `wider`, `reach` in hr_pose.py fit the poses to it; a hand that stops short of the edge gets the board pulled up to it). Toe side = right turn, heel side = left turn.
 - `turn[0]` + = to the left = frontside. `tilt` leans him against the world, `cone` slants the axis of a cork.
-- No joint of arms and legs turns more than about 37 degrees in one frame; clips meet within 11 mm.
+- Clips meet within 11 mm. Arms turn at most about 30 degrees in one frame; in japan, stalefish, fs720 and bs540 the front thigh twists about 50 degrees round its own axis for one frame (looked at frame by frame: not visible).
 - Rivals (`FIT`): short legs and bellies: hips are lifted off the board (`fold`), knees point outwards from the board, Rob's hips follow the board by 35 %.
 
 ## Known
