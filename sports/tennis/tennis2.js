@@ -142,7 +142,7 @@ function lens(rdt) {
   else if (VIEW.n === 'match') { const u = sm(t / 1.8); _p.set(lerp(6.2, 2.6, u), lerp(9.2, 6.4, u), lerp(16.2, 18.2, u)); _l.set(0, 0.2, lerp(-0.5, -1.5, u)); f = up ? 50 : 32; }
   else if (VIEW.n === 'win') { const a = 0.42 - t * 0.16; _p.set(p.x + Math.sin(a) * 3.6, 0.75 + t * 0.1, p.z - Math.cos(a) * 3.6); _l.set(p.x, up ? 1.05 : 0.95, p.z); f = up ? 46 : 36; }
   else if (VIEW.n === 'rob') { const b = P.b; _p.set(b.x + 1.5, 0.9, b.z + 3.7); _l.set(b.x, 1.05, b.z); f = up ? 48 : 36; }
-  else { const a = 0.32 + 0.1 * Math.sin(t * 0.35); _p.set(p.x + Math.sin(a) * 4.1, 0.95, p.z - Math.cos(a) * 4.1); _l.set(p.x, up ? 0.72 : 0.9, p.z); f = up ? 50 : 34; if (!up) { _l.x += 0.9; } }
+  else { const a = 0.32 + 0.1 * Math.sin(t * 0.35); _p.set(p.x + Math.sin(a) * 4.1, 0.95, p.z - Math.cos(a) * 4.1); _l.set(p.x, up ? 0.72 : 0.9, p.z); f = up ? 50 : 34; if (!up) { const s = 1.05; _l.x += s * Math.cos(a); _l.z += s * Math.sin(a); _p.x += s * 0.2; } }
   E.cam(_p, _l, k, f); E.focus = 8;
 }
 
