@@ -5,8 +5,8 @@
    "limit": 160,
    "verts": 221,
    "size_xyz_m": [
-    2.74,
-    0.34,
+    3.94,
+    0.36,
     2.38
    ],
    "note": "origin: middle of the ridden surface (top of the planks); 2 m along the ride. Back end (-Z) snapped"
@@ -16,8 +16,8 @@
    "limit": 160,
    "verts": 221,
    "size_xyz_m": [
-    2.68,
-    0.34,
+    3.88,
+    0.36,
     2.39
    ],
    "note": "origin: middle of the ridden surface (top of the planks); 2 m along the ride. Back end (-Z) snapped"
@@ -27,8 +27,8 @@
    "limit": 160,
    "verts": 221,
    "size_xyz_m": [
-    2.71,
-    0.34,
+    3.91,
+    0.36,
     2.39
    ],
    "note": "origin: middle of the ridden surface (top of the planks); 2 m along the ride. Back end (-Z) snapped"
@@ -38,11 +38,11 @@
    "limit": 200,
    "verts": 218,
    "size_xyz_m": [
-    4.14,
-    7.6,
+    4.82,
+    7.59,
     0.61
    ],
-   "note": "origin like the deck's; the deck lies on its beam at y -0.30; feet at y -7.9 (0.4 m for the ground)"
+   "note": "origin like the deck's; the deck lies on its beam at y -0.32; feet at y -7.9 (0.4 m for the ground)"
   },
   "break_rope": {
    "tris": 60,

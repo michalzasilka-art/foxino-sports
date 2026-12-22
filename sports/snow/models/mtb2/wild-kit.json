@@ -497,6 +497,40 @@
    12
   ]
  },
+ "forest_berm_wall_01": {
+  "tris": [
+   421,
+   188,
+   56
+  ],
+  "size_xyz_m": [
+   3.04,
+   1.66,
+   0.93
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_berm_wall_02": {
+  "tris": [
+   492,
+   288,
+   48
+  ],
+  "size_xyz_m": [
+   3.23,
+   1.66,
+   1.09
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ },
  "forest_fall_stump_01": {
   "tris": [
    480,
