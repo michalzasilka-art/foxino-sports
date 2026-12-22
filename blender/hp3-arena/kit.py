@@ -116,7 +116,8 @@ def grown(c, sd, a):
     return (sd * d, a, h - CO.y(s0)), V3((sd * nd, max(-.9, min(.9, fall)) * nh, max(nh, .02)))
 
 
-add(sheet('pipe_in', COLS, [0, 1, 2.3, 4, 5.5, 7, 8.51, 9.7, 11.2, 13.2, 15.6, 18.6, 22], grown, col=lambda c, d, a: fade(c, d, a, T.sstep(.05, .45, CO.grow(inside(s0 + a))))))
+add(sheet('pipe_in', COLS, [0, 1, 2.3, 4, 5.5, 7, 8.51, 9.7, 11.2, 13.2, 15.2, 17.4, 19.6, 22], grown, col=lambda c, d, a: fade(c, d, a, T.sstep(.05, .45, CO.grow(inside(s0 + a))))))
+add(sheet('pipe_in_LOD1', COLS, [0, 2.3, 5.5, 8.51, 11.2, 15.2, 22], grown, col=lambda c, d, a: fade(c, d, a, T.sstep(.05, .45, CO.grow(inside(s0 + a))))))
 
 # where it ends (s 1120): the walls run down to the platform in 9 m instead of being cut off
 OUTC = COLS[:-2] + [(d, H + u, 0, 1, 0, .97) for d, u in ((PX + 2.4, .10), (13.0, .06), (17, .3), (22, .7), (28, 1.2), (34, 1.0))]
@@ -357,23 +358,23 @@ for k, n in enumerate('abc'):
     add(solid('fan_' + n, person(k, True, POSE[k], (0, .06, -.05)[k])))
     add(solid(f'fan_{n}_LOD1', person(k, False, POSE[k], (0, .06, -.05)[k])))
 
-# ================================================================ the floodlight mast: 18 m and 9 m of foot, so it can stand on the deck or 7 m higher behind a stand
-MH, FOOT, TILT = 18.0, 9.0, 38.0
+# ================================================================ the floodlight mast: it stands behind the stands, so its lowest 8 m are only four legs
+MH, FOOT, HID, TILT = CO.C['masts'][0]['h'], 1.5, 8.0, 38.0
 
 
 def mast(l):
     g = Geo()
-    top, w0, w1 = MH - 1.5, .75, .42
+    top, w0, w1 = MH - 1.5, 1.0, .42
     w = lambda z: lerp(w0, w1, (z + FOOT) / (top + FOOT))
     C = lambda i, z: V3(((1, 1, -1, -1)[i] * w(z), (-1, 1, 1, -1)[i] * w(z), z))
     if l < 2:
         for i in range(4):
             g.add(rod(C(i, -FOOT), C(i, top), .075 if l == 0 else .10, 4 if l == 0 else 3, 'steel'))
-        n = 6 if l == 0 else 5
+        n = 5
         for f in range(4) if l == 0 else (0, 2):
             for k in range(n):
                 s, e = (f, (f + 1) % 4) if (k + f) % 2 else ((f + 1) % 4, f)
-                g.add(rod(C(s, lerp(-3, top, k / n)), C(e, lerp(-3, top, (k + 1) / n)), .045 if l == 0 else .06, 3, 'steel'))
+                g.add(rod(C(s, lerp(HID, top, k / n)), C(e, lerp(HID, top, (k + 1) / n)), .045 if l == 0 else .06, 3, 'steel'))
     else:
         g.add(lathe([(w0 * .8, -FOOT), (w1 * .8, top)], 4, math.pi / 4))
     g.M = [None] * len(g.V)
@@ -383,7 +384,7 @@ def mast(l):
     Rm, at = X.frame(way, (0, 0, 1)), V3((0, -.95, MH))
     WW, HH = 3.9, 2.5
     if l == 0:
-        box = rbox(WW, HH, .30, .07, skip='b')
+        box = rbox(WW, HH, .30, .07)
     else:
         box = Geo()
         P = [box.v((x * WW / 2, y * HH / 2, z), (x * .5, y * .5, 1 if z else -1)) for z in (0, .30) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
@@ -392,7 +393,7 @@ def mast(l):
     lp, r, n = Geo(), .42, (6, 4, 4)[l]
     for i in range(4):
         for j in range(3):
-            x, y, z = (i - 1.5) * WW / 4, (j - 1) * HH / 3, .015 if l == 0 else .03 + .03 * l
+            x, y, z = (i - 1.5) * WW / 4, (j - 1) * HH / 3, -.03 if l == 0 else .03 + .03 * l
             rg = [lp.v((x + r * math.cos(math.tau * (q + .5) / n), y + r * .92 * math.sin(math.tau * (q + .5) / n), z), (0, 0, 1)) for q in range(n)]
             lp.fan(lp.v((x, y, .10), (0, 0, 1)), rg) if l == 0 else lp.poly(rg)
     glow(X.aim(lp, at, Rm), '#FFFFFF')
@@ -400,7 +401,7 @@ def mast(l):
         for m in (-1, 1):
             g.add(rod((m * w1, 0, top - .1), Rm @ V3((m * 1.1, .3, -.30)) + at, .07, 3, 'iron2', ao=0))
             g.add(rod((m * w1, 0, top - 1.6), Rm @ V3((m * 1.1, -.9, -.30)) + at, .055, 3, 'iron2', ao=0))
-        g.add(rbox(1.7, 1.5, .10, .02, skip='b').move((0, .1, top - .05)).look('iron2', h=.6, ao=0))      # where the technician stands
+        g.add(rbox(1.7, 1.5, .10, .02, skip='t').move((0, .1, top - .05)).look('iron2', h=.6, ao=0))      # where the technician stands
     elif l == 1:
         for m in (-1, 1):
             g.add(rod((m * w1, 0, top - .3), Rm @ V3((m * 1.0, -.2, -.30)) + at, .09, 3, 'iron2', ao=0))
@@ -452,11 +453,7 @@ for sd in (-1, 1):
 add(solid('ring_legs', g))
 
 # ================================================================ places, all from the course
-hits = [CO.jump(q['id']) for q in PI['hits']]
-mid = lambda J: (J['lip'] + J['landS']) / 2
-FENCE, UP = 12.5, 7.0
-MASTS = [(mid(J), -J['side']) for J in hits]                       # every mast stands opposite a jump: behind him are only people
-MASTS += [(MASTS[-1][0] + 28, -MASTS[-1][1]), (MASTS[0][0] - 24, -MASTS[0][1])]
+FENCE = 12.5
 PLACE = {k: [] for k in INFO}
 
 
@@ -478,8 +475,8 @@ for sd, c in ((1, 'R'), (-1, 'L')):
         put('stand_' + c, a + (i + .5) * SL, sd * FENCE, DECK)
     put('stand_end_a' if sd > 0 else 'stand_end_b', a, sd * FENCE, DECK, 0 if sd > 0 else math.pi)
     put('stand_end_b' if sd > 0 else 'stand_end_a', a + N * SL, sd * FENCE, DECK, 0 if sd > 0 else math.pi)
-for s, sd in sorted(MASTS):                                        # behind the last row, turned a little up the hill: he sees the lamps, not their backs
-    put('mast', s, sd * (FENCE + BACK + 1.5), DECK + UP, sd * (math.pi / 2 + math.radians(28)))
+for M in CO.C['masts']:                                            # behind the last row, turned a little up the hill: he sees the lamps, not their backs
+    put('mast', M['s'], M['d'], H, math.copysign(math.pi / 2 + math.radians(28), M['d']))
 F = CO.flight('q16')
 for k, u in enumerate(CO.jump('q16')['rings']):
     s, e = F['s0'] + F['D'] * u, .005
@@ -490,6 +487,7 @@ for k, v in PLACE.items():
     INFO[k]['place'] = v
 seats = lambda: [[k, round(x, 2), round(a, 2), round(z, 2)] for k, x, a, z in seat_places()]
 print('PIECES', {k: v['tris'] for k, v in INFO.items()})
-print('MASTS', [(q['s'], q['d']) for q in PLACE['mast']], 'STANDS', [q['s'] for q in PLACE['stand_R']], [q['s'] for q in PLACE['stand_L']])
-json.dump(dict(course=CO.C['version'], fall=S, deck=DECK, seats=dict(note='people of one stand: [row, metres outwards from the boards, metres ahead of the middle, height over the deck]; minus fall x metres ahead', at=seats()), pieces=INFO), open(OUT + '/arena-kit.json', 'w'))
+print('MASTS', len(PLACE['mast']), 'STANDS', [PLACE['stand_R'][i]['s'] for i in (0, -1)])
+DETAIL = {k: dict(stand=a, fan=b, mast=c, pipe=d, pipe_in=e, pipe_out=e, ring=f, pipe_track=g) for k, a, b, c, d, e, f, g in (('high', [24, 50, 110], 15, [62, 110], 45, 60, 40, 45), ('low', [20, 45, 90], 0, [0, 90], 35, 45, 30, 35))}
+json.dump(dict(detail=DETAIL, course=CO.C['version'], fall=S, deck=DECK, seats=dict(note='people of one stand: [row, metres outwards from the boards, metres ahead of the middle, height over the deck]; minus fall x metres ahead', at=seats()), pieces=INFO), open(OUT + '/arena-kit.json', 'w'))
 export(OUT + '/arena-kit-full.glb', OBJ)

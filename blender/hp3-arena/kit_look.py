@@ -108,7 +108,8 @@ def lay(k, q, tint=1.0):
 
 SPOT = []
 LOW = 'low' in opt
-D1, D2, D3 = (20, 45, 90) if LOW else (30, 60, 110)                 # stands: people, cards that hop, painted people, half as many triangles again
+Q_ = K['detail']['low' if LOW else 'high']
+D1, D2, D3 = Q_['stand']                                           # stands: people, cards that hop, painted people, half as many triangles again
 
 
 def world(eye):
@@ -119,7 +120,7 @@ def world(eye):
             p = pose(q, np.array([[0, 0, 0.]]))[0]
             d = np.linalg.norm(p - eye)
             if k == 'mast':
-                lay('mast' + ('' if d < 32 and not LOW else '_LOD1' if d < 110 else '_LOD2'), q)
+                lay('mast' + ('' if d < Q_['mast'][0] else '_LOD1' if d < Q_['mast'][1] else '_LOD2'), q)
             elif k in ('stand_R', 'stand_L'):
                 bk = 'back_' if q['s'] < eye[1] + 1080 else ''             # further up than the camera: the people who look down the hill
                 lay(k if d < D2 else 'stand_back_' + k[-1] + ('_LOD1' if d > D3 else '') if bk else k + ('_LOD2' if d > D3 else '_LOD1'), q)
@@ -137,8 +138,8 @@ def world(eye):
                 continue
             elif k == 'pipe':
                 lay('pipe' + ('' if d < 45 else '_LOD1'), q)
-            elif k == 'pipe_out':
-                lay('pipe_out' + ('' if d < 60 else '_LOD1'), q)
+            elif k in ('pipe_in', 'pipe_out'):
+                lay(k + ('' if d < 60 else '_LOD1'), q)
             elif k == 'ring':
                 lay('ring' + ('' if d < 40 else '_LOD1'), q)
             else:

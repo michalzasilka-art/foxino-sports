@@ -75,7 +75,7 @@ for k in ('pipe', 'pipe_in'):
                 p_ = np.array([d, h])
                 t_ = np.clip(((p_ - A_) * B_).sum(1) / np.maximum((B_ * B_).sum(1), 1e-12), 0, 1)
                 off, n = np.linalg.norm(A_ + B_ * t_[:, None] - p_, axis=1).min(), n + 1
-                if off > worst[0] and abs(d) <= CO.hw(q_) + .01:       # (further out is the deck)
+                if off > worst[0] and abs(d) <= CO.hw(q_) - .03:       # (further out are the round lip and the deck)
                     worst = (off, (k, round(float(d), 2), round(float(s), 2)))
 print('2 snow against the course: %d points, worst %.1f cm at %s' % (n, worst[0] * 100, worst[1]))
 if abs(worst[0]) > .03:
@@ -118,7 +118,8 @@ print('4 keep-out:', {f'{a}: {b}': c for (a, b), c in hit.items()} or 'nothing i
 # ---------------------------------------------------------------- 5 and 6
 def layout(eye, low=False):
     """the same choice of detail as hp3arena.js"""
-    d1, d2, d3 = (20, 45, 90) if low else (30, 60, 110)
+    Q = K['detail']['low' if low else 'high']
+    d1, d2, d3 = Q['stand']
     L = []
     for k, v in K['pieces'].items():
         for q in v.get('place', ()):
@@ -133,18 +134,18 @@ def layout(eye, low=False):
                     for i, (r, x, a, z) in enumerate(K['seats']['at']):
                         f = dict(s=q['s'] + a, d=q['d'] + sd * x, up=q['up'] + z - 0 * a, turn=sd * (math.pi / 2 + (-.35 if back else .35)))
                         e = np.linalg.norm(np.array([f['d'], f['s'], CO.y(f['s']) + f['up'] + 1]) - eye)
-                        L.append(('fan_' + 'abc'[(i * 7 + r) % 3] + ('' if e < 15 and not low else '_LOD1'), f))
+                        L.append(('fan_' + 'abc'[(i * 7 + r) % 3] + ('' if e < Q['fan'] else '_LOD1'), f))
                 elif d < d2:
                     b = 'back_' if back else ''
                     L += [(f'crowd_{b}{c}_{h}', q) for h in 'ab']
             elif k.startswith('pipe_track'):
-                L += [(k, q)] if d < 45 else []
+                L += [(k, q)] if d < Q['pipe_track'] else []
             elif k == 'mast':
-                L.append((k + ('' if d < 32 and not low else '_LOD1' if d < 110 else '_LOD2'), q))
-            elif k in ('pipe', 'pipe_out'):
-                L.append((k + ('' if d < (45 if k == 'pipe' else 60) else '_LOD1'), q))
+                L.append((k + ('' if d < Q['mast'][0] else '_LOD1' if d < Q['mast'][1] else '_LOD2'), q))
+            elif k in ('pipe', 'pipe_in', 'pipe_out'):
+                L.append((k + ('' if d < Q[k] else '_LOD1'), q))
             elif k == 'ring':
-                L.append((k + ('' if d < 40 else '_LOD1'), q))
+                L.append((k + ('' if d < Q['ring'] else '_LOD1'), q))
             else:
                 L.append((k, q))
     return L
@@ -177,16 +178,17 @@ for eye, fw, what in cams():
         L = layout(eye, low)
         for asp, fov in ((.46, 70), (1.78, 60)):
             t = math.tan(math.radians(fov / 2))
-            tot = 0
+            tot, by = 0, {}
             for k, q in L:
                 V, F = world(k, q)
                 c, rr = (V.max(0) + V.min(0)) / 2 - eye, np.linalg.norm(V.max(0) - V.min(0)) / 2
                 x, y, z = c @ r, c @ u, c @ f
                 if z > -rr and abs(x) < (z + rr) * t * asp + rr and abs(y) < (z + rr) * t + rr:
                     tot += len(F)
+                    by[k.split('_LOD')[0][:9]] = by.get(k.split('_LOD')[0][:9], 0) + len(F)
             key = ('Low' if low else 'High', 'portrait' if asp < 1 else 'landscape')
             if tot > most.get(key, (0,))[0]:
-                most[key] = (tot, what, round(float(eye[1])))
+                most[key] = (tot, what, round(float(eye[1])), dict(sorted(by.items(), key=lambda a: -a[1])[:6]))
     L = layout(eye)
     VV, FF, own, n0 = [], [], [], 0
     for i, (k, q) in enumerate(L):
