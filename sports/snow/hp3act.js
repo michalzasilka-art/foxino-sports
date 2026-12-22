@@ -15,7 +15,7 @@
 export const N = {
   tall: 1.3, mid: 0.62,                                    // his height on the board, and his middle over it
   slowV: 9, fastV: 22,                                     // from .. to: the speeds between which the lens opens
-  ride: { pt: { fov0: 64, fov1: 78, share: 0.27, el: 14, y: -0.09 }, ls: { fov0: 54, fov1: 68, share: 0.3, el: 12, y: -0.14 } },
+  ride: { pt: { fov0: 64, fov1: 78, share: 0.27, el: 9, y: -0.09 }, ls: { fov0: 54, fov1: 68, share: 0.3, el: 8, y: -0.13 } },
   ahead: 0.42, turn: 4.6, slope: 0.88, steep: 0.12, roll: 0.42, rollMax: 12,       // (looks 0.42 s ahead into the bend; lies along the slope; on a steep face he sits a little lower, so the depth ahead is seen; leans with him)
   // a question in the air: the lens lets him rise, swings round to his front and sinks from over him (the drop below) to his height; it never stands still
   hero: { pt: { fov: 58, share: [0.31, 0.37], az: [12, 34], el: [24, 2] }, ls: { fov: 48, share: [0.36, 0.42], az: [16, 44], el: [20, 1] }, tau: 2.3, drift: 4.6, in: 0.62, out: 0.75, from: 0.42 },
@@ -24,7 +24,7 @@ export const N = {
   big: { share: 0.62, el: 17, az: -14, fov: 70 },          // the big air after its last answer: far back, he turns over the lights
   crash: { az: 26, el: 17, share: 0.27 },
   pipe: { back: 5.0, up: 1.15, side: 0.58, lift: 0.4, share: 0.21, fov: [40, 74], az: [58, -30], el: [-24, 21], tau: 0.95, drift: -3.2, from: 0.8, roll: 7 },   // (between the walls the lens stays low over the flat bottom and looks up at him; in the air it rises beside him until the pipe lies open below)
-  low: 0.75,                                               // never nearer to the snow
+  low: 0.75, hard: 0.32,                                   // the lens keeps that far from the snow; over a sudden edge it may come down to the second for a blink, so it glides and never jumps
   land: { stop: 0.05, sink: 0.17, dip: 3.0 },
   slam: { air: 205, roll: 720, rolled: 0.98, hop: 1.38, ride: 1.72, end: 2.0 },     // (degrees he has tipped when he hits, degrees in all; seconds: rolled out, jumps up, rides, over)
   creep: 0.6, first: 0.16,                                 // (a question is over at the latest after 0.6 of the flight, so there is always air left for the trick; the first 0.16 run nearly at full speed: he shoots up before the time sinks)
@@ -38,63 +38,70 @@ export const clipAt = (w) => (w < 0.16 ? 0.3 * sm(w / 0.16) : w < 0.7 ? 0.3 + 0.
 
 // ====================================================================================================================================================
 // HIS LINE THROUGH THE PIPE. Real physics, worked out once: he swings out, carves across the flat bottom, his speed carries him up the wall, over the lip and
-// back onto the same wall; on the way down and over the flat he pumps for the next, higher one. Nothing is bent by hand, that's why it looks natural.
-//   p = { s0, s1, flat (half the flat bottom), R (the curve), wall (straight piece on top), hits: [3.4, .. 6] (metres over the lip), g, v0 (how fast he comes in) }
-//   PIPE.at(t, out)   t = seconds since he came in -> s, d, y (over the flat bottom), pos, quat, v, seg 'in' | 'up' | 'air' | 'down' | 'out', hit (0 ..), side (+ right), u (0 .. 1 in the air), lean
-//   PIPE.lips[i] = { t0, t1, s, side, H }      PIPE.secs = when he is out      PIPE.cross(q) -> { d, y, phi }  the shape across, q = metres along the snow from the middle
-//   PIPE.surf(d) = height of the snow at d     PIPE.grow(s) = 0 .. 1: the walls rise out of the slope over the first metres and sink at the end
-export function makePipe(p, T, THREE) {
-  const F = p.flat ?? 4, R = p.R ?? 6.9, PM = (p.phi ?? 85) * D, WL = p.wall ?? 0.7, G = p.g ?? 13, H = p.hits || [3.4, 4, 4.7, 5.4, 6], rise = p.rise ?? 13, QC = F + R * PM, Q = QC + WL;
-  const cross = (q, o = {}) => { const a = Math.abs(q), g = Math.sign(q) || 1; if (a <= F) { o.d = q; o.y = 0; o.phi = 0; } else if (a <= QC) { const f = (a - F) / R; o.d = g * (F + R * Math.sin(f)); o.y = R * (1 - Math.cos(f)); o.phi = g * f; } else { const w = a - QC; o.d = g * (F + R * Math.sin(PM) + w * Math.cos(PM)); o.y = R * (1 - Math.cos(PM)) + w * Math.sin(PM); o.phi = g * PM; } return o; };
-  const lip = cross(Q), LY = lip.y, LD = lip.d;
-  const surf = (d) => { const a = Math.abs(d); return a <= F ? 0 : a >= F + R * Math.sin(PM) ? LY : R - Math.sqrt(Math.max(0, R * R - (a - F) * (a - F))); };
-  const grow = (s) => sm((s - p.s0 - 1) / rise) * (1 - sm((s - p.s1 + 1) / 9));
-  // the speed across he needs at the flat bottom to fly h metres over the lip
-  const need = (h) => Math.sqrt(2 * G * (h + LY)), hh = H.map(need), c = {};
-  // one ride with the speed U down the pipe: rows [t, s, q, vs, vq, seg, hit, u, lean, air]
-  const ride = (U) => {
-    const rows = [], dt = 1 / 240; let t = 0, s = p.s0, q = p.d0 ?? 0, V = p.v0 ?? 17, th = 0, vs = V, vq = 0, hit = 0, k = 0, y = 0, seg = 'in', t0 = 0; const lips = [], A1 = p.swing ?? 24, Ta = 0.95, side0 = p.side ?? -1;   // (side0: the first wall; his front looks to the left)
-    const row = (lean = 0, u = 0) => rows.push([t, s, q, vs, vq, seg, hit, u, lean, y]);
-    // in: a swing away from the first wall, then one long carve towards it
-    const th1 = Math.atan2(hh[0], U), V1 = Math.hypot(hh[0], U), Tb = p.carve ?? 0.92; for (; t < Ta + Tb; t += dt) { const a = t < Ta ? -A1 * D * Math.sin(Math.PI * t / Ta) ** 2 : th1 * sm((t - Ta) / Tb), da = a - th; th = a; V += (V1 - V) * dt * 2.2; if (t > Ta) V = Math.max(V, mix(V, V1, sm((t - Ta) / Tb))); vs = V * Math.cos(th); vq = side0 * V * Math.sin(th); q += vq * dt; s += vs * dt; cross(q, c); if (Math.abs(q) > F && t > Ta) vq = side0 * Math.sqrt(Math.max(1, hh[0] * hh[0] - 2 * G * c.y)); row(Math.atan(V * da / dt / 9.8) * 0.72 * side0); }
-    vs = U; let side = side0; seg = 'up';
-    for (;;) {
-      // up the wall to the lip: what he has, less what the height costs
-      while (Math.abs(q) < Q || Math.sign(q) !== side) { cross(q, c); vq = side * Math.sqrt(Math.max(1, hh[hit] * hh[hit] - 2 * G * c.y)); q += vq * dt; s += vs * dt; t += dt; seg = Math.sign(q) === side && Math.abs(q) > F ? 'up' : 'flat'; row(); }
-      // over it: the same line up and down again
-      q = side * Q; const v = Math.sqrt(2 * G * H[hit]), Ta2 = 2 * v / G; t0 = t; seg = 'air'; lips.push({ t0, t1: t + Ta2, s, side, H: H[hit], T: Ta2 }); for (let a = dt; a < Ta2; a += dt) { t = t0 + a; vq = side * (v - G * a); y = v * a - G * a * a / 2; s += vs * dt; row(0, a / Ta2); } t = t0 + Ta2; y = 0;
-      if (++hit >= H.length) break;
-      // down, and he pumps until the flat bottom is over: faster than he came
-      seg = 'down'; const e0 = hh[hit - 1], e1 = hh[hit]; let m = 0; while (Math.sign(q) === side && Math.abs(q) > 0.4) { cross(q, c); m = sm(1 - (Math.abs(q)) / Q); vq = -side * Math.sqrt(Math.max(1, mix(e0, e1, m) ** 2 - 2 * G * c.y)); q += vq * dt; s += vs * dt; t += dt; row(); } side = -side; }
-    // out: down the last wall, one long carve back to straight ahead
-    seg = 'out'; const e0 = hh[hit - 1]; while (Math.abs(q) > F * 1.35) { cross(q, c); vq = -side * Math.sqrt(Math.max(1, e0 * e0 - 2 * G * c.y)); q += vq * dt; s += vs * dt; t += dt; row(); }
-    { let a = Math.atan2(vq, vs), v = Math.hypot(vq, vs); const a0 = a, To = 0.95; for (let k = 0; k < To; k += dt) { const b = a0 * (1 - sm(k / To)), da = b - a; a = b; vs = v * Math.cos(a); vq = v * Math.sin(a); v += ((p.v1 ?? 18) - v) * dt; q += vq * dt; s += vs * dt; t += dt; row(Math.atan(v * da / dt / 9.8) * 0.72); } const q0 = q; for (let k = 0; k < 1.1; k += dt) { const x = k / 1.1, e = q0 * (1 - sm(x)); vq = (e - q) / dt; q = e; vs = Math.sqrt(Math.max(1, v * v - vq * vq)); s += vs * dt; t += dt; row(); } }
-    return { rows, lips, end: s, secs: t };
-  };
-  // the speed down the pipe so that he comes out just at its end
-  let a = 4, b = 13, X = ride(8); for (let i = 0; i < 12; i++) { const U = (a + b) / 2; X = ride(U); if (X.end > p.s1 - 2) b = U; else a = U; }
-  const { rows, lips, secs } = X, base = {}, V = () => new THREE.Vector3(), f = V(), n = V(), r = V(), up = V(), tn = V(), eq = V(), UP = new THREE.Vector3(0, 1, 0), mx = new THREE.Matrix4(), xs = V();
-  const at = (t, o = {}) => {
-    const x = cl(t * 240, 0, rows.length - 1.001), i = Math.floor(x), k = x - i, A = rows[i], B = rows[i + 1], m = (j) => mix(A[j], B[j], k); const s = m(1), q = m(2), vs = m(3), vq = m(4), air = A[5] === 'air', h = T.heading(s), sl = Math.atan2(T.y(s - 1) - T.y(s + 1), 2), gr = grow(s); cross(q, c);
-    const ph = c.phi * gr, y = c.y * gr, d = c.d; o.s = s; o.d = d; o.q = q; o.seg = A[5]; o.hit = Math.min(A[6], H.length - 1); o.u = air ? m(7) : 0; o.side = Math.sign(air || A[5] === 'up' ? q : vq) || 1; o.v = Math.hypot(vs, vq); o.vs = vs; o.vq = vq; o.lean = m(8); o.phi = ph;
-    tn.set(Math.sin(h) * Math.cos(sl), -Math.sin(sl), Math.cos(h) * Math.cos(sl)); r.set(-Math.cos(h), 0, Math.sin(h)); up.crossVectors(r, tn).negate(); if (up.y < 0) up.negate();
-    eq.copy(r).multiplyScalar(Math.cos(ph)).addScaledVector(up, Math.sin(ph)); n.copy(up).multiplyScalar(Math.cos(ph)).addScaledVector(r, -Math.sin(ph)); f.copy(tn).multiplyScalar(vs).addScaledVector(eq, vq).normalize();
-    T.pos(s, d, base); const Y = T.y(s) + y; o.pos = (o.pos || V()).set(base.x, Y, base.z); if (air) { o.pos.addScaledVector(eq, m(9) * Math.sign(q)); o.over = m(9); n.lerp(UP, 0.72 * Math.sin(Math.PI * o.u)).normalize(); } else o.over = 0;   // (over: metres over the lip. At the top he hangs nearly upright, at the lip he is square to the wall)
-    if (o.lean) { n.addScaledVector(xs.crossVectors(f, n), Math.tan(cl(o.lean, -1, 1))).normalize(); }   // (+ = leans to his right)
-    xs.crossVectors(n, f).normalize(); n.crossVectors(f, xs); mx.makeBasis(xs, n, f); (o.quat = o.quat || new THREE.Quaternion()).setFromRotationMatrix(mx); o.y = o.pos.y; return o; };
-  // the lens never inside a wall: pushes a point back to the inside, m metres from the snow
-  const inside = (pos, sHint, m) => { const w = T.toSD(pos.x, pos.z, sHint, 14), gr = grow(w.s), h = T.heading(w.s), y0 = T.y(w.s); if (w.s < p.s0 || w.s > p.s1 || gr < 0.3) return false; let d = w.d, y = pos.y - y0, ch = false; if (y < R && Math.abs(d) > F) { const e = Math.abs(d) - F, l = Math.hypot(e, R - y); if (l > R - m) { const k = (R - m) / l; d = Math.sign(d) * (F + e * k); y = R - (R - y) * k; ch = true; } } else if (y >= R && Math.abs(d) > LD - m && y < LY + m) { const i = Math.abs(d) - LD + m, u = LY + m - y; if (Math.abs(d) < LD) { const e = LD - Math.abs(d), l = Math.hypot(e, Math.max(0, y - LY)); if (y < LY) d = Math.sign(d) * (LD - m); else if (l < m) { const k = m / Math.max(0.05, l); d = Math.sign(d) * (LD - e * k); y = LY + (y - LY) * k; } } else if (i < u) d = Math.sign(d) * (LD - m); else y = LY + m; ch = true; } if (y < m) { y = m; ch = true; } if (ch) { const g = d - w.d; pos.x -= Math.cos(h) * g; pos.z += Math.sin(h) * g; pos.y = y0 + y; } return true; };
-  return { p, at, lips, secs, cross, surf, grow, inside, half: LD, wall: LY, s0: p.s0, s1: p.s1, rows };
+// back onto the same wall; on the way down and over the flat he pumps for the next, higher one. Lips and landings stand where the course file has them
+// (C.pipe.hits), the way between them follows from the speed; nothing is bent by hand, that's why it looks natural.
+//   The calls are those of T.pipeLine (hp3track.js), so it can take its place: length, sOf(x), xOf(s), lips[], lands[] (as x), speed(x), at(x, o) -> o:
+//   s, d, y, a (metres along the snow from the middle, + right), air (0 .. 1 in a flight, else -1), hit, head, pitch, roll ('YXZ')
+//   and for the camera and his body: pos, quat, seg 'in' | 'up' | 'flat' | 'air' | 'down' | 'out', side (+ right), u, v, lean, over (metres over the lip)
+//   x = metres along the line; in a flight it runs evenly with the time. x += speed(x) * dt and he moves as he would
+export function makePipe(T, C, THREE) {
+  const P = C.pipe, HT = P.hits, n0 = HT.length, G = 9.8, F = P.flat, R = P.R, Q = T.PA, LY = P.H, LD = T.PX, c = {}, dt = 1 / 240;
+  const need = (h) => Math.sqrt(2 * G * (h + LY)), hh = HT.map((h) => need(h.H)), UA = HT.map((h) => (h.landS - h.lip) / Math.sqrt(8 * h.H / G));   // (the speed across he needs on the flat bottom to fly h metres over the lip; the speed down the pipe in each flight)
+  const v0 = P.v0 ?? 17.5, v1 = P.v1 ?? 17.5, rows = []; let t = 0, x = 0;
+  const row = (s, q, vs, vq, seg, hit, u, lean, over, sp) => { rows.push([t, s, q, vs, vq, seg, hit, u, lean, over, x, sp]); t += dt; x += sp * dt; };
+  const up = (q, e, side) => { T.wall(q, c); return side * Math.sqrt(Math.max(1, e * e - 2 * G * c.h)); };
+  // in: a swing away from the first wall, one long carve towards it, up to its lip. k stretches it so that the lip lies where it should
+  const S1 = HT[0].side, U1 = UA[0], th1 = Math.atan2(hh[0], U1), V1 = Math.hypot(hh[0], U1), into = (k, put) => {
+    const Ta = 0.85 * k, Tb = 1.0 * k, A = (P.swingDeg ?? 20) * D; let s = P.in, q = 0, V = v0, th = 0, e = 0;
+    for (; e < Ta + Tb; e += dt) { const a = e < Ta ? -A * Math.sin(Math.PI * e / Ta) ** 2 : th1 * sm((e - Ta) / Tb), da = a - th; th = a; V += (V1 - V) * dt * 1.6; if (e > Ta) V = mix(V, V1, 0.02); const vs = V * Math.cos(th); let vq = S1 * V * Math.sin(th); T.wall(q, c); if (Math.abs(q) > F && e > Ta && Math.sign(q) === S1) vq = Math.sign(vq) * Math.min(Math.abs(vq), Math.sqrt(Math.max(1, hh[0] ** 2 - 2 * G * c.h * T.grow(s)))); if (put) row(s, q, vs, vq, 'in', 0, 0, Math.atan(V * da / dt / G) * 0.72 * S1, 0, Math.hypot(vs, vq)); q += vq * dt; s += vs * dt; if (S1 * q >= Q) break; }
+    const u0 = V * Math.cos(th); let w = 0; while (S1 * q < Q) { const vq = up(q, hh[0], S1), vs = mix(u0, U1, sm(w / 0.5)); w += dt; if (put) row(s, q, vs, vq, 'up', 0, 0, 0, 0, Math.hypot(vs, vq)); q += vq * dt; s += vs * dt; }
+    return s; };
+  let a = 0.5, b = 2; for (let i = 0; i < 24; i++) { const k = (a + b) / 2; if (into(k, false) > HT[0].lip) b = k; else a = k; } into(a, true);
+  const lips = [];
+  HT.forEach((h, i) => {
+    // over the lip: straight up and down again, a little towards the inside
+    const v = Math.sqrt(2 * G * h.H), Tf = 2 * v / G, U = UA[i], sp = Math.hypot(U, v), t0 = t, x0 = x; for (let e = 0; e < Tf - dt / 2; e += dt) row(h.lip + U * e, h.side * Q, U, h.side * (v - G * e), 'air', i, e / Tf, 0, v * e - G * e * e / 2, sp);
+    lips.push({ t0, t1: t, x0, x1: x, s: h.lip, land: h.landS, side: h.side, H: h.H, T: Tf });
+    const nx = HT[i + 1]; let q = h.side * Q; const W = [];
+    if (nx) {   // down, and he pumps until the flat bottom is over: faster than he came; then up the other wall. The time is what it is; how fast he goes down the pipe meanwhile is chosen so that the next lip lies in its place
+      const e0 = hh[i], e1 = hh[i + 1]; while (h.side * q > -Q) { const m = sm(1 - Math.max(0, h.side * q) / Q), vq = up(q, mix(e0, e1, m), -h.side), y = h.side * q; W.push([q, vq, y > F ? 'down' : y > -F ? 'flat' : 'up']); q += vq * dt; }
+      const Tc = W.length * dt, Ua = U, Ub = UA[i + 1], Um = (nx.lip - h.landS) / Tc; let s = h.landS, sum = 0; const V = W.map((_, j) => { const z = (j + 0.5) / W.length; return [mix(Ua, Ub, z), 6 * z * (1 - z)]; }); for (const o of V) sum += o[0]; const amp = Um - sum / V.length;
+      W.forEach((o, j) => { const vs = V[j][0] + amp * V[j][1]; row(s, o[0], vs, o[1], o[2], o[2] === 'up' ? i + 1 : i, 0, 0, 0, Math.hypot(vs, o[1])); s += vs * dt; });
+    } else {   // out: down the last wall, one long carve back to straight ahead, in the middle again where the pipe ends
+      let s = h.landS, vq = 0, vs = U, e = 0; while (Math.abs(q) > F * 1.7) { vq = up(q, hh[i], -h.side); row(s, q, vs, vq, 'out', i, 0, 0, 0, Math.hypot(vs, vq)); q += vq * dt; s += vs * dt; }
+      const an = Math.atan2(vq, vs), To = 0.95; let A = an, V = Math.hypot(vq, vs); for (; e < To; e += dt) { const g = an * (1 - sm(e / To)), da = g - A; A = g; V += (v1 - V) * dt; vs = V * Math.cos(A); vq = V * Math.sin(A); row(s, q, vs, vq, 'out', i, 0, Math.atan(V * da / dt / G) * 0.72, 0, V); q += vq * dt; s += vs * dt; }
+      const q0 = q, s0 = s; while (s < P.out) { const z = (s - s0) / (P.out - s0), e2 = q0 * (1 - sm(z)); vq = (e2 - q) / dt; q = e2; vs = Math.sqrt(Math.max(1, V * V - vq * vq)); V += (v1 - V) * dt; row(s, q, vs, vq, 'out', i, 0, 0, 0, V); s += vs * dt; } } });
+  { let l = 0; const k = dt / 0.14; for (const o of rows) o[8] = l += (o[8] - l) * k; l = 0; for (let i = rows.length - 1; i >= 0; i--) rows[i][8] = l += (rows[i][8] - l) * k; for (let i = 0; i < 40; i++) rows[i][8] *= sm(i / 40); }   // (nobody leans over in no time)
+  const N1 = rows.length - 1, len = rows[N1][10], secs = t;
+  // ---- reading it ----
+  const find = (col, v) => { let i = 0, j = N1; while (j - i > 1) { const m = (i + j) >> 1; if (rows[m][col] <= v) i = m; else j = m; } return i; };
+  const V = () => new THREE.Vector3(), base = {}, f = V(), nn = V(), r = V(), u3 = V(), tn = V(), eq = V(), xs = V(), UP = new THREE.Vector3(0, 1, 0), mx = new THREE.Matrix4(), eu = new THREE.Euler(0, 0, 0, 'YXZ');
+  const at = (X, o = {}) => {
+    const i = find(10, cl(X, 0, len - 1e-6)), A = rows[i], B = rows[Math.min(N1, i + 1)], k = cl((X - A[10]) / Math.max(1e-6, B[10] - A[10]), 0, 1), m = (j) => mix(A[j], B[j], k), s = m(1), q = m(2), vs = m(3), vq = m(4), air = A[5] === 'air', h = T.heading(s), sl = Math.atan2(T.y(s - 1) - T.y(s + 1), 2), gr = T.grow(s); T.wall(q, c);
+    const ph = c.tilt * gr, side = Math.sign(air || A[5] === 'up' || A[5] === 'down' ? q : vq) || 1, u = air ? (A[6] === B[6] && B[5] === 'air' ? m(7) : A[7]) : 0, bul = air ? 0.45 * Math.sin(Math.PI * u) : 0; let d = c.d; if (gr < 0.999) d += (q - d) * (1 - gr); d = cl(d, -LD, LD) - side * bul;
+    o.s = s; o.d = d; o.a = o.q = q; o.seg = A[5]; o.hit = A[6]; o.air = air ? u : -1; o.u = u; o.side = side; o.v = Math.hypot(vs, vq); o.vs = vs; o.vq = vq; o.lean = m(8); o.phi = ph; o.over = air ? m(9) : 0; o.t = m(0);
+    tn.set(Math.sin(h) * Math.cos(sl), -Math.sin(sl), Math.cos(h) * Math.cos(sl)); r.set(-Math.cos(h), 0, Math.sin(h)); u3.crossVectors(r, tn).negate(); if (u3.y < 0) u3.negate();
+    eq.copy(r).multiplyScalar(Math.cos(ph)).addScaledVector(u3, Math.sin(ph)); nn.copy(u3).multiplyScalar(Math.cos(ph)).addScaledVector(r, -Math.sin(ph)); f.copy(tn).multiplyScalar(vs).addScaledVector(eq, vq).normalize();
+    T.pos(s, d, base); o.y = T.y(s) + gr * c.h + o.over; o.pos = (o.pos || V()).set(base.x, o.y, base.z); if (air) nn.lerp(UP, 0.72 * Math.sin(Math.PI * u)).normalize();   // (at the top he hangs nearly upright, at the lip he is square to the wall)
+    if (o.lean) nn.addScaledVector(xs.crossVectors(f, nn), Math.tan(cl(o.lean, -1, 1))).normalize();   // (+ = leans to his right)
+    xs.crossVectors(nn, f).normalize(); nn.crossVectors(f, xs); mx.makeBasis(xs, nn, f); (o.quat = o.quat || new THREE.Quaternion()).setFromRotationMatrix(mx); eu.setFromQuaternion(o.quat, 'YXZ'); o.head = eu.y; o.pitch = -eu.x; o.roll = eu.z; return o; };
+  // the lens never inside a wall: pushes a point back to the free side, m metres from the snow
+  const inside = (pos, sHint, m) => { const w = T.toSD(pos.x, pos.z, sHint, 14), gr = T.grow(w.s), h = T.heading(w.s), y0 = T.y(w.s); if (w.s < P.s0 || w.s > P.out || gr < 0.3) return false; let d = w.d, y = pos.y - y0, ch = false; if (y < R && Math.abs(d) > F) { const e = Math.abs(d) - F, l = Math.hypot(e, R - y); if (l > R - m) { const k = (R - m) / l; d = Math.sign(d) * (F + e * k); y = R - (R - y) * k; ch = true; } } else if (y >= R && Math.abs(d) > LD - m && y < LY + m) { const i = Math.abs(d) - LD + m, u = LY + m - y; if (Math.abs(d) < LD) { const e = LD - Math.abs(d), l = Math.hypot(e, Math.max(0, y - LY)); if (y < LY) d = Math.sign(d) * (LD - m); else if (l < m) { const k = m / Math.max(0.05, l); d = Math.sign(d) * (LD - e * k); y = LY + (y - LY) * k; } } else if (i < u) d = Math.sign(d) * (LD - m); else y = LY + m; ch = true; } if (y < m) { y = m; ch = true; } if (ch) { const g = d - w.d; pos.x -= Math.cos(h) * g; pos.z += Math.sin(h) * g; pos.y = y0 + y; } return true; };
+  const API = { at, inside, hits: lips, secs, length: len, rows, lips: lips.map((l) => l.x0), lands: lips.map((l) => l.x1), sOf: (X) => { const i = find(10, cl(X, 0, len - 1e-6)); return rows[i][1]; }, xOf: (s) => rows[find(1, s)][10], speed: (X) => rows[find(10, cl(X, 0, len - 1e-6))][11], surf: (d) => T.pipeH(d), grow: T.grow, half: LD, wall: LY };
+  for (const J of C.jumps || []) if (J.kind === 'pipe') { J.x0 = API.lips[J.hit]; J.x1 = API.lands[J.hit]; }
+  return API;
 }
 
 // ====================================================================================================================================================
 export function makeAct(E, { T, C, low = false }) {
   const THREE = E.THREE, V3 = THREE.Vector3, cam = E.camera, pos = new V3(), look = new V3(), mid = new V3(), _a = {}, calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.3 : 1;
   const c = { s: 0, yaw: 0, back: 4.6, behind: 0, side: 0 }, M = {}, B = {}, free = { top: 0.2, bottom: 0.78 };   // (c: what the game reads; M: what the camera remembers; B: what his body remembers; free: the part of the picture between question and cards, 0 = the upper edge)
-  const P0 = C && (C.pipe || T.pipe), PIPE = P0 ? makePipe(P0, T, THREE) : null;
+  const PIPE = C && C.pipe && C.pipe.hits ? makePipe(T, C, THREE) : null; if (PIPE) T.pipeLine = PIPE;
   const reset = () => {
-    Object.assign(M, { on: false, y: 0, vy: 0, ty: 0, tv: 0, slope: 0, roll: 0, hot: 0, hv: 0, h: 0, ht: 0, hs: 1, h0: 0, amp: 1, kind: 'jump', pp: 0, cr: 0, crS: 0, kick: 0, kk: 0, tr: 0, t: 0, dip: 0, dipV: 0, pow: 9, pb: 0, hit: 0, big: 0, last: false, seen: null, lag: 0 });
-    Object.assign(B, { hang: 0, yaw: 0, pit: 0, rol: 0, sink: 0, sinkV: 0, rev: 0, land: 9, tip: 0, dir: 1 }); api.owns = false; const w = innerWidth > innerHeight; free.top = w ? 0.19 : 0.18; free.bottom = w ? 0.7 : 0.79; };
+    Object.assign(M, { on: false, y: 0, vy: 0, ty: 0, tv: 0, slope: 0, roll: 0, hot: 0, hv: 0, h: 0, ht: 0, hs: 1, h0: 0, lift: 0, amp: 1, kind: 'jump', pp: 0, cr: 0, crS: 0, kick: 0, kk: 0, tr: 0, t: 0, dip: 0, dipV: 0, pow: 9, pb: 0, hit: 0, big: 0, last: false, seen: null, lag: 0 });
+    Object.assign(B, { hang: 0, yaw: 0, pit: 0, rol: 0, sink: 0, sinkV: 0, rev: 0, land: 9, tip: 0, dir: 1 }); api.owns = false; const w = innerWidth > innerHeight; free.top = w ? 0.19 : 0.18; free.bottom = w ? 0.7 : 0.84; M.ft = free.top; M.fb = free.bottom; };
+  // 0 .. 1 over the last 16 m before a lip: he already rises to where the question leaves him free
+  const LIPS = ((C && C.jumps) || []).filter((J) => J.kind !== 'pipe' && !J.noQ).map((J) => J.lip), lipNear = (s) => { for (const l of LIPS) if (s <= l + 0.01 && s > l - 16) return sm((s - l + 16) / 14); return 0; };
   // where the question ends and the cards begin, measured when they are up
   const measure = () => { if (typeof document === 'undefined' || !document.querySelector) return; const q = document.querySelector('#ta .ta-q'), r = document.querySelector('#ta .ta-row'); if (!q || !r || !q.getBoundingClientRect) return; const a = q.getBoundingClientRect(), b = r.getBoundingClientRect(); if (a.height > 8 && b.height > 8 && b.top > a.bottom) { free.top = a.bottom / innerHeight; free.bottom = (b.top - 12) / innerHeight; } };
   const hurt = (a) => { M.tr = Math.min(1, Math.max(M.tr, a)); };
@@ -104,17 +111,17 @@ export function makeAct(E, { T, C, low = false }) {
 
   // the side the lens goes to, once, at the lip: his front (he faces to the right) unless a rival, a trunk or a mast is in the way there. The flight is known, so it looks ahead
   const pickSide = (st, others, H) => {
-    const A = st.air || st.rail, f = A.f, best = [0, 0]; const near = (api.solids || []).filter((o) => Math.hypot(o.x - M.px, o.z - M.pz) < 60), e = {}, L = new V3(), W = new V3(), d0 = st.d || 0;
+    const A = st.air || st.rail, f = A.f, J = A.J, best = [0, 0]; const near = (api.solids || []).filter((o) => Math.hypot(o.x - M.px, o.z - M.pz) < 60), e = {}, L = new V3(), W = new V3(), d0 = st.d || 0;
     const cost = (side, amp) => { let k = 0; for (let i = 0; i <= 6; i++) { const t = 0.35 + i * 0.75, u = Math.min(0.62, 0.1 + i * 0.08), s = f ? f.s0 + f.D * u : st.s, h = T.heading(s); T.pos(s, d0, e); W.set(e.x, (f ? f.y(u) : st.y) + N.mid, e.z); const az = side * amp * along(H, 'az', t, (H.drift ?? N.hero.drift)) * D, el = along(H, 'el', t) * D, di = N.tall / (H.share[0] * 2 * Math.tan(H.fov * D / 2)); dirTo(h + az, el, L).multiplyScalar(-di).add(W);
       for (const o of near) { const bx = W.x - L.x, bz = W.z - L.z, l = Math.hypot(bx, bz) || 1, q = ((o.x - L.x) * bx + (o.z - L.z) * bz) / l, x = Math.abs((o.x - L.x) * bz - (o.z - L.z) * bx) / l; if (q < -o.r - 0.6 || x > o.r + 0.7) continue; const y = mix(L.y, W.y, q / l); if (o.y1 != null && y > o.y1 + 0.6) continue; if (o.y0 != null && y < o.y0 - 0.6) continue; k += q < l - 0.4 ? 10 : q < l + 9 ? 2.5 * (1 - (q - l) / 12) : 0; }   // (between him and the lens: never; close behind him: better not)
-      const g = T.ground && !T.inVoid(s) ? T.ground(s, d0 - side * 0) : -1e9; if (L.y < g + 0.4) k += 3; }
+      const g = T.ground && !T.inVoid(s) ? T.ground(s, d0 - side * 0) : -1e9; if (L.y < g + 0.4) k += 3; if (J && J.room) { const room = side > 0 ? J.room.right : J.room.left, off = di * Math.cos(el) * Math.abs(Math.sin(az)); if (off > room - 0.45) k += 12 * Math.min(1, (off - room + 0.45) * 2); } }
       for (const o of others || []) { const x = o.s - st.s; if (x < -8 || x > 10) continue; const s2 = Math.sign((o.d || 0) - d0) || 1; if (s2 === side) k += 6 * (1 - Math.abs(x) / 12); } return k; };
-    for (const amp of [1, 0.6, 0.3]) { const l = cost(-1, amp), r = cost(1, amp); best[0] = l < r - 0.5 ? -1 : 1; best[1] = Math.min(l, r); M.amp = amp; if (best[1] < 6) break; } M.cost = best[1]; return best[0]; };
+    for (const amp of J && J.view === 'behind' ? [0.6, 0.35, 0.2] : [1, 0.65, 0.35]) { const l = cost(-1, amp), r = cost(1, amp); best[0] = l < r - 0.5 ? -1 : 1; best[1] = Math.min(l, r); M.amp = amp; if (best[1] < 6) break; } M.cost = best[1]; return best[0]; };
 
   // how much room he really takes in the picture, crouched or stretched, however he is turned: his outline seen along (yaw, el): the middle (x, y) and the size (w, h) in metres round his middle, softly followed
   const O = { x: 0, y: 0, w: 1, h: 1, x0: 0, x1: 0, y0: 0, y1: 0, on: false }, _p = new V3(), outline = (yaw, el, kk) => {
-    const G = B.G; let x0 = -0.4, x1 = 0.4, y0 = -0.6, y1 = 0.6; if (G) { G.updateWorldMatrix(true, false); x0 = y0 = 9; x1 = y1 = -9; const cy = Math.cos(yaw), sy = Math.sin(yaw), ce = Math.cos(el), se = Math.sin(el); for (const p of HULL) { _p.set(p[0], p[1], p[2]).applyMatrix4(G.matrixWorld).sub(mid); const x = -_p.x * cy + _p.z * sy, f = _p.x * sy + _p.z * cy, y = _p.y * ce + f * se; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
-    const k = O.on ? kk : 1; O.on = true; O.x += ((x0 + x1) / 2 - O.x) * k; O.y += ((y0 + y1) / 2 - O.y) * k; O.w += (x1 - x0 + 0.12 - O.w) * k; O.h += (y1 - y0 + 0.08 - O.h) * k; return O; };
+    const G = B.G; let x0 = -0.4, x1 = 0.4, y0 = -0.6, y1 = 0.6; if (G) { G.updateWorldMatrix(true, false); x0 = y0 = 9; x1 = y1 = -9; const cy = Math.cos(yaw), sy = Math.sin(yaw), ce = Math.cos(el), se = Math.sin(el); for (let i = 0; i < 4 + B.J.length; i++) { const p = HULL[i], b = i > 3 && B.J[i - 4]; if (b) { b.updateWorldMatrix(true, false); _p.setFromMatrixPosition(b.matrixWorld); } else _p.set(p[0], p[1], p[2]).applyMatrix4(G.matrixWorld); _p.sub(mid); const x = -_p.x * cy + _p.z * sy, f = _p.x * sy + _p.z * cy, y = _p.y * ce + f * se; const m = b ? (b.HEAD ? 0.27 : 0.07) : 0.02; x0 = Math.min(x0, x - m); x1 = Math.max(x1, x + m); y0 = Math.min(y0, y - m); y1 = Math.max(y1, y + m); } }
+    const k = O.on ? kk : 1; O.on = true; O.x += ((x0 + x1) / 2 - O.x) * k; O.y += ((y0 + y1) / 2 - O.y) * k; O.w += (x1 - x0 - O.w) * (x1 - x0 > O.w ? Math.min(1, k * 2) : k); O.h += (y1 - y0 - O.h) * (y1 - y0 > O.h ? Math.min(1, k * 2) : k); return O; };
 
   const api = { N, M, B, pipe: PIPE, view: null, solids: null, owns: false, free, reset,
     off() { cam.up.set(0, 1, 0); M.on = false; },
@@ -144,10 +151,10 @@ export function makeAct(E, { T, C, low = false }) {
       const ty = P.y; if (first) { M.y = ty; M.ty = ty; M.tv = 0; M.vy = 0; } else { const v = (ty - M.ty) / Math.max(rdt, 0.004); M.ty = ty; M.tv += (cl(v, -40, 40) - M.tv) * ease(18, rdt); for (let i = 0, h = rdt / 2; i < 2; i++) { M.vy += ((ty - M.y) * 130 + (M.tv - M.vy) * 15) * h; M.y += M.vy * h; } const e = M.y - ty, m = A ? 0.7 : 0.32; if (Math.abs(e) > m) { M.y = ty + Math.sign(e) * m; M.vy = M.tv; } }   // (it sinks into a hollow after him, floats over a crest)
       for (let i = 0; i < 2; i++) { M.dipV += (-M.dip * 170 - M.dipV * 13) * rdt / 2; M.dip += M.dipV * rdt / 2; }
       M.roll += (cl((st.lean || 0) * N.roll, -N.rollMax * D, N.rollMax * D) * calm - M.roll) * k(6);
-      mid.set(P.x, P.y + N.mid, P.z); if (pip) { mid.set(0, N.mid, 0).applyQuaternion(pip.quat).add(P); }
+      { const l = A || st.fall || pip ? 0 : st.lean || 0, h = T.heading(st.s); M.ln = first ? l : (M.ln || 0) + (l - (M.ln || 0)) * k(8); const w = Math.sin(M.ln) * N.mid; mid.set(P.x - Math.cos(h) * w, P.y + N.mid * Math.cos(M.ln), P.z + Math.sin(h) * w); } if (pip) { mid.set(0, N.mid, 0).applyQuaternion(pip.quat).add(P); }
 
       // ---- RIDE: low, close, wide, along the slope ----
-      const fr = cl(mix(R.fov0, R.fov1, M.hot * calm + (1 - calm) * 0.2) + M.kk * calm, 46, 88), sl = Math.max(0, M.slope); let v = { yaw: c.yaw, el: R.el * D + M.slope * N.slope, dist: N.tall / (R.share * 2 * Math.tan(fr * D / 2)) * (1 - M.lg * 0.45), fov: fr, x: 0, y: R.y - N.steep * sm((sl / D - 18) / 18), roll: M.roll, dy: (M.y - P.y) + M.dip * 0.1 };
+      const fr = cl(mix(R.fov0, R.fov1, M.hot * calm + (1 - calm) * 0.2) + M.kk * calm, 46, 88), sl = Math.max(0, M.slope), near = lipNear(st.s); let v = { yaw: c.yaw, el: R.el * D + M.slope * N.slope, dist: N.tall / (R.share * 2 * Math.tan(fr * D / 2)) * (1 - M.lg * 0.45), fov: fr, x: 0, y: R.y - N.steep * sm((sl / D - 18) / 18) + near * (pt ? 0.03 : 0.12), roll: M.roll, dy: (M.y - P.y) + M.dip * 0.1 };
       const blend = (w, o) => { if (w <= 0) return; v = { yaw: v.yaw + ang(o.yaw - v.yaw) * w, el: mix(v.el, o.el, w), dist: Math.exp(mix(Math.log(v.dist), Math.log(o.dist), w)), fov: mix(v.fov, o.fov, w), x: mix(v.x, o.x || 0, w), y: mix(v.y, o.y, w), roll: mix(v.roll, o.roll || 0, w), dy: mix(v.dy, o.dy || 0, w) }; };
       const distOf = (share, fov) => N.tall / (share * 2 * Math.tan(fov * D / 2)), h0 = T.heading(st.s);
 
@@ -156,20 +163,20 @@ export function makeAct(E, { T, C, low = false }) {
       if (M.pp > 0.001) { const X = N.pipe, y = P.y - T.y(st.s), dn = st.d || 0, a = Math.hypot(X.back, 0.001), dL = dn * X.side, up = (PIPE ? PIPE.surf(dL) * PIPE.grow(st.s) : 0) * 0.55 + X.up + X.lift * Math.max(0, y); T.pos(st.s - a, dL, _a); look.set(mid.x - _a.x, mid.y - (T.y(st.s - a) + up), mid.z - _a.z); const di = look.length(), fv = cl(2 * Math.atan(N.tall / (2 * X.share * di)) / D, X.fov[0], X.fov[1] - 4 + M.kk) * (pt ? 1 : 0.86); blend(sm(M.pp), { yaw: Math.atan2(look.x, look.z), el: -Math.asin(look.y / di), dist: di, fov: fv, y: pt ? -0.02 : -0.08, roll: M.roll * 0.6 - Math.sign(dn) * X.roll * D * sm(Math.abs(dn) / 9) * calm, dy: M.dip * 0.08 }); }
 
       // ---- CRASH: a little from the side, so the roll is seen ----
-      M.cr += (M.crS - M.cr) * k(M.crS ? 5 : 2.4); if (M.cr > 0.002) { const X = N.crash; blend(sm(M.cr) * (pip ? 0.5 : 1), { yaw: c.yaw + (M.cd || 1) * X.az * D, el: X.el * D + M.slope * N.slope * 0.8, dist: distOf(X.share, fr), fov: fr, y: v.y + 0.04, roll: 0, dy: v.dy * 0.4 }); }
+      M.cr += (M.crS - M.cr) * k(M.crS ? 5 : 2.4); if (M.cr > 0.002) { const X = N.crash; blend(sm(M.cr) * (1 - 0.5 * sm(M.pp)), { yaw: c.yaw + (M.cd || 1) * X.az * D, el: X.el * D + M.slope * N.slope * 0.8, dist: distOf(X.share, fr), fov: fr, y: v.y + 0.04, roll: 0, dy: v.dy * 0.4 }); }
 
       // ---- HERO: he hangs in the air and the question is up ----
-      if (M.ht > 0) { M.ht += rdt; if (!M.hs && A) { M.H = heroOf(M.kind); M.hs = M.kind === 'pipe' ? -(Math.sign(st.d) || 1) : pickSide(st, others, M.H); if (M.kind === 'pipe') M.amp = 1; } if (q && M.ht > 0.3 && M.seen !== q) { measure(); M.seen = q; } const left = A ? (1 - A.u) * (A.T || A.f.T) : 0; if (!A || (M.last || A.ok === false ? left < (M.kind === 'pipe' ? N.pipe.from : N.hero.from) : false)) M.ht = 0; }
+      if (M.ht > 0) { M.ht += rdt; if (!M.hs && A) { M.H = heroOf(M.kind); M.hs = M.kind === 'pipe' ? -(Math.sign(st.d) || 1) : pickSide(st, others, M.H); if (M.kind === 'pipe') M.amp = 1; } if (q && M.ht > 0.3 && M.seen !== q) { measure(); M.seen = q; } M.ft += (free.top - M.ft) * k(7); M.fb += (free.bottom - M.fb) * k(7); const left = A ? (1 - A.u) * (A.T || A.f.T) : 0; if (!A || (M.last || A.ok === false ? left < (M.kind === 'pipe' ? N.pipe.from : N.hero.from) : false)) M.ht = 0; }
       M.hv = M.ht > 0 ? Math.min(1, M.hv + rdt / N.hero.in) : Math.max(0, M.hv - rdt / N.hero.out); if (first) M.hv = 0; const h = M.h = sm(M.hv); if (M.ht > 0) M.dr = M.ht; else if (h === 0) M.dr = 0;
-      if (h > 0) { const H = M.H, t = Math.max(0, M.dr - 0.2), sd = M.hs || 1, pb = M.pb, bg = M.big && M.last ? pb : 0; let sh = along(H, 'share', t) * mix(1, N.pow.back, pb); sh = Math.min(sh, 0.84 * (free.bottom - free.top)); sh = mix(sh, H.share[0] * N.big.share, bg); const fv = mix(H.fov, N.big.fov * (pt ? 1 : 0.84), bg) + M.kk * 0.7 * calm, az = sd * M.amp * (along(H, 'az', t, (H.drift ?? N.hero.drift) * calm) + N.big.az * bg) * (M.kind === 'pipe' && M.last ? 1 - 0.85 * sm(M.pow / 0.85) : 1);
-        const yw = h0 + az * D, ev = (along(H, 'el', t, M.kind === 'pipe' ? 0.5 : -0.5) + N.pow.up * pb + N.big.el * bg) * D, o = outline(yw, ev, k(q ? 5 : 3.5)), tn = 2 * Math.tan(fv * D / 2), di = Math.max(Math.max(0.8, o.h) / (sh * tn), o.w / (0.84 * tn * asp)), vy = v.y; blend(h, { yaw: yw, el: ev, dist: di, fov: fv, x: (pt ? 0 : -sd * 0.06) - o.x / (di * tn / 2 * asp), y: 1 - (free.top + free.bottom) - o.y / (di * tn / 2), roll: calm * (sd * -2.5 * Math.sin(t * 0.55) + (M.kind === 'pipe' ? -Math.sign(st.d) * 4 : 0) + pb * sd * 2) * D, dy: 0 }); if (q || M.hv < 1) { const e = sm(M.hv * 2); if (M.ht > 0 && e > h) v.y = mix(vy, 1 - (free.top + free.bottom) - o.y / (di * tn / 2), e); } } else O.on = false;
+      if (h > 0) { const H = M.H, t = Math.max(0, M.dr - 0.2), sd = M.hs || 1, pb = M.pb, bg = M.big && M.last ? pb : 0; let sh = along(H, 'share', t) * mix(1, N.pow.back, pb); sh = Math.min(sh, 0.84 * (M.fb - M.ft)); sh = mix(sh, H.share[0] * N.big.share, bg); const fv = mix(H.fov, N.big.fov * (pt ? 1 : 0.84), bg) + M.kk * 0.7 * calm, az = sd * M.amp * (along(H, 'az', t, (H.drift ?? N.hero.drift) * calm) + N.big.az * bg) * (M.kind === 'pipe' && M.last ? 1 - 0.85 * sm(M.pow / 0.85) : 1);
+        const yw = h0 + az * D, ev = (along(H, 'el', t, M.kind === 'pipe' ? 0.5 : -0.5) + N.pow.up * pb + N.big.el * bg) * D, o = outline(yw, ev, k(q ? 5 : 3.5)), tn = 2 * Math.tan(fv * D / 2), di = Math.max(Math.max(0.8, o.h) / (sh * tn), o.w / (0.78 * tn * asp)), vy = v.y; blend(h, { yaw: yw, el: ev, dist: di, fov: fv, x: (pt ? 0 : -sd * 0.06) - o.x / (di * tn / 2 * asp), y: 1 - (M.ft + M.fb) - o.y / (di * tn / 2), roll: calm * (sd * -2.5 * Math.sin(t * 0.55) + (M.kind === 'pipe' ? -Math.sign(st.d) * 4 : 0) + pb * sd * 2) * D, dy: 0 }); if (q || M.hv < 1) { const e = sm(M.hv * 2); if (M.ht > 0 && e > h) v.y = mix(vy, 1 - (M.ft + M.fb) - o.y / (di * tn / 2), e); } } else O.on = false;
 
       // ---- a moment's view (helicopter, avalanche, train), never over a question ----
       const W = api.view, w = W ? cl(W.w, 0, 1) * (1 - h) : 0; M.vw = w; if (w > 0) blend(w, { yaw: (W.yaw != null ? W.yaw : c.yaw) + (W.az || 0) * D, el: W.el * D + (W.level ? 0 : M.slope * N.slope * Math.cos((W.az || 0) * D)), dist: distOf(pt ? W.share : W.ls || W.share * 1.12, W.fov ? W.fov * (pt ? 1 : 0.84) : v.fov), fov: W.fov ? W.fov * (pt ? 1 : 0.84) : v.fov, x: W.x || 0, y: W.y ?? v.y, roll: (W.roll || 0) * D, dy: v.dy * 0.5 });
 
       // ---- where the lens stands ----
       dirTo(v.yaw, v.el, look); pos.set(mid.x, mid.y + v.dy, mid.z).addScaledVector(look, -v.dist);
-      if (!(PIPE && (pip || M.pp > 0.3) && PIPE.inside(pos, st.s, 0.8)) || M.pp < 0.3) { const Q = T.toSD(pos.x, pos.z, st.s, 16), fl = T.inVoid(Q.s) && h > 0.4 ? -1e9 : Math.max(Math.abs(Q.d) < T.hw(Q.s) + 0.3 ? T.ride(Q.s, Q.d) : -1e9, T.ground(Q.s, Q.d)) + N.low; if (pos.y < fl) pos.y = fl; }
+      if (!(PIPE && (pip || M.pp > 0.3) && PIPE.inside(pos, st.s, 0.8)) || M.pp < 0.3) { const Q = T.toSD(pos.x, pos.z, st.s, 16), fl = T.inVoid(Q.s) && h > 0.4 ? -1e9 : Math.max(Math.abs(Q.d) < T.hw(Q.s) + 0.3 ? T.ride(Q.s, Q.d) : -1e9, T.ground(Q.s, Q.d)) + N.low, up = Math.max(0, fl - pos.y); M.lift = first ? up : M.lift + (up - M.lift) * ease(up > M.lift ? 13 : 4, rdt); pos.y += Math.max(M.lift, up - N.low + N.hard); } else M.lift = 0;
       // ---- the way it looks: he is exactly at (x, y) of the picture; dy lets him bob a little ----
       const tv = Math.tan(v.fov * D / 2), bob = cl((P.y - M.y) * 0.05 - M.dip * 0.035, -0.07, 0.07) * (1 - h), dx = mid.x - pos.x, dy = mid.y - pos.y, dz = mid.z - pos.z, hd = Math.hypot(dx, dz) || 1e-6, yN = v.y + bob; let vy = Math.atan2(dx, dz) + Math.atan(v.x * tv * asp), vp = Math.atan2(dy, hd) - Math.atan(yN * tv);
       // ---- the shake: soft waves; a hit dies away in a quarter of a second, the snow hums all the time, a question is calm ----
@@ -183,7 +190,7 @@ export function makeAct(E, { T, C, low = false }) {
     // ================================================================ HIS BODY ================================================================
     // R = { root, body (a group in it, its origin between the bindings), acts, cur, play(name, fade, speed) }. It turns R.body and holds the clips of tricks, landings and slams
     body(st, R, dt, rdt) {
-      const A = st.air || st.rail, J = A && A.J, G = B.G = R.body; let yaw = 0, pit = 0, rol = 0, cork = 0, down = 0, hull = false; api.owns = false; const has = (n) => R.acts[n];
+      const A = st.air || st.rail, J = A && A.J, G = R.body; if (B.G !== G) { B.G = G; B.J = []; G.traverse((o) => { if (o.isBone && /(Head|LeftHand|RightHand)$/.test(o.name)) { o.HEAD = /Head$/.test(o.name); B.J.push(o); } }); } let yaw = 0, pit = 0, rol = 0, cork = 0, down = 0, hull = false; api.owns = false; const has = (n) => R.acts[n];
       const pin = (n, t, fade = 0.12) => { const a = R.acts[n]; if (!a) return false; if (R.cur !== n) R.play(n, fade * Math.max(0.12, E.timeScale ?? 1), 0); a.timeScale = 0; a.paused = false; a.time = cl(t, 0, a.getClip().duration - 0.002); api.owns = true; return true; };
       if (J && !st.fall) { const X = trickOf(A.trick), dir = B.dir = Math.sign(X.spin) || B.dir || 1, turn = X.spin || X.flip, grab = has(X.clip) ? X.clip : 'grab_indy', gd = has(grab) ? has(grab).getClip().duration : 1.4;
         if (A.ok == null) {   // he waits for the word: wound up against the turn, slowly on the move, never a frozen puppet
