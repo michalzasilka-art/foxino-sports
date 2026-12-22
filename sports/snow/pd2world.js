@@ -13,6 +13,8 @@ export async function makeWorld(E, { C, GL, low = false, winter = false }) {
   for (const [s0, s1, r] of [[-4, 44, 5], [404, 456, 5]]) for (const sd of [1, -1]) { const p = edge(s0, s1, sd, 1.6, 0.9), h = how(sd, { rows: low ? r - 1 : r, team: (u) => Math.floor(u * 8 + (sd > 0 ? 0 : 2)) % 4, seed: sd + 3 + s0, aisle: [12, 1.2] }); seats.push(...rows(p, h)); const m = new THREE.Mesh(steps(p, h), wood); m.userData.noCast = true; m.frustumCulled = false; E.scene.add(m); LAND.grey.add(m); }
   const CR = LAND.crowd = makeCrowd(E, seats, { toyMaterial, season: winter ? 'winter' : 'summer', colors: 'paddling', low, dist: { near: 8 } }); LAND.seats = seats;
   let lastC = 0; LAND.update = (dt, camera, S) => { CR.update(dt, camera, S.me); const near = Math.max(cl(1 - Math.abs(S.me.s - 20) / 60, 0, 1) * 0.35, cl((S.me.s - 385) / 60, 0, 1)); if (Math.abs(near - lastC) > 0.02) { lastC = near; CR.mood(0.14 + 0.8 * near); } LAND.loud = S.phase === 'menu' ? 0.12 : 0.1 + 0.85 * near; };
+  // how high the ground is at a place (the grey slope's own profile; Blender D's banks: a look from above)
+  const PROF = [[-3, -1.4], [0, 0], [1.2, 0.5], [5, 1.3], [13, 5], [26, 16], [44, 34], [70, 52]]; LAND.heightAt = (x, z) => { const q = C.find(x, z), a = q.d > 0 ? q.d - C.shoreL(q.s) : -q.d - C.shoreR(q.s); for (let i = 1; i < PROF.length; i++) if (a < PROF[i][0]) { const [a0, y0] = PROF[i - 1], [a1, y1] = PROF[i]; return y0 + (y1 - y0) * cl((a - a0) / (a1 - a0), 0, 1); } return 52; };
   void bank; return LAND;
 }
 

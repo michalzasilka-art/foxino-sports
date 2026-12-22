@@ -14,6 +14,7 @@ export const TEAMS = {
 };
 // where they sit, in the boat's metres (z ahead, x > 0 left, y over the water): 6 paddlers, the drummer, and the seat at the back
 export const SEAT = { y: 0.34, rows: [1.75, 0.35, -1.05], x: 0.33, drum: { y: 0.72, z: 3.15 }, back: { y: 0.42, z: -2.75 }, bow: 4.9 };
+const cl = (v, a, b) => Math.max(a, Math.min(b, v));
 export const PADDLE = { len: 1.6, over: 0.09 };   // (top grip → tip of the blade; the part over the top hand)
 
 // ---- the grey boxes: eleven bones with boxes on them, all boxes of all crews in one draw call
@@ -32,20 +33,21 @@ function greyHull(THREE, T) {
 }
 
 export function makeFleet(E, C, W, o = {}) {
-  const { THREE } = E, V = (x, y, z) => new THREE.Vector3(x, y, z), boats = [], teams = o.teams, kit = o.kit || null, grey = !kit, box = new THREE.InstancedMesh(roundBox(1, 1, 1, 0.16), toyMaterial('plastic', { kick: 0.9 }), 7 * BOX.length * teams.length); box.frustumCulled = false; box.count = 0; box.castShadow = true;
+  const { THREE } = E, V = (x, y, z) => new THREE.Vector3(x, y, z), boats = [], teams = o.teams, kit = o.kit || null, have = (kit && kit.have) || {}, grey = !have.crew, box = new THREE.InstancedMesh(roundBox(1, 1, 1, 0.16), toyMaterial('plastic', { kick: 0.9 }), 7 * BOX.length * teams.length); box.frustumCulled = false; box.count = 0; box.castShadow = true;
   // all paddles of all boats: one draw call, the blades in the boat's colour
-  const pg = paddleGeo(THREE), paddles = new THREE.InstancedMesh(pg, toyMaterial('wood', { vertexColors: true, kick: 0.6 }), teams.length * 7); paddles.frustumCulled = false; paddles.castShadow = true; paddles.name = 'pdPaddles'; E.scene.add(paddles); if (grey) E.scene.add(box);
+  const PM = teams.map((team) => { const m = new THREE.InstancedMesh((have.paddles && kit.paddle(team)) || paddleGeo(THREE), toyMaterial('wood', { vertexColors: true, kick: 0.6 }), 7); m.frustumCulled = false; m.castShadow = true; m.name = 'pdPaddles_' + team; E.scene.add(m); return m; }); if (grey) E.scene.add(box);
   const m4 = new THREE.Matrix4(), mB = new THREE.Matrix4(), q = new THREE.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), p = V(), s = V(1, 1, 1), up = V(), right = V(), fwd = V(), col = new THREE.Color(), O = {}, H0 = {};
   teams.forEach((team, i) => {
-    const T = TEAMS[team], g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.name = 'boat_' + team; body.add(greyHull(THREE, T)); E.scene.add(g); const crew = [];
+    const T = TEAMS[team], g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.name = 'boat_' + team; const M = (have.boats && kit.boat(team)) || null; if (M) { body.add(M.near); if (M.far) body.add(M.far); } else body.add(greyHull(THREE, T)); E.scene.add(g); const crew = [];
     SEAT.rows.forEach((z, r) => { for (const side of [1, -1]) { const f = bones(THREE); f.position.set(side * SEAT.x, SEAT.y, z); body.add(f); crew.push({ f, side, r, R: makeRower(THREE, f, CREW), off: 0, n: crew.length }); } });
-    const d = bones(THREE); d.position.set(0, SEAT.drum.y, SEAT.drum.z); d.rotation.y = Math.PI; body.add(d);
-    const b = { team, T, i, g, body, crew, drummer: { f: d, R: makeRower(THREE, d, CREW) }, hero: null, s: 0, d: C.LANES[i], lane: C.LANES[i], v: 0, c: 0.6, ph: 0, y: 0, pitch: 0, roll: 0, x: 0, z: 0, a: 0, on: true, blades: [], fin: false, finT: 0, cheer: 0, power: 1, rock: 0 };
+    const d = bones(THREE); d.position.set(0, SEAT.drum.y, SEAT.drum.z); d.rotation.y = Math.PI; body.add(d); let near = null, far = null;
+    if (have.crew) { const n = team === 'friend' ? 'fox' : team, list = [...crew.map((c, k) => ({ root: c.f, kind: n === 'fox' ? `Crew_fox_${k % 2 ? 'b' : 'a'}` : `Crew_${n}` })), { root: d, kind: `Crew_${n}_d` }], of = (r) => { const B = {}; r.traverse((b) => { if (b.isBone) B[b.name] = b; }); return B; }; near = kit.crew(list, of); far = kit.crew(list, of, true); for (const m of [near, far]) { E.scene.add(m); } far.visible = false; }
+    const b = { team, T, i, g, body, M, near, far, crew, drummer: { f: d, R: makeRower(THREE, d, CREW) }, hero: null, s: 0, d: C.LANES[i], lane: C.LANES[i], v: 0, c: 0.6, ph: 0, y: 0, pitch: 0, roll: 0, x: 0, z: 0, a: 0, on: true, blades: [], fin: false, finT: 0, cheer: 0, power: 1, rock: 0 };
     crew.forEach((c, k) => { c.off = [0.62, -0.7, 0.35, -0.3, 0.95, -0.9][k] * (i % 2 ? -1 : 1); }); b.drummer.off = 0; for (let k = 0; k < 7; k++) b.blades.push({ in: false, p: V(), v: V(), top: V(), low: V(), side: k < 6 ? crew[k].side : 1 }); boats.push(b); W.boats[i] = b;
   });
   // where a paddle is: top = the top hand, low = the low hand, both in the boat's metres
-  const place = (b, k, top, low) => { const B = b.blades[k]; B.top.copy(top); B.low.copy(low); up.copy(top).sub(low).normalize(); right.crossVectors(up, Z).normalize(); fwd.crossVectors(right, up); m4.makeBasis(right, up, fwd).setPosition(p.copy(top).addScaledVector(up, PADDLE.over)); m4.premultiply(mB); paddles.setMatrixAt(b.i * 7 + k, m4); B.p.copy(low).addScaledVector(up, -(PADDLE.len - PADDLE.over - low.distanceTo(top) - 0.18)).applyMatrix4(mB); };
-  const F = { boats, box, paddles, me: boats[0],
+  const place = (b, k, top, low) => { const B = b.blades[k]; B.top.copy(top); B.low.copy(low); up.copy(top).sub(low).normalize(); right.crossVectors(up, Z).normalize(); fwd.crossVectors(right, up); m4.makeBasis(right, up, fwd).setPosition(p.copy(top).addScaledVector(up, PADDLE.over)); m4.premultiply(mB); PM[b.i].setMatrixAt(k, m4); B.p.copy(low).addScaledVector(up, -(PADDLE.len - PADDLE.over - low.distanceTo(top) - 0.18)).applyMatrix4(mB); };
+  const F = { boats, box, paddles: PM, me: boats[0], lod: o.low ? 15 : 22,
     update(dt, t) {
       let n = 0; for (const b of boats) {
         const c = b.c, still = b.v < 0.4; b.ph += dt * C.rateOf(c) * (b.sprint || 1) * (still && !b.cheer ? 0.35 : 1); C.at(b.s + (b.so || 0), b.d + (b.dd || 0), O); b.x = O.x; b.z = O.z; b.a = O.a + (b.yaw || 0); const f = Math.sin(b.a), h = Math.cos(b.a), beat = Math.sin(b.ph * Math.PI * 2);
@@ -53,13 +55,15 @@ export function makeFleet(E, C, W, o = {}) {
         b.wy = (b.wy || 0) + ((bow + stern) / 2 - (b.wy || 0)) * k; b.wp = (b.wp || 0) + (Math.atan2(stern - bow, 6.8) - 0.005 * b.v - (b.wp || 0)) * k; C.hop(b.s + (b.so || 0), H0); b.airY = H0.y; b.y = b.wy + H0.y; b.pitch = b.wp + H0.pitch; b.roll += ((lf - rt) / 1.4 * 0.6 + (b.lean || 0) + b.rock * 0.2 * Math.sin(t * 9) - b.roll) * k; b.rock = Math.max(0, b.rock - dt * 0.7); b.mess = Math.max(0, (b.mess || 0) - dt * 0.75);
         b.g.position.set(b.x + f * surge, b.y, b.z + h * surge); b.g.rotation.set(0, b.a, 0); b.body.rotation.set(b.pitch + (still ? 0 : 0.012 * beat), 0, b.roll); b.g.visible = b.on !== false; b.g.updateMatrixWorld(); mB.copy(b.body.matrixWorld);
         for (const w of b.crew) { const mess = b.mess || 0, ph = b.ph + w.off * ((1 - c) * 0.42 + mess * 1.3), amp = still && !b.cheer ? 0.35 : 1; w.R.pose(ph, { side: w.side, power: b.power, cheer: b.cheer, amp, look: mess * 0.7 * Math.sin(t * 7 + w.n), nod: mess * 0.12 * Math.sin(t * 11 + w.n * 2) }); w.ph = ph; up.copy(w.R.top).add(w.f.position); right.copy(w.R.low).add(w.f.position); place(b, w.n, up.clone(), right.clone()); }
-        b.drummer.R.drum(b.ph, { power: b.power, cheer: Math.max(b.cheer, Math.min(1, (b.mess || 0) * 1.6)), look: (b.mess || 0) * 0.5 * Math.sin(t * 9) }); if (b.hero) { b.hero.R.pose(b.ph + (b.hero.off || 0), { side: b.hero.side, power: b.power, cheer: b.cheer, look: b.hero.look || 0, nod: b.hero.nod || 0, amp: still && !b.cheer ? 0.35 : 1 }); b.hero.ph = b.ph; place(b, 6, up.copy(b.hero.R.top).add(b.hero.g.position).clone(), right.copy(b.hero.R.low).add(b.hero.g.position).clone()); } else { m4.makeScale(0, 0, 0); paddles.setMatrixAt(b.i * 7 + 6, m4); }
+        b.drummer.R.drum(b.ph, { power: b.power, cheer: Math.max(b.cheer, Math.min(1, (b.mess || 0) * 1.6)), look: (b.mess || 0) * 0.5 * Math.sin(t * 9) }); if (b.hero) { b.hero.R.pose(b.ph + (b.hero.off || 0), { side: b.hero.side, power: b.power, cheer: b.cheer, look: b.hero.look || 0, nod: b.hero.nod || 0, amp: still && !b.cheer ? 0.35 : 1 }); b.hero.ph = b.ph; place(b, 6, up.copy(b.hero.R.top).add(b.hero.g.position).clone(), right.copy(b.hero.R.low).add(b.hero.g.position).clone()); } else { m4.makeScale(0, 0, 0); PM[b.i].setMatrixAt(6, m4); }
+        // near or far model; the dragon nods with every stroke and roars in the sprint
+        const dc = E.camera.position.distanceTo(b.g.position), nr = b === boats[0] ? dc < 60 : dc < F.lod + (b.isNear ? 1.5 : 0); b.isNear = nr; if (b.M) { b.M.near.visible = nr || !b.M.far; if (b.M.far) b.M.far.visible = !nr; const { head, jaw, tail, drum } = b.M, open = Math.max(b.cheer * (0.6 + 0.4 * Math.sin(t * 6)), (b.power - 1) * 2, Math.min(1, (b.mess || 0) * 1.5)); if (head) head.rotation.x = head.userData.r0 + (still ? 0.02 : 0.055) * beat - 0.12 * b.cheer; if (jaw) jaw.rotation.x = jaw.userData.r0 + 0.32 * cl(open, 0, 1); if (tail) tail.rotation.y = 0.09 * Math.sin(t * 2.1 + b.i); if (drum) drum.position.y = drum.userData.y0 - 0.012 * Math.pow(0.5 + 0.5 * Math.cos(b.ph * Math.PI * 4), 4); } if (b.near) { b.near.visible = nr; b.far.visible = !nr; } PM[b.i].castShadow = nr; PM[b.i].instanceMatrix.needsUpdate = true;
         if (grey) for (const w of [...b.crew, b.drummer]) { w.f.updateMatrixWorld(true); for (const [bn, x, y, z, sx, sy, sz, kind] of BOX) { m4.compose(p.set(x, y - sy / 2, z), q.identity(), s.set(sx, sy, sz)).premultiply(w.R.bones[bn].matrixWorld); box.setMatrixAt(n, m4); box.setColorAt(n, col.set(kind === 'coat' ? b.T.coat : kind === 'fur' ? b.T.fur : kind === 'light' ? 0xfff0dd : b.T.deep)); n++; } }
       }
-      box.count = n; box.instanceMatrix.needsUpdate = true; if (box.instanceColor) box.instanceColor.needsUpdate = true; paddles.instanceMatrix.needsUpdate = true;
+      if (grey) { box.count = n; box.instanceMatrix.needsUpdate = true; if (box.instanceColor) box.instanceColor.needsUpdate = true; }
     },
   };
-  teams.forEach((team, i) => { for (let k = 0; k < 7; k++) paddles.setColorAt(i * 7 + k, col.set(0xffffff)); }); return F;
+  return F;
 }
 
 // the paddle: origin at the top grip, the shaft goes down (−y), a T-handle, a broad flat blade that faces ahead
