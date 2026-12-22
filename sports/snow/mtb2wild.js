@@ -9,7 +9,7 @@ const cl = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b -
 const hash = (n) => { const x = Math.sin(n * 12.9898 + 4.1414) * 43758.5453; return x - Math.floor(x); };   // (the same place looks the same on every phone)
 
 // name in the game: [piece, versions, steps on High, steps on Low (it begins at version 1), what kind of thing, room it needs]
-const TREE = [[4, 8.5, 13.5, 26, 42], [9, 21, 36]], SMALL = [[4, 11, 28], [0, 8, 22]], MID = [[4.5, 12, 42], [0, 9, 32]];
+const TREE = [[4, 8.5, 13.5, 26, 42], [8.5, 19.5, 35]], SMALL = [[4, 11, 28], [0, 8, 22]], MID = [[4.5, 12, 42], [0, 9, 32]];
 // giants: High = near, near_LOD1 (a fine trunk; the crown high above the picture is simple), LOD1, 2, 3, 4; Low = near_LOD1, LOD2, 3, 4. Version 0 (1,780 triangles) is for close pictures only
 const G = { m: 'leaf', trunk: 0.55, from: 7, top: 17.4, face: 4, tree: true, sh: [2, 13, 0.45] };
 export const TABLE = {
@@ -20,7 +20,7 @@ export const TABLE = {
   crag: ['forest_crag_01', 3, MID, { m: 'stone', trunk: 0.75, crown: 0.75, from: 0, top: 0.95, sh: [0.8, 0.7] }], rock: ['forest_crag_02', 3, MID, { m: 'stone', trunk: 0.8, crown: 0.8, from: 0, top: 0.99, sh: [0.9, 1] }],
   fern: ['forest_wild_fern_01', 3, SMALL, { m: 'small', trunk: 0.45, crown: 0.45, from: 0, top: 0.5, lay: true }], bramble: ['forest_bramble_01', 3, SMALL, { m: 'small', trunk: 0.6, crown: 0.6, from: 0, top: 0.95, lay: true }],
   hang: ['forest_bank_grass_01', 3, SMALL, { m: 'small', trunk: 0.1, crown: 0.1, from: 0, top: 0.3, lay: true }], bankroot: ['forest_bank_roots_01', 3, SMALL, { m: 'wood', trunk: 0.1, crown: 0.1, from: 0, top: 0.5, lay: true }],
-  berm: ['forest_berm_wall_01', 3, [[4, 10.5, 150], [0, 6, 110]], { m: 'wood', cull: 3.3, flat: true, back: -1.8 }], bermlog: ['forest_berm_wall_02', 3, [[4, 10.5, 150], [0, 6, 110]], { m: 'wood', cull: 3.3, flat: true, back: -1.8 }],
+  berm: ['forest_berm_wall_01', 3, [[4, 10.5, 150], [0, 5, 110]], { m: 'wood', cull: 3.3, flat: true, back: -1.8 }], bermlog: ['forest_berm_wall_02', 3, [[4, 10.5, 150], [0, 5, 110]], { m: 'wood', cull: 3.3, flat: true, back: -1.8 }],
   root: ['forest_cross_roots_01', 3, MID, { m: 'wood', flat: true }], root2: ['forest_cross_roots_02', 3, MID, { m: 'wood', flat: true }], flat: ['forest_trail_stones_01', 3, SMALL, { m: 'stone', flat: true }],
   clods: ['forest_clods_01', 3, SMALL, { m: 'wood', flat: true }], leaves: ['forest_litter_01', 3, SMALL, { m: 'toy', flat: true }],
   tape: ['forest_tape_01', 3, [[7, 18, 75], [0, 12, 60]], { m: 'tape', flat: true }], stake: ['forest_stake_01', 3, [[6, 14, 60], [0, 10, 45]], { m: 'wood', flat: true }] };
