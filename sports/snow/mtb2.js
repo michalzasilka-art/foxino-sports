@@ -15,8 +15,8 @@ import { makeTrack, sstep } from './mtb2track.js?v=5';
 import { makeWorld } from './mtb2world.js?v=5';
 import { makeMap, DOT } from './mtb2map.js?v=3';
 import { makeUI } from './mtb2ui.js?v=2';
-import { makePodium } from './podium-mtb2.js?v=1';
-import { makeSound } from './mtb2snd.js?v=1';
+import { makePodium } from './podium-mtb2.js?v=2';
+import { makeSound } from './mtb2snd.js?v=2';
 import { makeAct } from './mtb2act.js?v=1';
 import { makeBig, places } from './mtb2big.js?v=1';
 
@@ -140,7 +140,7 @@ export default {
     this.reset(E); S.phase = 'start'; S.t3 = 0; S.big.count(0); E.snapCam(); S.snd.start(); for (const n of ['3', '2', '1']) { E.banner(n, '', 600); await E.wait(0.7); }
     E.banner('GO!', '', 900); S.phase = 'ride'; S.big.go(); S.snd.boost();
     for (const Q of QL2) { await E.until(() => (Q.lip ? S.st.air && S.st.air.J === Q : S.st.s >= Q.open)); await this.ask(E, Q); }
-    await E.until(() => S.st.fin); E.banner('FINISH!', `${S.pts} points`, 1900); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) { /* no sound */ }
+    await E.until(() => S.st.fin); S.snd.finish(this.order().findIndex((o) => o === S.st) + 1); E.banner('FINISH!', `${S.pts} points`, 1900); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) { /* no sound */ }
     await E.until(() => S.st.v < 0.4); await E.wait(1.4); const place = this.order().findIndex((o) => o === S.st) + 1; S.ui.result({ place, of: S.racers.length + 1, time: S.st.finT, tricks: S.tricks }); S.snd.stop(true);
     E.medalFor = () => [0, 3, 2, 1, 0][place] || 0;   // (a race: the medal goes by place, as in Aqua Islands and the climb; the card still says how many were right)
     E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${place}${ORD[place - 1]} of ${S.racers.length + 1} · ${E.fmtTime(S.st.finT)} s` });
@@ -174,7 +174,7 @@ export default {
     else if (name === 'up') { if (A.kind) R.play('ready', 0.05); E.pop('BACK ON THE BIKE!', p, 'good'); }
     else if (name === 'sit') { S.snd.land(1.3); this.dirt(R.root.position, 2, 2); }   // (he lands on his bottom)
     else if (name === 'hop') { S.snd.land(0.6); if (A.kind === 0) { S.snd.rustle(); W.heapGone(); FX.dust(_v.copy(R.root.position).setY(R.root.position.y + 0.5), 1.8, [0x8edb4b, 0x4fc065, 0xa6e06a]); } else this.dirt(R.root.position, 1.1); }
-    else { S.snd.land(A.J && A.J.big ? 1.6 : A.kick ? 0.8 : 1); this.dirt(R.root.position, A.J && A.J.big ? 1.9 : A.kick ? 0.9 : 1.4, 2); if (A.J) { const L = S.log.find((x) => x.id === A.J.id); if (L) L.land = +S.clock.toFixed(2); } if (A.ok) { R.play(A.J && A.J.drop ? 'land_drop' : 'land_deep', 0.06); R.smile(1.2); st.boostT = A.kick ? 1.5 : 0.9; S.snd.boost(); if (A.kick) { FX.power(R.root.position, 0.6); E.pop(A.two ? 'BOOST x2!' : 'BOOST!', p, 'good'); } else if (A.J.big) E.pop('STOMPED IT!', p, 'perfect'); } else if (A.kick) R.play('land_deep', 0.06);
+    else { if (A.J && !A.ok && A.kind) S.snd.crash(1); else S.snd.land(A.J && A.J.big ? 1.6 : A.kick ? 0.8 : 1); S.snd.hit(A.J ? (A.J.big ? 1.3 : 1) : 0.5); this.dirt(R.root.position, A.J && A.J.big ? 1.9 : A.kick ? 0.9 : 1.4, 2); if (A.J) { const L = S.log.find((x) => x.id === A.J.id); if (L) L.land = +S.clock.toFixed(2); } if (A.ok) { R.play(A.J && A.J.drop ? 'land_drop' : 'land_deep', 0.06); R.smile(1.2); st.boostT = A.kick ? 1.5 : 0.9; S.snd.boost(); if (A.kick) { FX.power(R.root.position, 0.6); E.pop(A.two ? 'BOOST x2!' : 'BOOST!', p, 'good'); } else if (A.J.big) E.pop('STOMPED IT!', p, 'perfect'); } else if (A.kick) R.play('land_deep', 0.06);
       else { if (st.fall && st.fall.kind) R.play('wipeout_fall', 0.03); S.snd.rustle(); this.dirt(R.root.position, 2.2, 3); if (!st.fall || !st.fall.kind) FX.dust(_v.copy(R.root.position).setY(R.root.position.y + 0.4), 1.5, [0x8edb4b, 0x4fc065, 0x3db66b]); try { navigator.vibrate && navigator.vibrate([50, 40, 90]); } catch (e) { /* no motor */ } } }
   },
   // earth in the air: Coder 3's clods and dust when they are there, else balls in the colours of the earth
@@ -217,7 +217,7 @@ export default {
   },
   // dust, water and wind; the soft shade of the trees round him; how thick the leaves are over the four parts
   fx(E, dt, rdt) {
-    const st = S.st, P = S.me.root.position; if ((S.wetT -= rdt) <= 0) { S.wetT = 0.25; let m = 1e9; for (const [x, z] of S.water) m = Math.min(m, (x - P.x) * (x - P.x) + (z - P.z) * (z - P.z)); S.wet = cl(1 - Math.sqrt(m) / 42, 0, 1); } S.snd.ride({ v: st.v, on: st.air ? 'air' : T.surface(st.s, st.k), brook: S.wet, leaves: [0.55, 1, 0.8, 0.6][T.part(st.s).id - 1], slow: E.timeScale ?? E.slow });
+    const st = S.st, P = S.me.root.position; if ((S.wetT -= rdt) <= 0) { S.wetT = 0.25; let m = 1e9; for (const [x, z] of S.water) m = Math.min(m, (x - P.x) * (x - P.x) + (z - P.z) * (z - P.z)); S.wet = cl(1 - Math.sqrt(m) / 42, 0, 1); } S.snd.ride({ v: st.v, on: st.air ? 'air' : T.surface(st.s, st.k), brook: S.wet, leaves: [0.55, 1, 0.8, 0.6][T.part(st.s).id - 1], slow: E.timeScale ?? E.slow }); if (S.phase === 'ride') S.snd.music({ streak: Math.max(0, E.combo || 0), slow: E.timeScale ?? E.slow, kmh: st.v * 3.6, ask: !!S.q && !st.air }); if (S.phase === 'ride') S.snd.crowd(sstep(C.finish.s - 120, C.finish.s - 10, st.s));
     const h = S.cam ? S.cam.yaw : 0, on = !st.air && st.v > 4 && S.phase !== 'menu' && S.phase !== 'start'; S.dustT -= dt;
     if (on && S.dustT <= 0) { const u = T.surface(st.s, st.k); if (u === 'water') { FX.splash(P, 0.5); S.dustT = 0.13; } else if (u !== 'wood') { const hard = Math.min(1, Math.abs(st.lean) / 0.5) + (st.wob > 0 ? 0.6 : 0) + (st.boostT > 0 ? 0.4 : 0), at = _v.set(P.x - Math.sin(st.yaw) * 0.6, P.y + 0.06, P.z - Math.cos(st.yaw) * 0.6); if (FX.roost) { const o = -0.8 * cl(st.lean / 0.5, -1, 1); FX.roost(at, _n.set(-Math.sin(st.yaw) - Math.cos(st.yaw) * o, 0, -Math.cos(st.yaw) + Math.sin(st.yaw) * o), 0.12 + 0.75 * Math.min(1.15, hard)); } else if (hard > 0.2) FX.dust(at, 0.4 + 0.35 * Math.min(1, hard), DIRT); S.dustT = FX.roost ? 0 : 0.13 - 0.05 * Math.min(1, hard); } else S.dustT = 0.05; }
     if (FX.speedLines) FX.speedLines(S.phase === 'ride' && !S.q ? sstep(16, 23, st.v) : 0); else if (st.v > 16.5 && !S.q) FX.speed(P, _v.set(Math.sin(st.yaw), 0, Math.cos(st.yaw)), dt, 1);
