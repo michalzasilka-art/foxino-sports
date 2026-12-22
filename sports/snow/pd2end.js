@@ -1,0 +1,30 @@
+// FOXINO SPORTS · PADDLING, the new one (23 Dec 2026, C1): the end of the race. The four boats lie side by side in the calm bay behind the finish, the winner's nose in front, the crews throw
+// their arms up, confetti; first a close look at Foxino at the back of his boat, then the lens goes round to the dragons' heads. The board with the places is the Mountain Bike's.
+//   const END = makeEnd(E, { C, S, FX, SP, SND });  await END.show([{ b, name, time, me }, …])  (by place)   END.update(rdt)  while END.on   END.hide()
+const FACE = { fox: 'foxino', bear: 'bear', hare: 'hare', rob: 'rob', friend: 'foxino' }, esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+const PLACE = [[0, 497], [-3.4, 495.2], [3.4, 494], [6.9, 492.6]];   // (d, s of each boat's middle by place: the first in front in the middle, seen from ahead 2 stands left of it, 3 right)
+
+export function makeEnd(E, { C, S, FX, SP, SND }) {
+  const { THREE } = E; let el = document.getElementById('pdBoard'); if (!el) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); el = document.createElement('div'); el.id = 'pdBoard'; document.body.appendChild(el); } let done = null, burst = 0; const v = new THREE.Vector3(), O = {};
+  const END = { on: false, t: 0, list: [],
+    async show(list, hold = 6.4) {
+      END.hide(); END.list = list; END.on = true; END.t = 0; burst = 0; E.slow = 1; list.forEach((e, i) => { const b = e.b, [d, s] = PLACE[i]; e.old = [b.s, b.d]; Object.assign(b, { s, d, so: 0, dd: 0, v: 0, fin: true, cheer: 1, mess: 0, rock: 0, yaw: [0, -0.07, 0.07, 0.12][i], on: true }); });
+      el.innerHTML = list.map((e, i) => `<div class="r${i + 1}${e.me ? ' me' : ''}"><b>${i + 1}</b><img alt="" src="/sports/snow/ui/mtb/head-${FACE[e.b.team] || 'fox'}.webp"><span>${esc(e.name)}</span><i>${esc(e.time)}</i></div>`).join(''); el.className = ''; document.body.classList.add('toypod', 'pdend');
+      E.snapCam(); await new Promise((res) => { const t0 = END.t, tap = () => { if (END.t > 2.6) fin(); }, fin = () => { removeEventListener('pointerdown', tap); done = null; res(); }; done = fin; addEventListener('pointerdown', tap); E.until(() => !END.on || END.t - t0 > hold).then(fin); }); el.className = 'gone'; },
+    update(rdt) { END.t += rdt; if (END.t > 2.2 && !el.className) el.className = 'on'; const w = END.list[0]; if (w && burst < 5 && END.t > [0.3, 1.9, 2.7, 3.7, 5][burst]) { const b = END.list[Math.min(burst ? burst - 1 : 0, END.list.length - 1)].b; FX.confetti(v.set(b.x, 3.4, b.z), 1.5, 34); if (burst === 1 && SND) SND.crowd(0.9); burst++; } },
+    // close to him from beside his boat, then from the front, far enough for the first three heads
+    camera(cam) { const b = S.me, pt = innerWidth < innerHeight, f = Math.sin(b.a), h = Math.cos(b.a), W1 = (x, y, z) => new THREE.Vector3(b.x + h * x + f * z, y + b.y * 0.6, b.z - f * x + h * z), t = END.t;
+      if (t < 1.75) { const u = ease(t / 1.75); cam(W1(2.3 - 0.35 * u, 1.9 + 0.2 * u, -0.1 - 0.5 * u), W1(0, 1.25, -2.7), pt ? 60 : 52, t < 0.05); return; }
+      const u = ease((t - 1.75) / 2.2), c = C.at(497 + (pt ? 18.6 : 14.5) - 2.5 * (1 - u), (pt ? 1.6 : 2.4) * (1 - u) + 0.35 * Math.sin(t * 0.4) + (pt ? 0 : 0.8), O), p = new THREE.Vector3(c.x, (pt ? 4.3 : 3.1) - 1.6 * (1 - u), c.z), l = C.at(497, pt ? 0 : 2.2, O); cam(p, new THREE.Vector3(l.x, pt ? -0.7 : 1.0, l.z), pt ? 54 : 56, !END.cut2); END.cut2 = true; },
+    hide() { if (done) done(); END.on = false; END.cut2 = false; el.className = ''; document.body.classList.remove('toypod', 'pdend'); for (const e of END.list) { e.b.yaw = 0; e.b.cheer = 0; } END.list = []; } };
+  void SP; return END;
+}
+const CSS = `
+#pdBoard { position: fixed; z-index: 3; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); width: min(370px, calc(100% - 28px)); box-sizing: border-box; padding: 11px 11px 15px; display: grid; gap: 6px; isolation: isolate; color: #fff; opacity: 0; transform: translate(calc(-50% - 60vw), 0); transition: transform .16s ease-out, opacity .1s; pointer-events: none; }
+#pdBoard::before, #pdBoard::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #2f4596 0%, #212d68 40%, #19204c 100%); clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); } #pdBoard::before { inset: -4px; z-index: -2; background: linear-gradient(135deg, #ffc928, #1fd0c4 55%, #2f6bff); }
+#pdBoard.on { opacity: 1; transform: translate(-50%, 0); }
+#pdBoard div { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 12px 0 8px; position: relative; isolation: isolate; font: 400 20px/1 'Lilita One', sans-serif; } #pdBoard div::before { content: ''; position: absolute; inset: 0 4px; z-index: -1; transform: skewX(-9deg); border-radius: 4px; background: rgba(255, 255, 255, .09); } #pdBoard .me::before { background: linear-gradient(90deg, #ff7a3c, #ffb01f); } #pdBoard .me { color: #14102e; }
+#pdBoard b { flex: none; width: 30px; height: 30px; margin-left: 5px; border-radius: 4px; transform: skewX(-9deg); display: grid; place-items: center; font-weight: 400; font-size: 20px; color: #14102e; background: #b9b1ea; box-shadow: 0 0 0 2.5px #14102e; } #pdBoard .r1 b { background: #ffc928; } #pdBoard .r2 b { background: #cfd6ea; } #pdBoard .r3 b { background: #e39a5e; }
+#pdBoard img { width: 34px; height: 34px; object-fit: contain; } #pdBoard span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #pdBoard i { font-style: normal; font-variant-numeric: tabular-nums; margin-right: 4px; }
+@media (min-aspect-ratio: 1/1) { #pdBoard { left: max(18px, env(safe-area-inset-left, 0px)); bottom: 50%; width: min(330px, 40vw); transform: translate(-60vw, 50%); } #pdBoard.on { transform: translate(0, 50%); } #pdBoard div { height: min(42px, 15vh); } }
+`;

@@ -3,7 +3,7 @@
 // s = metres along the course (0 = start line, L = finish line), d = metres to the side: d > 0 is LEFT as he sees it (the world's +x), d < 0 right.
 export const L = 450, LANE = 4.2, LANES = [2.1, 6.3, -2.1, -6.3];   // (LANES[0] = the player's, then the three others; two players: the friend has LANES[2], right beside him)
 export const QN = 10, T_ANS = 6;                                     // (10 questions, 6 real seconds each: as before)
-export const MARKS = [27, 67, 108, 146, 196, 233, 282, 320, 358, 395];   // (where each question opens; between them there is room for the big moments)
+export const MARKS = [27, 67, 108, 144, 198, 233, 284, 320, 362, 397];   // (where each question opens; between them there is room for the big moments)
 export const ZONES = [['redE', 0.15], ['yelE', 0.35], ['green', 0.65], ['yelL', 0.85], ['redL', 1]];   // (red 15 | yellow 20 | green 30 | yellow 20 | red 15)
 export const zoneOf = (u) => ZONES.find(([, e]) => u <= e)[0];
 export const PARTS = [[0, 'Start bay'], [84, 'Pine fjord'], [150, 'The rapids'], [214, 'Glacier bay'], [316, 'The narrows'], [398, 'Final sprint']];
@@ -18,7 +18,9 @@ export const shoreR = keys([[-80, 26], [0, 22], [60, 20], [112, 18.5], [150, 15]
 // how rough the water is: 1 = the calm fjord, the rapids up to 5
 export const rough = keys([[-80, 0.7], [60, 0.9], [138, 1.1], [160, 2.2], [174, 5], [190, 4.6], [206, 1.6], [226, 1], [320, 1], [340, 1.5], [372, 1.4], [410, 0.9], [700, 0.7]]);
 export const foamy = keys([[-80, 0], [140, 0], [168, 0.75], [192, 0.8], [212, 0], [326, 0], [342, 0.25], [366, 0.25], [384, 0], [700, 0]]);
-export const RAPID = { s0: 166, s1: 198 }, CALVE = { s: 286, d: -27, s0: 252 }, DUEL = { s0: 330, s1: 357 }, SPRINT = { s0: 408 };
+export const RAPID = { s0: 168, s1: 196, hops: [[171, 181.5, 1], [184, 192.5, 0.7]] }, CALVE = { s: 286, d: -30, s0: 246 }, DUEL = { s0: 328, s1: 360 }, SPRINT = { s0: 410 };
+// the two big steps in the rapids: the bow climbs, hangs in the air, comes down. s = the boat's middle → { y, pitch } (metres; radians, < 0 = bow up)
+const _h = {}; export function hop(s, out = _h) { out.y = out.pitch = 0; for (const [a, b, k] of RAPID.hops) if (s > a && s < b) { const u = (s - a) / (b - a); out.y = 0.5 * k * Math.sin(Math.PI * u) ** 1.2; out.pitch = u < 0.62 ? -0.2 * k * Math.sin(Math.PI * u / 0.62) : 0.12 * k * Math.sin(Math.PI * (u - 0.62) / 0.38); } return out; }
 
 // the middle line, worked out once in half metres
 const S0 = -120, S1 = 700, H = 0.5, N = Math.round((S1 - S0) / H) + 1, PX = new Float64Array(N), PZ = new Float64Array(N);
