@@ -8,7 +8,7 @@
 <button id="leaveBtn" class="topbtn">‹ LEAVE</button><button id="muteBtn" class="topbtn">♪</button>
 <script src="/sports/packages.js?v=1"></script><script src="/sports/qbank.js?v=1"></script>
 <script type="module">
-import * as TA from './toyask.js?v=1';
+import * as TA from './toyask.js?v=3';
 const Q = new URLSearchParams(location.search), how = Q.get('how') || 'steer'; if (Q.get('bg')) document.body.style.backgroundImage = `url(${Q.get('bg')})`;
 const E = { T: 0, asked: 2, right: 0, combo: 0, missed: [] }; let last = performance.now(), x = 1, len = 7;
 const FIX = { short: ['This is my ball. ', ' is red.', ['He', 'It', 'She'], 1], mid: ['My sister (go) ', ' to school by bus every day.', ['go', 'goes', 'going'], 1], long: ["'I have a headache,' Lucy told the teacher. — Lucy told the teacher that she ", ' (have) a headache.', ['had', 'haves', 'having'], 0],
