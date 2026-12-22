@@ -69,6 +69,9 @@ CR = [[(-1.25, 0.95, 0.27), (-0.82, 0.52, 0.24), (-1.24, 0.16, 0.22), (-0.94, -0
       [(3.0, 1.10, 0.12), (4.4, 0.55, 0.10), (5.5, 0.72, 0.08), (6.8, 0.05, 0.05), (9.2, 0.0, 0.02)]]
 
 
+BREAK = [q[:2] for q in CR[0][:6]] + [(-0.4, 1.05), (-1.8, 1.2), (-2.6, 1.35), (-3.3, 1.35)]    # where the snow is breaking right now
+
+
 def seg(u, s, a, b):
     """distance to a piece of line and how far along it"""
     ds, du = b[0] - a[0], b[1] - a[1]
@@ -111,7 +114,7 @@ def snow(u, s, fine=True):
     h = h + far * 0.10 * np.maximum(0, np.abs(u) - 0.16 * s) ** 1.15
     if fine:                                                                 # his track: a deep clean groove with a thrown-up edge
         d = u - TRACK(s) - 0.015 * noise(s * 1.4, 3.3)
-        h = h + sst(0.45, 0.0, s) * (-0.17 * sst(0.205, 0.135, np.abs(d + 0.05)) + 0.10 * np.exp(-((d - 0.27) / 0.085) ** 2) * (1 + 0.5 * noise(s * 3.1, 1.0)) + 0.03 * np.exp(-((d + 0.33) / 0.07) ** 2))
+        h = h + sst(0.45, 0.0, s) * (-0.19 * sst(0.215, 0.165, np.abs(d + 0.05)) + 0.012 * np.cos((d + 0.05) * 95) * sst(0.18, 0.12, np.abs(d + 0.05)) + 0.13 * np.exp(-((d - 0.27) / 0.08) ** 2) * (1 + 0.5 * noise(s * 3.1, 1.0)) + 0.03 * np.exp(-((d + 0.33) / 0.07) ** 2))
     return h
 
 
@@ -173,11 +176,11 @@ def snow_colour(P, N, A):
 # ------------------------------------------------------------------ 1 the snow he rides on, with the break and the cracks
 NU, NS = (-4.9, 6.2), (-3.9, 16.6)
 FU, FS = (-2.5, 2.3), (-3.3, 2.4)                                            # the fine part
-DARK = hexl("#3A3A92")
+DARK = hexl("#24246E")
 
 
 def near():
-    for name, (u0, u1), (s0, s1), lo, hi, vox, tris in (("near_fine", FU, FS, -0.90, 0.85, 0.029, 24000), ("near", NU, NS, -1.05, 1.70, 0.058, 17000)):
+    for name, (u0, u1), (s0, s1), lo, hi, vox, tris in (("near_fine", FU, FS, -0.90, 0.85, 0.029, 13000), ("near", NU, NS, -1.05, 1.70, 0.058, 7500)):
         g = Grid((u0, s0, lo), (u1, s1, hi), vox).fill(near_sdf).blur(1)      # a grid in (u, s, h), turned into the world afterwards
         e = 1.6 * vox
 
@@ -194,10 +197,10 @@ def near():
         C = snow_colour(W, M, A * (0.35 + 0.65 * A2))
         deep = np.clip((top - P[:, 2] - 0.04) / 0.46, 0, 1)                  # in the break: layers of blue, dark at the bottom
         lay = 0.5 + 0.5 * np.sin((P[:, 2] - top) * 40 + noise(P[:, 0], P[:, 1]) * 2)
-        wall = lerp(lerp(np.broadcast_to(SNOW_AO, W.shape), BLUE, sst(0.0, 0.55, deep) * (0.65 + 0.35 * lay)), DARK, sst(0.45, 1.0, deep) * np.clip(1.25 - A, 0.25, 1))
+        wall = lerp(lerp(np.broadcast_to(SNOW_AO, W.shape), BLUE, sst(0.0, 0.55, deep) * (0.65 + 0.35 * lay)), DARK, sst(0.30, 0.85, deep) * np.clip(1.35 - A, 0.35, 1))
         C = lerp(C, wall, sst(0.03, 0.16, deep))
-        C = lerp(C, SNOW_AO, 0.45 * sst(0.21, 0.12, np.abs(P[:, 0] - TRACK(P[:, 1]) + 0.05)) * (P[:, 1] < 0.3) * (f < 0))    # the groove: pressed snow, bluer
-        put(name, W, M, C, I[::-1], "snow", "snow")                          # (u, s, h is a left-handed frame: turn the faces round)
+        C = lerp(C, SNOW_AO, 0.8 * sst(0.21, 0.15, np.abs(P[:, 0] - TRACK(P[:, 1]) + 0.05)) * (P[:, 1] < 0.3) * (f < 0))    # the groove: pressed snow, bluer
+        put(name, W, M, C, I[::-1], "ground", "snow")                          # (u, s, h is a left-handed frame: turn the faces round)
 
 
 # ------------------------------------------------------------------ 2 rock: a bundle of pointed wedges leaning on each other, thin level beds of stone across them
@@ -252,17 +255,34 @@ def U_S(u, s):
 
 # name: the bundle (u, s, half width, half length, height over the snow, wedges, seed, side of the ride), voxel, triangles, seed
 TOWERS = {
-    "rock_r1": (bundle(-5.0, 8.4, 2.1, 3.3, 12.2, 20, 3, 1), 0.075, 7000, 3),
-    "rock_r2": (bundle(-8.2, 20.5, 2.6, 3.8, 12.0, 16, 9, 1), 0.12, 3600, 9),
-    "rock_l1": (bundle(7.6, 19.5, 2.8, 4.0, 14.0, 18, 5, -1), 0.115, 4600, 5),
-    "rock_r3": (bundle(-14.5, 40.0, 4.2, 6.0, 18.0, 15, 14, 1), 0.22, 2200, 14),
-    "rock_l2": (bundle(15.0, 44.0, 4.2, 6.0, 20.0, 15, 18, -1), 0.22, 2200, 18),
-    "rock_m1": (bundle(-7.5, 82.0, 5.0, 6.0, 16.0, 13, 23, 1), 0.27, 1500, 23),
-    "rock_r4": (bundle(-26.0, 74.0, 7.0, 10.0, 30.0, 14, 31, 1), 0.42, 1500, 31),
-    "rock_l3": (bundle(25.0, 86.0, 7.0, 10.0, 32.0, 14, 37, -1), 0.42, 1500, 37),
-    "rock_m2": (bundle(12.0, 134.0, 7.0, 8.0, 22.0, 11, 41, -1), 0.45, 1200, 41),
+    "rock_r1": (bundle(-6.45, 9.3, 2.2, 3.4, 13.8, 20, 3, 1), 0.075, 4200, 3),
+    "rock_r2": (bundle(-8.2, 20.5, 2.6, 3.8, 13.0, 16, 9, 1), 0.12, 2000, 9),
+    "rock_l1": (bundle(6.5, 18.2, 2.9, 3.8, 19.0, 20, 5, -1), 0.12, 3200, 5),
+    "rock_r3": (bundle(-15.5, 40.0, 4.2, 6.0, 18.0, 15, 14, 1), 0.17, 1300, 14),
+    "rock_l2": (bundle(15.0, 44.0, 4.2, 6.0, 20.0, 15, 18, -1), 0.17, 1300, 18),
+    "rock_m1": (bundle(-7.5, 82.0, 5.0, 6.0, 17.0, 17, 23, 1), 0.19, 1300, 23),
+    "rock_r4": (bundle(-26.0, 74.0, 7.0, 10.0, 30.0, 14, 31, 1), 0.42, 800, 31),
+    "rock_l3": (bundle(25.0, 86.0, 7.0, 10.0, 32.0, 14, 37, -1), 0.42, 800, 37),
+    "rock_m2": (bundle(12.0, 134.0, 7.0, 8.0, 22.0, 11, 41, -1), 0.45, 600, 41),
 }
 ROCK, ROCK_D, ROCK_W, ROCK_L = hexl("#5E566C"), hexl("#37325A"), hexl("#75636C"), hexl("#94858C")
+
+
+def no_crumbs(P, N, I, area):
+    """leave out loose patches smaller than so many square metres: they look like holes in the stone"""
+    T, lab = I.reshape(-1, 3), np.arange(len(P))
+    while True:
+        m = lab[T].min(1)
+        new = lab.copy()
+        for k in range(3):
+            np.minimum.at(new, T[:, k], m)
+        if (new == lab).all():
+            break
+        lab = new
+    size = np.bincount(lab[T[:, 0]], np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1) / 2, len(P))
+    T = T[size[lab[T[:, 0]]] > area]
+    u, i = np.unique(T, return_inverse=True)
+    return P[u], N[u], i.reshape(-1).astype(np.int32)
 
 
 def rocks(build=True):
@@ -288,7 +308,7 @@ def rocks(build=True):
     for name, g in ROCKS.items():
         vox, budget = TOWERS[name][1:3]
         big = max(1.0, vox / 0.12)
-        P, N, I = g.mesh(budget, drop=lambda P: snow_solid(P) < -0.25 * big)
+        P, N, I = g.mesh(budget, drop=lambda P: snow_solid(P) < -0.95 * big)
         A = ao(P, N, rock_solids() + [snow_solid], tuple(r * big for r in (0.2, 0.6, 1.5, 3.5)))
         band = 0.5 + 0.5 * noise(P[:, 0] / 5, P[:, 1] / (0.8 * big), P[:, 2] / 5, 6)
         t1 = np.cross(N, np.array((0.31, 0.89, 0.33), np.float32))
@@ -304,7 +324,8 @@ def rocks(build=True):
         S.n, S.D = g.n.copy(), np.full_like(g.D, 9.0)
         S.D[:, k:, :] = g.D[:, :-k, :] + 0.60 * k * vox
         S.blur(1)
-        P, N, I = S.mesh(int(budget * 0.55), drop=lambda P: (g.at(P) < -0.02 * big) | (snow_solid(P) < -0.3 * big))
+        P, N, I = S.mesh(int(budget * 0.36), drop=lambda P: (g.at(P) < -0.02 * big) | (snow_solid(P) < -0.3 * big))
+        P, N, I = no_crumbs(P, N, I, 1.1 * big ** 2)
         if len(I):
             A = ao(P, N, [g.at, snow_solid], tuple(r * big for r in (0.15, 0.5, 1.2, 3.0)))
             put(name + "_snow", P, N, snow_colour(P, N, A), I, "snow", "snow on rocks")
@@ -347,7 +368,7 @@ def slabs():
             d = smax(d, -fracture(u, s) + 0.04, 0.05)
             d = smax(d, H - SLAB * 0.94 - h, 0.05)
             return d + 0.03 * noise(u * 3.1, s * 3.1, h * 3.1, seed=40) + 0.014 * noise(u * 8, s * 8, h * 8, seed=41)
-        P, N, I = g.fill(f).blur(1).mesh(300 if dist < 8 else 190 if dist < 12 else 110)
+        P, N, I = g.fill(f).blur(1).mesh(220 if dist < 8 else 130 if dist < 12 else 70)
         if len(I) < 60:
             continue
         dp = np.clip((snow(P[:, 0], P[:, 1], False) - P[:, 2]) / SLAB, 0, 1)
@@ -374,15 +395,18 @@ def slabs():
                 d = q if d is None else smax(d, q, 0.045)
             return d + 0.028 * noise(x * 4, y * 4, z * 4, seed=60 + m)
         g = Grid((-0.8,) * 3, (0.8,) * 3, 0.05).fill(f).blur(1)
-        proto.append([g.mesh(q) for q in (130, 48)])
+        proto.append([g.mesh(q) for q in (90, 36)])
     BL = []                                                                  # u, s, h, size
-    for _ in range(74):
+    for _ in range(90):
         s, q = rs.uniform(0.4, 12), rs.uniform(0, 1)
-        BL.append((np.interp(s, FL[:, 0], FL[:, 1]) + 0.1 + 2.2 * q ** 1.3, s, 0.15 + rs.uniform(0, 1) ** 1.6 * (0.9 + 1.9 * q), rs.uniform(0.16, 0.62) * (0.8 + 0.5 * q)))
-    BL += [(0.62, 1.9, 0.32, 0.24), (0.42, 3.1, 0.55, 0.20), (0.78, 0.9, 0.46, 0.17), (0.20, 4.2, 0.35, 0.22), (-0.35, 3.6, 0.30, 0.13), (-0.9, 4.1, 0.28, 0.16), (0.95, 2.6, 1.05, 0.30), (1.05, 4.9, 1.5, 0.42), (1.35, 3.4, 1.9, 0.34)]
+        BL.append((np.interp(s, FL[:, 0], FL[:, 1]) + 0.1 + 2.2 * q ** 1.3, s, 0.15 + rs.uniform(0, 1) ** 1.6 * (0.9 + 1.7 * q), (0.08 + 0.27 * rs.uniform(0, 1) ** 2.2) * (0.8 + 0.5 * q)))
+    BL += [(0.62, 1.9, 0.32, 0.24), (0.42, 3.1, 0.55, 0.20), (0.78, 0.9, 0.46, 0.17), (0.20, 4.2, 0.35, 0.22), (-0.35, 3.6, 0.30, 0.13), (-0.9, 4.1, 0.28, 0.16), (0.95, 2.6, 0.85, 0.20)]
     BL += [(rs.uniform(-1.6, 1.0), rs.uniform(1.5, 9), 0.05 + 0.25 * rs.uniform(0, 1), rs.uniform(0.05, 0.13)) for _ in range(46)]
+    for _ in range(64):                                                      # crumbs that jump out of the crack behind him
+        s, u = BREAK[rs.randint(len(BREAK))]
+        BL.append((u + rs.normal() * 0.16, s + rs.normal() * 0.18, rs.uniform(0, 1) ** 2 * 0.62, 0.022 + 0.085 * rs.uniform(0, 1) ** 2.5))
     for u, s, h, z in BL:
-        P, N, I = proto[rs.randint(6)][0 if z * 10 / math.hypot(u, s + 4.5) > 0.35 else 1]
+        P, N, I = proto[rs.randint(6)][0 if z * 10 / math.hypot(u, s + 4.5) > 0.42 else 1]
         Q = rot("x", rs.uniform(0, 6.28)) @ rot("y", rs.uniform(0, 6.28)) @ rot("z", rs.uniform(0, 6.28))
         w = world(np.float32(u), np.float32(s), snow(np.float32(u), np.float32(s), False) + h)
         add(P @ Q.T * z + w, N @ Q.T, lerp(np.broadcast_to(SNOW_AO, P.shape), SNOW, 0.72 + 0.28 * noise(P[:, 0] * 3, P[:, 1] * 3, P[:, 2] * 3, 9)), I)
@@ -391,9 +415,10 @@ def slabs():
 
 # ------------------------------------------------------------------ the powder cloud: a boiling body, solid enough to throw a shadow (draw.cjs gives it a soft edge)
 #         u,   s,   h, radius: a wall that breaks over towards him, tall ahead on the left and close beside him; low where the sun reaches him
-HEAP = [(2.0, 4.4, 0.2, 0.62), (2.9, 4.6, 0.9, 0.95), (1.9, 5.7, 0.5, 0.72), (2.6, 6.2, 1.5, 0.95), (3.6, 5.9, 2.2, 1.3), (2.1, 7.1, 0.9, 0.85), (3.2, 7.5, 2.7, 1.2), (4.3, 7.4, 3.6, 1.5), (2.7, 8.7, 1.4, 1.0), (3.8, 9.1, 3.2, 1.35), (5.0, 9.3, 4.5, 1.7),
-        (3.4, 10.5, 1.7, 1.15), (4.6, 11.1, 3.5, 1.5), (6.0, 11.0, 4.9, 1.9), (4.4, 12.6, 1.5, 1.2), (5.6, 13.0, 3.1, 1.6), (4.8, 5.4, 1.4, 1.4), (5.6, 7.6, 2.4, 1.8),
-        (2.15, 6.3, 2.75, 0.46), (2.35, 7.4, 3.85, 0.62), (2.9, 8.6, 4.75, 0.75), (3.7, 9.9, 5.7, 0.9), (4.6, 11.4, 6.3, 1.0)]    # the last five = the crest that leans over
+HEAP = [(2.6, 5.2, 0.4, 0.95), (3.3, 6.2, 1.4, 1.25), (2.4, 6.9, 0.7, 0.95), (3.6, 7.6, 2.6, 1.5), (2.7, 8.1, 1.7, 1.15), (4.6, 7.2, 3.6, 1.8), (3.5, 9.2, 3.6, 1.6), (4.6, 9.4, 5.0, 1.9), (3.3, 10.4, 1.6, 1.4), (5.8, 9.0, 6.2, 2.0),
+        (4.4, 11.6, 3.0, 1.7), (5.8, 11.5, 5.0, 2.1), (5.0, 13.6, 1.6, 1.6), (6.6, 13.6, 3.6, 2.1), (7.2, 11.2, 7.4, 2.1),
+        (2.8, 8.4, 3.9, 0.95), (2.7, 8.9, 5.0, 1.15), (3.2, 9.4, 6.2, 1.35), (4.4, 9.8, 7.1, 1.5), (2.1, 9.4, 6.0, 1.15), (1.45, 9.5, 6.2, 0.85), (0.95, 9.6, 6.0, 0.55),
+        (2.3, 1.9, 0.25, 0.70), (1.95, 0.7, 0.05, 0.50), (2.35, -0.5, 0.15, 0.62), (1.85, -1.5, 0.10, 0.42), (1.9, 3.2, 0.25, 0.60), (2.6, 3.4, 0.9, 0.95)]    # the last ones = the crest that leans over towards him
 
 
 def boil(X, Y, Z):
@@ -402,9 +427,9 @@ def boil(X, Y, Z):
     wx, wy = 0.35 * noise(X / 1.6, Y / 1.6, Z / 1.6, 50), 0.35 * noise(X / 1.6, Y / 1.6, Z / 1.6, 51)
     for x, y, z, r, h in P:
         q = np.sqrt((X + wx - x) ** 2 + (Y + wy - y - h * R2) ** 2 + (Z - z - h * R2) ** 2) - r
-        d = q if d is None else smin(d, q, 0.22)
+        d = q if d is None else smin(d, q, 0.16)
     b = 0
-    for lam, amp, sd in ((1.25, 0.62, 52), (0.58, 0.30, 53), (0.27, 0.13, 54)):    # round heads with sharp creases between them, big and small
+    for lam, amp, sd in ((1.05, 0.66, 52), (0.50, 0.36, 53), (0.24, 0.17, 54)):    # round heads with sharp creases between them, big and small
         b = b + amp * (np.abs(noise(X / lam, Y / lam, Z / lam, sd)) - 0.25)
     return d - b
 
@@ -414,11 +439,11 @@ def powder():
     for u, s, h, r in HEAP:
         p = world(np.float32(u), np.float32(s), np.float32(h))
         lo, hi = np.minimum(lo, p - r - 0.7), np.maximum(hi, p + r + 0.7)
-    g = Grid(lo, hi, 0.075).fill(boil, 16).blur(1)
+    g = Grid(lo, hi, 0.062).fill(boil, 16).blur(1)
     log("cloud volume", [int(q) for q in g.n])
-    P, N, I = g.mesh(16000, drop=lambda P: snow_solid(P) < -0.5)
+    P, N, I = g.mesh(1500, drop=lambda P: snow_solid(P) < -0.3)
     A = ao(P, N, [g.at], (0.12, 0.35, 0.9, 2.0))
-    put("cloud", P, N, np.repeat(A[:, None], 3, 1), I, "cloud", "avalanche cloud")
+    put("cloud", P, N, np.repeat(A[:, None], 3, 1), I, "shade", "avalanche shadow body")
 
 
 # ------------------------------------------------------------------ 4 the face below him, down to the edge of the gorge
@@ -450,11 +475,15 @@ def low():
     P = world(u, S, H)
     P[0, :, 1] -= 0.25                                                       # (tucked under the near snow)
     p, n, T = grid_mesh(P)
+    from vol import decimate
+    q, T2 = decimate(p, T, 9000)
+    i = np.concatenate([((p[None] - q[a:a + 200, None]) ** 2).sum(2).argmin(1) for a in range(0, len(q), 200)])    # (each kept point takes the normal of the full sheet)
+    p, n, T = q, n[i], T2
     A = ao(p, n, rock_solids(), (0.8, 2.0, 5.0, 11.0))
     put("low", p, n, snow_colour(p / 4, n, 0.25 + 0.75 * A), T.reshape(-1).astype(np.int32), "snow", "snow")
     s = np.arange(-9, 17.0, 0.5, np.float32)                                 # the near sheet's sides, outside the fine part
     for nm, a, b in (("side_r", -14, NU[0] + 0.14), ("side_l", NU[1] - 0.14, 16)):
-        U, S = np.meshgrid(np.linspace(a, b, 22, dtype=np.float32), s, indexing="ij")
+        U, S = np.meshgrid(np.linspace(a, b, 14, dtype=np.float32), s[::2], indexing="ij")
         p, n, T = grid_mesh(world(U, S, snow(U, S, False) - 0.02 - (SLAB + 0.1) * (nm == "side_l")))
         put(nm, p, n, snow_colour(p, n, 0.25 + 0.75 * ao(p, n, rock_solids(), (0.5, 1.2, 3.0, 6.0))), T.reshape(-1).astype(np.int32), "snow", "snow")
 
@@ -532,38 +561,77 @@ def scene():
     foot = world(np.float32(-0.02), np.float32(0.0), snow(np.float32(0), np.float32(0.0)) + 0.03).astype(float)
     rider = dict(file="rider.bin", kind="body", group="rider", at=dict(R=R.tolist(), p=r3(foot), size=1.42))
     eye = [0.10, back * R2 + 1.6, -back * R2]
-    cam = dict(p=r3(eye), yaw=-1.0, pitch=36.0, roll=4.5, fov=65.0)
+    cam = dict(p=r3(eye), yaw=-3.2, pitch=36.0, roll=4.5, fov=65.0)
     light = dict(sun=r3(SUN), sunC=[1.10, 0.93, 0.70], M=[0.235, 0.255, 0.545], A=[0.0, 0.0, 0.028], rose=[0.055, 0.0, 0.012], fog=[14.0, 6200.0], fogK=0.95, mist=[-700.0, -1450.0, 2.4],
-                 haze=[[-1.0, "#8A83C6"], [-0.60, "#9C90CC"], [-0.36, "#C09DC6"], [-0.17, "#F0B6A0"], [-0.05, "#FFD39A"], [0.04, "#FFE7B4"], [0.5, "#A9C4E6"]], glow="#FFE2A0", glowK=0.55, glowP=5,
-                 contrast=0.10, sat=0.12, split=0.6, vig=0.12, fill=[-0.55, 0.45, -0.70], fillK=0.42)
+                 haze=[[-1.0, "#8A83C6"], [-0.60, "#9C90CC"], [-0.36, "#C09DC6"], [-0.17, "#F0B6A0"], [-0.05, "#FFD39A"], [0.04, "#FFE7B4"], [0.5, "#A9C4E6"]], glow="#FFE2A0", glowK=0.85, glowP=4,
+                 contrast=0.10, sat=0.12, split=0.6, vig=0.12, cloud=['#ffeec6', '#f2c3b0', '#8579c4', '#3f3789'], hero=0.9, fill=[-0.55, 0.45, -0.70], fillK=0.42)
+    B = []                                                                   # the boiling front: lit balls of snow, big ones behind, small ones in front (position, radius)
+    for u, s, h, r in HEAP:
+        B.append((world(np.float32(u), np.float32(s), np.float32(h)), r * 0.98, None))
+        n = int(5 + 7 * r)
+        for i in range(n):
+            v = rs.normal(size=3)
+            v[1] -= 0.7                                                      # (more of them where the lens looks)
+            v = v / np.linalg.norm(v)
+            z = r * rs.uniform(0.30, 0.62)
+            B.append((world(np.float32(u + v[0] * r * 0.85), np.float32(s + v[1] * r * 0.85), np.float32(max(0.1, h + v[2] * r * 0.85))), z, v @ AXES))
+    for i in range(70):                                                      # its foot runs ahead over the snow
+        s = rs.uniform(2.6, 11)
+        z = rs.uniform(0.12, 0.36)
+        B.append((world(np.float32(1.35 + 0.11 * max(0, s - 6) + rs.uniform(-0.25, 1.0) + 0.5 * max(0, 4.2 - s)), np.float32(s), np.float32(z * 0.6 + rs.uniform(0, 0.5))), z, None))
+    C, R = np.array([b[0] for b in B]), np.array([b[1] for b in B])
     P = []
-    for u, s, h, r in HEAP:                                                  # the torn edge round the body
-        for _ in range(5):
+    for i in range(len(B)):                                                  # how much cloud stands between this ball and the sun, and over it
+        d = C - C[i]
+        dens = []
+        for ax, z in ((SUN, 0.45), (np.array((0, 1.0, 0)), 0.2)):
+            t = d @ ax
+            q = np.linalg.norm(d - t[:, None] * ax, axis=1)
+            dens.append((np.clip(1 - (q / R) ** 2, 0, 1) * np.minimum(R, np.maximum(0, t)))[t > z * R[i]].sum())
+        tip = max(0.0, 1.5 - C[i] @ LEFT) * (C[i] @ UP - snow(np.float32(0), np.float32(9)) > 4)
+        P.append(dict(ball=1, tear=round(0.22 + 0.9 * min(1.0, tip), 2), **(dict(pn=r3(B[i][2])) if B[i][2] is not None else {}), p=r3(C[i]), r=round(float(R[i]), 3), k=1, sh=round(math.exp(-0.62 * dens[0]), 3), ao=round(math.exp(-0.42 * dens[1]), 3), seed=round(rs.uniform(0, 9), 2), a=round(rs.uniform(0, 6.28), 2)))
+    for u, s, h, r in HEAP:                                                  # thin powder round it
+        for _ in range(3):
             v = rs.normal(size=3)
             v = v / np.linalg.norm(v)
-            q = world(np.float32(u + v[0] * r * 1.05), np.float32(s + v[1] * r * 1.05), np.float32(max(0.05, h + v[2] * r * 1.05)))
-            P.append(dict(p=r3(q), r=round(r * rs.uniform(0.45, 0.85), 3), k=round(rs.uniform(0.25, 0.5), 2), sh=round(0.35 + 0.5 * max(0, float(v @ np.array((0.78, -0.13, 0.6)))), 2), seed=round(rs.uniform(0, 9), 2), a=round(rs.uniform(0, 6.28), 2), nf=0.30, er=0.55, sf=0.75))
+            q = world(np.float32(u + v[0] * r * 1.1), np.float32(s + v[1] * r * 1.1), np.float32(max(0.05, h + v[2] * r * 1.1)))
+            P.append(dict(p=r3(q), r=round(r * rs.uniform(0.6, 1.0), 3), k=round(rs.uniform(0.12, 0.28), 2), sh=0.8, seed=round(rs.uniform(0, 9), 2), a=round(rs.uniform(0, 6.28), 2), nf=0.30, er=0.45, sf=0.9))
     for _ in range(40):                                                      # dust over the plates, streamers that run ahead over the snow
         s = rs.uniform(-2.6, 12)
         q = world(np.float32(np.interp(s, FL[:, 0], FL[:, 1]) + rs.uniform(-0.2, 1.8)), np.float32(s), np.float32(rs.uniform(0.0, 0.4)))
         P.append(dict(p=r3(q), r=round(rs.uniform(0.3, 0.75), 3), k=round(rs.uniform(0.15, 0.36), 2), sh=0.55, seed=round(rs.uniform(0, 9), 2), a=0, nf=0.3, er=0.6, sf=0.8))
+    for i in range(46):                                                      # the crest is torn off by its own speed: long rags of powder that fly ahead of it
+        q = world(np.float32(rs.uniform(0.5, 2.6)), np.float32(rs.uniform(8.8, 10.2)), np.float32(rs.uniform(5.6, 7.6)))
+        P.append(dict(p=r3(q), d=[-0.75, -0.42 - 0.3 * rs.uniform(0, 1), 0.45], r=round(rs.uniform(0.35, 0.8), 3), st=2.0, k=round(rs.uniform(0.08, 0.22), 2), sh=1.0, seed=round(rs.uniform(0, 9), 2), nf=0.16, er=0.4, sf=1.0, lift=0.16))
+    for i in range(120):                                                     # the slab lets go: powder shoots up out of the crack behind his board and out of the break
+        s, u = BREAK[rs.randint(len(BREAK))]
+        t, v = rs.uniform(0, 1), np.array((rs.normal() * 0.45 + 0.35, 1.0, rs.normal() * 0.45 - 0.2))
+        q = world(np.float32(u + rs.normal() * 0.10), np.float32(s + rs.normal() * 0.12), np.float32(-0.10)) + v * (0.10 + 0.75 * t ** 1.4)
+        P.append(dict(p=r3(q), d=r3(v), r=round(0.06 + 0.17 * t, 3), st=round(2.6 - 1.2 * t, 2), k=round(rs.uniform(0.24, 0.55) * (1 - 0.6 * t), 2), c='#FFE8C2', c2='#9C90D2', seed=round(rs.uniform(0, 9), 2), nf=0.22, er=0.2, sf=0.95))
+    for i in range(26):                                                      # the crest's tip has no hard end: it smokes
+        q = world(np.float32(rs.uniform(0.1, 1.5)), np.float32(rs.uniform(8.6, 9.6)), np.float32(rs.uniform(5.2, 6.5)))
+        P.append(dict(p=r3(q), d=[-0.8, -0.5, 0.3], r=round(rs.uniform(0.25, 0.6), 3), st=1.7, k=round(rs.uniform(0.18, 0.42), 2), sh=0.8, seed=round(rs.uniform(0, 9), 2), nf=0.2, er=0.4, sf=0.95, lift=0.05))
+    for i in range(34):                                                      # drift along the foot of the dark rock: it lifts him off the stone
+        s = rs.uniform(5.2, 11)
+        P.append(dict(p=r3(world(np.float32(-2.5 - 0.10 * (s - 5) - rs.uniform(0, 1.5)), np.float32(s), np.float32(0.1 + rs.uniform(0, 1) ** 2 * 1.5))), d=[-0.8, 0.05, -0.3], r=round(rs.uniform(0.45, 1.0), 3), st=1.7, k=round(rs.uniform(0.12, 0.30), 2), sh=0.55, seed=round(rs.uniform(0, 9), 2), nf=0.3, er=0.55, sf=0.95, lift=0.14))
     for u, s, h, L in ((-4.6, 8.0, 11.4, 1.0), (7.6, 19.0, 12.8, 1.6), (-8.2, 20.0, 12.4, 1.4)):    # the wind blows snow off the tops, away from the sun
         x, y, z = U_S(u, s)
         for i in range(9):
             q = np.array((x, y + h, z)) + np.array((-0.55, 0.10, -0.30)) * i * 0.42 * L + rs.normal(size=3) * 0.10 * i * L * 0.4
             P.append(dict(p=r3(q), d=[-0.8, 0.12, -0.4], r=round((0.35 + 0.11 * i) * L, 3), st=1.9, k=round(0.42 * (1 - i / 11), 2), sh=1.0, seed=round(rs.uniform(0, 9), 2), nf=0.3, er=0.6, sf=0.8, lift=0.1))
     clods = []
-    for i in range(210):                                                     # his spray: a sheet of powder thrown to the left and up from the edge of the board
+    for i in range(290):                                                     # his spray: a sheet of powder thrown to the left and up from the edge of the board
         t = rs.uniform(0, 1) ** 0.75
         e = foot + fwd * rs.uniform(-0.60, 0.42) - 0.04 * UP
-        v = side * rs.uniform(2.2, 4.2) + UP * rs.uniform(2.6, 4.9) - fwd * rs.uniform(0.3, 2.6)
-        T = 0.03 + 0.36 * t
+        w = rs.normal()                                                      # (a curved sheet, not a mist: most of it flies nearly the same way)
+        v = side * (3.3 + 0.55 * w) + UP * (4.3 - 0.75 * w + 0.25 * rs.normal()) - fwd * (1.0 + 0.5 * rs.normal())
+        T = 0.03 + 0.42 * t
         q, d = e + v * T + np.array((0, -4.9 * T * T, 0)), v + np.array((0, -9.8 * T, 0))
         if i < 60:
             clods.append((q, 0.016 + 0.035 * rs.uniform(0, 1) ** 2))
-        P.append(dict(p=r3(q), d=r3(d), r=round(0.04 + 0.17 * t * rs.uniform(0.5, 1.3), 3), st=round(1.7 + 1.6 * (1 - t), 2), k=round(rs.uniform(0.30, 0.75) * (1 - 0.62 * t), 2), sh=1.0, seed=round(rs.uniform(0, 9), 2), nf=0.22, er=0.12, sf=0.95, lift=0.16))
+        P.append(dict(p=r3(q), d=r3(d), r=round(0.03 + 0.12 * t * rs.uniform(0.5, 1.4), 3), st=round(2.2 + 2.2 * (1 - t), 2), k=round(rs.uniform(0.22, 0.60) * (1 - 0.55 * t), 2), c='#FFF3D2', c2='#F6D2B4', seed=round(rs.uniform(0, 9), 2), nf=0.22, er=0.12, sf=0.95, lift=0.16))
     clods += [(foot + fwd * rs.uniform(-1.6, 0.4) + side * rs.uniform(-0.5, 1.2) + UP * rs.uniform(0.05, 0.7), 0.014 + 0.03 * rs.uniform(0, 1) ** 2) for _ in range(34)]
-    ico = Grid((-1.3,) * 3, (1.3,) * 3, 0.2).fill(lambda x, y, z: np.sqrt(x * x + y * y * 1.4 + z * z) - 0.85 + 0.25 * noise(x * 1.4, y * 1.4, z * 1.4, 77)).mesh(36)
+    ico = Grid((-1.3,) * 3, (1.3,) * 3, 0.2).fill(lambda x, y, z: np.sqrt(x * x + y * y * 1.4 + z * z) - 0.85 + 0.25 * noise(x * 1.4, y * 1.4, z * 1.4, 77)).mesh(20)
     pp, nn, ii = [np.concatenate(q) for q in zip(*[(ico[0] * r + c.astype(np.float32), ico[1], ico[2] + k * len(ico[0])) for k, (c, r) in enumerate(clods)])]
     put("clods", pp, nn, np.broadcast_to(SNOW, pp.shape), ii, "snow", "spray clods")
     json.dump(dict(cam=cam, light=light, tex="rider-tex.bin", meshes=list(MESH.values()) + [rider], puffs=P, shadow=[dict(c=[0, 0.3, 0.3], r=2.6, S=1400), dict(c=[0, -5, 6], r=19, S=2600), dict(c=[0, -55, 62], r=95, S=2600)]), open(os.path.join(OUT, "scene.json"), "w"))
