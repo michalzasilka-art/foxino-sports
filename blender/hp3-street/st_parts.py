@@ -103,14 +103,14 @@ def block(q, s, e0, e1, y0, y1, l, rs, far):
 def cross_fence(q, s0, s1, e, seed=1, far=False, h=1.25):
     """the old fence of the Alps: crossed stakes, long poles lie slanting in them, snow on every pole"""
     rs, L, Sn = np.random.RandomState(seed), [], []
-    n, k = max(2, round((s1 - s0) / 1.15)), 2 if far else 1
+    n, k = max(2, round((s1 - s0) / 1.4)), 2 if far else 1
     st = (s1 - s0) / n
     for i in range(0, n + 1, k):
         s = s0 + i * st
         for u in (-1, 1):
             w, top = rs.uniform(0.9, 1.1), h * rs.uniform(1.02, 1.28)
             a, b = q.at(s + 0.05 * u, e + 0.30 * u * w * 1.3, -0.75, e), q.at(s + rs.uniform(-0.12, 0.12) + 0.05 * u, e - 0.20 * u * w, top, e)
-            L.append(pole(a, b, 0.062, [W1, W2, W3][int(rs.randint(3))], sides=3 if far else 4, top=0 if far else 1, r2=0.045))
+            L.append(pole(a, b, 0.062, [W1, W2, W3][int(rs.randint(3))], sides=3, top=0 if far else 1, r2=0.045))
         if not far and i % 2 == 0:
             Sn.append(blob(q.at(s, e, h * 0.80, e), 0.15, 0.16, sides=5))
     for i in range(-2, n, k):                                                       # every pole starts low and ends two or three stakes further on, high
@@ -119,7 +119,7 @@ def cross_fence(q, s0, s1, e, seed=1, far=False, h=1.25):
             continue
         ya, yb = [0.10 + (s - (s0 + i * st - 0.2)) / (2.9 * st) * (h * 0.86 - 0.10) + rs.uniform(-0.03, 0.03) for s in (a, b)]
         p0, p1 = q.at(a, e + 0.05 * (i % 3 - 1), ya, e), q.at(b, e + 0.05 * (i % 3 - 1), yb, e)
-        L.append(pole(p0, p1, 0.075, [W1, W3, W2 * 1.15][int(rs.randint(3))], sides=3 if far else 5, top=0 if far else 2))
+        L.append(pole(p0, p1, 0.075, [W1, W3, W2 * 1.15][int(rs.randint(3))], sides=3 if far else 4, top=0 if far else 2))
         t = unit(p1 - p0) * 0.12
         Sn.append(tent(p0 + UP * 0.052 + t, p1 + UP * 0.052 - t, 0.075, 0.12))
     return [(THING, m) for m in L] + [(SNOW, m) for m in Sn]
@@ -173,7 +173,7 @@ def woodpile(q, s0, s1, e, h=1.35, depth=0.55, seed=1, far=False, roof=True):
 
     def P(s, de, y):
         return np.array((-q.d(s, e + de), y0 + y, s - q.mid))
-    n, m = max(3, round((s1 - s0) / 0.27)), max(3, round(h / 0.24))
+    n, m = max(3, round((s1 - s0) / 0.34)), max(3, round(h / 0.30))
     ds, dh = (s1 - s0) / n, h / m
     L.append(quad([P(s, 0.07, y) for s, y in ((s0, -0.4), (s1, -0.4), (s1, h), (s0, h))], f, BARK * 0.45))        # what is dark between the logs
     L.append(quad([P(s, v, h) for s, v in ((s0, 0.0), (s1, 0.0), (s1, depth), (s0, depth))], UP, W2 * 0.45))      # its top, one looks in under the roof

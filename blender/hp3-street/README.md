@@ -9,10 +9,10 @@ import { addStreet } from './hp3street.js?v=1';
 await addStreet(E, T, W, { low: LOW, shade: SH });      // once, after makeWorld() and addRavine()
 ```
 
-It loads `models/hp3/hp3-small.glb` (286 KB, eight stretches, each with a light sister) and
+It loads `models/hp3/hp3-small.glb` (253 KB, eight stretches, each with a light sister) and
 
 - takes away the simple walls and fences of `hp3world.js` (`Walls_` and `WallSnow_` 592, 672, 762, 846),
-- takes 22 spruces and 2 lanterns of the field away where a piece stands,
+- takes the spruces and lanterns of the field away where a piece stands,
 - adds the posts and piles to `W.solids` and, with `shade`, their shadows and the pools of light under the lamps.
 
 ## Files
@@ -28,12 +28,12 @@ It loads `models/hp3/hp3-small.glb` (286 KB, eight stretches, each with a light 
 
 ## Measured (the real game in Node, hp3/c4 b444dba with the ravine, every 3 m, both rides)
 
-- Triangles: all eight stretches 20,313 near and 5,832 far. In one picture at most 9,108. The simple walls and fences they replace were up to 5,456.
-- Village and street together: at most 23,073 (limit 24,000). On Low 13,783.
-- Whole picture between s 586 and 924: at most 57,995 (all right), 60,900 (all wrong). On Low 45,933.
-- Draw calls: at most 87 there; the most on the whole run stays 94.
+- Triangles: all eight stretches 17,135 near and 5,580 far. In one picture at most 6,712. The simple walls and fences they replace were up to 5,456.
+- Village and street together: at most 21,206 (limit 24,000). On Low 11,916.
+- Whole picture between s 586 and 924 in Node: at most 53,332 (all right), 58,068 (all wrong). On Low 42,732. THE BROWSER COUNTS MORE: Blender G had 85,975 at s 776 and 85,425 at s 592 there on 22 Dec, before this street and before the final riders. Against those two pictures the street adds about 1,430 at s 776 and takes away about 600 at s 592.
+- Draw calls: at most 86 on the whole run.
 - Nothing stands between him and the lens, on both rides. No NaN.
-- Asset check: no flicker in any stretch but one patch of 0.01 m² under a barrier's snow; the loose parts it names are posts that stand in the snow, snow caps and logs. No pictures on the pieces, only colours on the corners.
+- Asset check: no flicker in any stretch; the loose parts it names are posts that stand in the snow, snow caps and logs. No pictures on the pieces, only colours on the corners.
 - Seen from the real lens, 0.4 to 0.5 % of the points on the pieces are the back of a face, all of them small slits.
 
 Not measured: the browser, a phone, the frame rate.
@@ -42,5 +42,7 @@ Not measured: the browser, a phone, the frame rate.
 
 - In the bends the snow at the outer edge lies up to 2 m higher than the line. Small things there are hidden or look down on him; the tall ones and the lamps carry the picture.
 - The lens sees things beside the run only 11 to 30 m ahead, so the near versions are drawn up to 30 m (16 m on Low).
+- Each stretch is drawn only from where the lens can see it (`FROM` in hp3street.js, measured with rays from the real lens). When the course or the houses change, measure again.
+- The banked snow of the course already makes the run-ups, so only two cut banks are left (s 684 and 797).
 - The gates have 5.0 m of free height, as the lens and the flights need.
 - The rocks of the ravine now end at s 594.5: the last ones stood where Blender G's house at s 600 and the first pieces of the street stand.
