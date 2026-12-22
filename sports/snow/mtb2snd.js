@@ -31,7 +31,7 @@ export function makeSound(E, o = {}) {
   const to = (p, v, t = 0.12) => { p.setTargetAtTime(v, A.currentTime, t); };
   function build() {
     N = {}; const lim = A.createDynamicsCompressor(); lim.threshold.value = -12; lim.ratio.value = 8; lim.knee.value = 8; lim.attack.value = 0.003; lim.release.value = 0.12; lim.connect(gain(o.vol ?? 0.36, A.destination)); N.out = gain(0, lim);   // (a soft ceiling: a landing on top of a boost never cracks a small speaker)
-    N.fx = gain(1, N.out); N.b = { pink: buf(RAW.pink), white: buf(RAW.white), planks: buf(RAW.planks), hub: buf(RAW.hub), gravel: buf(RAW.gravel), crowd: buf(RAW.crowd) }; if (RAW.music) { MU = makeMusic(A, N.out, RAW.music); RAW.music = null; }   // (the plain numbers are not needed twice)
+    N.fx = gain(1, N.out); N.b = { pink: buf(RAW.pink), white: buf(RAW.white), planks: buf(RAW.planks), hub: buf(RAW.hub), gravel: buf(RAW.gravel), crowd: buf(RAW.crowd) }; if (RAW.music) { MU = makeMusic(A, N.out, RAW.music); N.music = MU.nodes; RAW.music = null; }   // (the plain numbers are not needed twice)
     N.stones = gain(0, N.out); N.stonesS = loop(N.b.gravel, N.stones, 1); N.crowd = gain(0, N.out); N.crowdF = filt('lowpass', 1500, 0.4, N.crowd); loop(N.b.crowd, N.crowdF, 1);
     // leaves: soft noise in the middle, two slow gusts that never meet
     N.leaves = gain(0, N.out); const lv = gain(0.7, N.leaves); loop(N.b.pink, filt('bandpass', 1500, 0.5, lv), 1.15); const hi = gain(0.4, N.leaves); loop(N.b.white, filt('bandpass', 4200, 0.7, hi), 0.7); for (const [f, d, g] of [[0.11, 0.3, lv], [0.17, 0.2, hi], [0.063, 0.22, lv]]) { const q = A.createOscillator(), a = gain(d, g.gain); q.frequency.value = f; q.connect(a); q.start(); }
