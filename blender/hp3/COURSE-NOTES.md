@@ -1,4 +1,6 @@
-# HALFPIPE EXTREME: the course, version 1 (Coder 4, 22 Dec 2026)
+# HALFPIPE EXTREME: the course, version 1.1 (Coder 4, 22 Dec 2026)
+
+**1.1, 21:00:** the valleys between two banks are soft (the snow there moved up or down by 0.9 m at most: s 316-326, 398-410, 474-490, 575-585, 672-690, 770-780, 844-858), the banks begin 3 m later behind a landing, the rail and the train stand 1.6 m higher. No line, no lip, no landing, no flight and no other piece moved.
 
 Files in this folder: `COURSE.json` (all numbers), `course-grey.glb` (the course as a grey model, everything in its place), `course-map.png` (the map), `hp3_course.py` (the maths for Blender's Python, no bpy needed). Source: branch `hp3/c4`, `blender/hp3/`. The game rides exactly these numbers. Nobody types a height or a place by hand: ask the file.
 

@@ -50,7 +50,7 @@ class Course:
     def y(self, s): return self._col(1, s) - self.step(s)
     def pos(self, s, d=0):
         h = self.heading(s); return self._col(0, s) - math.cos(h) * d, self._col(2, s) + math.sin(h) * d
-    def feat(self, s, d=0, no_ramps=False): return sum(_pl(F['profile'], s - F['s0']) for F in self.C['features'] if F['s0'] < s < F['s1'] and abs(d) <= F['halfWidth'] + 0.001 and not (no_ramps and F['kind'] == 'ramp'))
+    def feat(self, s, d=0, no_ramps=False): return sum(_pl(F['profile'], s - F['s0']) for F in self.C['features'] if F['s0'] < s <= F['s1'] and abs(d) <= F['halfWidth'] + 0.001 and not (no_ramps and F['kind'] == 'ramp'))
     def pipe_h(self, d):
         P = self.pipe; x = abs(d) - P['flat']; return 0 if x <= 0 else P['H'] if x >= P['R'] else P['R'] - math.sqrt(P['R'] ** 2 - x * x)
     def wall(self, a):
