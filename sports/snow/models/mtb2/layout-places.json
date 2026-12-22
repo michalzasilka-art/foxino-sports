@@ -1,0 +1,42 @@
+[
+ {
+  "piece": "forest_hollow_log_01",
+  "s": 426.0,
+  "d": 0,
+  "up": 0.0,
+  "base": "ground",
+  "turn": -1.5708,
+  "scale": 1.0,
+  "face": "ahead"
+ },
+ {
+  "piece": "forest_stumps_jump_01",
+  "s": 500,
+  "d": 0,
+  "up": 0.0,
+  "base": "ground",
+  "turn": -1.5708,
+  "scale": 1.0,
+  "face": "ahead"
+ },
+ {
+  "piece": "forest_root_drop_01",
+  "s": 702,
+  "d": 0,
+  "up": 0.0,
+  "base": "ground",
+  "turn": -1.5708,
+  "scale": 1.0,
+  "face": "ahead"
+ },
+ {
+  "piece": "forest_trunk_01",
+  "s": 798,
+  "d": 0,
+  "up": 0.0,
+  "base": "ground",
+  "turn": -1.5708,
+  "scale": 1.0,
+  "face": "ahead"
+ }
+]
