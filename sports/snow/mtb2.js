@@ -12,12 +12,12 @@ import { makeFastAsk } from '../toy/toyask.js?v=2';
 import { toyWorld, applyToy, makeBlobs, makeShade } from '../toy/toykit.js?v=3';
 import { makeToyFx, makeBeams } from '../toy/toyfx.js?v=3';
 import { makeTrack, sstep } from './mtb2track.js?v=6';
-import { makeWorld } from './mtb2world.js?v=16';
+import { makeWorld } from './mtb2world.js?v=17';
 import { makeMap, DOT } from './mtb2map.js?v=4';
 import { makeUI } from './mtb2ui.js?v=4';
 import { makePodium } from './podium-mtb2.js?v=3';
 import { makeSound } from './mtb2snd.js?v=2';
-import { makeAct } from './mtb2act.js?v=1';
+import { makeAct } from './mtb2act.js?v=2';
 import { makeBig, places } from './mtb2big.js?v=1';
 
 const QS = new URLSearchParams(location.search), MOB = LOW ? '-m' : '', RIDER_K = 1.3, COURSE_V = 6, SIDE = 1.12;
@@ -95,7 +95,7 @@ const _a = {}, _b = {}; let _v = null, _n = null;
 function pose(st, R, dt, snap) {
   const s = st.s, half = R.wb / 2; T.pos(s - 0.35, dOf(st, s - 0.35), _a); T.pos(s + 0.35, dOf(st, s + 0.35), _b); const yaw = Math.atan2(_b.x - _a.x, _b.z - _a.z); let dy = yaw - st.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); st.yaw = snap ? yaw : st.yaw + dy * ease(14, dt);
   const h1 = headAhead(st, s + 1.6), h0 = headAhead(st, s - 0.4); let dh = h1 - h0; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); const k = dh / 2, A = st.air;   // (curvature, 1/m: + = to the left)
-  const lean = A || st.far || st.fall ? 0 : -cl(Math.atan(st.v * st.v * k / 9.8) * 0.82, -0.8, 0.8); st.lean += (lean - st.lean) * (snap ? 1 : ease(8, dt));
+  const d0 = st.fall ? dOf(st, s) : 0, lean = A || st.far ? 0 : st.fall ? -Math.atan(T.ride(s, d0 + 0.5) - T.ride(s, d0 - 0.5)) : -cl(Math.atan(st.v * st.v * k / 9.8) * 0.82, -0.8, 0.8); st.lean += (lean - st.lean) * (snap ? 1 : ease(st.fall ? 16 : 8, dt));   // (on the ground he lies as the trail lies: in a steep bend he would sink into it)
   const pg = A ? Math.atan2(A.f.dy(A.u), Math.max(5, st.v)) * 0.75 : st.far ? st.far.pi || 0 : Math.atan2(T.ride(s + half, dOf(st, s), st.bonus && !!T.fork(s)) - T.ride(s - half, dOf(st, s), st.bonus && !!T.fork(s)), R.wb); st.pitch += (pg - st.pitch) * (snap ? 1 : ease(A ? 7 : 22, dt));
   T.pos(s, dOf(st, s), _a); const wb = st.wob > 0 ? 0.24 * Math.sin(S.uT * 15) * Math.min(1, st.wob) : 0;
   R.root.position.set(_a.x, st.y, _a.z); R.root.rotation.set(-st.pitch, st.yaw + wb * 0.5, st.lean + wb, 'YXZ'); R.body.scale.set(1 - st.sq * 0.12, 1 + st.sq * 0.25, 1 - st.sq * 0.12); st.wb = wb; tumble(st, R); if (!A) R.spin(st.v, dt);
@@ -143,7 +143,7 @@ export default {
   look2: true, mood: 'toy-wild', light: { sky: 'day', skyYaw: 0.3, sunDir: [0.84, 0.55, -0.2], sun: 0xfff1cf, sunI: 2.4, hemiSky: 0xbfe3ff, hemiGround: 0x8a78c8, hemi: 1.0, rim: 0xffedc7, rimI: 0.4, exposure: 1.0, fog: [26, 140], fogColor: 0xe6dfb4, env: 0.4, flakes: 0, flakeA: 0 },   // (Coder 3's wild forest: a low golden sun from the side, long patches of light on the trail)
   async build(E, prog) {
     THREE = E.THREE; _v = new THREE.Vector3(); _n = new THREE.Vector3(); document.body.classList.add('mtb2'); if (!document.getElementById('mtb2Css')) { const st = document.createElement('style'); st.id = 'mtb2Css'; st.textContent = CSS; document.head.appendChild(st); }
-    prog(5, 'Drawing the map…'); const GL = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), load = (f) => GL.loadAsync(`models/mtb2/${f}`).then((g) => g.scene, () => null), kits = Promise.all([Promise.all([load('forest-kit.glb?v=4'), load('wild-kit.glb?v=3'), load('break-bridge.glb?v=2')]).then(([a, b, c]) => { if (a && b) a.add(...b.children); if (a && c) a.add(...c.children); return a || b; }), Promise.all([load('forest-places.glb?v=1'), load('extreme-sets.glb?v=4')]).then(([a, b]) => { if (a && b) a.add(...b.children); return a || b; }), load('far-hills.glb?v=2'), Promise.all(LAYOUTS.map((n) => fetch(`models/mtb2/layout-${n}.json?v=5`).then((r) => r.json()).catch(() => [])))]);   // (whatever does not arrive is replaced by the simple shapes in mtb2world.js)
+    prog(5, 'Drawing the map…'); const GL = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), load = (f) => GL.loadAsync(`models/mtb2/${f}`).then((g) => g.scene, () => null), kits = Promise.all([Promise.all([load('forest-kit.glb?v=4'), load('wild-kit.glb?v=4'), load('break-bridge.glb?v=2')]).then(([a, b, c]) => { if (a && b) a.add(...b.children); if (a && c) a.add(...c.children); return a || b; }), Promise.all([load('forest-places.glb?v=2'), load('extreme-sets.glb?v=4'), load('ramp-kit.glb?v=1')]).then(([a, b, c]) => { if (a && b) a.add(...b.children); if (a && c) a.add(...c.children); return a || b; }), load('far-hills.glb?v=2'), Promise.all(LAYOUTS.map((n) => fetch(`models/mtb2/layout-${n}.json?v=5`).then((r) => r.json()).catch(() => [])))]);   // (whatever does not arrive is replaced by the simple shapes in mtb2world.js)
     C = await (await fetch(`models/mtb2/course.json?v=${COURSE_V}`)).json(); C.moments.start = { s0: 0.6, s1: C.moments.drop.s1 }; C.moments.tree.d = 6.2; T = makeTrack(C); places(C, T); S.act = makeAct(E, { T, C, dOf }); TOTAL = C.ride.answer.total; QL2 = [...C.jumps, ...C.forks].sort((a, b) => a.q - b.q);
     prog(20, 'Raking the trail…'); E.scene.traverse((x) => { if (x.isDirectionalLight && x.castShadow) S.sun = x; }); if (!E.sun) E.sun = S.sun;   // (the kit's tree shade reads the sun's side there)
     TW = toyWorld(E, 'wild', { fog: [26, 140], ahead: new THREE.Vector3(0, 0, 1) }); SH = makeShade(E); const [kit, sets, hills, layouts] = await kits; W = await makeWorld(E, T, { low: LOW, shade: SH, kit, sets, hills, layouts }); E.groundAt = null; E.drawDist = 900;
