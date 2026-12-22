@@ -1,0 +1,406 @@
+{
+ "what": "Rob the Robot. y up, he looks to +z, L = his left = +x. Root stays at 0, 0, 0 between his feet in every clip: the game moves him.",
+ "size": {
+  "head_top": 1.7,
+  "heart_top": 1.95,
+  "shoulders": 0.95,
+  "reach_standing": 2.03,
+  "forearm_shoots_out": 0.2
+ },
+ "triangles": {
+  "LOD0": 7383,
+  "LOD1": 2530,
+  "LOD2": 1069
+ },
+ "parts": {
+  "Body": 7030,
+  "Screen": 84,
+  "Hatch": 109,
+  "Heart": 160,
+  "Face_happy": 44,
+  "Face_focus": 36,
+  "Face_sad": 36,
+  "Face_surprise": 72,
+  "Face_laugh": 28,
+  "Face_blink": 28,
+  "Body_LOD1": 2397,
+  "Screen_LOD1": 48,
+  "Hatch_LOD1": 25,
+  "Heart_LOD1": 60,
+  "Body_LOD2": 1030,
+  "Screen_LOD2": 10,
+  "Hatch_LOD2": 13,
+  "Heart_LOD2": 16
+ },
+ "bones": [
+  "Root",
+  "Hips",
+  "Spine",
+  "Chest",
+  "Neck",
+  "Head",
+  "Antenna1",
+  "Antenna2",
+  "ShoulderL",
+  "ArmL",
+  "ForeL",
+  "WristL",
+  "HandL",
+  "FingersL",
+  "TipsL",
+  "ThumbL",
+  "ThighL",
+  "ShinL",
+  "FootL",
+  "ShoulderR",
+  "ArmR",
+  "ForeR",
+  "WristR",
+  "HandR",
+  "FingersR",
+  "TipsR",
+  "ThumbR",
+  "ThighR",
+  "ShinR",
+  "FootR"
+ ],
+ "nodes": {
+  "body": "Body, Body_LOD1, Body_LOD2 (one skin)",
+  "screen": "Screen(_LOD1, _LOD2): own UV 0..1, x to HIS right = to the right in the picture, y down",
+  "hatch": "Hatch(_LOD1, _LOD2): the glowing window",
+  "heart": "Heart(_LOD1, _LOD2)",
+  "faces": [
+   "Face_happy",
+   "Face_focus",
+   "Face_sad",
+   "Face_surprise",
+   "Face_laugh",
+   "Face_blink"
+  ]
+ },
+ "hand": {
+  "palm": [
+   0,
+   -0.125,
+   0.055
+  ],
+  "ball": [
+   0,
+   -0.125,
+   0.255
+  ],
+  "how": "points in the HandL / HandR joint: the middle of the palm, and the middle of a ball (r 0.20) that lies in it. Both hands on the ball = the middle between the two"
+ },
+ "glow": {
+  "hatch": "#FF9A24",
+  "heart": "#FF2F48",
+  "screen": "#0D1130",
+  "eyes": "#C9F3FF"
+ },
+ "swap": {
+  "coral": [
+   [
+    "#3FC7E4",
+    "#FF6B57"
+   ],
+   [
+    "#2FAFD6",
+    "#EE5548"
+   ],
+   [
+    "#2788CC",
+    "#D8405A"
+   ],
+   [
+    "#3B3398",
+    "#3B3398"
+   ],
+   [
+    "#343762",
+    "#343762"
+   ],
+   [
+    "#B9C0DC",
+    "#B9C0DC"
+   ],
+   [
+    "#FF8A1F",
+    "#2FB8E8"
+   ],
+   [
+    "#F4701C",
+    "#1F9AD6"
+   ],
+   [
+    "#FFD08A",
+    "#D8F4FF"
+   ],
+   [
+    "#D2502C",
+    "#2184C8"
+   ],
+   [
+    "#A03050",
+    "#1F5FA8"
+   ]
+  ]
+ },
+ "clips": {
+  "ready": {
+   "length": 1,
+   "loop": true,
+   "face": "focus"
+  },
+  "idle": {
+   "length": 2.4,
+   "loop": true,
+   "face": "happy"
+  },
+  "wave": {
+   "length": 1.6,
+   "loop": true,
+   "face": "happy"
+  },
+  "tease": {
+   "length": 1.6,
+   "loop": false,
+   "face": "happy"
+  },
+  "dive_high_L": {
+   "length": 1.9,
+   "loop": false,
+   "face": "focus",
+   "t": 0.4,
+   "push": 0.14,
+   "land": 0.74,
+   "up": 1.36,
+   "ball_at": [
+    1.683,
+    1.902,
+    0.035
+   ],
+   "hand": [
+    1.622,
+    1.887,
+    -0.155
+   ],
+   "which": "L"
+  },
+  "dive_high_R": {
+   "length": 1.9,
+   "loop": false,
+   "face": "focus",
+   "t": 0.4,
+   "push": 0.14,
+   "land": 0.74,
+   "up": 1.36,
+   "ball_at": [
+    -1.683,
+    1.902,
+    0.035
+   ],
+   "hand": [
+    -1.622,
+    1.887,
+    -0.155
+   ],
+   "which": "R"
+  },
+  "dive_mid_L": {
+   "length": 1.8,
+   "loop": false,
+   "face": "focus",
+   "t": 0.38,
+   "push": 0.14,
+   "land": 0.66,
+   "up": 1.26,
+   "ball_at": [
+    1.696,
+    1.005,
+    0.123
+   ],
+   "hand": [
+    1.643,
+    1.022,
+    -0.049
+   ],
+   "which": "LR"
+  },
+  "dive_mid_R": {
+   "length": 1.8,
+   "loop": false,
+   "face": "focus",
+   "t": 0.38,
+   "push": 0.14,
+   "land": 0.66,
+   "up": 1.26,
+   "ball_at": [
+    -1.696,
+    1.005,
+    0.123
+   ],
+   "hand": [
+    -1.643,
+    1.022,
+    -0.049
+   ],
+   "which": "LR"
+  },
+  "dive_low_L": {
+   "length": 1.7,
+   "loop": false,
+   "face": "focus",
+   "t": 0.36,
+   "push": 0.12,
+   "land": 0.28,
+   "up": 1.16,
+   "ball_at": [
+    1.521,
+    0.173,
+    0.221
+   ],
+   "hand": [
+    1.55,
+    0.273,
+    0.144
+   ],
+   "which": "LR"
+  },
+  "dive_low_R": {
+   "length": 1.7,
+   "loop": false,
+   "face": "focus",
+   "t": 0.36,
+   "push": 0.12,
+   "land": 0.28,
+   "up": 1.16,
+   "ball_at": [
+    -1.521,
+    0.173,
+    0.221
+   ],
+   "hand": [
+    -1.55,
+    0.273,
+    0.144
+   ],
+   "which": "LR"
+  },
+  "jump_mid": {
+   "length": 1.2,
+   "loop": false,
+   "face": "focus",
+   "t": 0.36,
+   "push": 0.18,
+   "land": 0.7,
+   "ball_at": [
+    0,
+    2.209,
+    0.331
+   ],
+   "hand": [
+    0,
+    2.194,
+    0.138
+   ],
+   "which": "LR"
+  },
+  "catch_mid": {
+   "length": 1,
+   "loop": false,
+   "face": "happy",
+   "t": 0.34,
+   "ball": "belly",
+   "ball_at": [
+    0,
+    0.726,
+    0.577
+   ],
+   "hand": [
+    0,
+    0.677,
+    0.57
+   ],
+   "which": "LR"
+  },
+  "hold": {
+   "length": 2,
+   "loop": true,
+   "face": "laugh",
+   "t": 0,
+   "ball": "HandR",
+   "ball_at": [
+    -0.541,
+    1.829,
+    0.2
+   ],
+   "hand": [
+    -0.638,
+    1.671,
+    0.126
+   ],
+   "which": "R"
+  },
+  "miss_L": {
+   "length": 2,
+   "loop": false,
+   "face": "surprise",
+   "land": 0.7,
+   "sad": 1.18,
+   "up": "up_L"
+  },
+  "miss_R": {
+   "length": 2,
+   "loop": false,
+   "face": "surprise",
+   "land": 0.7,
+   "sad": 1.18,
+   "up": "up_R"
+  },
+  "up_L": {
+   "length": 1.2,
+   "loop": false,
+   "face": "sad"
+  },
+  "up_R": {
+   "length": 1.2,
+   "loop": false,
+   "face": "sad"
+  },
+  "oops": {
+   "length": 2.2,
+   "loop": false,
+   "face": "surprise",
+   "sad": 0.8
+  },
+  "sad": {
+   "length": 2.4,
+   "loop": false,
+   "face": "sad",
+   "loopFrom": 0.8
+  },
+  "run": {
+   "length": 0.56,
+   "loop": true,
+   "face": "focus",
+   "speed": 2.98
+  },
+  "kick_R": {
+   "length": 1.1,
+   "loop": false,
+   "face": "focus",
+   "t": 0.24,
+   "ball": [
+    -0.09,
+    0.2,
+    0.42
+   ]
+  },
+  "win": {
+   "length": 2.4,
+   "loop": true,
+   "face": "laugh"
+  }
+ },
+ "bytes": 326712
+}
