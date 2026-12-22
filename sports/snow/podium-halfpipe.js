@@ -10,7 +10,9 @@
 const FLAGS = [0x8a3fd1, 0xffc23a, 0x36b5e0, 0xff4d8d, 0xff8a3d, 0x2fbf6a], MEDAL = ['#f5b521', '#b9c3d6', '#d08a4a'];
 const STEP = [[0, 1.0], [-1.38, 0.7], [1.38, 0.45]];   // x and height of the 1st, 2nd and 3rd step (-x = the viewer's left)
 
-export function makePodiumHP(E) {
+// (2026-12-22, Sky Peaks, lead: "the tall flags stand right in front of the fox: move them to the left and right, so the fox's face is free")
+// o.flagX0: how far out the first pair of flags stands (1.0 = the old podium); o.bunting: false leaves the string of pennants out
+export function makePodiumHP(E, o = {}) {
   const THREE = E.THREE, V3 = (x, y, z) => new THREE.Vector3(x, y, z), G = new THREE.Group(); G.visible = false; E.scene.add(G);
   const P = { on: false, t: 0, list: [], signs: [], group: G, bits: [] };
   if (!document.getElementById('hpPodCss')) { const st = document.createElement('style'); st.id = 'hpPodCss'; st.textContent = 'body.hppod #hud,body.hppod #combo,body.hppod #bars,body.hppod #trickCard,body.hppod #friendChip{display:none!important}'; document.head.appendChild(st); }
@@ -38,10 +40,10 @@ export function makePodiumHP(E) {
   // feather flags down both sides, and bunting behind the podium
   const flagGeo = (() => { const g = new THREE.PlaneGeometry(0.62, 2.9, 2, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = (p.getY(i) + 1.45) / 2.9, w = Math.max(0, Math.sin(Math.PI * Math.max(0, Math.min(1, u * 1.15)))) ** 0.6; p.setX(i, (p.getX(i) + 0.31) * (0.35 + 0.65 * w)); } g.computeVertexNormals(); return g; })();
   const poleGeo = new THREE.CylinderGeometry(0.03, 0.04, 4, 6), poleMat = new THREE.MeshStandardMaterial({ color: 0xdfe6f2, roughness: 0.5 });
-  P.flags = []; FLAGS.forEach((c, i) => { const sx = i % 2 ? 1 : -1, row = Math.floor(i / 2), x = sx * (1.0 + row * 0.95), z = -1.9 - row * 0.7; add(poleGeo, poleMat, x, 2, z, false);
+  P.flags = []; FLAGS.forEach((c, i) => { const sx = i % 2 ? 1 : -1, row = Math.floor(i / 2), x = sx * ((o.flagX0 ?? 1.0) + row * 0.95), z = -1.9 - row * 0.7; add(poleGeo, poleMat, x, 2, z, false);
     const tex = canvasTex(32, 128, (g) => { g.fillStyle = '#' + c.toString(16).padStart(6, '0'); g.fillRect(0, 0, 32, 128); g.fillStyle = 'rgba(255,255,255,.9)'; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(0, 28 + k * 30); g.lineTo(32, 16 + k * 30); g.lineTo(32, 26 + k * 30); g.lineTo(0, 38 + k * 30); g.fill(); } });
     const f = add(flagGeo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, side: THREE.DoubleSide }), x + 0.03, 2.5, z, false); f.userData.ph = i * 1.7; P.flags.push(f); });
-  { const pts = [], cols = [], col = new THREE.Color(), a = V3(-3.4, 2.6, -3.4), b = V3(3.4, 2.6, -3.4), N = 13; for (let i = 0; i < N; i++) { const u0 = i / N, u1 = (i + 0.8) / N, sag = (u) => 2.6 - 0.7 * Math.sin(Math.PI * u), x0 = a.x + (b.x - a.x) * u0, x1 = a.x + (b.x - a.x) * u1;
+  if (o.bunting !== false) { const pts = [], cols = [], col = new THREE.Color(), a = V3(-3.4, 2.6, -3.4), b = V3(3.4, 2.6, -3.4), N = 13; for (let i = 0; i < N; i++) { const u0 = i / N, u1 = (i + 0.8) / N, sag = (u) => 2.6 - 0.7 * Math.sin(Math.PI * u), x0 = a.x + (b.x - a.x) * u0, x1 = a.x + (b.x - a.x) * u1;
       pts.push(x0, sag(u0), -3.4, x1, sag(u1), -3.4, (x0 + x1) / 2, sag((u0 + u1) / 2) - 0.42, -3.4); col.setHex(FLAGS[i % FLAGS.length]); for (let k = 0; k < 3; k++) cols.push(col.r, col.g, col.b); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals(); add(g, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8 }), 0, 0, 0, false);
     for (const sx of [-1, 1]) add(poleGeo, poleMat, sx * 3.4, 1.3, -3.4, false).scale.y = 0.68; }

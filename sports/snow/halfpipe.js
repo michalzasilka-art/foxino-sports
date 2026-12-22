@@ -1,12 +1,12 @@
-import { makePodiumHP } from './podium-halfpipe.js?v=2';   // (2026-12-03: the 3D podium scene at the end of a run)
+import { makePodiumHP } from './podium-halfpipe.js?v=3';   // (2026-12-03: the 3D podium scene at the end of a run)
 import { makeFlame } from './flamekit.js?v=1';   // (2026-11-27, R8: Patrik's Flame Kit, copied from Foxino Adventures, for the igloo's campfire)
 import { setSnowText, hpuiInstall, trickName, drawSign, SNOW } from './hpui.js?v=4';   // (2026-11-28: the Snowboard text and score look)
-import { hpWorld } from './hpworld.js?v=6';
+import { hpWorld } from './hpworld.js?v=7';
 import { MOODS } from '../mood.js?v=4';   // (the same address as engine.js: the same object, so the preset below is there when the engine asks)
 // (2026-12-21, lead: "a chain of islands in the sky") Sky Peaks' own sky: his maps' blues, the horizon and the fog clearly blue, no mountain ridges
 // (their three colours are the horizon's: the bands melt away), a bright midday sun, a stronger fill and rim so Foxino's purple and orange read from behind
-if (!MOODS.skypeaks) MOODS.skypeaks = { top: 0x3f9bef, hor: 0x98ddff, ridge: [0x98ddff, 0x98ddff, 0x98ddff], sun: 0xfff6e8, sunI: 3.2, sunEl: 0.62, sunK: 0.6, sunAz: 3.14,
-  hemiSky: 0xe8f4ff, hemiGround: 0xa8bcd8, hemi: 1.25, rim: 0xffffff, rimI: 1.1, exposure: 1.0, fogK: 1.2, flakes: 0, flakeA: 0, grade: { sat: 1.15, warm: 0.05, gold: 0, vig: 0.28, con: 0.1, blur: 0, glow: 0 } };   // (2026-12-21, Sky Peaks: the new course's world: islands, clouds, the lanes' models)
+if (!MOODS.skypeaks) MOODS.skypeaks = { top: 0x3f9bef, hor: 0x98ddff, ridge: [0x98ddff, 0x98ddff, 0x98ddff], sun: 0xfff6e8, sunI: 2.0, sunEl: 0.62, sunK: 0, sunAz: 3.14,
+  hemiSky: 0xe8f4ff, hemiGround: 0xa8bcd8, hemi: 0.3, rim: 0xffffff, rimI: 1.1, exposure: 1.05, fogK: 1.2, flakes: 0, flakeA: 0, grade: { sat: 1.1, warm: 0, gold: 0, vig: 0.22, con: 0.1, blur: 0, glow: 0 } };   // (2026-12-21, Sky Peaks: the new course's world: islands, clouds, the lanes' models)
 const HP2 = !/[?&]hp=old/.test(location.search + (() => { try { return window.parent !== window ? '&' + window.parent.location.search.slice(1) : ''; } catch (e) { return ''; } })());   // (2026-12-21, Michal: "completly redesign ... the halfpipe game": the new course is the game; ?hp=old = the course before)
 const HP2_ORDER = ['k1', 'r1', 'r2', 'k2', 'k4', 'p', 'r3', 'r4', 'k3', 'big'];   // (Sky Peaks: one fixed run; the campfire cave rides between the table top and the step-up; see models/hp2/course.json)
 import { tripoLoad, tripoField, tripoTick, tripoReset, tripoLodK, lampGlow, pineImpostor, forestWall, freeBakes, lodTrees } from './tripodress.js?v=4';   // (2026-12-01: the Tripo scene dressing)
@@ -1455,7 +1455,7 @@ export default {
     if (!HP2) { S.mount = await E.addMountains(-240, 0x8890c8); applyLook(E); }   // (Sky Peaks: the mood's sky and far peaks)   // (S5: the location's sky, light and mountains)
     prog(60, 'Waxing the board…');
     S.a = NB ? await E.makeBoarder({ url: RIDER_URL }) : await E.makeActor({ gear: 'board' });
-    if (HP2) hpLift(S.a.g, 0.24);
+    if (HP2) hpLift(S.a.g, 0.42);   // (2026-12-22: the sun now comes from the front right for the snow facets, so from behind he needs more of his own colour)
     if (/[?&]party=1/.test(location.search)) { S.ghost = NB ? await E.makeBoarder({ friend: true, url: RIDER_URL }) : await E.makeActor({ gear: 'board', kit: E.FRIEND_KIT }); S.ghost.g.visible = false; S.ghost.g.traverse((o) => { o.castShadow = false; o.userData.noCast = true; }); if (HP2) hpLift(S.ghost.g, 0.2); }   /* (2026-11-25: the friend casts no shadow: under 100k a frame) */
     E.groundAt = (x, z) => gY(x, z) + (z > PIPE_A && z < PIPE_B && Math.abs(x - (S.pipeX || 0)) < W() + DECK ? pipeY(Math.abs(x - (S.pipeX || 0))) : 0) - 0.2;
     S.dd0 = E.drawDist = E.MP.on ? 118 : 155;   /* (2026-11-25: the longer course in deep forest: the far rows are the cheap firs; under 100k a frame) */
@@ -1561,7 +1561,7 @@ export default {
   // result goes on to the lobby or the end screen. With a friend: the higher score on the 1st step, the other on the 2nd. Alone the medal picks
   // the step (gold 1st, silver 2nd, bronze 3rd, none: on the snow beside it).
   async podium(E, res) {
-    if (!S.a || S.phase !== 'stop' || CLS) return; if (!S.pod) S.pod = makePodiumHP(E);
+    if (!S.a || S.phase !== 'stop' || CLS) return; if (!S.pod) S.pod = makePodiumHP(E, HP2 ? { flagX0: 3.3, bunting: false } : {});
     const QP = new URLSearchParams(location.search), bot = QP.has('bot'), me = { actor: S.a, name: (QP.get('name') || '').slice(0, 12) || 'You', score: `${S.pts} pts`, sub: `${E.right}/${E.asked} right`, me: true }, list = [me];
     const f = S.ghost && E.friend && (E.friend.p != null || E.friend.done) ? E.friend : null;
     if (f) { if (!f.done) { E.banner(`WAITING FOR ${String(f.name || QP.get('fname') || 'your friend').toUpperCase()}…`, '', 2200); const t0 = performance.now(); await E.until(() => f.done || performance.now() - t0 > 8000); }
@@ -1606,7 +1606,7 @@ export default {
     if (CLS) { clsPost({ cls: 'ready' }); await E.until(() => S.clsGo); }   /* (the class: every phone starts when the teacher presses START) */   // (H33: the answer-button styles are there from the first question)
     await this.intro(E);   // (S4: the location card spins in and zooms into the place; the camera sweeps down to him during the count)
     E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
-    E.banner('GO!', S.loc && S.loc.id === 'alaska' ? `${QN} QUESTIONS · NATURAL JUMPS · ICE CAVE · BIG LINE` : S.loc && S.loc.id === 'norway' ? `${QN} QUESTIONS · PARK · FOREST PATH · FROZEN RIVER` : `${QN} QUESTIONS · KICKERS · RAILS · PIPE · BIG AIR`, 900); S.phase = 'line';
+    E.banner('GO!', S.loc && S.loc.id === 'alaska' ? `${QN} QUESTIONS · NATURAL JUMPS · ICE CAVE · BIG LINE` : S.loc && S.loc.id === 'norway' ? `${QN} QUESTIONS · PARK · FOREST PATH · FROZEN RIVER` : `${QN} QUESTIONS · KICKERS · RAILS · PIPE · BIG AIR`, 900); S.phase = 'line'; if (HP2) E.snapCam();   // (Sky Peaks: the ride camera from the first frame after GO; easing in from the sweep left him off the side for two frames)
     const at = (dy = 1.5) => S.a.g.position.clone().setY(S.a.g.position.y + dy);
     let chain = Promise.resolve();   // (the points fly into the total one after another)
     const free = (pts) => { chain = chain.then(() => scoreFly(E, pts, at())).then(() => { S.pts += pts; E.send({ p: Math.min(0.95, S.s / STOP_Z), v: `${S.pts}` }); }); };
@@ -1701,8 +1701,8 @@ export default {
       S.s = 1; S.d = 0; S.v = 4; y = 0;
       a.g.position.set(0, -S.s * S.SL, S.s); a.g.rotation.set(0, 0, 0); a.g.rotateX(SLA());
       if (a.isClip) { a.want('stance_idle'); a.update(dt || rdt); } else { a.pose(this.ridePose(t, 0), 8, rdt); a.update(); }
-      const Pp = a.g.position, ang = t * 0.15 + 0.6;
-      bannerFade(E, rdt); lookTick(E); if (S.phase === 'drop' && S.intro) this.introCam(E, THREE, Pp); else E.cam(new THREE.Vector3(Pp.x + Math.cos(ang) * 3.6, Pp.y + 1.5, Pp.z + Math.sin(ang) * 3.6), new THREE.Vector3(Pp.x, Pp.y + 0.8, Pp.z), 3, 50);
+      const Pp = a.g.position, ang = HP2 ? 0.34 + 0.22 * Math.sin(t * 0.25) : t * 0.15 + 0.6;   // (Sky Peaks, lead: "turn the menu camera so the cabin, pines and blue sky are behind him": from his downhill right, low, looking up the hill to the hut)
+      bannerFade(E, rdt); lookTick(E); if (S.phase === 'drop' && S.intro) this.introCam(E, THREE, Pp); else if (HP2) E.cam(new THREE.Vector3(Pp.x + Math.cos(ang) * 5.4, Pp.y + 0.45, Pp.z + Math.sin(ang) * 5.4), new THREE.Vector3(Pp.x - 0.4, Pp.y + 1.25, Pp.z - 0.3), 3, 50); else E.cam(new THREE.Vector3(Pp.x + Math.cos(ang) * 3.6, Pp.y + 1.5, Pp.z + Math.sin(ang) * 3.6), new THREE.Vector3(Pp.x, Pp.y + 0.8, Pp.z), 3, 50);
       E.focusAt = Pp; E.focus = 4; E.hud('0', 'SNOWBOARD'); if (S.ghost && E.MP.on) this.friendGhost(E, t, rdt); viewLod(E); return;
     }
     S.s += S.v * dt;
@@ -1890,6 +1890,8 @@ export default {
         const K = FEAT.find((f) => f.k === 'kick' && cz > f.s - 2 && cz < f.s + f.len + (f.table || 0) + 3 && Math.abs(pos.x - X(cz)) < (f.w || 3) / 2 + 2.5); if (K) { const top = -cz * S.SL + V(cz) + (K.lip || 1) + (K.table ? 0.4 : 0); pos.y = Math.max(pos.y, top + 3.4); } }   /* (and beside a kicker or table top: over its top, never at the height of its side) (N14 polish: the wider zone covers the box models' end ramps, so the lens never presses into a box's top) */   // (never sitting on a rail (the rainbow arch passed just under the lens): over it)
       look = new THREE.Vector3(P.x, P.y + (big ? 1.6 : 0.7) + (HP2 && !inPipe && !air ? (innerWidth < innerHeight ? 1.5 : 0.9) : 0), P.z + ahead);   // (Sky Peaks: aimed higher: about half ground, half sky and islands) k = wide ? (innerWidth < innerHeight ? 11 : 7) : 5; fov = air && innerWidth > innerHeight ? 50 : 60;   /* (a portrait phone: a narrow screen shows any lag, so it keeps up faster) */
     }
+    if (HP2 && S.hpW && S.hpW.fire && S.a) { const F = S.hpW.fire, z = S.a.g.position.z, u = ss5((z - 141) / 7) * (1 - ss5((z - F.z + 1) / 6));   // (2026-12-22, lead: "let the camera swing towards the fire a little": the look slides toward the campfire on the way in, back out past it)
+      if (u > 0) { look.x += (F.x * 0.6 - look.x) * 0.75 * u; pos.x -= 0.8 * u; } }
     if (HP2 && S.phase === 'bair' && S.airT > 0) { const u = ss5((S.air / S.airT - 0.4) / 0.3), lz = BIG.s + BIG.len + 92;   // (2026-12-22, lead: "from the top of the flight on, let the camera tip down and forward, so the island, the finish gate and the fox come into view well before landing")
       if (u > 0) { pos.y += 3.2 * u; pos.z -= 2 * u; const tgt = new THREE.Vector3(X(lz), -lz * S.SL + 1, lz); look.lerp(tgt, 0.5 * u); } }
     if (inGap(pos.z)) { const cx = X(pos.z), lim2 = gapHW(pos.z) - 2; pos.x = cx + Math.max(-lim2, Math.min(lim2, pos.x - cx)); }   // (R4: never inside the rock walls)
@@ -1943,8 +1945,14 @@ function acesInv(THREE, c, exp) {   // the colour that three's ACESFilmicToneMap
 function hpSkyFix(E) {
   if (QF.sky) return; const sky = E.scene.children.find((o) => o.userData && o.userData.moodSky); if (!sky || !E.scene.fog) return; QF.sky = sky;
   const m = sky.material; if (m && m.fragmentShader) { const fsh = m.fragmentShader.replace(/float h0 = [\s\S]*?if \(el < h2\)[^\n]*\n/, ''); if (fsh !== m.fragmentShader) { m.fragmentShader = fsh; m.needsUpdate = true; } else console.warn('[hp] sky: ridge code not found'); }
-  QF.fogC = acesFit(E.THREE, m.uniforms.uHor.value, E.renderer.toneMappingExposure);
+  const g0 = 'vec3 c = mix(uHor, uTop, pow(smoothstep(-.02, .5, el), .62));'; if (m.fragmentShader.includes(g0)) { m.uniforms.uVh = { value: 1 }; m.fragmentShader = 'uniform float uVh;\n' + m.fragmentShader.replace('if (el < -.015) c = uHor;', '').replace(g0, 'float v = gl_FragCoord.y / uVh; vec3 c = mix(uR0, uHor, smoothstep(.5, .68, v)); c = mix(c, uTop, max(smoothstep(.74, .97, v), smoothstep(.02, .25, el)));'); m.needsUpdate = true; }   // (by the height on the screen: running down a 17-degree hill nearly all the sky in view lies below eye level, so the dome's own up-angle gave one flat colour)
+  if (window.HPS === S) S.QF = QF; const T = E.THREE; QF.skyIn = SKY_IN.map((v) => new T.Color().setRGB(...v)); QF.fogC = QF.skyIn[2]; QF.sunV = new T.Vector3(0.5, 0.75, 0.45).normalize().multiplyScalar(90);
 }
+// (2026-12-22, lead: "lower half still greenish-grey teal ... #59aff5 top, #98ddff middle, #ddefff only at the very bottom" and the snow facets washed out)
+// Sky Peaks draws without tone mapping, like Blender's Standard view the lanes model in (ACES pulled the blues to teal-grey, pressed the white and
+// pale blue facets together and paled the run-ins; Neutral still paled the orange); lights set to match (sun 2.0, sky light 0.3). The
+// shared post pass tone-maps the sky too, so these are the inputs that come out as #59aff5 / #98ddff / #ddefff on screen (measured: lookcal.cjs)
+const SKY_IN = [[0.15, 0.429, 0.826], [0.354, 0.695, 1.0], [0.709, 0.824, 1.0]];   // (linear, through the post grade: on screen ~#59aff5 / #98ddff / #ddefff)
 // (#98ddff is brighter and bluer than ACES can give back exactly: the exact inverse needs a negative red; a short search finds the nearest one it can: #9bd9f6)
 function acesFit(THREE, c, exp = 1) {
   const OUT = new THREE.Matrix3().set(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602), IN = new THREE.Matrix3().set(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777);
@@ -1956,14 +1964,16 @@ function acesFit(THREE, c, exp = 1) {
   return best;
 }
 function hpQFrame(E) {
-  if (HP2) { hpSkyFix(E); if (QF.fogC && E.scene.fog) E.scene.fog.color.copy(QF.fogC); }
+  if (HP2) { hpSkyFix(E); if (QF.fogC && E.scene.fog) E.scene.fog.color.copy(QF.fogC); const R = E.renderer; const tmW = QF.tm ?? E.THREE.NoToneMapping; if (R.toneMapping !== tmW) R.toneMapping = tmW;
+    if (QF.sky && QF.skyIn) { const U = QF.sky.material.uniforms; if (U.uVh) { E.renderer.getDrawingBufferSize(QF.dbs || (QF.dbs = new E.THREE.Vector2())); U.uVh.value = QF.dbs.y; } U.uTop.value.copy(QF.skyIn[0]); U.uHor.value.copy(QF.skyIn[1]); U.uR0.value.copy(QF.skyIn[2]); }
+    if (QF.sunV) { E.sun.position.copy(E.sun.target.position).add(QF.sunV); E.sun.updateMatrixWorld(); E.sun.target.updateMatrixWorld(); } }
   if (!HP2 || !S.qfArm || !S.a) return; const rdt = S.qfArm; S.qfArm = 0; const cam = E.camera, H = innerHeight, tf = Math.tan(cam.fov * Math.PI / 360);
   const open = SIGN.on && SIGN.q && (!SIGN.res || document.body.classList.contains('tabs')) && S.phase !== 'stop' && S.phase !== 'menu';   // (2026-12-22 sheet: after the answer the buttons stay a moment with the right word green: he stays clear of them until they go)
   let want = 0;
   if (open) {
     const B = hpBodyPx(E, cam); if (B) {
       const ang = (px) => Math.atan((1 - 2 * px / H) * tf), pad = 8;   // (a pixel row → its angle from the axis)
-      const top = (SIGN.botPx || 0) + pad; let bot = H - 24;   // (the progress line at the very bottom)
+      const top = Math.max(14, (SIGN.botPx || 0) + pad); let bot = H - 32;   // (the progress line at the very bottom)
       for (const el of document.querySelectorAll('.hpClock, body.tabs .blabel')) { const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue; if (r.right > B.x0 - pad && r.left < B.x1 + pad) bot = Math.min(bot, r.top - pad); }
       const lo = B.a1 - ang(top), hi = B.a0 - ang(bot);   // (the tilt must be at least lo (his head under the sign) and at most hi (his board over the buttons))
       const base = 0;   // (measured with the camera as the engine aimed it this frame: the tilt is absolute, never added up)
@@ -1972,6 +1982,10 @@ function hpQFrame(E) {
     }
     const age = (performance.now() - SIGN.t0) / 1000;   // (eased in over the first 0.3 s, then held exactly: he never slips under a button while the question is open)
     S.qPitch = age < 0.3 ? (S.qPitch || 0) + (want - (S.qPitch || 0)) * Math.min(1, rdt * 20) : want;
+  } else if (S.phase !== 'menu' && S.phase !== 'stop' && !(S.pod && S.pod.on)) {   // (2026-12-22, lead: "whole body in the picture in every frame of the run, not only during questions": the tilt eases home but never lets him slip off the top or under the progress line)
+    let p = (S.qPitch || 0) * Math.max(0, 1 - rdt * 3.5), z = Math.max(0, (S.qZoom || 0) - rdt * 0.5); const B = hpBodyPx(E, cam);
+    if (B) { const ang = (px) => Math.atan((1 - 2 * px / H) * tf), lo = B.a1 - ang(14), hi = B.a0 - ang(H - 32); if (lo <= hi) p = Math.max(lo, Math.min(hi, p)); else { p = (lo + hi) / 2; z = Math.min(0.35, (S.qZoom || 0) + rdt * 0.8); } }
+    S.qPitch = p; S.qZoom = z;
   } else { S.qPitch = (S.qPitch || 0) * Math.max(0, 1 - rdt * 3.5); S.qZoom = Math.max(0, (S.qZoom || 0) - rdt * 0.5); }
   if (Math.abs(S.qPitch) > 1e-4) { cam.rotateX(S.qPitch); cam.updateMatrixWorld(true); }
 }
