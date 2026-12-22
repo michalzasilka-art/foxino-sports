@@ -155,9 +155,9 @@ void main() {
         float sd = 20.0;
       #endif
       vec2 sp = vToyP * vec2(0.052, 0.118), sx = vec2(uSunXZ.x * 0.004, (uSunXZ.y < 0.0 ? -1.0 : 1.0) * 0.0125);   // (long across the slope, short down it)
-      float near1 = 1.0 - smoothstep(20.0, 62.0, sd), rel = (texture2D(uSnT, sp + sx).r - texture2D(uSnT, sp - sx).r) * near1;
+      float near1 = (1.0 - smoothstep(14.0, 46.0, sd)) * (0.12 + 0.88 * smoothstep(0.42, 0.72, Nw.y)), rel = (texture2D(uSnT, sp + sx).r - texture2D(uSnT, sp - sx).r) * near1;
       #if TOY_SNOW > 1
-        vec2 sp2 = vToyP * vec2(0.19, 0.46) + 0.37, sx2 = vec2(uSunXZ.x * 0.005, (uSunXZ.y < 0.0 ? -1.0 : 1.0) * 0.014); rel += 0.34 * (texture2D(uSnT, sp2 + sx2).r - texture2D(uSnT, sp2 - sx2).r) * (1.0 - smoothstep(6.0, 26.0, sd));
+        vec2 sp2 = vToyP * vec2(0.19, 0.46) + 0.37, sx2 = vec2(uSunXZ.x * 0.005, (uSunXZ.y < 0.0 ? -1.0 : 1.0) * 0.014); rel += 0.34 * (texture2D(uSnT, sp2 + sx2).r - texture2D(uSnT, sp2 - sx2).r) * (1.0 - smoothstep(6.0, 24.0, sd)) * smoothstep(0.42, 0.72, Nw.y);
       #endif
       float sm = getShadowMask() * (1.0 - cov), rm = rel * uRel, sl = nl - rm, s1 = smoothstep(-0.16, 0.34, sl) * sm, s2 = smoothstep(0.34, 0.92, sl) * sm;
       col = mix(mix(uSnS, uSnM, s1), uSnL, s2) * min(vec3(1.12), base / vec3(0.81, 0.88, 0.97)); col = mix(col, uSnS, 0.55 * smoothstep(0.03, 0.42, rm) * near1); col += uSnL * 0.10 * smoothstep(0.03, 0.35, -rm) * sm;   // (the wind's marks: the lee side goes blue, the crest catches the light, also when the light stands high)
