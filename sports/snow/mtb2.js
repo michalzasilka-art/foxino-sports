@@ -213,7 +213,7 @@ export default {
     for (const [x, R] of this.all()) { pose(x, R, dt); clips(x, R); R.carve(x.lean, dt, x.wb || 0); if (R.cur === 'hang') R.acts.hang.timeScale = x === st ? Math.min(12, 1 / Math.max(0.05, E.timeScale ?? E.slow ?? 1)) : 1; if (R.face) R.face.hold = x.air && x.air.J && x.air.ok === false ? 'open' : null; if (R.cur === 'wipeout_fall') { const a = R.acts.wipeout_fall; a.timeScale = a.time > 0.62 && a.time < 1.36 ? 2.8 : 1; } if (x === st) S.act.move(st, R, dt); R.tick(dt); if (/^wipeout/.test(R.cur)) calm(R); if (R !== S.me) { const e = x.s - st.s, menu = S.phase === 'menu' || S.phase === 'start'; R.lod(menu || Math.abs(e) < 13 ? 1 : 2); R.root.visible = menu || st.fin || (e > -(S.slot === 2 && S.racers.some((r) => r.friend && r.st === x) ? 2.2 : (S.cam ? S.cam.back : 6) + 1.5) && e < 150 && !this.atLens(E, x, R) && !S.act.covers(R.root.position)); if (e < 60) R.root.position.y += S.big.lift(x, dt); } }   // (a rival behind the lens is not drawn; a friend close behind him neither, he would stand in front of the player: the line and the map show where he is)
     S.me.lamp(st.s > C.log.s0 - 4 && st.s < C.log.s1 + 3);
     FA.update(rdt); this.fx(E, dt, rdt);
-    W.update(rdt, S.cam ? S.cam.s : st.s, E.camera, S.cam ? S.cam.behind || 0 : 0); W.gate(S.phase !== 'menu'); this.camera(E, rdt, false); W.draw(S.cam ? S.cam.s : st.s, E.camera); this.hud(E);
+    W.update(rdt, S.cam ? S.cam.s : st.s, E.camera, S.cam ? S.cam.behind || 0 : 0); W.gate(S.phase !== 'menu' && !S.big.ahead); this.camera(E, rdt, false); W.draw(S.cam ? S.cam.s : st.s, E.camera); this.hud(E);
   },
   // dust, water and wind; the soft shade of the trees round him; how thick the leaves are over the four parts
   fx(E, dt, rdt) {
