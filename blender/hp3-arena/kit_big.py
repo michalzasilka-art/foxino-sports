@@ -267,7 +267,7 @@ def bridge(l):
             n = 4 if l == 0 else 2
             g.add(rodn(A(k, lerp(FLOOR, z - .8, k / n)), A(k + 1, lerp(FLOOR, z - .8, (k + 1) / n)), .075, 3))
     if l:                                                          # far away the people are painted
-        for r, (a, u, w) in enumerate(BSP):
+        for r, (a, u, w) in enumerate(BSP + [(1.24, 0.0, math.pi), (-.34, .38, 0.0)]):       # (cards have no back: the rows seen from behind get a second one)
             for i in range(28):
                 q = Geo()
                 far_fan(q, 1, 0, 0, 0, 900 + 40 * r + i, 2)
@@ -391,6 +391,9 @@ def finish(l):
             d = -pw + .5 + (2 * pw - 1) * i / (11 if l == 0 else 7)
             q = [lamps.v(at(s, d + a, y + p0 - .50 + h), (0, -e, 0)) for a, h in ((-.17, 0), (0, -.17), (.17, 0), (0, .17))]
             lamps.poly(q if e < 0 else q[::-1])
+    for z0, n in ((p0 - .20, -1), (p1 + .20, 1)):                  # shut between the two plates, below and above
+        U = [at(FS - .84, -pw - .2, y + z0), at(FS - .84, pw + .2, y + z0), at(FS + .84, pw + .2, y + z0), at(FS + .84, -pw - .2, y + z0)]
+        strip4(g, U if n > 0 else U[::-1], (0, 0, n), 'ink', .2, ao=0)
     return g, glow(lamps, '#FFF3D6'), pts
 
 

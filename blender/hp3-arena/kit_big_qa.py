@@ -89,14 +89,14 @@ SV, SF = [], []
 for s in gs:
     for d in gd:
         p = CO.pos(s, d)
-        SV.append((p[0], -p[-1], CO.ride(s, d) if abs(d) < min(4, CO.half_all(s) + .1) and not CO.in_void(s) else CO.ground(s, d)))
+        SV.append((p[0], -p[-1], CO.ride(s, d) if abs(d) < min(4, CO.half_all(s) + .1) and not CO.in_void(s) and not 1136 <= s <= 1200 else CO.y(s) if abs(d) < 4 and 1136 <= s <= 1184 else CO.ride(s, d) if abs(d) < 3.25 and 1184 < s <= 1200 else CO.y(s) - .02 if abs(d) < 4 and 1184 < s <= 1200 else CO.ground(s, d)))
 m = len(gd)
 for i in range(len(gs) - 1):
     for j in range(m - 1):
         a = i * m + j
         SF += [(a, a + 1, a + m + 1), (a, a + m + 1, a + m)]
 SV, SF = np.array(SV), np.array(SF)
-back, seen, D = {}, {}, K['detail']['high']
+back, seen, D = {}, {}, K['detail']
 fwd = lambda h: np.array([math.sin(h), -math.cos(h)])
 for low in (0, 1):
     for c in L[::1 if not low else 2]:
@@ -117,8 +117,8 @@ for low in (0, 1):
                 if k in ('level_R', 'level_L'):
                     bk = (eye[:2] - o[:2]) @ fwd(CO.heading(q['s']) + q['turn']) > 0
                     n = [k] + ([f'levelcrowd_{"back_" if bk else ""}{k[-1]}_{h}' for h in 'ab'] if e < 50 else []) if e < 50 else [f'level_back_{k[-1]}' if bk else k + '_LOD1']
-                elif k in D:
-                    n = k if e < D[k] and not low else k + '_LOD1'
+                elif k in D['high']:
+                    n = k if e < D['low' if low else 'high'][k] else k + '_LOD1'
                 for m in [n] if isinstance(n, str) else n:
                     V, F = world(m, q)
                     VV.append(V), FF.append(F + n0), own.append(np.full(len(F), len(nm)))
@@ -143,6 +143,8 @@ for low in (0, 1):
                 if k != 'snow' and N[i] @ w > 0 and not twin[i]:
                     b = back.setdefault(k, [0, None])
                     b[0] += 1
+                    if os.environ.get('SPOT') and k.startswith(os.environ['SPOT']) and b[0] % 3 == 1:
+                        print('SPOT', k, c['s'], round(d, 1), [round(float(x), 2) for x in on_course(eye + w * d)], round(float((eye + w * d)[2]), 2), 'n', [round(float(x), 2) for x in N[i] / np.linalg.norm(N[i])])
                     s, dd = on_course(eye + w * d)
                     b[1] = ('lens s', c['s'], 'far', round(d, 1), 'at s, d, h', [round(float(x), 2) for x in (s, dd, (eye + w * d)[2])])
 print('3 rays that hit the inside of something:', {k: (v[0], f'of {seen[k]}', v[1]) for k, v in back.items()} or 'none', '| rays', sum(seen.values()), '| never seen:', sorted(set(P) - set(seen)))
