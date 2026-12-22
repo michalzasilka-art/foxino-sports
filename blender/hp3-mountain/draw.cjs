@@ -33,7 +33,7 @@ class Shadow {
 const NS = 256, NT = (() => { const o = new Float32Array(NS * NS); let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); let amp = 1, tot = 0; for (let f = 4; f <= 64; f *= 2) { const g = Array.from({ length: f * f }, rnd); for (let y = 0; y < NS; y++) for (let x = 0; x < NS; x++) { const X = x / NS * f, Y = y / NS * f, i = Math.floor(X), j = Math.floor(Y), a = X - i, b = Y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), G = (p, q) => g[((j + q) % f) * f + ((i + p) % f)]; o[y * NS + x] += amp * ((G(0, 0) * (1 - u) + G(1, 0) * u) * (1 - v) + (G(0, 1) * (1 - u) + G(1, 1) * u) * v); } tot += amp; amp *= 0.55; } let lo = 9, hi = -9; for (const v of o) { lo = Math.min(lo, v); hi = Math.max(hi, v); } return o.map((v) => (v - lo) / (hi - lo)); })();
 const nt = (x, y) => { x = ((x % 1) + 1) % 1 * NS; y = ((y % 1) + 1) % 1 * NS; const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, g = (p, q) => NT[((j + q) % NS) * NS + (i + p) % NS]; return (g(0, 0) * (1 - a) + g(1, 0) * a) * (1 - b) + (g(0, 1) * (1 - a) + g(1, 1) * a) * b; };
 
-const KIND = { snow: 0, rock: 1, body: 2, far: 3, ice: 4 };
+const KIND = { snow: 0, rock: 1, body: 2, far: 3, ice: 4, cloud: 5 };
 function main() {
   const [, , src, file, W0, H0, SS = '1', ...A] = process.argv, opt = Object.fromEntries(A.map((q) => q.split('='))), W = +W0, H = +H0, S = +SS;
   const sc = JSON.parse(fs.readFileSync(path.join(src, opt.scene || 'scene.json'), 'utf8')), L = sc.light, cam = { ...sc.cam }; for (const q of ['pitch', 'yaw', 'roll', 'fov']) if (opt[q] != null) cam[q] = +opt[q];
@@ -45,11 +45,12 @@ function main() {
   const maps = (sc.shadow || []).map((q) => { const s = new Shadow(sun, q.c, q.r, q.S); for (const m of ms) if (m.shadow !== false && m.k !== 3) s.add(m); return s; });
   // the haze: its colour depends on how high the look goes and how near the sun it is
   const HZ = L.haze.map(([e, c]) => [e, hex(c)]), glow = hex(L.glow || '#ffd894'), hz = (e, q) => { let i = 0; while (i < HZ.length - 2 && e > HZ[i + 1][0]) i++; const t = sst(HZ[i][0], HZ[i + 1][0], e), g = (L.glowK || 0) * Math.max(0, q) ** (L.glowP || 6); return [0, 1, 2].map((c) => { const v = HZ[i][1][c] + (HZ[i + 1][1][c] - HZ[i][1][c]) * t; return v + (glow[c] - v) * Math.min(1, g); }); };
-  const rim = hex('#ffedc7'), sunC = L.sunC, M = L.M, AA = L.A, rose = L.rose || [0, 0, 0];
+  const rim = hex('#ffedc7'), sunC = L.sunC, M = L.M, AA = L.A, rose = L.rose || [0, 0, 0], FL = norm(L.fill || [0, 1, 0]), FK = L.fillK || 0;
+  const CR = (L.cloudRamp || ['#fff1d4', '#e6d2d6', '#9793d0', '#5a55a6']).map(hex), cramp = (t) => { t = cl(t) * 3; const i = Math.min(2, Math.floor(t)), k = t - i, a = CR[3 - i], b = CR[2 - i]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
   const out = new Float32Array(W * H * 3), zd = new Float32Array(W * H), BH = Math.max(64, Math.ceil(H / (S > 1 ? 6 : 1)));
   const vs = ms.map((m) => { const V = new Float32Array(m.n * 3); for (let i = 0; i < m.n; i++) { const x = m.P[i * 3] - E[0], y = m.P[i * 3 + 1] - E[1], z = m.P[i * 3 + 2] - E[2]; V[i * 3] = (R[0] * x + R[1] * y + R[2] * z) * f / as; V[i * 3 + 1] = (U[0] * x + U[1] * y + U[2] * z) * f; V[i * 3 + 2] = F[0] * x + F[1] * y + F[2] * z; } return V; });
   for (let band = 0; band < H; band += BH) {
-    const h0 = band * S, hh = Math.min(BH, H - band) * S, w = W * S, zb = new Float32Array(w * hh).fill(1e9), g = new Float32Array(w * hh * 6), kb = new Uint8Array(w * hh), NZ = 0.15, FH = H * S;
+    const h0 = band * S, hh = Math.min(BH, H - band) * S, w = W * S, zb = new Float32Array(w * hh).fill(1e9), g = new Float32Array(w * hh * 6), kb = new Uint8Array(w * hh), NZ = 0.15, FH = H * S, hasC = ms.some((m) => m.k === 5), z2 = hasC && new Float32Array(w * hh).fill(1e9), g2 = hasC && new Float32Array(w * hh * 4);
     ms.forEach((m, mi) => { const V = vs[mi], { N, C, I, U: UV, k } = m, tint = m.tint || [1, 1, 1];
       const at = (i) => { const r = [V[i * 3], V[i * 3 + 1], V[i * 3 + 2], N[i * 3], N[i * 3 + 1], N[i * 3 + 2], C[i * 3] * tint[0], C[i * 3 + 1] * tint[1], C[i * 3 + 2] * tint[2]]; if (UV) r.push(UV[i * 2], UV[i * 2 + 1]); return r; }, cut = (a, b) => { const t = (NZ - a[2]) / (b[2] - a[2]); return a.map((q, i) => q + (b[i] - q) * t); };
       for (let t = 0; t < I.length; t += 3) { const za = V[I[t] * 3 + 2], z1 = V[I[t + 1] * 3 + 2], z2 = V[I[t + 2] * 3 + 2]; if (za < NZ && z1 < NZ && z2 < NZ) continue;
@@ -58,7 +59,7 @@ function main() {
       function tri(a, b, c) {
         const ax = (a[0] / a[2] * 0.5 + 0.5) * w, ay = (0.5 - a[1] / a[2] * 0.5) * FH - h0, bx = (b[0] / b[2] * 0.5 + 0.5) * w, by = (0.5 - b[1] / b[2] * 0.5) * FH - h0, cx = (c[0] / c[2] * 0.5 + 0.5) * w, cy = (0.5 - c[1] / c[2] * 0.5) * FH - h0, ar = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (ar >= -1e-9) return;
         const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5)), x1 = Math.min(w - 1, Math.floor(Math.max(ax, bx, cx) - 0.5)), y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5)), y1 = Math.min(hh - 1, Math.floor(Math.max(ay, by, cy) - 0.5)), ia = 1 / a[2], ib = 1 / b[2], ic = 1 / c[2];
-        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + 0.5, py = y + 0.5, u = ((bx - px) * (cy - py) - (cx - px) * (by - py)) / ar, v = ((cx - px) * (ay - py) - (ax - px) * (cy - py)) / ar, q = 1 - u - v; if (u < 0 || v < 0 || q < 0) continue; const z = 1 / (u * ia + v * ib + q * ic), i = y * w + x; if (z >= zb[i]) continue; zb[i] = z; kb[i] = k; const pa = u * ia * z, pb = v * ib * z, pc = q * ic * z, j = i * 6;
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + 0.5, py = y + 0.5, u = ((bx - px) * (cy - py) - (cx - px) * (by - py)) / ar, v = ((cx - px) * (ay - py) - (ax - px) * (cy - py)) / ar, q = 1 - u - v; if (u < 0 || v < 0 || q < 0) continue; const z = 1 / (u * ia + v * ib + q * ic), i = y * w + x; if (k === 5) { if (z >= z2[i]) continue; z2[i] = z; const pa = u * ia * z, pb = v * ib * z, pc = q * ic * z; for (let e = 0; e < 4; e++) g2[i * 4 + e] = a[3 + e] * pa + b[3 + e] * pb + c[3 + e] * pc; continue; } if (z >= zb[i]) continue; zb[i] = z; kb[i] = k; const pa = u * ia * z, pb = v * ib * z, pc = q * ic * z, j = i * 6;
           g[j] = a[3] * pa + b[3] * pb + c[3] * pc; g[j + 1] = a[4] * pa + b[4] * pb + c[4] * pc; g[j + 2] = a[5] * pa + b[5] * pb + c[5] * pc;
           if (UV && T) { const X = cl(a[9] * pa + b[9] * pb + c[9] * pc) * (T.w - 1), Y = cl(a[10] * pa + b[10] * pb + c[10] * pc) * (T.h - 1), o = 8 + (Math.round(Y) * T.w + Math.round(X)) * 3; for (let e = 0; e < 3; e++) g[j + 3 + e] = T.t[T.b[o + e]] * tint[e]; }
           else { g[j + 3] = a[6] * pa + b[6] * pb + c[6] * pc; g[j + 4] = a[7] * pa + b[7] * pb + c[7] * pc; g[j + 5] = a[8] * pa + b[8] * pb + c[8] * pc; } }
@@ -72,7 +73,7 @@ function main() {
         if (K === 3) col = [b0, b1, b2];                                       // (the far world is painted: its light is already in its colours)
         else {
           const nl = nx * sun[0] + ny * sun[1] + nz * sun[2]; let sh = 1; if (nl > -0.25) { for (const s of maps) { const o = 0.02 + s.r / s.S * 5, r = s.at(X + nx * o, Y + ny * o, Z + nz * o, o * 0.6); if (r >= 0) { sh = r; break; } } }
-          const wrap = K === 0 ? sst(-0.22, 0.62, nl) : sst(-0.15, 0.55, nl); let lit = wrap * sh; const fr = 1 - cl(nx * Vx + ny * Vy + nz * Vz), up = 0.90 + 0.14 * ny; col = [0, 0, 0];
+          const wrap = K === 0 ? sst(-0.22, 0.62, nl) : sst(-0.15, 0.55, nl); let lit = wrap * sh; const fr = 1 - cl(nx * Vx + ny * Vy + nz * Vz), up = (0.90 + 0.14 * ny) * (K === 1 ? 1 - FK * 0.5 + FK * Math.max(0, nx * FL[0] + ny * FL[1] + nz * FL[2]) * 1.5 : 1); col = [0, 0, 0];
           const gx = Math.max(0, b1 - Math.max(b0, b2)), rr = Math.max(0, b0 - Math.max(b1, b2)), wl = Math.min(b0, b1, b2) * cl((b0 - b2) * 3), G = [-0.22, 0.18, 0.08], Q = [0.13 * Math.min(1, b0 * 1.6 - 0.35), -0.035, -0.02], WL = K === 2 ? [0.11, 0.085, -0.17] : [0, 0, 0], hi = 0.22 * sst(0.8, 1, nl), rk = [0.05, 0.16, 0.30, 0, 0.3][K] * sst(0.5, 1, fr) ** 2 * cl(ny + 0.4);
           const hx = sun[0] + Vx, hy = sun[1] + Vy, hzz = sun[2] + Vz, hl = Math.hypot(hx, hy, hzz), nh = Math.max(0, (nx * hx + ny * hy + nz * hzz) / hl), spc = K === 0 ? 0.10 * nh ** 26 : K === 1 ? 0.10 * nh ** 14 : K === 4 ? 0.6 * nh ** 60 : 0.10 * nh ** 18;
           for (let c = 0; c < 3; c++) { const s = Math.max(0, b[c] * M[c] + AA[c] * (K === 1 ? 0.45 : 1) + gx * G[c] + rr * Q[c] + wl * WL[c]) * up, su = (b[c] + (b[c] * 0.92 + [0.154, 0.17, 0.07][c] - b[c]) * hi) * sunC[c]; col[c] = s + (su - s) * lit; if (K === 0) col[c] += rose[c] * 4 * lit * (1 - lit) * b[c]; col[c] += rk * rim[c] * (0.35 + 0.65 * sst(0, 0.5, b[c])) * (0.4 + 0.6 * sh) + spc * lit * sunC[c]; }
@@ -80,11 +81,16 @@ function main() {
         }
         const tt = (L.fogK || 1) * (1 - Math.exp(-Math.max(0, D * rl - L.fog[0]) / L.fog[1] * (L.mist ? 1 + L.mist[2] * sst(L.mist[0], L.mist[1], Y) : 1))); for (let c = 0; c < 3; c++) col[c] += (hc[c] - col[c]) * tt;
       }
+      if (hasC && z2[i] < 1e8 && z2[i] < D) {                          // the powder cloud: light sinks into it, its rim is thin
+        const D3 = z2[i]; let nx = g2[i * 4], ny = g2[i * 4 + 1], nz = g2[i * 4 + 2]; const A = g2[i * 4 + 3], l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const X = E[0] + rx * D3, Y = E[1] + ry * D3, Z = E[2] + rz * D3, nl = nx * sun[0] + ny * sun[1] + nz * sun[2], ndv = -(nx * rx + ny * ry + nz * rz) / rl;
+        let sh = 1; for (const s of maps) { const r = s.at(X + nx * 0.12, Y + ny * 0.12, Z + nz * 0.12, 0.05); if (r >= 0) { sh = r; break; } }
+        const lit = sst(-0.35, 0.75, nl) * (0.25 + 0.75 * sh), c5 = cramp(0.10 + 0.12 * ny + 0.34 * A + 0.62 * lit * (0.45 + 0.55 * A) + 0.22 * sst(0.55, 0, ndv) * Math.max(0, q + 0.3)), al = sst(0.03, 0.42, ndv) * sst(0, 0.45, (D - D3) * rl) * sst(0.4, 1.4, D3), t = (L.fogK || 1) * (1 - Math.exp(-Math.max(0, D3 * rl - L.fog[0]) / L.fog[1])); for (let c = 0; c < 3; c++) col[c] += (c5[c] + (hc[c] - c5[c]) * t - col[c]) * al; if (al > 0.5) zd[o] += (D3 - Math.min(D, 1e5)) * W2;
+      }
       for (let c = 0; c < 3; c++) out[o * 3 + c] += srgb(Math.min(1.2, col[c])) * W2;
     }
   }
   // ---------- clouds of snow: soft lit balls with a torn edge, far ones first. sh = how much sun reaches this one (0..1)
-  const pr = (p) => { const d = [p[0] - E[0], p[1] - E[1], p[2] - E[2]]; return [dot(R, d), dot(U, d), dot(F, d)]; }, PC = (L.cloud || ['#ffe9c8', '#d79fb0', '#7a74b8', '#4d468f']).map(hexs), ramp = (t) => { t = cl(t) * 3; const i = Math.min(2, Math.floor(t)), k = sst(0, 1, t - i), a = PC[3 - i], b = PC[2 - i]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
+  const pr = (p) => { const d = [p[0] - E[0], p[1] - E[1], p[2] - E[2]]; return [dot(R, d), dot(U, d), dot(F, d)]; }, PC = (L.cloud || ['#fff1d6', '#e6d3d8', '#9f9ad4', '#6661b0']).map(hexs), ramp = (t) => { t = cl(t) * 3; const i = Math.min(2, Math.floor(t)), k = sst(0, 1, t - i), a = PC[3 - i], b = PC[2 - i]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
   const sv = [dot(R, sun), dot(U, sun), dot(F, sun)], uv = [R[1], U[1], F[1]], PF = opt.puffs === '0' ? [] : (sc.puffs || []).map((b) => ({ ...b, v: pr(b.p) })).filter((b) => b.v[2] > 0.35).sort((a, b) => b.v[2] - a.v[2]);
   for (const b of PF) {
     const [px, py, z] = b.v, sx = (px * f / as / z * 0.5 + 0.5) * W, syy = (0.5 - py * f / z * 0.5) * H, Rr = b.r * f / z * H / 2, st = b.st || 1; if (sx + Rr * st < 0 || sx - Rr * st > W || syy + Rr * st < 0 || syy - Rr * st > H || Rr < 0.3) continue;
