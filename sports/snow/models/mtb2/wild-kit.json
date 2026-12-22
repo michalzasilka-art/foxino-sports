@@ -1,8 +1,8 @@
 {
  "forest_giant_01": {
   "tris": [
-   1083,
-   449,
+   1783,
+   783,
    139,
    56,
    13
@@ -31,8 +31,8 @@
  },
  "forest_giant_02": {
   "tris": [
-   1083,
-   449,
+   1775,
+   783,
    139,
    56,
    13
@@ -61,8 +61,8 @@
  },
  "forest_giant_lean_01": {
   "tris": [
-   1083,
-   449,
+   1765,
+   779,
    139,
    56,
    13
@@ -88,6 +88,60 @@
    "from": 7.0,
    "top": 17.45
   }
+ },
+ "forest_giant_near_01": {
+  "tris": [
+   833,
+   297
+  ],
+  "size_xyz_m": [
+   4.98,
+   18.25,
+   5.25
+  ],
+  "shadow": {
+   "r": 2.0,
+   "h": 13.0
+  },
+  "lod_from": [
+   0
+  ]
+ },
+ "forest_giant_near_02": {
+  "tris": [
+   833,
+   297
+  ],
+  "size_xyz_m": [
+   4.6,
+   19.24,
+   5.15
+  ],
+  "shadow": {
+   "r": 2.0,
+   "h": 14.0
+  },
+  "lod_from": [
+   0
+  ]
+ },
+ "forest_giant_near_lean_01": {
+  "tris": [
+   833,
+   297
+  ],
+  "size_xyz_m": [
+   5.59,
+   18.25,
+   5.87
+  ],
+  "shadow": {
+   "r": 2.0,
+   "h": 13.0
+  },
+  "lod_from": [
+   0
+  ]
  },
  "forest_snag_01": {
   "tris": [
@@ -445,14 +499,14 @@
  },
  "forest_fall_stump_01": {
   "tris": [
-   436,
-   146,
-   34
+   480,
+   174,
+   50
   ],
   "size_xyz_m": [
-   3.29,
-   2.33,
-   3.26
+   3.78,
+   3.87,
+   3.75
   ],
   "shadow": null,
   "lod_from": [
@@ -462,15 +516,15 @@
  },
  "forest_fall_tree_01": {
   "tris": [
-   865,
-   388,
-   141,
+   1545,
+   702,
+   144,
    13
   ],
   "size_xyz_m": [
-   4.77,
-   17.31,
-   4.91
+   5.92,
+   24.07,
+   6.09
   ],
   "shadow": null,
   "lod_from": [
@@ -479,15 +533,16 @@
    30
   ],
   "fit": {
-   "trunk": 0.67,
-   "crown": 2.64,
-   "from": 6.4,
-   "top": 16.85
+   "trunk": 0.71,
+   "crown": 2.87,
+   "from": 10.2,
+   "top": 23.61
   },
   "pivot": "the origin of the tree is the middle of the break: put it at the stump's origin + break_m, same turn, then pitch only",
-  "break_m": 0.62,
-  "radius_m": 0.5,
-  "air_over_trail_m": 2.2
+  "break_m": 1.3,
+  "radius_m": 0.72,
+  "length_m": 23.0,
+  "bare_m": 10.2
  },
  "forest_fall_bits_01": {
   "tris": [
@@ -499,6 +554,23 @@
    1.82,
    1.64,
    1.85
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_fall_burst_01": {
+  "tris": [
+   224,
+   112,
+   52
+  ],
+  "size_xyz_m": [
+   1.7,
+   0.81,
+   1.8
   ],
   "shadow": null,
   "lod_from": [
