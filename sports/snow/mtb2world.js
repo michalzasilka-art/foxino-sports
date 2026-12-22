@@ -5,7 +5,7 @@
 // table KIT below), everything it does not have yet is a simple stand-in (PIECES). Every piece has up to four versions from close to far.
 import { sstep } from './mtb2track.js?v=6';
 import { toyMaterial } from '../toy/toykit.js?v=3';
-import { timberRamp, LOOKS } from './mtb2ramps.js?v=1';
+import { timberRamp, LOOKS } from './mtb2ramps.js?v=2';
 import { wildForest } from './mtb2wild.js?v=3';
 
 // the ground of the four parts: one forest, a little lighter at the edge and between the birches, a little deeper under the pines

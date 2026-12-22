@@ -4,7 +4,7 @@
 //                                             // mtb2world.js), far = true: the light version. -> { position, normal, color (Float32Array), index (Uint16Array) } in world axes: one mesh, one draw call a ramp
 // No three.js in here, so the same file runs in Node (ex_ramps_check.mjs). What he rides on lies on T.ride, 1 cm over it (5 cm at the very foot, where the earth has the same height).
 export const LOOKS = { q1: 'a', q3: 'b', q4: 'b', q6: 'c', q7: 'c', q10: 'a', q11: 'b', q13: 'a' };   // a = planks across, b = half logs, c = old broken boards. Any ramp may take any look
-const HALF = 2, DEEP = 0.35, NOM = [0.45, 1.15, 2.3], LIMIT = [0.65, 1.6], SUNK = 0.35, BOARD = { a: 1, b: 1.3, c: 1.1 }, rnd = (k) => { const w = Math.sin(k * 12.9898 + 4.1) * 43758.5453; return w - Math.floor(w); };
+const HALF = 2, DEEP = 0.35, NOM = [0.45, 1.15, 2.3], LIMIT = [0.65, 1.6], SUNK = 0.35, LIP = 0.35, BOARD = { a: 1.1, b: 1.4, c: 1.1 }, rnd = (k) => { const w = Math.sin(k * 12.9898 + 4.1) * 43758.5453; return w - Math.floor(w); };
 
 export function timberRamp(F, T, piece, far = false, look = LOOKS[F.jump] || 'a') {
   const P = [], N = [], K = [], I = [], L = F.s1 - F.s0, end = F.s1 - 1e-3, pt = {}, seed = Math.round(F.s0), clamp = (s) => Math.min(end, s);
@@ -17,7 +17,7 @@ export function timberRamp(F, T, piece, far = false, look = LOOKS[F.jump] || 'a'
       if (y < -DEEP) { const w = (-y - DEEP) / (H - DEEP), low = T.ground(clamp(s), d) - SUNK; Y = Math.min(S - DEEP, S - DEEP + (low - S + DEEP) * w); } else { const a = u; u = a * q + f * m * q; f = f * q - a * m * q; }   // (the deck and its beams tilt with the slope, the legs stay as they are)
       T.pos(s, d, pt); P.push(pt.x, Y, pt.z); const r = n[i] * flip, sh = Math.sin(h), ch = Math.cos(h); N.push(-ch * r + sh * f, u, sh * r + ch * f); K.push(c[i] * t, c[i + 1] * t, c[i + 2] * t); }
     for (let i = 0; i < ix.length; i += 3) I.push(o + ix[i], o + ix[i + (flip < 0 ? 2 : 1)], o + ix[i + (flip < 0 ? 1 : 2)]); }
-  const n = Math.round((L - 0.2) / BOARD[look]), step = (L - 0.2) / n, a = `ramp_${look}_`;
+  const n = Math.round((L - LIP) / (far ? 1.1 : BOARD[look])), step = (L - LIP) / n, a = `ramp_${look}_`;
   for (let i = 0; i < n; i++) lay(a + 'deck_' + (far ? 1 : 1 + Math.floor(rnd(seed + i) * 2.999)), F.s0 + i * step, step, 1, seed + i);
   const m = Math.floor(L / 2 + 0.05), b = Math.min(1.08, L / 2 / m) >= 1.08 ? 1 : L / 2 / m; for (let i = 0; i < m; i++) { const s = F.s1 - 2 * b * (i + 1), h = up(F.s1 - 2 * b * i - 0.2 * b), c = h < LIMIT[0] ? 0 : h < LIMIT[1] ? 1 : 2; lay(`${a}bay_${c + 1}`, s, b, NOM[c], look === 'c' ? seed + i * 7 : null); }
   const hi = up(end) > 0.9; lay(a + 'lip_' + (hi ? 2 : 1), F.s1, 1, NOM[2]); if (!far) lay(a + 'foot', F.s0, 1, 1);
