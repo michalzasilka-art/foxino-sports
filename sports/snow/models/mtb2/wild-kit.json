@@ -1,0 +1,509 @@
+{
+ "forest_giant_01": {
+  "tris": [
+   1083,
+   449,
+   139,
+   56,
+   13
+  ],
+  "size_xyz_m": [
+   5.06,
+   18.25,
+   5.8
+  ],
+  "shadow": {
+   "r": 2.0,
+   "h": 13.0
+  },
+  "lod_from": [
+   6,
+   16,
+   30,
+   46
+  ],
+  "fit": {
+   "trunk": 0.92,
+   "crown": 3.24,
+   "from": 7.0,
+   "top": 17.45
+  }
+ },
+ "forest_giant_02": {
+  "tris": [
+   1083,
+   449,
+   139,
+   56,
+   13
+  ],
+  "size_xyz_m": [
+   5.19,
+   19.24,
+   5.17
+  ],
+  "shadow": {
+   "r": 2.0,
+   "h": 14.0
+  },
+  "lod_from": [
+   6,
+   16,
+   30,
+   46
+  ],
+  "fit": {
+   "trunk": 0.91,
+   "crown": 2.8,
+   "from": 7.6,
+   "top": 18.44
+  }
+ },
+ "forest_giant_lean_01": {
+  "tris": [
+   1083,
+   449,
+   139,
+   56,
+   13
+  ],
+  "size_xyz_m": [
+   5.73,
+   18.25,
+   5.41
+  ],
+  "shadow": {
+   "r": 2.0,
+   "h": 13.0
+  },
+  "lod_from": [
+   6,
+   16,
+   30,
+   46
+  ],
+  "fit": {
+   "trunk": 0.92,
+   "crown": 4.09,
+   "from": 7.0,
+   "top": 17.45
+  }
+ },
+ "forest_snag_01": {
+  "tris": [
+   656,
+   202,
+   78,
+   4
+  ],
+  "size_xyz_m": [
+   2.54,
+   7.59,
+   3.0
+  ],
+  "shadow": {
+   "r": 0.5,
+   "h": 6.0
+  },
+  "lod_from": [
+   6,
+   16,
+   30
+  ],
+  "fit": {
+   "trunk": 0.83,
+   "crown": 1.71,
+   "from": 2.2,
+   "top": 6.79
+  }
+ },
+ "forest_torn_stump_01": {
+  "tris": [
+   423,
+   140,
+   50
+  ],
+  "size_xyz_m": [
+   2.86,
+   2.38,
+   2.63
+  ],
+  "shadow": {
+   "r": 0.8,
+   "h": 0.9
+  },
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_root_plate_01": {
+  "tris": [
+   686,
+   320,
+   73
+  ],
+  "size_xyz_m": [
+   3.34,
+   3.18,
+   9.27
+  ],
+  "shadow": {
+   "r": 1.4,
+   "h": 1.8,
+   "rx": 1.5,
+   "rz": 0.6
+  },
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_deadfall_01": {
+  "tris": [
+   229,
+   122,
+   59
+  ],
+  "size_xyz_m": [
+   7.5,
+   1.79,
+   1.09
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_cross_roots_01": {
+  "tris": [
+   230,
+   88,
+   29
+  ],
+  "size_xyz_m": [
+   4.21,
+   0.16,
+   1.29
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_cross_roots_02": {
+  "tris": [
+   226,
+   83,
+   29
+  ],
+  "size_xyz_m": [
+   4.22,
+   0.15,
+   1.31
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_crag_01": {
+  "tris": [
+   189,
+   127,
+   69
+  ],
+  "size_xyz_m": [
+   1.83,
+   1.0,
+   1.13
+  ],
+  "shadow": {
+   "r": 0.8,
+   "h": 0.7
+  },
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_crag_02": {
+  "tris": [
+   96,
+   50,
+   38
+  ],
+  "size_xyz_m": [
+   1.4,
+   1.46,
+   1.87
+  ],
+  "shadow": {
+   "r": 0.95,
+   "h": 1.0
+  },
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_bank_roots_01": {
+  "tris": [
+   283,
+   187,
+   24
+  ],
+  "size_xyz_m": [
+   1.43,
+   0.8,
+   0.51
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_bank_grass_01": {
+  "tris": [
+   85,
+   45,
+   15
+  ],
+  "size_xyz_m": [
+   1.36,
+   0.34,
+   0.68
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_trail_stones_01": {
+  "tris": [
+   152,
+   80,
+   30
+  ],
+  "size_xyz_m": [
+   2.51,
+   0.1,
+   1.09
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_clods_01": {
+  "tris": [
+   80,
+   40,
+   16
+  ],
+  "size_xyz_m": [
+   1.7,
+   0.04,
+   1.22
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_rut_01": {
+  "tris": [
+   80,
+   40,
+   16
+  ],
+  "size_xyz_m": [
+   0.65,
+   0.07,
+   3.4
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_tyre_marks_01": {
+  "tris": [
+   84,
+   28,
+   8
+  ],
+  "size_xyz_m": [
+   0.15,
+   0.0,
+   1.7
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_wild_fern_01": {
+  "tris": [
+   288,
+   96,
+   40
+  ],
+  "size_xyz_m": [
+   1.62,
+   0.46,
+   1.78
+  ],
+  "shadow": {
+   "r": 0.75,
+   "h": 0.5
+  },
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_bramble_01": {
+  "tris": [
+   700,
+   150,
+   80
+  ],
+  "size_xyz_m": [
+   1.79,
+   1.04,
+   1.8
+  ],
+  "shadow": {
+   "r": 0.8,
+   "h": 0.6
+  },
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_litter_01": {
+  "tris": [
+   74,
+   38,
+   6
+  ],
+  "size_xyz_m": [
+   1.08,
+   0.05,
+   1.08
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_tape_01": {
+  "tris": [
+   36,
+   36,
+   20
+  ],
+  "size_xyz_m": [
+   3.0,
+   0.23,
+   0.12
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_stake_01": {
+  "tris": [
+   37,
+   26,
+   9
+  ],
+  "size_xyz_m": [
+   0.47,
+   1.27,
+   0.24
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_fall_stump_01": {
+  "tris": [
+   436,
+   146,
+   34
+  ],
+  "size_xyz_m": [
+   3.29,
+   2.33,
+   3.26
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ },
+ "forest_fall_tree_01": {
+  "tris": [
+   865,
+   388,
+   141,
+   13
+  ],
+  "size_xyz_m": [
+   4.77,
+   17.31,
+   4.91
+  ],
+  "shadow": null,
+  "lod_from": [
+   6,
+   16,
+   30
+  ],
+  "fit": {
+   "trunk": 0.67,
+   "crown": 2.64,
+   "from": 6.4,
+   "top": 16.85
+  },
+  "pivot": "the origin of the tree is the middle of the break: put it at the stump's origin + break_m, same turn, then pitch only",
+  "break_m": 0.62,
+  "radius_m": 0.5,
+  "air_over_trail_m": 2.2
+ },
+ "forest_fall_bits_01": {
+  "tris": [
+   176,
+   88,
+   40
+  ],
+  "size_xyz_m": [
+   1.82,
+   1.64,
+   1.85
+  ],
+  "shadow": null,
+  "lod_from": [
+   5,
+   12
+  ]
+ }
+}
