@@ -25,6 +25,7 @@ Object.assign(sunL.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2
 
 const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const load = (u) => new Promise((ok, no) => L.load(u, ok, undefined, no));
 const [kit, info] = await Promise.all([load('/k/' + (Q.get('kit') || 'forest-kit-full.glb')), fetch('/k/kit.json').then((r) => r.json())]);
+const more = mode === 'set' || Q.get('sets') ? await Promise.all([load('/k/forest-sets-full.glb'), fetch('/k/sets.json').then((r) => r.json())]) : null; if (more) { kit.scene.add(more[0].scene); Object.assign(info, more[1]); }
 const src = {}; kit.scene.traverse((o) => { if (o.name && /^forest_/.test(o.name) && !(o.parent && /^forest_/.test(o.parent.name))) src[o.name] = o; });
 function piece(name, lod = 0) {
   const s = src[name + (lod ? '_LOD' + lod : '')], g = s.clone(true); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0);
@@ -43,7 +44,7 @@ function shadow(name, x, z, rot, k = 1) { const s = info[name].shadow; if (s) SH
 function sky() {
   scene.fog = new THREE.Fog(0xffffff, 24, 120); const w = toyWorld(E, 'forest', { ahead: new THREE.Vector3(0, 0, 1), fog: [24, 120] }); if (Q.get('canopy')) w.canopy(+Q.get('canopy'));
   // far hills, close to the sky colour
-  const hill = new THREE.SphereGeometry(1, 40, 20); for (const [x, z, a, b] of [[-46, 128, 54, 13], [40, 140, 60, 17], [2, 178, 66, 15], [-105, 150, 60, 20], [110, 150, 66, 22]]) { const m = plain('#57bd72'); const o2 = new THREE.Mesh(hill, m); o2.scale.set(a, b, a * .5); o2.position.set(x, -1, z); scene.add(o2); }
+  const hill = new THREE.SphereGeometry(1, 18, 8); for (const [x, z, a, b] of [[-46, 128, 54, 13], [40, 140, 60, 17], [2, 178, 66, 15], [-105, 150, 60, 20], [110, 150, 66, 22]]) { const m = plain('#57bd72'); const o2 = new THREE.Mesh(hill, m); o2.scale.set(a, b, a * .5); o2.position.set(x, -1, z); scene.add(o2); }
   const pl = new THREE.Mesh(new THREE.CircleGeometry(400, 48).rotateX(-Math.PI / 2), plain('#8EDB4B')); pl.position.y = -0.4; scene.add(pl);
 }
 
@@ -52,15 +53,22 @@ if (mode === 'ride' || mode === 'land' || mode === 'side') {
   sky(); const [gr, lay] = await Promise.all([load('/k/ground-sample.glb'), fetch('/k/layout-sample.json').then((r) => r.json())]);
   gr.scene.traverse((o) => { if (o.isMesh) { o.material = /trail/.test(o.name) ? VCT : VCG; o.receiveShadow = true; } }); scene.add(gr.scene);
   const by = [...lay.items].sort((a, b) => a.z - b.z);
-  for (const i of by) { const p = piece(i.piece, Math.max(i.lod, LOD)); p.position.set(i.x, i.y - 0.01, i.z); p.rotation.y = i.turn * Math.PI / 180; p.scale.setScalar(i.size); scene.add(p); shadow(i.piece, i.x, i.z, i.turn * Math.PI / 180, i.size); }
+  for (const i of by) { const p = piece(i.piece, i.lod); p.position.set(i.x, i.y - 0.01, i.z); p.rotation.order = 'YXZ'; p.rotation.y = i.turn * Math.PI / 180; p.rotation.z = (i.roll || 0) * Math.PI / 180; p.scale.setScalar(i.size); scene.add(p); shadow(i.piece, i.x, i.z, i.turn * Math.PI / 180, i.size); }
   scene.add(await foxino());
   const land = mode === 'land', D = land ? 8.6 : 8.2, down = 17 * Math.PI / 180, off = Math.atan((land ? 0.10 : 0.12) * 2 * Math.tan(25 * Math.PI / 180)), a = down + off;
   cam.position.set(0, 0.65 + Math.sin(a) * D, -Math.cos(a) * D); cam.lookAt(0, cam.position.y - Math.sin(down) * 10, cam.position.z + Math.cos(down) * 10);
   if (mode === 'side') { cam.fov = 34; cam.position.set(-9, 5.2, -9); cam.lookAt(-0.4, 0.9, 8.5); cam.updateProjectionMatrix(); }
+} else if (mode === 'set') {                                   // a big piece on the real ground of the course (toy_layout.py ... preview); he is &ds metres before (-) or after it
+  sky(); const n = Q.get('piece'), [gr, sc] = await Promise.all([load(`/k/ground-${n}.glb`), fetch(`/k/scene-${n}.json`).then((r) => r.json())]), ds = +(Q.get('ds') || -14);
+  gr.scene.traverse((o) => { if (o.isMesh) { o.material = /trail/.test(o.name) ? VCT : VCG; o.receiveShadow = true; } }); scene.add(gr.scene);
+  for (const i of sc.items) { const p = piece(i.piece, i.lod); p.position.set(i.x, i.y, i.z); p.rotation.y = i.turn * Math.PI / 180; p.scale.setScalar(i.size); scene.add(p); shadow(i.piece, i.x, i.z, i.turn * Math.PI / 180, i.size); }
+  const at = (a) => { const q = Math.min(sc.line.length - 2, Math.max(0, (a - sc.line[0][0]) * 2)), k = Math.floor(q), f = q - k, A = sc.line[k], B = sc.line[k + 1]; return new THREE.Vector3(A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f, A[3] + (B[3] - A[3]) * f); };
+  const p = at(ds), q = at(ds + 1.2), up = +(Q.get('up') || 0), yaw = Math.atan2(q.x - p.x, q.z - p.z); p.y += up; const f = await foxino(); f.position.copy(p); f.rotation.order = 'YXZ'; f.rotation.y = yaw; if (!up) f.rotation.x = -Math.atan2(q.y - at(ds).y, 1.2); scene.add(f); sunL.position.add(p); sunL.target.position.copy(p);
+  const D = 8.2, down = +(Q.get('down') || 17) * Math.PI / 180, a = down + Math.atan(0.24 * Math.tan(25 * Math.PI / 180)), dir = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)); cam.position.copy(p).addScaledVector(dir, -Math.cos(a) * D); cam.position.y += 0.65 + Math.sin(a) * D; cam.lookAt(cam.position.clone().addScaledVector(dir, Math.cos(down) * 10).add(new THREE.Vector3(0, -Math.sin(down) * 10, 0)));
 } else if (mode === 'row') {
   scene.background = C('#dff3ff'); const names = (Q.get('names') || 'forest_flowers_01,forest_mushrooms_01,forest_fern_01,forest_tuft_01,forest_bush_01,forest_rock_01,forest_stump_01,fox,forest_fence_01,forest_tree_round_01,forest_pine_01,forest_birch_01,forest_hut_01').split(',');
   const g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), PLATE()); g.receiveShadow = true; g.position.y = -0.004; scene.add(g);
-  let x = 0; const W = { fox: 0.95, forest_flowers_01: 1.3, forest_tuft_01: 0.55, forest_mushrooms_01: 0.8, forest_fern_01: 1.2, forest_stump_01: 1.2, forest_pine_01: 2.9, forest_birch_01: 2.4, forest_bush_01: 1.5, forest_rock_01: 1.7, forest_fence_01: 2.1, forest_ramp_01: 3.0, forest_tree_round_01: 3.0, forest_hut_01: 4.9 }, gap = 0.42, tot = names.reduce((s, n) => s + W[n] + gap, -gap);
+  let x = 0; const W = { fox: 0.95, forest_flowers_01: 1.3, forest_tuft_01: 0.55, forest_mushrooms_01: 0.8, forest_fern_01: 1.2, forest_stump_01: 1.2, forest_tall_01: 4.2, forest_pine_small_01: 1.9, forest_reed_01: 0.9, forest_old_tree_01: 6.2, forest_trunk_01: 13, forest_stumps_jump_01: 4.6, forest_root_drop_01: 8.6, forest_hollow_log_01: 10.2, forest_wall_01: 13, forest_moss_01: 1.1, forest_flat_stones_01: 1.0, forest_leaves_01: 1.0, forest_border_log_01: 3.0, forest_border_log_02: 3.0, forest_pine_01: 2.9, forest_birch_01: 2.4, forest_bush_01: 1.5, forest_rock_01: 1.7, forest_fence_01: 2.1, forest_ramp_01: 3.0, forest_tree_round_01: 3.0, forest_hut_01: 4.9 }, gap = 0.42, tot = names.reduce((s, n) => s + W[n] + gap, -gap);
   x = tot / 2; for (const n of names) { x -= W[n] / 2; const p = n === 'fox' ? await foxino('stand', 0.2) : piece(n, LOD); p.position.x = x; p.rotation.y = (TURN + (n === 'fox' ? 205 : 180)) * Math.PI / 180; scene.add(p); if (n !== 'fox') shadow(n, x, 0, p.rotation.y); else { sunL.position.x += x; sunL.target.position.x = x; } x -= W[n] / 2 + gap; }
   cam.fov = 14; const D = tot / 2 / Math.tan(cam.fov * Math.PI / 360) / cam.aspect * 1.04; cam.position.set(0, 1.9 + D * 0.17, -D); cam.lookAt(0, 1.9, 0); cam.updateProjectionMatrix();
 } else if (mode === 'one') {

@@ -44,6 +44,12 @@ RAMPS = {
     "white":  ("#FFFFFF", "#F6F1E8", "#CFC5DB", "#8C82B4"),      # birch bark
     "slate2": ("#A9B6DA", "#7985B3", "#535A94", "#393A72"),      # roofs (stone 6B7394, a little lighter)
     "cap":    ("#E3A878", "#B8703F", "#84474F", "#4E2A50"),      # small forest mushrooms
+    "moss":   ("#CBEE6C", "#8CCB48", "#3F9360", "#1F5F66"),
+    "log":    ("#FFD6A0", "#B8754A", "#824650", "#4E2A50"),      # the border logs: light on top, so the trail keeps a clear edge
+    "wall1":  ("#93D597", "#58AE88", "#3B8F8A", "#2F7480"),      # the forest wall behind the trees: pine, leaf, birch and trunks, 20 % paler
+    "wall2":  ("#AEDD85", "#6BBE80", "#439689", "#2F7480"),
+    "wall3":  ("#D3E79B", "#A2D07C", "#62AC82", "#3B8286"),
+    "wallt":  ("#B98F78", "#97706A", "#75606F", "#51526E"),
     "stone":  ("#E6E4EC", "#AEB5CE", "#7B80AC", "#565585"),
     "glass":  ("#C9F2FF", "#6CC6EE", "#3C78BE", "#2A4488"),
 }

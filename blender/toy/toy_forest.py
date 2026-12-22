@@ -18,11 +18,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from toy_lib import (V3, Geo, balls, export, extrude, lathe, mix, rbox, round_outline, rpoly, sstep, to_object, tris,
                      tube)
 
-LIMIT = {                                                     # triangles close / medium / far (the guide's tables)
-    "forest_tree_round_01": (600, 300, 120), "forest_pine_01": (350, 180, 80), "forest_birch_01": (600, 300, 120), "forest_bush_01": (220, 110, 50),
-    "forest_fern_01": (120, 60, 24), "forest_flowers_01": (240, 120, 48), "forest_mushrooms_01": (180, 90, 40), "forest_tuft_01": (30, 15, 6),
-    "forest_stump_01": (400, 200, 80), "forest_rock_01": (400, 200, 80), "forest_fence_01": (400, 200, 80), "forest_hut_01": (1800, 800, 200),
-    "forest_ramp_01": (1500, 700, 250), "forest_trail_12m": (2700, 1350, 360)}    # (12 x 12 m = nine ground modules)
+LIMIT = {                                                     # triangles close / medium / far; the big trees have one more: near (the lead: nearer than 12 m up to 900)
+    "forest_tree_round_01": (900, 600, 300, 120), "forest_pine_01": (900, 350, 180, 80), "forest_birch_01": (900, 600, 300, 120), "forest_tall_01": (900, 600, 300, 120),
+    "forest_wall_01": (300, 220, 60), "forest_bush_01": (220, 110, 50), "forest_fern_01": (120, 60, 24), "forest_flowers_01": (240, 120, 48),
+    "forest_mushrooms_01": (180, 90, 40), "forest_tuft_01": (30, 15, 6), "forest_moss_01": (120, 60, 24), "forest_stump_01": (400, 200, 80), "forest_rock_01": (400, 200, 80),
+    "forest_border_log_01": (120, 60, 30), "forest_border_log_02": (180, 80, 30), "forest_flat_stones_01": (120, 60, 24), "forest_leaves_01": (40, 15, 6),
+    "forest_fence_01": (400, 200, 80), "forest_hut_01": (1800, 800, 200), "forest_pine_small_01": (230, 90, 40), "forest_reed_01": (100, 24), "forest_ramp_01": (1500, 700, 250), "forest_trail_12m": (2700, 1350, 360)}    # (12 x 12 m = nine ground modules)
 
 
 # ------------------------------------------------------------------ plants
@@ -38,10 +39,10 @@ def puffs(ramp, S, own=0.55):
 def tree(l):
     g = Geo()
     S = [(-0.46, -0.16, 2.16, 1.06), (0.70, -0.04, 2.50, 0.88), (-0.02, 0.16, 3.32, 0.86)]
-    crown = balls(S, (3.5, 2.5, 2)[l], k=0.20, centre=(0.06, 0.0, 2.58), one=0.42)
+    crown = balls(S, (6, 3.5, 2.5, 2)[l], k=0.20, centre=(0.06, 0.0, 2.58), one=0.42)
     crown.look("leaf", 1.1, 4.2, ao=0.95, fn=puffs("leaf", S))
-    trunk = lathe([(0.40, 0.0), (0.27, 0.20), (0.205, 0.62), (0.19, 1.45)] if l == 0 else [(0.38, 0.0), (0.22, 0.35), (0.19, 1.45)]
-                  if l == 1 else [(0.33, 0.0), (0.19, 1.5)], (10, 7, 5)[l] if l else 9)
+    trunk = lathe([(0.40, 0.0), (0.27, 0.20), (0.205, 0.62), (0.19, 1.45)] if l < 2 else [(0.38, 0.0), (0.22, 0.35), (0.19, 1.45)]
+                  if l == 2 else [(0.33, 0.0), (0.19, 1.5)], (14, 9, 7, 5)[l])
     trunk.look("bark", 0.0, 1.9, ao=0.9)
     g.add(trunk).add(crown)
     return g.lean(3.5, 'x')
@@ -177,13 +178,13 @@ def mushrooms(l):
 def pine(l):
     """three stacked rounded cones on a short trunk"""
     g = Geo()
-    n = (14, 8, 7)[l]
+    n = (26, 14, 8, 7)[l]
     for i, (z, r, h, tx, x) in enumerate(((1.10, 1.52, 2.60, 2.0, 0.0), (2.62, 1.22, 2.25, -2.5, 0.05), (4.05, 0.90, 2.05, 1.5, 0.0))):
         top = i == 2
-        if l == 0:
+        if l < 2:
             p = [(0.0, z + 0.20), (r * 0.90, z), (r, z + 0.20), (r * 0.66, z + h * 0.46)]   # (a thick round hem)
             p += [(r * 0.24, z + h * 0.88), (0.0, z + h * 0.99)] if top else [(r * 0.30, z + h * 0.76)]
-        elif l == 1:
+        elif l == 2:
             p = [(r * 0.30, z + 0.24), (r, z + 0.08)] + ([(r * 0.56, z + h * 0.48), (r * 0.16, z + h * 0.92), (0.0, z + h * 0.98)] if top else
                                                          [(r * 0.58, z + h * 0.46), (r * 0.30, z + h * 0.76)])
         else:
@@ -191,7 +192,7 @@ def pine(l):
         c = lathe(p, n, phase=i * math.pi / n)
         c.look("pine", ao=0.85, fn=lambda q, nn, hh, d, z=z, h=h, i=i: ("pine", 0.16 + 0.10 * i + 0.95 * min(1, max(0, (q.z - z) / (h * 0.85))) if nn.z > -0.2 else 0.0, d))
         g.add(c.move((x, 0, 0), (tx, -tx * 0.6, 0)))
-    t = lathe([(0.36, 0.0), (0.23, 0.22), (0.19, 1.5)] if l < 2 else [(0.30, 0.0), (0.18, 1.4)], (7, 5, 3)[l])
+    t = lathe([(0.36, 0.0), (0.23, 0.22), (0.19, 1.5)] if l < 3 else [(0.30, 0.0), (0.18, 1.4)], (12, 7, 5, 3)[l])
     g.add(t.look("bark", 0.0, 1.9, ao=0.9))
     return g.lean(1.5, 'x')
 
@@ -199,13 +200,13 @@ def pine(l):
 def birch(l):
     """a slim white trunk with a few dark marks and a light, airy crown"""
     g = Geo()
-    n = (8, 6, 3)[l]
-    prof = [(0.27, 0.0), (0.175, 0.24), (0.15, 1.3), (0.134, 2.255), (0.115, 3.6)] if l == 0 else [(0.25, 0.0), (0.16, 0.35), (0.138, 2.15), (0.12, 3.6)] if l == 1 else [(0.21, 0.0), (0.12, 3.6)]
+    n = (12, 8, 6, 3)[l]
+    prof = [(0.27, 0.0), (0.175, 0.24), (0.15, 1.3), (0.134, 2.255), (0.115, 3.6)] if l < 2 else [(0.25, 0.0), (0.16, 0.35), (0.138, 2.15), (0.12, 3.6)] if l == 2 else [(0.21, 0.0), (0.12, 3.6)]
     t = lathe(prof, n)
     rad = lambda z: next(a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) for a, b in zip(prof, prof[1:]) if z <= b[1])
     t.look("white", 0.0, 3.0, ao=0.9)
-    if l < 2:                                                 # the marks: each lies flat on the two sides next to a corner of the trunk
-        for k, z, w in [((3 * i) % 8, 0.45 + 0.19 * i, (1.0, 0.75, 0.9)[i % 3]) for i in range(0, 13, 1 if l == 0 else 2)]:
+    if l < 3:                                                 # the marks: each lies flat on the two sides next to a corner of the trunk
+        for k, z, w in [((3 * i) % 8 * (3 if l == 0 else 2) // 2, 0.45 + 0.19 * i, (1.0, 0.75, 0.9)[i % 3]) for i in range(0, 13, 1 if l < 2 else 2)]:
             a = math.tau * (k % n) / n
             m = Geo()
             c = math.cos(math.pi / n)
@@ -217,7 +218,7 @@ def birch(l):
             t.add(m.look("slate", h=0.35, ao=0.0))
     g.add(t)
     S = [(-0.42, -0.10, 3.70, 0.80), (0.50, 0.02, 4.05, 0.74), (-0.10, 0.12, 4.75, 0.82), (0.16, -0.04, 5.55, 0.60)]
-    crown = balls(S, (4, 3, 2)[l], k=0.16, centre=(0.04, 0.0, 4.35), one=0.40)
+    crown = balls(S, (5, 4, 3, 2)[l], k=0.16, centre=(0.04, 0.0, 4.35), one=0.40)
     g.add(crown.look("young", 2.8, 6.1, ao=0.9, fn=puffs("young", S)))
     wave = lambda z: 0.16 * math.sin(z * 0.75)
 
@@ -282,6 +283,162 @@ def stump(l):
     return g
 
 
+def tall(l):
+    """a tall forest tree: a long bare trunk (it may stand close to the trail) with its crown high above the riders"""
+    g = Geo()
+    n = (18, 9, 6, 4)[l]
+    prof = [(0.66, 0.0), (0.43, 0.32), (0.335, 1.1), (0.29, 3.2), (0.25, 6.0), (0.20, 7.6)] if l < 2 else [(0.60, 0.0), (0.36, 0.55), (0.28, 3.4), (0.21, 7.6)] if l == 2 else [(0.50, 0.0), (0.24, 7.6)]
+    t = lathe(prof, n)
+    if l < 3:                                                 # thick round roots
+        k = 3 if l < 2 else 2
+        t.deform(lambda p: (lambda w: (p.x * w, p.y * w, p.z))(1 + 0.17 * (1 - sstep(0.0, 0.9, p.z)) * math.cos(k * math.atan2(p.y, p.x))))
+    t.look("bark", -0.4, 7.0, ao=0.9)
+    g.add(t)
+    if l < 2:                                                 # two short branches under the crown
+        for a, z, s in ((25, 4.6, 1.0), (200, 5.5, 0.85)):
+            c, q = math.cos(math.radians(a)), math.sin(math.radians(a))
+            g.add(tube([(c * 0.15, q * 0.15, z), (c * 0.60 * s, q * 0.60 * s, z + 0.32), (c * 1.05 * s, q * 1.05 * s, z + 0.95)], [0.12, 0.095, 0.06], (5, 4)[l], dome=False).look("bark", -0.4, 7.0, ao=0.5))
+    S = [(-0.95, -0.10, 7.05, 1.25), (0.95, 0.10, 7.45, 1.20), (0.0, -0.05, 8.55, 1.35), (0.15, 0.35, 7.00, 1.05)]
+    crown = balls(S, (5, 4, 2.5, 2)[l], k=0.24, centre=(0.03, 0.05, 7.6), one=0.40)
+    g.add(crown.look("leaf", 5.6, 9.9, ao=0.95, fn=puffs("leaf", S)))
+    return g.deform(lambda p: (p.x + 0.20 * math.sin(p.z * 0.42), p.y, p.z))
+
+
+def pine_small(l):
+    """a young pine, 2.9 m: two cones; it fills the gaps between the tall ones"""
+    g = Geo()
+    n = (14, 8, 6)[l]
+    for i, (z, r, h, tx) in enumerate(((0.42, 0.92, 1.55, 2.0), (1.35, 0.66, 1.50, -2.0))):
+        p = [(0.0, z + 0.12), (r * 0.88, z), (r, z + 0.13), (r * 0.62, z + h * 0.46)] if l == 0 else [(0.0, z + 0.12), (r, z + 0.05)]
+        p += ([(r * 0.24, z + h * 0.88)] if l == 0 else []) + [(0.0, z + h)] if i else [(r * 0.30, z + h * 0.76)]
+        c = lathe(p, n, phase=i * math.pi / n)
+        c.look("pine", ao=0.85 if l < 2 else 0.4, fn=lambda q, nn, hh, d, z=z, h=h, i=i: ("pine", 0.26 + 0.12 * i + 0.95 * min(1, max(0, (q.z - z) / (h * 0.85))) if nn.z > -0.2 else 0.0, d))
+        g.add(c.move((0, 0, 0), (tx, -tx * 0.6, 0)))
+    return g.add(lathe([(0.24, 0.0), (0.14, 0.62)], (7, 5, 3)[l]).look("bark", 0.0, 0.9, ao=0.8))
+
+
+def reed(l):
+    """reeds for the brook and the pond: tall leaves and two brown heads"""
+    g = Geo()
+    A = [(0.00, 0.03, 1.15, 0.060, 0, 0.10), (0.13, 0.00, 0.92, 0.056, 22, 0.18), (-0.13, 0.02, 1.00, 0.058, -18, 0.16), (0.07, -0.09, 0.66, 0.052, 60, 0.14), (-0.08, -0.08, 0.60, 0.050, -62, 0.13), (0.02, 0.11, 0.80, 0.055, 175, 0.16)][:(6, 3)[l]]
+    for x, y, h, w, tu, out in A:
+        for face in (-1, 1):
+            b = Geo()
+            p = [b.v((-w * 0.8, 0, 0), (-0.42, face * 0.16, 1)), b.v((w * 0.8, 0, 0), (0.42, face * 0.16, 1)), b.v((w, -out * 0.25, h * 0.55), (0.42, face * 0.16, 1)), b.v((0, -out, h), (0, face * 0.1, 1)), b.v((-w, -out * 0.25, h * 0.55), (-0.42, face * 0.16, 1))]
+            for t in ((0, 1, 2), (0, 2, 4), (4, 2, 3)) if l == 0 and h > 0.7 else ((0, 1, 3),):
+                q = [b.V[p[i]] for i in t]
+                b.F.append(tuple(p[i] for i in (t if (q[1] - q[0]).cross(q[2] - q[0]).y * face > 0 else (t[0], t[2], t[1]))))
+                b.mat.append("M_Toy")
+            g.add(b.look("lime", fn=lambda p, n, hh, d: ("lime", 0.18 + 0.80 * min(1, p.z / 0.9), 0.35 * (1 - sstep(0.0, 0.25, p.z)))).move((x, y, 0), (0, tu * 0.35, tu)))
+    if l == 0:
+        for x, h, k in ((0.07, 1.22, 1.0), (-0.09, 1.02, 0.9)):
+            g.add(tube([(x * 0.5, 0.0, 0.0), (x, 0.0, h - 0.18)], 0.014, 3, dome=False).look("leaf2", 0.0, h, ao=0.0))
+            g.add(lathe([(0.0, h - 0.22 * k), (0.052 * k, h - 0.17 * k), (0.052 * k, h + 0.03 * k), (0.0, h + 0.08 * k)], 5).look("cap", h - 0.3, h + 0.1, ao=0.0).move((x, 0, 0)))
+    return g
+
+
+def moss(l):
+    """three low soft cushions"""
+    g = Geo()
+    for x, y, r, h in ((0.0, 0.05, 0.40, 0.19), (0.42, -0.10, 0.25, 0.13), (-0.34, -0.16, 0.21, 0.11))[:3 if l < 2 else 2]:
+        c = lathe([(r, 0.0), (r * 0.84, h * 0.62), (r * 0.42, h * 0.95), (0.0, h)] if l == 0 else [(r, 0.0), (r * 0.68, h * 0.8), (0.0, h)] if l == 1 else [(r, 0.0), (0.0, h)], (7, 6, 5)[l], phase=x * 3)
+        g.add(c.move((x, y, 0)).look("moss", ao=0.6, fn=lambda p, n, hh, d, h=h: ("moss", 0.25 + 0.75 * p.z / h, d)))
+    return g
+
+
+def flat_stones(l):
+    """three flat stones let into the trail: 3 cm high, he rides over them"""
+    g = Geo()
+    for x, y, r, tu, k in ((0.0, 0.0, 0.27, 20, 0.80), (0.42, 0.20, 0.17, 70, 0.9), (0.20, -0.30, 0.13, 130, 0.85))[:3 if l < 2 else 1]:
+        c = lathe([(r, 0.0), (r * 0.90, 0.026), (0.0, 0.034)] if l == 0 else [(r, 0.004), (0.0, 0.034)], (13 if r > 0.2 else 9, 7, 5)[l], squash=(1, k))
+        g.add(c.look("sand", ao=0.0, fn=lambda p, n, h, d: ("stone", 0.92 if p.z > 0.02 else 0.50, 0.0)).move((x, y, 0), (0, 0, tu)))
+    return g
+
+
+def leaves(l):
+    """a few fallen leaves on the trail, folded along the middle"""
+    g = Geo()
+    for i, (x, y, s, tu) in enumerate(((0.0, 0.0, 0.150, 25), (0.36, 0.17, 0.115, 140), (-0.24, 0.27, 0.125, 250), (0.13, -0.36, 0.110, 320), (-0.42, -0.14, 0.100, 80))[:(5, 3, 1)[l]]):
+        f = Geo()
+        a, b = f.v((0, -s, 0.003), (0, 0, 1)), f.v((0, s * 1.05, 0.014), (0, 0, 1))
+        for k in (-1, 1):
+            e = [f.v((k * s * w, y_ * s, 0.012 + 0.030 * w), (-k * 0.3, 0, 1)) for y_, w in ((-0.62, 0.40), (0.05, 0.60), (0.62, 0.34))[:3 if l == 0 else 0]] or [f.v((k * s * 0.58, 0, 0.032), (-k * 0.3, 0, 1))]
+            ring = [a] + e + [b]
+            for p, q in zip(ring[1:-1], ring[2:]):
+                f.tri(a, p, q)
+        g.add(f.look("young", h=0.55, ao=0.0, fn=lambda p, n, h, d, r=("young", "orange", "leaf", "sand", "young")[i]: (r, 0.70 if p.z > 0.025 else 0.45, 0.0)).move((x, y, 0), (0, 0, tu)))
+    return g
+
+
+def edge_log(l, mossy=False):
+    """a thick round log, 2.9 m, lying along x beside the trail: light on top, sawn ends with a soft edge"""
+    L, R, zc = 2.80, 0.195, 0.125
+    g = Geo()
+    n = (10, 7, 5)[l]
+    p = [(R * 0.90, -L / 2), (R * 0.99, -L / 2 + 0.03), (R * 1.04, -L * 0.20), (R * 0.97, L * 0.22), (R * 0.90, L / 2 - 0.03), (R * 0.80, L / 2)] if l == 0 else [(R, -L / 2), (R, L / 2)]
+    body = lathe(p, n, phase=math.pi / 2).move((0, 0, zc), (0, 90, 0))
+    body.look("log", ao=0.55, fn=lambda q, nn, h, d: ("log", 0.30 + 0.72 * sstep(-0.35, 0.95, nn.z), d))
+    g.add(body)
+    for s in (-1, 1):
+        r = p[0 if s < 0 else -1][0]
+        c = Geo()
+        c.poly([c.v((s * L / 2, r * math.sin(math.tau * k / n), zc + r * math.cos(math.tau * k / n)), (s, 0, 0.15)) for k in range(n)])
+        g.add(c.look("sand", h=0.70, ao=0.3))
+    if mossy and l < 2:                                       # a moss cushion over the back and the stump of a branch
+        m = lathe([(1.0, 0.0), (0.80, 0.55), (0.35, 0.92), (0.0, 1.0)] if l == 0 else [(1.0, 0.0), (0.7, 0.75), (0.0, 1.0)], (13, 6)[l])
+        m.deform(lambda q: (0.55 + q.x * 0.52, math.sin(q.y * 1.15) * (R + 0.018 + 0.05 * q.z), zc + math.cos(q.y * 1.15) * (R + 0.018 + 0.05 * q.z) - 0.03 * (1 - q.z)))
+        g.add(m.look("moss", ao=0.2, fn=lambda q, nn, h, d: ("moss", 0.35 + 0.6 * max(0, nn.z), 0.0)))
+        b = tube([(-0.62, -0.05, zc + 0.12), (-0.70, -0.20, zc + 0.30)], [0.075, 0.062], (6, 4)[l], dome=False).look("log", h=0.5, ao=0.3)
+        g.add(b)
+        c = Geo()
+        t = V3((-0.08, -0.15, 0.18)).normalized()
+        u = t.orthogonal().normalized()
+        w = t.cross(u)
+        k = (6, 4)[l]
+        c.poly([c.v(V3((-0.70, -0.20, zc + 0.30)) + (u * math.cos(q * math.tau / k) + w * math.sin(q * math.tau / k)) * 0.062, t) for q in range(k)])
+        g.add(c.look("sand", h=0.9, ao=0.0))
+    return g.cull(lambda c, nn: c.z > 0.0 and nn.z > -0.80)
+
+
+def wall(l):
+    """the forest behind the first rows: eight trees as one soft paler shape, 11 m wide. Only the side that looks at the trail (-y)"""
+    g = Geo()
+    front = lambda c, n: n.y < 0.30
+    n = (8, 7, 5)[l]
+    # (x, y, bottom, radius, height)
+    for i, (x, y, z, r, h) in enumerate(((-4.3, 0.5, 1.5, 1.75, 7.6), (0.2, 0.9, 1.7, 1.90, 9.0), (4.5, 0.3, 1.4, 1.70, 7.2))):
+        T_ = ((0.0, 1.0, 0.50), (0.27, 0.80, 0.46), (0.54, 0.58, 0.46)) if l < 2 else ((0.0, 1.0, 1.0),)
+        for q, (a, k, hh) in enumerate(T_):
+            top = q == len(T_) - 1
+            p = [(r * k, z + h * a), (r * k * 0.42, z + h * (a + hh * 0.72))] + ([(0.0, z + h * (a + hh))] if top else [])
+            if l == 2:
+                p = [(r, z), (0.0, z + h)]
+            c = lathe(p, n, phase=-math.pi / 2 + (math.pi / n if q % 2 else 0)).cull(front)
+            g.add(c.move((x, y, 0)).look("wall1", ao=0.0, fn=lambda v, nn, hh_, d, z=z, h=h, z0=z + h * a, zt=h * hh: ("wall1", 0.05 + 0.45 * (v.z - z) / h + 0.50 * min(1, max(0, (v.z - z0) / zt)), 0.0)))
+    B_ = [("wall2", [(-2.3, -0.3, 3.7, 1.75), (-1.5, 0.0, 5.2, 1.25)]), ("wall3", [(2.3, -0.4, 4.9, 1.55), (2.6, -0.2, 6.3, 1.15)]), ("wall2", [(6.0, 0.4, 3.6, 1.5)]), ("wall2", [(-6.0, 0.2, 4.0, 1.5)])]
+    for ramp, S in B_:
+        if len(S) > 1 and l == 0:
+            c = balls(S, 2, k=0.25, one=0.45)
+        else:
+            x, y, z, r = S[0]
+            if len(S) > 1:
+                z, r = z + 0.7, r * 1.15
+            f = 1.25 if len(S) > 1 else 1.0
+            c = lathe([(0.0, z - r * f), (r * 0.78, z - r * 0.62 * f), (r, z), (r * 0.70, z + r * 0.70 * f), (0.0, z + r * f)] if l == 0 else [(r * 0.58, z - r * 0.82 * f), (r, z), (r * 0.70, z + r * 0.70 * f), (0.0, z + r * f)] if l == 1 else
+                      [(r * 0.60, z - r * 0.80 * f), (r * 0.95, z + r * 0.15), (0.0, z + r * f)], (8, 7, 5)[l], phase=-math.pi / 2).move((x, y, 0))
+        lo, hi = min(v.z for v in c.V), max(v.z for v in c.V)
+        g.add(c.cull(front).look(ramp, ao=0.0, fn=lambda v, nn, h, d, ramp=ramp, lo=lo, hi=hi: (ramp, 0.02 + 0.98 * (v.z - lo) / (hi - lo), 0.0)))
+    for x, y, h, r in ((-4.3, 0.5, 2.0, 0.27), (0.2, 0.9, 2.3, 0.28), (4.5, 0.3, 1.9, 0.26), (-2.3, -0.3, 2.6, 0.24), (2.3, -0.4, 4.5, 0.19), (6.0, 0.4, 2.6, 0.22), (-6.0, 0.2, 3.0, 0.22)):
+        c = Geo()                                             # (two sides of a trunk, with round light)
+        a = [c.v((x + dx * r * k, y - (0.7 * r if dx == 0 else 0), z), (dx, -0.8, 0)) for z, k in ((0.0, 1.35), (h, 0.85)) for dx in (-1, 0, 1)]
+        if l == 0:
+            c.quad(a[0], a[1], a[4], a[3]), c.quad(a[1], a[2], a[5], a[4])
+        else:
+            c.quad(a[0], a[2], a[5], a[3])
+        g.add(c.look("wallt" if r != 0.19 else "white", ao=0.0, fn=lambda v, nn, hh, d, w=r == 0.19: ("white", 0.25, 0.10) if w else ("wallt", 0.25 + 0.2 * v.z / 3, 0.0)))
+    return g
+
+
 # ------------------------------------------------------------------ stone, wood
 def stone(sx, sy, sz, cuts, r, seg):
     """a rounded cube with two or three big planes cut off"""
@@ -295,7 +452,7 @@ def rock(l):
     seg = (2, 1, 1)[l]
     A = [((0.75, -0.75, 0.80), 0.70), ((-0.85, -0.45, 0.75), 0.74), ((-0.3, 0.9, 0.7), 0.76)]
     big = stone(1.30, 1.05, 0.86, A if l < 2 else A[:2], 0.15 if l < 2 else 0.11, seg)
-    fn = lambda p, n, h, d: ("stone", h + 0.10 * sstep(0.55, 0.95, n.z), d)
+    fn = lambda p, n, h, d: ("moss", 0.45 + 0.35 * h, 0.0) if n.z > 0.80 and p.z > 0.30 else ("stone", h + 0.10 * sstep(0.55, 0.95, n.z), d)
     g.add(big.look("stone", 0.0, 0.92, ao=0.9, fn=fn))
     if l < 2:
         small = stone(0.62, 0.55, 0.42, [((0.7, 0.7, 0.8), 0.34)] if l == 0 else [], 0.09, seg).look("stone", 0.0, 0.55, ao=0.9, fn=fn)
@@ -460,7 +617,7 @@ def hut(l):
         return k
     o = 0.36
     if l < 2:
-        sd = (8, 5)[l]
+        sd = (7, 5)[l]
         for i in range(N):
             z = Z0 + R + SP * i
             for y in (-D / 2, D / 2):
@@ -507,6 +664,14 @@ def hut(l):
                 if s < 0:
                     row.move((0, 0, 0), (0, 0, 180))
                 g.add(row)
+        for s, i, v, a_, b_, tu in ((1, 2, -LY / 2 + 0.42, 0.44, 0.66, 0), (-1, 1, -LY / 2 + 0.40, 0.40, 0.62, 40), (-1, 2, -LY / 2 + 0.95, 0.44, 0.70, 80))[:3 if l == 0 else 2]:    # moss cushions on the shingles
+            (x0, z0), (x1, z1) = P[i], P[i + 1]
+            a = math.degrees(math.atan2(z0 - z1, x1 - x0))
+            m = lathe([(1.0, 0.0), (0.74, 0.80), (0.0, 1.0)] if l == 0 else [(1.0, 0.0), (0.0, 1.0)], (9, 6)[l], phase=math.radians(tu))
+            m.deform(lambda q: (lambda w: (q.x * a_ * w, q.y * b_ * w, q.z * 0.15))(1 + 0.13 * math.cos(3 * math.atan2(q.y, q.x) + tu)))
+            m.look("moss", ao=0.0, fn=lambda q, nn, h, d, c=None: ("moss", 0.55 + 0.35 * max(0.0, nn.z), 0.0))
+            m.move((0.05, v, 0.092)).move((0, 0, 0.045), (0, a + 4.0, 0)).move(((x0 + x1) / 2 + 0.045 * math.cos(math.radians(a)), 0, (z0 + z1) / 2 - 0.045 * math.sin(math.radians(a))))
+            g.add(m if s > 0 else m.move((0, 0, 0), (0, 0, 180)))
         g.add(tube([(0, -LY / 2 - 0.10, az + 0.25), (0, LY / 2 + 0.10, az + 0.25)], 0.16, 6).look("wood", az, az + 0.45, ao=0.3))
     else:
         for s in (-1, 1):
@@ -549,8 +714,8 @@ def hut(l):
 
 
 # ------------------------------------------------------------------ the trail
-TW, BW, BH = 2.30, 0.55, 0.24                                 # COURSE.json trail: half the ridden width, the border's width and height
-BORDER = os.environ.get("TOY_BORDER", "cream")
+TW, BW, BH = 1.65, 0.50, 0.24                                 # COURSE.json trail: half the ridden width, the border's width and height
+BORDER = os.environ.get("TOY_BORDER", "log")                  # log = border logs lie there (pieces of the kit); cream or lime = a round roll
 HILL = lambda d: 0.60 * sstep(TW + BW, 12.0, d) + 0.0         # the ground rises softly away from the trail
 
 
@@ -568,7 +733,9 @@ def trail(length, l, at=None, wide=9.5, stripe=4.0, part="all"):
         B = [B[0], B[1], B[3], B[5], B[6]]
     elif l == 2:
         B = [B[0], B[3], B[6]]
-    half = [(0.0, 0.0, 0.0, 1.0, "mid"), (TW * 0.55, 0.0, 0.0, 1.0, "sand"), (TW * 0.90, 0.0, 0.0, 1.0, "side")][:(3, 3, 1)[l]] + B
+    if BORDER == "log":
+        B = [(TW, 0.0, 0.0, 1.0, "edge"), (TW + BW * 0.5, 0.0, 0.0, 1.0, "bed"), (TW + BW, 0.0, 0.0, 1.0, "foot")]
+    half = [(0.0, 0.0, 0.0, 1.0, "mid"), (0.36, 0.0, 0.0, 1.0, "by"), (0.50, 0.0, 0.0, 1.0, "tyre"), (0.64, 0.0, 0.0, 1.0, "by"), (TW * 0.88, 0.0, 0.0, 1.0, "side")][:(5, 5, 1)[l]] + B
     far = [x for x in ((3.4, 4.4, 5.8, 7.5, 10.0, 14.0) if l == 0 else (3.6, 6.0) if l == 1 else ()) if x < wide - 0.5] + [wide]
     for d in far:
         e = 0.05
@@ -586,8 +753,12 @@ def trail(length, l, at=None, wide=9.5, stripe=4.0, part="all"):
         odd = k % 2
         if w == "mid":
             return "path", 0.76, 0.0                              # (no stripes on the sand: the sun patches are enough)
-        if w == "sand":
-            return "path", 0.62, 0.0
+        if w == "by":
+            return "path", 0.70, 0.0
+        if w == "tyre":                                       # (a soft line where the riders before him rolled)
+            return "path", 0.38, 0.10
+        if w == "bed":
+            return "path", 0.12, 0.62
         if w == "side":
             return "path", 0.42, 0.0
         if w == "edge":
@@ -611,6 +782,7 @@ def trail(length, l, at=None, wide=9.5, stripe=4.0, part="all"):
             c, sn = math.cos(a), math.sin(a)
             ln = []
             for d, h, na, nb, w in cols:                      # (d to the rider's left = +x of the game)
+                d += 0.13 * math.sin(s * 0.42) + 0.05 * math.sin(s * 1.1) if curved and w in ("by", "tyre") else 0.0
                 i = g.v((x + c * d, y + sn * d, z + h), (c * na, sn * na, nb))
                 q = col(w, d, k)
                 g.M[i] = (q[0], 0, 1, 0.0, 1.0, 0.5, lambda p, n, h, dk, q=q: q)
@@ -625,16 +797,20 @@ def trail(length, l, at=None, wide=9.5, stripe=4.0, part="all"):
 
 
 # ------------------------------------------------------------------ build
-PIECES = {"forest_tree_round_01": tree, "forest_pine_01": pine, "forest_birch_01": birch, "forest_bush_01": bush, "forest_fern_01": fern,
-          "forest_flowers_01": flowers, "forest_mushrooms_01": mushrooms, "forest_tuft_01": tuft, "forest_stump_01": stump, "forest_rock_01": rock,
-          "forest_fence_01": fence, "forest_hut_01": hut, "forest_ramp_01": ramp, "forest_trail_12m": lambda l: trail(12.0, l, wide=6.0)}
-MATERIAL = {"forest_rock_01": "M_ToyStone", "forest_fence_01": "M_ToyWood", "forest_stump_01": "M_ToyWood"}
-LOD_FROM = {"tree": (30, 65), "pine": (30, 65), "birch": (30, 65), "hut": (30, 65), "ramp": (30, 65), "": (18, 40)}    # metres from the camera where LOD1 and LOD2 begin
+PIECES = {"forest_tree_round_01": tree, "forest_pine_01": pine, "forest_birch_01": birch, "forest_tall_01": tall, "forest_pine_small_01": pine_small, "forest_reed_01": reed, "forest_wall_01": wall, "forest_bush_01": bush, "forest_fern_01": fern,
+          "forest_flowers_01": flowers, "forest_mushrooms_01": mushrooms, "forest_tuft_01": tuft, "forest_moss_01": moss, "forest_stump_01": stump, "forest_rock_01": rock,
+          "forest_border_log_01": edge_log, "forest_border_log_02": lambda l: edge_log(l, True), "forest_flat_stones_01": flat_stones, "forest_leaves_01": leaves,
+          "forest_fence_01": fence, "forest_hut_01": hut, "forest_ramp_01": lambda l: ramp(l, W=2 * TW), "forest_trail_12m": lambda l: trail(12.0, l, wide=6.0)}
+MATERIAL = {"forest_rock_01": "M_ToyStone", "forest_flat_stones_01": "M_ToyStone", "forest_fence_01": "M_ToyWood", "forest_stump_01": "M_ToyWood", "forest_border_log_01": "M_ToyWood",
+            "forest_border_log_02": "M_ToyWood"}
+BIG = ("tree", "pine", "birch", "tall")
+LOD_FROM = {"pine_small": (18, 40), **{k: (12, 24, 48) for k in BIG}, "wall": (34, 68), "hut": (30, 65), "ramp": (30, 65), "": (18, 40)}    # metres from the camera where LOD1, LOD2 (and LOD3) begin
 # the shade each piece puts on the ground, as Coder 3's makeShade().add(x, z, r, h, { rx, rz }) wants it: crown radius, top; long things: half sizes
-SHADOW = {"forest_tree_round_01": dict(r=1.45, h=4.2), "forest_pine_01": dict(r=1.40, h=5.4), "forest_birch_01": dict(r=1.15, h=5.7), "forest_bush_01": dict(r=0.75, h=0.95),
-          "forest_fern_01": dict(r=0.50, h=0.5), "forest_flowers_01": dict(r=0.40, h=0.4), "forest_mushrooms_01": dict(r=0.32, h=0.32), "forest_tuft_01": dict(r=0.18, h=0.2),
-          "forest_stump_01": dict(r=0.55, h=0.6), "forest_rock_01": dict(r=0.72, h=0.95), "forest_fence_01": dict(r=0.45, h=1.0, rx=1.02, rz=0.16),
-          "forest_hut_01": dict(r=1.9, h=4.2, rx=2.1, rz=2.0), "forest_ramp_01": dict(r=0.8, h=1.5, rx=2.0, rz=2.9)}
+SHADOW = {"forest_tree_round_01": dict(r=1.45, h=4.2), "forest_pine_01": dict(r=1.40, h=5.4), "forest_birch_01": dict(r=1.15, h=5.7), "forest_tall_01": dict(r=1.9, h=9.6),
+          "forest_bush_01": dict(r=0.75, h=0.95), "forest_fern_01": dict(r=0.50, h=0.5), "forest_flowers_01": dict(r=0.40, h=0.4), "forest_mushrooms_01": dict(r=0.32, h=0.32),
+          "forest_tuft_01": dict(r=0.18, h=0.2), "forest_pine_small_01": dict(r=0.9, h=2.9), "forest_reed_01": dict(r=0.25, h=0.8), "forest_stump_01": dict(r=0.55, h=0.6), "forest_rock_01": dict(r=0.72, h=0.95), "forest_fence_01": dict(r=0.45, h=1.0, rx=1.02, rz=0.16),
+          "forest_border_log_01": dict(r=0.2, h=0.3, rx=1.45, rz=0.25), "forest_border_log_02": dict(r=0.2, h=0.3, rx=1.45, rz=0.25),
+          "forest_hut_01": dict(r=1.9, h=4.2, rx=2.1, rz=2.0), "forest_ramp_01": dict(r=0.8, h=1.5, rx=1.75, rz=2.9)}
 
 
 def sample_path():
@@ -661,58 +837,90 @@ def layout(at):
     R, taken = [], []
     rnd = random.Random(12)
 
+    def lod(n, x, y):
+        far = next(v for k, v in LOD_FROM.items() if k in n)
+        cam = math.hypot(x - eye[0], y - eye[1])
+        return sum(cam >= f for f in far)
+    eye = at(9.0 - 8.2)
+
     def put(n, s, d, turn=0, size=1.0, r=0.0):
         x, y, a, z = at(s + 9.0)
         c, sn = math.cos(a), math.sin(a)
         h = HILL(abs(d)) if abs(d) > TW + BW else 0.0
-        far = next(v for k, v in LOD_FROM.items() if k in n)
-        cam = s + 8.0
         px, py = x + c * d, y + sn * d
         if r:
             taken.append((px, py, r))
-        R.append(dict(piece=n, lod=0 if cam < far[0] else 1 if cam < far[1] else 2, x=round(px, 3), y=round(z + h, 3), z=round(-py, 3),
-                      turn=round(turn + math.degrees(a), 1), size=round(size, 3)))
+        R.append(dict(piece=n, lod=lod(n, px, py), x=round(px, 3), y=round(z + h, 3), z=round(-py, 3), turn=round(turn + math.degrees(a), 1), size=round(size, 3)))
+
+    def along(n, s, d, L, flip):
+        """a log from s - L/2 to s + L/2: it follows the bend and the slope; its near end lies a little further in, so that its round face shows"""
+        E = []
+        for q, dd in ((s - L / 2, -0.075), (s + L / 2, 0.095)):
+            x, y, a, z = at(q + 9.0)
+            e = d + math.copysign(dd, d)
+            E.append(V3((x + math.cos(a) * e, z, -(y + math.sin(a) * e))))
+        a, b = (E[1], E[0]) if flip else E
+        m, v = (a + b) / 2, b - a
+        R.append(dict(piece=n, lod=lod(n, m.x, -m.z), x=round(m.x, 3), y=round(m.y, 3), z=round(m.z, 3), turn=round(math.degrees(math.atan2(-v.z, v.x)), 1),
+                      roll=round(math.degrees(math.atan2(v.y, math.hypot(v.x, v.z))), 2), size=round(L / 2.8, 3)))
 
     def free(s, d, r):
         x, y, a, z = at(s + 9.0)
         px, py = x + math.cos(a) * d, y + math.sin(a) * d
         return all((px - q[0]) ** 2 + (py - q[1]) ** 2 > (r + q[2]) ** 2 for q in taken)
-    T, N, C, B, E, W, M, U, S, K, F, H, P = ("forest_" + n for n in ("tree_round_01", "pine_01", "birch_01", "bush_01", "fern_01", "flowers_01", "mushrooms_01", "tuft_01",
-                                                                    "stump_01", "rock_01", "fence_01", "hut_01", "ramp_01"))
-    # beside him: small things in threes, 4 m apart
-    put(E, 6.4, 3.45, 30, 1.0), put(U, 5.4, -3.2, 60), put(S, 9.4, -3.95, 160, 1.0, 0.7), put(M, 8.4, -3.35, 200, 1.0), put(E, 10.4, -3.5, 80, 0.95)
-    put(W, 9.2, 3.40, 190, 1.1), put(B, 10.8, 4.05, 170, 1.15, 0.9), put(U, 12.2, 3.25, 10, 1.1)
-    for i in range(3):
-        put(F, 13.6 + 2.0 * i, 3.35, -90, 1, 0.8)
-    put(K, 13.6, -3.75, 200, 0.95, 0.8), put(E, 14.9, -3.35, 10, 1.1), put(U, 12.6, -3.2, 100), put(W, 16.6, -3.35, 165, 1.0), put(E, 17.8, -3.7, 140, 1.15)
+    T, N, C, A, Q, B, E, W, M, U, O, S, K, F, H, P, G1, G2, X, Y = ("forest_" + n for n in (
+        "tree_round_01", "pine_01", "birch_01", "tall_01", "wall_01", "bush_01", "fern_01", "flowers_01", "mushrooms_01", "tuft_01", "moss_01", "stump_01", "rock_01", "fence_01",
+        "hut_01", "ramp_01", "border_log_01", "border_log_02", "flat_stones_01", "leaves_01"))
+    ED = TW + BW                                              # the border's outer edge: small things from 0.2 m beyond it, trunks from 1.2 m
+    if BORDER == "log":
+        for side in (-1, 1):
+            s, i = -9.0 + (0.9 if side > 0 else 0.0), 0
+            while s < 92:
+                L = 2.8 * (0.86 + 0.13 * ((i * 2 + (side > 0)) % 3) + 0.06 * rnd.random())
+                along(G2 if (i + (side > 0) * 2) % 4 == 1 else G1, s + L / 2, side * (TW + BW / 2 + 0.02), L, False)
+                s, i = s + L + 0.10 + 0.10 * rnd.random(), i + 1
+    # on the trail: one quiet group every 4 to 5 m
+    for n, s, d, t, z in ((X, 3.7, 0.95, 30, 1.0), (X, -2.7, 0.72, 160, 0.8), (Y, 0.6, -0.95, 10, 1.0), (Y, 6.9, -0.55, 80, 1.0), (X, 11.2, -1.05, 200, 0.9), (Y, 13.6, 0.75, 300, 1.05), (X, 27.5, 0.9, 120, 1.0), (Y, 32.0, -0.7, 0, 1.0),
+                          (X, 37.0, -0.8, 60, 1.0), (Y, 41.0, 0.6, 200, 1.1), (Y, -3.6, 0.6, 140, 1.0)):
+        put(n, s, d, t, z)
+    # beside him: small things in threes
+    for n, s, d, t, z, r in ((E, 5.6, 2.85, 30, 1.05, 0.4), (O, 7.0, 2.70, 60, 0.9, 0.3), (M, 7.7, 2.72, 190, 1.05, 0.2), (S, 8.6, -3.05, 160, 0.95, 0.7), (M, 7.6, -2.70, 200, 1.1, 0.2), (O, 9.4, -2.62, 10, 0.8, 0.3),
+                             (E, 10.3, -3.0, 80, 1.05, 0.4), (W, 10.0, 2.95, 190, 1.05, 0.4), (B, 11.4, 3.35, 170, 1.05, 0.8), (U, 12.6, 2.6, 10, 1.1, 0.0), (K, 13.2, -3.2, 200, 0.9, 0.8), (E, 14.6, -2.85, 10, 1.1, 0.4),
+                             (O, 12.0, -2.75, 0, 1.0, 0.3), (W, 16.2, -2.85, 175, 1.0, 0.4), (E, 17.6, -3.0, 140, 1.15, 0.4), (E, 14.4, 2.8, 200, 1.0, 0.4), (B, 19.5, -3.2, 60, 1.0, 0.7), (S, 17.0, 3.1, 40, 0.9, 0.6), (M, 16.1, 2.75, 180, 1.2, 0.2),
+                             (E, 19.0, 2.9, 40, 1.1, 0.4), (B, 21.5, 3.2, 30, 1.1, 0.8), (W, 23.6, -2.9, 185, 1.05, 0.4), (E, 2.6, 4.6, 40, 1.25, 0.5), (O, 3.6, 5.3, 0, 1.5, 0.4), (M, 3.1, 5.6, 185, 1.4, 0.2), (E, 1.5, -3.6, 100, 1.2, 0.5), (B, 3.0, -5.9, 0, 1.2, 0.9), (W, 2.2, -4.7, 185, 1.1, 0.4), (E, 5.6, -5.1, 200, 1.3, 0.5), (S, 3.9, 7.4, 20, 1.1, 0.7), (E, 8.0, 5.0, 300, 1.2, 0.5), (O, 0.9, -5.0, 90, 1.6, 0.5), (O, 24.4, 2.8, 0, 1.2, 0.3), (E, 25.6, 2.9, 0, 1.1, 0.4)):
+        put(n, s, d, t, z, r)
     put(P, 19.0, 0, 0)
-    put(H, 27.5, -7.4, 140, 1.0, 3.3)
-    put(B, 21.0, 3.9, 30, 1.1, 0.9), put(E, 22.6, 3.4, 40), put(E, 22.4, -3.5, 40), put(M, 23.4, 3.3, 40, 1.2), put(U, 24.5, -3.2, 0), put(B, 30.5, 3.9, 0, 1.2, 0.9), put(K, 34.5, 4.1, 0, 1.15, 0.8)
-    # the trees by hand near him, then rows that close behind them
-    for n, s, d, t, z in ((N, 13.0, -6.3, 0, 1.25), (T, 14.0, 6.4, 200, 1.25), (C, 17.6, 5.5, 30, 1.15), (N, 17.6, -9.4, 60, 1.35), (N, 21.4, 6.6, 120, 1.4), (N, 9.0, 6.9, 40, 1.3), (C, 8.6, -6.2, 0, 1.2),
-                          (T, 25.6, 5.9, 90, 1.3), (C, 29.4, 5.6, 200, 1.25), (N, 33.0, 6.4, 10, 1.45), (N, 34.5, -5.9, 100, 1.35), (T, 38.0, -6.4, 20, 1.3)):
-        put(n, s, d, t, z, 1.05 * z)
-    for s, d, r in ((17.5, -5.8, 1.6), (21.5, -6.4, 2.4), (24.0, -10.5, 1.6)):                 # (a small clearing: the hut stays in sight)
+    put(H, 28.5, -6.9, 143, 1.0, 3.1)
+    for s, d, r in ((18.0, -5.0, 1.3), (21.0, -5.4, 1.9), (24.0, -5.6, 2.0), (25.5, -9.8, 1.4)):    # (a small clearing: the hut stays in sight)
         x, y, a, z = at(s + 9.0)
         taken.append((x + math.cos(a) * d, y + math.sin(a) * d, r))
-    for lo, hi, step, big in ((5.5, 7.2, 3.6, 1.25), (8.4, 10.6, 3.5, 1.35), (11.8, 14.8, 3.8, 1.45), (16.0, 20.0, 4.6, 1.6)):
+    # trees: trunks close to the trail, crowns behind them, then the forest wall. Radius = the room each needs
+    ROOM = {A: 0.95, C: 0.9, N: 1.15, T: 1.15}
+    for n, s, d, t, z in ((A, 6.4, 3.95, 20, 1.0), (A, 11.8, -4.1, 200, 1.05), (N, 9.0, 6.2, 0, 1.3), (C, 15.4, 4.25, 30, 1.1), (A, 20.5, 4.1, 120, 1.05), (T, 13.0, 6.4, 200, 1.25), (N, 17.8, 6.3, 60, 1.35), (N, 15.5, -6.9, 60, 1.35),
+                          (C, 4.6, -4.1, 0, 1.1), (N, 8.0, -6.6, 0, 1.3), (A, 26.4, 4.3, 10, 1.1), (N, 24.0, 6.6, 90, 1.45), (T, 30.0, 5.4, 90, 1.2), (A, 34.0, -4.4, 60, 1.05), (N, 35.0, 5.2, 0, 1.4), (N, 33.0, -9.5, 100, 1.5)):
+        put(n, s, d, t, z, ROOM[n] * z)
+    for lo, hi, step, big, mix_ in ((3.7, 4.6, 5.2, 1.05, (A, A, C)), (5.1, 6.6, 3.2, 1.3, (N, N, T, C)), (7.8, 9.8, 3.2, 1.45, (N, N, T, C, A))):
         for side in (-1, 1):
-            s = -2.0 + rnd.random() * step
-            while s < 92:
-                d = side * (lo + rnd.random() * (hi - lo))
-                size = big * (0.90 + 0.26 * rnd.random())
-                n = rnd.choices((N, T, C), (5, 3, 2) if side < 0 else (3, 3, 4))[0]
-                if free(s, d, 1.05 * size):
-                    put(n, s, d, rnd.random() * 360, size, 1.05 * size)
-                s += step * (0.75 + 0.6 * rnd.random())
-    # ferns, bushes and tufts at their feet
-    s = 24.0
-    while s < 62:
+            s = -5.0 + rnd.random() * step
+            while s < 88:
+                d, size, n = side * (lo + rnd.random() * (hi - lo)), big * (0.90 + 0.22 * rnd.random()), rnd.choice(mix_)
+                if free(s, d, ROOM[n] * size):
+                    put(n, s, d, rnd.random() * 360, size, ROOM[n] * size)
+                s += step * (0.75 + 0.5 * rnd.random())
+    for d, step, size, s0 in ((13.0, 9.6, 1.0, -6.0), (20.5, 12.0, 1.3, -1.0)):
         for side in (-1, 1):
-            n, d = rnd.choice((E, E, B, U, W)), side * (3.5 + 1.5 * rnd.random())
-            if free(s, d, 0.5):                               # (flowers look at the rider)
-                put(n, s, d, 180 + 60 * (rnd.random() - 0.5) if n == W else rnd.random() * 360, 0.95 + 0.4 * rnd.random(), 0.5)
-        s += 1.7
+            s = s0
+            while s < 96:
+                put(Q, s, side * (d + rnd.random()), 90 if side < 0 else -90, size * (0.95 + 0.12 * rnd.random()))    # (its face looks at the trail)
+                s += step
+    # ferns, bushes, moss and flowers at their feet
+    s = 27.0
+    while s < 64:
+        for side in (-1, 1):
+            n, d = rnd.choice((E, E, B, O, W, K, S)), side * (ED + 0.55 + 1.0 * rnd.random())
+            if free(s, d, 0.45):
+                put(n, s, d, 180 + 60 * (rnd.random() - 0.5) if n == W else rnd.random() * 360, 0.9 + 0.35 * rnd.random(), 0.45)
+        s += 1.9
     return R
 
 
@@ -724,16 +932,16 @@ def main(out):
     objs, info = [], {}
     for name, fn in PIECES.items():
         t, d = [], None
-        for l in range(3):
+        for l in range(len(LIMIT[name])):
             g = fn(l)
             if name in MATERIAL:
                 g.mat = [MATERIAL[name]] * len(g.mat)
-            ob = to_object(g, name + ("", "_LOD1", "_LOD2")[l], col, {"reach": 0.9 if any(k in name for k in ("tree", "hut", "pine", "birch")) else 0.45}, stands="trail" not in name)
+            ob = to_object(g, name + ("", "_LOD1", "_LOD2", "_LOD3")[l], col, {"reach": 0.9 if any(k in name for k in BIG + ("hut",)) else 0.45}, stands="trail" not in name)
             objs.append(ob)
             t.append(tris(ob))
             d = d or [round(x, 2) for x in ob.dimensions]
         over = [a for a, b in zip(t, LIMIT[name]) if a > b]
-        info[name] = dict(tris=t, limit=LIMIT[name], size_xyz_m=[d[0], d[2], d[1]], verts=[len(o.data.vertices) for o in objs[-3:]],
+        info[name] = dict(tris=t, limit=LIMIT[name], size_xyz_m=[d[0], d[2], d[1]], verts=[len(o.data.vertices) for o in objs[-len(t):]],
                           shadow=SHADOW.get(name), lod_from=next(v for k, v in LOD_FROM.items() if k in name))
         print("TOY", name, t, "limit", LIMIT[name], "OVER" if over else "ok", d)
     export(objs, os.path.join(out, "forest-kit-full.glb"))
