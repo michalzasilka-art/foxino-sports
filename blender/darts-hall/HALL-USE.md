@@ -27,12 +27,14 @@ Lens that I tested: **upright** eye 0.32, 1.62, 3.55, looks at 0, 1.5, 0, angle 
 ## The board, the answers, the darts
 
 - `H.target(k, x, y)`: k 0 pink triangle, 1 gold circle, 2 blue square, 3 turquoise star. x, y from the middle of the board. Outer radius 0.208, rings 0.1755, 0.1365, 0.091, bull 0.040. Returns the group (turn, scale, remove it as you like).
-- `H.plate(x, y)`: the white plate for the word, 0.50 x 0.125. Put it **below** its target: `H.plate(tx, ty - 0.165)`, then the bullseye stays free. Your text goes on a plane at z 0.0225 inside the plate.
+- `H.plate(x, y)`: the white plate for the word, 0.50 x 0.125. Put it **below** its target: `H.plate(tx, ty - 0.25)`, size 1.0, then all three rings stay whole. It hangs in front of the gold rim (z 0.16). Three places that fit on the board with their plates: `[[-0.3,-0.14],[0,0.36],[0.3,-0.14]]`, `[[-0.3,0.24],[0,-0.3],[0.3,0.24]]`, `[[-0.31,0.03],[0.21,0.355],[0.21,-0.225]]`, also mirrored; move them by 1 cm at most. Your text goes on a plane at z 0.0225 inside the plate.
 - `H.dart(who)`: `foxino`, `rob`, `bruno`, `holly`, `friend`. The soft tip is at 0, 0, 0 and it flies towards -z, 0.345 long. It changes to its light model by itself when it is far away.
 - `H.ring(colour)`: the ring of light round the board, white; green or coral for right and wrong (always together with your tick or cross).
 - `H.sign('3 IN A ROW!')`, `H.sign('')`: words on the screen above the board.
 
 ## The shows
+
+The light of the stage falls on the first rows (`front` in SHOW: calm 0.5, aim 0.34, last 0.05).
 
 | name | use it for | what happens |
 |---|---|---|
