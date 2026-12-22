@@ -9,32 +9,31 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { LOW } from '/sports/perf.js?v=4';
 import { makeFastAsk } from '../toy/toyask.js?v=2';
-import { toyWorld, applyToy, makeBlobs, makeShade } from '../toy/toykit.js?v=1';
-import { makeToyFx, makeBeams } from '../toy/toyfx.js?v=1';
+import { toyWorld, applyToy, makeBlobs, makeShade } from '../toy/toykit.js?v=3';
+import { makeToyFx, makeBeams } from '../toy/toyfx.js?v=3';
 import { makeTrack, sstep } from './mtb2track.js?v=6';
-import { makeWorld } from './mtb2world.js?v=11';
+import { makeWorld } from './mtb2world.js?v=15';
 import { makeMap, DOT } from './mtb2map.js?v=4';
-import { makeUI } from './mtb2ui.js?v=3';
-import { makePodium } from './podium-mtb2.js?v=2';
+import { makeUI } from './mtb2ui.js?v=4';
+import { makePodium } from './podium-mtb2.js?v=3';
 import { makeSound } from './mtb2snd.js?v=2';
 import { makeAct } from './mtb2act.js?v=2';
-import { suspension } from './mtb2sus.js?v=1';
-import { makeBig, places } from './mtb2big.js?v=1';
+import { makeBig, places } from './mtb2big.js?v=2';
 
-const QS = new URLSearchParams(location.search), MOB = LOW ? '-m' : '', RIDER_K = 1.3, COURSE_V = 6, SIDE = 1.12, FALL = { 0: { at: { hop: 1.12 }, end: 1.95 },
-  1: { at: { roll: 0.3, slide: 0.6, on: 1.74 }, end: 2, v: [[0, 8.5], [0.3, 7], [0.6, 5.6], [0.9, 3.2], [1.1, 1.9], [1.3, 2.2], [1.55, 3], [1.74, 4.6], [2, 8]] },
-  2: { at: { slide: 0.52, roll: 0.76, on: 1.72 }, end: 2, v: [[0, 8.5], [0.25, 7], [0.5, 5], [0.76, 4], [1, 2.4], [1.14, 2], [1.35, 2.8], [1.55, 3.6], [1.72, 4.8], [2, 8]] } };   // (Blender A's two crashes, 2.0 s each: 1 = over the bars, two rolls and a slide; 2 = the low side, he and the bike slide away flat. v: his speed at each moment, so hands and feet stand still on the ground)
-const curve = (L, t) => { let i = 1; while (i < L.length - 1 && L[i][0] < t) i++; const [a, x] = L[i - 1], [b, y] = L[i]; return x + (y - x) * cl((t - a) / (b - a), 0, 1); }, WIPE = (k, air) => `wipeout_${air ? 'air' : 'fall'}${k === 2 ? '_b' : ''}`;
+const QS = new URLSearchParams(location.search), MOB = LOW ? '-m' : '', RIDER_K = 1.3, COURSE_V = 6, SIDE = 1.12;
+// the two hard crashes (Blender A's clips, 2 s each): 1 = over the bars, 2 = the bike slides away under him. sit = the second hit, hop = up and running, back = he lands on his bike again;
+// v = how fast the whole rider moves [seconds after the hit, metres a second], so that his hands and feet do not slide over the ground
+const FALL = { 1: { air: 'wipeout_air', clip: 'wipeout_fall', sit: 0.3, hop: 1.06, back: 1.74, end: 2, v: [[0, 8.5], [0.3, 7], [0.6, 5.6], [0.9, 3.2], [1.1, 1.9], [1.3, 2.2], [1.55, 3], [1.74, 4.6], [2, 8]] },
+  2: { air: 'wipeout_air_b', clip: 'wipeout_fall_b', sit: 0.52, hop: 1.08, back: 1.72, end: 2, v: [[0, 8.5], [0.25, 7], [0.5, 5], [0.76, 4], [1, 2.4], [1.14, 2], [1.35, 2.8], [1.55, 3.6], [1.72, 4.8], [2, 8]] } };
+const along = (L, t) => { let i = 1; while (i < L.length - 1 && t > L[i][0]) i++; const [a, x] = L[i - 1], [b, y] = L[i]; return x + (y - x) * cl((t - a) / (b - a), 0, 1); };
 const LAND_V = 19;   // (m/s: the most he keeps after a landing; all other speeds are in course.json, ride.pace)
-
 const DIRT = [0x8a5a3c, 0x6f4630, 0xa87a54];   // (the colours of the earth that flies)
-const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), ORD = ['st', 'nd', 'rd', 'th'];
+const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, ORD = ['st', 'nd', 'rd', 'th'];
 const LAYOUTS = ['places', 'extreme'];   // (where the lanes' set pieces stand: models/mtb2/layout-<name>.json)
-const TRICKS = ['TABLE TOP', 'NO-HANDER', 'SUPERMAN', 'TAILWHIP', '360', 'BACKFLIP', 'FRONT FLIP', 'NO-HAND FLIP', '720'], TRICK_CLIPS = ['trick_tabletop', 'trick_nohander', 'trick_superman', 'trick_tailwhip', 'trick_360', 'trick_backflip', 'trick_frontflip', 'trick_backflip_nohander', 'trick_720'];
-const LADDER = [2, 3, 5, 0, 4, 6, 1, 7, 3, 8];   // (the trick of his 1st, 2nd … right jump in a row; THE BIG ONE is always the 720)
-// the falls take turns: 1 = Blender A's clip (he loses the bike, somersaults, sits down with a surprised face, shakes his head, jumps back on); 0 = head first into a heap of leaves, wheels in the air
-const HULL = [[0, 0, 0.5], [0, 0, -0.5], [0, 0.45, 0.42], [0.27, 0.72, 0.28], [-0.27, 0.72, 0.28], [0, 1.27, 0.12], [0.16, 1.2, -0.02], [-0.16, 1.2, -0.02], [0, 0.85, -0.34]], MID = 0.62;   // (points on the outside of rider and bike: the lowest one touches the ground)
-const BENDS_WITH = new Set(['ready', 'cruise', 'steep', 'tuck_low', 'pump_roll', 'land', 'land_deep', 'land_drop', 'crouch']);   // (the clips the bend may be mixed with: in all others hands and feet would leave the bike)
+const TRICKS = ['TABLE TOP', 'NO-HANDER', 'SUPERMAN', '360', 'TAILWHIP', 'BACKFLIP', 'SUPERMAN 360', 'FRONTFLIP', '720', 'BACKFLIP NO-HANDER'], TRICK_CLIPS = ['trick_tabletop', 'trick_nohander', 'trick_superman', 'trick_360', 'trick_tailwhip', 'trick_backflip', 'trick_superman', 'trick_frontflip', 'trick_720', 'trick_backflip_nohander'];
+// (the trick of his 1st, 2nd … right jump in a row; THE BIG ONE is always a backflip without hands)
+const TWIST = 6, POSE = new Set(['trick_tabletop', 'trick_nohander', 'trick_superman']), HANG = [0.45, 0.85];   // (TWIST: the superman who also turns round once; HANG: the seconds of every trick clip in which he is stretched out, or upside down, and hardly moves)
+const BENDS_WITH = new Set(['ready', 'cruise', 'steep', 'tuck_low', 'pump_roll', 'crouch', 'land', 'land_deep', 'land_drop', 'idle_start']);   // (the clips the bend may be mixed with: in all others hands and feet would leave the bike)
 const ONCE = new Set(['takeoff', 'land', 'land_deep', 'land_drop', 'spring', ...TRICK_CLIPS, 'wipeout_air', 'wipeout_fall', 'wipeout_air_b', 'wipeout_fall_b', 'wobble', 'bush_land', 'cheer', 'spot_left', 'spot_right', 'look_back']);
 // the rivals: know = how often he knows the word, think = how long he needs at a fork, lane = his side of the trail (-1 left, 1 right; the middle is the player's), lead = metres he is ahead by the first jump, so there is somebody to overtake and nobody rides between him and the lens
 const RIVALS = [{ file: 'rob-ride', name: 'Rob', know: 0.5, think: 3.2, pace: 0.985, lane: -1, lead: 5, slot: 0 }, { file: 'bear-ride', name: 'Bruno', know: 0.6, think: 3.4, pace: 0.97, lane: 1, lead: 10.5, slot: 2 }, { file: 'hare-ride', name: 'Holly', know: 0.72, think: 2.6, pace: 1.0, lane: 1, lead: 7.5, slot: 3 }];
@@ -44,7 +43,13 @@ let THREE = null, T = null, W = null, C = null, QL2 = [], FA = null, FX = null, 
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 function raceSeed() { if (QS.get('seed')) return +QS.get('seed') >>> 0; if (QS.get('party') === '1' || /^(host|join)$/.test(QS.get('mp') || '')) { const k = `${QS.get('mps') || ''}|${QS.get('mpr') || 0}|${QS.get('mpi') || 0}`; let h = 2166136261; for (const ch of k) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; } return (Math.random() * 4294967295) >>> 0; }
 
-// ---------- a rider on his toy bike, with his clips ----------
+// fork and rear shock (Blender A's suspension.js): front, rear = how far they are pushed in, 0 .. 0.045 m of the bike's own size; back comes how far the rider sinks and nods
+const SIZE = { foxino: 0.795, rob: 0.66, bear: 0.825, hare: 0.902 };
+function suspension(sc, who) {
+  const n = (x) => sc.getObjectByName(x), slide = n('fork_slide'), swing = n('swing'), shock = n('shock'); if (!slide || !swing) return null; const y0 = slide.position.y, z0 = slide.position.z, K = (SIZE[who] || 0.8) * RIDER_K, out = { down: 0, pitch: 0 };
+  return (f, r) => { f = cl(f, 0, 0.045); r = cl(r, 0, 0.045); slide.position.y = y0 + 0.941 * f; slide.position.z = z0 + 0.3386 * f; const a = r / 0.2539, c = Math.cos(a), s = Math.sin(a), y = 0.128 - 0.096 * c - 0.06 * s, z = 0.108 - 0.096 * s + 0.06 * c; swing.rotation.x = -a; if (shock) { shock.rotation.x = Math.atan2(y, z); shock.scale.z = Math.hypot(y, z) / 0.17102; } out.down = K * (0.941 * f + r) / 2; out.pitch = (0.941 * f - r) / 0.614; return out; };
+}
+// ---------- a rider on his downhill bike, with his clips ----------
 async function makeRider(E, file, cast) {
   const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = await L.loadAsync(`models/mtb2/${cast ? file + MOB : file.replace('-ride', '-lite') + '-m'}.glb?v=4`), sc = g.scene, root = new THREE.Group(), body = new THREE.Group(); sc.scale.setScalar(RIDER_K); body.add(sc); root.add(body); E.scene.add(root);
   sc.traverse((o) => { if (!o.isMesh) return; o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; o.receiveShadow = false; if (o.isSkinnedMesh) o.frustumCulled = false; }); applyToy(sc, { cast: cast ? undefined : false });
@@ -56,66 +61,81 @@ async function makeRider(E, file, cast) {
     wb: 0.614 * bs * RIDER_K, wr: 0.19 * bs * RIDER_K, dur: (nm) => (acts[nm] ? acts[nm].getClip().duration : 1.2),
     play(name, fade = 0.2, speed = 1) { const a = acts[name]; if (!a) return; a.timeScale = speed; if (name === R.cur && !ONCE.has(name)) return; const old = acts[R.cur]; a.reset(); a.enabled = true; a.setEffectiveWeight(1); a.play(); if (old && old !== a) a.crossFadeFrom(old, fade, false); R.cur = name; R.curT = 0; },
     busy() { const a = acts[R.cur]; return !!a && ONCE.has(R.cur) && a.time < a.getClip().duration - 0.04; }, steer(v) { if (fork) fork.quaternion.copy(rest).multiply(q.setFromAxisAngle(axis, cl(v, -0.3, 0.3))); }, spin(v, dt) { const w = v / R.wr * dt; if (wF) wF.rotation.x -= w; if (wR) wR.rotation.x -= w; } };
-  R.sus = n('fork_slide') && n('swing') && n('shock') ? suspension(sc, file.split('-')[0], RIDER_K) : null;
   R.face = E.faceRig ? E.faceRig(sc) : null; if (R.face && !R.face.ok) R.face = null; R.smile = (t) => { if (R.face) R.face.smile(t); };
   R.tick = (dt) => { mixer.update(dt); R.curT += dt; if (R.face) { R.face.auto(R.cur); R.face.update(Math.min(0.1, dt)); } };
   for (const k of ['carve_left', 'carve_right']) if (acts[k]) { acts[k].play(); acts[k].weight = 0; }
   // the bend, mixed into whatever runs: + = left. The fork turns by exactly the angle the hands of the clip expect
   R.carve = (lean, dt, wob) => { const c = R.cv += ((BENDS_WITH.has(R.cur) ? cl(-lean / 0.46, -1, 1) : 0) - R.cv) * ease(BENDS_WITH.has(R.cur) ? 6 : 14, dt), l = Math.max(0, c), r = Math.max(0, -c); for (const k in acts) acts[k].weight = 1 - l - r; acts.carve_left.weight = l; acts.carve_right.weight = r; R.steer(10 * Math.PI / 180 * (l - r) + wob); };
+  R.sus = suspension(sc, /^foxino/.test(file) ? 'foxino' : file.split('-')[0]);
   R.lod(cast && !LOW ? 0 : 1); R.play('idle_start', 0); return R;
 }
 // where a rider is and what he does; the same rules move the player and the rivals. res: his answers, by question id: { ok, k (the path he takes) }
 const wordAt = (E, more = 0) => { const p = S.me.root.position.clone(); p.y += (innerWidth > innerHeight ? 1.5 : 2.2) + more; E.camera.updateMatrixWorld(); const v = p.clone().project(E.camera); const top = Math.min(0.64, 1 - 200 / innerHeight); if (v.y > top) { v.y = top; p.copy(v.unproject(E.camera)); } return p; };   // (where a word pops up: over him, never over the top bar or the question)
-const newState = (o = {}) => ({ s: C.start.riders, v: 0, off: 0, k: 1, bonus: false, air: null, y: 0, vy: 0, lean: 0, pitch: 0, yaw: 0, steer: 0, wob: 0, slowT: 0, boostT: 0, fall: null, sq: 0, sqV: 0, forkEnd: 0, fin: false, finT: 0, res: {}, ...o });
+const newState = (o = {}) => ({ s: C.start.riders, v: 0, off: 0, k: 1, bonus: false, air: null, y: 0, vy: 0, lean: 0, pitch: 0, yaw: 0, steer: 0, wob: 0, slowT: 0, boostT: 0, fall: null, sq: 0, sqV: 0, sprint: 0, falls: 0, su: [0, 0], suV: [0, 0], forkEnd: 0, fin: false, finT: 0, res: {}, ...o });
 const WAVE = 6;   // (metres from one roller to the next, as in course.json)
 const dOf = (st, s) => T.pathD(s, st.k) + st.off * (1 - 0.35 * T.spread(s));
 
 // one step of a ride. want(st) = the speed he aims for; ev(name, data) tells the game what happened
 function step(st, dt, vt, ev) {
-  st.wob = Math.max(0, st.wob - dt); st.boostT = Math.max(0, st.boostT - dt); st.slowT = Math.max(0, st.slowT - dt);
-  if (st.fall && !st.air) { const Q = st.fall, t0 = Q.t, L = FALL[Q.kind]; Q.t += dt; for (const n in L.at) if (t0 < L.at[n] && Q.t >= L.at[n]) ev(n, Q); if (!Q.kind) st.v *= Math.exp(-5 * dt); else st.v += (curve(L.v, Q.t) - st.v) * ease(26, dt); st.s += st.v * dt; if (Q.t >= L.end) { st.fall = null; st.v = Math.max(st.v, 6); st.upT = 1; ev('up', Q); } }   // (he slides to a stop, gets up and rides on from there)
+  st.wob = Math.max(0, st.wob - dt); st.boostT = Math.max(0, st.boostT - dt); st.slowT = Math.max(0, st.slowT - dt); st.sprint = Math.max(0, st.sprint - dt);
+  if (st.fall && !st.air) { const Q = st.fall, t0 = Q.t, L = FALL[Q.kind]; Q.t += dt; for (const n of ['sit', 'hop', 'back']) if (t0 < L[n] && Q.t >= L[n]) ev(n, Q); st.v += (along(L.v, Q.t) - st.v) * ease(24, dt); st.s += st.v * dt; if (Q.t >= L.end) { st.fall = null; st.v = Math.max(st.v, 8); st.sprint = 1.3; ev('up', Q); } }   // (he rolls, slides, runs after his bike, jumps on and sprints)
   else if (!st.air) {
-    st.upT = Math.max(0, (st.upT || 0) - dt); st.v += (vt - st.v) * ease(vt < st.v ? 1.5 : st.upT ? 5 : st.s < 24 ? 1.2 : 2.2, dt); const s0 = st.s; st.s += st.v * dt;
-    for (const J of C.jumps) if (s0 < J.lip && st.s >= J.lip) { const r = st.res[J.id], f = T.flight(J); st.air = { J, f, u: 0, t: 0, ok: r ? r.ok : null, tu: 0.3, kind: 1 + J.q % 2, lift: 0, liftU: 0 }; st.s = J.lip; ev('takeoff', st.air); }
+    st.v += (vt - st.v) * ease(vt < st.v ? 1.5 : st.s < 24 ? 1.2 : 2.2, dt); const s0 = st.s; st.s += st.v * dt;
+    for (const J of C.jumps) if (s0 < J.lip && st.s >= J.lip) { const r = st.res[J.id], f = T.flight(J); st.air = { J, f, u: 0, t: 0, ok: r ? r.ok : null, tu: 0.3, kind: 1 + (J.q + st.falls) % 2, lift: 0, liftU: 0 }; st.s = J.lip; ev('takeoff', st.air); }
     const F = T.fork(st.s); if (F && !st.air) for (const B of [C.fork.kick, C.fork.bonus]) { const two = B === C.fork.bonus, lip = F.s0 + B.x + B.len; if ((!two || st.bonus) && s0 < lip && st.s >= lip) { const y0 = T.ride(lip - 0.001, dOf(st, lip), two), y1 = T.ride(lip + B.D, dOf(st, lip + B.D)); st.air = { kick: F, two, f: { D: B.D, T: B.T, H: B.H, s0: lip, s1: lip + B.D, v: B.D / B.T, y: (u) => y0 + (y1 - y0) * u + 4 * B.H * u * (1 - u), dy: (u) => (y1 - y0 + 4 * B.H * (1 - 2 * u)) / B.T }, u: 0, t: 0, ok: st.bonus, lift: 0, liftU: 0 }; st.s = lip; ev('takeoff', st.air); } }
   } else {
     const A = st.air, f = A.f; A.t += dt; A.u = Math.min(1, A.u + dt / (A.T || f.T)); st.s = f.s0 + f.D * A.u; st.v = f.D / (A.T || f.T);
-    if (A.u >= 1) { st.air = null; st.s = f.s1; st.v = Math.min(st.v, LAND_V); st.sqV -= A.J && !A.ok && A.kind ? 0.3 : A.J && A.J.big ? 1.2 : A.kick ? 0.4 : 0.7; if (A.J && !A.ok) st.fall = { t: 0, kind: A.kind }; ev('land', A); }
+    if (A.u >= 1) { st.air = null; st.s = f.s1; st.v = Math.min(st.v, LAND_V); st.sqV -= A.J && !A.ok ? 0.3 : A.J && A.J.big ? 1.2 : A.kick ? 0.4 : 0.7; if (A.J && !A.ok) { st.falls++; st.fall = { t: 0, kind: A.kind }; } else hit(st, A.J && A.J.big ? 2.6 : A.J ? 2.1 : 1.5); ev('land', A); }
   }
   // his height: on the trail or in the air (lift: a late right answer throws him up once more)
-  const A = st.air; st.y = A ? A.f.y(A.u) + (A.lift ? 4 * A.lift * (() => { const w = (A.u - A.liftU) / (1 - A.liftU); return w * (1 - w); })() : 0) : T.ride(st.s, dOf(st, st.s), st.bonus && !!T.fork(st.s));
+  const A = st.air; st.y = A ? A.f.y(A.u) + (A.lift ? 4 * A.lift * (() => { const w = (A.u - A.liftU) / (1 - A.liftU); return w * (1 - w); })() : 0) - (A.low ? A.low * sm(A.u / 0.2) * sm((1 - A.u) / 0.35) : 0) : T.ride(st.s, dOf(st, st.s), st.bonus && !!T.fork(st.s));
   st.sqV += (-st.sq * 190 - st.sqV * 15) * dt; st.sq = cl(st.sq + st.sqV * dt, -0.2, 0.12);   // (squash and stretch: a spring that landings push down)
 }
 const _a = {}, _b = {}; let _v = null, _n = null;
 function pose(st, R, dt, snap) {
   const s = st.s, half = R.wb / 2; T.pos(s - 0.35, dOf(st, s - 0.35), _a); T.pos(s + 0.35, dOf(st, s + 0.35), _b); const yaw = Math.atan2(_b.x - _a.x, _b.z - _a.z); let dy = yaw - st.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); st.yaw = snap ? yaw : st.yaw + dy * ease(14, dt);
   const h1 = headAhead(st, s + 1.6), h0 = headAhead(st, s - 0.4); let dh = h1 - h0; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); const k = dh / 2, A = st.air;   // (curvature, 1/m: + = to the left)
-  const d0 = st.fall ? dOf(st, s) : 0, lean = A || st.far ? 0 : st.fall ? -Math.atan(T.ride(s, d0 + 0.5) - T.ride(s, d0 - 0.5)) : -cl(Math.atan(st.v * st.v * k / 9.8) * 0.82, -0.8, 0.8); st.lean += (lean - st.lean) * (snap ? 1 : ease(st.fall ? 16 : 8, dt));   // (on the ground he lies as the trail lies, in a steep bend he would sink into it)
+  const d0 = st.fall ? dOf(st, s) : 0, lean = A || st.far ? 0 : st.fall ? -Math.atan(T.ride(s, d0 + 0.5) - T.ride(s, d0 - 0.5)) : -cl(Math.atan(st.v * st.v * k / 9.8) * 0.82, -0.8, 0.8); st.lean += (lean - st.lean) * (snap ? 1 : ease(st.fall ? 16 : 8, dt));   // (on the ground he lies as the trail lies: in a steep bend he would sink into it)
   const pg = A ? Math.atan2(A.f.dy(A.u), Math.max(5, st.v)) * 0.75 : st.far ? st.far.pi || 0 : Math.atan2(T.ride(s + half, dOf(st, s), st.bonus && !!T.fork(s)) - T.ride(s - half, dOf(st, s), st.bonus && !!T.fork(s)), R.wb); st.pitch += (pg - st.pitch) * (snap ? 1 : ease(A ? 7 : 22, dt));
   T.pos(s, dOf(st, s), _a); const wb = st.wob > 0 ? 0.24 * Math.sin(S.uT * 15) * Math.min(1, st.wob) : 0;
-  R.root.position.set(_a.x, st.y, _a.z); R.root.rotation.set(-st.pitch, st.yaw + wb * 0.5, st.lean + wb, 'YXZ'); const sq = st.sq * (R.sus ? 0.3 : 1); R.body.scale.set(1 - sq * 0.5, 1 + sq, 1 - sq * 0.5); st.wb = wb; tumble(st, R); if (!A) R.spin(st.fall && !st.fall.kind ? 7 : st.v, dt);
+  R.root.position.set(_a.x, st.y, _a.z); R.root.rotation.set(-st.pitch, st.yaw + wb * 0.5, st.lean + wb, 'YXZ'); R.body.scale.set(1 - st.sq * 0.12, 1 + st.sq * 0.25, 1 - st.sq * 0.12); st.wb = wb; tumble(st, R); if (!A) R.spin(st.v, dt);
 }
-// how the whole rider is turned round his own middle: head first into the heap (the other fall is a clip), and in the 360 of the superman 360
-const _e = new Float64Array(3);
+// the superman 360: the whole rider turns round his own middle (every other trick turns inside its clip)
 function tumble(st, R) {
   if (st.turn) { const t = st.turn; R.body.rotation.set(t[0], t[1], t[2], 'YXZ'); R.body.position.set(t[3], t[4], t[5]); return; }   // (a friend: as his own phone says)
-  const A = st.air, Q = st.fall, B = R.body, P2 = Math.PI; let x = 0, y = 0, z = 0, hop = 0, kind = -1;
-  if (A && A.J && A.ok === false && !A.kind) { kind = 0; x = P2 * cl((A.u - A.tu) / Math.max(0.05, 1 - A.tu), 0, 1); }
-  else if (Q && !Q.kind) { kind = 0; const t = Q.t, up = sstep(1.02, 1.46, t); hop = 4 * up * (1 - up); x = P2 * (1 + up) + Math.sin(t * 21) * 0.1 * (1 - sstep(0.7, 1, t)); }
-
-  if (!x && !y && !z) { if (B.rotation.x || B.rotation.y || B.rotation.z || B.position.y) { B.rotation.set(0, 0, 0); B.position.set(0, 0, 0); } return; }
-  B.rotation.set(x, y, z, 'YXZ'); _v.set(0, MID, 0).applyEuler(B.rotation); const cx = _v.x, cy = _v.y, cz = _v.z; let low = 1e9; for (const p of HULL) low = Math.min(low, _v.set(p[0], p[1], p[2]).applyEuler(B.rotation).y);
-  B.position.set(-cx, kind < 0 || !Q ? MID - cy : -low + hop * 0.95 - (kind === 0 ? 0.16 * (1 - sstep(1, 1.2, Q.t)) : 0), -cz); void _e;
+  const A = st.air, B = R.body, y = A && A.ok && A.J && A.trick === TWIST ? 2 * Math.PI * sstep(0.08, 0.88, (A.u - A.liftU) / Math.max(0.05, 1 - A.liftU)) : 0;
+  if (!y) { if (B.rotation.y || B.position.y) { B.rotation.set(0, 0, 0); B.position.set(0, 0, 0); } return; }
+  B.rotation.set(0, y, 0, 'YXZ'); B.position.set(0, 0, 0);
+}
+// where the clip of a trick stands: off the lip he throws himself into it in half a second, hangs there stretched out or upside down for as long as the question is open,
+// and a right answer lets the rest go. A rival who does not know the word falls out of it on the way down
+function fly(st, R, dt, rdt) {
+  const A = st.air; if (!A || !/^trick_/.test(R.cur) || st.far) return; const a = R.acts[R.cur], d = a.getClip().duration, was = A.ct || 0; let t;
+  if (A.kick) t = d * A.u;
+  else if (!A.ok && A.rival) { if (A.u > 0.5) { R.play(FALL[A.kind].air, 0.08, 0.5 / Math.max(0.1, (1 - A.u) * A.f.T)); return; } t = HANG[0] + (HANG[1] - HANG[0]) * A.u; t = Math.min(t, d * A.u * 2.2); }
+  else if (!A.ok || A.rival) { A.hangT = (A.hangT || 0) + (A.rival ? dt : rdt); t = A.rival ? d * A.u : A.hangT < 0.5 ? HANG[0] * Math.sin(A.hangT * Math.PI) : HANG[0] + (HANG[1] - HANG[0]) * (1 - Math.exp(-(A.hangT - 0.5) / 4)); }
+  else { if (A.t0 == null) A.t0 = was; const w = cl((A.u - A.liftU) / Math.max(0.02, 0.97 * (1 - A.liftU)), 0, 1); if (POSE.has(R.cur)) { const h = Math.max(A.t0, HANG[1]); t = w < 0.5 ? A.t0 + (h - A.t0) * sm(w / 0.2) : h + (d - h) * sm((w - 0.5) / 0.5); } else t = A.t0 + (d - A.t0) * (0.55 * w + 0.45 * sm(w)); }
+  t = cl(Math.max(t, was), 0, d - 0.002); a.paused = false; a.timeScale = dt > 1e-6 ? (t - was) / dt : 0; a.time = was; A.ct = t;   // (the mixer adds the rest)
+}
+// fork and shock: rough ground, the crouch before a lip, free wheels in the air, a deep dip on landing. When the bike sinks he sinks with it, the wheels stay on the ground
+const hit = (st, k) => { st.suV[0] += k * 0.85; st.suV[1] += k; };
+function spring(st, R, dt) {
+  if (!R.sus) return; const low = !st.air && !st.far && !st.fall && S.phase !== 'menu', n = (s) => 0.006 * (1 + Math.sin(s * 3.1) * 0.6 + Math.sin(s * 5.3 + 1) * 0.4) * Math.min(1, st.v / 14), base = low ? (R.cur === 'crouch' ? 0.026 : 0.006) : 0, h = dt / 2;
+  for (let i = 0; i < 2; i++) { const to = base + (low && T.surface(st.s, st.k) !== 'wood' ? n(st.s + (i ? 0 : R.wb)) : 0); for (let j = 0; j < 2; j++) { st.suV[i] += (-(st.su[i] - to) * 484 - st.suV[i] * 17) * h; st.su[i] = cl(st.su[i] + st.suV[i] * h, -0.02, 0.046); } }
+  const { down, pitch } = R.sus(st.su[0], st.su[1]); R.sc.position.y = -down; R.sc.rotation.x = pitch;
 }
 function headAhead(st, s) { T.pos(s - 0.4, dOf(st, s - 0.4), _a); T.pos(s + 0.4, dOf(st, s + 0.4), _b); return Math.atan2(_b.x - _a.x, _b.z - _a.z); }
 function clips(st, R) {
   if (S.phase === 'menu' || S.phase === 'start') { if (R.cur !== 'idle_start') R.play('idle_start', 0.3); return; }
-  if (st.fin && st.v < 2.5) { if (R.cur !== 'cheer') R.play('cheer', 0.3); return; } if (st.far || st.turn) return; if (st.fall) { if (!st.fall.kind && st.fall.t > 1.4 && R.cur !== 'wobble') R.play('wobble', 0.15, 1.3); return; } if (st.air || R.busy()) return;
+  if (st.fin && st.v < 2.5) { if (R.cur !== 'cheer') R.play('cheer', 0.3); return; } if (st.far || st.turn) return; if (st.fall || st.air || R.busy()) return;
   const s = st.s, roll = C.features.find((f) => f.kind === 'rollers' && s > f.s0 - 0.6 && s < f.s1), F = T.fork(s), J = C.jumps.find((j) => s > j.foot - 1.5 && s < j.lip), B = F && [C.fork.kick, st.bonus ? C.fork.bonus : null].find((b) => b && s > F.s0 + b.x - 1.5 && s < F.s0 + b.x + b.len), lip = J ? J.lip : B ? F.s0 + B.x + B.len : 0;
   if (lip) { if ((lip - s) / Math.max(4, st.v) < 0.24) R.play('spring', 0.05); else if (R.cur !== 'crouch') R.play('crouch', 0.28); return; }   // (up the ramp: deep and still, then he springs)
   if (roll) { if (R.cur !== 'pump_roll') R.play('pump_roll', 0.2, 0); R.acts.pump_roll.time = ((((s - roll.s0 - WAVE / 2) / WAVE) % 1) + 1) % 1 * 0.5; return; }   // (over a roller: arms and legs follow the wave)
-  const bend = Math.abs(st.lean) > 0.08, soon = C.jumps.some((j) => s > j.foot - 16 && s < j.foot), want = soon || bend ? 'ready' : st.boostT > 0 || st.v > 19 ? 'tuck_low' : 'ready';   // (standing on the pedals, elbows out: the attack position, on the straights and before the jumps; at full speed he makes himself small)
-  const pd = R.acts.pedal_sit; if (want === 'pedal_sit' && pd) pd.timeScale = cl(st.v / R.wr / (2 * Math.PI) / 2.4 * 0.8, 0.5, 2.2); if (want !== R.cur && (R.curT > 0.3 || bend || ONCE.has(R.cur))) R.play(want, R.cur === 'pedal_sit' || want === 'pedal_sit' ? 0.15 : 0.3, want === 'pedal_sit' && pd ? pd.timeScale : 1);
+  const bend = Math.abs(st.lean) > 0.08, soon = C.jumps.some((j) => s > j.foot - 16 && s < j.foot), sprint = !bend && !soon && st.pitch > -0.3 && (st.sprint > 0 || (st.s > 24 && st.v < 11)), pd = R.acts.pedal_sit;
+  // out of the saddle, the bike swinging under him: only right after a crash and out of slow places. The clip fades in and out with the cranks level, so his feet stay on the pedals
+  if (R.cur === 'pedal_sit' && pd) { const wrap = pd.time < R.pt; R.pt = pd.time; pd.timeScale = R.curT < 0.12 ? 0 : 1; if (R.curT < 0.2 || sprint || !(wrap || bend)) return; } else if (sprint && pd && R.curT > 0.12) { R.play('pedal_sit', 0.12, 0); pd.timeScale = 0; R.pt = 0; return; }
+  const want = soon || bend ? 'ready' : st.pitch < -0.36 ? 'steep' : st.boostT > 0 || st.v > 19 ? 'tuck_low' : 'ready';   // (the attack position on the straights, in the bends and before the jumps; hips far back down a wall; at full speed he makes himself small)
+  if (want !== R.cur && (R.curT > 0.3 || bend || ONCE.has(R.cur))) R.play(want, 0.3);
 }
 
 export default {
@@ -123,7 +143,7 @@ export default {
   look2: true, mood: 'toy-wild', light: { sky: 'day', skyYaw: 0.3, sunDir: [0.84, 0.55, -0.2], sun: 0xfff1cf, sunI: 2.4, hemiSky: 0xbfe3ff, hemiGround: 0x8a78c8, hemi: 1.0, rim: 0xffedc7, rimI: 0.4, exposure: 1.0, fog: [26, 140], fogColor: 0xe6dfb4, env: 0.4, flakes: 0, flakeA: 0 },   // (Coder 3's wild forest: a low golden sun from the side, long patches of light on the trail)
   async build(E, prog) {
     THREE = E.THREE; _v = new THREE.Vector3(); _n = new THREE.Vector3(); document.body.classList.add('mtb2'); if (!document.getElementById('mtb2Css')) { const st = document.createElement('style'); st.id = 'mtb2Css'; st.textContent = CSS; document.head.appendChild(st); }
-    prog(5, 'Drawing the map…'); const GL = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), load = (f) => GL.loadAsync(`models/mtb2/${f}`).then((g) => g.scene, () => null), kits = Promise.all([Promise.all([load('forest-kit.glb?v=4'), load('wild-kit.glb?v=3'), load('break-bridge.glb?v=1')]).then(([a, b, c]) => { if (a && b) a.add(...b.children); if (a && c) a.add(...c.children); return a || b; }), Promise.all([load('forest-places.glb?v=1'), load('extreme-sets.glb?v=3')]).then(([a, b]) => { if (a && b) a.add(...b.children); return a || b; }), load('far-hills.glb?v=1'), Promise.all(LAYOUTS.map((n) => fetch(`models/mtb2/layout-${n}.json?v=4`).then((r) => r.json()).catch(() => [])))]);   // (whatever does not arrive is replaced by the simple shapes in mtb2world.js)
+    prog(5, 'Drawing the map…'); const GL = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), load = (f) => GL.loadAsync(`models/mtb2/${f}`).then((g) => g.scene, () => null), kits = Promise.all([Promise.all([load('forest-kit.glb?v=4'), load('wild-kit.glb?v=3'), load('break-bridge.glb?v=2')]).then(([a, b, c]) => { if (a && b) a.add(...b.children); if (a && c) a.add(...c.children); return a || b; }), Promise.all([load('forest-places.glb?v=1'), load('extreme-sets.glb?v=4')]).then(([a, b]) => { if (a && b) a.add(...b.children); return a || b; }), load('far-hills.glb?v=2'), Promise.all(LAYOUTS.map((n) => fetch(`models/mtb2/layout-${n}.json?v=5`).then((r) => r.json()).catch(() => [])))]);   // (whatever does not arrive is replaced by the simple shapes in mtb2world.js)
     C = await (await fetch(`models/mtb2/course.json?v=${COURSE_V}`)).json(); C.moments.start = { s0: 0.6, s1: C.moments.drop.s1 }; C.moments.tree.d = 6.2; T = makeTrack(C); places(C, T); S.act = makeAct(E, { T, C, dOf }); TOTAL = C.ride.answer.total; QL2 = [...C.jumps, ...C.forks].sort((a, b) => a.q - b.q);
     prog(20, 'Raking the trail…'); E.scene.traverse((x) => { if (x.isDirectionalLight && x.castShadow) S.sun = x; }); if (!E.sun) E.sun = S.sun;   // (the kit's tree shade reads the sun's side there)
     TW = toyWorld(E, 'wild', { fog: [26, 140], ahead: new THREE.Vector3(0, 0, 1) }); SH = makeShade(E); const [kit, sets, hills, layouts] = await kits; W = await makeWorld(E, T, { low: LOW, shade: SH, kit, sets, hills, layouts }); E.groundAt = null; E.drawDist = 900;
@@ -136,7 +156,7 @@ export default {
   },
   reset(E) {
     const seed = raceSeed(), rng = mulb(seed), rng2 = mulb(seed ^ 0x5bd1e995); S.slots = C.forks.map(() => Math.floor(rng2() * 3));   // (two players: the same path of a fork is the right one on both phones)
-    if (FA) FA.reset(); if (FX) FX.clear(); if (S.pod) S.pod.hide(); W.reset(); S.act.reset(); if (S.big) S.big.reset(); S.camWas = 0; Object.assign(S, { phase: 'menu', q: null, qn: 0, pts: 0, clock: 0, time: 0, race: 0, log: [], falls: 0, can: 0.1, dustT: 0, cam: null, uT: 0, slowTop: 0, fovK: 0, run: 0, tricks: 0, wet: 0, wetT: 0 });
+    if (FA) FA.reset(); if (FX) FX.clear(); if (S.pod) S.pod.hide(); W.reset(); S.act.reset(); if (S.big) S.big.reset(); S.camWas = 0; Object.assign(S, { phase: 'menu', q: null, qn: 0, pts: 0, clock: 0, time: 0, race: 0, log: [], falls: 0, can: 0.1, dustT: 0, cam: null, uT: 0, slowTop: 0, fovK: 0, run: 0, tricks: 0, dress: {}, wet: 0, wetT: 0 });
     S.st = newState({ off: C.start.slots[S.slot], s: C.start.riders }); for (const r of S.racers) { r.st = newState({ off: C.start.slots[r.def.slot], s: C.start.riders }); r.lane = r.def.lane; r.pass = false; r.plan = Object.fromEntries(QL2.map((Q) => { const ok = rng() < r.def.know; return [Q.id, { ok, at: r.def.think * (0.7 + 0.7 * rng()), k: Math.floor(rng() * 3) }]; })); }
     E.slow = 1; for (const [st, R] of this.all()) { step(st, 0, 0, () => {}); pose(st, R, 0, true); R.play('idle_start', 0); } this.camera(E, 0, true); E.snapCam();
   },
@@ -145,7 +165,7 @@ export default {
   async run(E) {
     this.reset(E); S.phase = 'start'; S.t3 = 0; S.big.count(0); E.snapCam(); S.snd.start(); for (const n of ['3', '2', '1']) { E.banner(n, '', 600); await E.wait(0.7); }
     E.banner('GO!', '', 900); S.phase = 'ride'; S.big.go(); S.snd.boost();
-    for (const Q of QL2) { await E.until(() => (Q.lip ? S.st.air && S.st.air.J === Q : S.st.s >= Q.open)); await this.ask(E, Q); }
+    for (const Q of QL2) { await E.until(() => (Q.lip ? S.st.air && S.st.air.J === Q : S.st.s >= Q.open && (!S.st.fall || S.st.fall.t > 1.74))); await this.ask(E, Q); }   // (a fork's question waits until he is back on his bike)
     await E.until(() => S.st.fin); S.snd.finish(this.order().findIndex((o) => o === S.st) + 1); E.banner('FINISH!', `${S.pts} points`, 1900); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) { /* no sound */ }
     await E.until(() => S.st.v < 0.4); await E.wait(1.4); const place = this.order().findIndex((o) => o === S.st) + 1; S.ui.result({ place, of: S.racers.length + 1, time: S.st.finT, tricks: S.tricks }); S.snd.stop(true);
     E.medalFor = () => [0, 3, 2, 1, 0][place] || 0;   // (a race: the medal goes by place, as in Aqua Islands and the climb; the card still says how many were right)
@@ -162,26 +182,27 @@ export default {
     const q = S.q = { Q, t: 0, slow: 0, fork: !!Q.s0 }; S.qn++; const L = { id: Q.id, open: S.st.s, at: +S.clock.toFixed(2), v: +S.st.v.toFixed(1) }; S.log.push(L); q.L = L;
     const r = await FA.ask({ how: 'tap', ...(q.fork && S.racers.some((x) => x.friend) ? { slot: S.slots[C.forks.indexOf(Q)] } : {}), tag: `${S.qn} / ${QL2.length}`, left: () => 1 - q.t / TOTAL }); q.res = r; r.late = !!r.timedOut || r.k == null || r.k < 0; L.answered = +q.t.toFixed(2); L.ok = r.ok; L.late = r.late; S.q = null; E.slow = 1; if (r.cancelled) return;
     const st = S.st, p = wordAt(E); this.score(E, r); if (r.ok) S.me.smile(1.4);
-    if (q.fork) { const right = r.q ? r.q.correct : 1, k = r.ok ? right : r.k != null && r.k >= 0 ? r.k : [0, 1, 2].filter((x) => x !== right)[Math.floor(Math.random() * 2)]; st.k = k; st.res[Q.id] = { ok: r.ok, k }; st.bonus = r.ok; W.dress(Q, right); st.forkEnd = Q.s1; if (!r.ok) E.pop(r.late ? 'TOO SLOW!' : 'OOPS!', p, 'bad'); return; }
+    if (q.fork) { const right = r.q ? r.q.correct : 1, k = r.ok ? right : r.k != null && r.k >= 0 ? r.k : [0, 1, 2].filter((x) => x !== right)[Math.floor(Math.random() * 2)]; st.k = k; st.res[Q.id] = { ok: r.ok, k }; st.bonus = r.ok; W.dress(Q, right); S.dress[Q.id] = right; st.forkEnd = Q.s1; if (!r.ok) E.pop(r.late ? 'TOO SLOW!' : 'OOPS!', p, 'bad'); return; }
     st.res[Q.id] = { ok: r.ok }; const A = st.air; S.act.on('answer', A); if (!A || A.J !== Q) return; const left = Math.max(0.05, (1 - A.u) * A.f.T), need = Math.max(left, r.ok ? 1.15 : 0.8); A.ok = r.ok; A.T = A.f.T * need / left; A.liftU = A.u;
-    if (r.ok) {   // right: thrown up once more, with air enough to finish the trick big, through three stars (the trick already hangs in the air; mtb2act.js lets the rest of it go)
+    if (r.ok) {   // right: thrown up once more, with air enough to finish the trick big, through three stars
       A.lift = 0.6 + (need - left) * 1.1; S.run++; S.tricks++; { const word = `${TRICKS[A.trick]}!`; setTimeout(() => { if (st.air === A) E.pop(word, wordAt(E, 0.4), 'perfect'); }, 260); }
       W.stars(Q, Q.stars.map((u) => { const v = A.u + (1 - A.u) * u, x = T.pos(A.f.s0 + A.f.D * v, 0); return [x.x, this.flightY(A, v) + 1.1, x.z, v]; })); A.stars = Q.stars.map((u) => A.u + (1 - A.u) * u); return; }
-    S.falls++; A.kind = 2 - S.falls % 2; A.tu = A.u; A.lift = 0.25; S.run = 0; if (A.kind) S.me.play(WIPE(A.kind, true), 0.12, 0.5 / need); else S.me.play('bush_land', 0.12, 0.9); E.pop(r.late ? 'TOO SLOW!' : 'OOPS!', p, 'bad'); if (A.kind === 0) { const s = A.f.s1 + 2.2, x = T.pos(s, dOf(st, s)); W.heap(x.x, T.ride(s, 0), x.z); }   // (wrong or late: he tips over and falls)
+    S.falls++; A.tu = A.u; A.lift = 0.25; S.run = 0; S.me.play(FALL[A.kind].air, 0.12, 0.5 / need); E.pop(r.late ? 'TOO SLOW!' : 'OOPS!', p, 'bad');   // (wrong or late: he falls out of his trick)
   },
-  atLens(E, x, R) { const m = E.camera.matrixWorld.elements, p = R.root.position; return (m[12] - p.x) * m[8] + (m[13] - p.y - 0.6) * m[9] + (m[14] - p.z) * m[10] < (x.air || p.y > m[13] - 0.5 ? 2.6 : 1.5); },   // (a rival right before the lens is not drawn: one who rolls down a drop above it was a giant wheel in the picture)
+  atLens(E, x, R) { const m = E.camera.matrixWorld.elements, p = R.root.position; return (m[12] - p.x) * m[8] + (m[13] - p.y - 0.6) * m[9] + (m[14] - p.z) * m[10] < (x.air || p.y > m[13] - 0.5 ? 2.6 : 2.3); },   // (a rival right before the lens is not drawn: one who rolls down a drop above it was a giant wheel in the picture)
   behind(E, at) { const e = E.camera.matrixWorld.elements; return _v.set(at.x - e[8] * 1.7, at.y + 0.5 - e[9] * 1.7, at.z - e[10] * 1.7); },   // (a star bursts behind him as the lens sees it, so the trick stays free)
   flightY: (A, u) => { const w = A.lift ? cl((u - A.liftU) / Math.max(1e-6, 1 - A.liftU), 0, 1) : 0; return A.f.y(u) + 4 * (A.lift || 0) * w * (1 - w); },
   score(E, r) { if (!r.ok || r.skipped) return; const streak = Math.min(9, Math.max(0, E.combo - 1)), fast = Math.round(40 * Math.max(0, 1 - (r.secs || 9) / 9)); S.pts += 100 + 50 * streak + fast; },   // (the old game's points)
-  trick(E, A) { A.trick = A.J.big ? 8 : LADDER[Math.min(LADDER.length - 1, S.run)]; S.me.play(TRICK_CLIPS[A.trick], 0.03); },   // (the trick begins at the lip: he throws himself into it and hangs there in slow motion while the question is open; a right answer lets the rest of it go)
+  trick(E, A) { A.trick = A.J.big ? TRICKS.length - 1 : S.run % (TRICKS.length - 1); S.me.play(TRICK_CLIPS[A.trick], 0.03); },   // (the trick begins at the lip: he is stretched out or upside down while he reads; a right answer lets the rest of it go)
   // what happens to the player on the way
   event(E, name, A) {
-    S.act.on(name, A); const st = S.st, R = S.me, p = wordAt(E); if (name === 'takeoff') { S.snd.takeoff(); this.dirt(R.root.position, 0.8); if (A.J) { const L = S.log.find((x) => x.id === A.J.id); if (L) L.lip = +S.clock.toFixed(2); this.trick(E, A); } else R.play(A.two ? 'trick_nohander' : 'trick_tabletop', 0.1, cl(R.dur('trick_tabletop') / (A.f.T + 0.05), 0.6, 2.4)); }
-    else if (name === 'up') { if (A.kind) R.play('ready', 0.05); E.pop('BACK ON THE BIKE!', p, 'good'); }
-    else if (name === 'roll') { S.snd.land(1.1); this.dirt(R.root.position, 1.8, 2); } else if (name === 'slide') { S.snd.rustle(); this.dirt(R.root.position, 1.4); } else if (name === 'on') { S.snd.land(0.9); this.dirt(R.root.position, 1); }   // (the crash: a roll, the slide, he jumps back on the bike)
-    else if (name === 'hop') { S.snd.land(0.6); if (A.kind === 0) { S.snd.rustle(); W.heapGone(); FX.dust(_v.copy(R.root.position).setY(R.root.position.y + 0.5), 1.8, [0xb8733a, 0x8f5630, 0xd09a4e]); } else this.dirt(R.root.position, 1.1); }
-    else { if (A.J && !A.ok && A.kind) S.snd.crash(1); else S.snd.land(A.J && A.J.big ? 1.6 : A.kick ? 0.8 : 1); S.snd.hit(A.J ? (A.J.big ? 1.3 : 1) : 0.5); this.dirt(R.root.position, A.J && A.J.big ? 1.9 : A.kick ? 0.9 : 1.4, 2); if (A.J) { const L = S.log.find((x) => x.id === A.J.id); if (L) L.land = +S.clock.toFixed(2); } if (A.ok) { R.play(A.J && A.J.drop ? 'land_drop' : 'land_deep', 0.06); R.smile(1.2); st.boostT = A.kick ? 1.5 : 0.9; S.snd.boost(); if (A.kick) { FX.power(R.root.position, 0.6); E.pop(A.two ? 'BOOST x2!' : 'BOOST!', p, 'good'); } else if (A.J.big) E.pop('STOMPED IT!', p, 'perfect'); } else if (A.kick) R.play('land_deep', 0.06);
-      else { if (st.fall && st.fall.kind) R.play(WIPE(st.fall.kind), 0.03); S.snd.rustle(); this.dirt(R.root.position, 2.2, 3); if (!st.fall || !st.fall.kind) FX.dust(_v.copy(R.root.position).setY(R.root.position.y + 0.4), 1.5, [0xb8733a, 0x8f5630, 0xa8482c]); try { navigator.vibrate && navigator.vibrate([50, 40, 90]); } catch (e) { /* no motor */ } } }
+    S.act.on(name, A); const st = S.st, R = S.me, p = wordAt(E); if (name === 'takeoff') { S.snd.takeoff(); this.dirt(R.root.position, 0.8); if (A.J) { const L = S.log.find((x) => x.id === A.J.id); if (L) L.lip = +S.clock.toFixed(2); this.trick(E, A); } else R.play(A.two ? 'trick_nohander' : 'trick_tabletop', 0.03); }
+    else if (name === 'up') { R.play('ready', 0.05); E.pop('BACK ON THE BIKE!', p, 'good'); }
+    else if (name === 'sit') { S.snd.land(1.3); S.snd.rustle(); this.dirt(R.root.position, 2, 2); }   // (the second hit)
+    else if (name === 'hop') { S.snd.land(0.5); this.dirt(R.root.position, 1.1); }   // (up and after his bike)
+    else if (name === 'back') { hit(st, 1.6); S.snd.land(0.9); this.dirt(R.root.position, 0.9); }   // (he jumps on)
+    else { if (A.J && !A.ok) S.snd.crash(1); else S.snd.land(A.J && A.J.big ? 1.6 : A.kick ? 0.8 : 1); S.snd.hit(A.J ? (A.J.big ? 1.3 : 1) : 0.5); this.dirt(R.root.position, A.J && A.J.big ? 1.9 : A.kick ? 0.9 : 1.4, 2); if (A.J) { const L = S.log.find((x) => x.id === A.J.id); if (L) L.land = +S.clock.toFixed(2); } if (A.ok) { R.play(A.J && A.J.drop ? 'land_drop' : 'land_deep', 0.03); R.smile(1.2); st.boostT = A.kick ? 1.5 : 0.9; S.snd.boost(); if (A.kick) { FX.power(R.root.position, 0.6); E.pop(A.two ? 'BOOST x2!' : 'BOOST!', p, 'good'); } else if (A.J.big) E.pop('STOMPED IT!', p, 'perfect'); } else if (A.kick) R.play('land_deep', 0.03);
+      else { if (st.fall) R.play(FALL[st.fall.kind].clip, 0.03); S.snd.rustle(); this.dirt(R.root.position, 2.2, 3); try { navigator.vibrate && navigator.vibrate([50, 40, 90]); } catch (e) { /* no motor */ } } }
   },
   // earth in the air: Coder 3's clods and dust when they are there, else balls in the colours of the earth
   dirt(p, k = 1, n = 1) {
@@ -219,7 +240,7 @@ export default {
      
       for (const r of S.racers) this.rival(E, r, dt, rdt); }
     const wide = S.phase === 'menu' && innerWidth > innerHeight; if (S.phase === 'menu') for (const [x, i] of [[st, S.slot], ...S.racers.map((r) => [r.st, r.def.slot])]) x.off = wide ? [-2.35, -1.4, 1.4, 2.35][i] : C.start.slots[i];   // (a wide screen: two on each side of the PLAY button)
-    for (const [x, R] of this.all()) { pose(x, R, dt); clips(x, R); R.carve(x.lean, dt, x.wb || 0); if (x === st) S.act.move(st, R, dt); if (!x.far) S.act.spring(x, R, dt, x === st); R.tick(dt); if (R !== S.me) { const e = x.s - st.s, menu = S.phase === 'menu' || S.phase === 'start'; R.lod(menu || Math.abs(e) < 13 ? 1 : 2); R.root.visible = menu || st.fin || (e > -(S.slot === 2 && S.racers.some((r) => r.friend && r.st === x) ? 2.2 : (S.cam ? S.cam.back : 6) + 1.5) && e < 150 && !this.atLens(E, x, R) && !S.act.covers(R.root.position)); if (e < 60) R.root.position.y += S.big.lift(x, dt); } }   // (a rival behind the lens is not drawn; a friend close behind him neither, he would stand in front of the player: the line and the map show where he is)
+    for (const [x, R] of this.all()) { pose(x, R, dt); clips(x, R); R.carve(x.lean, dt, x.wb || 0); if (R.face) R.face.hold = /^wipeout/.test(R.cur) ? 'closed' : null; if (x === st) S.act.move(st, R, dt); fly(x, R, dt, rdt); spring(x, R, dt); R.tick(dt); if (R !== S.me) { const e = x.s - st.s, menu = S.phase === 'menu' || S.phase === 'start'; R.lod(menu || Math.abs(e) < 13 ? 1 : 2); R.root.visible = menu || st.fin || (e > -(S.slot === 2 && S.racers.some((r) => r.friend && r.st === x) ? 2.2 : (S.cam ? S.cam.back : 6) + 1.5) && e < 150 && !this.atLens(E, x, R) && !S.act.covers(R.root.position)); if (e < 60) R.root.position.y += S.big.lift(x, dt); } }   // (a rival behind the lens is not drawn; a friend close behind him neither, he would stand in front of the player: the line and the map show where he is)
     S.me.lamp(st.s > C.log.s0 - 4 && st.s < C.log.s1 + 3);
     FA.update(rdt); this.fx(E, dt, rdt);
     W.update(rdt, S.cam ? S.cam.s : st.s, E.camera, S.cam ? S.cam.behind || 0 : 0); W.gate(S.phase !== 'menu' && !S.big.ahead); this.camera(E, rdt, false); W.draw(S.cam ? S.cam.s : st.s, E.camera); this.hud(E);
@@ -228,7 +249,7 @@ export default {
   fx(E, dt, rdt) {
     const st = S.st, P = S.me.root.position; if ((S.wetT -= rdt) <= 0) { S.wetT = 0.25; let m = 1e9; for (const [x, z] of S.water) m = Math.min(m, (x - P.x) * (x - P.x) + (z - P.z) * (z - P.z)); S.wet = cl(1 - Math.sqrt(m) / 42, 0, 1); } S.snd.ride({ v: st.v, on: st.air ? 'air' : T.surface(st.s, st.k), brook: S.wet, leaves: [0.55, 1, 0.8, 0.6][T.part(st.s).id - 1], slow: E.timeScale ?? E.slow, dig: st.air ? 0 : cl(Math.abs(st.lean) / 0.5, 0, 1) }); if (S.phase === 'ride') S.snd.music({ streak: Math.max(0, E.combo || 0), slow: E.timeScale ?? E.slow, kmh: st.v * 3.6, ask: !!S.q && !st.air }); if (S.phase === 'ride') S.snd.crowd(sstep(C.finish.s - 120, C.finish.s - 10, st.s));
     const h = S.cam ? S.cam.yaw : 0, on = !st.air && st.v > 4 && S.phase !== 'menu' && S.phase !== 'start'; S.dustT -= dt;
-    if (on && S.dustT <= 0) { const u = T.surface(st.s, st.k); if (u === 'water') { FX.splash(P, 0.5); S.dustT = 0.13; } else if (u !== 'wood') { const hard = Math.min(1, Math.abs(st.lean) / 0.5) + (st.wob > 0 ? 0.6 : 0) + (st.fall ? 0.9 : 0) + (st.boostT > 0 ? 0.4 : 0), at = _v.set(P.x - Math.sin(st.yaw) * 0.6, P.y + 0.06, P.z - Math.cos(st.yaw) * 0.6); if (FX.roost) { const o = -0.8 * cl(st.lean / 0.5, -1, 1); FX.roost(at, _n.set(-Math.sin(st.yaw) - Math.cos(st.yaw) * o, 0, -Math.cos(st.yaw) + Math.sin(st.yaw) * o), 0.12 + 0.75 * Math.min(1.15, hard)); } else if (hard > 0.2) FX.dust(at, 0.4 + 0.35 * Math.min(1, hard), DIRT); S.dustT = FX.roost ? 0 : 0.13 - 0.05 * Math.min(1, hard); } else S.dustT = 0.05; }
+    if (on && S.dustT <= 0) { const u = T.surface(st.s, st.k); if (u === 'water') { FX.splash(P, 0.5); S.dustT = 0.13; } else if (u !== 'wood') { const hard = Math.min(1, Math.abs(st.lean) / 0.5) + (st.wob > 0 ? 0.6 : 0) + (st.boostT > 0 ? 0.4 : 0), at = _v.set(P.x - Math.sin(st.yaw) * 0.6, P.y + 0.06, P.z - Math.cos(st.yaw) * 0.6); if (FX.roost) { const o = -0.8 * cl(st.lean / 0.5, -1, 1); FX.roost(at, _n.set(-Math.sin(st.yaw) - Math.cos(st.yaw) * o, 0, -Math.cos(st.yaw) + Math.sin(st.yaw) * o), 0.12 + 0.75 * Math.min(1.15, hard)); } else if (hard > 0.2) FX.dust(at, 0.4 + 0.35 * Math.min(1, hard), DIRT); S.dustT = FX.roost ? 0 : 0.13 - 0.05 * Math.min(1, hard); } else S.dustT = 0.05; }
     if (FX.speedLines) FX.speedLines(S.phase === 'ride' && !S.q && !S.act.view ? sstep(16, 23, st.v) : 0); else if (st.v > 16.5 && !S.q && !S.act.view) FX.speed(P, _v.set(Math.sin(st.yaw), 0, Math.cos(st.yaw)), dt, 1);
     const part = T.part(st.s).id, can = st.s > C.jumps[C.jumps.length - 1].foot - 20 || st.s < 4 ? 0.08 : [0.2, 0.4, 0.3, 0.2][part - 1]; S.can += (can - S.can) * ease(0.7, rdt); TW.canopy(S.can); S.beams.update(rdt); TW.ahead(_v.set(Math.sin(h), 0, Math.cos(h))); TW.push(P.x, st.y, P.z); TW.update(rdt); FX.update(dt); SH.update(P.x, P.z, Math.sin(h), Math.cos(h));
     const up = (s, d) => { const h = T.heading(s), g = (T.ride(s + 0.6, d) - T.ride(s - 0.6, d)) / 1.2, b = T.bank(s), sx = Math.sin(h), cz = Math.cos(h); return _n.set(-g * sx + b * cz, 1, -g * cz - b * sx).normalize(); };   // (which way the trail looks there: the soft patch lies flat on it)
@@ -236,15 +257,18 @@ export default {
   },
   // a rival rides by the same rules with his own answers; a friend (2 players) comes from his own phone
   rival(E, r, dt, rdt) {
-    const st = r.st; if (r.friend) { const f = E.friend; if (!f || f.s == null) return; st.s += (f.s + (f.fin ? 0 : (f.vv || 0) * 0.2) - st.s) * ease(5, rdt); st.v = f.vv || 0; st.k = f.k ?? 1; st.fin = !!f.fin; st.finT = f.finT || 0; st.off += (SIDE - st.off) * ease(1.8, rdt); st.boostT = f.boost ? 0.3 : 0;
+    const st = r.st; if (r.friend) { const f = E.friend; if (!f || f.s == null) return; const fs = f.s + (f.fin ? 0 : (f.vv || 0) * 0.2), near = T.fork(fs + 14) || T.fork(fs), gap = fs - S.st.s; if (!near || T.spread(fs) > 0.95) st.push = 0; else if (!st.push) st.push = gap < 0 ? -1 : 1;
+      st.s += (fs + (st.push ? st.push * Math.max(0, 1.7 - Math.abs(gap)) : 0) - st.s) * ease(5, rdt);   // (where paths part two players may cross: then his friend is shown a bike length ahead or behind, never inside him)
+      st.v = f.vv || 0; st.k = f.k ?? 1; st.fin = !!f.fin; st.finT = f.finT || 0; st.off += (SIDE - st.off) * ease(1.8, rdt); st.boostT = f.boost ? 0.3 : 0;
       const F = T.fork(st.s), y = T.ride(st.s, dOf(st, st.s)), k = ease(10, rdt); st.y = (f.air || F) && f.y != null ? st.y + (Math.max(y, f.y) - st.y) * k : y; st.far = f.air ? f : null;   // (in the air, and on a kicker that only his phone shows: the height he sends)
       if (f.turn) { const t = st.turn || (st.turn = [0, 0, 0, 0, 0, 0]); for (let i = 0; i < 6; i++) t[i] += (f.turn[i] - t[i]) * ease(16, rdt); } else st.turn = null;
-      const a = r.R.acts[f.clip]; if (a && (ONCE.has(f.clip) || f.clip === 'hang')) { if (r.fc !== f.clip) r.R.play(f.clip, 0.12); a.timeScale = f.cs || 1; if (Math.abs(a.time - (f.ct || 0)) > 0.3) a.time = f.ct || 0; } r.fc = f.clip; return; }
+      const a = r.R.acts[f.clip]; if (a && ONCE.has(f.clip)) { if (r.fc !== f.clip) r.R.play(f.clip, 0.12); a.timeScale = f.cs || 1; if (Math.abs(a.time - (f.ct || 0)) > 0.3) a.time = f.ct || 0; } r.fc = f.clip; return; }
     let open = false; for (const Q of QL2) { const e = Q.lip ?? Q.s0; if (st.res[Q.id] || st.s < (Q.lip ? e - 3 : Q.open) || st.s > e) continue; const P = r.plan[Q.id]; if (!Q.lip) { open = true; r.think = r.thinkQ === Q.id ? r.think + dt : 0; r.thinkQ = Q.id; } if (Q.lip || r.think >= P.at || st.s > e - (P.k !== 1 && (P.k ? 1 : -1) !== r.lane ? 15 : 2)) { st.res[Q.id] = { ok: P.ok, k: P.k }; if (Q.s0) { st.k = P.k; st.forkEnd = Q.s1; } } }
     const gap = S.st.s - st.s; const near = gap > -6 && gap < 40 && !S.q && !S.st.air && !S.st.fall && S.st.s > 40 && S.st.s < C.jumps[C.jumps.length - 1].lip - 120 && T.spread(st.s) === 0 && T.spread(S.st.s) === 0 && !st.air && !st.fall && !S.racers.some((x) => x !== r && !x.friend && x.lane === r.lane && Math.abs(S.st.s - x.st.s) < Math.abs(gap)), fight = near ? cl(S.st.v + (0.3 + 1.1 * Math.sin(S.race * 0.75 + r.def.slot * 2.2) + gap) * 0.9, 6, 25) : 0;   // (between the questions the nearest one on each side comes up beside him and pushes for the line: now a wheel ahead, now a wheel behind; a right answer shakes them off)
-    const base = fight || this.target(st, open) * r.def.pace * (st.s < C.jumps[0].lip ? cl(1 + (r.def.lead + gap) * 0.035, 0.85, 1.2) : gap > 0.8 && gap < 9.5 && !st.fin ? (E.combo > 0 ? 0.82 : 1.1) : gap < 0 && E.asked > 2 ? 1 - 0.13 * sstep(0.7, 0.92, E.right / E.asked) : 1);   // (nobody stays close behind him, the lens is there: they drop back while he is right, and pass him when he was wrong. Ahead of him they wait a little when he knows nearly every word: the words decide the place, not how fast he reads)
-    st.vt = this.keepApart(r, st, base, dt); step(st, dt, st.vt, (n, A) => { if (n === 'takeoff') { if (A.ok || A.kick) { const nm = TRICK_CLIPS[A.J ? (A.J.q + r.def.slot) % 8 : 0]; r.R.play(nm, 0.05, cl(r.R.dur(nm) / Math.max(0.3, A.f.T - 0.05), 0.55, 2.4)); } else r.R.play(WIPE(A.kind, true), 0.05, 0.5 / A.f.T); } else if (n === 'land') { if (A.kick || A.ok) r.R.play('land_deep', 0.05); else r.R.play(WIPE(A.kind), 0.03); if (A.J && A.ok) st.boostT = 0.9; } else if (n === 'up') r.R.play('ready', 0.05); });
-    if (st.k !== 1 && st.s >= st.forkEnd) st.k = 1; if (!st.fin && st.s >= C.finish.s) { st.fin = true; st.finT = S.race; }
+    const base = fight || this.target(st, open) * r.def.pace * (st.s < C.jumps[0].lip ? cl(1 + (r.def.lead + gap) * 0.035, 0.85, 1.2) : gap > 0.8 && gap < 9.5 && !st.fin ? (E.combo > 0 ? 0.82 : 1.1) : gap > 16 && S.st.s < C.jumps[C.jumps.length - 1].lip - 200 ? 1.22 : gap < 0 && E.asked > 2 ? 1 - 0.13 * sstep(0.7, 0.92, E.right / E.asked) : 1);   // (nobody stays close behind him, the lens is there: they drop back while he is right, and pass him when he was wrong. Ahead of him they wait a little when he knows nearly every word: the words decide the place, not how fast he reads)
+    st.vt = this.keepApart(r, st, base, dt); step(st, dt, st.vt, (n, A) => { if (n === 'takeoff') { /* he flies a little lower than the player, so in the side view nobody hangs behind him */ A.rival = true; A.low = A.J && !A.J.big ? 1.5 : 0; r.R.play(TRICK_CLIPS[A.J ? (A.J.q + r.def.slot) % 6 : 0], 0.03); } else if (n === 'land') { if (A.kick || A.ok) r.R.play('land_deep', 0.03); else r.R.play(FALL[A.kind].clip, 0.03); if (A.J && A.ok) st.boostT = 0.9; } else if (n === 'back') hit(st, 1.6); else if (n === 'up') r.R.play('ready', 0.05); });
+    if ((st.k !== 1 || st.bonus) && st.s >= st.forkEnd) { st.k = 1; st.bonus = false; } { const F = T.fork(st.s); if (F && !st.bonus && S.dress[F.id] === st.k && st.s < F.s0 + C.fork.bonus.x - 1) { st.bonus = true; st.forkEnd = F.s1; } }   // (the second ramp of the right path stands there for the rivals too)
+    if (!st.fin && st.s >= C.finish.s) { st.fin = true; st.finT = S.race; }
     const bad = st.fall || (st.air && st.air.J && st.air.ok === false), side = r.lane; let want = st.s > 5 ? side * SIDE : st.off; if (gap > 0.4 && gap < 10) want = side * 1.3; if (r.pass) want = 0; if (C.jumps.some((J) => st.s > J.lip - 24 && st.s < J.lip + J.right.D)) want = cl(want, -1.2, 1.2);   // (on the ramp, not beside it)
     if (bad) want = side * 1.8; if (st.fin) want = side * 1.9;   // (a fall goes to the outside: the lane stays free for the others)
     if (Math.abs(want - st.off) > 0.05 && !bad) for (const [o] of this.all()) if (o !== st && Math.abs(o.s - st.s) < 1.7 && Math.abs(dOf(o, st.s) - (dOf(st, st.s) + (want - st.off))) < 0.62 && Math.abs(dOf(o, st.s) - dOf(st, st.s)) > Math.abs(dOf(o, st.s) - (dOf(st, st.s) + (want - st.off)))) { want = st.off; break; }   // (never into somebody who is beside him)

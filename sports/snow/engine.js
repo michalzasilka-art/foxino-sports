@@ -736,9 +736,9 @@ $('muteBtn').classList.toggle('muted', isMuted());
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : SPORT === 'canyon' ? 'Carving the canyon…' : SPORT === 'jetski' ? 'Filling the sea…' : SPORT === 'aqua' ? 'Filling the lagoon…' : SPORT === 'bmx' ? 'Building the ramps…' : SPORT === 'climb' ? 'Chalking up…' : SPORT === 'darts' ? 'Setting up the boards…' : 'Grooming the snow…');
     // (2026-12-22, Michal: "completly redesign MTB game ... but keep the old one as a back up") the new Mountain Bike is mtb2.js; ?mtb=old and the class race open the old one
-    if (SPORT === 'mtb' && QP.get('mtb') !== 'old' && !CLS && !CAST) MOD = (await import('./mtb2.js?v=1')).default;
+    if (SPORT === 'mtb' && QP.get('mtb') !== 'old' && !CLS && !CAST) MOD = (await import('./mtb2.js?v=2')).default;
     else
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 146, skijump: 19, sled: 3, biathlon: 3, paddling: 48, mtb: 48, canyon: 8, jetski: 5, aqua: 1, bmx: 2, climb: 12, darts: 2 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 149, skijump: 19, sled: 3, biathlon: 3, paddling: 48, mtb: 48, canyon: 8, jetski: 5, aqua: 4, bmx: 2, climb: 12, darts: 2 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};
