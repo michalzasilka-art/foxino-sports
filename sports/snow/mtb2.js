@@ -235,7 +235,7 @@ export default {
   hud(E) {
     const st = S.st, riding = S.phase === 'ride' || S.phase === 'done', n = riding ? this.order().indexOf(st) + 1 : 0; E.hud(String(S.pts), riding ? `${T.part(st.s).name} · ${E.fmtTime(S.time)}` : 'MOUNTAIN BIKE'); E.progress(cl(st.s / C.finish.s, 0, 1));
     S.ui.ride(riding ? { place: n, of: S.racers.length + 1, pts: S.pts, streak: E.combo, p: cl(st.s / C.finish.s, 0, 1), others: S.racers.map((r) => ({ p: r.st.s / C.finish.s, c: DOT[r.friend ? 'friend' : r.def.file] })), marks: S.marks } : null);
-    S.map.update(riding || S.phase === 'start', S.me.root.position, S.racers.map((r) => [r.R.root.position, r.friend ? 'friend' : r.def.file]));
+    S.map.update(riding && st.s > 3.5, S.me.root.position, S.racers.map((r) => [r.R.root.position, r.friend ? 'friend' : r.def.file]));
     if (riding) E.send({ p: cl(st.s / C.finish.s, 0, 1), v: `${S.pts}`, s: st.s, vv: +(st.v * (E.timeScale ?? 1)).toFixed(2), k: st.k, air: !!st.air, y: +st.y.toFixed(2), pi: +st.pitch.toFixed(2), turn: this.turned(S.me.body), boost: st.boostT > 0, clip: S.me.cur, ct: +(S.me.acts[S.me.cur] ? S.me.acts[S.me.cur].time : 0).toFixed(2), cs: +((S.me.acts[S.me.cur] ? S.me.acts[S.me.cur].timeScale : 1) * (E.timeScale ?? 1)).toFixed(2), fin: st.fin, finT: st.finT, t: S.time, pts: S.pts, right: E.right });
   },
   // the camera: behind him, 17 degrees down, 50 degrees high; it turns round him with the trail ahead, so he stays in the middle and the way ahead comes into view
@@ -244,11 +244,12 @@ export default {
     if (S.phase === 'menu' || S.phase === 'start') { const h = T.heading(C.start.riders); T.pos(C.start.riders, 0, _a); const y = T.y(C.start.riders), far = pt ? 9.4 : 6.4, fx = Math.sin(h), fz = Math.cos(h); c.yaw = h; c.y = st.y; c.s = st.s; const u = S.phase === 'start' ? 1 : 0; void u;
       if (S.phase === 'menu') { E.focusAt = null; if (S.sun) { S.sun.position.set(_a.x + fx * 50 + fz * 38, y + 62, _a.z + fz * 50 - fx * 38); S.sun.target.position.set(_a.x, y, _a.z); }   /* (the menu looks back at them: the sun stands on the lens' side) */ E.cam(new THREE.Vector3(_a.x + fx * far, y + 1.9, _a.z + fz * far), new THREE.Vector3(_a.x - fx * 3, y + (pt ? 1.7 : 1.3), _a.z - fz * 3), 3, 50); return; } }
     const A = st.air, big = !!(A && A.J && A.J.big), roll = C.features.some((f) => f.kind === 'rollers' && st.s > f.s0 - 2 && st.s < f.s1 + 2), ahead = T.heading(Math.min(T.S1, st.s + (A ? 8 : 6))); let dy = ahead - c.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); c.yaw += dy * k(4.5);
-    const base = T.y(st.s) + (A ? Math.max(0, st.y - T.y(st.s)) * (big ? 0.92 : 0.72) : T.featUp(st.s) + (st.y - T.ride(st.s, dOf(st, st.s), false, true))); c.y += (base - c.y) * k(A ? 7 : roll ? 3.6 : 9); const grade = (T.y(st.s - 3) - T.y(st.s + 9)) / 12; c.tilt += (cl(grade, -0.05, st.s < 34 ? 0.6 : 0.2) - c.tilt) * k(st.s < 34 ? 3.5 : 2.5);
+    const base = T.y(st.s) + (A ? Math.max(0, st.y - T.y(st.s)) * (big ? 0.92 : 0.72) : T.featUp(st.s) + (st.y - T.ride(st.s, dOf(st, st.s), false, true))); c.y += (base - c.y) * k(A ? 7 : roll ? 3.6 : 9); const go = 1 - sstep(-1.5, 3.5, st.s), grade = (T.y(st.s - 3) - T.y(st.s + 9)) / 12 * (1 - go);   // (go: at the start line the lens looks up a little, the start lights over the gate are in the picture)
+    c.tilt += (cl(grade, -0.05, st.s < 34 ? 0.6 : 0.2) - c.tilt) * k(st.s < 34 ? 3.5 : 2.5);
     const wantBack = (pt ? 6.8 : 6.8) + (big ? 3.6 - 3.8 * sstep(0.5, 0.82, A.u) : A ? 1.0 : 0); c.back += (wantBack - c.back) * k(big ? 2.4 : 3); c.s = st.s; const down = ((pt ? 17 : 14) * Math.PI / 180) + (c.tilt > 0.2 ? 0.09 + (Math.atan(c.tilt) - 0.197) * 1.05 : c.tilt * 0.45), hx = Math.sin(c.yaw), hz = Math.cos(c.yaw), mid = pt ? 1.2 : 1.05;   // (mid: the point over his wheels that the lens looks at: he stands a little under the middle; on a phone on its side his wheels stay above the answer cards)
     const lx = P.x, ly = c.y + mid, lz = P.z, pos = new THREE.Vector3(lx - hx * c.back * Math.cos(down), ly + c.back * Math.sin(down), lz - hz * c.back * Math.cos(down)); S.fovK += ((st.boostT > 0 || st.v > 14.4 ? 5 : 0) - S.fovK) * k(3);
     if (st.fin && st.v < 3) { E.cam(new THREE.Vector3(P.x + hx * 5.2 + hz * 1.6, P.y + 1.7, P.z + hz * 5.2 - hx * 1.6), new THREE.Vector3(P.x, P.y + 0.95, P.z), 3, 50); return; }
-    E.cam(pos, new THREE.Vector3(lx, ly, lz), 60, (pt ? 50 : 50 / 0.78) + S.fovK); E.focusAt = P; E.focus = c.back;
+    E.cam(pos, new THREE.Vector3(lx, ly + go * 0.85, lz), 60, (pt ? 50 : 50 / 0.78) + S.fovK); E.focusAt = P; E.focus = c.back;
   },
 };
 
