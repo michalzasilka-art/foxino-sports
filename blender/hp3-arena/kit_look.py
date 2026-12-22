@@ -108,7 +108,7 @@ def lay(k, q, tint=1.0):
 
 SPOT = []
 LOW = 'low' in opt
-D1, D2 = (22, 55) if LOW else (30, 72)                             # stands: people near, people far, painted people
+D1, D2, D3 = (20, 45, 90) if LOW else (30, 60, 110)                 # stands: people, cards that hop, painted people, half as many triangles again
 
 
 def world(eye):
@@ -121,17 +121,24 @@ def world(eye):
             if k == 'mast':
                 lay('mast' + ('' if d < 32 and not LOW else '_LOD1' if d < 110 else '_LOD2'), q)
             elif k in ('stand_R', 'stand_L'):
-                lay(k + ('' if d < D2 else '_LOD1'), q)
+                bk = 'back_' if q['s'] < eye[1] + 1080 else ''             # further up than the camera: the people who look down the hill
+                lay(k if d < D2 else 'stand_back_' + k[-1] + ('_LOD1' if d > D3 else '') if bk else k + ('_LOD2' if d > D3 else '_LOD1'), q)
                 if d >= D2:
                     continue
                 if d >= D1:
-                    lay('crowd_' + k[-1] + '_a', dict(q, up=q['up'] + .12)), lay('crowd_' + k[-1] + '_b', q)
+                    lay('crowd_' + bk + k[-1] + '_a', dict(q, up=q['up'] + .12)), lay('crowd_' + bk + k[-1] + '_b', q)
                     continue
                 sd = 1 if k[-1] == 'R' else -1
                 for r, x, a, z in K['seats']['at']:
-                    f = dict(s=q['s'] + a, d=q['d'] + sd * x, up=q['up'] + z + .22 * abs(np.sin(rnd.uniform(0, 3.1))), turn=sd * np.pi / 2 + rnd.uniform(-.3, .5) * sd, scale=rnd.uniform(.94, 1.1))
+                    f = dict(s=q['s'] + a, d=q['d'] + sd * x, up=q['up'] + z + .22 * abs(np.sin(rnd.uniform(0, 3.1))), turn=sd * (np.pi / 2 + rnd.uniform(-.3, .5) * (-1 if bk else 1)), scale=rnd.uniform(.94, 1.1))
                     e = np.linalg.norm(pose(f, np.array([[0, 1, 0.]]))[0] - eye)
                     lay('fan_' + 'abc'[rnd.integers(3)] + ('' if e < 15 and not LOW else '_LOD1'), f, np.array(((1, 1, 1), (1, .82, .78), (.78, .86, 1), (.86, 1, .92), (.72, .72, .82))[rnd.integers(5)]))
+            elif k.startswith('pipe_track') and d > 45:            # far away they would only flicker
+                continue
+            elif k == 'pipe':
+                lay('pipe' + ('' if d < 45 else '_LOD1'), q)
+            elif k == 'pipe_out':
+                lay('pipe_out' + ('' if d < 60 else '_LOD1'), q)
             elif k == 'ring':
                 lay('ring' + ('' if d < 40 else '_LOD1'), q)
             else:
