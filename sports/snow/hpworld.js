@@ -8,7 +8,10 @@
 // The sky, the sun and the fog are the engine's (look2 + the mood). Only ?sport=halfpipe without ?hp=old comes here.
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-const V = 15;
+const V = 16;
+// (Sky Peaks 2, 2026-12-22: COURSE v2 moved the jumps and slid worlds 2-4 downhill; only the world files the lanes have rebuilt for v2 load, the
+// rest ride the grey stand-in (models/hp2/course-grey.glb v2) until their new file is in)
+const READY = { bw: [], w: [] };
 // (the lanes pack with gltfpack -cc (meshopt), or their own quantized writer with EXT_mesh_gpu_instancing; the engine's loader has no meshopt
 // decoder, so the world files come through our own, as bmx.js and climb.js do)
 let LD = null; const loadW = (u) => { if (!LD) { LD = new GLTFLoader(); LD.setMeshoptDecoder(MeshoptDecoder); } return LD.loadAsync(u); };   // (the models' cache version)
@@ -31,8 +34,8 @@ export function hpWorld(E, g, C) {   // C: the course (course.json) plus { SL }
     .catch((e) => console.warn('hp2 grey', e));
   // the lanes' models: each world, and the course pieces (B) in one file; missing files are fine (the grey stays)
   // (a world with its course hides its grey stand-in; C.onWorld(id) lets halfpipe.js hide its own code-built jumps, rails and pipe there)
-  W.ready = Promise.all([1, 2, 3, 4].map((i) => loadW(`models/hp2/bw${i}.glb?v=${V}`).then((gl) => { const grp = W.groups[i - 1]; grp.userData.grey.visible = false; for (const o of grp.userData.greyTop || []) o.visible = false; grp.userData.course = true; gl.scene.name = 'course'; dress(gl.scene); clipPiste(gl.scene); grp.add(gl.scene); if (C.onWorld) C.onWorld(i, gl.scene); return true; }).catch(() => false)))
-    .then((have) => { W.have = have; if (!have.every(Boolean)) greyIn(); for (const i of [1, 2, 3, 4]) loadW(`models/hp2/w${i}.glb?v=${V}`).then((gl) => { gl.scene.name = 'scenery'; dress(gl.scene); caveLight(gl.scene); gl.scene.traverse((o) => { if (/Flame/i.test(o.name) && !o.userData.fl) { o.userData.fl = 1; W.flames.push({ o, s0: o.scale.clone().multiplyScalar(1.4) });   /* (1.4x from its base, C's offer: it reads through the cave mouth in portrait from ~40 m) */ o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xff7b12); m.material.emissiveIntensity = 1.6; m.castShadow = false; } }); } }); gl.scene.traverse((o) => { if (/Smoke/i.test(o.name) && !o.isMesh) o.children.forEach((p, k) => { if (p.isMesh) { p.material = p.material.clone(); p.material.transparent = true; p.castShadow = false; W.smoke.push({ p, y0: p.position.y, s0: p.scale.clone(), k: k / Math.max(1, o.children.length) }); } }); }); W.groups[i - 1].add(gl.scene); if (C.onScenery) C.onScenery(i, gl.scene); }).catch(() => {}); return have.every(Boolean); });
+  W.ready = Promise.all([1, 2, 3, 4].map((i) => !READY.bw.includes(i) ? false : loadW(`models/hp2/bw${i}.glb?v=${V}`).then((gl) => { const grp = W.groups[i - 1]; grp.userData.grey.visible = false; for (const o of grp.userData.greyTop || []) o.visible = false; grp.userData.course = true; gl.scene.name = 'course'; dress(gl.scene); clipPiste(gl.scene); grp.add(gl.scene); if (C.onWorld) C.onWorld(i, gl.scene); return true; }).catch(() => false)))
+    .then((have) => { W.have = have; if (!have.every(Boolean)) greyIn(); for (const i of [1, 2, 3, 4].filter((i) => READY.w.includes(i))) loadW(`models/hp2/w${i}.glb?v=${V}`).then((gl) => { gl.scene.name = 'scenery'; dress(gl.scene); caveLight(gl.scene); gl.scene.traverse((o) => { if (/Flame/i.test(o.name) && !o.userData.fl) { o.userData.fl = 1; W.flames.push({ o, s0: o.scale.clone().multiplyScalar(1.4) });   /* (1.4x from its base, C's offer: it reads through the cave mouth in portrait from ~40 m) */ o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xff7b12); m.material.emissiveIntensity = 1.6; m.castShadow = false; } }); } }); gl.scene.traverse((o) => { if (/Smoke/i.test(o.name) && !o.isMesh) o.children.forEach((p, k) => { if (p.isMesh) { p.material = p.material.clone(); p.material.transparent = true; p.castShadow = false; W.smoke.push({ p, y0: p.position.y, s0: p.scale.clone(), k: k / Math.max(1, o.children.length) }); } }); }); W.groups[i - 1].add(gl.scene); if (C.onScenery) C.onScenery(i, gl.scene); }).catch(() => {}); return have.every(Boolean); });
   // (2026-12-21, lead: the island outlines, edges and undersides are the scenery lanes' (C in worlds 1-2, D in 3-4); from lane B only the ride
   // surface, the features, the pipe and the gates) B's piste node still holds its snow tops out to |x| 17, its lip, skirt and keel: its material
   // keeps only |x| <= 9.3 and down to 0.4 m under the snow, a clean cut where C's and D's snow starts (|x| 8.7, tucked under it)
@@ -46,11 +49,11 @@ export function hpWorld(E, g, C) {   // C: the course (course.json) plus { SL }
     for (const n of root.children) { bb.makeEmpty(); n.traverse((o) => { if (!o.isMesh) return; if (o.isInstancedMesh) { o.computeBoundingBox(); tmp.copy(o.boundingBox).applyMatrix4(o.matrixWorld); } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); } bb.union(tmp); }); if (!bb.isEmpty()) W.nodes.push({ n, z0: bb.min.z, z1: bb.max.z }); } }
   // (2026-12-22, lead: "inside the cave it is nearly black ... lift C's rock to clear slate blue, let the warm glow reach across the floor and both walls")
   // baked into the vertex colours once at load: no light, nothing per frame. Dark rock lifted toward slate; a warm falloff round the campfire.
-  function caveLight(root) { let fire = null; root.traverse((o) => { if (/FireLight/.test(o.name)) fire = o.getWorldPosition(new THREE.Vector3()); }); if (!fire) return; W.fire = fire; root.updateMatrixWorld(true);
+  function caveLight(root) { const CV = C.sections.find((s) => s.id === 'cave'); let fire = null; root.traverse((o) => { if (/FireLight/.test(o.name)) fire = o.getWorldPosition(new THREE.Vector3()); }); if (!fire) return; W.fire = fire; root.updateMatrixWorld(true);
     const v = new THREE.Vector3(), R = 11;
     root.traverse((o) => { if (!o.isMesh || o.userData.lit) return; let n = o; while (n && !/^W2_(Cave|Canyon|Ground)/.test(n.name)) n = n.parent; if (!n) return; const a = o.geometry.attributes.color, P = o.geometry.attributes.position; if (!a) return; o.userData.lit = 1;
       for (let i = 0; i < a.count; i++) { let r = a.getX(i), g = a.getY(i), b = a.getZ(i); v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
-        const inCave = v.z > 140 && v.z < 178 && Math.abs(v.x) < 26; if (inCave && r + g + b < 0.9) { r = r * 1.7 + 0.035; g = g * 1.7 + 0.06; b = b * 1.6 + 0.13; }
+        const inCave = v.z > CV.a - 7.2 && v.z < CV.b + 6.8 && Math.abs(v.x) < 26; if (inCave && r + g + b < 0.9) { r = r * 1.7 + 0.035; g = g * 1.7 + 0.06; b = b * 1.6 + 0.13; }
         const d = Math.hypot(v.x - fire.x, (v.y - fire.y) * 0.7, v.z - fire.z), w = Math.max(0, 1 - d / R) ** 1.6; if (w > 0) { r = r * (1 + 0.5 * w) + 0.3 * w; g = g * (1 + 0.08 * w) + 0.12 * w; b = b * (1 - 0.3 * w) + 0.02 * w; }
         a.setXYZ(i, Math.min(1, r), Math.min(1, g), Math.min(1, b)); }
       a.needsUpdate = true; }); }
