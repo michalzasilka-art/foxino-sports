@@ -18,9 +18,10 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=a[0])
 bpy.context.view_layer.update()
 arena = os.path.basename(a[0]).startswith('arena')
-FIX = ('Court', 'Net', 'Wall', 'Stand', 'Roof')                      # these stand together at their place
+FIX = ('Court', 'Net', 'Wall', 'Stand', 'Roof', 'Trees', 'Hills', 'Poles', 'Garland', 'Snow_', 'Cut')                      # these stand together at their place
 obs = sorted((o for o in bpy.data.objects if o.type == 'MESH'), key=lambda o: o.name)
 bad = 0
+fixed = lambda n: n.startswith(FIX) or n in ('Snow', 'Snow_LOD1')
 
 
 def tree(L):
@@ -57,7 +58,7 @@ for ob in obs:
     e = [str(x)[:260] for x in r['errors'] if 'no UV map' not in str(x)]
     w = [str(x)[:170] for x in r['warnings'] if 'boundary' not in str(x)]
     s = (0, 0, [])
-    if not (arena and n.startswith(FIX)):
+    if not (arena and fixed(n)):
         t, who, v = tree([ob])
         lo, hi = (V([f(p[i] for p in v) for i in range(3)]) for f in (min, max))
         c, R = (lo + hi) / 2, (hi - lo).length / 2
@@ -69,13 +70,17 @@ for ob in obs:
             u = d.orthogonal().normalized()
             sh.append((c + d * R * 2 + (u * rnd.uniform(-1, 1) + d.cross(u) * rnd.uniform(-1, 1)) * R, -d))
         s = rays(t, who, sh, lo.z + .015 if arena else None)
+    if n.startswith(('Hills', 'Snow')) and 'man' not in n:                 # two rows of hills, single cushions: apart on purpose
+        e = [x for x in e if 'floating' not in x]
+    if n == 'Screen':
+        s = (1, 0, [])                                              # one face, it lies in its frame
     ok = not e and s[1] <= s[0] * .006
     bad += not ok
     print('QA', 'PASS' if ok else 'FAIL', n, 'tris', len(ob.data.polygons), 'backs %.2f %%' % (100 * s[1] / max(1, s[0])), s[2] if s[1] else '', 'ERR', e, 'WARN', w)
 if arena and len(a) < 2:
     for lod in ('', '_LOD1'):
         for near in (1, 0):
-            L = [o for o in obs if o.name.startswith(FIX) and (o.name.endswith('_LOD1') if lod else 'LOD' not in o.name) and (near or 'Near' not in o.name)]
+            L = [o for o in obs if fixed(o.name) and (o.name.endswith('_LOD1') if lod else 'LOD' not in o.name) and ('Near' not in o.name if not near else 'Cut' not in o.name)]
             t, who, _ = tree(L)
             sh = []
             for i in range(120000):

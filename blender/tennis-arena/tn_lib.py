@@ -16,9 +16,9 @@ HEX = dict(
     court='3C93EF', courtn='2F7FE2', courtr='66B2F8', court2='2A60D6', court3='2352C2', clay='1B3FA0', line='F7F6FF', grass='4FB06A',      # the field: normal, at the net, where they run; the ground round it, towards its edge, the edge; the green strip
     wall='6A43CC', wall_d='3C2790', wall_l='8A63E6', vio='8B5CF6', lilac='B9A3F5', cap='F1EBFF', cap_d='B7A9E0', orange='FF8A2A', orange_l='FFB45C', orange_d='D9554A',
     step='7D6BB8', step_l='A596D8', step_d='4A3B8C', seat='6D43CF', seat_d='45288F', seat2='5735AE', stair='B9AEDD', stair_d='7F72B4',
-    net='2A2670', ink='221C46', ink2='322A63', steel='A3B0CC', steel_d='6B7394', steel_dd='4C4F80', white='FFFFFF', cream='FFF3DA', roof='EEE8FF', roof_u='4A3699', roof_ud='2C2068',
+    net='2A2670', ink='221C46', ink2='322A63', steel='A3B0CC', steel_d='6B7394', steel_dd='4C4F80', white='FFFFFF', cream='FFF3DA', roof='EEE8FF', roof_u='B7A8EA', roof_ud='7F6CCB',
     coral='FF6B5E', coral_d='CC3F6E', teal='2BC3C9', teal_d='12776F', sky='4CC3FF', lime='D6F23A', lime_d='8FBF2E', gold='FFC928', gold_l='FFE88C', gold_d='E08A2C', gold_dd='8C4A2F',
-    wood='C98A4E', wood_d='8A5436', wood_l='E8B478', green='2C8C62', green_d='175A55', green_l='58B77C', snow='F1F5FF', snow_d='BFCBF2', lamp='FFF6D8', lampg='FFE9A8', red='E8413F')
+    wood='C98A4E', wood_d='8A5436', wood_l='E8B478', green='2C8C62', green_d='175A55', green_l='58B77C', snow='F1F5FF', snow_d='BFCBF2', tree1='3E9A5A', tree2='9BD66A', tree3='2F8A66', tree4='6CC27A', treeb='24507A', hill1='5DA59B', hill2='9CCB9A', hill3='7FA9D6', hill4='A9CBE6', lamp='FFF6D8', lampg='FFE9A8', red='E8413F')
 
 
 def _l(v):
@@ -187,7 +187,7 @@ class Bag:
                     s.M.append(mm)
         return s
 
-    def lathe(s, prof, n, co, at=(0, 0, 0), axis=Z, m='T', ph=0.0, flat=False, arc=(0, 1)):
+    def lathe(s, prof, n, co, at=(0, 0, 0), axis=Z, m='T', ph=0.0, flat=False, arc=(0, 1), turn=False):
         """rings (radius, height) round an axis; co = one colour, a list per ring, or f(point, normal, i, j)"""
         axis = V3(axis).normalized()
         u = axis.orthogonal().normalized() if abs(axis.z) < .99 else X.copy()
@@ -209,9 +209,11 @@ class Bag:
                     a, b = (f(P[i][j], out, i, j), f(P[i + 1][j], out, i + 1, j)) if callable(f) else (f, f)
                     s.quad([P[i][j], P[i][q], P[i + 1][q], P[i + 1][j]], [a, a, b, b], out, m)
             return s
-        k = len(s.F)
+        k, kv = len(s.F), len(s.V)
         s.sheet(P, f, None if full else (sum((r[len(r) // 2] for r in P), V3()) / len(P) - at), m, close=full)
-        del k
+        if turn:                                                    # a ring whose inner side is the longer one: the guess 'outwards' was wrong
+            s.F[k:] = [(a, d, c) for a, c, d in s.F[k:]]
+            s.N[kv:] = [-q for q in s.N[kv:]]
         return s
 
     def add(s, b, M=None):
@@ -232,6 +234,16 @@ class Bag:
     def turned(s):
         """(d, s, z) -> the axes of the file: he rides towards -Y, his right is -X"""
         return Bag().add(s, Matrix.Rotation(math.pi, 4, 'Z'))
+
+    def one(s, keep='G'):
+        """everything in one material (M_Toy) but the ones in keep: one draw"""
+        ms = {}
+        for f, m in zip(s.F, s.M):
+            for q in f:
+                ms[q] = m
+        s.C = [tuple(x * y for x, y in zip(c, col(BASE[ms[i]]))) if ms.get(i) in BASE and ms[i] not in keep else c for i, c in enumerate(s.C)]
+        s.M = [m if m in keep else 'T' for m in s.M]
+        return s
 
     def shade(s, reach=.5, k=.42, floor=None, mats='T'):
         """fine dark in the cracks only: short rays from every painted corner"""
@@ -414,12 +426,12 @@ def smooth(b, start=0, deg=40):
 
 
 # ------------------------------------------------------------------ out of here
-MATN = dict(T='M_Toy', S='M_ToyShiny', L='M_ToyMetal', C='M_ToyCloth', G='M_ToyGlow', A='M_ToyShiny_A', B='M_ToyShiny_B')
-MS = 'TSLCGAB'
+MATN = dict(T='M_Toy', S='M_ToyShiny', L='M_ToyMetal', C='M_ToyCloth', G='M_ToyGlow', A='M_ToyShiny_A', B='M_ToyShiny_B', F='M_ToyLeaf', W='M_ToySnow')
+MS = 'TSLCGABFW'
 BASE = dict(A='7A3FD6', B='FF8A2A')                               # colours of the racket's two frame materials: their corners hold only light and shade, the game may change the colour
 
 
-def to_object(b, name, parent=None, at=(0, 0, 0)):
+def to_object(b, name, parent=None, at=(0, 0, 0), uv=None):
     import bpy
     used = sorted({i for f in b.F for i in f})
     new = {o: i for i, o in enumerate(used)}
@@ -444,6 +456,10 @@ def to_object(b, name, parent=None, at=(0, 0, 0)):
     at_ = me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
     at_.data.foreach_set('color', [x for i in used for x in (*b.C[i], 1.0)])
     me.color_attributes.active_color = at_
+    if uv:                                                          # one picture corner per corner point
+        L = me.uv_layers.new(name='UVMap')
+        for lp in me.loops:
+            L.data[lp.index].uv = uv[used[lp.vertex_index]]
     me.update()
     me.normals_split_custom_set_from_vertices([b.N[i] for i in used])
     ob = bpy.data.objects.new(name, me)
