@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><title>Toy bikes</title>
+<!-- Preview only (not part of the game): the riders on the toy bikes in the game's own toy material (sports/toy/toykit.js).
+     ?sheet=riders | bikes | lods | moves | land | lite (full and light riders) | poses (sitting straight, ready, tuck, hang) | fall&who=foxino[&kind=lite] (the film of the fall) | face | small (64 pixels) | shapes (black)   window.READY = {w, h} when the picture stands -->
+<style>html,body{margin:0;background:#cfeeff;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/penalty/lib/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
+import { MeshoptDecoder } from '/blender/mtb-bike/lib/meshopt_decoder.module.js';
+import { toyMaterial, applyToy, toyWorld } from '/sports/toy/toykit.js';
+const Q = new URLSearchParams(location.search), SHEET = Q.get('sheet') || 'riders', WHO = ['foxino', 'rob', 'bear', 'hare'];
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.toneMapping = THREE.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.autoClear = false; document.body.appendChild(R.domElement);
+const scene = new THREE.Scene(), SUN = new THREE.Vector3(-0.5, 0.78, -0.4).normalize(); scene.fog = new THREE.Fog(0xffffff, 26, 150);
+toyWorld({ scene, renderer: R, Q: { dist: 1 } }, 'meadow', { ahead: new THREE.Vector3(0, 0, 1), fog: [26, 150] });
+const sun = new THREE.DirectionalLight(0xffffff, 1); sun.position.copy(SUN).multiplyScalar(14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4; sun.shadow.bias = -0.001; sun.shadow.normalBias = 0.015; Object.assign(sun.shadow.camera, { left: -1.6, right: 1.6, top: 1.9, bottom: -1.6, near: 1, far: 30 }); scene.add(sun);
+const flat = (w, l, c, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2), toyMaterial('plastic', { color: c, cap: 0, rim: 0 })); m.position.y = y; m.receiveShadow = true; scene.add(m); };
+flat(400, 400, 0x8edb4b, -0.03); flat(2.6, 400, 0xf9dda6, 0);
+const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const G = {}; for (const w of [...WHO, ...(SHEET === 'lite' || Q.get('kind') === 'lite' ? WHO.slice(1).map((x) => x + '/lite') : [])]) G[w] = await new Promise((ok, no) => L.load(`/k/${w.split('/')[0]}-${w.endsWith('/lite') ? 'lite' : 'ride'}${Q.get('m') ? '-m' : ''}.glb`, ok, undefined, no));
+let tris = 0; const AX = new THREE.Vector3(0, .941, .337).normalize(), D = Math.PI / 180, LEFT = { clip: 'carve_left', lean: -22 * D, steer: 10 * D }, RIGHT = { clip: 'carve_right', lean: 22 * D, steer: -10 * D };
+function rider(w, { clip = 'ready', t = 0.3, lod = 0, body = true, lean = 0, steer = 0 } = {}) {
+  const g = G[w], s = g.scene; if (!g.done) { applyToy(s); s.scale.setScalar(1.3); s.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } }); g.mix = new THREE.AnimationMixer(s); g.box = new THREE.Group().add(s); g.done = true; }
+  s.traverse((o) => { if (/_LOD\d$/.test(o.name)) o.visible = o.name.endsWith(lod); if (o.name === 'HeadGlow') o.visible = false; if (o.isSkinnedMesh) o.visible = body; });
+  g.mix.stopAllAction(); const c = g.animations.find((a) => a.name === clip); { const a = g.mix.clipAction(c); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play(); } g.mix.setTime(t); s.traverse((o) => { const d = o.morphTargetDictionary; if (d) { for (const n in d) if (/^(Mouth|Eye)/.test(n)) o.morphTargetInfluences[d[n]] = n === 'MouthClosed' ? 1 : n === 'EyesClosed' ? .15 : 0; if (!/^wipeout/.test(clip)) o.morphTargetInfluences[d.Surprise] = 0; } });      // (the game's face code writes the mouth and the eyelids after the mixer)
+  const f = s.getObjectByName('fork_bars'); g.f0 = g.f0 || f.quaternion.clone(); f.quaternion.copy(g.f0).multiply(new THREE.Quaternion().setFromAxisAngle(AX, steer)); g.box.rotation.z = lean; return g.box;   // (as in the game: the code leans him and turns the fork)
+}
+const cam = new THREE.PerspectiveCamera(50, 1, 0.05, 600); let W = 0, H = 0;
+function shot(x, y, w, h, obj, v) { scene.add(obj); obj.updateMatrixWorld(true); cam.fov = v[2]; cam.aspect = w / h; cam.position.set(...v[0]); cam.lookAt(...v[1]); cam.updateProjectionMatrix(); R.setViewport(x, H - y - h, w, h); R.setScissor(x, H - y - h, w, h); R.setScissorTest(true); R.clear(); R.render(scene, cam); tris = Math.max(tris, R.info.render.triangles); scene.remove(obj); }
+const chase = (b = 2.7, d = 17) => { const a = d * Math.PI / 180; return [[0, .72 + b * Math.sin(a), -b * Math.cos(a)], [0, .72, 0], 50]; }, side = [[2.6, .95, .1], [0, .66, 0], 34], front = [[1.5, 1.0, 2.2], [0, .66, 0], 34], back = [[-1.6, 1.1, -2.0], [0, .6, 0], 34];
+const size = (w, h) => { W = w; H = h; R.setPixelRatio(1); R.setSize(w, h); };
+if (SHEET === 'riders') { size(1720, 1880); WHO.forEach((w, i) => { shot(0, i * 470, 430, 470, rider(w), chase()); shot(430, i * 470, 430, 470, rider(w), side); shot(860, i * 470, 430, 470, rider(w), front); shot(1290, i * 470, 430, 470, rider(w, { clip: 'pedal', t: .45 }), back); }); }
+if (SHEET === 'bikes') { size(1720, 1640); const o = { body: false, clip: 'ready' }; WHO.forEach((w, i) => { const k = w === 'foxino' ? 1 : w === 'rob' ? .86 : w === 'bear' ? 1.04 : 1.14; [[[2.6 * k, .55 * k, 0], [0, .37 * k, 0], 26], [[-1.5 * k, .85 * k, -1.9 * k], [0, .36 * k, 0], 26], [[1.3 * k, .7 * k, 2.1 * k], [0, .37 * k, 0], 26], [[0, .95 * k, -2.4 * k], [0, .37 * k, 0], 26]].forEach((v, j) => shot(j * 430, i * 410, 430, 410, rider(w, o), v)); }); }
+if (SHEET === 'lods') { size(1720, 880); for (const L_ of [0, 1, 2]) { shot(L_ * 573, 0, 573, 500, rider('foxino', { lod: L_ }), back); shot(L_ * 573, 500, 573, 380, rider('foxino', { lod: L_ }), chase([2.7, 8, 18][L_])); } }
+if (SHEET === 'small') { size(512, 128); WHO.forEach((w, i) => { shot(i * 64, 0, 64, 64, rider(w), chase(2.2)); shot(256 + i * 64, 0, 64, 64, rider(w), side); shot(i * 64, 64, 64, 64, rider(w, { body: false }), [[1.5, .7, -1.9], [0, .4, 0], 28]); shot(256 + i * 64, 64, 64, 64, rider(w), front); }); }
+if (SHEET === 'moves') { size(1740, 1160); WHO.forEach((w, i) => { const y = i * 290, o = [[LEFT, chase(2.3)], [RIGHT, chase(2.3)], [LEFT, front], [RIGHT, back], [{ clip: 'pump_roll', t: 0 }, side], [{ clip: 'pump_roll', t: .25 }, side]]; o.forEach(([k, v], j) => shot(j * 290, y, 290, 290, rider(w, { t: .3, ...k }), v)); }); }
+if (SHEET === 'land') { size(1760, 880); WHO.forEach((w, i) => { for (let j = 0; j < 8; j++) shot(j * 220, i * 220, 220, 220, rider(w, { clip: 'land_deep', t: j * .1 * .999 }), [[2.0, 1.0, -1.7], [0, .64, 0], 33]); }); }
+if (SHEET === 'lite') { size(1720, 1290); WHO.slice(1).forEach((w, i) => { [w, w + '/lite'].forEach((x, k) => { shot(k * 860, i * 430, 290, 430, rider(x, { lod: k ? 0 : 1 }), chase()); shot(k * 860 + 290, i * 430, 290, 430, rider(x, { lod: k ? 0 : 1 }), side); shot(k * 860 + 580, i * 430, 280, 430, rider(x, { lod: k ? 0 : 1 }), front); }); }); }
+if (SHEET === 'poses') { size(1750, 1160); WHO.forEach((w, i) => { [['cruise', side], ['ready', side], ['tuck_low', side], ['cruise', chase(2.3)], ['hang', chase(2.3)], ['hang', back], ['hang', front]].forEach(([c, v], j) => shot(j * 250, i * 290, 250, 290, rider(w, { clip: c, t: j === 4 ? 1.6 : .4 }), v)); }); }
+if (SHEET === 'fall') { size(1720, 1290); const w = Q.get('who') || 'foxino', x = Q.get('kind') === 'lite' ? w + '/lite' : w, F = [...[0, .12, .22, .32, .42].map((t) => ['wipeout_air', t]), ...[.02, .10, .20, .28, .36, .44, .52, .60, .70, .84, 1.0, 1.14, 1.21, 1.29, 1.45, 1.56, 1.64, 1.72, 1.80, 1.86, 1.94, 2.05, 2.19].map((t) => ['wipeout_fall', t])]; F.forEach(([c, t], i) => shot((i % 7) * 245, Math.floor(i / 7) * 322, 245, 322, rider(x, { clip: c, t }), chase(Q.get('b') ? +Q.get('b') : 3.1))); }
+if (SHEET === 'face') { size(1500, 500); [.84, 1.0, 1.21].forEach((t, i) => shot(i * 500, 0, 500, 500, rider(Q.get('who') || 'foxino', { clip: 'wipeout_fall', t }), [[.62, 1.35, -1.9], [.6, .62, .1], 32])); }
+if (SHEET === 'shapes') { size(1720, 860); const ink = new THREE.MeshBasicMaterial({ color: 0x15132b }); scene.children.filter((o) => !o.isLight).forEach((o) => { o.visible = false; }); scene.fog = null; scene.background = new THREE.Color(0xffffff); WHO.forEach((w, i) => { [[{}, side], [LEFT, chase(2.0)]].forEach(([k, v], j) => { const b = rider(w, { t: .3, ...k }); b.traverse((o) => { if (o.isMesh) o.material = ink; }); shot(i * 430, j * 430, 430, 430, b, v); }); }); }
+if (Q.get('grey')) R.domElement.style.filter = 'grayscale(1)';
+window.READY = { w: W, h: H, tris };
+</script>
