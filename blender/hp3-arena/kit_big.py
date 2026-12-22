@@ -516,19 +516,23 @@ def row(c, S0, n, d, floor):
 for c in 'RL':
     row(c, 1164, 8, 30, FLOOR)                                     # the pit
     row(c, 1296, 5, 11.8, yF)                                      # beside the run-out
-# the big flight: beside him the lens looks 30 to 60 degrees to his right, a little down: there a curved stand climbs the hillside, he flies in front of it
+# the big flight: the lens swings to one side of him (pickSide in hp3act.js: where no rival flies, so it can be either), looks 30 to 60 degrees across, a little down:
+# there, on both hillsides, a curved stand climbs the snow and he flies in front of it
 AC, AR_, AN_ = 1220.0, 45.0, [28.5, 38.9, 49.3, 59.7, 70.1, 80.5]
-for i, a in enumerate(AN_):
-    t = math.radians(a)
-    s, d = AC + AR_ * math.cos(t), AR_ * math.sin(t)
-    G_ = max(CO.ground(s + u * math.cos(t) + v * math.sin(t), d + u * math.sin(t) - v * math.cos(t)) for u in (0, 3, 6) for v in (-4, 0, 4))
-    fl = max(23.5, G_ - .6)
-    tn = math.pi / 2 - t
-    put('level_R', s, d, fl - CO.y(s), tn), put('stilts', s, d, fl - CO.y(s), tn)
-    for v, nm in ((-4, 'stand_end_a'), (4, 'stand_end_b')):        # (ahead of the turned stand = v)
-        more(nm, s + v * math.sin(t), d - v * math.cos(t), fl - CO.y(s + v * math.sin(t)), tn)
-    print('ARC', a, round(s, 1), round(d, 1), 'floor', round(fl, 1), 'ground', round(G_, 1))
-more('mast', AC + 56 * math.cos(math.radians(44)), 56 * math.sin(math.radians(44)), 27 - CO.y(AC + 56 * math.cos(math.radians(44))), math.radians(90 - 44 + 0))
+for sd in (1, -1):
+    for a in AN_:
+        t = math.radians(a)
+        s, d = AC + AR_ * math.cos(t), AR_ * math.sin(t)
+        G_ = max(CO.ground(s + u * math.cos(t) + v * math.sin(t), sd * (d + u * math.sin(t) - v * math.cos(t))) for u in (0, 3, 6) for v in (-4, 0, 4))
+        fl = max(23.5, G_ - .6)
+        tn = sd * (math.pi / 2 - t)
+        back = 0 if sd > 0 else math.pi                            # (pieces that exist for the right side only)
+        put('level_' + 'LR'[sd > 0], s, sd * d, fl - CO.y(s), tn), put('stilts', s, sd * d, fl - CO.y(s), tn + back)
+        for v in (-4, 4):                                          # (ahead of the turned stand = v)
+            more('stand_end_' + 'ab'[(v > 0) == (sd > 0)], s + v * math.sin(t), sd * (d - v * math.cos(t)), fl - CO.y(s + v * math.sin(t)), tn + back)
+        print('ARC', 'LR'[sd > 0], a, round(s, 1), round(sd * d, 1), 'floor', round(fl, 1), 'ground', round(G_, 1))
+    a = math.radians(44)
+    more('mast', AC + 56 * math.cos(a), sd * 56 * math.sin(a), max(27, CO.ground(AC + 56 * math.cos(a), sd * 56 * math.sin(a)) - 1.2) - CO.y(AC + 56 * math.cos(a)), sd * (math.pi / 2 - a))
 for i in range(3):                                                 # and behind the podium, across the way
     put('level_R', 1339.2, (1 - i) * SL, yF - CO.y(1339.2), math.pi / 2)
 more('stand_end_a', 1339.2, 12, yF - CO.y(1339.2), math.pi / 2), more('stand_end_b', 1339.2, -12, yF - CO.y(1339.2), math.pi / 2)

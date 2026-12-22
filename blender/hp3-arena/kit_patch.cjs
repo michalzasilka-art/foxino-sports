@@ -5,7 +5,8 @@ const PATCH = {
     // the simple shapes make room
     ["    piece('scaffold',", "    if (!big) piece('scaffold',"], ["; piece('crowd-bridge',", "; if (!big) piece('crowd-bridge',"], ["  piece('finish',", "  if (!big) piece('finish',"],
     ["kit: AR }) : null;", "kit: AR }) : null, big = arena && arena.kit.pieces.finish;"],
-    // the two beams over the finish start at the searchlights
+    // the podium is made before the first update: the arena must be there from the start; the posts of the finish gate
+    ["const W = { root, far,", "if (arena) solids.push(...arena.solids);\n  const W = { arena, root, far,"],
     // no tree in a stand
     ["  const field = makeField(E, kit, items,", "  if (arena) for (let i = items.length - 1; i >= 0; i--) if (!arena.free(items[i].x, items[i].z, 1.6)) items.splice(i, 1);\n  const field = makeField(E, kit, items,"]],
   '/sports/snow/hp3.js': [
