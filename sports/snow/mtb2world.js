@@ -4,7 +4,7 @@
 // The look comes from Coder 3's toy kit (sports/toy/toykit.js: material, light, sky, haze); trees and plants are Blender C's forest kit (models/mtb2/forest-kit.glb,
 // table KIT below), everything it does not have yet is a simple stand-in (PIECES). Every piece has up to four versions from close to far.
 import { sstep } from './mtb2track.js?v=6';
-import { toyMaterial } from '../toy/toykit.js?v=1';
+import { toyMaterial } from '../toy/toykit.js?v=3';
 import { wildForest } from './mtb2wild.js?v=2';
 
 // the ground of the four parts: one forest, a little lighter at the edge and between the birches, a little deeper under the pines

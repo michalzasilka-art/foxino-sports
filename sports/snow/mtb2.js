@@ -9,13 +9,13 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { LOW } from '/sports/perf.js?v=4';
 import { makeFastAsk } from '../toy/toyask.js?v=2';
-import { toyWorld, applyToy, makeBlobs, makeShade } from '../toy/toykit.js?v=1';
-import { makeToyFx, makeBeams } from '../toy/toyfx.js?v=1';
+import { toyWorld, applyToy, makeBlobs, makeShade } from '../toy/toykit.js?v=3';
+import { makeToyFx, makeBeams } from '../toy/toyfx.js?v=3';
 import { makeTrack, sstep } from './mtb2track.js?v=6';
-import { makeWorld } from './mtb2world.js?v=14';
+import { makeWorld } from './mtb2world.js?v=15';
 import { makeMap, DOT } from './mtb2map.js?v=4';
-import { makeUI } from './mtb2ui.js?v=3';
-import { makePodium } from './podium-mtb2.js?v=2';
+import { makeUI } from './mtb2ui.js?v=4';
+import { makePodium } from './podium-mtb2.js?v=3';
 import { makeSound } from './mtb2snd.js?v=2';
 import { makeAct } from './mtb2act.js?v=1';
 import { makeBig, places } from './mtb2big.js?v=1';
@@ -143,7 +143,7 @@ export default {
   look2: true, mood: 'toy-wild', light: { sky: 'day', skyYaw: 0.3, sunDir: [0.84, 0.55, -0.2], sun: 0xfff1cf, sunI: 2.4, hemiSky: 0xbfe3ff, hemiGround: 0x8a78c8, hemi: 1.0, rim: 0xffedc7, rimI: 0.4, exposure: 1.0, fog: [26, 140], fogColor: 0xe6dfb4, env: 0.4, flakes: 0, flakeA: 0 },   // (Coder 3's wild forest: a low golden sun from the side, long patches of light on the trail)
   async build(E, prog) {
     THREE = E.THREE; _v = new THREE.Vector3(); _n = new THREE.Vector3(); document.body.classList.add('mtb2'); if (!document.getElementById('mtb2Css')) { const st = document.createElement('style'); st.id = 'mtb2Css'; st.textContent = CSS; document.head.appendChild(st); }
-    prog(5, 'Drawing the map…'); const GL = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), load = (f) => GL.loadAsync(`models/mtb2/${f}`).then((g) => g.scene, () => null), kits = Promise.all([Promise.all([load('forest-kit.glb?v=4'), load('wild-kit.glb?v=3'), load('break-bridge.glb?v=1')]).then(([a, b, c]) => { if (a && b) a.add(...b.children); if (a && c) a.add(...c.children); return a || b; }), Promise.all([load('forest-places.glb?v=1'), load('extreme-sets.glb?v=3')]).then(([a, b]) => { if (a && b) a.add(...b.children); return a || b; }), load('far-hills.glb?v=1'), Promise.all(LAYOUTS.map((n) => fetch(`models/mtb2/layout-${n}.json?v=4`).then((r) => r.json()).catch(() => [])))]);   // (whatever does not arrive is replaced by the simple shapes in mtb2world.js)
+    prog(5, 'Drawing the map…'); const GL = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), load = (f) => GL.loadAsync(`models/mtb2/${f}`).then((g) => g.scene, () => null), kits = Promise.all([Promise.all([load('forest-kit.glb?v=4'), load('wild-kit.glb?v=3'), load('break-bridge.glb?v=2')]).then(([a, b, c]) => { if (a && b) a.add(...b.children); if (a && c) a.add(...c.children); return a || b; }), Promise.all([load('forest-places.glb?v=1'), load('extreme-sets.glb?v=4')]).then(([a, b]) => { if (a && b) a.add(...b.children); return a || b; }), load('far-hills.glb?v=1'), Promise.all(LAYOUTS.map((n) => fetch(`models/mtb2/layout-${n}.json?v=5`).then((r) => r.json()).catch(() => [])))]);   // (whatever does not arrive is replaced by the simple shapes in mtb2world.js)
     C = await (await fetch(`models/mtb2/course.json?v=${COURSE_V}`)).json(); C.moments.start = { s0: 0.6, s1: C.moments.drop.s1 }; C.moments.tree.d = 6.2; T = makeTrack(C); places(C, T); S.act = makeAct(E, { T, C, dOf }); TOTAL = C.ride.answer.total; QL2 = [...C.jumps, ...C.forks].sort((a, b) => a.q - b.q);
     prog(20, 'Raking the trail…'); E.scene.traverse((x) => { if (x.isDirectionalLight && x.castShadow) S.sun = x; }); if (!E.sun) E.sun = S.sun;   // (the kit's tree shade reads the sun's side there)
     TW = toyWorld(E, 'wild', { fog: [26, 140], ahead: new THREE.Vector3(0, 0, 1) }); SH = makeShade(E); const [kit, sets, hills, layouts] = await kits; W = await makeWorld(E, T, { low: LOW, shade: SH, kit, sets, hills, layouts }); E.groundAt = null; E.drawDist = 900;
@@ -257,7 +257,9 @@ export default {
   },
   // a rival rides by the same rules with his own answers; a friend (2 players) comes from his own phone
   rival(E, r, dt, rdt) {
-    const st = r.st; if (r.friend) { const f = E.friend; if (!f || f.s == null) return; st.s += (f.s + (f.fin ? 0 : (f.vv || 0) * 0.2) - st.s) * ease(5, rdt); st.v = f.vv || 0; st.k = f.k ?? 1; st.fin = !!f.fin; st.finT = f.finT || 0; st.off += (SIDE - st.off) * ease(1.8, rdt); st.boostT = f.boost ? 0.3 : 0;
+    const st = r.st; if (r.friend) { const f = E.friend; if (!f || f.s == null) return; const fs = f.s + (f.fin ? 0 : (f.vv || 0) * 0.2), near = T.fork(fs + 14) || T.fork(fs), gap = fs - S.st.s; if (!near || T.spread(fs) > 0.95) st.push = 0; else if (!st.push) st.push = gap < 0 ? -1 : 1;
+      st.s += (fs + (st.push ? st.push * Math.max(0, 1.7 - Math.abs(gap)) : 0) - st.s) * ease(5, rdt);   // (where paths part two players may cross: then his friend is shown a bike length ahead or behind, never inside him)
+      st.v = f.vv || 0; st.k = f.k ?? 1; st.fin = !!f.fin; st.finT = f.finT || 0; st.off += (SIDE - st.off) * ease(1.8, rdt); st.boostT = f.boost ? 0.3 : 0;
       const F = T.fork(st.s), y = T.ride(st.s, dOf(st, st.s)), k = ease(10, rdt); st.y = (f.air || F) && f.y != null ? st.y + (Math.max(y, f.y) - st.y) * k : y; st.far = f.air ? f : null;   // (in the air, and on a kicker that only his phone shows: the height he sends)
       if (f.turn) { const t = st.turn || (st.turn = [0, 0, 0, 0, 0, 0]); for (let i = 0; i < 6; i++) t[i] += (f.turn[i] - t[i]) * ease(16, rdt); } else st.turn = null;
       const a = r.R.acts[f.clip]; if (a && ONCE.has(f.clip)) { if (r.fc !== f.clip) r.R.play(f.clip, 0.12); a.timeScale = f.cs || 1; if (Math.abs(a.time - (f.ct || 0)) > 0.3) a.time = f.ct || 0; } r.fc = f.clip; return; }

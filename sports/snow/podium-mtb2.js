@@ -7,7 +7,7 @@
 //   in update():  if (POD.on) { POD.update(rdt); return; }      // it moves the camera too and ticks the riders
 //   POD.hide();                                                 // in reset(): the riders go back to the game
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { PALETTE as P, toyMaterial, applyToy, paint, makeBlobs } from '../toy/toykit.js?v=1';
+import { PALETTE as P, toyMaterial, applyToy, paint, makeBlobs } from '../toy/toykit.js?v=3';
 
 // the steps: x, height, radius (1st, 2nd on the viewer's left, 3rd on the right), and where the 4th stands on the grass. Narrow, so a phone held upright sees all four
 export const STUMPS = [[0, 1.3, 0.98], [-1.95, 0.92, 0.88], [1.95, 0.62, 0.88]], FOURTH = [3.35, 0, 0.75], FRONT = [0.62, 0, 3.1], BIG = 1.22;   // (FRONT: his place on an upright phone; BIG: the riders are a little larger here than on the trail)
