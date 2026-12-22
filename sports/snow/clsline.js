@@ -7,15 +7,16 @@
 // PLACES: by the race clock each phone sends (t, finT), and that clock hardly counts reading: 8 s instead of 2 s for every question costs over a minute on the wall, but only a few seconds
 // of race. So the words decide, not how fast somebody reads. Two riders at different places on the trail are compared where both have been: the split time at the spot of the one behind,
 // against the one who is farthest down the trail. That is how downhill races are timed.
+// The clock starts for everybody with GO (L.go()): whoever comes later, or loads his page again, has those seconds on top, so nobody wins by starting again with the answers in his head.
 const cl = (v, a, b) => Math.max(a, Math.min(b, v));
 export const LOST_FOR = 120000;   // (ms without a word from his phone: he is out)
 
 export function makeLine(o) {
   const start = o.start || 0, fin = o.finish, VMAX = o.vmax || 30, STEP = 5, now = o.now || (() => performance.now()), wall = o.wall || (() => Date.now()), R = new Map(); let n = 0;
   const L = { R, riding: false };
-  const fresh = () => ({ buf: [], net: null, s: start, v: 0, y: 0, now: null, sp: [], t: 0, fin: false, finT: 0, pts: 0, right: 0, asked: 0, a: '', off: null, offW: 0, lastTp: 0, gapE: null, lateE: null, lateD: 0, dly: null, corr: 0, corrV: 0, vAvg: null, lost: 0, gone: false, place: 0 });
+  const fresh = () => ({ buf: [], net: null, s: start, v: 0, y: 0, now: null, sp: [], t: 0, fin: false, finT: 0, pts: 0, right: 0, asked: 0, a: '', off: null, offW: 0, lastTp: 0, gapE: null, lateE: null, lateD: 0, dly: null, corr: 0, corrV: 0, vAvg: null, lost: 0, gone: false, place: 0, late: 0, timed: false });
   L.add = (p) => { let r = R.get(p.id); if (!r) { r = { id: p.id, i: n++, ...fresh() }; R.set(p.id, r); } r.name = String(p.name || 'Rider').slice(0, 12); r.rider = p.rider; r.helm = p.helm | 0; return r; };
-  L.remove = (id) => R.delete(id); L.reset = () => { for (const r of R.values()) Object.assign(r, fresh()); };
+  L.remove = (id) => R.delete(id); L.reset = () => { L.goT = null; for (const r of R.values()) Object.assign(r, fresh()); }; L.go = () => { L.goT = now(); };
   L.lost = (id) => { const r = R.get(id); if (r && !r.gone && !r.lost && !r.fin) r.lost = now(); }; L.back = (id) => { const r = R.get(id); if (r) { r.lost = 0; r.gone = false; } };
 
   // a word from a phone. When was it true? tp = the phone's own clock; the smallest (arrival - tp) seen is the difference of the clocks plus the quickest trip, so a word that waited in the Wi-Fi counts as old
@@ -23,11 +24,12 @@ export function makeLine(o) {
     const r = R.get(id); if (!r || !f || !Number.isFinite(f.s)) return null; const at = now(); let T = at;
     if (typeof f.tp === 'number') { if (r.lastTp && f.tp <= r.lastTp && f.tp > r.lastTp - 60000) return null; if (r.lastTp && f.tp < r.lastTp - 60000) r.off = null; r.lastTp = f.tp; const w = wall(), d = w - f.tp; r.off = r.off == null ? d : Math.min(d, r.off + (w - (r.offW || w)) * 0.002); r.offW = w; T -= Math.max(0, d - r.off); }
     r.lost = 0; r.gone = false; const B = r.buf, last = B[B.length - 1], was = r.net; if (last && T <= last.T) T = last.T + 1;
-    if (last && f.s < last.s - 30) { B.length = 0; r.sp = []; r.s = f.s; r.corr = r.corrV = 0; }   // (his phone was loaded again: he starts at the top)
+    if (last && f.s < last.s - 30) { B.length = 0; r.sp = []; r.timed = false; r.s = f.s; r.corr = r.corrV = 0; }   // (his phone was loaded again: he starts at the top)
     if (last && B.length && T > last.T) { const h = (T - last.T) / 1000, v = (f.s - last.s) / h; if (v >= 0 && v <= VMAX) r.vAvg = r.vAvg == null ? v : r.vAvg + (v - r.vAvg) * (1 - Math.exp(-h / 6)); }
     B.push({ T, s: f.s, v: f.fin && (f.vv || 0) < 0.3 ? 0 : f.vv || 0, y: f.y, ct: f.ct, clip: f.clip, f }); while (B.length > 3 && B[1].T < at - 4000) B.shift();
     if (r.lastT != null) { const g = cl(T - r.lastT, 0, 2000); r.gapE = r.gapE == null ? g : r.gapE + (g - r.gapE) * 0.08; } r.lastT = T;
     const late = Math.max(0, at - T); r.lateE = r.lateE == null ? late : r.lateE + (late - r.lateE) * 0.08; r.lateD += (Math.abs(late - r.lateE) - r.lateD) * 0.08;
+    if (!r.timed && L.goT != null && f.t > 0) { r.timed = true; const x = (T - L.goT) / 1000 - f.t; r.late = f.s < start + 60 && !f.a && x > 8 ? x - 3 : 0; }   // (about three seconds from GO on the board to the first metre are normal. Only before the first question: later the time he read is in it, and that never counts)
     // his split times, every 5 m
     if (Number.isFinite(f.t)) { const s0 = was && B.length > 1 ? was.s : start, t0 = was && B.length > 1 ? r.t : 0; for (let k = Math.max(0, Math.floor((s0 - start) / STEP) + 1); start + k * STEP <= f.s && k < 4000; k++) r.sp[k] = t0 + (f.t - t0) * cl((start + k * STEP - s0) / Math.max(0.01, f.s - s0), 0, 1); r.t = f.t; }
     r.pts = f.pts ?? r.pts; r.right = f.right ?? r.right; r.asked = f.asked ?? r.asked; r.a = f.a ?? r.a; if (f.fin && !r.fin) { r.fin = true; r.finT = f.finT || r.t; r.finW = at; } r.net = f; return { r, was, T };
@@ -48,12 +50,12 @@ export function makeLine(o) {
   };
 
   // ---- the places
-  const split = (r, s) => { if (r.fin && s >= fin) return r.finT; const x = cl((s - start) / STEP, 0, 1e6), i = Math.floor(x), a = r.sp[i] ?? (i <= 0 ? 0 : null), b = r.sp[i + 1]; if (a == null) return r.t; return b == null ? a + (r.net && r.net.s > start + i * STEP ? (r.t - a) * cl((s - start - i * STEP) / Math.max(0.01, r.net.s - start - i * STEP), 0, 1) : 0) : a + (b - a) * (x - i); };
-  const far = (r) => (r.fin ? fin : r.net ? Math.min(fin, r.net.s) : start), time = (r) => (r.fin ? r.finT : r.t);
+  const raw = (r, s) => { if (r.fin && s >= fin) return r.finT; const x = cl((s - start) / STEP, 0, 1e6), i = Math.floor(x), a = r.sp[i] ?? (i <= 0 ? 0 : null), b = r.sp[i + 1]; if (a == null) return r.t; return b == null ? a + (r.net && r.net.s > start + i * STEP ? (r.t - a) * cl((s - start - i * STEP) / Math.max(0.01, r.net.s - start - i * STEP), 0, 1) : 0) : a + (b - a) * (x - i); };
+  const far = (r) => (r.fin ? fin : r.net ? Math.min(fin, r.net.s) : start), wait = (r) => { if (r.timed || L.goT == null) return r.late; const x = (now() - L.goT) / 1000; return x > 8 ? x - 3 : 0; }, time = (r) => (r.fin ? r.finT : r.t) + wait(r), split = (r, s) => raw(r, s) + wait(r);
   L.order = () => { const A = [...R.values()].filter((r) => !r.gone); let lead = null; for (const r of A) if (!lead || far(r) > far(lead) || (far(r) === far(lead) && time(r) < time(lead))) lead = r; for (const r of A) { r.key = r === lead ? 0 : time(r) - split(lead, far(r)); r.rank = r.key + (r.fin ? 0 : 0.05 * (r.place || 0)); } A.sort((a, b) => (a.rank - b.rank) || (far(b) - far(a)) || (a.i - b.i)); A.forEach((r, i) => { r.place = i + 1; r.gap = Math.max(0, r.key - A[0].key); }); return A; };   // (0.05 s per place: two who ride side by side do not change places every second)
   L.check = () => { const t = now(); for (const r of R.values()) if (r.lost && !r.gone && t - r.lost > LOST_FOR) r.gone = true; const A = [...R.values()].filter((r) => !r.gone); return A.length > 0 && A.every((r) => r.fin); };   // (true: everybody is home)
   L.progress = (r) => +cl((far(r) - start) / (fin - start), 0, 1).toFixed(3);
   // whoever is still on the way when the teacher ends the race comes after those who are home
-  L.results = () => { const A = L.order(), home = A.filter((r) => r.fin).sort((a, b) => a.finT - b.finT), rest = A.filter((r) => !r.fin), out = [...R.values()].filter((r) => r.gone); return [...home, ...rest, ...out].map((r, i) => ({ id: r.id, name: r.name, rider: r.rider, helm: r.helm, place: i + 1, time: r.fin ? +r.finT.toFixed(2) : null, right: r.right, asked: o.questions || r.asked, pts: r.pts })); };
+  L.results = () => { const A = L.order(), home = A.filter((r) => r.fin).sort((a, b) => time(a) - time(b)), rest = A.filter((r) => !r.fin), out = [...R.values()].filter((r) => r.gone); return [...home, ...rest, ...out].map((r, i) => ({ id: r.id, name: r.name, rider: r.rider, helm: r.helm, place: i + 1, time: r.fin ? +time(r).toFixed(2) : null, right: r.right, asked: o.questions || r.asked, pts: r.pts })); };
   return L;
 }

@@ -68,7 +68,7 @@ export async function start(E, X) {
     else if (m.cast === 'gone') { if (B.phase === 'grid') { L.remove(m.id); off(m.id); models(); } else L.lost(m.id); }
     else if (m.cast === 'back') L.back(m.id);
     else if (m.cast === 'seed') { B.seed = m.seed >>> 0; if (B.phase === 'grid') clear(); }
-    else if (m.cast === 'go') { clear(); B.phase = 'race'; UI.mode('race'); count(); }
+    else if (m.cast === 'go') { clear(); L.go(); B.phase = 'race'; UI.mode('race'); count(); }
     else if (m.cast === 'end') end();
     else if (m.cast === 'again') { B.phase = 'grid'; UI.mode('lobby'); clear(); }
   });
@@ -111,7 +111,7 @@ export async function start(E, X) {
     for (const f of A) { f.snap = !f.posed; f.posed = true; X.pose(f.st, f.A, rdt, f.snap); f.A.root.position.y = f.st.y; f.r.view.yaw = f.st.yaw; f.A.root.updateMatrixWorld(); }
     if (B.count != null) S.big.count(B.count += rdt);
     // the camera
-    let cam = null; if (B.phase === 'grid' || (race && !D.shot && !B.free)) {   /* (before GO: in front of them on the tower, slowly closer) */ const h = T.heading(-6), a = 0.28 * Math.sin(B.t * 0.22), n = Math.min(1, A.length / 12), r = 6 + 5.5 * n, q = T.pos(-5.4 - 1.6 * n, 0, _p), y = T.y(-4), z = race ? 1 - 0.16 * sm(B.t / 2.6) : 1; _v.set(q.x + Math.sin(h + a) * r * z, y + (1.9 + 1.5 * n) * z, q.z + Math.cos(h + a) * r * z); _w.set(q.x, y + 0.75, q.z); look(_v, _w, 48); cam = { s: 3, behind: 90 }; }
+    let cam = null; if (B.phase === 'grid' || (race && !D.shot && !B.free)) {   /* (before GO: in front of them on the tower, slowly closer) */ const h = T.heading(-6), a = 0.1 + 0.13 * Math.sin(B.t * 0.22), n = Math.min(1, A.length / 12), r = 6 + 5.5 * n, q = T.pos(-5.4 - 1.6 * n, 0, _p), y = T.y(-4), z = race ? 1 - 0.16 * sm(B.t / 2.6) : 1; _v.set(q.x + Math.sin(h + a) * r * z, y + (1.8 + 0.6 * n) * z, q.z + Math.cos(h + a) * r * z); _w.set(q.x, y + 0.75, q.z); look(_v, _w, 46); cam = { s: 3, behind: 90 }; }
     else { const all = race && A.length && A.every((f) => f.r.fin && f.st.v < 4); if (all && !B.home) { B.home = true; D.cut({ kind: 'spot', Q: SP.home, r: order[0] }, 'home'); } if (!race || !all) B.home = B.home && race; cam = D.update(order, rdt, now, race && !all && (B.free ||= (D.shot && D.shot.over) || B.t > 9)) || B.cam; }
     B.cam = cam; const shot = D.shot, me = B.phase === 'grid' || !shot || shot.kind === 'spot' ? null : shot.r; fr.setFromProjectionMatrix(_m.multiplyMatrices(E.camera.projectionMatrix, E.camera.matrixWorldInverse.copy(E.camera.matrixWorld).invert()));
     // who is drawn, and how
@@ -125,10 +125,11 @@ export async function start(E, X) {
 
   // ---------- the tree, the bridge, the rings: they play for the group the camera is with, and are whole again for the next one ----------
   function moments(A, cam, dt, rdt) {
+    for (const [Z, a, b] of S.far) for (const o of Z) o.visible = cam.s > a - 10 && cam.s - (cam.behind ? 60 : 0) < b;
     if (B.phase !== 'race' || !A.length) return; const Q = C.moments.bridge, s = cam.s, byS = A.slice().sort((a, b) => b.st.s - a.st.s); let x = null;
     if (byS[0].st.s < 90) x = byS[0]; else { const I = byS.filter((f) => f.st.s > Q.s0 - 48 && f.st.s < Q.s1 + 38), near = s > Q.s0 - 60 && s < Q.s1 + 60;   /* it breaks behind the last one of the group; as long as somebody comes behind them it holds */
       if (near && I.length) x = I[I.length - 1]; else x = D.shot && D.shot.r ? F.get(D.shot.r.id) : byS[0]; if (x) { const J = C.jumps.at(-1); if (s > J.foot - 40 && s < J.lip + J.right.D + 40) { const M = byS.filter((f) => f.st.air && f.st.air.J === J); if (M.length) x = M[0]; } } const S0 = D.shot, hs = S0 && S0.r && S0.kind !== 'spot' ? S0.r.view.s : 0; if (B.brT && (!near || (S0 && S0.t === 0 && !(hs > Q.s1 && hs < Q.s1 + 45)))) { B.brT = 0; S.big.reset(); } if (near && I.length) B.brT = 1; }   /* (whole again with the next cut) */
-    if (x) S.big.update({ st: x.st, phase: 'ride', others: [] }, dt, rdt); S.act.view = null; for (const [Z, a, b] of S.far) for (const o of Z) o.visible = cam.s > a - 10 && cam.s - (cam.behind ? 60 : 0) < b;
+    if (x) S.big.update({ st: x.st, phase: 'ride', others: [] }, dt, rdt); S.act.view = null;
   }
   function scene(A, me, cam, dt, rdt) {
     const f = me && F.get(me.id), P = f ? f.A.root.position : E.focusAt || E.camera.position, h = T.heading(cam.s), st = f && f.st;
