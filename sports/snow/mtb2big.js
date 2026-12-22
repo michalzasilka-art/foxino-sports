@@ -10,8 +10,8 @@ const D = Math.PI / 180, cl = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (t)
 
 // all numbers: metres, seconds of the game's time (slow motion makes them longer), degrees
 export const B = {
-  start: { az: 158, el: 6, over: 19, share: 0.165, fov: 58, secs: 2.1, flap: 0.16 },                                  // (3-2-1: the lens goes from in front of the four round their right side to behind him)
-  tree: { d: 4.1, air: 2.2, r: 0.62, brk: 0.62, lead: 1.72, crack: 0.5, down: 1.36, slow: 0.42, view: { el: 5, share: 0.19, up: 5 } },    // (lead: it cracks when he is 1.72 s away and lies after 1.36 s; air: under the trunk where he rides)
+  start: { az: 158, el: 6, over: 19, share: 0.165, ls: 0.25, fov: 58, secs: 2.1, flap: 0.16 },                                  // (3-2-1: the lens goes from in front of the four round their right side to behind him)
+  tree: { d: 4.1, air: 2.2, r: 0.62, brk: 0.62, lead: 1.72, crack: 0.5, down: 1.36, slow: 0.42, view: { az: 17, el: 6, share: 0.19, up: 5 } },    // (lead: it cracks when he is 1.72 s away and lies after 1.36 s; air: under the trunk where he rides)
   bridge: { step: 2, post: 4, behind: 2.4, slow: 0.45, view: { az: 170, drift: -18, el: 17, share: 0.19, fov: 62, y: -0.3 } },    // (behind: a deck falls when he is that far past its middle)
 };   // (the monster jump's numbers stand in mtb2act.js, N.hero.monster: it is a question's view)
 
@@ -64,16 +64,19 @@ export async function makeBig(E, { T, C, act, W, FX, snd, low = false, find = ()
   const setAt = (I, i, pos, q) => I.setMatrixAt(i, _m.compose(pos, q, ONE)), whole = () => { for (const d of br.decks) { d.t = -1; d.hit = false; setAt(d.set, d.j, d.pos, d.q); } for (const o of br.pst) { o.t = -1; o.hit = false; _q.setFromEuler(_e.set(0, o.h, 0)); setAt(br.posts, br.pst.indexOf(o), o.pos, _q); } br.chips.forEach((c, i) => { c.t = 9; br.bitsI.setMatrixAt(i, ZERO); }); for (const x of br.all) x.instanceMatrix.needsUpdate = true; };
   const chip = (d, n) => { for (let i = 0; i < n; i++) { const c = br.chips[br.ci++ % br.chips.length], a = rnd() * 6.28; c.t = 0; c.g = d.g; c.pos.copy(d.pos).add(_v.set((rnd() - 0.5) * 1.6, 0.1, (rnd() - 0.5) * 1.6)); c.v.set(Math.cos(a) * (0.6 + 1.6 * rnd()), 2.2 + 3.2 * rnd(), Math.sin(a) * (0.6 + 1.6 * rnd())); c.r.set(rnd() * 6, rnd() * 6, rnd() * 6); c.w.set(9 * (rnd() - 0.5), 7 * (rnd() - 0.5), 12 * (rnd() - 0.5)); } };
 
+  // ================= 4. THE MONSTER: he flies through a ring and it bursts open (so it never stands between the lens and him) =================
+  const rings = (() => { const J = C.jumps.find((x) => x.id === M.monster), L = []; if (!J || !J.rings) return L; W.root.traverse((x) => { if (x.name === 'Ring') L.push({ x, t: -1 }); }); return L.slice(0, J.rings.length).map((r, i) => Object.assign(r, { u: J.rings[i].u, J })); })();
+
   const view = { w: 0, az: 0, el: 0, share: 0, fov: 0, y: null, up: 0, open: false, keep: 0 };
-  const show = (w, o) => { view.w = w; view.az = (o.az || 0) * calm; view.el = o.el; view.share = o.share; view.fov = o.fov || 0; view.up = o.up || 0; view.open = !!o.open; view.y = o.y ?? null; act.view = w > 0.001 ? view : null; };
+  const show = (w, o) => { view.w = w; view.az = (o.az || 0) * calm; view.el = o.el; view.share = o.share; view.ls = o.ls || 0; view.fov = o.fov || 0; view.up = o.up || 0; view.open = !!o.open; view.y = o.y ?? null; act.view = w > 0.001 ? view : null; };
   const api = { root, slow: 1, M, B, S, end: tr ? tr.end : 0,
-    reset() { Object.assign(S, { t: 0, gate: -1, tree: -1, tw: 0, bw: 0, bt: 0, front: -1e9, hit: false, drop: false }); api.slow = 1; act.view = null; if (st0) st0.x.rotation.x = 0; if (tr) { tr.tree.rotation.x = 0; for (const b of tr.bits) b.visible = false; if (tr.burst) tr.burst.visible = false; } if (br) whole(); },
-    count(t) { S.t = t; const L = B.start, u = 1 - sm(cl(t / L.secs, 0, 1) * 1.04 - 0.02), a = Math.sin(Math.PI * cl((u - 0.12) / 0.8, 0, 1)); show(u, { az: L.az, el: L.el + L.over * a * a / Math.max(0.3, u), share: L.share, fov: L.fov, y: -0.12 }); },   // (over: halfway round it rises, so the riders beside him never stand in front of him)
+    reset() { Object.assign(S, { t: 0, gate: -1, tree: -1, tw: 0, ts: 0, bw: 0, bt: 0, front: -1e9, hit: false, drop: false }); api.slow = 1; act.view = null; for (const r of rings) { r.t = -1; r.x.scale.setScalar(1); } if (st0) st0.x.rotation.x = 0; if (tr) { tr.tree.rotation.x = 0; for (const b of tr.bits) b.visible = false; if (tr.burst) tr.burst.visible = false; } if (br) whole(); },
+    count(t) { S.t = t; const L = B.start, u = 1 - sm(cl(t / L.secs, 0, 1) * 1.04 - 0.02), a = Math.sin(Math.PI * cl((u - 0.12) / 0.8, 0, 1)); show(u, { az: L.az, el: L.el + L.over * a * a / Math.max(0.3, u), share: L.share, ls: L.ls, fov: L.fov, y: -0.12 }); },   // (over: halfway round it rises, so the riders beside him never stand in front of him)
     go() { S.gate = 0; say('clank'); act.view = null; },
     gone: (s) => !!br && s > br.Q.s0 && s < S.front + 1,   // (is the bridge gone there?)
     // a rival behind him when the bridge goes: he leaps the hole. How high he is over where the trail was
     lift(x, dt) { if (!br) return 0; const Q = br.Q, u = cl((x.s - Q.s0) / (Q.s1 - Q.s0), 0, 1), want = api.gone(x.s) ? 2.3 * Math.sin(Math.PI * Math.pow(u, 0.8)) + 0.2 : 0, y = x.leap || 0; return x.leap = want > y ? y + (want - y) * (1 - Math.exp(-9 * dt)) : Math.max(want, y - 7 * dt); },
-    update({ st, phase }, dt, rdt) {
+    update({ st, phase, others = [] }, dt, rdt) {
       const s = st.s; api.slow = 1; if (phase === 'menu' || phase === 'start') return; let v = false;
       if (S.gate >= 0 && S.gate < 1.2 && st0) { S.gate += dt; const u = Math.min(1, S.gate / B.start.flap); st0.x.rotation.x = st0.lie * (u * u) - (S.gate > B.start.flap && S.gate < 0.34 ? 0.12 * Math.sin((S.gate - B.start.flap) / 0.18 * Math.PI) : 0); }
       if (M.start && !S.drop && s > M.start.s0) { S.drop = true; act.on('drop'); }
@@ -84,7 +87,7 @@ export async function makeBig(E, { T, C, act, W, FX, snd, low = false, find = ()
           if (t0 < L.down && t >= L.down) { say('boom', cl(1.3 - Math.abs(e) / 60, 0.4, 1)); act.on('boom', cl(1.1 - Math.abs(e) / 45, 0.2, 1)); const f = tr.G.localToWorld(tr.tip.set(0, Math.cos(a * D) * 9 + 1, Math.sin(a * D) * 9)); FX.dust(f, 2.4, NEEDLE); FX.dust(_v.set(f.x, f.y - 2, f.z), 2.6, EARTH); if (FX.dustCloud) FX.dustCloud(f, 2.4); }
           tr.bits.forEach((b, i) => { const q = t - (i ? 0.02 : L.down - 0.1), on = q > 0 && q < 1.6; b.visible = on; if (!on) return; const k = (i ? 0.8 : 2.6) * (0.25 + 0.75 * Math.sqrt(cl(q / 0.8, 0, 1))); if (i) b.position.copy(tr.foot); else tr.G.localToWorld(b.position.set(0, Math.cos(a * D) * 9.5 + 1, Math.sin(a * D) * 9.5)); b.position.y -= 1.1 * q * q; b.scale.setScalar(k * (q > 1.2 ? 1 - (q - 1.2) / 0.4 : 1) + 0.001); b.rotation.y = q * 0.8 + i; });
           if (tr.burst) { const q = t - L.down, on = q > 0 && q < 0.9; tr.burst.visible = on; if (on) { const y = Math.sin(a * D) * 7.4; tr.G.localToWorld(tr.burst.position.set(0, 0, y)); tr.burst.position.y = Math.min(tr.burst.position.y, tr.foot.y + Math.cos(a * D) * 7.4); tr.burst.scale.setScalar((0.4 + 2.4 * Math.sqrt(q / 0.9)) * (q > 0.6 ? 1 - (q - 0.6) / 0.3 : 1) + 0.001); } } }
-        const near = S.tree > 0.62 && e > -1.5 && !st.fall; if (near) api.slow = Math.min(api.slow, mix(1, L.slow, calm < 1 ? 0.4 : 1)); S.tw = cl(S.tw + (S.tree >= 0 && e > -0.5 ? rdt / 0.7 : -rdt / 0.8), 0, 1); if (S.tw > 0) { show(sm(S.tw), { az: 0, ...L.view }); v = true; } }
+        const near = S.tree > 0.62 && e > -1.5 && !st.fall; if (near) api.slow = Math.min(api.slow, mix(1, L.slow, calm < 1 ? 0.4 : 1)); S.tw = cl(S.tw + (S.tree >= 0 && e > -0.5 ? rdt / 0.7 : -rdt / 0.8), 0, 1); if (S.tw > 0) { if (S.tw <= rdt / 0.7 || !S.ts) S.ts = act.free(st, others, -(tr.Q.side || 1)); show(sm(S.tw), { ...L.view, az: L.view.az * S.ts }); v = true; } else S.ts = 0; }   // (a little round to the side where no rival comes up)
 
       // the bridge: every deck lets go behind his rear wheel, the supports fold up after it; the lens rides in front of him and looks back
       if (br) { const L = B.bridge, Q = br.Q, on = s > Q.s0 - 1 && s < Q.s1 + 40; if (on || br.still) { br.still = on; let moved = false;
@@ -93,6 +96,7 @@ export async function makeBig(E, { T, C, act, W, FX, snd, low = false, find = ()
           br.chips.forEach((c, i) => { if (c.t > 3) return; c.t += dt; moved = true; c.v.y -= 9.8 * dt; c.pos.addScaledVector(c.v, dt); c.r.addScaledVector(c.w, dt); if (c.t > 3 || c.pos.y < c.g) { c.t = 9; br.bitsI.setMatrixAt(i, ZERO); return; } setAt(br.bitsI, i, c.pos, _q.setFromEuler(_e.set(c.r.x, c.r.y, c.r.z))); });
           if (moved) for (const x of br.all) x.instanceMatrix.needsUpdate = true; }
         const cut = s > Q.s0 + 1.5 && s < Q.s1 - 1 && !st.fall; S.bt = cut ? S.bt + rdt : 0; if (cut) { api.slow = Math.min(api.slow, mix(1, L.slow, calm < 1 ? 0.4 : 1)); if (calm === 1) { const V = L.view; show(1, { ...V, az: (Q.side || 1) * (V.az + V.drift * sm(S.bt / 3)), open: true }); v = true; } } }
+      for (const r of rings) { const A = st.air; if (r.t < 0 && ((A && A.J === r.J && A.u > r.u - 0.004) || s > r.J.lip + r.J.right.D)) { r.t = 0; if (A && A.ok) { r.x.updateMatrixWorld(); const q = ((r.J.rings[rings.indexOf(r)].inner || 3) + (r.J.rings[rings.indexOf(r)].outer || 3.6)) / 2; for (const a of [0.5, 2.6, 4.7]) FX.power(r.x.localToWorld(_v.set(Math.cos(a) * q, Math.sin(a) * q, 0)), 0.9); } } if (r.t >= 0 && r.t < 0.4) { r.t += rdt; const k = r.t / 0.1; r.x.scale.setScalar(k < 1 ? 1 + 0.07 * k : 1e-4); } }   // (a flash in three places of it, and it is gone)
       if (!v) act.view = null;
     } };
   api.reset(); return api;
