@@ -42,12 +42,12 @@ Look at the first picture: if you see their backs, change the sign of `side`. Fo
 ## What it costs
 | Shape | Triangles for one person | From, High / Low |
 |---|---|---|
-| near | 140 to 200 | 0 to 12 m / never |
+| near | 140 to 200 | 0 to 12 m / never; people seen from the SIDE: to 16 m / 8 m (the middle ones are flat) |
 | middle | 17 | to 42 m / 0 to 26 m |
 | far | 4 | to 130 m / to 75 m |
 | dot | 1 | beyond |
 
-The backs come on top only where the lens can see them, by itself. Change the distances with `dist: { near, mid, far }`. Example: 2,890 people, lens 16 m from the first row: 17k triangles, 34 draws, of which 2,000 people far away are 8k. Right after `update()`: `CR.tris`, `CR.draws`. The code itself takes 0.03 ms a frame.
+The backs come on top only where the lens can see them, by itself. Change the distances with `dist: { near, side, mid, far }`. Example: 2,890 people, lens 16 m from the first row: 17k triangles, 34 draws, of which 2,000 people far away are 8k. Right after `update()`: `CR.tris`, `CR.draws`. The code itself takes 0.03 ms a frame.
 Too many triangles: first `near: 8`, then `mid: 30`.
 Same person near and far, so nobody changes when the lens comes closer. No shadows are cast; put a dark strip under a front row that stands on open ground.
 `size: 1.1` makes all bigger. They are 1.8 m tall (children 1.3), Foxino's shipped body beside them: check it in your game.
@@ -56,3 +56,7 @@ Same person near and far, so nobody changes when the lens comes closer. No shado
 Import it once, with one `?v=` number, and give it the `toyMaterial` of the toykit your game uses (else the light doesn't fit). Don't call `applyToy` on `CR.root`. `CR.dispose()` when the game is left.
 In Node pictures (sim.cjs) they stand in their cheering pose: the movement is in the shader. `atob` and `fetch` are there in Node; patch the three.js import as you do for toykit.
 Something missing (a pose, a hat, a drum, a flag without a sign)? Write to Blender H.
+
+## A dark hall with moving spotlights
+
+`const light = makeHallLight(0x7a6cc0); makeCrowd(E, seats, { ..., hall: light });` dims everybody to that colour. `light.uSpot.value[i].set(x, z, radius, strength)` and `light.uSpotC.value[i].set(colour)` (i 0 to 5) brighten the people where a light cone lands. `inHall(toyMaterial('wood', { vertexColors: true, own: true }), light)` gives tables and stands the same light. Used by the Darts hall (`sports/snow/dt2hall.js`).
