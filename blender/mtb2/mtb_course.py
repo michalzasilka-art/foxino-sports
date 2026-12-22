@@ -91,7 +91,7 @@ class Course:
         if b and b[0] < b[2] + O['bank'] + 2.5:
             e, wy, h = b; lev = wy + 0.12
             if lev > y: y += (lev - y) * (1 - dug) * (1 - _ss(h + O['bank'], h + O['bank'] + 2.5, e))
-            y += (wy - O['depth'] - y) * (1 - _ss(h * 0.75, h + O['bank'], e))
+            q = wy - O['depth'] - y; y += (q * (1 - dug) if q > 0 else q) * (1 - _ss(h * 0.75, h + O['bank'], e))
         return y
 
     def place(self, s, d, up=0):
