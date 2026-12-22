@@ -12,8 +12,8 @@ import { makeRob, blankPose as robPose } from '/penalty/rob.js';
 import { applyToy, toyMaterial, paint } from '../toy/toykit.js?v=3';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, PI = Math.PI;
-export const KITS = { violet: { shirt: '#8b46f0', trim: '#ffffff', shorts: '#ffffff', socks: '#ffffff', boots: '#8b46f0' }, orange: { shirt: '#ff7d22', trim: '#ffffff', shorts: '#ffffff', socks: '#ffffff', boots: '#ff7d22' } };
-const FRAME = { violet: [0x7a3fd6, 0xffffff], orange: [0xff7d22, 0xffffff], robot: [0x22b8cf, 0xff8a1c] };
+export const KITS = { violet: { shirt: '#a44cf2', trim: '#ffffff', shorts: '#ffffff', socks: '#ffffff', boots: '#a44cf2' }, orange: { shirt: '#ff7d22', trim: '#ffffff', shorts: '#ffffff', socks: '#ffffff', boots: '#ff7d22' } };
+const FRAME = { violet: [0x7d3ff0, 0xff8a2a], orange: [0xff7d22, 0x7d3ff0], robot: [0x1fc3cf, 0xff8a1c] };
 
 // ---------- directions -> joints. An arm hangs straight down at rest; body frame: +z = where he looks, +x = his left. limb(upper, fore) = [shoulder turn, elbow turn]
 const DOWN = V(0, -1, 0), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), e1 = new THREE.Euler(), e2 = new THREE.Euler(), d1 = V(), d2 = V();
@@ -80,7 +80,7 @@ const FOX = {
     ...[[0.38, 0.3, 0.05], [0.6, 0.45, 0], [0.8, 0.3, 0.03]].map(([t, b, a]) => [t, key({ bend: b, lean: b > 0.4 ? 0.12 : -0.05, turn: 0.35, hip: 0.1, air: a, L: b > 0.4 ? [[0.6, -0.6, 0.45], [-0.2, 0.85, 0.4]] : [[0.55, -0.35, 0.6], [-0.25, 0.95, 0.15]], R: [[-0.5, -0.8, 0.1], [-0.3, -0.2, 0.9]], rk: [-0.2, 0.4, 0.88], head: [-0.15, 0, 0] })]), [1.1, RDY]] },
   win: { loop: 0.9, f: (t) => { const w = Math.sin(t / 0.9 * PI * 2), j = Math.max(0, w); return key({ air: 0.34 * j, bend: 0.5 - 0.36 * j + 0.1 * (1 - j), lean: -0.08, side: 0.06 * w, open: 0.2 + 0.1 * j, toeL: 0.5 * j, toeR: 0.5 * j, R: [[-0.5, 0.85, 0.2], [-0.1 - 0.12 * w, 0.98, 0.1]], L: [[0.6, 0.7, 0.25], [0.1, 0.9, 0.35 + 0.2 * w]], rk: [0.1 + 0.25 * w, 0.95, 0.15], head: [-0.3, 0, 0.1 * w] }); } },
   sad: { loop: 2.4, f: (t) => { const s = Math.sin(t / 2.4 * PI * 2); return key({ bend: 0.12, lean: 0.34 + 0.02 * s, open: 0.1, R: [[-0.25, -0.95, 0.08], [-0.05, -0.97, 0.2]], L: [[0.25, -0.95, 0.08], [0.05, -0.97, 0.2]], rk: [0, -0.8, 0.6], head: [0.6, 0.22 * s, 0] }); } },
-  stand: { loop: 2.8, f: (t) => { const s = Math.sin(t / 2.8 * PI * 2); return key({ bend: 0.06, lean: 0.02 + 0.015 * s, open: 0.12, hip: 0.12, side: 0.03, R: [[-0.42, -0.88, 0.1], [0.0, 0.55, 0.85]], L: [[0.6, -0.75, -0.15], [-0.75, -0.25, 0.45]], rk: [0.35, 0.93, -0.15], head: [-0.05, 0.12 * s, 0.05] }); } },
+  stand: { loop: 2.8, f: (t) => { const s = Math.sin(t / 2.8 * PI * 2); return key({ bend: 0.06, lean: 0.02 + 0.015 * s, open: 0.12, hip: 0.12, side: 0.03, R: [[-0.62, -0.76, 0.08], [-0.22, 0.72, 0.62]], L: [[0.6, -0.75, -0.15], [-0.75, -0.25, 0.45]], rk: [-0.2, 0.72, -0.66], head: [-0.05, 0.12 * s, 0.05] }); } },
 };
 const bare = (n) => n.replace(/_[LR]$/, ''), FAST = /^(fore|back|serve|smash)$/;
 const durOf = (n) => { const m = FOX[n] || FOX[bare(n)] || FOX.ready; return m.loop || m.keys[m.keys.length - 1][0]; }, hitOf = (n) => { const m = FOX[n] || FOX[bare(n)]; return m && m.hit ? m.keys[m.hit][0] : 0; };
@@ -92,28 +92,30 @@ export function foxAt(name, t) {
 }
 
 // ---------- a racket: origin in the grip, head along +Y, strings facing z, its frame in the player's two colours. Blender G's racket.glb takes its place when it is there
-export const SWEET = 0.44;   // (metres from the grip to the middle of the strings)
+const SWEET = 0.44; let RACKET = null;   // (metres from the grip to the middle of the strings; the loaded racket)
+export function useRacket(gltf, low) { RACKET = gltf ? gltf.getObjectByName(low ? 'Racket_LOD1' : 'Racket') : null; }
 export function makeRacket(kind) {
+  if (RACKET) { const R = RACKET.clone(true), G = new THREE.Group(), c = FRAME[kind] || FRAME.violet; R.position.set(0, 0, 0); R.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone(); }); applyToy(R); R.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; for (const m of [].concat(o.material)) { if (/Shiny_A/.test(m.name)) m.color.setHex(c[0]); if (/Shiny_B/.test(m.name)) m.color.setHex(c[1]); } }); G.add(R); G.name = 'racket'; G.userData = { sweet: 0.367, k: 1.22 }; return G; }
   const [a, b] = FRAME[kind] || FRAME.violet, G = new THREE.Group(), add = (g, c) => { const m = new THREE.Mesh(paint(g, c), toyMaterial('plastic', { vertexColors: true })); m.castShadow = true; G.add(m); }, at = (t) => V(Math.sin(t) * 0.125, SWEET - Math.cos(t) * 0.155, 0);
   const grip = new THREE.CylinderGeometry(0.02, 0.023, 0.2, 9); grip.translate(0, 0.02, 0); add(grip, 0x2a2350); add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 16 }, (_, i) => at(i / 16 * PI * 2)), true), 34, 0.0125, 7, true), a);
   for (const s of [-1, 1]) add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V(0, 0.11, 0), V(s * 0.02, 0.2, 0), V(s * 0.062, 0.305, 0)), 5, 0.0105, 6), b);
   add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 7 }, (_, i) => at(PI + (i - 3) * 0.2))), 10, 0.0145, 7), b);
   const P = [], I = [], strip = (x0, y0, x1, y1, w) => { const n = P.length / 3, dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy), nx = -dy / l * w, ny = dx / l * w; P.push(x0 + nx, y0 + ny, 0, x0 - nx, y0 - ny, 0, x1 - nx, y1 - ny, 0, x1 + nx, y1 + ny, 0); I.push(n, n + 1, n + 2, n, n + 2, n + 3); };
   for (let i = -4; i <= 4; i++) { const x = i * 0.026, h = 0.15 * Math.sqrt(Math.max(0, 1 - (x / 0.12) ** 2)); if (h > 0.02) strip(x, SWEET - h, x, SWEET + h, 0.0024); } for (let i = -5; i <= 5; i++) { const y = i * 0.027, w = 0.12 * Math.sqrt(Math.max(0, 1 - (y / 0.15) ** 2)); if (w > 0.02) strip(-w, SWEET + y, w, SWEET + y, 0.0024); }
-  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sg.setIndex(I); const st = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0xfff6e0, side: THREE.DoubleSide })); st.userData.noCast = true; G.add(st); G.name = 'racket'; return G;
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sg.setIndex(I); const st = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0xfff6e0, side: THREE.DoubleSide })); st.userData.noCast = true; G.add(st); G.name = 'racket'; G.userData = { sweet: SWEET, k: 1 }; return G;
 }
 // the racket in a hand: grip at h, head along rk (body frame q), strings facing where he looks
 const _r = V(), _n = V(), _x = V(), _M = new THREE.Matrix4();
 function hold(racket, h, rk, inner, root, s) {
   _r.copy(rk).applyEuler(inner.rotation).transformDirection(root.matrixWorld); _n.set(0, 0, 1).transformDirection(root.matrixWorld); _n.addScaledVector(_r, -_n.dot(_r)); if (_n.lengthSq() < 0.02) _n.set(0, 1, 0).addScaledVector(_r, -_r.y); _n.normalize(); _x.crossVectors(_r, _n);
-  _M.makeBasis(_x, _r, _n); racket.quaternion.setFromRotationMatrix(_M); racket.position.copy(h).addScaledVector(_r, 0.02); racket.scale.setScalar(s); racket.visible = root.visible;
+  _M.makeBasis(_x, _r, _n); racket.quaternion.setFromRotationMatrix(_M); racket.position.copy(h).addScaledVector(_r, 0.02); racket.scale.setScalar(s * racket.userData.k); racket.visible = root.visible;
 }
 // what both kinds of players share: play, loop, the clock
 function common(F, dur) {
   return Object.assign(F, { name: '', t: 0, base: 'ready', bt: Math.random(), speed: 1, rk: V(0, 1, 0), air: 0, sit: 0, hits: {}, dur, get busy() { return !!F.name; },
     play(n, o = {}) { F.name = n; F.t = o.at || 0; F.speed = o.speed || 1; F.k = o.k || (/fore|back|serve|smash|dive|reach|miss/.test(n) ? 34 : 14); F.end = dur(n); return F.end; },
     loop(n) { if (F.base !== n) { F.base = n; if (!/ready|side/.test(n)) F.bt = 0; } }, stop() { F.name = ''; }, hit(n) { return F.hits[n] || F.hits.fore; },
-    sweet(o) { return o.set(0, SWEET * F.racket.scale.x, 0).applyQuaternion(F.racket.quaternion).add(F.racket.position); },
+    sweet(o) { return o.set(0, F.racket.userData.sweet * F.racket.scale.x, 0).applyQuaternion(F.racket.quaternion).add(F.racket.position); },
     tick(dt) { F.bt += dt; if (F.name) { F.t += dt * F.speed; if (F.t >= F.end) { F.name = ''; F.bt = 0; } } } });
 }
 

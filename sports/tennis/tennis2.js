@@ -14,7 +14,7 @@ import { QL } from '../perf.js?v=4';
 import { MP } from '../mp.js?v=3';
 import { sfx, unlock, isMuted, setMuted, crowd } from '/penalty/sound.js';
 import { makeCourt, C } from './tennis2world.js?v=1';
-import { makeFox, makeRobot } from './tennis2fig.js?v=1';
+import { makeFox, makeRobot, useRacket } from './tennis2fig.js?v=1';
 
 const $ = (id) => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, rand = (a, b) => a + Math.random() * (b - a);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -214,7 +214,7 @@ const SOLO = {
     if (SOLO.games[w] >= gamesToWin) { SOLO.on = false; after(0.9, () => SOLO.finish(w === 0)); return; } after(g ? 1.7 : 1.25, () => SOLO.serve());
   },
   async finish(won) {
-    const [ga, gb] = SOLO.games, who = won ? 'a' : 'b'; UI.score(null); for (const w of ['a', 'b']) { P[w].f.stop(); P[w].mood = w === who ? 'win' : 'sad'; } P.a.yaw = Math.PI; view(won ? 'win' : 'rob'); CT.cheer(1); CT.mood(0.9); FX.confetti(tmp.set(P[who].x, 2.6, P[who].z), 1, 40); E.banner(won ? 'YOU WIN!' : 'ROB WINS', '', 1700, !won); sfx.cheer(); crowd(0.8);
+    const [ga, gb] = SOLO.games, who = won ? 'a' : 'b'; UI.score(null); for (const w of ['a', 'b']) { P[w].f.stop(); P[w].mood = w === who ? 'win' : 'sad'; } view(won ? 'win' : 'rob'); CT.cheer(1); CT.mood(0.9); FX.confetti(tmp.set(P[who].x, 2.6, P[who].z), 1, 40); E.banner(won ? 'YOU WIN!' : 'ROB WINS', '', 1700, !won); sfx.cheer(); crowd(0.8);
     after(2.3, async () => { await podium(won, ga, gb, 'Foxino', 'Rob', SOLO.right, SOLO.asked); SOLO.finishEnd(won); });
   },
   finishEnd(won) {
@@ -286,7 +286,7 @@ const FR = {
   scoreLine(p = FR.lp, g = FR.lg) { FR.lp = p; FR.lg = g; const [a, b] = FR.host ? p : [p[1], p[0]], [ga, gb] = FR.host ? g : [g[1], g[0]]; UI.score({ me: 'foxino', him: 'fox', a: CALL[Math.min(3, a)], b: CALL[Math.min(3, b)], na: ga, nb: gb, serve: FR.srv || 'a', streak: E.combo }); },
   count(ok, secs, k) { FR.asked++; if (ok) FR.right++; else if (FR.my) FR.missed.push(FR.my.q); juice(ok, secs, k); FR.scoreLine(); },
   tap(k, secs) { const M = FR.my; if (!M || M.done) return; M.done = true; if (k >= 0) sfx.pick(); const ok = k >= 0 && k === M.q.correct; if (FR.host) FR.resolve('h', M.id, k, secs * 1000); else { FR.send({ t: 'ans', id: M.id, k, ms: Math.round(secs * 1000) }); FR.shown = M.id; FR.count(ok, secs, k); COURT.hit('a', k >= 0 && k < 3 ? k : -1, ok); } },
-  finish(won, gms) { FR.on = false; FR.my = null; if (FA.open) FA.cancel(); const [ga, gb] = FR.host ? gms : [gms[1], gms[0]], who = won ? 'a' : 'b'; UI.score(null); for (const w of ['a', 'b']) { P[w].f.stop(); P[w].mood = w === who ? 'win' : 'sad'; } P.a.yaw = Math.PI; view(won ? 'win' : 'rob'); CT.cheer(1); FX.confetti(tmp.set(P[who].x, 2.6, P[who].z), 1, 40); E.banner(won ? 'YOU WIN!' : `${FR.names[FR.them()].toUpperCase()} WINS`, '', 1700, !won); after(2.2, async () => { await podium(won, ga, gb, FR.names[FR.me()] || 'You', FR.names[FR.them()] || 'Friend', FR.right, FR.asked); FR.finishEnd(won, ga, gb); }); },
+  finish(won, gms) { FR.on = false; FR.my = null; if (FA.open) FA.cancel(); const [ga, gb] = FR.host ? gms : [gms[1], gms[0]], who = won ? 'a' : 'b'; UI.score(null); for (const w of ['a', 'b']) { P[w].f.stop(); P[w].mood = w === who ? 'win' : 'sad'; } view(won ? 'win' : 'rob'); CT.cheer(1); FX.confetti(tmp.set(P[who].x, 2.6, P[who].z), 1, 40); E.banner(won ? 'YOU WIN!' : `${FR.names[FR.them()].toUpperCase()} WINS`, '', 1700, !won); after(2.2, async () => { await podium(won, ga, gb, FR.names[FR.me()] || 'You', FR.names[FR.them()] || 'Friend', FR.right, FR.asked); FR.finishEnd(won, ga, gb); }); },
   finishEnd(won, ga, gb) { P.a.yaw = 0; UI.finish({ title: won ? 'You won!' : `${FR.names[FR.them()]} won!`, medal: won ? 3 : 2, score: `${ga} : ${gb}`, unit: 'games', tiles: [[`${FR.right}/${FR.asked}`, 'right words'], [FR.top || 0, 'best rally']], missed: FR.missed }); $('againBtn').textContent = 'REMATCH'; if (LIST && window.parent !== window) window.parent.postMessage({ ft: 'finished', won, games: [ga, gb], right: FR.right, asked: FR.asked, friend: true }, '*'); },
 };
 
@@ -296,7 +296,7 @@ async function podium() { /* step 4 */ }
 
 // ---------- menu and buttons
 function renderStart() { const ps = packIds.map((id) => PACKS.find((p) => p.id === id)).filter(Boolean), label = (p) => (window.FugioPacks && FugioPacks.label ? FugioPacks.label(p) : p.level); $('packBtn').innerHTML = ps.length ? `<small>${esc(ps.map(label).join(' · '))} · change the words ›</small>${esc(ps.length > 1 ? `${ps.length} packages` : ps[0].title)}` : 'Choose the words ›'; const best = store.get('tennis-best', { wins: 0 }); $('bestLine').textContent = best.wins ? `You have beaten Rob ${best.wins} time${best.wins > 1 ? 's' : ''}!` : ''; }
-function menu() { POD.hide(); forget(); SOLO.on = false; COURT.onHit = null; COURT.idle(); clearScreens(); HV.classList.remove('on'); Object.assign(P.a, { x: 0, z: 6.4, tx: 0, tz: 6.4, yaw: Math.PI, mood: 'stand' }); P.b.x = P.b.tx = 0.6; B.mode = 'dead'; ball.set(0.55, C.BALL, 5.9); CT.hush(false); CT.mood(0.2); renderStart(); $('start').classList.remove('hidden'); view('menu', { force: true }); }
+function menu() { POD.hide(); forget(); SOLO.on = false; COURT.onHit = null; COURT.idle(); clearScreens(); HV.classList.remove('on'); Object.assign(P.a, { x: 0, z: 6.4, tx: 0, tz: 6.4, yaw: 0, mood: 'stand' }); P.b.x = P.b.tx = 0.6; B.mode = 'dead'; ball.set(0.55, C.BALL, 5.9); CT.hush(false); CT.mood(0.2); renderStart(); $('start').classList.remove('hidden'); view('menu', { force: true }); }
 $('playBtn').onclick = () => SOLO.start(); $('friendBtn').onclick = () => { sfx.click(); FR.open(); }; $('fCreate').onclick = () => FR.create(); $('fJoin').onclick = () => FR.join(); $('fBack').onclick = () => FR.back();
 $('againBtn').onclick = () => { if (FR.conn && FR.conn.open) { if (FR.host) FR.startMatch(); else { FR.send({ t: 'again' }); $('endTitle').textContent = 'Waiting for your friend…'; } } else SOLO.start(); }; $('menuBtn').onclick = () => { sfx.click(); if (FR.conn) { FR.back(); return; } menu(); };
 $('fCode').addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = d.length > 3 ? d.slice(0, 3) + ' ' + d.slice(3) : d; });
@@ -310,6 +310,7 @@ addEventListener('pointerdown', (e) => { if (!FA.open || !CT || !CT.gates.on || 
 function frame(dt, rdt) { RT += rdt; later(); movePlayers(dt); if (P.a.tick) P.a.tick(dt); moveBall(dt); lens(rdt); ring(); CT.update(dt, E.camera, B.mode === 'fly' ? ball : null); WD.update(rdt); FX.update(dt); FA.update(rdt); if (POD.on) POD.update(rdt); }
 (async () => {
   bar(12, 'Calling the players…'); const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder); P.a = mk('a'); P.b = mk('b');
+  try { useRacket((await gl.loadAsync(new URL('./models2/racket.glb?v=1', import.meta.url).href)).scene, low); } catch (e) { console.warn('racket', e); }
   const [court, fox] = await Promise.all([makeCourt(E, { low, gltf: gl }), makeFox({ E, kit: 'violet' }), setOpponent('rob')]); CT = court; P.a.f = fox; fox.root.rotation.y = Math.PI; bar(70, 'Painting the lines…'); COURT.resetForServe('a'); menu(); $('start').classList.add('hidden'); frame(0.016, 0.016); E.step(0.016); FX.warm(); FA.warmFx();
   CT.near(true); await E.warm((t) => bar(90, t)); bar(100, 'Ready!'); E.run(frame, { menu: () => !$('start').classList.contains('hidden') }); $('loading').classList.add('gone'); const jc = (QS.get('join') || '').replace(/\D/g, '');
   window.TN = { E, SOLO, FR, COURT, B, P, FA, UI, CT, FX, WD, VIEW, view, menu, C, THREE, POD, get RT() { return RT; }, step(s, d = 1 / 30) { for (let t = 0; t < s; t += d) E.step(d, frame); E.draw(); return [E.tris, E.calls]; } };
