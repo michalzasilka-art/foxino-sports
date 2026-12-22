@@ -1,0 +1,47 @@
+# The summit picture (Blender F, part 1 of HALFPIPE EXTREME)
+
+One picture for Michal's yes or no. No model for the game yet.
+
+- `previews/summit.png` the 45 degree face from the low game camera: 1.6 m high, 4.5 m behind him, 65 degrees upright, 780 x 1688
+- `previews/summit-grey.png` the same in grey
+- `previews/summit-side.png` from his right, looking level across the slope: the edge of the snow runs at 45 degrees
+- `previews/summit-check.png` picture, grey, 64 pixels wide, layers of grey
+
+## What is real and what is a stand-in
+
+| In the picture | Is |
+|---|---|
+| Rocks, cracked snow, slabs, blocks | shapes built in Blender from volumes, with smooth normals and colour in the points |
+| Avalanche cloud, his spray, dust | painted by the picture maker, to show the look. Coder 3 makes the real cloud |
+| Valley and far peaks | 686,000 triangles, only for this picture. In the game: one painted backdrop |
+| Foxino | today's `foxino-snowrider.glb`, clip `windup_spin` at 0.4 s, leaned 24 degrees |
+| Light | the sums of `toykit.js`, plus four things it does not have: fill light on rock and snow, wind marks on the snow, a gold edge on his side towards the sun, haze by height |
+
+The picture maker is `draw.cjs` (Node, no graphics card). In the game the picture can come out a little different.
+
+The side picture leaves out the towers and the part of the avalanche beside him, and cuts the snow bank on the lens's side, so the slope can be seen.
+
+## Numbers
+
+- Sun: from the left and ahead, 20 degrees high. Light 1.10 0.93 0.70, shade x 0.235 0.255 0.545, haze #9A92D2 (low) to #FFD39A (at the horizon)
+- Rock #5E566C, dark #37325A, warm #75636C, worn edges #94858C. Snow #F7F3F0, in creases #A9A6DA, in the break #7F86CF, bottom #24246E
+- Cloud, light to dark: #FFEEC6 #F2C3B0 #786DBD #352F80
+- Grey (0 black, 1 white): right rock 0.14, avalanche 0.46, snow in front 0.46, valley 0.66
+- He is 18 % of the picture's height because he crouches. The plan wants 20 to 24 %
+- Triangles without far world and shadow bodies: about 79,000 (rocks and their snow 17,600, snow 30,800, slabs and blocks 21,100, spray bits 1,500, Foxino 8,100). COURSE-NOTES gives part 1 about 15,000 in view, so the game pieces must be much lighter: the ridden snow comes from the code, blocks become copies of a few shapes, far towers get light steps
+
+## The style review and its five changes
+
+1. The avalanche's crest broke up into dots and was as grey as the mountains. Now one solid leaning shape, darker shade, gold edge, lighter haze behind it.
+2. The snow in front was the largest and brightest thing (grey 0.79). Now the shadow of the avalanche behind him lies on it (0.46) and the light is where he is.
+3. Powder hid his board and his head stood against black rock. Now both are clear, the rock stands farther right, the sun draws a gold edge on him.
+4. The right rock was one black mass with a brown stain. Now the stain is gone, the last sun lies on its top and its planes can be told apart.
+5. The crumbs looked like scraps of paper and flew over him. Now they are rounder and fewer, and none is in front of him.
+
+## Make it again (about 3 minutes, no render)
+
+    blender -b --factory-startup -P rider.py -- <foxino-snowrider.glb> <folder> windup_spin:0.4:rider
+    blender -b --factory-startup -P face.py -- <folder>
+    node draw.cjs <folder> summit.png 780 1688 3 grey=1
+    node draw.cjs <folder> summit-side.png 1500 1250 2 scene=side.json
+    blender -b --factory-startup -P sheet.py -- <full path of summit.png> <full path of summit-check.png>
