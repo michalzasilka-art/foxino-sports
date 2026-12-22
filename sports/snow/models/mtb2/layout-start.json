@@ -1,0 +1,12 @@
+[
+{"piece": "start_gate", "s": 3, "d": 0, "up": 0.0, "turn": 1.5708, "scale": 1.0, "face": "rider"},
+{"piece": "StartPlate", "s": 3, "d": 0, "up": 0.0, "turn": 1.5708, "scale": 1.0, "face": "rider"},
+{"piece": "forest_hut_01", "s": -25, "d": -2.6, "up": 0.0, "turn": 1.5708, "scale": 1.25, "face": "ahead"},
+{"piece": "firewood", "s": -23.6, "d": 3.6, "up": 0.0, "turn": -1.8151, "scale": 1.0, "face": "ahead"},
+{"piece": "lantern", "s": -21.4, "d": 1.0, "up": 0.0, "turn": -1.5708, "scale": 1.0, "face": "ahead"},
+{"piece": "chop_block", "s": -16.2, "d": 5.3, "up": 0.0, "turn": -1.9199, "scale": 1.0, "face": "ahead"},
+{"piece": "bench", "s": -17.0, "d": -5.6, "up": 0.0, "turn": -0.4189, "scale": 1.0, "face": "trail"},
+{"piece": "bike_rack", "s": -11.0, "d": 5.6, "up": 0.0, "turn": 0.2793, "scale": 1.0, "face": "trail"},
+{"piece": "lantern", "s": -12.6, "d": -5.0, "up": 0.0, "turn": 0.0, "scale": 1.0, "face": "trail"},
+{"piece": "bunting", "s": -19.4, "d": 0.6, "up": 0.0, "turn": -1.5708, "scale": 1.0, "face": "ahead"}
+]

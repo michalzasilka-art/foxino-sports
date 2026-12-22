@@ -1,0 +1,63 @@
+<!doctype html><meta charset="utf-8"><title>Toy Trail set pieces</title>
+<!-- Preview only (not part of the game): the set pieces in the game's own toy material (sports/toy/toykit.js).
+     ?cells=piece:lod:turn:down[:zoom],...&cols=4&cw=400&ch=300   one picture per cell; turn 0 = the side the rider sees
+     ?scene=start|finish&s=-4[&cam=menu][&kit=file]                the layout file on simple ground (the start: with its steep slab) with trees round it (forest-kit.glb in the same folder): the rider at s, the camera behind him (menu: in front of him, looking back)
+     ?ride=piece&at=20[&lod=1][&up=0]                              the game's camera, the piece `at` metres ahead of the rider -->
+<style>html,body{margin:0;background:#dff3ff;overflow:hidden}canvas{display:block}b{position:absolute;font:12px Segoe UI;color:#234}</style>
+<script type="importmap">{"imports":{"three":"/penalty/lib/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
+import { MeshoptDecoder } from '/blender/mtb-bike/lib/meshopt_decoder.module.js';
+import { toyMaterial, applyToy, toyWorld, makeShade } from '/sports/toy/toykit.js';
+const Q = new URLSearchParams(location.search), RIDE = Q.get('ride'), SCENE = Q.get('scene'), R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight); R.toneMapping = THREE.NoToneMapping; R.shadowMap.enabled = false; document.body.appendChild(R.domElement);
+const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const load = (u) => new Promise((ok, no) => L.load(u, ok, undefined, no));
+const [kit, info] = await Promise.all([load('/k/' + (Q.get('kit') || 'sets-kit-full.glb')), fetch('/k/kit.json').then((r) => r.json())]);
+const src = {}; for (const o of kit.scene.children) src[o.name] = o;
+const SUN = new THREE.Vector3(0.1, 0.8, -0.58).normalize(), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900);
+const sunL = new THREE.DirectionalLight(0xffffff, 1); sunL.position.copy(SUN).multiplyScalar(50); scene.add(sunL, sunL.target);   // (without a light the toy material takes a fixed sun from behind the pieces)
+const E = { scene, renderer: R, Q: { dist: 1 }, sun: sunL }, SH = makeShade(E, { size: RIDE ? 76 : 46 });
+const WITH = { log_stand: ['log_stand_fans_a', 'log_stand_fans_b'], start_gate: ['StartPlate'], finish_gate: ['FinishPlate'] };
+function word(text, p) { const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * p.h / p.w); const x = c.getContext('2d'); x.fillStyle = '#5a2f5e'; x.font = `900 ${Math.round(c.height * 0.86)}px Segoe UI`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, c.height * 0.54);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.h), new THREE.MeshBasicMaterial({ map: t, transparent: true })); m.position.set(p.centre[0], p.centre[1], p.centre[2] + 0.012); return m; }
+function piece(n, l = 0) { const g = new THREE.Group(); for (const k of [n, ...(WITH[n] || [])]) { const s = src[k + (l ? '_LOD' + l : '')] || src[k]; if (!s) continue; const c = s.clone(true); applyToy(c, { cast: false }); g.add(c); if (info[k] && info[k].plate) g.add(word(k === 'StartPlate' ? 'START' : 'FINISH', info[k].plate)); } return g; }
+function shade(n, x, z, yaw) { const s = info[n] && info[n].shadow; if (s) SH.add(x, z, s.r, s.h, s.rx ? { rx: s.rx, rz: s.rz, yaw } : {}); }
+const count = () => R.info.render.triangles; let tris = 0;
+const fox = async () => { const g = await load('/sports/snow/models/mtb/foxino-ride.glb'); g.scene.scale.setScalar(1.3); applyToy(g.scene); const m = new THREE.AnimationMixer(g.scene), c = g.animations.find((a) => a.name === 'pedal') || g.animations[0]; m.clipAction(c).play(); m.setTime(0.32); g.scene.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); return new THREE.Group().add(g.scene); };
+const flat = (w, h, hex, g, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), toyMaterial('cloth', { color: hex, ground: g, cap: 0, rim: 0 })); m.position.y = y; scene.add(m); return m; };
+if (SCENE) {
+  scene.fog = new THREE.Fog(0xffffff, 38, 200); const s0 = +(Q.get('s') || 0), menu = Q.get('cam') === 'menu', w = toyWorld(E, 'forest', { ahead: new THREE.Vector3(0, 0, 1), fog: [38, 200] }); w.canopy(0.08);
+  const [L0, wood] = await Promise.all([fetch(`/k/layout-${SCENE}.json`).then((r) => r.json()), load('/k/forest-kit.glb')]); for (const o of wood.scene.children) src[o.name] = src[o.name] || o;
+  const START_ = SCENE === 'start', end = 1554, Y = (s) => START_ ? -Math.max(0, Math.min(24.4, s - 0.6)) * 0.6 : 0, put = (n, s, d, yaw, k, y = 0) => { const o = src[n].clone(true); applyToy(o, { cast: false }); o.position.set(-d, y + Y(s), s - s0); o.rotation.y = yaw; o.scale.setScalar(k); scene.add(o); if (info[n] && info[n].plate) { const g = new THREE.Group(); g.position.copy(o.position); g.rotation.y = yaw; g.add(word(n === 'StartPlate' ? 'START' : 'FINISH', info[n].plate)); scene.add(g); } };
+  const strip = (w, a, b, hex, up) => { const la = b - a, dy = Y(b) - Y(a), m = flat(w, Math.hypot(la, dy), hex, w > 9 ? 1 : 2, (Y(a) + Y(b)) / 2 + up); m.rotation.x = Math.atan2(-dy, la); m.position.z = (a + b) / 2 - s0; return m; };
+  for (const [a, b] of START_ ? [[-160, 0.6], [0.6, 25], [25, 400]] : [[1200, 1754]]) { strip(500, a, b, 0x8edb4b, -0.02); strip(4.5, Math.max(a, START_ ? -14 : 1200), Math.min(b, end), a === 0.6 ? 0xb8a898 : 0xf2ce8b, 0); }
+  if (!START_) for (const x of [-2.5, 2.5]) { const len = 260, tr = { position: { z: end - len / 2 - s0 } }; const b = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, len, 8, 1, true).rotateX(Math.PI / 2), toyMaterial('wood', { color: 0xfff1ce })); b.position.set(x, 0.05, tr.position.z); scene.add(b); }
+  let near = []; for (const i of L0) { const yaw = (i.d >= 0 ? 1 : -1) * Math.PI / 2 + i.turn; const far = Math.abs(i.s - s0), F = (info[i.piece] || {}).lod_from || [30, 65], l = Q.get('lod0') ? '' : far > F[1] ? '_LOD2' : far > F[0] ? '_LOD1' : ''; put(src[i.piece + l] ? i.piece + l : i.piece, i.s, i.d, yaw, i.scale, i.up); shade(i.piece, -i.d, i.s - s0, yaw); near.push(i); }
+  let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let s = s0 - 70; s < s0 + 120; s += 5) for (const sd of [-1, 1]) for (const d0 of [17, 23, 30]) { const d = sd * (d0 + rnd() * 4), a = s + rnd() * 4; if (Math.abs(d) < 14) continue; const n = ['forest_pine_01', 'forest_tree_round_01', 'forest_birch_01', 'forest_pine_01'][Math.floor(rnd() * 4)] + (Math.abs(a - s0) > 40 ? '_LOD2' : '_LOD1'); if (src[n]) put(n, a, d, rnd() * 6, 1.2 + rnd() * 0.4); }
+  if (SCENE === 'start') for (let i = 0; i < 26; i++) { const n = ['forest_pine_01_LOD1', 'forest_tree_round_01_LOD1'][i % 2]; put(n, -33 - rnd() * 14, (i - 13) * 2.1 + rnd(), rnd() * 6, 1.2 + rnd() * 0.4); }
+  const h = await load('/k/far-hills.glb'); h.scene.traverse((o) => { if (o.isMesh) { o.material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthTest: false, depthWrite: false }); o.renderOrder = -998; o.frustumCulled = false; } }); scene.add(h.scene);
+  const f = await fox(); f.position.y = +(Q.get('up') || 0); if (!Q.get('nofox')) { scene.add(f); SH.add(0, 0, 0.4, 1); }
+  const up = f.position.y, back = +(Q.get('back') || 6.8), pt = innerWidth < innerHeight, down = +(Q.get('down') || (pt ? 17 : 14)) * Math.PI / 180, m = pt ? 1.2 : 1.05, q = menu ? 1 : -1; cam.fov = pt ? 50 : 50 / 0.78; cam.position.set(+(Q.get('x') || 0), up + m + back * Math.sin(down), q * back * Math.cos(down)); cam.lookAt(0, up + m + (menu ? 0.5 : 0), 0); cam.updateProjectionMatrix(); h.scene.position.copy(cam.position);
+  w.update(0.016); SH.update(0, 0, 0, menu ? -1 : 1); R.render(scene, cam); tris = count();
+} else if (RIDE) {
+  scene.fog = new THREE.Fog(0xffffff, 38, 200); const w = toyWorld(E, 'forest', { ahead: new THREE.Vector3(0, 0, 1), fog: [38, 200] }); w.canopy(0.08);
+  const at = +(Q.get('at') || 20), up = +(Q.get('up') || 0), back = +(Q.get('back') || 6.8), p = piece(RIDE, +(Q.get('lod') || 0));
+  flat(500, 700, 0x8edb4b, 1, -0.02); const tr = flat(4.5, 260, 0xf2ce8b, 2, 0); tr.position.z = 60;
+  p.position.set(0, +(Q.get('y') || 0), at); p.rotation.y = Math.PI; scene.add(p); shade(RIDE, 0, at, Math.PI);
+  if (Q.get('hills')) { const h = await load('/k/far-hills.glb'); h.scene.traverse((o) => { if (o.isMesh) { o.material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthTest: false, depthWrite: false }); o.renderOrder = -998; o.frustumCulled = false; } }); scene.add(h.scene); scene.userData.hills = h.scene; }
+  const f = await fox(); f.position.y = up; if (!Q.get('nofox')) scene.add(f); SH.add(0, 0, 0.4, 1);
+  const pt = innerWidth < innerHeight, down = (pt ? 17 : 14) * Math.PI / 180, mid = pt ? 1.2 : 1.05; cam.fov = pt ? 50 : 50 / 0.78; cam.position.set(0, up + mid + back * Math.sin(down), -back * Math.cos(down)); cam.lookAt(0, up + mid, 0); cam.updateProjectionMatrix();
+  if (scene.userData.hills) scene.userData.hills.position.copy(cam.position);
+  w.update(0.016); SH.update(0, 0, 0, 1); R.render(scene, cam); tris = count();
+} else {
+  scene.background = new THREE.Color('#dff3ff'); flat(4000, 200, 0xb5e58a, 1, -0.005); const X = 60, cells = Q.get('cells').split(',').map((s) => s.split(':')), cols = +(Q.get('cols') || 4), cw = +(Q.get('cw') || 400), ch = +(Q.get('ch') || 300); R.setScissorTest(true); let i = 0;
+  for (const [n, l = 0, t = 0, down = 14, zoom = 1] of cells) {
+    const x = i * X - cells.length * X / 2, p = piece(n, +l), yaw = (180 + +t) * Math.PI / 180, ring = /ring/i.test(n); p.position.set(x, ring ? 5.6 : 0, 0); p.rotation.y = yaw; scene.add(p); shade(n, x, 0, yaw); p.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(p), c = b.getCenter(new THREE.Vector3()), q = b.getSize(new THREE.Vector3()), a = +down * Math.PI / 180; cam.fov = 22; cam.aspect = cw / ch; const th = Math.tan(11 * Math.PI / 180), D = Math.max((q.y * Math.cos(a) + q.z * Math.sin(a)) / 2 / th, q.x / 2 / th / cam.aspect) / +zoom * 1.06 + q.z / 2;
+    cam.position.set(c.x, c.y + Math.sin(a) * D, c.z - Math.cos(a) * D); cam.lookAt(c); cam.updateProjectionMatrix(); E.sun.position.set(x, 0, 0).addScaledVector(SUN, 50); E.sun.target.position.set(x, 0, 0); SH.update(x, 0, 0, 1);
+    const r = Math.floor(i / cols), k = i % cols; R.setViewport(k * cw, innerHeight - (r + 1) * ch, cw, ch); R.setScissor(k * cw, innerHeight - (r + 1) * ch, cw, ch); R.render(scene, cam); const e = document.createElement('b'); e.style.cssText = `left:${k * cw + 6}px;top:${r * ch + 4}px`; e.textContent = `${n}${+l ? ' LOD' + l : ''}  ${info[n].tris[+l]}`; document.body.appendChild(e); i++;
+  }
+}
+window.READY = { tris };
+</script>
