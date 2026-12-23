@@ -10,7 +10,7 @@ const ALL = [
   { id: 'l7', file: './levels/l7.js?v=7', name: 'PAPER PLANE', need: 12, live: true },
   { id: 'l8', file: './levels/l8.js?v=5', name: 'THE GRUMPY CLOCK', need: 14, live: true },
   { id: 'test', file: './levels/test.js?v=1', name: 'TEST ROOM', need: 0, test: true },
-  { id: 'alive', file: './levels/alive.js?v=1', name: 'ALIVE', need: 0, test: true },   // (the grey room of alive.js, Coder 4)
+  { id: 'alive', file: './levels/alive.js?v=5', name: 'ALIVE', need: 0, test: true },   // (the grey room of alive.js, Coder 4)
 ];
 const Q = new URLSearchParams(location.search), DEV = Q.get('live') !== '1' && (Q.get('all') === '1' || /^(localhost|127\.|\[::1\])/.test(location.hostname));
 export const LEVELS = ALL.filter((l) => l.live || DEV);
