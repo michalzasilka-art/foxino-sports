@@ -5,7 +5,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeStage } from '/sports/toy/toystage.js?v=2';
 import { toyWorld, applyToy, makeBlobs, PALETTE } from '/sports/toy/toykit.js?v=4';
-import { material as toyMaterial, roundBox, paint, makeNight, dress } from './look.js?v=1';   // (the magical look: every material, the lamps and the glow)
+import { material as toyMaterial, roundBox, paint, makeNight, dress } from './look.js?v=2';   // (the magical look: every material, the lamps and the glow)
 import { makeToyFx } from '/sports/toy/toyfx.js?v=5';
 import { makeScreens, toyPage } from '/sports/toy/toyui.js?v=2';
 import { nameReady } from '/sports/toy/toyname.js?v=1';
@@ -17,10 +17,11 @@ import { ROOMS } from './rooms.js?v=2';
 import { makeWorld, MOVE } from './phys.js?v=1';
 import { makeInput, KEYS } from './input.js?v=2';
 import { makeNet } from './net.js?v=2';
-import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=2';
+import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=3';
 import { makeFigures } from './figs.js?v=1';
-import { makeGate, makeDuel, makeSign } from './play.js?v=2';
-import { LEVELS, MAPFILE } from './levels.js?v=4';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=4';
+import { startScene, AREA } from './start.js?v=2';
+import { LEVELS, MAPFILE } from './levels.js?v=6';
 import { makeSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
@@ -77,7 +78,7 @@ const G = { THREE, E, W, P, FIG, S, HUD, NET, fx: FX, sfx, snd: SND, MOVE, WHO, 
   only(who, o) { o.traverse((x) => { x.layers.set(who === 'a' ? 1 : who === 'b' ? 2 : 0); }); return o; },
   // private words, big words, a word over one half
   tell(who, html, o = {}) { TOLD[who] = html; HUD.card(who, 'tell', html, o.tag || '', o.warn ? 'warn' : ''); newFor(who, html); }, card(who, slot, html, tag = '', cls = '') { HUD.card(who, slot, html, tag, cls); newFor(who, html); },
-  say(who, text, ms) { for (const w of who === 'ab' ? PEOPLE : [who]) HUD.say(w, text, ms); }, big(t, small = '', ms = 1300) { E.banner(t, small, ms); $('banner').style.fontSize = `min(${S.mode === 'split' ? 104 : 120}px, ${(112 / Math.max(6, t.length)).toFixed(1)}vw, 17vh)`; }, hot(who, k, on) { HUD.busy(who, k, on); },
+  say(who, text, ms) { for (const w of who === 'ab' ? PEOPLE : [who]) HUD.say(w, text, ms); }, big(t, small = '', ms = 1300) { HUD.hush(); E.banner(t, small, ms); $('banner').style.fontSize = `min(${S.mode === 'split' ? 104 : 120}px, ${(112 / Math.max(6, t.length)).toFixed(1)}vw, 17vh)`; }, hot(who, k, on) { HUD.busy(who, k, on); },
   // points and time: they count once, on the host, however many devices call it
   points(n, at) { if (host() && S.phase === 'play') emit('_pt', { n, ...where(at) }); }, lose(s, at) { if (host() && S.phase === 'play') emit('_ls', { s, ...where(at) }); }, win() { if (host() && S.phase === 'play') finish(true); },
   // moving a player: only the device he belongs to does it, so call it from code that runs on both
@@ -87,7 +88,7 @@ const G = { THREE, E, W, P, FIG, S, HUD, NET, fx: FX, sfx, snd: SND, MOVE, WHO, 
   back(w) { const p = P[w]; if (p.far || p.out || S.T - p.asked < 1) return; p.asked = S.T; emit('_out', { w }); }, freeze(w, on = true) { P[w].frozen = on; }, speed(w, k) { P[w].speed = k; },
   pose(w, n) { FIG[w].pose = n || ''; }, act(w, n) { FIG[w].act(n); }, mood(w, n) { FIG[w].mood = n || ''; },
   near(w, o, r = 1.5) { const p = P[w].pos; if (o.solid) return W.near(o.solid, p.x, p.y + 0.7, p.z) < r; const q = o.pos || o.position || o; return Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) < r; },
-  item: (o) => makeItem(o), zone(o, f) { const z = { ...o, f, in: new Set(), what: o.what || 'player' }; G.zones.push(z); return z; }, gate: (o) => makeGate(G, o), duel: (o) => makeDuel(G, o),
+  item: (o) => makeItem(o), zone(o, f) { const z = { ...o, f, in: new Set(), what: o.what || 'player' }; G.zones.push(z); return z; }, gate: (o) => makeGate(G, o), wall: (o) => makeWall(G, o), duel: (o) => makeDuel(G, o),
   // a test bot: a list of places [{ x, z (or to: () => a place that moves), near, jump, power, grab, wait, until, hop }], done one after the other
   bot(w, l) { BOT[w] = l.map((x) => ({ ...x })); }, get botDone() { return !(BOT.a || []).length && !(BOT.b || []).length; } };
 scene.add(G.root); window.TT = { G, E, S, P, W, IN, NET, HUD, WD, UI, THREE, FIG };
@@ -238,7 +239,7 @@ const zoneIn = (z, q, h) => { const y = z.y || 0; if (q.y + h <= y || q.y >= y +
 function zones() { G.zones.forEach((z, i) => { if (z.what === 'item') { for (const it of G.items) { const y = it.mesh.visible && !it.held && zoneIn(z, it.pos, 0.2); if (!y) z.in.delete(it); else if (!z.in.has(it)) { z.in.add(it); if (host()) emit('_zn', { i, id: it.id }); } } return; } for (const w of PEOPLE) { const y = !P[w].out && zoneIn(z, P[w].pos, 0.7); if (!y) z.in.delete(w); else if (!z.in.has(w)) { z.in.add(w); if (!P[w].far) emit('_zn', { i, w }); } } }); }
 function clearLevel() {
   NIGHT.close();
-  G.root.traverse((o) => { if (!o.isMesh) return; if (o.geometry && !o.userData.shared) o.geometry.dispose(); const m = o.material; if (m && m.map && m.map.isCanvasTexture && m.isMeshBasicMaterial) { m.map.dispose(); m.dispose(); } }); G.root.clear(); W.clear(); SID = 0; Object.assign(G, { _gates: [], _duels: [], _mv: [], _veil: [], quiet: false, items: [], zones: [], named: [], later: [], deep: -6, view: { ...VIEW0 }, data: {} }); HUD.clear(); FX.clear(); evReset(); TOLD.a = TOLD.b = null; BOT.a = BOT.b = null;
+  G.root.traverse((o) => { if (!o.isMesh) return; if (o.geometry && !o.userData.shared) o.geometry.dispose(); const m = o.material; if (m && m.map && m.map.isCanvasTexture && (m.isMeshBasicMaterial || o.userData.own)) { m.map.dispose(); m.dispose(); } }); G.root.clear(); W.clear(); SID = 0; Object.assign(G, { _gates: [], _duels: [], _mv: [], _veil: [], quiet: false, items: [], zones: [], named: [], later: [], deep: -6, view: { ...VIEW0 }, data: {} }); HUD.clear(); FX.clear(); evReset(); TOLD.a = TOLD.b = null; BOT.a = BOT.b = null;
   for (const w of PEOPLE) { Object.assign(P[w], man(w), { far: S.mode === 'room' && S.me !== w }); if (FIG[w]) { FIG[w].pose = FIG[w].mood = ''; FIG[w].visible(true); } } }
 function card(D) { const c = $('ttCard'); c.querySelector('.kicker').textContent = `LEVEL ${LEVELS.findIndex((x) => x.level === D) + 1}`; c.querySelector('h2').textContent = D.name; c.querySelector('.pw').innerHTML = PEOPLE.map((w) => `<div><em style="background-image:url(${FACE[w]})"></em>${esc(S.names[w])}<span>${D.powers[w].icon || ''}${esc(D.powers[w].name)}</span></div>`).join(''); c.querySelector('.how').textContent = D.how || ''; c.classList.remove('hidden'); }
 const movers = () => { for (const m of G._mv) { const s = m.solid; if (s) { m.position.set(s.x + (s.dx || 0), s.y + (s.dy || 0), s.z + (s.dz || 0)); m.rotation.y = s.yaw; } } };
@@ -267,7 +268,7 @@ const nextStep = (k) => { sfx.click(); if (S.mode === 'room' && !NET.host) { NET
 let MAP = null; const LIST = { show(o) { const st = sum(o.stars); $('ttList').querySelector('.cards').innerHTML = LEVELS.filter((l) => l.level && (!l.test || QS.has('test'))).map((l) => { const n = o.stars[l.id] || 0, yes = st >= l.need; return `<button type="button" data-id="${l.id}"${yes ? '' : ' disabled'}>${esc(l.name)}<span class="stars">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}">${STAR}</i>`).join('')}</span>${yes ? '' : `<small>needs ${l.need} stars</small>`}</button>`; }).join(''); $('ttList').classList.remove('hidden'); } };
 function toMap() {
   SND.music('map'); S.phase = 'map'; S.level = null; clearLevel(); HUD.show(false); hideScreens(); for (const w of PEOPLE) FIG[w].visible(false); for (let i = 0; i < 40; i++) BL.hide(i); IN.on = !!MAP; E.room('map'); E.camera.layers.enableAll(); E.snapCam(); if (S.mode === 'room' && NET.host) NET.send({ t: 'mp', stars: S.stars, wins: S.wins, at: S.at, names: S.names });
-  if (!MAP) { NIGHT.open({ room: 'kitchen' }); table(); } (MAP || LIST).show({ stars: S.stars, wins: S.wins, at: S.at, mode: S.mode, me: S.mode === 'room' ? S.me : 'a' }); }
+  if (!MAP) table(); (MAP || LIST).show({ stars: S.stars, wins: S.wins, at: S.at, mode: S.mode, me: S.mode === 'room' ? S.me : 'a' }); }
 const onPlay = (id) => { if (S.phase === 'map' && host()) open(id); };
 
 // ---------- two devices
@@ -305,9 +306,9 @@ function frame(dt, rdt) {
 
 // ---------- the menu: both stand on a table and look at you
 const hideScreens = () => { for (const id of ['start', 'ttRoom', 'ttList', 'ttEnd', 'end', 'ttCard']) $(id).classList.add('hidden'); };
-function table() { const m = NIGHT.mag; m.lamp({ x: 0, z: -1.5, r: 7, k: 1.5 }); m.lamp({ x: 3, z: 2, r: 6, k: 0.9 }); m.flies(10, { x: 0, y: 0.4, z: 2, w: 9, h: 3, d: 5 }); G.box({ x: 0, y: -1, z: 0, w: 60, h: 1, d: 60, color: 0xe0a060, look: 'wood' }); G.cyl({ x: 2.9, y: 0, z: 1.8, r: 1.1, h: 2.6, color: 0xff6b5e }); G.box({ x: -3.2, y: 0, z: 2, w: 2.6, h: 0.7, d: 1.8, yaw: 0.4, color: 0x8b5cf6 }); G.box({ x: -3.1, y: 0.7, z: 2, w: 2.3, h: 0.5, d: 1.6, yaw: 0.1, color: 0x2fb8e8 }); }
-let idT = 0; function idle(rdt) { idT += rdt; for (const w of PEOPLE) { const s = w === 'a' ? 1 : -1, p = P[w]; p.pos.set(-s * 0.75, 0, 0); FIG[w].update(rdt, { pos: p.pos, yaw: Math.PI + s * 0.16, vx: 0, vz: 0, ground: true, vy: 0, carry: 0, look: null, hold: 0.8 }); BL.set(w === 'a' ? 0 : 1, p.pos.x, 0, 0, 0.6, 0); } const up = innerWidth < innerHeight; E.focusAt.set(0, 0, 0); E.cam(V3(Math.sin(idT * 0.2) * 0.5, up ? 1.75 : 1.5, up ? -8.2 : -5.4), V3(0, up ? 0.95 : 1.05, 0), 30, up ? 44 : 38); }
-function menu() { SND.music('map'); if (NET.state !== 'off') NET.close(); S.mode = 'solo'; S.phase = 'menu'; S.level = null; if (MAP) MAP.hide(); clearLevel(); E.freeze = false; E.room('kitchen'); NIGHT.open({ room: 'kitchen' }); HUD.show(false); hideScreens(); IN.on = false; table(); E.camera.layers.enableAll(); E.camera.aspect = innerWidth / innerHeight; E.camera.updateProjectionMatrix(); E.snapCam(); renderStart(); $('start').classList.remove('hidden'); }
+const table = () => { NIGHT.open({ room: 'kitchen', area: AREA, dip: 0.16 }); startScene(G); };
+let idT = 0; function idle(rdt) { idT += rdt; for (const w of PEOPLE) { const s = w === 'a' ? 1 : -1, p = P[w]; p.pos.set(-s * 0.75, 0, 0); FIG[w].update(rdt, { pos: p.pos, yaw: Math.PI + s * 0.16, vx: 0, vz: 0, ground: true, vy: 0, carry: 0, look: null, hold: 0.8 }); BL.set(w === 'a' ? 0 : 1, p.pos.x, 0, 0, 0.6, 0); } const up = innerWidth < innerHeight, sx = !up && innerHeight <= 520 ? -1.9 : 0;   /* (a phone on its side: the buttons are on the right, so both stand on the left) */ E.focusAt.set(0, 0, 0); E.cam(V3(sx + Math.sin(idT * 0.2) * 0.5, up ? 1.75 : 1.5, up ? -8.2 : -5.4), V3(sx, up ? 0.95 : sx ? 1.2 : 1.05, 0), 30, up ? 44 : 38); }
+function menu() { SND.music('map'); if (NET.state !== 'off') NET.close(); S.mode = 'solo'; S.phase = 'menu'; S.level = null; if (MAP) MAP.hide(); clearLevel(); E.freeze = false; E.room('kitchen'); HUD.show(false); hideScreens(); IN.on = false; table(); E.camera.layers.enableAll(); E.camera.aspect = innerWidth / innerHeight; E.camera.updateProjectionMatrix(); E.snapCam(); renderStart(); $('start').classList.remove('hidden'); }
 function renderStart() { const ps = packIds.map((id) => PACKS.find((p) => p.id === id)).filter(Boolean), label = (p) => (window.FugioPacks && window.FugioPacks.label ? window.FugioPacks.label(p) : p.level), n = sum(S.stars = store.get('tiny-stars', {})); $('packBtn').innerHTML = ps.length ? `<small>${esc(ps.map(label).join(' · '))} · change the words ›</small>${esc(ps.length > 1 ? `${ps.length} packages` : ps[0].title)}` : 'Choose the words ›'; $('bestLine').textContent = n ? `${n} ${n === 1 ? 'star' : 'stars'}` : ''; }
 const begin = (mode) => { S.mode = mode; S.active = 'a'; S.me = 'ab'; S.names = { a: 'Foxino', b: 'Rob' }; HUD.names(S.names); const l = QS.get('level'); if (l) open(l); else toMap(); };
 $('oneBtn').onclick = () => { sfx.click(); begin('split'); }; $('aloneBtn').onclick = () => { sfx.click(); begin('solo'); }; $('playBtn').onclick = () => { sfx.click(); hideScreens(); $('ttRoom').classList.remove('hidden'); $('rHome').hidden = false; $('rHost').hidden = true; $('rErr').textContent = ''; $('rName').value = store.get('tiny-name', '') || store.get('tennis-name', '') || ''; };

@@ -2,11 +2,11 @@
 // Words: a hedge closes the way, it has three round windows with a word over each. One reads the sentence, the other one sees the words, and only together they get through the right window. A wrong one is a net: back a little, that window closes.
 // The way runs along +z: garden table with a word gate, flight (drops, big flowers, hedge, wind from the side, hedge), a stone wall to land on (contest, word gate, the second plane), flight (paper birds, wind from below, hedges), the little house.
 // Where the plane is: z = one formula of G.T, changed only by events, so it is the same on both devices. x belongs to Foxino's device, y to Rob's: each one works out his own and reads the other one from the partner's place.
-import { batch, puffs, drops, sections, oneMesh, ease, clamp as cl } from '../things.js?v=1';
-import { ring, rng } from '../words.js?v=1';
-import { part } from '../parts.js?v=1';
-import { WHO } from '../ui.js?v=1';
-import { LOOK, KIND } from '../tones.js?v=1';
+import { batch, puffs, drops, sections, oneMesh, ease, clamp as cl } from '../things.js?v=4';
+import { ring, rng } from '../words.js?v=3';
+import { part } from '../parts.js?v=3';
+import { WHO } from '../ui.js?v=3';
+import { LOOK, KIND } from '../tones.js?v=2';
 const SLOW = '<svg viewBox="0 0 24 24"><path d="M4 11a8 7 0 0 1 16 0c-1.500-1.300-3-1.300-4 0-1.200-1.300-2.800-1.300-4 0-1.200-1.300-2.800-1.300-4 0-1-1.300-2.500-1.300-4 0zM5 12l6 8M19 12l-6 8M12 12v8" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const H = LOOK.garden, SIZE = 0.45, SEAT = { a: 0.75, b: -1.05 }, SIT = 1.42, WIN = 3, GAPX = 7.4, XX = 9.4, YY = [2.4, 11.4], ASK = 64;
 // the flights: from the deck where the plane waits (z, y) to the place where it lands (z, y); the hedges with the heights of their windows, left to right
