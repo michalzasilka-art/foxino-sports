@@ -63,7 +63,7 @@ vec3 pic(vec3 d, float s, float lit) {
 vec3 tone(vec3 c) { float p = max(c.r, max(c.g, c.b)); if (p < 0.72) return c; float n = 1.0 - 0.0784 / (p - 0.44); c *= n / p; return mix(c, vec3(n), 1.0 - 1.0 / (0.12 * (p - n) + 1.0)); }`;
 
 const FS = `
-uniform vec3 diffuse, emissive; uniform float opacity, uTime, uSelf, uPure, uKeep; uniform sampler2D tGrain;
+uniform vec3 diffuse, emissive; uniform float opacity, uTime, uSelf, uGlow, uPure, uKeep; uniform sampler2D tGrain;
 varying vec3 vWp, vLp, vLn; varying float vKd; varying vec3 vViewPosition;
 #ifdef FT_TILE
   varying vec4 vTl; varying vec3 vTw; uniform vec3 uWayC, uWhoC[2]; uniform vec4 uWho[2];
@@ -91,7 +91,7 @@ void main() {
   #include <alphatest_fragment>
   #include <normal_fragment_begin>
   vec3 base = diffuseColor.rgb, Nw = normalize(inverseTransformDirection(normal, viewMatrix)), Vw = normalize(cameraPosition - vWp), R = reflect(-Vw, Nw), col; float kd = floor(vKd + 0.5), nv = clamp(dot(Nw, Vw), 0.0, 1.0), nl = dot(Nw, uSunD);
-  if (kd == 7.0) col = base * uSelf;                                                                      // light itself
+  if (kd == 7.0) col = base * uGlow;                                                                      // light itself
   #ifdef FT_TILE
   else if (kd == 9.0) {                                                                                   // the line round a tile: asleep, awake under their feet, and the light that runs ahead
     float run = 0.5 + 0.5 * sin(atan(vTl.x / vTl.z, vTl.y / vTl.w) * 2.0 - uTime * 3.2), on = max(vTw.x * (0.72 + 0.42 * run), vTw.y); col = mix(vec3(0.62, 0.66, 0.78) * (0.55 + 0.45 * smoothstep(-0.2, 1.0, nl)), uWayC * 1.32, clamp(on, 0.0, 1.0)); }
@@ -156,11 +156,11 @@ const VTAIL = `#include <project_vertex>
 const CACHE = new Map();
 // o: color, map, vertexColors, mixed, side, alphaTest, transparent + opacity, keep (1 = stays clear far away), self (how much it shines by itself), pure, own (a private one)
 export function material(kind = 'matt', o = {}) {
-  const kd = kindOf(kind), key = o.own || o.tile ? null : [kd, o.color != null ? C3(o.color).getHexString() : '', o.map ? o.map.uuid : '', o.vertexColors ? 1 : 0, o.mixed ? 1 : 0, o.side ?? 0, o.alphaTest || 0, o.transparent ? 1 : 0, o.opacity ?? '', o.keep || 0, o.pure || 0, o.self ?? '', o.depthWrite ?? ''].join('|');
+  const kd = kindOf(kind), key = o.own || o.tile ? null : [kd, o.color != null ? C3(o.color).getHexString() : '', o.map ? o.map.uuid : '', o.vertexColors ? 1 : 0, o.mixed ? 1 : 0, o.side ?? 0, o.alphaTest || 0, o.transparent ? 1 : 0, o.opacity ?? '', o.keep || 0, o.pure || 0, o.self ?? '', o.glow ?? '', o.depthWrite ?? ''].join('|');
   if (key && CACHE.has(key)) return CACHE.get(key); if (!LIGHT.tGrain.value) LIGHT.tGrain.value = grain();
   const m = new THREE.MeshLambertMaterial({ color: o.color != null ? o.color : 0xffffff, map: o.map || null, vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide }); m.name = 'Future_' + kind; m.defines = {}; m.forceSinglePass = true;
   if (o.mixed) m.defines.FT_MIX = ''; if (o.tile) m.defines.FT_TILE = ''; if (kd === 8 || o.transparent) { m.transparent = true; m.opacity = o.opacity ?? 1; m.depthWrite = o.depthWrite ?? kd !== 8; } if (kd === 8) m.premultipliedAlpha = true; if (o.alphaTest) m.alphaTest = o.alphaTest;
-  const U = { uKd: { value: kd }, uKeep: { value: o.keep || 0 }, uPure: { value: o.pure || 0 }, uSelf: { value: o.self ?? (kd === 7 ? 1.45 : 1) } };
+  const U = { uKd: { value: kd }, uKeep: { value: o.keep || 0 }, uPure: { value: o.pure || 0 }, uSelf: { value: o.self ?? (kd === 7 ? 1.45 : 1) }, uGlow: { value: o.glow ?? o.self ?? (kd === 7 ? 1.45 : 1) } };
   m.userData.toy = kind; m.userData.U = U; m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, LIGHT, U); sh.fragmentShader = FS; sh.vertexShader = VHEAD + sh.vertexShader.replace('#include <project_vertex>', VTAIL); }; m.customProgramCacheKey = () => 'future1';
   if (key) CACHE.set(key, m); return m;
 }
@@ -209,7 +209,7 @@ export function makeDay(E, { low = false } = {}) {
       const q = dir(...B.at), z = q.clone().negate(), x = V3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), rad = B.r * PI / 180; SU.uBig.value.copy(q); SU.uRad.value = rad; LIGHT.uPlD.value.copy(q); LIGHT.uPlQ.value.set(Math.cos(rad), rad); LIGHT.uPlC.value.set(B.tones[2]).multiplyScalar(0.85);
       SU.uRN.value.copy(y).applyAxisAngle(x, B.tilt[1]).applyAxisAngle(z, B.tilt[0]).normalize(); SU.uSunB.value.copy(D).addScaledVector(z, 0.35).normalize(); [SU.uPA, SU.uPB, SU.uPC, SU.uPD].forEach((u, i) => u.value.set(B.tones[i])); SU.uAir.value.set(B.air); SU.uRg.value.set(B.ring[0], B.ring[1]); SU.uRA.value.set(B.ring[2]); SU.uRB.value.set(B.ring[3]);
       (p.moons || []).slice(0, 2).forEach(([a, e, r, c], i) => { const v = dir(a, e); SU.uMoon.value[i].set(v.x, v.y, v.z, r * PI / 180); SU.uMoonC.value[i].set(c); });
-      haze.set(h); if (E.scene.fog) { E.scene.fog.near = p.fog[0]; E.scene.fog.far = p.fog[1]; E.scene.fog.color.copy(haze); } E.fogColor = haze.getHex(); if (E.sunDir) E.sunDir.copy(D); if (E.sun && E.sun.shadow) { E.sun.shadow.bias = -0.00015; E.sun.shadow.normalBias = 0.012; E.sun.shadow.radius = 3; } if (sky.parent !== E.scene) E.scene.add(sky);
+      haze.set(h); if (E.scene.fog) { E.scene.fog.near = p.fog[0]; E.scene.fog.far = p.fog[1]; E.scene.fog.color.copy(haze); } E.fogColor = haze.getHex(); if (E.sunDir) E.sunDir.copy(D); if (E.sun && E.sun.shadow) { const Sh = E.sun.shadow, px = (Sh.camera.right - Sh.camera.left) / (Sh.mapSize.x || 1024); Sh.bias = -0.00015; Sh.normalBias = Math.max(0.012, px * 0.8); Sh.radius = 3; }   /* (as big as one point of the shadow picture: a wide place needs more, else round things get a comb of stripes) */ if (sky.parent !== E.scene) E.scene.add(sky);
       // the old moods of the sports games are switched off: no painted sky, no picture of the sky for reflections, a plain picture finish
       if (E.moodc && !E.moodc.future) { const old = E.moodc; if (old.mesh) old.mesh.removeFromParent(); if (E.scene.environment) { E.scene.environment.dispose(); E.scene.environment = null; } E.moodc = { future: true, name: 'future', get fog() { return haze; }, def: null, to() {}, update: () => false }; }
       E.scene.traverse((s) => { if (s.name === 'toySky') s.visible = false; }); if (E.post && E.post.setGrade) E.post.setGrade({ sat: 1.03, warm: 0, gold: 0, vig: 0.28, con: 0, glow: 0.6, blur: 0 }); return DAY; },
@@ -262,8 +262,27 @@ export function dress(root, o = {}) {   // a figure of the toy kit -> this look;
   root.traverse((q) => { if (q.isMesh) q.material = Array.isArray(q.material) ? q.material.map(one) : one(q.material); }); return root;
 }
 const FNAME = { shell: ['shell'], colour: ['colour'], color: ['colour'], dark: ['dark'], metal: ['metal'], glow: ['glow'], matt: ['matt'], glass: ['glass'], use: ['glow', USE], way: ['glow', WAY], care: ['glow', CARE] };
-export function fit(root, o = {}) {   // a Blender model with materials named F_Shell, F_Colour …; o.colour = the planet's strong colour for F_Colour without vertex colours
+export function fit(root, o = {}) {   // a Blender model with materials named F_Shell, F_Colour …; o.colour = the planet's strong colour for F_Colour without vertex colours; o.one = one drawing for every node (its names, places and turns stay)
+  if (o.one) return oneMesh(root, o);
   root.traverse((q) => { if (!q.isMesh) return; const f = /^F_([A-Za-z]+)/.exec(q.material.name || ''), [k, c] = FNAME[(f ? f[1] : 'matt').toLowerCase()] || ['matt'], vc = !!q.geometry.attributes.color && c == null; q.material = material(k, { color: c ?? (vc ? null : k === 'colour' && o.colour != null ? o.colour : q.material.color.getHex()), vertexColors: vc }); q.castShadow = o.cast ?? k !== 'glow'; q.receiveShadow = true; }); return root;
+}
+
+// one drawing for every node (made by Blender D): the material becomes the number aK in every corner. Glass stays its own drawing
+function oneMesh(root, { cast = true, colour = null } = {}) {
+  const bare = (o) => !o.name || /^mesh_/.test(o.name), name = (m) => (/^F_([A-Za-z]+)/.exec(m.material.name || '') || ['', 'matt'])[1].toLowerCase(), v = V3(), col = C3(0), todo = []; root.updateMatrixWorld(true); root.traverse((o) => { if (o === root || !bare(o)) todo.push(o); });
+  for (const node of todo) {
+    const L = [], out = [], inv = node.matrixWorld.clone().invert(); (function down(o) { for (const c of o.children) if (bare(c)) { if (c.isMesh) L.push(c); down(c); } })(node); if (node.isMesh) L.push(node); if (!L.length) continue;
+    for (const glass of [false, true]) {
+      const A = L.filter((m) => (name(m) === 'glass') === glass); if (!A.length) continue; const nv = A.reduce((a, m) => a + m.geometry.attributes.position.count, 0), P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), K = new Float32Array(nv), I = []; let a = 0;
+      for (const m of A) { const g = m.geometry, p = g.attributes.position, n = g.attributes.normal, [kn, own] = FNAME[name(m)] || ['matt'], c = own == null ? g.attributes.color : null, T = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), R = new THREE.Matrix3().getNormalMatrix(T), k = kindOf(kn), turned = T.determinant() < 0; if (own != null) col.set(own); else if (kn === 'colour' && colour != null) col.set(colour); else col.copy(m.material.color);
+        for (let i = 0; i < p.count; i++) { const j = a + i; v.fromBufferAttribute(p, i).applyMatrix4(T).toArray(P, j * 3); v.fromBufferAttribute(n, i).applyMatrix3(R).normalize().toArray(N, j * 3); if (c) { C[j * 3] = c.getX(i); C[j * 3 + 1] = c.getY(i); C[j * 3 + 2] = c.getZ(i); } else col.toArray(C, j * 3); K[j] = k; }
+        const x = g.index, q = x ? x.count : p.count, at = (i) => a + (x ? x.getX(i) : i); for (let i = 0; i < q; i += 3) turned ? I.push(at(i), at(i + 2), at(i + 1)) : I.push(at(i), at(i + 1), at(i + 2)); a += p.count; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('aK', new THREE.BufferAttribute(K, 1)); g.setIndex(I); g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, glass ? material('glass', { vertexColors: true }) : material('shell', { mixed: true, vertexColors: true, glow: 1.45 })); m.castShadow = cast && !glass && !A.every((q) => ['glow', 'use', 'way', 'care'].includes(name(q))); m.receiveShadow = !glass; out.push(m); }
+    for (const m of L) { m.geometry.dispose(); if (m !== node) m.removeFromParent(); }
+    if (!node.isMesh) node.add(...out); else { const h = new THREE.Group(), up = node.parent; h.name = node.name; h.position.copy(node.position); h.quaternion.copy(node.quaternion); h.scale.copy(node.scale); h.userData = node.userData; for (const c of [...node.children]) h.add(c); h.add(...out); if (up) { up.add(h); node.removeFromParent(); } else root = h; }
+  }
+  root.traverse((o) => { for (const c of [...o.children]) if (bare(c) && !c.isMesh && !c.children.length) c.removeFromParent(); }); return root;
 }
 
 // ---------- screens: clear glass with a soft edge of light, round clear letters, big buttons that press in. The words of a task stay dark on light
