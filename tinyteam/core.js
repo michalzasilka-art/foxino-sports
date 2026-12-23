@@ -22,7 +22,7 @@ import { makeFigures } from './figs.js?v=2';
 import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=8';
 import { startScene, AREA } from './start.js?v=5';
 import { LEVELS, MAPFILE } from './levels.js?v=10';
-import { makeSound } from './sound.js?v=2';
+import { makeSound } from './sound.js?v=3';
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
@@ -336,7 +336,7 @@ $('leaveBtn').onclick = () => { sfx.click(); if (S.phase === 'play' || S.phase =
   const [figs] = await Promise.all([makeFigures({ E, low }), Promise.all(LEVELS.map((l) => import(l.file).then((m) => { l.level = m.default; l.name = l.level.name || l.name; l.powers = l.level.powers || l.powers; }).catch(quietly(l.file)))), nameReady()]); Object.assign(FIG, figs); for (const w of PEOPLE) dress(FIG[w].root, { keep: 1, self: 1.22 });   // (they keep their colours, only the light on them is new)
   bar(70, 'Putting them into the van…');
   if (MAPFILE) await import(MAPFILE).then(async (m) => { MAP = await m.makeMap({ E, levels: LEVELS.filter((l) => l.level && !l.test), low, onPlay: (id) => { GO = id; }, snd: SND, onTap: () => { tapT = 0.25; } }); MAP.hide(); }).catch((e) => { MAP = null; quietly('map.js')(e); });
-  if (MAP && !FAST) { bar(80, 'Rolling out the carpets…'); S.mode = 'split'; toMap(); MAP.show({ stars: S.stars, wins: S.wins, at: S.at, mode: 'split', me: 'a', roads: 99 }); for (let i = 0; i < 12; i++) E.step(0.05, frame); /* (all roads lie, so the van stands at its level and the card is up) */ const seen = HUD.firstMap(); await E.warm((t) => bar(82, t)); await seen; }   /* (the map drawn once with everything that is still hidden on it: else it stands still at the first look and again when a road rolls out) */
+  if (MAP && !FAST) { bar(80, 'Rolling out the carpets…'); S.mode = 'split'; toMap(); MAP.show({ stars: S.stars, wins: S.wins, at: S.at, mode: 'split', me: 'a', roads: 99 }); for (let i = 0; i < 12; i++) E.step(0.05, frame); /* (all roads lie, so the van stands at its level and the card is up) */ const seen = HUD.firstMap(); if (SND.early) SND.early(); /* (the audio engine is made here, 80 ms; it still sounds only after the first tap) */ await E.warm((t) => bar(82, t)); await seen; }   /* (the map drawn once with everything that is still hidden on it: else it stands still at the first look and again when a road rolls out) */
   menu(); $('start').classList.add('hidden'); idle(0.016); E.step(0.016); if (!FAST) { FX.warm(); await E.warm((t) => bar(92, t)); } bar(100, 'Ready!'); E.run(frame, { menu: () => S.phase === 'menu' }); $('loading').classList.add('gone');
   Object.assign(window.TT, { MAP, LEVELS, open, begin, swap, menu, toMap, frame, finish, CAMS, view: () => VIEWS, tick(d = 1 / 60) { E.step(d, frame); }, step(s, d = 1 / 60) { for (let t = 0; t < s - 1e-9; t += d) E.step(d, frame); E.draw(); return [E.tris, E.calls]; } }); if (HOLD) E.hold = true;
   mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '' }); const role = QS.get('role'), jc = (QS.get('join') || '').replace(/\D/g, '');

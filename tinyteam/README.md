@@ -90,6 +90,7 @@ One metre in the game is one centimetre of the house: a player is 1.5 m high, a 
 - Papers, signs and models for later are made in `build`, not in the moment they are needed. The level card covers `build`, the warm-up and the first painting of the cards.
 - What the page itself paints for the first time (a new kind of card, box, badge or button of yours) is painted once almost invisibly behind the level card: add a sample to `HUD.first()` in ui.js (ask C2).
 - In CSS and canvas: a gradient has at most 4 stops, no `dashed` on round boxes, no `filter`, no big blurred shadow.
+- A new sky or room (E.room) uses two small shaders of three.js that are kept alive in core.js (E.keep); the audio engine is made behind the loading bar (snd.early). Do not make a second PMREMGenerator or AudioContext in the middle of the game.
 - Check: `tests/first-use.js`, and a trace in Edge with the bot. Goal: no picture over 45 ms from GO! to the stars.
 
 **Tests for a whole level** `tests/go.js`: `const g = await (await import('/tinyteam/tests/go.js')).go('l8', {})`, then `await g(20, () => TT.G.data.r === 1)` plays with `tests/bot-l8.js` until something is true; `many('l8', [{ think: 3, wrong: 0.2 }, …])` plays whole games. `tests/alone.js` turns a two-player bot into one player who swaps (for ALONE), `tests/play-two.js` plays on two devices and compares them. Your bot is `tests/bot-<level>.js` with `makeBot({ a, b }, o)`. `g.then` of a gate comes after the next `await`, so never step for long without one.
