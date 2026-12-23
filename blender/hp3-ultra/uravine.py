@@ -196,7 +196,7 @@ def floes(g, seed, n, reach=21, fine=True):
             p, p1 = q[i], q[(i + 1) % m]
             c = 0.14
             Q += [p + (p1 - p) * c]
-            for t in (0.36, 0.64) if near and k % 3 == 0 else (0.5,):
+            for t in (0.36, 0.64) if near and k % 3 == 0 else (0.5,) if abs(x) < 13 else ():
                 Q.append(p + (p1 - p) * (t + r2.uniform(-0.07, 0.07)) - unit((p + p1) / 2) * r2.uniform(0.0, 0.10) * r)
             Q.append(p + (p1 - p) * (1 - c))
         q = np.array(Q)
@@ -211,7 +211,7 @@ def floes(g, seed, n, reach=21, fine=True):
                 (q, -0.16, ICE_M, side + (0, 0.1, 0)), (q * 0.985, -0.05, ICE_T, side * 0.8 + (0, 0.6, 0)), (q * 0.94, 0.0, lerp(ICE_T[None], WHITE, [0.5])[0], side * 0.3 + (0, 1.0, 0)), (q * snowy * (1 + 0.12 * r2.uniform(-1, 1, (m, 1))), 0.01, lerp(ICE_T[None], WHITE, [0.7])[0], side * 0.4 + (0, 1.0, 0)),
                 (q * snowy * 0.86, 0.11, M.SNOW, side * 0.25 + (0, 1.0, 0)), (q * 0.34, 0.15, M.SNOW, side * 0.05 + (0, 1.0, 0))]
         if not near:
-            rows = [rows[i] for i in (0, 2, 3, 5, 6)]
+            rows = [rows[i] for i in ((0, 2, 3, 5, 6) if abs(x) < 13 else (0, 2, 5, 6))]
         elif k % 4:
             rows = [rows[i] for i in (0, 2, 3, 4, 5, 6)]
         V = np.concatenate([o + tilt(P * (1, 0, 1) + (0, h, 0)) for P, h, _, _ in rows] + [[o + (0, 0.16, 0)]])
@@ -225,17 +225,22 @@ def floes(g, seed, n, reach=21, fine=True):
 
 
 def rims(g, fine=True):
-    """as Gorge.rims, softer: snow behind the blocks of both edges, blown into low waves (flat where he rides)"""
+    """as Gorge.rims: the snow behind the blocks of both edges. The ridden snow of ULTRA ends there with a cut edge (0 to 0.27 m high, highest at its side ridges): this lip covers it by a few centimetres and dives under it half a metre further on. Its front is a thick rounded cap that goes down into the rock: nobody looks under it"""
     out = []
-    xs = np.linspace(-34, 34, 69 if fine else 24)
-    E = (0.55, 0.9, 1.5, 2.3, 3.3, 4.6) if fine else (0.55, 2.2, 4.6)
+    xs = np.linspace(-34, 34, 69) if fine else np.array([-34, -26, -19, -13, -10, -8, -6.5, -4.8, -3, 0, 3, 4.8, 6.5, 8, 10, 13, 19, 26, 34.0])
+    k = g.bank
+    E = np.array((0.24, 0.26, 0.30, 0.45, 0.75, 0.5 * (0.75 + k), k - 0.1, k + 0.4, k + 0.9, max(4.6, k + 2.4)) if fine else (0.24, 0.30, 0.45, k - 0.1, k + 0.4, max(4.6, k + 2.4)))
+    col = lerp(np.repeat(M.SNOW[None], len(E), 0), hexl("#8FB0EA"), np.interp(E, (0.24, 0.26, 0.30, 0.45), (0.75, 0.40, 0.10, 0.0)))
+    lip = np.interp(np.abs(xs), (4.0, 5.2, 6.4, 8.2, 10.0, 12.0), (0.13, 0.19, 0.32, 0.32, 0.17, 0.12))
     for sd, zw, rim in ((-1, g.z0, g.near), (1, g.z1, g.far)):
         P = np.empty((len(xs), len(E), 3))
         for j, e in enumerate(E):
-            y = np.array([float(rim(np.array([x]), np.array([zw + sd * max(e, g.bank + 0.15)]))[0]) for x in xs])
-            wave = 0.14 * noise(xs / 2.3, e / 1.4, seed=61) * sst(5.0, 8.0, np.abs(xs)) * (0 < j < len(E) - 1)
-            P[:, j] = np.stack([xs, y - np.where(np.abs(xs) < 4.5, 0.14, 0.0) + (-0.25 if j == len(E) - 1 else 0.12) + wave, np.full(len(xs), zw + sd * e)], 1)
-        out.append(sheet(P, np.broadcast_to(M.SNOW, P.shape).copy(), (0, 1, 0)))
+            y = np.array([float(rim(np.array([x]), np.array([zw + sd * max(e, k + 0.15)]))[0]) for x in xs])
+            in_ = np.interp(e, (0.24, 0.26, 0.30, 0.45, 0.75, k + 0.4, k + 0.9, E[-1]), (-1.50, -0.75, -0.32, -0.08, 0.0, 0.0, 1.0, 1.0))
+            up = lip * (1 - max(0, in_)) + (-0.10 if e < E[-1] else -0.30) * max(0, in_) + min(0, in_)
+            wave = 0.14 * noise(xs / 2.3, e / 1.4, seed=61) * sst(9.0, 13.0, np.abs(xs)) * (0 < j < len(E) - 1)
+            P[:, j] = np.stack([xs, y + up + wave, zw + sd * (e + (0.10 * noise(xs / 1.9, sd * 3.0, seed=62) + 0.04) * (e < 0.7))], 1)
+        out.append(sheet(P, np.broadcast_to(col[None], P.shape).copy(), (0, 1, 0)))
     return M.join(out)
 
 
@@ -250,18 +255,20 @@ def fall(rs, x0, x1, y0, top, z, fine=True, col=1.25, throw=1.0):
     r2 = np.random.RandomState(int(abs(x0 * 10)) + 5)
     U = []                                                                             # (x, how far out 0..1 on the big column, big column, small rib 0..1)
     for i, (a, w) in enumerate(xs):
-        k = max(1, int(round(w / 0.42)))
+        k = max(1, int(round(w / 0.52)))
         cut = np.r_[0, np.sort((np.arange(1, k) + r2.uniform(-0.25, 0.25, k - 1)) / k), 1]
         for u in range(k):
             for j in range(3 if fine else 2):
                 t = cut[u] + (cut[u + 1] - cut[u]) * j / (3 if fine else 2)
                 U.append((a + w * t, math.sin(math.pi * t) ** 0.55 if t > 0 else 0.0, i, abs(math.sin(math.pi * j / (3 if fine else 2))) ** 0.7, cut[u + 1] - cut[u]))
     U.append((xs[-1][0] + xs[-1][1], 0.0, len(xs) - 1, 0.0, 0.3))
-    V = np.r_[np.linspace(0, 0.97, 16 if fine else 11), 1.0, 1.06]
+    V = np.r_[np.linspace(0, 0.97, 13 if fine else 11), 1.0, 1.03, 1.06]
     P, K = np.empty((len(V), len(U), 3)), np.empty((len(V), len(U), 3))
     mid = (x0 + x1) / 2
     for i, v in enumerate(V):
         for j, (u, b, c, rib, rw) in enumerate(U):
+            if v > 1.02:                                                               # (the columns overlap a little: on top that would be teeth)
+                u = U[0][0] + (U[-1][0] - U[0][0]) * j / (len(U) - 1)
             w, t = xs[c][1], top(u)
             vv = min(1.0, max(0.0, v + (len_[c] if 0.1 < v < 0.9 else 0)))
             y = y0 + (t - y0) * min(v, 1.0)
@@ -274,8 +281,9 @@ def fall(rs, x0, x1, y0, top, z, fine=True, col=1.25, throw=1.0):
                 out = -1.1
             xx = mid + (u - mid) * (1.12 - 0.22 * min(v, 1.0))
             if v >= 0.99:
-                out = 0.30 if v < 1.03 else -1.9
-                y = t + (0.16 if v < 1.03 else 0.0)
+                f = float(noise(np.array(u * 0.9), 3.0, seed=79))                          # the snow on top: a soft cushion with an uneven rim
+                out = 0.30 if v < 1.02 else (-0.45 if v < 1.05 else -1.35 + 0.55 * f)
+                y = t + (0.10 if v < 1.02 else (0.30 + 0.10 * f if v < 1.05 else -0.12))
             P[i, j] = (xx, y, z - out)
             q = 0.5 + 0.5 * float(noise(np.array(u * 1.7), v * 9.0, seed=8))
             crease = lerp(ICE_B[None], ICE_M, [0.32 + 0.40 * v])[0]
@@ -283,8 +291,13 @@ def fall(rs, x0, x1, y0, top, z, fine=True, col=1.25, throw=1.0):
             K[i, j] = lerp(crease[None], light[None], [min(1.0, 0.25 * (b > 0.02) + 0.85 * rib + 0.15 * b)])[0]
             if v > 0.97:
                 K[i, j] = M.SNOW
-    m = sheet(P, np.clip(K, 0, 1), (0, 0.2, -1))
-    L = [m]
+    K, k = np.clip(K, 0, 1), len(V) - 3                                                 # front and top are two sheets: the back of the cushion looks the other way
+    def slopes(Q, o):
+        n = unit(np.cross(np.gradient(Q, axis=0), np.gradient(Q, axis=1)))
+        return n * np.where((n * np.asarray(o, float)).sum(2) < 0, -1, 1)[..., None]
+    Na, Nb = slopes(P[:k + 1], (0, 0.2, -1)), slopes(P[k:], (0, 1, 0))
+    Na[-1] = Nb[0] = unit(Na[-1] + Nb[0])                                              # (a round edge between them)
+    L = [sheet(P[:k + 1], K[:k + 1], (0, 0.2, -1), N=Na), sheet(P[k:], K[k:], (0, 1, 0), N=Nb)]
     if fine:
         ic = []
         for v, o, per in ((0.97, 0.85, 2.0), (0.80, 1.35, 1.7), (0.43, 1.75, 1.5)):       # rows of icicles from the edge and from both steps, long ones in the middle of a row
@@ -323,11 +336,20 @@ def rivers(only=None):
         E = eyes(-70, 24, (0.3, 3.0, 9.0), (-6, 0, 6))
         E[:, 1] += [C.y(g.S.s + float(q)) - g.y0 for q in E[:, 2]]
         CFG["rock"]["eyes"] = E
-        return old[3](g, *a, **k)
+        lip = [float(r(np.array([0.0]), np.array([q]))[0]) for r, q in ((g.near, g.z0 - 0.7), (g.far, g.z1 + 0.7))]
+        log("    edges", [round(q, 2) for q in lip])
+        CFG["rock"]["less"] = lambda P: np.where(np.abs(P[:, 0]) < 4.2, np.interp(np.where(P[:, 2] < 0, lip[0], lip[1]) - P[:, 1], (0.9, 2.0), (0.22, 1.0)), 1.0)   # (calm only at the edge he rides over, the bank below it is rock like the rest)
+        B = old[3](g, *a, **k)
+        for b in B:                                                                      # (the planes, cracks and chips take away up to half a metre: beside the way the steps of the slope keep their height)
+            V = np.concatenate([p for _, p in stone.solid(b.planes)])
+            if V[:, 2].mean() > g.z1 and np.abs(V[:, 0]).min() > 5.5 and not b.small:
+                b.planes = [(n, d + (0.42 if n[1] > 0.55 else 0.38 * abs(n[0]))) for n, d in b.planes]
+                b.D = np.array([d for _, d in b.planes])
+        return B
     G.Gorge.walls = blocks
     zone = lambda x: 0 if abs(x) < 13 else (1 if abs(x) < 27 else 2) * (1 if x > 0 else -1)
     CFG.clear()
-    CFG.update(key=lambda a, b, c: ("far" if c[2] > 0 else "near", zone(c[0])), share=lambda q: (1.0 if q[0] == "far" else 0.62) * (1.0, 0.55, 0.22)[abs(q[1])], vox=lambda q: (0.11, 0.14, 0.2)[abs(q[1])], face=lambda q: np.array((0, 0, -1.0 if q[0] == "far" else 1.0)), tris=(6200, 1700), snow=(1900, 500),
+    CFG.update(key=lambda a, b, c: ("far" if c[2] > 0 else "near", zone(c[0])), share=lambda q: (1.0 if q[0] == "far" else 1.15) * (1.0, 0.42, 0.15)[abs(q[1])], vox=lambda q: (0.11, 0.14, 0.2)[abs(q[1])], face=lambda q: np.array((0, 0, -1.0 if q[0] == "far" else 1.0)), tris=(5900, 1700), snow=(1500, 440),
                rock=dict(rimh=(0.62, 0.05, 0.55), relief=0.24, least=-0.3, size=1.3, limit=16, thick=0.5, steps=0.0, ice=34, n_clefts=4, n_splinters=0, less=lambda P: np.where(np.abs(P[:, 0]) < 4.2, 0.22, 1.0), ice_ok=lambda P: np.abs(P[:, 0]) > 4.6))
     make_river, blank = G.river, []
 
@@ -645,9 +667,9 @@ def bars(fine=True):
         head = [a + (0, -0.62, -0.75), a + (0, -0.40, -0.60), a + (0, -0.20, -0.42), a + (0, -0.07, -0.22), a + (0, -0.015, -0.08)]
         tail = [b + (0, -0.012, 0.08), b + (0, -0.06, 0.22), b + (0, -0.18, 0.42), b + (0, -0.38, 0.60), b + (0, -0.60, 0.75)]
         L = [R0.tube(head + P[:1] + P[1:-1:2] + P[-1:] + tail, r, col, 13, end=DARK)]
-        for q in s[2:-1:2]:                                                               # sleeves, a hair thicker than the bar and only under its upper side
-            p = (-d, y(q) - r - 0.006, q - S0)
-            L.append(ring(p, r * 0.98, r + 0.005, 13, lerp(np.asarray(col)[None], DARK, [0.45])[0], q - S0 - 0.09, q - S0 + 0.09))
+        for q in s[2:-1:2]:                                                               # sleeves: 2 cm lower than the bar, so they stand out below and stay inside it on top, where the board slides (never in one plane with it)
+            p = (-d, y(q) - r - 0.020, q - S0)
+            L.append(ring(p, r * 0.98, r + 0.014, 13, lerp(np.asarray(col)[None], DARK, [0.45])[0], q - S0 - 0.09, q - S0 + 0.09))
         for q in np.arange(R["s0"] + 0.9, R["s1"], 4.0):
             h, z = y(q) - 2 * r, q - S0
             L += [box((-d, (h - 0.5) / 2, z), (0.045, h + 0.5, 0.17), DARK, drop=((1, -1),)), box((-d, (h - 0.5) / 2, z - 0.085), (0.12, h + 0.5, 0.022), DARK, drop=((1, -1),)), box((-d, (h - 0.5) / 2, z + 0.085), (0.12, h + 0.5, 0.022), DARK, drop=((1, -1),))]      # an I-beam
