@@ -7,7 +7,7 @@ import * as THREE_ from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { LOW, PHONE } from '/sports/perf.js?v=4';
-import { ULTRA, load as loadU, getJson, uFile } from '/sports/ultra.js?v=1';
+import { ULTRA, load as loadU, early, getJson, uFile } from '/sports/ultra.js?v=1';
 import { makeFastAsk } from '../toy/toyask.js?v=2';
 import { WORLDS, toyWorld, applyToy, makeBlobs, makeShade } from '../toy/toykit.js?v=4';
 import { makeToyFx } from '../toy/toyfx.js?v=4';
@@ -24,6 +24,7 @@ import { makeUI } from './hp3ui.js?v=1';
 import { makePodium } from './podium-hp3.js?v=1';
 import { makeSound } from './hp3snd.js?v=1';
 
+early();   // (Ultra: its files come side by side with the normal start)
 const QS = new URLSearchParams(location.search), COURSE_V = 2, cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), mix = (a, b, t) => a + (b - a) * t, ORD = ['st', 'nd', 'rd', 'th'], TAU = Math.PI * 2;
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const world = (n, alt) => (WORLDS[n] ? n : alt), GOLD = world('alps-gold', 'snow'), BLUE = world('alps-blue', 'snow'), NIGHT = world('alps-night', 'night');   // (Coder 3's three Alpine lights; until they are there the kit's snow and night)
