@@ -41,14 +41,20 @@ def donut(n=10):
     a = np.arange(5) * 72 + 54; m = []; A = 2 * np.pi * np.arange(n) / n; r, R = 0.20, 0.34; P = np.array([[((R + r * np.cos(np.radians(b))) * np.sin(t), r * np.sin(np.radians(b)), (R + r * np.cos(np.radians(b))) * np.cos(t)) for t in A] for b in np.append(a, a[0])]); N = np.array([[(np.cos(np.radians(b)) * np.sin(t), np.sin(np.radians(b)), np.cos(np.radians(b)) * np.cos(t)) for t in A] for b in np.append(a, a[0])]); return cells(P, N, lambda i, j: (PINK if i in (0, 1) else BUN, 'colour'))
 def burger(n=10): return spin([(0, -0.36), (0.44, -0.33), (0.49, -0.12), (0.55, -0.10), (0.55, 0.0), (0.60, 0.03), (0.50, 0.11), (0.42, 0.28), (0, 0.42)], [BUN2, BUN, PATTY, PATTY, SALAD, SALAD, BUN, BUN], n)
 def egg(n=10): return spin([(0, -0.07), (0.54, -0.03), (0.50, 0.06), (0.24, 0.07), (0.17, 0.18), (0, 0.23)], [WHITE_, WHITE_, WHITE_, YOLK, YOLK], n)
-def cone(n=9): return spin([(0, -0.62), (0.28, 0.02), (0.37, 0.10), (0.30, 0.36), (0, 0.50)], [BUN, BUN2, PINK, PINK], n, 'colour', 75)
+def cone(n=12): return spin([(0, -0.62), (0.28, 0.02), (0.38, 0.10), (0.34, 0.32), (0.19, 0.46), (0, 0.51)], [BUN, BUN2, PINK, PINK, PINK], n, 'colour', 75)
 def shake(n=9): return join([spin([(0, -0.45), (0.22, -0.45), (0.33, 0.20), (0.35, 0.32), (0, 0.50)], [RED, RED, CREAM, CREAM], n), tube([(0.06, 0.36, 0), (0.18, 0.80, 0)], 0.05, 3, col=RED, mat='colour')])
 def cheese():
-    P = np.array([(-0.40, 0, 0.0), (0.42, 0, -0.34), (0.42, 0, 0.34)]); lo, hi = P + [0, -0.18, 0], P + [0, 0.18, 0]; c = np.array([0.15, 0, 0]); inn = lambda q, k, y: (q - c) * [k, 1, k] + c + [0, y, 0]
-    return smooth(grid(np.stack([np.repeat((lo.mean(0) + [0, -0.05, 0])[None], 3, 0), inn(lo, 0.88, -0.05), lo, hi, inn(hi, 0.88, 0.05), np.repeat((hi.mean(0) + [0, 0.05, 0])[None], 3, 0)]), closed=True, col=CHEESE, mat='colour', out=lambda q: q - c), 40)
-def berry(n=9): return spin([(0, -0.48), (0.31, -0.08), (0.36, 0.14), (0.20, 0.30), (0, 0.33)], [BERRY, BERRY, BERRY, SALAD], n, 'colour', 80)
+    """a wedge with round corners"""
+    C = np.array([(-0.50, 0.0), (0.44, -0.40), (0.44, 0.40)]); r = 0.13; c = np.array([0.12, 0.0]); X = []
+    for k in range(3):
+        p, a, b = C[k], C[k - 1], C[(k + 1) % 3]; u, v = unit(a - p), unit(b - p); m = unit(u + v); s = np.sqrt((1 - u @ v) / 2); o = p + m * r / s; 
+        n0, n1 = np.array([u[1], -u[0]]), np.array([v[1], -v[0]]); n0 = n0 if n0 @ m < 0 else -n0; n1 = n1 if n1 @ m < 0 else -n1
+        for t in (0, 0.33, 0.67, 1): X.append(o + unit(n0 * (1 - t) + n1 * t) * r)
+    X = np.array(X); L = lambda f, y: np.stack([c[0] + (X[:, 0] - c[0]) * f, np.full(len(X), y), c[1] + (X[:, 1] - c[1]) * f], 1)
+    return smooth(grid(np.stack([L(0.0, -0.21), L(0.84, -0.21), L(1, -0.13), L(1, 0.13), L(0.84, 0.21), L(0.0, 0.21)]), closed=True, col=CHEESE, mat='colour', out=lambda q: q - np.array([c[0], 0, c[1]])), 50)
+def berry(n=14): return spin([(0, -0.50), (0.12, -0.44), (0.27, -0.20), (0.36, 0.06), (0.34, 0.22), (0.20, 0.33), (0, 0.36)], [BERRY, BERRY, BERRY, BERRY, BERRY, SALAD], n, 'colour', 80)
 def cakes(n=8): return spin([(0, -0.26), (0.47, -0.24), (0.47, -0.07), (0.40, 0.0), (0.47, 0.07), (0.45, 0.20), (0, 0.27)], [BUN, BUN, CREAM, CREAM, BUN, CHOC], n)
-def tomato(n=8): return spin([(0, -0.34), (0.42, -0.10), (0.38, 0.22), (0.15, 0.32), (0, 0.30)], [RED, RED, RED, SALAD], n, 'colour', 80)
+def tomato(n=13): return spin([(0, -0.35), (0.26, -0.29), (0.42, -0.06), (0.38, 0.20), (0.17, 0.32), (0, 0.30)], [RED, RED, RED, RED, SALAD], n, 'colour', 80)
 
 
 def ring(R, n=8, near=True):
@@ -98,12 +104,12 @@ def sign(near=True):
 
 R0 = 4.5
 def planet1(near=True):
-    n = 24 if near else 12; h = 3.02; big = 1.30
+    n = 32 if near else 12; h = 3.02; big = 1.30
     if near:
-        lat = [-90, -56, -31, -25, -12, 1, 7, 24, 42]
+        lat = [-90, -60, -42, -31, -25, -18.5, -12, -5.5, 1, 7, 19, 31, 42]
         def pick(i, j):
-            if i in (3, 4): return (RED, 'colour') if (i + j) % 2 else (PEARL, 'shell')
-            if i in (2, 5): return METAL, 'metal'
+            if i in (4, 5, 6, 7): return (RED, 'colour') if (i // 2 + j) % 2 else (PEARL, 'shell')
+            if i in (3, 8): return METAL, 'metal'
             return (PEARL2 if i == 0 else PEARL, 'shell')
     else:
         lat = [-90, -50, -25, -12, 1, 42]; pick = lambda i, j: ((RED, 'colour') if (i + j) % 2 else (PEARL, 'shell')) if i in (2, 3) else (PEARL, 'shell')

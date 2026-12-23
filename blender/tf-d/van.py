@@ -29,7 +29,7 @@ def quat(R):
 def wheel(near=True):
     """a smooth pearl shell, its axle along x, outside = +x: a ring of light in the hub, a little turbine in it (so one sees it turn); hollow behind"""
     r = FOLD['r']; n = 16 if near else 8; T = rot('z', -90)
-    if near: m = spin([(0, -0.17), (0.13, -0.20), (0.36, -0.175), (r, -0.07), (r, 0.07), (0.355, 0.175), (0.285, 0.155)], [METAL, PEARL, PEARL, PEARL, PEARL, LIGHT], n, 'shell', 75)
+    if near: m = spin([(0, -0.235), (0.17, -0.225), (0.225, -0.205), (0.36, -0.165), (r, -0.06), (r, 0.07), (0.355, 0.175), (0.285, 0.155)], [PEARL, LIGHT, PEARL, PEARL, PEARL, PEARL, LIGHT], n, 'shell', 75)
     else: m = spin([(0, -0.20), (0.38, -0.16), (r, 0.0), (0.36, 0.16), (0.22, 0.15)], [PEARL, PEARL, PEARL, LIGHT], n, 'shell', 75)
     m.m[np.abs(m.C - METAL).sum((1, 2)) < 1e-6] = MATS.index('metal')
     m.m[np.abs(m.C - LIGHT).sum((1, 2)) < 1e-6] = MATS.index('glow'); a = 2 * np.pi * np.arange(n) / n; rr = 0.285 if near else 0.22
@@ -42,12 +42,12 @@ def wheel(near=True):
 
 def arch(near=True):
     """the yellow arch over a wheel (its axle at the origin, along x)"""
-    r = FOLD['r'] + 0.07; T = rot('z', -90) ; pts = [(r, -0.20), (r + 0.07, -0.19), (r + 0.11, 0.0), (r + 0.07, 0.19), (r, 0.20), (r, -0.20)] if near else [(r, -0.20), (r + 0.10, 0.0), (r, 0.20), (r, -0.20)]; k = 9 if near else 5; A = np.radians(np.linspace(-98, 98, k + 1))
+    r = FOLD['r'] + 0.07; T = rot('z', -90) ; pts = [(r, -0.20), (r + 0.05, -0.215), (r + 0.095, -0.155), (r + 0.112, -0.022), (r + 0.112, 0.022), (r + 0.095, 0.155), (r + 0.05, 0.215), (r, 0.20), (r, -0.20)] if near else [(r, -0.20), (r + 0.10, 0.0), (r, 0.20), (r, -0.20)]; k = 16 if near else 5; A = np.radians(np.linspace(-98, 98, k + 1))
     # the angle runs round the axle; 0 = up
-    P = np.array([[(x, q * np.cos(a), q * np.sin(a)) for a in A] for q, x in pts]); c = lambda p: p * [0, 1, 1]; L = [grid(P[i:i + 2], col=YEL, mat='colour') for i in range(len(pts) - 1)]
-    for i, g in enumerate(L):
-        f = np.cross(g.P[:, 1] - g.P[:, 0], g.P[:, 2] - g.P[:, 0]); o = c(g.P.mean(1)) * (1 if i < len(pts) - 2 else -1)
-        if np.sum(f * o) < 0: g.P = g.P[:, ::-1].copy()
+    P = np.array([[(x, q * np.cos(a), q * np.sin(a)) for a in A] for q, x in pts]); c = lambda p: p * [0, 1, 1]; L = [grid(P[i:i + 2], col=c0, mat=m0) for i in range(len(pts) - 1) for c0, m0 in [(LIGHT, 'glow') if near and i == 3 else (PEARL, 'shell') if i in ((2, 4) if near else (0, 1)) else (YEL, 'colour')]]
+    g = L[len(L) // 2 - (1 if near else 1)]; f = np.cross(g.P[:, 1] - g.P[:, 0], g.P[:, 2] - g.P[:, 0])      # (one winding for the whole profile: the strip on top looks away from the axle)
+    if np.sum(f * c(g.P.mean(1))) < 0:
+        for g in L: g.P = g.P[:, ::-1].copy()
     for j in (0, k):
         F = P[:-1, j]; m0 = F.mean(0); t = np.array([[m0, F[i], F[(i + 1) % len(F)]] for i in range(len(F))]); q = tris(t, None, YEL, 'colour'); want = np.array([0, -np.sin(A[j]), np.cos(A[j])]) * (1 if j else -1)
         if np.sum(np.cross(q.P[:, 1] - q.P[:, 0], q.P[:, 2] - q.P[:, 0]) @ want) < 0: q.P = q.P[:, ::-1].copy()
@@ -55,20 +55,20 @@ def arch(near=True):
     return smooth(join(L), 50)
 
 
-def tailpart(L, r0, r1, near, first=False, last=False):
+def tailpart(L, r0, r1, near, first=False, last=False, n=0):
     """one bead of the tail: from its joint (origin) along -z, L long; ball at the joint, so it can turn in the part before it; pearl above, yellow below"""
-    n = 14 if near else 7; Z = [(-0.55 if not first else -0.22, 0.62 if not first else 0.97), (0.0, 1.0), (0.45, 0.90), (1.0, None), (1.04, None)] if near else [(-0.35, 0.8), (0.4, 0.92), (1.02, None)]
+    n = n or (24 if near else 7); Z = [(-0.55 if not first else -0.22, 0.62 if not first else 0.97), (0.0, 1.0), (0.30, 0.95), (0.62, 0.85), (1.0, None), (1.04, None)] if near else [(-0.35, 0.8), (0.4, 0.92), (1.02, None)]
     if last: Z = Z + [(1.10, -1)]
-    pts = [(0.0 if k == -1 else r0 * k if k else r1 * (1.10 if z <= 1.03 else 0.92), (z * r0 if z < 0 else z * L)) for z, k in Z]; A = 2 * np.pi * (np.arange(n) + 0.5) / n
+    pts = [(0.0 if k == -1 else r0 * k if k else r1 * ((1.10 if near else 1.0) if z <= 1.03 else 0.92), (z * r0 if z < 0 else z * L)) for z, k in Z]; A = 2 * np.pi * (np.arange(n) + 0.5) / n
     P = np.array([[(q * np.sin(a), q * np.cos(a), -z) for a in A] for q, z in pts]); pr = np.array(pts); t = np.gradient(pr, axis=0); N = np.array([[(np.sin(a) * t[i, 1], np.cos(a) * t[i, 1], t[i, 0]) for a in A] for i in range(len(pts))]); N = unit(N)
     low = lambda j: np.cos(2 * np.pi * (j + 1) / n) < -0.30
-    m = cells(P, N, lambda i, j: (LIGHT, 'glow') if near and i == 3 else ((YEL, 'colour') if low(j) else (PEARL, 'shell')))
+    m = cells(P, N, lambda i, j: (LIGHT, 'glow') if near and i == 4 else ((YEL, 'colour') if low(j) else (PEARL, 'shell')))
     return m
 
 
 def fin():
     """one fluke of the tail, to +x, flat in x and z (ahead = +z)"""
-    X = np.array([(0.02, 0.14), (0.40, 0.10), (0.80, -0.12), (0.92, -0.36), (0.74, -0.36), (0.42, -0.20), (0.06, -0.18)]); c = X.mean(0); U = lambda f, h: np.stack([c[0] + (X[:, 0] - c[0]) * f, np.full(len(X), h), c[1] + (X[:, 1] - c[1]) * f], 1)
+    X = smoothpath([(0.02, 0.14), (0.40, 0.11), (0.78, -0.10), (0.93, -0.33), (0.88, -0.41), (0.72, -0.35), (0.42, -0.20), (0.02, -0.18)], 20, True); c = np.array([0.45, -0.08]); U = lambda f, h: np.stack([c[0] + (X[:, 0] - c[0]) * f, np.full(len(X), h), c[1] + (X[:, 1] - c[1]) * f], 1)
     return smooth(grid(np.stack([U(0.01, -0.07), U(0.72, -0.06), U(1, 0), U(0.72, 0.06), U(0.01, 0.07)]), closed=True, col=YEL, mat='colour', out=lambda p: p - np.array([c[0], 0, c[1]])), 70)
 
 
@@ -99,15 +99,15 @@ def horn(near=True):
     R = rot('x', 90); return join([lathe([(0.03, -0.20), (0.035, 0.04), (0.07, 0.17), (0.165, 0.27), (0.05, 0.15), (0, 0.10)], 10, BRASS, 'metal', 50).turn(R), ball(0.10, 8, 5, col=CORAL, mat='colour').move(0, 0, -0.26), tube([(0, 0, 0), (0.13, -0.10, 0)], 0.03, 4, col=METAL, caps=False)])
 
 
-def lamp(near=True, r=0.265):
-    R = rot('x', 90); n = 16 if near else 7
+def lamp(near=True, r=0.265, n=0):
+    R = rot('x', 90); n = n or (26 if near else 7)
     ring = lathe([(r * 1.02, -r * 0.7), (r * 1.20, -r * 0.1), (r * 1.10, r * 0.14), (r * 0.96, r * 0.08)] if near else [(r * 1.0, -r * 0.7), (r * 1.15, r * 0.1), (r * 0.95, r * 0.1)], n, METAL, 'metal', 60).turn(R)
-    eye = ball(r, n, 3 if near else 1, 1, 0.80, 1, 4, 90, LIGHT, 'glow').turn(R); eye = shade(eye, lambda P, N: (0.72 + 0.28 * sst(-0.8, 0.5, P[..., 1] / r))[..., None] * np.array([1, 1, 1.0])); return ring, eye
+    eye = ball(r, n, 4 if near else 1, 1, 0.80, 1, 4, 90, LIGHT, 'glow').turn(R); eye = shade(eye, lambda P, N: (0.72 + 0.28 * sst(-0.8, 0.5, P[..., 1] / r))[..., None] * np.array([1, 1, 1.0])); return ring, eye
 
 
-def lid(r=0.265):
+def lid(r=0.265, n=14):
     """half a cap over the eye: closed = it covers the upper half and more. It turns round x: -62 degrees = wide open (hidden above), +35 = shut"""
-    n = 8; a = np.linspace(0, np.pi, n + 1); B = np.radians([-4, 28, 62, 90]); R = r * np.array([1.07, 1.07, 1.03])
+    a = np.linspace(0, np.pi, n + 1); B = np.radians([-4, 20, 44, 68, 90] if n > 8 else [-4, 28, 62, 90]); R = r * np.array([1.07, 1.07, 1.03])
     P = np.array([[(np.cos(t) * R[0], np.sin(t) * np.cos(b) * R[1] * 1.0, np.sin(t) * np.sin(b) * R[2]) for t in a] for b in B]); return smooth(grid(P, col=YEL, mat='colour', out=lambda p: p), 80)
 
 
@@ -154,7 +154,7 @@ def build(near=True):
     N = [dict(name=pre + 'van'), dict(name=pre + 'body', parent=pre + 'van', mesh=join([m, glass]))]
     if near: N.append(dict(name='door', parent='van', at=hinge, mesh=shade(join(door), lambda P, N: 0.84 + 0.16 * sst(0.34, 1.05, P[..., 1])).move(*-hinge)))
     # the smile: a line of light that lies on the mouth; scale y = how much he smiles, -1 = sad
-    x = np.linspace(-0.44, 0.44, 11 if near else 5); y = 0.115 * ((x / 0.44) ** 2 - 0.55); ss = b.onto(np.stack([x, y], 1), (0, 0.72), 'front', 0.030); ss[:, 2] = np.maximum(ss[:, 2], b.onto(np.stack([x, -y], 1), (0, 0.72), 'front', 0.030)[:, 2]); o = np.array([0, 0.72, 0.0]); N.append(dict(name=pre + 'smile', parent=pre + 'van', at=o, mesh=tube(ss - o, 0.034, 3, col=LIGHT, mat='glow', up=b.normal(ss), flat=0.5, caps=near)))
+    x = np.linspace(-0.44, 0.44, 11 if near else 5); y = 0.115 * ((x / 0.44) ** 2 - 0.55); ss = b.onto(np.stack([x, y], 1), (0, 0.72), 'front', 0.030); o = np.array([0, 0.72, 0.0]); N.append(dict(name=pre + 'smile', parent=pre + 'van', at=o, mesh=tube(ss - o, 0.034, 3, col=LIGHT, mat='glow', up=b.normal(ss), flat=0.5, caps=near)))
     r, e = lamp(near)
     for sx, s in ((1, 'L'), (-1, 'R')):
         p = b.onto(np.array([[0.0, 0.0]]), (sx * 0.95, 0.96), 'front', 0.02)[0]; q = [np.sin(0.04) * -1, sx * np.sin(0.21), 0, np.cos(0.21)]; q = list(np.array(q) / np.linalg.norm(q)); N.append(dict(name=pre + 'lamp_' + s, parent=pre + 'van', at=p, rot=q, mesh=join([r, e])))
