@@ -20,6 +20,7 @@ import { paintedSky, makePost } from '../look.js?v=6';
 import { makeMood, MOODS } from '../mood.js?v=4';   // (2026-12-15, Michal's style guide: mood presets; ?look=2 while it is tried, ?mood=day|morning|sunset|night|snowfall)
 import { loadXmasKit, placeKit, stringLights, bulbGlows } from '../xmas.js?v=5';
 import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4'; import { quietSteps } from '/sports/quietstep.js?v=1';   /* (23 Dec 2026: the step down to the plain picture without a stop on PCs) */
+import { firstPaint } from '../firstpaint.js?v=1';
 import { mountQuality } from '/sports/quality-ui.js?v=1';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: nothing pops in after the loading screen; the memory rules for cheap phones)
 import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts snow dots (paddling: water drops) from the tapped word)   // (2026-11-24, the user: a Christmas atmosphere in every sport)
 
@@ -783,6 +784,8 @@ $('muteBtn').classList.toggle('muted', isMuted());
   if (CAST && !POSTFX.GFX.forced) { const G = POSTFX.GFX; for (const lvl of [1, 0]) if (lvl < G.level && !(lvl === 0 && wStates.length > 1)) wStates.push((run) => { const l = G.level, t = G.t, sh = renderer.shadowMap.enabled, rt = renderer.getRenderTarget(); G.level = lvl; G.t = 0; renderer.shadowMap.enabled = lvl > 0; try { renderer.setRenderTarget(lvl > 0 ? POSTFX.target() : null); run(); } finally { G.level = l; G.t = t; renderer.shadowMap.enabled = sh; renderer.setRenderTarget(rt); } }); }
   try { await warmAll(renderer, scene, camera, { text: (t) => bar(100, t), states: wStates, draw: () => POSTFX.draw(scene, camera, E.focus) }); } catch (e) { console.warn('warm', e); }
   if (MOD.warm) { try { await MOD.warm(E); } catch (e) { console.warn('warm', e); } }
+  // (2026-12-23, C3) the browser's own first paint of the big words, the plates, the question panel and the end screen: once behind the loading screen, or the game stood still 0.1 to 0.6 s at each of them
+  if (!CAST && QP.get('firstpaint') === '1') { try { E.painted = await firstPaint({ E, extra: MOD.firstPaint ? (k) => MOD.firstPaint(E, k) : null, ask: MOD.askHow || 'steer' }); } catch (e) { console.warn('first paint', e); } }
   bar(100, 'Ready!'); $('loading').classList.add('gone');
   renderStart(); if (!CAST && !Q.has('cls')) mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '' });
   window.SNOW = E;
