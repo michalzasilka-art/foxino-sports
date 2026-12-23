@@ -46,12 +46,12 @@ Forms: no ending, `_LOD1`, `_LOD2`. **VOLT 6874 / 3060 / 944, PIX 7042 / 3192 / 
 One more drawing per hero, no stencil buffer, no pass over the picture, the same on Low: a bigger skin inside out, pushed out along welded normals and set .22 m back in depth, so his own arms and legs cover it and only the line towards the world stays. 11 mm, never thinner than 1.6 points, whatever the lens: it asks the renderer before every drawing, so split screen needs nothing. `CONTOUR` in hero.js holds the numbers. Head and hands use the same form as the body, the rest the next lighter one. Weak point: under the soles the ground covers it.
 
 ## For figs.js (Coder 5)
-Tested on a copy of your joints with your moves (tt5, dace89c1), your files are unchanged.
+**Done: both heroes run in the game since tf/c5 d25fcab3 (Coder 5).** The numbers below are the ones of the game where it says so; the van seats (map.js, Coder 3) are still open. First tested on a copy of the joints of tt5 dace89c1.
 
 1. **Both have Rob's skeleton now.** So the `b` numbers of gadgets.json fit both heroes: `hold.b`, `left.b`, `touch.*.b`, `stand.b`. In the test all five things (wheel, lever, key, tray for two, handle) have 0 mm between hand and grip, all 14 gadgets sit in the hand. The `a` numbers and `P.hugA` are Foxino's.
 2. **The wide head needs room.** `const room = headRoom({ THREE, bones });` then `room.off()` before `L.undo()` and `room(l, r)` right after `L.update(..)` + `updateMatrixWorld`, BEFORE a gadget is put into the hand; `0` for a hand that holds a thing of touch (`H.w > 0`). It has to come after the living layer, because that one brings the arm up to 15 cm further. Without it: high five 32 cm of the hand in the head, palm 28, scratch 12, yay 10. With it: hands at most 2 cm, forearm 4 cm. What stays is the upper arm under the edge of the head (shrug 9 cm, seen by nobody).
-3. **High five:** `FIVE.k` .41 → .5 (both arms are equally long now), gap .88 stays.
-4. **Hug:** .70 m between them instead of .62 (`near` in ends.js: .35 instead of .31), otherwise the two heads touch.
+3. **High five:** `FIVE.k` .41 → .5 (both arms are equally long now). In the game: 1.0 m apart, the hands meet at 1.18 m.
+4. **Hug:** .82 m between them in the game (`HUG.gap` in figs.js). My .70 was too near: the windows pushed into each other.
 5. **Van:** both seats 8 cm lower and 8 cm further ahead (`SEAT[w].y -= .08; .z += .08` in map.js), then the fins of VOLT have about 4 cm to the glass. As it is they stick out 7 cm.
 6. **Hand to the chin** (`HEAR[0]`): the hand covers one eye. Lower it a little (R y .3 → about .15).
 7. The line with `/^(Body|Heart|Screen|Hatch|Face_)/` goes away: `h.pick(t)` does it. Eyes for your moods: laugh → `happy`, surprise → `surprised`, sad → `sad`, wrong answer → `dizzy`, a whole word → `stars`, long waiting → `asleep`, focus → `calm` or `calm_square`.
@@ -63,4 +63,5 @@ Tested on a copy of your joints with your moves (tt5, dace89c1), your files are 
 ## Checked and not checked
 - Asset check: PASS, all forms of both heroes and all ten eyes (it still notes doubled corners at hard edges, that is meant).
 - Seen in the picture page: diner, cold land, High and Low, all forms, a green third hero.
-- **Not checked: the running game**, two lenses at once, a real phone, the frame rate.
+- In the running game: by Coder 5 (tf/c5 d25fcab3), who measured 0 to 4 mm between hands and grips. The start page takes the near form, split screen never does.
+- **Not checked by me:** a real phone, the frame rate.
