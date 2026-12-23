@@ -52,6 +52,29 @@ P.set('aim_fore', aim * 1.2, dt);  P.racket(racket);   // after the root has its
 - The ball must meet `p`, not the old place: he now jumps higher (`serve` 2.18 m, `smash` 2.74 m) and the dives go to the SIDE (root = ball minus `p`: 1.46 m beside him, 0.47 m high).
 - His ears and hair have no bones on this body, so they can't follow late without a change of the body.
 
+## Penalties since round 2 (23 Dec 2026)
+The game now uses `foxino-ball2.bin` (fm_ball2.py) and `rob-ball3.bin` (blender/rob/rob_ball3.py). The first files stay as they were.
+
+- New or made again: `p_wait` (waits for the whistle, weight from foot to foot), `p_set` (breath before the run), `p_runup` (0.56 s, the last step is the long one), `p_kick` / `p_chip` / `p_curl` (hit at 0.26), `k_ready` (3.6 s: balls of the feet, small steps to both sides, two claps between 1.4 and 2.3 s), `k_set` (0.3 s: the hop when the kick comes), `c_slide`, `c_point`, `m_low` (ball from foot to foot, menu). Rob: `wait`, `ready`, `set`, `go`, `runup`, `kick_R`.
+- `penalty/pk2body.js` lies between the game and the bones, the same for both: `makeBody({ root, model, bones, places, read, put, ... })` gives `show(name, t, dt, p)`. Inside are `makeMover` (sports/tennis/tennis2move.js: planted feet, soft changes) and `makeLife` (sports/toy/toylife.js: breath, look, limbs that come late). The game goes on calling `F.do(name, t, k, dt, air)` and `R.do(...)`.
+  - `k === Infinity` = another scene, nothing runs out. `F.rdt` = real seconds of this picture (breath goes on in slow motion). `F.look` = a point he looks at.
+  - `again` = the clock of a loop was put on by the game (no snap). `on` = the next move begins exactly in the last pose of this one, so the old speed isn't added.
+  - Set his place anew by more than 7 cm and the feet are planted anew; more than 0.5 m counts as a cut.
+- `guard()` in pk2shot.js is the keeper's clock: he doesn't clap in the last 1.5 s before the kick, the hop begins 0.3 s before it.
+- The run-up always starts from the same place, so from the tap to the hit it is always 0.7 to 0.8 s.
+
+### Bake
+`python fm_pack.py ball2` bakes all, `python fm_pack.py ball2 +name` one move. Then **always** `python fm_pack.py ball2 ~untwist` when a dive was baked: without it the forearms spin by 130 degrees at the start of the dive. `~name:0.03` rounds one finished move in the file (seconds of the bell); a `soft` value in the clip does the same while baking.
+
+### Film and measure in the browser pane (no queue)
+`node pk_save.cjs <folder> 5286` receives the pictures. Open `/penalty/index.html?hold=1` and in the page:
+```js
+await import('/blender/foxino-moves/pk_probe.js?x=' + Date.now()); await PK.go();
+await PK.film('name', { gk: 0, right: true, type: 'chip', joy: 3, wait: .9, secs: 3.4, every: 5, who: 'F', zoom: 1.3 }, 48, 12);
+PK.rep('F')   // each move: statue %, sliding feet, the fastest joint per picture, and the changes from move to move
+```
+`c_jump > k_ready 115`, `oops > ready 69` and the like are changes of scene, not faults (he moved by less than 0.35 m, so the probe doesn't see the cut).
+
 ## Make and check
 `python fm_pack.py ball|tennis` bakes, `python fm_check.py ball|tennis` reads the finished file and checks every frame (under the ground, sliding feet, snaps, loop, arms and legs through the body, ball in the hands, racket through him), `fm_same.py` + `node fm_same.mjs ball|tennis` = the game's loader and player put every bone (and the racket) at the same place, `fm_sheet.py` draws. `fm_pack.py tennis +name` bakes only that move and leaves the others in the file byte for byte. Python = Blender's own.
 

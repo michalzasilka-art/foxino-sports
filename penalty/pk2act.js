@@ -72,7 +72,7 @@ function gloves(bones) {   // his keeper gloves: only while he stands in goal
 
 // the moves of Blender E (foxmoves.js, models/pk2/foxino-ball2.bin): a move that is in the file takes the place of the key poses of the same name; pk2body.js puts them on his bones
 const CLIP = { ready: 'p_wait', wait: 'p_wait', go: 'p_set', runup: 'p_runup', kick: 'p_kick', chip: 'p_chip', curl: 'p_curl', juggle: 'm_low' };
-const WAIT = /^(p_wait|k_ready|idle)$/, FREE = /^(k_dive|k_miss|c_slide|s_sit)/, ON = /^(p_kick|p_chip|p_curl|p_runup|k_dive|k_miss)/, SOFT = { p_set: 0.2, p_kick: 0.1, p_chip: 0.1, p_curl: 0.1, p_runup: 0.1, k_set: 0.16, k_up: 0.3, hold: 0.25 };
+const WAIT = /^(p_wait|k_ready|idle)$/, FREE = /^(k_dive|k_miss|c_slide|s_sit)/, ON = /^(p_kick|p_chip|p_curl|p_runup|k_dive|k_miss)/, SOFT = { p_wait: 0.34, p_set: 0.2, p_kick: 0.1, p_chip: 0.1, p_curl: 0.1, p_runup: 0.1, k_set: 0.16, k_up: 0.3, hold: 0.25 };
 export function makeFoxActor(fox, s, MV = null) {
   const B = fox.bones, w = new V(), a = new V(), b = new V(), head = new V(0, 0.27, 0.02), PT = [['LeftToeBase', 0.05], ['RightToeBase', 0.05], ['LeftFoot', 0.075], ['RightFoot', 0.075], ['LeftLeg', 0.065], ['RightLeg', 0.065], ['Hips', 0.15], ['LeftHand', 0.06], ['RightHand', 0.06], ['LeftForeArm', 0.05], ['RightForeArm', 0.05], ['Spine2', 0.16]];
   const fingers = Object.entries(B).filter(([n]) => /Hand(Thumb|Index|Middle|Ring|Pinky)1$/.test(n)).map(([, b]) => b), G = gloves(B); // the bones are scaled: the gloves are built in metres
@@ -86,7 +86,7 @@ export function makeFoxActor(fox, s, MV = null) {
     // name, seconds, how fast he takes the pose (Infinity = at once), dt; air = how high the feet are when he flies (null = he stands on whatever is lowest)
     do(name, t, k, dt, air = null) { const f = FXP[name] || FXP.idle; F.name = name; F.t = t; const c = clipOf(name);
       if (c) { const m = MV.list[c], held = !!(m.held && t >= m.held[0] && (m.loop || t <= m.held[1] + 1)), lies = /^k_(dive|miss)/.test(c); fox.root.position.y = name[0] === 'k' ? air || 0 : 0;   // (only a dive needs a height from outside: a jump has its own)
-        Y.show(c, t, dt, { rdt: F.rdt, cut: k === Infinity, wait: WAIT.test(c), loop: m.loop, free: (FREE.test(c) && t > 0.12) || (c === 'k_up' && t < 0.36), on: ON.test(c), soft: SOFT[c] || (lies ? 0.12 : 0.24), hit: m.hit, hands: held, still: lies || c === 'k_up' ? 0 : m.lies ? 0.5 : 1, hold: WAIT.test(c) ? (c === 'idle' ? 0.8 : 0.45) : !m.loop && t > m.T - 0.1 ? 0.7 : 0, look: F.look }); return; }
+        Y.show(c, t, dt, { rdt: F.rdt, cut: k === Infinity, again: F.again, wait: WAIT.test(c), loop: m.loop, free: (FREE.test(c) && t > 0.12) || (c === 'k_up' && t < 0.36), on: ON.test(c), soft: SOFT[c] || (lies ? 0.12 : 0.24), hit: m.hit, hands: held, still: lies || c === 'k_up' ? 0 : m.lies ? 0.5 : 1, hold: WAIT.test(c) ? (c === 'idle' ? 0.8 : 0.45) : !m.loop && t > m.T - 0.1 ? 0.7 : 0, look: F.look }); F.again = false; return; }
       fox.apply(f(t), k, dt); F.settle(air); },
     settle(air = null) { const r = fox.root; r.position.y = 0; r.updateMatrixWorld(true); let need = -9; for (const [n, rad] of PT) { const p = B[n].getWorldPosition(w); need = Math.max(need, rad - p.y); } B.Head.getWorldPosition(a); B.HeadTop_End.getWorldPosition(b); need = Math.max(need, 0.27 - mix(a.y, b.y, 1.15)); F.ground = need; r.position.y = air == null ? need : Math.max(air, need); r.updateMatrixWorld(true); },
     // the middle of the ball while a move has it (null = this move does not have it now)

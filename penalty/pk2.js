@@ -19,7 +19,7 @@ import { makeFoxActor } from './pk2act.js?v=3';
 import { loadMoves } from './foxmoves.js?v=3';
 import { makePodium } from '/sports/toy/toypodium.js?v=3';
 import { makeRobot } from './pk2rob.js?v=3';
-import { makeShots } from './pk2shot.js?v=3';
+import { makeShots } from './pk2shot.js?v=4';
 import { makeAsk } from './pk2ask.js?v=1';
 import { makeLocker } from './pk2locker.js?v=1';
 
