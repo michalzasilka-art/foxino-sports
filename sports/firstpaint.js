@@ -25,7 +25,7 @@ export async function firstPaint({ E = null, loading = $('loading'), UI = window
     if (E && E.flash) E.flash('rgba(120,255,170,.4)'); step(1); await see(ms);
     // 3. the numbers change again (now only a part of the plate is painted), the other question panel, the end screen with its medal
     ride({ place: 3, of: 4, pts: 1350, streak: 6, p: 0.6, others: [0.2, 0.5, 0.7], marks: [0.25, 0.5, 0.75], kmh: 84 }); if (ta) { ta.className = `${ask === 'tap' ? 'steer' : 'tap'} on set`; cards.forEach((c, i) => { c.className = `ta-c k${i}`; c.lastElementChild.innerHTML = ''; }); }
-    if (end && end.classList.contains('hidden')) { put($('endTitle'), 'textContent', 'Gold medal!'); put($('endMedal'), 'textContent', '🥇'); put($('endScore'), 'textContent', '1350'); put($('endUnit'), 'textContent', 'points'); put($('endLine'), 'innerHTML', 'new best'); if (UI && UI.result) UI.result({ place: 1, of: 4, time: 61.2 }); end.classList.remove('hidden'); }
+    if (end && end.classList.contains('hidden')) { put($('endTitle'), 'textContent', 'Gold medal!'); put($('endMedal'), 'textContent', '🥇'); put($('endScore'), 'textContent', '\u200b1350');   /* (with a zero-width space it is no number for the end screen, which would count it up and write it again later) */ put($('endUnit'), 'textContent', 'points'); put($('endLine'), 'innerHTML', 'new best'); if (UI && UI.result) UI.result({ place: 1, of: 4, time: 61.2 }); end.classList.remove('hidden'); }
     step(2); await see(ms);
   } catch (e) { console.warn('firstPaint', e); }
   // nothing of it is left
