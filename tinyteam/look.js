@@ -3,6 +3,7 @@
 //
 // MATERIALS     material(kind, o)       the same call as toyMaterial(kind, o) of the toy kit, so a file only changes its import line. Kinds: matt wood cloth paper stone brass wax glow lampglass glass
 //                                       (the toy kit's names work too: plastic shiny rubber -> matt, metal -> brass). { mixed: true } = the geometry says for every corner what it is made of (attribute aK, see KIND; clay.js does it)
+//                                       { pure: 1 } = a colour that is a WORD in a task ("the yellow car"): the lamps give it light but not their orange, the haze covers it less, so yellow is yellow in the finished picture. part(name, { color: 'yellow' }) does it by itself; measured with tests/colours.js
 //               floorMaterial({ kind: 'boards' | 'tiles' | 'slabs' | 'grass', size: [w, l], color, color2, line })   a whole floor from one rectangle; its pattern is worked out in the shader (no triangles)
 //               paint(geometry, color)   light above, dark below · tint(color) = every painted colour passes here once
 // LIGHT         const MAG = makeMagic(E, { area: { x, z, w, d, y }, low });     area = the floor its lamps can light, in metres (its corner x, z and its size); y = the height of the floor; dip: 0.2 = the pink edge of the sky lies lower (a lens that looks down); moon = where the moon hangs [x, y, z]
@@ -51,7 +52,7 @@ export const LIGHT = { tGrain: { value: null }, tPool: { value: black() }, uArea
 
 const FS = `
 uniform vec3 diffuse, emissive; uniform float opacity;
-uniform sampler2D tGrain, tPool; uniform vec4 uArea, uMv[${MV}]; uniform vec3 uMvC[${MV}], uAmbU, uAmbD, uMoon, uEdge, uGold, uLampC; uniform vec2 uShaft; uniform float uGY, uTime, uFlick, uExp, uKeep, uSelf, uRaw;
+uniform sampler2D tGrain, tPool; uniform vec4 uArea, uMv[${MV}]; uniform vec3 uMvC[${MV}], uAmbU, uAmbD, uMoon, uEdge, uGold, uLampC; uniform vec2 uShaft; uniform float uGY, uTime, uFlick, uExp, uKeep, uSelf, uRaw, uPure;
 #ifdef MG_FLOOR
   uniform vec4 uFl; uniform vec3 uLine, uCol2;
 #endif
@@ -117,7 +118,7 @@ void main() {
     vec3 pool = texture2D(tPool, gu + Nw.xz * 2.1 * uArea.zw).rgb * (0.80 + 0.20 * Nw.y) * exp(-max(0.0, up - 2.5) * 0.085) * uFlick;
     L += pool * (1.0 + wax);
     for (int i = 0; i < ${MV}; i++) { vec3 d = uMv[i].xyz - vWp; float r = length(d), a = clamp(1.0 - r / uMv[i].w, 0.0, 1.0); L += uMvC[i] * a * a * (0.30 + 0.70 * clamp(dot(Nw, d / max(r, 0.01)) * 0.6 + 0.4, 0.0, 1.0)); }
-    float lum = dot(L, vec3(0.3, 0.5, 0.2));
+    float lum = dot(L, vec3(0.3, 0.5, 0.2)); if (uPure > 0.0) { float b = 1.22 * lum + 0.42 * exp(-2.2 * lum); L = mix(L, b * vec3(1.0, 1.02, 0.94), uPure * 0.94); lum = mix(lum, b, uPure); }          // (a colour word: the light without its own colour, never quite dark)
     if (kd == 8.0) col = (base * (0.55 + 1.25 * nv * nv) + base * 0.4 * pow(1.0 - nv, 2.0)) * uSelf;          // the glass of a lamp: brightest in the middle
     else {
       col = base * L;
@@ -131,12 +132,12 @@ void main() {
     col += emissive;
   }
   #ifdef USE_FOG
-    { float ff = smoothstep(fogNear, fogFar, vFogDepth) * (1.0 - 0.6 * uKeep); if (kd == 7.0 || kd == 8.0) ff *= 0.6; col = mix(col, fogColor, ff); }
+    { float ff = smoothstep(fogNear, fogFar, vFogDepth) * (1.0 - 0.6 * uKeep) * (1.0 - 0.55 * uPure); if (kd == 7.0 || kd == 8.0) ff *= 0.6; col = mix(col, fogColor, ff); }
   #endif
   col = 1.0 - exp(-max(col, 0.0) * uExp);
   gl_FragColor = vec4(col, diffuseColor.a);
   #include <colorspace_fragment>
-  if (uRaw > 0.5) gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.3, 0.5, 0.2))), gl_FragColor.rgb, 1.1) * vec3(0.81, 0.73, 0.60) + vec3(0.070, 0.066, 0.130);     // Low draws straight to the screen, without the picture finish of High: this puts it back on the same colours
+  if (uRaw > 0.5) gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.3, 0.5, 0.2))), gl_FragColor.rgb, 1.1) * mix(vec3(0.81, 0.73, 0.60), vec3(0.93, 0.90, 0.80), uPure) + vec3(0.070, 0.066, 0.130) * (1.0 - 0.6 * uPure);     // Low draws straight to the screen, without the picture finish of High: this puts it back on the same colours
   #include <premultiplied_alpha_fragment>
   #include <dithering_fragment>
 }`;
@@ -159,12 +160,12 @@ const CACHE = new Map();
 // o: color, map, vertexColors, mixed, side, alphaTest, transparent + opacity, keep (1 = stays clear far away), self (how much it shines by itself: 1 = not at all), sway + swayH, own (a private one)
 export function material(kind = 'matt', o = {}) {
   if (kind === 'mixed') { kind = 'matt'; o = { ...o, mixed: true }; }   // (the things of parts.js: their geometry carries aK)
-  const kd = kindOf(kind), key = o.own ? null : [kd, o.color != null ? C3(tint(o.color)).getHexString() : '', o.map ? o.map.uuid : '', o.vertexColors ? 1 : 0, o.mixed ? 1 : 0, o.side ?? 0, o.alphaTest || 0, o.transparent ? 1 : 0, o.opacity ?? '', o.keep || 0, o.self ?? '', o.sway || 0, o.swayH || 0, o.depthWrite ?? ''].join('|');
+  const kd = kindOf(kind), key = o.own ? null : [kd, o.color != null ? C3(tint(o.color)).getHexString() : '', o.map ? o.map.uuid : '', o.vertexColors ? 1 : 0, o.mixed ? 1 : 0, o.side ?? 0, o.alphaTest || 0, o.transparent ? 1 : 0, o.opacity ?? '', o.keep || 0, o.pure || 0, o.self ?? '', o.sway || 0, o.swayH || 0, o.depthWrite ?? ''].join('|');
   if (key && CACHE.has(key)) return CACHE.get(key); if (!LIGHT.tGrain.value) LIGHT.tGrain.value = grain();
   const m = new THREE.MeshLambertMaterial({ color: o.color != null ? tint(o.color) : 0xffffff, map: o.map || null, vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide }); m.name = 'Magic_' + kind; m.defines = {}; m.forceSinglePass = true;
   if (o.mixed) m.defines.MG_MIX = ''; if (o.floor) m.defines.MG_FLOOR = ''; if (kd === 9 || o.transparent) { m.transparent = true; m.opacity = o.opacity ?? 1; m.depthWrite = o.depthWrite ?? kd !== 9; } if (o.alphaTest) m.alphaTest = o.alphaTest;
-  const U = { uKd: { value: kd }, uKeep: { value: o.keep || 0 }, uSelf: { value: o.self ?? (kd === 7 ? 1.35 : 1) }, uSway: { value: o.sway || 0 }, uSwayH: { value: o.swayH || 1 } }; if (o.floor) Object.assign(U, { uFl: { value: new THREE.Vector4(...o.floor) }, uLine: { value: C3(o.line ?? 0x1a0e14) }, uCol2: { value: C3(o.color2 ?? o.color) } });
-  m.userData.toy = kind; m.userData.U = U; m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, LIGHT, U); sh.fragmentShader = FS; sh.vertexShader = VHEAD + sh.vertexShader.replace('#include <begin_vertex>', VSWAY).replace('#include <project_vertex>', VTAIL); }; m.customProgramCacheKey = () => 'magic1';
+  const U = { uKd: { value: kd }, uKeep: { value: o.keep || 0 }, uPure: { value: o.pure || 0 }, uSelf: { value: o.self ?? (kd === 7 ? 1.35 : 1) }, uSway: { value: o.sway || 0 }, uSwayH: { value: o.swayH || 1 } }; if (o.floor) Object.assign(U, { uFl: { value: new THREE.Vector4(...o.floor) }, uLine: { value: C3(o.line ?? 0x1a0e14) }, uCol2: { value: C3(o.color2 ?? o.color) } });
+  m.userData.toy = kind; m.userData.U = U; m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, LIGHT, U); sh.fragmentShader = FS; sh.vertexShader = VHEAD + sh.vertexShader.replace('#include <begin_vertex>', VSWAY).replace('#include <project_vertex>', VTAIL); }; m.customProgramCacheKey = () => 'magic2';
   if (key) CACHE.set(key, m); return m;
 }
 export const floorMaterial = (o) => material(o.kind, { color: o.color, color2: o.color2, line: o.line, floor: [KIND[o.kind], o.size[0], o.size[1] || o.size[0], 0], own: true });
@@ -174,7 +175,7 @@ const SKY = `uniform float uRaw; uniform vec3 uTop, uMid, uHor, uMoonD; uniform 
   float h21(vec2 p) { return fract(sin(dot(mod(p, 289.0), vec2(12.9898, 78.233))) * 43758.5453); }
   void main() { vec3 d = normalize(vD); float e = d.y + uDip, a = abs(e + 0.02); vec3 c = mix(uHor, uMid, smoothstep(0.0, 0.19, a)); c = mix(c, uTop, smoothstep(0.12, 0.58, a));
     vec2 q = d.xz / (0.42 + abs(e)); float n = texture2D(tGrain, q * vec2(0.10, 0.17) + uTime * 0.0012).g * 0.62 + texture2D(tGrain, q * vec2(0.23, 0.41) - uTime * 0.002).g * 0.38; c += mix(uHor, uMid, 0.35) * smoothstep(0.50, 0.78, n) * uCloud * 0.55 * (1.0 - smoothstep(0.35, 0.95, a));
-    for (int k = 0; k < 2; k++) { vec2 s = vec2(atan(d.x, d.z), asin(clamp(d.y, -1.0, 1.0))) * (k == 0 ? 17.0 : 36.0) + float(k) * 7.3, i = floor(s); float h = h21(i); vec2 o = fract(vec2(h * 17.3, h * 53.9)) * 0.7 + 0.15; float r = length(fract(s) - o), tw = 0.6 + 0.4 * sin(uTime * (1.0 + 2.0 * fract(h * 7.0)) + h * 40.0); c += mix(vec3(1.0, 0.86, 0.72), vec3(0.8, 0.86, 1.0), fract(h * 11.0)) * uStar * step(k == 0 ? 0.62 : 0.5, h) * tw * smoothstep(0.05, 0.22, a) * (k == 0 ? 1.0 : 0.65) * (smoothstep(0.085, 0.0, r) + 0.22 * smoothstep(0.3, 0.0, r)); }
+    for (int k = 0; k < 2; k++) { float N = k == 0 ? 107.0 : 226.0; vec2 s = vec2(atan(d.x, d.z) / 6.2831853 * N + N, asin(clamp(d.y, -1.0, 1.0)) * (k == 0 ? 17.0 : 36.0) + float(k) * 7.3), i = floor(s); i.x = mod(i.x, N); float h = h21(i); vec2 o = fract(vec2(h * 17.3, h * 53.9)) * 0.4 + 0.3; float r = length(fract(s) - o), tw = 0.6 + 0.4 * sin(uTime * (1.0 + 2.0 * fract(h * 7.0)) + h * 40.0); c += mix(vec3(1.0, 0.86, 0.72), vec3(0.8, 0.86, 1.0), fract(h * 11.0)) * uStar * step(k == 0 ? 0.62 : 0.5, h) * tw * smoothstep(0.05, 0.22, a) * (k == 0 ? 1.0 : 0.65) * (smoothstep(0.085, 0.0, r) + 0.22 * smoothstep(0.3, 0.0, r)); }
     float m = dot(d, uMoonD); c += vec3(1.0, 0.90, 0.80) * (smoothstep(0.9977, 0.9982, m) * (0.62 + 0.55 * texture2D(tGrain, q * 1.3).g) + 0.30 * pow(max(m, 0.0), 160.0) + 0.10 * pow(max(m, 0.0), 14.0)) * step(0.001, uStar);
     gl_FragColor = vec4(1.0 - exp(-c * 1.2), 1.0);
     #include <colorspace_fragment>

@@ -3,9 +3,9 @@
 // One of them can read where the piece is ("It is under the red car."), the other one has the tool for it.
 // The way (z): the rug 0 .. 26 (pieces 1, 2) | gate 31 | under the bed 34 .. 74: the puddle 41 .. 50, pieces 3, 4 | gate 80 | the toy chest 92 .. 114, 3.4 high (pieces 5, 6) | gate 126 | the puzzle 150 (piece 7: both carry it)
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeProps, dressed as part, makeClay, cl, sm, mix, turn } from '../props.js?v=3';
-import { place } from '../words.js?v=4';
-import { material, floorMaterial, lantern, mushroom, string } from '../look.js?v=3';
+import { makeProps, dressed as part, makeClay, cl, sm, mix, turn } from '../props.js?v=4';
+import { place } from '../words.js?v=5';
+import { material, floorMaterial, lantern, mushroom, string } from '../look.js?v=4';
 import { iconHtml } from '../icons.js?v=2';
 
 const RAIN = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'], CHEST = 92, TOP = 3.4, BOARD = 150, N = 7;
