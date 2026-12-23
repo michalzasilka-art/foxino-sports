@@ -67,21 +67,22 @@ def box(sx, sy, sz, at, r=.03, seg=1, ramp='zinc', a=.40, up=.36, skip='', ao=1.
     return tone(rbox(sx, sy, sz, r, seg=seg, skip=skip, taper=taper).move(at, rot), ramp, a, up, grad, ao)
 
 
-def disc(c, axis, r, h, n=10, ramp='zinc', a=.42, up=.36, dome=.0, ao=.6):
+def disc(c, axis, r, h, n=10, ramp='zinc', a=.42, up=.36, dome=.0, ao=.6, under=False):
     """a low round piece (a sleeve, a base plate, a bolt's head) from c along axis; dome = how far its top is pushed out"""
-    g = lathe([(r, 0), (r, h * .72), (r * .82, h), (0, h * (1 + dome))], n)
+    g = lathe(([(0, 0)] if under else []) + [(r, 0), (r, h * .72), (r * .82, h), (0, h * (1 + dome))], n)
     R = X.frame(V3(axis), (0, 0, 1) if abs(V3(axis).normalized().z) < .9 else (0, 1, 0))
     return tone(X.aim(g, V3(c), R), ramp, a, up, ao=ao)
 
 
-def collar(c, axis, r, w, n=10, ramp='iron2', a=.40, ao=.6):
-    """a sleeve round a pipe"""
+def collar(c, axis, r, w, n=10, ramp='iron2', a=.40, ao=.6, on=None):
+    """a sleeve round a pipe; on = the pipe's radius, if the sleeve is much thicker"""
+    e = on * .96 if on else r * .84
     ax = V3(axis).normalized()
-    g = lathe([(r * .9, -w / 2), (r, -w * .36), (r, w * .36), (r * .9, w / 2)], n)
+    g = lathe([(e, -w / 2), (r, -w * .36), (r, w * .36), (e, w / 2)], n)
     return tone(X.aim(g, V3(c), X.frame(ax, (0, 0, 1) if abs(ax.z) < .9 else (0, 1, 0))), ramp, a, .36, ao=ao)
 
 
-def snow(A, B, w, t, seed=0, step=.26, prof=7, over=.05, droop=.0, ends=.34, side=None):
+def snow(A, B, w, t, seed=0, step=.26, prof=7, over=.05, droop=.0, ends=.34, side=None, under=False):
     """snow that lies along an edge from A to B: w wide, t thick, uneven, soft over both sides, thin at the ends. droop = it hangs further down on its first side"""
     A, B = V3(A), V3(B)
     Ln = (B - A).length
@@ -98,9 +99,14 @@ def snow(A, B, w, t, seed=0, step=.26, prof=7, over=.05, droop=.0, ends=.34, sid
         u = i / n
         k = math.sin(pi / 2 * clamp(min(u, 1 - u) * Ln / ends)) ** .6 if 0 < i < n else .0
         ww, tt = w * (.45 + .55 * k) * (1 + .10 * g_[i]), t * f[i] * k
-        c = A.lerp(B, u)
+        c = A.lerp(B, u) - U3 * (0 if 0 < i < n else .025)        # (its ends go into what it lies on)
+        if not 0 < i < n:
+            rows.append([c + s * ww * (-.5 + j / (len(PR) - 1)) for j in range(len(PR))])
+            continue
         rows.append([c + s * x * ww + U3 * (z * tt + o * over * k * (1 + (droop * (1 + .5 * g_[i]) if x < 0 else 0))) for x, o, z in PR])
     q = skin(rows, out=lambda p: (0, 0, 1))
+    if under:                                                      # seen from below too: its underside
+        q.add(skin([[r_[0], r_[-1]] for r_ in rows], out=lambda p: (0, 0, -1)))
     return q.look('white', ao=1, fn=lambda p, m, _, d: ('white', clamp(.50 + .46 * m.z), .5 * d))
 
 

@@ -9,6 +9,7 @@ HERE_ = __file__.replace('\\', '/').rsplit('/', 1)[0]
 SRC = open(HERE_ + '/kit.py', encoding='utf8').read()
 exec(compile(SRC[:SRC.index("json.dump(dict(detail=DETAIL")], 'kit.py', 'exec'), globals())
 import ku_stand as KS
+import ku_steel as KT
 from ku_lib import *
 
 HAVE = json.load(open(HERE_ + '/../../sports/snow/models/hp3/arena-kit.json', encoding='utf8'))
@@ -42,6 +43,9 @@ if want('stand'):
         near.append(piece('tmp', course(g, S), course(lp, S)))
     left = [mirror(o, 'tmp') for o in near]
     take('stand_R', near, [20, 52]), take('stand_L', left, [20, 52])
+if want('ring'):
+    take('ring', [piece('tmp', *KT.ring_u())], [48])
+    take('ring_legs', [piece('tmp', KT.legs_u())], [60])
 
 # ================================================================ out
 seats = [[k, round(x, 3), round(a, 3), round(z, 3), 0, 1, 0] for k, x, a, z in KS.places()]

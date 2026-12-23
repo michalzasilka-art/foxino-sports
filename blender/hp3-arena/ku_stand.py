@@ -14,47 +14,68 @@ def places():
     return [(k, X0 + DX * .47 + DX * k + r.uniform(-.05, .05), A0 + AISLE + w * (i + .5) + r.uniform(-.09, .09), H1 + k * DH) for k in range(ROWN) for i in range(PER)]
 
 
-def mark(kind, a, z, x, s):
-    """a quiet relief on a cushion, no letters: a peak, a star, a snowflake"""
-    P = {'peak': [(-1, -.62), (-.28, .52), (.02, .10), (.34, .66), (1, -.62)], 'dia': [(-.62, 0), (0, -.86), (.62, 0), (0, .86)]}
-    g = Geo()
+FX = .04                                                           # the whole front stands this much further out: not nearer to the rider than High's
+
+
+def sign(kind):
     if kind == 'star':
-        q = [(math.sin(pi * i / 5) * (1 if i % 2 == 0 else .46), math.cos(pi * i / 5) * (1 if i % 2 == 0 else .46)) for i in range(10)]
-        c = g.v((x, a, z), (-1, 0, 0))
-        g.fan(c, [g.v((x, a + s * u, z + s * v), (-1, 0, 0)) for u, v in q])
-    elif kind == 'flake':
-        for i in range(3):
-            t = pi * i / 3
-            u, v = V3((0, math.cos(t), math.sin(t))), V3((0, -math.sin(t), math.cos(t)))
-            c = V3((x - .001 * i, a, z))
-            g.poly([g.v(c + u * s * m + v * s * .10 * k, (-1, 0, 0)) for m, k in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
-            for m in (-1, 1):
-                for w in (-1, 1):
-                    b = c + u * s * .52 * m
-                    e = b + (u * m + v * w * .9).normalized() * s * .38
-                    o = v * w * .0 + u * m * s * .10
-                    g.poly([g.v(p, (-1, 0, 0)) for p in (b - o, e - o * .7, e + o * .7, b + o)])
-    else:
-        g.poly([g.v((x, a + s * u, z + s * v), (-1, 0, 0)) for u, v in P[kind]])
-    return g.look('mark', ao=0, fn=lambda p, m, _, d: ('mark', .30 + .30 * clamp((p.z - z + s) / (2 * s)), 0))
+        return [(math.sin(pi * i / 5) * (1 if i % 2 == 0 else .46), math.cos(pi * i / 5) * (1 if i % 2 == 0 else .46)) for i in range(10)]
+    if kind == 'flake':                                            # six arms, each with two twigs
+        h, P = .085, []
+        A = [(.40, -h), (.63, -.36), (.76, -.30), (.62, -h), (1.0, -h * .8), (1.0, h * .8), (.62, h), (.76, .30), (.63, .36), (.40, h)]
+        for k in range(6):
+            t = pi / 2 - pi / 3 * k
+            at = lambda u, v, t=t: (u * math.cos(t) - v * math.sin(t), u * math.sin(t) + v * math.cos(t))
+            P += [at(u, -v) for u, v in A] + [at(2 * h * math.cos(pi / 6), -2 * h * math.sin(pi / 6))]
+        return P
+    return {'peak': [(-1, -.62), (-.28, .52), (.02, .10), (.34, .66), (1, -.62)], 'dia': [(-.62, 0), (0, .86), (.62, 0), (0, -.86)]}[kind]
 
 
-def boards_u(g, l):
-    n = 4
+def mark(kind, a, z, x, s, rim=0.0):
+    """a quiet relief on a cushion, no letters: a peak, a star, a snowflake. x = the cushion's front; rim = how far it stands out, with a sloped edge (0: a flat one that leans out a little)"""
+    from mathutils.geometry import tessellate_polygon
+    P = sign(kind)
+    n = len(P)
+    if sum(P[i][0] * P[(i + 1) % n][1] - P[(i + 1) % n][0] * P[i][1] for i in range(n)) > 0:
+        P = P[::-1]                                                # clockwise in (ahead, up): seen from the pipe side of the RIGHT stand
+    g = Geo()
+    lo = min(v for _, v in P)
+    top = [g.v((x - (rim or .012 * (v - lo)), a + s * u, z + s * v), (-1, 0, 0)) for u, v in P]
+    for t in tessellate_polygon([[V3((u, v, 0)) for u, v in P]]):
+        p = [P[k] for k in t]
+        c = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1])
+        if abs(c) > 1e-9:
+            g.tri(*(top[k] for k in (t if c < 0 else t[::-1])))
+    if rim:
+        for i in range(n):
+            (u0, v0), (u1, v1) = P[i], P[(i + 1) % n]
+            d = math.hypot(u1 - u0, v1 - v0)
+            o = (-(v1 - v0) / d, (u1 - u0) / d)                    # outwards of a clockwise outline
+            w = rim * .55 / s
+            m = V3((-.55, o[0] * .8, o[1] * .8)).normalized()
+            q = [(x - rim, u0, v0), (x - rim, u1, v1), (x + .006, u1 + o[0] * w, v1 + o[1] * w), (x + .006, u0 + o[0] * w, v0 + o[1] * w)]
+            g.quad(*(g.v((k, a + s * u, z + s * v), m) for k, u, v in q))
+    return g.look('mark', ao=0, fn=lambda p, m, _, d: ('mark', clamp(.30 + .30 * clamp((p.z - z + s) / (2 * s)) + (.30 * m.z if m.x > -.9 else 0)), 0))
+
+
+def boards_u(g0, l):
+    n, g = 4, Geo()
     w = SL / n
     if l == 0:
-        g.add(tone(skin([[(x, a, z) for x, z in ((.06, -.72), (.06, .02), (.02, .10), (.10, .16))] for a in (A0, -2, 0, 2, A1)], out=lambda p: (-1, 0, 0)), 'tar', .34, .5, (-.7, .1, .16)))
+        g.add(tone(skin([[(x, a, z) for x, z in ((.06, -.72), (.06, .02), (.02, .10), (.08, .30))] for a in (A0, -2, 0, 2, A1)], out=lambda p: (-1, 0, 0)), 'tar', .34, .5, (-.7, .1, .16)))
         for i in range(n):
             a = A0 + w * (i + .5)
             g.add(box(.17, w - .07, 1.66, (.055, a, .15), .065, 2, 'pad2' if i % 2 else 'pad', .22, .30, 'r', grad=(.15, 1.8, .34)))
-            g.add(mark(('peak', 'flake', 'peak', 'star')[i], a, .98, -.0405, .44))
+            g.add(mark(('peak', 'flake', 'peak', 'star')[i], a, .98, -.030, .44, .016))
             for z in (.42, 1.52):                                  # its straps: a bolt at each corner
                 for m in (-1, 1):
-                    g.add(disc((-.036, a + m * (w / 2 - .20), z), (-1, 0, 0), .042, .022, 6, 'zinc', .5, .3, ao=0))
+                    g.add(disc((-.026, a + m * (w / 2 - .20), z), (-1, 0, 0), .042, .020, 6, 'zinc', .5, .3, ao=0))
         for i in range(n):                                         # the coral edge: four padded pipes, joined by sleeves
             a = A0 + w * i
             g.add(bar([(.055, a + .03, 1.955), (.055, a + w / 2, 1.955), (.055, a + w - .03, 1.955)], .112, 10, 'rail', .44, .40, ao=.7))
             g.add(collar((.055, a, 1.955), (0, 1, 0), .124, .10, 10, 'iron2', .5))
+        g0.add(g.move((FX, 0, 0)))
+        g = g0
         for i in range(5):                                         # the balustrade
             a = -3.6 + 1.8 * i
             g.add(bar([(.30, a, H1), (.30, a, H1 + .98)], .026, 6, 'zinc', .5, .3))
@@ -63,16 +84,17 @@ def boards_u(g, l):
         for z in (.34, .66):
             g.add(bar([(.30, A0, H1 + z), (.30, A1, H1 + z)], .013, 4, 'zinc', .6, .3, dome=False, ao=0))
     else:
-        g.add(flat([(.03, A0, -.72), (.03, A1, -.72), (.03, A1, .15), (.03, A0, .15)], (-1, 0, 0), 'tar', .38))
+        g.add(flat([(.03, A0, -.72), (.03, A1, -.72), (.03, A1, 1.90), (.03, A0, 1.90)], (-1, 0, 0), 'tar', .38))
         for i in range(n):
             a = A0 + w * i
             r = 'pad2' if i % 2 else 'pad'
-            q = skin([[(x, y, z) for x, z in ((.02, .15), (-.03, .24), (-.03, 1.70), (.02, 1.82))] for y in (a + .03, a + w - .03)], out=lambda p: (-1, 0, 0))
+            q = skin([[(x, y, z) for x, z in ((.036, .15), (-.03, .24), (-.03, 1.70), (.036, 1.84))] for y in (a + .03, a + w - .03)], out=lambda p: (-1, 0, 0))
             g.add(tone(q, r, .22, .30, (.15, 1.8, .34), 0))
-            g.add(mark('peak' if i % 2 == 0 else 'dia', a + w / 2, .98, -.045, .44 if i % 2 == 0 else .36))
-            g.add(flat([(.04, a - .03, .15), (.04, a + .03, .15), (.04, a + .03, 1.82), (.04, a - .03, 1.82)], (-1, 0, 0), 'tar', .2) if i else Geo())
+            g.add(mark('peak' if i % 2 == 0 else 'dia', a + w / 2, .98, -.0304, .44 if i % 2 == 0 else .36))
         rows = [[(.055 - .112 * math.cos(t), a, 1.955 + .112 * math.sin(t)) for t in (-.7, .25, 1.2, 2.2, 3.1)] for a in (A0, A1)]
         g.add(tone(skin(rows, out=lambda p: (-.4, 0, 1)), 'rail', .44, .40, ao=0))
+        g0.add(g.move((FX, 0, 0)))
+        g = g0
         g.add(bar([(.30, A0, H1 + .98), (.30, A1, H1 + .98)], .04, 4, 'zinc', .52, .4, dome=False, ao=0))
         for i in range(3):
             a = -3.6 + 3.6 * i
@@ -112,19 +134,21 @@ def rows_u(g, l):
                 g.add(seat(xb - .03, a, z + .38, 'rail' if (i * 3 + k * 5) % 7 == 2 else 'seat'))
         else:
             a = A0 + AISLE
-            g.add(flat([(xb - .05, a + .1, z + .42), (xb - .05, A1 - .1, z + .42), (xb - .05, A1 - .1, z + .84), (xb - .05, a + .1, z + .84)], (-1, 0, .3), 'seat', .60))
+            g.add(flat([(xb - .08, a + .1, z + .42), (xb - .08, A1 - .1, z + .42), (xb, A1 - .1, z + .84), (xb, a + .1, z + .84)], (-1, 0, .3), 'seat', .60))
         if k < ROWN - 1:                                           # the stairs
             m = 3
             for j in range(m):
                 q0, q1 = xb - .27 * (m - j), xb
                 h1 = z + DH * (j + 1) / (m + 1)
                 h0 = z + DH * j / (m + 1)
-                aa, ab = A0 + .04, A0 + AISLE - .10
-                g.add(flat([(q0, aa, h0), (q0, ab, h0), (q0, ab, h1), (q0, aa, h1)], (-1, 0, 0), 'step', .30))
+                hn = h1 - (.055 if l == 0 else 0)
+                aa, ab = A0, A0 + AISLE - .10
+                g.add(flat([(q0, aa, h0), (q0, ab, h0), (q0, ab, hn), (q0, aa, hn)], (-1, 0, 0), 'step', .30))
                 g.add(flat([(q0, aa, h1), (q0, ab, h1), (q0 + .27, ab, h1), (q0 + .27, aa, h1)], U3, 'step', lambda p, q0=q0: .86 - .30 * clamp((p.x - q0) / .27)))
                 if l == 0:
-                    g.add(flat([(q0 - .004, aa, h1 - .055), (q0 - .004, ab, h1 - .055), (q0 - .004, ab, h1), (q0 - .004, aa, h1)], (-1, 0, .4), 'sun', .52))
-                    g.add(flat([(q0, ab, h0), (q1, ab, h0), (q1, ab, h1), (q0, ab, h1)], (0, 1, 0), 'step', .24))
+                    g.add(flat([(q0, aa, hn), (q0, ab, hn), (q0, ab, h1), (q0, aa, h1)], (-1, 0, .4), 'sun', .52))
+                g.add(flat([(q0, ab, h0), (q1, ab, h0), (q1, ab, h1), (q0, ab, h1)], (0, 1, 0), 'step', .24))
+                g.add(flat([(q0, aa, h0), (q0, aa, h1), (q1, aa, h1), (q1, aa, h0)], (0, -1, 0), 'step', .30))
     a = A0 + AISLE - .06                                           # the handrail along the stairs
     up = lambda x: H1 + (x - X0) / DX * DH + .95
     if l == 0:
@@ -133,7 +157,7 @@ def rows_u(g, l):
             x = X0 + k * DX + .2
             g.add(bar([(x, a, H1 + k * DH), (x, a, up(x))], .022, 5, 'zinc', .5, .3, dome=False))
     else:
-        g.add(bar([(.62, a, up(.62)), (BACK - .5, a, up(BACK - .5))], .034, 3, 'sun', .5, .3, dome=False, ao=0))
+        g.add(bar([(.60, a, H1), (.62, a, up(.62)), (BACK - .5, a, up(BACK - .5))], .034, 3, 'sun', .5, .3, dome=False, ao=0))
     return g
 
 
@@ -151,7 +175,7 @@ def back_u(g, lp, l):
         for i in range(5):
             a = A0 + .10 + (SL - .2) * i / 4
             g.add(bar([(x + .07, a, z0 - .5), (x + .07, a, z0 + 1.80)], .060, 8, 'iron2', .42, .3))
-            g.add(disc((x + .07, a, z0 + 1.80), U3, .085, .06, 8, 'zinc', .5, .3, .3, ao=0))
+            g.add(disc((x + .07, a, z0 + 1.785), U3, .085, .06, 8, 'zinc', .5, .3, .3, ao=0))
         g.add(bar([(x + .07, A0, z0 + 1.62), (x + .07, A1, z0 + 1.62)], .052, 8, 'zinc', .48, .4, dome=False, ao=0))
         g.add(bar([(x + .01, A0, z1), (x + .01, A1, z1)], .045, 6, 'rail', .44, .4, dome=False, ao=0))
     else:
@@ -181,15 +205,15 @@ def winter_u(g, l):
     """snow that stayed: on the coral edge, on the back wall, in the corners of the stairs"""
     S_ = [(-3.75, -2.35, 1), (-1.35, .55, 2), (1.75, 3.55, 3)]
     for a, b, s in S_:
-        g.add(snow((.055, a, 2.045), (.055, b, 2.045), .235, .085, s, .20 if l == 0 else .6, 7 if l == 0 else 3, .05, .9, .4))
+        g.add(snow((.055 + FX, a, 2.045), (.055 + FX, b, 2.045), .235, .085, s, .20 if l == 0 else .6, 7 if l == 0 else 3, .05, .9, .4, under=True))
     for a, b, s in ((-3.9, -1.1, 11), (.2, 3.7, 12)):
-        g.add(snow((BACK + .07, a, TOP + 1.665), (BACK + .07, b, TOP + 1.665), .15, .075, s, .25 if l == 0 else .9, 5 if l == 0 else 3, .02, .3, .5))
+        g.add(snow((BACK + .07, a, TOP + 1.665), (BACK + .07, b, TOP + 1.665), .15, .075, s, .25 if l == 0 else .9, 5 if l == 0 else 3, .02, .3, .5, under=True))
     if l == 0:
         r = random.Random(4)
         for a, b, s in S_:
             for i in range(4):
                 q = lerp(a + .22, b - .22, (i + r.uniform(.1, .9)) / 4)
-                g.add(icicle((-.062, q, 1.99), r.uniform(.12, .30), r.uniform(.016, .026)))
+                g.add(icicle((-.0565 + FX, q, 1.985), r.uniform(.12, .30), r.uniform(.016, .026)))
         for k in (1, 3, 4, 6):                                     # small heaps at the foot of the risers
             a = r.uniform(-2.6, 3.0)
             x, z = X0 + (k + 1) * DX, H1 + k * DH

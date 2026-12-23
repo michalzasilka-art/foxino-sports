@@ -8,6 +8,7 @@ HERE_ = __file__.replace('\\', '/').rsplit('/', 1)[0]
 SRC_ = open(HERE_ + '/kit_big.py', encoding='utf8').read()
 exec(compile(SRC_[:SRC_.index("json.dump(dict(detail=DETAIL")], 'kit_big.py', 'exec'), globals())
 import ku_stand as KS
+import ku_steel as KT
 from ku_lib import *
 
 HAVE = json.load(open(HERE_ + '/../../sports/snow/models/hp3/arena-big.json', encoding='utf8'))
@@ -24,6 +25,8 @@ if want('level'):
         near.append(piece('tmp', course(g), course(lp)))
     left = [mirror(o, 'tmp') for o in near]
     take('level_R', near, [20, 52]), take('level_L', left, [20, 52])
+if want('gate'):
+    take('gate', [piece('tmp', *KT.gate_u(frame_at(GS), CO.y(GS), GS, CO.ground))], [70])
 
 # ================================================================ out
 DET = {**HAVE['detail'], 'ultra': {'gate': 90, 'scaffold': 130, 'crowd-bridge': 90, 'finish': 100, 'fine': FINE}}
