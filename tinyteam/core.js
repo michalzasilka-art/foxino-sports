@@ -19,7 +19,7 @@ import { makeNet } from './net.js?v=1';
 import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=1';
 import { makeFigures } from './figs.js?v=1';
 import { makeGate, makeDuel, makeSign } from './play.js?v=1';
-import { LEVELS, MAPFILE } from './levels.js?v=2';
+import { LEVELS, MAPFILE } from './levels.js?v=3';
 import { makeSound } from './sound.js?v=1';
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
@@ -159,6 +159,7 @@ function layout() {
   VIEWS = l.map((r) => { const v = CAMS[r.who]; v.rect = r; v.rx = r.x * innerWidth; v.ry = r.y * innerHeight; v.rw = r.w * innerWidth; v.rh = r.h * innerHeight; if (split && !v.own) { v.own = new THREE.PerspectiveCamera(52, 1, 0.1, 340); scene.add(v.own); } v.cam = split ? v.own : E.camera; v.cam.layers.set(0); v.cam.layers.enable(r.who === 'a' ? 1 : 2); return v; }); if (split) E.camera.layers.enableAll();
   HUD.views(l, S.mode); HUD.keys(!IN.touch, S.mode === 'split' ? KEYS : { a: KEYS.a, b: KEYS.a }); IN.half = split ? (x, y) => ((wide ? x > innerWidth / 2 : y > innerHeight / 2) ? 'b' : 'a') : () => VIEWS[0].who; }
 addEventListener('resize', () => { if (VIEWS.length) layout(); });
+const LENSUP = V3(0, 1, 0);
 function lens(v, rdt) {
   const p = P[v.who], i = IN[v.who], L = G.view, hv = !!p.carry && p.carry.weight > 1 && p.carry.up, up = v.rw < v.rh * 0.75, fov = L.fov || (up ? 64 : v.rw < v.rh * 1.1 ? 58 : 50), sp = Math.hypot(p.vel.x, p.vel.z);
   if (i.cx || i.cy) { v.yaw -= i.cx * 0.0062; v.pitch = cl(v.pitch + i.cy * 0.004, -0.12, 1.25); v.free = 1.8; } else v.free -= rdt;
@@ -168,8 +169,11 @@ function lens(v, rdt) {
   const far = L.dist * (up ? 1.22 : 1) * (hv ? 1.15 : 1), dir = v2, room = (k) => { const a = Math.min(1.35, v.pitch + k), cp = Math.cos(a); dir.set(-Math.sin(v.yaw) * cp, Math.sin(a), -Math.cos(v.yaw) * cp); return W.ray(v.at, dir, far, 0.28) - 0.1; }, tight = Math.min(3.4, far * 0.6); v.lift = v.lift || 0; if (hv && v.lift < 0.34) v.lift = Math.min(0.34, v.lift + 0.6 * rdt); if (v.lift < 0.85 && room(v.lift) < tight) { let k = v.lift; while (k < 0.85 && room(k) < tight) k += 0.12; v.lift += Math.min(k - v.lift, 3.2 * rdt); } else if (v.lift > (hv ? 0.36 : 0) && room(Math.max(0, v.lift - 0.1)) > tight + 0.4) v.lift = Math.max(0, v.lift - 0.9 * rdt);
   if (v.lift > 0.7 && room(v.lift) < 2) { const y = v.yaw; let b = 0, bf = 2; for (const k of [0.4, -0.4, 0.9, -0.9, 1.5, -1.5]) { v.yaw = y + k; const f = room(v.lift); if (f > bf + 0.3) { bf = f; b = k; } } v.yaw = y + cl(b, -2.4 * rdt, 2.4 * rdt); }   // (still none: it goes round)
   const free = Math.max(0.5, room(v.lift)); if (free < v.dist - 1.5) v.dist = free; v.dist += (free - v.dist) * (1 - Math.exp(-(free < v.dist ? 22 : 3) * rdt));
-  v.to.copy(v.at).addScaledVector(dir, v.dist); const f = W.floor(v.to.x, v.to.y + 0.8, v.to.z, 0.1); if (f && v.to.y < f.y + 0.3) v.to.y = f.y + 0.3; v.cam.position.copy(v.to); E.shakeA = Math.max(0, E.shakeA - rdt * 1.5); if (E.shakeA > 0.01) { const s = E.shakeA * E.shakeA * 0.3; v.cam.position.x += (Math.random() - 0.5) * s; v.cam.position.y += (Math.random() - 0.5) * s; }
-  v.cam.lookAt(v3.copy(v.at).addScaledVector(dir, -2.5)); const as = v.rw / v.rh; if (Math.abs(v.cam.fov - fov) > 0.01 || Math.abs(v.cam.aspect - as) > 0.001) { v.cam.fov = fov; v.cam.aspect = as; v.cam.updateProjectionMatrix(); }
+  v.to.copy(v.at).addScaledVector(dir, v.dist);
+  // a wall right behind him: the lens would sit in his head. It goes up over him instead, as high as there is room, and looks down on him
+  const near = Math.max(0, 2.3 - v.dist), over = near > 0 ? cl(W.ray(v.to, LENSUP, near + 0.5, 0.2) - 0.4, 0, near) : 0; v.to.y += over; v.down = cl(near / 1.6, 0, 1);
+  const f = W.floor(v.to.x, v.to.y + 0.8, v.to.z, 0.1); if (f && v.to.y < f.y + 0.3) v.to.y = f.y + 0.3; v.cam.position.copy(v.to); E.shakeA = Math.max(0, E.shakeA - rdt * 1.5); if (E.shakeA > 0.01) { const s = E.shakeA * E.shakeA * 0.3; v.cam.position.x += (Math.random() - 0.5) * s; v.cam.position.y += (Math.random() - 0.5) * s; }
+  v.cam.lookAt(v3.copy(v.at).addScaledVector(dir, -2.5 * (1 - v.down))); const as = v.rw / v.rh; if (Math.abs(v.cam.fov - fov) > 0.01 || Math.abs(v.cam.aspect - as) > 0.001) { v.cam.fov = fov; v.cam.aspect = as; v.cam.updateProjectionMatrix(); }
 }
 const cut = () => { for (const w of PEOPLE) { const v = CAMS[w]; v.yaw = P[w].yaw; v.pitch = G.view.pitch; v.y = P[w].pos.y; v.free = 0; v.lift = 0; v.dist = G.view.dist; v.glide = 0; } };
 // the picture: in split screen the same scene twice into the two halves, each with its own sun shadow and its own private things
