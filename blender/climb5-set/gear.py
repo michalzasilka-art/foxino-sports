@@ -17,10 +17,11 @@ def bolt(at, r=.0135, low=False):
     return g.move(rot=(90, 0, 0)).move(loc=at)
 
 
-def hold(f, box, tris, at, chalk, far=False):
-    """f(x, y, z) for y <= 0; behind the plane it goes straight back"""
+def hold(f, box, tris, at, chalk, far=False, two=False):
+    """f(x, y, z) for y <= 0; behind the plane it goes straight back. two = a bolt on the left as well as on the right"""
     (x0, x1), (z0, z1), y0 = box
-    hole = lambda x, y, z: np.maximum(np.sqrt((x - at[0]) ** 2 + (z - at[2]) ** 2) - .0225, y - at[1] - .011)
+    ax = (lambda x: np.abs(x)) if two else (lambda x: x)
+    hole = lambda x, y, z: np.maximum(np.sqrt((ax(x) - at[0]) ** 2 + (z - at[2]) ** 2) - .0225, y - at[1] - .011)
 
     def F(x, y, z):
         d = np.maximum(f(x, np.minimum(y, 0), z), y - .108)
@@ -34,7 +35,8 @@ def hold(f, box, tris, at, chalk, far=False):
         return ('hold', min(1.0, .34 + .30 * (p.z - z0) / (z1 - z0) + .16 * n.z + .55 * w), d)
     g.look('hold', fn=look)
     if not far:
-        g.add(bolt((at[0], at[1] + .0095, at[2])))
+        for sx in (1, -1)[:2 if two else 1]:
+            g.add(bolt((at[0] * sx, at[1] + .0095, at[2])))
     return g
 
 
@@ -64,6 +66,14 @@ def f_pinch(x, y, z):
     w = .058 - .017 * np.exp(-((z - .004) / .036) ** 2)
     d = (np.sqrt((x / w) ** 2 + (y / .105) ** 2 + (z / .102) ** 2) - 1) * .05
     return planes(d, x, y, z, [(0, -1, .10, .088), (.62, -.78, 0, .066), (-.62, -.78, 0, .066), (0, -.5, .86, .086), (0, -.5, -.86, .086)], .008)
+
+
+def f_wide(x, y, z):
+    """where he lands with both hands: as wide as an answer, the lip at the answer's grip"""
+    z = z - .064 + .006 * (1 - (x / .34) ** 2)
+    d = box3(x, y, z, .340, .088, .052, .022)
+    d = planes(d, x, y, z, [(0, -.72, -.69, .066), (.9, -.42, -.1, .300), (-.9, -.42, -.1, .300), (.16, -.97, .1, .088), (-.24, -.97, .1, .092), (.5, -.1, -.8, .198), (-.5, -.1, -.8, .206)])
+    return smax(d, -cap3(x, y, z, (-.265, -.028, .064), (.265, -.028, .064), .028), .012)
 
 
 HOLDS = {
@@ -329,8 +339,8 @@ def icetool(grip=False):
     m = extrude(o, .013, .0035, True, tilt=0)
     m.deform(lambda p: (p.x, (p.y - .0065) * (1 - .55 * sst(.06, .19, p.x)) + .0065, p.z))
     m.move(loc=(0, -.0065, 0)).move(rot=(0, 0, -90))
-    g.add(m.look('metal', fn=lambda p, n, h, d: ('metal', .35 + .45 * max(0, n.z) + .35 * min(1, max(0, -p.y) / .19), d), mat='M_ToyShiny'))
-    g.add(rbox(.030, .042, .034, .006, 1, z0=.316).move(loc=(0, .028, 0)).look('metal', fn=steel, mat='M_ToyShiny'))
+    g.add(m.look('metal', fn=lambda p, n, h, d: ('dark', .25 + .45 * max(0, n.z), d) if p.y > -.120 else ('metal', .55 + .40 * max(0, n.z), d), mat='M_ToyShiny'))      # dark: it reads on light ice; the ground point is bright
+    g.add(rbox(.030, .042, .034, .006, 1, z0=.316).move(loc=(0, .028, 0)).look('dark', fn=lambda p, n, h, d: ('dark', .30 + .45 * max(0, n.z), d), mat='M_ToyShiny'))
     return g
 
 
@@ -352,6 +362,7 @@ def build(node):
     for n, (f, box, at, chalk, hi, lo) in HOLDS.items():
         N += [node('Hold_' + n, hold(f, box, hi, at, chalk), reach=.10), node('Hold_%s_Far' % n, hold(f, box, lo, at, chalk, True), reach=.10)]
         E['Grip_' + n] = GRIP[n]
+    N += [node('Hold_Wide', hold(f_wide, ((-.345, .345), (-.012, .118), -.092), 480, (0, -.0835, .058), (0, -.030, .100, .26)), reach=.10)]
     for k in range(3):
         N += [node('Answer_%d' % k, answer(k), reach=.06), node('AnswerRim_%d' % k, rim(k), gain=1), node('IceAnswer_%d' % k, answer(k, True), reach=.06), node('IceHole_%d' % k, icehole(k), reach=.06)]
         for i, (g, c) in enumerate(pieces(k)):

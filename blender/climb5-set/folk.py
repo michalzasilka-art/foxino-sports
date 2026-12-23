@@ -40,15 +40,19 @@ def man(pose, coat, legs='ink', hat=('bobble', 'red', 'cream'), skin='a', hair='
         return d
     c = vol(f, (-.64, -.42, .54), (.66, .26, 1.72), .0165, 520, blur=1)
 
+    if not sit:                                                       # the hem (who sits: the arms lie there)
+        for i in cut_z(c, .628, .008):
+            if abs(c.V[i].x) < .24:
+                c.M[i] = ('ink', None, None, 1.0, 1.0, None, lambda p, n, h, d: ('ink', .5, d * .5))
+
     def look(p, n, h, d):
-        if p.z < .628 and abs(p.x) < .24 and not sit:                # the hem (who sits: the arms lie there)
-            return ('ink', .5, d * .5)
         return (coat, .46 + .28 * n.z + .10 * (p.z - .9), d * .45)
     g.add(c.look(coat, fn=look))
     for m, e in ((hl, el), (hr, er)):                         # mittens
         u = (V3(m) - V3(e)).normalized()
         b = lathe([(.040, -.030), (.058, .000), (.062, .040), (.050, .078), (.022, .098), (0, .102)], 8)
         b.add(lathe([(.020, -.02), (.026, .02), (.018, .05), (0, .058)], 6).move(rot=(0, 55, 0)).move(loc=(.040, 0, .018)))
+        b.add(lathe([(.060, -.036), (.084, -.028), (.088, -.006), (.082, .014), (.052, .026)], 10))      # the cuff hides where the sleeve ends
         R = V3((0, 0, 1)).rotation_difference(u).to_matrix()
         b.V, b.N = [R @ v + V3(m) + u * .035 for v in b.V], [R @ v for v in b.N]
         g.add(b.look(scarf, fn=lambda p, n, h, d: (scarf, .5 + .3 * n.z, d)))
@@ -111,7 +115,9 @@ def boot():
         d = smin(ell(x, y + .055, z - .050, .066, .125, .062), ell(x, y - .012, z - .085, .068, .072, .085), .04)
         return smax(d, .004 - z, .012)
     b = vol(f, (-.09, -.21, -.01), (.09, .10, .19), .0125, 110, blur=1)
-    return b.look('board', fn=lambda p, n, h, d: ('cream' if p.z < .026 else 'board', .5 + .3 * n.z, d))
+    for i in cut_z(b, .028, .005):
+        b.M[i] = ('cream', None, None, 1.0, 1.0, None, lambda p, n, h, d: ('cream', .5 + .3 * n.z, d))
+    return b.look('board', fn=lambda p, n, h, d: ('board', .5 + .3 * n.z, d))
 
 
 #        pose     coat      legs    hat                          skin hair   up turn scarf     size
