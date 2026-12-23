@@ -4,7 +4,7 @@
 import { applyToy, toyMaterial } from '../toy/toykit.js?v=4';
 
 export async function loadKit(E, GL, { low = false, dir = 'models/paddling2/', v = 1, have = {} } = {}) {
-  const { THREE } = E, load = (n, on) => (on ? GL.loadAsync(`${dir}${n}.glb?v=${v}`).then((g) => g.scene) : null), [boats, crew, pads] = await Promise.all([load('boats', have.boats), load('crew', have.crew), load('paddle', have.paddles)]), get = (r, n) => r && r.getObjectByName(n);
+  const { THREE } = E, load = (n, on) => (on ? GL.loadAsync(`${dir}${n}.glb?v=${n === 'crew' ? v + 1 : v}`).then((g) => g.scene) : null), [boats, crew, pads] = await Promise.all([load('boats', have.boats), load('crew', have.crew), load('paddle', have.paddles)]), get = (r, n) => r && r.getObjectByName(n);
   // the friend's boat is Foxino's in orange: purple and orange change places
   const swap = (g) => { const c = g.attributes.color, o = new THREE.Color(), h = {}; if (!c) return g; const G = g.clone(), a = new Float32Array(c.count * 3); for (let i = 0; i < c.count; i++) { o.setRGB(c.getX(i), c.getY(i), c.getZ(i)).getHSL(h); if (h.s > 0.25 && h.h > 0.68 && h.h < 0.84) o.setHSL(0.075, Math.min(1, h.s + 0.35), Math.min(0.62, h.l + 0.06)); else if (h.s > 0.45 && h.h > 0.03 && h.h < 0.1) o.setHSL(0.735, h.s * 0.75, h.l); a[i * 3] = o.r; a[i * 3 + 1] = o.g; a[i * 3 + 2] = o.b; } G.setAttribute('color', new THREE.BufferAttribute(a, 3)); return G; };
   const K = { boats, crewFile: crew, have,

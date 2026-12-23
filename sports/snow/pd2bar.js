@@ -12,6 +12,9 @@ body.pd2 .ta-q { padding-bottom: 13px; }
 #pdBar s:first-child { border-radius: 11px 0 0 11px; } #pdBar s:nth-child(5) { border-radius: 0 11px 11px 0; }
 #pdBar u { position: absolute; left: 0; top: 50%; width: 52px; height: 28px; margin: -17px 0 0 -30px; will-change: transform; filter: drop-shadow(0 2px 0 rgba(34, 28, 70, .5)); } #pdBar u svg { display: block; width: 100%; height: 100%; }
 #pdBar.now s.g { background: #7dff9f; }
+#pdBar em { display: none; font-style: normal; } #pdBar em svg { width: 15px; height: 12px; margin-left: 4px; vertical-align: -1px; animation: pdArr .7s ease-in-out infinite alternate; } @keyframes pdArr { to { transform: translateX(4px); } }
+#pdBar.early s:nth-child(2) i, #pdBar.early s.g i, #pdBar.late s.g i { display: none; } #pdBar.early s:nth-child(2) em, #pdBar.early s.g em, #pdBar.late s.g em { display: inline; } #pdBar i { font-style: normal; }
+#pdBar.early s.g, #pdBar.late s.g { animation: pdGlow .7s ease-in-out infinite alternate; } @keyframes pdGlow { to { background: #a6ffbd; } }
 #pdBar.good { box-shadow: 0 0 0 4px rgba(61, 220, 110, .55); } #pdBar.bad { box-shadow: 0 0 0 4px rgba(240, 86, 106, .5); }
 @media (min-width: 700px) and (min-height: 560px) { #pdBar { height: 34px; line-height: 28px; font-size: 16px; border-radius: 17px; } #pdBar u { width: 62px; height: 33px; margin: -20px 0 0 -36px; } }
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) { #pdBar { height: 30px; line-height: 24px; font-size: 15px; margin: 6px 0 1px; } #pdBar u { width: 58px; height: 31px; margin: -18px 0 0 -34px; } body.pd2 .ta-q { padding-bottom: 9px; } }
@@ -19,10 +22,12 @@ body.pd2 .ta-q { padding-bottom: 13px; }
 
 export function makeBar() {
   if (!document.getElementById('pdBarCss')) { const st = document.createElement('style'); st.id = 'pdBarCss'; st.textContent = CSS; document.head.appendChild(st); }
-  const el = document.createElement('div'); el.id = 'pdBar'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = `<s class="r"></s><s class="y">FAST</s><s class="g">IN RHYTHM</s><s class="y">LATE</s><s class="r"></s><u>${FISH}</u>`;
-  const fish = el.querySelector('u'), q = document.querySelector('#ta .ta-q'); q.appendChild(el); let u = 0, hop = 0, dead = false;
+  const el = document.createElement('div'); el.id = 'pdBar'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = `<s class="r"></s><s class="y"><i>FAST</i><em>WAIT<svg viewBox="0 0 15 12"><path d="M1 6h10M7 1.500l5 4.500-5 4.500" fill="none" stroke="#221c46" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></em></s><s class="g"><i>IN RHYTHM</i><em>TAP NOW</em></s><s class="y">LATE</s><s class="r"></s><u>${FISH}</u>`;
+  const fish = el.querySelector('u'), q = document.querySelector('#ta .ta-q'); q.appendChild(el); let u = 0, hop = 0, dead = false, hint = '';
   const B = { el,
-    show() { u = 0; dead = false; el.className = ''; B.set(0, 0); },
+    // hint('early' | 'late' | ''): after two early (late) taps in a row the bar says WAIT → and TAP NOW
+    hint(k) { hint = k; },
+    show() { u = 0; dead = false; el.className = hint; B.set(0, 0); },
     // u = how much of the time is gone (0 .. 1); beat = -1 .. 1, the drum: the fish swims with it
     set(v, beat = 0) { if (dead) return; u = v; hop = beat; fish.style.transform = `translateX(${(u * (el.clientWidth || 300)).toFixed(1)}px) translateY(${(-3 * Math.max(0, hop)).toFixed(1)}px) rotate(${(-9 * hop).toFixed(1)}deg)`; el.classList.toggle('now', u >= 0.35 && u <= 0.65 && hop > 0); },
     stop(good) { dead = true; el.classList.remove('now'); el.classList.add(good ? 'good' : 'bad'); },
