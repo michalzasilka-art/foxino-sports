@@ -3,9 +3,9 @@ Built along a straight y 0 .. WL, then bent along the river (bend). Origin: the 
 The far mouth opens early on the left (FAR): the three hoops and their answers stand to the left of the straight and must show while he reads (view/drive.js V.reads)."""
 from aq_lib import *
 
-ANCHOR, Y0, WL = 108.0, -20.0, 37.0                                # the piece stands at u ANCHOR; full height from Y0 on, so long (u 88 .. 125)
+ANCHOR, Y0, WL = 112.0, -20.0, 37.0                                # the piece stands at u ANCHOR; full height from Y0 on, so long (u 92 .. 129)
 A, B, H0 = 5.85, 5.5, 1.2                                          # the inner wall: half as wide, half as high, height of its middle
-NEAR, FAR = 12.5, 17.5                                              # so long the crest needs to come all the way round, at the entrance and at the exit
+NEAR, FAR = 14.0, 17.5                                              # so long the crest needs to come all the way round, at the entrance (it lands behind the violet buoy at u 97, 5.7 m to his left, 2.3 m wide) and at the exit
 TH0 = -math.asin((H0 + 0.12) / B)
 FULL = math.pi - TH0
 OUT = 5.5                                                          # so far the swell runs out before and after
@@ -133,5 +133,5 @@ def game(p):
 
 # where drops fall from the crest (only where it hangs in the air), and where spray stands on the water
 DROPS = [game(p) for p in crest(0.55, 2.2)]
-SPRAY = [game((-A + 1.7, y, 0.5)) + [1.1] for y in (13, 15, 17, 19)] + [game((-4.2, 10.2, 0.4)) + [1.1], game((6.6, -1, 0.5)) + [1.3], game((7.2, 6, 0.5)) + [1.2]]
+SPRAY = [game((-A + 1.7, y, 0.5)) + [1.1] for y in (14, 16, 18, 20)] + [game((-4.2, 12.2, 0.4)) + [1.0], game((6.6, -1, 0.5)) + [1.3], game((7.2, 6, 0.5)) + [1.2]]
 PIECES = {'Wave': (wave, 3, dict(reach=0.5, ground=False), [dict(u=ANCHOR)], dict(detail=[16, 60], drops=DROPS, mist=SPRAY))}

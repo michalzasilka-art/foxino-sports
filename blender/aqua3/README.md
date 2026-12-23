@@ -21,7 +21,7 @@ Blender B, branch `aq3/b`. Michal's map, course, ramps, hoops and buoys stay whe
 The old look = map2 and without lines 2 and 3 (behind `?aqua=...old` as you like). `addAqua3` hides the map's own "Lagoon water" and "Waterfalls".
 
 ## Where things are (u = metres along the lap, start line 541.7)
-* wave tunnel u 88 .. 125, open at both ends, the next ramp shows through its mouth. The question and its cards are fixed on the screen, so the wave cannot hide them; the hoops are free of it from u 104 in the middle lane, from u 116 in the left one
+* wave tunnel u 92 .. 129 (since 23 Dec 03:30; it stands 4 m further so that the violet buoy at u 97 is free of its foam), open at both ends, the next ramp shows through its mouth. The question and its cards are fixed on the screen, so the wave cannot hide them; the hoops are free of it from u 108 in the middle lane, from u 120 in the left one
 * waterfall edge: jump 3 (lift 336.8, land 356.1), rocks, foam and mist below. All four jumps have new falls
 * banks u 483 .. finish .. 603 (= u 35 of the next lap): two arches (490, 524), four strings of pennants (507, 556, 572, 594), 28 beach flags, a pennant line on both sides, 328 people (164 on Low)
 
@@ -30,12 +30,12 @@ The old look = map2 and without lines 2 and 3 (behind `?aqua=...old` as you like
 * the white ring at every landing looks like porcelain: torn foam and drops instead (yours or Coder 3's kit)
 * over jump 3 the camera may look down a little more (about 0.1), then one sees the rocks and the foam longer
 * `S.a3.crowd.cheer(...)` on the last lap and at the finish
-* a sound for the tunnel: `aqua3.json` has `"tunnel": [88, 125]`
+* a sound for the tunnel: `aqua3.json` has `"tunnel": [92, 129]`
 
 ## Measured in the game (whole races with the test bot, 1180 x 664)
 | | most triangles in a frame | most draw calls |
 |---|---|---|
-| High | 79.5k (limit 85k) | 162 |
+| High | 79.5k (after the repairs of 23 Dec 78.3k) (limit 85k) | 162 |
 | Low | 61.5k (limit 65k) | 148 |
 
 Not measured: how fast the new water runs on a real phone.
