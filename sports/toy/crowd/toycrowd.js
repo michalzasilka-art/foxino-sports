@@ -107,7 +107,7 @@ export function makeCrowd(E, seats, o = {}) {
 
   // ---------- every frame
   const eye = new THREE.Vector3(), joy = [0, 0, 0, 0], base = [0.14, 0.14, 0.14, 0.14], fr = new THREE.Frustum(), M4 = new THREE.Matrix4(), ball = new THREE.Sphere(); let wv = null, sing = 0, still = 0, held = 2.4; if (o.mood != null) base.fill(o.mood);
-  const step = (v, to, dt) => v + (to - v) * Math.min(1, dt * 5), CR = { root, seats: P, material: mat, tris: 0, draws: 0,
+  const step = (v, to, dt) => v + (to - v) * Math.min(1, dt * 5), CR = { root, seats: P, material: mat, tris: 0, draws: 0, dist: D,
     // the whole stand (or one team) jumps up: k 0 .. 1, it lasts `sec` and then calms down
     cheer(k = 1, team = null, sec = 2.4) { held = sec; for (let i = 0; i < 4; i++) if (team == null || team === i) joy[i] = Math.max(joy[i], k * (1 + 0.35)); },
     mood(k, team = null) { for (let i = 0; i < 4; i++) if (team == null || team === i) base[i] = k; },          // how lively they are all the time: 0 = all sit still, 0.14 = a few wave, 0.5 = half of them, 1 = all

@@ -1,0 +1,9 @@
+// FRAMES=touch.cjs: does a rider or the lens come too near to what stands or bursts out close to the line (teeth, fins, slabs)? Every frame of the ride; prints the nearest of each, at the end.
+const N = {}, T0 = {}; let at = -99;
+
+const put = (k, gap, txt) => { if (!N[k] || gap < N[k][0]) N[k] = [gap, txt]; if (gap < 0) T0[k] = (T0[k] || 0) + 1; };
+module.exports = ({ G, THREE, S, cam }) => { const M = G.W.mountain, T = G.T; if (!M || !S || !S.st || S.phase !== 'ride' || S.st.s > 125) return; const L = [['Foxino', S.st], ...S.racers.filter(Boolean).map((r) => [r.name, r.st])], w = T.toSD(cam.position.x, cam.position.z, S.st.s, 12), up = cam.position.y - Math.max(T.ride(w.s, w.d), T.ground(w.s, w.d));
+  for (const c of M.close) { const A = c.userData.at; for (const [n, st] of L) if (Math.abs(st.s - A.s) < 1.1 && !st.air) put(n + ' - tooth', Math.abs(st.d - A.d) - A.r - 0.45, A.n + ' s ' + A.s + ' his d ' + st.d.toFixed(1) + ' stone d ' + A.d.toFixed(1)); if (Math.abs(w.s - A.s) < A.r + 0.3) put('lens - tooth', Math.abs(w.d - A.d) - A.r - 0.2, A.n + ' s ' + A.s + ' lens ' + up.toFixed(1) + ' m up'); }
+  for (const q of M.slabs.plates) if (q.k > 0.06) { for (const [n, st] of L) if (Math.abs(st.s - q.s) < 1.7 && !st.air) put(n + ' - slab', Math.max(q.a - st.d, st.d - q.b) - 0.3, 's ' + q.s.toFixed(0) + ' k ' + q.k.toFixed(2) + ' off ' + (st.off || 0).toFixed(2) + (st.fall ? ' FALL' : '')); if (Math.abs(w.s - q.s) < 1.6) put('lens - slab', Math.max(q.a - w.d, w.d - q.b) - 0.1, 's ' + q.s.toFixed(0) + ' k ' + q.k.toFixed(2) + ' lens ' + up.toFixed(2) + ' m up, slab ' + (q.k * (q.lift + Math.abs(q.tip) * 1.6)).toFixed(2)); }
+};
+process.on('exit', () => { for (const [k, [g, t]] of Object.entries(N).sort((a, b) => a[1][0] - b[1][0])) console.log('CHECK', k, 'free', g.toFixed(2), 'm at', t, T0[k] ? '| too near in ' + T0[k] + ' frames' : ''); });
