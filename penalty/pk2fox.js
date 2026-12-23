@@ -4,6 +4,7 @@ import * as THREE from './lib/three.module.min.js';
 import { loadFoxino } from './foxino-glb.js?v=3';
 import { toyMaterial } from '/sports/toy/toykit.js?v=4';
 import { FOX_H } from './pk2cam.js?v=1';
+import { mend } from './foxmoves.js?v=2';
 const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // magenta fur (hue about 308) turned to purple (about 270); orange, cream, the mouth and the kit keep their colours
 function purple(img) {
@@ -23,6 +24,6 @@ function noTailRest(fox, m, img) {
 }
 export async function makeFox(E) {
   const fox = await loadFoxino(); fox.root.scale.setScalar(FOX_H / 1.3); E.scene.add(fox.root);
-  fox.root.traverse((o) => { if (!o.isMesh) return; const a = o.material.map, t = new THREE.CanvasTexture(purple(a.image)); t.flipY = a.flipY; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = a.wrapS; t.wrapT = a.wrapT; o.material = toyMaterial('plastic', { map: t, own: true, kick: 0.5, cap: 0.07, rim: 0.2 }); o.castShadow = true; o.receiveShadow = false; fox.mesh = o; noTailRest(fox, o, t.image); });
+  fox.root.traverse((o) => { if (!o.isMesh) return; const a = o.material.map, t = new THREE.CanvasTexture(purple(a.image)); t.flipY = a.flipY; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = a.wrapS; t.wrapT = a.wrapT; o.material = toyMaterial('plastic', { map: t, own: true, kick: 0.5, cap: 0.07, rim: 0.2 }); o.castShadow = true; o.receiveShadow = false; fox.mesh = o; noTailRest(fox, o, t.image); mend(o.geometry); });
   return fox;
 }

@@ -14,12 +14,12 @@ import { makeStadium } from '/sports/toy/toystad.js?v=1';
 import * as C from './pk2cam.js?v=1';
 import * as L from './pk2logic.js?v=1';
 import { makeWorld } from './pk2world.js?v=1';
-import { makeFox } from './pk2fox.js?v=1';
-import { makeFoxActor } from './pk2act.js?v=1';
-import { loadMoves } from './foxmoves.js?v=1';
+import { makeFox } from './pk2fox.js?v=2';
+import { makeFoxActor } from './pk2act.js?v=2';
+import { loadMoves } from './foxmoves.js?v=2';
 import { makePodium } from '/sports/toy/toypodium.js?v=1';
-import { makeRobot } from './pk2rob.js?v=1';
-import { makeShots } from './pk2shot.js?v=1';
+import { makeRobot } from './pk2rob.js?v=2';
+import { makeShots } from './pk2shot.js?v=2';
 import { makeAsk } from './pk2ask.js?v=1';
 import { makeLocker } from './pk2locker.js?v=1';
 
@@ -32,7 +32,7 @@ const step = (t, k) => { const x = $('loadText'), f = $('loadFill'); if (x) x.te
 const page = toyPage({ name: 'PENALTY STAR', sub: 'Tap the bubble with the right word!', sides: [['lockerBtn', 'LOCKER ROOM']] }); await page.ready;
 const E = makeStage({ shadow: 13, sunDir: new THREE.Vector3(-0.8, 0.52, 0.34).normalize() }), UI = makeScreens(E, { game: 'penalties', name: 'PENALTY STAR' }), TW = toyWorld(E, 'stadium', { fog: [70, 260], ahead: new THREE.Vector3(0, 0, -1) });
 step('Building the stadium…', 40);
-const kit = Promise.all([makeWorld(E, { xmas: Q.get('xmas') !== '0' }), makeFox(E), loadMoves('/penalty/models/pk2/foxino-ball.bin?v=1').catch((e) => { console.warn('moves', e); return null; }), makeRobot(E, { height: C.ROB_H, low: E.low })]);
+const kit = Promise.all([makeWorld(E, { xmas: Q.get('xmas') !== '0' }), makeFox(E), loadMoves('/penalty/models/pk2/foxino-ball.bin?v=2').catch((e) => { console.warn('moves', e); return null; }), makeRobot(E, { height: C.ROB_H, low: E.low })]);
 const SND = makeStadium(); if (!HOLD) await new Promise((r) => setTimeout(r, 0)); SND.prepare();   // (the stadium's sound is made while the models are on their way)
 const [W, foxM, MV, R] = await kit; step('Rob puts his gloves on…', 78);
 const F = makeFoxActor(foxM, foxM.root.scale.x, MV);
