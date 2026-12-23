@@ -43,7 +43,7 @@ dress(); life.tick(dt); top.tick(dt);
 - **Question board**: wood frame, smooth light stone, two ropes. Snow and small icicles from world 3 up. The board changes size with `U.MS` as today.
 - **Broken answer**: seven real pieces of the right shape instead of the grey shards.
 
-Also in `set-gear.glb`, not placed by code: `Karabiner`, `Quickdraw_0/1`, `Anchor`, `Knot`, `ChalkBag`, `Stone_0..2`, `IceChunk_0..2`, `IceCrack`. Take one with `SET.geo('Anchor')` and `SET.M.M_Toy`; a rope starts at `SET.pt('Rope_Anchor')`. The knot belongs at his harness, the end of the rope at the top.
+Also in `set-gear.glb`, not placed by code: `Karabiner`, `Quickdraw_0/1`, `Anchor`, `Knot`, `ChalkBag`, `Stone_0..2`, `IceChunk_0..2`, `IceCrack`. Take one with `new THREE.Mesh(SET.geo('Anchor'), SET.mats('Anchor'))`; a rope starts at `SET.pt('Rope_Anchor')`. The knot belongs at his harness, the end of the rope at the top.
 
 ## The summit
 
