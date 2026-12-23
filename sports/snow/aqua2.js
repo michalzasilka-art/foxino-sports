@@ -121,7 +121,7 @@ function gatePlaces() { const g = []; for (let k = 0; k < LAPS; k++) for (let j 
 function sandbar(u, x) { u = mod(u, C); for (let i = 0; i < 4; i++) { const l = (u - LAND(i) - 0.4) / 7.6; if (l <= 0 || l >= 1) continue; const r = 1.7 * Math.sqrt(Math.sin(Math.PI * l)); for (const e of [-3.075, 3.075]) if (Math.abs(x - e) < r) x = e + r * Math.sign(x - e || 1); } return x; }   // (his sandbars between the landing lanes: a rider is eased off them)
 S.geo = { hLine, uOf, jumpAt, MID, GAPS, LIFT, LAND, SPAN, RUN, reach, wallAt, laneGap, C, OFF, L, route };   // (tests: the course)
 
-export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).default : {
+export default {   // (opened by aqua.js for ?aqua=old; the first version is aqua1.js, ?aqua=1)
   id: 'aqua', blurb: 'Four laps of a river round floating islands! Read the question, steer to the lane with the right word and fly through its hoop for a turbo. Swipe up in the air for a trick.',
   look2: true, mood: MOODS.ocean ? 'ocean' : 'day', moodSeed: 2.1,   // (the lead's ocean preset in mood.js; 'day' on a branch without it)
   light: { sunDir: [-0.4, 0.8, 0.45], fog: [160, 560], env: 0.7, flakes: 0 },
