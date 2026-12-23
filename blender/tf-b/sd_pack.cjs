@@ -1,5 +1,5 @@
 // node sd_pack.cjs <folder of sd_build.py's output> <gltfpack folder> <tinyteam2/models>
-// diner-raw.glb, food-raw.glb -> diner.glb, food.glb (gltfpack -kn -km -kv -cc: names of nodes and materials stay, meshopt; load them with GLTFLoader + MeshoptDecoder), checked node by node against the raw ones, and diner.json with sizes and triangles
+// diner-raw.glb, food-raw.glb, alive-raw.glb -> diner.glb, food.glb, alive.glb (gltfpack -kn -km -kv -cc: names of nodes and materials stay, meshopt; load them with GLTFLoader + MeshoptDecoder), checked node by node against the raw ones, and diner.json with sizes and triangles
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), [, , KIT, PACK, OUT] = process.argv, J = {}; fs.mkdirSync(OUT, { recursive: true });
 const read = (f) => { const b = fs.readFileSync(f), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))), N = {}, tops = new Set(j.scenes[0].nodes);
   const walk = (i, up) => { const m = j.nodes[i], s = (m.scale || [1, 1, 1]).map((v, k) => v * up.s[k]), o = (m.translation || [0, 0, 0]).map((v, k) => v * up.s[k] + up.o[k]), R = { t: 0, mats: new Set(), lo: [9e9, 9e9, 9e9], hi: [-9e9, -9e9, -9e9], uv: false, turned: !!m.rotation }; const big = (q) => { for (let k = 0; k < 3; k++) { R.lo[k] = Math.min(R.lo[k], q.lo[k]); R.hi[k] = Math.max(R.hi[k], q.hi[k]); } };
@@ -7,9 +7,9 @@ const read = (f) => { const b = fs.readFileSync(f), j = JSON.parse(b.subarray(20
     for (const c of m.children || []) { const q = walk(c, { s, o }); R.t += q.t; q.mats.forEach((x) => R.mats.add(x)); R.uv = R.uv || q.uv; big(q); } if (m.name) N[m.name] = { ...R, at: o, top: tops.has(i) }; return R; };
   for (const i of j.scenes[0].nodes) walk(i, { s: [1, 1, 1], o: [0, 0, 0] }); return { N, size: b.length, ext: j.extensionsRequired || [] }; };
 let bad = 0; const r3 = (v) => v.map((x) => +x.toFixed(2) + 0);
-for (const f of ['diner', 'food']) {
+for (const f of ['diner', 'food', 'alive']) { const FAR = f === 'alive' ? '_low' : '_LOD1';
   const raw = path.join(KIT, f + '-raw.glb'), out = path.join(OUT, f + '.glb'); execFileSync(process.execPath, [path.join(PACK, 'cli.js'), '-i', raw, '-o', out, '-kn', '-km', '-kv', '-cc', '-vp', '15', '-vn', '10', '-vc', '10'], { stdio: 'inherit' });
   const A = read(raw), B = read(out); for (const n in A.N) { const a = A.N[n], b = B.N[n]; if (!b) { bad++; console.log('MISSING', n); continue; } const d = Math.max(...[0, 1, 2].flatMap((k) => [Math.abs(a.lo[k] - b.lo[k]), Math.abs(a.hi[k] - b.hi[k])])), e = Math.max(...a.at.map((v, k) => Math.abs(v - b.at[k]))); if (Math.abs(a.t - b.t) > 0 || d > 0.004 || e > 1e-4 || [...a.mats].sort().join() !== [...b.mats].sort().join() || a.uv !== b.uv) { bad++; console.log('DIFFERS', n, a.t, b.t, d.toFixed(4), e.toFixed(5), [...a.mats].join(), [...b.mats].join(), a.uv, b.uv); } }
-  J[f] = {}; for (const n in A.N) if (A.N[n].top && !/_LOD1/.test(n)) J[f][n] = { lo: r3(A.N[n].lo), hi: r3(A.N[n].hi), tris: [A.N[n].t, A.N[n + '_LOD1'].t], nodes: Object.keys(A.N).filter((k) => k.startsWith(n + '_') && !/_LOD1/.test(k)) };
+  J[f] = {}; for (const n in A.N) if (A.N[n].top && !/_LOD1|_low$/.test(n)) J[f][n] = { lo: r3(A.N[n].lo), hi: r3(A.N[n].hi), tris: [A.N[n].t, A.N[n + FAR].t], nodes: Object.keys(A.N).filter((k) => k.startsWith(n + '_') && !/_LOD1|_low$/.test(k)) };
   console.log('PACKED', f, Object.keys(B.N).length, 'nodes', A.size, '->', B.size, 'bytes', B.ext.join()); }
 console.log('WRONG', bad); fs.writeFileSync(path.join(OUT, 'diner.json'), '{\n' + Object.entries(J).map(([f, L]) => ` "${f}": {\n` + Object.entries(L).map(([n, v]) => `  "${n}": ${JSON.stringify(v)}`).join(',\n') + '\n }').join(',\n') + '\n}\n'); process.exit(bad ? 1 : 0);

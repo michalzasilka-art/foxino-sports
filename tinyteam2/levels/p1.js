@@ -13,7 +13,7 @@ import { kitGate, plainLight } from '../gatekit.js?v=1';
 import { makeGuide } from '../guide.js?v=1';
 import { makeBips } from '../bips.js?v=1';
 import * as ends from '../ends.js?v=5';
-import { furnish } from './dineralive.js?v=20';
+import { furnish, load as loadAlive } from './dineralive.js?v=27';
 const GLOVE = '<svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L3.6 14.6a1.6 1.6 0 0 1 2.4-2.1L7 13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', PAD = '<svg viewBox="0 0 24 24"><path d="M4 15h16M6 15l-2 5M18 15l2 5M12 11V3M8.5 6.5L12 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PI = Math.PI, TRAY = P0.tray, REACH = 12, THROW = 14, UP = 3.9, HOVER = 0.6, SECS = 26, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, r2 = (v) => Math.round(v * 100) / 100;
 // how big a thing is to be carried: its longest side in metres
@@ -24,7 +24,7 @@ const THINGS = { c: ['cup', 'spoon', 'egg', 'egg', 'toast', 'apple'], l: ['plate
 export default {
   id: 'l1', name: 'SPACE DINER', room: 'space', sky: ['diner1', { turn: 180 }], area: { x: -32, z: -24, w: 64, d: 64 }, time: 240, stars: [250, 550, 850], how: 'Food has no weight here! One reads the order, the other one sees the food. Throw it to the tray!',
   powers: { a: { id: 'glove', name: 'GLOVE', icon: GLOVE }, b: { id: 'pad', name: 'PAD', icon: PAD } }, at: P0.start,
-  load: (G) => Promise.all([ready(), load(G)]),
+  load: (G) => Promise.all([ready(), load(G), loadAlive(G, FUTURE)]),
   build(G) {
     const D = G.data; Object.assign(D, { k: 0, need: null, open: 0, gate: { c: true }, areas: G.shuffle(['l', 'r', 'b']), rope: null, spring: null, shown: false, t0: 0, fin: null, fly: 0, rides: [], hov: { a: HOVER, b: HOVER } }); G.deep = -5; G.view = { ...G.view, dist: 8.8, high: 2, pitch: 0.2 };
     place(G, D); const cm = G.mat('matt', { vertexColors: true });

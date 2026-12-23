@@ -6,7 +6,7 @@ const MATS = ['shell', 'colour', 'dark', 'metal', 'glow', 'glass'];
 function readGlb(file) {
   const b = fs.readFileSync(file), n = b.readUInt32LE(12), J = JSON.parse(b.subarray(20, 20 + n)), bin = b.subarray(28 + n), out = {};
   const acc = (i) => { const a = J.accessors[i], v = J.bufferViews[a.bufferView], c = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type], T = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array }[a.componentType], o = (v.byteOffset || 0) + (a.byteOffset || 0), len = a.count * c; return new T(bin.buffer.slice(bin.byteOffset + o, bin.byteOffset + o + len * T.BYTES_PER_ELEMENT)); };
-  const node = (i) => { const q = J.nodes[i], r = { name: q.name, at: q.translation || [0, 0, 0], prims: [], kids: (q.children || []).map(node) }; if (q.mesh !== undefined) for (const p of J.meshes[q.mesh].primitives) r.prims.push({ P: acc(p.attributes.POSITION), N: acc(p.attributes.NORMAL), C: acc(p.attributes.COLOR_0), F: acc(p.indices), mat: ((m) => ({ use: 'glow', way: 'glow', care: 'glow' }[m] || m))(J.materials[p.material].name.replace('F_', '').toLowerCase()) }); return r; };
+  const node = (i) => { const q = J.nodes[i], r = { name: q.name, at: q.translation || [0, 0, 0], prims: [], kids: (q.children || []).map(node) }; if (q.mesh !== undefined) for (const p of J.meshes[q.mesh].primitives) r.prims.push({ P: acc(p.attributes.POSITION), N: acc(p.attributes.NORMAL), C: acc(p.attributes.COLOR_0), F: acc(p.indices), mat: ((m) => ({ use: 'glow', way: 'glow', care: 'glow', soft: 'shell' }[m] || m))(J.materials[p.material].name.replace('F_', '').toLowerCase()) }); return r; };
   for (const i of J.scenes[0].nodes) { const r = node(i); out[r.name] = r; } return out;
 }
 const mul = (A, B) => { const r = new Array(12); for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) r[i * 4 + j] = A[i * 4] * B[j] + A[i * 4 + 1] * B[4 + j] + A[i * 4 + 2] * B[8 + j] + (j === 3 ? A[i * 4 + 3] : 0); return r; };
@@ -53,7 +53,7 @@ function smooth(img, aux, W, H) {
 
 if (WT.isMainThread) {
   try { os.setPriority(os.constants.priority.PRIORITY_LOW); } catch {}
-  const [dir, name, out, w = 1280, h = 720, spp = 24, threads = 3] = process.argv.slice(2), t0 = Date.now(), kit = {}; for (const f of ['diner', 'food', 'stand']) for (const e of ['-raw.glb', '.glb']) { const p = path.join(dir, f + e); if (fs.existsSync(p)) { Object.assign(kit, readGlb(p)); break; } }
+  const [dir, name, out, w = 1280, h = 720, spp = 24, threads = 3] = process.argv.slice(2), t0 = Date.now(), kit = {}; for (const f of ['diner', 'food', 'stand', 'alive']) for (const e of ['-raw.glb', '.glb']) { const p = path.join(dir, f + e); if (fs.existsSync(p)) { Object.assign(kit, readGlb(p)); break; } }
   const S = require('./scenes.cjs')[name](kit), G = gather(kit, S.list); { const [n, s] = inPicture(G, S.cam, w / h); console.log('IN THE PICTURE ' + n + ' (without stand-ins): ' + s); if (!+spp) process.exit(0); }
   const T = bvh(G.P), D = { P: share(G.P), N: share(G.N), C: share(G.C), M: share(G.M), B: share(T.B), K: share(T.K), I: share(T.I) }, W = +w, H = +h, img = new Float32Array(new SharedArrayBuffer(W * H * 12)), aux = new Float32Array(new SharedArrayBuffer(W * H * 28)), next = new Int32Array(new SharedArrayBuffer(4));
   console.log('TRIANGLES', G.M.length); let left = +threads;
