@@ -6,7 +6,7 @@
 //   say(2, 'egg') 'two eggs' · say(1, 'milk') 'some milk' · say(1, 'cup', 'red') 'a red cup' · the('car', 'red') 'the red car' · listing(['a cup', 'two eggs']) 'a cup and two eggs'
 //   const R = rng(seed); R.int(5) R.pick(list) R.some(list, n) R.shuffle(list)        // the same seed gives the same words on both devices: the host sends the seed, never the words
 //   L1  order(R, step)      -> { text: 'a cup, a spoon and two eggs', items: [{ name, n, color }] }     step 0, 1, 2 … = longer
-//   L2  opposites(R)        -> { word: 'hot', other: 'cold', pics: [{ word, html, ok }, { … }] }
+//   L2  opposites(R)        -> { word: 'hot', other: 'cold', pics: [{ word, html, ok }, { … }] }     (one reads the word, the picture of its opposite is right)
 //   L3  PLACES, place('under', 'car', 'red') 'It is under the red car.'
 //   L4  THEMES { food: [words] … }, station(R, n) -> { theme, right: [n words], wrong: [n words] }
 //   L5  spell(R, length)    -> { word, letters: ['d', 'u', 'c', 'k'] mixed, html }
@@ -86,14 +86,14 @@ export const hasPic = (n) => !!(PARTS[n] || BY[n] || DRAW[n] || DRAW['place ' + 
 export const ready = () => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = () => (i.decode ? i.decode().then(ok, ok) : ok()); i.src = URL_; });
 
 // ---------- L1: the breakfast orders
-export const BREAKFAST = { things: ['cup', 'plate', 'spoon', 'fork', 'bowl', 'glass'], food: ['egg', 'apple', 'banana', 'orange', 'toast', 'tomato', 'biscuit', 'carrot', 'lemon'], some: ['milk', 'juice', 'cheese', 'jam', 'butter', 'bread'] };
+export const BREAKFAST = { things: ['cup', 'plate', 'spoon', 'fork', 'bowl', 'glass'], food: ['egg', 'apple', 'banana', 'orange', 'tomato', 'biscuit', 'carrot', 'lemon'], some: ['milk', 'juice', 'cheese', 'jam', 'butter', 'bread', 'toast'] };
 export function order(R, step = 0, from = BREAKFAST) {
   const items = [{ name: R.pick(from.things), n: 1 }]; if (step >= 1) { const t = R.pick(from.things.filter((x) => x !== items[0].name)); items.push({ name: t, n: 1 }); } items.push({ name: R.pick(from.food), n: step < 1 ? 1 : 2 + (step > 2 ? R.int(2) : 0) }); if (step >= 2) items.push({ name: R.pick(from.some), n: 1 });
   return { items, text: listing(items.map((i) => say(i.n, i.name))) };
 }
 // ---------- L2: opposites
 export const PAIRS = [['hot', 'cold'], ['up', 'down'], ['full', 'empty'], ['open', 'closed'], ['big', 'small'], ['long', 'short'], ['fast', 'slow'], ['wet', 'dry'], ['clean', 'dirty'], ['heavy', 'light'], ['old', 'new'], ['day', 'night'], ['happy', 'sad'], ['in', 'out'], ['left', 'right'], ['on', 'off'], ['soft', 'hard'], ['thick', 'thin'], ['loud', 'quiet'], ['high', 'low'], ['same', 'different']];
-export function opposites(R, used = []) { let L = PAIRS.map((p, i) => i).filter((i) => !used.includes(i)); if (!L.length) { used.length = 0; L = PAIRS.map((p, i) => i); } const i = R.pick(L); used.push(i); const p = R() < 0.5 ? PAIRS[i] : [PAIRS[i][1], PAIRS[i][0]]; return { word: p[0], other: p[1], pics: R.shuffle([{ word: p[0], html: pic(p[0], { draw: 1 }), ok: true }, { word: p[1], html: pic(p[1], { draw: 1 }), ok: false }]) }; }
+export function opposites(R, used = []) { let L = PAIRS.map((p, i) => i).filter((i) => !used.includes(i)); if (!L.length) { used.length = 0; L = PAIRS.map((p, i) => i); } const i = R.pick(L); used.push(i); const p = R() < 0.5 ? PAIRS[i] : [PAIRS[i][1], PAIRS[i][0]]; return { word: p[0], other: p[1], pics: R.shuffle([{ word: p[1], html: pic(p[1], { draw: 1 }), ok: true }, { word: p[0], html: pic(p[0], { draw: 1 }), ok: false }]) }; }
 // ---------- L3: places
 export const PLACES = ['in', 'on', 'under', 'next to', 'behind', 'in front of', 'between'], placePic = (p, o) => pic('place ' + p, o);
 export const place = (p, name, color, name2, color2) => 'It is ' + p + ' ' + the(name, color) + (p === 'between' && name2 ? ' and ' + the(name2, color2) : '') + '.';
