@@ -7,7 +7,7 @@
 //   POD.hide();                                                 // before the next game: everybody goes back to where he was
 // R = { root, play(what), tick(dt) }: what = 'cheer' (the winner all the time, the others now and then), 'idle' or 'sad' (the last of two). scale (optional) makes him bigger here
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { toyMaterial, applyToy, paint, makeBlobs } from './toykit.js?v=3';
+import { toyMaterial, applyToy, paint, makeBlobs } from './toykit.js?v=4';
 import { nameFont, nameHTML } from './toyname.js?v=1';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

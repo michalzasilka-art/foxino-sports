@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Penalties grey boxes</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="/sports/toy/toy.css?v=2">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#62bdff}#gl{position:fixed;inset:0;width:100%;height:100%;display:block}@media(min-aspect-ratio:1/1){#ta{--top:13px}}#ta *{transition:none!important;animation:none!important}#ta .ta-q{opacity:1!important}</style></head><body><canvas id="gl"></canvas>
+<div id="ta" class="on tap"><div class="ta-col"><div class="ta-q"><span class="ta-tag">KICK 3 / 5</span><div class="ta-sw"><div class="ta-s">If I had more time, I <span class="ta-gap"></span> learn to play the piano.</div></div><div class="ta-bar"><b style="transform:scaleX(.7)"></b></div></div></div></div>
+<script type="module">
+import * as THREE from './lib/three.module.min.js'; import { makeStage, STADIUM } from '/sports/toy/toystage.js?v=1'; import { makeWorld } from './pk2world.js'; import { toyWorld, toyMaterial, applyToy } from '/sports/toy/toykit.js?v=4'; import { makeBubbles } from '/sports/toy/toybubbles.js?v=1';
+import * as C from './pk2cam.js?v=1'; import { makeFox } from './pk2fox.js'; import { POSES } from './foxino.js'; import { makeRob, RPOSES } from './rob.js?v=2';
+const Q = new URLSearchParams(location.search), SUN = { a: STADIUM.sun, b: new THREE.Vector3(0.55, 0.6, 0.5), c: new THREE.Vector3(-0.8, 0.52, 0.34) }[Q.get('sun') || 'c'].clone().normalize(), E = makeStage({ shadow: 15, sunDir: SUN }), TW = toyWorld(E, 'stadium', { fog: [70, 260], ahead: new THREE.Vector3(0, 0, -1) }), W = await makeWorld(E);
+const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(C.G.ball, 3), toyMaterial('shiny', { color: 0xffffff, keep: 1 })); ball.castShadow = true; E.scene.add(ball);
+const fox = await makeFox(E);
+const rob = makeRob(); rob.root.scale.setScalar(1.7 / 1.35); E.scene.add(rob.root); rob.root.traverse((o) => { if (o.isMesh && !o.material.isMeshBasicMaterial && !o.material.map) { o.material = toyMaterial('shiny', { color: o.material.color.getHex(), keep: 1 }); o.castShadow = true; } });
+const B = makeBubbles(E, { n: 4 }); window.X = { E, W, B, C, THREE, fox, rob, ball, Q };
+const words = (Q.get('w') || 'would|will|am going to|have').split('|'); let mode = Q.get('v') || 'shoot';
+function setup(m) { mode = m; const keep = m === 'keep'; W.show('back', !keep); B.hide(); if (m !== 'low') B.show(C.bubblesAt(keep, E.camera.aspect).map((b, i) => ({ text: words[i], ...b })), 0);
+  document.getElementById('ta').style.display = m === 'low' ? 'none' : ''; const f = C.foxStart(E.camera.aspect);
+  if (keep) { fox.root.position.set(0, 0, C.G.keep); fox.root.rotation.y = 0; rob.root.position.set(...C.ROB_START); rob.root.rotation.y = Math.PI; } else { fox.root.position.set(...f); fox.root.rotation.y = Math.PI + Math.atan2(-f[0] * 0.2, 1) * -1; rob.root.position.set(0, 0, C.G.keep); rob.root.rotation.y = 0; } ball.position.set(0, C.G.ball, C.G.spot); }
+setup(mode); window.setup = setup; addEventListener("resize", () => setup(mode));
+E.run((dt, rdt) => { const t = E.T; fox.apply(mode === 'keep' ? POSES.ready(t) : POSES.ready(t), 12, rdt); rob.apply(RPOSES.ready(t), 12, rdt); if (rob.update) rob.update(rdt, t); const a = E.camera.aspect; const vw = mode === 'keep' ? C.askKeep(a) : mode === 'low' ? C.shotLow(a) : C.askShoot(a); E.camTargetPos = null; C.setCam(E.camera, vw); E.focusAt.set(0, 0, 6); E.focus = E.camera.position.distanceTo(mode === 'keep' ? fox.root.position : rob.root.position); W.net.mesh.material.opacity = 0.92 * (vw.net ?? 1); TW.update(dt); W.update(dt, rdt); const q = document.querySelector('.ta-q'); B.top = mode === 'low' ? 0 : q.getBoundingClientRect().bottom + 4; B.update(rdt); });
+window.READY = 1;
+</script></body></html>
