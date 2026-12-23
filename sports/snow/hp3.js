@@ -207,7 +207,7 @@ export default {
     if (s < 98) return P.face; if (s > C.pipe.out + 2 && s < C.scaffold.s1) return P.inrun; if (s > C.pipe.s1 - 8) return P.run; return st.boostT > 0 ? P.boost : s > 592 && s < 928 ? P.village : P.run;
   },
   update(E, dt, rdt) {
-    if (!S.me || !S.st) return; if (UL) NEAR.look(E.tris || 0, rdt); const st = S.st; if (S.pod.on) { const s = C.finish.podium; S.pod.update(rdt); FA.update(rdt); FX.update(dt); TW.update(rdt); W.update(rdt, s); W.draw(s - 30, E.camera); S.snd.ride({ v: 0, leaves: 0 }); return; } S.uT += dt; S.ts = (S.ts || 0) + rdt; const q = S.q, riding = S.phase === 'ride' || S.phase === 'done';
+    if (!S.me || !S.st) return; if (ULTRA) NEAR.look(E.tris || 0, rdt); const st = S.st; if (S.pod.on) { const s = C.finish.podium; S.pod.update(rdt); FA.update(rdt); FX.update(dt); TW.update(rdt); W.update(rdt, s); W.draw(s - 30, E.camera); S.snd.ride({ v: 0, leaves: 0 }); return; } S.uT += dt; S.ts = (S.ts || 0) + rdt; const q = S.q, riding = S.phase === 'ride' || S.phase === 'done';
     if (S.phase === 'ride' && q && !q.res) { q.t += rdt; const left = Math.max(0.05, TOTAL - q.t), a = q.Q.u0, b = q.Q.u1, u1 = a + (b - a) * ((ACT.N && ACT.N.creep) || 0.6); if (st.air) E.slow = ACT.slow(st, left, u1); if (q.t >= TOTAL) FA.pass(-1); } else if (S.phase === 'ride') E.slow = MOM && MOM.slow ? MOM.slow : 1;
     for (const r of S.racers) if (r.friend && S.phase !== 'menu') this.friendFrom(E, r, rdt);
     if (S.phase === 'start') { S.t3 += rdt; if (MOM && MOM.count) MOM.count(S.t3); } if (MOM) MOM.update({ st, phase: S.phase, others: S.racers.map((r) => r.st) }, dt, rdt); else this.plainMoments(dt);
