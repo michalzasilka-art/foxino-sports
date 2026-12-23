@@ -21,7 +21,11 @@ export function makeHud(o = {}) {
   const H = { el: R, V, last,
     // which halves are seen: [{ who, x, y, w, h }] in parts of the picture
     views(l, mode) { document.body.classList.toggle('tt-split', l.length > 1); for (const w of ['a', 'b']) { const r = l.find((x) => x.who === w), e = V[w].el; e.classList.toggle('on', !!r); if (r) Object.assign(e.style, { left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }); V[w].swap.style.display = mode === 'solo' ? '' : 'none'; V[w].chip.style.display = mode === 'solo' ? 'none' : ''; }
-      const c = $('ttCut'); c.className = l.length > 1 ? (l[1].x > 0 ? 'up' : 'flat') : ''; },
+      const c = $('ttCut'); c.className = l.length > 1 ? (l[1].x > 0 ? 'up' : 'flat') : ''; const op = c.style.opacity; c.style.cssText = ''; c.style.opacity = op; },
+    // the line moves or leans: the two halves for cards and buttons (what is free of the line), and the line itself
+    halves(l, L) { l.forEach((r, i) => Object.assign(V[i ? 'b' : 'a'].el.style, { left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` })); const c = $('ttCut').style, far = L.a ? '-30vmax' : '0'; if (L.up) { c.left = `calc(${L.k * 100}% - 3px)`; c.top = c.bottom = far; c.transform = L.a ? `rotate(${-L.a}rad)` : ''; } else { c.top = `calc(${L.k * 100}% - 3px)`; c.left = c.right = far; c.transform = L.a ? `rotate(${L.a}rad)` : ''; } },
+    // how much of the line is seen: it fades when the two halves become one picture
+    line(k) { set('_l', Math.round(k * 20), (v) => { $('ttCut').style.opacity = v / 20; }); },
     names(n) { for (const w of ['a', 'b']) V[w].chip.querySelector('b').textContent = n[w]; },
     keys(on, K) { document.body.classList.toggle('tt-keys', on); for (const w of ['a', 'b']) for (const k of ['jump', 'power', 'grab']) V[w][k].querySelector('kbd').textContent = K[w][k]; },
     powers(p) { for (const w of ['a', 'b']) { const x = p && p[w]; V[w].power.style.display = x ? '' : 'none'; if (x) { V[w].power.querySelector('span').innerHTML = x.icon || ICO.power; V[w].power.querySelector('small').textContent = x.name || ''; } } },
