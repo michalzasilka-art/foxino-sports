@@ -1,12 +1,12 @@
-// TENNIS 2 · Foxino's body (Coder 3, 23 Dec 2026). ONE SWITCH: BODY = 'old' is his football body in the tennis colours, 'new' is Blender A's (sports/models/fox2). ?fox=new and ?fox=old in the address try
+// TENNIS 2 · Foxino's body (Coder 3, 23 Dec 2026). ONE SWITCH: BODY = 'new' is Blender A's (sports/models/fox2), 'old' is his football body in the tennis colours. ?fox=new and ?fox=old in the address try
 // the other one without a change. If the new one doesn't load, he plays in the old one. Both have the same bones, so moves, racket and lenses don't know which one it is.
 //   const fox = await loadBody({ kit: 'violet', low });   fox.root  fox.bones  fox.setKit('violet' | 'orange' | { shirt, trim, shorts, socks, boots })  fox.face(kind)
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { loadFoxino } from '/penalty/foxino-glb.js?v=3';
-import { mend } from '/penalty/foxmoves.js?v=3';
+import { mend } from '/penalty/foxmoves.js?v=4';
 import { toyMaterial } from '../toy/toykit.js?v=4';
 
-export const BODY = 'old', NEW_BODY = '../models/fox2/fox2.js?v=1';
+export const BODY = 'new', NEW_BODY = '../models/fox2/fox2.js?v=1';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 export const KITS = { violet: { shirt: '#ffffff', trim: '#8d3df0', shorts: '#ffffff', socks: '#ffffff', boots: '#a44cf2' }, orange: { shirt: '#ff8a2c', trim: '#ffffff', shorts: '#ffffff', socks: '#ffffff', boots: '#ff7d22' } };
 const TALL = 1.3;   // (metres from the floor to the top of his head in the file, for both bodies)

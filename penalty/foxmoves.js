@@ -17,7 +17,7 @@ const Q = 32767 / Math.SQRT1_2 * 0.999, ss = (x) => { x = Math.max(0, Math.min(1
 
 function player(H, buf, base, fox) {
   const V = new DataView(buf), B = H.bones.map((n) => fox.bones[n]), hips = B[0], N = B.length, q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), ax = new THREE.Vector3();
-  const F = Object.entries(H.fingers).map(([n, [x, y, z, most]]) => ({ b: fox.bones[n], rest: fox.bones[n].quaternion.clone(), ax: new THREE.Vector3(x, y, z), most: most * Math.PI / 180, k: (n[0] === 'L' ? 0 : 1) + (n.includes('Index') ? 2 : 0) }));
+  const F = Object.entries({ ...H.fingers, ...fox.fingers }).map(([n, [x, y, z, most]]) => ({ b: fox.bones[n], rest: fox.bones[n].quaternion.clone(), ax: new THREE.Vector3(x, y, z), most: most * Math.PI / 180, k: (n[0] === 'L' ? 0 : 1) + (n.includes('Index') ? 2 : 0) }));
   const from = B.map(() => new THREE.Quaternion()), fromP = new THREE.Vector3(), now = B.map((b) => b.quaternion.clone()), nowP = hips.position.clone(), curl = [0.25, 0.25, 0.25, 0.25], fromC = [...curl], ballP = new THREE.Vector3(), SC = 1.3 / 1.55;
   const quat = (o, q) => { const a = V.getInt16(o, true), b = V.getInt16(o + 2, true), c = V.getInt16(o + 4, true), k = (a & 1) + 2 * (b & 1), x = (a & ~1) / Q, y = (b & ~1) / Q, z = c / Q, w = Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z)); return k === 0 ? q.set(w, x, y, z) : k === 1 ? q.set(x, w, y, z) : k === 2 ? q.set(x, y, w, z) : q.set(x, y, z, w); };
   const P = {
@@ -30,7 +30,7 @@ function player(H, buf, base, fox) {
     // the middle of the ball while he has it (seconds P.info.held[0] .. [1]), in the world; null = he does not have it now
     ball(out) { const h = P.info && P.info.held; return h && P.t >= h[0] - 1e-3 && P.t <= h[1] + 1e-3 ? fox.root.localToWorld(out.copy(ballP).multiplyScalar(SC)) : null; },
     // tennis: puts the racket (origin in the grip, head along +Y, strings facing +-Z; a child of the scene) into his right hand; its size stays yours
-    racket(o) { const g = H.grip, b = fox.bones.RightHand; if (!g) return o; b.updateWorldMatrix(true, false); b.localToWorld(o.position.set(g[0], g[1], g[2])); b.getWorldQuaternion(o.quaternion).multiply(q1.set(g[3], g[4], g[5], g[6])); return o; },
+    racket(o) { const g = fox.grip || H.grip /* (the new body, sports/models/fox2, brings the grip of his own hand) */, b = fox.bones.RightHand; if (!g) return o; b.updateWorldMatrix(true, false); b.localToWorld(o.position.set(g[0], g[1], g[2])); b.getWorldQuaternion(o.quaternion).multiply(q1.set(g[3], g[4], g[5], g[6])); return o; },
     // for a mover that mixes moves itself (sports/tennis/tennis2move.js): read(name, t, o) fills o.q (22 x 4, order P.bones), o.p (hips), o.x (4 x fingers, ball) and touches no bone; put(o, name, t) writes them
     bones: B, dur: (name) => H.moves[name].T,
     read(name, t, o) {
