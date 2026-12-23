@@ -41,7 +41,7 @@ def man(pose, coat, legs='ink', hat=('bobble', 'red', 'cream'), skin='a', hair='
     c = vol(f, (-.64, -.42, .54), (.66, .26, 1.72), .0165, 520, blur=1)
 
     def look(p, n, h, d):
-        if p.z < .628 and abs(p.x) < .24:
+        if p.z < .628 and abs(p.x) < .24 and not sit:                # the hem (who sits: the arms lie there)
             return ('ink', .5, d * .5)
         return (coat, .46 + .28 * n.z + .10 * (p.z - .9), d * .45)
     g.add(c.look(coat, fn=look))

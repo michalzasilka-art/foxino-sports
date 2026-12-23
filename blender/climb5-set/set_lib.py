@@ -230,29 +230,10 @@ def rope(path, r=.012, ramp='rope', sides=6, pitch=.055, per=None, ends=True):
 
 
 def wall_tree(name):
-    """Blender F's finished piece (unpacked, from his build folder) as something to measure on: BVH tree in my building axes"""
+    """Blender F's finished piece (unpack.cjs has read it out of sports/snow/models/climb5) as something to measure on: BVH tree in my building axes"""
     import json
-    import struct
-    p = os.path.join('C:/Users/micha/Pictures/Claude Folder/Blender Lanes/work/f-tmp/wall', name + '.glb')
-    b = open(p, 'rb').read()
-    n = struct.unpack('<I', b[12:16])[0]
-    J, B = json.loads(b[20:20 + n]), b[28 + n:]
-
-    def acc(i):
-        a = J['accessors'][i]
-        v = J['bufferViews'][a['bufferView']]
-        t = {5126: np.float32, 5125: np.uint32, 5123: np.uint16}[a['componentType']]
-        k = {'SCALAR': 1, 'VEC3': 3, 'VEC4': 4}[a['type']]
-        return np.frombuffer(B, t, a['count'] * k, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, k)
-    V, F = [], []
-    for m in J['meshes']:
-        for q in m['primitives']:
-            if J['materials'][q['material']]['name'] in ('M_ToyFar', 'M_ToyLeaf'):
-                continue
-            P, I = acc(q['attributes']['POSITION']), acc(q['indices']).reshape(-1, 3) + len(V)
-            V += [(-x, z, y) for x, y, z in P.tolist()]
-            F += I.tolist()
-    return BVHTree.FromPolygons(V, F)
+    J = json.load(open(os.path.join('C:/Users/micha/Pictures/Claude Folder/Blender Lanes/work/h-tmp/climb', 'plain-' + name + '.json')))
+    return BVHTree.FromPolygons([(-x, z, y) for x, y, z in J['V']], J['F'])
 
 
 _gt = {}
