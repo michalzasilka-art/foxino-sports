@@ -1,0 +1,7 @@
+import { Group } from '/penalty/lib/three.module.min.js';
+const nop = () => {}, any = () => new Proxy(function () {}, { get: (o, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => 0 : any()), apply: () => any() });
+export const LOW = !!process.env.LOW, QL = LOW ? 'low' : 'high', isMuted = () => true, unlock = nop, burst = nop, makeFlame = () => ({ object: new Group(), update: nop }), makeHearts = () => ({ show: nop, set: nop, lose: nop, refill: nop });
+export const buildSummitClub = () => ({ objects: [] }), makeClimbUI = () => ({ phase: nop, tick: nop, board: nop }), makeClimbSound = () => ({ prepare: nop, start: nop, music: nop, air: nop, fx: nop, hit: nop, finish: nop });
+// the question strip: open until the player in sim.mjs answers
+export const makeFastAsk = (E) => { let q = null; const FA = { open: false, q: null, reset() { q = null; FA.open = false; }, ready: () => !q, update: nop, botPick: () => (q ? q.Q.correct : -1), cancel: nop, pass(k) { if (!q) return; const x = q, ok = k === x.Q.correct; q = null; FA.open = false; E.asked++; if (ok) { E.combo++; E.right++; } else E.combo = 0; x.res({ ok, k, q: x.Q, secs: globalThis.CLK - x.t0 }); },
+  ask() { const Q = { text: 'Hello! ___ am Anna.', q: 'Hello! ___ am Anna.', words: ['I', 'He', 'She'].map((text) => ({ text })), correct: Math.floor(Math.random() * 3) }; FA.q = Q; FA.open = true; return new Promise((res) => { q = globalThis.NEWQ = { Q, t0: globalThis.CLK, res }; }); } }; return FA; };

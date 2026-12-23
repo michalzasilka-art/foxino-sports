@@ -113,6 +113,7 @@ export function makeAct(E, S, G) {
     tick(E1, C, dt, rdt) { if (!A && C.st === 'idle' && !S.q) { const h = HOLDS.find((x) => C.hr >= x.row && C.hr <= x.row + LATE && !done.has(x.id)); if (h) start(C, h); } if (A) { if (A.g) gapTick(C, rdt); else holdTick(C, dt); } },
     after() { ropeTick(); },
     late() { sight(); if (!deepOn) return; const t = WD().top; if (t && t.root) t.root.visible = false; if (t && t.heli) t.heli.visible = false; },
+    over: (a, b) => GAPS.some((g) => g.from > a && g.from < b) || HOLDS.some((h) => !done.has(h.id) && h.row > a && h.row < b),   // (does a jump from row a to row b go over the beginning of something?)
     look, top, shot: () => view, last: () => said,
     reset() { A = null; view = null; sumT = 0; REL.t = 99; rays.visible = false; document.body.classList.remove('act5top'); back = false; wasFall = null; deep(false, 0); hud(false); done.clear(); S.hold = null; E.slow = 1; away(T.stones); away(T.ice); } };
 }
