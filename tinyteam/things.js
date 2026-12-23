@@ -10,7 +10,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
 import { part, geoOf, matOf, hexOf } from './parts.js?v=1';
 import { pic, rng, opposites, action } from './words.js?v=1';
-import { WHO } from './ui.js?v=1';
+import { WHO } from './ui.js?v=2';
 import { LOOK, KIND } from './tones.js?v=1';
 const TAU = Math.PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
 export const ease = sm, clamp = cl;
