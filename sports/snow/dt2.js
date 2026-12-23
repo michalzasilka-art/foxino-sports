@@ -23,12 +23,12 @@ const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) =>
 const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 
 // ---------- the measures (metres). The board: middle 0, 1.52, 0, its front looks to +z; the throw line z 2.37
-const BY = 1.52, BR = 0.63, BOUT = 0.755, FEET = 2.47, SWEEP = 0.74, R_BULL = 0.091, R_IN = 0.1365, R_OUT = 0.196, PS = 1.12, PW = 0.5 * PS, PH = 0.125 * PS, PDY = -0.168, ZT = 0.034, ZP = 0.05;   // (an answer: rings as in darts.js, its white plate with the word under it, PS times Blender H's size; a dart in the plate counts as the outer ring)
+const BY = 1.52, BR = 0.63, BOUT = 0.755, FEET = 2.47, SWEEP = 0.74, R_BULL = 0.091, R_IN = 0.1365, R_OUT = 0.196, PS = 1.08, PW = 0.52 * PS, PH = 0.145 * PS, PDY = -0.255, ZT = 0.034, ZP = 0.03;   // (an answer: rings as in darts.js, its white plate with the word under it, PS times Blender H's size; a dart in the plate counts as the outer ring)
 const PTS = { bull: 50, inner: 25, outer: 10 }, STREAK = 5, STREAK_MAX = 20, SWEEP_T0 = 1.6, SWEEP_T1 = 0.95, LOCK_AFTER = 10;
-const LAYOUTS = [[[-0.31, -0.11], [0, 0.31], [0.31, -0.11]], [[-0.3, 0.2], [0, -0.3], [0.3, 0.2]], [[-0.31, 0.02], [0.22, 0.3], [0.24, -0.2]]];   // (three places that never touch; mirrored and moved a little)
-const DIR = { foxino: [-0.72, 0.63, 0.27], rob: [-0.70, 0.72, -0.01], bear: [-0.56, 0.82, -0.08], hare: [-0.64, 0.48, 0.61] }, T_THROW = 0.75, REL = 0.45, GRIP = 0.16;   // (how the dart points in each hand; the throw lets go at 0.45 s; the tip this far before his wrist)
-const WHO = { rob: { file: 'climb-rob', name: 'Rob', ck: 'rob', h: 1.18, p: 0.78, sd: 0.06, color: '#ff5648', dart: 'rob', head: 'rob' }, bruno: { file: 'climb-bear', name: 'Bruno', ck: 'bear', h: 1.28, p: 0.7, sd: 0.07, color: '#2fbf6a', dart: 'bruno', head: 'bear' }, holly: { file: 'climb-hare', name: 'Holly', ck: 'hare', h: 1.22, p: 0.84, sd: 0.05, color: '#8f6dff', dart: 'holly', head: 'hare' },
-  me: { file: 'climb-foxino', name: 'Foxino', ck: 'foxino', h: 1.15, color: '#ff7d22', dart: 'foxino', head: 'foxino', me: true }, friend: { file: 'climb-foxino-friend', name: 'Friend', ck: 'foxino', h: 1.15, color: '#19c9be', dart: 'friend', head: 'foxino', friend: true } };
+const LAYOUTS = [[[-0.3, -0.14], [0, 0.36], [0.3, -0.14]], [[-0.3, 0.24], [0, -0.3], [0.3, 0.24]], [[-0.31, 0.03], [0.21, 0.355], [0.21, -0.225]]];   // (three places that never touch; mirrored and moved a little)
+const DIR = { foxino: [-0.72, 0.63, 0.27], rob: [-0.70, 0.72, -0.01], bear: [-0.56, 0.82, -0.08], hare: [-0.64, 0.48, 0.61] }, T_THROW = 0.75, REL = 0.45, GRIP = 0.16, HS = 1.3;   // (how the dart points in each hand; the throw lets go at 0.45 s; the tip this far before his wrist)
+const WHO = { rob: { rob: true, name: 'Rob', h: 1.16, p: 0.78, sd: 0.06, color: '#ff5648', dart: 'rob', head: 'rob' }, bruno: { file: 'models/dt2/bear', name: 'Bruno', ck: 'bear', h: 1.28, p: 0.7, sd: 0.07, color: '#2fbf6a', dart: 'bruno', head: 'bear' }, holly: { file: 'models/dt2/hare', name: 'Holly', ck: 'hare', h: 1.22, p: 0.84, sd: 0.05, color: '#8f6dff', dart: 'holly', head: 'hare' },
+  me: { file: 'models/climb/climb-foxino', v: 12, name: 'Foxino', ck: 'foxino', h: 1.15, color: '#ff7d22', dart: 'foxino', head: 'foxino', me: true }, friend: { file: 'models/climb/climb-foxino-friend', v: 12, name: 'Friend', ck: 'foxino', h: 1.15, color: '#19c9be', dart: 'friend', head: 'foxino', friend: true } };
 const LANE = { me: 1, rob: 0, bruno: 2, friend: 2, holly: 3 };   // (the numbers darts.js uses between two phones)
 
 const S = { phase: 'menu', qi: 0, q: null, lay: null, perm: null, players: [], me: null, friend: null, shot: 'menu', st: 0, x0: -0.32, V: null, dq: new Map(), dt: new Map(), mp: false, tapQ: false, log: [] };
@@ -41,24 +41,40 @@ const GLB = new Map(); function load(p) { if (!GLB.has(p)) { const L = new GLTFL
 const bind = (sc, clip) => clip && { T: clip.duration, L: clip.tracks.map((tr) => { const i = tr.name.lastIndexOf('.'), o = sc.getObjectByName(tr.name.slice(0, i)), k = tr.name.slice(i + 1); return o && (k === 'quaternion' || k === 'position') ? { v: o[k], it: tr.createInterpolant() } : null; }).filter(Boolean) };
 const lay = (B, t) => { for (const b of B.L) b.v.fromArray(b.it.evaluate(t)); };
 async function makePlayer(E, key, name) {
-  const D = WHO[key], g = await load(`models/climb/${D.file}${LOW || !(D.me || D.friend) ? '-m' : ''}.glb?v=12`).catch(() => load(`models/climb/${D.file}.glb?v=12`)), cg = await load(`models/darts/darts-throw-clips-${D.ck}.glb?v=1`), sc = PK.cloneSkinned(g.scene);
+  const D = WHO[key]; if (D.rob) return makeRob(E, key, name); const g = await load(`${D.file}${LOW ? '-m' : ''}.glb?v=${D.v || 1}`), cg = await load(`models/darts/darts-throw-clips-${D.ck}.glb?v=1`), sc = PK.cloneSkinned(g.scene);
   sc.traverse((o) => { if (/IceAxe|Crampon/i.test(o.name) || (o.material && /IceAxe|Crampon/i.test(o.material.name || ''))) o.visible = false; }); const C = PK.rigMixamo(sc, D.h), root = new THREE.Group(); root.add(C.g); E.scene.add(root);
-  TK.applyToy(sc, { cast: D.me || D.friend ? undefined : false }); const off = []; sc.traverse((o) => { if (!o.isMesh) return; const gear = !o.visible; o.castShadow = !!(D.me || D.friend) && !gear; if (!o.castShadow) o.userData.noCast = true; if (gear) off.push(o); }); for (const o of off) o.removeFromParent();   // (no axes and spikes in a hall)
+  TK.applyToy(sc, { cast: D.me || D.friend ? undefined : false, kick: D.me || D.friend ? 0.6 : 0.3 }); const off = []; sc.traverse((o) => { if (!o.isMesh) return; const gear = !o.visible; o.castShadow = !!(D.me || D.friend) && !gear; if (!o.castShadow) o.userData.noCast = true; if (gear) off.push(o); }); for (const o of off) o.removeFromParent();   // (no axes and spikes in a hall)
   const clip = (G, n) => bind(sc, G.animations.find((a) => a.name === n)), P = { key, D, me: !!D.me, friend: !!D.friend, ai: D.p ? { p: D.p, sd: D.sd } : null, name: name || D.name, C, sc, root, score: 0, streak: 0, last: null, darts: [], fly: null, act: 'stand', at: 0, was: null, bw: 1, clips: { aim: clip(cg, 'dart_aim'), throw: clip(cg, 'dart_throw'), walk: clip(g, 'summit_walk'), cheer: clip(g, 'cheer_summit') } };
-  P.bones = Object.values(C.bones); P.from = P.bones.map(() => new THREE.Quaternion()); P.hip = C.bones.Hips; P.hip0 = new THREE.Vector3(); P.hand = H.dart(D.dart); P.hand.visible = false; P.dir = new THREE.Vector3(...DIR[D.ck]).normalize(); C.ph = LANE[key] * 1.7; return P;
+  P.bones = Object.values(C.bones); P.from = P.bones.map(() => new THREE.Quaternion()); P.hip = C.bones.Hips; P.hip0 = new THREE.Vector3(); P.hand = H.dart(D.dart); P.hand.visible = false; if (D.me) P.hand.scale.setScalar(HS); P.dir = new THREE.Vector3(...DIR[D.ck]).normalize(); C.ph = LANE[key] * 1.7; return P;
+}
+// Rob the Robot (Blender C's model of the penalties: 30 bones of his own, screen face, clips idle / wave / win / sad); his throwing arm is worked out here
+async function makeRob(E, key, name) {
+  const D = WHO[key], g = await load('/sports/models/rob2/rob.glb?v=1'), sc = g.scene, root = new THREE.Group(), G = new THREE.Group(), by = {}, bones = []; sc.scale.setScalar(D.h / 1.7); G.add(sc); root.add(G); E.scene.add(root); TK.applyToy(sc, { cast: false, kick: 0.35 });
+  sc.traverse((o) => { by[o.name] ||= o; if (o.isBone) bones.push(o); if (o.isMesh) o.frustumCulled = false; }); const part = (n) => by[n] || null, lod = [['Body', 'Screen', 'Hatch', 'Heart'], ['Body_LOD1', 'Screen_LOD1', 'Hatch_LOD1', 'Heart_LOD1'], ['Body_LOD2', 'Screen_LOD2', 'Hatch_LOD2', 'Heart_LOD2']].map((L) => L.map(part).filter(Boolean)), faces = Object.keys(by).filter((n) => /^Face_/.test(n));
+  const P = { key, D, me: false, friend: false, ai: { p: D.p, sd: D.sd }, name: name || D.name, C: { g: G, bones: { RightHand: by.HandR }, ph: 0.6 }, sc, root, score: 0, streak: 0, last: null, darts: [], fly: null, act: 'stand', at: 0, was: null, bw: 1, clips: {}, by, rest: bones.map((b) => [b, b.quaternion.clone(), b.position.clone()]) }; for (const a of g.animations) P.clips[a.name] = bind(sc, a);
+  P.bones = bones; P.from = bones.map(() => new THREE.Quaternion()); P.hip = by.Hips; P.hip0 = new THREE.Vector3(); P.hand = H.dart(D.dart); P.hand.visible = false; P.lod = (n) => lod.forEach((L, i) => L.forEach((o) => { o.visible = i === n; })); P.lod(LOW ? 2 : 1); P.mood = (f) => { for (const n of faces) by[n].visible = n === 'Face_' + f; }; P.mood('happy'); return P;
+}
+const ARM = [[0, 0.10, 0.10, 0.40], [0.26, 0.13, 0.17, 0.26], [REL, 0.08, 0.17, 0.66], [T_THROW, 0.06, -0.06, 0.60]], ROBCLIP = { cheer: 'win', hop: 'win', yes: 'win', clap: 'win', wave: 'wave', sad: 'sad' };
+const swing = (b, from, to) => { q1.setFromUnitVectors(from.normalize(), to.normalize()); b.parent.getWorldQuaternion(q2); b.quaternion.premultiply(q2.clone().invert().multiply(q1).multiply(q2)); b.updateMatrixWorld(true); };
+function robPose(P, t) {
+  for (const [b, q, p] of P.rest) { b.quaternion.copy(q); b.position.copy(p); } const A = P.act, K = P.clips[ROBCLIP[A] || 'idle']; if (K) lay(K, (A === 'sad' ? Math.min(P.at, K.T - 1e-3) : (P.at + P.C.ph) % K.T)); const thr = A === 'aim' || A === 'throw'; P.mood(thr ? 'focus' : A === 'sad' ? 'sad' : ROBCLIP[A] ? 'laugh' : (t + P.C.ph) % 3.1 < 0.13 ? 'blink' : 'happy'); if (!thr) return;
+  const ct = A === 'throw' ? Math.min(P.ct ?? P.at, T_THROW) : 0.02 + 0.02 * Math.sin(t * 3); let i = 0; while (i < ARM.length - 2 && ct > ARM[i + 1][0]) i++; const a = ARM[i], b = ARM[i + 1], u = ease((ct - a[0]) / (b[0] - a[0])), S0 = P.by.ArmR, F0 = P.by.ForeR, W0 = P.by.HandR, sc = P.sc.scale.x, v = [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3());
+  P.root.updateMatrixWorld(true); P.C.g.getWorldQuaternion(q2); const [s, f, w, to, el, n] = v; S0.getWorldPosition(s); F0.getWorldPosition(f); W0.getWorldPosition(w); const L1 = f.distanceTo(s), L2 = w.distanceTo(f); to.set(lerp(a[1], b[1], u), lerp(a[2], b[2], u), lerp(a[3], b[3], u)).multiplyScalar(sc).applyQuaternion(q2); let d = Math.min(to.length(), (L1 + L2) * 0.985); d = Math.max(d, Math.abs(L1 - L2) * 1.1); to.normalize(); const c = (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), h = L1 * Math.sqrt(Math.max(0, 1 - c * c)); n.set(-0.45, -1, 0.05).applyQuaternion(q2); n.addScaledVector(to, -n.dot(to)).normalize(); el.copy(s).addScaledVector(to, c * L1).addScaledVector(n, h);
+  for (const [n, k] of [['FingersR', -1.15], ['TipsR', -1.2], ['ThumbR', -0.5]]) if (P.by[n]) P.by[n].quaternion.multiply(q1.setFromAxisAngle(v[0].clone().set(1, 0, 0), k * (ct > REL ? 0.35 : 1)));   // (a fist round the dart, open when it is gone)
+  swing(S0, f.sub(s), el.clone().sub(s)); F0.getWorldPosition(f); W0.getWorldPosition(w); swing(F0, w.sub(f), s.clone().addScaledVector(to, d).sub(f));
 }
 // play('stand' | 'aim' | 'throw' | 'walk' | 'cheer' | 'hop' | 'clap' | 'wave' | 'sad' | 'yes'): what he does now, blended in over a fifth of a second
 function play(P, act, fade = 0.2) { if (P.act === act && act !== 'throw') return; P.bones.forEach((b, i) => P.from[i].copy(b.quaternion)); if (P.hip) P.hip0.copy(P.hip.position); P.act = act; P.at = 0; P.bw = fade > 0 ? 0 : 1; P.fade = fade; }
 const turn = (P, k, x, y, z) => { const b = P.C.bones[k]; if (b) b.quaternion.multiply(q1.setFromEuler(new THREE.Euler(x, y, z))); };
 function pose(P, dt, t) {
   P.at += dt; const C = P.C, K = P.clips, A = P.act; C.g.position.set(0, 0, 0); C.y0 = 0; C.g.rotation.set(0, 0, 0);
-  if (A === 'aim' || A === 'throw' || A === 'walk' || A === 'cheer') { const c = K[A]; PK.poseMixamo(C, 'stand', t); if (c) lay(c, A === 'throw' ? Math.min(P.ct ?? P.at, c.T - 1e-3) : P.at % c.T); }
-  else if (A === 'hop') PK.poseMixamo(C, 'cheer', t); else if (A === 'clap' || A === 'wave') PK.poseMixamo(C, A, t);
+  if (P.D.rob) robPose(P, t); else if (A === 'aim' || A === 'throw' || (K[A] && (A === 'walk' || A === 'cheer'))) { const c = K[A]; PK.poseMixamo(C, 'stand', t); if (c) lay(c, A === 'throw' ? Math.min(P.ct ?? P.at, c.T - 1e-3) : P.at % c.T); }
+  else if (A === 'hop' || A === 'cheer') PK.poseMixamo(C, 'cheer', t); else if (A === 'clap' || A === 'wave') PK.poseMixamo(C, A, t);
   else { PK.poseMixamo(C, 'stand', t); if (A === 'sad') { const k = ease(P.at / 0.3), n = Math.sin(P.at * 11) * Math.exp(-P.at * 1.6); turn(P, 'Spine', 0.24 * k, 0, 0); turn(P, 'Head', 0.42 * k, 0.55 * n, 0); }   // (his head goes down, he shakes it)
     if (A === 'yes') { const k = ease(P.at / 0.16); C.g.position.y = 0.09 * Math.abs(Math.sin(P.at * 9)) * Math.exp(-P.at * 2.2) * k; turn(P, 'Spine', -0.1 * k, 0, 0); lay2(P, k); } }
   if (P.bw < 1) { P.bw = Math.min(1, P.bw + dt / P.fade); const w = ease(P.bw); P.bones.forEach((b, i) => { q1.copy(b.quaternion); b.quaternion.copy(P.from[i]).slerp(q1, w); }); if (P.hip) { a1.copy(P.hip.position); P.hip.position.lerpVectors(P.hip0, a1, w); } }
   if (P.style) P.style(P, dt);
-  if (P.hand.visible) { const b = C.bones.RightHand; P.root.updateMatrixWorld(true); b.getWorldPosition(P.hand.position); b.getWorldQuaternion(q2); a2.copy(P.dir).applyQuaternion(q2).normalize(); P.hand.quaternion.setFromUnitVectors(a3.set(0, 0, -1), a2); P.hand.position.addScaledVector(a2, GRIP); }
+  if (P.hand.visible) { const b = C.bones.RightHand; P.root.updateMatrixWorld(true); b.getWorldPosition(P.hand.position); b.getWorldQuaternion(q2); if (P.D.rob) { P.hand.position.add(a2.set(0, -0.125, 0.075).multiplyScalar(P.sc.scale.x).applyQuaternion(q2)); a2.set(0, 0.06, 1).applyQuaternion(P.C.g.getWorldQuaternion(q2)).normalize(); } else a2.copy(P.dir).applyQuaternion(q2).normalize(); P.hand.quaternion.setFromUnitVectors(a3.set(0, 0, -1), a2); P.hand.position.addScaledVector(a2, GRIP * (P.me ? HS : 1)); }
 }
 // a fist: the right arm bent, up and down once
 function lay2(P, k) { const C = P.C, b = C.bones.RightArm, f = C.bones.RightForeArm; if (!b || !f) return; const u = Math.sin(Math.min(1, P.at * 2.4) * Math.PI) * k; b.quaternion.multiply(q1.setFromEuler(new THREE.Euler(-0.9 * u, 0, 0))); f.quaternion.multiply(q1.setFromEuler(new THREE.Euler(-1.5 * u, 0, 0))); }
@@ -67,7 +83,7 @@ const faceTo = (P, x, z) => { P.root.rotation.y = Math.atan2(x - P.root.position
 // ---------- the question ----------
 function packIds() { const P = window.FSQ ? FSQ.packs() : []; let ids = []; try { ids = JSON.parse(localStorage.getItem('sports-packs') || 'null') || JSON.parse(localStorage.getItem('tennis-packs') || '[]') || []; } catch (e) {} ids = ids.filter((id) => P.some((p) => p.id === id)); return ids.length ? ids : P.length ? [P[0].id] : []; }
 function makeQ(E) { let q = null; for (let i = 0; i < 8 && window.FSQ && (!q || q.words.length < 3); i++) q = FSQ.make(FSQ.packs(), packIds(), { n: 3, count: E.asked }) || q; return q ? { before: q.before, after: q.after, right: q.right, correct: q.correct, words: q.words.map((w) => ({ text: w.text })) } : { before: 'Hit the', after: 'target!', right: 'yellow', correct: 1, words: [{ text: 'pink' }, { text: 'yellow' }, { text: 'blue' }] }; }
-function makeLayout() { const L = LAYOUTS[Math.floor(Math.random() * LAYOUTS.length)], m = Math.random() < 0.5 ? -1 : 1, j = () => (Math.random() - 0.5) * 0.02; return L.map(([x, y]) => [+(m * x + j()).toFixed(3), +(y + j()).toFixed(3)]).sort((a, b) => a[0] - b[0]); }   // (left to right: triangle, circle, square, as everywhere)
+function makeLayout() { const L = LAYOUTS[Math.floor(Math.random() * LAYOUTS.length)], m = Math.random() < 0.5 ? -1 : 1, j = () => (Math.random() - 0.5) * 0.014; return L.map(([x, y]) => [+(m * x + j()).toFixed(3), +(y + j()).toFixed(3)]).sort((a, b) => a[0] - b[0]); }   // (left to right: triangle, circle, square, as everywhere)
 const shuffle = (n) => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const INK = '#221C46';
 function drawPlate(k, text, state) {
@@ -92,15 +108,15 @@ const spot = (P, word, sd) => { const [x, y] = S.lay[Math.max(0, S.perm.indexOf(
 const period = () => lerp(SWEEP_T0, SWEEP_T1, NQ > 1 ? S.qi / (NQ - 1) : 0), tri = (t, T0, s0) => { const p = ((t / T0 + s0) % 2 + 2) % 2; return (p < 1 ? p : 2 - p) * 2 - 1; };
 
 // ---------- a dart in the air ----------
-const depth = (r) => (r.ring === 'off' ? 0.06 : r.slot < 0 ? 0.095 : (r.plate ? 0.158 + ZP : 0.118) + ZT);
+const depth = (r) => (r.ring === 'off' ? 0.06 : r.slot < 0 ? 0.095 : (r.plate ? 0.178 + ZP : 0.118) + ZT);
 function launch(E, P, from, o = {}) {
-  const d = P.darts.find((x) => !x.visible) || (P.darts.push(H.dart(P.D.dart)), P.darts[P.darts.length - 1]), r = scoreOf(P.aim.x, P.aim.y); d.visible = true; d.scale.setScalar(1); P.hand.visible = false;
+  const d = P.darts.find((x) => !x.visible) || (P.darts.push(H.dart(P.D.dart)), P.darts[P.darts.length - 1]), r = scoreOf(P.aim.x, P.aim.y); d.visible = true; d.scale.setScalar(P.me ? HS : 1); P.hand.visible = false;
   P.fly = { d, r, from: from.clone(), to: new THREE.Vector3(P.aim.x, BY + P.aim.y, depth(r)), t: 0, T: o.T || 0.36, arc: o.arc ?? 0.1, roll: o.roll ?? 7, w: 0 }; if (P.me) { SND.throwIt(); SND.fly(1); }
 }
 function fly(E, P, dt) {
   const F = P.fly; if (!F) return; const d = F.d; F.t += dt; const u = Math.min(1, F.t / F.T);
-  if (u < 1) { F.u = u; d.position.lerpVectors(F.from, F.to, u); d.position.y += Math.sin(Math.PI * u) * F.arc; a1.copy(F.to).sub(F.from); a1.y += Math.cos(Math.PI * u) * Math.PI * F.arc; d.quaternion.setFromUnitVectors(a2.set(0, 0, -1), a1.normalize()).multiply(q1.setFromAxisAngle(a2.set(0, 0, 1), F.t * F.roll)); return; }
-  if (!F.in) { F.in = true; F.u = 1; d.position.copy(F.to); a1.copy(F.to).sub(F.from).setY(F.to.y - F.from.y - Math.PI * F.arc).normalize(); F.q = q2.setFromUnitVectors(a2.set(0, 0, -1), a1.lerp(a3.set(0, 0.04, -1), 0.45).normalize()).multiply(q1.setFromAxisAngle(a2.set(0, 0, 1), F.T * F.roll)).clone(); landed(E, P); }
+  if (P.me) d.scale.setScalar(lerp(HS, 1, u)); if (u < 1) { F.u = u; d.position.lerpVectors(F.from, F.to, u); d.position.y += Math.sin(Math.PI * u) * F.arc; a1.copy(F.to).sub(F.from); a1.y += Math.cos(Math.PI * u) * Math.PI * F.arc; d.quaternion.setFromUnitVectors(a2.set(0, 0, -1), a1.normalize()).multiply(q1.setFromAxisAngle(a2.set(0, 0, 1), F.t * F.roll)); return; }
+  if (!F.in) { F.in = true; F.u = 1; d.position.copy(F.to); a1.copy(F.to).sub(F.from).setY(F.to.y - F.from.y - Math.PI * F.arc).normalize(); F.q = q2.setFromUnitVectors(a2.set(0, 0, -1), a1.lerp(a3.set(-0.2, -0.3, -1), 0.8).normalize()).multiply(q1.setFromAxisAngle(a2.set(0, 0, 1), F.T * F.roll)).clone(); landed(E, P); }
   F.w += dt; const w = F.w;
   if (F.free) {   // it lets go of the board: bounced back, or tired and heavy
     F.v.y -= 9.8 * dt; d.position.addScaledVector(F.v, dt); d.quaternion.premultiply(q1.setFromAxisAngle(F.ax, F.spin * dt)); if (d.position.y < 0.05 && F.v.y < 0) { d.position.y = 0.05; if (F.v.y < -1.2) { SND.floor(); F.v.set(F.v.x * 0.5, -F.v.y * 0.32, F.v.z * 0.5); F.spin *= 0.5; } else { F.free = false; F.down = true; F.rest = true; } } return; }
@@ -145,11 +161,12 @@ function measure() {
   { const f = V.ez / (V.ez - FEET), bx = (hx - cx) / V.ppm; V.x0 = cl(V.eye.x + (bx - V.eye.x) / f, -1.6, -0.2); } S.x0 = V.x0; H.cup.position.x = up ? -1.75 : 2.05; home(); return V;
 }
 const setFov = (E, v) => { const f = innerWidth < innerHeight ? v : v / 0.78; return f; };
-function cut(E, shot) { S.shot = shot; S.st = 0; S.cut = true; } const glide = (shot) => { S.shot = shot; S.st = 0; };
+function cut(E, shot) { S.shot = shot; S.st = 0; S.cut = true; if (shot !== 'aim' && shot !== 'board') { const f = document.getElementById('fxText'); if (f) f.textContent = ''; } } const glide = (shot) => { S.shot = shot; S.st = 0; };
+const FRONT = { wild: [0.55, 0.75, -0.62], rival: [0.55, 0.75, -0.62], last: [0.7, 0.8, -0.5] };   // (these lenses stand at the board and look at his face: the light comes from there too, and the tower gives no shadow then)
 const P0 = { p: null, l: null }, V_ = () => S.V || measure();
 function camera(E, rdt) {
   const V = measure(), p = P0.p, l = P0.l, t = S.st += rdt, up = V.up; let fov = V.fov, k = 5, n = HOLD || S.shot; let hard = false; const me = S.me, x0 = V.x0;
-  if (n === 'menu') { const a = Math.sin(E.T * 0.14) * 0.42; p.set(Math.sin(a) * 7.2, up ? 1.75 : 1.5, Math.cos(a) * 7.2); fov = up ? 50 : 40; l.set(up ? 0 : -0.2, up ? 1.55 : 1.45, 0); k = 3; }
+  if (n === 'menu') { const a = Math.sin(E.T * 0.16) * 0.2; p.set(Math.sin(a) * 7.4, up ? 1.7 : 1.35, 0.4 + Math.cos(a) * 7.4); fov = up ? 41 : 27; if (up) l.set(0, 1.3, 0.8); else lookFor(p, fov, V.as, a1.set(0, 1.42, 0.6), -0.26, 0.06, l); k = 3; }
   else if (n === 'walk') { const z = me.root.position.z; p.set(0.62, 0.92, z - 2.5); l.set(0.05, 0.98, z); fov = up ? 54 : 40; k = 30; }
   else if (n === 'walk2') { const z = me.root.position.z; p.set(0.95 - 0.2 * t, 1.9, z + 2.9); l.set(0.0, 1.55, 0); fov = up ? 58 : 46; k = 30; }
   else if (n === 'fly' && me.fly) {   // with the dart: in a third of a second from behind him to just behind it, then at its speed, and a little back again when it is in
@@ -163,10 +180,10 @@ function camera(E, rdt) {
 }
 
 // ---------- where they stand ----------
-function home() { if (!S.me) return; const L = S.players.filter((P) => !P.me), spots = S.V && !S.V.up ? [[-1.28, 0.75], [-1.78, 0.55], [-2.25, 0.8]] : [[2.25, 3.35], [2.95, 2.65], [2.75, 3.85]]; if (!S.walking) { S.me.root.position.set(S.x0, 0, FEET); faceTo(S.me, 0, 0.2); } L.forEach((P, i) => { if (P === S.guest) return; P.root.position.set(spots[i][0], 0, spots[i][1]); faceTo(P, 0, 1.6); }); }
+function home() { if (!S.me) return; if (S.phase === 'menu') { [[0.0, 2.75, 0.1], [-0.98, 1.75, 0.35], [1.02, 1.75, -0.35], [1.62, 1.15, -0.45]].forEach(([x, z, r], i) => { const P = S.players[i]; P.root.position.set(x, 0, z); P.root.rotation.y = r; }); return; } const L = S.players.filter((P) => !P.me), spots = S.V && !S.V.up ? [[-1.28, 0.75], [-1.78, 0.55], [-2.25, 0.8]] : [[2.25, 3.35], [2.95, 2.65], [2.75, 3.85]]; if (!S.walking) { S.me.root.position.set(S.x0, 0, FEET); faceTo(S.me, 0, 0.2); } L.forEach((P, i) => { if (P === S.guest) return; P.root.position.set(spots[i][0], 0, spots[i][1]); faceTo(P, 0, 1.6); }); }
 
 // ---------- the four faces and their points ----------
-const CSS = `body.dt2 #ta .ta-row{visibility:hidden} body.dt2 #banner{top:24%} #dt2Col{position:fixed;z-index:3;right:calc(10px + var(--safe-r,0px));bottom:calc(16px + var(--safe-b,0px));display:grid;gap:5px;width:132px;pointer-events:none;opacity:0;transform:translateX(30px);transition:opacity .18s,transform .18s}
+const CSS = `body.dt2 #ta .ta-row{visibility:hidden} body.dt2 #banner{top:24%;font-size:clamp(40px,11.4vw,84px)} #dt2Col{position:fixed;z-index:3;right:calc(10px + var(--safe-r,0px));bottom:calc(16px + var(--safe-b,0px));display:grid;gap:5px;width:132px;pointer-events:none;opacity:0;transform:translateX(30px);transition:opacity .18s,transform .18s}
 #dt2Col.on{opacity:1;transform:none} #dt2Col .r{position:relative;isolation:isolate;display:flex;align-items:center;height:35px;padding:0 12px 1px 5px;color:#fff;font:400 20px/1 'Lilita One',Nunito,sans-serif;font-variant-numeric:tabular-nums} #dt2Col .r::before{content:'';position:absolute;inset:0;z-index:-1;transform:skewX(var(--sk));border-radius:6px;background:var(--t-face);box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 6px 0 0 var(--c),0 0 0 3px var(--t-ink)}
 #dt2Col .me::before{background:linear-gradient(90deg,#ff7a3c,#ffb01f)} #dt2Col .me{color:var(--t-ink)} #dt2Col img{width:33px;height:33px;margin:0 0 0 9px;object-fit:contain} #dt2Col b{flex:1;text-align:right;font-weight:400} #dt2Col i{position:absolute;right:calc(100% + 4px);top:4px;font-style:normal;font-size:20px;color:#fff;-webkit-text-stroke:5px var(--t-ink);paint-order:stroke fill;opacity:0} #dt2Col .hit i{animation:dt2up 1s ease-out} #dt2Col .hit{animation:tu-bump .35s ease-out}
 @keyframes dt2up{0%{opacity:0;transform:translateX(14px) scale(.6)}15%{opacity:1;transform:scale(1.2)}30%{transform:none}80%{opacity:1}100%{opacity:0;transform:translateX(-6px)}}
@@ -195,7 +212,7 @@ export default {
   async build(E, prog) {
     THREE = E.THREE; [a1, a2, a3] = [0, 0, 0].map(() => new THREE.Vector3()); q1 = new THREE.Quaternion(); q2 = new THREE.Quaternion(); P0.p = new THREE.Vector3(); P0.l = new THREE.Vector3(); document.body.classList.add('dt2');
     prog(8, 'Switching on the lamps…'); await PK.fontsReady(); Object.assign(E.sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 40, far: 130 }); E.sun.shadow.camera.updateProjectionMatrix(); E.sun.shadow.normalBias = 0.012;
-    TW = TK.toyWorld(E, 'hall', { fog: [14, 60] }); H = await makeHall(E, TK, { low: LOW }); E.drawDist = 400;
+    TW = TK.toyWorld(E, 'hall', { fog: [14, 60] }); H = await makeHall(E, TK, { low: LOW }); E.drawDist = 400; S.tower = []; H.root.traverse((o) => { if (o.name === 'shadow' && o.castShadow && !/^dart_/.test(o.parent.name)) S.tower.push(o); });
     prog(55, 'Sharpening the soft darts…'); S.mp = !!(E.MP && E.MP.on); const keys = S.mp ? ['me', 'friend', 'rob', 'holly'] : ['me', 'rob', 'bruno', 'holly']; S.players = await Promise.all(keys.map((k) => makePlayer(E, k, k === 'friend' ? (E.MP.fname || 'Friend').slice(0, 12) : null))); S.me = S.players[0]; S.friend = S.players.find((P) => P.friend) || null; S.face = E.faceRig ? E.faceRig(S.me.sc) : null; if (S.face && !S.face.ok) S.face = null;
     if (S.mp) E.onMp = (m) => { if (!m) return; if (m.t === 'dq') S.dq.set(m.i, m); if (m.t === 'dt') S.dt.set(m.i, m); };
     prog(80, 'Hanging up the board…'); T = [0, 1, 2].map((k) => { const g = new THREE.Group(), t = H.target(k, 0, 0), p = H.plate(0, PDY); p.position.z += ZP; const cv = document.createElement('canvas'); cv.width = 640; cv.height = 160; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.125), new THREE.MeshBasicMaterial({ map: tx, transparent: true, fog: false })); m.position.z = 0.0228; m.userData.noCast = true; m.renderOrder = 2; p.add(m); p.scale.setScalar(PS); g.add(t, p); H.board.add(g); g.visible = false; return { g, t, p, cv, tx, m, pop: 1, pulse: 0 }; });
@@ -205,9 +222,9 @@ export default {
   },
   reset(E) {
     Object.assign(S, { phase: 'menu', qi: 0, q: null, tapQ: false, sweep: null, guest: null, walking: false, showQ: S.players.filter((P) => P.ai), log: [], star: 0, wait: '' }); S.dq.clear(); S.dt.clear(); E.slow = 1; if (FA) FA.reset(); if (POD) POD.hide(); if (FX) FX.clear();
-    for (const P of S.players) { P.score = P.streak = 0; P.last = P.mpPts = P.style = null; P.ct = null; P.hand.visible = false; P.root.visible = true; play(P, 'stand', 0); } clearBoard(); hint(''); if (S.col) S.col.classList.remove('on'); column(); H.sign(''); H.show('calm', { again: true }); H.ring(0xfff0d8); S.V = null; cut(E, 'menu'); measure(); home(); camera(E, 0);
+    for (const P of S.players) { P.score = P.streak = 0; P.last = P.mpPts = P.style = null; P.ct = null; P.hand.visible = false; P.root.visible = true; play(P, 'stand', 0); } clearBoard(); hint(''); if (S.col) S.col.classList.remove('on'); column(); H.sign(''); H.show('calm', { again: true }); H.ring(0xfff0d8); S.V = null; cut(E, 'menu'); measure(); S.players.forEach((P, i) => play(P, i ? 'stand' : 'wave', 0)); home(); camera(E, 0);
   },
-  menu(E) { S.phase = 'menu'; if (E) cut(E, 'menu'); },
+  menu(E) { S.phase = 'menu'; if (E) { cut(E, 'menu'); home(); } },
   order,
   // (a) he walks through the light to the stage: from the front, then over his shoulder; a tap jumps on
   async walkOn(E) {
@@ -216,7 +233,7 @@ export default {
     S.walking = false; S.tapQ = false; home(); play(P, 'stand', 0); H.sign(''); H.show('calm');
   },
   async run(E) {
-    this.reset(E); SND.start(); SND.crowd(0.2); S.col.classList.remove('on'); if (HOLD !== 'aim' && AT < 2 && !QS.get('nowalk')) await this.walkOn(E); S.walking = false; cut(E, 'aim'); S.phase = 'set';
+    this.reset(E); SND.start(); SND.crowd(0.2); S.col.classList.remove('on'); if (HOLD !== 'aim' && AT < 2 && !QS.get('nowalk')) await this.walkOn(E); S.walking = false; S.phase = 'set'; home(); play(S.me, 'stand', 0); cut(E, 'aim');
     for (S.qi = Math.min(NQ, AT) - 1; S.qi < NQ; S.qi++) {
       const last = S.qi === NQ - 1 && NQ > 1; if (last) await this.lastOn(E);
       // the question: the host makes it (and sends it), the friend waits for it; alone, our own
@@ -242,11 +259,11 @@ export default {
     await E.finish({ score: S.me.score, shown: String(S.me.score), unit: 'points', better: 'high', line: `${PK.ord(place)} of ${S.players.length}` });
   },
   // (c) the hall goes wild: from the board back to him, his arms up, all the people jump behind him
-  async wild(E, n) { for (const P of S.players) if (!P.me) play(P, 'clap'); H.show('wild', { again: true }); H.sign(`${n} IN A ROW!`); SND.cheer(1.2); SND.crowd(0.9); play(S.me, 'cheer', 0.1); S.me.root.rotation.y = 0.35; cut(E, 'wild'); E.banner(`${n} IN A ROW!`, '', 1500); FX.confetti(a1.set(S.x0 - 0.3, 2.3, FEET + 0.5), 1, 36); await E.wait(0.5); FX.confetti(a1.set(S.x0 + 0.7, 2.4, FEET + 0.8), 1, 30); await E.wait(1.45); home(); play(S.me, 'stand', 0); H.show('calm'); SND.crowd(0.25); cut(E, 'board'); for (const P of S.players) if (!P.me) play(P, 'stand'); },
+  async wild(E, n) { for (const P of S.players) if (!P.me) play(P, 'clap'); H.show('wild', { again: true }); H.sign(`${n} IN A ROW!`); SND.cheer(1.2); SND.crowd(0.9); play(S.me, 'cheer', 0.1); faceTo(S.me, S.x0 + 0.7, 0.4); cut(E, 'wild'); E.banner(`${n} IN A ROW!`, '', 1500); FX.confetti(a1.set(S.x0 - 0.3, 2.3, FEET + 0.5), 1, 36); await E.wait(0.5); FX.confetti(a1.set(S.x0 + 0.7, 2.4, FEET + 0.8), 1, 30); await E.wait(1.45); home(); play(S.me, 'stand', 0); H.show('calm'); SND.crowd(0.25); cut(E, 'board'); for (const P of S.players) if (!P.me) play(P, 'stand'); },
   // (e) one of the others throws, in their own way
   async rival(E, P) {
     const X = STYLES[P.key]; S.guest = P; P.thrown = true; S.me.root.visible = false; P.root.position.set(-0.12, 0, FEET); faceTo(P, 0, 0.2); play(P, 'throw', 0); P.ct = 0; P.hand.visible = true; let t = 0, gone = false; P.style = (p, dt) => { t += dt; p.ct = X.ct(t); p.C.g.position.set(0, 0, 0); p.C.g.rotation.set(0, 0, 0); X.body(p, t); if (!gone && t >= X.rel) { gone = true; p.root.updateMatrixWorld(true); p.go = -1; if (P.key === 'bruno') { E.shake(0.55); SND.lamps(); } SND.throwIt(); } };
-    E.banner(`${P.name.toUpperCase()}!`, '', 900); cut(E, 'rival'); await E.until(() => t >= X.rel + 0.22 || S.phase === 'menu'); cut(E, 'board'); S.me.root.visible = true; await E.until(() => P.landed); P.style = null; P.ct = null; S.guest = null; play(P, 'stand', 0); home();
+    E.banner(`${P.name.toUpperCase()}!`, '', 900); if (P.lod) P.lod(LOW ? 1 : 0); P.root.traverse((o) => { if (o.isSkinnedMesh) o.castShadow = true; }); cut(E, 'rival'); await E.until(() => t >= X.rel + 0.22 || S.phase === 'menu'); cut(E, 'board'); S.me.root.visible = true; await E.until(() => P.landed); P.style = null; P.ct = null; S.guest = null; if (P.lod) P.lod(LOW ? 2 : 1); P.root.traverse((o) => { if (o.isSkinnedMesh) o.castShadow = false; }); play(P, 'stand', 0); home();
   },
   // (d) the last dart: the hall goes dark, one light on him, his heart
   async lastOn(E) { S.phase = 'last'; clearBoard(); H.sign('LAST DART'); H.show('dark'); SND.lamps(); SND.crowd(0); SND.ooh(0.5); play(S.me, 'aim', 0); S.me.hand.visible = true; cut(E, 'last'); await E.wait(0.4); H.show('last', { at: a1.copy(S.me.root.position), again: true }); SND.lamps(); E.banner('LAST DART!', '', 1300); SND.heart(); await E.wait(0.8); SND.heart(); await E.wait(0.75); cut(E, 'aim'); H.sign(''); },
@@ -268,13 +285,13 @@ export default {
       for (const P of S.players) if (!P.me && P.go && t >= P.go) { const g = P === S.guest; P.go = 0; if (g) launch(E, P, P.hand.position, { T: 0.42, arc: 0.12 }); else launch(E, P, a1.set(P.aim.x * 0.3 + 0.5 * (LANE[P.key] - 1.4), 1.15, 4.6), { T: 0.3, arc: 0.12 }); }
     }
     for (const P of S.players) { if (S.walking && P.me) { S.wz -= dt * 1.55; P.root.position.z = S.wz; H.at.copy(P.root.position); } if (!POD.on) pose(P, dt, t); fly(E, P, dt); }
-    { const see = S.shot === 'aim' || S.shot === 'board'; S.col.classList.toggle('on', E.running && see && S.phase !== 'walk' && S.phase !== 'done' && !POD.on); if (!POD.on) for (const P of S.players) if (!P.me) P.root.visible = P === S.guest || !(V_().up && (see || S.shot === 'fly' || S.shot === 'menu')); }
+    { const see = S.shot === 'aim' || S.shot === 'board'; S.col.classList.toggle('on', E.running && see && S.phase !== 'walk' && S.phase !== 'done' && !POD.on); if (!POD.on) for (const P of S.players) if (!P.me) P.root.visible = P === S.guest || !(V_().up && (see || S.shot === 'fly')); }
     S.players.forEach((P, i) => { if (P.root.visible && !POD.on) BL.set(i, P.root.position.x, P.root.position.y, P.root.position.z, 0.36, P.C.g.position.y * 3); else BL.hide(i); });
     for (const o of T) { if (!o.g.visible) continue; if (o.pop < 1) o.pop = Math.min(1, o.pop + rdt * 4.6); if (o.pulse > 0) o.pulse = Math.max(0, o.pulse - rdt * 0.9); const s = o.pop < 1 ? ease(o.pop) * (1 + 0.35 * Math.sin(Math.PI * o.pop)) : 1 + 0.07 * Math.abs(Math.sin(o.pulse * 9)) * o.pulse; o.g.scale.setScalar(Math.max(0.001, s)); }
     if (S.star > 0) { S.star = Math.max(0, S.star - rdt * 0.6); H.star.rotation.y = 0; } H.update(rdt, E.camera, me.fly && !me.fly.in ? me.fly.d.position : null); if (S.star > 0) H.star.rotation.y = S.star * S.star * 26;
     if (S.face) { S.face.auto(me.act === 'cheer' ? 'cheer' : me.act); S.face.update(Math.min(0.1, rdt)); } FX.update(dt); FA.update(rdt);
     if (E.running && S.phase !== 'walk' && !POD.on && S.phase !== 'menu') UI.ride({ place: 1 + order().indexOf(me), of: S.players.length, pts: me.score, streak: me.streak, p: (S.qi + (me.landed ? 1 : 0)) / NQ, marks: S.marks }); else UI.ride(null);
-    SND.music(E.running && !POD.on ? { streak: S.phase === 'walk' ? 5 : me.streak, slow: E.timeScale, ask: S.phase === 'aim' } : null); (E.focusAt ||= new THREE.Vector3()).set(0, 1, S.walking ? me.root.position.z : 1.7); if (!POD.on) camera(E, rdt);
+    SND.music(E.running && !POD.on ? { streak: S.phase === 'walk' ? 5 : me.streak, slow: E.timeScale, ask: S.phase === 'aim' } : null); { const fr = !POD.on && FRONT[S.shot]; if (fr) { const P = S.shot === 'rival' ? S.guest || me : me; E.focusAt = null; E.sun.target.position.set(P.root.position.x, 0.8, P.root.position.z); E.sun.position.set(...fr).normalize().multiplyScalar(90).add(E.sun.target.position); } else (E.focusAt ||= new THREE.Vector3()).set(0, 1, S.walking ? me.root.position.z : 1.7); if (S.fr !== !!fr) { S.fr = !!fr; for (const m of S.tower) m.castShadow = !fr; } } if (!POD.on) camera(E, rdt);
   },
   async podium(E) {
     S.phase = 'podium'; const L = order(); for (const P of S.players) { P.hand.visible = false; P.style = null; for (const d of P.darts) d.visible = false; } H.show('wild', { again: true }); SND.cheer(1); H.sign('');
