@@ -12,7 +12,7 @@ import { makeToyFx } from '../toy/toyfx.js?v=5';
 import { makeFastAsk } from '../toy/toyask.js?v=3';
 import { makePodium } from '../toy/toypodium.js?v=3';
 import { nameHTML, nameReady } from '../toy/toyname.js?v=1';
-import { mountQuality } from '../quality-ui.js?v=1';
+import { mountQuality } from '../quality-ui.js?v=5';
 import { QL } from '../perf.js?v=4';
 import { MP } from '../mp.js?v=3';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
