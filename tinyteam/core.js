@@ -14,12 +14,12 @@ import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
 import { ROOMS } from './rooms.js?v=1';
 import { makeWorld, MOVE } from './phys.js?v=1';
-import { makeInput, KEYS } from './input.js?v=1';
-import { makeNet } from './net.js?v=1';
-import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=1';
+import { makeInput, KEYS } from './input.js?v=2';
+import { makeNet } from './net.js?v=2';
+import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=2';
 import { makeFigures } from './figs.js?v=1';
-import { makeGate, makeDuel, makeSign } from './play.js?v=1';
-import { LEVELS, MAPFILE } from './levels.js?v=3';
+import { makeGate, makeDuel, makeSign } from './play.js?v=2';
+import { LEVELS, MAPFILE } from './levels.js?v=4';
 import { makeSound } from './sound.js?v=1';
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
@@ -132,7 +132,8 @@ function items(dt) {
     it.mesh.position.copy(it.pos); it.mesh.rotation.y = it.yaw; }
 }
 // two who carry something together stay within reach of each other (ALONE: the one who waits is pulled along)
-function together(w) { const it = P[w].carry; if (!it || it.weight < 2 || !it.up) return; const p = P[w].pos, q = P[other(w)].pos, L = 0.7 + it.r * 2, d = Math.hypot(p.x - q.x, p.z - q.z) || 1e-3, k = (d - L) / d * (S.mode === 'solo' && S.active === w ? 0 : 0.5); if (Math.abs(d - L) > 0.02) { p.x += (q.x - p.x) * k; p.z += (q.z - p.z) * k; } if (S.mode === 'solo' && S.active !== w) P[w].yaw = Math.atan2(q.x - p.x, q.z - p.z); }
+// two carry one thing: they stay as far apart as it is wide. The partner on another device is seen a sixth of a second late, so there it is a soft pull (a stiff one makes both stand still)
+function together(w, dt) { const it = P[w].carry; if (!it || it.weight < 2 || !it.up) return; const p = P[w].pos, q = P[other(w)].pos, L = 0.7 + it.r * 2, d = Math.hypot(p.x - q.x, p.z - q.z) || 1e-3, k = (d - L) / d * (S.mode === 'solo' && S.active === w ? 0 : P[other(w)].far ? 1 - Math.exp(-5 * dt) : 0.5); if (Math.abs(d - L) > 0.02) { p.x += (q.x - p.x) * k; p.z += (q.z - p.z) * k; } if (S.mode === 'solo' && S.active !== w) P[w].yaw = Math.atan2(q.x - p.x, q.z - p.z); }
 
 // ---------- the core's own events (the same on both devices)
 function wire() {
@@ -167,7 +168,7 @@ function lens(v, rdt) {
   const ty = p.pos.y; v.y += (ty - v.y) * (1 - Math.exp(-(p.ground ? 9 : ty < v.y ? 7 : 2.6) * rdt)); if (Math.abs(ty - v.y) > 6) v.y = ty; v.at.set(p.pos.x, v.y + L.high, p.pos.z); if (v.glide > 0) { v.glide = Math.max(0, v.glide - rdt / 0.45); v.at.lerp(v.from, v.glide * v.glide * (3 - 2 * v.glide)); }
   // no room behind him: the lens climbs and looks down on him, until there is room
   const far = L.dist * (up ? 1.22 : 1) * (hv ? 1.15 : 1), dir = v2, room = (k) => { const a = Math.min(1.35, v.pitch + k), cp = Math.cos(a); dir.set(-Math.sin(v.yaw) * cp, Math.sin(a), -Math.cos(v.yaw) * cp); return W.ray(v.at, dir, far, 0.28) - 0.1; }, tight = Math.min(3.4, far * 0.6); v.lift = v.lift || 0; if (hv && v.lift < 0.34) v.lift = Math.min(0.34, v.lift + 0.6 * rdt); if (v.lift < 0.85 && room(v.lift) < tight) { let k = v.lift; while (k < 0.85 && room(k) < tight) k += 0.12; v.lift += Math.min(k - v.lift, 3.2 * rdt); } else if (v.lift > (hv ? 0.36 : 0) && room(Math.max(0, v.lift - 0.1)) > tight + 0.4) v.lift = Math.max(0, v.lift - 0.9 * rdt);
-  if (v.lift > 0.7 && room(v.lift) < 2) { const y = v.yaw; let b = 0, bf = 2; for (const k of [0.4, -0.4, 0.9, -0.9, 1.5, -1.5]) { v.yaw = y + k; const f = room(v.lift); if (f > bf + 0.3) { bf = f; b = k; } } v.yaw = y + cl(b, -2.4 * rdt, 2.4 * rdt); }   // (still none: it goes round)
+  if (v.lift > 0.7 && room(v.lift) < 2) { const y = v.yaw; let b = 0, bf = 2; const q = v.dist < 1.8 ? 6 : 2.4; for (const k of [0.4, -0.4, 0.9, -0.9, 1.5, -1.5, 2.2, -2.2, 3.1]) { v.yaw = y + k; const f = room(v.lift); if (f > bf + 0.3) { bf = f; b = k; } } v.yaw = y + cl(b, -q * rdt, q * rdt); }   // (still none: it goes round, quickly when it is right at his head)
   const free = Math.max(0.5, room(v.lift)); if (free < v.dist - 1.5) v.dist = free; v.dist += (free - v.dist) * (1 - Math.exp(-(free < v.dist ? 22 : 3) * rdt));
   v.to.copy(v.at).addScaledVector(dir, v.dist);
   // a wall right behind him: the lens would sit in his head. It goes up over him instead, as high as there is room, and looks down on him
@@ -178,9 +179,9 @@ function lens(v, rdt) {
 const cut = () => { for (const w of PEOPLE) { const v = CAMS[w]; v.yaw = P[w].yaw; v.pitch = G.view.pitch; v.y = P[w].pos.y; v.free = 0; v.lift = 0; v.dist = G.view.dist; v.glide = 0; } };
 // the picture: in split screen the same scene twice into the two halves, each with its own sun shadow and its own private things
 { const R0 = renderer.render.bind(renderer), sz = new THREE.Vector2(), ax = V3(), ay = V3(), at = V3(), sunAt = (q) => { ax.set(E.sunDir.z, 0, -E.sunDir.x).normalize(); ay.crossVectors(E.sunDir, ax); const t = 34 / E.sun.shadow.mapSize.x, a = q.dot(ax), b = q.dot(ay); at.copy(q).addScaledVector(ax, Math.round(a / t) * t - a).addScaledVector(ay, Math.round(b / t) * t - b); E.sun.position.copy(at).addScaledVector(E.sunDir, 80); E.sun.target.position.copy(at); E.sun.updateMatrixWorld(); E.sun.target.updateMatrixWorld(); }, mid = V3();   // (whole steps of the shadow picture: its edges stand still while he runs)
-  // what does not stop the lens (cam: false, a gate's beam, G.veil) and is just between it and him is not drawn in his picture, nor is his partner when he stands right before the lens (or near it and just in front of him). Their shadows stay
+  // what does not stop the lens (cam: false, a gate's beam, G.veil) and is just between it and him is not drawn in his picture, nor is his partner when he stands right before the lens (or near it and just in front of him). Nor is he himself while the lens is at his head (his back to a wall). Their shadows stay
   const HID = [], dv = V3(), ghost = (o) => o.traverse((m) => { if (m.isMesh && m.material !== SHADE) { HID.push([m, m.material]); m.material = SHADE; } });
-  const veil = (cam, w) => { const v = CAMS[w], o = other(w), d = cam.position.distanceTo(dv.copy(P[o].pos).setY(P[o].pos.y + 0.8)); v4.copy(dv).sub(cam.position); dv.copy(P[w].pos); dv.y += 0.9; dv.sub(cam.position); const L = dv.length(); dv.divideScalar(L); const t = v4.dot(dv), k = v.hid ? 1.25 : 1; v.hid = (d < 1.9 * k || (d < 4.6 * k && t > 0 && t < L - 1.2 && v4.addScaledVector(dv, -t).length() < 0.55 * k)) && FIG[o].root.visible; if (v.hid) FIG[o].ghost(true); for (const l of [W.S, G._veil]) for (const s of l) if ((s.cam === false || l !== W.S) && s.mesh && s.mesh.visible && W.hits(s, cam.position, dv, L - 0.5, 0.25)) ghost(s.mesh); }, unveil = () => { while (HID.length) { const [m, a] = HID.pop(); m.material = a; } for (const w of PEOPLE) FIG[w].ghost(false); };
+  const veil = (cam, w) => { const v = CAMS[w], o = other(w), d = cam.position.distanceTo(dv.copy(P[o].pos).setY(P[o].pos.y + 0.8)); v4.copy(dv).sub(cam.position); dv.copy(P[w].pos); dv.y += 0.9; dv.sub(cam.position); const L = dv.length(); dv.divideScalar(L); const t = v4.dot(dv), k = v.hid ? 1.25 : 1; v.hid = (d < 1.9 * k || (d < 4.6 * k && t > 0 && t < L - 1.2 && v4.addScaledVector(dv, -t).length() < 0.55 * k)) && FIG[o].root.visible; if (v.hid) FIG[o].ghost(true); v.close = L < (v.close ? 1.9 : 1.6); if (v.close) FIG[w].ghost(true); for (const l of [W.S, G._veil]) for (const s of l) if ((s.cam === false || l !== W.S) && s.mesh && s.mesh.visible && W.hits(s, cam.position, dv, L - 0.5, 0.25)) ghost(s.mesh); }, unveil = () => { while (HID.length) { const [m, a] = HID.pop(); m.material = a; } for (const w of PEOPLE) FIG[w].ghost(false); };
   renderer.render = (sc, cam) => {
     if (sc !== scene || cam !== E.camera || S.mode !== 'split' || S.phase === 'menu' || S.phase === 'map' || VIEWS.length < 2 || E.whole) { if (sc === scene && cam === E.camera && S.mode !== 'split' && S.level && VIEWS.length && !E.whole) { sunAt(P[VIEWS[0].who].pos); for (const w of PEOPLE) FIG[w].choose(cam); veil(cam, VIEWS[0].who); } R0(sc, cam); unveil(); return; }
     const auto = renderer.shadowMap.autoUpdate, near = P.a.pos.distanceTo(P.b.pos) < 15; mid.addVectors(P.a.pos, P.b.pos).multiplyScalar(0.5); let first = true;   // (close together: one shadow picture for both halves)
@@ -195,7 +196,7 @@ function player(w, dt) {
   if (!on) i.jump = i.power = i.grab = false; else if (b) { bot(w, b, dt); x = b.vx; z = b.vz; } else { const c = CAMS[w], s = Math.sin(c.yaw), n = Math.cos(c.yaw); x = s * i.y - n * i.x; z = n * i.y + s * i.x; }
   const heavy = p.carry && p.carry.weight > 1; if (heavy && !p.carry.up) x = z = 0; p.want.x = x; p.want.z = z; if (i.jump && !k.jump && !heavy) p.jump = true; if (i.power !== !!k.power) emit('_pw', { w, on: i.power }); if (i.grab && !k.grab) doGrab(w); k.jump = i.jump; k.power = i.power; k.grab = i.grab;
   const leapt = p.leapt, sp = p.speed; if (heavy) p.speed *= 0.65; W.step(p, p.want, dt); p.speed = sp; if (p.leapt > leapt) { FX.dust(v1.copy(p.pos), 0.35); sfx.step && sfx.step(); } if (p.landed > 6) { FX.dust(v1.copy(p.pos), cl(p.landed / 14, 0.3, 0.9)); if (p.landed > 9) sfx.thud(); }
-  if (Math.hypot(x, z) > 0.1 && !p.pull) p.yaw += cl(turnTo(p.yaw, Math.atan2(x, z)), -13 * dt, 13 * dt); together(w);
+  if (Math.hypot(x, z) > 0.1 && !p.pull) p.yaw += cl(turnTo(p.yaw, Math.atan2(x, z)), -13 * dt, 13 * dt); together(w, dt);
   // the last safe place: still ground on all sides, on something that does not move
   if (p.ground && p.on && !p.on.path && p.on.safe !== false) { p.safeT += dt; if (p.safeT > 0.25) { p.safeT = 0; if ([[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]].every(([a, c]) => { const f = W.floor(p.pos.x + a, p.pos.y + 0.3, p.pos.z + c); return f && Math.abs(f.y - p.pos.y) < 0.35 && !f.s.path && f.s.safe !== false; })) p.safe.copy(p.pos); } } else p.safeT = 0;
   if (p.pos.y < G.deep) G.back(w);
@@ -242,7 +243,7 @@ const movers = () => { for (const m of G._mv) { const s = m.solid; if (s) { m.po
 async function open(id, seed = Math.floor(Math.random() * 1e9), n = S.n + 1) {
   const L = LEVELS.find((x) => x.id === id && x.level); if (!L) { console.warn('no level', id); return; } const D = L.level; if (document.activeElement) document.activeElement.blur(); S.n = n; S.ready = S.ready === n ? n : 0; S.built = 0; if (S.mode === 'room' && NET.host) NET.send({ t: 'lv', id, seed, n, names: S.names });
   S.phase = 'build'; S.at = id; if (MAP) MAP.hide(); clearLevel(); RND = seed | 0; Object.assign(S, { level: D, turn: seed % 2 ? 'a' : 'b', T: 0, points: 0, paused: false, miss: [], ok: 0, asked: 0, end: null, err: 0, left: Math.round(D.time * (S.mode === 'solo' ? 1.5 : 1)) }); if (S.mode === 'solo') S.active = 'a';
-  hideScreens(); IN.on = true; E.camTargetPos = null; E.room(D.room); if (!FAST) card(D); const t0 = performance.now(); if (D.load) { E.hold = true; try { await D.load(G); } catch (e) { console.warn('load', e); } E.hold = HOLD; if (S.n !== n || S.phase !== 'build') return; } SND.music(id); wire(); HUD.powers(D.powers); run(D.build, G); const at = D.at || {}; for (const w of PEOPLE) { const q = at[w] || { x: w === 'a' ? 1 : -1, y: 0, z: 0 }; G.put(w, q, q.yaw ?? at.yaw ?? 0); P[w].ground = true; P[w].air = 0; } W.clock(0); movers(); layout(); cut(); HUD.last.p = null; HUD.points(0, D.stars); HUD.time(S.left); for (const v of VIEWS) lens(v, 0.016); items(0.016); figures(0.016, 0.016); HUD.show(true);
+  hideScreens(); IN.on = true; E.camTargetPos = null; E.room(D.room); if (!FAST) card(D); const t0 = performance.now(); if (D.load) { E.hold = true; try { await D.load(G); } catch (e) { console.warn('load', e); } E.hold = HOLD; if (S.n !== n || S.phase !== 'build') return; } SND.music(id); wire(); HUD.powers(D.powers); run(D.build, G); const at = D.at || {}; for (const w of PEOPLE) { const q = at[w] || { x: w === 'a' ? 1 : -1, y: 0, z: 0 }; G.put(w, q, q.yaw ?? at.yaw ?? 0); P[w].ground = true; P[w].air = 0; } if (E.post && E.post.GFX) E.post.GFX.t = 0;   /* (new things get their shadows with the next picture) */ W.clock(0); movers(); layout(); cut(); HUD.last.p = null; HUD.points(0, D.stars); HUD.time(S.left); for (const v of VIEWS) lens(v, 0.016); items(0.016); figures(0.016, 0.016); HUD.show(true);
   if (!FAST) { try { E.hold = true; if (!S.warm) { E.whole = true; E.camera.layers.enableAll(); await E.warm(); S.warm = true; } else renderer.compile(scene, E.camera); } catch (e) { console.warn('warm', e); } E.whole = false; layout(); E.draw(); E.hold = HOLD; const rest = 2300 - (performance.now() - t0); if (rest > 0) await new Promise((r) => setTimeout(r, rest)); if (S.n !== n || S.phase !== 'build') return; }
   if (S.mode !== 'room') { go(); return; } S.built = n; if (!NET.host) NET.send({ t: 'rd', n }); else if (S.ready === n) both(); }
 const both = () => { const m = { t: 'e', i: ++seq, n: '_go', g: S.n }; LOG.push(m); NET.send(m); go(); };
@@ -280,7 +281,8 @@ NET.on.msg = (m) => {
   if (m.t === 'mp') { S.stars = m.stars; S.wins = m.wins; S.at = m.at; S.names = m.names; HUD.names(S.names); toMap(); return; } if (m.t === 'm') { if (MAP && m.s && S.phase === 'map') MAP.apply(m.s); return; } if (m.t === 'i') { Object.assign(FARIN, { x: m.x, y: m.y, jump: m.j, power: m.p }); return; }
   if (m.t === 'nx') { if (S.phase === 'result') nextStep(m.k); return; } if (m.t === 'pick') { onPlay(m.id); return; } if (m.t === 're') { if (m.g === S.n) for (const x of LOG) if (x.i > m.i) NET.send(x); } };
 NET.on.open = () => { S.mode = 'room'; S.me = NET.host ? 'a' : 'b'; S.names = NET.host ? { a: NET.name, b: NET.other } : { a: NET.other, b: NET.name }; HUD.names(S.names); hideScreens(); sfx.star(1); if (NET.host) { const l = QS.get('level'); if (l) open(l); else toMap(); } };
-NET.on.quiet = () => { sfx.aww(); }; NET.on.back = () => { E.freeze = false; HUD.wait(null); if (!['build', 'play', 'end'].includes(S.phase)) HUD.show(false); if (!NET.host) { NET.send({ t: 're', i: seen, g: S.n }); for (const m of ASK) NET.send(m); } }; NET.on.error = (t) => { $('rErr').textContent = t; };
+NET.on.quiet = () => { sfx.aww(); }; NET.on.back = (fresh) => { E.freeze = false; HUD.wait(null); if (fresh && NET.host) { S.names.b = NET.other; HUD.names(S.names); if (['build', 'play', 'end'].includes(S.phase)) open(S.at); else toMap(); return; } if (!['build', 'play', 'end'].includes(S.phase)) HUD.show(false); if (!NET.host) { NET.send({ t: 're', i: seen, g: S.n }); for (const m of ASK) NET.send(m); } }; NET.on.error = (t) => { $('rErr').textContent = t; };
+HUD.onAlone(() => { sfx.click(); NET.alone(); });
 // he did not come back: the game goes on ALONE from where it stands
 NET.on.lost = () => { E.freeze = false; HUD.wait(null); if (S.mode !== 'room') { if (NET.kind === 'party') menu(); return; } S.mode = 'solo'; S.active = S.me; for (const w of PEOPLE) { P[w].far = false; P[w].vel.set(0, 0, 0); P[w].snaps.length = 0; } for (const m of ASK) QUEUE.push([m.n, m.d]); ASK = []; if (S.phase === 'build') open(S.at); else if (S.phase === 'play') { layout(); for (const g of G._gates) g._again(); E.banner('ALONE NOW', 'you can be both', 1800); S.left += 30; } else if (S.phase === 'map') toMap(); else if (S.phase !== 'end' && S.phase !== 'result') menu(); };
 
@@ -289,8 +291,9 @@ function swap() { if (S.mode !== 'solo' || S.phase !== 'play') return; const fro
 for (const w of PEOPLE) { HUD.V[w].swap.addEventListener('pointerdown', (e) => { e.preventDefault(); swap(); }); for (const k of ['jump', 'power', 'grab']) IN.button(HUD.V[w][k], k); }
 
 // ---------- the frame
+let tapT = 0, GOING = false;   // (tapT: the PLAY button of the map counts as this device's jump)
 function frame(dt, rdt) {
-  IN.read(S.mode === 'solo' ? [S.active] : S.mode === 'room' ? [S.me] : PEOPLE, S.mode === 'split'); if (IN.swap) { IN.swap = false; swap(); } talk(rdt); WD.update(rdt); FX.update(dt);
+  IN.read(S.mode === 'solo' ? [S.active] : S.mode === 'room' ? [S.me] : PEOPLE, S.mode === 'split'); if (tapT > 0) { tapT -= rdt; for (const w of S.mode === 'solo' ? [S.active] : S.mode === 'room' ? [S.me] : PEOPLE) IN[w].jump = true; } if (GOING !== (S.phase === 'play' || (S.phase === 'map' && !!MAP))) document.body.classList.toggle('tt-go', GOING = !GOING); if (IN.swap) { IN.swap = false; swap(); } talk(rdt); WD.update(rdt); FX.update(dt);
   if (S.phase === 'map') { if (MAP) MAP.update(dt, S.mode === 'room' ? (NET.host ? { [S.me]: IN[S.me], [other(S.me)]: FARIN } : null) : S.mode === 'split' ? { a: IN.a, b: IN.b } : { a: IN[S.active], b: FARIN }); else E.cam(V3(0, 3.4, -11), V3(0, 1, 0), 4, 50); return; }
   if (S.phase === 'menu') { idle(rdt); return; } const D = S.level; if (!D || S.phase === 'build') return; if (S.phase === 'play') { S.T += dt; if (!S.paused) S.left = Math.max(0, S.left - dt); } W.clock(S.T); movers();
   for (const w of PEOPLE) player(w, dt); flush(); items(dt); if (S.phase === 'play') { zones(); for (const g of G._gates) g._tick(dt, rdt); for (const d of G._duels) d._tick(dt, rdt); for (let i = 0; i < G.later.length; i++) if (S.T >= G.later[i].t) run(G.later.splice(i--, 1)[0].f); if (D.update) run(D.update, G, dt); flush(); }
@@ -317,7 +320,7 @@ $('leaveBtn').onclick = () => { sfx.click(); if (S.phase === 'play' || S.phase =
 (async () => {
   bar(12, 'Making them tiny…'); const quietly = (n) => (e) => { console[/fetch|loading|Importing a module/i.test(e.message || '') ? 'info' : 'error'](`TINY TEAM: ${n} is not there yet`, e.message, e.stack || ''); };
   const [figs] = await Promise.all([makeFigures({ E, low }), Promise.all(LEVELS.map((l) => import(l.file).then((m) => { l.level = m.default; l.name = l.level.name || l.name; l.powers = l.level.powers || l.powers; }).catch(quietly(l.file)))), nameReady()]); Object.assign(FIG, figs); bar(70, 'Putting them into the van…');
-  if (MAPFILE) await import(MAPFILE).then(async (m) => { MAP = await m.makeMap({ E, levels: LEVELS.filter((l) => l.level && !l.test), low, onPlay, snd: SND }); MAP.hide(); }).catch((e) => { MAP = null; quietly('map.js')(e); });
+  if (MAPFILE) await import(MAPFILE).then(async (m) => { MAP = await m.makeMap({ E, levels: LEVELS.filter((l) => l.level && !l.test), low, onPlay, snd: SND, onTap: () => { tapT = 0.25; } }); MAP.hide(); }).catch((e) => { MAP = null; quietly('map.js')(e); });
   menu(); $('start').classList.add('hidden'); idle(0.016); E.step(0.016); if (!FAST) { FX.warm(); await E.warm((t) => bar(90, t)); } bar(100, 'Ready!'); E.run(frame, { menu: () => S.phase === 'menu' }); $('loading').classList.add('gone');
   Object.assign(window.TT, { MAP, LEVELS, open, begin, swap, menu, toMap, frame, finish, CAMS, view: () => VIEWS, tick(d = 1 / 60) { E.step(d, frame); }, step(s, d = 1 / 60) { for (let t = 0; t < s - 1e-9; t += d) E.step(d, frame); E.draw(); return [E.tris, E.calls]; } }); if (HOLD) E.hold = true;
   mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '' }); const role = QS.get('role'), jc = (QS.get('join') || '').replace(/\D/g, '');

@@ -13,7 +13,7 @@ const LONG = { cup: 1.15, glass: 1.25, plate: 1.35, bowl: 1.25, spoon: 1.45, for
 const THINGS = { c: ['cup', 'spoon', 'egg', 'egg', 'toast', 'apple'], l: ['plate', 'banana', 'jam', 'tomato'], r: ['orange', 'lemon', 'cheese', 'fork'], b: ['biscuit', 'biscuit', 'glass'], B: ['milk', 'bread'] };
 
 export default {
-  id: 'l1', name: 'BREAKFAST RUSH', room: 'kitchen', time: 180, stars: [200, 420, 700], how: 'One of you reads the order. The other one sees what is under the lids. Bring it to the tray!',
+  id: 'l1', name: 'BREAKFAST RUSH', room: 'kitchen', time: 180, stars: [200, 450, 750], how: 'One of you reads the order. The other one sees what is under the lids. Bring it to the tray!',
   powers: { a: { id: 'rope', name: 'ROPE', icon: ROPE }, b: { id: 'spring', name: 'SPRING', icon: SPRING } }, at: { a: { x: 1.3, z: -3.4 }, b: { x: -1.3, z: -3.4 }, yaw: 0 },
   load: () => ready(),
   build(G) {

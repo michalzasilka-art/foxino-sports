@@ -1,7 +1,7 @@
 // TINY TEAM · level 2, HOT AND COLD (Coder 1, 23 Dec 2026): the kitchen sink. Foxino is hot: he melts ice and boils water to steam that lifts. Rob is cold: he freezes water to a way and cools hot pans.
 // Words: opposites (words.js). The way runs along +z: board, water, sponge with glass 1, steam up, red box with a word gate, frozen tap water as stairs, blue box with glass 2 and the bubbles, slide,
 // soap with a gate, water with a hot pan and an ice wall, last sponge with a gate and glass 3.
-import { put, batch, puffs, water, drops, station, sections, flat, ease } from '../things.js?v=1';
+import { put, batch, puffs, water, drops, station, sections, flat, ease } from '../things.js?v=2';
 import { rng } from '../words.js?v=1';
 import { LOOK, KIND } from '../tones.js?v=1';
 const HOT = '<svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z" fill="currentColor"/></svg>', COLD = '<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.700 7M9 3.5l3 3 3-3M9 20.5l3-3 3 3M3 11l4-1-1-4M21 13l-4 1 1 4M3 13l4 1-1 4M21 11l-4-1 1-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
