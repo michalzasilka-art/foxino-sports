@@ -25,7 +25,7 @@ const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v)
 // ---------- the measures (metres). The board: middle 0, 1.52, 0, its front looks to +z; the throw line z 2.37
 const BY = 1.52, BR = 0.63, BOUT = 0.755, FEET = 2.47, SWEEP = 0.74, R_BULL = 0.091, R_IN = 0.1365, R_OUT = 0.196, PS = 1.08, PW = 0.52 * PS, PH = 0.145 * PS, PDY = -0.255, ZT = 0.034, ZP = 0.03;   // (an answer: rings as in darts.js, its white plate with the word under it, PS times Blender H's size; a dart in the plate counts as the outer ring)
 const PTS = { bull: 50, inner: 25, outer: 10 }, STREAK = 5, STREAK_MAX = 20, SWEEP_T0 = 1.6, SWEEP_T1 = 0.95, LOCK_AFTER = 10;
-const LAYOUTS = [[[-0.3, -0.14], [0, 0.36], [0.3, -0.14]], [[-0.3, 0.24], [0, -0.3], [0.3, 0.24]], [[-0.31, 0.03], [0.21, 0.355], [0.21, -0.225]]];   // (three places that never touch; mirrored and moved a little)
+const LAYOUTS = [[[-0.32, -0.155], [0, 0.385], [0.32, -0.155]], [[-0.315, 0.25], [0, -0.305], [0.315, 0.25]], [[-0.31, 0.03], [0.21, 0.38], [0.21, -0.245]]];   // (three places that never touch, no plate over the sign of the target under it; mirrored and moved a little)
 const DIR = { foxino: [-0.72, 0.63, 0.27], rob: [-0.70, 0.72, -0.01], bear: [-0.56, 0.82, -0.08], hare: [-0.64, 0.48, 0.61] }, T_THROW = 0.75, REL = 0.45, GRIP = 0.16, HS = 1.65;   // (how the dart points in each hand; the throw lets go at 0.45 s; the tip this far before his wrist)
 const WHO = { rob: { rob: true, name: 'Rob', h: 1.16, p: 0.78, sd: 0.06, color: '#ff5648', dart: 'rob', head: 'rob' }, bruno: { file: 'models/dt2/bear', name: 'Bruno', ck: 'bear', h: 1.28, p: 0.7, sd: 0.07, color: '#2fbf6a', dart: 'bruno', head: 'bear' }, holly: { file: 'models/dt2/hare', name: 'Holly', ck: 'hare', h: 1.22, p: 0.84, sd: 0.05, color: '#8f6dff', dart: 'holly', head: 'hare' },
   me: { file: 'models/climb/climb-foxino', v: 12, name: 'Foxino', ck: 'foxino', h: 1.15, color: '#ff7d22', dart: 'foxino', head: 'foxino', me: true }, friend: { file: 'models/climb/climb-foxino-friend', v: 12, name: 'Friend', ck: 'foxino', h: 1.15, color: '#19c9be', dart: 'friend', head: 'foxino', friend: true } };
@@ -49,7 +49,7 @@ async function makePlayer(E, key, name) {
 }
 // Rob the Robot (Blender C's model of the penalties: 30 bones of his own, screen face, clips idle / wave / win / sad); his throwing arm is worked out here
 async function makeRob(E, key, name) {
-  const D = WHO[key], g = await load('/sports/models/rob2/rob.glb?v=1'), sc = g.scene, root = new THREE.Group(), G = new THREE.Group(), by = {}, bones = []; sc.scale.setScalar(D.h / 1.7); G.add(sc); root.add(G); E.scene.add(root); TK.applyToy(sc, { cast: false, kick: 0.35 });
+  const D = WHO[key], g = await load('/sports/models/rob2/rob.glb?v=3'), sc = g.scene, root = new THREE.Group(), G = new THREE.Group(), by = {}, bones = []; sc.scale.setScalar(D.h / 1.7); G.add(sc); root.add(G); E.scene.add(root); TK.applyToy(sc, { cast: false, kick: 0.35 });
   sc.traverse((o) => { by[o.name] ||= o; if (o.isBone) bones.push(o); if (o.isMesh) o.frustumCulled = false; }); const part = (n) => by[n] || null, lod = [['Body', 'Screen', 'Hatch', 'Heart'], ['Body_LOD1', 'Screen_LOD1', 'Hatch_LOD1', 'Heart_LOD1'], ['Body_LOD2', 'Screen_LOD2', 'Hatch_LOD2', 'Heart_LOD2']].map((L) => L.map(part).filter(Boolean)), faces = Object.keys(by).filter((n) => /^Face_/.test(n));
   const P = { key, D, me: false, friend: false, ai: { p: D.p, sd: D.sd }, name: name || D.name, C: { g: G, bones: { RightHand: by.HandR }, ph: 0.6 }, sc, root, score: 0, streak: 0, last: null, darts: [], fly: null, act: 'stand', at: 0, was: null, bw: 1, clips: {}, by, rest: bones.map((b) => [b, b.quaternion.clone(), b.position.clone()]) }; for (const a of g.animations) P.clips[a.name] = bind(sc, a);
   P.bones = bones; P.from = bones.map(() => new THREE.Quaternion()); P.hip = by.Hips; P.hip0 = new THREE.Vector3(); P.hand = H.dart(D.dart); P.hand.visible = false; P.lod = (n) => lod.forEach((L, i) => L.forEach((o) => { o.visible = i === n; })); P.lod(LOW ? 2 : 1); P.mood = (f) => { for (const n of faces) by[n].visible = n === 'Face_' + f; }; P.mood('happy'); return P;
@@ -78,7 +78,7 @@ function pose(P, dt, t) {
 }
 // a fist: the right arm bent, up and down once
 function lay2(P, k) { const C = P.C, b = C.bones.RightArm, f = C.bones.RightForeArm; if (!b || !f) return; const u = Math.sin(Math.min(1, P.at * 2.4) * Math.PI) * k; b.quaternion.multiply(q1.setFromEuler(new THREE.Euler(-0.9 * u, 0, 0))); f.quaternion.multiply(q1.setFromEuler(new THREE.Euler(-1.5 * u, 0, 0))); }
-const faceTo = (P, x, z) => { P.root.rotation.y = Math.atan2(x - P.root.position.x, z - P.root.position.z); };
+const faceTo = (P, x, z) => { P.root.rotation.set(0, Math.atan2(x - P.root.position.x, z - P.root.position.z), 0); };   // (always all three angles: the podium gives a direction back as a quaternion, x and z may then be half turns)
 
 // ---------- the question ----------
 function packIds() { const P = window.FSQ ? FSQ.packs() : []; let ids = []; try { ids = JSON.parse(localStorage.getItem('sports-packs') || 'null') || JSON.parse(localStorage.getItem('tennis-packs') || '[]') || []; } catch (e) {} ids = ids.filter((id) => P.some((p) => p.id === id)); return ids.length ? ids : P.length ? [P[0].id] : []; }
@@ -183,7 +183,7 @@ function camera(E, rdt) {
 }
 
 // ---------- where they stand ----------
-function home() { if (!S.me) return; if (S.phase === 'menu') { (S.V && !S.V.up && S.V.H >= 520 ? [[0.0, 2.75, 0.25], [-0.92, 1.75, 0.35], [2.98, 1.9, -0.45], [3.62, 1.2, -0.55]] : [[0.0, 2.75, 0.1], [-0.98, 1.75, 0.35], [1.02, 1.75, -0.35], [1.62, 1.15, -0.45]]).forEach(([x, z, r], i) => { const P = S.players[i]; P.root.position.set(x, 0, z); P.root.rotation.y = r; }); return; } const L = S.players.filter((P) => !P.me), spots = S.V && !S.V.up ? [[-1.0, 0.22], [-2.2, 0.7], [-1.5, 0.0]] : [[2.25, 3.35], [2.95, 2.65], [2.75, 3.85]]; if (!S.walking) { S.me.root.position.set(S.x0, 0, FEET); faceTo(S.me, 0, 0.2); } L.forEach((P, i) => { if (P === S.guest) return; P.root.position.set(spots[i][0], 0, spots[i][1]); faceTo(P, 0, 1.6); }); }
+function home() { if (!S.me) return; if (S.phase === 'menu') { (S.V && !S.V.up && S.V.H >= 520 ? [[0.0, 2.75, 0.25], [-0.92, 1.75, 0.35], [2.98, 1.9, -0.45], [3.62, 1.2, -0.55]] : [[0.0, 2.75, 0.1], [-0.98, 1.75, 0.35], [1.02, 1.75, -0.35], [1.62, 1.15, -0.45]]).forEach(([x, z, r], i) => { const P = S.players[i]; P.root.position.set(x, 0, z); P.root.rotation.set(0, r, 0); }); return; } const L = S.players.filter((P) => !P.me), spots = S.V && !S.V.up ? [[-1.0, 0.22], [-2.2, 0.7], [-1.5, 0.0]] : [[2.25, 3.35], [2.95, 2.65], [2.75, 3.85]]; if (!S.walking) { S.me.root.position.set(S.x0, 0, FEET); faceTo(S.me, 0, 0.2); } L.forEach((P, i) => { if (P === S.guest) return; P.root.position.set(spots[i][0], 0, spots[i][1]); faceTo(P, 0, 1.6); }); }
 
 // ---------- the four faces and their points ----------
 const CSS = `body.dt2 #ta .ta-row{visibility:hidden} body.dt2 #banner{top:var(--bt,24%)} @media (max-aspect-ratio:105/100){html[data-fx] body.dt2.toyui #banner{font-size:clamp(40px,14.6vw,104px)}} #dt2Col{position:fixed;z-index:3;right:calc(10px + var(--safe-r,0px));bottom:calc(16px + var(--safe-b,0px));display:grid;gap:5px;width:132px;pointer-events:none;opacity:0;transform:translateX(30px);transition:opacity .18s,transform .18s}
@@ -234,7 +234,7 @@ export default {
   order,
   // (a) he walks through the light to the stage: from the front, then over his shoulder; a tap jumps on
   async walkOn(E) {
-    const P = S.me; S.phase = 'walk'; S.walking = true; S.tapQ = false; S.wz = 13.6; P.root.position.set(0, 0, S.wz); P.root.rotation.y = Math.PI; play(P, 'walk', 0); H.sign('FOXINO!'); H.show('walk', { at: P.root.position, again: true }); SND.crowd(0.6); SND.cheer(0.8); cut(E, 'walk'); E.banner('DARTS!', 'Stop the line on the right word', 1500);
+    const P = S.me; S.phase = 'walk'; S.walking = true; S.tapQ = false; S.wz = 13.6; P.root.position.set(0, 0, S.wz); P.root.rotation.set(0, Math.PI, 0); play(P, 'walk', 0); H.sign('FOXINO!'); H.show('walk', { at: P.root.position, again: true }); SND.crowd(0.6); SND.cheer(0.8); cut(E, 'walk'); E.banner('DARTS!', 'Stop the line on the right word', 1500);
     const t0 = E.T, skip = () => S.tapQ || !S.walking; await E.until(() => skip() || E.T - t0 > 1.75); if (!S.tapQ) { S.wz = 7.6; cut(E, 'walk2'); const t1 = E.T; await E.until(() => skip() || E.T - t1 > 1.2); }
     S.walking = false; S.tapQ = false; home(); play(P, 'stand', 0); H.sign(''); H.show('calm');
   },
