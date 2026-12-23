@@ -43,8 +43,10 @@ def lathe(prof, n=28, squash=(1, 1)):
     return np.array(V, float), F
 
 
-def ell(c, r, R=None, n=24, m=14):
+def ell(c, r, R=None, n=None, m=None):
     r = (r, r, r) if np.isscalar(r) else r
+    q = 72 if max(r) > .1 else 40 if max(r) > .05 else 24                # (a big round thing needs many sides: the light shows every one of them)
+    n, m = n or q, m or q * 7 // 12
     V, F = lathe([(math.sin(math.pi * k / m), -math.cos(math.pi * k / m)) if 0 < k < m else (0, -1 if k == 0 else 1) for k in range(m + 1)], n)
     V = V * np.array(r)
     if R is not None:

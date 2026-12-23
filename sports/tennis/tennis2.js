@@ -17,8 +17,8 @@ import { QL } from '../perf.js?v=4';
 import { MP } from '../mp.js?v=3';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { makeStadium } from '../toy/toystad.js?v=1';
-import { makeCourt, C } from './tennis2world.js?v=3';
-import { makeFox, makeRobot, useRacket } from './tennis2fig.js?v=4';
+import { makeCourt, C } from './tennis2world.js?v=4';
+import { makeFox, makeRobot, useRacket } from './tennis2fig.js?v=5';
 import { course, timeLeft } from './tennis2move.js?v=1';
 
 const $ = (id) => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, rand = (a, b) => a + Math.random() * (b - a);
@@ -60,7 +60,7 @@ const scoreBoard = (d) => { UI.score(d); if (d) CT.board({ me: COURT.names.a, hi
 
 // ---------- the players
 const P = { a: null, b: null }, side = (w) => (w === 'a' ? 1 : -1), other = (w) => (w === 'a' ? 'b' : 'a'), BODY = {};   // (a = you, near, looking toward -z; b = the far one)
-async function setOpponent(kind) { if (kind === 'fox' && !BODY.friend) BODY.friend = await makeFox({ E, kit: 'orange' }); if (kind === 'rob' && !BODY.rob) BODY.rob = await makeRobot({ E, low, gltf: GL }); for (const k of ['rob', 'friend']) if (BODY[k]) BODY[k].root.visible = BODY[k].racket.visible = false; const f = kind === 'fox' ? BODY.friend : BODY.rob; f.root.visible = true; P.b.f = f; P.b.kind = kind; f.root.rotation.y = 0; }
+async function setOpponent(kind) { if (kind === 'fox' && !BODY.friend) BODY.friend = await makeFox({ E, low, kit: 'orange' }); if (kind === 'rob' && !BODY.rob) BODY.rob = await makeRobot({ E, low, gltf: GL }); for (const k of ['rob', 'friend']) if (BODY[k]) BODY[k].root.visible = BODY[k].racket.visible = false; const f = kind === 'fox' ? BODY.friend : BODY.rob; f.root.visible = true; P.b.f = f; P.b.kind = kind; f.root.rotation.y = 0; }
 const mk = (w) => ({ w, f: null, x: 0, z: side(w) * C.BASE, tx: 0, tz: side(w) * C.BASE, vx: 0, vz: 0, mood: '', stroke: 'fore', yaw: 0, hold: false });
 // the world place of the strings at the hit, for a player standing at (0, 0) and looking over the net
 const reach = (w, n) => { const p = P[w].f.hit(n).p, s = side(w), y = P[w].yaw, x = p.x * Math.cos(y) + p.z * Math.sin(y), z = -p.x * Math.sin(y) + p.z * Math.cos(y); return V(-x * s, p.y, -z * s); };
@@ -362,7 +362,7 @@ let quiet = false; function frame(dt, rdt) { RT += rdt; later(); if ((SOLO.on ||
 (async () => {
   bar(12, 'Calling the players…'); P.a = mk('a'); P.b = mk('b');
   try { useRacket((await GL.loadAsync(new URL('./models2/racket.glb?v=1', import.meta.url).href)).scene, low); } catch (e) { console.warn('racket', e); }
-  const [court, fox] = await Promise.all([makeCourt(E, { low, gltf: GL, ask: () => FA }), makeFox({ E, kit: 'violet' }), setOpponent('rob')]); CT = court; { const d = E.draw; E.draw = () => { CT.see(E.camera); d(); }; }   /* (the bubbles, their words and the people, for the lens as it stands in this picture) */ P.a.f = fox; fox.root.rotation.y = Math.PI; bar(70, 'Painting the lines…'); COURT.resetForServe('a'); menu(); $('start').classList.add('hidden'); POD = makePodium(E, { x: 0, z: 7.4, yaw: Math.PI, FX, hold: 6 }); frame(0.016, 0.016); E.step(0.016); FX.warm(); FA.warmFx(); SND.prepare(); await nameReady();
+  const [court, fox] = await Promise.all([makeCourt(E, { low, gltf: GL, ask: () => FA }), makeFox({ E, low, kit: 'violet' }), setOpponent('rob')]); CT = court; { const d = E.draw; E.draw = () => { CT.gates.place(); d(); }; }   /* (the bubbles and their words, for the lens as it stands in this picture; the people see to it themselves) */ P.a.f = fox; fox.root.rotation.y = Math.PI; bar(70, 'Painting the lines…'); COURT.resetForServe('a'); menu(); $('start').classList.add('hidden'); POD = makePodium(E, { x: 0, z: 7.4, yaw: Math.PI, FX, hold: 6 }); frame(0.016, 0.016); E.step(0.016); FX.warm(); FA.warmFx(); SND.prepare(); await nameReady();
   CT.near(true); await E.warm((t) => bar(90, t)); bar(96, 'The last practice balls…'); await rehearse(); bar(100, 'Ready!'); E.run(frame, { menu: () => !$('start').classList.contains('hidden') }); $('loading').classList.add('gone'); const jc = (QS.get('join') || '').replace(/\D/g, '');
   window.TN = { E, SND, SOLO, FR, COURT, B, P, FA, UI, CT, FX, WD, VIEW, view, menu, C, THREE, POD, get RT() { return RT; }, ball, tick(d) { E.step(d, frame); }, step(s, d = 1 / 30) { for (let t = 0; t < s; t += d) E.step(d, frame); E.draw(); return [E.tris, E.calls]; } };
   if (LIST) { const fm = QS.get('friend'), room = QS.get('room'); FR.fixedName = (QS.get('name') || 'Player').slice(0, 12); if (MP.on) FR.viaMP_start(); else if (fm && room) { try { await FR.libsReady(); } catch (e) {} if (fm === 'host') FR.create(room); else FR.join(room); } else SOLO.start(); }

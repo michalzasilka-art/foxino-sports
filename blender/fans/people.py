@@ -19,7 +19,7 @@ mix = lambda a, b, k: a + (b - a) * k[:, None]
 class Head:
     """parts = every mesh of the head; calm / cheer = the two mouths"""
 
-    def __init__(self, name, skin, hair, kid=False, blush=0xff8a80, freckles=False, eye=INK, brow=None, seed=1, lash=False, old=False, ears=True):
+    def __init__(self, name, skin, hair, kid=False, blush=0xff8a80, freckles=False, eye=INK, seed=1, lash=False, old=False, ears=True):
         self.name, self.skin, self.hair, self.kid, self.seed, self.old = name, skin, hair, kid, seed, old
         self.parts, self.calm, self.cheer = [], [], []
         rnd = np.random.default_rng(seed)
@@ -54,9 +54,8 @@ class Head:
             if lash:
                 q = [self.on(s * (ex + dx * big), ez + dz * big, .004)[0] for dx, dz in ((-.022, .034), (-.004, .046), (.018, .041), (.036, .03), (.048, .038))]
                 self.parts.append(plain('lash', [tube(q, [.004, .007, .0075, .006, .003], 8)], INK))
-            b = brow if brow is not None else hair
             q = [self.on(s * x, ez + .072 * big + z, .004)[0] for x, z in ((.042, .0), (.066, .013), (.092, .012), (.116, -.004))]
-            self.parts.append(plain('brow', [tube(q, [.0085, .0115, .0105, .006] if not old else [.013, .016, .014, .008], 10)], b))
+            self.parts.append(plain('brow', [tube(q, [.0085, .0115, .0105, .006] if not old else [.013, .016, .014, .008], 10)], 0xc4c4c4, .5))
         q = [self.on(x, -.103 + .30 * x * x * 11, .0015)[0] for x in np.linspace(-.066, .066, 9)]
         self.calm.append(plain('smile', [tube(q, [.004, .0062, .007, .0072, .0074, .0072, .007, .0062, .004], 10)], 0x8e2f3f))
         self.calm.append(plain('dimple', [ell(self.on(s * .07, -.088, .001)[0], (.008, .005, .008), n=10, m=6) for s in (1, -1)], rgb_hex(rgb(skin) * np.array((.84, .62, .60)))))
@@ -108,6 +107,9 @@ def rgb_hex(c):
     return int(c[0]) << 16 | int(c[1]) << 8 | int(c[2])
 
 
+HAIR = 0xe2e2e2                                                       # (hair, brows and beards: light grey here, mask .5 = the colour comes from the game)
+
+
 def strands(hair, amp=.13, f=26, way=None):
     """hair colour with soft strands: lighter and darker lines along the way it is combed"""
     def col(P, N):
@@ -133,11 +135,12 @@ def balls(c, r, n, s, seed, lo=-1.0, keep=lambda d: True):
     return out
 
 
+FACE2 = lambda d: not (d[1] < -.30 and d[2] < .50)
 FACE = lambda d: not (d[1] < -.35 and d[2] < .42)                       # (no curls in the face)
 
 
 def hair(h, style):
-    c, A = h.hair, h.add
+    c, A = HAIR, lambda n, p, col, msk=.5, **k: h.add(n, p, col, msk, **k)
     if style == 'short':                                               # a man's short hair, a soft wave to one side
         A('_hair', [scalp(1.06, .038, .03), tube([(-.15, -.10, .20), (-.03, -.165, .245), (.10, -.13, .225), (.17, -.04, .17)], [.045, .062, .058, .035]), ell((0, .0, .19), (.17, .17, .09)), ell((.2, -.035, .05), (.028, .05, .075)), ell((-.2, -.035, .05), (.028, .05, .075))], strands(c), smooth=6)
     elif style == 'tuft':                                              # a boy's wild tuft
@@ -169,21 +172,26 @@ def hair(h, style):
         A('_band', [ring((s * .138, .018, .195), .05, .014, rot(0, s * 32, 0), n=24, m=8) for s in (1, -1)], WHITE, 1, raw=True)
     elif style == 'quiff':                                             # a big swept lock
         A('_hair', [scalp(1.055, .042, .026), tube([(-.14, -.07, .19), (-.06, -.15, .25), (.05, -.165, .29), (.15, -.11, .285)], [.04, .062, .066, .03]), tube([(-.10, .02, .22), (.0, -.05, .28), (.12, -.03, .28)], [.05, .065, .035]), ell((0, .05, .19), (.17, .16, .08))], strands(c, .13, 22, lambda P: P[:, 0] * 3 + P[:, 2] * 5), smooth=5)
+    elif style == 'tail':                                              # combed back into a high tail that swings behind
+        A('_hair', [scalp(1.055, .042, .026), ell((0, -.10, .18), (.14, .085, .06)), tube([(0, .20, .20), (0, .30, .22), (0, .36, .10), (0, .345, -.05), (0, .31, -.15)], [.04, .062, .075, .062, .02])], strands(c, .13, 26, lambda P: P[:, 0] * 5), smooth=5)
+        A('_band', [ring((0, .225, .205), .045, .016, rot(80), n=24, m=8)], WHITE, 1, raw=True)
+    elif style == 'curls':                                             # a cloud of big curls down to the chin
+        A('_hair', [scalp(1.08, .04, .04), ell((0, .08, -.05), (.23, .15, .17))] + balls((0, .05, .035), (.245, .215, .245), 96, .058, h.seed, -.86, FACE2), c, smooth=3)
     elif style == 'under':                                             # what a hat leaves to be seen
-        A('_hair', [scalp(1.055, .04, .02)] + [ell((s * .2, -.05, .03), (.03, .055, .075)) for s in (1, -1)], strands(c), smooth=6)
+        A('_hair', [scalp(1.03, .034, .01)] + [ell((s * .2, -.05, .03), (.03, .055, .075)) for s in (1, -1)], strands(c), smooth=6)
     elif style == 'underlong':
-        A('_hair', [scalp(1.055, .04, .02), ell((0, .11, -.08), (.2, .1, .21))] + [tube([(s * .205, -.075, .08), (s * .228, -.03, -.08), (s * .215, .0, -.24)], [.04, .056, .04]) for s in (1, -1)], strands(c, .14, 30), smooth=5)
+        A('_hair', [scalp(1.03, .034, .01), ell((0, .11, -.08), (.2, .1, .21))] + [tube([(s * .205, -.075, .08), (s * .228, -.03, -.08), (s * .215, .0, -.24)], [.04, .056, .04]) for s in (1, -1)], strands(c, .14, 30), smooth=5)
     return h
 
 
 def dome(k=1.10, z0=.07, up=.02, flat=1.0):
     """the crown of a cap: the head a little larger, from z0 up"""
-    n = 10
+    n = 26
     a0 = math.asin(np.clip((z0 - .02) / (HR[2] * k), -1, 1))
     P = [(math.cos(a0 + (math.pi / 2 - a0) * i / n), .02 + up + HR[2] * k * flat * math.sin(a0 + (math.pi / 2 - a0) * i / n) * 1.0) for i in range(n + 1)]
     P[-1] = (0, P[-1][1])
     inner = [(r * .93, z - .012) for r, z in P[:-1]][::-1]
-    return lathe(inner + [(P[0][0] * .985, P[0][1] - .01)] + P, 40, (HR[0] * k, HR[1] * k))
+    return lathe(inner + [(P[0][0] * .985, P[0][1] - .01)] + P, 80, (HR[0] * k, HR[1] * k))
 
 
 def visor(R=None, long=.15, z=.082):
@@ -212,14 +220,14 @@ def gear(h, kind):
     seams = lambda P, N: 1 - .22 * np.exp(-((np.abs(np.sin(np.arctan2(P[:, 0], P[:, 1]) * 3)) / .05) ** 2)) * (P[:, 2] > .1)
     if kind in ('cap', 'capback'):
         R = rot(-7) if kind == 'cap' else rot(8, 0, 180)
-        A('_cap', [move(dome(1.15, .07, .01), (0, .018, 0))], WHITE, 1, raw=True, shade=seams)
+        A('_cap', [move(dome(1.15, .07, .01), (0, .026, 0))], WHITE, 1, raw=True, shade=seams)
         A('_peak', [visor(R)], WHITE, 1, raw=True, shade=lambda P, N: .82 + .18 * (N[:, 2] > 0))
-        A('_knob', [ell((0, .018, .291), (.018, .018, .011), n=14, m=8), ring((0, .018, .078), (HR[0] * 1.135, HR[1] * 1.135), .009, n=44, m=8)], CREAM, 0, raw=True)
+        A('_knob', [ell((0, .026, .291), (.018, .018, .011), n=14, m=8), ring((0, .026, .078), (HR[0] * 1.135, HR[1] * 1.135), .009, n=44, m=8)], CREAM, 0, raw=True)
     elif kind == 'sunhat':
         prof = [(.225, .115), (.27, .100), (.315, .070), (.342, .040), (.350, .036), (.353, .046), (.328, .078), (.28, .114), (.232, .138)]
         weave = lambda P, N: .90 + .10 * np.sin(np.hypot(P[:, 0], P[:, 1]) * 330 + (P[:, 2] > .12) * P[:, 2] * 330)
-        A('_hat', [move(lathe(prof + [prof[0]], 48, (1, .98)), (0, .015, 0)), move(dome(1.15, .10, .02, .98), (0, .02, 0))], WHITE, 1, raw=True, shade=weave)
-        A('_ribbon', [ring((0, .02, .145), (HR[0] * 1.10, HR[1] * 1.10), .02, n=44, m=10, flat=1.4)], CREAM, 0, raw=True)
+        A('_hat', [move(lathe(prof + [prof[0]], 48, (1, .98)), (0, .025, .03), rot(4)), move(dome(1.15, .10, .02, .98), (0, .025, .03), rot(4))], WHITE, 1, raw=True, shade=weave)
+        A('_ribbon', [ring((0, .02, .177), (HR[0] * 1.10, HR[1] * 1.10), .02, rot(4), n=60, m=10, flat=1.4)], CREAM, 0, raw=True)
     elif kind == 'headband':
         A('_hband', [ring((0, .022, .125), (HR[0] * 1.135, HR[1] * 1.15), .02, rot(-13), n=44, m=10, flat=1.5)], WHITE, 1, raw=True)
     elif kind == 'scarfhead':                                          # a headscarf, soft folds round the face
@@ -241,38 +249,42 @@ def gear(h, kind):
         A('_lens', G, lambda P, N: mix(np.tile(rgb(0x2a1f55), (len(P), 1)), rgb(0x8f7bff), .85 * smooth(-.02, .05, P[:, 2])), raw=True)
         A('_frame', [tube([(s * .13, -.155, .03), (s * .222, -.05, .022), (s * .235, .02, .0)], .007, 8) for s in (1, -1)] + [tube([h.on(-.03, .032, .012)[0], h.on(0, .036, .008)[0], h.on(.03, .032, .012)[0]], .008, 8)], 0xffb23e, raw=True)
     elif kind == 'beard':
-        A('_beard', [ell((0, -.055, -.135), (.165, .145, .10)), ell((.165, -.03, -.075), (.055, .09, .09)), ell((-.165, -.03, -.075), (.055, .09, .09))], strands(h.hair, .12, 40), smooth=6, cut=[ell((0, -.21, -.075), (.088, .13, .052))])
-        A('_must', [tube([(s * .008, -.225, -.062), (s * .05, -.212, -.066), (s * .09, -.178, -.085)], [.019, .02, .01], 12) for s in (1, -1)], strands(h.hair), smooth=2, voxel=.006)
+        A('_beard', [ell((0, -.055, -.135), (.165, .145, .10)), ell((.165, -.03, -.075), (.055, .09, .09)), ell((-.165, -.03, -.075), (.055, .09, .09))], strands(HAIR, .12, 40), .5, smooth=6, cut=[ell((0, -.21, -.075), (.088, .13, .052))])
+        A('_must', [tube([(s * .008, -.225, -.062), (s * .05, -.212, -.066), (s * .09, -.178, -.085)], [.019, .02, .01], 12) for s in (1, -1)], strands(HAIR), .5, smooth=2, voxel=.006)
     elif kind == 'moustache':
-        A('_must', [tube([(s * .006, -.228, -.064), (s * .052, -.216, -.068), (s * .098, -.18, -.058)], [.023, .025, .009], 12) for s in (1, -1)], strands(h.hair, .06), smooth=2, voxel=.006)
+        A('_must', [tube([(s * .006, -.228, -.064), (s * .052, -.216, -.068), (s * .098, -.18, -.058)], [.023, .025, .009], 12) for s in (1, -1)], strands(HAIR, .06), .5, smooth=2, voxel=.006)
     return h
 
 
+HAIRS = dict(black=0x2f2435, dark=0x47291f, brown=0x7d4a28, chestnut=0x94522c, blond=0xf7cc62, sand=0xd9a862, red=0xc9562a, ginger=0xf08a38, grey=0xa9a4b8, white=0xffffff, lilac=0xdcd2f2, pink=0xff86b8, teal=0x3fc0bd)
 SKINS = dict(pale=0xffdcc0, light=0xf9c9a2, tan=0xe6ab7c, olive=0xd0946a, brown=0xa5694a, dark=0x7d4a36)
 
 
 def heads(only=None):
     S, out = SKINS, []
-    J = [  # name, skin, hair colour, style, gear, more
-        ('tim', S['light'], 0x7a4526, 'tuft', [], dict(kid=True, freckles=True)),
-        ('mia', S['pale'], 0xe8762e, 'pony', [], dict(kid=True, freckles=True, lash=True, brow=0xb8561e)),
-        ('sam', S['dark'], 0x2c2030, 'afro', [], dict(blush=0xc05a50)),
-        ('lena', S['light'], 0xf4c65c, 'long', ['headband'], dict(lash=True, ears=False, brow=0xc08a34)),
-        ('opa', S['light'], 0xf4f0ee, 'bald', ['glasses', 'moustache'], dict(old=True)),
-        ('oma', S['pale'], 0xd9d4e6, 'bun', ['glasses'], dict(old=False, lash=True, brow=0xa79fbc)),
-        ('ben', S['tan'], 0x54301f, 'under', ['cap', 'beard'], dict()),
-        ('zoe', S['brown'], 0x33212c, 'puffs', [], dict(kid=True, lash=True, blush=0xd86a5c)),
-        ('yuki', S['light'], 0x2d2238, 'bob', [], dict(lash=True, ears=False)),
-        ('max', S['light'], 0xc2562c, 'quiff', ['shades'], dict()),
-        ('ana', S['olive'], 0x4b2a22, 'underlong', ['sunhat'], dict(lash=True, ears=False)),
-        ('nour', S['tan'], 0x3a2626, None, ['scarfhead'], dict(lash=True, ears=False)),
-        ('leo', S['brown'], 0x2f2028, 'under', ['capback'], dict(kid=True, blush=0xd86a5c)),
-        ('raj', S['olive'], 0x2b1f2c, 'short', ['moustache'], dict()),
+    J = [  # name, skin, the colours his hair can have, style, gear, more
+        ('tim', S['light'], 'brown sand black ginger', 'tuft', [], dict(kid=True, freckles=True)),
+        ('mia', S['pale'], 'ginger blond brown dark', 'pony', [], dict(kid=True, freckles=True, lash=True)),
+        ('sam', S['dark'], 'black dark', 'afro', [], dict(blush=0xc05a50)),
+        ('lena', S['light'], 'blond brown red dark', 'long', ['headband'], dict(lash=True, ears=False)),
+        ('opa', S['light'], 'white grey', 'bald', ['glasses', 'moustache'], dict(old=True)),
+        ('oma', S['pale'], 'white lilac grey', 'bun', ['glasses'], dict(old=True, lash=True)),
+        ('ben', S['tan'], 'brown black sand red', 'under', ['cap', 'beard'], dict()),
+        ('zoe', S['brown'], 'black dark', 'puffs', [], dict(kid=True, lash=True, blush=0xd86a5c)),
+        ('yuki', S['light'], 'black dark pink teal', 'bob', [], dict(lash=True, ears=False)),
+        ('max', S['light'], 'red blond brown black', 'quiff', ['shades'], dict()),
+        ('ana', S['olive'], 'dark black chestnut', 'underlong', ['sunhat'], dict(lash=True, ears=False)),
+        ('nour', S['tan'], 'dark', None, ['scarfhead'], dict(lash=True, ears=False)),
+        ('leo', S['brown'], 'black', 'under', ['capback'], dict(kid=True, blush=0xd86a5c)),
+        ('raj', S['olive'], 'black grey dark', 'short', ['moustache'], dict()),
+        ('ida', S['light'], 'blond chestnut ginger black', 'tail', ['visor'], dict(lash=True)),
+        ('kim', S['tan'], 'dark chestnut black red', 'curls', [], dict(lash=True, ears=False)),
     ]
     for i, (n, sk, ha, st, gs, kw) in enumerate(J):
         if only and n not in only:
             continue
-        h = Head(n, sk, ha, seed=i + 3, **kw)
+        h = Head(n, sk, None, seed=i + 3, **kw)
+        h.hairs = [HAIRS[q] for q in ha.split()]
         if st:
             hair(h, st)
         for g in gs:
@@ -289,7 +301,7 @@ def under_chin(P, N):
 
 
 def body(w=1.0, hem=.575, belly=.0):
-    return [tube([(-.115 * w, 0, 1.005), (.115 * w, 0, 1.005)], .098, 20), ell((0, .0, .93), (.200 * w, .130, .17)), lathe([(0, hem), (.172, hem), (.186, hem + .012), (.190, hem + .06), (.190 + belly, .74), (.192 + belly * .7, .84), (.186, .93), (.14, 1.0), (0, 1.02)], 36, (w, .745))]
+    return [tube([(-.104 * w, 0, 1.004), (.104 * w, 0, 1.004)], .095, 48), ell((0, .0, .93), (.180 * w, .129, .17)), lathe([(0, hem), (.170, hem), (.190, hem + .010), (.199, hem + .034), (.201, hem + .07), (.196 + belly, .74), (.183 + belly * .8, .84), (.166, .93), (.12, 1.0), (0, 1.02)], 80, (w, .80))]      # (soft as a pear: narrow shoulders, a wide hem)
 
 
 def collar(z=1.085, R=.083, r=.016):
@@ -324,7 +336,7 @@ def torsos(only=None):
     def hoodie():
         pk = lambda P: np.exp(-((np.maximum(np.abs(P[:, 0]) / (.125 - .35 * np.clip(P[:, 2] - .70, 0, .1)), np.abs(P[:, 2] - .715) / .062) - 1) / .05) ** 2) * F(P)
         G = body(1.03, .585) + [ell((0, .10, 1.055), (.155, .085, .10)), tube([(-.095, -.055, 1.055), (-.125, .02, 1.095), (-.07, .10, 1.125), (.07, .10, 1.125), (.125, .02, 1.095), (.095, -.055, 1.055), (0, -.10, 1.03), (-.095, -.055, 1.055)], .034, 14)]
-        cuff = ring((0, 0, .588), (.182, .139), .017, n=40, m=10, flat=1.5)
+        cuff = ring((0, 0, .590), (.192, .155), .018, n=40, m=10, flat=1.5)
         st = [tube([(s * .035, -.128, 1.045), (s * .042, -.142, .99), (s * .036, -.146, .925)], .0065, 8) for s in (1, -1)] + [ell((s * .036, -.147, .918), (.009, .009, .014), n=10, m=6) for s in (1, -1)]
         return [melt('hoodie', G, WHITE, 1, shade=lambda P, N: CH(P, N) * (1 - .32 * pk(P))), plain('hoodie_h', [cuff], WHITE, 1, shade=lambda P, N: .84 + .12 * np.sin(np.arctan2(P[:, 0], P[:, 1]) * 60)), plain('hoodie_s', st, CREAM)]
 

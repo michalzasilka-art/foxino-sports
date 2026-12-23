@@ -1,4 +1,41 @@
-# The crowd, for every game (Blender H, branch kit/h, folder sports/toy/crowd/)
+# The crowd, for every game (Blender H, folder sports/toy/crowd/)
+
+There are two editions. New games take the second one: `toycrowd2.js`. The first one (`toycrowd.js` + `crowddata.js`) stays for the games that still use it; its page is the second half of this file.
+
+# Second edition: people like good vinyl toys (branch fans2/h, 23 Dec 2026)
+
+```js
+import { makeCrowd, loadFans, rows, bank, table, group, steps } from '/sports/toy/crowd/toycrowd2.js?v=2';
+loadFans('summer', low);                     // optional, as early as you like: the pictures already come while the rest loads
+const CR = makeCrowd(E, seats, { toyMaterial, season: 'summer', colors: 'penalties', low });
+await CR.ready;                              // BEFORE the loading screen goes. Then nobody pops in. E needs E.scene and E.renderer
+CR.update(dt, camera, him);                  // every frame, once. him = a point they turn to (ball, boat, hero) or null
+```
+
+All seat makers and calls (`cheer`, `mood`, `wave`, `sing`, `hush`, `hall`, `size`, `parent`, `seed`, `colors`) are the same as before. So a game changes one import line. What is different:
+
+| | |
+|---|---|
+| `await CR.ready` | new. The people are pictures of fine models, laid on arms, legs, body and head that really move; the pictures have to be there |
+| `calm: 0.5`, `CR.calm(k)` | new. 0 = the whole stand in full light, 1 = the rows from the fourth upwards darker and softer, so that ball, bubbles and hero stand out. 0.5 as it starts. The first row always has full light |
+| `haze: 0x7a68c4` | new. The colour the upper rows go towards. Take the colour of your stand's shadow |
+| `row` on a seat | new, optional. `rows()` writes it. In your own lists it is found from the heights |
+| after a cut | who is in the picture is chosen again right before every picture, for the lens that draws. No second `update()` needed |
+| `CR.build()`, `dist` | do nothing any more; you may leave them in |
+| Low | half-size pictures come by themselves on Low and on every phone. Show all seats, there is no need to leave some out |
+
+What it costs: 22 triangles for every person, near or far, one draw for a whole crowd. Tennis, the lens at the serve, 2000 x 866: 9.4k triangles instead of 19k. Memory on the graphics chip for one season: 38 MB, on phones and Low 7.9 MB. Files: 1.2 MB, small 0.5 MB.
+Points painted for the people, 390 x 664 on Low in tennis: 14 % of the picture, each 1.05 times (first edition 15 %, 1.09 times). They are drawn as solid things, the nearest first, after all other solid things.
+
+16 heads in summer (4 children), each with several hair colours; 8 tops; shorts, trousers, dresses. In their hands: foam hand, plain striped flag, scarf, popcorn, binoculars. The same face, hair and shirt never sits beside itself. Ten ways to move, each in his own time.
+`kinds: { 4: 0, 5: 0 }` changes how often a way is taken: 0 claps, 1 claps over the head, 2 waves, 3 fists, 4 foam hand, 5 flag, 6 scarf, 7 popcorn, 8 binoculars, 9 points.
+
+Limits: they are flat pictures that turn to the lens. Good down to about 2 m and to a lens 40 degrees above them; not for a lens straight above or somebody who walks through them. In Node pictures (sim.cjs) they are not drawn.
+The models and how to build the pictures: `blender/fans/` (people.py, atlas.py, pack.cjs; see.js = test pictures in the browser).
+
+---
+
+# First edition (toycrowd.js)
 
 Take two files: `toycrowd.js` and `crowddata.js` (64 kB, about 45 kB sent). No model file, no loader. `crowd-test.html` is a local test page (`node blender/crowd/serve.cjs 5289`).
 Twelve people, six in summer clothes and six in winter clothes: cap, sun hat, sunglasses, long hair, bun, bobble hat, warm band. They have two poses in one: quiet, and cheering with their arms up. One material for all.

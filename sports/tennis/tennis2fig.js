@@ -8,14 +8,13 @@
 //   f.look, f.hold, f.slow           the place he looks at (or null), 1 = he waits for an answer, the world's speed (for the breath in slow motion);   f.hop()  the small hop when the other one hits
 //   f.busy, f.t, f.name              the move that is playing; f.update(dt); f.root; f.head(out) f.hand(out) f.sweet(out) world places; f.racket
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { loadFoxino } from '/penalty/foxino-glb.js?v=3';
-import { loadMoves, mend } from '/penalty/foxmoves.js?v=3';
+import { loadBody } from './tennis2body.js?v=1';
+import { loadMoves } from '/penalty/foxmoves.js?v=3';
 import { applyToy, toyMaterial, paint } from '../toy/toykit.js?v=4';
 import { makeLife } from '../toy/toylife.js?v=1';
 import { makeMover, twoBones } from './tennis2move.js?v=1';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, PI = Math.PI;
-export const KITS = { violet: { shirt: '#ffffff', trim: '#8d3df0', shorts: '#ffffff', socks: '#ffffff', boots: '#a44cf2' }, orange: { shirt: '#ff8a2c', trim: '#ffffff', shorts: '#ffffff', socks: '#ffffff', boots: '#ff7d22' } };
 const FRAME = { violet: [0x7d3ff0, 0xff8a2a], orange: [0xff7d22, 0x7d3ff0], robot: [0x1fc3cf, 0xff8a1c] };
 
 // ---------- a racket: origin in the grip, head along +Y, strings facing z, its frame in the player's two colours. Blender G's racket.glb takes its place when it is there
@@ -53,32 +52,14 @@ function common(F, dur) {
 }
 
 // ---------- Foxino
-// his magenta fur turned to the poster's purple (hue about 308 to 270); orange, cream, mouth and kit keep their colours (Coder 2's, the same as in Penalties: penalty/pk2fox.js)
-const st = (a, b, v) => sm((v - a) / (b - a));
-function purple(img) {
-  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const I = g.getImageData(0, 0, c.width, c.height), d = I.data;
-  for (let i = 0; i < d.length; i += 4) { const r = d[i], gr = d[i + 1], b = d[i + 2], mx = Math.max(r, gr, b), mn = Math.min(r, gr, b), D = mx - mn; if (D < 36 || gr !== mn) continue;
-    const h = mx === r ? 360 + 60 * (gr - b) / D : 240 + 60 * (r - gr) / D, w = st(276, 290, h) * (1 - st(328, 344, h)); if (w <= 0) continue; const H = 268 + (h - 308) * 0.35, V2 = Math.min(255, mx * 1.16), S = Math.min(1, D / mx * 0.98), lo = V2 * (1 - S), R = lo + (V2 - lo) * Math.max(0, (H - 240) / 60);
-    d[i] = r + (R - r) * w; d[i + 1] = gr + (lo - gr) * w; d[i + 2] = b + (V2 - b) * w; }
-  g.putImageData(I, 0, 0); return c;
-}
-// what is left of his old tail: thin purple points behind the shorts, taken out of the mesh (Coder 2's, the same as in Penalties). Before the kit is painted: on the white kit it would take pieces of the shorts too
-function noTailRest(fox, m, img) {
-  const g = m.geometry, P = g.attributes.position, U = g.attributes.uv, I = g.index.array, D = img.getContext('2d').getImageData(0, 0, img.width, img.height).data, v = new THREE.Vector3(), W = [], keep = []; fox.root.updateMatrixWorld(true); const s = fox.root.scale.x;
-  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld).sub(fox.root.position).divideScalar(s); W.push([v.x, v.y, v.z]); }
-  for (let t = 0; t < I.length; t += 3) { const a = [I[t], I[t + 1], I[t + 2]], q = [0, 1, 2].map((k) => (W[a[0]][k] + W[a[1]][k] + W[a[2]][k]) / 3), u = (U.getX(a[0]) + U.getX(a[1]) + U.getX(a[2])) / 3, w = (U.getY(a[0]) + U.getY(a[1]) + U.getY(a[2])) / 3, i = (Math.floor(w * img.height) * img.width + Math.floor(u * img.width)) * 4;
-    if (Math.abs(q[0]) < 0.062 && q[1] > 0.455 && q[1] < 0.54 && q[2] < -0.085 && D[i + 2] > D[i] * 0.9) continue; keep.push(...a); }
-  g.setIndex(keep); return I.length / 3 - keep.length / 3;
-}
 let MOVES = null;
-export async function makeFox({ E, kit = 'violet', size = 1.55 } = {}) {
-  const fox = await loadFoxino(), root = new THREE.Group(), S = size / 1.3; root.name = 'fox-' + kit; root.add(fox.root); fox.root.scale.setScalar(S); smoothSkin(fox.root);
-  fox.root.traverse((o) => { if (!o.isMesh) return; const a = o.material.map, t = new THREE.CanvasTexture(purple(a.image)); t.flipY = a.flipY; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = a.wrapS; t.wrapT = a.wrapT; o.material = toyMaterial('plastic', { map: t, own: true, kick: 0.5, cap: 0.07, rim: 0.2 }); o.castShadow = true; o.receiveShadow = false; noTailRest(fox, o, t.image); mend(o.geometry); });
-  fox.setKit(KITS[kit]); E.scene.add(root); const racket = makeRacket(kit); E.scene.add(racket); const B = fox.bones;
+export async function makeFox({ E, kit = 'violet', size = 1.55, low = false } = {}) {
+  const fox = await loadBody({ kit, low }), root = new THREE.Group(); root.name = 'fox-' + kit; root.add(fox.root); fox.root.scale.setScalar(size / fox.tall);
+  E.scene.add(root); const racket = makeRacket(kit); E.scene.add(racket); const B = fox.bones;
   // his moves (Blender E, 19 of them): the player writes the bones and he stands on the ground by itself; the strings are where the list says at each hit (root at the origin, looking to +z)
   MOVES = MOVES || loadMoves(new URL('./models2/foxino-tennis3.bin?v=1', import.meta.url).href); const MV = await MOVES, M = MV.on(fox), list = MV.list, row = (n) => (list[n] ? n : 'ready');
   const F = common({ root, racket, kind: 'fox', kit, bones: B, fox }, (n) => list[row(n)].T); Object.assign(F, {
-    setKit(k) { F.kit = k; fox.setKit(KITS[k] || k); },
+    setKit(k) { F.kit = k; fox.setKit(k); },
     grip() { M.racket(racket); racket.scale.setScalar(size / 1.45 * racket.userData.k); racket.visible = root.visible; },
     update(dt) { F.tick(dt); F.live(dt); F.grip(); },
     ball(o) { return M.ball(o); },   // the ball in his hand or in the toss, in the world; null when he has none
@@ -88,12 +69,6 @@ export async function makeFox({ E, kit = 'violet', size = 1.55 } = {}) {
   M.play('stand', 0); root.updateMatrixWorld(true); const sole = Math.min(...['Left', 'Right'].map((s) => B[s + 'ToeBase'].getWorldPosition(V()).y));
   F.armsB = ['Left', 'Right'].map((s) => ['Arm', 'ForeArm', 'Hand'].map((n) => B[s + n])); F.mv = makeMover({ bones: M.bones, places: 1, more: 7, read: (n, t, o) => M.read(row(n), t, o), put: (o, n, t) => M.put(o, row(n), t), spine: ['Spine', 'Spine1', 'Spine2'].map(at), neck: at('Neck'), head: at('Head'), legs: [leg('Left'), leg('Right')], sole, run: step('run'), sideL: step('side_L'), sideR: step('side_R') }, root);
   F.life = makeLife(fox.root, { seed: kit === 'violet' ? 3 : 8, soft: 0 }); F.live(0); F.grip(); return F;
-}
-// his football body has few triangles: one smooth normal wherever two faces meet at less than 75 degrees. The shape is not touched
-function smoothSkin(root) {
-  root.traverse((o) => { if (!o.isMesh || !o.geometry.index || o.userData.smooth) return; o.userData.smooth = 1; const g = o.geometry, P = g.attributes.position, I = g.index.array, at = new Map(), own = new Map(), fn = [], a = V(), b = V(), c = V(), id = (i) => `${Math.round(P.getX(i) * 4000)},${Math.round(P.getY(i) * 4000)},${Math.round(P.getZ(i) * 4000)}`;
-    for (let t = 0; t < I.length; t += 3) { a.fromBufferAttribute(P, I[t]); b.fromBufferAttribute(P, I[t + 1]).sub(a); c.fromBufferAttribute(P, I[t + 2]).sub(a); const f = b.clone().cross(c); fn.push(f); for (let k = 0; k < 3; k++) { const q = id(I[t + k]); if (!at.has(q)) at.set(q, []); at.get(q).push(f); if (!own.has(I[t + k])) own.set(I[t + k], V()); own.get(I[t + k]).add(f); } }
-    const N = new Float32Array(P.count * 3); for (const [i, f0] of own) { f0.normalize(); const s = V(); for (const f of at.get(id(i))) { const l = f.length(); if (l > 0 && f.dot(f0) / l > 0.26) s.add(f); } if (s.lengthSq() === 0) s.copy(f0); s.normalize(); N.set([s.x, s.y, s.z], i * 3); } g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); });
 }
 
 // Rob's newer moves (blender/rob/rob_moves.py): the joints in the same order as `order`, three places (hips, wrists) and small quaternions, 30 pictures a second
