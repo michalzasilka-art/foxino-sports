@@ -170,7 +170,7 @@ def lamp(q=1):
 
 
 def sign_post(q=1):
-    p = lathe([(0, 0), (0.24, 0), (0.24, 0.05), (0.16, 0.10), (0.06, 0.13), (0.05, 1.0)] if q else [(0.16, 0), (0.05, 1.0)], 10 if q else 5, ["dark", "metal", "metal", "shell", "shell"] if q else ["shell"], [0.7, 0.7, 1, 1, 0.8, 1] if q else 1.0); P, F = [p], []
+    p = lathe([(0, 0), (0.24, 0), (0.24, 0.05), (0.16, 0.10), (0.06, 0.13), (0.05, 1.0)] if q else [(0.22, 0), (0.06, 0.12), (0.05, 1.0)], 10 if q else 5, ["dark", "metal", "metal", "shell", "shell"] if q else ["metal", "shell"], [0.7, 0.7, 1, 1, 0.8, 1] if q else 1.0); P, F = [p], []
     s, f, b = sign_box(1.1, 0.68, 0.18, 2 if q else 1, 0.07, bev=0.03)
     for x in (s, f, b): x.tf(t=(0, 1.28, 0))
     P.append(s); F += [f, b]
