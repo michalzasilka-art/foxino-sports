@@ -2,6 +2,7 @@
 // Every movement has a name and a time in seconds: F.do('kick', t), R.do('dive_high_L', t). Today they are made of key poses on today's joints; when a clip of the same name
 // comes in a GLB (Blender A or E for Foxino, Blender C for Rob) it takes the pose's place and nothing else changes. "L" = to HIS left (his own +x).
 // The body never floats and never sinks: after each pose the lowest point of him (foot, knee, hip, hand, head) is put on the grass; in the air he follows `air`.
+import { skinGloves } from './pk2glove.js?v=1';
 import * as THREE from './lib/three.module.min.js';
 import { blankPose, POSES } from './foxino.js';
 import { toyMaterial } from '/sports/toy/toykit.js?v=4';
@@ -75,14 +76,14 @@ const CLIP = { ready: 'p_wait', wait: 'p_wait', go: 'p_set', runup: 'p_runup', k
 const WAIT = /^(p_wait|k_ready|idle)$/, FREE = /^(k_dive|k_miss|c_slide|s_sit)/, ON = /^(p_kick|p_chip|p_curl|p_runup|k_dive|k_miss)/, SOFT = { p_wait: 0.34, p_set: 0.2, p_kick: 0.1, p_chip: 0.1, p_curl: 0.1, p_runup: 0.1, k_set: 0.16, k_up: 0.3, hold: 0.25 };
 export function makeFoxActor(fox, s, MV = null) {
   const B = fox.bones, w = new V(), a = new V(), b = new V(), head = new V(0, 0.27, 0.02), PT = [['LeftToeBase', 0.05], ['RightToeBase', 0.05], ['LeftFoot', 0.075], ['RightFoot', 0.075], ['LeftLeg', 0.065], ['RightLeg', 0.065], ['Hips', 0.15], ['LeftHand', 0.06], ['RightHand', 0.06], ['LeftForeArm', 0.05], ['RightForeArm', 0.05], ['Spine2', 0.16]];
-  const fingers = Object.entries(B).filter(([n]) => /Hand(Thumb|Index|Middle|Ring|Pinky)1$/.test(n)).map(([, b]) => b), G = gloves(B); // the bones are scaled: the gloves are built in metres
+  const fingers = Object.entries(B).filter(([n]) => /Hand(Thumb|Index|Middle|Ring|Pinky)1$/.test(n)).map(([, b]) => b), NEW = !!fox.isFox2, G = NEW ? [skinGloves(THREE, fox, toyMaterial)] : gloves(B); // the bones are scaled: the gloves are built in metres
   fox.root.position.set(0, 0, 0); fox.root.rotation.set(0, 0, 0); fox.apply(blankPose(), Infinity, 0); fox.root.updateMatrixWorld(true);
-  for (const [i, side] of ['Left', 'Right'].entries()) { const h = B[side + 'Hand'], k = 1 / h.getWorldScale(w).x; h.getWorldPosition(a); B[side + 'ForeArm'].getWorldPosition(b); G[i].scale.setScalar(k); const dir = a.clone().sub(b).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), dir); G[i].quaternion.copy(h.getWorldQuaternion(new THREE.Quaternion()).invert()).multiply(q); }
+  if (!NEW) for (const [i, side] of ['Left', 'Right'].entries()) { const h = B[side + 'Hand'], k = 1 / h.getWorldScale(w).x; h.getWorldPosition(a); B[side + 'ForeArm'].getWorldPosition(b); G[i].scale.setScalar(k); const dir = a.clone().sub(b).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), dir); G[i].quaternion.copy(h.getWorldQuaternion(new THREE.Quaternion()).invert()).multiply(q); }
   const P = MV ? MV.on(fox) : null, clipOf = (n) => { const c = CLIP[n] || n; return P && P.has(c) ? c : ''; };
   // his body: the rows of his joints in the file of the moves; the soles are measured while he stands
   const Y = P ? (() => { const at = (n) => MV.head.bones.indexOf(n), leg = (q) => ['UpLeg', 'Leg', 'Foot', 'ToeBase'].map((n) => at(q + n)); P.play('idle', 0); fox.root.updateMatrixWorld(true); const sole = Math.min(...['Left', 'Right'].map((q) => B[q + 'ToeBase'].getWorldPosition(new V()).y));
     return makeBody({ root: fox.root, model: fox.root, seed: 3, bones: P.bones, places: 1, more: 7, read: P.read, put: P.put, spine: ['Spine', 'Spine1', 'Spine2'].map(at), neck: at('Neck'), head: at('Head'), legs: [leg('Left'), leg('Right')], sole }); })() : null;
-  const F = { root: fox.root, fox, s, P, body: Y, rdt: null, look: null, clip: (n) => (clipOf(n) ? P && MV.list[clipOf(n)] : null), name: '', t: 0, ground: 0, keeper(on) { for (const g of G) g.visible = !!on; F.gk = !!on; for (const b of fingers) b.scale.setScalar(on ? 0.02 : 1); },   // (in the gloves his own fingers are folded away, else they come through)
+  const F = { root: fox.root, fox, s, P, body: Y, rdt: null, look: null, clip: (n) => (clipOf(n) ? P && MV.list[clipOf(n)] : null), name: '', t: 0, ground: 0, keeper(on) { for (const g of G) g.visible = !!on; F.gk = !!on; if (!NEW) for (const b of fingers) b.scale.setScalar(on ? 0.02 : 1); },   // (in the old gloves his own fingers are folded away, else they come through; the new body wears gloves made of his own hands: pk2glove.js)
     // name, seconds, how fast he takes the pose (Infinity = at once), dt; air = how high the feet are when he flies (null = he stands on whatever is lowest)
     do(name, t, k, dt, air = null) { const f = FXP[name] || FXP.idle; F.name = name; F.t = t; const c = clipOf(name);
       if (c) { const m = MV.list[c], held = !!(m.held && t >= m.held[0] && (m.loop || t <= m.held[1] + 1)), lies = /^k_(dive|miss)/.test(c); fox.root.position.y = name[0] === 'k' ? air || 0 : 0;   // (only a dive needs a height from outside: a jump has its own)
