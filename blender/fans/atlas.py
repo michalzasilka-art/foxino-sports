@@ -178,10 +178,25 @@ def save(name, arr, alpha, quality, fmt='WEBP'):
 
 
 save(f'{SEASON}-a', a_out, True, 92)
-save(f'{SEASON}-b', b_out, False, 95)
+save(f'{SEASON}-b', b_out, False, 96)
+# ---------- half the size for phones: a filled up picture, so that no edge gets darker
+quarter = lambda q: (q[0::2, 0::2] + q[1::2, 0::2] + q[0::2, 1::2] + q[1::2, 1::2]) / 4
+save(f'{SEASON}-a-low', np.maximum(quarter(a_out), (0, 0, 0, 1 / 255)), True, 92)
+save(f'{SEASON}-b-low', quarter(b_out), False, 95)
 J = dict(w=WIDE, h=HIGH, ppm=round(PPM, 3), cells={})
 for i, (n, v, w, hh, c, _) in enumerate(cells):
     J['cells'][f'{n}:{v}'] = [at[i][0], at[i][1], w, hh]
+# ---------- how much of its field a piece really fills, over all its views (half width, lowest, highest; metres from the middle): nothing empty is painted
+J['box'] = {}
+for i, (n, v, w, hh, c, _) in enumerate(cells):
+    x, y = at[i]
+    a = al[y:y + hh, x:x + w] > .03
+    X, Y = np.nonzero(a.any(0))[0], np.nonzero(a.any(1))[0]
+    b = [max(w / 2 - X[0], X[-1] + 1 - w / 2) + 1, hh / 2 - Y[-1] - 2, hh / 2 - Y[0] + 1]
+    k = n[2:] if n[0] in 'hj' else n
+    o = J['box'].get(k, [0, 999, -999])
+    J['box'][k] = [max(o[0], min(b[0], w / 2)), min(o[1], max(b[1], -hh / 2)), max(o[2], min(b[2], hh / 2))]
+J['box'] = {k: [round(q / PPM, 4) for q in b] for k, b in J['box'].items()}
 J['mid'] = {c[0]: list(c[4]) for c in cells if c[0][0] in 'lp'}
 
 
@@ -195,7 +210,7 @@ def half(i, z):
 wide = {c[0][2:] + str(c[1]): (half(i, .90), half(i, .63)) for i, c in enumerate(cells) if c[0][:2] == 't:'}
 J['torsos'] = {n: [t['sleeve'], t['legs']] + [round(q, 4) for q in (wide[n + '0'][0], wide[n + '0'][1], wide[n + '90'][0] / wide[n + '0'][0], wide[n + '90'][1] / wide[n + '0'][1])] for n, t in TS.items()}
 print('FANS bodies', J['torsos'])
-J['heads'] = {h.name: [h.skin, int(h.kid), int(h.old)] for h in HS}
+J['heads'] = {h.name: [h.skin, int(h.kid), int(h.old), h.hairs] for h in HS}
 json.dump(J, open(os.path.join(OUT, SEASON + '.json'), 'w'), separators=(',', ':'))
 
 # ---------- a lit picture to look at: team colour violet, sun from the upper left
