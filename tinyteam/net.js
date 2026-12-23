@@ -2,11 +2,12 @@
 //   room code   over PeerJS, as in Tennis: NET.create() -> a code of six numbers, NET.join(code)
 //   party       through the lobby's party link (sports/mp.js), when the game is opened by two in a party: NET.party()
 //   local       two frames of one browser (two.html, tests): ?net=local  (nothing goes to the internet; ?mplag=80 = 80 ms on the way)
+//                (&mploss=3 = 3 of 100 packets get lost, as on bad Wi-Fi: the line sends them again, so they come half a second later, and everything behind them waits)
 //   NET.send(m)   in order, nothing gets lost     NET.on.msg(m) NET.on.open() NET.on.quiet() NET.on.back() NET.on.lost(why) NET.on.error(text)
 //   back(true) = he is back, but his page is new: the host opens the level again for both
 // Quiet: nothing was heard for 2.5 s (tunnel, screen locked). He has 20 s to come back (a guest with a code dials again by himself), then the partner counts as lost and the game goes on ALONE.
 import { MP } from '/sports/mp.js?v=3';
-const Q = new URLSearchParams(location.search), LOCAL = Q.get('net') === 'local', LAG = +Q.get('mplag') || 0, PRE = 'fugio-tiny-', WAIT = 20, QUIET = 2.5;
+const Q = new URLSearchParams(location.search), LOCAL = Q.get('net') === 'local', LAG = +Q.get('mplag') || 0, LOSS = (+Q.get('mploss') || 0) / 100, PRE = 'fugio-tiny-', WAIT = 20, QUIET = 2.5;
 const none = () => {};
 
 export function makeNet() {
@@ -16,7 +17,8 @@ export function makeNet() {
   const load = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   N.libs = () => libs || (libs = Promise.all([window.Peer ? 0 : load('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'), window.qrcode ? 0 : load('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js')]).catch((e) => { libs = null; throw e; }));
   const put = (m) => { if (N.kind === 'party') MP.send(m); else if (N.kind === 'local') { if (chan) chan.postMessage({ from: sid, m }); } else { try { if (conn && conn.open) conn.send(m); } catch (e) { /* the quiet clock sees it */ } } };
-  N.send = (m) => { if (state === 'off') return; if (LAG && N.kind !== 'party') setTimeout(() => put(m), LAG); else put(m); };
+  const LINE = []; let due = 0; const late = (m) => { const now = performance.now(); due = Math.max(due, now + LAG + (Math.random() < LOSS ? 2 * LAG + 300 : 0)); LINE.push(m); setTimeout(() => put(LINE.shift()), due - now); };
+  N.send = (m) => { if (state === 'off') return; if (LAG && N.kind !== 'party') late(m); else put(m); };
   const got = (m) => {
     if (!m || typeof m !== 'object') return; last = performance.now();
     if (m.t === '_full') { N.on.error('That room already has two players.'); N.close(); return; }
