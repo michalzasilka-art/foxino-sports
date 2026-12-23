@@ -58,3 +58,21 @@ export function gateLife(root, { seed = Math.random() * 9 } = {}) {
   const nearest = (people) => { let j = 1, b = 99; if (people) for (const p of people) { if (!p || !p.pos) continue; v3 = v3 || p.pos.clone(); v3.copy(p.pos); root.worldToLocal(v3); for (const d of doors) { const x = Math.hypot(v3.x - d.x, v3.z); if (x < b) { b = x; j = d.i; } } } return j; };
   return L;
 }
+
+// ---------- the small things of the kit that move: button, lever, wheel, spring, pipe-valve, floor-fan-2, floor-hatch-2 (a piece from K.thing(name) or a clone of the node)
+//   const t = thingLife(root);   t.set(v)   where it wants to be: button 0 (up) .. 1 (down) · lever -1 .. 1 · wheel and valve: the angle in degrees, as many rounds as you like · fan: rounds a second · hatch 0 (shut) .. 1 (open, it hangs down)
+//   t.hit(k = 1)   one short push: the button goes down and jumps back, the spring throws somebody up, the lever trembles, the wheel gets a swing        t.tick(dt)   once a picture (costs nothing when it rests)        t.x = where it is
+const THINGS = { 'button-cap': [30, 0.42, 1], 'lever-arm': [17, 0.34, 1], 'wheel-turn': [7, 0.5, 60], 'spring-coil': [21, 0.13, 1], 'pipe-valve-wheel': [6, 0.6, 60], 'floor-fan-2-blades': [1.6, 1, 1], 'floor-hatch-2-lid': [9, 0.34, 1] };
+export function thingLife(root) {
+  let name = '', o = null; for (const n in THINGS) { o = root.getObjectByName(n); if (o) { name = n; break; } } if (!o) return { set() {}, hit() {}, tick() {}, x: 0, rest: true };
+  const [w, z, unit] = THINGS[name], s = spring(w, z, name === 'spring-coil' ? 1 : 0), p0 = o.position.clone(), r0 = o.rotation.clone(), top = name === 'spring-coil' ? root.getObjectByName('spring-top') : null, t0 = top ? top.position.y - 0.52 : 0; let down = 0, turn = 0;
+  const put = (x) => {
+    if (name === 'button-cap') o.position.y = p0.y - 0.16 * cl(x, -0.12, 1); else if (name === 'lever-arm') o.rotation.x = r0.x + cl(x, -1.12, 1.12) * 35 * D; else if (name === 'wheel-turn') o.rotation.z = r0.z + x * D; else if (name === 'pipe-valve-wheel') o.rotation.y = r0.y + x * D;
+    else if (name === 'floor-hatch-2-lid') o.rotation.x = r0.x + cl(x, 0, 1.03) * T.way * 90 * D; else if (top) { const k = cl(x, 0.3, 1.7); o.scale.y = k; top.position.y = t0 + 0.52 * k; } };
+  const T = { root, name, way: -1, rest: true, get x() { return s.x; }, set(v) { if (Math.abs(v - s.t) > 1e-6) { s.t = v; T.rest = false; } return T; },
+    hit(k = 1) { T.rest = false; if (name === 'button-cap') down = 0.11; else if (top) { s.x = Math.min(s.x, 1 - 0.62 * Math.min(1, k)); s.v = 13 * k; } else s.v += (name === 'lever-arm' ? 9 : name === 'floor-hatch-2-lid' ? 3 : name === 'floor-fan-2-blades' ? 4 : 260) * k; return T; },
+    tick(dt) { if (T.rest) return T; dt = Math.min(dt, 0.1); if (name === 'floor-fan-2-blades') { run(s, dt); turn = (turn + s.x * TAU * dt) % TAU; o.rotation.y = r0.y + turn; if (!s.t && Math.abs(s.x) < 0.002) T.rest = true; return T; }
+      const want = s.t; if (down > 0) { down -= dt; s.t = 1; } run(s, dt); s.t = want; if (name === 'button-cap' && s.x > 1) { s.x = 1; s.v *= -0.25; } if (name === 'floor-hatch-2-lid') { if (s.x < 0) { s.x = 0; s.v *= -0.35; } if (s.x > 1.03) { s.x = 1.03; s.v *= -0.4; } }   // (the button knocks at the bottom, the hatch at its frame)
+      if (down <= 0 && Math.abs(s.x - s.t) < 0.0015 * unit && Math.abs(s.v) < 0.02 * unit) { s.x = s.t; s.v = 0; T.rest = true; } put(s.x); return T; } };
+  return T;
+}
