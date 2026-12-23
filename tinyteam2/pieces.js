@@ -17,13 +17,13 @@ function pieces(scene, { low = false, near = 24 } = {}) {
   const P = { list: L, has: (n) => !!find(n),
     make(n, o = {}) {
       const one = (name) => { const s = find(name); if (!s) return null; const c = s.clone(true); c.position.set(0, 0, 0); c.traverse((m) => { if (m.isMesh) m.userData = { ...m.userData, shared: true }; }); return c; }, a = one(n), b = one(n + '_LOD1'), g = new THREE.Group(); if (!a) throw new Error('no piece ' + n); g.name = n; g.add(a); if (b) g.add(b);
-      const box = new THREE.Box3().setFromObject(a), r = box.getSize(new THREE.Vector3()).length() / 2, c = box.getCenter(new THREE.Vector3()), s = o.s || 1; g.position.set(o.x || 0, o.y || 0, o.z || 0); g.rotation.y = o.yaw || 0; g.scale.setScalar(s); if (b) b.traverse((m) => { if (m.isMesh) m.castShadow = false; }); if (o.cast === false) a.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.userData.noCast = true; } });
+      const box = new THREE.Box3().setFromObject(a), r = box.getSize(new THREE.Vector3()).length() / 2, c = box.getCenter(new THREE.Vector3()), s = o.s || 1; g.position.set(o.x || 0, o.y || 0, o.z || 0); g.rotation.y = o.yaw || 0; g.scale.setScalar(s); if (o.cast === false) g.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.userData.noCast = true; } });
       const A = [], B = []; a.traverse((m) => { if (m.isMesh) A.push(m); }); if (b) b.traverse((m) => { if (m.isMesh) B.push(m); });
       const p = { name: n, g, a, b, r: r * s, c: c.multiplyScalar(s), key: '', only: 0, pairs: new Map(), dead: false,
         each(part, f) { let q = p.pairs.get(part); if (!q) { q = [a.name === part ? a : a.getObjectByName(part), b && b.getObjectByName(part.replace(n, n + '_LOD1'))].filter(Boolean); p.pairs.set(part, q); } q.forEach(f); return p; }, A, B, near: low ? Math.min(D, o.near ?? D) : o.near ?? D, from: o.from ?? -1e9 };
       if (o.root) o.root.add(g); L.push(p); g.userData.piece = p; wait = 0; return p; },
     update(dt, lenses) { if ((wait -= dt) > 0) return; wait = 0.14; const two = lenses.length > 1;
-      for (const p of L) { if (!p.b || !p.g.visible) continue; v.copy(p.c).applyQuaternion(p.g.quaternion).add(p.g.getWorldPosition(P.v)); let key = ''; for (let i = 0; i < (two ? 2 : 1); i++) { const d = v.distanceTo(lenses[i].position) - p.r, was = p.key[i]; key += d > p.near + (was === 'f' ? -1 : 1) * 0.6 || d < p.from ? 'f' : 'n'; }
+      for (const p of L) { if (!p.b) continue; v.copy(p.c).applyQuaternion(p.g.quaternion).add(p.g.getWorldPosition(P.v)); let key = ''; for (let i = 0; i < (two ? 2 : 1); i++) { const d = v.distanceTo(lenses[i].position) - p.r, was = p.key[i]; key += d > p.near + (was === 'f' ? -1 : 1) * 0.6 || d < p.from ? 'f' : 'n'; }
         if (key + p.only === p.last) continue; p.key = key; p.last = key + p.only; apply(p, two); } },
     // lenses that must not see it now, because it stands between them and their player: bits, 1 = the first lens, 2 = the second one
     veil(p, bits, two) { if (!two && bits) bits = 3; if ((p.hide || 0) === bits) return; p.hide = bits; if (p.key) apply(p, two); },
