@@ -1,0 +1,28 @@
+// TINY TEAM 2 · the big models of a planet (Coder 1, 23 Dec 2026): a GLB with pieces "Name" and their far form "Name_LOD1", moving parts "Name_Part" and "Name_LOD1_Part" (Blender B's diner.glb, food.glb)
+//   const P = await loadPieces(url, { low, colour, near: 24 });     near = up to how many metres the fine form is drawn (Low: a third of it)
+//   const p = P.make('Door', { x, y, z, yaw, s, root, cast });       -> { g (the group), each('Door_L', (node) => …) for a part of both forms }      P.has('Door')
+//   P.update(rdt, lenses);                                           in every picture. Each half of the split screen gets its own form (layers 1 and 2 of the core); one lens = one form
+// One drawing for every node. The shapes are shared by all copies and stay when a level is closed.
+import * as THREE from '/penalty/lib/three.module.min.js';
+import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
+import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
+import { fit } from './future.js?v=1';
+const FILES = new Map(), v = new THREE.Vector3();
+export function loadPieces(url, o = {}) { if (!FILES.has(url)) FILES.set(url, new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url).then((g) => { const r = fit(g.scene, { one: true, colour: o.colour }); r.traverse((m) => { if (m.isMesh) m.userData.shared = true; }); return r; })); return FILES.get(url).then((s) => pieces(s, o)); }
+function pieces(scene, { low = false, near = 24 } = {}) {
+  const L = [], find = (n) => scene.getObjectByName(n), D = low ? near / 3 : near; let wait = 0;
+  const P = { list: L, has: (n) => !!find(n),
+    make(n, o = {}) {
+      const one = (name) => { const s = find(name); if (!s) return null; const c = s.clone(true); c.position.set(0, 0, 0); c.traverse((m) => { if (m.isMesh) m.userData = { ...m.userData, shared: true }; }); return c; }, a = one(n), b = one(n + '_LOD1'), g = new THREE.Group(); if (!a) throw new Error('no piece ' + n); g.name = n; g.add(a); if (b) g.add(b);
+      const box = new THREE.Box3().setFromObject(a), r = box.getSize(new THREE.Vector3()).length() / 2, c = box.getCenter(new THREE.Vector3()), s = o.s || 1; g.position.set(o.x || 0, o.y || 0, o.z || 0); g.rotation.y = o.yaw || 0; g.scale.setScalar(s); if (b) b.traverse((m) => { if (m.isMesh) m.castShadow = false; }); if (o.cast === false) a.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.userData.noCast = true; } });
+      const A = [], B = []; a.traverse((m) => { if (m.isMesh) A.push(m); }); if (b) b.traverse((m) => { if (m.isMesh) B.push(m); });
+      const p = { name: n, g, a, b, r: r * s, c: c.multiplyScalar(s), key: '', only: 0, pairs: new Map(), dead: false,
+        each(part, f) { let q = p.pairs.get(part); if (!q) { q = [a.name === part ? a : a.getObjectByName(part), b && b.getObjectByName(part.replace(n, n + '_LOD1'))].filter(Boolean); p.pairs.set(part, q); } q.forEach(f); return p; }, A, B, near: o.near ?? D };
+      if (o.root) o.root.add(g); L.push(p); g.userData.piece = p; wait = 0; return p; },
+    update(dt, lenses) { if ((wait -= dt) > 0) return; wait = 0.14; const two = lenses.length > 1;
+      for (const p of L) { if (!p.b || !p.g.visible) continue; v.copy(p.c).applyQuaternion(p.g.quaternion).add(p.g.getWorldPosition(P.v)); let key = ''; for (let i = 0; i < (two ? 2 : 1); i++) { const d = v.distanceTo(lenses[i].position) - p.r, was = p.key[i]; key += d > p.near + (was === 'f' ? -1 : 1) * 0.6 ? 'f' : 'n'; }
+        if (key + p.only === p.last) continue; p.key = key; p.last = key + p.only; const na = key[0] === 'n', nb = two ? key[1] === 'n' : na, put = (l, x, y) => { x = x && p.only !== 2; y = y && p.only !== 1; for (const m of l) { m.visible = x || y; if (x || y) m.layers.set(x && y ? 0 : x ? 1 : 2); } }; put(p.A, na, nb); put(p.B, !na, !nb); } },
+    see(p, who) { p.only = who === 'a' ? 1 : who === 'b' ? 2 : 0; wait = 0; },   // (only one player sees it; null = both)
+    v: new THREE.Vector3() };
+  return P;
+}
