@@ -10,7 +10,7 @@ import * as THREE from '/penalty/lib/three.module.min.js'; import { makeStage } 
 import { makeDay, dress, WAY } from './future.js?v=1'; import { loadKit, shape } from './kit.js?v=1'; import { makeDrift } from './drift.js?v=1';
 const Q = new URLSearchParams(location.search), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), err = []; addEventListener('error', (e) => err.push(e.message)); addEventListener('unhandledrejection', (e) => err.push(String(e.reason)));
 const E = makeStage({ shadow: 17, far: 340, fov: 44 }), low = E.low, S = E.scene, F2 = window.F2 = { E, err, THREE, low };
-const DAY = makeDay(E, { low }); DAY.open('diner' + (Q.get('light') || 1), { turn: +(Q.get('turn') ?? 180), ...(Q.has('planet') ? { planet: Q.get('planet').split(',').map(Number) } : {}) });
+const DAY = makeDay(E, { low }); DAY.open(Q.get('day') || 'diner' + (Q.get('light') || 1), { turn: +(Q.get('turn') ?? 180), ...(Q.has('planet') ? { planet: Q.get('planet').split(',').map(Number) } : {}) });
 const K = F2.K = await loadKit({ low, accent: DAY.def.strong });
 // a dock, a way of tiles, the hall with a second floor, a slide down, the way on
 K.floor({ x: 0, z: -14, w: 8, d: 8, way: 0 }); [[0, 0, -8.5, 2], [0.6, 0, -5.9, 2], [0, 0, -3.4, 2]].forEach(([x, y, z, w], i) => K.add('tile-' + w, { x, y, z, way: i + 1 })); K.floor({ x: 0, z: 10, w: 16, d: 24, way: 4, holes: [[-2, 0]] });

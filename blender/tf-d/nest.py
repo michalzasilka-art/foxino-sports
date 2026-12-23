@@ -41,12 +41,13 @@ def fluke(near=True):
 
 
 def top(b, TH, near):
-    """from the edge of the hull over the soft shoulder to the low wall and the floor of the deck; the same columns as the hull"""
+    """from the edge of the hull over the soft shoulder to the groove (the same columns as the hull); the low wall and the floor have their own 60 columns, the lens comes close to them"""
     n = len(TH); a = np.radians(TH); d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); e = b.at(TH, rim(TH)); at = lambda r, y: d * r + np.array([0, y, 0]); G = at(DECK + 0.245, -0.118); hump = 0.105 * (1 - sst(20, 62, mid(TH)))
     # edge of the hull, (soft forehead,) the groove in which the rope lies, the low wall
-    rows = [e] + ([e + (G - e) * k + np.stack([0 * a, hump * h, 0 * a], 1) for k, h in ((0.22, 0.75), (0.60, 1.0))] if near else []) + [G, at(DECK + 0.085, -0.118), at(DECK + 0.08, WALL)]
-    q = d * (DECK + 0.02); q[:, 1] = WALL; rows.append(q); q = d * DECK; q[:, 1] = 0; rows.append(q); L = [grid(np.stack(rows), closed=True, col=PEARL, mat='shell', sign=1)]
-    up = lambda p: 0 * p + np.array([0, 1.0, 0]); R = [(DECK, 1.34), (1.34, 1.315), (1.315, 0.515), (0.515, 0.455), (0.455, 0.0)] if near else [(DECK, 0.52), (0.52, 0.42), (0.42, 0.0)]; m = smooth(L[0], 48); fl = []
+    rows = [e] + ([e + (G - e) * k + np.stack([0 * a, hump * h, 0 * a], 1) for k, h in ((0.22, 0.75), (0.60, 1.0))] if near else []) + [G, at(DECK + (0.055 if near else 0.085), -0.118)]; L = [grid(np.stack(rows), closed=True, col=PEARL, mat='shell', sign=1)]
+    if near: n = 60; a = 2 * np.pi * np.arange(n) / n; d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1)
+    L.append(grid(np.stack([at(DECK + 0.08, -0.126 if near else -0.118), at(DECK + 0.08, WALL), at(DECK + 0.02, WALL), at(DECK, 0)]), closed=True, col=PEARL, mat='shell', sign=1))
+    up = lambda p: 0 * p + np.array([0, 1.0, 0]); R = [(DECK, 1.34), (1.34, 1.315), (1.315, 0.515), (0.515, 0.455), (0.455, 0.0)] if near else [(DECK, 0.52), (0.52, 0.42), (0.42, 0.0)]; m = join([smooth(q, 48) for q in L]); fl = []
     for i, (r0, r1) in enumerate(R):
         for c in range(n):
             g = [c, (c + 1) % n]; q = np.stack([d[g] * r0, d[g] * r1]); s = c // max(n // 10, 1) % 2
@@ -64,7 +65,7 @@ def build(near=True):
     y0 = b.at(TH, np.full(n, Hb[0])); out.append(grid(np.stack([np.repeat([[0, -1.32, 0.05]], n, 0), y0]), closed=True, col=YEL2, mat='colour', out=lambda p: 0 * p - np.array([0, 1.0, 0])))
     out += [S.part(0, w, c, c + 1, pleat(c), 'colour') for c in range(n)] + [S.part(w, w + 1, 0, n, LIGHT, 'glow'), S.part(w + 1, h, 0, n, PEARL), top(b, TH, near)]
     # the braided rim: three soft ropes that wind round each other
-    a = np.linspace(0, 2 * np.pi, 49 if near else 17)[:-1]
+    a = np.linspace(0, 2 * np.pi, 61 if near else 17)[:-1]
     if near:
         for i, (c, k) in enumerate(((YEL, 'colour'), (SAND, 'shell'), (YEL2, 'colour'))):
             t = 6 * a + i * 2.0944; r = DECK + 0.165 + 0.052 * np.cos(t); out.append(tube(np.stack([np.sin(a) * r, -0.056 + 0.044 * np.sin(t), np.cos(a) * r], 1), 0.042, 4, True, c, k, up=(0, 1, 0)))
@@ -77,24 +78,23 @@ def build(near=True):
     for x in (1, -1):
         for z in (0.80, -0.80): p = b.hit(np.array([x * 0.95, -5.0, z]), np.array([0, 1.0, 0])); J.append(p + [0, -0.12, 0]); out.append(turned([(0, 0.02), (0.14, 0.02), (0.17, -0.09), (0.235, -0.10), (0.27, -0.03), (0.25, 0.22)], [(DARK, 'dark'), (DARK, 'dark'), (LIGHT, 'glow'), (METAL, 'metal'), (METAL, 'metal')], 12, 50).move(*p) if near else turned([(0, 0.0), (0.235, -0.10), (0.27, 0.15)], [(LIGHT, 'glow'), (METAL, 'metal')], 5).move(*p))
     if near:
-        # a big round door on both sides, lanterns behind the rim, the blow hole, the mouth, vents
+        # a big round door on both sides, lanterns behind the rim, the blow hole, vents
         for s in (1, -1):
-            p = b.at(s * 53, -0.300); N = b.normal(p[None])[0]; out.append(turned([(0.180, -0.02), (0.170, 0.03), (0.140, 0.034), (0.130, 0.016), (0.060, 0.016), (0.044, 0.030), (0, 0.020)], [(CORAL, 'colour'), (CORAL, 'colour'), (DARK, 'dark'), (PEARL2, 'shell'), (METAL, 'metal'), (LIGHT, 'glow')], 12, 40).turn(to(N)).move(*p))
+            p = b.at(s * 53, -0.300); N = b.normal(p[None])[0]; out.append(turned([(0.180, -0.02), (0.170, 0.03), (0.140, 0.034), (0.130, 0.016), (0.060, 0.016), (0.044, 0.030), (0, 0.020)], [(CORAL, 'colour'), (CORAL, 'colour'), (DARK, 'dark'), (PEARL2, 'shell'), (METAL, 'metal'), (LIGHT, 'glow')], 20, 40).turn(to(N)).move(*p))
             for th in (124, 150):
-                a = np.radians(s * th); r = DECK + 0.30; y = -0.20; out.append(join([tube([(0, y, 0), (0, 0.36, 0)], np.array([0.022, 0.015]), 4, col=METAL, caps=False), turned([(0.003, 0.33), (0.056, 0.372)], [(METAL, 'metal')], 8), ball(0.058, 8, 4, lo=-20, col=LIGHT, mat='glow').move(0, 0.385, 0)]).move(np.sin(a) * r, 0, np.cos(a) * r))
+                a = np.radians(s * th); r = DECK + 0.30; y = -0.20; out.append(join([tube([(0, y, 0), (0, 0.36, 0)], np.array([0.022, 0.015]), 4, col=METAL, caps=False), turned([(0.003, 0.33), (0.056, 0.372)], [(METAL, 'metal')], 12), ball(0.058, 12, 6, lo=-20, col=LIGHT, mat='glow').move(0, 0.385, 0)]).move(np.sin(a) * r, 0, np.cos(a) * r))
             for i in range(3): out.append(tube(b.onto([(-0.13 + 0.03 * i, 0), (0.13 + 0.03 * i, 0)], (-1.62, -0.56 - 0.07 * i), 'left' if s > 0 else 'right', 0.003), 0.025, 4, col=DARK, mat='dark', up=(s, 0.1, 0), flat=0.5, caps=False))
-        out.append(b.panel(rounded(1.62, 0.38, 0.19, 3), (0, -0.76), 'front', 0.014, 0.02, 0.014, 2, DARK, 'dark'))
     e = b.at(0.0, float(rim(0.0))); g = np.array([0, -0.118, DECK + 0.245]); p1, p2 = e + (g - e) * 0.22 + [0, 0.105 * 0.75, 0], e + (g - e) * 0.60 + [0, 0.105, 0]; q = p1 * 0.4 + p2 * 0.6; u = unit(p2 - p1); up = np.array([0, -u[2], u[1]]); q = q + up * 0.008
     if near: out.append(turned([(0.13, -0.05), (0.125, 0.016), (0.095, 0.020), (0.080, 0.002), (0, 0.002)], [(METAL, 'metal'), (METAL, 'metal'), (WAY, 'glow'), (DARK, 'dark')], 14, 40).turn(to(up)).move(*q))
     if near:
-        for (x, z), c in zip(CORNERS, MATS8): out.append(turned([(2.35 / K, 0.0), (1.85 / K, 0.006), (0, 0.006)], [(c, 'colour'), (c * 0.35 + PEARL * 0.65, 'shell')], 14, 30).move(x / K, 0, z / K))
+        for (x, z), c in zip(CORNERS, MATS8): out.append(turned([(2.35 / K, 0.0), (1.85 / K, 0.006), (0, 0.006)], [(c, 'colour'), (c * 0.35 + PEARL * 0.65, 'shell')], 44, 30).move(x / K, 0, z / K))
         for th in range(-108, 109, 24): a = np.radians(th); out.append(ball(0.034, 6, 2, 1, 0.20, 1, 0, 90, LIGHT, 'glow').move(np.sin(a) * (DECK + 0.05), WALL - 0.002, np.cos(a) * (DECK + 0.05)))
     body = shade(join(out), lambda P, N: 0.80 + 0.20 * sst(-1.25, -0.3, P[..., 1]))
     # face, fins, tail
-    parts = []; x = np.linspace(-0.60, 0.60, 13 if near else 4); y = 0.14 * ((x / 0.60) ** 2 - 0.55); ss = b.onto(np.stack([x, y], 1), (0, -0.76), 'front', 0.030 if near else -0.008); face = [tube(ss, 0.038, 3, col=LIGHT, mat='glow', up=b.normal(ss), flat=0.5, caps=near)]
-    r = 0.32; ring, eye = lamp(near, r, 18 if near else 0); eye = eye.scale((1, 1, 1 / 0.8)) if near else lathe([(r, 0.0), (r * 0.62, r * 0.55), (0, r * 0.75)], 7, LIGHT, 'glow', 80).turn(rot('x', 90)); lids = []; c0 = b.onto(np.array([[0.0, 0.0]]), (1.10, -0.425), 'front', -0.03)[0]
+    parts = []; x = np.linspace(-0.60, 0.60, 15 if near else 4); y = 0.14 * ((x / 0.60) ** 2 - 0.55); ss = b.onto(np.stack([x, y], 1), (0, -0.76), 'front', 0.010 if near else -0.008); face = [tube(ss, 0.038, 3, col=LIGHT, mat='glow', up=b.normal(ss), flat=0.5, caps=near)]
+    r = 0.32; ring, eye = lamp(near, r, 26 if near else 0); eye = eye.scale((1, 1, 1 / 0.8)) if near else lathe([(r, 0.0), (r * 0.62, r * 0.55), (0, r * 0.75)], 7, LIGHT, 'glow', 80).turn(rot('x', 90)); lids = []; c0 = b.onto(np.array([[0.0, 0.0]]), (1.10, -0.425), 'front', -0.03)[0]
     for sx, s in ((1, 'L'), (-1, 'R')):
-        p = c0 * [sx, 1, 1]; face.append(join([ring, eye]).turn(rot('y', sx * 20)).move(*p)); lids.append(lid(r, 12).scale((1.02, 1.03, 1.07)).turn(rot('x', -24)).move(sx * c0[0], 0, 0))
+        p = c0 * [sx, 1, 1]; face.append(join([ring, eye]).turn(rot('y', sx * 20)).move(*p)); lids.append(lid(r, 16).scale((1.02, 1.03, 1.07)).turn(rot('x', -24)).move(sx * c0[0], 0, 0))
         p = b.hit(np.array([sx * 5.0, -0.64, 0.30]), np.array([-sx * 1.0, 0, 0])); F = fin(near); parts.append(('fin_' + s, None, p, rot('z', -sx * 8) @ rot('y', sx * 6), F if sx > 0 else mirror(F)))
     body = join([body] + face)
     if near: parts.append(('lids', None, [0, c0[1], c0[2]], None, join(lids)))
