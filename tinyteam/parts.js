@@ -1,7 +1,7 @@
 // TINY TEAM · the giant household things (23 Dec 2026, Coder 1). All made by code from a few round shapes with the materials of look.js: matt wood, cloth, paper, wax, brass: no files, no text on anything.
 // One metre in the game = one centimetre of the house: a cup is 9 m high. Every thing stands on y = 0 with its middle at x = z = 0; long things (spoon, pencil, ruler, sock) lie along x.
 //
-//   import { part, PARTS, COLOR, geoOf, sizeOf } from './parts.js?v=4';
+//   import { part, PARTS, COLOR, geoOf, sizeOf } from './parts.js?v=5';
 //   const cup = part('cup', { color: 'red', size: 1 });       // a THREE.Group. color: a name from COLOR or a number; size: 1 = as big as in the house, 0.2 = small enough to carry
 //   cup.userData = { name, word: 'cup', a: 'a cup', many: 'cups', w, h, d,                        (metres, size counted in)
 //                    solids: [{ t: 'cyl', x, y, z, r, h } | { t: 'box', x, y, z, w, h, d, yaw }], (y = the foot; what a player bumps into and stands on, size counted in)
@@ -14,10 +14,10 @@
 // The same thing in the same colour shares its geometry, so twenty blocks cost the memory of one.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-import { material, roundBox, kindOf } from './look.js?v=3';
+import { material, roundBox, kindOf } from './look.js?v=4';
 
 // the colours have names, because "It is under the red car" needs them
-export const COLOR = { red: 0xf4483f, blue: 0x2f7bff, green: 0x3db66b, yellow: 0xffc928, orange: 0xff9130, pink: 0xff7ab8, purple: 0x8b5cf6, white: 0xfff6e8, black: 0x35305c, brown: 0xa8623a, grey: 0x99a2c0 };
+export const COLOR = { red: 0xee332b, blue: 0x2f7bff, green: 0x3db66b, yellow: 0xffd41c, orange: 0xff8424, pink: 0xff7ab8, purple: 0x8b5cf6, white: 0xfff6e8, black: 0x25222b, brown: 0x94532c, grey: 0x99a2c0 };
 const K = { ...COLOR, steel: 0xcdd5ee, dark: 0x35305c, cream: 0xfff0d2, wood: 0xd99a5b, wood2: 0xb8743f, paper: 0xfffaf0, card: 0xd8a56b, card2: 0xb98450, leaf: 0x52b84a, leaf2: 0x2f8f50, gold: 0xffc53a, skin: 0xffd9a8, clay: 0xd9764a, soil: 0x6b4030, ice: 0xbfeaff, water: 0x4cc3ff, lime: 0x9ddb3f, crust: 0xc98242, crumb: 0xffe6b8, choc: 0x6b3d2a, butter: 0xffe27a, tyre: 0x3d3866 };
 export const hexOf = (c, d = 0xffffff) => (typeof c === 'number' ? c : K[c] ?? d);
 
@@ -111,7 +111,7 @@ export const PARTS = {
   tray: { c: K.wood, f: (b, c) => { b.box(44, 1, 30, c, { kind: 'wood', r: 0.4 }).box(41, 0.4, 27, K.cream, { y: 0.9, r: 0.15 }); for (const s of [-1, 1]) b.box(44, 3.6, 1.5, K.wood2, { y: 0.4, z: s * 14.6, kind: 'wood', r: 0.6 }).box(1.5, 3.6, 28, K.wood2, { y: 0.4, x: s * 21.3, kind: 'wood', r: 0.6 }).sweep([[s * 21.6, 3.4, -6, 2, 1.8], [s * 23.6, 6.4, -5, 2, 1.8], [s * 24.2, 7.2, 0, 2.2, 2], [s * 23.6, 6.4, 5, 2, 1.8], [s * 21.6, 3.4, 6, 2, 1.8]], COLOR.red, { kind: 'shiny', seg: 18 }); b.solid(bx(44, 1.3, 30), bx(44, 4, 1.5, 0, 0, 14.6), bx(44, 4, 1.5, 0, 0, -14.6), bx(1.5, 4, 30, 21.3), bx(1.5, 4, 30, -21.3)); } },
   salt: { c: K.white, u: 1, round: 1, f: (b, c) => b.turn([[0, 0], [2.6, 0], [2.1, 6.6], [0, 6.6]], c, { kind: 'shiny', b: 0.5 }).turn([[2.2, 0], [2.2, 1], [1, 2.2], [0, 2.4]], K.steel, { y: 6.5, kind: 'metal', b: 0.4 }).ball(0.22, K.dark, { y: 8.8, n: 8, m: 6 }).ball(0.22, K.dark, { x: 0.7, y: 8.65, n: 8, m: 6 }).ball(0.22, K.dark, { x: -0.7, y: 8.65, n: 8, m: 6 }) },
   bucket: { c: COLOR.blue, round: 1, f: (b, c) => b.turn([[0, 0], [6.4, 0], [8.4, 14], [7.9, 14], [6, 1], [0, 0.9]], (x, y, z) => (y > 1 && Math.hypot(x, z) < 6.05 + y * 0.136 ? 0x2456c4 : c), { kind: 'shiny', n: 30, b: 0.4 }).ring(8.4, 0.45, c, { y: 14, kind: 'shiny', n: 30 }).ring(8.6, 0.28, K.steel, { up: 1, arc: PI, y: 13.4, rx: 0.9, kind: 'metal' }).solid(cy(8.2, 14)) },
-  box: { c: K.card, pl: 'boxes', f: (b, c) => { const w = 16, h = 11, d = 13; b.box(w, 0.7, d, c, { r: 0.15 }); for (const s of [-1, 1]) b.box(w, h, 0.7, c, { z: s * (d / 2 - 0.35), r: 0.2 }).box(0.7, h, d - 0.6, K.card2, { x: s * (w / 2 - 0.35), r: 0.2 }).box(w - 0.4, 0.5, 5, c, { y: h - 0.3, z: s * (d / 2 + 2.1), rx: s * 0.5, r: 0.15 }).box(4.6, 0.5, d - 0.6, K.card2, { y: h - 0.4, x: s * (w / 2 + 1.9), rz: -s * 0.55, r: 0.15 }); b.box(3, h + 0.05, 0.8, 0xf2d9a8, { z: d / 2 - 0.32, r: 0.1 }).solid(bx(w, 0.7, d), bx(w, h, 0.8, 0, 0, d / 2 - 0.4), bx(w, h, 0.8, 0, 0, -d / 2 + 0.4), bx(0.8, h, d, w / 2 - 0.4), bx(0.8, h, d, -w / 2 + 0.4)); } },
+  box: { c: K.card, pl: 'boxes', f: (b, c, o = {}) => { const side = o.color ? c : K.card2, w = 16, h = 11, d = 13; b.box(w, 0.7, d, c, { r: 0.15 }); for (const s of [-1, 1]) b.box(w, h, 0.7, c, { z: s * (d / 2 - 0.35), r: 0.2 }).box(0.7, h, d - 0.6, side, { x: s * (w / 2 - 0.35), r: 0.2 }).box(w - 0.4, 0.5, 5, c, { y: h - 0.3, z: s * (d / 2 + 2.1), rx: s * 0.5, r: 0.15 }).box(4.6, 0.5, d - 0.6, side, { y: h - 0.4, x: s * (w / 2 + 1.9), rz: -s * 0.55, r: 0.15 }); b.box(3, h + 0.05, 0.8, 0xf2d9a8, { z: d / 2 - 0.32, r: 0.1 }).solid(bx(w, 0.7, d), bx(w, h, 0.8, 0, 0, d / 2 - 0.4), bx(w, h, 0.8, 0, 0, -d / 2 + 0.4), bx(0.8, h, d, w / 2 - 0.4), bx(0.8, h, d, -w / 2 + 0.4)); } },
   // the sink
   tap: { c: K.steel, f: (b, c) => { b.cyl(3.4, 1.4, c, { kind: 'metal' }).cyl(2.1, 5.4, c, { y: 1, kind: 'metal' }).sweep([[0, 6, 0, 2.6], [0, 14, 0, 2.5], [1.8, 18, 0, 2.4], [6, 19.4, 0, 2.3], [10, 17.6, 0, 2.3], [11, 14.4, 0, 2.5]], c, { kind: 'metal', seg: 28, m: 14, up: [0, 0, 1], cap: 0.15 }).ring(1.35, 0.3, K.grey, { x: 11.05, y: 13.9, kind: 'metal', n: 18 }); for (const [n, s, k] of [['hot', 1, COLOR.red], ['cold', -1, COLOR.blue]]) b.rod([0, 3.4, s * 1.5], [0, 4.2, s * 4.6], 1.1, c, { kind: 'metal' }).piece(n, [0, 4.4, s * 5.4], () => { b.ball(1.4, k, { y: 4.4, z: s * 5.4, kind: 'shiny' }); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; b.rod([0, 4.4, s * 5.7], [Math.cos(a) * 2.6, 4.4 + Math.sin(a) * 2.6, s * 5.8], 0.62, k, { kind: 'shiny' }); } }); b.solid(cy(2.4, 14), bx(5, 6.8, 13), bx(11, 3, 2.6, 5.5, 17)).spot('spout', 11, 13.6, 0); } },
   sponge: { c: COLOR.yellow, f: (b, c) => { b.box(11, 3.2, 7.4, c, { r: 0.7, seg: 2, kind: 'cloth' }).box(11.1, 1, 7.5, COLOR.green, { y: 3, r: 0.4, kind: 'cloth' }); for (const [x, y, z, r] of [[-3.6, 1.7, 3.7, 0.5], [-1, 1.1, 3.7, 0.34], [1.4, 2, 3.7, 0.55], [3.8, 1.3, 3.7, 0.4], [0.3, 2.4, 3.7, 0.26], [-4.8, 0.9, 3.65, 0.28]]) b.ball(r, 0xdc9a16, { x, y, z, sz: 0.16, n: 10, m: 6 }).ball(r, 0xdc9a16, { x: -x, y, z: -z, sz: 0.16, n: 10, m: 6 }); b.solid(bx(11, 4, 7.4)); } },
@@ -215,7 +215,7 @@ function build(name, o) {
   const solids = b.solids || [D.round ? { t: 'cyl', x: 0, y: box.min.y, z: 0, r: Math.max(s.x, s.z) / 2, h: s.y } : { t: 'box', x: c.x, y: box.min.y, z: c.z, w: s.x, h: s.y, d: s.z, yaw: 0 }];
   const R = { main, move, box, solids, at: b.at, w: s.x, h: box.max.y, d: s.z, tris: [...main, ...Object.values(move).flatMap((m) => m.list)].reduce((n, m) => n + m.geo.index.count / 3, 0) }; DONE.set(key, R); return R;
 }
-const MAT = (kind) => material(kind, { vertexColors: true });
+const MAT = (kind, pure = 0) => material(kind, { vertexColors: true, pure });   // (pure: a colour word, look.js)
 const AN = /^[aeiou]/i, many = (w) => (/(s|x|ch|sh)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's');
 // the words of a thing: { word, a: 'an egg' | 'some milk', many: 'eggs' }
 export function wordOf(name) { const D = PARTS[name] || {}, word = D.word || name; return { word, a: D.u ? 'some ' + word : (AN.test(word) ? 'an ' : 'a ') + word, many: D.u ? word : D.pl || many(word), some: !!D.u }; }
@@ -223,8 +223,8 @@ export const sizeOf = (name, o = {}) => { const R = build(name, o), s = o.size ?
 export const geoOf = (name, o = {}) => { const R = build(name, o); return [...R.main, ...Object.values(R.move).flatMap((m) => m.list.map((q) => ({ kind: q.kind, geo: q.geo.clone().translate(...m.pivot) })))]; };
 export const matOf = MAT;
 export function part(name, o = {}) {
-  const R = build(name, o), s = o.size ?? 1, g = new THREE.Group(), D = PARTS[name], move = {}; g.name = name;
-  const add = (to, L) => { for (const { kind, geo } of L) { const m = new THREE.Mesh(geo, MAT(kind)); m.castShadow = o.shadow !== false && kind !== 'glass' && kind !== 'glow'; m.receiveShadow = kind !== 'glow'; if (kind === 'glass') m.renderOrder = 2; to.add(m); } };
+  const R = build(name, o), s = o.size ?? 1, g = new THREE.Group(), D = PARTS[name], move = {}, pure = typeof o.color === 'string' && COLOR[o.color] != null ? 1 : 0; g.name = name;
+  const add = (to, L) => { for (const { kind, geo } of L) { const m = new THREE.Mesh(geo, MAT(kind, pure)); m.castShadow = o.shadow !== false && kind !== 'glass' && kind !== 'glow'; m.receiveShadow = kind !== 'glow'; if (kind === 'glass') m.renderOrder = 2; to.add(m); } };
   add(g, R.main); for (const n in R.move) { const p = new THREE.Group(); p.name = n; p.position.set(...R.move[n].pivot); add(p, R.move[n].list); g.add(p); move[n] = p; }
   g.scale.setScalar(s); const at = {}; for (const n in R.at) at[n] = new V3(...R.at[n]).multiplyScalar(s);
   g.userData = { name, ...wordOf(name), color: typeof o.color === 'string' ? o.color : null, w: R.w * s, h: R.h * s, d: R.d * s, size: s, solids: R.solids.map((q) => { const r = { ...q }; for (const k of ['x', 'y', 'z', 'w', 'h', 'd', 'r']) if (r[k] != null) r[k] *= s; return r; }), at, move, tris: R.tris };

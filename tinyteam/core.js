@@ -5,7 +5,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeStage } from '/sports/toy/toystage.js?v=2';
 import { toyWorld, applyToy, makeBlobs, PALETTE } from '/sports/toy/toykit.js?v=4';
-import { material as toyMaterial, roundBox, paint, makeNight, dress } from './look.js?v=3';   // (the magical look: every material, the lamps and the glow)
+import { material as toyMaterial, roundBox, paint, makeNight, dress } from './look.js?v=4';   // (the magical look: every material, the lamps and the glow)
 import { makeToyFx } from '/sports/toy/toyfx.js?v=5';
 import { makeScreens, toyPage } from '/sports/toy/toyui.js?v=2';
 import { nameReady } from '/sports/toy/toyname.js?v=1';
@@ -19,8 +19,8 @@ import { makeInput, KEYS } from './input.js?v=2';
 import { makeNet } from './net.js?v=2';
 import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=4';
 import { makeFigures } from './figs.js?v=2';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=5';
-import { startScene, AREA } from './start.js?v=3';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=6';
+import { startScene, AREA } from './start.js?v=4';
 import { LEVELS, MAPFILE } from './levels.js?v=8';
 import { makeSound } from './sound.js?v=2';
 

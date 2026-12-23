@@ -1,8 +1,8 @@
 // TINY TEAM · the word gate and the side contest (Coder 2, 23 Dec 2026). Both are made through G (core.js): G.gate({ … }), G.duel({ … }).
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { FACE, WHO, esc } from './ui.js?v=4';
-import { makeClay } from './clay.js?v=3';
-import { material } from './look.js?v=3';
+import { makeClay } from './clay.js?v=4';
+import { material } from './look.js?v=4';
 // the three doors of light: ruby, amber, sapphire (the same colours on the cards)
 const HUE = [0xb8342c, 0xd08a1c, 0x2468b0], CSSHUE = ['#a8322a', '#a8650c', '#235f9e'], FONT = "Nunito, 'Segoe UI', sans-serif", C1 = new THREE.Color(), C2 = new THREE.Color(), mix = (a, b, t) => C1.set(a).lerp(C2.set(b), t).getHex(), sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 

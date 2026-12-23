@@ -12,9 +12,9 @@
 //   K.tick(rdt)                                   every picture (draw)
 //   K.snd(name, k, o), K.loop(name, k)            the sounds, silent when there is no player yet
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { part, COLOR } from './parts.js?v=4';
-import { makeClay, picture, topGeo } from './clay.js?v=3';
-import { material, kindOf, candle, LIGHT } from './look.js?v=3';
+import { part, COLOR } from './parts.js?v=5';
+import { makeClay, picture, topGeo } from './clay.js?v=4';
+import { material, kindOf, candle, LIGHT } from './look.js?v=4';
 import { carpetPic } from './carpets.js?v=1';
 export { part, COLOR, makeClay, picture };
 export const cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -27,7 +27,7 @@ const none = () => {}, G0 = { k: 0, set: none, move: none, tone: none }, QUIET =
 const MADE = { book: 'cloth', cup: 'wax', plate: 'wax', bowl: 'wax', egg: 'wax', block: 'matt', dice: 'wax', rocket: 'wood', teddy: 'cloth', ball: 'cloth', sock: 'cloth', shoe: 'cloth', hat: 'cloth', towel: 'cloth', drum: 'wood', crayon: 'wax', chest: 'wood', box: 'paper', puzzle: 'wood', ruler: 'wood', soap: 'wax', duck: 'wax', pencil: 'wood', train: 'wood', boat: 'paper' }, REMADE = new WeakMap();
 function made(name, root) { const kd = kindOf(MADE[name] || 'matt'); if (!kd) return root; root.traverse((q) => { const g = q.isMesh && q.geometry, a = g && g.getAttribute('aK'); if (!a) return; let n = REMADE.get(g); if (!n) { n = g.clone(); const b = n.getAttribute('aK'); for (let i = 0; i < b.count; i++) if (b.getX(i) < 0.5) b.setX(i, kd); REMADE.set(g, n); } q.geometry = n; }); return root; }
 // some things for much fewer triangles than in parts.js (the same size)
-const LIGHTER = { ruler(C) { C.box({ w: 31, h: 0.5, d: 3.6, r: 0.15, color: 0xe8ac2c, k: 'wood' }); for (let i = 0; i <= 30; i++) { const d = i % 10 === 0 ? 1.9 : i % 5 === 0 ? 1.4 : 0.8; C.rect({ x: i - 15, y: 0.51, z: 1.7 - d / 2, w: 0.18, d, color: 0x3a2014 }); } },
+const LIGHTER = { ruler(C) { C.box({ w: 31, h: 0.5, d: 3.6, r: 0.15, color: 0xffcc1e, k: 'wood' }); for (let i = 0; i <= 30; i++) { const d = i % 10 === 0 ? 1.9 : i % 5 === 0 ? 1.4 : 0.8; C.rect({ x: i - 15, y: 0.51, z: 1.7 - d / 2, w: 0.18, d, color: 0x3a2014 }); } },
   car(C, c) { const P = Math.PI, G = 0x9fb4d8, W = COLOR.white; C.box({ y: 1.5, w: 14, h: 3.2, d: 6.6, r: 1.2, color: c }); C.box({ x: -0.8, y: 4.3, w: 7.4, h: 3.2, d: 5.8, r: 1.2, color: c }); C.box({ x: -0.8, y: 4.75, w: 7.55, h: 1.7, d: 4.7, hard: 1, color: G, grad: 0.5 }); C.box({ x: -0.8, y: 4.75, w: 5.6, h: 1.7, d: 5.95, hard: 1, color: G, grad: 0.5 });
     for (const s of [-1, 1]) { C.box({ x: s * 6.6, y: 1.4, w: 1.2, h: 1.1, d: 7, hard: 1, color: W }); C.ball({ x: 6.8, y: 2.45, z: s * 2.1, r: 0.75, n: 9, color: 0xffe9a8, k: 'glow', grad: 0 }); C.ball({ x: -6.95, y: 2.65, z: s * 2.3, r: 0.55, n: 7, color: 0xff5a4a, k: 'glow', grad: 0 }); for (const x of [4.2, -4.2]) { C.turn({ x, y: 1.7, z: s * 3.2, pitch: P / 2, pts: [[0, -0.8], [1.45, -0.8], [1.7, -0.5], [1.7, 0.5], [1.45, 0.8], [0, 0.8]], n: 14, color: 0x2c2740 }); C.turn({ x, y: 1.7, z: s * 3.2, pitch: P / 2, pts: [[0, -0.9], [0.85, -0.9], [0.85, 0.9], [0, 0.9]], n: 10, color: W, grad: 0.4 }); } } },
   drum(C, c) { const n = 22, ring = (y) => C.turn({ y, pts: [[6.2, 0], [7.05, 0.15], [7.05, 1], [6.2, 1.15]], n, color: 0xc8923c, k: 'brass' }); C.turn({ y: 0.4, pts: [[0, 0], [6.4, 0], [6.4, 7.4], [0, 7.4]], n, color: c, k: 'wood' }); ring(0.3); ring(7.1); C.spot({ y: 8.15, r: 6.4, n, color: 0xf2e2c4, k: 'paper' }); for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, b = (i + 1) / 20 * Math.PI * 2, y = i % 2 ? [1.2, 7.2] : [7.2, 1.2]; C.tube({ pts: [[Math.cos(a) * 6.5, y[0], Math.sin(a) * 6.5], [Math.cos(b) * 6.5, y[1], Math.sin(b) * 6.5]], r: 0.2, seg: 1, n: 4, color: 0xf2e2c4 }); }
