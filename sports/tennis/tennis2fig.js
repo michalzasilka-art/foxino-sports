@@ -4,11 +4,15 @@
 //   f.play('fore', { at, speed });   a move that ends by itself: then he goes back to the loop set with f.loop('side_L')
 //   f.loop(name)                     what he does when nothing is played: ready, side_L, side_R, run, aim_fore, aim_back, bounce, win, sad, stand
 //   f.hit(name)  -> { t, p }         when the strings meet the ball in that move, and where: metres from his root, he looks to +z
+//   f.go(vx, vz, ax, az)             how he runs in this frame, in his own directions (+x his left, +z ahead): his steps follow it; without the call he stands
+//   f.look, f.hold, f.slow           the place he looks at (or null), 1 = he waits for an answer, the world's speed (for the breath in slow motion);   f.hop()  the small hop when the other one hits
 //   f.busy, f.t, f.name              the move that is playing; f.update(dt); f.root; f.head(out) f.hand(out) f.sweet(out) world places; f.racket
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { loadFoxino } from '/penalty/foxino-glb.js?v=3';
-import { loadMoves, mend } from '/penalty/foxmoves.js?v=2';
+import { loadMoves, mend } from '/penalty/foxmoves.js?v=3';
 import { applyToy, toyMaterial, paint } from '../toy/toykit.js?v=4';
+import { makeLife } from '../toy/toylife.js?v=1';
+import { makeMover, twoBones } from './tennis2move.js?v=1';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, PI = Math.PI;
 export const KITS = { violet: { shirt: '#ffffff', trim: '#8d3df0', shorts: '#ffffff', socks: '#ffffff', boots: '#a44cf2' }, orange: { shirt: '#ff8a2c', trim: '#ffffff', shorts: '#ffffff', socks: '#ffffff', boots: '#ff7d22' } };
@@ -27,12 +31,21 @@ export function makeRacket(kind) {
   for (let i = -4; i <= 4; i++) { const x = i * 0.026, h = 0.15 * Math.sqrt(Math.max(0, 1 - (x / 0.12) ** 2)); if (h > 0.02) strip(x, SWEET - h, x, SWEET + h, 0.0024); } for (let i = -5; i <= 5; i++) { const y = i * 0.027, w = 0.12 * Math.sqrt(Math.max(0, 1 - (y / 0.15) ** 2)); if (w > 0.02) strip(-w, SWEET + y, w, SWEET + y, 0.0024); }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sg.setIndex(I); const st = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0xfff6e0, side: THREE.DoubleSide })); st.userData.noCast = true; G.add(st); G.name = 'racket'; G.userData = { sweet: SWEET, k: 1 }; return G;
 }
+const _e = new THREE.Vector3(), _f = new THREE.Vector3(), _g = new THREE.Vector3();
 // what both kinds of players share: play, loop, the clock
 function common(F, dur) {
   return Object.assign(F, { name: '', t: 0, base: 'ready', bt: Math.random(), speed: 1, hits: {}, dur, get busy() { return !!F.name; },
-    play(n, o = {}) { F.name = n; F.t = o.at || 0; F.speed = o.speed || 1; F.k = o.k || (/fore|back|serve|smash|dive|reach|miss/.test(n) ? 34 : 14); F.end = dur(n); return F.end; },
+    play(n, o = {}) { F.again = F.name === n; F.name = n; F.t = o.at || 0; F.speed = o.speed || 1; F.soft = o.soft || 0; F.end = dur(n); return F.end; },
     loop(n) { if (F.base !== n) { F.base = n; if (!/ready|side/.test(n)) F.bt = 0; } }, stop() { F.name = ''; }, hit(n) { return F.hits[n] || F.hits.fore; },
     sweet(o) { return o.set(0, F.racket.userData.sweet * F.racket.scale.x, 0).applyQuaternion(F.racket.quaternion).add(F.racket.position); },
+    look: null, hold: 0, slow: 1, go(vx, vz, ax, az) { F.mv.go(vx, vz, ax, az); F.gone = true; }, hop() { F.mv.hop(); },
+    // one frame: the mover puts his moves together, Coder 5's layer makes him breathe and look; near a hit the pose alone counts, so the strings meet the ball
+    live(dt) { const n = F.name, m = F.mv, h = n && F.hits[n] ? F.hits[n].t : null, near = h == null ? 1 : sm(Math.abs(F.t - h) / 0.12 - 0.35), still = (n && /serve|dive|miss/.test(n)) || (!n && F.base === 'bounce'), b = still ? 0 : near; if (!F.gone) m.go(0, 0); F.gone = false;
+      F.life.undo(); m.pose({ base: F.base, bt: F.bt, act: n, t: F.t, stand: !!n && F.own(n, F.t), free: !!n && F.free(n, F.t), soft: F.soft, again: F.again, arms: F.arms || 0, near }, dt); F.soft = 0; F.again = false;
+      const two = !n && /ready|wait|load/.test(F.base) ? 1 : 0, P = F.life.pin; P.handL += cl(two - P.handL, -dt / 0.2, dt / 0.3); P.handR = P.handL;   // (both hands on the racket: they stay on it while he breathes)
+      F.body = b < (F.body ?? 1) ? b : Math.min(b, (F.body ?? 1) + dt * 6); F.life.update(Math.min(0.05, dt / Math.max(0.05, F.slow)), { wdt: dt, hold: n ? 0 : F.hold, look: n && !F.eyes(n, F.t) ? null : F.look, body: F.body }); F.root.updateMatrixWorld(true);
+      if (h != null && F.to && near < 1 && !/serve|dive/.test(n)) { const now = Math.abs(F.t - h) < 1e-5; if (now) F.grip(); const e = (now ? F.sweet(_e) : F.root.localToWorld(_e.copy(F.hits[n].p))).sub(F.to).multiplyScalar(near - 1); if (e.lengthSq() < 0.09) for (const [a, b, c] of /back/.test(n) ? F.armsB : F.armsB.slice(1)) twoBones(a, b, c, c.getWorldPosition(_f).add(e), _g.set(0, -1, 0)); } },   // (the last centimetres: the arm brings the strings to the ball)
+    own: (n, t) => /serve|dive|reach|miss|late|win|sad|wow|oops/.test(n) || (n === 'smash' && t > F.hits.smash.t - 0.45), free: (n, t) => /dive|reach|miss|win/.test(n) || (n === 'smash' && t > F.hits.smash.t - 0.45) || (n === 'serve' && t > F.hits.serve.t - 0.2), eyes: (n) => !/miss|win|sad|dive/.test(n),
     tick(dt) { F.bt += dt; if (F.name) { F.t += dt * F.speed; if (F.t >= F.end) { F.name = ''; F.bt = 0; } } } });
 }
 
@@ -60,16 +73,18 @@ export async function makeFox({ E, kit = 'violet', size = 1.55 } = {}) {
   fox.root.traverse((o) => { if (!o.isMesh) return; const a = o.material.map, t = new THREE.CanvasTexture(purple(a.image)); t.flipY = a.flipY; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = a.wrapS; t.wrapT = a.wrapT; o.material = toyMaterial('plastic', { map: t, own: true, kick: 0.5, cap: 0.07, rim: 0.2 }); o.castShadow = true; o.receiveShadow = false; noTailRest(fox, o, t.image); mend(o.geometry); });
   fox.setKit(KITS[kit]); E.scene.add(root); const racket = makeRacket(kit); E.scene.add(racket); const B = fox.bones;
   // his moves (Blender E, 19 of them): the player writes the bones and he stands on the ground by itself; the strings are where the list says at each hit (root at the origin, looking to +z)
-  MOVES = MOVES || loadMoves(new URL('./models2/foxino-tennis.bin?v=1', import.meta.url).href); const MV = await MOVES, M = MV.on(fox), list = MV.list, row = (n) => (list[n] ? n : 'ready');
+  MOVES = MOVES || loadMoves(new URL('./models2/foxino-tennis3.bin?v=1', import.meta.url).href); const MV = await MOVES, M = MV.on(fox), list = MV.list, row = (n) => (list[n] ? n : 'ready');
   const F = common({ root, racket, kind: 'fox', kit, bones: B, fox }, (n) => list[row(n)].T); Object.assign(F, {
     setKit(k) { F.kit = k; fox.setKit(KITS[k] || k); },
-    // him at second t of a move; fade = seconds in which he glides over from what he did before
-    show(n, t, dt = 0, fade = 0.12) { const m = list[row(n)]; M.set(row(n), m.loop ? t : Math.min(t, m.T), dt, fade); root.updateMatrixWorld(true); M.racket(racket); racket.scale.setScalar(size / 1.45 * racket.userData.k); racket.visible = root.visible; },
-    update(dt) { F.tick(dt); F.show(F.name || F.base, F.name ? F.t : F.bt, dt, F.name ? 0.09 : 0.16); },
+    grip() { M.racket(racket); racket.scale.setScalar(size / 1.45 * racket.userData.k); racket.visible = root.visible; },
+    update(dt) { F.tick(dt); F.live(dt); F.grip(); },
     ball(o) { return M.ball(o); },   // the ball in his hand or in the toss, in the world; null when he has none
     head(o) { return B.Head.getWorldPosition(o); }, hand(o) { return B.LeftHand.getWorldPosition(o); } });
   for (const n of ['fore', 'back', 'serve', 'smash', 'dive_R', 'dive_L']) F.hits[n] = { t: list[n].hit, p: V(...list[n].p) };
-  F.show('ready', 0, 1, 0); return F;
+  const at = (n) => MV.head.bones.indexOf(n), leg = (s) => ['UpLeg', 'Leg', 'Foot', 'ToeBase'].map((n) => at(s + n)), step = (n) => ({ name: n, v: list[n].speed, T: list[n].T });
+  M.play('stand', 0); root.updateMatrixWorld(true); const sole = Math.min(...['Left', 'Right'].map((s) => B[s + 'ToeBase'].getWorldPosition(V()).y));
+  F.armsB = ['Left', 'Right'].map((s) => ['Arm', 'ForeArm', 'Hand'].map((n) => B[s + n])); F.mv = makeMover({ bones: M.bones, places: 1, more: 7, read: (n, t, o) => M.read(row(n), t, o), put: (o, n, t) => M.put(o, row(n), t), spine: ['Spine', 'Spine1', 'Spine2'].map(at), neck: at('Neck'), head: at('Head'), legs: [leg('Left'), leg('Right')], sole, run: step('run'), sideL: step('side_L'), sideR: step('side_R') }, root);
+  F.life = makeLife(fox.root, { seed: kit === 'violet' ? 3 : 8, soft: 0 }); F.live(0); F.grip(); return F;
 }
 // his football body has few triangles: one smooth normal wherever two faces meet at less than 75 degrees. The shape is not touched
 function smoothSkin(root) {
@@ -89,14 +104,17 @@ export async function makeRobot({ E, size = 1.72, low = false, gltf } = {}) {
   let lod = -1, face = '', blink = 2; const setLod = (k) => { if (k !== lod) { lod = k; L.forEach((a, i) => { for (const o of a) o.visible = i === k; }); } }, setFace = (f) => { if (f !== face && FACE[f]) { for (const k in FACE) for (const o of FACE[k]) o.visible = k === f; face = f; } }; setLod(0); setFace('happy');
   // the clips, read by hand: every joint glides from where it was
   const clips = {}; for (const c of g.animations) clips[c.name] = { len: (J.clips[c.name] || {}).length || c.duration, loop: !!(J.clips[c.name] || {}).loop, i: J.clips[c.name] || {}, tr: c.tracks.map((t) => { const [n, p] = t.name.split('.'); return { o: N[n], q: p === 'quaternion', f: t.createInterpolant(), s: p === 'scale' }; }).filter((t) => t.o && !t.s) };
-  const of = (n) => (clips['tn_' + (RNAME[n] || n)] ? 'tn_' + (RNAME[n] || n) : 'tn_ready'), bones = J.bones.map((n) => N[n]).filter(Boolean), was = bones.map((b) => ({ q: b.quaternion.clone(), p: b.position.clone() })), v = V();
+  const of = (n) => (clips['tn_' + (RNAME[n] || n)] ? 'tn_' + (RNAME[n] || n) : 'tn_ready'), order = ['Hips', 'WristL', 'WristR', ...J.bones.filter((n) => !/^(Root|Hips|Wrist.)$/.test(n))].filter((n) => N[n]), bones = order.map((n) => N[n]), rest = bones.map((b) => [b.quaternion.toArray(), b.position.toArray()]), v = V();
+  for (const k in clips) { const c = clips[k]; c.row = bones.map(() => [null, null]); for (const r of c.tr) { const i = bones.indexOf(r.o); if (i >= 0) c.row[i][r.q ? 0 : 1] = r.f; } }
+  const read = (n, t, o) => { const c = clips[of(n)]; t = c.loop ? ((t % c.len) + c.len) % c.len : cl(t, 0, c.len - 1e-3); bones.forEach((b, i) => { const [q, p] = c.row[i], a = q ? q.evaluate(t) : rest[i][0]; for (let k = 0; k < 4; k++) o.q[4 * i + k] = a[k]; if (i < 3) { const x = p ? p.evaluate(t) : rest[i][1]; for (let k = 0; k < 3; k++) o.p[3 * i + k] = x[k]; } }); return o; };
+  const put = (o) => bones.forEach((b, i) => { b.quaternion.fromArray(o.q, 4 * i).normalize(); if (i < 3) b.position.fromArray(o.p, 3 * i); });
   const F = common({ root, racket, kind: 'rob', bones: N }, (n) => clips[of(n)].len); Object.assign(F, { setKit() {}, clips,
-    pose(name, t, k, dt) {
-      const a = k === Infinity ? 1 : 1 - Math.exp(-k * dt), c = clips[of(name)]; t = c.loop ? ((t % c.len) + c.len) % c.len : cl(t, 0, c.len - 1e-3); for (const r of c.tr) { const x = r.f.evaluate(t); if (r.q) r.o.quaternion.fromArray(x).normalize(); else r.o.position.fromArray(x); }
-      bones.forEach((b, i) => { const w = was[i]; if (a < 1) { b.quaternion.copy(w.q.slerp(b.quaternion, a)); b.position.copy(w.p.lerp(b.position, a)); } w.q.copy(b.quaternion); w.p.copy(b.position); });
-      root.updateMatrixWorld(true); N.RacketR.getWorldPosition(racket.position); N.RacketR.getWorldQuaternion(racket.quaternion); racket.scale.setScalar(S * 1.12); racket.visible = root.visible; },
-    update(dt) { F.tick(dt); const n = F.name || F.base, c = clips[of(n)], i = c.i; F.pose(n, F.name ? F.t : F.bt, F.name ? 26 : 12, dt); let f = i.face || 'happy'; if (i.happy != null && F.t > i.happy) f = 'happy'; if (i.sad != null && F.t > i.sad) f = 'sad'; blink -= dt; if (blink < -0.12) blink = 2 + 2.4 * Math.random(); setFace(blink < 0 && (f === 'happy' || f === 'focus') ? 'blink' : f);
+    grip() { N.RacketR.getWorldPosition(racket.position); N.RacketR.getWorldQuaternion(racket.quaternion); racket.scale.setScalar(S * 1.12); racket.visible = root.visible; },
+    update(dt) { F.tick(dt); const n = F.name || F.base, c = clips[of(n)], i = c.i; F.live(dt); F.grip(); let f = i.face || 'happy'; if (i.happy != null && F.t > i.happy) f = 'happy'; if (i.sad != null && F.t > i.sad) f = 'sad'; blink -= dt; if (blink < -0.12) blink = 2 + 2.4 * Math.random(); setFace(blink < 0 && (f === 'happy' || f === 'focus') ? 'blink' : f);
       root.getWorldPosition(v); const tall = size / (2 * v.distanceTo(E.camera.position) * Math.tan(E.camera.fov * PI / 360)); setLod(tall > (low ? 0.34 : 0.24) ? 0 : tall > 0.05 ? 1 : 2); }, aimAt() {},
     head(o) { return N.Head.getWorldPosition(o); }, hand(o) { return N.HandL.localToWorld(o.set(0, -0.125, 0.15)); } });
-  for (const n of ['fore', 'back', 'serve', 'smash', 'reach_R', 'reach_L']) { const h = clips[of(n)].i.hit; F.hits[n] = { t: h.t, p: V(...h.p).multiplyScalar(S) }; } F.pose('ready', 0, Infinity, 0); return F;
+  for (const n of ['fore', 'back', 'serve', 'smash', 'reach_R', 'reach_L']) { const h = clips[of(n)].i.hit; F.hits[n] = { t: h.t, p: V(...h.p).multiplyScalar(S) }; }
+  put(read('stand', 0, { q: new Float32Array(bones.length * 4), p: new Float32Array(9) })); root.updateMatrixWorld(true); const ix = (n) => order.indexOf(n), leg = (s) => { const f = N['Foot' + s], w = f.getWorldPosition(V()); return [ix('Thigh' + s), ix('Shin' + s), ix('Foot' + s), f.worldToLocal(w.add(V(0, 0, 0.07)).setY(0))]; }, step = (n) => ({ name: n, v: clips['tn_' + n].i.speed * S, T: clips['tn_' + n].len });
+  F.armsB = ['L', 'R'].map((s) => ['Arm', 'Fore', 'Wrist'].map((n) => N[n + s])); F.mv = makeMover({ bones, places: 3, more: 0, read, put, spine: [ix('Spine'), ix('Chest')], neck: ix('Neck'), head: ix('Head'), legs: [leg('L'), leg('R')], sole: 0, run: step('run'), sideL: step('side_L'), sideR: step('side_R') }, root);
+  F.life = makeLife(g.scene, { seed: 5, soft: 0 }); F.live(0); F.grip(); return F;
 }
