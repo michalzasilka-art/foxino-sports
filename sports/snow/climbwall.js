@@ -11,7 +11,11 @@ void main() { vec3 N = normalize(vN); float nl = dot(N, uS); vec3 q = (uM * vec4
   for (int i = 0; i < ${NCAP}; i++) { if (uA[i].w <= 0.0) continue; vec3 a = uA[i].xyz - vP, c = uB[i].xyz - vP; float da = dot(a, uS); if (da < 0.02) continue; vec3 a2 = a - uS * da, c2 = c - uS * dot(c, uS), e = c2 - a2; float t = clamp(-dot(a2, e) / max(dot(e, e), 1e-5), 0.0, 1.0), w = 0.035 + 0.05 * min(da, 2.0); sh *= 1.0 - (1.0 - smoothstep(uA[i].w - w, uA[i].w + w, length(a2 + e * t))) * (1.0 - smoothstep(1.6, 3.2, da)); }
   float o = vC.a, up = 0.5 + 0.5 * N.y; vec3 amb = mix(uDeep, uSky, smoothstep(0.05, 0.95, o)) * (0.72 + 0.28 * up) + uBounce * (1.0 - up) * o; vec3 lit = amb + uSunC * smoothstep(-0.05, 1.0, nl) * sh;
   if (uFire.w > 0.0) { vec3 f = uFire.xyz - vP; float r = length(f), g = max(0.0, 1.0 - r / uFire.w); lit += uFireC * g * g * (0.3 + 0.7 * max(0.0, dot(N, f / max(r, 0.01)))) * (0.4 + 0.6 * o); }
-  gl_FragColor = vec4(vC.rgb * lit, 1.0);
+  vec3 c = vC.rgb * lit;
+#ifdef ICE
+  vec3 V = normalize(cameraPosition - vP); float fr = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0), sp = pow(clamp(dot(N, normalize(V + uS)), 0.0, 1.0), 70.0); c += vC.rgb * uSky * 0.18 * o; c = mix(c, vec3(0.62, 0.84, 1.05) * (0.45 + 0.55 * o), 0.45 * fr); c += vec3(1.1, 1.05, 0.95) * sp * sh * 0.9;
+#endif
+  gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -24,7 +28,7 @@ export const WALLS = {
   1: { files: ['wall-1', 'foot-1', 'set-camp'], sun: [1.84, 1.60, 1.18], sky: [0.51, 0.57, 0.84], deep: [0.31, 0.29, 0.54], bounce: [0.15, 0.18, 0.10], leaps: [[0, 18, 22]] },
   2: { files: ['wall-2'], sun: [2.05, 1.58, 1.02], sky: [0.56, 0.52, 0.84], deep: [0.42, 0.28, 0.52], bounce: [0.24, 0.13, 0.07], leaps: [] },
   3: { files: ['wall-3'], sun: [1.45, 1.42, 1.42], sky: [0.46, 0.56, 0.92], deep: [0.24, 0.27, 0.52], bounce: [0.10, 0.13, 0.20], leaps: [], fire: [0, 6.95, 0.55, 3.4, [2.6, 1.15, 0.35]] },
-  4: { files: ['wall-4'], sun: [1.70, 1.66, 1.52], sky: [0.50, 0.68, 1.02], deep: [0.20, 0.38, 0.68], bounce: [0.12, 0.22, 0.30], leaps: [] } };
+  4: { files: ['wall-4'], sun: [1.70, 1.66, 1.52], sky: [0.50, 0.68, 1.02], deep: [0.20, 0.38, 0.68], bounce: [0.12, 0.22, 0.30], leaps: [[0, 30, 34]] } };
 export const H = 17.5;
 // all worlds at once: const W = await addWalls(E, S, { low, THREE, worlds: [1, 2, 3, 4] })
 export async function addWalls(E, S, { low = false, THREE, worlds = [1, 2, 3, 4] } = {}) { const L = await Promise.all(worlds.map((world) => addWall(E, S, { low, THREE, world }).catch((e) => { console.warn('wall', world, e.message || e); return null; }))), A = L.filter(Boolean), of = (h) => A.find((w) => w.world === Math.min(4, Math.floor(Math.max(0, h) / H) + 1));
@@ -34,9 +38,9 @@ export async function addWall(E, S, { low = false, THREE, world = 1 } = {}) { co
   const [G, ...F] = await Promise.all(K.files.map((f) => L.loadAsync(DIR + f + '.glb' + v)));
   const v4 = () => Array.from({ length: NCAP }, () => new THREE.Vector4(0, 0, 0, 0)), U = { tSun: { value: null }, uM: { value: new THREE.Matrix4() }, uT: { value: new THREE.Vector2() }, uS: { value: SUN.clone().normalize() },
     uSunC: col(K.sun), uSky: col(K.sky), uDeep: col(K.deep), uBounce: col(K.bounce), uFire: { value: K.fire ? new THREE.Vector4(-K.fire[0], K.fire[1] + y0, -K.fire[2], K.fire[3]) : new THREE.Vector4(0, 0, 0, 0) }, uFireC: col(K.fire ? K.fire[4] : [0, 0, 0]), uA: { value: v4() }, uB: { value: v4() } };
-  const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS }); mat.name = 'Wall'; const leaf = mat.clone(); leaf.uniforms = U; leaf.side = THREE.DoubleSide; leaf.name = 'WallLeaf';
+  const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS }); mat.name = 'Wall'; const leaf = mat.clone(); leaf.uniforms = U; leaf.side = THREE.DoubleSide; leaf.name = 'WallLeaf'; const ice = mat.clone(); ice.uniforms = U; ice.defines = { ICE: 1 }; ice.name = 'WallIce';
   const far = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FAR }); far.name = 'WallFar';   // (the valley: its light and the air before it are in its colours)
-  const root = new THREE.Group(); root.name = 'Wall' + world; root.position.y = y0; root.add(G.scene); for (const f of F) root.add(f.scene); root.traverse((o) => { if (!o.isMesh) return; o.material = /Leaf/.test(o.material.name) ? leaf : /Far|Glow/.test(o.material.name) ? far : mat; o.castShadow = o.receiveShadow = false; o.userData.noCast = true; }); E.scene.add(root); root.updateMatrixWorld(true);
+  const root = new THREE.Group(); root.name = 'Wall' + world; root.position.y = y0; root.add(G.scene); for (const f of F) root.add(f.scene); root.traverse((o) => { if (!o.isMesh) return; o.material = /Leaf/.test(o.material.name) ? leaf : /Far|Glow/.test(o.material.name) ? far : /Ice/.test(o.material.name) ? ice : mat; o.castShadow = o.receiveShadow = false; o.userData.noCast = true; }); E.scene.add(root); root.updateMatrixWorld(true);
   sunLook(E.renderer, root, U, THREE, low ? 960 : 1536);
   hideOld(S, world); const D = depths(G.scene, THREE, y0 - 1);
   // the climbers' shadows: his body, arms and legs, the others' bodies

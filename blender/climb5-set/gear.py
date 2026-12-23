@@ -132,7 +132,7 @@ def answer(k, ice=False):
     g = Geo()
     c = [g.v((u - nu * .012, -.055, v - nv * .012), (nu * .10, -1, nv * .10)) for u, v, nu, nv in O]
     g.poly(c)
-    g.look(face, fn=lambda p, n, h, d: (face, (.80 if ice else .72) + 1.0 * p.z, 0 if not ice else d * .5))
+    g.look(face, fn=lambda p, n, h, d: (face, (.80 if ice else .72) + 1.0 * p.z, 0 if not ice else d * .5), mat='M_ToyFace')
     e = band(O, [(-.0118, -.0548, -.3, -1), (-.004, -.0500, -.8, -.5), (-.003, -.030, -1, 0)])
     g.add(e.look(back, fn=lambda p, n, h, d: (back, .45, d * .6)))
     b = band(O, [(.012, -.030, 1, -.3), (.020, .004, 1, 0), (.022, .060, 1, 0)])                # the foot: goes into the rock

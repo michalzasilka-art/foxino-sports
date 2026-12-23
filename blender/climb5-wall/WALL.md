@@ -41,6 +41,7 @@ Pictures of world 1 in the game: shared notes `allgames/climb/f/w1-*.jpg`.
 |---|---|---|
 | `M_ToyStone` | the rock | colour in the points, alpha = how open the place is (`shade`) |
 | `M_ToyGrass` | the cushion on the steps: grass, SAND, SNOW | the same; own colours in the palette |
+| `M_ToyIce` | ice, icicles | like stone, with a cold shine at its edges; world 4, and yours if world 3 has icicles (`ice.py`: `Falls`, `icicle`) |
 | `M_ToyLeaf` | plants, ivy, cloth, ropes | drawn from both sides |
 | `M_ToyFar` / `M_ToyGlow` | valley / embers, lamps | without light, the colour as it is |
 - **One rock colour for each world.** Make your palette like `dress.NATURE` and hand it to `rock_mesh(..., pal=)` and `cushion_mesh(..., pal=)`. The violet in the corners comes from the light, not from your colours: keep `shade` close to #5f5f96.
@@ -63,5 +64,6 @@ node serve.cjs 5397          the real game with the walls in it (I use 5396; run
 
 ## 8. For Coder 4
 - Build step: `const W = await addWalls(E, S, { low: LOW, THREE })` after `buildSummitWorld`; it hides the old bricks itself. `W.tick()` once a frame. `W.depth(x, h)` fills the feet's grid `IZ` (see `putWall` in serve.cjs), then `_spot.clear()`.
+- **The seat of the slab, the answers and the holds**: `wz(u, h)` still reads the old bricks, so the answers sink into the new rock. First line of `wz`: `if (W) { const d = W.depth(u, h); if (d != null) return d; }` (serve.cjs does it in memory). Load the walls BEFORE the holds are placed, then the holds sit right as well.
 - Holds: skip a row when `W.bare(C, r)` is true (the leaps). The climber still needs his leap clip there.
 - `prof(h)` could lean the routes for true overhangs; the walls are straight today because the game is.

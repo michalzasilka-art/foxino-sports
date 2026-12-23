@@ -66,7 +66,7 @@ def board(W, H):
     A = [f.v((u - nu * .030, -.110, v - nv * .030), (0, -1, 0)) for u, v, nu, nv in o]
     B = [f.v((u, -.098, v), (nu * .5, -1, nv * .5)) for u, v, nu, nv in o]
     f.strip(A, B)
-    g.add(f.look('cream', fn=lambda p, n, h, d: ('cream', .80 + .12 * p.z, d * .8)))
+    g.add(f.look('cream', fn=lambda p, n, h, d: ('cream', .80 + .12 * p.z, d * .5), mat='M_ToyFace'))
     for s in (-1, 1):
         x = s * (ox - .20)
         g.add(rope(wrap(x, oz, .160, F + .015, 3), .0150, 'rope', 6, .07))

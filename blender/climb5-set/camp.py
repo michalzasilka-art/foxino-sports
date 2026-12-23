@@ -2,6 +2,7 @@
 Places: x = right on the screen (Blender F's X), d = metres in front of the plane of the holds; heights are measured on the ground itself.
 The four routes (x -4.65, -1.7, 1.7, 4.65) stay free: only their crash mats lie there. Cut into left, middle and right, so the upright phone draws only what it sees."""
 from things import *
+from folk import FOLK, man
 from rock import Block as B, Wall, shade
 from dress import rock_mesh, cushion_mesh, Both, NATURE, game
 import plants
@@ -9,7 +10,7 @@ import plants
 WORLD = True
 LANES = (1.7, -1.7, 4.65, -4.65)
 CREW = ('orange', 'blue', 'yellow', 'purple')
-SEATS, INFO, COUNT = [], {}, []                               # SEATS: for the crowd kit
+INFO, COUNT = {}, []
 
 
 def terraces():
@@ -81,33 +82,31 @@ def put(g, x, d, turn=0, r=.12, up=0.0, s=1.0, tip=None):
     return g.move(rot=(0, 0, turn), scale=s, loc=(x, -d, low(x, d, r) + up))
 
 
-def person(x, d, face, how='cheer'):
-    """face: 0 = toward the lens, 180 = toward the wall"""
-    SEATS.append(dict(x=round(-x, 3), y=round(ground_(x, d), 3), z=round(-d, 3), face=round(math.radians(180 - face), 3), how=how))
+# who stands where: which of folk.py, x, d, face (0 = toward the lens, 180 = toward the wall)
+WHO = [(2, .62, 1.02, 205), (1, 2.86, .60, 128), (4, 3.78, .92, 215), (0, -3.72, 1.50, 158), (3, -2.92, .90, 200), (0, 5.72, 1.30, 200), (4, -5.62, 1.98, 160), (5, -4.10, 2.90, 20), (1, 6.22, 2.86, 165)]
 
 
 def build(node):
     T_ = terraces()
-    P = {'L': [], 'M': [], 'R': []}
+    P = {'L': [], 'M': [], 'R': []}                            # M = all the upright phone sees at the start (x -1 .. 4)
     for i, x in enumerate(LANES):
-        P['L' if x < -3 else 'R' if x > 3 else 'M'].append(put(mat(CREW[i]), x, .82, (2, -2, 3, -3)[i], .4, -.01))
-    # the shelf, middle: a pack leans at the pillar, a coil, a helmet
-    P['M'] += [put(pack('teal', 'orange', 'yellow'), -.78, 1.18, -22), put(coil('ropeb', seed=2), .72, 1.10, 40, .16, .01), put(helmet('yellow'), .42, .78, 25, .08)]
-    # right of him: the table with the map
-    tx, td = 3.30, 1.22
-    t = camptable()
-    t.add(fix(trailmap(.500)).move(loc=(-.10, -.02, 0))).add(fix(mug('red')).move(rot=(0, 0, 200), loc=(.33, .16, .500))).add(fix(flask('blue')).move(loc=(.42, .20, .500))).add(fix(lantern()).move(loc=(-.45, .20, .500))).add(fix(mug('teal')).move(rot=(0, 0, -40), loc=(.42, -.14, .500)))
-    P['R'] += [put(t, tx, td, 5, .4), put(coil('rope', seed=5), 2.86, 1.95 if False else 1.40, 10, .16, .01, .9), put(crate(), 3.55, 1.92, 12, .2), put(pack('purple', 'yellow', 'teal'), 5.72, .62, 14), put(helmet('orange'), 5.62, 1.42, -35, .1)]
-    # right terrace: a tent, the little tree, a log
-    P['R'] += [put(tent('orange', 'cream', .74, .62, .95), 7.15, 3.00, 10, .5), put(tree(1.30), 5.55, 2.95, 0, .1), put(coil('ropeb', seed=8), 5.98, 3.42, 60, .16, .01)]
-    # left, on the shelf: a pack, coils, the crate
-    P['L'] += [put(pack('orange', 'teal', 'cream'), -3.22, 1.12, -14), put(coil('rope', seed=11), -3.05, 1.60, 100, .16, .01), put(crate(), -5.62, 1.30, -20, .2), put(helmet('blue'), -3.78, 1.75, 30, .1)]
-    # left terrace: two tents, the fire with two logs, the lantern
-    P['L'] += [put(tent('teal', 'cream', seed=1), -7.35, 3.00, -14, .5), put(tent('red', 'cream', .62, .54, .82, seed=2), -5.55, 2.82, 8, .4), put(fire(), -4.35, 3.45, 0, .05, .0), put(log(), -4.30, 2.85, 6, .2), put(log(.55, .08), -5.05, 3.72, -62, .2), put(lantern(), -6.42, 3.35, 0, .05)]
+        P[('M', 'L', 'R', 'L')[i]].append(put(mat(CREW[i], 1.36, 1.04, .19), x, .86, (2, -2, 3, -3)[i], .4, -.01))
+    # the shelf round his route: a pack at the pillar, a coil, a helmet; the table with the map; the crate of holds
+    P['M'] += [put(pack('teal', 'orange', 'yellow'), .30, .62, -18), put(coil('ropeb', seed=2), .88, 1.62, 40, .16, .01, 1.0), put(helmet('yellow'), .22, 1.48, 25, .08)]
+    H = .66
+    t = camptable(1.22, .70, H)
+    t.add(fix(trailmap(H, .74, .52)).move(loc=(-.08, -.03, 0))).add(fix(mug('red')).move(rot=(0, 0, 200), loc=(.38, .19, H))).add(fix(flask('blue')).move(loc=(.47, .24, H))).add(fix(lantern()).move(loc=(-.50, .24, H))).add(fix(mug('teal')).move(rot=(0, 0, -40), loc=(.48, -.14, H)))
+    P['M'] += [put(t, 3.14, 1.00, 4, .4), put(coil('rope', seed=5), 2.92, 1.52, 10, .16, .01, 1.05), put(crate(), 3.72, 1.86, 12, .2)]
+    # right: a pack, a helmet; on the terrace a tent, the little tree, a coil
+    P['R'] += [put(pack('purple', 'yellow', 'teal'), 5.80, .62, 14), put(helmet('orange'), 5.62, 1.52, -35, .1)]
+    P['R'] += [put(tent('orange', 'cream', .90, .74, 1.14), 7.25, 3.12, 10, .5), put(tree(1.75), 5.55, 3.02, 0, .1), put(coil('ropeb', seed=8), 6.02, 3.58, 60, .16, .01, 1.05)]
+    # left, on the shelf: a pack, a coil, the crate; on the terrace two tents, the fire with two logs, the lantern
+    P['L'] += [put(pack('orange', 'teal', 'cream'), -3.20, 1.12, -14), put(coil('rope', seed=11), -3.02, 1.62, 100, .16, .01, 1.05), put(crate(), -5.70, 1.42, -20, .2), put(helmet('blue'), -3.80, 1.80, 30, .1)]
+    P['L'] += [put(tent('teal', 'cream', .92, .74, 1.16, seed=1), -7.50, 3.10, -14, .5), put(tent('red', 'cream', .76, .66, 1.00, seed=2), -5.55, 2.98, 6, .4), put(fire(), -4.12, 3.50, 0, .05, .0, 1.12), put(log(.72, .10), -4.10, 2.86, 6, .2), put(log(.62, .09), -4.92, 3.86, -62, .2), put(lantern(), -6.48, 3.55, 0, .05, 0, 1.15)]
     # a line of plain little cloths from pole to pole
-    for k, (x0, d0, x1, d1, c) in {'L': (-8.25, 2.80, -3.95, 2.70, 11), 'R': (5.02, 2.72, 8.25, 2.80, 9)}.items():
+    for k, (x0, d0, x1, d1, c) in {'L': (-8.35, 2.62, -4.70, 2.58, 10), 'R': (5.02, 2.62, 8.35, 2.72, 9)}.items():
         a, b = low(x0, d0), low(x1, d1)
-        P[k] += [fix(pole(1.55)).move(loc=(x0, -d0, a)), fix(pole(1.55)).move(loc=(x1, -d1, b)), garland((x0, -d0, a + 1.50), (x1, -d1, b + 1.50), .26, n=c)]
+        P[k] += [fix(pole(1.95)).move(loc=(x0, -d0, a)), fix(pole(1.95)).move(loc=(x1, -d1, b)), garland((x0, -d0, a + 1.90), (x1, -d1, b + 1.90), .30, n=c)]
     N = []
     for k, L in P.items():
         g = Geo()
@@ -116,10 +115,10 @@ def build(node):
         n = node('Camp_' + k, g, reach=.40)
         n['mesh'] = list(T_.get(k, [])) + n['mesh']
         N.append(n)
-    f = V3((-4.35, -3.45, low(-4.35, 3.45, .05)))
+    f = V3((-4.12, -3.50, low(-4.12, 3.50, .05)))
     N.append(node('Flames', flames(), at=f, gain=1))
-    for x, d, a in ((2.92, .78, 160), (3.72, .74, 200), (.40, 1.42, 195), (-.42, 1.55, 160), (-2.92, .80, 165), (-3.62, 1.42, 200), (5.75, 1.02, 200), (5.85, 1.75, 165), (-5.70, 1.80, 160), (-3.72, 3.10, 175), (6.25, 2.62, 190), (-6.45, 2.62, 172)):
-        person(x, d, a)
+    for k, (i, x, d, a) in enumerate(WHO):
+        up = .0 if FOLK[i][0] != 'sit' else .0
+        N.append(node('Folk_%d_%s' % (k, FOLK[i][0]), man(*FOLK[i]).move(rot=(0, 0, a)), at=(x, -d, low(x, d, .1) + up), reach=.30))
     print('KIT items', sorted(COUNT, reverse=True))
-    INFO['people'] = SEATS
     return N, {'Fire': f}
