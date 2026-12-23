@@ -79,7 +79,7 @@ def soft(g, P, N, I):
 
 def rock_mesh(W, tris, hidden, pal=NATURE, near=None):
     P, N, I = W.g.mesh(tris, hidden)
-    I = I.reshape(-1, 3)
+    I = islands(P, I.reshape(-1, 3), 12)
     O = soft(near or W.g, P, N, I)
     return tidy(P, N, rock_colour(W.g, P, N, pal), O, I)
 

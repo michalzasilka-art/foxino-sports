@@ -35,14 +35,15 @@ export async function addWalls(E, S, { low = false, THREE, worlds = [1, 2, 3, 4]
   return { list: A, tick: () => { const y = E.camera.position.y; for (const w of A) if (Math.abs(y - (w.world - 0.5) * H) < H / 2 + 14) w.tick(); }, depth: (u, h) => { const w = of(h); return w ? w.depth(u, h) : null; }, bare: (C, r) => A.some((w) => w.bare(C, r)), remove: () => { for (const w of A) w.root.removeFromParent(); } }; }
 export async function addWall(E, S, { low = false, THREE, world = 1 } = {}) { const K = WALLS[world], y0 = (world - 1) * H, col = (c) => ({ value: new THREE.Color(...c) });
   const SUN = new THREE.Vector3(0.66, 0.62, -0.50), L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const v = '?v=' + (window.WALL_V || V);
-  const [G, F] = await Promise.all(K.files.map((f) => L.loadAsync(DIR + f + '.glb' + v)));
+  const [G, ...F] = await Promise.all(K.files.map((f) => L.loadAsync(DIR + f + '.glb' + v)));
   const v4 = () => Array.from({ length: NCAP }, () => new THREE.Vector4(0, 0, 0, 0)), U = { tSun: { value: null }, uM: { value: new THREE.Matrix4() }, uT: { value: new THREE.Vector2() }, uS: { value: SUN.clone().normalize() },
     uSunC: col(K.sun), uSky: col(K.sky), uDeep: col(K.deep), uBounce: col(K.bounce), uFire: { value: K.fire ? new THREE.Vector4(-K.fire[0], K.fire[1] + y0, -K.fire[2], K.fire[3]) : new THREE.Vector4(0, 0, 0, 0) }, uFireC: col(K.fire ? K.fire[4] : [0, 0, 0]), uA: { value: v4() }, uB: { value: v4() } };
   const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS }); mat.name = 'Wall'; const leaf = mat.clone(); leaf.uniforms = U; leaf.side = THREE.DoubleSide; leaf.name = 'WallLeaf'; const ice = mat.clone(); ice.uniforms = U; ice.defines = { ICE: 1 }; ice.name = 'WallIce';
   const far = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FAR }); far.name = 'WallFar';   // (the valley: its light and the air before it are in its colours)
-  const root = new THREE.Group(); root.name = 'Wall' + world; root.position.y = y0; root.add(G.scene); if (F) root.add(F.scene); root.traverse((o) => { if (!o.isMesh) return; o.material = /Leaf/.test(o.material.name) ? leaf : /Far|Glow/.test(o.material.name) ? far : /Ice/.test(o.material.name) ? ice : mat; o.castShadow = o.receiveShadow = false; o.userData.noCast = true; }); E.scene.add(root); root.updateMatrixWorld(true);
+  const root = new THREE.Group(); root.name = 'Wall' + world; root.position.y = y0; root.add(G.scene); for (const f of F) root.add(f.scene); root.traverse((o) => { if (!o.isMesh) return; o.material = /Leaf/.test(o.material.name) ? leaf : /Far|Glow/.test(o.material.name) ? far : /Ice/.test(o.material.name) ? ice : mat; o.castShadow = o.receiveShadow = false; o.userData.noCast = true; }); E.scene.add(root); root.updateMatrixWorld(true);
   sunLook(E.renderer, root, U, THREE, low ? 960 : 1536);
-  hideOld(S, world); const D = depths(G.scene, THREE, y0 - 1);
+  hideOld(S, world);
+  const D = depths(G.scene, THREE, y0 - 1);
   // the climbers' shadows: his body, arms and legs, the others' bodies
   const a = new THREE.Vector3(), cap = (i, x, y, r) => { if (i >= NCAP) return; if (!x || !y) { U.uA.value[i].w = 0; return; } x.getWorldPosition(a); U.uA.value[i].set(a.x, a.y, a.z, r); y.getWorldPosition(a); U.uB.value[i].set(a.x, a.y, a.z, 0); };
   const fc = U.uFireC.value.clone(); const tick = () => { let i = 0; if (K.fire) { const t = E.T || 0; U.uFireC.value.copy(fc).multiplyScalar(0.86 + 0.09 * Math.sin(t * 11) * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 23)); } const me = S.me; if (me && me.B) { const B = me.B; cap(i++, B.hips, B.head, 0.17); cap(i++, B.armL, B.handL, 0.055); cap(i++, B.armR, B.handR, 0.055); cap(i++, B.hips, B.footL, 0.08); cap(i++, B.hips, B.footR, 0.08); }
