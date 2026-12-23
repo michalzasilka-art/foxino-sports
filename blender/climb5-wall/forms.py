@@ -166,13 +166,27 @@ def gloom(rock, boxes, pal, d0=-0.30, d1=-1.25, much=0.62):
 
 
 def clean(mesh, least=8, g=None):
-    """without folds (a face that looks against its own normals: its place is covered by its neighbours), without crumbs, and (g: the rock) without the faces of a cushion that lie in the rock's own surface"""
+    """without folds (a face that looks right against its own normals), without crumbs, and (g: the rock) without the faces of a cushion that lie in the rock's own surface.
+    Rock: a face that only leans away from its normals stays and gets normals of its own: taken out it left a crack where the sky shone through"""
     P, N, C, O, I = mesh
     f = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])
-    I = I[(f * N[I].mean(1)).sum(1) > 0]
+    f /= np.maximum(np.linalg.norm(f, axis=1, keepdims=True), 1e-12)
+    t = (f * N[I].mean(1)).sum(1)
+    I = I[t > (0 if g is not None else -0.5)]
     if g is not None:
         I = I[(g.at(P)[I] > 0.006).any(1)]
-    return tidy(P, N, C, O, islands(P, I, least))
+    P, N, C, O, I = tidy(P, N, C, O, islands(P, I, least))
+    if g is None:
+        f = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])
+        f /= np.maximum(np.linalg.norm(f, axis=1, keepdims=True), 1e-12)
+        lean = np.where((f * N[I].mean(1)).sum(1) < 0.05)[0]
+        if len(lean):
+            v, k = I[lean].ravel(), len(P)
+            I = I.copy()
+            I[lean] = np.arange(k, k + len(v)).reshape(-1, 3)
+            P, N, C, O = np.concatenate([P, P[v]]), np.concatenate([N, np.repeat(f[lean], 3, 0)]).astype(np.float32), np.concatenate([C, C[v]]), np.concatenate([O, O[v]])
+            print("faces with their own normals", len(lean))
+    return tidy(P, N, C, O, I)
 
 
 def apart(c, r, near=0.006):
