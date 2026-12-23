@@ -103,7 +103,7 @@ STEPS = ((0.0, 1.0, 'gold', 'purple'), (1.12, .70, 'white', 'teal'), (-1.12, .45
 
 
 def medal(c, r, star):
-    g = lathe([(r, 0), (r, .014), (r * .97, .034), (r * .88, .038), (r * .80, .022), (r * .70, .022), (r * .62, .032), (0, .032)], 20).look(c, fn=lambda p, n, h, d: (c, .58 + .22 * n.z + .14 * p.y / r, 0), mat='M_ToyFar')
+    g = lathe([(r, 0), (r, .014), (r * .97, .034), (r * .88, .038), (r * .80, .022), (r * .70, .022), (r * .62, .032), (0, .032)], 28).look(c, fn=lambda p, n, h, d: (c, .58 + .22 * n.z + .14 * p.y / r, 0), mat='M_ToyFar')
     if star:
         P = [((r * (.52 if i % 2 == 0 else .23)) * math.sin(i * math.pi / 5), (r * (.52 if i % 2 == 0 else .23)) * math.cos(i * math.pi / 5)) for i in range(10)]
         g.add(extrude(round_outline(P[::-1], .012, 1), .020, .006).move(rot=(-90, 0, 0)).move(loc=(0, 0, .052)).look('white', h=.95, ao=0, mat='M_ToyFar'))
@@ -120,9 +120,9 @@ def podium():
         g.add(rbox(w - .15, .90, .02, .008, 1, z0=h - .012).move(loc=(x, 3.0, 0)).look(c if i < 3 else 'red', fn=lambda p, n, hh, d, c=c if i < 3 else 'red': (c, .62 + .1 * n.z, d * .5)))
         if h > .2:                                             # a round sign on both sides, all four have one
             for s in (1, -1):
-                r = min(.30, (h - .095) * .40)
+                r = min(.30, (h - .145) * .42)
                 m = medal(c, r, i == 0)
-                g.add(fix(m).move(rot=(90, 0, 0) if s < 0 else (90, 0, 180)).move(loc=(x, 3.0 + s * .515, (h - .095) * .5 + .012)))
+                g.add(fix(m).move(rot=(90, 0, 0) if s < 0 else (90, 0, 180)).move(loc=(x, 3.0 + s * .515, (h - .095) * .5 + .025)))
     fix(g)
     # snow against its feet and on the back corners
     def f(x, y, z):
