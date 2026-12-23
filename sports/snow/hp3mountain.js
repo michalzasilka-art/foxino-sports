@@ -105,7 +105,7 @@ export async function addMountain(E, T, W, o = {}) {
     job('slabs', (g) => { dress(g); M.slabs = breakingFace(g, T, W); hang(M.slabs.root, 26, 108); ticks.push(M.slabs.tick); }),
   ]);
   // few draws: rocks and big pieces melted together (hp3world.js)
-  if (W.melt) { const mine = new Set([...M.crags.map((c) => c.o), ...M.close, ...Object.entries(SETS).filter(([f]) => want(f)).map(([, [id]]) => M[id] || W.pieces[id]).filter(Boolean)]); W.melt(W.list.filter((L) => mine.has(L.o)), 'Mount', o.low ? 22 : ULTRA ? [36, 90] : 38, ULTRA ? 20 : 40); }
+  if (W.melt) { const mine = new Set([...M.crags.map((c) => c.o), ...M.close, ...Object.entries(SETS).filter(([f]) => want(f)).map(([, [id]]) => M[id] || W.pieces[id]).filter(Boolean)]); W.melt(W.list.filter((L) => mine.has(L.o)), 'Mount', o.low ? 22 : ULTRA ? [31, 80] : 38, ULTRA ? 8 : 40); }
   const draw = W.draw; W.draw = (s, cam) => { for (const f of ticks) f(s, cam); draw(s, cam); };
   W.mountain = M;
   return M;
