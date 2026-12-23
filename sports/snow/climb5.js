@@ -120,6 +120,7 @@ export const _S = S;
 const GLB = new Map();
 function loadGLB(path) { if (!GLB.has(path)) { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); GLB.set(path, L.loadAsync(path)); } return GLB.get(path); }
 const KV = 12, KVM = 17, KVC = 3;   // (the climb models' ?v= number; the hand-made clips' own; KVC: the crew's two files)
+const CREW5 = 'models/climb5/crew5-moves.glb?v=1', mvURL = (k) => `models/climb/climb-${k}-moves.glb?v=${k === 'crew' ? KVC : KVM}`;
 const rideGLB = (file) => loadGLB(file.startsWith('climb-') ? `models/climb/${file}.glb?v=${file === CREW_F ? KVC : KV}` : `models/mtb/${file}${MOB}.glb?v=5`);
 // B3's climber (the rider's body and rig in a climbing outfit, ice axes and crampons, 20 clips) and B4's copies of it: the friend in a magenta jacket, and the phone files
 const FOX = LOW ? 'climb-foxino-m' : 'climb-foxino', FOX_FRIEND = LOW ? 'climb-foxino-friend-m' : 'climb-foxino-friend';
@@ -323,6 +324,9 @@ function makeEdges(E) {
 // every shader and picture ready before the climb starts (T2: a 300-380 ms frame at each zone change and at the podium, things seen the first time):
 // all of it shown for one compile, its pictures uploaded, then hidden again
 function prewarm(E) { const R = E.renderer, hid = []; E.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
+  // (a shader is built anew for every setting: with or without sun shadows, for the screen or for the picture the post pass works on. So the warm-up has to have exactly the
+  //  setting the game draws with (look.js draw): it used to build two sets nobody needed, 82 of 123 on Low, and 2 to 3 s of the loading)
+  const HI = !!(E.POSTFX && E.POSTFX.GFX.level > 0), SM = R.shadowMap, sm0 = [SM.enabled, SM.autoUpdate, SM.needsUpdate]; if (!S.edgeOn) { SM.enabled = HI; SM.autoUpdate = SM.needsUpdate = false; }
   try { const PF = E.POSTFX, tmp = !(PF && PF.GFX.level > 0) && S.edgeOn ? new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }) : null, tgt = PF && PF.GFX.level > 0 ? PF.target() : tmp, old = R.getRenderTarget(); R.setRenderTarget(tgt); R.compile(E.scene, E.camera); R.setRenderTarget(old); if (tmp) tmp.dispose(); } catch (e) { console.warn('prewarm', e); }
   const seen = new Set(); E.scene.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'alphaMap']) { const t = m[k]; if (t && !seen.has(t)) { seen.add(t); try { R.initTexture(t); } catch (e) {} } } });
   // (the geometry too: a mesh's buffers go to the GPU the first time it is drawn: every tile's fine level, every zone's plants and ledge, drawn once at load
@@ -330,10 +334,10 @@ function prewarm(E) { const R = E.renderer, hid = []; E.scene.traverse((o) => { 
   // (BUG 228: an InstancedMesh still at count 0 (the jugs he has taken: none till the first right answer) is never drawn, so its first draw (a
   //  first-use GPU frame of 90-190 ms) came at the first right answer: one instance each for this draw; and on High into the real (multisampled) target)
   try { const cul = [], ims = []; E.scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { cul.push(o); o.frustumCulled = false; } if (o.isInstancedMesh && o.count === 0 && o.instanceMatrix.count > 0) { ims.push(o); o.count = 1; } });
-    const PF = E.POSTFX, real = PF && PF.GFX.level > 0 ? PF.target() : null, tiny = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), old = R.getRenderTarget(), sh = R.shadowMap.enabled; R.shadowMap.enabled = false;
-    R.setRenderTarget(tiny); R.render(E.scene, E.camera); if (real) { R.setRenderTarget(real); R.render(E.scene, E.camera); } R.setRenderTarget(old); R.shadowMap.enabled = sh; tiny.dispose(); for (const o of ims) o.count = 0;
+    const real = HI ? E.POSTFX.target() : null, old = R.getRenderTarget(), vp = R.getViewport(new THREE.Vector4());
+    if (real) { R.setRenderTarget(real); R.render(E.scene, E.camera); } else { R.setRenderTarget(null); R.setViewport(0, 0, 8, 8); R.render(E.scene, E.camera); R.setViewport(vp); R.clear(); } R.setRenderTarget(old); for (const o of ims) o.count = 0;
     for (const o of cul) o.frustumCulled = true; } catch (e) { console.warn('prewarm geo', e); }
-  for (const o of hid) o.visible = false; return seen.size; }
+  [SM.enabled, SM.autoUpdate, SM.needsUpdate] = sm0; for (const o of hid) o.visible = false; return seen.size; }
 const fmtClimb = (s0) => { const s = Math.round(s0 * 10) / 10, m = Math.floor(s / 60), r = s - m * 60; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : `${r.toFixed(1)} s`; };
 async function loadKit() {   // (the shapes the game counts with: grips, answer sizes; what is drawn comes from the gear set, WD.dress)
   const P = (f) => loadGLB(`models/climb/climb2-${f}.glb?v=${KV}`), [hs, it, ia, ic, qs] = await Promise.all([P('holds'), P('icetool').catch(() => null), P('iceanswer').catch(() => null), P('iceanswer-crack').catch(() => null), Promise.all([P('qslab'), P('qslab-s')]).catch(() => [])]);
@@ -392,7 +396,7 @@ function crewTint(sc, lane) { const f = (m) => { const a = /accent/i.test(m.name
   sc.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); }); }
 function giveAxes(C) { if (C.axeL) return; const lane = C.lane; giveTools(C, C.sc, lane); for (const a of [C.axeL, C.axeR]) if (a) { a.scale.multiply(new THREE.Vector3(1.2, 1.7, 1.3)); a.traverse((o) => { if (!o.isMesh) return; const f = (m) => { m = m.clone(); if (/grip|shaft/i.test(m.name)) m.color.setHex(TOOL_COL[lane % 4]); else m.color.setHex(0x26304f); return m; }; o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); }); } }   // (thicker, a longer pick, a dark head: they read on a phone, on light ice)
 async function makeClimber(E, file, lane, name, cast = true) {
-  const g = await rideGLB(file), mk = MVF.find((m) => file.includes(m[0])), mg = RCH && MVC && mk ? await loadGLB(`models/climb/climb-${mk[0]}-moves.glb?v=${mk[0] === 'crew' ? KVC : KVM}`).catch(() => null) : null, m5 = mg && mk[0] === 'crew' ? await loadGLB('models/climb5/crew5-moves.glb?v=1').catch(() => null) : null, sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);   // (m5: the clips of the big moments; mg: Blender A's hand-made climbing clips, no mesh)
+  const g = await rideGLB(file), mk = MVF.find((m) => file.includes(m[0])), mg = RCH && MVC && mk ? await loadGLB(mvURL(mk[0])).catch(() => null) : null, m5 = mg && mk[0] === 'crew' ? await loadGLB(CREW5).catch(() => null) : null, sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);   // (m5: the clips of the big moments; mg: Blender A's hand-made climbing clips, no mesh)
   sc.traverse((o) => { if (/bike|wheel|fork|chain|pedal|crank|saddle|handle/i.test(o.name) && o !== sc) o.visible = false; if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; if (!o.isSkinnedMesh) o.userData.noCast = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
   if (file === CREW_F) crewTint(sc, lane);
   const root = new THREE.Group(); root.add(sc); E.scene.add(root);
@@ -1496,6 +1500,7 @@ export default {
     // (the words go on the pills when the frame is drawn: the engine eases the camera after our update, so placed there they hung behind, on the pills' upper edge, while it climbed to the next question)
     E.scene.onBeforeRender = (r, sc, cam) => { if (cam !== E.camera || !S.wordT) return; S.wordT = false; if (S.q) wordTick(E); pickTick(E); if (S.q) wordLock(E); };
     prog(10, 'Raising the mountain…');
+    if (CREW && RCH && MVC) for (const u of [mvURL('crew'), CREW5]) loadGLB(u).catch(() => {});   // (the clips on their way from the first moment on, not only when the climbers stand)
     const kit = loadKit(), world = makeWorld(E, S, { THREE, LOW, Q, KIT, ROW, LANES, ME, AS, SEC_R, TOPR, TOP, prof, wp });
     // with a friend (sports/mp.js): the friend climbs the route beside him (lane 2, Bruno's), the two computer climbers Rob and Holly the outer ones
     S.mp = !!(E.MP && E.MP.on); const RV = S.mp ? RIVALS.filter((r) => r.lane !== 2) : RIVALS;

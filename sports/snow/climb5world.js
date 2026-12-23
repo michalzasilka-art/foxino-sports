@@ -6,7 +6,7 @@
 //   WD.reset()   WD.phase(name)   WD.world(1..4)   WD.moment(name, k 0..1)   WD.hit(name, at)
 import { MOODS } from '/sports/mood.js?v=4';
 import { addWalls, WALLS } from './climbwall.js?v=1';
-import { loadSet, dressGame, campLife, addTop } from './climbset.js?v=1';
+import { loadSet, dressGame, campLife, addTop, early } from './climbset.js?v=1';
 import { buildSummitClub } from './summit.js?v=1';
 import { makeClimbUI } from './climb5ui.js?v=1';
 import { makeAir } from './climb5air.js?v=1';
@@ -27,6 +27,7 @@ const LIGHT = {
 export async function makeWorld(E, S, G) {
   const { THREE, LOW, AS, TOP } = G; for (const k in LIGHT) MOODS[k] = day(LIGHT[k]);
   const SND = makeClimbSound(); SND.prepare(); for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => SND.start());
+  early(['gear', 'board', LOW ? 'summit-low' : 'summit', 'heli']); import('./flamekit.js?v=1').catch(() => {});   // (all on their way at once: nothing waits for the walls)
   const UI = makeClimbUI(E, S), W = await addWalls(E, S, { low: LOW, THREE }), SET = await loadSet({ THREE, R: E.renderer, W, WALLS }), top = await addTop(THREE, E, S, SET, { TOP, low: LOW }), w1 = W.list.find((w) => w.world === 1), camp = w1 ? campLife(THREE, E, w1.root, { low: LOW }) : null;
   for (const w of W.list) w.U.uT.value.multiplyScalar(1.8);   // (the sun's shadows get a softer edge: at one texel it showed saw teeth)
   SET.M.M_ToyFace.uniforms.uLift.value = 0.2; const fire = await campfire(THREE, E, W, LOW);   // (what words lie on stays bright in every light)
