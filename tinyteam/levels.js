@@ -13,4 +13,4 @@ const ALL = [
 ];
 const Q = new URLSearchParams(location.search), DEV = Q.get('live') !== '1' && (Q.get('all') === '1' || /^(localhost|127\.|\[::1\])/.test(location.hostname));
 export const LEVELS = ALL.filter((l) => l.live || DEV);
-export const MAPFILE = './map.js?v=7';   // (the van map: public since v216; an empty text = the plain list)
+export const MAPFILE = './map.js?v=8';   // (the van map: public since v216; an empty text = the plain list)
