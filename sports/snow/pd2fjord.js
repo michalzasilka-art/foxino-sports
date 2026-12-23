@@ -2,7 +2,7 @@
 // spruces (as Michal wished), boulders with snow on them, the edge of ice along both shores, floes. What stands in it (glacier, gates, narrows, bridge) are Blender D's models.
 //   const FJ = await makeFjord(E, { C, GL, low });  FJ.heightAt(x, z)  FJ.update(camera, wave)  every frame (wave = (x, z) → the water's height)  FJ.tris
 import { toyMaterial, makeField } from '../toy/toykit.js?v=4';
-import { makeLand } from './pd2land.js?v=1';
+import { makeLand } from './pd2land.js?v=2';
 
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
 const hsh = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
