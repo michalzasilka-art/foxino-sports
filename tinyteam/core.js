@@ -202,6 +202,7 @@ const cut = () => { for (const w of PEOPLE) { const v = CAMS[w]; v.yaw = P[w].ya
 // ---------- one player, one picture
 function player(w, dt) {
   const p = P[w], i = IN[w]; if (p.out) { p.want.x = p.want.z = 0; p.out = Math.max(0, p.out - dt); if (!p.out) { if (!p.far) { p.pos.copy(p.safe); p.pos.y += 0.35; p.vel.set(0, 0, 0); p.ground = false; p.air = 1; } p.snaps.length = 0; FIG[w].cut(); FIG[w].visible(true); } return; }
+  if (p.held && S.film) return;   // (in the film he stands on his mark: ends.js)
   if (p.far && !S.film) { remote(p, dt); return; } const b = BOT[w] && BOT[w][0], on = (b || moves(w)) && S.phase === 'play' && !p.frozen, k = p.press; let x = 0, z = 0;
   if (!on) i.jump = i.power = i.grab = false; else if (b) { bot(w, b, dt); x = b.vx; z = b.vz; } else { const c = CAMS[w], s = Math.sin(c.yaw), n = Math.cos(c.yaw); x = s * i.y - n * i.x; z = n * i.y + s * i.x; }
   const heavy = p.carry && p.carry.weight > 1; if (heavy && !p.carry.up) x = z = 0; p.want.x = x; p.want.z = z; if (i.jump && !k.jump && !heavy) p.jump = true; if (i.power !== !!k.power) emit('_pw', { w, on: i.power }); if (i.grab && !k.grab) doGrab(w); k.jump = i.jump; k.power = i.power; k.grab = i.grab;

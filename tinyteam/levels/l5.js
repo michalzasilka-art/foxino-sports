@@ -11,6 +11,7 @@ import { rng, spell, ready } from '../words.js?v=7';
 import { drops, water } from '../things.js?v=8';
 import { WHO } from '../ui.js?v=5';
 import * as PLAY from '../play.js?v=8';
+import * as ends from '../ends.js?v=1';
 
 const PI = Math.PI, TAU = PI * 2, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const WY = -1.3, BIG = 0.82, SEAT = { a: [0.7, 0.5, -0.3], b: [-0.7, 0.5, -0.3] }, FULL = 6.6, SIDE = 19.5, PLUG = 2.3;
@@ -55,7 +56,8 @@ export default {
     G.on('halt', () => { if (!D.ride || D.half) return; D.half = true; D.ride = null; out(G, D, 0, ISLE[0] + 2.2); G.quiet = false; D.pond = 2; D.count = 0; D.glide = G.T; G.big('THE LONG BRUSH', 'Open the word gate.'); K.snd('bell'); });
     G.on('down', () => { if (D.sink) return; D.sink = { t: G.T, x: D.b.x, z: D.b.z }; K.snd('splash'); K.snd('lose'); G.lose(5, { x: HOLE.x, y: 2, z: HOLE.z }); G.say('ab', 'Watch the plughole!', 1800); });
     G.on('bump', ({ k, x, z }) => { K.snd(ROCKS[k].k === 'duck' ? 'quack' : 'boing', 0.7); D.ring(x, z, 3); if (ROCKS[k].k === 'duck') D.ducks[k].hop = 1; });
-    G.on('home', () => { if (D.end) return; D.end = G.T; G.points(300, { x: 0, y: 6, z: HOLE.z }); G.big('GOOD NIGHT, DUCK!', 'Six words. The water stays in.', 2800); K.snd('drop'); G.after(PLUG + 0.2, () => { G.fx.confetti(V3(0, 5, HOLE.z), 1.5, 44); K.snd('bell'); }); G.after(PLUG + 3.4, () => G.win()); });
+    G.on('home', () => { if (D.end) return; D.end = G.T; G.points(300, { x: 0, y: 6, z: HOLE.z }); G.big('SIX WORDS!', 'Look, the plug!', 1800); K.snd('drop'); G.after(PLUG + 0.2, () => { G.fx.confetti(V3(0, 5, HOLE.z), 1.5, 44); K.snd('bell'); }); G.after(PLUG + 0.9, () => G.win()); });
+    ends.l5(G, { boat: D.boat, body: D.body, letters: [D.let.a, D.let.b], hues: HUE, halo: D.halo, ring: D.ring, ducks: D.ducks, bubs: D.bubs, abc: ABC, y: WY, oars: D.oar.map((o) => o.q), at: { x: 7.4, z: HOLE.z + 5 }, word: () => D.wd, clear: () => { D.sea.visible = true; D.fish = []; D.shots = []; D.end = D.end || G.T - 9; } });   // (the film at the end: ends.js)
     const all = () => { for (const w of ['a', 'b']) G.tell(w, w === 'a' ? 'Go to the <b>boat</b>. You have the <b>net</b>!' : 'Go to the <b>boat</b>. You blow <b>bubbles</b>!', { tag: 'ALL ABOARD' }); }; D.g1.then(all); D.g2.then(all);
   },
 
@@ -126,7 +128,7 @@ function out(G, D, x, z) { Object.assign(G.view, { dist: 6.4, pitch: 0.36, high:
 // ---------- words and fish
 function newWord(G, D, no, seed) {
   const R = rng(seed), p = PONDS[D.pond], q = spell(R, p.lens[D.count], D.used), need = [...q.word.toUpperCase()], L = need.slice(), odd = R.shuffle(need.map((c) => NEAR[c]).filter((c, i, A) => c && !need.includes(c) && A.indexOf(c) === i)).slice(0, 2); while (odd.length < 3) { const c = ABC[R.int(26)]; if (!need.includes(c) && !odd.includes(c) && !'QXZ'.includes(c)) odd.push(c); }
-  D.q = { word: q.word, html: q.html, need, got: need.map(() => false), r: no % 2 ? 'b' : 'a', bad: 0, no }; const all = R.shuffle([...L, ...odd]), n = all.length;
+  D.wd = q.word; D.q = { word: q.word, html: q.html, need, got: need.map(() => false), r: no % 2 ? 'b' : 'a', bad: 0, no }; const all = R.shuffle([...L, ...odd]), n = all.length;
   const cells = R.shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]); D.fish = all.map((ch, i) => { const f = { ch, i, hue: i % 3, st: 'swim', t: -9, born: G.T + 0.2 + i * 0.14, from: null };
     if (D.pond === 2) Object.assign(f, { hx: HOLE.x, hz: HOLE.z, rx: 8.6 + (i % 3) * 2.9, w: -0.15 + (i % 3) * 0.015, p: i / n * TAU }); else { const c = cells[i]; Object.assign(f, { hx: (c % 3 - 1) * 12 + (R() - 0.5) * 4, hz: p.z0 + 4 + Math.floor(c / 3) * (p.z1 - p.z0 - 6) / 2.4 + (R() - 0.5) * 3, rx: 2 + R() * 1.6, w: (0.42 + R() * 0.25) * (R() < 0.5 ? 1 : -1), p: R() * TAU }); for (const k of ROCKS) if (!k.dx) { const dx = f.hx - k.x, dz = f.hz - k.z, d = Math.hypot(dx, dz) || 1, m = k.r + f.rx + 1; if (d < m) { f.hx = k.x + dx / d * m; f.hz = k.z + dz / d * m; } } f.hx = cl(f.hx, -15, 15); }
     f.rz = D.pond === 2 ? f.rx : f.rx * 0.75; return f; });

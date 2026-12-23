@@ -8,6 +8,7 @@ import { say, listing, pic, ready } from '../words.js?v=7';
 import { material, floorMaterial, candle, lantern, string } from '../look.js?v=4';
 import { makeClay, topGeo } from '../clay.js?v=4';
 import { carpetPic } from '../carpets.js?v=1';
+import * as ends from '../ends.js?v=1';
 const ROPE = '<svg viewBox="0 0 24 24"><path d="M4 19c6 1 3-9 9-8s2 7 7 2V5M17 7l3-3 2 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>', SPRING = '<svg viewBox="0 0 24 24"><path d="M5 20h14M6 16l12-2M6 12l12-2M6 8l12-2M8 4h8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
 const WALL = { l: 0x8b5cf6, r: 0x2fb8e8, b: 0xff7ab8 }, REACH = 13, TRAY = { x: 0, y: 0, z: 3.4 }, sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // how big a thing is to be carried: its longest side in metres
@@ -75,7 +76,7 @@ export default {
     G.on('spring', ({ x, y, z }) => { D.spring = { x, y, z }; sp.position.set(x, y, z); sp.visible = true; D.spG.move(x, y + 0.7, z); M.puff({ x, y: y + 0.5, z }, { n: 10, color: 0xff9ac8, size: 0.8 }); D.spT = 0; G.act('b', 'use'); G.snd.play('drop'); }); G.on('boing', ({ w }) => { D.spT = 0; G.snd.play('boing'); if (w === 'a') G.launch('a', 5, null, 0.8); });
     G.on('rope', ({ id, w }) => { const it = id && G.items.find((q) => q.id === id); D.rope = { it, w, t: 0 }; G.act('a', 'throw'); G.snd.play('whistle', 1); if (it && !it.held && !it.fly) { if (it.weight > 1 || G.P.a.carry) { const p = G.P.a, q = V(p.pos.x + Math.sin(p.yaw) * 1.5, p.pos.y + 0.2, p.pos.z + Math.cos(p.yaw) * 1.5); it.to(q, 0.7, 1); } else it.to('a', 0.35 + it.pos.distanceTo(G.P.a.pos) * 0.035, 1.3); } else if (w) { const p = G.P.a; G.pull('b', { x: p.pos.x - Math.sin(p.yaw) * 0.9, y: p.pos.y + 0.3, z: p.pos.z - Math.cos(p.yaw) * 0.9 }, { speed: 9 }); } });
     G.zone({ x: TRAY.x, y: 0, z: TRAY.z, w: 5.7, d: 3.9, h: 2.2, what: 'item' }, (it) => this.serve(G, it));
-    D.duel = this.duel(G);
+    D.duel = this.duel(G); ends.l1(G, { tray: tr, guests: D.guests, lid, part, at: TRAY, ring: D.ring });
   },
   start(G) { G.speed('a', 1.35); G.speed('b', 1.35);   // (a rush: a third faster than elsewhere)
     if (G.host) this.next(G, 0); },

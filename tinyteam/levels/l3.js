@@ -7,6 +7,7 @@ import { makeProps, dressed as part, makeClay, cl, sm, mix, turn } from '../prop
 import { place } from '../words.js?v=7';
 import { material, floorMaterial, lantern, mushroom, string } from '../look.js?v=4';
 import { iconHtml } from '../icons.js?v=2';
+import * as ends from '../ends.js?v=1';
 
 const RAIN = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'], CHEST = 92, TOP = 3.4, BOARD = 150, N = 7;
 const HUES = { red: 0xd8342a, orange: 0xf07a1e, yellow: 0xf0b020, green: 0x2f9a52, blue: 0x2f6fe0, purple: 0x8450e0, pink: 0xe86aa8, paper: 0xc9a878 }, MOON = 0xb4c4ff, VIOLET = 0xa678ff;
@@ -48,7 +49,7 @@ export default {
 
     // ---------- 7: the puzzle
     board(G, D, K); D.last = G.item({ id: 'last', word: 'puzzle piece', mesh: jig('pink', 0.3), x: 1.5, y: 0, z: 133, weight: 2, r: 1.15, h: 0.5 }); D.last.lock();
-    for (const [x, z, c, a] of [[-5.5, 138, 'red', 0.3], [5.2, 139.5, 'blue', 0.7], [-1.4, 142.4, 'white', 0.2]]) K.far(K.thing('dice', { color: c, size: 0.42, x, z, yaw: a }));
+    for (const [x, z, c, a] of [[-5.5, 138, 'red', 0.3], [5.2, 139.5, 'blue', 0.7], [-1.4, 142.4, 'white', 0.2]]) (D.dice = D.dice || []).push(K.far(K.thing('dice', { color: c, size: 0.42, x, z, yaw: a })));
 
     // the side contest: stars on the rug
     D.spots = Array.from({ length: 60 }, () => ({ x: G.rnd(-11, 11), z: G.rnd(-6, 24) })).filter((p) => carAt.every(([x, z]) => Math.hypot(p.x - x, p.z - z) > 4.4) && Math.hypot(p.x - 11, p.z + 3) > 3 && Math.hypot(p.x - 7, p.z - 20.5) > 3 && Math.hypot(p.x - 0.6, p.z - 20.5) > 2.4 && Math.hypot(p.x + 8, p.z - 20.5) > 3); D.next = 0;
@@ -67,6 +68,7 @@ export default {
     G.on('put', ({ i, x, z, home, goal }) => { const m = D.mag[i]; if (D.held !== i) return; D.held = -1; m.down = { t: 0, x0: m.solid.x, y0: m.solid.y, z0: m.solid.z, x: home ? m.home.x : x, z: home ? m.home.z : z }; m.down.y = goal ? m.goal.y : home ? m.home.y : under(G, m, x, z); if (goal) { m.locked = true; D.goal.visible = false; } G.speed('b', 1); G.pose('b', ''); G.hot('b', 'power', false); });
     G.on('got', ({ n, w }) => { const p = D.piece; if (!p || p.n !== n || p.got) return; p.got = 0.001; D.n++; G.points(60, p.m.position); K.snd('found'); D.pieces[n].visible = true; G.big(`${D.n} / 7`, D.n === 6 ? 'only one more' : ''); G.act(w, 'throw'); if (D.bars[0] && D.n < 2) D.bars[0].say('1 MORE PIECE'); if (D.bars[1] && D.n === 3) D.bars[1].say('1 MORE PIECE'); });
     G.on('done', () => { if (D.fly) return; D.last.lock(); D.fly = { t: 0, from: D.last.pos.clone(), yaw: D.last.yaw }; G.tell('a', null); G.tell('b', null); G.points(100, D.last); K.snd('piece', 6); });
+    ends.l3(G, { pieces: D.pieces, board: D.boardM, z: BOARD, hues: RAIN.map((n) => HUES[n]), clear: () => { const m = D.dice[2]; m.visible = false; m.userData.gone = true; } });   // (the film at the end: ends.js)
   },
 
   start(G) { enter(G, 0); },
@@ -93,7 +95,7 @@ export default {
     // the host watches when the next part begins
     if (G.host && D.sent < D.step) { const f = STEPS[D.step].done; if (f && f(G, D)) { D.sent = D.step; G.emit('step', { k: D.step + 1 }); } }
     if (G.host && STEPS[D.step].last && !D.fly && G.T - (D.doneAt || -9) > 1 && D.last.up && Math.hypot(D.last.pos.x, D.last.pos.z - BOARD + 3.4) < 2.6) { D.doneAt = G.T; G.emit('done', {}); }
-    if (D.fly && !D.fly.won && D.fly.t > 1) { D.fly.won = true; G.after(1.4, () => G.win()); }
+    if (D.fly && !D.fly.won && D.fly.t > 1) { D.fly.won = true; G.after(0.9, () => G.win()); }
     if (G.left < 30 && !D.warned && !D.fly) { D.warned = true; G.big('HURRY UP!', 'The lights are going out.'); }
   },
 

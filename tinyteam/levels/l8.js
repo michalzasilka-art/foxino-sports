@@ -11,6 +11,7 @@ import { water } from '../things.js?v=8';
 import { spirit } from '../spirits.js?v=4';
 import { iconHtml } from '../icons.js?v=2';
 import { flower } from './l1.js?v=9';
+import * as ends from '../ends.js?v=1';
 
 const Z = [6, 42, 78], TABLE = [10, 12, 11], TOP = [3.4, 1, 1], FRONT = 23, MID = 24.8, SIDE = 12.8, LANES = [-6.4, -3.2, 0, 3.2, 6.4], REACH = 13, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const RED = 0xd8382c, BLUE = 0x2358d0, BRASS = 0xb4813a, OAK = 0x4a2c30, MOON = 0xb4c4ff, VIOLET = 0xa678ff, SHORT = '<b style="color:#b3261c">short hand</b>', LONG = '<b style="color:#1f4fc4">long hand</b>';
@@ -56,7 +57,7 @@ export default {
     G.on('ring', ({ w }) => this.ring(G, w)); G.on('hop', () => this.hop(G)); G.on('bye', () => this.bye(G));
     G.on('cough', (d) => { D.waves.push({ t: d.t, l: d.l, v: d.v, r: D.r }); D.clock.cough = 0.9; K.snd('horn', 0, { vol: 0.35 }); });
     G.on('bump', ({ w }) => { const p = G.P[w]; D.bumped[w] = G.T; G.launch(w, 0.7, { x: 0, z: -5 }, 0); K.snd('boing'); G.lose(2, p); M.puff({ x: p.pos.x, y: p.pos.y + 0.8, z: p.pos.z }, { n: 8, color: 0xffd27a }); if (!D.told[w]) { D.told[w] = 1; G.say(w, 'JUMP over the wheels!', 2200); } });
-    butterflies(G, D, K); rooms(G, D);
+    butterflies(G, D, K); rooms(G, D); ends.l8(G, { D, z: Z[2] + MID });
   },
   start(G) { for (const w of ['a', 'b']) { G.speed(w, 1.25); G.tell(w, 'The clock is <b>tired</b>. Go to the door!', { tag: 'SHH!' }); } this.quiet(G, 0); },
   // the words of the gate need the place: the hint goes away after a moment
@@ -95,7 +96,7 @@ export default {
   },
   stop(G) { const D = G.data; for (const m of D.cogs) if (m.visible) { m.visible = false; D.M.puff(m.position, { n: 5, color: 0xffc46a }); } D.waves.length = 0; D.next = G.T + 4; },
   hop(G) { const D = G.data; D.phase = 'hop'; D.clock.hop = { t: 0, a: Z[D.r] + MID, b: Z[D.r + 1] + MID }; G.place(D.clock.body, { z: Z[D.r + 1] + MID }); D.K.snd('boing'); G.free(D.cord[D.r]); for (const w of ['a', 'b']) G.tell(w, 'The clock hops away! Follow it to the <b>door</b>.', { tag: 'QUICK!' }); this.quiet(G, D.r); },
-  bye(G) { const D = G.data; D.phase = 'bye'; D.clock.mood = 'glad'; D.clock.dizzy = 0; D.clock.dance = 1; D.K.snd('win'); G.big('THANK YOU!', 'The clock is happy again', 2600); for (let i = 0; i < 3; i++) G.after(0.2 + i * 0.7, () => { G.fx.confetti(V((i - 1) * 5, 7, Z[2] + 18), 1.2, 30); D.K.snd('bell'); }); G.after(3.2, () => { if (G.host) G.win(); }); },
+  bye(G) { const D = G.data; D.phase = 'bye'; D.clock.mood = 'glad'; D.clock.dizzy = 0; D.clock.dance = 1; D.K.snd('win'); G.big('SIX TIMES RIGHT!', '', 900); G.after(1.1, () => { if (G.host) G.win(); }); },
   place(G, it) { const D = G.data; if (it.data.done || !it.data.k) return; it.data.done = true; it.lock(true); const q = D.table[2][it.data.k]; it.to({ x: q.x, y: q.y - 0.5, z: q.z }, 0.6, 1.2, () => { it.show(false); q.mesh.visible = true; D.M.puff({ x: q.x, y: q.y + 0.2, z: q.z }, { n: 12, color: 0xffd27a }); D.K.snd('piece'); }); D.put++; G.points(30, it); },
   spirits(G, on) { const D = G.data; D.spirits = on; if (on) { D.fire.g.visible = D.frost.g.visible = true; return; } for (const [w, s] of [['a', D.fire], ['b', D.frost]]) { const p = G.P[w], o = p.out; p.out = 1; s.update(0.016, false, null); p.out = o; s.g.visible = false; } for (const i of [2, 3]) D.M.carry(i, null); },
 

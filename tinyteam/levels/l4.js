@@ -10,6 +10,7 @@ import { THEMES, rng, listing, word, pic, sheetUrl, SHEET_COLS, SHEET_CELL, read
 import { drops } from '../things.js?v=8';
 import { WHO } from '../ui.js?v=5';
 import * as PLAY from '../play.js?v=8';
+import * as ends from '../ends.js?v=1';
 
 const PI = Math.PI, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SPEED = { slow: 4.4, run: 6.8, fast: 9.6 }, WAG = 5.7, FIRST = 6.8, SEAT = { a: [0, 2.72, 0.7], b: [0, 1.72, -2.35] };
@@ -64,7 +65,8 @@ export default {
     G.on('whistle', ({ s, w }) => { K.snd('whistle'); G.act(w, 'use'); D.puff = 1; const q = D.sheep[s]; if (q && !q.gone) { q.gone = true; q.t = 0; G.points(20, { x: 0, y: 3, z: q.z }); G.say('ab', 'Thank you, sheep!', 1300); K.snd('boing'); } });
     G.on('down', () => { if (D.down) return; D.down = true; D.bridge = 1; G.points(40, { x: 0, y: 5, z: BR }); K.snd('slap'); G.say('ab', 'The bridge is down!', 1400); G.tell('a', null); G.tell('b', null); G.hot('a', 'power', false); G.hot('b', 'power', false); });
     G.on('halt', () => { if (!D.ride || D.half) return; D.half = true; D.ride = null; out(G, D, 5.2, HALT - 2); D.body = [HALT - 12.6].map((z) => G.box({ x: 0, y: 0, z, w: 3, h: 4, d: 32.6, mesh: false, cam: false, safe: false })); G.big('SWEET DREAMS STATION', 'Open the word gate.'); K.snd('bell'); });
-    G.on('home', () => { if (D.end) return; D.end = true; D.lit = G.T; G.points(300, { x: 0, y: 8, z: END + 6 }); G.fx.confetti(V3(0, 9, END + 6), 1.5, 44); G.big('GOOD NIGHT, TRAIN!', 'Four wagons are home.', 2600); K.snd('bell'); G.after(3.2, () => G.win()); });
+    G.on('home', () => { if (D.end) return; D.end = true; D.lit = G.T; G.points(300, { x: 0, y: 8, z: END + 6 }); G.fx.confetti(V3(0, 9, END + 6), 1.5, 44); G.big('THE LAST STATION!', '', 1000); K.snd('bell'); G.after(1.2, () => G.win()); });
+    ends.l4(G, { eng: D.eng, wag: D.wag, end: END, wagon: WAG, first: FIRST, later: D.later, tail: D.tail, drive: (v, puff) => { D.ride = D.ride || { off: true }; D.v = v; D.n = 4; if (puff) D.puff = 1; } });   // (the film at the end: ends.js)
     const cards0 = () => { G.tell('a', 'Sit on the <b>train</b>. You set the <b>switch</b>!', { tag: 'ALL ABOARD' }); G.tell('b', 'Sit on the <b>train</b>. You <b>drive</b> it!', { tag: 'ALL ABOARD' }); D.aboard = true; }; D.g1.then(cards0); D.g2.then(cards0);
   },
 
