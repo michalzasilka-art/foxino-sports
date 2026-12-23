@@ -30,7 +30,7 @@ export const PLACES = {
   // the five lost Bips (yaw = where the Bip looks; its three plates lie 1.9 m before it)
   bips: [{ x: 2.6, y: 0, z: -13.6, yaw: -PI / 2 - 0.5 }, { x: 26, y: 0, z: 2.4, yaw: 0 }, { x: 22, y: F2, z: -5.2, yaw: 0 }, { x: -25, y: 0, z: 1.8, yaw: PI }, { x: 5, y: F2, z: 31.8, yaw: PI }],
   // where food floats at the start (metres over the floor are added): c = hall and dock, l = shelves, r = on belt 2, b = on the carousel, B = heavy, for two
-  food: { c: [[6.6, 0, 0.6], [-6.6, 0, 2.4], [-2.3, 0, -14.2], [6.7, 0, 5.2], [-6.6, 0, 5.4], [5.4, 0, -1.6]], l: [[19, F1, -3.4], [21.8, F1, 5.4], [22.4, F2, -2], [22.4, F2, 0.8]], B: [[3.2, F1, 27.4], [-2.4, F1, 28]] },
+  food: { c: [[7.7, 0, -1.3], [-7.7, 0, -1.3], [-2.3, 0, -14.2], [6.7, 0, 5.2], [-6.6, 0, 5.4], [5.4, 0, -1.6]], l: [[19, F1, -3.4], [21.8, F1, 5.4], [22.4, F2, -2], [22.4, F2, 0.8]], B: [[3.2, F1, 27.4], [-2.4, F1, 28]] },
 };
 const TONE = [0x8f97ab, 0xb3bacb, 0xd8deea], TURQ = 0x2fd8d0, WAY = 0xffc24a, CARE = 0xf04aa8;
 
@@ -60,7 +60,7 @@ export function place(G, D) {
       if (!own) { S.P.make('Drawers2', { x: px, y, z: pz, yaw, s: u / 2, root: G.root, near: 6, cast: false }); continue; } clay.in({ x: px, y, z: pz, yaw }, () => { for (let j = 0; j < 2; j++) { const hh = h / 2 - 0.12, y0 = 0.08 + j * h / 2; clay.box({ y: y0, z: -0.03, w: u - 0.14, h: hh, d: 0.16, r: 0.07, color: j ? PEARL : RED, k: j ? 'shell' : 'colour' }); clay.box({ y: y0 + hh * 0.62, z: -0.16, w: u * 0.42, h: 0.1, d: 0.14, r: 0.05, color: STEEL, k: 'metal' }); } }); } } };
 
   // ---------- the dock and the way to the hall: two tiles, the second one moves (each is wide enough for two beside each other: who runs straight on from the start lands on it)
-  deck(-3.5, 3.5, -18.5, -12.5, 0, 0, { way: 0 }); deck(-2.1, 2.1, -11.9, -9.5, 0, 1, { tile: 1, way: 1 }); G.mover(deck(-1.8, 1.8, -8.4, -6, 0, 1, { tile: 1, way: 2, safe: false }), (t) => ({ x: 0.9 * Math.sin(t * 0.7) })); rail(-3.1, -18.25, 3.1, -18.25); rail(3.25, -17.9, 3.25, -14.9); rail(-3.25, -17.9, -3.25, -12.9);
+  deck(-3.5, 3.5, -18.5, -12.5, 0, 0, { way: 0 }); deck(-2.1, 2.1, -11.9, -9.5, 0, 1, { tile: 1, way: 1 }); G.mover(deck(-2.2, 2.2, -8.4, -6, 0, 1, { tile: 1, way: 2, safe: false }), (t) => ({ x: 0.9 * Math.sin(t * 0.7) })); rail(-3.1, -18.25, 3.1, -18.25); rail(3.25, -17.9, 3.25, -14.9); rail(-3.25, -17.9, -3.25, -12.9);
   // ---------- the hall with its round stage
   deck(-9, 9, -4.5, 10.5, 0, 0, { kit: false, way: 3 }); for (const [r, y] of P.stage.steps) G.cyl({ x: P.stage.x, y: 0, z: P.stage.z, r, h: y, mesh: false });
   for (const s of [-1, 1]) { wall(s * 5.6, 0, 8.4, 4.8, 1.1, 1, { color: 0xe4e8f2, name: 'counter' }); for (const z of [-3.9, 9.9]) drift.push({ m: cyl({ x: s * 8.4, y: 0, z, r: 0.42, h: 7.6, color: 0xc9d0de, look: 'matt', cam: false }), k: 9 }); } rail(-8.75, 5.9, -8.75, 10.3); rail(8.75, 5.9, 8.75, 7.3); rail(-8.5, 10.25, -4.3, 10.25); rail(4.3, 10.25, 8, 10.25);
@@ -96,7 +96,7 @@ export function place(G, D) {
   D.stand = cyl({ x: P.carousel.x, y: F1, z: P.carousel.z, r: P.carousel.r, h: 0.4, color: 0xe4e8f2, look: 'matt', name: '' }); G.mover(D.stand, (t) => ({ yaw: t * 0.45 })); if (see) { const a = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 5.4).translate(0, 0.42, 0), G.mat('glow', { color: TURQ })); a.userData.noCast = true; D.stand.add(a); }
   deck(-4, 13, 29, 33, F2, 2, { go: 4 }); wall(0.05, F1, 29.2, 9.9, 2.1, 0.4, { cam: true }); deck(9, 12, 6.2, 9, 0, 1); rail(-3.7, 32.75, 12.7, 32.75, F2);
   // the slide is a real curve: soft at both ends, straight in the middle
-  { const x = P.slide.x, z0 = P.slide.z0, q = [[0, 2, 0, 0.1625], [2, 4, 0.1625, 0.65], [4, 16, 0.65, 4.55], [16, 18, 4.55, 5.0375], [18, 20, 5.0375, 5.2]]; D.slides = new Set(q.map(([a, b, y0, y1]) => ramp({ x, y: y0, z: z0 + (a + b) / 2, w: P.slide.w, h: y1 - y0, d: b - a, color: 0x9fd8e8, look: 'matt' }).solid)); for (const s of [-1, 1]) air(x + s * (P.slide.w / 2 + 0.1), -1, z0 + 10, 0.2, 9, 20); }
+  { const x = P.slide.x, z0 = P.slide.z0, q = [[0, 2, 0, 0.1625], [2, 4, 0.1625, 0.65], [4, 16, 0.65, 4.55], [16, 18, 4.55, 5.0375], [18, 20, 5.0375, 5.2]]; for (const [a, b, y0, y1] of q) ramp({ x, y: y0, z: z0 + (a + b) / 2, w: P.slide.w, h: y1 - y0, d: b - a, color: 0x9fd8e8, look: 'matt', slide: 8 }); for (const s of [-1, 1]) air(x + s * (P.slide.w / 2 + 0.1), -1, z0 + 10, 0.2, 9, 20); }
 
   if (K) {
     B('HallKitchen', { x: -1.75, y: 0, z: 16.25, cast: false, near: 5, from: -1 }); D.cooker = B('Cooker', { x: 0.05, y: F1 - 8, z: 24.25, yaw: PI, near: 6, cast: false }); D.kdoorB = B('DoorUp', { x: -4.9, y: F1, z: 27, yaw: PI / 2, near: 7, cast: false }); if (S.P.has('BackWall')) B('BackWall', { x: 0.05, y: F1, z: 29, yaw: 0, near: 4, cast: false });
