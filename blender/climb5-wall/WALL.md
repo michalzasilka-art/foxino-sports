@@ -31,7 +31,7 @@ Pictures of world 1 in the game: shared notes `allgames/climb/f/w1-*.jpg`.
 - Between the routes the bottom 0.5 m should stand back behind d = 0.9, or it hides the ledge under it.
 
 ## 4. How the lens looks at it
-- 7.5 to 9 m in front, about 2 m to the LEFT of him (X -0.5 to +0.5), a little above or below, field of view 58. So we see the right-hand sides of nothing and the **left-hand sides of everything that stands to his right**, and undersides when a question is high.
+- 7.5 to 9 m in front, about 2 m to the LEFT of him (X -0.5 to +0.5), a little above or below, field of view 58. So on everything right of X 0 we see the LEFT-hand side, on everything left of it the right-hand side, and undersides when a question is high.
 - Sun from the upper left: X -0.66, y 0.62, d 0.50. Undersides and right-hand sides are in shade: that is where depth comes from.
 - Forms that read: slabs 2 to 3 m wide and 2 to 4 m high, each with its own small lean (`tx`, `ty` 0.02 to 0.1), dark chimneys 0.5 m wide and 1 to 2 m deep between them, one overhang, one ledge, one corner. On the calm faces thin shells of 5 to 9 cm (`F(...)`) with aslant edges.
 - Forms that fail: many small stones, melted round lumps, steps at the same height across the whole wall, any hole that looks like a nostril.
