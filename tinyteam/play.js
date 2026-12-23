@@ -6,7 +6,7 @@ import { material } from './look.js?v=4';
 // the three doors of light: ruby, amber, sapphire (the same colours on the cards)
 const HUE = [0xb8342c, 0xd08a1c, 0x2468b0], CSSHUE = ['#a8322a', '#a8650c', '#235f9e'], PLAIN = 0xe8c48c, CSSPLAIN = '#5e4634', FONT = "Nunito, 'Segoe UI', sans-serif", C1 = new THREE.Color(), C2 = new THREE.Color(), mix = (a, b, t) => C1.set(a).lerp(C2.set(b), t).getHex(), sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 // a word that names a colour never stands on a door of another colour ("blue" on the red door): then all three doors and chips are the same (Coder 1's rule, the windows of level 7 have it too)
-const NAMED = /\b(red|blue|green|yellow|orange|pink|purple|violet|turquoise|gold|golden|silver|white|black|brown|gr[ae]y)\b/i, plain = (q) => q.words.some((x) => NAMED.test(x.text));
+export const NAMED = /\b(red|blue|green|yellow|orange|pink|purple|violet|turquoise|gold|golden|silver|white|black|brown|gr[ae]y)\b/i, plain = (q) => q.words.some((x) => NAMED.test(x.text));
 
 // ---------- a sign with a word on it (a small picture of its own, drawn by the processor: on the graphics card its first round gradient stopped the game for 110 ms): G.sign({ text, w, h, color, back }) -> mesh with .say(text)
 export function makeSign(o = {}) {
