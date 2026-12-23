@@ -14,7 +14,7 @@ body.pd2 .ta-q { padding-bottom: 13px; }
 #pdBar.now s.g { background: #7dff9f; }
 #pdBar.good { box-shadow: 0 0 0 4px rgba(61, 220, 110, .55); } #pdBar.bad { box-shadow: 0 0 0 4px rgba(240, 86, 106, .5); }
 @media (min-width: 700px) and (min-height: 560px) { #pdBar { height: 34px; line-height: 28px; font-size: 16px; border-radius: 17px; } #pdBar u { width: 62px; height: 33px; margin: -20px 0 0 -36px; } }
-@media (max-height: 520px) and (min-aspect-ratio: 1/1) { #pdBar { height: 22px; line-height: 16px; font-size: 11px; margin: 5px 0 0; } #pdBar u { width: 42px; height: 23px; margin: -14px 0 0 -25px; } body.pd2 .ta-q { padding-bottom: 8px; } }
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) { #pdBar { height: 30px; line-height: 24px; font-size: 15px; margin: 6px 0 1px; } #pdBar u { width: 58px; height: 31px; margin: -18px 0 0 -34px; } body.pd2 .ta-q { padding-bottom: 9px; } }
 `;
 
 export function makeBar() {

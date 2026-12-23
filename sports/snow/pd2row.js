@@ -45,12 +45,13 @@ export function makeRower(THREE, root, N, o = {}) {
   const R = { root, at, side: 1, top, low, bones: by,
     // the back: lean, turn and side lean are shared out over the spine; the head turns most of it back
     back(lean, turn, tilt, nod = 0, look = 0) { put(at.hips, D0.identity()); e1.set(lean, turn, -tilt, 'YXZ'); qT.setFromEuler(e1); SP.forEach((s, i) => { DS[i].identity().slerp(qT, (i + 1) / SP.length); put(s, DS[i]); }); const all = SP[SP.length - 1].D; e1.set(lean * (1 - HEAD) + nod, turn * 0.25 + look, -tilt * 0.3, 'YXZ'); DH.setFromEuler(e1); if (at.neck) put(at.neck, qI.copy(all).slerp(DH, 0.5)); if (at.head) put(at.head, DH); for (const s of ['shL', 'shR']) if (at[s]) put(at[s], all); },
-    pose(ph, { side = 1, power = 1, cheer = 0, look = 0, nod = 0, amp = 1 } = {}) {
+    pose(ph, { side = 1, power = 1, cheer = 0, look = 0, nod = 0, amp = 1, solo = 0 } = {}) {
       const r = stroke(ph), out = side > 0 ? 'L' : 'R', inn = side > 0 ? 'R' : 'L', k = (0.75 + 0.35 * power) * amp; R.side = side;
       R.back((r[6] * k) * (1 - cheer) - 0.12 * cheer, side * -r[7] * k * (1 - cheer), side * r[8] * (1 - cheer), nod - 0.1 * cheer, look);
       low.set(side * r[0], r[1], r[2] * (0.82 + 0.18 * k)).multiplyScalar(SZ); top.set(side * r[3], r[4], r[5] * (0.82 + 0.18 * k)).multiplyScalar(SZ);
-      if (cheer > 0.001) { const w = Math.sin(ph * TAU * 2) * 0.05; low.lerp(v.set(side * 0.46, 1.18 + w, 0.12), cheer); top.lerp(v.set(-side * 0.46, 1.18 - w, 0.12), cheer); }
-      T.copy(top).divideScalar(S); B.copy(low).divideScalar(S); sh.copy(top).sub(low).normalize(); bar.set(-sh.y, sh.x, 0); arm(out, B, bendO.set(side * 0.9, -0.5, -0.5 + cheer), 0, sh); arm(inn, T, bendI.set(-side * 0.8, -0.35 + 0.2 * cheer, -0.45 + cheer), 0, bar, true); },
+      if (cheer > 0.001 && solo) { const w = Math.sin(ph * TAU * 2) * 0.05; low.lerp(v.set(solo * 0.5, 0.62 + w, 0.26), cheer); top.lerp(v.set(solo * 0.54, 0.62 + w - 0.86, 0.3), cheer); }   // (solo = the side: he holds the paddle upright beside him in one hand, the other fist goes up)
+      else if (cheer > 0.001) { const w = Math.sin(ph * TAU * 2) * 0.05; low.lerp(v.set(side * 0.46, 1.18 + w, 0.12), cheer); top.lerp(v.set(-side * 0.46, 1.18 - w, 0.12), cheer); }
+      T.copy(top); if (solo && cheer > 0.001) T.lerp(v.set(-solo * 0.62, 1.16 + 0.07 * Math.sin(ph * TAU * 2 + 0.6), 0.14), cheer); T.divideScalar(S); B.copy(low).divideScalar(S); sh.copy(top).sub(low).normalize(); bar.set(-sh.y, sh.x, 0); arm(out, B, bendO.set(side * 0.9, -0.5, -0.5 + cheer), 0, sh); arm(inn, T, bendI.set(-side * 0.8, -0.35 + 0.2 * cheer, -0.45 + cheer), 0, bar, true); },
     // the drummer: two beats a stroke, one arm after the other
     drum(ph, { power = 1, cheer = 0, look = 0 } = {}) { const a = ph * TAU * 2, hit = (x) => Math.pow(0.5 + 0.5 * Math.cos(x), 2.2), l = hit(a), r = hit(a + Math.PI); R.back(0.1 + 0.12 * (l + r - 0.6) * power, 0.16 * (l - r), 0, 0.12 * Math.sin(a), look);
       low.set(0.22, 0.52 + 0.42 * (1 - l) * (0.7 + 0.5 * power), 0.44 - 0.12 * (1 - l)); top.set(-0.22, 0.52 + 0.42 * (1 - r) * (0.7 + 0.5 * power), 0.44 - 0.12 * (1 - r)); if (cheer > 0) { low.lerp(v.set(0.44, 1.2, 0.1), cheer); top.lerp(v.set(-0.44, 1.2, 0.1), cheer); }

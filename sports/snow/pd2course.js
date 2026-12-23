@@ -19,6 +19,7 @@ export const shoreR = keys([[-80, 26], [0, 22], [60, 20], [112, 18.5], [150, 15]
 export const rough = keys([[-80, 0.7], [60, 0.9], [138, 1.1], [160, 2.2], [174, 5], [190, 4.6], [206, 1.6], [226, 1], [320, 1], [340, 1.5], [372, 1.4], [410, 0.9], [700, 0.7]]);
 export const foamy = keys([[-80, 0], [140, 0], [168, 0.75], [192, 0.8], [212, 0], [326, 0], [342, 0.25], [366, 0.25], [384, 0], [700, 0]]);
 export const RAPID = { s0: 168, s1: 196, hops: [[171, 181.5, 1], [184, 192.5, 0.7]] }, CALVE = { s: 278, d: -20.5, s0: 246 }, DUEL = { s0: 328, s1: 360 }, SPRINT = { s0: 410 };
+export const FALLS = [[188, 1, 40, 5.4], [132, -1, 30, 3.8], [236, 1, 34, 4.6], [350, -1, 30, 3.6]];   // (waterfalls: s, side (1 = left), metres up the slope, width at the water; each stands where the course points at it for 20 m or more)
 // the two big steps in the rapids: the bow climbs, hangs in the air, comes down. s = the boat's middle → { y, pitch } (metres; radians, < 0 = bow up)
 const _h = {}; export function hop(s, out = _h) { out.y = out.pitch = 0; for (const [a, b, k] of RAPID.hops) if (s > a && s < b) { const u = (s - a) / (b - a); out.y = 0.5 * k * Math.sin(Math.PI * u) ** 1.2; out.pitch = u < 0.62 ? -0.2 * k * Math.sin(Math.PI * u / 0.62) : 0.12 * k * Math.sin(Math.PI * (u - 0.62) / 0.38); } return out; }
 
