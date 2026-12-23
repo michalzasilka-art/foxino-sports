@@ -1,31 +1,66 @@
-# VOLT (red) and PIX (blue): three rough designs of the pair
+# The heroes: VOLT (red) and PIX (blue)
 
-Sheet: `2-heroes-three-designs.jpg` (notes, tinyteam/future/a/heroes/). Rough pieces, 23 Dec 2026, Blender A. Nothing here is a finished model.
+One model for both, and for every later pair: `tinyteam2/models/heroes.glb` (128 KB) and the helper `tinyteam2/hero.js`. Nothing in them knows Tiny Team. Blender A, 24 Dec 2026, branch tf/a. Pictures: shared notes `tinyteam/future/a/heroes/`. The three rough designs before it: `ROUGH.md`.
 
-| | Head | Body | How one tells them apart without colour |
-|---|---|---|---|
-| **1 PEBBLE** | round, smooth, wide window | round shells, small belt line | VOLT two short fins that lean back · PIX a ring on a short stem |
-| **2 PILOT** | soft box, a window that runs round the head like goggles | broad shoulders, chest plate, pack on the back | VOLT fins at the sides · PIX a ring round the top of the head |
-| **3 HOOD** | a hood with a thick rim, the window sits deep in it | short jacket, wide sleeves, trousers like bells | VOLT fins · PIX a ring that leans on the back of the hood |
+## Use it
+```js
+import { dressHero, headRoom, HEROES } from './hero.js';                       // look = the module future.js (the same one the game uses, never a second ?v=)
+const h = dressHero({ THREE, look, gltf, skeleton, low, ...HEROES.a });        // skeleton = any THREE.Skeleton with the joints of sports/models/rob2
+scene.add(h.root);  h.pick(tall);  h.eyes('happy');
+```
+**A third hero in one line:** `dressHero({ THREE, look, gltf, skeleton, line: 0x18c95a, paint: 0x20b456, marks: 'halo', eyes: 'wink' })`. Two on one skeleton file: clone the joints, one skeleton each.
 
-The same in all three: VOLT wears a full disc on chest and shoulders, PIX a ring. Eyes of VOLT: soft squares, of PIX: round.
+| | |
+|---|---|
+| `line`, `paint` | colour of the light lines and of the contour; colour of the painted discs and rings |
+| `marks` | `'fins'` (VOLT), `'halo'` (PIX), `'none'` |
+| `h.form(0/1/2)`, `h.pick(tall)` | near, middle, far; `tall` = height of the figure / height of the picture. Limits High .24 / .05, Low .34 / .062 |
+| `h.eyes(name)`, `h.blink(0..1)` | the eyes, see below |
+| `h.shine(k)` | the lines: 1 = normal, 1.6 = a pulse |
+| `h.jet(k)` | the light in the soles: 0 = off, 1 = normal, 2 = he hovers |
+| `h.colour(c)` | lines and contour get another colour while the game runs (the painted discs stay) |
+| `h.contour(on)`, `bright` | the line round the figure; how white the shell is in the shade (1.36) |
+| `h.parts`, `h.drop()` | every mesh of him; takes him away |
 
-**My advice: the head of 3 on the body of 1** (last row of the sheet).
-- The hood with the deep window is the furthest away from Astro Bot. Design 1 is the nearest to him (white, round head, wide dark window, two light eyes), most of all PIX. I would not take the head of 1.
-- The jacket of 3 has a stiff hem on the hips: when they sit in the van or tuck in the air, the thighs go through it. The body of 1 has no hem.
-- 2 looks most like a machine, but broad white armour with a visor can remind of soldiers from a known film.
+Names, colours, marks and eyes of the two stand in ONE place: `HEROES` in `hero.js`.
 
-## How it was made
-- `rough_h.py <out.glb>`: all pieces, each one belongs to ONE joint of `sports/models/rob2` (names and places at rest from `blender/rob/rob_model.py`). Nodes `1V:Head` = design 1, VOLT, joint Head; `1:face-happy` = eyes (soft, box, bold, happy, wink, star, wow).
-- `see_h.py` = quick pictures without a browser. `page_h.html` + `scenes_h.js` + `sheet-steps.js` = the sheet: Coder 3's future.js, Rob moved by Coder 5's figs.js and acting.js, the new shells hang on his joints. So every pose on the sheet is a pose of Rob's skeleton; no joint was moved.
+## Nodes of the file
+| Node | What | Triangles near / middle / far |
+|---|---|---|
+| `Body` | shells, dark joints, window | 5058 / 2076 / 644 |
+| `Lines` | the glowing lines (strips of the shell itself, they cannot flicker) | 1196 / 632 / 172 |
+| `Jets` | light in both soles | 40 / 24 / none |
+| `Fins`, `FinsLines` | VOLT | 580 / 328 / 128 |
+| `Halo`, `HaloLines` | PIX | 748 / 460 / 156 |
+| `Face_<name>` | eyes, children of the joint `Head`, own pivot between the eyes | 48 to 96 |
 
-## For the code (Coder 3, Coder 5)
-- **The line round the whole figure** is a bigger skin drawn inside out in the hero's colour, 13 mm, never thinner than 1.5 dots of the screen, only outside of the figure. It needs the stencil buffer (`stencil: true` in the renderer). Without stencil it should also work, then inner edges get lines too (not tried). It costs the triangles of the figure two more times (stencil pass + skin), so it should take the middle or far form.
-- **White stays white**: the shells shine a little by themselves (`self: 1.24`), otherwise they are grey-lilac in the shade, and in the game one sees them from the shaded side.
+Forms: no ending, `_LOD1`, `_LOD2`. **VOLT 6874 / 3060 / 944, PIX 7042 / 3192 / 972.** With the contour one draws 11,500 to 11,800 / 4,900 to 5,200 / 2,000 in 5 drawings (body, lines, jets, eyes, contour; far 4).
 
-## Known faults of the rough pieces
-- 10,900 to 12,400 triangles each (rough, near form only). The fine ones: 7,000 / 3,000 / 900.
-- The head is about 36 % of the height, not 40, and its top is at 1.69 m in the game (Rob: 1.60; the ring of PIX in design 1 goes up to 1.90): the shoulders stand at 1.12 of 1.7, so a bigger head can only grow upwards or sinks into them.
-- The head is wider than Rob's (0.67 to 0.73 instead of 0.52): moves that bring a hand to the head or the ear, the hug and the tray over the head must be looked at with the new head. Not checked.
-- The line has small teeth where shells end with a hard edge.
-- Not checked: Low, the running game, gadgets in the hand, seats in the van, the asset check.
+30 joints, names, order and rest pose of `rob2`; every corner belongs to one joint only. In Tiny Team (scale .94) the top of the head is at 1.73 m (Rob: 1.60), the fins of VOLT end at 1.75, the ring of PIX at about 1.82; the head is 38 % of the height.
+
+**Materials** (first word = kind of future.js): `shell_white` f6f1ec · `dark_joint` 3a3f5c · `shell_visor` d28c5c, dark in the corners · `colour_paint` white = tint · `glow_line` white = tint · `glow_jet` ffd9a0 · `glow_eyes` fff4dc. No textures.
+
+**Eyes:** `calm` (round, PIX) · `calm_square` (soft squares, VOLT) · `happy` · `surprised` · `sad` · `cross` · `dizzy` · `stars` · `wink` · `asleep`.
+
+## The contour (Coder 3)
+One more drawing per hero, no stencil buffer, no pass over the picture, the same on Low: a bigger skin inside out, pushed out along welded normals and set .22 m back in depth, so his own arms and legs cover it and only the line towards the world stays. 11 mm, never thinner than 1.6 points, whatever the lens: it asks the renderer before every drawing, so split screen needs nothing. `CONTOUR` in hero.js holds the numbers. Head and hands use the same form as the body, the rest the next lighter one. Weak point: under the soles the ground covers it.
+
+## For figs.js (Coder 5)
+Tested on a copy of your joints with your moves (tt5, dace89c1), your files are unchanged.
+
+1. **Both have Rob's skeleton now.** So the `b` numbers of gadgets.json fit both heroes: `hold.b`, `left.b`, `touch.*.b`, `stand.b`. In the test all five things (wheel, lever, key, tray for two, handle) have 0 mm between hand and grip, all 14 gadgets sit in the hand. The `a` numbers and `P.hugA` are Foxino's.
+2. **The wide head needs room.** `const room = headRoom({ THREE, bones });` then `room.off()` before `L.undo()` and `room(l, r)` right after `L.update(..)` + `updateMatrixWorld`, BEFORE a gadget is put into the hand; `0` for a hand that holds a thing of touch (`H.w > 0`). It has to come after the living layer, because that one brings the arm up to 15 cm further. Without it: high five 32 cm of the hand in the head, palm 28, scratch 12, yay 10. With it: hands at most 2 cm, forearm 4 cm. What stays is the upper arm under the edge of the head (shrug 9 cm, seen by nobody).
+3. **High five:** `FIVE.k` .41 → .5 (both arms are equally long now), gap .88 stays.
+4. **Hug:** .70 m between them instead of .62 (`near` in ends.js: .35 instead of .31), otherwise the two heads touch.
+5. **Van:** both seats 8 cm lower and 8 cm further ahead (`SEAT[w].y -= .08; .z += .08` in map.js), then the fins of VOLT have about 4 cm to the glass. As it is they stick out 7 cm.
+6. **Hand to the chin** (`HEAR[0]`): the hand covers one eye. Lower it a little (R y .3 → about .15).
+7. The line with `/^(Body|Heart|Screen|Hatch|Face_)/` goes away: `h.pick(t)` does it. Eyes for your moods: laugh → `happy`, surprise → `surprised`, sad → `sad`, wrong answer → `dizzy`, a whole word → `stars`, long waiting → `asleep`, focus → `calm` or `calm_square`.
+8. `COLOUR` of the gadgets: red 0xf0382c and blue 0x2a62f0 look right in their hands (picture of the pair).
+
+## Make it again
+`heroes.py` (shapes, all numbers; run it for the triangle counts) with `hero_lib.py` → `hero_glb.py <raw.glb>` → `hero_pack.cjs <raw.glb> <heroes.glb>` (gltfpack, checks names, triangles, joints). Check: `hero_qa.py` in Blender without window. Quick picture without a browser: `hero_pic.py`. Pictures in the light of the game: `page_f.html` + `scenes_f.js`. Joints: `rob2-bind.json`.
+
+## Checked and not checked
+- Asset check: PASS, all forms of both heroes and all ten eyes (it still notes doubled corners at hard edges, that is meant).
+- Seen in the picture page: diner, cold land, High and Low, all forms, a green third hero.
+- **Not checked: the running game**, two lenses at once, a real phone, the frame rate.
