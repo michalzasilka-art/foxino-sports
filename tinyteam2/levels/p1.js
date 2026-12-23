@@ -8,6 +8,7 @@ import { part, sizeOf } from '../parts.js?v=7';
 import { say, listing, pic, ready, word } from '../words.js?v=7';
 import { place, live, PLACES as P0 } from './diner.js?v=1';
 import { makeLost } from '../lost.js?v=1';
+import { makeBips } from '../bips.js?v=1';
 import * as ends from '../ends.js?v=1';
 import { furnish } from './dineralive.js?v=1';
 const GLOVE = '<svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L3.6 14.6a1.6 1.6 0 0 1 2.4-2.1L7 13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', PAD = '<svg viewBox="0 0 24 24"><path d="M4 15h16M6 15l-2 5M18 15l2 5M12 11V3M8.5 6.5L12 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -28,7 +29,9 @@ export default {
     // ---------- the tray, the guest
     const tr = D.trayM = part('tray', { size: 0.125 }); tr.position.set(TRAY.x, 0, TRAY.z); G.add(G.shade(tr)); G.box({ x: TRAY.x, y: 0, z: TRAY.z, w: 5.4, h: 0.13, d: 3.6, mesh: false });
     D.ring = new THREE.Mesh(new THREE.TorusGeometry(3.25, 0.06, 4, 40).rotateX(Math.PI / 2).scale(1, 1, 0.78), G.mat('glow', { color: 0xffc24a })); D.ring.userData.noCast = true; D.ring.position.set(TRAY.x, 0.09, TRAY.z); G.add(D.ring);
-    D.guests = [0xf07a5a, 0x7ac86a, 0x9a7ae8, 0xe87ab4].map((c) => { const g = new THREE.Group(), b = new THREE.Mesh(G.paint(new THREE.CapsuleGeometry(0.62, 0.7, 6, 16).translate(0, 1.0, 0), c), cm), e = new THREE.Mesh(G.paint(new THREE.SphereGeometry(0.32, 14, 10).translate(0, 1.35, 0.44), 0x2a2438), cm); g.add(b, e); g.position.set(P0.guest.x, 0, P0.guest.z); g.rotation.y = P0.guest.yaw; g.visible = false; g.scale.setScalar(0.001); G.add(g); return { g }; }); G.cyl({ x: P0.guest.x, y: 0, z: P0.guest.z, r: 0.7, h: 1.9, mesh: false }); D.guest = null;
+    const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low }); D.lens = [];
+    P0.stools.forEach((q, i) => { if (i % 3 !== 2 || !G.E.low) B.add({ x: q.x, y: 0.66, z: q.z, yaw: q.yaw, size: 1.7, pin: true, life: ['eat', 'look', 'wave', 'salute'], color: [0xff8f33, 0x2f9bf0, 0x47c46a, 0x8f6bff, 0xff78b4, 0xff5a48][i], top: ['spoon', 'lamp', 'leaf', 'propeller', 'phones', 'lamp'][i] }); });
+    D.guests = [[0xff5a48, 'spoon'], [0x47c46a, 'leaf'], [0x8f6bff, 'propeller'], [0xff78b4, 'phones']].map(([c, top]) => { const g = new THREE.Group(), f = B.figure({ size: 4, color: c, top, act: 'order' }); g.add(f.root); g.position.set(P0.guest.x, 0, P0.guest.z); g.rotation.y = P0.guest.yaw; g.visible = false; g.scale.setScalar(0.001); G.add(g); return { g, f }; }); G.cyl({ x: P0.guest.x, y: 0, z: P0.guest.z, r: 0.7, h: 1.9, mesh: false }); D.guest = null;
     // ---------- the food: each thing in a dark capsule for the one who reads. way = where it is at the time t (belt, carousel), f = where it hangs
     const cap = G.paint(new THREE.CapsuleGeometry(0.5, 0.34, 6, 16).translate(0, 0.62, 0), 0x3a4258);
     const way = { r: (i) => (t) => { const b = P0.belts[2], L = b.to[2] - b.from[2], u = (t * b.v + i * (L + 5) / 4) % (L + 5), k = (u - L) / 5; return u < L ? { x: b.from[0], y: b.from[1] + 0.5, z: b.from[2] + u } : { x: b.from[0], y: b.from[1] + 0.5 - 4 * Math.sin(Math.PI * k), z: b.to[2] - L * sm(k) }; }, b: (i) => (t) => { const a = i * 2.094 + t * 0.45, c = P0.carousel; return { x: c.x + Math.sin(a) * 2.1, y: c.y + 0.95, z: c.z + Math.cos(a) * 2.1 }; } };
@@ -42,22 +45,22 @@ export default {
     D.mark = ['a', 'b'].map((w) => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.06, 4, 24).rotateX(Math.PI / 2), G.mat('glow', { color: 0xffc24a })); m.userData.noCast = true; m.visible = false; G.add(m); G.only(w, m); return m; });   // (where the food flies when he lets go)
     this.crumbs(G);
     // ---------- what happens (on both devices, in the same order)
-    G.on('order', (d) => { D.k = d.k; D.r = d.r; D.need = d.list.map(([n, c]) => ({ n, c, got: 0 })); D.t0 = G.T; D.shown = false; D.busy = false; for (const it of G.items) { if (it.data.off) this.home(it); this.sides(G, it, G.other(d.r)); } if (D.guest) D.guest.out = true; D.guest = D.guests[d.k % D.guests.length]; D.guest.out = false; D.guest.s = D.guest.s || 0; this.cards(G); G.snd.play('bell'); });
-    G.on('pad', ({ x, y, z }) => { const p = G.P.b.pos; D.spring = { x, y, z, at: G.T + 0.28, from: V(p.x, p.y + 0.9, p.z) }; pd.visible = true; D.padT = 0; G.act('b', 'throw'); G.snd.play('drop'); });
+    G.on('order', (d) => { D.k = d.k; D.r = d.r; D.need = d.list.map(([n, c]) => ({ n, c, got: 0 })); D.t0 = G.T; D.shown = false; D.busy = false; for (const it of G.items) { if (it.data.off) this.home(it); this.sides(G, it, G.other(d.r)); } if (D.guest) D.guest.out = true; D.guest = D.guests[d.k % D.guests.length]; D.guest.out = false; D.guest.s = D.guest.s || 0; D.guest.f.act('order'); this.cards(G); G.snd.play('bell'); });
+    G.on('pad', ({ x, y, z }) => { const p = G.P.b.pos; D.spring = { x, y, z, at: G.T + 0.28, from: V(p.x, p.y + 0.9, p.z) }; pd.visible = true; D.padT = 0; G.act('b', 'padthrow'); G.FIG.b.fire && G.FIG.b.fire(1); G.snd.play('drop'); });
     G.on('boing', ({ w }) => { D.padT = 0; G.snd.play('boing'); G.launch(w, UP, null, 1); D.hov[w] = HOVER; });
     G.on('glove', ({ id, w, h }) => {
-      const it = id && G.items.find((q) => q.id === id), p = G.P.a; D.rope = { it, w, h: h != null ? D.handles[h] : null, t: 0 }; G.act('a', 'throw'); G.snd.play('whistle', 1);
-      if (it) { if (it.held || it.fly) return; it.data.way = null; if (it.weight > 1 || p.carry) it.to(V(p.pos.x + Math.sin(p.yaw) * 1.6, p.pos.y + 0.55, p.pos.z + Math.cos(p.yaw) * 1.6), 0.7, 0.5, () => this.hang(it)); else it.to('a', 0.3 + it.pos.distanceTo(p.pos) * 0.035, 0.6); }
+      const it = id && G.items.find((q) => q.id === id), p = G.P.a; D.rope = { it, w, h: h != null ? D.handles[h] : null, t: 0 }; G.FIG.a.aim = it ? it.pos : h != null ? D.handles[h].pos : p.pos; G.FIG.a.fire && G.FIG.a.fire(1); G.snd.play('whistle', 1);
+      if (it) { if (it.held || it.fly) return; it.data.way = null; if (it.weight > 1 || p.carry) it.to(V(p.pos.x + Math.sin(p.yaw) * 1.6, p.pos.y + 0.55, p.pos.z + Math.cos(p.yaw) * 1.6), 0.7, 0.5, () => this.hang(it)); else { const s = 0.3 + it.pos.distanceTo(p.pos) * 0.035; it.to('a', s, 0.6); G.after(Math.max(0, s - 0.15), () => G.act('a', 'catch')); } }
       else if (h != null) { const t = D.handles[h].to; G.pull('a', { x: t[0], y: t[1], z: t[2] }, { speed: 12 }); } else if (w) G.pull('b', { x: p.pos.x - Math.sin(p.yaw) * 0.9, y: p.pos.y + 0.3, z: p.pos.z - Math.cos(p.yaw) * 0.9 }, { speed: 10 }); });
     // he lets go: the food flies. to = 'tray', 'a', 'b', 'belt0', 'belt1' or 'air' (a place)
     G.on('toss', ({ id, w, to, x, y, z }) => {
-      const it = G.items.find((q) => q.id === id), p = G.P[w].pos, d = (a, b) => Math.hypot(a - p.x, b - p.z); if (!it) return; G.act(w, 'throw'); G.snd.play('whistle', 3); it.data.way = null;
+      const it = G.items.find((q) => q.id === id), p = G.P[w].pos, d = (a, b) => Math.hypot(a - p.x, b - p.z); if (!it) return; G.act(w, 'toss'); G.snd.play('whistle', 3); it.data.way = null;
       if (to === 'tray') it.to(V(TRAY.x + (it.pos.x > 0 ? 0.6 : -0.6), 0.25, TRAY.z), Math.max(0.35, d(TRAY.x, TRAY.z) / 9), 0.5);
-      else if (to === 'a' || to === 'b') { G.say(to, 'Catch!', 700); it.to(to, Math.max(0.3, d(G.P[to].pos.x, G.P[to].pos.z) / 9), 0.6); }
+      else if (to === 'a' || to === 'b') { G.say(to, 'Catch!', 700); const s = Math.max(0.3, d(G.P[to].pos.x, G.P[to].pos.z) / 9); it.to(to, s, 0.6); G.after(Math.max(0, s - 0.15), () => G.act(to, 'catch')); }
       else if (to[0] === 'b') { const i = +to[4], b = P0.belts[i]; it.to(V(b.from[0], 0.62, b.from[2]), Math.max(0.3, d(b.from[0], b.from[2]) / 9), 0.6, () => { this.hang(it); D.rides.push({ it, i, t: G.T }); }); }
       else it.to(V(x, y, z), Math.max(0.25, d(x, z) / 7), 0.05, () => this.hang(it)); });
     G.zone({ x: TRAY.x, y: 0, z: TRAY.z, w: 5.7, d: 3.9, h: 2.2, what: 'item' }, (it) => this.serve(G, it));
-    D.lost = makeLost(G, { places: P0.bips, words: ['carrot', 'bowl', 'butter', 'juice', 'cake', 'book', 'key'], points: [40, 20], secs: 5, van: P0.van });
+    D.lost = makeLost(G, { places: P0.bips, words: ['carrot', 'bowl', 'butter', 'juice', 'cake', 'book', 'key'], points: [40, 20], secs: 5, van: P0.van, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'propeller', 'leaf', 'phones', 'spoon'][i], act: 'wait' }) });
     this.finale(G); D.duel = this.duel(G);
     const lid = G.paint(new THREE.LatheGeometry([[0.001, 0.99], [0.12, 0.92], [0.05, 0.8], [0.34, 0.72], [0.56, 0.5], [0.67, 0.12], [0.76, 0]].reverse().map(([a, b]) => new THREE.Vector2(a, b)), 16), 0xc9d0de); ends.l1(G, { tray: tr, guests: D.guests, lid, part, at: TRAY, ring: D.ring });
     D.alive = furnish(G, D);   // (cooks, belts, stools, glasses, doors, signs, loose food, the roof: Coder 4)
@@ -65,7 +68,7 @@ export default {
   // a thing goes back to where it was at the start of the level · it hangs where it is
   home(it) { const q = it.data; q.off = q.gone = 0; q.f = { ...q.f0 }; q.way = q.way0; it.mesh.scale.setScalar(1); it.show(true); it.fly = null; it.vy = 0; },
   hang(it) { it.data.f = { x: it.pos.x, y: it.pos.y, z: it.pos.z }; },
-  start(G) { G.speed('a', 1.35); G.speed('b', 1.35); if (G.host) this.next(G, 0); },
+  start(G) { if (G.FIG.a.gadget) { G.FIG.a.gadget('grab'); G.FIG.b.gadget('spring'); } G.speed('a', 1.35); G.speed('b', 1.35); if (G.host) this.next(G, 0); },
   // the next order: the first two things from the hall, then always something from behind a new gate; in the kitchen a thing for two (host only)
   next(G, k) {
     const D = G.data; if (k > 3) { G.emit('space', { list: this.wishes(G) }); return; }
@@ -82,9 +85,9 @@ export default {
   // something came onto the tray
   serve(G, it) {
     const D = G.data; if (it.data.off || !D.need || D.fin || D.busy) return; const q = D.need.find((x) => x.n === it.data.n && x.got < x.c);
-    if (!q) { it.lock(true); G.say('ab', 'No, thank you!'); G.snd.play('no'); D.shake = 1; G.lose(3, it); G.after(0.5, () => { if (D.fin) return; it.lock(false); const h = it.data.way0 ? it.data.way0(G.T + 1) : it.data.f0; it.to(V(h.x, h.y, h.z), 1, 3, () => this.home(it)); }); return; }
-    const k = D.need.reduce((s, x) => s + x.got, 0); q.got++; it.data.off = G.T + 0.01; it.fly = null; it.lock(true); it.pos.set(TRAY.x + (k - 1) * 1.3, 0.3, TRAY.z); G.only(null, it.data.m); it.data.l.visible = false; it.wordFor = null; G.points(20, it); G.snd.play('found', q.got); D.jump = 1; this.cards(G);
-    if (D.need.every((x) => x.got >= x.c)) { D.busy = true; const t = G.T - D.t0, fast = Math.max(0, Math.round((50 + 8 * D.need.length - t) / 2)) * 2; G.after(0.35, () => { G.points(40 + Math.min(30, fast), D.guest.g); G.big('YUMMY!', '', 900); G.fx.confetti(V(-1, 3.4, 6.4), 0.9, 26); G.snd.play('win'); D.jump = 3; }); if (G.host) G.after(1.9, () => { if (!D.fin) this.next(G, D.k + 1); }); }
+    if (!q) { it.lock(true); G.say('ab', 'No, thank you!'); G.snd.play('no'); D.shake = 1; if (D.guest) D.guest.f.act('no'); G.lose(3, it); G.after(0.5, () => { if (D.fin) return; it.lock(false); const h = it.data.way0 ? it.data.way0(G.T + 1) : it.data.f0; it.to(V(h.x, h.y, h.z), 1, 3, () => this.home(it)); }); return; }
+    const k = D.need.reduce((s, x) => s + x.got, 0); q.got++; it.data.off = G.T + 0.01; it.fly = null; it.lock(true); it.pos.set(TRAY.x + (k - 1) * 1.3, 0.3, TRAY.z); G.only(null, it.data.m); it.data.l.visible = false; it.wordFor = null; G.points(20, it); G.snd.play('found', q.got); D.jump = 1; D.guest.f.act('yes'); this.cards(G);
+    if (D.need.every((x) => x.got >= x.c)) { D.busy = true; const t = G.T - D.t0, fast = Math.max(0, Math.round((50 + 8 * D.need.length - t) / 2)) * 2; G.after(0.35, () => { G.points(40 + Math.min(30, fast), D.guest.g); G.big('YUMMY!', '', 900); G.fx.confetti(V(-1, 3.4, 6.4), 0.9, 26); G.snd.play('win'); D.jump = 3; D.guest.f.act('happy'); B.tell('right', TRAY); }); if (G.host) G.after(1.9, () => { if (!D.fin) this.next(G, D.k + 1); }); }
   },
 
   // ---------- hands: grab picks up (the core does it), grab again THROWS
@@ -136,7 +139,7 @@ export default {
     G.on('space', ({ list }) => {
       if (D.fin) return; D.fin = { t: 0, list, round: 0, got: [], total: 0 }; G._pause(true); D.need = null; D.busy = false; G.tell('a', null); G.tell('b', null); for (const g of G._gates) { g.asked = true; if (g.state === 'ask') g.state = 'idle'; } G.card('a', 'gate', null); G.card('b', 'gate', null); D.padM.visible = false; D.spring = D.rope = null; D.rides = []; if (D.guest) D.guest.out = false;
       for (const w of ['a', 'b']) { const p = G.P[w]; G.pose(w, ''); if (p.far) continue; p.pull = null; if (Math.hypot(p.pos.x, p.pos.z - 3) > 7.5 || p.pos.y > 1) G.put(w, { x: w === 'a' ? 1.6 : -1.6, y: 0, z: -1.5 }, 0); }
-      G.big('NO GRAVITY!', 'Hold JUMP to fly up', 2200); G.snd.play('horn'); let i = 0; const N = G.items.filter((it) => it.weight < 2).length, t0 = G.T;
+      G.big('NO GRAVITY!', 'Hold JUMP to fly up', 2200); G.snd.play('horn'); for (const w of ['a', 'b']) G.pose(w, 'float'); D.bips.tell('float'); for (const u of D.guests) u.f.act('float'); let i = 0; const N = G.items.filter((it) => it.weight < 2).length, t0 = G.T;
       for (const it of G.items) { it.lock(false); const f = { x: it.pos.x, y: it.pos.y, z: it.pos.z }; this.home(it); it.lock(true); it.locked = true; G.only(null, it.data.m); it.data.l.visible = false; it.wordFor = null; if (it.weight > 1) { it.show(false); continue; } const k = i++, R = 2.6 + (k * 0.618 % 1) * 4.4, a0 = k / N * 6.283, v = (k % 2 ? 1 : -1) * (0.16 + 0.05 * (k % 3)), y = 1.3 + (k * 0.38 % 1) * 4.2; it.data.way = (t) => { const u = sm((t - t0 - 0.4) / 2.2), a = a0 + v * (t - t0), x = Math.sin(a) * R, z = 3 + Math.cos(a) * R * 0.75; return { x: f.x + (x - f.x) * u, y: f.y + (y + 0.4 * Math.sin(t * 0.8 + k) - f.y) * u, z: f.z + (z - f.z) * u }; }; }
       this.wide(G, true); G.after(2.4, () => { D.fin.on = true; this.wish(G); }); });
     // he touched something: right = it flies to the tray, wrong = it bounces away
@@ -146,7 +149,7 @@ export default {
     G.on('calm', () => this.calm(G));
   },
   wish(G) { const F = G.data.fin; if (F.over || F.round > 2) return; const h = listing(F.list[F.round].map((n) => { const t = say(1, n); return F.got.includes(n) ? `<s>${t}</s>` : `<b>${t}</b>`; })); for (const w of ['a', 'b']) G.card(w, 'gate', h, 'CATCH'); },
-  calm(G) { const D = G.data, F = D.fin; if (F.over) return; F.over = true; for (const w of ['a', 'b']) { G.card(w, 'gate', null); G.P[w].lift = 0; } G.big('WELL CAUGHT!', `${F.total} of 9`, 1300); G.after(1.5, () => G.win()); },
+  calm(G) { const D = G.data, F = D.fin; if (F.over) return; F.over = true; for (const w of ['a', 'b']) { G.card(w, 'gate', null); G.P[w].lift = 0; G.pose(w, ''); } for (const q of D.bips.list) if (q.act && q.act.n === 'float') q.do('gasp'); G.big('WELL CAUGHT!', `${F.total} of 9`, 1300); G.after(1.5, () => G.win()); },
   floating(G, dt) {
     const D = G.data, F = D.fin; F.t += dt; if (G.host && F.t > SECS && !F.over && !F.sent) { F.sent = true; G.emit('calm', {}); }
     for (const it of G.items) { const q = it.data; if (q.off || it.weight > 1) continue; const f = q.way(G.T); it.pos.set(f.x, f.y, f.z); it.vy = 0; it.yaw += dt * 0.6; if (q.said && G.T - q.said > 0.9) q.said = 0; }
@@ -172,12 +175,12 @@ export default {
     D.padT += rdt; const s = D.spring; if (s) { const u = cl(1 - (s.at - G.T) / 0.28), e = Math.exp(-4.5 * D.padT) * Math.cos(D.padT * 26), k = 0.3 + 0.7 * u; D.padM.position.set(s.from.x + (s.x - s.from.x) * u, s.from.y + (s.y - s.from.y) * u + Math.sin(Math.PI * u) * 0.7, s.from.z + (s.z - s.from.z) * u); D.padM.scale.set(k * (1 - e * 0.1), k * (1 + e * 0.7), k * (1 - e * 0.1)); }
     if (D.kickT) D.kick[D.kickI].rotation.z = (D.kickI ? 1 : -1) * 0.7 * Math.exp(-5 * (G.T - D.kickT)); for (const f of D.flaps) { const i = f.position.x > 0 ? 0 : 1; f.rotation.z = D.rides.some((r) => r.i === i && Math.abs(r.it.pos.x - f.position.x) < 1) ? (i ? 1 : -1) : f.rotation.z * Math.exp(-6 * rdt); }
     // the hand of light
-    const R = D.rope; if (R) { R.t += rdt; const to = R.it ? R.it.pos : R.h || G.P[R.w].pos, on = R.it ? !!R.it.fly && R.t < 1.2 : R.t < 0.2 || (R.t < 1.6 && !!G.P[R.h ? 'a' : 'b'].pull); G.pose('a', on ? (R.h ? 'hang' : 'pull') : ''); D.line.visible = D.hand.visible = on; if (on) { const h = G.FIG.a.hand(D.v = D.v || V()) || D.v; D.line.position.copy(h.isVector3 ? h : D.v); D.v2 = (D.v2 || V()).set(to.x, to.y + (R.h ? 0 : 0.4), to.z); D.line.lookAt(D.v2); const k = Math.min(1, R.t / 0.08); D.line.scale.set(1, 1, Math.max(0.1, D.line.position.distanceTo(D.v2) * k)); D.hand.position.copy(D.line.position).lerp(D.v2, k); } else D.rope = null; }
+    const R = D.rope; if (R) { R.t += rdt; const to = R.it ? R.it.pos : R.h || G.P[R.w].pos, on = R.it ? !!R.it.fly && R.t < 1.2 : R.t < 0.2 || (R.t < 1.6 && !!G.P[R.h ? 'a' : 'b'].pull); G.pose('a', on ? (R.h ? 'fly' : 'glove') : ''); D.line.visible = D.hand.visible = on; if (on) { const h = (G.FIG.a.tip || G.FIG.a.hand)(D.v = D.v || V()) || D.v; D.line.position.copy(h.isVector3 ? h : D.v); D.v2 = (D.v2 || V()).set(to.x, to.y + (R.h ? 0 : 0.4), to.z); D.line.lookAt(D.v2); const k = Math.min(1, R.t / 0.08); D.line.scale.set(1, 1, Math.max(0.1, D.line.position.distanceTo(D.v2) * k)); D.hand.position.copy(D.line.position).lerp(D.v2, k); } else { D.rope = null; G.FIG.a.aim = null; } }
     const g = G.playing && G.moves('a') && !R ? this.target(G) : null; D.aim.visible = !!g; if (g) { const h = g.it ? g.it.h * 0.5 : g.h != null ? 0.6 : 0.8; D.aim.position.set(g.pos.x, g.pos.y + h, g.pos.z); D.aim.rotation.set(Math.PI / 2 * 0.86, 0, 0); D.aim.scale.setScalar((g.it ? Math.max(0.9, g.it.h * 0.75) : 1.1) * (1 + 0.07 * Math.sin(t * 7))); } if (G.moves('a') && D.hotA !== !!g) G.hot('a', 'power', D.hotA = !!g);
     ['a', 'b'].forEach((w, i) => { const it = G.P[w].carry, m = D.mark[i], q = G.playing && G.moves(w) && it && it.weight < 2 && !D.fin ? this.throwTo(G, w) : null; m.visible = !!q; if (q) m.position.set(q.x, q.y + (q.to === 'a' || q.to === 'b' ? 0.9 : 0), q.z); });
-    this.scatter(G, rdt); D.alive.draw(rdt);
+    this.scatter(G, rdt); D.alive.draw(rdt); D.lens.length = 0; for (const v of window.TT.view()) D.lens.push(v.cam); D.bips.update(rdt, { t: G.T, people: [G.P.a, G.P.b], cams: D.lens });
   },
-  end(G) { G.pose('a', ''); for (const w of ['a', 'b']) { G.P[w].lift = 0; G.card(w, 'gate', null); } },
+  end(G) { for (const w of ['a', 'b']) { G.pose(w, ''); if (G.FIG[w].gadget) G.FIG[w].gadget(null); } G.FIG.a.aim = null; for (const w of ['a', 'b']) { G.P[w].lift = 0; G.card(w, 'gate', null); } },
 
   // ---------- peas without weight: they hang in the air and get out of the way when somebody runs through (until the engine's scatter.js is there)
   crumbs(G) { const n = 90, I = new THREE.InstancedMesh(G.paint(new THREE.SphereGeometry(0.09, 8, 6), 0x8ad06a), G.mat('matt', { vertexColors: true }), n), A = [], box = [[0, -14.5, 5, 3], [0, -1.5, 13, 4], [0, 6, 14, 3], [17, 1, 4, 11], [-13.5, -1, 2, 11], [-2, 16, 9, 4]]; for (let i = 0; i < n; i++) { const b = box[i % box.length], h = V(b[0] + G.rnd(-0.5, 0.5) * b[2], G.rnd(0.35, 1.7), b[1] + G.rnd(-0.5, 0.5) * b[3]); A.push({ h, p: h.clone(), v: V() }); } I.userData.noCast = true; I.frustumCulled = false; G.add(I); G.data.peas = { I, A, M: new THREE.Matrix4() }; },
