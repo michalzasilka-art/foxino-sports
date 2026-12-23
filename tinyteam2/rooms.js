@@ -8,6 +8,7 @@ import { WORLDS } from '/sports/toy/toykit.js?v=4';
 import { MOODS } from '/sports/mood.js?v=4';
 
 export const ROOMS = {
+  space: { sky: [0x141a5c, 0x4a4ac0, 0xb48af0], stars: 0.55, clouds: 0.25, haze: 0x7f86d8, fog: [70, 260], sun: [0xfff4e4, 50], moon: 1.5, amb: [0xc8d0f4, 0x9a96c8], lamp: 0xffc98a, gold: 0xffc24a, main: 0xf0594a, floor: 0x4a4a90, shadow: 0x5a5aa8 },   // (Coder 1, only for the grey level: Coder 3's future.js takes its place)
   map: { sky: [0x120b33, 0x5a2f7e, 0xf07a9c], stars: 1, clouds: 0.8, haze: 0x3a1c40, fog: [52, 150], sun: [0xa9b0ff, 48], moon: 0.95, amb: [0x6a55a0, 0x4a2c3c], lamp: 0xffb45c, gold: 0xffc46a, main: 0xd98a2c, floor: 0x5a3324, shadow: 0x3a2560 },
   kitchen: { sky: [0x120b33, 0x5a2f7e, 0xf07a9c], stars: 1, clouds: 0.8, haze: 0x36190f, fog: [42, 150], sun: [0xb0a8f0, 48], moon: 0.72, amb: [0x6e4a68, 0x5e3420], lamp: 0xffb04e, gold: 0xffc865, main: 0xd98a2c, floor: 0x5a3324, shadow: 0x3a2560 },
   sink: { sky: [0x0b1436, 0x2a4a86, 0x9c7ad0], stars: 1, clouds: 0.6, haze: 0x0c3040, fog: [42, 150], sun: [0xb4ccff, 54], moon: 1.05, amb: [0x4f6aa8, 0x1f5a60], lamp: 0x6ff0e0, gold: 0xffd48a, main: 0x1f9c98, floor: 0x1f4a52, shadow: 0x23406e },
