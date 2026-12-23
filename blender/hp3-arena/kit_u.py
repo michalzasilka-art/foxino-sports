@@ -10,6 +10,8 @@ SRC = open(HERE_ + '/kit.py', encoding='utf8').read()
 exec(compile(SRC[:SRC.index("json.dump(dict(detail=DETAIL")], 'kit.py', 'exec'), globals())
 import ku_stand as KS
 import ku_steel as KT
+import ku_pipe as KP
+import ku_show as KW
 from ku_lib import *
 
 HAVE = json.load(open(HERE_ + '/../../sports/snow/models/hp3/arena-kit.json', encoding='utf8'))
@@ -46,6 +48,15 @@ if want('stand'):
 if want('ring'):
     take('ring', [piece('tmp', *KT.ring_u())], [48])
     take('ring_legs', [piece('tmp', KT.legs_u())], [60])
+if want('pipe'):
+    take('pipe', [KP.pipe_u(0), KP.pipe_u(1)], [20, 46])
+    take('pipe_in', [KP.pipe_in_u()], [60]), take('pipe_out', [KP.pipe_out_u()], [60])
+    AM = AMAX
+    take('pipe_track_a', [KP.track_u(AM * .97, -7, -AM * .97, 7, .17)[0]], [60]), take('pipe_track_b', [KP.track_u(-AM * .96, -5.5, AM * .90, 6.2, .14)[0]], [60])
+if want('mast'):
+    take('mast', [piece('tmp', *KW.mast_u(MH, FOOT, TILT))], [48])
+if want('stand_end'):
+    take('stand_end_a', [piece('tmp', course(KW.stand_end_u(-1)))], [45]), take('stand_end_b', [piece('tmp', course(KW.stand_end_u(1)))], [45])
 
 # ================================================================ out
 seats = [[k, round(x, 3), round(a, 3), round(z, 3), 0, 1, 0] for k, x, a, z in KS.places()]

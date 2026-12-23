@@ -15,8 +15,33 @@ ARG = sys.argv[sys.argv.index('--') + 1:]
 DIR, ONLY = ARG[0], ARG[1:]
 sys.path.insert(0, os.path.expanduser('~/.claude/skills/blender-asset-qa/scripts'))
 import qa_check
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kit_lib import CO, PI                                       # the course: what lies over a piece in the game
 
 SIDE = ('stand_', 'level_')                                         # only seen from the pipe's side, in a row without gaps
+ZZ = CO.C['moments']['big']['bridge']['s'] - 102
+
+
+def snow_over(name, P):
+    """the world's own snow over a piece that is open there: quads in Blender's directions round the piece's place"""
+    pl = P[name]['place'][0]
+    s0 = pl['s']
+    p0, h0, y0 = CO.pos(s0, 0), CO.heading(s0), CO.y(s0)
+    sn, cs = math.sin(h0), math.cos(h0)
+
+    def at(s, d, h):
+        p = CO.pos(s, d)
+        x, z = p[0] - p0[0], p[-1] - p0[-1]
+        return (x * cs - z * sn, -(x * sn + z * cs), h - y0)
+    ln = {'scaffold': (ZZ + 18, ZZ + 81, 4.06, lambda s: CO.y(min(s, ZZ + 79.99)) - .47), 'landing': (ZZ + 112.0, ZZ + 124, 4.4, lambda s: CO.y(max(s, ZZ + 112.2)) - .02),
+          'big-kicker': (ZZ + 60, ZZ + 80.1, 3.5, lambda s: CO.y(min(s, ZZ + 79.99)) + 5.4 * max(0, (s - ZZ - 64) / 16) ** 1.5 - .1)}[name]
+    q, n = [], 40
+    for i in range(n):
+        a, b = (ln[0] + (ln[1] - ln[0]) * (i + j) / n for j in (0, 1))
+        q.append([at(a, -ln[2], ln[3](a)), at(b, -ln[2], ln[3](b)), at(b, ln[2], ln[3](b)), at(a, ln[2], ln[3](a))])
+    return q
+
+
 bad = 0
 for kit in ('arena-kit-u', 'arena-big-u'):
     f = f'{DIR}/{kit}-full.glb'
@@ -81,7 +106,21 @@ for kit in ('arena-kit-u', 'arena-big-u'):
                 VV, FF = V, F
                 R = np.linalg.norm(V.max(0) - V.min(0)) / 2
                 c = (V.max(0) + V.min(0)) / 2
+                extra = []
+                if name in ('scaffold', 'landing', 'big-kicker'):
+                    extra = snow_over(name, K['pieces'])
+                elif name in ('pipe', 'pipe_in', 'pipe_out'):      # the ground under the snow
+                    lo = float(V[:, 2].min()) - 30
+                    extra = [[(-60, -60, lo), (60, -60, lo), (60, 60, lo), (-60, 60, lo)]]
+                if extra:
+                    b = len(VV)
+                    VV = np.concatenate([VV, np.array(extra, float).reshape(-1, 3)])
+                    FF = np.concatenate([FF, [t for j in range(len(extra)) for t in ((b + 4 * j, b + 4 * j + 1, b + 4 * j + 2), (b + 4 * j, b + 4 * j + 2, b + 4 * j + 3))]])
                 eyes = [V3(c) + V3((math.cos(t) * math.cos(u), math.sin(t) * math.cos(u), math.sin(u))) * R * q for t in np.arange(0, math.tau, math.tau / 12) for u in (-.35, 0, .4, .9) for q in (.55, 1.4)]
+            if name in ('pipe', 'pipe_in', 'pipe_out'):            # the lens is over the snow
+                fall = (CO.y(960) - CO.y(1000)) / 40
+                L_ = float(-V[:, 1].min())
+                eyes = [V3((d, -a, h_ - fall * a)) for d in (-9.5, -6, -2, 0, 2, 6, 9.5) for a in (.1 * L_, .5 * L_, .9 * L_) for h_ in ((8.4, 11) if abs(d) > 7 else (3.4, 6, 11))]
             tree = BVHTree.FromPolygons([V3(v) for v in VV], [tuple(int(j) for j in q) for q in FF], all_triangles=True)
             A, B, C = VV[FF[:, 0]], VV[FF[:, 1]], VV[FF[:, 2]]
             N = np.cross(B - A, C - A)
@@ -97,7 +136,7 @@ for kit in ('arena-kit-u', 'arena-big-u'):
                     if ix is None:
                         continue
                     hit += 1
-                    if ix >= len(F) * 3 if name.startswith(SIDE) else False:
+                    if ix >= (len(F) * 3 if name.startswith(SIDE) else len(F)):
                         continue
                     if N[ix] @ np.array(d) > 1e-12:
                         inside += 1

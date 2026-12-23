@@ -62,7 +62,7 @@ def boards_u(g0, l):
     n, g = 4, Geo()
     w = SL / n
     if l == 0:
-        g.add(tone(skin([[(x, a, z) for x, z in ((.06, -.72), (.06, .02), (.02, .10), (.08, .30))] for a in (A0, -2, 0, 2, A1)], out=lambda p: (-1, 0, 0)), 'tar', .34, .5, (-.7, .1, .16)))
+        g.add(tone(skin([[(x, a, z) for x, z in ((.06, -.72), (.06, .02), (.02, .10), (.075, .30), (.075, 1.87))] for a in (A0, -2, 0, 2, A1)], out=lambda p: (-1, 0, 0)), 'tar', .34, .5, (-.7, .1, .16)))
         for i in range(n):
             a = A0 + w * (i + .5)
             g.add(box(.17, w - .07, 1.66, (.055, a, .15), .065, 2, 'pad2' if i % 2 else 'pad', .22, .30, 'r', grad=(.15, 1.8, .34)))

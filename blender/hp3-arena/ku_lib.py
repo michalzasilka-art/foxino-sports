@@ -166,3 +166,37 @@ def mirror(o, name):
 def piece(name, g, lp=None, reach=.55):
     """painted with dark creases -> an object (with lamps: two materials)"""
     return pair(name, g, lp, reach=reach)
+
+
+def arrays(o):
+    """an object -> its points, normals, faces, colours, picture places, material names, material of each face (one normal and one place for each point, as kit_lib.mesh writes them)"""
+    me = o.data
+    n = len(me.vertices)
+    V, N, U, C = np.zeros(n * 3, 'f4'), np.zeros((n, 3), 'f4'), np.zeros((n, 2), 'f4'), np.zeros(n * 4, 'f4')
+    me.vertices.foreach_get('co', V)
+    li = np.array([l.vertex_index for l in me.loops])
+    N[li] = np.array([c.vector[:] for c in me.corner_normals], 'f4')
+    if me.uv_layers:
+        uv = np.zeros(len(li) * 2, 'f4')
+        me.uv_layers[0].data.foreach_get('uv', uv)
+        U[li] = uv.reshape(-1, 2)
+    me.color_attributes[0].data.foreach_get('color', C)
+    return V.reshape(-1, 3), N, [tuple(p.vertices) for p in me.polygons], C.reshape(-1, 4)[:, :3], U, [m.name for m in me.materials], [p.material_index for p in me.polygons]
+
+
+def merge(name, objs):
+    """several objects -> one with their materials (the pipe's snow with its picture and the things that stand on it)"""
+    V, N, F, C, U, M, names = [], [], [], [], [], [], []
+    k = 0
+    for o in objs:
+        v, n, f, c, u, m, fm = arrays(o)
+        V.append(v), N.append(n), C.append(c), U.append(u)
+        F += [tuple(i + k for i in t) for t in f]
+        for x in m:
+            if x not in names:
+                names.append(x)
+        M += [names.index(m[i]) for i in fm]
+        k += len(v)
+    for o in objs:
+        bpy.data.objects.remove(o)
+    return mesh(name, np.concatenate(V), np.concatenate(N), F, np.concatenate(C), np.concatenate(U), mats=names, fm=M)
