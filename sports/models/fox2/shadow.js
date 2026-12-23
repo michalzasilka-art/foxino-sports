@@ -9,7 +9,7 @@ import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 const FILES = new Map();
 export async function lightShadow({ THREE, fox }) {
   try {
-    const f = new URL(`fox2-${fox.sport}-shadow.glb?v=1`, import.meta.url).href; if (!FILES.has(f)) FILES.set(f, fetch(f).then((r) => { if (!r.ok) throw new Error('did not load: ' + f); return r.arrayBuffer(); }).catch((e) => { FILES.delete(f); throw e; }));
+    const f = new URL(`fox2-${fox.sport}-shadow.glb?v=2`, import.meta.url).href; if (!FILES.has(f)) FILES.set(f, fetch(f).then((r) => { if (!r.ok) throw new Error('did not load: ' + f); return r.arrayBuffer(); }).catch((e) => { FILES.delete(f); throw e; }));
     const buf = await FILES.get(f), L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = (await L.parseAsync(buf.slice(0), '')).scene, by = {}, all = [], out = [];
     fox.bones.Hips.traverse((b) => { if (b.isBone) by[b.name] = b; }); g.traverse((o) => { if (o.isSkinnedMesh) all.push(o); }); if (!all.length || all.some((o) => o.skeleton.bones.some((b) => !by[b.name]))) throw new Error('other bones');
     fox.root.updateMatrixWorld(true);

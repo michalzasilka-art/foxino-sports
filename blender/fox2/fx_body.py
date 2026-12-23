@@ -139,7 +139,7 @@ def shorts():
                 s, co = np.sin(t), np.cos(t); k = 1.10 if i in (7, 8, 9, 10) and y < .30 else 1.; P.append(A(cx + rx * k * np.sign(s) * abs(s) ** .90, y, cz + (zf if co > 0 else zb * k) * np.sign(co) * abs(co) ** .87))
             return P
         L = loop
-        for y, cx, rx, zf, zb, wl, part in ((.312, .0530, .0500, .073, .064, .80, 'shorts'), (.282, .0640, .0525, .072, .064, 1., 'shorts'), (.262, .0705, .0545, .073, .065, 1., 'shorts'), (.2535, .0720, .0550, .0735, .0655, 1., 'shorts'), (.2540, .0720, .0505, .0690, .0610, 1., 'lining'), (.284, .0640, .0455, .062, .055, 1., 'lining')):
+        for y, cx, rx, zf, zb, wl, part in ((.312, .0520, .0495, .069, .062, .80, 'shorts'), (.282, .0605, .0495, .056, .0565, 1., 'shorts'), (.262, .0630, .0462, .049, .0535, 1., 'shorts'), (.2535, .0640, .0460, .0480, .0530, 1., 'shorts'), (.2540, .0640, .0418, .0438, .0488, 1., 'lining'), (.272, .0610, .0405, .045, .047, 1., 'lining'), (.280, .0590, .0290, .032, .033, 1., 'lining')):
             P = ring(y, cx, rx, zf, zb); P = P if side > 0 else [q * [-1, 1, 1] for q in P]
             if side < 0: P = [P[8 - i] for i in range(9)] + [P[10], P[9]]
             nw = c.pts(P, {pre + 'UpLeg': wl, 'Hips': 1 - wl}); c.strip(nw, L, 'slining' if part == 'lining' else part); L = nw
