@@ -1,7 +1,7 @@
 // FOXINO SPORTS · PADDLING, the new one (23 Dec 2026, C1): the end of the race. The boats have turned round to the people: the winner's dragon in front, low and close to the lens, his crew with
 // their arms up, the others behind him and the full stand behind them all, confetti; first a close look at Foxino. The board with the places is the Mountain Bike's.
 //   const END = makeEnd(E, { C, S, FX, SP, SND });  await END.show([{ b, name, time, me }, …])  (by place)   END.update(rdt)  while END.on   END.hide()
-const FACE = { fox: 'foxino', bear: 'bear', hare: 'hare', rob: 'rob', friend: 'foxino', owl: 'cat' }, esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+const FACE = { fox: 'foxino', friend: 'fox' }, esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const S1 = 431, TURN = 1.42, SPOT = [[0, 0], [-3.5, -3.4], [3.6, -4.2], [-7.2, -7.2], [7.2, -8]];   // (S1: between the stands; every boat's place beside and behind the winner's, in his boat's metres: x left, z ahead)
 
 const MEDAL = { 3: ['#ffc928', '#c98a12', '#ffe68f'], 2: ['#cfd6ea', '#8d96b8', '#f4f7ff'], 1: ['#e39a5e', '#a8623a', '#ffcfa3'] };
@@ -10,24 +10,24 @@ const medalSVG = (m) => { const c = MEDAL[m]; return c ? `<svg viewBox="0 0 120 
 // the board with the places and the medal over the winners (Aqua Islands uses them too):  const B = makeBoard();  B.rows([{ name, time, head, me }, …])  B.medal(3 gold .. 1 bronze, 0 none)  B.set('on' | 'gone' | '')
 export function makeBoard() {
   let el = document.getElementById('pdBoard'); if (!el) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); el = document.createElement('div'); el.id = 'pdBoard'; document.body.appendChild(el); } let md = document.getElementById('pdMedal'); if (!md) { md = document.createElement('div'); md.id = 'pdMedal'; document.body.appendChild(md); }
-  return { el, md, rows(list) { el.innerHTML = list.map((e, i) => `<div class="r${i + 1}${e.me ? ' me' : ''}"><b>${i + 1}</b><img alt="" src="/sports/snow/ui/mtb/head-${e.head || 'foxino'}.webp"><span>${esc(e.name)}</span><i>${esc(e.time)}</i></div>`).join(''); }, medal(m) { md.innerHTML = medalSVG(m); }, set(c) { el.className = md.className = c; }, get up() { return !!el.className; } };
+  return { el, md, rows(list) { el.innerHTML = list.map((e, i) => `<div class="r${i + 1}${e.me ? ' me' : ''}"><b>${i + 1}</b><img alt="" src="${e.face || `/sports/snow/ui/mtb/head-${e.head || 'foxino'}.webp`}"><span>${esc(e.name)}</span><i>${esc(e.time)}</i></div>`).join(''); }, medal(m) { md.innerHTML = medalSVG(m); }, set(c) { el.className = md.className = c; }, get up() { return !!el.className; } };
 }
 
 export function makeEnd(E, { C, S, FX, SP, SND }) {
   const { THREE } = E, BD = makeBoard(); let done = null, burst = 0; const v = new THREE.Vector3(), O = {};
   const END = { on: false, t: 0, list: [],
     async show(list, hold = 6.4) {
-      END.hide(); END.list = list; END.on = true; END.t = 0; burst = 0; E.slow = 1; { const rp = E.scene.getObjectByName('pdRopes'); if (rp) rp.visible = false; const at = list.map((_, i) => i), me = list.findIndex((e) => e.me); const by = innerWidth < innerHeight ? 1 : 2; if (me > 0 && me !== by) { at[me] = by; at[by] = me; } const f = Math.sin(TURN), h = Math.cos(TURN); list.forEach((e, i) => { const b = e.b, [x, z] = SPOT[at[i]]; Object.assign(b, { s: S1 - x * f + z * h, d: x * h + z * f - 1, so: 0, dd: 0, v: 0, fin: true, cheer: 1, mess: 0, rock: 0, yaw: TURN + [0, -0.06, 0.08, -0.1, 0.12][at[i]], on: true }); }); }   // (his own boat is always the winner's neighbour; on a wide screen on the right, the board is on the left)
+      END.hide(); END.list = list; END.on = true; END.t = 0; burst = 0; E.slow = 1; { const rp = E.scene.getObjectByName('pdRopes'); if (rp) rp.visible = false; const at = list.map((_, i) => i), me = list.findIndex((e) => e.me); const by = innerWidth < innerHeight ? 1 : 2; if (me > 0 && me !== by) { at[me] = by; at[by] = me; } const f = Math.sin(TURN), h = Math.cos(TURN); list.forEach((e, i) => { const b = e.b, [x, z] = SPOT[at[i]]; Object.assign(b, { s: S1 - x * f + z * h, d: x * h + z * f - 1, so: 0, dd: 0, v: 0, fin: true, cheer: 1, mess: 0, rock: 0, yaw: TURN + [0, -0.06, 0.08, -0.1, 0.12][at[i]], on: true }); e.b.drummer.f.rotation.y = 0.25; }); }   // (the drummers turn to the people, too; his own boat is always the winner's neighbour; on a wide screen on the right, the board is on the left)
       END.rows(list); BD.set(''); { const p = list.findIndex((e) => e.me); BD.medal(p < 3 ? 3 - p : 0); } document.body.classList.add('toypod', 'pdend');
       E.snapCam(); await new Promise((res) => { const t0 = END.t, tap = () => { if (END.t > 2.6) fin(); }, fin = () => { removeEventListener('pointerdown', tap); done = null; res(); }; done = fin; addEventListener('pointerdown', tap); E.until(() => !END.on || END.t - t0 > hold).then(fin); }); BD.set('gone'); },
     // the lines of the board (again when the friend's own time comes in)
-    rows(list) { BD.rows(list.map((e) => ({ ...e, head: FACE[e.b.team] || 'fox' }))); },
+    rows(list) { BD.rows(list.map((e) => ({ ...e, face: `/sports/snow/ui/pd2/head-${FACE[e.b.team] || e.b.team}.webp` }))); },
     update(rdt) { END.t += rdt; if (END.t > 2.2 && !BD.up) BD.set('on'); const w = END.list[0]; if (w && burst < 5 && END.t > [0.3, 1.9, 2.7, 3.7, 5][burst]) { const b = END.list[Math.min(burst ? burst - 1 : 0, END.list.length - 1)].b; FX.confetti(v.set(b.x, 3.4, b.z), 1.5, 34); if (burst === 1 && SND) SND.crowd(0.9); burst++; } },
     // close to him from beside his boat, then from the front, far enough for the first three heads
     camera(cam) { const b = S.me, pt = innerWidth < innerHeight, f = Math.sin(b.a), h = Math.cos(b.a), W1 = (x, y, z) => new THREE.Vector3(b.x + h * x + f * z, y + b.y * 0.6, b.z - f * x + h * z), t = END.t;
-      if (t < 1.75) { const u = ease(t / 1.75); cam(W1(2.3 - 0.35 * u, 1.9 + 0.2 * u, -0.1 - 0.5 * u), W1(0, 1.25, -2.7), pt ? 60 : 52, t < 0.05); return; }
+      S.me.clear = t < 2.3;   /* (the two in front of him hold their paddles up: not over his face) */ if (t < 1.75) { const u = ease(t / 1.75); cam(W1(2.3 - 0.35 * u, 1.9 + 0.2 * u, -0.1 - 0.5 * u), W1(0, 1.25, -2.7), pt ? 60 : 52, t < 0.05); return; }
       const u = ease((t - 1.75) / 2.6), w = END.list[0].b, F1 = Math.sin(w.a), H1 = Math.cos(w.a), W2 = (x, y, z) => new THREE.Vector3(w.x + H1 * x + F1 * z, y, w.z - F1 * x + H1 * z), dr = 0.25 * Math.sin(t * 0.35); cam(pt ? W2(2.9 - 0.5 * u + dr, 1.0 + 0.55 * u, 8.7 + 1.9 * u) : W2(1.9 - 0.4 * u + dr, 0.95 + 0.45 * u, 8.6 + 1.0 * u), pt ? W2(-1.7, 0.15, 0) : W2(-2.6 * u, 1.3, 0), pt ? 53 : 56, !END.cut2); END.cut2 = true; },
-    hide() { if (done) done(); const rp = E.scene.getObjectByName('pdRopes'); if (rp) rp.visible = true; END.on = false; END.cut2 = false; BD.set(''); document.body.classList.remove('toypod', 'pdend'); for (const e of END.list) { e.b.yaw = 0; e.b.cheer = 0; } END.list = []; } };
+    hide() { if (done) done(); const rp = E.scene.getObjectByName('pdRopes'); if (rp) rp.visible = true; END.on = false; END.cut2 = false; BD.set(''); document.body.classList.remove('toypod', 'pdend'); for (const e of END.list) { e.b.yaw = 0; e.b.cheer = 0; e.b.drummer.f.rotation.y = Math.PI; } END.list = []; } };
   void SP; return END;
 }
 const CSS = `

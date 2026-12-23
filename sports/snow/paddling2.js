@@ -7,9 +7,9 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { LOW } from '/sports/perf.js?v=4';
 import { MOODS } from '../mood.js?v=4';
-import { WORLDS, toyWorld, applyToy } from '../toy/toykit.js?v=3';
+import { WORLDS, toyWorld, applyToy } from '../toy/toykit.js?v=4';
 import { makeFastAsk } from '../toy/toyask.js?v=3';
-import { makeToyFx } from '../toy/toyfx.js?v=3';
+import { makeToyFx } from '../toy/toyfx.js?v=5';
 import { makeScreens } from '../toy/toyui.js?v=1';
 import * as C from './pd2course.js?v=1';
 import { makeWater } from './pd2water.js?v=1';
@@ -47,9 +47,9 @@ export default {
     THREE = E.THREE; S.E = E; _V = new THREE.Vector3(); document.body.classList.add('pd2'); if (!document.getElementById('pd2Css')) { const st = document.createElement('style'); st.id = 'pd2Css'; st.textContent = CSS; document.head.appendChild(st); }
     E.scene.traverse((x) => { if (x.isDirectionalLight && x.castShadow) E.sun = x; });
     prog(10, 'Melting the ice…'); TW = toyWorld(E, 'fjord', { fog: [70, 420], ahead: new THREE.Vector3(0, 0, 1) }); W = makeWater(E, C, { low: LOW }); E.groundAt = null; E.drawDist = 900;
-    prog(30, 'Painting the dragons…'); const GL = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), KIT = await loadKit(E, GL, { low: LOW, have: { boats: true, crew: false, paddles: false } }); const party = /[?&]party=1/.test(location.search) && window.parent !== window, teams = party ? ['fox', 'friend', 'rob', 'bear', 'hare'] : ['fox', 'rob', 'hare', 'bear', 'owl']; F = makeFleet(E, C, W, { teams, low: LOW, kit: KIT }); S.boats = F.boats; S.me = F.boats[0]; S.friend = party ? F.boats[1] : null;
+    prog(30, 'Painting the dragons…'); const GL = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), KIT = await loadKit(E, GL, { low: LOW, have: { boats: true, crew: true, paddles: true, ice: true } }); const party = /[?&]party=1/.test(location.search) && window.parent !== window, teams = party ? ['fox', 'friend', 'rob', 'bear', 'hare'] : ['fox', 'rob', 'hare', 'bear', 'owl']; F = makeFleet(E, C, W, { teams, low: LOW, kit: KIT }); S.boats = F.boats; S.me = F.boats[0]; S.friend = party ? F.boats[1] : null;
     if (S.friend) S.friend.g.add(S.tag = nameTag(E, friendName(E))); await this.fox(E, GL); prog(55, 'Growing the pines…'); LAND = await makeWorld(E, { C, GL, low: LOW, winter: true, W });
-    FA = makeFastAsk(E, { total: QN, burst: 'drops', gap: 0 }); if (FA.warmFx) FA.warmFx(); BAR = makeBar(); FX = makeToyFx(E, { low: LOW }); FX.warm(); UI = S.ui = makeScreens(E, { game: 'paddling' }); SP = makeSpray(E, W, { low: LOW }); SND = makePdSound(E); BIG = makeBig(E, { C, W, S, SP, FX, SND, low: LOW, find: LAND.find }); END = makeEnd(E, { C, S, FX, SP, SND }); LAND.SP = SP; LAND.wave = (x, z) => W.wave(x, z); LAND.crowd.build([[0, 2.5, -10], [0, 2.5, 440]]);
+    FA = makeFastAsk(E, { total: QN, burst: 'drops', gap: 0 }); if (FA.warmFx) FA.warmFx(); BAR = makeBar(); FX = makeToyFx(E, { low: LOW }); FX.warm(); UI = S.ui = makeScreens(E, { game: 'paddling' }); SP = makeSpray(E, W, { low: LOW }); SND = makePdSound(E); BIG = makeBig(E, { C, W, S, SP, FX, SND, low: LOW, find: LAND.find }); LAND.big = () => BIG.id; END = makeEnd(E, { C, S, FX, SP, SND }); LAND.SP = SP; LAND.wave = (x, z) => W.wave(x, z); LAND.crowd.build([[0, 2.5, -10], [0, 2.5, 440]]);
     this.reset(E); window.PD2 = { S, C, W, F, FA, FX, TW, UI, SP, SND, BIG, END, LAND, game: this }; prog(98, 'Ready to paddle!');
   },
   // Foxino at the back of his boat (pd2fox.js)
@@ -75,8 +75,8 @@ export default {
   // Christmas (from 24 November, the engine calls this with the shared kit): two big trees and a snowman at the start and at the finish, strings of lights over both gates
   async xmas(E, X) {
     if (!X.ok || !LAND) return; const V = (s, d, y = 0) => { const q = C.at(s, d, {}); return new THREE.Vector3(q.x, y, q.z); };
-    for (const s of [0, L]) { const P = []; for (let d = -12; d <= 12.01; d += 4) P.push(V(s - 0.9, d, LAND.gateY ?? 7.2)); X.lights(P, { sag: 0.4, per: 5, size: 0.2, glow: 1.2 }); }
-    for (const [n, s, sd, off, k] of [['XmasTree_Big', 54, 1, 5, 1.5], ['XmasTree_Small', 50, -1, 5, 1.7], ['Snowman', -9, 1, 3, 1.3], ['XmasTree_Big', 464, -1, 6, 1.5], ['XmasTree_Small', 462, 1, 5, 1.7], ['Snowman', 398, -1, 2.6, 1.3]]) { const d = sd * ((sd > 0 ? C.shoreL(s) : C.shoreR(s)) + off), p = V(s, d); p.y = LAND.heightAt(p.x, p.z); const o = X.put(n, p, C.heading(s) + (sd > 0 ? -1.9 : 1.9), k); if (o) o.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.userData.noCast = true; } }); }
+    for (const [s, a, b, y] of [[0, -12.6, -5.6, 7.75], [0, 5.6, 12.6, 7.75], [L, -12, 12, 6.8]]) { const P = [], n = Math.round((b - a) / 4) || 1; for (let i = 0; i <= n; i++) P.push(V(s - 0.45, a + (b - a) * i / n, y)); X.lights(P, { sag: 0.4, per: 5, size: 0.2, glow: 1.2 }); }   // (at the start the dragons' heads stay free)
+    for (const [n, s, sd, off, k] of [['XmasTree_Big', 54, 1, 5, 1.5], ['XmasTree_Small', 50, -1, 5, 1.7], ['Snowman', -9, 1, 3, 1.3], ['XmasTree_Big', 464, -1, 6, 1.5], ['XmasTree_Small', 462, 1, 5, 1.7], ['Snowman', 398, -1, 2.6, 1.3]]) { const light = LOW && n === 'XmasTree_Big'; const d = sd * ((sd > 0 ? C.shoreL(s) : C.shoreR(s)) + off), p = V(s, d); p.y = LAND.heightAt(p.x, p.z); const o = X.put(light ? 'XmasTree_Small' : n, p, C.heading(s) + (sd > 0 ? -1.9 : 1.9), light ? k * 1.5 : k); if (o) { (LAND.xmas = LAND.xmas || []).push(o); o.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.userData.noCast = true; } }); } }
   },
   // one question: six real seconds; the world runs at half speed while he reads (as before)
   async ask(E, i, seed) {
@@ -96,14 +96,14 @@ export default {
   update(E, dt, rdt) {
     const racing = S.phase === 'race' || S.phase === 'done'; if (racing) S.time += dt; S.clock += dt; if (S.phase === 'start') BIG.count(S.t3 += rdt); if (!S.ask) S.sinceAsk += rdt;
     if (S.tag) { const d = E.camera.position.distanceTo(S.friend.g.position), h = Math.max(0.3, d * 0.034); S.tag.scale.set(h * S.tag.userData.k, h, 1); S.tag.visible = !END.on && S.phase === 'race' && !BIG.id && d > 4 && d < 90; }
-    if (END.on) { if (S.friend && S.friend.eta !== friendTime(E) && friendTime(E) && S.board) END.rows(S.board()); S.boats.forEach((b) => { b.v = 0; }); F.update(dt, S.clock); END.update(rdt); FX.update(dt); SP.update(rdt); TW.update(dt); this.camera(E, rdt); W.update(dt, E.camera); LAND.update(dt, E.camera, S); return; }
+    if (END.on) { if (S.friend && S.friend.eta !== friendTime(E) && friendTime(E) && S.board) END.rows(S.board()); S.boats.forEach((b) => { b.v = 0; }); (F.menu = S.phase === 'menu', F.big = BIG.id), F.update(dt, S.clock); END.update(rdt); FX.update(dt); SP.update(rdt); TW.update(dt); this.camera(E, rdt); W.update(dt, E.camera); LAND.update(dt, E.camera, S); return; }
     for (const b of S.boats) {
       const u = cl((b.s + SEAT.bow) / L, 0, 1); if (b === S.me) b.c += (S.pc - b.c) * ease(3, dt); else if (b === S.friend && E.friend && E.friend.c != null) b.c = E.friend.c; else b.c = C.RIVALS[b.team === 'friend' ? 'owl' : b.team](u); const net = b === S.friend && E.friend && E.friend.p != null;   // (a friend's boat is where the friend is)
       const want = !racing ? 0 : b.fin ? 1.2 : C.speedOf(b.c); b.v += (want - b.v) * ease(b.fin ? 0.5 : 1.1, dt); if (net && !b.fin) { const p = E.friend.p; if (p !== b.np) { b.np = p; b.nt = 0; } b.nt = Math.min(0.5, b.nt + dt); b.s += b.v * dt; b.s += (p * L - SEAT.bow + b.v * b.nt - b.s) * ease(3, dt); } else b.s += b.v * dt; b.cheer += ((b.fin ? 1 : 0) - b.cheer) * ease(3, dt);
       if (racing && !b.fin && b.s + SEAT.bow >= L) { b.fin = true; b.finT = S.time; }
     }
     const sprint = S.phase === 'race' && S.me.s > C.SPRINT.s0 && !S.ask; for (const b of S.boats) { b.sprint += ((sprint && !b.fin ? 1.5 : 1) - b.sprint) * ease(3, dt); b.power += ((sprint ? 1.35 : 1) - b.power) * ease(3, dt); }
-    F.update(dt, S.clock); BIG.update(dt, rdt); if (!S.ask) E.slow = BIG.slow; this.splashes(dt); if (S.ask) { S.ask.t += rdt; const beat = Math.sin(S.me.ph * Math.PI * 4); BAR.set(cl(S.ask.t / T_ANS, 0, 1), beat); }
+    (F.menu = S.phase === 'menu', F.big = BIG.id), F.update(dt, S.clock); BIG.update(dt, rdt); if (!S.ask) E.slow = BIG.slow; this.splashes(dt); if (S.ask) { S.ask.t += rdt; const beat = Math.sin(S.me.ph * Math.PI * 4); BAR.set(cl(S.ask.t / T_ANS, 0, 1), beat); }
     FA.update(rdt); FX.update(dt); SP.update(rdt); TW.update(dt); this.camera(E, rdt); W.update(dt, E.camera); LAND.update(dt, E.camera, S); const b = S.me; SND.update({ v: b.v, rough: C.rough(b.s), ph: b.ph, c: b.c, streak: S.streak, ask: !!S.ask, slow: E.timeScale ?? 1, sprint: b.sprint, race: S.phase === 'race' }, rdt); SND.crowd(LAND.loud * (S.ask ? 0.5 : 1)); this.hud(E);
   },
   // the water that paddles and bows throw up, only where the lens can see it; his own stroke is heard
@@ -132,4 +132,5 @@ export default {
 
 const CSS = `
 body.pd2 #startSub { display: none; }
+body.pd2 #tuLine .bar em { background-image: url(/sports/snow/ui/pd2/head-foxino.webp); background-size: 112%; }
 `;

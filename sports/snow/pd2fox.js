@@ -1,8 +1,8 @@
 // FOXINO SPORTS · PADDLING, the new one (23 Dec 2026, C1): Foxino as he always paddles here: his shipped body with the orange and purple kit (the file stays as it is), no tail as in all
-// sports. New on him: the life jacket of the jet ski and the white and purple headband of the poster (models/paddling2/foxgear.glb, made by blender/paddling2/foxgear.cjs for this body).
+// sports. New on him, both from the poster and made for this body: the life vest (models/paddling2/foxvest.glb, Blender A) and the white and purple headband (foxgear.glb, blender/paddling2/foxgear.cjs).
 //   const { g, R } = await loadFoxino(E, GL, { size, at });   g = his group (its origin is where he sits), R = the rower that moves him (pd2row.js)
 import { makeFoxinoGLB } from '/penalty/foxino-glb.js?v=3';
-import { applyToy, toyMaterial } from '../toy/toykit.js?v=3';
+import { applyToy, toyMaterial } from '../toy/toykit.js?v=4';
 import { makeRower, MIXAMO } from './pd2row.js?v=1';
 
 const KIT = { shirt: '#6a35c9', trim: '#ffffff', shorts: '#6a35c9', socks: '#ffffff', boots: '#ffc23a' };   // (as on the poster: purple shirt and shorts with a white edge; the orange is the life jacket)
@@ -31,16 +31,34 @@ function hems(THREE, m) {
   P.needsUpdate = J.needsUpdate = W.needsUpdate = true; g.computeBoundingSphere(); return n;
 }
 
+// his fur in the deep purple of the poster (Coder 2, pk2fox.js): the pinkish magenta of the texture (hue about 308) turns to 268; orange, cream, mouth and kit keep their colours
+const sst = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+// under the vest: the lower edge of the football shirt is painted yellow and white there. A mask of the triangles round his hips, so that only this place turns to the shorts' purple
+function hipMask(THREE, m, w, h) {
+  const g = m.geometry, P = g.attributes.position, U = g.attributes.uv, I = g.index, B = m.skeleton.bones, hy = new THREE.Vector3().setFromMatrixPosition(m.skeleton.boneInverses[B.findIndex((b) => /Hips$/.test(b.name))].clone().invert()).y, J = g.attributes.skinIndex, W = g.attributes.skinWeight, own = (v) => { let b = 0, k = 0; for (let e = 0; e < 4; e++) if (W.getComponent(v, e) > b) { b = W.getComponent(v, e); k = J.getComponent(v, e); } return B[k].name; };
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = x.strokeStyle = '#fff'; x.lineWidth = 3; const f = m.material.map && m.material.map.flipY; for (let i = 0; i < I.count; i += 3) { const t = [I.getX(i), I.getX(i + 1), I.getX(i + 2)], y = (P.getY(t[0]) + P.getY(t[1]) + P.getY(t[2])) / 3; if (y < hy - 0.075 || y > hy + 0.1 || !t.every((v) => /Hips$|Spine$|UpLeg$/.test(own(v)))) continue; x.beginPath(); t.forEach((v, k) => { const a = U.getX(v) * w, b = (f ? 1 - U.getY(v) : U.getY(v)) * h; if (k) x.lineTo(a, b); else x.moveTo(a, b); }); x.closePath(); x.fill(); x.stroke(); }
+  return x.getImageData(0, 0, w, h).data;
+}
+export function purple(img, mask = null) {
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const I = g.getImageData(0, 0, c.width, c.height), d = I.data;
+  if (mask) for (let i = 0; i < d.length; i += 4) { if (mask[i + 3] < 128) continue; const r = d[i], gr = d[i + 1], b = d[i + 2], mx = Math.max(r, gr, b), mn = Math.min(r, gr, b), D = mx - mn, yel = D > 60 && mx === r && gr > b + 40 && gr > r * 0.5, whi = D < 60 && mx > 120; if (yel || whi) { const k = mx / 255; d[i] = 122 * k; d[i + 1] = 62 * k; d[i + 2] = 214 * k; } }
+  for (let i = 0; i < d.length; i += 4) { const r = d[i], gr = d[i + 1], b = d[i + 2], mx = Math.max(r, gr, b), mn = Math.min(r, gr, b), D = mx - mn; if (D < 36 || gr !== mn) continue; const h = mx === r ? 360 + 60 * (gr - b) / D : 240 + 60 * (r - gr) / D, w = sst(276, 290, h) * (1 - sst(328, 344, h)); if (w <= 0) continue; const H = 266 + (h - 308) * 0.3, V = Math.min(255, mx * 1.12), s = Math.min(1, D / mx), lo = V * (1 - s), R = lo + (V - lo) * Math.max(0, (H - 240) / 60); d[i] = r + (R - r) * w; d[i + 1] = gr + (lo - gr) * w; d[i + 2] = b + (V - b) * w; }
+  g.putImageData(I, 0, 0); return c;
+}
 export async function loadFoxino(E, GL, { size = 1.9, y = 0, z = 0 } = {}) {
-  const { THREE } = E, [f, gear] = await Promise.all([GL.loadAsync('/penalty/models/foxino-football.glb?v=1'), GL.loadAsync('models/paddling2/foxgear.glb?v=1')]), raw = f.scene; raw.updateMatrixWorld(true); const fox = makeFoxinoGLB(raw); try { const K = {}; for (const k in KIT) { const c = new THREE.Color(KIT[k]).convertLinearToSRGB(); K[k] = c; } await fox.setKit(K); /* (the paint is mixed in screen colours) */ } catch (e) { /* (the football kit stays) */ }
-  let body = null; raw.traverse((o) => { if (o.isSkinnedMesh) body = o; }); const map = body.material.map; if (map) map.colorSpace = THREE.SRGBColorSpace; const info = noTail(THREE, body); info.hems = hems(THREE, body); body.material = toyMaterial('plastic', { map, kick: 0.9, cap: 0.12 });
-  // jacket and headband: on his own skeleton
-  let gm = null; gear.scene.traverse((o) => { if (o.isMesh) gm = o; }); const wear = new THREE.SkinnedMesh(gm.geometry, toyMaterial('plastic', { vertexColors: true, kick: 0.9 })); wear.name = 'pdWear'; body.parent.add(wear); wear.position.copy(body.position); wear.quaternion.copy(body.quaternion); wear.scale.copy(body.scale); wear.updateMatrixWorld(true); wear.bind(body.skeleton, body.bindMatrix.clone());
-  for (const m of [body, wear]) { m.castShadow = true; m.frustumCulled = false; }
+  const { THREE } = E, [f, gear, vest] = await Promise.all([GL.loadAsync('/penalty/models/foxino-football.glb?v=1'), GL.loadAsync('models/paddling2/foxgear.glb?v=1'), GL.loadAsync('models/paddling2/foxvest.glb?v=1')]), raw = f.scene; raw.updateMatrixWorld(true); const fox = makeFoxinoGLB(raw); try { const K = {}; for (const k in KIT) { const c = new THREE.Color(KIT[k]).convertLinearToSRGB(); K[k] = c; } await fox.setKit(K); /* (the paint is mixed in screen colours) */ } catch (e) { /* (the football kit stays) */ }
+  let body = null; raw.traverse((o) => { if (o.isSkinnedMesh) body = o; }); let map = body.material.map; if (map && map.image) { const a = map; map = new THREE.CanvasTexture(purple(a.image, hipMask(THREE, body, a.image.width, a.image.height))); map.flipY = a.flipY; map.wrapS = a.wrapS; map.wrapT = a.wrapT; map.anisotropy = 4; } if (map) map.colorSpace = THREE.SRGBColorSpace; const info = noTail(THREE, body); info.hems = hems(THREE, body); body.material = toyMaterial('plastic', { map, own: true, kick: 0.5, cap: 0.07, rim: 0.2 });
+  // vest and headband: on his own skeleton
+  const wmat = toyMaterial('plastic', { vertexColors: true, kick: 0.9 }), [wear, band] = [vest, gear].map((file) => { let gm = null; file.scene.traverse((o) => { if (o.isMesh) gm = o; }); const wear = new THREE.SkinnedMesh(gm.geometry, wmat); wear.name = 'pdWear'; body.parent.add(wear); wear.position.copy(body.position); wear.quaternion.copy(body.quaternion); wear.scale.copy(body.scale); wear.updateMatrixWorld(true); wear.bind(body.skeleton, body.bindMatrix.clone()); return wear; });
+  for (const m of [body, wear, band]) { m.castShadow = false; m.userData.noCast = true; m.frustumCulled = false; }
   // his origin = where he sits; fingers closed round the shaft
   const G = new THREE.Group(), root = fox.root; G.add(root); G.updateMatrixWorld(true); const by = {}; raw.traverse((b) => { if (b.isBone) by[b.name.replace(/^mixamorig[:_]?/, '')] = b; }); const p = new THREE.Vector3().setFromMatrixPosition(by.Hips.matrixWorld); root.position.sub(p).add(new THREE.Vector3(0, 0.1, 0)); G.scale.setScalar(size); G.position.set(0, y, z);
   G.updateMatrixWorld(true); const q = new THREE.Quaternion(), wp = (n) => new THREE.Vector3().setFromMatrixPosition(by[n].matrixWorld); for (const s of ['Left', 'Right']) { const H = wp(s + 'Hand'), al = wp(s + 'HandMiddle1').sub(H).normalize(), ac = wp(s + 'HandIndex1').sub(wp(s + 'HandPinky1')).normalize(), pal = al.clone().cross(ac); if (pal.x * (s === 'Left' ? -1 : 1) < 0) pal.negate(); const ax = al.clone().cross(pal).normalize();   // (round this axis a finger bends towards the palm)
     const L = []; for (const n in by) { const h = new RegExp(`^${s}Hand(Index|Middle|Ring|Pinky)([123])$`).exec(n); if (h) L.push([by[n], ax.clone().applyQuaternion(by[n].getWorldQuaternion(q).clone().invert()), [0, 1.1, 1.45, 0.9][+h[2]]]); } const th = by[s + 'HandThumb2']; if (th) L.push([th, ax.clone().applyQuaternion(th.getWorldQuaternion(q).clone().invert()), 0.5]); for (const [b, a, k] of L) b.quaternion.multiply(q.setFromAxisAngle(a, k)); }
-  const R = makeRower(THREE, G, MIXAMO, { size: 1.12 }); R.sit(); return { g: G, R, body, wear, info };
+  const R = makeRower(THREE, G, MIXAMO, { size: 1.12 }); R.sit();
+  // his shadow: a plain body, a head with two ears and two arms on his own bones (6,000 triangles less in the shadow map; nobody can tell the outline apart). In the picture itself they draw nothing
+  { G.updateMatrixWorld(true); const mt = new THREE.MeshBasicMaterial(), v = new THREE.Vector3(), put = (bone, geo, at) => { const n = geo.index ? geo.index.count : geo.attributes.position.count, m = new THREE.Mesh(geo, mt); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; m.name = 'pdFoxShade'; m.onBeforeRender = () => geo.setDrawRange(0, 0); m.onBeforeShadow = () => geo.setDrawRange(0, n); G.add(m); m.position.copy(G.worldToLocal(v.copy(at))); m.scale.setScalar(1 / size); G.updateMatrixWorld(true); bone.attach(m); }, W = (n) => wp(n), S = (x, y, z, r, w, h) => { const g = new THREE.SphereGeometry(r, w, h); g.scale(x, y, z); return g; }, up = (a, k) => W(a).add(new THREE.Vector3(0, k, 0));
+    put(by.Spine1 || by.Spine, S(1, 1.35, 0.85, 0.24, 7, 5), up('Spine1', 0.02)); put(by.Head, S(1, 0.9, 1, 0.36, 9, 6), up('Head', 0.24)); for (const s of [1, -1]) { const e = new THREE.ConeGeometry(0.15, 0.42, 5); e.rotateZ(-s * 0.35); put(by.Head, e, up('Head', 0.6).add(new THREE.Vector3(s * 0.24, 0, 0))); } for (const s of ['Left', 'Right']) { put(by[s + 'Hand'], S(1, 1, 1, 0.09, 5, 4), W(s + 'Hand')); } }
+  return { g: G, R, body, wear, info };
 }
 void applyToy;
