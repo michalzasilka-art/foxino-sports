@@ -1,4 +1,5 @@
 # Planet 2, HOT & COLD: two ideas for the place where fire and ice meet (Blender C, 23 Dec 2026)
+Decided by the lead: A is the level, B is the first and the last picture, light 1. The fine kit: HOTCOLD.md. The rough scripts of this page are in commit 1e5dfa31.
 
 Picture: `1-hot-and-cold-two-ideas.jpg` (left idea A, right idea B; row 1 = light 1, row 2 = light 2, row 3 = split screen, the friendly machine, the end).
 Only rough pieces: `rough.py` builds them, `scenes.js` puts them together with the platform kit, `page.html` is the picture page. Nothing of it is in tinyteam2/models.
