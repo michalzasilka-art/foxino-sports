@@ -6,7 +6,7 @@ import { loadFoxino } from '/penalty/foxino-glb.js?v=3';
 import { mend } from '/penalty/foxmoves.js?v=4';
 import { toyMaterial } from '../toy/toykit.js?v=4';
 
-export const BODY = 'new', NEW_BODY = '../models/fox2/fox2.js?v=1', SHADOW = '../models/fox2/shadow.js?v=1', FAR = '../models/fox2/far.js?v=1';
+export const BODY = 'new', NEW_BODY = '../models/fox2/fox2.js?v=2', SHADOW = '../models/fox2/shadow.js?v=2', FAR = '../models/fox2/far.js?v=2';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 export const KITS = { violet: { shirt: '#ffffff', trim: '#8d3df0', shorts: '#ffffff', socks: '#ffffff', boots: '#a44cf2' }, orange: { shirt: '#ff8a2c', trim: '#ffffff', shorts: '#ffffff', socks: '#ffffff', boots: '#ff7d22' } };
 const TALL = 1.3;   // (metres from the floor to the top of his head in the file, for both bodies)

@@ -1,9 +1,9 @@
 // THE NEW FOXINO, SMALL ON THE SCREEN (Coder 3, 23 Dec 2026). A second Foxino far away (the friend across the net) needs no 17,000 triangles: here the light body (6,500, fox2-*-low.glb) hangs on the same bones.
-//   import { farBody } from '/sports/models/fox2/far.js?v=1';
+//   import { farBody } from '/sports/models/fox2/far.js?v=2';
 //   const fox = await loadFoxino({ THREE, toyMaterial, sport }); await farBody({ THREE, toyMaterial, fox });      (High only: on Low he is the light one already)
 //   fox.choose(camera)      right before every picture: the light body while he is less than a sixth of the picture's height, the fine one otherwise. fox.setKit dresses both
 // If the file doesn't load, he keeps the fine body everywhere (then there is no fox.choose).
-import { loadFoxino } from './fox2.js?v=1';
+import { loadFoxino } from './fox2.js?v=2';
 
 export async function farBody({ THREE, toyMaterial, fox }) {
   if (fox.low) return false;

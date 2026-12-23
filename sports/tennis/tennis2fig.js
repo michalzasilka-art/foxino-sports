@@ -8,7 +8,7 @@
 //   f.look, f.hold, f.slow           the place he looks at (or null), 1 = he waits for an answer, the world's speed (for the breath in slow motion);   f.hop()  the small hop when the other one hits
 //   f.busy, f.t, f.name              the move that is playing; f.update(dt); f.root; f.head(out) f.hand(out) f.sweet(out) world places; f.racket
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { loadBody } from './tennis2body.js?v=2';
+import { loadBody } from './tennis2body.js?v=3';
 import { loadMoves } from '/penalty/foxmoves.js?v=4';
 import { applyToy, toyMaterial, paint } from '../toy/toykit.js?v=4';
 import { makeLife } from '../toy/toylife.js?v=1';
