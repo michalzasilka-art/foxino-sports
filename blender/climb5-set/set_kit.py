@@ -11,7 +11,7 @@ from set_lib import *
 A = sys.argv[sys.argv.index('--') + 1:]
 OUT = A[0]
 os.makedirs(OUT, exist_ok=True)
-MATS = {k: dict(double=k == 'M_ToyLeaf') for k in ('M_Toy', 'M_ToyShiny', 'M_ToyFace', 'M_ToyGlow', 'M_ToyLeaf', 'M_ToyFar', 'M_ToySnow', 'M_ToyStone', 'M_ToyGrass')}
+MATS = {k: dict(double=k in ('M_ToyLeaf', 'M_ToyFlag')) for k in ('M_Toy', 'M_ToyShiny', 'M_ToyFace', 'M_ToyGlow', 'M_ToyLeaf', 'M_ToyFar', 'M_ToySnow', 'M_ToyStone', 'M_ToyGrass', 'M_ToyFlag', 'M_ToyHalo')}
 for grp in A[1:]:
     t, M, info = time.time(), importlib.import_module(grp), {}
     W = getattr(M, 'WORLD', False)

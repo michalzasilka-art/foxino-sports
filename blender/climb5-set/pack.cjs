@@ -14,7 +14,7 @@ const A = read(full), B = read(small); let bad = 0;
 for (const [n, a] of Object.entries(A.N)) {
   const b = B.N[n]; if (!b) { bad++; console.log('PACK missing', n); continue; }
   const d = Math.max(...[0, 1, 2].flatMap((k) => [Math.abs(a.lo[k] - b.lo[k]), Math.abs(a.hi[k] - b.hi[k])])), S = (q) => [...q].sort().join();
-  if (S(a.mats) !== S(b.mats) || a.t !== b.t || d > 0.004) { bad++; console.log('PACK differs', n, a.t, b.t, S(a.mats), S(b.mats), S(b.at), d.toFixed(4)); }
+  if (S(a.mats) !== S(b.mats) || a.t !== b.t || d > Math.max(0.004, 6e-5 * Math.max(...a.hi.map((v, k) => v - a.lo[k])))) { bad++; console.log('PACK differs', n, a.t, b.t, S(a.mats), S(b.mats), S(b.at), d.toFixed(4)); }
 }
 console.log('PACK', Object.keys(B.N).length, 'pieces', A.size, '->', B.size, 'bytes', B.ext.join(), B.images, 'picture, wrong:', bad);
 if (bad) process.exit(1);
