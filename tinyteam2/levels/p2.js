@@ -30,6 +30,7 @@ export default {
   load: (G) => Promise.all([ready(), load(G), /[?&]grey=1/.test(location.search) ? null : loadSpace({ low: G.E.low }).then((s) => { SPACE = s; }).catch(() => null)]),
   build(G) {
     const D = G.data, long = G.mode === 'solo' ? 2 : 1; Object.assign(D, { step: 0, pi: 0, ready: false, on: { a: false, b: false }, aim: { a: null, b: null }, hold: { a: false, b: false }, hk: 0, go: null, T: [], talk: [], g: [], long, hov: { a: HOVER, b: HOVER }, grip: { a: false, b: false }, hint: '', race: { state: 'off', t: 0, v: { a: 0, b: 0 }, z: { a: 0, b: 0 }, x: { a: 0, b: 0 }, fin: {}, first: null }, said: {}, used: [] });
+    for (const w of WHO) G.P[w].held = false;   // (an ending with held: 1 leaves this on the player, and then he cannot jump)
     G.deep = -4.6; G.view = { ...G.view, dist: 8.8, high: 2, pitch: 0.2 }; place(G, D); const zip = D.zip;
     // ---------- what the rays can do. w = whose ray, secs = how long he must hold it there, last = how long it stays so
     const T = (o) => { const t = { k: 0, sent: -9, until: -1, secs: 0.8, r: 0.8, far: 16, last: 0, when: () => true, ...o }; D.T.push(t); return t; };
@@ -152,7 +153,7 @@ export default {
     if (Q.state === 'wait' && G.host && WHO.every((w) => P[w].ground && P[w].pos.z > 111 && P[w].pos.y > 4.8 && Math.abs(P[w].pos.x - SIDE[w] * 7.5) < 2.3) && T - (Q.sent || -9) > 1) { Q.sent = T; G.emit('race', {}); }
     if (Q.state === 'run' || Q.state === 'over') { Q.t += dt; for (const w of WHO) { const p = P[w]; if (Q.fin[w]) { Q.z[w] = P0.lane.z1 + 1; continue; } if (!G.mine(w)) { Q.z[w] = p.pos.z; continue; } const o = Q.z[G.other(w)], far = Q.fin[G.other(w)] ? 0 : o - Q.z[w]; Q.v[w] += (8.2 + cl(far * 0.25, 0, 1.2) - Q.v[w]) * Math.min(1, dt * (Q.v[w] > 8.6 ? 0.9 : 2.2)); const z0 = Q.z[w]; Q.z[w] += Q.v[w] * dt; Q.x[w] = cl(Q.x[w] + p.want.x * dt * 6, -1.55, 1.55);
         D.blocks.forEach((b, i) => { if (b.w === w && !b.open && !b.hit && Q.z[w] > b.z - 1) { b.hit = true; Q.v[w] = 2.4; G.emit('bump', { i }); } }); P0.boost.forEach((bz, i) => { const x = P0.boostX[i]; if (z0 < bz && Q.z[w] >= bz && Math.abs(Q.x[w] - x) < 0.95) { Q.v[w] = Math.min(13, Q.v[w] + 3.6); G.snd.play('whistle', 4); } });
-        const z = Math.min(Q.z[w], P0.lane.z1); G.pull(w, { x: SIDE[w] * P0.lane.x + Q.x[w], y: laneY(z) + 0.02 + LOOK.bowl(Q.x[w]), z }, { speed: 60 }); p.yaw = 0; if (Q.z[w] >= P0.lane.z1) { p.pull = null; p.vel.z = 4.5; Q.z[w] = P0.lane.z1 + 1; if (!p.finS) { p.finS = 1; G.emit('fin', { w }); } } }
+        const z = Math.min(Q.z[w], P0.lane.z1); G.pull(w, { x: SIDE[w] * P0.lane.x + Q.x[w], y: laneY(z) + 0.02 + LOOK.bowl(Q.x[w]), z }, { speed: 60 }); p.yaw = 0; if (Q.z[w] >= P0.lane.z1) { p.pull = null; p.vel.z = 4.5; Q.z[w] = P0.lane.z1 + 1; if (!(Q.told || (Q.told = {}))[w]) { Q.told[w] = 1; G.emit('fin', { w }); } } }
       const goal = Math.min(STOP[4], Q.state === 'over' ? STOP[4] : (Q.z.a + Q.z.b) / 2 + 3.4) - Z0; if (zip.p < goal - 0.005) this.run(D, zip.p + Math.min(goal - zip.p, (Q.state === 'over' ? 9 : 13) * dt)); }
 
     D.lost.tick(dt); this.words(G);
