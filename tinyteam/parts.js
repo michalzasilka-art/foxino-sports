@@ -1,7 +1,7 @@
-// TINY TEAM · the giant household things (23 Dec 2026, Coder 1). All made by code from a few round shapes with the toy material (sports/toy/toykit.js): no files, no text on anything.
+// TINY TEAM · the giant household things (23 Dec 2026, Coder 1). All made by code from a few round shapes with the materials of look.js: matt wood, cloth, paper, wax, brass: no files, no text on anything.
 // One metre in the game = one centimetre of the house: a cup is 9 m high. Every thing stands on y = 0 with its middle at x = z = 0; long things (spoon, pencil, ruler, sock) lie along x.
 //
-//   import { part, PARTS, COLOR, geoOf, sizeOf } from './parts.js?v=1';
+//   import { part, PARTS, COLOR, geoOf, sizeOf } from './parts.js?v=2';
 //   const cup = part('cup', { color: 'red', size: 1 });       // a THREE.Group. color: a name from COLOR or a number; size: 1 = as big as in the house, 0.2 = small enough to carry
 //   cup.userData = { name, word: 'cup', a: 'a cup', many: 'cups', w, h, d,                        (metres, size counted in)
 //                    solids: [{ t: 'cyl', x, y, z, r, h } | { t: 'box', x, y, z, w, h, d, yaw }], (y = the foot; what a player bumps into and stands on, size counted in)
@@ -14,7 +14,7 @@
 // The same thing in the same colour shares its geometry, so twenty blocks cost the memory of one.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-import { toyMaterial, roundBox } from '/sports/toy/toykit.js?v=4';
+import { material, roundBox, kindOf } from './look.js?v=1';
 
 // the colours have names, because "It is under the red car" needs them
 export const COLOR = { red: 0xf4483f, blue: 0x2f7bff, green: 0x3db66b, yellow: 0xffc928, orange: 0xff9130, pink: 0xff7ab8, purple: 0x8b5cf6, white: 0xfff6e8, black: 0x35305c, brown: 0xa8623a, grey: 0x99a2c0 };
@@ -207,14 +207,15 @@ export const PARTS = {
 const DONE = new Map(), OPT = ['nx', 'nz', 'n', 'R', 'on', 'glow', 'band', 'fruit', 'still', 'lite'];
 function build(name, o) {
   const D = PARTS[name]; if (!D) throw new Error('parts.js: no "' + name + '"'); const col = o.color != null ? hexOf(o.color, D.c) : D.c, key = [name, o.color != null ? col : '', ...OPT.map((k) => o[k] ?? '')].join('|'); if (DONE.has(key)) return DONE.get(key);
-  Q = o.lite ? 0.52 : 1; const b = maker(); try { D.f(b, col, o); } finally { Q = 1; } const join = (L) => Object.entries(L).filter(([k]) => k !== 'pivot').map(([kind, gs]) => { const geo = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; geo.computeBoundingBox(); geo.computeBoundingSphere(); return { kind, geo }; });
+  Q = o.lite ? 0.52 : 1; const b = maker(); try { D.f(b, col, o); } finally { Q = 1; } const join = (L) => { const one = [], out = []; for (const [kind, gs] of Object.entries(L)) { if (kind === 'pivot') continue; if (kind === 'glass') { out.push({ kind, gs }); continue; } for (const g of gs) { g.setAttribute('aK', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(kindOf(kind)), 1)); one.push(g); } } if (one.length) out.unshift({ kind: 'mixed', gs: one });   // (one drawing for all of it: aK says what each corner is made of)
+    return out.map(({ kind, gs }) => { const geo = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; geo.computeBoundingBox(); geo.computeBoundingSphere(); return { kind, geo }; }); };
   if (o.still) { for (const n in b.move) { const L = b.move[n]; for (const k in L) if (k !== 'pivot') for (const g of L[k]) (b.L[k] = b.L[k] || []).push(g.translate(...L.pivot)); delete b.move[n]; } }
   const main = join(b.L), move = {}; for (const [n, L] of Object.entries(b.move)) move[n] = { pivot: L.pivot, list: join(L) };
   const box = new THREE.Box3(); for (const m of main) box.union(m.geo.boundingBox); for (const n in move) for (const m of move[n].list) box.union(m.geo.boundingBox.clone().translate(new V3(...move[n].pivot))); const s = box.getSize(new V3()), c = box.getCenter(new V3());
   const solids = b.solids || [D.round ? { t: 'cyl', x: 0, y: box.min.y, z: 0, r: Math.max(s.x, s.z) / 2, h: s.y } : { t: 'box', x: c.x, y: box.min.y, z: c.z, w: s.x, h: s.y, d: s.z, yaw: 0 }];
   const R = { main, move, box, solids, at: b.at, w: s.x, h: box.max.y, d: s.z, tris: [...main, ...Object.values(move).flatMap((m) => m.list)].reduce((n, m) => n + m.geo.index.count / 3, 0) }; DONE.set(key, R); return R;
 }
-const MAT = (kind) => toyMaterial(kind, { vertexColors: true, ...(kind === 'glow' ? {} : {}) });
+const MAT = (kind) => material(kind, { vertexColors: true });
 const AN = /^[aeiou]/i, many = (w) => (/(s|x|ch|sh)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's');
 // the words of a thing: { word, a: 'an egg' | 'some milk', many: 'eggs' }
 export function wordOf(name) { const D = PARTS[name] || {}, word = D.word || name; return { word, a: D.u ? 'some ' + word : (AN.test(word) ? 'an ' : 'a ') + word, many: D.u ? word : D.pl || many(word), some: !!D.u }; }
