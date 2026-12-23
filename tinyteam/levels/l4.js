@@ -4,10 +4,10 @@
 //        A fork with tunnels asks a sentence of the packages, and there are two word gates on foot (at the start and at the stop halfway).
 // The line is one function of z: x(z) = how far the way he took lies to the side, y(z) = the bridge. Where the train is = one formula of G.T, changed only by events of the host, so it is the same on both devices.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeProps, makeClay, cl, sm } from '../props.js?v=3';
-import { floorMaterial, lantern, mushroom, string, material } from '../look.js?v=3';
-import { THEMES, rng, listing, word, pic, sheetUrl, SHEET_COLS, SHEET_CELL, ready } from '../words.js?v=4';
-import { drops } from '../things.js?v=5';
+import { makeProps, makeClay, cl, sm } from '../props.js?v=4';
+import { floorMaterial, lantern, mushroom, string, material } from '../look.js?v=4';
+import { THEMES, rng, listing, word, pic, sheetUrl, SHEET_COLS, SHEET_CELL, ready } from '../words.js?v=5';
+import { drops } from '../things.js?v=6';
 import { WHO } from '../ui.js?v=4';
 
 const PI = Math.PI, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -164,11 +164,11 @@ function rooms(G, D, K) {
     for (const s of [-1, 1]) for (let z = a + 0.5, i = 0; z < b; i++) { const kind = KINDS.find((k) => z >= k[0] && z < k[1]); const x = clear(z, s), what = kind ? kind[2] : 'none'; let step = 4; const at = (o) => ({ x: s * (x + o), z });
       if (x > 23) { z += 4; continue; }
       if (what === 'books') { const w = 23.6 - x; if (i % 7 === 3) { let y = 0; for (let k = 0; k < 3; k++) { const h = 1.1 + (k % 2) * 0.35; C.box({ x: s * (x + 3.2), y, z: z + 2.6, yaw: (k - 1) * 0.12, w: 6, h, d: 4.8, color: BOOKS[R.int(8)], k: 'cloth' }); C.box({ x: s * (x + 3.1), y: y + 0.16, z: z + 2.6, yaw: (k - 1) * 0.12, w: 6, h: h - 0.32, d: 4.9, color: 0xc8a468, k: 'paper' }); y += h; } K.stand(C, { x: s * (x + 1.4), y, z: z + 2.6, h: 1.1, ch: 1.8, wake: 26, r: 12, k: 1.15 }); step = 5.4; } else { const d = 1.4 + R() * 1.7, h = 4 + R() * 4.4; C.box({ x: s * (x + 0.4 + w / 2), z: z + d / 2, w, h, d: d * 0.96, color: BOOKS[R.int(8)], k: 'cloth' }); for (const q of [0.14, 0.8]) C.box({ x: s * (x + 0.36), y: h * q, z: z + d / 2, w: 0.14, h: 0.24, d: d * 0.97, color: BRASS, k: 'brass' }); step = d; } }
-      else if (what === 'pencils') { for (let k = 0; k < 2; k++) { const px = x + 1 + R() * (22 - x), h = 7 + R() * 8, c = [0x8a2f3a, 0x2c5a8a, 0x2f6a4a, 0xa8661a, 0x5a3a8a][R.int(5)]; C.in({ x: s * px, z: z + R() * 3, roll: (R() - 0.5) * 0.12, pitch: (R() - 0.5) * 0.12, yaw: R() * 3 }, () => { C.turn({ pts: [[0.62, 0], [0.62, h]], n: 7, color: c, k: 'wood' }); C.turn({ y: h, pts: [[0.62, 0], [0.2, 1.3]], n: 7, color: 0xd8ac78, k: 'wood' }); C.turn({ y: h + 1.3, pts: [[0.2, 0], [0, 0.5]], n: 6, color: c }); }); } if (i % 5 === 2) mushroom(C, { ...at(-0.6), s: 0.9 + R() * 0.4, yaw: R() * 6, glow: i % 2 ? 0x6ff0d8 : 0xb49aff, color: 0x4a3090, MAG: M, wake: 30, r: 11, k: 1.1 }); step = 3.4 + R() * 1.4; }
+      else if (what === 'pencils') { for (let k = 0; k < 2; k++) { const px = x + 1 + R() * (22 - x), h = 7 + R() * 8, c = [0x8a2f3a, 0x2c5a8a, 0x2f6a4a, 0xa8661a, 0x5a3a8a][R.int(5)]; C.in({ x: s * px, z: z + R() * 3, roll: (R() - 0.5) * 0.12, pitch: (R() - 0.5) * 0.12, yaw: R() * 3 }, () => { C.turn({ pts: [[0.62, 0], [0.62, h]], n: 6, color: c, k: 'wood' }); C.turn({ y: h, pts: [[0.62, 0], [0.2, 1.3]], n: 6, color: 0xd8ac78, k: 'wood' }); C.turn({ y: h + 1.3, pts: [[0.2, 0], [0, 0.5]], n: 4, color: c }); }); } if (i % 5 === 2) mushroom(C, { ...at(-0.6), s: 0.9 + R() * 0.4, yaw: R() * 6, glow: i % 2 ? 0x6ff0d8 : 0xb49aff, color: 0x4a3090, MAG: M, wake: 30, r: 11, k: 1.1 }); step = 3.4 + R() * 1.4; }
       else if (what === 'blocks') { const n = 1 + R.int(4), c = [0x7a2a34, 0x2c4a86, 0x2c5a44, 0x9a6420, 0x5a2f72]; for (let k = 0; k < n; k++) C.box({ x: s * (x + 2.2 + (R() - 0.5)), y: k * 3.4, z: z + 1.8, yaw: (R() - 0.5) * 0.5, w: 3.4, h: 3.36, d: 3.4, color: c[R.int(5)], k: 'wood' }); if (n > 2) C.turn({ x: s * (x + 2.2), y: n * 3.4, z: z + 1.8, pts: [[2.3, 0], [0, 3.2]], n: 4, yaw: PI / 4, color: c[R.int(5)], k: 'wood' }); if (n > 1) C.box({ x: s * (x + 0.42), y: 3.4 * (n - 1) + 1, z: z + 1.8, w: 0.3, h: 1.5, d: 1.1, color: 0xffb860, grad: 0, k: 'lampglass' }); if (i % 6 === 1) lantern(C, { ...at(-0.8), s: 1.05, MAG: M, wake: 30, r: 13, k: 1.1 }); step = 4.6 + R() * 1.6; }
       else if (what === 'mushrooms') { mushroom(C, { ...at(1 + R() * 3), s: 1 + R() * 1.1, yaw: R() * 6, glow: i % 2 ? 0x6ff0d8 : 0xb49aff, color: i % 3 ? 0x4a3090 : 0x5a2f86, MAG: M, wake: 32, r: 12, k: 1.15 }); step = 6 + R() * 3; }
       z += step; }
-    if (!C.empty) K.far(G.add(center(C.mesh({ name: 'side' + a, cast: false }))), 125); }
+    if (!C.empty) K.far(G.add(center(C.mesh({ name: 'side' + a, cast: false }))), 112); }
   // carpets under the stations, light on the way
   K.rug({ x: 0, z: 26, w: 26, d: 40, dark: 0x1a1250, mid: 0x44308e, gold: 0xffd88a, pale: 0xe4e0ff, motif: 'moon', seed: 5 }); K.rug({ x: 6, z: HALT, w: 22, d: 34, dark: 0x4c1410, mid: 0x9c4014, gold: 0xffcb6a, pale: 0xfff0c8, motif: 'star', seed: 3 });
   for (const [x, z, r, k] of [[0, 0, 13, 1.2], [6, 18, 12, 0.9], [-6, 26, 12, 0.8], [5, 39, 12, 1.1], [8, HALT - 4, 13, 1.2], [9, HALT + 10, 11, 1]]) M.lamp({ x, z, r, k, color: 0xffa552 }); for (let z = 58; z < END; z += 15) M.lamp({ x: ((z * 7) % 9) - 4, z, r: 13, k: 0.5, color: (z / 15) % 2 < 1 ? 0xffa552 : 0xa48cff });

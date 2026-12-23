@@ -8,12 +8,12 @@
 //   const S = station(G, { x, y, z, near, ask(seed), done(first) }); S.update(dt)                                                          one has the word, the other one two pictures over two buttons
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-import { part, geoOf, matOf, hexOf } from './parts.js?v=4';
-import { pic, rng, opposites, action } from './words.js?v=4';
+import { part, geoOf, matOf, hexOf } from './parts.js?v=5';
+import { pic, rng, opposites, action } from './words.js?v=5';
 import { WHO } from './ui.js?v=4';
 import { LOOK, KIND } from './tones.js?v=3';
-import { kindOf, LIGHT } from './look.js?v=3';
-import { makeClay } from './clay.js?v=3';
+import { kindOf, LIGHT } from './look.js?v=4';
+import { makeClay } from './clay.js?v=4';
 import { carpetPic } from './carpets.js?v=1';
 const TAU = Math.PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
 export const ease = sm, clamp = cl;

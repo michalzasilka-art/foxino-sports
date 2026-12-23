@@ -12,11 +12,11 @@ import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { makeBlobs } from '/sports/toy/toykit.js?v=4';
 import { loadFoxino } from '/sports/models/fox2/fox2.js?v=2';
 import { POSES } from '/penalty/foxino.js';
-import { material, makeMagic, CSS as LOOKCSS } from './look.js?v=3';
-import { makeClay } from './clay.js?v=3';
+import { material, makeMagic, CSS as LOOKCSS } from './look.js?v=4';
+import { makeClay } from './clay.js?v=4';
 import { icon, drawIcon } from './icons.js?v=2';
 import { paperPic, ringPic, ink } from './carpets.js?v=1';
-import { scenery } from './mapworld.js?v=3';
+import { scenery } from './mapworld.js?v=4';
 import { MOODS } from '/sports/mood.js?v=4';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), PI = Math.PI, sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
