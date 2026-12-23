@@ -221,7 +221,89 @@ def winter_u(g, l):
     return g
 
 
+def sheet2(g, rows, cols, t, h):
+    """one cloth, t thick on both sides of its rows, a colour for every strip"""
+    q, m = skin(rows), len(rows[0])
+    for s in (1, -1):
+        for i in range(len(rows) - 1):
+            k = Geo()
+            A, B = ([k.v(q.V[j] + q.N[j] * (s * t), q.N[j] * s) for j in range(i_ * m, i_ * m + m)] for i_ in (i, i + 1))
+            k.strip(A, B, False)
+            c = cols[i % len(cols)]
+            g.add(k.look(c, ao=0, fn=lambda p, n, _, d, c=c: (c, clamp(h + .25 * n.z), 0)))
+
+
+def cloth(g, a, w, front, back, cols, n=5, fringe=True, sway=0.0):
+    """a scarf or a blanket that hangs over the front rail: striped, seen from both sides"""
+    x0, z0, r = .30, H1 + .98, .0405
+    P = [(x0 - r - .012 * math.sin(3 * u), z0 - front * (1 - u)) for u in [k / n for k in range(n)]]
+    P += [(x0 - r * math.cos(t), z0 + r * math.sin(t)) for t in (0, pi / 4, pi / 2, 3 * pi / 4, pi)]
+    P += [(x0 + r + .010 * math.sin(3 * u), z0 - back * u) for u in [(k + 1) / 3 for k in range(3)]]
+    m = 4 if w > .4 else 2
+    rows = [[(x + (.014 * math.sin(j * 2.6 + i * .7) if not n <= i < n + 5 else 0), a + sway * max(0, 1 - i / n) + w * (j / m - .5) * (1 - .10 * max(0, 1 - i / n)), z) for j in range(m + 1)] for i, (x, z) in enumerate(P)]
+    sheet2(g, rows, cols, .004, .46)
+    if fringe:
+        for row, c in ((rows[0], cols[0]),):
+            for j in range(6):
+                y = lerp(row[0][1], row[-1][1], (j + .5) / 6)
+                g.add(flat([(row[0][0] - .004, y - .016, row[0][2] + .004), (row[0][0] - .006, y, row[0][2] - .075), (row[0][0] - .004, y + .016, row[0][2] + .004)], (-1, 0, 0), c, .5))
+    return g
+
+
+def cup(g, a, ramp):
+    """a cup of cocoa on the coral edge"""
+    c = V3((.055 + FX, a, 2.062))
+    g.add(tone(lathe([(.034, 0), (.044, .012), (.050, .105), (.053, .112), (.045, .112), (.043, .092)], 12).move(c), ramp, .44, .36, ao=0))
+    g.add(disc(c + U3 * .088, U3, .044, .008, 10, 'woodk', .22, .2, ao=0))
+    g.add(bar([c + V3((0, .048, .090)), c + V3((0, .082, .082)), c + V3((0, .086, .048)), c + V3((0, .046, .028))], .009, 5, ramp, .44, .36, ao=0))
+
+
+def bell(g, a, s=1.0):
+    """a cowbell on a strap round the rail"""
+    z = H1 + .98
+    g.add(bar([(.258, a, z - .20 * s), (.252, a, z - .02), (.262, a, z + .040), (.300, a, z + .052), (.338, a, z + .040), (.345, a, z - .02), (.268, a, z - .20 * s)], .013, 4, 'rail', .40, .3, dome=False, ao=0))
+    b = lathe([(.0, .0), (.034 * s, -.004), (.050 * s, -.030 * s), (.066 * s, -.120 * s), (.080 * s, -.150 * s), (.072 * s, -.150 * s), (.0, -.09 * s)][::-1], 12)
+    g.add(tone(b.move((.250, a, z - .185 * s)), 'sun', .40, .42, ao=0))
+    g.add(tone(lathe([(0, -.035), (.020, -.018), (.014, .010), (0, .06)], 6).move((.250, a, z - .185 * s - .09 * s - .045)), 'iron2', .5, .3, ao=0))
+
+
+def things_u(g):
+    """what the first row brought along: scarves and a blanket over the rail, cowbells, a drum, cups on the edge, a pennant by the stairs"""
+    z = H1 + .98
+    cloth(g, -2.42, .20, .62, .36, ('rail', 'white', 'rail', 'sun'), sway=.05)
+    cloth(g, .28, .19, .50, .44, ('teal', 'white'), sway=-.04)
+    cloth(g, 3.10, .20, .66, .30, ('plum', 'sun', 'plum', 'white'), sway=.03)
+    cloth(g, 1.42, .86, .54, .30, ('plum', 'teal', 'plum', 'white'), n=8, fringe=False)
+    bell(g, -1.36), bell(g, 2.36, 1.15)
+    cup(g, -1.86, 'rail'), cup(g, .92, 'teal'), cup(g, 1.22, 'white')
+    X_ = X.frame(V3((-1, 0, 0)), (0, 0, 1))                       # the drum hangs on the rail and looks at the pipe
+    c = V3((.235, -.52, H1 + .56))
+    g.add(tone(X.aim(lathe([(0, -.150), (.205, -.150), (.225, -.140), (.225, -.112), (.206, -.108), (.206, -.022), (.225, -.018), (.225, .010), (.205, .020)], 20), c, X_), 'rail', .42, .36, ao=0))
+    g.add(tone(X.aim(lathe([(.205, .020), (0, .027)], 20), c, X_), 'white', .62, .2, ao=0))
+    for k in range(10):                                            # its cords
+        t, u = tau * k / 10, tau * (k + .5) / 10
+        f = lambda t, d: c + V3((-d, .216 * math.cos(t), .216 * math.sin(t)))
+        g.add(bar([f(t, -.010), f(u, -.120)], .007, 3, 'white', .6, .2, dome=False, ao=0))
+    for m in (-1, 1):
+        g.add(bar([c + V3((.06, m * .15, .15)), (.30, -.52 + m * .19, z)], .012, 4, 'woodk', .4, .3, dome=False, ao=0))
+    a = -3.28                                                      # the pennant: a long triangle in stripes
+    g.add(bar([(.262, a, H1 + .28), (.225, a, H1 + 2.12)], .015, 6, 'woodk', .5, .3))
+    for k in (.36, .95):
+        g.add(collar((.262 - .020 * (k - .28), a, H1 + k), U3, .030, .05, 6, 'sun', .5, 0, .015))
+    n = 10
+    rows = []
+    for i in range(n + 1):
+        u = i / n
+        h = .46 * (1 - u) + .015
+        zc = H1 + 1.86 - .10 * u * u
+        rows.append([(.228 + .050 * u ** .7 * math.sin(6.2 * u - .4), a + .92 * u, zc + h * (v - .5)) for v in (0, .5, 1)])
+    sheet2(g, rows, ('plum', 'plum', 'sun'), .003, .48)
+    return g
+
+
 def stand_u(l):
     g, lp = Geo(), Geo()
     boards_u(g, l), rows_u(g, l), back_u(g, lp, l), winter_u(g, l)
+    if l == 0:
+        things_u(g)
     return g, lp

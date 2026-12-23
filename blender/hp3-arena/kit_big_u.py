@@ -26,7 +26,7 @@ if want('level'):
         g, lp = KS.stand_u(l)
         near.append(piece('tmp', course(g), course(lp)))
     left = [mirror(o, 'tmp') for o in near]
-    take('level_R', near, [20, 52]), take('level_L', left, [20, 52])
+    take('level_R', near, [32, 66]), take('level_L', left, [32, 66])
 if want('gate'):
     take('gate', [piece('tmp', *KT.gate_u(frame_at(GS), CO.y(GS), GS, CO.ground))], [70])
 

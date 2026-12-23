@@ -247,7 +247,7 @@ def scaffold_u(at, SS, W0, UND, BENT, ZZ):
             g.add(rp(a + U3 * .26, b + U3 * .26, .014, 3, 'zinc'))
             if j % 2 == 0:                                         # small warm lamps on every second post
                 g.add(disc(a + U3 * 1.12, U3, .060, .07, 6, 'iron2', .4, .3, ao=0))
-                lights(lp, bulb(a + U3 * 1.225, .062, 6), '#FFD489')
+                lights(lp, bulb(a + U3 * 1.225, .062, 10), '#FFD489')
             if j % 5 == 1:
                 g.add(snowpath([a.lerp(b, k / 5) + U3 * 1.165 for k in range(6)], .15, .07, tuple(o.normalized()), j + (sd > 0) * 50))
             if j % 3 == 1:
@@ -280,7 +280,7 @@ def kicker_u(at, KS_, ZZ):
         for k in range(1, n, 2):                                   # lamps along it, outside
             c = E[k] + o * .19 - U3 * .02
             g.add(rp(E[k] - U3 * .12 + o * .10, c - U3 * .03, .026, 4, 'iron2'))
-            lights(lp, bulb(c, .058, 6), '#FFD489')
+            lights(lp, bulb(c, .055, 11), '#FFD489')
         g.add(bar([p + o * .185 - U3 * .055 for p in E], .016, 3, 'tar', .4, .3, dome=False, ao=0))
         st = [4, 7, 10, 13, 16, 19, 22, 25]                        # the frame: posts, two ledgers, crossed braces, plates
         lo = lambda k: at(ss[k], sd * 3.72, line(ss[k]) - .5)

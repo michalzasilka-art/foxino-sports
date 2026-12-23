@@ -44,7 +44,7 @@ if want('stand'):
         g, lp = KS.stand_u(l)
         near.append(piece('tmp', course(g, S), course(lp, S)))
     left = [mirror(o, 'tmp') for o in near]
-    take('stand_R', near, [20, 52]), take('stand_L', left, [20, 52])
+    take('stand_R', near, [30, 62]), take('stand_L', left, [30, 62])
 if want('ring'):
     take('ring', [piece('tmp', *KT.ring_u())], [48])
     take('ring_legs', [piece('tmp', KT.legs_u())], [60])

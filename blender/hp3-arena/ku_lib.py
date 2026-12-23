@@ -17,6 +17,8 @@ T.RAMPS.update({
     'tar': ('#5A6286', '#3A4166', '#272C4E', '#171A36'),
     'zinc': ('#DCE4F6', '#A3AECB', '#6B76A2', '#3E4574'),          # bright pipes
     'woodk': ('#F0C48E', '#C08A58', '#8A5650', '#52344C'),
+    'teal': ('#6FE0D0', '#22A096', '#166F72', '#174650'),          # cloth, as the people wear it
+    'plum': ('#BE96FF', '#7E4EE2', '#5733AA', '#362171'),
 })
 T.LAB = {k: [T.oklab(T.s2l(T.hexrgb(h))) for h in v] for k, v in T.RAMPS.items()}
 tau, pi = math.tau, math.pi
@@ -137,14 +139,16 @@ def flat(P, n, ramp, h, ao=0.0):
     return q.look(ramp, ao=1 if ao else 0, fn=lambda p, m, _, d: (ramp, h(p) if callable(h) else h, clamp(d * ao)))
 
 
-def bent(P, ramp, h, n=None):
+def bent(P, ramp, h, n=None, t=0.0):
     """a thin cloth or sheet seen from both sides: rows of points"""
     g = Geo()
     for s in (1, -1):
         q = skin(P)
         if s < 0:
             q.N = [-m for m in q.N]
-            q.F = [t[::-1] for t in q.F]
+            q.F = [f[::-1] for f in q.F]
+        if t:                                                      # t = half its thickness
+            q.V = [v + m * t for v, m in zip(q.V, q.N)]
         q.look(ramp, ao=0, fn=lambda p, m, _, d: (ramp, clamp(h + .25 * m.z), 0))
         g.add(q)
     return g

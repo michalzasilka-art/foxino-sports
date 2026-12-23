@@ -15,7 +15,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { load as loadU, getJson, uFile } from '/sports/ultra.js?v=1';
-import { makeCrowd } from '../toy/crowd/toycrowd2.js?v=4';
+import { makeCrowd } from '../toy/crowd/toycrowd2.js?v=5';
 
 const FILE = '/sports/snow/models/hp3/arena-kit', BIG = '/sports/snow/models/hp3/arena-big', V = '?v=2', cl = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 const TINT = [];
@@ -67,9 +67,10 @@ export async function makeArena(E, T, o = {}) {
     items.push(it); }
   let podium = null; if (nodes.podium) { podium = new THREE.Group(); podium.name = 'Podium'; nodes.podium.traverse((x) => { if (x.isMesh) { const w = new THREE.Mesh(metres(x), mat(x.material, x.geometry)); w.userData.noCast = true; podium.add(w); } }); }
 
-  if (NEW) { const seats = [], rows = []; for (const [r, x, , z] of K.seats.at) if (!rows[r]) rows[r] = [x, z]; const N = low ? 6 : 8, L = 8;   // (a stand is 8 m long; eight people in a row, on Low six)
+  if (NEW) { const FRONT = { 0: 9, 1: 9, 2: 11, 3: 8, 4: 15, 5: 13, 6: 15, 7: 9, 8: 7, 9: 4 };   // (Ultra: the first two rows hold something more often)
+    const seats = [], rows = []; for (const [r, x, , z] of K.seats.at) if (!rows[r]) rows[r] = [x, z]; const N = low ? 6 : 8, L = 8;   // (a stand is 8 m long; eight people in a row, on Low six)
     for (const it of items) { if (it.ppl) { for (const p of it.ppl) seats.push({ x: p.x, y: p.y, z: p.z, face: p.face, row: 0, u: (it.s % 60) / 60, it }); continue; } if (!it.fans) continue;
-      const sd = it.side === 'R' ? 1 : -1, fall = it.kind === 'stand' ? K.fall : 0; const sit = (r, x, a, z) => { v.set(-sd * x, z - fall * a, a).applyMatrix4(it.m); seats.push({ x: v.x, y: v.y, z: v.z, face: it.h + sd * Math.PI / 2, row: r, u: ((it.s + a) % 60) / 60, it }); }; if (o.ultra && K.seats.ultra) { for (const [r, x, a, z] of K.seats.ultra) sit(r, x, a, z); continue; }
+      const sd = it.side === 'R' ? 1 : -1, fall = it.kind === 'stand' ? K.fall : 0; const sit = (r, x, a, z) => { v.set(-sd * x, z - fall * a, a).applyMatrix4(it.m); seats.push({ x: v.x, y: v.y, z: v.z, face: it.h + sd * Math.PI / 2, row: r, u: ((it.s + a) % 60) / 60, it, ...(o.ultra && r < 2 ? { kinds: FRONT } : null) }); }; if (o.ultra && K.seats.ultra) { for (const [r, x, a, z] of K.seats.ultra) sit(r, x, a, z); continue; }
       rows.forEach(([x, z], r) => { for (let i = 0; i < N; i++) { const a = (i + 0.5 + (r % 2 ? 0.22 : -0.22) + (rnd() - 0.5) * 0.3) * L / N - L / 2; sit(r, x + (rnd() - 0.5) * 0.12, a, z); } }); }
     CR = makeCrowd(E, seats, { toyMaterial: o.toyMaterial, season: 'winter', colors: 'halfpipe', low, parent: root, size: 1.16, calm: 0.22, far: 74, tiny: 42, show: (p) => p.it.open, ...(o.crowdOptions || {}) }); await CR.ready; }
 
