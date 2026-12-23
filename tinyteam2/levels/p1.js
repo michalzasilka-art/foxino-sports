@@ -53,7 +53,7 @@ export default {
     G.on('boing', ({ w }) => { D.padT = 0; if (D.padL) D.padL.hit(1); G.snd.play('boing'); G.launch(w, UP, null, 1); D.hov[w] = HOVER; });
     G.on('glove', ({ id, w, h }) => {
       const it = id && G.items.find((q) => q.id === id), p = G.P.a; D.rope = { it, w, h: h != null ? D.handles[h] : null, t: 0 }; G.FIG.a.aim = it ? it.pos : h != null ? D.handles[h].pos : p.pos; G.FIG.a.fire && G.FIG.a.fire(1); G.snd.play('whistle', 1);
-      if (it) { if (it.held || it.fly) return; it.data.way = null; if (it.weight > 1 || p.carry) it.to(V(p.pos.x + Math.sin(p.yaw) * 1.6, p.pos.y + 0.55, p.pos.z + Math.cos(p.yaw) * 1.6), 0.7, 0.5, () => this.hang(it)); else { const s = 0.3 + it.pos.distanceTo(p.pos) * 0.035; it.to('a', s, 0.6); G.after(Math.max(0, s - 0.15), () => G.act('a', 'catch')); } }
+      if (it) { if (it.held || it.fly) return; it.data.way = null; if (it.weight > 1 || p.carry) it.to(V(p.pos.x + Math.sin(p.yaw) * 1.6, p.pos.y + 0.55, p.pos.z + Math.cos(p.yaw) * 1.6), 0.7, 0.5, () => this.hang(it, G)); else { const s = 0.3 + it.pos.distanceTo(p.pos) * 0.035; it.to('a', s, 0.6); G.after(Math.max(0, s - 0.15), () => G.act('a', 'catch')); } }
       else if (h != null) { const t = D.handles[h].to; G.pull('a', { x: t[0], y: t[1], z: t[2] }, { speed: 12 }); } else if (w) G.pull('b', { x: p.pos.x - Math.sin(p.yaw) * 0.9, y: p.pos.y + 0.3, z: p.pos.z - Math.cos(p.yaw) * 0.9 }, { speed: 10 }); });
     // he lets go: the food flies. to = 'tray', 'a', 'b', 'belt0', 'belt1' or 'air' (a place)
     G.on('toss', ({ id, w, to, x, y, z }) => {
@@ -61,7 +61,7 @@ export default {
       if (to === 'tray') it.to(V(TRAY.x + (it.pos.x > 0 ? 0.6 : -0.6), TRAY.y + 0.25, TRAY.z), Math.max(0.35, d(TRAY.x, TRAY.z) / 9), 0.5);
       else if (to === 'a' || to === 'b') { G.say(to, 'Catch!', 700); const s = Math.max(0.3, d(G.P[to].pos.x, G.P[to].pos.z) / 9); it.to(to, s, 0.6); G.after(Math.max(0, s - 0.15), () => G.act(to, 'catch')); }
       else if (to[0] === 'b') { const i = +to[4], b = P0.belts[i]; it.to(V(b.from[0], 0.62, b.from[2]), Math.max(0.3, d(b.from[0], b.from[2]) / 9), 0.6, () => { this.hang(it); D.rides.push({ it, i, t: G.T }); }); }
-      else it.to(V(x, y, z), Math.max(0.25, d(x, z) / 7), 0.05, () => this.hang(it)); });
+      else it.to(V(x, y, z), Math.max(0.25, d(x, z) / 7), 0.05, () => this.hang(it, G)); });
     G.zone({ x: TRAY.x, y: 0, z: TRAY.z, w: 5.7, d: 3.9, h: 2.2, what: 'item' }, (it) => this.serve(G, it));
     D.lost = makeLost(G, { places: P0.bips, words: ['carrot', 'bowl', 'butter', 'juice', 'cake', 'book', 'key'], points: [40, 20], secs: 5, van: P0.van, K: D.K, when: () => D.hey || D.k > 0, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'propeller', 'leaf', 'phones', 'spoon'][i], act: 'wait' }) });
     this.finale(G); D.duel = this.duel(G); G.on('hello', () => { D.hi = G.T; if (D.alive.cheer) D.alive.cheer(); D.bips.tell('right', TRAY); G.big('WELCOME!', 'The guests are hungry', 1500); G.snd.play('bell'); });
@@ -70,7 +70,11 @@ export default {
   },
   // a thing goes back to where it was at the start of the level · it hangs where it is
   home(it) { const q = it.data; q.off = q.gone = 0; q.f = { ...q.f0 }; q.way = q.way0; it.mesh.scale.setScalar(1); it.show(true); it.fly = null; it.vy = 0; },
-  hang(it) { it.data.f = { x: it.pos.x, y: it.pos.y, z: it.pos.z }; },
+  // (G given = he let it go: over the open sky nobody could reach it again and it would hang in the way of his glove, so it swims back to its belt or its place)
+  hang(it, G) {
+    const q = it.data, a = { x: it.pos.x, y: it.pos.y, z: it.pos.z }; q.f = a; if (!G) return; const f = G.W.floor(a.x, a.y + 0.3, a.z, 0.2); if (f && f.y > a.y - 2.2 && !(a.x < -15.6 && a.x > -22.6)) return;
+    const t0 = G.T, to = q.way0 || (() => q.f0); q.way = (t) => { const u = sm((t - t0) / 1.4), w = to(t); return { x: a.x + (w.x - a.x) * u, y: a.y + (w.y - a.y) * u + 1.2 * Math.sin(Math.PI * u), z: a.z + (w.z - a.z) * u }; };
+  },
   start(G) { if (G.FIG.a.gadget) { G.FIG.a.gadget('grab'); G.FIG.b.gadget('spring'); } G.speed('a', 1.35); G.speed('b', 1.35); },
   // the next order: the first two things from the hall, then always something from behind a new gate; in the kitchen a thing for two (host only)
   next(G, k) {
@@ -83,7 +87,7 @@ export default {
   eye(G, D, rdt) { const u = (w) => sm((G.P[w].pos.z + 9.5) / 5), k = (u('a') + u('b')) / 2; D.eyeK = (D.eyeK ?? k) + (k - (D.eyeK ?? k)) * (1 - Math.exp(-2.5 * rdt)); const e = D.eyeK, V = G.view; V.dist = 8.8 - 1.2 * e; V.pitch = 0.2 + 0.2 * e; V.high = 2 - 0.3 * e; },
   // where he should go now (guide.js draws the arrows): to the hall, with food to the tray or the belt, else to a closed gate or into the part where something of the order is. In that part he looks for himself
   goal(G, w) {
-    const D = G.data, p = G.P[w].pos, k = p.z < -5 && Math.abs(p.x) < 6 ? 'd' : p.z > 11.7 ? 'b' : p.x > 10.4 ? 'l' : p.x < -10.4 ? 'r' : 'c', hall = { x: 0, z: -1.4, in: 'c', stop: 0.3 }; if (D.fin || D.busy || D.duel.on) return null; if (!D.need) return k === 'd' ? hall : null; if (G._gates.some((g) => g.state === 'ask' && !g.away) || (D.lost.at && !D.lost.at.away)) return null;
+    const D = G.data, p = G.P[w].pos, k = p.z < -5 && Math.abs(p.x) < 6 ? 'd' : p.z > 11.7 ? 'b' : p.x > 10.4 ? 'l' : p.x < -10.4 ? 'r' : 'c', hall = { x: 0, z: -1.4, in: 'c', stop: 0.3 }; if (D.fin || D.busy || D.duel.on) return null; if (!D.need) return k === 'd' ? hall : null; if (G._gates.some((g) => g.state === 'ask' && !g.away) || (D.lost.at && !D.lost.at.away && p.distanceTo(D.lost.at.at) < 12)) return null;
     const c = G.P[w].carry, need = D.need.filter((q) => q.got < q.c), at = { l: [12.2, 1.8], r: [-12.2, 1.8], b: [0, 13.6] }; if (c) { if (!need.some((q) => q.n === c.data.n)) return null; if (c.weight < 2 && (k === 'l' || k === 'r')) return { x: k === 'l' ? 13.2 : -13.2, z: -3.3, in: k, stop: 0.6 }; return { x: TRAY.x, z: TRAY.z, in: 'c', stop: 2.6, mid: true }; }
     const parts = [...new Set(need.map((q) => (G.items.find((it) => it.data.n === q.n && !it.data.off && !it.held) || { data: {} }).data.k).filter(Boolean))]; if (parts.includes(k)) return null; const shut = parts.filter((q) => D['g' + q] && !D['g' + q].open), go = shut[0] || (w === 'a' ? parts[0] : parts[parts.length - 1]); if (!go) return null; if (go === 'c') return k === 'c' ? null : hall; return { x: at[go][0], z: at[go][1], in: shut.length ? 'c' : go, stop: shut.length ? 3.4 : 0.3 };
   },
