@@ -28,7 +28,7 @@ function aurora(G, low) {
 
 // the stars: 6 questions x 100 (40 later) + 300 at the end + 2 for every second left. 1 = the way finished, 2 = most of it right at once, 3 = good and quick
 export default {
-  id: 'l7', name: 'PAPER PLANE', room: 'garden', time: 300, stars: [540, 780, 1100], how: 'Fly together: Foxino left and right, Rob up and down. Find the right window!',
+  id: 'l7', name: 'PAPER PLANE', room: 'garden', time: 300, stars: [540, 1000, 1300], how: 'Fly together: Foxino left and right, Rob up and down. Find the right window!',
   powers: { a: { id: 'slow', name: 'SLOW', icon: SLOW }, b: { id: 'slow', name: 'SLOW', icon: SLOW } },
   at: { a: { x: 1.2, y: 6, z: -8 }, b: { x: -1.2, y: 6, z: -8 }, yaw: 0 }, area: { x: -60, z: -30, w: 120, d: 450, y: 4 }, light: { moon: [0.55, 0.36, 0.78] },
 
