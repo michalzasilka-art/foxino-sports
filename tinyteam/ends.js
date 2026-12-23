@@ -5,6 +5,7 @@
 //   held: 1 = they stand exactly on their marks (a boat, a place without a floor)
 //   from = where it starts from the second time on (cues before it are done at once, but not those with 'sound') · the lens moves softly from line to line · t stands still at secs while the card is up
 import * as THREE from '/penalty/lib/three.module.min.js';
+import { FIVE } from './figs.js?v=3';
 export const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, between = (t, a, b) => soft((t - a) / (b - a)), out = (t) => 1 - (1 - cl(t)) ** 3;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), WIDE = 16 / 9;
 
@@ -27,12 +28,15 @@ export function makeEnd(G, o) {
 export const hop = (G, w, high = 0.8) => { const p = G.P[w]; p.vel.y = Math.sqrt(2 * G.MOVE.g * high); p.ground = false; p.on = null; };
 // he turns round, softly: call it in play
 export const turn = (G, w, from, to, k) => { G.P[w].yaw = from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * soft(k); };
-// the two together: they look at the thing, turn to each other, HIGH FIVE, and turn to the lens. Marks 1.25 m apart; t0 = when they turn. Gives { cues, play(t) }
-export const FIVE = 'throw', CLAP = 0.2, HANDS = 1.75;   /* (the move of the figures, when and how high the hands meet) */
-export function friends(G, marks, t0, { lens = Math.PI, floor = marks.a[1] } = {}) {
-  const [a, b] = [marks.a, marks.b], x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2, ya = Math.atan2(b[0] - a[0], b[2] - a[2]), yb = ya + Math.PI, hit = t0 + 0.34 + CLAP, in3 = lens + 0.42 * Math.sign(Math.sin(ya - lens) || 1), in4 = lens + 0.42 * Math.sign(Math.sin(yb - lens) || 1), star = G.mag.glow({ x, y: floor + HANDS, z, size: 2.6, color: 0xffe2a0, k: 0.0001, kind: 'spark', speed: 9 });
-  return { hit, cues: [[t0 + 0.34, () => { G.act('a', FIVE); G.act('b', FIVE); }], [hit, () => { G.snd.play('slap'); G.sfx.cheer(); }, 'sound'], [hit, () => { G.mag.puff({ x, y: floor + HANDS, z }, { n: 12, color: 0xffd27a, size: 0.7, up: 1.6, out: 2.6, secs: 0.8 }); }], [hit + 0.5, () => { G.mood('a', 'win'); G.mood('b', 'win'); }]],
-    play(t) { star.set(t > hit ? 1.5 * Math.exp(-5 * (t - hit)) + 0.0001 : 0.0001); if (t < hit + 0.3) { turn(G, 'a', a[3], ya, (t - t0) / 0.32); turn(G, 'b', b[3], yb, (t - t0) / 0.32); } else { turn(G, 'a', ya, in3, (t - hit - 0.3) / 0.4); turn(G, 'b', yb, in4, (t - hit - 0.3) / 0.4); } } };
+// the two together: they look at the thing, turn to each other, HIGH FIVE (the move is Coder 5's: figs.js, FIVE = when and where the hands meet), and turn to the lens. Marks 1.25 m apart; t0 = when they turn. Gives { hit, cues, play(t) }
+//   hug: 1 = after the high five they step together and hug, and stay so
+export function friends(G, marks, t0, { lens = Math.PI, floor = marks.a[1], hug = 0 } = {}) {
+  const [a, b] = [marks.a, marks.b], dx = b[0] - a[0], dz = b[2] - a[2], x = a[0] + dx * FIVE.k, z = a[2] + dz * FIVE.k, y = floor + FIVE.y, ya = Math.atan2(dx, dz), yb = ya + Math.PI, hit = t0 + 0.22 + FIVE.t, rest = hit + 0.48, in3 = lens + 0.42 * Math.sign(Math.sin(ya - lens) || 1), in4 = lens + 0.42 * Math.sign(Math.sin(yb - lens) || 1), star = G.mag.glow({ x, y, z, size: 2.2, color: 0xffe2a0, k: 0.0001, kind: 'spark', speed: 9 }), near = 0.5 - 0.31 / Math.hypot(dx, dz);
+  return { hit, cues: [[t0 + 0.22, () => { G.act('a', 'five'); G.act('b', 'five'); }], [hit, () => { G.snd.play('slap'); G.sfx.cheer(); }, 'sound'], [hit, () => { G.mag.puff({ x, y, z }, { n: 12, color: 0xffd27a, size: 0.6, up: 1.4, out: 2.4, secs: 0.8 }); }], hug ? [rest + 0.2, () => { G.pose('a', 'hug'); G.pose('b', 'hug'); }] : [rest + 0.05, () => { G.mood('a', 'win'); G.mood('b', 'win'); }]],
+    play(t) {
+      star.set(t > hit ? 1.4 * Math.exp(-5 * (t - hit)) + 0.0001 : 0.0001);
+      if (t < rest || hug) { turn(G, 'a', a[3], ya, (t - t0) / 0.32); turn(G, 'b', b[3], yb, (t - t0) / 0.32); } else { turn(G, 'a', ya, in3, (t - rest) / 0.4); turn(G, 'b', yb, in4, (t - rest) / 0.4); }
+      if (hug && t > rest) { const u = cl((t - rest) / 0.4), k = near * soft(u), v = u < 1 ? near / 0.4 : 0; for (const [w, p, s] of [['a', a, 1], ['b', b, -1]]) { const q = G.P[w]; q.pos.x = p[0] + dx * k * s; q.pos.z = p[2] + dz * k * s; q.vel.x = dx * v * s; q.vel.z = dz * v * s; } } } };
 }
 // rings of light that run over water or floor: R.show(i, x, y, z, r, k)
 export function rings(G, n, color, thin = 0.06) {
@@ -136,7 +140,7 @@ export function l6(G, { last, leaves, top, light }) {
 
 // ---------- level 8, THE GRUMPY CLOCK: its hands fly round to twelve, and it strikes; at every stroke it hops, a ring of light runs over the floor, and the stars dance
 export function l8(G, { D, z }) {
-  const M = G.mag, marks = { a: [0.63, 0, z - 4.7, -0.05], b: [-0.63, 0, z - 4.7, 0.05] }, F = friends(G, marks, 2.2), B = [1.15, 1.55, 1.95], R = rings(G, 6, 0xffd48a, 0.05), lamp = M.lamp({ x: 0, z: z - 4, r: 17, color: 0xffc070, k: 1.7 }); let m0 = 0; lamp.on = 0;
+  const M = G.mag, marks = { a: [0.63, 0, z - 4.7, -0.05], b: [-0.63, 0, z - 4.7, 0.05] }, F = friends(G, marks, 2.05, { hug: 1 }), B = [1.15, 1.55, 1.95], R = rings(G, 6, 0xffd48a, 0.05), lamp = M.lamp({ x: 0, z: z - 4, r: 17, color: 0xffc070, k: 1.7 }); let m0 = 0; lamp.on = 0;
   return makeEnd(G, { secs: 4.2, from: 1.05, at: [0, 0, z - 4], marks,
     lens: [[0, [0, 2.4, z - 15.2], [0, 6.9, z], 60], [2, [0, 2.3, z - 15.4], [0, 6.5, z], 61], [4.2, [0, 2.2, z - 14.8], [0, 6.2, z], 62]],
     start() { for (const w of ['a', 'b']) G.look(w, null); D.clock.g.position.z = z; if (D.table && D.table[2] && D.table[2].away) D.table[2].away();   /* (the bell on the table stood before the clock's face) */ m0 = ((D.h % 12) * 60 + D.m) % 720; D.clock.mood = 'glad'; D.clock.dance = 0; D.clock.dizzy = 0; },

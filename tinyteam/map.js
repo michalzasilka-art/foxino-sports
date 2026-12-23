@@ -32,7 +32,7 @@ export const LEVELS = [
   { id: 'l5', room: 'bath', name: 'DUCK BOAT', icon: 'duck', need: 7, x: 0, z: -84, w: 34, d: 24, powers: P2('net', 'NET', 'bubble', 'BUBBLES') },
   { id: 'l6', room: 'garage', name: 'GLUE AND WIND', icon: 'fan', need: 9, x: 48, z: -84, sx: -9.5, w: 32, d: 24, powers: P2('glue', 'GLUE', 'wind', 'WIND') },
   { id: 'l7', room: 'garden', name: 'PAPER PLANE', icon: 'plane', need: 12, x: 48, z: -126, w: 34, d: 24, powers: P2('steer', 'LEFT, RIGHT', 'updown', 'UP, DOWN') },
-  { id: 'l8', room: 'attic', name: 'THE GRUMPY CLOCK', icon: 'clock', need: 15, x: 0, z: -126, w: 36, d: 24, powers: P2('all', 'ALL', 'all', 'ALL') },
+  { id: 'l8', room: 'attic', name: 'THE GRUMPY CLOCK', icon: 'clock', need: 14, x: 0, z: -126, w: 36, d: 24, powers: P2('all', 'ALL', 'all', 'ALL') },
 ];
 export const FLOOR = -2.2;
 const ROAD = 5.4, OVER = 1.7;   // how wide a road is, how far it lies on a mat

@@ -13,7 +13,7 @@ import * as PLAY from '../play.js?v=8';
 import * as ends from '../ends.js?v=1';
 
 const PI = Math.PI, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const SPEED = { slow: 4.4, run: 6.8, fast: 9.6 }, WAG = 5.7, FIRST = 6.8, SEAT = { a: [0, 2.72, 0.7], b: [0, 1.72, -2.35] };
+const SPEED = { slow: 4.4, run: 6.8, fast: 9.6 }, WAG = 5.7, FIRST = 6.8, SEAT = { a: [0, 3.1, 0.7], b: [0, 2.08, -2.35] };
 // the colour of every way, from left to right: 2 ways = the first and the last
 const HUE = [0xb49aff, 0xffc46a, 0x6ff0d8], CSS = ['#6a4bd0', '#a8661a', '#157f78'], huesOf = (n) => (n === 2 ? [0, 2] : [0, 1, 2]), hueOf = (f, w) => (f.plain ? PLAIN : HUE[huesOf(f.ways)[w]]);
 // a word that names a colour never stands on a way of another colour: then all ways are warm white and all chips brown (the check is Coder 2's, in play.js)
