@@ -25,7 +25,7 @@ export function askKeep(aspect) { const k = wideOf(aspect), far = k > 0.5;
 export function bubblesAt(keep, aspect) { const far = wideOf(aspect) > 0.5;
   return BUBBLES.map(([x, y]) => (!keep ? { x, y, z: G.bubZ, r: G.bubR } : far ? { x: -x, y, z: G.bubZ, r: G.bubR } : { x: -Math.sign(x) * 1.44, y: y > 1.4 ? 2.86 : 1.72, z: 5.2, r: 0.5 })); }
 // where he stands before the run-up: beside the ball upright, further out to the left when there is room
-export function foxStart(aspect) { const k = wideOf(aspect); return [mix(-0.42, -1.75, k), 0, mix(10.9, 10.6, k)]; }
+export function foxStart(aspect) { const k = wideOf(aspect); return [mix(-0.42, Math.max(-1.75, 0.98 - 1.2 * aspect), k), 0, mix(10.9, 10.6, k)]; }   // (a laptop shows less to the sides than a phone: he comes a little nearer, so that all of him is in the picture)
 export const ROB_START = [-0.6, 0, 10.8];
 // 3. the shot: on the grass behind the ball
 export function shotLow(aspect) { const k = wideOf(aspect); return { pos: [mix(0.55, 0.9, k), 0.3, mix(11.3, 11.2, k)], look: [mix(-0.12, -0.3, k), mix(0.95, 0.8, k), 0], fov: mix(56, 36, k) }; }
