@@ -14,9 +14,9 @@ import { loadFoxino } from '/sports/models/fox2/fox2.js?v=2';
 import { POSES } from '/penalty/foxino.js';
 import { material, makeMagic, CSS as LOOKCSS } from './look.js?v=4';
 import { makeClay } from './clay.js?v=4';
-import { icon, drawIcon } from './icons.js?v=2';
+import { icon, drawIcon } from './icons.js?v=3';
 import { paperPic, ringPic, ink } from './carpets.js?v=1';
-import { scenery } from './mapworld.js?v=6';
+import { scenery } from './mapworld.js?v=7';
 import { MOODS } from '/sports/mood.js?v=4';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), PI = Math.PI, sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
@@ -70,7 +70,7 @@ export async function makeMap({ E, levels = [], low = E.low, onPlay = () => {}, 
 
   // ---------- the house: floors, carpets, things and their lamps (mapworld.js), then what moves
   const MAG = makeMagic(E, { area: { x: -44, z: -164, w: 136, d: 210, y: FLOOR }, room: 'kitchen', low, px: low ? 3 : 5, max: low ? 520 : 1100, dip: 0.2, moon: [0.3, -0.03, -0.95] }); root.add(MAG.root);
-  const W = scenery({ LV, LINKS, FLOOR, ROAD, low, MAG }); root.add(W.root); MAG.onWake = () => play('wake');
+  const W = await scenery({ LV, LINKS, FLOOR, ROAD, low, MAG }); root.add(W.root); MAG.onWake = () => play('wake');
 
   // ---------- the signs: old paper on dark wood, two lanterns, three stars above it, a ring of light on the carpet
   const STAR = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = PI / 2 + i * PI / 5, r = i % 2 ? 0.44 : 0.98; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } const g = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.1, bevelSegments: 1, curveSegments: 1 }); g.translate(0, 0, -0.05); g.deleteAttribute('uv'); return g; })();

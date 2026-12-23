@@ -9,7 +9,7 @@ import { clock, timeText, ready } from '../words.js?v=6';
 import { floorMaterial, candle, lantern, string } from '../look.js?v=4';
 import { water } from '../things.js?v=8';
 import { spirit } from '../spirits.js?v=4';
-import { iconHtml } from '../icons.js?v=2';
+import { iconHtml } from '../icons.js?v=3';
 import { flower } from './l1.js?v=8';
 
 const Z = [6, 42, 78], TABLE = [10, 12, 11], TOP = [3.4, 1, 1], FRONT = 23, MID = 24.8, SIDE = 12.8, LANES = [-6.4, -3.2, 0, 3.2, 6.4], REACH = 13, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);

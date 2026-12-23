@@ -6,7 +6,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeProps, dressed as part, makeClay, cl, sm, mix, turn } from '../props.js?v=5';
 import { place } from '../words.js?v=6';
 import { material, floorMaterial, lantern, mushroom, string } from '../look.js?v=4';
-import { iconHtml } from '../icons.js?v=2';
+import { iconHtml } from '../icons.js?v=3';
 
 const RAIN = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'], CHEST = 92, TOP = 3.4, BOARD = 150, N = 7;
 const HUES = { red: 0xd8342a, orange: 0xf07a1e, yellow: 0xf0b020, green: 0x2f9a52, blue: 0x2f6fe0, purple: 0x8450e0, pink: 0xe86aa8, paper: 0xc9a878 }, MOON = 0xb4c4ff, VIOLET = 0xa678ff;
