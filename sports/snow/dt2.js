@@ -303,6 +303,6 @@ export default {
   },
   async podium(E) {
     S.phase = 'podium'; const L = order(); for (const P of S.players) { P.hand.visible = false; P.style = null; for (const d of P.darts) d.visible = false; } H.show('wild', { again: true }); SND.cheer(1); H.sign('');
-    const R = (P) => ({ root: P.root, play: (w) => play(P, w === 'cheer' ? 'cheer' : w === 'sad' ? 'sad' : 'clap'), tick: (dt) => pose(P, dt, E.T) }); await POD.show(L.map((P) => ({ name: P.me ? 'Foxino' : P.name, R: R(P), me: P.me, val: `${P.score} pts`, face: P.D.head === 'bear' ? 'bruno' : P.D.head === 'hare' ? 'holly' : P.D.head }))); S.phase = 'end'; POD.hide(); cut(E, 'menu'); home(); for (const P of S.players) play(P, 'stand', 0); H.show('calm');
+    const R = (P) => ({ root: P.root, play: (w) => play(P, w === 'cheer' ? 'cheer' : w === 'sad' ? 'sad' : 'clap'), tick: (dt) => pose(P, dt, E.T) }); await POD.show(L.map((P) => ({ name: P.me ? 'Foxino' : P.name, R: R(P), me: P.me, val: `${P.score} pts`, face: P.D.head === 'bear' ? 'bruno' : P.D.head === 'hare' ? 'holly' : P.D.head }))); POD.hide(); cut(E, 'menu'); S.phase = 'menu'; home(); S.phase = 'end'; for (const P of S.players) play(P, 'stand', 0); H.show('calm');
   },
 };
