@@ -1,8 +1,8 @@
 // TINY TEAM · small pictures drawn by code (23 Dec 2026, Coder 3): the eight levels, the powers, the two heads, star, lock, bell. No files, no letters in them.
-//   import { icon, drawIcon, ICONS } from './icons.js?v=1';
+//   import { icon, drawIcon, ICONS } from './icons.js?v=2';
 //   el.appendChild(icon('rope', 48));          a canvas, sharp on every screen (48 = its size on the page)
 //   drawIcon(g, 'duck', x, y, size);           into a canvas of your own: x, y = its middle
-// Levels: breakfast sink search train duck fan plane clock · powers: rope spring hot cold torch magnet switch speed paddleL paddleR net bubble glue wind steer updown all
+// Levels: breakfast sink search train duck fan plane clock · powers: rope spring hot cold torch lantern magnet switch speed paddleL paddleR net bubble glue wind steer updown all
 // · heads: fox rob · others: star starOff lock bell horn check
 const TAU = Math.PI * 2, INK = '#4a2a22';
 const el = (g, x, y, rx, ry, c, a = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry ?? rx, a, 0, TAU); g.fill(); };
@@ -26,6 +26,7 @@ export const ICONS = {
   hot(g) { g.fillStyle = '#ff5a2c'; g.beginPath(); g.moveTo(52, 6); g.bezierCurveTo(60, 28, 84, 38, 82, 64); g.bezierCurveTo(80, 84, 66, 94, 50, 94); g.bezierCurveTo(32, 94, 18, 82, 18, 62); g.bezierCurveTo(18, 48, 28, 42, 30, 30); g.bezierCurveTo(38, 34, 40, 40, 41, 46); g.bezierCurveTo(50, 36, 54, 22, 52, 6); g.fill(); g.fillStyle = '#ffc21c'; g.beginPath(); g.moveTo(52, 46); g.bezierCurveTo(56, 58, 68, 62, 66, 76); g.bezierCurveTo(64, 88, 38, 90, 35, 74); g.bezierCurveTo(34, 64, 48, 60, 52, 46); g.fill(); },
   cold(g) { g.save(); g.translate(50, 50); for (let i = 0; i < 6; i++) { g.rotate(Math.PI / 3); ln(g, [[0, 0], [0, -40]], 8, '#4cb8ff'); ln(g, [[-11, -34], [0, -23], [11, -34]], 6, '#4cb8ff'); } el(g, 0, 0, 9, 9, '#e4f6ff'); g.restore(); },
   torch(g) { pl(g, [[46, 40], [96, 8], [96, 74]], 'rgba(255,222,110,.85)'); g.save(); g.translate(38, 52); g.rotate(-0.45); rr(g, -34, -10, 44, 20, 6, '#e8453c'); rr(g, 4, -15, 14, 30, 5, '#8f97b8'); el(g, 18, 0, 5, 14, '#fff6c8'); rr(g, -20, -14, 11, 6, 3, '#ffc21c'); g.restore(); },
+  lantern(g) { el(g, 50, 56, 44, 44, 'rgba(150,172,255,.34)'); g.lineWidth = 6; g.strokeStyle = '#c8923c'; g.beginPath(); g.arc(50, 17, 10, 0, TAU); g.stroke(); pl(g, [[36, 26], [64, 26], [76, 40], [24, 40]], '#e0a848'); rr(g, 30, 40, 40, 38, 6, '#dfe8ff'); star(g, 50, 60, 9, '#8fa4ff'); for (const x of [28, 67]) rr(g, x, 38, 6, 42, 3, '#c8923c'); rr(g, 22, 78, 56, 11, 5, '#e0a848'); },
   magnet(g) { g.lineCap = 'butt'; g.lineWidth = 22; g.strokeStyle = '#e8453c'; g.beginPath(); g.moveTo(27, 66); g.lineTo(27, 44); g.arc(50, 44, 23, Math.PI, 0); g.lineTo(73, 66); g.stroke(); rr(g, 16, 66, 22, 16, 2, '#dfe5f7'); rr(g, 62, 66, 22, 16, 2, '#dfe5f7'); ln(g, [[22, 90], [20, 96]], 4, '#ffc21c'); ln(g, [[34, 90], [36, 96]], 4, '#ffc21c'); ln(g, [[66, 90], [64, 96]], 4, '#ffc21c'); ln(g, [[78, 90], [80, 96]], 4, '#ffc21c'); },
   switch(g) { ln(g, [[34, 92], [34, 54], [34, 34, 14, 14]], 9, '#8f97b8', 1); ln(g, [[34, 92], [34, 56], [36, 34, 74, 30]], 9, '#ff7d22', 1); arrow(g, 82, 28, -0.1, 13, '#ff7d22'); },
   speed(g) { g.lineWidth = 13; g.lineCap = 'round'; for (const [a, b, c] of [[1, 1.32, '#5fc46a'], [1.36, 1.64, '#ffc21c'], [1.68, 2, '#e8453c']]) { g.strokeStyle = c; g.beginPath(); g.arc(50, 64, 36, Math.PI * a, Math.PI * b); g.stroke(); } ln(g, [[50, 64], [70, 40]], 8, INK); el(g, 50, 64, 9, 9, INK); },
