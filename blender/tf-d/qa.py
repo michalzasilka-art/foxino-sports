@@ -1,5 +1,5 @@
 """Checks of the models of tf-d: blender-asset-qa for every root node, then rays from all round: does any lens see the back of a face (a hole)?
-blender -b --factory-startup -P qa.py -- <file.glb> [...]      van.glb is looked at three times: driving, flying, tail bent"""
+blender -b --factory-startup -P qa.py -- <file.glb> [...]      van.glb is looked at three times: driving, flying, tail bent; planet 2 open and shut"""
 import os, sys, bpy, bmesh
 import numpy as np
 from mathutils import Vector as V
@@ -22,6 +22,7 @@ def holes(root, what, n=30000):
     B = BVHTree.FromPolygons(vs, fs); P = np.array(vs); c = V(P.mean(0)); R = np.linalg.norm(P - P.mean(0), axis=1).max(); hit = back = 0; W = {}
     for _ in range(n):
         d0 = rs.normal(size=3); d0[2] = abs(d0[2]) if rs.rand() < 0.8 else d0[2]; o_ = c + V(d0 / np.linalg.norm(d0) * R * 3); q = V(P[rs.randint(len(P))] + rs.normal(0, .05, 3)); d = (q - o_).normalized(); h, nn, i, _d = B.ray_cast(o_, d)
+        while h is not None and nm[i] == "Ocean_sea" and nn.dot(d) > 0: h, nn, i, _d = B.ray_cast(h + d * 1e-4, d)       # the drop of planet 5 is meant to be looked into
         if h is None: continue
         hit += 1
         if nn.dot(d) > 0.02:                      # the back of a face: through it (it is not drawn); how far is the next front?
@@ -52,6 +53,9 @@ for f in sys.argv[sys.argv.index("--") + 1:]:
             holes(r, "flying")
             for k in (1, 2, 3): o = O[pre + "tail_%d" % k]; o.rotation_mode = "QUATERNION"; o.rotation_quaternion = o.rotation_quaternion @ __import__("mathutils").Quaternion((0, 0, 1), 0.35)
             holes(r, "flying, tail bent")
+        if r.name == "Hot":
+            for k, a in (("Hot_fire", 0.6283), ("Hot_ice", -0.6283)): o = O[k]; o.rotation_mode = "XYZ"; o.rotation_euler = (0, 0, a)
+            holes(r, "shut")
         if r.name == "Nest":
             for k in (1, 2): o = O["Nest_tail_%d" % k]; o.rotation_mode = "QUATERNION"; o.rotation_quaternion = o.rotation_quaternion @ __import__("mathutils").Quaternion((0, 0, 1), 0.2)
             holes(r, "tail bent")

@@ -1,4 +1,4 @@
-# TINY TEAM 2, the small planets one flies to (Blender D). Planet 1: SPACE DINER.   python planets.py <out folder>
+# TINY TEAM 2, the small planets one flies to (Blender D). Planet 1: SPACE DINER; planets 2 to 8 are in worlds.py.   python planets.py <out folder> writes all of them into planets.glb
 # A pearl ball of 9 m (three vans wide), its level on top on a dinner plate, a ring of drifting things round it (own node, turns round its own y), a tray held out for the van to land on.
 # x = to his LEFT, y up, z ahead = the side one flies to; the middle of the ball is the origin. Models without letters: the sign is a picture.
 import sys, os
@@ -135,4 +135,8 @@ def planet1(near=True):
 
 
 if __name__ == '__main__':
-    out = sys.argv[1]; t = write_glb(os.path.join(out, 'planets.glb'), planet1(True) + planet1(False)); print('near', sum(v for k, v in t.items() if 'far' not in k), 'far', sum(v for k, v in t.items() if 'far' in k), t)
+    import worlds; out = sys.argv[1]; nodes = planet1(True) + planet1(False)
+    for f in worlds.ALL: nodes += worlds.near(f) + worlds.far(f)
+    t = write_glb(os.path.join(out, 'planets.glb'), nodes); s = {}
+    for o in nodes: k = o['name'].split('_')[0] + (' far' if o['name'].endswith('_far') else ''); s[k] = s.get(k, 0) + t.get(o['name'], 0)
+    print(s); print({k: v for k, v in t.items() if 'far' not in k})

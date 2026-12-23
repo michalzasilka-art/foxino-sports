@@ -4,8 +4,11 @@
 //   a ramp rises from y at its front edge (its own -z) to y + h at its back edge (its own +z)
 //   W.clock(t, dt)           moves everything that has s.path = (t) => ({ x, y, z, yaw })
 //   W.step(p, want, dt)      one player: p = { pos, vel, ground, on, … }, want = { x, z } (length 0 .. 1, in the world), p.jump = true: he wants to jump
+//       p.hold = JUMP is held: after the top of a jump he hovers on two small jets, MOVE.hover seconds in all until he stands again (p.hover = how long already, 0 = not now; p.hovers = false: he cannot)
+//       p.lift = { up, down } metres a second, without weight: JUMP held = up, else down; or a number = an old fan that works against his weight (3.2 makes 0.7 up)     p.slide = the way down as an angle while he slides, else null
+//       a ramp with slide: true (or metres a second) is slippery: he slides down, steers left and right, can jump off, and runs out on the flat ground behind it
 //   W.floor(x, y, z, pad)    the highest top under a place: { y, s } or null        W.ray(from, dir, len, pad)  how far until the next solid
-export const MOVE = { run: 3.2, jump: 1.25, g: 15, fall: 1.3, coyote: 0.1, early: 0.12, edge: 0.15, r: 0.34, h: 1.5, acc: 24, stop: 30, air: 11, snap: 0.22 };
+export const MOVE = { run: 3.2, jump: 1.25, g: 15, fall: 1.3, coyote: 0.1, early: 0.12, edge: 0.15, r: 0.34, h: 1.5, acc: 24, stop: 30, air: 11, snap: 0.22, hover: 0.6, slide: 7 };
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export function makeWorld() {
@@ -54,21 +57,28 @@ export function makeWorld() {
       const d = Math.hypot(p.pull.x - X.x, p.pull.y - X.y, p.pull.z - X.z), v = p.pull.v || 9; p.pull.t = (p.pull.t || 0) + dt;
       if (d < Math.max(0.12, v * dt)) { const e = p.pull; X.x = e.x; X.y = e.y; X.z = e.z; p.pull = null; V.x = V.y = V.z = 0; if (e.done) e.done(true); }
       else { V.x = (p.pull.x - X.x) / d * v; V.y = (p.pull.y - X.y) / d * v; V.z = (p.pull.z - X.z) / d * v; X.x += V.x * dt; X.y += V.y * dt; X.z += V.z * dt; out(p, R, H, M.edge); const f = W.floor(X.x, X.y + 0.5, X.z, R * 0.4); if (f && X.y < f.y) X.y = f.y; if (d < (p.pull.best ?? 1e9) - 0.02) { p.pull.best = d; p.pull.stuck = 0; } else p.pull.stuck = (p.pull.stuck || 0) + dt; /* (a wall in the way: he slides along it; no nearer for a third of a second = stuck) */ if (p.pull.stuck > 0.3 || p.pull.t > 4) { const e = p.pull; p.pull = null; if (e.done) e.done(false); } }
-      p.ground = false; p.on = null; p.air = 1; return;
+      p.ground = false; p.on = null; p.air = 1; p.hover = p.hov = 0; p.slide = null; return;
     }
-    const tx = want.x * sp, tz = want.z * sp, l = Math.hypot(tx - V.x, tz - V.z), go = Math.hypot(want.x, want.z) > 0.05, fast = Math.hypot(V.x, V.z) > sp * 1.15, a = (p.ground ? (go ? M.acc : M.stop) : fast ? 3 : go ? M.air : 5) * dt;   // (in the air with more than his own speed: a push from a spring or a fan runs on)
-    if (l > a && l > 0) { V.x += (tx - V.x) / l * a; V.z += (tz - V.z) / l * a; } else { V.x = tx; V.z = tz; }
+    const li = !p.lift ? null : typeof p.lift === 'number' ? p.lift : p.hold ? p.lift.up : -p.lift.down, slope = p.ground && p.on && p.on.kind === 'ramp' && p.on.slide ? p.on : null;
+    if (slope) {   // down the slope, faster and faster until its own speed; the stick only moves him sideways, or brakes a little
+      const dx = -slope.s, dz = -slope.c, top = (slope.slide === true ? M.slide : slope.slide) * (want.x * dx + want.z * dz < -0.3 ? 0.65 : 1), u = V.x * dx + V.z * dz, v = V.x * dz - V.z * dx, a = u + (top - u) * Math.min(1, dt * 2.4), b = v + ((want.x * dz - want.z * dx) * sp * 0.85 - v) * Math.min(1, dt * 8);
+      V.x = dx * a + dz * b; V.z = dz * a - dx * b; p.slide = Math.atan2(dx, dz); p.slid = 0; }
+    else if (p.slide != null) { p.slid = (p.slid || 0) + dt; const v = Math.hypot(V.x, V.z); if (v < sp * 1.12 || p.slid > 1.1 || (!p.ground && p.air > 0.12)) p.slide = null; else p.slide = Math.atan2(V.x, V.z); }
+    const tx = want.x * sp, tz = want.z * sp, l = Math.hypot(tx - V.x, tz - V.z), go = Math.hypot(want.x, want.z) > 0.05, fast = Math.hypot(V.x, V.z) > sp * 1.15, a = (p.ground ? (p.slide != null ? 6 : go ? M.acc : M.stop) : fast ? 3 : go ? M.air : 5) * dt;   // (in the air with more than his own speed: a push from a spring or a fan runs on)
+    if (slope) { /* (done) */ } else if (l > a && l > 0) { V.x += (tx - V.x) / l * a; V.z += (tz - V.z) / l * a; } else { V.x = tx; V.z = tz; }
     p.air = p.ground ? 0 : (p.air || 0) + dt; p.early = p.jump ? M.early : Math.max(0, (p.early || 0) - dt); p.jump = false;
     if (p.early > 0 && !p.held && (p.ground || (p.air <= M.coyote && !p.jumped))) { V.y = Math.sqrt(2 * M.g * M.jump * (p.high || 1)); if (p.on) { V.x += (p.on.mx || 0) / (p.dtw || dt); V.z += (p.on.mz || 0) / (p.dtw || dt); } p.ground = false; p.on = null; p.jumped = true; p.air = M.coyote + 1e-3; p.early = 0; p.leapt = (p.leapt || 0) + 1; }
     const was = p.ground, vy0 = V.y; if (!was) V.y = Math.max(-16, V.y - M.g * (p.weight ?? 1) * (V.y < 0 ? M.fall : 1) * dt); else V.y = 0;
-    if (p.lift) V.y += (p.lift - V.y) * Math.min(1, dt * 6);   // (steam, a fan from below: metres a second upwards, set every picture by the level)
-    X.x += V.x * dt; X.z += V.z * dt; const y0 = X.y; X.y += (was || p.lift ? V.y : (V.y + vy0) / 2) * dt;
+    if (li != null) V.y = typeof p.lift === 'number' ? V.y + (li - V.y) * Math.min(1, dt * 6) : vy0 + (li - vy0) * Math.min(1, dt * 5);   // (steam, a fan from below, no weight: set by the level)
+    // the two small jets. A new press just above the ground is the next jump, not a hover
+    let hov = false; if (was) p.hov = 0; else if (p.hold && li == null && p.hovers !== false && !p.held && V.y < 0.3 && (p.hov || 0) < M.hover) { const g = p.hover > 0 ? null : W.floor(X.x, X.y + 0.05, X.z, R * 0.55); if (!g || X.y - g.y > 0.4) { hov = true; p.hov = (p.hov || 0) + dt; V.y = vy0 + (0.12 * Math.sin(p.hov * 9) - 0.1 - vy0) * Math.min(1, dt * 24); } } p.hover = hov ? p.hov : 0;
+    X.x += V.x * dt; X.z += V.z * dt; const y0 = X.y; X.y += (was || li != null || hov ? V.y : (V.y + vy0) / 2) * dt;
     // his head against something
     if (V.y > 0) for (const s of S) if (s.solid && s.y >= y0 + H - 0.05 && s.y < X.y + H && over(s, X.x, X.z, R * 0.5) != null) { X.y = s.y - H; V.y = Math.min(0, V.y); }
     const low = M.edge + (p.on && p.on.kind === 'ramp' ? p.on.h / p.on.d * R + 0.02 : 0); out(p, R, H, low); out(p, R, H, low);   // (on a slope the ground before his toes is higher)
     // the ground: with the edge help he is lifted onto what he only just misses; on the ground he stays on slopes and small steps
     const f = V.y <= 0 ? W.floor(X.x, Math.max(y0, X.y) + M.edge + (was ? 0.02 : 0), X.z, R * 0.55) : null;
-    if (f && X.y <= f.y + (was ? M.snap : 0)) { if (!was) p.landed = Math.max(p.landed || 0, -V.y); X.y = f.y; V.y = 0; p.ground = true; p.on = f.s; p.jumped = false; } else { p.ground = false; p.on = null; }
+    if (f && X.y <= f.y + (was ? M.snap : 0)) { if (!was) p.landed = Math.max(p.landed || 0, -V.y); X.y = f.y; V.y = 0; p.ground = true; p.on = f.s; p.jumped = false; p.hover = 0; } else { p.ground = false; p.on = null; }
   }
   // want.x, want.z: where he wants to go in the world; dt = one picture (cut into pieces of at most a hundredth of a second)
   W.step = (p, want, dt) => {
