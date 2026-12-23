@@ -189,6 +189,15 @@ def build(blocks, ground=None, bury=0.8, seed=1, warm=0.5, light=1.0, fine=True,
             return True
         return any(b is not me and (b.at(Q) < -0.015).all() for b in blocks)
 
+    def peeps(P, me):
+        """does enough of this flat top show? (no tip of a cap that comes out of another rock)"""
+        c = P.mean(0)
+        Q = np.concatenate([c + (P + (np.roll(P, -1, 0) - P) * t - c) * k for k in (0.3, 0.65, 0.97) for t in (0, 0.5)])
+        d = np.min([o.at(Q) for o in blocks if o is not me] or [np.ones(len(Q))], 0)
+        if ground is not None:
+            d = np.minimum(d, Q[:, 1] - ground(Q[:, 0], Q[:, 2]))
+        return (d > 0).mean() > 0.3
+
     def dark(P, N, me):
         o = np.zeros(len(P))
         for r, w in ((0.7, 0.45), (2.2, 0.55)):
@@ -232,7 +241,7 @@ def build(blocks, ground=None, bury=0.8, seed=1, warm=0.5, light=1.0, fine=True,
                     add(Q[0], Q[1], lerp(np.broadcast_to(WET, Q[0].shape), Q[2], 0.16 + 0.18 * np.clip(Q[0][:, 1] / 1.2, 0, 1)) if low else Q[2], [(0, i, i + 1) for i in range(1, len(Q[0]) - 1)], "M_ToyShiny" if low else None)
             if t is not None and b.snow > 0 and b.N[t][1] > 0.66 and area(P) > 0.5:
                 s = pillow(P, b.N[t], b.snow * snow_h * rs.uniform(0.8, 1.25), rs, fine and not b.small and not getattr(b, "plain", False))
-                if s is not None:
+                if s is not None and peeps(P, b):
                     V, Nn, I = s
                     if ground is None or (V[:, 1] < ground(V[:, 0], V[:, 2])).mean() < 0.4:
                         I = np.array([f for f in I if not any((o is not b and (o.at(V[f]) < -0.02).all()) for o in blocks)])

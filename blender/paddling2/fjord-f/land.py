@@ -16,7 +16,7 @@ import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 import stone  # noqa: E402
-from stone import wedge, spire  # noqa: E402
+from stone import wedge  # noqa: E402
 from vol import noise, sst, hexl  # noqa: E402
 from pdl import write_glb, join, tidy  # noqa: E402
 
@@ -36,7 +36,8 @@ stone.ROCK_D = hexl("#3A4384")
 
 def world(s, d):
     a = at_(s, 3)
-    return at_(s, 1) + d * np.cos(a), at_(s, 2) - d * np.sin(a), a
+    o = s - np.clip(s, R_[0, 0], R_[-1, 0])                                                                 # (straight on behind both ends of the table: else the last rocks are squeezed flat)
+    return at_(s, 1) + d * np.cos(a) + o * np.sin(a), at_(s, 2) - d * np.sin(a) + o * np.cos(a), a
 
 
 # ---------------------------------------------------------------- the slope: [metres from the water, height] of its lines, for every kind of place
@@ -45,10 +46,11 @@ SHAPE = {
     "bay":    [(-3.2, -1.5), (0, .10), (1.4, .42), (4.0, .65), (8.5, .95), (13.5, 2.0), (17.5, 14.5), (24, 18.0), (31, 21.5), (37, 37), (46, 42), (55, 47), (65, 70), (84, 88)],
     "pine":   [(-3.2, -1.5), (0, .12), (1.4, .70), (3.6, 1.7), (6.0, 2.6), (8.6, 3.8), (12.5, 14.0), (18, 17.0), (25, 21.0), (31, 36), (39, 40.5), (48, 45), (58, 67), (80, 86)],
     "rapid":  [(-3.2, -1.5), (0, .15), (1.4, 1.5), (3.6, 4.0), (6.4, 7.0), (9.0, 9.2), (13.0, 18.5), (18.5, 21.5), (25, 25.5), (31, 39), (39, 43), (48, 47.5), (58, 69), (80, 88)],
-    "narrow": [(-3.2, -1.5), (0, .20), (1.4, 3.4), (3.6, 8.0), (6.4, 12.4), (9.6, 15.6), (13.5, 18.8), (18.5, 22.0), (25, 27.0), (31, 41), (39, 45), (48, 49.5), (58, 71), (80, 88)],
+    "narrow": [(-3.2, -1.5), (0, .10), (1.4, .28), (3.6, .55), (6.4, 5.0), (9.6, 14.0), (13.5, 18.8), (18.5, 22.0), (25, 27.0), (31, 41), (39, 45), (48, 49.5), (58, 71), (80, 88)],   # (flat at the water: between the columns of Blender D's walls a steep one shows as white teeth)
+    "chute":  [(-3.2, -1.5), (0, .20), (1.4, 3.4), (3.6, 8.0), (6.4, 12.4), (9.6, 15.6), (13.5, 18.8), (18.5, 22.0), (25, 27.0), (31, 41), (39, 45), (48, 49.5), (58, 71), (80, 88)],
     "ice":    [(-3.2, -1.5), (0, -1.2), (1.4, -1.0), (3.6, -1.0), (6.4, -.8), (9.6, 4.0), (18.5, 23.5), (25, 27.5), (34, 31.0), (42, 41), (50, 45), (58, 50), (68, 69), (86, 82)],
 }
-along = lambda sd: [(-90, "bay"), (52, "bay"), (92, "pine"), (146, "pine"), (168, "rapid"), (204, "rapid"), (236, "pine" if sd > 0 else "ice"), (322, "pine" if sd > 0 else "ice"), (334, "narrow"), (386, "narrow"), (404, "bay"), (560, "bay"), (640, "pine")]
+along = lambda sd: [(-90, "bay"), (52, "bay"), (92, "pine"), (146, "pine"), (168, "rapid"), (204, "rapid"), (236, "pine" if sd > 0 else "ice"), (322, "pine" if sd > 0 else "ice"), (334, "narrow")] + ([(345, "narrow"), (348, "chute"), (352, "chute"), (355, "narrow")] if sd < 0 else []) + [(386, "narrow"), (404, "bay"), (560, "bay"), (640, "pine")]
 NL = len(SHAPE["bay"])
 F1, T1, L1, F2, T2, L2, F3, T3, CR = range(5, 14)
 STEPS = ((F1, T1), (F2, T2), (F3, T3))
@@ -57,7 +59,7 @@ STEPS = ((F1, T1), (F2, T2), (F3, T3))
 def zone(s, sd, name):
     """0..1: how much of this kind of place is here"""
     K = along(sd)
-    return np.interp(s, [k for k, _ in K], [1.0 if n == name else 0.0 for _, n in K])
+    return np.interp(s, [k for k, _ in K], [1.0 if n == name or (n, name) == ("chute", "narrow") else 0.0 for _, n in K])
 
 
 class Side:
@@ -124,6 +126,27 @@ class Side:
 
 
 SIDE = {1: Side(1), -1: Side(-1)}
+
+
+def bare(sd, x, z):
+    """height of the mountain at x, z; behind the crest it falls away: what stands there isn't buried"""
+    a = np.abs(x) - shore(z, sd)
+    return SIDE[sd].h(z, a) - 1.6 * np.maximum(a - SIDE[sd].line(CR, z)[0], 0)
+
+
+def seat(b, sd, deep=1.0):
+    """lets a block grow down until its whole foot is in the mountain (its sides slant: the deeper, the wider). -> how much of the foot is still in the air"""
+    for _ in range(9):
+        P = np.concatenate([p for _, p in stone.solid(b.planes)])
+        lo = P[P[:, 1] < P[:, 1].min() + 0.02]
+        lo = lo[np.abs(lo[:, 0]) - shore(lo[:, 2], sd) < SIDE[sd].line(CR, lo[:, 2])[0] + 2]
+        over = float((lo[:, 1] - bare(sd, lo[:, 0], lo[:, 2])).max()) if len(lo) else -9.0
+        if over <= -0.5 * deep:
+            break
+        n, dist = b.planes[-1]
+        b.planes[-1] = (n, dist + over + deep)
+        b.D[-1] = dist + over + deep
+    return over
 
 
 def top_of(b):
@@ -208,12 +231,19 @@ def blocks(sd):
     # the summits: points on the crest
     s = S0 + rs.uniform(0, 14)
     while s < S1:
-        r = rs.uniform(8.5, 14.5)
+        r, e = rs.uniform(6.5, 11.0), 1 if rs.uniform() < 0.5 else -1
         (a3, y3), (a, y) = Q.line(T3, s), Q.line(CR, s)
-        H = y + rs.uniform(2, 15)
-        for b in spire(rs, d(s, a - 2), s, r, y3 - 8, H, levels=2, lean=(sd * 0.05, rs.uniform(-0.1, 0.1)), top="point", shrink=0.72, sides=6, snow=0.0, first=0.45, edge=0.6, slope=(15, 31)):
-            out.append((s, 3, r, b))
+        H = y + rs.uniform(4, 17)
+        q = s + e * r * rs.uniform(1.1, 1.7)                                                     # the horn and its lower shoulder: both stand IN the mountain (blocks on blocks hang over in the air: with such sides the upper one is wider at its foot than the lower one at its top)
+        (b3, z3), (b, z) = Q.line(T3, q), Q.line(CR, q)
+        for x, z_, w, foot, top in ((a - 1, s, r, y3, H), (b - 2, q, r * rs.uniform(0.7, 0.95), z3, z + (H - y) * rs.uniform(0.1, 0.6))):
+            b_ = wedge(rs, d(z_, x), z_, w, foot - 12, float(top), "point", 6, slope=(8, 18), lean=(sd * 0.05, rs.uniform(-0.12, 0.12)), snow=0.0, edge=0.6)
+            if S0 + 27 < z_ < S1 - 27:                                                          # (not half beyond the end of the mountain)
+                out.append((s, 3, w, b_))
         s += rs.uniform(19, 36)
+    for o in out:
+        if seat(o[3], sd) > 0:
+            print("a foot in the air:", "LR"[sd < 0], "s %.0f step %d" % o[:2], flush=True)
     return [o for o in out if o[1] == 3 or not inwater(o[3], sd)], G
 
 
@@ -308,6 +338,80 @@ def summit(P, N, c, A, edge):
     return c + (SNOW * (0.80 + 0.20 * np.clip(A, 0, 1)[:, None]) - c) * w
 
 
+def on_edges(P, a, b, eps=2e-3):
+    """which points lie on the edge a-b, between its ends? -> their numbers in order"""
+    e = b - a
+    l = float(np.linalg.norm(e))
+    u = (P - a) @ e / max(l * l, 1e-9)
+    k = np.nonzero((u * l > 2 * eps) & ((1 - u) * l > 2 * eps) & (np.linalg.norm(P - a - u[:, None] * e, axis=1) < eps))[0]
+    return k[np.argsort(u[k])]
+
+
+def fan(V):
+    """a convex face, perhaps with points in the middle of its edges -> triangles, none of them empty"""
+    best = {}
+
+    def go(i, j):
+        if j - i < 2:
+            return 1e9, []
+        if (i, j) not in best:
+            L = []
+            for k in range(i + 1, j):
+                q, r = go(i, k), go(k, j)
+                h = np.linalg.norm(np.cross(V[k] - V[i], V[j] - V[i])) / max(np.linalg.norm(V[k] - V[i]), np.linalg.norm(V[j] - V[i]), np.linalg.norm(V[j] - V[k]))
+                L.append((min(q[0], r[0], h), q[1] + r[1] + [(i, k, j)]))
+            best[i, j] = max(L, key=lambda x: x[0])
+        return best[i, j]
+    return np.array(go(0, len(V) - 1)[1])
+
+
+def snowline(m, sd):
+    """the summits: every face is cut in a slant, white above, rock below (each face a little higher or lower: a zigzag round the horn)"""
+    P, N, K, I = [np.asarray(v, float) for v in m[:3]] + [m[3]]
+    out, by = [], {}
+    for f in I:
+        by.setdefault((tuple(np.round(N[f[0]], 3)), round(float(P[f[0]] @ N[f[0]]), 1)), []).append(f)
+    for (n, w), F in by.items():
+        n, rs = np.array(n), np.random.RandomState(int(abs(w * 131 + n[0] * 977 + n[2] * 389)) % 99991)
+        c = P[np.concatenate(F)].mean(0)
+        tan = np.array((n[2], 0, -n[0])) / max(math.hypot(n[0], n[2]), 1e-6)
+        y0, g = float(SIDE[sd].line(CR, c[2])[1]) + rs.uniform(-3.0, 5.0), rs.uniform(0.30, 0.75) * (1 if rs.uniform() < 0.5 else -1)
+        line = lambda q: y0 + g * ((q - c) @ tan)
+        for f in F:
+            v = [(P[k], N[k], K[k]) for k in f]
+            h = [q[0][1] - line(q[0]) for q in v]
+            for top in (True, False):
+                L = []
+                for i in range(3):
+                    j = (i + 1) % 3
+                    if (h[i] >= 0) == top:
+                        L.append(v[i])
+                    if (h[i] >= 0) != (h[j] >= 0):
+                        u = h[i] / (h[i] - h[j])
+                        L.append(tuple(a + (b - a) * u for a, b in zip(v[i], v[j])))
+                if len(L) > 2:
+                    q = [np.array(x) for x in zip(*L)]
+                    if top:
+                        q[2] = np.repeat((SNOW_A + (SNOW - SNOW_A) * (0.45 + 0.55 * np.clip(n @ stone.SKY, 0, 1)))[None], len(L), 0)
+                    out.append(q)
+    A, seen = np.concatenate([q[0] for q in out]), []                                          # a new point on an edge goes into the neighbour's edge too: the piece is bent along the course afterwards, and an edge with a point in its middle then parts from one without (a crack of 8 cm)
+    A = A[np.unique(np.round(A, 2), axis=0, return_index=True)[1]]
+    for q in out:
+        V = [[], [], []]
+        for i in range(len(q[0])):
+            j = (i + 1) % len(q[0])
+            a, b = q[0][i], q[0][j]
+            for x, y in zip(V, q):
+                x.append(y[i])
+            for k in on_edges(A, a, b):
+                u = np.linalg.norm(A[k] - a) / np.linalg.norm(b - a)
+                for x, y in zip(V, (A[k], q[1][i], q[2][i] + (q[2][j] - q[2][i]) * u)):
+                    x.append(y)
+        V = [np.array(x) for x in V]
+        seen.append([*V, fan(V[0])])
+    return tidy(join(seen))
+
+
 EYES = [(-9.5, 0.8), (-9.5, 7.0), (0, 2.75), (9.5, 0.8), (9.5, 7.0)]
 
 
@@ -328,7 +432,7 @@ def cull(parts, sd, s0, s1, snow=0):
         g = int(np.clip(math.sqrt(a) * 0.9, 2, 9))
         w = np.array([(i + 1 / 3, j + 1 / 3) for i in range(g) for j in range(g - i)] + [(i + 2 / 3, j + 2 / 3) for i in range(g) for j in range(g - 1 - i)]) / g
         pts.append(q[0] + w[:, :1] * (q[1] - q[0]) + w[:, 1:] * (q[2] - q[0]))
-    E = np.array([(d, y, z) for z in np.concatenate([np.arange(s0 - 260, s0 - 60, 40), np.arange(s0 - 60, s1 + 111, 19)]) for d, y in EYES])
+    E = np.array([(d, y, z) for z in np.concatenate([np.arange(s0 - 260, s0 - 60, 40), np.arange(s0 - 60, s1 + 111, 19)]) if -30 < z < 500 for d, y in EYES])      # (no lens is ever farther behind the start or the finish)
     see = np.zeros(len(F), bool)
     rs = np.random.RandomState(1)
     for e in E[rs.permutation(len(E))]:
@@ -380,18 +484,23 @@ def piece(sd, i):
     B = ROCKS[sd][0]
     Q = SIDE[sd]
     mine, near = [b for b in B if s0 <= b[0] < s1], [b[3] for b in B if s0 - 14 < b[0] < s1 + 14]
-    gr = lambda x, z: Q.h(z, np.abs(x) - shore(z, sd))
+    gr = lambda x, z: bare(sd, x, z)
     out = {}
     for lod in (0, 1, 2):
         W = sheet(sd, s0, s1, lod, near)
         L = []
-        for k in range(4):
+        for k in range(4):                                                                 # (3 = the summits)
             use = [b[3] for b in mine if b[1] == k and not (lod == 2 and k < 3 and b[2] < (2.6, 3.6, 5.0)[k])]
             if not use:
                 continue
             for b in use:
                 b.small = lod == 0 and k > 1
-            L += stone.build(use, gr, 1.0, 11 + i * 4 + k, fine=lod == 0 and k < 2, snow_h=0.62, warm=0.35, bed=2.6, light=0.9, paint=summit if k == 3 else capsnow if lod == 2 else None) if lod < 2 or k == 3 else stone.build([plain(b) for b in use], gr, 1.0, 11 + i * 4 + k, fine=False, warm=0.35, bed=2.6, paint=capsnow)
+            if k == 3:
+                L += [(m, snowline(q, sd)) for m, q in stone.build(use, gr, 1.0, 11 + i * 4 + k, fine=False, warm=0.35, bed=2.6, paint=summit)]
+            elif lod < 2:
+                L += stone.build(use, gr, 1.0, 11 + i * 4 + k, fine=lod == 0 and k < 2, snow_h=0.62, warm=0.35, bed=2.6, light=0.9)
+            else:
+                L += stone.build([plain(b) for b in use], gr, 1.0, 11 + i * 4 + k, fine=False, warm=0.35, bed=2.6, paint=capsnow)
         out[lod] = merge(cull(W + merge(L), sd, s0, s1, len(W)))
     return out
 

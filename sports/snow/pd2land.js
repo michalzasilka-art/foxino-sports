@@ -4,18 +4,18 @@
 import { toyMaterial } from '../toy/toykit.js?v=4';
 
 const V = 1, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-// the far peaks (as in far.py; blender/paddling2/fjord-f/farlook.cjs reads this line for its pictures): the middle of the ring, bottom and height of its three walls, how much air lies before each, their colours
-const FAR = { mid: [20, 0, 262], strip: [[-8, 230], [-8, 350], [0, 460]], air: [0.42, 0.52, 0.62], haze: [150, -10, 40], col: { snow: 0xfffaf0, snowS: 0xa9bef2, rock: 0xa9a8d2, rockS: 0x7886cc, low: 0xe6f5ff, high: 0xa9d8f8 } };
+// the far peaks (as in far.py; blender/paddling2/fjord-f/farlook.cjs reads this line for its pictures): the middle of the ring, bottom and height of its three walls, how much air lies before each, how the haze lies at their feet, how near a wall must be to come out of the haze [metres, share that stays], their colours
+const FAR = { mid: [20, 0, 262], strip: [[-8, 230], [-8, 350], [0, 460]], air: [0.42, 0.52, 0.62], haze: [150, -10, 40], near: [150, 620, 0.4], col: { snow: 0xfffaf0, snowS: 0xa9bef2, rock: 0xa9a8d2, rockS: 0x7886cc, low: 0xe6f5ff, high: 0xa9d8f8 } };
 
 // the far peaks: their light, snow and rock come out of one small picture, the colours from here
 function farMaterial(THREE) {
   const one = new THREE.DataTexture(new Uint8Array([140, 140, 140, 255]), 1, 1), U = { o: { value: new THREE.Vector3(...FAR.mid) }, map: { value: one } }; one.needsUpdate = true; for (const k in FAR.col) U[k] = { value: new THREE.Color(FAR.col[k]) }; const f = (x) => x.toFixed(3), of3 = (v) => `(w < 0.5 ? ${v[0]} : w < 1.5 ? ${v[1]} : ${v[2]})`;
   const m = new THREE.ShaderMaterial({ name: 'M_Far', uniforms: U, fog: false, vertexShader: 'attribute vec4 color; varying vec3 vP; varying float vW; uniform vec3 o; void main() { vW = color.r; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz - o; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform vec3 snow, snowS, rock, rockS, low, high; uniform sampler2D map; varying vec3 vP; varying float vW;
-void main() { float w = floor(vW * 2.0 + 0.5), y = vP.y, a = degrees(atan(vP.x, vP.z)), u = abs(a) < 90.0 ? (a + 66.0) * 0.00515152 : 0.68 + ((a < 0.0 ? a + 360.0 : a) - 114.0) * 0.00242424;
-  vec2 S = ${of3(FAR.strip.map((s) => `vec2(${s.map(f)})`))}; float air = ${of3(FAR.air.map(f))}, v = clamp((y - S.x) / S.y, 0.006, 0.994);
+    fragmentShader: `uniform vec3 snow, snowS, rock, rockS, low, high; uniform sampler2D map; varying vec3 vP; varying float vW; uniform vec3 o;
+void main() { float w = floor(vW * 2.0 + 0.5), y = vP.y, n = mix(${f(FAR.near[2])}, 1.0, smoothstep(${f(FAR.near[0])}, ${f(FAR.near[1])}, distance(cameraPosition.xz, vP.xz + o.xz))), a = degrees(atan(vP.x, vP.z)), u = abs(a) < 90.0 ? (a + 66.0) * 0.00515152 : 0.68 + ((a < 0.0 ? a + 360.0 : a) - 114.0) * 0.00242424;
+  vec2 S = ${of3(FAR.strip.map((s) => `vec2(${s.map(f)})`))}; float air = n * ${of3(FAR.air.map(f))}, v = clamp((y - S.x) / S.y, 0.006, 0.994);
   vec4 t = texture2D(map, vec2(u, (w + v) / 3.0)); float k = smoothstep(0.35, 0.65, clamp(t.r * 2.0 - t.g, 0.0, 1.0)), l = smoothstep(0.44, 0.58, t.g), q = 0.80 + 0.32 * clamp(t.g / 0.42, 0.0, 1.0), h = clamp(y / 380.0, 0.0, 1.0);
-  vec3 s = mix(mix(snowS * q, snow, l), mix(rockS * q, rock, l), k); float f = 1.0 - (1.0 - air) * (1.0 - 0.95 * (1.0 - smoothstep(${f(FAR.haze[1])}, ${f(FAR.haze[0])}, y - w * ${f(FAR.haze[2])}))); gl_FragColor = vec4(mix(s, mix(low, high, h), f), 1.0);
+  vec3 s = mix(mix(snowS * q, snow, l), mix(rockS * q, rock, l), k); float f = 1.0 - (1.0 - air) * (1.0 - 0.95 * (1.0 - smoothstep(${f(FAR.haze[1])}, ${f(FAR.haze[0])} * n, y - w * ${f(FAR.haze[2])} * n))); gl_FragColor = vec4(mix(s, mix(low, high, h), f), 1.0);
 #include <colorspace_fragment>
 }` });
   m.picture = (url) => { if (typeof document === 'undefined' || !document.createElementNS) return; new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.needsUpdate = true; U.map.value = t; }, undefined, () => console.warn('paddling: no picture of the far peaks')); };
@@ -41,7 +41,7 @@ export async function makeLand(E, { C, GL, low = false }) {
   LD.heightAt = heights(THREE, ground);
   for (const [n, L] of Object.entries(by)) { new THREE.Box3().setFromObject(L[2]).getCenter(c); const it = { n, L, x: c.x, z: c.z, on: -1 }; L.forEach((o, i) => { if (low && !i) return; dress(o, (k) => (/Snow/.test(k) ? mSnow : mRock)); o.visible = false; G.add(o); }); LD.list.push(it); }
   dress(far, () => mFar); far.position.set(...FAR.mid); far.traverse((m) => { if (m.isMesh) m.renderOrder = -20; }); G.add(far); LD.far = far; E.scene.add(G); G.updateMatrixWorld(true);
-  const D1 = 75, D2 = low ? 0 : 170, D3 = 440; let lx = 1e9, lz = 1e9;   // (Low: the middle version is its near one; behind D3 there is only haze)
+  const D1 = 62, D2 = low ? 0 : 150, D3 = low ? 390 : 440; let lx = 1e9, lz = 1e9;   // (Low: the middle version is its near one; behind D3 there is only haze)
   LD.update = (cam) => { const p = cam.position; if (Math.hypot(p.x - lx, p.z - lz) < 2) return; lx = p.x; lz = p.z; for (const q of LD.list) { const d = Math.hypot(q.x - p.x, q.z - p.z) - (q.on === 0 ? 4 : 0), v = d < D1 ? (low ? 1 : 0) : d < D2 ? 1 : d < D3 ? 2 : 3; if (v === q.on) continue; q.on = v; q.L.forEach((o, i) => { o.visible = i === v; }); } };
   const F = new THREE.Frustum(), M = new THREE.Matrix4(); LD.tris = (cam) => { let n = 0; cam.updateMatrixWorld(); F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); G.traverseVisible((m) => { if (m.isMesh && F.intersectsObject(m)) n += m.geometry.index.count / 3; }); return n; };
   LD.update({ position: new THREE.Vector3() }); return LD;
