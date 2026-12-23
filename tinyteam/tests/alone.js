@@ -11,7 +11,7 @@ export function makeAlone(T, o = {}) {
   // one tenth of a second
   const tick = () => {
     const S = T.S, D = G.data, w = S.active, n = other(w); if (S.phase !== 'play') return;
-    if (D.k != null && D.k !== k) { k = D.k; pause += o.read ?? 3; out.log.push(`${G.T.toFixed(0)} s: order ${k}, ${S.points} points`); } if (S.asked > asked || G._gates.filter((g) => g.state === 'ask' && !g.away).length > (tick.g || 0)) pause += o.choose ?? 4; asked = S.asked; tick.g = G._gates.filter((g) => g.state === 'ask' && !g.away).length;
+    const K = D.k ?? (D.t ? `${D.r}.${D.n}` : null); if (K != null && K !== k) { k = K; pause += o.read ?? 3; out.log.push(`${G.T.toFixed(0)} s: order ${k}, ${S.points} points`); } if (S.asked > asked || G._gates.filter((g) => g.state === 'ask' && !g.away).length > (tick.g || 0)) pause += o.choose ?? 4; asked = S.asked; tick.g = G._gates.filter((g) => g.state === 'ask' && !g.away).length;
     if (pause > 0) { pause -= 0.1; if (fed) { real(fed.w, []); fed = null; } return; }
     const s = Q[w][0]; if (!s) { if (Q[n].length) change(); return; }
     if (!s.did && !fed) { const c = { ...s }; delete c.until; real(w, [c]); fed = { w, s }; wait = 0; }
