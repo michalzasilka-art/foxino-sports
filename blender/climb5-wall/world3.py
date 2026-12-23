@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rock import Block, Stone, Wall, shade, smax, sst, noise, hexl  # noqa
 from dress import write_glb, rock_mesh, cushion_mesh, parts, Both, NATURE  # noqa
 from rules import Rules, LANES, ME, ROW  # noqa
-from forms import Arch, gloom, clean, apart, lies_flat, foot, spin, join  # noqa
+from forms import answers, Arch, gloom, clean, apart, lies_flat, foot, spin, join  # noqa
 import plants  # noqa
 A = sys.argv[sys.argv.index("--") + 1:]
 OUT, TRIS, VOX = A[0], int(A[1]) if len(A) > 1 else 24000, float(A[2]) / 100 if len(A) > 2 else 0.06
@@ -79,14 +79,15 @@ W.add(F(1.3, 3.0, 0.5, 2.4, 0.0, rl=0.5, rt=-0.4), F(0.3, 1.5, 4.4, 6.0, 0.0, rr
       F(4.0, 5.2, 1.0, 3.2, 0.0, rr=0.5, rt=0.4), F(4.4, 5.6, 5.4, 7.6, 0.0, rl=-0.5, rb=-0.4), F(4.0, 5.4, 11.6, 13.5, 0.0, rr=0.4, rt=-0.4), F(4.4, 5.65, 14.9, 16.7, 0.0, rl=0.5, rb=0.4),
       F(-5.6, -4.3, 1.0, 3.2, 0.0, rr=-0.5, rt=0.4), F(-4.9, -3.65, 5.4, 7.7, 0.0, rl=0.5, rb=-0.4), F(-5.6, -4.2, 11.6, 13.6, 0.0, rr=0.5, rt=-0.4), F(-5.0, -3.65, 15.0, 16.8, 0.0, rl=-0.4, rb=0.4), k=0.015)
 W.soften(0.014, 1.2, 3)
-# --- the great ledge at 17.5 m
+# --- the great ledge at 17.5 m (beside his route it reaches down to 16.5: the feet of world 4's towers end behind it)
 D = dict(st=0.03, fac=0.10, nf=2, e=0.09)
-W.add(B(-1.00, 0.86, 16.60, 17.5, 1.10, tx=0.08, sb=0.8, sl=0.4, sr=0.34, rb=0.22, cut=dict(bl=0.35, br=0.4), **D), B(2.56, 3.95, 16.65, 17.5, 1.02, tx=-0.08, sb=0.8, sl=0.4, sr=0.36, rb=-0.25, cut=dict(bl=0.4, br=0.3), **D),
+W.add(B(-1.00, 0.86, 16.52, 17.5, 1.10, tx=0.08, sb=0.45, sl=0.4, sr=0.34, rb=0.10, cut=dict(bl=0.35, br=0.08), **D), B(2.56, 3.95, 16.52, 17.5, 1.02, tx=-0.08, sb=0.45, sl=0.4, sr=0.36, rb=-0.10, cut=dict(bl=0.08, br=0.3), **D),
       B(-4.05, -2.42, 16.6, 17.5, 1.18, tx=0.08, sb=0.8, sl=0.36, sr=0.4, rb=0.22, cut=dict(bl=0.4, br=0.4), **D), B(5.42, 8.2, 16.5, 17.5, 1.30, tx=-0.08, sb=0.7, sl=0.4, sr=0.8, rb=-0.18, cut=dict(bl=0.5, tr=0.5), **D),
       B(-8.0, -5.38, 16.6, 17.5, 1.22, tx=0.08, sb=0.7, sl=0.8, sr=0.4, rb=0.18, cut=dict(br=0.5, tl=0.5), **D), B(-7.2, 7.4, 16.80, 17.5, 0.16, st=0.03, sb=0.7, fac=0.03))
 W.over(lambda X, Y: np.where(Y > 17.5, -0.6 - 0.0 * X, 9.0), 0.03, 1)
 foot(W)
 R.apply(W)
+answers(W, R)
 print("volume", W.g.n, round(time.time() - t0, 1), flush=True)
 
 
@@ -148,6 +149,7 @@ for p in seats:
         for d in np.arange(p[2] + 0.12, p[2] - 0.30, -0.04):                                    # the front edge over this place
             y = p[1] + 0.35
             if W.g.at(np.array([[x, y, d]]))[0] < -0.01:
+                d -= 0.10                                                                          # the root sits behind the edge, inside the rock: its cut top must not show
                 while W.g.at(np.array([[x, y, d]]))[0] < 0 and y > p[1] - 0.5:
                     y -= 0.02
                 hit = (y, d)
@@ -155,7 +157,7 @@ for p in seats:
         if hit is None or hit[0] <= p[1] - 0.5:
             continue
         y, d = hit
-        if W.g.at(np.array([[x, y + 0.055, d - 0.01]]))[0] > -0.015:
+        if W.g.at(np.array([[x + a, y + 0.075, d - 0.01 + b] for a, b in ((0, 0), (0.07, 0), (-0.07, 0), (0, 0.07), (0.05, 0.05), (-0.05, 0.05))])).max() > -0.004:
             continue
         L, r = rs.uniform(0.22, 0.40) * (1.7 if k % 3 == 1 else 1.0), rs.uniform(0.040, 0.058)
         free = 0
@@ -165,7 +167,7 @@ for p in seats:
         if L < 0.12:
             continue
         r *= 0.7 + 0.8 * L
-        row.append(spin(x, y - L, d - 0.01, [(0.0, 0.0), (r * 0.55, L * 0.36), (r * 1.0, L * 0.80), (r * 1.7, L + 0.07)], 6, ["#ffffff", "#d9efff", "#b9dbf6", "#e4effb"], o=min(1.0, O_at((x, y - L / 2, d + 0.1)) + 0.15)))
+        row.append(spin(x, y - L, d - 0.01, [(0.0, 0.0), (r * 0.55, L * 0.36), (r * 1.0, L * 0.80), (min(r * 1.7, 0.075), L + 0.08)], 6, ["#ffffff", "#d9efff", "#b9dbf6", "#e4effb"], o=min(1.0, O_at((x, y - L / 2, d + 0.1)) + 0.15)))
     if len(row) > 2:                                                                            # a row, never one alone
         ice += row
 print("icicles", len(ice), round(time.time() - t0, 1), flush=True)

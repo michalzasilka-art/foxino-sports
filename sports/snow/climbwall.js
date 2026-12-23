@@ -28,7 +28,7 @@ const FAR = `varying vec4 vC; void main() { gl_FragColor = vec4(vC.rgb, 1.0);
 // holds: { route: colour }: here his holds have a colour of their own (orange on sandstone is hard to see); W.hold(route, row) gives it to the game, null: the route's own colour
 export const WALLS = {
   1: { files: ['wall-1', 'foot-1', 'set-camp'], sun: [1.84, 1.60, 1.18], sky: [0.51, 0.57, 0.84], deep: [0.31, 0.29, 0.54], bounce: [0.15, 0.18, 0.10], leaps: [[0, 18, 22]] },
-  2: { files: ['wall-2'], low: ['wall-2-low'], sun: [1.98, 1.60, 1.12], sky: [0.56, 0.55, 0.84], deep: [0.42, 0.31, 0.54], bounce: [0.26, 0.17, 0.10], leaps: [[0, 30, 34]], dust: [1.7, 12.12, -0.05, 0.75, 0.95, [1.0, 0.86, 0.62]], holds: { 0: 0x12b5ad } },
+  2: { files: ['wall-2'], low: ['wall-2-low'], sun: [1.98, 1.60, 1.12], sky: [0.56, 0.55, 0.84], deep: [0.42, 0.31, 0.54], bounce: [0.26, 0.17, 0.10], leaps: [[0, 30, 34]], dust: [1.7, 12.12, -0.05, 0.75, 0.95, [1.0, 0.86, 0.62]], holds: { 0: 0x0a88e0 } },
   3: { files: ['wall-3'], low: ['wall-3-low'], sun: [1.52, 1.44, 1.36], sky: [0.50, 0.57, 0.84], deep: [0.26, 0.25, 0.50], bounce: [0.13, 0.15, 0.22], leaps: [[0, 26, 30]], fire: [0, 7.15, 1.00, 4.8, [2.5, 1.10, 0.34]], dust: [1.7, 10.72, -0.02, 1.15, 1.10, [0.96, 0.98, 1.0]] },
   4: { files: ['wall-4'], sun: [1.70, 1.66, 1.52], sky: [0.50, 0.68, 1.02], deep: [0.20, 0.38, 0.68], bounce: [0.12, 0.22, 0.30], leaps: [[0, 30, 34]] } };
 export const H = 17.5;
