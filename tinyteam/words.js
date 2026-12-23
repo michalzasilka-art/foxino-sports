@@ -74,7 +74,8 @@ for (const c of COLORS) DRAW[c] = D('M50 8 Q70 2 82 18 Q98 28 90 48 Q98 70 80 78
 for (let i = 1; i <= 12; i++) DRAW[NUMBERS[i]] = O(50, 50, 46, ['r', 'b', 'g', 'o', 'v', 'p'][i % 6]) + `<text x="50" y="69" text-anchor="middle" font-family="'Lilita One',sans-serif" font-size="54" fill="#fff">${i}</text>`;
 
 // ---------- the photographed things: one sheet, COLS wide, CELL pixels each. SHEETS says what is where; the baker in shelf.html follows it
-const VARI = { car: 9, ball: 5, sock: 7, book: 7, block: 7, cup: 7, hat: 6, button: 5, box: 5, wheel: 5, bus: 4 }, VC = ['red', 'blue', 'green', 'yellow', 'orange', 'pink', 'purple', 'white', 'black'];
+// (every thing that a task names with a colour needs its photo in that colour: without it the help picture shows a red switch for "the yellow switch")
+const VARI = { car: 9, ball: 5, sock: 7, book: 7, block: 7, cup: 7, hat: 6, button: 5, box: 5, wheel: 5, bus: 4, switch: 4, rope: 4, fan: 4 }, VC = ['red', 'blue', 'green', 'yellow', 'orange', 'pink', 'purple', 'white', 'black'];
 export const SHEET_COLS = 16, SHEET_CELL = 128, PHOTOS = []; for (const n in PARTS) PHOTOS.push([n, null]); for (const n in VARI) for (const c of VC.slice(0, VARI[n])) PHOTOS.push([n, c]);
 const AT = {}; PHOTOS.forEach(([n, c], i) => { AT[n + (c ? '|' + c : '')] = i; }); const ROWS = Math.ceil(PHOTOS.length / SHEET_COLS), URL_ = new URL('./words.webp?v=2', import.meta.url).href;
 export const sheetUrl = URL_;
