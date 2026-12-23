@@ -3,13 +3,14 @@
 //   const SP = makeSpray(E, W, { low });
 //   SP.drop(x, y, z, vx, vy, vz, size, life)   SP.burst(x, y, z, { n, up, out, dir: [x, z], size, life, wide })   SP.ring(x, z, r0, r1, life)
 //   SP.sheet(x, y, z, wide, high, life, lx, lz)   // a splash: a thin wall of water with torn fingers that opens, frays from below and falls; it leans towards (lx, lz) metres
+//   makeSpray(…, { near: 4 }): no splash nearer to the lens than that (it would fill the picture); SP.near.value changes it
 //   SP.boat(b, dt, near)      // the splashes of one boat: blades in, blades out, bow, stern
 //   SP.lens(k)                // drops on the lens (never while he reads)
 import { PULL } from './pd2row.js?v=1';
 
 export function makeSpray(E, W, o = {}) {
   const { THREE } = E, low = !!o.low, N = low ? 420 : 900, NR = low ? 36 : 72, U = W.U, R = (a, b) => a + Math.random() * (b - a);
-  const fogU = THREE.UniformsUtils.clone(THREE.UniformsLib.fog), px = { value: 900 };
+  const fogU = THREE.UniformsUtils.clone(THREE.UniformsLib.fog), px = { value: 900 }, uNear = { value: o.near || 0 };
   // ---- drops
   const g = new THREE.BufferGeometry(), A = (n, k, c = N) => { const a = new THREE.BufferAttribute(new Float32Array(c * k), k).setUsage(THREE.DynamicDrawUsage); return a; }, aP = A('p', 3), aV = A('v', 3), aT = A('t', 3); g.setAttribute('position', aP); g.setAttribute('aV', aV); g.setAttribute('aT', aT); for (let i = 0; i < N; i++) aT.setXYZ(i, -99, 0.1, 0);
   const mat = new THREE.ShaderMaterial({ fog: true, uniforms: { uT: U.uT, uPx: px, tDet: U.tDet, ...fogU }, vertexShader: `attribute vec3 aV, aT; uniform float uT, uPx; varying float vK, vU, vFoam; varying vec3 vD;
@@ -45,9 +46,9 @@ export function makeSpray(E, W, o = {}) {
 
   // ---- splashes: upright sheets that always look at the lens, their fingers cut out of the water's own picture
   const NS = low ? 40 : 84, sg = new THREE.InstancedBufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0, -1, -0.5, 0, 1, -0.5, 0], 3)); sg.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 1, 4, 1, 0]); sg.instanceCount = NS;   /* (below 0: the foot, it lies on the water towards the lens, so a splash never ends in a straight line) */ const sA = new THREE.InstancedBufferAttribute(new Float32Array(NS * 4), 4).setUsage(THREE.DynamicDrawUsage), sB = new THREE.InstancedBufferAttribute(new Float32Array(NS * 4), 4).setUsage(THREE.DynamicDrawUsage), sC = new THREE.InstancedBufferAttribute(new Float32Array(NS * 2), 2).setUsage(THREE.DynamicDrawUsage); sg.setAttribute('aA', sA); sg.setAttribute('aB', sB); sg.setAttribute('aC', sC); for (let i = 0; i < NS; i++) sB.setXYZW(i, -99, 1, 0, 0);
-  const sm = new THREE.ShaderMaterial({ fog: true, side: THREE.DoubleSide, uniforms: { uT: U.uT, tDet: U.tDet, uB: U.uB, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) }, vertexShader: `attribute vec4 aA, aB; attribute vec2 aC; uniform float uT; varying vec2 vS, vW; varying float vU, vR;
+  const sm = new THREE.ShaderMaterial({ fog: true, side: THREE.DoubleSide, uniforms: { uNear, uT: U.uT, tDet: U.tDet, uB: U.uB, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) }, vertexShader: `attribute vec4 aA, aB; attribute vec2 aC; uniform float uT, uNear; varying vec2 vS, vW; varying float vU, vR;
     #include <fog_pars_vertex>
-    void main() { float u = (uT - aB.x) / aB.y; if (u < 0.0 || u > 1.0) { gl_Position = vec4(0.0, 0.0, -9.0, 1.0); return; } vU = u; vR = fract(aB.x * 3.7 + aA.x * 1.3 + aA.z * 0.7); vS = position.xy; vec3 rt = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]));
+    void main() { float u = (uT - aB.x) / aB.y; if (u < 0.0 || u > 1.0 || -(viewMatrix * vec4(aA.xyz, 1.0)).z < uNear) { gl_Position = vec4(0.0, 0.0, -9.0, 1.0); return; } vU = u; vR = fract(aB.x * 3.7 + aA.x * 1.3 + aA.z * 0.7); vS = position.xy; vec3 rt = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]));
       float o = 1.0 - (1.0 - min(1.0, u * 2.4)) * (1.0 - min(1.0, u * 2.4)), hh = aB.w * (o - 0.55 * u * u), y = position.y; float up = max(y, 0.0), lo = min(y, 0.0), wd = aB.z * (0.45 + 0.4 * o + 0.3 * u); vec3 p = aA.xyz + rt * position.x * wd + vec3(0.0, up * hh - 0.1 * aB.w * u * step(0.01, up) + 0.07, 0.0) + vec3(aC.x, 0.0, aC.y) * up * (0.4 + 0.6 * u) + vec3(rt.z, 0.0, -rt.x) * lo * wd * 1.3; vW = p.xz;
       vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; vec4 nr = projectionMatrix * (mvPosition + vec4(0.0, 0.0, 0.5, 0.0)); if (nr.w > 0.2) gl_Position.z = nr.z / nr.w * gl_Position.w;   /* (half a metre nearer for the depth: no wave cuts it off) */
       #include <fog_vertex>
@@ -68,7 +69,7 @@ export function makeSpray(E, W, o = {}) {
   let glass = document.getElementById('pdLens'); if (!glass) { glass = document.createElement('div'); glass.id = 'pdLens'; glass.setAttribute('aria-hidden', 'true'); glass.innerHTML = '<i></i>'.repeat(low ? 7 : 11); document.body.appendChild(glass); const st = document.createElement('style'); st.textContent = LENS; document.head.appendChild(st); }
   let lensT = 0;
 
-  const SP = { pts, rings, sheets, tris: NR * 32 + NS * 2,
+  const SP = { pts, rings, sheets, near: uNear, tris: NR * 32 + NS * 2,
     sheet(x, y, z, wide = 0.4, high = 0.5, life = 0.5, lx = 0, lz = 0, delay = 0) { sA.setXYZW(s0, x, y, z, 0); sB.setXYZW(s0, U.uT.value + delay, life, wide, high); sC.setXY(s0, lx, lz); s0 = (s0 + 1) % NS; sd0 = true; },
     drop(x, y, z, vx, vy, vz, size = 0.12, life = 0.7, delay = 0) { aP.setXYZ(i0, x, y, z); aV.setXYZ(i0, vx, vy, vz); aT.setXYZ(i0, U.uT.value + delay, life, size); lo = Math.min(lo, i0); hi = Math.max(hi, i0); i0 = (i0 + 1) % N; dirty++; },
     burst(x, y, z, { n = 8, up = 3, out = 1.2, dir = null, size = 0.13, life = 0.7, wide = 0.2, vx = 0, vz = 0 } = {}) { n = Math.max(1, Math.round(n * (low ? 0.55 : 1))); for (let i = 0; i < n; i++) { const a = R(0, 6.283), k = R(0.35, 1) * out, h = R(0.45, 1) * up; SP.drop(x + R(-wide, wide), y, z + R(-wide, wide), vx + Math.cos(a) * k + (dir ? dir[0] * R(0.5, 1) : 0), h, vz + Math.sin(a) * k + (dir ? dir[1] * R(0.5, 1) : 0), size * (0.42 + 1.05 * Math.random() ** 2.2), life * R(0.75, 1.15), R(0, 0.05)); } },

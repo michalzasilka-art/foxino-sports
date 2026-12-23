@@ -9,7 +9,7 @@ import { detail } from './pd2water.js?v=1';
 export function makeAquaFx(E, { low = false } = {}) {
   const { THREE } = E, R = (a, b) => a + Math.random() * (b - a), U = { uT: { value: 0 }, tDet: { value: detail(THREE) }, tMap: { value: null }, uBox: { value: new THREE.Vector4() }, uBig: { value: new THREE.Vector4() }, uB: { value: [] } };
   // (the river is flat: no waves, no hulls to keep the foam out of)
-  const W = { U, glsl: 'uniform float uT; vec4 pdMap(vec2 p) { return vec4(0.0); } float pdWave(vec2 p, float r) { return 0.0; }', hull: 'bool inBoat(vec2 p) { return false; }' }, SP = makeSpray(E, W, { low });
+  const W = { U, glsl: 'uniform float uT; vec4 pdMap(vec2 p) { return vec4(0.0); } float pdWave(vec2 p, float r) { return 0.0; }', hull: 'bool inBoat(vec2 p) { return false; }' }, SP = makeSpray(E, W, { low, near: 5 });
   // ---- the trails: one material for all
   const mat = new THREE.ShaderMaterial({ fog: true, side: THREE.DoubleSide, uniforms: { tDet: U.tDet, uT: U.uT, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) }, vertexShader: `attribute vec4 aW; varying vec4 vW;
     #include <fog_pars_vertex>
@@ -19,8 +19,8 @@ export function makeAquaFx(E, { low = false } = {}) {
     #include <common>
     #include <fog_pars_fragment>
     void main() { float x = vW.x, ax = abs(x), ag = vW.z, on = vW.w; if (on < 0.04) discard; vec2 q = vec2(x * (0.16 + 0.5 * ag), vW.y * 0.11); float n = texture2D(tDet, q).g, m = texture2D(tDet, q * 2.7 + 0.37).g, b = texture2D(tDet, q * 0.6 + vec2(0.0, uT * 0.02)).b - 0.5;
-      float core = 1.0 - smoothstep(0.08, 0.5 - 0.25 * ag, ax), arm = 1.0 - smoothstep(0.0, 0.3, abs(ax - 0.72 + 0.35 * b)), d = max(core * (1.05 - 1.25 * ag), arm * (0.98 - 0.72 * ag)) * min(1.0, on * 1.6);      // (a full middle that goes first, and the two arms of the V)
-      float k = d - (0.2 + 0.62 * n + 0.22 * m) * (0.62 + 0.55 * ag) - smoothstep(0.86, 1.0, ax) - smoothstep(0.72, 1.0, ag); if (k < 0.0) discard; gl_FragColor = vec4(mix(vec3(0.62, 0.91, 0.97), vec3(0.97, 1.0, 1.0), step(0.09 + 0.1 * ag, k)), 1.0);
+      float core = 1.0 - smoothstep(0.05, 0.42 - 0.25 * ag, ax), arm = 1.0 - smoothstep(0.0, 0.3, abs(ax - 0.72 + 0.35 * b)), d = max(core * (1.05 - 1.25 * ag), arm * (0.98 - 0.72 * ag)) * min(1.0, on * 1.6);      // (a full middle that goes first, and the two arms of the V)
+      float k = d - (0.2 + 0.62 * n + 0.22 * m) * (0.62 + 0.55 * ag) - smoothstep(0.86, 1.0, ax) - smoothstep(0.72, 1.0, ag); if (k < 0.0) discard; gl_FragColor = vec4(mix(vec3(0.50, 0.86, 0.96), vec3(0.94, 0.99, 1.0), step(0.16 + 0.2 * ag, k)), 1.0);
       #include <colorspace_fragment>
       #include <fog_fragment>
     }` });
@@ -40,7 +40,7 @@ export function makeAquaFx(E, { low = false } = {}) {
       // a hard turn: a fan to the outside
       const t = Math.abs(r.lean) - 0.3; if (t > 0) { const o = -Math.sign(r.lean), f = Math.min(1, t / 0.6); S.f = (S.f || 0) + dt * (10 + 26 * f) * k; while (S.f > 1) { S.f -= 1; const a = R(-0.7, 0.35), q = (0.7 + 0.75 * f) * R(0.8, 1.2); SP.sheet(x + fx * a + rx * o * 0.3, y - 0.03, z + fz * a + rz * o * 0.3, 0.46 * q, 0.78 * q, R(0.36, 0.52), rx * o * (0.9 + 0.7 * f) - fx * 0.3, rz * o * (0.9 + 0.7 * f) - fz * 0.3); SP.drop(x + fx * a + rx * o * 0.4, y + 0.1, z + fz * a + rz * o * 0.4, rx * o * R(2, 4.4) + fx * r.v * 0.4, R(1.6, 3.4), rz * o * R(2, 4.4) + fz * r.v * 0.4, R(0.1, 0.2), R(0.5, 0.85)); } } else S.f = 0; },
     land(x, z, fx, fz, k = 1) { const rx = -fz, rz = fx, n = Math.round((low ? 22 : 48) * k); for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1, a = R(1.4, 4.6) * (0.6 + 0.4 * k); SP.drop(x + rx * s * R(0.1, 0.5) + fx * R(-0.6, 0.6), 0.08, z + rz * s * R(0.1, 0.5) + fz * R(-0.6, 0.6), rx * s * a + fx * R(2, 9), R(2.6, 6.2) * (0.6 + 0.4 * k), rz * s * a + fz * R(2, 9), R(0.11, 0.25), R(0.65, 1.1), R(0, 0.05)); }
-      for (let i = 0; i < (low ? 6 : 10); i++) { const s = i % 2 ? 1 : -1, a = -0.7 + (i >> 1) * 0.45, w = R(0.7, 1.05) * (0.6 + 0.4 * k), l = R(0.6, 1.2); SP.sheet(x + fx * a + rx * s * 0.42, -0.06, z + fz * a + rz * s * 0.42, w, w * R(1.3, 1.75), R(0.55, 0.85), rx * s * l + fx * 1.4, rz * s * l + fz * 1.4, 0.015 * i); } SP.ring(x, z, 0.5, 3.4 * k, 1.1); SP.ring(x + fx * 0.8, z + fz * 0.8, 0.3, 2.2 * k, 0.8); },
+      for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, a = -0.5 + (i >> 1) * 0.75, w = R(0.62, 0.95) * (0.6 + 0.4 * k), l = R(0.9, 1.5); SP.sheet(x + fx * a + rx * s * 0.6, -0.06, z + fz * a + rz * s * 0.6, w, w * R(1.2, 1.6), R(0.42, 0.6), rx * s * l + fx * 1.4, rz * s * l + fz * 1.4, 0.015 * i); } SP.ring(x, z, 0.5, 3.4 * k, 1.1); SP.ring(x + fx * 0.8, z + fz * 0.8, 0.3, 2.2 * k, 0.8); },
     lens(k) { SP.lens(k); }, clear() { SP.clear(); },
     update(dt, rdt) { U.uT.value += dt; SP.update(rdt); } };
   return FX;
