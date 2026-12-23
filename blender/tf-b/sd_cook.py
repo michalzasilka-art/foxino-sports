@@ -12,13 +12,6 @@ def shade(y0, y1, a, b=1.0):
 def disc(r, n, z=0.0):
     """a flat round thing that looks to +z"""
     return lathe([(r, 0, 0, 1), (0, 0, 0, 1)], n).turn('x', 90).at(0, 0, z)
-def soft(pts, n, ends=None):
-    """a turned shape without hard corners: every point has the middle of the normals beside it (few triangles, round light). ends = its first and last normal"""
-    P = [np.array(p, float) for p in pts]; E = []
-    for a, b in zip(P, P[1:]): d = b - a; E.append(np.array([d[1], -d[0]]) / np.linalg.norm(d))
-    N = [E[0]] + [(a + b) / np.linalg.norm(a + b) for a, b in zip(E, E[1:])] + [E[-1]]
-    if ends: N[0], N[-1] = [np.array(e, float) if e else m for e, m in zip(ends, (N[0], N[-1]))]
-    return lathe([(*p, *m) for p, m in zip(P, N)], n)
 def lobes(rows, n, k, deep):
     """a turned shape whose skin has soft folds: rows of (r, y, how deep the folds are there)"""
     return [[(r * (1 + deep * f * math.cos(k * 2 * PI * i / n)) * math.sin(2 * PI * i / n), y, r * (1 + deep * f * math.cos(k * 2 * PI * i / n)) * math.cos(2 * PI * i / n)) for i in range(n)] for r, y, f in rows]
@@ -85,7 +78,7 @@ def cake():
 def rail():
     """1 m along x (alive.js stretches it): a metal head on a dark foot, a thin line of light in front and behind"""
     P = [slab(rnd([(-0.5, 0.0), (0.5, 0.0), (0.5, 0.05), (-0.5, 0.05)], 0, 1, True), 0.16, 0, 1, 0, caps=(1, 1)).look('dark', SMOKE)]; e = lambda r: [(x, y, nx, ny) for x, y, nx, ny in rnd(r, 0, 1)]
-    top = [(-0.1, 0.045, -1, 0), (-0.1, 0.075, -1, .4), (-0.08, 0.09, -.4, 1), (0.08, 0.09, .4, 1), (0.1, 0.075, 1, .4), (0.1, 0.045, 1, 0)]
+    top = [(-0.1, 0.05, -1, 0), (-0.1, 0.075, -1, .4), (-0.08, 0.09, -.4, 1), (0.08, 0.09, .4, 1), (0.1, 0.075, 1, .4), (0.1, 0.05, 1, 0)]
     M = Part([(x, y, z) for x in (-0.5, 0.5) for z, y, _, _ in top], [(0, ny, nz) for _ in (0, 1) for _, _, nz, ny in top], [t for i in range(5) for t in ((i, i + 1, i + 7), (i, i + 7, i + 6))]).look('metal')
     C = [Part([(s * 0.5, y, z) for z, y, _, _ in top], [(s, 0, 0)] * 6, [(0, i, i + 1) for i in range(1, 5)]).look('metal') for s in (-1, 1)]
     return Node('rail', P + [M] + C)

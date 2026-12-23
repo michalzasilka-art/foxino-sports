@@ -37,7 +37,7 @@ function cook(X, Y, Z, job = 'stir', low = '') {
   return L;
 }
 // which distance each piece shows: near up to so many metres from the lens (High); Low: a quarter of it
-const NEAR = { Hall: 45, HallStage: 30, HallKitchen: 26, RoofFrame: 26, RoofPetal: 26, Cooker: 24, Shaker: 26, WindowRing: 30, Stool: 18, Arm: 20, Door: 20, DoorUp: 16, SignBurger: 26, Capsule: 14, Bar: 16 }, LOW = +(process.env.LOW || 0);
+const NEAR = { Hall: 45, HallStage: 30, HallKitchen: 26, RoofFrame: 26, RoofPetal: 26, Cooker: 24, Shaker: 26, WindowRing: 30, Stool: 24, Arm: 20, Door: 20, DoorUp: 16, SignBurger: 26, Capsule: 14, Bar: 16 }, LOW = +(process.env.LOW || 0);
 const seen = (o, cam) => o.list.map((e) => /^X_/.test(e.node) ? e : { ...e, far: Math.hypot(...e.at.map((v, i) => v - cam.at[i])) > (NEAR[e.node] || 12) * (e.scale ? Math.max(0.6, Math.min(1, e.scale)) : 1) * (LOW ? (e.node === "Hall" ? 0 : 0.25) : 1) }), shot = (o) => ({ ...o, list: seen(o, o.cam) });
 module.exports = {
   whole: () => shot({ list: diner(), cam: { at: [15.5, 5.6, -25], to: [-0.6, 3.6, 5], fov: 52 }, sky: SKY, exposure: 0.92 }),
