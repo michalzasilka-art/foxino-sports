@@ -109,18 +109,29 @@ def bake(fox, clip, fps=60, limit=9.):
     if p.fold:                                                                                # short legs: the hips glide over the board (at most 20 mm a frame against it)
         W, G = fox.r.fk(TT, RR); b = X['Board']; path = glide(qrot(qmul(p.Q0[b], qinv(G[:, b])), W[:, X['Hips']] - W[:, b]), .020)
         if path is not None: TT, RR = solve()
-        snap = lambda R: max(2 * np.degrees(np.arccos(np.abs((R[1:, X[a + k]] * R[:-1, X[a + k]]).sum(1)).clip(0, 1))).max() for a in ('Left', 'Right') for k in ('UpLeg', 'Leg')); best = (snap(RR), TT, RR); own = p.kneeto, p.follow
+        snap = lambda R: max(2 * np.degrees(np.arccos(np.abs((R[1:, X[a + k]] * R[:-1, X[a + k]]).sum(1)).clip(0, 1))).max() for a in ('Left', 'Right') for k in ('UpLeg', 'Leg')); deep = getattr(fox, 'deep', lambda *a: 0.); own = p.kneeto, p.follow; shy = False; d = deep(TT, RR); best = (snap(RR) + (3 * d if d > 20 else 0), TT, RR, None)
         for fo in (own[1], .6, .8, 1.):
-          for kn in (own[0], (.40, .90, .0), (-.35, .80, .50), (-.10, .60, .80), (-.35, .80, -.50), (.70, .65, -.30)):            # (a knee that still snaps: another direction for this clip, or hips that follow the board more)
+          for kn in (own[0], (.40, .90, .0), (-.35, .80, .50), (-.10, .60, .80), (-.35, .80, -.50), (.70, .65, -.30)):            # (a knee that still snaps, or a thigh that goes through the board: another direction for this clip, or hips that follow the board more)
             if best[0] < 40: break
             alt = (kn, fo); path = None; a, b = solve(); W, G = fox.r.fk(a, b); path = glide(qrot(qmul(p.Q0[X['Board']], qinv(G[:, X['Board']])), W[:, X['Hips']] - W[:, X['Board']]), .020)
             if path is not None: a, b = solve()
-            best = min(best, (snap(b), a, b), key=lambda q: q[0])
-        _, TT, RR = best; p.kneeto, p.follow = own; p.force = None
+            d = deep(a, b); shy = shy or d > 20; best = min(best, (snap(b) + (3 * d if d > 20 else 0), a, b, (alt, path)), key=lambda q: q[0])
+        co, TT, RR, how = best
+        if co >= 40 and how and shy:                                                          # the way round the board is chosen, but the knee still snaps into it: the thigh is calmed and its knee leads once more
+            alt, path = how; g = np.array([p.group(q_)[0] for q_ in Q])
+            for side in ('Left', 'Right'):
+                i = X[side + 'UpLeg']; q = calm(RR[:, i], 26, lp)
+                if q is not None: R2 = RR.copy(); R2[:, i] = q; W, _ = fox.r.fk(TT, R2); use['UpLeg' + str(i)] = unit_(qrot(qinv(g), W[:, X[side + 'Leg']] - W[:, i]))
+            TT, RR = solve()
+        p.kneeto, p.follow = own; p.force = None
     for side in () if p.fold else ('Left', 'Right'):                                         # knees: the thigh is calmed, its knee leads a second solution (the boots stay exact)
         i = X[side + 'UpLeg']; q = calm(RR[:, i], 24, lp)
         if q is not None: R2 = RR.copy(); R2[:, i] = q; W, _ = fox.r.fk(TT, R2); g = np.array([p.group(q_)[0] for q_ in Q]); use['UpLeg' + str(i)] = unit_(qrot(qinv(g), W[:, X[side + 'Leg']] - W[:, i])); again = True      # (back into the frame before the turn of the trick)
     if again: TT, RR = solve()
+    if lp and hasattr(p, 'still'):                                                            # a loop is calm riding: a hand that must keep off the board does so evenly all the time, never in and out
+        p.gone = []; solve(); far = {}
+        for side, v in p.gone: far[side] = v if np.linalg.norm(v) > np.linalg.norm(far.get(side, np.zeros(3))) else far.get(side, np.zeros(3))
+        if max(np.linalg.norm(v) for v in far.values()) > 1e-5: p.still = far; TT, RR = solve(); p.still = None
     for side in ('Left', 'Right'):                                                           # arms: a snap is spread over a few frames
         for k in ('Arm', 'ForeArm', 'Hand'):
             q = calm(RR[:, X[side + k]], 26, lp)
