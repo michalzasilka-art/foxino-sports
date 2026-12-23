@@ -11,10 +11,10 @@ One skeleton for all (`Hips … HandR`, places as in PLAN-FOR-D.md, no turn or s
 | `Crew_fox_d` drummer, captain's cap | 1,026 | `Crew_fox_d_far` | 285 |
 | `Crew_bear`, `Crew_bear_d` | 1,000, 998 | `…_far` | 279, 293 |
 | `Crew_hare`, `Crew_hare_d` | 948, 974 | `…_far` | 249, 279 |
-| `Crew_rob`, `Crew_rob_d` | 1,012, 1,030 | `…_far` | 289, 305 |
+| `Crew_rob`, `Crew_rob_d` | 1,308, 1,331 | `…_far` | 340, 343 |
 | `Crew_owl`, `Crew_owl_d` | 950, 992 | `…_far` | 256, 297 |
 
-All five crews near = 38k triangles, all far = 11k; so on Low only his own crew and the one beside him should be near.
+All five crews near = 41k triangles, all far = 11k; so on Low only his own crew and the one beside him should be near.
 The fist is round the hand bone: a shaft that goes through `HandL` / `HandR` lies in the fist.
 
 ## paddle.glb
