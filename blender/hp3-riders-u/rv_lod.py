@@ -31,7 +31,7 @@ def main(D, who, S=1024):
         s, k = np.zeros_like(O), np.zeros((S, S))
         for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)): r = np.roll(full, (dy, dx), (0, 1)); s += np.roll(O, (dy, dx), (0, 1)) * r[..., None]; k += r
         g = ~full & (k > 0); O[g] = s[g] / k[g][:, None]; full |= g
-    O[~full] = new.mean(0); A = np.clip(srgb(O) * 255 + .5, 0, 255).astype(np.uint8); s = oiio.ImageSpec(S, S, 3, 'uint8'); s.attribute('Compression', 'webp:88'); q = oiio.ImageBuf(s); q.set_pixels(q.roi, A.copy()); assert q.write(f'{D}/{who}-lod.webp'), q.geterror(); print('LOD', who, 'pixels', len(y), 'without a twin', round(float(1 - ok.mean()), 4), 'today x', round(float(gain), 2), 'mean before', have.mean(0).round(3), 'after', new.mean(0).round(3), flush=True)
+    O[~full] = new.mean(0); A = np.clip(srgb(O) * 255 + .5, 0, 255).astype(np.uint8); np.save(f'{D}/{who}-lod.npy', A); s = oiio.ImageSpec(S, S, 3, 'uint8'); s.attribute('Compression', 'webp:88'); q = oiio.ImageBuf(s); q.set_pixels(q.roi, A.copy()); assert q.write(f'{D}/{who}-lod.webp'), q.geterror(); print('LOD', who, 'pixels', len(y), 'without a twin', round(float(1 - ok.mean()), 4), 'today x', round(float(gain), 2), 'mean before', have.mean(0).round(3), 'after', new.mean(0).round(3), flush=True)
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]
     for w in a[1:]: main(a[0], w)
