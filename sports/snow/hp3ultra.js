@@ -4,6 +4,7 @@
 //   makeSnow(ctx)           the snow he rides on, 10 m at a time, in real shapes: the tracks of those who rode before him with walls and lips, the bank beside the piste, wind ridges, lumps and plates of crust
 //   fineLumps(scene, FX)    round lumps of snow in place of the bodies with 20 faces that fly past
 //   fineTrail(E, mat, K)    the fresh tracks behind the four riders
+//   keepSky(E)              no stop when the light changes
 //   fineWhites(scene, not)  the white parts of everything else as clean as the snow
 //   fineBoards(E, mat, K, riders)   the snow pressed up along their boards and the little that lies on them;  finePole(Bag, K) = a red pole with a cap and a heap of snow at its foot
 //                           (only what one sees: the ridden surface is hp3track.js's T.ride as before. Nothing stands higher in it than the old tracks did, 5.5 cm)
@@ -45,7 +46,7 @@ export function fineSnow(m, o = {}) {
     put('float lit = smoothstep(-0.15, 0.55, nl) * getShadowMask();', 'float SM0 = getShadowMask(), lit = smoothstep(-0.15, 0.55, nl) * SM0;'); put('float sm = getShadowMask() * (1.0 - cov)', 'float sm = SM0 * (1.0 - cov)'); put('uFlood * uFloodK', 'uFlood * (1.0 - vFl) * uFloodK'); put('(1.0 - uPlain)', '(1.0 - uPlain * (1.0 - vFl))');
     put('vec3 snow0 = col;', `{ vec2 sky = normalize(vec2(-uSunXZ.y, uSunXZ.x) - 0.7 * uSunXZ + 1e-5); float ra = clamp(0.42 * dot(Nw.xz, sky) - 0.75 * dot(fRg - 0.55 * fRl, sky), -0.3, 0.3) * (1.0 - s1); col = mix(col, uSnM * min(vec3(1.12), base / vec3(0.81, 0.88, 0.97)), max(ra, 0.0) * 0.9); col *= 1.0 + 0.75 * min(ra, 0.0);
         // In the sun: the flat snow a little whiter where the evening makes it look like sand, the edges that face the sun white, the floor of a groove and the far side of a ripple blue
-        float warm = clamp((col.r - col.b) * 4.0, 0.0, 1.0), isSnow = smoothstep(0.45, 0.62, base.b), lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum * 1.03 + 0.03, lum + 0.03, lum + 0.035), 0.34 * warm * s1 * isSnow);
+        float warm = clamp((col.r - col.b) * 4.0, 0.0, 1.0), isSnow = smoothstep(0.45, 0.62, base.b), lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum * 1.03 + 0.03, lum + 0.03, lum + 0.035), 0.55 * warm * s1 * isSnow);
         float edge = clamp(0.6 * smoothstep(0.42, 0.82, nl) + 0.5 * smoothstep(0.04, 0.24, -fRel), 0.0, 0.8) * s1 * isSnow, groove = clamp(0.36 * smoothstep(0.05, 0.28, fRel) + 0.55 * (1.0 - smoothstep(0.42, 0.74, base.r)), 0.0, 0.62) * s1 * isSnow * (1.0 - fl);
         col = mix(col, mix(uSnS, uSnM, 0.34), groove); col = mix(col, mix(uSnL, vec3(1.0), 0.65), edge * (1.0 - groove));
         // crystals: small mirrors, each lying its own way; one lights up when the sun meets the eye over it, and goes out a step later
@@ -123,6 +124,12 @@ export function fineTrail(E, mat, K, C, lens = [130, 44, 44, 44], step = [0.2, 0
   return { mesh, reset() { P.fill(-999); st.forEach((s) => { s.on = false; s.last.set(1e9, 0, 0); s.prev.set(1e9, 0, 0); s.dir.set(0, 0, 0); }); at[0].needsUpdate = true; }, done() { for (const x of at) x.needsUpdate = true; },
     at(i, p, q, on, dig, m = 0) { const s = st[i]; s.lack = lack(m); const e = off[i] + lens[i] - 1; u.set(0, 1, 0).applyQuaternion(q); dv.copy(p).sub(s.prev); const mv = dv.length(); s.prev.copy(p); dv.addScaledVector(u, -dv.dot(u)); if (mv > 0.03 && mv < 3 && dv.length() > 0.02) s.dir.copy(dv).normalize(); if (s.dir.lengthSq() < 0.5) r.set(-1, 0, 0).applyQuaternion(q); else r.crossVectors(s.dir, u).normalize();
       if (on && !s.on) { s.len = 0; push(i); row(e, p, false, 0, 1, s); push(i); s.last.copy(p); } if (!on) { if (s.on) { row(e, s.last, false, 0, 1, s); s.on = false; } return; } s.on = true; const gone = s.last.distanceTo(p), g0 = cl((s.len + gone) / 2.4, 0.08, 1); if (gone > step[i]) { row(e, p, true, dig, g0, s); push(i); s.last.copy(p); s.len += gone; s.a = 0.5 * s.a + 0.5 * Math.random(); s.b = 0.5 * s.b + 0.5 * Math.random(); } row(e, p, true, dig, g0, s); } };
+}
+
+// ---------- no stop when the light changes: at the end of every change mood.js makes the sky's small light picture, and three.js builds two shaders for it and throws them away again: 60 to 140 ms at metre 640 and 937. One such picture behind the loading screen whose shaders are kept: later ones find them ready ----------
+export function keepSky(E) {
+  if (!E.renderer || !E.renderer.getContext) return; const P = THREE.Material.prototype, d = P.dispose; P.dispose = function () { if (this.name !== 'PMREM.Background') d.call(this); };
+  try { const pm = new THREE.PMREMGenerator(E.renderer), rt = pm.fromScene(new THREE.Scene(), 0, 0.1, 10); rt.dispose(); if (pm._pingPongRenderTarget) pm._pingPongRenderTarget.dispose(); E.skyKept = pm; } catch (e) { console.warn('ultra sky', e); } finally { P.dispose = d; }
 }
 
 // ---------- the white parts of trees, rocks, poles, houses: in the evening sun they were cream beside the new white snow. The same clean white for them (only on Ultra, only what is nearly white, never the riders) ----------
