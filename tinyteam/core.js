@@ -8,7 +8,7 @@ import { toyWorld, toyMaterial, applyToy, roundBox, paint, makeBlobs, PALETTE } 
 import { makeToyFx } from '/sports/toy/toyfx.js?v=5';
 import { makeScreens, toyPage } from '/sports/toy/toyui.js?v=2';
 import { nameReady } from '/sports/toy/toyname.js?v=1';
-import { mountQuality } from '/sports/quality-ui.js?v=4';
+import { mountQuality } from '/sports/quality-ui.js?v=5';
 import { QL } from '/sports/perf.js?v=4';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
@@ -19,7 +19,7 @@ import { makeNet } from './net.js?v=1';
 import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=1';
 import { makeFigures } from './figs.js?v=1';
 import { makeGate, makeDuel, makeSign } from './play.js?v=1';
-import { LEVELS } from './levels.js?v=1';
+import { LEVELS, MAPFILE } from './levels.js?v=2';
 import { makeSound } from './sound.js?v=1';
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
@@ -313,7 +313,7 @@ $('leaveBtn').onclick = () => { sfx.click(); if (S.phase === 'play' || S.phase =
 (async () => {
   bar(12, 'Making them tiny…'); const quietly = (n) => (e) => { console[/fetch|loading|Importing a module/i.test(e.message || '') ? 'info' : 'error'](`TINY TEAM: ${n} is not there yet`, e.message, e.stack || ''); };
   const [figs] = await Promise.all([makeFigures({ E, low }), Promise.all(LEVELS.map((l) => import(l.file).then((m) => { l.level = m.default; l.name = l.level.name || l.name; l.powers = l.level.powers || l.powers; }).catch(quietly(l.file)))), nameReady()]); Object.assign(FIG, figs); bar(70, 'Putting them into the van…');
-  await import('./map.js?v=1').then(async (m) => { MAP = await m.makeMap({ E, levels: LEVELS.filter((l) => l.level && !l.test), low, onPlay, snd: SND }); MAP.hide(); }).catch((e) => { MAP = null; quietly('map.js')(e); });
+  if (MAPFILE) await import(MAPFILE).then(async (m) => { MAP = await m.makeMap({ E, levels: LEVELS.filter((l) => l.level && !l.test), low, onPlay, snd: SND }); MAP.hide(); }).catch((e) => { MAP = null; quietly('map.js')(e); });
   menu(); $('start').classList.add('hidden'); idle(0.016); E.step(0.016); if (!FAST) { FX.warm(); await E.warm((t) => bar(90, t)); } bar(100, 'Ready!'); E.run(frame, { menu: () => S.phase === 'menu' }); $('loading').classList.add('gone');
   Object.assign(window.TT, { MAP, LEVELS, open, begin, swap, menu, toMap, frame, finish, CAMS, view: () => VIEWS, tick(d = 1 / 60) { E.step(d, frame); }, step(s, d = 1 / 60) { for (let t = 0; t < s - 1e-9; t += d) E.step(d, frame); E.draw(); return [E.tris, E.calls]; } }); if (HOLD) E.hold = true;
   mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '' }); const role = QS.get('role'), jc = (QS.get('join') || '').replace(/\D/g, '');
