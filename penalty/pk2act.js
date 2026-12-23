@@ -70,7 +70,7 @@ function gloves(bones) {   // his keeper gloves: only while he stands in goal
     g.visible = false; bones[side + 'Hand'].add(g); L.push(g); } return L; }
 
 // the moves of Blender E (foxmoves.js, models/pk2/foxino-ball.bin): a move that is in the file takes the place of the key poses of the same name
-const CLIP = { ready: 'p_ready', run: 'p_run', kick: 'p_kick', chip: 'p_chip', curl: 'p_curl' };
+const CLIP = { ready: 'p_ready', run: 'p_run', kick: 'p_kick', chip: 'p_chip', curl: 'p_curl' };   // (m_juggle stays unused: its ball flies in front of his face, and in the menu his face has to be free)
 export function makeFoxActor(fox, s, MV = null) {
   const B = fox.bones, w = new V(), a = new V(), b = new V(), head = new V(0, 0.27, 0.02), PT = [['LeftToeBase', 0.05], ['RightToeBase', 0.05], ['LeftFoot', 0.075], ['RightFoot', 0.075], ['LeftLeg', 0.065], ['RightLeg', 0.065], ['Hips', 0.15], ['LeftHand', 0.06], ['RightHand', 0.06], ['LeftForeArm', 0.05], ['RightForeArm', 0.05], ['Spine2', 0.16]];
   const fingers = Object.entries(B).filter(([n]) => /Hand(Thumb|Index|Middle|Ring|Pinky)1$/.test(n)).map(([, b]) => b), G = gloves(B); // the bones are scaled: the gloves are built in metres
@@ -84,9 +84,11 @@ export function makeFoxActor(fox, s, MV = null) {
   const F = { root: fox.root, fox, s, P, clip: (n) => (clipOf(n) ? P && MV.list[clipOf(n)] : null), name: '', t: 0, ground: 0, keeper(on) { for (const g of G) g.visible = !!on; F.gk = !!on; for (const b of fingers) b.scale.setScalar(on ? 0.02 : 1); },   // (in the gloves his own fingers are folded away, else they come through)
     // name, seconds, how fast he takes the pose (Infinity = at once), dt; air = how high the feet are when he flies (null = he stands on whatever is lowest)
     do(name, t, k, dt, air = null) { const f = FXP[name] || FXP.idle; F.name = name; F.t = t; const c = clipOf(name);
-      if (c) { change(c, k === Infinity); P.set(c, name === 'run' ? t / (2 * Math.PI) * MV.list[c].T : t, dt, 0); soften(dt); fox.root.position.y = air || 0; fox.root.updateMatrixWorld(true); return; }
+      if (c) { const m = MV.list[c]; change(c, k === Infinity); if (name === 'run') t = t / (2 * Math.PI) * m.T; P.set(c, m.loop ? ((t % m.T) + m.T) % m.T : t, dt, 0); soften(dt); fox.root.position.y = name[0] === 'k' ? air || 0 : 0; fox.root.updateMatrixWorld(true); return; }   // (only a dive needs a height from outside: a jump has its own)
       const was = src; change('#pose', k === Infinity); if (ft < fade + 0.1) { BN.forEach((b, i) => b.quaternion.copy(restQ[i])); B.Hips.position.copy(hipP); } fox.apply(f(t), was && was[0] !== '#' ? Infinity : k, dt); soften(dt); F.settle(air); },
     settle(air = null) { const r = fox.root; r.position.y = 0; r.updateMatrixWorld(true); let need = -9; for (const [n, rad] of PT) { const p = B[n].getWorldPosition(w); need = Math.max(need, rad - p.y); } B.Head.getWorldPosition(a); B.HeadTop_End.getWorldPosition(b); need = Math.max(need, 0.27 - mix(a.y, b.y, 1.15)); F.ground = need; r.position.y = air == null ? need : Math.max(air, need); r.updateMatrixWorld(true); },
+    // the middle of the ball while a move has it (null = this move does not have it now)
+    held(out = new V()) { return P && src && src[0] !== '#' ? P.ball(out) : null; },
     // where a ball sits in his hand: 'L', 'R' or 'both'
     hand(side, out = new V()) { if (side === 'ball') { B.LeftHandMiddle1.getWorldPosition(a); B.RightHandMiddle1.getWorldPosition(b); return out.copy(a).add(b).multiplyScalar(0.5); } const one = (n, o) => { B[n + 'Hand'].getWorldPosition(o); B[n + 'ForeArm'].getWorldPosition(w); w.subVectors(o, w).normalize(); return o.addScaledVector(w, 0.27); }; if (side === 'both') { one('Left', a); one('Right', b); return out.copy(a).add(b).multiplyScalar(0.5); } return one(side === 'L' ? 'Left' : 'Right', out); },
     foot(side, out = new V()) { return B[(side === 'L' ? 'Left' : 'Right') + 'ToeBase'].getWorldPosition(out); }, headAt(out = new V()) { B.Head.getWorldPosition(a); B.HeadTop_End.getWorldPosition(b); return out.lerpVectors(a, b, 1.1); } };
