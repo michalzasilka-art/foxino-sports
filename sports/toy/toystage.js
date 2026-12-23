@@ -14,7 +14,7 @@ import { makePost } from '../look.js?v=6';
 import { makeMood, MOODS } from '../mood.js?v=4';
 import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '../perf.js?v=4';
 import { sfx as SFX } from '/penalty/sound.js';
-import { WORLDS } from './toykit.js?v=3';
+import { WORLDS } from './toykit.js?v=4';
 
 // the light of both stadium games: about an hour before sunset, the sky still blue, a warm band where it meets the stand, the four floodlights on (their pools: makeShade().lamp in 'lamp' colour)
 WORLDS.stadium = WORLDS.stadium || { ground: 0x3f8fe0, second: 0x2f6bd0, structure: 0x5b2bb0, accent: 0xff7d22, sky: 0x6fbdf2, shadow: 0x4a4fc4, sun: [0xffd28a, 30], skies: [0x2478dc, 0x7cc0f2, 0xffe0b4], cloud: 0xfff3e0, clouds: 0.85,
@@ -66,7 +66,7 @@ export function makeStage(o = {}) {
   E.resize = () => { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
   if (!o.renderer) { addEventListener('resize', E.resize); E.resize(); }
   E.run = (fn, { menu = null } = {}) => { let last = performance.now(); const G = makeGovernor({ renderer, G: post.GFX, get: () => pr, set: (v) => { pr = v; E.resize(); } });
-    const frame = (now) => { requestAnimationFrame(frame); if (!pace(now, menu ? !!menu() : false)) return; const t0 = performance.now(), raw = now - last; last = now; E.step(Math.min(0.05, raw / 1000) * SPEED, fn); E.draw(); G.tick(raw, performance.now() - t0); }; requestAnimationFrame(frame); };
+    const frame = (now) => { requestAnimationFrame(frame); if (E.hold) { last = now; return; }   /* (tests: E.hold = true, then E.step and E.draw by hand) */ if (!pace(now, menu ? !!menu() : false)) return; const t0 = performance.now(), raw = now - last; last = now; E.step(Math.min(0.05, raw / 1000) * SPEED, fn); E.draw(); G.tick(raw, performance.now() - t0); }; requestAnimationFrame(frame); };
   // behind the loading screen: every picture and shader on the graphics chip, the whole scene drawn once (perf.js)
   E.warm = async (text) => { try { await warmAll(renderer, scene, camera, { text: text || (() => {}), states: postStates(renderer, post.GFX, () => post.target()), draw: () => post.draw(scene, camera, E.focus) }); } catch (e) { console.warn('warm', e); } };
   if (LOW && !post.GFX.forced) post.GFX.level = Math.min(post.GFX.level, QL.gfx ?? 0);

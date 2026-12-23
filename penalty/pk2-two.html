@@ -1,0 +1,16 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Penalties, two phones (test page)</title>
+<!-- two phones side by side, this page passes their messages on like the lobby does (?lag=300 = ms on the way). Both clocks stand still (hold=1) and TWO.play() moves them together -->
+<style>html,body{margin:0;height:100%;background:#222}body{display:flex;gap:6px}iframe{flex:1;border:0;height:100%}</style>
+<iframe id="a"></iframe><iframe id="b"></iframe>
+<script>
+const Q = new URLSearchParams(location.search), LAG = +Q.get('lag') || 60, A = document.getElementById('a'), B = document.getElementById('b'), log = [], fin = {}; let cut = false;
+addEventListener('message', (e) => { const from = e.source === A.contentWindow ? 'a' : e.source === B.contentWindow ? 'b' : ''; if (!from || !e.data) return; if (e.data.fs) { fin[from] = e.data; return; } if (!('mp' in e.data) || cut) return; log.push([from, e.data.mp.t]); const to = from === 'a' ? B : A; setTimeout(() => to.contentWindow.postMessage({ mpIn: e.data.mp }, '*'), LAG); });
+const U = (r, n, f) => `/penalty/?list=1&mp=${r}&name=${n}&fname=${f}&hold=1${Q.get('intro') ? '' : '&intro=0'}`; A.src = U('host', 'Ann', 'Ben'); B.src = U('join', 'Ben', 'Ann');
+const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+window.TWO = { log, fin, get a() { return A.contentWindow.PS; }, get b() { return B.contentWindow.PS; }, cut() { cut = true; A.contentWindow.postMessage({ mpLost: true }, '*'); B.contentWindow.postMessage({ mpLost: true }, '*'); },
+  async ready() { for (let i = 0; i < 300 && !(TWO.a && TWO.a.ready && TWO.b && TWO.b.ready); i++) await nap(100); },
+  // think(who, qi) = seconds he takes, right(who, qi) = does he know it (null = he does not tap)
+  async play(o = {}) { const T = { a: {}, b: {} }, st = []; let t = 0, stop = o.max || 260; await TWO.ready(); for (; t < stop; t += 0.1) { await Promise.all([TWO.a.run(0.1), TWO.b.run(0.1)]); await nap(4);
+      for (const w of ['a', 'b']) { const P = TWO[w], S = P.S; if (S.phase === 'aim') { const k = S.qi; if (T[w][k] == null) T[w][k] = t + (o.think ? o.think(w, k) : 0.8); const r = o.right ? o.right(w, k) : true; if (r != null && t >= T[w][k]) P.answer(r); } if (S.phase === 'answer' && o.tap !== false) P.next(); }
+      if (o.until && o.until(t)) break; if (TWO.a.S.phase === 'end' && TWO.b.S.phase === 'end') break; } const s = (P) => { const x = P.state(); return { res: x.results.join(' '), board: x.board, end: x.end, gk: x.gk, q: x.sentence }; }; return { t: Math.round(t), a: s(TWO.a), b: s(TWO.b), fin, n: log.length }; } };
+</script>
