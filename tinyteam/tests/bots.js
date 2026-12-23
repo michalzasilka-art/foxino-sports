@@ -7,7 +7,7 @@ export function play2(TWO, id, o = {}) {
   const G = new Proxy(A.G, { get(t, k) { if (k === 'bot') return (w, l) => dev[w].G.bot(w, l); if (k === 'botDone') return A.G.botDone && C.G.botDone; return t[k]; } });
   const T2 = { G, P: { a: A.P.a, b: C.P.b }, S: A.S, E: { draw() { A.E.draw(); this.tris = A.E.tris; this.calls = A.E.calls; }, tris: 0, calls: 0 }, wait: 1, async tick(d) { const t0 = performance.now(); A.tick(d); C.tick(d); await new Promise((r) => setTimeout(r, Math.max(0, d * 1000 - (performance.now() - t0))));
     if (A.G.T - last > 5) { last = A.G.T; const k = [A.S.points === C.S.points, Math.abs(A.S.left - C.S.left) < 0.5, A.G.data.step === C.G.data.step, A.G.data.n === C.G.data.n]; if (k.includes(false)) diff.push(`${last.toFixed(0)}s ${k.map((x) => (x ? '.' : 'x')).join('')} points ${A.S.points}/${C.S.points} step ${A.G.data.step}/${C.G.data.step}`); } } };
-  return play(T2, id, o).then((R) => Object.assign(R, { diff, two: [A, C].map((t) => [t.S.phase, t.S.points, t.S.err]) }));
+  return play(T2, id, o).then(async (R) => { for (let i = 0; i < 60; i++) await T2.tick(1 / 60); return R; }).then((R) => Object.assign(R, { diff, two: [A, C].map((t) => [t.S.phase, t.S.points, t.S.err]) }));
 }
 export async function play(TT, id, o = {}) {
   for (let i = 0; i < 300 && TT.S && TT.S.phase === 'build'; i++) { if (TT.step) TT.step(1 / 60); await new Promise((r) => setTimeout(r, 60)); }
@@ -22,19 +22,19 @@ export async function play(TT, id, o = {}) {
 const PLANS = {
   // the boat: both paddle to a fish with a letter that is needed, Rob's bubble, Foxino's net (o.wrong: the first time in every word a wrong letter), through the right gate of light, to the brush
   async l5(TT, R, o) {
-    const { G, P } = TT, D = G.data, { go, gate, until, step, say } = R, W = D.where, H = W.HOLE, solo = TT.S.mode === 'solo', bad = new Set(); let busy = 0, goal = null, was = '';
-    const steer = (p, near = 0.3) => { goal = p; for (const w of solo ? [TT.S.active] : ['a', 'b']) G.bot(w, [{ to: () => goal, near, max: 1e9 }]); }, press = (w) => { G.bot(solo ? TT.S.active : w, [{ power: 1, wait: 0.15 }]); busy = G.T + 0.75; goal = null; };
+    const { G, P } = TT, D = G.data, { go, gate, until, step, say } = R, W = D.where, H = W.HOLE, solo = TT.S.mode === 'solo', bad = new Set(); let busy = 0, goal = { x: 0, z: 0 }, was = '';
+    const steer = (p, near = 0.3) => { goal = p; for (const w of solo ? [TT.S.active] : ['a', 'b']) G.bot(w, [{ to: () => goal, near, max: 1e9 }]); }, press = (w) => { G.bot(solo ? TT.S.active : w, [{ power: 1, wait: 0.15 }]); busy = G.T + 0.75; };
     // round the plughole, not over it
     const round = (p) => { const b = D.b; if (D.pond !== 2) return p; const dx = p.x - b.x, dz = p.z - b.z, L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((H.x - b.x) * dx + (H.z - b.z) * dz) / (L * L))), cx = b.x + dx * t - H.x, cz = b.z + dz * t - H.z, d = Math.hypot(cx, cz); if (d > 7) return p; const a = Math.atan2(b.x - H.x, b.z - H.z), e = Math.atan2(p.x - H.x, p.z - H.z); let q = (e - a) % 6.2832; if (q > 3.1416) q -= 6.2832; if (q < -3.1416) q += 6.2832; const n = a + Math.sign(q || 1) * Math.min(0.9, Math.abs(q)); return { x: H.x + Math.sin(n) * 10.5, z: H.z + Math.cos(n) * 10.5 }; };
-    const aboard = async (z) => { await go({ a: [{ x: 1.4, z: z - 4 }, { x: 1.4, z: z - 1.2 }], b: [{ x: -1.4, z: z - 4 }, { x: -1.4, z: z - 1.2 }] }, 30); return until(() => D.ride && D.ride.off, 6, 'all aboard'); };
+    const aboard = async (z) => { for (const [w, l] of Object.entries({ a: [{ x: 1.4, z: z - 4 }, { x: 1.4, z: z - 1.2 }], b: [{ x: -1.4, z: z - 4 }, { x: -1.4, z: z - 1.2 }] })) G.bot(w, l); return until(() => D.ride && D.ride.off, 25, 'all aboard'); };
     await gate(0, 6); if (!await aboard(15)) return; say('off');
     for (let i = 0; i < 9000 && G.playing && G.T < (o.stop ?? 1e9) && !D.end; i++) {
       await step(0.1); if (!D.ride) { if (D.half && !D.g2.open) { say('brush'); await step(1.2); await gate(1, 109.75); if (!await aboard(116)) return; say('off again'); } continue; }
       if (G.T < busy || D.sink) continue; const b = D.b, q = D.q; if (D.sunk !== D.sent.down) { D.sunk = D.sent.down; if (D.sent.down) say('DOWN the plughole'); }
       if (q) { const key = q.no + q.got.map(Number).join(''); if (key !== was) { was = key; say(`word ${q.word} ${q.got.map((g, j) => (g ? q.need[j] : '_')).join('')}`); }
         const needs = (f) => q.need.some((c, j) => c === f.ch && !q.got[j]), up = D.fish.findIndex((f) => f.st === 'bub'); if (up >= 0) { const f = D.fish[up]; if (D.aim.a === up && G.T - f.t > 0.8) press('a'); else steer(round({ x: f.x, z: f.z }), 5); continue; }
-        const wrong = o.wrong && !bad.has(q.no), L = D.fish.filter((f) => f.st === 'swim' && G.T > f.born + 0.5 && needs(f) !== wrong).map((f) => { const a = f.w * G.T + f.p, p = { x: f.hx + f.rx * Math.cos(a), z: f.hz + f.rz * Math.sin(a) }; return { f, p, d: Math.hypot(p.x - b.x, p.z - b.z) }; }).sort((x, y) => x.d - y.d); if (!L.length) continue; if (D.aim.b === L[0].f.i) { if (wrong) bad.add(q.no); press('b'); } else steer(round(L[0].p), 1.5); continue; }
-      const A = D.arch; if (D.pond === 0) { if (A.state === 'ask') { const g = o.wrong && !A.tries ? (A.q.correct + 1) % 3 : A.q.correct; if (was !== 'g' + g) { was = 'g' + g; say(`gates ${A.q.before}__${A.q.after} -> ${g}`); } const x = W.GX[g]; steer(Math.abs(b.x - x) > 1.2 && b.z > W.ARCH - 9 ? { x, z: W.ARCH - 12 } : b.z < W.ARCH - 11 ? { x, z: W.ARCH - 10 } : { x, z: W.ARCH + 12 }, 0.8); } else steer({ x: 0, z: W.ARCH - 12 }, 2); }
+        const wrong = !!o.wrong && !bad.has(q.no), L = D.fish.filter((f) => f.st === 'swim' && G.T > f.born + 0.5 && needs(f) !== wrong).map((f) => { const a = f.w * G.T + f.p, p = { x: f.hx + f.rx * Math.cos(a), z: f.hz + f.rz * Math.sin(a) }; return { f, p, d: Math.hypot(p.x - b.x, p.z - b.z) }; }).sort((x, y) => x.d - y.d); if (!L.length) continue; if (D.aim.b === L[0].f.i) { if (wrong) bad.add(q.no); press('b'); } else steer(round(L[0].p), 1.5); continue; }
+      const A = D.arch; if (D.pond === 0) { if (A.state === 'ask') { const g = o.wrong && !A.tries ? (A.q.correct + 1) % 3 : A.q.correct; if (was !== 'g' + g) { was = 'g' + g; say(`gates ${A.q.before}__${A.q.after} -> ${g}`); } const x = W.GX[g]; steer(Math.abs(b.x - x) > 4 && b.z > W.ARCH - 9 ? { x, z: W.ARCH - 16 } : b.z < W.ARCH - 13 ? { x, z: W.ARCH - 10 } : { x, z: W.ARCH + 12 }, 0.8); } else steer({ x: 0, z: W.ARCH - 12 }, 2); }
       else if (D.pond === 1) steer(D.count >= 2 && G.T > D.nextAt - 1 ? { x: 0, z: W.DOCK2 + 3 } : { x: 0, z: 76 }, 2); else steer({ x: 0, z: W.START2 + 6 }, 3); }
     await until(() => !G.playing, 9, 'the end');
   },
