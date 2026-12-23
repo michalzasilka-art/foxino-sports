@@ -9,7 +9,7 @@ Metres, y up, the player comes from -z and walks to +z, **+x is on their LEFT** 
 F_Shell, F_Colour (the planet's strong colour), F_Dark, F_Metal, F_Matt (**the ground they walk on**, always own material, looks straight up), F_Glass (window in the floor, bubble of the cage) and light: F_Use = turquoise, F_Way = yellow arrows and lines of the slides, F_Glow = light without a meaning: the line round tiles, lamps, engines (the game colours it).
 - **COLOR_0 is only a grey (dark corners), the colour is in the material**, so a planet changes its colour in one place.
 - Light: `uv.x` = metres along the line (runs on round the whole piece), `uv.y` = 0..1 across. Only for the plain meshes, `join()` drops uv.
-- A piece has up to 5 materials. **One drawing per node:** `fit(gltf.scene, { one: true, colour: RED, colours: { 1: …, 2: …, 3: … }, plain: /word|face/ })` (future.js of tf/c3 from a249f5f1). Names, pivots and both shapes of the doors stay; `plain` = the glass for pictures and words keeps its uv. For many copies: one InstancedMesh per piece with that geometry.
+- A piece has up to 5 materials. **One drawing per node:** `fit(gltf.scene, { one: true, colour: RED, colours: { 1: …, 2: …, 3: … }, plain: /word|face/ })` (future.js of tf/c3 from a5ff4a70). Names, pivots and both shapes of the doors stay; `plain` = the glass for pictures and words keeps its uv. For many copies: one InstancedMesh per piece with that geometry.
 - With several materials GLTFLoader makes a Group of the node's name; every node name is there only once.
 
 ## Which floor piece when

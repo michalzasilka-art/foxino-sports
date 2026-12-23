@@ -9,7 +9,7 @@ Metres, y up, the player comes from -z and walks to +z, **+x is on their LEFT** 
 F_Shell, F_Colour (the planet's strong colour), F_Dark, F_Metal, F_Matt (**the ground they walk on**, always own material, looks straight up), F_Glass (window in the floor, bubble of the cage) and light: F_Use = turquoise, F_Way = yellow arrows and lines of the slides, F_Glow = light without a meaning: the line round tiles, lamps, engines (the game colours it).
 - **COLOR_0 is only a grey (dark corners), the colour is in the material**, so a planet changes its colour in one place.
 - Light: `uv.x` = metres along the line (runs on round the whole piece), `uv.y` = 0..1 across. Only for the plain meshes, `join()` drops uv.
-- A piece has up to 5 materials. **One drawing per node:** `fit(gltf.scene, { one: true, colour: RED, colours: { 1: …, 2: …, 3: … }, plain: /word|face/ })` (future.js of tf/c3 from a249f5f1). Names, pivots and both shapes of the doors stay; `plain` = the glass for pictures and words keeps its uv. For many copies: one InstancedMesh per piece with that geometry.
+- A piece has up to 5 materials. **One drawing per node:** `fit(gltf.scene, { one: true, colour: RED, colours: { 1: …, 2: …, 3: … }, plain: /word|face/ })` (future.js of tf/c3 from a5ff4a70). Names, pivots and both shapes of the doors stay; `plain` = the glass for pictures and words keeps its uv. For many copies: one InstancedMesh per piece with that geometry.
 - With several materials GLTFLoader makes a Group of the node's name; every node name is there only once.
 
 ## Which floor piece when
@@ -108,7 +108,7 @@ Doors have their own materials `F_Colour-1`, `-2`, `-3` (red, yellow, blue). Whe
 | handle | 324 | 90 | 0.86 x 0.70 x 0.78 |
 | spring | 652 | 268 | 1.36 x 0.75 x 1.34 |
 | lamp | 456 | 28 | 0.96 x 0.70 x 0.94 |
-| sign | 230 | 102 | 1.10 x 1.62 x 0.46 |
+| sign | 230 | 112 | 1.10 x 1.62 x 0.46 |
 | nut | 72 | 48 | 0.48 x 0.56 x 0.16 |
 | cage | 758 | 211 | 1.00 x 1.41 x 1.03 |
-| gate | 3734 | 866 | 8.00 x 3.55 x 2.50 |
+| gate | 3734 | 1310 | 8.00 x 3.55 x 2.50 |
