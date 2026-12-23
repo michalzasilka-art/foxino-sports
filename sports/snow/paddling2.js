@@ -75,8 +75,8 @@ export default {
   // Christmas (from 24 November, the engine calls this with the shared kit): two big trees and a snowman at the start and at the finish, strings of lights over both gates
   async xmas(E, X) {
     if (!X.ok || !LAND) return; const V = (s, d, y = 0) => { const q = C.at(s, d, {}); return new THREE.Vector3(q.x, y, q.z); };
-    for (const s of [0, L]) { const P = []; for (let d = -12; d <= 12.01; d += 4) P.push(V(s - 0.9, d, LAND.gateY ?? 7.2)); X.lights(P, { sag: 0.4, per: 5, size: 0.2, glow: 1.2 }); }
-    for (const [n, s, sd, off, k] of [['XmasTree_Big', 54, 1, 5, 1.5], ['XmasTree_Small', 50, -1, 5, 1.7], ['Snowman', -9, 1, 3, 1.3], ['XmasTree_Big', 464, -1, 6, 1.5], ['XmasTree_Small', 462, 1, 5, 1.7], ['Snowman', 398, -1, 2.6, 1.3]]) { const d = sd * ((sd > 0 ? C.shoreL(s) : C.shoreR(s)) + off), p = V(s, d); p.y = LAND.heightAt(p.x, p.z); const o = X.put(n, p, C.heading(s) + (sd > 0 ? -1.9 : 1.9), k); if (o) o.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.userData.noCast = true; } }); }
+    for (const [s, a, b, y] of [[0, -12.6, -5.6, 7.75], [0, 5.6, 12.6, 7.75], [L, -12, 12, 6.8]]) { const P = [], n = Math.round((b - a) / 4) || 1; for (let i = 0; i <= n; i++) P.push(V(s - 0.45, a + (b - a) * i / n, y)); X.lights(P, { sag: 0.4, per: 5, size: 0.2, glow: 1.2 }); }   // (at the start the dragons' heads stay free)
+    for (const [n, s, sd, off, k] of [['XmasTree_Big', 54, 1, 5, 1.5], ['XmasTree_Small', 50, -1, 5, 1.7], ['Snowman', -9, 1, 3, 1.3], ['XmasTree_Big', 464, -1, 6, 1.5], ['XmasTree_Small', 462, 1, 5, 1.7], ['Snowman', 398, -1, 2.6, 1.3]]) { const light = LOW && n === 'XmasTree_Big'; const d = sd * ((sd > 0 ? C.shoreL(s) : C.shoreR(s)) + off), p = V(s, d); p.y = LAND.heightAt(p.x, p.z); const o = X.put(light ? 'XmasTree_Small' : n, p, C.heading(s) + (sd > 0 ? -1.9 : 1.9), light ? k * 1.5 : k); if (o) o.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.userData.noCast = true; } }); }
   },
   // one question: six real seconds; the world runs at half speed while he reads (as before)
   async ask(E, i, seed) {

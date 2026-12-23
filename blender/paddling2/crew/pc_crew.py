@@ -1,0 +1,316 @@
+"""The paddling crews: python pc_crew.py <out.glb> [names]   (numpy only; LOOK=<png> draws a sheet)
+Everybody sits on the origin, arms straight out, fists round a shaft that runs up through the hand bone. About 900 triangles each."""
+import os, sys
+sys.dont_write_bytecode = True; sys.path[:0] = [os.path.dirname(os.path.abspath(__file__))]
+from pc_lib import *
+import pc_look as K
+
+_W = dict(white='FFFDF6', pupil='181024', shine='FFFFFF', tongue='FF7C8E', teeth='FFFFFF', gold='FFC22E', refl='F4F1FF')
+PAL = dict(
+    fox=dict(fur='7B3FD6', fur2='6230B8', mid='FF8A1E', light='FFE3CC', inner='FF9A5C', nose='2A1838', white='FFFDF6', iris='22A866', pupil='181024', shine='FFFFFF', brow='3A1C78', mouth='7A1230', tongue='FF7C8E', teeth='FFFFFF', hair='FF8A1E', hair2='F26A12',
+             coat='FF8420', coat2='E8640E', belt='33254F', refl='F4F1FF', buckle='5A4A80', band='6A2FD0', band2='FFFFFF', shirt='FFF1DC', hem='FFC22E', hand='8B52E2', pants='FFFFFF', pants2='6A2FD0', shoe='FFFFFF', sole='FF8420', gold='FFC22E'),
+    bear=dict(_W, fur='9A5A34', fur2='7A4426', light='F0CFA0', inner='F2A98C', nose='2E1A22', iris='A8642C', brow='4A2618', mouth='7A1230', hair='7E4828', coat='F2413F', coat2='C9302F', belt='4A2038', buckle='6A4A62', band='B22F4A', band2='FFD98A', shirt='FFD98A', hem='B22F4A', hand='B06C42', pants='FFF4E4', pants2='B22F4A', shoe='FFFFFF', sole='B22F4A'),
+    hare=dict(_W, fur='D6CBCB', fur2='A4928C', light='FFF8F0', inner='FFA9B4', nose='F0647C', iris='2F86D8', brow='7E6A66', mouth='7A1230', hair='A4928C', coat='34B463', coat2='23904B', belt='1B4A40', buckle='5A7A70', band='1F7D55', band2='FFE07A', shirt='FFE07A', hem='1F7D55', hand='F0E8E4', pants='FFFDF2', pants2='1F7D55', shoe='FFFFFF', sole='1F7D55'),
+    rob=dict(_W, fur='E2ECF8', fur2='B9CCE2', light='F6FAFF', inner='9FE4FF', nose='3F8FD0', iris='4FE6FF', screen='16264A', frame='8FB6DC', joint='6E8CB4', trim='3FA0E8', brow='3F6FA8', mouth='16264A', hair='9FE4FF', coat='3A7FE0', coat2='2862B8', belt='1C2F5C', buckle='7C98C4', band='3F8FD0', band2='FFFFFF', shirt='9FE4FF', hem='FFFFFF', hand='B9CCE2', pants='F6FAFF', pants2='3F8FD0', shoe='FFFFFF', sole='3F8FD0'),
+    owl=dict(_W, fur='3A4BB8', fur2='24308A', mid='AEBBE8', light='E6ECFA', inner='8FA0E0', nose='FFC22E', iris='FFB31E', brow='1C2670', mouth='7A1230', hair='24308A', coat='DFE8FA', coat2='B4C2E2', belt='161D56', buckle='6A78B0', band='161D56', band2='DFE8FA', refl='FFC22E', shirt='2F3FA8', hem='DFE8FA', hand='4C5ECB', pants='DFE8FA', pants2='2F3FA8', shoe='FFFFFF', sole='161D56'),
+)
+TORSO = between(1, [(.04, 'Hips'), (.20, 'Spine'), (.36, 'Chest')])
+
+
+TEN = np.array([0, 30, 62, 112, 152, 180, 208, 248, 298, 330.])
+
+
+def torso(k, wide=1., deep=1., n=10, clips=((.152, .036),)):
+    """the life jacket: a thick vest with a belt and a bright stripe all round, two buckles in front, the collar of the shirt"""
+    a = np.radians(TEN)
+    def rg(y, rx, rz, z=0., p=2.5): c, s = np.cos(a), np.sin(a); q = (np.abs(c) ** p + np.abs(s) ** p) ** (-1 / p); return np.stack([s * q * rx * wide, np.full(n, y), c * q * rz * deep + z], 1)
+    R = [rg(.006, .132, .104), rg(.040, .176, .142), rg(.135, .170, .138), rg(.170, .172, .139), rg(.345, .200, .152), rg(.402, .206, .151, .0, 2.7), rg(.530, .186, .124, -.006, 2.8), rg(.600, .102, .094, -.004)]
+    C = ['coat2', 'coat', 'belt', 'coat', 'refl', 'coat', 'coat2']; P = [loft('vest', R, lambda i, j: 'coat2' if j in (2, 7) and C[i] == 'coat' else C[i], TORSO, deg=62, caps=((0, .002, 0), None)).out()]
+    for _ in (0,):
+        for y, h in clips:
+            z = .150 * deep; v = [[-.050, y - h, z], [.050, y - h, z], [.050, y + h, z], [-.050, y + h, z], [-.038, y - h * .7, z + .020], [.038, y - h * .7, z + .020], [.038, y + h * .7, z + .020], [-.038, y + h * .7, z + .020]]
+            P.append(Part('buckle', v, [(4, 5, 6), (4, 6, 7), (0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7)], 'buckle', TORSO, deg=30))
+    return P
+
+
+def neck(k, shirt='shirt', fur='fur', r=.080):
+    """the shirt's collar comes out of the vest, the neck out of the collar"""
+    w = between(1, [(.575, 'Chest'), (.625, 'Neck'), (.68, 'Head')]); a = np.radians(TEN); rg = lambda y, x, z: np.stack([np.sin(a) * x, np.full(10, y), np.cos(a) * z - .004], 1); return [loft('neck', [rg(.585, .098, .090), rg(.640, .108, .102), rg(.632, r, r * .95)], [shirt, 'hem'], w, deg=50).out((0, .5, 0)), loft('neck', [rg(.600, r * .96, r * .93)[::2], rg(.715, r * .92, r * .88)[::2]], fur, w).out()]
+
+
+def arm(k, r=1., sleeve='shirt', trim='hem', fur='fur', hand='hand', n=5):
+    """his left arm along +x with the fist; the shoulder is a ball round the bone, so it can turn any way"""
+    y = .51; w = between(0, [(.40, 'ArmL'), (.47, 'ForeL')]); W = lambda P: [(('ArmL', 'ForeL', float(np.clip((x - .415) / .11, 0, 1)))) if x < .56 else ('ForeL', 'ForeL', 0.) for x in np.asarray(P)[:, 0]]
+    rg = lambda x, q: ring((x, y, 0), q * r, n, (1, 0, 0), (0, 1, 0), 0)
+    A = loft('arm', [rg(.128, .062), rg(.190, .084), rg(.322, .077), rg(.346, .060), rg(.435, .053), rg(.505, .052), rg(.700, .046)], [sleeve, sleeve, trim, fur, fur, fur], W, deg=60, caps=((.100, y, 0), None)).out()
+    # the fist: thumb side up, four fingers from the front round the shaft
+    c = np.array([.752, y, 0]); h = .064 * r; O = [(-.058, -.046), (-.056, .050), (.010, .066), (.060, .036), (.060, -.036), (.010, -.062)]
+    def hr(dy, q): return np.array([c + [a * q * r, dy, b * q * r] for a, b in O])
+    H = loft('hand', [hr(-h * .92, .74), hr(-h * .50, 1.), hr(h * .50, 1.02), hr(h * .94, .78)], hand, 'HandL', deg=70, caps=(c + [0, -h, 0], c + [0, h, 0])).out()
+    T = tube('thumb', [c + [-.034, h * .50, .046 * r + .0015 * (r > 1)], c + [.012, h * .98, .058 * r]], [.022 * r, .024 * r], 4, hand, 'HandL', tip=c + [.060, h * .80, .022], start=45); out = [A, H, T]
+    return out + [p.mirror(p.name) for p in out]
+
+
+def legs(k, top='pants', shin='fur', shoe='shoe', sole='sole'):
+    f = lambda p: 'Hips'; L = [tube('leg', [(.080, .070, .02), (.112, .112, .300), (.118, .060, .372), (.112, -.130, .430)], [.086, .076, .068, .046], 5, [top, 'pants2', shin], 'Hips', up=(0, 1, .3), deg=70)]
+    v = [[.066, -.218, .385], [.158, -.218, .385], [.166, -.218, .600], [.062, -.218, .600], [.070, -.120, .385], [.154, -.120, .385], [.160, -.150, .580], [.068, -.150, .580], [.112, -.180, .640]]
+    L.append(Part('shoe', v, [(4, 6, 5), (4, 7, 6), (0, 4, 5), (0, 5, 1), (1, 5, 6), (1, 6, 2), (3, 7, 4), (3, 4, 0), (7, 8, 6), (2, 6, 8), (3, 8, 7), (3, 2, 8), (0, 1, 2), (0, 2, 3)], [shoe] * 11 + [sole] * 3, 'Hips', deg=50).solid())
+    return L + [p.mirror(p.name) for p in L]
+
+
+AZ = [0, 15, 34, 60, 98, 138, 180, -138, -98, -60, -34, -15]
+
+
+def face(S, k, eye=(.080, .890), size=(.043, .058), iris=(.030, .040), look=(-.006, -.004), out_=.34, brow=None, mouth=None, nose=None, open_=1.):
+    """eyes (white, iris, pupil, light), brows, mouth and nose, all laid on the skin of the head"""
+    P = []; c = np.array([eye[0], eye[1], .3]); d = unit(np.array([out_, .06, 1.])); lim = (.004 - eye[0] - S.hit(c[None], d)[0] * d[0]) / d[2]; W = [(max(x, lim), y) for x, y in oval(*size, 8, 22.5)]          # (never over the middle of the face)
+    P.append(disc(S, c, d, W, 'white', .0035, name='eye', dome=.004)); u = np.array([look[0], look[1], 0]); P.append(disc(S, c + u, d, oval(*iris, 8, 0), 'iris', .003, name='eye')); P.append(disc(S, c + u + [0, -.001, 0], d, oval(iris[0] * .60, iris[1] * .62, 6), 'pupil', .003, name='eye')); P.append(disc(S, c + u + [.010, .014, 0], d, oval(.0105, .0125, 4), 'shine', .003, name='eye'))
+    if brow: x0, y0, x1, y1, h, lift = brow; H = [(-x0, y0 - h * .5), (0, (y0 + y1) / 2 - h * .30), (x1, y1 - h * .15), (x1, y1 + h * .25), (0, (y0 + y1) / 2 + h * .75), (-x0, y0 + h * .5)]; P.append(disc(S, c, d, H, 'brow', lift, name='brow', mid=(0, (y0 + y1) / 2 + h * .2)))
+    P += [p.mirror(p.name) for p in P]
+    return P
+
+
+def mouth(S, y, w, h, z=.3, d=(0, -.12, 1), smile=.35, teeth=.30, tongue=True):
+    """an open, laughing mouth: the upper edge curved, teeth above, tongue below"""
+    d = unit(np.array(d, float)); X = np.array([-1, -.55, 0, .55, 1.]); up = [(x * w, smile * h * (x * x - .35)) for x in X]; lo = [(w * .74, -h * .52), (w * .30, -h * .95), (-w * .30, -h * .95), (-w * .74, -h * .52)]; c = (0, y, z)
+    P = [disc(S, c, d, up + lo, 'mouth', .0035, name='mouth', mid=(0, -h * .3))]
+    if tongue: P.append(disc(S, c, d, [(w * .55, -h * .62), (w * .26, -h * .90), (-w * .26, -h * .90), (-w * .55, -h * .62), (0, -h * .42)], 'tongue', .003, name='mouth', mid=(0, -h * .68)))
+    if teeth: q = [(x * w * .90, smile * h * (x * x - .35) - .002) for x in X]; P.append(disc(S, c, d, q + [(w * .72, smile * h * .2 - h * teeth), (0, -smile * h * .35 - h * teeth), (-w * .72, smile * h * .2 - h * teeth)], 'teeth', .003, name='mouth', mid=(0, -smile * h * .35 - h * teeth * .5)))
+    return P
+
+
+def nose(S, y, r, d=(0, .25, 1), n=6, col='nose'):
+    """the tip of the nose at the height y, half sunk into the skin"""
+    d = unit(np.array(d, float)); c = np.array([0, y, .3]); c = c + d * (S.hit(c[None], d)[0] + r[2] * .15); u = unit(np.array([0, 1., 0]) - d * d[1]); x = np.cross(u, d); a = np.radians(np.arange(n) * 360 / n); R0 = c + (np.sin(a) * r[0])[:, None] * x + (np.cos(a) * r[1])[:, None] * u - d * r[2] * .9; R1 = c + (np.sin(a) * r[0] * .82)[:, None] * x + (np.cos(a) * r[1] * .82)[:, None] * u + d * r[2] * .45
+    return [loft('nose', [R0, R1], col, 'Head', caps=(None, c + d * r[2])).out(c - d * r[2])]
+
+
+def band(B, el, up=.013, cols=('band', 'band2', 'band'), tilt=0., n=12, name='band'):
+    a = np.radians(AZ); R = []
+    for e, u in zip((el[0] - 1, el[1], el[2], el[3] + 1), (-.005, up, up, -.005)): t = np.radians(e + tilt * np.cos(a)); R.append(B.at(np.stack([np.sin(a) * np.cos(t), np.sin(t), np.cos(a) * np.cos(t)], 1), up=u))
+    return loft(name, R, list(cols), 'Head', deg=48).out(B.c)
+
+
+def ear(c, tip, r, col, inn, bend=(0, 0, 0), name='ear', depth=.42, face_=(0, 0, 1), rim=.70, back=None):
+    """a pointed ear: a full shell behind, a hollow front with a rim; c = foot, tip = its end, r = half width"""
+    c, t = np.array(c, float), np.array(tip, float); ax = unit(t - c); f = np.array(face_, float); f = unit(f - ax * (f @ ax)); s = np.cross(ax, f); bend = np.array(bend, float); o = lambda k, w, y: c + (t - c) * k + bend * np.sin(np.pi * k) + s * w * r + f * y * r
+    V = [o(0, -1, 0), o(0, -.55, -depth * 1.5), o(0, .55, -depth * 1.5), o(0, 1, 0), o(.48, -.86, 0), o(.46, 0, -depth * 1.25), o(.48, .86, 0), t, o(.02, -rim, .10), o(.02, rim, .10), o(.46, -.86 * rim, .10), o(.46, .86 * rim, .10), t - (t - c) * .13 + f * r * .06, o(.16, 0, -.34)]
+    F = [(0, 1, 4), (1, 5, 4), (1, 2, 5), (2, 6, 5), (2, 3, 6), (4, 5, 7), (5, 6, 7)]; n1 = len(F) + 6; F += [(0, 4, 10), (0, 10, 8), (4, 7, 12), (4, 12, 10), (6, 3, 9), (6, 9, 11), (7, 6, 11), (7, 11, 12)]; n1 = len(F); F += [(8, 10, 13), (10, 12, 13), (12, 11, 13), (11, 9, 13)]
+    q = Part(name, V, F, [col] * n1 + [inn] * 4, 'Head', deg=66); mid = o(.28, 0, -.42)
+    for x, g in enumerate(q.f): m = np.cross(q.v[g[1]] - q.v[g[0]], q.v[g[2]] - q.v[g[0]]); q.f[x] = g if (m @ (q.v[g].mean(0) - mid) if x < 7 else m @ f) > 0 else g[::-1]
+    return q
+
+
+def moved(P, d):
+    """the head as a whole a little lower or higher"""
+    for p in P: p.v = p.v + d; p.nrm = (lambda q, f=p.nrm: f(q - d)) if p.nrm else None
+    return P
+
+
+def lock(a, m, t, r0, r1, col='hair', n=4, up=(0, 0, 1), start=0.): a, m, t = (np.array(q, float) for q in (a, m, t)); return tube('hair', [a, m], [r0, r1], n, col, 'Head', tip=t, root=a - (m - a) * .35, up=up, start=start)
+
+
+def peak(B, el, az, reach, drop, col, up=.012, thick=.006, name='peak'):
+    """the peak of a cap: grows out of the band in front"""
+    a = np.radians(az); I = B.at(np.stack([np.sin(a) * np.cos(np.radians(el)), np.full(len(a), np.sin(np.radians(el))), np.cos(a) * np.cos(np.radians(el))], 1), up=up - .006); c = np.cos(a / np.abs(a).max() * np.pi / 2); O = I + np.stack([np.sin(a) * reach * .25, -drop * c, reach * c * np.ones(len(a))], 1); O[0], O[-1] = I[0], I[-1]; n = len(a)
+    V = np.vstack([I + [0, thick, 0], O, I - [0, thick, 0]]); F = []
+    for i in range(n - 1): F += [(i, n + i, n + i + 1), (i, n + i + 1, i + 1), (2 * n + i, n + i + 1, n + i), (2 * n + i, 2 * n + i + 1, n + i + 1)]
+    F = [f for f in F if len({tuple(np.round(V[q], 6)) for q in f}) == 3]; q = Part(name, V, F, col, 'Head', deg=40); m = np.cross(V[n + 1] - V[1], V[n + 2] - V[1])[1]; return q if m > 0 else q.flip()
+
+
+def fox_head(drum):
+    B = Blob((0, .87, 0), [(ell((0, .905, -.012), (.208, .190, .192)), 0), (ell((0, .770, .020), (.150, .105, .145)), .07), (ell((.138, .785, .004), (.105, .062, .085), turn('z', 30)), .05), (ell((-.138, .785, .004), (.105, .062, .085), turn('z', -30)), .05), (ell((0, .782, .165), (.082, .062, .125), turn('x', 8)), .05)] + ([(ell((0, .742, .110), (.080, .062, .115), turn('x', 20)), .04)] if drum else [(ell((0, .757, .128), (.084, .056, .118), turn('x', 10)), .04)]))
+    light = lambda p: np.where(p[:, 2] > .0, .806 + .10 * np.clip(np.abs(p[:, 0]) - .05, 0, .06) - .55 * np.clip(np.abs(p[:, 0]) - .11, 0, 1) - .25 * np.clip(.05 - np.abs(p[:, 0]), 0, 1) - p[:, 1], -.05)
+    blaze = lambda p: np.where(p[:, 2] > 0, .020 + .34 * np.clip(p[:, 1] - .82, 0, .2) - np.abs(p[:, 0]), -.05); top = lambda p: p[:, 1] - 1.012; return B, light, blaze, top
+
+
+def fox(who, pal='fox'):
+    k = PAL[pal]; girl, drum = who == 'b', who == 'd'; body = torso(k, clips=((.152, .036), (.262, .024)) if drum else ((.152, .036),)) + neck(k) + arm(k) + legs(k); P = []
+    B, light, blaze, top = fox_head(drum); row = [-62, -38, -21, -5, 11, 26, 44, 66]; bd = (26, 30, 40, 44)
+    P.append(ball(B, AZ, row, 'fur', [(blaze, 'mid'), (light, 'light')] + ([(top, 'hair')] if girl else []), skip=() if drum else (5,)))
+    S = Skin(B, P[-1]); P += face(S, k, eye=(.090, .893), size=(.046, .060), iris=(.032, .043), look=(-.008, -.004), brow=(.036, .046, .048, .064, .017, .005) if who == 'a' else (.030, .080, .040, .074, .014, .006) if girl else (.036, .084, .040, .080, .018, .006))
+    P += nose(S, .815, (.028, .021, .022)); P += mouth(S, .772, .066, .088, d=(0, -.16, 1), teeth=.24, smile=.26) if drum else mouth(S, .764, .050, .050, d=(0, -.08, 1))
+    E = ear((.130, 1.015, -.035), (.222, 1.310, -.040), .088, 'fur', 'inner', bend=(-.016, 0, -.006), face_=(.25, 0, 1)); P += [E, E.mirror('ear')]
+    if who == 'a':
+        P.append(band(B, bd)); P += [lock(*q, .058, .052) for q in ([(.075, 1.035, .105), (.005, 1.125, .110), (-.105, 1.120, .055)], [(.090, 1.050, .030), (.030, 1.165, .010), (-.085, 1.180, -.055)], [(-.030, 1.035, .120), (-.110, 1.085, .085), (-.180, 1.040, .020)], [(.030, 1.060, -.060), (.0, 1.140, -.130), (-.030, 1.075, -.245)])]
+    if girl:
+        P.append(band(B, bd, cols=('white', 'band', 'white'))); P.append(peak(B, 28.5, [-66, -44, -22, 0, 22, 44, 66], .115, .030, 'white', up=.014)); P.append(lock((.050, 1.050, .110), (-.020, 1.120, .100), (-.120, 1.060, .080), .050, .044))
+        P.append(tube('tie', [(0, 1.060, -.150), (0, 1.085, -.205)], [.046, .050], 6, 'band', 'Head', up=(0, 1, 0), root=(0, 1.05, -.13), tip=(0, 1.09, -.22))); P.append(tube('hair', [(0, 1.080, -.200), (0, 1.115, -.265), (0, 1.030, -.345), (.004, .900, -.345)], [.034, .070, .074, .048], 5, 'hair', 'Head', up=(1, 0, 0), tip=(.010, .800, -.300)))
+    if drum: P += cap(k, (0, 1.075, .010), .098); P.append(lock((.030, 1.020, .130), (-.020, 1.055, .150), (-.095, 1.010, .150), .040, .034))
+    return body + moved(P, np.array([0, -.030, 0]))
+
+
+def cap(k, c, r, lean=(-10, 0, 9), crown='white', band_='band', peak_='belt', badge='gold'):
+    """a small captain's cap that sits askew on the crown of the head"""
+    R = turn('z', lean[2]) @ turn('x', lean[0]); c = np.array(c, float); o = lambda x, y, z: c + R @ np.array([x, y, z]); a = np.radians(np.arange(10) * 36.); rg = lambda y, q, dz=0.: np.array([o(np.sin(t) * q * r, y, np.cos(t) * q * r + dz) for t in a])
+    P = [loft('cap', [rg(-.030, .96), rg(.030, 1.0), rg(.034, 1.05), rg(.068, 1.36, .006)], [band_, badge, crown], 'Head', deg=50, caps=(None, o(0, .094, .004))).out(c)]
+    b = np.radians([-72, -36, 0, 36, 72]); I = np.array([o(np.sin(t) * r * .98, -.012, np.cos(t) * r * .98) for t in b]); O = np.array([o(np.sin(t) * r * 1.05, -.030, np.cos(t) * r * 1.0 + .070 * np.cos(t * 1.2)) for t in b]); O[0], O[-1] = I[0], I[-1]; V = np.vstack([I + R @ [0, .009, 0], O, I - R @ [0, .009, 0]]); F = []
+    for i in range(4): F += [(i, 5 + i, 6 + i), (i, 6 + i, i + 1), (10 + i, 6 + i, 5 + i), (10 + i, 11 + i, 6 + i)]
+    q = Part('cap', V, F, peak_, 'Head', deg=40); m = np.cross(V[6] - V[1], V[7] - V[1])[1]; P.append(q if m > 0 else q.flip()); h = [o(x, y, r * 1.02 + .004) for x, y in oval(.020, .022, 6)]; h.append(o(0, .002, r * 1.02 + .013)); P.append(Part('cap', h, [(6, i, (i + 1) % 6) for i in range(6)], badge, 'Head', deg=80).out(c)); return P
+
+
+FAZ = [0, 28, 78, 135, 180, -135, -78, -28]
+
+
+def far(k, B, dy, spec):
+    """the same figure from 20 m on: about 260 triangles, the same bones. spec: rows of the head's net, colour cuts, ears, more parts"""
+    a = np.radians(np.arange(6) * 60. + 30); rg = lambda y, x, z: np.stack([np.sin(a) * x * 1.08, np.full(6, y), np.cos(a) * z * 1.12], 1)
+    P = [loft('vest', [rg(.010, .160, .125), rg(.330, .196, .150), rg(.405, .200, .150), rg(.590, .120, .100), rg(.690, .080, .074)], ['coat', 'refl', 'coat', 'shirt'], between(1, [(.04, 'Hips'), (.20, 'Spine'), (.36, 'Chest'), (.60, 'Chest'), (.68, 'Neck')]), deg=70, caps=((0, .004, 0), None)).out()]
+    W = lambda Q: [('ArmL', 'ForeL', float(np.clip((x - .40) / .13, 0, 1))) if x < .60 else ('HandL', 'HandL', 0.) if x > .69 else ('ForeL', 'ForeL', 0.) for x in np.asarray(Q)[:, 0]]; r4 = lambda x, q: ring((x, .51, 0), q, 4, (1, 0, 0), (0, 1, 0), 45)
+    A = loft('arm', [r4(.130, .080), r4(.335, .084), r4(.470, .062), r4(.690, .054)], ['shirt', 'fur', 'fur'], W, deg=80).out(); H = loft('hand', [r4(.690, .066), r4(.790, .086)], 'hand', 'HandL', deg=80, caps=((.66, .51, 0), (.822, .51, 0))).out(); P += [A, A.mirror('arm'), H, H.mirror('hand')]
+    L = tube('leg', [(.085, .080, .03), (.114, .100, .335), (.112, -.215, .470)], [.094, .082, .072], 3, ['pants', 'fur'], 'Hips', up=(0, 1, .3), tip=(.112, -.215, .56), deg=80); P += [L, L.mirror('leg')]; Q = [ball(B, spec.get('az', FAZ), spec['rows'], 'fur', spec['cuts'])]; S = Skin(B, Q[0]); flat = spec.get('flat')
+    if spec.get('band'):                                                                        # (the headband is a strip of the head's own net: no slit over or under it)
+        lo, hi, col = spec['band']; m = Q[0].v[Q[0].f].mean(1) - B.c; e = np.degrees(np.arctan2(m[:, 1], np.hypot(m[:, 0], m[:, 2]))); Q[0].col = [col if lo < x < hi else c for x, c in zip(e, Q[0].col)]
+    if spec.get('screen'): x, y, rx, ry = spec['screen']; Q.append(disc(S, (x, y, .3), (0, 0, 1), [(rx, ry * .6), (rx * .8, ry), (-rx * .8, ry), (-rx, ry * .6), (-rx, -ry * .6), (-rx * .8, -ry), (rx * .8, -ry), (rx, -ry * .6)], 'screen', .008, name='screen'))
+    for sg in (1, -1):
+        e = spec['eye']; d = unit(np.array([0 if flat else .34 * sg, 0 if flat else .06, 1.])); c = np.array([e[0] * sg, e[1], .3])
+        if flat: Q.append(two(disc(S, c, d, oval(e[2], e[3], 4, 0), 'iris', .008, name='eye'))); continue
+        q = disc(S, c, d, oval(e[2], e[3], 4, 0), 'white', .008, name='eye'); q2 = disc(S, c - [.008 * sg, .002, 0], d, oval(e[2] * .66, e[3] * .70, 4, 0), spec.get('look', 'pupil'), .008, name='eye'); Q += [two(q), two(q2)]
+    for c, t, r, col, inn in spec['ears']: Q += [dart(c, t, r, col, inn), dart(np.array(c) * [-1, 1, 1], np.array(t) * [-1, 1, 1], r, col, inn)]
+    Q.append(disc(S, (0, spec['mouth'][0], .3), (0, -.15, 1), [(-spec['mouth'][1], spec['mouth'][2] * .25), (spec['mouth'][1], spec['mouth'][2] * .25), (0, -spec['mouth'][2])], spec.get('mouthcol', 'mouth'), .008, name='mouth', mid=(0, -spec['mouth'][2] * .1))) if spec.get('mouth') else None
+    return P + moved(Q + spec['more'], np.array([0, dy, 0]))
+
+
+def two(p):
+    """a square of two triangles instead of four round a middle point"""
+    m = np.cross(p.v[1] - p.v[0], p.v[2] - p.v[0]); o = np.cross(p.v[p.f[0][1]] - p.v[p.f[0][0]], p.v[p.f[0][2]] - p.v[p.f[0][0]]); return Part(p.name, p.v[:4], [(0, 1, 2), (0, 2, 3)] if m @ o > 0 else [(0, 2, 1), (0, 3, 2)], p.col[0], p.w, nrm=p.nrm)
+
+
+def dart(c, t, r, col, inn, face_=(.0, 0, 1), depth=.55):
+    """a far ear: four triangles"""
+    c, t = np.array(c, float), np.array(t, float); ax = unit(t - c); f = unit(np.array(face_, float)); f = unit(f - ax * (f @ ax)); s = np.cross(ax, f); V = [c - s * r, c + s * r, c - f * r * depth, t]; q = Part('ear', V, [(0, 1, 3), (1, 2, 3), (2, 0, 3)], [inn, col, col], 'Head', deg=60); return q.out(np.mean(V, 0))
+
+
+def fox_far(who):
+    k = PAL['fox']; Y = -.030; B, light, blaze, top = fox_head(who == 'd'); more = []
+    cuts = [(blaze, 'mid'), (light, 'light')]
+    if who == 'a': more = [lock((.080, 1.020, .090), (-.010, 1.150, .060), (-.150, 1.110, -.030), .085, .070), lock((.020, 1.050, -.060), (.0, 1.130, -.130), (-.030, 1.075, -.240), .060, .055)]
+    if who == 'b': more = [tube('hair', [(0, 1.040, -.150), (0, 1.110, -.265), (0, 1.000, -.350)], [.040, .078, .070], 4, 'hair', 'Head', up=(1, 0, 0), tip=(.010, .800, -.300)), two(Part('peak', [(-.17, .985, .10), (.17, .985, .10), (.10, .955, .290), (-.10, .955, .290), (0, .97, .2)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], 'white', 'Head'))]; q = more[-1]; q = q if np.cross(q.v[1] - q.v[0], q.v[2] - q.v[0])[1] > 0 else q.flip(); more[-1] = q; more.append(Part('peak', q.v - [0, .004, 0], q.f[:, ::-1], 'white', 'Head')); cuts += [(top, 'hair')]
+    if who == 'd': o = lambda y, r: ring((0, y, .010), r, 6, (0, 1, 0), (0, 0, 1)); more = [loft('cap', [o(1.050, .092), o(1.105, .100), o(1.142, .136)], ['band', 'white'], 'Head', deg=50, caps=(None, (0, 1.165, .010))).out()]
+    return far(k, B, Y, dict(rows=[-48, -8, 26, 58] if who == 'd' else [-48, -8, 27, 40, 64], band=None if who == 'd' else (27, 40, 'band2' if who == 'a' else 'white'), cuts=cuts, mouth=(.765, .056, .064 if who == 'd' else .044), eye=(.090, .893, .046, .062), look='iris', ears=[((.130, 1.000, -.035), (.222, 1.310, -.040), .088, 'fur', 'innerf')], more=more))
+
+
+# ---- bears: broad heads, round ears, short snout
+def bear_head():
+    B = Blob((0, .87, 0), [(ell((0, .890, -.010), (.226, .196, .196)), 0), (ell((0, .775, .015), (.180, .100, .150)), .07), (ell((.140, .790, .020), (.090, .070, .095)), .05), (ell((-.140, .790, .020), (.090, .070, .095)), .05), (ell((0, .800, .165), (.100, .078, .098)), .035)])
+    snout = lambda p: np.where(p[:, 2] > .08, .102 - np.hypot(p[:, 0] * .86, p[:, 1] - .792), -.05); return B, snout
+
+
+def round_ear(c, r, col, inn, n=6, tilt=.25, depth=.40):
+    """a round ear: a bowl whose hollow looks ahead"""
+    c = np.array(c, float); f = unit(np.array([tilt * np.sign(c[0]), .0, 1.])); u = np.array([0, 1., 0]); x = np.cross(u, f); a = np.radians(np.arange(n) * 360 / n + 180 / n); o = lambda q, z: c + (np.sin(a) * q * r)[:, None] * x + (np.cos(a) * q * r)[:, None] * u + f * z * r
+    q = loft('ear', [o(.72, -depth), o(1., .0), o(.66, .10), ], [col, col], 'Head', deg=60, caps=(c - f * r * depth * 1.25, c - f * r * .10)); q.col[-n:] = [inn] * n; return q.out(c - f * r * .2)
+
+
+def bear(who):
+    k = PAL['bear']; drum = who == 'd'; body = torso(k, wide=1.08, deep=1.06, clips=((.152, .036), (.262, .024)) if drum else ((.152, .036),)) + neck(k, r=.090) + arm(k, 1.10) + legs(k); B, snout = bear_head()
+    P = [ball(B, AZ, [-60, -36, -16, 4, 26, 48, 68], 'fur', [(snout, 'light')])]; S = Skin(B, P[0]); P += face(S, k, eye=(.088, .905), size=(.038, .046), iris=(.026, .032), look=(-.006, -.004), out_=.30, brow=(.036, .052, .042, .062, .018, .005) if not drum else (.034, .072, .040, .066, .020, .006))
+    P += nose(S, .826, (.040, .028, .026)); P += mouth(S, .782, .064, .080, d=(0, -.18, 1), teeth=.26, smile=.30) if drum else mouth(S, .778, .052, .046, d=(0, -.14, 1), teeth=.40)
+    E = round_ear((.165, 1.045, -.020), .076, 'fur', 'inner'); P += [E, E.mirror('ear')]
+    if drum: P += cap(k, (0, 1.072, .010), .098)
+    else: P += [band(B, (33, 37, 47, 51), up=.011)] + [lock(*q, .052, .044) for q in ([(.030, 1.055, .060), (.010, 1.120, .050), (-.055, 1.135, .030)], [(-.030, 1.050, .030), (-.040, 1.115, .0), (-.100, 1.105, -.030)])]
+    return body + moved(P, np.array([0, -.030, 0]))
+
+
+def bear_far(who):
+    k = PAL['bear']; B, snout = bear_head(); o = lambda y, r: ring((0, y, .010), r, 6, (0, 1, 0), (0, 0, 1))
+    more = [loft('cap', [o(1.045, .092), o(1.105, .100), o(1.142, .136)], ['band', 'white'], 'Head', deg=50, caps=(None, (0, 1.165, .010))).out()] if who == 'd' else [lock((.020, 1.040, .050), (.0, 1.120, .040), (-.090, 1.120, .010), .060, .054)]
+    for sg in (1, -1): c = np.array([.165 * sg, 1.045, -.020]); a = np.radians(np.arange(5) * 72 + 36); R0 = np.array([c + [np.sin(t) * .082, np.cos(t) * .082, 0] for t in a]); q = Part('ear', np.vstack([R0, c + [0, 0, -.045]]), [(i, (i + 1) % 5, 5) for i in range(5)] + [(0, 1, 2), (0, 2, 3), (0, 3, 4)], ['fur'] * 5 + ['innerf'] * 3, 'Head', deg=60).solid(c + [0, 0, -.015]); more.append(q)
+    return far(k, B, -.030, dict(rows=[-46, -8, 26, 58] if who == 'd' else [-46, -8, 33, 47], band=None if who == 'd' else (33, 47, 'band2'), cuts=[(snout, 'light')], mouth=(.780, .056, .060 if who == 'd' else .040), eye=(.088, .905, .038, .048), look='iris', ears=[], more=more))
+
+
+# ---- hares: a narrow head with big cheeks, two long ears, two teeth
+def hare_head():
+    B = Blob((0, .87, 0), [(ell((0, .900, -.012), (.192, .190, .186)), 0), (ell((0, .775, .020), (.150, .098, .140)), .07), (ell((.070, .785, .125), (.078, .064, .070)), .04), (ell((-.070, .785, .125), (.078, .064, .070)), .04), (ell((0, .800, .150), (.050, .045, .070)), .04)])
+    light = lambda p: np.where(p[:, 2] > .02, .826 - .9 * np.clip(np.abs(p[:, 0]) - .115, 0, 1) - p[:, 1], -.05); return B, light
+
+
+def hare(who):
+    k = PAL['hare']; drum = who == 'd'; body = torso(k, wide=.94, deep=.97, clips=((.152, .036), (.262, .024)) if drum else ((.152, .036),)) + neck(k, r=.074) + arm(k, .94) + legs(k); B, light = hare_head()
+    P = [ball(B, AZ, [-60, -36, -16, 4, 26, 48, 68], 'fur', [(light, 'light')])]; S = Skin(B, P[0]); P += face(S, k, eye=(.082, .905), size=(.042, .060), iris=(.029, .042), look=(-.006, -.004), out_=.36, brow=(.026, .086, .040, .074, .016, .006) if drum else None)
+    P += nose(S, .826, (.026, .018, .020)); P += mouth(S, .782, .058, .080, d=(0, -.12, 1), teeth=0, smile=.30) if drum else mouth(S, .776, .044, .044, d=(0, -.10, 1), teeth=0)
+    h = .036; P.append(disc(S, (0, .776 - (0 if not drum else .001), .3), (0, -.10, 1), [(-.019, .001), (.019, .001), (.018, -h * .72), (.002, -h * .76), (-.002, -h * .76), (-.018, -h * .72)], 'teeth', .004, name='mouth', mid=(0, -h * .3)))
+    one = dict(col='fur', inn='inner', depth=.40, rim=.66)
+    if drum: E = ear((.115, 1.020, -.050), (.330, 1.225, -.090), .060, bend=(.020, .060, 0), face_=(.30, .20, 1), **one); P += [E, E.mirror('ear')] + cap(k, (0, 1.066, .020), .094)
+    else: P += [ear((.085, 1.045, -.040), (.150, 1.375, -.075), .064, bend=(-.010, 0, .010), face_=(.25, 0, 1), **one), ear((-.085, 1.045, -.040), (-.205, 1.345, -.110), .064, bend=(-.012, .015, .010), face_=(-.25, 0, 1), **one), band(B, (30, 34, 44, 48), up=.011, cols=('band', 'band2', 'band')), lock((.0, 1.060, .080), (-.010, 1.120, .075), (-.070, 1.130, .050), .040, .034, 'fur2')]
+    return body + moved(P, np.array([0, -.030, 0]))
+
+
+def hare_far(who):
+    k = PAL['hare']; B, light = hare_head(); o = lambda y, r: ring((0, y, .010), r, 6, (0, 1, 0), (0, 0, 1)); drum = who == 'd'
+    more = [loft('cap', [o(1.040, .090), o(1.100, .098), o(1.136, .132)], ['band', 'white'], 'Head', deg=50, caps=(None, (0, 1.158, .010))).out()] if drum else []
+    return far(k, B, -.030, dict(rows=[-46, -8, 26, 58] if drum else [-46, -8, 31, 45], band=None if drum else (31, 45, 'band2'), cuts=[(light, 'light')], mouth=(.778, .048, .060 if drum else .044), eye=(.082, .905, .042, .060), look='iris', ears=[((.115, 1.000, -.050), (.330, 1.225, -.090), .066, 'fur', 'innerf') if drum else ((.090, 1.020, -.045), (.170, 1.365, -.090), .070, 'fur', 'innerf')], more=more))
+
+
+# ---- robots: a rounded box with a dark screen, two glowing eyes and a smile on it, ear discs, an antenna
+def rob_head(): return Blob((0, .87, 0), [(box((0, .875, -.005), (.205, .165, .175), .070), 0), (box((0, .748, .0), (.120, .050, .110), .030), .03)])
+
+
+def rob(who):
+    k = PAL['rob']; drum = who == 'd'; body = torso(k, clips=((.152, .036), (.262, .024)) if drum else ((.152, .036),)) + neck(k, fur='joint', r=.060) + arm(k, .98, fur='fur') + legs(k); B = rob_head(); n = 16; a = np.radians(np.arange(n) * 22.5)
+    P = [ball(B, [0, 26, 44, 58, 90, 124, 146, 180, -146, -124, -90, -58, -44, -26], [-56, -38, -26, 0, 26, 38, 54], 'fur', [])]; S = Skin(B, P[0])
+    sq = lambda rx, ry, m, p=3.2: [((np.abs(np.cos(t)) ** p + np.abs(np.sin(t)) ** p) ** (-1 / p) * np.cos(t) * rx, (np.abs(np.cos(t)) ** p + np.abs(np.sin(t)) ** p) ** (-1 / p) * np.sin(t) * ry) for t in np.radians(np.arange(m) * 360 / m + 180 / m)]
+    P.append(disc(S, (0, .885, .3), (0, 0, 1), sq(.166, .122, 12), 'frame', .006, name='screen')); P.append(disc(S, (0, .885, .3), (0, 0, 1), sq(.150, .106, 12), 'screen', .005, name='screen'))
+    for sg in (1, -1):
+        P.append(disc(S, (.068 * sg, .915, .3), (0, 0, 1), oval(.034, .044, 8, 22.5), 'iris', .004, name='eye')); P.append(disc(S, (.068 * sg + .010, .930, .3), (0, 0, 1), oval(.011, .013, 4), 'shine', .004, name='eye'))
+        P.append(loft('ear', [ring((.198 * sg, .885, -.005), .058, 8, (sg, 0, 0)), ring((.226 * sg, .885, -.005), .058, 8, (sg, 0, 0)), ring((.226 * sg, .885, -.005), .036, 8, (sg, 0, 0)), ring((.240 * sg, .885, -.005), .030, 8, (sg, 0, 0))], ['joint', 'frame', 'trim'], 'Head', deg=40, caps=(None, (.242 * sg, .885, -.005))).out())
+    P.append(disc(S, (0, .895, -.3), (0, 0, -1), sq(.110, .070, 8, 4), 'frame', .006, name='hatch')); P.append(disc(S, (0, .895, -.3), (0, 0, -1), sq(.086, .046, 8, 4), 'trim', .005, name='hatch'))
+    w, h = (.072, .062) if drum else (.056, .036); X = np.array([-1, -.5, 0, .5, 1.]); P.append(disc(S, (0, .842, .3), (0, 0, 1), [(x * w, .010 * (x * x) + (.0 if drum else .002)) for x in X] + [(w * .62, -h * .62), (0, -h), (-w * .62, -h * .62)], 'iris', .004, name='mouth', mid=(0, -h * .4)))
+    if drum: P += cap(k, (0, 1.058, .0), .098)
+    else: P += [loft('horn', [ring((0, 1.030, -.02), .046, 8), ring((0, 1.058, -.02), .038, 8), ring((0, 1.060, -.02), .013, 8), ring((0, 1.130, -.02), .011, 8)], ['trim', 'trim', 'joint'], 'Head', deg=40).out((0, 1.04, -.02)), loft('horn', [ring((0, 1.122, -.02), .020, 6), ring((0, 1.148, -.02), .032, 6), ring((0, 1.174, -.02), .020, 6)], 'gold', 'Head', deg=80, caps=((0, 1.116, -.02), (0, 1.182, -.02))).out()]
+    return body + moved(P, np.array([0, -.030, 0]))
+
+
+def rob_far(who):
+    k = PAL['rob']; B = rob_head(); o = lambda y, r: ring((0, y, .0), r, 6, (0, 1, 0), (0, 0, 1)); drum = who == 'd'
+    more = [loft('cap', [o(1.035, .092), o(1.095, .100), o(1.132, .136)], ['band', 'white'], 'Head', deg=50, caps=(None, (0, 1.155, .0))).out()] if drum else [loft('horn', [ring((0, 1.030, -.02), .020, 3), ring((0, 1.130, -.02), .016, 3)], 'joint', 'Head').out(), loft('horn', [ring((0, 1.145, -.02), .036, 4)], 'gold', 'Head') if 0 else Part('horn', [(.036, 1.145, -.02), (0, 1.145, .016), (-.036, 1.145, -.02), (0, 1.145, -.056), (0, 1.185, -.02), (0, 1.105, -.02)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (0, 1, 5), (1, 2, 5), (2, 3, 5), (3, 0, 5)], 'gold', 'Head').solid()]
+    for sg in (1, -1): more.append(loft('ear', [ring((.190 * sg, .885, -.005), .060, 5, (sg, 0, 0)), ring((.236 * sg, .885, -.005), .044, 5, (sg, 0, 0))], 'joint', 'Head', deg=50, caps=(None, (.240 * sg, .885, -.005))).out())
+    P0 = Skin(B, ball(B, [0, 48, 90, 138, 180, -138, -90, -48], [-44, -26, 30, 50], 'fur', [])); more.append(two(disc(P0, (0, .895, -.3), (0, 0, -1), [(.10, .06), (-.10, .06), (-.10, -.06), (.10, -.06)], 'trim', .008, name='hatch')))
+    return far(k, B, -.030, dict(rows=[-44, -26, 30, 50], az=[0, 48, 90, 138, 180, -138, -90, -48], cuts=[], screen=(0, .885, .150, .108), mouth=(.842, .056, .050 if drum else .034), mouthcol='iris', eye=(.068, .915, .034, .046), flat=1, look='iris', ears=[], more=more))
+
+
+# ---- owls: a round head without a neck, two huge eyes in light discs, a beak, feather horns
+def owl_head(): return Blob((0, .87, 0), [(ell((0, .885, -.005), (.222, .200, .195)), 0), (ell((0, .770, .010), (.180, .110, .150)), .08), (ell((.080, .895, .110), (.100, .100, .070)), .05), (ell((-.080, .895, .110), (.100, .100, .070)), .05)])
+
+
+def owl(who):
+    k = PAL['owl']; drum = who == 'd'; body = torso(k, wide=1.05, deep=1.05, clips=((.152, .036), (.262, .024)) if drum else ((.152, .036),)) + neck(k, r=.092) + arm(k, 1.02) + legs(k); B = owl_head()
+    disk = lambda p: np.where(p[:, 2] > .05, .112 - np.hypot(np.abs(p[:, 0]) - .084, p[:, 1] - .895), -.05); chin = lambda p: np.where(p[:, 2] > .05, .800 - .4 * np.abs(p[:, 0]) - p[:, 1], -.05)
+    P = [ball(B, AZ, [-60, -34, -14, 6, 26, 46, 66], 'fur', [(chin, 'mid'), (disk, 'light')])]; S = Skin(B, P[0]); P += face(S, k, eye=(.084, .897), size=(.062, .066), iris=(.046, .049), look=(-.006, -.002), out_=.30, brow=None)
+    v = np.array([(-.030, .872, 0), (.030, .872, 0), (.0, .885, 0), (0, .806 if not drum else .812, .040), (0, .850, .062)]); v[:, 2] += [S.hit(np.array([[x, y, .3]]), np.array([0, 0, 1.]))[0] + .3 - .006 for x, y, _ in v]; P.append(Part('beak', v, [(0, 4, 2), (2, 4, 1), (0, 3, 4), (4, 3, 1)], 'gold', 'Head', deg=50).out((0, .855, .10)))
+    if drum: P += [disc(S, (0, .806, .3), (0, -.25, 1), [(-.046, .000), (0, -.008), (.046, .000), (.030, -.036), (0, -.052), (-.030, -.036)], 'mouth', .006, name='mouth', mid=(0, -.020)), disc(S, (0, .806, .3), (0, -.25, 1), [(.020, -.026), (.012, -.042), (-.012, -.042), (-.020, -.026)], 'tongue', .003, name='mouth', mid=(0, -.032))]
+    E = lock((.120, 1.020, .020), (.180, 1.085, -.010), (.255, 1.200, -.050), .060, .046, 'fur2'); P += [E, E.mirror('hair')]
+    if drum: P += cap(k, (0, 1.066, .010), .098)
+    else: P += [band(B, (34, 38, 47, 51), up=.010, cols=('band', 'band2', 'band'))]
+    for sg in (1, -1):
+        d = unit(np.array([.30 * sg, .06, 1.])); P.append(disc(S, (.084 * sg, .897, .3), d, ([(-.046 * sg, .082), (0, .096), (.066 * sg, .076), (.062 * sg, .060), (0, .078), (-.044 * sg, .066)] if drum else [(-.048 * sg, .060), (.070 * sg, .084), (.074 * sg, .062), (0, .064), (-.044 * sg, .044)])[::sg], 'brow', .005, name='brow', mid=(0, .087) if drum else (0, .067)))
+    return body + moved(P, np.array([0, -.030, 0]))
+
+
+def owl_far(who):
+    k = PAL['owl']; B = owl_head(); o = lambda y, r: ring((0, y, .010), r, 6, (0, 1, 0), (0, 0, 1)); drum = who == 'd'; disk = lambda p: np.where(p[:, 2] > .05, .118 - np.hypot(np.abs(p[:, 0]) - .084, p[:, 1] - .895), -.05)
+    more = [loft('cap', [o(1.040, .092), o(1.100, .100), o(1.136, .136)], ['band', 'white'], 'Head', deg=50, caps=(None, (0, 1.160, .010))).out()] if drum else []; S = Skin(B, ball(B, FAZ, [-46, -8, 26, 58], 'fur', [])); z = [S.hit(np.array([[x, y, .3]]), np.array([0, 0, 1.]))[0] + .3 for x, y in ((0, .885), (0, .810))]
+    more.append(Part('beak', [(-.034, .880, z[0]), (.034, .880, z[0]), (0, .806, z[1] + .036), (0, .895, z[0] + .010)], [(0, 2, 3), (3, 2, 1)], 'gold', 'Head').out((0, .86, .05)))
+    return far(k, B, -.030, dict(rows=[-46, -8, 26, 58] if drum else [-46, -8, 37, 51], band=None if drum else (37, 51, 'band2'), cuts=[(disk, 'light')], mouth=(.802, .044, .044) if drum else None, eye=(.084, .897, .060, .066), look='iris', ears=[((.130, 1.000, .000), (.255, 1.200, -.050), .060, 'fur2', 'fur2')], more=more))
+
+
+MAKE = {}
+for _t, _k in (('fox', 'abd'), ('bear', ' d'), ('hare', ' d'), ('rob', ' d'), ('owl', ' d')):
+    for _w in _k:
+        _n = f'Crew_{_t}' + (f'_{_w}' if _w != ' ' else '')
+        for _s in ('', '_far'): MAKE[_n + _s] = lambda f=_t + _s, w=_w, t=_t: (globals()[f](w), t)
+CAM = [((.55, 1.25, 2.6), (0, .62, .0), 32), ((0, .90, 1.5), (0, .88, 0), 26), ((-1.15, 1.0, .75), (0, .86, 0), 26), ((-2.6, .95, .15), (0, .60, .1), 30), ((.7, 1.6, -2.7), (0, .60, 0), 32), ((0, 2.3, -6.2), (0, .55, 0), 18)]
+
+
+for _p in PAL.values(): _p['innerf'] = ''.join('%02X' % round(int(_p['inner'][i:i + 2], 16) * .62 + int(_p['fur'][i:i + 2], 16) * .38) for i in (0, 2, 4))
+
+
+def look(figs, path, size=360, cams=CAM):
+    K.sheet(path, [[K.render([(f.v, f.n, f.f, f.c)], *c, size, size, ss=2, shadow=False) for c in cams] for f in figs])
+
+
+if __name__ == '__main__':
+    names = sys.argv[2:] or list(MAKE); figs = []
+    for nm in names: parts, pal = MAKE[nm](); f = Figure(nm, parts, PAL[pal]); figs.append(f); print(nm, len(f.f), 'corners', len(f.v), f.count, flush=True)
+    print('bytes', write(figs, sys.argv[1]))
+    if os.environ.get('LOOK'): look(figs, os.environ['LOOK'], int(os.environ.get('SIZE', 360)))
