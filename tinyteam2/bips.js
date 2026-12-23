@@ -76,7 +76,7 @@ function shapes(root, kindOf) {
   const at = (n) => { const e = (L[0].main || []).find((x) => x.k === PART[n]); return e ? e.o : null; }, R = L.map((o) => Object.fromEntries(Object.entries(o).map(([k, l]) => [k, join(l)]))); R.armL = at('armL'); R.armR = at('armR'); return R;
 }
 
-export function makeBips({ scene, W = null, low = false, old = indoors(), model = MODEL, max = MAX, near: dNear = 5, mid: dMid = 13, many = low ? 2 : 6 } = {}) {
+export function makeBips({ scene, W = null, low = false, old = indoors(), model = MODEL, max = MAX, near: dNear = 5, mid: dMid = low ? 8 : 13, many = low ? 2 : 6 } = {}) {
   const LOOK = old ? OLD : NEW; let close = 0;   // many = at most so many of them in the finest shape at once
   const ROOT = new THREE.Group(); ROOT.name = 'bips'; scene.add(ROOT); const mat = dress(LOOK.material('shell', { mixed: true, vertexColors: true, own: 1, keep: 1, self: old ? 1.25 : 1, ...(old ? {} : { glow: 1.35 }) })), dep = dress(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), true), PACK = [], L = []; let SH = null, T = 0, NO = 0;
   const pack = (g) => { const p = { g, n: 0, a: [] }; for (const k of 'ABCDEFG') { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('i' + k, a); p.a.push(a); } g.instanceCount = 1; p.a[1].array[3] = 0; p.a[1].array[2] = 1; const m = new THREE.Mesh(g, mat); m.customDepthMaterial = dep; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false; m.raycast = () => {}; ROOT.add(m); p.m = m; PACK.push(p); return p; };
