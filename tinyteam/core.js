@@ -5,7 +5,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeStage } from '/sports/toy/toystage.js?v=2';
 import { toyWorld, applyToy, makeBlobs, PALETTE } from '/sports/toy/toykit.js?v=4';
-import { material as toyMaterial, roundBox, paint, makeNight, dress } from './look.js?v=4';   // (the magical look: every material, the lamps and the glow)
+import { material as toyMaterial, roundBox, paint, makeNight, dress } from './look.js?v=5';   // (the magical look: every material, the lamps and the glow)
 import { makeToyFx } from '/sports/toy/toyfx.js?v=5';
 import { makeScreens, toyPage } from '/sports/toy/toyui.js?v=2';
 import { nameReady } from '/sports/toy/toyname.js?v=1';
@@ -17,10 +17,10 @@ import { ROOMS } from './rooms.js?v=3';
 import { makeWorld, MOVE } from './phys.js?v=1';
 import { makeInput, KEYS } from './input.js?v=2';
 import { makeNet } from './net.js?v=2';
-import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=5';
+import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=6';
 import { makeFigures } from './figs.js?v=3';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=8';
-import { startScene, AREA } from './start.js?v=5';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=9';
+import { startScene, AREA } from './start.js?v=6';
 import { LEVELS, MAPFILE } from './levels.js?v=12';
 import { makeSound } from './sound.js?v=3';
 
@@ -91,8 +91,12 @@ const G = { THREE, E, W, P, FIG, S, HUD, NET, fx: FX, sfx, snd: SND, MOVE, WHO, 
   back(w) { const p = P[w]; if (p.far || p.out || S.T - p.asked < 1) return; p.asked = S.T; emit('_out', { w }); }, freeze(w, on = true) { P[w].frozen = on; }, speed(w, k) { P[w].speed = k; },
   // his lens turns to a place and stays there while he walks (until null): { x, z, pitch, off, low } off = a little beside it (so he does not stand in front of it), low = on a phone on its side it looks up by this much, so the thing comes out from under the card. His own turning goes first for two seconds
   look(w, to = null) { CAMS[w].look = to; },
+  // the ending of a level (ends.js): { secs, from, at, start(d), play(t, dt, cam) }. ONE wide picture for both, also in split screen, with its own lens; both devices show the same; one press goes on to the card; from the second time on it starts at `from`
+  film(o) { S.reel = o; },
   pose(w, n) { FIG[w].pose = n || ''; }, act(w, n) { FIG[w].act(n); }, mood(w, n) { FIG[w].mood = n || ''; },
   near(w, o, r = 1.5) { const p = P[w].pos; if (o.solid) return W.near(o.solid, p.x, p.y + 0.7, p.z) < r; const q = o.pos || o.position || o; return Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) < r; },
+  // side contests: both at the same thing, it is his who stands closer:  for (const w of G.nearer(x, z)) if (G.mine(w) && …)
+  nearer(x, z) { const d = (w) => Math.hypot(P[w].pos.x - x, P[w].pos.z - z); return d('b') < d('a') ? ['b', 'a'] : ['a', 'b']; },
   item: (o) => makeItem(o), zone(o, f) { const z = { ...o, f, in: new Set(), what: o.what || 'player' }; G.zones.push(z); return z; }, gate: (o) => makeGate(G, o), wall: (o) => makeWall(G, o), duel: (o) => makeDuel(G, o),
   // a test bot: a list of places [{ x, z (or to: () => a place that moves), near, jump, power, grab, wait, until, hop }], done one after the other
   bot(w, l) { BOT[w] = l.map((x) => ({ ...x })); }, get botDone() { return !(BOT.a || []).length && !(BOT.b || []).length; } };
@@ -143,6 +147,14 @@ function items(dt) {
 // two carry one thing: they stay as far apart as it is wide. The partner on another device is seen a sixth of a second late, so there it is a soft pull (a stiff one makes both stand still)
 function together(w, dt) { const it = P[w].carry; if (!it || it.weight < 2 || !it.up) return; const p = P[w].pos, q = P[other(w)].pos, L = 0.7 + it.r * 2, d = Math.hypot(p.x - q.x, p.z - q.z) || 1e-3, k = (d - L) / d * (S.mode === 'solo' && S.active === w ? 0 : P[other(w)].far ? 1 - Math.exp(-5 * dt) : 0.5); if (Math.abs(d - L) > 0.02) { p.x += (q.x - p.x) * k; p.z += (q.z - p.z) * k; } if (S.mode === 'solo' && S.active !== w) P[w].yaw = Math.atan2(q.x - p.x, q.z - p.z); }
 
+// in a side contest both run to the same thing: closer than a small step, both are moved aside softly (every device moves its own), so one figure does not stand in the other. Never over an edge.
+// Only there. In the levels two who meet at a button, a tray or a jump must both reach the exact place: with this on everywhere the bots lost 15 % of their points in L1 and could not finish L2
+function aside(w, dt) {
+  const p = P[w], o = P[other(w)]; if (S.phase !== 'play' || !G._duels.some((d) => d.on) || !p.ground || p.pull || p.held || p.frozen || o.out || o.pull || o.held || Math.abs(p.pos.y - o.pos.y) > 0.7) return;
+  let x = p.pos.x - o.pos.x, z = p.pos.z - o.pos.z; const d = Math.hypot(x, z), R = 0.62; if (d >= R) return; if (d < 0.02) { x = w === 'a' ? 1 : -1; z = 0; } else { x /= d; z /= d; }
+  const k = (R - d) * (1 - Math.exp(-9 * dt)) * 0.5, f = W.floor(p.pos.x + x * (k + 0.2), p.pos.y + 0.3, p.pos.z + z * (k + 0.2)); if (f && Math.abs(f.y - p.pos.y) < 0.35) { p.pos.x += x * k; p.pos.z += z * k; }
+}
+
 // ---------- the core's own events (the same on both devices)
 function wire() {
   const on = G.on;
@@ -150,7 +162,7 @@ function wire() {
   on('_gr', ({ w, id }) => { const it = G.items.find((x) => x.id === id), p = P[w]; if (!it || p.carry || it.locked || it.by.includes(w) || it.by.length >= it.weight) return; it.fly = null; it.by.push(w); p.carry = it; FIG[w].act('grab'); HUD.busy(w, 'grab', true); sfx.pick(); if (it.weight > 1 && !it.up) HUD.say(w, `Heavy! ${WHO[other(w)]} must help.`); if (S.level.took) run(S.level.took, G, w, it); });
   on('_fl', ({ id }) => { const it = G.items.find((q) => q.id === id); if (it) { it.fly = null; it.vy = 0; } }); on('_dr', ({ w, id, x, y, z, a }) => { const it = G.items.find((q) => q.id === id); if (!it || !it.by.includes(w)) return; const was = it.up; drop(it); if (it.weight === 1) { it.pos.set(x, y, z); it.yaw = a; } if (was) { it.vy = 0; it.rest = false; it.on = null; } FIG[w].act('throw'); if (was && S.level.dropped) run(S.level.dropped, G, w, it); });
   on('_pw', ({ w, on: o }) => { HUD.busy(w, 'power', o); if (S.level.power) run(S.level.power, G, w, o); }); on('_zn', ({ i, w, id }) => { const z = G.zones[i]; if (z && z.f) run(z.f, w || G.items.find((x) => x.id === id), z); });
-  on('_ga', (d) => G._gates[d.id] && G._gates[d.id]._on(d)); on('_du', (d) => G._duels[d.id] && G._duels[d.id]._on(d)); on('_end', (d) => ending(d));
+  on('_ga', (d) => G._gates[d.id] && G._gates[d.id]._on(d)); on('_du', (d) => G._duels[d.id] && G._duels[d.id]._on(d)); on('_end', (d) => ending(d)); on('_sk', () => { if (S.film && S.phase === 'end') S.endT = 0; });
   on('_out', ({ w }) => { const p = P[w]; if (p.out) return; if (p.carry) { const it = p.carry; drop(it); it.back(); } FX.dust(v1.copy(p.pos).setY(Math.max(p.pos.y, G.deep + 1)), 1); p.out = 0.62; p.vel.set(0, 0, 0); p.pull = null; FIG[w].visible(false); sfx.pop(); if (S.level.fell) run(S.level.fell, G, w); });
 }
 // a wrong sentence comes back at one of the next gates
@@ -164,8 +176,8 @@ function popAt(t, q, cls) { for (const v of VIEWS) { const s = onScreen(v, v4.se
 const CAMS = {}; let VIEWS = [];
 for (const w of PEOPLE) CAMS[w] = { who: w, cam: E.camera, own: null, yaw: 0, pitch: 0.36, free: 0, dist: 6, at: V3(), y: 0, glide: 0, from: V3(), to: V3(), rx: 0, ry: 0, rw: 1, rh: 1 };
 function layout() {
-  const split = S.mode === 'split', wide = innerWidth > innerHeight, l = split ? (wide ? [{ who: 'a', x: 0, y: 0, w: 0.5, h: 1 }, { who: 'b', x: 0.5, y: 0, w: 0.5, h: 1 }] : [{ who: 'a', x: 0, y: 0, w: 1, h: 0.5 }, { who: 'b', x: 0, y: 0.5, w: 1, h: 0.5 }]) : [{ who: S.mode === 'room' ? S.me : S.active, x: 0, y: 0, w: 1, h: 1 }];
-  VIEWS = l.map((r) => { const v = CAMS[r.who]; v.rect = r; v.rx = r.x * innerWidth; v.ry = r.y * innerHeight; v.rw = r.w * innerWidth; v.rh = r.h * innerHeight; if (split && !v.own) { v.own = new THREE.PerspectiveCamera(52, 1, 0.1, 340); scene.add(v.own); } v.cam = split ? v.own : E.camera; v.cam.layers.set(0); v.cam.layers.enable(r.who === 'a' ? 1 : 2); return v; }); if (split) E.camera.layers.enableAll();
+  const split = S.mode === 'split' && !S.film, wide = innerWidth > innerHeight, l = split ? (wide ? [{ who: 'a', x: 0, y: 0, w: 0.5, h: 1 }, { who: 'b', x: 0.5, y: 0, w: 0.5, h: 1 }] : [{ who: 'a', x: 0, y: 0, w: 1, h: 0.5 }, { who: 'b', x: 0, y: 0.5, w: 1, h: 0.5 }]) : [{ who: S.mode === 'room' ? S.me : S.active, x: 0, y: 0, w: 1, h: 1 }];
+  VIEWS = l.map((r) => { const v = CAMS[r.who]; v.rect = r; v.rx = r.x * innerWidth; v.ry = r.y * innerHeight; v.rw = r.w * innerWidth; v.rh = r.h * innerHeight; if (split && !v.own) { v.own = new THREE.PerspectiveCamera(52, 1, 0.1, 340); scene.add(v.own); } v.cam = split ? v.own : E.camera; v.cam.layers.set(0); if (!S.film) v.cam.layers.enable(r.who === 'a' ? 1 : 2); return v; }); if (split) E.camera.layers.enableAll();
   HUD.views(l, S.mode); HUD.keys(!IN.touch, S.mode === 'split' ? KEYS : { a: KEYS.a, b: KEYS.a }); IN.half = split ? (x, y) => ((wide ? x > innerWidth / 2 : y > innerHeight / 2) ? 'b' : 'a') : () => VIEWS[0].who; }
 addEventListener('resize', () => { if (VIEWS.length) layout(); });
 const LENSUP = V3(0, 1, 0);
@@ -191,7 +203,7 @@ const cut = () => { for (const w of PEOPLE) { const v = CAMS[w]; v.yaw = P[w].ya
   const HID = [], dv = V3(), ghost = (o) => o.traverse((m) => { if (m.isMesh && m.material !== SHADE) { HID.push([m, m.material]); m.material = SHADE; } });
   const veil = (cam, w) => { const v = CAMS[w], o = other(w), d = cam.position.distanceTo(dv.copy(P[o].pos).setY(P[o].pos.y + 0.8)); v4.copy(dv).sub(cam.position); dv.copy(P[w].pos); dv.y += 0.9; dv.sub(cam.position); const L = dv.length(); dv.divideScalar(L); const t = v4.dot(dv), k = v.hid ? 1.25 : 1; v.hid = (d < 1.9 * k || (d < 4.6 * k && t > 0 && t < L - 1.2 && v4.addScaledVector(dv, -t).length() < 0.55 * k)) && FIG[o].root.visible; if (v.hid) FIG[o].ghost(true); v.close = L < (v.close ? 1.9 : 1.6); if (v.close) FIG[w].ghost(true); for (const l of [W.S, G._veil]) for (const s of l) if ((s.cam === false || l !== W.S) && s.mesh && s.mesh.visible && (W.hits(s, cam.position, dv, L - 0.5, 0.25) || W.near(s, cam.position.x, cam.position.y, cam.position.z) < 0.3)) ghost(s.mesh); /* (the second one: the lens itself is inside of it, then the line does not enter it any more) */ }, unveil = () => { while (HID.length) { const [m, a] = HID.pop(); m.material = a; } for (const w of PEOPLE) FIG[w].ghost(false); };
   renderer.render = (sc, cam) => {
-    if (sc !== scene || cam !== E.camera || S.mode !== 'split' || S.phase === 'menu' || S.phase === 'map' || VIEWS.length < 2 || E.whole) { if (sc === scene && cam === E.camera && S.mode !== 'split' && S.level && VIEWS.length && !E.whole) { sunAt(P[VIEWS[0].who].pos); for (const w of PEOPLE) FIG[w].choose(cam); veil(cam, VIEWS[0].who); } R0(sc, cam); unveil(); return; }
+    if (sc !== scene || cam !== E.camera || S.mode !== 'split' || S.phase === 'menu' || S.phase === 'map' || VIEWS.length < 2 || E.whole) { if (sc === scene && cam === E.camera && (S.mode !== 'split' || S.film) && S.level && VIEWS.length && !E.whole) { sunAt(S.film ? S.film.at : P[VIEWS[0].who].pos); for (const w of PEOPLE) FIG[w].choose(cam); if (!S.film) veil(cam, VIEWS[0].who); } R0(sc, cam); unveil(); return; }
     const auto = renderer.shadowMap.autoUpdate, near = P.a.pos.distanceTo(P.b.pos) < 15; mid.addVectors(P.a.pos, P.b.pos).multiplyScalar(0.5); let first = true;   // (close together: one shadow picture for both halves)
     const rt = renderer.getRenderTarget(); if (rt) sz.set(rt.width, rt.height); else renderer.getSize(sz);
     for (const v of VIEWS) { const r = v.rect, x = Math.round(r.x * sz.x), w = Math.round(r.w * sz.x), h = Math.round(r.h * sz.y), y = Math.round((1 - r.y - r.h) * sz.y); if (!near || first) sunAt(near ? mid : P[v.who].pos); renderer.shadowMap.autoUpdate = auto && (first || !near); first = false; for (const w of PEOPLE) FIG[w].choose(v.cam); if (rt) { rt.viewport.set(x, y, w, h); rt.scissor.set(x, y, w, h); rt.scissorTest = true; renderer.setRenderTarget(rt); } else { renderer.setViewport(x, rt ? y : sz.y - y - h, w, h); renderer.setScissor(x, sz.y - y - h, w, h); renderer.setScissorTest(true); } veil(v.cam, v.who); R0(sc, v.cam); unveil(); }
@@ -200,11 +212,12 @@ const cut = () => { for (const w of PEOPLE) { const v = CAMS[w]; v.yaw = P[w].ya
 // ---------- one player, one picture
 function player(w, dt) {
   const p = P[w], i = IN[w]; if (p.out) { p.want.x = p.want.z = 0; p.out = Math.max(0, p.out - dt); if (!p.out) { if (!p.far) { p.pos.copy(p.safe); p.pos.y += 0.35; p.vel.set(0, 0, 0); p.ground = false; p.air = 1; } p.snaps.length = 0; FIG[w].cut(); FIG[w].visible(true); } return; }
-  if (p.far) { remote(p, dt); return; } const b = BOT[w] && BOT[w][0], on = (b || moves(w)) && S.phase === 'play' && !p.frozen, k = p.press; let x = 0, z = 0;
+  if (p.held && S.film) return;   // (in the film he stands on his mark: ends.js)
+  if (p.far && !S.film) { remote(p, dt); return; } const b = BOT[w] && BOT[w][0], on = (b || moves(w)) && S.phase === 'play' && !p.frozen, k = p.press; let x = 0, z = 0;
   if (!on) i.jump = i.power = i.grab = false; else if (b) { bot(w, b, dt); x = b.vx; z = b.vz; } else { const c = CAMS[w], s = Math.sin(c.yaw), n = Math.cos(c.yaw); x = s * i.y - n * i.x; z = n * i.y + s * i.x; }
   const heavy = p.carry && p.carry.weight > 1; if (heavy && !p.carry.up) x = z = 0; p.want.x = x; p.want.z = z; if (i.jump && !k.jump && !heavy) p.jump = true; if (i.power !== !!k.power) emit('_pw', { w, on: i.power }); if (i.grab && !k.grab) doGrab(w); k.jump = i.jump; k.power = i.power; k.grab = i.grab;
   const leapt = p.leapt, sp = p.speed; if (heavy) p.speed *= 0.65; W.step(p, p.want, dt); p.speed = sp; if (p.leapt > leapt) { FX.dust(v1.copy(p.pos), 0.35); sfx.step && sfx.step(); } if (p.landed > 6) { FX.dust(v1.copy(p.pos), cl(p.landed / 14, 0.3, 0.9)); if (p.landed > 9) sfx.thud(); }
-  if (Math.hypot(x, z) > 0.1 && !p.pull) p.yaw += cl(turnTo(p.yaw, Math.atan2(x, z)), -13 * dt, 13 * dt); together(w, dt);
+  if (Math.hypot(x, z) > 0.1 && !p.pull) p.yaw += cl(turnTo(p.yaw, Math.atan2(x, z)), -13 * dt, 13 * dt); together(w, dt); aside(w, dt);
   // the last safe place: still ground on all sides, on something that does not move
   if (p.ground && p.on && !p.on.path && p.on.safe !== false) { p.safeT += dt; if (p.safeT > 0.25) { p.safeT = 0; if ([[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]].every(([a, c]) => { const f = W.floor(p.pos.x + a, p.pos.y + 0.3, p.pos.z + c); return f && Math.abs(f.y - p.pos.y) < 0.35 && !f.s.path && f.s.safe !== false; })) p.safe.copy(p.pos); } } else p.safeT = 0;
   if (p.pos.y < G.deep) G.back(w);
@@ -243,7 +256,7 @@ const zoneIn = (z, q, h, e = 0) => { const y = z.y || 0; if (q.y + h <= y || q.y
 // a player's zone is watched on his own device, a thing's zone on the host; the event reaches both
 function zones() { G.zones.forEach((z, i) => { if (z.what === 'item') { for (const it of G.items) { const y = it.mesh.visible && !it.held && zoneIn(z, it.pos, 0.2, it.weight > 1 ? it.r : 0); /* (a thing for two counts as soon as it touches: ALONE the partner comes behind, so it is put down at the edge) */ if (!y) z.in.delete(it); else if (!z.in.has(it)) { z.in.add(it); if (host()) emit('_zn', { i, id: it.id }); } } return; } for (const w of PEOPLE) { const y = !P[w].out && zoneIn(z, P[w].pos, 0.7); if (!y) z.in.delete(w); else if (!z.in.has(w)) { z.in.add(w); if (!P[w].far) emit('_zn', { i, w }); } } }); }
 function clearLevel() {
-  NIGHT.close();
+  S.reel = null; if (S.film) { S.film = null; layout(); E.camera.layers.enableAll(); } NIGHT.close();
   G.root.traverse((o) => { if (!o.isMesh) return; if (o.geometry && !o.userData.shared) o.geometry.dispose(); const m = o.material; if (m && m.map && m.map.isCanvasTexture && (m.isMeshBasicMaterial || o.userData.own)) { m.map.dispose(); m.dispose(); } }); G.root.clear(); W.clear(); SID = 0; Object.assign(G, { _gates: [], _duels: [], _mv: [], _veil: [], quiet: false, items: [], zones: [], named: [], later: [], deep: -6, view: { ...VIEW0 }, data: {} }); HUD.clear(); FX.clear(); evReset(); TOLD.a = TOLD.b = null; BOT.a = BOT.b = null;
   for (const w of PEOPLE) { Object.assign(P[w], man(w), { far: S.mode === 'room' && S.me !== w }); if (FIG[w]) { FIG[w].pose = FIG[w].mood = ''; FIG[w].visible(true); } } }
 function card(D) { const c = $('ttCard'); c.querySelector('.kicker').textContent = `LEVEL ${LEVELS.findIndex((x) => x.level === D) + 1}`; c.querySelector('h2').textContent = D.name; c.querySelector('.pw').innerHTML = PEOPLE.map((w) => `<div><em style="background-image:url(${FACE[w]})"></em>${esc(S.names[w])}<span>${D.powers[w].icon || ''}${esc(D.powers[w].name)}</span></div>`).join(''); c.querySelector('.how').textContent = D.how || ''; c.classList.remove('hidden'); }
@@ -260,13 +273,18 @@ async function open(id, seed = Math.floor(Math.random() * 1e9), n = S.n + 1) {
 const both = () => { const m = { t: 'e', i: ++seq, n: '_go', g: S.n }; LOG.push(m); NET.send(m); go(); };
 function go() { settle(); $('ttCard').classList.add('hidden'); S.phase = 'play'; if (S.level.start) run(S.level.start, G); if (!FAST) { G.big('GO!', S.mode === 'solo' ? (IN.touch ? 'Tap the face to swap' : 'TAB: be the other one') : '', 1100); sfx.whistle(); } }
 
-function finish(won) { if (S.end || S.phase !== 'play') return; S.end = true; const bonus = won ? Math.round(S.left) * 2 : 0; emit('_end', { won, bonus, pts: S.points + bonus, left: Math.round(S.left) }); }
+function finish(won) { if (S.end || S.phase !== 'play') return; S.end = true; const bonus = won ? Math.round(S.left) * 2 : 0; emit('_end', { won, bonus, pts: S.points + bonus, left: Math.round(S.left), again: !!store.get('tiny-ends', {})[S.at] }); }
 function ending(d) {
   S.end = d; S.phase = 'end'; S.points = d.pts; const st = d.stars = S.level.stars.filter((x) => d.pts >= x).length, id = LEVELS.find((x) => x.level === S.level).id; HUD.clear(); HUD.points(d.pts, S.level.stars); if (S.level.end) run(S.level.end, G); for (const w of PEOPLE) { const p = P[w]; p.want.x = p.want.z = 0; FIG[w].pose = ''; FIG[w].mood = st ? 'win' : 'sad'; }
   for (const v of VIEWS) { const p = P[v.who], room = (a) => W.ray(v1.set(p.pos.x, p.pos.y + 1.3, p.pos.z), v2.set(-Math.sin(a), 0.35, -Math.cos(a)).normalize(), 6, 0.28); v.last = [0.86, -0.86, 0.5, -0.5, 0].map((k) => p.yaw + k * Math.PI).find((a) => room(a) > 4.5) ?? v.yaw; }   // (at the end the lens goes round to his face, where there is room for it)
   if (st > (S.stars[id] || 0)) S.stars = { ...S.stars, [id]: st }; const own = store.get('tiny-stars', {}); if (st > (own[id] || 0)) store.set('tiny-stars', { ...own, [id]: st }); const best = store.get('tiny-best', {}); d.best = d.pts > (best[id] || 0); if (d.best) store.set('tiny-best', { ...best, [id]: d.pts });
-  SND.music(null, { fade: 0.5 }); SND.play(st ? 'win' : 'lose'); G.big(d.won ? 'YOU DID IT!' : "TIME'S UP!", '', 1500); if (st) { sfx.cheer(); for (const w of PEOPLE) FX.confetti(P[w].pos.clone().setY(P[w].pos.y + 2.4), 1, 26); } S.endT = FAST ? 0.4 : 2.3; }
+  const F = S.reel && (d.won || (S.reel.always && st)) && (!FAST || QS.has('film')) ? S.reel : null; if (F) { S.film = F; F.t = F.t0 = d.again ? F.from || 0 : 0; HUD.show(false); layout(); run(F.start, d); store.set('tiny-ends', { ...store.get('tiny-ends', {}), [S.at]: 1 }); }
+  SND.music(null, { fade: 0.5 }); SND.play(st ? 'win' : 'lose'); if (F) { S.endT = F.secs - F.t; return; } G.big(d.won ? 'YOU DID IT!' : "TIME'S UP!", '', 1500); if (st) { sfx.cheer(); for (const w of PEOPLE) FX.confetti(P[w].pos.clone().setY(P[w].pos.y + 2.4), 1, 26); } S.endT = FAST ? 0.4 : 2.3; }
+// the ending: its own lens, after everything else has moved
+function shoot(v, dt) { const F = S.film; F.t = Math.min(F.secs, F.t + dt); run(F.play, F.t, dt, v.cam, v.rw / v.rh); v.cam.updateMatrixWorld(); }
+const onward = (e) => { const F = S.film; if (S.phase !== 'end' || !F || F.gone || F.t - F.t0 < (F.t0 ? 0.8 : 1.5) || e.repeat || (e.target && e.target.closest && e.target.closest('button, a'))) return; F.gone = true; emit('_sk', {}); }; addEventListener('pointerdown', onward); addEventListener('keydown', onward);
 function result() {
+  if (S.film) S.film.t = S.film.secs;
   const d = S.end, e = $('ttEnd'); S.phase = 'result'; HUD.show(false); IN.on = false; e.querySelector('.kicker').textContent = S.level.name; e.querySelector('h2').textContent = ['TRY AGAIN!', 'GOOD TEAM!', 'GREAT TEAM!', 'PERFECT TEAM!'][d.stars]; [...e.querySelectorAll('.stars i')].forEach((i, k) => { i.classList.toggle('on', k < d.stars); i.style.animationDelay = `${0.25 + k * 0.3}s`; }); e.querySelector('.score b').textContent = d.pts;
   e.querySelector('.tiles').innerHTML = [[`${S.ok}/${S.asked}`, 'right words'], [`+${d.bonus}`, 'for the time'], [S.level.stars[Math.min(2, d.stars)], d.stars < 3 ? 'for the next star' : 'three stars']].map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join(''); const m = S.miss.slice(0, 2); e.querySelector('.miss').innerHTML = m.length ? `<small>Learn these sentences</small>${m.map((q) => `${esc(q.before)}<b>${esc(q.right)}</b>${esc(q.after)}`.replace(/ ?\([^)]*\)/g, '')).join('<br>')}` : ''; e.classList.remove('hidden'); const n = S.n; for (let k = 0; k < d.stars; k++) setTimeout(() => { if (S.n === n) sfx.star(k); }, 300 + k * 300); }
 const nextStep = (k) => { sfx.click(); if (S.mode === 'room' && !NET.host) { NET.send({ t: 'nx', k }); return; } if (k === 'again') open(S.at); else toMap(); };
@@ -309,10 +327,10 @@ function frame(dt, rdt) {
   still();
   IN.read(S.mode === 'solo' ? [S.active] : S.mode === 'room' ? [S.me] : PEOPLE, S.mode === 'split'); if (tapT > 0) { tapT -= rdt; for (const w of S.mode === 'solo' ? [S.active] : S.mode === 'room' ? [S.me] : PEOPLE) IN[w].jump = true; } if (GOING !== (S.phase === 'play' || (S.phase === 'map' && !!MAP))) document.body.classList.toggle('tt-go', GOING = !GOING); if (IN.swap) { IN.swap = false; swap(); } talk(rdt); WD.update(rdt); FX.update(dt); if (S.phase !== 'map' || !MAP) NIGHT.update(rdt, S.phase === 'map' ? null : P);
   if (S.phase === 'map') { if (MAP) { MAP.update(dt, S.mode === 'room' ? (NET.host ? { [S.me]: IN[S.me], [other(S.me)]: FARIN } : null) : S.mode === 'split' ? { a: IN.a, b: IN.b } : { a: IN[S.active], b: FARIN }); if (GO) { const id = GO; GO = null; onPlay(id); } } /* (the level opens when the map is done with this picture: its lens would stay otherwise) */ else E.cam(V3(0, 3.4, -11), V3(0, 1, 0), 4, 50); return; }
-  if (S.phase === 'menu') { idle(rdt); return; } const D = S.level; if (!D || S.phase === 'build') return; if (S.phase === 'play') { S.T += dt; if (!S.paused) S.left = Math.max(0, S.left - dt); } W.clock(S.T); movers();
+  if (S.phase === 'menu') { idle(rdt); return; } const D = S.level; if (!D || S.phase === 'build') return; if (S.phase === 'play' || S.film) S.T += dt; if (S.phase === 'play' && !S.paused) S.left = Math.max(0, S.left - dt); W.clock(S.T); movers();
   for (const w of PEOPLE) player(w, dt); flush(); items(dt); if (S.phase === 'play') { zones(); for (const g of G._gates) g._tick(dt, rdt); for (const d of G._duels) d._tick(dt, rdt); for (let i = 0; i < G.later.length; i++) if (S.T >= G.later[i].t) run(G.later.splice(i--, 1)[0].f); if (D.update) run(D.update, G, dt); flush(); }
-  if (S.phase === 'play') SND.mood({ beat: S.left < 30 ? 1 : 0.4 }); if (S.phase === 'end') { S.endT -= rdt; if (S.endT <= 0) result(); } if (S.phase !== 'play') for (const v of VIEWS) { v.yaw += turnTo(v.yaw, v.last ?? v.yaw) * (1 - Math.exp(-2.2 * rdt)); v.free = 1; } for (const v of VIEWS) lens(v, rdt);
-  figures(dt, rdt); if (D.draw) run(D.draw, G, rdt); labels(rdt); HUD.time(S.left); E.focusAt.copy(P[VIEWS[0].who].pos); if (S.phase === 'play' && S.left <= 0 && host()) finish(false); }
+  if (S.phase === 'play') SND.mood({ beat: S.left < 30 ? 1 : 0.4 }); if (S.phase === 'end') { S.endT -= rdt; if (S.endT <= 0) result(); } if (S.phase !== 'play') for (const v of VIEWS) { v.yaw += turnTo(v.yaw, v.last ?? v.yaw) * (1 - Math.exp(-2.2 * rdt)); v.free = 1; } if (!S.film) for (const v of VIEWS) lens(v, rdt);
+  figures(dt, rdt); if (D.draw) run(D.draw, G, rdt); if (S.film) shoot(VIEWS[0], rdt); labels(rdt); HUD.time(S.left); E.focusAt.copy(S.film ? S.film.at : P[VIEWS[0].who].pos); if (S.phase === 'play' && S.left <= 0 && host()) finish(false); }
 
 // ---------- the menu: both stand on a table and look at you
 const hideScreens = () => { for (const id of ['start', 'ttRoom', 'ttList', 'ttEnd', 'end', 'ttCard']) $(id).classList.add('hidden'); };

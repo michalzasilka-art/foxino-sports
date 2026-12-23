@@ -1,10 +1,10 @@
 // TINY TEAM · the little scene behind the start screen (Coder 2, 23 Dec 2026): Foxino and Rob on their flying carpet, books, a big candle, a lantern, strings of light, the night behind them.
 // Only to look at. The lens stands at z = -5 and looks to +z (its left is +x). The core opens the light (NIGHT.open) before and clears everything with the next level.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { material, floorMaterial, candle, lantern, string } from './look.js?v=4';
-import { makeClay, topGeo } from './clay.js?v=4';
+import { material, floorMaterial, candle, lantern, string } from './look.js?v=5';
+import { makeClay, topGeo } from './clay.js?v=5';
 import { carpetPic } from './carpets.js?v=1';
-import { part } from './parts.js?v=6';
+import { part } from './parts.js?v=7';
 
 export const AREA = { x: -16, z: -9, w: 32, d: 40 };
 export function startScene(G) {

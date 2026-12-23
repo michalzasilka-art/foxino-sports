@@ -1,7 +1,7 @@
 // TINY TEAM · the giant household things (23 Dec 2026, Coder 1). All made by code from a few round shapes with the materials of look.js: matt wood, cloth, paper, wax, brass: no files, no text on anything.
 // One metre in the game = one centimetre of the house: a cup is 9 m high. Every thing stands on y = 0 with its middle at x = z = 0; long things (spoon, pencil, ruler, sock) lie along x.
 //
-//   import { part, PARTS, COLOR, geoOf, sizeOf } from './parts.js?v=6';
+//   import { part, PARTS, COLOR, geoOf, sizeOf } from './parts.js?v=7';
 //   const cup = part('cup', { color: 'red', size: 1 });       // a THREE.Group. color: a name from COLOR or a number; size: 1 = as big as in the house, 0.2 = small enough to carry
 //   cup.userData = { name, word: 'cup', a: 'a cup', many: 'cups', w, h, d,                        (metres, size counted in)
 //                    solids: [{ t: 'cyl', x, y, z, r, h } | { t: 'box', x, y, z, w, h, d, yaw }], (y = the foot; what a player bumps into and stands on, size counted in)
@@ -14,7 +14,7 @@
 // The same thing in the same colour shares its geometry, so twenty blocks cost the memory of one.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-import { material, roundBox, kindOf } from './look.js?v=4';
+import { material, roundBox, kindOf } from './look.js?v=5';
 
 // the colours have names, because "It is under the red car" needs them
 export const COLOR = { red: 0xee332b, blue: 0x2f7bff, green: 0x3db66b, yellow: 0xffd41c, orange: 0xff8424, pink: 0xff7ab8, purple: 0x8b5cf6, white: 0xfff6e8, black: 0x25222b, brown: 0x94532c, grey: 0x99a2c0 };
@@ -76,6 +76,13 @@ function maker() {
 const bx = (w, h, d, x = 0, y = 0, z = 0, yaw = 0) => ({ t: 'box', x, y, z, w, h, d, yaw }), cy = (r, h, x = 0, y = 0, z = 0) => ({ t: 'cyl', x, y, z, r, h });
 const star = (n, R, r, rot = 0) => Array.from({ length: n * 2 }, (_, i) => { const a = i / (n * 2) * TAU + rot, q = i % 2 ? r : R; return [Math.sin(a) * q, Math.cos(a) * q]; });
 const circle = (R, x = 0, y = 0) => { const s = new THREE.Shape(); s.absarc(x, y, R, 0, TAU); return s; }, hole = (s, R, x = 0, y = 0) => { const h = new THREE.Path(); h.absarc(x, y, R, 0, TAU, true); s.holes.push(h); return s; };
+// the bath duck close to the lens (fine: 1): round head, full breast, a tail that points up
+function fineDuck(b, c) {
+  const s = { kind: 'wax' }, W = 0xffa61a; b.ball(4.1, c, { y: 3.5, sx: 1.22, sy: 0.86, n: 30, m: 18, ...s }).ball(3.3, c, { x: 2, y: 4, sy: 0.98, n: 28, m: 18, ...s }).sweep([[-2.2, 4.1, 0, 3.4, 2.5], [-4.2, 5, 0, 2.5, 1.8], [-5.6, 6.3, 0, 1.4, 1], [-6.2, 7.6, 0, 0.5, 0.36]], c, { seg: 14, m: 16, ...s }).sweep([[1.9, 5, 0, 2.7, 2.7], [2.4, 6.6, 0, 2.2, 2.2], [2.6, 8, 0, 2.3, 2.3]], c, { seg: 6, m: 20, ...s }).ball(3.1, c, { x: 2.8, y: 9, sx: 1.02, sy: 0.97, n: 32, m: 20, ...s });
+  b.ball(1.75, COLOR.orange, { x: 6.05, y: 8.75, sx: 1.1, sy: 0.34, sz: 0.98, n: 22, m: 10, ...s }).ball(1.5, 0xc85c12, { x: 5.8, y: 8.15, sx: 1, sy: 0.3, sz: 0.9, n: 20, m: 8, ...s }).sweep([[2.6, 11.9, 0, 0.7, 0.7], [2.1, 12.8, 0, 0.45, 0.45], [1.2, 13.2, 0, 0.12, 0.12]], c, { seg: 7, m: 8, ...s });
+  for (const z of [-1, 1]) b.ball(2.1, W, { x: 0.3, y: 4.2, z: z * 3.55, sx: 1.2, sy: 0.8, sz: 0.36, rz: -0.2, ry: z * -0.1, n: 20, m: 12, ...s }).ball(1.4, W, { x: -1.5, y: 4.85, z: z * 3.45, sx: 1.4, sy: 0.6, sz: 0.36, rz: -0.5, ry: z * 0.12, n: 16, m: 10, ...s }).ball(0.72, K.white, { x: 4.95, y: 9.9, z: z * 1.72, sx: 0.8, n: 16, m: 10, ...s }).ball(0.5, K.dark, { x: 5.36, y: 9.92, z: z * 1.86, sx: 0.7, n: 14, m: 9, ...s }).ball(0.17, K.white, { x: 5.68, y: 10.16, z: z * 1.82, n: 10, m: 8, kind: 'glow' }).ball(0.7, 0xf08a4a, { x: 4.6, y: 8.5, z: z * 2.35, sx: 0.7, sz: 0.4, n: 12, m: 8, ...s });
+  b.solid(bx(9.4, 6, 6.6), cy(2.6, 10.4, 2.6));
+}
 const eye = (b, x, y, z, r = 0.42) => b.ball(r, K.white, { x, y, z, kind: 'shiny', n: 12, m: 8 }).ball(r * 0.6, K.dark, { x: x * 1.04, y: y + r * 0.05, z: z + r * 0.55, kind: 'shiny', n: 10, m: 8 });
 
 // ---------- the things. c = the colour it has when nobody says one; f(b, c, o) builds it; round: 1 = its standard solid is a cylinder; u: 1 = "some milk"; pl = a plural of its own; word = when the name is not the word
@@ -151,7 +158,7 @@ export const PARTS = {
   crown: { c: K.gold, f: (b, c) => { const n = 8, R = 4, s = []; b.cyl(4.1, 1.4, c, { kind: 'shiny', n: 26, b: 0.3 }); for (let i = 0; i < n; i++) { const a = i / n * TAU; b.slab([[-1.5, 0], [1.5, 0], [0, 3.6]], 0.7, c, { x: Math.sin(a) * R * 0.95, z: Math.cos(a) * R * 0.95, y: 1.1, ry: a, b: 0.2, kind: 'shiny' }).ball(0.5, i % 2 ? COLOR.red : COLOR.blue, { x: Math.sin(a) * R, z: Math.cos(a) * R, y: 4.9, kind: 'shiny', n: 10, m: 8 }); } b.solid(cy(4.2, 4.6)); } },
   bell: { c: K.gold, round: 1, f: (b, c) => b.turn([[3.6, 0.8], [3.9, 1.1], [2.7, 3], [2.3, 5.4], [1.2, 6.6], [0, 6.8]], c, { kind: 'metal', b: 0.6, n: 26 }).ball(0.9, K.wood2, { y: 0.9, kind: 'shiny', n: 12, m: 8 }).ring(0.8, 0.26, c, { up: 1, y: 7.4, kind: 'metal', n: 14 }) },
   // the bathroom
-  duck: { c: COLOR.yellow, f: (b, c) => { b.ball(4, c, { y: 3.3, sx: 1.25, sy: 0.84, kind: 'shiny' }).sweep([[-3, 4.2, 0, 3.6, 2.6], [-5.2, 5.4, 0, 2, 1.4], [-6.3, 6.7, 0, 0.7, 0.5]], c, { kind: 'shiny' }).ball(2.7, c, { x: 2.6, y: 7.9, kind: 'shiny' }).sweep([[4.8, 7.5, 0, 2.3, 1.1], [6.5, 7.4, 0, 2.1, 0.6]], COLOR.orange, { kind: 'shiny', cap: 1 }); for (const s of [-1, 1]) { b.ball(2.1, 0xffb71c, { x: -0.7, y: 4.1, z: s * 3.1, sx: 1.25, sy: 0.72, sz: 0.42, rz: 0.25, kind: 'shiny' }).ball(0.55, K.white, { x: 4.4, y: 8.7, z: s * 1.55, kind: 'shiny', n: 12, m: 8 }).ball(0.36, K.dark, { x: 4.76, y: 8.75, z: s * 1.68, kind: 'shiny', n: 10, m: 8 }); } b.solid(bx(9.4, 6, 6.6), cy(2.6, 10.4, 2.6)); } },
+  duck: { c: COLOR.yellow, f: (b, c, o) => { if (o.fine) { fineDuck(b, c); return; } b.ball(4, c, { y: 3.3, sx: 1.25, sy: 0.84, kind: 'shiny' }).sweep([[-3, 4.2, 0, 3.6, 2.6], [-5.2, 5.4, 0, 2, 1.4], [-6.3, 6.7, 0, 0.7, 0.5]], c, { kind: 'shiny' }).ball(2.7, c, { x: 2.6, y: 7.9, kind: 'shiny' }).sweep([[4.8, 7.5, 0, 2.3, 1.1], [6.5, 7.4, 0, 2.1, 0.6]], COLOR.orange, { kind: 'shiny', cap: 1 }); for (const s of [-1, 1]) { b.ball(2.1, 0xffb71c, { x: -0.7, y: 4.1, z: s * 3.1, sx: 1.25, sy: 0.72, sz: 0.42, rz: 0.25, kind: 'shiny' }).ball(0.55, K.white, { x: 4.4, y: 8.7, z: s * 1.55, kind: 'shiny', n: 12, m: 8 }).ball(0.36, K.dark, { x: 4.76, y: 8.75, z: s * 1.68, kind: 'shiny', n: 10, m: 8 }); } b.solid(bx(9.4, 6, 6.6), cy(2.6, 10.4, 2.6)); } },
   toothbrush: { c: COLOR.green, pl: 'toothbrushes', f: (b, c) => { b.sweep([[-8.6, 0.8, 0, 1.6, 0.7], [-5.4, 0.8, 0, 1.6, 0.7], [-3.6, 0.75, 0, 0.8, 0.7], [1, 0.9, 0, 1.2, 1], [8.6, 0.8, 0, 1.5, 1.1]], c, { kind: 'shiny', sq: 0.3, cap: 1, seg: 26 }); for (let i = 0; i < 5; i++) for (const z of [-0.42, 0.42]) b.box(0.6, 1.5, 0.66, i % 2 ? COLOR.blue : K.white, { x: -8.4 + i * 0.75, y: 1.05, z, r: 0.16, kind: 'cloth' }); b.solid(bx(18.4, 1.4, 1.6)); } },
   toothpaste: { c: COLOR.blue, u: 1, f: (b, c) => b.sweep([[-7.4, 1.9, 0, 6.2, 0.4], [-6, 1.9, 0, 6, 0.9], [0, 1.9, 0, 5, 3], [5, 1.9, 0, 4, 3.8]], c, { along: (t) => (t > 0.45 && t < 0.75 ? K.white : t > 0.38 && t <= 0.45 ? COLOR.red : c), kind: 'shiny', sq: 0.2, m: 16, cap: 0.3, seg: 28 }).rod([5.2, 1.9, 0], [8, 1.9, 0], 1.35, K.white, { kind: 'shiny', n: 16, r2: 1.15 }).solid(bx(15.4, 3.4, 5)) },
   comb: { c: COLOR.purple, f: (b, c) => { b.box(16, 0.9, 1.6, c, { z: -1.4, r: 0.4, kind: 'shiny' }); for (let i = 0; i < 17; i++) b.box(i % 16 ? 0.44 : 0.95, 0.6, 3.6, c, { x: (i - 8) * 0.94, y: 0.12, z: 0.9, r: 0.18, kind: 'shiny' }); b.solid(bx(16, 0.9, 4.6, 0, 0, 0.2)); } },
@@ -204,7 +211,7 @@ export const PARTS = {
 };
 
 // ---------- from the lines above to meshes
-const DONE = new Map(), OPT = ['nx', 'nz', 'n', 'R', 'on', 'glow', 'band', 'fruit', 'still', 'lite'];
+const DONE = new Map(), OPT = ['nx', 'nz', 'n', 'R', 'on', 'glow', 'band', 'fruit', 'still', 'lite', 'fine'];
 function build(name, o) {
   const D = PARTS[name]; if (!D) throw new Error('parts.js: no "' + name + '"'); const col = o.color != null ? hexOf(o.color, D.c) : D.c, key = [name, o.color != null ? col : '', ...OPT.map((k) => o[k] ?? '')].join('|'); if (DONE.has(key)) return DONE.get(key);
   Q = o.lite ? 0.52 : 1; const b = maker(); try { D.f(b, col, o); } finally { Q = 1; } const join = (L) => { const one = [], out = []; for (const [kind, gs] of Object.entries(L)) { if (kind === 'pivot') continue; if (kind === 'glass') { out.push({ kind, gs }); continue; } for (const g of gs) { g.setAttribute('aK', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(kindOf(kind)), 1)); one.push(g); } } if (one.length) out.unshift({ kind: 'mixed', gs: one });   // (one drawing for all of it: aK says what each corner is made of)
@@ -223,7 +230,7 @@ export const sizeOf = (name, o = {}) => { const R = build(name, o), s = o.size ?
 export const geoOf = (name, o = {}) => { const R = build(name, o); return [...R.main, ...Object.values(R.move).flatMap((m) => m.list.map((q) => ({ kind: q.kind, geo: q.geo.clone().translate(...m.pivot) })))]; };
 export const matOf = MAT;
 export function part(name, o = {}) {
-  const R = build(name, o), s = o.size ?? 1, g = new THREE.Group(), D = PARTS[name], move = {}, pure = typeof o.color === 'string' && COLOR[o.color] != null ? 1 : 0; g.name = name;
+  const R = build(name, o), s = o.size ?? 1, g = new THREE.Group(), D = PARTS[name], move = {}, pure = o.pure != null ? o.pure : typeof o.color === 'string' && COLOR[o.color] != null ? 1 : 0; g.name = name;
   const add = (to, L) => { for (const { kind, geo } of L) { const m = new THREE.Mesh(geo, MAT(kind, pure)); m.castShadow = o.shadow !== false && kind !== 'glass' && kind !== 'glow'; m.receiveShadow = kind !== 'glow'; if (kind === 'glass') m.renderOrder = 2; to.add(m); } };
   add(g, R.main); for (const n in R.move) { const p = new THREE.Group(); p.name = n; p.position.set(...R.move[n].pivot); add(p, R.move[n].list); g.add(p); move[n] = p; }
   g.scale.setScalar(s); const at = {}; for (const n in R.at) at[n] = new V3(...R.at[n]).multiplyScalar(s);

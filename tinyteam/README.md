@@ -78,7 +78,7 @@ One metre in the game is one centimetre of the house: a player is 1.5 m high, a 
 - `G.emit(name, data)`, `G.on(name, fn)`, `G.set(key, value)`, `G.get(key)`, `G.watch(key, fn)`
 
 **Side contest** (one in a level, never needed for the stars; not there alone)
-- `G.duel({ x, y, z, name: 'POP THE BUBBLES', how: 'one short line', secs: 20, start(d) {}, update(d, dt) {}, end(d) {} })`: a golden bell; it starts when both stand at it. `d.add(who, 1)` counts (only the host's call counts, so call it inside an event), `d.on`, `d.left`, `d.score`
+- `G.duel({ x, y, z, name: 'POP THE BUBBLES', how: 'one short line', secs: 20, start(d) {}, update(d, dt) {}, end(d) {} })`: a golden bell; it starts when both stand at it. `d.add(who, 1)` counts (only the host's call counts, so call it inside an event), `d.on`, `d.left`, `d.score`. Who gets a thing when both stand at it: `for (const w of G.nearer(x, z)) if (G.mine(w) && …)`, the closer one first. While it runs the two figures move each other aside, in the levels they do not (two must be able to reach the same button)
 
 **Lens and looks**
 - `G.view = { dist: 6.4, pitch: 0.36, high: 1.3, fov: 0 }` change it in `build` for a bigger or smaller room · `G.look(who, { x, z, pitch, off, low })` his lens turns to a place and stays there (the big clock of L8), `G.look(who)` = as always

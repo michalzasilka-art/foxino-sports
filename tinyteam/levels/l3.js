@@ -3,10 +3,11 @@
 // One of them can read where the piece is ("It is under the red car."), the other one has the tool for it.
 // The way (z): the rug 0 .. 26 (pieces 1, 2) | gate 31 | under the bed 34 .. 74: the puddle 41 .. 50, pieces 3, 4 | gate 80 | the toy chest 92 .. 114, 3.4 high (pieces 5, 6) | gate 126 | the puzzle 150 (piece 7: both carry it)
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeProps, dressed as part, makeClay, cl, sm, mix, turn } from '../props.js?v=5';
-import { place } from '../words.js?v=6';
-import { material, floorMaterial, lantern, mushroom, string } from '../look.js?v=4';
+import { makeProps, dressed as part, makeClay, cl, sm, mix, turn } from '../props.js?v=6';
+import { place } from '../words.js?v=7';
+import { material, floorMaterial, lantern, mushroom, string } from '../look.js?v=5';
 import { iconHtml } from '../icons.js?v=2';
+import * as ends from '../ends.js?v=1';
 
 const RAIN = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'], CHEST = 92, TOP = 3.4, BOARD = 150, N = 7;
 const HUES = { red: 0xd8342a, orange: 0xf07a1e, yellow: 0xf0b020, green: 0x2f9a52, blue: 0x2f6fe0, purple: 0x8450e0, pink: 0xe86aa8, paper: 0xc9a878 }, MOON = 0xb4c4ff, VIOLET = 0xa678ff;
@@ -48,15 +49,15 @@ export default {
 
     // ---------- 7: the puzzle
     board(G, D, K); D.last = G.item({ id: 'last', word: 'puzzle piece', mesh: jig('pink', 0.3), x: 1.5, y: 0, z: 133, weight: 2, r: 1.15, h: 0.5 }); D.last.lock();
-    for (const [x, z, c, a] of [[-5.5, 138, 'red', 0.3], [5.2, 139.5, 'blue', 0.7], [-1.4, 142.4, 'white', 0.2]]) K.far(K.thing('dice', { color: c, size: 0.42, x, z, yaw: a }));
+    for (const [x, z, c, a] of [[-5.5, 138, 'red', 0.3], [5.2, 139.5, 'blue', 0.7], [-1.4, 142.4, 'white', 0.2]]) (D.dice = D.dice || []).push(K.far(K.thing('dice', { color: c, size: 0.42, x, z, yaw: a })));
 
     // the side contest: stars on the rug
-    D.spots = Array.from({ length: 60 }, () => ({ x: G.rnd(-11, 11), z: G.rnd(-6, 24) })).filter((p) => carAt.every(([x, z]) => Math.hypot(p.x - x, p.z - z) > 4.4) && Math.hypot(p.x - 11, p.z + 3) > 3 && Math.hypot(p.x - 7, p.z - 20.5) > 3 && Math.hypot(p.x - 0.6, p.z - 20.5) > 2.4 && Math.hypot(p.x + 8, p.z - 20.5) > 3); D.next = 0;
-    D.catch = [0, 1, 2].map(() => { const g = [K.mag.glow({ kind: 'star', size: 0.85, y: -99, color: 0xffd36a, k: 0 }), K.mag.glow({ size: 2.4, y: -99, color: 0xffa040, k: 0, pull: 1 })]; return { g, on: false, x: 0, z: 0, i: -1, asked: -9 }; });
-    const seat = (c) => { const p = D.spots[D.next++ % D.spots.length]; c.i++; c.x = p.x; c.z = p.z; c.on = true; };
-    D.duel = G.duel({ x: 11, y: 0, z: -3, name: 'CATCH THE STARS', how: 'Run and touch them. Who is faster?', secs: 20, start: () => { for (const c of D.catch) seat(c); }, end: () => { for (const c of D.catch) c.on = false; },
-      update: (d) => { D.catch.forEach((c, k) => { for (const w of ['a', 'b']) if (G.mine(w) && c.on && G.T - c.asked > 0.3 && Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 1) { c.asked = G.T; G.emit('star', { w, k, i: c.i }); } }); } });
-    G.on('star', ({ w, k, i }) => { const c = D.catch[k]; if (c.i !== i || !D.duel.on) return; G.fx.confetti(new THREE.Vector3(c.x, 1, c.z), 0.4, 8); K.snd('star'); D.duel.add(w, 1); seat(c); });
+    D.spots = Array.from({ length: 90 }, () => ({ x: G.rnd(-10, 10.5), z: G.rnd(-6.5, 10) })).filter((p) => carAt.every(([x, z]) => Math.hypot(p.x - x, p.z - z) > 4.4) && Math.hypot(p.x - 11, p.z + 3) > 3 && Math.hypot(p.x - 7, p.z - 20.5) > 3 && Math.hypot(p.x - 0.6, p.z - 20.5) > 2.4 && Math.hypot(p.x + 8, p.z - 20.5) > 3); D.next = 0;
+    D.catch = [0, 1, 2].map(() => { const g = [K.mag.glow({ kind: 'star', size: 1.7, y: -99, color: 0xffd36a, k: 0 }), K.mag.glow({ size: 4.4, y: -99, color: 0xffa040, k: 0, pull: 1 })]; return { g, on: false, x: 0, z: 0, i: -1, asked: -9 }; });
+    const seat = (c, n, at = G.T) => { const p = D.spots[(n * 3 + D.catch.indexOf(c)) % D.spots.length]; c.i = n; c.x = p.x; c.z = p.z; c.on = true; c.from = at; };   // (the place comes from the number alone: the same on both devices)
+    D.duel = G.duel({ x: 11, y: 0, z: -3, name: 'CATCH THE STARS', how: 'Run and touch them. Who is faster?', look: [0, 3], secs: 20, start: () => { for (const c of D.catch) seat(c, 0); }, end: () => { for (const c of D.catch) c.on = false; },
+      update: (d) => { D.catch.forEach((c, k) => { for (const w of d.near(c.x, c.z)) if (c.on && G.T > c.from + 0.15 && Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 1) d.touch(`${k}:${c.i}`, w, 'star', { k, i: c.i }); }); } });
+    D.duel.got.star = ({ w, k, i, at }) => { const c = D.catch[k]; if (c.i !== i || !D.duel.on) return; G.fx.confetti(new THREE.Vector3(c.x, 1, c.z), 0.4, 8); K.snd('star'); D.duel.add(w, 1); seat(c, i + 1, at); };
 
     // ---------- what happens, on both devices in the same order
     G.on('step', ({ k }) => enter(G, k));
@@ -67,6 +68,7 @@ export default {
     G.on('put', ({ i, x, z, home, goal }) => { const m = D.mag[i]; if (D.held !== i) return; D.held = -1; m.down = { t: 0, x0: m.solid.x, y0: m.solid.y, z0: m.solid.z, x: home ? m.home.x : x, z: home ? m.home.z : z }; m.down.y = goal ? m.goal.y : home ? m.home.y : under(G, m, x, z); if (goal) { m.locked = true; D.goal.visible = false; } if (D.piece && !D.piece.got) hop(D, D.piece); G.speed('b', 1); G.pose('b', ''); G.hot('b', 'power', false); });
     G.on('got', ({ n, w }) => { const p = D.piece; if (!p || p.n !== n || p.got) return; p.got = 0.001; D.n++; G.points(60, p.m.position); K.snd('found'); D.pieces[n].visible = true; G.big(`${D.n} / 7`, D.n === 6 ? 'only one more' : ''); G.act(w, 'throw'); if (D.bars[0] && D.n < 2) D.bars[0].say('1 MORE PIECE'); if (D.bars[1] && D.n === 3) D.bars[1].say('1 MORE PIECE'); });
     G.on('done', () => { if (D.fly) return; D.last.lock(); D.fly = { t: 0, from: D.last.pos.clone(), yaw: D.last.yaw }; G.tell('a', null); G.tell('b', null); G.points(100, D.last); K.snd('piece', 6); });
+    ends.l3(G, { pieces: D.pieces, board: D.boardM, z: BOARD, hues: RAIN.map((n) => HUES[n]), clear: () => { const m = D.dice[2]; m.visible = false; m.userData.gone = true; } });   // (the film at the end: ends.js)
   },
 
   start(G) { enter(G, 0); },
@@ -93,7 +95,7 @@ export default {
     // the host watches when the next part begins
     if (G.host && D.sent < D.step) { const f = STEPS[D.step].done; if (f && f(G, D)) { D.sent = D.step; G.emit('step', { k: D.step + 1 }); } }
     if (G.host && STEPS[D.step].last && !D.fly && G.T - (D.doneAt || -9) > 1 && D.last.up && Math.hypot(D.last.pos.x, D.last.pos.z - BOARD + 3.4) < 2.6) { D.doneAt = G.T; G.emit('done', {}); }
-    if (D.fly && !D.fly.won && D.fly.t > 1) { D.fly.won = true; G.after(1.4, () => G.win()); }
+    if (D.fly && !D.fly.won && D.fly.t > 1) { D.fly.won = true; G.after(0.9, () => G.win()); }
     if (G.left < 30 && !D.warned && !D.fly) { D.warned = true; G.big('HURRY UP!', 'The lights are going out.'); }
   },
 
@@ -179,7 +181,7 @@ function looks(G, D, rdt) {
   const p = D.piece, pg = D.pg || (D.pg = [K.mag.glow({ size: 3.6, y: -99, k: 0, pull: 1 }), K.mag.glow({ kind: 'spark', size: 3, y: -99, k: 0 })]); if (p) { p.t += rdt; const m = p.m; if (p.col !== p.n) { p.col = p.n; pg[0].tone(HUES[RAIN[p.n]]); pg[1].tone(0xffe6b0); } const gk = sm(p.t / 0.4) * (p.got ? Math.max(0, 1 - p.got) : 1); pg.forEach((g, i) => { g.move(m.position.x, m.position.y, m.position.z); g.set(gk * (i ? 0.8 + 0.4 * Math.sin(K.t * 5) : 0.9)); }); m.rotation.y += rdt * 1.6; if (!p.got) { const f = p.from, k = sm(p.t / 0.9 - 0.12); m.position.set(mix(f.x, p.x, k), mix(f.y, p.y, k) + 1.05 + 0.12 * Math.sin(K.t * 3) - 0.8 * (1 - sm(p.t / 0.4)) + 1.6 * Math.sin(Math.PI * k), mix(f.z, p.z, k)); m.scale.setScalar(0.15 * sm(p.t / 0.35)); } else { p.got += rdt / 0.7; m.position.y += rdt * 7 * p.got; m.scale.setScalar(0.15 * (1 - sm(p.got))); m.rotation.y += rdt * 14; if (p.got >= 1) { m.removeFromParent(); D.piece = null; for (const g of pg) { g.move(0, -99, 0); g.set(0); } } } }
   for (const s of D.search) if (s.step === D.step && s.kind === 'lift') for (const q of s.spots) if (q.mark && q.mark.on) { q.mark.x = q.m.position.x; q.mark.z = q.m.position.z; q.mark.m.position.x = q.mark.x; q.mark.m.position.z = q.mark.z; }
   if (D.fly) { const f = D.fly, m = D.last.mesh; f.t += rdt / 1.1; const k = sm(f.t), g = D.pieces[6]; g.getWorldPosition(D.v || (D.v = new THREE.Vector3())); m.position.lerpVectors(f.from, D.v, k); m.position.y += 1.6 * Math.sin(Math.PI * k); m.rotation.set(mix(0, Math.PI / 2, k), mix(f.yaw, Math.PI, k), 0, 'YXZ'); m.scale.setScalar(0.3); if (f.t >= 1 && !f.in) { f.in = true; m.visible = false; g.visible = true; K.snd('found'); G.big('THE PUZZLE IS READY!', ''); for (const x of [-4, 0, 4]) G.fx.confetti(new THREE.Vector3(x, 6, BOARD - 1), 1, 22); } if (f.in) D.boardM.rotation.z = 0.02 * Math.sin(K.t * 9) * Math.max(0, 1 - (f.t - 1)); }
-  for (const c of D.catch) { const k = c.on ? 1 : 0; if (!k && !c.was) continue; c.was = k; for (const [i, g] of c.g.entries()) { g.move(c.x, k ? 0.75 + 0.14 * Math.sin(K.t * 4 + c.x) : -99, c.z); g.set(k * (i ? 0.7 : 1.4)); } }
+  for (const c of D.catch) { const k = c.on && G.T > c.from ? Math.min(1, (G.T - c.from) * 6) : 0; if (!k && !c.was) continue; c.was = k; for (const [i, g] of c.g.entries()) { g.move(c.x, k ? 1.15 + 0.16 * Math.sin(K.t * 4 + c.x) : -99, c.z); g.set(k * (i ? 0.7 : 1.4)); } }
   // the lights go out: the last minute gets darker
   K.mag.dim = 0.45 + 0.55 * sm(cl(G.left / 60));
 }
@@ -214,7 +216,7 @@ function room(G, D, K) {
   G.box({ x: 0, y: 0, z: CHEST + 11, w: 29.2, h: TOP, d: 22, mesh: C.mesh({ name: 'chest' }), name: 'toy chest' }); K.rug({ x: 0, y: TOP - 0.02, z: CHEST + 11, w: 27, d: 19.4, dark: 0x1a1250, mid: 0x44308e, gold: 0xffd88a, pale: 0xe4e0ff, motif: 'moon', seed: 8 });
   G.ramp({ x: 0, y: 0, z: CHEST + 22 + 4, w: 7, h: TOP, d: 8, yaw: Math.PI, color: 0x7a4524, look: 'wood' });
   // old books along both sides, now and then a stack with a candle on it
-  const COL = [0x6a1f2c, 0x2a3a72, 0x1f5048, 0x7a3a1a, 0x43266a, 0x6a2f4c, 0x2f5a34, 0x5a2412]; let i = 0; const wallOf = (z0, z1, name, R) => { for (const s of [-1, 1]) for (let z = z0; z < z1;) { const d = 1.5 + ((i * 7) % 5) * 0.42, h = 4.4 + ((i * 5) % 7) * 0.72, c = COL[(i * 3 + (s > 0 ? 1 : 0)) % 8]; if (i % 8 === 4) { let y = 0; for (let k = 0; k < 3; k++) { const hh = 1.15 + (k % 2) * 0.3; C.in({ x: s * 19, y, z: z + 2.7, yaw: (k - 1) * 0.12 }, () => { C.box({ w: 6.4, h: hh, d: 5, r: 0.2, color: COL[(i + k * 3) % 8], k: 'cloth' }); C.box({ x: -s * 0.1, y: 0.18, w: 6.36, h: hh - 0.36, d: 5.08, r: 0.1, color: 0xc8a468, k: 'paper' }); }); y += hh; } K.stand(C, { x: s * 17.2, y, z: z + 2.7, h: 1.2, ch: 1.9, wake: 17, r: 11, k: 1.15 }); z += 5.6; } else { C.box({ x: s * 20, y: 0, z: z + d / 2, w: 7.6, h, d: d * 0.96, r: 0.24, color: c, k: 'cloth' }); for (const q of [0.14, 0.8]) C.box({ x: s * 16.18, y: h * q, z: z + d / 2, w: 0.16, h: 0.26, d: d * 0.97, hard: 1, color: brass, k: 'brass' }); z += d; } i++; } K.far(G.add(center(C.mesh({ name, cast: false }))), R); };
+  const COL = [0x6a1f2c, 0x2a3a72, 0x1f5048, 0x7a3a1a, 0x43266a, 0x6a2f4c, 0x2f5a34, 0x5a2412]; let i = 0; const wallOf = (z0, z1, name, R) => { for (const s of [-1, 1]) G.box({ x: s * 20, y: 0, z: (z0 + z1) / 2, w: 7.6, h: 4.4, d: z1 - z0, mesh: false, cam: true });   /* (the lens stops at the books: it was inside one of them at the golden bell) */ for (const s of [-1, 1]) for (let z = z0; z < z1;) { const d = 1.5 + ((i * 7) % 5) * 0.42, h = 4.4 + ((i * 5) % 7) * 0.72, c = COL[(i * 3 + (s > 0 ? 1 : 0)) % 8]; if (i % 8 === 4) { let y = 0; for (let k = 0; k < 3; k++) { const hh = 1.15 + (k % 2) * 0.3; C.in({ x: s * 19, y, z: z + 2.7, yaw: (k - 1) * 0.12 }, () => { C.box({ w: 6.4, h: hh, d: 5, r: 0.2, color: COL[(i + k * 3) % 8], k: 'cloth' }); C.box({ x: -s * 0.1, y: 0.18, w: 6.36, h: hh - 0.36, d: 5.08, r: 0.1, color: 0xc8a468, k: 'paper' }); }); y += hh; } K.stand(C, { x: s * 17.2, y, z: z + 2.7, h: 1.2, ch: 1.9, wake: 17, r: 11, k: 1.15 }); z += 5.6; } else { C.box({ x: s * 20, y: 0, z: z + d / 2, w: 7.6, h, d: d * 0.96, r: 0.24, color: c, k: 'cloth' }); for (const q of [0.14, 0.8]) C.box({ x: s * 16.18, y: h * q, z: z + d / 2, w: 0.16, h: 0.26, d: d * 0.97, hard: 1, color: brass, k: 'brass' }); z += d; } i++; } K.far(G.add(center(C.mesh({ name, cast: false }))), R); };
   wallOf(-10, 31, 'books1', 42); wallOf(80, 126, 'books2', 52); wallOf(126, 158, 'books3', 48);
   // lanterns where the way goes on
   const N = (z0, L) => { for (const [x, y, z, k] of L) lantern(C, { x, y, z, s: k || 0.8, MAG, wake: 16, r: 10, k: 1 }); K.far(G.add(center(C.mesh({ name: 'lanterns' + z0, cast: false }))), 40); };

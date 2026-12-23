@@ -4,7 +4,7 @@
 //   S.update(rdt, on, at);  in draw(): on = he works, at = { x, y, z, r } what he works on (or null) · S.pos = where it is (flames and frost start there)
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-import { material } from './look.js?v=4';
+import { material } from './look.js?v=5';
 const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 const LOOKS = {

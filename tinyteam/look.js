@@ -201,7 +201,7 @@ const GF = `uniform float uRaw; varying vec2 vU; varying vec3 vC; varying float 
     else if (fl) { vec2 u = vec2(vU.x, vU.y * 0.5 + 0.5); float wd = 0.93 * pow(max(u.y, 0.0) + 0.02, 0.45) * pow(max(1.0 - u.y, 0.0), 0.72); float f = 1.0 - smoothstep(wd * 0.35, wd + 0.001, abs(u.x)), core = 1.0 - smoothstep(0.0, wd * 0.6 + 0.001, abs(u.x) + max(0.0, u.y - 0.45) * 0.55); a = f * 0.85; c = mix(c, vec3(1.0, 0.86, 0.52) * 1.4, core); c = mix(c, vec3(0.35, 0.3, 0.9), (1.0 - smoothstep(0.0, 0.16, u.y)) * 0.5); }
     else if (vK > 5.5) { float rim = smoothstep(0.62, 0.96, r) * (1.0 - smoothstep(0.965, 1.0, r)), gl = 1.0 - smoothstep(0.03, 0.17, length((vU - vec2(-0.42, 0.46)) * vec2(1.0, 1.5))), g2 = 1.0 - smoothstep(0.02, 0.10, length(vU - vec2(0.46, -0.48))); a = 0.75 * rim * rim + 0.05 + 0.75 * gl + 0.3 * g2; c = mix(c, c.brg, 0.5 * smoothstep(-0.6, 0.7, vU.y - vU.x) * rim); }
     else if (vK < 4.5) a = e * e * 0.55;
-    else { float an = atan(vU.x, vU.y), m = cos(floor(0.5 + an / 1.2566371) * 1.2566371 - an) * r; float s = 1.0 - smoothstep(0.30, 0.36, m); a = s + 0.35 * e * e; c = mix(c, vec3(1.0, 0.93, 0.7), 0.35 * s * e); }
+    else { float an = abs(mod(atan(vU.x, vU.y) + 0.6283185, 1.2566371) - 0.6283185), m = 0.424 * (r * cos(an) - 0.70) + 0.905 * r * sin(an); float s = 1.0 - smoothstep(-0.02, 0.03, m); a = s + 0.35 * e * e; c = mix(c, vec3(1.0, 0.93, 0.7), 0.35 * s * e); }
     gl_FragColor = vec4(c * a, 1.0);
     #include <colorspace_fragment>
     if (uRaw > 0.5) gl_FragColor.rgb *= gl_FragColor.rgb * vec3(0.72, 0.64, 0.48) + 0.08;

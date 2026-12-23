@@ -2,10 +2,11 @@
 // Words: what to do with the machines ("Turn the red wheel."). The way runs along +z and goes up: workbench with leaves, four glue steps, red toolbox with a gate and four machines, wind from the pipe up (Foxino),
 // glue from the bottle down (steps for Rob), cabinet with the painted floor, machines and a gate, a ride on the wagon over broken rails, the shelf with a gate and the machine for the lamp.
 // The look (MAGIC.md): the workshop at night, ember red and old brass, sparks from the hearth; the glue is honey of light (a honey spirit), the wind a ribbon of light with stars (a wind spirit).
-import { batch, puffs, drops, machines, sections, oneMesh, lampion, rug, windows, ease, clamp as cl } from '../things.js?v=8';
-import { string, floorMaterial } from '../look.js?v=4';
-import { makeClay } from '../clay.js?v=4';
-import { spirit } from '../spirits.js?v=4';
+import { batch, puffs, drops, machines, sections, oneMesh, lampion, rug, windows, ease, clamp as cl } from '../things.js?v=9';
+import { string, floorMaterial } from '../look.js?v=5';
+import { makeClay } from '../clay.js?v=5';
+import { spirit } from '../spirits.js?v=5';
+import * as ends from '../ends.js?v=1';
 import { LOOK, KIND } from '../tones.js?v=4';
 const GLUE = '<svg viewBox="0 0 24 24"><path d="M10 2h4v4l3 4v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V10l3-4zM19.500 13c1.500 2 2 3 2 4a2 2 0 0 1-4 0c0-1 .5-2 2-4z" fill="currentColor"/></svg>', WIND = '<svg viewBox="0 0 24 24"><path d="M2 9h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>';
 const H = LOOK.garage, UP = 4, TOP = 9, END = 91.6, GO = 54.5, V = 4.2, K = 2.2;   // heights of the toolbox and of the cabinet, the wagon's last and first place, its speed
@@ -49,9 +50,9 @@ export default {
     D.g2.then(() => { G.tell('a', 'Go to the wagon with Rob. The rails are <b>broken</b>: use your <b>glue</b>!', { tag: 'ALL ABOARD' }); G.tell('b', 'Go to the wagon with Foxino. <b>Blow</b> into the sail!', { tag: 'ALL ABOARD' }); });
     D.st = [machines(G, { away: 1, x: 0, y: UP, z: 20.2, near: 5.5, goal: 'OPEN THE PIPE: FIND THE MACHINE', list: [['wheel', 'red'], ['wheel', 'blue'], ['button', 'red'], ['button', 'blue']], done: () => { D.col.open = G.T; G.after(1.7, () => { G.tell('b', '<b>Blow</b> into the pipe. Don\'t stop!', { tag: 'YOU ARE THE WIND' }); G.tell('a', 'Stand on the round thing. The wind takes you <b>up</b>!', { tag: 'ROB IS THE WIND' }); }); } }),
       machines(G, { away: 1, x: 0, y: TOP, z: 42, near: 5.5, goal: 'OPEN THE DOOR: FIND THE MACHINE', list: [['rope', 'yellow'], ['rope', 'green'], ['box', 'green'], ['wheel', 'yellow']], done: () => { D.door.up = G.T; G.after(0.5, () => G.free(D.door.s)); } }),
-      machines(G, { x: 0, y: TOP, z: 107, near: 6, goal: 'LIGHT THE LAMP: FIND THE MACHINE', list: [['fan', 'blue'], ['switch', 'red'], ['switch', 'yellow'], ['box', 'red']], done: () => { D.lit = G.T; G.points(300, { x: 0, y: TOP + 3.4, z: 109 }); G.fx.confetti(new T.Vector3(0, TOP + 4, 111), 1.4, 40); G.after(2.8, () => G.win()); } })];
+      machines(G, { x: 0, y: TOP, z: 107, near: 6, goal: 'LIGHT THE LAMP: FIND THE MACHINE', list: [['fan', 'blue'], ['switch', 'red'], ['switch', 'yellow'], ['box', 'red']], done: () => { G.points(300, { x: 0, y: TOP + 3.4, z: 109 }); G.fx.confetti(new T.Vector3(0, TOP + 4, 111), 1.4, 40); G.after(1.1, () => G.win()); } })];
     // a shutter behind the second machines
-    { const m = G.add(new T.Mesh(oneMesh(G, Array.from({ length: 6 }, (_, i) => G.roundBox(10, 0.58, 0.24, 0.1).translate(0, i * 0.6, 0)), H.shutter), G.mat(KIND.brass, { vertexColors: true }))); m.position.set(0, TOP, 44.4); m.castShadow = true; for (const s of [-1, 1]) G.box({ x: s * 5.1, y: TOP, z: 44.4, w: 0.5, h: 4.3, d: 0.6, color: H.posts, look: KIND.wood }); G.box({ x: 0, y: TOP + 3.7, z: 44.4, w: 10.7, h: 0.8, d: 0.9, color: H.posts, look: KIND.wood }); D.door = { m, up: 0, s: G.box({ x: 0, y: TOP, z: 44.4, w: 10, h: 6, d: 0.4, mesh: false }) }; }
+    { const m = G.add(new T.Mesh(oneMesh(G, Array.from({ length: 6 }, (_, i) => G.roundBox(10, 0.58, 0.24, 0.1).translate(0, i * 0.6, 0)), H.shutter), G.mat(KIND.brass, { vertexColors: true }))); m.position.set(0, TOP, 44.4); m.castShadow = true; for (const s of [-1, 1]) G.box({ x: s * 5.1, y: TOP, z: 44.4, w: 0.5, h: 4.3, d: 0.6, color: H.posts, look: KIND.wood }); G.box({ x: 0, y: TOP + 3.7, z: 44.4, w: 10.7, h: 0.8, d: 0.9, color: H.posts, look: KIND.wood }); D.door = { m, up: 0, s: G.box({ x: 0, y: TOP, z: 44.4, w: 10, h: 6, d: 0.4, mesh: false, cam: true }) }; }   // (cam: with his back to it the lens was inside the shutter)
 
     // ----- the rails with three broken places
     for (const x of [-1.3, 1.3]) for (const [a, b] of [[52, 61], [63, 71], [73, 81], [83, 94]]) B.geo(bar(0.26, 0.26, b - a), H.rail, { x, y: TOP - 1.36, z: (a + b) / 2, kind: KIND.brass });
@@ -74,7 +75,7 @@ export default {
     // ----- the side contest: who paints more of the floor
     { const N = 5, S = 1.5, L = [], m = new T.InstancedMesh(G.paint(new T.PlaneGeometry(S - 0.08, S - 0.08).rotateX(-Math.PI / 2), 0xffffff), G.mat(KIND.dot, { vertexColors: true, keep: 1 }), N * N), X = new T.Object3D(), c = new T.Color(), pale = (i) => H.tile[(i % N + Math.floor(i / N)) % 2], col = { a: H.paintA, b: H.paintB };
       for (let i = 0; i < N * N; i++) { const x = (2 - i % N) * S, z = 33.6 + Math.floor(i / N) * S; X.position.set(x, TOP + 0.02, z); X.updateMatrix(); m.setMatrixAt(i, X.matrix); m.setColorAt(i, c.set(pale(i))); L.push({ x, z, by: null, sent: -9 }); } m.receiveShadow = true; m.userData.noCast = true; m.frustumCulled = false; G.add(m);
-      D.duel = G.duel({ x: -3.9, y: TOP, z: 31.2, name: 'PAINT THE FLOOR', how: 'Run! The floor gets your colour.', secs: 20, start() { L.forEach((t, i) => { t.by = null; t.sent = -9; m.setColorAt(i, c.set(pale(i))); }); m.instanceColor.needsUpdate = true; },
+      D.duel = G.duel({ x: -3.9, y: TOP, z: 31.2, name: 'PAINT THE FLOOR', how: 'Run! The floor gets your colour.', look: [0, 38], secs: 20, start() { L.forEach((t, i) => { t.by = null; t.sent = -9; m.setColorAt(i, c.set(pale(i))); }); m.instanceColor.needsUpdate = true; },
         update() { for (const w of ['a', 'b']) { const p = G.P[w]; if (!G.mine(w) || !p.ground) continue; const i = L.findIndex((t) => Math.abs(p.pos.x - t.x) < S / 2 && Math.abs(p.pos.z - t.z) < S / 2); if (i >= 0 && L[i].by !== w && G.T - L[i].sent > 0.4) { L[i].sent = G.T; G.emit('tile', { i, w }); } } } });
       G.on('tile', ({ i, w }) => { const t = L[i]; if (t.by === w || !D.duel.on) return; if (t.by) D.duel.add(t.by, -1); t.by = w; D.duel.add(w); m.setColorAt(i, c.set(col[w])); m.instanceColor.needsUpdate = true; G.sfx.click(); for (let k = 0; k < 4; k++) D.P.add(t.x, TOP + 0.1, t.z, Math.cos(k * 1.6) * 1.6, 1.8, Math.sin(k * 1.6) * 1.6, col[w], 0.09, 0.35, { g: 7 }); }); }
 
@@ -116,7 +117,7 @@ export default {
       for (const [z, a, b] of [[14, 25, 22], [52, 24, 27], [84, 27, 24]]) string(null, [[-33, a, z - 4], [0, 21.5, z], [33, b, z + 4]], { MAG: MG, sag: 0.05, gap: 2.1, size: 2 });
       MG.beam({ x: -3.1, z: 26.8, w: 5, d: 4, h: 24, k: 0.13 }); MG.beam({ x: 6, z: 66, w: 13, d: 9, k: 0.12 }); MG.beam({ x: 5, z: 4, w: 11, d: 8, k: 0.1 }); MG.flies(G.E.low ? 16 : 40, { x: 0, y: -1, z: 50, w: 46, h: 20, d: 130 }, 0xff8c3c, { size: 0.62, amp: 2.6 }); MG.dust(40, { x: 0, y: 0, z: 50, w: 26, h: 22, d: 130 });
       for (const c of Object.values(clays)) G.add(c.mesh({ cast: false, name: 'lights' })); D.sp = { a: spirit(G, 'honey', { who: 'a' }), b: spirit(G, 'wind', { who: 'b' }) }; const rib = (color, width) => MG.trail({ color, width, secs: 0.7, n: 40, step: 0.3 }); D.rib = [rib(0xb0a0ff, 0.2), rib(0xffe0a0, 0.09)]; D.lift = [rib(0xb0a0ff, 0.24), rib(0xffe0a0, 0.1)]; D.ru = 0; D.lu = 0; }
-    D.sec = sections(G, { ahead: (z) => (z < 29 ? 31 : z < 48 ? 38 : 54), behind: 14 });
+    D.sec = sections(G, { ahead: (z) => (z < 29 ? 31 : z < 48 ? 38 : 54), behind: 14, small: (z) => (z > 44.4 || D.door.up ? 999 : 46) }); ends.l6(G, { last: D.st[2], leaves: D.heap[1], top: TOP, light: () => { D.lit = G.T - 0.3; } });
   },
 
   start(G) { G.tell('b', 'Hold the power button: you are the <b>wind</b>. Blow the <b>leaves</b> away!', { tag: 'ROB' }); G.tell('a', 'You have <b>glue</b>. Make steps on the red wall!', { tag: 'FOXINO' }); },

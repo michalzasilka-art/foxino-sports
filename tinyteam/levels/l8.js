@@ -4,13 +4,14 @@
 // In room 3 each of them knows only one half of the time, and turns the hand the other one knows. The clock coughs small wheels at them all the way: jump.
 // The way (z): start -5 | gate 2 | room 1: 6 .. 34 | gate 38 | room 2: 42 .. 70 | gate 74 | room 3: 78 .. 106
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeProps, makeClay, part, cl, sm, mix, turn } from '../props.js?v=5';
-import { clock, timeText, ready } from '../words.js?v=6';
-import { floorMaterial, candle, lantern, string } from '../look.js?v=4';
-import { water } from '../things.js?v=8';
-import { spirit } from '../spirits.js?v=4';
+import { makeProps, makeClay, part, cl, sm, mix, turn } from '../props.js?v=6';
+import { clock, timeText, ready } from '../words.js?v=7';
+import { floorMaterial, candle, lantern, string } from '../look.js?v=5';
+import { water } from '../things.js?v=9';
+import { spirit } from '../spirits.js?v=5';
 import { iconHtml } from '../icons.js?v=2';
-import { flower } from './l1.js?v=8';
+import { flower } from './l1.js?v=9';
+import * as ends from '../ends.js?v=1';
 
 const Z = [6, 42, 78], TABLE = [10, 12, 11], TOP = [3.4, 1, 1], FRONT = 23, MID = 24.8, SIDE = 12.8, LANES = [-6.4, -3.2, 0, 3.2, 6.4], REACH = 13, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const RED = 0xd8382c, BLUE = 0x2358d0, BRASS = 0xb4813a, OAK = 0x4a2c30, MOON = 0xb4c4ff, VIOLET = 0xa678ff, SHORT = '<b style="color:#b3261c">short hand</b>', LONG = '<b style="color:#1f4fc4">long hand</b>';
@@ -56,7 +57,7 @@ export default {
     G.on('ring', ({ w }) => this.ring(G, w)); G.on('hop', () => this.hop(G)); G.on('bye', () => this.bye(G));
     G.on('cough', (d) => { D.waves.push({ t: d.t, l: d.l, v: d.v, r: D.r }); D.clock.cough = 0.9; K.snd('horn', 0, { vol: 0.35 }); });
     G.on('bump', ({ w }) => { const p = G.P[w]; D.bumped[w] = G.T; G.launch(w, 0.7, { x: 0, z: -5 }, 0); K.snd('boing'); G.lose(2, p); M.puff({ x: p.pos.x, y: p.pos.y + 0.8, z: p.pos.z }, { n: 8, color: 0xffd27a }); if (!D.told[w]) { D.told[w] = 1; G.say(w, 'JUMP over the wheels!', 2200); } });
-    butterflies(G, D, K); rooms(G, D);
+    butterflies(G, D, K); rooms(G, D); ends.l8(G, { D, z: Z[2] + MID });
   },
   start(G) { for (const w of ['a', 'b']) { G.speed(w, 1.25); G.tell(w, 'The clock is <b>tired</b>. Go to the door!', { tag: 'SHH!' }); } this.quiet(G, 0); },
   // the words of the gate need the place: the hint goes away after a moment
@@ -95,7 +96,7 @@ export default {
   },
   stop(G) { const D = G.data; for (const m of D.cogs) if (m.visible) { m.visible = false; D.M.puff(m.position, { n: 5, color: 0xffc46a }); } D.waves.length = 0; D.next = G.T + 4; },
   hop(G) { const D = G.data; D.phase = 'hop'; D.clock.hop = { t: 0, a: Z[D.r] + MID, b: Z[D.r + 1] + MID }; G.place(D.clock.body, { z: Z[D.r + 1] + MID }); D.K.snd('boing'); G.free(D.cord[D.r]); for (const w of ['a', 'b']) G.tell(w, 'The clock hops away! Follow it to the <b>door</b>.', { tag: 'QUICK!' }); this.quiet(G, D.r); },
-  bye(G) { const D = G.data; D.phase = 'bye'; D.clock.mood = 'glad'; D.clock.dizzy = 0; D.clock.dance = 1; D.K.snd('win'); G.big('THANK YOU!', 'The clock is happy again', 2600); for (let i = 0; i < 3; i++) G.after(0.2 + i * 0.7, () => { G.fx.confetti(V((i - 1) * 5, 7, Z[2] + 18), 1.2, 30); D.K.snd('bell'); }); G.after(3.2, () => { if (G.host) G.win(); }); },
+  bye(G) { const D = G.data; D.phase = 'bye'; D.clock.mood = 'glad'; D.clock.dizzy = 0; D.clock.dance = 1; D.K.snd('win'); G.big('SIX TIMES RIGHT!', '', 900); G.after(1.1, () => { if (G.host) G.win(); }); },
   place(G, it) { const D = G.data; if (it.data.done || !it.data.k) return; it.data.done = true; it.lock(true); const q = D.table[2][it.data.k]; it.to({ x: q.x, y: q.y - 0.5, z: q.z }, 0.6, 1.2, () => { it.show(false); q.mesh.visible = true; D.M.puff({ x: q.x, y: q.y + 0.2, z: q.z }, { n: 12, color: 0xffd27a }); D.K.snd('piece'); }); D.put++; G.points(30, it); },
   spirits(G, on) { const D = G.data; D.spirits = on; if (on) { D.fire.g.visible = D.frost.g.visible = true; return; } for (const [w, s] of [['a', D.fire], ['b', D.frost]]) { const p = G.P[w], o = p.out; p.out = 1; s.update(0.016, false, null); p.out = o; s.g.visible = false; } for (const i of [2, 3]) D.M.carry(i, null); },
 
@@ -169,7 +170,8 @@ function desk(G, D, r) {
   { const B = makeClay({ thin: 0.8 }); C.turn({ x: 0, y: top, z: f + 0.3, pts: [[0.36, 0], [0.3, 0.1], [0.09, 0.22], [0.08, 2.2], [0.13, 2.3], [0, 2.4]], n: 8, color: 0x6a4030, k: 'wood' }); C.box({ x: 0, y: top + 2.14, z: f - 0.02, w: 0.12, h: 0.12, d: 0.8, hard: 1, color: 0x6a4030, k: 'wood' });
     B.turn({ pts: [[0, -0.02], [0.05, -0.02], [0.15, -0.08], [0.22, -0.28], [0.28, -0.52], [0.4, -0.62], [0.38, -0.66], [0.2, -0.56], [0, -0.5]], n: 16, color: 0xe0a850, k: 'brass' }); B.ball({ y: -0.78, r: 0.09, n: 8, color: 0x9a6428, k: 'brass' }); B.tube({ pts: [[0, -0.7, 0], [0.02, -0.95, -0.03], [0, -1.2, 0]], r: 0.035, seg: 5, n: 5, color: 0x8a2a3c, k: 'cloth' }); B.ball({ y: -1.36, r: 0.1, n: 8, color: 0xd8382c, k: 'cloth' }); const g = B.mesh({ name: 'bell' }); g.position.set(0, top + 2.12, f - 0.32); G.add(g); T.bell = { x: 0, y: top, z: f - 0.6, g, swing: 0 }; G.cyl({ x: 0, y: top, z: f + 0.3, r: 0.25, h: 2.3, mesh: false }); M.lamp({ x: 0, z: f - 0.4, r: 7, k: 1.1, with: [M.glow({ x: 0, y: top + 1.7, z: f - 0.3, size: 3.2, color: 0xffc46a, k: 0.4, pull: 0.4 })] }); }
   const m = C.mesh({ name: 'big books' }); G.add(G.shade(m, [{ z, w: 9.8, d: 5, h: top }])); G.box({ x: 0, y: 0, z, w: 9.8, d: 5, h: top, mesh: false, cam: true });
-  T.draw = (dt, t) => { for (const k of ['h', 'm']) { const q = T[k]; q.ang += (q.spin - q.ang) * (1 - Math.exp(-14 * dt)); q.mesh.rotation.z = q.ang; } const b = T.bell; b.swing = Math.max(0, b.swing - dt * 0.7); b.g.rotation.x = 0.04 * Math.sin(t * 1.7) + 0.55 * b.swing * Math.sin(t * 13); }; return T;
+  T.draw = (dt, t) => { for (const k of ['h', 'm']) { const q = T[k]; q.ang += (q.spin - q.ang) * (1 - Math.exp(-14 * dt)); q.mesh.rotation.z = q.ang; } const b = T.bell; b.swing = Math.max(0, b.swing - dt * 0.7); b.g.rotation.x = 0.04 * Math.sin(t * 1.7) + 0.55 * b.swing * Math.sin(t * 13); }; T.away = () => { for (const o of [m, T.h.mesh, T.m.mesh, T.bell.g]) o.visible = false; };   // (the film of the ending: nothing stands between the lens and the clock)
+  return T;
 }
 
 // ---------- the clock: feet, a mouth that coughs, a moustache, the big face with a red and a blue hand, sleepy eyes in its roof. It looks to -z (to them)
@@ -233,7 +235,7 @@ function split(m, l) { const g = m.geometry, p = g.getAttribute('position'), ix 
 // ---------- the side contest: butterflies of light at the start
 function butterflies(G, D, K) {
   const w = new THREE.Shape(); w.moveTo(0, 0); w.bezierCurveTo(0.1, 0.5, 0.75, 0.62, 0.62, 0.14); w.bezierCurveTo(0.8, -0.1, 0.4, -0.5, 0, -0.08); const geo = new THREE.ShapeGeometry(w, 5).rotateX(-Math.PI / 2), L = [0xffb0e0, 0xffd36a, 0x9fd0ff].map((color, k) => { const g = new THREE.Group(), m = G.mat('glow', { color, side: THREE.DoubleSide }), W = [1, -1].map((s) => { const q = new THREE.Mesh(geo, m); q.scale.x = s; q.userData.noCast = true; g.add(q); return q; }); g.visible = false; G.add(g); return { g, W, k, i: -1, x: 0, z: 0, on: false, asked: -9, glow: K.mag.glow({ size: 2.2, color, k: 0, y: -99, pull: 0.3 }) }; });
-  const spots = Array.from({ length: 60 }, () => ({ x: G.rnd(-8.5, 8.5), z: G.rnd(-9.5, -1.5) })); let next = 0; const seat = (c) => { const p = spots[next++ % spots.length]; c.i++; c.x = p.x; c.z = p.z; c.on = true; c.g.visible = true; };
-  D.duel = G.duel({ x: 8, y: 0, z: -5, name: 'CATCH THE BUTTERFLIES', how: 'Run and touch them. Who is faster?', secs: 20, start: () => L.forEach(seat), end: () => { for (const c of L) { c.on = c.g.visible = false; c.glow.set(0); } }, update: (d) => { const t = G.T * 1; void d; for (const c of L) { const x = c.x + 0.8 * Math.sin(performance.now() / 700 + c.k * 2), z = c.z + 0.6 * Math.cos(performance.now() / 900 + c.k); c.g.position.set(x, 0.95 + 0.2 * Math.sin(performance.now() / 300 + c.k), z); c.g.rotation.y = Math.sin(performance.now() / 800 + c.k) * 1.4; c.W.forEach((q, i) => { q.rotation.z = (i ? -1 : 1) * 0.9 * Math.sin(performance.now() / 70 + c.k); }); c.glow.move(x, 1, z, 2.2); c.glow.set(0.7); for (const w of ['a', 'b']) if (G.mine(w) && c.on && performance.now() - c.asked > 300 && Math.hypot(G.P[w].pos.x - x, G.P[w].pos.z - z) < 1.05) { c.asked = performance.now(); G.emit('fly', { w, k: c.k, i: c.i }); } } void t; } });
-  G.on('fly', ({ w, k, i }) => { const c = L[k]; if (c.i !== i || !D.duel.on) return; K.mag.puff({ x: c.x, y: 1, z: c.z }, { n: 10, color: 0xffd36a }); K.snd('star'); D.duel.add(w, 1); seat(c); });
+  const spots = Array.from({ length: 60 }, () => ({ x: G.rnd(-8.5, 8.5), z: G.rnd(-9.5, -1.5) })); const seat = (c, at = G.T) => { c.i++; const p = spots[(c.i * 3 + c.k) % spots.length]; c.x = p.x; c.z = p.z; c.on = true; c.from = at; };   // (the place comes from the number alone: the same on both devices)
+  D.duel = G.duel({ x: 8, y: 0, z: -5, name: 'CATCH THE BUTTERFLIES', how: 'Run and touch them. Who is faster?', look: [0, -4], secs: 20, start: () => L.forEach((c) => { c.i = -1; seat(c); }), end: () => { for (const c of L) { c.on = c.g.visible = false; c.glow.set(0); } }, update: (d) => { const t = G.T * 1000; for (const c of L) { const up = c.g.visible = G.T >= c.from, x = c.x + 0.8 * Math.sin(t / 700 + c.k * 2), z = c.z + 0.6 * Math.cos(t / 900 + c.k); c.g.position.set(x, 0.95 + 0.2 * Math.sin(t / 300 + c.k), z); c.g.rotation.y = Math.sin(t / 800 + c.k) * 1.4; c.W.forEach((q, i) => { q.rotation.z = (i ? -1 : 1) * 0.9 * Math.sin(t / 70 + c.k); }); c.glow.move(x, 1, z, 3.2); c.glow.set(up ? 1 : 0); for (const w of d.near(x, z)) if (c.on && G.T > c.from + 0.15 && Math.hypot(G.P[w].pos.x - x, G.P[w].pos.z - z) < 1.05) d.touch(`${c.k}:${c.i}`, w, 'fly', { k: c.k, i: c.i }); } } });
+  D.duel.got.fly = ({ w, k, i, at }) => { const c = L[k]; if (c.i !== i || !D.duel.on) return; K.mag.puff({ x: c.x, y: 1, z: c.z }, { n: 10, color: 0xffd36a }); K.snd('star'); D.duel.add(w, 1); seat(c, at); };
 }
