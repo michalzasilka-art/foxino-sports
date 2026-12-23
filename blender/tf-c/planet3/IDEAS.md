@@ -1,5 +1,5 @@
 # Planet 3, CARGO MOON: two ideas for the wall that becomes the floor (Blender C, 23 Dec 2026)
-Not decided yet. Picture: `1-cargo-moon-two-ideas.jpg` (left idea A, right idea B; row 1 = the wide picture, row 2 = split screen, row 3 = how it works and the two helpers, row 4 = the end).
+Decided by the lead: A is the level, B is the first and the last picture. The fine kit: NEXT.md. One change since this page: the whole sheet has one angle, there is no `bend` piece. Picture: `1-cargo-moon-two-ideas.jpg` (left idea A, right idea B; row 1 = the wide picture, row 2 = split screen, row 3 = how it works and the two helpers, row 4 = the end).
 Only rough pieces: `rough.py` builds them, `scenes.js` puts them together with the platform kit, `page-start.js` starts them in the picture page of planet 2. Nothing of it is in tinyteam2/models.
 
 ## A: THE FOLDING BOX
