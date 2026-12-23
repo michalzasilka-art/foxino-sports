@@ -238,9 +238,9 @@ def crack():
             rows.append([g.v(q + u, (0, -1, 0)), g.v(q - u, (0, -1, 0))])
         for x, y in zip(rows, rows[1:]):
             g.strip(x, y, False)
-    c = [g.v((.013 * math.cos(math.tau * i / 9), -.0006, .013 * math.sin(math.tau * i / 9)), (0, -1, 0)) for i in range(9)]
+    c = [g.v((.0085 * math.cos(math.tau * i / 9), -.0006, .0085 * math.sin(math.tau * i / 9)), (0, -1, 0)) for i in range(9)]
     g.poly(c)
-    return g.look('white', fn=lambda p, n, h, d: ('ink', .4, 0) if p.y < -.0003 else ('white', .95, 0), mat='M_ToyGlow')
+    return g.look('white', fn=lambda p, n, h, d: ('ice', .22, 0) if p.y < -.0003 else ('white', .95, 0), mat='M_ToyGlow')
 
 
 # ------------------------------------------------------------------ steel and rope

@@ -99,14 +99,14 @@ def build(node):
     P['M'] += [put(t, 3.14, 1.00, 4, .4), put(coil('rope', seed=5), 2.92, 1.52, 10, .16, .01, 1.05), put(crate(), 3.72, 1.86, 12, .2)]
     # right: a pack, a helmet; on the terrace a tent, the little tree, a coil
     P['R'] += [put(pack('purple', 'yellow', 'teal'), 5.80, .62, 14), put(helmet('orange'), 5.62, 1.52, -35, .1)]
-    P['R'] += [put(tent('orange', 'cream', .90, .74, 1.14), 7.25, 3.12, 10, .5), put(tree(1.75), 5.55, 3.02, 0, .1), put(coil('ropeb', seed=8), 6.02, 3.58, 60, .16, .01, 1.05)]
+    P['R'] += [put(tent('orange', 'cream', .90, .74, 1.14), 7.25, 3.12, 10, .5), put(tree(1.45), 5.55, 3.02, 0, .1), put(coil('ropeb', seed=8), 6.02, 3.58, 60, .16, .01, 1.05)]
     # left, on the shelf: a pack, a coil, the crate; on the terrace two tents, the fire with two logs, the lantern
     P['L'] += [put(pack('orange', 'teal', 'cream'), -3.20, 1.12, -14), put(coil('rope', seed=11), -3.02, 1.62, 100, .16, .01, 1.05), put(crate(), -5.70, 1.42, -20, .2), put(helmet('blue'), -3.80, 1.80, 30, .1)]
     P['L'] += [put(tent('teal', 'cream', .92, .74, 1.16, seed=1), -7.50, 3.10, -14, .5), put(tent('red', 'cream', .76, .66, 1.00, seed=2), -5.55, 2.98, 6, .4), put(fire(), -4.12, 3.50, 0, .05, .0, 1.12), put(log(.72, .10), -4.10, 2.86, 6, .2), put(log(.62, .09), -4.92, 3.86, -62, .2), put(lantern(), -6.48, 3.55, 0, .05, 0, 1.15)]
     # a line of plain little cloths from pole to pole
-    for k, (x0, d0, x1, d1, c) in {'L': (-8.35, 2.62, -4.70, 2.58, 10), 'R': (5.02, 2.62, 8.35, 2.72, 9)}.items():
+    for k, (x0, d0, x1, d1, c, h) in {'L': (-8.35, 2.62, -4.70, 2.58, 10, 1.95), 'R': (5.02, 2.62, 8.35, 2.72, 9, 2.30)}.items():
         a, b = low(x0, d0), low(x1, d1)
-        P[k] += [fix(pole(1.95)).move(loc=(x0, -d0, a)), fix(pole(1.95)).move(loc=(x1, -d1, b)), garland((x0, -d0, a + 1.90), (x1, -d1, b + 1.90), .30, n=c)]
+        P[k] += [fix(pole(h)).move(loc=(x0, -d0, a)), fix(pole(h)).move(loc=(x1, -d1, b)), garland((x0, -d0, a + h - .05), (x1, -d1, b + h - .05), .30, n=c)]      # (right: over the star of the little tree)
     N = []
     for k, L in P.items():
         g = Geo()
