@@ -8,9 +8,9 @@ const ALL = [
   { id: 'l5', file: './levels/l5.js?v=2', name: 'DUCK BOAT', need: 7, live: true },
   { id: 'l6', file: './levels/l6.js?v=8', name: 'GLUE AND WIND', need: 9, live: true },
   { id: 'l7', file: './levels/l7.js?v=6', name: 'PAPER PLANE', need: 12, live: true },
-  { id: 'l8', file: './levels/l8.js?v=3', name: 'THE GRUMPY CLOCK', need: 15, live: true },
+  { id: 'l8', file: './levels/l8.js?v=3', name: 'THE GRUMPY CLOCK', need: 14, live: true },
   { id: 'test', file: './levels/test.js?v=1', name: 'TEST ROOM', need: 0, test: true },
 ];
 const Q = new URLSearchParams(location.search), DEV = Q.get('live') !== '1' && (Q.get('all') === '1' || /^(localhost|127\.|\[::1\])/.test(location.hostname));
 export const LEVELS = ALL.filter((l) => l.live || DEV);
-export const MAPFILE = './map.js?v=5';   // (the van map: public since v216; an empty text = the plain list)
+export const MAPFILE = './map.js?v=6';   // (the van map: public since v216; an empty text = the plain list)
