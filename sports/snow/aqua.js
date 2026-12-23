@@ -449,7 +449,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
     S.ui.ride(race ? { place: S.place, of: 1 + S.riders.filter((r) => !r.friend || r.g.visible).length, pts: S.pts, streak: S.streak, p: cl(S.s / L, 0, 1), others: S.riders.map((r) => ({ p: cl(r.s / L, 0, 1), c: `#${r.c.toString(16).padStart(6, '0')}` })), marks: S.laps, kmh: Math.round(S.v * 3.6) } : null);
     FA.update(rdt); if (race && S.turboT > 0 && !S.big.view) S.tfx.speed(_v.copy(S.ski.position).setY(S.ski.position.y + 0.6), _c3.set(Math.sin(S.ski.rotation.y), 0, Math.cos(S.ski.rotation.y)), rdt); S.tfx.update(rdt); if (S.phase === 'race' || (S.phase === 'done' && !S.pod)) { S.big.update(dt, rdt); if (S.phase !== 'done' || S.big.id) E.slow = S.big.slow; else E.slow = 1; } S.fx.SP.near.value = S.big.view ? 1.2 : 5; S.fx.update(dt, rdt);
     if (S.pod) S.pod.update(rdt, t);
-    this.camera(E, rdt); if (S.a3) { if (S.a3.crowd && QL.level !== 'low') S.a3.crowd.dist.mid = S.big.view || S.pod || S.phase === 'done' ? 40 : innerWidth > innerHeight ? 24 : 34;   /* (faces also further off where the lens looks at the people) */ S.a3.update(dt, E.T); }
+    this.camera(E, rdt); if (S.a3) { if (S.a3.crowd) S.a3.crowd.dist.mid = QL.level === 'low' ? (S.pod ? 40 : 26) : S.big.view || S.pod || S.phase === 'done' ? 40 : innerWidth > innerHeight ? 24 : 34;   /* (faces also further off where the lens looks at the people) */ S.a3.update(dt, E.T); }
     sndTick(E, rdt);
     this.warm(E);
   },
