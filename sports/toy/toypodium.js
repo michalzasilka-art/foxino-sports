@@ -1,6 +1,6 @@
 // FOXINO SPORTS · toy kit: the podium for two to four players, for every game (23 Dec 2026, C3; the bike and the Halfpipe keep podium-mtb2.js and podium-hp3.js, the same idea). First a close look at
 // the player, then the lens swings back to all of them; name plates on the steps, on a phone held upright a board under them, confetti.
-//   import { makePodium } from '../toy/toypodium.js?v=1';
+//   import { makePodium } from '../toy/toypodium.js?v=3';
 //   const POD = makePodium(E, { x, y, z, yaw, FX, stand, plates: true, hold: 6 });     // the middle on the ground; yaw = the way its front looks (0 = +z). stand = a Blender podium (its steps in stand.userData.steps = [[x, height], …] by place), else blocks from code
 //   await POD.show([{ name: 'Foxino', R, me: true, val: '2 games', face: 'foxino' }, { name: 'Rob', R, val: '1 game', face: 'rob' }]);      // by place; resolves after hold seconds or a tap (after 2.4 s)
 //   in update():  if (POD.on) { POD.update(rdt); return; }      // it moves the lens and ticks the players
@@ -8,13 +8,14 @@
 // R = { root, play(what), tick(dt) }: what = 'cheer' (the winner all the time, the others now and then), 'idle' or 'sad' (the last of two). scale (optional) makes him bigger here
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { toyMaterial, applyToy, paint, makeBlobs } from './toykit.js?v=4';
-import { nameFont, nameHTML } from './toyname.js?v=1';
+import { nameFont, nameHTML, nameReady } from './toyname.js?v=1';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const HEAD = { foxino: 'foxino', fox: 'fox', rob: 'rob', bruno: 'bear', bear: 'bear', holly: 'hare', hare: 'hare', cat: 'cat', panda: 'panda', otter: 'otter', raccoon: 'raccoon' }, pic = (n) => (/[./]/.test(n) ? n : `/sports/snow/ui/mtb/head-${HEAD[String(n).toLowerCase()] || 'foxino'}.webp`);
 const STEPS = { 2: [[-0.74, 1.0], [0.74, 0.56]], 3: [[0, 1.12], [-1.45, 0.74], [1.45, 0.46]], 4: [[0, 1.12], [-1.45, 0.74], [1.45, 0.46], [2.65, 0]] }, EDGE = [['#FFC928', '#C98A12'], ['#CFD6EA', '#8D96B8'], ['#E39A5E', '#A8623A'], ['#E9E6FA', '#BDB6E0']], W0 = 1.4, D0 = 1.4;
 
 export function makePodium(E, o = {}) {
+  nameReady();   // (the letters of every name are there before a plate is drawn: Jiří, Tomáš)
   const G = new THREE.Group(); G.position.set(o.x || 0, o.y || 0, o.z || 0); G.rotation.y = o.yaw || 0; G.visible = false; G.name = 'toyPodium'; E.scene.add(G); G.updateMatrixWorld(true); const W = (x, y, z) => G.localToWorld(V(x, y, z));
   if (!document.getElementById('podCss')) { const s = document.createElement('style'); s.id = 'podCss'; s.textContent = CSS; document.head.appendChild(s); } let board = document.getElementById('podBoard'); if (!board) { board = document.createElement('div'); board.id = 'podBoard'; document.body.appendChild(board); }
   const cs = getComputedStyle(document.body), col = (n, d) => { const v = cs.getPropertyValue(n).trim(); return new THREE.Color(v || d).getHex(); }, sets = {}, plates = [], POD = { on: false, group: G, t: 0, list: [] }, blobs = makeBlobs(G, 5, { opacity: 0.4 });
@@ -46,8 +47,10 @@ export function makePodium(E, o = {}) {
       if (POD.t > 2.2 && !board.className) board.className = 'on'; if (o.FX && burst < 4 && POD.t > [0.35, 1.5, 3, 4.4][burst]) { o.FX.confetti(W([0, -1.6, 1.6, 0][burst], 2.7, 0.3), 0.9, 26); burst++; } POD.camera(); },
     // 0 .. 1.4 s: close to the player, like a portrait; then back and a little up until all of them fit, whatever the shape of the screen
     camera() {
-      const as = innerWidth / innerHeight, i = POD.me, [sx, sh] = S[i], u = ease((POD.t - 1.4) / 1.5), fov = pt ? 46 : 38, th = Math.tan(fov * Math.PI / 360), half = n === 2 ? 1.5 : n === 3 || pt ? 2.25 : 3.0, mx = n === 4 && !pt ? 0.65 : 0, D = Math.max(half / (th * as), (pt ? 2.4 : 1.75) / th) * 1.02 + 0.75, drift = 0.25 * Math.sin(POD.t * 0.5), near = Math.max(3.1, 0.85 / (th * as));
-      const a = V(sx + 0.95 - POD.t * 0.14, sh + 1.0, near), al = V(sx, sh + 0.92, 0), b = V(mx + drift, pt ? 2.5 : 1.75, D), bl = V(mx, pt ? 0.75 : 1.2, 0), p = a.lerp(b, u), l = al.lerp(bl, u); E.cam(W(p.x, p.y, p.z), W(l.x, l.y, l.z), 30, fov); E.focus = 8; },
+      const as = innerWidth / innerHeight, i = POD.me, [sx, sh] = S[i], u = ease((POD.t - 1.4) / 1.5), fov = pt ? 46 : 38, th = Math.tan(fov * Math.PI / 360), half = n === 2 ? 1.5 : n === 3 || pt ? 2.25 : 3.0, mx = n === 4 && !pt ? 0.65 : 0, D = Math.max(half / (th * as), (pt ? 2.4 : 1.75) / th) * 1.02 + 0.75, drift = 0.25 * Math.sin(POD.t * 0.5), near = Math.max(3.1, 0.85 / (th * as)), ENG = pt || E.run ? 1 : 0.78;   // (on a wide screen the snow engine narrows every lens to 78 %)
+      // sideways the outer plates have to fit as well: the lens opens as far as they need, never less than it was
+      const open = pt ? fov : Math.max(fov, 2 * Math.atan((n === 2 ? 1.5 : n === 3 ? 2.25 : 2.85) / ((D - 0.78) * as)) * 180 / Math.PI / ENG);
+      const a = V(sx + 0.95 - POD.t * 0.14, sh + 1.0, near), al = V(sx, sh + 0.92, 0), b = V(mx + drift, pt ? 2.5 : 1.75, D), bl = V(mx, pt ? 0.75 : 1.2, 0), p = a.lerp(b, u), l = al.lerp(bl, u); E.cam(W(p.x, p.y, p.z), W(l.x, l.y, l.z), 30, fov + (open - fov) * u); E.focus = 8; },
     hide() { if (skip) { const s = skip; skip = null; s(); } if (!POD.on && !G.visible) return; POD.on = false; G.visible = false; board.className = ''; document.body.classList.remove('toypod'); for (const e of POD.list) if (e.R && e._p) { const r = e.R.root; r.position.copy(e._p); r.rotation.copy(e._q); r.visible = e._v; r.scale.setScalar(e._s); e._p = null; } POD.list = []; },
   });
   return POD;
