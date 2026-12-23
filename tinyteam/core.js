@@ -17,9 +17,9 @@ import { ROOMS } from './rooms.js?v=3';
 import { makeWorld, MOVE } from './phys.js?v=1';
 import { makeInput, KEYS } from './input.js?v=2';
 import { makeNet } from './net.js?v=2';
-import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=4';
+import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=5';
 import { makeFigures } from './figs.js?v=2';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=7';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=8';
 import { startScene, AREA } from './start.js?v=6';
 import { LEVELS, MAPFILE } from './levels.js?v=10';
 import { makeSound } from './sound.js?v=2';
@@ -33,6 +33,9 @@ const PG = toyPage({ name: 'TINY TEAM', sub: 'Two tiny friends in a giant house.
 document.querySelector('#start .kicker').textContent = 'FOXINO AND ROB'; const bar = (p, t) => { const f = $('loadFill'), x = $('loadText'); if (f) f.style.width = `${p}%`; if (x && t) x.textContent = t; };
 const E = makeStage({ shadow: 17, far: 340, fov: 52 }), low = E.low, { scene, renderer } = E, WD = toyWorld(E, 'tt-map', { fogs: Object.fromEntries(Object.entries(ROOMS).map(([k, r]) => ['tt-' + k, r.fog])), fog: ROOMS.map.fog, ahead: V3(0, 0, 1) }), FX = makeToyFx(E, { low }), UI = makeScreens(E, { game: 'tiny', name: 'TINY TEAM', hot: '#ff9130', g2: '#8b5cf6', face: ['#5a3f9e', '#38276c', '#2a1d52'] }), HUD = makeHud(), IN = makeInput(document.body), NET = makeNet(), SND = makeSound(), BL = makeBlobs(scene, 40, { opacity: 0.42 });
 E.room = (n) => { const r = ROOMS[n] ? n : 'kitchen', el = Math.sin(ROOMS[r].sun[1] * Math.PI / 180), k = Math.sqrt(1 - el * el); E.sunDir.set(-0.8 * k, el, -0.6 * k); WD.fadeTo('tt-' + r, 0.02); WD.update(0.05); };
+// Every change of the room makes the reflections anew from its sky (mood.js), with two small shaders of three.js that are thrown away right after it: building them again stopped the click on ONE COMPUTER for 60 to 230 ms.
+// One pair is kept here (the same shader is only built once as long as somebody has it); its pictures are given back at once
+try { const pm = new THREE.PMREMGenerator(renderer), sc = new THREE.Scene(), box = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false })); box.frustumCulled = false; sc.add(box); pm.fromScene(sc, 0, 0.1, 200).dispose(); if (pm._pingPongRenderTarget) pm._pingPongRenderTarget.dispose(); E.keep = [pm, box]; } catch (e) { /* then they are built each time, as before */ }
 const NIGHT = makeNight(E, { low, fx: FX });   // the light of a level: G.mag = its lamps and glow (look.js)
 const PACKS = window.FSQ ? window.FSQ.packs() : []; let packIds = (store.get('tiny-packs', []) || []).filter((id) => PACKS.some((p) => p.id === id)); if (!packIds.length && PACKS.length) packIds = [(PACKS.find((p) => p.level === 'A1') || PACKS[0]).id];
 addEventListener('pointerdown', unlock, { capture: true }); addEventListener('keydown', unlock, { capture: true });
@@ -340,7 +343,7 @@ $('leaveBtn').onclick = () => { sfx.click(); if (S.phase === 'play' || S.phase =
   const [figs] = await Promise.all([makeFigures({ E, low }), Promise.all(LEVELS.map((l) => import(l.file).then((m) => { l.level = m.default; l.name = l.level.name || l.name; l.powers = l.level.powers || l.powers; }).catch(quietly(l.file)))), nameReady()]); Object.assign(FIG, figs); for (const w of PEOPLE) dress(FIG[w].root, { keep: 1, self: 1.22 });   // (they keep their colours, only the light on them is new)
   bar(70, 'Putting them into the van…');
   if (MAPFILE) await import(MAPFILE).then(async (m) => { MAP = await m.makeMap({ E, levels: LEVELS.filter((l) => l.level && !l.test), low, onPlay: (id) => { GO = id; }, snd: SND, onTap: () => { tapT = 0.25; } }); MAP.hide(); }).catch((e) => { MAP = null; quietly('map.js')(e); });
-  if (MAP && !FAST) { bar(80, 'Rolling out the carpets…'); S.mode = 'split'; toMap(); E.step(0.016, frame); await E.warm((t) => bar(82, t)); }   /* (the map drawn once with everything that is still hidden on it: else it stands still at the first look and again when a road rolls out) */
+  if (MAP && !FAST) { bar(80, 'Rolling out the carpets…'); S.mode = 'split'; toMap(); MAP.show({ stars: S.stars, wins: S.wins, at: S.at, mode: 'split', me: 'a', roads: 99 }); for (let i = 0; i < 12; i++) E.step(0.05, frame); /* (all roads lie, so the van stands at its level and the card is up) */ const seen = HUD.firstMap(); await E.warm((t) => bar(82, t)); await seen; }   /* (the map drawn once with everything that is still hidden on it: else it stands still at the first look and again when a road rolls out) */
   menu(); $('start').classList.add('hidden'); idle(0.016); E.step(0.016); if (!FAST) { FX.warm(); await E.warm((t) => bar(92, t)); } bar(100, 'Ready!'); E.run(frame, { menu: () => S.phase === 'menu' }); $('loading').classList.add('gone');
   Object.assign(window.TT, { MAP, LEVELS, open, begin, swap, menu, toMap, frame, finish, CAMS, view: () => VIEWS, tick(d = 1 / 60) { E.step(d, frame); }, step(s, d = 1 / 60) { for (let t = 0; t < s - 1e-9; t += d) E.step(d, frame); E.draw(); return [E.tris, E.calls]; } }); if (HOLD) E.hold = true;
   mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '' }); const role = QS.get('role'), jc = (QS.get('join') || '').replace(/\D/g, '');

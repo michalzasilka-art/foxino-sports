@@ -9,7 +9,7 @@ import { makeClay } from '../clay.js?v=4';
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { ring, rng } from '../words.js?v=7';
 import { part } from '../parts.js?v=7';
-import { WHO } from '../ui.js?v=4';
+import { WHO } from '../ui.js?v=5';
 import * as ends from '../ends.js?v=1';
 import { LOOK, KIND } from '../tones.js?v=4';
 const SLOW = '<svg viewBox="0 0 24 24"><path d="M4 11a8 7 0 0 1 16 0c-1.500-1.300-3-1.300-4 0-1.200-1.300-2.800-1.300-4 0-1.200-1.300-2.800-1.300-4 0-1-1.300-2.500-1.300-4 0zM5 12l6 8M19 12l-6 8M12 12v8" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
