@@ -276,10 +276,11 @@ def mid(winter, pose, top):
         pts, to = card(h, .015), card(c, -.03)
         q.poly([q.v(p, (m * .4, -1, .1)) for p in pts])
         parts.append((q, lambda p, n, h=h: (('coat' if winter else 'skin') if (p - h).length < .14 else 'coat', .70 if (p - h).length < .14 else .50), [b_ - a_ for a_, b_ in zip(pts, to)]))
-    q = Geo()                                                      # the eyes
+    q = Geo()                                                      # the same eyes and the same open smile as the near one
     for m in (-1, 1):
-        q.tri(*[q.v((m * .078 + x, -.085, z), (0, -1, 0)) for x, z in ((-.030, 1.385), (.030, 1.385), (0, 1.325))])
-    parts.append((q, lambda p, n: ('dark', .5), None))
+        q.quad(*[q.v((m * .076 + x, -.085, z), (0, -1, 0)) for x, z in ((-.023, 1.333), (.023, 1.333), (.023, 1.392), (-.023, 1.392))])
+    q.quad(*[q.v((x, -.085, z), (0, -1, 0)) for x, z in ((-.036, 1.252), (.036, 1.252), (.068, 1.308), (-.068, 1.308))])
+    parts.append((q, lambda p, n: ('dark', .5) if p.z > 1.32 else ('mouth', .55), None))
     if pose == 'scarf':
         q = Geo()
         q.quad(*[q.v((x, -.17, z), (x * .5, -1, 0)) for x, z in ((-.60, 1.71), (.60, 1.71), (.60, 1.89), (-.60, 1.89))])
