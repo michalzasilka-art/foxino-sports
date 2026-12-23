@@ -848,8 +848,9 @@ function axeOut(C) { for (const k of ['L', 'R']) { const G = C['axe' + k], H = C
     for (let n = 0; n < 3; n++) { let w = 0.012, q = null; for (const e of G.userData.ends) { G.localToWorld(_v1.copy(e)); prof(_v1.y, _pf); const g = _pf.z - _v1.z - iz(_v1.x, _v1.y); if (g < w) { w = g; q = _v1.clone(); } } if (!q) break;
       H.getWorldPosition(_v2); q.sub(_v2); _v3.set(0, 0, -1).cross(q).negate(); const l = _v3.length(); if (l < 0.02) break; rotWorld(H, _q.setFromAxisAngle(_v3.multiplyScalar(1 / l), Math.min(0.6, (0.016 - w) / l))); } } }
 // (the axes in his hands: in the ice the shaft up the wall and the pick in it; on the wind-up the head goes back behind the shoulder, then the hit)
-function mvAxes(C, H, t, fh) { prof(fh + 1.2, _pf); AX.set(0, _pf.ty * 0.95 - _pf.ny * 0.3, _pf.tz * 0.95 - _pf.nz * 0.3).normalize(); AXI.set(0, -_pf.ny, -_pf.nz);
+function mvAxes(C, H, t, fh, sm = 0) { if (!C.axb) C.axb = [0, 0]; prof(fh + 1.2, _pf); AX.set(0, _pf.ty * 0.95 - _pf.ny * 0.3, _pf.tz * 0.95 - _pf.nz * 0.3).normalize(); AXI.set(0, -_pf.ny, -_pf.nz);
   for (let i = 0; i < 2; i++) { const hs = H[i ? 'armR' : 'armL'] || []; let bk = 0; const on = hs.some((h) => t >= h[0] && t <= h[1]); if (!on) { let a = 0, b = 1; for (const h of hs) { if (h[1] < t) a = Math.max(a, h[1]); if (h[0] > t) b = Math.min(b, h[0]); } const k = (t - a) / Math.max(0.01, b - a), big = b - a > 0.45 || !hs.some((h) => h[0] < 0); bk = (big ? 1 : 0.3) * sstep(0, 0.6, k) * (1 - Math.pow(cl((k - 0.72) / 0.28, 0, 1), 2)); }
+    if (sm) bk = C.axb[i] += (bk - C.axb[i]) * (1 - Math.exp(-(bk < C.axb[i] ? 38 : 15) * sm)); if (bk < 0.004) bk = 0;   // (no jump when one move runs into the next)
     const d = bk > 0 ? _v5.copy(AX).applyAxisAngle(FL.set(1, 0, 0), -bk * 1.25).applyAxisAngle(FL.set(0, 0, 1), -SIDE[i] * bk * 0.35) : AX; aimAxe(i ? C.B.handR : C.B.handL, i ? C.axeR : C.axeL, d, bk > 0 ? FL.copy(AXI).applyAxisAngle(_v1.set(1, 0, 0), -bk * 1.25) : AXI); } }
 const _r0 = {}; function rchOff(C) { for (const k of RNK) _r0[k] = 0; C.rlat = null; return _r0; }
 const NEWMV = Q.get('mv2') !== '0';

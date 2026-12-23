@@ -134,7 +134,7 @@ export function makeMoves(G) {
         for (const [n, at] of [[1, 0.78], [2, 1.2], [4, 1.62]]) if (aw > at && !(A.puff & n)) { A.puff |= n; if (E.spray && (C === S.me || n === 4)) E.spray.emit(C.B[EB[i]].getWorldPosition(v1), n === 4 ? 7 : 4, 0, n === 4 ? -0.2 : 0.35, -0.25, 0.35, 0.05); } } }
     void bell;
     if (P.ice && P.N && C === S.me && P.kind === 'move') for (const h of P.H) if (h.i > 1 && h.a > 0 && t >= h.a && !(P.hit & (1 << h.i))) { P.hit |= 1 << h.i; S.chips.push({ C, i: h.i }); }
-    if (C.gearOn && C.axeL) mvAxes(C, P.b.H, t, row * ROW);
+    if (C.gearOn && C.axeL) mvAxes(C, P.b.H, t, row * ROW, dt);
     if (!C.lastT) C.lastT = [0, 1, 2, 3].map(V); for (let i = 0; i < 4; i++) C.lastT[i].copy(T[i].p); C.rsOn = false; C.natS = s; C.bodyH = row * ROW + 0.45; M.key = P.nm + r; M.hr = r; A.live = true; }
   // ---------- a clip that the older poses of climb5.js set (ledges, the big fall): the same clip, its joints smoothed, and its clock dealt out anew ----------
   const time = (C, nm, p) => warp(bake(C.mv, nm), p);
