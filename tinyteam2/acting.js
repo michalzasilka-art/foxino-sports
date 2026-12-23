@@ -3,7 +3,8 @@
 // - every number hangs on a spring of its own: hips first, then the chest, the head and the hands a little later, a little too far and back
 // - the hands go to what they hold (two bones to a place); on top lies toylife.js (breath, swinging, looking)
 //   const A = makeActor(F, 'a');    F = a figure of sports/tennis/tennis2fig.js; from now on it writes his bones (its clips win, sad are still there: A.clip = 0 .. 1)
-//   A.step(dt, s)     s = { vx, vz (in his own directions: to his left, ahead), ax, az (how his speed changes), turn (radians a second), ground, vy, air (seconds), yaw, x, y, z (the root), floor(x, y, z) -> height, ride: { x, z, a } what he stands on moved by, run: 0..1 allowed }
+//   A.step(dt, s)     s = { vx, vz (in his own directions: to his left, ahead), ax, az (how his speed changes), turn (radians a second), ground, vy, air (seconds), yaw, x, y, z (the root), floor(x, y, z) -> height, ride: { x, z, a } what he stands on moved by, run: 0..1 allowed,
+//                   legs: 'free' = the feet go where the pose says also on the ground (sitting, twirling, sliding), flat: both soles on the ground meanwhile, q: the turn of the root when he leans with a slope (else null: only yaw) }
 //   before it: A.want(pose, how much) for every layer of this picture, later ones lie over earlier ones;   A.add('cp', degrees) for this picture only, without the spring;   A.hand(0 | 1, place in the world or null, how much, twist, bend)
 import * as THREE from '/penalty/lib/three.module.min.js';
 
@@ -54,10 +55,10 @@ export function makeActor(F, who) {
 
   // ---------- small helpers
   const turned = (o, p, r, w) => { qa.setFromAxisAngle(AY, w * D); qb.setFromAxisAngle(AX, p * D); qc.setFromAxisAngle(AZ, -r * D); return o.copy(qa).multiply(qb).multiply(qc); };
-  const DH = Q(), DC = Q(), DN = Q(), DK = Q(), n1 = V(), n2 = V(), u1 = V(), u2 = V(), pol = V(), qh = Q();
+  const DH = Q(), DC = Q(), DN = Q(), DK = Q(), qi = Q(), n1 = V(), n2 = V(), u1 = V(), u2 = V(), pol = V(), qh = Q();
   // two bones from S to d (seen from S), the joint between them on the side of pol: n1 = the hinge, u1, u2 = the two directions
   const two = (d, l1, l2, arm, most) => { const l = d.length() || 1e-6, m = cl(l, Math.abs(l1 - l2) * 1.03 + 1e-4, (l1 + l2) * 0.997); vd.copy(d).divideScalar(l); n1.crossVectors(vd, pol); if (n1.lengthSq() < 1e-6) n1.set(1, 0, 0); n1.normalize(); if (arm) { if (arm.n) { va.copy(arm.n).applyQuaternion(DC); va.addScaledVector(vd, -va.dot(vd)); if (va.lengthSq() > 0.01) { va.normalize(); const c = cl(va.dot(n1), -1, 1), g = Math.acos(c); if (g > most) { vb.crossVectors(va, n1); const sg = vb.dot(vd) >= 0 ? 1 : -1; n1.copy(va).applyAxisAngle(vd, sg * most); } } } else arm.n = V(); arm.n.copy(n1).applyQuaternion(qa.copy(DC).invert()); } ve.crossVectors(n1, vd); const x = (l1 * l1 - l2 * l2 + m * m) / (2 * m), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)); u1.copy(vd).multiplyScalar(x).addScaledVector(ve, h); u2.copy(vd).multiplyScalar(m).sub(u1).normalize(); u1.normalize(); return l - m; };
-  const toRoot = (o, p) => { const c = Math.cos(S.yaw), n = Math.sin(S.yaw), x = p.x - S.x, z = p.z - S.z; return o.set(x * c - z * n, p.y - S.y, x * n + z * c); };
+  const toRoot = (o, p) => { if (S.q) return o.set(p.x - S.x, p.y - S.y, p.z - S.z).applyQuaternion(qi.copy(S.q).invert()); const c = Math.cos(S.yaw), n = Math.sin(S.yaw), x = p.x - S.x, z = p.z - S.z; return o.set(x * c - z * n, p.y - S.y, x * n + z * c); };
   let S = { yaw: 0, x: 0, y: 0, z: 0 };
   const A = { who, L: LL, H: H0, ARM, LEG, ph: 0, gw: 0, clip: 0, stiff: 1, airW: 0, ALL, IX, X, pins: [0, 0], short: 1, wide: 0, over: 0, slow: 1, mode: 'ground', still: 0, off: 0,
     want(p, w = 1) { if (w <= 0.001) return; for (let i = 0; i < p.length; i += 2) { const k = p[i]; T[k] += (p[i + 1] - T[k]) * w; } },
@@ -74,7 +75,7 @@ export function makeActor(F, who) {
 
   // ---------- the feet
   const cycle = (sp) => (sp < 1 ? mix(0.7, 0.62, sp) : sp < 2.2 ? mix(0.62, 0.5, (sp - 1) / 1.2) : sp < 3.2 ? mix(0.5, 0.44, sp - 2.2) : Math.max(0.36, mix(0.44, 0.39, (sp - 3.2) / 1.1))) * (fox ? 1 : 1.04) * A.short;
-  const world = (o, p) => { const c = Math.cos(S.yaw), n = Math.sin(S.yaw); return o.set(S.x + p.x * c + p.z * n, 0, S.z - p.x * n + p.z * c); };
+  const world = (o, p) => { if (S.q) { o.copy(p).applyQuaternion(S.q); o.x += S.x; o.z += S.z; return o; } const c = Math.cos(S.yaw), n = Math.sin(S.yaw); return o.set(S.x + p.x * c + p.z * n, 0, S.z - p.x * n + p.z * c); };
   const keep = (L, x, y, z, p, a) => { L.err.set(L.tip.x - x, L.tip.y - y, L.tip.z - z); L.eP = L.pit - p; L.eA = wrap(L.ang - a); };   // (what he does now begins where the foot is; the rest runs out)
   const here = (L) => { if (L.w) toRoot(L.tip, vh.set(L.w[0], L.w[1], L.w[2])); };   // (where the foot was in the last picture, seen from where he is now)
   // how high the ground is under this foot (the ball of the foot and a little ahead of it), against his own place
@@ -112,7 +113,7 @@ export function makeActor(F, who) {
   }
   A.lift0 = 1;
   // in the air (or sitting, hanging): where the numbers p, q say
-  function free(dt, s, k = 13) { const fade = Math.exp(-k * dt); LEG.forEach((L, i) => { const c = L.i, h = L.a.w, x = h.x + L.s * O[c] * LL, y = h.y + O[c + 1] * LL + L.toe.y + 0.12 * size * 0, z = h.z + O[c + 2] * LL + L.toe.z, p = O[c + 3]; if (L.on || L.g > 0 || L.fresh) { keep(L, x, y, z, p, L.s * 5 * D); L.on = false; L.g = 0; L.fresh = false; } L.err.multiplyScalar(fade); L.eP *= fade; L.eA *= fade; L.tip.set(x + L.err.x, y + L.err.y, z + L.err.z); L.pit = p + L.eP; L.ang = L.s * 5 * D + L.eA; }); }
+  function free(dt, s, k = 13) { const fade = Math.exp(-k * dt); if (s.legs) A.gw = Math.max(0, A.gw - dt / 0.13); LEG.forEach((L, i) => { const c = L.i, h = L.a.w, x = h.x + L.s * O[c] * LL, y = s.flat ? SOLE : h.y + O[c + 1] * LL + L.toe.y, z = h.z + O[c + 2] * LL + L.toe.z, p = s.flat ? 0 : O[c + 3]; if (L.on || L.g > 0 || L.fresh) { keep(L, x, y, z, p, L.s * 5 * D); L.on = false; L.g = 0; L.fresh = false; } L.err.multiplyScalar(fade); L.eP *= fade; L.eA *= fade; L.tip.set(x + L.err.x, y + L.err.y, z + L.err.z); L.pit = p + L.eP; L.ang = L.s * 5 * D + L.eA; }); }
   // back on the ground: both feet stand where they are
   A.land = (s) => { S = s; for (const L of LEG) { here(L); L.w = null; const x = L.tip.x, z = L.tip.z; L.tip.x = cl(x, -0.5, 0.5); L.tip.z = cl(z, -0.45, 0.45); plant(L, s.floor); L.err.set(0, L.tip.y - (L.y - S.y + SOLE), 0); L.g = 0; } A.was = false; };
   A.place = (s) => { S = s; LEG.forEach((L, i) => { L.w = L.pp = null; L.tip.copy(HOME[i]).setY(SOLE); L.pit = 0; L.ang = L.s * 7 * D; plant(L, s.floor); L.err.set(0, 0, 0); L.eP = L.eA = 0; }); A.was = false; A.gw = 0; };
@@ -129,7 +130,7 @@ export function makeActor(F, who) {
     // (a leg cannot be longer than it is: first the heel comes up, then the hips come down)
     { let sink = 0; for (const L of LEG) { let o = short(L); if (o <= 0) continue; if (!fly && (L.tip.x - L.toe.x - L.a.w.x) * s.vx + (L.tip.z - L.toe.z - L.a.w.z) * s.vz > 0) { if (L.on) sink = Math.max(sink, o); else L.tip.addScaledVector(vc.normalize(), -o); continue; } const p0 = L.pit, top = fly ? p0 : Math.max(p0, 64); L.pit = top; o = short(L); if (o > 0) { if (L.on) sink = Math.max(sink, o); continue; } let lo = p0, hi = top; for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; L.pit = m; if (short(L) > 0) lo = m; else hi = m; } L.pit = hi; } A.sink = Math.max(Math.min(sink, 0.12), (A.sink || 0) - dt * 0.6); if (A.sink > 0) for (const r of ALL) r.w.y -= A.sink; }
     for (const L of LEG) { const m = 1500 * dt, n = 24 * dt; if (L.pp != null) { L.pit = cl(L.pit, L.pp - m, L.pp + m); L.ang = L.pa + cl(wrap(L.ang - L.pa), -n, n); } L.pp = L.pit; L.pa = L.ang; ankle(L); const d = vc.copy(vh).sub(L.a.w), w = L.ang * 0.6 + O[5] * D * 0.4 + L.s * 0.12; pol.set(Math.sin(w), 0.02, Math.cos(w)); if (fly && d.z > L.L * 0.6) pol.y = 1; two(d, L.l1, L.l2); n2.copy(n1); basis(L.a.q, u1, n2).multiply(L.ka); basis(L.k.q, u2, n2).multiply(L.kk); L.f.q.copy(qh).multiply(L.f.k); if (L.t) { qa.setFromAxisAngle(AY, L.ang); qb.setFromAxisAngle(AX, fly ? 0.4 * L.pit * D : Math.min(0, L.pit) * D); L.t.q.copy(qa).multiply(qb).multiply(L.t.k); } }
-    for (const L of LEG) { world(vh, L.tip); const w = L.w || (L.w = [0, 0, 0]); w[0] = vh.x; w[1] = S.y + L.tip.y; w[2] = vh.z; }
+    for (const L of LEG) { world(vh, L.tip); const w = L.w || (L.w = [0, 0, 0]); w[0] = vh.x; w[1] = S.y + (S.q ? vh.y : L.tip.y); w[2] = vh.z; }
     // ----- arms
     ARM.forEach((a, j) => {
       const i = a.i, s1 = a.s; qa.setFromAxisAngle(AZ, s1 * O[12 + j] * D); a.sh.q.copy(DC).multiply(qa).multiply(a.sh.k); fk(a.sh); fk(a.a); vf.set(s1 * O[i], O[i + 1], O[i + 2]).multiplyScalar(a.L).applyQuaternion(DC); pol.set(s1 * O[i + 3], O[i + 4], O[i + 5]).applyQuaternion(DC); let t = O[i + 6], f = O[i + 7]; a.cw += cl((a.on ? a.want : 0) - a.cw, -dt / 0.16, dt / 0.1); const c = sm(a.cw);
