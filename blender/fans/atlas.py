@@ -8,6 +8,7 @@ import sys
 
 import bpy
 import numpy as np
+from mathutils import Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -35,9 +36,28 @@ for n, t in TS.items():
     for v in VT:
         cells.append([f't:{n}', v, 128, 112, (0, .83), t['parts']])
 SIZE = dict(ua=(40, 76, 0, -.135), fa=(40, 84, .006, -.1727), th=(44, 84, 0, -.1427), sh=(56, 84, 0, -.1627), foam=(56, 80, .024, .145), flag=(88, 156, .215, .325), popcorn=(36, 52, 0, .045), scarf=(164, 36, 0, .03), binoculars=(40, 28, 0, 0), cup=(36, 44, 0, .04), bell=(40, 44, 0, .0))
-for n, ms in S.limbs().items():
+LIMBS = S.limbs()
+
+
+def placed(me, d, half=False):
+    """a copy of a piece somewhere else; half = what the game colours (mask 1) becomes .5, the third colour"""
+    q = me.copy()
+    q.transform(Matrix.Translation(d))
+    if half:
+        a = q.color_attributes['Msk'].data
+        M = np.empty(len(a) * 4, np.float32)
+        a.foreach_get('color', M)
+        M[0::4] *= .5
+        a.foreach_set('color', M)
+    return q
+
+
+for k, sh in (('long', 'sh_long'), ('shorts', 'sh_bare'), ('bare', 'sh_bare')):      # both legs in one picture: for people far away
+    LIMBS['pair_' + k] = [placed(me, (s * .088, 0, 0)) for s in (1, -1) for me in LIMBS['th_' + k]] + [placed(me, (s * .088, 0, -.28), SEASON == 'summer' and sh == 'sh_bare') for s in (1, -1) for me in LIMBS[sh]]
+SIZE['pa'] = (76, 128, 0, -.312)
+for n, ms in LIMBS.items():
     w, hh, cx, cz = SIZE[n[:2]]
-    for v in ((0, 90, 180) if n[:2] == 'sh' else (0,)):
+    for v in ((0, 90, 180) if n[:2] in ('sh', 'pa') else (0,)):
         cells.append([f'l:{n}', v, w, hh, (cx, cz), ms])
 for n, ms in S.things().items():
     w, hh, cx, cz = SIZE[n]
@@ -153,7 +173,7 @@ for i, (n, v, w, hh, (cx, cz), _) in enumerate(cells):
         continue
     x, y = at[i]
     z = cz + (hh / 2 - np.arange(hh) - .5) / PPM
-    k = {'ua': np.clip((z + .09) / .06, 0, 1), 'th': z * 0, 'fa': np.clip((-.05 - z) / .08, 0, 1), 'sh': np.clip((-.05 - z) / .08, 0, 1)}[n[2:4]]
+    k = {'ua': np.clip((z + .09) / .06, 0, 1), 'th': z * 0, 'fa': np.clip((-.05 - z) / .08, 0, 1), 'sh': np.clip((-.05 - z) / .08, 0, 1), 'pa': z * 0 + 1}[n[2:4]]
     q = nrm[y:y + hh, x:x + w, 2]
     nrm[y:y + hh, x:x + w, 2] = .5 + (q - .5) * k[:, None]
 q, w = spread(np.stack([nrm[..., 0], nrm[..., 2], msk[..., 0]], -1), al)        # x = right, z = up
