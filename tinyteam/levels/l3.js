@@ -3,9 +3,9 @@
 // One of them can read where the piece is ("It is under the red car."), the other one has the tool for it.
 // The way (z): the rug 0 .. 26 (pieces 1, 2) | gate 31 | under the bed 34 .. 74: the puddle 41 .. 50, pieces 3, 4 | gate 80 | the toy chest 92 .. 114, 3.4 high (pieces 5, 6) | gate 126 | the puzzle 150 (piece 7: both carry it)
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeProps, dressed as part, makeClay, cl, sm, mix, turn } from '../props.js?v=2';
-import { place } from '../words.js?v=3';
-import { material, floorMaterial, lantern, mushroom, string } from '../look.js?v=2';
+import { makeProps, dressed as part, makeClay, cl, sm, mix, turn } from '../props.js?v=3';
+import { place } from '../words.js?v=4';
+import { material, floorMaterial, lantern, mushroom, string } from '../look.js?v=3';
 import { iconHtml } from '../icons.js?v=2';
 
 const RAIN = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'], CHEST = 92, TOP = 3.4, BOARD = 150, N = 7;
@@ -29,11 +29,11 @@ export default {
     D.bars.push(K.bar({ z: 27.4, w: 29, text: '2 PIECES FIRST', far: 45 })); G.gate({ x: 0, y: 0, z: 31, wall: 29, near: 3.2, wallColor: 0x6a3a22, color: 0x7a4626 });
 
     // ---------- 3, 4: under the bed. The puddle: only the glow stars, then the ruler for Foxino
-    G.zone({ x: 0, y: -0.2, z: 45.5, w: 29, d: 8.6, h: 0.34 }, (w) => { K.snd('splash'); G.back(w); });
+    G.zone({ x: 0, y: -0.2, z: 45.5, w: 29, d: 8.6, h: 0.31 }, (w) => { K.snd('splash'); if (D.dry && D.dry[w] && G.mine(w)) G.P[w].safe.copy(D.dry[w]); G.back(w); });
     for (const [x, z, y] of [[0.6, 42.3, 0.5], [-1.6, 44.4, 0.8], [0.8, 46.6, 0.8], [-0.4, 48.7, 0.5]]) star(G, D, K, x, y, z);
-    D.ruler = magnetic(G, D, K, 'ruler', { color: 'yellow', size: 0.36, wide: 1.8, x: 6.5, z: 57, yaw: Math.PI / 2, lim: [41, 60], hold: 5.6, goal: { x: 4.6, y: 0.24, z: 45.5, r: 5 } });
+    D.ruler = magnetic(G, D, K, 'ruler', { color: 'yellow', size: 0.36, wide: 1.8, x: 6.5, z: 57, yaw: Math.PI / 2, lim: [41, 60], hold: 5.6, goal: { x: 4.6, y: -0.04, z: 45.5, r: 5 } });
     D.goal = K.pool(1, 0xffd94a, 0.55); D.goal.scale.set(1.5, 1, 6.4); D.goal.position.set(4.6, 0.09, 45.5); D.goal.visible = false; G.only('b', G.add(D.goal));
-    const hats = G.shuffle(['pink', 'green', 'blue', 'orange', 'white']).slice(0, 4), h4 = hats.map((c, i) => magnetic(G, D, K, 'hat', { color: c, size: 0.24, lite: 0, x: [-9, -3.4, 2.6, 9][i], z: [60.5, 58.5, 61.5, 60][i], lim: [52, 70], r: 2, h: 1.8 })); D.search.push(lift(G, 'a', h4, 'hat', hats));
+    const hats = G.shuffle(['pink', 'green', 'blue', 'orange', 'white']).slice(0, 4), h4 = hats.map((c, i) => magnetic(G, D, K, 'hat', { color: c, size: 0.24, lite: 0, x: [-10, -4.3, 3.5, 9.8][i], z: [60.5, 58.8, 61.2, 60][i], lim: [52, 70], r: 2, h: 1.8 })); D.search.push(lift(G, 'a', h4, 'hat', hats));
     const s1 = G.pick(['red', 'blue']), s2 = G.pick(['green', 'yellow']); K.far(K.thing('shoe', { color: s1, size: 0.34, x: 6.6, z: 68.5, yaw: 1.4 })); K.far(K.thing('shoe', { color: s2, size: 0.34, x: -5.6, z: 68.5, yaw: 1.8 }));
     D.search.push(shine(G, 'b', [[place('in', 'shoe', s1), 6.6, 2.5, 70.4], [place('in', 'shoe', s2), -5.6, 2.5, 70.4], [place('next to', 'shoe', s1), 11, 0, 68.5], [place('between', 'shoe', s1, 'shoe', s2), 0.6, 0, 68.5], [place('next to', 'shoe', s2), -10.4, 0, 68.5]]));
     D.bars.push(K.bar({ z: 76.4, w: 29, text: '4 PIECES FIRST', color: 0x4c2c58, far: 45 })); G.gate({ x: 0, y: 0, z: 80, wall: 29, near: 3.2, wallColor: 0x4a2a52, color: 0x5a3a7a });
@@ -78,13 +78,13 @@ export default {
     let b = -1, bd = 2.6; const q = new THREE.Vector3(p.pos.x + Math.sin(p.yaw) * 1.4, p.pos.y + 0.6, p.pos.z + Math.cos(p.yaw) * 1.4); D.mag.forEach((m, i) => { if (m.locked || m.down) return; const d = G.W.near(m.solid, q.x, q.y, q.z); if (d < bd) { bd = d; b = i; } }); if (b >= 0) G.emit('lift', { i: b }); else { G.act('b', 'use'); K.snd('no'); G.say('b', 'Go to a toy and lift it!'); } },
 
   update(G, dt) {
-    const D = G.data, K = D.K, a = G.P.a, b = G.P.b; D.T += dt;
+    const D = G.data, K = D.K, a = G.P.a, b = G.P.b; D.T += dt; D.dry = D.dry || {}; for (const w of ['a', 'b']) { const p = G.P[w]; if (p.ground && !p.out && Math.abs(p.pos.z - 45.5) > 5.2) (D.dry[w] = D.dry[w] || new THREE.Vector3()).copy(p.pos); }   // (the last dry place: the water brings him back to it)
     // the light of the torch: on the device Foxino belongs to
     if (D.torch && G.mine('a') && !a.out) {
       const lit = (x, y, z, far = 9.5) => { const dx = x - a.pos.x, dz = z - a.pos.z, d = Math.hypot(dx, dz); return d < far && Math.abs(y - a.pos.y) < 5 && (d < 1 || Math.abs(turn(a.yaw, Math.atan2(dx, dz))) < 0.46); };
       D.stars.forEach((s, i) => { if (lit(s.x, s.y, s.z, 13) && s.until < G.T + 0.9 && G.T - s.asked > 0.4) { s.asked = G.T; G.emit('lit', { i }); } });
       const k = D.search.findIndex((s) => s.step === D.step && s.kind === 'torch'), S = D.search[k]; if (S && !D.piece) { let best = null, bd = 1e9; for (const q of S.spots) if (!q.seen && lit(q.x, q.y, q.z, 7)) { const dx = q.x - a.pos.x, dz = q.z - a.pos.z, d = Math.hypot(dx, dz), off = d * Math.abs(turn(a.yaw, Math.atan2(dx, dz))) + d * 0.12; if (off >= bd) continue; if (q.back) { D.ry = (D.ry || new THREE.Vector3()).set(a.pos.x, a.pos.y + 0.8, a.pos.z); if (G.W.ray(D.ry, new THREE.Vector3(dx / d, 0, dz / d), d, 0.1) < d - 1.2) continue; } best = q; bd = off; }   // (only the place in the middle of the light counts; behind a thing he has to go round it)
-        S.spots.forEach((q, i) => { if (q.seen) return; q.w = q === best ? (q.w || 0) + dt : 0; if (q.w > 0.55 && G.T - (q.asked || -9) > 0.6) { q.asked = G.T; const dx = q.x - a.pos.x, dz = q.z - a.pos.z, d = Math.hypot(dx, dz), t = d > 1.7 ? 1.7 / d : 1, ox = a.pos.x + dx * t, oz = a.pos.z + dz * t, f = G.W.floor(ox, a.pos.y + 1.4, oz, 0); G.emit('look', { s: k, i, out: [+ox.toFixed(2), +(f ? f.y : a.pos.y).toFixed(2), +oz.toFixed(2)] }); } }); }
+        S.spots.forEach((q, i) => { if (q.seen) return; q.w = q === best ? (q.w || 0) + dt : 0; if (q.w > 0.55 && G.T - (q.asked || -9) > 0.6) { q.asked = G.T; const dx = q.x - a.pos.x, dz = q.z - a.pos.z, d = Math.hypot(dx, dz) || 1, free = G.W.ray((D.ry = D.ry || new THREE.Vector3()).set(a.pos.x, a.pos.y + 0.6, a.pos.z), new THREE.Vector3(dx / d, 0, dz / d), 2.2, 0.1), t = Math.max(0.2, Math.min(1.7, d, free - 0.5)) / d, ox = a.pos.x + dx * t, oz = a.pos.z + dz * t, f = G.W.floor(ox, a.pos.y + 1.4, oz, 0); G.emit('look', { s: k, i, out: [+ox.toFixed(2), +(f ? f.y : a.pos.y).toFixed(2), +oz.toFixed(2)] }); } }); }
     }
     for (const s of D.stars) { for (const w of ['a', 'b']) { const p = G.P[w].pos; if (s.until > G.T && s.until < G.T + 0.95 && Math.abs(p.y - s.y - 0.3) < 0.3 && Math.hypot(p.x - s.x, p.z - s.z) < 1.3) s.until = G.T + 0.95; }   // (a star that carries somebody stays on)
       const on = s.until > G.T; if (on !== s.m.solid.solid) s.m.solid.solid = on; }
