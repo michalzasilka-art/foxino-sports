@@ -42,7 +42,8 @@ export async function makeCourt(E, { low = false, gltf } = {}) {
 
   // ---------- the people, on the seats of arena.json: [x, y, z, face, u once round the bowl]
   const CS = [], own = (n) => (info.seats[n] || []).map(([x, y, z, face, u]) => ({ x, y, z, face, u, team: Math.sin(u * 40) > -0.15 ? 0 : 1 })).filter((s, i) => !low || i % 4), mk = (seats, parent) => { const c = makeCrowd(E, seats, { toyMaterial, season: 'summer', colors: CLOTHES, low, dist: low ? { near: 0, mid: 38, far: 80 } : { near: 8.5, mid: 36, far: 120 } }); if (parent) parent.add(c.root); CS.push(c); return c; };
-  mk([...own('Stand_Far'), ...own('Stand_SideL'), ...own('Stand_SideR')]); const CN = mk(own('Stand_Near'), nearG); try { CS[0].build([...LENSES, ...LOOKBACK]); CN.build(LOOKBACK); } catch (e) { console.warn('crowd', e); }
+  mk([...own('Stand_Far'), ...own('Stand_SideL'), ...own('Stand_SideR')]); const CN = mk(own('Stand_Near'), nearG); const close = (on) => { if (!low) for (const q of CS) q.dist.near = on ? 11.5 : 8.5; };   // (a lens that looks at the people behind him sees faces, not blocks)
+  try { CS[0].build(LENSES); close(true); CS[0].build(LOOKBACK); CN.build(LOOKBACK); } catch (e) { console.warn('crowd', e); }
 
   // ---------- three bubbles over the net, each with its card's shape inside: he plays the ball through the right one, and the ball bursts it (the look of Coder 2's toybubbles.js; the words are on the cards)
   const ballG = new THREE.SphereGeometry(1, low ? 14 : 20, low ? 10 : 14), ringG = new THREE.TorusGeometry(1, 0.07, low ? 5 : 7, low ? 22 : 32), dot = new THREE.SphereGeometry(1, 8, 6), white = toyMaterial('glow', { color: 0xffffff, keep: 1 });
@@ -64,7 +65,7 @@ export async function makeCourt(E, { low = false, gltf } = {}) {
   const trail = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ color: 0xf4ffc2, side: THREE.DoubleSide, fog: false })); trail.frustumCulled = false; trail.userData.noCast = true; trail.visible = false; S.add(trail); const hist = [], a = V(), b = V(), c = V(), blobs = makeBlobs(S, 3, { opacity: 0.42 }); let thick = 0, shake = 0, shX = 0, T = 0;
 
   return { group: G, C, gates: GT, crowd: CS, info, arena: A, blobs, board, props, net(on) { net.visible = tape.visible = on; }, tape(x, k = 1) { shake = k; shX = x; },
-    roof(on) { if (N.Roof_Near) N.Roof_Near.visible = on; }, near(on) { nearG.visible = on; if (cut) cut.visible = !on; }, cheer(k = 1, team = null, s) { CS.forEach((q) => q.cheer(k, team, s)); }, mood(k) { CS.forEach((q) => q.mood(k)); }, hush(on) { CS.forEach((q) => q.hush(on)); }, wave(s = 4) { CS[0].wave(s); }, sing(on) { CS.forEach((q) => q.sing(on)); },
+    roof(on) { if (N.Roof_Near) N.Roof_Near.visible = on; }, near(on) { close(on); nearG.visible = on; if (cut) cut.visible = !on; }, cheer(k = 1, team = null, s) { CS.forEach((q) => q.cheer(k, team, s)); }, mood(k) { CS.forEach((q) => q.mood(k)); }, hush(on) { CS.forEach((q) => q.hush(on)); }, wave(s = 4) { CS[0].wave(s); }, sing(on) { CS.forEach((q) => q.sing(on)); },
     mark(x, z, k = 1) { const q = marks[mi = (mi + 1) % marks.length]; q.t = 0; q.k = k; q.m.position.set(x, 0.026, z); q.m.visible = true; },
     trail(p, k) { if (k <= 0.02) { hist.length = 0; trail.visible = false; return; } hist.unshift(p.clone()); if (hist.length > TN) hist.length = TN; thick = k; },
     update(dt, cam, ball) {
