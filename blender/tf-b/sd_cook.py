@@ -91,7 +91,7 @@ def pot():
     if K.L == 0: P += [ball(0.055, 0.03, 0.055, 6, 2, 0, 90).at(x, 0.334, z).look('soft', c) for x, z, c in ((0.16, 0.1, '#7CC64A'), (-0.13, 0.17, '#E8392A'), (-0.06, -0.19, '#7CC64A'))]
     return Node('pot', P)
 def stoolleg():
-    return Node('stoolleg', [soft([(0.3, 0), (0.28, 0.05), (0.1, 0.09), (0.07, 0.16), (0.07, 1.0)][K.L:], K.q(11, 7), (None, (1, 0))).look('metal')])
+    return Node('stoolleg', [soft([(0.3, 0), (0.28, 0.05), (0.1, 0.09), (0.07, 0.16), (0.07, 1.0)] if K.L == 0 else [(0.3, 0), (0.12, 0.08), (0.07, 1.0)], K.q(11, 7), (None, (1, 0))).look('metal')])
 def stoolseat():
     q = K.q; P = [soft([(0.09, -0.1), (0.3, -0.09), (0.408, -0.035), (0.375, 0.012)], q(14, 9), ((0, -1), (.5, .8))).look('metal')]
     for i in range(6): P.append(lathe([(0.375, 0.0, 1, .1), (0.37, 0.05, .8, .6), (0, 0.087, 0, 1)], q(3, 1), i * 60, i * 60 + 60).look('colour' if i % 2 else 'shell', RED if i % 2 else CREAM))
