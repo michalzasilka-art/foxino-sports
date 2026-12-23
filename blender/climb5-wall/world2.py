@@ -56,9 +56,9 @@ W.add(Turned(-0.43, 0.40, BASE(11.18, 0.32) + [(13.6, 0.31), (15.0, 0.31)], join
 # --- the gap on his right: the lower column is broken, the upper one stands
 W.add(B(2.96, 3.96, -2, 1.75, 0.46, tx=-0.12, st=0.14, rt=-0.35, cut=dict(tl=(0.5, 0.25), tr=0.2), e=0.13), Stone(3.42, 2.75, -0.30, 0.50, 0.55, 0.5, 7, e=0.14),
       C_(2.92, 3.98, 3.92, 4.50, 0.62, sb=0.9, sl=0.4, sr=0.4, e=0.07))
-W.add(Turned(3.50, 0.10, BASE(4.50, 0.31) + [(7.6, 0.30), (9.0, 0.30)], joints=(6.05,), top=(7.30, -0.60, -0.2)), k=0.03)
+W.add(Turned(3.64, -0.06, BASE(4.50, 0.26) + [(7.6, 0.255), (9.0, 0.255)], joints=(6.05,), top=(7.30, -0.60, -0.2)), k=0.03)
 W.add(C_(2.94, 3.98, 10.46, 11.18, 0.62, sb=0.5, sl=0.45, sr=0.4, e=0.06))
-W.add(Turned(3.50, 0.07, BASE(11.18, 0.29) + HEAD(16.40, 0.29), joints=(12.75, 14.35)), k=0.03)
+W.add(Turned(3.64, -0.06, BASE(11.18, 0.26) + HEAD(16.40, 0.26), joints=(12.75, 14.35)), k=0.03)
 W.add(C_(-0.05, 3.94, 16.30, 16.52, 0.05, e=0.05))
 
 # --- the route on the far right: sandstone, two long backs over each other, a small arch in the lower one's side
@@ -157,7 +157,7 @@ def cactus(x, y, d, s, arms=()):
 
 
 pot(-0.80, 5.0, 0.72, 0.95, "#1f9c94", "#f3e2c0")
-pot(3.12, 11.6, 0.40, 0.9, "#1f9c94", "#f3e2c0")
+pot(3.24, 11.6, 0.36, 0.85, "#1f9c94", "#f3e2c0")
 pot(-3.0, 10.6, 0.70, 1.1, "#c8643c", "#f3e2c0")
 cactus(3.78, 5.0, 0.42, 0.95, ((0.24, 0.34, 0.74, 0.085), (-0.22, 0.46, 0.80, 0.08)))
 cactus(-3.45, 10.6, 0.62, 1.15, ((-0.25, 0.32, 0.80, 0.09), (0.24, 0.44, 0.72, 0.085)))
@@ -189,7 +189,7 @@ def cloth(x0, x1, y, d, L, c0, c1, seed=1, n=6, m=7):
     b.add(P, N, Cc, I, o=O_at((x0, y - 0.4, d + 0.3)))
 
 
-cloth(3.02, 3.62, 10.55, 0.50, 1.25, "#2aa79c", "#f4e6c8", 1)
+cloth(3.28, 3.84, 10.55, 0.42, 1.25, "#2aa79c", "#f4e6c8", 1)
 cloth(-3.55, -2.95, 16.75, 0.95, 1.9, "#2aa79c", "#f4e6c8", 2)
 G0, G1, G2 = plants.G0, plants.G1, plants.G2
 plants.G0, plants.G1, plants.G2 = hexl("#8a6a4c"), hexl("#c9a45c"), hexl("#f0d990")                # dry grass

@@ -23,7 +23,7 @@ const FAR = `varying vec4 vC; void main() { gl_FragColor = vec4(vC.rgb, 1.0);
 export const WALLS = {
   1: { files: ['wall-1', 'foot-1'], sun: [1.84, 1.60, 1.18], sky: [0.51, 0.57, 0.84], deep: [0.31, 0.29, 0.54], bounce: [0.15, 0.18, 0.10], leaps: [[0, 18, 22]] },
   2: { files: ['wall-2'], sun: [1.98, 1.60, 1.12], sky: [0.56, 0.55, 0.84], deep: [0.42, 0.31, 0.54], bounce: [0.26, 0.17, 0.10], leaps: [[0, 30, 34]] },
-  3: { files: ['wall-3'], sun: [1.45, 1.42, 1.42], sky: [0.46, 0.56, 0.92], deep: [0.24, 0.27, 0.52], bounce: [0.10, 0.13, 0.20], leaps: [], fire: [0, 6.95, 0.55, 3.4, [2.6, 1.15, 0.35]] },
+  3: { files: ['wall-3'], sun: [1.52, 1.44, 1.36], sky: [0.50, 0.57, 0.84], deep: [0.26, 0.25, 0.50], bounce: [0.13, 0.15, 0.22], leaps: [[0, 26, 30]], fire: [0, 6.95, 0.55, 3.4, [2.6, 1.15, 0.35]] },
   4: { files: ['wall-4'], sun: [1.70, 1.66, 1.52], sky: [0.50, 0.68, 1.02], deep: [0.20, 0.38, 0.68], bounce: [0.12, 0.22, 0.30], leaps: [] } };
 export const H = 17.5;
 // all worlds at once: const W = await addWalls(E, S, { low, THREE, worlds: [1, 2, 3, 4] })
