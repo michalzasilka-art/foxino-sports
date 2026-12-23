@@ -6,6 +6,8 @@
 //   f.act('five') on both in the same moment, face to face: their right hands meet after FIVE.t seconds, FIVE.y metres above the ground, FIVE.k of the way from Foxino to Rob
 //   f.act('twirl') turns him once round; f.act('yay') = he bounces and waves with both arms like a child
 //   the engine says (on both devices): p.hover = seconds since he began to hover (0: he does not), p.twirl = how many twirls so far, p.slide = the way down as an angle while he slides (else null). The light of it (jets.js) is made here
+//   f.gadget({ mesh, kick: 1, glow: colour, click() {} }) puts a gadget into his right hand (nodes: body, pop, tip, screen, see notes tinyteam/future/c5/MODELS.md), f.gadget(null) = away. While f.pose = 'hold' (or for half a second after f.fire()) he points with it at
+//   f.aim (a place; else G.data.tg[who]; else straight ahead); f.fire(strength) = one shot: flash and kick; f.tip(o, dir) = the place and the direction the light comes from (also when he does not point)
 //   f.hand(o) the hand that holds the rope, f.tool(o) the right hand (lantern, magnet), f.head(o): places in the world
 // Everything else is read from the game (window.TT): what he carries, which power he has, who has the sentence and who has the words, right and wrong doors. So both devices show the same without a message more.
 import * as THREE from '/penalty/lib/three.module.min.js';
@@ -45,6 +47,7 @@ const P = {
   wind: { y: -0.06, h: [6, 0, 0], c: [16, 0, 0], n: [-6, 0, 0], A: [0.42, 0.26, 0.76], E: [0.9, -0.4, -0.2], g: 0, f: 40, s: 10 },
   lamp: { c: [2, 0, 6], n: [0, 0, 0], L: [0.4, -0.72, -0.12], R: [-0.02, 0.36, 0.84], E: [0.6, -0.8, -0.1], g: [0.3, 0.95] }, lamp0: { R: [0.24, -0.62, 0.42], ER: [0.5, -0.2, -0.9], g: [0.32, 0.95] },
   magnet: { y: -0.12, h: [-3, 0, 0], c: [-9, 0, 0], n: [-6, 0, 0], A: [-0.4, -0.04, 0.72], E: [0.9, -0.5, 0], g: 0.9 }, magnet0: { R: [0.14, -0.62, 0.42], ER: [0.6, -0.2, -0.9], g: [0.32, 0.9] },
+  gad0: { R: [0.2, -0.6, 0.46], ER: [0.6, -0.3, -0.8], g: [0.32, 0.78] }, gad: { y: -0.1, h: [2, 0, 6], c: [6, 0, 14], n: [0, 0, -4], L: [0.62, -0.3, -0.22], R: [0.0, 0.05, 0.9], EL: [0.5, -0.6, -0.6], ER: [0.7, -0.7, 0], g: [0.15, 0.78] },
   // sitting: on a seat, feet ahead
   sit: { h: [-8, 0, 0], c: [4, 0, 0], n: [0, 0, 0], y: 0, L: [0.12, -0.5, 0.66], R: [0.12, -0.5, 0.66], E: [0.8, -0.3, -0.5], g: 0.7, FL: [0.3, -0.12, 0.8, -24], FR: [0.3, -0.12, 0.8, -24] }, whee: { h: [-14, 0, 0], c: [-10, 0, 0], n: [-6, 0, 0], A: [0.36, 0.88, 0.1], E: [0.5, -0.2, 0.3], g: 0, FL: [0.24, 0.06, 0.92, -10], FR: [0.24, 0.0, 0.92, -10] },
   hugA: { y: 0.02, h: [4, 0, 0], c: [6, 6, 0], n: [-4, 20, 30], A: [0.2, 0.02, 0.86], E: [1, -0.3, 0.2], g: 0.1 }, hugB: { y: -0.1, h: [6, 0, 0], c: [12, 6, 0], n: [6, 18, 30], A: [0.0, -0.2, 0.7], E: [1, -0.1, 0.2], g: 0.1 },
@@ -131,6 +134,23 @@ function figure(F, E, who) {
 
   const s = { vx: 0, vz: 0, turn: 0, ground: true, go: false, yaw: 0, x: 0, y: 0, z: 0, legs: '', sync: null, ride: null, floor(x, y, z) { const T = game(), g = T && T.S.phase !== 'menu' ? T.W.floor(x, y + 0.3, z, 0) : null; return g ? g.y : y; } }, ride = { x: 0, y: 0, z: 0, a: 0, x0: 0, z0: 0 }, plat = { s: null, x: 0, y: 0, z: 0, a: 0 }, off = V(), offT = V(), vel = V(), acc = V(), from = V(), lookAt = V(), was0 = V();
   let arg = null, yaw = null, cutted = true, hopH = 0, leap = -1, h0 = 0, vyL = 0, wPow = 0, wSit = 0, wCar = 0, wHeavy = 0, wHug = 0, px = 0, pz = 0, offV = 0, wHov = 0, wSl = 0, twN = null, tilt = 0, spk = 0, rip = 0; const QT = new THREE.Quaternion(), QY = new THREE.Quaternion(), nrm = V(), jd = V(), jp = V(), UP = new THREE.Vector3(0, 1, 0), shine = SHINE[who];
+  // ----- the gadget in his hand. k = how far it is out, x, v = the kick (a spring), aw = he points with it
+  let gd = null, aw = 0; const gN = {}, gdir = new THREE.Vector3(0, 0, 1), gup = V(), gx = V(), gp = V(), gm = new THREE.Matrix4(), gq = new THREE.Quaternion(), tipAt = V(), aimAt = V();
+  f.gadget = (o) => { if (gd && (!o || o.mesh !== gd.o.mesh)) { gd.o.mesh.removeFromParent(); gd = null; } if (!o || gd) return; for (const n of ['body', 'pop', 'tip', 'screen']) gN[n] = o.mesh.getObjectByName(n) || null; gd = { o, k: 0, x: 0, v: 0, shot: 0, click: false, pop: gN.pop ? gN.pop.position.clone() : null }; E.scene.add(o.mesh); o.mesh.visible = false; };
+  f.fire = (k = 1) => { if (!gd) return f.act('throw'); gd.shot = Math.max(gd.shot, 0.5); gd.late = aw > 0.8 ? 0 : 0.09; gd.fire = k * (gd.o.kick ?? 1); };
+  f.tip = (o, dir) => { if (dir) dir.copy(gdir); return gd && gd.k > 0.5 ? o.copy(tipAt) : A.palm(1, o); };
+  function aimed() { const D = window.TT.G.data || {}, t = f.aim || (D.tg && D.tg[who] && D.tg[who].x != null ? D.tg[who] : null); return t; }
+  function tool(dt, T, play) {
+    if (!gd) return; const o = gd.o, m = o.mesh, free = !f.it && !f.sink && R.visible && f.pose !== 'hug' && f.pose !== 'sit' && !(f.q && f.q.n === 'five'); gd.k = cl(gd.k + (free ? dt / 0.24 : -dt / 0.14)); gd.v += (-420 * gd.x - 26 * gd.v) * Math.min(dt, 0.03); gd.x += gd.v * Math.min(dt, 0.03);
+    if (gd.fire && (gd.late -= dt) <= 0) { const k = gd.fire; gd.fire = 0; gd.v += 17 * k; A.push('cp', -95 * k); A.push('hz', -0.8 * k); A.push('cw', -60 * k); LIGHT.spark(tipAt, null, 0.32 * (0.6 + 0.4 * k), 0.13, o.glow ?? shine); for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.6; jd.copy(gdir).multiplyScalar(2.4).addScaledVector(gx, Math.sin(a) * 1.3).addScaledVector(gup, Math.cos(a) * 1.3); LIGHT.spark(tipAt, jd, 0.07, 0.24, o.glow ?? shine); } }
+    m.visible = gd.k > 0.01; if (!m.visible) { gd.click = false; return; }
+    // it lies in his fist and looks along his arm; while he points: exactly at the place
+    A.palm(1, gp); const a = A.ARM[1]; a.f.b.getWorldPosition(v3); gx.copy(gp).sub(v3).normalize(); const at = aw > 0.01 ? aimed() : null; gdir.copy(gx); if (aw > 0.01) { if (at) v3.set(at.x, at.y ?? gp.y, at.z).sub(gp); else v3.set(Math.sin(s.yaw), 0, Math.cos(s.yaw)); if (v3.lengthSq() > 0.01) gdir.lerp(v3.normalize(), sm(aw)).normalize(); }
+    gup.set(0, 1, 0).addScaledVector(gdir, -gdir.y); if (gup.lengthSq() < 0.05) gup.set(-Math.sin(s.yaw), 0.2, -Math.cos(s.yaw)); gup.normalize(); gx.crossVectors(gup, gdir); { const e = cl(gd.x, -0.4, 1.2) * 0.3; v3.copy(gdir); gdir.addScaledVector(gup, e).normalize(); gup.addScaledVector(v3, -e).normalize(); } m.quaternion.setFromRotationMatrix(gm.makeBasis(gx, gup, gdir)); m.position.copy(gp).addScaledVector(gdir, -0.035 * gd.x + (fox ? 0.012 : 0.02));
+    // out of his hand with a click: first the thing, then the part that slides out snaps into its place
+    const k = gd.k, u = sm(k / 0.6); m.scale.setScalar(Math.max(0.02, u * (1 + 0.28 * Math.sin(Math.PI * cl((k - 0.25) / 0.6))))); if (gN.pop) gN.pop.position.copy(gd.pop).z = gd.pop.z - 0.085 * (1 - sm((k - 0.62) / 0.2)) + 0.02 * Math.sin(Math.PI * cl((k - 0.76) / 0.24)); if (k > 0.8 && !gd.click) { gd.click = true; gd.v += 5; LIGHT.spark(tipAt, null, 0.16, 0.16, o.glow ?? shine); if (o.click) o.click(); }
+    m.updateMatrixWorld(true); if (gN.tip) gN.tip.getWorldPosition(tipAt); else tipAt.copy(gp).addScaledVector(gdir, 0.26);
+  }
   const hopNow = (h) => { hopH = Math.max(hopH, h); };
   f.took = (it) => { from.copy(it.mesh.position); f.got = 0; };
   // how far a thing reaches from its middle towards a place (its real size, measured once)
@@ -173,8 +193,8 @@ function figure(F, E, who) {
         else { const t = f.still, k = 0.5 + 0.5 * Math.sin(t * 3.1), wave = t > 1.4 && frac(t / 3.2) > 0.55; A.want(P.strain, sm(wHeavy)); if (!wave) { A.add('hy', 0.09 * k * k); A.add('cp', -13 * k * k + 1.6 * k * Math.sin(t * 47)); A.add('cr', 1.8 * k * Math.sin(t * 39)); } else { A.want(CALL, 1); A.add('r0', 0.28 * Math.sin(t * 13)); } const e = Math.max(0.16, d - edge(it, -ux, -uz) + 0.02), y = Math.max(it.pos.y + Math.min(0.24, it.h * 0.5), f.y + 0.2); for (const j of wave ? [0] : [0, 1]) { const x = (j ? -1 : 1) * Math.min(0.2, it.r * 0.7); hl[j].set(s.x + ux * e + uz * x, y, s.z + uz * e - ux * x); A.hand(j, hl[j], 1, 0, 0); } } }
       else want(P.heavy, sm(wHeavy) * 0.6); }
     // ----- his power
-    const ps = f.pose, using = ps && ps !== 'sit' && ps !== 'hug' && !it, TOOL = !it && (HOLD[pow] === 'lamp' || pow === 'magnet') ? HOLD[pow] : ''; wPow += cl((using || TOOL ? 1 : 0) - wPow, -dt / 0.18, dt / 0.12); if (TOOL) want(P[TOOL + '0'], 1); f.tl = !!TOOL; const lefty = f.tl || !!(f.q && f.q.n === 'five' && g && g.tl), way = lefty ? mirror : same;
-    if (using) { f.pt = (f.pt || 0) + dt; const t = f.pt, a = t * TAU, name = ps === 'pull' ? 'rope' : ps === 'hold' ? HOLD[pow] || 'push' : P[ps] ? ps : 'push'; want(P[name], sm(t / 0.08));
+    const ps = f.pose, using = ps && ps !== 'sit' && ps !== 'hug' && !it, TOOL = !it && gd ? 'gad' : !it && (HOLD[pow] === 'lamp' || pow === 'magnet') ? HOLD[pow] : ''; wPow += cl((using || TOOL ? 1 : 0) - wPow, -dt / 0.18, dt / 0.12); if (TOOL) want(P[TOOL + '0'], 1); f.tl = !!TOOL; const lefty = f.tl || !!(f.q && f.q.n === 'five' && g && g.tl), way = lefty ? mirror : same;
+    if (using) { f.pt = (f.pt || 0) + dt; const t = f.pt, a = t * TAU, name = TOOL === 'gad' ? 'gad' : ps === 'pull' ? 'rope' : ps === 'hold' ? HOLD[pow] || 'push' : P[ps] ? ps : 'push'; want(P[name], sm(t / 0.08));
       if (name === 'rope') { const k = Math.sin(Math.PI * frac(t * 2.6)) * (Math.floor(t * 2.6) % 2 ? -1 : 1); A.add('l2', 0.2 * k); A.add('r2', -0.2 * k); A.add('cw', -10 * k); A.add('cp', -4 * Math.abs(k)); }
       else if (name === 'hot') { A.add('l1', 0.05 * Math.sin(a * 1.6)); A.add('r1', -0.05 * Math.sin(a * 1.6)); A.add('l2', 0.02 * Math.sin(t * 50)); A.add('r2', 0.02 * Math.sin(t * 50 + 1)); A.add('hy', -0.03 * Math.sin(a * 0.8)); }
       else if (name === 'cold') { const k = Math.sin(a * 0.7); A.add('r0', -0.34 * k); A.add('cw', 12 * k); A.add('hw', 5 * k); A.add('r1', 0.08 * Math.sin(a * 1.4)); }
@@ -201,6 +221,8 @@ function figure(F, E, who) {
     // ----- a short move
     if (f.q) { const Q = f.q; Q.t += dt; const t = Q.t, K = Q.s.k; if (t >= Q.s.T || (Q.s.idle && !calm && !menu)) f.q = null; else if (t >= 0) { let i = 0; while (i + 1 < K.length && K[i + 1][0] <= t) i++; const w = sm(t / 0.05) * sm((Q.s.T - t) / 0.16); if (!it && !(using && Q.s.T < 0.8 && Q.n !== 'cast')) want(Q.s.tool ? K[i][1] : way(K[i][1]), w); if (Q.s.add) Q.s.add(A, t, f, me); if (Q.s.hops && !top) for (const [a, l, h] of Q.s.hops) if (t >= a && t < a + l) hopNow(h * Math.sin(Math.PI * (t - a) / l)); if (Q.n === 'five' && t > 0.25 && t < FIVE.t + 0.06 && !it && g) { const a = fox ? f : g, b = fox ? g : f; v1.copy(a.root.position).lerp(b.root.position, FIVE.k); v1.y = Math.max(a.y ?? 0, b.y ?? 0) + FIVE.y; v1.x += Math.sin(yaw) * (fox ? -0.035 : -0.035); v1.z += Math.cos(yaw) * -0.035; A.hand(lefty ? 0 : 1, v1, 1, 0, 30); } } }
     if (TOOL && !using && !(f.q && f.q.s.tool)) A.armR(P[TOOL + '0']);
+    // ----- he points with his gadget
+    if (gd) { gd.shot = Math.max(0, gd.shot - dt); const on = TOOL === 'gad' && !flying0(f) && (using || gd.shot > 0); aw += cl((on ? 1 : 0) - aw, -dt / 0.2, dt / 0.1); if (aw > 0 && TOOL === 'gad') { const w = sm(aw), a = A.ARM[1], at = aimed(); if (!using) A.wantTop(P.gad, w); v1.copy(a.a.w); { const c = Math.cos(s.yaw), n = Math.sin(s.yaw), x = v1.x; v1.set(s.x + x * c + v1.z * n, s.y + v1.y, s.z - x * n + v1.z * c); } if (at) aimAt.set(at.x, at.y ?? v1.y, at.z).sub(v1); else aimAt.set(Math.sin(s.yaw), 0, Math.cos(s.yaw)); aimAt.normalize(); const side = cl(turn(Math.atan2(aimAt.x, aimAt.z) - s.yaw) * 57.3, -75, 75), hi = Math.asin(cl(aimAt.y, -1, 1)) * 57.3; A.to('cw', w * side * 0.5); A.to('nw', w * side * 0.75); A.to('cp', -w * hi * 0.35); A.to('np', -w * hi * 0.5); const kx = cl(gd.x, -0.4, 1.2); v1.addScaledVector(aimAt, a.L * (0.9 - 0.3 * kx)); v1.y += 0.05 * kx + (using ? 0.006 * Math.sin(clock * 43) : 0); A.hand(1, v1, w, 0, 0); } }
     if (f.sink > 0) { A.want(P.fall, 1); const a = f.sink * 24; A.add('l0', 0.3 * Math.sin(a)); A.add('r0', -0.3 * Math.sin(a)); A.add('l1', 0.35); A.add('r1', 0.35); }
     // ----- his face, and where he looks
     if (F.clips) F.base = 'f_' + (f.q && f.q.t >= 0 && f.q.s.face ? f.q.s.face : f.mood === 'sad' ? 'sad' : f.mood === 'win' || ps === 'hug' ? 'laugh' : f.sink > 0 || (flying && f.air - f.hovS * 1.6 > 1) || (wHov > 0 && f.hovS < 0.22) ? 'surprise' : wHov > 0 || f.sl || f.tw != null ? 'laugh' : two || using ? 'focus' : 'happy');
@@ -238,7 +260,7 @@ function figure(F, E, who) {
     // (Rob picks his level of detail by the page's lens: in split screen the nearer one counts)
     const cams = S0.cams, main = E.camera; if (cams && cams.length > 1) { let b = cams[0], d = 1e9; for (const k of cams) { const x = k.getWorldPosition(cam0).distanceTo(R.position); if (x < d) { d = x; b = k; } } E.camera = b; } if (main !== E.camera || (cams && cams.length)) { const k = E.camera; aim.position.copy(k.getWorldPosition(cam0)); const two = cams && cams.length > 1; aim.fov = Math.min(two ? 165 : 150, k.fov * (two ? 2 : 1.5)); /* (two halves: his fine body would be drawn four times a picture) */ E.camera = aim; } F.update(dt); E.camera = main;
     if (hopH > 0) { R.position.y += hopH; if (f.it && f.it.weight === 1) f.it.mesh.position.y += hopH; R.updateMatrixWorld(true); }
-    shoes(dt, T, S0, p, play, up);
+    tool(dt, T, play); shoes(dt, T, S0, p, play, up);
   };
   // ----- the light under his shoes
   function shoes(dt, T, S0, p, play, up) {
@@ -249,4 +271,4 @@ function figure(F, E, who) {
   f.cut = () => { f.y = null; f.air = 0; yaw = null; leap = -1; off.set(0, 0, 0); acc.set(0, 0, 0); plat.s = null; cutted = true; A.cut(); if (L.cut) L.cut(); };
   f.head = (o) => F.head(o); f.hand = (o) => A.palm(0, o); f.tool = (o, both = 0) => { A.palm(1, o); if (both > 0) o.lerp(A.palm(0, v3), both / 2); return o; }; return f;
 }
-const same = (p) => p, SIDES = [['l', -1], ['r', 1]];
+const flying0 = (f) => f.sink > 0, same = (p) => p, SIDES = [['l', -1], ['r', 1]];

@@ -11,3 +11,8 @@ export function stand(T) {
   T.step = (s, d = 1 / 60) => { for (let t = 0; t < s - 1e-9; t += d) T.tick(d); T.E.draw(); return [T.E.tris, T.E.calls]; };
   return (T.stand = X);
 }
+// a gadget of plain shapes with the measures of MODELS.md:   TT.FIG.a.gadget({ mesh: gadget(TT, 0xff8a3d) })
+export function gadget(T, color = 0xff8a3d) {
+  const { THREE: X, G } = T, g = new X.Group(), M = (c, k = 'matt') => G.mat(k, { color: c }), add = (n, geo, c, p = [0, 0, 0], to = g, k) => { const m = new X.Mesh(geo, M(c, k)); m.name = n; m.position.set(...p); m.castShadow = true; to.add(m); return m; };
+  add('body', new X.CylinderGeometry(0.025, 0.025, 0.13, 10), 0x3b3f4c); add('shell', new X.CapsuleGeometry(0.058, 0.14, 4, 12).rotateX(Math.PI / 2), 0xf3efe6, [0, 0.13, 0.03]); add('band', new X.TorusGeometry(0.06, 0.012, 6, 16), color, [0, 0.13, 0.05]); const p = new X.Group(); p.name = 'pop'; p.position.set(0, 0.13, 0.13); g.add(p); add('lens', new X.CylinderGeometry(0.052, 0.036, 0.07, 14).rotateX(Math.PI / 2), color, [0, 0, 0.03], p); add('glass', new X.SphereGeometry(0.036, 10, 6), 0xfff2c0, [0, 0, 0.055], p, 'glow'); const t = new X.Object3D(); t.name = 'tip'; t.position.set(0, 0, 0.085); p.add(t); return g;
+}
