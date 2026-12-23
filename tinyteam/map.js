@@ -147,7 +147,7 @@ export async function makeMap({ E, levels = [], low = E.low, onPlay = () => {}, 
   let msgT = 0; const say = (t, s = 2) => { const m = q('.ttm-msg'); m.textContent = t; m.classList.add('on'); msgT = s; };
 
   // ---------- where the van can be: the mats that are open and the roads that lie
-  const R = 1.45, road = LINKS.map(() => 0), pips = { a: false, b: false }; let near = null, T = 0, driver = 'a', held = { a: false, b: false }, was = { a: {}, b: {} }, shown = false, fold = null, target = null, horn = 0, still = 0, goal = null;
+  const R = 1.45, road = LINKS.map(() => 0), pips = { a: false, b: false }; let near = null, ahead = null, T = 0, driver = 'a', held = { a: false, b: false }, was = { a: {}, b: {} }, shown = false, fold = null, target = null, horn = 0, still = 0, goal = null;
   const open = (l) => LV.slice(0, LV.indexOf(l) + 1).every((x) => x.ready && SAVE.total >= x.need);   // (a level that is not ready: its road stays rolled up)
   const nearest = (x, z) => { let n = null; for (const l of LV) { const p = pad(l); if (Math.hypot(x - p.x, z - p.z) < 3.9) n = l; } return n || (wait.near(x, z) ? LV.find((l) => !open(l)) : null); };   // (at a sign, or in front of the next road that is still rolled up)
   const dist = (x, z) => { let d = 1e9; LV.forEach((l, i) => { if (!i || road[i - 1] >= 1) d = Math.min(d, box2(x, z, l.x, l.z, l.w / 2, l.d / 2, 2.4)); }); LINKS.forEach((k, i) => { if (road[i] < 1) return; const hx = k.dx ? k.L / 2 + 2 : ROAD / 2 + 0.25, hz = k.dz ? k.L / 2 + 2 : ROAD / 2 + 0.25; d = Math.min(d, box2(x, z, (k.a.x + k.b.x) / 2, (k.a.z + k.b.z) / 2, hx, hz, 0.4)); }); return d; };
@@ -182,7 +182,7 @@ export async function makeMap({ E, levels = [], low = E.low, onPlay = () => {}, 
     VAN.v += (want - VAN.v) * (1 - Math.exp(-dt * (want > VAN.v ? 2.6 : 5))); const sx = Math.sin(VAN.yaw), sz = Math.cos(VAN.yaw), v0 = VAN.v; VAN.x += sx * VAN.v * dt; VAN.z += sz * VAN.v * dt; VAN.nx = 0; VAN.nz = 0;
     if (keepIn(VAN, R)) { const into = -(sx * VAN.nx + sz * VAN.nz); if (into > 0.05) { VAN.v *= Math.exp(-dt * 9 * into); if (v0 > 7 && into > 0.55) { VAN.squash = 1; VAN.v *= 0.35; play('bump'); MAG.puff(vt.set(VAN.x + sx * 2, 0.6, VAN.z + sz * 2), { n: 9, size: 1.3 }); } } }
     // at a sign: everybody presses
-    near = fold ? null : nearest(VAN.x, VAN.z); if (!near || !open(near)) pips.a = pips.b = false;
+    near = fold ? null : nearest(VAN.x, VAN.z); if (near && near !== ahead && open(near)) { ahead = near; if (snd && snd.load) snd.load(near.id); } /* (its music is worked out while the van stands at the sign) */ if (!near || !open(near)) pips.a = pips.b = false;
     for (const w of ['a', 'b']) { const j = !!(input[w] || {}).jump || (w === SAVE.me && tap); if (j && !held[w] && near) { if (open(near)) { pips[w] = SAVE.mode === 'solo' ? true : !pips[w]; play('press'); } else { play('no'); card.animate([{ marginLeft: 0 }, { marginLeft: '-12px' }, { marginLeft: '12px' }, { marginLeft: 0 }], 260); } } held[w] = j; was[w] = { m: on[w], p: !!(input[w] || {}).power }; } tap = false;
     if (near && open(near) && (SAVE.mode === 'solo' ? pips.a || pips.b : pips.a && pips.b)) { const id = near.id; pips.a = pips.b = false; held.a = held.b = true; play('go'); onPlay(id); }
     // the next road

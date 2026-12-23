@@ -22,7 +22,7 @@ import { makeFigures } from './figs.js?v=2';
 import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=8';
 import { startScene, AREA } from './start.js?v=5';
 import { LEVELS, MAPFILE } from './levels.js?v=11';
-import { makeSound } from './sound.js?v=3';
+import { makeSound } from './sound.js?v=4';
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
