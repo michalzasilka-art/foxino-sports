@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rock import Block, Stone, Wall, shade, smax, sst, noise, hexl  # noqa
 from dress import write_glb, rock_mesh, cushion_mesh, parts, Both, lerp, soft, tidy  # noqa
 from ice import Falls, icicle  # noqa
+from forms import answers  # noqa
 from rules import Rules, LANES, ME, ROW  # noqa
 import plants  # noqa
 A = sys.argv[sys.argv.index("--") + 1:]
@@ -49,8 +50,13 @@ W.add(B(-0.72, 0.62, 16.75, 17.42, 1.05, tx=0.06, sb=0.9, sl=0.03, sr=0.03, rb=-
       B(-3.62, -2.74, 16.70, 17.42, 1.12, tx=0.05, sb=0.8, sl=0.03, sr=0.03, rb=0.12, cut=dict(bl=0.24, br=0.24), **D), B(5.68, 8.4, 16.65, 17.42, 1.25, tx=-0.05, sb=0.7, sl=0.03, sr=0.8, rb=-0.12, cut=dict(bl=0.5, tr=0.5), **D),
       B(-8.4, -5.68, 16.75, 17.42, 1.15, tx=0.06, sb=0.7, sl=0.8, sr=0.03, rb=0.1, cut=dict(br=0.5, tl=0.5), **D), B(-7.5, 7.5, 17.05, 17.42, 0.10, st=0.03, sb=0.7, fac=0.03))
 W.over(lambda X, Y: np.where(Y > 17.42, -9.0 + 0.0 * X, 9.0), 0.03, 1)
+# the end towers start ON world 3's ledge (its front: 1.30 at the right one, 1.22 at the left one) and grow out over it; what is below y 0 stays inside the ledge
+foot_ = lambda X: np.where(X > 0, 1.15 - 0.9 * np.maximum(X - 7.4, 0), 1.05 - 0.9 * np.maximum(-7.2 - X, 0))
+under = lambda X, Y: np.where(Y < -0.2, -0.90, 9.0)                                     # (the pillars between them end behind the hollows of the ledge)
+W.over(lambda X, Y: np.where(np.abs(X) < 5.35, under(X, Y), foot_(X) + np.where(Y < 0, -0.25, 0.8 * Y)), 0.06, 1)
 F = lambda *a, **k: B(*a, **{**dict(fac=0.05, nf=2, e=0.045, sl=0.1, sr=0.1, st=0.1, sb=0.1, back=-0.6), **k})
 W.soften(0.014, 1.2, 3)
+answers(W, R)                                                                                           # (a question can come at the spare rows after a fall: no pillar before the left answer)
 W.over(lambda X, Y: R.front(X, Y) - 0.05, 0.06, 1)                                                      # the ice always lies in front of the rock
 print("rock", W.g.n, round(time.time() - t0, 1), flush=True)
 
@@ -67,10 +73,13 @@ V.cut(Stone(ME - 0.42, 11.68, -0.25, 0.86, 0.60, 1.10, 12, n=14), Stone(ME + 0.3
 R.apply(V, k=0.05)
 V.add(Falls(ME - 1.2, ME + 1.2, 10.6, 13.0, -1.02, w=0.34, amp=0.16, swell=0.10, hem=0.1, thick=0.6, seed=33, side=0), k=0.06)                              # a fall inside it
 # free of the routes: the column in the crevasse, curtains on the towers and under the balconies
-V.add(Falls(3.45, 3.75, 4.75, 8.95, 0.17, w=0.20, amp=0.08, swell=-0.08, hem=0.8, thick=0.55, seed=5, side=0.12), Falls(3.05, 3.60, -1, 2.9, 0.10, w=0.30, amp=0.10, swell=0.35, hem=0.1, thick=0.8, seed=8),
-      Falls(6.55, 8.35, 5.3, 11.2, 1.36, w=0.52, amp=0.26, swell=-0.30, hem=1.3, thick=0.9, seed=11), Falls(-8.2, -6.35, 7.4, 13.0, 1.05, w=0.5, amp=0.24, swell=-0.15, hem=1.2, thick=0.8, seed=19),
-      Falls(-0.90, 0.02, 5.7, 8.3, 0.80, w=0.24, amp=0.12, swell=-0.22, hem=0.9, thick=0.5, seed=23), Falls(-3.72, -2.76, 8.9, 11.6, 0.76, w=0.26, amp=0.12, swell=-0.22, hem=1.0, thick=0.6, seed=29), k=0.05)
-V.over(lambda X, Y: np.where(Y > 17.34, -9.0 + 0.0 * X, 9.0), 0.03, 1).over(R.front, 0.05, 1)
+V.add(Falls(3.45, 3.75, 4.75, 8.95, 0.17, w=0.20, amp=0.08, swell=-0.08, hem=0.8, thick=0.55, seed=5, side=0.12, tip=1.4), Falls(3.05, 3.60, -1, 2.9, 0.10, w=0.30, amp=0.10, swell=0.35, hem=0.1, thick=0.8, seed=8),
+      Falls(6.55, 8.35, 5.3, 11.2, 1.36, w=0.52, amp=0.26, swell=-0.30, hem=1.3, thick=0.9, seed=11, tip=0.9), Falls(-8.2, -6.35, 7.4, 13.0, 1.05, w=0.5, amp=0.24, swell=-0.15, hem=1.2, thick=0.8, seed=19, tip=0.9),
+      Falls(-0.90, 0.02, 5.7, 8.3, 0.80, w=0.24, amp=0.12, swell=-0.22, hem=0.9, thick=0.5, seed=23, tip=1.3), Falls(-3.72, -2.76, 8.9, 11.6, 0.76, w=0.26, amp=0.12, swell=-0.22, hem=1.0, thick=0.6, seed=29, tip=1.3), k=0.05)
+# deep in the crevasse on his right the ice goes on from top to bottom (else there is a dark slit beside his fall)
+V.add(*[Falls(2.86, 3.80, a, b, d, w=0.26, amp=0.09, swell=0.06, hem=0.3, thick=0.9, seed=s) for a, b, d, s in ((-1.5, 5.6, -0.20, 37), (5.0, 11.4, -0.25, 38), (10.8, 17.6, -0.21, 39))], k=0.04)
+V.over(lambda X, Y: np.where(Y > 17.34, -9.0 + 0.0 * X, under(X, Y)), 0.03, 1).over(R.front, 0.05, 1)
+answers(V, R)
 print("ice", round(time.time() - t0, 1), flush=True)
 both = Both(W.g, V.g)
 near = both
@@ -104,7 +113,7 @@ print("meshes", len(rock[4]), len(ice[4]), len(snow[4]), round(time.time() - t0,
 b, rs = plants.Bag(), np.random.RandomState(4)
 o_at = lambda p: float(np.clip(shade(both, np.array([p], np.float32), np.array([[0, 0.3, 0.95]], np.float32))[0] * 1.1, 0.3, 1))
 for xa, xb, yg, Lm in ((-0.95, 0.05, 7.75, 0.55), (-0.78, 0.08, 12.95, 0.8), (-3.85, -2.65, 11.1, 0.5), (6.3, 8.2, 9.7, 0.9), (-7.8, -6.15, 11.7, 1.1), (-0.95, 0.68, 16.8, 0.9), (2.75, 3.88, 16.85, 0.9), (-3.95, -2.5, 16.75, 1.1), (5.5, 7.9, 16.7, 1.1), (-7.9, -5.45, 16.8, 1.2), (3.0, 3.7, 14.7, 0.6),
-                       (0.25, 0.95, 16.45, 0.5), (2.45, 3.0, 16.4, 0.5), (0.3, 0.9, 7.8, 0.5), (2.5, 3.0, 7.8, 0.45), (0.3, 0.9, 12.3, 0.5), (2.5, 3.0, 12.3, 0.45), (0.3, 0.9, 4.0, 0.4), (2.5, 3.0, 4.0, 0.4), (3.65, 4.0, 8.4, 0.5), (0.80, 2.60, 12.42, 0.42), (5.3, 6.0, 8.4, 0.6), (5.3, 6.0, 12.8, 0.6), (-2.6, -2.35, 11.2, 0.5), (-5.9, -5.4, 10.4, 0.6), (-5.9, -5.4, 6.2, 0.6)):
+                       (0.25, 0.95, 16.45, 0.5), (2.45, 3.0, 16.4, 0.5), (0.3, 0.9, 7.8, 0.5), (2.5, 3.0, 7.8, 0.45), (0.3, 0.9, 12.3, 0.5), (2.5, 3.0, 12.3, 0.45), (0.3, 0.9, 4.0, 0.4), (2.5, 3.0, 4.0, 0.4), (3.65, 4.0, 8.4, 0.5), (0.80, 2.60, 12.42, 0.42), (-0.88, 0.0, 5.55, 0.6), (3.42, 3.78, 4.6, 0.7), (6.5, 8.3, 5.2, 0.8), (-8.1, -6.4, 7.3, 0.9), (-3.7, -2.8, 8.75, 0.7), (5.3, 6.0, 8.4, 0.6), (5.3, 6.0, 12.8, 0.6), (-2.6, -2.35, 11.2, 0.5), (-5.9, -5.4, 10.4, 0.6), (-5.9, -5.4, 6.2, 0.6)):
     x = xa
     while x < xb:
         ys = np.arange(yg + 0.45, yg - 0.75, -0.03)
@@ -118,12 +127,23 @@ for xa, xb, yg, Lm in ((-0.95, 0.05, 7.75, 0.55), (-0.78, 0.08, 12.95, 0.8), (-3
         L = Lm * rs.uniform(0.25, 1.0) ** 1.3 + 0.10
         root = np.array([(best[0] + a, best[1] + 0.09, best[2] + c) for a, c in ((0, 0), (0.03, 0), (-0.03, 0), (0, 0.04))], np.float32) if best else None      # its root is really inside
         if best and both.at(root).max() < -0.03 and (best[2] < -0.3 or min(abs(x - q) for q in LANES) > 0.70) and R.free(x, best[1] - L) and R.free(x, best[1] - 0.1):
-            icicle(b, best, L, 0.030 + 0.055 * L * rs.uniform(0.8, 1.2), rs, ICE_L, ICE_M * 0.9 + ICE_L * 0.1, o=o_at((x, best[1] - 0.2, best[2] + 0.1)))
+            rr, a = 0.030 + 0.055 * L * rs.uniform(0.8, 1.2), np.linspace(0, 6.283, 9)[:-1]
+            for up, bk in ((0, 0), (0.04, 0), (0.04, 0.05), (0.09, 0.05), (0.09, 0.10), (0.15, 0.10), (0.15, 0.16), (0.22, 0.16)):                      # deeper, until its whole upper end is in the ice or the rock
+                ring = np.stack([best[0] + 1.25 * rr * np.cos(a), np.full(8, best[1] + 0.10 * L + up), best[2] - bk + 1.25 * rr * np.sin(a)], 1).astype(np.float32)
+                if both.at(ring).max() < -0.012:
+                    break
+            else:
+                x += rs.uniform(0.07, 0.17)
+                continue
+            best = (best[0], best[1] + up, best[2] - bk)
+            icicle(b, best, L + up, rr, rs, ICE_L, ICE_M * 0.9 + ICE_L * 0.1, o=o_at((x, best[1] - 0.2, best[2] + 0.1)))
         x += rs.uniform(0.07, 0.17)
 for sx, sy, sd, sh, r in ((-0.80, 11.12, -0.50, 0.42, 0.075), (-0.60, 11.06, -0.66, 0.24, 0.06), (0.48, 11.08, -0.60, 0.50, 0.085), (0.66, 11.10, -0.44, 0.26, 0.06), (0.88, 11.16, -0.55, 0.36, 0.07)):          # stumps where it drips
-    ys = np.arange(sy + 0.25, sy - 0.5, -0.01)
+    ys = np.arange(sy + 0.25, sy - 1.3, -0.01)
     v = both.at(np.stack([np.full(len(ys), ME + sx), ys, np.full(len(ys), sd)], 1).astype(np.float32))
-    icicle(b, (ME + sx, ys[np.argmax(v < -0.02)], sd), -sh, r, rs, ICE_L, ICE_L * 0.7 + ICE_M * 0.3, o=0.8)
+    if not (v < -0.02).any():
+        continue
+    icicle(b, (ME + sx, ys[np.argmax(v < -0.02)] - 0.9 * r, sd), -sh - 0.9 * r, r, rs, ICE_L, ICE_L * 0.7 + ICE_M * 0.3, o=0.8)
 hang = [a if i < 3 else a.reshape(-1, 3) for i, a in enumerate(b.out())]
 print("icicles", len(hang[3]), flush=True)
 
