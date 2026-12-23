@@ -9,7 +9,7 @@
 //   B.update(rdt, camera);                                     // every frame, after the camera stands: the plates follow their bubbles, never leave the screen, never cover each other
 //   B.top = 220;  B.rect(k)                                    // px: no plate above this line (the question's foot)
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { toyMaterial } from './toykit.js?v=3';
+import { toyMaterial } from './toykit.js?v=4';
 import { COLORS, SHAPES, INK, shapeSVG as svg, fitWord } from './toyask.js?v=3';
 const TICK = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#3db66b" stroke="${INK}" stroke-width="5"/><path d="M13.5 25l7.5 7.5L35 17" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const CROSS = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#ff6b5e" stroke="${INK}" stroke-width="5"/><path d="M16 16l16 16M32 16L16 32" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>`;

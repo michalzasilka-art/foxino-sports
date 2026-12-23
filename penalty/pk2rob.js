@@ -3,7 +3,7 @@
 import * as THREE from './lib/three.module.min.js';
 import { GLTFLoader } from './lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { toyMaterial } from '/sports/toy/toykit.js?v=3';
+import { toyMaterial } from '/sports/toy/toykit.js?v=4';
 
 const DIR = '/sports/models/rob2/', V = THREE.Vector3, V3 = V, Q4 = THREE.Quaternion, TAU = Math.PI * 2, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); };
 const KIND = { M_ToyShiny: 'shiny', M_ToyMetal: 'metal', M_Toy: 'plastic', M_ToyCloth: 'cloth', M_ToyGlow: 'glow' };

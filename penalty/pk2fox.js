@@ -2,7 +2,7 @@
 // (the texture was a pinkish magenta), and he wears the toy material, so sun and shade fall on him as on everything else.
 import * as THREE from './lib/three.module.min.js';
 import { loadFoxino } from './foxino-glb.js?v=3';
-import { toyMaterial } from '/sports/toy/toykit.js?v=3';
+import { toyMaterial } from '/sports/toy/toykit.js?v=4';
 import { FOX_H } from './pk2cam.js?v=1';
 const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // magenta fur (hue about 308) turned to purple (about 270); orange, cream, the mouth and the kit keep their colours

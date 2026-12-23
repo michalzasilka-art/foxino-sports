@@ -4,7 +4,7 @@
 // The body never floats and never sinks: after each pose the lowest point of him (foot, knee, hip, hand, head) is put on the grass; in the air he follows `air`.
 import * as THREE from './lib/three.module.min.js';
 import { blankPose, POSES } from './foxino.js';
-import { toyMaterial } from '/sports/toy/toykit.js?v=3';
+import { toyMaterial } from '/sports/toy/toykit.js?v=4';
 
 export const HIT = { kick: 0.26, chip: 0.30, rkick: 0.24, high: 0.40, low: 0.36, mid: 0.36 };   // seconds into the movement: the foot or the hand meets the ball
 const V = THREE.Vector3, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;

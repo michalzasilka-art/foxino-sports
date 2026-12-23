@@ -2,8 +2,8 @@
 // The old look stays at ?penalty=old, and a class (?remote=1) plays on it. Files: pk2logic (rules, questions), pk2cam (sizes), pk2world (stadium), pk2act (movements), pk2shot (kicks and cameras), pk2ask (panel).
 import * as THREE from './lib/three.module.min.js';
 import { makeStage } from '/sports/toy/toystage.js?v=1';
-import { toyWorld, toyMaterial } from '/sports/toy/toykit.js?v=3';
-import { makeToyFx } from '/sports/toy/toyfx.js?v=3';
+import { toyWorld, toyMaterial } from '/sports/toy/toykit.js?v=4';
+import { makeToyFx } from '/sports/toy/toyfx.js?v=4';
 import { makeBubbles } from '/sports/toy/toybubbles.js?v=1';
 import { makeScreens, toyPage } from '/sports/toy/toyui.js?v=1';
 import { QL } from '/sports/perf.js?v=4';
@@ -157,13 +157,13 @@ async function friends() {
 // ---------- every frame
 const him = new THREE.Vector3();
 const frame = (dt, rdt) => {
-  RT += rdt; relay(); if (POD.on) { POD.update(rdt); cupTick(); R.update(rdt, RT, E.camera); him.set(0, 1, 5); W.update(dt, E.camera, him); TW.update(dt); FX.update(dt); E.focusAt.set(0, 0, 5); E.focus = 8; SND.crowd(0.8); return; }
+  RT += rdt; relay(); if (POD.on) { POD.update(rdt); if (POD.on && innerWidth < innerHeight) { const k = Math.min(1, Math.max(0, (POD.t - 1.4) / 1.5)), e = k * k * (3 - 2 * k); E.camTargetPos.y -= 0.65 * e; E.camTargetLook.y += 0.62 * e; } cupTick(); R.update(rdt, RT, E.camera); him.set(0, 1, 5); W.update(dt, E.camera, him); TW.update(dt); FX.update(dt); E.focusAt.set(0, 0, 5); E.focus = 8; SND.crowd(0.8); return; }
   const calm = S.phase === 'menu' || S.phase === 'locker' || S.phase === 'end'; if (S.phase === 'aim' || S.phase === 'wait') { E.timeScale = E.slow = 0.3; SH.askTick(S.u || 0, dt, rdt); } SH.update(dt, rdt); R.update(rdt, RT, E.camera); LK.update(rdt); if (calm) him.set(0, 1, 8); else him.copy(ball.position); W.update(dt, E.camera, him); TW.update(dt); FX.update(dt); B.update(rdt);
   E.focusAt.set(0, 0, calm ? 8 : 5); E.focus = E.camera.position.distanceTo(F.root.position); noise += (noiseTo - noise) * Math.min(1, rdt * 0.9); SND.crowd(S.phase === 'last' ? 0.02 : noise); if (S.playing && S.phase !== 'cheer' && S.phase !== 'end') SND.music({ streak: S.streak, ask: S.phase === 'aim' || S.phase === 'wait' || S.phase === 'answer', slow: S.phase === 'last' || E.slow < 0.6 && S.phase === 'shot' }); };
 
 // ---------- start
 async function begin() {
-  packCard(); SH.menu(); LK.wear(); E.step(0.016, frame); if (FX.warm) FX.warm(); step('Almost ready…', 92); await E.warm((t) => step(t)); step('Ready!', 100); if (!HOLD) E.run(frame, { menu: () => S.phase === 'menu' || S.phase === 'end' });
+  packCard(); SH.menu(); LK.wear(); E.step(0.016, frame); if (FX.warm) FX.warm(); try { cup = W.piece('Trophy'); if (cup) { cup.visible = false; E.scene.add(cup); } SND.prepare(); X.dusk(); E.step(0.8, () => TW.update(0.8)); X.floods(); E.step(1.6, () => TW.update(1.6)); day(); E.step(0.02, frame); } catch (e) { console.warn('early', e); }   /* (the evening's skies, the cup and the sound: made behind the loading screen, so nothing jerks later) */ step('Almost ready…', 92); await E.warm((t) => step(t)); step('Ready!', 100); if (!HOLD) E.run(frame, { menu: () => S.phase === 'menu' || S.phase === 'end' });
   setTimeout(() => { $('loading').classList.add('gone'); window.PS.ready = true; if (LIST) { wake(); addEventListener('pointerdown', wake, { once: true }); if (PARTY) friends(); else play(); return; } $('start').classList.remove('hidden'); mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '' }); }, 60); }
 
 // ---------- test hooks (the names of the old game, so its test tools still work)

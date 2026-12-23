@@ -3,7 +3,7 @@
 import * as THREE from './lib/three.module.min.js';
 import { GLTFLoader } from './lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { toyMaterial, applyToy, WORLDS } from '/sports/toy/toykit.js?v=3';
+import { toyMaterial, applyToy, WORLDS } from '/sports/toy/toykit.js?v=4';
 import { MOODS } from '/sports/mood.js?v=4';
 import { makeSnowfall } from '/sports/xmas.js?v=3';
 import { makeCrowd } from '/sports/toy/crowd/toycrowd.js?v=1';
