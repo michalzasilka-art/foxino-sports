@@ -5,7 +5,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { applyToy, toyMaterial } from '../toy/toykit.js?v=4';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { ULTRA, load as loadU } from '/sports/ultra.js?v=1';
+import { ULTRA, load as loadU } from '/sports/ultra.js?v=2';
 
 const V = 3, DIR = 'models/hp3/';
 // file: [the id in course.json `sets` (or [s, d] of its origin), metres from which on it is drawn lighter, drawn from s .. to s]

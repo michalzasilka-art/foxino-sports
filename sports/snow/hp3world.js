@@ -6,8 +6,8 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { toyMaterial, applyToy, makeField } from '../toy/toykit.js?v=4';
 import { makeFloods, makeGlowLines } from '../toy/toysnow.js?v=1';
 import { sstep } from './hp3track.js?v=1';
-import { makeArena } from './hp3arena.js?v=8';
-import { CRAGS } from './hp3mountain.js?v=6';
+import { makeArena } from './hp3arena.js?v=9';
+import { CRAGS } from './hp3mountain.js?v=7';
 
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2, C3 = (h) => new THREE.Color(h);
 const K = { snow: C3(0xe9f1fc), run: C3(0xf8fbff), rut: C3(0xd3e0f4), hollow: C3(0xc9d8f0), shade: C3(0xa9bbe6), rock: C3(0x5b6078), rock2: C3(0x40435c), ice: C3(0x9ad6f2), deep: C3(0x2a6ba6), stone: C3(0x8b8896), coral: C3(0xff5a4a), wood: C3(0x6d4630), wood2: C3(0x4c3024), wall: C3(0xe9dcc6), steel: C3(0x8f9ab4), dark: C3(0x3a3f58), water: C3(0x1d4a63), red: C3(0xc92f2b), warm: C3(0xffc566), green: C3(0x1f5a4c), green2: C3(0x123c3c) };
