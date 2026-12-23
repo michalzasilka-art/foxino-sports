@@ -277,7 +277,7 @@ def uwindow(b, c, u, n, w=.95, h=1.15, lit=False, shut=None, sill=True, off=.075
         for x, k in ((-.5, .20), (-.12, .08)):                          # the sky in the glass
             b.quad([P(w2 * x, -h2_ * .92, g + .006), P(w2 * (x + k), -h2_ * .92, g + .006), P(w2 * (x + k + .55), h2_ * .92, g + .006), P(w2 * (x + .55), h2_ * .92, g + .006)], [mix('pane2', 'broke', .15), mix('pane2', 'broke', .15), mix('pane2', 'broke', .6), mix('pane2', 'broke', .6)], n)
     fr = lambda a, z, sk, k=1.0, to=None, r=.022: rbox(b, c, u, n, Z, a, (zo - .004, to or t), z, col(frame, k), r=r, skip='F' + sk, tone=(1.0, .95, .6))
-    fr((-w2 - f, w2 + f), (h2_, h2_ + f), '')
+    fr((-w2 - f, w2 + f), (h2_, h2_ + f), 'T' if cap else '')
     fr((-w2 - f, w2 + f), (-h2_ - f, -h2_), 'D')
     fr((-w2 - f, -w2), (-h2_, h2_), 'DT', .97)
     fr((w2, w2 + f), (-h2_, h2_), 'DT', .97)
@@ -288,7 +288,7 @@ def uwindow(b, c, u, n, w=.95, h=1.15, lit=False, shut=None, sill=True, off=.075
     if sill:
         z = -h2_ - f
         rbox(b, c, u, n, Z, (-w2 - f - .07, w2 + f + .07), (off - .02, off + .20), (z - .075, z + .005), 'board', r=.022, skip='F', tone=(1.0, .95, .55))
-        pillow(b, c + Z * (z + .002), u, n, Z, (-w2 - f - .05, w2 + f + .05), (off - .02, off + .185), .11 + .05 * h2(seed, 3), R=.06, nc=2, ns=2, over=.03, seed=seed, hang=.03, prof=0)
+        pillow(b, c + Z * (z + .002), u, n, Z, (-w2 - f - .05, w2 + f + .05), (off - .02, off + .185), .12 + .05 * h2(seed, 3), R=.06, nc=2, ns=1, over=.03, seed=seed, hang=.03, prof=0)
     if cap:
         pillow(b, c + Z * (h2_ + f - .004), u, n, Z, (-w2 - f + .02, w2 + f - .02), (off - .03, t - .004), .055, R=.03, nc=2, ns=0, over=.012, seed=seed + 5, hang=.004, prof=0)
     if shut:
@@ -299,12 +299,13 @@ def uwindow(b, c, u, n, w=.95, h=1.15, lit=False, shut=None, sill=True, off=.075
             sh = lambda x, z, sk, q=1.0, to=off + .055: rbox(b, c + u * a, u, n, Z, x, (off + .004, to), z, col(shut, k * q), r=.016, skip='F' + sk, tone=(1.05, 1.0, .6))
             lo, hi, e = -h2_ - .07, h2_ + .07, .065
             b.quad([P(a - sw / 2 + .02, lo + .02, off + .006), P(a + sw / 2 - .02, lo + .02, off + .006), P(a + sw / 2 - .02, hi - .02, off + .006), P(a - sw / 2 + .02, hi - .02, off + .006)], col(shut, .28), n)
-            sh((-sw / 2, -sw / 2 + e), (lo, hi), 'D')
-            sh((sw / 2 - e, sw / 2), (lo, hi), 'D')
+            sh((-sw / 2, -sw / 2 + e), (lo, hi), 'DT')
+            sh((sw / 2 - e, sw / 2), (lo, hi), 'DT')
+            b.quad([P(a - sw / 2, hi, off), P(a + sw / 2, hi, off), P(a + sw / 2, hi, off + .055), P(a - sw / 2, hi, off + .055)], col(shut, 1.1 * k), Z)
             for z0, z1 in ((lo, lo + .09), (-.035, .035), (hi - .09, hi)):
                 sh((-sw / 2 + e, sw / 2 - e), (z0, z1), 'LR', 1.02, off + .048)
             for z0, z1 in ((lo + .09, -.035), (.035, hi - .09)):
-                m = max(2, slats // 2)
+                m = max(2, slats // 3)
                 for i in range(m):
                     s0, s1 = z0 + (z1 - z0) * (i + .06) / m, z0 + (z1 - z0) * (i + .98) / m
                     x0, x1 = a - sw / 2 + e, a + sw / 2 - e
@@ -326,12 +327,12 @@ def carved(b, o, u, n, x0, x1, z0, z1, co, t=.03, kind=0, back=True):
     for i in range(len(E) - 1):
         (f0, w0), (f1, w1) = E[i], E[i + 1]
         b.quad([P(-w0, f0, t), P(w0, f0, t), P(w1, f1, t), P(-w1, f1, t)], [c(f0), c(f0), c(f1), c(f1)], n)
-        if back and w0 != w1 or back and f1 == 1 or back and f0 == 0:
-            b.quad([P(-w0, f0, 0), P(w0, f0, 0), P(w1, f1, 0), P(-w1, f1, 0)], col(co, .5), -n)
         if w0 == w1:
             continue
         for sd in (-1, 1):
             b.quad([P(sd * w0, f0, 0), P(sd * w0, f0, t), P(sd * w1, f1, t), P(sd * w1, f1, 0)], [col(co, .58), col(co, .74), col(co, .80), col(co, .62)], u * sd + Z * .001)
+    if back:                                                            # (the house side: nobody stands there)
+        b.quad([P(-.96, 0, 0), P(.96, 0, 0), P(.96, 1, 0), P(-.96, 1, 0)], col(co, .5), -n)
     return b
 
 
@@ -396,7 +397,7 @@ def ulamp(b, p, n, s=1.0):
     return b
 
 
-def upile(b, o, u, n, L, H, deep=.72, seed=6, d=.23):
+def upile(b, o, u, n, L, H, deep=.72, seed=6, d=.30):
     """split wood: every piece its own log with a face of rings, a cushion of snow on top"""
     o, u, n = V3(o), V3(u), V3(n)
     b.box(o, u, n, Z, (0, L), (0, deep - .06), (0, H), 'raw2', 'FDT', tone=(.4, .34, .3))
@@ -417,12 +418,10 @@ def upile(b, o, u, n, L, H, deep=.72, seed=6, d=.23):
             face, bark = mix('raw', 'raw2', .2 + .7 * h2(i * 2 + j, seed + 5)), mix('bark', 'log', h2(i + j, seed + 6))
             A = [c + u * px + Z * pz + n * out for px, pz in pts]
             B = [c + u * px * 1.0 + Z * pz + n * (deep - .16) for px, pz in pts]
-            C0 = [c + (p - c - n * out) * .86 + n * (out + .012) for p in A]
             for q in range(kind):
                 t = (q + 1) % kind
                 mo = u * (pts[q][0] + pts[t][0]) + Z * (pts[q][1] + pts[t][1])
                 b.quad([B[q], B[t], A[t], A[q]], [col(bark, .35), col(bark, .35), col(bark, .95 + .4 * (pts[t][1] > 0)), col(bark, .95 + .4 * (pts[q][1] > 0))], mo, 'T', [u * pts[q][0] + Z * pts[q][1], u * pts[t][0] + Z * pts[t][1]] * 1 + [u * pts[t][0] + Z * pts[t][1], u * pts[q][0] + Z * pts[q][1]])
-                b.quad([A[q], A[t], C0[t], C0[q]], [col(bark, .8), col(bark, .8), col(face, .9), col(face, .9)], n)
-                b.tri([C0[q], C0[t], c + n * (out + .016)], [col(face, 1.0), col(face, 1.0), col(face, 1.22)], n)
+                b.tri([A[q], A[t], c + n * (out + .02)], [col(mix(face, bark, .45), .9), col(mix(face, bark, .45), .9), col(face, 1.25)], n)
     pillow(b, o + Z * (H - .02), u, n, Z, (-.06, L + .06), (-.02, deep + .06), .36, R=.2, nc=3, ns=3, over=.06, seed=seed)
     return b

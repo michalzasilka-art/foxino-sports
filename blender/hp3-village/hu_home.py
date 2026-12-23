@@ -18,15 +18,15 @@ EDGE = [(.05, -.03, 0), (-.12, -.10, 0), (-.27, .0, .16), (-.25, .04, .52), (-.0
 EDGE1 = [(.05, -.03, 0), (-.18, -.06, .06), (-.26, .04, .40), (-.05, 0, .86), (.36, 0, 1.0)]
 
 
-def roofsnow(b, W, L, yr, name, sg, seed, q=0, th=TH + .06):
+def roofsnow(b, W, L, yr, name, sg, seed, q=0, th=TH + .06, PITCH=PITCH, spot=None, Q=Q, nv=None):
     """a thick quilt: a rolled lip that hangs over, soft folds where it creeps down, a round ridge, one place where it slid off"""
     board = lambda x: yr + .14 - abs(x) * PITCH
-    sv, sl, sd_ = SLID[name]
+    sv, sl, sd_ = spot or SLID[name]
     E = EDGE if q == 0 else EDGE1
     slide = lambda sx, v: sd_ * sst(1, .35, abs(v - sv) / sl) if sx == sg else 0.0
     inn = (.12, .26, .42, .60, .80, 1.0) if q == 0 else (.3, .62, 1.0)
     xs = [(sx, i, None) for sx in (-1,) for i in range(len(E))] + [(-1, None, t) for t in inn] + [(1, None, t) for t in reversed(inn[:-1])] + [(1, i, None) for i in reversed(range(len(E)))]
-    nv = 12 if q == 0 else 6
+    nv = nv or (12 if q == 0 else 6)
     vs = [(-1, i, None) for i in range(len(E))] + [(0, None, -1 + 2 * (k + 1) / (nv + 1)) for k in range(nv)] + [(1, i, None) for i in reversed(range(len(E)))]
     R = .75
     info = {}
@@ -95,7 +95,7 @@ def shingles(b, W, L, yr, name, sg, seed, slide, q=0):
         v = v0 - .14 * (r % 2)
         k = 0
         while v < v1:
-            w = .20 + .14 * h2(k, seed + r)
+            w = .27 + .17 * h2(k, seed + r)
             if W - slide(sg, v + w / 2) - .5 < x0:
                 t, e = .72 + .55 * h2(k * 1.3, seed + r * 3), .02 * (h2(k, r) - .5)
                 c = mix('board', mix('board2', 'broke', .30), h2(k * 2.1, r + seed))
@@ -114,7 +114,7 @@ def shingles(b, W, L, yr, name, sg, seed, slide, q=0):
     return b
 
 
-def barge(b, p0, p1, n, w=.30, t=.05, co='board', step=.42):
+def barge(b, p0, p1, n, w=.30, t=.05, co='board', step=.58):
     """a gable board with a sawn lower edge, from the eaves p0 to the ridge p1; n = outwards"""
     p0, p1, n = V3(p0), V3(p1), V3(n)
     d = p1 - p0
@@ -180,20 +180,20 @@ def uhome(name, q=0):
             if big:
                 rbeam(b, Q(x, -c + .05, z - .22), Q(x, -L + .34, z - .22), .16, .18, 'log', r=.035, skip='FT', tone=(1, .9, .5))
                 rbeam(b, Q(x, -c + .05, z - .38), Q(x, -L + .60, z - .38), .13, .15, 'log', r=.03, skip='FT', tone=(1, .85, .5))
-        for r_, k in (((-L + .5, L - .5), 26),):                        # icicles under the eaves at the way and under the gable
+        for r_, k in (((-L + .5, L - .5), 24),):                        # icicles under the eaves at the way and under the gable
             for i in range(k):
                 v = r_[0] + (r_[1] - r_[0]) * (i + .8 * h2(i, seed)) / k
                 if abs(v - SLID[name][0]) < SLID[name][1] * .8 or h2(i, seed + 40) < .22:
                     continue
                 H = .10 + .55 * h2(i * 1.7, seed + 4) ** 2.2
-                icicle(b, Q(sg * (W + .10 + .06 * h2(i, 7)), v, board(W) - .10), H, .018 + .036 * H, 4)
+                icicle(b, Q(sg * (W + .10 + .06 * h2(i, 7)), v, board(W) - .10), H, .020 + .038 * H, 3)
         for sd in (-1, 1):
             for i in range(9):
                 x = .5 + (W - .7) * (i + .7 * h2(i, seed + sd)) / 9
                 if h2(i, seed + sd * 3) < .35:
                     continue
                 H = .10 + .36 * h2(i * 2.7, seed + 8 + sd) ** 2
-                icicle(b, Q(sd * x, -L - .10, board(x) - .10), H, .018 + .03 * H, 4)
+                icicle(b, Q(sd * x, -L - .10, board(x) - .10), H, .020 + .032 * H, 3)
     else:
         for x in (-a + .16, 0, a - .16):
             b.beam(Q(x, -c + .05, board(x) - .42), Q(x, -L + .02, board(x) - .42), .2, .26, 'log', skip='TF', tone=(1, .9, .6))
@@ -219,7 +219,7 @@ def uhome(name, q=0):
             f = lambda p, nn, zi, xi: col(mix(c1, c2, .75 * noise(xi * .9 + i * 3, zi * .8 + seed)) if 'plaster' in base else mix('stone', 'stone2', h2(xi, zi)), (.70 if zi == 0 else .80 + .26 * zi / max(1, len(ZZ) - 1)))
             b.sheet(G, f, up=n, m='T')
         else:
-            stones(b, o, u, n, (-r, r), (zf - 3.0, zf), ('stone', 'stone2'), seed=seed + i, w=(.45, 1.0) if fine else (1.0, 1.9), h=.38 if fine else .75, d=.07)
+            stones(b, o, u, n, (-r, r), (zf - 3.0, zf), ('stone', 'stone2'), seed=seed + i, w=(.55, 1.15) if fine else (1.0, 1.9), h=.42 if fine else .75, d=.07)
             b.quad([o - u * r + Z * lo, o + u * r + Z * lo, o + u * r + Z * (zf - 3.0), o - u * r + Z * (zf - 3.0)], col('stone2', .7), n)
         # the timber
         span = (lambda z: (-half(z), half(z))) if k in ('up', 'down') else (lambda z: (-r, r))
@@ -410,10 +410,10 @@ def udoor(b, B, at, base, seed, q, zf):
     oo = P(0, 2.80, 0)
     for i in range(6):                                                  # boards of the roof, seen from below and in front
         x0 = -1.16 + 2.32 * i / 6
-        rbox(b, oo, u, s, t, (x0 + .004, x0 + .383), (0, 1.02 + .03 * h2(i, seed)), (-.03, .022), col('board', .85 + .3 * h2(i, seed + 1)), r=.012, skip='F', tone=(1, .95, .55))
+        rbox(b, oo, u, s, t, (x0 + .004, x0 + .383), (0, 1.02 + .03 * h2(i, seed)), (-.03, .022), col('board', .85 + .3 * h2(i, seed + 1)), r=.012, skip='FLRT', tone=(1, .95, .55))
     rbox(b, oo, u, s, t, (-1.19, 1.19), (1.0, 1.05), (-.10, .035), 'beam', r=.018, tone=(1.1, 1, .55))
-    pillow(b, oo + t * .018, u, s, t, (-1.17, 1.17), (.0, 1.04), .30, R=.16, nc=3, ns=3, over=.10, seed=seed + 4, hang=.07, lump=.22)
-    uicicles(b, oo + s * 1.10 - u * 1.05 - Z * .02, oo + s * 1.10 + u * 1.05 - Z * .02, 9, seed=seed + 6, lo=.07, hi=.34, k=4)
+    pillow(b, oo + t * .018, u, s, t, (-1.17, 1.17), (.0, 1.04), .30, R=.16, nc=2, ns=4, over=.10, seed=seed + 4, hang=.07, lump=.22)
+    uicicles(b, oo + s * 1.10 - u * 1.05 - Z * .02, oo + s * 1.10 + u * 1.05 - Z * .02, 7, seed=seed + 6, lo=.08, hi=.36, k=3)
     ulamp(b, P(1.28, 1.72, e), n, 1.0)
     b.lamps.append((P(0, 1.6, 1.4), 5.0, .7))
 
@@ -454,7 +454,7 @@ def uchimney(b, p, z0, z1, w=.8, q=0, seed=1, vis=None):
     r = w / 2
     b.box(o, X, Y, Z, (-r + .02, r - .02), (-r + .02, r - .02), (z0, z1), 'stone2', 'DT', tone=(1, .5, .6))
     z0 = vis if vis is not None else z0
-    m = max(3, round((z1 - z0) / .27))
+    m = max(3, round((z1 - z0) / .34))
     for i in range(m):                                                  # courses of squared stones, two to a side, broken joints
         a0, a1 = z0 + (z1 - z0) * i / m + .012, z0 + (z1 - z0) * (i + 1) / m - .012
         f = .16 if i % 2 else -.16
@@ -469,7 +469,7 @@ def uchimney(b, p, z0, z1, w=.8, q=0, seed=1, vis=None):
             rbox(b, o, X, Y, Z, tuple(sorted((sx * (r - .16), sx * (r + .02)))), tuple(sorted((sy * (r - .16), sy * (r + .02)))), (z1 + .11, z1 + .40), 'stone3', r=.03, skip='DT')
     b.box(o, X, Y, Z, (-r + .12, r - .12), (-r + .12, r - .12), (z1 + .12, z1 + .38), 'dark', 'DT', tone=(1, .5, 1))
     rbox(b, o, X, Y, Z, (-r - .15, r + .15), (-r - .15, r + .15), (z1 + .39, z1 + .49), 'stone', r=.035, tone=(1.0, .95, .5))
-    pillow(b, o + Z * (z1 + .485), X, Y, Z, (-r - .13, r + .13), (-r - .13, r + .13), .42, R=.22, nc=4, ns=1, over=.07, seed=seed, hang=.05, lump=.2)
+    pillow(b, o + Z * (z1 + .485), X, Y, Z, (-r - .13, r + .13), (-r - .13, r + .13), .42, R=.22, nc=3, ns=1, over=.07, seed=seed, hang=.05, lump=.2)
     return b
 
 

@@ -12,7 +12,7 @@ os.environ.setdefault('COURSE', os.path.join(MOD, 'course.json'))
 import hu_lib as L  # noqa: E402
 
 OLD = json.load(open(os.path.join(MOD, 'hp3-village.json')))
-ONLY = [x for x in os.environ.get('ONLY', '').split(',') if x]
+ONLY = [x for x in os.environ.get('ONLY', 'home_l1,home_l2,home_r1,home_r2').split(',') if x]                       # the four houses at the way; the ones behind them stay as shipped (the lead's order)
 
 
 def street():
@@ -23,7 +23,7 @@ def street():
         if ONLY and n not in ONLY:
             out[n] = dict(levels=[{'lantern': ST.lantern, 'sledge': ST.sledge}[n](q) for q in (0, 1)] if n in ('lantern', 'sledge') else [ST.home(n, q) for q in (0, 1, 2)])
         elif n in ST.SPEC:
-            out[n] = dict(levels=[H.uhome(n, 0), H.uhome(n, 1), ST.home(n, 1), ST.home(n, 2)])
+            out[n] = dict(levels=[H.uhome(n, 0), H.uhome(n, 1), ST.home(n, 1)])
         else:
             out[n] = dict(levels=[{'lantern': ST.lantern, 'sledge': ST.sledge}[n](q) for q in (0, 1)])
         out[n]['place'] = OLD['hp3-street'][n].get('place')
@@ -32,7 +32,10 @@ def street():
 
 def forest():
     import hu_forest as F
-    return F.pieces()
+    out = F.pieces()
+    out['spruce']['steps'] = out['spruce_b']['steps'] = [22, 48, 90, 150]
+    out['spruce_c']['steps'] = [10, 26, 55, 110]
+    return out
 
 
 GROUPS = {'hp3-street': street, 'hp3-forest': forest}
