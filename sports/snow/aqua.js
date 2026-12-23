@@ -18,8 +18,8 @@ import { makeSound } from './mtb2snd.js?v=2';
 import { makeAquaFx } from './aq3fx.js?v=1';
 import { makeBig } from './aq3big.js?v=1';
 import { addAqua3 } from './aqua3.js?v=1';
-import { applyToy, toyMaterial, toyTone } from '../toy/toykit.js?v=3';
-import { makeToyFx } from '../toy/toyfx.js?v=3';
+import { applyToy, toyMaterial, toyTone } from '../toy/toykit.js?v=4';
+import { makeToyFx } from '../toy/toyfx.js?v=5';
 import { QL } from '/sports/perf.js?v=4';
 import { isMuted } from '/penalty/sound.js';
 import { MOODS } from '../mood.js?v=4';   // (the same module the engine uses)
