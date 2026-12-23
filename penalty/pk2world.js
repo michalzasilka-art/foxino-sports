@@ -9,7 +9,7 @@ import { makeSnowfall } from '/sports/xmas.js?v=3';
 import { makeCrowd } from '/sports/toy/crowd/toycrowd.js?v=1';
 import { G } from './pk2cam.js?v=1';
 
-const MODEL_V = 2, XMAS = /^(Tree|Presents|Garland|Snow)/, V3 = THREE.Vector3;
+const MODEL_V = 3, XMAS = /^(Tree|Presents|Garland|Snow)/, V3 = THREE.Vector3;
 // the last kick: first the sun is gone and the lamps are out, then the floodlights: he and the goal stand in white light, the stand sinks into blue
 { const s = WORLDS.stadium, add = (n, w) => { WORLDS[n] = { ...s, ...w }; const q = WORLDS[n]; MOODS['toy-' + n] = { ...MOODS['toy-stadium'], top: q.skies[0], hor: q.skies[2], ridge: [q.skies[2], q.skies[2], q.skies[2]], sun: q.sun[0], grade: { ...MOODS['toy-stadium'].grade, vig: q.vig } }; };
   add('pkdusk', { sky: 0x1a2468, shadow: 0x1c2170, sun: [0x8fa0ff, 30], skies: [0x0b1240, 0x1d2a74, 0x4a4aa8], cloud: 0x2c3a8c, clouds: 0.5, dark: 1, soft: 0.8, lean: 0.36, air: 0.7, warm: 0.2, rim: 2.6, vig: 0.9, dim: 0x5d66b8, farK: 0.5, lamp: 0x8fa0ff, lampK: 0, lampH: 0, glow: [0x5a5bd0, 0.2], stars: 0.6, kick: [0xaebcff, 0x5f7dff], rimC: 0xc4ccff });
