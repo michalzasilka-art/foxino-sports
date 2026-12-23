@@ -1039,7 +1039,7 @@ function doMove(C, fast) {
   if (isLedge(C.hr) && C.hr > 0) { startMove(C, 'mantle', 1.3); return; }
   { const g = C === S.me && ACT.gapAt(C.hr); if (g) { ACT.leap(C, g); return; } }   // (rock without holds: the leap, the rope)
   if (C.hr + SP > TOPR) return;
-  C.hr += SP; startMove(C, 'move', Math.max(SP === 2 ? QB_MIN_DUR : QB_MIN_DUR / 2, (SP === 2 ? (fast ? 0.64 : 0.85) : fast ? 0.32 : 0.6) / paceOf(C))); climbPuff(C);   // (spaced: two rows a move, the same pace; v177: a quick answer's pace)
+  C.hr += SP; startMove(C, 'move', Math.max(SP === 2 ? (C === S.me && S.rush > 1.7 ? 0.43 : QB_MIN_DUR) : QB_MIN_DUR / 2, (SP === 2 ? (fast ? 0.64 : 0.85) : fast ? 0.32 : 0.6) / paceOf(C))); climbPuff(C);   // (spaced: two rows a move, the same pace; v177: a quick answer's pace)
 }
 
 // ---------- the world: B3's tiles over the routes, a wall made here round them ----------
@@ -1568,7 +1568,7 @@ export default {
       // the bot: taps three times a second, holds on through every gust
       if (BOT && BOT !== 'idle') { S.botT -= dt; if (S.botT <= 0) { S.botT = 0.33; if (!/[?&]notap=1/.test(location.search)) S.taps = Math.min(3, S.taps + 1); } S.held = !!S.hold && !/[?&]nohold=1/.test(location.search); }   /* (tests: &notap=1: his own pace) */
       stepClimber(E, C, dt); dropTick(E, C); if (S.planF !== S.falls) { S.planF = S.falls; S.planN = true; } if (S.planN && !C.fall && !S.q) { S.planN = false; if (S.qi < NQ && myStop(S.qi) - C.hr > STOP_FAR) replanStops(S.qi, C.hr); }   /* (after a fall the stops are planned again at once: the moments look at the next one) */
-      ACT.tick(E, C, dt, rdt); const far = S.qi < NQ ? myStop(S.qi) - C.hr : 0, wait = !S.q && !C.fall && (ACT.wait(C) || far > STOP_GAP && far <= STOP_FAR);   /* (its board would hang out of the picture: he hurries nearer first) */ S.rush = S.hold ? 0 : wait ? 1.7 : S.q && S.q.r && S.q.r.ok ? 1.35 : 0;   /* (nothing to read: he hurries) */
+      ACT.tick(E, C, dt, rdt); const far = S.qi < NQ ? myStop(S.qi) - C.hr : 0, wait = !S.q && !C.fall && (ACT.wait(C) || far > STOP_GAP && far <= STOP_FAR);   /* (its board would hang out of the picture: he hurries nearer first) */ S.rush = S.hold ? 0 : wait || S.qi >= NQ && !S.q && !C.fall ? 1.95 : S.q && S.q.r ? (S.q.r.ok ? 1.65 : 1.2) : 0;   /* (nothing to read: he hurries) */
       if (C.st === 'stand' && C.hr === TOPR) { S.phase = 'summit'; S.finT = S.t; C.st = 'summit'; }
       else if (C.st === 'stand' && (C.standT -= dt) <= 0) { startMove(C, 'grab', 0.5); }
       // the question: up ASK_AHEAD rows before its stop, at least 3 s after the last answer, never in a gust
