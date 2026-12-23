@@ -61,6 +61,7 @@ def rays(name, P, eyes, n, spread=.8, own=None, names=None):
     return bool(back or flick)
 
 
+EYES['summit-low'] = EYES['summit']
 for g in GR:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.join(D, g + '-full.glb'))
@@ -79,7 +80,7 @@ for g in GR:
         if not k.startswith(OPEN):
             V = P[k][0]
             c, s = V3((V.min(0) + V.max(0)) / 2), float(np.linalg.norm(V.max(0) - V.min(0))) / 2
-            low = g in ('camp', 'summit')                                                                    # what stands on the ground is not looked at from below
+            low = g in ('camp', 'summit', 'summit-low')                                                                    # what stands on the ground is not looked at from below
             E = [(c + V3(a).normalized() * s * 2.6, c, .42) for a in itertools.product((-1, 0, 1), repeat=3) if any(a) and not (low and a[2] < 0) and not (g in ('gear', 'board') and not k.startswith(LOOSE) and a[1] >= 0)]
             odd += rays(g + ' ' + k, [P[k]], E, 500, names=[k])
     print('QAS', g, len(OB), 'pieces, with errors:', bad, '| pieces with odd rays:', odd, '| triangles', sum(len(f) for _, f in P.values()), flush=True)

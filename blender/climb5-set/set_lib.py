@@ -293,3 +293,90 @@ def ground(x, d, name='foot-1', z=3.0):
         _gt[name] = wall_tree(name)
     h = _gt[name].ray_cast(V3((x, -d, z)), V3((0, 0, -1)))
     return h[0].z if h[0] is not None else None
+
+
+def seen(N, eyes, skip=(), alone=False, seed=3, proof=()):
+    """takes away the faces no lens ever sees: turned away from every eye, or behind something else from all of them. A face stays when one of its four points is seen from one eye, and so do its neighbours over an edge.
+    N = the pieces of the file, eyes in the file's axes. skip = pieces that move or are see-through: they neither hide anything nor lose faces; alone = every piece hides only itself.
+    proof = other eyes: from each 1,500 looks go out, and what they meet first stays; the last third only counts what is missing then (printed)"""
+    names = [n for n in N if n.get('mesh') and not any(n['name'].startswith(k) for k in skip)]
+    out = {}
+    eyes = np.array(eyes, np.float64)[np.random.RandomState(seed).permutation(len(eyes))]
+    EY = [V3(e) for e in eyes]
+    for group in ([[n] for n in names] if alone else [names]):
+        T0, L, o = [], [], 0
+        for n in group:
+            at = np.array(n.get('at') or (0, 0, 0), np.float64)
+            for i, (m, (P, _, _, I)) in enumerate(n['mesh']):
+                L.append((n, i, m, o, len(I)))
+                T0.append((np.asarray(P, np.float64) + at)[np.asarray(I)])
+                o += len(I)
+        T_ = np.concatenate(T0)
+        tree = BVHTree.FromPolygons([tuple(p) for p in T_.reshape(-1, 3)], [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(o)])
+        nor = np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0])
+        nor /= np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-12)
+        c = T_.mean(1)
+        pts = np.stack([c] + [.75 * T_[:, k] + .25 * c for k in range(3)], 1) + nor[:, None] * .002
+        front = ((eyes[None] - c[:, None]) * nor[:, None]).sum(2) > 0                                       # faces x eyes
+        ok = np.zeros(o, bool)
+        for i in range(o):
+            Q = [V3(p) for p in pts[i]]
+            for e in np.nonzero(front[i])[0]:
+                for q in Q:
+                    v = EY[e] - q
+                    d = v.length
+                    if tree.ray_cast(q, v / d, d)[0] is None:
+                        ok[i] = True
+                        break
+                if ok[i]:
+                    break
+        _, w = np.unique(np.round(T_.reshape(-1, 3) / .0005).astype(np.int64), axis=0, return_inverse=True)
+        ed = {}
+        for i, t in enumerate(w.reshape(-1, 3).tolist()):
+            for a, b in ((0, 1), (1, 2), (2, 0)):
+                ed.setdefault((min(t[a], t[b]), max(t[a], t[b])), []).append(i)
+        keep, any_ = ok.copy(), front.any(1)
+        for v in ed.values():
+            if any(ok[i] for i in v):
+                for i in v:
+                    keep[i] |= any_[i]
+        rs, miss, hits, where = np.random.RandomState(9), 0, 0, []
+        for ie, e in enumerate(proof):
+            aim = T_[rs.randint(0, o, 1500)].mean(1) + rs.uniform(-.02, .02, (1500, 3))
+            for t in aim:
+                d = V3(t) - V3(e)
+                h = tree.ray_cast(V3(e), d.normalized())
+                if h[0] is not None and front_of(T_[h[2]], e):
+                    hits += 1
+                    if not keep[h[2]] and ie < len(proof) * 2 // 3:
+                        keep[h[2]] = True
+                    elif not keep[h[2]]:
+                        miss += 1
+                        where.append((next(n['name'] for n, _, _, a, k in L if a <= h[2] < a + k), round(float(np.degrees(np.arcsin(min(1, np.sqrt(area(T_[h[2]])) / h[3])))), 2)))
+        if len(proof):
+            print('KIT holes', miss, 'of', hits, 'looks', sorted(where, key=lambda w: -w[1])[:8], '(piece, size in degrees)')
+        for n, i, m, a, k in L:
+            P, Nn, C, I = n['mesh'][i][1]
+            q = keep[a:a + k] if m not in ('M_ToyLeaf', 'M_ToyFlag') else np.ones(k, bool)
+            u, j = np.unique(np.asarray(I)[q], return_inverse=True)
+            n['mesh'][i] = (m, (np.asarray(P)[u], np.asarray(Nn)[u], np.asarray(C)[u], j.reshape(-1, 3))) if len(u) else None
+            x, y = out.get(n['name'], (0, 0))
+            out[n['name']] = (x + k, y + int(q.sum()))
+        for n in group:
+            n['mesh'] = [m for m in n['mesh'] if m]
+    print('KIT faces', out)
+    return N
+
+
+def area(t):
+    return float(np.linalg.norm(np.cross(t[1] - t[0], t[2] - t[0]))) / 2
+
+
+def front_of(t, e):
+    return float(np.cross(t[1] - t[0], t[2] - t[0]) @ (np.array(e) - t[0])) > 0
+
+
+def around(lo, hi, n, seed=1):
+    """n places in a box, spread evenly"""
+    k = np.arange(1, n + 1)[:, None]
+    return (np.array(lo) + np.array(hi) * 0 + ((k * np.array([.8191725134, .6710436067, .5497004779]) + seed * .137) % 1) * (np.array(hi) - np.array(lo))).tolist()

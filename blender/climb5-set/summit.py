@@ -11,6 +11,13 @@ import set_lib
 
 WORLD = True
 INFO, COUNT = {}, []
+LOW = False                                                    # set_kit.py: summit-low
+
+
+def pick(high, low):
+    return low if LOW else high
+
+
 ICE = {k: hexl(v) for k, v in dict(stone="#7f8db4", shade="#5a64a4", light="#d2def2", grass="#eaf1fb", grass_d="#a9c2ea", grass_l="#ffffff").items()}
 LANES = (1.7, -1.7, 4.65, -4.65)
 SUN = V3((-.35, .52, -.78)).normalized()                       # X, y, d: from behind the horn
@@ -64,8 +71,8 @@ def mountain():
     G.D = -smax(-G.D, -f, .12)
     G.blur(1)
     hid = lambda P: (P[:, 2] < -17.6) | (P[:, 1] < -4.7)
-    a = rock_mesh(W, 2300, hid, pal=ICE)
-    b = cushion_mesh(W, G, 3600, hid, pal=ICE)
+    a = rock_mesh(W, pick(2300, 1300), hid, pal=ICE)
+    b = cushion_mesh(W, G, pick(3600, 2200), hid, pal=ICE)
     V, F = [], []
     for P, _, _, _, I in (a, b):
         F += (I + len(V)).tolist()
@@ -102,11 +109,12 @@ def put(g, x, d, a=0, r=.12, sink=.01, s=1.0):
 STEPS = ((0.0, 1.0, 'gold', 'purple'), (1.12, .70, 'white', 'teal'), (-1.12, .45, 'orange', 'blue'), (-2.17, .30, 'cream', 'red'))
 
 
-def medal(c, r, star):
-    g = lathe([(r, 0), (r, .014), (r * .97, .034), (r * .88, .038), (r * .80, .022), (r * .70, .022), (r * .62, .032), (0, .032)], 28).look(c, fn=lambda p, n, h, d: (c, .58 + .22 * n.z + .14 * p.y / r, 0), mat='M_ToyFar')
+def medal(c, r, star, near=True):
+    """a round sign; near = the side the podium's lens stands on; the other side comes 2.5 m close when he stands at the edge: as many corners, a simpler rim"""
+    g = lathe([(r, 0), (r * .97, .034), (r * .87, .038), (r * .78, .022), (r * .66, .032), (0, .032)] if near else [(r, 0), (r * .95, .036), (r * .78, .024), (0, .028)], pick(24, 20)).look(c, fn=lambda p, n, h, d: (c, .58 + .22 * n.z + .14 * p.y / r, 0), mat='M_ToyFar')
     if star:
         P = [((r * (.52 if i % 2 == 0 else .23)) * math.sin(i * math.pi / 5), (r * (.52 if i % 2 == 0 else .23)) * math.cos(i * math.pi / 5)) for i in range(10)]
-        g.add(extrude(round_outline(P[::-1], .012, 1), .020, .006).move(rot=(-90, 0, 0)).move(loc=(0, 0, .052)).look('white', h=.95, ao=0, mat='M_ToyFar'))
+        g.add(extrude(round_outline(P[::-1], .012 if near else 0, 1), .020, .006).move(rot=(-90, 0, 0)).move(loc=(0, 0, .052 if near else .044)).look('white', h=.95, ao=0, mat='M_ToyFar'))
     return g
 
 
@@ -114,14 +122,14 @@ def podium():
     g = Geo()
     for i, (x, h, c, body) in enumerate(STEPS):
         w = 1.10
-        b = rbox(w, 1.04, h + .10 - .085, .05, 2, z0=-.10)
+        b = rbox(w, 1.04, h + .10 - .085, .05, pick(2, 1), z0=-.10, skip='tb')
         g.add(b.look(body, fn=lambda p, n, hh, d, h=h, body=body: (body, .30 + .42 * max(0, p.z) / max(h, .3) + .12 * n.z, d * .8)).move(loc=(x, 3.0, 0)))
-        g.add(rbox(w + .05, 1.10, .095, .036, 2, z0=h - .095).move(loc=(x, 3.0, 0)).look('cream', fn=lambda p, n, hh, d: ('cream', .66 + .24 * n.z, d * .6)))
+        g.add(rbox(w + .05, 1.10, .095, .036, pick(2, 1), z0=h - .095).move(loc=(x, 3.0, 0)).look('cream', fn=lambda p, n, hh, d: ('cream', .66 + .24 * n.z, d * .6)))
         g.add(rbox(w - .15, .90, .02, .008, 1, z0=h - .012).move(loc=(x, 3.0, 0)).look(c if i < 3 else 'red', fn=lambda p, n, hh, d, c=c if i < 3 else 'red': (c, .62 + .1 * n.z, d * .5)))
         if h > .2:                                             # a round sign on both sides, all four have one
             for s in (1, -1):
                 r = min(.30, (h - .145) * .42)
-                m = medal(c, r, i == 0)
+                m = medal(c, r, i == 0, s > 0)
                 g.add(fix(m).move(rot=(90, 0, 0) if s < 0 else (90, 0, 180)).move(loc=(x, 3.0 + s * .515, (h - .095) * .5 + .025)))
     fix(g)
     # snow against its feet and on the back corners
@@ -130,7 +138,7 @@ def podium():
         for a, b, r, q in ((.55, 2.42, .34, .15), (-.62, 2.40, .30, .12), (1.72, 2.66, .26, .15), (-1.72, 2.42, .34, .11), (-2.76, 2.7, .30, .12), (1.70, 3.40, .30, .14), (.5, 3.60, .30, .13), (-.60, 3.62, .36, .14), (-1.75, 3.58, .30, .12), (-2.72, 3.36, .26, .1)):
             d = smin(d, ell(x - a, y - b, z + .05, r * 1.05, r * .72, q * 1.35 + .05), .07)
         return d
-    g.add(vol(f, (-3.3, 1.9, -.12), (2.3, 4.1, .26), .034, 760, blur=1).look('snow', fn=lambda p, n, h, d: ('snow', .62 + .3 * n.z, d * .7), mat='M_ToySnow'))
+    g.add(vol(f, (-3.3, 1.9, -.12), (2.3, 4.1, .26), .034, pick(620, 420), blur=1).look('snow', fn=lambda p, n, h, d: ('snow', .62 + .3 * n.z, d * .7), mat='M_ToySnow'))
     return g
 
 
@@ -141,34 +149,34 @@ def deck(w=3.0, dp=2.3, h=.42):
     n = 11
     for i in range(n):
         u = -w / 2 + (i + .5) * w / n
-        g.add(rbox(w / n - .022, dp + .05 * math.sin(i * 2.3), .055, .012, 1, z0=h - .055).move(rot=(0, 0, .25 * math.sin(i * 4.1))).move(loc=(u, 0, 0)).look('plank', fn=lambda p, n_, hh, d, i=i: ('plank', .52 + .13 * math.sin(i * 5.7) + .22 * n_.z, d * .8)))
+        g.add(cub(w / n - .022, dp + .05 * math.sin(i * 2.3), .055, h - .055, 'b').move(rot=(0, 0, .25 * math.sin(i * 4.1))).move(loc=(u, 0, 0)).look('plank', fn=lambda p, n_, hh, d, i=i: ('plank', .52 + .13 * math.sin(i * 5.7) + .22 * n_.z, d * .8)))
     for y in (-dp / 2 + .16, dp / 2 - .16):
-        g.add(rbox(w + .06, .11, .13, .02, 1, z0=h - .181).move(loc=(0, y, 0)).look('board', ao=.8))
+        g.add(cub(w + .06, .11, .13, h - .181, 'b').move(loc=(0, y, 0)).look('board', ao=.8))
     P = [(-w / 2 + .07, -dp / 2 + .10), (-w / 2 + .07, .0), (-w / 2 + .07, dp / 2 - .07), (-w / 6, dp / 2 - .07), (w / 6, dp / 2 - .07), (w / 2 - .07, dp / 2 - .07), (w / 2 - .07, 0), (w / 2 - .07, -dp / 2 + .10)]
     for x, y in P:
-        g.add(rbox(.105, .105, h + .98 + 1.4, .022, 1, z0=-1.4).move(loc=(x, y, 0)).look('board', fn=lambda p, n_, hh, d: ('board', .35 + .3 * p.z + .15 * n_.z, d * .8)))
-        g.add(vol(lambda a, b, c: smax(ell(a, b, c, .085, .085, .062), -.012 - c, .02), (-.1, -.1, -.03), (.1, .1, .08), .018, 60).move(loc=(x, y, h + .985)).look('snow', fn=lambda p, n_, hh, d: ('snow', .7 + .25 * n_.z, d * .6), mat='M_ToySnow'))
+        g.add(cub(.105, .105, h + .98 + 1.4, -1.4, 'b').move(loc=(x, y, 0)).look('board', fn=lambda p, n_, hh, d: ('board', .35 + .3 * p.z + .15 * n_.z, d * .8)))
+        g.add(lathe([(.070, -.022), (.086, .004), (.062, .042), (0, .060)], 8, .39).move(loc=(x, y, h + .985)).look('snow', fn=lambda p, n_, hh, d: ('snow', .7 + .25 * n_.z, d * .6), mat='M_ToySnow'))
     for (x0, y0), (x1, y1) in zip(P, P[1:]):
         L = math.hypot(x1 - x0, y1 - y0) - .09
         a = math.degrees(math.atan2(y1 - y0, x1 - x0))
-        g.add(rbox(L, .062, .085, .018, 1, z0=h + .80).move(rot=(0, 0, a)).move(loc=((x0 + x1) / 2, (y0 + y1) / 2, 0)).look('plank', fn=lambda p, n_, hh, d: ('plank', .5 + .3 * n_.z, d * .8)))
+        g.add(cub(L, .062, .085, h + .80, '').move(rot=(0, 0, a)).move(loc=((x0 + x1) / 2, (y0 + y1) / 2, 0)).look('plank', fn=lambda p, n_, hh, d: ('plank', .5 + .3 * n_.z, d * .8)))
         for z in (.30, .56):
-            g.add(tube([(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, h + z - .045 * math.sin(math.pi * t)) for t in (.04, .27, .5, .73, .96)], .014, 6, False).look('rope', ao=.6))
+            g.add(tube([(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, h + z - .045 * math.sin(math.pi * t)) for t in (.04, .35, .65, .96)], .014, 4, False).look('rope', ao=.6))
     for k in (0, 1):                                           # steps
-        g.add(rbox(1.05, .30, .07, .018, 1, z0=h - .20 - .15 * k).move(loc=(-.2, -dp / 2 - .17 - .27 * k, 0)).look('plank', fn=lambda p, n_, hh, d: ('plank', .5 + .3 * n_.z, d * .8)))
+        g.add(cub(1.05, .30, .07, h - .20 - .15 * k, 'b').move(loc=(-.2, -dp / 2 - .17 - .27 * k, 0)).look('plank', fn=lambda p, n_, hh, d: ('plank', .5 + .3 * n_.z, d * .8)))
         for s in (-1, 1):
-            g.add(rbox(.07, .22, h - .15 * k + .15, .015, 1, z0=-.35).move(loc=(-.2 + s * .42, -dp / 2 - .17 - .27 * k, 0)).look('board', h=.4))
+            g.add(cub(.07, .22, h - .15 * k + .15, -.35, 'tb').move(loc=(-.2 + s * .42, -dp / 2 - .17 - .27 * k, 0)).look('board', h=.4))
     b = Geo()                                                  # the bench along the left rail
     b.add(rbox(1.35, .34, .06, .018, 1, z0=.40).look('red', fn=lambda p, n_, hh, d: ('red', .5 + .3 * n_.z, d * .8)))
     for s in (-1, 1):
-        b.add(rbox(.07, .28, .41, .015, 1).move(loc=(s * .52, 0, 0)).look('board', h=.45))
+        b.add(cub(.07, .28, .41, 0, 'tb').move(loc=(s * .52, 0, 0)).look('board', h=.45))
     g.add(fix(b).move(rot=(0, 0, 90)).move(loc=(-w / 2 + .36, .12, h - .005)))
     t = Geo()                                                  # the binoculars on their post
-    t.add(lathe([(.17, 0), (.17, .03), (.06, .06), (.045, .12), (.045, .98), (.07, 1.0), (.07, 1.04), (0, 1.05)], 12).look('metal', fn=grad('metal', 0, 1, .25, .8), mat='M_ToyShiny'))
+    t.add(lathe([(.17, 0), (.16, .035), (.05, .08), (.045, .98), (.07, 1.0), (.07, 1.08)], 8).look('metal', fn=grad('metal', 0, 1, .25, .8), mat='M_ToyShiny'))
     q = Geo()
-    q.add(rbox(.26, .17, .15, .045, 2, z0=-.075).look('teal', fn=lambda p, n_, hh, d: ('teal', .5 + .35 * n_.z, d * .6), mat='M_ToyShiny'))
+    q.add(rbox(.26, .17, .15, .045, 1, z0=-.075).look('teal', fn=lambda p, n_, hh, d: ('teal', .5 + .35 * n_.z, d * .6), mat='M_ToyShiny'))
     for s in (-1, 1):
-        q.add(lathe([(.0, -.17), (.040, -.17), (.046, -.15), (.046, .10), (.066, .13), (.070, .26), (.058, .265), (.050, .235), (0, .232)], 12).move(rot=(-90, 0, 0)).move(loc=(s * .066, .02, .0)).look('ink', fn=lambda p, n_, hh, d: ('ink', .45 + .4 * n_.z, d * .5), mat='M_ToyShiny'))
+        q.add(lathe([(.0, -.17), (.044, -.165), (.046, .10), (.068, .14), (.070, .26), (.054, .262), (0, .235)], 9).move(rot=(-90, 0, 0)).move(loc=(s * .066, .02, .0)).look('ink', fn=lambda p, n_, hh, d: ('ink', .45 + .4 * n_.z, d * .5), mat='M_ToyShiny'))
     t.add(q.move(rot=(-8, 0, 0)).move(loc=(0, 0, 1.13)))
     g.add(fix(t).move(rot=(0, 0, -14)).move(loc=(w / 2 - .62, dp / 2 - .42, h)))
     return g
@@ -178,14 +186,14 @@ def lights(P, sag, n, cols=('gold', 'red', 'teal', 'blue', 'magenta')):
     """a string with little round lamps (they glow)"""
     g, k = Geo(), 0
     for a, b in zip(P, P[1:]):
-        c = [V3(a).lerp(V3(b), t) - V3((0, 0, sag * 4 * t * (1 - t))) for t in np.linspace(0, 1, 7)]
-        g.add(tube(c, .008, 4, False).look('ink', h=.4, ao=0))
+        c = [V3(a).lerp(V3(b), t) - V3((0, 0, sag * 4 * t * (1 - t))) for t in np.linspace(0, 1, 6)]
+        g.add(tube(c, .008, 3, False).look('ink', h=.4, ao=0))
         for i in range(n):
             t = (i + .5) / n
             p = V3(a).lerp(V3(b), t) - V3((0, 0, sag * 4 * t * (1 - t) + .045))
             col = cols[k % len(cols)]
             k += 1
-            g.add(lathe([(0, -.040), (.026, -.030), (.036, -.004), (.026, .024), (.012, .036), (0, .038)], 8).move(loc=p).look(col, h=.80, ao=0, mat='M_ToyGlow'))
+            g.add(lathe([(0, -.042), (.036, -.010), (.026, .024), (0, .038)], pick(7, 5)).move(loc=p).look(col, h=.80, ao=0, mat='M_ToyGlow'))
     return g
 
 
@@ -193,7 +201,7 @@ def lights(P, sag, n, cols=('gold', 'red', 'teal', 'blue', 'magenta')):
 def flag(w=1.95, h=1.2, k=1.0, c='orange'):
     w, h = w * k, h * k
     g = Geo()
-    nx, ny = 16, 6
+    nx, ny = pick(14, 10), pick(5, 3)
     for j in range(ny + 1):
         for i in range(nx + 1):
             u, v = i / nx, j / ny
@@ -209,8 +217,8 @@ def flag(w=1.95, h=1.2, k=1.0, c='orange'):
 
 
 def flagpole(L=3.4):
-    g = lathe([(.050, -.5), (.050, .02), (.040, .06), (.034, L - .1), (.045, L - .08), (.045, L - .03), (.03, L), (0, L + .005)], 10).look('white', fn=grad('white', 0, L, .35, .85))
-    g.add(lathe([(0, -.085), (.050, -.068), (.082, -.02), (.085, .02), (.055, .064), (0, .085)], 14).move(loc=(0, 0, L + .075)).look('gold', fn=lambda p, n, h, d: ('gold', .5 + .4 * n.z, 0), mat='M_ToyShiny'))
+    g = lathe([(.050, -.5), (.050, .02), (.040, .06), (.034, L - .1), (.045, L - .08), (.045, L - .03), (0, L + .005)], 8).look('white', fn=grad('white', 0, L, .35, .85))
+    g.add(lathe([(0, -.085), (.050, -.068), (.082, -.02), (.085, .02), (.055, .064), (0, .085)], 10).move(loc=(0, 0, L + .075)).look('gold', fn=lambda p, n, h, d: ('gold', .5 + .4 * n.z, 0), mat='M_ToyShiny'))
     return g
 
 
@@ -248,11 +256,11 @@ def heads(sea):
         o = np.array([r * math.cos(a), 0, r * math.sin(a) - 5])
         ring = o[None] + s * np.array([(math.cos(b), 0, math.sin(b)) for b in np.arange(8) * math.pi / 4])
         o[1] = float(np.mean(sea(ring[:, 0], ring[:, 2]))) + .10 * s
-        B = [(o, s, 3)]
+        B = [(o, s, pick(3, 2))]
         w = 1 if i % 2 else -1                                                         # its high side: left, right, left ...
         for k, (u, h, q) in enumerate(((-.86, -.16, .80), (.90, -.10, .62), (-1.62, -.22, .56), (1.50, -.20, .44), (.62, .10, .74))):
             u = u * w
-            B.append((o + t * u * s * rs.uniform(.92, 1.08) + np.array([0, h * s, 0]) + np.array([math.cos(a), 0, math.sin(a)]) * rs.uniform(-.35, .25) * s, q * s * rs.uniform(.9, 1.1), 3 if q > .5 else 2))
+            B.append((o + t * u * s * rs.uniform(.92, 1.08) + np.array([0, h * s, 0]) + np.array([math.cos(a), 0, math.sin(a)]) * rs.uniform(-.35, .25) * s, q * s * rs.uniform(.9, 1.1), pick(3, 2) if q > .5 else 2))
         for j, (c, q, fr) in enumerate(B):
             V, F = geodesic(fr)
             V, F = np.array([tuple(v) for v in V]), np.array(F)
@@ -287,8 +295,8 @@ def clouds():
     rs = np.random.RandomState(12)
     R = [13.5]
     while R[-1] < 620:
-        R.append(R[-1] * (1.085 if R[-1] < 90 else 1.15))
-    R, na = np.array(R), 112
+        R.append(R[-1] * (pick(1.085, 1.11) if R[-1] < 90 else pick(1.15, 1.22)))
+    R, na = np.array(R), pick(112, 84)
     balls = []
     r = 15.0
     while r < 520:
@@ -358,70 +366,131 @@ PEAKS = [(-180 + 360 * (i + _p.uniform(-.3, .3)) / 26, [70, 150, 105, 235][i % 4
 _q, PEAKS = PEAKS, []
 for a, r, s in _q:
     H = [.150, .115, .135, .115][s % 4] * r * _p.uniform(.8, 1.2) + 4.0
-    PEAKS.append((a, r, H, 0, s))
+    PEAKS.append((a, r, H, 1, s))
     for k in range(2 + s % 2):
         b = _p.uniform(-1.25, 1.25)
         PEAKS.append((a + math.degrees(b * H / r), r * _p.uniform(.93, 1.07), H * _p.uniform(.48, .80), 0, s * 7 + k))
-_unused = [(a, r, [.165, .13, .15, .12][s % 4] * r * _p.uniform(.75, 1.2) + 2.2, 0, s) for a, r, s in _q]
+
+
+def peak(deg, r, H, seed):
+    """the faces of one mountain top (they look out), the foot 3 m deep in the clouds"""
+    rs = np.random.RandomState(seed)
+    w = H * rs.uniform(2.3, 3.1)
+    a = math.radians(deg)
+    cx, cz = r * math.sin(a), -r * math.cos(a) - 5
+    n = 8
+    ang = (np.arange(n) + rs.uniform(-.28, .28, n)) / n * 2 * math.pi
+    rad = np.where(np.arange(n) % 2 == 0, 1.0, .56) * rs.uniform(.80, 1.16, n) * w / 2
+    lean = np.array((rs.uniform(-.10, .10) * w, rs.uniform(-.06, .06) * w))
+    lev = [(1.0, 0.0), (.62, .36), (.33, .66), (.0, 1.0)]
+    P = np.zeros((4, n, 3))
+    for j, (s, h) in enumerate(lev):
+        js = rs.uniform(-.05, .05, n) if 0 < j < 3 else np.zeros(n)
+        q = s * rad * (1 + (js * 1.5))
+        P[j, :, 0], P[j, :, 1], P[j, :, 2] = cx + q * np.cos(ang) + lean[0] * h, (h + js) * H * 1 - (0 if j else 3), cz + q * np.sin(ang) + lean[1] * h
+    T = []
+    for j in range(3):
+        for i in range(n):
+            k = (i + 1) % n
+            A, B_, C_, D = P[j, i], P[j, k], P[j + 1, i], P[j + 1, k]
+            T += [(A, B_, C_)] + ([(B_, D, C_)] if j < 2 else [])
+    mid, out = np.array((cx, H * .3, cz)), []
+    for t in T:
+        t = np.array(t)
+        m = np.cross(t[1] - t[0], t[2] - t[0])
+        out.append(t[::-1] if m @ (t.mean(0) - mid) < 0 else t)
+    out = np.array(out)
+    m = np.cross(out[:, 1] - out[:, 0], out[:, 2] - out[:, 0])
+    return out, m / np.linalg.norm(m, axis=1, keepdims=True), cx, cz, np.array((0, CLOUD - .012 * max(0, r - 14) ** .9 - .3, 0))
+
+
+def places():
+    """where the peaks stand. Two faces of two peaks that cut each other almost flat flicker far away: the smaller peak then stands a little beside its place"""
+    done, rs, tr = [], np.random.RandomState(77), lambda t: BVHTree.FromPolygons([tuple(p) for p in t.reshape(-1, 3)], [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(t))])
+    moved = 0
+    for big in (1, 0):
+        for deg, r, H, b, seed in PEAKS:
+            if b != big:
+                continue
+            best = None
+            for k in range(40):
+                q = min(1, k / 12)
+                a_, r_ = deg + q * rs.uniform(-1, 1) * math.degrees(.9 * H / r), r * (1 + q * rs.uniform(-.10, .10))
+                t, m, cx, cz, up = peak(a_, r_, H, seed)
+                t = t + up
+                see = (m * -t.mean(1)).sum(1) > 0                                         # the faces that look to the middle
+                tree, flat = tr(t), 90.0
+                for t2, m2, see2, tree2 in (d[1] for d in done):
+                    for i, j in tree.overlap(tree2):
+                        if see[i] and see2[j]:
+                            flat = min(flat, math.degrees(math.acos(min(1, float(m[i] @ m2[j])))))
+                if best is None or flat > best[0]:
+                    best = (flat, (a_, r_, H, seed), (t, m, see, tree), k)
+                if flat > 16:
+                    break
+            moved += best[3] > 0
+            done.append(best[1:3])
+    print('KIT peaks', len(done), 'moved', moved)
+    return [d[0] for d in done]
+
+
+def cutup(poly):
+    """a flat round outline that may have points in the middle of its edges -> n - 2 triangles, none of them without area"""
+    big = max(np.linalg.norm(p - q) for p in poly for q in poly) ** 2
+    size = lambda i, j, k: np.linalg.norm(np.cross(poly[j] - poly[i], poly[k] - poly[i])) / big
+
+    def go(L, eps):
+        if len(L) == 3:
+            return [tuple(L)] if size(*L) > eps else None
+        for i in range(len(L)):
+            t = (L[i - 1], L[i], L[(i + 1) % len(L)])
+            if size(*t) > eps:
+                r = go(L[:i] + L[i + 1:], eps)
+                if r is not None:
+                    return [t] + r
+        return None
+    for eps in (.02, .004, .0005, 1e-5):
+        r = go(list(range(len(poly))), eps)
+        if r is not None:
+            return poly, r
+    return poly, []
 
 
 def peaks():
     """mountain tops that look out of the clouds: big flat faces, snow on the upper part with a zigzag edge, their feet fade into the cloud"""
     out = [[], [], [], []]
-    for deg, r, H, w, seed in PEAKS:
-        rs = np.random.RandomState(seed)
-        w = H * rs.uniform(2.3, 3.1)
-        a = math.radians(deg)
-        cx, cz = r * math.sin(a), -r * math.cos(a) - 5
-        n = 8
-        ang = (np.arange(n) + rs.uniform(-.28, .28, n)) / n * 2 * math.pi
-        rad = np.where(np.arange(n) % 2 == 0, 1.0, .56) * rs.uniform(.80, 1.16, n) * w / 2
-        lean = np.array((rs.uniform(-.10, .10) * w, rs.uniform(-.06, .06) * w))
-        lev = [(1.0, 0.0), (.62, .36), (.33, .66), (.0, 1.0)]
-        P = np.zeros((4, n, 3))
-        for j, (s, h) in enumerate(lev):
-            js = rs.uniform(-.05, .05, n) if 0 < j < 3 else np.zeros(n)
-            q = s * rad * (1 + (js * 1.5))
-            P[j, :, 0], P[j, :, 1], P[j, :, 2] = cx + q * np.cos(ang) + lean[0] * h, (h + js) * H * 1 - (0 if j else 3), cz + q * np.sin(ang) + lean[1] * h
-        T = []
-        for j in range(3):
-            for i in range(n):
-                k = (i + 1) % n
-                A, B_, C_, D = P[j, i], P[j, k], P[j + 1, i], P[j + 1, k]
-                T += [(A, B_, C_)] + ([(B_, D, C_)] if j < 2 else [])
+    for deg, r, H, seed in places():
+        T, MM, cx, cz, up = peak(deg, r, H, seed)
         V, K, I = [], [], []
-        mid = np.array((cx, H * .3, cz))
-        for t in T:
-            t = np.array(t)
-            m = np.cross(t[1] - t[0], t[2] - t[0])
-            if m @ (t.mean(0) - mid) < 0:
-                t, m = t[::-1], -m
-            m = m / np.linalg.norm(m)
+        line = [H * (.50 + .10 * math.sin(seed + 9 * math.atan2(t.mean(0)[2] - cz, t.mean(0)[0] - cx))) for t in T]
+        key = lambda a, b: tuple(sorted((tuple(np.round(a, 4)), tuple(np.round(b, 4)))))
+        cut = {}                                                                         # what both faces of an edge cut out of it: each gets the other's point too, so no gap opens between them
+        for t, l in zip(T, line):
+            for a_, b_ in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+                if (a_[1] >= l) != (b_[1] >= l):
+                    k_ = key(a_, b_)
+                    p, q = (np.array(x) for x in k_)
+                    cut.setdefault(k_, []).append(p + (q - p) * (l - p[1]) / (q[1] - p[1]))
+        for t, m, l_ in zip(T, MM, line):
             l = float(np.clip(m @ np.array(SUN) * .9 + .32, 0, 1))
-            for lo_, col in ((None, None),):
-                rock = hx('#46549a') * (1 - l) + hx('#959fc6') * l
-                snow = hx('#9fb6ea') * (1 - l) + hx('#fffdf6') * l
-                # cut the face at the snow's edge
-                line = H * (.50 + .10 * math.sin(seed + 9 * math.atan2(t.mean(0)[2] - cz, t.mean(0)[0] - cx)))
-                poly = [t[0], t[1], t[2]]
-                for up in (0, 1):
-                    q = []
-                    for a_, b_ in zip(poly, poly[1:] + poly[:1]):
-                        ia, ib = (a_[1] >= line) == bool(up), (b_[1] >= line) == bool(up)
-                        if ia:
-                            q.append(a_)
-                        if ia != ib:
-                            q.append(a_ + (b_ - a_) * (line - a_[1]) / (b_[1] - a_[1]))
-                    if len(q) < 3:
-                        continue
-                    k0 = len(V)
-                    for p in q:
-                        c = (snow if up else rock).copy()
-                        f = float(sst(np.float32(H * .30), np.float32(-1.0), np.float32(p[1])))
-                        V.append(p), K.append(c * (1 - f) + hx('#c9d5f4') * f)
-                    I += [(k0, k0 + i, k0 + i + 1) for i in range(1, len(q) - 1)]
-        V, K = np.array(V), np.array(K)
-        V[:, 1] += CLOUD - .012 * max(0, r - 14) ** .9 - .3
+            rock = hx('#46549a') * (1 - l) + hx('#959fc6') * l
+            snow = hx('#9fb6ea') * (1 - l) + hx('#fffdf6') * l
+            ring = []
+            for a_, b_ in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+                ring.append(a_)
+                ring += sorted(cut.get(key(a_, b_), []), key=lambda p: float(np.linalg.norm(p - a_)))
+            for up_ in (0, 1):
+                q = [p for p in ring if (p[1] >= l_ - 1e-5 if up_ else p[1] <= l_ + 1e-5)]
+                q = [p for i, p in enumerate(q) if np.linalg.norm(p - q[i - 1]) > 1e-4]
+                if len(q) < 3:
+                    continue
+                q, L = cutup(q)
+                k0 = len(V)
+                for p in q:
+                    f = float(sst(np.float32(H * .30), np.float32(-1.0), np.float32(p[1])))
+                    V.append(p), K.append((snow if up_ else rock) * (1 - f) + hx('#c9d5f4') * f)
+                I += [(k0 + a_, k0 + b_, k0 + c_) for a_, b_, c_ in L]
+        V, K = np.array(V) + up, np.array(K)
         K = hazy(K, np.full(len(V), float(r)), V, 30, 460, .62)
         out[int(math.floor((deg + 45) / 90)) % 4].append((V, K, np.array(I)))
     R = []
@@ -485,8 +554,8 @@ def build(node):
     N.append(node('Deck', D, reach=.35))
     R = lambda px, py: (x + px * math.cos(math.radians(a)) - py * math.sin(math.radians(a)), -d + px * math.sin(math.radians(a)) + py * math.cos(math.radians(a)), z + .42)
     for k, (i, px, py, f) in enumerate(((3, -.35, -.25, -12), (0, .62, .10, 14))):
-        N.append(node('Folk_T%d_%s' % (k, FOLK[i][0]), man(*FOLK[i]).move(rot=(0, 0, f)), at=R(px, py), reach=.30))
-    T_ = [put(tree(2.0, seed=4, snow=.5), -3.15, -7.7, 0, .15, .03), put(pack('orange', 'teal', 'yellow'), 3.15, -5.2, 24), put(coil('ropeb', seed=3), 3.62, -4.75, 40, .16, .01, 1.05)]
+        N.append(node('Folk_T%d_%s' % (k, FOLK[i][0]), man(*FOLK[i], lite=True).move(rot=(0, 0, f)), at=R(px, py), reach=.30))
+    T_ = [put(tree(2.0, seed=4, snow=.5, lite=True), -3.15, -7.7, 0, .15, .03), put(pack('orange', 'teal', 'yellow', lite=True), 3.15, -5.2, 24), put(coil('ropeb', seed=3, lite=True), 3.62, -4.75, 40, .16, .01, 1.05)]
     g = Geo()
     for t in T_:
         g.add(t)
@@ -503,6 +572,10 @@ def build(node):
     for i, m in enumerate(peaks()):
         add('Peaks_%d' % i, [m])
     add('Sun', [sun()])
+    E_ = around((-8, .35, -14), (8, 4.6, 9), 70) + around((-8, -6, 1.2), (8, 1, 14), 40) + around((-4, .6, -13), (4, 3.6, -5), 30) + [tuple(SUN * 160)] * 1      # where a lens can be: on the top, below its edge, in front of the podium; and the sun (what it sees throws the shadows)
+    T_ = [e for p in zip(around((-7, .4, -13), (7, 4.4, 8), 48, 5), around((-7, -5, 1.4), (7, .9, 13), 48, 6)) for e in p]
+    seen(N, [(-x, y, -d) for x, y, d in E_], ('Folk', 'Flag', 'Sun'), proof=[(-x, y, -d) for x, y, d in T_])
+    COUNT[:] = [(n['name'], sum(len(m[1][3]) for m in n['mesh'])) for n in N if n.get('mesh')]
     print('KIT items', COUNT)
     INFO['sun'] = [round(-SUN[0], 4), round(SUN[1], 4), round(-SUN[2], 4)]
     return N, E

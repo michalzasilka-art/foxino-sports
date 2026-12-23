@@ -6,14 +6,14 @@ SIZES = {'Board': (2.3, .66), 'Board_S': (1.6, .66)}
 INFO = {'face': {k: dict(face_w=w, face_h=h, face_z=.112) for k, (w, h) in SIZES.items()}}
 
 
-def beam(a, b, w, h, r=.030, step=.17, ramp='board', seed=0, end=.018, tone=.5):
+def beam(a, b, w, h, r=.030, step=.26, ramp='board', seed=0, end=.018, tone=.5):
     """a hewn beam from a to b, w = its depth, h = its height; a little uneven, soft edges, light end grain"""
     a, b = V3(a), V3(b)
     L = (b - a).length
     t = (b - a) / L
     y = V3((0, 1, 0))
     u = y.cross(t).normalized()
-    O = round_outline([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], r, 2)
+    O = round_outline([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], r, 1)
     n = max(3, round(L / step))
     S = [0, end] + [end + (L - 2 * end) * i / n for i in range(1, n)] + [L - end, L]
     g, R = Geo(), []
@@ -42,7 +42,7 @@ def beam(a, b, w, h, r=.030, step=.17, ramp='board', seed=0, end=.018, tone=.5):
 
 def wrap(x, z, w, h, turns, r=.0145):
     """the rope wound round the upper beam, then up in one line"""
-    P, n = [], 12
+    P, n = [], 8
     for i in range(turns * n + 1):
         a = math.tau * i / n + math.pi / 2
         c, s = math.cos(a), math.sin(a)
@@ -69,7 +69,7 @@ def board(W, H):
     g.add(f.look('cream', fn=lambda p, n, h, d: ('cream', .80 + .12 * p.z, d * .5), mat='M_ToyFace'))
     for s in (-1, 1):
         x = s * (ox - .20)
-        g.add(rope(wrap(x, oz, .160, F + .015, 3), .0150, 'rope', 6, .07))
+        g.add(rope(wrap(x, oz, .160, F + .015, 3), .0150, 'rope', 5, .07))
         # steel corners
         for q in (-1, 1):
             g.add(bolt3((s * ox, -.158, q * oz)))
@@ -77,7 +77,7 @@ def board(W, H):
 
 
 def bolt3(at):
-    g = lathe([(.034, -.004), (.034, .003), (.027, .010), (0, .013)], 12).look('metal', fn=lambda p, n, h, d: ('metal', .35 + .5 * max(0, n.z) + .2 * max(0, -n.y), d))
+    g = lathe([(.034, -.004), (.031, .006), (0, .013)], 10).look('metal', fn=lambda p, n, h, d: ('metal', .35 + .5 * max(0, n.z) + .2 * max(0, -n.y), d))
     return g.move(rot=(90, 0, 0)).move(loc=at)
 
 
@@ -89,12 +89,12 @@ def ropes(W, H, up=1.0):
     for s in (-1, 1):
         x = s * (ox - .20)
         top = V3((x - s * .10, -.034, oz + up))
-        P = smooth_path([(x, -.092, oz + .066), (x - s * .012, -.088, oz + .16), (x - s * .05, -.060, oz + up * .55), top], 3)
+        P = smooth_path([(x, -.092, oz + .066), (x - s * .012, -.088, oz + .16), (x - s * .05, -.060, oz + up * .55), top], 2)
         for k in (-1, 1):
-            g.add(rope([p + V3((k * .0145, 0, 0)) for p in P], .0135, 'rope', 6, .07))
-        g.add(lathe([(.030, -.024), (.034, -.012), (.034, .012), (.030, .024)], 10).look('rope', fn=lambda p, n, h, d: ('rope', .25 + .2 * n.z, d)).move(loc=(x - s * .010, -.089, oz + .145)))
-        g.add(gear.karabiner('metal', .95).move(loc=(top.x, -.034, top.z + .108)))
-        g.add(gear.hanger().move(loc=(top.x, 0, top.z + .150)))
+            g.add(rope([p + V3((k * .0145, 0, 0)) for p in P], .0135, 'rope', 5, .07))
+        g.add(lathe([(.030, -.024), (.034, 0), (.030, .024)], 8).look('rope', fn=lambda p, n, h, d: ('rope', .25 + .2 * n.z, d)).move(loc=(x - s * .010, -.089, oz + .145)))
+        g.add(gear.karabiner('metal', .95, 2, 4).move(loc=(top.x, -.034, top.z + .108)))
+        g.add(gear.hanger(True).move(loc=(top.x, 0, top.z + .150)))
     return g
 
 
@@ -109,13 +109,13 @@ def snowcap(W, H):
         d = box3(x, y + .084, z - z0 + .012, L, .096, .012 + t * e, .035)
         hang = .035 * np.clip(noise(x * 4.3, 0, 0, 8), 0, 1) * e
         return smin(d, box3(x, y + .166, z - z0 + .010 + hang * .5, L * .96, .014, .018 + hang, .013), .03)
-    g = vol(f, (-L - .04, -.22, z0 - .11), (L + .04, .04, z0 + .16), .016, 420 if W > 2 else 330, blur=1)
+    g = vol(f, (-L - .04, -.22, z0 - .11), (L + .04, .04, z0 + .16), .016, 330 if W > 2 else 250, blur=1)
     g.look('snow', fn=lambda p, n, h, d: ('snow', .62 + .3 * n.z, d), mat='M_ToySnow')
     R = random.Random(3)
     for i in range(7 if W > 2 else 5):
         x = -L * .9 + 1.8 * L * (i + .5) / (7 if W > 2 else 5) + R.uniform(-.07, .07)
         l = R.uniform(.05, .13)
-        g.add(lathe([(0, -l), (.006, -l * .72), (.013, -l * .25), (.019, .004)], 6).look('ice', fn=lambda p, n, h, d: ('ice', .75 + .2 * n.z, 0), mat='M_ToyShiny').move(loc=(x, -.10, -oz - .066)))
+        g.add(lathe([(0, -l), (.013, -l * .25), (.019, .004)], 5).look('ice', fn=lambda p, n, h, d: ('ice', .75 + .2 * n.z, 0), mat='M_ToyShiny').move(loc=(x, -.10, -oz - .066)))
     return g
 
 
@@ -135,6 +135,7 @@ def build(node):
     for k, (w, h) in SIZES.items():
         N += [node(k, board(w, h), reach=.12), node(k + '_Ropes', ropes(w, h), reach=.10), node(k + '_Snow', snowcap(w, h), reach=.12)]
         E['Text_' + k] = (0, -.112, 0)
+    seen(N, around((-7, -8, 1.6), (7, 8, 5), 60) + around((-6, -6, 5), (6, 6, 13), 20), alone=True, proof=around((-6, -7, 1.7), (6, 7, 9), 36, 5))      # (the lens is always in front of the rock)
     s = node('Shadow', shadow())
     for m, (P, _, C, _) in s['mesh']:
         r = np.hypot(P[:, 0], P[:, 1])

@@ -8,7 +8,7 @@ Branch `cl5/h` in `night/cl5h` (made from `cl5/f`, so it has Blender F's walls 1
 | `sports/snow/models/climb5/set-gear.glb` 181 KB | holds, answers, ice pieces, axes, karabiner, quickdraws, anchor, knot, chalk bag, broken pieces |
 | `set-board.glb` 72 KB | the question board, wide and small, with ropes and snow |
 | `set-camp.glb` 165 KB | base camp with nine people, loaded with wall 1 |
-| `set-summit.glb` 332 KB, `set-heli.glb` 27 KB | the summit, the sea of clouds, the peaks, the helicopter |
+| `set-summit.glb` 240 KB, `set-summit-low.glb` 194 KB, `set-heli.glb` 27 KB | the summit, the sea of clouds, the peaks, the helicopter. `addTop(…, { low: true })` loads the low one: same names, same places |
 | `sports/snow/climbwall.js` | Blender F's file with three small edits: a wall may have more than two files, and wall 1 loads `set-camp` |
 
 See it in the real game: `node blender/climb5-set/serve.cjs 5398`, then
@@ -51,7 +51,7 @@ Also in `set-gear.glb`, not placed by code: `Karabiner`, `Quickdraw_0/1`, `Ancho
 `addTop` puts it at 70 m and shows it only when the lens is higher than 64 m. While it shows:
 
 - the game's old summit things and its green valley are hidden, and the sun comes from behind the peak,
-- cloud and mountain quarters behind the lens are left out (about 9,000 triangles less),
+- cloud and mountain quarters behind the lens are left out (about 6,000 triangles less),
 - the helicopter flies a circle of 105 m; both flags wave.
 
 Points: `Podium_1` … `Podium_4` (tops of the steps), `Podium_Spot` (the middle, on the snow).
@@ -67,15 +67,17 @@ Cameras that look good (X right, y up, d out of the wall; the game's x = −X, z
 
 ## Triangles in the picture (whole game, old bricks already taken away)
 
-| View | High | Low |
-|---|---|---|
-| start, sideways | 53–56k (was 75k) | not measured again (was 66k) |
-| start, upright | 72k at the first question | 42k |
-| climbing | 27–55k | less |
-| over the edge, sideways | 57k | 56k |
-| podium, sideways, four climbers not counted | 66k | 63k |
+Highest count of each phase, measured on 23 December, 04:20, in Coder 4's game (95695bc) with all four climbers:
 
-Limits: 85k High, 65k Low. Camp and people are light since 23 December, 03:45: the three camp pieces 9,900 together (were 23,100), a spectator about 1,100 (the one with the rucksack 1,600), an ice axe 514 (was 960). The people on the summit keep their full shape. `lite=True` in `folk.py` and `things.py` builds the light ones.
+| Phase | High, sideways | High, upright | Low, sideways | Low, upright |
+|---|---|---|---|---|
+| start | 56k | 46k | 50k | 39k |
+| climbing, with a question | 65k | 58k | 54k | 44k |
+| world 4, near the edge | 66k (was 81k) | 56k | 54k | 41k |
+| on the edge, sun behind him | 47k (was 62k) | 37k | 40k | 27k |
+| podium | 50k (was 62k) | 56k | 43k | 48k |
+
+Aims: 75k High, 55k Low. What a piece costs now: question board with ropes 1,880 (was 4,762), with snow 2,291; ice axe 514 for him, 180 for the three others (`IceTool_Far`, `IceToolGrip_Far`; `dressGame` picks them); summit file 32,300 (was 46,800), low 23,700. Faces that no lens can see are cut out (`seen` in `set_lib.py`): the places a lens can be stand in `summit.py` and `board.py`. A camera from somewhere else (behind the board, high over the peak, inland of the horn) needs its place added there and a new build.
 
 ## Please take away in the game
 

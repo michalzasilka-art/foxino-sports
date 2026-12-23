@@ -13,9 +13,13 @@ OUT = A[0]
 os.makedirs(OUT, exist_ok=True)
 MATS = {k: dict(double=k in ('M_ToyLeaf', 'M_ToyFlag')) for k in ('M_Toy', 'M_ToyShiny', 'M_ToyFace', 'M_ToyGlow', 'M_ToyLeaf', 'M_ToyFar', 'M_ToySnow', 'M_ToyStone', 'M_ToyGrass', 'M_ToyFlag', 'M_ToyHalo')}
 for grp in A[1:]:
-    t, M, info = time.time(), importlib.import_module(grp), {}
+    t, M, info = time.time(), importlib.import_module(grp.split('-')[0]), {}
+    M.LOW = '-' in grp                                              # summit-low = the same places and names with fewer triangles, for quality Low
     W = getattr(M, 'WORLD', False)
     N, E = M.build(lambda name, g, at=None, **kw: node(name, g, at, W, info, **kw))
+    for n in N:                                                     # (the count says what is in the file)
+        if n.get('mesh') and n['name'] in info:
+            info[n['name']]['tris'] = sum(len(m[1][3]) for m in n['mesh'])
     s = -1 if W else 1
     pts = {k: [round(s * p[0], 4), round(p[2], 4), round(-s * p[1], 4)] for k, p in E.items()}
     N += [dict(name=k, at=p) for k, p in pts.items()]
