@@ -3,7 +3,7 @@
 import { toyMaterial, applyToy, roundBox, paint } from '../toy/toykit.js?v=4';
 import { makeFjord } from './pd2fjord.js?v=2';
 import { makeRopes, makeFalls } from './pd2shore.js?v=1';
-import { makeCrowd, rows, bank, steps } from '../toy/crowd/toycrowd2.js?v=3';
+import { makeCrowd, rows, bank, steps } from '../toy/crowd/toycrowd2.js?v=4';
 
 const cl = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -23,7 +23,7 @@ export async function makeWorld(E, { C, GL, low = false, winter = false, W = nul
   for (const [s0, s1, r] of [[-4, 44, 5], [404, 456, 5]]) for (const sd of [1, -1]) { const p = edge(s0, s1, sd, 1.6, 0.9), h = how(sd, { rows: low ? r - 2 : r, team: (u) => Math.floor(u * 8 + (sd > 0 ? 0 : 2)) % 4, seed: sd + 3 + s0, aisle: [12, 1.2] }); seats.push(...rows(p, h)); const m = new THREE.Mesh(steps(p, h), wood); m.userData.noCast = true; m.frustumCulled = false; E.scene.add(m); LAND.grey.add(m); }
   const CR = LAND.crowd = makeCrowd(E, seats, { toyMaterial, season: winter ? 'winter' : 'summer', colors: 'paddling', low }); LAND.seats = seats;
   const Y0 = P.Pontoon_start ? P.Pontoon_start.position.y : 0; let lastC = 0; const iceS = C.at(284, 0, {}); LAND.update = (dt, camera, S) => { if (P.Ice_1_far) { const cd = Math.hypot(camera.position.x - iceS.x, camera.position.z - iceS.z), nr = cd < 95 && S.me.s < 318; for (const k of ['Ice_1', 'Ice_2', 'Ice_3']) { P[k].visible = nr; P[k + '_far'].visible = !nr && cd < 185; } } else if (P.Ice_1) { const v = Math.hypot(camera.position.x - iceS.x, camera.position.z - iceS.z) < 175; for (const k of ['Ice_1', 'Ice_2', 'Ice_3']) P[k].visible = v; } const wide = innerWidth > innerHeight; for (const o of shore) { const d = o.box.distanceToPoint(camera.position), n = !!o.near && !(LAND.big && LAND.big() === 'duel') && !(wide && o.k === 'Footbridge') && d < (o.near.visible ? 27 : 24); if (o.near) o.near.visible = n; o.far.visible = !n && d < (low ? 170 : 240); } for (const o of LAND.xmas || []) o.visible = Math.hypot(camera.position.x - o.position.x, camera.position.z - o.position.z) < 130; if (P.Gate_start) { const s = S.me.s, end = S.phase === 'done'; P.Gate_start.visible = s < 24; P.Gate_finish.visible = s > 160 || end; }   /* (the finish shows as soon as the bend opens the view to it) */ if (P.Pontoon_start) { const o = P.Pontoon_start; o.visible = S.me.s < 20; if (o.visible) { o.position.y = Y0 + 0.05 * Math.sin(E.T * 1.3) + 0.02 * Math.sin(E.T * 2.9); o.rotation.x = 0.014 * Math.sin(E.T * 1.1 + 1); } } CR.update(dt, camera, S.me); FJ.update(camera, LAND.wave); RP.update(camera); WF.update(dt, camera, LAND.SP); const near = Math.max(cl(1 - Math.abs(S.me.s - 20) / 60, 0, 1) * 0.35, cl((S.me.s - 385) / 60, 0, 1)); if (Math.abs(near - lastC) > 0.02) { lastC = near; CR.mood(0.14 + 0.8 * near); } LAND.loud = S.phase === 'menu' ? 0.12 : 0.1 + 0.85 * near; };
-  void bank; return LAND;
+  await CR.ready; void bank; return LAND;   // (their pictures are there before the loading screen goes)
 }
 
 // ---- the fjord in grey boxes: banks, slopes, pines, the glacier, waterfalls, ropes with floats, the gates. Blender D's models take its place one by one
