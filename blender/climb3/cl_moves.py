@@ -23,10 +23,15 @@ cl_rig.EASE = WHO in ("rob", "hare")
 HELD = {"climb_slip": 1.15, "ledge_up": 1.30}                    # the crew: a hand on its hold that cannot come closer without leaving it
 
 
+FIVE = set()                            # the clips of cl_five.py
+
+
 def ARMCAP(name):
     """(free, held): how far the crew's arm may stretch in a clip (the game plays "armL"/"armR"); None: as built"""
     if WHO != "crew":
         return None
+    if name in FIVE:
+        return (1.05, 1.05)
     if "_fall" in name:
         return (1.05, 1.05)
     return (1.10, next((v for k, v in HELD.items() if name.startswith(k)), 1.10))
@@ -523,3 +528,5 @@ if WHO in cl_fall.READY:
 if WHO == "crew":                       # the summit, the podium and the start: the old in-file loops, by their old names (C3)
     import cl_extra
     cl_extra.add(sys.modules[__name__])
+    import cl_five                          # the new Summit Club's seven big moments (crew5-moves)
+    cl_five.add(sys.modules[__name__])
