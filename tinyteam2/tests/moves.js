@@ -14,7 +14,7 @@ export function meter(T, w) {
   M.end = () => ({ over14: M.turns.length, big: M.turns.sort((a, b) => b[1] - a[1]).slice(0, 5).map((x) => x.join(' ')), slideMax: M.slide, slideAt: M.slideAt, slideMean: +(M.stand / Math.max(1, M.n)).toFixed(3), slideShare: +(M.far / Math.max(1, M.n)).toFixed(3), deepCm: M.deep, deepAt: M.deepAt });
   return M;
 }
-const PIC = [];
+export const PIC = [];
 export async function film(T, o = {}) {
   const E = T.E, who = o.who ? [o.who] : ['a', 'b'], W = o.w || 150, H = o.h || 190, dt = o.dt || 0.05, d1 = o.step || 1 / 60, every = Math.max(1, Math.round(dt / d1)), n = Math.round((o.secs || 1) / d1), rows = {}, mt = {}, V = T.THREE.Vector3, at = new V(), fix = {}, was = {}; for (const w of who) { rows[w] = []; mt[w] = meter(T, w); }
   if (o.bots) for (const w in o.bots) T.G.bot(w, o.bots[w]); const gl = E.renderer.domElement;

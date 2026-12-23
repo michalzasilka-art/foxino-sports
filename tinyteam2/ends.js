@@ -45,8 +45,8 @@ export function rings(G, n, color, thin = 0.06) {
 }
 
 // ---------- level 1, BREAKFAST RUSH: all four guests are there. The lids jump up, it steams, and the tray flies off with the breakfast, over their heads and out into the night. (Not won and not lost: the time is over, so it also comes with one star)
-export function l1(G, { tray, guests, lid, part, at: T, ring, spot = [[4.5, 7.7, -0.3], [-1.15, 8.3, 0], [1.75, 8.3, 0.75], [-3.5, 7.3, 0.35]] }) {
-  const M = G.mag, marks = { a: [0.63, 0, 0.3, -0.1], b: [-0.63, 0, 0.3, 0.1] }, F = friends(G, marks, 1.85), all = new THREE.Group(), lids = [], X = [-1.75, 0, 1.75], p0 = tray.position.clone(), warm = M.glow({ x: T.x, y: -40, z: T.z, size: 7, color: 0xffb45c, k: 0.0001 }), lamp = M.lamp({ x: 0, z: 7.6, r: 9, color: 0xffb45c, k: 1.3 }); lamp.on = 0;
+export function l1(G, { tray, guests, lid, part, at: T, up = 0, ring, spot = [[4.5, 7.7, -0.3], [-1.15, 8.3, 0], [1.75, 8.3, 0.75], [-3.5, 7.3, 0.35]] }) {
+  const M = G.mag, marks = { a: [0.63, T.y || 0, 0.3, -0.1], b: [-0.63, T.y || 0, 0.3, 0.1] }, F = friends(G, marks, 1.85), all = new THREE.Group(), lids = [], X = [-1.75, 0, 1.75], p0 = tray.position.clone(), warm = M.glow({ x: T.x, y: -40, z: T.z, size: 7, color: 0xffb45c, k: 0.0001 }), lamp = M.lamp({ x: 0, z: 7.6, r: 9, color: 0xffb45c, k: 1.3 }); lamp.on = 0;
   ['cup', 'cake', 'egg'].forEach((n, i) => { const m = part(n, { size: 1, still: 1, lite: 1 }), b = new THREE.Box3().setFromObject(m), s = 1.05 / Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z); m.scale.setScalar(s); m.position.set(X[i], 0.2, 0); const l = new THREE.Mesh(lid, G.mat('metal', { vertexColors: true })); l.scale.setScalar(1.05); l.position.set(X[i], 0.2, 0); all.add(m, l); lids.push(l); }); all.visible = false; G.add(all);
   return makeEnd(G, { secs: 3.8, from: 1.4, always: true, at: [0, 0, 1], marks,
     lens: [[0, [0.4, 2.9, -6], [0, 1.5, 5], 48], [1.7, [0.2, 2.5, -6.4], [0, 2.7, 5], 50], [3.8, [0, 2.6, -5.9], [0, 1.7, 5], 48]],
@@ -55,7 +55,7 @@ export function l1(G, { tray, guests, lid, part, at: T, ring, spot = [[4.5, 7.7,
     play(t) {
       const u = cl((t - 0.9) / 1.7), e = u * u, r = 0.9 * between(t, 0.9, 1.4); tray.position.set(p0.x - 3.5 * e, p0.y + r + 8.2 * e, p0.z + 22 * e * u); tray.rotation.set(-0.3 * soft(u * 3) * (1 - u * 0.5), 0.5 * e * 6.28 * 0.5, 0.09 * Math.sin(t * 13) * cl(r) * (1 - u)); tray.visible = all.visible = u < 1; all.position.copy(tray.position); all.rotation.copy(tray.rotation); warm.move(tray.position.x, tray.position.y + 0.4, tray.position.z, 6); warm.set(u < 1 ? 0.7 * between(t, 0.3, 0.9) : 0.0001);
       lids.forEach((l, i) => { const q = cl((t - 0.3 - i * 0.12) / 0.55); l.visible = q < 1; l.position.set(X[i] + (i - 1) * 1.1 * q, 0.2 + 3.4 * Math.sin(q * 1.9), 0.9 * q); l.rotation.set(q * 3, 0, (1 - i) * q * 2.4); l.scale.setScalar(1.05 * (1 - 0.75 * q)); });
-      guests.forEach((g, i) => { const v = Math.max(0, t - 0.55 - i * 0.13), h = Math.abs(Math.sin(v * 6.2)) * (0.75 - 0.1 * i % 2) * Math.min(1, v * 3) * (t > 3.4 ? 0.7 : 1); g.g.visible = true; g.g.position.set(spot[i][0], h, spot[i][1]); g.g.scale.set(1, 1 + 0.08 * Math.sin(v * 12.4), 1); g.g.rotation.y = spot[i][2] + 0.12 * Math.sin(v * 6.2); });
+      guests.forEach((g, i) => { const v = Math.max(0, t - 0.55 - i * 0.13), h = Math.abs(Math.sin(v * 6.2)) * (0.75 - 0.1 * i % 2) * Math.min(1, v * 3) * (t > 3.4 ? 0.7 : 1); g.g.visible = true; g.g.position.set(spot[i][0], up + h, spot[i][1]); g.g.scale.set(1, 1 + 0.08 * Math.sin(v * 12.4), 1); g.g.rotation.y = spot[i][2] + 0.12 * Math.sin(v * 6.2); });
       F.play(t); },
     words: ['BREAKFAST IS READY!', 'The guests are happy'], wordsAt: 2.5 });
 }
