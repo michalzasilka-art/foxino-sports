@@ -322,15 +322,16 @@ def chalkbag(col='teal'):
 
 def icetool(grip=False):
     """a steep-ice axe with today's size and points: hand at (0, 0, 0), point of the pick at (0, -.19, .252)"""
-    S = smooth_path([(0, .004, -.080), (0, .000, 0), (0, -.004, .075), (0, -.020, .160), (0, -.022, .245), (0, .004, .322)], 3)
+    S = smooth_path([(0, .004, -.080), (0, .000, 0), (0, .013, .075), (0, .034, .160), (0, .040, .245), (0, .024, .322)], 3)      # bowed away from the ice, as real ones are: the shaft stays out of it
     if grip:
         R = [.0150 + .0030 * math.sin(i * 1.55) for i in range(8)]
-        g = tube(smooth_path([(0, .0035, -.070), (0, .001, -.010), (0, -.003, .058)], 4)[:9], [.0190, .0180, .0172, .0186, .0174, .0188, .0176, .0190, .0172], 9).look('hold', fn=lambda p, n, h, d: ('hold', .55 + .3 * max(0, -n.y) + .1 * n.z, d))
+        g = tube(smooth_path([(0, .0035, -.070), (0, .001, -.010), (0, .009, .058)], 4)[:9], [.0190, .0180, .0172, .0186, .0174, .0188, .0176, .0190, .0172], 9).look('hold', fn=lambda p, n, h, d: ('hold', .55 + .3 * max(0, -n.y) + .1 * n.z, d))
         o = round_outline([(.018, -.090), (-.052, -.078), (-.054, -.066), (-.016, -.062), (.018, -.066)][::-1], .006, 2)      # the rest for the little finger, and one more for the upper hand
         g.add(extrude([(u, v, nu, nv) for u, v, nu, nv in o], .026, .005, True).move(rot=(0, 0, 90)).move(loc=(.013, .0, 0)).look('hold', h=.45))
         o = round_outline([(.014, .062), (-.044, .072), (-.044, .082), (.010, .084)][::-1], .005, 2)
         g.add(extrude(o, .022, .004, True).move(rot=(0, 0, 90)).move(loc=(.011, 0, 0)).look('hold', h=.45))
-        return g
+        T = [p for p in [V3(p) for p in S if .095 < p[2] < .215]]           # the taped part over the hand: it is what the lens sees from behind
+        return g.add(tube(T, [.0150] + [.0162] * (len(T) - 2) + [.0150], 9).look('hold', fn=lambda p, n, h, d: ('hold', .62 + .3 * max(0, -n.y), d)))
     g = tube(S[4:], [.0125] * (len(S) - 4), 8).look('dark', fn=lambda p, n, h, d: ('dark', .45 + .5 * max(0, -n.y) + .1 * n.z, d))
     # the head: one flat steel piece, pick in front (toward the rock = the lens' -y here), hammer behind. (u = toward the rock, v = up)
     P = [(-.012, .352), (.040, .356), (.092, .342), (.140, .310), (.176, .272), (.1905, .2505), (.178, .2535), (.170, .262), (.163, .258), (.152, .275), (.144, .272), (.132, .288), (.124, .285), (.110, .299), (.070, .313), (.024, .318), (.018, .300), (-.020, .302)]
@@ -338,9 +339,10 @@ def icetool(grip=False):
     o = round_outline(P[::-1], r[::-1], 1)
     m = extrude(o, .013, .0035, True, tilt=0)
     m.deform(lambda p: (p.x, (p.y - .0065) * (1 - .55 * sst(.06, .19, p.x)) + .0065, p.z))
+    m.deform(lambda p: (p.x - .022 * (1 - sst(.02, .15, p.x)), p.y, p.z))
     m.move(loc=(0, -.0065, 0)).move(rot=(0, 0, -90))
     g.add(m.look('metal', fn=lambda p, n, h, d: ('dark', .25 + .45 * max(0, n.z), d) if p.y > -.120 else ('metal', .55 + .40 * max(0, n.z), d), mat='M_ToyShiny'))      # dark: it reads on light ice; the ground point is bright
-    g.add(rbox(.030, .042, .034, .006, 1, z0=.316).move(loc=(0, .028, 0)).look('dark', fn=lambda p, n, h, d: ('dark', .30 + .45 * max(0, n.z), d), mat='M_ToyShiny'))
+    g.add(rbox(.036, .046, .038, .007, 1, z0=.314).move(loc=(0, .052, 0)).look('metal', fn=lambda p, n, h, d: ('metal', .60 + .40 * max(0, n.z), d), mat='M_ToyShiny'))
     return g
 
 
