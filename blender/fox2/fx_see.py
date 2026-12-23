@@ -13,7 +13,7 @@ def new(D, P=None, racket=None):
     for k in np.unique(p[nh:]): t = T[nh:][p[nh:] == k]; u, i = np.unique(t, return_inverse=True); it.append((V[u], N[u], i.reshape(-1, 3), K.lin(K.h2(COL[str(k)])) * tint[u]))
     if racket is not None: G = racket; it.append((*G, K.lin(K.h2('E8E4F4')) * np.ones((len(G[0]), 1))))
     return it
-MOVES = dict(ball='penalty/models/pk2/foxino-ball.bin', tennis='../tn2/sports/tennis/models2/foxino-tennis3.bin')
+MOVES = dict(ball='../pk2e/penalty/models/pk2/foxino-ball2.bin', tennis='../tn2/sports/tennis/models2/foxino-tennis3.bin')
 def handle(M):
     """a plain racket (grip in the origin, head +Y), only to see how he holds it; sizes of the game in his units (/1.55 * his .995)"""
     from fx_lib import tubemesh, normals as nn; k = 1 / 1.55; t = np.linspace(0, 2 * np.pi, 17); m = tubemesh([[0, y * k, 0] for y in (-.11, 0, .13, .20)], [.0272 * k] * 3 + [.012 * k], 8, up=(0, 0, 1)) + tubemesh([[np.sin(a) * .13 * k, (.38 - np.cos(a) * .16) * k, 0] for a in t], .010 * k, 5); v = m.v @ M[:3, :3].T / np.linalg.norm(M[:3, 0]) + M[:3, 3]; import fx_rig as R; v = v - R.C; t = np.concatenate([m.t, m.t[:, ::-1]]); return np.concatenate([v, v]), np.concatenate([nn(v, m.t)] * 2) * np.repeat([1, -1], len(v))[:, None], np.concatenate([m.t, m.t[:, ::-1] + len(v)])

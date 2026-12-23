@@ -10,7 +10,7 @@
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 
-const VER = 1, at = (f) => new URL(f + '?v=' + VER, import.meta.url).href;
+const VER = 2, at = (f) => new URL(f + '?v=' + VER, import.meta.url).href;
 export const TALL = 1.3;
 export const KITS = {
   tennis: { shirt: '#7436da', trim: '#fbf8ff', shorts: '#f8f5fe', socks: '#fbf8ff', boots: '#7a33da' }, ball: { shirt: '#ffc91c', trim: '#fdfaff', shorts: '#ff7d22', socks: '#7a35d8', boots: '#2c2e44' },
@@ -115,6 +115,6 @@ export async function loadFoxino({ THREE, toyMaterial, low = false, sport = 'ten
   };
   // the blink: the other picture for a moment (both are on the graphics chip from the first frame on)
   const now = () => (fox.clock ? fox.clock() : performance.now() / 1000); let shut = 0, next = now() + 1 + Math.random() * 3, both = false;
-  fur.onBeforeRender = (r, s, c, g, m) => { if (!m.map) return; if (!both) { both = true; r.initTexture(F.shut); r.initTexture(F.open); } const t = now(); if (t > next || next - t > 9) { shut = t + 0.13; next = t + (Math.random() < 0.18 ? 0.3 : 2.2 + Math.random() * 3.6); } m.map = t < shut ? F.shut : F.open; };
+  fur.onBeforeRender = (r, s, c, g, m) => { if (!m.map) return; if (!both) { both = true; r.initTexture(F.shut); r.initTexture(F.open); } const t = now(); if (t > next + 1) next = t + 0.6 + Math.random() * 2; /* (not drawn for a while: no blink in the first picture) */ if (t > next || next - t > 9) { shut = t + 0.13; next = t + (Math.random() < 0.18 ? 0.3 : 2.2 + Math.random() * 3.6); } m.map = t < shut ? F.shut : F.open; };
   fox.apply = poser(THREE, fox, bones); swing(THREE, fox, bones); fox.setKit(null); return fox;
 }
