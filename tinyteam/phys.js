@@ -77,15 +77,16 @@ export function makeWorld() {
     const n = Math.max(1, Math.ceil(dt / 0.0101)), h = dt / n; for (let i = 0; i < n; i++) one(p, want, h);
   };
   // from a place in a direction (length 1): metres until the first solid, or len
-  W.ray = (o, d, len, pad = 0, skip = null) => {
+  W.ray = (o, d, len, pad = 0, skip = null, only = null) => {
     let best = len;
-    for (const s of S) {
-      if (!s.solid || s.cam === false || s === skip) continue; const dx = o.x - s.x, dz = o.z - s.z, lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c, ux = d.x * s.c - d.z * s.s, uz = d.x * s.s + d.z * s.c, k = s.kind === 'cyl' ? 0.9 : 1; let t0 = 0, t1 = best;
+    for (const s of only || S) {
+      if (!only && (!s.solid || s.cam === false || s === skip)) continue; const dx = o.x - s.x, dz = o.z - s.z, lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c, ux = d.x * s.c - d.z * s.s, uz = d.x * s.s + d.z * s.c, k = s.kind === 'cyl' ? 0.9 : 1; let t0 = 0, t1 = best;
       const slab = (p, v, a, b) => { if (Math.abs(v) < 1e-9) return p >= a && p <= b; let u = (a - p) / v, w = (b - p) / v; if (u > w) [u, w] = [w, u]; if (u > t0) t0 = u; if (w < t1) t1 = w; return t0 <= t1; };
       if (slab(lx, ux, -s.w / 2 * k - pad, s.w / 2 * k + pad) && slab(lz, uz, -s.d / 2 * k - pad, s.d / 2 * k + pad) && slab(o.y, d.y, s.y - pad, s.y + s.h + pad) && t0 > 0 && t0 < best) best = t0;
     }
     return best;
   };
+  const one1 = [null]; W.hits = (s, o, d, len, pad = 0) => { one1[0] = s; return W.ray(o, d, len, pad, null, one1) < len; };   // (does the line cross this one, whatever it is)
   // the nearest distance from a place to a solid's outline (0 = inside)
   W.near = (s, x, y, z) => { const dx = x - s.x, dz = z - s.z, v = Math.max(0, s.y - y, y - s.y - s.h); if (s.kind === 'cyl') return Math.hypot(Math.max(0, Math.hypot(dx, dz) - s.r), v); const lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c; return Math.hypot(Math.max(0, Math.abs(lx) - s.w / 2), Math.max(0, Math.abs(lz) - s.d / 2), v); };
   return W;
