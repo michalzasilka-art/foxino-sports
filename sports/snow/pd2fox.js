@@ -31,9 +31,16 @@ function hems(THREE, m) {
   P.needsUpdate = J.needsUpdate = W.needsUpdate = true; g.computeBoundingSphere(); return n;
 }
 
+// his fur in the deep purple of the poster (Coder 2, pk2fox.js): the pinkish magenta of the texture (hue about 308) turns to 268; orange, cream, mouth and kit keep their colours
+const sst = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+export function purple(img) {
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const I = g.getImageData(0, 0, c.width, c.height), d = I.data;
+  for (let i = 0; i < d.length; i += 4) { const r = d[i], gr = d[i + 1], b = d[i + 2], mx = Math.max(r, gr, b), mn = Math.min(r, gr, b), D = mx - mn; if (D < 36 || gr !== mn) continue; const h = mx === r ? 360 + 60 * (gr - b) / D : 240 + 60 * (r - gr) / D, w = sst(276, 290, h) * (1 - sst(328, 344, h)); if (w <= 0) continue; const H = 266 + (h - 308) * 0.3, V = Math.min(255, mx * 1.12), s = Math.min(1, D / mx), lo = V * (1 - s), R = lo + (V - lo) * Math.max(0, (H - 240) / 60); d[i] = r + (R - r) * w; d[i + 1] = gr + (lo - gr) * w; d[i + 2] = b + (V - b) * w; }
+  g.putImageData(I, 0, 0); return c;
+}
 export async function loadFoxino(E, GL, { size = 1.9, y = 0, z = 0 } = {}) {
   const { THREE } = E, [f, gear] = await Promise.all([GL.loadAsync('/penalty/models/foxino-football.glb?v=1'), GL.loadAsync('models/paddling2/foxgear.glb?v=1')]), raw = f.scene; raw.updateMatrixWorld(true); const fox = makeFoxinoGLB(raw); try { const K = {}; for (const k in KIT) { const c = new THREE.Color(KIT[k]).convertLinearToSRGB(); K[k] = c; } await fox.setKit(K); /* (the paint is mixed in screen colours) */ } catch (e) { /* (the football kit stays) */ }
-  let body = null; raw.traverse((o) => { if (o.isSkinnedMesh) body = o; }); const map = body.material.map; if (map) map.colorSpace = THREE.SRGBColorSpace; const info = noTail(THREE, body); info.hems = hems(THREE, body); body.material = toyMaterial('plastic', { map, kick: 0.9, cap: 0.12 });
+  let body = null; raw.traverse((o) => { if (o.isSkinnedMesh) body = o; }); let map = body.material.map; if (map && map.image) { const a = map; map = new THREE.CanvasTexture(purple(a.image)); map.flipY = a.flipY; map.wrapS = a.wrapS; map.wrapT = a.wrapT; map.anisotropy = 4; } if (map) map.colorSpace = THREE.SRGBColorSpace; const info = noTail(THREE, body); info.hems = hems(THREE, body); body.material = toyMaterial('plastic', { map, own: true, kick: 0.5, cap: 0.07, rim: 0.2 });
   // jacket and headband: on his own skeleton
   let gm = null; gear.scene.traverse((o) => { if (o.isMesh) gm = o; }); const wear = new THREE.SkinnedMesh(gm.geometry, toyMaterial('plastic', { vertexColors: true, kick: 0.9 })); wear.name = 'pdWear'; body.parent.add(wear); wear.position.copy(body.position); wear.quaternion.copy(body.quaternion); wear.scale.copy(body.scale); wear.updateMatrixWorld(true); wear.bind(body.skeleton, body.bindMatrix.clone());
   for (const m of [body, wear]) { m.castShadow = false; m.userData.noCast = true; m.frustumCulled = false; }
