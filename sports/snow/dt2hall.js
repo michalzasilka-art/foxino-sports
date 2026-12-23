@@ -21,20 +21,21 @@ export async function loadHall(names = ['board', 'hall']) {
   return { P, I };
 }
 
-// the shows. dim = how dark the people sit; k = how strong the cones are; cols = their colours; move = what the lamps do; bars = the light bars on tower and wall; bulbs = how the lamp chains run
+// the shows. dim = how dark the people sit; k = how strong the cones are; cols = their colours; move = what the lamps do; bars = the light bars on tower and wall; bulbs = how the lamp chains run; front = how much of the stage's light falls on the first rows
 const SHOW = {
-  calm: { dim: 0x7a6cc0, k: 0.55, cols: [0xffe6c0, 0xb79bff, 0x7fe8ff], move: 'sweep', speed: 0.5, bars: [0x8b5cf6, 0x19c9be], bulbs: 'slow', crowd: 0.16 },
-  walk: { dim: 0x6a5cb4, k: 0.7, cols: [0xfff4e0, 0xff9a2e, 0xff4fb8], move: 'follow', speed: 1.1, bars: [0xff9130, 0xe84fb5], bulbs: 'run', crowd: 0.55, sing: true },
-  aim: { dim: 0x4b4192, k: 0.34, cols: [0xfff0d8, 0x9f86ff], move: 'board', speed: 0.3, bars: [0x5c3cc6, 0x40339c], bulbs: 'on', crowd: 0.06 },
-  hit: { dim: 0x9a8ad8, k: 1.0, cols: [0xffffff, 0xffc928, 0x7ff0e0], move: 'burst', speed: 1.6, bars: [0xffc928, 0xffffff], bulbs: 'flash', crowd: 0.5, back: ['calm', 1.8] },
-  wild: { dim: 0xa294e0, k: 1.1, cols: [0xff5fb8, 0xffc928, 0x35e0d0, 0x7a8cff, 0xff8a3c], move: 'wild', speed: 2.6, bars: [0xff3f9a, 0xffc928], bulbs: 'flash', crowd: 1 },
-  last: { dim: 0x2e2768, k: 0.8, cols: [0xffffff], move: 'one', speed: 0.2, bars: [0x2a2174, 0x2a2174], bulbs: 'dim', crowd: 0, hush: true },
-  dark: { dim: 0x221c52, k: 0, cols: [0xffffff], move: 'board', speed: 0.2, bars: [0x1b1450, 0x1b1450], bulbs: 'dim', crowd: 0 },
+  calm: { front: 0.5, dim: 0x7a6cc0, k: 0.55, cols: [0xffe6c0, 0xb79bff, 0x7fe8ff], move: 'sweep', speed: 0.5, bars: [0x8b5cf6, 0x19c9be], bulbs: 'slow', crowd: 0.16 },
+  walk: { front: 0.3, dim: 0x6a5cb4, k: 0.7, cols: [0xfff4e0, 0xff9a2e, 0xff4fb8], move: 'follow', speed: 1.1, bars: [0xff9130, 0xe84fb5], bulbs: 'run', crowd: 0.55, sing: true },
+  aim: { front: 0.34, dim: 0x4b4192, k: 0.34, cols: [0xfff0d8, 0x9f86ff], move: 'board', speed: 0.3, bars: [0x5c3cc6, 0x40339c], bulbs: 'on', crowd: 0.06 },
+  hit: { front: 0.5, dim: 0x9a8ad8, k: 1.0, cols: [0xffffff, 0xffc928, 0x7ff0e0], move: 'burst', speed: 1.6, bars: [0xffc928, 0xffffff], bulbs: 'flash', crowd: 0.5, back: ['calm', 1.8] },
+  wild: { front: 0.3, dim: 0xa294e0, k: 1.1, cols: [0xff5fb8, 0xffc928, 0x35e0d0, 0x7a8cff, 0xff8a3c], move: 'wild', speed: 2.6, bars: [0xff3f9a, 0xffc928], bulbs: 'flash', crowd: 1 },
+  last: { front: 0.05, dim: 0x2e2768, k: 0.8, cols: [0xffffff], move: 'one', speed: 0.2, bars: [0x2a2174, 0x2a2174], bulbs: 'dim', crowd: 0, hush: true },
+  dark: { front: 0, dim: 0x221c52, k: 0, cols: [0xffffff], move: 'board', speed: 0.2, bars: [0x1b1450, 0x1b1450], bulbs: 'dim', crowd: 0 },
 };
 
 export async function makeHall(E, K, o = {}) {
   const low = o.low ?? !!E.low, { P, I } = o.kit || await loadHall(), root = new THREE.Group(); root.name = 'dartsHall'; (o.parent || E.scene).add(root); const HL = makeHallLight(), T = K.toyMaterial, X = new THREE.Object3D(), c = new THREE.Color(), v = new THREE.Vector3(), w = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
   const KIND = (m) => /Shiny/.test(m.name) ? 'shiny' : /Metal/.test(m.name) ? 'metal' : /Glow/.test(m.name) ? 'glow' : /Wood/.test(m.name) ? 'wood' : 'plastic', MATS = new Map();
+  HL.uSpot.value[6].set(0, I.stage[0], 11.5, 0); HL.uSpotC.value[6].set(0xffdcb4);   // the light of the stage falls on the first rows (strength: 'front' of the show)
   // hall = it stands in the dark among the people (dimmed, brightened by the cones); without it: on the stage, in full light
   const mat = (kind, colors, hall) => { const k = kind + colors + hall; if (!MATS.has(k)) { const m = T(kind, { vertexColors: colors, own: true, ...(hall ? { cap: 0.06, rim: 0.12 } : {}) }); MATS.set(k, hall && colors && kind !== 'glow' ? inHall(m, HL) : m); } return MATS.get(k); };
   const meshes = (n) => { const L = []; P[n].traverse((q) => { if (q.isMesh) L.push(q); }); return L; }, geo = (q) => (q.userData.flat ||= q.geometry.clone().applyMatrix4(q.matrixWorld)), dress = (m, cast) => { m.castShadow = !!cast; m.receiveShadow = true; if (!cast) m.userData.noCast = true; return m; };
@@ -93,7 +94,7 @@ export async function makeHall(E, K, o = {}) {
   const H = { root, P, I, board, cup, star, crowd: CR, ringM, get name() { return name; }, get at() { return at; }, movers: MV, light: HL,
     show(nm, q = {}) { if (q.at) at.copy(q.at); if (!SHOW[nm]) return; if (nm === name && !q.again) return; S = SHOW[nm]; name = nm; since = 0; backAt = S.back ? q.sec || S.back[1] : 0; if (CR) { CR.mood(S.crowd); CR.sing(!!S.sing); CR.hush(!!S.hush); if (nm === 'hit') CR.cheer(0.8); if (nm === 'wild') { CR.cheer(1, null, 4); CR.wave(4); } } },
     ring(color) { ringM.color.set(color); },   // (the ring of light round the board: white, green for right with your tick, coral for wrong with your cross)
-    update(dt, camera, him = null) { t += dt; since += dt; if (backAt && since > backAt) H.show(S.back[0]); const e = 1 - Math.exp(-dt * 5), g = 1 - Math.exp(-dt * (S.move === 'burst' || S.move === 'wild' ? 7 : 2.6)); k += (S.k - k) * e; spd += (S.speed - spd) * e; ph += dt * spd; dim.lerp(Cn(S.dim), e); HL.uHall.value.copy(dim); b1.lerp(Cn(S.bars[0]), e); b2.lerp(Cn(S.bars[1]), e); bar1.color.copy(b1); bar2.color.copy(b2); stageM.color.copy(b2); gateM.color.copy(b1); star.rotation.y = 0.5 * Math.sin(t * 0.5);
+    update(dt, camera, him = null) { t += dt; since += dt; if (backAt && since > backAt) H.show(S.back[0]); const e = 1 - Math.exp(-dt * 5), g = 1 - Math.exp(-dt * (S.move === 'burst' || S.move === 'wild' ? 7 : 2.6)); k += (S.k - k) * e; spd += (S.speed - spd) * e; ph += dt * spd; dim.lerp(Cn(S.dim), e); HL.uHall.value.copy(dim); { const f = HL.uSpot.value[6]; f.w += (S.front - f.w) * e; } b1.lerp(Cn(S.bars[0]), e); b2.lerp(Cn(S.bars[1]), e); bar1.color.copy(b1); bar2.color.copy(b2); stageM.color.copy(b2); gateM.color.copy(b1); star.rotation.y = 0.5 * Math.sin(t * 0.5);
       chainT += dt; if (chainT > 0.05) { chainT = 0; chain(S.bulbs, t); }
       MV.forEach((m, i) => { m.to.lerp(goal(m, aim), g); m.dir.copy(m.to).sub(m.p); const L = m.dir.length(); m.dir.divideScalar(L); const on = S.move === 'one' && i % 9 ? 0 : 1; m.k += (k * on - m.k) * e; m.col.lerp(Cn(S.cols[i % S.cols.length]), e);
         const yaw = Math.atan2(m.dir.x, m.dir.z); X.position.set(m.p.x, m.p.y + 0.30, m.p.z); X.rotation.set(0, yaw + Math.PI / 2, 0); X.scale.setScalar(1); X.updateMatrix(); for (const q of YO) q.setMatrixAt(i, X.matrix); X.position.copy(m.p); X.quaternion.setFromUnitVectors(w.set(0, -1, 0), m.dir); X.updateMatrix(); for (const q of HE) q.setMatrixAt(i, X.matrix); for (const q of HG) { q.setMatrixAt(i, X.matrix); q.setColorAt(i, c.copy(m.col).lerp(OFF, 1 - cl(m.k * 2))); } X.rotation.set(0, 0, 0);
@@ -105,7 +106,7 @@ export async function makeHall(E, K, o = {}) {
     // words on the big screen above the board ('' = dark again)
     sign(text = '', q = {}) { if (!sg) { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 270; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; sg = { cv, tx, m: new THREE.Mesh(new THREE.PlaneGeometry(1.56, 0.411), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, fog: false })) }; sg.m.position.set(I.screen[0], I.screen[1], I.screen[2] + 0.046); sg.m.name = 'sign'; sg.m.userData.noCast = true; root.add(sg.m); }
       if (sg.text === text + (q.color || '')) return; sg.text = text + (q.color || ''); const g2 = sg.cv.getContext('2d'); g2.clearRect(0, 0, 1024, 270); sg.m.visible = !!text; if (!text) return; let z = q.size || 170; const f = (n) => { g2.font = `900 ${n}px "Baloo 2", "Nunito", "Arial Rounded MT Bold", "Segoe UI", Arial, sans-serif`; }; f(z); while (z > 40 && g2.measureText(text).width > 950) f(z -= 6); g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.shadowColor = q.color || '#ffb347'; g2.shadowBlur = 26; g2.fillStyle = q.color || '#ffd66b'; g2.fillText(text, 512, 142); g2.shadowBlur = 0; g2.fillText(text, 512, 142); sg.tx.needsUpdate = true; },
-    target(kind, x, y) { const g = put('target_' + kind, x, y, 0.09, { to: board }); return g; }, plate(x, y) { return put('plate', x, y, 0.14, { to: board }); }, // a dart, tip at 0, it flies towards -z: full near the lens, light far away, by itself
+    target(kind, x, y) { const g = put('target_' + kind, x, y, 0.09, { to: board }); return g; }, plate(x, y) { return put('plate', x, y, 0.16, { to: board }); }, // a dart, tip at 0, it flies towards -z: full near the lens, light far away, by itself
     dart(who) { const g = new THREE.Group(); g.name = 'dart_' + who; const a = put('dart_' + who, 0, 0, 0, { to: g }), b = put('dart_' + who + '_LOD1', 0, 0, 0, { to: g }); plain(a); plain(b); for (const m of [...b.children]) caster(m.geometry, 0, 0, 0, g); b.visible = false; root.add(g); DARTS.push([g, a, b]); return g; },
     dispose() { if (CR) CR.dispose(); root.removeFromParent(); for (const m of MATS.values()) m.dispose(); beamM.dispose(); poolM.dispose(); } };
   H.show('calm', { again: true }); H.update(0.016, E.camera); return H;
