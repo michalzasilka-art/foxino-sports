@@ -269,7 +269,7 @@ export default {
   // (e) one of the others throws, in their own way
   async rival(E, P) {
     const X = STYLES[P.key]; S.guest = P; P.thrown = true; S.me.root.visible = false; P.root.position.set(-0.12, 0, FEET); faceTo(P, 0, 0.2); play(P, 'throw', 0); P.ct = 0; P.hand.visible = true; let t = 0, gone = false; P.style = (p, dt) => { t += dt; p.ct = X.ct(t); p.C.g.position.set(0, 0, 0); p.C.g.rotation.set(0, 0, 0); X.body(p, t); if (!gone && t >= X.rel) { gone = true; p.root.updateMatrixWorld(true); p.go = -1; if (P.key === 'bruno') { E.shake(0.55); SND.lamps(); } SND.throwIt(); } };
-    { const V = V_(), b = FA.bottom(); document.body.style.setProperty('--bt', V.up && b ? `${Math.max(V.H * 0.24, b + 58).toFixed(0)}px` : '24%'); }   // (upright: his name under the question that is still there)
+    { const V = V_(), b = FA.bottom(); document.body.style.setProperty('--bt', b ? `${Math.max(V.H * 0.24, b + (V.H < 520 ? 48 : 62)).toFixed(0)}px` : '24%'); }   // (his name under the question that is still there)
     E.banner(`${P.name.toUpperCase()}!`, '', 900); if (P.lod) P.lod(LOW ? 1 : 0); P.root.traverse((o) => { if (o.isSkinnedMesh) o.castShadow = true; }); cut(E, 'rival'); await E.until(() => t >= X.rel + 0.22 || S.phase === 'menu'); P.style = null; P.ct = null; S.guest = null; if (P.lod) P.lod(LOW ? 2 : 1); P.root.traverse((o) => { if (o.isSkinnedMesh) o.castShadow = false; }); play(P, 'stand', 0); S.me.root.visible = true; home(); cut(E, 'board'); document.body.style.removeProperty('--bt'); await E.until(() => P.landed);
   },
   // (d) the last dart: the hall goes dark, one light on him, his heart
