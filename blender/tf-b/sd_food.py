@@ -151,4 +151,82 @@ def cheese():
         F += [((len(rows) - 1) * k + j, (len(rows) - 1) * k + (j + 1) % k, len(rows) * k) for j in range(k)]; P.append(Part(Pp, Nn, F).look('shell', '#E89A18'))
     return Node('Cheese', P)
 
-PIECES = [egg, cup, spoon, fork, apple, bread, milk, biscuit, glass, plate, cheese, banana, tomato]
+def toast():
+    """a slice that stands with its face to +z: dark crust, golden middle on both sides, butter that melts in front"""
+    q = K.q; O = bread_out(1.05); b = q(.03, 0); far = lambda k, y=0.45: [(x * k, (yy - y) * k + y, nx, ny) for x, yy, nx, ny in O]; ins = [(x - nx * b, y - ny * b, nx, ny) for x, y, nx, ny in O] if K.L == 0 else far(0.92)
+    P = [slab(O, q(0.17, 0.15), b, 1, b, caps=(0, 0) if K.L == 0 else (1, 1)).look('colour', CRUST, lambda p, n: 0.72 + 0.28 * min(1, max(0, p[1] / 0.5)))]
+    for f in (1, -1):
+        P.append(face(ins, 0.085 * f, f > 0, '#FFDC9E')); m = far(0.78)
+        P.append((slab(m, 0.03, 0.012, 1, 0, caps=(1, 0)) if K.L == 0 else face(m, 0.009)).at(0, 0, 0.087).look('shell', '#EBA94E')); P[-1].size(1, 1, f)
+    melt = rnd([(-0.2, 0.36), (-0.13, 0.27), (-0.03, 0.31), (0.06, 0.13), (0.14, 0.15), (0.17, 0.3), (0.25, 0.4), (0.22, 0.62), (0.05, 0.69), (-0.16, 0.63)], [.05, .04, .04, .035, .035, .05, .06, .08, .08, .08] if K.L == 0 else 0, 2, True)
+    P.append((slab(melt, 0.03, 0.014, 1, 0, caps=(1, 0)) if K.L == 0 else face(melt, 0.015)).at(0, 0, 0.112).look('shell', '#FFD23E'))
+    P.append(slab(rect(0.29, 0.29, 0.045, q(2, 1)), 0.1, 0.03 if K.L == 0 else 0, q(2, 1), 0, caps=(1, 0)).turn('z', 14).at(0.02, 0.47, 0.17).look('shell', '#FFF0A0')); return Node('Toast', P)
+
+def jam():
+    """a jar: glass foot, red jam, cream label with a strawberry in front and behind, a cloth over the lid in red and white"""
+    q = K.q; n = q(20, 10); J = '#CC1B36'; P = [turned([(0, 0), (0.37, 0), (0.405, 0.09)], [0, q(.05, 0), 0], n, 2).look('shell', '#D3ECFF')]
+    P.append((turned([(0.405, 0.09), (0.415, 0.64), (0.35, 0.76)], [0, .09, 0], n, 3) if K.L == 0 else soft([(0.405, 0.09), (0.415, 0.62), (0.35, 0.76)], n)).look('colour', J, lambda p, m: 0.78 + 0.22 * min(1, p[1] / 0.4)))
+    P.append((turned([(0.405, 0.2), (0.43, 0.2), (0.43, 0.57), (0.405, 0.57)], 0, n, 1) if K.L == 0 else soft([(0.424, 0.2), (0.424, 0.57)], n)).look('shell', '#FFF6E2'))
+    berry = rnd([(0, 0.245), (0.125, 0.375), (0.095, 0.485), (-0.095, 0.485), (-0.125, 0.375)], [.045, .07, .05, .05, .07] if K.L == 0 else 0, q(3, 1), True); crown = [(-0.115, 0.52), (-0.07, 0.445), (-0.035, 0.485), (0, 0.435), (0.035, 0.485), (0.07, 0.445), (0.115, 0.52), (0, 0.545)]
+    for a in (0, 180):
+        P.append((slab(berry, 0.05, 0.02, 1, 0, caps=(1, 0)) if K.L == 0 else face(berry, 0.02)).at(0, 0, 0.433).turn('y', a).look('colour', RED))
+        P.append((slab(rnd(crown, 0, 1, True), 0.05, 0, 1, 0, caps=(1, 0)) if K.L == 0 else face(rnd(crown, 0, 1, True), 0.025)).at(0, 0, 0.445).turn('y', a).look('colour', LEAF))
+        if K.L == 0:
+            for x, y in ((-0.05, 0.4), (0.05, 0.4), (0, 0.345)): P.append(Part([(x, y - 0.022, 0.4595), (x + 0.011, y, 0.4595), (x, y + 0.022, 0.4595), (x - 0.011, y, 0.4595)], [(0, 0, 1)] * 4, [(0, 1, 2), (0, 2, 3)]).turn('y', a).look('shell', '#FFE27A'))
+    # the cloth: ten stripes, each hangs down in a small wave
+    pr = rnd([(0.5, 0.71), (0.4, 0.83), (0.41, 0.95), (0.3, 1.0), (0, 1.005)], [0, .05, .06, .1, 0], [1, 1, 1, 2, 1]) if K.L == 0 else [(0.49, 0.71, .8, .6), (0.4, 0.84, 1, .1), (0.38, 0.965, .6, .8), (0, 1.005, 0, 1)]
+    wave = lambda p: np.array([p[0], p[1], p[2]]) * (lambda k: np.array([k, 1, k]))(1 + 0.07 * math.cos(10 * math.atan2(p[0], p[2])) * min(1, max(0, (0.84 - p[1]) / 0.1)))
+    for i in range(10):
+        c = lathe(pr, q(2, 1), i * 36 - 18, i * 36 + 18); P.append((c.bend(wave) if K.L == 0 else c).look('shell' if i % 2 else 'colour', '#FFF6E8' if i % 2 else RED))
+    u = lathe([(0.36, 0.755, 0, -1), (q(0.5, 0.49), 0.71, -.3, -1)], q(20, 10)).turn('y', 18); P.append((u.bend(wave) if K.L == 0 else u).look('shell', '#E9D9C6')); P.append((torus(0.405, 0.024, 20, 4).at(0, 0.825, 0) if K.L == 0 else lathe([(0.436, 0.8, 1, 0), (0.412, 0.86, 1, 0)], 10).turn('y', 18)).look('colour', GOLD))
+    return Node('Jam', P)
+
+def orange():
+    """round, with a small green star and one leaf on top (a tomato has six long leaves, an apple a brown stem)"""
+    q = K.q; C = '#FF8514'; dip = lambda p: np.array([p[0], p[1] - np.sign(p[1]) * 0.045 * math.exp(-(p[0] ** 2 + p[2] ** 2) / 0.012), p[2]])
+    b = ball(0.42, 0.405, 0.42, q(20, 11), q(10, 6)); b = b.bend(dip) if K.L == 0 else b; P = [b.at(0, 0.405, 0).look('colour', C, lambda p, n: lin(C) * (0.78 + 0.22 * min(1, p[1] / 0.4)) + (lin('#FFC04A') - lin(C)) * 0.45 * max(0, n[1]) ** 2)]
+    if K.L == 0:                                                     # (small pores: a ball without them looks like a toy ball)
+        g = PI * (3 - math.sqrt(5))
+        for i in range(34):
+            y = 1 - 2 * (i + 0.5) / 34; r = math.sqrt(1 - y * y); d = np.array([r * math.sin(g * i), y, r * math.cos(g * i)])
+            if abs(y) > 0.9: continue
+            u = np.cross(d, [0, 1, 0]); u /= np.linalg.norm(u); v = np.cross(d, u); m = np.array([0, 0.405, 0]) + d * np.array([.42, .405, .42]) * 1.004; P.append(Part([m + (u * math.cos(w) + v * math.sin(w)) * 0.014 for w in (0, PI / 2, PI, PI * 1.5)], [d] * 4, [(0, 1, 2), (0, 2, 3)]).look('colour', '#DD6206'))
+    P.append((slab(rnd(star(5, 0.12, 0.055), 0, 1, True), 0.03, 0, 1, 0, caps=(1, 0)) if K.L == 0 else face(rnd(star(5, 0.12, 0.055), 0, 1, True), 0.012)).lay().at(0, q(0.79, 0.807), 0).look('colour', LEAF2)); P.append(tube([(0, 0.78, 0), (0.005, 0.845, 0)], 0.03, q(6, 4), dome=q(1, 0)).look('colour', WOOD))
+    P += leaf([(0.02, 0.81, 0.02), (0.1, 0.885, 0.05), (0.22, 0.9, 0.09), (0.33, 0.845, 0.12)] if K.L == 0 else [(0.02, 0.81, 0.02), (0.17, 0.905, 0.07), (0.33, 0.845, 0.12)], 0.08, (-0.1, 1, 0.4)); lo = P[0].P[:, 1].min(); return Node('Orange', [p.at(0, -lo, 0) for p in P])
+
+def lemon():
+    """it lies along x: a point at one end, a green stem with a leaf at the other"""
+    q = K.q; C = '#FFE12E'; pr = [(0, -0.5), (0.055, -0.49), (0.08, -0.43), (0.105, -0.375), (0.2, -0.3), (0.285, -0.17), (0.315, 0), (0.285, 0.17), (0.2, 0.31), (0.11, 0.375), (0.07, 0.42), (0, 0.41)] if K.L == 0 else [(0, -0.5), (0.085, -0.46), (0.11, -0.365), (0.265, -0.21), (0.315, 0), (0.25, 0.25), (0.08, 0.41), (0, 0.41)]
+    b = soft(pr, q(18, 10), ((0, -1), (0, 1))); P = [b, tube([(0, 0.4, 0), (0.01, 0.47, 0)], 0.032, q(6, 4), dome=q(1, 0)).look('colour', LEAF2)]; b.look('colour', C)
+    P = [p.turn('z', 90).turn('z', 7).at(0, 0.33, 0) for p in P]; b.look('colour', C, lambda p, n: lin(C) * (0.8 + 0.2 * min(1, max(0, p[1] / 0.3))) + (lin('#B9D23C') - lin(C)) * 0.6 * max(0, (abs(p[0]) - 0.36) / 0.13))
+    return Node('Lemon', P + leaf([(-0.42, 0.29, 0.01), (-0.4, 0.47, 0.03), (-0.31, 0.6, 0.06), (-0.17, 0.7, 0.1)] if K.L == 0 else [(-0.42, 0.29, 0.01), (-0.37, 0.53, 0.05), (-0.17, 0.7, 0.1)], 0.09, (-0.6, 0.7, 0.6)))
+
+# ---------- for a Bip who is a guest (Blender A's bips.glb: metres, he looks to +z)
+WIN = (.029, .181, .0255)                                             # half the width, the height and half the height of the window for his heart
+BIP = lambda y: float(np.interp(y, [.14, .16, .18, .20, .22, .24], [.0935, .116, .129, .135, .137, .140]))      # the skin of his belly at the height y
+def bip_napkin():
+    """a napkin tied round him under the eye, one bib in front with a red hem; a round window lets his heart shine through like the picture on the bib. Child of his node body, at 0, 0, 0"""
+    q = K.q; n = q(20, 10); P = []; k = lambda y, d: BIP(y) + d
+    pr = [(k(.21, .002), .206, .3, -1), (k(.215, .016), .213, 1, -.4), (k(.222, .016), .226, 1, .4), (k(.23, .002), .233, .3, 1)] if K.L == 0 else [(k(.21, .003), .206, 1, -.5), (k(.22, .017), .22, 1, 0), (k(.23, .003), .233, 1, .5)]
+    for i in range(10): P.append(lathe(pr, n // 10, i * 36, i * 36 + 36).look('shell' if i % 2 else 'colour', '#FFF6E8' if i % 2 else RED))
+    # the bib: upright columns that follow his curve; in every column from the foot: red hem, white, red ring, window, red ring, white
+    X = [0, .0145, .025, WIN[0], .0345, .05, .065, .078, .0865, .092] if K.L == 0 else [0, WIN[0], .092]; X = [-x for x in X[:0:-1]] + X; r = .1445; oval = lambda x, a, b: b * math.sqrt(max(0, 1 - (x / a) ** 2)); g = q(.0055, 0)
+    def rows(x):
+        b = .137 + .02 * (1 - math.sqrt(1 - min(1, max(0, abs(x) - .06) / .032) ** 2)) if K.L == 0 else .137 + .012 * (abs(x) > .06); H, R = oval(x, WIN[0], WIN[2]), oval(x, WIN[0] + g, WIN[2] + g); return [b, b + .0055, WIN[1] - R, WIN[1] - H, WIN[1] + H, WIN[1] + R, .216]
+    V, F = [], {RED: [], '#FFF6E8': []}
+    for x in X: V += [(math.sin(x / .135) * r, y, math.cos(x / .135) * r) for y in rows(x)]
+    for i in range(len(X) - 1):
+        side = max(abs(X[i]), abs(X[i + 1])) > .0866 and K.L == 0
+        for j, t in enumerate((RED, '#FFF6E8', RED, None, RED, '#FFF6E8')):
+            a, b = i * 7 + j, i * 7 + 7 + j
+            if t: F[RED if side else t] += [(a, b, b + 1), (a, b + 1, a + 1)]
+    for t, f in F.items(): P.append(Part(V, [(v[0], 0.03, v[2]) for v in V], f).look('colour' if t == RED else 'shell', t))
+    return Node('BipNapkin', P)
+def bip_spoon():
+    """a small spoon, 0.21 long; 0, 0, 0 = where he holds it, the bowl at +y, its hollow side to +z"""
+    if K.L == 0:
+        K.L = 1; P = spoon().parts; K.L = 0; return Node('BipSpoon', [p.at(0, -0.28, 0).size(0.175, 0.15, 0.2) for p in P])
+    o = rnd([(0, 0.078), (0.036, 0.105), (0.036, 0.145), (0, 0.176), (-0.036, 0.145), (-0.036, 0.105)], 0, 1, True)
+    return Node('BipSpoon', [face(o, 0.004, True, STEEL, 'metal'), face(o, -0.004, False, STEEL, 'metal'), tube([(0, 0.03, 0), (0, 0.085, 0)], 0.009, 3, dome=0).look('metal'), tube([(0, -0.04, 0), (0, 0.035, 0)], 0.016, 4, dome=0).look('colour', '#EC3B2C')])
+
+PIECES = [egg, cup, spoon, fork, apple, bread, milk, biscuit, glass, plate, cheese, banana, tomato, toast, jam, orange, lemon, bip_napkin, bip_spoon]
