@@ -7,8 +7,9 @@ import { FOX_H } from './pk2cam.js?v=1';
 import { mend } from './foxmoves.js?v=2';
 const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // magenta fur (hue about 308) turned to purple (about 270); orange, cream, the mouth and the kit keep their colours
+// (1024 is enough: he is never larger than that in a picture. At the file's 2048 this canvas, its copy on the graphics card and the kit's five copies took four times as much)
 function purple(img) {
-  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const I = g.getImageData(0, 0, c.width, c.height), d = I.data;
+  const c = document.createElement('canvas'), k = Math.min(1, 1024 / img.width); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height); const I = g.getImageData(0, 0, c.width, c.height), d = I.data;
   for (let i = 0; i < d.length; i += 4) { const r = d[i], gr = d[i + 1], b = d[i + 2], mx = Math.max(r, gr, b), mn = Math.min(r, gr, b), D = mx - mn; if (D < 36 || gr !== mn) continue;
     let h = mx === r ? 360 + 60 * (gr - b) / D : 240 + 60 * (r - gr) / D; const w = sm(276, 290, h) * (1 - sm(328, 344, h)); if (w <= 0) continue; const H = 268 + (h - 308) * 0.35, V = Math.min(255, mx * 1.16), S = Math.min(1, D / mx * 0.98), lo = V * (1 - S), f = (H - 240) / 60, R = lo + (V - lo) * Math.max(0, f), B = V;
     d[i] = r + (R - r) * w; d[i + 1] = gr + (lo - gr) * w; d[i + 2] = b + (B - b) * w; }
@@ -24,6 +25,6 @@ function noTailRest(fox, m, img) {
 }
 export async function makeFox(E) {
   const fox = await loadFoxino(); fox.root.scale.setScalar(FOX_H / 1.3); E.scene.add(fox.root);
-  fox.root.traverse((o) => { if (!o.isMesh) return; const a = o.material.map, t = new THREE.CanvasTexture(purple(a.image)); t.flipY = a.flipY; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = a.wrapS; t.wrapT = a.wrapT; o.material = toyMaterial('plastic', { map: t, own: true, kick: 0.5, cap: 0.07, rim: 0.2 }); o.castShadow = true; o.receiveShadow = false; fox.mesh = o; noTailRest(fox, o, t.image); mend(o.geometry); });
+  fox.root.traverse((o) => { if (!o.isMesh) return; const a = o.material.map, t = new THREE.CanvasTexture(purple(a.image)); t.flipY = a.flipY; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = a.wrapS; t.wrapT = a.wrapT; o.material = toyMaterial('plastic', { map: t, own: true, kick: 0.5, cap: 0.07, rim: 0.2 }); o.castShadow = true; o.receiveShadow = false; fox.mesh = o; noTailRest(fox, o, t.image); mend(o.geometry); a.dispose(); if (a.image.close) a.image.close(); });   // (the file's own picture is not needed any more)
   return fox;
 }
