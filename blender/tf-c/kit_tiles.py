@@ -3,7 +3,7 @@ from kit_lib import *
 
 # the cut of every floor piece from below to the walking ground: (distance from the grid line, height, material up to the next point, grey)
 RIM = [(0.55, -0.58, "dark", 0.7), (0.07, -0.50, "dark", 0.9), (0.07, -0.32, "dark", 0.5), (0.0, -0.32, "shell", 0.75), (0.0, -0.185, "shell", 1), (0.022, -0.163, "shell", 1), (0.075, -0.163, "shell", 0.8), (0.075, -0.045, "shell", 1), (0.12, 0.0, "dark", 1), (0.17, -0.045, "glow", 0.8), (0.29, 0.0, None, 1)]
-FAR = [(0.50, -0.58, "dark", 0.75), (0.0, -0.24, "shell", 0.9), (0.08, 0.0, "glow", 1), (0.25, 0.0, None, 1)]
+FAR = [(0.07, -0.58, "dark", 0.8), (0.0, -0.32, "shell", 0.95), (0.14, 0.0, "glow", 1), (0.29, 0.0, None, 1)]
 CAP = RIM[3:]
 UP, DOWN = -0.345, -0.475                              # the band with panels, vents and lamps
 
@@ -62,7 +62,7 @@ def tile(w, d, q=1, r=0.36):
 def disc(D, q=1):
     """round tile, D = 1, 2, 4 m across"""
     R = D / 2; k = 0.62 if D == 1 else 1.0
-    if not q: return [lathe([(0, 0), (R - 0.25 * k, 0), (R - 0.05 * k, 0), (R - 0.35 * k, -0.5), (0, -0.5)], 10 if D == 4 else 8, ["ground", "glow", "shell", "dark"], [1, 1, 1, 0.7, 0.7])]
+    if not q: return [lathe([(0, 0), (R - 0.29 * k, 0), (R - 0.14 * k, 0), (R, -0.32), (R - 0.07, -0.58), (0, -0.58)], 10 if D == 4 else 8, ["ground", "glow", "shell", "dark", "dark"], [1, 1, 1, 0.95, 0.8, 0.7])]
     n = {1: 14, 2: 20, 4: 24}[D]; o = lambda i: [((R - i * k) * math.cos(a), (R - i * k) * math.sin(a)) for a in [2 * math.pi * j / n for j in range(n)]]
     P = [Part(75, True).loft([flat(o(i), y) for i, y, _, _ in CAP], [m for _, _, m, _ in CAP[:-1]], [a for *_, a in CAP], ("dark", "ground")).out()]
     P.append(lathe([(R - 0.08, -0.30), (R - 0.08, -0.50), (R - (0.3 if D == 1 else 0.5), -0.58), (0, -0.58)], {1: 8, 2: 10, 4: 13}[D], "dark", [0.5, 0.9, 0.7, 0.7]))
@@ -124,7 +124,7 @@ def rim_ring(r, n, glow=True):
 
 def fan():
     s = [holed(2, 0.76, 24), rim_ring(0.76, 24)]; s.append(lathe([(0.0, -0.02), (0.10, -0.02), (0.13, -0.05), (0.13, -0.12), (0, -0.12)], 10, "metal", [1, 1, 1, 0.6, 0.5], 60))
-    for a in range(0, 180, 30): s.append(box5(-0.017, 0.017, -0.75, 0.75, 0, 0.03, "metal").tf(rot("x", 90)).tf(rot("y", a)).tf(t=(0, -0.022, 0)))
+    for a in range(0, 180, 30): s.append(box5(-0.017, 0.017, -0.75, 0.75, 0, 0.03, "metal").tf(rot("x", 90)).tf(rot("y", a)).tf(t=(0, -0.022 - a * 7e-5, 0)))
     s.append(lathe([(0.45, -0.018), (0.48, -0.018), (0.48, -0.05), (0.45, -0.05), (0.45, -0.018)], 20, "metal", 0.95)); b = []
     for i in range(5):
         p = Part(70); a = 2 * math.pi * i / 5; row = []
@@ -146,8 +146,8 @@ def hatch():
 
 
 def window():
-    s = [holed(2, 0.80, 24), rim_ring(0.80, 24)]; s += [box5(-0.03, 0.03, -0.79, 0.79, 0, 0.05, "metal").tf(rot("x", 90)).tf(rot("y", a)).tf(t=(0, -0.055, 0)) for a in (45, 135)]
-    g = lathe([(0, -0.024), (0.80, -0.024), (0.80, -0.05), (0, -0.05)], 24, "dark"); return s, [g]
+    s = [holed(2, 0.80, 24), rim_ring(0.80, 24)]; s += [box5(-0.03, 0.03, -0.79, 0.79, 0, 0.05, "metal").tf(rot("x", 90)).tf(rot("y", a)).tf(t=(0, -0.055 - a * 4e-5, 0)) for a in (45, 135)]
+    g = lathe([(0, -0.024), (0.80, -0.024)], 24, "dark"); g.F = [(I, m, t) if newell(np.array([g.V[i] for i in I]))[1] > 0 else (I[::-1], m, t) for I, m, t in g.F]; return s, [g]
 
 
 def arrow_plate():

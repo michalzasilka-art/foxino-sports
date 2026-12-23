@@ -9,7 +9,7 @@ def seg(a, q): return a if q else max(5, a // 2)
 # ---------- the slide (half a pipe)
 def slide_cut(q=1):
     n = 6 if q else 3; A = [(-0.6 - 1.1 * math.cos(rad(90 * i / n)), 1.1 - 1.1 * math.sin(rad(90 * i / n))) for i in range(n + 1)]
-    L = ([(-1.25, -0.36), (-2.0, 0.62), (-2.0, 1.04), (-1.9, 1.16), (-1.83, 1.16)] if q else [(-1.25, -0.36), (-2.0, 0.62), (-1.95, 1.16)]) + A
+    L = ([(-1.25, -0.36), (-2.0, 0.62), (-2.0, 1.04), (-1.9, 1.16), (-1.83, 1.16)] if q else [(-1.25, -0.36), (-2.0, 0.62), (-1.87, 1.16)]) + A
     ML = (["dark", "colour", "shell", "shell", "glow"] if q else ["dark", "colour", "glow"]) + ["shell"] * n
     P = [(-0.55, -0.5)] + L + [(-x, y) for x, y in L[::-1]] + [(0.55, -0.5)]; M = ["dark"] + ML + ["shell"] + ML[::-1] + ["dark", "dark"]; assert len(P) == len(M), (len(P), len(M))
     ao = [0.7, 0.8] + [1] * (len(L) - 1 - len(A)) + [1 - 0.22 * math.sin(math.pi * 0.5 * i / n) for i in range(n + 1)]; return P, M, ao + ao[::-1]
@@ -33,7 +33,7 @@ def slide_line(fall="flat", side=0):
     f = FALL[fall]
     if not side: n = CUTS[fall][0]; C = [((0, -f(k / n), -2 + 4 * k / n), (1, 0, 0)) for k in range(n + 1)]
     else: C = [((side * 4 - side * 4 * math.cos(a), -f(a / math.pi * 2), -2 + 4 * math.sin(a)), (math.cos(a), 0, -side * math.sin(a))) for a in [math.pi / 2 * i / 9 for i in range(10)]]
-    s = Part(); u = 0.0; R = [s.add([np.array(c) + np.array(d) * k + (0, 0.012, 0) for k in (-0.09, 0.09)]) for c, d in C]
+    s = Part(); u = 0.0; R = [s.add([np.array(c) + np.array(d) * k + (0, 0.016, 0) for k in (-0.09, 0.09)]) for c, d in C]
     for i in range(len(C) - 1):
         v = u + math.dist(C[i][0], C[i + 1][0]); f_ = [R[i][0], R[i][1], R[i + 1][1], R[i + 1][0]]; t = [(u, 0), (u, 1), (v, 1), (v, 0)]; P = np.array([s.V[j] for j in f_]); s.face(f_ if newell(P)[1] > 0 else f_[::-1], "glow", t if newell(P)[1] > 0 else t[::-1]); u = v
     return s
@@ -44,24 +44,25 @@ RH = 0.95
 
 
 def post(x, z=0.0, q=1):
-    return lathe([(0, 0), (0.13, 0), (0.12, 0.05), (0.055, 0.09), (0.05, RH - 0.05)] if q else [(0.06, 0), (0.05, RH - 0.05)], 8 if q else 4, ["dark", "metal", "metal", "metal"][: 4 if q else 1], [0.7, 0.7, 0.9, 0.8, 1] if q else 1.0).tf(t=(x, 0, z))
+    return lathe([(0, 0), (0.13, 0), (0.12, 0.05), (0.055, 0.09), (0.05, RH - 0.05)] if q else [(0.06, 0), (0.05, RH - 0.05)], 8 if q else 4, ["dark", "metal", "metal", "metal"] if q else ["metal"], [0.7, 0.7, 0.9, 0.8, 1] if q else 1.0).tf(t=(x, 0, z))
 
 
 def rail(l, q=1):
-    n = 8 if q else 4; P = [post(-l / 2 + 0.5 + i, q=q) for i in range(int(l))] if l >= 1 else []; P.append(tube([(-l / 2, RH, 0), (l / 2, RH, 0)], 0.075, n, "shell", ("shell", "shell"), turn=22.5))
-    if q: P.append(tube([(-l / 2, 0.52, 0), (l / 2, 0.52, 0)], 0.032, 6, "colour", ("colour", "colour")))
+    n = 8 if q else 4; P = [post(-l / 2 + 0.5 + i, q=q) for i in range(int(l))] if l >= 1 else []; P.append(tube([(-l / 2, RH, 0), (l / 2, RH, 0)], 0.075, n, "shell", ("shell", "shell"), turn=22.5 if q else 45))
+    P.append(tube([(-l / 2, 0.52, 0), (l / 2, 0.52, 0)], 0.032, 6, "colour", ("colour", "colour")) if q else tube([(-l / 2, 0.52, 0), (l / 2, 0.52, 0)], 0.045, 3, "colour"))
     return P
 
 
 def rail_bend(q=1):
     k = 6 if q else 2; arc = lambda y: [(0.5 - 0.5 * math.sin(rad(90 * i / k)), y, 0.5 - 0.5 * math.cos(rad(90 * i / k))) for i in range(k + 1)]; a = arc(0)[k // 2]
-    D = ((-1, 0, 0), (0, 0, 1)); return [tube(arc(RH), 0.075, 8 if q else 4, "shell", ("shell", "shell"), turn=22.5, dirs=D), post(a[0], a[2], q)] + ([tube(arc(0.52), 0.032, 6, "colour", ("colour", "colour"), dirs=D)] if q else [])
+    D = ((-1, 0, 0), (0, 0, 1)); return [tube(arc(RH), 0.075, 8 if q else 4, "shell", ("shell", "shell"), turn=22.5 if q else 45, dirs=D), post(a[0], a[2], q)] + [tube(arc(0.52), 0.032, 6, "colour", ("colour", "colour"), dirs=D) if q else tube(arc(0.52), 0.045, 3, "colour", dirs=D)]
 
 
 def rail_end(q=1):
     k = 5 if q else 2; A = [(0.12 + 0.3 * math.sin(rad(90 * i / k)), RH - 0.3 + 0.3 * math.cos(rad(90 * i / k)), 0) for i in range(k + 1)]
-    s = [tube([(0, RH, 0)] + A + [(0.42, 0.05, 0)], 0.075, 8 if q else 4, "shell", ("shell", "shell"), up=(0, 0, 1), turn=22.5, dirs=((1, 0, 0), (0, -1, 0)))]
+    s = [tube([(0, RH, 0)] + A + [(0.42, 0.05 if q else 0.0, 0)], 0.075, 8 if q else 4, "shell", ("shell", "shell"), up=(0, 0, 1), turn=22.5 if q else 45, dirs=((1, 0, 0), (0, -1, 0)))]
     if q: s += [lathe([(0, 0), (0.15, 0), (0.14, 0.05), (0.08, 0.08)], 8, ["dark", "metal", "metal"], [0.7, 0.7, 0.9, 1]).tf(t=(0.42, 0, 0)), tube([(0, 0.52, 0), (0.38, 0.52, 0)], 0.032, 6, "colour", ("colour", None))]
+    else: s.append(tube([(0, 0.52, 0), (0.38, 0.52, 0)], 0.045, 3, "colour"))
     return s
 
 
@@ -85,12 +86,12 @@ def pipe_bend(q=1):
 
 
 def pipe_end(q=1):
-    n = 12 if q else 6; d = lathe([(PR, 0.0), (PR + 0.05, 0.02), (PR + 0.05, 0.14), (0.2, 0.28), (0, 0.32)] if q else [(PR, 0), (PR, 0.15), (0, 0.32)], n, ["metal", "colour", "colour", "colour"] if q else ["colour", "colour"], 1.0, 60).tf(rot("x", 90)).tf(t=(0, 0, -0.32))
-    return [p.tf(t=(0, 0, 0.5)) for p in [d, tube([(0, 0, -0.5), (0, 0, -0.3)], PR, n, "shell")] + ([flange(-0.5, -1)] if q else [])]      # (pivot = the joint)
+    n = 12 if q else 6; d = lathe([(PR, 0.0), (PR + 0.05, 0.02), (PR + 0.05, 0.14), (0.2, 0.28), (0, 0.32)] if q else [(PR, 0), (PR, 0.15), (0, 0.32)], n, ["metal", "colour", "colour", "colour"] if q else ["colour", "colour"], 1.0, 60, start=90).tf(rot("x", 90)).tf(t=(0, 0, -0.32))
+    return [p.tf(t=(0, 0, 0.5)) for p in [d, tube([(0, 0, -0.5), (0, 0, -0.32)], PR, n, "shell")] + ([flange(-0.5, -1)] if q else [])]      # (pivot = the joint)
 
 
 def pipe_mouth(q=1):
-    n = 14 if q else 7; s = lathe([(PR, 0.0), (PR, 0.45), (0.36, 0.72), (0.42, 0.90), (0.42, 1.0), (0.36, 1.0), (0.28, 0.74), (0.2, 0.55), (0, 0.55)] if q else [(PR, 0), (PR, 0.5), (0.42, 1.0), (0.34, 1.0), (0, 0.6)], n, ["shell", "shell", "colour", "colour", "glow", "dark", "dark", "dark"] if q else ["shell", "colour", "glow", "dark"], [1, 1, 1, 1, 1, 0.9, 0.6, 0.4, 0.3] if q else 1.0, 60).tf(rot("x", 90)).tf(t=(0, 0, -0.5)).heal()
+    n = 14 if q else 6; s = lathe([(PR, 0.0), (PR, 0.45), (0.36, 0.72), (0.42, 0.90), (0.42, 1.0), (0.36, 1.0), (0.28, 0.74), (0.2, 0.55), (0, 0.55)] if q else [(PR, 0), (PR, 0.5), (0.42, 1.0), (0.34, 1.0), (0, 0.6)], n, ["shell", "shell", "colour", "colour", "glow", "dark", "dark", "dark"] if q else ["shell", "colour", "glow", "dark"], [1, 1, 1, 1, 1, 0.9, 0.6, 0.4, 0.3] if q else 1.0, 60, start=90).tf(rot("x", 90)).tf(t=(0, 0, -0.5)).heal()
     return [s] + ([flange(-0.5, -1)] if q else [])
 
 

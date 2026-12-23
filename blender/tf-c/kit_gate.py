@@ -75,15 +75,16 @@ def lids(mat, q=1):
             for u in U:
                 A, B, D = [], [], []
                 for x in X:
-                    yr = up * math.sqrt(max(0, 1 - x * x)) * RL; xx = x * RL; y = yr + (line(x) - yr) * u; A.append((xx, max(CY + y, low), z(xx, y, z0, sg, b)))
+                    yr = up * math.sqrt(max(0, 1 - x * x)) * RL; yr = yr if up > 0 else min(yr, line(x)); xx = x * RL; y = yr + (line(x) - yr) * u; A.append((xx, max(CY + y, low), z(xx, y, z0, sg, b)))
                     a = math.atan2(yr, xx); r = RL - 0.035 * u; B.append((r * math.cos(a), max(CY + r * math.sin(a), low), z0 + sg * 0.03 * u))
                     y2 = yr + (tight(x) - yr) * u; D.append((xx, max(CY + y2, low), z(xx, y2, z0, sg, b * 1.18) - sg * 0.05 * u ** 4))
                 C.append(s.add(A, 1, B, D))
-            k0 = len(s.F)
+            k0 = len(s.F); flat0 = lambda f: all(abs(s.V[i][1] - low) < 1e-6 for i in f[0])
             for k in range(len(U) - 1): s.strip(C[k], C[k + 1], "dark" if up < 0 and k == len(U) - 2 and sg < 0 else mat, False)
             for k in range(k0, len(s.F)):
                 I, m, t = s.F[k]
                 if newell(np.array([s.V[i] for i in I]))[2] * sg < 0: s.F[k] = (I[::-1], m, t)
+            s.F = s.F[:k0] + [f for f in s.F[k0:] if not flat0(f)]                        # (what lies flat on the floor, under the step)
             if sg < 0: E1 = C[-1]
         e0, e1 = E1, C[-1]; k0 = len(s.F); s.strip(e0, e1, "dark", False)                 # the edge of the lid, front to back
         for k in range(k0, len(s.F)):
@@ -128,7 +129,7 @@ def gate(q=1):
         for x in (s, f, b): x.tf(t=(0, up, 0))
         K.append(Node(f"{pre}-sign-{i + 1}", [s] + foot, (cx, 2.52, 0), [Node(f"{pre}-word-{i + 1}", [f]), Node(f"{pre}-word-{i + 1}-back", [b])]))
         if q: P.append(lathe([(0.36, 2.40), (0.33, 2.50), (0.24, 2.545)], 12, "colour", [0.7, 1, 0.9], 60).tf(k=(1.4, 1, 1)).tf(t=(cx, 0, 0)))
-    O = lambda i: rrect(8.0, 2.5, 0.4, 3 if q else 1, i) + np.array([0, -0.3]); P.append(Part(60).loft([flat(O(0), 0.0), flat(O(0), 0.02), flat(O(0.06), 0.05)] if q else [flat(O(0), 0.0), flat(O(0.03), 0.05)], ["metal", "metal"][:2 if q else 1], [0.7, 0.9, 1][:3 if q else 2], ("dark", "dark")).out())
+    O = lambda i: rrect(7.96, 2.5, 0.4, 3 if q else 1, i) + np.array([0, -0.3]); P.append(Part(60).loft([flat(O(0), 0.0), flat(O(0), 0.02), flat(O(0.06), 0.05)] if q else [flat(O(0), 0.0), flat(O(0.03), 0.05)], ["metal", "metal"][:2 if q else 1], [0.7, 0.9, 1][:3 if q else 2], ("dark", "dark")).out())
     if q: K += [stalk(1, 1.25), stalk(2, -1.25), Node("gate-way", [chevrons()])]
     else: P += [x for i, sx in ((1, 1.25), (2, -1.25)) for n in stalk(i, sx, 0).all() for x in [p.tf(t=(sx, 1.70 if "stalk" in n.name else 2.40, 0)) for p in n.parts]]
     return Node(pre, P, kids=K)
