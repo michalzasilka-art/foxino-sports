@@ -78,7 +78,7 @@ const stopRow = (i) => (B2B ? STOPS[Math.min(i, NQ - 1)] : Math.floor(i / 4) * S
 //  (rivals keep the shared plan))
 const LS_K0 = +(Q.get('lsk0') ?? 0.8);   // (landscape questions: the camera's height as at least 80% up the wall)
 const ASK_GAP = +(Q.get('askgap') ?? 0.7);   // (B2B: the next question 0.7 s after an answer, while the last one's slabs fade)
-let MYST = null; const STOP_GAP = +(Q.get('stopgap') ?? 20), myStop = (i) => (MYST ? MYST[Math.min(i, NQ - 1)] : stopRow(i));
+let MYST = null; const STOP_GAP = +(Q.get('stopgap') ?? 20), STOP_FAR = 28, myStop = (i) => (MYST ? MYST[Math.min(i, NQ - 1)] : stopRow(i));
 function replanStops(i, from) { const last = STOPS[NQ - 1], n = NQ - i, s0 = Math.min(last, 2 * Math.round((from + 12) / 2)), D = n > 1 ? (last - s0) / (n - 1) : 0, out = (MYST || STOPS).slice();
   for (let k = 0; k < n; k++) { let s = 2 * Math.round((s0 + k * D) / 2); const L = stopBad(s); if (L) s = s - (L - 6) < L + 4 - s && L - 6 > from + 4 ? L - 6 : L + 4; let t = Math.max(s, k ? out[i + k - 1] + 6 : s); if (caveBad(t)) t = t - CAVE_R[0] < CAVE_R[1] - t && CAVE_R[0] > from + 4 && (!k || out[i + k - 1] + 6 <= CAVE_R[0]) ? CAVE_R[0] : CAVE_R[1]; out[i + k] = SUMMIT ? clearRow(t, Math.max(k ? out[i + k - 1] + 6 : 0, from + 6), n - k - 1) : t; }
   MYST = out; }
@@ -1034,7 +1034,7 @@ let _E = null;
 function qbSet(C, q) { if (q.bset || !q.r) return; q.bset = true; const r = q.r, ok = !!(r.ok && !r.skipped); C.boost = ok ? qBoost(r.secs ?? 99) : 1; q.boost = C.boost; }
 function climbPuff(C) { if (!_E || !_E.spray || (C.boost || 1) < 1.15 || !C.root.visible) return; for (const n of ['footL', 'footR']) { const b = C.B[n]; if (b) _E.spray.emit(b.getWorldPosition(_v4), 4, 0, -0.5, 0, 0.4, 0.05); } }
 function wantMove(C) { return C.st === 'idle' && C.hr <= TOPR; }   // (can he climb one more row now? at the top row: the pull onto the summit)
-const paceOf = (C) => (C === S.me && S.rush ? Math.max(1.55, C.boost || 1) : C.boost || 1);   // (nothing to read till he is past the next moment: he hurries)
+const paceOf = (C) => (C === S.me && S.rush ? Math.max(S.rush, C.boost || 1) : C.boost || 1);   // (nothing to read till he is past the next moment: he hurries)
 function doMove(C, fast) {
   if (isLedge(C.hr) && C.hr > 0) { startMove(C, 'mantle', 1.3); return; }
   { const g = C === S.me && ACT.gapAt(C.hr); if (g) { ACT.leap(C, g); return; } }   // (rock without holds: the leap, the rope)
@@ -1170,7 +1170,7 @@ function sndTick(E, rdt) {
 
 // ---------- the questions on the holds ----------
 function askNow(E) {
-  const C = S.me, i = S.qi; if (B2B && myStop(i) - C.hr > STOP_GAP) replanStops(i, C.hr); const stop = myStop(i), A = stop + 2;
+  const C = S.me, i = S.qi; if (B2B && myStop(i) - C.hr > STOP_FAR) replanStops(i, C.hr); const stop = myStop(i), A = stop + 2;
   C.hidden = [stop, stop + 5]; (C.restH = C.restH || new Set()).add(stop);
   const us = [0, 1, 2].map((j) => C.u + latAt(C, A) + myOff(j)), pos = us.map((u) => wp(u, A * ROW, seatZ(u, A * ROW, 0.3, 0.12), new THREE.Vector3()));
   if (S.jugs.some((m) => m.visible)) { S.jugs = S.jugSets[S.jugs === S.jugSets[0] ? 1 : 0]; if (S.brk && S.jugs.includes(S.brk.J)) { S.brk = null; for (const s of S.shards) s.m.visible = false; } }
@@ -1564,8 +1564,8 @@ export default {
       S.t += dt;
       // the bot: taps three times a second, holds on through every gust
       if (BOT && BOT !== 'idle') { S.botT -= dt; if (S.botT <= 0) { S.botT = 0.33; if (!/[?&]notap=1/.test(location.search)) S.taps = Math.min(3, S.taps + 1); } S.held = !!S.hold && !/[?&]nohold=1/.test(location.search); }   /* (tests: &notap=1: his own pace) */
-      stepClimber(E, C, dt); dropTick(E, C); if (S.planF !== S.falls) { S.planF = S.falls; S.planN = true; } if (S.planN && !C.fall && !S.q) { S.planN = false; if (S.qi < NQ && myStop(S.qi) - C.hr > STOP_GAP) replanStops(S.qi, C.hr); }   /* (after a fall the stops are planned again at once: the moments look at the next one) */
-      ACT.tick(E, C, dt, rdt); const wait = !S.q && !C.fall && ACT.wait(C); S.rush = wait && !S.hold;
+      stepClimber(E, C, dt); dropTick(E, C); if (S.planF !== S.falls) { S.planF = S.falls; S.planN = true; } if (S.planN && !C.fall && !S.q) { S.planN = false; if (S.qi < NQ && myStop(S.qi) - C.hr > STOP_FAR) replanStops(S.qi, C.hr); }   /* (after a fall the stops are planned again at once: the moments look at the next one) */
+      ACT.tick(E, C, dt, rdt); const far = S.qi < NQ ? myStop(S.qi) - C.hr : 0, wait = !S.q && !C.fall && (ACT.wait(C) || far > STOP_GAP && far <= STOP_FAR);   /* (its board would hang out of the picture: he hurries nearer first) */ S.rush = S.hold ? 0 : wait ? 1.7 : S.q && S.q.r && S.q.r.ok ? 1.35 : 0;   /* (nothing to read: he hurries) */
       if (C.st === 'stand' && C.hr === TOPR) { S.phase = 'summit'; S.finT = S.t; C.st = 'summit'; }
       else if (C.st === 'stand' && (C.standT -= dt) <= 0) { startMove(C, 'grab', 0.5); }
       // the question: up ASK_AHEAD rows before its stop, at least 3 s after the last answer, never in a gust
