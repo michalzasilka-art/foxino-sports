@@ -4,7 +4,7 @@
 // The look (MAGIC.md): night in the kitchen, the sink glows turquoise from below, golden lanterns on every piece of ground, steam in the moonlight; the powers are a fire spirit and an ice spirit (spirits.js).
 import { put, batch, puffs, water, drops, station, sections, flat, lampion, rug, windows, ease } from '../things.js?v=6';
 import { rng } from '../words.js?v=5';
-import { LOOK, KIND } from '../tones.js?v=3';
+import { LOOK, KIND } from '../tones.js?v=4';
 import { candle, string, floorMaterial } from '../look.js?v=4';
 import { makeClay } from '../clay.js?v=4';
 import { spirit } from '../spirits.js?v=4';
