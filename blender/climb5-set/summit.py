@@ -99,7 +99,7 @@ def put(g, x, d, a=0, r=.12, sink=.01, s=1.0):
 
 
 # ------------------------------------------------------------------ the podium: four steps, 1.12 m from middle to middle, their fronts look inland (d -), where the lens is
-STEPS = ((0.0, 1.0, 'gold', 'purple'), (1.12, .70, 'white', 'teal'), (-1.12, .45, 'orange', 'blue'), (-2.17, .20, 'cream', 'red'))
+STEPS = ((0.0, 1.0, 'gold', 'purple'), (1.12, .70, 'white', 'teal'), (-1.12, .45, 'orange', 'blue'), (-2.17, .30, 'cream', 'red'))
 
 
 def medal(c, r, star):
@@ -118,11 +118,11 @@ def podium():
         g.add(b.look(body, fn=lambda p, n, hh, d, h=h, body=body: (body, .30 + .42 * max(0, p.z) / max(h, .3) + .12 * n.z, d * .8)).move(loc=(x, 3.0, 0)))
         g.add(rbox(w + .05, 1.10, .095, .036, 2, z0=h - .095).move(loc=(x, 3.0, 0)).look('cream', fn=lambda p, n, hh, d: ('cream', .66 + .24 * n.z, d * .6)))
         g.add(rbox(w - .15, .90, .02, .008, 1, z0=h - .012).move(loc=(x, 3.0, 0)).look(c if i < 3 else 'red', fn=lambda p, n, hh, d, c=c if i < 3 else 'red': (c, .62 + .1 * n.z, d * .5)))
-        if h > .3:                                             # a medal on both sides
+        if h > .2:                                             # a round sign on both sides, all four have one
             for s in (1, -1):
-                r = min(.30, h * .33)
+                r = min(.30, (h - .095) * .40)
                 m = medal(c, r, i == 0)
-                g.add(fix(m).move(rot=(90, 0, 0) if s < 0 else (90, 0, 180)).move(loc=(x, 3.0 + s * .515, (h - .095) * .5)))
+                g.add(fix(m).move(rot=(90, 0, 0) if s < 0 else (90, 0, 180)).move(loc=(x, 3.0 + s * .515, (h - .095) * .5 + .012)))
     fix(g)
     # snow against its feet and on the back corners
     def f(x, y, z):
@@ -190,7 +190,7 @@ def lights(P, sag, n, cols=('gold', 'red', 'teal', 'blue', 'magenta')):
 
 
 # ------------------------------------------------------------------ the flag: plain cloth, its pole apart; the game's shader lets it wave (x runs away from the pole)
-def flag(w=1.95, h=1.2, k=1.0):
+def flag(w=1.95, h=1.2, k=1.0, c='orange'):
     w, h = w * k, h * k
     g = Geo()
     nx, ny = 16, 6
@@ -205,7 +205,7 @@ def flag(w=1.95, h=1.2, k=1.0):
             a = j * (nx + 1) + i
             g.F += [(a, a + nx + 2, a + 1), (a, a + nx + 1, a + nx + 2)]
     g.mat = ['M_ToyFlag'] * len(g.F)
-    return g.look('orange', fn=lambda p, n, hh, d: ('orange', .60 - .22 * (-p.z / h) + .10 * math.sin(p.x * 3), 0))
+    return g.look(c, fn=lambda p, n, hh, d: (c, .60 - .22 * (-p.z / h) + .10 * math.sin(p.x * 3), 0))
 
 
 def flagpole(L=3.4):
@@ -463,7 +463,7 @@ def sun():
 
 
 # ------------------------------------------------------------------
-FLAGS = ((CREST[0], CREST[1], 3.3, 'Flag_Top', 1.0), (-3.05, -1.95, 2.55, 'Flag_Side', .72))
+FLAGS = ((CREST[0], CREST[1], 3.3, 'Flag_Top', 1.0, 'orange'), (-3.05, -1.95, 2.55, 'Flag_Side', .72, 'yellow'))      # two colours: seen from the side they stand one behind the other
 
 
 def build(node):
@@ -493,11 +493,11 @@ def build(node):
     N.append(node('TopThings', g, reach=.35))
     E = {'Podium_%d' % (i + 1): (x_, 3.0, h) for i, (x_, h, _, _) in enumerate(STEPS)}
     E['Podium_Spot'] = (0, 3.0, 0)
-    for x_, d_, L, name, k in FLAGS:
+    for x_, d_, L, name, k, c_ in FLAGS:
         z_ = top(x_, d_)
         print('KIT flag', name, 'stands at', round(z_, 2))
         N.append(node(name + '_Pole', flagpole(L), at=(x_, -d_, z_)))
-        N.append(node(name, flag(k=k), at=(x_ + .035, -d_, z_ + L - .06)))
+        N.append(node(name, flag(k=k, c=c_), at=(x_ + .035, -d_, z_ + L - .06)))
     for i, m in enumerate(clouds()):
         add('Clouds_%d' % i, [m])
     for i, m in enumerate(peaks()):

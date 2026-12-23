@@ -37,9 +37,10 @@ def tent(main='orange', low='cream', w=.78, dp=.66, h=1.0, door=True, seed=0, sn
 
     def look(p, n, hh, d):
         t = p.z / h
-        nm = low if t < .16 or t > .93 else main
         a = math.atan2(p.y / dp, p.x / w)
-        return (nm, .40 + .30 * t + .22 * n.z + .10 * abs(math.sin(2 * a)), d)
+        return (main, .40 + .30 * t + .22 * n.z + .10 * abs(math.sin(2 * a)), d)
+    for i in cut_z(g, .115 * h, .004):                        # the skirt on the ground: dark, with a clean line (cream faded into the cloth and looked unpainted in the shade)
+        g.M[i] = ('ink', None, None, 1.0, 1.0, None, lambda p, n, hh, d: ('ink', .40 + .25 * n.z + 1.2 * p.z / h, d))
     g.look(main, fn=look)
     for k in (0, 1):                                          # the poles in their sleeves
         P = [at(math.pi / 4 + k * math.pi / 2, t, .010) for t in (0, .12, .28, .46, .64, .82, 1)]
