@@ -295,9 +295,10 @@ def ground(x, d, name='foot-1', z=3.0):
     return h[0].z if h[0] is not None else None
 
 
-def seen(N, eyes, skip=(), alone=False, seed=3):
+def seen(N, eyes, skip=(), alone=False, seed=3, proof=()):
     """takes away the faces no lens ever sees: turned away from every eye, or behind something else from all of them. A face stays when one of its four points is seen from one eye, and so do its neighbours over an edge.
-    N = the pieces of the file, eyes in the file's axes. skip = pieces that move or are see-through: they neither hide anything nor lose faces; alone = every piece hides only itself"""
+    N = the pieces of the file, eyes in the file's axes. skip = pieces that move or are see-through: they neither hide anything nor lose faces; alone = every piece hides only itself.
+    proof = other eyes: from each 1,500 looks go out, and what they meet first stays; the last third only counts what is missing then (printed)"""
     names = [n for n in N if n.get('mesh') and not any(n['name'].startswith(k) for k in skip)]
     out = {}
     eyes = np.array(eyes, np.float64)[np.random.RandomState(seed).permutation(len(eyes))]
@@ -339,6 +340,21 @@ def seen(N, eyes, skip=(), alone=False, seed=3):
             if any(ok[i] for i in v):
                 for i in v:
                     keep[i] |= any_[i]
+        rs, miss, hits, where = np.random.RandomState(9), 0, 0, []
+        for ie, e in enumerate(proof):
+            aim = T_[rs.randint(0, o, 1500)].mean(1) + rs.uniform(-.02, .02, (1500, 3))
+            for t in aim:
+                d = V3(t) - V3(e)
+                h = tree.ray_cast(V3(e), d.normalized())
+                if h[0] is not None and front_of(T_[h[2]], e):
+                    hits += 1
+                    if not keep[h[2]] and ie < len(proof) * 2 // 3:
+                        keep[h[2]] = True
+                    elif not keep[h[2]]:
+                        miss += 1
+                        where.append((next(n['name'] for n, _, _, a, k in L if a <= h[2] < a + k), round(float(np.degrees(np.arcsin(min(1, np.sqrt(area(T_[h[2]])) / h[3])))), 2)))
+        if len(proof):
+            print('KIT holes', miss, 'of', hits, 'looks', sorted(where, key=lambda w: -w[1])[:8], '(piece, size in degrees)')
         for n, i, m, a, k in L:
             P, Nn, C, I = n['mesh'][i][1]
             q = keep[a:a + k] if m not in ('M_ToyLeaf', 'M_ToyFlag') else np.ones(k, bool)
@@ -350,6 +366,14 @@ def seen(N, eyes, skip=(), alone=False, seed=3):
             n['mesh'] = [m for m in n['mesh'] if m]
     print('KIT faces', out)
     return N
+
+
+def area(t):
+    return float(np.linalg.norm(np.cross(t[1] - t[0], t[2] - t[0]))) / 2
+
+
+def front_of(t, e):
+    return float(np.cross(t[1] - t[0], t[2] - t[0]) @ (np.array(e) - t[0])) > 0
 
 
 def around(lo, hi, n, seed=1):

@@ -110,11 +110,11 @@ STEPS = ((0.0, 1.0, 'gold', 'purple'), (1.12, .70, 'white', 'teal'), (-1.12, .45
 
 
 def medal(c, r, star, near=True):
-    """a round sign; near = the side the podium's lens stands on"""
-    g = lathe([(r, 0), (r * .97, .034), (r * .87, .038), (r * .78, .022), (r * .66, .032), (0, .032)] if near else [(r, 0), (r * .95, .036), (r * .78, .024), (0, .028)], pick(24, 18) if near else pick(14, 12)).look(c, fn=lambda p, n, h, d: (c, .58 + .22 * n.z + .14 * p.y / r, 0), mat='M_ToyFar')
+    """a round sign; near = the side the podium's lens stands on; the other side comes 2.5 m close when he stands at the edge: as many corners, a simpler rim"""
+    g = lathe([(r, 0), (r * .97, .034), (r * .87, .038), (r * .78, .022), (r * .66, .032), (0, .032)] if near else [(r, 0), (r * .95, .036), (r * .78, .024), (0, .028)], pick(24, 20)).look(c, fn=lambda p, n, h, d: (c, .58 + .22 * n.z + .14 * p.y / r, 0), mat='M_ToyFar')
     if star:
         P = [((r * (.52 if i % 2 == 0 else .23)) * math.sin(i * math.pi / 5), (r * (.52 if i % 2 == 0 else .23)) * math.cos(i * math.pi / 5)) for i in range(10)]
-        g.add(extrude(round_outline(P[::-1], .012 if near else 0, 1), .020, .006).move(rot=(-90, 0, 0)).move(loc=(0, 0, .052)).look('white', h=.95, ao=0, mat='M_ToyFar'))
+        g.add(extrude(round_outline(P[::-1], .012 if near else 0, 1), .020, .006).move(rot=(-90, 0, 0)).move(loc=(0, 0, .052 if near else .044)).look('white', h=.95, ao=0, mat='M_ToyFar'))
     return g
 
 
@@ -172,7 +172,7 @@ def deck(w=3.0, dp=2.3, h=.42):
         b.add(cub(.07, .28, .41, 0, 'tb').move(loc=(s * .52, 0, 0)).look('board', h=.45))
     g.add(fix(b).move(rot=(0, 0, 90)).move(loc=(-w / 2 + .36, .12, h - .005)))
     t = Geo()                                                  # the binoculars on their post
-    t.add(lathe([(.17, 0), (.16, .035), (.05, .08), (.045, .98), (.07, 1.0), (.07, 1.04)], 8).look('metal', fn=grad('metal', 0, 1, .25, .8), mat='M_ToyShiny'))
+    t.add(lathe([(.17, 0), (.16, .035), (.05, .08), (.045, .98), (.07, 1.0), (.07, 1.08)], 8).look('metal', fn=grad('metal', 0, 1, .25, .8), mat='M_ToyShiny'))
     q = Geo()
     q.add(rbox(.26, .17, .15, .045, 1, z0=-.075).look('teal', fn=lambda p, n_, hh, d: ('teal', .5 + .35 * n_.z, d * .6), mat='M_ToyShiny'))
     for s in (-1, 1):
@@ -366,70 +366,131 @@ PEAKS = [(-180 + 360 * (i + _p.uniform(-.3, .3)) / 26, [70, 150, 105, 235][i % 4
 _q, PEAKS = PEAKS, []
 for a, r, s in _q:
     H = [.150, .115, .135, .115][s % 4] * r * _p.uniform(.8, 1.2) + 4.0
-    PEAKS.append((a, r, H, 0, s))
+    PEAKS.append((a, r, H, 1, s))
     for k in range(2 + s % 2):
         b = _p.uniform(-1.25, 1.25)
         PEAKS.append((a + math.degrees(b * H / r), r * _p.uniform(.93, 1.07), H * _p.uniform(.48, .80), 0, s * 7 + k))
-_unused = [(a, r, [.165, .13, .15, .12][s % 4] * r * _p.uniform(.75, 1.2) + 2.2, 0, s) for a, r, s in _q]
+
+
+def peak(deg, r, H, seed):
+    """the faces of one mountain top (they look out), the foot 3 m deep in the clouds"""
+    rs = np.random.RandomState(seed)
+    w = H * rs.uniform(2.3, 3.1)
+    a = math.radians(deg)
+    cx, cz = r * math.sin(a), -r * math.cos(a) - 5
+    n = 8
+    ang = (np.arange(n) + rs.uniform(-.28, .28, n)) / n * 2 * math.pi
+    rad = np.where(np.arange(n) % 2 == 0, 1.0, .56) * rs.uniform(.80, 1.16, n) * w / 2
+    lean = np.array((rs.uniform(-.10, .10) * w, rs.uniform(-.06, .06) * w))
+    lev = [(1.0, 0.0), (.62, .36), (.33, .66), (.0, 1.0)]
+    P = np.zeros((4, n, 3))
+    for j, (s, h) in enumerate(lev):
+        js = rs.uniform(-.05, .05, n) if 0 < j < 3 else np.zeros(n)
+        q = s * rad * (1 + (js * 1.5))
+        P[j, :, 0], P[j, :, 1], P[j, :, 2] = cx + q * np.cos(ang) + lean[0] * h, (h + js) * H * 1 - (0 if j else 3), cz + q * np.sin(ang) + lean[1] * h
+    T = []
+    for j in range(3):
+        for i in range(n):
+            k = (i + 1) % n
+            A, B_, C_, D = P[j, i], P[j, k], P[j + 1, i], P[j + 1, k]
+            T += [(A, B_, C_)] + ([(B_, D, C_)] if j < 2 else [])
+    mid, out = np.array((cx, H * .3, cz)), []
+    for t in T:
+        t = np.array(t)
+        m = np.cross(t[1] - t[0], t[2] - t[0])
+        out.append(t[::-1] if m @ (t.mean(0) - mid) < 0 else t)
+    out = np.array(out)
+    m = np.cross(out[:, 1] - out[:, 0], out[:, 2] - out[:, 0])
+    return out, m / np.linalg.norm(m, axis=1, keepdims=True), cx, cz, np.array((0, CLOUD - .012 * max(0, r - 14) ** .9 - .3, 0))
+
+
+def places():
+    """where the peaks stand. Two faces of two peaks that cut each other almost flat flicker far away: the smaller peak then stands a little beside its place"""
+    done, rs, tr = [], np.random.RandomState(77), lambda t: BVHTree.FromPolygons([tuple(p) for p in t.reshape(-1, 3)], [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(t))])
+    moved = 0
+    for big in (1, 0):
+        for deg, r, H, b, seed in PEAKS:
+            if b != big:
+                continue
+            best = None
+            for k in range(40):
+                q = min(1, k / 12)
+                a_, r_ = deg + q * rs.uniform(-1, 1) * math.degrees(.9 * H / r), r * (1 + q * rs.uniform(-.10, .10))
+                t, m, cx, cz, up = peak(a_, r_, H, seed)
+                t = t + up
+                see = (m * -t.mean(1)).sum(1) > 0                                         # the faces that look to the middle
+                tree, flat = tr(t), 90.0
+                for t2, m2, see2, tree2 in (d[1] for d in done):
+                    for i, j in tree.overlap(tree2):
+                        if see[i] and see2[j]:
+                            flat = min(flat, math.degrees(math.acos(min(1, float(m[i] @ m2[j])))))
+                if best is None or flat > best[0]:
+                    best = (flat, (a_, r_, H, seed), (t, m, see, tree), k)
+                if flat > 16:
+                    break
+            moved += best[3] > 0
+            done.append(best[1:3])
+    print('KIT peaks', len(done), 'moved', moved)
+    return [d[0] for d in done]
+
+
+def cutup(poly):
+    """a flat round outline that may have points in the middle of its edges -> n - 2 triangles, none of them without area"""
+    big = max(np.linalg.norm(p - q) for p in poly for q in poly) ** 2
+    size = lambda i, j, k: np.linalg.norm(np.cross(poly[j] - poly[i], poly[k] - poly[i])) / big
+
+    def go(L, eps):
+        if len(L) == 3:
+            return [tuple(L)] if size(*L) > eps else None
+        for i in range(len(L)):
+            t = (L[i - 1], L[i], L[(i + 1) % len(L)])
+            if size(*t) > eps:
+                r = go(L[:i] + L[i + 1:], eps)
+                if r is not None:
+                    return [t] + r
+        return None
+    for eps in (.02, .004, .0005, 1e-5):
+        r = go(list(range(len(poly))), eps)
+        if r is not None:
+            return poly, r
+    return poly, []
 
 
 def peaks():
     """mountain tops that look out of the clouds: big flat faces, snow on the upper part with a zigzag edge, their feet fade into the cloud"""
     out = [[], [], [], []]
-    for deg, r, H, w, seed in PEAKS:
-        rs = np.random.RandomState(seed)
-        w = H * rs.uniform(2.3, 3.1)
-        a = math.radians(deg)
-        cx, cz = r * math.sin(a), -r * math.cos(a) - 5
-        n = 8
-        ang = (np.arange(n) + rs.uniform(-.28, .28, n)) / n * 2 * math.pi
-        rad = np.where(np.arange(n) % 2 == 0, 1.0, .56) * rs.uniform(.80, 1.16, n) * w / 2
-        lean = np.array((rs.uniform(-.10, .10) * w, rs.uniform(-.06, .06) * w))
-        lev = [(1.0, 0.0), (.62, .36), (.33, .66), (.0, 1.0)]
-        P = np.zeros((4, n, 3))
-        for j, (s, h) in enumerate(lev):
-            js = rs.uniform(-.05, .05, n) if 0 < j < 3 else np.zeros(n)
-            q = s * rad * (1 + (js * 1.5))
-            P[j, :, 0], P[j, :, 1], P[j, :, 2] = cx + q * np.cos(ang) + lean[0] * h, (h + js) * H * 1 - (0 if j else 3), cz + q * np.sin(ang) + lean[1] * h
-        T = []
-        for j in range(3):
-            for i in range(n):
-                k = (i + 1) % n
-                A, B_, C_, D = P[j, i], P[j, k], P[j + 1, i], P[j + 1, k]
-                T += [(A, B_, C_)] + ([(B_, D, C_)] if j < 2 else [])
+    for deg, r, H, seed in places():
+        T, MM, cx, cz, up = peak(deg, r, H, seed)
         V, K, I = [], [], []
-        mid = np.array((cx, H * .3, cz))
-        for t in T:
-            t = np.array(t)
-            m = np.cross(t[1] - t[0], t[2] - t[0])
-            if m @ (t.mean(0) - mid) < 0:
-                t, m = t[::-1], -m
-            m = m / np.linalg.norm(m)
+        line = [H * (.50 + .10 * math.sin(seed + 9 * math.atan2(t.mean(0)[2] - cz, t.mean(0)[0] - cx))) for t in T]
+        key = lambda a, b: tuple(sorted((tuple(np.round(a, 4)), tuple(np.round(b, 4)))))
+        cut = {}                                                                         # what both faces of an edge cut out of it: each gets the other's point too, so no gap opens between them
+        for t, l in zip(T, line):
+            for a_, b_ in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+                if (a_[1] >= l) != (b_[1] >= l):
+                    k_ = key(a_, b_)
+                    p, q = (np.array(x) for x in k_)
+                    cut.setdefault(k_, []).append(p + (q - p) * (l - p[1]) / (q[1] - p[1]))
+        for t, m, l_ in zip(T, MM, line):
             l = float(np.clip(m @ np.array(SUN) * .9 + .32, 0, 1))
-            for lo_, col in ((None, None),):
-                rock = hx('#46549a') * (1 - l) + hx('#959fc6') * l
-                snow = hx('#9fb6ea') * (1 - l) + hx('#fffdf6') * l
-                # cut the face at the snow's edge
-                line = H * (.50 + .10 * math.sin(seed + 9 * math.atan2(t.mean(0)[2] - cz, t.mean(0)[0] - cx)))
-                poly = [t[0], t[1], t[2]]
-                for up in (0, 1):
-                    q = []
-                    for a_, b_ in zip(poly, poly[1:] + poly[:1]):
-                        ia, ib = (a_[1] >= line) == bool(up), (b_[1] >= line) == bool(up)
-                        if ia:
-                            q.append(a_)
-                        if ia != ib:
-                            q.append(a_ + (b_ - a_) * (line - a_[1]) / (b_[1] - a_[1]))
-                    if len(q) < 3:
-                        continue
-                    k0 = len(V)
-                    for p in q:
-                        c = (snow if up else rock).copy()
-                        f = float(sst(np.float32(H * .30), np.float32(-1.0), np.float32(p[1])))
-                        V.append(p), K.append(c * (1 - f) + hx('#c9d5f4') * f)
-                    I += [(k0, k0 + i, k0 + i + 1) for i in range(1, len(q) - 1)]
-        V, K = np.array(V), np.array(K)
-        V[:, 1] += CLOUD - .012 * max(0, r - 14) ** .9 - .3
+            rock = hx('#46549a') * (1 - l) + hx('#959fc6') * l
+            snow = hx('#9fb6ea') * (1 - l) + hx('#fffdf6') * l
+            ring = []
+            for a_, b_ in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+                ring.append(a_)
+                ring += sorted(cut.get(key(a_, b_), []), key=lambda p: float(np.linalg.norm(p - a_)))
+            for up_ in (0, 1):
+                q = [p for p in ring if (p[1] >= l_ - 1e-5 if up_ else p[1] <= l_ + 1e-5)]
+                q = [p for i, p in enumerate(q) if np.linalg.norm(p - q[i - 1]) > 1e-4]
+                if len(q) < 3:
+                    continue
+                q, L = cutup(q)
+                k0 = len(V)
+                for p in q:
+                    f = float(sst(np.float32(H * .30), np.float32(-1.0), np.float32(p[1])))
+                    V.append(p), K.append((snow if up_ else rock) * (1 - f) + hx('#c9d5f4') * f)
+                I += [(k0 + a_, k0 + b_, k0 + c_) for a_, b_, c_ in L]
+        V, K = np.array(V) + up, np.array(K)
         K = hazy(K, np.full(len(V), float(r)), V, 30, 460, .62)
         out[int(math.floor((deg + 45) / 90)) % 4].append((V, K, np.array(I)))
     R = []
@@ -512,7 +573,8 @@ def build(node):
         add('Peaks_%d' % i, [m])
     add('Sun', [sun()])
     E_ = around((-8, .35, -14), (8, 4.6, 9), 70) + around((-8, -6, 1.2), (8, 1, 14), 40) + around((-4, .6, -13), (4, 3.6, -5), 30) + [tuple(SUN * 160)] * 1      # where a lens can be: on the top, below its edge, in front of the podium; and the sun (what it sees throws the shadows)
-    seen(N, [(-x, y, -d) for x, y, d in E_], ('Folk', 'Flag', 'Sun'))
+    T_ = [e for p in zip(around((-7, .4, -13), (7, 4.4, 8), 48, 5), around((-7, -5, 1.4), (7, .9, 13), 48, 6)) for e in p]
+    seen(N, [(-x, y, -d) for x, y, d in E_], ('Folk', 'Flag', 'Sun'), proof=[(-x, y, -d) for x, y, d in T_])
     COUNT[:] = [(n['name'], sum(len(m[1][3]) for m in n['mesh'])) for n in N if n.get('mesh')]
     print('KIT items', COUNT)
     INFO['sun'] = [round(-SUN[0], 4), round(SUN[1], 4), round(-SUN[2], 4)]

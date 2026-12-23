@@ -135,7 +135,7 @@ def build(node):
     for k, (w, h) in SIZES.items():
         N += [node(k, board(w, h), reach=.12), node(k + '_Ropes', ropes(w, h), reach=.10), node(k + '_Snow', snowcap(w, h), reach=.12)]
         E['Text_' + k] = (0, -.112, 0)
-    seen(N, around((-7, -8, 1.6), (7, 8, 5), 60) + around((-6, -6, 5), (6, 6, 13), 20), alone=True)      # (the lens is always in front of the rock)
+    seen(N, around((-7, -8, 1.6), (7, 8, 5), 60) + around((-6, -6, 5), (6, 6, 13), 20), alone=True, proof=around((-6, -7, 1.7), (6, 7, 9), 36, 5))      # (the lens is always in front of the rock)
     s = node('Shadow', shadow())
     for m, (P, _, C, _) in s['mesh']:
         r = np.hypot(P[:, 0], P[:, 1])
