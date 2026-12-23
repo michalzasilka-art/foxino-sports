@@ -14,6 +14,7 @@
 import { makeFastAsk, laneShape, makeSign, COLORS as LANEC } from '../toy/toyask.js?v=3';
 import { makeScreens } from '../toy/toyui.js?v=1';
 import { makePodium } from '../toy/toypodium.js?v=1';
+import { nameReady } from '../toy/toyname.js?v=1';
 import { makeSound } from './mtb2snd.js?v=2';
 import { makeAquaFx } from './aq3fx.js?v=1';
 import { makeBig } from './aq3big.js?v=1';
@@ -183,6 +184,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
     // players start side by side, the host on the left)
     S.mp = !!(E.MP && E.MP.on); if (S.mp && low) { S.ski.traverse((o) => { o.castShadow = false; if (o.isMesh) o.userData.noCast = true; }); S.blob = makeBlobs(E.scene, 1, { opacity: 0.34 }); }   /* (two players on Low: both are full Foxinos, so a soft spot on the water takes the place of his drawn shadow, 6.4k triangles less) */
     S.x0 = S.mp ? (E.MP.host ? -2.2 : 2.2) : 0;
+    if (S.mp) nameReady();   // (a friend's name with č or ř on the podium's plate: its font is there in time)
     const RD = S.mp ? [['ROB', 0xe63d33, -3.4], ['BRUNO', 0x62b843, 3.4], [String(E.MP.fname || 'FRIEND').toUpperCase(), 0xf0399b, -S.x0, true]] : [['ROB', 0xe63d33, -3.4], ['BRUNO', 0x62b843, 3.4], ['HOLLY', 0x4d99f2, 0]];   // (the river is 10 m wide: two abreast ahead, one behind)
     // (B4's riders: Rob, Bruno the bear, Holly the hare and the friend (Foxino in magenta), each on a light jet ski, with Foxino's 20 clip names)
     const RFILE = { ROB: 'rob', BRUNO: 'bear', HOLLY: 'hare' }, rv = FOX_ON ? await Promise.all(RD.map(([nm, , , fr]) => { const f = fr ? 'friend' : RFILE[nm]; return f ? makeClipRider(E, `models/jetski/${f}-jetski${QL.level === 'low' ? '-m' : ''}.glb?v=4`).catch((e) => { console.warn('rider', f, e); return null; }) : null; })) : RD.map(() => null);
