@@ -4,7 +4,7 @@
 // It listens by itself: 'order' (the words of the order are taken out of the loose food), points from 15 on (the cooks cheer), lost seconds (one covers the eye, the others shake their heads), 'space' (all that stands about rises), the end of it (it falls down with a clatter).
 import { makeAlive } from '../alive.js?v=6';
 import { makeWide } from '../wide.js?v=2';
-import { PLACES as P, F1 } from './diner.js?v=1';
+import { PLACES as P, F1 } from './diner.js?v=2';
 const PI = Math.PI;
 export function furnish(G, D, o = {}) {
   const A = makeAlive(G, o), low = G.E.low, hide = (m) => { if (!m) return; m.traverse((q) => { if (q.isMesh) { q.visible = false; q.castShadow = false; } }); };
