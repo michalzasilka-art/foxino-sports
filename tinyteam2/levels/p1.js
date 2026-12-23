@@ -7,15 +7,15 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { part, sizeOf } from '../parts.js?v=7';
 import { say, listing, pic, ready, word } from '../words.js?v=7';
 import * as FUTURE from '../future.js?v=1';
-import { place, live, hide, load, redress, food, capsule, pad, PLACES as P0 } from './diner.js?v=5';
+import { place, live, hide, load, redress, food, capsule, pad, PLACES as P0 } from './diner.js?v=8';
 import { makeLost } from '../lost.js?v=2';
 import { kitGate, plainLight } from '../gatekit.js?v=3';
 import { makeGuide } from '../guide.js?v=3';
 import { makeBips } from '../bips.js?v=1';
 import * as ends from '../ends.js?v=6';
-import { furnish, load as loadAlive } from './dineralive.js?v=34';
+import { furnish, load as loadAlive } from './dineralive.js?v=37';
 const GLOVE = '<svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L3.6 14.6a1.6 1.6 0 0 1 2.4-2.1L7 13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', PAD = '<svg viewBox="0 0 24 24"><path d="M4 15h16M6 15l-2 5M18 15l2 5M12 11V3M8.5 6.5L12 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const PI = Math.PI, TRAY = P0.tray, REACH = 12, THROW = 14, UP = 3.9, HOVER = 0.6, SECS = 26, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, r2 = (v) => Math.round(v * 100) / 100;
+const PI = Math.PI, TRAY = P0.tray, REACH = 12, THROW = 14, UP = 3.9, SECS = 26, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, r2 = (v) => Math.round(v * 100) / 100;
 // how big a thing is to be carried: its longest side in metres
 const LONG = { cup: 1.15, glass: 1.25, plate: 1.35, spoon: 1.45, fork: 1.45, egg: 0.85, toast: 1.05, apple: 0.92, banana: 1.25, orange: 0.86, lemon: 0.98, tomato: 0.86, biscuit: 1.0, cheese: 1.1, jam: 1.0, milk: 2.2, bread: 1.9 };
 // what is where: c = the hall, l = the shelves, r = the belt over space, b = the kitchen's carousel, B = for two; two of a kind make "two eggs"
@@ -26,7 +26,7 @@ export default {
   powers: { a: { id: 'glove', name: 'GLOVE', icon: GLOVE }, b: { id: 'pad', name: 'PAD', icon: PAD } }, at: P0.start,
   load: (G) => Promise.all([ready(), load(G), loadAlive(G, FUTURE)]),
   build(G) {
-    const D = G.data; Object.assign(D, { k: 0, need: null, open: 0, gate: { c: true }, areas: G.shuffle(['l', 'r', 'b']), rope: null, spring: null, shown: false, t0: 0, fin: null, fly: 0, rides: [], hov: { a: HOVER, b: HOVER } }); G.deep = -5; G.view = { ...G.view, dist: 8.8, high: 2, pitch: 0.2 };
+    const D = G.data; Object.assign(D, { k: 0, need: null, open: 0, gate: { c: true }, areas: G.shuffle(['l', 'r', 'b']), rope: null, spring: null, shown: false, t0: 0, fin: null, fly: 0, rides: [] }); G.deep = -5; G.view = { ...G.view, dist: 8.8, high: 2, pitch: 0.2 };
     place(G, D); const cm = G.mat('matt', { vertexColors: true });
     for (const k of ['l', 'r', 'b']) { const q = P0.gates[k]; const go = { x: q.x, z: q.z, yaw: q.yaw, near: 4.4, points: [60, 30], wall: 8, color: 0x7a86a8, wallColor: 0xd8deea }; if (D.kit) { const g = kitGate(G, D.K, go); (D.gk = D.gk || []).push(g); D['g' + k] = g.T; } else D['g' + k] = G.gate(go); D['g' + k].then(() => { D.gate[k] = true; }); }
     // ---------- the tray, the guest
@@ -50,11 +50,12 @@ export default {
     // ---------- what happens (on both devices, in the same order)
     G.on('order', (d) => { D.k = d.k; D.r = d.r; D.need = d.list.map(([n, c]) => ({ n, c, got: 0 })); D.t0 = G.T; D.shown = false; D.busy = false; for (const it of G.items) { if (it.data.off) this.home(it); this.sides(G, it, G.other(d.r)); } if (D.guest) D.guest.out = true; D.guest = D.guests[d.k % D.guests.length]; D.guest.out = false; D.guest.s = D.guest.s || 0; D.guest.f.act('order'); this.cards(G); G.snd.play('bell'); });
     G.on('pad', ({ x, y, z }) => { const p = G.P.b.pos; D.spring = { x, y, z, at: G.T + 0.28, from: V(p.x, p.y + 0.9, p.z) }; pd.visible = true; D.padT = 0; G.act('b', 'padthrow'); G.FIG.b.fire && G.FIG.b.fire(1); G.snd.play('drop'); });
-    G.on('boing', ({ w }) => { D.padT = 0; if (D.padL) D.padL.hit(1); G.snd.play('boing'); G.launch(w, UP, null, 1); D.hov[w] = HOVER; });
+    G.on('boing', ({ w }) => { D.padT = 0; if (D.padL) D.padL.hit(1); G.snd.play('boing'); G.launch(w, UP, null, 1); });
     G.on('glove', ({ id, w, h }) => {
       const it = id && G.items.find((q) => q.id === id), p = G.P.a; D.rope = { it, w, h: h != null ? D.handles[h] : null, t: 0 }; G.FIG.a.aim = it ? it.pos : h != null ? D.handles[h].pos : p.pos; G.FIG.a.fire && G.FIG.a.fire(1); G.snd.play('whistle', 1);
       if (it) { if (it.held || it.fly) return; it.data.way = null; if (it.weight > 1 || p.carry) it.to(V(p.pos.x + Math.sin(p.yaw) * 1.6, p.pos.y + 0.55, p.pos.z + Math.cos(p.yaw) * 1.6), 0.7, 0.5, () => this.hang(it, G)); else { const s = 0.3 + it.pos.distanceTo(p.pos) * 0.035; it.to('a', s, 0.6); G.after(Math.max(0, s - 0.15), () => G.act('a', 'catch')); } }
       else if (h != null) { const t = D.handles[h].to; G.pull('a', { x: t[0], y: t[1], z: t[2] }, { speed: 12 }); } else if (w) G.pull('b', { x: p.pos.x - Math.sin(p.yaw) * 0.9, y: p.pos.y + 0.3, z: p.pos.z - Math.cos(p.yaw) * 0.9 }, { speed: 10 }); });
+    G.on('twirl', ({ x, y, z }) => D.bips.tell('right', V(x, y, z), 4.5));   // (he twirls: the Bips beside him are happy)
     // he lets go: the food flies. to = 'tray', 'a', 'b', 'belt0', 'belt1' or 'air' (a place)
     G.on('toss', ({ id, w, to, x, y, z }) => {
       const it = G.items.find((q) => q.id === id), p = G.P[w].pos, d = (a, b) => Math.hypot(a - p.x, b - p.z); if (!it) return; G.act(w, 'toss'); G.snd.play('whistle', 3); it.data.way = null;
@@ -119,7 +120,7 @@ export default {
   },
   power(G, who, on) {
     if (!on || !G.mine(who) || G.data.fin) return; const p = G.P[who];
-    if (who === 'b') { for (const k of [2.4, 1.6, 1]) { const x = p.pos.x + Math.sin(p.yaw) * k, z = p.pos.z + Math.cos(p.yaw) * k, f = G.W.floor(x, p.pos.y + 0.7, z, -0.3); if (!f || Math.abs(f.y - p.pos.y) > 0.6 || f.s.path || f.s.kind === 'ramp') continue; if (G.W.ray({ x: p.pos.x, y: p.pos.y + 0.9, z: p.pos.z }, { x: Math.sin(p.yaw), y: 0, z: Math.cos(p.yaw) }, k, 0.2) < k - 0.1) continue; G.emit('pad', { x: r2(x), y: r2(f.y), z: r2(z) }); return; } G.say('b', 'No place for the pad here'); return; }
+    if (who === 'b') { for (const k of [2.4, 1.6, 1, 0.05]) { const x = p.pos.x + Math.sin(p.yaw) * k, z = p.pos.z + Math.cos(p.yaw) * k, f = G.W.floor(x, p.pos.y + 0.7, z, -0.3); if (!f || Math.abs(f.y - p.pos.y) > 0.6 || f.s.path || f.s.kind === 'ramp') continue; if (G.W.ray({ x: p.pos.x, y: p.pos.y + 0.9, z: p.pos.z }, { x: Math.sin(p.yaw), y: 0, z: Math.cos(p.yaw) }, k, 0.2) < k - 0.1) continue;   /* (right at a wall: under his own feet) */ G.emit('pad', { x: r2(x), y: r2(f.y), z: r2(z) }); return; } G.say('b', 'No place for the pad here'); return; }
     const t = this.target(G); if (!t) { G.act('a', 'throw'); G.say('a', 'Nothing to pull here', 900); return; } G.emit('glove', t.it ? { id: t.it.id } : t.h != null ? { h: t.h } : { w: 'b' });
   },
   // what the glove would catch now: food, a handle, or Rob when Foxino stands higher
@@ -138,10 +139,8 @@ export default {
     for (const w of ['a', 'b']) { const p = G.P[w]; if (!G.mine(w) || p.out) continue; const v = p.carry && p.carry.weight > 1 ? 1.95 : 1.35; if (p.speed !== v) G.speed(w, v);   // (a big thing has no weight, it is only too big for one)
       // the pad throws up whoever steps on it
       const s = D.spring; if (s && !D.fin && G.T > s.at && p.vel.y <= 0 && G.T - (D['l' + w] || 0) > 0.45 && Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < 0.8 && p.pos.y > s.y - 0.1 && p.pos.y < s.y + 0.45) { D['l' + w] = G.T; G.emit('boing', { w }); }
-      // hover: JUMP held in the air (a stand-in until the engine does it)
-      if (G.MOVE.hover == null && !D.fin) { if (p.ground) D.hov[w] = HOVER; else if (p.press.jump && p.vel.y < 0 && D.hov[w] > 0 && !p.pull) { D.hov[w] -= dt; p.vel.y = Math.max(p.vel.y, -0.25); } }
-      // a belt takes him along; the slide is fast
-      if (p.ground && p.on) { const b = D.belts.find((q) => q.m.solid === p.on); if (b) { p.pos.x += b.ux * b.v * dt; p.pos.z += b.uz * b.v * dt; } if (D.slides.has(p.on)) p.pos.z -= 6 * dt; } }
+      // a belt takes him along
+      if (p.ground && p.on) { const b = D.belts.find((q) => q.m.solid === p.on); if (b) { p.pos.x += b.ux * b.v * dt; p.pos.z += b.uz * b.v * dt; } } }
     D.lost.tick(dt);
     for (const w of ['a', 'b']) if (G.moves(w) && !D['h' + w] && !D.fin) { const p = G.P[w].pos; if (w === 'b' && p.x > 13) { D.hb = true; G.say('b', 'Throw your PAD and jump on it!', 2600); } if (w === 'a' && p.x < -12) { D.ha = true; G.say('a', 'Pull the food with your GLOVE!', 2600); } }
     // the first order comes when somebody is in the hall: before it there are only the way, the door and a welcome
@@ -158,7 +157,7 @@ export default {
       if (D.fin) return; D.fin = { t: 0, list, round: 0, got: [], total: 0 }; G._pause(true); D.need = null; D.busy = false; G.tell('a', null); G.tell('b', null); for (const g of G._gates) { g.asked = true; if (g.state === 'ask') g.state = 'idle'; } G.card('a', 'gate', null); G.card('b', 'gate', null); D.padM.visible = false; D.spring = D.rope = null; D.rides = []; if (D.guest) D.guest.out = false;
       for (const w of ['a', 'b']) { const p = G.P[w]; G.pose(w, ''); if (p.far) continue; p.pull = null; if (Math.hypot(p.pos.x, p.pos.z - 3) > 7.5 || p.pos.y > 1) G.put(w, { x: w === 'a' ? 1.6 : -1.6, y: 0, z: -1.5 }, 0); }
       G.big('NO GRAVITY!', 'Hold JUMP to fly up', 2200); G.snd.play('horn'); for (const w of ['a', 'b']) G.pose(w, 'float'); D.bips.tell('float'); for (const u of D.guests) u.f.act('float'); let i = 0; const N = G.items.filter((it) => it.weight < 2).length, t0 = G.T;
-      for (const it of G.items) { it.lock(false); const f = { x: it.pos.x, y: it.pos.y, z: it.pos.z }; this.home(it); it.lock(true); it.locked = true; this.show(G, null, it); it.data.l.visible = false; it.wordFor = null; if (it.weight > 1) { it.show(false); continue; } const k = i++, R = 2.6 + (k * 0.618 % 1) * 4.4, a0 = k / N * 6.283, v = (k % 2 ? 1 : -1) * (0.16 + 0.05 * (k % 3)), y = 1.3 + (k * 0.38 % 1) * 4.2; it.data.way = (t) => { const u = sm((t - t0 - 0.4) / 2.2), a = a0 + v * (t - t0), x = Math.sin(a) * R, z = 3 + Math.cos(a) * R * 0.75; return { x: f.x + (x - f.x) * u, y: f.y + (y + 0.4 * Math.sin(t * 0.8 + k) - f.y) * u, z: f.z + (z - f.z) * u }; }; }
+      for (const it of G.items) { it.lock(false); const f = { x: it.pos.x, y: it.pos.y, z: it.pos.z }; this.home(it); it.lock(true); it.locked = true; this.show(G, null, it); it.data.l.visible = false; it.wordFor = null; if (it.weight > 1) { it.show(false); continue; } const k = i++, R = 2.6 + (k * 0.618 % 1) * 4.4, a0 = k / N * 6.283, v = (k % 2 ? 1 : -1) * (0.08 + 0.03 * (k % 3)), y = 1.3 + (k * 0.38 % 1) * 4.2; it.data.way = (t) => { const u = sm((t - t0 - 0.4) / 2.2), a = a0 + v * (t - t0), x = Math.sin(a) * R, z = 3 + Math.cos(a) * R * 0.75; return { x: f.x + (x - f.x) * u, y: f.y + (y + 0.4 * Math.sin(t * 0.8 + k) - f.y) * u, z: f.z + (z - f.z) * u }; }; }
       this.wide(G, true); G.after(2.4, () => { D.fin.on = true; this.wish(G); }); });
     // he touched something: right = it flies to the tray, wrong = it bounces away
     G.on('catch', ({ id, w }) => {
@@ -167,13 +166,12 @@ export default {
     G.on('calm', () => this.calm(G));
   },
   wish(G) { const F = G.data.fin; if (F.over || F.round > 2) return; const h = listing(F.list[F.round].map((n) => { const t = say(1, n); return F.got.includes(n) ? `<s>${t}</s>` : `<b>${t}</b>`; })); for (const w of ['a', 'b']) G.card(w, 'gate', h, 'CATCH'); },
-  calm(G) { const D = G.data, F = D.fin; if (F.over) return; F.over = true; for (const w of ['a', 'b']) { G.card(w, 'gate', null); G.P[w].lift = 0; G.pose(w, ''); } for (const q of D.bips.list) if (q.act && q.act.n === 'float') q.do('gasp'); for (const u of D.guests) u.f.act('cheer'); F.t1 = F.t; const T0 = G.T;
-    for (const it of G.items) { const q = it.data; if (q.off || it.weight > 1 || !q.way) continue; const f = q.way(T0), h = f.y - 0.12, a = Math.sqrt(2 * h / 15), b = a * 0.62; q.way = (t) => { const u = t - T0; return { x: f.x, y: 0.12 + (u < a ? h - 7.5 * u * u : u < a + b ? 7.5 * (u - a) * (a + b - u) : 0), z: f.z }; }; }   // (weight is back: what nobody caught falls down and bounces once)
+  calm(G) { const D = G.data, F = D.fin; if (F.over) return; F.over = true; for (const w of ['a', 'b']) { G.card(w, 'gate', null); G.P[w].lift = 0; G.pose(w, ''); } for (const q of D.bips.list) if (q.act && q.act.n === 'float') q.do('gasp'); for (const u of D.guests) u.f.act('cheer'); F.t1 = F.t;   // (weight is back: dineralive.js lets all that nobody caught fall down)
     G.snd.play('drop'); G.big('WELL CAUGHT!', `${F.total} of 9`, 1300); G.after(1.5, () => G.win()); },
   floating(G, dt) {
     const D = G.data, F = D.fin; F.t += dt; if (G.host && F.t > SECS && !F.over && !F.sent) { F.sent = true; G.emit('calm', {}); }
     for (const it of G.items) { const q = it.data; if (q.off || it.weight > 1) continue; const f = q.way(G.T); it.pos.set(f.x, f.y, f.z); it.vy = 0; it.yaw += dt * 0.6; if (q.said && G.T - q.said > 0.9) q.said = 0; }
-    for (const w of ['a', 'b']) { const p = G.P[w]; if (!G.mine(w)) continue; if (F.over) { p.lift = 0; continue; } const up = p.press.jump || (G.mode === 'solo' && G.active !== w && Math.sin(G.T * 0.9) > 0); p.lift = F.t < 1.2 ? 1.6 : up ? (p.pos.y < 6 ? 3.2 : -0.4) : -1.1; if (p.lift > 0 && p.ground) { p.ground = false; p.on = null; p.vel.y = 1; }
+    for (const w of ['a', 'b']) { const p = G.P[w]; if (!G.mine(w)) continue; if (F.over) { p.lift = 0; continue; } const up = p.press.jump || (G.mode === 'solo' && G.active !== w && Math.sin(G.T * 0.9) > 0); const v = F.t < 1.2 ? 1.3 : up ? (p.pos.y < 6 ? 2.6 : -0.3) : -1; p.lift = { up: v, down: -v }; if (v > 0 && p.ground) { p.ground = false; p.on = null; p.vel.y = 1; }
       const dx = p.pos.x, dz = p.pos.z - 3, d = Math.hypot(dx, dz); if (d > 7.6) { p.pos.x -= dx / d * (d - 7.6); p.pos.z -= dz / d * (d - 7.6); }
       if (F.t > 1.5) for (const it of G.items) if (it.weight < 2 && !it.data.off && !it.data.said && Math.hypot(it.pos.x - p.pos.x, it.pos.y + 0.3 - p.pos.y - 0.8, it.pos.z - p.pos.z) < 1.15) { it.data.said = G.T; G.emit('catch', { id: it.id, w }); } }
   },
@@ -189,7 +187,10 @@ export default {
     // the food: it tumbles when somebody runs by; what is served jumps and gets small
     for (const it of G.items) { const q = it.data; if (q.off) { const k = G.T - q.off; if (D.fin) { const u = cl(k / 0.7); it.mesh.position.copy(q.at || it.pos).lerp(D.v3 = (D.v3 || V()).set(TRAY.x, 1, TRAY.z), u * u); it.mesh.scale.setScalar(Math.max(0.001, 1 - u * u)); if (u >= 1) it.mesh.visible = false; continue; } q.gone = D.busy ? Math.min(1, (q.gone || 0) + rdt * 1.2) : 0; const s = Math.max(0.001, (1 + 0.35 * Math.max(0, Math.sin(Math.min(1, k * 3) * Math.PI))) * (1 - sm((q.gone - 0.4) / 0.6))); it.mesh.scale.setScalar(s); if (s < 0.01) it.mesh.visible = false; continue; }
       { const k = it.held && it.weight < 2 ? 0.7 : D.fin && !D.fin.over ? 1.4 : 1; q.big = (q.big || 1) + (k - (q.big || 1)) * (1 - Math.exp(-7 * rdt)); it.mesh.scale.setScalar(q.big); }   // (carried it is smaller, so he sees where he runs; in the great moment it is bigger)
-      if (it.held) { q.sx = q.sz = 0; it.mesh.rotation.set(0, it.yaw, 0); continue; } for (const w of ['a', 'b']) { const p = G.P[w], d = Math.hypot(it.pos.x - p.pos.x, it.pos.z - p.pos.z); if (d < 1.7 && Math.abs(it.pos.y - p.pos.y - 0.6) < 1.6) { q.vx += p.vel.z * rdt * 1.6 * (1.7 - d); q.vz -= p.vel.x * rdt * 1.6 * (1.7 - d); } }
+      if (it.held) { q.sx = q.sz = q.ox = q.oz = 0; it.mesh.rotation.set(0, it.yaw, 0); continue; }
+      // nothing has weight: who runs into a thing pushes it along in front of him, then it swims back (only what one sees, he can take it all the same)
+      if (!D.fin && !it.fly && !q.way) { const e = Math.exp(-1.1 * rdt); q.ox = (q.ox || 0) * e; q.oz = (q.oz || 0) * e; for (const w of ['a', 'b']) { const p = G.P[w], R = it.r + 0.42; if (p.out || Math.abs(it.pos.y + it.h / 2 - p.pos.y - 0.7) > it.h / 2 + 0.7) continue; const ex = it.pos.x + q.ox - p.pos.x, ez = it.pos.z + q.oz - p.pos.z, d = Math.hypot(ex, ez); if (d < R) { const k = Math.min(1, 14 * rdt) * (R - d) / (d || 1); q.ox += ex * k; q.oz += ez * k; } } it.mesh.position.x += q.ox; it.mesh.position.z += q.oz; }
+      for (const w of ['a', 'b']) { const p = G.P[w], d = Math.hypot(it.pos.x - p.pos.x, it.pos.z - p.pos.z); if (d < 1.7 && Math.abs(it.pos.y - p.pos.y - 0.6) < 1.6) { q.vx += p.vel.z * rdt * 1.6 * (1.7 - d); q.vz -= p.vel.x * rdt * 1.6 * (1.7 - d); } }
       if (q.push && G.T - q.push.t < 0.9) { const k = Math.sin(Math.PI * (G.T - q.push.t) / 0.9) * 1.6; it.mesh.position.x += q.push.x * k; it.mesh.position.y += q.push.y * k; it.mesh.position.z += q.push.z * k; q.vx += rdt * 14; }
       q.vx += (-q.sx * 9 - q.vx * 1.3) * rdt; q.vz += (-q.sz * 9 - q.vz * 1.3) * rdt; q.sx += q.vx * rdt; q.sz += q.vz * rdt; it.mesh.rotation.set(q.sx + 0.12 * Math.sin(t * 0.7 + q.ph), it.yaw, q.sz + 0.12 * Math.cos(t * 0.6 + q.ph)); }
     // the pad flies out of his hand and wobbles when it threw somebody

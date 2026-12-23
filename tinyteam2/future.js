@@ -137,7 +137,7 @@ void main() {
     #endif
     if (kd == 4.0) { vec3 an = abs(vLn); float st = texture2D(tGrain, (an.y > 0.7 ? vLp.xz : vec2(vLp.x + vLp.z, vLp.y)) * vec2(0.11, 1.7)).r - 0.5; vec3 rm = pic(normalize(R + vec3(0.0, st * 0.22, 0.0)), 0.30, sh); rm = mix(rm, vec3(dot(rm, vec3(0.3, 0.55, 0.15))), 0.45); col = base * (rm * (0.52 + 0.45 * fr) + L * 0.46); }
     else if (kd == 8.0) { float a = clamp(0.10 + 0.62 * fr, 0.0, 1.0); col = base * L * a + pic(R, 0.05, sh) * (0.05 + 0.50 * fr); diffuseColor.a = a; }
-    else { col = base * L * (1.0 - gloss); if (gloss > 0.0) { vec3 rf = 0.62 * pic(R, soft, lit) + 0.38 * pic(R, 0.045, lit); rf = rf * dL * (1.0 - mir.a) + mir.rgb; rf = mix(rf, vec3(dot(rf, vec3(0.3, 0.55, 0.15))), 0.7 * uPure); col += rf * gloss * (1.0 - 0.35 * uPure); } col += base * (uSelf - 1.0); }
+    else { col = base * L * (1.0 - gloss); if (gloss > 0.0) { float sb = kd > 10.5 && kd < 12.5 ? lit * 0.42 : lit;   /* (the sun in a wide floor is a shimmer, not a white spot: the lines of the tiles stay to be seen) */ vec3 rf = 0.62 * pic(R, soft, sb) + 0.38 * pic(R, 0.045, sb); rf = rf * dL * (1.0 - mir.a) + mir.rgb; rf = mix(rf, vec3(dot(rf, vec3(0.3, 0.55, 0.15))), 0.7 * uPure); col += rf * gloss * (1.0 - 0.35 * uPure); } col += base * (uSelf - 1.0); }
     col = tone(col + emissive);
   }
   #ifdef USE_FOG
@@ -297,10 +297,10 @@ export function dress(root, o = {}) {   // a figure of the toy kit -> this look;
 const FNAME = { shell: ['shell'], colour: ['colour'], color: ['colour'], dark: ['dark'], metal: ['metal'], glow: ['glow'], matt: ['matt'], glass: ['glass'], use: ['glow', USE], way: ['glow', WAY], care: ['glow', CARE] };
 // what a material of a model means here: [kind, colour]. Names: F_Shell or plain shell, both work. The colour = the material's x what is painted into the corners (white materials with painted corners and coloured ones with grey corners both work)
 //   o.colour = the planet's strong colour for F_Colour, o.colours = { 1: …, 2: …, 3: … } for F_Colour-1, -2, -3 (the doors), o.ground = for F_Matt. A white material stays as it is painted
-export function meaning(m, o = {}) { const f = /^(?:F_)?([A-Za-z]+)(?:-(\d+))?/.exec(m.name || '') || ['', 'matt'], [kind, c] = FNAME[f[1].toLowerCase()] || ['matt'], own = f[2] && o.colours ? o.colours[f[2]] : kind === 'colour' && !f[2] ? o.colour : kind === 'matt' ? o.ground : null, hex = m.color ? m.color.getHex() : 0xffffff; return [kind, c ?? (own != null && hex !== 0xffffff ? own : hex), c != null]; }
-export function fit(root, o = {}) {   // a Blender model with materials named F_Shell, F_Colour …; o.one = one drawing for every node (its names, places, turns and shapes stay; o.plain = names of nodes that keep their own meshes, for pictures)
+export function meaning(m, o = {}) { const f = /^(?:F_)?([A-Za-z]+)(?:-(\d+))?/.exec(m.name || '') || ['', 'matt'], [kind, c] = FNAME[f[1].toLowerCase()] || ['matt'], own = f[2] ? o.colours && o.colours[f[2]] : kind === 'colour' ? o.colour : kind === 'matt' ? o.ground : null, hex = m.color ? m.color.getHex() : 0xffffff; return [kind, c ?? (own != null && hex !== 0xffffff ? own : hex), c != null]; }
+export function fit(root, o = {}) {   // a Blender model with materials named F_Shell, F_Colour … (userData.sh = 1 tells the engine's sweep in sports/look.js, which turns the shadow of every new mesh on, to leave it as it is set here); o.one = one drawing for every node (its names, places, turns and shapes stay; o.plain = names of nodes that keep their own meshes, for pictures)
   if (o.one) return oneMesh(root, o);
-  root.traverse((q) => { if (!q.isMesh) return; const [k, c, light] = meaning(q.material, o); q.material = material(k, { color: c, vertexColors: !!q.geometry.attributes.color && !light }); q.castShadow = o.cast ?? k !== 'glow'; q.receiveShadow = true; }); return root;
+  root.traverse((q) => { if (!q.isMesh) return; const [k, c, light] = meaning(q.material, o); q.material = material(k, { color: c, vertexColors: !!q.geometry.attributes.color && !light }); q.castShadow = o.cast ?? (k !== 'glow' && k !== 'glass'); q.receiveShadow = true; q.userData.sh = 1; }); return root;
 }
 // several meshes -> one shape with the number of the material in every corner. kind(name of the kind, height, up) can change the number
 export function join(A, inv, o = {}) {
@@ -318,8 +318,8 @@ function oneMesh(root, o = {}) {
   const cast = o.cast ?? true, bare = (q) => !q.name || /^mesh_/.test(q.name), todo = [], kd = (m) => meaning(m.material)[0]; root.updateMatrixWorld(true); root.traverse((q) => { if (q === root || !bare(q)) todo.push(q); });
   for (const node of todo) {
     const L = [], out = [], inv = node.matrixWorld.clone().invert(); (function down(q) { for (const c of q.children) if (bare(c)) { if (c.isMesh) L.push(c); down(c); } })(node); if (node.isMesh) L.push(node); if (!L.length) continue;
-    if (o.plain && o.plain.test(node.name)) { for (const m of L) { const [k, c, light] = meaning(m.material, o); m.material = material(k, { color: c, vertexColors: !!m.geometry.attributes.color && !light }); m.receiveShadow = true; } continue; }
-    for (const glass of [false, true]) { const A = L.filter((m) => (kd(m) === 'glass') === glass); if (!A.length) continue; const m = new THREE.Mesh(join(A, inv, o), glass ? material('glass', { vertexColors: true }) : material('shell', { mixed: true, vertexColors: true, glow: 1.45 })); m.castShadow = cast && !glass && !A.every((q) => kd(q) === 'glow'); m.receiveShadow = !glass; out.push(m); }
+    if (o.plain && o.plain.test(node.name)) { for (const m of L) { const [k, c, light] = meaning(m.material, o); m.material = material(k, { color: c, vertexColors: !!m.geometry.attributes.color && !light }); m.receiveShadow = true; m.castShadow = false; m.userData.sh = 1; } continue; }
+    for (const glass of [false, true]) { const A = L.filter((m) => (kd(m) === 'glass') === glass); if (!A.length) continue; const m = new THREE.Mesh(join(A, inv, o), glass ? material('glass', { vertexColors: true }) : material('shell', { mixed: true, vertexColors: true, glow: 1.45 })); m.castShadow = cast && !glass && !A.every((q) => kd(q) === 'glow'); m.receiveShadow = !glass; m.userData.sh = 1; out.push(m); }
     for (const m of L) if (m !== node) m.removeFromParent();
     if (!node.isMesh) node.add(...out); else { const h = new THREE.Group(), up = node.parent; h.name = node.name; h.position.copy(node.position); h.quaternion.copy(node.quaternion); h.scale.copy(node.scale); h.userData = node.userData; for (const c of [...node.children]) h.add(c); h.add(...out); if (up) { up.add(h); node.removeFromParent(); } else root = h; }
   }
