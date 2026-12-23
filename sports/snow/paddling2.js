@@ -23,7 +23,7 @@ import { makeWorld } from './pd2world.js?v=1';
 import { loadKit } from './pd2kit.js?v=1';
 import { makeBar } from './pd2bar.js?v=1';
 
-const QS = new URLSearchParams(location.search), MOB = LOW ? '-m' : '', FOX_K = 1.9;
+const QS = new URLSearchParams(location.search);
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, ORD = ['st', 'nd', 'rd', 'th', 'th'];
 const { L, QN, T_ANS, MARKS } = C;
 
@@ -37,6 +37,9 @@ let _V = null; const THREE_cam = () => S.E.camera.position;
 let THREE = null, W = null, F = null, FA = null, FX = null, TW = null, UI = null, BAR = null, SP = null, SND = null, BIG = null, END = null, LAND = null;
 const partySeed = () => { if (!/^(host|join)$/.test(QS.get('mp') || '')) return null; const k = `${QS.get('mps') || ''}|${QS.get('mpr') || 0}|${QS.get('mpi') || 0}`; let h = 2166136261; for (const ch of k) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
+// two players: the friend's name over his boat, his own time as soon as his phone sends it
+const friendName = (E) => String((E.friend && E.friend.name) || QS.get('fname') || 'FRIEND').slice(0, 12).toUpperCase(), friendTime = (E) => (E.friend && E.friend.done && E.friend.score > 0 ? E.friend.score : 0);
+function nameTag(E, name) { const c = document.createElement('canvas'), g = c.getContext('2d'), F = "400 46px 'Lilita One', sans-serif"; g.font = F; const w = Math.ceil(g.measureText(name).width) + 56; c.width = w; c.height = 76; g.font = F; g.fillStyle = '#1b1440'; g.beginPath(); g.moveTo(16, 4); g.lineTo(w - 4, 4); g.lineTo(w - 16, 72); g.lineTo(4, 72); g.closePath(); g.fill(); g.lineWidth = 5; g.strokeStyle = '#ff9a3d'; g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, w / 2, 41); const t = new E.THREE.CanvasTexture(c); t.colorSpace = E.THREE.SRGBColorSpace; const s = new E.THREE.Sprite(new E.THREE.SpriteMaterial({ map: t, fog: false, toneMapped: false, transparent: true })); s.name = 'pdName'; s.userData.k = w / 76; s.position.set(0, 2.35, 0.6); return s; }
 export default {
   id: 'paddling', blurb: '', bestShown: (s) => `${s.toFixed(1)} s`,
   look2: true, mood: 'toy-fjord', light: { sky: 'day', skyYaw: 0.3, sunDir: [0.78, 0.55, 0.34], sun: 0xfff3da, sunI: 2.4, hemiSky: 0xc4e6ff, hemiGround: 0x8488d8, hemi: 1.0, rim: 0xffedc7, rimI: 0.4, exposure: 1.0, fog: [70, 420], fogColor: 0xe6f5ff, env: 0.4, flakes: 0, flakeA: 0 },
@@ -44,8 +47,8 @@ export default {
     THREE = E.THREE; S.E = E; _V = new THREE.Vector3(); document.body.classList.add('pd2'); if (!document.getElementById('pd2Css')) { const st = document.createElement('style'); st.id = 'pd2Css'; st.textContent = CSS; document.head.appendChild(st); }
     E.scene.traverse((x) => { if (x.isDirectionalLight && x.castShadow) E.sun = x; });
     prog(10, 'Melting the ice…'); TW = toyWorld(E, 'fjord', { fog: [70, 420], ahead: new THREE.Vector3(0, 0, 1) }); W = makeWater(E, C, { low: LOW }); E.groundAt = null; E.drawDist = 900;
-    prog(30, 'Painting the dragons…'); const GL = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), KIT = await loadKit(E, GL, { low: LOW, have: { boats: false, crew: false, paddles: false } }); const party = /[?&]party=1/.test(location.search) && window.parent !== window, teams = party ? ['fox', 'friend', 'rob', 'bear', 'hare'] : ['fox', 'rob', 'hare', 'bear', 'owl']; F = makeFleet(E, C, W, { teams, low: LOW, kit: KIT }); S.boats = F.boats; S.me = F.boats[0]; S.friend = party ? F.boats[1] : null;
-    await this.fox(E, GL); prog(55, 'Growing the pines…'); LAND = await makeWorld(E, { C, GL, low: LOW, winter: true, W });
+    prog(30, 'Painting the dragons…'); const GL = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), KIT = await loadKit(E, GL, { low: LOW, have: { boats: true, crew: true, paddles: true, ice: true } }); const party = /[?&]party=1/.test(location.search) && window.parent !== window, teams = party ? ['fox', 'friend', 'rob', 'bear', 'hare'] : ['fox', 'rob', 'hare', 'bear', 'owl']; F = makeFleet(E, C, W, { teams, low: LOW, kit: KIT }); S.boats = F.boats; S.me = F.boats[0]; S.friend = party ? F.boats[1] : null;
+    if (S.friend) S.friend.g.add(S.tag = nameTag(E, friendName(E))); await this.fox(E, GL); prog(55, 'Growing the pines…'); LAND = await makeWorld(E, { C, GL, low: LOW, winter: true, W });
     FA = makeFastAsk(E, { total: QN, burst: 'drops', gap: 0 }); if (FA.warmFx) FA.warmFx(); BAR = makeBar(); FX = makeToyFx(E, { low: LOW }); FX.warm(); UI = S.ui = makeScreens(E, { game: 'paddling' }); SP = makeSpray(E, W, { low: LOW }); SND = makePdSound(E); BIG = makeBig(E, { C, W, S, SP, FX, SND, low: LOW, find: LAND.find }); END = makeEnd(E, { C, S, FX, SP, SND }); LAND.SP = SP; LAND.wave = (x, z) => W.wave(x, z); LAND.crowd.build([[0, 2.5, -10], [0, 2.5, 440]]);
     this.reset(E); window.PD2 = { S, C, W, F, FA, FX, TW, UI, SP, SND, BIG, END, LAND, game: this }; prog(98, 'Ready to paddle!');
   },
@@ -55,19 +58,19 @@ export default {
     if (END) END.hide(); if (FA) FA.reset(); if (FX) FX.clear(); if (SP) SP.clear(); if (SND) SND.stop(); Object.assign(S, { phase: 'menu', time: 0, clock: 0, pc: C.C0, inR: 0, streak: 0, ask: null, cam: {}, sinceAsk: 0, log: [], part: 0 });
     S.boats.forEach((b, i) => Object.assign(b, { s: -SEAT.bow - 1.6, d: C.LANES[i], v: 0, c: 0.6, ph: i * 0.13, fin: false, finT: 0, cheer: 0, power: 1, rock: 0, sprint: 1, lean: 0, y: 0, pitch: 0, roll: 0, mess: 0, so: 0, dd: 0, yaw: 0 })); E.slow = 1; if (BIG) BIG.reset(); W.ring(0, 0, 0, 0); F.update(0.2, 0); this.camera(E, 0, true); E.snapCam();
   },
-  menu() { S.phase = 'menu'; },
+  menu() { S.phase = 'menu'; if (S.E && S.E.friend) Object.assign(S.E.friend, { p: null, done: false, score: null }); },
   async run(E) {
     this.reset(E); S.phase = 'start'; S.t3 = 0; BIG.count(0); E.snapCam(); SND.start(); for (const n of ['3', '2', '1']) { E.banner(n, '', 700); SND.count(false); await E.wait(0.8); }
-    E.banner('GO!', 'TAP THE RIGHT WORD WHEN THE FISH IS IN THE GREEN!', 1300); S.phase = 'race'; SND.count(true); LAND.crowd.cheer(1); const seed = partySeed();
+    E.banner('GO!', 'TAP IN THE GREEN!', 1300); S.phase = 'race'; SND.count(true); LAND.crowd.cheer(1); const seed = partySeed();
     for (let i = 0; i < QN; i++) { await E.until(() => S.me.s + SEAT.bow >= MARKS[i]); const r = await this.ask(E, i, seed); if (!r.cancelled) this.rhythm(E, r); }
-    await E.until(() => S.me.fin); S.phase = 'done'; UI.ride(null); const order = this.order(), pl = order.indexOf(S.me) + 1; E.banner(`${pl}${ORD[pl - 1].toUpperCase()}!`, `${E.fmtTime(S.me.finT)} s`, 2000); SND.finish(pl); LAND.crowd.cheer(1, null, 4); for (let k = 0; k < 3; k++) { const q = C.at(L, [-7, 0, 7][k], {}); FX.confetti(new THREE.Vector3(q.x, 6.5, q.z), 1.5, 40); } if (pl === 1) try { E.sfx.cheer && E.sfx.cheer(); } catch (e) { /* no sound */ }
-    await E.wait(3.4); S.order = this.order(); const total = Math.round(S.me.finT * 10) / 10; UI.result({ place: pl, of: S.boats.length, time: S.me.finT }); E.medalFor = () => [0, 3, 2, 1, 0, 0][pl] || 0;
+    await E.until(() => S.me.fin); S.phase = 'done'; UI.ride(null); let pl = this.order().indexOf(S.me) + 1; E.banner(`${pl}${ORD[pl - 1].toUpperCase()}!`, `${E.fmtTime(S.me.finT)} s`, 2000); SND.finish(pl); LAND.crowd.cheer(1, null, 4); for (let k = 0; k < 3; k++) { const q = C.at(L, [-7, 0, 7][k], {}); FX.confetti(new THREE.Vector3(q.x, 6.5, q.z), 1.5, 40); } if (pl === 1) try { E.sfx.cheer && E.sfx.cheer(); } catch (e) { /* no sound */ }
+    await E.wait(3.4); S.order = this.order(); pl = S.order.indexOf(S.me) + 1; const total = Math.round(S.me.finT * 10) / 10; UI.result({ place: pl, of: S.boats.length, time: S.me.finT }); E.medalFor = () => [0, 3, 2, 1, 0, 0][pl] || 0;
     await E.finish({ score: total, shown: `\u200b${total.toFixed(1)}`, unit: 'seconds', better: 'low', line: `${pl}${ORD[pl - 1]} of ${S.boats.length} boats · ${S.inR} of ${QN} in rhythm` });   // (the invisible sign in front: 55.7 is shown as it is, a count-up would end at 55)
     setTimeout(() => { const t = document.getElementById('tuTiles'); if (t && S.phase === 'done') t.innerHTML = [[E.right, `/${E.asked}`, 'right words'], [S.inR, `/${QN}`, 'in rhythm']].map(([a, b, c]) => `<div><b>${a}<small>${b}</small></b><span>${c}</span></div>`).join(''); }, 0);
   },
   // the end: the five boats in front of the stand (the engine calls this before its own end screen)
   async podium(E) {
-    const order = S.order || this.order(), fname = String((E.friend && E.friend.name) || 'FRIEND').slice(0, 12).toUpperCase(); SND.start(); await END.show(order.map((b) => ({ b, me: b === S.me, name: b === S.me ? 'YOU' : b === S.friend ? fname : b.T.name, time: E.fmtTime(b.fin && b.finT ? b.finT : b.eta) }))); SND.stop();
+    S.order = S.order || this.order(); SND.start(); S.board = () => { const o = S.order.slice(); if (S.friend) { const t = friendTime(E); if (t) S.friend.eta = t; o.sort((a, b) => a.eta - b.eta); } return o.map((b) => ({ b, me: b === S.me, name: b === S.me ? 'YOU' : b === S.friend ? friendName(E) : b.T.name, time: E.fmtTime(b.eta || b.finT) })); }; await END.show(S.board()); SND.stop();
   },
   // Christmas (from 24 November, the engine calls this with the shared kit): two big trees and a snowman at the start and at the finish, strings of lights over both gates
   async xmas(E, X) {
@@ -89,13 +92,14 @@ export default {
   },
   // out of time: the paddles hit each other and a big splash comes down on the crew
   soak(b) { const f = Math.sin(b.a), h = Math.cos(b.a); for (const [x, z, n] of [[1, 1.2, 16], [-1, 0, 16], [0.9, -2.2, 12]]) { SP.burst(b.x + h * x + f * (z + 1.5), 0.1, b.z - f * x + h * (z + 1.5), { n, up: 6.2, out: 0.7, dir: [-h * x * 0.75 + f * b.v * 0.7, f * x * 0.75 + h * b.v * 0.7], size: 0.24, life: 1.25, wide: 0.4 }); SP.ring(b.x + h * x + f * z, b.z - f * x + h * z, 0.4, 1.7, 1); } },
-  order() { const eta = (b) => (b.fin ? b.finT : S.time + (L - b.s - SEAT.bow) / Math.max(1, b.v)); S.boats.forEach((b) => { b.eta = eta(b); }); return [...S.boats].sort((a, b) => a.eta - b.eta); },
+  order() { const ft = S.friend && S.me.fin ? friendTime(S.E) : 0, eta = (b) => (b === S.friend && ft ? ft : b.fin ? b.finT : S.time + (L - b.s - SEAT.bow) / Math.max(1, b.v)); S.boats.forEach((b) => { b.eta = eta(b); }); return [...S.boats].sort((a, b) => a.eta - b.eta); },
   update(E, dt, rdt) {
     const racing = S.phase === 'race' || S.phase === 'done'; if (racing) S.time += dt; S.clock += dt; if (S.phase === 'start') BIG.count(S.t3 += rdt); if (!S.ask) S.sinceAsk += rdt;
-    if (END.on) { S.boats.forEach((b) => { b.v = 0; }); F.update(dt, S.clock); END.update(rdt); FX.update(dt); SP.update(rdt); TW.update(dt); this.camera(E, rdt); W.update(dt, E.camera); LAND.update(dt, E.camera, S); return; }
+    if (S.tag) { const d = E.camera.position.distanceTo(S.friend.g.position), h = Math.max(0.3, d * 0.034); S.tag.scale.set(h * S.tag.userData.k, h, 1); S.tag.visible = !END.on && S.phase === 'race' && !BIG.id && d > 4 && d < 90; }
+    if (END.on) { if (S.friend && S.friend.eta !== friendTime(E) && friendTime(E) && S.board) END.rows(S.board()); S.boats.forEach((b) => { b.v = 0; }); F.update(dt, S.clock); END.update(rdt); FX.update(dt); SP.update(rdt); TW.update(dt); this.camera(E, rdt); W.update(dt, E.camera); LAND.update(dt, E.camera, S); return; }
     for (const b of S.boats) {
       const u = cl((b.s + SEAT.bow) / L, 0, 1); if (b === S.me) b.c += (S.pc - b.c) * ease(3, dt); else if (b === S.friend && E.friend && E.friend.c != null) b.c = E.friend.c; else b.c = C.RIVALS[b.team === 'friend' ? 'owl' : b.team](u); const net = b === S.friend && E.friend && E.friend.p != null;   // (a friend's boat is where the friend is)
-      const want = !racing ? 0 : b.fin ? 1.2 : C.speedOf(b.c); b.v += (want - b.v) * ease(b.fin ? 0.5 : 1.1, dt); if (net && !b.fin) b.s += (E.friend.p * L - SEAT.bow - b.s) * ease(4, dt); else b.s += b.v * dt; b.cheer += ((b.fin ? 1 : 0) - b.cheer) * ease(3, dt);
+      const want = !racing ? 0 : b.fin ? 1.2 : C.speedOf(b.c); b.v += (want - b.v) * ease(b.fin ? 0.5 : 1.1, dt); if (net && !b.fin) { const p = E.friend.p; if (p !== b.np) { b.np = p; b.nt = 0; } b.nt = Math.min(0.5, b.nt + dt); b.s += b.v * dt; b.s += (p * L - SEAT.bow + b.v * b.nt - b.s) * ease(3, dt); } else b.s += b.v * dt; b.cheer += ((b.fin ? 1 : 0) - b.cheer) * ease(3, dt);
       if (racing && !b.fin && b.s + SEAT.bow >= L) { b.fin = true; b.finT = S.time; }
     }
     const sprint = S.phase === 'race' && S.me.s > C.SPRINT.s0 && !S.ask; for (const b of S.boats) { b.sprint += ((sprint && !b.fin ? 1.5 : 1) - b.sprint) * ease(3, dt); b.power += ((sprint ? 1.35 : 1) - b.power) * ease(3, dt); }
