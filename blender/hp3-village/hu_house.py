@@ -89,6 +89,8 @@ def uhouse(name):
         b.sheet(P, lambda p, n, i, j: ('broke', 'broke2', 'broke')[i], up=V3((0, 1, -.2)))
     else:
         L1 = rows(e0, e2, True, name == 'house-b')
+        q0 = min(range(len(L1)), key=lambda i: abs(L1[i][0]))                 # one row right on the ridge: the ridden snow has its edge there
+        L1[q0] = (0.0, L1[q0][1])
         if name == 'house-c':
             L1 = L1[:-1] + [(e2 + .02, 1)]
         b.sheet([[top(s, d, k, kd) for d, kd in ds] for s, k in L1], sc(L1))

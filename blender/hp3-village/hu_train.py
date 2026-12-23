@@ -219,7 +219,7 @@ def uaxle():
 
 def wagon(i):
     b = Bag()
-    ushell(b, -6.5, 6.5, seed=i * 7)
+    ushell(b, -6.5, 6.5, seed=i * 7, snow=False)
     upanes(b, [-3.9, -2.6, -1.3, 0, 1.3, 2.6, 3.9], 1.0, dark={((i * 3 + 1) % 7, 1), ((i * 5 + 2) % 7, -1)})
     for x in (-5.35, 5.35):
         for sd in (-1, 1):
@@ -231,6 +231,8 @@ def wagon(i):
     for k in range(6):
         for sd in FINE:
             b.quad([(x - .8 + k * .27, sd * .557, 3.44), (x - .62 + k * .27, sd * .557, 3.44), (x - .62 + k * .27, sd * .557, 3.56), (x - .8 + k * .27, sd * .557, 3.56)], 'iron', (0, sd, 0))
+    uroofsnow(b, -6.40, x - .90, i * 7)                                  # (two strips, so that no snow comes through the lid of the box)
+    uroofsnow(b, x + .90, 6.40, i * 7 + 2)
     pillow(b, (x, 0, 3.355), X, Y, Z, (-1.5, -.93), (-.60, .60), .22, R=.2, nc=3, ns=1, over=.03, seed=i, hang=0, prof=[(0, 0), (.06, .6), (.18, .95)])
     pillow(b, (x, 0, 3.635), X, Y, Z, (-.95, -.80), (-.52, .52), .07, R=.05, nc=2, ns=2, over=.01, seed=i + 4, prof=0, hang=.01)
     ubogie(b, -6.3, 6.3, ((-1.9, -.3, .10), (.3, 1.7, .16)), (-4.2, 4.2))
@@ -456,7 +458,7 @@ def utrack(b, fl, rt):
         for i in range(n + 1):
             d = DM - 1 + (DV + 2 - DM) * i / n
             k = .8 + .5 * noise(d * .45, 3 + sd)
-            rows.append([V3((d, sd * (1.62 + .10 * noise(d * .8, sd)), fl - .06)), V3((d, sd * 1.74, fl + .20 * k)), V3((d, sd * 2.1, fl + .36 * k)), V3((d, sd * 2.8, fl + .30 * k)), V3((d, sd * 3.55, fl + .42 * k))])
+            rows.append([V3((d, sd * (1.62 + .10 * noise(d * .8, sd)), fl - .06)), V3((d, sd * 1.74, fl + .20 * k)), V3((d, sd * 2.1, fl + .36 * k)), V3((d, sd * 2.8, fl + .30 * k)), V3((d, sd * 3.60, fl + .50 * k))])
         b.sheet(rows, lambda p, nn, i, j: mix('snow', 'rut', .7) if j < 2 else mix('snow', 'run', .6 * noise(p.x * .8, p.y)))
 
 
