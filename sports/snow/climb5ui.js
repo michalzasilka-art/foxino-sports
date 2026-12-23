@@ -12,6 +12,7 @@ const $ = (id) => document.getElementById(id), esc = (t) => String(t ?? '').repl
 export function makeClimbUI(E, S) {
   const UI = makeScreens(E, { game: 'climb' }), st = document.createElement('style'); st.id = 'climb5Css'; st.textContent = CSS; document.head.appendChild(st); if (!$('podCss')) { const s = document.createElement('style'); s.id = 'podCss'; s.textContent = podCss; document.head.appendChild(s); }
   let H = null, ph = ''; E.hud = (big, small) => { const p = parseInt(small, 10); H = { m: parseInt(big, 10) || 0, place: p || 0 }; };
+  const fin = E.finish; E.finish = (o) => { UI.result({ place: S.place, of: 4 }); return fin.call(E, { ...o, shown: `\u200b${o.shown}` }); };   // (a time is not counted up like points)
   let bd = $('podBoard'); if (!bd) { bd = document.createElement('div'); bd.id = 'podBoard'; document.body.appendChild(bd); }
   return Object.assign(UI, {
     tick() { if (ph === 'climb' && H) UI.ride({ place: H.place, of: 4, pts: H.m, streak: E.combo, p: 0 }); },
@@ -32,5 +33,6 @@ body.tg-climb #clRace .mk { box-shadow: 0 0 0 2.5px var(--t-ink), 0 0 0 4.5px va
 body.tg-climb #clRace .mk b { right: -9px; bottom: -7px; border-radius: 3px; transform: skewX(-9deg); background: #5a4cc0; color: #fff; box-shadow: 0 0 0 2px var(--t-ink); font: 400 11px/15px 'Lilita One', Nunito, sans-serif; } body.tg-climb #clRace .mk.me b { border-radius: 4px; font-size: 14px; background: var(--gold); color: var(--t-ink); }
 /* the words that pop up: under him, never as big as in a race */
 html[data-fx] body.toyui.tg-climb .ptext { font-size: clamp(30px, 9.2vw, 46px); }
+.tg-climb #clPod { display: none; }
 .tg-climb #clFriend { border-radius: 5px !important; transform-origin: 50% 50%; box-shadow: 0 0 0 3px var(--t-ink), 0 5px 0 rgba(20, 16, 46, .34) !important; }
 `;

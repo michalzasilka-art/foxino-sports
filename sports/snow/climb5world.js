@@ -10,6 +10,8 @@ import { loadSet, dressGame, campLife, addTop } from './climbset.js?v=1';
 import { buildSummitClub } from './summit.js?v=1';
 import { makeClimbUI } from './climb5ui.js?v=1';
 import { makeAir } from './climb5air.js?v=1';
+// how the rock and everything on it is lit in each world: a strong low sun, violet corners (over the lanes' own guesses in climbwall.js; the gear of climbset.js takes the same)
+Object.assign(WALLS[1], { sun: [1.88, 1.30, 0.68], sky: [0.32, 0.42, 0.84], deep: [0.15, 0.13, 0.44], bounce: [0.18, 0.18, 0.07] }); Object.assign(WALLS[2], { sun: [2.1, 1.27, 0.56], sky: [0.34, 0.33, 0.80], deep: [0.21, 0.12, 0.44], bounce: [0.32, 0.15, 0.05] });
 const H = 17.5, cl = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, v) => { v = cl((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 
 // the light of the four worlds for what is not rock (the climbers, the sky): the rock's own light stands in climbwall.js, WALLS. The sun always comes from the upper left, in front of the wall
@@ -23,16 +25,30 @@ const LIGHT = {
 export async function makeWorld(E, S, G) {
   const { THREE, LOW, AS, TOP } = G; for (const k in LIGHT) MOODS[k] = day(LIGHT[k]);
   const UI = makeClimbUI(E, S), W = await addWalls(E, S, { low: LOW, THREE }), SET = await loadSet({ THREE, R: E.renderer, W, WALLS }), top = await addTop(THREE, E, S, SET, { TOP, low: LOW }), w1 = W.list.find((w) => w.world === 1), camp = w1 ? campLife(THREE, E, w1.root, { low: LOW }) : null;
-  far(E, THREE); const air = makeAir(THREE, E, { low: LOW, H }); let dress = null, ph = 'menu', wn = 1;
+  SET.M.M_ToyFace.uniforms.uLift.value = 0.2; const fire = await campfire(THREE, E, W, LOW);   // (what words lie on stays bright in every light)
+  const haze = deep(THREE, E, W, SET, LOW); far(E, THREE); const air = makeAir(THREE, E, { low: LOW, H }); let dress = null, ph = 'menu', wn = 1, pt = 0, shown = false; const pA = new THREE.Vector3(), pB = new THREE.Vector3(), lA = new THREE.Vector3(), lB = new THREE.Vector3();
+  // the podium: first close to him, then the lens swings back to all four and the valley of clouds behind them; upright a board under them says who came when
+  const podium = (rdt) => { const L = S.podList, up = innerHeight > innerWidth; if (!L || !L[0].C.pod) return; pt += rdt; const me = L.find((e) => e.C === S.me) || L[0], at = me.C.pod.at, P = top.pt('Podium_Spot'), u = ss(1.5, 2.9, pt), as = innerWidth / innerHeight;
+    pA.set(at.x + 0.75 - 0.1 * pt, at.y + 1.05, at.z + (up ? 3.3 : 2.9)); lA.set(at.x + (up ? 0 : 0.35), at.y + (up ? 0.78 : 0.86), at.z); const x4 = [1, 2, 3, 4].map((k) => top.pt('Podium_' + k).x), x0 = Math.min(...x4), x1 = Math.max(...x4), mx = (x0 + x1) / 2, fv = up ? 48 : 40, D = Math.max(up ? 8.6 : 7.6, ((x1 - x0) / 2 + 0.62) / (Math.tan(fv * Math.PI / 360) * as) + 0.6), dr = 0.3 * Math.sin(pt * 0.45); pB.set(mx + dr, P.y + (up ? 3.4 : 2.7), P.z + D); lB.set(mx, P.y + (up ? -0.5 : 1.0), P.z);
+    E.cam(pA.lerp(pB, u), lA.lerp(lB, u), pt < 0.1 ? 60 : 30, fv); E.focus = 8; if (shown && S.podDone) UI.board(null); if (!shown && pt > 2.5) { shown = true; if (up) UI.board(L.map((e) => ({ name: e.name === 'YOU' ? 'You' : e.C.name || e.name, face: String(e.C.name || 'max').toLowerCase(), val: E.fmtTime(e.t), me: e.C === S.me }))); } };
   return { W, SET, top, camp, UI, air, depth: W.depth, bare: W.bare, spots: [1, 2, 3, 4].map((k) => top.pt('Podium_' + k)), spot: top.pt('Podium_Spot'),
     dress(KIT) { dress = dressGame(THREE, E, S, KIT, SET, { AS }); },
-    tick(dt, rdt) { W.tick(); if (dress) dress(); if (camp) camp.tick(rdt); top.tick(rdt); air.tick(rdt, E.camera.position.y); UI.tick(rdt); },
+    tick(dt, rdt) { W.tick(); if (dress) dress(); if (camp) camp.tick(rdt); top.tick(rdt); fire(rdt); haze(rdt); air.tick(rdt, E.camera.position.y); UI.tick(rdt); if (ph === 'podium') podium(rdt); },
     reset() { wn = 1; air.moment(null); },
-    phase(name) { ph = name; UI.phase(name); if (name === 'climb' && camp) camp.cheer(1); },
+    phase(name) { ph = name; UI.phase(name); air.party(name === 'podium'); if (name === 'podium') { pt = 0; shown = false; } if (name === 'climb' && camp) camp.cheer(1); },
     world(n) { wn = n; },
     moment(name, k) { air.moment(name, k); },
     hit(name, at) {} };
 }
+// the depth: what is far from the lens sinks into the haze of its world, and behind the haze nothing is drawn (from above, over the crevasse, three worlds and the camp stood in one picture: 148,000 triangles)
+function deep(THREE, E, W, SET, low) { const HZ = [[0.66, 0.82, 1.0], [1.0, 0.72, 0.56], [0.34, 0.44, 0.76], [0.56, 0.80, 1.0]].map((c) => new THREE.Color(...c)), U = { uHz: { value: HZ[0].clone() }, uHd: { value: new THREE.Vector3(13, 31, 0.92) } }, seen = new Set(), parts = [], c = new THREE.Vector3(), R = low ? 25 : 31; U.uHd.value.y = R - 1; let n = 0, was = 1e9;
+  const put = (m) => { if (!m || seen.has(m) || !m.fragmentShader) return; if (m.name === 'WallFar') { seen.add(m); Object.assign(m.uniforms, U); m.fragmentShader = 'uniform vec3 uHz, uHd; varying vec3 vP;\n' + m.fragmentShader.replace(/(\s*#include <colorspace_fragment>)/, '\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, uHz, 0.7 * smoothstep(16.0, 46.0, cameraPosition.y - vP.y));$1'); m.needsUpdate = true; return; } if (!/vP/.test(m.fragmentShader)) return; seen.add(m); Object.assign(m.uniforms, U); m.fragmentShader = 'uniform vec3 uHz, uHd;\n' + m.fragmentShader.replace(/(\s*#include <tonemapping_fragment>)/, '\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, uHz, uHd.z * smoothstep(uHd.x, uHd.y, length(cameraPosition - vP)));$1'); m.needsUpdate = true; };
+  for (const w of W.list) w.root.traverse((o) => { if (!o.isMesh) return; put(o.material); if (o.material.name === 'WallFar') return; o.geometry.computeBoundingSphere(); const s = o.geometry.boundingSphere; o.updateWorldMatrix(true, false); parts.push([o, s.center.clone().applyMatrix4(o.matrixWorld), s.radius * o.matrixWorld.getMaxScaleOnAxis()]); });
+  for (const k in SET.M) if (SET.M[k] && SET.M[k].isMaterial) put(SET.M[k]);
+  return (dt) => { const y = E.camera.position.y, r0 = E.camera.matrixWorld.elements[9] > 0.5 ? R - 7 : R, h = cl(y / H - 0.5, 0, 3), a = Math.floor(h), f = ss(0.3, 0.7, h - a); U.uHz.value.copy(HZ[a]).lerp(HZ[Math.min(3, a + 1)], f); c.copy(E.camera.position); if (Math.abs(y - was) < 0.05 && n++ % 6) return; was = y; U.uHd.value.y = r0 - 1; for (const [o, p, r] of parts) { const v = c.distanceTo(p) - r < r0; if (o.visible !== v) o.visible = v; } }; }
+// the fire in the cave of world 3: Michal's own flame (Foxino Adventures), its light on the rock comes from the wall's shader
+async function campfire(THREE, E, W, low) { const K = WALLS[3].fire; if (!K || !W.list.some((w) => w.world === 3)) return () => {}; const { makeFlame } = await import('./flamekit.js?v=1'), y = 2 * H + 6.55, L = [[0, 1.05, 0.62, 3, 0], [0.17, 0.62, 0.36, 8, 0.12], [-0.18, 0.54, 0.34, 5, 0.08]].slice(0, low ? 1 : 3).map(([x, h, w, seed, z]) => { const f = makeFlame({ height: h, width: w, seed }); f.object.position.set(-K[0] + x, y, -K[2] + z); f.object.traverse((o) => { o.userData.noCast = true; }); E.scene.add(f.object); return f; });
+  return (dt) => { const on = Math.abs(E.camera.position.y - y) < 11; for (const f of L) { f.object.visible = on; if (on) f.update(dt, E.camera); } }; }
 // the peaks and clouds round the wall: Michal's own (summit.js), nothing else of the old mountain
 function far(E, THREE) { const SC = buildSummitClub({ lanes: [-4.65, -1.7, 1.7, 4.65], notch: 0.3, noGrips: true, reject: (g) => !/mountain|cloud/.test(g.tag) }), L = SC.objects.filter((o) => !o.alt && o.count && /mountain|cloud/.test(o.tag)); let n = 0; for (const o of L) n += o.count * 9; const d = new Float32Array(n); let at = 0; for (const o of L) { d.set(o.data.subarray(0, o.count * 9), at); at += o.count * 9; }
   const ib = new THREE.InterleavedBuffer(d, 9), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('color', new THREE.InterleavedBufferAttribute(ib, 3, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(ib, 3, 6));
