@@ -10,7 +10,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
 import { part, geoOf, matOf, hexOf } from './parts.js?v=6';
 import { pic, rng, opposites, action } from './words.js?v=6';
-import { WHO } from './ui.js?v=4';
+import { WHO } from './ui.js?v=5';
 import { LOOK, KIND } from './tones.js?v=4';
 import { kindOf, LIGHT } from './look.js?v=4';
 import { makeClay } from './clay.js?v=4';
