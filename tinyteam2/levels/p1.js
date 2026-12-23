@@ -7,13 +7,13 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { part, sizeOf } from '../parts.js?v=7';
 import { say, listing, pic, ready, word } from '../words.js?v=7';
 import * as FUTURE from '../future.js?v=1';
-import { place, live, hide, load, redress, food, capsule, pad, PLACES as P0 } from './diner.js?v=10';
+import { place, live, hide, load, redress, food, capsule, pad, PLACES as P0 } from './diner.js?v=12';
 import { makeLost } from '../lost.js?v=2';
 import { kitGate, plainLight } from '../gatekit.js?v=5';
 import { makeGuide } from '../guide.js?v=4';
 import { makeBips } from '../bips.js?v=1';
 import * as ends from '../ends.js?v=6';
-import { furnish, load as loadAlive } from './dineralive.js?v=39';
+import { furnish, load as loadAlive } from './dineralive.js?v=41';
 const GLOVE = '<svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L3.6 14.6a1.6 1.6 0 0 1 2.4-2.1L7 13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', PAD = '<svg viewBox="0 0 24 24"><path d="M4 15h16M6 15l-2 5M18 15l2 5M12 11V3M8.5 6.5L12 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PI = Math.PI, TRAY = P0.tray, REACH = 12, THROW = 14, UP = 3.9, SECS = 26, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, r2 = (v) => Math.round(v * 100) / 100;
 // how big a thing is to be carried: its longest side in metres
@@ -72,8 +72,9 @@ export default {
   // a thing goes back to where it was at the start of the level · it hangs where it is
   home(it) { const q = it.data; q.off = q.gone = 0; q.f = { ...q.f0 }; q.way = q.way0; it.mesh.scale.setScalar(1); it.show(true); it.fly = null; it.vy = 0; },
   // (G given = he let it go: over the open sky nobody could reach it again and it would hang in the way of his glove, so it swims back to its belt or its place)
+  noFloor(G, a) { const f = G.W.floor(a.x, a.y + 0.3, a.z, 0.2); return !(f && f.y > a.y - 2.2) || (a.x < -15.6 && a.x > -22.6); },
   hang(it, G) {
-    const q = it.data, a = { x: it.pos.x, y: it.pos.y, z: it.pos.z }; q.f = a; if (!G) return; const f = G.W.floor(a.x, a.y + 0.3, a.z, 0.2); if (f && f.y > a.y - 2.2 && !(a.x < -15.6 && a.x > -22.6)) return;
+    const q = it.data, a = { x: it.pos.x, y: it.pos.y, z: it.pos.z }; q.f = a; q.lone = 0; if (!G || !this.noFloor(G, a)) return;
     const t0 = G.T, to = q.way0 || (() => q.f0); q.way = (t) => { const u = sm((t - t0) / 1.4), w = to(t); return { x: a.x + (w.x - a.x) * u, y: a.y + (w.y - a.y) * u + 1.2 * Math.sin(Math.PI * u), z: a.z + (w.z - a.z) * u }; };
   },
   start(G) { if (G.FIG.a.gadget) { G.FIG.a.gadget('grab'); G.FIG.b.gadget('spring'); } G.speed('a', 1.35); G.speed('b', 1.35); },
@@ -134,7 +135,10 @@ export default {
   update(G, dt) {
     const D = G.data; if (D.need && !D.shown && !D.fin && G.T - D.t0 > 16) { D.shown = true; this.cards(G); }   // (after a while the words get their pictures)
     // food floats; what is on a belt rides to the kicker, and that throws it onto the tray
-    for (const it of G.items) { const q = it.data; if (it.held || it.fly || q.off || it.locked) continue; const f = q.way ? q.way(G.T) : q.f; it.pos.set(f.x, f.y + 0.09 * Math.sin(G.T * 1.4 + q.ph), f.z); it.vy = 0; it.rest = false; it.on = null; it.yaw += dt * 0.35; }
+    for (const it of G.items) { const q = it.data; if (it.held || it.fly || q.off || it.locked) { q.lone = 0; continue; }
+      // (he fell with it in his hands, or it reached him while he fell: the core puts it down where nobody can get at it, and it has no belt any more)
+      if (!q.way && it.weight < 2 && (q.lone = (q.lone || 0) + dt) > 0.8) { q.lone = 0; if (this.noFloor(G, q.f)) this.hang(it, G); }
+      const f = q.way ? q.way(G.T) : q.f; it.pos.set(f.x, f.y + 0.09 * Math.sin(G.T * 1.4 + q.ph), f.z); it.vy = 0; it.rest = false; it.on = null; it.yaw += dt * 0.35; }
     D.rides = D.rides.filter((r) => { const b = D.belts[r.i], u = (G.T - r.t) * b.v, it = r.it; if (it.held || it.fly) return false; it.data.f = { x: b.from[0] + b.ux * u, y: 0.62, z: b.from[2] }; if (u < b.L) return true; D.kickT = G.T; D.kickI = r.i; G.snd.play('boing'); it.to(V(TRAY.x + (r.i ? -0.8 : 0.8), TRAY.y + 0.25, TRAY.z), 0.95, 2.6); return false; });
     for (const w of ['a', 'b']) { const p = G.P[w]; if (!G.mine(w) || p.out) continue; const v = p.carry && p.carry.weight > 1 ? 1.95 : 1.35; if (p.speed !== v) G.speed(w, v);   // (a big thing has no weight, it is only too big for one)
       // the pad throws up whoever steps on it
