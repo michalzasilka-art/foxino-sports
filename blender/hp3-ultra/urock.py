@@ -6,6 +6,7 @@ import os
 import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "hp3-mountain")]
+import copy  # noqa: E402
 import numpy as np  # noqa: E402
 from vol import Grid, noise, sst, smax, hexl, decimate  # noqa: E402
 import mt_lib as M  # noqa: E402
@@ -297,12 +298,15 @@ class Rock:
                 f = np.sin                                                                 # (its walls are broken too: narrow here, wide there)
                 g.D[s] = smax(g.D[s], -(D + 0.045 * f(Y * 1.7 + 2 * f(X * 0.7 + Z * 0.9)) + 0.03 * f(Y * 4.1 + X * 2.0)), 0.10)
 
-    def relief(self, size, depth, seed):
-        """a big wall is never one plane: patches of about size x 1.5 size, each tilted its own way and set back a little (only inwards; what looks up keeps its height)"""
+    def relief(self, size, depth, seed, where=None):
+        """a big wall is never one plane: patches of about size x 1.5 size, each tilted its own way and set back a little (only inwards; what looks up keeps its height). where(P) = only there"""
         g = self.g
         D, v = g.D, g.v
         i, j, k = np.nonzero((D > -(depth + 3 * v)) & (D < 3 * v))
         P = (g.lo + np.stack([i, j, k], 1) * v).astype(np.float32)
+        if where is not None:
+            m = where(P)
+            i, j, k, P = i[m], j[m], k[m], P[m]
         a, b = 0.55 + 0.37 * seed, 0.21
         T = np.array(((math.cos(a), 0, math.sin(a)), (0, 1, 0), (-math.sin(a), 0, math.cos(a)))) @ np.array(((math.cos(b), math.sin(b), 0), (-math.sin(b), math.cos(b), 0), (0, 0, 1.0)))
         h = np.array((size, 1.5 * size, size), np.float32)
@@ -441,8 +445,8 @@ def paint(R, P, N, cid, A, seed, warm, light, y0, y1, wall=None):
     return col * (sky * g("tint", 1.0) * (0.86 + 0.30 * h) * (0.95 + 0.10 * noise(P[:, 0] / 1.9, P[:, 1] / 1.1, P[:, 2] / 1.9, seed)))[:, None]
 
 
-def pillow(S, P, h, over, sag=0.45):
-    """snow lies on the places P (n, 3), h metres thick (n): a cushion, thin and round at its rim, hanging 'over' metres over the edge. Fills S.D with 0 .. 1"""
+def pillow(S, P, h, over, sag=0.45, rimh=(0.30, 0.30, 0.95)):
+    """snow lies on the places P (n, 3), h metres thick (n): a cushion, thin and round at its rim, hanging 'over' metres over the edge; rimh = (how thick at the rim, from .. to where it grows to its full height). Fills S.D with 0 .. 1"""
     v, n = S.v, S.n
     q = (P - S.lo) / v
     U = Grid(S.lo, S.lo + (S.n - 1) * v, v)
@@ -453,7 +457,7 @@ def pillow(S, P, h, over, sag=0.45):
     a = U.at(P)
     a = np.clip(a / (np.percentile(a, 92) + 1e-6), 0, 1)
     del U
-    h = h * (0.30 + 0.70 * sst(0.30, 0.95, a)) / v
+    h = h * (rimh[0] + (1 - rimh[0]) * sst(rimh[1], rimh[2], a)) / v
     F, R = np.zeros(n, np.float32), over / v
     m = int(math.ceil(R))
     x, z = np.floor(q[:, 0]).astype(int), np.floor(q[:, 2]).astype(int)
@@ -475,7 +479,7 @@ def pillow(S, P, h, over, sag=0.45):
     return S
 
 
-def snow_on(R, thick, flat=(0.66, 0.90), rim=2, seed=1, over=0.42, less=None):
+def snow_on(R, thick, flat=(0.66, 0.90), rim=2, seed=1, over=0.42, less=None, rimh=(0.30, 0.30, 0.95)):
     """thick soft snow on every place that looks up; gaps between two blocks are bridged; it hangs a little over the edge"""
     g = R.g
     v, D, n = g.v, g.D, g.n
@@ -490,7 +494,7 @@ def snow_on(R, thick, flat=(0.66, 0.90), rim=2, seed=1, over=0.42, less=None):
     m = h > 0.25 * thick
     if less is not None:                                                                # (places where it must stay thin)
         h = h * less(P)
-    pillow(S, P[m], h[m], over * thick)
+    pillow(S, P[m], h[m], over * thick, rimh=rimh)
     S.blur(rim)
     S.D = (0.45 - S.D) * v * 3.0
     return S
@@ -578,9 +582,27 @@ def seen(P, N, eyes, slack=0.0, past=0.0):
     return ok
 
 
+def light_step(g, tris, off, eyes, k=2.0, crumbs=0.6, soft=0):
+    """the whole skin made light first, then every face taken out that shows its back to each lens of the run: nobody can look into what is left (cut patch by patch before, it was full of slits)"""
+    if soft:                                                                             # (cracks thinner than the grid leave hundreds of little shells in the rock, which no decimation takes away)
+        g = copy.copy(g)
+        g.D = g.D.copy()
+        g.blur(soft)
+    for turn in range(3):
+        P, T = M.surface(g, int(tris * k), off, crumbs)
+        n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+        n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
+        m = seen(P[T].mean(1), n, eyes, -0.3)
+        if m.sum() < 1.2 * tris or turn == 2:
+            break
+        k *= max(0.4, tris / m.sum())
+    u, i = np.unique(T[m], return_inverse=True)
+    return P[u], i.reshape(-1, 3)
+
+
 def rock(blocks, ground, seed, tris, snow_tris, vox=0.12, size=1.0, bury=0.7, dip=(0.22, -0.10), thick=0.6, warm=0.5, light=1.0, ice=0, paint_fn=None, mat="M_ToyStone", fine=True, limit=20, n_clefts=0, face=None, n_splinters=0,
-         gap=0.03, chips=1.0, inset=1.0, steps=0.34, wide=1.25, deep=0.115, mids=0.45, snow_ok=None, reach=((0.7, 0.35), (2.2, 0.45)), log=print, solids=(), eyes=None, keep=None, crumbs=2.0, under=None, keep_R=None, flat=(0.66, 0.90), less=None, ice_ok=None, wear=0.10, splinter_ok=None, free=None, relief=0.0, least=0.1, past=0.0):
-    """today's blocks -> [(material, mesh)]. eyes = all places of the lens (n, 3); fine=False: the lighter one for the middle distance"""
+         gap=0.03, chips=1.0, inset=1.0, steps=0.34, wide=1.25, deep=0.115, mids=0.45, snow_ok=None, reach=((0.7, 0.35), (2.2, 0.45)), log=print, solids=(), eyes=None, keep=None, crumbs=2.0, under=None, keep_R=None, flat=(0.66, 0.90), less=None, ice_ok=None, wear=0.10, splinter_ok=None, free=None, relief=0.0, least=0.1, past=0.0, rimh=(0.30, 0.30, 0.95), faces=False, soft=0):
+    """today's blocks -> [(material, mesh)]. eyes = all places of the lens (n, 3); fine=False: the lighter one for the middle distance; faces: the near one too is cut face by face (light_step), for pieces whose edges one passes close by; soft = how often the volume is smoothed before (coarse grids)"""
     rs = np.random.RandomState(seed)
     dip = unit((dip[0], 1.0, dip[1]))
     cells, low = [], under or ground                                                   # under(x, z) = the lowest snow there: so deep it is broken into blocks, below it stays plain
@@ -600,7 +622,13 @@ def rock(blocks, ground, seed, tris, snow_tris, vox=0.12, size=1.0, bury=0.7, di
     deep_, lo[1] = lo[1], max(lo[1], float(low(X.ravel(), Z.ravel()).min()) - 1.2)      # (the volume ends just under the snow; below it plain roots, see further down)
     R = Rock(cells, lo - 5 * vox, hi + (5 * vox, thick + 6 * vox, 5 * vox), vox, holes, seed=seed, size=size)
     if relief:
-        R.relief(1.12 * min(size, 1.6), relief, seed)
+        tiny, big = [b for b in blocks if getattr(b, "small", False)], [b for b in blocks if not getattr(b, "small", False)]
+        if tiny and big:                                                                # (the low stones at the foot have planes of their own size)
+            at_ = lambda L, P: np.min([b.at(P) for b in L], 0)
+            R.relief(0.55 * min(size, 1.6), 0.62 * relief, seed + 3, lambda P: at_(tiny, P) < at_(big, P))
+            R.relief(1.12 * min(size, 1.6), relief, seed, lambda P: at_(tiny, P) >= at_(big, P))
+        else:
+            R.relief(1.12 * min(size, 1.6), relief, seed)
     near = [b.at for b in blocks]
 
     def wall(P):
@@ -621,14 +649,21 @@ def rock(blocks, ground, seed, tris, snow_tris, vox=0.12, size=1.0, bury=0.7, di
             o += w * np.clip(1 - d / r, 0, 1)
         return np.clip(1 - o, 0, 1) * near_dark(P, N, R.g.at, [(q * min(1.0, max(0.35, size / 1.6)), w) for q, w in ((0.16, 0.40), (0.5, 0.30), (1.3, 0.25))])
 
-    def off(P):
+    def off0(P):
         o = P[:, 1] < ground(P[:, 0], P[:, 2]) - bury
-        if keep is not None:
-            o |= ~np.asarray(keep(P))
+        return o if keep is None else o | ~np.asarray(keep(P))
+
+    def off(P):
+        o = off0(P)
         if E is not None:
-            o |= ~seen(P, R.g.grad(P, 1.5) if fine or not relief else wall(P), E, -0.25, past)        # (the light step: whole sides stay or go. Patch by patch it would be full of slits)
+            o |= ~seen(P, R.g.grad(P, 1.5), E, -0.25, past)
         return o
-    P, T = M.surface(R.g, tris, off, 0.10 if fine else 0.6)
+    G = R.g
+    if soft and fine:                                                                    # (a coarse grid: see light_step)
+        G = copy.copy(R.g)
+        G.D = R.g.D.copy()
+        G.blur(soft)
+    P, T = M.surface(G, tris, off, 0.10 if fine else 0.6) if E is None or not (faces or relief and not fine) else light_step(R.g, tris, off0, eyes, 1.5 if fine else 2.0, 0.10 if fine else 0.6, soft if fine else 3)
     fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
     fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-9
     m = P[T].mean(1)[:, 1] > lo[1] - 4.0 * vox                                            # (not the floor of the volume)
@@ -647,7 +682,7 @@ def rock(blocks, ground, seed, tris, snow_tris, vox=0.12, size=1.0, bury=0.7, di
                     parts.append([P, np.repeat(b.N[q][None], len(P), 0), np.repeat((ROCK_D * 0.9)[None], len(P), 0), np.array([(0, i, i + 1) for i in range(1, len(P) - 1)])])
     out = [(mat, stone.tidy(join(parts)))]
     if snow_tris:
-        S = snow_on(R, thick, flat, seed=seed, less=less)
+        S = snow_on(R, thick, flat, seed=seed, less=less, rimh=rimh)
         P, T = M.surface(S, snow_tris, lambda P: (R.g.at(P) < -0.10) | (P[:, 1] < low(P[:, 0], P[:, 2]) - 0.8) | (~snow_ok(P) if snow_ok else False) | (~seen(P, S.grad(P, 1.5), E, -0.5) if E is not None else False), crumbs if fine else 2 * crumbs)
         if len(T):
             P = P if free is None else free(P)                                           # (free(P): pushes snow out of a space that must stay open)

@@ -27,6 +27,12 @@ const ROCKS = [[333.8,-5.7,1.7],[336.9,-5.6,1.6],[339.8,-6.1,1.7],[343.4,-5.2,0.
 
 const join = (L) => { const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) { const n = L.reduce((q, x) => q + x.attributes[k].array.length, 0), A = new Float32Array(n); let at = 0; for (const x of L) { A.set(x.attributes[k].array, at); at += x.attributes[k].array.length; } g.setAttribute(k, new THREE.BufferAttribute(A, 3)); } const I = []; let v = 0; for (const x of L) { for (const i of x.index.array) I.push(i + v); v += x.attributes.position.count; } g.setIndex(I); return g; };
 
+// ULTRA: the full step of a wall is cut into strips of 8 m along the run (the points stay shared), so what lies behind him is no longer drawn. All strips of a piece still change their step together.
+const strips = (L, T, W) => { const g = L.o.geometry, P = g.attributes.position.array, I = g.index && g.index.array, A = T.pos(L.a, 0, {}), B = T.pos(L.b, 0, {}), ux = B.x - A.x, uz = B.z - A.z, k = (L.b - L.a) / (ux * ux + uz * uz), by = new Map(); if (!I || I.length < 3000) return;
+  for (let t = 0; t < I.length; t += 3) { let x = 0, z = 0, e = -1e9; for (let i = 0; i < 3; i++) { const v = I[t + i] * 3, q = (P[v] - A.x) * ux + (P[v + 2] - A.z) * uz; x += P[v]; z += P[v + 2]; if (q > e) e = q; } const c = Math.floor((((x / 3 - A.x) * ux + (z / 3 - A.z) * uz) * k) / 8); if (!by.has(c)) by.set(c, { I: [], e: -1e9 }); const S = by.get(c); S.I.push(I[t], I[t + 1], I[t + 2]); if (e > S.e) S.e = e; }
+  if (by.size < 2) return; W.list.splice(W.list.indexOf(L), 1); W.root.remove(L.o); const box = new THREE.Box3(), v = new THREE.Vector3();
+  for (const [c, S] of by) { const G = new THREE.BufferGeometry(); for (const n in g.attributes) G.setAttribute(n, g.attributes[n]); G.setIndex(S.I); box.makeEmpty(); for (const i of S.I) box.expandByPoint(v.fromArray(P, i * 3)); G.boundingBox = box.clone(); G.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); const m = L.o.clone(); m.geometry = G; m.name = L.o.name + '|' + c; W.root.add(m); W.list.push({ ...L, o: m, b: Math.min(L.b, L.a + S.e * k + 1.5) }); } };
+
 export async function addRavine(E, T, W, o = {}) {
   const ld = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), want = (n) => (!o.only || o.only.includes(n)) && !(o.low && n === 'gorge'), R = { done: [], pieces: {}, removed: 0, planted: 0 }, mine = [], tube = [];
   const MATS = { M_ToySnow: toyMaterial('snow', { vertexColors: true, low: !!o.low }) };   // (the snow on the rocks is the snow of the hill; the rest: one material of a kind for all files)
@@ -42,7 +48,7 @@ export async function addRavine(E, T, W, o = {}) {
   await Promise.all(Object.entries(SETS).filter(([f]) => want(f)).map(async ([f, [id, far, s0, s1]]) => { try {
     const g = (await loadU((n) => ld.loadAsync(n), `${DIR}rv-${f}.glb?v=${V}`)).scene; g.name = f; g.updateMatrixWorld(); lods(dress(g), far); put(id, g, s0, s1); R.pieces[f] = g; R.done.push(f);
   } catch (e) { console.warn('RAVINE no', f, e.message); } }));
-  if (W.melt) { const nd = o.low ? 22 : ULTRA ? [30, 80] : 28, was = new Set(W.list); W.root.updateMatrixWorld(true); W.melt(mine, 'Ravine', nd, 20); W.melt(tube, 'Tunnel', o.low ? 14 : ULTRA ? [24, 56] : 24, 16);
+  if (W.melt) { const nd = o.low ? 22 : ULTRA ? [30, 80] : 28, was = new Set(W.list); W.root.updateMatrixWorld(true); W.melt(mine, 'Ravine', nd, 20); W.melt(tube, 'Tunnel', o.low ? 14 : ULTRA ? [24, 56] : 24, 16); if (ULTRA) for (const L of W.list.filter((x) => !was.has(x) && x.lod === 1)) strips(L, T, W);
     // as long as a whole stretch of the ravine is far away, its light pieces are one mesh for each material (half the draws)
     const light = W.list.filter((L) => !was.has(L) && L.lod === 2), whole = [];
     for (const [s0, s1] of [[300, 425], [425, 497], [497, 700]]) { const list = light.filter((L) => L.a >= s0 && L.a < s1), by = new Map(); if (list.length < 2) continue; for (const L of list) by.set(L.o.material, [...(by.get(L.o.material) || []), L.o]);
