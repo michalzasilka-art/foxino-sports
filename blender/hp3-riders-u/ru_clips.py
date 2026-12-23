@@ -2,7 +2,12 @@
 import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import ru_glb as G, ru_build as B, ru_see as S, numpy as np; from ru_face import KEYS; K = S.K; R = G.R
 def figure(D, r, T, Q0, face=dict(EyesClosed=.15)):
     it = B.items(D, face=face, drop=0., pose=lambda V, N, W: G.pose(r, T, Q0, V, N, W)); return it
-def old(r, T, Q0): return [(s[2], s[3], s[4], K.picture(r, s[0], s[1]), .2) for s in r.skin(T, Q0)]
+def old(r, T, Q0):
+    out = []
+    for s in r.skin(T, Q0):
+        p = r.j['meshes'][r.N[s[0]]['mesh']]['primitives'][s[1]]; c = p['attributes'].get('COLOR_0'); a = r.acc(c).astype(float) if c is not None else None; a = a / {'uint8': 255, 'uint16': 65535}.get(r.acc(c).dtype.name, 1) if a is not None and a.max() > 1.01 else a
+        out.append((s[2], s[3], s[4], a[:, :3] if a is not None else K.picture(r, s[0], s[1]), .4 if a is not None else .2))
+    return out
 def at(r, T, Q0): P, Q = r.fk(T, Q0); return P[r.ix['Board']], P[r.ix['Hips']]
 def shot(it, c, a, e, w, W=420, H=420): a = np.radians(a); return K.render(it, c + 3 * np.array([np.sin(a), e, np.cos(a)]), c, np.degrees(2 * np.arctan(w * H / W / 6)), W, H, ss=2, plane=((0, -.012, 0), (0, 1, 0)), back='show')
 if __name__ == '__main__':
