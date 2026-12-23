@@ -4,7 +4,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet"></head><body><canvas id="gl"></canvas>
 <script src="/sports/packages.js?v=1"></script><script src="/sports/qbank.js?v=1"></script>
 <script type="module">
-import * as THREE from '/penalty/lib/three.module.min.js'; import { makeStage } from '../toy/toystage.js?v=2'; import { makeScreens, toyPage } from '../toy/toyui.js?v=1'; import * as K from '../toy/toykit.js?v=4'; import { makeFastAsk, laneShape, COLORS } from '../toy/toyask.js?v=3';
+import * as THREE from '/penalty/lib/three.module.min.js'; import { makeStage } from '../toy/toystage.js?v=2'; import { makeScreens, toyPage } from '../toy/toyui.js?v=2'; import * as K from '../toy/toykit.js?v=4'; import { makeFastAsk, laneShape, COLORS } from '../toy/toyask.js?v=3';
 import { loadFoxino } from '/penalty/foxino-glb.js?v=3'; import { POSES } from '/penalty/foxino.js'; import { makeRob, RPOSES } from '/penalty/rob.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), P = toyPage({ name: 'TENNIS' }); await P.ready;
 const E = makeStage({ shadow: 15 }), WD = K.toyWorld(E, 'stadium', { fog: [70, 260], ahead: V(0, 0, -1) }), UI = makeScreens(E, { game: 'tennis' }), FA = makeFastAsk(E, { total: 10 }), S = E.scene;
