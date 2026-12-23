@@ -741,7 +741,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
     // (2026-12-23, Michal: "Redo all the games in foxino sports in this style") the new Darts in the show hall; ?darts=old opens the garden one
     else if (SPORT === 'darts' && QP.get('darts') !== 'old') MOD = (await import('./dt2.js?v=4')).default;
     // (2026-12-23) the new Paddling in the fjord; ?paddling=old opens the lake, the class race with its boats stays on it
-    else if (SPORT === 'paddling' && QP.get('paddling') !== 'old' && !CLS && !CAST) MOD = (await import('./paddling2.js?v=6')).default;
+    else if (SPORT === 'paddling' && QP.get('paddling') !== 'old' && !CLS && !CAST) MOD = (await import('./paddling2.js?v=7')).default;
     // (2026-12-23) the new Summit Club is climb5.js; ?climb=old opens the one before
     else if (SPORT === 'climb' && QP.get('climb') !== 'old') MOD = (await import('./climb5.js?v=4')).default;
     else
