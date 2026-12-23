@@ -4,6 +4,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
+import { ULTRA, load as loadU } from '/sports/ultra.js?v=1';
 
 const V = 2;
 // chunk: [origin s, from s, to s] and what stands in it (written by pack.cjs from street.py)
@@ -18,13 +19,13 @@ const FROM = [484, 484, 650, 650, 658, 658, 803, 800];
 
 export async function addStreet(E, T, W, o = {}) {
   const R = { done: [], removed: 0 }, at = (s, d) => { const p = T.pos(s, d, {}); return [p.x, p.z]; };
-  let g; try { g = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`models/hp3/hp3-small.glb?v=${V}`)).scene; } catch (e) { console.warn('STREET no', e.message); return R; }
+  let g, U3 = false; try { const r = await loadU((n) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(n), `models/hp3/hp3-small.glb?v=${V}`); g = r.scene; U3 = !!r.ultra && !!g.getObjectByName('st_1_LOD2'); } catch (e) { console.warn('STREET no', e.message); return R; }
   g.updateMatrixWorld(true);
   // the simple walls and fences go
   for (let i = W.list.length - 1; i >= 0; i--) if (/^Wall(s|Snow)_(592|672|762|846)$/.test(W.list[i].o.name)) { const x = W.list[i].o; x.parent.remove(x); x.geometry.dispose(); W.list.splice(i, 1); }
-  CHUNKS.forEach(([s, a, b], i) => { const p = T.pos(s, 0, {}), nd = o.low ? 16 : i === 5 ? 20 : 30;
-    for (const far of [0, 1]) { const N = g.getObjectByName(`st_${i + 1}${far ? '_LOD1' : ''}`); if (!N) continue; const G = new THREE.Group(); G.name = 'Street_' + (i + 1); N.traverse((m) => { if (!m.isMesh) return; const k = m.material.name, x = new THREE.Mesh(m.geometry, /Snow/.test(k) ? W.mats.roof : /Glow/.test(k) ? W.mats.glow : W.mats.thing); x.name = G.name; x.applyMatrix4(m.matrixWorld); x.castShadow = x.receiveShadow = false; x.userData.noCast = true; G.add(x); });
-      G.position.set(p.x, T.y(s), p.z); G.rotation.y = T.heading(s); W.root.add(G); W.list.push({ o: G, a, b, lod: far ? 2 : 1, nd, ahead: a - FROM[i] - (o.low ? 210 : 280) }); } R.done.push('st_' + (i + 1)); });
+  CHUNKS.forEach(([s, a, b], i) => { const p = T.pos(s, 0, {}), nd = o.low ? 16 : ULTRA && !U3 ? 60 : i === 5 ? 20 : 30;
+    for (const far of U3 ? [0, 1, 2] : [0, 1]) { const N = g.getObjectByName(`st_${i + 1}${far ? '_LOD' + far : ''}`); if (!N) continue; const G = new THREE.Group(); G.name = 'Street_' + (i + 1); N.traverse((m) => { if (!m.isMesh) return; const k = m.material.name, x = new THREE.Mesh(m.geometry, /Snow/.test(k) ? W.mats.roof : /Glow/.test(k) ? W.mats.glow : W.mats.thing); x.name = G.name; x.applyMatrix4(m.matrixWorld); x.castShadow = x.receiveShadow = false; x.userData.noCast = true; G.add(x); });
+      G.position.set(p.x, T.y(s), p.z); G.rotation.y = T.heading(s); W.root.add(G); W.list.push({ o: G, a, b, ...(U3 ? { lod: [1, 3, 2][far], from: nd, nd: far ? 75 : nd } : { lod: far ? 2 : 1, nd }), ahead: a - FROM[i] - (o.low ? 210 : W.view || 280) }); } R.done.push('st_' + (i + 1)); });
   // what the field has put in the same places
   if (W.field) { const B = FREE.map(([a, b, c, d, all]) => { const m = (a + b) / 2, h = T.heading(m), [x, z] = at(m, 0); return { x, z, sn: Math.sin(h), cs: Math.cos(h), l: (b - a) / 2, c, d, all }; });
     for (const [name, F] of W.field.pieces) { const n = F.L.length; F.L = F.L.filter((it) => { const r = /spruce/.test(name) ? 1.3 * it.scale : /lantern|pole/.test(name) ? 0.15 : 0.7 * it.scale; for (const q of B) { if (!q.all && /lantern|pole/.test(name)) continue; const dx = it.x - q.x, dz = it.z - q.z, al = dx * q.sn + dz * q.cs, d = -(dx * q.cs - dz * q.sn); if (Math.abs(al) < q.l + r && d > q.c - r && d < q.d + r) return false; } return true; }); R.removed += n - F.L.length; } }

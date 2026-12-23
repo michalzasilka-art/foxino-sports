@@ -193,7 +193,7 @@ export function makeCrowd(E, seats, o = {}) {
   const far = (L, N, same) => { let best = L[0], top = -1; for (const c of L) { let d = 4.5; for (const q of N) if (same(q.p, c)) d = Math.min(d, q.d); d += rnd() * 1.1; if (d > top) { top = d; best = c; } } return best; };
   // who sits where: decided once
   const P = seats.map((s, i) => {
-    let r = rnd() * sum, k = 0; for (const q in KINDS) { r -= KINDS[q]; if (r <= 0) { k = +q; break; } }
+    const KD = s.kinds || KINDS; let r = rnd() * (s.kinds ? Object.values(KD).reduce((a, b) => a + b, 0) : sum), k = 0; for (const q in KD) { r -= KD[q]; if (r <= 0) { k = +q; break; } }   // (a seat may bring its own shares)
     const team = s.team ?? Math.floor(rnd() * T.length), t = rnd() < share ? { ...plain, ...T[team] } : plain, child = kids.length > 0 && rnd() < (o.children ?? 0.2), B = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const p of near.get(key(s.x + a * CS, s.z + b * CS)) || []) B.push({ p, d: Math.hypot(p.x - s.x, p.z - s.z) });
     const head = far(child ? kids : grown, B, (p, h) => p.head === h), hair = far(D.heads[head][3], B, (p, h) => p.head === head && p.hair === h), body = far(D.heads[head][2] && oldies.length ? oldies : TN, B, (p, b) => p.body === b), hats = rnd() < 0.4 ? [...plain.hat, ...plain.accent, ...t.accent] : t.hat;
     const c = { coat: far(t.coat, B, (p, h) => p.c.coat === h && p.body === body), accent: of(t.accent), legs: of(legs) }; c.mitt = far([...t.accent, ...plain.accent, ...t.hat].filter((h) => h !== c.coat), B, (p, h) => p.c.mitt === h); c.hat = far(hats.length > 1 ? hats.filter((h) => h !== c.coat) : hats, B, (p, h) => p.head === head && p.c.hat === h);
@@ -230,7 +230,7 @@ export function makeCrowd(E, seats, o = {}) {
     calm(k) { U.uCalm.value = k; },          // 0 = the whole stand in full light, 1 = the rows from the fourth upwards darker and softer, so that ball and hero stand out (0.5 as it starts)
     build() {},          // (nothing to build any more: kept for the old calls)
     // reach, tiny: beyond them (metres, for a grown-up) a person is smaller than 44 / 24 points on the screen and gets 12 / 2 triangles instead of 22. Who is seen from behind never becomes a mini
-    pick(e, frustum = null, reach = Infinity, tiny = Infinity) { const L = []; for (const c of CL) if (!frustum || frustum.intersectsSphere(c.s)) for (const p of c.L) { p.d = (p.x - e.x) ** 2 + (p.z - e.z) ** 2; L.push(p); }
+    pick(e, frustum = null, reach = Infinity, tiny = Infinity) { const L = []; for (const c of CL) if (!frustum || frustum.intersectsSphere(c.s)) for (const p of c.L) { if (o.show && !o.show(p)) continue; p.d = (p.x - e.x) ** 2 + (p.z - e.z) ** 2; L.push(p); }
       L.sort((a, b) => a.d - b.d); NEAR.n = AWAY.n = MINI.n = 0; for (const p of L) { const q = p.d < (reach * p.size) ** 2 ? NEAR : p.d < (tiny * p.size) ** 2 || (e.x - p.x) * p.fx + (e.z - p.z) * p.fz < -0.5 * Math.sqrt(p.d) ? AWAY : MINI; q.ids.array[q.n++] = p.i; } NEAR.set(); AWAY.set(); MINI.set(); CR.tris = NEAR.n * N * 2 + AWAY.n * 12 + MINI.n * 2; CR.draws = (NEAR.n > 0) + (AWAY.n > 0) + (MINI.n > 0); },
     update(dt, camera, him = null) {
       U.uCT.value = (U.uCT.value + dt) % 3600; for (let i = 0; i < 4; i++) { joy[i] = Math.max(0, joy[i] - dt * 1.35 / held); U.uJoy.value.setComponent(i, step(U.uJoy.value.getComponent(i), still ? 0 : Math.max(base[i], Math.min(1, joy[i] * 1.6)), dt)); }

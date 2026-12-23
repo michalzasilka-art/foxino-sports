@@ -277,12 +277,13 @@ export default {
     LN = makeLines(); S.cam = E.camera; [S.p1, S.p2, S.p3] = [0, 0, 0].map(() => new THREE.Vector3()); UI = makeScreens(E, { game: 'darts' }); FA = makeFastAsk(E, { total: NQ, burst: 'confetti', gap: 0, onPick: (k) => { if (T[k] && T[k].g.visible) T[k].pulse = 1; } });   // (a tap on a card shows where its ring hangs)
     if (FA.warmFx) FA.warmFx(); FX = makeToyFx(E, { low: LOW }); FX.warm(); SND = makeSound(); BL = TK.makeBlobs(E.scene, 6, { opacity: 0.45 }); POD = makePodium(E, { x: 0, y: 0, z: 2.5, yaw: 0, FX }); makeColumn();
     addEventListener('pointerdown', (e) => { if (e.target && e.target.closest && e.target.closest('button, .packcard, #start, #end, .fsq')) return; S.tapQ = true; }, { passive: true }); addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) S.tapQ = true; });
-    S.marks = Array.from({ length: NQ - 1 }, (_, i) => (i + 1) / NQ); await (H.crowd && H.crowd.ready); this.reset(E); window.DT2 = { S, H, FA, FX, UI, SND, POD, T, LN, V: measure, E, cut: (n) => cut(E, n), play };
+    S.marks = Array.from({ length: NQ - 1 }, (_, i) => (i + 1) / NQ); await (H.crowd && H.crowd.ready); try { POD.show(S.players.map((P) => ({ name: P.me ? 'Foxino' : P.name, me: P.me, val: '0 pts', face: P.D.head === 'bear' ? 'bruno' : P.D.head === 'hare' ? 'holly' : P.D.head }))); POD.hide(); } catch (e) { console.warn('podium', e); }   /* (its steps and name plates are built here, so the warm-up behind the loading screen draws them once too: Coder 2) */ this.reset(E); window.DT2 = { S, H, FA, FX, UI, SND, POD, T, LN, V: measure, E, cut: (n) => cut(E, n), play };
   },
   reset(E) {
     Object.assign(S, { phase: 'menu', qi: 0, q: null, tapQ: false, sweep: null, guest: null, walking: false, showQ: S.players.filter((P) => P.ai), log: [], star: 0, wait: '' }); S.dq.clear(); S.dt.clear(); E.slow = 1; if (FA) FA.reset(); if (POD) POD.hide(); if (FX) FX.clear();
     for (const P of S.players) { P.score = P.streak = 0; P.last = P.mpPts = P.style = null; P.ct = null; P.hand.visible = false; P.root.visible = true; play(P, 'stand', 0); } clearBoard(); hint(''); if (S.col) S.col.classList.remove('on'); column(); H.sign(''); H.show('calm', { again: true }); H.ring(0xfff0d8); S.V = null; cut(E, 'menu'); measure(); S.players.forEach((P, i) => play(P, i ? 'stand' : 'wave', 0)); home(); camera(E, 0);
   },
+  firstPaint(E, k) { const b = document.getElementById('podBoard'); if (b) b.className = k < 2 ? 'on' : ''; },   // (the board of the podium on an upright phone: painted once behind the loading screen)
   menu(E) { S.phase = 'menu'; if (E) { cut(E, 'menu'); home(); } },
   order,
   // (a) he walks through the light to the stage: from the front, then over his shoulder; a tap jumps on

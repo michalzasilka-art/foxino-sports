@@ -190,7 +190,7 @@ export function makeCrowd(E, seats, o = {}) {
     calm(k) { U.uCalm.value = k; },          // 0 = the whole stand in full light, 1 = the rows from the fourth upwards darker and softer, so that ball and hero stand out (0.5 as it starts)
     build() {},          // (nothing to build any more: kept for the old calls)
     // reach, tiny: beyond them (metres, for a grown-up) a person is smaller than 44 / 24 points on the screen and gets 12 / 2 triangles instead of 22. Who is seen from behind never becomes a mini
-    pick(e, frustum = null, reach = Infinity, tiny = Infinity) { const L = []; for (const c of CL) if (!frustum || frustum.intersectsSphere(c.s)) for (const p of c.L) { p.d = (p.x - e.x) ** 2 + (p.z - e.z) ** 2; L.push(p); }
+    pick(e, frustum = null, reach = Infinity, tiny = Infinity) { const L = []; for (const c of CL) if (!frustum || frustum.intersectsSphere(c.s)) for (const p of c.L) { if (o.show && !o.show(p)) continue; p.d = (p.x - e.x) ** 2 + (p.z - e.z) ** 2; L.push(p); }
       L.sort((a, b) => a.d - b.d); NEAR.n = AWAY.n = MINI.n = 0; for (const p of L) { const q = p.d < (reach * p.size) ** 2 ? NEAR : p.d < (tiny * p.size) ** 2 || (e.x - p.x) * p.fx + (e.z - p.z) * p.fz < -0.5 * Math.sqrt(p.d) ? AWAY : MINI; q.ids.array[q.n++] = p.i; } NEAR.set(); AWAY.set(); MINI.set(); CR.tris = NEAR.n * N * 2 + AWAY.n * 12 + MINI.n * 2; CR.draws = (NEAR.n > 0) + (AWAY.n > 0) + (MINI.n > 0); },
     update(dt, camera, him = null) {
       U.uCT.value = (U.uCT.value + dt) % 3600; for (let i = 0; i < 4; i++) { joy[i] = Math.max(0, joy[i] - dt * 1.35 / held); U.uJoy.value.setComponent(i, step(U.uJoy.value.getComponent(i), still ? 0 : Math.max(base[i], Math.min(1, joy[i] * 1.6)), dt)); }

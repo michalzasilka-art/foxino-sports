@@ -13,13 +13,13 @@ import { makeToyFx } from '../toy/toyfx.js?v=5';
 import { makeScreens } from '../toy/toyui.js?v=2';
 import * as C from './pd2course.js?v=1';
 import { makeWater } from './pd2water.js?v=2';
-import { makeFleet, SEAT } from './pd2boat.js?v=2';
-import { loadFoxino } from './pd2fox.js?v=2';
+import { makeFleet, SEAT } from './pd2boat.js?v=3';
+import { loadFoxino } from './pd2fox.js?v=3';
 import { makeSpray } from './pd2spray.js?v=1';
 import { makeBig } from './pd2big.js?v=1';
 import { makePdSound } from './pd2snd.js?v=1';
 import { makeEnd } from './pd2end.js?v=2';
-import { makeWorld } from './pd2world.js?v=3';
+import { makeWorld } from './pd2world.js?v=4';
 import { loadKit } from './pd2kit.js?v=2';
 import { makeBar } from './pd2bar.js?v=2';
 import { nameFont, nameReady } from '../toy/toyname.js?v=1';
@@ -60,7 +60,7 @@ export default {
   async fox(E, GL) { const f = await loadFoxino(E, GL, { size: 1.78, y: SEAT.back.y, z: SEAT.back.z }); S.me.body.add(f.g); S.fox = S.me.hero = { g: f.g, R: f.R, side: -1, off: 0, look: 0 }; S.foxInfo = f.info; },
   reset(E) {
     if (END) END.hide(); if (FA) FA.reset(); if (FX) FX.clear(); if (SP) SP.clear(); if (SND) SND.stop(); Object.assign(S, { phase: 'menu', time: 0, clock: 0, pc: C.C0, inR: 0, streak: 0, ask: null, cam: {}, sinceAsk: 0, log: [], part: 0, early: 0, lateN: 0 }); if (BAR) BAR.hint('');
-    S.boats.forEach((b, i) => Object.assign(b, { s: -SEAT.bow - 1.6, d: C.LANES[i], v: 0, c: 0.6, ph: i * 0.13, fin: false, finT: 0, cheer: 0, power: 1, rock: 0, sprint: 1, lean: 0, y: 0, pitch: 0, roll: 0, mess: 0, so: 0, dd: 0, yaw: 0 })); E.slow = 1; if (BIG) BIG.reset(); W.ring(0, 0, 0, 0); F.update(0.2, 0); this.camera(E, 0, true); E.snapCam();
+    S.boats.forEach((b, i) => Object.assign(b, { s: -SEAT.bow - 1.6, d: C.LANES[i], v: 0, c: 0.6, ph: 0.52 + i * 0.03, push: 0, ms: 0, am: 0.35, fin: false, finT: 0, cheer: 0, power: 1, rock: 0, sprint: 1, lean: 0, y: 0, pitch: 0, roll: 0, mess: 0, so: 0, dd: 0, yaw: 0 })); E.slow = 1; if (BIG) BIG.reset(); W.ring(0, 0, 0, 0); F.update(0.2, 0); this.camera(E, 0, true); E.snapCam();
   },
   menu() { S.phase = 'menu'; if (S.E && S.E.friend) Object.assign(S.E.friend, { p: null, done: false, score: null }); },
   async run(E) {
@@ -91,9 +91,11 @@ export default {
   // an answer → how well the crew paddles together = the boat's speed (all numbers as before)
   rhythm(E, r) {
     const z = r.ok ? r.zone : r.timedOut ? 'timeout' : 'wrong', b = S.me; S.pc = cl(S.pc + C.GAIN[z], 0.1, 1); b.v = Math.max(0.9, b.v + C.K * C.KICK[z]); if (/E$/.test(z)) { S.early = (S.early || 0) + 1; S.lateN = 0; } else if (/L$|timeout/.test(z)) { S.lateN = (S.lateN || 0) + 1; S.early = 0; } else if (z === 'green') S.early = S.lateN = 0; const again = S.early > 1 ? 'wait for the green' : S.lateN > 1 ? 'tap in the green' : ''; BAR.hint(S.early > 1 ? 'early' : S.lateN > 1 ? 'late' : '');   /* (the second time in a row the bar itself says what to do) */ const at = new THREE.Vector3(b.x, 2.1, b.z);
-    if (z === 'green') { S.streak++; S.inR++; SND.good(S.streak); LAND.crowd.cheer(0.6); S.boost = 1; for (const w of b.blades) SP.burst(w.p.x, 0.1, w.p.z, { n: 9, up: 3.4, out: 1.1, size: 0.16, life: 0.8 }); E.pop('IN RHYTHM!', at, 'perfect', S.streak > 1 ? `${S.streak} in a row` : ''); } else { S.streak = 0; E.pop({ yelE: 'TOO FAST!', yelL: 'TOO LATE!', redE: 'WAY TOO FAST!', redL: 'WAY TOO LATE!', timeout: 'TOO SLOW!', wrong: 'OUT OF RHYTHM!' }[z], at, /yel/.test(z) ? 'good' : 'bad', again && z !== 'wrong' ? again : /yel/.test(z) ? 'aim for the green' : ''); if (!/yel/.test(z)) { b.rock = z === 'wrong' ? 1 : 0.6; b.mess = z === 'wrong' ? 1 : 0.7; SND.oops(); this.soak(b); E.shake(0.3); } }
+    if (r.ok) b.push = z === 'green' ? 1 : 0.55;   /* (they pull harder) */ if (z === 'green') { S.streak++; S.inR++; SND.good(S.streak); LAND.crowd.cheer(0.6); S.boost = 1; for (const w of b.blades) SP.burst(w.p.x, 0.1, w.p.z, { n: 9, up: 3.4, out: 1.1, size: 0.16, life: 0.8 }); E.pop('IN RHYTHM!', at, 'perfect', S.streak > 1 ? `${S.streak} in a row` : ''); } else { S.streak = 0; E.pop({ yelE: 'TOO FAST!', yelL: 'TOO LATE!', redE: 'WAY TOO FAST!', redL: 'WAY TOO LATE!', timeout: 'TOO SLOW!', wrong: 'OUT OF RHYTHM!' }[z], at, /yel/.test(z) ? 'good' : 'bad', again && z !== 'wrong' ? again : /yel/.test(z) ? 'aim for the green' : ''); if (!/yel/.test(z)) { b.rock = z === 'wrong' ? 1 : 0.6; b.mess = z === 'wrong' ? 1 : 0.7; { const a = Math.floor(Math.random() * 6); b.late = [a, z === 'wrong' ? (a + 1 + Math.floor(Math.random() * 5)) % 6 : -1]; } SND.oops(); this.soak(b); E.shake(0.3); } }
     S.log.push({ i: S.log.length, z, s: +b.s.toFixed(1), c: +S.pc.toFixed(2), t: +S.time.toFixed(1) });
   },
+  // between two questions he looks over at the boat beside him now and then; while a word is open he looks ahead
+  glance(rdt) { const h = S.fox, b = S.me; if (!h) return; let to = 0; if (S.phase === 'race' && !S.ask && !b.fin && (S.clock + 1.2) % 4.6 < 1.5) { let best = 11; for (const o of S.boats) { if (o === b || o.on === false) continue; const x = o.x - b.x, z = o.z - b.z, d = Math.hypot(x, z); if (d < best) { best = d; const f = Math.sin(b.a), c = Math.cos(b.a); to = cl(Math.atan2(x * c - z * f, x * f + z * c) * 0.55, -0.75, 0.75); } } } h.look += (to - h.look) * ease(5, rdt); },
   // out of time: the paddles hit each other and a big splash comes down on the crew
   soak(b) { const f = Math.sin(b.a), h = Math.cos(b.a); for (const [x, z, n] of [[1, 1.2, 16], [-1, 0, 16], [0.9, -2.2, 12]]) { SP.burst(b.x + h * x + f * (z + 1.5), 0.1, b.z - f * x + h * (z + 1.5), { n, up: 6.2, out: 0.7, dir: [-h * x * 0.75 + f * b.v * 0.7, f * x * 0.75 + h * b.v * 0.7], size: 0.24, life: 1.25, wide: 0.4 }); SP.ring(b.x + h * x + f * z, b.z - f * x + h * z, 0.4, 1.7, 1); } },
   order() { const ft = S.friend && S.me.fin ? friendTime(S.E) : 0, eta = (b) => (b === S.friend && ft ? ft : b.fin ? b.finT : S.time + (L - b.s - SEAT.bow) / Math.max(1, b.v)); S.boats.forEach((b) => { b.eta = eta(b); }); return [...S.boats].sort(S.me.fin ? byTime : (a, b) => a.eta - b.eta); },
@@ -107,7 +109,7 @@ export default {
       if (racing && !b.fin && b.s + SEAT.bow >= L) { b.fin = true; b.finT = S.time; }
     }
     const sprint = S.phase === 'race' && S.me.s > C.SPRINT.s0 && !S.ask; for (const b of S.boats) { b.sprint += ((sprint && !b.fin ? 1.5 : 1) - b.sprint) * ease(3, dt); b.power += ((sprint ? 1.35 : 1) - b.power) * ease(3, dt); }
-    (F.menu = S.phase === 'menu', F.big = BIG.id), F.update(dt, S.clock); BIG.update(dt, rdt); if (F.big === 'duel' && !BIG.id) F.light(); if (!S.ask) E.slow = BIG.slow; this.splashes(dt); if (S.ask) { S.ask.t += rdt; const beat = Math.sin(S.me.ph * Math.PI * 4); BAR.set(cl(S.ask.t / T_ANS, 0, 1), beat); }
+    this.glance(rdt); (F.menu = S.phase === 'menu', F.big = BIG.id, F.ready = S.phase === 'start'), F.update(dt, S.clock); BIG.update(dt, rdt); if (F.big === 'duel' && !BIG.id) F.light(); if (!S.ask) E.slow = BIG.slow; this.splashes(dt); if (S.ask) { S.ask.t += rdt; const beat = Math.sin(S.me.ph * Math.PI * 4); BAR.set(cl(S.ask.t / T_ANS, 0, 1), beat); }
     FA.update(rdt); FX.update(dt); SP.update(rdt); TW.update(dt); this.camera(E, rdt); W.update(dt, E.camera); LAND.update(dt, E.camera, S); const b = S.me; SND.update({ v: b.v, rough: C.rough(b.s), ph: b.ph, c: b.c, streak: S.streak, ask: !!S.ask, slow: E.timeScale ?? 1, sprint: b.sprint, race: S.phase === 'race' }, rdt); SND.crowd(LAND.loud * (S.ask ? 0.5 : 1)); this.hud(E);
   },
   // the water that paddles and bows throw up, only where the lens can see it; his own stroke is heard
