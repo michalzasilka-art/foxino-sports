@@ -1,0 +1,4 @@
+// node pack.cjs <raw.glb> <name>      -> sports/snow/models/hp3/<name>.glb (gltfpack: meshopt; names, places in the pictures and all points stay)
+const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process'), [, , I, N] = process.argv, o = path.join(__dirname, '../../sports/snow/models/hp3', N + '.glb');
+const root = path.join(process.env.LOCALAPPDATA, 'npm-cache', '_npx'), PK = fs.readdirSync(root).map((d) => path.join(root, d, 'node_modules', 'gltfpack', 'cli.js')).find((f) => fs.existsSync(f)); if (!PK) throw new Error('gltfpack is not in the npx cache');
+const r = spawnSync(process.execPath, [PK, '-i', I, '-o', o, '-cc', '-kn', '-km', '-kv', '-vtf', '-vpf', '-vn', '12', '-vc', '12', '-ke'], { encoding: 'utf8' }); if (r.status) throw new Error(r.stdout + r.stderr); console.log(N + '.glb', (fs.statSync(I).size / 1024).toFixed(0), 'KB ->', (fs.statSync(o).size / 1024).toFixed(0), 'KB', (r.stdout + r.stderr).trim());

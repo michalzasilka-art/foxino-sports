@@ -3,7 +3,7 @@ File: 'FOXM', length of the head (u32), head (json, filled up to 4 bytes), then 
 from fm_pose import *
 import json, struct, importlib
 BONES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'] + [a + b for a in ('Left', 'Right') for b in ('Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot', 'ToeBase')]; STEP = 6 + 6 * len(BONES) + 6 + 4; Q15 = 32767 / np.sqrt(.5) * .999
-OUT = dict(ball=('penalty/models/pk2/foxino-ball', 'fm_ball'), tennis=('sports/tennis/models2/foxino-tennis', 'fm_tennis'), tennis3=('sports/tennis/models2/foxino-tennis3', 'fm_tennis3')); ROOT = os.path.normpath(os.path.join(HERE, '../..'))
+OUT = dict(ball=('penalty/models/pk2/foxino-ball', 'fm_ball'), ball2=('penalty/models/pk2/foxino-ball2', 'fm_ball2'), tennis=('sports/tennis/models2/foxino-tennis', 'fm_tennis'), tennis3=('sports/tennis/models2/foxino-tennis3', 'fm_tennis3')); ROOT = os.path.normpath(os.path.join(HERE, '../..'))
 
 
 def put_q(q):
@@ -36,8 +36,55 @@ def calm(R, T, fps, hit=None, loop=False, lim=20.):
     return R
 
 
+def soften(a, T, sig, hit=None, loop=False):
+    """a (pictures, ...) made rounder in time: a bell of sig seconds, narrower towards the hit, the first and the last picture, which stay as they are. Turns (last axis 4) keep their length 1"""
+    n = len(a); ts = np.linspace(0, T, n); b = np.asarray(a, float).copy(); quat = b.shape[-1] == 4
+    if quat:
+        for f in range(1, n): s = np.sign((b[f] * b[f - 1]).sum(-1, keepdims=True)); b[f] *= np.where(s == 0, 1, s)
+    o = b.copy()
+    for f in range(n):
+        s = sig if loop else min(sig, ts[f] / 2.5, (T - ts[f]) / 2.5)
+        if hit is not None: s = min(s, max(0, abs(ts[f] - hit) - .02) / 2.5)
+        if s < 1e-3: continue
+        d = ts - ts[f]
+        if loop: d = (d + T / 2) % T - T / 2
+        w = np.exp(-.5 * (d / s) ** 2)
+        if loop: w[-1] = 0
+        c = b * np.where((b * b[f]).sum(-1, keepdims=True) < 0, -1, 1) if quat else b
+        o[f] = np.tensordot(w / w.sum(), c, 1)
+    return o / np.linalg.norm(o, axis=-1, keepdims=True) if quat else o
+
+
+def resoften(path, sig):
+    """fm_pack.py ball2 ~name:0.025 : makes a finished move rounder, in the file itself"""
+    b = bytearray(open(path + '.bin', 'rb').read()); m = struct.unpack_from('<I', b, 4)[0]; H = json.loads(b[8:8 + m]); nb = len(BONES)
+    for n, s in sig.items():
+        x = H['moves'][n]; o = 8 + m + x['at']; v = np.array([struct.unpack_from('<%dh' % (6 + 3 * nb), b, o + f * STEP) for f in range(x['n'])]); q = np.array([[get_q(v[f, 3 + 3 * i:6 + 3 * i]) for i in range(nb)] for f in range(x['n'])]); k = (x['T'], s, x.get('hit'), x['loop'])
+        q, h, bl = soften(q, *k), np.round(soften(v[:, :3], *k)).astype(int), np.round(soften(v[:, -3:], *k)).astype(int)
+        for f in range(x['n']): struct.pack_into('<%dh' % (6 + 3 * nb), b, o + f * STEP, *h[f], *np.concatenate([put_q(q[f, i]) for i in range(nb)]), *bl[f])
+        print(n, 'rounder by', s)
+    open(path + '.bin', 'wb').write(b)
+
+
+def untwist(path, first='k_set', names=('k_dive', 'k_miss'), k=14):
+    """fm_pack.py ball2 ~untwist : the forearms and hands of a dive began with the same look but wound up the other way round (130 degrees in the joints); now they go from the last pose of the hop by the short way to where the dive has them in picture k"""
+    b = bytearray(open(path + '.bin', 'rb').read()); A = Athlete(); M = Moves(A, path); H = M.h; base = len(b) - len(M.b); X = A.X; end = M.frame(first, H['moves'][first]['n'] - 1)[1]; rad = lambda q: 2 * np.arctan2(q[:3] @ ax, q[3])
+    for n, m in H['moves'].items():
+        if not n.startswith(names): continue
+        fr = [M.frame(n, f)[1] for f in range(k + 1)]
+        for side in ('Left', 'Right'):
+            ax = A.r.T0[X[side + 'Hand']]; ax = ax / np.linalg.norm(ax)
+            for j in ('ForeArm', 'Hand'):
+                i, c = X[side + j], BONES.index(side + j); r0 = qinv(A.r.R0[i]); w = [rad(qmul(r0, q[i])) for q in [end] + fr]; near = lambda a: (a + np.pi) % (2 * np.pi) - np.pi; a0, a1 = near(w[0]), near(w[-1])
+                for f in range(k):
+                    u = f / k; u = u * u * (3 - 2 * u); d = near(a0 + (a1 - a0) * u - w[f + 1]); q = qmul(fr[f][i], np.append(ax * np.sin(d / 2), np.cos(d / 2))); struct.pack_into('<3h', b, base + m['at'] + f * STEP + 6 + 6 * c, *put_q(q))
+        print(n, 'arms unwound')
+    open(path + '.bin', 'wb').write(b)
+
+
 def job(q):
     mod, n = q; m = importlib.import_module(mod); c = m.CLIPS[n]; fps = c.get('fps', 60 if 'hit' in c or c['T'] < .7 else 30); ts, T, R, rep = bake(Athlete(), c, fps)
+    if c.get('soft'): k = (c['T'], c['soft'], c.get('hit'), c.get('loop')); return n, (ts, soften(T, *k), soften(calm(R, *k[:1], (len(ts) - 1) / c['T'], *k[2:]), *k), rep)
     return n, (ts, T, calm(R, c['T'], (len(ts) - 1) / c['T'], c.get('hit'), c.get('loop')) if getattr(m, 'CALM', False) else R, rep)
 def baked(clips, mod):
     import multiprocessing as mp
@@ -48,7 +95,7 @@ def write(A, clips, path, info, keep=False):
     head = dict(bones=BONES, step=STEP, moves={}, fingers=fingers(A), rest=[round(float(x), 5) for x in A.r.T0[A.X['Hips']]], **{k: v for k, v in info.items() if k[0] != '_'}); data = b''; log = {}
     for n, (ts, T, R, rep) in baked(clips, info.pop('_mod')).items():
         c = clips[n]; log[n] = rep; po = rep['poses']; cu = [(p['curlL'][0], p['curlR'][0], p['curlL'][1], p['curlR'][1]) for p in po]; bl = [np.round(np.array(p['ball'][1:]) * 8192).astype(int) for p in po]; held = [t for t, p in zip(ts, po) if p['ball'][0] > .98]; c = {**c, 'p': [round(float(x), 3) for x in (lambda g, y, z: g + y * head['sweet'])(*A.racket(T[int(round(c['hit'] * (len(ts) - 1) / c['T']))], R[int(round(c['hit'] * (len(ts) - 1) / c['T']))]))]} if 'grip' in head and 'hit' in c else c; c = dict(c, **({'ball': [round(float(x), 3) for x in po[int(round(c['hit'] * (len(ts) - 1) / c['T']))]['ball'][1:]]} if 'hit' in c and 'ball' not in c and 'grip' not in head else {}), **(dict(held=[round(float(held[0]), 3), round(float(held[-1]), 3)]) if held else {}))
-        head['moves'][n] = dict(T=round(c['T'], 4), n=len(ts), loop=int(bool(c.get('loop'))), at=len(data), **{k: v for k, v in c.items() if k not in ('T', 'loop', 'pose', 'fps')})
+        head['moves'][n] = dict(T=round(c['T'], 4), n=len(ts), loop=int(bool(c.get('loop'))), at=len(data), **{k: v for k, v in c.items() if k not in ('T', 'loop', 'pose', 'fps', 'soft')})
         for f in range(len(ts)):
             h = np.round(T[f, A.X['Hips']] * 16384).astype(int); assert np.abs(h).max() < 32767; data += struct.pack('<3h', *h) + b''.join(struct.pack('<3h', *put_q(R[f, A.X[b]])) for b in BONES) + struct.pack('<3h', *bl[f]) + bytes(int(np.clip(round(x * 200), 0, 255)) for x in cu[f])
     if keep:                                                     # the other moves come over from the finished file, byte for byte
@@ -76,5 +123,7 @@ class Moves:
 
 
 if __name__ == '__main__':
+    if '~untwist' in sys.argv: untwist(os.path.join(ROOT, OUT[sys.argv[1]][0])); sys.exit()
+    if any(q[0] == '~' for q in sys.argv[2:]): resoften(os.path.join(ROOT, OUT[sys.argv[1]][0]), {q[1:].split(':')[0]: float(q.split(':')[1]) for q in sys.argv[2:]}); sys.exit()
     A = Athlete(); path, mod = OUT[sys.argv[1]]; M = importlib.import_module(mod); path = os.path.join(ROOT, path); C = {k: v for k, v in M.CLIPS.items() if len(sys.argv) < 3 or k in [q.strip('+') for q in sys.argv[2:]]}; info = M.info(A, C) if hasattr(M, 'info') else {}; h, log = write(A, C, path, {**info, '_mod': mod}, any(q[0] == '+' for q in sys.argv[2:]))
     print(os.path.getsize(path + '.bin'), 'bytes'); [print('%-16s' % n, h['moves'][n]['n'], 'frames; not reached (m):', {k: round(float(v), 3) for k, v in r['miss'].items() if v > .012}, 'fastest', [(k, round(v, 1)) for k, v in r['turn']]) for n, r in log.items()]

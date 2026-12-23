@@ -1,0 +1,4 @@
+// node pk_save.cjs <folder> <port>: the page posts its picture sheets here (PK.save(name) in pk_probe.js), they land as files in the folder. Only this computer can reach it.
+const http = require('http'), fs = require('fs'), path = require('path'), dir = path.resolve(process.argv[2]); fs.mkdirSync(dir, { recursive: true });
+http.createServer((q, r) => { r.setHeader('access-control-allow-origin', '*'); r.setHeader('access-control-allow-private-network', 'true'); const n = path.basename(decodeURIComponent(q.url.split('?')[0])); if (q.method !== 'POST' || !/^[\w.-]+\.(png|jpg|json|txt)$/.test(n)) { r.end('ok'); return; }
+  const b = []; q.on('data', (d) => b.push(d)); q.on('end', () => { fs.writeFileSync(path.join(dir, n), Buffer.concat(b)); r.end(n); }); }).listen(+process.argv[3] || 5286, '127.0.0.1', () => console.log('writes to', dir));

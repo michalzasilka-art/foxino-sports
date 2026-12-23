@@ -21,7 +21,7 @@ import { makeMood, MOODS } from '../mood.js?v=4';   // (2026-12-15, Michal's sty
 import { loadXmasKit, placeKit, stringLights, bulbGlows } from '../xmas.js?v=5';
 import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4'; import { quietSteps } from '/sports/quietstep.js?v=1'; import { nameHTML } from '../toy/toyname.js?v=1';   /* (23 Dec 2026: the step down to the plain picture without a stop on PCs) */
 import { firstPaint } from '../firstpaint.js?v=1';
-import { mountQuality } from '/sports/quality-ui.js?v=3';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: nothing pops in after the loading screen; the memory rules for cheap phones)
+import { mountQuality } from '/sports/quality-ui.js?v=5';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: nothing pops in after the loading screen; the memory rules for cheap phones)
 import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts snow dots (paddling: water drops) from the tapped word)   // (2026-11-24, the user: a Christmas atmosphere in every sport)
 
 const $ = (id) => document.getElementById(id);
@@ -741,11 +741,11 @@ $('muteBtn').classList.toggle('muted', isMuted());
     // (2026-12-23, Michal: "Redo all the games in foxino sports in this style") the new Darts in the show hall; ?darts=old opens the garden one
     else if (SPORT === 'darts' && QP.get('darts') !== 'old') MOD = (await import('./dt2.js?v=4')).default;
     // (2026-12-23) the new Paddling in the fjord; ?paddling=old opens the lake, the class race with its boats stays on it
-    else if (SPORT === 'paddling' && QP.get('paddling') !== 'old' && !CLS && !CAST) MOD = (await import('./paddling2.js?v=6')).default;
+    else if (SPORT === 'paddling' && QP.get('paddling') !== 'old' && !CLS && !CAST) MOD = (await import('./paddling2.js?v=7')).default;
     // (2026-12-23) the new Summit Club is climb5.js; ?climb=old opens the one before
     else if (SPORT === 'climb' && QP.get('climb') !== 'old') MOD = (await import('./climb5.js?v=4')).default;
     else
-    if (SPORT === 'halfpipe' && !CLS && !CAST && !/^(sky|old)$/.test(QP.get('hp') || '')) MOD = (await import('./hp3.js?v=5')).default;   // (22 Dec 2026: the new Halfpipe; ?hp=sky = Sky Peaks 2, ?hp=old = the one before, the class race stays on them)
+    if (SPORT === 'halfpipe' && !CLS && !CAST && !/^(sky|old)$/.test(QP.get('hp') || '')) MOD = (await import('./hp3.js?v=6')).default;   // (22 Dec 2026: the new Halfpipe; ?hp=sky = Sky Peaks 2, ?hp=old = the one before, the class race stays on them)
     else
     MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 149, skijump: 19, sled: 3, biathlon: 3, paddling: 48, mtb: 48, canyon: 8, jetski: 5, aqua: 12, bmx: 2, climb: 12, darts: 2 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();

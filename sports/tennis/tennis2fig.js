@@ -8,8 +8,8 @@
 //   f.look, f.hold, f.slow           the place he looks at (or null), 1 = he waits for an answer, the world's speed (for the breath in slow motion);   f.hop()  the small hop when the other one hits
 //   f.busy, f.t, f.name              the move that is playing; f.update(dt); f.root; f.head(out) f.hand(out) f.sweet(out) world places; f.racket
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { loadBody } from './tennis2body.js?v=1';
-import { loadMoves } from '/penalty/foxmoves.js?v=3';
+import { loadBody } from './tennis2body.js?v=4';
+import { loadMoves } from '/penalty/foxmoves.js?v=5';
 import { applyToy, toyMaterial, paint } from '../toy/toykit.js?v=4';
 import { makeLife } from '../toy/toylife.js?v=1';
 import { makeMover, twoBones } from './tennis2move.js?v=1';
@@ -53,22 +53,24 @@ function common(F, dur) {
 
 // ---------- Foxino
 let MOVES = null;
-export async function makeFox({ E, kit = 'violet', size = 1.55, low = false } = {}) {
-  const fox = await loadBody({ kit, low }), root = new THREE.Group(); root.name = 'fox-' + kit; root.add(fox.root); fox.root.scale.setScalar(size / fox.tall);
-  E.scene.add(root); const racket = makeRacket(kit); E.scene.add(racket); const B = fox.bones;
+export async function makeFox({ E, kit = 'violet', size = 1.55, low = false, far = false } = {}) {
+  const fox = await loadBody({ kit, low, far }), root = new THREE.Group(); root.name = 'fox-' + kit; root.add(fox.root); fox.root.scale.setScalar(size / fox.tall);
+  if (fox.choose) { const d = E.draw; E.draw = () => { if (root.visible) fox.choose(E.camera); d(); }; }   // (far = the friend across the net: the light body while he is small, looked up for the lens of this very picture)
+  E.scene.add(root); const racket = makeRacket(kit); E.scene.add(racket); const B = fox.bones; let clk = 0; fox.clock = () => clk;   /* (the new body's ears, curl and eyelids live by the time of the game: slow motion is slow for them too) */
+  if (fox.isNew) { const m = fox.mesh, lids = m.onBeforeRender, open = m.material.map; m.onBeforeRender = (...a) => { lids(...a); if (F.name && F.hits[F.name] && a[4].map) a[4].map = open; }; }   // (he never blinks in a stroke: in slow motion his eyes stayed shut just when he smashed)
   // his moves (Blender E, 19 of them): the player writes the bones and he stands on the ground by itself; the strings are where the list says at each hit (root at the origin, looking to +z)
-  MOVES = MOVES || loadMoves(new URL('./models2/foxino-tennis3.bin?v=1', import.meta.url).href); const MV = await MOVES, M = MV.on(fox), list = MV.list, row = (n) => (list[n] ? n : 'ready');
+  MOVES = MOVES || loadMoves(new URL('./models2/foxino-tennis3.bin?v=2', import.meta.url).href); const MV = await MOVES, M = MV.on(fox), list = MV.list, row = (n) => (list[n] ? n : 'ready');
   const F = common({ root, racket, kind: 'fox', kit, bones: B, fox }, (n) => list[row(n)].T); Object.assign(F, {
     setKit(k) { F.kit = k; fox.setKit(k); },
     grip() { M.racket(racket); racket.scale.setScalar(size / 1.45 * racket.userData.k); racket.visible = root.visible; },
-    update(dt) { F.tick(dt); F.live(dt); F.grip(); },
+    update(dt) { clk += dt; F.tick(dt); F.live(dt); F.grip(); },
     ball(o) { return M.ball(o); },   // the ball in his hand or in the toss, in the world; null when he has none
     head(o) { return B.Head.getWorldPosition(o); }, hand(o) { return B.LeftHand.getWorldPosition(o); } });
   for (const n of ['fore', 'back', 'serve', 'smash', 'dive_R', 'dive_L']) F.hits[n] = { t: list[n].hit, p: V(...list[n].p) }; F.hits.miss = { t: 0.30, p: V() };
   const at = (n) => MV.head.bones.indexOf(n), leg = (s) => ['UpLeg', 'Leg', 'Foot', 'ToeBase'].map((n) => at(s + n)), step = (n) => ({ name: n, v: list[n].speed, T: list[n].T });
   M.play('stand', 0); root.updateMatrixWorld(true); const sole = Math.min(...['Left', 'Right'].map((s) => B[s + 'ToeBase'].getWorldPosition(V()).y));
   F.armsB = ['Left', 'Right'].map((s) => ['Arm', 'ForeArm', 'Hand'].map((n) => B[s + n])); F.mv = makeMover({ bones: M.bones, places: 1, more: 7, read: (n, t, o) => M.read(row(n), t, o), put: (o, n, t) => M.put(o, row(n), t), spine: ['Spine', 'Spine1', 'Spine2'].map(at), neck: at('Neck'), head: at('Head'), legs: [leg('Left'), leg('Right')], sole, run: step('run'), sideL: step('side_L'), sideR: step('side_R') }, root);
-  F.life = makeLife(fox.root, { seed: kit === 'violet' ? 3 : 8, soft: 0 }); F.live(0); F.grip(); return F;
+  F.life = makeLife(fox.root, { seed: kit === 'violet' ? 3 : 8, soft: 0, map: { earL: null, earR: null, curl: null } });   /* (his ears swing by themselves) */ F.live(0); F.grip(); return F;
 }
 
 // Rob's newer moves (blender/rob/rob_moves.py): the joints in the same order as `order`, three places (hips, wrists) and small quaternions, 30 pictures a second

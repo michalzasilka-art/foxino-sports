@@ -7,7 +7,7 @@ const CSS = `
 #ta.pk.done .ta-q { padding-bottom: 13px; } #ta.pk.done .ta-bar { display: none; }
 #pkNext { position: fixed; z-index: 6; left: 50%; bottom: calc(26px + var(--safe-b, 0px)); width: min(300px, 74vw); margin: 0; transform: translate(-50%, 130px); opacity: 0; transition: transform .2s cubic-bezier(.2, 1.3, .4, 1), opacity .1s; pointer-events: none; } #pkNext.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; } #pkNext.on:active { transform: translate(-50%, 4px); }
 #pkNext u { position: absolute; left: 14px; right: 14px; bottom: 9px; height: 5px; border-radius: 5px; background: rgba(34, 28, 70, .22); overflow: hidden; } #pkNext u i { display: block; height: 100%; border-radius: 5px; background: #221c46; transform-origin: 0 50%; }
-@media (max-height: 520px) and (min-aspect-ratio: 1/1) { #pkNext { bottom: calc(12px + var(--safe-b, 0px)); width: 220px; height: 54px !important; font-size: 27px !important; } #ta.pk .ta-note { font-size: 14px; margin-top: 2px; } }
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) { #pkNext { bottom: calc(12px + var(--safe-b, 0px)); width: 220px; height: 54px !important; font-size: 27px !important; } #ta.pk .ta-note { font-size: 14px; margin-top: 2px; } #ta.pk .ta-tag { left: 12px; top: 100%; padding: 4px 9px 5px; } }   /* (sideways phone: the label hangs under the panel. It is longer here than in the other games and covered the first word of a long sentence) */
 @media (min-width: 700px) and (min-height: 560px) { #ta.pk .ta-note { font-size: 21px; } }`;
 
 export function makeAsk() {
