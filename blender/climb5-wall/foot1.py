@@ -16,10 +16,10 @@ wall = lambda P: np.where((np.abs(P[:, 0]) < 8.4) & (P[:, 1] > -0.1), P[:, 2] + 
 
 # --- the shelf: three broad stones side by side, their undersides fall back
 S = dict(e=0.22, st=0.0, fac=0.12, nf=2)
-W.add(B(-9.3, 9.3, -26, -0.24, 0.9, sl=0.5, sr=0.5, back=-6, e=0.3, swell=0),
-      B(-9.9, -2.9, -2.5, -0.22, 2.35, ty=0.02, tx=0.05, sb=0.7, sl=0.8, sr=0.3, rb=0.12, cut=dict(tl=1.4, br=0.8), **S),
-      B(-3.5, 3.5, -1.7, -0.22, 1.98, tx=-0.03, sb=0.8, sl=0.3, sr=0.3, rb=-0.08, cut=dict(bl=0.7), **S),
-      B(2.9, 9.9, -2.9, -0.22, 2.45, tx=-0.05, sb=0.75, sl=0.3, sr=0.8, rb=-0.10, cut=dict(tr=1.5, bl=0.9), **S), k=0.12)
+W.add(B(-9.3, 9.3, -26, -0.42, 0.9, sl=0.5, sr=0.5, back=-6, e=0.3, swell=0),
+      B(-9.9, -2.9, -2.5, -0.40, 2.35, ty=0.02, tx=0.05, sb=0.7, sl=0.8, sr=0.3, rb=0.12, cut=dict(tl=1.4, br=0.8), **S),
+      B(-3.5, 3.5, -1.7, -0.40, 1.98, tx=-0.03, sb=0.8, sl=0.3, sr=0.3, rb=-0.08, cut=dict(bl=0.7), **S),
+      B(2.9, 9.9, -2.9, -0.40, 2.45, tx=-0.05, sb=0.75, sl=0.3, sr=0.8, rb=-0.10, cut=dict(tr=1.5, bl=0.9), **S), k=0.12)
 # --- under it: big towers with chimneys between, two more shelves
 W.add(B(-8.7, -4.3, -26, -1.9, 1.75, tx=0.08, sl=0.6, sr=0.5, e=0.25, fac=0.3), B(-3.7, 0.7, -26, -1.2, 1.30, tx=-0.06, sl=0.5, sr=0.5, e=0.25, fac=0.3),
       B(1.3, 4.9, -26, -1.2, 1.55, tx=0.05, sl=0.5, sr=0.5, e=0.25, fac=0.3), B(5.5, 8.9, -26, -2.0, 1.95, tx=-0.08, sl=0.5, sr=0.6, e=0.25, fac=0.3),
@@ -59,21 +59,28 @@ for i in spot:
     else:
         for _ in range(rs.randint(2, 4)):
             plants.flower(b, p + (rs.uniform(-0.12, 0.12), 0, rs.uniform(-0.08, 0.02)), rs, FL[rs.randint(5)], rs.uniform(0.07, 0.10), rs.uniform(0.14, 0.26), o=o)
-for x, y, d, H in ((-7.6, flat, 1.75, 1.9), (7.7, flat, 1.85, 2.2), (8.4, flat, 1.0, 1.4), (-0.4, -6.62, 1.9, 1.9), (0.7, -6.62, 2.1, 1.4), (4.4, -6.6, 1.9, 2.3), (-6.8, -11.6, 2.2, 2.4), (-5.7, -11.6, 2.4, 1.7), (-3.9, -11.6, 2.0, 2.0), (5.0, -15.8, 2.4, 2.2), (6.9, -15.8, 2.4, 2.6)):
+for x, y, d, H in ((-7.6, flat, 1.75, 1.9), (7.7, flat, 1.85, 2.2), (8.4, flat, 1.0, 1.4), (-0.4, -6.62, 1.9, 1.9), (0.7, -6.62, 2.1, 1.4), (4.6, -6.6, 1.9, 2.1), (-6.8, -11.6, 2.2, 2.4), (-5.7, -11.6, 2.4, 1.7), (-3.9, -11.6, 2.0, 2.0), (5.0, -15.8, 2.4, 2.2), (6.9, -15.8, 2.4, 2.6)):
     plants.pine(b, (x, y - 0.05, d), H, rs, tiers=4 if y > -1 else 3, m=8, o=0.9 if y > -1 else 0.8)
 leaf = [a if i < 3 else a.reshape(-1, 3) for i, a in enumerate(b.out())]
 
 # --- the valley: forest hills far below, the air between is in the colours already (it is drawn without light)
 SKY, DEEP, MID, SUNNY = (hexl(h) for h in ("#cbdff1", "#2f7a5c", "#57a35c", "#a9cf6c"))
-hill = lambda x, z: -30 + 7.5 * noise(x / 34, 0 * x, z / 34, 21) + 3.0 * noise(x / 13, 0 * x, z / 13, 22) + 22 * sst(45, 150, np.hypot(x, z)) ** 1.4
+stream = lambda x: 16 + 5 * np.sin(x / 15) + 2 * np.sin(x / 6.1 + 1)                                  # a river winds through it: one knows how wide a river is
+
+
+def hill(x, z):
+    h = -29 + 7.0 * noise(x / 34, 0 * x, z / 34, 21) + 2.5 * noise(x / 13, 0 * x, z / 13, 22) + 22 * sst(45, 150, np.hypot(x, z)) ** 1.4
+    return h + (-32.5 - h) * (1 - sst(4.0, 13.0, np.abs(z - stream(x)))) * (1 - sst(70, 110, np.abs(x)))
+
+
 
 
 def haze(P, c):
     r = np.linalg.norm(P - np.array((0, 6.0, 5.0)), axis=1)
-    return lerp(c, np.broadcast_to(SKY, P.shape), np.clip(0.30 + 0.70 * sst(20, 150, r), 0, 1))
+    return lerp(c, np.broadcast_to(SKY, P.shape), np.clip(0.12 + 0.80 * sst(24, 150, r), 0, 1))
 
 
-rr, na = np.array((0, 9, 18, 28, 39, 52, 68, 88, 115, 150.0)), 30
+rr, na = np.array((0, 9, 15, 20, 25, 30, 36, 44, 55, 70, 90, 118, 150.0)), 44
 P = np.array([(r * np.sin(2 * np.pi * (a + 0.5 * (i % 2)) / na), 0, r * np.cos(2 * np.pi * (a + 0.5 * (i % 2)) / na)) for i, r in enumerate(rr[1:]) for a in range(na)] + [(0, 0, 0)])
 P[:, 1] = hill(P[:, 0], P[:, 2])
 I = [(len(P) - 1, a, (a + 1) % na) for a in range(na)]
@@ -89,13 +96,13 @@ SUN = np.array((-0.66, 0.62, 0.50)) / np.linalg.norm((-0.66, 0.62, 0.50))
 lit = np.clip(N @ SUN, 0, 1)
 far = [(P, N, haze(P, lerp(np.broadcast_to(MID * 0.75, P.shape), np.broadcast_to(SUNNY, P.shape), 0.9 * lit ** 1.5)), I)]
 n = 0
-for _ in range(4000):                                                                              # its trees: cones in groups, bigger and rarer with distance
-    a, r = rs.uniform(0, 6.283), 9 + 88 * rs.uniform() ** 0.8
+for _ in range(6000):                                                                              # its trees: cones in groups, bigger and rarer with distance
+    a, r = rs.normal(0, 1.1), 7 + 70 * rs.uniform() ** 1.4
     x, z = r * np.sin(a), r * np.cos(a)
-    if noise(np.array([x / 16.0]), np.array([0.0]), np.array([z / 16.0]), 23)[0] < 0.02 or n > 210:
+    if noise(np.array([x / 16.0]), np.array([0.0]), np.array([z / 16.0]), 23)[0] < 0.0 or n > 250 or abs(z - stream(x)) < 5.5:
         continue
     n += 1
-    H, k = rs.uniform(3.4, 5.6) * (1 + r / 70), 5
+    H, k = rs.uniform(3.0, 5.2) * (1 + r / 90), 5
     p = np.array((x, hill(x, z) - 0.3, z))
     w = rs.uniform(0, 1.2)
     Q = [p + (0, H, 0)] + [p + (0.30 * H * np.sin(w + 6.283 * j / k), 0, 0.30 * H * np.cos(w + 6.283 * j / k)) for j in range(k)]
@@ -104,6 +111,14 @@ for _ in range(4000):                                                           
     c = lerp(np.broadcast_to(DEEP * rs.uniform(0.8, 1.15), Q.shape), np.broadcast_to(MID * 1.1, Q.shape), np.clip(M @ SUN, 0, 1) * 0.9)
     c[0] = MID * 1.15
     far.append((Q, M, haze(Q, c), np.array([(0, 1 + j, 1 + (j + 1) % k) for j in range(k)])))
+x = np.arange(-84, 85, 4.0)                                                                       # the river
+dx = np.gradient(stream(x), x)
+s = np.stack([-dx, 0 * x, 1 + 0 * x], 1) / np.sqrt(1 + dx * dx)[:, None]
+Q = np.stack([x, np.full(len(x), -32.15), stream(x)], 1)
+w = (2.3 + 0.7 * np.sin(x / 9))[:, None]
+Q = np.concatenate([Q - s * w, Q + s * w])
+m = len(x)
+far.append((Q, np.repeat([(0, 1.0, 0)], 2 * m, 0), haze(Q, np.repeat(hexl("#7cc4e6")[None], 2 * m, 0)), np.array([t for i in range(m - 1) for t in ((i, m + i, i + 1), (i + 1, m + i, m + i + 1))])))
 o = np.cumsum([0] + [len(f[0]) for f in far])
 far = (np.concatenate([f[0] for f in far]), np.concatenate([f[1] for f in far]), np.concatenate([f[2] for f in far]), np.ones(o[-1]), np.concatenate([f[3] + o[i] for i, f in enumerate(far)]))
 k = np.einsum("ij,ij->i", np.cross(far[0][far[4][:, 1]] - far[0][far[4][:, 0]], far[0][far[4][:, 2]] - far[0][far[4][:, 0]]), far[1][far[4]].mean(1)) < 0     # every face looks the way of its normals

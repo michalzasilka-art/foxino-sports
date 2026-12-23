@@ -35,7 +35,7 @@ class Rules:
             w = np.full(X.shape, 0.74 if me else 0.66)
             for p in self.pill:
                 t = p + (1.72 if me else 0.40)
-                w = np.maximum(w, sst(p - 0.55, p - 0.35, Y) * (1 - sst(t, t + 0.2, Y)) * (1.50 if me else 0.92))
+                w = np.maximum(w, sst(p - 0.55, p - 0.35, Y) * (1 - sst(t, t + 0.2, Y)) * (1.50 if me else 0.78))
             L = np.minimum(L, 0.035 + 2.6 * np.maximum(np.abs(X - q) - w, 0))
         for p in self.spare:
             in_y = sst(p - 0.55, p - 0.35, Y) * (1 - sst(p + 1.72, p + 1.92, Y))

@@ -28,7 +28,7 @@ Pictures of world 1 in the game: shared notes `allgames/climb/f/w1-*.jpg`.
 ## 3. Seams between worlds
 - The top metre of a world is **the great ledge**: top face at y = 17.5, 1.0 to 1.3 m deep between the routes, only 16 cm where a route passes. World 1 has it, so world 2 starts on its grass: your rock begins at y = 0 at d about -0.05, let it run down to y = -0.6 so that no gap shows.
 - Your own ledge at y = 17.5 carries your colour (sand; snow). The next world stands on it.
-- Between the routes the bottom 0.5 m should stand back behind d = 0.9, or it hides the ledge under it.
+- What stands more than 1 m out right over a seam hides the ledge: between the routes the bottom 0.5 m stays behind d = 0.9.
 
 ## 4. How the lens looks at it
 - 7.5 to 9 m in front, about 2 m to the LEFT of him (X -0.5 to +0.5), a little above or below, field of view 58. So on everything right of X 0 we see the LEFT-hand side, on everything left of it the right-hand side, and undersides when a question is high.

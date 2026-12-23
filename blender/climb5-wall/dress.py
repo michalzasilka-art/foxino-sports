@@ -3,7 +3,7 @@ import numpy as np
 from mt_lib import write_glb, lerp
 from rock import shade, sst, noise, hexl
 
-NATURE = {k: hexl(v) for k, v in dict(stone="#aeaa9c", shade="#5f5f96", light="#efe6d2", grass="#4d8c42", grass_d="#1e5a4a", grass_l="#82b452").items()}
+NATURE = {k: hexl(v) for k, v in dict(stone="#adafa2", shade="#66689c", light="#eaeddd", grass="#4d8c42", grass_d="#1e5a4a", grass_l="#82b452").items()}
 
 
 class Both:
