@@ -27,7 +27,7 @@ def build(blocks, ground=None, bury=0.8, seed=1, warm=0.5, light=1.0, fine=True,
     bury = c.pop("bury", min(bury, 1.2))
     t = time.time()
     tris = c.pop("tris", (4500, 1100))
-    r = urock.rock(blocks, g, seed, tris[0 if fine else 1], snow[0 if fine else 1], bury=bury, warm=warm, light=light, solids=solids, keep=keep, mat=mat, fine=fine, **c)
+    r = urock.rock(blocks, g, seed, tris[0 if fine else 1], snow[0 if fine else 1], paint_fn=paint, bury=bury, warm=warm, light=light, solids=solids, keep=keep, mat=mat, fine=fine, **c)
     P0.log("   rock", "near" if fine else "far", "%.1f s" % (time.time() - t))
     return r
 
@@ -183,7 +183,7 @@ def close():
         rs = np.random.RandomState(seed)
         B = [stone.wedge(rs, x, z, r, -2.2, h, top, 5, slope=(7, 17), lean=(0.05, ln), flat=fl, turn=math.pi / 2 + rs.uniform(-0.2, 0.2), snow=0.8 if top == "step" else 0.0, edge=0.07, light=1.0) for x, z, r, h, top, fl, ln in L]
         for e, fine in (("", True), ("_LOD1", False)):
-            m = urock.rock(B, lambda x, z: np.zeros(np.broadcast(np.asarray(x), np.asarray(z)).shape), seed, 620 if fine else 190, 200 if fine else 70, vox=0.042, size=0.52, bury=0.25, thick=0.20, warm=0.25, fine=fine, n_clefts=1, n_splinters=5, reach=((0.3, 0.30), (0.9, 0.35)), crumbs=0.12, log=P0.log, limit=28, deep=0.10)
+            m = urock.rock(B, lambda x, z: np.zeros(np.broadcast(np.asarray(x), np.asarray(z)).shape), seed, 620 if fine else 190, 200 if fine else 70, vox=0.036, size=0.56, bury=0.25, thick=0.20, warm=0.25, fine=fine, n_clefts=1, n_splinters=5, reach=((0.3, 0.30), (0.9, 0.35)), crumbs=0.12, log=P0.log, limit=30, deep=0.10, wear=0.05)
             nodes.append(dict(name=name + e, mesh=P0.more(m, "M_ToySnow", [usnow.skirt(seed, fine)])))
     nodes += usnow.fins()
     nodes += [{**n, "name": k + "_LOD2"} for k, n in old.items()]
@@ -203,15 +203,63 @@ def eyes_set(id, s0, s1, side=(-9, -4, 0, 4, 9), high=(0.3, 3.5, 10)):
 
 def cliff():
     today("cliff")
-    CFG.update(dict(size=1.7, vox=0.12, thick=0.62, bury=0.9, tris=(8500, 2100), snow=(2600, 620), ice=34, n_clefts=6, n_splinters=16, eyes=eyes_set("cliff-1", 40, 190), face=np.array((0, 0, 1.0)), less=lambda P: np.where(np.abs(P[:, 0]) < 3.6, 0.30, 1.0), ice_ok=lambda P: np.abs(P[:, 0]) < 13))
+    CFG.update(dict(size=1.7, vox=0.12, thick=0.62, bury=0.9, tris=(8500, 2100), snow=(2600, 620), ice=34, n_clefts=6, n_splinters=16, eyes=eyes_set("cliff-1", 40, 190), face=np.array((0, 0, 1.0)), less=lambda P: np.where(np.abs(P[:, 0]) < 3.6, 0.30, 1.0), ice_ok=lambda P: np.abs(P[:, 0]) < 13, splinter_ok=lambda p: abs(p[0]) > 8.5))
     P0.cones = lambda *a: []
     P0.cliff()
 
 
 def towers():
     today("towers")
-    CFG.update(dict(size=1.6, vox=0.12, thick=0.7, tris=(5200, 1200), snow=(1000, 260), ice=16, n_clefts=3, n_splinters=9, eyes=eyes_set("towers", 110, 260, high=(0.3, 4, 9, 16))))
+    lim = P0.C.jump("q2")["over"]["gap"] + 0.62                                         # the free gap between the two: also for snow, icicles and splinters
+
+    def free(P):
+        P = P.copy()
+        sd = np.sign(np.median(P[:, 0]))
+        P[:, 0] = sd * np.maximum(P[:, 0] * sd, lim)
+        return P
+    CFG.update(dict(free=free, ice_ok=lambda P: np.abs(P[:, 0]) > lim + 0.4, splinter_ok=lambda p: abs(p[0]) > lim + 1.2, size=1.6, vox=0.12, thick=0.7, tris=(5200, 1200), snow=(1000, 260), ice=16, n_clefts=3, n_splinters=9, eyes=eyes_set("towers", 110, 260, high=(0.3, 4, 9, 16))))
     P0.towers()
+
+
+def ice_paint(y0, y1, seed=3):
+    """old ice: light and milky above, deep blue below, every block of another winter; thin worn edges glow, white veins run through it"""
+    old = P0_ICE(y0, y1, seed)
+
+    def f(R, P, N, cid, A):
+        hue = np.array([(1.0, 1.0, 1.0) if getattr(c, "hue", None) is None else c.hue for c in R.cells] + [(1.0, 1.0, 1.0)])[cid]
+        tone = np.array([c.tint for c in R.cells] + [1.0])[cid]
+        c = old(P, N, None, 0.35 + 0.65 * A, False) * hue * tone[:, None]
+        t = np.clip((P[:, 1] - y0) / (y1 - y0), 0, 1)
+        e = 0.17
+        conv = np.clip((R.g.at(P - N * e) + e) / e * 2.6, 0, 1)
+        vein = np.abs(urock.noise(P[:, 0] / 1.3 + 0.4 * P[:, 1], P[:, 1] / 0.9, P[:, 2] / 1.3, seed + 8))
+        c = urock.lerp(c, P0.ICE_T, conv * (0.35 + 0.55 * t))
+        c = urock.lerp(c, P0.ICE_T, 0.55 * (1 - urock.sst(0.02, 0.10, vein)) * (0.3 + 0.7 * t))
+        c = urock.lerp(c, urock.M.SNOW, 0.35 * urock.sst(0.72, 0.97, N[:, 1]))
+        return c * (0.90 + 0.22 * np.clip(N @ stone.SKY * 0.5 + 0.5, 0, 1))[:, None]
+    return f
+
+
+P0_ICE, P0_SHEET = P0.ice_paint, P0.sheet
+
+
+def soft_sheet(P, Col, out, close=False):
+    """a sheet with twice as many points each way, on soft lines through the old ones"""
+    import usnow
+    n, m = P.shape[:2]
+    up = lambda A, k: usnow.curve(A, k, 0.40)
+    Q = up(P, 2 * n - 1).transpose(1, 0, 2)
+    Q = (np.concatenate([up(np.concatenate([Q[-2:-1], Q, Q[1:2]]), 2 * (m + 2) - 1)[2:-2]]) if close else up(Q, 2 * m - 1)).transpose(1, 0, 2)
+    K = np.clip(up(up(Col, 2 * n - 1).transpose(1, 0, 2), 2 * m - 1).transpose(1, 0, 2), 0, 1)
+    return P0_SHEET(Q, K, (lambda P: P - P[:, :-1].mean(1, keepdims=True)) if callable(out) else out, close)
+
+
+def crevasse():
+    today("crevasse")
+    CFG.update(dict(size=1.5, vox=0.15, thick=0.75, tris=(9500, 2600), snow=(3200, 800), ice=30, n_clefts=7, eyes=eyes_set("crevasse", 90, 215, high=(0.3, 4, 12)), steps=0.12, wear=0.06, chips=1.4, limit=24, less=None))
+    P0.ice_paint, P0.sheet = ice_paint, soft_sheet
+    P0.crevasse()
+    P0.ice_paint, P0.sheet = P0_ICE, P0_SHEET
 
 
 stone.build, P0.save = build, save

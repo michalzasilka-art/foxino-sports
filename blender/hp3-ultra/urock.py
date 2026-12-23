@@ -78,7 +78,7 @@ def chip(rs, C, size, lo=0.06, hi=0.40):
     return (n, z) if z > mid @ n + 0.05 else None
 
 
-def split(rs, b, lo, dip, size=1.0, gap=0.03, chips=1.0, inset=1.0, steps=0.34, wide=1.25, deep=0.115, mids=0.45, tones=4):
+def split(rs, b, lo, dip, size=1.0, gap=0.03, chips=1.0, inset=1.0, steps=0.34, wide=1.25, deep=0.115, mids=0.45, tones=4, wear=0.10):
     """today's block b -> Cells: two to five big columns that end at different heights, each broken across once or twice; some of their blocks break again into middle ones. Splinters are not made here (they stand at the foot and in the clefts).
     lo(x, z) -> height under which nobody sees it; dip = the way it breaks across (unit vector); size = metres of a middle block; steps = how much lower the outer columns may end; deep = depth of the fine cracks"""
     P0 = [(unit(n), float(d) / np.linalg.norm(n)) for n, d in b.planes]
@@ -168,8 +168,8 @@ def split(rs, b, lo, dip, size=1.0, gap=0.03, chips=1.0, inset=1.0, steps=0.34, 
                     for _ in range(int(rs.poisson(chips * 2.2))):
                         z = chip(rs, C, size)
                         more += [z] if z else []
-                    c = Cell(q + more, 0.10 * size, rs.uniform(0.93, 1.07) * b.tone, rs.randint(tones), 0)
-                    c.plain = plain
+                    c = Cell(q + more, wear * size, rs.uniform(0.93, 1.07) * b.tone, rs.randint(tones), 0)
+                    c.plain, c.hue = plain, getattr(b, "tint", None)
                     if c.ok(0.05):
                         out.append(c)
             cut, y, k = nxt, yn, k + 1
@@ -181,6 +181,7 @@ def split(rs, b, lo, dip, size=1.0, gap=0.03, chips=1.0, inset=1.0, steps=0.34, 
         if capn is not None and y1 < top - 0.05:
             pl.append((capn, float(capn @ (at(y1) + s)) - w))
         c = Cell(pl, 0.05 * size, 0.90, rs.randint(tones), 2)
+        c.hue = getattr(b, "tint", None)
         if c.ok(0.05):
             out.append(c)
     return out
@@ -218,7 +219,7 @@ def clefts(rs, blocks, size, n, lo, face=None, wide=(0.22, 0.46), deep=(0.55, 1.
     return [c for _, c in out]
 
 
-def splinters(rs, R0, ground, n, size, ctr, reach):
+def splinters(rs, R0, ground, n, size, ctr, reach, ok=None):
     """small sharp blocks: only at the foot, leaning against the rock"""
     out = []
     for _ in range(n * 6):
@@ -233,6 +234,8 @@ def splinters(rs, R0, ground, n, size, ctr, reach):
         if not len(hit):
             continue
         p, w = P[hit[0]] + d * rs.uniform(-0.1, 0.5) * size, size * rs.uniform(0.16, 0.40)
+        if ok is not None and not ok(p):
+            continue
         h = size * rs.uniform(0.35, 1.2)
         b = stone.wedge(rs, p[0], p[2], w, p[1] - 3.5, p[1] + h, "point" if rs.uniform() < 0.6 else "step", 4, slope=(5, 16), lean=tuple(-d[[0, 2]] * rs.uniform(0.05, 0.28)), flat=(rs.uniform(0.7, 1.0), rs.uniform(1.0, 1.5)))
         c = Cell(list(zip(b.N, b.D)), 0.05 * size, rs.uniform(0.9, 1.1), rs.randint(4), 1)
@@ -244,7 +247,7 @@ def splinters(rs, R0, ground, n, size, ctr, reach):
 class Rock:
     """the volume of many cells, with the number of the cell that is nearest"""
 
-    def __init__(self, cells, lo, hi, vox, holes=(), reach=0.6, seed=1):
+    def __init__(self, cells, lo, hi, vox, holes=(), reach=0.6, seed=1, size=1.8):
         self.cells = cells
         g = self.g = Grid(lo, hi, vox)
         g.D, self.id = np.full(g.n, 9.0, np.float32), np.full(g.n, -1, np.int16)
@@ -259,7 +262,8 @@ class Rock:
             D, k = None, 0.0
             if c.k > 0:                                                                    # worn: here nearly sharp, there round
                 f = np.sin                                                                 # (a cheap noise: waves of three directions)
-                q = 0.5 + 0.5 * f(X * 2.3 + seed) * f(Y * 1.45 + 2 * f(Y * 0.6)) * f(Z * 2.1 + 1.7) + 0.22 * f(X * 4.9 + 1) * f(Z * 4.3 + seed) * f(Y * 2.9)
+                w = 1.8 / size
+                q = 0.5 + 0.5 * f(X * 2.3 * w + seed) * f(Y * 1.45 * w + 2 * f(Y * 0.6 * w)) * f(Z * 2.1 * w + 1.7) + 0.22 * f(X * 4.9 * w + 1) * f(Z * 4.3 * w + seed) * f(Y * 2.9 * w)
                 q = np.clip(q, 0, 1).astype(np.float32)
                 k = np.broadcast_to(c.k * (0.45 + 3.4 * q ** 3), g.D[s].shape)
             for n, d in zip(c.N.astype(np.float32), c.D.astype(np.float32)):
@@ -529,23 +533,23 @@ def seen(P, N, eyes, slack=0.0):
 
 
 def rock(blocks, ground, seed, tris, snow_tris, vox=0.12, size=1.0, bury=0.7, dip=(0.22, -0.10), thick=0.6, warm=0.5, light=1.0, ice=0, paint_fn=None, mat="M_ToyStone", fine=True, limit=26, n_clefts=0, face=None, n_splinters=0,
-         gap=0.03, chips=1.0, inset=1.0, steps=0.34, wide=1.25, deep=0.115, mids=0.45, snow_ok=None, reach=((0.7, 0.35), (2.2, 0.45)), log=print, solids=(), eyes=None, keep=None, crumbs=2.0, under=None, keep_R=None, flat=(0.66, 0.90), less=None, ice_ok=None):
+         gap=0.03, chips=1.0, inset=1.0, steps=0.34, wide=1.25, deep=0.115, mids=0.45, snow_ok=None, reach=((0.7, 0.35), (2.2, 0.45)), log=print, solids=(), eyes=None, keep=None, crumbs=2.0, under=None, keep_R=None, flat=(0.66, 0.90), less=None, ice_ok=None, wear=0.10, splinter_ok=None, free=None):
     """today's blocks -> [(material, mesh)]. eyes = all places of the lens (n, 3); fine=False: the lighter one for the middle distance"""
     rs = np.random.RandomState(seed)
     dip = unit((dip[0], 1.0, dip[1]))
     cells, low = [], under or ground                                                   # under(x, z) = the lowest snow there: so deep it is broken into blocks, below it stays plain
     lo1 = lambda x, z: float(np.min(low(np.array([x]), np.array([z])))) - min(bury, 1.0)
     for b in blocks:
-        cells += split(rs, b, lo1, dip, size * getattr(b, "size", 1.0), gap, chips, inset, steps=steps, wide=wide, deep=deep, mids=mids)
+        cells += split(rs, b, lo1, dip, size * getattr(b, "size", 1.0), gap, chips, inset, steps=steps, wide=wide, deep=deep, mids=mids, wear=wear)
     holes = clefts(np.random.RandomState(seed + 5), blocks, size, n_clefts, lo1, face) if n_clefts else []
     if n_splinters and fine:
         at0 = lambda P: np.min([b.at(P) for b in blocks], 0)
         V = np.concatenate([c.V for c in cells])
-        cells += splinters(np.random.RandomState(seed + 6), at0, ground, n_splinters, size, np.array((np.median(V[:, 0]), 0, np.median(V[:, 2]))), 0.6 * max(np.ptp(V[:, 0]), np.ptp(V[:, 2])))
+        cells += splinters(np.random.RandomState(seed + 6), at0, ground, n_splinters, size, np.array((np.median(V[:, 0]), 0, np.median(V[:, 2]))), 0.6 * max(np.ptp(V[:, 0]), np.ptp(V[:, 2])), splinter_ok)
     lo, hi = np.min([c.box[0] for c in cells], 0), np.max([c.box[1] for c in cells], 0)
     X, Z = np.meshgrid(np.linspace(lo[0], hi[0], 24), np.linspace(lo[2], hi[2], 24))
     deep_, lo[1] = lo[1], max(lo[1], float(low(X.ravel(), Z.ravel()).min()) - 1.2)      # (the volume ends just under the snow; below it plain roots, see further down)
-    R = Rock(cells, lo - 5 * vox, hi + (5 * vox, thick + 6 * vox, 5 * vox), vox, holes, seed=seed)
+    R = Rock(cells, lo - 5 * vox, hi + (5 * vox, thick + 6 * vox, 5 * vox), vox, holes, seed=seed, size=size)
     near = [b.at for b in blocks]
     E = eyes[np.random.RandomState(1).permutation(len(eyes))[:140]] if eyes is not None else None
 
@@ -558,7 +562,7 @@ def rock(blocks, ground, seed, tris, snow_tris, vox=0.12, size=1.0, bury=0.7, di
             for f in near + list(solids):
                 d = np.minimum(d, f(q))
             o += w * np.clip(1 - d / r, 0, 1)
-        return np.clip(1 - o, 0, 1) * near_dark(P, N, R.g.at, ((0.16, 0.40), (0.5, 0.30), (1.3, 0.25)))
+        return np.clip(1 - o, 0, 1) * near_dark(P, N, R.g.at, [(q * min(1.0, max(0.35, size / 1.6)), w) for q, w in ((0.16, 0.40), (0.5, 0.30), (1.3, 0.25))])
 
     def off(P):
         o = P[:, 1] < ground(P[:, 0], P[:, 2]) - bury
@@ -589,6 +593,7 @@ def rock(blocks, ground, seed, tris, snow_tris, vox=0.12, size=1.0, bury=0.7, di
         S = snow_on(R, thick, flat, seed=seed, less=less)
         P, T = M.surface(S, snow_tris, lambda P: (R.g.at(P) < -0.10) | (P[:, 1] < low(P[:, 0], P[:, 2]) - 0.8) | (~snow_ok(P) if snow_ok else False) | (~seen(P, S.grad(P, 1.5), E, -0.5) if E is not None else False), crumbs if fine else 2 * crumbs)
         if len(T):
+            P = P if free is None else free(P)                                           # (free(P): pushes snow out of a space that must stay open)
             V, N, J, _ = M.normals(P, T, 80)
             parts = [[V, N, snow_paint(V, N, 0.30 + 0.70 * near_dark(V, N, R.g.at, ((0.3, 0.4), (0.9, 0.5)))), J]]
             if ice and fine:
