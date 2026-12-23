@@ -1,12 +1,13 @@
 # TINY TEAM 2 · planet 2 HOT & COLD: the fine kit (Blender C, 23 Dec 2026)
 The level is a zip that is the line of the split screen. Before the slider it is closed, behind him it is open. At the end it is closed, and the line between the two pictures falls.
-Files: `tinyteam2/models/hotcold.glb` (749 kB, 48 pieces and 44 far forms), `hotcold.json` (sizes, triangles, names), `tinyteam2/zip.js` (closes the zip in the game). Pictures: notes `tinyteam/future/c/planet2/2-level.jpg`, `3-pieces.jpg`.
-Axes as in the platform kit: y up, metres, the players walk to +z, **+x is on their LEFT = hot = Foxino**, -x = cold = Rob. Names: `hot-…` and `cold-…`, far form `…-far`.
+Files: `tinyteam2/models/hotcold.glb` (825 kB, 48 pieces, 44 far forms, 28 light forms for Low), `hotcold.json` (sizes, triangles, names), `tinyteam2/zip.js` (closes the zip in the game). Pictures: notes `tinyteam/future/c/planet2/2-level.jpg`, `3-pieces.jpg`.
+Axes as in the platform kit: y up, metres, the players walk to +z, **+x is on their LEFT = hot = Foxino**, -x = cold = Rob. Names: `hot-…` and `cold-…`, far form `…-far`. The land has a third form `…-low`: High shows near and far, Low shows far and low (`lowForms` below does it).
 
 ## Load
 ```js
-import { makeKit } from './kit.js?v=1'; import { makeZip } from './zip.js?v=1';
+import { makeKit } from './kit.js?v=1'; import { makeZip, lowForms } from './zip.js?v=1';
 const g = await loader.loadAsync('./models/hotcold.glb?v=1');          // not loadKit(): it keeps ONE file for all levels and would give you the platform kit
+if (low) lowForms(g.scene);                                               // only in Low, once, before makeKit
 const HC = makeKit(g.scene, { low });
 HC.add('hot-mesa-2', { x: 20, z: 24 }); HC.add('cold-mesa-2', { x: -20, z: 24 });
 const zip = makeZip(HC, ['start', 'closed', 'closed', 'bend-left', 'closed', 'closed', 'end'], { z: -6, low });
@@ -65,11 +66,12 @@ The land pieces have the same points on both sides, the halves of the planet are
 ## Triangles (packed file, test level of 48 m, kit.js picks near and far)
 | | one view | split screen, both halves together |
 |---|---|---|
-| this kit, High | 14,590 | 28,398 |
-| this kit, Low | 9,694 | 22,828 |
-| with gate, platforms, Foxino and Rob, High | 46,593 | 90,824 |
+| this kit, High | 23,352 | 39,116 |
+| this kit, Low | 9,366 | 22,636 |
+| with gate, platforms, Foxino (full body) and Rob, High | about 55,400 | about 101,500 |
+| the same with Foxino's light body | 38,208 | about 70,500 |
 
-Shadows are not in these numbers. First picture 14,046, last picture 13,644.
+The game gives Foxino the light body by itself when a picture has more than 82,000 triangles, and the full one again below 60,000. Shadows are not in these numbers. First picture 14,046, last picture 13,644.
 
 ## Build
 `bash go_hc.sh <work folder>` builds, checks (joints, pairs, teeth, triangles), packs and writes this file. `hc_lib.py` colours and shapes, `hc_zip.py`, `hc_slider.py`, `hc_land.py`, `hc_planet.py`, `build_hc.py`, `check_hc.py`; `hc_scenes.js`, `page.html`, `page-start.js` = the test pictures.
