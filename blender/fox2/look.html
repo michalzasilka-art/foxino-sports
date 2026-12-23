@@ -1,0 +1,13 @@
+<!doctype html>
+<!-- The new Foxino in the stadium's light, one or more of him (Blender A, not linked, not for publishing). LK.show([...]) -->
+<html lang="en"><head><meta charset="utf-8"><title>fox2 look</title></head><body style="margin:0"><canvas id="gl" style="position:fixed;inset:0"></canvas>
+<script type="module">
+import * as THREE from '/penalty/lib/three.module.min.js'; import { makeStage } from '/sports/toy/toystage.js?v=2'; import * as K from '/sports/toy/toykit.js?v=4'; import { loadFoxino } from '/sports/models/fox2/fox2.js?v=1'; import { loadFoxino as loadOld } from '/penalty/foxino-glb.js?v=3'; import { loadMoves } from '/penalty/foxmoves.js?v=3';
+const V = (x, y, z) => new THREE.Vector3(x, y, z), E = makeStage({ shadow: 6 }), W = K.toyWorld(E, 'stadium', { fog: [70, 260], ahead: V(0, 0, -1) }), R = E.renderer, g = new THREE.Mesh(K.paint(new THREE.BoxGeometry(60, 0.1, 60), 0x5cbf4b), K.toyMaterial('plastic', { vertexColors: true })); g.position.y = -0.05; g.receiveShadow = true; E.scene.add(g); E.step(0.02); W.update(0.02); R.setPixelRatio(1);
+const MV = { ball: await loadMoves('/penalty/models/pk2/foxino-ball.bin'), tennis: await loadMoves('/sports/tennis/models2/foxino-tennis3.bin') }; const L = [];
+window.LK = { THREE, E, R, L, MV, loadFoxino, loadOld,
+  async show(list) { for (const f of L.splice(0)) E.scene.remove(f.root); for (const o of list) { const f = await loadFoxino({ THREE, toyMaterial: K.toyMaterial, low: !!o.low, sport: o.sport || 'tennis' }); f.setKit(o.kit || null); f.root.position.set(o.x || 0, 0, o.z || 0); f.root.rotation.y = o.yaw || 0; f.clock = () => LK.t; E.scene.add(f.root); if (o.move) { f.P = MV[f.sport].on(f); f.P.set(o.move, o.t || 0); f.P.pose(); } L.push(f); } },
+  t: 0, tick(dt, n = 1) { for (let i = 0; i < n; i++) { LK.t += dt; for (const f of L) { if (f.P) f.P.update(dt); f.root.updateMatrixWorld(true); } } },
+  cam(x, y, z, tx, ty, tz, fov = 30) { const c = E.camera, w = innerWidth, h = innerHeight; R.setSize(w, h, false); c.aspect = w / h; c.fov = fov; c.position.set(x, y, z); c.lookAt(tx, ty, tz); c.updateProjectionMatrix(); R.shadowMap.enabled = true; R.info.reset && R.info.reset(); R.render(E.scene, c); return { calls: R.info.render.calls, triangles: R.info.render.triangles }; } };
+window.READY = 1;
+</script></body></html>
