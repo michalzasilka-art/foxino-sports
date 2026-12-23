@@ -29,8 +29,8 @@ def terraces():
     cliff = lambda P: np.where(P[:, 1] > -1.6, 2.25, 1.9) * 0 + (P[:, 2] - np.where(P[:, 1] > -1.6, 2.25, 1.8))
     near = Both(W.g, cliff)
     hid = lambda P: P[:, 2] < 1.5
-    r = rock_mesh(W, 1500, hid, near=near)
-    g = cushion_mesh(W, G, 620, hid, near=near)
+    r = rock_mesh(W, 1050, hid, near=near)
+    g = cushion_mesh(W, G, 480, hid, near=near)
     V, F = [], []
     for P, _, _, _, I in (r, g):
         F += (I + len(V)).tolist()
@@ -40,7 +40,10 @@ def terraces():
     b, rs = plants.Bag(), np.random.RandomState(8)
     for x, d in ((-3.75, 3.95), (-4.9, 4.2), (-7.9, 3.9), (-8.3, 2.9), (4.95, 3.55), (6.4, 3.8), (8.3, 3.1), (-6.4, 4.22), (7.6, 3.6)):
         h = ground_(x, d)
-        plants.tuft(b, np.array((x, h - .03, d)), rs, rs.uniform(.20, .34), 6, o=.95)
+        z, r5 = rs.uniform(.20, .34), np.random.RandomState(int(abs(x) * 100))
+        for _ in range(6 * 4):                                # (the flowers stay where they were with six blades)
+            rs.uniform()
+        plants.tuft(b, np.array((x, h - .03, d)), r5, z, 5, o=.95)
         if rs.uniform() < .6:
             for _ in range(2):
                 plants.flower(b, np.array((x + rs.uniform(-.25, .25), h - .01, d + rs.uniform(-.15, .05))), rs, hexl_(("#f7a8c4", "#ffd34f", "#fff4e6")[rs.randint(3)]), .085, .2, o=.95)
@@ -92,16 +95,16 @@ def build(node):
     for i, x in enumerate(LANES):
         P[('M', 'L', 'R', 'L')[i]].append(put(mat(CREW[i], 1.36, 1.04, .19), x, .86, (2, -2, 3, -3)[i], .4, -.01))
     # the shelf round his route: a pack at the pillar, a coil, a helmet; the table with the map; the crate of holds
-    P['M'] += [put(pack('teal', 'orange', 'yellow'), .30, .62, -18), put(coil('ropeb', seed=2), .88, 1.62, 40, .16, .01, 1.0), put(helmet('yellow'), .22, 1.48, 25, .08)]
+    P['M'] += [put(pack('teal', 'orange', 'yellow', lite=True), .30, .62, -18), put(coil('ropeb', seed=2, lite=True), .88, 1.62, 40, .16, .01, 1.0), put(helmet('yellow', lite=True), .22, 1.48, 25, .08)]
     H = .66
     t = camptable(1.22, .70, H)
     t.add(fix(trailmap(H, .74, .52)).move(loc=(-.08, -.03, 0))).add(fix(mug('red')).move(rot=(0, 0, 200), loc=(.38, .19, H))).add(fix(flask('blue')).move(loc=(.47, .24, H))).add(fix(lantern()).move(loc=(-.50, .24, H))).add(fix(mug('teal')).move(rot=(0, 0, -40), loc=(.48, -.14, H)))
-    P['M'] += [put(t, 3.14, 1.00, 4, .4), put(coil('rope', seed=5), 2.92, 1.52, 10, .16, .01, 1.05), put(crate(), 3.72, 1.86, 12, .2)]
+    P['M'] += [put(t, 3.14, 1.00, 4, .4), put(coil('rope', seed=5, lite=True), 2.92, 1.52, 10, .16, .01, 1.05), put(crate(), 3.72, 1.86, 12, .2)]
     # right: a pack, a helmet; on the terrace a tent, the little tree, a coil
-    P['R'] += [put(pack('purple', 'yellow', 'teal'), 5.80, .62, 14), put(helmet('orange'), 5.62, 1.52, -35, .1)]
-    P['R'] += [put(tent('orange', 'cream', .90, .74, 1.14), 7.25, 3.12, 10, .5), put(tree(1.45), 5.55, 3.02, 0, .1), put(coil('ropeb', seed=8), 6.02, 3.58, 60, .16, .01, 1.05)]
+    P['R'] += [put(pack('purple', 'yellow', 'teal', lite=True), 5.80, .62, 14), put(helmet('orange', lite=True), 5.62, 1.52, -35, .1)]
+    P['R'] += [put(tent('orange', 'cream', .90, .74, 1.14), 7.25, 3.12, 10, .5), put(tree(1.45, lite=True), 5.55, 3.02, 0, .1), put(coil('ropeb', seed=8, lite=True), 6.02, 3.58, 60, .16, .01, 1.05)]
     # left, on the shelf: a pack, a coil, the crate; on the terrace two tents, the fire with two logs, the lantern
-    P['L'] += [put(pack('orange', 'teal', 'cream'), -3.20, 1.12, -14), put(coil('rope', seed=11), -3.02, 1.62, 100, .16, .01, 1.05), put(crate(), -5.70, 1.42, -20, .2), put(helmet('blue'), -3.80, 1.80, 30, .1)]
+    P['L'] += [put(pack('orange', 'teal', 'cream', lite=True), -3.20, 1.12, -14), put(coil('rope', seed=11, lite=True), -3.02, 1.62, 100, .16, .01, 1.05), put(crate(), -5.70, 1.42, -20, .2), put(helmet('blue', lite=True), -3.80, 1.80, 30, .1)]
     P['L'] += [put(tent('teal', 'cream', .92, .74, 1.16, seed=1), -7.50, 3.10, -14, .5), put(tent('red', 'cream', .76, .66, 1.00, seed=2), -5.55, 2.98, 6, .4), put(fire(), -4.12, 3.50, 0, .05, .0, 1.12), put(log(.72, .10), -4.10, 2.86, 6, .2), put(log(.62, .09), -4.92, 3.86, -62, .2), put(lantern(), -6.48, 3.55, 0, .05, 0, 1.15)]
     # a line of plain little cloths from pole to pole
     for k, (x0, d0, x1, d1, c, h) in {'L': (-8.35, 2.62, -4.70, 2.58, 10, 1.95), 'R': (5.02, 2.62, 8.35, 2.72, 9, 2.30)}.items():
@@ -119,6 +122,6 @@ def build(node):
     N.append(node('Flames', flames(), at=f, gain=1))
     for k, (i, x, d, a) in enumerate(WHO):
         up = .0 if FOLK[i][0] != 'sit' else .0
-        N.append(node('Folk_%d_%s' % (k, FOLK[i][0]), man(*FOLK[i]).move(rot=(0, 0, a)), at=(x, -d, low(x, d, .1) + up), reach=.30))
+        N.append(node('Folk_%d_%s' % (k, FOLK[i][0]), man(*FOLK[i], lite=True).move(rot=(0, 0, a)), at=(x, -d, low(x, d, .1) + up), reach=.30))
     print('KIT items', sorted(COUNT, reverse=True))
     return N, {'Fire': f}
