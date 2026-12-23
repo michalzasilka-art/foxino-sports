@@ -57,6 +57,7 @@ sh run.sh wall2 24000 5      builds world2.py (about 100 s) and packs it to spor
 sh qa.sh wall-2              the asset check, one line for each fault
 node serve.cjs 5397          the real game with the walls in it (I use 5396; run it in the background)
 ```
+- run.sh takes the token for heavy jobs first and gives it back at the end: `ROLE=BG sh run.sh wall2 24000 5` for Blender G.
 - Copy `world1.py` to `world2.py`: blocks, `W.soften`, `R.apply(W)`, cushion, plants, `parts("W2", ...)`, `write_glb(".../wall-2.glb")`. Test coarse first: `sh run.sh wall2 9000 8` takes 30 s.
 - Page: `http://127.0.0.1:5397/sports/snow/index.html?sport=climb&seed=7&q=high&bot=1&botms=2500&pat=rrrrrr&wall=12` (`wall=12`: worlds 1 and 2 in, the others as today; `wall=0`: today's game).
 - In the console: `play()`, `await till(() => CL.S.me.bodyH > 22, 25000, 5)` runs the game five times as fast to 22 m and stops it there; `VIEW = [X, y, d, X, y, d]` moves the camera (from, to), `VIEW = null` gives it back; `await putWall()` loads your new file without a new start; `tris()` counts.
