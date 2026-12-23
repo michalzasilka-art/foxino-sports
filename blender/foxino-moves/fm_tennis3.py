@@ -7,7 +7,7 @@ The game puts legs, arms and changes together (sports/tennis/tennis2move.js)."""
 import fm_tennis as F0
 from fm_tennis import *
 from fm_tennis import tclip, F_TURN, F_UP, COIL_F, B_TURN, COIL_B, RDY, AIR_, OPEN, GRIP
-CLIPS = dict(F0.CLIPS); info = F0.info
+CLIPS = dict(F0.CLIPS); info = F0.info; CALM = True                 # (fm_pack.py: no joint turns faster than 20 degrees in a picture, the hit stays exact)
 
 W_F = P_(F_TURN, hips=(-.035, .500, -.04), pelvis=(-28, 10, 2), chest=(-50, 14, 3), head=(-6, -2, 0), handR=(.34, -.14, .74), rk=(1, -.20, .88, .30))
 W_B = P_(B_TURN, hips=(.035, .500, -.04), pelvis=(28, 10, -2), chest=(48, 14, -3), head=(6, -2, 0), handR=(-.22, -.24, .74), rk=(1, .24, .88, .20), join=(1, .125), curlL=(.78, .7))
@@ -85,4 +85,11 @@ def run(T=.54, v=3.4):
     return tclip(T, k, True, fps=60, speed=v)
 
 
-for n in ('run', 'wait_fore', 'wait_back', 'load_fore', 'load_back', 'fore', 'back', 'smash'): CLIPS[n] = globals()[n]()
+def warped(name, W, **k):
+    """an old move with another clock: W = [(new second, old second), ...]"""
+    a = F0.CLIPS[name]; g = lambda t: float(np.interp(t, *zip(*W))); return dict(a, T=W[-1][0], pose=lambda t: a['pose'](g(t)), fps=60, **k)
+def fist(): return warped('fist', [(0, 0), (.21, .14), (.38, .28), (.52, .40), (.65, .52), (.85, .72), (1.16, 1.)])
+def miss(): return warped('miss', [(0, 0), (.20, .13), (.36, .27), (.46, .36), (1.90, 1.8)])
+
+
+for n in ('run', 'wait_fore', 'wait_back', 'load_fore', 'load_back', 'fore', 'back', 'smash', 'fist', 'miss'): CLIPS[n] = globals()[n]()
