@@ -9,8 +9,9 @@ const WY = -0.6, C = 2.2, TOP = 3.6, ROOF = 7.1, ICE = LOOK.ice, H = LOOK.sink, 
 // the fields of water Rob can freeze: z of each row, and which of the three lanes there are
 const ROWS = [[4.1, 'lmr'], [6.3, 'lmr'], [8.5, 'lmr'], [75.1, 'lmr'], [77.3, 'lmr'], [85.1, 'lmr'], [87.3, 'lmr'], [92.5, 'lmr'], [94.7, 'lr'], [96.9, 'lmr']], LANE = { l: C, m: 0, r: -C };
 
+// the stars: 6 questions x 100 (40 later) + 300 at the end + 2 for every second left. 1 = the way finished, 2 = most of it right at once, 3 = good and quick
 export default {
-  id: 'l2', name: 'HOT AND COLD', room: 'sink', time: 210, stars: [300, 600, 850], how: 'Cross the kitchen sink. Fill the three glasses!',
+  id: 'l2', name: 'HOT AND COLD', room: 'sink', time: 300, stars: [540, 780, 1100], how: 'Cross the kitchen sink. Fill the three glasses!',
   powers: { a: { id: 'hot', name: 'HOT', icon: HOT }, b: { id: 'cold', name: 'COLD', icon: COLD } },
   at: { a: { x: 1.2, z: -6.5 }, b: { x: -1.2, z: -6.5 }, yaw: 0 },
 
@@ -36,8 +37,8 @@ export default {
     // ----- the three glasses with their taps
     const glass = (x, z, y, tap) => { const g = put(G, 'glass', { x, y, z, solid: false, cast: false }), t = put(G, 'tap', { x: x + tap * 11, y, z, yaw: tap > 0 ? Math.PI : 0, solid: false, lite: 1, cast: false }), w = G.add(new T.Mesh(G.paint(new T.CylinderGeometry(3.05, 2.35, 10, 28, 1).translate(0, 5, 0), LOOK.fill), G.mat(KIND.water, { vertexColors: true }))), s = G.add(new T.Mesh(new T.CylinderGeometry(0.75, 0.75, 1, 12, 1, true).translate(0, 0.5, 0), G.mat(KIND.wet, { color: LOOK.stream }))); w.position.set(x, y + 1.1, z); w.scale.y = 0.001; w.visible = s.visible = false; s.position.set(x, y + 1.1, z); void g; return { x, y, z, w, s, t, spout: y + 13.7, at: -9 }; };
     D.glass = [glass(9.6, 16.5, -3, 1), glass(-11, 42, -3, -1), glass(0, 119, -3, 1)];
-    const S = (n, z, y, f) => station(G, { x: 0, y, z, near: 6, done: (first) => { const g = D.glass[n]; g.at = G.T; D.full++; G.after(1.9, () => { G.big(['ONE GLASS IS FULL!', 'TWO GLASSES ARE FULL!', 'THREE FULL GLASSES!'][D.full - 1]); G.sfx.cheer && D.full === 3 && G.sfx.cheer(); if (f) f(first); }); } });
-    D.st = [S(0, 14, 0, () => { D.bowl.full = G.T; G.tell('a', 'The lid is <b>full</b> of water. Make <b>steam</b>!', { tag: 'YOU ARE HOT' }); G.tell('b', 'Go into the <b>steam</b>. It takes you <b>up</b>.', { tag: 'FOXINO IS HOT' }); }), S(1, 41.5, ROOF, () => { D.brush.up = G.T; for (const m of D.brush.bodies) G.free(m); }), S(2, 107, 0, () => { G.fx.confetti(new T.Vector3(0, 4, 112), 1.4, 40); G.after(2.2, () => G.win()); })];
+    const S = (n, z, y, f) => station(G, { x: 0, y, z, near: 6, goal: 'FILL THE GLASS: FIND THE OPPOSITE', done: (first) => { const g = D.glass[n]; g.at = G.T; D.full++; G.after(1.9, () => { G.big(['ONE GLASS IS FULL!', 'TWO GLASSES ARE FULL!', 'THREE FULL GLASSES!'][D.full - 1]); G.sfx.cheer && D.full === 3 && G.sfx.cheer(); if (f) f(first); }); } });
+    D.st = [S(0, 14, 0, () => { D.bowl.full = G.T; G.tell('a', 'The lid is <b>full</b> of water. Make <b>steam</b>!', { tag: 'YOU ARE HOT' }); G.tell('b', 'Go into the <b>steam</b>. It takes you <b>up</b>.', { tag: 'FOXINO IS HOT' }); }), S(1, 41.5, ROOF, () => { D.brush.up = G.T; for (const m of D.brush.bodies) G.free(m); }), S(2, 107, 0, () => { G.points(300, { x: 0, y: 3.4, z: 109 }); G.fx.confetti(new T.Vector3(0, 4, 112), 1.4, 40); G.after(2.2, () => G.win()); })];
 
     // ----- the steam: a lid with water, full when glass 1 is full
     { const x = 0, z = 18.4; G.cyl({ x, y: 0, z, r: 1.75, h: 0.14, color: H.lid, look: KIND.box, round: 0.05, seg: 28, name: 'lid' }); B.geo(new T.TorusGeometry(1.7, 0.11, 6, 28).rotateX(Math.PI / 2), H.rim, { x, y: 0.16, z, kind: KIND.box }); const w = G.add(new T.Mesh(new T.CylinderGeometry(1.6, 1.6, 0.05, 24), G.mat(KIND.water, { color: LOOK.fill }))); w.position.set(x, 0.15, z); w.visible = false; D.bowl = { w, x, y: 0.2, z, r: 1.5, heat: 0, full: 0, until: -9 }; }
