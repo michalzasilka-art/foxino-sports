@@ -1,0 +1,88 @@
+# TINY TEAM: how to write a level
+
+A level is one file in `tinyteam/levels/`. Copy `levels/test.js`: it uses every call once. Add the file to `levels.js` (it is already there for l1 to l8; raise its `?v=` when it changes). A file that does not exist is left out.
+
+## Look at it
+Any server that shows this folder's worktree over the site, then
+- `/tinyteam/?split=1&level=l3` one computer, two halves. `/tinyteam/?solo=1&level=l3` alone (Tab or a tap on the face swaps)
+- `/tinyteam/two.html?level=l3` two devices in one page, they talk inside the browser (`&mplag=80` = a slow line in ms, `&w=390&h=700` = size of each)
+- `&fast=1` no cards and no warm-up · `&hold=1` the hand clock: nothing moves until `TT.step(seconds)` (in two.html: `await TWO.step(seconds)`), so tests are the same every time
+- Console: `TT.G` is the G of the running level, `TT.P.a.pos`, `TT.open('l3')`, `TT.S`. In two.html: `TWO.a()`, `TWO.b()`
+- `/tinyteam/?test` shows the test room in the list
+
+## The one important thing
+**Your code runs on both devices** (and once in split screen and alone). Both must come to the same picture. So:
+1. `build(G)` must build the same on both. Chance only with `G.rnd(a, b)`, `G.pick(list)`, `G.shuffle(list)`, in `build`, in `start` or inside an event. Never `Math.random` for something that matters.
+2. Things that happen go through events: `G.emit('name', data)`, and `G.on('name', (data) => { … })` in `build` does it on both, in the same order. Also in split screen and alone, so write it once. Data = plain numbers, words and lists.
+3. Things a player causes are decided on **his** device: `if (!G.mine(who)) return;` then `G.emit(…)`.
+4. Things nobody causes (a wave comes, a new order) are decided by the host: `if (G.host && …) G.emit(…)`.
+5. `G.T` (seconds since the start) is the same on both, so everything that swings or drives should be calculated from `G.T`: `Math.sin(G.T * 2)`.
+
+`G.points`, `G.lose`, `G.win` count once, however many devices call them. Zones, items, gates, duels are events already.
+
+## The file
+```js
+export default {
+  id: 'l3', name: 'WHERE IS IT?', room: 'kids', time: 180, stars: [300, 550, 850],
+  how: 'One short line for the card before the start.',
+  powers: { a: { id: 'light', name: 'LIGHT', icon: '<svg viewBox="0 0 24 24">…</svg>' }, b: { … } },
+  at: { a: { x: 1, z: 0 }, b: { x: -1, z: 0 }, yaw: 0 },      // where they start; yaw 0 looks to +z
+  load(G) {},   // (optional, async: files it needs; the card is already on the screen)
+  build(G) {}, start(G) {}, update(G, dt) {}, power(G, who, on) {}, grab(G, who) {}, draw(G, rdt) {}, end(G) {},
+  took(G, who, item) {}, dropped(G, who, item) {}, fell(G, who) {},      // if you need them
+};
+```
+- `update` runs while the level is played, `draw` in every picture (only for looks), `end` once at the end.
+- `power(G, who, on)`: on both devices, `on` true when pressed and false when let go.
+- `grab(G, who)`: only on the device of the one who pressed, before the core does it. Return `true` = you did it.
+- Keep your own things in `G.data`. It is empty at every start.
+- Alone the clock has 1.5 times the time.
+
+One metre in the game is one centimetre of the house: a player is 1.5 m high, a cup is 9 m high. He runs 3.2 m/s and jumps on boxes up to 1.3 m high. x to his LEFT, y up, z ahead when yaw is 0 (a sign or model that looks to +z looks away from him).
+
+## Calls
+**Solids** (every one is a mesh; `mesh.solid` is its body; x, z = its middle, y = its foot)
+- `G.box({ x, y, z, w, h, d, yaw, color, solid, name, look, round, mesh })` · `G.cyl({ x, y, z, r, h, … })` · `G.ramp({ x, y, z, w, h, d, yaw, … })` rises from its -z edge to its +z edge
+- `color` a number; `look` 'plastic' (normal), 'shiny', 'wood', 'glow' …; `name: 'spoon'` = the English word that appears after a second beside it; `mesh` = your own model (its foot at y 0), `mesh: false` = an invisible wall (the lens goes through it, unless `cam: true`: do that at the border of your room, as high as what one sees there); `solid: false` = only to look at; `safe: false` = falling never brings him back to here; `cam: false` = the lens does not mind it
+- `G.mover(mesh, (t) => ({ x, y, z, yaw }))` drives by itself, whoever stands on it rides along. Give only what changes
+- `G.place(mesh, { x, y, z, yaw })` put it somewhere else · `G.free(mesh)` no longer solid · `G.remove(mesh)` away · `G.add(object)` anything else in the picture (all of it is cleared at the end)
+- `G.thing(part('butter', { size: 0.25 }), { x, y, z, yaw, name, safe, cam, cast })` a model of parts.js with its solid pieces (its `userData.solids`), and a cheap shadow. `m.bodies` = the solid pieces
+- `G.shade(model, solids?)` the shadow of a model from a few plain shapes instead of its thousands of triangles (`[{ t: 'box' | 'cyl', x, y, z, w, h, d, r, yaw }]`, in the model's own metres; `[]` = no shadow, for everything far away). `G.thing` does it by itself. The shadow costs as much as the picture, so use it for every model that is not a box
+- `G.veil(mesh)` decoration that is not solid: when it comes between the lens and a player, it is not drawn in his picture. Solid things stop the lens by themselves; with `cam: false` they are not drawn when they are in the way
+- `G.deep` how deep he falls until he comes back (-6)
+
+**Things to carry**
+- `const it = G.item({ id, word, mesh, x, y, z, weight: 1 | 2, r, h, data })`. The grab button picks up and puts down. Weight 2 needs both
+- `it.pos`, `it.by` (['a']), `it.held`, `it.up`, `it.data` · in code that runs on both: `it.set(x, y, z)`, `it.back()`, `it.lock(true)`, `it.show(false)`, `it.to(who or place, secs, high, done)` it flies: into his hands (when they are empty) or to a place
+- `it.word` its English word; `it.wordFor = 'a'` only he sees the word. While a gate asks, no words appear beside things; `G.quiet = true` = none at all (set it while a station of yours asks, then `false`)
+- `G.zone({ x, y, z, w, d, h, yaw } or { x, y, z, r, h }, (who) => {})` a player came in. With `what: 'item'`: `(item) => {}` a thing was put there. Both on both devices
+
+**Words**
+- `G.tell(who, html, { tag, warn })` his private card, `null` = away. `<b>` = the important word
+- `const g = G.gate({ x, y, z, yaw, wall: 22 })` the word gate: 5.5 m wide, 3.2 m high, you come from its -z side; `wall` = the whole width it closes, or `[from, to]` in the gate's own x when the gate is not in the middle. Only one gate asks at a time; when both walk away the cards wait. The core asks, changes the roles, shows both cards and gives the points. `g.then((first) => {})`, first = right at the first try. Also `g.open`, `near: 7`, `points: [100, 40]`, `reader: 'a'`, `once: true` (one try, then true or false), `q: { before, after, right, words: [{ text }, …3], correct: 1 }` your own sentence
+- `G.sign({ text, w, h, color, back })` a mesh with a word on it, `sign.say('new')`. It looks to +z
+- `G.only('b', object)` only this player sees it (`null` = both): in split screen only in his half
+- `G.say(who, text)` a word over his half · `G.big('WELL DONE!', 'small line')` over the whole picture
+- `G.card(who, slot, html, tag)` a second card with a name of your own
+
+**Points and time**
+- `G.points(n, at)` · `G.lose(seconds, at)` · `G.left` · `G.win()` = done before the time is over (2 points for every second left) · time over = the end by itself. `at` = a player, item, mesh or place, where the number jumps up
+- `G.after(seconds, fn)` later, in the time of the level
+
+**Players** `G.P.a`, `G.P.b` = `{ pos, vel, yaw, ground, carry, on, safe }`, only read them
+- `G.mine(who)` does he belong to this device · `G.moves(who)` is he steered just now (alone: only one is) · `G.other(who)` · `G.me` 'a', 'b' or 'ab' · `G.host` · `G.mode` 'solo', 'split', 'room' · `G.active` alone: who is steered
+- On both devices: `G.launch(who, height, { x, z })` throws him up · `G.pull(who, { x, y, z }, { speed, done })` pulls him there · `G.put(who, { x, y, z }, yaw)` · `G.back(who)` as if he had fallen · `G.freeze(who, true)` · `G.speed(who, 1.5)`
+- `G.near(who, mesh or item or place, metres)` · `G.pose(who, 'hang' | 'pull' | 'push' | 'sit' | 'hold' | '')` · `G.act(who, 'use' | 'press' | 'throw' | 'grab')` · `G.hot(who, 'power', true)` his button glows
+
+**Together**
+- `G.emit(name, data)`, `G.on(name, fn)`, `G.set(key, value)`, `G.get(key)`, `G.watch(key, fn)`
+
+**Side contest** (one in a level, never needed for the stars; not there alone)
+- `G.duel({ x, y, z, name: 'POP THE BUBBLES', how: 'one short line', secs: 20, start(d) {}, update(d, dt) {}, end(d) {} })`: a golden bell; it starts when both stand at it. `d.add(who, 1)` counts (only the host's call counts, so call it inside an event), `d.on`, `d.left`, `d.score`
+
+**Lens and looks**
+- `G.view = { dist: 6.4, pitch: 0.36, high: 1.3, fov: 0 }` change it in `build` for a bigger or smaller room
+- `G.mat(kind, { color or vertexColors: true })`, `G.paint(geometry, color)`, `G.roundBox(w, h, d, r)`, `G.PALETTE`, `G.THREE`, `G.fx` (dust, confetti, hit), `G.sfx`, `G.snd.play('bell')` (the names are in sound.js), `G.E` (the stage). Light and sky come from `room` in `rooms.js`
+- At most 60,000 triangles in one picture, 90,000 in split screen (`TT.step(0)` gives [triangles, draws])
+
+**Test bot** `G.bot('a', [{ x, z, near, hop, jump, power, grab, wait, until, max }, …])` walks a list of places (`to: () => place` = one that moves) and steps aside when something is in his way; `power: 'hold'` keeps it pressed for `wait` seconds. `G.botDone`, `TT.S.botLate` = how often he did not arrive.
