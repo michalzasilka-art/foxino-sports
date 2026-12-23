@@ -21,6 +21,7 @@ import { makeNet } from './net.js?v=2';
 import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=6';
 import { makeFigures } from './figs.js?v=3';
 import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=9';
+import { makeScatter } from './scatter.js?v=1';
 import { startScene, loadStart } from './start.js?v=7';
 import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from './future.js?v=1';
 import { skin } from './skin.js?v=1';
@@ -111,6 +112,8 @@ const G = { DAY, THREE, E, W, P, FIG, S, HUD, NET, fx: FX, sfx, snd: SND, MOVE, 
   near(w, o, r = 1.5) { const p = P[w].pos; if (o.solid) return W.near(o.solid, p.x, p.y + 0.7, p.z) < r; const q = o.pos || o.position || o; return Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) < r; },
   // side contests: both at the same thing, it is his who stands closer:  for (const w of G.nearer(x, z)) if (G.mine(w) && …)
   nearer(x, z) { const d = (w) => Math.hypot(P[w].pos.x - x, P[w].pos.z - z); return d('b') < d('a') ? ['b', 'a'] : ['a', 'b']; },
+  // hundreds of small things that roll and scatter when somebody runs through them: const S = G.scatter({ shapes: ['ball'], colors: [...] }); S.fill({ x, y, z, w, d, n }) (all about it: scatter.js)
+  scatter(o) { const s = makeScatter(G, o); G._scat.push(s); return s; },
   item: (o) => makeItem(o), zone(o, f) { const z = { ...o, f, in: new Set(), what: o.what || 'player' }; G.zones.push(z); return z; }, gate: (o) => makeGate(G, o), wall: (o) => makeWall(G, o), duel: (o) => makeDuel(G, o),
   // a test bot: a list of places [{ x, z (or to: () => a place that moves), near, jump, power, grab, wait, until, hop }], done one after the other
   bot(w, l) { BOT[w] = l.map((x) => ({ ...x })); }, get botDone() { return !(BOT.a || []).length && !(BOT.b || []).length; } };
@@ -294,7 +297,7 @@ function clearLevel() {
   S.reel = null; S.wide = null; HUD.line(1); Object.assign(LINE, { k: 0.5, a: 0, k1: 0.5, a1: 0 }); if (S.film) { S.film = null; layout(); E.camera.layers.enableAll(); } NIGHT.close(); if (START) { START.close(); START = null; } if (day) { DAY.close(); day = false; }
   // every picture of the level leaves the graphics chip, also one that a level file keeps for the next time (it is sent there again when it is drawn again): else an evening of eight levels fills a phone
   const pics = new Set(), all = new Set([...Object.values(LIGHT), ...Object.values(LIGHT2)].map((u) => u && u.value)), pic = (t) => { if (t && t.isTexture && !t.isRenderTargetTexture && !all.has(t)) pics.add(t); };   // (all = the pictures of the light itself: every room uses them)
-  G.root.traverse((o) => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { pic(m.map); pic(m.alphaMap); for (const U of [m.uniforms, m.userData.U]) if (U) for (const k in U) pic(U[k] && U[k].value); if (m.map && m.map.isCanvasTexture && (m.isMeshBasicMaterial || o.userData.own)) m.dispose(); } }); for (const t of pics) t.dispose(); G.root.clear(); W.clear(); SID = 0; Object.assign(G, { _gates: [], _duels: [], _mv: [], _veil: [], quiet: false, items: [], zones: [], named: [], later: [], deep: -6, view: { ...VIEW0 }, data: {} }); HUD.clear(); FX.clear(); evReset(); TOLD.a = TOLD.b = null; BOT.a = BOT.b = null;
+  G.root.traverse((o) => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { pic(m.map); pic(m.alphaMap); for (const U of [m.uniforms, m.userData.U]) if (U) for (const k in U) pic(U[k] && U[k].value); if (m.map && m.map.isCanvasTexture && (m.isMeshBasicMaterial || o.userData.own)) m.dispose(); } }); for (const t of pics) t.dispose(); G.root.clear(); W.clear(); SID = 0; for (const q of G._scat || []) q.close(); Object.assign(G, { _scat: [], _gates: [], _duels: [], _mv: [], _veil: [], quiet: false, items: [], zones: [], named: [], later: [], deep: -6, view: { ...VIEW0 }, data: {} }); HUD.clear(); FX.clear(); evReset(); TOLD.a = TOLD.b = null; BOT.a = BOT.b = null;
   for (const w of PEOPLE) { Object.assign(P[w], man(w), { far: S.mode === 'room' && S.me !== w }); if (FIG[w]) { FIG[w].pose = FIG[w].mood = ''; FIG[w].visible(true); } } }
 function card(D) { const c = $('ttCard'); c.querySelector('.kicker').textContent = `LEVEL ${LEVELS.findIndex((x) => x.level === D) + 1}`; c.querySelector('h2').textContent = D.name; c.querySelector('.pw').innerHTML = PEOPLE.map((w) => `<div><em style="background-image:url(${FACE[w]})"></em>${esc(S.names[w])}<span>${D.powers[w].icon || ''}${esc(D.powers[w].name)}</span></div>`).join(''); c.querySelector('.how').textContent = D.how || ''; c.classList.remove('hidden'); }
 const movers = () => { for (const m of G._mv) { const s = m.solid; if (s) { m.position.set(s.x + (s.dx || 0), s.y + (s.dy || 0), s.z + (s.dz || 0)); m.rotation.y = s.yaw; } } };
@@ -374,7 +377,7 @@ function frame(dt, rdt) {
   if (S.phase === 'menu') { idle(rdt); return; } const D = S.level; if (!D || S.phase === 'build') return; if (S.phase === 'play' || S.film) S.T += dt; if (S.phase === 'play' && !S.paused) S.left = Math.max(0, S.left - dt); W.clock(S.T); movers();
   for (const w of PEOPLE) player(w, dt); flush(); items(dt); if (S.phase === 'play') { zones(); for (const g of G._gates) g._tick(dt, rdt); for (const d of G._duels) d._tick(dt, rdt); for (let i = 0; i < G.later.length; i++) if (S.T >= G.later[i].t) run(G.later.splice(i--, 1)[0].f); if (D.update) run(D.update, G, dt); flush(); }
   if (S.phase === 'play') SND.mood({ beat: S.left < 30 ? 1 : 0.4 }); if (S.phase === 'end') { S.endT -= rdt; if (S.endT <= 0) result(); } if (S.phase !== 'play') for (const v of VIEWS) { v.yaw += turnTo(v.yaw, v.last ?? v.yaw) * (1 - Math.exp(-2.2 * rdt)); v.free = 1; } drift(rdt); if (!S.film) { for (const v of VIEWS) lens(v, rdt); wideLens(rdt); }
-  figures(dt, rdt); if (D.draw) run(D.draw, G, rdt); if (S.film) shoot(VIEWS[0], rdt); labels(rdt); HUD.time(S.left); E.focusAt.copy(S.film ? S.film.at : S.wide && S.wide.k > 0.5 ? S.wide.at : P[VIEWS[0].who].pos); if (S.phase === 'play' && S.left <= 0 && host()) finish(false); }
+  figures(dt, rdt); if (D.draw) run(D.draw, G, rdt); if (G._scat.length) { const l = lensesNow().map((v) => v.cam); for (const q of G._scat) q.update(rdt, [P.a, P.b], l); } if (S.film) shoot(VIEWS[0], rdt); labels(rdt); HUD.time(S.left); E.focusAt.copy(S.film ? S.film.at : S.wide && S.wide.k > 0.5 ? S.wide.at : P[VIEWS[0].who].pos); if (S.phase === 'play' && S.left <= 0 && host()) finish(false); }
 
 // ---------- the menu: both stand on a table and look at you
 const hideScreens = () => { for (const id of ['start', 'ttRoom', 'ttList', 'ttEnd', 'end', 'ttCard']) $(id).classList.add('hidden'); };
