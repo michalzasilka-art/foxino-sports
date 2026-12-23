@@ -104,7 +104,7 @@ export default {
   // what the glove would catch now: food, a handle, or Rob when Foxino stands higher
   target(G) {
     const D = G.data, p = G.P.a, fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let b = null, bs = 1e9; if (p.out || D.busy || D.fin) return null;
-    const look = (q, r, more = 0) => { const dx = q.x - p.pos.x, dy = q.y - p.pos.y, dz = q.z - p.pos.z, d = Math.hypot(dx, dz); if (d < 1.4 || d > REACH) return; const c = (dx * fx + dz * fz) / d; if (c < 0.74) return; const s = d * 0.45 + Math.acos(Math.min(1, c)) * 9 + more; if (s >= bs) return; const L = Math.hypot(dx, dy, dz); if (G.W.ray({ x: p.pos.x, y: p.pos.y + 1.1, z: p.pos.z }, { x: dx / L, y: (dy - 0.6) / L, z: dz / L }, L, 0.02) < L - 1.3) return; bs = s; b = { ...r, pos: q }; };
+    const look = (q, r, more = 0) => { const dx = q.x - p.pos.x, dy = q.y - p.pos.y, dz = q.z - p.pos.z, d = Math.hypot(dx, dz), up = r.h != null && d < 2.2; if ((d < 1.4 && !up) || d > REACH) return; const c = up ? 1 : (dx * fx + dz * fz) / d; if (c < 0.74) return; const s = d * 0.45 + Math.acos(Math.min(1, c)) * 9 + more; if (s >= bs) return; const L = Math.hypot(dx, dy, dz); if (G.W.ray({ x: p.pos.x, y: p.pos.y + 1.1, z: p.pos.z }, { x: dx / L, y: (dy - 0.6) / L, z: dz / L }, L, 0.02) < L - 1.3) return; bs = s; b = { ...r, pos: q }; };
     if (!p.carry) for (const it of G.items) if (!it.locked && !it.held && !it.fly && !it.data.off && it.mesh.visible && it.pos.y > -0.5) look(it.pos, { it });
     D.handles.forEach((h, i) => { if (h.to[1] > p.pos.y + 1 || (Math.abs(h.to[1] - p.pos.y) < 1 && Math.hypot(h.x - p.pos.x, h.z - p.pos.z) > 5)) look(h.pos, { h: i }, 1); }); if (p.pos.y > 1 && p.pos.y - G.P.b.pos.y > 1) look(G.P.b.pos, { w: 'b' }, 4); return b;
   },
@@ -114,7 +114,7 @@ export default {
     // food floats; what is on a belt rides to the kicker, and that throws it onto the tray
     for (const it of G.items) { const q = it.data; if (it.held || it.fly || q.off || it.locked) continue; const f = q.way ? q.way(G.T) : q.f; it.pos.set(f.x, f.y + 0.09 * Math.sin(G.T * 1.4 + q.ph), f.z); it.vy = 0; it.rest = false; it.on = null; it.yaw += dt * 0.35; }
     D.rides = D.rides.filter((r) => { const b = D.belts[r.i], u = (G.T - r.t) * b.v, it = r.it; if (it.held || it.fly) return false; it.data.f = { x: b.from[0] + b.ux * u, y: 0.62, z: b.from[2] }; if (u < b.L) return true; D.kickT = G.T; D.kickI = r.i; G.snd.play('boing'); it.to(V(TRAY.x + (r.i ? -0.8 : 0.8), 0.25, TRAY.z), 0.95, 2.6); return false; });
-    for (const w of ['a', 'b']) { const p = G.P[w]; if (!G.mine(w) || p.out) continue;
+    for (const w of ['a', 'b']) { const p = G.P[w]; if (!G.mine(w) || p.out) continue; const v = p.carry && p.carry.weight > 1 ? 1.95 : 1.35; if (p.speed !== v) G.speed(w, v);   // (a big thing has no weight, it is only too big for one)
       // the pad throws up whoever steps on it
       const s = D.spring; if (s && !D.fin && G.T > s.at && p.vel.y <= 0 && G.T - (D['l' + w] || 0) > 0.45 && Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < 0.8 && p.pos.y > s.y - 0.1 && p.pos.y < s.y + 0.45) { D['l' + w] = G.T; G.emit('boing', { w }); }
       // hover: JUMP held in the air (a stand-in until the engine does it)
