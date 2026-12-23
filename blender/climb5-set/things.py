@@ -163,9 +163,9 @@ def trailmap(z, w=.62, d=.44):
     def cell(x, y, k):
         e = .01
         n = V3(((curl(x - e, y) - curl(x + e, y)), (curl(x, y - e) - curl(x, y + e)), 2 * e)) * k
-        return g.v((x, y, z + curl(x, y) + (.0 if k > 0 else -.003)), n)
+        return g.v((x, y, z + curl(x, y) + (.0 if k > 0 else -.0005)), n)
     for k in (1, -1):
-        R = [[cell((i / nx - .5) * w, (j / ny - .5) * d, k) for i in range(nx + 1)] for j in range(ny + 1)] if k > 0 else [[cell((i / 4 - .5) * w, (j / 3 - .5) * d, k) for i in range(5)] for j in range(4)]
+        R = [[cell((i / nx - .5) * w, (j / ny - .5) * d, k) for i in range(nx + 1)] for j in range(ny + 1)] if k > 0 else [[cell((i / 7 - .5) * w, (j / 5 - .5) * d, k) for i in range(8)] for j in range(6)]
         for a, b in zip(R, R[1:]):
             g.strip(a, b, False)
 
@@ -327,7 +327,7 @@ def tree(H=1.25, seed=1, lights=True, snow=0.0):
             c = ('red', 'gold', 'blue')[i % 3]
             g.add(lathe([(0, -.030), (.021, -.021), (.030, 0), (.021, .021), (0, .030)], 8).move(loc=skin(a, z, .012)).look(c, fn=lambda p, nn, h, d, c=c: (c, .55 + .4 * nn.z, d * .5), mat='M_ToyShiny'))
         P = [(math.cos(math.pi / 2 + math.pi * i / 5) * (.085 if i % 2 == 0 else .038), math.sin(math.pi / 2 + math.pi * i / 5) * (.085 if i % 2 == 0 else .038)) for i in range(10)]
-        s = extrude(round_outline(P, .006, 1), .034, .010, True).move(loc=(0, -.017, H + .035))
+        s = extrude(round_outline(P, .006, 1), .034, .010, True).move(loc=(0, -.017, H * .975 + .020))
         g.add(s.look('gold', h=.7, ao=0, mat='M_ToyGlow'))
     return g
 

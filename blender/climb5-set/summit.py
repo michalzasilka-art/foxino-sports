@@ -2,6 +2,7 @@
 Seen three ways: from 4 m in front of him, straight in (d falls): podium, deck, the last horn with the flag, the sun behind it; from behind the podium out over the edge (d rises); from below while he climbs.
 The snow field is flat (y 0) where they walk (routes +-0.6 to d -2.6) and under the podium (d -3). Free for the podium's lens: |x| < 1.8 above 0.5 m from d -12.5 to -4."""
 from things import *
+from toy_lib import geodesic
 from folk import FOLK, man
 from rock import Block as B, Stone, Wall, shade
 from dress import rock_mesh, cushion_mesh, game, soft
@@ -102,10 +103,10 @@ STEPS = ((0.0, 1.0, 'gold', 'purple'), (1.12, .70, 'white', 'teal'), (-1.12, .45
 
 
 def medal(c, r, star):
-    g = lathe([(r, 0), (r, .014), (r * .97, .034), (r * .88, .038), (r * .80, .022), (r * .70, .022), (r * .62, .032), (0, .032)], 20).look(c, fn=lambda p, n, h, d: (c, .52 + .22 * n.z + .16 * p.y / r, 0), mat='M_ToyGlow')
+    g = lathe([(r, 0), (r, .014), (r * .97, .034), (r * .88, .038), (r * .80, .022), (r * .70, .022), (r * .62, .032), (0, .032)], 20).look(c, fn=lambda p, n, h, d: (c, .58 + .22 * n.z + .14 * p.y / r, 0), mat='M_ToyFar')
     if star:
         P = [((r * (.52 if i % 2 == 0 else .23)) * math.sin(i * math.pi / 5), (r * (.52 if i % 2 == 0 else .23)) * math.cos(i * math.pi / 5)) for i in range(10)]
-        g.add(extrude(round_outline(P[::-1], .012, 1), .020, .006).move(rot=(-90, 0, 0)).move(loc=(0, 0, .052)).look('white', h=.85, ao=0, mat='M_ToyGlow'))
+        g.add(extrude(round_outline(P[::-1], .012, 1), .020, .006).move(rot=(-90, 0, 0)).move(loc=(0, 0, .052)).look('white', h=.95, ao=0, mat='M_ToyFar'))
     return g
 
 
@@ -142,7 +143,7 @@ def deck(w=3.0, dp=2.3, h=.42):
         u = -w / 2 + (i + .5) * w / n
         g.add(rbox(w / n - .022, dp + .05 * math.sin(i * 2.3), .055, .012, 1, z0=h - .055).move(rot=(0, 0, .25 * math.sin(i * 4.1))).move(loc=(u, 0, 0)).look('plank', fn=lambda p, n_, hh, d, i=i: ('plank', .52 + .13 * math.sin(i * 5.7) + .22 * n_.z, d * .8)))
     for y in (-dp / 2 + .16, dp / 2 - .16):
-        g.add(rbox(w + .06, .11, .13, .02, 1, z0=h - .185).move(loc=(0, y, 0)).look('board', ao=.8))
+        g.add(rbox(w + .06, .11, .13, .02, 1, z0=h - .181).move(loc=(0, y, 0)).look('board', ao=.8))
     P = [(-w / 2 + .07, -dp / 2 + .10), (-w / 2 + .07, .0), (-w / 2 + .07, dp / 2 - .07), (-w / 6, dp / 2 - .07), (w / 6, dp / 2 - .07), (w / 2 - .07, dp / 2 - .07), (w / 2 - .07, 0), (w / 2 - .07, -dp / 2 + .10)]
     for x, y in P:
         g.add(rbox(.105, .105, h + .98 + 1.4, .022, 1, z0=-1.4).move(loc=(x, y, 0)).look('board', fn=lambda p, n_, hh, d: ('board', .35 + .3 * p.z + .15 * n_.z, d * .8)))
@@ -236,13 +237,58 @@ def hazy(C, r, P, near=22, far=420, k=.74):
     return C * (1 - t) + air * t
 
 
+def heads(sea):
+    """round heads that rise out of the sea of clouds: balls that cut into each other -> (points, colours, faces, which quarter)"""
+    rs, out = np.random.RandomState(5), []
+    for i in range(18):
+        a = (i + rs.uniform(-.3, .3)) / 18 * 2 * math.pi
+        r = (24, 47, 33, 66)[i % 4] * rs.uniform(.92, 1.08)
+        s = min(5.4, .085 * r + 1.0) * rs.uniform(.85, 1.15)
+        t = np.array([-math.sin(a), 0, math.cos(a)])                                   # along the ring: the head is wider than high
+        o = np.array([r * math.cos(a), 0, r * math.sin(a) - 5])
+        ring = o[None] + s * np.array([(math.cos(b), 0, math.sin(b)) for b in np.arange(8) * math.pi / 4])
+        o[1] = float(np.mean(sea(ring[:, 0], ring[:, 2]))) + .10 * s
+        B = [(o, s, 3)]
+        w = 1 if i % 2 else -1                                                         # its high side: left, right, left ...
+        for k, (u, h, q) in enumerate(((-.86, -.16, .80), (.90, -.10, .62), (-1.62, -.22, .56), (1.50, -.20, .44), (.62, .10, .74))):
+            u = u * w
+            B.append((o + t * u * s * rs.uniform(.92, 1.08) + np.array([0, h * s, 0]) + np.array([math.cos(a), 0, math.sin(a)]) * rs.uniform(-.35, .25) * s, q * s * rs.uniform(.9, 1.1), 3 if q > .5 else 2))
+        for j, (c, q, fr) in enumerate(B):
+            V, F = geodesic(fr)
+            V, F = np.array([tuple(v) for v in V]), np.array(F)
+            P = c + V * q
+            m = P[F].mean(1)
+            lie = P[:, 1] - sea(P[:, 0], P[:, 2])                                      # how high over the sea
+            keep = lie[F].max(1) > -.25
+            for jj, (c2, q2, _) in enumerate(B):
+                if jj != j:
+                    keep &= np.linalg.norm(P[F] - c2, axis=2).max(1) > q2 * .99
+            F = F[keep]
+            l = np.clip(V @ np.array(SUN) * 1.15, -.2, 1)
+            v = np.clip((lie + .3) / (1.25 * s), 0, 1)
+            near = np.min([np.linalg.norm(P - c2, axis=1) - q2 for jj, (c2, q2, _) in enumerate(B) if jj != j], axis=0)
+            C = hx('#8a9ee0')[None] * np.ones((len(P), 1))
+            C = C + (hx('#b7c6f3') - C) * sst(.02, .45, v)[:, None]
+            C = C + (hx('#fffdf8') - C) * (sst(.10, .72, l + .25 * V[:, 1]) * (.30 + .70 * sst(.10, .55, v)))[:, None]
+            C = C + (hx('#a3b3ea') - C) * (.55 * sst(.16 * s, 0, near))[:, None]
+            C = C + (hx('#aebff0') - C) * (.7 * sst(.12 * s, 0, lie))[:, None]
+            C = hazy(C, np.hypot(P[:, 0], P[:, 2]), P)
+            u, F = np.unique(F, return_inverse=True)
+            F = F.reshape(-1, 3)
+            w = np.cross(P[u][F][:, 1] - P[u][F][:, 0], P[u][F][:, 2] - P[u][F][:, 0])
+            flip = (w * V[u][F].mean(1)).sum(1) < 0
+            F[flip] = F[flip][:, ::-1]
+            out.append((P[u], C[u], F, int(math.floor((math.degrees(math.atan2(o[0], -o[2])) + 45) / 90)) % 4))
+    return out
+
+
 def clouds():
     """a sea of round clouds all round, 9 m below: one sheet with every ball rounded in; seen from above only"""
     rs = np.random.RandomState(12)
     R = [13.5]
     while R[-1] < 620:
-        R.append(R[-1] * (1.072 if R[-1] < 90 else 1.14))
-    R, na = np.array(R), 126
+        R.append(R[-1] * (1.085 if R[-1] < 90 else 1.15))
+    R, na = np.array(R), 112
     balls = []
     r = 15.0
     while r < 520:
@@ -293,12 +339,17 @@ def clouds():
             for t in T:
                 p, q, s = P[list(t)]
                 I.append(t if np.cross(q - p, s - p)[1] > 0 else (t[0], t[2], t[1]))
-    I = np.array(I)
+    I, HD = np.array(I), heads(lambda x, z: height(x, z + 5) * np.minimum(1, 5.2 / (.2 * np.hypot(x, z + 5) + 1.7) / .8) * .95 + CLOUD - .012 * np.maximum(0, np.hypot(x, z + 5) - 14) ** .9)
     m = P[I].mean(1)
     k = np.floor((np.degrees(np.arctan2(m[:, 0], -m[:, 2])) + 45) / 90).astype(int) % 4      # 0 behind the horn, 1 right, 2 over the edge, 3 left
     for q in range(4):
         u, i = np.unique(I[k == q], return_inverse=True)
-        out.append(raw(P[u], C[u], i))
+        PP, CC, II, c0 = [P[u]], [C[u]], [i.reshape(-1, 3)], len(u)
+        for p, c, f, w in HD:
+            if w == q:
+                PP.append(p), CC.append(c), II.append(f + c0)
+                c0 += len(p)
+        out.append(raw(np.concatenate(PP), np.concatenate(CC), np.concatenate(II)))
     return out
 
 

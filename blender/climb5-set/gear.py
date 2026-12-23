@@ -12,8 +12,8 @@ def steel(p, n, h, d):
 
 def bolt(at, r=.0135, low=False):
     """a round steel head with a hexagon in it, looking at the lens"""
-    g = lathe([(r * 1.35, -.004), (r * 1.35, .002), (r * 1.12, .0055), (r * .62, .006)], 10).look('metal', fn=steel)
-    g.add(lathe([(r * .60, .0062), (r * .56, .002), (0, .0018)], 6).look('dark', h=.35))
+    g = lathe([(r * 1.35, -.004), (r * 1.35, .002), (r * 1.12, .0055), (r * .62, .006), (0, .006)], 10).look('metal', fn=steel)
+    g.add(lathe([(r * .60, .0055), (r * .57, .0074), (0, .0074)], 6).look('dark', h=.35))
     return g.move(rot=(90, 0, 0)).move(loc=at)
 
 
@@ -239,7 +239,7 @@ def karabiner(col='orange', s=1.0, seg=3):
     P = [(-.026, 0, -.008), (0, 0, .006), (.024, 0, -.004), (.030, 0, -.022), (.026, 0, -.060), (.018, 0, -.105), (0, 0, -.120), (-.020, 0, -.112), (-.029, 0, -.092), (-.031, 0, -.050)]
     g = loop(smooth_path(P, seg, True), .0068, 7).look(col, fn=lambda p, n, h, d: (col, .45 + .4 * n.z + .25 * max(0, -n.y), d), mat='M_ToyShiny')
     a, b = V3((.0305, 0, -.030)), V3((.0215, 0, -.092))
-    g.add(tube([a, a.lerp(b, .25), a.lerp(b, .25), a.lerp(b, .72), a.lerp(b, .72), b], [.0074, .0074, .0100, .0100, .0074, .0074], 8, False).look('metal', fn=steel, mat='M_ToyShiny'))
+    g.add(tube([a, a.lerp(b, .25), a.lerp(b, .25), a.lerp(b, .72), a.lerp(b, .72), b], [.0084, .0084, .0108, .0108, .0084, .0084], 8, False).look('metal', fn=steel, mat='M_ToyShiny'))
     return g.move(scale=s) if s != 1 else g
 
 
@@ -316,16 +316,16 @@ def icetool(grip=False):
     if grip:
         R = [.0150 + .0030 * math.sin(i * 1.55) for i in range(8)]
         g = tube(smooth_path([(0, .0035, -.070), (0, .001, -.010), (0, -.003, .058)], 4)[:9], [.0190, .0180, .0172, .0186, .0174, .0188, .0176, .0190, .0172], 9).look('hold', fn=lambda p, n, h, d: ('hold', .55 + .3 * max(0, -n.y) + .1 * n.z, d))
-        o = round_outline([(.018, -.090), (-.052, -.078), (-.054, -.066), (-.016, -.062), (.018, -.066)], .006, 2)      # the rest for the little finger, and one more for the upper hand
+        o = round_outline([(.018, -.090), (-.052, -.078), (-.054, -.066), (-.016, -.062), (.018, -.066)][::-1], .006, 2)      # the rest for the little finger, and one more for the upper hand
         g.add(extrude([(u, v, nu, nv) for u, v, nu, nv in o], .026, .005, True).move(rot=(0, 0, 90)).move(loc=(.013, .0, 0)).look('hold', h=.45))
-        o = round_outline([(.014, .062), (-.044, .072), (-.044, .082), (.010, .084)], .005, 2)
+        o = round_outline([(.014, .062), (-.044, .072), (-.044, .082), (.010, .084)][::-1], .005, 2)
         g.add(extrude(o, .022, .004, True).move(rot=(0, 0, 90)).move(loc=(.011, 0, 0)).look('hold', h=.45))
         return g
     g = tube(S[4:], [.0125] * (len(S) - 4), 8).look('dark', fn=lambda p, n, h, d: ('dark', .45 + .5 * max(0, -n.y) + .1 * n.z, d))
     # the head: one flat steel piece, pick in front (toward the rock = the lens' -y here), hammer behind. (u = toward the rock, v = up)
     P = [(-.012, .352), (.040, .356), (.092, .342), (.140, .310), (.176, .272), (.1905, .2505), (.178, .2535), (.170, .262), (.163, .258), (.152, .275), (.144, .272), (.132, .288), (.124, .285), (.110, .299), (.070, .313), (.024, .318), (.018, .300), (-.020, .302)]
     r = [.010, .02, .03, .03, .02, .0015, .001, .0025, .001, .0025, .001, .0025, .001, .0025, .02, .01, .006, .006]
-    o = round_outline(P, r, 1)
+    o = round_outline(P[::-1], r[::-1], 1)
     m = extrude(o, .013, .0035, True, tilt=0)
     m.deform(lambda p: (p.x, (p.y - .0065) * (1 - .55 * sst(.06, .19, p.x)) + .0065, p.z))
     m.move(loc=(0, -.0065, 0)).move(rot=(0, 0, -90))

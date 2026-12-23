@@ -148,7 +148,7 @@ def parts(g, world=False, **kw):
     F, M, out = np.array(g.F), np.array(g.mat), []
     for m in sorted(set(g.mat)):
         u, i = np.unique(F[M == m], return_inverse=True)
-        out.append((m, (P[u], N[u], C[u], i.reshape(-1, 3))))
+        out.append((m, (P[u], N[u], C[u] * [[1 / GAIN] * 3 + [1] * (C.shape[1] - 3)] if m == 'M_ToyFar' else C[u], i.reshape(-1, 3))))          # (M_ToyFar: no light falls on it, the colour is seen as it is)
     return out
 
 
