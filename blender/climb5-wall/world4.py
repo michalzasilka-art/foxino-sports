@@ -23,9 +23,9 @@ W.add(B(-7.9, 7.9, -3, 21, -1.95, e=0.4, swell=0, sl=0.6, sr=0.6, back=-4), k=0)
 W.add(B(-7.4, -3.42, -3, 21, -0.55, sr=0.12, sl=0.5), B(-2.84, 2.96, -3, 21, -0.60, sl=0.12, sr=0.12), B(3.64, 7.3, -3, 21, -0.55, sl=0.12, sr=0.5), k=0.05)
 W.cut(B(0.2, 3.2, 10.9, 12.7, 0.6, sl=-0.1, sr=-0.1, st=-0.1, sb=-0.05, back=-1.7, e=0.2, swell=0), k=0.15)
 # the corner on his left: a pillar in three steps, the middle one a broad balcony
-W.add(B(-0.94, 0.02, -2, 3.30, 0.86, tx=0.10, ty=-0.03, sl=0.5, sr=0.26, st=0.1, rt=0.10, cut=dict(tl=(0.4, 0.3)), e=0.13),
-      B(-0.70, 0.04, 2.6, 7.9, 0.46, tx=-0.08, ty=0.03, sl=0.4, sr=0.24, rt=-0.25, e=0.12),
-      B(-1.02, 0.10, 7.75, 8.70, 1.02, tx=0.10, st=0.05, sb=1.0, rb=-0.14, sl=0.45, sr=0.34, cut=dict(bl=(0.35, 0.4), br=(0.4, 0.45)), e=0.11),
+W.add(B(-1.02, -0.10, -2, 3.30, 0.86, tx=0.10, ty=-0.03, sl=0.3, sr=0.26, st=0.1, rt=0.10, cut=dict(tl=(0.4, 0.3)), e=0.13),
+      B(-0.72, 0.01, 2.6, 7.9, 0.46, tx=-0.08, ty=0.03, sl=0.4, sr=0.24, rt=-0.25, e=0.12),
+      B(-1.08, -0.22, 7.75, 8.70, 1.02, tx=0.10, st=0.05, sb=1.0, rb=-0.14, sl=0.45, sr=0.34, cut=dict(bl=(0.35, 0.4), br=(0.4, 0.45)), e=0.11),
       B(-0.72, 0.06, 8.6, 14.1, 0.40, tx=0.08, ty=-0.02, sl=0.36, sr=0.26, rt=0.3, e=0.13),
       B(-0.80, 0.10, 12.9, 14.35, 0.78, tx=-0.06, sb=1.0, sl=0.4, sr=0.28, rb=0.2, rt=0.12, cut=dict(br=(0.3, 0.3)), e=0.12),
       B(-0.62, 0.08, 14.2, 19.5, 0.50, tx=-0.05, sl=0.4, sr=0.28, e=0.13))
@@ -56,7 +56,7 @@ under = lambda X, Y: np.where(Y < -0.2, -0.90, 9.0)                             
 W.over(lambda X, Y: np.where(np.abs(X) < 5.35, under(X, Y), foot_(X) + np.where(Y < 0, -0.25, 0.8 * Y)), 0.06, 1)
 F = lambda *a, **k: B(*a, **{**dict(fac=0.05, nf=2, e=0.045, sl=0.1, sr=0.1, st=0.1, sb=0.1, back=-0.6), **k})
 W.soften(0.014, 1.2, 3)
-answers(W, R)                                                                                           # (a question can come at the spare rows after a fall: no pillar before the left answer)
+answers(W, R, 0.055)                                                                                           # (a question can come at the spare rows after a fall: no pillar before the left answer)
 W.over(lambda X, Y: R.front(X, Y) - 0.05, 0.06, 1)                                                      # the ice always lies in front of the rock
 print("rock", W.g.n, round(time.time() - t0, 1), flush=True)
 
@@ -75,10 +75,11 @@ V.add(Falls(ME - 1.2, ME + 1.2, 10.6, 13.0, -1.02, w=0.34, amp=0.16, swell=0.10,
 # free of the routes: the column in the crevasse, curtains on the towers and under the balconies
 V.add(Falls(3.45, 3.75, 4.75, 8.95, 0.17, w=0.20, amp=0.08, swell=-0.08, hem=0.8, thick=0.55, seed=5, side=0.12, tip=1.4), Falls(3.05, 3.60, -1, 2.9, 0.10, w=0.30, amp=0.10, swell=0.35, hem=0.1, thick=0.8, seed=8),
       Falls(6.55, 8.35, 5.3, 11.2, 1.36, w=0.52, amp=0.26, swell=-0.30, hem=1.3, thick=0.9, seed=11, tip=0.9), Falls(-8.2, -6.35, 7.4, 13.0, 1.05, w=0.5, amp=0.24, swell=-0.15, hem=1.2, thick=0.8, seed=19, tip=0.9),
-      Falls(-0.90, 0.02, 5.7, 8.3, 0.80, w=0.24, amp=0.12, swell=-0.22, hem=0.9, thick=0.5, seed=23, tip=1.3), Falls(-3.72, -2.76, 8.9, 11.6, 0.76, w=0.26, amp=0.12, swell=-0.22, hem=1.0, thick=0.6, seed=29, tip=1.3), k=0.05)
+      Falls(-0.98, -0.16, 5.7, 8.3, 0.80, w=0.24, amp=0.12, swell=-0.22, hem=0.9, thick=0.5, seed=23, tip=1.3), Falls(-3.72, -2.76, 8.9, 11.6, 0.76, w=0.26, amp=0.12, swell=-0.22, hem=1.0, thick=0.6, seed=29, tip=1.3), k=0.05)
 # deep in the crevasse on his right the ice goes on from top to bottom (else there is a dark slit beside his fall)
 V.add(*[Falls(2.86, 3.80, a, b, d, w=0.26, amp=0.09, swell=0.06, hem=0.3, thick=0.9, seed=s) for a, b, d, s in ((-1.5, 5.6, -0.20, 37), (5.0, 11.4, -0.25, 38), (10.8, 17.6, -0.21, 39))], k=0.04)
-V.over(lambda X, Y: np.where(Y > 17.34, -9.0 + 0.0 * X, under(X, Y)), 0.03, 1).over(R.front, 0.05, 1)
+V.over(lambda X, Y: np.where(Y > 17.34, -9.0 + 0.0 * X, under(X, Y) - 0.12), 0.03, 1)                        # (ice always a little behind or in front of the rock, never in one plane with it)
+V.over(R.front, 0.05, 1)
 answers(V, R)
 print("ice", round(time.time() - t0, 1), flush=True)
 both = Both(W.g, V.g)
