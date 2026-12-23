@@ -63,6 +63,12 @@ The game now uses `foxino-ball2.bin` (fm_ball2.py) and `rob-ball3.bin` (blender/
 - `guard()` in pk2shot.js is the keeper's clock: he doesn't clap in the last 1.5 s before the kick, the hop begins 0.3 s before it.
 - The run-up always starts from the same place, so from the tap to the hit it is always 0.7 to 0.8 s.
 
+### The new body (sports/models/fox2)
+- The same move file for both bodies. Its cheeks are wider and its fingers longer, so on it hands went through the face and fingers into the grass; made again for that: `cup` (one hand, beside his head: `F.hand('palm')` = where the cup stands), `k_miss_L/R`, `s_sit` (flat hands), `k_up` (front toes up).
+- `penalty/pk2glove.js` makes the keeper's gloves out of the skin of his own hands (a little thicker, same bones, one mesh for both). The old body keeps the old gloves.
+- In a dive `F.look` is not used: the look turned his face into his own arm.
+- `pk_skin.js` measures it: `SK.all()` = every move once: lowest point, deepest hand; `SK.on()` = the same while the game plays; `SK.see(name, [[move, second, angle, up, distance, height], ...])` = close pictures. "Hand in LeftUpLeg" is nearly always the open leg of the shorts and no fault: look at the picture.
+
 ### Bake
 `python fm_pack.py ball2` bakes all, `python fm_pack.py ball2 +name` one move. Then **always** `python fm_pack.py ball2 ~untwist` when a dive was baked: without it the forearms spin by 130 degrees at the start of the dive. `~name:0.03` rounds one finished move in the file (seconds of the bell); a `soft` value in the clip does the same while baking.
 
