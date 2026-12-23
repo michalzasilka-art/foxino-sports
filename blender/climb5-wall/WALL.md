@@ -49,7 +49,7 @@ Pictures of world 1 in the game: shared notes `allgames/climb/f/w1-*.jpg`.
 - Fire: `WALLS[3].fire = [X, y, d, reach, colour]` lights the rock round it and flickers. **The game draws its own flames at X 0, y 6.73, d 0.42**: put the cave there, its floor at y 6.55, between the two middle routes (opening about 2.2 m wide and 2.6 m high, front edge at most 1.0 m out; routes ±1.7 stay clear).
 
 ## 6. Budget
-24,000 rock triangles, 4,000 cushion, 5,000 plants for the whole world: that is 17,000 to 22,000 in the picture. File under 350 KB.
+24,000 rock triangles, 4,000 cushion, 5,000 plants for the whole world. Measured in the picture: upright 14,000 to 27,000, sideways up to 28,500; the whole picture without the old bricks 32,000 to 53,000. File under 350 KB.
 
 ## 7. Building and looking
 ```
@@ -57,6 +57,7 @@ sh run.sh wall2 24000 5      builds world2.py (about 100 s) and packs it to spor
 sh qa.sh wall-2              the asset check, one line for each fault
 node serve.cjs 5397          the real game with the walls in it (I use 5396; run it in the background)
 ```
+- run.sh takes the token for heavy jobs first and gives it back at the end: `ROLE=BG sh run.sh wall2 24000 5` for Blender G.
 - Copy `world1.py` to `world2.py`: blocks, `W.soften`, `R.apply(W)`, cushion, plants, `parts("W2", ...)`, `write_glb(".../wall-2.glb")`. Test coarse first: `sh run.sh wall2 9000 8` takes 30 s.
 - Page: `http://127.0.0.1:5397/sports/snow/index.html?sport=climb&seed=7&q=high&bot=1&botms=2500&pat=rrrrrr&wall=12` (`wall=12`: worlds 1 and 2 in, the others as today; `wall=0`: today's game).
 - In the console: `play()`, `await till(() => CL.S.me.bodyH > 22, 25000, 5)` runs the game five times as fast to 22 m and stops it there; `VIEW = [X, y, d, X, y, d]` moves the camera (from, to), `VIEW = null` gives it back; `await putWall()` loads your new file without a new start; `tris()` counts.
@@ -65,5 +66,7 @@ node serve.cjs 5397          the real game with the walls in it (I use 5396; run
 ## 8. For Coder 4
 - Build step: `const W = await addWalls(E, S, { low: LOW, THREE })` after `buildSummitWorld`; it hides the old bricks itself. `W.tick()` once a frame. `W.depth(x, h)` fills the feet's grid `IZ` (see `putWall` in serve.cjs), then `_spot.clear()`.
 - **The seat of the slab, the answers and the holds**: `wz(u, h)` still reads the old bricks, so the answers sink into the new rock. First line of `wz`: `if (W) { const d = W.depth(u, h); if (d != null) return d; }` (serve.cjs does it in memory). Load the walls BEFORE the holds are placed, then the holds sit right as well.
+- The old summit (`SM_Climb2_Summit`) comes forward near the top and its lip hangs 20 cm in front of world 4: hide it when Blender H's summit is in.
+- **Not from the walls, but there today:** on some loads (2 of 5 here, one with the old wall) no climber gets ice axes, `C.axeL` is missing. `giveTools` runs before `KIT.icetool` is there. Climbers then use holds on the ice.
 - Holds: skip a row when `W.bare(C, r)` is true (the leaps). The climber still needs his leap clip there.
 - `prof(h)` could lean the routes for true overhangs; the walls are straight today because the game is.

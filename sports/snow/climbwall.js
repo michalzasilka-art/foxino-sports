@@ -42,7 +42,8 @@ export async function addWall(E, S, { low = false, THREE, world = 1 } = {}) { co
   const far = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FAR }); far.name = 'WallFar';   // (the valley: its light and the air before it are in its colours)
   const root = new THREE.Group(); root.name = 'Wall' + world; root.position.y = y0; root.add(G.scene); for (const f of F) root.add(f.scene); root.traverse((o) => { if (!o.isMesh) return; o.material = /Leaf/.test(o.material.name) ? leaf : /Far|Glow/.test(o.material.name) ? far : /Ice/.test(o.material.name) ? ice : mat; o.castShadow = o.receiveShadow = false; o.userData.noCast = true; }); E.scene.add(root); root.updateMatrixWorld(true);
   sunLook(E.renderer, root, U, THREE, low ? 960 : 1536);
-  hideOld(S, world); const D = depths(G.scene, THREE, y0 - 1);
+  hideOld(S, world);
+  const D = depths(G.scene, THREE, y0 - 1);
   // the climbers' shadows: his body, arms and legs, the others' bodies
   const a = new THREE.Vector3(), cap = (i, x, y, r) => { if (i >= NCAP) return; if (!x || !y) { U.uA.value[i].w = 0; return; } x.getWorldPosition(a); U.uA.value[i].set(a.x, a.y, a.z, r); y.getWorldPosition(a); U.uB.value[i].set(a.x, a.y, a.z, 0); };
   const fc = U.uFireC.value.clone(); const tick = () => { let i = 0; if (K.fire) { const t = E.T || 0; U.uFireC.value.copy(fc).multiplyScalar(0.86 + 0.09 * Math.sin(t * 11) * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 23)); } const me = S.me; if (me && me.B) { const B = me.B; cap(i++, B.hips, B.head, 0.17); cap(i++, B.armL, B.handL, 0.055); cap(i++, B.armR, B.handR, 0.055); cap(i++, B.hips, B.footL, 0.08); cap(i++, B.hips, B.footR, 0.08); }

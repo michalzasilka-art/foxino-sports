@@ -29,7 +29,7 @@ W.add(B(-0.94, 0.02, -2, 3.30, 0.86, tx=0.10, ty=-0.03, sl=0.5, sr=0.26, st=0.1,
       B(-0.80, 0.10, 12.9, 14.35, 0.78, tx=-0.06, sb=1.0, sl=0.4, sr=0.28, rb=0.2, rt=0.12, cut=dict(br=(0.3, 0.3)), e=0.12),
       B(-0.62, 0.08, 14.2, 19.5, 0.50, tx=-0.05, sl=0.4, sr=0.28, e=0.13))
 # the crevasse on his right: two ledges, between them hangs the ice column
-W.add(B(2.98, 3.72, -2, 1.75, 0.50, tx=-0.12, st=0.1, rt=-0.2, sl=0.4, sr=0.4, e=0.12),
+W.add(B(3.06, 3.72, -2, 1.02, 0.42, tx=-0.12, st=0.1, rt=-0.2, sl=0.4, sr=0.4, e=0.12),
       Stone(3.52, 9.02, -0.28, 0.40, 0.36, 0.52, 17),
       Stone(3.34, 12.7, -0.55, 0.50, 0.44, 0.5, 5), B(3.0, 3.75, 14.6, 19.5, 0.10, sb=0.7, sl=0.35, sr=0.35, rb=-0.3, e=0.13))
 # between the two on the left
@@ -45,10 +45,10 @@ W.add(B(-9.3, -6.05, -2, 5.6, 1.25, tx=0.14, ty=-0.04, sr=0.36, sl=0.8, st=0.2, 
       B(6.30, 8.0, 11.0, 19.5, 0.65, tx=-0.08, sl=0.36, sr=0.8, e=0.15, fac=0.25))
 # the great ledge under the summit
 D = dict(st=0.03, fac=0.12, nf=2)
-W.add(B(-1.0, 0.86, 16.75, 17.42, 1.05, tx=0.06, sb=0.9, sl=0.03, sr=0.03, rb=-0.10, cut=dict(bl=0.35, br=0.4), **D), B(2.56, 3.94, 16.80, 17.42, 0.95, tx=-0.06, sb=0.9, sl=0.03, sr=0.03, rb=0.12, cut=dict(bl=0.35, br=0.35), **D),
-      B(-4.0, -2.42, 16.70, 17.42, 1.12, tx=0.05, sb=0.8, sl=0.03, sr=0.03, rb=0.12, cut=dict(bl=0.4, br=0.4), **D), B(5.36, 8.4, 16.65, 17.42, 1.25, tx=-0.05, sb=0.7, sl=0.03, sr=0.8, rb=-0.12, cut=dict(bl=0.5, tr=0.5), **D),
-      B(-8.4, -5.36, 16.75, 17.42, 1.15, tx=0.06, sb=0.7, sl=0.8, sr=0.03, rb=0.1, cut=dict(br=0.5, tl=0.5), **D), B(-7.5, 7.5, 17.05, 17.42, 0.10, st=0.03, sb=0.7, fac=0.03))
-W.over(lambda X, Y: np.where(Y > 17.42, -0.6 + 0.0 * X, 9.0), 0.03, 1)
+W.add(B(-0.72, 0.62, 16.75, 17.42, 1.05, tx=0.06, sb=0.9, sl=0.03, sr=0.03, rb=-0.10, cut=dict(bl=0.28, br=0.3), **D), B(2.78, 3.62, 16.80, 17.42, 0.95, tx=-0.06, sb=0.9, sl=0.03, sr=0.03, rb=0.12, cut=dict(bl=0.22, br=0.22), **D),
+      B(-3.62, -2.74, 16.70, 17.42, 1.12, tx=0.05, sb=0.8, sl=0.03, sr=0.03, rb=0.12, cut=dict(bl=0.24, br=0.24), **D), B(5.68, 8.4, 16.65, 17.42, 1.25, tx=-0.05, sb=0.7, sl=0.03, sr=0.8, rb=-0.12, cut=dict(bl=0.5, tr=0.5), **D),
+      B(-8.4, -5.68, 16.75, 17.42, 1.15, tx=0.06, sb=0.7, sl=0.8, sr=0.03, rb=0.1, cut=dict(br=0.5, tl=0.5), **D), B(-7.5, 7.5, 17.05, 17.42, 0.10, st=0.03, sb=0.7, fac=0.03))
+W.over(lambda X, Y: np.where(Y > 17.42, -9.0 + 0.0 * X, 9.0), 0.03, 1)
 F = lambda *a, **k: B(*a, **{**dict(fac=0.05, nf=2, e=0.045, sl=0.1, sr=0.1, st=0.1, sb=0.1, back=-0.6), **k})
 W.soften(0.014, 1.2, 3)
 W.over(lambda X, Y: R.front(X, Y) - 0.05, 0.06, 1)                                                      # the ice always lies in front of the rock
@@ -67,10 +67,10 @@ V.cut(Stone(ME - 0.42, 11.68, -0.25, 0.86, 0.60, 1.10, 12, n=14), Stone(ME + 0.3
 R.apply(V, k=0.05)
 V.add(Falls(ME - 1.2, ME + 1.2, 10.6, 13.0, -1.02, w=0.34, amp=0.16, swell=0.10, hem=0.1, thick=0.6, seed=33, side=0), k=0.06)                              # a fall inside it
 # free of the routes: the column in the crevasse, curtains on the towers and under the balconies
-V.add(Falls(3.36, 3.70, 4.75, 8.95, 0.26, w=0.20, amp=0.09, swell=-0.08, hem=0.8, thick=0.55, seed=5, side=0.12), Falls(3.05, 3.60, -1, 2.9, 0.10, w=0.30, amp=0.10, swell=0.35, hem=0.1, thick=0.8, seed=8),
+V.add(Falls(3.45, 3.75, 4.75, 8.95, 0.17, w=0.20, amp=0.08, swell=-0.08, hem=0.8, thick=0.55, seed=5, side=0.12), Falls(3.05, 3.60, -1, 2.9, 0.10, w=0.30, amp=0.10, swell=0.35, hem=0.1, thick=0.8, seed=8),
       Falls(6.55, 8.35, 5.3, 11.2, 1.36, w=0.52, amp=0.26, swell=-0.30, hem=1.3, thick=0.9, seed=11), Falls(-8.2, -6.35, 7.4, 13.0, 1.05, w=0.5, amp=0.24, swell=-0.15, hem=1.2, thick=0.8, seed=19),
       Falls(-0.90, 0.02, 5.7, 8.3, 0.80, w=0.24, amp=0.12, swell=-0.22, hem=0.9, thick=0.5, seed=23), Falls(-3.72, -2.76, 8.9, 11.6, 0.76, w=0.26, amp=0.12, swell=-0.22, hem=1.0, thick=0.6, seed=29), k=0.05)
-V.over(lambda X, Y: np.where(Y > 17.45, -0.6 + 0.0 * X, 9.0), 0.03, 1).over(R.front, 0.05, 1)
+V.over(lambda X, Y: np.where(Y > 17.34, -9.0 + 0.0 * X, 9.0), 0.03, 1).over(R.front, 0.05, 1)
 print("ice", round(time.time() - t0, 1), flush=True)
 both = Both(W.g, V.g)
 near = both
@@ -116,11 +116,14 @@ for xa, xb, yg, Lm in ((-0.95, 0.05, 7.75, 0.55), (-0.78, 0.08, 12.95, 0.8), (-3
                 best = (x, ys[k[-1]], d - 0.09)
                 break
         L = Lm * rs.uniform(0.25, 1.0) ** 1.3 + 0.10
-        if best and (best[2] < -0.3 or min(abs(x - q) for q in LANES) > 0.70) and R.free(x, best[1] - L) and R.free(x, best[1] - 0.1):
+        root = np.array([(best[0] + a, best[1] + 0.09, best[2] + c) for a, c in ((0, 0), (0.03, 0), (-0.03, 0), (0, 0.04))], np.float32) if best else None      # its root is really inside
+        if best and both.at(root).max() < -0.03 and (best[2] < -0.3 or min(abs(x - q) for q in LANES) > 0.70) and R.free(x, best[1] - L) and R.free(x, best[1] - 0.1):
             icicle(b, best, L, 0.030 + 0.055 * L * rs.uniform(0.8, 1.2), rs, ICE_L, ICE_M * 0.9 + ICE_L * 0.1, o=o_at((x, best[1] - 0.2, best[2] + 0.1)))
         x += rs.uniform(0.07, 0.17)
 for sx, sy, sd, sh, r in ((-0.80, 11.12, -0.50, 0.42, 0.075), (-0.60, 11.06, -0.66, 0.24, 0.06), (0.48, 11.08, -0.60, 0.50, 0.085), (0.66, 11.10, -0.44, 0.26, 0.06), (0.88, 11.16, -0.55, 0.36, 0.07)):          # stumps where it drips
-    icicle(b, (ME + sx, sy, sd), -sh, r, rs, ICE_L, ICE_L * 0.7 + ICE_M * 0.3, o=0.8)
+    ys = np.arange(sy + 0.25, sy - 0.5, -0.01)
+    v = both.at(np.stack([np.full(len(ys), ME + sx), ys, np.full(len(ys), sd)], 1).astype(np.float32))
+    icicle(b, (ME + sx, ys[np.argmax(v < -0.02)], sd), -sh, r, rs, ICE_L, ICE_L * 0.7 + ICE_M * 0.3, o=0.8)
 hang = [a if i < 3 else a.reshape(-1, 3) for i, a in enumerate(b.out())]
 print("icicles", len(hang[3]), flush=True)
 
