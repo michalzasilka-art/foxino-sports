@@ -1261,7 +1261,7 @@ function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.
 // (shown with a question: as wide as the three holds, its lines as they wrap (up to 3, the font steps down to fit), sat 2 cm into the most forward
 //  rock under it, just over the holds' tops; the rows it covers hide his holds)
 function qsShow(C, q, fq) {
-  if (!S.qs || !fq) return; if (S.qs.grp.visible) S.qs = S.qsU[S.qs === S.qsU[0] ? 1 : 0]; const QS = S.qs, ctx = QS.cv.getContext('2d'), toks = qsTokens(fq), JK = jugK(), bb = S.agBB, pw = (bb.max.x - bb.min.x) * JK;
+  if (!S.qs || !fq) return; if (S.qs.grp.visible) { S.qs.delay = Math.min(S.qs.delay || 0, 0); S.qs = S.qsU[S.qs === S.qsU[0] ? 1 : 0]; } const QS = S.qs, ctx = QS.cv.getContext('2d'), toks = qsTokens(fq), JK = jugK(), bb = S.agBB, pw = (bb.max.x - bb.min.x) * JK;
   const W = Math.abs(q.us[0] - q.us[2]) + pw + 0.04, uc = (q.us[0] + q.us[2]) / 2;
   // (the big slab, as wide as the row (x0.85-1.4); the small one when the row is narrow (the wall goes on past the middle tiles: the outer columns))
   const big = QS.MS[0], sm = QS.MS[1] || big, ICE = WORLDS && !!KIT.qslIce && secOf(q.stop) === 3, M = ICE ? KIT.qslIce : W < +(Q.get('qssmall') ?? 2.4) ? sm : big, s = cl(W / M.w, 0.85, +(Q.get('qsmax') ?? 1.4));
@@ -1330,7 +1330,7 @@ function banTick(E, C) { const b = document.getElementById('banner'); if (!b) re
   _bn.y = y; b.style.setProperty('--bnY', y.toFixed(0) + 'px'); }
 const overHead = (C) => { const p = C.B.head.getWorldPosition(new THREE.Vector3()); p.y += 1.25; return p; };   // (a word about him stands over his head, not on it)
 function qsTick1(QS, rdt, E) {
-  if (QS.on) QS.g = Math.min(1, QS.g + rdt * 4); else if ((QS.delay -= rdt) <= 0) { QS.g -= rdt * 3.5; if (QS.g <= 0) { QS.g = 0; QS.grp.visible = false; } }
+  if (QS.on) QS.g = Math.min(1, QS.g + rdt * 4); else if ((QS.delay -= rdt) <= 0) { QS.g -= rdt * (QS === S.qs ? 3.5 : 10);   /* (the next question is up: the last board goes at once, never in front of the new answers) */ if (QS.g <= 0) { QS.g = 0; QS.grp.visible = false; } }
   const e = QS.on ? 1 - Math.pow(1 - QS.g, 3) : QS.g; if (E && QS.p0) qsGrow(QS, E, rdt); const b = QS.b || 1;
   QS.grp.scale.setScalar(Math.max(0.01, e) * (QS.s || 1) * b); if (QS.p0) QS.grp.position.copy(QS.p0).addScaledVector(_qu, QS.H * (b - 1) / 2); if (QS.p0 && QS.need) { const x = cl((QS.W * (b - 1) / 2 + 0.1) / 0.05, 0, 38), i = Math.floor(x), n = b > 1.01 ? cl(lerp(QS.need[i], QS.need[i + 1], x - i) + 0.03, 0, 0.9) : 0; QS.out = (QS.out || 0) + (n - (QS.out || 0)) * Math.min(1, rdt * 10); QS.grp.position.z -= QS.out; } }
 // (v176 lead: nothing in front of the slab: C2's floating leaves, butterflies and gust leaves, the wall plants (a re-planned stop can sit by one) and the
