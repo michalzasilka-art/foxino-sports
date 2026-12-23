@@ -18,7 +18,7 @@ import { nameReady } from '../toy/toyname.js?v=1';
 import { makeSound } from './mtb2snd.js?v=2';
 import { makeAquaFx } from './aq3fx.js?v=1';
 import { makeBig } from './aq3big.js?v=1';
-import { addAqua3 } from './aqua3.js?v=1';
+import { addAqua3 } from './aqua3.js?v=3';
 import { purpleMap } from './foxpurple.js?v=1';
 import { applyToy, toyMaterial, toyTone, makeBlobs, LIGHT as TOYL } from '../toy/toykit.js?v=4';
 import { makeToyFx } from '../toy/toyfx.js?v=5';
@@ -156,7 +156,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
     this.lanes(E);
     prog(55, 'Raising the islands…');
     this.scenery(E, mapM, archM); const low = QL.level === 'low';
-    S.a3 = await addAqua3(E, S, { toyMaterial, low, route, angleAt, dist: low ? undefined : { near: 8, mid: innerWidth > innerHeight ? 24 : 34 } }).catch((e) => { console.warn('aqua3', e); return null; });   // (Blender B's pieces: tunnel, waterfall edge, running falls, the banks)
+    S.a3 = await addAqua3(E, S, { toyMaterial, low, route, angleAt }).catch((e) => { console.warn('aqua3', e); return null; });   // (Blender B's pieces: tunnel, waterfall edge, running falls, the banks)
     prog(65, 'Fuelling the jet ski…');
     // ---- the jet ski (B1's jetski.glb: Seat, JetOut, Bow, the bars turn) and Foxino on it
     const mkSki = (tint) => { if (skiM) { const g = skiM.clone(true); if (tint != null) g.traverse((o) => { if (o.isMesh && /Purple/.test(o.material.name)) { o.material = o.material.clone(); o.material.color.setHex(tint); if (/Deep/.test(o.material.name)) o.material.color.multiplyScalar(0.6); } }); return g; }

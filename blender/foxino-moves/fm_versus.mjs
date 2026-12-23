@@ -1,0 +1,21 @@
+// node fm_versus.mjs <folder> "fore:0,.1;back:0": runs the pose code of sports/tennis/tennis2fig.js (branch tn2/c3, folder night/tn2) with its own smoothing at 60 frames a second and writes theirs.bin / theirs.json for fm_versus.py
+import fs from 'fs'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url';
+const NG=path.join(path.dirname(fileURLToPath(import.meta.url)),'../../../tn2/').replace(/\\/g,'/'), PEN=NG+'penalty/', T=process.argv[2]+'/';
+const cx=()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(4)}),putImageData(){},createImageData:()=>({data:new Uint8ClampedArray(4)})});
+globalThis.self=globalThis; globalThis.document={createElement:()=>({getContext:cx,width:1,height:1}),createElementNS:()=>({})};
+globalThis.fetch=async(u)=>{const b=fs.readFileSync(fileURLToPath(String(u).split('?')[0]));return{ok:true,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.length)}};
+const THREE=await import(pathToFileURL(PEN+'lib/three.module.min.js')),{GLTFLoader}=await import(pathToFileURL(PEN+'lib/GLTFLoader.js'));
+THREE.TextureLoader.prototype.load=function(u,ok){const t=new THREE.Texture();setTimeout(()=>ok&&ok(t));return t}; globalThis.URL.createObjectURL=()=>'x'; globalThis.Image=class{set src(v){setTimeout(()=>this.onload&&this.onload())} get width(){return 1} get height(){return 1}};
+const {makeFoxinoGLB}=await import(pathToFileURL(PEN+'foxino-glb.js'));
+fs.writeFileSync(T+'_kit.mjs',`import * as THREE from '${pathToFileURL(PEN+'lib/three.module.min.js')}'; export const applyToy=()=>{}, toyMaterial=()=>new THREE.MeshBasicMaterial(), paint=(g)=>g;`);
+let s=fs.readFileSync(NG+'sports/tennis/tennis2fig.js','utf8');
+const rep=(a,b)=>{ if(!s.includes(a)) throw new Error('not found: '+a); s=s.replace(a,b); };
+rep("'/penalty/lib/three.module.min.js'",`'${pathToFileURL(PEN+'lib/three.module.min.js')}'`); rep("'/penalty/foxino-glb.js?v=3'",`'${pathToFileURL(PEN+'foxino-glb.js')}'`); rep("'/penalty/foxino.js'",`'${pathToFileURL(PEN+'foxino.js')}'`); rep("'../toy/toykit.js?v=3'","'./_kit.mjs'");
+rep('const fox = await loadFoxino(), root','const fox = globalThis.FOX_, root'); rep('smoothSkin(fox.root);',''); s=s.replace(/  fox\.root\.traverse\(\(o\) => \{ if \(!o\.isMesh\) return; const a = o\.material\.map[^\n]*\n/,'\n'); rep('fox.setKit(KITS[kit]); E.scene','E.scene');
+fs.writeFileSync(T+'_fig.mjs',s);
+const f=fs.readFileSync(PEN+'models/foxino-football.glb'), g=await new Promise((a,b)=>new GLTFLoader().parse(f.buffer.slice(f.byteOffset,f.byteOffset+f.length),'',a,b)); let mesh; g.scene.traverse(o=>{if(o.isMesh)mesh=o});
+globalThis.FOX_=makeFoxinoGLB(g.scene); const M=await import(pathToFileURL(T+'_fig.mjs')); const E={scene:new THREE.Scene()}; const F=await M.makeFox({E}); F.racket.userData={sweet:.367,k:1.22};
+const out=[],v=new THREE.Vector3(),q=new THREE.Quaternion(); const spec=process.argv[3].split(';'); let meta=[];
+for(const p of spec){ const [n,ts]=p.split(':'); const hit=/^(fore|back|serve|smash|dive|miss|late|fist)/.test(n); F.name='';F.base='ready';F.bt=0; for(let i=0;i<60;i++)F.update(1/60); if(/^(fore|miss|late)/.test(n)){F.loop('aim_fore');for(let i=0;i<120;i++)F.update(1/60);} if(/^back/.test(n)){F.loop('aim_back');for(let i=0;i<120;i++)F.update(1/60);}
+  if(hit)F.play(n); else {F.loop(n);F.bt=0;} let t=0; for(const w of ts.split(',').map(Number)){ while(t<w-1e-6){F.update(1/60);t+=1/60;} E.scene.updateMatrixWorld(true); const a=mesh.geometry.attributes.position,P=new Float32Array(a.count*3); for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i);mesh.applyBoneTransform(i,v);v.applyMatrix4(mesh.matrixWorld);P.set([v.x,v.y,v.z],i*3);} out.push(Buffer.from(P.buffer)); const r=F.racket,k=r.scale.x; meta.push({n,t:w,g:r.position.toArray(),y:new THREE.Vector3(0,1,0).applyQuaternion(r.quaternion).toArray(),z:new THREE.Vector3(0,0,1).applyQuaternion(r.quaternion).toArray(),sweet:F.sweet(v).toArray(),count:a.count}); } }
+fs.writeFileSync(T+'theirs.bin',Buffer.concat(out)); fs.writeFileSync(T+'theirs.json',JSON.stringify(meta)); console.log(meta.length,'poses',meta[0]&&meta[0].count,'points; hits',Object.entries(F.hits).map(([k,h])=>k+' '+h.t+' '+h.p.toArray().map(x=>x.toFixed(2))).join(' | '));
