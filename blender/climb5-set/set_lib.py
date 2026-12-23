@@ -73,6 +73,54 @@ def vol(f, lo, hi, vox, tris, blur=0, drop=None):
     return G
 
 
+def cut_z(g, z, snap=.006):
+    """a clean line round the piece at the height z, so that two colours meet there without a blur. -> the points of the lower side (paint them first)"""
+    V, N, F, mat, key, on = [], [], [], [], {}, []
+
+    def flat(v):                                                      # on the line; points closer than 4 mm become one
+        v = V3((v.x, v.y, z))
+        for w in on:
+            if (w - v).length < .004:
+                return w.copy()
+        on.append(v)
+        return v.copy()
+    for i, v in enumerate(g.V):
+        if abs(v.z - z) < snap:
+            g.V[i] = flat(v)
+    side = [0 if v.z == z else 1 if v.z > z else -1 for v in g.V]
+
+    def pt(k, s, v, n):
+        if (k, s) not in key:
+            key[(k, s)] = len(V)
+            V.append(v.copy())
+            N.append(n.copy())
+        return key[(k, s)]
+
+    def mid(a, b):
+        t = (z - g.V[a].z) / (g.V[b].z - g.V[a].z)
+        v = flat(g.V[a].lerp(g.V[b], t))
+        return (min(a, b), max(a, b)), v, g.N[a].lerp(g.N[b], t).normalized()
+    for f, m in zip(g.F, g.mat):
+        for s in (1, -1):
+            if all(side[i] * s <= 0 for i in f):
+                continue
+            P = []
+            for i in range(3):
+                a, b = f[i], f[(i + 1) % 3]
+                if side[a] * s >= 0:
+                    P.append(pt(a, s, g.V[a], g.N[a]))
+                if side[a] * side[b] < 0:
+                    k, v, n = mid(a, b)
+                    P.append(pt(k, s, v, n))
+            for i in range(1, len(P) - 1):
+                a, b, c = V[P[0]], V[P[i]], V[P[i + 1]]
+                if (b - a).cross(c - a).length > 1e-9:
+                    F.append((P[0], P[i], P[i + 1]))
+                    mat.append(m)
+    g.V, g.N, g.F, g.mat, g.M = V, N, F, mat, [None] * len(V)
+    return [i for (k, s), i in key.items() if s < 0]
+
+
 def fix(g):
     """the paint is decided where the thing was built, not where it is put later"""
     zs = [p.z for p in g.V]
