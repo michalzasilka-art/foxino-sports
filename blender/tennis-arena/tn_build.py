@@ -31,7 +31,8 @@ for k in P[0]:
 put('Net', [TP.net(0), TP.net(1)], I)
 put('NetTape', [TP.net_tape(0), TP.net_tape(1)], I)
 two = lambda f, *q, keep='G', k=1.0: [Bag().add(f(*q, l=l), Matrix.Scale(k, 4)).one(keep) for l in (0, 1)]
-put('Trees', two(TR.trees), I)
+for n, p in (('Trees', 'C'), ('Trees_L', 'L'), ('Trees_R', 'R')):
+    put(n, [TR.trees(l, p).one() for l in (0, 1)], I)
 put('Hills', two(TR.hills), I)
 put('Flood', two(TR.flood), I)
 put('Poles', two(TR.poles), I)
@@ -44,7 +45,8 @@ put('Chair', two(TP.chair, k=.78), I, seat=[0, round(.78 * 2.06, 2), 0])
 put('Bench', two(TR.seat_group), I)
 put('BallBasket', two(TP.basket, k=.86), I)
 put('Tree', two(TP.tree, k=.76), I)
-put('Garland', two(TR.garland_ring), I)
+for n, p in (('Garland', 'far'), ('Garland_L', 'L'), ('Garland_R', 'R')):
+    put(n, [TR.garland_ring(l, p).one() for l in (0, 1)], I)
 put('Snow', two(TR.snow_all, keep='W'), I)
 put('Snowman', two(TR.snowman), I)
 put('Gift', two(TP.gift), I)
