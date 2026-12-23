@@ -1,5 +1,5 @@
 // FOXINO SPORTS · PADDLING, the new one (23 Dec 2026, C1; Michal: "Redo all the games in foxino sports in this style … make sure each model is perfect … keep the image generated").
-// Four dragon boats race down a fjord in the morning sun: start bay, pines, rapids, the glacier, the narrows, the final sprint. Played as before: ten questions, six seconds each, and the
+// Five dragon boats race down an icy fjord on a cold bright morning: start bay, pines, rapids, the glacier, the narrows, the final sprint. Played as before: ten questions, six seconds each, and the
 // answer counts most when the salmon is in the green part of the bar. The old game is paddling.js: ?paddling=old, and the class race.
 // The course and all rules in numbers: pd2course.js · water: pd2water.js · boats and crews: pd2boat.js, pd2row.js · rhythm bar: pd2bar.js · light, cards, screens, effects: Coder 3's toy kit.
 // Tests: ?bot=2 all right in the green, ?bot=wrong, ?bot=1 every fourth wrong, ?bot=idle; &botms=2600 how long the bot thinks.
@@ -14,7 +14,7 @@ import { makeScreens } from '../toy/toyui.js?v=1';
 import * as C from './pd2course.js?v=1';
 import { makeWater } from './pd2water.js?v=1';
 import { makeFleet, SEAT } from './pd2boat.js?v=1';
-import { makeRower, MIXAMO } from './pd2row.js?v=1';
+import { loadFoxino } from './pd2fox.js?v=1';
 import { makeSpray } from './pd2spray.js?v=1';
 import { makeBig } from './pd2big.js?v=1';
 import { makePdSound } from './pd2snd.js?v=1';
@@ -24,11 +24,11 @@ import { loadKit } from './pd2kit.js?v=1';
 import { makeBar } from './pd2bar.js?v=1';
 
 const QS = new URLSearchParams(location.search), MOB = LOW ? '-m' : '', FOX_K = 1.9;
-const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, ORD = ['st', 'nd', 'rd', 'th'];
+const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, ORD = ['st', 'nd', 'rd', 'th', 'th'];
 const { L, QN, T_ANS, MARKS } = C;
 
-// the fjord's light: a clear morning, the sun low on his left, warm on the snow, turquoise below
-WORLDS.fjord = { ground: 0x86b86a, second: 0x5f9e5e, structure: 0x8a5a3a, accent: 0xff6b5e, sky: 0x8fd0f5, shadow: 0x4a62c4, sun: [0xffdca6, 34], skies: [0x2c7fd8, 0x86ccf4, 0xffeed8], cloud: 0xfffaf0, clouds: 0.75, soft: 0.95, lean: 0.24, air: 0.55, warm: 0.2, rim: 1.6, vig: 0.4, grade: [0.1, 0.0, 0.16, 0.1] };
+// the fjord's light: a cold bright morning, the sun low on his left, warm on the snow, blue shadows, turquoise below
+WORLDS.fjord = { ground: 0xeaf4ff, second: 0xb9d4f2, structure: 0x8a5a3a, accent: 0xff6b5e, sky: 0x8fd0f5, shadow: 0x3f63cc, sun: [0xffe6bd, 34], skies: [0x1f72d6, 0x7cc8f6, 0xe6f5ff], cloud: 0xffffff, clouds: 0.6, soft: 0.95, lean: 0.24, air: 0.5, warm: 0.1, rim: 1.6, vig: 0.4, grade: [0.1, 0.0, 0.16, 0.1] };
 { const w = WORLDS.fjord; MOODS['toy-fjord'] = { ...MOODS['toy-wild'], top: w.skies[0], hor: w.skies[2], ridge: [w.skies[2], w.skies[2], w.skies[2]], sun: w.sun[0], sunEl: Math.sin(w.sun[1] * Math.PI / 180), grade: { sat: 1, warm: 0, gold: 0, vig: w.vig, con: 0, blur: 0, glow: 0 } }; }
 
 const S = { phase: 'menu', time: 0, clock: 0, pc: C.C0, inR: 0, streak: 0, ask: null, cam: {} };
@@ -39,27 +39,21 @@ const partySeed = () => { if (!/^(host|join)$/.test(QS.get('mp') || '')) return 
 
 export default {
   id: 'paddling', blurb: '', bestShown: (s) => `${s.toFixed(1)} s`,
-  look2: true, mood: 'toy-fjord', light: { sky: 'day', skyYaw: 0.3, sunDir: [0.78, 0.55, 0.34], sun: 0xfff1cf, sunI: 2.4, hemiSky: 0xbfe3ff, hemiGround: 0x8a78c8, hemi: 1.0, rim: 0xffedc7, rimI: 0.4, exposure: 1.0, fog: [70, 420], fogColor: 0xffeed8, env: 0.4, flakes: 0, flakeA: 0 },
+  look2: true, mood: 'toy-fjord', light: { sky: 'day', skyYaw: 0.3, sunDir: [0.78, 0.55, 0.34], sun: 0xfff3da, sunI: 2.4, hemiSky: 0xc4e6ff, hemiGround: 0x8488d8, hemi: 1.0, rim: 0xffedc7, rimI: 0.4, exposure: 1.0, fog: [70, 420], fogColor: 0xe6f5ff, env: 0.4, flakes: 0, flakeA: 0 },
   async build(E, prog) {
     THREE = E.THREE; S.E = E; _V = new THREE.Vector3(); document.body.classList.add('pd2'); if (!document.getElementById('pd2Css')) { const st = document.createElement('style'); st.id = 'pd2Css'; st.textContent = CSS; document.head.appendChild(st); }
     E.scene.traverse((x) => { if (x.isDirectionalLight && x.castShadow) E.sun = x; });
     prog(10, 'Melting the ice…'); TW = toyWorld(E, 'fjord', { fog: [70, 420], ahead: new THREE.Vector3(0, 0, 1) }); W = makeWater(E, C, { low: LOW }); E.groundAt = null; E.drawDist = 900;
-    prog(30, 'Painting the dragons…'); const GL = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), KIT = await loadKit(E, GL, { low: LOW, have: { boats: false, crew: false, paddles: false } }); const party = /[?&]party=1/.test(location.search) && window.parent !== window, teams = ['fox', 'bear', party ? 'friend' : 'hare', 'rob']; F = makeFleet(E, C, W, { teams, low: LOW, kit: KIT }); S.boats = F.boats; S.me = F.boats[0]; S.friend = party ? F.boats[2] : null;
-    await this.fox(E, GL); prog(55, 'Growing the pines…'); LAND = await makeWorld(E, { C, GL, low: LOW });
-    FA = makeFastAsk(E, { total: QN, burst: 'drops', gap: 0 }); if (FA.warmFx) FA.warmFx(); BAR = makeBar(); FX = makeToyFx(E, { low: LOW }); FX.warm(); UI = S.ui = makeScreens(E, { game: 'paddling' }); SP = makeSpray(E, W, { low: LOW }); SND = makePdSound(E); BIG = makeBig(E, { C, W, S, SP, FX, SND, low: LOW, find: LAND.find }); END = makeEnd(E, { C, S, FX, SP, SND }); LAND.crowd.build([[0, 2.5, -10], [0, 2.5, 440]]);
+    prog(30, 'Painting the dragons…'); const GL = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), KIT = await loadKit(E, GL, { low: LOW, have: { boats: false, crew: false, paddles: false } }); const party = /[?&]party=1/.test(location.search) && window.parent !== window, teams = party ? ['fox', 'friend', 'rob', 'bear', 'hare'] : ['fox', 'rob', 'hare', 'bear', 'owl']; F = makeFleet(E, C, W, { teams, low: LOW, kit: KIT }); S.boats = F.boats; S.me = F.boats[0]; S.friend = party ? F.boats[1] : null;
+    await this.fox(E, GL); prog(55, 'Growing the pines…'); LAND = await makeWorld(E, { C, GL, low: LOW, winter: true });
+    FA = makeFastAsk(E, { total: QN, burst: 'drops', gap: 0 }); if (FA.warmFx) FA.warmFx(); BAR = makeBar(); FX = makeToyFx(E, { low: LOW }); FX.warm(); UI = S.ui = makeScreens(E, { game: 'paddling' }); SP = makeSpray(E, W, { low: LOW }); SND = makePdSound(E); BIG = makeBig(E, { C, W, S, SP, FX, SND, low: LOW, find: LAND.find }); END = makeEnd(E, { C, S, FX, SP, SND }); LAND.wave = (x, z) => W.wave(x, z); LAND.crowd.build([[0, 2.5, -10], [0, 2.5, 440]]);
     this.reset(E); window.PD2 = { S, C, W, F, FA, FX, TW, UI, SP, SND, BIG, END, LAND, game: this }; prog(98, 'Ready to paddle!');
   },
-  // Foxino: his shipped body with the orange life jacket (from the jet ski, as on the poster), no goggles, no jet ski
-  async fox(E, GL) {
-    const g = (await GL.loadAsync(`models/jetski/foxino-jetski${MOB}.glb`)), root = g.scene, clip = g.animations.find((a) => a.name === 'idle_float') || g.animations[0], mx = new THREE.AnimationMixer(root); mx.clipAction(clip).play(); mx.update(0.001); mx.stopAllAction && 0;
-    const pose = {}; root.traverse((b) => { if (b.isBone) pose[b.name] = b.quaternion.clone(); }); mx.stopAllAction(); root.traverse((b) => { if (b.isBone && /Hand(Thumb|Index|Middle|Ring|Pinky)/.test(b.name) && pose[b.name]) b.quaternion.copy(pose[b.name]); });   // (his fingers stay closed as round the handlebar, now round the shaft)
-    for (const n of ['JetSki', 'SK_Foxino_Goggles']) { const o = root.getObjectByName(n); if (o) o.parent.remove(o); } applyToy(root, { kick: 0.9 }); root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-    const h = root.getObjectByName('mixamorig:Hips') || root.getObjectByName('mixamorigHips'), G = new THREE.Group(); G.add(root); root.updateMatrixWorld(true); const p = new THREE.Vector3().setFromMatrixPosition(h.matrixWorld); root.position.sub(p).add(new THREE.Vector3(0, 0.1, 0)); G.scale.setScalar(FOX_K); G.position.set(0, SEAT.back.y, SEAT.back.z);
-    S.me.body.add(G); const R = makeRower(THREE, G, MIXAMO, { size: 1.12 }); R.sit(); S.fox = S.me.hero = { g: G, R, side: -1, off: 0, look: 0 };
-  },
+  // Foxino at the back of his boat (pd2fox.js)
+  async fox(E, GL) { const f = await loadFoxino(E, GL, { size: 1.78, y: SEAT.back.y, z: SEAT.back.z }); S.me.body.add(f.g); S.fox = S.me.hero = { g: f.g, R: f.R, side: -1, off: 0, look: 0 }; S.foxInfo = f.info; },
   reset(E) {
     if (END) END.hide(); if (FA) FA.reset(); if (FX) FX.clear(); if (SP) SP.clear(); if (SND) SND.stop(); Object.assign(S, { phase: 'menu', time: 0, clock: 0, pc: C.C0, inR: 0, streak: 0, ask: null, cam: {}, sinceAsk: 0, log: [], part: 0 });
-    S.boats.forEach((b, i) => Object.assign(b, { s: -SEAT.bow - 0.6, d: C.LANES[i], v: 0, c: 0.6, ph: i * 0.13, fin: false, finT: 0, cheer: 0, power: 1, rock: 0, sprint: 1, lean: 0, y: 0, pitch: 0, roll: 0, mess: 0, so: 0, dd: 0, yaw: 0 })); E.slow = 1; if (BIG) BIG.reset(); W.ring(0, 0, 0, 0); F.update(0.2, 0); this.camera(E, 0, true); E.snapCam();
+    S.boats.forEach((b, i) => Object.assign(b, { s: -SEAT.bow - 1.6, d: C.LANES[i], v: 0, c: 0.6, ph: i * 0.13, fin: false, finT: 0, cheer: 0, power: 1, rock: 0, sprint: 1, lean: 0, y: 0, pitch: 0, roll: 0, mess: 0, so: 0, dd: 0, yaw: 0 })); E.slow = 1; if (BIG) BIG.reset(); W.ring(0, 0, 0, 0); F.update(0.2, 0); this.camera(E, 0, true); E.snapCam();
   },
   menu() { S.phase = 'menu'; },
   async run(E) {
@@ -67,11 +61,11 @@ export default {
     E.banner('GO!', 'TAP THE RIGHT WORD WHEN THE FISH IS IN THE GREEN!', 1300); S.phase = 'race'; SND.count(true); LAND.crowd.cheer(1); const seed = partySeed();
     for (let i = 0; i < QN; i++) { await E.until(() => S.me.s + SEAT.bow >= MARKS[i]); const r = await this.ask(E, i, seed); if (!r.cancelled) this.rhythm(E, r); }
     await E.until(() => S.me.fin); S.phase = 'done'; UI.ride(null); const order = this.order(), pl = order.indexOf(S.me) + 1; E.banner(`${pl}${ORD[pl - 1].toUpperCase()}!`, `${E.fmtTime(S.me.finT)} s`, 2000); SND.finish(pl); LAND.crowd.cheer(1, null, 4); for (let k = 0; k < 3; k++) { const q = C.at(L, [-7, 0, 7][k], {}); FX.confetti(new THREE.Vector3(q.x, 6.5, q.z), 1.5, 40); } if (pl === 1) try { E.sfx.cheer && E.sfx.cheer(); } catch (e) { /* no sound */ }
-    await E.wait(3.4); S.order = this.order(); const total = Math.round(S.me.finT * 10) / 10; UI.result({ place: pl, of: S.boats.length, time: S.me.finT }); E.medalFor = () => [0, 3, 2, 1, 0][pl] || 0;
+    await E.wait(3.4); S.order = this.order(); const total = Math.round(S.me.finT * 10) / 10; UI.result({ place: pl, of: S.boats.length, time: S.me.finT }); E.medalFor = () => [0, 3, 2, 1, 0, 0][pl] || 0;
     await E.finish({ score: total, shown: `\u200b${total.toFixed(1)}`, unit: 'seconds', better: 'low', line: `${pl}${ORD[pl - 1]} of ${S.boats.length} boats · ${S.inR} of ${QN} in rhythm` });   // (the invisible sign in front: 55.7 is shown as it is, a count-up would end at 55)
     setTimeout(() => { const t = document.getElementById('tuTiles'); if (t && S.phase === 'done') t.innerHTML = [[E.right, `/${E.asked}`, 'right words'], [S.inR, `/${QN}`, 'in rhythm']].map(([a, b, c]) => `<div><b>${a}<small>${b}</small></b><span>${c}</span></div>`).join(''); }, 0);
   },
-  // the end: the four boats side by side in the bay (the engine calls this before its own end screen)
+  // the end: the five boats in front of the stand (the engine calls this before its own end screen)
   async podium(E) {
     const order = S.order || this.order(), fname = String((E.friend && E.friend.name) || 'FRIEND').slice(0, 12).toUpperCase(); SND.start(); await END.show(order.map((b) => ({ b, me: b === S.me, name: b === S.me ? 'YOU' : b === S.friend ? fname : b.T.name, time: E.fmtTime(b.fin && b.finT ? b.finT : b.eta) }))); SND.stop();
   },
@@ -100,7 +94,7 @@ export default {
     const racing = S.phase === 'race' || S.phase === 'done'; if (racing) S.time += dt; S.clock += dt; if (S.phase === 'start') BIG.count(S.t3 += rdt); if (!S.ask) S.sinceAsk += rdt;
     if (END.on) { S.boats.forEach((b) => { b.v = 0; }); F.update(dt, S.clock); END.update(rdt); FX.update(dt); SP.update(rdt); TW.update(dt); this.camera(E, rdt); W.update(dt, E.camera); LAND.update(dt, E.camera, S); return; }
     for (const b of S.boats) {
-      const u = cl((b.s + SEAT.bow) / L, 0, 1); if (b === S.me) b.c += (S.pc - b.c) * ease(3, dt); else if (b === S.friend && E.friend && E.friend.c != null) b.c = E.friend.c; else b.c = C.RIVALS[b.team === 'friend' ? 'hare' : b.team](u); const net = b === S.friend && E.friend && E.friend.p != null;   // (a friend's boat is where the friend is)
+      const u = cl((b.s + SEAT.bow) / L, 0, 1); if (b === S.me) b.c += (S.pc - b.c) * ease(3, dt); else if (b === S.friend && E.friend && E.friend.c != null) b.c = E.friend.c; else b.c = C.RIVALS[b.team === 'friend' ? 'owl' : b.team](u); const net = b === S.friend && E.friend && E.friend.p != null;   // (a friend's boat is where the friend is)
       const want = !racing ? 0 : b.fin ? 1.2 : C.speedOf(b.c); b.v += (want - b.v) * ease(b.fin ? 0.5 : 1.1, dt); if (net && !b.fin) b.s += (E.friend.p * L - SEAT.bow - b.s) * ease(4, dt); else b.s += b.v * dt; b.cheer += ((b.fin ? 1 : 0) - b.cheer) * ease(3, dt);
       if (racing && !b.fin && b.s + SEAT.bow >= L) { b.fin = true; b.finT = S.time; }
     }

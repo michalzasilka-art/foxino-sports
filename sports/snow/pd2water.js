@@ -22,7 +22,7 @@ float pdWave(vec2 p, float rg) {
 }`;
 
 export function makeWater(E, C, o = {}) {
-  const { THREE } = E, low = !!o.low, NBOAT = 4, U = {
+  const { THREE } = E, low = !!o.low, NBOAT = 5, U = {
     uT: { value: 0 }, uBox: { value: new THREE.Vector4() }, tMap: { value: null }, tDet: { value: detail(THREE) }, uBig: { value: new THREE.Vector4(0, 0, 0, 0) },
     uB: { value: Array.from({ length: NBOAT }, () => new THREE.Vector4(0, -9999, 0, 1)) }, uBv: { value: new Float32Array(NBOAT) }, uBh: { value: Array.from({ length: NBOAT }, () => new THREE.Vector2(0, 0)) },
     uDeep: { value: new THREE.Color(o.deep ?? 0x0b7f9e) }, uMid: { value: new THREE.Color(o.mid ?? 0x17a9b8) }, uShal: { value: new THREE.Color(o.shallow ?? 0x7fe6d2) }, uSky: { value: new THREE.Color(o.sky ?? 0x9edcf2) }, uSkyT: { value: new THREE.Color(o.skyTop ?? 0x3f93dc) }, uBank: { value: new THREE.Color(o.bank ?? 0x14666a) },
@@ -51,7 +51,7 @@ export function makeWater(E, C, o = {}) {
       void main() {
         vec2 p = vP.xz; vec4 m = pdMap(p); float shore = (m.r * 255.0 - 40.0) / 18.0, rg = vR, dist = distance(vP, cameraPosition), wake = 0.0, keel = 0.0;
         for (int i = 0; i < ${NBOAT}; i++) { vec2 q = p - uB[i].xy; if (dot(q, q) > 700.0) continue; vec2 l = vec2(q.x * uB[i].w - q.y * uB[i].z, q.x * uB[i].z + q.y * uB[i].w); float w = hw(l.y), ax = abs(l.x), v = uBv[i];
-          if (abs(l.y) < ${HULL.half.toFixed(2)} && ax < w && vP.y > uBh[i].x - uBh[i].y * l.y - 0.2) discard;                 // (inside the hull; when the bow is in the air, the water under it is there)
+          if (abs(l.y) < ${HULL.half.toFixed(2)} && ax < w && vP.y > uBh[i].x - uBh[i].y * l.y - 0.31) discard;                 // (inside the hull; when the bow is in the air, the water under it is there)
           v *= smoothstep(0.75, 0.2, uBh[i].x - uBh[i].y * l.y - vP.y);
           float side = abs(l.y) < ${(HULL.half + 0.1).toFixed(2)} ? 1.0 - smoothstep(0.02, 0.1 + 0.2 * v, ax - w) : 0.0; wake = max(wake, side * (0.4 + 0.5 * v)); keel = max(keel, (1.0 - smoothstep(0.0, 0.9, ax - w)) * (1.0 - smoothstep(${HULL.half.toFixed(1)}, ${(HULL.half + 0.8).toFixed(1)}, abs(l.y))));
           float b = 4.6 - l.y; if (b > 0.0) { float arm = ax - (0.12 + b * 0.27); wake = max(wake, exp(-arm * arm / (0.018 + 0.014 * b)) * exp(-b / 8.0) * v * 0.86); }
@@ -63,7 +63,7 @@ export function makeWater(E, C, o = {}) {
         float shal = 1.0 - smoothstep(0.0, 7.0, shore), lit = 0.5 + 0.5 * dot(n, uSunD);
         vec3 c = mix(mix(uDeep, uMid, smoothstep(-0.08, 0.16, h0) * 0.65 + 0.35 * lit), uShal, shal * 0.75);
         c *= 0.82 + 0.36 * lit; c = mix(c, uShal, smoothstep(0.1, 0.5, h0) * 0.4);                              // (light through the crests)
-        vec4 b3 = texture2D(tDet, p * 0.19 + vec2(-0.016, 0.012) * uT + (a.ba - 0.5) * 0.05); float web = smoothstep(0.24, 0.0, b3.r) * smoothstep(0.35, 0.8, b2.g + 0.25 * a.g) * (1.0 - smoothstep(9.0, 46.0, dist)); c += uShal * web * 0.15;   // (pale nets of light)
+        vec4 b3 = texture2D(tDet, p * 0.34 + vec2(-0.02, 0.015) * uT + (a.ba - 0.5) * 0.09); float web = smoothstep(0.2, 0.0, b3.r) * smoothstep(0.4, 0.85, b2.g + 0.25 * a.g) * (1.0 - smoothstep(7.0, 34.0, dist)); c += uShal * web * 0.1;   // (pale nets of light)
         c = mix(c, uDeep * 0.55, keel * 0.55);                                                                  // (the boat's own shade)
         vec3 sky = mix(uSky, uSkyT, smoothstep(0.08, 0.6, R.y)); float bank = (1.0 - smoothstep(0.03, 0.34, R.y)) * smoothstep(34.0, 6.0, shore) * 0.6; sky = mix(sky, uBank, bank); c = mix(c, sky, fr * 0.9);
         vec4 f2 = texture2D(tDet, p * 1.05 + vec2(-0.05, 0.04) * uT); float sp = max(0.0, dot(normalize(R + ((fine.b + f2.a - 1.0) * vec3(0.55, 0.0, 0.0) + (fine.a + f2.b - 1.0) * vec3(0.0, 0.0, 0.55)) * (0.4 + 0.6 * nf)), uSunD)); c += uSunC * (smoothstep(0.972, 0.996, sp) * 0.8 * smoothstep(2.0, 11.0, dist) + 0.1 * pow(sp, 14.0)) * uK;
@@ -76,7 +76,7 @@ export function makeWater(E, C, o = {}) {
       }` });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.name = 'pdWater'; mesh.userData.noCast = true; mesh.receiveShadow = false; E.scene.add(mesh);
 
-  const f = new THREE.Vector3(), S = Math.sin, W = { mesh, U, glsl: GLSL, boats: [], big: null, tris: I.length / 3,
+  const f = new THREE.Vector3(), S = Math.sin, W = { mesh, U, glsl: GLSL, hull: `uniform vec4 uB[${NBOAT}]; float hw(float z) { float u = min(1.0, abs(z) / ${HULL.half.toFixed(2)}); return ${HULL.wide.toFixed(3)} * pow(max(0.0, 1.0 - pow(u, 2.6)), 0.8); } bool inBoat(vec2 p) { for (int i = 0; i < ${NBOAT}; i++) { vec2 q = p - uB[i].xy; vec2 l = vec2(q.x * uB[i].w - q.y * uB[i].z, q.x * uB[i].z + q.y * uB[i].w); if (abs(l.y) < ${HULL.half.toFixed(2)} && abs(l.x) < hw(l.y)) return true; } return false; }`, boats: [], big: null, tris: I.length / 3,
     wave(x, z, s) { const t = U.uT.value, rg = C.rough(s ?? C.find(x, z).s), r = Math.max(0, rg - 1); let h = 0; for (const [a, b, w, k] of WAVES) h += k * S(a * x + b * z + w * t); h *= 0.8 + 0.35 * rg; if (r) for (const [a, b, w, k] of STAND) h += k * r * (1 - 1.9 * Math.abs(S(0.5 * (a * x + b * z + w * t))));
       const B = U.uBig.value; if (B.w > 0.001) { const q = Math.hypot(x - B.x, z - B.y) - B.z; h += B.w * Math.exp(-q * q / 22) - 0.3 * B.w * Math.exp(-(q - 7.5) * (q - 7.5) / 22); } return h; },
     // the big wave of the glacier: a ring that runs out from (x, z), r metres wide by now, h high

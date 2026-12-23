@@ -1,7 +1,7 @@
 // FOXINO SPORTS · PADDLING, the new one (23 Dec 2026, C1): the course as numbers. No three.js in here, so Node can play it too (blender/paddling2/sim.cjs) and Blender D
 // places everything by the same sums (course.json is written from this file).
 // s = metres along the course (0 = start line, L = finish line), d = metres to the side: d > 0 is LEFT as he sees it (the world's +x), d < 0 right.
-export const L = 450, LANE = 4.2, LANES = [2.1, 6.3, -2.1, -6.3];   // (LANES[0] = the player's, then the three others; two players: the friend has LANES[2], right beside him)
+export const L = 450, LANE = 4.2, LANES = [0, 4.2, -4.2, 8.4, -8.4];   // (five boats, his in the middle as in the first version; two players: the friend has LANES[1], right beside him)
 export const QN = 10, T_ANS = 6;                                     // (10 questions, 6 real seconds each: as before)
 export const MARKS = [27, 67, 108, 144, 198, 233, 284, 320, 362, 397];   // (where each question opens; between them there is room for the big moments)
 export const ZONES = [['redE', 0.15], ['yelE', 0.35], ['green', 0.65], ['yelL', 0.85], ['redL', 1]];   // (red 15 | yellow 20 | green 30 | yellow 20 | red 15)
@@ -14,11 +14,11 @@ export const keys = (K) => (s) => { if (s <= K[0][0]) return K[0][1]; for (let i
 export const heading = keys([[-80, 0], [44, 0], [104, 0.25], [146, 0.08], [206, -0.27], [258, -0.3], [312, 0.06], [346, 0.2], [402, 0], [700, 0]]);
 // where the water ends: metres from the middle of the course to the shore, left and right
 export const shoreL = keys([[-80, 26], [0, 23], [60, 19], [112, 17.5], [150, 15], [180, 12.8], [212, 16], [256, 19], [300, 17], [336, 13], [368, 13.5], [404, 18], [450, 20], [520, 26]]);
-export const shoreR = keys([[-80, 26], [0, 22], [60, 20], [112, 18.5], [150, 15], [180, 12.8], [212, 19], [252, 33], [306, 30], [336, 13], [368, 13], [404, 17], [450, 20], [520, 26]]);
+export const shoreR = keys([[-80, 26], [0, 22], [60, 20], [112, 18.5], [150, 15], [180, 12.8], [212, 18.5], [246, 23], [304, 22], [336, 13], [368, 13], [404, 17], [450, 20], [520, 26]]);
 // how rough the water is: 1 = the calm fjord, the rapids up to 5
 export const rough = keys([[-80, 0.7], [60, 0.9], [138, 1.1], [160, 2.2], [174, 5], [190, 4.6], [206, 1.6], [226, 1], [320, 1], [340, 1.5], [372, 1.4], [410, 0.9], [700, 0.7]]);
 export const foamy = keys([[-80, 0], [140, 0], [168, 0.75], [192, 0.8], [212, 0], [326, 0], [342, 0.25], [366, 0.25], [384, 0], [700, 0]]);
-export const RAPID = { s0: 168, s1: 196, hops: [[171, 181.5, 1], [184, 192.5, 0.7]] }, CALVE = { s: 286, d: -30, s0: 246 }, DUEL = { s0: 328, s1: 360 }, SPRINT = { s0: 410 };
+export const RAPID = { s0: 168, s1: 196, hops: [[171, 181.5, 1], [184, 192.5, 0.7]] }, CALVE = { s: 278, d: -20.5, s0: 246 }, DUEL = { s0: 328, s1: 360 }, SPRINT = { s0: 410 };
 // the two big steps in the rapids: the bow climbs, hangs in the air, comes down. s = the boat's middle → { y, pitch } (metres; radians, < 0 = bow up)
 const _h = {}; export function hop(s, out = _h) { out.y = out.pitch = 0; for (const [a, b, k] of RAPID.hops) if (s > a && s < b) { const u = (s - a) / (b - a); out.y = 0.5 * k * Math.sin(Math.PI * u) ** 1.2; out.pitch = u < 0.62 ? -0.2 * k * Math.sin(Math.PI * u / 0.62) : 0.12 * k * Math.sin(Math.PI * (u - 0.62) / 0.38); } return out; }
 
@@ -38,8 +38,9 @@ export function find(x, z, s = z) {   // the other way round: (x, z) → { s, d 
 export const K = 1.5, C0 = 0.45, speedOf = (c) => K * (2.6 + 3.8 * c), rateOf = (c) => 0.55 + 0.9 * c;   // (m/s; strokes a second)
 export const GAIN = { green: 0.16, yelE: 0.07, yelL: 0.07, redE: -0.07, redL: -0.07, wrong: -0.14, timeout: -0.12 }, KICK = { green: 0.7, yelE: 0.3, yelL: 0.3, redE: -0.8, redL: -0.8, wrong: -0.6, timeout: -0.6 };
 const ss = (a, b, u) => sm((u - a) / (b - a));
-export const RIVALS = {   // (c by the boat's own way u = 0 .. 1: the bears start strong and tire, the owls' old curve is gone with their boat, the robots never change)
+export const RIVALS = {   // (c by the boat's own way u = 0 .. 1: the bears start strong and tire, the owls start slowly and come late, the robots never change)
   bear: (u) => 0.95 - 0.42 * ss(0.2, 0.65, u),
   hare: (u) => 0.72 + 0.03 * Math.sin(u * 7),
+  owl: (u) => 0.5 + 0.42 * ss(0.4, 0.8, u),
   rob: (u) => 0.80 + 0.03 * Math.sin(u * 9),
 };

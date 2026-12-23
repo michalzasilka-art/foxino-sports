@@ -1,4 +1,4 @@
-// FOXINO SPORTS · PADDLING, the new one (23 Dec 2026, C1): everything the water throws up. Drops are thick little balls (white on top, turquoise below) that shrink to nothing; rings are the
+// FOXINO SPORTS · PADDLING, the new one (23 Dec 2026, C1): everything the water throws up. Flat thick drops, long in the way they fly, white with a turquoise edge, and torn pieces of foam that fray and go; rings are the
 // swirls a blade leaves behind. Both fly on the graphics chip: one draw call each, nothing to do per picture but the new ones.
 //   const SP = makeSpray(E, W, { low });
 //   SP.drop(x, y, z, vx, vy, vz, size, life)   SP.burst(x, y, z, { n, up, out, dir: [x, z], size, life, wide })   SP.ring(x, z, r0, r1, life)
@@ -11,29 +11,32 @@ export function makeSpray(E, W, o = {}) {
   const fogU = THREE.UniformsUtils.clone(THREE.UniformsLib.fog), px = { value: 900 };
   // ---- drops
   const g = new THREE.BufferGeometry(), A = (n, k, c = N) => { const a = new THREE.BufferAttribute(new Float32Array(c * k), k).setUsage(THREE.DynamicDrawUsage); return a; }, aP = A('p', 3), aV = A('v', 3), aT = A('t', 3); g.setAttribute('position', aP); g.setAttribute('aV', aV); g.setAttribute('aT', aT); for (let i = 0; i < N; i++) aT.setXYZ(i, -99, 0.1, 0);
-  const mat = new THREE.ShaderMaterial({ fog: true, uniforms: { uT: U.uT, uPx: px, ...fogU }, vertexShader: `attribute vec3 aV, aT; uniform float uT, uPx; varying float vK;
+  const mat = new THREE.ShaderMaterial({ fog: true, uniforms: { uT: U.uT, uPx: px, tDet: U.tDet, ...fogU }, vertexShader: `attribute vec3 aV, aT; uniform float uT, uPx; varying float vK, vU, vFoam; varying vec3 vD;
     #include <fog_pars_vertex>
-    void main() { float t = uT - aT.x, u = t / aT.y; vec3 p = position + aV * t * (1.0 - 0.22 * t) - vec3(0.0, 4.9 * t * t, 0.0); float s = aT.z * min(1.0, t / 0.05) * (1.0 - u * u * u); if (u < 0.0 || u > 1.0 || p.y < -0.25) { gl_Position = vec4(0.0, 0.0, -9.0, 1.0); gl_PointSize = 0.0; return; } vK = 0.5 + 0.5 * fract(position.x * 7.3);
-      vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; gl_PointSize = min(uPx * 0.05, s * uPx * projectionMatrix[1][1] / max(0.4, -mvPosition.z));
+    void main() { float t = uT - aT.x, u = t / aT.y; vec3 p = position + aV * t * (1.0 - 0.22 * t) - vec3(0.0, 4.9 * t * t, 0.0); float s = aT.z * min(1.0, t / 0.05) * (1.0 - u * u * u); if (u < 0.0 || u > 1.0 || p.y < -0.25) { gl_Position = vec4(0.0, 0.0, -9.0, 1.0); gl_PointSize = 0.0; return; } vK = fract(position.x * 7.3 + position.z * 3.1); vU = u; vFoam = step(0.6, vK) * step(0.085, aT.z);
+      vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; vec3 vel = aV * (1.0 - 0.44 * t) - vec3(0.0, 9.8 * t, 0.0); vec4 c2 = projectionMatrix * viewMatrix * vec4(p + vel * 0.02, 1.0); vec2 sd = (c2.xy / max(0.01, c2.w) - gl_Position.xy / max(0.01, gl_Position.w)) * vec2(projectionMatrix[1][1] / projectionMatrix[0][0], -1.0); float sl = length(sd); vD = vec3(sl > 1e-5 ? sd / sl : vec2(0.0, 1.0), mix(1.2 + min(0.9, length(vel) * 0.12), 1.0, vFoam)); s *= mix(1.25, 1.7, vFoam);
+      gl_PointSize = min(uPx * 0.055, s * uPx * projectionMatrix[1][1] / max(0.4, -mvPosition.z));
       #include <fog_vertex>
-    }`, fragmentShader: `varying float vK;
+    }`, fragmentShader: `varying float vK, vU, vFoam; varying vec3 vD; uniform sampler2D tDet;
     #include <common>
     #include <fog_pars_fragment>
-    void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0) discard; float l = clamp(0.6 - 0.62 * q.y - 0.2 * q.x - 0.25 * r, 0.0, 1.0); vec3 c = mix(vec3(0.24, 0.66, 0.80), vec3(0.98, 1.0, 1.0), smoothstep(0.22, 0.72, l + 0.16 * vK)); gl_FragColor = vec4(c, 1.0);
+    void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float k; vec3 c;
+      if (vFoam > 0.5) { vec2 n = texture2D(tDet, gl_PointCoord * 0.16 + vK * 7.0).ba - 0.5; float m = texture2D(tDet, gl_PointCoord * 0.3 + vK * 3.0).g, r = length(q + n * 1.1); k = 0.86 - r - vU * 0.35 - smoothstep(0.35, 0.9, vU) * m * 0.6; if (k < 0.0) discard; c = mix(vec3(0.62, 0.88, 0.95), vec3(0.97, 1.0, 1.0), step(0.1, k - 0.16 * q.y)); }
+      else { float a = dot(q, vD.xy), b = dot(q, vec2(-vD.y, vD.x)) * vD.z * (1.12 - 0.42 * a); k = 1.0 - length(vec2(a, b)); if (k < 0.0) discard; c = mix(vec3(0.36, 0.76, 0.88), vec3(0.98, 1.0, 1.0), step(0.2, k - 0.22 * q.y)); } gl_FragColor = vec4(c, 1.0);
       #include <colorspace_fragment>
       #include <fog_fragment>
     }` });
   const pts = new THREE.Points(g, mat); pts.frustumCulled = false; pts.name = 'pdSpray'; pts.userData.noCast = true; E.scene.add(pts); let i0 = 0, dirty = 0, lo = N, hi = 0;
   // ---- rings on the water
   const q = new THREE.InstancedBufferGeometry(), base = new THREE.PlaneGeometry(2, 2, 4, 4).rotateX(-Math.PI / 2); q.index = base.index; q.setAttribute('position', base.attributes.position); const rA = new THREE.InstancedBufferAttribute(new Float32Array(NR * 4), 4).setUsage(THREE.DynamicDrawUsage), rB = new THREE.InstancedBufferAttribute(new Float32Array(NR * 3), 3).setUsage(THREE.DynamicDrawUsage); q.setAttribute('aA', rA); q.setAttribute('aB', rB); q.instanceCount = NR; for (let i = 0; i < NR; i++) rB.setXYZ(i, -99, 1, 0);
-  const rm = new THREE.ShaderMaterial({ fog: true, transparent: true, depthWrite: false, forceSinglePass: true, uniforms: { uT: U.uT, tDet: U.tDet, tMap: U.tMap, uBox: U.uBox, uBig: U.uBig, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) }, vertexShader: `attribute vec4 aA; attribute vec3 aB; varying vec3 vQ; varying vec2 vW; ${W.glsl}
+  const rm = new THREE.ShaderMaterial({ fog: true, transparent: true, depthWrite: false, forceSinglePass: true, uniforms: { uT: U.uT, tDet: U.tDet, tMap: U.tMap, uBox: U.uBox, uBig: U.uBig, uB: U.uB, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) }, vertexShader: `attribute vec4 aA; attribute vec3 aB; varying vec3 vQ; varying vec2 vW; ${W.glsl}
     #include <fog_pars_vertex>
     void main() { float u = (uT - aB.x) / aB.y; if (u < 0.0 || u > 1.0) { gl_Position = vec4(0.0, 0.0, -9.0, 1.0); return; } float r = mix(aA.z, aA.w, 1.0 - (1.0 - u) * (1.0 - u)); vec2 w = aA.xy + position.xz * r; vQ = vec3(position.xz, u); vW = w; vec4 mvPosition = viewMatrix * vec4(w.x, pdWave(w, pdMap(w).b * 6.07) + 0.035, w.y, 1.0); gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
-    }`, fragmentShader: `varying vec3 vQ; varying vec2 vW; uniform sampler2D tDet;
+    }`, fragmentShader: `varying vec3 vQ; varying vec2 vW; uniform sampler2D tDet; ${W.hull}
     #include <common>
     #include <fog_pars_fragment>
-    void main() { float u = vQ.z; vec4 d = texture2D(tDet, vW * 0.23 + u * 0.05); float r = length(vQ.xy + (d.ba - 0.5) * 0.5), n = texture2D(tDet, vW * 0.8).g, w = 0.3 * (1.0 - u) + 0.05, k = (1.0 - smoothstep(0.0, w, abs(r - 0.8))) * smoothstep(0.25 + 0.4 * u, 0.55 + 0.4 * u, n); k = max(k, (1.0 - smoothstep(0.1, 0.62, r)) * (1.0 - smoothstep(0.0, 0.35, u)) * step(0.35, n)); k *= 1.0 - smoothstep(0.45, 1.0, u); if (k < 0.02) discard; gl_FragColor = vec4(0.9, 0.99, 1.0, k * 0.85);
+    void main() { if (inBoat(vW)) discard; float u = vQ.z; vec4 d = texture2D(tDet, vW * 0.23 + u * 0.05); float r = length(vQ.xy + (d.ba - 0.5) * 0.5), n = texture2D(tDet, vW * 0.8).g, w = 0.3 * (1.0 - u) + 0.05, k = (1.0 - smoothstep(0.0, w, abs(r - 0.8))) * smoothstep(0.25 + 0.4 * u, 0.55 + 0.4 * u, n); k = max(k, (1.0 - smoothstep(0.1, 0.62, r)) * (1.0 - smoothstep(0.0, 0.35, u)) * step(0.35, n)); k *= 1.0 - smoothstep(0.45, 1.0, u); if (k < 0.02) discard; gl_FragColor = vec4(0.9, 0.99, 1.0, k * 0.85);
       #include <colorspace_fragment>
       #include <fog_fragment>
     }` });
@@ -45,7 +48,7 @@ export function makeSpray(E, W, o = {}) {
 
   const SP = { pts, rings, tris: NR * 32,
     drop(x, y, z, vx, vy, vz, size = 0.12, life = 0.7, delay = 0) { aP.setXYZ(i0, x, y, z); aV.setXYZ(i0, vx, vy, vz); aT.setXYZ(i0, U.uT.value + delay, life, size); lo = Math.min(lo, i0); hi = Math.max(hi, i0); i0 = (i0 + 1) % N; dirty++; },
-    burst(x, y, z, { n = 8, up = 3, out = 1.2, dir = null, size = 0.13, life = 0.7, wide = 0.2, vx = 0, vz = 0 } = {}) { n = Math.max(1, Math.round(n * (low ? 0.55 : 1))); for (let i = 0; i < n; i++) { const a = R(0, 6.283), k = R(0.35, 1) * out, h = R(0.45, 1) * up; SP.drop(x + R(-wide, wide), y, z + R(-wide, wide), vx + Math.cos(a) * k + (dir ? dir[0] * R(0.5, 1) : 0), h, vz + Math.sin(a) * k + (dir ? dir[1] * R(0.5, 1) : 0), size * R(0.6, 1.3), life * R(0.75, 1.15), R(0, 0.05)); } },
+    burst(x, y, z, { n = 8, up = 3, out = 1.2, dir = null, size = 0.13, life = 0.7, wide = 0.2, vx = 0, vz = 0 } = {}) { n = Math.max(1, Math.round(n * (low ? 0.55 : 1))); for (let i = 0; i < n; i++) { const a = R(0, 6.283), k = R(0.35, 1) * out, h = R(0.45, 1) * up; SP.drop(x + R(-wide, wide), y, z + R(-wide, wide), vx + Math.cos(a) * k + (dir ? dir[0] * R(0.5, 1) : 0), h, vz + Math.sin(a) * k + (dir ? dir[1] * R(0.5, 1) : 0), size * (0.42 + 1.05 * Math.random() ** 2.2), life * R(0.75, 1.15), R(0, 0.05)); } },
     ring(x, z, a = 0.2, b = 0.8, life = 1.2) { rA.setXYZW(r0, x, z, a, b); rB.setXYZ(r0, U.uT.value, life, 0); r0 = (r0 + 1) % NR; rd = true; },
     // one boat: k = how much of it (1 = his own, 0.5 = a rival beside him)
     boat(b, dt, k = 1) {
