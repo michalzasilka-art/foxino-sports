@@ -19,11 +19,12 @@ const FAR = `varying vec4 vC; void main() { gl_FragColor = vec4(vC.rgb, 1.0);
   #include <colorspace_fragment>
 }`;
 // The four worlds. files: what stands in models/climb5; every one is built from y = 0 and lifted here to its place. sun, sky, deep (corners), bounce (from below): the light;
-// leaps: [route, last hold's row, next hold's row], rows from the bottom of the world: hollow rock with nothing to hold, he leaps; fire: [X, y, d, reach in m, colour]: a warm light that flickers
+// leaps: [route, last hold's row, next hold's row], rows from the bottom of the world: hollow rock with nothing to hold, he leaps; fire: [X, y, d, reach in m, colour]: a warm light that flickers;
+// low: lighter models for weak phones; dust: [X, y, d, half width, how far it falls, colour]: snow (sand) that trickles from the upper lip of the gap he leaps over
 export const WALLS = {
   1: { files: ['wall-1', 'foot-1'], sun: [1.84, 1.60, 1.18], sky: [0.51, 0.57, 0.84], deep: [0.31, 0.29, 0.54], bounce: [0.15, 0.18, 0.10], leaps: [[0, 18, 22]] },
-  2: { files: ['wall-2'], sun: [1.98, 1.60, 1.12], sky: [0.56, 0.55, 0.84], deep: [0.42, 0.31, 0.54], bounce: [0.26, 0.17, 0.10], leaps: [[0, 30, 34]] },
-  3: { files: ['wall-3'], sun: [1.52, 1.44, 1.36], sky: [0.50, 0.57, 0.84], deep: [0.26, 0.25, 0.50], bounce: [0.13, 0.15, 0.22], leaps: [[0, 26, 30]], fire: [0, 6.95, 0.55, 3.4, [2.6, 1.15, 0.35]] },
+  2: { files: ['wall-2'], low: ['wall-2-low'], sun: [1.98, 1.60, 1.12], sky: [0.56, 0.55, 0.84], deep: [0.42, 0.31, 0.54], bounce: [0.26, 0.17, 0.10], leaps: [[0, 30, 34]], dust: [1.7, 12.12, -0.05, 0.75, 0.95, [1.0, 0.86, 0.62]] },
+  3: { files: ['wall-3'], low: ['wall-3-low'], sun: [1.52, 1.44, 1.36], sky: [0.50, 0.57, 0.84], deep: [0.26, 0.25, 0.50], bounce: [0.13, 0.15, 0.22], leaps: [[0, 26, 30]], fire: [0, 7.15, 1.00, 4.8, [2.5, 1.10, 0.34]], dust: [1.7, 10.72, -0.02, 1.15, 1.10, [0.96, 0.98, 1.0]] },
   4: { files: ['wall-4'], sun: [1.70, 1.66, 1.52], sky: [0.50, 0.68, 1.02], deep: [0.20, 0.38, 0.68], bounce: [0.12, 0.22, 0.30], leaps: [] } };
 export const H = 17.5;
 // all worlds at once: const W = await addWalls(E, S, { low, THREE, worlds: [1, 2, 3, 4] })
@@ -31,17 +32,19 @@ export async function addWalls(E, S, { low = false, THREE, worlds = [1, 2, 3, 4]
   return { list: A, tick: () => { const y = E.camera.position.y; for (const w of A) if (Math.abs(y - (w.world - 0.5) * H) < H / 2 + 14) w.tick(); }, depth: (u, h) => { const w = of(h); return w ? w.depth(u, h) : null; }, bare: (C, r) => A.some((w) => w.bare(C, r)), remove: () => { for (const w of A) w.root.removeFromParent(); } }; }
 export async function addWall(E, S, { low = false, THREE, world = 1 } = {}) { const K = WALLS[world], y0 = (world - 1) * H, col = (c) => ({ value: new THREE.Color(...c) });
   const SUN = new THREE.Vector3(0.66, 0.62, -0.50), L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const v = '?v=' + (window.WALL_V || V);
-  const [G, F] = await Promise.all(K.files.map((f) => L.loadAsync(DIR + f + '.glb' + v)));
+  const [G, F] = await Promise.all(((low && K.low) || K.files).map((f) => L.loadAsync(DIR + f + '.glb' + v)));
   const v4 = () => Array.from({ length: NCAP }, () => new THREE.Vector4(0, 0, 0, 0)), U = { tSun: { value: null }, uM: { value: new THREE.Matrix4() }, uT: { value: new THREE.Vector2() }, uS: { value: SUN.clone().normalize() },
     uSunC: col(K.sun), uSky: col(K.sky), uDeep: col(K.deep), uBounce: col(K.bounce), uFire: { value: K.fire ? new THREE.Vector4(-K.fire[0], K.fire[1] + y0, -K.fire[2], K.fire[3]) : new THREE.Vector4(0, 0, 0, 0) }, uFireC: col(K.fire ? K.fire[4] : [0, 0, 0]), uA: { value: v4() }, uB: { value: v4() } };
   const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS }); mat.name = 'Wall'; const leaf = mat.clone(); leaf.uniforms = U; leaf.side = THREE.DoubleSide; leaf.name = 'WallLeaf';
   const far = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FAR }); far.name = 'WallFar';   // (the valley: its light and the air before it are in its colours)
   const root = new THREE.Group(); root.name = 'Wall' + world; root.position.y = y0; root.add(G.scene); if (F) root.add(F.scene); root.traverse((o) => { if (!o.isMesh) return; o.material = /Leaf/.test(o.material.name) ? leaf : /Far|Glow/.test(o.material.name) ? far : mat; o.castShadow = o.receiveShadow = false; o.userData.noCast = true; }); E.scene.add(root); root.updateMatrixWorld(true);
   sunLook(E.renderer, root, U, THREE, low ? 960 : 1536);
+  const dust = K.dust && Dust(K.dust, y0, THREE, low); if (dust) root.add(dust);
+  const lamp = K.fire && !low ? new THREE.PointLight(0xff8436, 0, 4.4, 1.5) : null; if (lamp) { lamp.position.set(-K.fire[0], K.fire[1], -K.fire[2] - 0.25); lamp.castShadow = false; root.add(lamp); }   // the same fire on the climbers (the rock has it in its own shader); always there, so no material is made anew when he comes by
   hideOld(S, world); const D = depths(G.scene, THREE, y0 - 1);
   // the climbers' shadows: his body, arms and legs, the others' bodies
   const a = new THREE.Vector3(), cap = (i, x, y, r) => { if (i >= NCAP) return; if (!x || !y) { U.uA.value[i].w = 0; return; } x.getWorldPosition(a); U.uA.value[i].set(a.x, a.y, a.z, r); y.getWorldPosition(a); U.uB.value[i].set(a.x, a.y, a.z, 0); };
-  const fc = U.uFireC.value.clone(); const tick = () => { let i = 0; if (K.fire) { const t = E.T || 0; U.uFireC.value.copy(fc).multiplyScalar(0.86 + 0.09 * Math.sin(t * 11) * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 23)); } const me = S.me; if (me && me.B) { const B = me.B; cap(i++, B.hips, B.head, 0.17); cap(i++, B.armL, B.handL, 0.055); cap(i++, B.armR, B.handR, 0.055); cap(i++, B.hips, B.footL, 0.08); cap(i++, B.hips, B.footR, 0.08); }
+  const fc = U.uFireC.value.clone(); const tick = () => { let i = 0; if (dust) dust.material.uniforms.t.value = E.T || 0; if (K.fire) { const t = E.T || 0; const q = 0.86 + 0.09 * Math.sin(t * 11) * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 23); U.uFireC.value.copy(fc).multiplyScalar(q); if (lamp) lamp.intensity = 11 * q; } const me = S.me; if (me && me.B) { const B = me.B; cap(i++, B.hips, B.head, 0.17); cap(i++, B.armL, B.handL, 0.055); cap(i++, B.armR, B.handR, 0.055); cap(i++, B.hips, B.footL, 0.08); cap(i++, B.hips, B.footR, 0.08); }
     for (const C of S.all || []) if (C !== me && C.B && i < NCAP) cap(i++, C.root.visible ? C.B.hips : null, C.B.head, 0.17); while (i < NCAP) cap(i++); };
   return { world, root, mat, U, tick, depth: D.at, D, bare: (C, r) => K.leaps.some(([l, a, b]) => C.lane === l && r - (world - 1) * 48 > a && r - (world - 1) * 48 < b) };
 }
@@ -63,3 +66,11 @@ function depths(root, THREE, Y0) { const X0 = -10, K = 0.05, W = 400, H = 380, Z
       const x0 = Math.max(0, Math.ceil(Math.min(a[0], b[0], c[0]))), x1 = Math.min(W - 1, Math.floor(Math.max(a[0], b[0], c[0]))), y0 = Math.max(0, Math.ceil(Math.min(a[1], b[1], c[1]))), y1 = Math.min(H - 1, Math.floor(Math.max(a[1], b[1], c[1])));
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / A, w = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / A; if (u < 0 || w < 0 || u + w > 1) continue; const z = a[2] + u * (b[2] - a[2]) + w * (c[2] - a[2]); if (z > Z[y * W + x]) Z[y * W + x] = z; } } });
   return { Z, X0, Y0, K, W, H, at: (u, h) => Z[Math.max(0, Math.min(H - 1, Math.round((h - Y0) / K))) * W + Math.max(0, Math.min(W - 1, Math.round((u - X0) / K)))] }; }
+// what trickles into the gap: little soft balls, moved by the graphics chip alone
+function Dust([X, y, d, w, fall, c], y0, THREE, low) { const n = low ? 16 : 44, P = new Float32Array(n * 3), R = new Float32Array(n * 4), g = new THREE.BufferGeometry(), r = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < n; i++) { const u = (Math.floor(r(i, 0) * 3) - 1) * 0.62 + (r(i, 1) - 0.5) * 0.5; P.set([-(X + w * u), y, -(d + (r(i, 2) - 0.5) * 0.16)], i * 3); R.set([r(i, 3), 0.55 + 0.5 * r(i, 4), r(i, 5) - 0.5, 0.6 + 0.8 * r(i, 6)], i * 4); }
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('r', new THREE.BufferAttribute(R, 4));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, f: { value: fall }, c: { value: new THREE.Color(...c) } },
+    vertexShader: 'attribute vec4 r; uniform float t, f; varying float a; void main() { float k = fract(r.x + t * 0.42 * r.y); vec3 p = position; p.y -= f * k * (0.35 + 0.65 * k); p.x += r.z * 0.22 * k; a = smoothstep(0.0, 0.08, k) * (1.0 - smoothstep(0.65, 1.0, k)); vec4 q = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * q; gl_PointSize = r.w * 0.055 * projectionMatrix[1][1] * H / -q.z; }'.replace('H', '(' + (0.5 * (window.innerHeight * Math.min(2, window.devicePixelRatio || 1))).toFixed(1) + ')'),
+    fragmentShader: 'uniform vec3 c; varying float a; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(c, a * 0.9 * (1.0 - smoothstep(0.55, 1.0, d))); if (gl_FragColor.a < 0.01) discard;\n#include <colorspace_fragment>\n}' });
+  const o = new THREE.Points(g, m); o.name = 'WallDust'; o.frustumCulled = true; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(-X, y - fall / 2, -d), fall + w); o.castShadow = false; o.userData.noCast = true; return o; }
