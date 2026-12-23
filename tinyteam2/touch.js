@@ -3,7 +3,7 @@
 //   const T = FIG.thing('wheel' | 'lever' | 'key' | 'tray' | 'handle', 'a' | 'b' | colour)   -> { mesh, node, v, set(v) }   put T.mesh into the level (front = -z: he stands there and looks to +z); T.set(v) turns it (wheel: any angle, lever -0.38 .. 0.18, key -0.4 .. 0.4)
 //   FIG.a.both(T)       he steps in front of it and takes it with both hands; from now on hands, arms and body follow it wherever it goes and however it turns. The wheel: one hand after the other takes the next grip
 //   FIG.a.both(null)    he lets go         FIG.a.held = 0..1: how firmly he has it (above 0.9 he may turn it)
-//   the tray is for two: each of them takes the end he stands at. The handle: he hangs on it and swings; the engine puts him under it (p.pos about 1.2 m below for Foxino, 1.6 m for Rob) and says he is not on the ground
+//   the tray is for two: each of them takes the end he stands at. The handle: he hangs on it and swings; the engine puts him under it (p.pos about 1.6 m below, 1.2 m for a body with Foxino's hands) and says he is not on the ground
 //   call it on both devices in the same way (from the state of the level); nothing goes over the net
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { pose, wrap, REST } from './acting.js?v=1';

@@ -1,0 +1,8 @@
+// TINY TEAM 2 · the triangles of a whole round (tests, Coder 5): ?split=1&level=l1&fast=1&hold=1 (also &gfx=low, &pair=toys, &wide=1)   ->   (await import('/tinyteam2/tests/full.js')).run(TT, 'p1')   then look at  RR  : one picture every 0.1 s
+//   RR.max, RR.at = the fullest picture and when · RR.over = pictures over the limit · RR.mean · RR.far = pictures in which the heroes save · RR.top = what was in the fullest one · RR.done = 'result' (the round is over)
+import { ready } from './moves.js'; import { tris } from './tris.js';
+export async function run(TT, bot = 'p1', o = {}) {
+  await ready('play'); const { makeBot } = await import(`./bot-${bot}.js?${Date.now()}`), B = window.B = makeBot({ a: TT, b: TT }, { wrong: 0.2, bips: 1, ...o }), R = window.RR = { max: 0, at: 0, over: 0, n: 0, far: 0, mean: 0, calls: 0, top: '', errors: [], done: '' }, limit = o.limit || (TT.E.low ? 5e4 : 1e5); let sum = 0;
+  addEventListener('error', (e) => R.errors.push(e.message)); addEventListener('unhandledrejection', (e) => R.errors.push('rej ' + (e.reason && e.reason.message)));
+  (async () => { try { for (let k = 0; k < (o.secs || 400) * 10; k++) { B.step(0.05); TT.E.draw(); const x = TT.E.tris; R.n++; sum += x; R.mean = Math.round(sum / R.n); R.calls = Math.max(R.calls, TT.E.calls || 0); if (TT.FIG.a.save) R.far++; if (x > limit) R.over++; if (x > R.max) { R.max = x; R.at = +TT.G.T.toFixed(1); if (x > limit * 0.95) R.top = tris(TT, 20)[2].map((q) => q.join(' ')).join(' | '); } if (k % 8 === 0) await new Promise((r) => setTimeout(r)); if (/result|map/.test(TT.S.phase)) { R.done = TT.S.phase; break; } } R.done = R.done || 'time'; R.points = TT.S.points; } catch (e) { R.done = 'ERR ' + e.message + ' ' + e.stack.slice(0, 300); } })(); return 'started';
+}
