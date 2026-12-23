@@ -2,7 +2,7 @@
 //   build, after everything else:   D.alive = furnish(G, D);      update, last line:   D.alive.step(dt);      draw, last line:   D.alive.draw(rdt);
 //   the wide picture of the great moment:   D.wide.play(t, dt, cam, as)
 // It listens by itself: 'order' (the words of the order are taken out of the loose food), points from 15 on (the cooks cheer), lost seconds (one covers the eye, the others shake their heads), 'space' (all that stands about rises), the end of it (it falls down with a clatter).
-import { makeAlive } from '../alive.js?v=6';
+import { makeAlive } from '../alive.js?v=15';
 import { makeWide } from '../wide.js?v=2';
 import { PLACES as P, F1 } from './diner.js?v=1';
 const PI = Math.PI;
@@ -27,7 +27,7 @@ export function furnish(G, D, o = {}) {
   for (const m of D.door || []) face(m, 3.2, 3.3, 0.3); if (D.kdoor) face(D.kdoor, 0.35, 2.8, 4);
   const board = (D.front || []).find((m) => !m.solid); D.signs = [['burger', 0], ['cup', -1.5], ['star', 1.5]].map(([kind, dx]) => A.sign({ x: P.sign.x + dx, y: P.sign.y, z: P.sign.z - 0.24, yaw: PI, kind, size: kind === 'burger' ? 0.95 : 0.78, board: false, on: board || null, dx, dy: kind === 'burger' ? 0.02 : 0, dz: -0.24 }));
   // ---------- food that only decorates: smaller than anything one can pick up, high over the hall and beside the ways; not more than 25 pieces near the way
-  const F = [[0, 2.9, 3.5, 14, 3.6, 9, 12], [6.5, 0.6, -10.5, 6, 3.4, 9, 7], [-6.5, 0.4, -10.5, 6, 3.4, 9, 7], [11, 2.6, 8.5, 5, 4, 6, 5], [-17.4, 1.6, 9.5, 2.2, 3, 7, 5], [-1.6, F1 + 2.6, 24, 6, 2, 7, 6]]; for (const [x, y, fz, w, h, d, n] of F) A.float({ x, y, z: fz, w, h, d, n, size: 0.62 });
+  const F = [[0, 2.9, 3.5, 14, 3.6, 9, 12], [-5.9, 0.5, 1.2, 3.2, 1.9, 4.4, 5], [6.3, 0.5, 2.2, 3, 1.9, 4.4, 5], [6.5, 0.6, -10.5, 6, 3.4, 9, 7], [-6.5, 0.4, -10.5, 6, 3.4, 9, 7], [11, 2.6, 8.5, 5, 4, 6, 5], [-17.4, 1.6, 9.5, 2.2, 3, 7, 5], [-1.6, F1 + 2.6, 24, 6, 2, 7, 6]]; for (const [x, y, fz, w, h, d, n] of F) A.float({ x, y, z: fz, w, h, d, n, size: 0.62 });
   A.steam({ x: 4.6, y: F1 + 1, z: 20.2, every: 3 });
   // ---------- the roof: twelve leaves that open one after the other; the star dust that comes in; the wide lens
   D.roof.forEach(hide); D.roofA = A.roof({ ...P.roof, n: 12 }); D.dust = A.specks({ x: P.hall.x, y: 0, z: P.hall.z, w: 17, h: 9, d: 14, n: 70 });
@@ -35,9 +35,11 @@ export function furnish(G, D, o = {}) {
   A.done();
   // ---------- what they answer to
   let fin = false, over = false, kick = D.kickT; G.on('_pt', ({ n }) => { if (n >= 15) A.cheer(); }); G.on('_ls', () => A.oops(P.tray.x, P.tray.z)); G.on('order', (d) => { A.wanted(d.list.map(([n]) => n)); }); G.on('space', () => { A.wanted([]); });
+  // the word things that still float fall down too: worked out from the time alone, so both devices see the same
+  const drop = () => { for (const it of G.items) { if (it.weight > 1 || it.data.off || !it.data.way) continue; const f = G.W.floor(it.pos.x, it.pos.y + 0.2, it.pos.z, 0.2), x = it.pos.x, z = it.pos.z, y = it.pos.y, h = Math.max(0, y - (f ? f.y : 0)), t0 = G.T, g = 13, a = Math.sqrt(2 * h / g); let n = 0; it.data.way = (t) => { let s = t - t0, v = g * a, k = 0; if (s < a) return { x, y: y - g * s * s / 2, z }; s -= a; while (k < 3) { v *= 0.42; const d = 2 * v / g; k++; if (k > n) { n = k; G.snd.play('tock', 1 + k, { vol: 0.5 / k }); } if (s < d) return { x, y: y - h + v * s - g * s * s / 2, z }; s -= d; } return { x, y: y - h, z }; }; } };
   const step = A.step, draw = A.draw;
   A.step = (dt) => { step(dt); if (D.kickT !== kick) { kick = D.kickT; D.kickA[D.kickI].kick(); }
-    if (D.fin && !fin) { fin = true; D.wide.start(); A.weight(0, 1.7); D.dust.want = 1; A.cheer(); } if (fin && !over && D.fin.over) { over = true; A.weight(1); D.dust.want = 0; G.after(0.6, () => D.wide.shake(1)); } };
+    if (D.fin && !fin) { fin = true; D.wide.start(); A.weight(0, 1.7); D.dust.want = 1; A.cheer(); } if (fin && !over && D.fin.over) { over = true; A.weight(1); drop(); D.dust.want = 0; G.after(0.6, () => D.wide.shake(1)); } };
   A.draw = (rdt) => { D.roofA.set(D.open || 0); draw(rdt); };
   return A;
 }
