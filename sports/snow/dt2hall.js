@@ -1,12 +1,12 @@
 // The show hall of the Darts (Blender H, branch dt2/h). Models: models/dt2/board.glb + hall.glb. How to use it: blender/darts-hall/HALL-USE.md
-//   import { hallLight, makeHall } from './dt2hall.js?v=1';
+//   import { hallLight, makeHall } from './dt2hall.js?v=2';
 //   hallLight(WORLDS, MOODS);                            // before the engine starts its light; then world 'hall', mood 'toy-hall'
 //   const H = await makeHall(E, K, { low });             // K = the toykit module of your game
 //   H.show('walk' | 'calm' | 'aim' | 'hit' | 'wild' | 'last' | 'dark', { at });   H.update(dt, camera, him);
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { makeCrowd, table, rows, steps, makeHallLight, inHall } from '../toy/crowd/toycrowd.js?v=1';
+import { makeCrowd, table, rows, steps, makeHallLight, inHall } from '../toy/crowd/toycrowd2.js?v=3';
 
 const V = 1, HERE = new URL('./models/dt2/', import.meta.url).href, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 // the light of the hall: warm white spots from the front and above, violet shade, nothing from outside
@@ -84,7 +84,7 @@ export async function makeHall(E, K, o = {}) {
 
   // ---------- the people: at the tables and on the ring round them
   let CR = null; if (o.crowd !== false) { const S = [0, 1.1 * 0 + sz], seats = []; for (const t of I.tables) seats.push(...table(t[0], F0, t[2], { length: I.table[0], turn: t[3], width: I.table[1] + 0.1, gap: 0.62, sit: 0, look: S, full: 0.9 })); seats.push(...rows(ring, { ...SO, base: 0, gap: low ? 0.86 : 0.74, look: S, full: 0.92 }));
-    CR = makeCrowd(E, seats, { toyMaterial: T, season: 'summer', colors: 'darts', low, hall: HL, size: 0.74, dist: low ? { near: 0, mid: 14, far: 40 } : { near: 4.5, side: 11, mid: 17, far: 60 }, parent: root, ...(o.crowdOptions || {}) }); }
+    CR = makeCrowd(E, seats, { toyMaterial: T, season: 'summer', colors: 'darts', low, hall: HL, size: 0.74, parent: root, ...(o.crowdOptions || {}) }); }
 
   // ---------- the shows
   let sg = null; const DARTS = []; let S = SHOW.calm, name = 'calm', t = 0, since = 0, at = new THREE.Vector3(0, 0, 8), k = 0.5, spd = 0.5, ph = 0, backAt = 0, chainT = 0; const dim = new THREE.Color(S.dim), b1 = new THREE.Color(S.bars[0]), b2 = new THREE.Color(S.bars[1]), Cn = (h) => c.set(h), aim = new THREE.Vector3();

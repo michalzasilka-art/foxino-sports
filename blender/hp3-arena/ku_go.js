@@ -1,0 +1,14 @@
+// the Halfpipe turned by hand, for looking at the arena (in the page):  const G = await import('/blender/hp3-arena/ku_go.js');  await G.start();  await G.go(1010);  await G.shot('name');
+//   G.go(s)     rides on to s metres, 1/60 s for every picture: the same ride every time      G.shot(name, w)   the picture into the server's folder (w = its width)
+//   G.from(name, eye, at, fov)   the same moment from another place (world metres)             G.at(s, d, up)    a place of the course in the world
+const now = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window); let T = now(), F = [], hand = false;
+window.requestAnimationFrame = (f) => (hand ? (F.push(f), F.length) : raf(f)); performance.now = () => (hand ? T : now());
+const W = (ms) => new Promise((r) => setTimeout(r, ms));
+export async function start() { for (let i = 0; i < 200 && !(window.HP3 && document.getElementById('playBtn')?.offsetParent); i++) await W(200); await W(600); hand = true; T = now(); await W(120); document.getElementById('playBtn').click(); await W(60); return HP3.S.phase; }
+const step = () => { T += 1000 / 60; const L = F; F = []; for (const f of L) { try { f(T); } catch (e) { console.error(e); } } };
+export async function go(to, max = 26000) { const t0 = now(); let n = 0; while (now() - t0 < max) { const st = HP3.S.st; if (HP3.S.phase === 'podium' || (st && HP3.S.phase !== 'start' && st.s >= to)) break; step(); if (++n % 6 === 0) await W(0); } return [HP3.S.phase, HP3.S.st && +HP3.S.st.s.toFixed(1), n]; }
+export async function run(k) { for (let i = 0; i < k; i++) { step(); if (i % 6 === 0) await W(0); } }
+async function put(name, w) { const v = SNOW.renderer.domElement, c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * v.height / v.width); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); const b = await new Promise((r) => c.toBlob(r)); await fetch('/__shot?name=' + name, { method: 'POST', body: b }); }
+export async function shot(name, w = 1400) { step(); await put(name, w); return { s: +HP3.S.st.s.toFixed(1), tris: SNOW.tris, arena: HP3.W.arena.tris, people: HP3.W.arena.crowd ? HP3.W.arena.crowd.tris : 0, draws: SNOW.renderer.info.render.calls }; }
+export const at = (s, d, up = 0) => { const p = HP3.T.pos(s, d, {}); return [p.x, HP3.T.y(s) + up, p.z]; };
+export async function from(name, eye, look, fov = 50, w = 1400) { const E = SNOW, c = E.camera.clone(); c.fov = fov; c.position.set(...eye); c.lookAt(...look); c.updateProjectionMatrix(); c.updateMatrixWorld(true); HP3.W.draw(HP3.S.st.s, c); if (HP3.W.arena.crowd) HP3.W.arena.crowd.see(c); E.renderer.info.autoReset = true; E.renderer.setRenderTarget(null); E.renderer.render(E.scene, c); await put(name, w); const r = { arena: HP3.W.arena.tris, all: E.renderer.info.render.triangles }; return r; }
