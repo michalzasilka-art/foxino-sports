@@ -808,6 +808,9 @@ function ledPose(E, C, dt) { const M = C.mv, R = C.root, T = C.tgt, r = C.hr, st
   if (on && C.liPrev < 1 && t >= 0.32) { C.liPrev = 1; if (ice) S.chips.push({ C, i: 0 }); else if (C === S.me) snd.grip(); }
   if (!C.lastT) C.lastT = [0, 1, 2, 3].map(() => new THREE.Vector3()); for (let i = 0; i < 4; i++) C.lastT[i].copy(T[i].p);
   const br = up ? r - FR + FR * (0.72 * sstep(0.04, 0.56, p) + 0.28 * sstep(0.46, 0.9, p)) : on ? r + (GR - FR) * sstep(0.25, 1, p) : r; C.rsOn = false; C.natS = 1; C.bodyH = br * ROW + 0.45; void E; }
+// (mood.js draws its reflections anew when a change of light is done, with shaders made anew each time: a stop of 0.13 s, 3 s into every world. Nothing here shows them
+//  (pictures with and without: the same), so the change stops a hair before its end)
+function calmMood(m) { if (!m || !m.to || m.calm) return; m.calm = true; const to = m.to, up = m.update; let left = 0; m.to = (n, s = 2.5) => { to.call(m, n, s); left = Math.max(0.01, s) * 0.9995; }; m.update = (dt) => { if (left <= 0) return false; const d = Math.min(dt, left); left -= d; return up.call(m, d); }; }
 // ---------- (Blender A's summit clip) on the top: a few steps in, out of breath, hands on his knees, then the fists go up and he jumps. up, side and out: his hips from where they are when he stands
 const WIN_W = 0.45, winClip = (C) => (C.st === 'summit' && C.mv && C.mv.clips.summit_win && C.mv.clips.summit_win.x.up ? C.mv.clips.summit_win : null);
 function winPose(C, dt, c) { const M = C.mv, R = C.root, T = C.tgt; if (!C.winT) { mvSnap(C); mvRest(M); if (C.mixer) { C.mixer.stopAllAction(); C.curA = null; C.curN = ''; } C.keep = null; for (const K of C.ikb) { K.f = 1; K.ns = false; K.qa = K.qb = K.pn = null; } } M.on = M.ledOn = true; M.key = 'win'; M.pin = {};
@@ -1535,7 +1538,7 @@ export default {
     podHide(); for (const C of S.all) { C.pod = null; C.podT0 = null; }
     for (const W of S.water || []) W.o.visible = false; for (const c of S.rCrack || []) c.m.visible = false;
     S.jugAll.forEach((m) => { m.visible = false; m.userData.on = false; m.userData.fade = false; m.userData.fadeDelay = 0; }); if (S.FA) S.FA.reset();
-    if (E.moodc && E.moodc.to) E.moodc.to(WORLDS ? 'w1' : 'jungle', 0.01);
+    calmMood(E.moodc); if (E.moodc && E.moodc.to) E.moodc.to(WORLDS ? 'w1' : 'jungle', 0.01);
     for (const C of S.all) poseClimber(E, C, 0); drawHolds(E); E.snapCam && E.snapCam(); S.planF = 0; S.planN = false; S.rush = false; ACT.reset(); WD.reset();
   },
   menu() { S.phase = 'menu'; },
