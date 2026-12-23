@@ -17,7 +17,7 @@ import { QL } from '../perf.js?v=4';
 import { MP } from '../mp.js?v=3';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { makeStadium } from '../toy/toystad.js?v=1';
-import { makeCourt, C } from './tennis2world.js?v=3';
+import { makeCourt, C } from './tennis2world.js?v=4';
 import { makeFox, makeRobot, useRacket } from './tennis2fig.js?v=5';
 import { course, timeLeft } from './tennis2move.js?v=1';
 
@@ -362,7 +362,7 @@ let quiet = false; function frame(dt, rdt) { RT += rdt; later(); if ((SOLO.on ||
 (async () => {
   bar(12, 'Calling the players…'); P.a = mk('a'); P.b = mk('b');
   try { useRacket((await GL.loadAsync(new URL('./models2/racket.glb?v=1', import.meta.url).href)).scene, low); } catch (e) { console.warn('racket', e); }
-  const [court, fox] = await Promise.all([makeCourt(E, { low, gltf: GL, ask: () => FA }), makeFox({ E, low, kit: 'violet' }), setOpponent('rob')]); CT = court; { const d = E.draw; E.draw = () => { CT.see(E.camera); d(); }; }   /* (the bubbles, their words and the people, for the lens as it stands in this picture) */ P.a.f = fox; fox.root.rotation.y = Math.PI; bar(70, 'Painting the lines…'); COURT.resetForServe('a'); menu(); $('start').classList.add('hidden'); POD = makePodium(E, { x: 0, z: 7.4, yaw: Math.PI, FX, hold: 6 }); frame(0.016, 0.016); E.step(0.016); FX.warm(); FA.warmFx(); SND.prepare(); await nameReady();
+  const [court, fox] = await Promise.all([makeCourt(E, { low, gltf: GL, ask: () => FA }), makeFox({ E, low, kit: 'violet' }), setOpponent('rob')]); CT = court; { const d = E.draw; E.draw = () => { CT.gates.place(); d(); }; }   /* (the bubbles and their words, for the lens as it stands in this picture; the people see to it themselves) */ P.a.f = fox; fox.root.rotation.y = Math.PI; bar(70, 'Painting the lines…'); COURT.resetForServe('a'); menu(); $('start').classList.add('hidden'); POD = makePodium(E, { x: 0, z: 7.4, yaw: Math.PI, FX, hold: 6 }); frame(0.016, 0.016); E.step(0.016); FX.warm(); FA.warmFx(); SND.prepare(); await nameReady();
   CT.near(true); await E.warm((t) => bar(90, t)); bar(96, 'The last practice balls…'); await rehearse(); bar(100, 'Ready!'); E.run(frame, { menu: () => !$('start').classList.contains('hidden') }); $('loading').classList.add('gone'); const jc = (QS.get('join') || '').replace(/\D/g, '');
   window.TN = { E, SND, SOLO, FR, COURT, B, P, FA, UI, CT, FX, WD, VIEW, view, menu, C, THREE, POD, get RT() { return RT; }, ball, tick(d) { E.step(d, frame); }, step(s, d = 1 / 30) { for (let t = 0; t < s; t += d) E.step(d, frame); E.draw(); return [E.tris, E.calls]; } };
   if (LIST) { const fm = QS.get('friend'), room = QS.get('room'); FR.fixedName = (QS.get('name') || 'Player').slice(0, 12); if (MP.on) FR.viaMP_start(); else if (fm && room) { try { await FR.libsReady(); } catch (e) {} if (fm === 'host') FR.create(room); else FR.join(room); } else SOLO.start(); }
