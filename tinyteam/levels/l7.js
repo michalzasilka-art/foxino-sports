@@ -110,7 +110,7 @@ export default {
   },
 
   start(G) { G.tell('a', null); G.tell('b', null); },
-  power(G, who, on) { G.data.on[who] = on; },
+  power(G, who, on) { G.data.on[who] = on; if (G.snd.power) G.snd.power('slow', on, who); },
 
   update(G, dt) {
     const D = G.data, T = G.T, F = D.F, f = D.fly, P = G.P; D.gold.update(dt);

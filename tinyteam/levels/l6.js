@@ -121,7 +121,7 @@ export default {
   },
 
   start(G) { G.tell('b', 'Hold the power button: you are the <b>wind</b>. Blow the <b>leaves</b> away!', { tag: 'ROB' }); G.tell('a', 'You have <b>glue</b>. Make steps on the red wall!', { tag: 'FOXINO' }); },
-  power(G, who, on) { G.data.on[who] = on; G.pose(who, on ? 'hold' : ''); if (on) G.sfx.click(); },
+  power(G, who, on) { G.data.on[who] = on; G.pose(who, on ? 'hold' : ''); if (G.snd.power) G.snd.power(who === 'a' ? 'glue' : 'wind', on, who); else if (on) G.sfx.click(); },
   grab(G, who) { return G.data.st.some((s) => s.grab(who)); },
 
   update(G, dt) {

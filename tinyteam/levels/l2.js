@@ -116,7 +116,7 @@ export default {
 
   start(G) { G.tell('a', 'Hold the power button: you are <b>hot</b>. Melt the <b>ice</b>!', { tag: 'FOXINO' }); G.tell('b', 'You are <b>cold</b>. Make a way over the <b>water</b>!', { tag: 'ROB' }); },
 
-  power(G, who, on) { G.data.on[who] = on; G.pose(who, on ? 'hold' : ''); if (on && who === 'b') G.sfx.click(); },
+  power(G, who, on) { G.data.on[who] = on; G.pose(who, on ? 'hold' : ''); if (G.snd.power) G.snd.power(who === 'a' ? 'hot' : 'cold', on, who); else if (on && who === 'b') G.sfx.click(); },
 
   update(G, dt) {
     const D = G.data, T = G.T; D.st.forEach((s) => s.update(dt)); D.gold.update(dt);
