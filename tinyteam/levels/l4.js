@@ -34,7 +34,7 @@ export default {
   area: { x: -26, z: -26, w: 52, d: WALL + 30 }, light: { moon: [-0.4, 0.34, -0.85], dip: 0.1 },
   powers: { a: { id: 'switch', name: 'SWITCH', icon: svg('M12 21v-7M12 14c0-4-6-3-6-9M12 14c0-4 6-3 6-9M3 8l3-4 3 4M15 8l3-4 3 4') }, b: { id: 'brake', name: 'BRAKE', icon: svg('M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM8 8.500l7 7M4 3L2 6M20 3l2 3') } },
   at: { a: { x: 1.2, z: -3 }, b: { x: -1.2, z: -3 }, yaw: 0 },
-  load: () => Promise.race([ready(), new Promise((ok) => setTimeout(ok, 1500))]),   // (a page in the background does not unpack pictures: then without them)
+  load: () => Promise.race([ready().then(sheet).then((b) => { if (PHOTO) PHOTO.close(); PHOTO = b; }, () => {}), new Promise((ok) => setTimeout(ok, 1500))]),   // (a page in the background does not unpack pictures: then without them)
 
   build(G) {
     const D = G.data, K = D.K = makeProps(G); G.deep = -6; D.press = { a: false, b: false }; D.used = []; D.n = 4; D.where = { START, HALT, BR, END };
@@ -87,7 +87,7 @@ export default {
   },
 
   draw(G, rdt) { const D = G.data; D.K.tick(rdt); if (!D.ride) place(G, D, D.F.z(G.T)); looks(G, D, rdt); },
-  end(G) { const D = G.data; D.K.loop('chug', 0); G.quiet = false; for (const w of ['a', 'b']) { G.pose(w, ''); G.speed(w, 1); G.P[w].held = false; } },
+  end(G) { const D = G.data; if (PHOTO) { PHOTO.close(); PHOTO = null; } D.K.loop('chug', 0); G.quiet = false; for (const w of ['a', 'b']) { G.pose(w, ''); G.speed(w, 1); G.P[w].held = false; } },
 };
 // shapes whose boxes have sharp edges (12 triangles): everything one drives past
 const lite = (o) => { const C = makeClay({ thin: 0.8, ...o }), b = C.box; C.box = (q) => b(q.hard || q.r > 0.2 ? q : { ...q, hard: 1 }); return C; };
@@ -139,10 +139,12 @@ function cards(G, D, f) {
 }
 
 // ---------- the signs at the ways: three boards that go from fork to fork. The pictures (or the words) only for the one who listens, "?" for the one who reads
+// the sheet of photos for the canvas, unpacked beside the page (an Image is unpacked when it is drawn for the first time: a quarter of a second on a weak phone). Closed when the level ends: 13 MB. Not there in time, or an old browser: then the sign draws the Image as before, a little later
+let PHOTO = null; const sheet = async () => createImageBitmap(await (await fetch(sheetUrl)).blob());
 function signs(G, D, K) {
   const board = () => { const c = document.createElement('canvas'); c.width = 512; c.height = 192; const g = c.getContext('2d', { willReadFrequently: true }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2.4), new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false })); m.userData.noCast = true; m.rotation.y = PI; m.visible = false; m.renderOrder = 3; G.add(m); let no = 0;
     const card = (hue) => { g.clearRect(0, 0, 512, 192); const r = g.createRadialGradient(256, 90, 10, 256, 96, 280); r.addColorStop(0, '#fbeccb'); r.addColorStop(0.7, '#f0d6a4'); r.addColorStop(1, '#d9b27c'); g.fillStyle = r; g.beginPath(); g.roundRect(8, 8, 496, 176, 30); g.fill(); g.lineWidth = 12; g.strokeStyle = '#' + new THREE.Color(hue).getHexString(); g.stroke(); };
-    return { m, show(words, hue) { const k = ++no; card(hue); t.needsUpdate = true; words.forEach((n, i) => { const s = pic(n, { bare: 1 }), im = new Image(), at = [22 + i * 160, 22, 148, 148], q = /([\d.]+)% ([\d.]+)%\//.exec(s); im.onload = () => { if (k !== no) return; if (s.startsWith('<i')) { const cx = Math.round(+q[1] / 100 * (SHEET_COLS - 1)), rows = Math.round(im.height / SHEET_CELL), cy = Math.round(+q[2] / 100 * (rows - 1)); g.drawImage(im, cx * SHEET_CELL, cy * SHEET_CELL, SHEET_CELL, SHEET_CELL, ...at); } else g.drawImage(im, ...at); t.needsUpdate = true; }; im.src = s.startsWith('<i') ? sheetUrl : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.replace(/^<svg[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" width="148" height="148" viewBox="0 0 100 100">')); }); } }; };
+    return { m, show(words, hue) { const k = ++no; card(hue); t.needsUpdate = true; words.forEach((n, i) => { const s = pic(n, { bare: 1 }), at = [22 + i * 160, 22, 148, 148], q = /([\d.]+)% ([\d.]+)%\//.exec(s); const photo = s.startsWith('<i'), draw = (im) => { if (photo) { const cx = Math.round(+q[1] / 100 * (SHEET_COLS - 1)), rows = Math.round(im.height / SHEET_CELL), cy = Math.round(+q[2] / 100 * (rows - 1)); g.drawImage(im, cx * SHEET_CELL, cy * SHEET_CELL, SHEET_CELL, SHEET_CELL, ...at); } else g.drawImage(im, ...at); }; if (photo && PHOTO) { draw(PHOTO); return; } const im = new Image(); im.onload = () => { if (k !== no) return; draw(im); t.needsUpdate = true; }; im.src = photo ? sheetUrl : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.replace(/^<svg[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" width="148" height="148" viewBox="0 0 100 100">')); }); } }; };
   const B = [board(), board(), board()], W = B.map(() => { const s = G.add(G.sign({ w: 2.3, h: 0.82 })); s.scale.setScalar(2.3); s.rotation.y = PI; s.visible = false; return s; }), Q = B.map(() => { const s = G.add(G.sign({ w: 1.5, h: 0.9, text: '?' })); s.scale.setScalar(2.3); s.rotation.y = PI; s.visible = false; return s; });
   const BAR = [0, 1].map(() => { const C = makeClay({ hard: 0.2 }); for (const x of [-1.5, 1.5]) C.box({ x, w: 0.4, h: 2.5, d: 0.4, color: 0x4a2616, k: 'wood' }); C.box({ y: 1.25, w: 4.2, h: 0.55, d: 0.35, color: 0x8a2630, k: 'wood' }); C.box({ y: 0.5, w: 4.2, h: 0.4, d: 0.3, color: 0x8a2630, k: 'wood' }); C.ball({ y: 1.8, r: 0.42, n: 10, color: 0xff5a40, grad: 0, k: 'glow' }); const m = G.add(C.mesh({ name: 'closed', cast: false })); m.visible = false; m.userData.glow = K.mag.glow({ x: 0, y: -50, z: 0, size: 5, color: 0xff4a34, k: 0 }); return m; });
   const off = () => { for (const m of [...B.map((b) => b.m), ...W, ...Q]) m.visible = false; for (const m of BAR) { m.visible = false; m.userData.glow.set(0); m.userData.f = null; } };
