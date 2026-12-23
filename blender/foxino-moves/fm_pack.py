@@ -21,7 +21,24 @@ def fingers(A):
     return out
 
 
-def job(q): mod, n = q; c = importlib.import_module(mod).CLIPS[n]; return n, bake(Athlete(), c, c.get('fps', 60 if 'hit' in c or c['T'] < .7 else 30))
+def calm(R, T, fps, hit=None, loop=False, lim=20.):
+    """no joint turns faster than lim degrees in 1/60 s: a corner is spread over its neighbours. The picture of the hit and the ones beside it stay exactly as they are, first and last too"""
+    n = len(R); lim = lim * 60 / fps; lock = np.zeros(n, bool); lock[[0, -1]] = True
+    if hit is not None: h = int(round(hit * (n - 1) / T)); lock[max(0, h - 1):h + 2] = True
+    for i in range(R.shape[1]):
+        q = R[:, i].copy()
+        for f in range(1, n): q[f] = q[f] if q[f] @ q[f - 1] >= 0 else -q[f]
+        for _ in range(160):
+            a = np.degrees(2 * np.arccos(np.clip(np.abs((q[1:] * q[:-1]).sum(1)), 0, 1))); hot = a > lim
+            if not hot.any(): break
+            w = np.zeros(n); w[1:] = np.maximum(w[1:], hot); w[:-1] = np.maximum(w[:-1], hot); w[lock] = 0; m = q.copy(); m[1:-1] = .5 * q[1:-1] + .25 * (q[2:] + q[:-2]); q = q * (1 - w[:, None]) + m * w[:, None]; q /= np.linalg.norm(q, axis=1, keepdims=True)
+        R[:, i] = q
+    return R
+
+
+def job(q):
+    mod, n = q; m = importlib.import_module(mod); c = m.CLIPS[n]; fps = c.get('fps', 60 if 'hit' in c or c['T'] < .7 else 30); ts, T, R, rep = bake(Athlete(), c, fps)
+    return n, (ts, T, calm(R, c['T'], (len(ts) - 1) / c['T'], c.get('hit'), c.get('loop')) if getattr(m, 'CALM', False) else R, rep)
 def baked(clips, mod):
     import multiprocessing as mp
     with mp.Pool(2) as p: return dict(p.map(job, [(mod, n) for n in clips], 1))
