@@ -14,7 +14,7 @@ export const ROOMS = {
   kids: { sky: [0x160c38, 0x6a2f74, 0xff8a7a], stars: 1, clouds: 0.8, haze: 0x3c1822, fog: [38, 140], sun: [0xa9a8ff, 40], moon: 0.8, amb: [0x6a4a90, 0x6a3420], lamp: 0xff9a44, gold: 0xffc060, main: 0xe0702a, floor: 0x5a2e20, shadow: 0x40285e },
   bath: { sky: [0x1a0c3c, 0x7a2f84, 0xff8ab8], stars: 1, clouds: 0.9, haze: 0x421a44, fog: [42, 150], sun: [0xc0b0ff, 52], moon: 1, amb: [0x7a55a8, 0x6a3458], lamp: 0xffa0b4, gold: 0xffd09a, main: 0xc84a86, floor: 0x5a3050, shadow: 0x4a2a6a },
   garage: { sky: [0x120a24, 0x4a2040, 0xe0603c], stars: 0.8, clouds: 0.7, haze: 0x331310, fog: [38, 140], sun: [0xa8a4e8, 44], moon: 0.7, amb: [0x5a4a78, 0x5a2a1c], lamp: 0xff7a34, gold: 0xffb45a, main: 0xa8432a, floor: 0x3c2622, shadow: 0x3a2450 },
-  garden: { sky: [0x1a1050, 0x8a3f9c, 0xff8fb0], stars: 1, clouds: 1, haze: 0x6a3474, fog: [48, 190], sun: [0xc4b8ff, 42], moon: 1.05, amb: [0x7a62b4, 0x24503c], lamp: 0xffc870, gold: 0xffd88a, main: 0x2f7a46, floor: 0x1f4a34, shadow: 0x2a3a70 },
+  garden: { sky: [0x140c46, 0x4c2a8c, 0xd0609c], stars: 1, clouds: 1, haze: 0x6a3474, fog: [48, 190], sun: [0xc4b8ff, 42], moon: 1.05, amb: [0x7a62b4, 0x24503c], lamp: 0xffc870, gold: 0xffd88a, main: 0x2f7a46, floor: 0x1f4a34, shadow: 0x2a3a70 },
   attic: { sky: [0x0c0830, 0x3a2a86, 0xb06ad0], stars: 1, clouds: 0.6, haze: 0x231548, fog: [38, 140], sun: [0xb8b4ff, 50], moon: 1.2, amb: [0x5a4eb0, 0x3a2460], lamp: 0xffb868, gold: 0xffcf80, main: 0x6a44c0, floor: 0x33245a, shadow: 0x2a1f66 },
 };
 for (const [n, r] of Object.entries(ROOMS)) {

@@ -15,7 +15,7 @@
 //   L7  RINGS, ring(R)      -> { before, after, right, words: [{ text, ok } × 3] }       (the same form as FSQ.make, so the teacher's packages fit too)
 //   L8  clock(h, m)         -> { text: "It's half past three.", html (a clock face), h, m } · times(R, n) = n different ones
 import { PARTS, COLOR, wordOf } from './parts.js?v=3';
-import { LOOK } from './tones.js?v=2';
+import { LOOK } from './tones.js?v=3';
 
 export const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 export const COLORS = Object.keys(COLOR);
