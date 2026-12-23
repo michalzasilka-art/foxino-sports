@@ -414,11 +414,12 @@ def cave(s0, s1, a0, a1, seed, fine):
     n, m = U.shape
     a = (np.arange(n - 1)[:, None] * m + np.arange(m - 1)[None]).ravel()
     area = (box_[1] - box_[0]) * (box_[3] - box_[2])
-    Q, I = urock.decimate(P, np.stack([a, a + m, a + m + 1, a + 1], 1), int(area * (19 if fine else 4.4)))
+    Q, I = urock.decimate(P, np.stack([a, a + m, a + m + 1, a + 1], 1), int(area * (14.5 if fine else 4.0)))
     I = np.asarray(I)
     f = np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]])
     c = Q[I].mean(1)
-    I = np.where((np.einsum("ij,ij->i", f, np.stack([-c[:, 0], AX - c[:, 1], 0 * c[:, 2]], 1)) < 0)[:, None], I[:, ::-1], I)
+    if np.einsum("ij,ij->i", f, np.stack([-c[:, 0], AX - c[:, 1], 0 * c[:, 2]], 1)).sum() < 0:                    # (all or none: one by one the steep sides of the cracks turned round and looked like holes)
+        I = I[:, ::-1]
     back = lambda P: field(np.arctan2(P[:, 0], P[:, 1] - AX) * RU, P[:, 2])
     V, N, cid, J = urock.corners(Q, I, back(c)[2], 24)
     r, e, _ = back(V)
@@ -485,8 +486,8 @@ def arch(blocks, ground, seed, fine, paint, mat, keep):
     R = urock.Rock(cells, lo - 4 * vox, hi + 4 * vox, vox, (), seed=seed, size=0.9)
     rad = lambda P: np.hypot(P[:, 0], P[:, 1] - AX)
     open_ = keep(np.array([(0.0, AX + 6.4, 0.0), (0.0, AX + 6.0, 0.0), (0.2, AX + 6.4, 0.0)]))
-    off = lambda P: (P[:, 1] < -0.45) | ((rad(P) > 5.55) & ~(open_ & (P[:, 1] > AX + 2.6)))
-    P, I = M.surface(R.g, 760 if fine else 230, off, 0.05)
+    off = lambda P: (P[:, 1] < -0.45) | ((rad(P) > RI + 1.45) & ~(open_ & (P[:, 1] > AX + 2.6)))
+    P, I = M.surface(R.g, 600 if fine else 200, off, 0.05)
     fn = unit(np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]))
     V, N, cid, J = urock.corners(P, I, np.maximum(R.cell(P[I].mean(1) - fn * vox * 0.7), 0), 24)
     A = urock.near_dark(V, N, R.g.at, ((0.15, 0.35), (0.45, 0.35), (1.0, 0.2)))
@@ -626,11 +627,12 @@ def tunnel():
     T.make(OUT)
     REC[0], stone.build = False, build
     T.walls, T.hill, T.bars = cave, hill, bars
-    T.icicles = lambda L, sides=4: [stone.tidy(q) for q in urock.icicles(np.random.RandomState(len(L)), [(x, y, z, r * 0.85, h) for x, y, z, r, h in L], (ICE_T, ICE_M), 6)] if L else []
+    # (0.3 m longer at the top: the stone they hang from is broken and lies a little higher and farther back than today's plane)
+    T.icicles = lambda L, sides=4: [stone.tidy(q) for q in urock.icicles(np.random.RandomState(len(L)), [(x, y + 0.3, z + (0.45 if z < -28.6 else 0), r * 0.9, h + 0.3) for x, y, z, r, h in L], (ICE_T, ICE_M), 6)] if L else []
     CFG.clear()
     lim = RI + 0.16
-    CFG.update(own=arch, key=lambda a, b, c: 0, share=lambda q: 1.0, vox=lambda q: 0.13, face=lambda q: np.array((0, 0, -1.0)), tris=(5600, 1500), snow=(1700, 450),
-               rock=dict(eyes=eyes(-110, 44, (0.3, 3.0, 6.0)), relief=0.24, size=1.35, limit=16, thick=0.7, steps=0.12, ice=16, n_clefts=3, n_splinters=7, splinter_ok=lambda p: abs(p[0]) > 5.8, ice_ok=lambda P: np.abs(P[:, 0]) > 5.2, free=lambda P: P))
+    CFG.update(own=arch, key=lambda a, b, c: 0, share=lambda q: 1.0, vox=lambda q: 0.13, face=lambda q: np.array((0, 0, -1.0)), tris=(4400, 1300), snow=(1200, 380),
+               rock=dict(eyes=eyes(-110, 44, (0.3, 3.0, 6.0)), relief=0.24, size=1.35, limit=16, thick=0.7, steps=0.12, ice=16, n_clefts=0, past=0.30, n_splinters=7, splinter_ok=lambda p: abs(p[0]) > 5.8, ice_ok=lambda P: np.abs(P[:, 0]) > 5.2, free=lambda P: P))
     T.make(OUT)
     T.walls, T.hill, T.bars, T.icicles = OLD_WALLS, OLD_HILL, OLD_BARS, OLD_ICICLES
 

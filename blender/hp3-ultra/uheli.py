@@ -427,7 +427,7 @@ def doorway():
     out.append(sheet(rr(-1.39, -1.16, 1.075, 1.205, 0.03, 2), Z + 0.004, RUBBER))
     out.append(ring([(p, q, Z + 0.004) for p, q in rr(-1.39, -1.16, 1.075, 1.205, 0.03, 2)], 0.009, STEEL, 4))
     out.append(tube([(-1.36, 1.14, Z), (-1.345, 1.14, Z + 0.024), (-1.205, 1.14, Z + 0.024), (-1.19, 1.14, Z)], 0.013, 6, TIP))
-    out += [box(-2.84, -2.80, 0.63, 1.97, Z - 0.002, Z + 0.008, RED * 0.8, drop=("k",)), box(-1.16, -1.12, 0.63, 1.97, Z - 0.002, Z + 0.008, RED * 0.8, drop=("k",))]
+    out += [box(-2.84, -2.80, 0.63, 1.97, Z - 0.002, Z + 0.018, RED * 0.8, drop=("k",)), box(-1.16, -1.12, 0.63, 1.97, Z - 0.002, Z + 0.018, RED * 0.8, drop=("k",))]
     for x in (-2.755, -1.195):
         for y in np.arange(0.70, 1.95, 0.135):
             if not (x > -2 and 1.05 < y < 1.24) and not 0.89 < y < 1.06:
@@ -569,9 +569,9 @@ def skid_parts():
     out += [rivet(np.array((x, -0.019, zf + 0.105)), FRONT, 0.0105, TIP) for x in np.arange(-2.27, 2.36, 0.26)]
     for z in (zf, zb):
         for x in (-1.35, 1.30):                                                        # clamps where the bows hold the skids
-            out.append(tube([(x - 0.11, -0.085, z), (x + 0.11, -0.085, z)], 0.080, 12, DARK))
+            out.append(tube([(x - 0.11, -0.085, z), (x + 0.11, -0.085, z)], 0.091, 12, DARK))
             if z == zf:
-                out += [rivet(np.array((x + e, -0.085, z + 0.080)), FRONT, 0.016, TIP) for e in (-0.075, 0.075)]
+                out += [rivet(np.array((x + e, -0.085, z + 0.088)), FRONT, 0.016, TIP) for e in (-0.075, 0.075)]
         out.append(tube([(-2.66, -0.07, z), (-2.58, -0.07, z)], 0.080, 12, RUBBER))
         out.append(tube([(2.955, 0.198, z), (3.012, 0.252, z)], 0.080, 12, RUBBER))
     for x in (-1.35, 1.30):                                                            # a sleeve on each bow and the plate at the belly
