@@ -26,13 +26,14 @@ def lattice(g, P, n, r, joints=(), t0=0.0, t1=1.0, cross=True, ledger='iron2', n
     return g
 
 
-def heap(c, r, h, n=11, seed=0, lay=None, light=.45):
+def heap(c, r, h, n=11, seed=0, lay=None, light=.45, long=1.0):
     """snow blown up against a foot: flat and wide, at its edge as dark as the ground. lay = fn(x, y) -> (point, slope x, slope y): it lies on the hillside. light = its tone at the edge (.45 on the lit run-out, .06 in the shade of the pit)"""
     k = random.Random(seed)
-    n, w0, w1 = max(12, n), k.uniform(0, tau), k.uniform(0, tau)
+    n, w0, w1 = max(12 if long == 1 else 30, n), k.uniform(0, tau), k.uniform(0, tau)
     m = lathe([(r * 1.75, -.10), (r * 1.45, h * .04), (r * 1.02, h * .30), (r * .60, h * .58), (r * .24, h * .74), (0, h * .78)], n)
     f = lambda v: (lambda t: .97 + .13 * math.sin(2 * t + w0) + .06 * math.sin(3 * t + w1))(math.atan2(v.y, v.x))
-    m.V = [V3((v.x * f(v), v.y * f(v), v.z)) for v in m.V]
+    m.V = [V3((v.x * f(v) * long, v.y * f(v), v.z)) for v in m.V]
+    m.N = [V3((q.x / long, q.y, q.z)).normalized() for q in m.N]
     H = [clamp(v.z / (h * .78)) for v in m.V]
     if lay:
         L_ = [lay(v.x, v.y) for v in m.V]
@@ -44,14 +45,14 @@ def heap(c, r, h, n=11, seed=0, lay=None, light=.45):
     return m.look('pack', ao=0, fn=lambda p, n_, _, q: ('pack', clamp(light + .13 * n_.z + .22 * next(it)), 0))
 
 
-def drift(at, s, d, r, h, n=11, seed=0, light=.06):
+def drift(at, s, d, r, h, n=11, seed=0, light=.06, long=1.0):
     """such a heap on the ground of the course"""
     G = CO.ground
 
     def lay(x, y):                                                 # (Blender: -X = his right, -Y = ahead)
         u, v = s - y, d - x
         return at(u, v, G(u, v)), -(G(u, v + .2) - G(u, v - .2)) / .4, -(G(u + .2, v) - G(u - .2, v)) / .4
-    return heap(None, r, h, n, seed, lay, light)
+    return heap(None, r, h, n, seed, lay, light, long)
 
 
 def bowl_u(g, lp, o, R, r, w=20):
@@ -425,7 +426,7 @@ def landing_u(at, LS, FLOOR, ZZ):
         g.add(rp(at(a_(lo), d, lo), at(a_(y - .5), d, y - .5), .125, 8, 'iron2'))
         for h in H5[:-1]:
             g.add(collar(at(a_(h), d, h), U3, .175, .22, 7, 'zinc', .42, 0, .125))
-        g.add(drift(at, LS - .62, d, .62, .46, 11, int(d * 3) + 50))
+    g.add(drift(at, LS - .55, 0, .50, .42, 30, 57, .0, 6.2))              # (one long drift along the foot of the wall)
     for i, h in enumerate(H5):
         g.add(rp(at(a_(h), -4.0, h), at(a_(h), 4.0, h), .078, 7, 'iron2'))
         if i:

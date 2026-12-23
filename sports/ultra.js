@@ -10,7 +10,7 @@
 //   early()                     starts the download of all Ultra files at once, side by side with the game's own start (hp3.js calls it in its first line); load() then takes them from there
 //   LIST                        the Ultra files that exist, each with a number made from what is in it (so a changed file has a new address and nobody gets an old one), written by `node blender/hp3/ulist.cjs` (run it whenever a -u file comes or goes, and before a release). Only these are asked for, everywhere:
 //                               nobody waits for thirty files that are not there, and the local test server, which looks on fugio.co for what it does not have, sends nothing there.
-export const LIST = { 'arena-big-u.glb': 'ad40a3', 'arena-big-u.json': '3b2a1b', 'arena-kit-u.glb': 'bbb30f', 'arena-kit-u.json': '0f9308' };
+export const LIST = { 'arena-big-u.glb': '83626a', 'arena-big-u.json': 'bf8649', 'arena-kit-u.glb': 'bbb30f', 'arena-kit-u.json': '0f9308' };
 const has = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 function read() { try { const q = new URLSearchParams(location.search), l = q.get('q'), x = q.get('ultra'); if (x === '0' || (l && l !== 'high')) return false; if (x === '1') return true; return !l && has('fs-ultra') === '1' && has('fs-quality') === 'high'; } catch (e) { return false; } }
 export const ULTRA = read();
