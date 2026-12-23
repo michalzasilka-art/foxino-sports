@@ -7,7 +7,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { toyMaterial, applyToy, makeBlobs } from '../toy/toykit.js?v=4';
 import { makeBubbles } from './tennis2bub.js?v=1';
 import { nameFont } from '../toy/toyname.js?v=1';
-import { makeCrowd } from '../toy/crowd/toycrowd.js?v=1';
+import { makeCrowd } from '../toy/crowd/toycrowd2.js?v=1';
 
 export const C = { L: 8.6, W: 4.0, SW: 3.0, SV: 4.6, NET: 0.7, BASE: 9, BALL: 0.11 };   // the court: half length, half width, singles line, service line, height of the net, where they stand, the ball
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, PI = Math.PI;
@@ -42,14 +42,14 @@ export async function makeCourt(E, { low = false, gltf, ask = () => null } = {})
   // ---------- the people, on the seats of arena.json: [x, y, z, face, u once round the bowl]
   const CS = [], own = (n) => (info.seats[n] || []).map(([x, y, z, face, u]) => ({ x, y, z, face, u, team: Math.sin(u * 40) > -0.15 ? 0 : 1 })).filter((s, i) => !low || i % 4), mk = (seats, parent) => { const c = makeCrowd(E, seats, { toyMaterial, season: 'summer', colors: CLOTHES, low, dist: low ? { near: 0, mid: 38, far: 80 } : { near: 8.5, mid: 36, far: 120 } }); if (parent) parent.add(c.root); CS.push(c); return c; };
   mk([...own('Stand_Far'), ...own('Stand_SideL'), ...own('Stand_SideR')]); const CN = mk(own('Stand_Near'), nearG); const close = (on) => { if (!low) for (const q of CS) q.dist.near = on ? 11.5 : 8.5; };   // (a lens that looks at the people behind him sees faces, not blocks)
-  try { CS[0].build(LENSES); close(true); CS[0].build(LOOKBACK); CN.build(LOOKBACK); } catch (e) { console.warn('crowd', e); }
+  try { CS[0].build(LENSES); close(true); CS[0].build(LOOKBACK); CN.build(LOOKBACK); await Promise.all(CS.map((c) => c.ready)); } catch (e) { console.warn('crowd', e); }   // (their pictures are there before the loading screen goes)
 
   // ---------- three bubbles over the net, each with its answer inside: he plays the ball through the right one, and the ball bursts it
   const GT = makeBubbles(E, { low, parent: G, FA: ask, pick: (k) => ask().pass(k) });
 
   // ---------- bounce marks (a pale oval that goes by shrinking), the ball's fine solid trail, the soft shadows under players and ball
   const mk0 = new THREE.CircleGeometry(0.13, 18); mk0.rotateX(-PI / 2); mk0.scale(1, 1, 1.5); const marks = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(mk0, new THREE.MeshBasicMaterial({ color: 0xd9efff, transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); m.visible = false; m.userData.noCast = true; m.renderOrder = 2; G.add(m); return { m, t: 9, k: 1 }; }); let mi = 0;
-  const TN = 12, tp = new Float32Array(TN * 6), tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3)); { const I = []; for (let i = 0; i < TN - 1; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); tg.setIndex(I); }
+  let him = null; const TN = 12, tp = new Float32Array(TN * 6), tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3)); { const I = []; for (let i = 0; i < TN - 1; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); tg.setIndex(I); }
   const trail = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ color: 0xf4ffc2, side: THREE.DoubleSide, fog: false })); trail.frustumCulled = false; trail.userData.noCast = true; trail.visible = false; S.add(trail); const hist = [], a = V(), b = V(), c = V(), blobs = makeBlobs(S, 3, { opacity: 0.42 }); let thick = 0, shake = 0, shX = 0, T = 0;
 
   return { group: G, C, gates: GT, crowd: CS, info, arena: A, blobs, board, props, net(on) { net.visible = tape.visible = on; }, tape(x, k = 1) { shake = k; shX = x; },
@@ -61,5 +61,7 @@ export async function makeCourt(E, { low = false, gltf, ask = () => null } = {})
       for (const p of props) { const d = cam.position.distanceTo(p.c) - p.r, w = d < (low ? 3 : p.on === 1 ? 10 : 8.5) ? 1 : 2; if (w !== p.on) { p.on = w; p.a.visible = w === 1; p.b.visible = w === 2; } }
       if (hist.length > 2) { trail.visible = true; for (let i = 0; i < TN; i++) { const p = hist[Math.min(i, hist.length - 1)], n = hist[Math.min(i + 1, hist.length - 1)]; a.subVectors(p, n); b.subVectors(cam.position, p); c.crossVectors(a, b); if (c.lengthSq() < 1e-9) c.set(0, 1, 0); c.normalize().multiplyScalar(0.055 * thick * (1 - i / (TN - 1))); tp.set([p.x + c.x, p.y + c.y, p.z + c.z, p.x - c.x, p.y - c.y, p.z - c.z], i * 6); } tg.attributes.position.needsUpdate = true; }
       if (shake > 0.01) { shake *= Math.exp(-dt * 4); tape.position.z = 0.06 * shake * Math.sin(T * 42); tape.rotation.z = 0.004 * shake * Math.sin(T * 37 + shX); net.position.z = tape.position.z * 0.7; }
-      for (const q of CS) if (q !== CN || nearG.visible) q.update(dt, cam, ball || null); } };
+      him = ball || null; for (const q of CS) if (q !== CN || nearG.visible) q.update(dt, cam, him); },
+    // right before a picture is drawn: who is in it is chosen for the lens as it stands NOW. (Chosen in update() alone, the first picture after every cut showed the choice for the lens before it: an empty stand)
+    see(cam) { GT.place(); for (const q of CS) if (q !== CN || nearG.visible) q.update(0, cam, him); } };
 }
