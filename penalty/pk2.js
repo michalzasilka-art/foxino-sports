@@ -20,7 +20,7 @@ import { loadMoves } from './foxmoves.js?v=5';
 import { makePodium } from '/sports/toy/toypodium.js?v=3';
 import { makeRobot } from './pk2rob.js?v=3';
 import { makeShots } from './pk2shot.js?v=4';
-import { makeAsk } from './pk2ask.js?v=1';
+import { makeAsk } from './pk2ask.js?v=2';
 import { makeLocker } from './pk2locker.js?v=2';
 
 const Q = new URLSearchParams(location.search), LIST = Q.get('list') === '1', PARTY = LIST && MP.on, HOLD = Q.get('hold') === '1', $ = (id) => document.getElementById(id), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
