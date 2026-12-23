@@ -2,12 +2,12 @@
 // live: true = everybody sees it on fugio.co. The others only show on a local test server, or with ?all=1 (their files are not published). &live=1 on a local server = exactly what the public sees
 const ALL = [
   { id: 'l1', file: './levels/l1.js?v=5', name: 'BREAKFAST RUSH', need: 0, live: true },
-  { id: 'l2', file: './levels/l2.js?v=4', name: 'HOT AND COLD', need: 0, live: true },   // (23 Dec 2026, Michal: "publish first 2 levels": both are open from the start; the stars count from level 3 on)
+  { id: 'l2', file: './levels/l2.js?v=5', name: 'HOT AND COLD', need: 0, live: true },   // (23 Dec 2026, Michal: "publish first 2 levels": both are open from the start; the stars count from level 3 on)
   { id: 'l3', file: './levels/l3.js?v=2', name: 'WHERE IS IT?', need: 3 },
   { id: 'l4', file: './levels/l4.js?v=1', name: 'TOY TRAIN', need: 5 },
   { id: 'l5', file: './levels/l5.js?v=1', name: 'DUCK BOAT', need: 7 },
-  { id: 'l6', file: './levels/l6.js?v=4', name: 'GLUE AND WIND', need: 9 },
-  { id: 'l7', file: './levels/l7.js?v=2', name: 'PAPER PLANE', need: 12 },
+  { id: 'l6', file: './levels/l6.js?v=5', name: 'GLUE AND WIND', need: 9 },
+  { id: 'l7', file: './levels/l7.js?v=3', name: 'PAPER PLANE', need: 12 },
   { id: 'l8', file: './levels/l8.js?v=1', name: 'THE GRUMPY CLOCK', need: 15 },
   { id: 'test', file: './levels/test.js?v=1', name: 'TEST ROOM', need: 0, test: true },
 ];

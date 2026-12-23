@@ -3,7 +3,7 @@
 // The way runs along +z: garden table with a word gate, flight (drops, big flowers, hedge, wind from the side, hedge), a stone wall to land on (contest, word gate, the second plane), flight (paper birds, wind from below, hedges), the little house.
 // Where the plane is: z = one formula of G.T, changed only by events, so it is the same on both devices. x belongs to Foxino's device, y to Rob's: each one works out his own and reads the other one from the partner's place.
 // The look (MAGIC.md): the garden at night under the northern lights: glowing mushrooms, fireflies, big flowers with a light in their heart, strings of lights. The plane carries two lanterns and leaves two ribbons of stars; after the landing it flies away by itself.
-import { batch, puffs, drops, sections, lampion, rug, ease, clamp as cl } from '../things.js?v=4';
+import { batch, puffs, drops, sections, lampion, rug, ease, clamp as cl } from '../things.js?v=5';
 import { LIGHT, string, floorMaterial, mushroom } from '../look.js?v=2';
 import { makeClay } from '../clay.js?v=2';
 import * as THREE from '/penalty/lib/three.module.min.js';
@@ -48,7 +48,7 @@ export default {
     const go = () => { G.tell('a', 'Sit on the <b>paper plane</b> with Rob. You steer <b>left</b> and <b>right</b>!', { tag: 'ALL ABOARD' }); G.tell('b', 'Sit on the <b>paper plane</b> with Foxino. You steer <b>up</b> and <b>down</b>!', { tag: 'ALL ABOARD' }); }; D.g1.then(go); D.g2.then(go);
 
     // ----- the planes (one for each flight)
-    D.plane = LEGS.map((l, i) => { const g = new T.Group(), m = part('paperplane', { size: SIZE, lite: 1 }); m.rotation.y = -Math.PI / 2; g.rotation.order = 'YXZ'; g.add(m); m.traverse((q) => { if (q.isMesh) { q.castShadow = true; q.userData.noCast = false; } }); { const c = makeClay({ thin: 0.6 }); for (const s of [-1, 1]) lampion(c, { x: s * 2.7, y: 0.42, z: -2.75, s: 0.42 }); g.add(c.mesh({ cast: false, name: 'lanterns' })); g.userData.glow = [-1, 1].map(() => MG.glow({ size: 3, color: 0xffb45c, k: 0.75, y: -99, pull: 0.5 })); } G.add(g); g.position.set(0, l.y, l.z); g.userData.keep = true; g.userData.i = i; return g; });
+    D.plane = LEGS.map((l, i) => { const g = new T.Group(), m = part('paperplane', { size: SIZE, lite: 1 }); m.rotation.y = -Math.PI / 2; g.rotation.order = 'YXZ'; g.add(m); m.traverse((q) => { if (q.isMesh) { q.castShadow = true; q.userData.noCast = false; } }); { const c = makeClay({ thin: 0.6 }); for (const s of [-1, 1]) lampion(c, { x: s * 2.7, y: 0.42, z: -2.75, s: 0.42 }); g.add(c.mesh({ cast: false, name: 'lanterns' })); g.userData.glow = [-1, 1].map(() => MG.glow({ size: 3, color: 0xffb45c, k: 0.75, y: -99, pull: 0.5 })); } G.add(g); g.position.set(0, l.y, l.z); g.userData.keep = true; g.userData.i = i; g.userData.dock = G.box({ x: 0, y: l.y, z: l.z + 0.1, w: 4.4, h: 1.15, d: 5.4, mesh: false, cam: false, safe: false }); return g; });   // (dock: nobody walks under the wings)
     D.fly = null; D.x = 0; D.y = 6; D.vx = D.vy = 0; const F = D.F = { z0: LEGS[0].z, v0: 0, V: 0, K: 1.6, t0: 0 }; F.z = (t) => { const u = Math.max(0, t - F.t0); return F.z0 + F.V * u + (F.v0 - F.V) * (1 - Math.exp(-F.K * u)) / F.K; }; F.v = (t) => F.V + (F.v0 - F.V) * Math.exp(-F.K * Math.max(0, t - F.t0));
 
     // ----- the hedges: a green wall with three round windows, a coloured ring round each, over it the word (one player sees it) or ? (the other one)
@@ -94,7 +94,7 @@ export default {
       G.on('bug', ({ i, w, no }) => { const l = L[i]; if (l.no !== no || !D.duel.on) return; l.no++; l.on = G.T; D.duel.add(w); G.sfx.pick(); for (let k = 0; k < 6; k++) D.P.add(l.x, 8, l.z, Math.cos(k) * 2, 1.5, Math.sin(k) * 2, H.bug, 0.1, 0.4, { g: 4 }); place(l, 31 + i * 7 + l.no * 101); }); }
 
     // ----- what happens on both devices
-    G.on('board', ({ leg, t }) => { if (D.fly) return; D.fly = { leg, mode: 'board', t }; const l = LEGS[leg]; D.x = 0; D.y = l.y; D.vx = D.vy = 0; for (const r of D.wing) r.clear(); Object.assign(F, { z0: l.z, v0: 0, V: 0, t0: t }); for (const w of ['a', 'b']) { G.speed(w, 0); G.pose(w, 'sit'); G.pull(w, { x: 0, y: l.y + SIT, z: l.z + SEAT[w] }, { speed: 6 }); } G.tell('a', null); G.tell('b', null); });
+    G.on('board', ({ leg, t }) => { if (D.fly) return; D.fly = { leg, mode: 'board', t }; const l = LEGS[leg]; D.x = 0; D.y = l.y; D.vx = D.vy = 0; for (const r of D.wing) r.clear(); Object.assign(F, { z0: l.z, v0: 0, V: 0, t0: t }); G.free(D.plane[leg].userData.dock); for (const w of ['a', 'b']) { const p = G.P[w].pos, seat = { x: 0, y: l.y + SIT, z: l.z + SEAT[w] }; G.speed(w, 0); G.pose(w, 'sit'); G.pull(w, { x: p.x * 0.8, y: l.y + 3.1, z: Math.min(p.z + 0.4, l.z) }, { speed: 9, done: () => G.pull(w, seat, { speed: 9 }) }); } G.tell('a', null); G.tell('b', null); });
     G.on('off', ({ t }) => { const f = D.fly; if (!f) return; f.mode = 'fly'; f.off = t; Object.assign(F, { z0: LEGS[f.leg].z, v0: 0, V, K: 0.9, t0: t }); G.view.dist = 9.4; G.view.high = 1.9; G.view.pitch = 0.24; if (!f.leg) { G.say('a', 'You steer LEFT and RIGHT!', 2200); G.say('b', 'You steer UP and DOWN!', 2200); } G.sfx.star(0); });
     G.on('slow', ({ on, z, v, t }) => { if (!D.fly || D.fly.mode !== 'fly') return; D.fly.slow = on; Object.assign(F, { z0: z, v0: v, V: on ? 1.6 : V, K: 1.8, t0: t }); });
     G.on('land', ({ x, y, z, t }) => { const f = D.fly; if (!f || f.mode === 'land') return; Object.assign(f, { mode: 'land', t, x, y, z }); });
@@ -112,10 +112,10 @@ export default {
   update(G, dt) {
     const D = G.data, T = G.T, F = D.F, f = D.fly, P = G.P; D.gold.update(dt);
     if (!f) {   // on foot: both at the plane = all aboard. Who falls comes back
-      const i = D.leg || 0, l = LEGS[i], free = i ? D.g2.open : D.g1.open; if (l && free && G.host && !D.sent && !D.duel.on && ['a', 'b'].every((w) => !P[w].out && Math.abs(P[w].pos.x) < 3 && Math.abs(P[w].pos.z - l.z) < 3 && P[w].pos.y > l.y - 0.4)) { D.sent = true; G.emit('board', { leg: i, t: T }); }
+      const i = D.leg || 0, l = LEGS[i], free = i ? D.g2.open : D.g1.open; if (l && free && G.host && !D.sent && !D.duel.on && ['a', 'b'].every((w) => !P[w].out && Math.abs(P[w].pos.x) < 4.2 && Math.abs(P[w].pos.z - l.z) < 4.4 && P[w].pos.y > l.y - 0.4)) { D.sent = true; G.emit('board', { leg: i, t: T }); }
       for (const w of ['a', 'b']) if (G.mine(w) && !P[w].out && P[w].pos.y < (P[w].pos.z < 100 ? 6 : P[w].pos.z < 300 ? 7 : 9) - 2.5) G.back(w); return;
     }
-    const L = LEGS[f.leg], pl = D.plane[f.leg]; if (f.mode === 'board') { if (G.host && !f.sent && T - f.t > 1.1) { f.sent = true; G.emit('off', { t: T }); } }
+    const L = LEGS[f.leg], pl = D.plane[f.leg]; if (f.mode === 'board') { if (G.host && !f.sent && T - f.t > 1.3) { f.sent = true; G.emit('off', { t: T }); } }
     let z = F.z(T); const k = D.V / 6.2;
     if (f.mode === 'fly') {
       // ----- the sticks: his own half is worked out here, the partner's half comes with his place
@@ -152,7 +152,7 @@ export default {
     // the wind: ribbons of light that turn round themselves, from the left to the right or up from the lawn
     { const z = F.z(T), W = f && WIND.find(([a, b]) => z > a - 45 && z < b); for (const g of D.gust) { if (!W) { if (g.on) { g.on = false; g.r.clear(); } continue; } g.on = true; g.u += rdt * 0.72; if (g.u >= 1) { g.u -= 1; g.r.clear(); g.x = (R() - 0.5) * 13; g.y = 4 + 6 * R(); g.z = W[0] + (W[1] - W[0]) * R(); } const h = g.u * 15 + g.i * 1.7; if (W[2]) g.r.add(-14 + 28 * g.u, g.y + Math.cos(h) * 1.1, g.z + Math.sin(h) * 1.1, rdt); else g.r.add(g.x + Math.cos(h) * 1.3, 0.4 + 14 * g.u, g.z + Math.sin(h) * 1.3, rdt); if (tick && R() < 0.5) { if (W[2]) P.add(-13 + 14 * R(), 3 + 9 * R(), W[0] + (W[1] - W[0]) * R(), 13, 0, 0, H.gust[R() * 3 | 0], 0.12, 1, { grow: 1.2 }); else P.add((R() - 0.5) * 14, 0.5 + 5 * R(), W[0] + (W[1] - W[0]) * R(), 0, 9, 0, H.gust[R() * 3 | 0], 0.12, 1, { grow: 1.2 }); } } }
     // on a phone the sentence lies over the upper third of the picture: the lens looks further up, so the windows stand below the card
-    if (f && f.mode === 'fly') G.view.pitch = Math.min(innerHeight, innerWidth) < 480 ? 0.09 : 0.24;
+    if (f && f.mode === 'fly') G.view.pitch = Math.min(innerHeight, innerWidth) < 480 ? 0.05 - 0.02 * cl(8 - D.y, 0, 4) : 0.24;
     // a big flower bows aside when the plane comes, so nobody flies through its stem and it never hides a window
     for (const h of D.heads) { const d = h.z - F.z(T), near = f && f.mode !== 'board' && d < 15 && d > -13; if (!near) h.side = 0; else if (!h.side && Math.abs(h.x - D.x) < 6.6) { h.side = h.x >= D.x ? 1 : -1; MG.puff({ x: h.x, y: h.y, z: h.z - 1 }, { n: 5, color: h.c, size: 0.9, out: 2.4, up: 1.6, secs: 1 }); } const to = h.side * 1.12; if (Math.abs(to - h.lean) < 0.002 && !h.side) continue; h.lean += (to - h.lean) * (1 - Math.exp(-(h.side ? 4.2 : 1.6) * rdt)); const a = h.lean + 0.03 * Math.sin(T * 5 + h.x) * Math.abs(h.lean); h.m.rotation.z = -a; h.glow.move(h.x + Math.sin(a) * h.y, h.y * Math.cos(a), h.z - 1.2 * h.s); }
     for (const b of D.bird) { const q = b.at(T); b.g.position.set(q.x, q.y - 1, b.z); b.g.rotation.y = q.d > 0 ? 0 : Math.PI; const w = 0.7 * Math.sin(T * 9 + b.p); b.m.wingL.rotation.x = w; b.m.wingR.rotation.x = -w; b.g.visible = Math.abs(b.z - F.z(T)) < 90; b.glow.move(q.x, q.y + 0.2, b.z, b.g.visible ? 4.2 : 0); }
