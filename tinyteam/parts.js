@@ -8,6 +8,7 @@
 //                    at: { spout: Vector3, … },                                                   (places on it, size counted in)
 //                    move: { hands: Mesh, … } }                                                   (pieces that can turn or slide, each with its pivot at its own 0)
 //   part('car', { still: 1 })                                 // no turning pieces: all in 2 to 4 draws instead of 11 (for things that only stand there)
+//   part('car', { lite: 1 })                                  // the same thing with about half the segments (a third of the triangles): far away, small, or many at once
 //   part('clock', { h: 3, m: 30 })                             // some things take more: see their line
 //   geoOf('egg', { color })                                   // [{ kind, geo }] for one InstancedMesh per material (many eggs = 1 draw)
 // The same thing in the same colour shares its geometry, so twenty blocks cost the memory of one.
@@ -23,20 +24,23 @@ export const hexOf = (c, d = 0xffffff) => (typeof c === 'number' ? c : K[c] ?? d
 const V2 = THREE.Vector2, V3 = THREE.Vector3, PI = Math.PI, TAU = PI * 2, cl = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- the few shapes everything is made of
+// lite: 1 = about half the segments everywhere (things that are far away, small, or many at once; split screen draws everything twice). Q is set while one thing is built
+let Q = 1; const seg = (n, min = 6) => (Q === 1 ? n : Math.max(Math.min(n, min), Math.round(n * Q)));
 // a line of [r, y] corners gets round corners (b = how round), so nothing has a hard edge
 function soft(pts, b) {
   const out = [], n = pts.length; for (let i = 0; i < n; i++) { const p = pts[i], a = pts[i - 1], c = pts[i + 1]; if (!a || !c || b <= 0) { out.push(p); continue; }
     const la = Math.hypot(p[0] - a[0], p[1] - a[1]), lc = Math.hypot(p[0] - c[0], p[1] - c[1]), cos = ((a[0] - p[0]) * (c[0] - p[0]) + (a[1] - p[1]) * (c[1] - p[1])) / (la * lc || 1); if (cos < -0.94) { out.push(p); continue; }
     const r = Math.min(b, la * 0.45, lc * 0.45), s = [p[0] + (a[0] - p[0]) / la * r, p[1] + (a[1] - p[1]) / la * r], e = [p[0] + (c[0] - p[0]) / lc * r, p[1] + (c[1] - p[1]) / lc * r];
-    for (const t of [0, 0.5, 1]) { const u = 1 - t; out.push([u * u * s[0] + 2 * u * t * p[0] + t * t * e[0], u * u * s[1] + 2 * u * t * p[1] + t * t * e[1]]); } }
+    for (const t of Q === 1 ? [0, 0.5, 1] : [0.15, 0.85]) { const u = 1 - t; out.push([u * u * s[0] + 2 * u * t * p[0] + t * t * e[0], u * u * s[1] + 2 * u * t * p[1] + t * t * e[1]]); } }
   return out.map((p) => new V2(Math.max(0, p[0]), p[1]));
 }
 // a tube along a path of [x, y, z, width, height]: handles, bananas, socks, spouts. sq: 1 = with a nearly square section, cap = how round the ends are, up = which way its height points
-function sweepGeo(path, { seg = Math.max(8, path.length * 4), m = 10, sq = 0, cap = 0.6, up = [0, 1, 0], loop = false } = {}) {
+function sweepGeo(path, { seg: n0 = Math.max(8, path.length * 4), m: m0 = 10, sq = 0, cap = 0.6, up = [0, 1, 0], loop = false } = {}) {
+  const seg = Q === 1 ? n0 : Math.max(Math.min(n0, path.length), Math.round(n0 * Q)), m = Q === 1 ? m0 : Math.max(sq ? 8 : 6, Math.round(m0 * 0.6)), ends = Q === 1 ? [0, 0.42, 0.8] : [0, 0.6];
   const cv = new THREE.CatmullRomCurve3(path.map((p) => new V3(p[0], p[1], p[2])), loop, 'centripetal'), U = new V3(...up).normalize(), rows = [], S = new V3(1, 0, 0), N = new V3(), T = new V3(), n = path.length, L = loop ? n : n - 1;
   const wide = (t) => { const f = t * L, i = Math.min(L - 1, Math.floor(f)), k = f - i, a = path[i], b = path[(i + 1) % n], s = k * k * (3 - 2 * k); return [a[3] + (b[3] - a[3]) * s, (a[4] ?? a[3]) + ((b[4] ?? b[3]) - (a[4] ?? a[3])) * s]; };
   const row = (t, k, off) => { const p = cv.getPoint(cl(t, 0, 1)), [w, h] = wide(cl(t, 0, 1)); cv.getTangent(cl(t, 0.0005, 0.9995), T).normalize(); N.crossVectors(U, T); if (N.lengthSq() > 1e-4) S.copy(N).normalize(); N.crossVectors(T, S).normalize(); p.addScaledVector(T, off * Math.min(w, h) * 0.5 * cap); rows.push({ p, s: S.clone().multiplyScalar(w / 2 * k), n: N.clone().multiplyScalar(h / 2 * k), t }); };
-  if (!loop) for (const a of [0, 0.42, 0.8]) row(0, Math.sin(a * PI / 2), -Math.cos(a * PI / 2)); for (let i = 0; i <= seg; i++) row(i / seg, 1, 0); if (!loop) for (const a of [0.8, 0.42, 0]) row(1, Math.sin(a * PI / 2), Math.cos(a * PI / 2));
+  if (!loop) for (const a of ends) row(0, Math.sin(a * PI / 2), -Math.cos(a * PI / 2)); for (let i = 0; i <= seg; i++) row(i / seg, 1, 0); if (!loop) for (const a of ends.slice().reverse()) row(1, Math.sin(a * PI / 2), Math.cos(a * PI / 2));
   const pos = [], idx = [], tt = [], e = sq ? 1 - 0.66 * sq : 1, sg = (v) => Math.sign(v) * Math.pow(Math.abs(v), e);
   for (const r of rows) for (let j = 0; j < m; j++) { const a = (j + (sq ? 0.5 : 0)) / m * TAU, c = sg(Math.cos(a)), s = sg(Math.sin(a)); pos.push(r.p.x + r.s.x * c + r.n.x * s, r.p.y + r.s.y * c + r.n.y * s, r.p.z + r.s.z * c + r.n.z * s); tt.push(r.t); }
   for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m; idx.push(a, b, b + m, a, b + m, a + m); }
@@ -57,14 +61,14 @@ function maker() {
     const s = o.s ?? 1; if (o.sx || o.sy || o.sz || s !== 1) g.scale((o.sx || 1) * s, (o.sy || 1) * s, (o.sz || 1) * s); if (o.rx || o.ry || o.rz) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(o.rx || 0, o.ry || 0, o.rz || 0, o.order || 'XYZ'))); g.translate(o.x || 0, o.y || 0, o.z || 0);
     tint(g, t && o.along ? (x, y, z, i) => o.along(t[i]) : col, o); if (into !== L) g.translate(-piv[0], -piv[1], -piv[2]); g.userData = {}; const k = o.kind || 'plastic'; (into[k] = into[k] || []).push(g); return B; };
   Object.assign(B, { L, put,
-    box: (w, h, d, c, o = {}) => put(roundBox(w, h, d, o.r ?? Math.min(w, h, d) * 0.18, o.seg || 1), c, o),                                   // its foot at y
-    turn: (pts, c, o = {}) => put(new THREE.LatheGeometry(soft(pts, o.b ?? 0.25), o.n || 24, o.a0 || 0, o.arc || TAU), c, o),                // [[r, y], …] turned round the y axis, from the outside bottom up
+    box: (w, h, d, c, o = {}) => put(roundBox(w, h, d, o.r ?? Math.min(w, h, d) * 0.18, Q === 1 ? o.seg || 1 : 1), c, o),                                   // its foot at y
+    turn: (pts, c, o = {}) => put(new THREE.LatheGeometry(soft(pts, o.b ?? 0.25), seg(o.n || 24, 10), o.a0 || 0, o.arc || TAU), c, o),                // [[r, y], …] turned round the y axis, from the outside bottom up
     cyl: (r, h, c, o = {}) => B.turn([[0, 0], [r, 0], [o.r2 ?? r, h], [0, h]], c, { b: Math.min(r, h) * 0.2, ...o }),
-    ball: (r, c, o = {}) => put(new THREE.SphereGeometry(r, o.n || 16, o.m || 10), c, o),                                                    // its middle at y
-    ring: (R, r, c, o = {}) => { const g = new THREE.TorusGeometry(R, r, o.m || 8, o.n || 24, o.arc || TAU); if (!o.up) g.rotateX(PI / 2); return put(g, c, o); },   // lies flat; up: 1 = stands and looks along z
-    rod: (a, b, r, c, o = {}) => { const A = new V3(...a), D = new V3(...b).sub(A), l = D.length(), q = new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), D.normalize()), r2 = o.r2 ?? r, g = new THREE.LatheGeometry(soft([[0, 0], [r, 0], [r2, l], [0, l]], o.b ?? r * 0.4), o.n || 12); g.applyQuaternion(q); g.translate(A.x, A.y, A.z); return put(g, c, { ...o, x: 0, y: 0, z: 0 }); },
+    ball: (r, c, o = {}) => put(new THREE.SphereGeometry(r, seg(o.n || 16, 8), seg(o.m || 10, 6)), c, o),                                                    // its middle at y
+    ring: (R, r, c, o = {}) => { const g = new THREE.TorusGeometry(R, r, seg(o.m || 8, 5), seg(o.n || 24, 12), o.arc || TAU); if (!o.up) g.rotateX(PI / 2); return put(g, c, o); },   // lies flat; up: 1 = stands and looks along z
+    rod: (a, b, r, c, o = {}) => { const A = new V3(...a), D = new V3(...b).sub(A), l = D.length(), q = new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), D.normalize()), r2 = o.r2 ?? r, g = new THREE.LatheGeometry(soft([[0, 0], [r, 0], [r2, l], [0, l]], o.b ?? r * 0.4), seg(o.n || 12, 7)); g.applyQuaternion(q); g.translate(A.x, A.y, A.z); return put(g, c, { ...o, x: 0, y: 0, z: 0 }); },
     sweep: (path, c, o = {}) => put(sweepGeo(path, o), c, o),
-    slab: (sh, d, c, o = {}) => { const s = !Array.isArray(sh) ? sh : new THREE.Shape(sh.map((p) => new V2(p[0], p[1]))), bv = o.b ?? Math.min(0.25, d * 0.3), g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.01, d - 2 * bv), bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelOffset: -bv, bevelSegments: 2, curveSegments: o.n || 10, steps: 1 }); g.translate(0, 0, bv - d / 2); if (o.flat) g.rotateX(-PI / 2); return put(g, c, o); },   // a cut shape in x and y, d thick; flat: 1 = lies on its back (then z = its -y)
+    slab: (sh, d, c, o = {}) => { const s = !Array.isArray(sh) ? sh : new THREE.Shape(sh.map((p) => new V2(p[0], p[1]))), bv = o.b ?? Math.min(0.25, d * 0.3), g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.01, d - 2 * bv), bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelOffset: -bv, bevelSegments: Q === 1 ? 2 : 1, curveSegments: seg(o.n || 10, 5), steps: 1 }); g.translate(0, 0, bv - d / 2); if (o.flat) g.rotateX(-PI / 2); return put(g, c, o); },   // a cut shape in x and y, d thick; flat: 1 = lies on its back (then z = its -y)
     piece: (name, p, fn) => { into = own[name] = {}; piv = p; own[name].pivot = p; fn(); into = L; piv = [0, 0, 0]; return B; },            // what is built in here can turn on its own round p
     solid: (...s) => { B.solids = (B.solids || []).concat(s); return B; }, spot: (n, x, y, z) => { B.at[n] = [x, y, z]; return B; } });
   return B;
@@ -200,10 +204,10 @@ export const PARTS = {
 };
 
 // ---------- from the lines above to meshes
-const DONE = new Map(), OPT = ['nx', 'nz', 'n', 'R', 'on', 'glow', 'band', 'fruit', 'still'];
+const DONE = new Map(), OPT = ['nx', 'nz', 'n', 'R', 'on', 'glow', 'band', 'fruit', 'still', 'lite'];
 function build(name, o) {
   const D = PARTS[name]; if (!D) throw new Error('parts.js: no "' + name + '"'); const col = o.color != null ? hexOf(o.color, D.c) : D.c, key = [name, o.color != null ? col : '', ...OPT.map((k) => o[k] ?? '')].join('|'); if (DONE.has(key)) return DONE.get(key);
-  const b = maker(); D.f(b, col, o); const join = (L) => Object.entries(L).filter(([k]) => k !== 'pivot').map(([kind, gs]) => { const geo = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; geo.computeBoundingBox(); geo.computeBoundingSphere(); return { kind, geo }; });
+  Q = o.lite ? 0.52 : 1; const b = maker(); try { D.f(b, col, o); } finally { Q = 1; } const join = (L) => Object.entries(L).filter(([k]) => k !== 'pivot').map(([kind, gs]) => { const geo = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; geo.computeBoundingBox(); geo.computeBoundingSphere(); return { kind, geo }; });
   if (o.still) { for (const n in b.move) { const L = b.move[n]; for (const k in L) if (k !== 'pivot') for (const g of L[k]) (b.L[k] = b.L[k] || []).push(g.translate(...L.pivot)); delete b.move[n]; } }
   const main = join(b.L), move = {}; for (const [n, L] of Object.entries(b.move)) move[n] = { pivot: L.pivot, list: join(L) };
   const box = new THREE.Box3(); for (const m of main) box.union(m.geo.boundingBox); for (const n in move) for (const m of move[n].list) box.union(m.geo.boundingBox.clone().translate(new V3(...move[n].pivot))); const s = box.getSize(new V3()), c = box.getCenter(new V3());

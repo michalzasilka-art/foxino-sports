@@ -10,11 +10,12 @@
 //   C.rect({ x, y, z, w, d, color }) · C.spot({ x, y, z, r, color }) · C.ring({ x, y, z, r, r2, color }) · C.flat({ pts: [[x, z], …], y, color }) · C.road({ pts: [[x, z], …], w, y, color, dash: [2, 1.5] })     flat, for floors (lay them 0.02 above)
 //   C.add(geometry, { x, y, z, yaw, pitch, roll, s, color })         any other geometry; one that is painted already keeps its colours (no color)
 //   C.in({ x, y, z, yaw, pitch, roll, s }, () => { … })              everything inside is moved together
+//   every shape takes k = what it is made of: 'matt' wood cloth paper stone brass wax glow lampglass (look.js), so one mesh = one drawing, whatever is in it; without k it is the mesh's own kind
 //   every shape also takes yaw (round), pitch (nods), roll (leans), in radians; grad: 0 = one flat colour instead of light above, dark below
 //   const m = C.mesh({ kind: 'plastic', cast: true, receive: true, name });     joined; C is empty again.  C.geo() = only the geometry
 //   roundRect(w, d, r, n) = the outline, picture(w, h, draw, o) = a texture drawn by code
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { material as toyMaterial, roundBox, paint, tint } from './tone.js?v=1';
+import { material, roundBox, paint, tint, kindOf } from './look.js?v=1';
 
 export function roundRect(w, d, r, n = 5) {   // points and outward directions, going round
   const P = []; r = Math.min(r, w / 2, d / 2);
@@ -37,20 +38,20 @@ export function picture(w, h, draw, o = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = o.sharp ?? 4; if (o.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...o.repeat); } return t;
 }
 
-export function makeClay() {
+export function makeClay({ hard = 0, thin = 1 } = {}) {   // thin: 0.75 = three quarters of the segments of round things   // hard: 0.2 = boxes with a rounding up to 0.2 m get sharp edges (12 triangles instead of 108), for things that stand far from the lens
   let L = [], M = new THREE.Matrix4(); const e = new THREE.Euler(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color();
   const mat = (o) => new THREE.Matrix4().compose(p.set(o.x || 0, o.y || 0, o.z || 0), q.setFromEuler(e.set(o.pitch || 0, o.yaw || 0, o.roll || 0, 'YXZ')), Array.isArray(o.s) ? s.fromArray(o.s) : s.setScalar(o.s ?? 1));
   const put = (g, o) => {
     if (o.color != null) { g.computeBoundingBox(); const h = g.boundingBox.max.y - g.boundingBox.min.y; if (o.grad === 0) { const n = g.getAttribute('position').count, a = new Float32Array(n * 3); col.set(tint(o.color)); for (let i = 0; i < n; i++) col.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); } else { const k = (1 - (o.grad ?? 1)) * h * 2; paint(g, o.color, { y0: g.boundingBox.min.y - k, y1: g.boundingBox.max.y + k }); } }
-    g.applyMatrix4(mat(o)); g.applyMatrix4(M); L.push(g); return C; };
+    if (o.k) g.userData = { kd: kindOf(o.k) }; g.applyMatrix4(mat(o)); g.applyMatrix4(M); L.push(g); return C; };
   const fixUp = (P, I) => { for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3]; if ((P[b + 2] - P[a + 2]) * (P[c] - P[a]) - (P[b] - P[a]) * (P[c + 2] - P[a + 2]) < 0) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } } };
   const flatPut = (P, N, I, o) => { fixUp(P, I); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return put(g, { grad: 0, ...o }); };
   const C = {
-    box: (o) => put(roundBox(o.w, o.h, o.d, o.r ?? Math.min(o.w, o.h, o.d) * 0.16, o.seg || 1), o),
+    box: (o) => put(!o.seg && (o.hard || (o.r != null && o.r <= hard)) ? new THREE.BoxGeometry(o.w, o.h, o.d).translate(0, o.h / 2, 0) : roundBox(o.w, o.h, o.d, o.r ?? Math.min(o.w, o.h, o.d) * 0.16, o.seg || 1), o),
     cyl(o) { const r = o.r, t = o.r2 ?? r, h = o.h, b = Math.min(o.b ?? Math.min(r, t || r, h) * 0.18, h * 0.45); return C.turn({ ...o, pts: [[0, 0], [Math.max(0, r - b * 1.5), 0], [r - b * 0.35, b * 0.3], [r, b], [r + (t - r) * b * 1.5 / h, b * 1.5], [t + (r - t) * b * 1.5 / h, h - b * 1.5], [t, h - b], [Math.max(0, t - b * 0.35), h - b * 0.3], [Math.max(0, t - b * 1.5), h], [0, h]] }); },
-    turn: (o) => put(new THREE.LatheGeometry(o.pts.map(([a, b]) => new THREE.Vector2(a, b)), o.n || 14), o),
+    turn: (o) => put(new THREE.LatheGeometry(o.pts.map(([a, b]) => new THREE.Vector2(a, b)), Math.max(5, Math.round((o.n || 14) * thin))), o),
     tube: (o) => put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(o.pts.map((a) => new THREE.Vector3(...a)), !!o.closed), o.seg || o.pts.length * 4, o.r, o.n || 7, !!o.closed), { ...o, x: 0, y: 0, z: 0, ...(o.at ? { x: o.at[0], y: o.at[1], z: o.at[2] } : {}) }),
-    ball(o) { const g = new THREE.SphereGeometry(o.r, o.n || 14, Math.ceil((o.n || 14) * 0.7)); g.scale(o.sx || 1, o.sy || 1, o.sz || 1); g.translate(0, o.r * (o.sy || 1), 0); if (o.sx || o.sy || o.sz) g.computeVertexNormals(); return put(g, o); },
+    ball(o) { const g = new THREE.SphereGeometry(o.r, Math.round((o.n || 14) * thin), Math.ceil((o.n || 14) * thin * 0.7)); g.scale(o.sx || 1, o.sy || 1, o.sz || 1); g.translate(0, o.r * (o.sy || 1), 0); if (o.sx || o.sy || o.sz) g.computeVertexNormals(); return put(g, o); },
     slab: (o) => put(slabGeo(o.w, o.d, o.h, o.r ?? 1, o.b, o.n || 5), o),
     // flat things on a floor, seen from above only: a convex patch, a grid of tiles, a road (dash: [length, gap]), a round spot
     flat(o) { const n = o.pts.length, P = [], N = [], I = []; for (const [x, z] of o.pts) { P.push(x, 0, z); N.push(0, 1, 0); } let a = 0; for (let i = 0; i < n; i++) { const [x0, z0] = o.pts[i], [x1, z1] = o.pts[(i + 1) % n]; a += x0 * z1 - x1 * z0; } for (let i = 1; i < n - 1; i++) I.push(0, ...(a > 0 ? [i + 1, i] : [i, i + 1])); return flatPut(P, N, I, o); },
@@ -62,12 +63,12 @@ export function makeClay() {
     add: (g, o = {}) => put(g.clone(), o),
     in(o, fn) { const old = M; M = old.clone().multiply(mat(o)); fn(C); M = old; return C; },
     get empty() { return !L.length; },
-    geo() {
+    geo(kind = 'matt') {
       let n = 0, k = 0; for (const g of L) { n += g.getAttribute('position').count; k += g.index ? g.index.count : g.getAttribute('position').count; }
-      const P = new Float32Array(n * 3), N = new Float32Array(n * 3), K = new Float32Array(n * 3), I = n > 65535 ? new Uint32Array(k) : new Uint16Array(k); let a = 0, b = 0;
-      for (const g of L) { const c = g.getAttribute('position').count; P.set(g.getAttribute('position').array.subarray(0, c * 3), a * 3); N.set(g.getAttribute('normal').array.subarray(0, c * 3), a * 3); const v = g.getAttribute('color'); if (v) K.set(v.array.subarray(0, c * 3), a * 3); else K.fill(1, a * 3, (a + c) * 3); if (g.index) for (let i = 0; i < g.index.count; i++) I[b++] = g.index.getX(i) + a; else for (let i = 0; i < c; i++) I[b++] = i + a; a += c; g.dispose(); }
-      L = []; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(K, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g; },
-    mesh(o = {}) { const m = new THREE.Mesh(C.geo(), toyMaterial(o.kind || 'plastic', { vertexColors: true, ...(o.mat || {}) })); m.castShadow = o.cast ?? true; m.receiveShadow = o.receive ?? true; if (o.cast === false) m.userData.noCast = true; m.name = o.name || 'clay'; return m; },
+      const P = new Float32Array(n * 3), N = new Float32Array(n * 3), K = new Float32Array(n * 3), D = new Float32Array(n), d0 = kindOf(kind), I = n > 65535 ? new Uint32Array(k) : new Uint16Array(k); let a = 0, b = 0;
+      for (const g of L) { const c = g.getAttribute('position').count; P.set(g.getAttribute('position').array.subarray(0, c * 3), a * 3); N.set(g.getAttribute('normal').array.subarray(0, c * 3), a * 3); D.fill(g.userData.kd ?? d0, a, a + c); const v = g.getAttribute('color'); if (v) K.set(v.array.subarray(0, c * 3), a * 3); else K.fill(1, a * 3, (a + c) * 3); if (g.index) for (let i = 0; i < g.index.count; i++) I[b++] = g.index.getX(i) + a; else for (let i = 0; i < c; i++) I[b++] = i + a; a += c; g.dispose(); }
+      L = []; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(K, 3)); g.setAttribute('aK', new THREE.BufferAttribute(D, 1)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g; },
+    mesh(o = {}) { const m = new THREE.Mesh(C.geo(o.kind || 'matt'), material('matt', { vertexColors: true, mixed: true, ...(o.mat || {}) })); m.castShadow = o.cast ?? true; m.receiveShadow = o.receive ?? true; if (o.cast === false) m.userData.noCast = true; m.name = o.name || 'clay'; return m; },
   };
   return C;
 }

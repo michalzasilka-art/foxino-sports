@@ -5,7 +5,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeProps, part, makeClay, COLOR, cl, sm, mix, turn } from '../props.js?v=1';
 import { place } from '../words.js?v=1';
-import { material, paint } from '../tone.js?v=1';
+import { material, paint } from '../look.js?v=1';
 import { iconHtml } from '../icons.js?v=1';
 
 const RAIN = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'], CHEST = 92, TOP = 3.4, BOARD = 150, N = 7;
