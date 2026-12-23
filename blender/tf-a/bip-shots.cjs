@@ -1,0 +1,7 @@
+// steps for ../fox2/shoot.cjs: the picture for the lead (three tops from the front, close), one alone, the feelings
+module.exports = async (p, shot) => { const on = process.env.ONLY ? process.env.ONLY.split(',') : null, go = async (n, L, a, b, f) => { if (on && !on.includes(n)) return; console.log(n, await p.evaluate(([L, a, b, f]) => SHOW(L, a, b, f), [L, a, b, f])); await shot('look-' + n + '.png'); };
+  await go('three', [{ c: 0xe8402c, top: 'lamp', pose: 'happy', x: -0.52, z: 0, yaw: 8 }, { c: 0x2fb562, top: 'propeller', pose: 'proud', x: 0, z: 0.05, yaw: 0 }, { c: 0xff6f91, top: 'cap', pose: 'wave', x: 0.52, z: 0, yaw: -8 }], [0, 0.50, 2.75], [0, 0.285, 0], 30);
+  await go('one', [{ c: 0xe8402c, top: 'leaf', pose: 'rest', yaw: -14 }], [0, 0.40, 1.45], [0, 0.27, 0], 30);
+  await go('feel', [['rest', 'lamp', 0xe8402c], ['look', 'spoon', 0x2fb562], ['sad', 'leaf', 0xff6f91], ['cross', 'phones', 0xd0327f], ['sleep', 'cap', 0xf0662b]].map(([pose, top, c], i) => ({ pose, top, c, x: (i - 2) * 0.47, yaw: (2 - i) * 5 })), [0, 0.55, 3.9], [0, 0.29, 0], 30);
+  await go('back', [{ c: 0xff6f91, top: 'phones', x: -0.5, yaw: 150 }, { c: 0x2fb562, top: 'spoon', x: 0, yaw: 90 }, { c: 0xf0662b, top: 'cap', x: 0.5, yaw: 205 }], [0, 0.50, 2.75], [0, 0.285, 0], 30);
+  await go('far', [0, 1, 2].map((lod) => ({ c: 0xe8402c, top: 'phones', x: (lod - 1) * 0.5, lod, yaw: -15 })), [0, 0.50, 2.75], [0, 0.285, 0], 30); };
