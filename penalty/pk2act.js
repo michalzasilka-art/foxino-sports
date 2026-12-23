@@ -5,6 +5,7 @@
 import * as THREE from './lib/three.module.min.js';
 import { blankPose, POSES } from './foxino.js';
 import { toyMaterial } from '/sports/toy/toykit.js?v=4';
+import { makeBody } from './pk2body.js?v=1';
 
 export const HIT = { kick: 0.26, chip: 0.30, rkick: 0.24, high: 0.40, low: 0.36, mid: 0.36 };   // seconds into the movement: the foot or the hand meets the ball
 const V = THREE.Vector3, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -69,26 +70,27 @@ function gloves(bones) {   // his keeper gloves: only while he stands in goal
     const S = new THREE.SphereGeometry(1, 14, 10), C = new THREE.CapsuleGeometry(0.024, 0.055, 3, 8), s = side === 'Left' ? 1 : -1; add(S, M, 0, 0.075, 0, 0.082, 0.088, 0.05); add(S, W, 0, 0.075, 0.018, 0.062, 0.068, 0.036); for (let i = 0; i < 4; i++) add(C, M, -0.054 + i * 0.036, 0.165 + (i === 1 || i === 2 ? 0.012 : 0), 0); add(C, M, -0.085 * s, 0.075, 0.02, 1, 1, 1, 0.7 * s); add(new THREE.CylinderGeometry(0.056, 0.062, 0.06, 16), W, 0, 0, 0); add(new THREE.TorusGeometry(0.06, 0.013, 6, 18).rotateX(Math.PI / 2), T, 0, 0.012, 0);
     g.visible = false; bones[side + 'Hand'].add(g); L.push(g); } return L; }
 
-// the moves of Blender E (foxmoves.js, models/pk2/foxino-ball.bin): a move that is in the file takes the place of the key poses of the same name
-const CLIP = { ready: 'p_ready', run: 'p_run', kick: 'p_kick', chip: 'p_chip', curl: 'p_curl' };   // (m_juggle stays unused: its ball flies in front of his face, and in the menu his face has to be free)
+// the moves of Blender E (foxmoves.js, models/pk2/foxino-ball2.bin): a move that is in the file takes the place of the key poses of the same name; pk2body.js puts them on his bones
+const CLIP = { ready: 'p_wait', wait: 'p_wait', go: 'p_set', runup: 'p_runup', kick: 'p_kick', chip: 'p_chip', curl: 'p_curl', juggle: 'm_low' };
+const WAIT = /^(p_wait|k_ready|idle)$/, FREE = /^(k_dive|k_miss|c_slide|s_sit)/, ON = /^(p_kick|p_chip|p_curl|p_runup|k_dive|k_miss)/, SOFT = { p_set: 0.2, p_kick: 0.1, p_chip: 0.1, p_curl: 0.1, p_runup: 0.1, k_set: 0.16, k_up: 0.3, hold: 0.25 };
 export function makeFoxActor(fox, s, MV = null) {
   const B = fox.bones, w = new V(), a = new V(), b = new V(), head = new V(0, 0.27, 0.02), PT = [['LeftToeBase', 0.05], ['RightToeBase', 0.05], ['LeftFoot', 0.075], ['RightFoot', 0.075], ['LeftLeg', 0.065], ['RightLeg', 0.065], ['Hips', 0.15], ['LeftHand', 0.06], ['RightHand', 0.06], ['LeftForeArm', 0.05], ['RightForeArm', 0.05], ['Spine2', 0.16]];
   const fingers = Object.entries(B).filter(([n]) => /Hand(Thumb|Index|Middle|Ring|Pinky)1$/.test(n)).map(([, b]) => b), G = gloves(B); // the bones are scaled: the gloves are built in metres
   fox.root.position.set(0, 0, 0); fox.root.rotation.set(0, 0, 0); fox.apply(blankPose(), Infinity, 0); fox.root.updateMatrixWorld(true);
   for (const [i, side] of ['Left', 'Right'].entries()) { const h = B[side + 'Hand'], k = 1 / h.getWorldScale(w).x; h.getWorldPosition(a); B[side + 'ForeArm'].getWorldPosition(b); G[i].scale.setScalar(k); const dir = a.clone().sub(b).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), dir); G[i].quaternion.copy(h.getWorldQuaternion(new THREE.Quaternion()).invert()).multiply(q); }
-  // ---------- moves and key poses in one body: whenever the source changes, he goes softly from the pose he had to the new one
-  const P = MV ? MV.on(fox) : null, BN = Object.values(B).filter((b) => b && b.isBone), restQ = BN.map((b) => b.quaternion.clone()), hipP = B.Hips.position.clone(), fromQ = BN.map(() => new THREE.Quaternion()), fromP = new V(); let src = '', ft = 9, fade = 0; const ease = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
-  const clipOf = (n) => { const c = CLIP[n] || n; return P && P.has(c) ? c : ''; };
-  const change = (to, cut) => { if (to === src) return; fade = cut || !src ? 0 : to[0] === '#' && src[0] === '#' ? 0 : 0.13; ft = 0; BN.forEach((b, i) => fromQ[i].copy(b.quaternion)); fromP.copy(B.Hips.position); if (to[0] === '#' && src && src[0] !== '#') { BN.forEach((b, i) => b.quaternion.copy(restQ[i])); B.Hips.position.copy(hipP); } src = to; };
-  const soften = (dt) => { ft += dt; if (!(fade > 0) || ft >= fade) return; const w = 1 - ease(ft / fade); BN.forEach((b, i) => b.quaternion.slerp(fromQ[i], w)); B.Hips.position.lerp(fromP, w); };
-  const F = { root: fox.root, fox, s, P, clip: (n) => (clipOf(n) ? P && MV.list[clipOf(n)] : null), name: '', t: 0, ground: 0, keeper(on) { for (const g of G) g.visible = !!on; F.gk = !!on; for (const b of fingers) b.scale.setScalar(on ? 0.02 : 1); },   // (in the gloves his own fingers are folded away, else they come through)
+  const P = MV ? MV.on(fox) : null, clipOf = (n) => { const c = CLIP[n] || n; return P && P.has(c) ? c : ''; };
+  // his body: the rows of his joints in the file of the moves; the soles are measured while he stands
+  const Y = P ? (() => { const at = (n) => MV.head.bones.indexOf(n), leg = (q) => ['UpLeg', 'Leg', 'Foot', 'ToeBase'].map((n) => at(q + n)); P.play('idle', 0); fox.root.updateMatrixWorld(true); const sole = Math.min(...['Left', 'Right'].map((q) => B[q + 'ToeBase'].getWorldPosition(new V()).y));
+    return makeBody({ root: fox.root, model: fox.root, seed: 3, bones: P.bones, places: 1, more: 7, read: P.read, put: P.put, spine: ['Spine', 'Spine1', 'Spine2'].map(at), neck: at('Neck'), head: at('Head'), legs: [leg('Left'), leg('Right')], sole }); })() : null;
+  const F = { root: fox.root, fox, s, P, body: Y, rdt: null, look: null, clip: (n) => (clipOf(n) ? P && MV.list[clipOf(n)] : null), name: '', t: 0, ground: 0, keeper(on) { for (const g of G) g.visible = !!on; F.gk = !!on; for (const b of fingers) b.scale.setScalar(on ? 0.02 : 1); },   // (in the gloves his own fingers are folded away, else they come through)
     // name, seconds, how fast he takes the pose (Infinity = at once), dt; air = how high the feet are when he flies (null = he stands on whatever is lowest)
     do(name, t, k, dt, air = null) { const f = FXP[name] || FXP.idle; F.name = name; F.t = t; const c = clipOf(name);
-      if (c) { const m = MV.list[c]; change(c, k === Infinity); if (name === 'run') t = t / (2 * Math.PI) * m.T; P.set(c, m.loop ? ((t % m.T) + m.T) % m.T : t, dt, 0); soften(dt); fox.root.position.y = name[0] === 'k' ? air || 0 : 0; fox.root.updateMatrixWorld(true); return; }   // (only a dive needs a height from outside: a jump has its own)
-      const was = src; change('#pose', k === Infinity); if (ft < fade + 0.1) { BN.forEach((b, i) => b.quaternion.copy(restQ[i])); B.Hips.position.copy(hipP); } fox.apply(f(t), was && was[0] !== '#' ? Infinity : k, dt); soften(dt); F.settle(air); },
+      if (c) { const m = MV.list[c], held = !!(m.held && t >= m.held[0] && (m.loop || t <= m.held[1] + 1)), lies = /^k_(dive|miss)/.test(c); fox.root.position.y = name[0] === 'k' ? air || 0 : 0;   // (only a dive needs a height from outside: a jump has its own)
+        Y.show(c, t, dt, { rdt: F.rdt, cut: k === Infinity, wait: WAIT.test(c), loop: m.loop, free: (FREE.test(c) && t > 0.12) || (c === 'k_up' && t < 0.36), on: ON.test(c), soft: SOFT[c] || (lies ? 0.12 : 0.24), hit: m.hit, hands: held, still: lies || c === 'k_up' ? 0 : m.lies ? 0.5 : 1, hold: WAIT.test(c) ? (c === 'idle' ? 0.8 : 0.45) : !m.loop && t > m.T - 0.1 ? 0.7 : 0, look: F.look }); return; }
+      fox.apply(f(t), k, dt); F.settle(air); },
     settle(air = null) { const r = fox.root; r.position.y = 0; r.updateMatrixWorld(true); let need = -9; for (const [n, rad] of PT) { const p = B[n].getWorldPosition(w); need = Math.max(need, rad - p.y); } B.Head.getWorldPosition(a); B.HeadTop_End.getWorldPosition(b); need = Math.max(need, 0.27 - mix(a.y, b.y, 1.15)); F.ground = need; r.position.y = air == null ? need : Math.max(air, need); r.updateMatrixWorld(true); },
     // the middle of the ball while a move has it (null = this move does not have it now)
-    held(out = new V()) { return P && src && src[0] !== '#' ? P.ball(out) : null; },
+    held(out = new V()) { return P && clipOf(F.name) ? P.ball(out) : null; },
     // where a ball sits in his hand: 'L', 'R' or 'both'
     hand(side, out = new V()) { if (side === 'ball') { B.LeftHandMiddle1.getWorldPosition(a); B.RightHandMiddle1.getWorldPosition(b); return out.copy(a).add(b).multiplyScalar(0.5); } const one = (n, o) => { B[n + 'Hand'].getWorldPosition(o); B[n + 'ForeArm'].getWorldPosition(w); w.subVectors(o, w).normalize(); return o.addScaledVector(w, 0.27); }; if (side === 'both') { one('Left', a); one('Right', b); return out.copy(a).add(b).multiplyScalar(0.5); } return one(side === 'L' ? 'Left' : 'Right', out); },
     foot(side, out = new V()) { return B[(side === 'L' ? 'Left' : 'Right') + 'ToeBase'].getWorldPosition(out); }, headAt(out = new V()) { B.Head.getWorldPosition(a); B.HeadTop_End.getWorldPosition(b); return out.lerpVectors(a, b, 1.1); } };

@@ -1,0 +1,41 @@
+{
+ "ready": {
+  "T": 3.6,
+  "loop": 1,
+  "face": "focus"
+ },
+ "set": {
+  "T": 0.3,
+  "loop": 0,
+  "face": "focus"
+ },
+ "wait": {
+  "T": 1.7,
+  "loop": 1,
+  "face": "focus"
+ },
+ "go": {
+  "T": 0.24,
+  "loop": 0,
+  "face": "focus"
+ },
+ "runup": {
+  "T": 0.56,
+  "loop": 0,
+  "face": "focus",
+  "dist": 1.09,
+  "still": 0.11,
+  "last": 0.38
+ },
+ "kick_R": {
+  "T": 1.1,
+  "loop": 0,
+  "face": "focus",
+  "t": 0.24,
+  "ball": [
+   -0.09,
+   0.2,
+   0.42
+  ]
+ }
+}

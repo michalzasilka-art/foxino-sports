@@ -14,11 +14,11 @@ import { makeStadium } from '/sports/toy/toystad.js?v=1';
 import * as C from './pk2cam.js?v=1';
 import * as L from './pk2logic.js?v=1';
 import { makeWorld } from './pk2world.js?v=1';
-import { makeFox } from './pk2fox.js?v=2';
-import { makeFoxActor } from './pk2act.js?v=2';
-import { loadMoves } from './foxmoves.js?v=2';
+import { makeFox } from './pk2fox.js?v=3';
+import { makeFoxActor } from './pk2act.js?v=3';
+import { loadMoves } from './foxmoves.js?v=3';
 import { makePodium } from '/sports/toy/toypodium.js?v=3';
-import { makeRobot } from './pk2rob.js?v=2';
+import { makeRobot } from './pk2rob.js?v=3';
 import { makeShots } from './pk2shot.js?v=3';
 import { makeAsk } from './pk2ask.js?v=1';
 import { makeLocker } from './pk2locker.js?v=1';
@@ -32,7 +32,7 @@ const step = (t, k) => { const x = $('loadText'), f = $('loadFill'); if (x) x.te
 const page = toyPage({ name: 'PENALTY STAR', sub: 'Tap the bubble with the right word!', sides: [['lockerBtn', 'LOCKER ROOM']] }); await page.ready;
 const E = makeStage({ shadow: 13, sunDir: new THREE.Vector3(-0.8, 0.52, 0.34).normalize() }), UI = makeScreens(E, { game: 'penalties', name: 'PENALTY STAR' }), TW = toyWorld(E, 'stadium', { fog: [70, 260], ahead: new THREE.Vector3(0, 0, -1) });
 step('Building the stadium…', 40);
-const kit = Promise.all([makeWorld(E, { xmas: Q.get('xmas') !== '0' }), makeFox(E), loadMoves('/penalty/models/pk2/foxino-ball.bin?v=3').catch((e) => { console.warn('moves', e); return null; }), makeRobot(E, { height: C.ROB_H, low: E.low })]);
+const kit = Promise.all([makeWorld(E, { xmas: Q.get('xmas') !== '0' }), makeFox(E), loadMoves('/penalty/models/pk2/foxino-ball2.bin?v=1').catch((e) => { console.warn('moves', e); return null; }), makeRobot(E, { height: C.ROB_H, low: E.low })]);
 const SND = makeStadium(); if (!HOLD) await new Promise((r) => setTimeout(r, 0)); SND.prepare();   // (the stadium's sound is made while the models are on their way)
 const [W, foxM, MV, R] = await kit; step('Rob puts his gloves on…', 78);
 const F = makeFoxActor(foxM, foxM.root.scale.x, MV);
@@ -93,7 +93,7 @@ async function kick() {
   const hi = C.BUBBLES[o.shot][1] > 1.4, save = o.goal ? '' : keep ? ['catch', hi ? 'tip' : 'catch', 'post'][S.stops++ % 3] : ['post', hi ? 'tip' : 'catch', 'catch'][S.saves++ % 3];
   const p = (S.plan = { ...o, q, type, save, kmh: type === 'power' ? 118 + Math.min(30, S.streak * 3) : 0 }); S.phase = 'shot'; noiseTo = 0.45;
   if (mine < 0) E.banner('TOO SLOW!', '', 700, true); const seen = keep ? [q.correct, o.shot, o.dive] : [o.shot]; q.opts.forEach((_, i) => { if (!seen.includes(i)) B.fade(i); });
-  await rest(0.24); ASK.hide();
+  SH.set(); await rest(0.24); ASK.hide();
   if (keep) await SH.keep(p); else await SH.shoot(p);
   B.hide(); const good = keep ? !o.goal : o.goal, learn = !o.me;
   if (!learn) ASK.reveal({ q, tag: 'RIGHT!', note: good ? '' : `${MP.fname} knew it too!` });
@@ -159,8 +159,8 @@ async function friends() {
 // ---------- every frame
 const him = new THREE.Vector3();
 const frame = (dt, rdt) => {
-  RT += rdt; relay(); if (POD.on) { POD.update(rdt); if (POD.on && innerWidth < innerHeight) { const k = Math.min(1, Math.max(0, (POD.t - 1.4) / 1.5)), e = k * k * (3 - 2 * k); E.camTargetPos.y -= 0.65 * e; E.camTargetLook.y += 0.62 * e; } else if (POD.on && innerHeight <= 520) { const e = Math.min(1, Math.max(0, POD.t / 2.6)); E.camTargetPos.z += 0.5 * e; E.camTargetLook.y += 0.34; E.camTargetPos.y += 0.1; } cupTick(); R.update(rdt, RT, E.camera); him.set(0, 1, 5); W.update(dt, E.camera, him); TW.update(dt); FX.update(dt); E.focusAt.set(0, 0, 5); E.focus = 8; SND.crowd(0.8); return; }
-  const calm = S.phase === 'menu' || S.phase === 'locker' || S.phase === 'end'; if (S.phase === 'aim' || S.phase === 'wait') { E.timeScale = E.slow = 0.3; SH.askTick(S.u || 0, dt, rdt); } SH.update(dt, rdt); R.update(rdt, RT, E.camera); LK.update(rdt); if (calm) him.set(0, 1, 8); else him.copy(ball.position); W.update(dt, E.camera, him); TW.update(dt); FX.update(dt); B.update(rdt);
+  RT += rdt; F.rdt = R.rdt = rdt; relay(); if (POD.on) { POD.update(rdt); if (POD.on && innerWidth < innerHeight) { const k = Math.min(1, Math.max(0, (POD.t - 1.4) / 1.5)), e = k * k * (3 - 2 * k); E.camTargetPos.y -= 0.65 * e; E.camTargetLook.y += 0.62 * e; } else if (POD.on && innerHeight <= 520) { const e = Math.min(1, Math.max(0, POD.t / 2.6)); E.camTargetPos.z += 0.5 * e; E.camTargetLook.y += 0.34; E.camTargetPos.y += 0.1; } cupTick(); R.update(rdt, RT, E.camera); him.set(0, 1, 5); W.update(dt, E.camera, him); TW.update(dt); FX.update(dt); E.focusAt.set(0, 0, 5); E.focus = 8; SND.crowd(0.8); return; }
+  const calm = S.phase === 'menu' || S.phase === 'locker' || S.phase === 'end'; if (S.phase === 'aim' || S.phase === 'wait') { E.timeScale = E.slow = 0.3; SH.askTick(rdt); } SH.update(dt, rdt); R.update(rdt, RT, E.camera); LK.update(rdt); if (calm) him.set(0, 1, 8); else him.copy(ball.position); W.update(dt, E.camera, him); TW.update(dt); FX.update(dt); B.update(rdt);
   E.focusAt.set(0, 0, calm ? 8 : 5); E.focus = E.camera.position.distanceTo(F.root.position); noise += (noiseTo - noise) * Math.min(1, rdt * 0.9); SND.crowd(S.phase === 'last' ? 0.02 : noise); if (S.playing && S.phase !== 'cheer' && S.phase !== 'end') SND.music({ streak: S.streak, ask: S.phase === 'aim' || S.phase === 'wait' || S.phase === 'answer', slow: S.phase === 'last' || E.slow < 0.6 && S.phase === 'shot' }); };
 
 // ---------- start

@@ -48,10 +48,10 @@ export function makeMover(B, root) {
   // ---------- the old move runs out on top of the new one: every joint keeps its place and its speed and comes home like a door with a good closer
   const X = new Float32Array(n * 3), W = new Float32Array(n * 3), XP = new Float32Array(B.places * 3), WP = new Float32Array(B.places * 3), last = new_(), last2 = new_(); let y = 22, seen = 0, dt1 = 1 / 60;
   const log = (a, o, k) => { if (a.w < 0) a.set(-a.x, -a.y, -a.z, -a.w); const s = Math.hypot(a.x, a.y, a.z), f = s > 1e-7 ? 2 * Math.atan2(s, a.w) / s : 2; o[k] = a.x * f; o[k + 1] = a.y * f; o[k + 2] = a.z * f; }, exp = (o, k, t) => { const a = Math.hypot(o[k], o[k + 1], o[k + 2]); if (a < 1e-7) return t.identity(); const s = Math.sin(a / 2) / a; return t.set(o[k] * s, o[k + 1] * s, o[k + 2] * s, Math.cos(a / 2)); }, tmp3 = new Float32Array(3);
-  function cut(o, seconds) {
+  function cut(o, seconds, flow = 0.6) {
     y = 5.2 / cl(seconds, 0.09, 0.5); if (seen < 2) return;   // (after so many seconds a fortieth of it is left)
-    for (let i = 0; i < n; i++) { get(last, i, q[0]); get(o, i, q[1]).invert(); q[2].multiplyQuaternions(q[0], q[1]); log(q[2], X, 3 * i); get(last2, i, q[1]).invert(); q[2].multiplyQuaternions(q[0], q[1]); log(q[2], tmp3, 0); let a = 0; for (let k = 0; k < 3; k++) { W[3 * i + k] = tmp3[k] / dt1 * 0.6; a += W[3 * i + k] ** 2; } a = Math.sqrt(a); if (a > 9) for (let k = 0; k < 3; k++) W[3 * i + k] *= 9 / a; }
-    for (let k = 0; k < XP.length; k++) { XP[k] = last.p[k] - o.p[k]; WP[k] = cl((last.p[k] - last2.p[k]) / dt1 * 0.6, -2.5 / size, 2.5 / size); }
+    for (let i = 0; i < n; i++) { get(last, i, q[0]); get(o, i, q[1]).invert(); q[2].multiplyQuaternions(q[0], q[1]); log(q[2], X, 3 * i); get(last2, i, q[1]).invert(); q[2].multiplyQuaternions(q[0], q[1]); log(q[2], tmp3, 0); let a = 0; for (let k = 0; k < 3; k++) { W[3 * i + k] = tmp3[k] / dt1 * flow; a += W[3 * i + k] ** 2; } a = Math.sqrt(a); if (a > 9) for (let k = 0; k < 3; k++) W[3 * i + k] *= 9 / a; }
+    for (let k = 0; k < XP.length; k++) { XP[k] = last.p[k] - o.p[k]; WP[k] = cl((last.p[k] - last2.p[k]) / dt1 * flow, -2.5 / size, 2.5 / size); }
   }
   function run_out(o, dt) { const e = Math.exp(-y * dt), g = (x, w, i) => { const j = w[i] + y * x[i]; x[i] = (x[i] + j * dt) * e; w[i] = (w[i] - j * y * dt) * e; }; for (let i = 0; i < n * 3; i++) g(X, W, i); for (let i = 0; i < XP.length; i++) { g(XP, WP, i); o.p[i] += XP[i]; } for (let i = 0; i < n; i++) put(o, i, exp(X, 3 * i, q[0]).multiply(get(o, i, q[1])).normalize()); }
 
@@ -98,9 +98,11 @@ export function makeMover(B, root) {
   const M = { st, feet: F, get split() { return st.hop >= 0; },
     // the small hop on both feet when the other one hits: he lands HOP[1] = 0.30 s after the call, wide and low, and can go to either side
     hop() { if (st.hop < 0) st.hop = 0; },
-    cut: () => { seen = 0; for (const f of F) { f.on = false; f.ox = f.oz = 0; f.step = 1; } st.w = 0; },
+    cut: () => { seen = 0; for (const a of [X, W, XP, WP]) a.fill(0); for (const f of F) { f.on = false; f.ox = f.oz = 0; f.step = 1; } st.w = 0; },
+    // his place was set to another one on purpose (v, metres in the world) while his body stays where it is
+    moved(v) { base.updateWorldMatrix(true, false); const a = base.worldToLocal(root.getWorldPosition(_a)), b = base.worldToLocal(root.getWorldPosition(_b).add(v)).sub(a); for (const l of [last, last2]) for (let k = 0; k < 3; k++) l.p[k] -= b.getComponent(k); },
     go(vx, vz, ax = 0, az = 0) { st.vx = vx; st.vz = vz; st.ax = ax; st.az = az; },
-    // o = { base, bt: what he does when nothing happens and its second; act, t: the move that is playing and its second; soft: seconds of the change into it; stand: this move brings its own legs also while he moves (a jump); free: feet are not held }
+    // o = { base, bt: what he does when nothing happens and its second; act, t: the move that is playing and its second; soft: seconds of the change into it; stand: this move brings its own legs also while he moves (a jump); free: feet are not held; flow: how much of the old speed runs on (0 = the new move goes on from the old one by itself) }
     pose(o, dt) {
       const name = o.act || o.base, sp = Math.hypot(st.vx, st.vz); let change = null; B.read(name, o.act ? o.t : o.bt, A);
       // the steps: which ones, how much of them, how far
@@ -111,7 +113,7 @@ export function makeMover(B, root) {
       mix(!!o.act, o.arms || 0); tilt(O, dt, (o.stand ? 0.3 : 1) * (o.near ?? 1));
       if (st.hop >= 0) { st.hop += dt; const t = st.hop, h = t < HOP[0] ? -0.03 * sm(t / HOP[0]) : t < HOP[1] ? -0.03 + 0.10 * 4 * ((t - HOP[0]) / (HOP[1] - HOP[0])) * (1 - (t - HOP[0]) / (HOP[1] - HOP[0])) : -0.03 - 0.045 * Math.sin(PI * cl((t - HOP[1]) / 0.3, 0, 1)) + 0.03 * sm((t - HOP[1]) / 0.3); for (let k = 0; k < 3; k++) O.p[k] += up0.getComponent(k) * h / size * (1 - 0.6 * st.w); if (t > HOP[1] + 0.3) st.hop = -1; }
       if ((o.act || '') !== st.act) change = o.soft || (o.act ? 0.22 : 0.3); else if (!o.act && o.base !== st.base) change = o.soft || 0.3; st.act = o.act || ''; st.base = o.base; if (o.again) change = o.soft || 0.2;
-      if (change) cut(O, change); run_out(O, dt); if (dt > 0 || !seen) { last2.q.set(last.q); last2.p.set(last.p); last.q.set(O.q); last.p.set(O.p); seen = Math.min(3, seen + 1); if (dt > 0) dt1 = dt; }
+      if (change) cut(O, change, o.flow); run_out(O, dt); if (dt > 0 || !seen) { last2.q.set(last.q); last2.p.set(last.p); last.q.set(O.q); last.p.set(O.p); seen = Math.min(3, seen + 1); if (dt > 0) dt1 = dt; }
       B.put(O, name, o.act ? o.t : o.bt); root.getWorldPosition(v[0]); if (st.at && st.at.distanceTo(v[0]) > 0.6) for (const f of F) { f.on = false; f.ox = f.oz = 0; f.step = 1; } st.at = (st.at || Vn()).copy(v[0]); feet(dt, o);
     } };
   return M;
