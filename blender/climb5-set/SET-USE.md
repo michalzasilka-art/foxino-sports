@@ -5,9 +5,9 @@ Branch `cl5/h` in `night/cl5h` (made from `cl5/f`, so it has Blender F's walls 1
 | File | What |
 |---|---|
 | `sports/snow/climbset.js` | the only code you need: load, dress, camp, summit |
-| `sports/snow/models/climb5/set-gear.glb` 183 KB | holds, answers, ice pieces, axes, karabiner, quickdraws, anchor, knot, chalk bag, broken pieces |
+| `sports/snow/models/climb5/set-gear.glb` 181 KB | holds, answers, ice pieces, axes, karabiner, quickdraws, anchor, knot, chalk bag, broken pieces |
 | `set-board.glb` 72 KB | the question board, wide and small, with ropes and snow |
-| `set-camp.glb` 289 KB | base camp with nine people, loaded with wall 1 |
+| `set-camp.glb` 165 KB | base camp with nine people, loaded with wall 1 |
 | `set-summit.glb` 332 KB, `set-heli.glb` 27 KB | the summit, the sea of clouds, the peaks, the helicopter |
 | `sports/snow/climbwall.js` | Blender F's file with three small edits: a wall may have more than two files, and wall 1 loads `set-camp` |
 
@@ -69,13 +69,13 @@ Cameras that look good (X right, y up, d out of the wall; the game's x = −X, z
 
 | View | High | Low |
 |---|---|---|
-| start, sideways | 71–75k | 66k |
+| start, sideways | 53–56k (was 75k) | not measured again (was 66k) |
 | start, upright | 72k at the first question | 42k |
 | climbing | 27–55k | less |
 | over the edge, sideways | 57k | 56k |
 | podium, sideways, four climbers not counted | 66k | 63k |
 
-Limits: 85k High, 65k Low. The start on Low sideways is 1,400 over for the first seconds; it falls under as soon as he climbs. If you need it, hide `Camp_L` or `Camp_R` when that side is out of the picture.
+Limits: 85k High, 65k Low. Camp and people are light since 23 December, 03:45: the three camp pieces 9,900 together (were 23,100), a spectator about 1,100 (the one with the rucksack 1,600), an ice axe 514 (was 960). The people on the summit keep their full shape. `lite=True` in `folk.py` and `things.py` builds the light ones.
 
 ## Please take away in the game
 
