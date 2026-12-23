@@ -81,8 +81,17 @@ One metre in the game is one centimetre of the house: a player is 1.5 m high, a 
 - `G.duel({ x, y, z, name: 'POP THE BUBBLES', how: 'one short line', secs: 20, start(d) {}, update(d, dt) {}, end(d) {} })`: a golden bell; it starts when both stand at it. `d.add(who, 1)` counts (only the host's call counts, so call it inside an event), `d.on`, `d.left`, `d.score`
 
 **Lens and looks**
-- `G.view = { dist: 6.4, pitch: 0.36, high: 1.3, fov: 0 }` change it in `build` for a bigger or smaller room
+- `G.view = { dist: 6.4, pitch: 0.36, high: 1.3, fov: 0 }` change it in `build` for a bigger or smaller room · `G.look(who, { x, z, pitch, off, low })` his lens turns to a place and stays there (the big clock of L8), `G.look(who)` = as always
 - `G.mat(kind, { color or vertexColors: true })`, `G.paint(geometry, color)`, `G.roundBox(w, h, d, r)`, `G.PALETTE`, `G.THREE`, `G.fx` (dust, confetti, hit), `G.sfx`, `G.snd.play('bell')` (the names are in sound.js), `G.E` (the stage). Light and sky come from `room` in `rooms.js`
 - At most 60,000 triangles in one picture, 90,000 in split screen (`TT.step(0)` gives [triangles, draws])
+
+**No stop when something is seen for the first time** (rule for all levels; a round gradient on the graphics chip cost 110 ms, dashed round boxes 70 ms)
+- A paper, card or sign that you paint yourself: `canvas.getContext('2d', { willReadFrequently: true })`. Then the processor paints it and the browser builds no shader for it.
+- Papers, signs and models for later are made in `build`, not in the moment they are needed. The level card covers `build`, the warm-up and the first painting of the cards.
+- What the page itself paints for the first time (a new kind of card, box, badge or button of yours) is painted once almost invisibly behind the level card: add a sample to `HUD.first()` in ui.js (ask C2).
+- In CSS and canvas: a gradient has at most 4 stops, no `dashed` on round boxes, no `filter`, no big blurred shadow.
+- Check: `tests/first-use.js`, and a trace in Edge with the bot. Goal: no picture over 45 ms from GO! to the stars.
+
+**Tests for a whole level** `tests/go.js`: `const g = await (await import('/tinyteam/tests/go.js')).go('l8', {})`, then `await g(20, () => TT.G.data.r === 1)` plays with `tests/bot-l8.js` until something is true; `many('l8', [{ think: 3, wrong: 0.2 }, …])` plays whole games. `tests/alone.js` turns a two-player bot into one player who swaps (for ALONE), `tests/play-two.js` plays on two devices and compares them. Your bot is `tests/bot-<level>.js` with `makeBot({ a, b }, o)`. `g.then` of a gate comes after the next `await`, so never step for long without one.
 
 **Test bot** `G.bot('a', [{ x, z, near, hop, jump, power, grab, wait, until, max }, …])` walks a list of places (`to: () => place` = one that moves) and steps aside when something is in his way; `power: 'hold'` keeps it pressed for `wait` seconds. `G.botDone`, `TT.S.botLate` = how often he did not arrive.

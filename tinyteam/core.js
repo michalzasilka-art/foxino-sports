@@ -21,7 +21,7 @@ import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=4';
 import { makeFigures } from './figs.js?v=2';
 import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=4';
 import { startScene, AREA } from './start.js?v=2';
-import { LEVELS, MAPFILE } from './levels.js?v=6';
+import { LEVELS, MAPFILE } from './levels.js?v=7';
 import { makeSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
@@ -86,6 +86,8 @@ const G = { THREE, E, W, P, FIG, S, HUD, NET, fx: FX, sfx, snd: SND, MOVE, WHO, 
   pull(w, to, o = {}) { const p = P[w]; if (!p.far) p.pull = { x: to.x, y: to.y, z: to.z, v: o.speed || 9, done: o.done }; },
   put(w, to, yaw) { const p = P[w]; p.pos.set(to.x, to.y || 0, to.z); p.vel.set(0, 0, 0); p.pull = null; if (yaw != null) p.yaw = yaw; p.ground = false; p.air = 1; p.safe.copy(p.pos); p.snaps.length = 0; if (FIG[w]) FIG[w].cut(); },
   back(w) { const p = P[w]; if (p.far || p.out || S.T - p.asked < 1) return; p.asked = S.T; emit('_out', { w }); }, freeze(w, on = true) { P[w].frozen = on; }, speed(w, k) { P[w].speed = k; },
+  // his lens turns to a place and stays there while he walks (until null): { x, z, pitch, off, low } off = a little beside it (so he does not stand in front of it), low = on a phone on its side it looks up by this much, so the thing comes out from under the card. His own turning goes first for two seconds
+  look(w, to = null) { CAMS[w].look = to; },
   pose(w, n) { FIG[w].pose = n || ''; }, act(w, n) { FIG[w].act(n); }, mood(w, n) { FIG[w].mood = n || ''; },
   near(w, o, r = 1.5) { const p = P[w].pos; if (o.solid) return W.near(o.solid, p.x, p.y + 0.7, p.z) < r; const q = o.pos || o.position || o; return Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) < r; },
   item: (o) => makeItem(o), zone(o, f) { const z = { ...o, f, in: new Set(), what: o.what || 'player' }; G.zones.push(z); return z; }, gate: (o) => makeGate(G, o), wall: (o) => makeWall(G, o), duel: (o) => makeDuel(G, o),
@@ -167,7 +169,7 @@ const LENSUP = V3(0, 1, 0);
 function lens(v, rdt) {
   const p = P[v.who], i = IN[v.who], L = G.view, hv = !!p.carry && p.carry.weight > 1 && p.carry.up, up = v.rw < v.rh * 0.75, fov = L.fov || (up ? 64 : v.rw < v.rh * 1.1 ? 58 : 50), sp = Math.hypot(p.vel.x, p.vel.z);
   if (i.cx || i.cy) { v.yaw -= i.cx * 0.0062; v.pitch = cl(v.pitch + i.cy * 0.004, -0.12, 1.25); v.free = 1.8; } else v.free -= rdt;
-  if (v.free <= 0 && !p.pull) { const d = turnTo(v.yaw, p.yaw); if (sp > 0.8 && Math.abs(d) < 2.5) v.yaw += cl(d, -1, 1) * 1.15 * Math.min(1, sp / 3) * rdt; const low = v.rh < 480 && G._gates.some((g) => g.state === 'ask' && !g.away) ? Math.min(L.pitch, 0.12) : L.pitch;   /* (a phone on its side: the cards would lie over the words on the doors) */ v.pitch += (low - v.pitch) * (1 - Math.exp(-(low < L.pitch ? 3 : 1.4) * rdt)); }
+  if (v.free <= 0 && !p.pull) { const d = turnTo(v.yaw, p.yaw); const to = v.look; if (to) v.yaw += turnTo(v.yaw, Math.atan2(to.x - p.pos.x, to.z - p.pos.z) + (to.off || 0)) * (1 - Math.exp(-2.6 * rdt)); else if (sp > 0.8 && Math.abs(d) < 2.5) v.yaw += cl(d, -1, 1) * 1.15 * Math.min(1, sp / 3) * rdt; const low = v.rh < 480 && G._gates.some((g) => g.state === 'ask' && !g.away) ? Math.min(L.pitch, 0.12) : to && to.pitch != null ? to.pitch : L.pitch;   /* (a phone on its side: the cards would lie over the words on the doors) */ v.pitch += (low - v.pitch) * (1 - Math.exp(-(low < L.pitch ? 3 : 1.4) * rdt)); }
   const ty = p.pos.y; v.y += (ty - v.y) * (1 - Math.exp(-(p.ground ? 9 : ty < v.y ? 7 : 2.6) * rdt)); if (Math.abs(ty - v.y) > 6) v.y = ty; v.at.set(p.pos.x, v.y + L.high, p.pos.z); if (v.glide > 0) { v.glide = Math.max(0, v.glide - rdt / 0.45); v.at.lerp(v.from, v.glide * v.glide * (3 - 2 * v.glide)); }
   // no room behind him: the lens climbs and looks down on him, until there is room
   const far = L.dist * (up ? 1.22 : 1) * (hv ? 1.15 : 1), dir = v2, room = (k) => { const a = Math.min(1.35, v.pitch + k), cp = Math.cos(a); dir.set(-Math.sin(v.yaw) * cp, Math.sin(a), -Math.cos(v.yaw) * cp); return W.ray(v.at, dir, far, 0.28) - 0.1; }, tight = Math.min(3.4, far * 0.6); v.lift = v.lift || 0; if (hv && v.lift < 0.34) v.lift = Math.min(0.34, v.lift + 0.6 * rdt); if (v.lift < 0.85 && room(v.lift) < tight) { let k = v.lift; while (k < 0.85 && room(k) < tight) k += 0.12; v.lift += Math.min(k - v.lift, 3.2 * rdt); } else if (v.lift > (hv ? 0.36 : 0) && room(Math.max(0, v.lift - 0.1)) > tight + 0.4) v.lift = Math.max(0, v.lift - 0.9 * rdt);
@@ -177,9 +179,9 @@ function lens(v, rdt) {
   // a wall right behind him: the lens would sit in his head. It goes up over him instead, as high as there is room, and looks down on him
   const near = Math.max(0, 2.3 - v.dist), over = near > 0 ? cl(W.ray(v.to, LENSUP, near + 0.5, 0.2) - 0.4, 0, near) : 0; v.to.y += over; v.down = cl(near / 1.6, 0, 1);
   const f = W.floor(v.to.x, v.to.y + 0.8, v.to.z, 0.1); if (f && v.to.y < f.y + 0.3) v.to.y = f.y + 0.3; v.cam.position.copy(v.to); E.shakeA = Math.max(0, E.shakeA - rdt * 1.5); if (E.shakeA > 0.01) { const s = E.shakeA * E.shakeA * 0.3; v.cam.position.x += (Math.random() - 0.5) * s; v.cam.position.y += (Math.random() - 0.5) * s; }
-  v.cam.lookAt(v3.copy(v.at).addScaledVector(dir, -2.5 * (1 - v.down))); const as = v.rw / v.rh; if (Math.abs(v.cam.fov - fov) > 0.01 || Math.abs(v.cam.aspect - as) > 0.001) { v.cam.fov = fov; v.cam.aspect = as; v.cam.updateProjectionMatrix(); }
+  v.cam.lookAt(v3.copy(v.at).addScaledVector(dir, -2.5 * (1 - v.down))); const low = v.look && v.look.low && v.rh < 480 && v.free <= 0 ? v.look.low : 0; v.tilt = (v.tilt || 0) + (low - (v.tilt || 0)) * (1 - Math.exp(-3 * rdt)); if (v.tilt > 0.002) v.cam.rotateX(v.tilt); const as = v.rw / v.rh; if (Math.abs(v.cam.fov - fov) > 0.01 || Math.abs(v.cam.aspect - as) > 0.001) { v.cam.fov = fov; v.cam.aspect = as; v.cam.updateProjectionMatrix(); }
 }
-const cut = () => { for (const w of PEOPLE) { const v = CAMS[w]; v.yaw = P[w].yaw; v.pitch = G.view.pitch; v.y = P[w].pos.y; v.free = 0; v.lift = 0; v.dist = G.view.dist; v.glide = 0; } };
+const cut = () => { for (const w of PEOPLE) { const v = CAMS[w]; v.yaw = P[w].yaw; v.pitch = G.view.pitch; v.y = P[w].pos.y; v.free = 0; v.look = null; v.tilt = 0; v.lift = 0; v.dist = G.view.dist; v.glide = 0; } };
 // the picture: in split screen the same scene twice into the two halves, each with its own sun shadow and its own private things
 { const R0 = renderer.render.bind(renderer), sz = new THREE.Vector2(), ax = V3(), ay = V3(), at = V3(), sunAt = (q) => { ax.set(E.sunDir.z, 0, -E.sunDir.x).normalize(); ay.crossVectors(E.sunDir, ax); const t = 34 / E.sun.shadow.mapSize.x, a = q.dot(ax), b = q.dot(ay); at.copy(q).addScaledVector(ax, Math.round(a / t) * t - a).addScaledVector(ay, Math.round(b / t) * t - b); E.sun.position.copy(at).addScaledVector(E.sunDir, 80); E.sun.target.position.copy(at); E.sun.updateMatrixWorld(); E.sun.target.updateMatrixWorld(); }, mid = V3();   // (whole steps of the shadow picture: its edges stand still while he runs)
   // what does not stop the lens (cam: false, a gate's beam, G.veil) and is just between it and him is not drawn in his picture, nor is his partner when he stands right before the lens (or near it and just in front of him). Nor is he himself while the lens is at his head (his back to a wall). Their shadows stay
