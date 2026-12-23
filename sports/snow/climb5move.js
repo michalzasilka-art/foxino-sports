@@ -151,6 +151,7 @@ export function makeMoves(G) {
   function undo(C) { if (C.life) C.life.undo(); }
   function cut(C) { if (C.life) { C.life.undo(); C.life.cut(); C.lifeW = null; } if (C.an) C.an.live = false; }
   function life(E, C, dt, rdt) { if (!C.mv) return; const L = C.life || (C.life = makeLife(C.sc, { seed: C.lane * 3 + 2, amp: { sway: 0.45, sink: 0.5, arms: 0.8 }, pin: { footL: 1, footR: 1, handL: 0, handR: 0 } })), A = C.an, wall = !!(A && A.live), p = L.pin; if (A) A.live = false;
+    L.amp.sway = wall ? 0.2 : 0.6; L.amp.sink = wall ? 0.14 : 0.5; L.low = wall ? 0.12 : 0.3;   // (a hanging body cannot sway like a standing one: its hands would come off)
     if (wall !== C.lifeW) { if (C.lifeW != null) L.ease(0.3); C.lifeW = wall; }
     for (let i = 0; i < 4; i++) p[EB[i]] = wall ? A.v[i] : i > 1 ? 1 : 0; let look = null, k = 0.8, hold = 0;
     if (wall) { const P = A.L[A.L.length - 1], idle = P.kind === 'hang' || P.kind === 'shake'; hold = idle ? 0.8 : 0.1; if (P.kind === 'drop') { if (P.t < 0.36 && C === S.me && S.brk && S.brk.at) (look = looks[0]).copy(S.brk.at); else if (P.t > 0.45) { wristOn(C, C.hr, P.s, look = looks[0]); k = 0.6; } hold = 0; }

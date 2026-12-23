@@ -5,7 +5,7 @@
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { makeWorld } from './climb5world.js?v=3';   // (Coder 3's file: everything that is not a climber)
-import { makeAct } from './climb5act.js?v=1';   // (the moments and their cameras)
+import { makeAct } from './climb5act.js?v=2';   // (the moments and their cameras)
 import { makeMoves } from './climb5move.js?v=1';   // (how he gets from hold to hold, and hangs; &mv2=0: the old player below)
 import { LOW, QL } from '/sports/perf.js?v=4';
 import { isMuted } from '/penalty/sound.js';
