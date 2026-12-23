@@ -19,19 +19,26 @@ const LAND = [
   // the last field
   ['stones-2', 13.4, 0, 170, 1], ['volcano-small', 17.4, 0, 180, 0.4], ['mesa-2', 22, 0, 192, 0.3], ['dune-1', 17.8, 0, 185, 0.5], ['stones-1', 16.2, 0, 199.6, 0.7], ['mesa-3', 30, 0, 214, 0.2], ['dune-2', 19, 0, 206.4, 0.1], ['mesa-1', 9, 0, 213, 0.4],
 ];
-export function land(H, low) {
+// three forms of one piece: the fine ones up to 46 m (the kit picks near or far itself), then its very light form, and nothing at all where the haze has eaten it. sort() is called three times a second
+export function forms(H, low) { const L = [], F = { list: L,
+  add(n, o = {}, far = 46, gone = 128) { const h = H.add(n, o); let l = null; if (!low && H.scene.getObjectByName(n + '-low')) l = H.add(n + '-low', o).show(false); const q = { x: o.x, z: o.z, h, l, on: true, st: 0, far, gone, set() { h.show(q.on && (q.st === 0 || (q.st === 1 && !l))); if (l) l.show(q.on && q.st === 1); }, move(x, y, z, a) { h.move(x, y, z, a); if (l) l.move(x, y, z, a); return q; }, show(v = true) { if (q.on !== v) { q.on = v; q.set(); } return q; } }; L.push(q); return q; },
+  sort(P) { for (const q of L) { let d = 1e9; for (const p of P) d = Math.min(d, Math.hypot(q.x - p.x, q.z - p.z)); const s = d > q.gone * (low ? 0.75 : 1) - (q.st === 2 ? 3 : 0) ? 2 : d > q.far - (q.st === 1 ? 3 : 0) ? 1 : 0; if (s !== q.st) { q.st = s; q.set(); } } } }; return F; }
+// (what lies flat or is a whole mountain needs no shadow)
+export function shade(H, zip) { if (H.nShade !== H.root.children.length) { H.nShade = H.root.children.length; for (const m of H.root.children) if (m.castShadow && (/-low/.test(m.name) || !/kit_(hot|cold)-(stones|mesa-1|mesa-2)/.test(m.name))) m.castShadow = false; }
+  if (zip.nShade !== zip.root.children.length) { zip.nShade = zip.root.children.length; zip.root.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.userData.sh = 1; } }); } }
+export function land(H, low, F) {
   for (const w of ['a', 'b']) { const s = S(w), n = N(w);
     for (const x of [16, 32]) { for (let z = 0; z <= 192; z += 16) H.add(n + 'ground', { x: s * x, z }); H.add(n + 'ground', { x: s * x, z: 204, sz: 0.5 }); }
     for (let z = 0; z <= 192; z += 16) H.add(n + 'shore', { x: s * 40, z }); H.add(n + 'shore', { x: s * 40, z: 204, sz: 0.5 });
     for (const x of [8, 24]) { H.add(n + 'shore', { x: s * x, z: -8, yaw: s * PI / 2 }); H.add(n + 'shore', { x: s * x, z: 208, yaw: -s * PI / 2 }); }
-    for (const z of low ? [30, 110] : [24, 88, 152, 206]) H.add(n + 'hills', { x: s * 40, z });
-    for (const [k, x, y, z, a = 0, z1 = 1] of LAND) H.add(n + k, { x: s * x, y, z, yaw: s * a, s: z1 }); }
+    for (const z of [30, 112, 194]) F.add(n + 'hills', { x: s * 40, z }, 999, 118);
+    for (const [k, x, y, z, a = 0, z1 = 1] of LAND) F.add(n + k, { x: s * x, y, z, yaw: s * a, s: z1 }, /mesa-3|volcano$/.test(k) ? 34 : 46, /mesa-[23]|volcano$/.test(k) ? 150 : 100); }
   H.add('cold-ground', { x: -6, z: 84, sx: 0.25, sz: 0.75 });   // (beside the two bends)
 }
 // a railing along x or z
 export function rails(K, x, y, z, w, d) { const L = Math.max(w, d), k = L > 3 ? 4 : L > 1.4 ? 2 : 1, n = Math.max(1, Math.round(L / k)), e = L / n, q = []; for (let i = 0; i < n; i++) { const u = (i + 0.5) * e - L / 2, dx = w > d ? u : 0, dz = w > d ? 0 : u; q.push({ h: K.add('rail-' + k, { x: x + dx, y, z: z + dz, yaw: w > d ? 0 : PI / 2, sx: e / k }), dx, dz }); } return q; }
 // the slide of one lane: two falls and a river
-export function slide(K, x, color) { let y = 5.2; for (const [n, z, d] of [['slide-top', 116, 0.65], ['slide-slope', 120, 1.3], ['slide-bottom', 124, 0.65], ...Array.from({ length: 8 }, (_, i) => ['slide', 128 + i * 4, 0]), ['slide-top', 160, 0.65], ['slide-slope', 164, 1.3], ['slide-bottom', 168, 0.65], ...Array.from({ length: 4 }, (_, i) => ['slide', 172 + i * 4, 0])]) { K.add(n, { x, y: y + 0.02, z, color }); y -= d; } }
+export function slide(K, x, color) { let y = 5.2; for (const [n, z, d] of [['slide-top', 116, 0.65], ['slide-slope', 120, 1.3], ['slide-bottom', 124, 0.65], ...Array.from({ length: 8 }, (_, i) => ['slide', 128 + i * 4, 0]), ['slide-top', 160, 0.65], ['slide-slope', 164, 1.3], ['slide-bottom', 168, 0.65], ...Array.from({ length: 3 }, (_, i) => ['slide', 172 + i * 4, 0])]) { K.add(n, { x, y: y + 0.02, z, color }); y -= d; } }
 // the height of the channel beside its middle
 export const bowl = (x) => { const u = Math.min(1.05, Math.max(0, Math.abs(x) - 0.6)); return 1.1 - Math.sqrt(1.21 - u * u); };
 // arrows of light on the slide: who runs over them gets faster
