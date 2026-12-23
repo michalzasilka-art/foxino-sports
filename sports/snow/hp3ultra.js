@@ -216,6 +216,11 @@ function lumpGeo(det, seed) {
   for (let i = 0; i < p0.count; i++) { v.fromBufferAttribute(p0, i).normalize(); const k = [v.x, v.y, v.z].map((x) => Math.round(x * 1e4)).join(); let id = ids.get(k); if (id == null) { id = P.length / 3; ids.set(k, id); let r = 0.72; for (const [c, w] of L) r = Math.max(r, 0.6 + 0.36 * sst(w - 0.35, 1, v.dot(c))); r += 0.05 * Math.sin(v.x * 9 + seed) * Math.sin(v.y * 8 + 1) * Math.sin(v.z * 10); v.multiplyScalar(r); const h = v.dot(cut); if (h > 0.5) v.addScaledVector(cut, (0.5 - h) * 0.85); P.push(v.x * 1.08, v.y * 0.92, v.z); } I.push(id); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere(); return g;
 }
-export function fineLumps(scene, FX) { scene.traverse((o) => { if (o.isInstancedMesh && o.name === 'Clumps') o.geometry = lumpGeo(3, 5); }); if (FX && FX.snow && FX.snow.lump) { const o = FX.snow.lump; o.geometry = lumpGeo(-1, 11);
+// after the four big moments are made (hp3act.js)
+export function fineAvalanche(scene) {
+  scene.traverse((o) => { const m = o.material, a = 'vec2 q = k.rg * 2.0 - 1.0;'; if (/^toyAvalanche/.test(o.name) && m && m.isShaderMaterial && m.fragmentShader.includes(a)) { m.fragmentShader = m.fragmentShader.replace(a, 'k.rg = min(vec2(1.0), k.rg / k.a); ' + a); m.needsUpdate = true; } });   // (the heads of the avalanche had a thin dark broken line round them: their picture fades to black where it ends)
+  scene.traverse((o) => { if (o.isInstancedMesh && o.name === 'Clumps') o.geometry = lumpGeo(3, 5); });
+}
+export function fineLumps(scene, FX) { if (FX && FX.snow && FX.snow.lump) { const o = FX.snow.lump; o.geometry = lumpGeo(-1, 11);
   // (a lump that flies past the lens filled a corner of the picture: it shrinks away on its last two metres)
   const m = o.material, f = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n transformed *= smoothstep(1.1, 2.6, length((modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz));\n#endif'); }; m.customProgramCacheKey = () => key.call(m) + 'L1'; m.needsUpdate = true; } }
