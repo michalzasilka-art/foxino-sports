@@ -12,14 +12,14 @@ import { makeFastAsk } from '../toy/toyask.js?v=3';
 import { makeToyFx } from '../toy/toyfx.js?v=5';
 import { makeScreens } from '../toy/toyui.js?v=1';
 import * as C from './pd2course.js?v=1';
-import { makeWater } from './pd2water.js?v=1';
+import { makeWater } from './pd2water.js?v=2';
 import { makeFleet, SEAT } from './pd2boat.js?v=2';
 import { loadFoxino } from './pd2fox.js?v=2';
 import { makeSpray } from './pd2spray.js?v=1';
 import { makeBig } from './pd2big.js?v=1';
 import { makePdSound } from './pd2snd.js?v=1';
 import { makeEnd } from './pd2end.js?v=1';
-import { makeWorld } from './pd2world.js?v=1';
+import { makeWorld } from './pd2world.js?v=2';
 import { loadKit } from './pd2kit.js?v=2';
 import { makeBar } from './pd2bar.js?v=2';
 
@@ -103,7 +103,7 @@ export default {
       if (racing && !b.fin && b.s + SEAT.bow >= L) { b.fin = true; b.finT = S.time; }
     }
     const sprint = S.phase === 'race' && S.me.s > C.SPRINT.s0 && !S.ask; for (const b of S.boats) { b.sprint += ((sprint && !b.fin ? 1.5 : 1) - b.sprint) * ease(3, dt); b.power += ((sprint ? 1.35 : 1) - b.power) * ease(3, dt); }
-    (F.menu = S.phase === 'menu', F.big = BIG.id), F.update(dt, S.clock); BIG.update(dt, rdt); if (!S.ask) E.slow = BIG.slow; this.splashes(dt); if (S.ask) { S.ask.t += rdt; const beat = Math.sin(S.me.ph * Math.PI * 4); BAR.set(cl(S.ask.t / T_ANS, 0, 1), beat); }
+    (F.menu = S.phase === 'menu', F.big = BIG.id), F.update(dt, S.clock); BIG.update(dt, rdt); if (F.big === 'duel' && !BIG.id) F.light(); if (!S.ask) E.slow = BIG.slow; this.splashes(dt); if (S.ask) { S.ask.t += rdt; const beat = Math.sin(S.me.ph * Math.PI * 4); BAR.set(cl(S.ask.t / T_ANS, 0, 1), beat); }
     FA.update(rdt); FX.update(dt); SP.update(rdt); TW.update(dt); this.camera(E, rdt); W.update(dt, E.camera); LAND.update(dt, E.camera, S); const b = S.me; SND.update({ v: b.v, rough: C.rough(b.s), ph: b.ph, c: b.c, streak: S.streak, ask: !!S.ask, slow: E.timeScale ?? 1, sprint: b.sprint, race: S.phase === 'race' }, rdt); SND.crowd(LAND.loud * (S.ask ? 0.5 : 1)); this.hud(E);
   },
   // the water that paddles and bows throw up, only where the lens can see it; his own stroke is heard
