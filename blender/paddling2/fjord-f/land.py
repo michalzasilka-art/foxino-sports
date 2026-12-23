@@ -28,6 +28,8 @@ at_ = lambda s, k: np.interp(s, R_[:, 0], R_[:, k])
 shore = lambda s, sd: at_(s, 4 if sd > 0 else 5)
 S0, S1, SEG = -96.0, 624.0, 60.0
 FALLS = [(188, 1, 40, 5.4), (132, -1, 30, 3.8), (236, 1, 34, 4.6), (350, -1, 30, 3.6)]                      # (as in pd2course.js: s, side, metres up the slope, width at the water)
+mid = lambda f, up, a: f + 1.3 * math.sin(min(a, up) * 0.23 + f)                                            # (the water winds a little, as in pd2shore.js, makeFalls)
+half = lambda w, up, a: 0.57 * w * (0.42 + 0.58 * (1 - (min(a, up) + 0.9) / (up + 0.9)))
 SNOW, SNOW_A, SNOW_L = stone.SNOW, stone.SNOW_A, hexl("#FFFFFF")
 stone.ROCK_D = hexl("#3A4384")
 
@@ -92,8 +94,12 @@ class Side:
             if side == sd:
                 b = np.exp(-((s - f) / (w * 0.5 + 1.6)) ** 4)
                 self.bed = np.maximum(self.bed, b)
-        b = self.bed
         for k in range(3, CR):
+            b = np.zeros(len(s))
+            for f, side, up, w in FALLS:
+                if side == sd:
+                    a = float(np.interp(f, s, A[:, k]))
+                    b = np.maximum(b, np.exp(-((s - mid(f, up, a)) / (half(w, up, a) + 2.4)) ** 6))
             A[:, k] += b * (1.6 if k in (F1, T1, F2, T2) else 0.6)
             Y[:, k] -= b * (0.4 if k < F1 else 1.3)
         for i in range(1, NL):                                                             # (never backwards)
@@ -120,12 +126,35 @@ class Side:
 SIDE = {1: Side(1), -1: Side(-1)}
 
 
+def top_of(b):
+    """the outline of a block's flat top"""
+    return max(((b.N[i][1], p) for i, p in stone.solid(b.planes) if i >= 0), key=lambda v: v[0])[1]
+
+
+def inwater(b, sd):
+    """does this block stand in a waterfall?"""
+    t = top_of(b)
+    q = np.stack([t[:, 2], np.abs(t[:, 0]) - shore(t[:, 2], sd)], 1)
+    m = q.mean(0)
+    q = m + (q - m) * (1 + 0.9 / np.maximum(np.linalg.norm(q - m, axis=1, keepdims=True), 0.1))          # (it is wider at its foot)
+    e = np.roll(q, -1, 0) - q
+    for f, side, up, w in FALLS:
+        if side == sd and abs(m[0] - f) < 25:
+            for a in np.arange(0, up + 1.5, 0.7):
+                for x in (-1, -0.5, 0, 0.5, 1):
+                    c = e[:, 0] * (a - q[:, 1]) - e[:, 1] * (mid(f, up, a) + x * half(w, up, a) - q[:, 0])
+                    if (c > 0).all() or (c < 0).all():
+                        return True
+    return False
+
+
 # ---------------------------------------------------------------- the rock: groups of blocks in front of each step
 def blocks(sd):
     """-> [(s of its middle, step 0..3, size, block)] in straight space x = sd (shore + a), z = s"""
     Q, rs, out = SIDE[sd], np.random.RandomState(7 if sd > 0 else 19), []
     d = lambda s, a: sd * (shore(s, sd) + a)
-    wet = lambda s, m: any(side == sd and abs(s - f) < w / 2 + m for f, side, up, w in FALLS)
+    wet = lambda s, m, a: any(side == sd and abs(s - mid(f, up, a)) < half(w, up, a) + m for f, side, up, w in FALLS)
+    house = lambda s, r: sd > 0 and 54 - r < s < 72 + r
     G = []
     dip = lambda s: 0.20 * float(noise(s / 95.0, 3.7 + sd, seed=21)) + 0.10 * sd                      # (all layers of one neighbourhood lean the same way)
     face = math.pi if sd > 0 else 0.0
@@ -148,15 +177,17 @@ def blocks(sd):
                 q += r * 0.90
                 (af, yf), (at, yt) = Q.line(f, q), Q.line(t, q)
                 rise = yt - yf
-                skip = wet(q, r * 1.15 + 0.3) or (k == 0 and (zone(q, sd, "ice") > 0.25 or zone(q, sd, "narrow") > 0.45)) or (k == 1 and zone(q, sd, "ice") > 0.6 and rs.uniform() < 0.3)
+                skip = any(wet(q, r * 1.32 + 0.7, v) for v in np.linspace(af - 1.3 * r, at + r, 7)) or (k == 0 and (zone(q, sd, "ice") > 0.25 or zone(q, sd, "narrow") > 0.45)) or (k == 1 and zone(q, sd, "ice") > 0.6 and rs.uniform() < 0.3)
                 if not skip:
                     a = af + (at - af) * (0.10 + 0.40 * m) + r * 0.25 - (1.6, 2.6, 3.4)[k] * m * (1 - 0.7 * zone(q, sd, "bay") * (k == 0))
+                    if k == 0 and house(q, r):                                                   # (the boathouse stands there)
+                        a = max(a, 12.0 + r)
                     top = max(yf + rise * (0.36 + 0.80 * m + rs.uniform(-0.10, 0.12)), float(Q.h(q, a)) + 1.1 * r)      # (never just the tip of a buried stone)
                     out.append(rock(q, a, r, yf - 2.2, top, k, (0.24, 0.30, 0.42)[k]))
                     if k < 2 and rs.uniform() < 0.25 + 0.45 * m:                                 # a lower one at its foot
                         r2 = r * rs.uniform(0.45, 0.70)
                         a2, z2 = a - r * 0.75 - r2 * rs.uniform(0.0, 0.5), q + r * rs.uniform(-0.8, 0.8)
-                        if not wet(z2, r2 * 1.2 + 0.3) and (k or not (zone(z2, sd, "bay") > 0.3 and a2 - r2 < 7.6)):
+                        if not any(wet(z2, r2 * 1.32 + 0.6, v) for v in (a2 - r2, a2, a2 + r2)) and not (k == 0 and house(z2, r2)) and (k or not (zone(z2, sd, "bay") > 0.3 and a2 - r2 < 7.6)):
                             y = float(Q.h(z2, a2))
                             out.append(rock(z2, a2, r2, y - 2.5, y + max(rise * rs.uniform(0.18, 0.42), 1.25 * r2 + 0.8), k, 0.2, wide=1.05))
                 q += r * 0.62
@@ -170,7 +201,8 @@ def blocks(sd):
                 continue
             for e in (-1, 1):
                 r = rs.uniform(2.3, 3.1) * (1 + 0.25 * k)
-                q = f + e * (w * (0.5 - 0.14 * k) + r * 0.80 + 0.25)
+                am = float(Q.line(i, f)[0] + Q.line(t, f)[0]) / 2
+                q = e * max(e * mid(f, up, v) + half(w, up, v) for v in np.linspace(am - 1.3 * r, am + 1.3 * r, 7)) + e * (r * 1.2 + 0.5)
                 (af, yf), (at, yt) = Q.line(i, q), Q.line(t, q)
                 out.append((q, k, r, wedge(rs, d(q, (af + at) / 2 - 0.6), q, r, yf - 2, yt + rs.uniform(0.6, 3.2), "step", 5, slope=(2, 7), turn=(math.pi if sd > 0 else 0) + rs.uniform(-0.3, 0.3), lean=(sd * 0.06, 0), snow=1.0, edge=0.24, cap=(sd * rs.uniform(0.2, 0.5), rs.uniform(-0.2, 0.2)))))
     # the summits: points on the crest
@@ -179,10 +211,10 @@ def blocks(sd):
         r = rs.uniform(8.5, 14.5)
         (a3, y3), (a, y) = Q.line(T3, s), Q.line(CR, s)
         H = y + rs.uniform(2, 15)
-        for b in spire(rs, d(s, a - 2), s, r, y3 - 8, H, levels=2, lean=(sd * 0.05, rs.uniform(-0.1, 0.1)), top="point", shrink=0.72, sides=6, snow=0.0, first=0.5, edge=0.6, slope=(8, 20)):
+        for b in spire(rs, d(s, a - 2), s, r, y3 - 8, H, levels=2, lean=(sd * 0.05, rs.uniform(-0.1, 0.1)), top="point", shrink=0.72, sides=6, snow=0.0, first=0.45, edge=0.6, slope=(15, 31)):
             out.append((s, 3, r, b))
         s += rs.uniform(19, 36)
-    return out, G
+    return [o for o in out if o[1] == 3 or not inwater(o[3], sd)], G
 
 
 ROCKS = {sd: blocks(sd) for sd in (1, -1)}
@@ -272,7 +304,7 @@ def capsnow(P, N, c, A, edge):
 
 def summit(P, N, c, A, edge):
     """summits: snow lies on everything that isn't steep"""
-    w = sst(0.40, 0.58, N[:, 1] + 0.05 * noise(P[:, 0] / 7, P[:, 1] / 9, P[:, 2] / 7, seed=5))[:, None]
+    w = sst(0.33, 0.45, N[:, 1] + 0.05 * noise(P[:, 0] / 7, P[:, 1] / 9, P[:, 2] / 7, seed=5))[:, None]
     return c + (SNOW * (0.80 + 0.20 * np.clip(A, 0, 1)[:, None]) - c) * w
 
 
@@ -372,14 +404,14 @@ def plain(b):
 def ground(sd):
     """the heights for the game: the sheet and the flat tops of the rocks, simple and complete"""
     Q = SIDE[sd]
-    S = np.arange(S0 - 4, S1 + 4.01, 4.0)
+    S = np.unique(np.concatenate([np.arange(S0 - 4, S1 + 4.01, 3.0)] + [np.arange(f - 9, f + 9.1, 1.0) for f, side, up, w in FALLS if side == sd]))
     P = np.stack([np.stack([sd * (shore(S, sd) + Q.line(i, S)[0]), Q.line(i, S)[1], S], 1) for i in range(NL)], 1)
     I = [((i * NL + j), (i * NL + j + 1), (i + 1) * NL + j + 1) for i in range(len(S) - 1) for j in range(NL - 1)] + [((i * NL + j), (i + 1) * NL + j + 1, (i + 1) * NL + j) for i in range(len(S) - 1) for j in range(NL - 1)]
     V, F, o = [P.reshape(-1, 3)], [np.array(I)], len(S) * NL
     for q, k, r, b in ROCKS[sd][0]:
         if k > 2:
             continue
-        t = max(((b.N[i][1], p) for i, p in stone.solid(b.planes) if i >= 0), key=lambda v: v[0])[1]
+        t = top_of(b)
         V.append(t), F.append(np.array([(0, i, i + 1) for i in range(1, len(t) - 1)]) + o)
         o += len(t)
     V = np.concatenate(V)

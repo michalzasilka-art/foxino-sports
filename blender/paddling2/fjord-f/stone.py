@@ -274,7 +274,8 @@ def spire(rs, x, z, r, y0, H, levels=3, lean=(0, 0), top="point", shrink=0.80, s
     for i, h in enumerate(hs):
         y1 = y0 + (H - y0) * float(hs[:i + 1].sum())
         last = i == levels - 1
-        out.append(wedge(rs, cx, cz, r, y - (1.2 if i else 0), y1 + (rs.uniform(-0.5, 0.5) if not last else 0), top if last else "step", sides, lean=lean, snow=snow, **k))
+        out.append(wedge(rs, cx, cz, r, y - (max(1.2, 0.5 * r) if i else 0),      # (deep enough in the one below: its top leans)
+                          y1 + (rs.uniform(-0.5, 0.5) if not last else 0), top if last else "step", sides, lean=lean, snow=snow, **k))
         g = r * (1 - shrink) * 0.75
         a = rs.uniform(0, 6.28)
         cx, cz = cx + lean[0] * (y1 - y) + g * math.cos(a), cz + lean[1] * (y1 - y) + g * math.sin(a)
