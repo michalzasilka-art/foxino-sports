@@ -10,7 +10,7 @@ import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
 import { part, geoOf, matOf } from './parts.js?v=1';
 import { pic, rng, opposites } from './words.js?v=1';
 import { WHO } from './ui.js?v=1';
-import { LOOK, KIND } from './look.js?v=1';
+import { LOOK, KIND } from './tones.js?v=1';
 const TAU = Math.PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
 export const ease = sm, clamp = cl;
 
@@ -21,14 +21,25 @@ export function put(G, name, o = {}) {
 }
 
 export function batch(G) {
-  const L = {}, M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3();
+  const L = {}, box = (o) => { const k = `${o.kind || 'plastic'}|${o.far ? 'far' : Math.floor((o.z || 0) / LONG)}`; return (L[k] = L[k] || []); }, M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3();
   const plain = (g) => { for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(n)) g.deleteAttribute(n); if (!g.index) g.setIndex(Array.from({ length: g.getAttribute('position').count }, (_, i) => i)); return g; };
   const mat = (o) => M.compose(P.set(o.x || 0, o.y || 0, o.z || 0), Q.setFromEuler(E.set(o.rx || 0, o.yaw || 0, o.rz || 0, 'YXZ')), S.setScalar(o.size || 1));
-  const B = { geo(g, color, o = {}) { (L[o.kind || 'plastic'] = L[o.kind || 'plastic'] || []).push(plain(G.paint(g, color)).applyMatrix4(mat(o))); return B; },
-    thing(name, o = {}) { const m = mat(o).clone(); for (const { kind, geo } of geoOf(name, { lite: 1, ...o, still: true })) (L[kind] = L[kind] || []).push(plain(geo.clone()).applyMatrix4(m)); return B; },
-    done(o = {}) { return Object.entries(L).map(([kind, l]) => { const g = l.length > 1 ? mergeGeometries(l, false) : l[0], m = new THREE.Mesh(g, matOf(kind)); m.castShadow = o.shadow === true; m.receiveShadow = true; if (!o.shadow) m.userData.noCast = true; if (kind === 'glass') m.renderOrder = 2; return G.add(m); }); } };
+  const B = { geo(g, color, o = {}) { box(o).push(plain(G.paint(g, color)).applyMatrix4(mat(o))); return B; },
+    thing(name, o = {}) { const m = mat(o).clone(); for (const { kind, geo } of geoOf(name, { lite: 1, ...o, still: true })) box({ kind, z: o.z, far: o.far }).push(plain(geo.clone()).applyMatrix4(m)); return B; },
+    done(o = {}) { return Object.entries(L).map(([k, l]) => { const kind = k.split('|')[0], g = l.length > 1 ? mergeGeometries(l, false) : l[0], m = new THREE.Mesh(g, matOf(kind)); m.castShadow = o.shadow === true; m.receiveShadow = true; if (!o.shadow) m.userData.noCast = true; if (kind === 'glass') m.renderOrder = 2; return G.add(m); }); } };
   return B;
 }
+
+// split screen draws everything twice, so what is far ahead or behind both is not drawn: call it at the end of build(), then sec.update() in every picture. The way must run along z
+//   const sec = sections(G, { ahead: 55, behind: 16 });       (keep = true on an object's userData: always drawn)
+const LONG = 14;
+export function sections(G, o = {}) {
+  const L = new Map(), b = new THREE.Box3(); G.root.updateMatrixWorld(true);
+  for (const m of G.root.children.slice()) { if (m.isInstancedMesh || m.userData.keep) continue; b.setFromObject(m); if (b.isEmpty() || b.max.z - b.min.z > 40) continue; const k = Math.floor((b.min.z + b.max.z) / 2 / LONG); let s = L.get(k); if (!s) { s = { g: new THREE.Group(), a: 1e9, b: -1e9 }; L.set(k, s); G.root.add(s.g); } s.g.add(m); s.a = Math.min(s.a, b.min.z); s.b = Math.max(s.b, b.max.z); }
+  const S = { list: L, update() { const z = [G.P.a.pos.z, G.P.b.pos.z]; for (const s of L.values()) s.g.visible = z.some((q) => s.a < q + (o.ahead ?? 55) && s.b > q - (o.behind ?? 16)); } }; S.update(); return S;
+}
+// a flat piece with round corners (foam round an island, a mat, a puddle), lies on y = 0
+export function flat(w, d, r = 0.5, n = 3) { const s = new THREE.Shape(), x = w / 2, z = d / 2; r = Math.min(r, x, z); s.moveTo(-x + r, -z); s.lineTo(x - r, -z); s.absarc(x - r, -z + r, r, -Math.PI / 2, 0); s.lineTo(x, z - r); s.absarc(x - r, z - r, r, 0, Math.PI / 2); s.lineTo(-x + r, z); s.absarc(-x + r, z - r, r, Math.PI / 2, Math.PI); s.lineTo(-x, -z + r); s.absarc(-x + r, -z + r, r, Math.PI, Math.PI * 1.5); return new THREE.ShapeGeometry(s, n).rotateX(-Math.PI / 2); }
 
 export function puffs(G, max = 110) {
   const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 7), G.mat(KIND.puff, { edge: true, keep: 1 }), max), L = [], pool = [], X = new THREE.Object3D(), c = new THREE.Color(); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, c.set(0xffffff)); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.userData.noCast = true; m.count = 0; G.add(m);
@@ -58,7 +69,7 @@ export function drops(G, list, o = {}) {
   const L = list.map(([x, y, z]) => ({ x, y, z, got: false, sent: 0 })); let T = 0, n = 0;
   G.on(id, ({ i, w }) => { const d = L[i]; if (d.got) return; d.got = true; n++; G.points(o.points ?? 10, { x: d.x, y: d.y - 0.6, z: d.z }); G.sfx.pick(); if (o.onTake) o.onTake(w, n); });
   return { list: L, get taken() { return n; }, update(dt) { T += dt; for (const w of ['a', 'b']) { if (!G.mine(w) || G.P[w].out) continue; const p = G.P[w].pos; L.forEach((d, i) => { if (d.got || G.T - d.sent < 1) return; if (Math.hypot(p.x - d.x, p.z - d.z) < 0.75 && p.y < d.y + 0.9 && p.y + 1.5 > d.y) { d.sent = G.T; G.emit(id, { i, w }); } }); }
-    L.forEach((d, i) => { X.position.set(d.x, d.y + 0.1 * Math.sin(T * 2.4 + i), d.z); X.rotation.y = T * 1.6 + i; X.scale.setScalar(d.got ? 0.0001 : 1); X.updateMatrix(); m.setMatrixAt(i, X.matrix); }); m.instanceMatrix.needsUpdate = true; } };
+    let k = 0; const A = G.P.a.pos, B = G.P.b.pos; L.forEach((d, i) => { if (d.got || Math.min(Math.hypot(d.x - A.x, d.z - A.z), Math.hypot(d.x - B.x, d.z - B.z)) > 32) return; X.position.set(d.x, d.y + 0.1 * Math.sin(T * 2.4 + i), d.z); X.rotation.y = T * 1.6 + i; X.updateMatrix(); m.setMatrixAt(k++, X.matrix); }); m.count = k; m.instanceMatrix.needsUpdate = true; } };
 }
 
 // a picture from words.js on a board in the room. board(w).show('hot'); looks to +z
@@ -74,7 +85,7 @@ export function board(size = 1.8, back = LOOK.paper, edge = LOOK.ink) {
 const HUE = [LOOK.left, LOOK.right], EDGE = [LOOK.leftEdge, LOOK.rightEdge];
 export function station(G, o) {
   const no = (G.data._st = (G.data._st || 0) + 1), id = 'st' + no, used = (G.data._used = G.data._used || []), gap = o.gap ?? 1.9, y = o.y || 0, T = { state: 'idle', reader: no % 2 ? 'b' : 'a', tries: 0, first: false, q: null }, K = []; let quiet = 0, told = 0;
-  for (const i of [0, 1]) { const x = o.x + (i ? -gap : gap), z = o.z, b = G.cyl({ x, y, z, r: 0.82, h: 0.13, color: HUE[i], look: KIND.button, round: 0.06, seg: 24, name: 'button' }), base = G.cyl({ x, y, z, r: 1.02, h: 0.06, color: LOOK.plate, solid: false }), bx = x + (i ? -0.95 : 0.95); void base;
+  for (const i of [0, 1]) { const x = o.x + (i ? -gap : gap), z = o.z, bm = new THREE.Mesh(G.paint(new THREE.LatheGeometry([[0.82, 0], [0.82, 0.09], [0.76, 0.13], [0.001, 0.13]].map(([a, c]) => new THREE.Vector2(a, c)), 22), HUE[i]), G.mat(KIND.button, { vertexColors: true })), b = G.cyl({ x, y, z, r: 0.82, h: 0.13, mesh: bm, name: 'button' }), base = G.add(new THREE.Mesh(G.paint(new THREE.CylinderGeometry(1.02, 1.04, 0.06, 22), LOOK.plate), G.mat(KIND.dot, { vertexColors: true }))), bx = x + (i ? -0.95 : 0.95); bm.receiveShadow = base.receiveShadow = true; base.position.set(x, y + 0.03, z);
     G.cyl({ x: bx, y, z: z + 0.95, r: 0.09, h: 2.5, color: LOOK.post, solid: true, cam: false }); const p = board(1.75, LOOK.paper, EDGE[i]), q = board(1.75, LOOK.paper, EDGE[i]); for (const s of [p, q]) { s.position.set(x, y + 2.35, z + 0.92); s.rotation.y = Math.PI; G.add(s); } q.text('?'); const frame = G.box({ x, y: y + 1.42, z: z + 1.02, w: 1.86, h: 1.86, d: 0.12, color: HUE[i], solid: false, round: 0.06 }); void frame; K.push({ x, z, b, p, q, down: 0, was: { a: true, b: true }, no: 0 }); }
   const see = () => { const ask = T.state === 'ask', d = G.other(T.reader); for (const k of K) { k.p.visible = ask; G.only(d, k.p); k.q.visible = true; G.only(ask ? T.reader : null, k.q); } }; see();
   const cards = () => { if (T.state !== 'ask') { G.tell('a', null); G.tell('b', null); return; } const r = T.reader, d = G.other(r); G.tell(r, `<b>${T.q.word}</b>`, { tag: `SAY IT TO ${WHO[d].toUpperCase()}` }); G.tell(d, 'Stand on the <b>right picture</b>.', { tag: `LISTEN TO ${WHO[r].toUpperCase()}` }); };
