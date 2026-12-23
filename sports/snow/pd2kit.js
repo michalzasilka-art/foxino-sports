@@ -1,7 +1,7 @@
 // FOXINO SPORTS · PADDLING, the new one (23 Dec 2026, C1): Blender D's boats, crews and paddles, made ready for the game.
 //   const KIT = await loadKit(E, GL, { low });  →  { boat(team) → { near, far, head, jaw, tail, drum }, crew(team, list) → { near, far, bones[] }, paddle(team) → geometry, piece('Stick') → geometry }
 // A whole crew (six and the drummer) is ONE skinned mesh with 7 x 11 bones: one draw call. Names and places of the bones: SKELETON in pd2boat.js; the file's own bone axes don't matter.
-import { applyToy, toyMaterial } from '../toy/toykit.js?v=3';
+import { applyToy, toyMaterial } from '../toy/toykit.js?v=4';
 
 export async function loadKit(E, GL, { low = false, dir = 'models/paddling2/', v = 1, have = {} } = {}) {
   const { THREE } = E, load = (n, on) => (on ? GL.loadAsync(`${dir}${n}.glb?v=${v}`).then((g) => g.scene) : null), [boats, crew, pads] = await Promise.all([load('boats', have.boats), load('crew', have.crew), load('paddle', have.paddles)]), get = (r, n) => r && r.getObjectByName(n);

@@ -1,7 +1,7 @@
 // FOXINO SPORTS · PADDLING, the new one (23 Dec 2026, Blender F): the mountains on both sides of the water and the far peaks at both ends of the fjord. Built by script: blender/paddling2/fjord-f.
 //   const LD = await makeLand(E, { C, GL, low });   LD.heightAt(x, z) = how high the ground is (snow and the flat tops of the rocks), ready at once: trees and waterfalls ask it
 //   LD.update(camera)  every frame: near, middle and far version of each piece of 60 m, what lies behind the lens is left out by three.js itself      LD.G (in the scene), LD.tris(camera)
-import { toyMaterial } from '../toy/toykit.js?v=3';
+import { toyMaterial } from '../toy/toykit.js?v=4';
 
 const V = 1, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 // the far peaks (as in far.py; blender/paddling2/fjord-f/farlook.cjs reads this line for its pictures): the middle of the ring, bottom and height of its three walls, how much air lies before each, their colours

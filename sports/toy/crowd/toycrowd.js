@@ -59,16 +59,22 @@ let RAW = null; const raw = () => { if (RAW) return RAW; const s = atob(BYTES), 
 
 const HEAD = `attribute vec3 aCalm; attribute vec4 aO, aA; uniform float uCT, uIdle, uSync, uLook; uniform vec4 uJoy, uWave; uniform vec3 uHim;
 `, BODY = `vec3 transformed = position; {
-  // aO = place x, z, the way he looks, his size; aA = his own beat, when he jumps up, place along the stand, team
+  // aO = place x, z, the way he looks, his size (below 0 = a flat one); aA = his own beat, when he jumps up, place along the stand, team
   float joy = aA.w < 0.5 ? uJoy.x : aA.w < 1.5 ? uJoy.y : aA.w < 2.5 ? uJoy.z : uJoy.w, th = aA.y * 0.75, up = smoothstep(th, th + 0.25, joy), w = abs(aA.z - uWave.x);
   up = max(up, uWave.y * (1.0 - smoothstep(uWave.z * 0.35, uWave.z, w))); float ph = aA.x * 6.2832 * (1.0 - uSync), sp = mix(4.4 + 2.6 * fract(aA.x * 7.3), 5.2, uSync), pump = 0.5 + 0.5 * sin(uCT * sp * 1.6 + ph * 3.0);
   transformed += aCalm * (1.0 - up * (1.0 - 0.24 * pump) - (1.0 - up) * 0.09 * pump * uIdle);
   float a = 0.0; if (uLook > 0.0) { a = atan(uHim.x - aO.x, uHim.z - aO.y) - aO.z; a = clamp(atan(sin(a), cos(a)), -0.85, 0.85) * uLook; } a += 0.10 * sin(uCT * 0.9 + ph) * uIdle;
+  if (aO.w < 0.0) { float e = atan(cameraPosition.x - aO.x, cameraPosition.z - aO.y) - aO.z; e = atan(sin(e), cos(e)); if (abs(e) > 1.5708) e -= sign(e) * 3.14159; a += e - clamp(e, -0.85, 0.85); }   // the flat people (aO.w below 0) turn a little, so nobody is ever a thin line
   float c = cos(a), s = sin(a); vec2 q = transformed.xz - aO.xy; transformed.xz = aO.xy + vec2(q.x * c + q.y * s, q.y * c - q.x * s);
-  transformed.y += (0.025 * uIdle + (0.36 + 0.10 * aA.y) * up) * aO.w * abs(sin(uCT * sp + ph)); }`;
+  transformed.y += (0.025 * uIdle + (0.36 + 0.10 * aA.y) * up) * abs(aO.w) * abs(sin(uCT * sp + ph)); }`;
+// a dark hall: everybody is dimmed to uHall, and the light cones brighten those they touch (uSpot = x, z, radius, strength; uSpotC = colour). o.hall = the shared numbers, see makeHallLight()
+const HALL = { head: 'uniform vec3 uHall; uniform vec4 uSpot[7]; uniform vec3 uSpotC[7];\n', at: (p) => ` { vec3 hl = uHall; for (int i = 0; i < 7; i++) hl += uSpotC[i] * uSpot[i].w * (1.0 - smoothstep(0.45, 1.0, distance(${p}, uSpot[i].xy) / uSpot[i].z)); vColor.rgb *= hl; }` };
+export function makeHallLight(color = 0x8478c8) { return { uHall: { value: new THREE.Color(color) }, uSpot: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 0, 1, 0)) }, uSpotC: { value: Array.from({ length: 7 }, () => new THREE.Color(1, 1, 1)) } }; }
+// the same light for things that stand in the hall (tables, stands): inHall(toyMaterial('wood', { vertexColors: true, own: true }), light)
+export function inHall(mat, H) { const f = mat.onBeforeCompile, k = mat.customProgramCacheKey ? mat.customProgramCacheKey() : ''; mat.onBeforeCompile = (sh, r) => { if (f) f.call(mat, sh, r); Object.assign(sh.uniforms, H); sh.vertexShader = HALL.head + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_INSTANCING\n vec4 hw = modelMatrix * instanceMatrix * vec4(transformed, 1.0);\n#else\n vec4 hw = modelMatrix * vec4(transformed, 1.0);\n#endif\n' + HALL.at('hw.xz')); }; mat.customProgramCacheKey = () => k + 'hall2'; return mat; }
 
 export function makeCrowd(E, seats, o = {}) {
-  const low = !!o.low, D = { near: low ? 0 : 12, mid: low ? 26 : 42, far: low ? 75 : 130, ...(o.dist || {}) }, CELL = o.cell || 5, BLOCK = o.block || 18, W = raw(), winter = o.season === 'winter' ? 1 : 0, pal = typeof o.colors === 'object' ? o.colors : COLORS[o.colors || 'darts'];
+  const low = !!o.low, D = { near: low ? 0 : 12, mid: low ? 26 : 42, far: low ? 75 : 130, ...(o.dist || {}) }, SIDE = o.dist?.side ?? (low ? 8 : Math.max(16, D.near)), CELL = o.cell || 5, BLOCK = o.block || 18, W = raw(), winter = o.season === 'winter' ? 1 : 0, pal = typeof o.colors === 'object' ? o.colors : COLORS[o.colors || 'darts'];
   const plain = { ...PLAIN, ...(pal.plain || {}) }, skin = pal.skin || SKIN, hair = pal.hair || HAIR, legs = pal.legs || LEGS, share = pal.share ?? 0.8, T = pal.teams;
   const mine = W.map((p, i) => [p, i]).filter(([p]) => !!p.winter === !!winter), weight = { up: 24, wave: 20, clap: 22, scarf: 7, cup: 12, fists: 15, ...(o.poses || {}) }, sum = mine.reduce((a, [p]) => a + weight[p.pose], 0);
   const lin = new Map(), col = (h) => { if (!lin.has(h)) lin.set(h, new THREE.Color(h)); return lin.get(h); }, rnd = dice((o.seed || 1) * 7919 + 3), of = (L) => L[Math.floor(rnd() * L.length)];
@@ -80,7 +86,7 @@ export function makeCrowd(E, seats, o = {}) {
   // ---------- the material: the toy plastic of the kit, plus the movement
   const U = { uCT: { value: 0 }, uIdle: { value: 1 }, uSync: { value: 0 }, uLook: { value: 0 }, uJoy: { value: new THREE.Vector4() }, uWave: { value: new THREE.Vector4(0, 0, 0.06, 0) }, uHim: { value: new THREE.Vector3() } };
   const mat = o.material || (o.toyMaterial ? o.toyMaterial('plastic', { vertexColors: true, cap: 0.05, rim: 0.14, own: true, keep: o.keep || 0 }) : new THREE.MeshLambertMaterial({ vertexColors: true })); mat.name = 'Crowd'; const f0 = mat.onBeforeCompile, k0 = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
-  mat.onBeforeCompile = (sh, r) => { if (f0) f0.call(mat, sh, r); Object.assign(sh.uniforms, U); sh.vertexShader = HEAD + sh.vertexShader.replace('#include <begin_vertex>', BODY); }; mat.customProgramCacheKey = () => k0 + 'crowd1';
+  mat.onBeforeCompile = (sh, r) => { if (f0) f0.call(mat, sh, r); Object.assign(sh.uniforms, U, o.hall || {}); sh.vertexShader = HEAD + (o.hall ? HALL.head : '') + sh.vertexShader.replace('#include <begin_vertex>', BODY + (o.hall ? HALL.at('aO.xy') : '')); }; mat.customProgramCacheKey = () => k0 + 'crowd1' + (o.hall ? 'h' : '');
 
   // ---------- one piece: the people of a cell or a block in one shape
   const build = (L, lod) => { let nv = 0, nt = 0, nf = 0; for (const p of L) { const g = W[p.k][lod]; nv += g.n; nt += g.f === g.nf ? g.f * 2 : g.f; nf += g.nf; } const A = { position: new Float32Array(nv * 3), normal: new Float32Array(nv * 3), color: new Float32Array(nv * 3), aCalm: new Float32Array(nv * 3), aO: new Float32Array(nv * 4), aA: new Float32Array(nv * 4) }, I = nv > 65535 ? new Uint32Array(nt * 3) : new Uint16Array(nt * 3); let v = 0, i = 0, b2 = nf * 3;   // (first everything seen from the front, then the backs: they are only drawn when the lens can see them)
@@ -88,7 +94,7 @@ export function makeCrowd(E, seats, o = {}) {
       for (let j = 0; j < g.n; j++) { const a = j * 3, b = (v + j) * 3, d = (v + j) * 4, X = g.P[a] * z, Y = g.P[a + 1] * z, Q = g.P[a + 2] * z; A.position[b] = p.x + X * c + Q * s; A.position[b + 1] = p.y + Y; A.position[b + 2] = p.z - X * s + Q * c; const nx = g.N[a], nz = g.N[a + 2]; A.normal[b] = nx * c + nz * s; A.normal[b + 1] = g.N[a + 1]; A.normal[b + 2] = -nx * s + nz * c; const wx = g.W[a] * z, wz = g.W[a + 2] * z; A.aCalm[b] = wx * c + wz * s; A.aCalm[b + 1] = g.W[a + 1] * z; A.aCalm[b + 2] = -wx * s + wz * c;
         // light 0 .. 1 -> from the violet shadow over the colour itself to its light side
         const C = p.c[g.Z[j]], h = g.H[j], m = cl(h / 0.62), l = cl((h - 0.62) / 0.38) * 0.24; A.color[b] = C.r * (0.40 + 0.60 * m) * (1 - l) + l; A.color[b + 1] = C.g * (0.33 + 0.67 * m) * (1 - l) + l; A.color[b + 2] = C.b * (0.52 + 0.48 * m) * (1 - l) + l;
-        A.aO[d] = p.x; A.aO[d + 1] = p.z; A.aO[d + 2] = p.face; A.aO[d + 3] = z; A.aA[d] = p.ph; A.aA[d + 1] = p.th; A.aA[d + 2] = p.u || 0; A.aA[d + 3] = p.team; }
+        A.aO[d] = p.x; A.aO[d + 1] = p.z; A.aO[d + 2] = p.face; A.aO[d + 3] = lod === 'near' ? z : -z; A.aA[d] = p.ph; A.aA[d + 1] = p.th; A.aA[d + 2] = p.u || 0; A.aA[d + 3] = p.team; }
       const n = g.nf * 3; for (let j = 0; j < n; j++) I[i++] = v + g.F[j]; if (g.f === g.nf) for (let j = 0; j < n; j += 3) { I[b2++] = v + g.F[j]; I[b2++] = v + g.F[j + 2]; I[b2++] = v + g.F[j + 1]; } else for (let j = n; j < g.f * 3; j++) I[b2++] = v + g.F[j]; v += g.n; }
     const G = new THREE.BufferGeometry(); for (const k in A) G.setAttribute(k, new THREE.BufferAttribute(A[k], k[1] === 'O' || k[1] === 'A' ? 4 : 3)); G.setIndex(new THREE.BufferAttribute(I, 1)); G.computeBoundingSphere(); G.boundingSphere.radius += 0.7;
     const M = new THREE.Mesh(G, mat); M.name = 'crowd_' + lod; M.castShadow = M.receiveShadow = false; M.userData.noCast = true; M.matrixAutoUpdate = false; M.visible = false; M.userData.tris = nt; M.userData.front = nf; root.add(M); return M; };
@@ -101,13 +107,14 @@ export function makeCrowd(E, seats, o = {}) {
 
   // ---------- every frame
   const eye = new THREE.Vector3(), joy = [0, 0, 0, 0], base = [0.14, 0.14, 0.14, 0.14], fr = new THREE.Frustum(), M4 = new THREE.Matrix4(), ball = new THREE.Sphere(); let wv = null, sing = 0, still = 0, held = 2.4; if (o.mood != null) base.fill(o.mood);
-  const step = (v, to, dt) => v + (to - v) * Math.min(1, dt * 5), CR = { root, seats: P, material: mat, tris: 0, draws: 0,
+  const step = (v, to, dt) => v + (to - v) * Math.min(1, dt * 5), CR = { root, seats: P, material: mat, tris: 0, draws: 0, dist: D,
     // the whole stand (or one team) jumps up: k 0 .. 1, it lasts `sec` and then calms down
     cheer(k = 1, team = null, sec = 2.4) { held = sec; for (let i = 0; i < 4; i++) if (team == null || team === i) joy[i] = Math.max(joy[i], k * (1 + 0.35)); },
     mood(k, team = null) { for (let i = 0; i < 4; i++) if (team == null || team === i) base[i] = k; },          // how lively they are all the time: 0 = all sit still, 0.14 = a few wave, 0.5 = half of them, 1 = all
     wave(sec = 5, times = 1) { wv = { t: 0, sec, times }; }, sing(on = true) { sing = on ? 1 : 0; }, hush(on = true) { still = on ? 1 : 0; if (on) joy.fill(0); },
     build(places = []) { for (const p of places) CR.pick(new THREE.Vector3(...p)); },          // builds the near people for these places of the lens while it loads (else each piece is built when it is first needed, about 1 ms)
-    pick(e, frustum = null) { CR.tris = CR.draws = 0; for (const b of blocks) { const d = Math.max(0, e.distanceTo(b.c) - b.r), w = b.at || b.split ? 1.06 : 1; if (d > D.mid * w) { if (b.split) for (const c of b.cells) show(c, ''); b.split = false; show(b, d > D.far ? 'dot' : 'far'); side(b, e); } else { show(b, ''); b.split = true; for (const c of b.cells) { const dc = e.distanceTo(c.c) - c.r * 0.5; show(c, dc < D.near * (c.at === 'near' ? 1.08 : 1) ? 'near' : 'mid'); side(c, e); } }
+    pick(e, frustum = null) { CR.tris = CR.draws = 0; for (const b of blocks) { const d = Math.max(0, e.distanceTo(b.c) - b.r), w = b.at || b.split ? 1.06 : 1; if (d > D.mid * w) { if (b.split) for (const c of b.cells) show(c, ''); b.split = false; show(b, d > D.far ? 'dot' : 'far'); side(b, e); } else { show(b, ''); b.split = true; for (const c of b.cells) { const dc = e.distanceTo(c.c) - c.r * 0.5, sx = e.x - c.c.x, sz = e.z - c.c.z, edge = Math.abs(sx * c.fx + sz * c.fz) < 0.55 * Math.hypot(sx, sz), R = edge ? SIDE : D.near; show(c, dc < R * (c.at === 'near' ? 1.08 : 1) ? 'near' : 'mid');   // (the middle people are flat: whoever is seen from the side gets the full shape sooner)
+        side(c, e); } }
         if (frustum) for (const c of b.split ? b.cells : [b]) if (frustum.intersectsSphere(ball.set(c.c, c.r + 0.5))) { CR.tris += c.n; CR.draws++; } } },
     update(dt, camera, him = null) { U.uCT.value = (U.uCT.value + dt) % 3600; for (let i = 0; i < 4; i++) { joy[i] = Math.max(0, joy[i] - dt * 1.35 / held); U.uJoy.value.setComponent(i, step(U.uJoy.value.getComponent(i), still ? 0 : Math.max(base[i], Math.min(1, joy[i] * 1.6)), dt)); }
       U.uIdle.value = step(U.uIdle.value, still ? 0.12 : 1, dt); U.uSync.value = step(U.uSync.value, sing, dt); if (sing) for (let i = 0; i < 4; i++) U.uJoy.value.setComponent(i, Math.max(U.uJoy.value.getComponent(i), 0.6));

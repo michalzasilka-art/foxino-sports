@@ -7,9 +7,9 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { LOW } from '/sports/perf.js?v=4';
 import { MOODS } from '../mood.js?v=4';
-import { WORLDS, toyWorld, applyToy } from '../toy/toykit.js?v=3';
+import { WORLDS, toyWorld, applyToy } from '../toy/toykit.js?v=4';
 import { makeFastAsk } from '../toy/toyask.js?v=3';
-import { makeToyFx } from '../toy/toyfx.js?v=3';
+import { makeToyFx } from '../toy/toyfx.js?v=5';
 import { makeScreens } from '../toy/toyui.js?v=1';
 import * as C from './pd2course.js?v=1';
 import { makeWater } from './pd2water.js?v=1';
@@ -76,7 +76,7 @@ export default {
   async xmas(E, X) {
     if (!X.ok || !LAND) return; const V = (s, d, y = 0) => { const q = C.at(s, d, {}); return new THREE.Vector3(q.x, y, q.z); };
     for (const [s, a, b, y] of [[0, -12.6, -5.6, 7.75], [0, 5.6, 12.6, 7.75], [L, -12, 12, 6.8]]) { const P = [], n = Math.round((b - a) / 4) || 1; for (let i = 0; i <= n; i++) P.push(V(s - 0.45, a + (b - a) * i / n, y)); X.lights(P, { sag: 0.4, per: 5, size: 0.2, glow: 1.2 }); }   // (at the start the dragons' heads stay free)
-    for (const [n, s, sd, off, k] of [['XmasTree_Big', 54, 1, 5, 1.5], ['XmasTree_Small', 50, -1, 5, 1.7], ['Snowman', -9, 1, 3, 1.3], ['XmasTree_Big', 464, -1, 6, 1.5], ['XmasTree_Small', 462, 1, 5, 1.7], ['Snowman', 398, -1, 2.6, 1.3]]) { const light = LOW && n === 'XmasTree_Big'; const d = sd * ((sd > 0 ? C.shoreL(s) : C.shoreR(s)) + off), p = V(s, d); p.y = LAND.heightAt(p.x, p.z); const o = X.put(light ? 'XmasTree_Small' : n, p, C.heading(s) + (sd > 0 ? -1.9 : 1.9), light ? k * 1.5 : k); if (o) o.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.userData.noCast = true; } }); }
+    for (const [n, s, sd, off, k] of [['XmasTree_Big', 54, 1, 5, 1.5], ['XmasTree_Small', 50, -1, 5, 1.7], ['Snowman', -9, 1, 3, 1.3], ['XmasTree_Big', 464, -1, 6, 1.5], ['XmasTree_Small', 462, 1, 5, 1.7], ['Snowman', 398, -1, 2.6, 1.3]]) { const light = LOW && n === 'XmasTree_Big'; const d = sd * ((sd > 0 ? C.shoreL(s) : C.shoreR(s)) + off), p = V(s, d); p.y = LAND.heightAt(p.x, p.z); const o = X.put(light ? 'XmasTree_Small' : n, p, C.heading(s) + (sd > 0 ? -1.9 : 1.9), light ? k * 1.5 : k); if (o) { (LAND.xmas = LAND.xmas || []).push(o); o.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.userData.noCast = true; } }); } }
   },
   // one question: six real seconds; the world runs at half speed while he reads (as before)
   async ask(E, i, seed) {
@@ -132,4 +132,5 @@ export default {
 
 const CSS = `
 body.pd2 #startSub { display: none; }
+body.pd2 #tuLine .bar em { background-image: url(/sports/snow/ui/pd2/head-foxino.webp); background-size: 112%; }
 `;

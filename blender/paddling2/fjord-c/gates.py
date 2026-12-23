@@ -335,11 +335,11 @@ def finish_gate(lod):
     tail(H, Q[0], Q[0] - Q[1], T, lod, .9)
     look(H, head(T, lod), end + V((-.42, .03, 0)), (-1, .02, 0), s=1.02)
     M = Mesh().add(H).add(H, flipx=True)
-    w = 12.5 / n0                                                  # squares, front and back; the white ones shine by themselves: he always comes from the shady side
+    w = 12.5 / n0                                                  # squares, front and back; they shine by themselves: he always comes from the shady side, and a flat shiny face turns pale all over
     for i in range(-n0, n0):
         for j in range(2):
             c = A if (i + j) % 2 else B
-            box(M, (i * w, y0 + .6 * j, -d), ((i + 1) * w, y0 + .6 * (j + 1), d), c, "zZ", GLOW if c is A else SH)
+            box(M, (i * w, y0 + .6 * j, -d), ((i + 1) * w, y0 + .6 * (j + 1), d), c, "zZ", GLOW)
     # the star, fat, both faces cut like a gem
     c, R, q, th = V((0, 9.00, 0)), 1.0, .49, .30
     P = [c + V((math.sin(a) * z, math.cos(a) * z, 0)) for a, z in [(math.pi * i / 5, R if i % 2 == 0 else q) for i in range(10)]]
@@ -407,6 +407,18 @@ def pontoon(lod):
     return M
 
 
+def lantern(M, D):
+    """the finish's gold on the shady side (he comes from there the whole sprint): lit from inside like a festival dragon, else it turns brown"""
+    T, warm = [], hexl("#f08a12")
+    for (P, N, C, m), d in zip(M.T, D):
+        n, c = N.mean(0), C.mean(0)
+        if m == SH and n[2] < -.12 and P[:, 1].mean() > 6.6 and np.abs(P[:, 0]).max() < 12.7 and c[0] > .8 and c[1] > .22 and c[2] < .8 * c[1]:
+            C = V([mix(q, warm, .55 * (.5 - .5 * w[1]) + .30 * e) for q, w, e in zip(C, N, d)])
+            m = GLOW
+        T.append((P, N, C, m))
+    M.T = T
+
+
 def main(path):
     G, tri = L.GLB(), {}
     deep = {SH: hexl("#2a1670"), "M_ToySnow": hexl("#8fb2ea"), "M_ToyWood": hexl("#3a2030")}
@@ -415,6 +427,8 @@ def main(path):
         for lod in (0, 1):
             M = make(lod)
             D = L.dark(M, L.tree([M]), .9, lift=.02)
+            if name == "Gate_finish":
+                lantern(M, D)
             M.T = [(P, N, C if m == GLOW else V([mix(c, deep[m] if c.max() < .9 or m != SH else mix(deep[m], c, .45), .62 * e ** 1.15) for c, e in zip(C, d)]), m) for (P, N, C, m), d in zip(M.T, D)]
             G.add(name + ("_LOD1" if lod else ""), M, t=(x, 0, z), q=quat(a))
             tri[name + ("_LOD1" if lod else "")] = M.count()
