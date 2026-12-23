@@ -26,14 +26,32 @@ def lattice(g, P, n, r, joints=(), t0=0.0, t1=1.0, cross=True, ledger='iron2', n
     return g
 
 
-def heap(c, r, h, n=11, seed=0):
-    """snow blown up against a foot"""
+def heap(c, r, h, n=11, seed=0, lay=None, light=.45):
+    """snow blown up against a foot: flat and wide, at its edge as dark as the ground. lay = fn(x, y) -> (point, slope x, slope y): it lies on the hillside. light = its tone at the edge (.45 on the lit run-out, .06 in the shade of the pit)"""
     k = random.Random(seed)
-    m = lathe([(r, -h * .5), (r * .80, h * .20), (r * .48, h * .70), (r * .14, h), (0, h * 1.02)], n)
-    f = [k.uniform(.84, 1.12) for _ in range(len(m.V))]
-    a = lambda v: int(round((math.atan2(v.y, v.x) % tau) / tau * n)) % n
-    m.V = [V3((v.x * f[a(v)], v.y * f[a(v)], v.z)) for v in m.V]
-    return m.move(V3(c)).look('pack', ao=0, fn=lambda p, n_, _, q: ('pack', clamp(.34 + .60 * n_.z), 0))
+    n, w0, w1 = max(12, n), k.uniform(0, tau), k.uniform(0, tau)
+    m = lathe([(r * 1.75, -.10), (r * 1.45, h * .04), (r * 1.02, h * .30), (r * .60, h * .58), (r * .24, h * .74), (0, h * .78)], n)
+    f = lambda v: (lambda t: .97 + .13 * math.sin(2 * t + w0) + .06 * math.sin(3 * t + w1))(math.atan2(v.y, v.x))
+    m.V = [V3((v.x * f(v), v.y * f(v), v.z)) for v in m.V]
+    H = [clamp(v.z / (h * .78)) for v in m.V]
+    if lay:
+        L_ = [lay(v.x, v.y) for v in m.V]
+        m.N = [V3((q.x - q.z * b, q.y - q.z * c_, q.z)).normalized() for q, (_, b, c_) in zip(m.N, L_)]
+        m.V = [V3((p.x, p.y, p.z + v.z)) for v, (p, _, _) in zip(m.V, L_)]
+    else:
+        m = m.move(V3(c))
+    it = iter(H)
+    return m.look('pack', ao=0, fn=lambda p, n_, _, q: ('pack', clamp(light + .13 * n_.z + .22 * next(it)), 0))
+
+
+def drift(at, s, d, r, h, n=11, seed=0, light=.06):
+    """such a heap on the ground of the course"""
+    G = CO.ground
+
+    def lay(x, y):                                                 # (Blender: -X = his right, -Y = ahead)
+        u, v = s - y, d - x
+        return at(u, v, G(u, v)), -(G(u, v + .2) - G(u, v - .2)) / .4, -(G(u + .2, v) - G(u - .2, v)) / .4
+    return heap(None, r, h, n, seed, lay, light)
 
 
 def bowl_u(g, lp, o, R, r, w=20):
@@ -157,7 +175,7 @@ def stand_end_u(m):
     y = m * .10
     for x in XS:
         g.add(rp((x, y, -.7), (x, y, sl(x) - .05), .050, 7, 'iron2'))
-        g.add(heap((x, y + m * .02, -.68), .22, .16, 8, int(x * 10)))
+        g.add(heap((x, y + m * .02, -.68), .10, .18, 8, int(x * 10)))
     Z_ = [-.2, 1.75, 3.7, 5.65, 7.6, 9.4]
     for z in Z_:
         i0 = next((i for i, x in enumerate(XS) if sl(x) > z + .15), None)
@@ -205,8 +223,7 @@ def scaffold_u(at, SS, W0, UND, BENT, ZZ):
         for sd in (-1, 1):
             g.add(rp(P(i, sd, f), P(i, sd, t), .135, 8, 'iron2'))
             gz = CO.ground(s, sd * 4.6)
-            q = P(i, sd, gz)
-            g.add(heap((q.x, q.y, gz - at.y0), .62, .42, 9, i * 2 + sd))
+            g.add(drift(at, s, sd * (W0 + .055 * (t - gz)), .62, .40, 10, i * 2 + sd))
             for k in range(N[i]):
                 g.add(collar(P(i, sd, lv(i, (k + 1) / N[i]) - (.12 if k == N[i] - 1 else 0)), U3, .19, .24, 6, 'zinc', .42, 0, .135))
         for k in range(N[i]):
@@ -380,9 +397,7 @@ def bridge_u(at, BR, FLOOR):
         P = lambda i, t: at(s + (-1.2, 1.2, 1.2, -1.2)[i % 4], d + (-.38, -.38, .38, .38)[i % 4], lerp(lo, hi, t))
         lattice(g, P, 5, .105, (.35, .70), .06, 1.0, cross=False)
         for a in (-1.2, 1.2):
-            gz = CO.ground(s + a, d)
-            if gz > lo:
-                g.add(heap(at(s + a, d, gz), .95, .55, 11, k))
+            g.add(drift(at, s + a, d, .85, .50, 12, k + (a > 0) * 9))
     return g, lp
 
 
@@ -410,7 +425,7 @@ def landing_u(at, LS, FLOOR, ZZ):
         g.add(rp(at(a_(lo), d, lo), at(a_(y - .5), d, y - .5), .125, 8, 'iron2'))
         for h in H5[:-1]:
             g.add(collar(at(a_(h), d, h), U3, .175, .22, 7, 'zinc', .42, 0, .125))
-        g.add(heap(at(LS - .75, d, CO.ground(LS - .8, d)), .85, .50, 11, int(d * 3) + 50))
+        g.add(drift(at, LS - .62, d, .62, .46, 11, int(d * 3) + 50))
     for i, h in enumerate(H5):
         g.add(rp(at(a_(h), -4.0, h), at(a_(h), 4.0, h), .078, 7, 'iron2'))
         if i:
@@ -423,7 +438,7 @@ def landing_u(at, LS, FLOOR, ZZ):
         G_ = lambda s: CO.ground(max(s, ZZ + 112.2), sd * 4.8) - .4
         for a, b in zip(st, st[1:]):
             g.add(rp(at(b, sd * 4.45, G_(b)), at(b, sd * 4.35, T_(b)), .11, 8, 'iron2')), g.add(rp(at(a, sd * 4.35, T_(a)), at(b, sd * 4.35, T_(b)), .085, 7, 'iron2'))
-            g.add(heap(at(b, sd * 4.7, G_(b) + .4), .55, .34, 9, int(b)))
+            g.add(drift(at, b, sd * 4.55, .50, .36, 10, int(b)))
             m = 2 if T_(b) - G_(b) > 4 else 1
             for k in range(m):
                 u, v = k / m, (k + 1) / m
@@ -445,7 +460,7 @@ def finish_u(at, FS):
         lattice(g, P, 8, .115, (.36, .68), .07, 1.0)
         for i in range(4):
             a, d = C[i]
-            g.add(heap(at(FS + a, sd * (d + (.42 if d == x0 else .1)), CO.ground(FS + a, sd * d)), .46, .32, 10, i + 3 * sd + 9))
+            g.add(drift(at, FS + a, sd * (d + (.34 if d == x0 else .1)), .40, .30, 12, i + 3 * sd + 9, .45))
         c = at(FS, sd * (x0 + x1) / 2, y + top)
         K = [P(i, 1) + (P(i, 1) - c) * .22 + U3 * .05 for i in range(4)]
         g.add(slab(K, .10)), railing(g, [c + (p - c) * .95 for p in K], .60)
@@ -572,7 +587,7 @@ def podium_u(STUMPS):
             g.add(bar([(x + a, -dp / 2 - .008, dz + b), (x + a2, -dp / 2 - .008, dz + b2)], .026, 6, 'zinc', .5, .3, ao=0))
         for k in range(5):                                         # loose snow round its foot
             t = r.uniform(0, tau)
-            g.add(heap((x + math.cos(t) * w * .52, abs(math.sin(t)) * dp * .52, -.02), r.uniform(.16, .30), r.uniform(.08, .15), 9, k + int(h * 100)))
+            g.add(heap((x + math.cos(t) * w * .52, abs(math.sin(t)) * dp * .52, -.02), r.uniform(.12, .22), r.uniform(.10, .18), 9, k + int(h * 100)))
     A, N_ = 4.7, 44                                                # the arch of light behind them
     arc = lambda i, r_, y=0.0: V3((-math.cos(pi * i / N_) * r_, 1.75 + y, math.sin(pi * i / N_) * r_ * .98 - .1))
     g.add(bar([arc(i, A) for i in range(N_ + 1)], .085, 8, 'iron2', .44, .34, ao=0))
@@ -586,7 +601,7 @@ def podium_u(STUMPS):
     q = skin([[arc(i, A + a, y) for a, y in ((-.20, -.04), (-.20, -.12), (-.13, -.17), (-.02, -.17), (.05, -.12), (.05, -.04), (-.20, -.04))] for i in range(N_ + 1)], out=lambda p: (0, -1, 0))
     lights(lp, q, lambda p, m, a=L('#E6F6FF'), b=L('#8FD0FF'): b if abs(m.y) < .6 else a)
     for m in (-1, 1):
-        g.add(heap((m * (A + .25), 1.95, -.06), .75, .42, 12, 5 + m)), g.add(heap((m * (A - .35), 1.75, -.06), .5, .25, 11, 9 + m))
+        g.add(heap((m * (A + .25), 1.95, -.06), .55, .50, 12, 5 + m)), g.add(heap((m * (A - .35), 1.75, -.06), .38, .30, 11, 9 + m))
     g.add(snowpath([arc(i, A + .60, .25) for i in range(17, 28)], .66, .13, (0, 1, 0), 2, 7))
     for i in (18, 20, 23, 25, 26):
         g.add(icicle(arc(i, A + .52, -.03), r.uniform(.12, .30), r.uniform(.018, .028)))
