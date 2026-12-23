@@ -1,5 +1,6 @@
 // HALFPIPE EXTREME on ULTRA (23 Dec 2026, C4): what only the Ultra level has and what is made by code. hp3.js loads this file only when ULTRA (/sports/ultra.js) is on: the other levels never see it.
 //   fineShadow(E, sun)      a shadow map of 4096 points (2048 on a phone) and a soft edge as in nature: sharp under his board, the softer the higher he flies. Before the first picture
+//   glassFree(riders)      goggles and Rob's screen take no shadow
 //   fineSnow(material)      a 'snow' material of toykit.js gets relief at every point of the screen: wind ripples, broken crust, grain. No triangles
 //   makeSnow(ctx)           the snow he rides on, 10 m at a time, in real shapes: the tracks of those who rode before him with walls and lips, the bank beside the piste, wind ridges, lumps and plates of crust
 //   fineLumps(scene, FX)    round lumps of snow in place of the bodies with 20 faces that fly past
@@ -12,18 +13,37 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 
 const TAU = Math.PI * 2, cl = (v, a, b) => Math.max(a, Math.min(b, v)), sst = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-// Two looks into the shadow map: how far away is what stands before the sun here (8 points), then the edge that wide (20 points), turned for every pixel so that no steps show. Metres, not points: the size of the map only makes it finer.
+// Two looks into the shadow map: how far away is what stands before the sun here (about 17 points), then the edge that wide (8 to 40 points). Metres, not points: the size of the map only makes it finer.
+// The points are a grid that lies still in the map, and each counts the less the farther it is from the pixel: so the edge is smooth without any steps or grain (points turned for every pixel drew fine dots).
+// Each is compared with the plane of the surface at that place, so that nothing slanting shades itself.
+// A rider keeps a little more distance (ULTRA_RIDER), and what glassFree marks on him takes no shadow at all.
 export function fineShadow(E, sun, size = 4096) {
-  if (!sun) return; const c = sun.shadow.camera, W = (c.right - c.left).toFixed(1), D = (c.far - c.near).toFixed(1), S = THREE.ShaderChunk, K = 'shadowmap_pars_fragment', mark = '#if defined( SHADOWMAP_TYPE_PCF )';
+  if (!sun) return; const c = sun.shadow.camera, W = (c.right - c.left).toFixed(1), D = (c.far - c.near).toFixed(1), S = THREE.ShaderChunk, K = 'shadowmap_pars_fragment', mark = '#if defined( SHADOWMAP_TYPE_PCF )', first = 'shadowCoord.xyz /= shadowCoord.w;';
   sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.02;
-  if (S[K].includes('ULTRA_SHADOW') || !S[K].includes(mark)) return;
-  S[K] = S[K].replace(mark, `#if 1 /* ULTRA_SHADOW */
-      float turn = ${TAU.toFixed(5)} * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), zb = 0.0, nb = 0.0;
-      for (int i = 0; i < 8; i++) { float r = sqrt((float(i) + 0.5) / 8.0) * 0.22 / ${W}, a = float(i) * 2.399963 + turn, d = unpackRGBAToDepth(texture2D(shadowMap, shadowCoord.xy + r * vec2(cos(a), sin(a)))); if (d < shadowCoord.z) { zb += d; nb += 1.0; } }
-      if (nb > 0.5) { float wide = clamp((shadowCoord.z - zb / nb) * ${D} * 0.045, 0.014, 0.22) / ${W}; shadow = 0.0;
-        for (int i = 0; i < 20; i++) { float r = sqrt((float(i) + 0.5) / 20.0) * wide, a = float(i) * 2.399963 + turn; shadow += texture2DCompare(shadowMap, shadowCoord.xy + r * vec2(cos(a), sin(a)), shadowCoord.z); }
-        shadow *= 0.05; }
+  if (S[K].includes('ULTRA_SHADOW') || !S[K].includes(mark) || !S[K].includes(first)) return;
+  S[K] = S[K].replace(first, first + `
+    vec3 ux = dFdx(shadowCoord.xyz), uy = dFdy(shadowCoord.xyz); float ud = ux.x * uy.y - ux.y * uy.x; vec2 upl = abs(ud) > 1e-14 ? vec2(uy.y * ux.z - ux.y * uy.z, ux.x * uy.z - uy.x * ux.z) / ud : vec2(0.0); upl *= min(1.0, (2.5 * ${W} / ${D}) / max(length(upl), 1e-9));`).replace(mark, `#if 1 /* ULTRA_SHADOW */
+      float usz = shadowMapSize.x, ug = max(1.0, usz / 512.0), uR = 0.24 * usz / ${W}, zb = 0.0, nb = 0.0, wb = 0.0; vec2 up = (shadowCoord.xy * usz - 0.5) / ug - 0.5, ub = floor(up);
+      for (int j = -2; j <= 3; j++) for (int i = -2; i <= 3; i++) { vec2 q = ub + vec2(float(i), float(j)), o = (q - up) * ug; float k = 1.0 - dot(o, o) / (uR * uR); if (k <= 0.0) continue; wb += k; float d = shadowCoord.z + dot(upl, o) / usz - unpackRGBAToDepth(texture2D(shadowMap, ((q + 0.5) * ug + 0.5) / usz)); if (d > 0.0) { zb += k * d; nb += k; } }
+      if (nb > wb * 0.999) shadow = 0.0; else {
+        float R = max(nb > 0.0 ? clamp(zb / nb * ${D} * 0.054, 0.0, 0.24) * usz / ${W} : 0.0, 1.8), g = R > 7.0 ? 4.0 : R > 3.5 ? 2.0 : 1.0, e = g > 1.0 ? 0.5 : 0.0, w = 0.0; g = R > 14.0 ? 5.0 : g; vec2 p = (shadowCoord.xy * usz - e) / g - 0.5, b = floor(p); int h = int(ceil(R / g)); shadow = 0.0;
+        for (int j = -3; j <= 4; j++) for (int i = -3; i <= 4; i++) { if (i > h || j > h || i <= -h || j <= -h) continue; vec2 q = b + vec2(float(i), float(j)), o = (q - p) * g; float k = 1.0 - dot(o, o) / (R * R); if (k <= 0.0) continue; w += k; shadow += k * texture2DCompare(shadowMap, ((q + 0.5) * g + e) / usz, shadowCoord.z + dot(upl, o) / usz); }
+        shadow /= w; }
     #elif defined( SHADOWMAP_TYPE_PCF )`);
+  const put = (k, x, y) => { if (!S[k].includes(x)) throw new Error('three: ' + k); S[k] = S[k].replace(x, y); };
+  S.shadowmap_pars_vertex = '#ifdef ULTRA_RIDER\n  attribute float aSun; varying float vSun;\n#endif\n' + S.shadowmap_pars_vertex; S.shadowmap_vertex = '#ifdef ULTRA_RIDER\n  vSun = aSun;\n#endif\n' + S.shadowmap_vertex;
+  put('shadowmap_vertex', 'directionalLightShadows[ i ].shadowNormalBias', '( directionalLightShadows[ i ].shadowNormalBias + ULTRA_OFF )'); S.shadowmap_vertex = '#ifdef ULTRA_RIDER\n  #define ULTRA_OFF 0.03\n#else\n  #define ULTRA_OFF 0.0\n#endif\n' + S.shadowmap_vertex;
+  const M = 'shadowmask_pars_fragment', at = S[M].lastIndexOf('return shadow;'); if (at > 0) S[M] = '#ifdef ULTRA_RIDER\n  varying float vSun;\n#endif\n' + S[M].slice(0, at) + '\n#ifdef ULTRA_RIDER\n  shadow = mix(shadow, 1.0, vSun);\n#endif\n' + S[M].slice(at);
+}
+// Goggles and Rob's screen take no shadow: what shines and hangs on the head, and what is painted nearly black there (screen, pupils, nose). Before the first picture, once per rider
+export function glassFree(riders) {
+  const dark = (map) => { try { const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(map.image, 0, 0, n, n); const d = x.getImageData(0, 0, n, n).data; map.updateMatrix(); return (uv) => { uv.applyMatrix3(map.matrix); const i = 4 * (cl(Math.floor(uv.y * n), 0, n - 1) * n + cl(Math.floor(uv.x * n), 0, n - 1)); return Math.max(d[i], d[i + 1], d[i + 2]) < 72; }; } catch (e) { return null; } };
+  const seen = new Map(), uv = new THREE.Vector2(); let N = 0;
+  for (const R of riders) if (R) R.sc.traverse((o) => { if (!o.isSkinnedMesh || Array.isArray(o.material)) return; const g = o.geometry, m = o.material, si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), n = g.getAttribute('position').count, A = new Float32Array(n), glass = /shiny/i.test(m.name), T = g.getAttribute('uv');
+    let D = null; if (!glass && m.map && T && typeof document !== 'undefined') { if (!seen.has(m.map)) seen.set(m.map, dark(m.map)); D = seen.get(m.map); }
+    if (glass || D) for (let i = 0; i < n; i++) { let b = 0, w = -1; for (let j = 0; j < 4; j++) { const v = sw.getComponent(i, j); if (v > w) { w = v; b = si.getComponent(i, j); } } const B = o.skeleton.bones[b]; if (!B || !/Head/.test(B.name)) continue; if (glass || D(uv.fromBufferAttribute(T, i))) { A[i] = 1; N++; } }
+    g.setAttribute('aSun', new THREE.BufferAttribute(A, 1)); if (!m.defines) m.defines = {}; m.defines.ULTRA_RIDER = ''; m.needsUpdate = true; });
+  return N;
 }
 
 // ---------- the relief: a picture of slopes, 6.4 m wide, that repeats without a seam. Red + green = wind ripples (crests across the run, soft towards the wind and steep behind), blue + alpha = small round lumps and the grain
