@@ -5,7 +5,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeStage } from '/sports/toy/toystage.js?v=2';
 import { toyWorld, applyToy, makeBlobs, PALETTE } from '/sports/toy/toykit.js?v=4';
-import { material as toyMaterial, roundBox, paint, makeNight, dress } from './look.js?v=4';   // (the magical look: every material, the lamps and the glow)
+import { material as toyMaterial, roundBox, paint, makeNight, dress, LIGHT } from './look.js?v=4';   // (the magical look: every material, the lamps and the glow)
 import { makeToyFx } from '/sports/toy/toyfx.js?v=5';
 import { makeScreens, toyPage } from '/sports/toy/toyui.js?v=2';
 import { nameReady } from '/sports/toy/toyname.js?v=1';
@@ -261,7 +261,9 @@ const zoneIn = (z, q, h, e = 0) => { const y = z.y || 0; if (q.y + h <= y || q.y
 function zones() { G.zones.forEach((z, i) => { if (z.what === 'item') { for (const it of G.items) { const y = it.mesh.visible && !it.held && zoneIn(z, it.pos, 0.2, it.weight > 1 ? it.r : 0); /* (a thing for two counts as soon as it touches: ALONE the partner comes behind, so it is put down at the edge) */ if (!y) z.in.delete(it); else if (!z.in.has(it)) { z.in.add(it); if (host()) emit('_zn', { i, id: it.id }); } } return; } for (const w of PEOPLE) { const y = !P[w].out && zoneIn(z, P[w].pos, 0.7); if (!y) z.in.delete(w); else if (!z.in.has(w)) { z.in.add(w); if (!P[w].far) emit('_zn', { i, w }); } } }); }
 function clearLevel() {
   NIGHT.close();
-  G.root.traverse((o) => { if (!o.isMesh) return; if (o.geometry && !o.userData.shared) o.geometry.dispose(); const m = o.material; if (m && m.map && m.map.isCanvasTexture && (m.isMeshBasicMaterial || o.userData.own)) { m.map.dispose(); m.dispose(); } }); G.root.clear(); W.clear(); SID = 0; Object.assign(G, { _gates: [], _duels: [], _mv: [], _veil: [], quiet: false, items: [], zones: [], named: [], later: [], deep: -6, view: { ...VIEW0 }, data: {} }); HUD.clear(); FX.clear(); evReset(); TOLD.a = TOLD.b = null; BOT.a = BOT.b = null;
+  // every picture of the level leaves the graphics chip, also one that a level file keeps for the next time (it is sent there again when it is drawn again): else an evening of eight levels fills a phone
+  const pics = new Set(), all = new Set(Object.values(LIGHT).map((u) => u && u.value)), pic = (t) => { if (t && t.isTexture && !t.isRenderTargetTexture && !all.has(t)) pics.add(t); };   // (all = the pictures of the light itself: every room uses them)
+  G.root.traverse((o) => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { pic(m.map); pic(m.alphaMap); for (const U of [m.uniforms, m.userData.U]) if (U) for (const k in U) pic(U[k] && U[k].value); if (m.map && m.map.isCanvasTexture && (m.isMeshBasicMaterial || o.userData.own)) m.dispose(); } }); for (const t of pics) t.dispose(); G.root.clear(); W.clear(); SID = 0; Object.assign(G, { _gates: [], _duels: [], _mv: [], _veil: [], quiet: false, items: [], zones: [], named: [], later: [], deep: -6, view: { ...VIEW0 }, data: {} }); HUD.clear(); FX.clear(); evReset(); TOLD.a = TOLD.b = null; BOT.a = BOT.b = null;
   for (const w of PEOPLE) { Object.assign(P[w], man(w), { far: S.mode === 'room' && S.me !== w }); if (FIG[w]) { FIG[w].pose = FIG[w].mood = ''; FIG[w].visible(true); } } }
 function card(D) { const c = $('ttCard'); c.querySelector('.kicker').textContent = `LEVEL ${LEVELS.findIndex((x) => x.level === D) + 1}`; c.querySelector('h2').textContent = D.name; c.querySelector('.pw').innerHTML = PEOPLE.map((w) => `<div><em style="background-image:url(${FACE[w]})"></em>${esc(S.names[w])}<span>${D.powers[w].icon || ''}${esc(D.powers[w].name)}</span></div>`).join(''); c.querySelector('.how').textContent = D.how || ''; c.classList.remove('hidden'); }
 const movers = () => { for (const m of G._mv) { const s = m.solid; if (s) { m.position.set(s.x + (s.dx || 0), s.y + (s.dy || 0), s.z + (s.dz || 0)); m.rotation.y = s.yaw; } } };
