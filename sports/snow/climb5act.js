@@ -78,10 +78,10 @@ export function makeAct(E, S, G) {
     if (C.fall) { if (wasFall !== C.fall) { wasFall = C.fall; tFall = 0; } tFall += rdt; if (tFall < 1.15 && S.phase === 'climb') { C.B.hips.getWorldPosition(hip); if (tFall <= rdt * 1.5) { A0.copy(hip); } const v = set(A0.x - 0.95, A0.y + 1.7, -2.9, hip.x, Math.min(hip.y, A0.y - 0.6), -0.6, 9, 60); v.cut = tFall <= rdt * 1.5; view = 'fall'; return v; } if (view === 'fall') back = true; }
     view = null; if (back) { back = false; K.back = true; } else K.back = false; return null; }
   const A0 = V();
-  return { gapAt, leap, K, get on() { return !!A; }, get id() { return A ? A.id : ''; }, T,
+  return { gapAt, leap, K, get on() { return !!A; }, get id() { return A ? A.id : ''; }, get t() { return A ? A.t : 0; }, T,
     // is something ahead before the next question's holds? then the question waits, he hurries
     wait(C) { const r = C.hr, next = nextStop(); return !!A || GAPS.some((g) => r <= g.from && next > g.from) || HOLDS.some((h) => !done.has(h.id) && r <= h.row && next > h.row); },
-    tick(E1, C, dt, rdt) { if (!A && C.st === 'idle' && !S.q) { const h = HOLDS.find((x) => x.row === C.hr && !done.has(x.id)); if (h && C.restT > 0.05) start(C, h); } if (A) { if (A.g) gapTick(C, rdt); else holdTick(C, dt); } },
+    tick(E1, C, dt, rdt) { if (!A && C.st === 'idle' && !S.q) { const h = HOLDS.find((x) => x.row === C.hr && !done.has(x.id)); if (h) start(C, h); } if (A) { if (A.g) gapTick(C, rdt); else holdTick(C, dt); } },
     after() { ropeTick(); }, look, shot: () => view, last: () => said,
     reset() { A = null; view = null; back = false; wasFall = null; done.clear(); S.hold = null; E.slow = 1; away(T.stones); away(T.ice); } };
 }
