@@ -6,7 +6,7 @@ import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { toyMaterial, applyToy, WORLDS } from '/sports/toy/toykit.js?v=4';
 import { MOODS } from '/sports/mood.js?v=4';
 import { makeSnowfall } from '/sports/xmas.js?v=3';
-import { makeCrowd } from '/sports/toy/crowd/toycrowd2.js?v=3';
+import { makeCrowd } from '/sports/toy/crowd/toycrowd2.js?v=4';
 import { G } from './pk2cam.js?v=1';
 
 const MODEL_V = 3, XMAS = /^(Tree|Presents|Garland|Snow)/, V3 = THREE.Vector3;
@@ -67,6 +67,7 @@ export async function makeWorld(E, o = {}) {
   W.net = makeNet(E, root);
   W.show = (side, on) => { W.hidden[side] = !on; if (side === 'back') CR[0].root.visible = !!on; };
   W.update = (dt, cam, him = null) => { W.net.update(dt); W.lod(cam); W.tickLamps(dt, cam); if (W.snow && W.snow.visible) W.snow.update(E.T, cam, E.renderer.getPixelRatio()); CR[1].update(dt, cam, him); if (CR[0].root.visible) CR[0].update(dt, cam, him); };
+  await Promise.all(CR.map((c) => c.ready));   // (their pictures are there before the loading screen goes)
   return W;
 }
 
