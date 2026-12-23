@@ -16,7 +16,7 @@ import { makeToyFx } from '../toy/toyfx.js?v=5';
 import { makeFastAsk } from '../toy/toyask.js?v=3';
 import { makeScreens } from '../toy/toyui.js?v=2';
 import { makePodium } from '../toy/toypodium.js?v=3';
-import { hallLight, makeHall, HALL_SUN } from './dt2hall.js?v=1';
+import { hallLight, makeHall, HALL_SUN } from './dt2hall.js?v=2';
 import { makeSound } from './dt2snd.js?v=1';
 
 hallLight(TK.WORLDS, MOODS);   // (before the engine makes its light)

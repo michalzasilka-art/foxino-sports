@@ -1,11 +1,11 @@
 // THE CROWD for every game, second edition (Blender H, 23 Dec 2026): people like good vinyl toys. The page: CROWD-USE.md. The calls are those of toycrowd.js
-//   import { makeCrowd, rows, table, bank, group, steps } from '/sports/toy/crowd/toycrowd2.js?v=2';
+//   import { makeCrowd, rows, table, bank, group, steps } from '/sports/toy/crowd/toycrowd2.js?v=3';
 //   const CR = makeCrowd(E, seats, { toyMaterial, season: 'summer', colors: 'tennis', low });   await CR.ready;
 //   every frame: CR.update(dt, camera, him);      CR.cheer(1);  CR.wave();  CR.sing(true);  CR.hush(true);
 // How they are made: every person has real joints (hip, spine, shoulders, elbows, hands, knees), worked out in the vertex shader. On each limb lies a picture of a finely modelled piece (Blender, blender/fans),
 // with the direction of its surface in it, so the game's own light, highlight and rim fall on round shapes. 11 pictures = 22 triangles for a person, no corner anywhere.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { FANS } from './fansdata.js?v=2';
+import { FANS } from './fansdata.js?v=3';
 
 const TAU = Math.PI * 2, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), dice = (a) => () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
 
@@ -21,11 +21,12 @@ const SMALL = typeof screen !== 'undefined' && Math.min(screen.width, screen.hei
 function sheet(season, low) {
   season = season === 'winter' && FANS.winter ? 'winter' : 'summer'; low = (low || SMALL) && FANS.low;
   const key = season + (low ? '-low' : ''); if (SHEETS[key]) return SHEETS[key];
-  const D = FANS[season], S = (SHEETS[key] = { D, row: {} }), url = (n) => new URL(`./${season}-${n}${low ? '-low' : ''}.webp?v=${FANS.v}`, import.meta.url).href;
+  const D = FANS[season], S = (SHEETS[key] = { D, row: {}, cold: season === 'winter' }), url = (n) => new URL(`./${season}-${n}${low ? '-low' : ''}.webp?v=${FANS.v}`, import.meta.url).href;
   const rows = [], put = (name, cells, c) => { S.row[name] = rows.length; rows.push([...cells, ...Array(9 - cells.length).fill(cells[0]), [c[0], c[1], 0, 0], [...D.box[name[0] === 'h' ? name.slice(2) : name], 0]]); };
   for (const n in D.heads) put('h:' + n, [...HV.map((v) => D.cells[`h:${n}:${v}`]), ...[0, 30, 60].map((v) => D.cells[`j:${n}:${v}`])], [0, 0.045]);
   for (const n in D.torsos) { put('t:' + n, TV.map((v) => D.cells[`t:${n}:${v}`]), [0, 0.83]); rows[rows.length - 1][9] = D.torsos[n].slice(2, 6); }
   for (const k in D.cells) { const [a, n, v] = k.split(':'); if ((a === 'l' || a === 'p') && v === '0') put(a + ':' + n, D.cells[`l:${n}:90`] ? [0, 90, 180].map((q) => D.cells[`l:${n}:${q}`]) : [D.cells[k]], D.mid[a + ':' + n]); }
+  for (const n in D.heads) if (D.mid['m:' + n]) put('m:' + n, [0, 45, 200, 245].map((v) => D.cells[`m:${n}:${v}`]), D.mid['m:' + n]);
   const A = new Float32Array(rows.length * 44); rows.forEach((r, i) => r.forEach((c, j) => A.set(c, i * 44 + j * 4)));
   S.cells = new THREE.DataTexture(A, 11, rows.length, THREE.RGBAFormat, THREE.FloatType); S.cells.needsUpdate = true;
   const load = (n) => new Promise((ok, no) => { const t = new THREE.TextureLoader().load(url(n), ok, undefined, no); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = low ? 1 : 4; if (low && n === 'b') { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } S[n] = t; });
@@ -36,10 +37,11 @@ function sheet(season, low) {
 // loadFans('summer', low): the sheets can already come while the game loads other things. makeCrowd() waits for the same ones: await CR.ready
 export const loadFans = (season = 'summer', low = false) => sheet(season, low).ready;
 
-const N = 11, HEAD = `uniform highp sampler2D uPeople, uCells; uniform float uCT, uIdle, uSync, uLook, uPPM, uCalm; uniform vec4 uJoy, uWave; uniform vec3 uHim, uKinds[12]; attribute float iId;
+const N = 11, HEAD = `uniform highp sampler2D uPeople, uCells; uniform float uCT, uIdle, uSync, uLook, uPPM, uCalm; uniform vec4 uJoy, uWave; uniform vec3 uHim, uKinds[9]; attribute float iId;
 flat varying vec4 vCa, vCb; flat varying vec4 vC1; flat varying vec3 vC2, vC3, vR, vU; flat varying vec4 vPar, vWd; varying vec2 vLoc;
 const float LU = 0.26, LF = 0.28, LT = 0.28, LS = 0.30, PI9 = 3.14159265;
 const int FRONT[11] = int[11](0, 1, 2, 3, 9, 8, 4, 5, 6, 7, 10), SIDE[11] = int[11](0, 1, 2, 3, 4, 5, 9, 8, 6, 7, 10), BACK[11] = int[11](0, 1, 2, 3, 10, 5, 4, 7, 6, 8, 9);
+const int FF[6] = int[6](11, 9, 8, 5, 7, 10), FS[6] = int[6](11, 5, 9, 8, 7, 10), FB[6] = int[6](11, 10, 5, 7, 8, 9);      // (people far away: both legs in one picture, straight arms)
 vec4 who(int k) { int i = int(iId + 0.5); return texelFetch(uPeople, ivec2((i % 56) * 9 + k, i / 56), 0); }
 vec3 bend(vec3 S, vec3 T, vec3 pole, float a, float b) {   // where the elbow (the knee) is
   vec3 d = T - S; float l = clamp(length(d), 0.05, a + b - 0.004), h = (a * a - b * b + l * l) / (2.0 * l); d = normalize(d); vec3 p = normalize(pole - d * dot(pole, d)); return S + d * h + p * sqrt(max(0.0, a * a - h * h)); }
@@ -70,7 +72,11 @@ float win(float w, float a, float b, float s) { return smoothstep(a, a + s, w) *
   else if (k == 4) { aR = mix(sR + vec3(-0.10, -0.16, 0.30), sR + vec3(-0.13 + 0.07 * s1, 0.40, 0.10), g); bR = sR + vec3(-0.10 + 0.11 * s1, 0.46, 0.08); }   // the foam hand
   else if (k == 5) { aR = sR + vec3(-0.10, -0.10 + 0.02 * slow, 0.30); bR = sR + vec3(-0.15 + 0.06 * s1, 0.38, 0.14); bL = mix(hL, upL, 0.8); }               // the flag
   else if (k == 6) { aL = neck + vec3(0.285, -0.17 + 0.10 * g, 0.22); aR = neck + vec3(-0.285, -0.17 + 0.10 * g, 0.22); bL = neck + vec3(0.32, 0.50 + 0.03 * s1, 0.05); bR = neck + vec3(-0.32, 0.50 - 0.03 * s1, 0.05); }   // the scarf
-  else if (k == 7) { float e = win(fract(uCT / 2.6 + ph), 0.15, 0.62, 0.16) * uIdle; aL = neck + vec3(0.075, -0.24, 0.235); aR = neck + mix(vec3(-0.03, -0.10, 0.25), vec3(-0.045, 0.135, 0.255), e); bL = aL + vec3(0.05, 0.05, 0.0); }   // popcorn
+  else if (k == 7) { float e = win(fract(uCT / 2.6 + ph), 0.15, 0.62, 0.16) * uIdle; aL = neck + vec3(0.075, -0.24, 0.235); aR = neck + mix(vec3(-0.03, -0.10, 0.25), vec3(-0.045, 0.135, 0.255), e); bL = aL + vec3(0.05, 0.05, 0.0);
+    #ifdef FAN_COLD
+      aL = neck + mix(vec3(0.075, -0.22, 0.235), vec3(0.075, 0.075, 0.275), e); aR = aL * X + vec3(2.0 * neck.x, 0.0, 0.0);
+    #endif
+    }   // popcorn, or a mug of cocoa
   else if (k == 8) { float e = 1.0 - g * 0.9; aL = neck + mix(vec3(0.07, -0.12, 0.25), vec3(0.062, 0.262 * hs, 0.30), e); aR = neck + mix(vec3(-0.07, -0.12, 0.25), vec3(-0.062, 0.262 * hs, 0.30), e); }   // binoculars
   else { aL = mix(hL, sL + hipL, 0.8); aR = mix(hR, sR + vec3(-0.02, 0.05, 0.50), g); }                                           // points at the ball
   hL = mix(aL, bL, up); hR = mix(aR, bR, up); float rl = smoothstep(-0.1, 0.3, hL.y - sL.y), rr9 = smoothstep(-0.1, 0.3, hR.y - sR.y); sL.y += 0.05 * rl; sR.y += 0.05 * rr9;      // (a raised arm lifts its shoulder, the elbow goes out)
@@ -78,13 +84,17 @@ float win(float w, float a, float b, float s) { return smoothstep(a, a + s, w) *
   vec3 eL = bend(sL, hL, pL, LU * sL9, LF * sL9), eR = bend(sR, hR, pR, LU * sR9, LF * sR9); hL = eL + normalize(hL - eL) * LF * sL9; hR = eR + normalize(hR - eR) * LF * sR9;
   // ---- which piece is this corner on
   vec3 E0 = normalize(eye - vec3(hip.x, 1.0, hip.z)); float lens = atan(E0.x, E0.z), al = abs(lens), nr = lens >= 0.0 ? 1.0 : -1.0;   // (nr: the lens stands at his left = 1)
-  int slot = int(position.z + 0.5), part = al < 0.85 ? FRONT[slot] : al < 1.95 ? SIDE[slot] : BACK[slot], row = 0, ca = 0, cb = 0; vec2 cn = position.xy;
-  float bias = 0.012 * float(slot), my = 1.0, L = 0.0, mx = 0.0, big = 1.0; vec3 O = vec3(0), U = vec3(0, 1, 0), Wx = vec3(0), A = vec3(0), B = vec3(0), P, W, Fd; bool show = true, wide = true; vec4 par = vec4(0), G = vec4(0); vec2 iw = vec2(0); vWd = vec4(0.225); vec3 C1 = p4.rgb, C2 = vec3(1.0);
+  int slot = int(position.z + 0.5), row = 0, ca = 0, cb = 0; bool away = slot > 19; if (away) slot -= 20; int part = slot > 19 ? 12 : away ? (al < 0.85 ? FF[slot] : al < 1.95 ? FS[slot] : FB[slot]) : al < 0.85 ? FRONT[slot] : al < 1.95 ? SIDE[slot] : BACK[slot]; vec2 cn = position.xy;
+  float bias = 0.012 * float(slot), my = 1.0, L = 0.0, mx = 0.0, big = 1.0; vec3 O = vec3(0), U = vec3(0, 1, 0), Wx = vec3(0), A = vec3(0), B = vec3(0), P, W, Fd; bool show = true, wide = true; vec4 par = vec4(0), G = vec4(0); vec2 iw = vec2(0); vWd = vec4(0.225); vec3 C1 = p4.rgb, C2 = vec3(1.0), C3 = vec3(-1.0);
   if (part < 4) { float s = part < 2 ? -nr : nr; bool thigh = part == 1 || part == 3; wide = false;
     vec3 H = hip + vec3(0.088 * s, 0.0, 0.0), F = vec3((0.105 + 0.03 * fract(ph * 9.0)) * s, 0.08 + hop, 0.02 * s * slow2), K = bend(H, F, vec3(0.25 * s, 0.0, 1.0), LT, LS); F = K + normalize(F - K) * LS;
     A = thigh ? H : K; B = thigh ? K : F; L = thigh ? LT : LS; if (thigh) bias -= 0.17 * (1.0 - sit); vec3 kd = uKinds[int(p3.z + 0.5)]; row = int((thigh ? kd.x : kd.y) + 0.5); my = s; C1 = p6.rgb; C2 = p7.rgb;
-    if (!thigh) { ca = cb = al < 0.8 ? 0 : al < 2.35 ? 1 : 2; if (ca == 1) my = nr; if (p3.z > 0.5) C1 = vec3(p4.w, p5.w, p6.w); else C2 = vec3(1.0); } }
-  else if (part < 8) { float s = part < 6 ? -nr : nr; bool ua = part == 4 || part == 6; wide = false; vec3 S = s > 0.0 ? sL : sR, El = s > 0.0 ? eL : eR, H = s > 0.0 ? hL : hR; A = ua ? S : El; B = ua ? El : H; L = ua ? LU : LF; C2 = p7.rgb; my = al < 1.6 ? s : -s;
+    if (!thigh) { ca = cb = al < 0.8 ? 0 : al < 2.35 ? 1 : 2; if (ca == 1) my = nr; if (p3.z > 0.5) C1 = vec3(p4.w, p5.w, p6.w); else C2 = vec3(1.0);
+    #ifdef FAN_COLD
+      C3 = vec3(1.0); if (p3.z > 0.5) { C2 = C1; C1 = p6.rgb; }
+    #endif
+    } }
+  else if (part < 8) { float s = part < 6 ? -nr : nr; bool ua = part == 4 || part == 6; wide = false; vec3 S = s > 0.0 ? sL : sR, El = s > 0.0 ? eL : eR, H = s > 0.0 ? hL : hR; A = ua || away ? S : El; B = ua ? El : H; L = ua ? LU : LF; C2 = p7.rgb; my = al < 1.6 ? s : -s;
     bool fist = k == 3 || k == 6 || k == 8 || ((k == 4 || k == 5) && s < 0.0); vec3 kd = ua ? uKinds[3] : fist ? uKinds[5] : uKinds[4]; row = int((p3.y > 0.5 ? kd.y : kd.x) + 0.5); }
   else if (part == 8) { row = int(p2.z + 0.5); G = texelFetch(uCells, ivec2(9, row), 0); O = hip - ax * 0.66; U = ax; float a = al * 4.0 / PI9; ca = int(min(floor(a), 3.0)); cb = ca + 1; mx = a - float(ca); par = vec4((a - float(ca)) * PI9 / 4.0, (a - float(cb)) * PI9 / 4.0, 0.0, 1.0); my = nr; bias += 0.10 * sin(al);
     vec2 rr = G.zw; vWd = vec4(vec2(wid(float(ca) * PI9 / 4.0, rr.x), wid(float(ca) * PI9 / 4.0, rr.y)) * G.xy, vec2(wid(float(cb) * PI9 / 4.0, rr.x), wid(float(cb) * PI9 / 4.0, rr.y)) * G.xy); iw = 1.0 / (G.xy * vec2(wid(al, rr.x), wid(al, rr.y))); G = vec4(0.0, 0.83, 0.0, 0.0); }
@@ -92,6 +102,14 @@ float win(float w, float a, float b, float s) { return smoothstep(a, a + s, w) *
     vec3 e = normalize(eye - O); float a = atan(e.x, e.z) - turn; a = atan(sin(a), cos(a)); my = a >= 0.0 ? 1.0 : -1.0; a = abs(a) * 180.0 / PI9; float f = a < 90.0 ? a / 30.0 : 3.0 + (a - 90.0) / 45.0; ca = int(min(floor(f), 4.0)); cb = ca + 1; mx = f - float(ca);
     float ga = ca < 3 ? 30.0 * float(ca) : 90.0 + 45.0 * float(ca - 3), gb = cb < 3 ? 30.0 * float(cb) : 90.0 + 45.0 * float(cb - 3); par = vec4(radians(a - ga), radians(a - gb), 1.0, 1.0); iw = vec2(1.0 / 0.225);
     if (up > 0.35 || (g > 0.5 && k != 7 && k != 8)) { if (ca < 3) ca += 6; if (cb < 3) cb += 6; } }                                  // (a big laugh when he cheers)
+  else if (part == 12) { row = int(abs(p7.w) + 0.5); ca = cb = (al < 0.4 ? 0 : 1) + (up > 0.45 ? 2 : 0); my = nr; big = 6.0; bias = 0.0; O = vec3(0.0, hop - land * 0.6, 0.0); U = normalize(vec3(-lean - 0.05 * up * s1, 1.0, 0.0)); C3 = p7.w < 0.0 ? p5.rgb : p8.rgb; }      // the mini: a whole person, two triangles
+  else if (part == 11) { row = int(uKinds[8][int(p3.z + 0.5)] + 0.5); ca = cb = al < 0.8 ? 0 : al < 2.35 ? 1 : 2; if (ca == 1) my = nr; bias -= 0.04 * (1.0 - sit); O = hip; U = vec3(0.0, (hip.y - hop) / 0.66, 0.0); C1 = p6.rgb; C3 = vec3(1.0); vec3 shoe = vec3(p4.w, p5.w, p6.w);
+    #ifdef FAN_COLD
+      if (p3.z > 0.5) C2 = shoe;
+    #else
+      if (p3.z > 0.5) { C2 = p7.rgb; C3 = shoe; }
+    #endif
+  }
   else if (k < 4 || k > 8) show = false;
   else { vec3 kd = k < 7 ? uKinds[6] : uKinds[7]; row = int((k == 4 || k == 7 ? kd.x : k == 5 || k == 8 ? kd.y : kd.z) + 0.5); if (k == 4) C1 = p5.rgb; vec3 fd = normalize(hR - eR); bias += 0.05;
     if (k == 4) { O = hR - fd * 0.03; U = normalize(fd + vec3(0.0, 0.35, 0.0)); } else if (k == 5) { O = hR; U = normalize(vec3(0.34 * c1 * (0.35 + 0.65 * up) - 0.07, 1.0, 0.12)); my = -1.0; } else if (k == 7) { O = hL + vec3(-0.075, 0.02, 0.05); U = ax; } else if (k == 8) { O = (hL + hR) * 0.5 + vec3(0.0, 0.02, 0.02); U = ax; } else { O = (hL + hR) * 0.5; Wx = hL - hR; } }
@@ -103,7 +121,7 @@ float win(float w, float a, float b, float s) { return smoothstep(a, a + s, w) *
   #ifdef FAN_HALL
     { vec3 hl = uHall; for (int i = 0; i < 7; i++) hl += uSpotC[i] * uSpot[i].w * (1.0 - smoothstep(0.45, 1.0, distance(p0.xz, uSpot[i].xy) / uSpot[i].z)); dim *= hl; }
   #endif
-  vC1 = vec4(C1 * dim, uCalm * smoothstep(1.4, 4.4, p8.w)); vC2 = C2 * dim; vC3 = part == 9 ? p8.rgb * dim : (vC1.rgb + vC2) * 0.5; P += normalize(eye - P) * bias; if (!show) P = vec3(0.0); P *= p1.x; transformed = vec3(P.x * cy + P.z * sy, P.y, P.z * cy - P.x * sy) + p0.xyz;
+  vC1 = vec4(C1 * dim, uCalm * smoothstep(1.4, 4.4, p8.w)); vC2 = C2 * dim; vC3 = part == 9 ? p8.rgb * dim : C3.x < 0.0 ? (vC1.rgb + vC2) * 0.5 : C3 * dim; P += normalize(eye - P) * bias; if (!show) P = vec3(0.0); P *= p1.x; transformed = vec3(P.x * cy + P.z * sy, P.y, P.z * cy - P.x * sy) + p0.xyz;
   mat3 Y = mat3(cy, 0.0, -sy, 0.0, 1.0, 0.0, sy, 0.0, cy), VM = mat3(viewMatrix); vR = VM * (Y * (W * my)); vU = VM * (Y * U); }`,
 FHEAD = `#ifdef FAN_HALF
 #define EDGE 2.0
@@ -128,7 +146,7 @@ vec2 fanAt(vec2 c, float d, float kd, vec2 l, vec2 w) {
 export function makeCrowd(E, seats, o = {}) {
   const low = !!o.low, S = sheet(o.season, low), D = S.D, pal = typeof o.colors === 'object' ? o.colors : COLORS[o.colors || 'darts'], plain = { ...PLAIN, ...(pal.plain || {}) }, legs = pal.legs || LEGS, share = pal.share ?? 0.8, T = pal.teams;
   const rnd = dice((o.seed || 1) * 7919 + 3), of = (L) => L[Math.floor(rnd() * L.length)], lin = new Map(), col = (h) => { if (!lin.has(h)) lin.set(h, new THREE.Color(h)); return lin.get(h); };
-  const HN = Object.keys(D.heads), kids = HN.filter((n) => D.heads[n][1]), grown = HN.filter((n) => !D.heads[n][1]), TN = Object.keys(D.torsos), oldies = ['cardigan', 'polo', 'shirt'].filter((n) => D.torsos[n]);
+  const HN = Object.keys(D.heads), kids = HN.filter((n) => D.heads[n][1]), grown = HN.filter((n) => !D.heads[n][1]), TN = Object.keys(D.torsos), oldies = ['cardigan', 'polo', 'shirt', 'wrap', 'toggle', 'parka', 'jumper'].filter((n) => D.torsos[n]);
   const KINDS = { 0: 24, 1: 16, 2: 14, 3: 12, 4: 5, 5: 5, 6: 7, 7: 6, 8: 4, 9: 7, ...(o.kinds || {}) }, sum = Object.values(KINDS).reduce((a, b) => a + b, 0), near = new Map(), CS = 4.5, key = (x, z) => Math.floor(x / CS) + ',' + Math.floor(z / CS);
   const levels = [...new Set(seats.map((s) => Math.round(s.y * 10)))].sort((a, b) => a - b), rowOf = (s) => s.row ?? (levels.length < 40 && levels.length < seats.length / 4 ? levels.indexOf(Math.round(s.y * 10)) : 0);
   // of all the faces (hair colours, shirts) the one whose twin sits farthest away; a little chance on top
@@ -138,25 +156,25 @@ export function makeCrowd(E, seats, o = {}) {
     let r = rnd() * sum, k = 0; for (const q in KINDS) { r -= KINDS[q]; if (r <= 0) { k = +q; break; } }
     const team = s.team ?? Math.floor(rnd() * T.length), t = rnd() < share ? { ...plain, ...T[team] } : plain, child = kids.length > 0 && rnd() < (o.children ?? 0.2), B = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const p of near.get(key(s.x + a * CS, s.z + b * CS)) || []) B.push({ p, d: Math.hypot(p.x - s.x, p.z - s.z) });
     const head = far(child ? kids : grown, B, (p, h) => p.head === h), hair = far(D.heads[head][3], B, (p, h) => p.head === head && p.hair === h), body = far(D.heads[head][2] && oldies.length ? oldies : TN, B, (p, b) => p.body === b), hats = rnd() < 0.4 ? [...plain.hat, ...plain.accent, ...t.accent] : t.hat;
-    const c = { coat: far(t.coat, B, (p, h) => p.c.coat === h && p.body === body), accent: of(t.accent), legs: of(legs) }; c.hat = far(hats.length > 1 ? hats.filter((h) => h !== c.coat) : hats, B, (p, h) => p.head === head && p.c.hat === h);
-    const p = { ...s, i, k, team, head, hair, body, child, row: rowOf(s), size: (child ? 0.72 + 0.1 * rnd() : 0.98 + 0.16 * rnd()) * (o.size || 1), hs: child ? 1.2 : 1, ph: rnd(), th: rnd(), sit: s.sit ? (rnd() < (o.sit ?? 0.5) ? 1 : 0) : 0, c }, at = key(s.x, s.z); if (!near.has(at)) near.set(at, []); near.get(at).push(p); return p; });
+    const c = { coat: far(t.coat, B, (p, h) => p.c.coat === h && p.body === body), accent: of(t.accent), legs: of(legs) }; c.mitt = far([...t.accent, ...plain.accent, ...t.hat].filter((h) => h !== c.coat), B, (p, h) => p.c.mitt === h); c.hat = far(hats.length > 1 ? hats.filter((h) => h !== c.coat) : hats, B, (p, h) => p.head === head && p.c.hat === h);
+    const p = { ...s, fx: Math.sin(s.face), fz: Math.cos(s.face), i, k, team, head, hair, body, child, row: rowOf(s), size: (child ? 0.72 + 0.1 * rnd() : 0.98 + 0.16 * rnd()) * (o.size || 1), hs: child ? 1.2 : 1, ph: rnd(), th: rnd(), sit: s.sit ? (rnd() < (o.sit ?? 0.5) ? 1 : 0) : 0, c }, at = key(s.x, s.z); if (!near.has(at)) near.set(at, []); near.get(at).push(p); return p; });
   const NP = P.length, TW = 504, TH = Math.max(1, Math.ceil(NP / 56)), W = new Float32Array(TW * TH * 4), white = new THREE.Color(0xf6f2ff), V3 = (...a) => new THREE.Vector3(...a), R = (n) => S.row[n] ?? 0;
-  P.forEach((p, i) => { const [sl, lg] = D.torsos[p.body], C = col(p.c.coat), H = col(p.c.hat), L = lg === 'denim' ? col(0x3f62b4) : col(p.c.legs), K = col(D.heads[p.head][0]), I = col(p.hair), sh = rnd() < 0.5 ? white : col(p.c.accent);
-    W.set([p.x, p.y, p.z, p.face, p.size, p.ph, p.th, p.u || 0, p.team, R('h:' + p.head), R('t:' + p.body), p.k, p.hs, sl === 'long' ? 1 : 0, lg === 'shorts' ? 1 : lg === 'bare' ? 2 : 0, p.sit, C.r, C.g, C.b, sh.r, H.r, H.g, H.b, sh.g, L.r, L.g, L.b, sh.b, K.r, K.g, K.b, 1, I.r, I.g, I.b, p.row], (Math.floor(i / 56) * TW + (i % 56) * 9) * 4); });
+  P.forEach((p, i) => { const [sl, lg] = D.torsos[p.body], C = col(p.c.coat), H = col(p.c.hat), L = lg === 'denim' ? col(0x3f62b4) : col(p.c.legs), K = col(S.cold ? p.c.mitt : D.heads[p.head][0]), I = col(p.hair ?? p.c.hat), sh = rnd() < 0.5 ? white : col(p.c.accent);
+    W.set([p.x, p.y, p.z, p.face, p.size, p.ph, p.th, p.u || 0, p.team, R('h:' + p.head), R('t:' + p.body), p.k, p.hs, sl === 'long' ? 1 : 0, lg === 'shorts' ? 1 : lg === 'bare' ? 2 : 0, p.sit, C.r, C.g, C.b, sh.r, H.r, H.g, H.b, sh.g, L.r, L.g, L.b, sh.b, K.r, K.g, K.b, R('m:' + p.head) * (D.heads[p.head][4] ? -1 : 1), I.r, I.g, I.b, p.row], (Math.floor(i / 56) * TW + (i % 56) * 9) * 4); });
   const people = new THREE.DataTexture(W, TW, TH, THREE.RGBAFormat, THREE.FloatType); people.needsUpdate = true;
   // ---------- the material: the toy plastic of the kit; its colour, cover and roundness come from the pictures, the movement from the vertex shader
   const U = { uCT: { value: 0 }, uCalm: { value: o.calm ?? 0.5 }, uHaze: { value: new THREE.Color(o.haze ?? 0x7a68c4) }, uIdle: { value: 1 }, uSync: { value: 0 }, uLook: { value: 0 }, uJoy: { value: new THREE.Vector4() }, uWave: { value: new THREE.Vector4(0, 0, 0.06, 0) }, uHim: { value: V3() }, uPeople: { value: people }, uCells: { value: S.cells }, uSheetA: { value: S.a }, uSheetB: { value: S.b }, uPPM: { value: D.ppm }, uSheet: { value: new THREE.Vector2(D.w, D.h) },
-    uKinds: { value: [V3(R('l:th_long'), R('l:sh_long')), V3(R('l:th_shorts'), R('l:sh_bare')), V3(R('l:th_bare'), R('l:sh_bare')), V3(R('l:ua_short'), R('l:ua_long')), V3(R('l:fa_bare'), R('l:fa_long')), V3(R('l:fa_bare_fist'), R('l:fa_long_fist')), V3(R('p:foam'), R('p:flag'), R('p:scarf')), V3(R('p:popcorn'), R('p:binoculars')), V3(), V3(), V3(), V3()] } };
+    uKinds: { value: [V3(R('l:th_long'), R('l:sh_long')), V3(R('l:th_shorts'), R('l:sh_bare')), V3(R('l:th_bare'), R('l:sh_bare')), V3(R('l:ua_short'), R('l:ua_long')), V3(R('l:fa_bare'), R('l:fa_long')), V3(R('l:fa_bare_fist'), R('l:fa_long_fist')), V3(R('p:foam'), R('p:flag'), R('p:scarf')), V3(R('p:popcorn'), R('p:binoculars')), V3(R('l:pair_long'), R('l:pair_shorts'), R('l:pair_bare'))] } };
   const mat = o.material || (o.toyMaterial ? o.toyMaterial('plastic', { cap: 0.16, rim: 0.2, own: true, keep: o.keep || 0 }) : new THREE.MeshLambertMaterial()); mat.name = 'Crowd'; mat.transparent = false; mat.alphaToCoverage = true; mat.side = THREE.DoubleSide; mat.forceSinglePass = true;
   mat.blending = THREE.CustomBlending; mat.blendSrc = THREE.OneFactor; mat.blendDst = THREE.ZeroFactor; mat.blendSrcAlpha = THREE.ZeroFactor; mat.blendDstAlpha = THREE.OneFactor;      // (the page behind the canvas never shines through)
  
-  mat.defines = { ...(mat.defines || {}), ...(low ? { FAN_LOW: '' } : {}), ...(low || SMALL ? { FAN_HALF: '' } : {}), ...(o.hall ? { FAN_HALL: '' } : {}) }; const f0 = mat.onBeforeCompile, k0 = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
+  mat.defines = { ...(mat.defines || {}), ...(low ? { FAN_LOW: '' } : {}), ...(low || SMALL ? { FAN_HALF: '' } : {}), ...(S.cold ? { FAN_COLD: '' } : {}), ...(o.hall ? { FAN_HALL: '' } : {}) }; const f0 = mat.onBeforeCompile, k0 = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
   mat.onBeforeCompile = (sh, r) => { if (f0) f0.call(mat, sh, r); Object.assign(sh.uniforms, U, o.hall || {}); sh.vertexShader = (o.hall ? HALL.head : '') + HEAD + sh.vertexShader.replace('#include <begin_vertex>', BODY); sh.fragmentShader = FHEAD + sh.fragmentShader.replace('#include <color_fragment>', FBODY).replace('#include <normal_fragment_begin>', 'vec3 vF9 = cross(vR, vU); if (dot(vF9, vViewPosition) < 0.0) vF9 = -vF9; vec3 normal = normalize(vR * fanN.x + vU * fanN.y + vF9 * fanN.z), nonPerturbedNormal = normal;'); }; mat.customProgramCacheKey = () => k0 + 'fans1' + (o.hall ? 'h' : '');
 
   // ---------- one shape for everybody, drawn once with a list of who is in the picture, the nearest first (after all other solid things, so nobody is painted who stands behind something)
-  const root = new THREE.Group(); root.name = 'crowd'; (o.parent || E.scene).add(root); const pos = [], idx = []; for (let s = N - 1; s >= 0; s--) { pos.push(-0.5, 0, s, 0.5, 0, s, 0.5, 1, s, -0.5, 1, s); const v = (N - 1 - s) * 4; idx.push(v, v + 1, v + 2, v, v + 2, v + 3); }
-  const G = new THREE.InstancedBufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 2 ? 1 : 0)), 3)); G.setIndex(idx); const ids = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, NP)), 1); ids.setUsage(THREE.DynamicDrawUsage); G.setAttribute('iId', ids); G.instanceCount = 0;
-  const M = new THREE.Mesh(G, mat); M.name = 'crowd_people'; M.frustumCulled = false; M.castShadow = M.receiveShadow = false; M.userData.noCast = true; M.matrixAutoUpdate = false; M.renderOrder = 1; root.add(M);
+  const root = new THREE.Group(); root.name = 'crowd'; (o.parent || E.scene).add(root); const shape = (n, z0) => { const pos = [], idx = [], G = new THREE.InstancedBufferGeometry(); for (let s = n - 1; s >= 0; s--) { pos.push(-0.5, 0, z0 + s, 0.5, 0, z0 + s, 0.5, 1, z0 + s, -0.5, 1, z0 + s); const v = (n - 1 - s) * 4; idx.push(v, v + 1, v + 2, v, v + 2, v + 3); }
+    G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 2 ? 1 : 0)), 3)); G.setIndex(idx); const ids = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, NP)), 1); ids.setUsage(THREE.DynamicDrawUsage); G.setAttribute('iId', ids); G.instanceCount = 0;
+    const M = new THREE.Mesh(G, mat); M.name = z0 > 39 ? 'crowd_mini' : z0 ? 'crowd_far' : 'crowd_people'; M.frustumCulled = false; M.castShadow = M.receiveShadow = false; M.userData.noCast = true; M.matrixAutoUpdate = false; M.renderOrder = 1 + z0 / 2000; root.add(M); return { G, M, ids, n: 0, set() { ids.clearUpdateRanges(); ids.addUpdateRange(0, this.n); ids.needsUpdate = this.n > 0; G.instanceCount = this.n; M.visible = this.n > 0; } }; }, NEAR = shape(N, 0), AWAY = shape(6, 20), MINI = shape(1, 40);
   const ready = S.ready.then(() => { if (E.renderer) { E.renderer.initTexture(S.a); E.renderer.initTexture(S.b); } }, (e) => console.warn('crowd pictures', e));
   const cells = new Map(); for (const p of P) { const k = Math.floor(p.x / 4) + ',' + Math.floor(p.z / 4); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(p); }
   const CL = [...cells.values()].map((L) => { const b = new THREE.Box3(); for (const p of L) b.expandByPoint(V3(p.x, p.y, p.z)).expandByPoint(V3(p.x, p.y + 1.9 * p.size, p.z)); const s = b.getBoundingSphere(new THREE.Sphere()); s.radius += 0.45; return { L, s }; });
@@ -171,8 +189,9 @@ export function makeCrowd(E, seats, o = {}) {
     wave(sec = 5, times = 1) { wv = { t: 0, sec, times }; }, sing(on = true) { sing = on ? 1 : 0; }, hush(on = true) { still = on ? 1 : 0; if (on) joy.fill(0); },
     calm(k) { U.uCalm.value = k; },          // 0 = the whole stand in full light, 1 = the rows from the fourth upwards darker and softer, so that ball and hero stand out (0.5 as it starts)
     build() {},          // (nothing to build any more: kept for the old calls)
-    pick(e, frustum = null) { const L = []; for (const c of CL) if (!frustum || frustum.intersectsSphere(c.s)) for (const p of c.L) { p.d = (p.x - e.x) ** 2 + (p.z - e.z) ** 2; L.push(p); }
-      L.sort((a, b) => a.d - b.d); const A = ids.array; for (let i = 0; i < L.length; i++) A[i] = L[i].i; ids.clearUpdateRanges(); ids.addUpdateRange(0, L.length); ids.needsUpdate = true; G.instanceCount = L.length; CR.tris = L.length * N * 2; CR.draws = L.length ? 1 : 0; M.visible = L.length > 0; },
+    // reach, tiny: beyond them (metres, for a grown-up) a person is smaller than 44 / 24 points on the screen and gets 12 / 2 triangles instead of 22. Who is seen from behind never becomes a mini
+    pick(e, frustum = null, reach = Infinity, tiny = Infinity) { const L = []; for (const c of CL) if (!frustum || frustum.intersectsSphere(c.s)) for (const p of c.L) { p.d = (p.x - e.x) ** 2 + (p.z - e.z) ** 2; L.push(p); }
+      L.sort((a, b) => a.d - b.d); NEAR.n = AWAY.n = MINI.n = 0; for (const p of L) { const q = p.d < (reach * p.size) ** 2 ? NEAR : p.d < (tiny * p.size) ** 2 || (e.x - p.x) * p.fx + (e.z - p.z) * p.fz < -0.5 * Math.sqrt(p.d) ? AWAY : MINI; q.ids.array[q.n++] = p.i; } NEAR.set(); AWAY.set(); MINI.set(); CR.tris = NEAR.n * N * 2 + AWAY.n * 12 + MINI.n * 2; CR.draws = (NEAR.n > 0) + (AWAY.n > 0) + (MINI.n > 0); },
     update(dt, camera, him = null) {
       U.uCT.value = (U.uCT.value + dt) % 3600; for (let i = 0; i < 4; i++) { joy[i] = Math.max(0, joy[i] - dt * 1.35 / held); U.uJoy.value.setComponent(i, step(U.uJoy.value.getComponent(i), still ? 0 : Math.max(base[i], Math.min(1, joy[i] * 1.6)), dt)); }
       U.uIdle.value = step(U.uIdle.value, still ? 0.12 : 1, dt); U.uSync.value = step(U.uSync.value, sing, dt); if (sing) for (let i = 0; i < 4; i++) U.uJoy.value.setComponent(i, Math.max(U.uJoy.value.getComponent(i), 0.6));
@@ -180,7 +199,7 @@ export function makeCrowd(E, seats, o = {}) {
       if (him) { U.uHim.value.copy(him); U.uLook.value = step(U.uLook.value, 1, dt); } else U.uLook.value = step(U.uLook.value, 0, dt);
       if (!sc) hook(); camera.updateMatrixWorld(); CR.see(camera); },
     // who is in this lens's picture. It comes by itself before every picture of the scene, also right after a cut (nothing to call)
-    see(camera) { M4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); if (!M4.equals(old)) { old.copy(M4); eye.setFromMatrixPosition(camera.matrixWorld); CR.pick(eye, fr.setFromProjectionMatrix(M4)); } },
-    dispose() { sc?.userData.fans?.delete(CR); G.dispose(); people.dispose(); root.removeFromParent(); mat.dispose(); } };
+    see(camera) { M4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); if (!M4.equals(old)) { old.copy(M4); eye.setFromMatrixPosition(camera.matrixWorld); const h = camera.projectionMatrix.elements[5] * (E.renderer?.domElement?.clientHeight || innerHeight) * 0.9; CR.pick(eye, fr.setFromProjectionMatrix(M4), h / (o.far || 44), h / (o.tiny || 24)); } },
+    dispose() { sc?.userData.fans?.delete(CR); NEAR.G.dispose(); AWAY.G.dispose(); MINI.G.dispose(); people.dispose(); root.removeFromParent(); mat.dispose(); } };
   return CR;
 }
