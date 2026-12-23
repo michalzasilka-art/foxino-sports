@@ -13,7 +13,7 @@ import { sfx, unlock, isMuted, setMuted } from './sound.js';
 import { makeStadium } from '/sports/toy/toystad.js?v=1';
 import * as C from './pk2cam.js?v=1';
 import * as L from './pk2logic.js?v=1';
-import { makeWorld } from './pk2world.js?v=1';
+import { makeWorld } from './pk2world.js?v=3';
 import { makeFox } from './pk2fox.js?v=2';
 import { makeFoxActor } from './pk2act.js?v=2';
 import { loadMoves } from './foxmoves.js?v=2';

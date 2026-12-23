@@ -15,6 +15,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { load as loadU, getJson, uFile } from '/sports/ultra.js?v=1';
+import { makeCrowd } from '../toy/crowd/toycrowd2.js?v=4';
 
 const FILE = '/sports/snow/models/hp3/arena-kit', BIG = '/sports/snow/models/hp3/arena-big', V = '?v=2', cl = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 const TINT = [];
@@ -35,10 +36,12 @@ export async function makeArena(E, T, o = {}) {
   const metres = (m) => { const a = m.geometry, b = new THREE.BufferGeometry(), nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld); for (const k in a.attributes) { const q = a.attributes[k]; if (k !== 'position' && k !== 'normal') { b.setAttribute(k, q); continue; } const f = new Float32Array(q.count * 3); for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i); if (k === 'position') v.applyMatrix4(m.matrixWorld); else v.applyMatrix3(nm).normalize(); v.toArray(f, i * 3); } b.setAttribute(k, new THREE.BufferAttribute(f, 3)); } b.setIndex(a.index); return b; };
 
   // ---------- a bucket for every piece and detail level: its shapes, and how many of them this frame shows
+  // (23 Dec 2026: the toy people of all games in winter clothes, sports/toy/crowd/CROWD-USE.md; o.people = 'old' or ?people=old: the small cardboard ones of the kit)
+  const NEW = (o.people || (typeof location !== 'undefined' && new URLSearchParams(location.search).get('people'))) !== 'old'; let CR = null;
   const B = {}, many = (n) => (/^fan/.test(n) ? K.seats.at.length * 16 : Math.max(1, ((K.pieces[n.replace(/_LOD\d$/, '').replace(/_back_/, '_').replace(/^(level)?crowd_([RL])_[ab]$/, (x, l, w) => (l || 'stand') + '_' + w)] || {}).place || []).length));
   const nodes = {}; for (const x of scenes) x.traverse((n) => { if (n.name && (K.pieces[n.name.replace(/_LOD\d$/, '')])) nodes[n.name] = n; });
   for (const [name, n] of Object.entries(nodes)) {
-    if (/^(ring|podium)(_LOD\d)?$/.test(name)) continue; const cap = many(name), parts = [], fan = /^fan/.test(name); let tri = 0;
+    if (/^(ring|podium)(_LOD\d)?$/.test(name) || (NEW && /^(fan|crowd_|levelcrowd)/.test(name))) continue; const cap = many(name), parts = [], fan = /^fan/.test(name); let tri = 0;
     n.traverse((m) => { if (!m.isMesh) return; const geo = metres(m);
       const im = new THREE.InstancedMesh(geo, mat(m.material, geo), cap); im.name = 'A_' + name; im.frustumCulled = false; im.castShadow = false; im.userData.noCast = true; im.receiveShadow = /^pipe/.test(name); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.visible = false;
       if (fan) { im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); im.instanceColor.setUsage(THREE.DynamicDrawUsage); } root.add(im); parts.push(im); tri += geo.index.count / 3; });
@@ -62,24 +65,30 @@ export async function makeArena(E, T, o = {}) {
     items.push(it); }
   let podium = null; if (nodes.podium) { podium = new THREE.Group(); podium.name = 'Podium'; nodes.podium.traverse((x) => { if (x.isMesh) { const w = new THREE.Mesh(metres(x), mat(x.material, x.geometry)); w.userData.noCast = true; podium.add(w); } }); }
 
+  if (NEW) { const seats = [], rows = []; for (const [r, x, , z] of K.seats.at) if (!rows[r]) rows[r] = [x, z]; const N = low ? 6 : 8, L = 8;   // (a stand is 8 m long; eight people in a row, on Low six)
+    for (const it of items) { if (it.ppl) { for (const p of it.ppl) seats.push({ x: p.x, y: p.y, z: p.z, face: p.face, row: 0, u: (it.s % 60) / 60, it }); continue; } if (!it.fans) continue;
+      const sd = it.side === 'R' ? 1 : -1, fall = it.kind === 'stand' ? K.fall : 0; rows.forEach(([x, z], r) => { for (let i = 0; i < N; i++) { const a = (i + 0.5 + (r % 2 ? 0.22 : -0.22) + (rnd() - 0.5) * 0.3) * L / N - L / 2; v.set(-sd * (x + (rnd() - 0.5) * 0.12), z - fall * a, a).applyMatrix4(it.m); seats.push({ x: v.x, y: v.y, z: v.z, face: it.h + sd * Math.PI / 2, row: r, u: ((it.s + a) % 60) / 60, it }); } }); }
+    CR = makeCrowd(E, seats, { toyMaterial: o.toyMaterial, season: 'winter', colors: 'halfpipe', low, parent: root, size: 1.16, calm: 0.22, far: 74, tiny: 42, show: (p) => p.it.open, ...(o.crowdOptions || {}) }); await CR.ready; }
+
   // ---------- every frame
   let t = 0, joy = 0, on = true, him = null; const hop = new THREE.Matrix4(), lift = (m, y) => { hop.copy(m); hop.elements[13] += y; return hop; }, S1 = new THREE.Vector3();
   const free = (x, z, r = 1) => !foot.some((F) => { const dx = x - F.x, dz = z - F.z; return Math.abs(dx * F.ux + dz * F.uz) < F.a + r && Math.abs(dx * F.uz - dz * F.ux) < F.b + r; });
-  const A = { root, free, lamps, solids, podium, fires: PTS.Fire, rockets: PTS.Rocket, searches: PTS.Search, signs: PTS.Sign, screens: PTS.Screen, tris: 0, kit: K, find: (n) => root.getObjectByName(n) || null, cheer(k = 1) { joy = Math.max(joy, k); },
-    update(rdt, h = null) { t += rdt; joy = Math.max(0, joy - rdt / 2.6); him = h; },
-    draw(s, cam = E.camera) { const near = s > K.pieces.pipe_in.place[0].s - FAR; if (!near && !on) return; on = near; for (const n in B) B[n].n = 0; A.tris = 0;
+  const A = { root, free, lamps, solids, podium, fires: PTS.Fire, rockets: PTS.Rocket, searches: PTS.Search, signs: PTS.Sign, screens: PTS.Screen, tris: 0, kit: K, find: (n) => root.getObjectByName(n) || null, cheer(k = 1) { joy = Math.max(joy, k); if (CR) CR.cheer(k); }, crowd: CR,
+    update(rdt, h = null) { t += rdt; joy = Math.max(0, joy - rdt / 2.6); him = h; if (CR && on) CR.update(rdt, E.camera, h); },
+    draw(s, cam = E.camera) { const near = s > K.pieces.pipe_in.place[0].s - FAR; if (!near && !on) return; on = near; for (const n in B) B[n].n = 0; A.tris = 0; if (CR) { CR.root.visible = near; for (const it of items) it.open = false; }
       cam.updateMatrixWorld(); eye.setFromMatrixPosition(cam.matrixWorld); fr.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
       const sees = (it) => near && it.s < s + FAR && fr.intersectsSphere(ball.set(it.c, it.r)), amp = 0.10 + 0.42 * joy;
       // people one by one: they hop, and turn towards him, but never further than 50 degrees (their backs are open)
       const crowd = (L) => { for (const f of L) { let a = 0; if (him) { a = Math.atan2(him.x - f.x, him.z - f.z) - f.face; a = cl(Math.atan2(Math.sin(a), Math.cos(a)), -0.9, 0.9); }
         const e = Math.hypot(eye.x - f.x, eye.y - f.y, eye.z - f.z); M.compose(v.set(f.x, f.y + amp * Math.abs(Math.sin(t * f.w + f.ph)), f.z), q.setFromAxisAngle(UP, f.face + a), S1.setScalar(f.k)); put(e < D.fan ? f.n : f.n + '_LOD1', M, f.c); } };
       for (const it of items) { if (!sees(it)) continue; const d = eye.distanceTo(it.o), n = it.name;
-        if (it.fans) { const h = it.h, F = it.kind, C = F === 'stand' ? 'crowd' : 'levelcrowd', back = (eye.x - it.o.x) * Math.sin(h) + (eye.z - it.o.z) * Math.cos(h) > 0, w = it.side, [d1, d2, d3] = D.stand;   // (back: the lens is further down the hill, so it needs the people who look that way)
+        if (it.fans) { const h = it.h, F = it.kind, C = F === 'stand' ? 'crowd' : 'levelcrowd', back = (eye.x - it.o.x) * Math.sin(h) + (eye.z - it.o.z) * Math.cos(h) > 0, w = it.side, [d1, d2, d3] = D.stand; if (CR && d < d3) { it.open = true; put(n, it.m); continue; }   // (back: the lens is further down the hill, so it needs the people who look that way)
           if (d >= d2) { put(back ? `${F}_back_${w}${d > d3 ? '_LOD1' : ''}` : `${F}_${w}_LOD${d > d3 ? 2 : 1}`, it.m); continue; }
           put(n, it.m); if (d >= d1) { const b = back ? 'back_' : ''; put(`${C}_${b}${w}_a`, lift(it.m, amp * Math.abs(Math.sin(t * 5.2 + it.ph)))); put(`${C}_${b}${w}_b`, lift(it.m, amp * Math.abs(Math.cos(t * 4.6 + it.ph)))); continue; }
           crowd(it.fans); continue; }
-        if (/^pipe_track/.test(n)) { if (d < D.pipe_track) put(n, it.m); } else if (n === 'mast') put(d < D.mast[0] ? n : d < D.mast[1] ? 'mast_LOD1' : 'mast_LOD2', it.m); else if (D[n]) { const near2 = d < D[n]; put(near2 ? n : n + '_LOD1', it.m); if (near2 && it.ppl) crowd(it.ppl); } else put(n, it.m); }
+        if (/^pipe_track/.test(n)) { if (d < D.pipe_track) put(n, it.m); } else if (n === 'mast') put(d < D.mast[0] ? n : d < D.mast[1] ? 'mast_LOD1' : 'mast_LOD2', it.m); else if (CR && it.ppl) { it.open = true; put(n, it.m); } else if (D[n]) { const near2 = d < D[n]; put(near2 ? n : n + '_LOD1', it.m); if (near2 && it.ppl) crowd(it.ppl); } else put(n, it.m); }
       for (const it of rings) { it.G.visible = near && it.s < s + FAR; if (!it.G.visible) continue; const l = eye.distanceTo(it.o) < D.ring ? 0 : 1; it.lv.forEach((L, i) => { L.visible = i === l; }); if (sees(it)) A.tris += K.pieces.ring.tris[l]; }
+      if (CR && near) A.tris += CR.tris;
       for (const n in B) { const b = B[n]; for (const im of b.parts) { im.visible = b.n > 0; im.count = b.n; if (b.n) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } } A.tris += b.n * b.tri; } } };
   return A;
 }
