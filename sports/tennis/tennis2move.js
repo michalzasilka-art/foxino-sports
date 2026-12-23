@@ -6,6 +6,7 @@
 //   const M = makeMover(body, root);   M.go(vx, vz, ax, az)  (his own frame: +x = his left, +z = forward, metres)   M.pose({ base, bt, act, t, legs, free }, dt)
 //   body = { bones: the joints, the hips first, then those that also change their place; places: how many of them do; more: other numbers (fingers); read(name, t, o), put(o, name, t);
 //            spine: [rows], neck, head, legs: [[up, low, foot, tip], ...] (tip = the row of the toes, or a point of the ball of the foot in the foot's own frame), sole: height of the tip when he stands on it;
+//            quick: true = after pose() only the places of the legs in the world are up to date (whoever asks for it brings all of them up to date himself, once a picture),
 //            run, sideL, sideR: { name, v: metres a second the clip is made for, T: its seconds } }
 //   course(p, dt, left, pace)        = the run itself: from p.x p.z to p.tx p.tz with p.vx p.vz; left = seconds until the strings have to be there, or null: then in his own time, pace metres a second
 //   timeLeft(B)                      = seconds until the ball is at the end of its flight, with the change of its speed that is under way
@@ -28,12 +29,14 @@ export function timeLeft(B, to = 1.3, k = 9) {
 
 // two bones to a place in the world: the last joint c goes to `to` and keeps its turn. The knee (or elbow) stays on the side where the pose has it; is the limb nearly straight, `pole` says which side, so it never turns over
 const _a = Vn(), _b = Vn(), _c = Vn(), _u = Vn(), _t = Vn(), _k = Vn(), _n = Vn(), _d = Vn(), _e = Vn(), _q0 = Qn(), _q1 = Qn(), _q2 = Qn(), _q3 = Qn();
-export function twoBones(a, b, c, to, pole) {
-  _a.setFromMatrixPosition(a.matrixWorld); _b.setFromMatrixPosition(b.matrixWorld); _c.setFromMatrixPosition(c.matrixWorld); c.getWorldQuaternion(_q3); const l1 = _a.distanceTo(_b), l2 = _b.distanceTo(_c); _u.subVectors(_c, _a).normalize(); _t.subVectors(to, _a); const L = cl(_t.length(), Math.abs(l1 - l2) * 1.01 + 1e-4, (l1 + l2) * 0.9985); _t.normalize();
+const _p9 = Vn(), _s9 = Vn(), turnOf = (o, q) => { o.matrixWorld.decompose(_p9, q, _s9); return q; };
+export function twoBones(a, b, c, to, pole, fresh = false) {   // (fresh: the matrices of the whole leg are of this picture; then it costs a third)
+  const wq = fresh ? turnOf : (o, q) => o.getWorldQuaternion(q);
+  _a.setFromMatrixPosition(a.matrixWorld); _b.setFromMatrixPosition(b.matrixWorld); _c.setFromMatrixPosition(c.matrixWorld); wq(c, _q3); const l1 = _a.distanceTo(_b), l2 = _b.distanceTo(_c); _u.subVectors(_c, _a).normalize(); _t.subVectors(to, _a); const L = cl(_t.length(), Math.abs(l1 - l2) * 1.01 + 1e-4, (l1 + l2) * 0.9985); _t.normalize();
   _k.subVectors(_b, _a); _k.addScaledVector(_u, -_k.dot(_u)); _n.copy(pole).addScaledVector(_u, -pole.dot(_u)); _k.addScaledVector(_n, Math.max(0, 0.1 * l1 - 0.5 * _k.length())).applyQuaternion(_q0.setFromUnitVectors(_u, _t)); _k.addScaledVector(_t, -_k.dot(_t)).normalize();
   const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)); _d.copy(_t).multiplyScalar(x).addScaledVector(_k, h); _e.copy(_t).multiplyScalar(L).sub(_d).normalize(); _d.normalize();   // (the new directions of the two bones)
-  const go = (o, from, dir) => { o.getWorldQuaternion(_q1); _q2.setFromUnitVectors(from.normalize(), dir).multiply(_q1); o.quaternion.copy(o.parent.getWorldQuaternion(_q1).invert().multiply(_q2)); o.updateWorldMatrix(false, true); };
-  go(a, _n.subVectors(_b, _a), _d); _b.setFromMatrixPosition(b.matrixWorld); _c.setFromMatrixPosition(c.matrixWorld); go(b, _n.subVectors(_c, _b), _e); c.quaternion.copy(c.parent.getWorldQuaternion(_q1).invert().multiply(_q3)); c.updateWorldMatrix(false, true);
+  const go = (o, from, dir) => { wq(o, _q1); _q2.setFromUnitVectors(from.normalize(), dir).multiply(_q1); o.quaternion.copy(wq(o.parent, _q1).invert().multiply(_q2)); o.updateWorldMatrix(false, true); };
+  go(a, _n.subVectors(_b, _a), _d); _b.setFromMatrixPosition(b.matrixWorld); _c.setFromMatrixPosition(c.matrixWorld); go(b, _n.subVectors(_c, _b), _e); c.quaternion.copy(wq(c.parent, _q1).invert().multiply(_q3)); c.updateWorldMatrix(false, true);
 }
 
 export function makeMover(B, root) {
@@ -46,14 +49,14 @@ export function makeMover(B, root) {
   const st = { vx: 0, vz: 0, ax: 0, az: 0, ph: 0.02, w: 0, hd: 0, gait: 'sideL', lean: new THREE.Vector2(), act: '', base: '', hop: -1, at: null };
 
   // ---------- the old move runs out on top of the new one: every joint keeps its place and its speed and comes home like a door with a good closer
-  const X = new Float32Array(n * 3), W = new Float32Array(n * 3), XP = new Float32Array(B.places * 3), WP = new Float32Array(B.places * 3), last = new_(), last2 = new_(); let y = 22, seen = 0, dt1 = 1 / 60;
+  const X = new Float32Array(n * 3), W = new Float32Array(n * 3), XP = new Float32Array(B.places * 3), WP = new Float32Array(B.places * 3), last = new_(), last2 = new_(); let y = 22, seen = 0, dt1 = 1 / 60, runs = false;
   const log = (a, o, k) => { if (a.w < 0) a.set(-a.x, -a.y, -a.z, -a.w); const s = Math.hypot(a.x, a.y, a.z), f = s > 1e-7 ? 2 * Math.atan2(s, a.w) / s : 2; o[k] = a.x * f; o[k + 1] = a.y * f; o[k + 2] = a.z * f; }, exp = (o, k, t) => { const a = Math.hypot(o[k], o[k + 1], o[k + 2]); if (a < 1e-7) return t.identity(); const s = Math.sin(a / 2) / a; return t.set(o[k] * s, o[k + 1] * s, o[k + 2] * s, Math.cos(a / 2)); }, tmp3 = new Float32Array(3);
-  function cut(o, seconds) {
-    y = 5.2 / cl(seconds, 0.09, 0.5); if (seen < 2) return;   // (after so many seconds a fortieth of it is left)
-    for (let i = 0; i < n; i++) { get(last, i, q[0]); get(o, i, q[1]).invert(); q[2].multiplyQuaternions(q[0], q[1]); log(q[2], X, 3 * i); get(last2, i, q[1]).invert(); q[2].multiplyQuaternions(q[0], q[1]); log(q[2], tmp3, 0); let a = 0; for (let k = 0; k < 3; k++) { W[3 * i + k] = tmp3[k] / dt1 * 0.6; a += W[3 * i + k] ** 2; } a = Math.sqrt(a); if (a > 9) for (let k = 0; k < 3; k++) W[3 * i + k] *= 9 / a; }
-    for (let k = 0; k < XP.length; k++) { XP[k] = last.p[k] - o.p[k]; WP[k] = cl((last.p[k] - last2.p[k]) / dt1 * 0.6, -2.5 / size, 2.5 / size); }
+  function cut(o, seconds, flow = 0.6) {
+    y = 5.2 / cl(seconds, 0.09, 0.5); if (seen < 2) return; runs = true;   // (after so many seconds a fortieth of it is left)
+    for (let i = 0; i < n; i++) { get(last, i, q[0]); get(o, i, q[1]).invert(); q[2].multiplyQuaternions(q[0], q[1]); log(q[2], X, 3 * i); get(last2, i, q[1]).invert(); q[2].multiplyQuaternions(q[0], q[1]); log(q[2], tmp3, 0); let a = 0; for (let k = 0; k < 3; k++) { W[3 * i + k] = tmp3[k] / dt1 * flow; a += W[3 * i + k] ** 2; } a = Math.sqrt(a); if (a > 9) for (let k = 0; k < 3; k++) W[3 * i + k] *= 9 / a; }
+    for (let k = 0; k < XP.length; k++) { XP[k] = last.p[k] - o.p[k]; WP[k] = cl((last.p[k] - last2.p[k]) / dt1 * flow, -2.5 / size, 2.5 / size); }
   }
-  function run_out(o, dt) { const e = Math.exp(-y * dt), g = (x, w, i) => { const j = w[i] + y * x[i]; x[i] = (x[i] + j * dt) * e; w[i] = (w[i] - j * y * dt) * e; }; for (let i = 0; i < n * 3; i++) g(X, W, i); for (let i = 0; i < XP.length; i++) { g(XP, WP, i); o.p[i] += XP[i]; } for (let i = 0; i < n; i++) put(o, i, exp(X, 3 * i, q[0]).multiply(get(o, i, q[1])).normalize()); }
+  function run_out(o, dt) { if (!runs) return; let most = 0; const e = Math.exp(-y * dt), g = (x, w, i) => { const j = w[i] + y * x[i]; x[i] = (x[i] + j * dt) * e; w[i] = (w[i] - j * y * dt) * e; const a = Math.abs(x[i]) + 0.04 * Math.abs(w[i]); if (a > most) most = a; }; for (let i = 0; i < n * 3; i++) g(X, W, i); for (let i = 0; i < XP.length; i++) { g(XP, WP, i); o.p[i] += XP[i]; } for (let i = 0; i < n; i++) put(o, i, exp(X, 3 * i, q[0]).multiply(get(o, i, q[1])).normalize()); if (most < 2e-4) { runs = false; for (const a of [X, W, XP, WP]) a.fill(0); } }   // (a hundredth of a degree is left: he has arrived)
 
   // ---------- the two layers. For the spine: the turns as the chest has them (not each bone's own), so that a turned pelvis does not carry the stroke away
   const chain = (o, to, r) => { const c = [H, ...S]; r.copy(get(o, H, q[9])); for (let k = 1; k < c.length && c[k - 1] !== to; k++) r.multiply(get(o, c[k], q[9])); return r; };
@@ -78,11 +81,11 @@ export function makeMover(B, root) {
   }
 
   // ---------- the feet
-  const F = B.legs.map((l) => ({ l, on: false, x: 0, z: 0, ox: 0, oz: 0, step: 1, sx: 0, sz: 0, tip: l[3] })), LOW = B.sole, w2 = Vn(), g2 = Qn();
-  const at = (f, o) => (f.tip.isVector3 ? B.bones[f.l[2]].localToWorld(o.copy(f.tip)) : o.setFromMatrixPosition(B.bones[f.l[3]].matrixWorld));
-  function reach(f, dx, dy, dz) { const c = w2.setFromMatrixPosition(B.bones[f.l[2]].matrixWorld), t = B.bones[f.l[2]]; at(f, v[4]).sub(c).setY(0); if (v[4].lengthSq() < 1e-8) v[4].set(0, 0, 1).applyQuaternion(root.getWorldQuaternion(g2)); t && twoBones(B.bones[f.l[0]], B.bones[f.l[1]], t, v[3].copy(c).add(v[5].set(dx, dy, dz)), v[4].normalize()); }
+  const F = B.legs.map((l) => ({ l, on: false, x: 0, z: 0, ox: 0, oz: 0, step: 1, sx: 0, sz: 0, tip: l[3] })), LOW = B.sole, w2 = Vn(), g2 = Qn(), CH = [B.bones[H]]; for (const l of B.legs) for (const i of l) { if (i.isVector3) continue; const way = []; for (let b = B.bones[i]; b && !CH.includes(b); b = b.parent) way.unshift(b); CH.push(...way); }   // (from the hips down to the toes)
+  const at = (f, o) => (f.tip.isVector3 ? (B.quick ? o.copy(f.tip).applyMatrix4(B.bones[f.l[2]].matrixWorld) : B.bones[f.l[2]].localToWorld(o.copy(f.tip))) : o.setFromMatrixPosition(B.bones[f.l[3]].matrixWorld));
+  function reach(f, dx, dy, dz) { const c = w2.setFromMatrixPosition(B.bones[f.l[2]].matrixWorld), t = B.bones[f.l[2]]; at(f, v[4]).sub(c).setY(0); if (v[4].lengthSq() < 1e-8) v[4].set(0, 0, 1).applyQuaternion(root.getWorldQuaternion(g2)); t && twoBones(B.bones[f.l[0]], B.bones[f.l[1]], t, v[3].copy(c).add(v[5].set(dx, dy, dz)), v[4].normalize(), !!B.quick); }
   function feet(dt, o) {
-    const sp = Math.hypot(st.vx, st.vz), calm = sp < 0.35 && !o.act; root.updateMatrixWorld(true);
+    const sp = Math.hypot(st.vx, st.vz), calm = sp < 0.35 && !o.act; if (B.quick) { base.updateWorldMatrix(true, false); for (const b of CH) { b.updateMatrix(); b.matrixWorld.multiplyMatrices(b.parent.matrixWorld, b.matrix); } } else root.updateMatrixWorld(true);
     F.forEach((f, i) => {
       const p = at(f, v[11]), low = p.y - LOW - root.position.y, on = low < (f.on ? 0.030 : 0.018) && !o.free; let lift = 0;
       if (on && !f.on) { f.x = p.x + f.ox; f.z = p.z + f.oz; f.step = 1; } f.on = on;
@@ -98,10 +101,13 @@ export function makeMover(B, root) {
   const M = { st, feet: F, get split() { return st.hop >= 0; },
     // the small hop on both feet when the other one hits: he lands HOP[1] = 0.30 s after the call, wide and low, and can go to either side
     hop() { if (st.hop < 0) st.hop = 0; },
-    cut: () => { seen = 0; for (const f of F) { f.on = false; f.ox = f.oz = 0; f.step = 1; } st.w = 0; },
+    cut: () => { seen = 0; runs = false; for (const a of [X, W, XP, WP]) a.fill(0); for (const f of F) { f.on = false; f.ox = f.oz = 0; f.step = 1; } st.w = 0; },
+    // his place was set to another one on purpose (v, metres in the world) while his body stays where it is
+    moved(v) { base.updateWorldMatrix(true, false); const a = base.worldToLocal(root.getWorldPosition(_a)), b = base.worldToLocal(root.getWorldPosition(_b).add(v)).sub(a); for (const l of [last, last2]) for (let k = 0; k < 3; k++) l.p[k] -= b.getComponent(k); },
     go(vx, vz, ax = 0, az = 0) { st.vx = vx; st.vz = vz; st.ax = ax; st.az = az; },
-    // o = { base, bt: what he does when nothing happens and its second; act, t: the move that is playing and its second; soft: seconds of the change into it; stand: this move brings its own legs also while he moves (a jump); free: feet are not held }
+    // o = { base, bt: what he does when nothing happens and its second; act, t: the move that is playing and its second; soft: seconds of the change into it; stand: this move brings its own legs also while he moves (a jump); free: feet are not held; flow: how much of the old speed runs on (0 = the new move goes on from the old one by itself) }
     pose(o, dt) {
+      dt = Math.max(0, dt) || 0;   // (the first picture after a stop can lie before the clock: time never runs backwards here)
       const name = o.act || o.base, sp = Math.hypot(st.vx, st.vz); let change = null; B.read(name, o.act ? o.t : o.bt, A);
       // the steps: which ones, how much of them, how far
       const want = o.stand ? 0 : cl(sp / 1.25, 0, 1); st.w += cl(want - st.w, -dt / 0.13, dt / 0.10); if (st.w < 1e-3 && want === 0) st.w = 0;
@@ -111,7 +117,7 @@ export function makeMover(B, root) {
       mix(!!o.act, o.arms || 0); tilt(O, dt, (o.stand ? 0.3 : 1) * (o.near ?? 1));
       if (st.hop >= 0) { st.hop += dt; const t = st.hop, h = t < HOP[0] ? -0.03 * sm(t / HOP[0]) : t < HOP[1] ? -0.03 + 0.10 * 4 * ((t - HOP[0]) / (HOP[1] - HOP[0])) * (1 - (t - HOP[0]) / (HOP[1] - HOP[0])) : -0.03 - 0.045 * Math.sin(PI * cl((t - HOP[1]) / 0.3, 0, 1)) + 0.03 * sm((t - HOP[1]) / 0.3); for (let k = 0; k < 3; k++) O.p[k] += up0.getComponent(k) * h / size * (1 - 0.6 * st.w); if (t > HOP[1] + 0.3) st.hop = -1; }
       if ((o.act || '') !== st.act) change = o.soft || (o.act ? 0.22 : 0.3); else if (!o.act && o.base !== st.base) change = o.soft || 0.3; st.act = o.act || ''; st.base = o.base; if (o.again) change = o.soft || 0.2;
-      if (change) cut(O, change); run_out(O, dt); if (dt > 0 || !seen) { last2.q.set(last.q); last2.p.set(last.p); last.q.set(O.q); last.p.set(O.p); seen = Math.min(3, seen + 1); if (dt > 0) dt1 = dt; }
+      if (change) cut(O, change, o.flow); run_out(O, dt); if (dt > 0 || !seen) { last2.q.set(last.q); last2.p.set(last.p); last.q.set(O.q); last.p.set(O.p); seen = Math.min(3, seen + 1); if (dt > 0) dt1 = dt; }
       B.put(O, name, o.act ? o.t : o.bt); root.getWorldPosition(v[0]); if (st.at && st.at.distanceTo(v[0]) > 0.6) for (const f of F) { f.on = false; f.ox = f.oz = 0; f.step = 1; } st.at = (st.at || Vn()).copy(v[0]); feet(dt, o);
     } };
   return M;
