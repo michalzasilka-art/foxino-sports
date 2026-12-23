@@ -94,10 +94,10 @@ const IDLE = { wait: true, look: null }, alive = (R, seed, mass = 1) => { if (!R
 const bendAt = (s, v) => { const a = T.heading(Math.min(T.S1, s + 2.5)) - T.heading(Math.max(T.S0, s - 2.5)), k = Math.atan2(Math.sin(a), Math.cos(a)) / 5; return cl(Math.atan(v * v * k / 9.8) * 0.82 / 0.46, -1, 1); };
 function mind(E, st, R, rdt) {
   const o = R.o || (R.o = { st, see: null, P: [0, 1, 2].map(() => new THREE.Vector3()), W: [0, 1, 2].map(() => new THREE.Vector3()) }), me = st === S.st, c = E.camera, e = c.matrixWorld.elements, P = R.root.position, d = c.position.distanceTo(P), A = st.air, q = !!S.q && !S.q.res; o.st = st; o.me = me; o.wait = S.phase === 'menu' || S.phase === 'start' || (st.fin && st.v < 2.5);
-  o.far = !me && !o.wait && d > (o.far ? 21 : 24); if (o.far) return o; o.q = q && (me || !!A); o.bend = A ? 0 : bendAt(st.s + 1 + st.v * 0.5, st.v); o.now = R.cv; o.look = null; o.lookK = 1;
+  o.far = !me && !o.wait && d > (o.far ? 21 : 24); if (o.far) return o; o.q = q && (me || !!A); o.bend = A ? 0 : bendAt(st.s + 1 + st.v * 0.5, st.v); o.now = R.cv; o.push = !A && Math.abs(o.bend) < 0.3 && Math.abs(st.lean) < 0.08 && Math.abs(st.pitch) < 0.3 && !C.jumps.some((j) => st.s > j.foot - 16 && st.s < j.lip); o.look = null; o.lookK = 1;
   const f = R.B ? R.B.L.facing(c.position) : 0; o.see = R.cur !== 'trick_superman' && (f > 0.12 || (o.see && f > -0.15));   /* (stretched out flat he looks where he flies: to the lens his neck would have to turn right over) */
   if ((o.wait || (o.q && me)) && o.see) { const w = o.wait ? 0.28 : 0.2; o.W.forEach((x, i) => { const a = (i - 1) * d * w; x.set(c.position.x + e[0] * a - e[4] * d * 0.1, c.position.y + e[1] * a - e[5] * d * 0.1, c.position.z + e[2] * a - e[6] * d * 0.1); }); o.look = o.W; o.lookK = o.wait ? 0.8 : 1; return o; }
-  if (o.wait) return o; const s = A ? A.f.s1 + 3 : st.s + cl(st.v * 0.85, 5, 15); T.pos(Math.min(T.S1, s), dOf(st, Math.min(T.S1, s)), _b); const y = T.ride(Math.min(T.S1, s)) + (A ? 0.2 : 0.9); o.P[0].set(_b.x, y, _b.z); o.P[1].copy(o.P[0]); o.look = o.P[0]; o.lookK = A ? 0.7 : 0.85;
+  if (o.wait) return o; const s = A ? (A.f.s1 ?? st.s + 5) + 3 : st.s + cl(st.v * 0.85, 5, 15); T.pos(Math.min(T.S1, s), dOf(st, Math.min(T.S1, s)), _b); const y = T.ride(Math.min(T.S1, s)) + (A ? 0.2 : 0.9); o.P[0].set(_b.x, y, _b.z); o.P[1].copy(o.P[0]); o.look = o.P[0]; o.lookK = A ? 0.7 : 0.85;
   if (!me) { const M = S.me.root.position; if (!A && P.distanceTo(M) < 5 && R.B && R.B.L.facing(M) > 0.05) { o.P[2].set(M.x, M.y + 1, M.z); o.look = o.P; } }
   return o;
 }
