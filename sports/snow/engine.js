@@ -19,7 +19,7 @@ import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: the two 
 import { paintedSky, makePost } from '../look.js?v=6';
 import { makeMood, MOODS } from '../mood.js?v=4';   // (2026-12-15, Michal's style guide: mood presets; ?look=2 while it is tried, ?mood=day|morning|sunset|night|snowfall)
 import { loadXmasKit, placeKit, stringLights, bulbGlows } from '../xmas.js?v=5';
-import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4'; import { quietSteps } from '/sports/quietstep.js?v=1';   /* (23 Dec 2026: the step down to the plain picture without a stop on PCs) */
+import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4'; import { quietSteps } from '/sports/quietstep.js?v=1'; import { nameHTML } from '../toy/toyname.js?v=1';   /* (23 Dec 2026: the step down to the plain picture without a stop on PCs) */
 import { mountQuality } from '/sports/quality-ui.js?v=1';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: nothing pops in after the loading screen; the memory rules for cheap phones)
 import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts snow dots (paddling: water drops) from the tapped word)   // (2026-11-24, the user: a Christmas atmosphere in every sport)
 
@@ -630,7 +630,7 @@ addEventListener('message', (e) => {
   const m = e.data; if (!m || typeof m !== 'object' || e.source !== window.parent) return;
   if (m.snowFriend && m.sport === SPORT) { E.friend = Object.assign(E.friend || {}, m.snowFriend); if (m.name) E.friend.name = m.name; }
 });
-if (PARTY) { $('friendChip').classList.remove('hidden'); $('progFr').classList.remove('hidden'); $('friendName').textContent = (Q.get('fname') || 'FRIEND').toUpperCase().slice(0, 12); }
+if (PARTY) { $('friendChip').classList.remove('hidden'); $('progFr').classList.remove('hidden'); $('friendName').innerHTML = nameHTML((Q.get('fname') || 'FRIEND').toUpperCase().slice(0, 12)); }
 function updateFriendHud() {
   if (!PARTY || !E.friend) return;
   $('friendVal').textContent = E.friend.v ?? '–';
