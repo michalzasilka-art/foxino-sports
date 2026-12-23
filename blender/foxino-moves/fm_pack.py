@@ -3,7 +3,7 @@ File: 'FOXM', length of the head (u32), head (json, filled up to 4 bytes), then 
 from fm_pose import *
 import json, struct, importlib
 BONES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'] + [a + b for a in ('Left', 'Right') for b in ('Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot', 'ToeBase')]; STEP = 6 + 6 * len(BONES) + 6 + 4; Q15 = 32767 / np.sqrt(.5) * .999
-OUT = dict(ball=('penalty/models/pk2/foxino-ball', 'fm_ball'), tennis=('sports/tennis/models2/foxino-tennis', 'fm_tennis')); ROOT = os.path.normpath(os.path.join(HERE, '../..'))
+OUT = dict(ball=('penalty/models/pk2/foxino-ball', 'fm_ball'), tennis=('sports/tennis/models2/foxino-tennis', 'fm_tennis'), tennis3=('sports/tennis/models2/foxino-tennis3', 'fm_tennis3')); ROOT = os.path.normpath(os.path.join(HERE, '../..'))
 
 
 def put_q(q):

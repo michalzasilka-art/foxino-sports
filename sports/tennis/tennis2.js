@@ -19,6 +19,7 @@ import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { makeStadium } from '../toy/toystad.js?v=1';
 import { makeCourt, C } from './tennis2world.js?v=2';
 import { makeFox, makeRobot, useRacket } from './tennis2fig.js?v=3';
+import { course, timeLeft } from './tennis2move.js?v=1';
 
 const $ = (id) => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, rand = (a, b) => a + Math.random() * (b - a);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -63,15 +64,18 @@ async function setOpponent(kind) { if (kind === 'fox' && !BODY.friend) BODY.frie
 const mk = (w) => ({ w, f: null, x: 0, z: side(w) * C.BASE, tx: 0, tz: side(w) * C.BASE, vx: 0, vz: 0, mood: '', stroke: 'fore', yaw: 0, hold: false });
 // the world place of the strings at the hit, for a player standing at (0, 0) and looking over the net
 const reach = (w, n) => { const p = P[w].f.hit(n).p, s = side(w), y = P[w].yaw, x = p.x * Math.cos(y) + p.z * Math.sin(y), z = -p.x * Math.sin(y) + p.z * Math.cos(y); return V(-x * s, p.y, -z * s); };
+// how they run, turn, hop and swing: tennis2move.js (Blender E). Here: where each one goes, what he does while nothing is played, where he looks
 function movePlayers(dt) {
+  const to = B.mode === 'fly' ? B.to : null, left = to ? timeLeft(B) : 9, ready = !!(to && B.pending && !B.missed), toss = B.mode === 'toss' && P[B.holder].f ? P[B.holder].f.hit('serve').t - P[B.holder].f.t : 9;
   for (const w of ['a', 'b']) {
     const p = P[w], f = p.f; if (!f || POD.on) continue;   // (on the podium the podium moves them)
+    f.slow = E.timeScale; f.look = B.mode === 'dead' || p.mood ? null : ball; if (to === w) f.to = B.hit; f.hold = p.mood ? 0 : 1;
     if (p.free) { f.update(dt); continue; }   // (a moment places him itself)
-    if (p.gap && w === 'b' && FA.open) { const cx = camX(), z = upright() ? 15 : 17.2; p.tx = cl(cx + (p.gap - cx) * (z + 9) / z, -3.2, 3.2); } else p.gap = 0;   // (while you read Rob stands between two gates as the lens sees them, never behind one)
-    // he runs: speeds up, brakes, never faster than a sprint
-    const max = p.fast || 6.2; for (const a of ['x', 'z']) { const d = p['t' + a] - p[a], want = cl(d * 7, -max, max); p['v' + a] = damp(p['v' + a], want, 16, dt); p[a] += p['v' + a] * dt; }
-    const sp = Math.hypot(p.vx, p.vz); f.root.position.set(p.x, 0, p.z); f.root.rotation.y = (w === 'a' ? Math.PI : 0) + damp(f.root.rotation.y - (w === 'a' ? Math.PI : 0), p.yaw, 12, dt);
-    const lft = w === 'a' ? p.vx < 0 : p.vx > 0; if (p.mood) f.loop(p.mood); else if (sp > 3.6 && Math.abs(p.vz) < 2.5) f.loop(lft ? 'side_L' : 'side_R'); else if (sp > 1) f.loop(Math.abs(p.vz) > 2.5 ? 'run' : lft ? 'side_L' : 'side_R'); else if (p.aim != null) { f.loop(p.stroke === 'back' ? 'aim_back' : 'aim_fore'); f.bt = p.aim * 1.2; } else f.loop(p.idle || 'ready');
+    const mine = to === w, his = B.from === w && to === other(w); if (his && p.arc !== B.arcs) { p.arc = B.arcs; p.rest = 0.3; } if (his && p.rest > 0 && (p.rest -= dt) <= 0) { p.tx = p.x * 0.4; p.tz = side(w) * C.BASE; }   // (after his stroke he goes back to the middle)
+    course(p, dt, mine && ready ? left : null, mine ? 3.8 : B.mode === 'hold' ? 5 : 2.6); const s = side(w), sp = Math.hypot(p.vx, p.vz);
+    f.root.position.set(p.x, 0, p.z); const a0 = w === 'a' ? Math.PI : 0; f.root.rotation.y = a0 + damp(f.root.rotation.y - a0, p.yaw, 12, dt); const c = Math.cos(f.root.rotation.y), n = Math.sin(f.root.rotation.y); f.go(p.vx * c - p.vz * n, p.vx * n + p.vz * c, (p.ax || 0) * c - (p.az || 0) * n, (p.ax || 0) * n + (p.az || 0) * c);
+    if (!f.busy && ((to === other(w) && ready && left < 0.2) || (B.holder !== w && toss > 0 && toss < 0.2)) && p.hopped !== B.arcs) { p.hopped = B.arcs; f.hop(); }   // (the other one hits now: the small hop, then he can go to either side)
+    const st = p.stroke === 'back' ? 'back' : 'fore', get = mine && !B.missed && p.stroke !== 'smash'; f.loop(p.mood || (get ? ((p.aim ?? 0) > 0.7 ? 'load_' : 'wait_') + st : p.idle === 'bounce' && sp > 0.4 ? 'ready' : p.idle || 'ready')); f.arms = get ? 0.7 : 0;
     if (sp > 3.4 && w === 'a' && (p.step = (p.step || 0) + dt) > 0.23) { p.step = 0; FX.dust(tmp.set(p.x, 0.05, p.z), 0.35, [0xdfeeff, 0xbcd8ff]); if (Math.random() < 0.6) SND.squeak(); }
     f.update(dt); CT.blobs.set(w === 'a' ? 0 : 1, p.x, 0.03, p.z, 0.5);
   }
@@ -109,6 +113,7 @@ function moveBall(dt) {
     const h = f.hand(tmp), t = ((f.base === 'bounce' ? f.bt : RT) % 1 + 1) % 1, y = f.kind === 'fox' ? Math.abs(Math.cos(t * Math.PI)) : 1; ball.set(h.x, f.kind === 'fox' ? lerp(C.BALL, Math.max(0.3, h.y - 0.1), 1 - (1 - y) * (1 - y) * 0.98) : h.y + 0.13, h.z - side(B.holder) * 0.12); if (f.kind === 'fox' && t > 0.46 && B.lastT <= 0.46) { SND.bounce(0.55); } B.lastT = t; CT.trail(ball, 0);
   } else if (B.mode === 'toss') {   // the clip leads: the ball leaves the left hand, and is where the strings will be at the hit
     const f = p.f, H = f.hit('serve'), s = side(B.holder), r = reach(B.holder, 'serve'), at = tm2.set(p.x + r.x, r.y, p.z + r.z), t0 = f.kind === 'fox' ? 0.5 : 0.55; if (f.kind === 'fox' && f.ball(tmp)) { ball.copy(tmp); B.t0 = null; } else if (f.t < t0 || !f.name || !B.t0) { f.hand(tmp); B.t0 = V(tmp.x, tmp.y + 0.12, tmp.z - s * 0.05); ball.copy(B.t0); } else { const u = cl((f.t - t0) / (H.t - t0), 0, 1); ball.lerpVectors(B.t0, at, u); ball.y += 4 * 0.95 * u * (1 - u); }
+    if (f.t >= H.t && f.name) { f.t = H.t; f.update(0); }
     if (f.t >= H.t || (!f.name && B.tossed)) { const q = B.tossq; B.mode = 'fly'; if (q.k < 0) { B.arcs = []; B.mode = 'dead'; } else doHit(B.holder, q.k, q.ok, { serve: true, at: at.clone(), km: q.km }); }
     B.tossed = !!f.name; CT.trail(ball, 0);
   } else if (B.mode === 'fly') {
@@ -117,9 +122,11 @@ function moveBall(dt) {
     else if (waiting && (B.i > 0 || B.u > 0.5)) sc = 0.12;   // (the question is on its way from the other phone)
     if (B.to && B.pending) sc = 1.3; B.scale = damp(B.scale, sc, waiting ? 5 : 9, dt);
     // the swing: he starts it so that the strings are there when the ball is; if the ball is first it waits the last few hundredths
-    if (R && B.pending && B.pending.k >= 0 && lastA && !B.swung) { const f = R.f, st = B.pending.ok ? R.stroke : 'miss', H = B.pending.ok ? f.hit(st).t : 0.12, left = (1 - B.u) * A.d / Math.max(0.3, B.scale); if (left <= H + dt) { B.swung = true; R.aim = null; SND.swing(B.to === 'a' ? 0.9 : 0.4); f.play(st, { at: Math.max(0, H - Math.max(left, 0.1)) }); } }
+    if (R && B.pending && B.pending.k >= 0 && !B.swung) { const f = R.f, st = B.pending.ok ? R.stroke : 'miss', H = B.pending.ok ? f.hit(st).t : 0.12, left = timeLeft(B); if (left <= H + dt) { B.swung = st; R.aim = null; B.whoosh = true; f.play(st, { at: Math.max(0, H - Math.max(left, 0.1)), soft: cl(left * 0.8, 0.1, 0.32) }); } }
+    if (R && B.whoosh && B.swung === R.f.name) { const f = R.f, H = B.pending && B.pending.ok ? f.hit(B.swung).t : 0.12, left = timeLeft(B); f.speed = f.t < H ? cl((H - f.t) / Math.max(left, 0.03), 0.5, 1.7) : 1; if (H - f.t < 0.16) { B.whoosh = false; SND.swing(B.to === 'a' ? 0.9 : 0.4); } } else if (R && !B.swung) B.whoosh = false;   // (racket and ball stay in step up to the hit)
     if (R && B.missed && lastA && !B.swung && B.u > 0.5) { B.swung = true; R.aim = null; const far = Math.abs(B.hit.x - R.x); if (B.to === 'b' && !B.late) R.f.play((B.hit.x - R.x) * -1 > 0 ? 'reach_R' : 'reach_L'); else R.f.play('late'); void far; }
     B.u += dt * B.scale / A.d; const f2 = R && R.f, ready = !B.swung || !f2.name || f2.t >= (B.pending && B.pending.ok ? f2.hit(R.stroke).t : 0.12) - 0.004;
+    if (B.u >= 1 && lastA && ready && B.pending && B.pending.ok && f2 && f2.name === R.stroke && !waiting) { f2.t = f2.hit(R.stroke).t; f2.speed = 1; f2.update(0); }   // (in the picture of the hit the strings are exactly there)
     if (B.u >= 1 && lastA && B.to && !B.missed && (waiting ? (mine || (B.waitT = (B.waitT || 0) + dt) < 3) : !ready)) B.u = 1;
     else if (B.u >= 1) {
       const end = A.b.clone(); B.i++; B.u = 0; if (end.y < 0.2) { SND.bounce(0.9); CT.mark(end.x, end.z); FX.dust(tmp.set(end.x, 0.05, end.z), 0.42, [0xe8f3ff, 0xc4ddff, 0xffffff]); squash = 0.7; } if (B.bonk && B.i === 1) { B.bonk = 0; SND.bonk(); FX.hit(end, 0.5); }
