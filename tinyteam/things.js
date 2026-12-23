@@ -12,8 +12,9 @@ import { part, geoOf, matOf, hexOf } from './parts.js?v=2';
 import { pic, rng, opposites, action } from './words.js?v=2';
 import { WHO } from './ui.js?v=2';
 import { LOOK, KIND } from './tones.js?v=2';
-import { kindOf, lantern, LIGHT } from './look.js?v=1';
+import { kindOf, LIGHT } from './look.js?v=1';
 import { makeClay } from './clay.js?v=1';
+import { carpetPic } from './carpets.js?v=1';
 const TAU = Math.PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
 export const ease = sm, clamp = cl;
 // while a side contest runs, stations and machines sleep: nobody presses one by mistake
@@ -45,6 +46,16 @@ export function sections(G, o = {}) {
 }
 // many shapes in one mesh (each keeps the colour it was painted with, or all get this one)
 export function oneMesh(G, list, color) { return mergeGeometries(list.map((g) => { if (color != null) G.paint(g, color); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(n)) g.deleteAttribute(n); if (!g.index) g.setIndex(Array.from({ length: g.getAttribute('position').count }, (_, i) => i)); return g; }), false); }
+// a small lantern (110 triangles; the one of look.js has 670), 2.3 high at s = 1. C = makeClay(), MAG = G.mag: it brings its light
+export function lampion(C, o) {
+  const s = o.s ?? 0.5, a = { x: o.x, y: o.y || 0, z: o.z, s }, B = LOOK.plate; C.in(a, () => { C.add(new THREE.CylinderGeometry(0.6, 0.72, 0.26, 6).translate(0, 0.13, 0), { color: B, k: 'brass' }); C.add(new THREE.CylinderGeometry(0.46, 0.46, 1.06, 6, 1, true).translate(0, 0.79, 0), { color: 0xffc070, grad: 0, k: 'lampglass' }); for (let i = 0; i < 3; i++) C.add(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 3, 1, true).translate(Math.cos(i * 2.094) * 0.54, 0.8, Math.sin(i * 2.094) * 0.54), { color: B, k: 'brass' }); C.add(new THREE.CylinderGeometry(0.16, 0.74, 0.5, 6).translate(0, 1.56, 0), { color: B, k: 'brass' }); C.add(new THREE.TorusGeometry(0.2, 0.045, 3, 6).translate(0, 1.98, 0), { color: B, k: 'brass' }); });
+  if (!o.MAG) return null; const g = o.MAG.glow({ x: o.x, y: a.y + 1.05 * s, z: o.z, size: 4.6 * s, color: 0xffb45c, k: 0.6 * (o.k ?? 1), pull: 1.7 * s }); return o.MAG.lamp({ x: o.x, z: o.z, r: o.r ?? 11, color: 0xffb45c, k: (o.k ?? 1) * 1.55, wake: o.wake, with: [g] });
+}
+// an old carpet with a golden pattern on the floor (two triangles). motif: sun drop star rail rose cog leaf moon (carpets.js)
+export function rug(G, o) {
+  const c = carpetPic({ w: o.w, d: o.d, dark: o.dark, mid: o.mid, motif: o.motif || 'star', seed: o.seed || 2 }), k = document.createElement('canvas'); k.width = 512; k.height = Math.round(512 * c.height / c.width); k.getContext('2d').drawImage(c, 0, 0, k.width, k.height); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const M = G.mat('cloth', { map: t, own: true, side: THREE.DoubleSide, alphaTest: 0.4 }), q = new THREE.PlaneGeometry(o.w, o.d).rotateX(-Math.PI / 2); return (o.at || [[o.x || 0, o.y || 0, o.z || 0]]).map(([x, y, z, yaw = 0, s = 1]) => { const m = new THREE.Mesh(q, M); m.position.set(x, y + 0.015, z); m.rotation.y = yaw; m.scale.setScalar(s); m.receiveShadow = true; m.userData.noCast = true; m.name = 'rug'; G.add(m); return m; });
+}
 // a flat piece with round corners (foam round an island, a mat, a puddle), lies on y = 0
 export function flat(w, d, r = 0.5, n = 3) { const s = new THREE.Shape(), x = w / 2, z = d / 2; r = Math.min(r, x, z); s.moveTo(-x + r, -z); s.lineTo(x - r, -z); s.absarc(x - r, -z + r, r, -Math.PI / 2, 0); s.lineTo(x, z - r); s.absarc(x - r, z - r, r, 0, Math.PI / 2); s.lineTo(-x + r, z); s.absarc(-x + r, z - r, r, Math.PI / 2, Math.PI); s.lineTo(-x, -z + r); s.absarc(-x + r, -z + r, r, Math.PI, Math.PI * 1.5); return new THREE.ShapeGeometry(s, n).rotateX(-Math.PI / 2); }
 
@@ -79,8 +90,9 @@ export function water(G, o = {}) {
   return { mesh: m, update(dt) { T += dt; t.offset.set(0.012 * T + 0.012 * Math.sin(T * 0.7), 0.02 * T); m.position.y = (o.y || 0) + 0.03 * Math.sin(T * 1.3); } };
 }
 
+const starGeo = () => { const P = [], at = (i) => { const a = i * Math.PI / 5, r = i % 2 ? 0.15 : 0.35; return [Math.sin(a) * r, 0.36 + Math.cos(a) * r, 0]; }; for (let i = 0; i < 10; i++) for (const s of [1, -1]) { const a = at(i), b = at(i + 1), c = [0, 0.36, s * 0.12]; P.push(...c, ...(s > 0 ? b : a), ...(s > 0 ? a : b)); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; };
 export function drops(G, list, o = {}) {
-  const id = 'drop' + (G.data._dr = (G.data._dr || 0) + 1), geo = G.paint(new THREE.LatheGeometry([[0.001, 0], [0.17, 0.05], [0.26, 0.2], [0.22, 0.36], [0.08, 0.6], [0.001, 0.74]].map(([a, b]) => new THREE.Vector2(a, b)), 8), LOOK.gold), m = new THREE.InstancedMesh(geo, G.mat(KIND.gold, { vertexColors: true, keep: 1, self: 1.7 }), list.length), X = new THREE.Object3D(); m.userData.noCast = true; m.frustumCulled = false; G.add(m);
+  const id = 'drop' + (G.data._dr = (G.data._dr || 0) + 1), geo = G.paint(starGeo(), LOOK.gold), m = new THREE.InstancedMesh(geo, G.mat(KIND.gold, { vertexColors: true, keep: 1, self: 1.7 }), list.length), X = new THREE.Object3D(); m.userData.noCast = true; m.frustumCulled = false; G.add(m);
   const L = list.map(([x, y, z]) => ({ x, y, z, got: false, sent: 0, glow: G.mag && G.mag.glow({ x, y: y + 0.35 * (o.size ?? 1), z, size: 1.9 * (o.size ?? 1), color: LOOK.gold, k: 0.55, speed: 0.4 }) })); let T = 0, n = 0;
   G.on(id, ({ i, w }) => { const d = L[i]; if (d.got) return; d.got = true; if (d.glow) { d.glow.set(0); G.mag.puff({ x: d.x, y: d.y + 0.4, z: d.z }, { n: 6, color: LOOK.gold, size: 0.7 }); } n++; G.points(o.points ?? 10, { x: d.x, y: d.y - 0.6, z: d.z }); G.sfx.pick(); if (o.onTake) o.onTake(w, n); });
   return { list: L, get taken() { return n; }, update(dt) { T += dt; for (const w of ['a', 'b']) { if (!G.mine(w) || G.P[w].out) continue; const p = G.P[w].pos; L.forEach((d, i) => { if (d.got || G.T - d.sent < 1) return; const r = o.r ?? 0.75, h = (o.r ?? 0.9) - 0.9; if (Math.hypot(p.x - d.x, p.z - d.z) < r && p.y - h < d.y + 0.9 && p.y + 1.5 + h > d.y) { d.sent = G.T; G.emit(id, { i, w }); } }); }
@@ -99,12 +111,12 @@ export function board(size = 1.8, edge = LOOK.rim) {
 //   o: x, y, z (the middle; you come from its -z side), gap (1.9: the buttons left and right of it), near (6), goal ('FILL THE GLASS: FIND THE OPPOSITE', small line on both cards), done(first)
 const HUE = [LOOK.left, LOOK.right], EDGE = [LOOK.leftEdge, LOOK.rightEdge];
 export function station(G, o) {
-  const no = (G.data._st = (G.data._st || 0) + 1), id = 'st' + no, used = (G.data._used = G.data._used || []), gap = o.gap ?? 1.9, y = o.y || 0, T = { state: 'idle', reader: no % 2 ? 'b' : 'a', tries: 0, first: false, q: null }, K = [], C = makeClay(); let quiet = 0, told = 0;
+  const no = (G.data._st = (G.data._st || 0) + 1), id = 'st' + no, used = (G.data._used = G.data._used || []), gap = o.gap ?? 1.9, y = o.y || 0, T = { state: 'idle', reader: no % 2 ? 'b' : 'a', tries: 0, first: false, q: null }, K = [], C = makeClay({ thin: 0.6, hard: 0.2 }); let quiet = 0, told = 0;
   for (const i of [0, 1]) { const x = o.x + (i ? -gap : gap), z = o.z, bm = new THREE.Mesh(G.paint(new THREE.LatheGeometry([[0.82, 0], [0.82, 0.09], [0.76, 0.13], [0.001, 0.13]].map(([a, c]) => new THREE.Vector2(a, c)), 22), HUE[i]), G.mat(KIND.button, { vertexColors: true, own: true, self: 0.5 })), b = G.cyl({ x, y, z, r: 0.82, h: 0.13, mesh: bm, name: 'button' }), e = i ? -1 : 1; bm.receiveShadow = true; C.cyl({ x, y, z, r: 1.05, r2: 1.0, h: 0.07, n: 22, b: 0.02, color: LOOK.plate, k: 'brass' });
-    for (const s of [-1, 1]) { C.cyl({ x: x + s * 1.08, y, z: z + 1.06, r: 0.1, r2: 0.08, h: 3.5, n: 7, color: LOOK.post, k: 'wood' }); C.ball({ x: x + s * 1.08, y: y + 3.46, z: z + 1.06, r: 0.13, n: 8, color: LOOK.plate, k: 'brass' }); G.cyl({ x: x + s * 1.08, y, z: z + 1.06, r: 0.1, h: 3.4, mesh: false, cam: false, safe: false }); }
-    C.box({ x, y: y + 1.36, z: z + 1.06, w: 2.06, h: 2.0, d: 0.08, r: 0.03, color: LOOK.paper, k: 'paper' }); for (const s of [0, 1]) C.box({ x, y: y + 1.27 + s * 2.02, z: z + 1.06, w: 2.44, h: 0.14, d: 0.16, r: 0.05, color: LOOK.frame, k: 'wood' }); lantern(C, { x: x + e * 1.62, y, z: z + 0.75, s: 0.42, MAG: G.mag, r: 6.5, k: 1.25, wake: 9 });
+    for (const s of [-1, 1]) { C.cyl({ x: x + s * 1.08, y, z: z + 1.06, r: 0.1, r2: 0.08, h: 3.5, n: 7, color: LOOK.post, k: 'wood' }); C.add(new THREE.ConeGeometry(0.17, 0.3, 6).translate(x + s * 1.08, y + 3.6, z + 1.06), { color: LOOK.plate, k: 'brass' }); G.cyl({ x: x + s * 1.08, y, z: z + 1.06, r: 0.1, h: 3.4, mesh: false, cam: false, safe: false }); }
+    C.box({ x, y: y + 1.36, z: z + 1.06, w: 2.06, h: 2.0, d: 0.08, r: 0.03, color: LOOK.paper, k: 'paper' }); for (const s of [0, 1]) C.box({ x, y: y + 1.27 + s * 2.02, z: z + 1.06, w: 2.44, h: 0.14, d: 0.16, r: 0.05, color: LOOK.frame, k: 'wood' }); lampion(C, { x: x + e * 1.62, y, z: z + 0.75, s: 0.42, MAG: G.mag, r: 6.5, k: 1.25, wake: 9 });
     const p = board(1.62, EDGE[i]), q = board(1.62, EDGE[i]); for (const s of [p, q]) { s.position.set(x, y + 2.36, z + 1.0); s.rotation.y = Math.PI; G.add(s); } q.text('?'); K.push({ x, z, b, p, q, M: bm.material.userData.U.uSelf, down: 0, was: { a: true, b: true }, no: 0 }); }
-  { const m = C.mesh({ name: 'signs', cast: true }); G.add(m); }
+  { const m = C.mesh({ name: 'signs', cast: false }); G.add(m); }
   const see = () => { const ask = T.state === 'ask', d = G.other(T.reader); for (const k of K) { k.p.visible = ask; G.only(d, k.p); k.q.visible = true; G.only(ask ? T.reader : null, k.q); } }; see();
   const cards = () => { G.quiet = T.state === 'ask'; if (T.state !== 'ask') { G.tell('a', null); G.tell('b', null); return; } const r = T.reader, d = G.other(r); const tag = o.goal || 'FIND THE OPPOSITE'; G.tell(r, `Say to ${WHO[d]}: <b>${T.q.word}</b>`, { tag }); G.tell(d, `<span style="display:inline-flex;align-items:center;gap:8px">Listen to ${WHO[r]}!${T.q.pics.map((p, i) => `<span style="flex:none;border:3px solid ${EDGE[i]};border-radius:13px;font-size:46px;line-height:0">${p.html}</span>`).join('')}</span>`, { tag }); };
   G.on(id, (d) => {

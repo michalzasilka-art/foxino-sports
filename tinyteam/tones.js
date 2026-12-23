@@ -4,7 +4,7 @@
 // KIND: what a piece is made of -> the material of look.js
 export const KIND = { box: 'paper', soap: 'wax', sponge: 'stone', wood: 'wood', metal: 'brass', ice: 'wax', water: 'matt', wet: 'lampglass', foam: 'glow', gold: 'wax', tile: 'stone', steel: 'stone', button: 'lampglass', bubble: 'glass', dot: 'matt', stand: 'wood', honey: 'wax', leaf: 'cloth', cloth: 'cloth', brass: 'brass', peg: 'matt', sky: 'glow' };
 export const LOOK = {
-  ice: 0x8ed2f4, field: 0x2f9f9c, foam: 0x1f7f84, stream: 0x5fd6e6, fill: 0x2fb6d8, gold: 0xffb83a, steam: 0x9aa8e0, warmAir: 0xff9a4a, spray: 0x7fd8e8,
+  ice: 0x3f8fd8, field: 0x2f9f9c, foam: 0x1f7f84, stream: 0x5fd6e6, fill: 0x2fb6d8, gold: 0xffb83a, steam: 0xc4c8ff, warmAir: 0xff9a4a, spray: 0x7fd8e8,
   flame: [0xffb84a, 0xff8a2c, 0xff6a20], ember: 0xc02c14, frost: [0xbfe0ff, 0x8fc8ff, 0x6fb0ff], bubble: 0xc8a8ff, pop: 0xe0b0ff,
   // the boards with pictures and their buttons: left, right
   left: 0xe8503c, right: 0x2c94e0, stand: 0x6e4630, cord: 0xc9a068, leftEdge: '#e0533e', rightEdge: '#3a9ae8', plate: 0xb0803c, post: 0x6a4028, frame: 0x7a4a2c, paper: 0xe6c88e,
