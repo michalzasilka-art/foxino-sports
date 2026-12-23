@@ -10,7 +10,7 @@ import { floorMaterial, candle, lantern, string } from '../look.js?v=2';
 import { water } from '../things.js?v=4';
 import { spirit } from '../spirits.js?v=2';
 import { iconHtml } from '../icons.js?v=2';
-import { flower } from './l1.js?v=6';
+import { flower } from './l1.js?v=7';
 
 const Z = [6, 42, 78], TABLE = [10, 12, 11], TOP = [3.4, 1, 1], FRONT = 23, MID = 24.8, SIDE = 12.8, LANES = [-6.4, -3.2, 0, 3.2, 6.4], REACH = 13, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const RED = 0xd8382c, BLUE = 0x2358d0, BRASS = 0xb4813a, OAK = 0x4a2c30, MOON = 0xb4c4ff, VIOLET = 0xa678ff, SHORT = '<b style="color:#b3261c">short hand</b>', LONG = '<b style="color:#1f4fc4">long hand</b>';

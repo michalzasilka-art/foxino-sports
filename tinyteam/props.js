@@ -12,9 +12,9 @@
 //   K.tick(rdt)                                   every picture (draw)
 //   K.snd(name, k, o), K.loop(name, k)            the sounds, silent when there is no player yet
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { part, COLOR } from './parts.js?v=3';
-import { makeClay, picture, topGeo } from './clay.js?v=2';
-import { material, kindOf, candle, LIGHT } from './look.js?v=2';
+import { part, COLOR } from './parts.js?v=4';
+import { makeClay, picture, topGeo } from './clay.js?v=3';
+import { material, kindOf, candle, LIGHT } from './look.js?v=3';
 import { carpetPic } from './carpets.js?v=1';
 export { part, COLOR, makeClay, picture };
 export const cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -36,7 +36,7 @@ export const dressed = (name, o) => { const g = made(name, part(name, o)); if (L
 
 let CONE = null; const coneMaterial = () => CONE || (CONE = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, vertexColors: true, uniforms: { uRaw: LIGHT.uRaw },
   vertexShader: 'varying vec3 vC, vN, vP; void main() { vC = color; vN = normalMatrix * normal; vec4 p = modelViewMatrix * vec4(position, 1.0); vP = -p.xyz; gl_Position = projectionMatrix * p; }',
-  fragmentShader: 'uniform float uRaw; varying vec3 vC, vN, vP; void main() { float d = length(vP), e = abs(dot(normalize(vN), vP / d)); gl_FragColor = vec4(vC * e * e * 1.05 * smoothstep(2.0, 6.5, d), 1.0);\n#include <colorspace_fragment>\nif (uRaw > 0.5) gl_FragColor.rgb *= 0.7; }' }));
+  fragmentShader: 'uniform float uRaw; varying vec3 vC, vN, vP; void main() { float d = length(vP), e = abs(dot(normalize(vN), vP / d)); gl_FragColor = vec4(vC * e * e * 1.05 * smoothstep(2.0, 6.5, d), 1.0);\n#include <colorspace_fragment>\nif (uRaw > 0.5) gl_FragColor.rgb *= 0.4; }' }));
 let GLOW = null; const glow = () => GLOW || (GLOW = picture(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }));
 
 // what throws the shadow of a thing: its solids, a little smaller, never seen itself

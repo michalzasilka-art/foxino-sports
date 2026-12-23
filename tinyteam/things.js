@@ -8,12 +8,12 @@
 //   const S = station(G, { x, y, z, near, ask(seed), done(first) }); S.update(dt)                                                          one has the word, the other one two pictures over two buttons
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-import { part, geoOf, matOf, hexOf } from './parts.js?v=3';
-import { pic, rng, opposites, action } from './words.js?v=3';
+import { part, geoOf, matOf, hexOf } from './parts.js?v=4';
+import { pic, rng, opposites, action } from './words.js?v=4';
 import { WHO } from './ui.js?v=4';
 import { LOOK, KIND } from './tones.js?v=3';
-import { kindOf, LIGHT } from './look.js?v=2';
-import { makeClay } from './clay.js?v=2';
+import { kindOf, LIGHT } from './look.js?v=3';
+import { makeClay } from './clay.js?v=3';
 import { carpetPic } from './carpets.js?v=1';
 const TAU = Math.PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
 export const ease = sm, clamp = cl;
@@ -107,7 +107,7 @@ export function drops(G, list, o = {}) {
 
 // a picture from words.js on a dark card with a soft light behind it. board(w).show('hot'); looks to +z
 export function board(size = 1.8, edge = LOOK.rim) {
-  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.userData.noCast = true; m.renderOrder = 2; let no = 0;
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.userData.noCast = true; m.renderOrder = 2; let no = 0;
   const card = () => { g.clearRect(0, 0, 256, 256); const r = g.createRadialGradient(128, 120, 4, 128, 128, 165); LOOK.card.forEach((k, i) => r.addColorStop([0, 0.4, 0.74, 1][i], k)); g.fillStyle = r; g.beginPath(); g.roundRect(8, 8, 240, 240, 30); g.fill(); g.lineWidth = 11; g.strokeStyle = edge; g.stroke(); };
   m.show = (name) => { const k = ++no; card(); t.needsUpdate = true; if (!name) return; const s = pic(name, { draw: 1, bare: 1 }).replace(/^<svg[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100">'), i = new Image(); i.onload = () => { if (k !== no) return; card(); g.drawImage(i, 30, 30, 196, 196); t.needsUpdate = true; }; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); };
   m.text = (s) => { no++; card(); g.fillStyle = LOOK.rim; g.font = "400 170px 'Lilita One', Nunito, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 128, 138); t.needsUpdate = true; }; card(); return m;

@@ -1,7 +1,7 @@
 // TINY TEAM · the words of all levels, A1 to A2, every word with a picture (23 Dec 2026, Coder 1).
 // The things of parts.js are photographed once into words.webp (shelf.html?bake=1 makes it again after a change in parts.js); everything else is drawn here as a small SVG. No text in the pictures, except digits.
 //
-//   import { pic, say, listing, rng, … } from './words.js?v=3';
+//   import { pic, say, listing, rng, … } from './words.js?v=4';
 //   pic('cup', { color: 'red', s: 64 })            // html of the picture, s pixels wide (without s: 1em, so the font size of the parent decides). Any word of this file: 'cup', 'hot', 'under', 'rain', 'three', 'green'
 //   (since ?v=2 every picture lies on its own dark card with a soft light behind it, and has a thin line of light round it. { bare: 1 } = without the card)
 //   say(2, 'egg') 'two eggs' · say(1, 'milk') 'some milk' · say(1, 'cup', 'red') 'a red cup' · the('car', 'red') 'the red car' · listing(['a cup', 'two eggs']) 'a cup and two eggs'
@@ -14,7 +14,7 @@
 //   L6  ACTIONS, action('turn', 'wheel', 'red') -> { text: 'Turn the red wheel.', html }
 //   L7  RINGS, ring(R)      -> { before, after, right, words: [{ text, ok } × 3] }       (the same form as FSQ.make, so the teacher's packages fit too)
 //   L8  clock(h, m)         -> { text: "It's half past three.", html (a clock face), h, m } · times(R, n) = n different ones
-import { PARTS, COLOR, wordOf } from './parts.js?v=3';
+import { PARTS, COLOR, wordOf } from './parts.js?v=4';
 import { LOOK } from './tones.js?v=3';
 
 export const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
