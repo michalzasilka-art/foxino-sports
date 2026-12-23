@@ -1,0 +1,79 @@
+{
+ "run": {
+  "T": 0.5333333333333333,
+  "loop": 1,
+  "face": "focus",
+  "speed": 2.92
+ },
+ "reach_L": {
+  "T": 1.4,
+  "loop": 0,
+  "face": "focus",
+  "knee": 0.78,
+  "hit": 0.43333,
+  "p": [
+   1.7425,
+   0.6819,
+   0.5756
+  ]
+ },
+ "reach_R": {
+  "T": 1.4,
+  "loop": 0,
+  "face": "focus",
+  "knee": 0.78,
+  "hit": 0.43333,
+  "p": [
+   -1.9367,
+   0.8047,
+   0.5372
+  ]
+ },
+ "ready": {
+  "T": 0.9,
+  "loop": 1,
+  "face": "focus"
+ },
+ "wait_fore": {
+  "T": 1.5,
+  "loop": 1,
+  "face": "focus"
+ },
+ "wait_back": {
+  "T": 1.5,
+  "loop": 1,
+  "face": "focus"
+ },
+ "load_fore": {
+  "T": 1.2,
+  "loop": 1,
+  "face": "focus"
+ },
+ "load_back": {
+  "T": 1.2,
+  "loop": 1,
+  "face": "focus"
+ },
+ "fore": {
+  "T": 1.2333,
+  "loop": 0,
+  "face": "focus",
+  "hit": 0.43333,
+  "p": [
+   -1.0909,
+   1.0007,
+   0.5635
+  ]
+ },
+ "back": {
+  "T": 1.2333,
+  "loop": 0,
+  "face": "focus",
+  "hit": 0.43333,
+  "p": [
+   0.9388,
+   0.9735,
+   0.5961
+  ]
+ }
+}
