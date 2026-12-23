@@ -86,7 +86,7 @@ export const hasPic = (n) => !!(PARTS[n] || BY[n] || DRAW[n] || DRAW['place ' + 
 export const ready = () => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = () => (i.decode ? i.decode().then(ok, ok) : ok()); i.src = URL_; });
 
 // ---------- L1: the breakfast orders
-export const BREAKFAST = { things: ['cup', 'plate', 'spoon', 'fork', 'bowl', 'glass'], food: ['egg', 'apple', 'banana', 'orange', 'toast', 'tomato', 'biscuit', 'carrot', 'lemon'], some: ['milk', 'juice', 'cheese', 'jam', 'butter', 'bread'] };
+export const BREAKFAST = { things: ['cup', 'plate', 'spoon', 'fork', 'bowl', 'glass'], food: ['egg', 'apple', 'banana', 'orange', 'tomato', 'biscuit', 'carrot', 'lemon'], some: ['milk', 'juice', 'cheese', 'jam', 'butter', 'bread', 'toast'] };
 export function order(R, step = 0, from = BREAKFAST) {
   const items = [{ name: R.pick(from.things), n: 1 }]; if (step >= 1) { const t = R.pick(from.things.filter((x) => x !== items[0].name)); items.push({ name: t, n: 1 }); } items.push({ name: R.pick(from.food), n: step < 1 ? 1 : 2 + (step > 2 ? R.int(2) : 0) }); if (step >= 2) items.push({ name: R.pick(from.some), n: 1 });
   return { items, text: listing(items.map((i) => say(i.n, i.name))) };
