@@ -321,23 +321,19 @@ def chalkbag(col='teal'):
 
 
 def icetool(grip=False):
-    """a steep-ice axe with today's size and points: hand at (0, 0, 0), point of the pick at (0, -.19, .252)"""
-    S = smooth_path([(0, .004, -.080), (0, .000, 0), (0, .013, .075), (0, .034, .160), (0, .040, .245), (0, .024, .322)], 3)      # bowed away from the ice, as real ones are: the shaft stays out of it
+    """a steep-ice axe with today's size and points: hand at (0, 0, 0), point of the pick at (0, -.19, .252). Eight are in the picture: shaft and head 250, grip 264 triangles"""
+    S = [(0, .000, 0), (0, .013, .075), (0, .034, .160), (0, .040, .245), (0, .024, .322)]      # bowed away from the ice, as real ones are: the shaft stays out of it
+    bow = smooth_path([(0, .004, -.080)] + S, 2)
     if grip:
-        R = [.0150 + .0030 * math.sin(i * 1.55) for i in range(8)]
-        g = tube(smooth_path([(0, .0035, -.070), (0, .001, -.010), (0, .009, .058)], 4)[:9], [.0190, .0180, .0172, .0186, .0174, .0188, .0176, .0190, .0172], 9).look('hold', fn=lambda p, n, h, d: ('hold', .55 + .3 * max(0, -n.y) + .1 * n.z, d))
-        o = round_outline([(.018, -.090), (-.052, -.078), (-.054, -.066), (-.016, -.062), (.018, -.066)][::-1], .006, 2)      # the rest for the little finger, and one more for the upper hand
-        g.add(extrude([(u, v, nu, nv) for u, v, nu, nv in o], .026, .005, True).move(rot=(0, 0, 90)).move(loc=(.013, .0, 0)).look('hold', h=.45))
-        o = round_outline([(.014, .062), (-.044, .072), (-.044, .082), (.010, .084)][::-1], .005, 2)
-        g.add(extrude(o, .022, .004, True).move(rot=(0, 0, 90)).move(loc=(.011, 0, 0)).look('hold', h=.45))
-        T = [p for p in [V3(p) for p in S if .095 < p[2] < .215]]           # the taped part over the hand: it is what the lens sees from behind
-        return g.add(tube(T, [.0150] + [.0162] * (len(T) - 2) + [.0150], 9).look('hold', fn=lambda p, n, h, d: ('hold', .62 + .3 * max(0, -n.y), d)))
-    g = tube(S[4:], [.0125] * (len(S) - 4), 8).look('dark', fn=lambda p, n, h, d: ('dark', .45 + .5 * max(0, -n.y) + .1 * n.z, d))
+        g = tube([(0, .0035, -.070), (0, .0028, -.045), (0, .0012, -.012), (0, .002, .022), (0, .009, .058)], [.0188, .0174, .0186, .0174, .0182], 8).look('hold', fn=lambda p, n, h, d: ('hold', .55 + .3 * max(0, -n.y) + .1 * n.z, d))
+        for O, t, r in (([(.018, -.090), (-.050, -.080), (-.055, -.068), (-.018, -.061), (.018, -.066)], .026, .006), ([(.014, .062), (-.040, .070), (-.045, .080), (.010, .084)], .022, .003)):      # the rest for the little finger, and one more for the upper hand
+            g.add(extrude(round_outline(O[::-1], r, 1), t, .004, True, tilt=.2).move(rot=(0, 0, 90)).move(loc=(t / 2, .0, 0)).look('hold', h=.45))
+        T = [bow[4].lerp(bow[5], .5), bow[6], bow[7].lerp(bow[8], .3)]      # the taped part over the hand: it is what the lens sees from behind
+        return g.add(tube(T, [.0158, .0166, .0158], 8).look('hold', fn=lambda p, n, h, d: ('hold', .62 + .3 * max(0, -n.y), d)))
+    g = tube(bow[3:], [.0128] * (len(bow) - 3), 7, False).look('dark', fn=lambda p, n, h, d: ('dark', .45 + .5 * max(0, -n.y) + .1 * n.z, d))
     # the head: one flat steel piece, pick in front (toward the rock = the lens' -y here), hammer behind. (u = toward the rock, v = up)
-    P = [(-.012, .352), (.040, .356), (.092, .342), (.140, .310), (.176, .272), (.1905, .2505), (.178, .2535), (.170, .262), (.163, .258), (.152, .275), (.144, .272), (.132, .288), (.124, .285), (.110, .299), (.070, .313), (.024, .318), (.018, .300), (-.020, .302)]
-    r = [.010, .02, .03, .03, .02, .0015, .001, .0025, .001, .0025, .001, .0025, .001, .0025, .02, .01, .006, .006]
-    o = round_outline(P[::-1], r[::-1], 1)
-    m = extrude(o, .013, .0035, True, tilt=0)
+    P = [(-.012, .352), (.048, .355), (.102, .336), (.150, .301), (.1905, .2505), (.170, .262), (.163, .258), (.146, .280), (.138, .276), (.118, .296), (.070, .313), (.024, .318), (.018, .300), (-.020, .302)]
+    m = extrude(round_outline(P[::-1], 0), .013, .0032, True, tilt=.25)
     m.deform(lambda p: (p.x, (p.y - .0065) * (1 - .55 * sst(.06, .19, p.x)) + .0065, p.z))
     m.deform(lambda p: (p.x - .022 * (1 - sst(.02, .15, p.x)), p.y, p.z))
     m.move(loc=(0, -.0065, 0)).move(rot=(0, 0, -90))

@@ -2,9 +2,34 @@
 from set_lib import *
 
 
+def cub(sx, sy, sz, z0=0.0, skip='b', soft=.22):
+    """a plain box of flat faces standing at z0, for things far from the lens; its normals lean out a little at the corners, so it still looks round. skip as in rbox"""
+    g = Geo()
+    for c, a in zip('rlkftb', ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))):
+        if c in skip:
+            continue
+        a = V3(a)
+        u = V3((0, 0, 1)) if abs(a.z) < .5 else V3((1, 0, 0))
+        v = a.cross(u)
+        g.quad(*[g.v((q.x * sx / 2, q.y * sy / 2, z0 + sz / 2 + q.z * sz / 2), a + (q - a) * soft) for q in (a + u * i + v * j for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1)))])
+    return g
+
+
+def ribbon(P, w, n=(0, 0, 1)):
+    """a flat strip along the points, looking to n"""
+    g, P, n = Geo(), [V3(p) for p in P], V3(n)
+    L = []
+    for i, p in enumerate(P):
+        s = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized().cross(n) * w / 2
+        L.append([g.v(p - s, n), g.v(p + s, n)])
+    for a, b in zip(L, L[1:]):
+        g.quad(a[0], a[1], b[1], b[0])
+    return g
+
+
 def tent(main='orange', low='cream', w=.78, dp=.66, h=1.0, door=True, seed=0, snow=False):
     """a dome tent: two crossing poles, the cloth sags between them; arched door with a rolled flap, a dark skirt, pegs and lines"""
-    A, R = 24, 7
+    A = 16                                                    # (every second corner lies on a pole or between two)
 
     def at(a, t, out=0.0):
         """a = the angle (door at -90 degrees), t = 0 ground .. 1 top"""
@@ -18,60 +43,55 @@ def tent(main='orange', low='cream', w=.78, dp=.66, h=1.0, door=True, seed=0, sn
         p = V3((x * k, y * k, z))
         n = V3((x / w ** 1.6, y / dp ** 1.6, .02 + 1.15 * math.sin(f)))
         return p + n.normalized() * out
-    g = Geo()
-    T_ = [0, .10, .24, .42, .60, .77, .90]
-    rows = []
-    for t in T_:
-        row = []
-        for i in range(A):
-            a = math.tau * (i + .5) / A
-            p = at(a, t)
-            e = .02
-            n = (at(a + e, t) - at(a - e, t)).cross(at(a, min(1, t + e)) - at(a, max(0, t - e)))
-            row.append(g.v(p, n if n.dot(p) > 0 else -n))
-        rows.append(row)
-    for p, q in zip(rows, rows[1:]):
-        g.strip(p, q)
-    top = g.v(at(0, 1) + V3((0, 0, .004)), (0, 0, 1))
-    g.fan(top, rows[-1])
 
-    def look(p, n, hh, d):
-        t = p.z / h
-        a = math.atan2(p.y / dp, p.x / w)
-        return (main, .40 + .30 * t + .22 * n.z + .10 * abs(math.sin(2 * a)), d)
-    for i in cut_z(g, .115 * h, .004):                        # the skirt on the ground: dark, with a clean line (cream faded into the cloth and looked unpainted in the shade)
-        g.M[i] = ('ink', None, None, 1.0, 1.0, None, lambda p, n, hh, d: ('ink', .40 + .25 * n.z + 1.2 * p.z / h, d))
-    g.look(main, fn=look)
+    def cloth(T_):
+        q, rows = Geo(), []
+        for t in T_:
+            row = []
+            for i in range(A):
+                a, e = math.tau * i / A, .02
+                p = at(a, t)
+                n = (at(a + e, t) - at(a - e, t)).cross(at(a, min(1, t + e)) - at(a, max(0, t - e)))
+                row.append(q.v(p, n if n.dot(p) > 0 else -n))
+            rows.append(row)
+        for p, r in zip(rows, rows[1:]):
+            q.strip(p, r)
+        return q, rows
+    SK, T1, T2, T3 = .0735, .24, .45, .66
+    g, _ = cloth([0, SK])                                     # the skirt on the ground: dark, with a clean line
+    g.look('ink', fn=lambda p, n, hh, d: ('ink', .40 + .25 * n.z + 1.2 * p.z / h, d))
+    c, rows = cloth([SK, T1, T2, T3, .85])
+    c.fan(c.v(at(0, 1) + V3((0, 0, .004)), (0, 0, 1)), rows[-1])
+    g.add(c.look(main, fn=lambda p, n, hh, d: (main, .40 + .30 * p.z / h + .22 * n.z + .10 * abs(math.sin(2 * math.atan2(p.y / dp, p.x / w))), d)))
     for k in (0, 1):                                          # the poles in their sleeves
-        P = [at(math.pi / 4 + k * math.pi / 2, t, .010) for t in (0, .12, .28, .46, .64, .82, 1)]
-        P += [at(math.pi / 4 + k * math.pi / 2 + math.pi, t, .010) for t in (.82, .64, .46, .28, .12, 0)]
-        g.add(tube(P, .0130, 5, False).look('ink', fn=lambda p, n, hh, d: ('ink', .6 + .3 * n.z, d)))
+        P = [at(math.pi / 4 + k * math.pi / 2, t, .010) for t in (0, T1, T2, T3, .85, 1)]
+        P += [at(math.pi / 4 + k * math.pi / 2 + math.pi, t, .010) for t in (.85, T3, T2, T1, 0)]
+        g.add(tube(P, .0150, 3, False).look('ink', fn=lambda p, n, hh, d: ('ink', .6 + .3 * n.z, d)))
     if door:
         def on(u, v, out):                                    # u -1..1 across the door, v 0..1 up
             return at(-math.pi / 2 + u * .52, .02 + v * .66, out)
-        N_ = 12
+        N_ = 8
         O = [(-1, 0)] + [(-math.cos(math.pi * i / N_) * 1.0, .45 + .55 * math.sin(math.pi * i / N_)) for i in range(N_ + 1)] + [(1, 0)]
         inn = Geo()
         U = lambda v: .97 * (1 if v < .45 else math.sqrt(max(0, 1 - ((v - .45) / .55) ** 2)))
         rows = []
-        for v in (0, .2, .45, .62, .77, .88, .95, .99):
-            rows.append([inn.v(on(u * U(v), v * .985, .013), at(-math.pi / 2, .02 + v * .66) - V3((0, 0, .2))) for u in (-1, -.5, 0, .5, 1)])
+        for v in (0, (T1 - .02) / .66, .50, (T2 - .02) / .66, .84, .985):
+            rows.append([inn.v(on(u * U(v), v * .985, .016), at(-math.pi / 2, .02 + v * .66) - V3((0, 0, .2))) for u in (-1, -.5, 0, .5, 1)])
         for a, b in zip(rows, rows[1:]):
             inn.strip(a, b, False)
         g.add(inn.look('ink', fn=lambda p, n, hh, d: ('ink', .05 + .55 * max(0, .5 - p.z), 0)))
-        g.add(tube([on(u, v, .016) for u, v in O], .0150, 6).look(low, fn=lambda p, n, hh, d: (low, .7 + .2 * n.z, d)))
-        P = [on(-1.18 - .10 * math.sin(v * 3), v, .030) for v in (.06, .22, .4, .58, .74)]
-        g.add(tube(P, [.026, .034, .032, .034, .022], 7).look(low, fn=lambda p, n, hh, d: (low, .55 + .25 * n.z, d)))
-        for v in (.25, .58):
-            q = on(-1.18 - .10 * math.sin(v * 3), v, .030)
-            g.add(ring_of(.036, .036, .006, 8, 4).move(rot=(90, 0, 0)).move(loc=q).look('ink', h=.6))
-    for i, a in enumerate((math.pi / 4, 3 * math.pi / 4, 5 * math.pi / 4, 7 * math.pi / 4)):      # lines and pegs
+        g.add(tube([on(u, v, .018) for u, v in O], .0170, 3, False).look(low, fn=lambda p, n, hh, d: (low, .7 + .2 * n.z, d)))
+        P = [on(-1.18 - .10 * math.sin(v * 3), v, .019) for v in (.06, .28, .52, .74)]
+        g.add(tube(P, [.026, .034, .034, .022], 5).look(low, fn=lambda p, n, hh, d: (low, .55 + .25 * n.z, d)))
+    for i, a in enumerate((math.pi / 4, 3 * math.pi / 4, 5 * math.pi / 4, 7 * math.pi / 4)):      # lines, and pegs in front
         p = at(a, .52, .012)
         q = at(a, 0) * 1.0
         d = V3((q.x, q.y, 0)).normalized()
         e = V3((q.x, q.y, 0)) + d * (.20 if a < math.pi else .13)
-        g.add(tube([p, e + V3((0, 0, .02))], .0055, 4, False).look('cream', h=.8, ao=.3))
-        g.add(tube([e + V3((0, 0, -.03)) - d * .008, e + V3((0, 0, .055)) + d * .012], .010, 5).look('metal', h=.7, ao=.4))
+        g.add(tube([p, e + V3((0, 0, .02))], .0060, 3, False).look('cream', h=.8, ao=.3))
+        if a > math.pi:
+            b = lathe([(.011, -.03), (.011, .050), (0, .056)], 4).look('metal', h=.7, ao=.4)
+            g.add(b.move(loc=e))
     return g
 
 
@@ -79,16 +99,18 @@ def mat(col, w=1.18, d=1.02, h=.15):
     """a crash mat: two soft halves on a dark base, a light seam, two handles in front"""
     g = Geo()
     for s in (-1, 1):
-        g.add(rbox(w / 2 - .014, d - .012, h * .62, .030, 1, skip='b', z0=0).move(loc=(s * (w / 4 + .001), 0, 0)).look('ink', fn=lambda p, n, hh, dd: ('ink', .42 + .25 * n.z, dd)))
-        g.add(rbox(w / 2 - .008, d, h * .52, .030, 2, skip='b', z0=h * .50).move(loc=(s * (w / 4 + .001), 0, 0)).look(col, fn=lambda p, n, hh, dd: (col, .52 + .25 * n.z, dd)))
-        g.add(rbox(w / 2 - .20, .055, .010, .004, 1, skip='b', z0=h * 1.02 - .003).move(loc=(s * (w / 4 + .001), -d / 2 + .16, 0)).look('cream', h=.75, ao=.4))
-        g.add(tube(smooth_path([(s * w / 4 - .085, -d / 2 + .004, h * .55), (s * w / 4 - .055, -d / 2 - .030, h * .50), (s * w / 4 + .055, -d / 2 - .030, h * .50), (s * w / 4 + .085, -d / 2 + .004, h * .55)], 2), .010, 5).look('cream', h=.7, ao=.6))
+        x = s * (w / 4 + .001)
+        g.add(cub(w / 2 - .014, d - .012, h * .62, skip='bt').move(loc=(x, 0, 0)).look('ink', fn=lambda p, n, hh, dd: ('ink', .42 + .25 * n.z, dd)))
+        g.add(rbox(w / 2 - .008, d, h * .52, .032, 1, skip='b', z0=h * .50).move(loc=(x, 0, 0)).look(col, fn=lambda p, n, hh, dd: (col, .52 + .25 * n.z, dd)))
+        g.add(cub(w / 2 - .20, .055, .010, h * 1.02 - .003).move(loc=(x, -d / 2 + .16, 0)).look('cream', h=.75, ao=.4))
+        q = s * w / 4
+        g.add(tube([(q - .085, -d / 2 + .008, h * .56), (q - .055, -d / 2 - .030, h * .50), (q + .055, -d / 2 - .030, h * .50), (q + .085, -d / 2 + .008, h * .56)], .011, 3, False).look('cream', h=.7, ao=.6))
     return g
 
 
-def coil(ramp='rope', R=.185, turns=4, r=.0145, seed=0):
+def coil(ramp='rope', R=.185, turns=4, r=.0145, seed=0, lite=False):
     """a rope laid in rings, held together by three turns round the bundle, its end free"""
-    rnd, P, n = random.Random(seed), [], 12
+    rnd, P, n = random.Random(seed), [], 10 if lite else 12
     off = [(rnd.uniform(-.014, .014), rnd.uniform(-.014, .014), rnd.uniform(-.012, .020)) for _ in range(turns + 1)]
     for i in range(turns * n + 1):
         k, f = divmod(i / n, 1)
@@ -103,41 +125,47 @@ def coil(ramp='rope', R=.185, turns=4, r=.0145, seed=0):
     P[-1] = (P[-1][0], P[-1][1], r), 
     P[-1] = P[-1][0]
     P[-2] = (P[-2][0], P[-2][1], max(r, P[-2][2]))
-    g = rope(P, r, ramp, 5, .075)
+    g = rope(P, r * 1.12, ramp, 3, .075) if lite else rope(P, r, ramp, 5, .075)
     H = turns * r * 1.55 + r * 2
-    for j in range(3):                                        # the turns that hold it
-        a = -.45 + j * .085
+    for j in range(2 if lite else 3):                         # the turns that hold it
+        a = -.45 + j * (.11 if lite else .085)
         c = V3((R * math.cos(a), R * .88 * math.sin(a), H / 2))
         u = V3((math.cos(a), .88 * math.sin(a), 0)).normalized()
-        L = [c + u * (.036 * math.cos(t)) + V3((0, 0, (H / 2 + .008) * math.sin(t))) for t in (math.tau * i / 10 for i in range(8))]
-        g.add(rope_loop(L, r * .92, ramp))
+        L = [c + u * (.036 * math.cos(t)) + V3((0, 0, (H / 2 + .008) * math.sin(t))) for t in ((math.tau * i / 6 for i in range(6)) if lite else (math.tau * i / 10 for i in range(8)))]
+        g.add(rope_loop(L, r * (1.2 if lite else .92), ramp, 3 if lite else 5))
     return g
 
 
-def rope_loop(L, r, ramp):
-    return loop(L, r, 5).look(ramp, fn=lambda p, n, h, d: (ramp, .45 + .3 * n.z, d * .8))
+def rope_loop(L, r, ramp, sides=5):
+    return loop(L, r, sides).look(ramp, fn=lambda p, n, h, d: (ramp, .45 + .3 * n.z, d * .8))
 
 
-def pack(main='teal', flap='orange', roll='yellow'):
+def pack(main='teal', flap='orange', roll='yellow', lite=False):
     """a rucksack standing on the ground, its pockets to the lens; a mat rolled on top; 0.62 m high"""
     def f(x, y, z):
         w = .160 + .012 * np.sin(np.clip(z / .5, 0, 1) * 3.1)
         d = box3(x / (w / .165), y - .010 * np.cos(z * 6), z - .235, .165, .105, .235, .060)
         return smin(d, box3(x, y + .110, z - .165, .105, .045, .115, .040), .012)
-    g = vol(f, (-.21, -.19, -.02), (.21, .15, .50), .0115, 300, blur=1)
-    lid = rbox(.335, .255, .110, .048, 1, z0=.420)
+    g = vol(f, (-.21, -.19, -.02), (.21, .15, .50), .0115, 150 if lite else 300, blur=1)
+    lid = rbox(.335, .255, .110, .048, 1, z0=.420, skip='b' if lite else '')
     g.look(main, fn=lambda p, n, h, d: (main, .36 + .75 * p.z + .15 * n.z, d))
     g.add(lid.move(loc=(0, -.006, 0)).look(flap, fn=lambda p, n, h, d: (flap, .5 + .25 * n.z, d)))
     for s in (-1, 1):
-        g.add(rbox(.070, .125, .190, .030, 1, z0=.035).move(loc=(s * .185, .0, 0)).look(flap, fn=lambda p, n, h, d: (flap, .35 + .8 * p.z + .1 * n.z, d)))
+        g.add(rbox(.070, .125, .190, .030, 1, z0=.035, skip=('b' + ('l' if s > 0 else 'r')) if lite else '').move(loc=(s * .185, .0, 0)).look(flap, fn=lambda p, n, h, d: (flap, .35 + .8 * p.z + .1 * n.z, d)))
+        if lite:                                              # (far from the lens: no buckles, nothing on its back)
+            g.add(cub(.024, .014, .235, .245, 'bk').move(loc=(s * .078, -.134, -.02)).look('ink', h=.55))
+            continue
         g.add(rbox(.022, .012, .235, .004, 1, z0=.245).move(loc=(s * .078, -.134, -.02)).lean(-8 if False else 0, 'y').look('ink', h=.55))
         g.add(rbox(.034, .016, .024, .004, 1, z0=.345).move(loc=(s * .078, -.139, 0)).look('metal', h=.7))
         g.add(tube(smooth_path([(s * .085, .100, .40), (s * .100, .150, .36), (s * .105, .155, .20), (s * .110, .105, .07)], 3), .017, 6).look('ink', fn=lambda p, n, h, d: ('ink', .6 + .2 * n.z, d)))
-    b = lathe([(0, -.215), (.050, -.215), (.062, -.205), (.062, .205), (.050, .215), (0, .215)], 12).move(rot=(0, 90, 0)).move(loc=(0, .010, .585))
-    g.add(b.look(roll, fn=lambda p, n, h, d: ('cream', .6, d) if abs(n.x) > .8 and math.hypot(p.y - .01, p.z - .585) < .045 else (roll, .55 + .28 * n.z, d)))
+    b = lathe([(0, -.215), (.050, -.215), (.062, -.205), (.062, .205), (.050, .215), (0, .215)], 8 if lite else 12).move(rot=(0, 90, 0)).move(loc=(0, .010, .585))
+    e = .052 if lite else .045
+    g.add(b.look(roll, fn=lambda p, n, h, d: ('cream', .6, d) if abs(n.x) > (.6 if lite else .8) and math.hypot(p.y - .01, p.z - .585) < e else (roll, .55 + .28 * n.z, d)))
     for s in (-1, 1):
-        g.add(ring_of(.069, .069, .009, 12, 4, 1.4).move(rot=(0, 0, 90)).move(loc=(s * .11, .010, .585)).look('ink', h=.6, ao=.5))
-    g.add(tube(smooth_path([(-.035, .02, .642), (-.025, .02, .675), (.025, .02, .675), (.035, .02, .642)], 2), .009, 5).look('ink', h=.7))
+        q = lathe([(.066, -.013), (.066, .013)], 8).move(rot=(0, 90, 0)) if lite else ring_of(.069, .069, .009, 12, 4, 1.4).move(rot=(0, 0, 90))
+        g.add(q.move(loc=(s * .11, .010, .585)).look('ink', h=.6, ao=.5))
+    H = [(-.035, .02, .642), (-.025, .02, .675), (.025, .02, .675), (.035, .02, .642)]
+    g.add((tube(H, .010, 3, False) if lite else tube(smooth_path(H, 2), .009, 5)).look('ink', h=.7))
     return g
 
 
@@ -145,18 +173,18 @@ def camptable(w=1.10, d=.62, h=.50):
     """slats on crossed legs"""
     g = Geo()
     for i in range(5):
-        g.add(rbox(w, d / 5 - .012, .030, .010, 1, z0=h - .030).move(loc=(0, (i - 2) * d / 5, 0)).look('plank', fn=lambda p, n, hh, dd, i=i: ('plank', .50 + .05 * (i % 2) + .2 * n.z + .08 * float(noise(p.x * 3 + i * 5)), dd)))
+        g.add(rbox(w, d / 5 - .012, .030, .010, 1, z0=h - .030, skip='b').move(loc=(0, (i - 2) * d / 5, 0)).look('plank', fn=lambda p, n, hh, dd, i=i: ('plank', .50 + .05 * (i % 2) + .2 * n.z + .08 * float(noise(p.x * 3 + i * 5)), dd)))
+    g.add(cub(w - .02, d - .03, .010, h - .0305, 'rlkft').look('board', h=.4))
     for s in (-1, 1):
         for q in (-1, 1):
-            g.add(tube([(s * (w / 2 - .10) + q * .014, q * (d / 2 - .02), 0), (s * (w / 2 - .10) + q * .014, -q * (d / 2 - .05), h - .03)], .017, 6).look('board', fn=grad('board', 0, h, .35, .7)))
-        g.add(rbox(.035, d - .06, .028, .008, 1, z0=h - .058).move(loc=(s * (w / 2 - .10), 0, 0)).look('board', h=.5))
-    g.add(tube([(-w / 2 + .10, 0, h * .49), (w / 2 - .10, 0, h * .49)], .013, 6).look('board', h=.5))
+            g.add(tube([(s * (w / 2 - .10) + q * .014, q * (d / 2 - .02), -.02), (s * (w / 2 - .10) + q * .014, -q * (d / 2 - .05), h - .03)], .019, 4, False).look('board', fn=grad('board', 0, h, .35, .7)))
+        g.add(cub(.035, d - .06, .026, h - .060, 't').move(loc=(s * (w / 2 - .10), 0, 0)).look('board', h=.5))
+    g.add(tube([(-w / 2 + .10, 0, h * .49), (w / 2 - .10, 0, h * .49)], .015, 4, False).look('board', h=.5))
     return g
 
 
 def trailmap(z, w=.62, d=.44):
     """the map: hills in soft colours, a lake, a red way up to a cross; its corners curl, no words"""
-    nx, ny = 14, 10
     g = Geo()
     hill = lambda x, y: float(noise(x * 3.1 + 4, y * 3.1, 0, 4)) * .6 + .9 * math.exp(-((x - .16) ** 2 + (y - .08) ** 2) / .018)
     curl = lambda x, y: .004 + .045 * max(0, (abs(x) / (w / 2) + abs(y) / (d / 2) - 1.50) / .5) ** 2 + .003 * math.sin(x * 9)
@@ -165,8 +193,8 @@ def trailmap(z, w=.62, d=.44):
         e = .01
         n = V3(((curl(x - e, y) - curl(x + e, y)), (curl(x, y - e) - curl(x, y + e)), 2 * e)) * k
         return g.v((x, y, z + curl(x, y) + (.0 if k > 0 else -.0005)), n)
-    for k in (1, -1):
-        R = [[cell((i / nx - .5) * w, (j / ny - .5) * d, k) for i in range(nx + 1)] for j in range(ny + 1)] if k > 0 else [[cell((i / 7 - .5) * w, (j / 5 - .5) * d, k) for i in range(8)] for j in range(6)]
+    for k, nx, ny in ((1, 11, 8), (-1, 4, 4)):
+        R = [[cell((i / nx - .5) * w, (j / ny - .5) * d, k) for i in range(nx + 1)] for j in range(ny + 1)]
         for a, b in zip(R, R[1:]):
             g.strip(a, b, False)
 
@@ -181,33 +209,32 @@ def trailmap(z, w=.62, d=.44):
             return ('blue', .75, dd * .5)
         return (('green' if v < .22 else 'plank' if v < .60 else 'white'), .62 + .25 * (v % .22) / .22, dd * .5)
     g.look('cream', fn=look)
-    W = smooth_path([(-.20, -.13, 0), (-.12, -.05, 0), (-.03, -.08, 0), (.04, .0, 0), (.10, .02, 0), (.155, .075, 0)], 3)
-    g.add(tube([(p.x, p.y, z + curl(p.x, p.y) + .003) for p in W], .0050, 4).look('red', h=.6, ao=0))
+    lay = lambda P, k: ribbon([(x, y, z + curl(x, y) + k) for x, y in P], .013).look('red', h=.62, ao=0)
+    g.add(lay([(-.20, -.13), (-.12, -.05), (-.03, -.08), (.04, .0), (.10, .02), (.148, .068)], .006))
     for s in (-1, 1):
-        c = V3((.160, .082, z + curl(.16, .08) + .004))
-        g.add(tube([c + V3((-.020, -.020 * s, 0)), c + V3((.020, .020 * s, 0))], .0060, 4).look('red', h=.65, ao=0))
+        g.add(lay([(.160 - .024, .082 - .024 * s), (.160 + .024, .082 + .024 * s)], .0075 + .001 * s))
     return g
 
 
 def mug(col):
-    g = lathe([(0, 0), (.030, 0), (.034, .006), (.035, .070), (.037, .076), (.031, .076), (.030, .050), (0, .050)], 12).look(col, fn=lambda p, n, h, d: ('board', .3, 0) if math.hypot(p.x, p.y) < .0305 and .045 < p.z < .06 and n.z > .5 else (col, .5 + 3 * p.z * .8, d))
-    g.add(tube(smooth_path([(.034, 0, .060), (.056, 0, .056), (.056, 0, .026), (.034, 0, .020)], 2), .0055, 5, False).look(col, h=.6))
+    g = lathe([(.033, 0), (.036, .076), (.030, .076), (.029, .052), (0, .052)], 7).look(col, fn=lambda p, n, h, d: ('board', .3, 0) if math.hypot(p.x, p.y) < .0295 and p.z < .06 else (col, .5 + 3 * p.z * .8, d))
+    g.add(tube([(.032, 0, .062), (.057, 0, .056), (.057, 0, .024), (.032, 0, .018)], .0065, 3, False).look(col, h=.6))
     return g
 
 
 def flask(col='teal'):
-    g = lathe([(0, 0), (.036, 0), (.041, .008), (.041, .185), (.033, .205)], 12).look(col, fn=lambda p, n, h, d: ('cream' if .120 < p.z < .150 else col, .45 + 2 * p.z, d))
-    return g.add(lathe([(.034, .200), (.036, .208), (.036, .245), (.028, .256), (0, .258)], 12).look('metal', fn=lambda p, n, h, d: ('metal', .45 + .4 * n.z, d)))
+    g = lathe([(.041, 0), (.041, .108), (.041, .135), (.041, .162), (.041, .188), (.033, .205)], 7).look(col, fn=lambda p, n, h, d: ('cream' if .120 < p.z < .150 else col, .45 + 2 * p.z, d))
+    return g.add(lathe([(.035, .200), (.036, .245), (0, .257)], 7).look('metal', fn=lambda p, n, h, d: ('metal', .45 + .4 * n.z, d)))
 
 
 def lantern():
-    g = lathe([(0, 0), (.050, 0), (.055, .008), (.055, .026), (.042, .034)], 12).look('red', fn=grad('red', 0, .04, .4, .8))
-    g.add(lathe([(.036, .032), (.044, .055), (.044, .095), (.034, .120)], 12).look('flamey', h=.55, ao=0, mat='M_ToyGlow'))
-    g.add(lathe([(.044, .116), (.050, .124), (.034, .148), (.012, .160), (0, .162)], 12).look('red', fn=grad('red', .11, .16, .4, .9)))
+    g = lathe([(.055, 0), (.055, .026), (.038, .036)], 7).look('red', fn=grad('red', 0, .04, .4, .8))
+    g.add(lathe([(.036, .032), (.045, .075), (.034, .120)], 7).look('flamey', h=.55, ao=0, mat='M_ToyGlow'))
+    g.add(lathe([(.034, .114), (.050, .122), (.034, .148), (0, .162)], 7).look('red', fn=grad('red', .11, .16, .4, .9)))
     for i in range(4):
         a = math.tau * (i + .5) / 4
-        g.add(tube([(.050 * math.cos(a), .050 * math.sin(a), .022), (.050 * math.cos(a), .050 * math.sin(a), .124)], .0045, 4, False).look('red', h=.5, ao=.3))
-    return g.add(tube(smooth_path([(-.040, 0, .135), (-.036, 0, .205), (0, 0, .225), (.036, 0, .205), (.040, 0, .135)], 2), .0045, 4).look('metal', h=.7, ao=0))
+        g.add(tube([(.050 * math.cos(a), .050 * math.sin(a), .022), (.050 * math.cos(a), .050 * math.sin(a), .124)], .0050, 3, False).look('red', h=.5, ao=.3))
+    return g.add(tube([(-.040, 0, .135), (-.034, 0, .200), (0, 0, .224), (.034, 0, .200), (.040, 0, .135)], .0052, 3, False).look('metal', h=.7, ao=0))
 
 
 def rock(a, b, c, seed, tris=60, ramp='stone', sink=.25):
@@ -229,13 +256,13 @@ def fire():
     for i in range(9):
         a = math.tau * i / 9
         s = R.uniform(.85, 1.15)
-        g.add(rock(.066 * s, .056 * s, .085 * s, i, 46).move(rot=(0, 0, math.degrees(a) + 90)).move(loc=(.235 * math.cos(a), .235 * math.sin(a), 0)))
-    e = lathe([(.185, .004), (.10, .022), (0, .030)], 12)
+        g.add(rock(.066 * s, .056 * s, .085 * s, i, 24).move(rot=(0, 0, math.degrees(a) + 90)).move(loc=(.235 * math.cos(a), .235 * math.sin(a), 0)))
+    e = lathe([(.20, .004), (0, .030)], 9)
     g.add(e.look('char', fn=lambda p, n, h, d: ('char', .3, 0)))
     for i in range(5):
         a = math.tau * i / 5 + .3
         q, t = V3((.165 * math.cos(a), .165 * math.sin(a), .022)), V3((-.028 * math.cos(a + .5), -.028 * math.sin(a + .5), .235 + .02 * (i % 2)))
-        g.add(tube([q, q.lerp(t, .5), t], [.027, .025, .020], 7).look('board', fn=lambda p, n, h, d: ('char' if p.z > .15 else 'board', .4 + .2 * n.z, d)))
+        g.add(tube([q, q.lerp(t, .5), t], [.028, .026, .021], 5).look('board', fn=lambda p, n, h, d: ('char' if p.z > .15 else 'board', .4 + .2 * n.z, d)))
     return g
 
 
@@ -243,9 +270,10 @@ def flames():
     """three soft tongues, no light on them; the game lets them flicker (its foot is the point it stretches from)"""
     g = Geo()
     for x, y, h, r, tw in ((0, 0, .36, .085, 1), (.060, -.040, .24, .055, -1.3), (-.062, -.030, .27, .058, .8)):
-        for k, (nm, s, dz) in enumerate((('flameo', 1, 0), ('flamey', .60, -.0))):
-            H, n = h * (1 if k == 0 else .62), 8
-            f = lathe([(0, 0), (r * s * .72, H * .05), (r * s, H * .22), (r * s * .84, H * .42), (r * s * .50, H * .66), (r * s * .22, H * .86), (0, H)], n)
+        for k, (nm, s) in enumerate((('flameo', 1), ('flamey', .60))):
+            H = h * (1 if k == 0 else .62)
+            q = r * s
+            f = lathe([(0, 0), (q * .90, H * .10), (q, H * .25), (q * .80, H * .45), (q * .40, H * .72), (0, H)] if k == 0 else [(0, 0), (q, H * .18), (q * .72, H * .50), (0, H)], 7 if k == 0 else 6)
             f.deform(lambda p, h=h, tw=tw: (p.x + .035 * tw * math.sin(p.z / h * 3.6), p.y + .02 * math.cos(p.z / h * 4 * tw), p.z))
             if k:
                 f.move(loc=(0, -r * .62, .012))
@@ -256,14 +284,40 @@ def flames():
 
 def log(L=.62, r=.085):
     """a log to sit on"""
-    n = 11
-    P = [(0, -L / 2), (r * .80, -L / 2), (r * .97, -L / 2 + .014), (r, -L / 6), (r * .98, L / 6), (r * .97, L / 2 - .014), (r * .80, L / 2), (0, L / 2)]
-    g = lathe(P, n).move(rot=(0, 90, 0))
-    g.deform(lambda p: (p.x, p.y, p.z * (1 + .05 * math.sin(p.x * 9)) + r * .92))
+    P = [(0, -L / 2), (r * .84, -L / 2), (r, -L / 2 + .016), (r, L / 2 - .016), (r * .84, L / 2), (0, L / 2)]
+    g = lathe(P, 9).move(rot=(0, 90, 0)).move(loc=(0, 0, r * .92))
     return g.look('board', fn=lambda p, nn, h, d: ('plank', .75 - 2.5 * abs(math.hypot(p.y, p.z - r * .92) - r * .4), d) if abs(nn.x) > .75 else ('board', .42 + .3 * nn.z + .12 * float(noise(p.x * 5, p.y * 20, p.z * 20)), d))
 
 
-def helmet(col):
+def shell(col):
+    """the light helmet: a dome of slices from front to back, so that the white stripe has straight edges; dark inside"""
+    g, D, n = Geo(), math.radians, 6
+    pt = lambda u, v, k=1.0: V3((.105 * k * math.sin(D(u)), -.128 * k * math.cos(D(u)) * math.cos(D(v)), .013 + .118 * k * math.cos(D(u)) * math.sin(D(v))))
+    nr = lambda p: V3((p.x / .105 ** 2, p.y / .128 ** 2, (p.z - .013) / .118 ** 2))
+    for U, c in (((-11, 11), 'white'), ((11, 48, 90), col), ((-11, -48, -90), col)):
+        q, L = Geo(), []
+        for u in U:
+            P = [pt(u, 180 * i / n) for i in range(n + 1)] if abs(u) < 90 else [pt(u, 0)]
+            L.append([q.v(p, nr(p)) for p in P])
+        for a, b in zip(L, L[1:]):
+            q.strip(a, b, False) if len(b) > 1 else q.fan(b[0], a, False)
+        g.add(q.look(c, fn=lambda p, nn, h, d, c=c: (c, .48 + .35 * nn.z, d)))
+    q = Geo()                                                 # the rim turned in
+    E = [(.105 * math.cos(math.tau * i / 12), .128 * math.sin(math.tau * i / 12)) for i in range(12)]
+    a, b = ([q.v((x * k, y * k, z), (-x, -y, -.05)) for x, y in E] for k, z in ((1.0, .013), (.84, .030)))
+    q.strip(a, b)
+    return g.add(q.look('ink', h=.4))
+
+
+def helmet(col, lite=False):
+    if lite:
+        g = shell(col)
+        for s in (-1, 1):
+            for y in (-.045, .015):
+                z = .013 + .118 * math.sqrt(1 - (.050 / .105) ** 2 - (y / .128) ** 2)      # lying on the dome
+                g.add(cub(.026, .046, .012, -.007).move(rot=(22 if y < 0 else -7, s * 34, 0)).move(loc=(s * .050, y, z)).look('ink', h=.5))
+        return g
+
     def f(x, y, z):
         d = ell(x, y, z - .015, .105, .128, .118)
         d = np.maximum(d, -(z - .012 - .10 * np.clip(-y - .05, 0, 1)))
@@ -282,35 +336,36 @@ def crate():
     W, D, H = .42, .30, .22
     for z in (.02, .115):
         for s in (-1, 1):
-            g.add(rbox(W, .018, .085, .006, 1, z0=z).move(loc=(0, s * D / 2, 0)).look('plank', fn=lambda p, n, h, d, z=z: ('plank', .46 + .3 * n.z + z * .8, d)))
-            g.add(rbox(.018, D - .02, .085, .006, 1, z0=z).move(loc=(s * (W / 2 - .010), 0, 0)).look('plank', fn=lambda p, n, h, d, z=z: ('plank', .42 + .3 * n.z + z * .8, d)))
+            g.add(cub(W, .018, .085, z).move(loc=(0, s * D / 2, 0)).look('plank', fn=lambda p, n, h, d, z=z: ('plank', .46 + .3 * n.z + z * .8, d)))
+            g.add(cub(.018, D - .02, .085, z).move(loc=(s * (W / 2 - .010), 0, 0)).look('plank', fn=lambda p, n, h, d, z=z: ('plank', .42 + .3 * n.z + z * .8, d)))
     for s in (-1, 1):
         for q in (-1, 1):
-            g.add(rbox(.030, .030, H, .006, 1, z0=0).move(loc=(s * (W / 2 - .030), q * (D / 2 - .024), 0)).look('board', h=.5))
-    g.add(rbox(W - .03, D - .03, .02, .004, 1, z0=.10).look('ink', h=.2))
+            g.add(cub(.030, .030, H).move(loc=(s * (W / 2 - .030), q * (D / 2 - .024), 0)).look('board', h=.5))
+    g.add(cub(W - .03, D - .03, .02, .10, 'rlkfb').look('ink', h=.2))
     R = random.Random(9)
     for i, c in enumerate(('orange', 'blue', 'yellow', 'purple', 'orange', 'blue', 'yellow')):
         x, y = (-.13, -.045, .045, .13, -.09, .0, .09)[i], (-.06 if i < 4 else .055)
         s = R.uniform(.9, 1.1)
-        b = rock(.060 * s, .050 * s, .105 * s, 30 + i, 60, c, .1).move(rot=(0, 0, R.uniform(0, 360))).move(loc=(x, y, .135 + R.uniform(0, .02)))
+        b = rock(.060 * s, .050 * s, .105 * s, 30 + i, 28, c, .1).move(rot=(0, 0, R.uniform(0, 360))).move(loc=(x, y, .135 + R.uniform(0, .02)))
         g.add(b)
     return g
 
 
-def tree(H=1.25, seed=1, lights=True, snow=0.0):
+def tree(H=1.25, seed=1, lights=True, snow=0.0, lite=False):
     """a small pine with baubles, a chain of lights and a star"""
-    g = tube([(0, 0, -.05), (0, 0, H * .3)], .040, 7, False).look('board', h=.35)
+    g = tube([(0, 0, -.05), (0, 0, H * .3)], .040, 6 if lite else 7, False).look('board', h=.35)
     n, tiers = 12, 4
     for k in range(tiers):
         z0, r = H * (.14 + .19 * k), H * (.30 - .062 * k)
         z1 = z0 + H * (.34 - .025 * k)
         prof = [(r * .30, z0 + .05 * H), (r * .96, z0), (r, z0 + .012), (r * .62, z0 + (z1 - z0) * .36), (r * .27, z0 + (z1 - z0) * .72), (0, z1)]
+        if lite:
+            prof = [(r * .30, z0 + .05 * H), (r, z0 + .006), (r * .56, z0 + (z1 - z0) * .42), (0, z1)]
         c = lathe(prof, n)
         c.deform(lambda p, r=r, k=k: (p.x * (1 + .10 * math.cos(math.atan2(p.y, p.x) * 6 + k)), p.y * (1 + .10 * math.cos(math.atan2(p.y, p.x) * 6 + k)), p.z - .045 * H * (math.hypot(p.x, p.y) / r) ** 2 * (.6 + .4 * math.cos(math.atan2(p.y, p.x) * 6 + k))))
         c.look('pine', fn=lambda p, nn, h, d, z0=z0, z1=z1: (('snow', .7, d) if snow and nn.z > .3 and float(noise(p.x * 8, p.y * 8, p.z * 8)) > .5 - snow else ('pine', .28 + .55 * (p.z - z0) / (z1 - z0) + .15 * nn.z, d)))
         g.add(c)
     if lights:
-        R = random.Random(seed)
         bark = BVHTree.FromPolygons([tuple(p) for p in g.V], g.F)
 
         def skin(a, z, out):                                  # on the branches, not beside them
@@ -321,15 +376,24 @@ def tree(H=1.25, seed=1, lights=True, snow=0.0):
             z = H * (.16 + .72 * i / 30)
             a = i * .92
             c = ('flamey', 'magenta', 'gold', 'teal')[i % 4]
-            g.add(lathe([(0, -.014), (.013, 0), (0, .016)], 5).move(loc=skin(a, z, .004)).look(c, h=.75, ao=0, mat='M_ToyGlow'))
+            g.add(lathe([(0, -.015), (.015, 0), (0, .017)] if lite else [(0, -.014), (.013, 0), (0, .016)], 3 if lite else 5).move(loc=skin(a, z, .004)).look(c, h=.75, ao=0, mat='M_ToyGlow'))
         for i in range(11):
             z = H * (.18 + .60 * i / 11)
             a = i * 2.4 + 1
             c = ('red', 'gold', 'blue')[i % 3]
-            g.add(lathe([(0, -.030), (.021, -.021), (.030, 0), (.021, .021), (0, .030)], 8).move(loc=skin(a, z, .012)).look(c, fn=lambda p, nn, h, d, c=c: (c, .55 + .4 * nn.z, d * .5), mat='M_ToyShiny'))
+            b = lathe([(0, -.031), (.027, -.013), (.027, .013), (0, .031)], 6) if lite else lathe([(0, -.030), (.021, -.021), (.030, 0), (.021, .021), (0, .030)], 8)
+            g.add(b.move(loc=skin(a, z, .012)).look(c, fn=lambda p, nn, h, d, c=c: (c, .55 + .4 * nn.z, d * .5), mat='M_ToyShiny'))
         P = [(math.cos(math.pi / 2 + math.pi * i / 5) * (.085 if i % 2 == 0 else .038), math.sin(math.pi / 2 + math.pi * i / 5) * (.085 if i % 2 == 0 else .038)) for i in range(10)]
-        s = extrude(round_outline(P, .006, 1), .034, .010, True).move(loc=(0, -.017, H * .975 + .020))
+        s = (star5(P, .024) if lite else extrude(round_outline(P, .006, 1), .034, .010, True).move(loc=(0, -.017, 0))).move(loc=(0, 0, H * .975 + .020))
         g.add(s.look('gold', h=.7, ao=0, mat='M_ToyGlow'))
+    return g
+
+
+def star5(P, t):
+    """a star of ten points with a raised middle on both sides"""
+    g = Geo()
+    for s in (-1, 1):
+        g.fan(g.v((0, s * t, 0), (0, s, 0)), [g.v((u, 0, v), (u * 6, s, v * 6)) for u, v in P])
     return g
 
 
@@ -337,7 +401,7 @@ def garland(a, b, sag=.22, cols=('red', 'cream', 'teal', 'yellow'), n=9, flat=Fa
     """a line with plain little cloths between two points"""
     a, b = V3(a), V3(b)
     f = lambda t: a.lerp(b, t) - V3((0, 0, sag * 4 * t * (1 - t)))
-    g = tube([f(i / 14) for i in range(15)], .0055, 4, False).look('cream', h=.6, ao=.2)
+    g = tube([f(i / 10) for i in range(11)], .0062, 3, False).look('cream', h=.6, ao=.2)
     for i in range(n):
         t0, t1 = (i + .22) / n, (i + .80) / n
         p, q = f(t0), f(t1)
@@ -354,7 +418,7 @@ def garland(a, b, sag=.22, cols=('red', 'cream', 'teal', 'yellow'), n=9, flat=Fa
 
 
 def pole(h, r=.022, ball=True):
-    g = tube([(0, 0, -.06), (0, 0, h * .5), (0, 0, h)], [r * 1.15, r, r * .85], 7).look('plank', fn=grad('plank', 0, h, .3, .85))
+    g = tube([(0, 0, -.06), (0, 0, h)], [r * 1.15, r * .85], 6, False).look('plank', fn=grad('plank', 0, h, .3, .85))
     if ball:
-        g.add(lathe([(0, -.012), (.030, .006), (.036, .030), (.026, .052), (0, .060)], 9).move(loc=(0, 0, h)).look('orange', fn=lambda p, n, hh, d: ('orange', .55 + .3 * n.z, 0)))
+        g.add(lathe([(0, -.012), (.035, .012), (.032, .042), (0, .060)], 7).move(loc=(0, 0, h)).look('orange', fn=lambda p, n, hh, d: ('orange', .55 + .3 * n.z, 0)))
     return g
