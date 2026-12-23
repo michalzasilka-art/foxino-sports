@@ -12,7 +12,7 @@ def base(q, s):   # grip, collar, pot with the screen's ring. q = 1 near, 0 far;
     if q:
         M.lathe('metal', [(0, -.138), (.027, -.133), (.035, -.115), (.031, -.100)], g, GR); M.lathe('dark', [(.031, -.100), (.0245, -.050), (.0262, .088)], g, GR, turn=20); M.lathe('metal', [(.027, .084), (.038, .092), (.039, .136)], g, GR)
         M.lathe('colour', [k(-.068), k(-.040), k(-.0075)], s, PR, POD); M.lathe('glow', [k(-.0075), k(.0075)], s, PR, POD); M.lathe('colour', [k(.0075), k(.040), k(.066), k(.086, 0)], s, PR, POD)      # the line of light runs round the pot
-        M.lathe('shell', [[k(-.064, .073), k(-.080, .071)], [k(-.080, .071), k(-.088, .063), k(-.080, .053)]], s, PR, POD); M.lathe('dark', [k(-.085, 0), k(-.081, .055)], s, PR, POD)      # the ring round the screen, the screen
+        M.lathe('shell', [[k(-.064, .073), k(-.080, .071)], [k(-.080, .071), k(-.088, .063), k(-.080, .053)]], s, PR, POD); M.lathe('dark', [k(-.0822, 0), k(-.0822, .0558)], s, PR, POD)      # the ring round the screen, the screen
         for sg in (-1, 1):      # two vents
             n = U(np.array([sg * .87, -.04, -.47])); at = np.array([n[0] * .099, -.004, -.0385]) * PK - n * .003; V = PR @ look(n); M.pillow('dark', soft([(-.022, -.034), (.022, -.034), (.022, .034), (-.022, .034)], .012, 1), .016, .005, V, POD + PR @ at, back=False)
             for y in (-.014, .008): M.flat('metal', [(-.013, y), (.013, y), (.013, y + .007), (-.013, y + .007)], V, POD + PR @ at + V @ [0, 0, .0095])
@@ -40,7 +40,7 @@ def jelly(n):   # the goo runs down the pot from the top in drips; at the back i
             V.append(POD + d * (lo * PK + h)); N.append(d if h > 0 else U(d * .3 - np.array([0, .9, 0])))
     for i in range(3):
         for j in range(n): u, v = i * n + j, i * n + (j + 1) % n; T += [(u, v, u + n), (v, v + n, u + n)]
-    V, N, T = np.array(V), np.array(N), np.array(T); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = np.where(((f * N[T[:, 0]]).sum(1) < 0)[:, None], T[:, ::-1], T); return M.add('glow', V, N, T)
+    V, N, T = np.array(V), np.array(N), np.array(T); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T[:, ::-1] if (f * N[T[:, 0]]).sum(1)[:2 * n].sum() < 0 else T; return M.add('glow', V, N, T)
 
 def nodes(n, q, end, s):
     d = ALL[n](q); M = base(q, s); own = 'frame' in d; fa, R = d.get('frame', (np.zeros(3), UP)); fa = np.asarray(fa, float); at = FOOT + fa * HK; pop = Mesh(); mv = {m[0]: m for m in d['move']}; move = []
@@ -54,7 +54,7 @@ def nodes(n, q, end, s):
         move.append([w, what, ax, round(float(a), 4), round(float(b), 4)])
     out = [dict(name=f'{n}_body{end}', mesh=M), dict(name=f'{n}_pop{end}', at=at, q=quat(R), mesh=pop if d.get('H') else None, kids=kids)]; T = pop.tris() + sum(k['mesh'].tris() for k in kids); d['move'] = move
     if q:
-        out.append(dict(name=f'{n}_screen', at=POD + PR @ np.array([0, 0, -.0885 * PK]), q=quat(SCR), mesh=d['screen'])); T += d['screen'].tris(); lo = d['loose']
+        out.append(dict(name=f'{n}_screen', at=POD + PR @ np.array([0, 0, -.0833 * PK]), q=quat(SCR), mesh=d['screen'])); T += d['screen'].tris(); lo = d['loose']
         if lo == 'propeller': m, pr = propeller(); L = look(LO); M.join(m, L, LAT); out.append(dict(name=f'{n}_loose', at=LAT + LO * .060, q=quat(L), mesh=pr)); T += pr.tris()
         elif lo == 'antenna': m = antenna(); out.append(dict(name=f'{n}_loose', at=LAT, q=quat(look(LO)), mesh=m)); T += m.tris()
         else: m = flap(); y = U(LO + LD * .35); x = U(np.cross(y, LD)); out.append(dict(name=f'{n}_loose', at=LAT + LD * .004, q=quat(np.stack([x, y, np.cross(x, y)], 1)), mesh=m)); T += m.tris()

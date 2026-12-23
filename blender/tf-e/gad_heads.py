@@ -31,10 +31,10 @@ def spring(q):
     R = lambda t: .050 + .006 * np.cos(np.pi * t)
     if q: C.tube('metal', [(R(t) * np.cos(TAU * 2.25 * t), R(t) * np.sin(TAU * 2.25 * t), L * t) for t in np.linspace(0, 1, 16)], .0155, 4, (None, None))
     else: C.lathe('metal', [(.060, 0), (.040, L * .5), (.054, L)], 4)
-    P.torus('shell', .134, .025, s, 5 if q else 3, wide=1.05, turn=0 if q else 90); P.lathe('dark', [(.118, .010), (0, .002)], s)      # the mat, a little hollow
-    if q: P.lathe('glow', [(.092, .0115), (.050, .0085)], s)
+    P.torus('shell', .134, .025, s, 5 if q else 3, wide=1.05, turn=0 if q else 90); P.lathe('dark', [(.118 if q else .126, .010), (0, .002)], s)      # the mat, a little hollow
+    if q: P.lathe('glow', [(.092, .0095), (.050, .0067)], s)
     P.lathe('glow', [(0, -.018), (.120, -.010)], s)      # its underside glows: that is what the lens behind him sees
-    zig = [bar((-.62, .66), (.62, .66), .3), bar((-.5, .34), (.5, .06), .2), bar((.5, .06), (-.5, -.22), .2), bar((-.5, -.22), (.5, -.5), .2), bar((-.62, -.74), (.62, -.74), .24)]
+    zig = [bar((-.62, .66), (.62, .66), .3), [(-.60, .40), (.60, .14), (.60, -.02), (-.24, -.21), (.60, -.40), (.60, -.56), (-.60, -.29), (-.60, -.13), (.24, .06), (-.60, .24)], bar((-.62, -.78), (.62, -.78), .24)]
     return dict(K=K, screen=sign(*zig), pop=.05, frame=(A @ [0, .010, 0] + [0, 0, .010], A @ Z2Y), moves=[('move2', [0, 0, 0], C), ('move', [0, 0, L + .010], P)], tip=(A @ [0, .15, 0], A @ [0, 1, 0]),
         move=[['move', 'position', 'z', 0, -.080], ['move2', 'scale', 'z', 1, .32]], loose='propeller', word='a small trampoline on a spring')
 
@@ -88,21 +88,21 @@ def magnet(q):
 def switch(q):
     K, H, A = Mesh(), Mesh(), Mesh(); neck(q, K, H, .040); y = .050; X = .118; H.tube('shell', [[-X, y, 0], [X, y, 0]], .027, 8 if q else 4, (None, None), up=(0, 0, 1.))
     for x in (-X, X): H.lathe('dark', [(.034, -.030), (.041, -.010), (.034, .012)] if q else [(.038, -.026), (.038, .010)], 10 if q else 5, Z2Y, [x, y, 0]); H.ball('glow', .034, 10 if q else 5, 3 if q else 1, Z2Y, [x, y + .012, 0], lo=0, hi=90)      # two lamps
-    P = np.array([(-.140, 0), (-.030, .092), (-.030, .042), (.112, .042), (.112, -.042), (-.030, -.042), (-.030, -.092)]); A.pillow('dark', soft(P, [.026, .026, 0, .024, .024, 0, .026], 2) if q else P, .058, .013 if q else .010); g = P * [.72, .64] + [-.008, 0]
+    P = np.array([(-.140, 0), (-.030, .092), (-.030, .042), (.112, .042), (.112, -.042), (-.030, -.042), (-.030, -.092)]); A.pillow('dark', soft(P, [.036, .024, 0, .024, .024, 0, .024], 2) if q else P, .058, .009 if q else .010); g = P * [.72, .64] + [-.008, 0]
     for sg in (1, -1): A.flat('glow', g if sg > 0 else g * [-1, 1], None if sg > 0 else ry(180), [0, 0, .0302 * sg])
     A.tube('metal', [[0, -.095, 0], [0, -.020, 0]], .020, 7 if q else 4, (None, None)); ar = lambda d, y: np.array([(-1.0, 0), (-.40, .42), (-.40, .16), (.95, .16), (.95, -.16), (-.40, -.16), (-.40, -.42)]) * [d, .95] + [0, y]
     return dict(K=K, H=H, screen=sign(ar(1, .44), ar(-1, -.44)), pop=.06, moves=[('move', [0, .164, 0], A)], tip=([0, .16, .05], [0, 0, 1]), move=[['move', 'rotation', 'z', 0, np.pi]], loose='flap', word='a fat arrow that flips between two lamps')
 
 def speed(q):
     K, H, A = Mesh(), Mesh(), Mesh(); neck(q, K, H, .034); c = np.array([0, .050, 0]); r = .140; n = 12 if q else 6; t = np.radians(np.linspace(-6, 186, n)); D = np.c_[np.cos(t), np.sin(t)]
-    H.slab('dark', D * r, .034, None, c); H.tube('shell', np.c_[D * r, np.zeros(n)] + c, .021, 5 if q else 3, ('round' if q else None, 'round' if q else None), up=(0, 0, 1.))
+    H.slab('dark', D * r, .034, None, c); H.tube('shell', np.c_[D * r, np.zeros(n)] + c, .0235, 5 if q else 3, ('round' if q else None, 'round' if q else None), up=(0, 0, 1.))
     for sg in (1, -1):
-        for i, a in enumerate((152, 111, 69, 28) if q else ()): j = i if sg > 0 else 3 - i; H.flat('glow', arc(.092 - .011 * (3 - j), .116, a - 17, a + 17, 4), None if sg > 0 else ry(180), c + [0, 0, .0185 * sg])      # four fields of light, slow = small, fast = big
-        if not q: H.flat('glow', arc(.070, .112, 15, 165, 5), None if sg > 0 else ry(180), c + [0, 0, .0185 * sg])
+        for i, a in enumerate((152, 111, 69, 28) if q else ()): j = i if sg > 0 else 3 - i; H.flat('glow', arc(.092 - .011 * (3 - j), .116, a - 17, a + 17, 4), None if sg > 0 else ry(180), c + [0, 0, .0181 * sg])      # four fields of light, slow = small, fast = big
+        if not q: H.flat('glow', arc(.070, .112, 15, 165, 5), None if sg > 0 else ry(180), c + [0, 0, .0181 * sg])
     A.tube('metal', [[0, 0, -.036], [0, 0, .036]], .030, 8 if q else 5, ('flat', 'flat')); Z = .031
-    for z in (-Z, Z) if q else (-Z,): A.tube('shell', [[0, 0, z], [0, .120, z], [0, .178, z * .3]] if q else [[0, 0, z], [0, .170, z]], [.0150, .0140, .013] if q else .015, 5 if q else 3, (None, None), up=(1., 0, 0))
+    for z in (-Z, Z) if q else (-Z,): A.tube('shell', [[0, 0, z], [0, .120, z], [0, .178, z * .3]] if q else [[0, 0, z], [0, .192, z]], [.0150, .0140, .013] if q else .015, 5 if q else 3, (None, None), up=(1., 0, 0))
     A.ball('glow', .042, 9 if q else 5, 5 if q else 2, Z2Y, [0, .196, 0]); gz = [np.array(arc(.62, 1.05, a - 19, a + 19, 3)) - [0, .42] for a in (158, 113, 68, 23)]
-    return dict(K=K, H=H, screen=sign(*gz, bar((0, -.42), (.36, .14), .24), circle(.2, 7, (0, -.46))), pop=.06, moves=[('move', c, A)], tip=(c + [0, .08, .05], [0, 0, 1]), move=[['move', 'rotation', 'y', -.95, .95]], loose='flap', word='a big lever on a half round speed clock')
+    return dict(K=K, H=H, screen=sign(*gz, [(-.20, -.46), (-.12, -.63), (.06, -.68), (.20, -.56), (.35, .02), (.21, .09)]), pop=.06, moves=[('move', c, A)], tip=(c + [0, .08, .05], [0, 0, 1]), move=[['move', 'rotation', 'y', -.95, .95]], loose='flap', word='a big lever on a half round speed clock')
 
 def net(q):
     K, H, B = Mesh(), Mesh(), Mesh(); neck(q, K, H, .030); T = rx(-8); c = O + [0, .012, .022]; r = .124; H.torus('shell', r, .0215, 16 if q else 8, 5 if q else 3, T, c); dep = -.125
