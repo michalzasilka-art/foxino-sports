@@ -10,7 +10,7 @@
 //   early()                     starts the download of all Ultra files at once, side by side with the game's own start (hp3.js calls it in its first line); load() then takes them from there
 //   LIST                        the Ultra files that exist, each with a number made from what is in it (so a changed file has a new address and nobody gets an old one), written by `node blender/hp3/ulist.cjs` (run it whenever a -u file comes or goes, and before a release). Only these are asked for, everywhere:
 //                               nobody waits for thirty files that are not there, and the local test server, which looks on fugio.co for what it does not have, sends nothing there.
-export const LIST = { 'arena-big-u.glb': '83626a', 'arena-big-u.json': 'd69404', 'arena-kit-u.glb': 'bbb30f', 'arena-kit-u.json': '02bdac' };
+export const LIST = { 'arena-big-u.glb': '83626a', 'arena-big-u.json': 'd69404', 'arena-kit-u.glb': 'bbb30f', 'arena-kit-u.json': '02bdac', 'hp3-church-u.glb': '2b7d39', 'hp3-forest-u.glb': 'fe36c8', 'hp3-houses-u.glb': '783cf8', 'hp3-small-u.glb': '537b42', 'hp3-street-u.glb': '25d7df', 'hp3-train-u.glb': '6611ce', 'hp3-trunk-u.glb': 'f3535e', 'hp3-village-u.json': '1feca8' };
 const has = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 function read() { try { const q = new URLSearchParams(location.search), l = q.get('q'), x = q.get('ultra'); if (x === '0' || (l && l !== 'high')) return false; if (x === '1') return true; return !l && has('fs-ultra') === '1' && has('fs-quality') === 'high'; } catch (e) { return false; } }
 export const ULTRA = read();
