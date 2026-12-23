@@ -21,7 +21,7 @@ const FAR = `varying vec4 vC; void main() { gl_FragColor = vec4(vC.rgb, 1.0);
 // The four worlds. files: what stands in models/climb5; every one is built from y = 0 and lifted here to its place. sun, sky, deep (corners), bounce (from below): the light;
 // leaps: [route, last hold's row, next hold's row], rows from the bottom of the world: hollow rock with nothing to hold, he leaps; fire: [X, y, d, reach in m, colour]: a warm light that flickers
 export const WALLS = {
-  1: { files: ['wall-1', 'foot-1'], sun: [1.84, 1.60, 1.18], sky: [0.51, 0.57, 0.84], deep: [0.31, 0.29, 0.54], bounce: [0.15, 0.18, 0.10], leaps: [[0, 18, 22]] },
+  1: { files: ['wall-1', 'foot-1', 'set-camp'], sun: [1.84, 1.60, 1.18], sky: [0.51, 0.57, 0.84], deep: [0.31, 0.29, 0.54], bounce: [0.15, 0.18, 0.10], leaps: [[0, 18, 22]] },
   2: { files: ['wall-2'], sun: [2.05, 1.58, 1.02], sky: [0.56, 0.52, 0.84], deep: [0.42, 0.28, 0.52], bounce: [0.24, 0.13, 0.07], leaps: [] },
   3: { files: ['wall-3'], sun: [1.45, 1.42, 1.42], sky: [0.46, 0.56, 0.92], deep: [0.24, 0.27, 0.52], bounce: [0.10, 0.13, 0.20], leaps: [], fire: [0, 6.95, 0.55, 3.4, [2.6, 1.15, 0.35]] },
   4: { files: ['wall-4'], sun: [1.70, 1.66, 1.52], sky: [0.50, 0.68, 1.02], deep: [0.20, 0.38, 0.68], bounce: [0.12, 0.22, 0.30], leaps: [] } };
@@ -31,12 +31,12 @@ export async function addWalls(E, S, { low = false, THREE, worlds = [1, 2, 3, 4]
   return { list: A, tick: () => { const y = E.camera.position.y; for (const w of A) if (Math.abs(y - (w.world - 0.5) * H) < H / 2 + 14) w.tick(); }, depth: (u, h) => { const w = of(h); return w ? w.depth(u, h) : null; }, bare: (C, r) => A.some((w) => w.bare(C, r)), remove: () => { for (const w of A) w.root.removeFromParent(); } }; }
 export async function addWall(E, S, { low = false, THREE, world = 1 } = {}) { const K = WALLS[world], y0 = (world - 1) * H, col = (c) => ({ value: new THREE.Color(...c) });
   const SUN = new THREE.Vector3(0.66, 0.62, -0.50), L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const v = '?v=' + (window.WALL_V || V);
-  const [G, F] = await Promise.all(K.files.map((f) => L.loadAsync(DIR + f + '.glb' + v)));
+  const [G, ...F] = await Promise.all(K.files.map((f) => L.loadAsync(DIR + f + '.glb' + v)));
   const v4 = () => Array.from({ length: NCAP }, () => new THREE.Vector4(0, 0, 0, 0)), U = { tSun: { value: null }, uM: { value: new THREE.Matrix4() }, uT: { value: new THREE.Vector2() }, uS: { value: SUN.clone().normalize() },
     uSunC: col(K.sun), uSky: col(K.sky), uDeep: col(K.deep), uBounce: col(K.bounce), uFire: { value: K.fire ? new THREE.Vector4(-K.fire[0], K.fire[1] + y0, -K.fire[2], K.fire[3]) : new THREE.Vector4(0, 0, 0, 0) }, uFireC: col(K.fire ? K.fire[4] : [0, 0, 0]), uA: { value: v4() }, uB: { value: v4() } };
   const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS }); mat.name = 'Wall'; const leaf = mat.clone(); leaf.uniforms = U; leaf.side = THREE.DoubleSide; leaf.name = 'WallLeaf';
   const far = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FAR }); far.name = 'WallFar';   // (the valley: its light and the air before it are in its colours)
-  const root = new THREE.Group(); root.name = 'Wall' + world; root.position.y = y0; root.add(G.scene); if (F) root.add(F.scene); root.traverse((o) => { if (!o.isMesh) return; o.material = /Leaf/.test(o.material.name) ? leaf : /Far|Glow/.test(o.material.name) ? far : mat; o.castShadow = o.receiveShadow = false; o.userData.noCast = true; }); E.scene.add(root); root.updateMatrixWorld(true);
+  const root = new THREE.Group(); root.name = 'Wall' + world; root.position.y = y0; root.add(G.scene); for (const f of F) root.add(f.scene); root.traverse((o) => { if (!o.isMesh) return; o.material = /Leaf/.test(o.material.name) ? leaf : /Far|Glow/.test(o.material.name) ? far : mat; o.castShadow = o.receiveShadow = false; o.userData.noCast = true; }); E.scene.add(root); root.updateMatrixWorld(true);
   sunLook(E.renderer, root, U, THREE, low ? 960 : 1536);
   hideOld(S, world); const D = depths(G.scene, THREE, y0 - 1);
   // the climbers' shadows: his body, arms and legs, the others' bodies
