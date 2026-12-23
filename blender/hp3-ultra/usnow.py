@@ -5,38 +5,13 @@ import pieces as P0
 import mt_lib as M
 import stone
 import urock
-from vol import noise, sst, decimate
+from vol import noise, sst
 from mt_lib import hexl, lerp
 
 C, sheet = P0.C, P0.sheet
 
 
-def curve(A, n, pull=0.42):
-    """A (k, ..., 3): points along the first axis -> n points on a soft line through them, spread evenly over the pieces"""
-    k = len(A)
-    B = np.concatenate([A[:1] * 2 - A[1:2], A, A[-1:] * 2 - A[-2:-1]])
-    out = []
-    for u in np.linspace(0, k - 1, n):
-        i = min(int(u), k - 2)
-        t = u - i
-        a, b, m0, m1 = B[i + 1], B[i + 2], (B[i + 2] - B[i]) * pull, (B[i + 3] - B[i + 1]) * pull
-        out.append((2 * t ** 3 - 3 * t * t + 1) * a + (t ** 3 - 2 * t * t + t) * m0 + (3 * t * t - 2 * t ** 3) * b + (t ** 3 - t * t) * m1)
-    return np.array(out)
-
-
-def thin(m, tris, limit=40):
-    """sheet -> fewer triangles where it is flat, its colours kept"""
-    P, N, Cc, I = m
-    Q, T = decimate(np.asarray(P, np.float32), np.asarray(I), tris)
-    T = np.asarray(T)
-    near = np.empty(len(Q), int)
-    for a in range(0, len(Q), 500):
-        near[a:a + 500] = ((Q[a:a + 500, None] - P[None]) ** 2).sum(2).argmin(1)
-    f = np.cross(Q[T[:, 1]] - Q[T[:, 0]], Q[T[:, 2]] - Q[T[:, 0]])
-    if (np.einsum("ij,ij->i", f, N[near][T].mean(1)) < 0).mean() > 0.5:
-        T = T[:, ::-1]
-    V, Nn, J, src = M.normals(Q, T, limit)
-    return stone.tidy([V, Nn, Cc[near][src], J])
+curve, thin = urock.curve, urock.thin
 
 
 def cornice(save):

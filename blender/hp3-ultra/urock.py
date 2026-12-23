@@ -55,14 +55,15 @@ def facets(rs, C, n, d, size, amount=1.0):
     wa, wb = np.ptp(a), np.ptp(b)
     if min(wa, wb) < 0.35 * size:
         return []
-    m = int(np.clip(round(amount * wa * wb / (0.95 * size) ** 2 + rs.uniform(0.5, 2.0)), 2, 7))
+    q = min(size, 1.45)                                                                   # (big rocks: more planes, not wider ones)
+    m = int(np.clip(round(amount * wa * wb / (0.95 * q) ** 2 + rs.uniform(0.5, 2.0)), 2, 13))
     out = []
     for _ in range(m):
         p = f.mean(0) + g * (rs.uniform(0.04, 0.96) * wa + a.min() - f.mean(0) @ g) + h * (rs.uniform(0.04, 0.96) * wb + b.min() - f.mean(0) @ h)
-        to = (p - f.mean(0)) / max(wa, wb)                                            # planes at the rim lean outwards over the rim: the face is a little round
+        to = (p - f.mean(0)) / min(max(wa, wb), 3.2)                                            # planes at the rim lean outwards over the rim: the face is a little round
         q = unit(n + (g * (to @ g) + h * (to @ h)) * rs.uniform(0.15, 0.75) + g * rs.uniform(-0.13, 0.13) + h * rs.uniform(-0.10, 0.10))
         z = float(q @ p) - 0.015 * size
-        z = max(z, float((C @ q).max()) - 0.36 * size)
+        z = max(z, float((C @ q).max()) - 0.42 * size)
         out.append((q, z))
     return out
 
@@ -187,13 +188,13 @@ def split(rs, b, lo, dip, size=1.0, gap=0.03, chips=1.0, inset=1.0, steps=0.34, 
     return out
 
 
-def clefts(rs, blocks, size, n, lo, face=None, wide=(0.22, 0.46), deep=(0.55, 1.1)):
+def clefts(rs, blocks, size, n, lo, face=None, least=0.1, wide=(0.22, 0.46), deep=(0.55, 1.1)):
     """two or three real clefts: wedges of air from the top down, narrow and dark at the back. face: only on sides that look this way"""
     out, tall = [], sorted(blocks, key=lambda b: -(b.D[-1] * 0 + max(P[:, 1].max() for _, P in stone.solid(list(zip(b.N, b.D))))))
     for b in (tall * 3)[:n * 3]:
         if len(out) >= n:
             break
-        F = [(t, P) for t, P in stone.solid(list(zip(b.N, b.D))) if t >= 0 and abs(b.N[t][1]) < 0.5 and (face is None or b.N[t] @ face > 0.1)]
+        F = [(t, P) for t, P in stone.solid(list(zip(b.N, b.D))) if t >= 0 and abs(b.N[t][1]) < 0.5 and (face is None or b.N[t] @ face > least)]
         if not F:
             continue
         t, P = F[rs.randint(len(F))]
@@ -283,6 +284,33 @@ class Rock:
                 X, Y, Z = ax[0][s[0]][:, None, None], ax[1][s[1]][None, :, None], ax[2][s[2]][None, None, :]
                 f = np.sin                                                                 # (its walls are broken too: narrow here, wide there)
                 g.D[s] = smax(g.D[s], -(D + 0.045 * f(Y * 1.7 + 2 * f(X * 0.7 + Z * 0.9)) + 0.03 * f(Y * 4.1 + X * 2.0)), 0.10)
+
+    def relief(self, size, depth, seed):
+        """a big wall is never one plane: patches of about size x 1.5 size, each tilted its own way and set back a little (only inwards; what looks up keeps its height)"""
+        g = self.g
+        D, v = g.D, g.v
+        i, j, k = np.nonzero((D > -(depth + 3 * v)) & (D < 3 * v))
+        P = (g.lo + np.stack([i, j, k], 1) * v).astype(np.float32)
+        a, b = 0.55 + 0.37 * seed, 0.21
+        T = np.array(((math.cos(a), 0, math.sin(a)), (0, 1, 0), (-math.sin(a), 0, math.cos(a)))) @ np.array(((math.cos(b), math.sin(b), 0), (-math.sin(b), math.cos(b), 0), (0, 0, 1.0)))
+        h = np.array((size, 1.5 * size, size), np.float32)
+        q = (P @ T.T.astype(np.float32)) / h
+        tab = np.random.RandomState(seed + 77).uniform(-1, 1, (4096, 7)).astype(np.float32)
+        base, best, who = np.floor(q).astype(np.int32), np.full(len(q), 99.0, np.float32), np.zeros(len(q), np.int32)
+        at = np.zeros_like(q)
+        for a in (-1, 0, 1):
+            for b in (-1, 0, 1):
+                for c in (-1, 0, 1):
+                    n = base + np.array((a, b, c), np.int32)
+                    t = ((n[:, 0] * 73856093) ^ (n[:, 1] * 19349663) ^ (n[:, 2] * 83492791)) & 4095
+                    p = n + 0.5 + 0.46 * tab[t, :3]
+                    d = ((p - q) ** 2).sum(1)
+                    m = d < best
+                    best[m], who[m], at[m] = d[m], t[m], p[m]
+        o = depth * (0.42 + 0.30 * tab[who, 6]) + (((q - at) * h) * tab[who, 3:6] * np.array((0.30, 0.20, 0.30), np.float32)).sum(1)
+        jj = np.clip(j, 1, g.n[1] - 2)
+        up = (D[i, jj + 1, k] - D[i, jj - 1, k]) / (2 * v)
+        D[i, j, k] += np.clip(o, 0, depth) * (1 - sst(0.55, 0.80, up))
 
     def cell(self, P):
         i = np.clip(np.round((np.asarray(P) - self.g.lo) / self.g.v).astype(int), 0, self.g.n - 1)
@@ -378,7 +406,7 @@ TONES = [hexl(h) for h in ("#6F6A82", "#7D7484", "#646683", "#786B78")]         
 COOL = hexl("#3A4070")
 
 
-def paint(R, P, N, cid, A, seed, warm, light, y0, y1):
+def paint(R, P, N, cid, A, seed, warm, light, y0, y1, wall=None):
     """dark stone; each block has its own near tone, lighter towards the top; worn places are light (not every edge), clefts cool"""
     c = R.cells
     g = lambda f, d: np.array([getattr(q, f) for q in c] + [d])[cid]
@@ -393,6 +421,11 @@ def paint(R, P, N, cid, A, seed, warm, light, y0, y1):
     col = lerp(col, M.SNOW, 0.26 * sst(0.72, 0.97, N[:, 1]))                            # frost on what looks up
     col = lerp(np.broadcast_to(COOL * 0.62, P.shape), col, 0.16 + 0.84 * A)
     sky = 0.80 + 0.42 * np.clip(N @ stone.SKY * 0.5 + 0.5, 0, 1)
+    if wall is not None:                                                                # the planes of a wall part from each other in the shade too: what turns up or to one side is lighter, the rest darker
+        g = np.cross(UP, wall)
+        g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-6
+        r = np.einsum("ij,ij->i", N - wall, 0.80 * g + 0.60 * UP)
+        sky = sky * (1 + 1.05 * np.clip(r, -0.36, 0.40) * sst(0.25, 0.6, np.hypot(wall[:, 0], wall[:, 2])))
     return col * (sky * g("tint", 1.0) * (0.86 + 0.30 * h) * (0.95 + 0.10 * noise(P[:, 0] / 1.9, P[:, 1] / 1.1, P[:, 2] / 1.9, seed)))[:, None]
 
 
@@ -532,8 +565,8 @@ def seen(P, N, eyes, slack=0.0):
     return ok
 
 
-def rock(blocks, ground, seed, tris, snow_tris, vox=0.12, size=1.0, bury=0.7, dip=(0.22, -0.10), thick=0.6, warm=0.5, light=1.0, ice=0, paint_fn=None, mat="M_ToyStone", fine=True, limit=26, n_clefts=0, face=None, n_splinters=0,
-         gap=0.03, chips=1.0, inset=1.0, steps=0.34, wide=1.25, deep=0.115, mids=0.45, snow_ok=None, reach=((0.7, 0.35), (2.2, 0.45)), log=print, solids=(), eyes=None, keep=None, crumbs=2.0, under=None, keep_R=None, flat=(0.66, 0.90), less=None, ice_ok=None, wear=0.10, splinter_ok=None, free=None):
+def rock(blocks, ground, seed, tris, snow_tris, vox=0.12, size=1.0, bury=0.7, dip=(0.22, -0.10), thick=0.6, warm=0.5, light=1.0, ice=0, paint_fn=None, mat="M_ToyStone", fine=True, limit=20, n_clefts=0, face=None, n_splinters=0,
+         gap=0.03, chips=1.0, inset=1.0, steps=0.34, wide=1.25, deep=0.115, mids=0.45, snow_ok=None, reach=((0.7, 0.35), (2.2, 0.45)), log=print, solids=(), eyes=None, keep=None, crumbs=2.0, under=None, keep_R=None, flat=(0.66, 0.90), less=None, ice_ok=None, wear=0.10, splinter_ok=None, free=None, relief=0.0, least=0.1):
     """today's blocks -> [(material, mesh)]. eyes = all places of the lens (n, 3); fine=False: the lighter one for the middle distance"""
     rs = np.random.RandomState(seed)
     dip = unit((dip[0], 1.0, dip[1]))
@@ -541,7 +574,7 @@ def rock(blocks, ground, seed, tris, snow_tris, vox=0.12, size=1.0, bury=0.7, di
     lo1 = lambda x, z: float(np.min(low(np.array([x]), np.array([z])))) - min(bury, 1.0)
     for b in blocks:
         cells += split(rs, b, lo1, dip, size * getattr(b, "size", 1.0), gap, chips, inset, steps=steps, wide=wide, deep=deep, mids=mids, wear=wear)
-    holes = clefts(np.random.RandomState(seed + 5), blocks, size, n_clefts, lo1, face) if n_clefts else []
+    holes = clefts(np.random.RandomState(seed + 5), blocks, size, n_clefts, lo1, face, least) if n_clefts else []
     if n_splinters and fine:
         at0 = lambda P: np.min([b.at(P) for b in blocks], 0)
         V = np.concatenate([c.V for c in cells])
@@ -550,7 +583,15 @@ def rock(blocks, ground, seed, tris, snow_tris, vox=0.12, size=1.0, bury=0.7, di
     X, Z = np.meshgrid(np.linspace(lo[0], hi[0], 24), np.linspace(lo[2], hi[2], 24))
     deep_, lo[1] = lo[1], max(lo[1], float(low(X.ravel(), Z.ravel()).min()) - 1.2)      # (the volume ends just under the snow; below it plain roots, see further down)
     R = Rock(cells, lo - 5 * vox, hi + (5 * vox, thick + 6 * vox, 5 * vox), vox, holes, seed=seed, size=size)
+    if relief:
+        R.relief(1.12 * min(size, 1.6), relief, seed)
     near = [b.at for b in blocks]
+
+    def wall(P):
+        """the way today's plain face looks at this place"""
+        f = lambda Q: np.min([a(Q) for a in near], 0)
+        n = np.stack([f(P + e) - f(P - e) for e in np.eye(3) * 0.04], 1)
+        return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9)
     E = eyes[np.random.RandomState(1).permutation(len(eyes))[:140]] if eyes is not None else None
 
     def shade(P, N):
@@ -580,7 +621,7 @@ def rock(blocks, ground, seed, tris, snow_tris, vox=0.12, size=1.0, bury=0.7, di
     V, N, cid, I = corners(P, T, R.cell(P[T].mean(1) - fn * vox * 0.7), limit)
     A = shade(V, N)
     y0 = float(np.median(ground(V[:, 0], V[:, 2])))
-    col = paint(R, V, N, cid, A, seed, warm, light, y0, float(V[:, 1].max())) if paint_fn is None else paint_fn(R, V, N, cid, A)
+    col = paint(R, V, N, cid, A, seed, warm, light, y0, float(V[:, 1].max()), wall(V) if relief else None) if paint_fn is None else paint_fn(R, V, N, cid, A)
     parts = [[V, N, col, I]]
     if bury > 5 and deep_ < lo[1] - 1:
         for b in blocks:                                                                # the roots of the big blocks: they keep today's depth
@@ -606,3 +647,31 @@ def rock(blocks, ground, seed, tris, snow_tris, vox=0.12, size=1.0, bury=0.7, di
     del R
     gc.collect()
     return out
+
+
+def curve(A, n, pull=0.42):
+    """A (k, ..., 3): points along the first axis -> n points on a soft line through them, spread evenly over the pieces"""
+    k = len(A)
+    B = np.concatenate([A[:1] * 2 - A[1:2], A, A[-1:] * 2 - A[-2:-1]])
+    out = []
+    for u in np.linspace(0, k - 1, n):
+        i = min(int(u), k - 2)
+        t = u - i
+        a, b, m0, m1 = B[i + 1], B[i + 2], (B[i + 2] - B[i]) * pull, (B[i + 3] - B[i + 1]) * pull
+        out.append((2 * t ** 3 - 3 * t * t + 1) * a + (t ** 3 - 2 * t * t + t) * m0 + (3 * t * t - 2 * t ** 3) * b + (t ** 3 - t * t) * m1)
+    return np.array(out)
+
+
+def thin(m, tris, limit=40):
+    """sheet -> fewer triangles where it is flat, its colours kept"""
+    P, N, Cc, I = m
+    Q, T = decimate(np.asarray(P, np.float32), np.asarray(I), tris)
+    T = np.asarray(T)
+    near = np.empty(len(Q), int)
+    for a in range(0, len(Q), 500):
+        near[a:a + 500] = ((Q[a:a + 500, None] - P[None]) ** 2).sum(2).argmin(1)
+    f = np.cross(Q[T[:, 1]] - Q[T[:, 0]], Q[T[:, 2]] - Q[T[:, 0]])
+    if (np.einsum("ij,ij->i", f, N[near][T].mean(1)) < 0).mean() > 0.5:
+        T = T[:, ::-1]
+    V, Nn, J, src = M.normals(Q, T, limit)
+    return stone.tidy([V, Nn, Cc[near][src], J])

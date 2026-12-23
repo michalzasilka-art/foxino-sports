@@ -131,8 +131,8 @@ def eyes(name):
 def crags():
     today("crags")
     # (b, c and d also stand in the field as loose rocks, turned any way: only crag_a may lose the faces that no lens of the run sees)
-    B = {"crag_a": dict(size=2.0, ice=16, tris=(4800, 1000), snow=(1300, 330), eyes=eyes("a"), n_clefts=3, n_splinters=9, face=np.array((-1.0, 0, 0))), "crag_b": dict(size=2.0, ice=16, tris=(4600, 1050), snow=(1300, 320), n_clefts=3, n_splinters=9, face=np.array((-1.0, 0, 0))),
-         "crag_c": dict(size=1.25, ice=10, vox=0.09, thick=0.7, tris=(3200, 850), snow=(850, 220), n_clefts=2, n_splinters=7), "crag_d": dict(size=0.95, ice=7, vox=0.075, thick=0.6, tris=(2900, 850), snow=(800, 200), n_clefts=2, n_splinters=6)}
+    B = {"crag_a": dict(size=2.0, ice=16, tris=(5600, 1050), snow=(1300, 330), eyes=eyes("a"), n_clefts=5, n_splinters=9, face=np.array((-1.0, 0, 0)), least=-0.4, relief=0.36, limit=16), "crag_b": dict(size=2.0, ice=16, tris=(5200, 1050), snow=(1300, 320), n_clefts=5, n_splinters=9, face=np.array((-1.0, 0, 0)), least=-0.4, relief=0.36, limit=16),
+         "crag_c": dict(size=1.25, ice=10, vox=0.09, thick=0.7, tris=(3200, 850), snow=(850, 220), n_clefts=2, n_splinters=7, relief=0.20, limit=16), "crag_d": dict(size=0.95, ice=7, vox=0.075, thick=0.6, tris=(2900, 850), snow=(800, 200), n_clefts=2, n_splinters=6, relief=0.15, limit=16)}
     names, seen = iter([n for n in B for _ in (0, 1)]), {}
 
     def one(blocks, ground=None, *a, **k):
@@ -203,7 +203,7 @@ def eyes_set(id, s0, s1, side=(-9, -4, 0, 4, 9), high=(0.3, 3.5, 10)):
 
 def cliff():
     today("cliff")
-    CFG.update(dict(size=1.7, vox=0.12, thick=0.62, bury=0.9, tris=(8500, 2100), snow=(2600, 620), ice=34, n_clefts=6, n_splinters=16, eyes=eyes_set("cliff-1", 40, 190), face=np.array((0, 0, 1.0)), less=lambda P: np.where(np.abs(P[:, 0]) < 3.6, 0.30, 1.0), ice_ok=lambda P: np.abs(P[:, 0]) < 13, splinter_ok=lambda p: abs(p[0]) > 8.5))
+    CFG.update(dict(relief=0.36, limit=16, size=1.7, vox=0.12, thick=0.62, bury=0.9, tris=(9500, 2200), snow=(2600, 620), ice=34, n_clefts=6, n_splinters=16, eyes=eyes_set("cliff-1", 40, 190), face=np.array((0, 0, 1.0)), less=lambda P: np.where(np.abs(P[:, 0]) < 3.6, 0.30, 1.0), ice_ok=lambda P: np.abs(P[:, 0]) < 13, splinter_ok=lambda p: abs(p[0]) > 8.5))
     P0.cones = lambda *a: []
     P0.cliff()
 
@@ -217,7 +217,7 @@ def towers():
         sd = np.sign(np.median(P[:, 0]))
         P[:, 0] = sd * np.maximum(P[:, 0] * sd, lim)
         return P
-    CFG.update(dict(free=free, ice_ok=lambda P: np.abs(P[:, 0]) > lim + 0.4, splinter_ok=lambda p: abs(p[0]) > lim + 1.2, size=1.6, vox=0.12, thick=0.7, tris=(5200, 1200), snow=(1000, 260), ice=16, n_clefts=3, n_splinters=9, eyes=eyes_set("towers", 110, 260, high=(0.3, 4, 9, 16))))
+    CFG.update(dict(free=free, ice_ok=lambda P: np.abs(P[:, 0]) > lim + 0.4, splinter_ok=lambda p: abs(p[0]) > lim + 1.2, relief=0.32, limit=16, size=1.6, vox=0.12, thick=0.7, tris=(5200, 1200), snow=(1000, 260), ice=16, n_clefts=3, n_splinters=9, eyes=eyes_set("towers", 110, 260, high=(0.3, 4, 9, 16))))
     P0.towers()
 
 
