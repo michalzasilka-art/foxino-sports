@@ -45,7 +45,7 @@ export default {
     E.scene.traverse((x) => { if (x.isDirectionalLight && x.castShadow) E.sun = x; });
     prog(10, 'Melting the ice…'); TW = toyWorld(E, 'fjord', { fog: [70, 420], ahead: new THREE.Vector3(0, 0, 1) }); W = makeWater(E, C, { low: LOW }); E.groundAt = null; E.drawDist = 900;
     prog(30, 'Painting the dragons…'); const GL = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), KIT = await loadKit(E, GL, { low: LOW, have: { boats: false, crew: false, paddles: false } }); const party = /[?&]party=1/.test(location.search) && window.parent !== window, teams = party ? ['fox', 'friend', 'rob', 'bear', 'hare'] : ['fox', 'rob', 'hare', 'bear', 'owl']; F = makeFleet(E, C, W, { teams, low: LOW, kit: KIT }); S.boats = F.boats; S.me = F.boats[0]; S.friend = party ? F.boats[1] : null;
-    await this.fox(E, GL); prog(55, 'Growing the pines…'); LAND = await makeWorld(E, { C, GL, low: LOW, winter: true });
+    await this.fox(E, GL); prog(55, 'Growing the pines…'); LAND = await makeWorld(E, { C, GL, low: LOW, winter: true, det: W.U.tDet.value });
     FA = makeFastAsk(E, { total: QN, burst: 'drops', gap: 0 }); if (FA.warmFx) FA.warmFx(); BAR = makeBar(); FX = makeToyFx(E, { low: LOW }); FX.warm(); UI = S.ui = makeScreens(E, { game: 'paddling' }); SP = makeSpray(E, W, { low: LOW }); SND = makePdSound(E); BIG = makeBig(E, { C, W, S, SP, FX, SND, low: LOW, find: LAND.find }); END = makeEnd(E, { C, S, FX, SP, SND }); LAND.wave = (x, z) => W.wave(x, z); LAND.crowd.build([[0, 2.5, -10], [0, 2.5, 440]]);
     this.reset(E); window.PD2 = { S, C, W, F, FA, FX, TW, UI, SP, SND, BIG, END, LAND, game: this }; prog(98, 'Ready to paddle!');
   },

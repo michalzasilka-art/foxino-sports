@@ -6,9 +6,9 @@ import { makeCrowd, rows, bank, steps } from '../toy/crowd/toycrowd.js?v=1';
 
 const cl = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export async function makeWorld(E, { C, GL, low = false, winter = false }) {
+export async function makeWorld(E, { C, GL, low = false, winter = false, det = null }) {
   const { THREE } = E, P = {}, LAND = { P, find: (n) => P[n] || null, grey: null, crowd: null };
-  const FJ = LAND.fjord = await makeFjord(E, { C, GL, low }); LAND.heightAt = FJ.heightAt;
+  const FJ = LAND.fjord = await makeFjord(E, { C, GL, low, det }); LAND.heightAt = FJ.heightAt;
   LAND.grey = grey(E, C); (LAND.grey.userData.calf || []).forEach((o) => { P[o.name] = o; });
   // ---- the people: two stands at the start, two at the finish, and all along the last fifty metres. They look at the water
   const edge = (s0, s1, sd, off, y, n = 5) => Array.from({ length: n }, (_, i) => { const s = s0 + (s1 - s0) * i / (n - 1), q = C.at(s, sd * ((sd > 0 ? C.shoreL(s) : C.shoreR(s)) + off), {}); return [q.x, y, q.z]; }), seats = [], how = (sd, o) => ({ side: sd > 0 ? -1 : 1, rise: 0.55, depth: 0.9, ...o }), wood = toyMaterial('plastic', { vertexColors: true });

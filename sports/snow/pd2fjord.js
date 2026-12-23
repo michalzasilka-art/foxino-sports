@@ -19,11 +19,27 @@ const SHAPE = {
 };
 const ALONG = (sd) => [[-90, 'bay'], [52, 'bay'], [92, 'pine'], [146, 'pine'], [168, 'rapid'], [204, 'rapid'], [236, sd > 0 ? 'pine' : 'ice'], [322, sd > 0 ? 'pine' : 'ice'], [334, 'narrow'], [386, 'narrow'], [404, 'bay'], [560, 'bay'], [640, 'pine']];
 
-export async function makeFjord(E, { C, GL, low = false }) {
+// the mountains' own drawing, by the place on the mountain (no points, no pictures of its own: det = the water's noise): rock in layers with dark cracks and snow lying on its ledges;
+// snow with wide soft hollows and bare rock where it is steepest
+function drawn(m, det, snow) {
+  const f = m.onBeforeCompile, k = m.customProgramCacheKey; m.onBeforeCompile = (sh, r) => { f(sh, r); sh.uniforms.pdDet = { value: det };
+    sh.vertexShader = 'varying vec3 vPdP, vPdN;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vPdP = (modelMatrix * vec4(transformed, 1.0)).xyz; vPdN = normal;');
+    sh.fragmentShader = 'varying vec3 vPdP, vPdN; uniform sampler2D pdDet;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  { vec3 n = normalize(vPdN), p = vPdP; float far = smoothstep(60.0, 260.0, length(vViewPosition)), h = dot(p.xz, normalize(vec2(-n.z, n.x) + 1e-4)); vec4 a = texture2D(pdDet, vec2(h, p.y) * 0.0085 + n.xz * 0.37, 2.0), b = texture2D(pdDet, vec2(h * 0.017, p.y * 0.006) + n.zx * 0.21, 2.0);
+` + (snow ? `
+    float hol = texture2D(pdDet, p.xz * 0.013 + p.y * 0.006).g; diffuseColor.rgb *= mix(vec3(0.86, 0.91, 1.0), vec3(1.0), smoothstep(0.3, 0.62, hol));
+    
+` : `
+    float s = p.y * 0.17 + (a.b - 0.5) * 2.2 + (b.a - 0.5) * 1.2, q = fract(s), w = fwidth(s) + 0.012, tone = mix(0.88, 1.08, smoothstep(0.5 - w, 0.5 + w, q)) * mix(0.78, 1.0, smoothstep(0.07 - w, 0.07 + w, q)); diffuseColor.rgb *= mix(tone, 1.0, 0.4 * far);
+    float led = 0.8 * n.y + 0.9 * (a.g - 0.5) + 0.5 * (b.g - 0.5) - 0.16 * q, lw = fwidth(led) + 0.01; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.7, 0.79, 0.93), smoothstep(0.42 - lw, 0.42 + lw, led));
+`) + `  }`); }; m.customProgramCacheKey = () => k() + (snow ? 'pdS' : 'pdR'); return m;
+}
+
+export async function makeFjord(E, { C, GL, low = false, det = null }) {
   const { THREE } = E, G = new THREE.Group(), FJ = { G, tris: 0 }, O = {}, col = new THREE.Color(); G.name = 'pdFjord'; E.scene.add(G);
   const DS = low ? 6.2 : 4.65, S0 = -96, NS = Math.round((744) / DS), NA = A.length, SEG = 60;
   const prof = (sd) => { const K = ALONG(sd); return (s, i) => { if (s <= K[0][0]) return SHAPE[K[0][1]][i]; for (let k = 1; k < K.length; k++) if (s <= K[k][0]) return mix(SHAPE[K[k - 1][1]][i], SHAPE[K[k][1]][i], sm((s - K[k - 1][0]) / (K[k][0] - K[k - 1][0]))); return SHAPE[K[K.length - 1][1]][i]; }; };
-  const mSnow = toyMaterial('snow', { vertexColors: true, low }), mRock = toyMaterial('stone', { vertexColors: true });
+  const mSnow = toyMaterial('snow', { vertexColors: true, low, own: true }), mRock = toyMaterial('stone', { vertexColors: true, own: true }); if (det) { drawn(mSnow, det, true); drawn(mRock, det, false); }
   const grids = {};
   for (const sd of [1, -1]) {
     const f = prof(sd), P = [], shore = sd > 0 ? C.shoreL : C.shoreR;
@@ -45,7 +61,7 @@ export async function makeFjord(E, { C, GL, low = false }) {
     for (let k = 0; k < N; k++) { const w = (k + 0.3 * hsh(k, 5)) / N * Math.PI * 2, cx = Math.sin(w) * 250 + 20, cz = 262 + Math.cos(w) * 500, H = 104 + 92 * hsh(k, 6), R = 84 + 34 * hsh(k, 7), M = 10, rings = [[1, 0], [0.7, 0.2], [0.42, 0.5], [0.19, 0.78]], pt = (r, m) => { const [q, h] = rings[r], a = (m % M) / M * Math.PI * 2, rr = R * q * (0.78 + 0.44 * (m % 2 ? 1 : 0.35) * (0.7 + 0.6 * hsh(m % M + k * 13, r))); return new V3(cx + Math.sin(a) * rr, -4 + H * h * (0.86 + 0.28 * hsh(m % M + k * 7, r + 30)), cz + Math.cos(a) * rr); }, top = new V3(cx + 8 * (hsh(k, 8) - 0.5), -4 + H, cz);
       const tri = (a, b, c) => { const n = new V3().subVectors(b, a).cross(new V3().subVectors(c, a)).normalize(), h = (a.y + b.y + c.y) / 3 / H, rock = n.y < 0.4 + 0.3 * (hsh(Math.round(a.x), Math.round(b.z)) - 0.5) && h < 0.74, lit = cl(n.dot(sunD) * 0.7 + 0.35, 0, 1); for (const v of [a, b, c]) { p.push(v.x, v.y, v.z); n0.push(n.x, n.y, n.z); if (rock) col.setHex(0x7e90c8).lerp(new THREE.Color(0xa9b6dc), lit); else col.setHex(0xb9d2fb).lerp(new THREE.Color(0xfffaf0), sm(lit * 1.25)); c0.push(col.r, col.g, col.b); } };
       for (let m = 0; m < M; m++) { for (let r = 0; r < 3; r++) { const a = pt(r, m), b = pt(r, m + 1), c = pt(r + 1, m), d = pt(r + 1, m + 1); tri(a, b, c); tri(c, b, d); } tri(pt(3, m), pt(3, m + 1), top); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n0, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c0, 3)); const m = new THREE.Mesh(g, toyMaterial('stone', { vertexColors: true, keep: 0.45, rim: 0.05 })); m.name = 'pdPeaks'; m.userData.noCast = true; m.castShadow = m.receiveShadow = false; m.frustumCulled = false; G.add(m); FJ.tris += p.length / 9; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n0, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c0, 3)); const mP = toyMaterial('stone', { vertexColors: true, keep: 0.45, rim: 0.05, own: true }), m = new THREE.Mesh(g, mP); m.name = 'pdPeaks'; m.userData.noCast = true; m.castShadow = m.receiveShadow = false; m.frustumCulled = false; G.add(m); FJ.tris += p.length / 9; }
 
   // ---- the edge of ice along both shores: a torn sheet, white on top, turquoise at its broken side. Pieces of 60 m
   const ice = (P, N, K, tri, c) => { for (const q of tri) { P.push(...q); } const [a, b, d] = tri, u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1; col.setHex(c); for (let i = 0; i < 3; i++) { N.push(n[0] / l, n[1] / l, n[2] / l); K.push(col.r, col.g, col.b); } };
