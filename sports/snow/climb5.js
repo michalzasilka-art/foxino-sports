@@ -1126,7 +1126,7 @@ function drawHolds(E) {
       if (!qd) { holdQuat(r * ROW, q); qd = true; }
       const k = HS * (0.9 + 0.2 * hh(r * 1.7 + side + C.lane * 5)); M.compose(v, q, s.set(k, k * (0.92 + 0.16 * hh(r + side * 3)), k));
       const far = LO && v.distanceToSquared(cp) > d2, IM = far ? LO[t] : IMs[t], ct = far ? cntL : cnt; if (ct[t] >= HMAX) continue; IM.setMatrixAt(ct[t], M);
-      col.setHex(SUMMIT ? SC_INK[C.lane | 0] : CANYON && KIT.holdLP ? 0xffffff : HCOL[secOf(r)]).multiplyScalar(((CANYON && KIT.holdLP ? 0.92 : 0.85) + (CANYON && KIT.holdLP ? 0.08 : 0.2) * hh(r * 3.3 + side)) * (CANYON && KIT.holdLP ? HMUL : 1)); if (CREW) { const g = CREW_H[C.lane]; col.r *= g[0]; col.g *= g[1]; col.b *= g[2]; }   /* (canyon: B1's own pale stone, no zone tint) */ IM.setColorAt(ct[t], col); ct[t]++; }
+      col.setHex(WD.W.hold && WD.W.hold(C.lane, r) || (SUMMIT ? SC_INK[C.lane | 0] : CANYON && KIT.holdLP ? 0xffffff : HCOL[secOf(r)])).multiplyScalar(((CANYON && KIT.holdLP ? 0.92 : 0.85) + (CANYON && KIT.holdLP ? 0.08 : 0.2) * hh(r * 3.3 + side)) * (CANYON && KIT.holdLP ? HMUL : 1)); if (CREW) { const g = CREW_H[C.lane]; col.r *= g[0]; col.g *= g[1]; col.b *= g[2]; }   /* (canyon: B1's own pale stone, no zone tint) */ IM.setColorAt(ct[t], col); ct[t]++; }
   } }
   for (let t = 0; t < IMs.length; t++) for (const [IM, c] of [[IMs[t], cnt[t]], ...(LO ? [[LO[t], cntL[t]]] : [])]) { IM.count = c; IM.instanceMatrix.needsUpdate = true; if (IM.instanceColor) IM.instanceColor.needsUpdate = true; }
   JM.count = nj; JM.instanceMatrix.needsUpdate = true;
@@ -1159,7 +1159,8 @@ const snd = {
   fanfare() { if (!this.ok()) return; try { [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.38]].forEach(([f, d]) => { blip('triangle', f, f, 0.5, 0.12, d); blip('sine', f * 2, f * 2, 0.35, 0.04, d); }); } catch (e) {} },
 };
 function sndTick(E, rdt) {
-  if (!SND.ok || !AC) return; const on = AC.state === 'running' && !isMuted(); SND.master.gain.value = on ? 0.9 : 0; if (!on) return;
+  if (!SND.ok || !AC) return; const on = AC.state === 'running' && !isMuted(); SND.master.gain.value = on ? 0.3 : 0;   /* (Coder 3's own wind blows in every world: mine only under it) */
+  if (!on) return;
   const play = S.phase === 'climb' || S.phase === 'summit' || S.phase === 'ready', W = play ? S.wind : 0.03, G = S.hold && ACT.id === 'storm' ? sstep(0, 1.5, S.hold.t) : 0;
   const swell = 0.7 + 0.3 * Math.sin(E.T * 0.53) * Math.sin(E.T * 0.21 + 1), top = S.phase === 'summit' ? 0.5 : 1, k = 1 - Math.exp(-3 * rdt);
   const set = (p, v) => { p.value += (v - p.value) * k; };
@@ -1473,7 +1474,7 @@ function rivalTick(E, R, dt) {
 function slipOff(C) { if (C.hr - SP <= FR || isLedge(C.hr - SP) || WD.bare(C, C.hr - SP)) return false; C.dropS = leadOf(C.hr); C.dropF = false; C.st = 'slip'; C.hr -= SP; const n = dropClip(C); C.shakeI = null; if (n) { const x = C.mv.clips[n].x; C.drop = { brk: x.break ?? 0.32, cat: x.catch ?? 0.8, lost: false, fall: false, quiet: true, r: null, at: null }; startMove(C, 'slip', C.mv.clips[n].dur); } else startMove(C, 'slide', 0.9); snd.scrape(); return true; }
 
 export default {
-  id: 'climb', blurb: 'Race up the four worlds! Tap to climb, tap the glowing hold with the right word for a big leap. Three wrong holds and you fall!',
+  id: 'climb', blurb: 'Four worlds, one race to the top. Tap the right word!',
   look2: true, mood: WORLDS ? 'w1' : 'jungle', moodSeed: 2.1,
   light: { sunDir: [0.4, 0.75, 0.55], fog: [60, 320], env: 0.5, flakes: 0 },   // (mood.js turns this by the mood's azimuth: day and snowfall (+180°) light the wall from the climbers' side)
   bestShown: (s) => fmtClimb(s), bestKey: 'climb1',
@@ -1540,7 +1541,7 @@ export default {
     E.snapCam();   // (a cut to the podium: a flight there would see the whole top of the mountain at once)
     list.forEach((e, i) => { const C = e.C; C.pod = { i, at: P.spots[Math.min(i, 3)].clone() }; C.root.visible = true; C.gearOn = false; for (const o of C.gear) o.visible = false; C.st = 'pod'; });
     for (let j = 0; j < 4; j++) setTimeout(() => { if (S.phase === 'podium') E.spray.emit(P.spots[0].clone().add(new THREE.Vector3(0, 2.6, 0)), 30, 0, 2.5, 0, 2.2, 0.12); }, j * 260);
-    snd.fanfare(); await E.wait(5.5); S.podDone = true; { const el = document.getElementById('clPod'); if (el) el.hidden = true; }
+    await E.wait(5.5); S.podDone = true; { const el = document.getElementById('clPod'); if (el) el.hidden = true; }
   },
   async run(E) {
     this.reset(E); S.phase = 'ready';
@@ -1548,7 +1549,7 @@ export default {
     E.banner('CLIMB!', SECS[0].name, 1100); if (!S.fog0) S.fog0 = [E.scene.fog.near, E.scene.fog.far]; S.fogK = SECS[0].fog || 1; S.phase = 'climb'; S.t = 0; S.banUntil = 2.4;   // (no question while a banner is up: it would cover the word holds)
     for (const C of S.all) startMove(C, 'grab', 0.5);
     await E.until(() => S.phase === 'summit');
-    E.cine(true); E.sfx.cheer && E.sfx.cheer(); snd.fanfare();
+    E.cine(true); E.sfx.cheer && E.sfx.cheer();
     const t = S.finT, rivalsT = others().map((R) => (R.fin ? R.finT : estFin(R)));
     const oth = others(); S.place = 1 + rivalsT.filter((x, j) => x < t - 0.05 || (Math.abs(x - t) <= 0.05 && oth[j] === S.friend && !E.MP.host)).length;   // (a dead heat with the friend: the host's phone counts first on both)
     E.banner(S.place === 1 ? 'SUMMIT!' : `${['', '1st', '2nd', '3rd', '4th'][S.place]} PLACE`, E.fmtTime(t), 2200);
@@ -1618,7 +1619,7 @@ export default {
     S.chips.length = 0;
     S.FA.update(rdt); drawHolds(E); sndTick(E, rdt); this.answerHolds(E, rdt);
     E.focusAt = C.root.position;
-    this.camera(E, rdt); ACT.after(); WD.tick(dt, rdt); S.wordT = true;
+    this.camera(E, rdt); ACT.after(); WD.tick(dt, rdt); ACT.late(); S.wordT = true;
   },
   answerHolds(E, rdt) {
     if (S.ringM) S.ringM.opacity = 0.7 + 0.3 * Math.sin(E.T * 4.5); qsTick(rdt, E);

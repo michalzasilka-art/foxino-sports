@@ -45,11 +45,11 @@ export function makeAct(E, S, G) {
       const d = t - br - 0.05 * hh(i + 17); if (d < 0) { o.set(x0, y0, z0); return 0.9; } if (d > 1.6) return 0; o.set(x0 + (hh(i + 7) - 0.5) * 1.4 * d, y0 + 0.4 * d - 4.9 * d * d, z0 - (0.7 + 1.3 * hh(i + 11)) * d); return 0.9; }); }
   // ---------- the deep ----------
   // a look down would draw the whole wall under him (137,000 triangles in world 3): a sea of clouds lies CLOUD m under him, what is wholly below it is not drawn
-  const TOP5 = TOPR * ROW, CLOUD = 12.5, parts = []; let deepOn = false; for (const w of W5().list || []) { w.root.updateWorldMatrix(true, true); w.root.traverse((o) => { if (!o.isMesh || !o.geometry) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const B = g.boundingBox.clone().applyMatrix4(o.matrixWorld); parts.push({ o, top: B.max.y, off: false }); }); }
+  const CLOUD = 12.5, parts = []; let deepOn = false; for (const w of W5().list || []) { w.root.updateWorldMatrix(true, true); w.root.traverse((o) => { if (!o.isMesh || !o.geometry) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const B = g.boundingBox.clone().applyMatrix4(o.matrixWorld); parts.push({ o, top: B.max.y, off: false }); }); }
   function W5() { return WD().W || {}; }
   const puffs = (() => { const g = new THREE.IcosahedronGeometry(1, 2), n = 24, IM = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ vertexShader: 'varying vec3 n; varying float y; void main() { n = normalize(mat3(instanceMatrix) * normal); y = position.y; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec3 n; varying float y; void main() { vec3 N = normalize(n); float l = smoothstep(-0.25, 0.75, dot(N, normalize(vec3(0.55, 0.75, -0.45)))); vec3 c = mix(vec3(0.52, 0.60, 0.86), vec3(0.97, 0.98, 1.0), l); gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n}' }), n);
     for (let i = 0; i < n; i++) { const row = Math.floor(i / 7), x = (i % 7 - 3) * 3.3 + (row % 2) * 1.6 + (hh(i) - 0.5) * 1.6, z = -0.6 - row * 2.9 + (hh(i + 50) - 0.5) * 1.4, r = 2.1 + 1.5 * hh(i + 20); m4.compose(a.set(x, -r * 0.42 + 0.8 * (hh(i + 80) - 0.5), z), q.identity(), b.set(r * 1.25, r * 0.72, r)); IM.setMatrixAt(i, m4); } IM.name = 'Act_clouds'; IM.frustumCulled = false; IM.userData.noCast = true; IM.visible = false; E.scene.add(IM); return IM; })();
-  function deep(on, y) { if (on === deepOn) return; deepOn = on; const lv = y - CLOUD, use = on && lv > 3; puffs.visible = use; const top = WD().top; if (top && top.root) { if (on) top.root.visible = false; else top.root.visible = E.camera.position.y > TOP5 - 6; } if (use) puffs.position.set(W.u0, lv, 0); for (const p of parts) { if (use && p.top < lv - 0.5) { if (p.o.visible) { p.o.visible = false; p.off = true; } } else if (p.off) { p.o.visible = true; p.off = false; } } }
+  function deep(on, y) { if (on === deepOn) return; deepOn = on; const lv = y - CLOUD, use = on && lv > 3; puffs.visible = use; if (use) puffs.position.set(W.u0, lv, 0); for (const p of parts) { if (use && p.top < lv - 0.5) { if (p.o.visible) { p.o.visible = false; p.off = true; } } else if (p.off) { p.o.visible = true; p.off = false; } } }
   // ---------- a gap ----------
   function leap(C, g) { const n = gapClip(C, g), c = n ? C.mv.clips[n] : null, dur = c ? c.dur : g.id === 'swing' ? 2.4 : 1.4; C.hr = g.to; C.gap = { n, N: g.to - g.from }; startMove(C, 'gap', dur); const x = (c && c.x) || {};
     A = { g, id: g.id, t: 0, dur, u: C.u, y0: g.from * ROW, y1: g.to * ROW, launch: x.launch ?? x.letgo ?? (g.id === 'swing' ? 1.7 : 0.35), catch: x.catch ?? 0.6 * dur, ropeL: x.ropeL, ropeR: x.ropeR, seen: {}, cut: true }; said = g.id; }
@@ -91,6 +91,8 @@ export function makeAct(E, S, G) {
     // is something ahead before the next question's holds? then the question waits, he hurries
     wait(C) { const r = C.hr, next = nextStop(); return !!A || GAPS.some((g) => r <= g.from && next > g.from) || HOLDS.some((h) => !done.has(h.id) && r <= h.row + LATE && next > h.row); },
     tick(E1, C, dt, rdt) { if (!A && C.st === 'idle' && !S.q) { const h = HOLDS.find((x) => C.hr >= x.row && C.hr <= x.row + LATE && !done.has(x.id)); if (h) start(C, h); } if (A) { if (A.g) gapTick(C, rdt); else holdTick(C, dt); } },
-    after() { ropeTick(); }, look, shot: () => view, last: () => said,
+    after() { ropeTick(); },
+    late() { if (!deepOn) return; const t = WD().top; if (t && t.root) t.root.visible = false; if (t && t.heli) t.heli.visible = false; },
+    look, shot: () => view, last: () => said,
     reset() { A = null; view = null; back = false; wasFall = null; deep(false, 0); hud(false); done.clear(); S.hold = null; E.slow = 1; away(T.stones); away(T.ice); } };
 }
