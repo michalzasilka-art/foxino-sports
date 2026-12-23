@@ -16,6 +16,7 @@ import * as L from './pk2logic.js?v=1';
 import { makeWorld } from './pk2world.js?v=1';
 import { makeFox } from './pk2fox.js?v=1';
 import { makeFoxActor } from './pk2act.js?v=1';
+import { loadMoves } from './foxmoves.js?v=1';
 import { makePodium } from '/sports/toy/toypodium.js?v=1';
 import { makeRobot } from './pk2rob.js?v=1';
 import { makeShots } from './pk2shot.js?v=1';
@@ -31,8 +32,8 @@ const step = (t, k) => { const x = $('loadText'), f = $('loadFill'); if (x) x.te
 const page = toyPage({ name: 'PENALTY STAR', sub: 'Tap the bubble with the right word!', sides: [['lockerBtn', 'LOCKER ROOM']] }); await page.ready;
 const E = makeStage({ shadow: 13, sunDir: new THREE.Vector3(-0.8, 0.52, 0.34).normalize() }), UI = makeScreens(E, { game: 'penalties', name: 'PENALTY STAR' }), TW = toyWorld(E, 'stadium', { fog: [70, 260], ahead: new THREE.Vector3(0, 0, -1) });
 step('Building the stadium…', 40);
-const [W, foxM, R] = await Promise.all([makeWorld(E), makeFox(E), makeRobot(E, { height: C.ROB_H, low: E.low })]); step('Rob puts his gloves on…', 78);
-const F = makeFoxActor(foxM, foxM.root.scale.x);
+const [W, foxM, MV, R] = await Promise.all([makeWorld(E, { xmas: Q.get('xmas') !== '0' }), makeFox(E), loadMoves('/penalty/models/pk2/foxino-ball.bin?v=1').catch((e) => { console.warn('moves', e); return null; }), makeRobot(E, { height: C.ROB_H, low: E.low })]); step('Rob puts his gloves on…', 78);
+const F = makeFoxActor(foxM, foxM.root.scale.x, MV);
 // a white ball with indigo pentagons and fine seams, painted once
 function makeBall() {
   const w = 512, h = 256, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), I = g.createImageData(w, h), P = (1 + Math.sqrt(5)) / 2, N = []; for (const s of [-1, 1]) for (const t of [-1, 1]) N.push([0, s, t * P], [s, t * P, 0], [t * P, 0, s]);
@@ -61,7 +62,7 @@ const SH = makeShots(X);
 // ---------- the score at the top: mine always on the left
 function board(shooting = null) {
   const T = L.tally(S.results), m = me(), D = [[], []], from = Math.max(0, Math.ceil(Math.max(S.qi + 1, S.results.length) / 2) - L.REG); for (const t of [0, 1]) for (let i = from; i < from + L.REG; i++) { const r = S.results[i * 2 + t]; D[t].push(r == null ? null : r === 'goal' || r === 'let' ? 1 : 0); }
-  UI.score({ me: 'foxino', him: 'rob', a: m ? T.b : T.a, b: m ? T.a : T.b, serve: shooting == null ? '' : shooting === m ? 'a' : 'b', streak: S.streak, dots: [D[m], D[1 - m]] }); }
+  UI.score({ me: 'foxino', him: 'rob', a: m ? T.b : T.a, b: m ? T.a : T.b, serve: shooting == null ? '' : shooting === m ? 'a' : 'b', streak: S.streak, dots: [D[m], D[1 - m]] }); W.screen(m ? T.b : T.a, m ? T.a : T.b); }
 // the kick is decided: at the net or at the glove
 let noise = 0.3, noiseTo = 0.3; const crowdUp = (k) => { noise = Math.max(noise, k); };
 function result(good) {
@@ -107,10 +108,15 @@ async function play(qs) {
 
 // ---------- the podium in front of the goal: the winner on the high step (?podium=0 = straight to the result)
 const POD = makePodium(E, { x: 0, y: 0, z: 5.2, yaw: 0, FX, plates: true, hold: 5.5 }), onStep = (A, acts) => { let y = 0, t = 0, what = 'idle'; return { root: A.root, play(w) { y = A.root.position.y; t = 0; what = w; }, tick(dt) { t += dt; const p = A.root.position, x = p.x, z = p.z; acts[what](t, dt); p.set(x, p.y + y, z); A.root.updateMatrixWorld(true); } }; };
-const foxStep = onStep(F, { cheer: (t, dt) => { const u = t % 4.4, k = (u / 0.72) % 1; if (u < 2.24) F.do('c_dance', t, 16, dt); else F.do('c_jump', u - 2.24, 16, dt, k < 0.72 ? 0.36 * Math.sin(Math.PI * k / 0.72) : null); F.fox.face('happy'); }, idle: (t, dt) => F.do('idle', t, 10, dt), sad: (t, dt) => { F.do('s_head', t, 8, dt); F.fox.face(t % 5 < 3.4 ? 'oops' : 'happy'); } });
-const robStep = onStep(R, { cheer: (t, dt) => { R.face('happy'); R.do('win', t, 14, dt); }, idle: (t, dt) => R.do('idle', t, 10, dt), sad: (t, dt) => { if (t < 2.4) R.do('sad', t, 10, dt); else R.do('wave', t, 8, dt); } });
+const foxStep = onStep(F, { cheer: (t, dt) => { F.do('cup', t, 16, dt, t % 2.6 > 1.3 ? 0.2 * Math.abs(Math.sin((t % 2.6 - 1.3) / 1.3 * Math.PI * 3)) : null); F.fox.face('happy'); cupAt('both'); }, idle: (t, dt) => F.do('idle', t, 10, dt), sad: (t, dt) => { F.do('s_head', t, 8, dt); F.fox.face(t % 5 < 3.4 ? 'oops' : 'happy'); } });
+const robStep = onStep(R, { cheer: (t, dt) => { R.face('happy'); R.do('hold', t, 14, dt); cupAt('top'); }, idle: (t, dt) => R.do('idle', t, 10, dt), sad: (t, dt) => { if (t < 2.4) R.do('sad', t, 10, dt); else R.do('wave', t, 8, dt); } });
+// the cup of the final: the winner holds it up (its foot sits in his hands)
+let cup = null; const hv = new THREE.Vector3(), cupV = new THREE.Vector3(), cupAt = (how) => { if (!cup) return; if (how === 'top') R.top(cupV); else F.hand('both', cupV); cup.userData.how = how; cup.visible = true; };
+const cupTick = () => { if (!cup || !cup.visible) return; if (cup.userData.how === 'top') R.top(cupV).y -= 0.2; else { F.hand('both', cupV); cupV.y = Math.max(cupV.y - 0.06, F.headAt(hv).y + 0.06); } cup.position.copy(cupV); cup.rotation.y = 0.25 * Math.sin(RT * 1.7); };
+const cannons = () => { for (const m of W.muzzles) for (const d of [0.6, 2.4]) FX.confetti(cupV.copy(m.at).addScaledVector(m.dir, d), 1.25, 26); SND.kick(1.3); };
 async function podium(won, a, b) { if (Q.get('podium') === '0') return; S.phase = 'podium'; F.keeper(false); F.root.rotation.set(0, 0, 0); ball.visible = false; W.show('back', true); W.net.look(1); const g = (n) => `${n} goal${n === 1 ? '' : 's'}`, me1 = { name: MPG.on ? MP.name : 'Foxino', R: foxStep, me: true, val: g(a), face: 'foxino' }, him1 = { name: MPG.on ? MP.fname : 'Rob', R: robStep, val: g(b), face: 'rob' };
-  await POD.show(won ? [me1, him1] : [him1, me1]); POD.hide(); ball.visible = true; }
+  if (!cup) { cup = W.piece('Trophy'); if (cup) { cup.visible = false; E.scene.add(cup); } } const t0 = E.T; E.until(() => !POD.on && E.T - t0 > 1 || E.T - t0 > 1.2).then(() => { if (POD.on) cannons(); });
+  await POD.show(won ? [me1, him1] : [him1, me1]); POD.hide(); if (cup) cup.visible = false; ball.visible = true; }
 
 async function finish() {
   const w = L.shootoutWinner(S.results, S.ans, MPG.on), m = me(), won = w.w === m, kicks = w.na + w.nb, a = m ? w.b : w.a, b = m ? w.a : w.b; let right = 0; for (let k = 0; k < kicks; k++) { const x = S.ans[k] || {}, y = m ? x.g : x.h; if (y && y.ok) right++; }
@@ -131,7 +137,7 @@ function toMenu() { S.phase = 'menu'; day(); $('end').classList.add('hidden'); $
 const leave = () => { sfx.click(); if (Q.get('from') === 'sports') { location.href = '/sports/'; return; } if (window.parent !== window) window.parent.postMessage({ fugio: 'leave' }, '*'); else location.href = '/'; };
 $('leaveBtn').onclick = leave; $('playBtn').onclick = () => { wake(); sfx.click(); play(); }; $('againBtn').onclick = () => { wake(); sfx.click(); play(); }; $('menuBtn').onclick = () => { if (LIST) leave(); else { sfx.click(); toMenu(); } };
 const mute = $('muteBtn'), mark = () => mute.classList.toggle('muted', isMuted()); mark(); mute.onclick = () => { unlock(); setMuted(!isMuted()); mark(); if (!isMuted()) sfx.click(); };
-const LK = makeLocker({ F, R, SH, store, sfx, unlock, open: () => { S.phase = 'locker'; $('start').classList.add('hidden'); }, close: () => toMenu() }); $('lockerBtn').onclick = () => { sfx.click(); LK.open(); };
+const LK = makeLocker({ E, W, F, R, SH, store, sfx, unlock, open: () => { S.phase = 'locker'; $('start').classList.add('hidden'); }, close: () => toMenu() }); $('lockerBtn').onclick = () => { sfx.click(); LK.open(); };
 
 // ---------- with a friend: the host is the referee; both answer the same question, the kick runs when both have tapped (the rules and messages of game.js)
 const bot = (qi) => { const q = S.questions[qi]; return Math.random() < 0.65 ? q.correct : (q.correct + 1 + Math.floor(Math.random() * (q.opts.length - 1))) % q.opts.length; };
@@ -151,7 +157,7 @@ async function friends() {
 // ---------- every frame
 const him = new THREE.Vector3();
 const frame = (dt, rdt) => {
-  RT += rdt; relay(); if (POD.on) { POD.update(rdt); R.update(rdt, RT, E.camera); him.set(0, 1, 5); W.update(dt, E.camera, him); TW.update(dt); FX.update(dt); E.focusAt.set(0, 0, 5); E.focus = 8; SND.crowd(0.8); return; }
+  RT += rdt; relay(); if (POD.on) { POD.update(rdt); cupTick(); R.update(rdt, RT, E.camera); him.set(0, 1, 5); W.update(dt, E.camera, him); TW.update(dt); FX.update(dt); E.focusAt.set(0, 0, 5); E.focus = 8; SND.crowd(0.8); return; }
   const calm = S.phase === 'menu' || S.phase === 'locker' || S.phase === 'end'; if (S.phase === 'aim' || S.phase === 'wait') { E.timeScale = E.slow = 0.3; SH.askTick(S.u || 0, dt, rdt); } SH.update(dt, rdt); R.update(rdt, RT, E.camera); LK.update(rdt); if (calm) him.set(0, 1, 8); else him.copy(ball.position); W.update(dt, E.camera, him); TW.update(dt); FX.update(dt); B.update(rdt);
   E.focusAt.set(0, 0, calm ? 8 : 5); E.focus = E.camera.position.distanceTo(F.root.position); noise += (noiseTo - noise) * Math.min(1, rdt * 0.9); SND.crowd(S.phase === 'last' ? 0.02 : noise); if (S.playing && S.phase !== 'cheer' && S.phase !== 'end') SND.music({ streak: S.streak, ask: S.phase === 'aim' || S.phase === 'wait' || S.phase === 'answer', slow: S.phase === 'last' || E.slow < 0.6 && S.phase === 'shot' }); };
 

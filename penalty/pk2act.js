@@ -4,7 +4,6 @@
 // The body never floats and never sinks: after each pose the lowest point of him (foot, knee, hip, hand, head) is put on the grass; in the air he follows `air`.
 import * as THREE from './lib/three.module.min.js';
 import { blankPose, POSES } from './foxino.js';
-import { RPOSES, ROB_BODY_Y } from './rob.js?v=2';
 import { toyMaterial } from '/sports/toy/toykit.js?v=3';
 
 export const HIT = { kick: 0.26, chip: 0.30, rkick: 0.24, high: 0.40, low: 0.36, mid: 0.36 };   // seconds into the movement: the foot or the hand meets the ball
@@ -52,6 +51,8 @@ const FXP = {
   k_dive_high_L: (t) => keys([[0, mk(KREADY)], [0.14, CROUCH], [0.36, FLYH], [0.62, FLYH], [0.86, LIEW], [1.3, LIEW]], t), k_dive_low_L: (t) => keys([[0, mk(KREADY)], [0.12, CROUCH], [0.32, FLYL], [0.52, FLYL], [0.72, LIEW], [1.3, LIEW]], t),
   k_miss_L: (t) => keys([[0, mk(KREADY)], [0.14, CROUCH], [0.36, FLYH], [0.62, FLYH], [0.9, LIEB], [2.2, LIEB]], t),
   k_up: (t) => keys([[0, LIEW], [0.22, KNEEL], [0.46, mk(KREADY)], [0.62, HOLD(0)]], t), hold: HOLD,
+  // the cup over his head, held by its foot
+  cup: (t) => { const b = Math.sin(t * 5.2), p = HOLD(t); p.head = [-0.42, 0.12 * Math.sin(t * 1.9), 0.04 * b]; p.armL = aim(0.4, 1, 0.16); p.armR = aim(-0.4, 1, 0.16); p.elbowL = [-0.14 - 0.08 * b, 0, 0.12]; p.elbowR = [-0.14 - 0.08 * b, 0, -0.12]; return p; },
   c_slide: SLIDE, c_jump: (t) => { const u = (t % 0.72) / 0.72, h = u < 0.72 ? Math.sin(Math.PI * u / 0.72) : 0, l = 1 - h, n = Math.floor(t / 0.72) % 2 ? -1 : 1, a = aim(-0.62, 0.8, 0.1), b = aim(0.8, -0.35, 0.35); const p = mk({ spine: [-0.12 * h, 0.35 * n * h, 0], head: [-0.25, 0, 0], armR: a, elbowR: [-0.15 - 0.45 * l, 0, 0], armL: b, elbowL: [-1.35, 0, 0], legL: [-0.55 * h - 0.2 * l, 0, 0.12], kneeL: [1.3 * h + 0.45 * l, 0, 0], ankleL: [0.5 * h - 0.2 * l, 0, 0], legR: [0.25 * h - 0.2 * l, 0, -0.12], kneeR: [0.5 * h + 0.45 * l, 0, 0], ankleR: [0.6 * h - 0.2 * l, 0, 0] }); return n > 0 ? p : mirror(p); },
   // arms out like a plane, leaning into the curve: t = the phase of the stride
   c_plane: (ph) => { const p = FXP.run(ph); p.spine = [0.3, 0, 0.18 * Math.sin(ph * 0.3)]; p.armL = aim(1, 0.12 + 0.12 * Math.sin(ph * 0.5), 0); p.armR = aim(-1, 0.12 - 0.12 * Math.sin(ph * 0.5), 0); p.elbowL = p.elbowR = [0, 0, 0]; return p; },
@@ -68,46 +69,28 @@ function gloves(bones) {   // his keeper gloves: only while he stands in goal
     const S = new THREE.SphereGeometry(1, 14, 10), C = new THREE.CapsuleGeometry(0.024, 0.055, 3, 8), s = side === 'Left' ? 1 : -1; add(S, M, 0, 0.075, 0, 0.082, 0.088, 0.05); add(S, W, 0, 0.075, 0.018, 0.062, 0.068, 0.036); for (let i = 0; i < 4; i++) add(C, M, -0.054 + i * 0.036, 0.165 + (i === 1 || i === 2 ? 0.012 : 0), 0); add(C, M, -0.085 * s, 0.075, 0.02, 1, 1, 1, 0.7 * s); add(new THREE.CylinderGeometry(0.056, 0.062, 0.06, 16), W, 0, 0, 0); add(new THREE.TorusGeometry(0.06, 0.013, 6, 18).rotateX(Math.PI / 2), T, 0, 0.012, 0);
     g.visible = false; bones[side + 'Hand'].add(g); L.push(g); } return L; }
 
-export function makeFoxActor(fox, s) {
+// the moves of Blender E (foxmoves.js, models/pk2/foxino-ball.bin): a move that is in the file takes the place of the key poses of the same name
+const CLIP = { ready: 'p_ready', run: 'p_run', kick: 'p_kick', chip: 'p_chip', curl: 'p_curl' };
+export function makeFoxActor(fox, s, MV = null) {
   const B = fox.bones, w = new V(), a = new V(), b = new V(), head = new V(0, 0.27, 0.02), PT = [['LeftToeBase', 0.05], ['RightToeBase', 0.05], ['LeftFoot', 0.075], ['RightFoot', 0.075], ['LeftLeg', 0.065], ['RightLeg', 0.065], ['Hips', 0.15], ['LeftHand', 0.06], ['RightHand', 0.06], ['LeftForeArm', 0.05], ['RightForeArm', 0.05], ['Spine2', 0.16]];
-  const G = gloves(B); // the bones are scaled: the gloves are built in metres
+  const fingers = Object.entries(B).filter(([n]) => /Hand(Thumb|Index|Middle|Ring|Pinky)1$/.test(n)).map(([, b]) => b), G = gloves(B); // the bones are scaled: the gloves are built in metres
   fox.root.position.set(0, 0, 0); fox.root.rotation.set(0, 0, 0); fox.apply(blankPose(), Infinity, 0); fox.root.updateMatrixWorld(true);
   for (const [i, side] of ['Left', 'Right'].entries()) { const h = B[side + 'Hand'], k = 1 / h.getWorldScale(w).x; h.getWorldPosition(a); B[side + 'ForeArm'].getWorldPosition(b); G[i].scale.setScalar(k); const dir = a.clone().sub(b).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), dir); G[i].quaternion.copy(h.getWorldQuaternion(new THREE.Quaternion()).invert()).multiply(q); }
-  const F = { root: fox.root, fox, s, name: '', t: 0, ground: 0, keeper(on) { for (const g of G) g.visible = !!on; F.gk = !!on; },
+  // ---------- moves and key poses in one body: whenever the source changes, he goes softly from the pose he had to the new one
+  const P = MV ? MV.on(fox) : null, BN = Object.values(B).filter((b) => b && b.isBone), restQ = BN.map((b) => b.quaternion.clone()), hipP = B.Hips.position.clone(), fromQ = BN.map(() => new THREE.Quaternion()), fromP = new V(); let src = '', ft = 9, fade = 0; const ease = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
+  const clipOf = (n) => { const c = CLIP[n] || n; return P && P.has(c) ? c : ''; };
+  const change = (to, cut) => { if (to === src) return; fade = cut || !src ? 0 : to[0] === '#' && src[0] === '#' ? 0 : 0.13; ft = 0; BN.forEach((b, i) => fromQ[i].copy(b.quaternion)); fromP.copy(B.Hips.position); if (to[0] === '#' && src && src[0] !== '#') { BN.forEach((b, i) => b.quaternion.copy(restQ[i])); B.Hips.position.copy(hipP); } src = to; };
+  const soften = (dt) => { ft += dt; if (!(fade > 0) || ft >= fade) return; const w = 1 - ease(ft / fade); BN.forEach((b, i) => b.quaternion.slerp(fromQ[i], w)); B.Hips.position.lerp(fromP, w); };
+  const F = { root: fox.root, fox, s, P, clip: (n) => (clipOf(n) ? P && MV.list[clipOf(n)] : null), name: '', t: 0, ground: 0, keeper(on) { for (const g of G) g.visible = !!on; F.gk = !!on; for (const b of fingers) b.scale.setScalar(on ? 0.02 : 1); },   // (in the gloves his own fingers are folded away, else they come through)
     // name, seconds, how fast he takes the pose (Infinity = at once), dt; air = how high the feet are when he flies (null = he stands on whatever is lowest)
-    do(name, t, k, dt, air = null) { const f = FXP[name] || FXP.idle; F.name = name; F.t = t; fox.apply(f(t), k, dt); F.settle(air); },
+    do(name, t, k, dt, air = null) { const f = FXP[name] || FXP.idle; F.name = name; F.t = t; const c = clipOf(name);
+      if (c) { change(c, k === Infinity); P.set(c, name === 'run' ? t / (2 * Math.PI) * MV.list[c].T : t, dt, 0); soften(dt); fox.root.position.y = air || 0; fox.root.updateMatrixWorld(true); return; }
+      const was = src; change('#pose', k === Infinity); if (ft < fade + 0.1) { BN.forEach((b, i) => b.quaternion.copy(restQ[i])); B.Hips.position.copy(hipP); } fox.apply(f(t), was && was[0] !== '#' ? Infinity : k, dt); soften(dt); F.settle(air); },
     settle(air = null) { const r = fox.root; r.position.y = 0; r.updateMatrixWorld(true); let need = -9; for (const [n, rad] of PT) { const p = B[n].getWorldPosition(w); need = Math.max(need, rad - p.y); } B.Head.getWorldPosition(a); B.HeadTop_End.getWorldPosition(b); need = Math.max(need, 0.27 - mix(a.y, b.y, 1.15)); F.ground = need; r.position.y = air == null ? need : Math.max(air, need); r.updateMatrixWorld(true); },
     // where a ball sits in his hand: 'L', 'R' or 'both'
-    hand(side, out = new V()) { const one = (n, o) => { B[n + 'Hand'].getWorldPosition(o); B[n + 'ForeArm'].getWorldPosition(w); w.subVectors(o, w).normalize(); return o.addScaledVector(w, 0.27); }; if (side === 'both') { one('Left', a); one('Right', b); return out.copy(a).add(b).multiplyScalar(0.5); } return one(side === 'L' ? 'Left' : 'Right', out); },
+    hand(side, out = new V()) { if (side === 'ball') { B.LeftHandMiddle1.getWorldPosition(a); B.RightHandMiddle1.getWorldPosition(b); return out.copy(a).add(b).multiplyScalar(0.5); } const one = (n, o) => { B[n + 'Hand'].getWorldPosition(o); B[n + 'ForeArm'].getWorldPosition(w); w.subVectors(o, w).normalize(); return o.addScaledVector(w, 0.27); }; if (side === 'both') { one('Left', a); one('Right', b); return out.copy(a).add(b).multiplyScalar(0.5); } return one(side === 'L' ? 'Left' : 'Right', out); },
     foot(side, out = new V()) { return B[(side === 'L' ? 'Left' : 'Right') + 'ToeBase'].getWorldPosition(out); }, headAt(out = new V()) { B.Head.getWorldPosition(a); B.HeadTop_End.getWorldPosition(b); return out.lerpVectors(a, b, 1.1); } };
   return F;
-}
-
-// ================================================= ROB, today's body =================================================
-const RK = (o) => { const p = RPOSES.ready(0); for (const k in p) if (Array.isArray(p[k])) p[k] = [0, 0, 0]; for (const k in o) p[k] = o[k]; return p; };
-const RSET = RK({ body: [0.16, 0, 0], head: [-0.16, 0, 0], armL: aim(0.8, -0.5, 0.45), armR: aim(-0.8, -0.5, 0.45), elbowL: [-0.75, 0, 0], elbowR: [-0.75, 0, 0], gloveL: [0.5, 0, -0.3], gloveR: [0.5, 0, 0.3], legL: [-0.2, 0, 0.26], legR: [-0.2, 0, -0.26], footL: [0.2, 0, -0.26], footR: [0.2, 0, 0.26] });
-const RFLYH = RK({ body: [-0.1, 0, 0], head: [-0.15, 0, 0.1], armR: aim(-0.3, 1, 0.12), elbowR: [0, 0, 0], armL: aim(0.85, 0.35, 0.4), elbowL: [-0.4, 0, 0], legL: [-0.5, 0, 0.3], legR: [0.3, 0, -0.2], footL: [0.5, 0, 0], footR: [0.6, 0, 0] }), RFLYL = RK({ body: [0, 0, 0], head: [-0.1, 0, -0.1], armL: aim(0.3, 1, 0.2), elbowL: [0, 0, 0], armR: aim(-0.5, 0.7, 0.6), elbowR: [-0.3, 0, 0], legL: [0.15, 0, 0.2], legR: [-0.35, 0, -0.4], footL: [0.5, 0, 0], footR: [0.4, 0, 0] });
-const RLIE = RK({ head: [-0.1, -0.3, 0], armL: aim(0.4, 0.8, 0.5), armR: aim(-0.4, 0.4, 0.8), legL: [-0.2, 0, 0.25], legR: [0.1, 0, -0.15], footL: [0.3, 0, 0], footR: [0.3, 0, 0] });
-const ROBP = {
-  idle: [(t) => RPOSES.ready(t * 0.7)], ready: [(t) => { const b = Math.abs(Math.sin(t * 5)), p = RK(RSET); p.body = [0.16 + 0.05 * b, 0, 0]; p.armL = aim(0.8, -0.5 + 0.2 * b, 0.45); p.armR = aim(-0.8, -0.5 + 0.2 * b, 0.45); return p; }, (t) => ({ y: 0.05 * Math.abs(Math.sin(t * 5)) })],
-  dive_high_L: [(t) => keys([[0, RSET], [0.13, RSET], [0.36, RFLYH], [0.7, RFLYH], [0.95, RLIE], [1.4, RLIE], [1.9, RSET]], t), (t) => roll(t, 0.40, 1.02, 0.3)], dive_low_L: [(t) => keys([[0, RSET], [0.1, RSET], [0.32, RFLYL], [0.6, RFLYL], [0.85, RLIE], [1.3, RLIE], [1.7, RSET]], t), (t) => roll(t, 0.36, 1.32, 0)],
-  miss_L: [(t) => keys([[0, RSET], [0.13, RSET], [0.36, RFLYH], [0.7, RFLYH], [0.95, RLIE], [2, RLIE]], t), (t) => roll(t, 0.40, 1.2, 0.2, 9)], jump_mid: [() => RFLYH, (t) => ({ y: Math.sin(cl(t / 0.8) * Math.PI) * 0.5 })], catch_mid: [() => RPOSES.scoop(), () => ({ y: -0.05 })],
-  hold: [(t) => RPOSES.hold(t), (t) => ({ y: 0.07 * Math.abs(Math.sin(t * 8)) })], oops: [(t) => RPOSES.oops(t)], wave: [(t) => RPOSES.wave(t)], sad: [(t) => RPOSES.oops(t + 1)], tease: [(t) => RPOSES.wave(t)],
-  run: [(ph) => { const s = Math.sin(ph), p = RK({ body: [0.2, 0.2 * s, 0], head: [-0.15, -0.15 * s, 0], legL: [-0.85 * s, 0, 0.06], legR: [0.85 * s, 0, -0.06], footL: [0.3 * Math.max(0, -s), 0, 0], footR: [0.3 * Math.max(0, s), 0, 0], armL: [0.9 * s, 0, 0.35], armR: [-0.9 * s, 0, -0.35], elbowL: [-1.1, 0, 0], elbowR: [-1.1, 0, 0] }); return p; }, (ph) => ({ y: 0.09 * Math.abs(Math.cos(ph)) })],
-  kick_R: [(t) => keys([[0, RK({ body: [0.05, 0.4, 0.1], legL: [-0.6, 0, 0.06], legR: [0.6, 0, -0.06], armL: [-0.5, 0, 1.3], armR: [0.7, 0, -0.8] })], [0.12, RK({ body: [-0.1, 0.6, 0.15], legL: [-0.2, 0, 0.1], legR: [1.15, 0, -0.1], footR: [0.5, 0, 0], armL: [-0.9, 0, 1.5], armR: [0.9, 0, -0.8] })], [0.24, RK({ body: [0.25, -0.2, 0], legL: [0.05, 0, 0.1], legR: [-0.7, 0, -0.08], footR: [0.3, 0, 0], armL: [0.3, 0, 1.2], armR: [-0.6, 0, -1] })], [0.42, RK({ body: [0.1, -0.6, -0.1], legL: [0.2, 0, 0.1], legR: [-1.5, 0, 0], footR: [0.3, 0, 0], armL: [0.8, 0, 1.4], armR: [-1.2, 0, -0.6] })], [0.8, RSET]], t), (t) => ({ y: t > 0.3 && t < 0.62 ? 0.08 * Math.sin((t - 0.3) / 0.32 * Math.PI) : 0 })],
-  win: [(t) => { const s = Math.sin(t * 7.4), c = Math.sin(t * 3.7); return RK({ body: [0, 0.35 * c, 0.14 * s], head: [-0.1, -0.35 * c, -0.14 * s], armL: aim(0.9, 0.55 * s, 0.25), armR: aim(-0.9, -0.55 * s, 0.25), elbowL: [0, 0, 0.9 * Math.max(0, s)], elbowR: [0, 0, 0.9 * Math.min(0, s)], legL: [0, 0, 0.16 - 0.14 * s], legR: [0, 0, -0.16 - 0.14 * s] }); }, (t) => ({ y: 0.06 * Math.abs(Math.sin(t * 7.4)) })],
-};
-function roll(t, hit, th, up, back = 1.35) { const e = sm(t / hit), d = sm((t - hit) / 0.42), u = sm((t - back) / 0.45), r = mix(mix(0, th, e), 1.62, d) * (1 - u); return { roll: -r, y: up * Math.sin(Math.PI * cl(t / (hit * 2.1))) }; }
-for (const k of ['dive_high', 'dive_low', 'miss']) { const [p, m] = ROBP[k + '_L']; ROBP[k + '_R'] = [(t) => mirror(p(t)), (t) => { const o = m(t); return { ...o, roll: -(o.roll || 0) }; }]; }
-
-export function makeRobActor(rob, s) {
-  const w = new V(), a = new V(), b = new V(), J = rob.J, k0 = s * rob.body.scale.x, PT = [[J.body, 0, 0, 0, 0.42], [J.head, 0, 0, 0, 0.29], [J.gloveL, 0, -0.1, 0, 0.1], [J.gloveR, 0, -0.1, 0, 0.1], [J.footL, 0, -0.02, 0.05, 0.08], [J.footR, 0, -0.02, 0.05, 0.08], [J.footL, 0, -0.02, 0.17, 0.05], [J.footR, 0, -0.02, 0.17, 0.05]];
-  const R = { root: rob.root, rob, s, name: '', t: 0, face: (f) => rob.face(f),
-    do(name, t, k, dt, air = null) { const [f, m] = ROBP[name] || ROBP.idle, o = m ? m(t) : {}; R.name = name; R.t = t; rob.apply(f(t), k, dt); rob.dive.position.set(0, ROB_BODY_Y, 0); const z = o.roll || 0, a1 = k === Infinity ? 1 : 1 - Math.exp(-k * dt); rob.dive.rotation.z += (z - rob.dive.rotation.z) * a1; R.settle(air == null && !o.roll ? null : air || 0, air == null ? o.y || 0 : 0); },
-    settle(air = null, hop = 0) { const r = rob.root; r.position.y = 0; r.updateMatrixWorld(true); let need = -9; for (const [g, x, y, z, rad] of PT) { g.localToWorld(w.set(x, y, z)); need = Math.max(need, rad * k0 - w.y); } r.position.y = air == null ? need + hop : Math.max(air + hop, need); r.updateMatrixWorld(true); },
-    hand(side, out = new V()) { const one = (g, o) => g.localToWorld(o.set(0, -0.2, 0.05)); if (side === 'both') { one(J.gloveL, a); one(J.gloveR, b); return out.copy(a).add(b).multiplyScalar(0.5); } return one(side === 'L' ? J.gloveL : J.gloveR, out); },
-    top(out = new V()) { return J.gloveR.localToWorld(out.set(0, -0.36, 0)); }, update(dt, t) { rob.update(dt, t); } };
-  return R;
 }
 
 // where the leading hand is at the moment of contact, measured once on the body that stands at the origin and looks along +z: { t, side, p }

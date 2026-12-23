@@ -5,10 +5,11 @@ import { GLTFLoader } from './lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { toyMaterial, applyToy, WORLDS } from '/sports/toy/toykit.js?v=3';
 import { MOODS } from '/sports/mood.js?v=4';
+import { makeSnowfall } from '/sports/xmas.js?v=3';
 import { makeCrowd } from '/sports/toy/crowd/toycrowd.js?v=1';
 import { G } from './pk2cam.js?v=1';
 
-const MODEL_V = 1, V3 = THREE.Vector3;
+const MODEL_V = 2, XMAS = /^(Tree|Presents|Garland|Snow)/, V3 = THREE.Vector3;
 // the last kick: first the sun is gone and the lamps are out, then the floodlights: he and the goal stand in white light, the stand sinks into blue
 { const s = WORLDS.stadium, add = (n, w) => { WORLDS[n] = { ...s, ...w }; const q = WORLDS[n]; MOODS['toy-' + n] = { ...MOODS['toy-stadium'], top: q.skies[0], hor: q.skies[2], ridge: [q.skies[2], q.skies[2], q.skies[2]], sun: q.sun[0], grade: { ...MOODS['toy-stadium'].grade, vig: q.vig } }; };
   add('pkdusk', { sky: 0x1a2468, shadow: 0x1c2170, sun: [0x8fa0ff, 30], skies: [0x0b1240, 0x1d2a74, 0x4a4aa8], cloud: 0x2c3a8c, clouds: 0.5, dark: 1, soft: 0.8, lean: 0.36, air: 0.7, warm: 0.2, rim: 2.6, vig: 0.9, dim: 0x5d66b8, farK: 0.5, lamp: 0x8fa0ff, lampK: 0, lampH: 0, glow: [0x5a5bd0, 0.2], stars: 0.6, kick: [0xaebcff, 0x5f7dff], rimC: 0xc4ccff });
@@ -25,13 +26,13 @@ export async function makeWorld(E, o = {}) {
 
   // ---------- every piece with its places: one instanced mesh per shape and distance. The lens moves: near ones get the full shape, far ones the small one, those outside the picture none
   const sets = [], M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), UP = new V3(0, 1, 0), ONE = new V3(1, 1, 1), CAST = /^(Goal|BallRack|Bench|Tree|Snowman|CornerPole)/, REC = /^(Pitch)/;
-  for (const [name, P] of Object.entries(info.pieces)) { if (!P.places || !P.places.length || !nodes[name]) continue; const mid = new V3((P.min[0] + P.max[0]) / 2, (P.min[1] + P.max[1]) / 2, (P.min[2] + P.max[2]) / 2), r = Math.hypot(P.max[0] - P.min[0], P.max[1] - P.min[1], P.max[2] - P.min[2]) / 2;
+  for (const [name, P] of Object.entries(info.pieces)) { if (!P.places || !P.places.length || !nodes[name] || (o.xmas === false && XMAS.test(name))) continue; const mid = new V3((P.min[0] + P.max[0]) / 2, (P.min[1] + P.max[1]) / 2, (P.min[2] + P.max[2]) / 2), r = Math.hypot(P.max[0] - P.min[0], P.max[1] - P.min[1], P.max[2] - P.min[2]) / 2;
     const at = P.places.map((p) => { const m = M4.clone().compose(new V3(p.x, p.y || 0, p.z), Q4.setFromAxisAngle(UP, p.turn || 0), p.s ? new V3(p.s, p.s, p.s) : ONE); return { m, c: mid.clone().applyMatrix4(m), side: sideOf(p), lv: -2 }; });
-    const levels = ['', '_LOD1', '_LOD2'].map((s) => parts(name + s)).filter((L) => L.length).map((L) => L.map(({ g, mat, glow }) => { if (/^Pitch/.test(name)) mat = toyMaterial('cloth', { vertexColors: true, ground: 1, rim: 0, cap: 0 }); if (/^Pitch/.test(name)) deepGrass(g); const im = new THREE.InstancedMesh(g, mat, at.length); im.name = name; im.count = 0; im.frustumCulled = false; im.castShadow = CAST.test(name) && !glow; im.receiveShadow = REC.test(name) || /^Goal/.test(name); if (!im.castShadow) im.userData.noCast = true; im.userData.tri = g.index.count / 3; if (glow) im.userData.glow = true; root.add(im); return im; }));
-    sets.push({ name, at, levels, r, big: r > 20 }); }
-  W.sets = sets; const fr = new THREE.Frustum(), sp = new THREE.Sphere(), eye = new V3(), D = info.detail || [25, 45], dk = low ? 0.6 : 1;
+    const levels = ['', '_LOD1', '_LOD2'].map((s) => [...parts(name + s), ...(name === 'Screen' && !(nodes.Screen.getObjectByName('ScreenFace')) ? parts('ScreenFace' + s) : [])]).filter((L) => L.length).map((L) => L.map(({ g, mat, glow }) => { if (/^Pitch/.test(name)) { const map = mat.map || null; if (map) { map.anisotropy = 8; map.wrapS = map.wrapT = THREE.RepeatWrapping; } mat = toyMaterial('cloth', { vertexColors: true, ground: 1, rim: 0, cap: 0, map }); } if (/^Pitch/.test(name)) deepGrass(g); const im = new THREE.InstancedMesh(g, mat, at.length); im.name = name; im.count = 0; im.frustumCulled = false; im.castShadow = CAST.test(name) && !glow; im.receiveShadow = REC.test(name) || /^Goal/.test(name); if (!im.castShadow) im.userData.noCast = true; im.userData.tri = g.index.count / 3; if (glow) im.userData.glow = true; root.add(im); return im; }));
+    sets.push({ name, at, levels, r, big: r > 20, D: P.detail || info.detail || [25, 45] }); }
+  W.sets = sets; const fr = new THREE.Frustum(), sp = new THREE.Sphere(), eye = new V3(), dk = low ? 0.6 : 1;
   W.lod = (cam, all = false) => { cam.updateMatrixWorld(); eye.setFromMatrixPosition(cam.matrixWorld); fr.setFromProjectionMatrix(M4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); W.tris = 0;
-    for (const s of sets) { let ch = false; for (const p of s.at) { const d = Math.max(0, eye.distanceTo(p.c) - (s.big ? 1e3 : s.r * 0.5)), k = p.lv === -2 ? 1 : 1.05; let lv = all ? 0 : W.hidden[p.side] || !fr.intersectsSphere(sp.set(p.c, s.r + 0.3)) ? -1 : d < D[0] * dk * (p.lv === 0 ? k : 1) ? 0 : d < D[1] * dk * (p.lv === 1 ? k : 1) ? 1 : 2; if (lv >= s.levels.length) lv = s.levels.length - 1; if (lv !== p.lv) { p.lv = lv; ch = true; } }
+    for (const s of sets) { const D = s.D; let ch = false; for (const p of s.at) { const d = Math.max(0, eye.distanceTo(p.c) - (s.big ? 1e3 : s.r * 0.5)), k = p.lv === -2 ? 1 : 1.05; let lv = all ? 0 : W.hidden[p.side] || !fr.intersectsSphere(sp.set(p.c, s.r + 0.3)) ? -1 : d < D[0] * dk * (p.lv === 0 ? k : 1) ? 0 : d < D[1] * dk * (p.lv === 1 ? k : 1) ? 1 : 2; if (lv >= s.levels.length) lv = s.levels.length - 1; if (lv !== p.lv) { p.lv = lv; ch = true; } }
       if (ch) s.levels.forEach((L, i) => { let n = 0; for (const p of s.at) if (p.lv === i) { for (const im of L) im.setMatrixAt(n, p.m); n++; } for (const im of L) { im.count = n; im.visible = n > 0; im.instanceMatrix.needsUpdate = true; } });
       s.levels.forEach((L) => { for (const im of L) W.tris += im.count * im.userData.tri; }); } };
 
@@ -52,9 +53,20 @@ export async function makeWorld(E, o = {}) {
   const crowd = (test, seed) => makeCrowd(E, seatsOf(test), { toyMaterial, season: 'summer', colors: 'penalties', low, seed, block: 14 }), CR = [crowd((s) => s === 'back', 1), crowd((s) => s !== 'back', 2)]; W.crowds = CR; W.seats = CR[0].seats.length + CR[1].seats.length;
   for (const k of ['cheer', 'mood', 'wave', 'sing', 'hush']) W[k] = (...a) => { for (const c of CR) c[k](...a); };
 
+  // ---------- falling snow, a little: soft flakes in the late sun
+  if (o.xmas !== false) { W.snow = makeSnowfall({ n: low ? 260 : 480, box: [22, 13, 28], ahead: 0.5, alpha: 0.7 }); E.scene.add(W.snow); }
+  // ---------- things that stand somewhere only at times: the cup, the locker room
+  W.piece = (name, own = false) => { const n = nodes[name]; if (!n) return null; const g = new THREE.Group(), q = n.clone(true); g.add(q); g.name = name; g.traverse((m) => { if (!m.isMesh) return; m.frustumCulled = false; if (own) m.material = toyMaterial(m.material.userData.toy || 'cloth', { own: true, vertexColors: m.material.vertexColors, side: m.material.side }); const glow = m.material.userData.toy === 'glow'; m.receiveShadow = !glow; m.castShadow = !glow; if (glow) m.userData.noCast = true; }); return g; };
+  W.muzzles = ((info.pieces.Cannon || {}).places || []).map((p) => { const a = info.pieces.Cannon.points.muzzle, t = new THREE.Matrix4().compose(new V3(p.x, p.y || 0, p.z), new THREE.Quaternion().setFromAxisAngle(UP, p.turn || 0), ONE); return { at: new V3(...a.at).applyMatrix4(t), dir: new V3(...a.dir).transformDirection(t) }; });
+
+  // ---------- the big screens over the stands: the two faces and the score, drawn by the game
+  { const c = document.createElement('canvas'); c.width = 512; c.height = 288; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = false; const pics = ['foxino', 'rob'].map((n) => { const i = new Image(); i.onload = () => W.screen(); i.src = `/sports/snow/ui/mtb/head-${n}.webp`; return i; }); let last = [0, 0];
+    for (const s of sets) if (s.name === 'Screen') s.levels.flat().forEach((m) => { const u = m.userData.glow && m.geometry.attributes.uv; if (!u) return; const a = [9, 9], b = [-9, -9]; for (let i = 0; i < u.count; i++) { a[0] = Math.min(a[0], u.getX(i)); b[0] = Math.max(b[0], u.getX(i)); a[1] = Math.min(a[1], u.getY(i)); b[1] = Math.max(b[1], u.getY(i)); } const f = new Float32Array(u.count * 2); for (let i = 0; i < u.count; i++) { f[i * 2] = (u.getX(i) - a[0]) / (b[0] - a[0]); f[i * 2 + 1] = (u.getY(i) - a[1]) / (b[1] - a[1]); } m.geometry.setAttribute('uv', new THREE.BufferAttribute(f, 2)); m.material = toyMaterial('glow', { own: true, map: t }); });   // (the file keeps its uv packed: spread to 0 .. 1)
+    W.screen = (a = last[0], b = last[1]) => { last = [a, b]; const q = g.createLinearGradient(0, 0, 0, 288); q.addColorStop(0, '#3a2f96'); q.addColorStop(1, '#171243'); g.fillStyle = q; g.fillRect(0, 0, 512, 288); g.fillStyle = '#ff7d22'; g.beginPath(); g.moveTo(0, 0); g.lineTo(150, 0); g.lineTo(104, 288); g.lineTo(0, 288); g.fill(); g.fillStyle = '#19c9be'; g.beginPath(); g.moveTo(512, 0); g.lineTo(408, 0); g.lineTo(362, 288); g.lineTo(512, 288); g.fill(); pics.forEach((p, i) => { if (p.complete && p.naturalWidth) g.drawImage(p, i ? 384 : 4, 82, 124, 124 * p.naturalHeight / p.naturalWidth); }); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "400 150px 'Lilita One', Nunito, sans-serif"; g.fillText(`${a}:${b}`, 256, 152); t.needsUpdate = true; }; W.screen(0, 0); }
+
   W.net = makeNet(E, root);
   W.show = (side, on) => { W.hidden[side] = !on; if (side === 'back') CR[0].root.visible = !!on; };
-  W.update = (dt, cam, him = null) => { W.net.update(dt); W.lod(cam); W.tickLamps(dt, cam); CR[1].update(dt, cam, him); if (CR[0].root.visible) CR[0].update(dt, cam, him); };
+  W.update = (dt, cam, him = null) => { W.net.update(dt); W.lod(cam); W.tickLamps(dt, cam); if (W.snow && W.snow.visible) W.snow.update(E.T, cam, E.renderer.getPixelRatio()); CR[1].update(dt, cam, him); if (CR[0].root.visible) CR[0].update(dt, cam, him); };
   return W;
 }
 
