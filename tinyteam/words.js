@@ -1,8 +1,9 @@
 // TINY TEAM · the words of all levels, A1 to A2, every word with a picture (23 Dec 2026, Coder 1).
 // The things of parts.js are photographed once into words.webp (shelf.html?bake=1 makes it again after a change in parts.js); everything else is drawn here as a small SVG. No text in the pictures, except digits.
 //
-//   import { pic, say, listing, rng, … } from './words.js?v=1';
+//   import { pic, say, listing, rng, … } from './words.js?v=2';
 //   pic('cup', { color: 'red', s: 64 })            // html of the picture, s pixels wide (without s: 1em, so the font size of the parent decides). Any word of this file: 'cup', 'hot', 'under', 'rain', 'three', 'green'
+//   (since ?v=2 every picture lies on its own dark card with a soft light behind it, and has a thin line of light round it. { bare: 1 } = without the card)
 //   say(2, 'egg') 'two eggs' · say(1, 'milk') 'some milk' · say(1, 'cup', 'red') 'a red cup' · the('car', 'red') 'the red car' · listing(['a cup', 'two eggs']) 'a cup and two eggs'
 //   const R = rng(seed); R.int(5) R.pick(list) R.some(list, n) R.shuffle(list)        // the same seed gives the same words on both devices: the host sends the seed, never the words
 //   L1  order(R, step)      -> { text: 'a cup, a spoon and two eggs', items: [{ name, n, color }] }     step 0, 1, 2 … = longer
@@ -13,7 +14,8 @@
 //   L6  ACTIONS, action('turn', 'wheel', 'red') -> { text: 'Turn the red wheel.', html }
 //   L7  RINGS, ring(R)      -> { before, after, right, words: [{ text, ok } × 3] }       (the same form as FSQ.make, so the teacher's packages fit too)
 //   L8  clock(h, m)         -> { text: "It's half past three.", html (a clock face), h, m } · times(R, n) = n different ones
-import { PARTS, COLOR, wordOf } from './parts.js?v=1';
+import { PARTS, COLOR, wordOf } from './parts.js?v=2';
+import { LOOK } from './tones.js?v=2';
 
 export const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 export const COLORS = Object.keys(COLOR);
@@ -74,12 +76,13 @@ for (let i = 1; i <= 12; i++) DRAW[NUMBERS[i]] = O(50, 50, 46, ['r', 'b', 'g', '
 // ---------- the photographed things: one sheet, COLS wide, CELL pixels each. SHEETS says what is where; the baker in shelf.html follows it
 const VARI = { car: 9, ball: 5, sock: 7, book: 7, block: 7, cup: 7, hat: 6, button: 5, box: 5, wheel: 5, bus: 4 }, VC = ['red', 'blue', 'green', 'yellow', 'orange', 'pink', 'purple', 'white', 'black'];
 export const SHEET_COLS = 16, SHEET_CELL = 128, PHOTOS = []; for (const n in PARTS) PHOTOS.push([n, null]); for (const n in VARI) for (const c of VC.slice(0, VARI[n])) PHOTOS.push([n, c]);
-const AT = {}; PHOTOS.forEach(([n, c], i) => { AT[n + (c ? '|' + c : '')] = i; }); const ROWS = Math.ceil(PHOTOS.length / SHEET_COLS), URL_ = new URL('./words.webp?v=1', import.meta.url).href;
+const AT = {}; PHOTOS.forEach(([n, c], i) => { AT[n + (c ? '|' + c : '')] = i; }); const ROWS = Math.ceil(PHOTOS.length / SHEET_COLS), URL_ = new URL('./words.webp?v=2', import.meta.url).href;
 export const sheetUrl = URL_;
-const size = (s) => (s ? s + 'px' : '1em');
+const size = (s) => (s ? s + 'px' : '1em'), CARD = `radial-gradient(circle at 50% 47%,${LOOK.card[0]} 0,${LOOK.card[1]} 40%,${LOOK.card[2]} 74%,${LOOK.card[3]} 100%)`;
+const onCard = (s) => `box-sizing:border-box;border-radius:${s ? s * 0.2 + 'px' : '.2em'};padding:${s ? s * 0.08 + 'px' : '.08em'};`;
 export function pic(name, o = {}) {
-  const n = PARTS[name] ? name : BY[name]; if (n && !(o.draw && DRAW[name])) { const i = AT[n + (o.color ? '|' + o.color : '')] ?? AT[n], x = i % SHEET_COLS, y = Math.floor(i / SHEET_COLS); return `<i class="ttp" style="display:inline-block;vertical-align:middle;width:${size(o.s)};height:${size(o.s)};background:url('${URL_}') ${(x / (SHEET_COLS - 1) * 100).toFixed(3)}% ${(y / (ROWS - 1) * 100).toFixed(3)}%/${SHEET_COLS * 100}% ${ROWS * 100}%"></i>`; }
-  const d = DRAW[name] ?? DRAW['place ' + name]; if (!d) return ''; return `<svg class="ttp" viewBox="0 0 100 100" style="display:inline-block;vertical-align:middle;width:${size(o.s)};height:${size(o.s)}">${d}</svg>`;
+  const n = PARTS[name] ? name : BY[name]; if (n && !(o.draw && DRAW[name])) { const i = AT[n + (o.color ? '|' + o.color : '')] ?? AT[n], x = i % SHEET_COLS, y = Math.floor(i / SHEET_COLS); return `<i class="ttp" style="display:inline-block;vertical-align:middle;width:${size(o.s)};height:${size(o.s)};${o.bare ? '' : onCard(o.s)}background:url('${URL_}') ${(x / (SHEET_COLS - 1) * 100).toFixed(3)}% ${(y / (ROWS - 1) * 100).toFixed(3)}%/${SHEET_COLS * 100}% ${ROWS * 100}% content-box${o.bare ? '' : ',' + CARD + ' border-box'}"></i>`; }
+  const d = DRAW[name] ?? DRAW['place ' + name]; if (!d) return ''; const badge = name[0] === '!'; return `<svg class="ttp" viewBox="0 0 100 100" style="display:inline-block;vertical-align:middle;width:${size(o.s)};height:${size(o.s)};${o.bare || badge ? '' : onCard(o.s) + 'background:' + CARD}">${badge ? d : `<g style="filter:drop-shadow(0 0 1px ${LOOK.rim}) drop-shadow(0 0 1.2px ${LOOK.rim})">${d}</g>`}</svg>`;
 }
 export const hasPic = (n) => !!(PARTS[n] || BY[n] || DRAW[n] || DRAW['place ' + n]);
 // loads the sheet before the level starts (behind the loading screen), so that no card is ever empty
