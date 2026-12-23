@@ -3,13 +3,14 @@
 // D.kit = the real pieces of Blender B and C stand there (diner.js): then the roof, the faces of the doors and the signs over the entrance are theirs, and the planet is part of the sky.
 //   the wide picture of the great moment:   D.wide.play(t, dt, cam, as)
 // It listens by itself: 'order' (the words of the order are taken out of the loose food), points from 15 on (the cooks cheer), lost seconds (one covers the eye, the others shake their heads), 'space' (all that stands about rises), the end of it (it falls down with a clatter).
-import { makeAlive, loadParts } from '../alive.js?v=22';
+import { makeAlive, loadParts } from '../alive.js?v=23';
+import { loadPieces } from '../pieces.js?v=1';   // (the same number and the same address as in diner.js: the file is read once)
 import { makeWide, skyOf } from '../wide.js?v=3';
 import { PLACES as P, F1, F2 } from './diner.js?v=3';
 const PI = Math.PI;
 // the fine models of Blender B (cook, stools, shaker, glasses, loose food); without them everything is drawn from the simple shapes of alive.js
 // (the glass stays my milkshake with a straw: the one in the file has a stem and looks like a cocktail from far away)
-let FINE = null; export async function load(G, F) { try { FINE = await loadParts(new URL('../models/alive.glb?v=1', import.meta.url).href, F, G.E.low); for (const l of [FINE.parts, FINE.far]) if (l) delete l['s-glass']; } catch (e) { FINE = null; console.warn('alive.glb', e); } }
+let FINE = null, DINER = null; export async function load(G, F) { if (!/[?&]grey=1/.test(location.search)) DINER = await loadPieces(new URL('../models/diner.glb?v=1', import.meta.url).href, { low: G.E.low, colour: 0xe8402c }).catch(() => null); try { FINE = await loadParts(new URL('../models/alive.glb?v=1', import.meta.url).href, F, G.E.low); for (const l of [FINE.parts, FINE.far]) if (l) delete l['s-glass']; } catch (e) { FINE = null; console.warn('alive.glb', e); } }
 export function furnish(G, D, o = {}) {
   const A = makeAlive(G, o.look && FINE && !/[?&]simple=1/.test(location.search) ? { ...FINE, ...o } : o), low = G.E.low, kit = !!D.kit, hide = (m) => { if (!m || !m.traverse) return; m.traverse((q) => { if (q.isMesh) { q.visible = false; q.castShadow = false; } }); };
   // ---------- the cooks behind the two counters throw into each other's pot, right through the hall; the third one flips pancakes in the kitchen
@@ -18,10 +19,12 @@ export function furnish(G, D, o = {}) {
   D.cooks = [A.cook({ rail: rail(c0, 1.4), yaw: PI, start: 0, name: 'cook', jobs: [{ do: 'stir', at: pot0, secs: 5.4 }, { do: 'toss', from: [c0.x - 0.2, top, z], to: pot1, fly: 1.5, high: 2.6, secs: 4.2 }, { do: 'wipe', at: [c0.x + 1.2, top, z] }] }),
     A.cook({ rail: rail(c1, 1.4), yaw: PI, start: 6.5, name: 'cook', jobs: [{ do: 'stir', at: pot1, secs: 3.7 }, { do: 'toss', from: [c1.x + 0.1, top, z], to: pot0, fly: 1.5, high: 2.6, secs: 4.2 }, { do: 'flip', at: [c1.x - 1.3, top, z], secs: 4.4 }] }),
     A.cook({ rail: [[c2.x - 0.55, F1 + 0.5, c2.z + 0.85], [c2.x - 0.55, F1 + 0.5, c2.z - 0.85]], yaw: PI / 2, start: 3, name: 'cook', jobs: [{ do: 'flip', at: [c2.x + 0.45, F1 + 1, c2.z + 0.5], secs: 6.6 }, { do: 'wipe', at: [c2.x + 0.45, F1 + 1, c2.z - 0.5] }] })];
-  { const m = G.box({ x: c2.x + 0.62, y: F1, z: c2.z, w: 0.8, h: 1, d: 2.2, color: 0xe4e8f2, look: 'matt', name: 'counter' }); m.receiveShadow = true; }
+  { const m = G.box({ x: c2.x + 0.62, y: F1, z: c2.z, w: 0.8, h: 1, d: 2.2, color: 0xe4e8f2, look: 'matt', name: 'counter' }); m.receiveShadow = true;
+    // (the shape is the counter of Blender B, open at its ends; the box stays inside, for the feet and for the eye)
+    if (kit && DINER && DINER.has('Counter4')) { const c = DINER.make('Counter4', { x: c2.x + 0.62, y: F1, z: c2.z, yaw: PI / 2, cast: false, root: G.root }); if (c.b) c.b.visible = false; c.g.scale.set(0.55, 0.125, 0.145); m.scale.set(0.66, 0.94, 0.97); m.castShadow = false; } }
   // ---------- on and before the counters
   for (const q of P.stools) A.stool({ x: q.x, y: q.y, z: q.z, h: 0.62 });
-  A.glasses({ from: [3.7, top, 8.12], to: [7.4, top, 8.12], n: low ? 6 : 8 }); A.glasses({ from: [-3.6, top, 8.12], to: [-5.3, top, 8.12], n: 4, kind: 'plate' }); A.glasses({ from: [-6.2, top, 8.1], to: [-7.5, top, 8.1], n: 4, note: 9 }); A.glasses({ from: [-5.7, top, 8.12], to: [-5.95, top, 8.12], n: 2, kind: 'salt' });
+  A.glasses({ from: [3.7, top, 8.12], to: [7.4, top, 8.12], n: low ? 5 : 6 }); A.glasses({ from: [-3.6, top, 8.12], to: [-5.3, top, 8.12], n: 4, kind: 'plate' }); A.glasses({ from: [-6.2, top, 8.1], to: [-7.5, top, 8.1], n: 3, note: 9 }); A.glasses({ from: [-5.7, top, 8.12], to: [-5.95, top, 8.12], n: 2, kind: 'salt' });
   D.shaker = A.shaker({ x: -7.85, z: 4.6 }); A.shaker({ x: -3.9, y: F1, z: 20.7, every: 9 });
   // ---------- the belts: the rules stay in p1.js, here is only what one sees. Two end at a flap that throws, one runs over open space
   D.beltA = P.belts.map((b, i) => { const s = Math.sign(b.to[0] - b.from[0]) || 0; const q = A.belt({ path: [[b.from[0], b.from[1] + 0.07, b.from[2]], [b.to[0] - s * (i < 2 ? 1.1 : 0), b.to[1] + 0.07, b.to[2]]], w: b.w, v: b.v, h: 0.3, solid: false, carry: false, legs: false }); const d = D.belts[i]; if (d) { hide(d.m); d.I.visible = false; } return q; });
