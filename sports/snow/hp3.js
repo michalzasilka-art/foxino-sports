@@ -152,7 +152,7 @@ export default {
     if (/[?&]party=1/.test(location.search) && window.parent !== window && S.racers.length > 2) { const fr = S.racers[2]; fr.friend = true; fr.name = (QS.get('fname') || 'Friend').slice(0, 12); for (const r of S.racers) if (r !== fr) r.def = { ...r.def, lane: -1.3, end: r.def.lane > 0 ? [3.9, -1.5] : r.def.end }; }   // (two players: the friend takes Holly's place and has the right side for himself)
     FA = makeFastAsk(E, { total: QL.length, burst: 'drops', gap: 0 }); if (FA.warmFx) FA.warmFx(); FX = addSnow(makeToyFx(E, { low: LOW }), E, { low: LOW }); if (UL) { UL.fineLumps(E.scene, FX); UL.keepSky(E); UL.fineSpray(E, FX, PHONE); } FX.warm(); BL = makeBlobs(E.scene, 4); S.ui = makeUI(E, { name: 'HALFPIPE' }); S.snd = makeSound(E); S.snow = S.snd.avalanche ? 'snow' : 'earth';
     MOM = ACTION.makeMoments ? await ACTION.makeMoments(E, { T, C, act: ACT, FX, snd: S.snd, low: LOW, find: W.find }) : null; S.marks = QL.map((Q) => cl((Q.J.lip + (Q.part ? 25 : 0)) / C.finish.s, 0, 1));
-    { const s = C.finish.podium, p = T.pos(s, 0, {}); S.pod = makePodium(E, { x: p.x, y: T.ride(s, 0), z: p.z, yaw: T.heading(s) + Math.PI, FX, stump: W.arena && W.arena.podium }); }
+    { const s = C.finish.podium, p = T.pos(s, 0, {}); S.pod = makePodium(E, { x: p.x, y: T.ride(s, 0), z: p.z, yaw: T.heading(s) + Math.PI, FX, stump: W.arena && W.arena.podium }); if (UL) UL.fineWhites(E.scene, this.all ? [S.me, ...S.racers.map((r) => r.R)].map((R) => R.root) : []); }
     this.reset(E); window.HP3 = { S, T, C, W, MT, FA, FX, TW, SH, ACT, PIPE, MOM, QL }; prog(98, 'Ready to drop!');
   },
   all: () => [[S.st, S.me], ...S.racers.map((r) => [r.st, r.R])],
