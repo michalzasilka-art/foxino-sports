@@ -217,13 +217,13 @@ def lies_flat(W, flat=0.42):
     return f
 
 
-def answers(W, R):
+def answers(W, R, back=0.0):
     """after a fall a question may come at the spare rows too: there the three answers need the same flat field as everywhere (the rule lets rock stand out 20 cm at their ends, which hides half a word)"""
     def front(X, Y):
         L = np.full(X.shape, 9.0)
         for p in R.spare:
             y = sst(p - 0.50, p - 0.38, Y) * (1 - sst(p + 0.34, p + 0.44, Y))
-            L = np.minimum(L, np.where(y > 0.01, 0.035 + 2.6 * np.maximum(np.abs(X - 1.7) - 1.55, 0) + 1.2 * (1 - y), 9.0))
+            L = np.minimum(L, np.where(y > 0.01, 0.035 - back + 2.6 * np.maximum(np.abs(X - 1.7) - 1.55, 0) + 1.2 * (1 - y), 9.0))
         return L
     W.over(front, 0.04, 1)
 
