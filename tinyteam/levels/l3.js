@@ -57,7 +57,7 @@ export default {
     const seat = (c, n, at = G.T) => { const p = D.spots[(n * 3 + D.catch.indexOf(c)) % D.spots.length]; c.i = n; c.x = p.x; c.z = p.z; c.on = true; c.from = at; };   // (the place comes from the number alone: the same on both devices)
     D.duel = G.duel({ x: 11, y: 0, z: -3, name: 'CATCH THE STARS', how: 'Run and touch them. Who is faster?', look: [0, 3], secs: 20, start: () => { for (const c of D.catch) seat(c, 0); }, end: () => { for (const c of D.catch) c.on = false; },
       update: (d) => { D.catch.forEach((c, k) => { for (const w of d.near(c.x, c.z)) if (c.on && G.T > c.from + 0.15 && Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 1) d.touch(`${k}:${c.i}`, w, 'star', { k, i: c.i }); }); } });
-    G.on('star', ({ w, k, i, at }) => { const c = D.catch[k]; if (c.i !== i || !D.duel.on) return; G.fx.confetti(new THREE.Vector3(c.x, 1, c.z), 0.4, 8); K.snd('star'); D.duel.add(w, 1); seat(c, i + 1, at); });
+    D.duel.got.star = ({ w, k, i, at }) => { const c = D.catch[k]; if (c.i !== i || !D.duel.on) return; G.fx.confetti(new THREE.Vector3(c.x, 1, c.z), 0.4, 8); K.snd('star'); D.duel.add(w, 1); seat(c, i + 1, at); };
 
     // ---------- what happens, on both devices in the same order
     G.on('step', ({ k }) => enter(G, k));

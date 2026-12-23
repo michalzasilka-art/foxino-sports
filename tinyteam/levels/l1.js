@@ -128,10 +128,10 @@ export default {
   duel(G) {
     const L = [], N = 24, M = []; for (let i = 0; i < N; i++) { let x, z, k = 0; do { x = G.rnd(-6, 6.2); z = G.rnd(-8, 0.6); } while (k++ < 20 && [[5.6, -3.4], [-5.2, -3.8], [5.4, -7.4], [-5, -7.6], [3.2, -6]].some(([a, b]) => Math.hypot(x - a, z - b) < 1.5)); L.push({ t: 0.4 + i * 0.78, x, z, got: false }); }   // (never into a lid or the bell)
     for (let i = 0; i < 7; i++) { const m = part('tomato', { size: 0.11, still: 1, lite: 1 }); m.visible = false; G.add(m); M.push(m); } const F = G.mag ? M.map(() => G.mag.glow({ x: 0, y: -50, z: 0, size: 1, color: 0xff6a3a, k: 0.0001, speed: 9 })) : [];   // (F = a spot of light on the floor where the next one lands)
-    G.on('tom', ({ i, w }) => { const c = L[i]; if (c.got) return; c.got = true; G.snd.play('pop', 3); G.fx.confetti(V(c.x, 0.8, c.z), 0.5, 8); D.add(w); }); const at = (c, t) => Math.max(0, 9 - 0.5 * 9 * (t - c.t) ** 2);
+    const at = (c, t) => Math.max(0, 9 - 0.5 * 9 * (t - c.t) ** 2);
     const D = G.duel({ x: 3.2, y: 0, z: -6, name: 'TOMATO RAIN', how: 'Run under the tomatoes!', look: [0.6, -0.6], secs: 20,   // (not in the corner: there the lens had no room and hung over their heads)
       update(d) { const t = 20 - d.left; L.forEach((c, i) => { const m = M[i % 7], f = F[i % 7], on = t > c.t && t < c.t + 4.6 && !c.got; if (on) { const y = at(c, t); if (f) { f.move(c.x, 0.35, c.z, 1.5 + 1.9 * Math.min(1, (t - c.t) / 1.4)); f.set(0.95); } m.visible = true; m.position.set(c.x, y, c.z); m.scale.setScalar(0.11 * (t > c.t + 4 ? Math.max(0.05, 1 - (t - c.t - 4) / 0.6) : 1)); for (const w of d.near(c.x, c.z)) if (Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 0.95 && y < G.P[w].pos.y + 1.7) d.touch(i, w, 'tom', { i }); } else if (t > c.t && t < c.t + 5) { m.visible = false; if (f) f.set(0.0001); } }); }, end() { for (const m of M) m.visible = false; for (const f of F) f.set(0.0001); } });
-    D.falls = L;
+    D.falls = L; D.got.tom = ({ i, w }) => { const c = L[i]; if (c.got) return; c.got = true; G.snd.play('pop', 3); G.fx.confetti(V(c.x, 0.8, c.z), 0.5, 8); D.add(w); };
     return D;
   },
 };

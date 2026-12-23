@@ -139,7 +139,7 @@ export function l8(G, { D, z }) {
   const M = G.mag, marks = { a: [0.63, 0, z - 4.7, -0.05], b: [-0.63, 0, z - 4.7, 0.05] }, F = friends(G, marks, 2.2), B = [1.15, 1.55, 1.95], R = rings(G, 6, 0xffd48a, 0.05), lamp = M.lamp({ x: 0, z: z - 4, r: 17, color: 0xffc070, k: 1.7 }); let m0 = 0; lamp.on = 0;
   return makeEnd(G, { secs: 4.2, from: 1.05, at: [0, 0, z - 4], marks,
     lens: [[0, [0, 2.4, z - 15.2], [0, 6.9, z], 60], [2, [0, 2.3, z - 15.4], [0, 6.5, z], 61], [4.2, [0, 2.2, z - 14.8], [0, 6.2, z], 62]],
-    start() { for (const w of ['a', 'b']) G.look(w, null); D.clock.g.position.z = z; m0 = ((D.h % 12) * 60 + D.m) % 720; D.clock.mood = 'glad'; D.clock.dance = 0; D.clock.dizzy = 0; },
+    start() { for (const w of ['a', 'b']) G.look(w, null); D.clock.g.position.z = z; if (D.table && D.table[2] && D.table[2].away) D.table[2].away();   /* (the bell on the table stood before the clock's face) */ m0 = ((D.h % 12) * 60 + D.m) % 720; D.clock.mood = 'glad'; D.clock.dance = 0; D.clock.dizzy = 0; },
     cues: [[0.15, () => G.snd.play('tock'), 'sound'], [0.4, () => G.snd.play('tock', 1), 'sound'], [0.65, () => G.snd.play('tock', 2), 'sound'], ...B.flatMap((b, i) => [[b, () => G.snd.play('bell'), 'sound'], [b, () => { M.puff({ x: (i - 1) * 4.5, y: 9, z: z - 3 }, { n: 12, color: [0xffd27a, 0xff9ac8, 0xa8b8ff][i], size: 1.3, up: 2, out: 4 }); }]]), [2.3, () => { D.clock.dance = 1; }], ...F.cues],
     play(t) {
       const u = soft((t - 0.1) / 1), m = m0 + (1440 - m0) * u; D.h = Math.floor((m + 30) / 60) % 12; D.m = Math.round(m) % 60; const k = between(t, B[0], B[0] + 0.2); if (Math.abs(k - lamp.on) > 0.02 || (k === 1 && lamp.on < 1)) { lamp.on = k; M.dirty(); }

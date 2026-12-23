@@ -77,8 +77,8 @@ export default {
 
   update(G, dt) {
     const D = G.data, T = G.T, F = D.F, P = G.P, r = D.ride; D.gold.update(dt); if (D.first && D.g1.state !== 'idle') { D.first = 0; if (!D.g1.open) { G.tell('a', null); G.tell('b', null); } }
-    if (!r) {   // on foot: both beside the engine = all aboard
-      const e = D.half ? HALT : START, free = D.half ? D.g2.open : D.g1.open; if (free && G.host && !D.duel.on && !D.sent[e] && ['a', 'b'].every((w) => !P[w].out && Math.abs(P[w].pos.x) < 5.4 && Math.abs(P[w].pos.z - e) < 5)) { D.sent[e] = true; G.emit('board', { t: T }); } return; }
+    if (!r) {   // on foot: both beside the engine or in front of its nose = all aboard (at the halt the wall ends beside the engine: who went through the door stands in front of it and cannot walk round)
+      const e = D.half ? HALT : START, free = D.half ? D.g2.open : D.g1.open; if (free && G.host && !D.duel.on && !D.sent[e] && ['a', 'b'].every((w) => !P[w].out && Math.abs(P[w].pos.x) < 5.4 && P[w].pos.z - e > -6 && P[w].pos.z - e < 11)) { D.sent[e] = true; G.emit('board', { t: T }); } return; }
     const z = F.z(T); D.v = r.off ? F.v(T) : 0; D.z = z; if (G.host) drive(G, D, z, r);
     if (r.off) inputs(G, D, z);
     // the bridge comes down while both hold their button
@@ -300,7 +300,7 @@ function halfway(G, D, K) {
   const B = [[6, 9], [13, 8.4], [9.6, 11.6], [5.4, 14.6], [12.8, 15]].map(([x, z]) => [x, HALT + z]), C = makeClay({ thin: 0.8 }); for (const [x, z] of B) { C.turn({ x, z, pts: [[0.42, 0], [0.3, 0.12], [0.07, 0.2], [0.07, 1.05]], n: 8, color: BRASS, k: 'brass' }); C.turn({ x, y: 1, z, pts: [[0.44, 0], [0.38, 0.1], [0.26, 0.5], [0.1, 0.62], [0, 0.64]], n: 12, color: 0xe0ac58, k: 'brass' }); } K.far(G.add(C.mesh({ name: 'bells' })), 1e4); const shine = M.glow({ x: 0, y: -50, z: 0, size: 5, color: 0xffd070, k: 0 }), star = M.glow({ kind: 'star', x: 0, y: -50, z: 0, size: 2.6, color: 0xfff0b0, k: 0 }); D.bell = { no: 0, at: 0, sent: -9 };
   const next = (at = G.T) => { const L = D.bell, R = rng(900 + L.no * 13); let i = R.int(5); if (i === L.at) i = (i + 2) % 5; L.at = i; L.t = at; const [x, z] = B[i]; shine.move(x, 1.4, z, 5); star.move(x, 2.3, z, 2.8); shine.set(0); star.set(0); };
   D.duel = G.duel({ x: 9.4, y: 0, z: HALT + 8.2, name: 'RING THE BELL', how: 'Touch the bell that shines!', look: [9.4, HALT + 13], secs: 20, start() { D.bell.no = 0; next(); }, end() { shine.set(0); star.set(0); }, update(d) { const L = D.bell, [x, z] = B[L.at]; if (G.T >= L.t) { shine.set(1); star.set(1); } for (const w of d.near(x, z)) { const p = G.P[w].pos; if (G.T - L.t > 0.2 && Math.hypot(p.x - x, p.z - z) < 0.95) d.touch(L.no, w, 'ring', { no: L.no }); } } });
-  G.on('ring', ({ w, no, at }) => { if (!D.duel.on || no !== D.bell.no) return; D.bell.no++; D.duel.add(w); K.snd('bell'); M.puff({ x: B[D.bell.at][0], y: 1.8, z: B[D.bell.at][1] }, { n: 8 }); next(at); }); G.on('drive', ({ k }) => { D.k = k; });
+  D.duel.got.ring = ({ w, no, at }) => { if (!D.duel.on || no !== D.bell.no) return; D.bell.no++; D.duel.add(w); K.snd('bell'); M.puff({ x: B[D.bell.at][0], y: 1.8, z: B[D.bell.at][1] }, { n: 8 }); next(at); }; G.on('drive', ({ k }) => { D.k = k; });
 }
 
 // ---------- every picture: wheels, smoke, lamps, sheep, bridge
