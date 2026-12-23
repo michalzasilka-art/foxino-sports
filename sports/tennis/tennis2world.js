@@ -4,7 +4,7 @@
 //   W.update(dt, camera, ball)   W.cheer(k, side) W.mood(k) W.hush(on) W.wave()   W.near(on) = the stand behind Foxino: only for lenses that look back   W.net(on)   W.board({ a, b, na, nb, me, him })
 //   W.gates.show() .hit(k) (the others go, this one waits for the ball) .pop(k) .right(k) .hide()   W.mark(x, z)   W.trail(p, k)   W.tape(x, k) the net shakes
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { toyMaterial, applyToy, makeBlobs } from '../toy/toykit.js?v=3';
+import { toyMaterial, applyToy, makeBlobs } from '../toy/toykit.js?v=4';
 import { laneShape, COLORS } from '../toy/toyask.js?v=3';
 import { nameFont } from '../toy/toyname.js?v=1';
 import { makeCrowd } from '../toy/crowd/toycrowd.js?v=1';
