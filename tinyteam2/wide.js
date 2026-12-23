@@ -3,19 +3,24 @@
 //   w.start()   w.play(t, dt, cam)   every picture, t = seconds since the start (the same three numbers as in G.film)   w.stop()   the sky comes to rest
 // First it stands low and looks up while the roof opens, then it rises back until everything fits; after 3 s it goes as near as both players (and the things of also()) allow. It hardly turns: up on the stick stays "into the picture".
 //   cut   the line (along its own way of looking) before which nothing is drawn: walls and doors in front of the hall are taken away as in a doll's house. null = nothing is cut
-//   sky   things that turn slowly round the house, so it is the house that seems to drift
+//   sky   things that turn slowly round the house, so it is the house that seems to drift: a mesh, or { turn(q) } for a painted sky (skyOf). axis, speed = round what and how fast (radians a second)
 //   shake(k)   a bump: when everything falls down again
 import * as THREE from '/penalty/lib/three.module.min.js';
 const cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, V = () => new THREE.Vector3();
+// the painted sky of future.js: its planet with the ring and its moons wander, from where they stand to `to` = [degrees to the right of the lens, degrees high] in `secs`. Gives { sky, axis, speed } for makeWide
+export function skyOf(day, { yaw = 0, to = [-14, 13], secs = 22 } = {}) {
+  const U = day.sky.material.uniforms, L = [U.uBig.value, U.uRN.value, U.uSunB.value, ...U.uMoon.value], was = L.map((v) => new THREE.Vector3(v.x, v.y, v.z)), v = V(), a = to[0] * Math.PI / 180, h = to[1] * Math.PI / 180, end = new THREE.Vector3(Math.sin(yaw - a) * Math.cos(h), Math.sin(h), Math.cos(yaw - a) * Math.cos(h));
+  return { sky: [{ turn(q) { L.forEach((u, i) => { v.copy(was[i]).applyQuaternion(q); u.x = v.x; u.y = v.y; u.z = v.z; }); } }], axis: was[0].clone().cross(end).normalize(), speed: was[0].angleTo(end) / secs };
+}
 export function makeWide(G, o = {}) {
-  const Q = { x: 0, z: 0, r: 7.6, y0: 0, y1: 7.6, yaw: 0, fov: 44, cut: null, sky: [], also: null, min: [4.6, 2.7], near: 1, full: 3.0, top: 0.8, low: 0.93, side: 0.94, ...o }, R = V(), U = V(), F = V(), O = V(), p = V(), out = { d: 0, x: 0, y: 0 }, A1 = { ...out }, A2 = { ...out }, L = [], turned = [], was = [], ax = new THREE.Vector3(0.35, 1, 0.12).normalize(), q = new THREE.Quaternion();
+  const Q = { x: 0, z: 0, r: 7.6, y0: 0, y1: 7.6, yaw: 0, fov: 44, cut: null, sky: [], also: null, min: [4.6, 2.7], near: 1, full: 3.0, axis: new THREE.Vector3(0.35, 1, 0.12).normalize(), speed: 0.055, top: 0.8, low: 0.93, side: 0.94, ...o }, R = V(), U = V(), F = V(), O = V(), p = V(), out = { d: 0, x: 0, y: 0 }, A1 = { ...out }, A2 = { ...out }, L = [], turned = [], was = [], q = new THREE.Quaternion();
   let now = null, k = 0, bump = 0, bumpV = 0, seen = null;
   // the nearest place from which all points of L are inside the picture: exact, no searching. top, low, side = how much of the half picture they may use (above is the card with the word)
   const fit = (n, tx, ty, r) => { let a = -1e9, b = -1e9, c = -1e9, d = -1e9; const s = tx * Q.side, t = ty * Q.top, l = ty * Q.low; for (let i = 0; i < n; i++) { p.copy(L[i]).sub(O); const x = p.dot(R), y = p.dot(U), z = p.dot(F); a = Math.max(a, x - z * s); b = Math.max(b, -x - z * s); c = Math.max(c, y - z * t); d = Math.max(d, -y - z * l); } r.d = Math.max((a + b) / (2 * s), (c + d) / (t + l)); r.x = (a - b) / 2; r.y = (c - r.d * t + r.d * l - d) / 2; return r; };
   const pt = (i, x, y, z) => { (L[i] = L[i] || V()).set(x, y, z); return i + 1; };
   const W = {
     on: false, get d() { return now ? now.d : 0; },
-    start() { W.on = true; now = null; k = 0; bump = bumpV = 0; if (!turned.length) for (const s of Q.sky) { turned.push(s); was.push({ q: s.quaternion.clone(), p: s.position.clone() }); } return W; },
+    start() { W.on = true; now = null; k = 0; bump = bumpV = 0; if (!turned.length) for (const s of Q.sky) { turned.push(s); was.push(s.turn ? null : { q: s.quaternion.clone(), p: s.position.clone() }); } return W; },
     stop() { W.on = false; if (seen) { seen.near = 0.1; seen.updateProjectionMatrix(); seen = null; } return W; },
     shake(f = 1) { bumpV -= 5 * f; return W; },
     play(t, dt, cam, as) {
@@ -34,7 +39,7 @@ export function makeWide(G, o = {}) {
       const e = sm(t / 4), dx = 0.22 * Math.sin(t * 0.43) * e, dy = 0.16 * Math.sin(t * 0.31 + 1) * e; cam.position.copy(O).addScaledVector(R, now.x + dx).addScaledVector(U, now.y + dy + bump * 0.5).addScaledVector(F, -now.d); cam.up.set(0, 1, 0); p.copy(cam.position).add(F); cam.lookAt(p); cam.rotateZ(0.035 * Math.sin(t * 0.37) * e + bump * 0.02);
       const nr = Q.cut == null ? 0.1 : Math.max(0.1, Q.cut - (cam.position.x * Math.sin(yaw) + cam.position.z * Math.cos(yaw))); if (Math.abs(cam.fov - fov) > 0.01 || Math.abs(cam.near - nr) > 0.02) { cam.fov = fov; cam.near = nr; cam.updateProjectionMatrix(); } seen = cam;
       // the house drifts: the sky goes round it, slowly at first
-      k += dt * 0.055 * sm(t / 5); q.setFromAxisAngle(ax, k); turned.forEach((s, i) => { s.quaternion.copy(was[i].q).premultiply(q); s.position.copy(was[i].p).applyQuaternion(q); }); return W;
+      k += dt * Q.speed * sm(t / 5); q.setFromAxisAngle(Q.axis, k); turned.forEach((s, i) => { if (s.turn) { s.turn(q); return; } s.quaternion.copy(was[i].q).premultiply(q); s.position.copy(was[i].p).applyQuaternion(q); }); return W;
     },
     // is a place in the picture? (tests)
     sees(cam, x, y, z) { cam.updateMatrixWorld(); p.set(x, y, z).project(cam); return Math.abs(p.x) < 1 && Math.abs(p.y) < 1 ? [+p.x.toFixed(2), +p.y.toFixed(2)] : null; },

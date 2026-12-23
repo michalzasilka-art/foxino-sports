@@ -1,13 +1,14 @@
 // TINY TEAM 2 · planet 1 · what lives and answers in the SPACE DINER (Coder 4, 23 Dec 2026). The place and the rules are Coder 1's (diner.js, p1.js); this file only puts the things of alive.js where PLACES says, and lets them answer to what happens.
 //   build, after everything else:   D.alive = furnish(G, D);      update, last line:   D.alive.step(dt);      draw, last line:   D.alive.draw(rdt);
+// D.kit = the real pieces of Blender B and C stand there (diner.js): then the roof, the faces of the doors and the signs over the entrance are theirs, and the planet is part of the sky.
 //   the wide picture of the great moment:   D.wide.play(t, dt, cam, as)
 // It listens by itself: 'order' (the words of the order are taken out of the loose food), points from 15 on (the cooks cheer), lost seconds (one covers the eye, the others shake their heads), 'space' (all that stands about rises), the end of it (it falls down with a clatter).
-import { makeAlive } from '../alive.js?v=19';
-import { makeWide } from '../wide.js?v=2';
-import { PLACES as P, F1, F2 } from './diner.js?v=2';
+import { makeAlive } from '../alive.js?v=20';
+import { makeWide, skyOf } from '../wide.js?v=3';
+import { PLACES as P, F1, F2 } from './diner.js?v=3';
 const PI = Math.PI;
 export function furnish(G, D, o = {}) {
-  const A = makeAlive(G, o), low = G.E.low, hide = (m) => { if (!m) return; m.traverse((q) => { if (q.isMesh) { q.visible = false; q.castShadow = false; } }); };
+  const A = makeAlive(G, o), low = G.E.low, kit = !!D.kit, hide = (m) => { if (!m || !m.traverse) return; m.traverse((q) => { if (q.isMesh) { q.visible = false; q.castShadow = false; } }); };
   // ---------- the cooks behind the two counters throw into each other's pot, right through the hall; the third one flips pancakes in the kitchen
   const [c0, c1, c2] = P.cooks, z = 8.72, top = 1.1, rail = (c, w) => [[c.x - w, 0.58, c.z - 0.05], [c.x + w, 0.58, c.z - 0.05]];
   const pot0 = [c0.x - 1.35, top, z], pot1 = [c1.x + 1.35, top, z];
@@ -24,19 +25,19 @@ export function furnish(G, D, o = {}) {
   D.kickA = [0, 1].map((i) => { const b = P.belts[i], s = Math.sign(b.to[0] - b.from[0]); if (D.kick[i]) hide(D.kick[i]); return A.kicker({ x: b.to[0] - s * 1.0, y: b.to[1] + 0.09, z: b.to[2], yaw: s * PI / 2, w: b.w - 0.1 }); });
   // ---------- doors and the sign: the leaves get a face, they are moved by diner.js
   const mix = A.mat('mixed'), face = (m, w, h, t) => { if (!m || !m.geometry) return; m.geometry = A.leaf(w, h, t); m.material = mix; };
-  for (const m of D.door || []) face(m, 3.2, 3.3, 0.3); if (D.kdoor) face(D.kdoor, 0.35, 2.8, 4);
-  const board = (D.front || []).find((m) => !m.solid); D.signs = [['burger', 0], ['cup', -1.5], ['star', 1.5]].map(([kind, dx]) => A.sign({ x: P.sign.x + dx, y: P.sign.y, z: P.sign.z - 0.24, yaw: PI, kind, size: kind === 'burger' ? 0.95 : 0.78, board: false, on: board || null, dx, dy: kind === 'burger' ? 0.02 : 0, dz: -0.24 }));
+  if (!kit) { for (const m of D.door || []) face(m, 3.2, 3.3, 0.3); face(D.kdoor, 0.35, 2.8, 4); }
+  const board = kit ? null : (D.front || []).find((m) => !m.solid); D.signs = kit ? [] : [['burger', 0], ['cup', -1.5], ['star', 1.5]].map(([kind, dx]) => A.sign({ x: P.sign.x + dx, y: P.sign.y, z: P.sign.z - 0.24, yaw: PI, kind, size: kind === 'burger' ? 0.95 : 0.78, board: false, on: board || null, dx, dy: kind === 'burger' ? 0.02 : 0, dz: -0.24 }));
   // ---------- food that only decorates: smaller than anything one can pick up, high over the hall and beside the ways; not more than 25 pieces near the way
-  const F = [[0, 2.9, 3.5, 14, 3.6, 9, 12], [-5.9, 0.5, 1.2, 3.2, 1.9, 4.4, 5], [6.3, 0.5, 2.2, 3, 1.9, 4.4, 5], [6.5, 0.6, -10.5, 6, 3.4, 9, 7], [-6.5, 0.4, -10.5, 6, 3.4, 9, 7], [11, 2.6, 8.5, 5, 4, 6, 5], [-17.4, 1.6, 9.5, 2.2, 3, 7, 5], [-1.6, F1 + 2.6, 24, 6, 2, 7, 6],
+  const F = [[0, 2.9, 3.5, 14, 3.6, 9, 12], [-5.9, 0.5, 1.2, 3.2, 1.9, 4.4, 5], [6.3, 0.5, 2.2, 3, 1.9, 4.4, 5], [6.5, 0.6, -10.5, 6, 3.4, 9, 7], [-6.5, 0.4, -10.5, 6, 3.4, 9, 7], [11, 3.4, 9, 5, 4, 6, 5], [-17.4, 1.6, 9.5, 2.2, 3, 7, 5], [-1.6, F1 + 2.6, 24, 6, 2, 7, 6],
     // behind the dock, round the shelves on the left, over the gap on the right, in the kitchen: wherever he looks, something is there that answers
-    [-6, 0.8, -18.5, 4, 3, 5, 5], [6, 0.8, -18.5, 4, 3, 5, 5], [15.2, 0.5, 1.4, 3.4, 2, 7, 6], [20, F1 + 0.5, 4.4, 4, 1.9, 4, 4], [19, 2.6, -8.6, 8, 4.4, 3.4, 7], [21.6, F2 + 0.6, -2, 2.2, 1.8, 6, 4], [-17.2, 0.8, -1.4, 2.8, 2.6, 8, 6], [-21.6, 1, 1.4, 2.4, 3, 8, 5], [-2, 0.5, 16.2, 10, 2, 4, 7], [2.4, F2 + 0.6, 31, 8, 2, 3, 5], [22, 0.5, 12.6, 9, 2.6, 2.4, 6], [28.6, 0.5, 5.4, 2.2, 2.6, 8, 5]]; for (const [x, y, fz, w, h, d, n] of F) A.float({ x, y, z: fz, w, h, d, n, size: 0.62 });
+    [-6, 0.8, -18.5, 4, 3, 5, 5], [6, 0.8, -18.5, 4, 3, 5, 5], [15.2, 0.5, 1.4, 3.4, 2, 7, 6], [21, F1 + 0.5, 4.6, 4, 1.9, 4, 4], [19, 2.6, -8.6, 8, 4.4, 3.4, 7], [22, F2 + 0.6, -2, 2.4, 1.8, 6, 4], [-17.2, 0.8, -1.4, 2.8, 2.6, 8, 6], [-21.6, 1, 1.4, 2.4, 3, 8, 5], [-2, 0.5, 16.2, 10, 2, 4, 7], [4.4, F2 + 0.6, 31, 12, 2, 3, 6], [22, 0.5, 13.4, 9, 2.6, 2.4, 6], [29.2, 0.5, 5.4, 2.2, 2.6, 8, 5]]; for (const [x, y, fz, w, h, d, n] of F) A.float({ x, y, z: fz, w, h, d, n, size: 0.62 });
   // small things on the shelves, the bank and the kitchen wall that wobble and ring when somebody runs past; three more signs that blink
-  A.glasses({ from: [22.6, F1, 2.6], to: [22.6, F1, 6.6], n: 5 }); A.glasses({ from: [22.6, F2, -5.4], to: [22.6, F2, -3], n: 3, kind: 'plate' }); A.glasses({ from: [-26.6, 0.55, -5], to: [-26.6, 0.55, 1], n: 5, kind: 'salt' }); A.glasses({ from: [-8, F1 + 0.9, 28.9], to: [-5.4, F1 + 0.9, 28.9], n: 4, note: 9 });
-  A.sign({ x: 27.5, y: F2 + 3, z: -2.2, yaw: -PI / 2, kind: 'cup', size: 1.4 }); A.sign({ x: -31, y: 4, z: -2, yaw: PI / 2, kind: 'burger', size: 1.4 }); A.sign({ x: 2.6, y: F2 + 3.8, z: 36.5, yaw: PI, kind: 'star', size: 1.4 });
+  A.glasses({ from: [23.5, F1, 2.8], to: [23.5, F1, 6.8], n: 5 }); A.glasses({ from: [23.5, F2, -5.4], to: [23.5, F2, -3], n: 3, kind: 'plate' }); A.glasses({ from: [-26.3, 0, -5], to: [-26.3, 0, 1], n: 5, kind: 'salt' }); A.glasses({ from: [-8.2, F1, 28.3], to: [-5.8, F1, 28.3], n: 4, note: 9 });
+  A.sign({ x: 29, y: F2 + 3, z: -2.2, yaw: -PI / 2, kind: 'cup', size: 1.4 }); A.sign({ x: -31, y: 4, z: -2, yaw: PI / 2, kind: 'burger', size: 1.4 }); A.sign({ x: 2.6, y: F2 + 3.8, z: 36.5, yaw: PI, kind: 'star', size: 1.4 });
   A.steam({ x: 4.6, y: F1 + 1, z: 20.2, every: 3 });
   // ---------- the roof: twelve leaves that open one after the other; the star dust that comes in; the wide lens
-  D.roof.forEach(hide); D.roofA = A.roof({ ...P.roof, n: 12 }); D.dust = A.specks({ x: P.hall.x, y: 0, z: P.hall.z, w: 17, h: 9, d: 14, n: 70 });
-  D.wide = makeWide(G, { x: P.hall.x, z: P.hall.z, r: 7.6, y0: 0, y1: P.roof.y, sky: [D.planet], also: () => { const S = D.fin, l = []; if (!S || !S.on || S.over) return l; for (const it of G.items) if (!it.data.off && it.weight < 2 && S.list[S.round] && S.list[S.round].includes(it.data.n) && !S.got.includes(it.data.n)) l.push(it.pos); return l; } });
+  if (kit) D.roofA = { set() {} }; else { D.roof.forEach(hide); D.roofA = A.roof({ ...P.roof, n: 12 }); } D.dust = A.specks({ x: P.hall.x, y: 0, z: P.hall.z, w: 17, h: 9, d: 14, n: 70 });
+  D.wide = makeWide(G, { x: P.hall.x, z: P.hall.z, r: 7.6, y0: 0, y1: P.roof.y, ...(D.day ? skyOf(D.day) : { sky: [D.planet].filter(Boolean) }), also: () => { const S = D.fin, l = []; if (!S || !S.on || S.over) return l; for (const it of G.items) if (!it.data.off && it.weight < 2 && S.list[S.round] && S.list[S.round].includes(it.data.n) && !S.got.includes(it.data.n)) l.push(it.pos); return l; } });
   A.done();
   // ---------- what they answer to
   let fin = false, over = false, kick = D.kickT; G.on('_pt', ({ n }) => { if (n >= 15) A.cheer(); }); G.on('_ls', () => A.oops(P.tray.x, P.tray.z)); G.on('order', (d) => { A.wanted(d.list.map(([n]) => n)); }); G.on('space', () => { A.wanted([]); });
