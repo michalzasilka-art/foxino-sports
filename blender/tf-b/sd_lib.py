@@ -1,5 +1,6 @@
 # sd_lib.py - shapes for the SPACE DINER kit (Blender B, 23 Dec 2026). Plain Python with numpy, no Blender needed: run it with Blender's own python.exe.
-# x = side, y = up, z = front, metres of the game. Every shape is a Part: points with a normal, triangles, one of five materials and a tint.
+# x = side, y = up, z = front, metres of the game. Every shape is a Part: points with a normal, triangles, one material and a tint. Materials = the names that Coder 3's future.js reads (F_Shell ...);
+# a glow in the colour of a meaning (turquoise, yellow, magenta) becomes F_Use, F_Way, F_Care by itself.
 # Bevels: the points at both ends of a bevel carry the normals of the flat faces beside it, so flat faces stay flat and even a bevel of one step looks round.
 import math, json, struct
 import numpy as np
@@ -31,7 +32,7 @@ class Part:
 
     def look(s, mat, tint=None, fn=None):
         """fn(p, n) -> factor or colour for a shade over the piece"""
-        s.mat = mat; s.C = np.tile(lin(tint or {'shell': PEARL, 'colour': RED, 'dark': INK, 'metal': STEEL, 'glow': TURQ}[mat]), (len(s.P), 1))
+        tint = tint or {'shell': PEARL, 'colour': RED, 'dark': INK, 'metal': STEEL, 'glow': TURQ, 'glass': '#DDF0FF'}[mat]; s.mat = {TURQ: 'use', WAY: 'way', CARE: 'care'}.get(tint, 'glow') if mat == 'glow' else mat; s.C = np.tile(lin(tint), (len(s.P), 1))
         if fn is not None:
             s.C = np.array([(lambda r: lin(r) if isinstance(r, str) else (s.C[i] * r if np.isscalar(r) else np.asarray(r)))(fn(s.P[i], s.N[i])) for i in range(len(s.P))])
         return s
@@ -77,7 +78,7 @@ class Part:
 def rnd(pts, r, seg=2, closed=False):
     """a flat line with round corners -> rows of (x, y, nx, ny). The outside is on the right hand of the way (so: outlines against the clock, profiles from the foot up).
     r = one radius or one for each point; 0 = a hard corner (the point comes twice)"""
-    n = len(pts); R = r if isinstance(r, (list, tuple)) else [r] * n; out = []; P = [np.array(p, float) for p in pts]
+    n = len(pts); R = r if isinstance(r, (list, tuple)) else [r] * n; S = seg if isinstance(seg, (list, tuple)) else [seg] * n; out = []; P = [np.array(p, float) for p in pts]
     for i in range(n):
         p = P[i]
         if not closed and i in (0, n - 1):
@@ -88,8 +89,8 @@ def rnd(pts, r, seg=2, closed=False):
         ri = R[i]; k = abs(math.tan(t / 2))
         if ri <= 0: out += [(*p, a[1], -a[0]), (*p, b[1], -b[0])]; continue
         ri = min(ri, 0.499 * min(la, lb) / k); s = math.copysign(1, t); c = p - a * ri * k + np.array([-a[1], a[0]]) * ri * s
-        for j in range(seg + 1):
-            w = a0 + t * j / seg; nn = np.array([math.cos(w), math.sin(w)]); out.append((*(c + nn * ri * s), *nn))
+        for j in range(S[i] + 1):
+            w = a0 + t * j / S[i]; nn = np.array([math.cos(w), math.sin(w)]); out.append((*(c + nn * ri * s), *nn))
     return out
 
 def arc(cx, cy, r, a0, a1, n, out=True):
@@ -152,7 +153,7 @@ def lathe(prof, seg, a0=0.0, a1=360.0):
 
 def turned(pts, r, seg, bev=None, a0=0.0, a1=360.0):
     """lathe from plain corner points with round corners"""
-    return lathe(rnd(pts, r, bev or q(3, 1)), seg, a0, a1)
+    return lathe(rnd(pts, r, bev or q(2, 1)), seg, a0, a1)
 
 def slab(out, d, bev=0.0, seg=1, back=None, holes=(), z=0.0, caps=(1, 1)):
     """an outline (rows of rnd) made d thick, its middle at z, front = +z. bev, back = the bevel in front and behind; holes = outlines too, against the clock; they get the same bevel"""
@@ -279,7 +280,7 @@ def flat(x):
         if isinstance(i, (list, tuple)): yield from flat(i)
         elif i is not None: yield i
 
-ORDER = ['shell', 'colour', 'dark', 'metal', 'glow']
+ORDER = ['shell', 'colour', 'dark', 'metal', 'glow', 'use', 'way', 'care', 'glass']; LIT = ('glow', 'use', 'way', 'care')
 def weld(parts):
     P, N, C, F = (np.vstack([getattr(p, k) for p in parts]) if k != 'F' else np.vstack([p.F + o for p, o in zip(parts, np.cumsum([0] + [len(p.P) for p in parts[:-1]]))]) for k in 'PNCF')
     U = np.vstack([p.U if p.U is not None else np.zeros((len(p.P), 2)) for p in parts]) if any(p.U is not None for p in parts) else None
@@ -290,7 +291,7 @@ def weld(parts):
 def write(path, nodes):
     """GLB with one mesh for each node (one primitive for each material), pivots = node positions"""
     J = dict(asset=dict(version='2.0', generator='sd_lib (Space Diner)'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], accessors=[], bufferViews=[], buffers=[],
-             materials=[dict(name=m, pbrMetallicRoughness=dict(metallicFactor=1.0 if m == 'metal' else 0.0, roughnessFactor=dict(shell=.3, colour=.28, dark=.12, metal=.32, glow=.6)[m]), **(dict(emissiveFactor=[.6, .6, .6]) if m == 'glow' else {})) for m in ORDER]); B = bytearray()
+             materials=[dict(name='F_' + m.capitalize(), pbrMetallicRoughness=dict(metallicFactor=1.0 if m == 'metal' else 0.0, roughnessFactor=dict(shell=.3, colour=.28, dark=.12, metal=.32, glass=.05).get(m, .6), **(dict(baseColorFactor=[1, 1, 1, .28]) if m == 'glass' else {})), **(dict(emissiveFactor=[.6, .6, .6]) if m in LIT else {}), **(dict(alphaMode='BLEND') if m == 'glass' else {})) for m in ORDER]); B = bytearray()
     def acc(a, ct, ty, tgt, mm=False):
         while len(B) % 4: B.append(0)
         d = a.tobytes(); J['bufferViews'].append(dict(buffer=0, byteOffset=len(B), byteLength=len(d), target=tgt)); B.extend(d); c = dict(bufferView=len(J['bufferViews']) - 1, componentType=ct, count=len(a) if ty != 'SCALAR' else a.size, type=ty)
@@ -306,7 +307,7 @@ def write(path, nodes):
             P, N, C, U, F = weld(ps); at = dict(POSITION=acc(P.astype('<f4'), 5126, 'VEC3', 34962, True), NORMAL=acc(N.astype('<f4'), 5126, 'VEC3', 34962), COLOR_0=acc(np.clip(C, 0, 1).astype('<f4'), 5126, 'VEC3', 34962))
             if U is not None: at['TEXCOORD_0'] = acc(U.astype('<f4'), 5126, 'VEC2', 34962)
             prim.append(dict(attributes=at, indices=acc(F.astype('<u4').reshape(-1), 5125, 'SCALAR', 34963), material=k))
-        if prim: J['meshes'].append(dict(name=n.name, primitives=prim)); o['mesh'] = len(J['meshes']) - 1
+        if prim: J['meshes'].append(dict(primitives=prim)); o['mesh'] = len(J['meshes']) - 1
         ks = [node(k) for k in n.kids]
         if ks: o['children'] = ks
         return i

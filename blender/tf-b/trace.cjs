@@ -6,23 +6,29 @@ const MATS = ['shell', 'colour', 'dark', 'metal', 'glow', 'glass'];
 function readGlb(file) {
   const b = fs.readFileSync(file), n = b.readUInt32LE(12), J = JSON.parse(b.subarray(20, 20 + n)), bin = b.subarray(28 + n), out = {};
   const acc = (i) => { const a = J.accessors[i], v = J.bufferViews[a.bufferView], c = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type], T = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array }[a.componentType], o = (v.byteOffset || 0) + (a.byteOffset || 0), len = a.count * c; return new T(bin.buffer.slice(bin.byteOffset + o, bin.byteOffset + o + len * T.BYTES_PER_ELEMENT)); };
-  const node = (i) => { const q = J.nodes[i], r = { name: q.name, at: q.translation || [0, 0, 0], prims: [], kids: (q.children || []).map(node) }; if (q.mesh !== undefined) for (const p of J.meshes[q.mesh].primitives) r.prims.push({ P: acc(p.attributes.POSITION), N: acc(p.attributes.NORMAL), C: acc(p.attributes.COLOR_0), F: acc(p.indices), mat: J.materials[p.material].name }); return r; };
+  const node = (i) => { const q = J.nodes[i], r = { name: q.name, at: q.translation || [0, 0, 0], prims: [], kids: (q.children || []).map(node) }; if (q.mesh !== undefined) for (const p of J.meshes[q.mesh].primitives) r.prims.push({ P: acc(p.attributes.POSITION), N: acc(p.attributes.NORMAL), C: acc(p.attributes.COLOR_0), F: acc(p.indices), mat: ((m) => ({ use: 'glow', way: 'glow', care: 'glow' }[m] || m))(J.materials[p.material].name.replace('F_', '').toLowerCase()) }); return r; };
   for (const i of J.scenes[0].nodes) { const r = node(i); out[r.name] = r; } return out;
 }
 const mul = (A, B) => { const r = new Array(12); for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) r[i * 4 + j] = A[i * 4] * B[j] + A[i * 4 + 1] * B[4 + j] + A[i * 4 + 2] * B[8 + j] + (j === 3 ? A[i * 4 + 3] : 0); return r; };
 const pose = ({ at = [0, 0, 0], yaw = 0, pitch = 0, roll = 0, scale = 1 }) => { const [y, p, r] = [yaw, pitch, roll].map((d) => d * Math.PI / 180), c = Math.cos, s = Math.sin, k = scale; const Y = [c(y), 0, s(y), at[0], 0, 1, 0, at[1], -s(y), 0, c(y), at[2]], X = [1, 0, 0, 0, 0, c(p), -s(p), 0, 0, s(p), c(p), 0], Z = [c(r) * k, -s(r) * k, 0, 0, s(r) * k, c(r) * k, 0, 0, 0, 0, k, 0]; return mul(mul(Y, X), Z); };
 
 function gather(kit, list) {
-  const P = [], N = [], C = [], M = []; let count = {};
+  const P = [], N = [], C = [], M = [], items = []; let count = {};
   const put = (n, W, o, top) => {
     const base = n.name.replace('_LOD1', ''), e = (o.pose || {})[base] || {}, Q = mul(W, pose({ at: n.at.map((v, i) => v + ((e.at || [0, 0, 0])[i])), yaw: e.yaw, pitch: e.pitch, roll: e.roll, scale: e.scale })); if (e.hide) return;
-    for (const p of n.prims) { const glass = /Glass$/.test(base) && base !== 'Menu_Glass' ? 5 : MATS.indexOf(p.mat); count[top] = (count[top] || 0) + p.F.length / 3;
+    for (const p of n.prims) { const glass = MATS.indexOf(p.mat); count[top] = (count[top] || 0) + p.F.length / 3;
       for (let i = 0; i < p.F.length; i += 3) { M.push(glass); for (let j = 0; j < 3; j++) { const v = p.F[i + j] * 3, x = p.P[v], y = p.P[v + 1], z = p.P[v + 2], a = p.N[v], b = p.N[v + 1], c = p.N[v + 2]; for (let r = 0; r < 3; r++) { P.push(Q[r * 4] * x + Q[r * 4 + 1] * y + Q[r * 4 + 2] * z + Q[r * 4 + 3]); N.push(Q[r * 4] * a + Q[r * 4 + 1] * b + Q[r * 4 + 2] * c); C.push(o.tint ? p.C[v + r] * o.tint[r] : p.C[v + r]); } } } }
     for (const k of n.kids) put(k, Q, o, top);
   };
-  for (const o of list) { const n = kit[o.node + (o.far ? '_LOD1' : '')]; if (!n) { console.log('NOT THERE', o.node); continue; } put(n, pose({ ...o, at: o.at }), o, o.node); }
+  for (const o of list) { const n = kit[o.node + (o.far ? '_LOD1' : '')]; if (!n) { console.log('NOT THERE', o.node); continue; } const s = P.length; put(n, pose({ ...o, at: o.at }), o, o.node); items.push({ node: o.node, far: !!o.far, s, e: P.length }); }
   for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; }
-  return { P: new Float32Array(P), N: new Float32Array(N), C: new Float32Array(C), M: new Uint8Array(M), count };
+  return { P: new Float32Array(P), N: new Float32Array(N), C: new Float32Array(C), M: new Uint8Array(M), count, items };
+}
+// how many triangles the lens really sees: a piece counts with all of its triangles as soon as the ball round it touches the picture (that is how the game leaves pieces out); X_ = stand-ins of the picture
+function inPicture(G, cam, as) {
+  const sub = (a, b) => a.map((v, i) => v - b[i]), len = (a) => Math.hypot(...a), nor = (a) => a.map((v) => v / len(a)), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], f = nor(sub(cam.to, cam.at)), r = nor(cross(f, [0, 1, 0])), u = cross(r, f), ty = Math.tan(cam.fov * Math.PI / 360), tx = ty * as, sum = {}; let all = 0;
+  for (const q of G.items) { if (/^X_/.test(q.node)) continue; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = q.s; i < q.e; i++) { const a = (i - q.s) % 3; if (G.P[i] < lo[a]) lo[a] = G.P[i]; if (G.P[i] > hi[a]) hi[a] = G.P[i]; } const c = sub(lo.map((v, i) => (v + hi[i]) / 2), cam.at), R = len(sub(hi, lo)) / 2, z = dot(c, f), x = Math.abs(dot(c, r)), y = Math.abs(dot(c, u)); if (z < -R || (x - z * tx) / Math.hypot(1, tx) > R || (y - z * ty) / Math.hypot(1, ty) > R) continue; const n = (q.e - q.s) / 9; all += n; sum[q.node] = (sum[q.node] || 0) + n; }
+  return [all, Object.entries(sum).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', ')];
 }
 function bvh(P) {
   const n = P.length / 9, cx = new Float32Array(n * 3), lo = new Float32Array(n * 3), hi = new Float32Array(n * 3), I = new Uint32Array(n);
@@ -48,8 +54,9 @@ function smooth(img, aux, W, H) {
 if (WT.isMainThread) {
   try { os.setPriority(os.constants.priority.PRIORITY_LOW); } catch {}
   const [dir, name, out, w = 1280, h = 720, spp = 24, threads = 3] = process.argv.slice(2), t0 = Date.now(), kit = {}; for (const f of ['diner', 'food', 'stand']) for (const e of ['-raw.glb', '.glb']) { const p = path.join(dir, f + e); if (fs.existsSync(p)) { Object.assign(kit, readGlb(p)); break; } }
-  const S = require('./scenes.cjs')[name](kit), G = gather(kit, S.list), T = bvh(G.P), D = { P: share(G.P), N: share(G.N), C: share(G.C), M: share(G.M), B: share(T.B), K: share(T.K), I: share(T.I) }, W = +w, H = +h, img = new Float32Array(new SharedArrayBuffer(W * H * 12)), aux = new Float32Array(new SharedArrayBuffer(W * H * 28)), next = new Int32Array(new SharedArrayBuffer(4));
-  console.log('TRIANGLES', G.M.length, JSON.stringify(G.count)); let left = +threads;
+  const S = require('./scenes.cjs')[name](kit), G = gather(kit, S.list); { const [n, s] = inPicture(G, S.cam, w / h); console.log('IN THE PICTURE ' + n + ' (without stand-ins): ' + s); if (!+spp) process.exit(0); }
+  const T = bvh(G.P), D = { P: share(G.P), N: share(G.N), C: share(G.C), M: share(G.M), B: share(T.B), K: share(T.K), I: share(T.I) }, W = +w, H = +h, img = new Float32Array(new SharedArrayBuffer(W * H * 12)), aux = new Float32Array(new SharedArrayBuffer(W * H * 28)), next = new Int32Array(new SharedArrayBuffer(4));
+  console.log('TRIANGLES', G.M.length); let left = +threads;
   for (let i = 0; i < threads; i++) new WT.Worker(__filename, { workerData: { D, W, H, spp: +spp, img, aux, next, cam: S.cam, sky: S.sky || {}, seed: i }, resourceLimits: { maxOldGenerationSizeMb: 128 } }).on('exit', () => { if (--left) return; smooth(img, aux, W, H); const px = Buffer.alloc((W * 3 + 1) * H), ex = S.exposure || 1, tm = (x) => { x *= ex; x = x < 0.7 ? x : 0.7 + 0.3 * (1 - Math.exp(-(x - 0.7) / 0.45)); return Math.round(255 * (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)); };
     // light that spills over: a soft glow round the brightest places
     const q = 4, bw = Math.ceil(W / q), bh = Math.ceil(H / q); let g = new Float32Array(bw * bh * 3); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) g[(((y / q) | 0) * bw + ((x / q) | 0)) * 3 + c] += Math.min(4, Math.max(0, img[(y * W + x) * 3 + c] - 1.05)) / (q * q); for (let k = 0; k < 3; k++) for (const [dx, dy] of [[1, 0], [0, 1]]) { const o = new Float32Array(g.length), R = Math.round(W / 320) + k * 2; for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) for (let c = 0; c < 3; c++) { let s = 0; for (let d = -R; d <= R; d++) { const X = Math.min(bw - 1, Math.max(0, x + d * dx)), Y = Math.min(bh - 1, Math.max(0, y + d * dy)); s += g[(Y * bw + X) * 3 + c]; } o[(y * bw + x) * 3 + c] = s / (2 * R + 1); } g = o; }
