@@ -1269,7 +1269,7 @@ function qsShow(C, q, fq) {
 }
 function qsDone(r) { const QS = S.qs; if (!QS || !QS.on || !QS.lay) return; const fq = QS.lay.fq, ok = !!(r && r.ok && !r.skipped), k = r && r.k >= 0 ? r.k : -1;
   if (ok) qsDraw(fq.right, '#2fbf6a'); else if (k >= 0 && fq.words[k]) qsDraw(fq.words[k].text, '#e5484d'); else qsDraw(fq.right, '#2fbf6a');
-  QS.on = false; QS.delay = ok ? 0.75 : 1.1; }
+  QS.on = false; QS.fix = !ok && k >= 0 ? 0.6 : 0; QS.delay = ok ? 0.75 : 2.0; }   // (after a mistake: his wrong word for 0.6 s, then the right one in green: he reads the whole right sentence before the board goes)
 // (landscape: while the next answers are still far up, they are drawn bigger and a little further apart; at the holds they are their own size and place again)
 const ANSG = +(Q.get('ansg') ?? 1.52), ANSC = 0.3, QST = 14;   // (at their largest the three move ANSC m toward the middle between the neighbours' holds: clear of both)
 function ansGrow(rdt) { const q = S.q; if (!q || !LSK || !B2B || !isLand() || S.lsQ !== q || !S.lsPP) return; if (!q.p0) { q.p0 = q.pos.map((p) => p.x); q.gr = cl(LPP / S.lsPP, 1, ANSG); } q.gr += (cl(LPP / S.lsPP, 1, ANSG) - q.gr) * Math.min(1, rdt * 4); if (q.gr < 1.004) q.gr = 1;
@@ -1279,7 +1279,7 @@ function ansGrow(rdt) { const q = S.q; if (!q || !LSK || !B2B || !isLand() || S.
 // (landscape, the question still so far up that its board's words are under QST px: the sentence in the strip at the top, till the board can be read)
 function qsStrip() { const QS = S.qs, on = !!(LSK && B2B && isLand() && S.q && S.phase === 'climb' && QS && QS.on && QS.px > 0 && QS.px < (S.stripT ? QST + 0.2 : QST)); if (on !== !!S.stripT) { S.stripT = on; document.body.classList.toggle('clQSt', on); }
   const far = !!(LSK && B2B && isLand() && S.q && S.q.gr > 1.15); if (far !== !!S.ansF) { S.ansF = far; document.body.classList.toggle('clAnsF', far); } }   // (small far answers: a taller, wider place to tap)
-function qsTick(rdt, E) { ansGrow(rdt); qsStrip(); if (S.qsU) for (const QS of S.qsU) if (QS.grp.visible) qsTick1(QS, rdt, E); if (E && S.qsU) hudClear(E); }
+function qsTick(rdt, E) { ansGrow(rdt); qsStrip(); if (S.qsU) for (const QS of S.qsU) if (QS.grp.visible) { if (QS.fix > 0 && (QS.fix -= rdt) <= 0 && QS === S.qs && QS.lay) qsDraw(QS.lay.fq.right, '#2fbf6a'); qsTick1(QS, rdt, E); } if (E && S.qsU) hudClear(E); }
 // (T1, Summit: on the way up to it the words were 13-17 px on a small phone. The slab grows from its bottom edge (over the pills) till they are ~18.6 px, at most x QS_B,
 //  and never past the screen's edges; at the holds it is its own size again)
 const QS_PX = +(Q.get('qspx') ?? 18.6), QS_B = +(Q.get('qsb') ?? 1.6), QS_BL = +(Q.get('qsbl') ?? 2.3); let _qa = null, _qb = null, _qu = null, _qr = null;   // (made in initTmp: three is not loaded yet here)
