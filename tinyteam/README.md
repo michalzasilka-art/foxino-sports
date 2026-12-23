@@ -27,6 +27,7 @@ export default {
   how: 'One short line for the card before the start.',
   powers: { a: { id: 'light', name: 'LIGHT', icon: '<svg viewBox="0 0 24 24">…</svg>' }, b: { … } },
   at: { a: { x: 1, z: 0 }, b: { x: -1, z: 0 }, yaw: 0 },      // where they start; yaw 0 looks to +z
+  load(G) {},   // (optional, async: files it needs; the card is already on the screen)
   build(G) {}, start(G) {}, update(G, dt) {}, power(G, who, on) {}, grab(G, who) {}, draw(G, rdt) {}, end(G) {},
   took(G, who, item) {}, dropped(G, who, item) {}, fell(G, who) {},      // if you need them
 };
@@ -42,19 +43,23 @@ One metre in the game is one centimetre of the house: a player is 1.5 m high, a 
 ## Calls
 **Solids** (every one is a mesh; `mesh.solid` is its body; x, z = its middle, y = its foot)
 - `G.box({ x, y, z, w, h, d, yaw, color, solid, name, look, round, mesh })` · `G.cyl({ x, y, z, r, h, … })` · `G.ramp({ x, y, z, w, h, d, yaw, … })` rises from its -z edge to its +z edge
-- `color` a number; `look` 'plastic' (normal), 'shiny', 'wood', 'glow' …; `name: 'spoon'` = the English word that appears after a second beside it; `mesh` = your own model (its foot at y 0), `mesh: false` = an invisible wall; `solid: false` = only to look at; `safe: false` = falling never brings him back to here; `cam: false` = the lens does not mind it
+- `color` a number; `look` 'plastic' (normal), 'shiny', 'wood', 'glow' …; `name: 'spoon'` = the English word that appears after a second beside it; `mesh` = your own model (its foot at y 0), `mesh: false` = an invisible wall (the lens goes through it, unless `cam: true`: do that at the border of your room, as high as what one sees there); `solid: false` = only to look at; `safe: false` = falling never brings him back to here; `cam: false` = the lens does not mind it
 - `G.mover(mesh, (t) => ({ x, y, z, yaw }))` drives by itself, whoever stands on it rides along. Give only what changes
 - `G.place(mesh, { x, y, z, yaw })` put it somewhere else · `G.free(mesh)` no longer solid · `G.remove(mesh)` away · `G.add(object)` anything else in the picture (all of it is cleared at the end)
+- `G.thing(part('butter', { size: 0.25 }), { x, y, z, yaw, name, safe, cam, cast })` a model of parts.js with its solid pieces (its `userData.solids`), and a cheap shadow. `m.bodies` = the solid pieces
+- `G.shade(model, solids?)` the shadow of a model from a few plain shapes instead of its thousands of triangles (`[{ t: 'box' | 'cyl', x, y, z, w, h, d, r, yaw }]`, in the model's own metres; `[]` = no shadow, for everything far away). `G.thing` does it by itself. The shadow costs as much as the picture, so use it for every model that is not a box
+- `G.veil(mesh)` decoration that is not solid: when it comes between the lens and a player, it is not drawn in his picture. Solid things stop the lens by themselves; with `cam: false` they are not drawn when they are in the way
 - `G.deep` how deep he falls until he comes back (-6)
 
 **Things to carry**
 - `const it = G.item({ id, word, mesh, x, y, z, weight: 1 | 2, r, h, data })`. The grab button picks up and puts down. Weight 2 needs both
-- `it.pos`, `it.by` (['a']), `it.held`, `it.up`, `it.data` · in code that runs on both: `it.set(x, y, z)`, `it.back()`, `it.lock(true)`, `it.show(false)`
+- `it.pos`, `it.by` (['a']), `it.held`, `it.up`, `it.data` · in code that runs on both: `it.set(x, y, z)`, `it.back()`, `it.lock(true)`, `it.show(false)`, `it.to(who or place, secs, high, done)` it flies: into his hands (when they are empty) or to a place
+- `it.word` its English word; `it.wordFor = 'a'` only he sees the word. While a gate asks, no words appear beside things; `G.quiet = true` = none at all (set it while a station of yours asks, then `false`)
 - `G.zone({ x, y, z, w, d, h, yaw } or { x, y, z, r, h }, (who) => {})` a player came in. With `what: 'item'`: `(item) => {}` a thing was put there. Both on both devices
 
 **Words**
 - `G.tell(who, html, { tag, warn })` his private card, `null` = away. `<b>` = the important word
-- `const g = G.gate({ x, y, z, yaw, wall: 22 })` the word gate: 5.5 m wide, 3.2 m high, you come from its -z side; `wall` = the whole width it closes. The core asks, changes the roles, shows both cards and gives the points. `g.then((first) => {})`, first = right at the first try. Also `g.open`, `near: 7`, `points: [100, 40]`, `reader: 'a'`, `once: true` (one try, then true or false), `q: { before, after, right, words: [{ text }, …3], correct: 1 }` your own sentence
+- `const g = G.gate({ x, y, z, yaw, wall: 22 })` the word gate: 5.5 m wide, 3.2 m high, you come from its -z side; `wall` = the whole width it closes, or `[from, to]` in the gate's own x when the gate is not in the middle. Only one gate asks at a time; when both walk away the cards wait. The core asks, changes the roles, shows both cards and gives the points. `g.then((first) => {})`, first = right at the first try. Also `g.open`, `near: 7`, `points: [100, 40]`, `reader: 'a'`, `once: true` (one try, then true or false), `q: { before, after, right, words: [{ text }, …3], correct: 1 }` your own sentence
 - `G.sign({ text, w, h, color, back })` a mesh with a word on it, `sign.say('new')`. It looks to +z
 - `G.only('b', object)` only this player sees it (`null` = both): in split screen only in his half
 - `G.say(who, text)` a word over his half · `G.big('WELL DONE!', 'small line')` over the whole picture
@@ -77,7 +82,7 @@ One metre in the game is one centimetre of the house: a player is 1.5 m high, a 
 
 **Lens and looks**
 - `G.view = { dist: 6.4, pitch: 0.36, high: 1.3, fov: 0 }` change it in `build` for a bigger or smaller room
-- `G.mat(kind, { color or vertexColors: true })`, `G.paint(geometry, color)`, `G.roundBox(w, h, d, r)`, `G.PALETTE`, `G.THREE`, `G.fx` (dust, confetti, hit), `G.sfx`, `G.E` (the stage). Light and sky come from `room` in `rooms.js`
+- `G.mat(kind, { color or vertexColors: true })`, `G.paint(geometry, color)`, `G.roundBox(w, h, d, r)`, `G.PALETTE`, `G.THREE`, `G.fx` (dust, confetti, hit), `G.sfx`, `G.snd.play('bell')` (the names are in sound.js), `G.E` (the stage). Light and sky come from `room` in `rooms.js`
 - At most 60,000 triangles in one picture, 90,000 in split screen (`TT.step(0)` gives [triangles, draws])
 
-**Test bot** `G.bot('a', [{ x, z, near, hop, jump, power, grab, wait, until, max }, …])` walks a list of places; `power: 'hold'` keeps it pressed for `wait` seconds. `G.botDone`, `TT.S.botLate` = how often he did not arrive.
+**Test bot** `G.bot('a', [{ x, z, near, hop, jump, power, grab, wait, until, max }, …])` walks a list of places (`to: () => place` = one that moves) and steps aside when something is in his way; `power: 'hold'` keeps it pressed for `wait` seconds. `G.botDone`, `TT.S.botLate` = how often he did not arrive.

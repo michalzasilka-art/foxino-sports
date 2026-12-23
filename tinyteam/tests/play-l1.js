@@ -1,0 +1,7 @@
+// one whole BREAKFAST RUSH by the bots in this page, with a sheet of pictures (tests). return await (await import('/tinyteam/tests/play-l1.js')).play({ wrong: 0.2 })
+export async function play(o = {}) {
+  const S = await import('./sheet.js?v=' + Date.now()), m = await import('./bot-l1.js?v=' + Date.now()); await S.playing(() => window.TT); const s = window.SH = S.makeSheet(TT, 2, 3), B = window.B = m.makeBot({ a: TT, b: TT }, o); TT.step(0.5); const seen = {}, D = TT.G.data, stuck = []; let tris = 0, calls = 0, lp = 0, lt = 0;
+  const f = (k, c) => { if (!seen[k] && c) { seen[k] = 1; s.shot(k + ' ' + TT.G.T.toFixed(0)); tris = Math.max(tris, TT.E.tris); calls = Math.max(calls, TT.E.calls); } }, p = (w) => TT.P[w].pos.toArray().map((v) => v.toFixed(1)).join();
+  for (let t = 0; t < (o.secs || 182) && TT.S.phase === 'play'; t += 0.1) { B.step(0.1); if (TT.S.points !== lp) { lp = TT.S.points; lt = t; } else if (t - lt > 20) { stuck.push([TT.G.T.toFixed(0), B.job.a, p('a'), B.job.b, p('b')].join(' ')); lt = t; } const a = TT.P.a, h = a.carry && a.carry.weight > 1 && a.carry.up; f('rope', D.rope && D.rope.t > 0.2); f('spring', a.pos.y > 2.4); f('books', a.carry && a.pos.y > 1.6 && a.ground); f('heavy', h && a.pos.z > 12); f('stand', TT.P.b.on === D.stand.solid || a.on === D.stand.solid); f('heavy2', h && a.pos.z < 9); }
+  s.show(); return { log: B.log, stuck, err: TT.S.err, late: TT.S.botLate, phase: TT.S.phase, end: TT.S.end, tris, calls };
+}
