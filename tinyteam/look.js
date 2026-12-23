@@ -10,7 +10,7 @@
 //               MAG.window({ x, z, w, d, yaw })                   moonlight through a window with cross bars, on the floor and on whatever stands in it
 //               MAG.carry(i, { x, y, z, r, color, k })            up to 4 lights that move (0, 1 = the two players, 2, 3 = things)
 //               MAG.room('garden', 1.2)                           another room of the table, faded in 1.2 s (the core's E.room only sets the sky's side)
-// GLOW          MAG.glow({ x, y, z, size, color, kind })  -> G    a small light picture: kind 'halo' | 'spark' (four points) | 'fly' (a firefly) | 'flame' | 'dust' | 'star'. All together one drawing
+// GLOW          MAG.glow({ x, y, z, size, color, kind })  -> G    a small light picture: kind 'halo' | 'spark' (four points) | 'fly' (a firefly) | 'flame' | 'dust' | 'star' | 'bubble'. All together one drawing
 //               MAG.flies(n, { x, y, z, w, h, d }, color) · MAG.dust(n, box) · MAG.beam({ x, z, w, d, h })     fireflies, dust in the moonlight, a moonbeam
 //               MAG.puff(at, { n, color, size, up }) · MAG.trail({ width, color }) -> { add(x, y, z, dt) }        sparks that fly off, a line of light behind a wheel or a foot
 //               MAG.who(points)  every frame: where the players are (for wake) · MAG.update(dt)
@@ -44,11 +44,11 @@ const black = () => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 2
 const MV = 4;
 // the light all materials share (makeMagic writes it)
 export const LIGHT = { tGrain: { value: null }, tPool: { value: black() }, uArea: { value: new THREE.Vector4(0, 0, 1, 1) }, uGY: { value: 0 }, uAmbU: { value: C3(0x6a55a0) }, uAmbD: { value: C3(0x4a2c3c) }, uMoon: { value: C3(0x8088c0) }, uEdge: { value: C3(0x8f86d8) }, uGold: { value: C3(0xffc46a) }, uLampC: { value: C3(0xffb45c) }, uShaft: { value: new THREE.Vector2(0, 0) },
-  uMv: { value: Array.from({ length: MV }, () => new THREE.Vector4(0, -999, 0, 1)) }, uMvC: { value: Array.from({ length: MV }, () => new THREE.Vector3()) }, uTime: { value: 0 }, uFlick: { value: 1 }, uExp: { value: 1.35 } };
+  uMv: { value: Array.from({ length: MV }, () => new THREE.Vector4(0, -999, 0, 1)) }, uMvC: { value: Array.from({ length: MV }, () => new THREE.Vector3()) }, uTime: { value: 0 }, uFlick: { value: 1 }, uRaw: { value: 0 }, uExp: { value: 1.35 } };
 
 const FS = `
 uniform vec3 diffuse, emissive; uniform float opacity;
-uniform sampler2D tGrain, tPool; uniform vec4 uArea, uMv[${MV}]; uniform vec3 uMvC[${MV}], uAmbU, uAmbD, uMoon, uEdge, uGold, uLampC; uniform vec2 uShaft; uniform float uGY, uTime, uFlick, uExp, uKeep, uSelf;
+uniform sampler2D tGrain, tPool; uniform vec4 uArea, uMv[${MV}]; uniform vec3 uMvC[${MV}], uAmbU, uAmbD, uMoon, uEdge, uGold, uLampC; uniform vec2 uShaft; uniform float uGY, uTime, uFlick, uExp, uKeep, uSelf, uRaw;
 #ifdef MG_FLOOR
   uniform vec4 uFl; uniform vec3 uLine, uCol2;
 #endif
@@ -133,6 +133,7 @@ void main() {
   col = 1.0 - exp(-max(col, 0.0) * uExp);
   gl_FragColor = vec4(col, diffuseColor.a);
   #include <colorspace_fragment>
+  if (uRaw > 0.5) gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.3, 0.5, 0.2))), gl_FragColor.rgb, 1.1) * vec3(0.81, 0.73, 0.60) + vec3(0.070, 0.066, 0.130);     // Low draws straight to the screen, without the picture finish of High: this puts it back on the same colours
   #include <premultiplied_alpha_fragment>
   #include <dithering_fragment>
 }`;
@@ -165,7 +166,7 @@ export function material(kind = 'matt', o = {}) {
 export const floorMaterial = (o) => material(o.kind, { color: o.color, color2: o.color2, line: o.line, floor: [KIND[o.kind], o.size[0], o.size[1] || o.size[0], 0], own: true });
 
 // ---------- the sky: three colours, stars that twinkle, thin clouds lit from below, a big soft moon. It goes on under the horizon: the house floats in it
-const SKY = `uniform vec3 uTop, uMid, uHor, uMoonD; uniform float uStar, uCloud, uTime, uDip; uniform sampler2D tGrain; varying vec3 vD;
+const SKY = `uniform float uRaw; uniform vec3 uTop, uMid, uHor, uMoonD; uniform float uStar, uCloud, uTime, uDip; uniform sampler2D tGrain; varying vec3 vD;
   float h21(vec2 p) { return fract(sin(dot(mod(p, 289.0), vec2(12.9898, 78.233))) * 43758.5453); }
   void main() { vec3 d = normalize(vD); float e = d.y + uDip, a = abs(e + 0.02); vec3 c = mix(uHor, uMid, smoothstep(0.0, 0.19, a)); c = mix(c, uTop, smoothstep(0.12, 0.58, a));
     vec2 q = d.xz / (0.42 + abs(e)); float n = texture2D(tGrain, q * vec2(0.10, 0.17) + uTime * 0.0012).g * 0.62 + texture2D(tGrain, q * vec2(0.23, 0.41) - uTime * 0.002).g * 0.38; c += mix(uHor, uMid, 0.35) * smoothstep(0.50, 0.78, n) * uCloud * 0.55 * (1.0 - smoothstep(0.35, 0.95, a));
@@ -173,28 +174,32 @@ const SKY = `uniform vec3 uTop, uMid, uHor, uMoonD; uniform float uStar, uCloud,
     float m = dot(d, uMoonD); c += vec3(1.0, 0.90, 0.80) * (smoothstep(0.9977, 0.9982, m) * (0.62 + 0.55 * texture2D(tGrain, q * 1.3).g) + 0.30 * pow(max(m, 0.0), 160.0) + 0.10 * pow(max(m, 0.0), 14.0)) * step(0.001, uStar);
     gl_FragColor = vec4(1.0 - exp(-c * 1.2), 1.0);
     #include <colorspace_fragment>
+    if (uRaw > 0.5) gl_FragColor.rgb = gl_FragColor.rgb * vec3(0.80, 0.71, 0.56) + vec3(0.075, 0.075, 0.130);
   }`;
 
 // ---------- lights as small pictures (additive, one drawing)
-const GK = { halo: 0, spark: 1, fly: 2, flame: 3, dust: 4, star: 5 };
+const GK = { halo: 0, spark: 1, fly: 2, flame: 3, dust: 4, star: 5, bubble: 6 };
 const GV = `attribute vec4 aA, aB, aC; uniform float uTime, uFogN, uFogF; varying vec2 vU; varying vec3 vC; varying float vK;
   void main() { vec3 p = aA.xyz; float s = aA.w, ph = aC.x, am = aC.y, sp = aC.z, k = aB.w, t = uTime * sp, w = 1.0; vU = position.xy * 2.0; vK = k; vec2 q = position.xy;
     if (k < 0.5) w = 0.90 + 0.10 * sin(t * 5.3 + ph * 40.0) * sin(t * 3.1 + ph * 17.0);
     else if (k < 1.5) { w = pow(0.5 + 0.5 * sin(t * 2.1 + ph * 47.0), 3.0); s *= 0.6 + 0.4 * w; }
     else if (k < 2.5) { p += vec3(sin(t * 0.61 + ph * 40.0), 0.55 * sin(t * 0.93 + ph * 23.0), cos(t * 0.53 + ph * 31.0)) * am; w = 0.25 + 0.75 * smoothstep(-0.35, 0.8, sin(t * 1.7 + ph * 60.0)); }
     else if (k < 3.5) { q.y *= 1.0 + 0.10 * sin(t * 11.0 + ph * 9.0); q.x += (q.y + 0.5) * (q.y + 0.5) * 0.10 * sin(t * 7.0 + ph * 30.0); w = 0.93 + 0.07 * sin(t * 13.0 + ph * 50.0); }
+    else if (k > 5.5) { p += vec3(sin(t * 0.7 + ph * 40.0) * 0.5, sin(t * 0.5 + ph * 23.0), cos(t * 0.6 + ph * 31.0) * 0.5) * am; q *= 1.0 + 0.025 * sin(t * 4.0 + ph * 30.0) * vec2(1.0, -1.0); }
     else if (k < 4.5) { p.y -= mod(t * 0.35 + ph * am, max(am, 0.01)); p.x += sin(t * 0.4 + ph * 50.0) * 0.7; p.z += cos(t * 0.3 + ph * 70.0) * 0.7; w = 0.5 + 0.5 * sin(t + ph * 90.0); }
     vec4 mv = viewMatrix * vec4(p, 1.0); float dist = -mv.z; mv.xyz += normalize(-mv.xyz) * aC.w; mv.xy += q * s; vC = aB.rgb * w * (1.0 - 0.85 * smoothstep(uFogN, uFogF * 1.15, dist)); gl_Position = projectionMatrix * mv; }`;
-const GF = `varying vec2 vU; varying vec3 vC; varying float vK;
+const GF = `uniform float uRaw; varying vec2 vU; varying vec3 vC; varying float vK;
   void main() { float r = length(vU), a = 0.0; bool fl = vK > 2.5 && vK < 3.5; vec3 c = vC; if (r > 1.0 && !fl) discard; float e = 1.0 - r;
-    if (vK < 0.5) a = e * e * e * 0.85 + 0.15 * e * e;
+    if (vK < 0.5) { a = e * e; a = a * a * (0.55 + 0.75 * e); }
     else if (vK < 1.5) { vec2 u = abs(vU); a = e * e * (0.035 / (u.x * u.y * 6.0 + 0.035)) + pow(e, 6.0); c = mix(c, vec3(1.0, 0.95, 0.85) * max(c.r, max(c.g, c.b)), 0.35 * pow(e, 3.0)); }
     else if (vK < 2.5) a = 0.32 * e * e + smoothstep(0.80, 0.94, e);
     else if (fl) { vec2 u = vec2(vU.x, vU.y * 0.5 + 0.5); float wd = 0.93 * pow(max(u.y, 0.0) + 0.02, 0.45) * pow(max(1.0 - u.y, 0.0), 0.72); float f = 1.0 - smoothstep(wd * 0.35, wd + 0.001, abs(u.x)), core = 1.0 - smoothstep(0.0, wd * 0.6 + 0.001, abs(u.x) + max(0.0, u.y - 0.45) * 0.55); a = f * 0.85; c = mix(c, vec3(1.0, 0.86, 0.52) * 1.4, core); c = mix(c, vec3(0.35, 0.3, 0.9), (1.0 - smoothstep(0.0, 0.16, u.y)) * 0.5); }
+    else if (vK > 5.5) { float rim = smoothstep(0.62, 0.96, r) * (1.0 - smoothstep(0.965, 1.0, r)), gl = 1.0 - smoothstep(0.03, 0.17, length((vU - vec2(-0.42, 0.46)) * vec2(1.0, 1.5))), g2 = 1.0 - smoothstep(0.02, 0.10, length(vU - vec2(0.46, -0.48))); a = 0.75 * rim * rim + 0.05 + 0.75 * gl + 0.3 * g2; c = mix(c, c.brg, 0.5 * smoothstep(-0.6, 0.7, vU.y - vU.x) * rim); }
     else if (vK < 4.5) a = e * e * 0.55;
     else { float an = atan(vU.x, vU.y), m = cos(floor(0.5 + an / 1.2566371) * 1.2566371 - an) * r; float s = 1.0 - smoothstep(0.30, 0.36, m); a = s + 0.35 * e * e; c = mix(c, vec3(1.0, 0.93, 0.7), 0.35 * s * e); }
     gl_FragColor = vec4(c * a, 1.0);
     #include <colorspace_fragment>
+    if (uRaw > 0.5) gl_FragColor.rgb *= gl_FragColor.rgb * vec3(0.72, 0.64, 0.48) + 0.08;
   }`;
 const PV = 'attribute vec4 aA, aB, aC; uniform vec4 uBox; varying vec2 vU; varying vec4 vB; varying float vY; void main() { vU = position.xy * 2.0; vB = aB; vY = aC.x; vec2 q = position.xy * 2.0 * aA.zw, p = aA.xy + vec2(q.x * cos(aC.y) + q.y * sin(aC.y), -q.x * sin(aC.y) + q.y * cos(aC.y)); gl_Position = vec4((p - uBox.xy) / uBox.zw * 2.0 - 1.0, 0.0, 1.0); }';
 const PF = `varying vec2 vU; varying vec4 vB; varying float vY;
@@ -206,7 +211,7 @@ export function makeMagic(E, { area = { x: -60, z: -60, w: 120, d: 120, y: 0 }, 
   const seed = (() => { let a = 77; return () => { a = (a * 16807) % 2147483647; return (a & 0xffffff) / 0x1000000; }; })(), c4 = new THREE.Color();
   const aim = () => { const D = E.sunDir; if (D) LIGHT.uShaft.value.set(D.x / Math.max(0.2, D.y), D.z / Math.max(0.2, D.y)); }; aim();
   // the sky
-  const SU = { uTop: { value: C3(0) }, uMid: { value: C3(0) }, uHor: { value: C3(0) }, uMoonD: { value: V3(...moon).normalize() }, uStar: { value: 1 }, uCloud: { value: 1 }, uDip: { value: dip }, uTime: LIGHT.uTime, tGrain: LIGHT.tGrain };
+  const SU = { uTop: { value: C3(0) }, uMid: { value: C3(0) }, uHor: { value: C3(0) }, uMoonD: { value: V3(...moon).normalize() }, uStar: { value: 1 }, uCloud: { value: 1 }, uDip: { value: dip }, uTime: LIGHT.uTime, uRaw: LIGHT.uRaw, tGrain: LIGHT.tGrain };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 20, 14), new THREE.ShaderMaterial({ uniforms: SU, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }', fragmentShader: SKY })); sky.renderOrder = -998; sky.frustumCulled = false; sky.userData.noCast = true; sky.name = 'magicSky'; root.add(sky);
 
   // the pools: seen from above, drawn into one small picture whenever a lamp changes
@@ -218,9 +223,9 @@ export function makeMagic(E, { area = { x: -60, z: -60, w: 120, d: 120, y: 0 }, 
 
   // the glow
   const gg = new THREE.InstancedBufferGeometry(), A = inst(N), B = inst(N), K = inst(N); gg.index = quad.index; gg.setAttribute('position', quad.getAttribute('position')); gg.setAttribute('aA', A); gg.setAttribute('aB', B); gg.setAttribute('aC', K); gg.instanceCount = 0;
-  const GU = { uTime: LIGHT.uTime, uFogN: { value: 40 }, uFogF: { value: 160 } }, gm = new THREE.Mesh(gg, new THREE.ShaderMaterial({ uniforms: GU, vertexShader: GV, fragmentShader: GF, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, fog: false })); gm.frustumCulled = false; gm.userData.noCast = true; gm.renderOrder = 6; gm.name = 'glow'; root.add(gm); let n = 0;
+  const GU = { uTime: LIGHT.uTime, uRaw: LIGHT.uRaw, uFogN: { value: 40 }, uFogF: { value: 160 } }, gm = new THREE.Mesh(gg, new THREE.ShaderMaterial({ uniforms: GU, vertexShader: GV, fragmentShader: GF, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, fog: false })); gm.frustumCulled = false; gm.userData.noCast = true; gm.renderOrder = 6; gm.name = 'glow'; root.add(gm); let n = 0;
   const write = (i, o) => { A.setXYZW(i, o.x, o.y, o.z, o.size); B.setXYZW(i, o.c.r * o.k, o.c.g * o.k, o.c.b * o.k, GK[o.kind] ?? 0); A.needsUpdate = B.needsUpdate = true; };
-  const glow = (o) => { if (n >= N) return { k: 0, set() {}, move() {}, tone() {} }; const i = n++, G = { x: o.x || 0, y: o.y || 0, z: o.z || 0, size: o.size ?? 2, kind: o.kind || 'halo', c: C3(o.color ?? 0xffb45c), k: o.k ?? 1, set(k) { if (k === G.k) return; G.k = k; write(i, G); }, move(x, y, z, s) { G.x = x; G.y = y; G.z = z; if (s != null) G.size = s; write(i, G); }, tone(c) { G.c.set(c); write(i, G); } }; K.setXYZW(i, o.phase ?? seed(), o.amp ?? 1, o.speed ?? 1, o.pull ?? 0); K.needsUpdate = true; gg.instanceCount = n; write(i, G); return G; };
+  const glow = (o) => { if (n >= N) return { k: 0, set() {}, move() {}, tone() {} }; const i = n++, G = { x: o.x || 0, y: o.y || 0, z: o.z || 0, size: (o.size ?? 2) * (!o.kind || o.kind === 'halo' ? 1.3 : 1), kind: o.kind || 'halo', c: C3(o.color ?? 0xffb45c), k: o.k ?? 1, set(k) { if (k === G.k) return; G.k = k; write(i, G); }, move(x, y, z, s) { G.x = x; G.y = y; G.z = z; if (s != null) G.size = s; write(i, G); }, tone(c) { G.c.set(c); write(i, G); } }; K.setXYZW(i, o.phase ?? seed(), o.amp ?? 1, o.speed ?? 1, o.pull ?? 0); K.needsUpdate = true; gg.instanceCount = n; write(i, G); return G; };
 
   // sparks that fly off
   const PN = low ? 50 : 120, sparks = Array.from({ length: PN }, () => ({ t: 1, s: 1 })), spG = sparks.map(() => glow({ kind: 'spark', size: 0, k: 0, y: -999, speed: 4 })); let sp = 0;
@@ -253,7 +258,7 @@ export function makeMagic(E, { area = { x: -60, z: -60, w: 120, d: 120, y: 0 }, 
     dirty() { dirty = true; },
     sleep() { for (const L of lamps) if (L.wake) { L.awake = false; L.on = 0.12; L.with.forEach((g, i) => g.set(L.base[i] * 0.2)); } dirty = true; },
     update(dt) {
-      LIGHT.uTime.value += dt; const t = LIGHT.uTime.value; LIGHT.uFlick.value = 1 + 0.028 * Math.sin(t * 7.1) * Math.sin(t * 3.7) + 0.015 * Math.sin(t * 13.3); if (ft < 1) { ft = Math.min(1, ft + dt / fd); setLight(ft * ft * (3 - 2 * ft)); }
+      LIGHT.uRaw.value = E.post && E.post.GFX.level === 0 ? 1 : 0; LIGHT.uTime.value += dt; const t = LIGHT.uTime.value; LIGHT.uFlick.value = 1 + 0.028 * Math.sin(t * 7.1) * Math.sin(t * 3.7) + 0.015 * Math.sin(t * 13.3); if (ft < 1) { ft = Math.min(1, ft + dt / fd); setLight(ft * ft * (3 - 2 * ft)); }
       if (E.scene.fog) { E.scene.fog.near = GU.uFogN.value = now.near * MAG.air; E.scene.fog.far = GU.uFogF.value = now.far * MAG.air; E.scene.fog.color.copy(now.haze); } E.fogColor = now.haze.getHex(); aim();
       for (const L of lamps) if (L.wake) { if (!L.awake) for (const p of PL) if (Math.hypot(p.x - L.x, p.z - L.z) < L.wake) { L.awake = true; if (MAG.onWake) MAG.onWake(L); break; } if (L.awake && L.on < 1) { L.on = Math.min(1, L.on + dt / 0.9); const k = 0.2 + 0.8 * L.on; L.with.forEach((g, i) => g.set(L.base[i] * k)); dirty = true; } }
       sparks.forEach((s, i) => { if (s.t >= 1) return; s.t += dt / s.d; s.vy -= 3.2 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; const G = spG[i]; if (s.t >= 1) { G.k = 0; G.move(0, -999, 0, 0); } else { G.k = 1.2 * (1 - s.t * s.t); G.move(s.x, s.y, s.z, s.s); } });
