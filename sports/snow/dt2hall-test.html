@@ -3,7 +3,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Darts hall test</title>
 <style>body{margin:0;overflow:hidden;background:#111}canvas{display:block;width:100vw;height:100vh}#t{position:fixed;left:8px;bottom:6px;font:700 12px sans-serif;color:#fff;text-shadow:0 1px 2px #000}</style></head>
 <body><canvas id="gl"></canvas><div id="t"></div><script type="module">
-import * as THREE from '/penalty/lib/three.module.min.js'; import { makePost } from '/sports/look.js?v=6'; import { makeMood, MOODS } from '/sports/mood.js?v=4'; import * as K from '/sports/toy/toykit.js?v=3';
+import * as THREE from '/penalty/lib/three.module.min.js'; import { makePost } from '/sports/look.js?v=6'; import { makeMood, MOODS } from '/sports/mood.js?v=4'; import * as K from '/sports/toy/toykit.js?v=4';
 import { hallLight, makeHall, HALL_SUN } from './dt2hall.js?v=1';
 const Q = new URLSearchParams(location.search), low = Q.has('low'), renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: true, preserveDrawingBuffer: true }); renderer.info.autoReset = false; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = !low; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 hallLight(K.WORLDS, MOODS); const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x17123f, 14, 60); const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200), hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(), rim = new THREE.DirectionalLight(); scene.add(hemi, sun, sun.target, rim);
