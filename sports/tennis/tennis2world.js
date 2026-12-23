@@ -7,7 +7,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { toyMaterial, applyToy, makeBlobs } from '../toy/toykit.js?v=4';
 import { makeBubbles } from './tennis2bub.js?v=1';
 import { nameFont } from '../toy/toyname.js?v=1';
-import { makeCrowd, loadFans } from '../toy/crowd/toycrowd2.js?v=2';
+import { makeCrowd, loadFans } from '../toy/crowd/toycrowd2.js?v=3';
 
 export const C = { L: 8.6, W: 4.0, SW: 3.0, SV: 4.6, NET: 0.7, BASE: 9, BALL: 0.11 };   // the court: half length, half width, singles line, service line, height of the net, where they stand, the ball
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, PI = Math.PI;

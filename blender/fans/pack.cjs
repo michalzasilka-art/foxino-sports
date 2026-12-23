@@ -1,5 +1,5 @@
 // node pack.cjs <folder of atlas.py>   puts the sheets and their table into sports/toy/crowd/ and builds toycrowd2.js (the seats' part comes word for word from toycrowd.js, the people are toycrowd2.src.js)
-const fs = require('fs'), path = require('path'), IN = process.argv[2], OUT = path.resolve(__dirname, '../../sports/toy/crowd'), F = { v: 2, low: false };
+const fs = require('fs'), path = require('path'), IN = process.argv[2], OUT = path.resolve(__dirname, '../../sports/toy/crowd'), F = { v: 3, low: false };
 for (const s of ['summer', 'winter']) {
   const f = path.join(IN, s + '.json'); if (!fs.existsSync(f)) continue; F[s] = JSON.parse(fs.readFileSync(f));
   for (const n of ['a', 'b', 'a-low', 'b-low']) { const p = path.join(IN, `${s}-${n}.webp`); if (!fs.existsSync(p)) continue; fs.copyFileSync(p, path.join(OUT, `${s}-${n}.webp`)); console.log(s, n, (fs.statSync(p).size / 1024) | 0, 'KB'); if (n === 'a-low') F.low = true; } }
