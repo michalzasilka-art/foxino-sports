@@ -11,11 +11,15 @@ for b in np.unique(rig[rig >= 0]):          # parts on one bone never move again
     for i in I:
         if np.linalg.norm(A[i] - np.roll(A[i], 1, 0), axis=1).max() > .035: continue          # big faces may be half covered
         D = turn(d, fn[i]); hid[i] = all(t.ray_cast(Vector(p + fn[i] * 2e-4), Vector(q))[0] is not None for p in [mid[i]] + [mid[i] * .25 + c * .75 for c in A[i]] for q in D)
-back = np.zeros(len(F), bool); I = np.nonzero(rig == rig[hair][0])[0]; t = tree(F[I])
+back = np.zeros(len(F), bool); I = np.nonzero(rig == rig[hair][0])[0] if hair.any() else np.arange(3); t = tree(F[I])
 for i in np.nonzero(hair & ~hid)[0]: D = turn(d, -fn[i]); D = D[D[:, 1] > -.3]; back[i] = sum(t.ray_cast(Vector(p - fn[i] * 2e-4), Vector(q))[0] is None for p in [mid[i]] + [mid[i] * .25 + c * .75 for c in A[i]] for q in D) > 3
-t = tree(F[~hid]); ao = np.ones(len(V)); seen = {}; d = dirs(40); used = np.zeros(len(V), bool); used[F[~hid]] = True
-for j in np.nonzero(used)[0]:
-    k = tuple(np.round(np.r_[V[j] * 2e4, N[j] * 20]).astype(int))
-    if k not in seen: o = Vector(V[j] + N[j] * .0012); h = [t.ray_cast(o, Vector(q), R) for q in turn(d, N[j])]; seen[k] = np.mean([1. if q[0] is None else min(1., (q[3] / R) ** .7) for q in h])
-    ao[j] = seen[k]
-np.savez(a[1], ao=ao, hid=hid, back=back); print('ao', len(V), ao[used].min().round(2), ao[used].mean().round(2), 'faces nobody sees', {int(b): int(hid[rig == b].sum()) for b in np.unique(rig[rig >= 0])}, 'hair with a back', int(back.sum()))
+d = dirs(40)
+def open_(faces):
+    t = tree(F[faces]); ao = np.ones(len(V)); seen = {}; used = np.zeros(len(V), bool); used[F[faces]] = True
+    for j in np.nonzero(used)[0]:
+        k = tuple(np.round(np.r_[V[j] * 2e4, N[j] * 20]).astype(int))
+        if k not in seen: o = Vector(V[j] + N[j] * .0012); h = [t.ray_cast(o, Vector(q), R) for q in turn(d, N[j])]; seen[k] = np.mean([1. if q[0] is None else min(1., (q[3] / R) ** .7) for q in h])
+        ao[j] = seen[k]
+    return ao, used
+ao, used = open_(~hid); ao2 = open_(~hid & (np.arange(len(F)) >= int(Q['nb'])))[0] if 'shiny' in Q else ao          # ao2: the body of a rival alone, without what it wears
+np.savez(a[1], ao=ao, ao2=ao2, hid=hid, back=back); print('ao', len(V), ao[used].min().round(2), ao[used].mean().round(2), 'faces nobody sees', {int(b): int(hid[rig == b].sum()) for b in np.unique(rig[rig >= 0])}, 'hair with a back', int(back.sum()))
