@@ -17,9 +17,9 @@ import { ROOMS } from './rooms.js?v=2';
 import { makeWorld, MOVE } from './phys.js?v=1';
 import { makeInput, KEYS } from './input.js?v=2';
 import { makeNet } from './net.js?v=2';
-import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=3';
+import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=4';
 import { makeFigures } from './figs.js?v=2';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=3';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=4';
 import { startScene, AREA } from './start.js?v=1';
 import { LEVELS, MAPFILE } from './levels.js?v=6';
 import { makeSound } from './sound.js?v=2';
@@ -167,7 +167,7 @@ const LENSUP = V3(0, 1, 0);
 function lens(v, rdt) {
   const p = P[v.who], i = IN[v.who], L = G.view, hv = !!p.carry && p.carry.weight > 1 && p.carry.up, up = v.rw < v.rh * 0.75, fov = L.fov || (up ? 64 : v.rw < v.rh * 1.1 ? 58 : 50), sp = Math.hypot(p.vel.x, p.vel.z);
   if (i.cx || i.cy) { v.yaw -= i.cx * 0.0062; v.pitch = cl(v.pitch + i.cy * 0.004, -0.12, 1.25); v.free = 1.8; } else v.free -= rdt;
-  if (v.free <= 0 && !p.pull) { const d = turnTo(v.yaw, p.yaw); if (sp > 0.8 && Math.abs(d) < 2.5) v.yaw += cl(d, -1, 1) * 1.15 * Math.min(1, sp / 3) * rdt; v.pitch += (L.pitch - v.pitch) * (1 - Math.exp(-1.4 * rdt)); }
+  if (v.free <= 0 && !p.pull) { const d = turnTo(v.yaw, p.yaw); if (sp > 0.8 && Math.abs(d) < 2.5) v.yaw += cl(d, -1, 1) * 1.15 * Math.min(1, sp / 3) * rdt; const low = v.rh < 480 && G._gates.some((g) => g.state === 'ask' && !g.away) ? Math.min(L.pitch, 0.12) : L.pitch;   /* (a phone on its side: the cards would lie over the words on the doors) */ v.pitch += (low - v.pitch) * (1 - Math.exp(-(low < L.pitch ? 3 : 1.4) * rdt)); }
   const ty = p.pos.y; v.y += (ty - v.y) * (1 - Math.exp(-(p.ground ? 9 : ty < v.y ? 7 : 2.6) * rdt)); if (Math.abs(ty - v.y) > 6) v.y = ty; v.at.set(p.pos.x, v.y + L.high, p.pos.z); if (v.glide > 0) { v.glide = Math.max(0, v.glide - rdt / 0.45); v.at.lerp(v.from, v.glide * v.glide * (3 - 2 * v.glide)); }
   // no room behind him: the lens climbs and looks down on him, until there is room
   const far = L.dist * (up ? 1.22 : 1) * (hv ? 1.15 : 1), dir = v2, room = (k) => { const a = Math.min(1.35, v.pitch + k), cp = Math.cos(a); dir.set(-Math.sin(v.yaw) * cp, Math.sin(a), -Math.cos(v.yaw) * cp); return W.ray(v.at, dir, far, 0.28) - 0.1; }, tight = Math.min(3.4, far * 0.6); v.lift = v.lift || 0; if (hv && v.lift < 0.34) v.lift = Math.min(0.34, v.lift + 0.6 * rdt); if (v.lift < 0.85 && room(v.lift) < tight) { let k = v.lift; while (k < 0.85 && room(k) < tight) k += 0.12; v.lift += Math.min(k - v.lift, 3.2 * rdt); } else if (v.lift > (hv ? 0.36 : 0) && room(Math.max(0, v.lift - 0.1)) > tight + 0.4) v.lift = Math.max(0, v.lift - 0.9 * rdt);
@@ -248,7 +248,7 @@ async function open(id, seed = Math.floor(Math.random() * 1e9), n = S.n + 1) {
   const L = LEVELS.find((x) => x.id === id && x.level); if (!L) { console.warn('no level', id); return; } const D = L.level; if (document.activeElement) document.activeElement.blur(); S.n = n; S.ready = S.ready === n ? n : 0; S.built = 0; if (S.mode === 'room' && NET.host) NET.send({ t: 'lv', id, seed, n, names: S.names });
   S.phase = 'build'; S.at = id; E.focus = 12; if (MAP) MAP.hide(); clearLevel(); RND = seed | 0; Object.assign(S, { level: D, turn: seed % 2 ? 'a' : 'b', T: 0, points: 0, paused: false, miss: [], ok: 0, asked: 0, end: null, err: 0, left: Math.round(D.time * (S.mode === 'solo' ? 1.5 : 1)) }); if (S.mode === 'solo') S.active = 'a';
   hideScreens(); IN.on = true; E.camTargetPos = null; E.room(D.room); NIGHT.open({ room: D.room, area: D.area, ...(D.light || {}) }); if (!FAST) card(D); const t0 = performance.now(); if (D.load) { E.hold = true; try { await D.load(G); } catch (e) { console.warn('load', e); } E.hold = HOLD; if (S.n !== n || S.phase !== 'build') return; } SND.music(id); wire(); HUD.powers(D.powers); run(D.build, G); const at = D.at || {}; for (const w of PEOPLE) { const q = at[w] || { x: w === 'a' ? 1 : -1, y: 0, z: 0 }; G.put(w, q, q.yaw ?? at.yaw ?? 0); P[w].ground = true; P[w].air = 0; } if (E.post && E.post.GFX) E.post.GFX.t = 0;   /* (new things get their shadows with the next picture) */ W.clock(0); movers(); layout(); cut(); HUD.last.p = null; HUD.points(0, D.stars); HUD.time(S.left); for (const v of VIEWS) lens(v, 0.016); items(0.016); figures(0.016, 0.016); NIGHT.update(0.016, P); HUD.show(true);
-  if (!FAST) { try { E.hold = true; if (!S.warm) { E.whole = true; E.camera.layers.enableAll(); await E.warm(); S.warm = true; } else renderer.compile(scene, E.camera); } catch (e) { console.warn('warm', e); } E.whole = false; layout(); E.draw(); E.hold = HOLD; const rest = 2300 - (performance.now() - t0); if (rest > 0) await new Promise((r) => setTimeout(r, rest)); if (S.n !== n || S.phase !== 'build') return; }
+  if (!FAST) { try { E.hold = true; if (!S.warm) { E.whole = true; E.camera.layers.enableAll(); await E.warm(); S.warm = true; } else renderer.compile(scene, E.camera); } catch (e) { console.warn('warm', e); } E.whole = false; layout(); E.draw(); E.hold = HOLD; const kind = S.mode === 'split' ? 2 : 1; if (S.first !== kind) { S.first = kind; await HUD.first(); if (S.n !== n || S.phase !== 'build') return; } const rest = 2300 - (performance.now() - t0); if (rest > 0) await new Promise((r) => setTimeout(r, rest)); if (S.n !== n || S.phase !== 'build') return; }
   if (S.mode !== 'room') { go(); return; } S.built = n; if (!NET.host) NET.send({ t: 'rd', n }); else if (S.ready === n) both(); }
 const both = () => { const m = { t: 'e', i: ++seq, n: '_go', g: S.n }; LOG.push(m); NET.send(m); go(); };
 function go() { $('ttCard').classList.add('hidden'); S.phase = 'play'; if (S.level.start) run(S.level.start, G); if (!FAST) { G.big('GO!', S.mode === 'solo' ? (IN.touch ? 'Tap the face to swap' : 'TAB: be the other one') : '', 1100); sfx.whistle(); } }
