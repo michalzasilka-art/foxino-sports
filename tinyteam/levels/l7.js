@@ -3,13 +3,13 @@
 // The way runs along +z: garden table with a word gate, flight (drops, big flowers, hedge, wind from the side, hedge), a stone wall to land on (contest, word gate, the second plane), flight (paper birds, wind from below, hedges), the little house.
 // Where the plane is: z = one formula of G.T, changed only by events, so it is the same on both devices. x belongs to Foxino's device, y to Rob's: each one works out his own and reads the other one from the partner's place.
 // The look (MAGIC.md): the garden at night under the northern lights: glowing mushrooms, fireflies, big flowers with a light in their heart, strings of lights. The plane carries two lanterns and leaves two ribbons of stars; after the landing it flies away by itself.
-import { batch, puffs, drops, sections, lampion, rug, ease, clamp as cl } from '../things.js?v=8';
+import { batch, puffs, drops, sections, lampion, rug, ease, clamp as cl } from '../things.js?v=9';
 import { LIGHT, string, floorMaterial, mushroom } from '../look.js?v=5';
 import { makeClay } from '../clay.js?v=5';
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { ring, rng } from '../words.js?v=7';
 import { part } from '../parts.js?v=7';
-import { WHO } from '../ui.js?v=5';
+import { WHO } from '../ui.js?v=6';
 import * as ends from '../ends.js?v=1';
 import { LOOK, KIND } from '../tones.js?v=4';
 const SLOW = '<svg viewBox="0 0 24 24"><path d="M4 11a8 7 0 0 1 16 0c-1.500-1.300-3-1.300-4 0-1.200-1.300-2.800-1.300-4 0-1.200-1.300-2.800-1.300-4 0-1-1.300-2.500-1.300-4 0zM5 12l6 8M19 12l-6 8M12 12v8" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -97,7 +97,7 @@ export default {
       D.duel.got.bug = ({ i, w, no, at }) => { const l = L[i]; if (l.no !== no || !D.duel.on) return; l.no++; l.on = at; D.duel.add(w); G.sfx.pick(); for (let k = 0; k < 6; k++) D.P.add(l.x, 8, l.z, Math.cos(k) * 2, 1.5, Math.sin(k) * 2, H.bug, 0.1, 0.4, { g: 4 }); place(l, 31 + i * 7 + l.no * 101); }; }
 
     // ----- what happens on both devices
-    G.on('board', ({ leg, t }) => { if (D.fly) return; D.fly = { leg, mode: 'board', t }; const l = LEGS[leg]; D.x = 0; D.y = l.y; D.vx = D.vy = 0; for (const r of D.wing) r.clear(); Object.assign(F, { z0: l.z, v0: 0, V: 0, t0: t }); G.free(D.plane[leg].userData.dock); for (const w of ['a', 'b']) { const p = G.P[w].pos, seat = { x: 0, y: l.y + SIT, z: l.z + SEAT[w] }; G.speed(w, 0); G.pose(w, 'sit'); G.pull(w, { x: p.x * 0.8, y: l.y + 3.1, z: Math.min(p.z + 0.4, l.z) }, { speed: 9, done: () => G.pull(w, seat, { speed: 9 }) }); } G.tell('a', null); G.tell('b', null); });
+    G.on('board', ({ leg, t }) => { if (D.fly) return; D.fly = { leg, mode: 'board', t }; const l = LEGS[leg]; D.x = 0; D.y = l.y; D.vx = D.vy = 0; for (const r of D.wing) r.clear(); Object.assign(F, { z0: l.z, v0: 0, V: 0, t0: t }); G.free(D.plane[leg].userData.dock); for (const w of ['a', 'b']) { const p = G.P[w].pos, seat = { x: 0, y: l.y + SIT, z: l.z + SEAT[w] }; G.speed(w, 0); G.pose(w, 'sit'); const go = () => G.pull(w, { x: p.x * 0.8, y: l.y + (w === 'a' ? 3.1 : 4.6), z: w === 'a' ? Math.min(p.z + 0.4, l.z) : seat.z }, { speed: 10, done: () => G.pull(w, seat, { speed: 10 }) }); if (w === 'a') go(); else G.pull(w, { x: p.x, y: p.y + 2.6, z: p.z }, { speed: 10, done: go }); }   /* (Rob first goes up and comes down behind Foxino: they do not fly through each other) */ G.tell('a', null); G.tell('b', null); });
     G.on('off', ({ t }) => { const f = D.fly; if (!f) return; f.mode = 'fly'; f.off = t; Object.assign(F, { z0: LEGS[f.leg].z, v0: 0, V, K: 0.9, t0: t }); G.view.dist = 9.4; G.view.high = 1.9; G.view.pitch = 0.24; if (!f.leg) { G.say('a', 'You steer LEFT and RIGHT!', 2200); G.say('b', 'You steer UP and DOWN!', 2200); } G.sfx.star(0); });
     G.on('slow', ({ on, z, v, t }) => { if (!D.fly || D.fly.mode !== 'fly') return; D.fly.slow = on; Object.assign(F, { z0: z, v0: v, V: on ? 1.6 : V, K: 1.8, t0: t }); });
     G.on('land', ({ x, y, z, t }) => { const f = D.fly; if (!f || f.mode === 'land') return; Object.assign(f, { mode: 'land', t, x, y, z }); });

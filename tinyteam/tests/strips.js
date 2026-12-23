@@ -23,7 +23,8 @@ export async function strips(T, id, pre, only) {
     await run('talk', { ...pair, ang: 0, secs: 7.75, dt: 0.25 });
     G.pose('a', 'hold'); D.torch = true; await run('torch', { who: 'a', secs: 0.75, ang: 50, high: 0.3 }); G.pose('b', 'hold'); D.held = 0; await run('magnet', { who: 'b', secs: 0.75, ang: 50, high: 0.3 }); D.held = -1; G.pose('b', '');
     await run('walk', { secs: 1.55, ang: 60, high: 0.3, bots: { a: [{ x: a0.x, z: a0.z + 4 }], b: [{ x: b0.x, z: b0.z + 4 }] } }); G.pose('a', ''); D.torch = false; home();
-    const i = T.FIG; for (const w of ['a', 'b']) i[w].act('right'); await run('right', { secs: 1.55, ang: 20 }); for (const w of ['a', 'b']) i[w].act('wrong'); await run('wrong', { secs: 1.55, ang: 20 });
+    const i = T.FIG; for (const w of ['a', 'b']) i[w].act('right'); await run('right', { secs: 1.55, ang: 20 }); i.a.act('bump'); i.b.act('palm'); await run('wrong', { secs: 1.95, ang: 20 });   // (what a wrong door plays: the one with the words runs into it, the one with the sentence slaps his forehead)
+   
   }
   if (id === 'l7') {
     await run('wait', { secs: 9, dt: 0.6, ang: 60, high: 0.6, dist: 6, cols: 8, w: 260, h: 260, room: 3 });
