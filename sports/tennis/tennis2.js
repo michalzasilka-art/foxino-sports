@@ -313,7 +313,7 @@ let POD = { on: false, hide() {} };
 async function podium(won, ga, gb, me, them, right, asked) {
   if (QS.get('podium') === '0') return; const R = (f) => ({ root: f.root, play(w) { f.stop(); f.loop(w === 'cheer' ? 'win' : w === 'sad' ? 'sad' : 'stand'); }, tick: (dt) => f.update(dt) }), g = (n) => `${n} game${n === 1 ? '' : 's'}`, A = { name: me, R: R(P.a.f), scale: 1.14, me: true, val: `${right}/${asked} right`, face: 'foxino' }, Z = { name: them, R: R(P.b.f), scale: P.b.kind === 'rob' ? 0.92 : 1.14, val: g(gb), face: P.b.kind === 'rob' ? 'rob' : 'fox' }; A.val = `${g(ga)}`;
   CT.gates.hide(); CT.net(false); CT.near(true); VIEW.n = 'pod'; ballM.visible = false; for (let i = 0; i < 3; i++) CT.blobs.hide(i); await POD.show(won ? [A, Z] : [Z, A]); }
-const podHide = () => { if (!POD.on) return; POD.hide(); CT.net(true); ballM.visible = true; };
+const podHide = () => { if (!POD.on) return; POD.hide(); CT.net(true); ballM.visible = true; P.a.f.root.rotation.set(0, Math.PI, 0); P.b.f.root.rotation.set(0, 0, 0); };   // (a half turn that comes back from a quaternion may come back as two others: set plainly)
 
 // ---------- menu and buttons
 function renderStart() { const ps = packIds.map((id) => PACKS.find((p) => p.id === id)).filter(Boolean), label = (p) => (window.FugioPacks && FugioPacks.label ? FugioPacks.label(p) : p.level); $('packBtn').innerHTML = ps.length ? `<small>${esc(ps.map(label).join(' · '))} · change the words ›</small>${esc(ps.length > 1 ? `${ps.length} packages` : ps[0].title)}` : 'Choose the words ›'; const best = store.get('tennis-best', { wins: 0 }); $('bestLine').textContent = best.wins ? `You have beaten Rob ${best.wins} time${best.wins > 1 ? 's' : ''}!` : ''; }

@@ -20,13 +20,14 @@ const LENSES = [[0, 2.6, 15.7], [2, 2, 17], [-2, 2, 17], [4.4, 9.4, 17.4], [0.7,
 export async function makeCourt(E, { low = false, gltf } = {}) {
   const S = E.scene, G = new THREE.Group(), url = (n) => new URL(`./models2/${n}?v=1`, import.meta.url).href; G.name = 'court'; S.add(G);
   const [A, info] = await Promise.all([gltf.loadAsync(url('arena.glb')).then((g) => g.scene), fetch(url('arena.json')).then((r) => r.json())]); applyToy(A, { cast: false });
-  // ---------- the arena: every piece has a light twin. Big pieces: the full one (Low: the twin). Small and far ones: whichever the distance asks for, looked up when the lens moves
-  const full = new Set(['Court', 'Net', 'NetTape', 'Wall', 'Stand_Far', 'Stand_SideL', 'Stand_SideR', 'Trees', 'Hills', 'Cut', 'Board', 'Wall_Near', 'Stand_Near', 'Roof_Near', 'Garland', 'Snow', 'Roof', 'Poles']), far = new Set(['Trees', 'Garland', 'Snow', 'Roof', 'Poles', 'Roof_Near']), nearG = new THREE.Group(), N = {}, props = []; G.add(nearG);
+  // ---------- the arena: every piece has a light twin. The big ones keep one of the two (High: the full one where arena.json says so), things that stand somewhere (chair, bench, trees with lamps …) take
+  // whichever the distance asks for, looked up when the lens moves
+  const high = new Set([...info.high, 'Stand_SideL', 'Stand_SideR', 'Stand_Near', 'Wall_Near'].filter((n) => !/Garland|Trees/.test(n))), nearG = new THREE.Group(), N = {}, props = []; G.add(nearG);
   const calm = (o, shadow) => o.traverse((m) => { if (m.isMesh) { m.receiveShadow = true; m.castShadow = shadow; m.userData.noCast = !shadow; } });
   for (const n of [...new Set(A.children.map((c) => c.name.replace(/_LOD1$/, '')))]) {
-    const a = A.getObjectByName(n), b = A.getObjectByName(n + '_LOD1'), big = full.has(n), home = /_Near$/.test(n) ? nearG : G;
+    const a = A.getObjectByName(n), b = A.getObjectByName(n + '_LOD1'), big = !info.places[n] || n === 'Board' || n === 'Screen', home = /_Near$/.test(n) ? nearG : G;
     for (const [x, y0, z, r] of info.places[n] || [[0, 0, 0, 0]]) { const y = y0 + (n === 'Board' || n === 'Screen' ? 1.05 : 0);   // (the score above the heads of the last row)
-      const pair = (big ? [(low || far.has(n)) && b ? b : a] : [a || b, b || a]).map((o) => { const c = o.clone(); c.position.set(x, y, z); c.rotation.set(0, r || 0, 0); calm(c, n === 'Net' || n === 'NetTape' || n === 'Chair'); home.add(c); return c; });
+      const pair = (big ? [(low || !high.has(n)) && b ? b : a] : [a || b, b || a]).map((o) => { const c = o.clone(); c.position.set(x, y, z); c.rotation.set(0, r || 0, 0); calm(c, n === 'Net' || n === 'NetTape' || n === 'Chair'); home.add(c); return c; });
       if (big) N[n] = pair[0]; else { const s = new THREE.Box3().setFromObject(pair[0]).getBoundingSphere(new THREE.Sphere()); props.push({ a: pair[0], b: pair[1], c: s.center, r: s.radius, n, on: 0 }); pair[0].visible = false; } if (n === 'Screen') N.Screen = pair; } }
   const net = N.Net, tape = N.NetTape, cut = N.Cut; nearG.visible = false;
   // ---------- the score on the big board behind Rob
