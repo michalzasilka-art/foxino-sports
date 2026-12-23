@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rock import Block, Stone, Wall, shade, smax, sst, noise, hexl  # noqa
 from dress import write_glb, rock_mesh, cushion_mesh, parts, Both, NATURE  # noqa
 from rules import Rules, LANES, ME, ROW  # noqa
-from forms import Turned, Arch, Ring, cut_stone, layers, courses, gloom, clean, apart, lies_flat, foot, spin, join  # noqa
+from forms import answers, Turned, Arch, Ring, cut_stone, layers, courses, gloom, clean, apart, lies_flat, foot, spin, join  # noqa
 import plants  # noqa
 A = sys.argv[sys.argv.index("--") + 1:]
 OUT, TRIS, VOX = A[0], int(A[1]) if len(A) > 1 else 24000, float(A[2]) / 100 if len(A) > 2 else 0.06
@@ -33,7 +33,7 @@ W.cut(Arch(ME, 4.42, 7.32, 1.16, 1.08, d0=-0.145, e=0.045), k=0.04)
 W.add(Ring(ME, 4.44, 7.32, 1.16, 1.08, w=0.30, d=0.030, n=0, leg=0.80, back=-0.3), k=0.02)
 hood = Ring(ME, 7.22, 7.32, 1.20, 1.12, w=0.36, d=0.17, n=9, leg=9, back=-0.4)
 W.add(hood, k=0.02)
-W.add(C_(0.02, 0.60, 6.96, 7.26, 0.24, sb=0.55, e=0.05), C_(2.80, 3.36, 6.96, 7.26, 0.24, sb=0.55, e=0.05), C_(1.45, 1.95, 8.28, 8.86, 0.175, rl=0.10, rr=0.10, e=0.045), k=0.02)                      # the key stone
+W.add(C_(0.22, 0.70, 7.76, 8.02, 0.24, sb=0.55, e=0.05), C_(2.70, 3.18, 7.76, 8.02, 0.24, sb=0.55, e=0.05), C_(1.45, 1.95, 8.28, 8.86, 0.175, rl=0.10, rr=0.10, e=0.045), k=0.02)                      # the key stone
 # the cornice, then the window he leaps over
 W.add(C_(-0.05, 3.92, 10.62, 11.18, 0.15, sb=1.3, e=0.06), C_(0.0, 3.90, 10.40, 10.72, 0.02, sb=0.8, e=0.05))
 W.add(C_(-0.05, 3.90, 11.10, 19.5, -0.07, e=0.07))
@@ -110,6 +110,7 @@ W.add(C_(-1.02, 0.86, 16.58, 17.5, 1.08, tx=0.02, sb=0.25, sl=0.15, sr=0.34, e=0
 W.over(lambda X, Y: np.where(Y > 17.5, -0.6 - 0.0 * X, 9.0), 0.03, 1)
 foot(W)
 R.apply(W)
+answers(W, R)
 print("volume", W.g.n, round(time.time() - t0, 1), flush=True)
 
 
