@@ -11,10 +11,10 @@ One skeleton for all (`Hips … HandR`, places as in PLAN-FOR-D.md, no turn or s
 | `Crew_fox_d` drummer, captain's cap | 1,026 | `Crew_fox_d_far` | 285 |
 | `Crew_bear`, `Crew_bear_d` | 1,000, 998 | `…_far` | 279, 293 |
 | `Crew_hare`, `Crew_hare_d` | 948, 974 | `…_far` | 249, 279 |
-| `Crew_rob`, `Crew_rob_d` | 1,012, 1,030 | `…_far` | 289, 305 |
+| `Crew_rob`, `Crew_rob_d` | 1,308, 1,331 | `…_far` | 340, 343 |
 | `Crew_owl`, `Crew_owl_d` | 950, 992 | `…_far` | 256, 297 |
 
-All five crews near = 38k triangles, all far = 11k; so on Low only his own crew and the one beside him should be near.
+All five crews near = 41k triangles, all far = 11k; so on Low only his own crew and the one beside him should be near.
 The fist is round the hand bone: a shaft that goes through `HandL` / `HandR` lies in the fist.
 
 ## paddle.glb
@@ -30,3 +30,8 @@ node <gltfpack>/cli.js -i out/crew.glb -o sports/snow/models/paddling2/crew.glb 
 node pose.mjs …   then  python pc_bend.py …   # one figure in every pose of pd2row.js
 node fleet.mjs …  then  python pc_fleet.py …  # all five boats, crews and paddles, put together by pd2kit.js + pd2row.js, from the race lens
 ```
+
+## Foxino's life vest (foxvest.glb)
+- `sports/snow/models/paddling2/foxvest.glb`: 1,004 triangles, one mesh, vertex colours, `JOINTS_0`/`WEIGHTS_0` with the numbers of the body's own skeleton, no skin: bind it like foxgear.glb. No headband in it.
+- For the shipped body `penalty/models/foxino-football.glb` (unchanged). Made by `foxvest.py <body.glb> <out.glb>`.
+- Check in all poses of the game's rower: `foxpose.mjs` (poses), `foxfit.py` (does the shirt poke through?), `foxlook.py` (pictures). Result: nothing visible in 13 poses, including 35 degrees forward with 25 degrees turn and both arms straight up.

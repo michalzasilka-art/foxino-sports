@@ -11,7 +11,7 @@
 //   const LN = makeGlowLines(E, [[[x, y, z], …], …], { color: 0x2f9dff, width: 0.16 }); LN.k = 0..1;      // lines that shine (the lip of the pipe): a bright core, a soft glow round it, never thinner than two points of the picture
 //   const FI = makeFire(E, [{ at: [x, y, z], scale: 1 }], { low }); FI.set(i, 0..1); FI.burst(i, k); FI.update(dt);      // set = how high it burns all the time, burst = a column that shoots up
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { toyMaterial, LIGHT } from './toykit.js?v=3';
+import { toyMaterial, LIGHT } from './toykit.js?v=4';
 
 const RND = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2, OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', QUAD = [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0];
 const seeded = (a) => () => { a = (a * 16807) % 2147483647; return a / 2147483647; };

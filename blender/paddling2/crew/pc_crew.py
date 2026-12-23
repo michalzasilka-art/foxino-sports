@@ -11,7 +11,7 @@ PAL = dict(
              coat='FF8420', coat2='E8640E', belt='33254F', refl='F4F1FF', buckle='5A4A80', band='6A2FD0', band2='FFFFFF', shirt='FFF1DC', hem='FFC22E', hand='8B52E2', pants='FFFFFF', pants2='6A2FD0', shoe='FFFFFF', sole='FF8420', gold='FFC22E'),
     bear=dict(_W, fur='9A5A34', fur2='7A4426', light='F0CFA0', inner='F2A98C', nose='2E1A22', iris='A8642C', brow='4A2618', mouth='7A1230', hair='7E4828', coat='F2413F', coat2='C9302F', belt='4A2038', buckle='6A4A62', band='B22F4A', band2='FFD98A', shirt='FFD98A', hem='B22F4A', hand='B06C42', pants='FFF4E4', pants2='B22F4A', shoe='FFFFFF', sole='B22F4A'),
     hare=dict(_W, fur='D6CBCB', fur2='A4928C', light='FFF8F0', inner='FFA9B4', nose='F0647C', iris='2F86D8', brow='7E6A66', mouth='7A1230', hair='A4928C', coat='34B463', coat2='23904B', belt='1B4A40', buckle='5A7A70', band='1F7D55', band2='FFE07A', shirt='FFE07A', hem='1F7D55', hand='F0E8E4', pants='FFFDF2', pants2='1F7D55', shoe='FFFFFF', sole='1F7D55'),
-    rob=dict(_W, fur='E2ECF8', fur2='B9CCE2', light='F6FAFF', inner='9FE4FF', nose='3F8FD0', iris='4FE6FF', screen='16264A', frame='8FB6DC', joint='6E8CB4', trim='3FA0E8', brow='3F6FA8', mouth='16264A', hair='9FE4FF', coat='3A7FE0', coat2='2862B8', belt='1C2F5C', buckle='7C98C4', band='3F8FD0', band2='FFFFFF', shirt='9FE4FF', hem='FFFFFF', hand='B9CCE2', pants='F6FAFF', pants2='3F8FD0', shoe='FFFFFF', sole='3F8FD0'),
+    rob=dict(_W, fur='E9F3FC', fur2='B9CCE2', light='F6FAFF', inner='9FE4FF', nose='3F8FD0', iris='BFF6FF', glow='BFF6FF', screen='141A3C', frame='FFFFFF', joint='A9B4DC', trim='3FA4EA', brow='3F6FA8', mouth='141A3C', hair='9FE4FF', coat='6CC4F2', coat2='3F9FDC', belt='34408F', panel='4FAEE6', warm='FFA63A', heart='F2485E', buckle='7C98C4', band='34408F', refl='FFFFFF', shirt='E9F3FC', hem='3FA4EA', hand='3FA4EA', pants='E9F3FC', pants2='34408F', shoe='6CC4F2', sole='34408F'),
     owl=dict(_W, fur='3A4BB8', fur2='24308A', mid='AEBBE8', light='E6ECFA', inner='8FA0E0', nose='FFC22E', iris='FFB31E', brow='1C2670', mouth='7A1230', hair='24308A', coat='DFE8FA', coat2='B4C2E2', belt='161D56', buckle='6A78B0', band='161D56', band2='DFE8FA', refl='FFC22E', shirt='2F3FA8', hem='DFE8FA', hand='4C5ECB', pants='DFE8FA', pants2='2F3FA8', shoe='FFFFFF', sole='161D56'),
 )
 TORSO = between(1, [(.04, 'Hips'), (.20, 'Spine'), (.36, 'Chest')])
@@ -161,13 +161,13 @@ def far(k, B, dy, spec):
     L = tube('leg', [(.085, .080, .03), (.114, .100, .335), (.112, -.215, .470)], [.094, .082, .072], 3, ['pants', 'fur'], 'Hips', up=(0, 1, .3), tip=(.112, -.215, .56), deg=80); P += [L, L.mirror('leg')]; Q = [ball(B, spec.get('az', FAZ), spec['rows'], 'fur', spec['cuts'])]; S = Skin(B, Q[0]); flat = spec.get('flat')
     if spec.get('band'):                                                                        # (the headband is a strip of the head's own net: no slit over or under it)
         lo, hi, col = spec['band']; m = Q[0].v[Q[0].f].mean(1) - B.c; e = np.degrees(np.arctan2(m[:, 1], np.hypot(m[:, 0], m[:, 2]))); Q[0].col = [col if lo < x < hi else c for x, c in zip(e, Q[0].col)]
-    if spec.get('screen'): x, y, rx, ry = spec['screen']; Q.append(disc(S, (x, y, .3), (0, 0, 1), [(rx, ry * .6), (rx * .8, ry), (-rx * .8, ry), (-rx, ry * .6), (-rx, -ry * .6), (-rx * .8, -ry), (rx * .8, -ry), (rx, -ry * .6)], 'screen', .008, name='screen'))
+    if spec.get('screen'): x, y, rx, ry = spec['screen']; Q.append(disc(S, (x, y, .3), (0, 0, 1), [(rx, ry * .6), (rx * .8, ry), (-rx * .8, ry), (-rx, ry * .6), (-rx, -ry * .6), (-rx * .8, -ry), (rx * .8, -ry), (rx, -ry * .6)], 'screen', spec.get('lift', .008), name='screen'))
     for sg in (1, -1):
         e = spec['eye']; d = unit(np.array([0 if flat else .34 * sg, 0 if flat else .06, 1.])); c = np.array([e[0] * sg, e[1], .3])
-        if flat: Q.append(two(disc(S, c, d, oval(e[2], e[3], 4, 0), 'iris', .008, name='eye'))); continue
+        if flat: Q.append(two(disc(S, c, d, oval(e[2], e[3], 4, 0), 'iris', spec.get('lift', .008), name='eye'))); continue
         q = disc(S, c, d, oval(e[2], e[3], 4, 0), 'white', .008, name='eye'); q2 = disc(S, c - [.008 * sg, .002, 0], d, oval(e[2] * .66, e[3] * .70, 4, 0), spec.get('look', 'pupil'), .008, name='eye'); Q += [two(q), two(q2)]
     for c, t, r, col, inn in spec['ears']: Q += [dart(c, t, r, col, inn), dart(np.array(c) * [-1, 1, 1], np.array(t) * [-1, 1, 1], r, col, inn)]
-    Q.append(disc(S, (0, spec['mouth'][0], .3), (0, -.15, 1), [(-spec['mouth'][1], spec['mouth'][2] * .25), (spec['mouth'][1], spec['mouth'][2] * .25), (0, -spec['mouth'][2])], spec.get('mouthcol', 'mouth'), .008, name='mouth', mid=(0, -spec['mouth'][2] * .1))) if spec.get('mouth') else None
+    Q.append(disc(S, (0, spec['mouth'][0], .3), (0, -.15, 1), [(-spec['mouth'][1], spec['mouth'][2] * .25), (spec['mouth'][1], spec['mouth'][2] * .25), (0, -spec['mouth'][2])], spec.get('mouthcol', 'mouth'), spec.get('lift', .008), name='mouth', mid=(0, -spec['mouth'][2] * .1))) if spec.get('mouth') else None
     return P + moved(Q + spec['more'], np.array([0, dy, 0]))
 
 
@@ -242,31 +242,75 @@ def hare_far(who):
     return far(k, B, -.030, dict(rows=[-46, -8, 26, 58] if drum else [-46, -8, 31, 45], band=None if drum else (31, 45, 'band2'), cuts=[(light, 'light')], mouth=(.778, .048, .060 if drum else .044), eye=(.082, .905, .042, .060), look='iris', ears=[((.115, 1.000, -.050), (.330, 1.225, -.090), .066, 'fur', 'innerf') if drum else ((.090, 1.020, -.045), (.170, 1.365, -.090), .070, 'fur', 'innerf')], more=more))
 
 
-# ---- robots: a rounded box with a dark screen, two glowing eyes and a smile on it, ear discs, an antenna
-def rob_head(): return Blob((0, .87, 0), [(box((0, .875, -.005), (.205, .165, .175), .070), 0), (box((0, .748, .0), (.120, .050, .110), .030), .03)])
+# ---- robots: the little brothers of Rob, the goalkeeper (blender/rob): a round head with a dark screen in a white frame, ear caps, a heart on the aerial, a barrel body with a dark waist, ball joints.
+# Every piece is stiff and hangs on one bone, so nothing is squeezed when an arm bends
+def egg(c, r, p=2.5):
+    c, r = np.array(c, float), np.array(r, float); return lambda q: ((np.abs((q - c) / r) ** p).sum(-1) ** (1 / p) - 1) * r.min()
+
+
+def rob_head(): return Blob((0, .87, 0), [(egg((0, .880, -.005), (.226, .176, .196)), 0)])
+
+
+def stripe(S, c, d, a, b, col, lift, name, w='Head'):
+    """a bent line laid on the skin: a, b = its two edges [(right, up)]"""
+    d = unit(np.array(d, float)); r = unit(np.cross([0, 1, 0], d)); u = np.cross(d, r); q = np.array(list(a) + list(b), float); P = np.array(c, float) + q[:, :1] * r + q[:, 1:] * u; n = len(a); F = []
+    for i in range(n - 1): F += [(i, i + 1, n + i + 1), (i, n + i + 1, n + i)]
+    h = S.hit(P, d) + lift
+    for f in F: X = SAMP @ P[list(f)]; low = S.hit(X, d); h[list(f)] += max(0, (np.where(low > -8, low + lift * .8, -9.) - SAMP @ h[list(f)]).max())
+    p = Part(name, P + h[:, None] * d, F, col, w, nrm=lambda x: S.B.n(x)); m = np.cross(p.v[p.f[:, 1]] - p.v[p.f[:, 0]], p.v[p.f[:, 2]] - p.v[p.f[:, 0]]).sum(0) @ d; return S.add(p if m > 0 else p.flip())
+
+
+def heart(c, r, col='heart', thick=.55, name='horn'):
+    """a small fat heart, the same from the front and from behind"""
+    o = [(0, .52), (.42, .92), (.90, .74), (.98, .18), (.52, -.48), (0, -1.0), (-.52, -.48), (-.98, .18), (-.90, .74), (-.42, .92)]; c = np.array(c, float); V = [c + [x * r, y * r, 0] for x, y in o] + [c + [0, 0, thick * r], c - [0, 0, thick * r]]; n = len(o)
+    return Part(name, V, [(n, (i + 1) % n, i) for i in range(n)] + [(n + 1, i, (i + 1) % n) for i in range(n)], col, 'Head', deg=100).solid(c - [0, .1 * r, 0])
+
+
+def rob_arm(k, n=6):
+    y = .51; rg = lambda x, q, m=n: ring((x, y, 0), q, m, (1, 0, 0), (0, 1, 0), 0)
+    U = loft('arm', [rg(.146, .078), rg(.200, .092), rg(.318, .082), rg(.330, .088), rg(.362, .086), rg(.412, .058)], ['fur', 'fur', 'belt', 'belt', 'fur'], 'ArmL', deg=50, caps=((.092, y, 0), (.404, y, 0))).out()
+    M = loft('joint', [rg(.396, .040, 5), rg(.470, .040, 5)], 'belt', 'ArmL', deg=80).out(); E = loft('joint', [ring((.448, y, 0), .050, 6, (1, 0, 0), (0, 1, 0), 30), ring((.492, y, 0), .050, 6, (1, 0, 0), (0, 1, 0), 30)], 'joint', 'ForeL', deg=120, caps=((.414, y, 0), (.526, y, 0))).out()
+    L = loft('arm', [rg(.512, .046), rg(.548, .070), rg(.632, .066), rg(.640, .074), rg(.694, .068)], ['fur', 'fur', 'trim', 'trim'], 'ForeL', deg=50, caps=((.516, y, 0), (.690, y, 0))).out()
+    out = [U, M, E, L] + arm(k, 1.02)[1:3]; return out + [p.mirror(p.name) for p in out]
+
+
+def rob_body(k, n=12):
+    a = np.radians(np.arange(n) * 360. / n); e = .10; rg = lambda y, x, z, dz=0.: np.stack([np.sign(np.sin(a)) * np.abs(np.sin(a)) ** (1 - e) * x, np.full(n, y), np.sign(np.cos(a)) * np.abs(np.cos(a)) ** (1 - e) * z + dz], 1)
+    P = [loft('vest', [rg(.004, .118, .098), rg(.036, .166, .138), rg(.088, .158, .130), rg(.096, .116, .096), rg(.140, .116, .096), rg(.150, .160, .130), rg(.236, .200, .162), rg(.384, .216, .168), rg(.396, .212, .164), rg(.512, .186, .140), rg(.568, .108, .094)], ['fur', 'fur', 'belt', 'belt', 'belt', 'coat', 'coat', 'belt', 'coat', 'coat'], TORSO, deg=48, caps=((0, .0, 0), (0, .570, 0))).out()]
+    t = lambda y, x: ring((0, y, 0), x, 10, (0, 1, 0), (0, 0, 1)); P.append(loft('neck', [t(.548, .116), t(.574, .122), t(.602, .100)], 'belt', 'Chest', deg=70, caps=(None, (0, .600, 0))).out()); P.append(loft('neck', [ring((0, .590, 0), .074, 8), ring((0, .725, 0), .074, 8)], 'belt', between(1, [(.600, 'Neck'), (.690, 'Head')])).out())
+    # the panel on his back with three warm slots (that side is seen the whole race) and the small window on his chest
+    S = Skin(Blob((0, .28, 0), [(ell((0, .28, 0), (.21, .3, .166)), 0)]), P[0]); sq = lambda rx, ry, m=8, p=3.: [((np.abs(np.cos(q)) ** p + np.abs(np.sin(q)) ** p) ** (-1 / p) * np.cos(q) * rx, (np.abs(np.cos(q)) ** p + np.abs(np.sin(q)) ** p) ** (-1 / p) * np.sin(q) * ry) for q in np.radians(np.arange(m) * 360 / m + 180 / m)]
+    for z, rx, ry, c1, c2 in ((-1, .096, .080, 'belt', 'panel'), (1, .092, .066, 'belt', 'warm')): P.append(disc(S, (0, .268, .3 * z), (0, 0, z), sq(rx, ry), c1, .010, w=TORSO, name='panel')); P.append(disc(S, (0, .268, .3 * z), (0, 0, z), sq(rx - .018, ry - .018), c2, .006, w=TORSO, name='panel'))
+    for i in (-1, 0, 1): P.append(stripe(S, (0, .268 + i * .034, -.3), (0, 0, -1), [(-.044, .009), (.044, .009)], [(-.044, -.009), (.044, -.009)], 'warm', .005, 'panel', TORSO))
+    return P
 
 
 def rob(who):
-    k = PAL['rob']; drum = who == 'd'; body = torso(k, clips=((.152, .036), (.262, .024)) if drum else ((.152, .036),)) + neck(k, fur='joint', r=.060) + arm(k, .98, fur='fur') + legs(k); B = rob_head(); n = 16; a = np.radians(np.arange(n) * 22.5)
-    P = [ball(B, [0, 26, 44, 58, 90, 124, 146, 180, -146, -124, -90, -58, -44, -26], [-56, -38, -26, 0, 26, 38, 54], 'fur', [])]; S = Skin(B, P[0])
-    sq = lambda rx, ry, m, p=3.2: [((np.abs(np.cos(t)) ** p + np.abs(np.sin(t)) ** p) ** (-1 / p) * np.cos(t) * rx, (np.abs(np.cos(t)) ** p + np.abs(np.sin(t)) ** p) ** (-1 / p) * np.sin(t) * ry) for t in np.radians(np.arange(m) * 360 / m + 180 / m)]
-    P.append(disc(S, (0, .885, .3), (0, 0, 1), sq(.166, .122, 12), 'frame', .006, name='screen')); P.append(disc(S, (0, .885, .3), (0, 0, 1), sq(.150, .106, 12), 'screen', .005, name='screen'))
+    k = PAL['rob']; drum = who == 'd'; B = rob_head(); body = rob_body(k) + rob_arm(k) + legs(k); n = 14
+    P = [ball(B, [0, 24, 46, 68, 90, 118, 149, 180, -149, -118, -90, -68, -46, -24], [-58, -36, -12, 12, 36, 60], 'fur', [])]; S = Skin(B, P[0]); D = (0, 0, 1); C = (0, .884, .3)
+    sq = lambda rx, ry, m=12, p=3.: [((np.abs(np.cos(t)) ** p + np.abs(np.sin(t)) ** p) ** (-1 / p) * np.cos(t) * rx, (np.abs(np.cos(t)) ** p + np.abs(np.sin(t)) ** p) ** (-1 / p) * np.sin(t) * ry) for t in np.radians(np.arange(m) * 360 / m + 180 / m)]
+    # the screen: dark glass, round it a fat white frame that stands out
+    q = [np.array(sq(rx, ry)) for rx, ry in ((.176, .130), (.166, .120), (.146, .100))]; h = [S.hit(np.c_[w + [0, C[1]], np.full(12, .3)], np.array(D, float)) + up for w, up in zip(q, (-.006, .017, .004))]; P.append(disc(S, C, D, sq(.150, .104), 'screen', .004, name='screen'))
+    P.append(loft('frame', [np.c_[w + [0, C[1]], .3 + g] for w, g in zip(q, h)], 'frame', 'Head', deg=75).out((0, .884, .06))); fr = P[-1]; m = np.cross(fr.v[fr.f[:, 1]] - fr.v[fr.f[:, 0]], fr.v[fr.f[:, 2]] - fr.v[fr.f[:, 0]]); fr.f[m[:, 2] < 0] = fr.f[m[:, 2] < 0][:, ::-1]
+    arc = lambda x, y, rx, ry, t, m=5, a=(8, 172): ([(x + rx * np.cos(b), y + ry * np.sin(b)) for b in np.radians(np.linspace(*a, m))], [(x + (rx - t) * np.cos(b), y + (ry - t) * np.sin(b)) for b in np.radians(np.linspace(*a, m))])
     for sg in (1, -1):
-        P.append(disc(S, (.068 * sg, .915, .3), (0, 0, 1), oval(.034, .044, 8, 22.5), 'iris', .004, name='eye')); P.append(disc(S, (.068 * sg + .010, .930, .3), (0, 0, 1), oval(.011, .013, 4), 'shine', .004, name='eye'))
-        P.append(loft('ear', [ring((.198 * sg, .885, -.005), .058, 8, (sg, 0, 0)), ring((.226 * sg, .885, -.005), .058, 8, (sg, 0, 0)), ring((.226 * sg, .885, -.005), .036, 8, (sg, 0, 0)), ring((.240 * sg, .885, -.005), .030, 8, (sg, 0, 0))], ['joint', 'frame', 'trim'], 'Head', deg=40, caps=(None, (.242 * sg, .885, -.005))).out())
-    P.append(disc(S, (0, .895, -.3), (0, 0, -1), sq(.110, .070, 8, 4), 'frame', .006, name='hatch')); P.append(disc(S, (0, .895, -.3), (0, 0, -1), sq(.086, .046, 8, 4), 'trim', .005, name='hatch'))
-    w, h = (.072, .062) if drum else (.056, .036); X = np.array([-1, -.5, 0, .5, 1.]); P.append(disc(S, (0, .842, .3), (0, 0, 1), [(x * w, .010 * (x * x) + (.0 if drum else .002)) for x in X] + [(w * .62, -h * .62), (0, -h), (-w * .62, -h * .62)], 'iris', .004, name='mouth', mid=(0, -h * .4)))
-    if drum: P += cap(k, (0, 1.058, .0), .098)
-    else: P += [loft('horn', [ring((0, 1.030, -.02), .046, 8), ring((0, 1.058, -.02), .038, 8), ring((0, 1.060, -.02), .013, 8), ring((0, 1.130, -.02), .011, 8)], ['trim', 'trim', 'joint'], 'Head', deg=40).out((0, 1.04, -.02)), loft('horn', [ring((0, 1.122, -.02), .020, 6), ring((0, 1.148, -.02), .032, 6), ring((0, 1.174, -.02), .020, 6)], 'gold', 'Head', deg=80, caps=((0, 1.116, -.02), (0, 1.182, -.02))).out()]
+        P.append(stripe(S, C, D, *arc(.062 * sg, -.002 if not drum else .016, .038, .044, .016), 'glow', .004, 'eye'))
+        P.append(loft('ear', [ring((.196 * sg, .884, -.010), .068, 8, (sg, 0, 0)), ring((.236 * sg, .884, -.010), .062, 8, (sg, 0, 0)), ring((.242 * sg, .884, -.010), .038, 8, (sg, 0, 0))], ['trim', 'belt'], 'Head', deg=40, caps=(None, (.248 * sg, .884, -.010))).out()); P[-1].col[-8:] = ['white'] * 8
+    if drum: X = np.linspace(-1, 1, 5); P.append(disc(S, (0, .884, .3), D, [(x * .050, -.024) for x in (1, 0, -1)] + [(-.042, -.050), (-.018, -.068), (.018, -.068), (.042, -.050)], 'glow', .004, name='mouth', mid=(0, -.044))); P += cap(k, (0, 1.056, .0), .098)
+    else:
+        P.append(stripe(S, C, D, *arc(0, -.030, .034, .030, .011, 5, (200, 340)), 'glow', .004, 'mouth')); r = lambda y, x, m=8: ring((0, y, -.010), x, m)
+        P += [loft('horn', [r(1.030, .082), r(1.060, .070), r(1.074, .026)], ['trim', 'trim'], 'Head', deg=60, caps=(None, (0, 1.076, -.010))).out((0, 1.03, -.01)), loft('horn', [r(1.066, .012, 4), r(1.150, .010, 4)], 'joint', 'Head').out(), heart((0, 1.176, -.010), .042)]
     return body + moved(P, np.array([0, -.030, 0]))
 
 
 def rob_far(who):
-    k = PAL['rob']; B = rob_head(); o = lambda y, r: ring((0, y, .0), r, 6, (0, 1, 0), (0, 0, 1)); drum = who == 'd'
-    more = [loft('cap', [o(1.035, .092), o(1.095, .100), o(1.132, .136)], ['band', 'white'], 'Head', deg=50, caps=(None, (0, 1.155, .0))).out()] if drum else [loft('horn', [ring((0, 1.030, -.02), .020, 3), ring((0, 1.130, -.02), .016, 3)], 'joint', 'Head').out(), loft('horn', [ring((0, 1.145, -.02), .036, 4)], 'gold', 'Head') if 0 else Part('horn', [(.036, 1.145, -.02), (0, 1.145, .016), (-.036, 1.145, -.02), (0, 1.145, -.056), (0, 1.185, -.02), (0, 1.105, -.02)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (0, 1, 5), (1, 2, 5), (2, 3, 5), (3, 0, 5)], 'gold', 'Head').solid()]
-    for sg in (1, -1): more.append(loft('ear', [ring((.190 * sg, .885, -.005), .060, 5, (sg, 0, 0)), ring((.236 * sg, .885, -.005), .044, 5, (sg, 0, 0))], 'joint', 'Head', deg=50, caps=(None, (.240 * sg, .885, -.005))).out())
-    P0 = Skin(B, ball(B, [0, 48, 90, 138, 180, -138, -90, -48], [-44, -26, 30, 50], 'fur', [])); more.append(two(disc(P0, (0, .895, -.3), (0, 0, -1), [(.10, .06), (-.10, .06), (-.10, -.06), (.10, -.06)], 'trim', .008, name='hatch')))
-    return far(k, B, -.030, dict(rows=[-44, -26, 30, 50], az=[0, 48, 90, 138, 180, -138, -90, -48], cuts=[], screen=(0, .885, .150, .108), mouth=(.842, .056, .050 if drum else .034), mouthcol='iris', eye=(.068, .915, .034, .046), flat=1, look='iris', ears=[], more=more))
+    k = PAL['rob']; B = rob_head(); drum = who == 'd'; o = lambda y, r: ring((0, y, .0), r, 6, (0, 1, 0), (0, 0, 1)); a = np.radians(np.arange(6) * 60. + 30); rg = lambda y, x, z: np.stack([np.sin(a) * x * 1.08, np.full(6, y), np.cos(a) * z * 1.12], 1)
+    more = [loft('cap', [o(1.035, .092), o(1.095, .100), o(1.132, .136)], ['band', 'white'], 'Head', deg=50, caps=(None, (0, 1.155, .0))).out()] if drum else [loft('horn', [ring((0, 1.030, -.01), .076, 5), ring((0, 1.076, -.01), .020, 5)], 'trim', 'Head', deg=90, caps=(None, (0, 1.140, -.01))).out((0, 1.03, -.01)), Part('horn', [(0, 1.130, -.01), (.044, 1.180, -.01), (.022, 1.214, -.01), (0, 1.196, -.01), (-.022, 1.214, -.01), (-.044, 1.180, -.01), (0, 1.172, .014), (0, 1.172, -.034)], [(6, i, (i + 1) % 6) for i in range(6)] + [(7, i, (i + 1) % 6) for i in range(6)], 'heart', 'Head', deg=100).solid((0, 1.170, -.01))]
+    for sg in (1, -1): more.append(loft('ear', [ring((.196 * sg, .884, -.010), .072, 5, (sg, 0, 0)), ring((.242 * sg, .884, -.010), .050, 5, (sg, 0, 0))], 'trim', 'Head', deg=50, caps=(None, (.244 * sg, .884, -.010))).out()); more[-1].col[-5:] = ['white'] * 5
+    P = far(k, B, -.030, dict(rows=[-46, -14, 18, 50], az=[0, 45, 90, 135, 180, -135, -90, -45], cuts=[], screen=(0, .884, .146, .104), mouth=(.850, .040, .036 if drum else .016), mouthcol='glow', eye=(.062, .908, .034, .026), look='glow', flat=1, lift=.004, ears=[], more=more))
+    body = loft('vest', [rg(.010, .150, .125), rg(.088, .150, .125), rg(.140, .116, .100), rg(.240, .200, .160), rg(.388, .208, .164), rg(.555, .118, .098), rg(.600, .066, .062), rg(.690, .066, .062)], ['fur', 'belt', 'belt', 'coat', 'coat', 'belt', 'belt'], between(1, [(.04, 'Hips'), (.20, 'Spine'), (.36, 'Chest'), (.60, 'Chest'), (.68, 'Neck')]), deg=70, caps=((0, .004, 0), None)).out(); P[0] = body
+    for i in (1, 2): P[i].v[np.abs(P[i].v[:, 0]) < .14, 0] *= .78                                 # (the arms begin deeper in the narrower chest)
+    S = Skin(Blob((0, .28, 0), [(ell((0, .28, 0), (.21, .3, .166)), 0)]), body); P.append(two(disc(S, (0, .270, -.3), (0, 0, -1), [(.090, .074), (-.090, .074), (-.090, -.074), (.090, -.074)], 'belt', .004, w=TORSO, name='panel'))); P.append(two(disc(S, (0, .270, -.3), (0, 0, -1), [(.050, .030), (-.050, .030), (-.050, -.030), (.050, -.030)], 'warm', .004, w=TORSO, name='panel'))); return P
 
 
 # ---- owls: a round head without a neck, two huge eyes in light discs, a beak, feather horns
