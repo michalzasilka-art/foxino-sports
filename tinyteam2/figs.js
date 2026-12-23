@@ -289,6 +289,8 @@ function figure(F, E, who) {
   f.update = (dt, S0) => {
     S1.vx = S0.vx; S1.vy = S0.vy; S1.vz = S0.vz;
     const T = game(), S = T && T.S, p = T && T.P[who], q = T && T.P[o], g = T && T.FIG && T.FIG[o], play = S && (S.phase === 'play' || S.phase === 'end'); if (play && HOOK !== S.n) hook(T); if (T && fox && BIPS) { if (BIPS.data !== T.G.data) { BIPS.clear(); BIPS.data = T.G.data; } CROWD.cams = S0.cams || null; BIPS.update(Math.min(dt, 0.1), CROWD); } arg = T ? S0 : null; dt = Math.max(1e-4, Math.min(dt, 0.1)); hopH = 0;
+    // (the friend on the other device was put to another place: there it goes on for some pictures, a metre in each. No foot stays behind)
+    if (play && p.far && f.y != null && !cutted) { const d = Math.hypot(S0.pos.x - was0.x, S0.pos.z - was0.z); f.tp = d > (f.tp ? 0.14 : Math.max(0.45, 26 * dt)); if (f.tp) f.cut(); } else if (!cutted) f.tp = false;
     // (the friend on the other device: his height comes a little late. He lands when he is really down, and on a thing that lifts him he stands on the thing)
     const far = play && p.far && !p.out, on1 = far && S0.ground && p.on && p.on.path ? p.on : null, fl = far && S0.ground && (on1 || f.air > 0) ? T.W.floor(S0.pos.x, S0.pos.y + (on1 ? 0.7 : 0.2), S0.pos.z, 0.2) : null, late = !!fl && f.air > 0 && f.air < 1.5 && (f.wait = (f.wait || 0) + dt) < 0.2 && S0.pos.y - fl.y > 0.1; if (!late) f.wait = 0; const py = on1 && fl && fl.s === on1 && !late ? fl.y : S0.pos.y;
     // (what the engine says: hovering, twirling, sliding)
