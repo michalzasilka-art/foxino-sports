@@ -125,7 +125,7 @@ void main() {
         float inl = 1.0 - smoothstep(0.008, 0.008 + f2, abs(m - 0.225)); base = mix(base, base * vec3(0.70, 0.73, 0.84), max(seam, inl) * 0.8 * near); base = mix(base, vec3(0.56, 0.60, 0.70) * (1.0 - 0.6 * slot), screw * near); soft = 0.10; gloss = 0.15 + 0.60 * fr; base *= 0.97 + 0.06 * cloud; mir = twins(R); L += uWayC * max(vTw.x, vTw.y) * 0.30 * exp(-m * 4.0); }
       #ifdef FT_KIT
       if (kd == 12.0) {                                                                                   // a wide floor of the kit: seams every two metres that go on from piece to piece, thin ones between
-        vec2 fw = fwidth(vLp.xz) + 0.0015, g = (0.5 - abs(fract((vLp.xz + vTl.xy) * 0.5) - 0.5)) * 2.0, g1 = 0.5 - abs(fract(vLp.xz) - 0.5); float near = 1.0 - smoothstep(0.03, 0.14, max(fw.x, fw.y));
+        vec2 fw = fwidth(vTl.xy) + 0.0015, g = (0.5 - abs(fract(vTl.xy * 0.5) - 0.5)) * 2.0, g1 = 0.5 - abs(fract(vTl.xy) - 0.5); float near = 1.0 - smoothstep(0.03, 0.14, max(fw.x, fw.y));
         float seam = max(1.0 - smoothstep(0.007, 0.007 + fw.x, g.x), 1.0 - smoothstep(0.007, 0.007 + fw.y, g.y)) * step(0.5, vTl.w), thin = max(1.0 - smoothstep(0.004, 0.004 + fw.x, g1.x), 1.0 - smoothstep(0.004, 0.004 + fw.y, g1.y)) * step(1.5, vTl.w);
         base = mix(base, base * vec3(0.70, 0.73, 0.84), max(seam * 0.85, thin * 0.30) * near); base *= 0.965 + 0.07 * cloud; soft = 0.12; gloss = 0.12 + 0.55 * fr; mir = twins(R); }
       #endif
@@ -148,7 +148,7 @@ const VHEAD = `varying vec3 vWp, vLp, vLn; varying float vKd; uniform float uKd;
   attribute float aK;
 #endif
 #ifdef FT_TILE
-  attribute vec4 aT; attribute vec3 aAcc; varying vec4 vTl; varying vec3 vTw; uniform vec4 uWho[2]; uniform float uCur, uTime;
+  attribute vec4 aT, aR; attribute vec3 aAcc; varying vec4 vTl; varying vec3 vTw; uniform vec4 uWho[2]; uniform float uCur, uTime;
 #endif
 `;
 const VTAIL = `#include <project_vertex>
@@ -166,7 +166,7 @@ const VTAIL = `#include <project_vertex>
     if (aK > 9.5 && aK < 10.5) { vKd = 2.0; vColor.rgb *= aAcc; }
     float on = 0.0;
   #ifdef FT_KIT
-    vTl = aT;
+    vTl = vec4(dot(aR.xy, position.xz) + aT.x, dot(aR.zw, position.xz) + aT.y, aT.zw);   // (the place on the whole platform: the seams go on from piece to piece, also when one is stretched)
   #else
     vTl = vec4(position.xz, aT.xy); mat4 M = modelMatrix * instanceMatrix;
     for (int i = 0; i < 2; i++) { vec3 q = transpose(mat3(M)) * (uWho[i].xyz - M[3].xyz); float d = max(abs(q.x) - aT.x * 0.5, abs(q.z) - aT.y * 0.5); on = max(on, uWho[i].w * (1.0 - smoothstep(-0.05, 0.55, d)) * (1.0 - smoothstep(0.5, 1.6, abs(q.y)))); }

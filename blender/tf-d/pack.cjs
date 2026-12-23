@@ -1,0 +1,4 @@
+// node pack.cjs <folder with the raw glb> <name> [...]   gltfpack (meshopt), names of nodes and materials stay → tinyteam2/models/
+const { execFileSync } = require('child_process'), fs = require('fs'), path = require('path'), [dir, ...names] = process.argv.slice(2), out = path.join(__dirname, '../../tinyteam2/models'), root = path.join(process.env.LOCALAPPDATA, 'npm-cache/_npx');
+const cli = fs.readdirSync(root).map((d) => path.join(root, d, 'node_modules/gltfpack/cli.js')).find(fs.existsSync);
+for (const n of names) { execFileSync(process.execPath, [cli, '-i', path.join(dir, n + '.glb'), '-o', path.join(out, n + '.glb'), '-cc', '-kn', '-km', '-vp', '15', '-vn', '10', '-vc', '10'], { stdio: 'inherit' }); console.log(n, fs.statSync(path.join(dir, n + '.glb')).size, '->', fs.statSync(path.join(out, n + '.glb')).size); }
