@@ -22,7 +22,7 @@ import { makeFigures } from './figs.js?v=3';
 import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=8';
 import { startScene, AREA } from './start.js?v=6';
 import { LEVELS, MAPFILE } from './levels.js?v=10';
-import { makeSound } from './sound.js?v=2';
+import { makeSound } from './sound.js?v=3';
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
@@ -95,6 +95,8 @@ const G = { THREE, E, W, P, FIG, S, HUD, NET, fx: FX, sfx, snd: SND, MOVE, WHO, 
   film(o) { S.reel = o; },
   pose(w, n) { FIG[w].pose = n || ''; }, act(w, n) { FIG[w].act(n); }, mood(w, n) { FIG[w].mood = n || ''; },
   near(w, o, r = 1.5) { const p = P[w].pos; if (o.solid) return W.near(o.solid, p.x, p.y + 0.7, p.z) < r; const q = o.pos || o.position || o; return Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) < r; },
+  // side contests: both at the same thing, it is his who stands closer:  for (const w of G.nearer(x, z)) if (G.mine(w) && …)
+  nearer(x, z) { const d = (w) => Math.hypot(P[w].pos.x - x, P[w].pos.z - z); return d('b') < d('a') ? ['b', 'a'] : ['a', 'b']; },
   item: (o) => makeItem(o), zone(o, f) { const z = { ...o, f, in: new Set(), what: o.what || 'player' }; G.zones.push(z); return z; }, gate: (o) => makeGate(G, o), wall: (o) => makeWall(G, o), duel: (o) => makeDuel(G, o),
   // a test bot: a list of places [{ x, z (or to: () => a place that moves), near, jump, power, grab, wait, until, hop }], done one after the other
   bot(w, l) { BOT[w] = l.map((x) => ({ ...x })); }, get botDone() { return !(BOT.a || []).length && !(BOT.b || []).length; } };
@@ -144,6 +146,14 @@ function items(dt) {
 // two who carry something together stay within reach of each other (ALONE: the one who waits is pulled along)
 // two carry one thing: they stay as far apart as it is wide. The partner on another device is seen a sixth of a second late, so there it is a soft pull (a stiff one makes both stand still)
 function together(w, dt) { const it = P[w].carry; if (!it || it.weight < 2 || !it.up) return; const p = P[w].pos, q = P[other(w)].pos, L = 0.7 + it.r * 2, d = Math.hypot(p.x - q.x, p.z - q.z) || 1e-3, k = (d - L) / d * (S.mode === 'solo' && S.active === w ? 0 : P[other(w)].far ? 1 - Math.exp(-5 * dt) : 0.5); if (Math.abs(d - L) > 0.02) { p.x += (q.x - p.x) * k; p.z += (q.z - p.z) * k; } if (S.mode === 'solo' && S.active !== w) P[w].yaw = Math.atan2(q.x - p.x, q.z - p.z); }
+
+// in a side contest both run to the same thing: closer than a small step, both are moved aside softly (every device moves its own), so one figure does not stand in the other. Never over an edge.
+// Only there. In the levels two who meet at a button, a tray or a jump must both reach the exact place: with this on everywhere the bots lost 15 % of their points in L1 and could not finish L2
+function aside(w, dt) {
+  const p = P[w], o = P[other(w)]; if (S.phase !== 'play' || !G._duels.some((d) => d.on) || !p.ground || p.pull || p.held || p.frozen || o.out || o.pull || o.held || Math.abs(p.pos.y - o.pos.y) > 0.7) return;
+  let x = p.pos.x - o.pos.x, z = p.pos.z - o.pos.z; const d = Math.hypot(x, z), R = 0.62; if (d >= R) return; if (d < 0.02) { x = w === 'a' ? 1 : -1; z = 0; } else { x /= d; z /= d; }
+  const k = (R - d) * (1 - Math.exp(-9 * dt)) * 0.5, f = W.floor(p.pos.x + x * (k + 0.2), p.pos.y + 0.3, p.pos.z + z * (k + 0.2)); if (f && Math.abs(f.y - p.pos.y) < 0.35) { p.pos.x += x * k; p.pos.z += z * k; }
+}
 
 // ---------- the core's own events (the same on both devices)
 function wire() {
@@ -207,7 +217,7 @@ function player(w, dt) {
   if (!on) i.jump = i.power = i.grab = false; else if (b) { bot(w, b, dt); x = b.vx; z = b.vz; } else { const c = CAMS[w], s = Math.sin(c.yaw), n = Math.cos(c.yaw); x = s * i.y - n * i.x; z = n * i.y + s * i.x; }
   const heavy = p.carry && p.carry.weight > 1; if (heavy && !p.carry.up) x = z = 0; p.want.x = x; p.want.z = z; if (i.jump && !k.jump && !heavy) p.jump = true; if (i.power !== !!k.power) emit('_pw', { w, on: i.power }); if (i.grab && !k.grab) doGrab(w); k.jump = i.jump; k.power = i.power; k.grab = i.grab;
   const leapt = p.leapt, sp = p.speed; if (heavy) p.speed *= 0.65; W.step(p, p.want, dt); p.speed = sp; if (p.leapt > leapt) { FX.dust(v1.copy(p.pos), 0.35); sfx.step && sfx.step(); } if (p.landed > 6) { FX.dust(v1.copy(p.pos), cl(p.landed / 14, 0.3, 0.9)); if (p.landed > 9) sfx.thud(); }
-  if (Math.hypot(x, z) > 0.1 && !p.pull) p.yaw += cl(turnTo(p.yaw, Math.atan2(x, z)), -13 * dt, 13 * dt); together(w, dt);
+  if (Math.hypot(x, z) > 0.1 && !p.pull) p.yaw += cl(turnTo(p.yaw, Math.atan2(x, z)), -13 * dt, 13 * dt); together(w, dt); aside(w, dt);
   // the last safe place: still ground on all sides, on something that does not move
   if (p.ground && p.on && !p.on.path && p.on.safe !== false) { p.safeT += dt; if (p.safeT > 0.25) { p.safeT = 0; if ([[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]].every(([a, c]) => { const f = W.floor(p.pos.x + a, p.pos.y + 0.3, p.pos.z + c); return f && Math.abs(f.y - p.pos.y) < 0.35 && !f.s.path && f.s.safe !== false; })) p.safe.copy(p.pos); } } else p.safeT = 0;
   if (p.pos.y < G.deep) G.back(w);
@@ -344,7 +354,7 @@ $('leaveBtn').onclick = () => { sfx.click(); if (S.phase === 'play' || S.phase =
   const [figs] = await Promise.all([makeFigures({ E, low }), Promise.all(LEVELS.map((l) => import(l.file).then((m) => { l.level = m.default; l.name = l.level.name || l.name; l.powers = l.level.powers || l.powers; }).catch(quietly(l.file)))), nameReady()]); Object.assign(FIG, figs); for (const w of PEOPLE) dress(FIG[w].root, { keep: 1, self: 1.22 });   // (they keep their colours, only the light on them is new)
   bar(70, 'Putting them into the van…');
   if (MAPFILE) await import(MAPFILE).then(async (m) => { MAP = await m.makeMap({ E, levels: LEVELS.filter((l) => l.level && !l.test), low, onPlay: (id) => { GO = id; }, snd: SND, onTap: () => { tapT = 0.25; } }); MAP.hide(); }).catch((e) => { MAP = null; quietly('map.js')(e); });
-  if (MAP && !FAST) { bar(80, 'Rolling out the carpets…'); S.mode = 'split'; toMap(); MAP.show({ stars: S.stars, wins: S.wins, at: S.at, mode: 'split', me: 'a', roads: 99 }); for (let i = 0; i < 12; i++) E.step(0.05, frame); /* (all roads lie, so the van stands at its level and the card is up) */ const seen = HUD.firstMap(); await E.warm((t) => bar(82, t)); await seen; }   /* (the map drawn once with everything that is still hidden on it: else it stands still at the first look and again when a road rolls out) */
+  if (MAP && !FAST) { bar(80, 'Rolling out the carpets…'); S.mode = 'split'; toMap(); MAP.show({ stars: S.stars, wins: S.wins, at: S.at, mode: 'split', me: 'a', roads: 99 }); for (let i = 0; i < 12; i++) E.step(0.05, frame); /* (all roads lie, so the van stands at its level and the card is up) */ const seen = HUD.firstMap(); if (SND.early) SND.early(); /* (the audio engine is made here, 80 ms; it still sounds only after the first tap) */ await E.warm((t) => bar(82, t)); await seen; }   /* (the map drawn once with everything that is still hidden on it: else it stands still at the first look and again when a road rolls out) */
   menu(); $('start').classList.add('hidden'); idle(0.016); E.step(0.016); if (!FAST) { FX.warm(); await E.warm((t) => bar(92, t)); } bar(100, 'Ready!'); E.run(frame, { menu: () => S.phase === 'menu' }); $('loading').classList.add('gone');
   Object.assign(window.TT, { MAP, LEVELS, open, begin, swap, menu, toMap, frame, finish, CAMS, view: () => VIEWS, tick(d = 1 / 60) { E.step(d, frame); }, step(s, d = 1 / 60) { for (let t = 0; t < s - 1e-9; t += d) E.step(d, frame); E.draw(); return [E.tris, E.calls]; } }); if (HOLD) E.hold = true;
   mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '' }); const role = QS.get('role'), jc = (QS.get('join') || '').replace(/\D/g, '');

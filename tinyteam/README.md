@@ -78,7 +78,7 @@ One metre in the game is one centimetre of the house: a player is 1.5 m high, a 
 - `G.emit(name, data)`, `G.on(name, fn)`, `G.set(key, value)`, `G.get(key)`, `G.watch(key, fn)`
 
 **Side contest** (one in a level, never needed for the stars; not there alone)
-- `G.duel({ x, y, z, name: 'POP THE BUBBLES', how: 'one short line', secs: 20, start(d) {}, update(d, dt) {}, end(d) {} })`: a golden bell; it starts when both stand at it. `d.add(who, 1)` counts (only the host's call counts, so call it inside an event), `d.on`, `d.left`, `d.score`
+- `G.duel({ x, y, z, name: 'POP THE BUBBLES', how: 'one short line', secs: 20, start(d) {}, update(d, dt) {}, end(d) {} })`: a golden bell; it starts when both stand at it. `d.add(who, 1)` counts (only the host's call counts, so call it inside an event), `d.on`, `d.left`, `d.score`. Who gets a thing when both stand at it: `for (const w of G.nearer(x, z)) if (G.mine(w) && …)`, the closer one first. While it runs the two figures move each other aside, in the levels they do not (two must be able to reach the same button)
 
 **Lens and looks**
 - `G.view = { dist: 6.4, pitch: 0.36, high: 1.3, fov: 0 }` change it in `build` for a bigger or smaller room · `G.look(who, { x, z, pitch, off, low })` his lens turns to a place and stays there (the big clock of L8), `G.look(who)` = as always
@@ -90,6 +90,7 @@ One metre in the game is one centimetre of the house: a player is 1.5 m high, a 
 - Papers, signs and models for later are made in `build`, not in the moment they are needed. The level card covers `build`, the warm-up and the first painting of the cards.
 - What the page itself paints for the first time (a new kind of card, box, badge or button of yours) is painted once almost invisibly behind the level card: add a sample to `HUD.first()` in ui.js (ask C2).
 - In CSS and canvas: a gradient has at most 4 stops, no `dashed` on round boxes, no `filter`, no big blurred shadow.
+- A new sky or room (E.room) uses two small shaders of three.js that are kept alive in core.js (E.keep); the audio engine is made behind the loading bar (snd.early). Do not make a second PMREMGenerator or AudioContext in the middle of the game.
 - Check: `tests/first-use.js`, and a trace in Edge with the bot. Goal: no picture over 45 ms from GO! to the stars.
 
 **Tests for a whole level** `tests/go.js`: `const g = await (await import('/tinyteam/tests/go.js')).go('l8', {})`, then `await g(20, () => TT.G.data.r === 1)` plays with `tests/bot-l8.js` until something is true; `many('l8', [{ think: 3, wrong: 0.2 }, …])` plays whole games. `tests/alone.js` turns a two-player bot into one player who swaps (for ALONE), `tests/play-two.js` plays on two devices and compares them. Your bot is `tests/bot-<level>.js` with `makeBot({ a, b }, o)`. `g.then` of a gate comes after the next `await`, so never step for long without one.
