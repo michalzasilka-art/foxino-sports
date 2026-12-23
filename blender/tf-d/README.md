@@ -59,5 +59,38 @@ The origin is the middle of the deck, its floor is y 0, flat and round, radius 1
 | `Nest_tail_1` > `Nest_tail_2` | wag with `rotateY`, up to 0.2 each |
 | places, no mesh | `Nest_land` (free inside the ring to 3.64 m), `Nest_fox`, `Nest_rob` beside the ring, `Nest_board` (back left, turned to the middle, 4 m wide free), `bip_01` to `bip_40` (planet p, number n = 5 (p - 1) + n, 1.36 m apart, on the mat in the colour of the planet), `Nest_blow` (hole on the forehead: sparkles), `Nest_jet_1` to `_4` (blow down) |
 
+## clock.glb: THE GRUMPY CLOCKWORK, the boss of planet 8. Near 13,987 triangles (41 drawings), middle 4,912 (41), far 1,187 (19)
+A twin-bell alarm clock on legs, 14.9 m high, feet on y 0, looks to +z. `grump.py` builds him, `look/grump.js` moves him (no imports, copy it into the game). One tree of joints; under every joint hang its shapes `<joint>_0` near, `_1` middle, `_2` far. Move only the joints.
+
+```js
+const s = gltf.scene; F.fit(s, { one: true });            // future.js, before grump()
+const G = grump(THREE, s);                                // G.root = him, G.wheels = the three loose wheels
+// in every picture:
+G.far(d);                                                 // 0, 1, 2: only when it changes
+G.feel('silly', 1 - Math.exp(-dt * 6));                   // or G.feel('silly') at once
+G.p.wing = 40 + 32 * Math.sin(t * 9); G.p.cog += dt * 20; // whatever you want on top
+G.set();                                                  // last: joints, spring arms, legs (0.2 ms)
+```
+
+| feeling | time | what one sees |
+|---|---|---|
+| `sleepy` | 7:25 | lids half shut, arms down to the ground, moustache hangs |
+| `grumpy` | 8:20 | fists in his sides |
+| `scary` | 8:20 | the first five seconds: bends forward, small pupils, claws up |
+| `dizzy` | 4:52 | spirals for pupils, stars (`G.p.swirl`, `G.p.stars` = turns, let them run) |
+| `silly` | 7:14 | squints, tongue out, bird out |
+| `happy` | 9:15 | wide straight moustache, laughs, one foot up, bird out |
+| `ask` | stays | WHILE THE TWO SET THE TIME: stands straight, wheel level, mouth shut, brows up, the eyes look up and away from the long hand by themselves (`G.p.watch`) |
+
+* **The time**: `G.time(h, m)`, then `G.set()`. Red and short = hour, blue and long = minute. The hour hand goes on with the minutes: at half past it stands exactly between two figures (all 48 quarters of the twelve hours measured in the packed file: less than 0.1 degree off). `G.feel('ask', k)` never touches the time, every other feeling brings its own.
+* Hands, nose, brows, lids, mouth throw no shadow (grump.js sets that): a shadow on the dial looks like a third hand. Leave it so.
+* The dial: middle y 8.85, z 1.45, figures 0.8 m high on a circle of 3.0 m. `G.at(3)` = place of the 3 in the world.
+* **The wheel round his waist** (`skirt`): upper side y 4.55, radius 3.95. One stands in front of the dial between z 1.8 and 3.8. The long hand at 6 comes down to y 6.1. It is level only when `lean`, `roll` and `yaw` are 0 (`ask`); else put the two on it by the matrix of `G.joint('deck')`.
+* **Belly**: door 1.6 m wide, 1.8 m high (`G.p.door` 0 to 1), the cuckoo comes out by `G.p.bird` up to 2.2 m, his left wing waves with `G.p.wing`. `G.spot('throw')` = the place before the door where things come out.
+* **Loose wheels** `Wheel1` to `Wheel3`: radius 1.5, 2.3, 3.2, upper side y 0, 0.45 to 0.55 thick. Near 603, 804, 1,072 triangles, middle 216, 288, 384, far 72, 96, 128: not counted above.
+* Hands: `handL` [x, y, z] of the wrist, `aimL` where the fingers point, `palmL` where the palm looks, `curlL` 0 open to 1 fist, `pointL` the pointing finger alone, `G.hand('L')` = middle of the palm. The spring follows, however far he reaches.
+* Smile, tongue, stars and spirals are hidden until a feeling needs them (up to 900 triangles more).
+
 ## Checks
 van and Nest: asset QA passes, near and far, also flying and with a bent tail. planets: QA says "floating" for what drifts round them (food, suns, parcels, bubbles, gliders, wheels), that is meant; nothing else.
+clock.glb: `python -B check.py` (no Blender: holes, faces in one plane, loose parts, with open doors and with fists) and `qa.py` (Blender, every distance on its own). Only the stars and the two spirals "float", that is meant. Pictures: look/boss.js in look.html (`bossSheet`, `bossTimes`, `bossWay`, `bossPacked`).
