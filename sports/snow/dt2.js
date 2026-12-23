@@ -137,7 +137,7 @@ function landed(E, P) {
   if (S.mp && E.MP.alive) E.MP.send({ t: 'dt', i: S.qi, x: +P.aim.x.toFixed(4), y: +P.aim.y.toFixed(4), pts });
 }
 // where a word pops up: under the question, sideways in the free half beside the board (never on an answer)
-const told = (s) => { const V = V_(); H.sign(V.up && V.H < 720 ? '' : s); };   // (on a small phone the question lies over the tower's sign: half a word there would only disturb)
+const told = (s) => { const V = V_(), sm = V.up && V.H < 720; S.tell = sm ? s : ''; H.sign(sm ? '' : s); };   // (on a small phone the question lies over the tower's sign: the word lights up there when the question has gone)
 const popAt = (E) => { const V = V_(), nx = V.up ? 0 : -0.42, y = V.up ? Math.max(170, FA.bottom() + 62) : V.H * 0.5; return a3.set(nx, 1 - 2 * y / V.H, 0.5).unproject(E.camera).sub(E.camera.position).normalize().multiplyScalar(2).add(E.camera.position); };
 function screen(E, p) { a3.copy(p).project(E.camera); return [(a3.x * 0.5 + 0.5) * innerWidth, (-a3.y * 0.5 + 0.5) * innerHeight]; }
 
@@ -174,7 +174,7 @@ function camera(E, rdt) {
   else if (n === 'walk2') { const z = me.root.position.z; p.set(0.95 - 0.2 * t, 1.9, z + 2.9); l.set(0.0, up ? 1.55 : 1.28, 0); fov = up ? 58 : 38; k = 30; }
   else if (n === 'fly' && me.fly) {   // with the dart: in a third of a second from behind him to just behind it, then at its speed, and a little back again when it is in
     const F = me.fly, u = F.in ? 1 : F.u || 0, D = F.in ? F.to : F.d.position, e = ease(u), w = ease(t / 0.34), far = lerp(0.85, up ? 1.95 : 1.5, e) + (F.in ? 0.22 * ease(F.w / 1.2) : 0); fov = up ? 48 : 40; p.set(D.x + lerp(0.2, 0.12, e), D.y + lerp(0.2, 0.1, e), D.z + far); a1.lerpVectors(D, F.to, 0.25 + 0.75 * e); a1.y += lerp(0.02, 0.06, e); let more = 0; if (F.in && me.last && !me.last.ok && S.lay) { more = ease((F.w - 0.12) / 0.5); const [x, y] = S.lay[S.perm.indexOf(S.q.correct)] || [0, 0]; a2.set((x + F.to.x) * 0.45, BY + (y + F.to.y - BY - 0.14) * 0.42, 0.1); a1.lerp(a2, more); p.lerp(a2.add(a3.set(0.15, 0.08, up ? 2.75 : 2.3)), more); } lookFor(p, fov, V.as, a1, up ? 0 : lerp(0.1, 0.36, w), up ? -0.03 : -0.08, l); if (w < 1) { p.lerpVectors(S.eye0, p, w); l.lerpVectors(S.look0, l, w); fov = lerp(S.fov0, fov, w); } hard = true; }
-  else if (n === 'board' && up) { p.copy(V.eye); p.z -= 1.0; p.x *= 0.5; p.y = lerp(V.ey, BY, 0.5); fov = V.fov * 1.12; lookFor(p, fov, V.as, a1.set(0, BY, 0.1), V.nx * 0.7, V.ny * 0.8, l); k = 6; }
+  else if (n === 'board' && up) { p.copy(V.eye); p.z -= 1.0; p.x *= 0.5; p.y = lerp(V.ey, BY, 0.5); const sm = V.H < 720; fov = V.fov * (sm ? 1.27 : 1.12); lookFor(p, fov, V.as, a1.set(0, BY, 0.1), V.nx * 0.7, V.ny * 0.8 + (sm ? 0.03 : 0), l); k = 6; }   // (a small phone: the board a little smaller and higher, so the scores lie under its words)
   else if (n === 'wild') { const s = up ? 1 : -1; p.set(x0 + 0.95 - 0.35 * t, 0.95 + 0.16 * t, FEET - 2.0); l.set(x0 + (up ? 0.05 : 0.15), 0.86, FEET); fov = up ? 56 : 44; k = 30; }
   else if (n === 'rival') { const R = S.guest; p.set(1.25 - 0.18 * t, 0.98, FEET - 1.72); l.set(R ? R.root.position.x - 0.02 : 0, 0.92, FEET - 0.06); fov = up ? 56 : 42; k = 30; }
   else if (n === 'last') { p.set(x0 + 0.62 - 0.1 * t, 0.70, FEET - 1.75 + 0.22 * t); l.set(x0 + 0.02, 0.92, FEET); fov = up ? 50 : 38; k = 30; }
@@ -243,7 +243,7 @@ export default {
     for (S.qi = Math.min(NQ, AT) - 1; S.qi < NQ; S.qi++) {
       const last = S.qi === NQ - 1 && NQ > 1; if (last) await this.lastOn(E);
       // the question: the host makes it (and sends it), the friend waits for it; alone, our own
-      let q = null, L = null, perm = null; S.riv = null; clearBoard(); H.sign('');
+      let q = null, L = null, perm = null; S.riv = null; S.tell = ''; clearBoard(); H.sign('');
       if (S.mp && E.MP.alive && !E.MP.host) { const t0 = E.T; await E.until(() => S.dq.has(S.qi) || !E.MP.alive || E.T - t0 > 8); const m = S.dq.get(S.qi); if (m) { q = m.q; L = m.lay; perm = m.perm; S.riv = m.riv || null; } }
       if (!q) { q = makeQ(E); L = makeLayout(); perm = shuffle(q.words.length); } setQuestion(q, L, perm);
       for (const P of S.players) if (P.ai) { const right = Math.random() < P.ai.p, w = right ? q.correct : (q.correct + 1 + Math.floor(Math.random() * (q.words.length - 1))) % q.words.length; P.plan = { word: w }; P.aim = spot(P, w); }
@@ -292,6 +292,7 @@ export default {
       for (const P of S.players) if (!P.me && P.go && t >= P.go) { const g = P === S.guest; P.go = 0; if (g) launch(E, P, P.hand.position, { T: 0.42, arc: 0.12 }); else launch(E, P, a1.set(P.aim.x * 0.3 + 0.5 * (LANE[P.key] - 1.4), 1.15, 4.6), { T: 0.3, arc: 0.12 }); }
     }
     for (const P of S.players) { if (S.walking && P.me) { S.wz -= dt * 1.55; P.root.position.z = S.wz; H.at.copy(P.root.position); } if (!POD.on) pose(P, dt, t); fly(E, P, dt); }
+    if (S.tell && S.shot === 'board' && S.st > 0.35 && S.phase !== 'aim' && !FA.bottom()) { H.sign(S.tell); S.tell = ''; }
     { const see = S.shot === 'aim' || S.shot === 'board'; S.col.classList.toggle('on', E.running && see && S.phase !== 'walk' && S.phase !== 'done' && !POD.on); if (!POD.on) for (const P of S.players) if (!P.me) P.root.visible = P === S.guest || !(V_().up && (see || S.shot === 'fly')); }
     S.players.forEach((P, i) => { if (P.root.visible && !POD.on) BL.set(i, P.root.position.x, P.root.position.y, P.root.position.z, 0.36, P.C.g.position.y * 3); else BL.hide(i); });
     for (const o of T) { if (!o.g.visible) continue; if (o.pop < 1) o.pop = Math.min(1, o.pop + rdt * 4.6); if (o.pulse > 0) o.pulse = Math.max(0, o.pulse - rdt * 0.9); const s = o.pop < 1 ? ease(o.pop) * (1 + 0.35 * Math.sin(Math.PI * o.pop)) : 1 + 0.07 * Math.abs(Math.sin(o.pulse * 9)) * o.pulse; o.g.scale.setScalar(Math.max(0.001, s)); }
