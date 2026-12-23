@@ -1,5 +1,6 @@
 """More solid shapes for the walls of worlds 2 and 3 (Blender G), for Wall.add / Wall.cut: columns, arches, steps, plus round things as meshes. X right, y up, d out of the wall"""
 import numpy as np
+from dress import tidy, islands  # noqa
 from rock import Block, smax, sst, noise, hexl
 
 FL = dict(fac=0.0, nf=0)                                                                      # cut by hand: one flat front
@@ -151,3 +152,58 @@ def courses(W, x0, x1, y0, y1, h=0.85, w=1.5, amp=0.035, seed=4, much=0.0):
         m = sst(x0 - 0.05, x0 + 0.05, x) * sst(x1 + 0.05, x1 - 0.05, x) * sst(y0 - 0.05, y0 + 0.05, Y) * sst(y1 + 0.05, y1 - 0.05, Y) * sst(-0.6, -0.4, Z)
         W.g.D[a:a + 32] += (amp * g * m).astype(np.float32)
     return W
+
+
+def gloom(rock, boxes, pal, d0=-0.30, d1=-1.25, much=0.62):
+    """inside a hole the light goes: from depth d0 on the rock gets darker and turns to the colour of shade. boxes: [(x0, x1, y0, y1)]"""
+    P, N, C, O, I = rock
+    w = np.zeros(len(P))
+    for x0, x1, y0, y1 in boxes:
+        w = np.maximum(w, (P[:, 0] > x0) & (P[:, 0] < x1) & (P[:, 1] > y0) & (P[:, 1] < y1))
+    w = w * sst(d0, d1, P[:, 2])
+    dark = np.asarray(pal["shade"])[None] * 0.42
+    return P, N, (C + (dark - C) * (much * w)[:, None]).astype(np.float32), (O * (1 - 0.8 * w)).astype(np.float32), I
+
+
+def clean(mesh, least=8, g=None):
+    """without folds (a face that looks against its own normals: its place is covered by its neighbours), without crumbs, and (g: the rock) without the faces of a cushion that lie in the rock's own surface"""
+    P, N, C, O, I = mesh
+    f = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])
+    I = I[(f * N[I].mean(1)).sum(1) > 0]
+    if g is not None:
+        I = I[(g.at(P)[I] > 0.006).any(1)]
+    return tidy(P, N, C, O, islands(P, I, least))
+
+
+def apart(c, r, near=0.006):
+    """without the faces of a cushion that lie in one plane with a face of the rock (the two would flicker)"""
+    from mathutils.bvhtree import BVHTree
+    P, N, C, O, I = c
+    t = BVHTree.FromPolygons(r[0].tolist(), r[4].tolist())
+    f = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])
+    f /= np.maximum(np.linalg.norm(f, axis=1, keepdims=True), 1e-9)
+    keep = np.ones(len(I), bool)
+    for i, T in enumerate(I):
+        for w in ((1 / 3, 1 / 3, 1 / 3), (0.8, 0.1, 0.1), (0.1, 0.8, 0.1), (0.1, 0.1, 0.8), (0.45, 0.45, 0.1), (0.1, 0.45, 0.45), (0.45, 0.1, 0.45)):
+            _, n, _, d = t.find_nearest((np.array(w) @ P[T]).tolist(), 0.02)
+            if n is not None and d < near and abs(float(np.dot(f[i], n))) > 0.985:
+                keep[i] = False
+                break
+    return tidy(P, N, C, O, I[keep])
+
+
+def lies_flat(W, flat=0.42):
+    """for a cushion's where(): > 0 where the rock under it is flat enough to carry it, so none hangs in rags on a face that only leans back"""
+    ny = np.gradient(W.g.D, W.g.v, axis=1).astype(np.float32)
+    ny = (ny + np.roll(ny, 1, 1) + np.roll(ny, -1, 1)) / 3
+
+    def f(x):
+        i = np.searchsorted(W.ax[0], np.asarray(x).ravel() - 1e-4)
+        return 0.9 * (ny[int(i[0]):int(i[-1]) + 1] - flat)
+    return f
+
+
+def foot(W, wide=7.8, deep=0.95):
+    """what stands out farther than the ledge of the world below gets an underside of its own"""
+    W.cut(Block(-13, -wide, -4, -0.10, 6, sl=0, sr=0, st=0, sb=0, rr=-0.3, swell=0, fac=0, e=0.12), Block(wide, 13, -4, -0.10, 6, sl=0, sr=0, st=0, sb=0, rl=-0.3, swell=0, fac=0, e=0.12), k=0.16)
+    W.cut(Block(-13, 13, -4, -0.10, 6, sl=0, sr=0, st=0.25, sb=0, swell=0, fac=0, e=0.12, more=[((0, 0, -1), (0, 0, deep))]), k=0.16)

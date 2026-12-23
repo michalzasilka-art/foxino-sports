@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rock import Block, Stone, Wall, shade, smax, sst, noise, hexl  # noqa
 from dress import write_glb, rock_mesh, cushion_mesh, parts, Both, NATURE  # noqa
 from rules import Rules, LANES, ME, ROW  # noqa
-from forms import Arch, spin, join  # noqa
+from forms import Arch, gloom, clean, apart, lies_flat, foot, spin, join  # noqa
 import plants  # noqa
 A = sys.argv[sys.argv.index("--") + 1:]
 OUT, TRIS, VOX = A[0], int(A[1]) if len(A) > 1 else 24000, float(A[2]) / 100 if len(A) > 2 else 0.06
@@ -31,14 +31,14 @@ W.add(B(0.42, 3.10, -2, 3.05, -0.05, ty=-0.015, rt=-0.22, cut=dict(tl=(0.45, 0.6
       B(0.28, 3.06, 10.70, 12.55, -0.03, sb=0.55, rb=0.10, rt=-0.10, cut=dict(bl=(0.4, 0.4), br=(0.35, 0.3)), **P_),
       B(0.20, 3.10, 10.92, 11.32, 0.16, st=0.06, sb=1.4, sl=0.9, sr=0.9, e=0.06, fac=0.03, rb=0.06, cut=dict(bl=(0.5, 0.14))),
       B(0.32, 2.90, 12.25, 19.5, -0.08, rb=-0.10, cut=dict(bl=0.3), **P_))
-W.cut(B(0.30, 3.12, 9.66, 10.76, 0.6, sl=-0.25, sr=-0.25, st=-0.45, sb=-0.10, back=-1.15, e=0.10, swell=0, rt=0.12, rb=-0.12, more=[((0, 0, -1), (0, 0, -1.12))]), k=0.12)     # the crevasse
+W.cut(B(0.30, 3.12, 9.66, 10.76, 0.6, sl=-0.25, sr=-0.25, st=-0.45, sb=-0.10, e=0.10, swell=0, fac=0, rt=0.12, rb=-0.12, more=[((0, 0, -1), (0, 0, -1.62))]), k=0.12)     # the crevasse
 
 # --- the cave: a block that stands out between the two middle routes, hollow, with a brow over it
 W.add(B(-1.06, 0.98, 5.30, 9.75, 0.62, tx=0.03, ty=0.03, sl=0.30, sr=0.34, sb=0.8, rt=0.22, rb=-0.10, cut=dict(bl=(0.4, 0.5), br=(0.5, 0.4), tl=0.35), e=0.13, fac=0.12),
       B(-1.12, 0.90, 9.05, 9.95, 0.95, tx=0.05, st=0.35, sb=0.55, sl=0.35, sr=0.40, rt=0.25, rb=0.10, cut=dict(bl=(0.2, 0.3), br=(0.25, 0.35)), e=0.10, fac=0.10),
       B(-1.04, 0.90, 5.75, 6.52, 0.86, st=0.03, sb=0.7, sl=0.35, sr=0.4, rb=0.12, cut=dict(bl=(0.3, 0.4), br=(0.35, 0.3)), e=0.09, fac=0.05))
 W.cut(Arch(-0.12, 6.50, 7.35, 0.80, 1.55, d0=-1.75, e=0.16, wob=0.20, flare=0.05, seed=4, lean=0.05), k=0.16)
-W.cut(Arch(0.30, 6.50, 7.10, 0.55, 0.70, d0=-1.2, e=0.14, wob=0.12, flare=0.05, seed=9), k=0.20)
+W.cut(Arch(0.20, 6.50, 7.10, 0.50, 0.70, d0=-1.2, e=0.14, wob=0.08, flare=0.03, seed=9), k=0.20)
 # under it and over it, on his left
 W.add(B(-0.98, 0.30, -2, 2.70, 0.74, tx=0.10, ty=-0.04, sl=0.45, sr=0.30, st=0.30, rt=-0.35, cut=dict(tr=(0.4, 0.3)), e=0.10, fac=0.16),
       B(-0.90, 0.02, 2.2, 5.6, 0.40, tx=-0.10, sl=0.4, sr=0.24, rt=0.7, rl=0.03, e=0.09, fac=0.12),
@@ -83,28 +83,43 @@ W.soften(0.014, 1.2, 3)
 D = dict(st=0.03, fac=0.10, nf=2, e=0.09)
 W.add(B(-1.00, 0.86, 16.60, 17.5, 1.10, tx=0.08, sb=0.8, sl=0.4, sr=0.34, rb=0.22, cut=dict(bl=0.35, br=0.4), **D), B(2.56, 3.95, 16.65, 17.5, 1.02, tx=-0.08, sb=0.8, sl=0.4, sr=0.36, rb=-0.25, cut=dict(bl=0.4, br=0.3), **D),
       B(-4.05, -2.42, 16.6, 17.5, 1.18, tx=0.08, sb=0.8, sl=0.36, sr=0.4, rb=0.22, cut=dict(bl=0.4, br=0.4), **D), B(5.42, 8.2, 16.5, 17.5, 1.30, tx=-0.08, sb=0.7, sl=0.4, sr=0.8, rb=-0.18, cut=dict(bl=0.5, tr=0.5), **D),
-      B(-8.0, -5.38, 16.6, 17.5, 1.22, tx=0.08, sb=0.7, sl=0.8, sr=0.4, rb=0.18, cut=dict(br=0.5, tl=0.5), **D), B(-7.2, 7.4, 17.05, 17.5, 0.16, st=0.03, sb=0.7, fac=0.03))
+      B(-8.0, -5.38, 16.6, 17.5, 1.22, tx=0.08, sb=0.7, sl=0.8, sr=0.4, rb=0.18, cut=dict(br=0.5, tl=0.5), **D), B(-7.2, 7.4, 16.80, 17.5, 0.16, st=0.03, sb=0.7, fac=0.03))
 W.over(lambda X, Y: np.where(Y > 17.5, -0.6 - 0.0 * X, 9.0), 0.03, 1)
+foot(W)
 R.apply(W)
 print("volume", W.g.n, round(time.time() - t0, 1), flush=True)
 
 
 # --- snow: thick on every step between the routes, none by the fire
+FLAT = lies_flat(W, 0.24)
+
+
 def grows(x, y, d):
     m = np.where(y > 17.2, 0.3, 0.26 + 0.12 * noise(x / 1.6, y / 0.9, 0 * d, 5))
     fire = np.sqrt((x + 0.05) ** 2 + (0.8 * (y - 6.9)) ** 2) - 0.95
-    return np.minimum(np.minimum(np.minimum(m, R.no_cushion(x, y, d)), 0.8 * (d + 0.75)), np.maximum(fire, 0.6 * (y - 8.6)))
+    return np.minimum(np.minimum(np.minimum(np.minimum(m, FLAT(x)), R.no_cushion(x, y, d)), 0.8 * (d + 0.75)), np.maximum(fire, 0.6 * (y - 8.6)))
 
 
 G = W.cushion(0.42, 0.17, grows, puff=0.11)
-hidden = lambda P: (P[:, 2] < -2.35) | (P[:, 1] < -0.75) | (P[:, 1] > 17.95)
+hidden = lambda P: (P[:, 2] < -2.35) | (P[:, 1] < -0.36) | (P[:, 1] > 17.95)
 near = Both(W.g, lambda P: P[:, 1] + 0.05)
-rock = rock_mesh(W, TRIS, hidden, pal=PAL, near=near)
-snow = cushion_mesh(W, G, int(TRIS * 0.42), hidden, pal=PAL, near=near, least=26)
-# where no thick snow may lie (routes, small steps) the rock itself is white on top
-P, N, C = rock[0], rock[1], rock[2]
-w = sst(0.42, 0.72, N[:, 1] + 0.10 * noise(P[:, 0] / 0.35, P[:, 1] / 0.35, P[:, 2] / 0.35, 31)) * sst(0.75, 1.15, np.hypot(P[:, 0], 0.8 * (P[:, 1] - 6.9)))
-rock = (P, N, (C + (PAL["grass"] * 0.96 - C) * w[:, None]).astype(np.float32), rock[3], rock[4])
+def skins(n, least=26):
+    r, c = rock_mesh(W, n, hidden, pal=PAL, near=near), cushion_mesh(W, G, int(n * 0.30), hidden, pal=PAL, near=near, least=least)
+    r = gloom(gloom(r, [(-1.0, 0.9, 6.4, 9.4)], PAL, much=0.55), [(-1.3, 3.4, 9.4, 11.0)], PAL, d0=-0.12, d1=-0.80, much=0.72)
+    P, N, C, O, I = r                                                                           # where no thick snow may lie (routes, small steps) the rock itself is white on top
+    w = sst(0.34, 0.80, N[:, 1] + 0.10 * noise(P[:, 0] / 0.5, P[:, 1] / 0.5, P[:, 2] / 0.5, 31)) * sst(0.75, 1.15, np.hypot(P[:, 0], 0.8 * (P[:, 1] - 6.9))) * sst(-0.9, -0.3, P[:, 2])
+    for k in range(2):                                                                          # a soft edge, not a row of teeth
+        a, m = np.zeros(len(P)), np.zeros(len(P))
+        for u, v in ((0, 1), (1, 2), (2, 0)):
+            np.add.at(a, I[:, u], w[I[:, v]]), np.add.at(a, I[:, v], w[I[:, u]]), np.add.at(m, I[:, u], 1), np.add.at(m, I[:, v], 1)
+        w = 0.5 * w + 0.5 * a / np.maximum(m, 1)
+    w = sst(0.10, 0.75, w)
+    r = clean((P, N, (C + (PAL["grass"] * 0.96 - C) * w[:, None]).astype(np.float32), O, I))
+    return r, apart(clean(c, least // 2, W.g), r)
+
+
+rock, snow = skins(TRIS)
+rock_low, snow_low = skins(int(TRIS * 0.42), 12)                                              # for weak phones
 print("rock", len(rock[4]), "snow", len(snow[4]), round(time.time() - t0, 1), flush=True)
 
 # --- icicles: rows along the lower front edges of what hangs out, long and short by turns
@@ -116,6 +131,7 @@ under = (Nr[:, 1] < -0.35) & (lane > 0.84) & (Pr[:, 2] > 0.15) & (W.g.at(Pr + np
 fire = np.hypot(Pr[:, 0], Pr[:, 1] - 7.2) < 1.35
 spot = np.where(under & ~fire)[0]
 rs.shuffle(spot)
+spot = sorted(spot, key=lambda i: not (abs(Pr[i, 0]) < 1.0 and 5.0 < Pr[i, 1] < 6.3))              # first the ones under the cave
 took, seats = [], []
 for i in spot:
     p = Pr[i]
@@ -123,10 +139,10 @@ for i in spot:
         continue
     seats.append(p)
 for p in seats:
-    n = rs.randint(4, 8)
+    n, row = rs.randint(5, 8), []
     for k in range(n):
         x = p[0] + (k - (n - 1) / 2) * rs.uniform(0.13, 0.17)
-        if min(abs(x - q) for q in LANES) < 0.80 or not R.free(x, p[1] - 0.3):
+        if abs(x) > 9.1 or min(abs(x - q) for q in LANES) < 0.80 or not R.free(x, p[1] - 0.3):
             continue
         hit = None
         for d in np.arange(p[2] + 0.12, p[2] - 0.30, -0.04):                                    # the front edge over this place
@@ -139,6 +155,8 @@ for p in seats:
         if hit is None or hit[0] <= p[1] - 0.5:
             continue
         y, d = hit
+        if W.g.at(np.array([[x, y + 0.055, d - 0.01]]))[0] > -0.015:
+            continue
         L, r = rs.uniform(0.22, 0.40) * (1.7 if k % 3 == 1 else 1.0), rs.uniform(0.040, 0.058)
         free = 0
         while free < L + 0.1 and W.g.at(np.array([[x, y - free - 0.04, d]]))[0] > 0:
@@ -147,11 +165,21 @@ for p in seats:
         if L < 0.12:
             continue
         r *= 0.7 + 0.8 * L
-        ice.append(spin(x, y - L, d - 0.01, [(0.0, 0.0), (r * 0.55, L * 0.36), (r * 1.0, L * 0.80), (r * 1.7, L + 0.07)], 6, ["#ffffff", "#d9efff", "#b9dbf6", "#e4effb"], o=min(1.0, O_at((x, y - L / 2, d + 0.1)) + 0.15)))
+        row.append(spin(x, y - L, d - 0.01, [(0.0, 0.0), (r * 0.55, L * 0.36), (r * 1.0, L * 0.80), (r * 1.7, L + 0.07)], 6, ["#ffffff", "#d9efff", "#b9dbf6", "#e4effb"], o=min(1.0, O_at((x, y - L / 2, d + 0.1)) + 0.15)))
+    if len(row) > 2:                                                                            # a row, never one alone
+        ice += row
 print("icicles", len(ice), round(time.time() - t0, 1), flush=True)
 
 # --- the camp in the cave: stones round the fire, logs, a kettle, a small lantern
 FX, FY, FD = 0.0, 6.52, 0.42
+
+
+def ground(x, d, y=6.9):
+    while W.g.at(np.array([[x, y, d]]))[0] > 0 and y > 6.2:
+        y -= 0.01
+    return y
+
+
 camp = []
 
 
@@ -187,14 +215,15 @@ def tube(p, q, r0, r1, col, end, n=8, o=0.9):
 for i in range(8):                                                                             # stones: small round things, half sunk
     a = 2 * np.pi * i / 8 + 0.2
     s = 0.085 * (0.85 + 0.3 * ((i * 37) % 10) / 10)
-    camp.append(spin(FX + 0.31 * np.cos(a), FY - 0.03, FD + 0.24 * np.sin(a), [(s * 0.9, 0), (s * 1.15, s * 0.5), (s * 0.95, s * 1.1), (s * 0.45, s * 1.45), (0, s * 1.5)], 7, ["#4a5069", "#67718c", "#8592ae", "#9fadc9", "#a9b8d2"], o=0.8))
+    camp.append(spin(FX + 0.31 * np.cos(a), ground(FX + 0.31 * np.cos(a), FD + 0.24 * np.sin(a)) - 0.035, FD + 0.24 * np.sin(a), [(s * 0.9, 0), (s * 1.15, s * 0.5), (s * 0.95, s * 1.1), (s * 0.45, s * 1.45), (0, s * 1.5)], 7, ["#4a5069", "#67718c", "#8592ae", "#9fadc9", "#a9b8d2"], o=0.8))
 for a, l in ((0.3, 0.20), (1.35, 0.19), (2.4, 0.21)):
     camp.append(tube((FX - l * np.cos(a), FY + 0.05, FD - l * 0.8 * np.sin(a)), (FX + l * np.cos(a), FY + 0.11, FD + l * 0.8 * np.sin(a)), 0.042, 0.038, "#6b4632", "#d9a873"))
-for x, y, d, L in ((-0.62, 6.58, 0.02, 0.34), (-0.52, 6.58, -0.10, 0.34), (-0.57, 6.67, -0.04, 0.34)):   # firewood by the wall
+for x, y, d, L in ((-0.62, ground(-0.6, 0.0) + 0.035, 0.02, 0.34), (-0.52, ground(-0.5, -0.1) + 0.035, -0.10, 0.34), (-0.57, ground(-0.56, -0.05) + 0.100, -0.04, 0.34)):   # firewood by the wall
     camp.append(tube((x - 0.1, y, d + L / 2), (x + 0.02, y, d - L / 2), 0.050, 0.050, "#7a5038", "#e0b27e"))
-glow = [spin(0.56, 6.55, 0.18, [(0.045, 0.045), (0.060, 0.07), (0.060, 0.15), (0.045, 0.175)], 8, ["#ffb84a", "#ffd873", "#ffe9a6", "#ffcf5e"])]
-camp.append(spin(0.56, 6.51, 0.18, [(0.0, 0.0), (0.085, 0.0), (0.085, 0.03), (0.05, 0.055)], 8, ["#3a2f66", "#3a2f66", "#54479a", "#54479a"], o=0.9))
-camp.append(spin(0.56, 6.51, 0.18, [(0.055, 0.205), (0.085, 0.21), (0.05, 0.26), (0.02, 0.275), (0.0, 0.30)], 8, ["#54479a", "#54479a", "#3a2f66", "#54479a", "#54479a"], o=0.9))
+LY = ground(0.56, 0.18) - 0.012
+glow = [spin(0.56, LY + 0.04, 0.18, [(0.045, 0.045), (0.060, 0.07), (0.060, 0.15), (0.045, 0.175)], 8, ["#ffb84a", "#ffd873", "#ffe9a6", "#ffcf5e"])]
+camp.append(spin(0.56, LY, 0.18, [(0.0, 0.0), (0.085, 0.0), (0.085, 0.03), (0.05, 0.055)], 8, ["#3a2f66", "#3a2f66", "#54479a", "#54479a"], o=0.9))
+camp.append(spin(0.56, LY, 0.18, [(0.055, 0.205), (0.085, 0.21), (0.05, 0.26), (0.02, 0.275), (0.0, 0.30)], 8, ["#54479a", "#54479a", "#3a2f66", "#54479a", "#54479a"], o=0.9))
 
 # --- small dark firs that hold out in the snow
 b, rs = plants.Bag(), np.random.RandomState(12)
@@ -208,7 +237,7 @@ def floor(x, y, d):
 
 
 plants.PIN0, plants.PIN1 = hexl("#1f4a4c"), hexl("#3d7a6c")
-for x, y, d, H in ((-3.30, 10.3, 0.55, 1.15), (3.36, 9.6, 0.42, 1.0), (7.3, 11.8, 0.85, 1.6), (-7.0, 7.6, 0.5, 1.5), (-0.35, 12.9, 0.25, 0.9), (3.4, 2.1, 0.15, 0.95), (-7.2, 18.0, 0.6, 1.7), (7.2, 18.0, 0.5, 1.5)):
+for x, y, d, H in ((-3.30, 10.3, 0.55, 1.15), (3.36, 9.6, 0.42, 1.0), (7.3, 11.8, 0.85, 1.6), (-7.0, 7.6, 0.5, 1.5), (3.62, 2.1, -0.08, 0.72), (-7.2, 18.0, 0.6, 1.7), (7.2, 18.0, 0.5, 1.5)):
     if R.free(x, y) or d < 0.3:
         y = floor(x, y, d)
         plants.pine(b, (x, y - 0.04, d), H, rs, o=O_at((x, y + 0.6, d + 0.3)))
@@ -217,7 +246,8 @@ print("leaf", len(leaf[3]), "camp", sum(len(m[4]) for m in camp), "ice", sum(len
 
 os.makedirs(OUT, exist_ok=True)
 CX, CY = (-3.2, 0.35, 3.3), (3.5, 7.0, 10.5, 14.0)
-stuff = [("M_ToyStone", join(rock, *camp)), ("M_ToyGrass", join(snow, *ice)), ("M_ToyLeaf", (leaf[0], leaf[1], leaf[2][:, :3], leaf[2][:, 3], leaf[3])), ("M_ToyGlow", join(*glow))]
-write_glb(os.path.join(OUT, "wall-3.glb"), parts("W3", stuff, CX, CY), {"M_ToyStone": {}, "M_ToyGrass": {}, "M_ToyLeaf": dict(double=True), "M_ToyGlow": {}})
+for tag, r, c in (("", rock, snow), ("-low", rock_low, snow_low)):
+    stuff = [("M_ToyStone", join(r, *camp)), ("M_ToyGrass", join(c, *ice)), ("M_ToyLeaf", (leaf[0], leaf[1], leaf[2][:, :3], leaf[2][:, 3], leaf[3])), ("M_ToyGlow", join(*glow))]
+    write_glb(os.path.join(OUT, "wall-3%s.glb" % tag), parts("W3", stuff, CX, CY), {"M_ToyStone": {}, "M_ToyGrass": {}, "M_ToyLeaf": dict(double=True), "M_ToyGlow": {}})
 R.check(W)
 print("done", round(time.time() - t0, 1), flush=True)
