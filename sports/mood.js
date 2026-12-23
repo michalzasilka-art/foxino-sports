@@ -97,9 +97,11 @@ export function makeMood({ scene, renderer, hemi, sun, rim, post, sunDir, onFog 
     if (post && post.setGrade) { const g = {}; for (const n of GR) g[n] = L(A.grade[n] ?? 0, B.grade[n] ?? 0); g.blur = 0; post.setGrade(g); }
   }
   const _c = Array.from({ length: 9 }, () => new THREE.Color());
+  let envRT = null;
   function env() {   // the reflections (water, ice, shiny gear) from this sky
     try { const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), m2 = mesh.clone(); if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere(); m2.geometry = new THREE.SphereGeometry(mesh.geometry.boundingSphere.radius, 16, 8); es.add(m2);   // (2026-12-18: a 256-tri copy of the sky for the six cube faces, not the 2.2k one: the full sky cost 13k triangles in the frame a mood change ends)
-      const old = scene.environment; scene.environment = pm.fromScene(es, 0.0, 0.1, 200).texture; pm.dispose(); m2.geometry.dispose(); if (old && old.dispose && old !== scene.environment) old.dispose(); } catch (e) {}
+      const old = scene.environment, rt = pm.fromScene(es, 0.0, 0.1, 200); scene.environment = rt.texture; pm.dispose(); m2.geometry.dispose();
+      if (envRT) envRT.dispose(); else if (old && old.dispose) old.dispose(); envRT = rt; } catch (e) {}   // (23 Dec 2026: the whole target is given back, not only its picture: before, every change of the sky left 768 x 1024 and its depth on the graphics chip, 9 MB)
   }
   write(1); env();
   return {
