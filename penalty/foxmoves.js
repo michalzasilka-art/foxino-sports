@@ -31,6 +31,17 @@ function player(H, buf, base, fox) {
     ball(out) { const h = P.info && P.info.held; return h && P.t >= h[0] - 1e-3 && P.t <= h[1] + 1e-3 ? fox.root.localToWorld(out.copy(ballP).multiplyScalar(SC)) : null; },
     // tennis: puts the racket (origin in the grip, head along +Y, strings facing +-Z; a child of the scene) into his right hand; its size stays yours
     racket(o) { const g = H.grip, b = fox.bones.RightHand; if (!g) return o; b.updateWorldMatrix(true, false); b.localToWorld(o.position.set(g[0], g[1], g[2])); b.getWorldQuaternion(o.quaternion).multiply(q1.set(g[3], g[4], g[5], g[6])); return o; },
+    // for a mover that mixes moves itself (sports/tennis/tennis2move.js): read(name, t, o) fills o.q (22 x 4, order P.bones), o.p (hips), o.x (4 x fingers, ball) and touches no bone; put(o, name, t) writes them
+    bones: B, dur: (name) => H.moves[name].T,
+    read(name, t, o) {
+      const m = H.moves[name], last = m.n - 1; let x = t / m.T * last; x = m.loop ? ((x % last) + last) % last : Math.max(0, Math.min(last, x)); const f = Math.min(Math.floor(x), last - 1), u = x - f, a = base + m.at + f * H.step, b = a + H.step;
+      for (let k = 0; k < 3; k++) o.p[k] = (V.getInt16(a + 2 * k, true) * (1 - u) + V.getInt16(b + 2 * k, true) * u) / 16384; for (let i = 0; i < N; i++) { quat(a + 6 + 6 * i, q0).slerp(quat(b + 6 + 6 * i, q1), u); q0.toArray(o.q, 4 * i); }
+      const e = H.step - 10; for (let k = 0; k < 4; k++) o.x[k] = (V.getUint8(a + e + 6 + k) * (1 - u) + V.getUint8(b + e + 6 + k) * u) / 200; for (let k = 0; k < 3; k++) o.x[4 + k] = (V.getInt16(a + e + 2 * k, true) * (1 - u) + V.getInt16(b + e + 2 * k, true) * u) / 8192; return o;
+    },
+    put(o, name, t) {
+      P.name = name; P.info = H.moves[name]; P.t = P.info.loop ? ((t % P.info.T) + P.info.T) % P.info.T : t; hips.position.fromArray(o.p); nowP.copy(hips.position); for (let i = 0; i < N; i++) { B[i].quaternion.fromArray(o.q, 4 * i); now[i].copy(B[i].quaternion); } for (let k = 0; k < 4; k++) curl[k] = o.x[k]; ballP.fromArray(o.x, 4);
+      for (const g of F) g.b.quaternion.copy(g.rest).multiply(q0.setFromAxisAngle(ax.copy(g.ax), g.most * curl[g.k]));
+    },
     pose() {
       const m = P.info, last = m.n - 1; let x = P.t / m.T * last; x = m.loop ? ((x % last) + last) % last : Math.max(0, Math.min(last, x)); const f = Math.min(Math.floor(x), last - 1), u = x - f, a = base + m.at + f * H.step, b = a + H.step, w = P.fade > 0 ? ss(P.ft / P.fade) : 1;
       p0.set(V.getInt16(a, true), V.getInt16(a + 2, true), V.getInt16(a + 4, true)); p1.set(V.getInt16(b, true), V.getInt16(b + 2, true), V.getInt16(b + 4, true)); nowP.copy(p0.lerp(p1, u).multiplyScalar(1 / 16384)); if (w < 1) nowP.lerp(fromP, 1 - w); hips.position.copy(nowP);

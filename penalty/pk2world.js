@@ -6,7 +6,7 @@ import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { toyMaterial, applyToy, WORLDS } from '/sports/toy/toykit.js?v=4';
 import { MOODS } from '/sports/mood.js?v=4';
 import { makeSnowfall } from '/sports/xmas.js?v=3';
-import { makeCrowd } from '/sports/toy/crowd/toycrowd.js?v=1';
+import { makeCrowd } from '/sports/toy/crowd/toycrowd2.js?v=3';
 import { G } from './pk2cam.js?v=1';
 
 const MODEL_V = 3, XMAS = /^(Tree|Presents|Garland|Snow)/, V3 = THREE.Vector3;
@@ -50,7 +50,7 @@ export async function makeWorld(E, o = {}) {
   // ---------- the people: Foxino's side of the ground in orange and purple, Rob's in turquoise
   const seatsOf = (test) => { const rnd = ((a) => () => { a = (a * 16807) % 2147483647; return a / 2147483647; })(7), S = []; for (const R of info.rows) for (const at of (info.pieces[R.piece] || { places: [] }).places) { const side = sideOf(at), w = R.r ? R.r * (R.a1 - R.a0) : R.x1 - R.x0, gap = (R.step || 0.62) * (R.piece[0] === 'U' ? 1.42 : 1.3), n = Math.floor(w / gap), c = Math.cos(at.turn), s = Math.sin(at.turn); for (let i = 0; i < n; i++) { const t = (i + 0.5 + (rnd() - 0.5) * 0.3) / n, skip = rnd() < 0.05; let x, z, f = at.turn; if (R.r) { const b = R.a0 + (R.a1 - R.a0) * t; x = R.r * Math.sin(b); z = -R.r * Math.cos(b); f -= b; } else { x = R.x0 + (R.x1 - R.x0) * t; z = R.z; } if (skip || !test(side)) continue; const X = at.x + x * c + z * s, Z = at.z - x * s + z * c;
         S.push({ x: X, y: R.y, z: Z, face: f, u: (Math.atan2(X, Z - 24.5) / (Math.PI * 2) + 1) % 1, team: rnd() < 0.86 ? (X < 0 ? 0 : 1) : X < 0 ? 1 : 0 }); } } return S; };
-  const crowd = (test, seed) => makeCrowd(E, seatsOf(test), { toyMaterial, season: 'summer', colors: 'penalties', low, seed, block: 14, ...(low ? {} : { dist: { near: 9 } }) }), CR = [crowd((s) => s === 'back', 1), crowd((s) => s !== 'back', 2)]; W.crowds = CR; W.seats = CR[0].seats.length + CR[1].seats.length;
+  const crowd = (test, seed) => makeCrowd(E, seatsOf(test), { toyMaterial, season: 'summer', colors: 'penalties', low, seed }), CR = [crowd((s) => s === 'back', 1), crowd((s) => s !== 'back', 2)]; W.crowds = CR; W.seats = CR[0].seats.length + CR[1].seats.length;
   for (const k of ['cheer', 'mood', 'wave', 'sing', 'hush']) W[k] = (...a) => { for (const c of CR) c[k](...a); };
 
   // ---------- falling snow, a little: soft flakes in the late sun

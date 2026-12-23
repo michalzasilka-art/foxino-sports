@@ -16,7 +16,7 @@ import { makeToyFx } from '../toy/toyfx.js?v=5';
 import { makeFastAsk } from '../toy/toyask.js?v=3';
 import { makeScreens } from '../toy/toyui.js?v=2';
 import { makePodium } from '../toy/toypodium.js?v=3';
-import { hallLight, makeHall, HALL_SUN } from './dt2hall.js?v=1';
+import { hallLight, makeHall, HALL_SUN } from './dt2hall.js?v=2';
 import { makeSound } from './dt2snd.js?v=1';
 import { makeLife } from '../toy/toylife.js?v=1';
 
@@ -277,7 +277,7 @@ export default {
     LN = makeLines(); S.cam = E.camera; [S.p1, S.p2, S.p3] = [0, 0, 0].map(() => new THREE.Vector3()); UI = makeScreens(E, { game: 'darts' }); FA = makeFastAsk(E, { total: NQ, burst: 'confetti', gap: 0, onPick: (k) => { if (T[k] && T[k].g.visible) T[k].pulse = 1; } });   // (a tap on a card shows where its ring hangs)
     if (FA.warmFx) FA.warmFx(); FX = makeToyFx(E, { low: LOW }); FX.warm(); SND = makeSound(); BL = TK.makeBlobs(E.scene, 6, { opacity: 0.45 }); POD = makePodium(E, { x: 0, y: 0, z: 2.5, yaw: 0, FX }); makeColumn();
     addEventListener('pointerdown', (e) => { if (e.target && e.target.closest && e.target.closest('button, .packcard, #start, #end, .fsq')) return; S.tapQ = true; }, { passive: true }); addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) S.tapQ = true; });
-    S.marks = Array.from({ length: NQ - 1 }, (_, i) => (i + 1) / NQ); this.reset(E); window.DT2 = { S, H, FA, FX, UI, SND, POD, T, LN, V: measure, E, cut: (n) => cut(E, n), play };
+    S.marks = Array.from({ length: NQ - 1 }, (_, i) => (i + 1) / NQ); await (H.crowd && H.crowd.ready); this.reset(E); window.DT2 = { S, H, FA, FX, UI, SND, POD, T, LN, V: measure, E, cut: (n) => cut(E, n), play };
   },
   reset(E) {
     Object.assign(S, { phase: 'menu', qi: 0, q: null, tapQ: false, sweep: null, guest: null, walking: false, showQ: S.players.filter((P) => P.ai), log: [], star: 0, wait: '' }); S.dq.clear(); S.dt.clear(); E.slow = 1; if (FA) FA.reset(); if (POD) POD.hide(); if (FX) FX.clear();
