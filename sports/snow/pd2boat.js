@@ -1,7 +1,7 @@
 // FOXINO SPORTS · PADDLING, the new one (23 Dec 2026, C1): the five dragon boats with their crews. A boat lies on the waves (bow and stern each on its own piece of water), surges with
 // every stroke, leans with its crew. Foxino sits at the back in the middle, his six in front of him, the drummer in the bow looks back at them, before him the dragon's head.
 // Models: Blender D (models/paddling2/boats.glb). As long as one is missing, a grey-box shape takes its place.
-import { toyMaterial, roundBox, paint } from '../toy/toykit.js?v=3';
+import { toyMaterial, roundBox, paint } from '../toy/toykit.js?v=4';
 import { makeRower, CREW, PULL } from './pd2row.js?v=1';
 import { hullHalf } from './pd2water.js?v=1';
 
@@ -49,7 +49,7 @@ export function makeFleet(E, C, W, o = {}) {
     crew.forEach((c, k) => { c.off = [0.62, -0.7, 0.35, -0.3, 0.95, -0.9, 0.5][k] * (i % 2 ? -1 : 1); }); b.drummer.off = 0; for (let k = 0; k < 7; k++) b.blades.push({ in: false, p: V(), v: V(), top: V(), low: V(), side: k < 6 ? crew[k].side : -1 }); boats.push(b); W.boats[i] = b;
   });
   // where a paddle is: top = the top hand, low = the low hand, both in the boat's metres
-  const place = (b, k, top, low) => { const B = b.blades[k]; B.top.copy(top); B.low.copy(low); up.copy(top).sub(low).normalize(); right.crossVectors(up, Z).normalize(); fwd.crossVectors(right, up); m4.makeBasis(right, up, fwd).setPosition(p.copy(top).addScaledVector(up, PADDLE.over)); m4.premultiply(mB); p.copy(low).applyMatrix4(mB); if (p.distanceToSquared(E.camera.position) < 2.2) m4.makeScale(0, 0, 0);   /* (a blade right in front of the lens is only a stripe across the picture) */ PM[b.i].setMatrixAt(k, m4); B.p.copy(low).addScaledVector(up, -(PADDLE.len - PADDLE.over - low.distanceTo(top) - 0.18)).applyMatrix4(mB); };
+  const place = (b, k, top, low) => { const B = b.blades[k]; B.top.copy(top); B.low.copy(low); up.copy(top).sub(low).normalize(); right.crossVectors(up, Z).normalize(); fwd.crossVectors(right, up); m4.makeBasis(right, up, fwd).setPosition(p.copy(top).addScaledVector(up, PADDLE.over)); m4.premultiply(mB); p.copy(low).applyMatrix4(mB); if (p.distanceToSquared(E.camera.position) < 2.2 || (b.clear && (k === 4 || k === 5))) m4.makeScale(0, 0, 0);   /* (a blade right in front of the lens is only a stripe across the picture) */ PM[b.i].setMatrixAt(k, m4); B.p.copy(low).addScaledVector(up, -(PADDLE.len - PADDLE.over - low.distanceTo(top) - 0.18)).applyMatrix4(mB); };
   // the light models cast the shadows, also of the boat whose fine model is on screen: in the picture they draw nothing then, in the shadow map everything
   const caster = (r, b) => r && r.traverse((m) => { if (!m.isMesh) return; m.castShadow = true; m.userData.noCast = false; const g = m.geometry, n = g.index ? g.index.count : g.attributes.position.count; m.onBeforeRender = () => { g.setDrawRange(0, b.isNear || !b.seen ? 0 : n); }; m.onBeforeShadow = () => { g.setDrawRange(0, b.castFar ? n : 0); }; });
   for (const b of boats) { if (b !== boats[0]) PM[b.i].userData.noCast = true; if (b.M && b.M.far) { b.M.near.traverse((m) => { m.castShadow = false; m.userData.noCast = true; }); caster(b.M.far, b); } if (b.near) { b.near.castShadow = false; b.near.userData.noCast = true; caster(b.far, b); } }

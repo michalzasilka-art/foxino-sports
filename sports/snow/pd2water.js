@@ -2,7 +2,7 @@
 // foam at the shores, round the hulls and behind the boats; the sun glitters towards the lens. One mesh that turns with the lens, one draw call.
 // The same wave() is worked out here (for the boats) and on the graphics chip. The water stays out of the boats: it is not drawn inside a hull.
 //   const W = makeWater(E, C, { low });  W.wave(x, z) → height;  W.boats[i] = { x, z, a, v, on };  W.big = { x, z, t };  W.update(dt, camera);
-import { LIGHT } from '../toy/toykit.js?v=3';
+import { LIGHT } from '../toy/toykit.js?v=4';
 
 const HULL = { half: 4.9, wide: 0.66 };   // (the same shape as Blender D's hulls at the waterline)
 export const hullHalf = (z) => { const u = Math.min(1, Math.abs(z) / HULL.half); return HULL.wide * Math.pow(Math.max(0, 1 - Math.pow(u, 2.6)), 0.8); };

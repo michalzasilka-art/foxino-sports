@@ -2,7 +2,7 @@
 // sports. New on him: the life jacket of the jet ski and the white and purple headband of the poster (models/paddling2/foxgear.glb, made by blender/paddling2/foxgear.cjs for this body).
 //   const { g, R } = await loadFoxino(E, GL, { size, at });   g = his group (its origin is where he sits), R = the rower that moves him (pd2row.js)
 import { makeFoxinoGLB } from '/penalty/foxino-glb.js?v=3';
-import { applyToy, toyMaterial } from '../toy/toykit.js?v=3';
+import { applyToy, toyMaterial } from '../toy/toykit.js?v=4';
 import { makeRower, MIXAMO } from './pd2row.js?v=1';
 
 const KIT = { shirt: '#6a35c9', trim: '#ffffff', shorts: '#6a35c9', socks: '#ffffff', boots: '#ffc23a' };   // (as on the poster: purple shirt and shorts with a white edge; the orange is the life jacket)

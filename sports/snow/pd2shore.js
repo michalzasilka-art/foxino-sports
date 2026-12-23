@@ -1,7 +1,7 @@
 // FOXINO SPORTS · PADDLING, the new one (23 Dec 2026, C1): what moves at the edges of the course: the ropes with their floats, lying on the waves, and the waterfalls.
 //   const RP = makeRopes(E, { C, W, low });   RP.update(camera)      real ropes along the six lines, floats that ride the water; round ones near the lens, plain ones further off
 //   const WF = makeFalls(E, { C, W, FJ, low, falls });   WF.update(dt, camera, SP)      falls = [[s, side, how far up the slope, width]]; the water runs down over the land's own steps
-import { toyMaterial } from '../toy/toykit.js?v=3';
+import { toyMaterial } from '../toy/toykit.js?v=4';
 
 const hsh = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 
