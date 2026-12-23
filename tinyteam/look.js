@@ -20,7 +20,7 @@
 // SCREENS       CSS = the look of cards, buttons and pills (dark glass with a thin gold line): classes mg-glass, mg-paper, mg-btn
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { paint as shade, roundBox } from '/sports/toy/toykit.js?v=4';
-import { ROOMS } from './rooms.js?v=1';
+import { ROOMS } from './rooms.js?v=2';
 export { roundBox, ROOMS };
 
 const C3 = (c) => new THREE.Color(c), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
