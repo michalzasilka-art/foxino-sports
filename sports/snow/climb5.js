@@ -1536,7 +1536,7 @@ export default {
   async podium(E) {
     const P = S.pod || buildPodium(E), est = (R) => (R.fin ? R.finT : S.sumEst && S.sumEst.has(R) ? S.sumEst.get(R) : estFin(R));   /* (T1: the order the bar showed as it faded) */
     const list = [{ C: S.me, t: S.finT, name: 'YOU' }, ...others().map((R) => ({ C: R, t: est(R), name: R.name.toUpperCase() }))].sort((a, b) => a.t - b.t);
-    P.g.visible = true; S.phase = 'podium'; S.podT = 0; S.podFog = [E.scene.fog.near, E.scene.fog.far]; S.podList = list; S.podDone = false; if (S.H) { S.H.show(false); S.hOn = false; }
+    P.g.visible = true; ACT.reset(); S.phase = 'podium'; S.podT = 0; S.podFog = [E.scene.fog.near, E.scene.fog.far]; S.podList = list; S.podDone = false; if (S.H) { S.H.show(false); S.hOn = false; }
    
     for (const IM of [...S.holdIMs, ...(S.holdLo || []), S.jugIM]) IM.count = 0; for (const m of S.jugAll) m.visible = false;   // (the holds are below the edge now)
     E.snapCam();   // (a cut to the podium: a flight there would see the whole top of the mountain at once)
@@ -1681,10 +1681,9 @@ export default {
     // (B2B: the next holds come up 4-6 m over him: the camera steps back while they are far and comes in as he climbs to them, both always in the picture)
     S.zFar = (S.zFar || 0) + ((B2B && qq ? cl((qq.A - C.hr - 4) / 9, 0, 1) : 0) - (S.zFar || 0)) * Math.min(1, rdt * 2);
     zoomOut(pos, look, lerp(lerp(ZWf(), ZQ, S.zMix), ZFAR(), S.zFar)); pos.y = camFloor(pos.y);   // (v173: wide; a question zooms in a little)
-    if (top) { const P = C.B.hips.getWorldPosition(new THREE.Vector3()); pos.set(P.x + 1.3, P.y + 1.3, P.z - 5.6); look.set(P.x - 0.2, P.y + 1.25, P.z + 2.0); }
     if (S.phase === 'menu' || S.phase === 'ready') { pos.set(C.root.position.x + 1.2, 2.2, -7.5); look.set(C.root.position.x, 1.8, 0); }
     if (C.st === 'dyno' && !top) { const n = Math.sin(Math.PI * cl(C.p / 0.9, 0, 1)) * 0.42 * ((C.jugs.get(C.hr) || 0) > latAt(C, C.hr - 2) ? -1 : 1), x = pos.x - look.x, z = pos.z - look.z, c = Math.cos(n), d = Math.sin(n); pos.x = look.x + x * c + z * d; pos.z = look.z - x * d + z * c; pos.y -= 0.5 * Math.abs(n); }   // (a right answer: the camera swings round him a little while he flies: the depth shows)
-    const v = S.phase === 'climb' ? ACT.look(C, rdt) : null, fov = (f) => { E.camera.fov = isLand() ? f * 0.78 : f; E.camera.updateProjectionMatrix(); };
+    const v = S.phase === 'climb' ? ACT.look(C, rdt) : top ? ACT.top(C, rdt) : null, fov = (f) => { E.camera.fov = isLand() ? f * 0.78 : f; E.camera.updateProjectionMatrix(); };
     if (v) { E.cam(v.pos, v.look, v.k, v.fov); if (v.cut) { E.snapCam(); fov(v.fov); } return; }
     if (ACT.K.back) { E.snapCam(); fov(58); }
     E.cam(pos, look, gl ? 7 : 4, 58);

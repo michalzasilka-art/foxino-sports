@@ -85,7 +85,17 @@ export function makeAct(E, S, G) {
     // he falls: from above, the deep under him, then the game's camera goes down with him
     if (C.fall) { if (wasFall !== C.fall) { wasFall = C.fall; tFall = 0; } tFall += rdt; if (tFall < 1.15 && S.phase === 'climb') { C.B.hips.getWorldPosition(hip); if (tFall <= rdt * 1.5) { A0.copy(hip); } const v = set(A0.x - 0.95, A0.y + 1.7, -2.9, hip.x, Math.min(hip.y, A0.y - 0.6), -0.6, 9, 60); v.cut = tFall <= rdt * 1.5; view = 'fall'; deep(true, A0.y); hud(true); return v; } if (view === 'fall') back = true; }
     view = null; deep(false, 0); hud(false); if (back) { back = false; K.back = true; } else K.back = false; return null; }
-  const A0 = V(); let hudOff = false; if (!document.getElementById('actCss')) { const st = document.createElement('style'); st.id = 'actCss'; st.textContent = '#hrtRow,#clRace,#clHearts{transition:opacity .18s}body.act5 #hrtRow,body.act5 #clRace,body.act5 #clHearts{opacity:0!important}'; document.head.appendChild(st); }
+  // the top: first his face as he comes over the edge, the clouds under him; then the sun right behind him while he throws his arms up, and the lens draws back
+  const SUNP = V(), OFF = V(); let sunM = null, sumT = 0; const FACE = 1.5;
+  const rays = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, k: { value: 0 } }, vertexShader: 'varying vec2 p; void main() { p = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying vec2 p; uniform float t, k; void main() { float r = length(p), a = atan(p.y, p.x), f = max(0.0, 1.0 - r); float s = 0.5 + 0.5 * sin(a * 9.0 + t * 0.35), q = 0.5 + 0.5 * sin(a * 14.0 - t * 0.22 + 1.3); float g = f * f * f * 0.95 + f * f * (s * s * 0.34 + q * q * q * 0.26) * smoothstep(0.03, 0.22, r); gl_FragColor = vec4(vec3(1.0, 0.86, 0.60) * g * k, 1.0); }' }));
+  rays.name = 'Act_rays'; rays.visible = false; rays.scale.setScalar(46); rays.renderOrder = 3; E.scene.add(rays);
+  function top(C, rdt) { const t0 = sumT; sumT += rdt; K.cut = t0 === 0 || (t0 < FACE && sumT >= FACE); if (t0 === 0) document.body.classList.add('act5top'); say('summit', cl(sumT / 3.4, 0, 1)); const R = C.root.position, h = C.B.head.getWorldPosition(a), L = innerWidth > innerHeight, x = R.x, y = R.y; view = 'summit';
+    if (sumT < FACE) return set(x - 1.35 + 0.1 * sumT, y + 1.12 + 0.12 * sumT, R.z + 2.5 + 0.35 * sumT, h.x + 0.1, y + (L ? 1.12 : 1.3), R.z - 0.1, 9, 54);
+    if (!sunM) { E.scene.traverse((o) => { if (o.name === 'Sun' && o.isMesh) sunM = o; }); if (sunM) { sunM.geometry.computeBoundingBox(); } } const q = sumT - FACE, d = (L ? 3.5 : 3.7) + 1.5 * (1 - Math.exp(-0.7 * q)); if (sunM) { sunM.geometry.boundingBox.getCenter(SUNP).applyMatrix4(sunM.matrixWorld); SUNP.sub(h).normalize(); } else SUNP.set(-0.15, 0.17, 0.97); OFF.set(-SUNP.z, 0, SUNP.x).multiplyScalar(0.27);
+    rays.visible = true; rays.position.copy(h).addScaledVector(SUNP, 60); rays.quaternion.copy(E.camera.quaternion); rays.material.uniforms.t.value = sumT * 2; rays.material.uniforms.k.value = Math.min(1, q * 1.6);
+    return set(x + OFF.x - SUNP.x * d, y + 1.72 - SUNP.y * d * (1 - 0.18 * Math.min(1, q / 2)), R.z + OFF.z - SUNP.z * d, x, y + (L ? 1.25 : 1.75), R.z, 6, 56); }
+  const A0 = V(); let hudOff = false; if (!document.getElementById('actCss')) { const st = document.createElement('style'); st.id = 'actCss'; st.textContent = '#hrtRow,#clRace,#clHearts{transition:opacity .18s}body.act5 #hrtRow,body.act5 #clRace,body.act5 #clHearts{opacity:0!important}html[data-fx] body.act5top #banner,html[data-fx] body.act5top #banner.cm-lift{top:15%!important;bottom:auto!important}@media (orientation:landscape){html[data-fx] body.act5top #banner,html[data-fx] body.act5top #banner.cm-lift{top:12%!important;font-size:44px!important}}'; document.head.appendChild(st); }
   const hud = (off) => { if (off !== hudOff) { hudOff = off; document.body.classList.toggle('act5', off); } };   // (a moment: the hearts and the race bar step aside)
   return { gapAt, leap, K, get on() { return !!A; }, get id() { return A ? A.id : ''; }, get t() { return A ? A.t : 0; }, T,
     // is something ahead before the next question's holds? then the question waits, he hurries
@@ -93,6 +103,6 @@ export function makeAct(E, S, G) {
     tick(E1, C, dt, rdt) { if (!A && C.st === 'idle' && !S.q) { const h = HOLDS.find((x) => C.hr >= x.row && C.hr <= x.row + LATE && !done.has(x.id)); if (h) start(C, h); } if (A) { if (A.g) gapTick(C, rdt); else holdTick(C, dt); } },
     after() { ropeTick(); },
     late() { if (!deepOn) return; const t = WD().top; if (t && t.root) t.root.visible = false; if (t && t.heli) t.heli.visible = false; },
-    look, shot: () => view, last: () => said,
-    reset() { A = null; view = null; back = false; wasFall = null; deep(false, 0); hud(false); done.clear(); S.hold = null; E.slow = 1; away(T.stones); away(T.ice); } };
+    look, top, shot: () => view, last: () => said,
+    reset() { A = null; view = null; sumT = 0; rays.visible = false; document.body.classList.remove('act5top'); back = false; wasFall = null; deep(false, 0); hud(false); done.clear(); S.hold = null; E.slow = 1; away(T.stones); away(T.ice); } };
 }
