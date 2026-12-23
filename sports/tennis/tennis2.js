@@ -4,7 +4,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { makeStage } from '../toy/toystage.js?v=1';
+import { makeStage } from '../toy/toystage.js?v=2';
 import { makeScreens, toyPage } from '../toy/toyui.js?v=1';
 import { toyWorld } from '../toy/toykit.js?v=4';
 import { makeToyFx } from '../toy/toyfx.js?v=5';
