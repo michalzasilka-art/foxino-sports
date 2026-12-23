@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>set</title><style>html,body{margin:0;height:100%;background:#222;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/penalty/lib/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { WALLS, addWalls } from './climbwall.js';
+import * as CS from './climbset.js';
+const Q = new URLSearchParams(location.search), R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); document.body.appendChild(R.domElement);
+const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .02, 900); sc.background = new THREE.Color(+(Q.get('bg') || 0xb9a994));
+const SET = await CS.loadSet({ THREE, R, WALLS, groups: (Q.get('g') || 'gear').split(',') }), M = SET.M;
+const root = new THREE.Group(); sc.add(root); window.ST = { THREE, SET, CS, sc, cam, R, root };
+const TINT = [0xff7032, 0x119cff, 0xffcc1a, 0xad66ff];
+window.lay = (names, cols, dx, dy, y0 = 6, turn = 0) => { root.clear(); names.forEach((n, i) => { const o = SET.get(n), k = i % cols, r = Math.floor(i / cols); o.position.set((k - (cols - 1) / 2) * dx, y0 - r * dy, 0); o.rotation.y = turn; if (/^Hold|ToolGrip/.test(n)) o.traverse((m) => { if (m.isMesh) { m.material = M.tinted(TINT[i % 4]); } }); root.add(o); if (window.PLUS) for (const p of window.PLUS(n)) { const q = SET.get(p); q.position.copy(o.position); q.rotation.copy(o.rotation); root.add(q); } }); return root.children.length; };
+window.view = (x, y, z, tx, ty, tz, fov = 30) => { cam.fov = fov; cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); draw(); };
+window.draw = () => { R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); R.render(sc, cam); return R.info.render.triangles; };
+// (my gear looks to +z like in the file; the sun comes from the upper left of the picture there as in the game)
+if (!Q.get('w')) SET.L.uS.value.set(-0.66, 0.62, 0.50).normalize(); else { const E = { scene: sc, renderer: R, camera: cam, T: 0 }; ST.W = await addWalls(E, { all: [] }, { THREE, worlds: Q.get('w').split('').map(Number) }); sc.background.set(0x9cc8f0); }
+// VIEW in Blender F's X, y, d
+window.wview = (a, b, fov = 58) => view(-a[0], a[1], -a[2], -b[0], b[1], -b[2], fov); addEventListener('resize', draw); window.READY = 1; draw();
+</script>

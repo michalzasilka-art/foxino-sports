@@ -1,7 +1,7 @@
 // FOXINO SPORTS · PADDLING, the new one (23 Dec 2026, C1): the fjord round the water: banks, forest, waterfalls, glacier, gates, ropes with floats, and the people on the banks.
 //   const LAND = await makeWorld(E, { C, GL, low });   LAND.find(name) = one of Blender D's pieces;   LAND.update(dt, him, S);   LAND.crowd = Blender H's people
 import { toyMaterial, applyToy, roundBox, paint } from '../toy/toykit.js?v=4';
-import { makeFjord } from './pd2fjord.js?v=1';
+import { makeFjord } from './pd2fjord.js?v=2';
 import { makeRopes, makeFalls } from './pd2shore.js?v=1';
 import { makeCrowd, rows, bank, steps } from '../toy/crowd/toycrowd.js?v=1';
 
