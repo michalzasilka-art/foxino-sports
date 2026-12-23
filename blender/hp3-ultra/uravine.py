@@ -296,8 +296,20 @@ def fall(rs, x0, x1, y0, top, z, fine=True, col=1.25, throw=1.0):
     return L
 
 
-def rivers():
-    """river-1, river-2 and the frozen falls, as gorges.make() makes them"""
+def river1():
+    rivers("river-1")
+
+
+def river2():
+    rivers("river-2")
+
+
+def falls():
+    rivers("ice-fall")
+
+
+def rivers(only=None):
+    """river-1, river-2 and the frozen falls, as gorges.make() makes them (only: one of them, a build may not take longer than 6 minutes)"""
     G.Straight, G.save, G.last = Spy, save, lambda out: None
     old = G.Gorge.floes, G.Gorge.rims, G.fall, G.Gorge.walls
     REC[0], stone.build = True, OLD_BUILD
@@ -316,7 +328,19 @@ def rivers():
     CFG.clear()
     CFG.update(key=lambda a, b, c: ("far" if c[2] > 0 else "near", zone(c[0])), share=lambda q: (1.0 if q[0] == "far" else 0.62) * (1.0, 0.55, 0.22)[abs(q[1])], vox=lambda q: (0.11, 0.14, 0.2)[abs(q[1])], face=lambda q: np.array((0, 0, -1.0 if q[0] == "far" else 1.0)), tris=(7600, 2000), snow=(2300, 600),
                rock=dict(relief=0.24, least=-0.3, size=1.3, limit=16, thick=0.5, steps=0.0, ice=34, n_clefts=4, n_splinters=0, less=lambda P: np.where(np.abs(P[:, 0]) < 4.2, 0.22, 1.0), ice_ok=lambda P: np.abs(P[:, 0]) > 4.6))
+    make_river, blank = G.river, []
+
+    def river(id, seed, falls=(), n=22, extra=None):
+        if only in (None, id):
+            return make_river(id, seed, falls, n, extra)
+        g = G.Gorge(id)
+        old[3](g, seed, [(a - 0.5, b + 0.5) for a, b in falls])
+        return g, blank
+    G.river, G.save = river, lambda out, name, nodes: save(out, name, nodes) if only in (None, name) else None
+    if only not in (None, "ice-fall"):
+        G.fall = lambda *a, **k: old[2](np.random.RandomState(1), 0.0, 2.0, *a[3:])       # (not kept)
     G.make(OUT)
+    G.river, G.save = make_river, save
     G.Gorge.floes, G.Gorge.rims, G.fall, G.Gorge.walls = old
 
 
