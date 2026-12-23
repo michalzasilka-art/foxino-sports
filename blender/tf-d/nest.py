@@ -80,7 +80,7 @@ def build(near=True):
     if near:
         # a big round door on both sides, lanterns behind the rim, the blow hole, vents
         for s in (1, -1):
-            p = b.at(s * 53, -0.300); N = b.normal(p[None])[0]; out.append(turned([(0.180, -0.02), (0.170, 0.03), (0.140, 0.034), (0.130, 0.016), (0.060, 0.016), (0.044, 0.030), (0, 0.020)], [(CORAL, 'colour'), (CORAL, 'colour'), (DARK, 'dark'), (PEARL2, 'shell'), (METAL, 'metal'), (LIGHT, 'glow')], 12, 40).turn(to(N)).move(*p))
+            p = b.at(s * 53, -0.300); N = b.normal(p[None])[0]; out.append(turned([(0.180, -0.02), (0.170, 0.03), (0.140, 0.034), (0.130, 0.016), (0.060, 0.016), (0.044, 0.030), (0, 0.020)], [(CORAL, 'colour'), (CORAL, 'colour'), (DARK, 'dark'), (PEARL2, 'shell'), (METAL, 'metal'), (LIGHT, 'glow')], 20, 40).turn(to(N)).move(*p))
             for th in (124, 150):
                 a = np.radians(s * th); r = DECK + 0.30; y = -0.20; out.append(join([tube([(0, y, 0), (0, 0.36, 0)], np.array([0.022, 0.015]), 4, col=METAL, caps=False), turned([(0.003, 0.33), (0.056, 0.372)], [(METAL, 'metal')], 12), ball(0.058, 12, 6, lo=-20, col=LIGHT, mat='glow').move(0, 0.385, 0)]).move(np.sin(a) * r, 0, np.cos(a) * r))
             for i in range(3): out.append(tube(b.onto([(-0.13 + 0.03 * i, 0), (0.13 + 0.03 * i, 0)], (-1.62, -0.56 - 0.07 * i), 'left' if s > 0 else 'right', 0.003), 0.025, 4, col=DARK, mat='dark', up=(s, 0.1, 0), flat=0.5, caps=False))
@@ -92,9 +92,9 @@ def build(near=True):
     body = shade(join(out), lambda P, N: 0.80 + 0.20 * sst(-1.25, -0.3, P[..., 1]))
     # face, fins, tail
     parts = []; x = np.linspace(-0.60, 0.60, 15 if near else 4); y = 0.14 * ((x / 0.60) ** 2 - 0.55); ss = b.onto(np.stack([x, y], 1), (0, -0.76), 'front', 0.010 if near else -0.008); face = [tube(ss, 0.038, 3, col=LIGHT, mat='glow', up=b.normal(ss), flat=0.5, caps=near)]
-    r = 0.32; ring, eye = lamp(near, r, 18 if near else 0); eye = eye.scale((1, 1, 1 / 0.8)) if near else lathe([(r, 0.0), (r * 0.62, r * 0.55), (0, r * 0.75)], 7, LIGHT, 'glow', 80).turn(rot('x', 90)); lids = []; c0 = b.onto(np.array([[0.0, 0.0]]), (1.10, -0.425), 'front', -0.03)[0]
+    r = 0.32; ring, eye = lamp(near, r, 26 if near else 0); eye = eye.scale((1, 1, 1 / 0.8)) if near else lathe([(r, 0.0), (r * 0.62, r * 0.55), (0, r * 0.75)], 7, LIGHT, 'glow', 80).turn(rot('x', 90)); lids = []; c0 = b.onto(np.array([[0.0, 0.0]]), (1.10, -0.425), 'front', -0.03)[0]
     for sx, s in ((1, 'L'), (-1, 'R')):
-        p = c0 * [sx, 1, 1]; face.append(join([ring, eye]).turn(rot('y', sx * 20)).move(*p)); lids.append(lid(r, 12).scale((1.02, 1.03, 1.07)).turn(rot('x', -24)).move(sx * c0[0], 0, 0))
+        p = c0 * [sx, 1, 1]; face.append(join([ring, eye]).turn(rot('y', sx * 20)).move(*p)); lids.append(lid(r, 16).scale((1.02, 1.03, 1.07)).turn(rot('x', -24)).move(sx * c0[0], 0, 0))
         p = b.hit(np.array([sx * 5.0, -0.64, 0.30]), np.array([-sx * 1.0, 0, 0])); F = fin(near); parts.append(('fin_' + s, None, p, rot('z', -sx * 8) @ rot('y', sx * 6), F if sx > 0 else mirror(F)))
     body = join([body] + face)
     if near: parts.append(('lids', None, [0, c0[1], c0[2]], None, join(lids)))
