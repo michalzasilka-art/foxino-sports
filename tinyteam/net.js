@@ -3,6 +3,7 @@
 //   party       through the lobby's party link (sports/mp.js), when the game is opened by two in a party: NET.party()
 //   local       two frames of one browser (two.html, tests): ?net=local  (nothing goes to the internet; ?mplag=80 = 80 ms on the way)
 //   NET.send(m)   in order, nothing gets lost     NET.on.msg(m) NET.on.open() NET.on.quiet() NET.on.back() NET.on.lost(why) NET.on.error(text)
+//   back(true) = he is back, but his page is new: the host opens the level again for both
 // Quiet: nothing was heard for 2.5 s (tunnel, screen locked). He has 20 s to come back (a guest with a code dials again by himself), then the partner counts as lost and the game goes on ALONE.
 import { MP } from '/sports/mp.js?v=3';
 const Q = new URLSearchParams(location.search), LOCAL = Q.get('net') === 'local', LAG = +Q.get('mplag') || 0, PRE = 'fugio-tiny-', WAIT = 20, QUIET = 2.5;
@@ -19,16 +20,18 @@ export function makeNet() {
   const got = (m) => {
     if (!m || typeof m !== 'object') return; last = performance.now();
     if (m.t === '_full') { N.on.error('That room already has two players.'); N.close(); return; }
-    if (m.t === '_hi') { N.other = String(m.name || 'Friend').slice(0, 12); N.sid = m.sid; const first = state === 'wait'; if (N.host) put({ t: '_ho', name: N.name }); if (first) { state = 'on'; N.on.open(); } else heard(true); return; }
+    if (m.t === '_hi') { N.other = String(m.name || 'Friend').slice(0, 12); const first = state === 'wait', fresh = !first && N.sid && m.sid !== N.sid; N.sid = m.sid; if (N.host) put({ t: '_ho', name: N.name }); if (first) { state = 'on'; N.on.open(); } else if (fresh) { state = 'on'; N.on.back(true); } else heard(true); return; }
     if (m.t === '_ho') { N.other = String(m.name || 'Friend').slice(0, 12); if (state === 'wait') { state = 'on'; N.on.open(); } else heard(true); return; }
     if (m.t === '_bye') { gone('left'); return; } if (state === 'wait') return; heard(); N.on.msg(m); };
   const heard = (again = false) => { if (state === 'quiet') { state = 'on'; N.on.back(); } else if (again && state === 'on') N.on.back(); };
   const gone = (why) => { if (state === 'off') return; N.close(true); N.on.lost(why); };
   const hello = () => { put({ t: '_hi', name: N.name, sid }); };
+  // the one who waits does not want to wait any longer
+  N.alone = () => { if (state === 'quiet') gone('alone'); };
   // the clock: call it every picture
   N.tick = () => { const now = performance.now(); if (state === 'on' && now - last > QUIET * 1000) { state = 'quiet'; since = now; N.on.quiet(); } if (state !== 'quiet') return; if (now - since > WAIT * 1000) { gone('quiet'); return; } if (!N.host && now - dial > 2000) { dial = now; if (N.kind === 'peer' && !(conn && conn.open)) redial(); else if (N.kind === 'local') hello(); } };
 
-  const wire = (c) => { c.on('data', (m) => { if (c === conn || (N.host && m && m.t === '_hi')) { if (N.host && c !== conn) { if (state !== 'wait' && N.sid && m.sid !== N.sid) { c.send({ t: '_full' }); setTimeout(() => c.close(), 300); return; } const old = conn; conn = c; try { if (old && old !== c) old.close(); } catch (e) { /* it was dead */ } } got(m); } }); c.on('close', () => { if (c === conn && state === 'on') { state = 'quiet'; since = performance.now(); N.on.quiet(); } }); };
+  const wire = (c) => { c.on('data', (m) => { if (c === conn || (N.host && m && m.t === '_hi')) { if (N.host && c !== conn) { if (state === 'on' && performance.now() - last < 900 && N.sid && m.sid !== N.sid) { c.send({ t: '_full' }); setTimeout(() => c.close(), 300); return; } const old = conn; conn = c; try { if (old && old !== c) old.close(); } catch (e) { /* it was dead */ } } got(m); } }); c.on('close', () => { if (c === conn && state === 'on') { state = 'quiet'; since = performance.now(); N.on.quiet(); } }); };
   // the one who makes the room
   N.create = async (name) => {
     N.close(true); N.name = name || 'Foxino'; N.host = true; const g = ++gen; state = 'wait'; N.code = String(Math.floor(100000 + Math.random() * 900000));

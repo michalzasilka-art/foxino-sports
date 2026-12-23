@@ -14,11 +14,11 @@ export function makeInput(el) {
   const has = (l) => l.some((k) => down.has(k)), keys = (s, o) => { let x = (has(s.r) ? 1 : 0) - (has(s.l) ? 1 : 0), y = (has(s.u) ? 1 : 0) - (has(s.d) ? 1 : 0); if (x && y) { x *= Math.SQRT1_2; y *= Math.SQRT1_2; } if (x || y) { o.x = x; o.y = y; } o.jump = o.jump || has(s.jump); o.power = o.power || has(s.power); o.grab = o.grab || has(s.grab); };
 
   // the thumbs: the stick is where the left thumb comes down; the three buttons are the page's own (ui.js); everything else on the picture turns the lens
-  const S = { id: null, x: 0, y: 0 }, C = { id: null, x: 0, y: 0, who: 'a' }, stick = document.createElement('div'); stick.id = 'ttStick'; stick.innerHTML = '<i></i>'; el.appendChild(stick); const R = 52;
+  const S = { id: null, x: 0, y: 0 }, C = { id: null, x: 0, y: 0, who: 'a' }, stick = document.createElement('div'); stick.id = 'ttStick'; stick.innerHTML = '<i></i>'; stick.className = 'hint';   /* (faintly there until it was used once) */ el.appendChild(stick); const R = 52;
   const touchOn = () => { if (I.touch) return; I.touch = true; document.body.classList.add('tt-touch'); }; if (I.touch) document.body.classList.add('tt-touch');
   addEventListener('pointerdown', (e) => {
     if (!I.on || e.target.closest('button, a, input, .screen, .ttc')) return; if (e.pointerType === 'touch') touchOn();
-    if (e.pointerType === 'touch' && S.id == null && e.clientX < innerWidth * 0.46 && e.clientY > innerHeight * 0.3) { S.id = e.pointerId; S.x = e.clientX; S.y = e.clientY; stick.style.transform = `translate(${S.x}px, ${S.y}px)`; stick.classList.add('on'); stick.firstElementChild.style.transform = ''; return; }
+    if (e.pointerType === 'touch' && S.id == null && e.clientX < innerWidth * 0.46 && e.clientY > innerHeight * 0.3) { S.id = e.pointerId; S.x = e.clientX; S.y = e.clientY; stick.style.transform = `translate(${S.x}px, ${S.y}px)`; stick.classList.remove('hint'); stick.classList.add('on'); stick.firstElementChild.style.transform = ''; return; }
     if (C.id == null) { C.id = e.pointerId; C.x = e.clientX; C.y = e.clientY; C.who = I.half ? I.half(e.clientX, e.clientY) : 'a'; } });
   addEventListener('pointermove', (e) => {
     if (e.pointerId === S.id) { let dx = e.clientX - S.x, dy = e.clientY - S.y; const l = Math.hypot(dx, dy); if (l > R * 1.7) { S.x += dx * (1 - R * 1.7 / l); S.y += dy * (1 - R * 1.7 / l); stick.style.transform = `translate(${S.x}px, ${S.y}px)`; dx = e.clientX - S.x; dy = e.clientY - S.y; } const k = Math.min(1, Math.hypot(dx, dy) / R), n = Math.hypot(dx, dy) || 1, v = k < 0.16 ? 0 : cl((k - 0.16) / 0.6, 0.45, 1); T.x = dx / n * v; T.y = -dy / n * v; stick.firstElementChild.style.transform = `translate(${dx / n * k * R}px, ${dy / n * k * R}px)`; }

@@ -1,6 +1,6 @@
 // TINY TEAM · the word gate and the side contest (Coder 2, 23 Dec 2026). Both are made through G (core.js): G.gate({ … }), G.duel({ … }).
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { FACE, WHO, esc } from './ui.js?v=1';
+import { FACE, WHO, esc } from './ui.js?v=2';
 const HUE = [0xff6b5e, 0xffc928, 0x2fb8e8], CSSHUE = ['#ff6b5e', '#f0ac00', '#1f9fd8'], sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 
 // ---------- a sign with a word on it (a small picture of its own): G.sign({ text, w, h, color, back }) -> mesh with .say(text)
