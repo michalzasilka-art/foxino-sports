@@ -8,7 +8,7 @@ def add(name, parts, kids=()): N.append(Node(name, flatten(parts), kids=list(kid
 def pair(name, f, far=True):
     for P in (HOT, COLD):
         add(f"{P.name}-{name}", f(P, 1))
-        if far: add(f"{P.name}-{name}-far", f(P, 0))
+        if far: add(f"{P.name}-{name}-far", f(P, 0.5)); add(f"{P.name}-{name}-low", f(P, 0))      # near, middle, light: in Low everything moves one step down (lowForms in zip.js)
 for q, e in ((1, ""), (0, "-far")):
     for n, (mid, h, c) in Z.pieces(q).items(): add(n + e, mid, [Node(f"{n}{e}-hot", h), Node(f"{n}{e}-cold", c)])
     N.append(SL.slider(q))
@@ -19,7 +19,7 @@ pair("stones-1", lambda P, q: D.cluster(P, q, D.BIG)); pair("stones-2", lambda P
 pair("dune-1", lambda P, q: D.dune(P, q, 3.0, 2.4, 1.0, 1)); pair("dune-2", lambda P, q: D.dune(P, q, 5.4, 2.8, 1.5, 3))
 pair("fall", lambda P, q: D.fall(P, q, 4.0, 5.2)); pair("drips", lambda P, q: D.drips(P, q))
 for P in (HOT, COLD):
-    for q, e in ((1, ""), (0, "-far")): add(f"{P.name}-geyser{e}", D.vent(P, q), [Node(f"{P.name}-geyser{e}-jet", D.jet(P, q), (0, 0.15, 0))])
+    for q, e in ((1, ""), (0.5, "-far"), (0, "-low")): add(f"{P.name}-geyser{e}", D.vent(P, q), [Node(f"{P.name}-geyser{e}-jet", D.jet(P, q), (0, 0.15, 0))])
     add(f"{P.name}-ground", D.ground(P)); add(f"{P.name}-shore", D.shore(P, 1)); add(f"{P.name}-shore-far", D.shore(P, 0)); add(f"{P.name}-hills", D.hills(P))
     for q, e in ((1, ""), (0, "-far")): add(f"planet-{P.name}{e}", W.half(P, q))
 for q, e in ((1, ""), (0, "-far")):
@@ -41,4 +41,4 @@ for n in N:
     walk(n, O); V = np.concatenate(V); J[n.name] = {"tris": n.count(), "min": [round(float(x), 3) for x in V.min(0)], "max": [round(float(x), 3) for x in V.max(0)], **({"kids": [k.name for k in n.all()[1:]]} if n.kids else {})}
 size = write_glb(sys.argv[1], N)
 open(sys.argv[2], "w", encoding="utf8", newline="\n").write("{\n" + ",\n".join(f' {json.dumps(k)}: {json.dumps(v)}' for k, v in J.items()) + "\n}\n")
-print(size, "bytes,", len(N), "pieces,", len(names), "nodes"); print(" ".join(f"{k}:{v['tris']}/{J[k + '-far']['tris'] if k + '-far' in J else '-'}" for k, v in J.items() if not k.endswith("-far")))
+print(size, "bytes,", len(N), "pieces,", len(names), "nodes"); print(" ".join(f"{k}:{v['tris']}/{J[k + '-far']['tris'] if k + '-far' in J else '-'}" + (f"/{J[k + '-low']['tris']}" if k + '-low' in J else '') for k, v in J.items() if not k.endswith(("-far", "-low"))))
