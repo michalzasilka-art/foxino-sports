@@ -31,7 +31,7 @@ def sweep(Q, sec, K, ref=UP, out=None, caps=(None, None), flat=False):  # noqa: 
 
 
 def belly(Q, wid, thick, T, **k):
-    return _belly([Q[0], Q[len(Q) // 2], Q[-1]], [wid[0], wid[len(Q) // 2], wid[-1]], [thick[0]] * 3, T, **k) if FAR else _belly(Q, wid, thick, T, **k)
+    return _belly([Q[0], Q[len(Q) // 2], Q[-1]], [wid[0], wid[len(Q) // 2], wid[-1]], [thick[0]] * 3, T, **{**k, "back": 4.0}) if FAR else _belly(Q, wid, thick, T, **k)
 
 
 def ell(p, c, r, turn=0.0):
@@ -66,16 +66,20 @@ def sculpt(f, lo, hi, vox, tris, blur=1):
     import openvdb as vdb
     import bpy
     v = vdb.FloatGrid(9.0)
-    v.copyFromArray(np.ascontiguousarray(g.D))
+    D = g.D
+    if FAR:                                                                                          # (few triangles: one half, closed with a flat wall in the middle, and later its mirror image; Decimate's own symmetry folds one side)
+        D = np.maximum(D, (0.5 * g.v - (g.lo[0] + np.arange(g.n[0]) * g.v)).astype(np.float32)[:, None, None])
+    v.copyFromArray(np.ascontiguousarray(D))
     P, Q = v.convertToQuads(isovalue=0.0)
     P, Q = np.asarray(P, np.float32) * g.v + g.lo, np.asarray(Q, np.int64)
+    tris = tris / 2 + 8 if FAR else tris
     me = bpy.data.meshes.new("t")
     me.from_pydata(P.tolist(), [], Q.tolist())
     ob = bpy.data.objects.new("t", me)
     bpy.context.scene.collection.objects.link(ob)
     m = ob.modifiers.new("d", "DECIMATE")
     m.ratio = min(1.0, tris / (2 * len(Q)))
-    m.use_symmetry, m.symmetry_axis, m.use_collapse_triangulate = True, "X", True
+    m.use_symmetry, m.symmetry_axis, m.use_collapse_triangulate = not FAR, "X", True
     e = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
     r = e.to_mesh()
     r.calc_loop_triangles()
@@ -86,7 +90,10 @@ def sculpt(f, lo, hi, vox, tris, blur=1):
     bpy.data.objects.remove(ob)
     bpy.data.meshes.remove(me)
     P, T = p.reshape(-1, 3).astype(float), t.reshape(-1, 3).astype(int)
-    P[np.abs(P[:, 0]) < vox * 0.6, 0] = 0.0
+    rim = np.abs(P[:, 0]) < vox * (1.1 if FAR else 0.6)
+    P[rim, 0] = 0.0
+    if FAR:
+        T = T[~rim[T].all(1)]                                                                        # (the flat wall goes)
     for _ in range(2):                                                                               # back onto the volume (the decimation cuts corners)
         n, d = g.grad(P), g.at(P)
         P = P - n * np.clip(d, -vox, vox)[:, None] * 0.8
@@ -102,10 +109,17 @@ def sculpt(f, lo, hi, vox, tris, blur=1):
         Q[P[:, 0] == 0, 0] = 0
         P = Q - g.grad(Q) * np.clip(g.at(Q), -vox, vox)[:, None] * 0.8
         P[Q[:, 0] == 0, 0] = 0
+    if FAR:
+        P[rim, 0] = 0
+        P[~rim, 0] = np.maximum(P[~rim, 0], vox * 0.3)
+        o = np.where(rim, np.arange(len(P)), np.arange(len(P)) + len(P))
+        P, T = np.concatenate([P, P * (-1, 1, 1)]), np.concatenate([T, o[T][:, ::-1]])
     N = unit(g.grad(P, 1.2) * 0.45 + g.grad(P, 3.2) * 0.55)                                           # (partly from farther round: calm highlights)
     ao = np.clip(g.at(P + N * 0.09) / 0.09, 0, 1) * 0.5 + np.clip(g.at(P + N * 0.2) / 0.2, 0, 1) * 0.5
-    m = face([P, unit(N), np.repeat(np.clip(ao, 0.0, 1.0)[:, None], 3, 1), T])
-    return m
+    f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])                                     # (all triangles the same way round, as the closed surface has them: turning single ones would open holes)
+    if np.einsum("ij,ij->", f, N[T].sum(1)) < 0:
+        T = T[:, ::-1]
+    return tidy([P, unit(N), np.repeat(np.clip(ao, 0.0, 1.0)[:, None], 3, 1), T])
 
 
 def mouth(m, line, z0, edge=0.022, reach=0.09):
@@ -522,6 +536,15 @@ def owl(T):
     jaw = sculpt(g, (-0.30, 1.15, 5.10), (0.30, 1.85, 6.10), 0.015, 150, 2)
     roof, rest = mouth(skull, up, 5.405)
     skin, beak = split(rest, lambda P: (P[:, 2] - 5.66) - 0.35 * (P[:, 1] - 1.86) - 0.35 * np.abs(P[:, 0]))
+    if FAR:                                                                                          # (its large triangles would miss the pale face altogether: cut the ones there into four)
+        P, N, K, I = skin
+        c = P[I]
+        k = (c[..., 2].max(1) > 5.44) & (c[..., 1].max(1) > 1.80) & (np.abs(c[..., 0]).min(1) < 0.30)
+        t, o = I[k], len(P)
+        n = len(t)
+        mid = lambda A: np.concatenate([(A[t[:, i]] + A[t[:, (i + 1) % 3]]) / 2 for i in range(3)])
+        m = [o + i * n + np.arange(n) for i in range(3)]
+        skin = tidy([np.concatenate([P, mid(P)]), np.concatenate([N, unit(mid(N))]), np.concatenate([K, mid(K)]), np.concatenate([I[~k]] + [np.stack(q, 1) for q in ((t[:, 0], m[0], m[2]), (m[0], t[:, 1], m[1]), (m[2], m[1], t[:, 2]), (m[0], m[1], m[2]))])])
     disc, skin = split(skin, lambda P: np.maximum(((np.abs(P[:, 0]) - 0.135) / 0.185) ** 2 + ((P[:, 1] - 1.985) / 0.205) ** 2 - 1, (5.44 - P[:, 2]) * 8))
     shade(skin, NV * 1.05, NV2 * 0.8)
     shade(disc, S, S2 * 0.8)
