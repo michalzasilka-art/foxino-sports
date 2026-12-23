@@ -737,6 +737,10 @@ $('muteBtn').classList.toggle('muted', isMuted());
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : SPORT === 'canyon' ? 'Carving the canyon…' : SPORT === 'jetski' ? 'Filling the sea…' : SPORT === 'aqua' ? 'Filling the lagoon…' : SPORT === 'bmx' ? 'Building the ramps…' : SPORT === 'climb' ? 'Chalking up…' : SPORT === 'darts' ? 'Setting up the boards…' : 'Grooming the snow…');
     // (2026-12-22, Michal: "completly redesign MTB game ... but keep the old one as a back up") the new Mountain Bike is mtb2.js; ?mtb=old and the class race open the old one
     if (SPORT === 'mtb' && QP.get('mtb') !== 'old' && ((!CLS && !CAST) || QP.get('mtb') === 'new')) MOD = (await import('./mtb2.js?v=6')).default;
+    // (2026-12-23, Michal: "Redo all the games in foxino sports in this style") the new Darts in the show hall; ?darts=old opens the garden one
+    else if (SPORT === 'darts' && QP.get('darts') !== 'old') MOD = (await import('./dt2.js?v=1')).default;
+    // (2026-12-23) the new Paddling in the fjord; ?paddling=old opens the lake, the class race with its boats stays on it
+    else if (SPORT === 'paddling' && QP.get('paddling') !== 'old' && !CLS && !CAST) MOD = (await import('./paddling2.js?v=1')).default;
     // (2026-12-23) the new Summit Club is climb5.js; ?climb=old opens the one before
     else if (SPORT === 'climb' && QP.get('climb') !== 'old') MOD = (await import('./climb5.js?v=1')).default;
     else
