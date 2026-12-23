@@ -27,10 +27,10 @@ def toes(p, s, T=1.0, big=1.):
     back, front = ('footR', 'footL') if s > 0 else ('footL', 'footR'); return tclip(T, k, True, fps=60, tracks={back: loop(step(f[back], 0.)), front: loop(step(f[front], .5))})
 
 
-def wait_fore(): return toes(W_F, 1)
-def wait_back(): return toes(W_B, -1)
-def load_fore(): return toes(L_F, 1, big=.55)
-def load_back(): return toes(L_B, -1, big=.55)
+def wait_fore(): return toes(W_F, 1, big=1.5)
+def wait_back(): return toes(W_B, -1, big=1.5)
+def load_fore(): return toes(L_F, 1, big=.8)
+def load_back(): return toes(L_B, -1, big=.8)
 
 
 D = .30                                                              # the wind-up in front of the old stroke

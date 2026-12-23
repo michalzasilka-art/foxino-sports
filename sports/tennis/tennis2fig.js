@@ -43,7 +43,7 @@ function common(F, dur) {
     sweet(o) { return o.set(0, F.racket.userData.sweet * F.racket.scale.x, 0).applyQuaternion(F.racket.quaternion).add(F.racket.position); },
     look: null, hold: 0, slow: 1, go(vx, vz, ax, az) { F.mv.go(vx, vz, ax, az); F.gone = true; }, hop() { F.mv.hop(); },
     // one frame: the mover puts his moves together, Coder 5's layer makes him breathe and look; near a hit the pose alone counts, so the strings meet the ball
-    live(dt) { const n = F.name, m = F.mv, h = n && F.hits[n] ? F.hits[n].t : null, near = h == null ? 1 : sm(Math.abs(F.t - h) / 0.12 - 0.35), still = (n && /serve|dive|miss/.test(n)) || (!n && F.base === 'bounce'), b = still ? 0 : near; if (!F.gone) m.go(0, 0); F.gone = false;
+    live(dt) { const n = F.name, m = F.mv, h = n && F.hits[n] ? F.hits[n].t : null, near = h == null ? 1 : sm(Math.abs(F.t - h) / 0.12 - 0.35), still = (n && /serve|dive|miss/.test(n)) , b = still ? 0 : !n && F.base === 'bounce' ? 0.4 : near; if (!F.gone) m.go(0, 0); F.gone = false;
       F.life.undo(); m.pose({ base: F.base, bt: F.bt, act: n, t: F.t, stand: !!n && F.own(n, F.t), free: !!n && F.free(n, F.t), soft: F.soft, again: F.again, arms: F.arms || 0, near }, dt); F.soft = 0; F.again = false;
       const two = !n && /ready|wait|load/.test(F.base) ? 1 : 0, P = F.life.pin; P.handL += cl(two - P.handL, -dt / 0.2, dt / 0.3); P.handR = P.handL;   // (both hands on the racket: they stay on it while he breathes)
       F.body = b < (F.body ?? 1) ? b : Math.min(b, (F.body ?? 1) + dt * 6); F.life.update(Math.min(0.05, dt / Math.max(0.05, F.slow)), { wdt: dt, hold: n ? 0 : F.hold, look: n && !F.eyes(n, F.t) ? null : F.look, body: F.body }); F.root.updateMatrixWorld(true);
