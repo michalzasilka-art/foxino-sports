@@ -14,13 +14,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:ital,wght@0,600;0,700;0,800;0,900;1,700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="preload" href="/sports/fonts/luckiest-guy-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="penalty.css?v=10">
-<link rel="stylesheet" href="/sports/comic.css?v=6">
+<script>   // (23 Dec 2026: the new look. The old one: ?penalty=old, and the frames of the class board, ?remote=1)
+window.PK_OLD = /[?&](penalty=old|remote=1)(&|$)/.test(location.search);
+document.write(PK_OLD ? '<link rel="stylesheet" href="penalty.css?v=10"><link rel="stylesheet" href="/sports/comic.css?v=6">' : '<link rel="stylesheet" href="/sports/toy/toy.css?v=2">'
+  + ['/penalty/models/pk2/arena.glb?v=3', '/penalty/models/pk2/arena.json?v=3', '/penalty/models/pk2/foxino-ball.bin?v=1', '/penalty/models/foxino-football.glb?v=1', '/sports/models/rob2/rob.glb?v=3', '/sports/models/rob2/rob.json?v=3'].map((u) => `<link rel="preload" as="fetch" crossorigin href="${u}">`).join(''));   // (the models are on their way while the code still loads; the same ?v= as in pk2world, pk2rob, pk2.js and foxino.js)
+</script>
 <link rel="stylesheet" href="/sports/loading.css?v=1">
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
-<div id="labels"></div>
+<template id="oldPage"><div id="labels"></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 
 <div id="hud" class="hidden">
@@ -79,7 +82,8 @@
     <button id="packBtn2" class="packcard" type="button"></button>
     <button id="againBtn" class="bigbtn" type="button">PLAY AGAIN</button>
   </div>
-</section>
+</section></template>
+<script>{ const o = document.getElementById('oldPage'); if (PK_OLD) o.replaceWith(o.content); else o.remove(); }</script>
 
 <div id="loading"><div class="load-box"><div class="load-title">PENALTY STAR</div><div class="load-bar"><i id="loadFill"></i></div><div class="load-text" id="loadText">Getting the stadium ready…</div></div></div>
 <script type="module" async src="/sports/loading.js?v=2" data-sport="penalty"></script>   <!-- (2026-12-01: the loading screen in this game's look) -->
@@ -87,6 +91,6 @@
 <script defer src="packages.js?v=1"></script>
 <script defer src="/shared/pack-picker.js?v=8"></script>
 <script defer src="/shared/content.js?v=1"></script>
-<script type="module" src="game.js?v=31"></script>
+<script>document.write(`<script type="module" src="${PK_OLD ? 'game.js?v=31' : 'pk2.js?v=1'}"><\/script>`);</script>
 </body>
 </html>

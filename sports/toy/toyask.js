@@ -2,8 +2,11 @@
 // make the answers and the question good visible before the jump so the student has time to pick the right side").
 // One cream panel with the sentence, three big cards that never move: left, middle, right. Every lane has a shape AND a colour, the same everywhere:
 //   0 left = magenta triangle · 1 middle = gold circle · 2 right = royal blue square     (COLORS, SHAPES, laneShape, makeSign for the 3D world)
+//   3 = turquoise star, only with four answers: ask({ how: 'tap', n: 4 }). Penalties: the four corners of the goal. Upright the cards then sit two by two,
+//   0 top left, 1 top right, 2 bottom left, 3 bottom right, on a phone on its side and on a big screen in one row (grid: true | false in ask() to decide yourself). In grey
+//   the four differ too: 18, 26, 46 and 63 percent bright, and no two outlines are alike
 // The calls are fastask.js's (ask, ready, left, pass, update, botPick, openFor, cancel, reset, open, closedAt, log, q, COLORS), so a game swaps the import:
-//   import { makeFastAsk } from '../toy/toyask.js?v=1';
+//   import { makeFastAsk } from '../toy/toyask.js?v=3';
 //   const FA = makeFastAsk(E, { total: 16, burst: 'drops', onPick: (k) => steerTo(k) });
 //   FA.ask({ how: 'steer', tag: 'JUMP 3 / 16', left: () => 1 .. 0 }).then((r) => …);     // r: { ok, k, q, secs, grade, timedOut, again }
 // Two ways to answer:
@@ -11,7 +14,8 @@
 //                 stands under it (FA.lane(k, x) with x = 0 .. 2, his exact place between the lanes, lets Foxino slide along). Tapping a card or the
 //                 keys 1 2 3 call onPick(k): the game steers him there. At the lift-off FA.tuck() shrinks the cards away; FA.pass(k) is the answer.
 //   how: 'tap'    the cards sit in the thumb zone at the bottom; a tap (or the keys 1 2 3) IS the answer.
-// ask({ slot: 0 | 1 | 2 }) puts the right word in that place (two players: both phones have the same right path); without it the words stay in their order.
+// ask({ hold: { ok: 450, no: 1000 } }) = how long the result stays, in milliseconds (these two if left out; Darts: longer). FA.foot() = where the question panel ends, in pixels, without its opening movement
+// ask({ q }) asks a question the game has made itself (or the friend's phone sent). ask({ slot: 0 | 1 | 2 }) puts the right word in that place (two players: both phones have the same right path); without it the words stay in their order.
 // secs, timeout and the bar count real seconds (update(rdt)), also when the world runs in slow motion; closedAt and ready() stay on the engine's clock E.T.
 // (fastask's 'ride' means 'steer' here, its 'world' means 'tap'; anchors are not used: the words never float in the world)
 // Right: a tick on the card, a burst, gone in 0.45 s. Wrong: a cross on his card and a tick on the right one, with the whole right sentence, for 1 s
@@ -19,9 +23,10 @@
 import { burst } from '../burst.js?v=2';
 import { isMuted } from '/penalty/sound.js';
 
-export const COLORS = ['#E84FB5', '#FFC928', '#2F6BFF'], EDGES = ['#A92F86', '#C98A12', '#2347B8'], SHAPES = ['triangle', 'circle', 'square'], INK = '#221C46', CREAM = '#FFF3DA';
+export const COLORS = ['#E84FB5', '#FFC928', '#2F6BFF', '#19C9BE'], EDGES = ['#A92F86', '#C98A12', '#2347B8', '#0E857F'], SHAPES = ['triangle', 'circle', 'square', 'star'], INK = '#221C46', CREAM = '#FFF3DA';
 // the three shapes in a 100 x 100 box, corners as round as a toy's
-const PATHS = ['M38 15Q50-3 62 15L95 73Q104 92 84 92L16 92Q-4 92 5 73Z', 'M50 5A45 45 0 1 1 50 95A45 45 0 1 1 50 5Z', 'M27 8H73Q92 8 92 27V73Q92 92 73 92H27Q8 92 8 73V27Q8 8 27 8Z'];
+const PATHS = ['M38 15Q50-3 62 15L95 73Q104 92 84 92L16 92Q-4 92 5 73Z', 'M50 5A45 45 0 1 1 50 95A45 45 0 1 1 50 5Z', 'M27 8H73Q92 8 92 27V73Q92 92 73 92H27Q8 92 8 73V27Q8 8 27 8Z',
+  'M46 11.6Q50 3.5 54 11.6L63.2 30.3Q65 33.9 68.9 34.4L89.6 37.4Q98.5 38.7 92.1 45L77.1 59.6Q74.3 62.4 74.9 66.3L78.5 86.9Q80 95.8 72 91.6L53.5 81.9Q50 80 46.5 81.9L28 91.6Q20 95.8 21.5 86.9L25.1 66.3Q25.7 62.4 22.9 59.6L7.9 45Q1.5 38.7 10.4 37.4L31.1 34.4Q35 33.9 36.8 30.3Z'];
 export const shapeSVG = (k, o = {}) => `<svg viewBox="-9 -9 118 118" aria-hidden="true"><path d="${PATHS[k]}" fill="${o.fill || COLORS[k]}" stroke="#fff" stroke-width="22" stroke-linejoin="round"/><path d="${PATHS[k]}" fill="${o.fill || COLORS[k]}" stroke="${INK}" stroke-width="11" stroke-linejoin="round"/></svg>`;
 const TICK = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#3db66b" stroke="${INK}" stroke-width="5"/><path d="M13.5 25l7.5 7.5L35 17" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const CROSS = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#ff6b5e" stroke="${INK}" stroke-width="5"/><path d="M16 16l16 16M32 16L16 32" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>`;
@@ -51,9 +56,9 @@ function tick() { try { navigator.vibrate && navigator.vibrate(10); } catch (e) 
 
 export function makeFastAsk(E, o = {}) {
   const total = o.total || 20, gap = o.gap ?? 3, againAfter = o.againAfter ?? 2, kind = o.burst || 'confetti';
-  if (!document.getElementById('taCss')) { const l = document.createElement('link'); l.id = 'taCss'; l.rel = 'stylesheet'; l.href = new URL('./toy.css?v=1', import.meta.url).href; l.onload = () => fit(); document.head.appendChild(l); }
+  if (!document.getElementById('taCss')) { const l = document.createElement('link'); l.id = 'taCss'; l.rel = 'stylesheet'; l.href = new URL('./toy.css?v=2', import.meta.url).href; l.onload = () => fit(); document.head.appendChild(l); }
   const root = document.createElement('div'); root.id = 'ta'; root.className = 'steer'; root.style.visibility = 'hidden';
-  root.innerHTML = `<div class="ta-col"><div class="ta-q" role="status"><span class="ta-tag"></span><div class="ta-sw"><div class="ta-s"></div></div><div class="ta-bar"><b></b></div></div><div class="ta-row">${[0, 1, 2].map((k) => `<button type="button" class="ta-c k${k}" data-k="${k}"><span class="ta-w"></span><span class="ta-sh">${shapeSVG(k)}</span><span class="ta-mark"></span></button>`).join('')}<div class="ta-me"><i></i></div></div></div>`;
+  root.innerHTML = `<div class="ta-col"><div class="ta-q" role="status"><span class="ta-tag"></span><div class="ta-sw"><div class="ta-s"></div></div><div class="ta-bar"><b></b></div></div><div class="ta-row">${[0, 1, 2, 3].map((k) => `<button type="button" class="ta-c k${k}"${k > 2 ? ' hidden' : ''} data-k="${k}"><span class="ta-w"></span><span class="ta-sh">${shapeSVG(k)}</span><span class="ta-mark"></span></button>`).join('')}<div class="ta-me"><i></i></div></div></div>`;
   document.body.appendChild(root);
   const $ = (s) => root.querySelector(s), qEl = $('.ta-q'), tagEl = $('.ta-tag'), sEl = $('.ta-s'), barEl = $('.ta-bar'), barB = $('.ta-bar b'), row = $('.ta-row'), meEl = $('.ta-me'), cards = [...root.querySelectorAll('.ta-c')];
   let A = null, pend = [], closeT = null, hideT = null, now = 0, wall = 0, laneK = -2, laneX = -9, barV = -1, lastK = 1;
@@ -61,7 +66,7 @@ export function makeFastAsk(E, o = {}) {
   const choose = (k) => { if (!live() || k >= A.n) return; if (A.tap) { if (now - A.t0 > 0.25) answer(k); } else { const f = pickOf(A); if (f) f(k); } };   // (a tap in the first quarter second was meant for the game, not for the card that just appeared)
   cards.forEach((b, k) => { b.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (A && !A.tap) choose(k); }); b.addEventListener('click', (e) => { e.stopPropagation(); if (A && A.tap) choose(k); }); });
   addEventListener('pointerdown', ctx, { once: true, capture: true });   // (phones allow sound only after a touch)
-  addEventListener('keydown', (e) => { if (/^[123]$/.test(e.key) && !e.repeat) choose(+e.key - 1); });
+  addEventListener('keydown', (e) => { if (/^[1234]$/.test(e.key) && !e.repeat) choose(+e.key - 1); });
 
   const FA = {
     COLORS, SHAPES, total, open: false, closedAt: -99, log: [], q: null,
@@ -73,9 +78,9 @@ export function makeFastAsk(E, o = {}) {
     ask(opts = {}) {
       return new Promise((resolve) => {
         if (A && !A.done) FA.cancel();
-        let q = null, again = false;
-        if (pend.length && E.asked >= pend[0].after) { q = pend.shift().q; again = true; }   // (a missed one comes back, once)
-        const want = Math.min(3, opts.n || 3);
+        let q = opts.q || null, again = false;   // (opts.q = a ready question from the game or from the friend's phone: { before, after, right, words: [{ text, ok }], correct })
+        if (!q && pend.length && E.asked >= pend[0].after) { q = pend.shift().q; again = true; }   // (a missed one comes back, once)
+        const tapped = opts.how === 'tap' || opts.how === 'world', want = Math.min(tapped ? 4 : 3, opts.n || 3);   // (four answers only where he taps: a ride has three lanes)
         for (let i = 0; i < 8 && window.FSQ && (!q || (q.words.length < want && !again)); i++) q = FSQ.make(FSQ.packs(), packIds(), { n: want, count: E.asked }) || q;   // (three lanes, three words: a sentence with fewer is skipped if there is another)
         if (!q) { resolve({ ok: true, k: 0, skipped: true }); return; }
         const sl = opts.slot; if (sl >= 0 && sl < q.words.length && sl !== q.correct) { const w = q.words, r = q.correct; [w[sl], w[r]] = [w[r], w[sl]]; q.correct = sl; }   // (two players: the same place is right on both phones)
@@ -84,8 +89,8 @@ export function makeFastAsk(E, o = {}) {
         A = { q, opts, how, tap, again, t0: now, done: false, tucked: false, resolve, n, bot: pick(q, E.asked) };
         FA.q = q; FA.open = true; laneK = -2; laneX = -9; barV = -1;
         tagEl.textContent = again ? 'AGAIN!' : (opts.tag || `${E.asked} / ${total}`); tagEl.className = 'ta-tag' + (again ? ' again' : '');
-        cards.forEach((b, k) => { b.hidden = k >= n; b.className = `ta-c k${k}`; b.setAttribute('aria-label', k < n ? `${['left', 'middle', 'right'][k]}: ${q.words[k].text}` : ''); b.lastElementChild.innerHTML = ''; });
-        root.className = tap ? 'tap' : 'steer'; root.style.opacity = ''; root.style.visibility = ''; bar(1); fit(); void root.offsetWidth; root.classList.add('on'); document.body.classList.add('ta-open'); if (!tap) FA.lane(Math.min(lastK, n - 1));   // (one card is always lit, from the first moment: the lane he was in last)
+        cards.forEach((b, k) => { b.hidden = k >= n; b.className = `ta-c k${k}`; b.setAttribute('aria-label', k < n ? `${n > 3 ? SHAPES[k] : ['left', 'middle', 'right'][k]}: ${q.words[k].text}` : ''); b.lastElementChild.innerHTML = ''; });
+        const grid = tap && n > 3 && (opts.grid ?? (innerHeight > innerWidth * 1.05)); A.grid = grid; root.className = (tap ? 'tap' : 'steer') + (n > 3 ? ' four' : '') + (grid ? ' grid' : ''); root.style.opacity = ''; root.style.visibility = ''; bar(1); fit(); void root.offsetWidth; root.classList.add('on'); document.body.classList.add('ta-open'); if (!tap) FA.lane(Math.min(lastK, n - 1));   // (one card is always lit, from the first moment: the lane he was in last)
         setTimeout(() => { if (A && !A.done) root.classList.add('set'); }, 300);
         E.sfx && E.sfx.bubble && E.sfx.bubble();
       });
@@ -105,6 +110,7 @@ export function makeFastAsk(E, o = {}) {
     botPick: () => (A && !A.done ? A.bot : -1),
     openFor: () => (A && !A.done ? now - A.t0 : 0),
     bottom: () => { if (!A) return 0; const r = (A.tap || A.tucked ? qEl : row).getBoundingClientRect(); return r.bottom + (A.tap || A.tucked ? 0 : parseFloat(getComputedStyle(root).getPropertyValue('--me')) + 8); },
+    foot: () => (A && qEl.offsetParent ? qEl.offsetParent.offsetTop + qEl.offsetTop + qEl.offsetHeight : 0),
     // rdt = the real seconds since the last picture: the question counts real time, however slow the world runs (left out: the page's own clock)
     update(rdt) {
       const w = performance.now(); now += typeof rdt === 'number' ? rdt : Math.min(0.1, (w - wall) / 1000); wall = w; if (!A || A.done) return;
@@ -143,8 +149,8 @@ export function makeFastAsk(E, o = {}) {
     if (ok) {
       E.right++; E.combo = (E.combo || 0) + 1; E.sfx && E.sfx.pop && E.sfx.pop(true); try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
       try { const r = cards[k].getBoundingClientRect(); burst(kind, r.left + r.width / 2, r.top + r.height / 2, { big: secs < 4 }); } catch (e) {}
-    } else { E.combo = 0; if (!E.missed.includes(q)) E.missed.push(q); if (!a.again) pend.push({ q, after: E.asked + againAfter }); E.sfx && E.sfx.pop && E.sfx.pop(false); }
-    combo(); closeT = setTimeout(() => { if (A === a) close(false); }, ok ? 450 : 1000);
+    } else { E.combo = 0; if (!E.missed.includes(q)) E.missed.push(q); if (!a.again && !a.opts.q) pend.push({ q, after: E.asked + againAfter }); E.sfx && E.sfx.pop && E.sfx.pop(false); }
+    combo(); closeT = setTimeout(() => { if (A === a) close(false); }, (a.opts.hold && a.opts.hold[ok ? 'ok' : 'no']) || (ok ? 450 : 1000));
     FA.open = false; FA.closedAt = E.T + (ok ? 0 : 1);
     a.resolve({ ok, k, q, secs, timedOut, again: a.again, grade: !ok ? 'bad' : secs < 4 ? 'perfect' : secs < 8 ? 'great' : 'good' });
   }
@@ -154,7 +160,7 @@ export function makeFastAsk(E, o = {}) {
   function packIds() { const P = FSQ.packs(); let ids = []; try { ids = JSON.parse(localStorage.getItem('sports-packs') || 'null') || JSON.parse(localStorage.getItem('tennis-packs') || '[]') || []; } catch (e) {}
     ids = ids.filter((id) => P.some((p) => p.id === id)); return ids.length ? ids : P.length ? [P[0].id] : []; }   // (the same packages the engine's start screen picked)
   function pick(q, n) { if (!BOT || BOT === 'idle') return -1; const wrong = (q.correct + 1) % q.words.length; return BOT === 'wrong' || (BOT === '1' && n % 4 === 0) ? wrong : q.correct; }   // (tests, as the engine's own bot)
-  const refit = () => { if (A && !A.done) fit(); }; addEventListener('resize', refit); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit);
+  const refit = () => { if (A && !A.done) { if (A.n > 3 && A.tap && A.opts.grid == null) root.classList.toggle('grid', innerHeight > innerWidth * 1.05); fit(); } }; addEventListener('resize', refit); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit);
   window.FASTASK = FA;   // (tests)
   return FA;
 }
@@ -165,7 +171,7 @@ export const makeToyAsk = makeFastAsk;
 // ramp, ExtrudeGeometry for a gate or a sign
 export function laneShape(THREE, k, r = 1) {
   const s = new THREE.Shape(), R = (x) => x * r; if (k === 1) { s.absarc(0, 0, R(0.94), 0, Math.PI * 2, false); return s; }
-  const P = k === 0 ? [[0, 1.02], [-1.06, -0.88], [1.06, -0.88]] : [[-0.86, 0.86], [-0.86, -0.86], [0.86, -0.86], [0.86, 0.86]], c = k === 0 ? 0.36 : 0.34, n = P.length;
+  const P = k === 0 ? [[0, 1.02], [-1.06, -0.88], [1.06, -0.88]] : k === 3 ? Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 0.53 : 1.06; return [Math.cos(a) * q, Math.sin(a) * q - 0.08]; }) : [[-0.86, 0.86], [-0.86, -0.86], [0.86, -0.86], [0.86, 0.86]], c = k === 0 ? 0.36 : k === 3 ? 0.17 : 0.34, n = P.length;
   for (let i = 0; i < n; i++) { const p = P[i], a = P[(i + n - 1) % n], b = P[(i + 1) % n], to = (q) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] + (q[0] - p[0]) / d * c, p[1] + (q[1] - p[1]) / d * c]; }, u = to(a), v = to(b);
     if (i) s.lineTo(R(u[0]), R(u[1])); else s.moveTo(R(u[0]), R(u[1])); s.quadraticCurveTo(R(p[0]), R(p[1]), R(v[0]), R(v[1])); }
   s.closePath(); return s;
