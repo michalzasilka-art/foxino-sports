@@ -808,6 +808,12 @@ function ledPose(E, C, dt) { const M = C.mv, R = C.root, T = C.tgt, r = C.hr, st
   if (on && C.liPrev < 1 && t >= 0.32) { C.liPrev = 1; if (ice) S.chips.push({ C, i: 0 }); else if (C === S.me) snd.grip(); }
   if (!C.lastT) C.lastT = [0, 1, 2, 3].map(() => new THREE.Vector3()); for (let i = 0; i < 4; i++) C.lastT[i].copy(T[i].p);
   const br = up ? r - FR + FR * (0.72 * sstep(0.04, 0.56, p) + 0.28 * sstep(0.46, 0.9, p)) : on ? r + (GR - FR) * sstep(0.25, 1, p) : r; C.rsOn = false; C.natS = 1; C.bodyH = br * ROW + 0.45; void E; }
+// ---------- (Blender A's summit clip) on the top: a few steps in, out of breath, hands on his knees, then the fists go up and he jumps. up, side and out: his hips from where they are when he stands
+const WIN_W = 0.45, winClip = (C) => (C.st === 'summit' && C.mv && C.mv.clips.summit_win && C.mv.clips.summit_win.x.up ? C.mv.clips.summit_win : null);
+function winPose(C, dt, c) { const M = C.mv, R = C.root, T = C.tgt; if (!C.winT) { mvSnap(C); mvRest(M); if (C.mixer) { C.mixer.stopAllAction(); C.curA = null; C.curN = ''; } C.keep = null; for (const K of C.ikb) { K.f = 1; K.ns = false; K.qa = K.qb = K.pn = null; } } M.on = M.ledOn = true; M.key = 'win'; M.pin = {};
+  const t = (C.winT = (C.winT || 0) + dt), sz = standZ(C.hr); prof(C.hr * ROW, _pf); R.quaternion.identity(); R.position.set(C.u + latAt(C, C.hr) + mvKey(c, 'side', t), _pf.y + WIN_Y + mvKey(c, 'up', t), sz + 0.03 + (C.walk || 0) - mvKey(c, 'out', t)); R.position.x -= C.hipsLocal.x; R.position.z -= C.hipsLocal.z; mvSet(M, c, t); R.updateMatrixWorld(true); mvBlend(C, dt, 0.25);
+  if (!C.lastT) C.lastT = [0, 1, 2, 3].map(() => new THREE.Vector3()); ['handL', 'handR', 'footL', 'footR'].forEach((n, i) => { C.B[n].getWorldPosition(T[i].p); C.lastT[i].copy(T[i].p); }); C.rsOn = false; C.natS = 1; C.bodyH = C.hr * ROW + 0.45; }
+const WIN_Y = +(Q.get('winy') ?? 0);
 // ---------- (Blender A's big fall) the hold broke with the last heart: he drops, the rope catches him (_start), he slides down it (a loop), and lands on the ledge his world
 //  starts from (_land). The clip says how far his hips drop from where they were at the break and how far they are off the wall; here: the way down, the hand on the real rope.
 //  With the axes his own set (they stay as his hands hold them, away from his head). &fallc=0: the code pose; a climber without these clips has it too
@@ -846,6 +852,7 @@ function poseClimber(E, C, dt) {
     if (!_mw[0]) for (let i = 0; i < 3; i++) _mw[i] = new THREE.Vector3();
     { const kd = C.fall && (C.st === 'fall' || C.st === 'lower') ? fallClips(C) : null; if (kd) { fallPose(E, C, dt, kd); C.mv.shown = false; return; } C.mv.fOn = false; }
     if (ledOn(C)) { ledPose(E, C, dt); C.mv.shown = false; return; }
+    { const w = winClip(C); if (!w) C.winT = 0; else if ((C.walk || 0) >= WIN_W - 0.01 && (C.winT || 0) < w.dur) { winPose(C, dt, w); C.mv.shown = false; return; } }
     if ((C.st === 'move' && (!C.gearOn || C.mv.ice) || (C.st === 'dyno' || C.st === 'gap') && C.mv.leap) || C.st === 'brace' || C.st === 'slip' && (dropClip(C) || slipClip(C)) || (C.st === 'idle' || C.st === 'shake') && (!C.gearOn || C.mv.ice) && !(isLedge(C.hr) && C.hr > 0)) { mvPose(E, C, dt); C.mv.shown = false; return; }
     if (C.mv.on) { mvSnap(C); C.mv.on = C.mv.ledOn = false; if (C.mixer) { C.mixer.stopAllAction(); C.curA = null; C.curN = ''; } mvRest(C.mv); C.keep = null; for (const K of C.ikb) { K.f = 1; K.ns = false; K.qa = K.qb = K.pn = null; } } }
   let standK = 0, bodyRow, hang = 0; FLY.fill(0); FK.fill(-1); if (!FA[0]) for (let i = 0; i < 4; i++) { FA[i] = new THREE.Vector3(); FB[i] = new THREE.Vector3(); }   // (FLY: how far each hand/foot is into its swing to the next hold, 0 on a hold)   // (standK: 1 = standing upright on the ground, a ledge or the summit)
@@ -1002,7 +1009,7 @@ function clipPick(C) {
   if (st === 'shake') return clipSet(C, 'shake_arm', p);
   if (st === 'fall') return p < 0.5 ? clipSet(C, 'slip', p / 0.5) : clipSet(C, 'catch', (p - 0.5) / 0.5);
   if (st === 'lower') return clipSet(C, 'wind_brace', null);
-  if (st === 'summit') return clipSet(C, (C.walk || 0) < 1.55 ? 'summit_walk' : 'cheer_summit', null);
+  if (st === 'summit') return clipSet(C, (C.walk || 0) < (winClip(C) ? WIN_W - 0.01 : 1.55) ? 'summit_walk' : 'cheer_summit', null);
   if (st === 'stand') return clipSet(C, 'ledge_idle', null);
   if (C.restT < 0.35 && /climb_loop|ice_swing|reach_|ice_kick/.test(C.curN || '')) return;   // (between two quick moves: hold the last frame)
   if (C.restT > 4 && C.restT < 5.5) return clipSet(C, 'look_down', (C.restT - 4) / 1.5);   // (waiting a while: a look down the drop)
@@ -1554,7 +1561,7 @@ export default {
     const t = S.finT, rivalsT = others().map((R) => (R.fin ? R.finT : estFin(R)));
     const oth = others(); S.place = 1 + rivalsT.filter((x, j) => x < t - 0.05 || (Math.abs(x - t) <= 0.05 && oth[j] === S.friend && !E.MP.host)).length;   // (a dead heat with the friend: the host's phone counts first on both)
     E.banner(S.place === 1 ? 'SUMMIT!' : `${['', '1st', '2nd', '3rd', '4th'][S.place]} PLACE`, E.fmtTime(t), 2200);
-    await E.wait(3.4); E.cine(false);
+    await E.wait(winClip(S.me) ? 4.2 : 3.4); E.cine(false);
     E.medalFor = () => [0, 3, 2, 1, 0][S.place] || 0;   // (a race: the medal goes by place, as in Aqua Islands; the card still says how many were right)
     E.finish({ score: Math.round(t * 10) / 10, shown: E.fmtTime(t), unit: 'to the summit', better: 'low', line: `${['', '1st', '2nd', '3rd', '4th'][S.place]} of 4 climbers` });
   },
@@ -1597,7 +1604,7 @@ export default {
         S.secShown = sec; WD.world(sec + 1); E.banner(WORLDS ? SECS[sec].name : `SECTION ${sec + 1}`, WORLDS ? `WORLD ${sec + 1} OF ${NSEC}` : SECS[sec].name, 1500); S.banUntil = S.t + 2.5; if (E.moodc && E.moodc.to && E.moodc.name !== SECS[sec].mood) E.moodc.to(SECS[sec].mood, 3); }   // (the same mood again: no call (mood.js rebuilds its reflections after each change: the sky drawn six times in that frame))
       E.hud(`${Math.max(0, Math.round(C.bodyH))} m`, `${placeNow()} · ${E.fmtTime(S.t)}`); E.progress(C.hr / TOPR);
     } else if (S.phase === 'summit') {
-      C.walk = Math.min(1.6, (C.walk || 0) + dt * 0.8); for (const R of S.rivals) rivalTick(E, R, dt); friendTick(E, dt);
+      C.walk = Math.min(winClip(C) ? WIN_W : 1.6, (C.walk || 0) + dt * 0.8); for (const R of S.rivals) rivalTick(E, R, dt); friendTick(E, dt);
     }
     // the wind: the body sways, the flag flaps
     const W = S.wind;

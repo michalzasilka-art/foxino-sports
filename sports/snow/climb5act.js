@@ -78,17 +78,17 @@ export function makeAct(E, S, G) {
     leap: (u, h, t) => set(u - 2.75 + 0.25 * t, A.y0 - 0.35 + 0.2 * t, -3.3 + 0.2 * t, lerp(u, h.x, 0.6) - 0.08, lerp(h.y, (A.y0 + A.y1) / 2 - 0.5, 0.4) + 0.25, -0.35, 6, 56),
     swing: (u, h, t) => set(u + 4.9 - 0.12 * t, A.y0 - 0.9 + 0.3 * t, -4.3 + 0.1 * t, lerp(u + 0.25, h.x, 0.5), lerp(h.y, (A.y0 + A.y1) / 2 - 0.5, 0.5) + 0.35, -0.75, 7, 50),
     crevasse: (u, h, t) => set(u - 0.95, A.y1 + 1.75 + 0.12 * t, -2.35, lerp(u, h.x, 0.5) + 0.12, lerp(h.y, A.y0 - 0.9, 0.55), -0.25, 6, 60),
-    grotto: (u, h, t) => set(u - 1.25 + 0.15 * t, A.y0 - 2.7 + 0.15 * t, -2.2, u + 0.05, h.y + 0.55, -0.3, 6, 58),
+    grotto: (u, h, t) => set(u - 1.25 + 0.15 * t, A.y0 - 2.5 + 0.15 * t, -2.3, u + 0.05, h.y + 0.4, -0.3, 6, 50),
     stones: (u, h, t) => set(u - 1.35, h.y - 1.35, -3.0 + 0.12 * t, u + 0.05, h.y + 1.05, -0.55, 5, 62),
     storm: (u, h, t) => set(u - 2.9 + 0.2 * t, A.y - 0.75, -4.3 + 0.15 * t, lerp(u + 0.05, h.x, 0.75), lerp(A.y, h.y, 0.6) + 0.3, -0.45, 5, 56),
-    ice: (u, h, t) => set(u + 1.35 - 0.12 * t, h.y + 1.75, -2.35, u - 0.05, h.y - 0.05, -0.35, 5, 58) };
+    ice: (u, h, t) => { const s = A.pick.x < u ? -1 : 1; return set(u + s * (1.3 - 0.12 * t), A.y + 1.55, -2.85, u + s * 0.2, lerp(A.y, h.y, 0.5) + 0.12, -0.35, 5, 58); } };   // (from the side where the ice breaks: he swings away from the lens)
   // the camera for this frame, or null: the game's own
   function look(C, rdt) { K.cut = false; if (A && !A.off) { C.B.hips.getWorldPosition(hip); const v = eye[A.id](A.u, hip, A.t); v.cut = A.cut; A.cut = false; view = A.id; deep(A.id === 'crevasse', A.y1 || 0); hud(true); return v; }
     // he falls: from above, the deep under him, then the game's camera goes down with him
     if (C.fall) { if (wasFall !== C.fall) { wasFall = C.fall; tFall = 0; } tFall += rdt; if (tFall < 1.15 && S.phase === 'climb') { C.B.hips.getWorldPosition(hip); if (tFall <= rdt * 1.5) { A0.copy(hip); } const v = set(A0.x - 0.95, A0.y + 1.7, -2.9, hip.x, Math.min(hip.y, A0.y - 0.6), -0.6, 9, 60); v.cut = tFall <= rdt * 1.5; view = 'fall'; deep(true, A0.y); hud(true); return v; } if (view === 'fall') back = true; }
     view = null; deep(false, 0); hud(false); if (back) { back = false; K.back = true; } else K.back = false; return null; }
   // the top: first his face as he comes over the edge, the clouds under him; then the sun right behind him while he throws his arms up, and the lens draws back
-  const SUNP = V(), OFF = V(); let sunM = null, sumT = 0; const FACE = 1.5;
+  const SUNP = V(), OFF = V(); let sunM = null, sumT = 0; const FACE = 1.95;
   const rays = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, k: { value: 0 } }, vertexShader: 'varying vec2 p; void main() { p = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'varying vec2 p; uniform float t, k; void main() { float r = length(p), a = atan(p.y, p.x), f = max(0.0, 1.0 - r); float s = 0.5 + 0.5 * sin(a * 9.0 + t * 0.35), q = 0.5 + 0.5 * sin(a * 14.0 - t * 0.22 + 1.3); float g = f * f * f * 0.95 + f * f * (s * s * 0.34 + q * q * q * 0.26) * smoothstep(0.03, 0.22, r); gl_FragColor = vec4(vec3(1.0, 0.86, 0.60) * g * k, 1.0); }' }));
   rays.name = 'Act_rays'; rays.visible = false; rays.scale.setScalar(46); rays.renderOrder = 3; E.scene.add(rays);
