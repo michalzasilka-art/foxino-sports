@@ -19,9 +19,9 @@ import { makeInput, KEYS } from './input.js?v=2';
 import { makeNet } from './net.js?v=2';
 import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=4';
 import { makeFigures } from './figs.js?v=2';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=6';
-import { startScene, AREA } from './start.js?v=4';
-import { LEVELS, MAPFILE } from './levels.js?v=8';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=7';
+import { startScene, AREA } from './start.js?v=5';
+import { LEVELS, MAPFILE } from './levels.js?v=9';
 import { makeSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];

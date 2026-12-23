@@ -4,13 +4,13 @@
 // In room 3 each of them knows only one half of the time, and turns the hand the other one knows. The clock coughs small wheels at them all the way: jump.
 // The way (z): start -5 | gate 2 | room 1: 6 .. 34 | gate 38 | room 2: 42 .. 70 | gate 74 | room 3: 78 .. 106
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeProps, makeClay, part, cl, sm, mix, turn } from '../props.js?v=4';
-import { clock, timeText, ready } from '../words.js?v=5';
+import { makeProps, makeClay, part, cl, sm, mix, turn } from '../props.js?v=5';
+import { clock, timeText, ready } from '../words.js?v=6';
 import { floorMaterial, candle, lantern, string } from '../look.js?v=4';
-import { water } from '../things.js?v=6';
+import { water } from '../things.js?v=7';
 import { spirit } from '../spirits.js?v=4';
 import { iconHtml } from '../icons.js?v=2';
-import { flower } from './l1.js?v=7';
+import { flower } from './l1.js?v=8';
 
 const Z = [6, 42, 78], TABLE = [10, 12, 11], TOP = [3.4, 1, 1], FRONT = 23, MID = 24.8, SIDE = 12.8, LANES = [-6.4, -3.2, 0, 3.2, 6.4], REACH = 13, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const RED = 0xd8382c, BLUE = 0x2358d0, BRASS = 0xb4813a, OAK = 0x4a2c30, MOON = 0xb4c4ff, VIOLET = 0xa678ff, SHORT = '<b style="color:#b3261c">short hand</b>', LONG = '<b style="color:#1f4fc4">long hand</b>';
