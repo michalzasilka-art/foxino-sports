@@ -3,12 +3,15 @@
 // D.kit = the real pieces of Blender B and C stand there (diner.js): then the roof, the faces of the doors and the signs over the entrance are theirs, and the planet is part of the sky.
 //   the wide picture of the great moment:   D.wide.play(t, dt, cam, as)
 // It listens by itself: 'order' (the words of the order are taken out of the loose food), points from 15 on (the cooks cheer), lost seconds (one covers the eye, the others shake their heads), 'space' (all that stands about rises), the end of it (it falls down with a clatter).
-import { makeAlive } from '../alive.js?v=21';
+import { makeAlive, loadParts } from '../alive.js?v=22';
 import { makeWide, skyOf } from '../wide.js?v=3';
 import { PLACES as P, F1, F2 } from './diner.js?v=3';
 const PI = Math.PI;
+// the fine models of Blender B (cook, stools, shaker, glasses, loose food); without them everything is drawn from the simple shapes of alive.js
+// (the glass stays my milkshake with a straw: the one in the file has a stem and looks like a cocktail from far away)
+let FINE = null; export async function load(G, F) { try { FINE = await loadParts(new URL('../models/alive.glb?v=1', import.meta.url).href, F, G.E.low); for (const l of [FINE.parts, FINE.far]) if (l) delete l['s-glass']; } catch (e) { FINE = null; console.warn('alive.glb', e); } }
 export function furnish(G, D, o = {}) {
-  const A = makeAlive(G, o), low = G.E.low, kit = !!D.kit, hide = (m) => { if (!m || !m.traverse) return; m.traverse((q) => { if (q.isMesh) { q.visible = false; q.castShadow = false; } }); };
+  const A = makeAlive(G, o.look && FINE && !/[?&]simple=1/.test(location.search) ? { ...FINE, ...o } : o), low = G.E.low, kit = !!D.kit, hide = (m) => { if (!m || !m.traverse) return; m.traverse((q) => { if (q.isMesh) { q.visible = false; q.castShadow = false; } }); };
   // ---------- the cooks behind the two counters throw into each other's pot, right through the hall; the third one flips pancakes in the kitchen
   const [c0, c1, c2] = P.cooks, z = 8.72, top = 1.1, rail = (c, w) => [[c.x - w, 0.58, c.z - 0.05], [c.x + w, 0.58, c.z - 0.05]];
   const pot0 = [c0.x - 1.35, top, z], pot1 = [c1.x + 1.35, top, z];

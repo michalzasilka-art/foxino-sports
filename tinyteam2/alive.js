@@ -20,6 +20,8 @@
 // STEAM    A.steam({ x, y, z, every, up })   A.puff({ x, y, z }, n)
 // TESTS    A.five('a')  how many things that react stand in his picture within 14 m (the rule: five or more)       A.cost  milliseconds of the last updates { step, draw }       A.count  { belts, slats, floats, … }
 import * as THREE from '/penalty/lib/three.module.min.js';
+import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
+import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
 import { more } from './alivemore.js?v=15';
 
@@ -57,6 +59,9 @@ export function track(pts, r = 1.2, loop = false) {
 
 // the fine models: a GLB whose nodes are named like the parts here (chat, cfore, pot …), each around the same joint. Every node becomes one geometry; the material names (shell, colour, dark, metal, glow, matt, soft; F_ before them is fine) become the numbers of future.js
 //   makeAlive(G, { look: FUTURE, parts: partsOf(gltf.scene, FUTURE) })      a part that is not in the file stays as it is drawn here. Node_low = the lighter one for Low
+//   the easy way: const FINE = await loadParts(new URL('./models/alive.glb?v=1', import.meta.url).href, FUTURE, low);      makeAlive(G, { look: FUTURE, ...FINE })      (the file is read once; far = the _low parts, for what is more than 13 m away)
+const FILES = new Map();
+export async function loadParts(url, F, low = false) { if (!FILES.has(url)) FILES.set(url, new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)); const r = (await FILES.get(url)).scene, far = partsOf(r, F, true); return low ? { parts: far } : { parts: partsOf(r, F), far }; }
 export function partsOf(root, F, low = false) {
   const O = {}; root.updateMatrixWorld(true);
   for (const n of root.children.length === 1 && !root.children[0].isMesh ? root.children[0].children : root.children) { if (/_low$/.test(n.name)) continue; const own = (low && root.getObjectByName(n.name + '_low')) || n, inv = new THREE.Matrix4().copy(own.matrixWorld).invert(), l = [];
