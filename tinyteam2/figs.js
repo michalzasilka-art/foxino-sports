@@ -20,7 +20,7 @@ import { makeFox, makeRobot } from '/sports/tennis/tennis2fig.js?v=9';
 import { makeActor, mirror, pose, wrap as turn } from './acting.js?v=1';
 import { makeJets } from './jets.js?v=1';
 import { bothHands } from './touch.js?v=1';
-import { makeBips } from './bips.js?v=1';
+import { makeBips, loadBips } from './bips.js?v=1';
 import * as OLD from './look.js?v=5'; import * as NEW from './future.js?v=1';
 // (gadgets and things wear the light of the place they are in: a planet, the galaxy and the start page have the new one, a room of the old house the old one)
 const day = () => { const S = window.TT && window.TT.S; return !(S && S.level && !S.level.sky && S.phase !== 'menu' && S.phase !== 'map'); };
@@ -123,7 +123,7 @@ function hook(T) {
 // (the cards say who talks and who listens)
 function listen(T) {
   // the small helpers: every level may use G.bips (add, figure, tower, tell …: bips.js). They come with its first call and go when the level goes; nobody has to call an update
-  Object.defineProperty(T.G, 'bips', { configurable: true, get() { if (!BIPS) { BIPS = makeBips({ scene: T.E.scene, W: T.W, low: T.E.low, material: day() ? (k) => NEW.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) : null }); CROWD.people = [T.P.a, T.P.b]; } if (BIPS.data !== T.G.data) { BIPS.clear(); BIPS.data = T.G.data; } return BIPS; } });
+  Object.defineProperty(T.G, 'bips', { configurable: true, get() { if (!BIPS) { BIPS = makeBips({ scene: T.E.scene, W: T.W, low: T.E.low }); CROWD.people = [T.P.a, T.P.b]; } if (BIPS.data !== T.G.data) { BIPS.clear(); BIPS.data = T.G.data; } return BIPS; } });
   const { G, S } = T, t0 = G.tell, c0 = G.card, note = (w, slot, h, tag) => { for (const x of PEOPLE) if (String(w).includes(x)) { const c = hook.card[x]; c[slot] = h ? kind(String(h)) || kind(String(tag || '')) : ''; const r = c.gate || c.tell || ''; if (r !== role[x]) { if (role[x]) { last[x] = role[x]; last.t = S.T; } role[x] = r; } } };
   const p0 = T.HUD.powers; T.HUD.powers = (p) => { for (const w of PEOPLE) PW[w] = (p && p[w] && p[w].id) || ''; return p0.call(T.HUD, p); };   // (level 8 changes them from room to room)
   hook.card = { a: {}, b: {} }; G.tell = (w, h, o = {}) => { note(w, 'tell', h, o.tag); return t0(w, h, o); }; G.card = (w, slot, h, tag, ...r) => { note(w, slot, h, tag); return c0(w, slot, h, tag, ...r); };
@@ -165,7 +165,7 @@ let LIGHT = null;   // (jets.js: one drawing for both of them)
 export async function makeFigures({ E, low = false, half = () => 0 }) {
   if (LIGHT) LIGHT.mesh.removeFromParent(); LIGHT = makeJets(E.scene, { low });
   const GL = new GLTFLoader(); GL.setMeshoptDecoder(MeshoptDecoder);
-  const [fox, rob] = await Promise.all([makeFox({ E, low, kit: 'violet', size: TALL.a, far: true }), makeRobot({ E, low, gltf: GL, size: TALL.b }), KIT || loadKit(GL)]);
+  const [fox, rob] = await Promise.all([makeFox({ E, low, kit: 'violet', size: TALL.a, far: true }), makeRobot({ E, low, gltf: GL, size: TALL.b }), KIT || loadKit(GL), loadBips(GL)]);
   BOTH = { a: figure(fox, E, 'a'), b: figure(rob, E, 'b') }; HOOK = -1; if (window.TT && !TOLD) { TOLD = true; listen(window.TT); } return { a: BOTH.a, b: BOTH.b, light: LIGHT, thing: (name, who) => makeThing(name, who, low) };
 }
 
