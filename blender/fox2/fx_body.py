@@ -116,7 +116,7 @@ def collar(sm):
     for i in range(n - 1): c.strip(R[i], R[i + 1], 'trim', closed=False)
     for r, s in ((R[0], 1), (R[-1], -1)):
         q = [(r[0], r[1], r[6]), (r[1], r[2], r[3], r[6]), (r[3], r[4], r[5], r[6])]
-        for f in q: c.face(*(f if s > 0 else f[::-1]), part='trim')
+        for f in q: c.face(*(f[::-1] if s > 0 else f), part='trim')
     return c
 
 
@@ -159,7 +159,7 @@ def sock(top=.168, long=False, foot=.078):
     c = Cage(); K, F = Bn['Leg'], Bn['Foot']; k8 = 1 / .902; at = lambda y: lerp(K, F, (K[1] - y) / (K[1] - F[1])); R = []; h = top
     base = lambda y: (np.interp(y, [.08, .10, .13, .17, .20, .225], [.0275, .0275, .0300, .0335, .0345, .0350]), np.interp(y, [.08, .10, .13, .17, .20, .225], [.0300, .0300, .0325, .0365, .0375, .0385]))
     def row(y, o, part): rx, rz = base(y); R.append((c.pts(ringpts(at(y) - Z3 * (.002 if y < .2 else 0), Z3, X3, (rz + o) * k8, (rx + o) * k8, 8, 22.5), {'LeftLeg': 1.} if y > .115 else mix(LeftLeg=.6, LeftFoot=.4) if y > .09 else mix(LeftLeg=.3, LeftFoot=.7)), part))
-    row(h - .012, .0004, ''); row(h + .0005, .0040, 'socks'); row(h - .0105, .0072, 'socks'); row(h - .0215, .0070, 'stripe'); row(h - .0305, .0066, 'socks'); row(h - .0345, .0026, 'socks')
+    row(h - .012, .0004, ''); row(h + .0005, .0040, 'socks'); row(h - .0105, .0072, 'socks'); row(h - .0215, .0070, 'ring'); row(h - .0305, .0066, 'socks'); row(h - .0345, .0026, 'socks')
     ys = [y for y in ([.150, .118] if long else [.120])]
     for y in ys: row(y, .0024, 'socks')
     row(.105, .0038, 'socks'); row(.094, .0022, 'socks'); row(.078, .0024 if foot >= .078 else -.0035, 'socks')

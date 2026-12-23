@@ -36,7 +36,7 @@ def headband(V, F, skin, n=34):
 LOCKS = [  # root (angle from the front, height), way of the tip along the skull (right, up), length, width, how far the tip stands off
     ((180, .030), (0., -1.), .088, .078, .040), ((150, .034), (.45, -1.), .080, .070, .036), ((-150, .034), (-.45, -1.), .080, .070, .036), ((168, .150), (.25, 1.), .084, .066, .050), ((-160, .138), (-.55, .85), .074, .060, .044)]
 PR = [(0., .62, .30), (.22, 1.0, .75), (.48, .90, .95), (.74, .55, .70)]          # place, width, thickness: the outer side starts level with the fur and leaves it slowly
-def tufts(V, F, uv, skin, n=8):
+def tufts(V, F, uv, skin, n=7):
     PROF = PR[::2] if LOW[0] else PR; rows = len(PROF); n = 5 if LOW[0] else n
     """soft tufts: broad root under the skin, one clean point; the root takes the skull's shading, so no edge shows"""
     Fs = np.nonzero(skin)[0]; N = normals(V, F); P, T, U, NN = [], [], [], []

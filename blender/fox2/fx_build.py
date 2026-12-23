@@ -33,6 +33,7 @@ def head(D, band=True):
     b = X.headband(V, F, skin) if band else None          # (lies on the full head, also in the light version)
     if LOW[0]: Q = np.load(D + '/headlow.npz'); V, F, uv = Q['V'], Q['F'], Q['uv']; skin = X.skin_mask(V, F, uv, tex); N1 = np.array([N0[np.argmin(((V0 - p) ** 2).sum(1))] for p in V])
     else: N1 = N0
+    low = V[:, 1].min(); V = V.copy(); V[(V[:, 1] < low + .0005) & (np.hypot(V[:, 0], V[:, 2]) < .06), 1] -= .030          # (the open end of the neck goes deep into the shirt: the neckline is as low as the neck was long)
     h = Mesh(V, N1, F, ['head'] * len(F)); t, tuv = X.tufts(V, F, uv, skin)
     # the neck bends between Spine2, Neck and Head; ears and curl have bones of their own
     y = V[:, 1]; rad = np.hypot(V[:, 0], V[:, 2] + .004); nk = (y < -.004) & (rad < .055); a = np.where(nk, ss(-.045, .004, y), 1.)[:, None]; w = one(len(V), Head=1.) * a + one(len(V), Neck=1.) * (1 - a); k = np.where(nk, 1 - ss(-.085, -.045, y), 0.)[:, None]; w = w * (1 - k) + one(len(V), Spine2=1.) * k
