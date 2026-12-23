@@ -15,10 +15,11 @@ export function makeWide(G, o = {}) {
   const pt = (i, x, y, z) => { (L[i] = L[i] || V()).set(x, y, z); return i + 1; };
   const W = {
     on: false, get d() { return now ? now.d : 0; },
-    start() { W.on = true; now = null; k = 0; bump = bumpV = 0; if (!turned.length) for (const s of Q.sky) { turned.push(s); was.push(s.quaternion.clone()); } return W; },
+    start() { W.on = true; now = null; k = 0; bump = bumpV = 0; if (!turned.length) for (const s of Q.sky) { turned.push(s); was.push({ q: s.quaternion.clone(), p: s.position.clone() }); } return W; },
     stop() { W.on = false; if (seen) { seen.near = 0.1; seen.updateProjectionMatrix(); seen = null; } return W; },
     shake(f = 1) { bumpV -= 5 * f; return W; },
-    play(t, dt, cam) {
+    play(t, dt, cam, as) {
+      if (as && Math.abs(cam.aspect - as) > 1e-3) { cam.aspect = as; cam.updateProjectionMatrix(); }
       const P = G.P, yaw = Q.yaw, up = 1 - sm((t - 0.2) / 2.4), pitch = mix(0.15, -0.13, up), asp = cam.aspect, fov = Q.fov + (asp < 1.2 ? 12 * cl((1.2 - asp) / 0.6) : 0), ty = Math.tan(fov * Math.PI / 360), tx = ty * asp;
       F.set(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)); R.set(-Math.cos(yaw), 0, Math.sin(yaw)); U.crossVectors(R, F); O.set(Q.x, (Q.y0 + Q.y1) / 2, Q.z);
       // everything: the floor all round, the far half of the roof's rim
@@ -33,7 +34,7 @@ export function makeWide(G, o = {}) {
       const e = sm(t / 4), dx = 0.22 * Math.sin(t * 0.43) * e, dy = 0.16 * Math.sin(t * 0.31 + 1) * e; cam.position.copy(O).addScaledVector(R, now.x + dx).addScaledVector(U, now.y + dy + bump * 0.5).addScaledVector(F, -now.d); cam.up.set(0, 1, 0); p.copy(cam.position).add(F); cam.lookAt(p); cam.rotateZ(0.035 * Math.sin(t * 0.37) * e + bump * 0.02);
       const nr = Q.cut == null ? 0.1 : Math.max(0.1, Q.cut - (cam.position.x * Math.sin(yaw) + cam.position.z * Math.cos(yaw))); if (Math.abs(cam.fov - fov) > 0.01 || Math.abs(cam.near - nr) > 0.02) { cam.fov = fov; cam.near = nr; cam.updateProjectionMatrix(); } seen = cam;
       // the house drifts: the sky goes round it, slowly at first
-      k += dt * 0.055 * sm(t / 5); q.setFromAxisAngle(ax, k); turned.forEach((s, i) => s.quaternion.copy(was[i]).premultiply(q)); return W;
+      k += dt * 0.055 * sm(t / 5); q.setFromAxisAngle(ax, k); turned.forEach((s, i) => { s.quaternion.copy(was[i].q).premultiply(q); s.position.copy(was[i].p).applyQuaternion(q); }); return W;
     },
     // is a place in the picture? (tests)
     sees(cam, x, y, z) { cam.updateMatrixWorld(); p.set(x, y, z).project(cam); return Math.abs(p.x) < 1 && Math.abs(p.y) < 1 ? [+p.x.toFixed(2), +p.y.toFixed(2)] : null; },

@@ -1,8 +1,8 @@
 // TINY TEAM 2 · the grey test room of alive.js (Coder 4, 23 Dec 2026): everything that answers and moves, once. ?split=1&level=alive   Everything grey: only shape, size and movement count here
 //   window.TT.G.data.moment()   the great moment: the roof opens, weight goes away and comes back
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeAlive, GREY } from '../alive.js?v=5';
-import { makeWide } from '../wide.js?v=1';
+import { makeAlive, GREY } from '../alive.js?v=6';
+import { makeWide } from '../wide.js?v=2';
 const none = { id: 'none', name: '…', icon: '' };
 export default {
   id: 'alive', name: 'ALIVE', room: 'kitchen', time: 600, stars: [1, 2, 3], how: 'Belts, cooks and food without weight.', powers: { a: none, b: none }, at: { a: { x: 1.2, z: -7 }, b: { x: -1.2, z: -7 }, yaw: 0 }, area: { x: -20, z: -14, w: 40, d: 44 },
