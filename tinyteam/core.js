@@ -17,11 +17,11 @@ import { ROOMS } from './rooms.js?v=3';
 import { makeWorld, MOVE } from './phys.js?v=1';
 import { makeInput, KEYS } from './input.js?v=2';
 import { makeNet } from './net.js?v=3';
-import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=5';
+import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=6';
 import { makeFigures } from './figs.js?v=3';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=8';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=9';
 import { startScene, AREA } from './start.js?v=5';
-import { LEVELS, MAPFILE } from './levels.js?v=12';
+import { LEVELS, MAPFILE } from './levels.js?v=13';
 import { makeSound } from './sound.js?v=3';
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
@@ -313,11 +313,12 @@ function heard(m) {
   if (m.t === 'E') { if (!NET.host || m.g !== S.n || m.r <= S.rid) return; S.rid = m.r; order(m.n, m.d, m.r); return; }
   if (m.t === 'e') { if (m.g !== S.n || m.i <= seen) return; seen = m.i; if (m.r) ASK = ASK.filter((x) => x.r !== m.r); if (m.n === '_go') go(); else QUEUE.push([m.n, m.d]); return; }
   if (S.newHost && (m.t === 'lv' || m.t === 'mp')) { S.newHost = false; E.freeze = false; HUD.wait(null); if (m.t === 'mp') HUD.show(false); }
+  if (m.t === 'lv' && m.n === S.n) return;   // (said twice)
   if (m.t === 'lv') { S.names = m.names; HUD.names(S.names); open(m.id, m.seed, m.n); return; } if (m.t === 'rd') { S.ready = m.n; if (S.built === m.n) both(); return; }
   if (m.t === 'mp') { S.stars = m.stars; S.wins = m.wins; S.at = m.at; S.names = m.names; HUD.names(S.names); toMap(); return; } if (m.t === 'm') { if (MAP && m.s && S.phase === 'map') MAP.apply(m.s); return; } if (m.t === 'i') { Object.assign(FARIN, { x: m.x, y: m.y, jump: m.j, power: m.p }); return; }
   if (m.t === 'nx') { if (S.phase === 'result') nextStep(m.k); return; } if (m.t === 'pick') { onPlay(m.id); return; } if (m.t === 're') { if (!NET.host) return; if (S.phase === 'map') { if (m.ph !== 'map') tellMap(); } else if (m.g === S.n) { for (const x of LOG) if (x.i > m.i) NET.send(x); } else if (S.level) NET.send({ t: 'lv', id: S.at, seed: S.seed, n: S.n, names: S.names }); } }   // (back after a break: the events he missed, or the level or the map that was opened meanwhile)
 NET.on.open = () => { S.mode = 'room'; S.me = NET.host ? 'a' : 'b'; S.names = NET.host ? { a: NET.name, b: NET.other } : { a: NET.other, b: NET.name }; HUD.names(S.names); hideScreens(); sfx.star(1); ROOM.save(); if (NET.host) S.n += Math.floor(Math.random() * 1e6); whenAll(() => { if (S.mode !== 'room') return; if (NET.host) { const l = (AGAIN && AGAIN.lv) || QS.get('level'); AGAIN = null; if (l) open(l); else toMap(); } }); };
-NET.on.quiet = () => { sfx.aww(); }; NET.on.back = (fresh) => { E.freeze = false; HUD.wait(null); if (fresh && NET.host) { S.names.b = NET.other; HUD.names(S.names); if (['build', 'play', 'end'].includes(S.phase)) open(S.at); else toMap(); return; } if (!['build', 'play', 'end'].includes(S.phase)) HUD.show(false); if (!NET.host) { if (fresh) { S.newHost = true; ASK = []; return; }   /* (his page is new: wait until he opens the level or the map) */  NET.send({ t: 're', i: seen, g: S.n, ph: S.phase }); if (S.phase === 'build' && S.built === S.n) NET.send({ t: 'rd', n: S.n }); for (const m of ASK) NET.send(m); } }; NET.on.error = (t) => { $('rErr').textContent = t; };
+NET.on.quiet = () => { sfx.aww(); }; NET.on.back = (fresh) => { E.freeze = false; HUD.wait(null); if (fresh && NET.host) { S.names.b = NET.other; HUD.names(S.names); if (['build', 'play', 'end'].includes(S.phase)) open(S.at); else toMap(); return; } if (!['build', 'play', 'end'].includes(S.phase)) HUD.show(false); if (!NET.host) { if (fresh) { S.newHost = true; ASK = []; NET.send({ t: 're', i: 0, g: -1, ph: '' }); return; }   /* (his page is new: wait until he opens the level or the map; if he did already and it went into the old line, he says it again) */  NET.send({ t: 're', i: seen, g: S.n, ph: S.phase }); if (S.phase === 'build' && S.built === S.n) NET.send({ t: 'rd', n: S.n }); for (const m of ASK) NET.send(m); } }; NET.on.error = (t) => { $('rErr').textContent = t; };
 HUD.onAlone(() => { sfx.click(); NET.alone(); });
 // he did not come back: the game goes on ALONE from where it stands
 NET.on.lost = () => { S.newHost = false; ROOM.clear(); E.freeze = false; HUD.wait(null); if (S.mode !== 'room') { if (NET.kind === 'party') menu(); return; } S.mode = 'solo'; S.active = S.me; for (const w of PEOPLE) { P[w].far = false; P[w].vel.set(0, 0, 0); P[w].snaps.length = 0; } for (const m of ASK) QUEUE.push([m.n, m.d]); ASK = []; if (S.phase === 'build') open(S.at); else if (S.phase === 'play') { layout(); for (const g of G._gates) g._again(); E.banner('ALONE NOW', 'you can be both', 1800); S.left += 30; } else if (S.phase === 'map') toMap(); else if (S.phase !== 'end' && S.phase !== 'result') menu(); };
@@ -356,7 +357,7 @@ $('leaveBtn').onclick = () => { sfx.click(); if (S.phase === 'play' || S.phase =
 
 // ---------- the start: first only what the start page needs (the two and their table). The levels and the map come behind it; who presses a button sooner sees the bar again until they are there
 let there = null, hurry = null; const ALL = new Promise((r) => { there = r; }), HURRY = new Promise((r) => { hurry = r; }), LOAD = $('loading'), cover = (on) => LOAD.classList.toggle('gone', !on), quietly = (n) => (e) => { console[/fetch|loading|Importing a module/i.test(e.message || '') ? 'info' : 'error'](`TINY TEAM: ${n} is not there yet`, e.message, e.stack || ''); };
-function whenAll(f) { if (S.all) { f(); return; } cover(true); hurry(); ALL.then(() => { cover(false); f(); }); }
+function whenAll(f) { if (S.all) { cover(false); f(); return; } cover(true); hurry(); ALL.then(() => { cover(false); f(); }); }
 // a thing that is not shown yet, drawn once in small parts beside the picture: its shapes are on the graphics chip then, and the first look at it does not stop
 async function unseen(root) {
   await prewarm(renderer, scene, E.camera, root, states()); const parts = root.children.slice(), was = parts.map((o) => o.visible);
@@ -376,7 +377,10 @@ async function others() {
   bar(60, 'Lighting the candles…'); S.all = false; menu(); $('start').classList.add('hidden'); idle(0.016); E.step(0.016); if (!FAST) { FX.warm(); await shaders(); whole(); }
   Object.assign(window.TT, { LEVELS, open, begin, swap, menu, toMap, frame, finish, CAMS, others: () => ALL, view: () => VIEWS, tick(d = 1 / 60) { E.step(d, frame); }, step(s, d = 1 / 60) { for (let t = 0; t < s - 1e-9; t += d) E.step(d, frame); E.draw(); return [E.tris, E.calls]; } });
   mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '' }); const role = QS.get('role'), jc = (QS.get('join') || '').replace(/\D/g, ''), direct = FAST || HOLD || role || NET.partyOn || QS.get('split') === '1' || QS.get('solo') === '1'; const back = !NET.partyOn && window.TT.room;
-  const again = () => { AGAIN = back; const old = NET.on.error; NET.on.error = (t) => { NET.on.error = old; ROOM.clear(); cover(false); $('start').classList.add('hidden'); $('ttRoom').classList.remove('hidden'); $('rHome').hidden = false; $('rHost').hidden = true; old(t); }; bar(70, 'Back to your friend…'); if (back.host) NET.create(back.name, back.code).then(() => rest(6000)).then(() => { if (NET.state === 'wait' && NET.host) { cover(false); $('start').classList.add('hidden'); $('ttRoom').classList.remove('hidden'); myRoom(); } }).catch(() => {}); else NET.join(back.code, back.name, true); };
+  // back in the room after a reload. If the friend does not answer soon, the room page is there, with the code: it still goes on by itself, and there is a way out
+  const again = () => { AGAIN = back; const old = NET.on.error, page = () => { cover(false); $('start').classList.add('hidden'); $('ttRoom').classList.remove('hidden'); $('rHome').hidden = false; $('rHost').hidden = true; $('rName').value = back.name; $('rCode').value = back.code.replace(/(\d{3})(\d{3})/, '$1 $2'); };
+    NET.on.error = (t) => { NET.on.error = old; ROOM.clear(); page(); old(t); }; bar(70, 'Back to your friend…'); if (back.host) NET.create(back.name, back.code).catch(() => {}); else NET.join(back.code, back.name, true);
+    ALL.then(() => { if (NET.state === 'wait') bar(100, 'Back to your friend…'); return rest(5000); }).then(() => { if (NET.state !== 'wait') return; page(); if (NET.host) myRoom(); else $('rErr').textContent = 'Going back to your friend…'; }); };
   if (back && !direct) { E.run(frame, { menu: () => S.phase === 'menu' }); window.TT.start = true; hurry(); again(); }   // (the bar stays until the friend answers and all is there)
   else if (!direct) { bar(70, 'Ready!'); E.run(frame, { menu: () => S.phase === 'menu' }); cover(false); window.TT.start = true; $('start').classList.remove('hidden'); await Promise.race([rest(350), HURRY]); }   // (the start page is there; a breath for its first pictures and a quick finger)
   const all = others(); if (!direct && !back && jc.length === 6) { $('playBtn').click(); $('rCode').value = `${jc.slice(0, 3)} ${jc.slice(3)}`; if ($('rName').value) $('rJoin').click(); } await all; window.TT.MAP = MAP;
