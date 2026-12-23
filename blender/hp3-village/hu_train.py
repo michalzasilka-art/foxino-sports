@@ -127,11 +127,14 @@ def upanes(b, xs, w, z0=1.70, z1=2.50, dark=()):
             uframe(b, c, X, Z, Y * sd, w, z1 - z0, glass=('lit2', 'lit') if on else ('pane', 'pane2'), m='G' if on else 'T')
             if on:                                                       # the backs of two seats, a lamp's light above them
                 for k in (-.24, .24):
-                    P = rr(.34, .30, .09, 2)
-                    q = c + X * k - Z * .22 + Y * sd * .016
-                    for j in range(len(P)):
-                        (a0, c0), (a1, c1) = P[j], P[(j + 1) % len(P)]
-                        b.tri([q + X * a0 + Z * c0, q + X * a1 + Z * c1, q], col('D9632F', .95), Y * sd, 'G')
+                    q = c + X * k - Z * (z1 - z0) * .5 + Y * sd * .016
+                    P = [q + X * x + Z * z for x, z in ((-.17, .02), (.17, .02), (.17, .24), (.10, .31), (-.10, .31), (-.17, .24))]      # (they stand on the lower edge: two loose spots would look like eyes)
+                    for j in range(1, 5):
+                        b.tri([P[0], P[j], P[j + 1]], mix('lit2', 'D9632F', .42), Y * sd, 'G')
+                for k in (-1, 1):                                        # a curtain on each side, drawn back
+                    q = c + X * k * (w / 2 - .015) + Y * sd * .017
+                    A, B_ = (q + Z * ((z1 - z0) / 2 - .05), q - X * k * .19 + Z * ((z1 - z0) / 2 - .02)), (q - Z * .12, q - X * k * .07 - Z * .10)
+                    b.quad([A[0], A[1], B_[1], B_[0]], ['C24A34', 'D9632F', 'D9632F', 'C24A34'], Y * sd, 'G')
             else:
                 b.quad([c + X * a + Z * z + Y * sd * .018 for a, z in ((-.38, -.34), (-.20, -.34), (.12, .34), (-.06, .34))], [mix('pane2', 'broke', .15)] * 2 + [mix('pane2', 'broke', .55)] * 2, Y * sd)
 
@@ -389,11 +392,30 @@ def utrain():
 
 
 # ------------------------------------------------------------------ the railway
+def levels_(y0):
+    """the bed and the top of the rails over the origin (hk_rail.py still has the height of an older course)"""
+    return R0.CR.ground(816, 0) - y0, R0.H.C['moments']['train']['rail'] - y0
+
+
+def orailway(q):
+    """the shipped railway"""
+    y0 = R0.H.C_Y(816)
+    G = lambda s, d: R0.CR.ground(816 + s, d) - y0
+    fl, rt = levels_(y0)
+    b = Bag()
+    R0.track(b, q, fl, rt)
+    for side in (-1, 1):
+        R0.wall(b, q, G, fl, side)
+    R0.mouth(b, q, G, fl)
+    R0.viaduct(b, q, G, fl)
+    return b.turned()
+
+
 def urailway():
     H, CR_ = R0.H, R0.CR
     y0 = H.C_Y(816)
     G = lambda s, d: CR_.ground(816 + s, d) - y0
-    fl, rt = 167.6 - y0, H.C['moments']['train']['rail'] - y0
+    fl, rt = levels_(y0)
     b = Bag()
     utrack(b, fl, rt)
     uwall(b, G, fl)
@@ -521,7 +543,7 @@ def umouth(b, G, fl):
 
 def pieces():
     t, far = utrain()
-    return {'train': dict(levels=[t, far]), 'railway': dict(levels=[urailway(), R0.railway(0), R0.railway(1)])}
+    return {'train': dict(levels=[t, far]), 'railway': dict(levels=[urailway(), orailway(0), orailway(1)])}
 
 
 if __name__ == '__main__':
@@ -529,5 +551,5 @@ if __name__ == '__main__':
     F = T0.flatten(t)
     box = lambda P: [[round(f(getattr(v, k) for v in P), 2) for k in 'xyz'] for f in (min, max)]
     print('TRAIN', sum(len(b.F) for b, _ in F), 'engine', len(t['kids']['Car_0']['bag'].F), 'wagon', len(t['kids']['Car_1']['bag'].F), 'axle', len(uaxle().F), 'coupling', len(ucoupling().F), box([M @ v for b, M in F for v in b.V]), 'old', len(far.F), box(far.V))
-    r, o = urailway(), R0.railway(0)
+    r, o = urailway(), orailway(0)
     print('RAILWAY', len(r.F), box(r.V), 'old', len(o.F), box(o.V))

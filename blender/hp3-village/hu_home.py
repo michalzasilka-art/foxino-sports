@@ -208,7 +208,10 @@ def uhome(name, q=0):
     for i, (k, o, u, n, r, z1) in enumerate(sides):
         main = k in ('way', 'up')
         # the lower part
-        if 'plaster' in base or not main:
+        low = [(v, z, m in S['lit'][k]) for m, (v, z) in enumerate(S[k]) if z < zf] if main else []
+        if 'plaster' in base and main:
+            plaster(b, o, u, n, r, lo, zf, c1, c2, seed + i * 3, low, S.get('door') if k == 'way' else None, fine)
+        elif 'plaster' in base or not main:
             nu, nz = (8, 5) if main and fine else (2, 1)
             ZZ = [lo] + [zf - 3.4 + 3.4 * j / (nz - 1) for j in range(nz)] if nz > 1 else [lo, zf]
 
@@ -357,6 +360,69 @@ def uhome(name, q=0):
                 keep.append(t)
         b.lamps = keep
     return b
+
+
+def plaster(b, o, u, n, r, lo, zf, c1, c2, seed, wins, door, fine):
+    """a wall somebody smoothed by hand: soft bumps, stains, warm light round the lit windows, places where the old stones look out, a painted frame round every window"""
+    ZZ = [lo] + [zf + z for z in ((-3.4, -2.75, -2.2, -1.7, -1.25, -.8, -.4, 0) if fine else (-2.6, -1.2, 0))]
+    nu = round(2 * r / (.55 if fine else 1.4))
+
+    def wall(x, z):
+        e = min(1, (r - abs(x)) * 3) * (z > lo) * (z < zf)
+        return o + u * x + Z * z + n * (.045 * e * (noise(x * .8 + seed, z * .9 + seed) - .5))
+
+    def f(p, nn, zi, xi):
+        x, z = -r + 2 * r * xi / nu, ZZ[zi]
+        c = mix(c1, c2, clamp(.10 + .55 * noise(x * .7 + seed, z * .6) + .30 * noise(x * 2.6, z * 2.2 + seed)))
+        c = col(c, (.62 if zi == 0 else .84 + .20 * zi / max(1, len(ZZ) - 1)) * (.80 if z == zf else 1))
+        g = sum(math.exp(-((x - v) / 1.05) ** 2 - ((z - w + .20) / .95) ** 2) for v, w, lit in wins if lit)
+        return mix(c, 'FFB45E', min(.55, .62 * g))
+    b.sheet([[wall(-r + 2 * r * p / nu, z) for p in range(nu + 1)] for z in ZZ], f, up=n, m='T')
+    P = lambda x, z, d: o + u * x + Z * z + n * d
+    for v, w, lit in wins:
+        W, z0 = .475 + .11 + .20, w + .575 + .11 + .02
+        E = [(-1, 0), (-.64, .09), (-.34, .27), (0, .38), (.34, .27), (.64, .09), (1, 0)]
+        for k, c0, d in ((1, col('C08A4A', .95), .036), (.70, col('F1DFBB', .95), .043)):
+            q = [P(v + W * x * k, z0 + (.05 if k < 1 else 0) + z * k, d) for x, z in E]
+            for i in range(1, 6):
+                b.tri([q[0], q[i], q[i + 1]], c0, n)
+        z1 = w - .575 - .11 - .07
+        b.quad([P(v - W * .8, z1 - .12, .036), P(v + W * .8, z1 - .12, .036), P(v + W * .8, z1, .036), P(v - W * .8, z1, .036)], col('C08A4A', .9), n)
+        for i in range(4):
+            x = v + W * .8 * (-.75 + .5 * i)
+            q = [P(x + W * .19 * a, z1 - .119 - .12 * h, .036) for a, h in ((-1, 0), (-.7, .7), (0, 1), (.7, .7), (1, 0))]
+            for j in (1, 2, 3):
+                b.tri([q[0], q[j], q[j + 1]], col('C08A4A', .85), n)
+        if fine:
+            for x, z, s in ((v, z0 + .17, .055),) + tuple((v + W * .8 * (-.75 + .5 * i), z1 - .10, .035) for i in range(4)):
+                q = [P(x + s * math.cos(t), z + s * math.sin(t), .050) for t in [math.tau * i / 6 for i in range(6)]]
+                for j in range(1, 5):
+                    b.tri([q[0], q[j], q[j + 1]], col('A8442F', .95), n)
+    if not fine:
+        return
+    keep = [(v, w) for v, w, _ in wins] + ([(door[0], door[1] + 1)] if door else [])
+    got = []
+    for k in range(40):                                                  # where the plaster has come off: old stones in a ragged hole with a thick edge
+        x, z = (r - .95) * (2 * h2(k, seed) - 1), zf - .75 - 1.6 * h2(k, seed + 1)
+        R = .34 + .22 * h2(k, seed + 2)
+        if len(got) > 1 or any(abs(x - v) < 1.15 + R and abs(z - w) < 1.25 + R for v, w in keep) or any(abs(x - v) < 1.6 for v, _ in got):
+            continue
+        got.append((x, z))
+        N = 13
+        e = [(1 + .60 * (h2(i, seed + k) - .5)) for i in range(N)]
+        at = lambda i, s, d: P(x + R * 1.75 * e[i % N] * s * math.cos(math.tau * i / N), z + R * e[i % N] * s * math.sin(math.tau * i / N), d)
+        for i in range(N):
+            b.tri([at(i, 1, .031), at(i + 1, 1, .031), P(x, z, .031)], col(mix('stone', c2, .45), .55), n)
+            b.quad([at(i, .97, .033), at(i + 1, .97, .033), at(i + 1, 1.05, .056), at(i, 1.05, .056)], [col(c2, .80)] * 2 + [col(c1, 1.0)] * 2, n)
+            b.quad([at(i, 1.05, .056), at(i + 1, 1.05, .056), at(i + 1, 1.22, .022), at(i, 1.22, .022)], [col(c1, 1.0)] * 2 + [col(c2, 1.0)] * 2, n)
+        rows = 3
+        for j in range(rows):
+            zz0, zz1 = z - R * .84 + 1.68 * R * j / rows, z - R * .84 + 1.68 * R * (j + 1) / rows
+            half_ = R * 1.42 * math.sqrt(max(.05, 1 - (abs((zz0 + zz1) / 2 - z) / R + .22) ** 2))
+            m = 3 if j != 1 else 4
+            for i in range(m):
+                a0, a1 = x - half_ + 2 * half_ * i / m, x - half_ + 2 * half_ * (i + 1) / m
+                stone(b, [P(a0 + .012, zz0 + .012, .033), P(a1 - .012, zz0 + .012, .033), P(a1 - .012, zz1 - .012, .033), P(a0 + .012, zz1 - .012, .033)], n, col(mix(mix('stone', 'stone3', h2(i, j + seed)), c2, .18), .84 + .30 * h2(i + j * 3, seed)), d=.028, r=.03)
 
 
 def udoor(b, B, at, base, seed, q, zf):

@@ -55,9 +55,10 @@ def utrunk():
         r = rad(s) * k + o
         return V3((r * math.sin(math.radians(deg)), s, cen(s) + r * math.cos(math.radians(deg))))
     # ---- the worn strip he slides on: exactly the ridden line, three boards wide, fine cracks along it
-    X_ = (-w - .06, -w * .62, -w * .2, w * .2, w * .62, w + .06)
+    X_ = (-w - .06, -w * .80, -w * .64, -w * .60, -w * .34, -w * .12, -w * .08, w * .16, w * .40, w * .44, w * .70, w * .86, w + .06)
+    grain = (.72, 1.12, .98, .46, 1.10, .92, .44, 1.14, 1.0, .48, 1.08, .94, .72)      # three cracks run along it, the wood between them is worn light
     b.sheet([[V3((x, at(i), top(at(i)) - (.02 if abs(x) > w else 0))) for x in X_] for i in range(n + 1)],
-            lambda p, nn, i, j: col(mix('raw2', 'wood', .15 + .6 * h2(i * .8, j)), 1.08 if 0 < j < 5 else .72), m='T')
+            lambda p, nn, i, j: col(mix('raw2', 'wood', .10 + .55 * h2(math.floor(i / 3 + j * .4), j)), grain[j] * (.86 + .28 * h2(i, j * 3.7))), m='T')
     # ---- the snow on both sides: soft on top, a rolled edge that reaches down raggedly
     reach = [[], []]
     for k, sd in enumerate((-1, 1)):
@@ -106,16 +107,16 @@ def utrunk():
         A1 = ring_(.16, -.04)
         for j in range(N):
             b.tri([A1[j], A1[(j + 1) % N], c - Y * nn * .10], [col('bark2', .5)] * 2 + [col('bark2', .3)], Y * nn)
-        for q in range(15 if nn < 0 else 7):                                                         # splinters
-            g = math.tau * (q + .6 * h2(q, 3)) / (15 if nn < 0 else 7)
+        for q in range(17 if nn < 0 else 7):                                                         # splinters
+            g = math.tau * (q + .6 * h2(q, 3)) / (17 if nn < 0 else 7)
             o = V3((math.sin(g), 0, math.cos(g)))
-            if o.z > .55:
+            if o.z > (.0 if nn < 0 else .55):                             # it broke from below: there the long splinters stand
                 continue
-            p, t, l = c + o * rad(s) * (.55 + .32 * h2(q, 4)), o.cross(Y), (.22 + .42 * h2(q, 6)) * (1 if nn < 0 else .5)
+            p, t, l = c + o * rad(s) * (.62 + .26 * h2(q, 4)), o.cross(Y), (.22 + .42 * h2(q, 6)) * (1 if nn < 0 else .5)
             tip = p + V3((o.x * .05, nn * l, .03))
             f = [p - t * .09, p + t * .09, p + o * .10]
             for x, y in ((0, 1), (1, 2), (2, 0)):
-                b.tri([f[x], f[y], tip], [col('raw2', .8), col('raw2', .8), col('raw', 1.15)], (f[x] + f[y]) / 2 - p - o * .033)
+                b.tri([f[x], f[y], tip], [col('raw2', .7), col('raw2', .7), col('raw', .98)], (f[x] + f[y]) / 2 - p - o * .033)
     # ---- the mound under its upper end: rocks with a rounded quilt
     m = 14
     x0 = V3((0, s0 + 1.35, 0))

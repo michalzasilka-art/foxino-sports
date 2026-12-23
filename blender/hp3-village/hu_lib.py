@@ -231,11 +231,35 @@ def roll(b, P, w, h, seed=1, n=Z, m='S', gaps=()):
     return b
 
 
+def trim(b):
+    """no triangles without a size (the ring at a tip is one point), and no corner whose light comes from behind its face"""
+    F, M = [], []
+    for k, m in zip(b.F, b.M):
+        p, q, r = (b.V[i] for i in k)
+        if min((p - q).length, (q - r).length, (r - p).length) < 6e-4:
+            continue
+        n = (q - p).cross(r - p)
+        if n.length < 1e-8:
+            continue
+        n.normalize()
+        k = list(k)
+        for x, i in enumerate(k):
+            if n.dot(b.N[i]) < .02:
+                b.V.append(b.V[i]), b.N.append((b.N[i] - n * (n.dot(b.N[i]) - .25)).normalized()), b.C.append(b.C[i])
+                k[x] = len(b.V) - 1
+        F.append(tuple(k)), M.append(m)
+    b.F[:], b.M[:] = F, M
+    return b
+
+
 def icicle(b, p, L, r, n=5, m='S'):
     """one icicle with a neck and a belly, thin at the end"""
     p = V3(p)
-    prof = [(r, .05), (r * .72, -L * .30), (r * .40, -L * .68), (.002, -L)]
-    b.lathe(prof, n, [mix('ice', 'snow', .5), 'ice', mix('ice', 'run', .5), 'run'], at=p, m=m)
+    prof = [(r, .05), (r * .72, -L * .30), (r * .40, -L * .68), (0, -L)]
+    co = [mix('ice', 'snow', .5), 'ice', mix('ice', 'run', .5), 'run']
+    if n < 5:                                                            # the many small ones
+        prof, co = [prof[0], (r * .62, -L * .42), prof[3]], [co[0], co[1], co[3]]
+    b.lathe(prof, n, co, at=p, m=m)
     return b
 
 
@@ -399,7 +423,7 @@ def ulamp(b, p, n, s=1.0):
     return b
 
 
-def upile(b, o, u, n, L, H, deep=.72, seed=6, d=.30):
+def upile(b, o, u, n, L, H, deep=.72, seed=6, d=.30, cap=True):
     """split wood: every piece its own log with a face of rings, a cushion of snow on top"""
     o, u, n = V3(o), V3(u), V3(n)
     b.box(o, u, n, Z, (0, L), (0, deep - .06), (0, H), 'raw2', 'FDT', tone=(.4, .34, .3))
@@ -425,5 +449,6 @@ def upile(b, o, u, n, L, H, deep=.72, seed=6, d=.30):
                 mo = u * (pts[q][0] + pts[t][0]) + Z * (pts[q][1] + pts[t][1])
                 b.quad([B[q], B[t], A[t], A[q]], [col(bark, .35), col(bark, .35), col(bark, .95 + .4 * (pts[t][1] > 0)), col(bark, .95 + .4 * (pts[q][1] > 0))], mo, 'T', [u * pts[q][0] + Z * pts[q][1], u * pts[t][0] + Z * pts[t][1]] * 1 + [u * pts[t][0] + Z * pts[t][1], u * pts[q][0] + Z * pts[q][1]])
                 b.tri([A[q], A[t], c + n * (out + .02)], [col(mix(face, bark, .45), .9), col(mix(face, bark, .45), .9), col(face, 1.25)], n)
-    pillow(b, o + Z * (H - .02), u, n, Z, (-.06, L + .06), (-.02, deep + .06), .36, R=.2, nc=3, ns=3, over=.06, seed=seed)
+    if cap:
+        pillow(b, o + Z * (H - .02), u, n, Z, (-.06, L + .06), (-.02, deep + .06), .36, R=.2, nc=3, ns=3, over=.06, seed=seed)
     return b

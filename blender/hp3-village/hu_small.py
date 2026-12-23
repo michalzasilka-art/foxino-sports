@@ -49,8 +49,8 @@ def meshes(b):
 def hat(b, p, r, h, n=8, seed=1):
     """a thick cap of snow on a post"""
     k = lambda i, j: 1 + .12 * (h2(j, seed + i) - .5)
-    P = [[V3(p) + V3((math.cos(a) * rr * k(i, j), math.sin(a) * rr * k(i, j), z * h)) for j, a in enumerate([math.tau * q / n for q in range(n)])] for i, (rr, z) in enumerate(((r * .86, -.14), (r * 1.06, .06), (r * 1.10, .38), (r * .84, .76), (r * .40, .97), (.002, 1.0)))]
-    b.sheet(P, lambda q, nn, i, j: mix('snow', 'rut', .85) if i < 2 else mix('snow', 'run', .5) if i > 3 else 'snow', up=Z, close=True)
+    P = [[V3(p) + V3((math.cos(a) * rr * k(i, j), math.sin(a) * rr * k(i, j), z * h)) for j, a in enumerate([math.tau * q / n for q in range(n)])] for i, (rr, z) in enumerate(((r * .86, -.14), (r * 1.07, .10), (r * 1.06, .46), (r * .70, .86), (0, 1.0)))]
+    b.sheet(P, lambda q, nn, i, j: mix('snow', 'rut', .85) if i < 1 else mix('snow', 'run', .5) if i > 3 else 'snow', up=Z, close=True)
     return b
 
 
@@ -98,8 +98,8 @@ def wall(q, s0, s1, e, h=.85, seed=1, ends=(True, True), rise=0.0):
     G = []
     for i in range(m + 1):
         s = s0 - .05 + (s1 - s0 + .1) * i / m
-        a = noise(s * .9, seed) + .35 * (noise(s * 2.6, seed + 3) - .5)
-        end = .62 if i in (0, m) else 1
+        a = .25 + .6 * noise(s * .55, seed) + .16 * (noise(s * 1.9, seed + 3) - .5)      # long soft waves, no knuckles
+        end = .42 if i in (0, m) else .86 if i in (1, m - 1) else 1
         r = []
         for de, up, k in sec:
             y = q.foot(s, e + .2)
@@ -148,13 +148,13 @@ def cross_fence(q, s0, s1, e, seed=1, h=1.25):
         for u in (-1, 1):
             w, top = r_(i, u + 3, .9, 1.1), h * r_(i, u + 5, 1.02, 1.28)
             a, c = pt(q, s + .05 * u, e + .39 * u * w, y - .75), pt(q, s + .24 * (r_(i, u + 7, 0, 1) - .5) + .05 * u, e - .20 * u * w, y + top)
-            pipe(b, a, c, .070, .048, bark(1.0 + .2 * h2(i, u)), 6)
+            pipe(b, a, c, .070, .048, bark(1.0 + .2 * h2(i, u)), 5)
             d = (c - a).normalized()
-            b.lathe([(.048, 0), (.026, .05), (0, .055)], 6, col('raw2', 1.1), at=c, axis=d)      # hewn to a point
+            b.lathe([(.048, 0), (0, .07)], 5, col('raw2', 1.1), at=c, axis=d)      # hewn to a point
             if h2(i, u + seed) > .4:
                 hat(b, c + Z * .03, .075, .10, 6, i)
         c = pt(q, s, e, y + h * .77)
-        b.lathe([(.105, -.05), (.125, -.02), (.11, .0), (.125, .025), (.10, .05)], 6, [col('raw2', .6), col('raw', .75), col('raw2', .5), col('raw', .8), col('raw2', .6)], at=c, axis=(0, 1, .12))      # the withe that ties them
+        b.lathe([(.105, -.05), (.128, -.005), (.10, .05)], 6, [col('raw2', .55), col('raw', .85), col('raw2', .55)], at=c, axis=(0, 1, .12))      # the withe that ties them
         if i % 2 == 0:
             hat(b, c + Z * .05, .17, .17, 7, i + 3)
     for i in range(-2, n):
@@ -166,13 +166,13 @@ def cross_fence(q, s0, s1, e, seed=1, h=1.25):
         p0, p1 = pt(q, a, ee, q.foot(a, e) + ya), pt(q, c, ee, q.foot(c, e) + yb)
         sag = [p0.lerp(p1, t) - Z * .035 * math.sin(math.pi * t) for t in (0, .5, 1)]
         for x, y in zip(sag, sag[1:]):
-            pipe(b, x, y, .078, .070, bark(.95 + .25 * h2(i, 4)), 6)
+            pipe(b, x, y, .078, .070, bark(.95 + .25 * h2(i, 4)), 5)
         d = (p1 - p0).normalized()
         for x, t in ((p0, -d), (p1, d)):
-            b.lathe([(.074, 0), (.040, .004), (0, .005)], 6, [col('raw2', .7), 'raw', col('raw', 1.1)], at=x, axis=t)
+            b.lathe([(.074, 0), (0, .006)], 5, [col('raw2', .7), col('raw', 1.1)], at=x, axis=t)
         L = (p1 - p0).length
         for f0, f1 in ((.04, .04 + .40 * r_(i, 21, .8, 1.1)), (.56, .97)):
-            m = max(2, round(L * (f1 - f0) / .5))
+            m = max(2, round(L * (f1 - f0) / .72))
             roll(b, [p0.lerp(p1, f0 + (f1 - f0) * k / m) - Z * (.035 * math.sin(math.pi * (f0 + (f1 - f0) * k / m)) - .058) for k in range(m + 1)], .125, .115, seed=seed + i)
     return b
 
@@ -202,11 +202,18 @@ def plank_fence(q, s0, s1, e, seed=1, h=1.15, rails=3):
                 for z in (-.04, .04):
                     b.lathe([(.016, 0), (0, .01)], 4, col('steel', .7), at=p + d * t * .13 + f * .022 + Z * z, axis=f)
             k = p0.lerp(p1, .25 + .5 * h2(i, j + 17)) + f * .0235
-            b.lathe([(.030, 0), (.012, .002), (0, .003)], 6, [col(c, .55), col(c, .35), col(c, .3)], at=k, axis=f)
+            b.lathe([(.030, 0), (0, .003)], 6, [col(c, .55), col(c, .3)], at=k, axis=f)
             if j == rails - 1 or h2(i, j + 31) < .6:
-                m = max(3, round((p1 - p0).length / .42))
+                m = max(3, round((p1 - p0).length / .55))
                 roll(b, [p0.lerp(p1, .03 + .94 * t / m) + Z * .083 for t in range(m + 1)], .11 if j == rails - 1 else .08, .14 if j == rails - 1 else .08, seed=seed + i * 3 + j)
     return b
+
+
+def shed(b, o, u, sl, nn, x0, x1, W, c, d=.045):
+    """one board of a roof under thick snow: only its lower side and its sawn end can be seen"""
+    P = lambda x, w, z: o + u * x + sl * w + nn * z
+    b.quad([P(x0, 0, 0), P(x1, 0, 0), P(x1, W, 0), P(x0, W, 0)], [col(c, .45), col(c, .45), col(c, .75), col(c, .75)], -nn)
+    b.quad([P(x0, W, 0), P(x1, W, 0), P(x1, W, d), P(x0, W, d)], [col(c, .95), col(c, .95), col(c, 1.2), col(c, 1.2)], sl)
 
 
 def woodpile(q, s0, s1, e, h=1.35, depth=.55, seed=1, roof=True):
@@ -215,7 +222,7 @@ def woodpile(q, s0, s1, e, h=1.35, depth=.55, seed=1, roof=True):
     P = lambda s, de, y: pt(q, s, e + de, y0 + y)
     u = (P(s1, 0, 0) - P(s0, 0, 0)).normalized()
     L = (P(s1, 0, 0) - P(s0, 0, 0)).length
-    upile(b, P(s0, depth, -.05), u, f, L, h + .05, deep=depth, seed=seed, d=.27 if L < 3 else .30)
+    upile(b, P(s0, depth, -.05), u, f, L, h + .05, deep=depth, seed=seed, d=.29 if L < 3 else .32, cap=not roof)
     b.quad([P(s0, .1, -.4), P(s1, .1, -.4), P(s1, .1, 0), P(s0, .1, 0)], col('bark', .3), f)
     for s, t in ((s0, -1), (s1, 1)):
         p = P(s + t * .10, .02, 0)
@@ -226,7 +233,7 @@ def woodpile(q, s0, s1, e, h=1.35, depth=.55, seed=1, roof=True):
             hat(b, p + Z * (h + .15), .12, .15, 7, seed)
     if roof:
         a, c = s0 - .38, s1 + .38
-        g = lambda s, v, o=0.0: P(s, -.38 + v * (depth + .68), h + .40 + .34 * v + o)
+        g = lambda s, v, o=0.0: P(s, -.28 + v * (depth + .58), h + .40 + .34 * v + o)
         sl = (g(a, 0) - g(a, 1)).normalized()
         nn = u.cross(sl)
         nn = nn if nn.z > 0 else -nn
@@ -235,7 +242,7 @@ def woodpile(q, s0, s1, e, h=1.35, depth=.55, seed=1, roof=True):
         LL = (g(c, 0) - g(a, 0)).length
         for i in range(m):                                                # boards down the roof, not all of one length
             x0, x1 = LL * i / m, LL * (i + 1) / m
-            rbox(b, g(a, 1), u, sl, nn, (x0 + .006, x1 - .006), (0, W + .05 * h2(i, seed) - .02), (0, .045), col('board', .70 + .4 * h2(i, seed + 3)), r=.012, skip='FT' + ('L' if i else '') + ('R' if i < m - 1 else ''), tone=(1, 1.05, .55))
+            shed(b, g(a, 1), u, sl, nn, x0 + .006, x1 - .006, W + .05 * h2(i, seed) - .02, col('board', .70 + .4 * h2(i, seed + 3)))
         for v in (.12, .86):
             p0, p1 = g(a + .08, v, -.05), g(c - .08, v, -.05)
             rbeam(b, p0, p1, .09, .10, 'beam', up=nn, r=.02, skip='T')
@@ -322,12 +329,12 @@ def trough(q, s, e, seed=1, l=2.1):
 def barrel(q, s, e, r=.30, h=.78):
     b = Bag()
     c = pt(q, s, e, q.foot(s, e) - .06)
-    n = 14
+    n = 12
     W = lambda z: .84 + .17 * math.sin(math.pi * clamp(z)) ** .8
     st = lambda p, nn, i, j: col(mix('wood', 'board', h2(j, 3)), (.55, .85, 1.0, 1.05, 1.0)[i] * (.80 + .42 * h2(j, s)))
     b.lathe([(r * W(z), h * z) for z in (0, .25, .5, .75, 1.0)], n, st, at=c, flat=False)
     for z in (.12, .30, .72, .90):                                        # hoops with a round edge
-        b.lathe([(r * W(z - .03), h * (z - .035)), (r * W(z) + .016, h * (z - .025)), (r * W(z) + .016, h * (z + .025)), (r * W(z + .03), h * (z + .035))], n, [col('iron', .7), col('iron', 1.1), col('steel2', 1.1), col('iron', .8)], at=c)
+        b.lathe([(r * W(z) + .017, h * (z - .030)), (r * W(z) + .017, h * (z + .022)), (r * W(z + .03), h * (z + .040))], n, [col('iron', .85), col('steel2', 1.1), col('iron', .8)], at=c)
     b.lathe([(r * W(1), h), (r * W(1) - .03, h + .004), (r * W(1) - .035, h - .05)], n, [col('raw2', 1.1), col('raw2', 1.0), col('wood2', .6)], at=c)
     hat(b, c + Z * h * 1.0, r * .92, .30, 12, round(s))
     b.lathe([(.05, 0), (.03, .03), (0, .035)], 6, 'raw2', at=c + inn(q) * r * 1.0 + Z * h * .5, axis=inn(q))
@@ -378,7 +385,7 @@ def string(mid, s, da, db, ya, yb, n=5, sag=.55, skew=0.0):
     L = (P(0) - P(1)).length
     m = 14
     for i in range(m):
-        pipe(b, P(i / m), P((i + 1) / m), .017, .017, 'iron', 5)
+        pipe(b, P(i / m), P((i + 1) / m), .019, .019, 'iron', 3)
     at = [(i + .7) / (n + .4) for i in range(n)]
     for i, u in enumerate(at):
         p = P(u)
@@ -427,7 +434,15 @@ def uridge(b, P, a, c, w, y1, y2, snow=.42, seed=1, ice=True):
         m = max(3, round(L / .26))
         for i in range(m):
             x0, x1 = L * i / m, L * (i + 1) / m
-            rbox(b, r0, u, sl, nn, (x0 + .006, x1 - .006), (0, W + .06 * h2(i, seed + t) - .03), (0, .05), col('board', .62 + .42 * h2(i, seed + 3 + t)), r=.013, skip='FT' + ('L' if i else '') + ('R' if i < m - 1 else ''), tone=(1, 1.05, .5))
+            shed(b, r0, u, sl, nn, x0 + .006, x1 - .006, W + .06 * h2(i, seed + t) - .03, col('board', .62 + .42 * h2(i, seed + 3 + t)), .05)
+    out = (P(a, 0, 0) - P(c, 0, 0)).normalized()
+    for s, o in ((a, out), (c, -out)):                                    # wind boards along the edge of the gable
+        for t in (-1.0, 1.0):
+            A = [P(s, 0, y2 + .09) + o * .03, P(s, t * (w + .06), y1 + .07) + o * .03, P(s, t * (w + .06), y1 - .11) + o * .03, P(s, 0, y2 - .10) + o * .03]
+            cc = col('board', .95 + .2 * h2(s, t))
+            b.quad(A, [col(cc, 1.15), col(cc, 1.1), col(cc, .8), col(cc, .85)], o)
+            b.quad([A[3], A[2], A[2] - o * .06, A[3] - o * .06], col(cc, .5), -Z)
+            b.quad([A[0], A[1], A[1] - o * .06, A[0] - o * .06], col(cc, 1.2), Z)
     m = max(5, round((P(a, 0, 0) - P(c, 0, 0)).length / .55))
     k = (y2 - y1)
     sec = [(-w + .10, .045), (-w - .045, .02), (-w - .10, snow * .30), (-w * .93, snow * .74), (-w * .62, None), (0, None), (w * .62, None), (w * .93, snow * .74), (w + .10, snow * .30), (w + .045, .02), (w - .10, .045)]
@@ -475,7 +490,7 @@ def gate(q0, s, el, er, h=5.72, seed=1):
             rbox(b, P(d, z), X, Y, Z, (-.165, .165), (-.365, .365), (-.05, .05), 'iron', r=.014, skip='TD', tone=(1.2, 1.2, .8))
             for a in (-.2, .2):
                 b.lathe([(.035, 0), (.025, .02), (0, .024)], 6, 'steel', at=P(d, z, a) - X * -sd * .165, axis=X * sd)
-        B = [P(d - sd * .10, h - 1.75), P(d - sd * .34, h - 1.20), P(d - sd * .80, h - .55), P(d - sd * 1.70, h + .02)]      # a curved brace
+        B = [P(d - sd * .10, h - 1.42), P(d - sd * .29, h - .94), P(d - sd * .66, h - .44), P(d - sd * 1.40, h + .02)]      # a curved brace
         for p, r in zip(B, B[1:]):
             t = (r - p).normalized() * .05
             rbeam(b, p - t, r + t, .19, .20, 'board', up=Y, r=.035, skip='FB')
@@ -508,7 +523,7 @@ def gate(q0, s, el, er, h=5.72, seed=1):
             x0, x1, k = a + L * i / m + .008, a + L * (i + 1) / m - .008, .06 * h2(i, seed + t)
             z = y1 - .05 - .5 * k
             cc = col(mix('board', 'steel2', .3 * h2(i, 3)), .75 + .45 * h2(i, seed + 7 + t))
-            b.quad([PR(x0, t * (w + .05 + k), z), PR(x1, t * (w + .05 + k), z), PR(x1, t * (w + .03 + k), z + .075), PR(x0, t * (w + .03 + k), z + .075)], [col(cc, .85), col(cc, .85), col(cc, 1.15), col(cc, 1.15)], Y * -t + Z * .1)
+            b.quad([PR(x0, t * (w + .05 + k), z), PR(x1, t * (w + .05 + k), z), PR(x1, t * (w + .02 + k), z + .17), PR(x0, t * (w + .02 + k), z + .17)], [col(cc, .85), col(cc, .85), col(cc, 1.15), col(cc, 1.15)], Y * -t + Z * .1)
             b.quad([PR(x0, t * (w + .05 + k), z), PR(x1, t * (w + .05 + k), z), PR(x1, t * (w - .22), z + .16), PR(x0, t * (w - .22), z + .16)], col(cc, .45), -Z)
     snow = .44
     m = 24
@@ -603,14 +618,11 @@ def rack(q, s0, s1, e, h=2.7, seed=1):
         for i in range(n):
             o = -.13 - .05 * (i % 2)
             p0, p1 = at(X_[i] - .18, o, y + .08 * (h2(i, j + seed) - .5)), at(X_[i + 1] + .18, o, y + .08 * (h2(i, j + seed + 5) - .5))
-            pipe(b, p0, p1, .052, .044, lambda p, nn, a, c: col(mix('wood', 'board', h2(i, j)), .85 + .3 * nn.z), 6, ends=True)
-            b.lathe([(.052, 0), (0, .003)], 6, ['raw2', 'raw'], at=p0, axis=p0 - p1)
+            pipe(b, p0, p1, .052, .044, lambda p, nn, a, c: col(mix('wood', 'board', h2(i, j)), .85 + .3 * nn.z), 5)
+            b.lathe([(.044, 0), (0, .003)], 5, ['raw2', 'raw'], at=p1, axis=p1 - p0)
+            b.lathe([(.052, 0), (0, .003)], 5, ['raw2', 'raw'], at=p0, axis=p0 - p1)
             a, c = (.03, .97) if h2(i, j + 9) > .4 else (.08, .60)
-            roll(b, [p0.lerp(p1, a + (c - a) * t / 5) + Z * .036 for t in range(6)], .095, .10, seed=seed + i + j * 3)
-    if h2(seed, 3) > .3:                                                  # a bundle of old hay, forgotten between two poles
-        p = at((X_[0] + X_[1]) / 2, -.06, 1.05)
-        b.lathe([(.05, -.42), (.20, -.30), (.24, .0), (.17, .30), (.04, .40)], 8, lambda v, nn, i, j: col('C9A45A', (.45, .7, .85, .95, 1.0)[i] * (.75 + .4 * h2(j, i))), at=p)
-        hat(b, p + Z * .28, .19, .16, 8, 2)
+            roll(b, [p0.lerp(p1, a + (c - a) * t / 3) + Z * .036 for t in range(4)], .095, .10, seed=seed + i + j * 3)
     uridge(b, lambda s, v, y: at(s, v, y), s0 - .35, s1 + .35, .46, h - .05, h + .20, .30, seed, ice=True)
     return b
 
@@ -632,7 +644,7 @@ def make(out, count=False):
                 if lv:
                     o['far'] = lv == 2
                 m = f(mid, s, *a, **o) if kind in ('string', 'masts') else f(Side(mid, sd or 1), s, *a, **o)
-                m = meshes(m) if lv == 0 else m
+                m = meshes(trim(m)) if lv == 0 else m
                 for k, q in m:
                     bag.setdefault(k, []).append(q)
                 if lv < 2 and not count:

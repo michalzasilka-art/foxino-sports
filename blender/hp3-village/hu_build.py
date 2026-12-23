@@ -1,5 +1,5 @@
 """builds the pieces of one group for Graphics ULTRA: <OUT>/<group>-full.glb + <group>.json, the same node names and places as the shipped group (hp3-village.json), more levels.
-    blender -b --factory-startup -P hu_build.py -- <OUT folder> <group> [group ...]      ONLY=home_l1,home_l2 makes only these new, the others stay as shipped (for a quick look)"""
+    blender -b --factory-startup -P hu_build.py -- <OUT folder> <group> [group ...]"""
 import json
 import os
 import sys
@@ -12,20 +12,20 @@ os.environ.setdefault('COURSE', os.path.join(MOD, 'course.json'))
 import hu_lib as L  # noqa: E402
 
 OLD = json.load(open(os.path.join(MOD, 'hp3-village.json')))
-ONLY = [x for x in os.environ.get('ONLY', 'home_l1,home_l2,home_r1,home_r2').split(',') if x]                       # the four houses at the way; the ones behind them stay as shipped (the lead's order)
 
 
 def street():
     import hu_home as H
+    import hu_things as T
     import hk_street as ST
     out = {}
     for n in OLD['hp3-street']:
-        if ONLY and n not in ONLY:
-            out[n] = dict(levels=[{'lantern': ST.lantern, 'sledge': ST.sledge}[n](q) for q in (0, 1)] if n in ('lantern', 'sledge') else [ST.home(n, q) for q in (0, 1, 2)])
-        elif n in ST.SPEC:
+        if n in ST.SPEC:
             out[n] = dict(levels=[H.uhome(n, 0), H.uhome(n, 1), ST.home(n, 1)])
+        elif n == 'lantern':
+            out[n] = dict(levels=[T.ulantern(), ST.lantern(1)])
         else:
-            out[n] = dict(levels=[{'lantern': ST.lantern, 'sledge': ST.sledge}[n](q) for q in (0, 1)])
+            out[n] = dict(levels=[T.usledge(), ST.sledge(0), ST.sledge(1)])
         out[n]['place'] = OLD['hp3-street'][n].get('place')
     return out
 
@@ -57,6 +57,17 @@ def put(nm, t, up=None):
         put(k, c, o)
 
 
+def slim(t):
+    """tidy (hu_lib.trim) all my bags of a tree"""
+    if isinstance(t, L.Bag):
+        L.trim(t)
+    elif t:
+        t.get('bag') and L.trim(t['bag'])
+        for c in t.get('kids', {}).values():
+            slim(c)
+    return t
+
+
 def cnt(t):
     return len(t.F) if isinstance(t, L.Bag) else (len(t['bag'].F) if t.get('bag') else 0) + sum(cnt(c) for c in t.get('kids', {}).values())
 
@@ -66,8 +77,13 @@ if __name__ == '__main__':
     for g in a[1:]:
         L.clear()
         info = {}
-        for name, d in GROUPS[g]().items():
+        P_ = GROUPS[g]()
+        if os.environ.get('COUNT'):
+            print('COUNT', g, {k: [cnt(slim(b) if not q else b) for q, b in enumerate(d['levels'])] for k, d in P_.items()})
+            continue
+        for name, d in P_.items():
             meta, lv = {k: v for k, v in d.items() if k != 'levels' and v is not None}, d['levels']
+            slim(lv[0])
             for q, b in enumerate(lv):
                 nm = name + ('_LOD%d' % q if q else '')
                 L.to_object(b, nm) if isinstance(b, L.Bag) else put(nm, b)
