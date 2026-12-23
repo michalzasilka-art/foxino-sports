@@ -12,9 +12,9 @@ class Mesh:
         V, N, T = np.asarray(V, float), np.asarray(N, float), np.asarray(T, int).reshape(-1, 3); k = np.broadcast_to(np.asarray(k, float), 3); V = V * k; N = U(N / k)
         if R is not None: V = V @ R.T; N = N @ R.T
         V = V + np.asarray(at, float); a, b, c = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; ok = np.linalg.norm(np.cross(b - a, c - a), axis=1) > 1e-10; T = T[ok]; q = s.p[mat]; q[0].append(V); q[1].append(N); q[2].append(T + q[3]); q[3] += len(V); return s
-    def join(s, o, R=None, at=(0, 0, 0)):
+    def join(s, o, R=None, at=(0, 0, 0), k=1):
         for m in MATS:
-            if o.p[m][3]: s.add(m, np.concatenate(o.p[m][0]), np.concatenate(o.p[m][1]), np.concatenate(o.p[m][2]), R, at)
+            if o.p[m][3]: s.add(m, np.concatenate(o.p[m][0]), np.concatenate(o.p[m][1]), np.concatenate(o.p[m][2]), R, at, k)
         return s
     def tris(s): return sum(len(t) for m in MATS for t in s.p[m][2])
     def parts(s):
@@ -56,8 +56,9 @@ class Mesh:
         E = np.array(E); B = np.cross(t, E); a = np.linspace(0, TAU, sec + 1)[:-1] + np.radians(turn); C, S = np.cos(a), np.sin(a); rings = [(P[i], t[i], E[i], B[i], rad[i], 0.) for i in range(n)]
         if closed: rings.append(rings[0])
         else:
-            if ends[0] == 'round': rings = [(P[0] - t[0] * rad[0] * .62, t[0], E[0], B[0], rad[0] * .72, -.75), *rings]
-            if ends[1] == 'round': rings.append((P[-1] + t[-1] * rad[-1] * .62, t[-1], E[-1], B[-1], rad[-1] * .72, .75))
+            CAP = {'round': ((.66, .75),), 'dome': ((.5, .866), (.866, .5))}      # round = one ring and the tip, dome = two rings and the tip
+            for h, w in CAP.get(ends[0], ()): rings = [(P[0] - t[0] * rad[0] * h, t[0], E[0], B[0], rad[0] * w, -h), *rings]
+            for h, w in CAP.get(ends[1], ()): rings.append((P[-1] + t[-1] * rad[-1] * h, t[-1], E[-1], B[-1], rad[-1] * w, h))
         V, N = [], []
         for c, tt, e, b, r, l in rings:
             o = C[:, None] * e * flat + S[:, None] * b; no = C[:, None] * e / flat + S[:, None] * b; V += list(c + o * r); N += list(U(U(no) * np.sqrt(1 - l * l) + tt * l))
@@ -68,7 +69,7 @@ class Mesh:
             for k, (e0, i, sg) in enumerate(((ends[0], 0, -1), (ends[1], m - 1, 1))):
                 if e0 is None: continue
                 c, tt, e, b, r, l = rings[i]; tip = P[0] - t[0] * rad[0] if k == 0 else P[-1] + t[-1] * rad[-1]
-                if e0 == 'round': q = len(V); V.append(tip); N.append(tt * sg); T += [((i * sec + (j + 1) % sec, i * sec + j, q) if k == 0 else (i * sec + j, i * sec + (j + 1) % sec, q)) for j in range(sec)]
+                if e0 in ('round', 'dome'): q = len(V); V.append(tip); N.append(tt * sg); T += [((i * sec + (j + 1) % sec, i * sec + j, q) if k == 0 else (i * sec + j, i * sec + (j + 1) % sec, q)) for j in range(sec)]
                 else:
                     q = len(V); V += V[i * sec:(i + 1) * sec]; N += [tt * sg] * sec; T += [((q, q + j + 1, q + j) if k == 0 else (q, q + j, q + j + 1)) for j in range(1, sec - 1)]
         return s.add(mat, V, N, T, R, at)
@@ -82,6 +83,12 @@ class Mesh:
             for i in range(n): j = (i + 1) % n; f = [(q + i, q + j, q + n + i), (q + j, q + n + j, q + n + i)]; T += f if sg > 0 else [x[::-1] for x in f]
             T += [tuple(q + n + x for x in (t if sg > 0 else t[::-1])) for t in cap]
         return s.add(mat, V, N, T, R, at, k)
+    def slab(s, mat, line, thick, R=None, at=(0, 0, 0)):   # the same with a sharp edge, for parts of light (nobody sees a bevel there)
+        L = np.array(line, float); n = len(L)
+        if (L[:, 0] * np.roll(L[:, 1], -1) - np.roll(L[:, 0], -1) * L[:, 1]).sum() < 0: L = L[::-1]
+        d = np.roll(L, -1, 0) - L; o = U(np.c_[d[:, 1], -d[:, 0]]); mu = U(o + np.roll(o, 1, 0)); z = thick / 2; T = []
+        for i in range(n): j = (i + 1) % n; T += [(i, j, n + i), (j, n + j, n + i)]
+        s.add(mat, np.r_[np.c_[L, np.full(n, -z)], np.c_[L, np.full(n, z)]], np.tile(np.c_[mu, np.zeros(n)], (2, 1)), T, R, at); s.flat(mat, L, R, np.asarray(at, float) + (R if R is not None else np.eye(3)) @ [0, 0, z]); K = ry(180); return s.flat(mat, L * [-1, 1], K if R is None else R @ K, np.asarray(at, float) - (R if R is not None else np.eye(3)) @ [0, 0, z])
     def flat(s, mat, line, R=None, at=(0, 0, 0), k=1):   # a sign: one side only, looks to +z
         L = np.array(line, float)
         if (L[:, 0] * np.roll(L[:, 1], -1) - np.roll(L[:, 0], -1) * L[:, 1]).sum() < 0: L = L[::-1]
@@ -133,3 +140,9 @@ def glb(path, tree, extras=None):   # tree: list of dict(name, mesh, at, extras,
     J['scenes'][0]['nodes'] = [node(t) for t in tree]
     while len(B) % 4: B.append(0)
     J['buffers'][0]['byteLength'] = len(B); j = json.dumps(J, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); open(path, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(B)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(B), 0x004E4942) + bytes(B))
+def look(d):   # a turn whose z is d, y as far up as possible
+    d = U(d); x = U(np.cross([0, 1, 0], d)) if abs(d[1]) < .99 else np.array([1., 0, 0]); return np.stack([x, np.cross(d, x), d], 1)
+def quat(m):
+    t = np.trace(m); w = np.sqrt(max(0, 1 + t)) / 2
+    if w > 1e-3: return np.array([m[2, 1] - m[1, 2], m[0, 2] - m[2, 0], m[1, 0] - m[0, 1], 4 * w * w]) / (4 * w)
+    i = int(np.argmax(np.diag(m))); j, k = (i + 1) % 3, (i + 2) % 3; s = np.sqrt(1 + m[i, i] - m[j, j] - m[k, k]) * 2; q = np.zeros(4); q[i] = s / 4; q[j] = (m[j, i] + m[i, j]) / s; q[k] = (m[k, i] + m[i, k]) / s; q[3] = (m[k, j] - m[j, k]) / s; return q
