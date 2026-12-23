@@ -61,3 +61,4 @@ const CSS = `
 #podBoard img { width: 34px; height: 34px; object-fit: contain; } #podBoard span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #podBoard i { font-style: normal; font-variant-numeric: tabular-nums; }
 @media (min-aspect-ratio: 1/1) { #podBoard { display: none; } }
 `;
+export { CSS as podCss };
