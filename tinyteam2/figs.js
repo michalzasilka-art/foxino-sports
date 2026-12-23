@@ -6,7 +6,7 @@
 //   f.act('five') on both in the same moment, face to face: their right hands meet after FIVE.t seconds, FIVE.y metres above the ground, FIVE.k of the way from Foxino to Rob
 //   f.act('twirl') turns him once round; f.act('yay') = he bounces and waves with both arms like a child
 //   the engine says (on both devices): p.hover = seconds since he began to hover (0: he does not), p.twirl = how many twirls so far, p.slide = the way down as an angle while he slides (else null). The light of it (jets.js) is made here
-//   f.gadget({ mesh, kick: 1, glow: colour, click() {} }) puts a gadget into his right hand (nodes: body, pop, tip, screen, see notes tinyteam/future/c5/MODELS.md), f.gadget(null) = away. While f.pose = 'hold' (or for half a second after f.fire()) he points with it at
+//   f.gadget('grab' | 'spring' | any name in models/gadgets.json, { kick: 1, glow: colour, click() {} }) puts a gadget of Blender E into his right hand (call it when the level opens: it comes out by itself), f.gadget(null) = away. f.work = 0..1: how far its moving part is (null: by itself, with every shot and while he uses it). While f.pose = 'hold' (or for half a second after f.fire()) he points with it at
 //   f.aim (a place; else G.data.tg[who]; else straight ahead); f.fire(strength) = one shot: flash and kick; f.tip(o, dir) = the place and the direction the light comes from (also when he does not point)
 //   more bodies: f.pose = 'glove' (arm out, hand open) | 'fly' (pulled through the air: long, along his way) | 'float' (no weight: he swims, up while p.lift > 0); f.act('padthrow' | 'catch' | 'toss'); thrown up faster than 8 m/s he turns a somersault by himself; after a very long fall he sits down
 //   F.light.landed = (place, radius, speed) => {}   called when somebody comes down hard (scatter.js can push small things away)
@@ -18,8 +18,9 @@ import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { makeFox, makeRobot } from '/sports/tennis/tennis2fig.js?v=9';
 import { makeActor, mirror, pose, wrap as turn } from './acting.js?v=1';
 import { makeJets } from './jets.js?v=1';
+import { material, kindOf } from './look.js?v=5';
 const cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, frac = (x) => x - Math.floor(x), TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
-export const TWIRL = 0.5, SHINE = { a: 0xffa22e, b: 0xa6ecff }, TALL = { a: 1.55, b: 1.6 }, FIVE = { t: 0.42, y: 1.05, k: 0.41, gap: 0.88 };
+export const TWIRL = 0.5, SHINE = { a: 0xffa22e, b: 0xa6ecff }, COLOUR = { a: 0x6d36e6, b: 0x2fb6dc }, TALL = { a: 1.55, b: 1.6 }, FIVE = { t: 0.42, y: 1.05, k: 0.41, gap: 0.88 };
 
 // ---------- poses. h, c, n = hips, chest, head: [forward, to his left side, turned to his left] in degrees; x, y, z = the hips in legs; hands [out, up, ahead] from the shoulder in arms; feet [out, up, ahead, heel up] from the hip in legs (only in the air)
 const P = {
@@ -49,7 +50,7 @@ const P = {
   wind: { y: -0.06, h: [6, 0, 0], c: [16, 0, 0], n: [-6, 0, 0], A: [0.42, 0.26, 0.76], E: [0.9, -0.4, -0.2], g: 0, f: 40, s: 10 },
   lamp: { c: [2, 0, 6], n: [0, 0, 0], L: [0.4, -0.72, -0.12], R: [-0.02, 0.36, 0.84], E: [0.6, -0.8, -0.1], g: [0.3, 0.95] }, lamp0: { R: [0.24, -0.62, 0.42], ER: [0.5, -0.2, -0.9], g: [0.32, 0.95] },
   magnet: { y: -0.12, h: [-3, 0, 0], c: [-9, 0, 0], n: [-6, 0, 0], A: [-0.4, -0.04, 0.72], E: [0.9, -0.5, 0], g: 0.9 }, magnet0: { R: [0.14, -0.62, 0.42], ER: [0.6, -0.2, -0.9], g: [0.32, 0.9] },
-  gad0: { R: [0.2, -0.6, 0.46], ER: [0.6, -0.3, -0.8], g: [0.32, 0.78] }, gad: { y: -0.1, h: [2, 0, 6], c: [6, 0, 14], n: [0, 0, -4], L: [0.62, -0.3, -0.22], R: [0.0, 0.05, 0.9], EL: [0.5, -0.6, -0.6], ER: [0.7, -0.7, 0], g: [0.15, 0.78] },
+  gad0: { R: [0.36, -0.6, 0.44], ER: [0.6, -0.3, -0.8], g: [0.32, 0.78] }, gad: { y: -0.1, h: [2, 0, 6], c: [6, 0, 14], n: [0, 0, -4], L: [0.62, -0.3, -0.22], R: [0.0, 0.05, 0.9], EL: [0.5, -0.6, -0.6], ER: [0.7, -0.7, 0], g: [0.15, 0.78] },
   // pulled to a handle; without weight, swimming up and sinking; a somersault: small, then wide open
   glove: { y: -0.08, h: [2, 0, 10], c: [8, 0, 24], n: [0, 0, -20], L: [0.55, -0.3, -0.3], R: [0, 0.06, 0.98], E: [0.5, -0.8, -0.2], g: [0.1, 0], f: [0, 60] },
   fly: { y: 0.03, h: [4, 0, -8], c: [-6, 0, -14], n: [-26, 0, 10], R: [0.02, 0.99, 0.12], L: [0.36, -0.8, -0.24], E: [0.7, 0, -0.5], g: [0.2, 0.5], s: [0, 16], FL: [0.09, -0.97, -0.08, 62], FR: [0.12, -0.86, -0.3, 66] },
@@ -121,11 +122,32 @@ function listen(T) {
   hook.card = { a: {}, b: {} }; G.tell = (w, h, o = {}) => { note(w, 'tell', h, o.tag); return t0(w, h, o); }; G.card = (w, slot, h, tag, ...r) => { note(w, slot, h, tag); return c0(w, slot, h, tag, ...r); };
 }
 
+// ---------- the gadgets (models/gadgets.glb, Blender E): every part that moves is ONE drawing, the materials become numbers in its corners (look: { mixed })
+let KIT = null; const TINT = { shell: 0xf3efec, dark: 0x1b2036, metal: 0xdde0e8, glow: 0x19f0dc };
+const loadKit = (GL) => Promise.all([GL.loadAsync('/tinyteam2/models/gadgets.glb'), fetch('/tinyteam2/models/gadgets.json').then((r) => r.json())]).then(([g, j]) => { g.scene.updateMatrixWorld(true); KIT = { scene: g.scene, hold: j.hold, info: j.gadgets }; }).catch((e) => console.warn('gadgets', e));
+function oneMesh(list, inv, who) {
+  let n = 0, k = 0; for (const m of list) { n += m.geometry.attributes.position.count; k += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; } const P0 = new Float32Array(n * 3), N0 = new Float32Array(n * 3), C0 = new Float32Array(n * 3), K0 = new Float32Array(n), I0 = new Uint16Array(k), M = new THREE.Matrix4(), NM = new THREE.Matrix3(), v = new THREE.Vector3(), c = new THREE.Color(); let a = 0, i = 0;
+  for (const m of list) { const g = m.geometry, p = g.attributes.position, q = g.attributes.normal, nm = (/shell|colour|dark|metal|glow/i.exec(m.material.name) || ['shell'])[0].toLowerCase(), kd = kindOf(nm); c.set(nm === 'colour' ? COLOUR[who] : TINT[nm]); M.copy(inv).multiply(m.matrixWorld); NM.getNormalMatrix(M); for (let j = 0; j < p.count; j++) { v.fromBufferAttribute(p, j).applyMatrix4(M).toArray(P0, (a + j) * 3); v.fromBufferAttribute(q, j).applyMatrix3(NM).normalize().toArray(N0, (a + j) * 3); c.toArray(C0, (a + j) * 3); K0[a + j] = kd; } const l = g.index ? g.index.count : p.count; for (let j = 0; j < l; j++) I0[i++] = a + (g.index ? g.index.getX(j) : j); a += p.count; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P0, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N0, 3)); g.setAttribute('color', new THREE.BufferAttribute(C0, 3)); g.setAttribute('aK', new THREE.BufferAttribute(K0, 1)); g.setIndex(new THREE.BufferAttribute(I0, 1)); const m = new THREE.Mesh(g, material('matt', { mixed: true, vertexColors: true })); m.castShadow = true; m.raycast = () => {}; return m;
+}
+// -> { mesh, near: [...], far: [...], parts: [{ o, what, axis, a, b }], pop: [node, node far], tip, slide }
+function makeGadget(name, who) {
+  const src = KIT && KIT.scene.getObjectByName(name); if (!src) { console.warn('gadgets: there is no', name); return null; } const root = new THREE.Group(); root.name = 'gadget_' + name; const near = [], far = [], pop = [], parts = [], I = KIT.info[name] || {}, inv = new THREE.Matrix4();
+  const under = (n, stop) => { const L = []; const go = (o) => { if (o !== n && stop(o)) return; if (o.isMesh) L.push(o); for (const c of o.children) go(c); }; go(n); return L; };
+  for (const fr of [false, true]) {
+    const is = (o) => /_far$/.test(o.name) === fr, get = (k) => src.getObjectByName(name + '_' + k + (fr ? '_far' : '')), out = fr ? far : near, body = get('body'), p = get('pop'), moves = (I.move || []).map((m) => [get(m[0]), m]).filter((x) => x[0]), stop = (o) => moves.some((x) => x[0] === o);
+    inv.copy(src.matrixWorld).invert(); { const L = under(body, () => false), sc = get('screen') || src.getObjectByName(name + '_screen'); if (sc && !fr) L.push(...under(sc, () => false)); const m = oneMesh(L, inv, who); root.add(m); out.push(m); }
+    if (p) { const g = new THREE.Group(); g.position.copy(p.position); g.quaternion.copy(p.quaternion); root.add(g); g.userData.p = p.position.clone(); g.userData.z = new THREE.Vector3(0, 0, 1).applyQuaternion(p.quaternion); pop.push(g); inv.copy(p.matrixWorld).invert(); const L = under(p, stop); if (L.length) { const m = oneMesh(L, inv, who); g.add(m); out.push(m); }
+      for (const [n, m] of moves) { const h = new THREE.Group(); h.position.copy(n.position); h.quaternion.copy(n.quaternion); h.scale.copy(n.scale); g.add(h); inv.copy(n.matrixWorld).invert(); const q = oneMesh(under(n, () => false), inv, who); h.add(q); out.push(q); if (m[1] === 'rotation') h.rotation.order = 'XYZ'; parts.push({ o: h, what: m[1], axis: m[2], a: m[3], b: m[4], spin: Math.abs(m[4] - m[3]) > 6.2 }); } }
+  }
+  const tip = new THREE.Object3D(), t0 = src.getObjectByName(name + '_tip'); if (t0) { tip.position.copy(t0.position); tip.quaternion.copy(t0.quaternion); } else tip.position.set(0, 0.17, 0.12); root.add(tip); for (const m of far) m.visible = false; return { mesh: root, near, far, parts, pop, tip, slide: I.pop || 0 };
+}
+
 let LIGHT = null;   // (jets.js: one drawing for both of them)
 export async function makeFigures({ E, low = false, half = () => 0 }) {
   if (LIGHT) LIGHT.mesh.removeFromParent(); LIGHT = makeJets(E.scene, { low });
   const GL = new GLTFLoader(); GL.setMeshoptDecoder(MeshoptDecoder);
-  const [fox, rob] = await Promise.all([makeFox({ E, low, kit: 'violet', size: TALL.a, far: true }), makeRobot({ E, low, gltf: GL, size: TALL.b })]);
+  const [fox, rob] = await Promise.all([makeFox({ E, low, kit: 'violet', size: TALL.a, far: true }), makeRobot({ E, low, gltf: GL, size: TALL.b }), KIT || loadKit(GL)]);
   BOTH = { a: figure(fox, E, 'a'), b: figure(rob, E, 'b') }; HOOK = -1; if (window.TT && !TOLD) { TOLD = true; listen(window.TT); } return { a: BOTH.a, b: BOTH.b, light: LIGHT };
 }
 
@@ -143,26 +165,33 @@ function figure(F, E, who) {
   f.fresh = () => { f.q = f.it = f.rel = f.got = null; f.sink = f.pop = f.still = f.talk = f.ht = f.hovS = f.bo = f.pl = f.lean = 0; f.tw = null; if (LIGHT && fox) LIGHT.clear(); f.lost = false; f.fun = 3; R.scale.setScalar(size0); };
   // right before a picture is drawn through this lens: the light body while he is smaller than a third of its height (they are seen from behind and small nearly all the time)
   // (a heavy picture: above 82,000 triangles he keeps his light body until the picture is below 60,000 again. His fine one costs 17,000, in split screen twice)
-  f.choose = (cam) => { if (!F.fox || !F.fox.choose) return; f.save = E.tris > 82000 ? true : E.tris < 60000 ? false : f.save; light.position.copy(cam.position); light.fov = 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) * (f.save ? 9 : 2.1)) * 180 / Math.PI; F.fox.choose(light); };
+  f.choose = (cam) => { if (gd && gd.g.mesh.visible) { const d = cam.getWorldPosition(v3).distanceTo(tipAt) * Math.tan(cam.fov * Math.PI / 360), nr = d < (E.low ? 1.1 : 2.3); if (nr !== gd.nr) { gd.nr = nr; for (const m of gd.g.near) m.visible = nr; for (const m of gd.g.far) m.visible = !nr; } } if (!F.fox || !F.fox.choose) return; f.save = E.tris > 82000 ? true : E.tris < 60000 ? false : f.save; light.position.copy(cam.position); light.fov = 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) * (f.save ? 9 : 2.1)) * 180 / Math.PI; F.fox.choose(light); };
 
   const s = { vx: 0, vz: 0, turn: 0, ground: true, go: false, yaw: 0, x: 0, y: 0, z: 0, legs: '', sync: null, ride: null, floor(x, y, z) { const T = game(), g = T && T.S.phase !== 'menu' ? T.W.floor(x, y + 0.3, z, 0) : null; return g ? g.y : y; } }, ride = { x: 0, y: 0, z: 0, a: 0, x0: 0, z0: 0 }, plat = { s: null, x: 0, y: 0, z: 0, a: 0 }, off = V(), offT = V(), vel = V(), acc = V(), from = V(), lookAt = V(), was0 = V();
-  let arg = null, yaw = null, cutted = true, hopH = 0, leap = -1, h0 = 0, vyL = 0, wPow = 0, wSit = 0, wCar = 0, wHeavy = 0, wHug = 0, px = 0, pz = 0, offV = 0, wHov = 0, wSl = 0, twN = null, tilt = 0, spk = 0, rip = 0; let wFly = 0, wFlo = 0, floS = 0; const QL = new THREE.Quaternion(), QT = new THREE.Quaternion(), QY = new THREE.Quaternion(), nrm = V(), jd = V(), jp = V(), UP = new THREE.Vector3(0, 1, 0), shine = SHINE[who];
+  let arg = null, yaw = null, cutted = true, hopH = 0, leap = -1, h0 = 0, vyL = 0, wPow = 0, wSit = 0, wCar = 0, wHeavy = 0, wHug = 0, px = 0, pz = 0, offV = 0, wHov = 0, wSl = 0, twN = null, tilt = 0, spk = 0, rip = 0; let wFly = 0, wFlo = 0, floS = 0; const S1 = { vx: 0, vy: 0, vz: 0 }, AXX = new THREE.Vector3(1, 0, 0), QW = new THREE.Quaternion(), QL = new THREE.Quaternion(), QT = new THREE.Quaternion(), QY = new THREE.Quaternion(), nrm = V(), jd = V(), jp = V(), UP = new THREE.Vector3(0, 1, 0), shine = SHINE[who];
   // ----- the gadget in his hand. k = how far it is out, x, v = the kick (a spring), aw = he points with it
-  let gd = null, aw = 0; const gN = {}, gdir = new THREE.Vector3(0, 0, 1), gup = V(), gx = V(), gp = V(), gm = new THREE.Matrix4(), gq = new THREE.Quaternion(), tipAt = V(), aimAt = V();
-  f.gadget = (o) => { if (gd && (!o || o.mesh !== gd.o.mesh)) { gd.o.mesh.removeFromParent(); gd = null; } if (!o || gd) return; for (const n of ['body', 'pop', 'tip', 'screen']) gN[n] = o.mesh.getObjectByName(n) || null; gd = { o, k: 0, x: 0, v: 0, shot: 0, click: false, pop: gN.pop ? gN.pop.position.clone() : null }; E.scene.add(o.mesh); o.mesh.visible = false; };
+  let gd = null, aw = 0; const gdir = new THREE.Vector3(0, 0, 1), gup = V(), gx = V(), gp = V(), gm = new THREE.Matrix4(), gA = new THREE.Quaternion(), gB = new THREE.Quaternion(), hQ = new THREE.Quaternion(), hI = new THREE.Quaternion(), tipAt = V(), aimAt = V(), Hb = F.bones[fox ? 'RightHand' : 'HandR'], HOLDS = KIT && KIT.hold[who], FNG = HOLDS ? Object.entries(HOLDS.fingers).filter(([n]) => F.bones[n]).map(([n, q]) => [F.bones[n], new THREE.Quaternion().fromArray(q)]) : [], hP = HOLDS ? new THREE.Vector3().fromArray(HOLDS.p) : V(), had = {}; if (HOLDS) { hQ.fromArray(HOLDS.q); hI.copy(hQ).invert(); }
+  f.work = null; f.gadget = (name, o = {}) => { if (gd && gd.name === name) { gd.o = o; return; } if (gd) { gd.g.mesh.removeFromParent(); gd = null; } if (!name) return; const g = had[name] = had[name] || makeGadget(name, who); if (!g) return; gd = { name, g, o, k: 0, x: 0, v: 0, w: 0, wv: 0, spin: 0, shot: 0, pulse: 0, click: false }; E.scene.add(g.mesh); g.mesh.visible = false; };
   f.fire = (k = 1) => { if (!gd) return f.act('throw'); gd.shot = Math.max(gd.shot, 0.5); gd.late = aw > 0.8 ? 0 : 0.09; gd.fire = k * (gd.o.kick ?? 1); };
   f.tip = (o, dir) => { if (dir) dir.copy(gdir); return gd && gd.k > 0.5 ? o.copy(tipAt) : A.palm(1, o); };
   function aimed() { const D = window.TT.G.data || {}, t = f.aim || (D.tg && D.tg[who] && D.tg[who].x != null ? D.tg[who] : null); return t; }
   function tool(dt, T, play) {
-    if (!gd) return; const o = gd.o, m = o.mesh, free = !f.it && !f.sink && R.visible && f.pose !== 'hug' && f.pose !== 'sit' && !(f.q && f.q.n === 'five'); gd.k = cl(gd.k + (free ? dt / 0.24 : -dt / 0.14)); gd.v += (-420 * gd.x - 26 * gd.v) * Math.min(dt, 0.03); gd.x += gd.v * Math.min(dt, 0.03);
-    if (gd.fire && (gd.late -= dt) <= 0) { const k = gd.fire; gd.fire = 0; gd.v += 17 * k; A.push('cp', -95 * k); A.push('hz', -0.8 * k); A.push('cw', -60 * k); LIGHT.spark(tipAt, null, 0.32 * (0.6 + 0.4 * k), 0.13, o.glow ?? shine); for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.6; jd.copy(gdir).multiplyScalar(2.4).addScaledVector(gx, Math.sin(a) * 1.3).addScaledVector(gup, Math.cos(a) * 1.3); LIGHT.spark(tipAt, jd, 0.07, 0.24, o.glow ?? shine); } }
+    if (!gd) return; const o = gd.o, G = gd.g, m = G.mesh, d1 = Math.min(dt, 0.03), free = !f.it && !f.sink && R.visible && f.pose !== 'hug' && f.pose !== 'sit' && f.pose !== 'float' && !(f.q && f.q.n === 'five'); gd.k = cl(gd.k + (free ? dt / 0.24 : -dt / 0.14)); gd.v += (-420 * gd.x - 26 * gd.v) * d1; gd.x += gd.v * d1; gd.pulse = Math.max(0, gd.pulse - dt);
+    if (gd.fire && (gd.late -= dt) <= 0) { const k = gd.fire; gd.fire = 0; gd.pulse = 0.12; gd.v += 17 * k; A.push('cp', -95 * k); A.push('hz', -0.8 * k); A.push('cw', -60 * k); LIGHT.spark(tipAt, null, 0.32 * (0.6 + 0.4 * k), 0.13, o.glow ?? shine); for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.6; jd.copy(gdir).multiplyScalar(2.4).addScaledVector(gx, Math.sin(a) * 1.3).addScaledVector(gup, Math.cos(a) * 1.3); LIGHT.spark(tipAt, jd, 0.07, 0.24, o.glow ?? shine); } }
     m.visible = gd.k > 0.01; if (!m.visible) { gd.click = false; return; }
-    // it lies in his fist and looks along his arm; while he points: exactly at the place
-    A.palm(1, gp); const a = A.ARM[1]; a.f.b.getWorldPosition(v3); gx.copy(gp).sub(v3).normalize(); const at = aw > 0.01 ? aimed() : null; gdir.copy(gx); if (aw > 0.01) { if (at) v3.set(at.x, at.y ?? gp.y, at.z).sub(gp); else v3.set(Math.sin(s.yaw), 0, Math.cos(s.yaw)); if (v3.lengthSq() > 0.01) gdir.lerp(v3.normalize(), sm(aw)).normalize(); }
-    gup.set(0, 1, 0).addScaledVector(gdir, -gdir.y); if (gup.lengthSq() < 0.05) gup.set(-Math.sin(s.yaw), 0.2, -Math.cos(s.yaw)); gup.normalize(); gx.crossVectors(gup, gdir); { const e = cl(gd.x, -0.4, 1.2) * 0.3; v3.copy(gdir); gdir.addScaledVector(gup, e).normalize(); gup.addScaledVector(v3, -e).normalize(); } m.quaternion.setFromRotationMatrix(gm.makeBasis(gx, gup, gdir)); m.position.copy(gp).addScaledVector(gdir, -0.035 * gd.x + (fox ? 0.012 : 0.02));
+    // it lies in his fist (the hand holds it always in the same way); while he points his hand turns until it looks at the place
+    Hb.parent.updateWorldMatrix(true, false); Hb.updateWorldMatrix(false, false); Hb.getWorldQuaternion(gA).multiply(hQ); Hb.getWorldPosition(gp); const w = sm(aw), kx = cl(gd.x, -0.4, 1.2) * 0.3;
+    // (at rest it looks ahead and a little to his right side, so it touches neither his other arm nor his belly)
+    if (w < 1) { const a = s.yaw - 0.32; gdir.set(Math.sin(a), 0.16, Math.cos(a)).normalize(); gup.set(0, 1, 0).addScaledVector(gdir, -gdir.y).normalize(); gx.crossVectors(gup, gdir); gA.slerp(gB.setFromRotationMatrix(gm.makeBasis(gx, gup, gdir)), 0.72); }
+    if (w > 0) { const at = aimed(); if (at) gdir.set(at.x, at.y ?? gp.y, at.z).sub(gp); else if (f.pose === 'fly') gdir.set(S1.vx, S1.vy, S1.vz + 1e-3); else gdir.set(Math.sin(s.yaw), 0, Math.cos(s.yaw)); if (gdir.lengthSq() < 0.01) gdir.set(Math.sin(s.yaw), 0, Math.cos(s.yaw)); gdir.normalize(); gup.set(0, 1, 0).addScaledVector(gdir, -gdir.y); if (gup.lengthSq() < 0.05) gup.set(-Math.sin(s.yaw), 0.2, -Math.cos(s.yaw)).addScaledVector(gdir, -gup.dot(gdir)); gup.normalize(); gx.crossVectors(gup, gdir); gA.slerp(gB.setFromRotationMatrix(gm.makeBasis(gx, gup, gdir)), w); }
+    if (kx) gA.multiply(gB.setFromAxisAngle(AXX, -kx)); gB.copy(gA).multiply(hI); gp.add(v3.copy(hP).applyQuaternion(gB)); { const pq = Hb.parent.getWorldQuaternion(QW).invert(); const u = sm(gd.k * 1.6); Hb.quaternion.slerp(pq.multiply(gB), u); for (const [b, q] of FNG) b.quaternion.slerp(q, u); Hb.updateMatrixWorld(true); }
+    gdir.set(0, 0, 1).applyQuaternion(gA); gup.set(0, 1, 0).applyQuaternion(gA); gx.set(1, 0, 0).applyQuaternion(gA); m.quaternion.copy(gA); m.position.copy(gp).addScaledVector(gdir, -0.03 * gd.x);
     // out of his hand with a click: first the thing, then the part that slides out snaps into its place
-    const k = gd.k, u = sm(k / 0.6); m.scale.setScalar(Math.max(0.02, u * (1 + 0.28 * Math.sin(Math.PI * cl((k - 0.25) / 0.6))))); if (gN.pop) gN.pop.position.copy(gd.pop).z = gd.pop.z - 0.085 * (1 - sm((k - 0.62) / 0.2)) + 0.02 * Math.sin(Math.PI * cl((k - 0.76) / 0.24)); if (k > 0.8 && !gd.click) { gd.click = true; gd.v += 5; LIGHT.spark(tipAt, null, 0.16, 0.16, o.glow ?? shine); if (o.click) o.click(); }
-    m.updateMatrixWorld(true); if (gN.tip) gN.tip.getWorldPosition(tipAt); else tipAt.copy(gp).addScaledVector(gdir, 0.26);
+    const k = gd.k, u = sm(k / 0.6), out = sm((k - 0.62) / 0.2) - 0.18 * Math.sin(Math.PI * cl((k - 0.76) / 0.24)) * (k < 1 ? 1 : 0); m.scale.setScalar(Math.max(0.02, u * (1 + 0.28 * Math.sin(Math.PI * cl((k - 0.25) / 0.6))))); for (const p of G.pop) p.position.copy(p.userData.p).addScaledVector(p.userData.z, -G.slide * (1 - out));
+    // the part that works
+    { const use = f.work != null ? f.work : gd.pulse > 0 || (aw > 0.5 && f.pose === 'hold') ? 1 : 0; gd.wv += (520 * (use - gd.w) - 24 * gd.wv) * d1; gd.w += gd.wv * d1; gd.spin = (gd.spin + dt * 2.2 * Math.max(use, gd.x > 0.05 ? 1 : 0)) % 1; for (const p of G.parts) p.o[p.what][p.axis] = p.a + (p.b - p.a) * (p.spin ? gd.spin : cl(gd.w, -0.25, 1.25)); }
+    if (k > 0.8 && !gd.click) { gd.click = true; gd.v += 5; LIGHT.spark(tipAt, null, 0.16, 0.16, o.glow ?? shine); if (o.click) o.click(); }
+    m.updateMatrixWorld(true); G.tip.getWorldPosition(tipAt); gdir.set(0, 0, 1).applyQuaternion(G.tip.getWorldQuaternion(gB));
   }
   const hopNow = (h) => { hopH = Math.max(hopH, h); };
   f.took = (it) => { from.copy(it.mesh.position); f.got = 0; };
@@ -250,6 +279,7 @@ function figure(F, E, who) {
   };
 
   f.update = (dt, S0) => {
+    S1.vx = S0.vx; S1.vy = S0.vy; S1.vz = S0.vz;
     const T = game(), S = T && T.S, p = T && T.P[who], q = T && T.P[o], g = T && T.FIG && T.FIG[o], play = S && (S.phase === 'play' || S.phase === 'end'); if (play && HOOK !== S.n) hook(T); arg = T ? S0 : null; dt = Math.max(1e-4, Math.min(dt, 0.1)); hopH = 0;
     // (the friend on the other device: his height comes a little late. He lands when he is really down, and on a thing that lifts him he stands on the thing)
     const far = play && p.far && !p.out, on1 = far && S0.ground && p.on && p.on.path ? p.on : null, fl = far && S0.ground && (on1 || f.air > 0) ? T.W.floor(S0.pos.x, S0.pos.y + (on1 ? 0.7 : 0.2), S0.pos.z, 0.2) : null, late = !!fl && f.air > 0 && f.air < 1.5 && (f.wait = (f.wait || 0) + dt) < 0.2 && S0.pos.y - fl.y > 0.1; if (!late) f.wait = 0; const py = on1 && fl && fl.s === on1 && !late ? fl.y : S0.pos.y;
