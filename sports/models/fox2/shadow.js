@@ -15,7 +15,7 @@ export async function lightShadow({ THREE, fox }) {
     fox.root.updateMatrixWorld(true);
     for (const o of all) {
       const m = new THREE.SkinnedMesh(o.geometry, fox.mesh.material), r = o.geometry.drawRange, none = () => { r.count = 0; };
-      m.name = 'FoxinoShadow'; m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); fox.mesh.parent.add(m); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(o.skeleton.bones.map((b) => by[b.name]), o.skeleton.boneInverses), m.matrixWorld);
+      m.name = 'FoxinoShadow'; m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); fox.mesh.parent.add(m); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(o.skeleton.bones.map((b) => by[b.name]), o.skeleton.boneInverses), o.bindMatrix);
       m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; none(); m.onBeforeShadow = () => { r.count = Infinity; }; m.onAfterShadow = none; out.push(m);   // (in the picture itself nothing of it is drawn)
     }
     for (const o of fox.meshes) { o.castShadow = false; o.userData.noCast = true; } fox.shadow = out;   // (noCast: the sweep in sports/look.js would switch the fine body's shadow on again)
