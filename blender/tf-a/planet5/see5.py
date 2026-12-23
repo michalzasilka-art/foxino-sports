@@ -47,4 +47,4 @@ for s in sys.argv[3:]:
     q = s.split(":") + [""] * 5; pose = {}
     for e in filter(None, q[4].split(",")): a, b, c = e.split("="); pose.setdefault(a, {})[b] = float(c)
     rows[-1].append(picture(tris_of(NN[q[0]], pose=pose), h, int(h * 1.12), float(q[1] or 200), float(q[2] or 14), float(q[3] or 1.1)))
-w = max(sum(i.shape[1] for i in r) for r in rows); save(out, np.concatenate([np.concatenate(r + [np.ones((h, w - sum(i.shape[1] for i in r), 3)) * .8], 1) for r in rows]))
+if rows != [[]]: w = max(sum(i.shape[1] for i in r) for r in rows); save(out, np.concatenate([np.concatenate(r + [np.ones((h, w - sum(i.shape[1] for i in r), 3)) * .8], 1) for r in rows]))
