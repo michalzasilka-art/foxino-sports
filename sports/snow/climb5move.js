@@ -115,6 +115,7 @@ export function makeMoves(G) {
       const e = C.B[EB[i]], on = A.v[i] > 0.04 && A.hd[i].lengthSq() > 0; let K = i > 1 ? M.pin[i] : null;
       if (i > 1 && !has && w > 0.001) { e.getWorldPosition(v1); if (!K && !on) K = M.pin[i] = { p: v1.clone(), z: 0, n: 0 }; if (K) { p.copy(K.p); p.z += K.z; if (v1.distanceToSquared(p) > 0.14) w = 0; } else { p.copy(A.hd[i]); w = 0; } }
       else if (on && w > 0.001 && (K || p.distanceToSquared(A.hd[i]) > 0.0036)) { p.copy(A.hd[i]); w = 0; } else if (w <= 0.001) { if (on) p.copy(A.hd[i]); } else if (K) M.pin[i] = null;
+      if (i > 1 && w > 0 && A.v[i] > 0.04 && C.B[LB[i]].getWorldPosition(v1).distanceTo(p) > 1.02 * C.legLen) w = 0;   // (farther than his leg is long: the shoe comes along)
       A.hd[i].copy(p); if (K && A.v[i] <= 0.04 && w <= 0.001) M.pin[i] = null;
       A.w[i] = w; if (dt > 0) A.g[i] += cl(w - A.g[i], -dt / (i > 1 ? 0.13 + 0.5 * A.d[i] : 0.11 + 0.5 * A.d[i]), dt / ((i > 1 ? 0.12 : 0.08) + 0.2 * A.d[i])); else A.g[i] = w; w = A.v[i] = ss(0, 1, A.g[i]); }
     // his knees and hips stay out of the rock: where it comes toward them his body goes out a little
@@ -126,7 +127,7 @@ export function makeMoves(G) {
         if (K && IZ.z && C.shoe && C.shoe[i - 2].length && K.n < 40) { K.n++; let g = 9; for (const q of C.shoe[i - 2]) { v2.copy(q).applyMatrix4(e.matrixWorld); prof(v2.y, pf); g = Math.min(g, pf.z - v2.z - iz(v2.x, v2.y)); } if (g < 1) K.z = cl(K.z + cl(g + 0.006, -0.016, 0.014), -0.12, 0.3); } }
       e.getWorldPosition(T[i].p); T[i].w = 1; FLY[i] = 1 - w; } LOOSE[0] = LOOSE[1] = 0;
     // a wrong answer: he stretches for that answer, it breaks off, and down he goes
-    if (P.kind === 'drop' && !C.gearOn && C === S.me && S.brk && S.brk.at) { const s0 = C.dropS || leadOf(P.r1), i = s0 > 0 ? 1 : 0, sd = SIDE[i], k = ss(0.06, 0.24, t) * (1 - ss(0.34, 0.5, t)); if (k > 0 && A.v[i] < 0.02) { const a = C.B[LB[i]].getWorldPosition(v1); v2.subVectors(S.brk.at, a); if (v2.x * sd < -0.15) v2.x = -0.15 * sd; v2.z = Math.min(v2.z, 0.25); v2.normalize().multiplyScalar(C.armLen * 0.97).add(a); v3.copy(a); v3.x += sd * 0.35; v3.z -= 0.1; armTo(C.B[LB[i]], C.B[MB[i]], C.B[EB[i]], v2, v3, k); } }
+    if (P.kind === 'drop' && !C.gearOn && C === S.me && S.brk && S.brk.at) { const s0 = C.dropS || leadOf(P.r1), i = s0 > 0 ? 1 : 0, sd = SIDE[i], k = ss(0.02, 0.3, t) * (1 - ss(0.35, 0.58, t)); if (k > 0 && A.v[i] < 0.02) { const a = C.B[LB[i]].getWorldPosition(v1); v2.subVectors(S.brk.at, a); if (v2.x * sd < -0.15) v2.x = -0.15 * sd; v2.z = Math.min(v2.z, 0.25); v2.normalize().multiplyScalar(C.armLen * 0.97).add(a); v3.copy(a); v3.x += sd * 0.35; v3.z -= 0.1; armTo(C.B[LB[i]], C.B[MB[i]], C.B[EB[i]], v2, v3, k); } }
     // the free arm hangs down loose and he shakes the hand out
     if (act === 'shake' && !C.gearOn) { const i = P.s > 0 ? 1 : 0, sd = SIDE[i]; if (A.v[i] < 0.02) { const k = ss(0, 0.42, aw) * (1 - ss(al - 0.5, al, aw)), q = ss(0.3, 0.5, aw) * (1 - ss(1.1, 1.35, aw)), a = C.B[LB[i]].getWorldPosition(v1), l = C.armLen; v2.set(sd * (0.1 + 0.075 * q * Math.sin(aw * 30)), -0.955 * l, -0.16 - 0.03 * q * Math.sin(aw * 30 + 1.2)).add(a); v3.set(sd * 0.16, -0.5 * l, -0.3).add(a); armTo(C.B[LB[i]], C.B[MB[i]], C.B[EB[i]], v2, v3, k); } }
     // the free hand into the chalk bag behind him, twice, and out again with a little white cloud
@@ -142,8 +143,9 @@ export function makeMoves(G) {
   // ---------- the layer on top ----------
   const looks = [V(), V(), V(), V()], list = [];
   function undo(C) { if (C.life) C.life.undo(); }
+  function cut(C) { if (C.life) { C.life.undo(); C.life.cut(); C.lifeW = null; } if (C.an) C.an.live = false; }
   function life(E, C, dt, rdt) { if (!C.mv) return; const L = C.life || (C.life = makeLife(C.sc, { seed: C.lane * 3 + 2, amp: { sway: 0.45, sink: 0.5, arms: 0.8 }, pin: { footL: 1, footR: 1, handL: 0, handR: 0 } })), A = C.an, wall = !!(A && A.live), p = L.pin; if (A) A.live = false;
-    if (wall !== C.lifeW) { C.lifeW = wall; if (C.lifeW != null) L.ease(0.3); }
+    if (wall !== C.lifeW) { if (C.lifeW != null) L.ease(0.3); C.lifeW = wall; }
     for (let i = 0; i < 4; i++) p[EB[i]] = wall ? A.v[i] : i > 1 ? 1 : 0; let look = null, k = 0.8, hold = 0;
     if (wall) { const P = A.L[A.L.length - 1], idle = P.kind === 'hang' || P.kind === 'shake'; hold = idle ? 0.8 : 0.1; if (P.kind === 'drop') { if (P.t < 0.36 && C === S.me && S.brk && S.brk.at) (look = looks[0]).copy(S.brk.at); else if (P.t > 0.45) { wristOn(C, C.hr, P.s, look = looks[0]); k = 0.6; } hold = 0; }
       else if (P.N && P.t < P.G) { wristOn(C, P.r1, P.s, look = looks[0]); k = 0.6; }
@@ -151,5 +153,5 @@ export function makeMoves(G) {
       else if (idle) { const act = act0(C); if (act === 'down' || act === 'near') { let b = null, bd = 9; for (const X of S.all) { if (X === C || !X.root.visible) continue; const d = X.root.position.distanceTo(C.root.position) + (X.root.position.y > C.root.position.y + 0.3 ? 2 : 0); if (d < bd) { bd = d; b = X; } } if (b) b.B.head.getWorldPosition(look = looks[0]); else (look = looks[0]).copy(C.root.position).add(v1.set(-P.s * 0.9, -1.2, -0.5)); k = 1; }
         else if (act === 'chalk' && C.restT - A.act0 < 1.4) (look = looks[0]).setFromMatrixPosition(C.B.hips.matrixWorld).add(v1.set(-P.s * 0.6, 0.1, -0.2)); else if (C === S.me && S.q && !S.q.r && S.q.pos && C.hr >= S.q.stop - 4) look = S.q.pos; } }
     L.update(rdt, { wdt: dt, hold, look, lookK: k }); C.root.updateMatrixWorld(true); void list; void E; }
-  return { pose, life, undo, time, set, bake: (C) => { for (const n of Object.keys(C.mv.clips)) if (/^(climb|ice)_(move|hang|leap|shake|drop|slip|swing|gap|stones|storm|break|fall)|^ledge_/.test(n) && C.mv.clips[n].x.up) bake(C.mv, n); } };
+  return { pose, life, undo, cut, time, set, bake: (C) => { for (const n of Object.keys(C.mv.clips)) if (/^(climb|ice)_(move|hang|leap|shake|drop|slip|swing|gap|stones|storm|break|fall)|^ledge_/.test(n) && C.mv.clips[n].x.up) bake(C.mv, n); } };
 }

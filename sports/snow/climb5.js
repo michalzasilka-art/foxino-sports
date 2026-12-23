@@ -809,7 +809,7 @@ function ledPose(E, C, dt) { const M = C.mv, R = C.root, T = C.tgt, r = C.hr, st
   for (let i = 0; i < 4; i++) { const hs = H[L[i]] || [], a = C.B[L[i]], e = C.B[En[i]]; e.getWorldPosition(T[i].p); T[i].w = 1; const h = hs.find((x) => t >= x[0] && t <= x[1]); if (h) FLY[i] = 0;
     if (i < 2) { if (on) { const g = hs.find((x) => x[0] > 0); if (g && t > g[0] - 0.12) { wristOn(C, r + GR, SIDE[i], _mw[0]); T[i].p.copy(_mw[0]); mvPull(M, i, a, e, _mw[0], sstep(g[0] - 0.12, g[0], t)); } } }
     else if (h && k > 0.3) { const d = (i === 2 ? dyL : dyR) * k - dy; if (Math.abs(d) > 0.002) { T[i].p.y += d; mvLeg(a, C.B[i === 3 ? 'kneeR' : 'kneeL'], e, T[i].p, 1); } } }
-  if (C.gearOn && C.axeL && !up) axeOut(C);
+  if (C.gearOn && C.axeL && !up) { if (!MV) axeOut(C); else { const h = [C.B.handL, C.B.handR], W = C.axW || (C.axW = [0, 1].map(() => ({ a: new THREE.Quaternion(), w: new THREE.Quaternion() }))); W.forEach((o, i) => o.a.copy(h[i].quaternion)); axeOut(C); W.forEach((o, i) => { _q.copy(o.a).invert().multiply(h[i].quaternion); o.w.slerp(_q, M.key !== C.axK ? 1 : 1 - Math.exp(-9 * dt)); h[i].quaternion.copy(o.a).multiply(o.w); h[i].updateMatrixWorld(true); }); C.axK = M.key; } }   // (turned out of the ice softly)
   if (on && C.liPrev < 1 && t >= 0.32) { C.liPrev = 1; if (ice) S.chips.push({ C, i: 0 }); else if (C === S.me) snd.grip(); }
   if (!C.lastT) C.lastT = [0, 1, 2, 3].map(() => new THREE.Vector3()); for (let i = 0; i < 4; i++) C.lastT[i].copy(T[i].p);
   const br = up ? r - FR + FR * (0.72 * sstep(0.04, 0.56, p) + 0.28 * sstep(0.46, 0.9, p)) : on ? r + (GR - FR) * sstep(0.25, 1, p) : r; C.rsOn = false; C.natS = 1; C.bodyH = br * ROW + 0.45; void E; }
@@ -1554,7 +1554,7 @@ export default {
     for (const W of S.water || []) W.o.visible = false; for (const c of S.rCrack || []) c.m.visible = false;
     S.jugAll.forEach((m) => { m.visible = false; m.userData.on = false; m.userData.fade = false; m.userData.fadeDelay = 0; }); if (S.FA) S.FA.reset();
     calmMood(E.moodc); if (E.moodc && E.moodc.to) E.moodc.to(WORLDS ? 'w1' : 'jungle', 0.01);
-    for (const C of S.all) poseClimber(E, C, 0); drawHolds(E); E.snapCam && E.snapCam(); S.planF = 0; S.planN = false; S.rush = false; ACT.reset(); WD.reset();
+    for (const C of S.all) { if (MV) MV.cut(C); poseClimber(E, C, 0); } drawHolds(E); E.snapCam && E.snapCam(); S.planF = 0; S.planN = false; S.rush = false; ACT.reset(); WD.reset();
   },
   menu() { S.phase = 'menu'; },
   // the podium on the summit plateau: snow-capped steps, the four climbers by their finish, the flag and the clouds behind, a snow burst
@@ -1783,7 +1783,8 @@ function podTick(E, dt, rdt) {
   S.podT += rdt; const P = S.pod;
   if (S.podFog) { const f = 1 + 1.6 * sstep(0, 1.2, S.podT); E.scene.fog.near = S.podFog[0] * f; E.scene.fog.far = S.podFog[1] * f; }   // (the haze lifts over the valley)
   for (const e of S.podList) { const C = e.C, R = C.root, i = C.pod.i; R.quaternion.identity(); R.position.copy(C.pod.at); R.position.y -= 0.055;   /* (their boots on the step: Blender B's check) */
-    if (C.mixer) { clipSet(C, i < 3 ? 'cheer_summit' : 'ledge_idle', null); if (C.podT0 == null) { C.podT0 = 1; if (i > 0 && C.acts.cheer_summit) C.acts.cheer_summit.time = i * 0.37; } C.mixer.update(dt); C.B.hips.position.copy(C.hipsRest); R.updateMatrixWorld(true); continue; }
+    if (MV) { MV.undo(C); if (C.podT0 == null) MV.cut(C); }
+    if (C.mixer) { clipSet(C, i < 3 ? 'cheer_summit' : 'ledge_idle', null); if (C.podT0 == null) { C.podT0 = 1; if (i > 0 && C.acts.cheer_summit) C.acts.cheer_summit.time = i * 0.37; } C.mixer.update(dt); C.B.hips.position.copy(C.hipsRest); R.updateMatrixWorld(true); if (MV) MV.life(E, C, dt, rdt); continue; }
     for (const [b, q] of C.rest) b.quaternion.copy(q); R.updateMatrixWorld(true);
     // (arms: a V over the head, 4th place arms down)
     const B = C.B, up = i < 3; for (const [arm, fore, hand, s] of [[B.armL, B.foreL, B.handL, 1], [B.armR, B.foreR, B.handR, -1]]) { arm.getWorldPosition(_v1);
