@@ -8,6 +8,7 @@ from mathutils import Vector, Matrix, Quaternion
 
 P = "mixamorig:"
 I3 = Matrix.Identity(3)
+LAST = None
 EASE = False                            # cl_moves turns it on for the climbers whose wrists come near a half turn (Rob, Holly)
 SIDES = (("L", "Left", 1.0), ("R", "Right", -1.0))
 
@@ -36,9 +37,9 @@ def slerp(a, b, k):
 # f?: ankle place, q?: foot pitch (+ toes up), y?: foot turned out, k?: knee out (0 to the wall .. 1 straight out to the side)
 BASE = dict(hx=0.0, hy=0.0, hz=0.0, hyaw=0.0, hpitch=0.0, htilt=0.0, syaw=0.0, spitch=0.0, stilt=0.0,
             nlook=0.0, nturn=0.0, ntilt=0.0)
-SIDE_KEYS = ("ax", "ay", "az", "g", "c", "u", "fx", "fy", "fz", "q", "y", "k", "m", "b", "o", "w", "j")
-# w?: the loose hand flops (degrees); j?: 1 = the palm presses down on a ledge; the ice axe: m? 1 = the hand holds it by the shaft (0: no axe), b?: how far the axe is swung back over the shoulder, o?: leaned out (degrees)
-for _k in ("mL", "mR", "bL", "bR", "oL", "oR", "wL", "wR", "jL", "jR"):
+SIDE_KEYS = ("ax", "ay", "az", "g", "c", "u", "fx", "fy", "fz", "q", "y", "k", "m", "b", "o", "w", "j", "i", "e")
+# w?: the loose hand flops (degrees); j?: 1 = the palm presses down on a ledge; the ice axe: m? 1 = the hand holds it by the shaft (0: no axe), b?: how far the axe is swung back over the shoulder, o?: leaned out (degrees); i?: the foot tips sideways with the leg (world tilt, for a body that swings out)
+for _k in ("mL", "mR", "bL", "bR", "oL", "oR", "wL", "wR", "jL", "jR", "iL", "iR", "eL", "eR"):
     BASE[_k] = 0.0
 FLIP = {"hx", "hyaw", "htilt", "syaw", "stilt", "nturn", "ntilt"}
 
@@ -50,7 +51,7 @@ def mirror(p):
         if k in FLIP:
             o[k] = -v
         elif k[-1] in "LR" and k[:-1] in SIDE_KEYS:
-            o[k[:-1] + ("R" if k[-1] == "L" else "L")] = -v if k[:-1] in ("ax", "fx") else v
+            o[k[:-1] + ("R" if k[-1] == "L" else "L")] = -v if k[:-1] in ("ax", "fx", "i") else v
         else:
             o[k] = v
     return o
@@ -58,6 +59,8 @@ def mirror(p):
 
 class Rig:
     def __init__(self, src):
+        global LAST
+        LAST = self                             # (cl_five asks the rig itself where a shoulder is)
         for o in list(bpy.data.objects):
             bpy.data.objects.remove(o)
         bpy.ops.import_scene.gltf(filepath=src)
@@ -168,6 +171,8 @@ class Rig:
             aa = (l1 * l1 - l2 * l2 + dc * dc) / (2 * dc)
             hh = math.sqrt(max(l1 * l1 - aa * aa, 1e-12))
             pole = Vector((sg * 0.75, 0.35, -0.55)).lerp(Vector((sg * 0.62, 0.78, 0.1)), 1 - g * (1 - p["j" + s]))
+            if p.get("e" + s):                          # e? 1 = the elbow keeps its side of the chest (he lies in the wind)
+                pole = slerp(I3, gs, p["e" + s]) @ pole
             pp = (pole - u * pole.dot(u)).normalized()
             E, W = A + u * aa + pp * hh, A + u * dc
             nt = (-pp).cross(u).normalized() * -1.0
@@ -236,7 +241,7 @@ class Rig:
                 nr = -nr
             gth = frame(E - A, nt) @ frame(ur, nr).transposed()
             gsh = frame(W - E, nt) @ frame(fr, nr).transposed()
-            foot = yaw(sg * p["y" + s]) @ pitch(-p["q" + s])
+            foot = tilt(p["i" + s]) @ yaw(sg * p["y" + s]) @ pitch(-p["q" + s])
             ax = (W - E).normalized()                                 # the ankle: hardly twists about the shin (free to 20, never past 32 degrees)
             q = (foot @ gsh.transposed()).to_quaternion()
             tw = 2 * math.atan2(Vector((q.x, q.y, q.z)).dot(ax), q.w)
