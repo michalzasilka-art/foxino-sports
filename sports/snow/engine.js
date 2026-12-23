@@ -704,7 +704,7 @@ function frame(now) {
   updateFriendHud();
   POSTFX.draw(scene, camera, E.focus);
   E.tris = renderer.info.render.triangles; E.calls = renderer.info.render.calls; E.maxTris = Math.max(E.maxTris || 0, E.tris);
-  GOV.tick(rawMs, performance.now() - t0); STEPS.tick();
+  if (!STEPS.busy) GOV.tick(rawMs, performance.now() - t0); STEPS.tick();
 }
 
 // ---------- start ----------

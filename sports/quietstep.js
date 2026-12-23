@@ -3,7 +3,7 @@
 // on a PC they were built in the middle of the game, all in one frame: the picture stood still for 1 to 3 seconds, on exactly those PCs that are slow already.
 // quietSteps() goes between the governor and the game's quality object: it gets everything ready in small pieces first, and the step comes after that.
 //   const STEPS = quietSteps({ renderer, scene, camera, G: POSTFX.GFX }), GOV = makeGovernor({ renderer, G: STEPS, get, set });
-//   every frame, right after the game has drawn: GOV.tick(...); STEPS.tick();
+//   every frame, right after the game has drawn: if (!STEPS.busy) GOV.tick(...); STEPS.tick();   (busy = pieces are being built: those frames are not judged, or the resolution would go down too)
 import { PERF, PHONE } from './perf.js?v=4';
 const LAYER = 31, MAX = 15000;   /* (a camera layer no game uses; the step never waits longer than 15 s) */
 export function quietSteps({ renderer, scene, camera, G }) {
@@ -21,7 +21,7 @@ export function quietSteps({ renderer, scene, camera, G }) {
     try { for (const o of objs) { o.layers.enable(LAYER); o.frustumCulled = false; } for (const o of lights) o.layers.enable(LAYER); camera.layers.set(LAYER); scene.matrixWorldAutoUpdate = false; renderer.autoClear = false; renderer.info.autoReset = false; renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); }
     finally { objs.forEach((o, i) => { o.layers.disable(LAYER); o.frustumCulled = fc[i]; }); for (const o of lights) o.layers.disable(LAYER); camera.layers.mask = cl; scene.matrixWorldAutoUpdate = auto; renderer.autoClear = clear; renderer.info.autoReset = info; renderer.setScissorTest(st); } });
   const done = () => { state = 'ready'; PERF.quiet = Math.round(performance.now() - t0); list = []; todo = []; progs = null; if (want === 0) G.level = 0; };
-  const me = { get forced() { return G.forced; }, get level() { return want; },   /* (the governor sees the step as done at once, so it does not ask twice) */
+  const me = { get busy() { return state === 'build'; }, get forced() { return G.forced; }, get level() { return want; },   /* (the governor sees the step as done at once, so it does not ask twice) */
     set level(v) { want = v; if (v > 0 || state === 'ready' || G.level === 0 || !live || !renderer.compile) { G.level = v; return; }   /* (not live = the level a PC starts with, chosen behind the loading screen: nobody sees a stop there) */
       if (state) return; state = 'build'; t0 = performance.now(); progs = null; collect(); },
     tick() { live = true; const t = performance.now(), n = Math.min(6, Math.max(1, Math.round((t - last) / 33))); last = t; if (state !== 'build') return; if (t - t0 > MAX) { done(); return; }   /* (n = pieces in this frame: a PC that draws 10 pictures a second gets three at a time, so it does not take forever) */
