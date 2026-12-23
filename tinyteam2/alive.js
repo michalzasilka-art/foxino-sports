@@ -21,7 +21,7 @@
 // TESTS    A.five('a')  how many things that react stand in his picture within 14 m (the rule: five or more)       A.cost  milliseconds of the last updates { step, draw }       A.count  { belts, slats, floats, … }
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-import { more } from './alivemore.js?v=12';
+import { more } from './alivemore.js?v=14';
 
 const PI = Math.PI, TAU = PI * 2, cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, turn = (a, b) => { let d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), hash = (i) => { const a = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return a - Math.floor(a); };
@@ -53,6 +53,17 @@ export function track(pts, r = 1.2, loop = false) {
   return W;
 }
 
+// the fine models: a GLB whose nodes are named like the parts here (chat, cfore, pot …), each around the same joint. Every node becomes one geometry; the material names (shell, colour, dark, metal, glow, matt, soft; F_ before them is fine) become the numbers of future.js
+//   makeAlive(G, { look: FUTURE, parts: partsOf(gltf.scene, FUTURE) })      a part that is not in the file stays as it is drawn here. Node_low = the lighter one for Low
+export function partsOf(root, F, low = false) {
+  const O = {}; root.updateMatrixWorld(true);
+  for (const n of root.children.length === 1 && !root.children[0].isMesh ? root.children[0].children : root.children) { if (/_low$/.test(n.name)) continue; const own = (low && root.getObjectByName(n.name + '_low')) || n, inv = new THREE.Matrix4().copy(own.matrixWorld).invert(), l = [];
+    own.traverse((m) => { if (!m.isMesh) return; const g0 = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), g = new THREE.BufferGeometry(), p = g0.attributes.position, N = p.count, v = g0.attributes.color, c = m.material.color || new THREE.Color(1, 1, 1), a = new Float32Array(N * 3), P = new Float32Array(N * 3), Q = new Float32Array(N * 3), q = g0.attributes.normal; for (let i = 0; i < N; i++) { P.set([p.getX(i), p.getY(i), p.getZ(i)], i * 3); Q.set([q.getX(i), q.getY(i), q.getZ(i)], i * 3); a[i * 3] = c.r * (v ? v.getX(i) : 1); a[i * 3 + 1] = c.g * (v ? v.getY(i) : 1); a[i * 3 + 2] = c.b * (v ? v.getZ(i) : 1); }
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 3)); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('aK', new THREE.BufferAttribute(new Float32Array(N).fill(F ? F.KIND[m.material.name.replace(/^F_/, '').replace(/[._].*$/, '').toLowerCase()] ?? F.KIND.soft : 0), 1)); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)); l.push(g); });
+    if (l.length) { const g = l.length > 1 ? mergeGeometries(l) : l[0]; O[n.name] = (grey) => { const [, role, cast] = grey(); return [g, role, cast]; }; } }
+  return O;
+}
+
 export function makeAlive(G, o = {}) {
   const F = o.look || null, C = { ...GREY, ...(F ? { shell: F.PEARL, dark: F.SMOKE, metal: F.STEEL, colour: 0xe8402c } : {}), ...(o.colours || {}) }, low = !!(G.E && G.E.low), P = G.P, PEOPLE = ['a', 'b'], BELTS = [], COOKS = [], CLOUDS = [], FLY = [], PUFFS = [], JETS = [], HANG = [], POTS = [], POOL = {}, NEED = {}, GEO = {}; let T = G.T, clock = 0, ready = false, bopT = 0;
   // the materials: by role. The planet's look gives its own: makeAlive(G, { mat: (role) => material }); without it everything is grey
@@ -65,7 +76,7 @@ export function makeAlive(G, o = {}) {
   //   then the first set carries what only the second one sees behind its own things, for the shadow alone
   let BIT = 7, two = false, both = false; const need = (k, n) => { NEED[k] = (NEED[k] || 0) + n; };
   const side = (g, role, cast, n, k, b) => { const im = new THREE.InstancedMesh(g, mat(role), n), q = { im, a: im.instanceMatrix.array, n: 0, tail: 0, all: 0 }; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.castShadow = cast; im.receiveShadow = role !== 'glow'; im.userData.noCast = !cast; im.name = 'alive-' + k + (b ? '-2' : ''); im.count = 0; im.visible = false; im.onBeforeShadow = () => { im.count = q.all; }; im.onBeforeRender = () => { im.count = q.n; }; G.add(im); return q; };
-  const pool = (k) => { const n = NEED[k]; if (!n || POOL[k]) return POOL[k]; const [g, role = 'mixed', cast = true] = (o.parts && o.parts[k] ? o.parts[k](GEO[k]) : GEO[k]()), A = side(g, role, cast, n, k, 0), B = G.mode === 'split' ? side(g, role, cast, n, k, 1) : null; return (POOL[k] = { A, B, im: A.im, cast, max: n, tris: g.attributes.position.count / 3, get n() { return A.n + (B ? B.n : 0); } }); };
+  const pool = (k) => { const n = NEED[k]; if (!n || POOL[k]) return POOL[k]; const [g, role = 'mixed', cast = true] = (o.parts && o.parts[k] ? o.parts[k](GEO[k]) : GEO[k]()), A = side(g, role, cast, n, k, 0), B = G.mode === 'split' ? side(g, role, cast, n, k, 1) : null; return (POOL[k] = { A, B, im: A.im, cast, max: n, tris: (g.index ? g.index.count : g.attributes.position.count) / 3, get n() { return A.n + (B ? B.n : 0); } }); };
   // the place in the numbers for the next part of this kind: in the first set from the front (seen) or from the back (only for the shadow), in the second from the front
   const to = [null, 0, null, 0], room = (k) => { const p = POOL[k]; to[0] = to[2] = null; if (!p) return false; const A = p.A, B = p.B; if (!two) { if (A.n < p.max) { to[0] = A.a; to[1] = A.n++ * 16; } } else { if (BIT & 1) { if (A.n + A.tail < p.max) { to[0] = A.a; to[1] = A.n++ * 16; } } else if (both && p.cast && A.n + A.tail < p.max) { to[0] = A.a; to[1] = (p.max - ++A.tail) * 16; } if (BIT & 2 && B && B.n < p.max) { to[2] = B.a; to[3] = B.n++ * 16; } } return to[0] || to[2]; };
   const put = (k, m) => { if (!room(k)) return; if (to[0]) to[0].set(m.elements, to[1]); if (to[2]) to[2].set(m.elements, to[3]); };
@@ -81,6 +92,9 @@ export function makeAlive(G, o = {}) {
   const lenses = () => { nf = 0; SEE.length = 0; const L = window.TT && window.TT.view ? window.TT.view() : []; for (const v of L) { if (nf > 1 || !v.cam) break; frus(v.cam); const c = v.cam.position, p = P[v.who]; if (p) SEE.push(c.x, c.y, c.z, p.pos.x - c.x, p.pos.y + 0.9 - c.y, p.pos.z - c.z); } if (A.eye) frus(A.eye); }, frus = (c) => { c.updateMatrixWorld(); const e = EYE[nf], p = c.matrixWorld.elements, t = Math.tan(c.fov * PI / 360) / 0.488; e.x = p[12]; e.y = p[13]; e.z = p[14]; e.k = t * t; FR[nf++].setFromProjectionMatrix(m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); };
   //   r = how big it is; what would be smaller than about 5 points of a 640 high picture is not drawn. fresh = false: it adds to the last answer (a thing with two balls round it)
   const seen = (x, y, z, r, fresh = true) => { if (!nf) { BIT = 7; return true; } ball3.center.set(x, y, z); ball3.radius = r; if (fresh) BIT = 0; for (let i = 0; i < nf; i++) { const e = EYE[i], dx = x - e.x, dy = y - e.y, dz = z - e.z; if (r * r > 0.000121 * (dx * dx + dy * dy + dz * dz) * e.k && FR[i].intersectsSphere(ball3)) BIT |= 1 << i; } return BIT > 0; };
+
+  // a big thing right before a lens (a sign from behind) is left out of that half of the picture
+  const away = (x, y, z, d) => { for (let i = 0; i < nf; i++) { const e = EYE[i], dx = x - e.x, dy = y - e.y, dz = z - e.z; if (dx * dx + dy * dy + dz * dz < d * d) BIT &= ~(1 << i); } return nf ? BIT > 0 : true; };
 
   // ---------- the food (grey: shapes only; later the planet brings its own: makeAlive(G, { food: { apple: [geometry, radius] } }))
   const FOOD = o.food || {
@@ -294,8 +308,8 @@ export function makeAlive(G, o = {}) {
     // loose food nearer than 6 m and lower than 3 m over a player's feet (not more than about 25, otherwise one does not see where to go)
     loose(w = 'a', far = 6) { const p = P[w].pos; let n = 0; for (const c of CLOUDS) for (const t of c.L) if (Math.hypot(t.x - p.x, t.z - p.z) < far && t.y < p.y + 3) n++; return n; },
     // the rule "five things that react in every picture": what this player's lens sees within 14 m
-    five(w = 'a', far = 14) { const v = (window.TT.view() || []).find((x) => x.who === w); if (!v) return 0; const f = new THREE.Frustum().setFromProjectionMatrix(m4.multiplyMatrices(v.cam.projectionMatrix, v.cam.matrixWorldInverse)), p = P[w].pos, ok = (x, y, z) => Math.hypot(x - p.x, z - p.z) < far && f.containsPoint(v1.set(x, y, z)); let n = 0; for (const b of BELTS) { let on = false; for (let s = 0; s < b.len; s += 0.5) { b.way.pose(s, pz); if (ok(pz.x, pz.y, pz.z)) { on = true; break; } } n += on; for (const t of b.load) n += ok(t.x, t.y, t.z); } for (const c of CLOUDS) for (const t of c.L) n += ok(t.x, t.y, t.z); for (const c of COOKS) n += ok(c.x, c.y + 1.4, c.z); for (const q of POTS) n += ok(q.x, q.y + 0.2, q.z); for (const j of JETS) n += ok(j.x, j.y + 0.3, j.z); for (const l of [A.stools, A.stand, A.doors, A.buttons, A.shakers, A.signs, A.lamps]) for (const q of l) n += ok(q.x, q.y + (q.len ? -q.len : 0.3), q.z); return n; },
+    five(w = 'a', far = 14) { const v = (window.TT.view() || []).find((x) => x.who === w); if (!v || G.S.film) return -1; const f = new THREE.Frustum().setFromProjectionMatrix(m4.multiplyMatrices(v.cam.projectionMatrix, v.cam.matrixWorldInverse)), p = P[w].pos, ok = (x, y, z) => Math.hypot(x - p.x, z - p.z) < far && f.containsPoint(v1.set(x, y, z)); let n = 0; for (const b of BELTS) { let on = false; for (let s = 0; s < b.len; s += 0.5) { b.way.pose(s, pz); if (ok(pz.x, pz.y, pz.z)) { on = true; break; } } n += on; for (const t of b.load) n += ok(t.x, t.y, t.z); } for (const c of CLOUDS) for (const t of c.L) n += ok(t.x, t.y, t.z); for (const c of COOKS) n += ok(c.x, c.y + 1.4, c.z); for (const q of POTS) n += ok(q.x, q.y + 0.2, q.z); for (const j of JETS) n += ok(j.x, j.y + 0.3, j.z); for (const l of [A.stools, A.stand, A.doors, A.buttons, A.shakers, A.signs, A.lamps]) for (const q of l) n += ok(q.x, q.y + (q.len ? -q.len : 0.3), q.z); return n; },
   };
-  Object.assign(A, more({ G, A, C, P, PEOPLE, GEO, GEAR: o, low, need, part, put, put9, bone, seen, clear: () => { BIT = 0; }, bump, squash, puff, snd, near2, under, STEP, DRAW, HEAR, hover, F, MATS, mat, col, join, at, turned, ball, now: () => clock, glow: o.glow }));
+  Object.assign(A, more({ G, A, C, P, PEOPLE, GEO, GEAR: o, low, need, part, put, put9, bone, seen, clear: () => { BIT = 0; }, away, bump, squash, puff, snd, near2, under, STEP, DRAW, HEAR, hover, F, MATS, mat, col, join, at, turned, ball, now: () => clock, glow: o.glow }));
   return A;
 }

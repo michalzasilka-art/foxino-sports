@@ -1,7 +1,7 @@
 // TINY TEAM 2 · the grey test room of alive.js (Coder 4, 23 Dec 2026): everything that answers and moves, once. ?split=1&level=alive   Everything grey: only shape, size and movement count here
 //   window.TT.G.data.moment()   the great moment: the roof opens, weight goes away and comes back
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeAlive, GREY as G0 } from '../alive.js?v=15';
+import { makeAlive, GREY as G0 } from '../alive.js?v=19';
 import { makeWide } from '../wide.js?v=2';
 import * as FUTURE from '../future.js?v=1';
 const LOOK = new URLSearchParams(location.search).get('look') === '1';   // (?look=1: the look of the space future on everything)
