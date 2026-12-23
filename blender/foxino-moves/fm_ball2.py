@@ -5,7 +5,7 @@ p_runup         three steps, short, longer, and the long one flows into the kick
 p_kick chip curl   deep standing leg, hips turn first and the shoulders against them, the left arm swings through
 k_ready         waits in goal: on the balls of his feet, a step to each side, claps his gloves
 k_set           the hop when the other one kicks: comes down low and wide, ready to go (.30 s, ends as every dive begins)
-c_slide c_point new; m_low the ball from foot to foot, low, for the menu; cup the cup over his head
+c_slide c_point new; m_low the ball from foot to foot, low, for the menu; cup the cup high beside his head
 The game puts them together in penalty/pk2act.js."""
 import fm_ball as F0
 from fm_ball import *
@@ -140,11 +140,13 @@ def m_low(t):
               handL=(.80, -.30 + .24 * r2, .30), handR=(.80, -.30 + .24 * l2, .30), elbow=(.6, -.6, -.6), curl=.12, knee=(.18, .1, 1))
 
 
+CUP = (-.455, 1.25, .09)                                                                      # the middle of the "ball" on his palm: the cup's foot stands .14 under it
 def cup(t, T=2.6):
-    """the cup over his head: he sways from foot to foot and shows it round, then three jumps"""
-    w = smo((t - 1.12) / .16) * (1 - smo((t - 2.56) / .2)) if t > .3 else 1 - smo((t + .04) / .2); a = TAU * t / 1.3; s = np.sin(a); up = P_(STAND, curl=.35, elbow=(1., -.1, -.1), knee=(.35, 0, 1), foot=(AIR, .16, 0, .05, 8, 0), shrug=(10, 10)); u = ((t - 1.3) % (1.3 / 3)) / (1.3 / 3); fly = 4 * u * (1 - u) if t > 1.3 else 0.
-    sway = P_(up, hips=(.050 * s, .588 + .012 * np.cos(2 * a), .01), pelvis=(6 * s, 0, 5 * s), chest=(-5 * s, -6, -5 * s), head=(10 * s, -20, 2 * s), footL=(AIR, .16, 0, .05, 8, 26 * max(0, -s)), footR=(AIR, -.16, 0, .05, -8, 26 * max(0, s)), handL=(.46, .86 + .03 * s, -.02), handR=(.46, .86 - .03 * s, -.02))
-    dip = max(0., 1 - 4.5 * min(u, 1 - u)); jump = P_(up, hips=(0, .600 + .20 * fly - .100 * dip, .01), pelvis=(0, 4 * dip, 0), chest=(0, -10 + 12 * dip, 0), head=(0, -22 + 8 * dip, 0), foot=(AIR, .16, .17 * fly, .05, 8, 44 * min(1., 3 * fly) * (1 - dip)), hand=(.44, .90 - .08 * dip, -.02))
+    """the cup on his right hand, high beside his head (his arms are too short to hold it over his ears, and so his face stays free): he sways from foot to foot, lifts it and looks up at it, then three jumps, the left fist pumps"""
+    w = smo((t - 1.12) / .16) * (1 - smo((t - 2.56) / .2)) if t > .3 else 1 - smo((t + .04) / .2); a = TAU * t / 1.3; s = np.sin(a); u = ((t - 1.3) % (1.3 / 3)) / (1.3 / 3); fly = 4 * u * (1 - u) if t > 1.3 else 0.; g = bell((t - .15) / .95)
+    up = P_(STAND, knee=(.35, 0, 1), foot=(AIR, .16, 0, .05, 8, 0), shrug=(6, 14), elbowL=(.8, -.6, -.4), elbowR=(.95, -.35, .05), palmR=(1, .15, 0, 1), curlL=1., curlR=.08)
+    sway = one_hand(P_(up, hips=(.050 * s, .588 + .012 * np.cos(2 * a), .01), pelvis=(6 * s, 0, 5 * s), chest=(-8 - 5 * s, -6 - 3 * g, -5 - 5 * s), head=(4 - 24 * g + 5 * s, -8 - 9 * g, -4 + 2 * s), footL=(AIR, .16, 0, .05, 8, 26 * max(0, -s)), footR=(AIR, -.16, 0, .05, -8, 26 * max(0, s)), handL=(.74, -.10 + .10 * s, .46)), np.array(CUP) + [.030 * s, .035 * g - .012 * abs(s), 0])
+    dip = max(0., 1 - 4.5 * min(u, 1 - u)); jump = one_hand(P_(up, hips=(0, .600 + .20 * fly - .100 * dip, .01), pelvis=(0, 4 * dip, 0), chest=(-7, -10 + 12 * dip, -4), head=(4, -14 + 8 * dip, -4), foot=(AIR, .16, .17 * fly, .05, 8, 44 * min(1., 3 * fly) * (1 - dip)), handL=(.74, .56 - .66 * dip, .34)), np.array(CUP) + [0, .20 * fly - .100 * dip, 0])
     return blend(sway, jump, w)
 
 

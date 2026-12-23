@@ -21,7 +21,7 @@ import { makePodium } from '/sports/toy/toypodium.js?v=3';
 import { makeRobot } from './pk2rob.js?v=3';
 import { makeShots } from './pk2shot.js?v=4';
 import { makeAsk } from './pk2ask.js?v=1';
-import { makeLocker } from './pk2locker.js?v=1';
+import { makeLocker } from './pk2locker.js?v=2';
 
 const Q = new URLSearchParams(location.search), LIST = Q.get('list') === '1', PARTY = LIST && MP.on, HOLD = Q.get('hold') === '1', $ = (id) => document.getElementById(id), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -112,9 +112,9 @@ async function play(qs) {
 const POD = makePodium(E, { x: 0, y: 0, z: 5.2, yaw: 0, FX, plates: true, hold: 5.5 }), onStep = (A, acts) => { let y = 0, t = 0, what = 'idle'; return { root: A.root, play(w) { y = A.root.position.y; t = 0; what = w; }, tick(dt) { t += dt; const p = A.root.position, x = p.x, z = p.z; acts[what](t, dt); p.set(x, p.y + y, z); A.root.updateMatrixWorld(true); } }; };
 const foxStep = onStep(F, { cheer: (t, dt) => { F.do('cup', t, 16, dt, t % 2.6 > 1.3 ? 0.2 * Math.abs(Math.sin((t % 2.6 - 1.3) / 1.3 * Math.PI * 3)) : null); F.fox.face('happy'); cupAt('both'); }, idle: (t, dt) => F.do('idle', t, 10, dt), sad: (t, dt) => { F.do('s_head', t < 0.8 ? t : 0.69 + 0.11 * Math.cos((t - 0.8) * 2.4), 8, dt);   /* (from 0.85 s on the move turns his back to us: on the podium he stays before that, and his head and arms go slowly down and up) */ F.fox.face(t % 5 < 3.4 ? 'oops' : 'happy'); } });
 const robStep = onStep(R, { cheer: (t, dt) => { R.face('happy'); R.do('hold', t, 14, dt); cupAt('top'); }, idle: (t, dt) => R.do('idle', t, 10, dt), sad: (t, dt) => { if (t < 2.4) R.do('sad', t, 10, dt); else if (t < 3.6) R.do('sad_up', t - 2.4, 12, dt); else R.do('wave', t - 3.6, 8, dt); } });
-// the cup of the final: the winner holds it up (its foot sits in his hands)
-let cup = null; const hv = new THREE.Vector3(), cupV = new THREE.Vector3(), cupAt = (how) => { if (!cup) return; if (how === 'top') R.top(cupV); else F.hand('both', cupV); cup.userData.how = how; cup.visible = true; };
-const cupTick = () => { if (!cup || !cup.visible) return; if (cup.userData.how === 'top') R.top(cupV).y -= 0.2; else { F.hand('both', cupV); cupV.y = Math.max(cupV.y - 0.06, F.headAt(hv).y + 0.2); } cup.position.copy(cupV); cup.rotation.y = 0.25 * Math.sin(RT * 1.7); };
+// the cup of the final: the winner holds it up (Foxino: its foot stands on his right hand, high beside his head, its handles turned away from his ear; Rob: over his head)
+let cup = null; const hv = new THREE.Vector3(), cupV = new THREE.Vector3(), cupAt = (how) => { if (!cup) return; if (how === 'top') R.top(cupV); else F.hand('palm', cupV); cup.userData.how = how; cup.visible = true; };
+const cupTick = () => { if (!cup || !cup.visible) return; if (cup.userData.how === 'top') R.top(cupV).y -= 0.2; else F.hand('palm', cupV); const one = cup.userData.how !== 'top'; cup.position.copy(cupV); cup.rotation.set(0, (one ? 1.15 : 0) + 0.25 * Math.sin(RT * 1.7), one ? 0.13 + 0.03 * Math.sin(RT * 2.6) : 0, 'ZYX'); };
 const cannons = () => { for (const m of W.muzzles) for (const d of [0.6, 2.4]) FX.confetti(cupV.copy(m.at).addScaledVector(m.dir, d), 1.25, 26); SND.kick(1.3); };
 async function podium(won, a, b) { if (Q.get('podium') === '0') return; S.phase = 'podium'; F.keeper(false); F.root.rotation.set(0, 0, 0); ball.visible = false; W.show('back', true); W.net.look(1); const g = (n) => `${n} goal${n === 1 ? '' : 's'}`, me1 = { name: MPG.on ? MP.name : 'Foxino', R: foxStep, me: true, val: g(a), face: 'foxino' }, him1 = { name: MPG.on ? MP.fname : 'Rob', R: robStep, val: g(b), face: 'rob' };
   if (!cup) { cup = W.piece('Trophy'); if (cup) { cup.visible = false; E.scene.add(cup); } } const t0 = E.T; E.until(() => !POD.on && E.T - t0 > 1 || E.T - t0 > 1.2).then(() => { if (POD.on) cannons(); });

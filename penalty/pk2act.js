@@ -93,7 +93,7 @@ export function makeFoxActor(fox, s, MV = null) {
     // the middle of the ball while a move has it (null = this move does not have it now)
     held(out = new V()) { return P && clipOf(F.name) ? P.ball(out) : null; },
     // where a ball sits in his hand: 'L', 'R' or 'both'
-    hand(side, out = new V()) { if (side === 'ball') { B.LeftHandMiddle1.getWorldPosition(a); B.RightHandMiddle1.getWorldPosition(b); return out.copy(a).add(b).multiplyScalar(0.5); } const one = (n, o) => { B[n + 'Hand'].getWorldPosition(o); B[n + 'ForeArm'].getWorldPosition(w); w.subVectors(o, w).normalize(); return o.addScaledVector(w, 0.27); }; if (side === 'both') { one('Left', a); one('Right', b); return out.copy(a).add(b).multiplyScalar(0.5); } return one(side === 'L' ? 'Left' : 'Right', out); },
+    hand(side, out = new V()) { if (side === 'ball') { B.LeftHandMiddle1.getWorldPosition(a); B.RightHandMiddle1.getWorldPosition(b); return out.copy(a).add(b).multiplyScalar(0.5); } const one = (n, o) => { B[n + 'Hand'].getWorldPosition(o); B[n + 'ForeArm'].getWorldPosition(w); w.subVectors(o, w).normalize(); return o.addScaledVector(w, 0.27); }; if (side === 'palm') { B.RightHand.getWorldPosition(a); B.RightHandMiddle1.getWorldPosition(b); out.copy(a).add(b).multiplyScalar(0.5); out.y += 0.035; return out; }   /* (what stands on his open right hand) */ if (side === 'both') { one('Left', a); one('Right', b); return out.copy(a).add(b).multiplyScalar(0.5); } return one(side === 'L' ? 'Left' : 'Right', out); },
     foot(side, out = new V()) { return B[(side === 'L' ? 'Left' : 'Right') + 'ToeBase'].getWorldPosition(out); }, headAt(out = new V()) { B.Head.getWorldPosition(a); B.HeadTop_End.getWorldPosition(b); return out.lerpVectors(a, b, 1.1); } };
   return F;
 }
