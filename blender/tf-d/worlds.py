@@ -133,8 +133,9 @@ def hotcold(near=True):
 
 
 # ---------- 3: CARGO MOON. A pale moon full of parcels on every side, two yellow cranes
-def parcel(w=1.0, h=0.8, d=1.0, col=CARD, tape=LEMON, near=True):
-    m = rbox(w, h, d, 0.10 * min(w, h, d) + 0.03, 1, col, 'colour', '-y') if near else brick(w, h, d, col).move(0, -h / 2, 0)
+def parcel(w=1.0, h=0.8, d=1.0, col=CARD, tape=LEMON, near=True, free=False):
+    """free = it hangs or drifts, so it has a bottom"""
+    m = rbox(w, h, d, 0.10 * min(w, h, d) + 0.03, 1, col, 'colour', '' if free else '-y') if near else brick(w, h, d, col, 'colour', free).move(0, -h / 2, 0)
     if near and tape is not None:
         b = 0.13 * w; e = 0.025; q = np.array([(-b, 0), (b, 0)]); H, D = h / 2 + e, d / 2 + e; prof = [(-H + 0.12, D), (H - 0.07, D), (H, D - 0.07), (H, -D + 0.07), (H - 0.07, -D), (-H + 0.12, -D)]
         P = np.array([[(x, y, z) for x in (-b, b)] for y, z in prof]); m = join([m, smooth(grid(P, col=tape, mat='colour', out=lambda p: p * [0, 1, 1]), 50)])
@@ -143,10 +144,10 @@ def parcel(w=1.0, h=0.8, d=1.0, col=CARD, tape=LEMON, near=True):
 
 def crane(near=True, big=True):
     """(what turns, the hanging load with its rope, where it hangs): y = its axis, the arm goes to +z"""
-    if not near: return join([brick(0.66, 3.0, 0.66, LEMON).move(0, -0.3, 0), brick(0.60, 0.60, 5.2, LEMON, foot=True).move(0, 2.70, 0.9), brick(0.95, 0.95, 0.9, PEARL, 'shell', True).move(0, 2.4, -1.5)]), join([brick(0.12, 0.9, 0.12, METAL, 'metal').move(0, -0.9, 0), parcel(1.05, 0.85, 1.05, CARD, LEMON, False).move(0, -1.75, 0)]), (0, 2.75, 2.95)
+    if not near: return join([brick(0.66, 3.0, 0.66, LEMON).move(0, -0.3, 0), brick(0.60, 0.60, 5.2, LEMON, foot=True).move(0, 2.70, 0.9), brick(0.95, 0.95, 0.9, PEARL, 'shell', True).move(0, 2.4, -1.5)]), join([brick(0.12, 0.9, 0.12, METAL, 'metal').move(0, -0.9, 0), parcel(1.05, 0.85, 1.05, CARD, LEMON, False, True).move(0, -1.75, 0)]), (0, 2.75, 2.95)
     L = [turned([(0.95, -0.35), (0.95, 0.10), (0.62, 0.32), (0, 0.33)], [(METAL, 'metal')] * 3, 10, 40), rbox(0.62, 2.9, 0.62, 0.12, 1, LEMON, 'colour', '-y').move(0, 1.60, 0), rbox(0.50, 0.46, 5.2, 0.12, 1, LEMON, 'colour').move(0, 3.00, 0.9), rbox(1.05, 0.95, 1.15, 0.20, 1, LEMON, 'colour').move(0, 2.50, 0.28), brick(0.84, 0.44, 0.10, DARK, 'dark').move(0, 2.38, 0.83), rbox(0.92, 0.95, 0.80, 0.16, 1, PEARL, 'shell').move(0, 2.85, -1.45)]
     if big: L += [tube([(0, 3.2, 3.1), (0, 4.0, 0.05), (0, 3.2, -1.45)], 0.07, 4, col=METAL, caps=False), lathe([(0.20, 3.1), (0.15, 3.95), (0, 4.15)], 6, LEMON, 'colour')]
-    load = [tube([(0, 0.05, 0), (0, -0.80, 0)], 0.06, 4, col=METAL, caps=False), turned([(0.44, -1.06), (0.50, -0.88), (0.20, -0.74), (0, -0.72)], [(RED, 'colour'), (RED, 'colour'), (METAL, 'metal')], 9, 40), parcel(1.05, 0.85, 1.05, CARD, LEMON, near).move(0, -1.90, 0)]
+    load = [tube([(0, 0.05, 0), (0, -0.80, 0)], 0.06, 4, col=METAL, caps=False), turned([(0.44, -1.06), (0.50, -0.88), (0.20, -0.74), (0, -0.72)], [(RED, 'colour'), (RED, 'colour'), (METAL, 'metal')], 9, 40), parcel(1.05, 0.85, 1.05, CARD, LEMON, near, True).move(0, -1.90, 0)]
     return join(L), join(load), (0, 2.82, 2.95)
 
 
@@ -157,14 +158,14 @@ def cargo(near=True):
     P = [(-22, 44, 1.6, 1.2, 1.4, 0), (-3, 58, 1.3, 1.0, 1.3, 1), (-58, 32, 1.6, 1.4, 1.6, 2), (-60, 2, 1.4, 1.1, 1.5, 0), (-88, 22, 1.8, 1.3, 1.5, 1), (-30, 12, 1.2, 0.9, 1.2, 1), (16, -10, 1.4, 1.1, 1.3, 0), (52, -30, 1.6, 1.2, 1.4, 2), (150, 34, 1.7, 1.3, 1.6, 0), (-128, 36, 1.6, 1.2, 1.5, 1), (-62, -36, 1.5, 1.2, 1.4, 1), (178, -18, 1.7, 1.3, 1.6, 1), (44, -8, 1.3, 1.0, 1.2, 1), (36, 56, 1.2, 0.9, 1.2, 2), (118, 44, 1.5, 1.2, 1.4, 0), (-160, 52, 1.4, 1.1, 1.3, 2), (112, -34, 1.5, 1.2, 1.5, 0)]
     if not near: P = P[:6] + P[7:10] + P[11:13] + P[14:15]
     CT = [(CARD, LEMON), (LEMON, PEARL), (PEARL, LEMON2)]
-    for i, (th, el, w, h, d, c) in enumerate(P): body.append(put(parcel(w, h, d, *CT[c], near), th, el, R0 - 0.10, rng.uniform(-25, 25)))
+    for i, (th, el, w, h, d, c) in enumerate(P): body.append(put(parcel(w, h, d, *CT[c], near), th, el, R0 - 0.22, rng.uniform(-25, 25)))
     if near:
-        for i, k, c in ((0, 0.72, 2), (2, 0.74, 0), (4, 0.7, 2)): th, el, w, h, d, _ = P[i]; body.append(put(parcel(w * k, h * k, d * k, *CT[c], near).turn(rot('y', 24)), th, el, R0 - 0.12 + h))
+        for i, k, c in ((0, 0.72, 2), (2, 0.74, 0), (4, 0.7, 2)): th, el, w, h, d, _ = P[i]; body.append(put(parcel(w * k, h * k, d * k, *CT[c], near).turn(rot('y', 24)), th, el, R0 - 0.24 + h))
     N.append(dict(name='Cargo_body', parent='Cargo', mesh=join(body)))
     for i, (th, el, k, t) in enumerate(((40, 80, 0.95, -118), (74, 8, 0.80, 150))):
         a, b, e = crane(near, i == 0); N.append(dict(name='Cargo_crane_%d' % (i + 1), parent='Cargo', at=(way(th, el) * R0).tolist(), rot=quat(stand(th, el, t)), mesh=a.scale(k))); N.append(dict(name='Cargo_load_%d' % (i + 1), parent='Cargo_crane_%d' % (i + 1), at=[x * k for x in e], mesh=b.scale(k)))
     if near:
-        r = [parcel(1.0 * s, 0.8 * s, 1.0 * s, *CT[i % 3], near).turn(rot('x', rng.uniform(-40, 40)) @ rot('z', rng.uniform(-40, 40))).move(6.9 * np.sin(a), rng.uniform(-0.3, 0.3), 6.9 * np.cos(a)) for i, (a, s) in enumerate(((-1.0, 1.0), (2.2, 1.1), (3.6, 0.9)))]
+        r = [parcel(1.0 * s, 0.8 * s, 1.0 * s, *CT[i % 3], near, True).turn(rot('x', rng.uniform(-40, 40)) @ rot('z', rng.uniform(-40, 40))).move(6.9 * np.sin(a), rng.uniform(-0.3, 0.3), 6.9 * np.cos(a)) for i, (a, s) in enumerate(((-1.0, 1.0), (2.2, 1.1), (3.6, 0.9)))]
         N.append(dict(name='Cargo_ring', parent='Cargo', at=[0, 0, 0], rot=quat(rot('x', 12) @ rot('z', -10)), mesh=join(r)))
     return N + pad('Cargo', LEMON, -2.2, (0, -2.4, 3.5), near, z=8.0)
 
@@ -242,7 +243,7 @@ def ocean(near=True):
     else: drop.C = hexc(0x1F58BE) * (1 - t) ** 2 + hexc(0x3F8CEA) * 2 * t * (1 - t) + hexc(0x96D0FF) * t ** 2; drop.m[:] = MATS.index('glow'); k = drop.P.mean(1)[:, 1] < -1.4; drop.C[k] = hexc(0xE9C9A8); body.append(drop)
     # the shell: sixteen ribs in two colours, a wavy rim
     ribs = 12; m = ribs * 2 if near else 12; A = 2 * np.pi * np.arange(m) / m; rib = np.where(np.arange(m) % 2 == 0, 1.0, 0.0) if near else np.zeros(m); rows = []
-    for r, y, k, o in ((0, -5.05, 0, 1), (2.3, -4.75, 0.10, 1), (4.1, -3.45, 0.22, 1), (5.15, -1.75, 0.34, 1), (5.05, -1.62, 0.34, 0), (4.25, -2.35, 0.2, 0)) if near else ((0, -5.0, 0, 1), (4.0, -3.5, 0, 1), (5.2, -1.6, 0, 1), (4.2, -2.3, 0, 0)):
+    for r, y, k, o in ((0, -5.05, 0, 1), (2.3, -4.75, 0.10, 1), (4.1, -3.45, 0.22, 1), (5.15, -1.75, 0.34, 1), (5.05, -1.62, 0.34, 0), (3.45, -2.45, 0.0, 0)) if near else ((0, -5.0, 0, 1), (4.0, -3.5, 0, 1), (5.2, -1.6, 0, 1), (3.3, -2.3, 0, 0)):
         q = r + k * rib; rows.append(np.stack([q * np.sin(A), y + k * rib * (0.5 if r > 5 else 0.2), q * np.cos(A)], 1))
     rows = np.array(rows); nr = len(rows) - 1; C2 = np.concatenate([rows, rows[:, :1]], 1); L = [grid(C2[i:i + 2, j:j + 2], col=(CORAL if i == nr - 2 else SHELLP if i == nr - 1 else hexc(0xFFB9AC) if j // (2 if near else 1) % 2 else PEARL), mat='colour' if i == nr - 2 else 'shell', sign=1) for i in range(nr) for j in range(m)]
     body.append(low(smooth(join(L), 60), 0.82, -5, -2))
@@ -281,7 +282,7 @@ def giant(near=True):
     if near:
         bx += [brick(3.4, 0.06, 1.45, DARK, 'dark').move(0, 1.34, 0), rbox(4.0, 0.26, 2.0, 0.08, 1, PEARL, 'shell').move(0, 0.52, 0), rbox(0.66, 0.60, 0.22, 0.08, 1, METAL, 'metal').move(0, 0.86, 0.98), rbox(3.9, 0.22, 1.0, 0.09, 1, GOLD, 'colour').turn(rot('x', -58)).move(0, 1.72, -1.18)]
         bx.append(tube(smoothpath([(-1.72, 1.20, 0), (-1.60, 2.25, 0), (-1.1, 2.62, 0), (1.1, 2.62, 0), (1.60, 2.25, 0), (1.72, 1.20, 0)], 9), 0.13, 6, col=DARK, mat='dark', caps=False))
-        sp = join([rbox(0.34, 2.2, 0.20, 0.08, 1, METAL, 'metal', '-y').move(0, 1.1, 0), join([turned([(0.27, -0.11), (0.56, -0.11), (0.56, 0.11), (0.27, 0.11), (0.27, -0.11)], [(METAL, 'metal')] * 4, 9, 30, None, 38, 322), tris([[(0, 0, 0)] * 3])]).turn(rot('x', 90) @ rot('y', 180)).move(0, 2.55, 0)]); bx.append(sp.turn(rot('z', 13)).move(-0.85, 1.15, 0.12))
+        sp = join([rbox(0.34, 2.2, 0.20, 0.08, 1, METAL, 'metal', '-y').move(0, 1.1, 0), join([turned([(0.27, -0.11), (0.56, -0.11), (0.56, 0.11), (0.27, 0.11), (0.27, -0.11)], [(METAL, 'metal')] * 4, 9, 30, None, 38, 322)] + [grid(np.array([[(q * np.sin(a), y, q * np.cos(a)) for q in (0.27, 0.56)] for y in (-0.11, 0.11)]), col=METAL, mat='metal', out=lambda p, a=a, k=k: np.broadcast_to([k * np.cos(a), 0, -k * np.sin(a)], p.shape)) for a, k in ((np.radians(38), -1), (np.radians(322), 1))]).turn(rot('x', 90) @ rot('y', 180)).move(0, 2.55, 0)]); bx.append(sp.turn(rot('z', 13)).move(-0.85, 1.15, 0.12))
         bx.append(join([tube([(0, 0, 0), (0, 1.9, 0)], np.array([0.13, 0.15]), 6, col=RED, mat='colour'), rbox(1.15, 0.50, 0.50, 0.12, 1, METAL, 'metal').move(0, 2.05, 0)]).turn(rot('z', -14)).move(0.55, 1.1, -0.1))
         bx.append(join([tube([(0, 0, 0), (0, 0.9, 0)], 0.09, 5, col=METAL), lathe([(0.24, 0.8), (0.30, 1.1), (0.24, 1.6), (0, 1.72)], 7, RED, 'colour')]).turn(rot('z', -4)).move(1.35, 1.2, 0.3))
     else: bx = [brick(3.9, 1.4, 1.9, GOLD), brick(0.4, 2.2, 0.3, METAL, 'metal').turn(rot('z', 13)).move(-0.7, 1.2, 0), brick(0.24, 1.5, 0.24, RED).move(0.9, 1.3, 0), brick(1.2, 0.55, 0.55, METAL, 'metal', True).move(0.9, 2.7, 0)]
@@ -314,8 +315,8 @@ def shop(kind):
 
 def glider(near=True):
     if not near: return brick(0.9, 0.2, 0.6, PEARL, 'shell', True)
-    w = np.array([(-0.62, -0.30), (0, 0.40), (0.62, -0.30), (0, -0.14)]); g = join([tris([[(x, h, z) for x, z in (w[0], w[1], w[3])], [(x, h, z) for x, z in (w[1], w[2], w[3])]], None, c, 'colour') for h, c in ((0.06, BERRYR), (-0.02, BERRY3))])
-    f = np.cross(g.P[:, 1] - g.P[:, 0], g.P[:, 2] - g.P[:, 0])[:, 1] * np.where(g.P.mean(1)[:, 1] > 0, 1, -1); g = join([g.keep(f > 0), g.keep(f <= 0).flip()]); return join([g, ball(0.17, 6, 4, 1, 1, 2.0, col=PEARL, mat='shell').move(0, 0.08, 0.02), ball(0.09, 5, 3, col=MINT, mat='glow').move(0, 0.06, -0.36)])
+    w = np.array([(-0.62, -0.30), (0, 0.40), (0.62, -0.30), (0, -0.14)]); g = join([tris([[(x, h, z) for x, z in (w[0], w[1], w[3])], [(x, h, z) for x, z in (w[1], w[2], w[3])]], None, c, 'colour') for h, c in ((0.0, BERRYR), (-1e-4, BERRY3))]); i3 = np.hypot(g.P[..., 0], g.P[..., 2] + 0.14) < 1e-6; g.P[..., 1] = np.where(g.P[..., 1] > -5e-5, 0.02 + 0.07 * i3, 0.02 - 0.07 * i3); up_ = g.C[:, 0, 1] == BERRYR[1]
+    f = np.cross(g.P[:, 1] - g.P[:, 0], g.P[:, 2] - g.P[:, 0])[:, 1] * np.where(up_, 1, -1); g = join([g.keep(f > 0), g.keep(f <= 0).flip()]); g = join([g, tris([[(-0.62, 0.02, -0.30), (0, 0.09, -0.14), (0, -0.05, -0.14)], [(0.62, 0.02, -0.30), (0, -0.05, -0.14), (0, 0.09, -0.14)]], None, BERRY2, 'colour')]); return join([g, ball(0.17, 6, 4, 1, 1, 2.0, col=PEARL, mat='shell').move(0, 0.08, 0.02), ball(0.09, 5, 3, col=MINT, mat='glow').move(0, 0.06, -0.36)])
 
 
 def neon(near=True):
@@ -379,7 +380,7 @@ def clock(near=True):
         H = [tube([(0, 0, 0), (0, l * 0.45, 0), (0, l * 0.92, 0), (0, l, 0)], w * np.array([0.8, 1.25, 0.8, 0.3]), 6 if near else 3, col=ROYAL2, mat='dark', up=(0, 0, 1), flat=0.45)]
         o = c + Rf @ np.array([0, y0, 0]); N.append(dict(name=nm, parent='Clock', at=o.tolist(), rot=quat(rot('x', -8) @ rot('z', -ang)), mesh=join(H)))
     G = [('Clock_wheel_1', (0, 0.1, -1.5), 5.95, 0.85, 13, BRASS), ('Clock_wheel_2', (-5.7, -4.0, -1.5), 2.05, 0.75, 6, METAL), ('Clock_wheel_3', (6.4, 3.0, -1.5), 1.80, 0.75, 6, METAL)]
-    for nm, at, R, d, t, col in G if near else G[:2]: N.append(dict(name=nm, parent='Clock', at=list(at), rot=quat(rot('x', 90)), mesh=gear(R, d, t if near else (11 if R > 3 else 5), col, ROYAL, near, 'metal' if col is METAL else 'colour', 0.13 if R > 3 else 0.24, 3.9 if R > 3 else 0)))
+    for nm, at, R, d, t, col in G if near else G[:2]: N.append(dict(name=nm, parent='Clock', at=list(at), rot=quat(rot('x', 90)), mesh=gear(R, d, t if near else (11 if R > 3 else 5), col, ROYAL, near, 'metal' if col is METAL else 'colour', 0.13 if R > 3 else 0.24, (3.7 if near else 3.3) if R > 3 else 0)))
     if near:
         N.append(dict(name='Clock_hammer', parent='Clock', at=[0, 4.35, 0], mesh=join([tube([(0, 0, 0), (0, 1.55, 0)], 0.10, 5, col=METAL), rbox(0.9, 0.42, 0.42, 0.14, 1, ROYAL, 'colour').move(0, 1.62, 0)])))
         N.append(dict(name='Clock_key', parent='Clock', at=[0, 0, -4.2], rot=quat(rot('x', -90)), mesh=join([tube([(0, -0.2, 0), (0, 1.3, 0)], 0.20, 5, col=METAL, caps=False)] + [ringof(0.66, 0.20, 10, 4, BRASS, 'colour').turn(rot('x', 90)).move(q * 0.80, 1.75, 0) for q in (1, -1)]).turn(rot('y', 90))))

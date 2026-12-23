@@ -37,18 +37,18 @@ For every planet two trees: `Name` (near) and `Name_far` (one mesh, does not mov
 | planet | names | what moves | near / far | drawings |
 |---|---|---|---|---|
 | 2 HOT & COLD | `Hot` | `Hot_fire`, `Hot_ice` (the halves; hinge behind, round y), `Hot_heart` (sleeps between them), `Hot_smoke` (in `Hot_fire`), `Hot_ring` (small sun and small moon), `Hot_pad` | 2,989 / 445 | 6 |
-| 3 CARGO MOON | `Cargo` | `Cargo_crane_1`, `_2` round y with `Cargo_load_1`, `_2` in them (swing round z), `Cargo_ring` (drifting parcels: only sway, a whole turn would cross the plate) | 2,564 / 376 | 6 |
+| 3 CARGO MOON | `Cargo` | `Cargo_crane_1`, `_2` round y with `Cargo_load_1`, `_2` in them (swing round z), `Cargo_ring` (drifting parcels: only sway, a whole turn would cross the plate) | 2,574 / 380 | 6 |
 | 4 SKY RAIL CITY | `City` | `City_train` round y (it drives to where the angle grows) | 3,000 / 435 | 2 |
 | 5 BUBBLE OCEAN | `Ocean` | `Ocean_orbit` round y > `Ocean_whale` > `Ocean_tail` round x; `Ocean_fish` round y; `Ocean_ring` (bubbles, up and down) | 2,996 / 418 | 7, one of them glass |
-| 6 GIANT'S WORKSHOP | `Giant` | `Giant_finger_1` to `_4` and `Giant_thumb` round x (+ = they close), `Giant_gear` round y | 2,797 / 420 | 7 |
-| 7 NEON CANYON | `Neon` | `Neon_gliders` round x (through the canyon and back over the top), `Neon_ring_1`, `_2` round y | 2,546 / 442 | 4 |
+| 6 GIANT'S WORKSHOP | `Giant` | `Giant_finger_1` to `_4` and `Giant_thumb` round x (+ = they close), `Giant_gear` round y | 2,801 / 420 | 7 |
+| 7 NEON CANYON | `Neon` | `Neon_gliders` round x (through the canyon and back over the top), `Neon_ring_1`, `_2` round y | 2,554 / 442 | 4 |
 | 8 THE GRUMPY CLOCK | `Clock` | `Clock_hour`, `Clock_minute` round z (as built they are his moustache), `Clock_wheel_1` to `_3` and `Clock_key` round y, `Clock_hammer` round z (rings the bells) | 2,573 / 449 | 8 |
 
 * **Planet 2 after the level** (idea: Blender C): `Hot_fire.rotation.y` = +36°, `Hot_ice.rotation.y` = -36° shuts the halves (`shut(scene, 0..1)` in moves.js). Then show the own tree **`HotDone`** (926 triangles, 2 drawings: `HotDone_smile`, `HotDone_rainbow`; let the rainbow grow from scale 0) at the same place and hide `Hot_heart`. Until then `HotDone` stays hidden.
 * **Planet 5, one looks into the drop:** `Ocean_sea` is the drop turned inside out (only its far wall is seen, it shines a little), `Ocean_water` the clear glass in front (no shadow, last in the order). On Low `Ocean_water` can stay hidden, it still looks right.
 * The rings of 7 and the rainbow of 2 dive under the plate in front, so the van stands free.
 
-## nest.glb: THE NEST, the mother whale. Near 8,850 triangles, far 896 (`Nest_far`, one mesh)
+## nest.glb: THE NEST, the mother whale. Near 9,298 triangles, far 896 (`Nest_far`, one mesh)
 The origin is the middle of the deck, its floor is y 0, flat and round, radius 12.8 m. Body from z 18.7 to -32, fins 53 m from tip to tip, the belly down to y -10.6. She looks to +z, the tail stands behind the deck (z < -15) up to 10 m. Ahead of z -5 m nothing is higher than 0.25 m over the deck. The four lanterns (z < -8) are 3.5 m high. `K` in nest.py = the size of everything.
 
 | node | what it does |
