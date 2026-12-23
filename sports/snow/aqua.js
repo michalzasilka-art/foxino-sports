@@ -12,8 +12,8 @@
 // Built on jetski.js (same riders and jet skis, same questions, podium, party mode, sounds); the course is Michal's path module ported as it is.
 // The map: his "Download GLB", slimmed, its river 100 m longer (models/aqua/aqua-map3.glb, blender/aqua2 and aqua3); the hoops, the arch and the riders are drawn here.
 import { makeFastAsk, laneShape, makeSign, COLORS as LANEC } from '../toy/toyask.js?v=3';
-import { makeScreens } from '../toy/toyui.js?v=1';
-import { makePodium } from '../toy/toypodium.js?v=1';
+import { makeScreens } from '../toy/toyui.js?v=2';
+import { makePodium } from '../toy/toypodium.js?v=3';
 import { nameReady } from '../toy/toyname.js?v=1';
 import { makeSound } from './mtb2snd.js?v=2';
 import { makeAquaFx } from './aq3fx.js?v=1';
@@ -345,9 +345,8 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
     { root.updateMatrixWorld(true); const B = new Map();   /* (BUG 223: the deck, posts, bunting and blocks never move: one mesh per look (the kit makes a material per piece). The posts and blocks stay as empty places for the riders and the spray) */
       root.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || Object.keys(o.geometry.morphAttributes).length) return; const g = o.geometry, mt = o.material, k = [mt.type, mt.color && mt.color.getHex(), mt.emissive && mt.emissive.getHex(), mt.map && mt.map.uuid, mt.transparent, mt.opacity, mt.vertexColors, mt.side, mt.roughness, mt.metalness, mt.flatShading, mt.alphaTest].join() + '|' + Object.keys(g.attributes).sort().join() + '|' + !!g.index; if (!B.has(k)) B.set(k, { mat: o.material, gs: [], ms: [] }); const b = B.get(k); b.gs.push(g.clone().applyMatrix4(o.matrixWorld)); b.ms.push(o); });
       for (const b of B.values()) { if (b.ms.length < 2) continue; const g = mergeGeometries(b.gs); if (!g) continue; g.computeBoundingSphere(); const m = new THREE.Mesh(g, b.mat); m.name = 'podiumPiece'; m.castShadow = b.ms.some((o) => o.castShadow); m.receiveShadow = b.ms.some((o) => o.receiveShadow); root.add(m); for (const o of b.ms) o.visible = false; } }
-    root.visible = false; root.position.y = -60; E.scene.add(root); // (the kit's lens fits four name plates only on a long phone: on a PC or a tablet it opens until all four are in the picture)
-    const wide = new Proxy(E, { get: (o, k) => (k === 'cam' ? (p, l, d, f) => { const as = innerWidth / innerHeight; o.cam(p, l, d, as > 1 && as < 2.16 ? 2 * Math.atan(Math.tan(f * Math.PI / 360) * 2.16 / as) * 180 / Math.PI : f); } : o[k]) });
-    const POD = makePodium(wide, { x: 0, y: -60, z: 0, yaw: 0, FX: S.tfx, hold: 7, faces: ['foxino', 'fox', 'rob', 'bear', 'hare'] });
+    root.visible = false; root.position.y = -60; E.scene.add(root);
+    const POD = makePodium(E, { x: 0, y: -60, z: 0, yaw: 0, FX: S.tfx, hold: 7, faces: ['foxino', 'fox', 'rob', 'bear', 'hare'] });
     return (S.pk = { root, posts, POD, hide() { root.visible = false; root.position.y = -60; } });
   },
   async podium(E) {
