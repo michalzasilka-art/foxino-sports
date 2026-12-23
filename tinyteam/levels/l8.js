@@ -4,11 +4,11 @@
 // In room 3 each of them knows only one half of the time, and turns the hand the other one knows. The clock coughs small wheels at them all the way: jump.
 // The way (z): start -5 | gate 2 | room 1: 6 .. 34 | gate 38 | room 2: 42 .. 70 | gate 74 | room 3: 78 .. 106
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeProps, makeClay, part, cl, sm, mix, turn } from '../props.js?v=2';
-import { clock, timeText, ready } from '../words.js?v=3';
-import { floorMaterial, candle, lantern, string } from '../look.js?v=2';
-import { water } from '../things.js?v=4';
-import { spirit } from '../spirits.js?v=2';
+import { makeProps, makeClay, part, cl, sm, mix, turn } from '../props.js?v=3';
+import { clock, timeText, ready } from '../words.js?v=4';
+import { floorMaterial, candle, lantern, string } from '../look.js?v=3';
+import { water } from '../things.js?v=5';
+import { spirit } from '../spirits.js?v=3';
 import { iconHtml } from '../icons.js?v=2';
 import { flower } from './l1.js?v=7';
 
