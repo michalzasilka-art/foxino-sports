@@ -7,7 +7,7 @@ import numpy as np
 import foxlook as F
 from pc_lib import corners, rays, unit, lin, hx
 BODY, OUT = sys.argv[1:3]
-PAL = dict(orange='FF7A14', panel='F0640C', seam='B8400A', bind='C94A08', inner='8A3208', strap='2C1C52', strap2='1E143C', buckle='3A2A66', clip='5A4890', white='F4F2FA', white2='D8D4E8', zip='A33A0A')
+PAL = dict(orange='FF7A14', panel='F0640C', seam='B8400A', bind='C94A08', inner='8A3208', lining='B4480E', strap='2C1C52', strap2='1E143C', buckle='3A2A66', clip='5A4890', white='F4F2FA', white2='D8D4E8', zip='A33A0A')
 CX = .088
 
 # ---- the body
@@ -66,6 +66,7 @@ for r in ROWS:
         for i in range(NC): j = (i + 1) % NC; quad(prev[i], prev[j], row[j], row[i], 'zip' if i == NC - 1 else 'seam' if groove else ('orange' if k < 12 else 'panel') if (i in (0, 1, NC - 2, NC - 3) or 5 < i < 12) else 'panel')
     prev = row; k += 1
 TOPR = prev
+ROWSET = set(range(len(V)))
 # chest and shoulders: three points wide on each side, over the shoulder, down the back
 for s in (1, -1):
     c_ = lambda i: TOPR[i] if s > 0 else TOPR[NC - 1 - i]; f = lambda a, b, c1, d, col: quad(a, b, c1, d, col) if s > 0 else quad(b, a, d, c1, col); last = [c_(0), c_(1), c_(2)]
@@ -124,6 +125,9 @@ for l in loops:
     for i, a in enumerate(l): t = unit(X[l[(i + 1) % n]] - X[l[i - 1]]); out = unit(np.cross(t, NN[a])); bv += [X[a], V[a] + NN[a] * OFF[a] * .62 + out * .0045, V[a] - NN[a] * .003 + out * .0030]
     for i in range(n): a, b = o + 3 * i, o + 3 * ((i + 1) % n); bq += [((b, a, a + 1, b + 1), 'bind'), ((b + 1, a + 1, a + 2, b + 2), 'inner')]
 bv = np.array(bv); T, C = tri(bq, bv); BITS.append(Bit('binding', bv, T, C, 50))
+# the lining: the inner side of chest, back and shoulders down to the upper strap. With an arm forward the hole stands open, and there is cloth to see and not the water behind him
+ROWA = [KEY[('r', 6, i)] for i in range(NC)]; up_ = [(q, c1) for q, c1 in Q if not all(k in ROWSET for k in q)]; lv = V - NN * .003; ed = [a for l in loops for a in l]; lv[ed] = bv[2::3]          # (its edge is the inner edge of the binding: no slit between them)
+T, C = tri([((q[0], q[3], q[2], q[1]), 'lining') for q, _ in up_] + [((ROWA[i], TOPR[i], TOPR[(i + 1) % NC], ROWA[(i + 1) % NC]), 'lining') for i in range(NC)], lv); BITS.append(Bit('lining', lv, T, C, 60))
 # the straps: a flat belt in each seam, over the edges of the panels
 for lo in STR:
     hi = [KEY[('r', 3 if lo is STR[0] else 6, i)] for i in range(NC)]; v, q = [], []
