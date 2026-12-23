@@ -97,7 +97,10 @@ def stoolseat():
     for i in range(6): P.append(lathe([(0.375, 0.0, 1, .1), (0.37, 0.05, .8, .6), (0, 0.087, 0, 1)], q(3, 1), i * 60, i * 60 + 60).look('colour' if i % 2 else 'shell', RED if i % 2 else CREAM))
     return Node('stoolseat', P)
 def s_glass():
-    q = K.q; n = q(9, 7); return Node('s-glass', [soft([(0.09, 0), (0.028, 0.045), (0.028, 0.1), (0.095, 0.16), (0.115, 0.3)], n, ((.4, .9), None)).look('shell', SKY), lathe([(0.115, 0.3, 0, 1), (0.098, 0.3, 0, 1), (0.095, 0.27, -1, .1)][K.L:] if K.L == 0 else [(0.115, 0.3, 0, 1), (0.095, 0.28, 0, 1)], n).look('shell', SKY), lathe([(0.1, 0.278, 0, 1), (0, 0.285, 0, 1)], n).look('soft', '#FFD9E4')] + ([ball(0.03, n=5, m=3).at(0.03, 0.3, 0.02).look('colour', RED)] if K.L == 0 else []))
+    """a milkshake in a beaker without a stem: red foot, pink shake, cream on top, a red straw"""
+    q = K.q; n = q(8, 6); P = [soft([(0.112, 0.262), (0.082, 0.318), (0, 0.345)], n, ((1, .3), (0, 1))).look('soft', '#FFF6E6'), tube([(0.02, 0.29, 0), (0.075, 0.45, 0)], 0.017, q(4, 3), dome=0).drop(lambda p, m: m[1] < -0.5).look('colour', RED)]
+    if K.L: return Node('s-glass', P + [soft([(0.075, 0), (0.115, 0.27)], n).look('soft', '#FFB9CE')])
+    return Node('s-glass', P + [soft([(0.077, 0), (0.081, 0.04)], n).look('colour', RED), soft([(0.079, 0.04), (0.112, 0.245)], n).look('soft', '#FFB9CE'), soft([(0.12, 0.24), (0.121, 0.272)], n).look('shell'), lathe([(0.121, 0.272, 0, 1), (0.1, 0.272, 0, 1)], n).look('shell')])
 def s_plate():
     q = K.q; n = q(12, 8); P = [soft([(0.12, 0), (0.1, 0.05), (0, 0.055)], q(8, 5), ((1, 0), (0, 1))).look('dark', SMOKE)]
     d = [lathe([(0, -0.012, 0, -1), (0.105, -0.012, 0, -1), (0.192, 0.02, .5, -1)], n).look('shell'), lathe([(0.192, 0.02, -.1, 1), (0.158, 0.01, -.3, 1)], n).look('colour', RED), lathe([(0.158, 0.01, -.3, 1), (0, 0.0, 0, 1)], n).look('shell')]
