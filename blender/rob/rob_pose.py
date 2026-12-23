@@ -20,7 +20,7 @@ import math
 import numpy as np
 
 from rob_geo import rx, ry, rz
-from rob_model import AT, BONES, build
+from rob_model import AT, BONES, RK_AT, RK_R, SWEET, build
 
 FPS = 30
 D = math.pi / 180
@@ -124,8 +124,26 @@ class Track:
         return V[i] * (1 + 2 * s) * (1 - s) ** 2 + self.M[i] * h * s * (1 - s) ** 2 + V[i + 1] * s * s * (3 - 2 * s) + self.M[i + 1] * h * s * s * (s - 1)
 
 
+def steps(K, loop):
+    """hand turns: a big turn gets steps on the shortest way round, else the blend of the numbers snaps over in one frame"""
+    K = sorted(K, key=lambda q: q[0])
+    if loop:
+        K = K + [(K[0][0] + loop, K[0][1])]
+    out = []
+    for (t0, q0), (t1, q1) in zip(K, K[1:]):
+        out.append((t0, q0))
+        d = q0.T @ q1
+        n = int(math.acos(np.clip((np.trace(d) - 1) / 2, -1, 1)) / (32 * D))
+        for i in range(1, n + 1):
+            s = i / (n + 1)
+            out.append((t0 + (t1 - t0) * s, q0 @ part_turn(d, .5 * s + .5 * s * s * (3 - 2 * s))))
+    return out + ([] if loop else [K[-1]])
+
+
 class Clip:
-    def __init__(self, name, length, keys, loop=False, ground=(), ext=False, marks=None, face="focus", start=None, swing=1.0, lag=None, note=""):
+    def __init__(self, name, length, keys, loop=False, ground=(), ext=False, marks=None, face="focus", start=None, swing=1.0, lag=None, note="", arc=False):
+        """arc: the hands swing on an arc round the shoulder and not straight past it"""
+        self.arc = arc
         """keys: [(t, {channel: value})]; ground: [(t0, t1)] = the lowest point of his body rests on the floor then"""
         self.name, self.length, self.loop, self.ground, self.ext, self.marks, self.face, self.swing, self.note = name, length, loop, ground, ext, marks or {}, face, swing, note
         ch = {c: [] for c in BASE}
@@ -215,7 +233,7 @@ class Body:
         C = clip.ch
         self.T = {c: Track(C[c], lp) for c in ("hips", "turn", "back", "head", "LE", "RE", "LK", "RK", "LG", "RG", "LS", "RS", "droop")}
         for c in ("LH", "RH", "LF", "RF"):
-            a, b, w = [], [], []
+            a, b, w, ra, rb = [], [], [], [], []
             for t, v in C[c]:
                 hp, hr, sp, ch = self.trunk(t)
                 R, P, o = (ch, self.chest_at(hp, hr, sp), AT["Chest"]) if c[1] == "H" else (hr, hp, AT["Hips"])
@@ -242,7 +260,25 @@ class Body:
                 a.append((t, np.concatenate([pw, six(qw)])))
                 b.append((t, np.concatenate([pb, six(qb)])))
                 w.append((t, 1.0 if v[0] == "w" else 0.0))
-            self.T[c] = (Track(a, lp), Track(b, lp), Track(w, lp))
+                ra.append((t, qw))
+                rb.append((t, qb))
+            if c[1] == "H":
+                six = lambda q: np.concatenate([q[:, 2], -q[:, 1]])
+                pa, pb_, ta, tb = Track([(t, v[:3]) for t, v in a], lp), Track([(t, v[:3]) for t, v in b], lp), *(Track([(t, six(q)) for t, q in steps(r, lp)], lp) for r in (ra, rb))
+                if clip.arc:
+                    self.T[c + "r"] = Track([(t, np.linalg.norm(v[:3] - AT["Arm" + c[0]])) for t, v in b], lp)
+                self.T[c] = (lambda t, x=pa, y=ta: np.concatenate([x(t), y(t)]), lambda t, x=pb_, y=tb: np.concatenate([x(t), y(t)]), Track(w, lp))
+            else:
+                self.T[c] = (Track(a, lp), Track(b, lp), Track(w, lp))
+        self.elbow = {}
+        n = max(2, int(round(clip.length * 60)))
+        P = [self.poles(i / 60) for i in range(n + 1)]
+        g = np.exp(-.5 * (np.arange(-9, 10) / 2.9) ** 2)
+        for s in "LR":                                            # which way the elbow looks, smoothed: it never jumps over
+            v = np.array([p[s] for p in P])
+            ix = (np.arange(n + 1)[:, None] + np.arange(-9, 10)[None])
+            ix = ix % n if lp else np.clip(ix, 0, n)
+            self.elbow[s] = np.einsum("ijk,j->ik", v[ix], g / g.sum())
 
     def chest_at(self, hp, hr, sp):
         return hp + hr @ (AT["Spine"] - AT["Hips"]) + sp @ (AT["Chest"] - AT["Spine"])
@@ -262,7 +298,36 @@ class Body:
             pb, qb = R @ (b[:3] - o) + P, np.concatenate([R @ b[3:6], R @ b[6:]])
             B = np.concatenate([pb, qb])
             A = B if k < .001 else A if A is not None else a * k + B * (1 - k)
+            if c + "r" in self.T:
+                S = R @ (AT["Arm" + c[0]] - o) + P
+                d = A[:3] - S
+                r = np.linalg.norm(d)
+                f = min(float(self.T[c + "r"](t)[0]) / max(r, .05), 2.5)
+                if f > 1:
+                    A = np.concatenate([S + d * (1 + (f - 1) * (1 - k)), A[3:]])
         return A[:3], frame6(A[3:])
+
+    def arm(self, s, t, p, ch, Pc):
+        """shoulder of this frame: turn of the shoulder piece, middle of the shoulder, wanted way of the elbow (across the arm)"""
+        M = np.eye(3) if s == "L" else MX
+        Sh = Pc + ch @ (AT["Shoulder" + s] - AT["Chest"])
+        j0 = AT["Arm" + s] - AT["Shoulder" + s]
+        u = unit(M @ ch.T @ (p - (Sh + ch @ j0)))
+        xs = self.T[s + "S"](t)
+        up = 24 * D * max(0.0, u[1]) ** 1.2 * (1 if u[1] > 0 else 0) - 5 * D * max(0.0, -u[1]) + xs[0] * D
+        fw = 13 * D * u[2] + xs[1] * D
+        RS = ch @ M @ ry(-fw) @ rz(up) @ M
+        S = Sh + RS @ j0
+        z = max(0.0, u[2])
+        v = max(0.0, u[1]) ** 2                                    # (an arm that goes up has its elbow outside and a little in front)
+        pole = np.array([.35 + 1.0 * v, -.55 - .4 * z, -.8 * (1 - z) + 1.15 * v]) + M @ self.T[s + "E"](t)
+        w = unit(M @ ch.T @ (p - S))
+        return M, RS, S, pole - w * (pole @ w)
+
+    def poles(self, t):
+        hp, hr, sp, ch = self.trunk(t)
+        Pc = self.chest_at(hp, hr, sp)
+        return {s: self.arm(s, t, self.limb(s + "H", t, ch, Pc, AT["Chest"])[0], ch, Pc)[3] for s in "LR"}
 
     def frame(self, t, dy=0.0):
         hp, hr, sp, ch = self.trunk(t)
@@ -280,19 +345,10 @@ class Body:
             if dy and self.T[s + "H"][2](t)[0] < .5:
                 pass                                              # (hands in the body's space moved with Pc already)
             p = above(p, q, ("Hand" + s, "Fingers" + s, "Tips" + s))
-            Sh = Pc + ch @ (AT["Shoulder" + s] - AT["Chest"])
-            j0 = AT["Arm" + s] - AT["Shoulder" + s]
-            c = M @ ch.T @ (p - (Sh + ch @ j0))
-            u = unit(c)
-            xs = self.T[s + "S"](t)
-            up = 24 * D * max(0.0, u[1]) ** 1.2 * (1 if u[1] > 0 else 0) - 5 * D * max(0.0, -u[1]) + xs[0] * D
-            fw = 13 * D * u[2] + xs[1] * D
-            rs = ry(-fw) @ rz(up)
-            RS = ch @ M @ rs @ M
-            S = Sh + RS @ j0
-            z = max(0.0, u[2])
-            v = max(0.0, u[1]) ** 2                                # (an arm that goes up has its elbow outside and a little in front)
-            pole = np.array([.35 + 1.0 * v, -.55 - .4 * z, -.8 * (1 - z) + 1.15 * v]) + M @ self.T[s + "E"](t)
+            _, RS, S, _ = self.arm(s, t, p, ch, Pc)
+            x = min(max(t, 0.0) * 60, len(self.elbow[s]) - 1.001)
+            i = int(x)
+            pole = self.elbow[s][i] * (1 - x + i) + self.elbow[s][i + 1] * (x - i)
             A, F, e = two_bone(M @ ch.T @ (S - Pc), M @ ch.T @ (p - Pc), L1, L2, pole, False, self.c.ext)
             W["Shoulder" + s], W["Arm" + s], W["Fore" + s] = RS, ch @ M @ A @ M, ch @ M @ F @ M
             W["Wrist" + s] = W["Fore" + s]
@@ -468,6 +524,27 @@ def palm(R, s, t):
     return R["P"]["Hand" + s][i] + R["W"]["Hand" + s][i] @ np.array([0, -.125, .055])
 
 
+def racket_at(R, i, y=SWEET, x=0.0):
+    """a point of the racket: y along it from the grip, x across"""
+    return R["P"]["HandR"][i] + R["W"]["HandR"][i] @ (RK_AT + RK_R @ np.array([x, y, 0]))
+
+
+def racket_check(R):
+    """how deep the racket goes into head, chest and floor"""
+    P = [(0, -.09), (0, .1), (0, .22)] + [(math.sin(a) * .13, .367 + math.cos(a) * .16) for a in (math.pi * k / 5 for k in range(10))]
+    out = {}
+    for i, t in enumerate(R["t"]):
+        w = np.array([racket_at(R, i, y, x) for x, y in P])
+        for part, f, k in (("Head", inside_head, .22), ("Chest", inside_torso, .30)):
+            d = float(f((w - R["P"][part][i]) @ R["W"][part][i] + AT[part]).max()) * k + .012
+            if d > .012 and d > out.get(part, (0, 0))[0]:
+                out[part] = (round(d, 3), round(t, 2))
+        d = .016 - float(w[:, 1].min())
+        if d > .01 and d > out.get("floor", (0, 0))[0]:
+            out["floor"] = (round(d, 3), round(t, 2))
+    return out
+
+
 def turns(R):
     """turns seen from the parent bone, as smooth quaternions"""
     Q = {}
@@ -527,7 +604,7 @@ def write_clips(B, clips, IDX):
         B.j["animations"].append(an)
         d = dict(length=c.length, loop=c.loop, face=c.face)
         for k, v in c.marks.items():
-            if k != "hand":
+            if k not in ("hand", "hit", "toss"):
                 d[k] = v
         if "hand" in c.marks and "t" in c.marks:
             ps = [palm(R, s, c.marks["t"]) for s in c.marks["hand"]]
@@ -535,6 +612,12 @@ def write_clips(B, clips, IDX):
             d["ball_at"] = [round(float(x), 3) for x in np.mean([R["P"]["Hand" + s][i] + R["W"]["Hand" + s][i] @ np.array([0, -.125, .255]) for s in c.marks["hand"]], axis=0)]
             d["hand"] = [round(float(x), 3) for x in np.mean(ps, axis=0)]
             d["which"] = c.marks["hand"]
+        if "hit" in c.marks:
+            i = int(round(c.marks["hit"] * FPS))
+            d["hit"] = dict(t=round(c.marks["hit"], 4), p=[round(float(x), 3) for x in racket_at(R, i)])
+        if "toss" in c.marks:
+            i = int(round(c.marks["toss"] * FPS))
+            d["toss"] = dict(t=c.marks["toss"], p=[round(float(x), 3) for x in R["P"]["HandL"][i] + R["W"]["HandL"][i] @ np.array([0, -.125, .155])])
         info[c.name] = d
     return info
 
@@ -544,4 +627,4 @@ def report(clips):
         R = solved(c)
         j = max((float(np.linalg.norm(quat(R["W"][b][i].T @ R["W"][b][i + 1])[:3])) * 2 / D, b, round(R["t"][i], 2)) for b in BONES for i in range(len(R["t"]) - 1) if not b.startswith("Antenna"))
         e = {s: round(float(max(o.get(s, 0) for o in R["off"])), 3) for s in "LR"}
-        print(f"CLIP {c.name:14s} {c.length:4.2f}s lowest {min(R['low']):+.3f} at {R['t'][int(np.argmin(R['low']))]:.2f} {R['lowbone']}  arm out {e}  out of reach " + ", ".join(f"{k} {float(a)} at {b}" for k, (a, b) in R['miss'].items()) + f"  fastest turn {j[0]:.0f} deg/frame {j[1]} {j[2]}  touching " + ", ".join(f"{a}-{b} {d} at {t}" for (a, b), (d, t) in touching(R).items()))
+        print(f"CLIP {c.name:14s} {c.length:4.2f}s lowest {min(R['low']):+.3f} at {R['t'][int(np.argmin(R['low']))]:.2f} {R['lowbone']}  arm out {e}  out of reach " + ", ".join(f"{k} {float(a)} at {b}" for k, (a, b) in R['miss'].items()) + f"  fastest turn {j[0]:.0f} deg/frame {j[1]} {j[2]}  touching " + ", ".join(f"{a}-{b} {d} at {t}" for (a, b), (d, t) in touching(R).items()) + ("" if not c.name.startswith("tn_") else "  RACKET " + ", ".join(f"{a} {d} at {t}" for a, (d, t) in racket_check(R).items()) + (f"  HIT {racket_at(R, int(round(c.marks['hit'] * FPS))).round(2)}" if "hit" in c.marks else "")))
