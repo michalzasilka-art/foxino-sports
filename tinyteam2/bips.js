@@ -90,7 +90,7 @@ export function makeBips({ scene, W = null, low = false, old = indoors(), model 
   // every lens has its own set (HALF): what it does not see is not drawn there, near and far are counted from this lens; the shadow is thrown by the coarse shape alone (SHADE)
   const pack = (g0, own) => {
     const g = new THREE.InstancedBufferGeometry(), p = { g, n: 0, a: [] }; for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); g.setIndex(g0.index); for (const k of 'ABCDEFG') { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('i' + k, a); p.a.push(a); } g.instanceCount = 1; p.a[1].array[2] = 1;   /* (the first picture draws one of size zero of each: the warm-up) */
-    const m = new THREE.Mesh(g, mat); m.customDepthMaterial = dep; m.frustumCulled = false; m.receiveShadow = false; m.raycast = () => {}; m.castShadow = own < 0; ROOT.add(m); p.m = m; PACK.push(p);
+    const m = new THREE.Mesh(g, mat); m.customDepthMaterial = dep; m.frustumCulled = false; m.receiveShadow = false; m.raycast = () => {}; m.castShadow = own < 0; m.userData.sh = 1;   /* (sports/look.js switches shadows on for every mesh once, unless it says sh = 1) */ ROOT.add(m); p.m = m; PACK.push(p);
     if (own < 0) { m.onBeforeRender = () => { g.instanceCount = p.warm ? 1 : 0; }; m.onBeforeShadow = () => { g.instanceCount = p.n; }; m.onAfterShadow = () => { g.instanceCount = 0; }; } else m.onBeforeRender = (r, sc, cam) => { g.instanceCount = whose(cam) === own ? (p.warm ? Math.max(1, p.n) : p.n) : 0; };
     return p;
   };
