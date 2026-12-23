@@ -12,7 +12,7 @@ import { makeBall, makeBlob, makeBubble, makeConfetti, makeSparks, BALL_R } from
 import { sfx, unlock, crowd as crowdSound, setMuted, isMuted } from './sound.js';
 import { clamp, lerp, smooth, easeOut, easeIn, easeInOut, backOut, damp } from './mat.js';
 import { MP } from '/sports/mp.js?v=3';
-import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4';
+import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4'; import { quietSteps } from '/sports/quietstep.js?v=1';   /* (23 Dec 2026: the step down to the plain picture without a stop on PCs) */
 import { mountQuality } from '/sports/quality-ui.js?v=1';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
 import { penaltyPodium, holdPodium } from './podium-pk.js?v=1';   // (2026-12-03: the 3D podium after the shootout)
 // (2026-11-25, "Multiplayer patch") two players in a Foxino Sports party: one in goal, one on the spot, and BOTH answer the same question.
@@ -1363,11 +1363,11 @@ function updateCrowd(dt) {
 
 // ---------- main loop ----------
 let last = performance.now(), slowFrames = 0, frames = 0;
-let GOV = null;
+let GOV = null, STEPS = null; const STEPG = { get level() { return GFX.level; }, set level(v) { GFX.level = v; key.castShadow = v > 0; }, get t() { return GFX.t; }, set t(v) { GFX.t = v; } };   /* (this game takes the sun's shadow away too on the plain picture, so its shaders are built without it) */
 function frame(now) {
   requestAnimationFrame(frame);
   if (!pace(now, S.phase === 'menu' || S.phase === 'loading')) return;   /* (2026-12-04, Prompt Queue "steady frame rate": /sports/perf.js: at most 60 pictures a second, 30 on the start screen, none in a hidden tab; the quality steps down and back up by itself) */
-  const t0 = performance.now(), rawMs = now - last; if (!GOV) GOV = makeGovernor({ renderer, G: GFX, get: () => pr, set: (v) => { pr = v; resize(); } });
+  const t0 = performance.now(), rawMs = now - last; if (!GOV) GOV = makeGovernor({ renderer, G: STEPS = quietSteps({ renderer, scene, camera, G: STEPG }), get: () => pr, set: (v) => { pr = v; resize(); } });
   const rdt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
   let dt = S.paused ? 0 : rdt * S.timeScale;
   dt *= S.slow;
@@ -1389,7 +1389,7 @@ function frame(now) {
   sparks.update(dt);
   S.shake = Math.max(0, S.shake - rdt * 2.4);
   drawFrame();
-  if (!S.paused) GOV.tick(rawMs, performance.now() - t0);   /* (was: lower the look, then the resolution, and never raise them again) */
+  if (!S.paused && !STEPS.busy) GOV.tick(rawMs, performance.now() - t0); STEPS.tick();   /* (was: lower the look, then the resolution, and never raise them again) */
 }
 
 // ---------- (2026-11-17) Foxino Sports remote control ----------

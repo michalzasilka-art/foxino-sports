@@ -14,7 +14,7 @@ import { makeBubble } from '/penalty/props.js';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { paintedSky, makePost } from '../look.js?v=5';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: a party game goes through the lobby's link, no second connection)
-import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4';
+import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4'; import { quietSteps } from '/sports/quietstep.js?v=1';   /* (23 Dec 2026: the step down to the plain picture without a stop on PCs) */
 import { mountQuality } from '/sports/quality-ui.js?v=1';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
 import { makePodiumTN } from './podium-tennis.js?v=2';   // (2026-12-03: the 3D podium scene at the end of a match)
 import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts small tennis balls from the word)
@@ -1173,11 +1173,11 @@ async function xmasDress() {
 
 // ---------- the loop ----------
 let last = performance.now(), T = 0, slow = 0, frames = 0;
-let GOV = null;
+let GOV = null, STEPS = null;
 function frame(now) {
   requestAnimationFrame(frame);
   if (!pace(now)) return;   /* (2026-12-04, Prompt Queue "steady frame rate": /sports/perf.js: at most 60 pictures a second, 30 on the start screen, none in a hidden tab; the quality steps down and back up by itself) */
-  const t0 = performance.now(), rawMs = now - last; if (!GOV) GOV = makeGovernor({ renderer, G: POSTFX.GFX, get: () => pr, set: (v) => { pr = v; renderer.setPixelRatio(pr); resize(); } });
+  const t0 = performance.now(), rawMs = now - last; if (!GOV) GOV = makeGovernor({ renderer, G: STEPS = quietSteps({ renderer, scene, camera, G: POSTFX.GFX }), get: () => pr, set: (v) => { pr = v; renderer.setPixelRatio(pr); resize(); } });
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
   const bdt = FREEZE > 0 ? 0 : dt; FREEZE = Math.max(0, FREEZE - dt);
   if (POD) POD.update(dt);
@@ -1185,7 +1185,7 @@ function frame(now) {
   if (XM.snow) XM.snow.update(T, camera, pr); for (const l of XM.lights) l.update(T);
   POSTFX.draw(scene, camera, 30);
   updateLabels();
-  GOV.tick(rawMs, performance.now() - t0);
+  if (!STEPS.busy) GOV.tick(rawMs, performance.now() - t0); STEPS.tick();
 }
 (async () => {
   resize();

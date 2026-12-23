@@ -19,7 +19,8 @@ import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: the two 
 import { paintedSky, makePost } from '../look.js?v=6';
 import { makeMood, MOODS } from '../mood.js?v=4';   // (2026-12-15, Michal's style guide: mood presets; ?look=2 while it is tried, ?mood=day|morning|sunset|night|snowfall)
 import { loadXmasKit, placeKit, stringLights, bulbGlows } from '../xmas.js?v=5';
-import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4'; import { quietSteps } from '/sports/quietstep.js?v=1';   /* (23 Dec 2026: the step down to the plain picture without a stop on PCs) */
+import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4'; import { quietSteps } from '/sports/quietstep.js?v=1'; import { nameHTML } from '../toy/toyname.js?v=1';   /* (23 Dec 2026: the step down to the plain picture without a stop on PCs) */
+import { firstPaint } from '../firstpaint.js?v=1';
 import { mountQuality } from '/sports/quality-ui.js?v=1';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: nothing pops in after the loading screen; the memory rules for cheap phones)
 import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts snow dots (paddling: water drops) from the tapped word)   // (2026-11-24, the user: a Christmas atmosphere in every sport)
 
@@ -630,7 +631,7 @@ addEventListener('message', (e) => {
   const m = e.data; if (!m || typeof m !== 'object' || e.source !== window.parent) return;
   if (m.snowFriend && m.sport === SPORT) { E.friend = Object.assign(E.friend || {}, m.snowFriend); if (m.name) E.friend.name = m.name; }
 });
-if (PARTY) { $('friendChip').classList.remove('hidden'); $('progFr').classList.remove('hidden'); $('friendName').textContent = (Q.get('fname') || 'FRIEND').toUpperCase().slice(0, 12); }
+if (PARTY) { $('friendChip').classList.remove('hidden'); $('progFr').classList.remove('hidden'); $('friendName').innerHTML = nameHTML((Q.get('fname') || 'FRIEND').toUpperCase().slice(0, 12)); }
 function updateFriendHud() {
   if (!PARTY || !E.friend) return;
   $('friendVal').textContent = E.friend.v ?? '–';
@@ -740,13 +741,13 @@ $('muteBtn').classList.toggle('muted', isMuted());
     // (2026-12-23, Michal: "Redo all the games in foxino sports in this style") the new Darts in the show hall; ?darts=old opens the garden one
     else if (SPORT === 'darts' && QP.get('darts') !== 'old') MOD = (await import('./dt2.js?v=1')).default;
     // (2026-12-23) the new Paddling in the fjord; ?paddling=old opens the lake, the class race with its boats stays on it
-    else if (SPORT === 'paddling' && QP.get('paddling') !== 'old' && !CLS && !CAST) MOD = (await import('./paddling2.js?v=2')).default;
+    else if (SPORT === 'paddling' && QP.get('paddling') !== 'old' && !CLS && !CAST) MOD = (await import('./paddling2.js?v=3')).default;
     // (2026-12-23) the new Summit Club is climb5.js; ?climb=old opens the one before
     else if (SPORT === 'climb' && QP.get('climb') !== 'old') MOD = (await import('./climb5.js?v=2')).default;
     else
     if (SPORT === 'halfpipe' && !CLS && !CAST && !/^(sky|old)$/.test(QP.get('hp') || '')) MOD = (await import('./hp3.js?v=2')).default;   // (22 Dec 2026: the new Halfpipe; ?hp=sky = Sky Peaks 2, ?hp=old = the one before, the class race stays on them)
     else
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 149, skijump: 19, sled: 3, biathlon: 3, paddling: 48, mtb: 48, canyon: 8, jetski: 5, aqua: 8, bmx: 2, climb: 12, darts: 2 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 149, skijump: 19, sled: 3, biathlon: 3, paddling: 48, mtb: 48, canyon: 8, jetski: 5, aqua: 9, bmx: 2, climb: 12, darts: 2 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};
@@ -785,6 +786,8 @@ $('muteBtn').classList.toggle('muted', isMuted());
   if (CAST && !POSTFX.GFX.forced) { const G = POSTFX.GFX; for (const lvl of [1, 0]) if (lvl < G.level && !(lvl === 0 && wStates.length > 1)) wStates.push((run) => { const l = G.level, t = G.t, sh = renderer.shadowMap.enabled, rt = renderer.getRenderTarget(); G.level = lvl; G.t = 0; renderer.shadowMap.enabled = lvl > 0; try { renderer.setRenderTarget(lvl > 0 ? POSTFX.target() : null); run(); } finally { G.level = l; G.t = t; renderer.shadowMap.enabled = sh; renderer.setRenderTarget(rt); } }); }
   try { await warmAll(renderer, scene, camera, { text: (t) => bar(100, t), states: wStates, draw: () => POSTFX.draw(scene, camera, E.focus) }); } catch (e) { console.warn('warm', e); }
   if (MOD.warm) { try { await MOD.warm(E); } catch (e) { console.warn('warm', e); } }
+  // (2026-12-23, C3) the browser's own first paint of the big words, the plates, the question panel and the end screen: once behind the loading screen, or the game stood still 0.1 to 0.6 s at each of them
+  if (!CAST && QP.get('firstpaint') !== '0') { try { E.painted = await firstPaint({ E, extra: MOD.firstPaint ? (k) => MOD.firstPaint(E, k) : null, ask: MOD.askHow || 'steer' }); } catch (e) { console.warn('first paint', e); } }
   bar(100, 'Ready!'); $('loading').classList.add('gone');
   renderStart(); if (!CAST && !Q.has('cls')) mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '' });
   window.SNOW = E;

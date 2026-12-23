@@ -18,10 +18,11 @@ import { loadFoxino } from './pd2fox.js?v=2';
 import { makeSpray } from './pd2spray.js?v=1';
 import { makeBig } from './pd2big.js?v=1';
 import { makePdSound } from './pd2snd.js?v=1';
-import { makeEnd } from './pd2end.js?v=1';
+import { makeEnd } from './pd2end.js?v=2';
 import { makeWorld } from './pd2world.js?v=2';
 import { loadKit } from './pd2kit.js?v=2';
 import { makeBar } from './pd2bar.js?v=2';
+import { nameFont, nameReady } from '../toy/toyname.js?v=1';
 
 const QS = new URLSearchParams(location.search);
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, ORD = ['st', 'nd', 'rd', 'th', 'th'];
@@ -37,9 +38,12 @@ let _V = null; const THREE_cam = () => S.E.camera.position;
 let THREE = null, W = null, F = null, FA = null, FX = null, TW = null, UI = null, BAR = null, SP = null, SND = null, BIG = null, END = null, LAND = null;
 const partySeed = () => { if (!/^(host|join)$/.test(QS.get('mp') || '')) return null; const k = `${QS.get('mps') || ''}|${QS.get('mpr') || 0}|${QS.get('mpi') || 0}`; let h = 2166136261; for (const ch of k) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
+// (places after the finish go by the tenths that are shown: the friend's time arrives rounded, mine is not, and in a near dead heat both phones put the other one first. Equal tenths = the same place for both, as in the lobby's "It's a draw!")
+const tenth = (t) => Math.round(t * 10), byTime = (a, b) => tenth(a.eta) - tenth(b.eta) || (b === S.me) - (a === S.me);
 // two players: the friend's name over his boat, his own time as soon as his phone sends it
 const friendName = (E) => String((E.friend && E.friend.name) || QS.get('fname') || 'FRIEND').slice(0, 12).toUpperCase(), friendTime = (E) => (E.friend && E.friend.done && E.friend.score > 0 ? E.friend.score : 0);
-function nameTag(E, name) { const c = document.createElement('canvas'), g = c.getContext('2d'), F = "400 46px 'Lilita One', sans-serif"; g.font = F; const w = Math.ceil(g.measureText(name).width) + 56; c.width = w; c.height = 76; g.font = F; g.fillStyle = '#1b1440'; g.beginPath(); g.moveTo(16, 4); g.lineTo(w - 4, 4); g.lineTo(w - 16, 72); g.lineTo(4, 72); g.closePath(); g.fill(); g.lineWidth = 5; g.strokeStyle = '#ff9a3d'; g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, w / 2, 41); const t = new E.THREE.CanvasTexture(c); t.colorSpace = E.THREE.SRGBColorSpace; const s = new E.THREE.Sprite(new E.THREE.SpriteMaterial({ map: t, fog: false, toneMapped: false, transparent: true })); s.name = 'pdName'; s.userData.k = w / 76; s.position.set(0, 2.35, 0.6); return s; }
+// (č ď ě ň ř ť ů are not in the big font: such a name is written completely in Nunito; drawn once more when the fonts have come)
+function nameTag(E, name) { const c = document.createElement('canvas'), g = c.getContext('2d'), F = nameFont(name, 46), draw = () => { g.font = F; const w = Math.ceil(g.measureText(name).width) + 56; c.width = w; c.height = 76; g.font = F; g.fillStyle = '#1b1440'; g.beginPath(); g.moveTo(16, 4); g.lineTo(w - 4, 4); g.lineTo(w - 16, 72); g.lineTo(4, 72); g.closePath(); g.fill(); g.lineWidth = 5; g.strokeStyle = '#ff9a3d'; g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, w / 2, 41); return w / 76; }, k = draw(), t = new E.THREE.CanvasTexture(c); t.colorSpace = E.THREE.SRGBColorSpace; const s = new E.THREE.Sprite(new E.THREE.SpriteMaterial({ map: t, fog: false, toneMapped: false, transparent: true })); s.name = 'pdName'; s.userData.k = k; nameReady().then(() => { t.dispose(); s.userData.k = draw(); t.needsUpdate = true; }); s.position.set(0, 2.35, 0.6); return s; }
 export default {
   id: 'paddling', blurb: '', bestShown: (s) => `${s.toFixed(1)} s`,
   look2: true, mood: 'toy-fjord', light: { sky: 'day', skyYaw: 0.3, sunDir: [0.78, 0.55, 0.34], sun: 0xfff3da, sunI: 2.4, hemiSky: 0xc4e6ff, hemiGround: 0x8488d8, hemi: 1.0, rim: 0xffedc7, rimI: 0.4, exposure: 1.0, fog: [70, 420], fogColor: 0xe6f5ff, env: 0.4, flakes: 0, flakeA: 0 },
@@ -70,7 +74,7 @@ export default {
   },
   // the end: the five boats in front of the stand (the engine calls this before its own end screen)
   async podium(E) {
-    S.order = S.order || this.order(); SND.start(); S.board = () => { const o = S.order.slice(); if (S.friend) { const t = friendTime(E); if (t) S.friend.eta = t; o.sort((a, b) => a.eta - b.eta); } return o.map((b) => ({ b, me: b === S.me, name: b === S.me ? 'YOU' : b === S.friend ? friendName(E) : b.T.name, time: E.fmtTime(b.eta || b.finT) })); }; await END.show(S.board()); SND.stop();
+    S.order = S.order || this.order(); SND.start(); S.board = () => { const o = S.order.slice(); if (S.friend) { const t = friendTime(E); if (t) S.friend.eta = t; o.sort(byTime); } return o.map((b) => ({ b, pl: 1 + o.filter((x) => tenth(x.eta || x.finT) < tenth(b.eta || b.finT)).length, me: b === S.me, name: b === S.me ? 'YOU' : b === S.friend ? friendName(E) : b.T.name, time: E.fmtTime(b.eta || b.finT) })); }; await END.show(S.board()); SND.stop();
   },
   // Christmas (from 24 November, the engine calls this with the shared kit): two big trees and a snowman at the start and at the finish, strings of lights over both gates
   async xmas(E, X) {
@@ -92,7 +96,7 @@ export default {
   },
   // out of time: the paddles hit each other and a big splash comes down on the crew
   soak(b) { const f = Math.sin(b.a), h = Math.cos(b.a); for (const [x, z, n] of [[1, 1.2, 16], [-1, 0, 16], [0.9, -2.2, 12]]) { SP.burst(b.x + h * x + f * (z + 1.5), 0.1, b.z - f * x + h * (z + 1.5), { n, up: 6.2, out: 0.7, dir: [-h * x * 0.75 + f * b.v * 0.7, f * x * 0.75 + h * b.v * 0.7], size: 0.24, life: 1.25, wide: 0.4 }); SP.ring(b.x + h * x + f * z, b.z - f * x + h * z, 0.4, 1.7, 1); } },
-  order() { const ft = S.friend && S.me.fin ? friendTime(S.E) : 0, eta = (b) => (b === S.friend && ft ? ft : b.fin ? b.finT : S.time + (L - b.s - SEAT.bow) / Math.max(1, b.v)); S.boats.forEach((b) => { b.eta = eta(b); }); return [...S.boats].sort((a, b) => a.eta - b.eta); },
+  order() { const ft = S.friend && S.me.fin ? friendTime(S.E) : 0, eta = (b) => (b === S.friend && ft ? ft : b.fin ? b.finT : S.time + (L - b.s - SEAT.bow) / Math.max(1, b.v)); S.boats.forEach((b) => { b.eta = eta(b); }); return [...S.boats].sort(S.me.fin ? byTime : (a, b) => a.eta - b.eta); },
   update(E, dt, rdt) {
     const racing = S.phase === 'race' || S.phase === 'done'; if (racing) S.time += dt; S.clock += dt; if (S.phase === 'start') BIG.count(S.t3 += rdt); if (!S.ask) S.sinceAsk += rdt;
     if (S.tag) { const d = E.camera.position.distanceTo(S.friend.g.position), h = Math.max(0.3, d * 0.034); S.tag.scale.set(h * S.tag.userData.k, h, 1); S.tag.visible = !END.on && S.phase === 'race' && !BIG.id && d > 4 && d < 90; }
