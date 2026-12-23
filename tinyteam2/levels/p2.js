@@ -8,12 +8,12 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { opposites, rng, ready } from '../words.js?v=7';
 import { board } from '../things.js?v=9';
 import * as FUTURE from '../future.js?v=1';
-import { place, load, laneY, LOOK, PLACES as P0, F1, F2, Z0, USE, WAY } from './zipland.js?v=1';
+import { place, load, laneY, LOOK, PLACES as P0, F1, F2, Z0, USE, WAY } from './zipland.js?v=2';
 import { makeLost } from '../lost.js?v=2';
 import { kitGate, plainLight } from '../gatekit.js?v=5';
 import { makeGuide } from '../guide.js?v=4';
 import { makeBips } from '../bips.js?v=1';
-import { makeLife } from './zipalive.js?v=1';
+import { makeLife } from './zipalive.js?v=2';
 import { makeFilms } from './zipfilm.js?v=1';
 import { loadSpace } from '../space.js?v=1';
 let SPACE = null;
@@ -51,8 +51,8 @@ export default {
     G.on('ouch', ({ w, z }) => { G.launch(w, 1.3, { x: 0, z: z > P0.pool.z ? 5.4 : -5.4 }, 0); G.act(w, 'ouch'); G.say(w, 'Ouch! Hot!', 1000); G.sfx.pop(false); });
 
     // ---------- the cords and the handles: both at the same time
-    const ringG = new THREE.TorusGeometry(0.34, 0.075, 8, 24), use = G.mat('glow', { color: USE });
-    D.cords = P0.cords.map((q) => WHO.map((w) => { const g = new THREE.Group(), post = D.kit ? LOOK.post(LOOK.TINT[w]) : new THREE.Mesh(G.paint(new THREE.CylinderGeometry(0.1, 0.14, 1.5, 10).translate(0, 0.75, 0), 0xb3bacb), G.mat('matt', { vertexColors: true })), r = new THREE.Mesh(ringG, use); r.position.set(0, 1.3, -0.3); g.add(post, r); g.position.set(SIDE[w] * q.x, q.y, q.z); g.visible = false; G.add(g); G.cyl({ x: SIDE[w] * q.x, y: q.y, z: q.z, r: 0.16, h: 1.4, mesh: false, cam: false, safe: false }); return { g, r }; }));
+    const ringG = new THREE.TorusGeometry(0.34, 0.075, 7, 20), ringF = new THREE.TorusGeometry(0.34, 0.075, 5, 12), use = G.mat('glow', { color: USE });
+    D.cords = P0.cords.map((q) => WHO.map((w) => { const g = new THREE.Group(), post = D.kit ? LOOK.post(LOOK.TINT[w]) : new THREE.Mesh(G.paint(new THREE.CylinderGeometry(0.1, 0.14, 1.5, 10).translate(0, 0.75, 0), 0xb3bacb), G.mat('matt', { vertexColors: true })), r = new THREE.Mesh(ringG, use); r.position.set(0, 1.3, -0.3); g.add(post, r); g.position.set(SIDE[w] * q.x, q.y, q.z); g.visible = false; G.add(g); if (D.kit) { const f = LOOK.postFar(LOOK.TINT[w]); G.shade(post, LOOK.POST); f.visible = false; g.add(f); (D.lod = D.lod || []).push({ x: SIDE[w] * q.x, z: q.z, far: false, set(v) { post.visible = !v; f.visible = v; r.geometry = v ? ringF : ringG; } }); } G.cyl({ x: SIDE[w] * q.x, y: q.y, z: q.z, r: 0.16, h: 1.4, mesh: false, cam: false, safe: false }); return { g, r }; }));
     const half = (w) => (G.P[w].pos.x > zip.line(G.P[w].pos.z) ? 1 : -1); D.ring = (w) => { const p = PULLS[D.pi]; let e = half(w); if (!p) return null; if (p.cord === 1 && half(G.other(w)) === e) e = SIDE[w];   // (the one on the side where he stands: nobody is ever locked out. At the top one can always walk across: there two on one side get two cords)
       if (p.grip) { const q = zip.place(STOP[p.from] - Z0); return { x: q.x + SIDE[w] * (P0.grip.x + 0.5), y: 0, z: q.z + P0.grip.z }; } const c = P0.cords[p.cord]; return { x: e * c.x, y: c.y, z: c.z - 0.3 }; };
     G.on('hold', ({ w, on }) => { if (D.go) return; D.hold[w] = on; G.pose(w, on ? 'pull' : ''); G.hot(w, 'grab', on); G.snd.play(on ? 'net' : 'drop'); const o = G.other(w); if (on && !D.hold[o]) G.say(o, `${G.WHO[w]} waits. Take your handle!`, 2000); });
@@ -75,7 +75,7 @@ export default {
     P0.gates.forEach((q, i) => { const o = { ...q, near: 7, points: [100, 40], neutral: true, color: 0x7a86a8, wallColor: 0xd8deea }; if (D.kit) { const g = kitGate(G, D.K, o); D['k' + i] = g; D.g.push(g.T); } else D.g.push(G.gate(o)); });
 
     // ---------- the raft: Foxino's warm air lifts it, Rob's cold air brings it down
-    const R = D.raft; Object.assign(R, { f: F2, vf: 0, n: 0, sent: -9, wait: 0 }); D.rings = P0.rings.map((z, i) => { const y = [7.2, 4.2, 6.6, 3.9, 6.2][i] + G.rnd(-0.4, 0.4), m = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.13, 6, 32), G.mat('glow', { color: WAY, own: true })); m.position.set(zip.line(z), y + 1.5, z); m.scale.set(1.05, 0.62, 1); m.userData.noCast = true; G.add(m); return { m, y, z, k: 0 }; });
+    const R = D.raft; Object.assign(R, { f: F2, vf: 0, n: 0, sent: -9, wait: 0 }); const hoop = [6, 3].map((n) => new THREE.TorusGeometry(3.6, 0.13, n, 32)); D.rings = P0.rings.map((z, i) => { const y = [7.2, 4.2, 6.6, 3.9, 6.2][i] + G.rnd(-0.4, 0.4), m = new THREE.Mesh(hoop[0], G.mat('glow', { color: WAY, own: true })); m.position.set(zip.line(z), y + 1.5, z); m.scale.set(1.05, 0.62, 1); m.userData.noCast = true; m.name = 'hoop'; G.add(m); (D.lod = D.lod || []).push({ x: m.position.x, z, far: false, set(v) { m.geometry = hoop[v ? 1 : 0]; } }); return { m, y, z, k: 0 }; });
     G.on('raft', () => { if (R.on || R.done) return; R.on = true; G.snd.play('found', 2); G.big('UP AND DOWN!', 'Hot air goes up. Cold air goes down.', 1500); });
     G.on('hoop', ({ i, ok }) => { const q = D.rings[i]; q.hit = ok ? 1 : -1; if (ok) { R.n++; G.points(20, { x: q.m.position.x, y: q.y + 2.5, z: q.z }); G.snd.play('bell'); } });
     G.on('rp', ({ z, f }) => { if (!G.host && R.on) { R.z += (z - R.z) * 0.5; R.f += (f - R.f) * 0.5; } });
@@ -92,16 +92,16 @@ export default {
     this.duel(G); D.beam = Object.fromEntries(WHO.map((w) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.09, 1, 10, 1, true).rotateX(PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: w === 'a' ? 0xffa640 : 0x9fdcff, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; m.userData.noCast = true; G.add(m); return [w, m]; }));
     D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) });
     D.ice = D.kit ? LOOK.lumps('ice') : new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 0), G.mat('jelly', { color: 0x9ccbff })); D.ice.position.set(-2.5, 1, s0); G.add(D.ice); D.fire = D.kit ? LOOK.lumps('fire') : new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 1), G.mat('glow', { color: 0xff5a1c, own: true })); D.fire.position.set(2.5, 1, s0); G.add(D.fire); if (!D.kit) { D.jetM = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.5, 1, 14).translate(0, 0.5, 0), G.mat('jelly', { color: 0x8fd0ff })); D.jetM.position.set(P0.jet.x, F1, P0.jet.z); G.add(D.jetM); D.steam = P0.steps.map((q) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.3, 4.6, 10).translate(0, 2.3, 0), new THREE.MeshBasicMaterial({ color: 0xffe0c8, transparent: true, opacity: 0.4, depthWrite: false })); m.position.set(q.x, 0, q.z); m.userData.noCast = true; G.add(m); return m; }); }
-    if (D.kit) { D.K.done(); G.add(D.K.root); makeLife(G, D); D.film = makeFilms(G, D, SPACE); G.film(D.film.end); }
+    if (D.kit) { LOOK.thingShade(D.K); D.K.done(); G.add(D.K.root); makeLife(G, D); D.film = makeFilms(G, D, SPACE); G.film(D.film.end); }
   },
 
   // the side contest: bubbles come up out of the closed zip, each ray pops them
   duel(G) {
     const D = G.data, N = 24, R = rng(1 + Math.floor(G.rnd(0, 1e6))), L = Array.from({ length: N }, (_, i) => ({ x: (R() - 0.5) * 12, y: 1 + 1.6 * R(), z: 24 + 11 * R(), t: i < 6 ? 0 : (i - 5) * 0.95, r: 0.42 + 0.14 * R(), pop: false, heat: 0 })), m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), D.kit ? FUTURE.material('shell', { color: 0x4fe3d8 }) : G.mat('jelly', { color: 0xc9b8ff }), N), X = new THREE.Object3D(); m.frustumCulled = false; m.visible = false; m.userData.noCast = true; G.add(m); const at = G.root.children.length;
-    const q = plainLight(G, () => G.duel({ ...P0.bell, name: 'POP THE BUBBLES', how: 'Hold your ray on a bubble!', look: [0, 40], secs: 20, start() { m.visible = true; }, end() { m.visible = false; },
-      update(d, dt) { const t = 20 - d.left; L.forEach((c, i) => { c.on = t > c.t && !c.pop; const k = c.on ? Math.min(1, (t - c.t) * 2.5) : 0; X.position.set(c.x, c.y + 0.25 * Math.sin(t * 1.4 + i), c.z); X.scale.setScalar(c.r * k + 1e-4); X.updateMatrix(); m.setMatrixAt(i, X.matrix); c.py = X.position.y; }); m.instanceMatrix.needsUpdate = true;
+    const q = plainLight(G, () => G.duel({ ...P0.bell, name: 'POP THE BUBBLES', how: 'Hold your ray on a bubble!', look: [0, 40], secs: 20, start() { m.count = 0; m.visible = true; }, end() { m.visible = false; },
+      update(d, dt) { const t = 20 - d.left; let n = 0; L.forEach((c, i) => { c.on = t > c.t && !c.pop; const k = c.on ? Math.min(1, (t - c.t) * 2.5) : 0; X.position.set(c.x, c.y + 0.25 * Math.sin(t * 1.4 + i), c.z); X.scale.setScalar(c.r * k + 1e-4); c.py = X.position.y; if (k) { X.updateMatrix(); m.setMatrixAt(n++, X.matrix); } }); m.count = n; m.instanceMatrix.needsUpdate = true;
         for (const w of WHO) { if (!D.on[w] || !G.mine(w)) continue; const p = G.P[w], fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let b = null, best = 1e9; L.forEach((c, i) => { if (!c.on) return; const dx = c.x - p.pos.x, dz = c.z - p.pos.z, l = Math.hypot(dx, dz) || 1, dot = (dx * fx + dz * fz) / l; if (l > 9 || dot < 0.55) return; const s = l + (1 - dot) * 8; if (s < best) { best = s; b = i; } }); if (b == null) continue; const c = L[b]; D.aim[w] = { x: c.x, y: c.py, z: c.z, free: true }; if (c.by !== w) { c.by = w; c.heat = 0; } c.heat += dt; if (c.heat > 0.3) { c.heat = -9; d.touch('u' + b, w, 'pop', { i: b }); } } } }));
-    q.got.pop = ({ i, w }) => { const c = L[i]; if (c.pop) return; c.pop = true; G.snd.play('bubble', 3); G.fx.confetti(V(c.x, c.y, c.z), 0.5, 8); q.add(w); }; D.duel = q; D.bell = G.root.children[at]; if (D.bell && D.kit) LOOK.newBell(D.bell); if (D.bell) D.bell.visible = false; D.bubbles = L; },
+    q.got.pop = ({ i, w }) => { const c = L[i]; if (c.pop) return; c.pop = true; G.snd.play('bubble', 3); G.fx.confetti(V(c.x, c.y, c.z), 0.5, 8); q.add(w); }; D.duel = q; D.bell = G.root.children[at]; if (D.bell && D.kit) LOOK.newBell(D.bell, G.shade); if (D.bell) D.bell.visible = false; D.bubbles = L; },
 
   start(G) { if (G.FIG.a.gadget) { G.FIG.a.gadget('sun'); G.FIG.b.gadget('frost'); } G.speed('a', FAST); G.speed('b', FAST); if (G.data.film) G.data.film.first(); },
   power(G, w, on) { const D = G.data; if (on && G.mine(w) && !D.hold[w] && this.take(G, w)) return; D.on[w] = on; if (!D.hold[w]) G.pose(w, on ? 'hold' : D.race.state === 'run' && !D.race.fin[w] ? 'sit' : ''); if (on) G.sfx.click(); },
@@ -202,10 +202,10 @@ export default {
     if (D.kit) { D.k0 && D.k0.tick(rdt); D.k1 && D.k1.tick(rdt); }
     if (D.life && !G.S.film) D.life.draw(rdt); if (D.film) D.film.tick(rdt);
     if ((D.lodT = (D.lodT || 0) - rdt) <= 0) { D.lodT = 0.3; this.far(G, D); }
-    const cams = D.lens = window.TT.view().map((v) => v.cam); D.H.update(rdt, [], cams); if (D.K) D.K.update(rdt, [G.P.a.pos, G.P.b.pos], cams);
+    const cams = D.lens = window.TT.view().map((v) => v.cam); D.H.update(rdt, [], cams); if (D.K) D.K.update(rdt, [G.P.a.pos, G.P.b.pos], cams); LOOK.shade(D.H, D.zip, D.K);
     if (G.DAY && G.DAY.zip) { const m = S0(G); G.DAY.zip({ x: D.zip.line(m), z: m, soft: 1.8, k: D.dayK ?? 1 }); } D.lost.draw(rdt); D.bips.update(rdt, { t: G.T, people: [G.P.a, G.P.b], cams }); D.guide.draw(rdt);
   },
   // what is far away gets its light form or is left out (a word gate, a button, a cage: nobody can use them from there)
-  far(G, D) { const P = WHO.map((w) => G.P[w].pos), near = (x, z) => Math.min(...P.map((p) => Math.hypot(p.x - x, p.z - z))); D.forms.sort(P); for (const q of D.railK || []) { const o = near(q.x, q.z) > 52 - (q.off ? 3 : 0); if (o !== q.off) { q.off = o; q.h.show(!o); } } LOOK.shade(D.H, D.zip); if (!D.K) return; const v = D.v3 = D.v3 || V(); for (const t of D.K.things) { const g = t.g; g.getWorldPosition(v); const d = near(v.x, v.z), lim = g.name === 'gate' ? 95 : 38; if (g.userData.hid) { if (d < lim - 2) { g.visible = g.userData.hid === 2; g.userData.hid = 0; } } else if (d > lim) { g.userData.hid = g.visible ? 2 : 1; g.visible = false; } } for (const q of D.rings) q.no = near(0, q.z) > 60; const e = near(0, 53) < 24; if (D.geyC !== e) { D.geyC = e; for (const k of ['cold', 'hot', 'a', 'b']) D.gey[k].traverse((m) => { if (m.isMesh) { m.userData.sh = 1; m.castShadow = e; } }); } },
+  far(G, D) { const P = WHO.map((w) => G.P[w].pos), near = (x, z) => Math.min(...P.map((p) => Math.hypot(p.x - x, p.z - z))); D.forms.sort(P); D.farP.sort(P); for (const q of D.lod || []) { const o = near(q.x, q.z) > 27 - (q.far ? 2 : 0); if (o !== q.far) q.set(q.far = o); } for (const q of D.railK || []) { const o = near(q.x, q.z) > 44 - (q.off ? 3 : 0); if (o !== q.off) { q.off = o; q.h.show(!o); } } if (!D.K) return; const v = D.v3 = D.v3 || V(); for (const t of D.K.things) { const g = t.g; g.getWorldPosition(v); const d = near(v.x, v.z), lim = g.name === 'gate' ? 95 : 38; if (g.userData.hid) { if (d < lim - 2) { g.visible = g.userData.hid === 2; g.userData.hid = 0; } } else if (d > lim) { g.userData.hid = g.visible ? 2 : 1; g.visible = false; } } for (const q of D.rings) q.no = near(0, q.z) > 60; const e = near(0, 53) < 24; if (D.geyC !== e) { D.geyC = e; for (const k of ['cold', 'hot', 'a', 'b']) D.gey[k].traverse((m) => { if (m.isMesh) { m.userData.sh = 1; m.castShadow = e; } }); } },
   end(G) { for (const w of WHO) { G.pose(w, ''); G.look(w, null); G.freeze(w, false); G.P[w].lift = 0; G.FIG[w].aim = null; if (G.FIG[w].gadget) G.FIG[w].gadget(null); G.card(w, 'gate', null); } for (const w of WHO) G.data.beam[w].visible = false; },
 };

@@ -14,8 +14,8 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { material } from '../future.js?v=1';
 import { loadKit, makeKit } from '../kit.js?v=1';
-import { makeZip, lowForms } from '../zip.js?v=1';
-import * as LOOK from './ziplook.js?v=1';
+import { makeZip, lowForms } from '../zip.js?v=2';
+import * as LOOK from './ziplook.js?v=2';
 const PI = Math.PI, GREY = /[?&]grey=1/.test(location.search), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); };
 export const F1 = 2.6, F2 = 5.2, Z0 = -8, USE = 0x2fd8d0, WAY = 0xffc24a, CARE = 0xf04aa8, HOT = 0xff7a2a, COLD = 0x8fd0ff;
 export const LIST = ['start', ...Array(19).fill('closed'), 'bend-left', 'closed', 'closed', 'bend-right', ...Array(27).fill('closed'), 'end'];
@@ -34,7 +34,7 @@ const P0boost = () => PLACES.boost.map((z, i) => ({ z, dx: PLACES.boostX[i] }));
 export const laneY = (z) => { for (let i = 1; i < FALL.length; i++) if (z <= FALL[i][0]) { const [a, h] = FALL[i - 1], [b, k] = FALL[i]; return h + (k - h) * cl((z - a) / (b - a)); } return 0; };
 
 let RAW = null, KIT = null;
-export async function load(G) { const low = G.E.low; const [g, k] = await Promise.all([RAW || new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/hotcold.glb?v=2', import.meta.url).href), GREY ? null : loadKit({ low, accent: HOT })]); if (!RAW) { RAW = g; if (low) lowForms(g.scene); } KIT = k; }
+export async function load(G) { const low = G.E.low; const [g, k] = await Promise.all([RAW || new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/hotcold.glb?v=2', import.meta.url).href), GREY ? null : loadKit({ low, accent: HOT })]); if (!RAW) { RAW = g; if (low) lowForms(g.scene); LOOK.cutHills(g.scene); } KIT = k; }
 
 export function place(G, D) {
   const low = G.E.low, H = D.H = makeKit(RAW.scene.clone(true), { low }), FM = D.forms = LOOK.forms(H, low), K = D.K = KIT, see = !K; D.kit = !!K;
@@ -86,6 +86,7 @@ export function place(G, D) {
   // ---------- the slider himself
   const sl = D.slider = H.thing('slider', { colours: {} }); G.add(sl); D.sl = Object.fromEntries(['body', 'ring', 'stalk-1', 'stalk-2', 'eye-1', 'eye-2', 'eye-1-upper', 'eye-1-lower', 'eye-2-upper', 'eye-2-lower', 'grip-1', 'grip-2'].map((n) => [n, sl.getObjectByName('slider-' + n)]));
   D.body = G.box({ x: 0, y: 0, z: 3, w: 4.2, h: 3, d: 4, mesh: false, safe: false }); D.sit = () => { const p = zip.p, q = zip.place(p); sl.position.set(q.x, q.y, q.z); sl.rotation.y = q.turn; G.place(D.body, { x: q.x, y: 0, z: q.z + 0.3 }); }; D.sit();
+  D.farP = LOOK.farParts(H, K, zip, Z0, (F) => !(D.raftK || []).some((q) => q.h === F)); LOOK.lightShade(H, 1.06, 0, /(hot|cold)-stones/); if (K) LOOK.lightShade(K, 1, 0.015); LOOK.thingShade(H); LOOK.trueSight(H);
   H.done(); G.add(H.root); return D;   // (K.done() comes in p2.js, when the gates, cages and buttons are there)
 }
 export { material, LOOK };
