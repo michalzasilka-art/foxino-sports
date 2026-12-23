@@ -6,6 +6,8 @@ Made by script (numpy, Blender's own python; no Blender window). x = to his LEFT
 
 `shape.py` tools (round bodies, turned things, tubes, plates that lie on a body, the GLB writer) · `vans.py` the three first designs of the sheet · `look/` a page for pictures with the real Foxino and Rob in the light of `future.js` (`day('diner')`, then `van.js`, `both.js`).
 
+`tinyteam2/onemesh.js`: `oneMesh(gltf.scene)` instead of `fit(gltf.scene)` makes one drawing of every node (van 58 → 22, far van 41 → 18, planet 9 → 3, far planet 4 → 1); names, places and turns stay, the look too (the lamps are a little less bright).
+
 ## van.glb: a whale with wheels. Near 4,958 triangles, far 1,061
 Ground = y 0, 2.6 m high, 3.1 m wide driving and 4.6 m flying, from z 1.7 to -3.7. Two trees in one file: `van` and `far_van` (the same names with `far_` in front; no door, lids, horn, seats). Show one of the two.
 
