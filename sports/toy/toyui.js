@@ -76,6 +76,9 @@ html[data-fx] body.toyui.tg .ptext.bad, html[data-fx] body.toyui.tg #banner.cm-b
 body.toyui.tg #start .subtitle { max-width: 340px; font-size: 17px; -webkit-text-stroke: 5px var(--t-ink); paint-order: stroke fill; }   /* (readable on any sky) */
 .tg-penalties #tuScore em.ball::after { background: radial-gradient(circle at 50% 50%, var(--t-ink) 0 27%, #fff 30%); }
 
+/* the big words: a layer of their own, painted once and then only moved (without this every step of their slam is painted again: a stand-still of a fifth of a second) */
+body.toyui.tg #banner, body.toyui.tg .ptext, .tg #tuPart, #tuSpeed { will-change: transform; }
+
 /* the choice of a length, and the quieter buttons under PLAY */
 .tu-seg { display: flex; align-items: center; gap: 9px; padding: 0 5px; color: #fff; font: 400 18px/1 'Lilita One', Nunito, sans-serif; } .tu-seg span { flex: none; padding: 0 5px 0 2px; font-size: 17px; -webkit-text-stroke: 5px var(--t-ink); paint-order: stroke fill; }
 .tu-seg button, .tu-side { position: relative; isolation: isolate; flex: 1 1 0; min-width: 0; height: 44px; padding: 0 6px 2px; border: 0; background: none; color: #fff; font: 400 21px/1 'Lilita One', Nunito, sans-serif; cursor: pointer; } .tu-seg button i { font-style: normal; } .tu-seg button::before, .tu-side::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--sk)); border-radius: 6px; background: var(--t-face); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .2), 0 0 0 3px var(--t-ink), 0 5px 0 rgba(20, 16, 46, .38); }
