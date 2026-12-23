@@ -1,6 +1,7 @@
 // FOXINO SPORTS · PADDLING, the new one (23 Dec 2026, C1): the end of the race. The boats have turned round to the people: the winner's dragon in front, low and close to the lens, his crew with
 // their arms up, the others behind him and the full stand behind them all, confetti; first a close look at Foxino. The board with the places is the Mountain Bike's.
 //   const END = makeEnd(E, { C, S, FX, SP, SND });  await END.show([{ b, name, time, me }, …])  (by place)   END.update(rdt)  while END.on   END.hide()
+import { nameHTML } from '../toy/toyname.js?v=1';
 const FACE = { fox: 'foxino', friend: 'fox' }, esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const S1 = 431, TURN = 1.42, SPOT = [[0, 0], [-3.5, -3.4], [3.6, -4.2], [-7.2, -7.2], [7.2, -8]];   // (S1: between the stands; every boat's place beside and behind the winner's, in his boat's metres: x left, z ahead)
 
@@ -10,7 +11,7 @@ const medalSVG = (m) => { const c = MEDAL[m]; return c ? `<svg viewBox="0 0 120 
 // the board with the places and the medal over the winners (Aqua Islands uses them too):  const B = makeBoard();  B.rows([{ name, time, head, me }, …])  B.medal(3 gold .. 1 bronze, 0 none)  B.set('on' | 'gone' | '')
 export function makeBoard() {
   let el = document.getElementById('pdBoard'); if (!el) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); el = document.createElement('div'); el.id = 'pdBoard'; document.body.appendChild(el); } let md = document.getElementById('pdMedal'); if (!md) { md = document.createElement('div'); md.id = 'pdMedal'; document.body.appendChild(md); }
-  return { el, md, rows(list) { el.innerHTML = list.map((e, i) => `<div class="r${i + 1}${e.me ? ' me' : ''}"><b>${i + 1}</b><img alt="" src="${e.face || `/sports/snow/ui/mtb/head-${e.head || 'foxino'}.webp`}"><span>${esc(e.name)}</span><i>${esc(e.time)}</i></div>`).join(''); }, medal(m) { md.innerHTML = medalSVG(m); }, set(c) { el.className = md.className = c; }, get up() { return !!el.className; } };
+  return { el, md, rows(list) { el.innerHTML = list.map((e, i) => `<div class="r${e.pl || i + 1}${e.me ? ' me' : ''}"><b>${e.pl || i + 1}</b><img alt="" src="${e.face || `/sports/snow/ui/mtb/head-${e.head || 'foxino'}.webp`}"><span>${nameHTML(e.name)}</span><i>${esc(e.time)}</i></div>`).join(''); }, medal(m) { md.innerHTML = medalSVG(m); }, set(c) { el.className = md.className = c; }, get up() { return !!el.className; } };
 }
 
 export function makeEnd(E, { C, S, FX, SP, SND }) {
