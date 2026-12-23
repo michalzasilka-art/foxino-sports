@@ -3,7 +3,7 @@
 // D.kit = the real pieces of Blender B and C stand there (diner.js): then the roof, the faces of the doors and the signs over the entrance are theirs, and the planet is part of the sky.
 //   the wide picture of the great moment:   D.wide.play(t, dt, cam, as)
 // It listens by itself: 'order' (the words of the order are taken out of the loose food), points from 15 on (the cooks cheer), lost seconds (one covers the eye, the others shake their heads), 'space' (all that stands about rises), the end of it (it falls down with a clatter).
-import { makeAlive } from '../alive.js?v=20';
+import { makeAlive } from '../alive.js?v=21';
 import { makeWide, skyOf } from '../wide.js?v=3';
 import { PLACES as P, F1, F2 } from './diner.js?v=3';
 const PI = Math.PI;
@@ -30,7 +30,7 @@ export function furnish(G, D, o = {}) {
   // ---------- food that only decorates: smaller than anything one can pick up, high over the hall and beside the ways; not more than 25 pieces near the way
   const F = [[0, 2.9, 3.5, 14, 3.6, 9, 12], [-5.9, 0.5, 1.2, 3.2, 1.9, 4.4, 5], [6.3, 0.5, 2.2, 3, 1.9, 4.4, 5], [6.5, 0.6, -10.5, 6, 3.4, 9, 7], [-6.5, 0.4, -10.5, 6, 3.4, 9, 7], [11, 3.4, 9, 5, 4, 6, 5], [-17.4, 1.6, 9.5, 2.2, 3, 7, 5], [-1.6, F1 + 2.6, 24, 6, 2, 7, 6],
     // behind the dock, round the shelves on the left, over the gap on the right, in the kitchen: wherever he looks, something is there that answers
-    [-6, 0.8, -18.5, 4, 3, 5, 5], [6, 0.8, -18.5, 4, 3, 5, 5], [15.2, 0.5, 1.4, 3.4, 2, 7, 6], [21, F1 + 0.5, 4.6, 4, 1.9, 4, 4], [19, 2.6, -8.6, 8, 4.4, 3.4, 7], [22, F2 + 0.6, -2, 2.4, 1.8, 6, 4], [-17.2, 0.8, -1.4, 2.8, 2.6, 8, 6], [-21.6, 1, 1.4, 2.4, 3, 8, 5], [-2, 0.5, 16.2, 10, 2, 4, 7], [4.4, F2 + 0.6, 31, 12, 2, 3, 6], [22, 0.5, 13.4, 9, 2.6, 2.4, 6], [29.2, 0.5, 5.4, 2.2, 2.6, 8, 5]]; for (const [x, y, fz, w, h, d, n] of F) A.float({ x, y, z: fz, w, h, d, n, size: 0.62 });
+    [-6, 0.8, -18.5, 4, 3, 5, 5], [6, 0.8, -18.5, 4, 3, 5, 5], [15.2, 0.5, 1.4, 3.4, 2, 7, 6], [21, F1 + 0.5, 4.6, 4, 1.9, 4, 4], [19, 2.6, -8.6, 8, 4.4, 3.4, 7], [22, F2 + 0.6, -2, 2.4, 1.8, 6, 4], [-17.2, 0.8, -1.4, 2.8, 2.6, 8, 6], [-21.6, 1, 1.4, 2.4, 3, 8, 5], [-2, 0.5, 16.2, 10, 2, 4, 7], [4.4, F2 + 0.6, 31, 12, 2, 3, 6], [22, 0.5, 13.4, 9, 2.6, 2.4, 6], [29.2, 0.5, 5.4, 2.2, 2.6, 8, 5], [14.2, 0.6, -4, 3, 2, 3, 5], [14.2, 0.6, 10.4, 3, 2.6, 4, 5], [28.6, 0.6, -2.4, 3, 2.6, 5, 5]]; for (const [x, y, fz, w, h, d, n] of F) A.float({ x, y, z: fz, w, h, d, n, size: 0.62 });
   // small things on the shelves, the bank and the kitchen wall that wobble and ring when somebody runs past; three more signs that blink
   A.glasses({ from: [23.5, F1, 2.8], to: [23.5, F1, 6.8], n: 5 }); A.glasses({ from: [23.5, F2, -5.4], to: [23.5, F2, -3], n: 3, kind: 'plate' }); A.glasses({ from: [-26.3, 0, -5], to: [-26.3, 0, 1], n: 5, kind: 'salt' }); A.glasses({ from: [-8.2, F1, 28.3], to: [-5.8, F1, 28.3], n: 4, note: 9 });
   A.sign({ x: 29, y: F2 + 3, z: -2.2, yaw: -PI / 2, kind: 'cup', size: 1.4 }); A.sign({ x: -31, y: 4, z: -2, yaw: PI / 2, kind: 'burger', size: 1.4 }); A.sign({ x: 2.6, y: F2 + 3.8, z: 36.5, yaw: PI, kind: 'star', size: 1.4 });

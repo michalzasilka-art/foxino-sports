@@ -21,7 +21,7 @@
 // TESTS    A.five('a')  how many things that react stand in his picture within 14 m (the rule: five or more)       A.cost  milliseconds of the last updates { step, draw }       A.count  { belts, slats, floats, … }
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-import { more } from './alivemore.js?v=14';
+import { more } from './alivemore.js?v=15';
 
 const PI = Math.PI, TAU = PI * 2, cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, turn = (a, b) => { let d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), hash = (i) => { const a = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return a - Math.floor(a); };
@@ -33,7 +33,9 @@ const bare = (g) => { const q = g.index ? g.toNonIndexed() : g; for (const k of 
 const MADE = new Map(); let made0 = 0;
 const col = (g, c, what) => { const q = bare(g), n = q.attributes.position.count, a = new Float32Array(n * 3), k = new THREE.Color(c); q.setAttribute('aK', new THREE.BufferAttribute(new Float32Array(n).fill(what ?? MADE.get(c) ?? made0), 1)); for (let i = 0; i < n; i++) { a[i * 3] = k.r; a[i * 3 + 1] = k.g; a[i * 3 + 2] = k.b; } q.setAttribute('color', new THREE.BufferAttribute(a, 3)); return q; };
 const join = (l) => mergeGeometries(l.map(bare)), at = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); if (rz) g.rotateZ(rz); return g.translate(x, y, z); };
-const turned = (pts, n) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(Math.max(a, 1e-4), b)), n), ball = (r, n = 12, sy = 1) => new THREE.SphereGeometry(r, n, Math.max(4, Math.round(n * 0.62))).scale(1, sy, 1);
+// ROUGH = the same shape with half the corners, for what stands far away
+let ROUGH = false; const seg = (n) => (ROUGH ? Math.max(5, Math.round(n * 0.55)) : n);
+const turned = (pts, n) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(Math.max(a, 1e-4), b)), seg(n)), ball = (r, n = 12, sy = 1) => new THREE.SphereGeometry(r, seg(n), Math.max(ROUGH ? 3 : 4, Math.round(seg(n) * 0.62))).scale(1, sy, 1);
 
 // ---------- a way of straight pieces and round corners. s = metres from its start; yaw 0 looks to +z
 export function track(pts, r = 1.2, loop = false) {
@@ -74,15 +76,19 @@ export function makeAlive(G, o = {}) {
   // ---------- one drawing for every kind of part. Each picture they are filled anew with what the lenses see
   //   In split screen every half has its own set (layer 1 and 2 of the engine's lenses), so nobody pays for what only the partner sees. Close together one shadow picture serves both halves (core.js):
   //   then the first set carries what only the second one sees behind its own things, for the shadow alone
-  let BIT = 7, two = false, both = false; const need = (k, n) => { NEED[k] = (NEED[k] || 0) + n; };
+  const rbox = (w, h, d, r) => (ROUGH ? new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0) : G.roundBox(w, h, d, r));
+  let BIT = 7, FAR = false, two = false, both = false; const need = (k, n) => { NEED[k] = (NEED[k] || 0) + n; };
   const side = (g, role, cast, n, k, b) => { const im = new THREE.InstancedMesh(g, mat(role), n), q = { im, a: im.instanceMatrix.array, n: 0, tail: 0, all: 0 }; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.castShadow = cast; im.receiveShadow = role !== 'glow'; im.userData.noCast = !cast; im.name = 'alive-' + k + (b ? '-2' : ''); im.count = 0; im.visible = false; im.onBeforeShadow = () => { im.count = q.all; }; im.onBeforeRender = () => { im.count = q.n; }; G.add(im); return q; };
-  const pool = (k) => { const n = NEED[k]; if (!n || POOL[k]) return POOL[k]; const [g, role = 'mixed', cast = true] = (o.parts && o.parts[k] ? o.parts[k](GEO[k]) : GEO[k]()), A = side(g, role, cast, n, k, 0), B = G.mode === 'split' ? side(g, role, cast, n, k, 1) : null; return (POOL[k] = { A, B, im: A.im, cast, max: n, tris: (g.index ? g.index.count : g.attributes.position.count) / 3, get n() { return A.n + (B ? B.n : 0); } }); };
+  const FARS = {}, tri = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  // the rough twin of a part (o.far = the far models of Blender, made with partsOf like o.parts); it is only used when it saves something
+  const rough = (k) => { const p = POOL[k]; if (!p || p.tris < 60 || p.role === 'glow' || (o.parts && o.parts[k] && !(o.far && o.far[k]))) return; ROUGH = true; const r = o.far && o.far[k] ? o.far[k](GEO[k]) : GEO[k](); ROUGH = false; if (tri(r[0]) > p.tris * 0.8) { r[0].dispose(); return; } NEED[k + '~'] = NEED[k]; FARS[k] = pool(k + '~', r); };
+  const pool = (k, made) => { const n = NEED[k]; if (!n || POOL[k]) return POOL[k]; const [g, role = 'mixed', cast = true] = made || (o.parts && o.parts[k] ? o.parts[k](GEO[k]) : GEO[k]()), A = side(g, role, cast, n, k, 0), B = G.mode === 'split' ? side(g, role, cast, n, k, 1) : null; return (POOL[k] = { A, B, im: A.im, cast, role, max: n, tris: tri(g), get n() { return A.n + (B ? B.n : 0); } }); };
   // the place in the numbers for the next part of this kind: in the first set from the front (seen) or from the back (only for the shadow), in the second from the front
-  const to = [null, 0, null, 0], room = (k) => { const p = POOL[k]; to[0] = to[2] = null; if (!p) return false; const A = p.A, B = p.B; if (!two) { if (A.n < p.max) { to[0] = A.a; to[1] = A.n++ * 16; } } else { if (BIT & 1) { if (A.n + A.tail < p.max) { to[0] = A.a; to[1] = A.n++ * 16; } } else if (both && p.cast && A.n + A.tail < p.max) { to[0] = A.a; to[1] = (p.max - ++A.tail) * 16; } if (BIT & 2 && B && B.n < p.max) { to[2] = B.a; to[3] = B.n++ * 16; } } return to[0] || to[2]; };
+  const to = [null, 0, null, 0], room = (k) => { const p = (FAR && FARS[k]) || POOL[k]; to[0] = to[2] = null; if (!p) return false; const A = p.A, B = p.B; if (!two) { if (A.n < p.max) { to[0] = A.a; to[1] = A.n++ * 16; } } else { if (BIT & 1) { if (A.n + A.tail < p.max) { to[0] = A.a; to[1] = A.n++ * 16; } } else if (both && p.cast && A.n + A.tail < p.max) { to[0] = A.a; to[1] = (p.max - ++A.tail) * 16; } if (BIT & 2 && B && B.n < p.max) { to[2] = B.a; to[3] = B.n++ * 16; } } return to[0] || to[2]; };
   const put = (k, m) => { if (!room(k)) return; if (to[0]) to[0].set(m.elements, to[1]); if (to[2]) to[2].set(m.elements, to[3]); };
   // straight into the numbers: the three directions of a part and its place
   const put9 = (k, ax, ay, az, bx, by, bz, cx, cy, cz, x, y, z) => { if (!room(k)) return; for (let j = 0; j < 4; j += 2) { const a = to[j], i = to[j + 1]; if (!a) continue; a[i] = ax; a[i + 1] = ay; a[i + 2] = az; a[i + 3] = 0; a[i + 4] = bx; a[i + 5] = by; a[i + 6] = bz; a[i + 7] = 0; a[i + 8] = cx; a[i + 9] = cy; a[i + 10] = cz; a[i + 11] = 0; a[i + 12] = x; a[i + 13] = y; a[i + 14] = z; a[i + 15] = 1; } };
-  const clean = () => { BIT = 7; two = nf === 2 && !A.eye && G.mode === 'split'; both = two && P.a.pos.distanceTo(P.b.pos) < 16; for (const k in POOL) { const p = POOL[k]; p.A.n = p.A.tail = 0; if (p.B) p.B.n = 0; } };
+  const clean = () => { BIT = 7; FAR = false; two = nf === 2 && !A.eye && G.mode === 'split'; both = two && P.a.pos.distanceTo(P.b.pos) < 16; for (const k in POOL) { const p = POOL[k]; p.A.n = p.A.tail = 0; if (p.B) p.B.n = 0; } };
   const send = (q, max, bit) => { const { im } = q, m = im.instanceMatrix; if (q.tail) q.a.copyWithin(q.n * 16, (max - q.tail) * 16, max * 16); q.all = q.n + q.tail; im.count = q.n; im.visible = q.all > 0; im.layers.set(bit); if (q.all) { m.clearUpdateRanges(); m.addUpdateRange(0, q.all * 16); m.needsUpdate = true; } };
   const m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(0, 0, 0, 'YXZ'), v1 = V(), v2 = V(), v3 = V(), s4 = V(1, 1, 1), pz = { x: 0, y: 0, z: 0, yaw: 0, up: 0 }, near = {};
   const part = (k, x, y, z, yaw = 0, pitch = 0, roll = 0, sx = 1, sy = sx, sz = sx, root = null) => { m4.compose(v1.set(x, y, z), q4.setFromEuler(e4.set(pitch, yaw, roll)), s4.set(sx, sy, sz)); if (root) m4.premultiply(root); put(k, m4); };
@@ -91,7 +97,7 @@ export function makeAlive(G, o = {}) {
   const FR = [new THREE.Frustum(), new THREE.Frustum(), new THREE.Frustum()], ball3 = new THREE.Sphere(), SEE = [], EYE = [{}, {}, {}]; let nf = 0;
   const lenses = () => { nf = 0; SEE.length = 0; const L = window.TT && window.TT.view ? window.TT.view() : []; for (const v of L) { if (nf > 1 || !v.cam) break; frus(v.cam); const c = v.cam.position, p = P[v.who]; if (p) SEE.push(c.x, c.y, c.z, p.pos.x - c.x, p.pos.y + 0.9 - c.y, p.pos.z - c.z); } if (A.eye) frus(A.eye); }, frus = (c) => { c.updateMatrixWorld(); const e = EYE[nf], p = c.matrixWorld.elements, t = Math.tan(c.fov * PI / 360) / 0.488; e.x = p[12]; e.y = p[13]; e.z = p[14]; e.k = t * t; FR[nf++].setFromProjectionMatrix(m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); };
   //   r = how big it is; what would be smaller than about 5 points of a 640 high picture is not drawn. fresh = false: it adds to the last answer (a thing with two balls round it)
-  const seen = (x, y, z, r, fresh = true) => { if (!nf) { BIT = 7; return true; } ball3.center.set(x, y, z); ball3.radius = r; if (fresh) BIT = 0; for (let i = 0; i < nf; i++) { const e = EYE[i], dx = x - e.x, dy = y - e.y, dz = z - e.z; if (r * r > 0.000121 * (dx * dx + dy * dy + dz * dz) * e.k && FR[i].intersectsSphere(ball3)) BIT |= 1 << i; } return BIT > 0; };
+  let nearest = 0; const seen = (x, y, z, r, fresh = true) => { if (!nf) { BIT = 7; FAR = false; return true; } ball3.center.set(x, y, z); ball3.radius = r; if (fresh) { BIT = 0; nearest = 1e9; } for (let i = 0; i < nf; i++) { const e = EYE[i], dx = x - e.x, dy = y - e.y, dz = z - e.z, d = (dx * dx + dy * dy + dz * dz) * e.k; if (r * r > 0.000121 * d && FR[i].intersectsSphere(ball3)) { BIT |= 1 << i; if (d < nearest) nearest = d; } } FAR = nearest > 170; return BIT > 0; };   // (FAR = more than 13 m from every lens that sees it: the rough twin)
 
   // a big thing right before a lens (a sign from behind) is left out of that half of the picture
   const away = (x, y, z, d) => { for (let i = 0; i < nf; i++) { const e = EYE[i], dx = x - e.x, dy = y - e.y, dz = z - e.z; if (dx * dx + dy * dy + dz * dz < d * d) BIT &= ~(1 << i); } return nf ? BIT > 0 : true; };
@@ -99,7 +105,7 @@ export function makeAlive(G, o = {}) {
   // ---------- the food (grey: shapes only; later the planet brings its own: makeAlive(G, { food: { apple: [geometry, radius] } }))
   const FOOD = o.food || {
     ball: [() => ball(0.24, 9), 0.24], egg: [() => turned([[0, -0.22], [0.12, -0.19], [0.19, -0.08], [0.18, 0.05], [0.11, 0.2], [0, 0.26]], 10), 0.23], ring: [() => new THREE.TorusGeometry(0.19, 0.095, 6, 12).rotateX(PI / 2), 0.27],
-    bun: [() => join([turned([[0, -0.17], [0.25, -0.17], [0.27, -0.08]], 11), turned([[0.26, -0.08], [0.31, -0.08], [0.31, -0.01], [0.26, -0.01]], 11), turned([[0.27, -0.01], [0.26, 0.09], [0.16, 0.2], [0, 0.24]], 11)]), 0.29], cube: [() => G.roundBox(0.38, 0.28, 0.38, 0.05).translate(0, -0.14, 0), 0.25], cup: [() => turned([[0, -0.22], [0.13, -0.22], [0.2, 0.22], [0.17, 0.22], [0.11, -0.16], [0, -0.16]], 12), 0.23] };
+    bun: [() => join([turned([[0, -0.17], [0.25, -0.17], [0.27, -0.08]], 11), turned([[0.26, -0.08], [0.31, -0.08], [0.31, -0.01], [0.26, -0.01]], 11), turned([[0.27, -0.01], [0.26, 0.09], [0.16, 0.2], [0, 0.24]], 11)]), 0.29], cube: [() => rbox(0.38, 0.28, 0.38, 0.05).translate(0, -0.14, 0), 0.25], cup: [() => turned([[0, -0.22], [0.13, -0.22], [0.2, 0.22], [0.17, 0.22], [0.11, -0.16], [0, -0.16]], 12), 0.23] };
   const TONES = o.tones || (F ? { ball: 0x7ccf45, egg: 0xffdfae, ring: 0xff7fb0, bun: 0xe8963c, cube: 0x9a7bf0, cup: 0x55b4f2 } : { ball: 0xa9d98a, egg: 0xfff1df, ring: 0xf6b8cf, bun: 0xf0c48a, cube: 0xffe39a, cup: 0xcfe6f7 }), KINDS = Object.keys(FOOD), BAN = new Set(); let total = 0, weight = 0, rise = 1, up = false; const free = (k, i) => { for (let j = 0; j < KINDS.length; j++) { const q = KINDS[(i + j) % KINDS.length]; if (!BAN.has(q)) return q; } return k; }; for (const k of KINDS) GEO['f-' + k] = () => [col(FOOD[k][0](), F || o.tones ? (o.tones || TONES)[k] ?? C.food : C.food, F ? F.KIND.soft : 0)];
 
   // ---------- belts. The slats are worked out one by one from where the belt stands now: over the rollers at both ends too
@@ -172,7 +178,7 @@ export function makeAlive(G, o = {}) {
 
   // ---------- robot cooks: a round body on a rail, a hat, a moustache, one eye, two arms with oven gloves. Their hands are pulled to their work by a spring, so everything they do swings a little
   const UP = 0.52, FORE = 0.5, SEG = low ? 9 : 12;   // (one cook has about 1,500 triangles; only his body, hat and pot throw a shadow)
-  GEO.cbase = () => [join([col(at(G.roundBox(0.78, 0.2, 0.5, 0.07), 0, 0.04, 0), C.dark), col(turned([[0.2, 0.22], [0.15, 0.27], [0.19, 0.33], [0.14, 0.39], [0.17, 0.46]], low ? 8 : 10), C.metal)]), 'mixed', false];
+  GEO.cbase = () => [join([col(at(rbox(0.78, 0.2, 0.5, 0.07), 0, 0.04, 0), C.dark), col(turned([[0.2, 0.22], [0.15, 0.27], [0.19, 0.33], [0.14, 0.39], [0.17, 0.46]], low ? 8 : 10), C.metal)]), 'mixed', false];
   GEO.ctorso = () => [join([col(turned([[0, 0.44], [0.22, 0.45], [0.35, 0.54], [0.41, 0.68]], SEG), C.shell), col(turned([[0.41, 0.68], [0.425, 0.77], [0.41, 0.86]], SEG), C.colour), col(turned([[0.41, 0.86], [0.35, 1.03], [0.14, 1.17], [0.12, 1.24]], SEG), C.shell), ...[-1, 1].map((s) => col(at(ball(0.135, 8), s * 0.41, 0.98, 0), C.dark))])];
   GEO.chead = () => [join([col(at(ball(0.36, SEG + 1, 0.95), 0, 0.3, 0), C.shell), col(at(turned([[0.19, -0.06], [0.195, 0.05], [0.145, 0.05]], SEG + 1), 0, 0.4, 0.29, PI / 2), C.metal)]), 'mixed', false];
   GEO.ceye = () => [col(at(turned([[0.15, 0], [0.095, 0.035], [0, 0.05]], SEG), 0, 0, 0, PI / 2), C.glow), 'glow', false];
@@ -185,7 +191,7 @@ export function makeAlive(G, o = {}) {
   GEO.pan = () => [join([col(turned([[0, 0], [0.27, 0], [0.33, 0.085], [0.305, 0.085], [0.25, 0.022], [0, 0.022]], 13), C.dark), col(at(new THREE.CylinderGeometry(0.03, 0.036, 0.4, 6), 0, 0.075, -0.5, PI / 2), C.metal)]), 'mixed', false];
   GEO.cake = () => [col(turned([[0, -0.022], [0.2, -0.022], [0.225, 0], [0.2, 0.022], [0, 0.022]], 13), F ? 0xf2c177 : C.food, F ? F.KIND.soft : 0)];
   GEO.pot = () => [join([col(turned([[0, 0], [0.3, 0], [0.36, 0.05], [0.38, 0.41], [0.41, 0.46], [0.36, 0.46], [0.35, 0.3]], low ? 11 : 15), C.metal), col(turned([[0.355, 0.335], [0, 0.335]], low ? 11 : 15), C.food), ...[-1, 1].map((s) => col(at(new THREE.TorusGeometry(0.07, 0.022, 4, 7), s * 0.44, 0.3, 0), C.dark))])];
-  GEO.rail = () => [join([col(G.roundBox(0.2, 0.09, 1, 0.03).rotateY(PI / 2), C.metal)]), 'mixed', false];
+  GEO.rail = () => [join([col(rbox(0.2, 0.09, 1, 0.03).rotateY(PI / 2), C.metal)]), 'mixed', false];
   const pot = (x, y, z) => { const p = { i: POTS.length + 20, x, y, z, r: 0.4, h: 0.46, sq: 0, sv: 0, by: 0, ring: 0 }; p.m = G.cyl({ x, y, z, r: 0.4, h: 0.44, mesh: false, safe: false, cam: false }); p.m.solid.pot = p; POTS.push(p); need('pot', 1); return p; };
 
   function cook(q) {
@@ -271,7 +277,7 @@ export function makeAlive(G, o = {}) {
 
   const STEP = [], DRAW = [], A = {
     belt, cook, float, steam, puff, weightless, track, pot, belts: BELTS, cooks: COOKS, clouds: CLOUDS, pools: POOL, cost: { step: 0, draw: 0 }, colours: C, eye: null,   // (eye: one more lens that looks at the level: a film, a test)
-    done() { if (ready) return A; ready = true; if (total) for (const k of KINDS) NEED['f-' + k] = total; NEED.puff = NEED.puff || (COOKS.length ? PMAX : 0); for (const k in NEED) pool(k); A.draw(0); return A; },
+    done() { if (ready) return A; ready = true; if (total) for (const k of KINDS) NEED['f-' + k] = total; NEED.puff = NEED.puff || (COOKS.length ? PMAX : 0); for (const k of Object.keys(NEED)) { pool(k); rough(k); } A.draw(0); return A; },
     // what counts: both devices do the same
     step(dt) {
       const t0 = performance.now(), dT = cl(G.T - T, 0, 0.12); T = G.T;
@@ -310,6 +316,6 @@ export function makeAlive(G, o = {}) {
     // the rule "five things that react in every picture": what this player's lens sees within 14 m
     five(w = 'a', far = 14) { const v = (window.TT.view() || []).find((x) => x.who === w); if (!v || G.S.film) return -1; const f = new THREE.Frustum().setFromProjectionMatrix(m4.multiplyMatrices(v.cam.projectionMatrix, v.cam.matrixWorldInverse)), p = P[w].pos, ok = (x, y, z) => Math.hypot(x - p.x, z - p.z) < far && f.containsPoint(v1.set(x, y, z)); let n = 0; for (const b of BELTS) { let on = false; for (let s = 0; s < b.len; s += 0.5) { b.way.pose(s, pz); if (ok(pz.x, pz.y, pz.z)) { on = true; break; } } n += on; for (const t of b.load) n += ok(t.x, t.y, t.z); } for (const c of CLOUDS) for (const t of c.L) n += ok(t.x, t.y, t.z); for (const c of COOKS) n += ok(c.x, c.y + 1.4, c.z); for (const q of POTS) n += ok(q.x, q.y + 0.2, q.z); for (const j of JETS) n += ok(j.x, j.y + 0.3, j.z); for (const l of [A.stools, A.stand, A.doors, A.buttons, A.shakers, A.signs, A.lamps]) for (const q of l) n += ok(q.x, q.y + (q.len ? -q.len : 0.3), q.z); return n; },
   };
-  Object.assign(A, more({ G, A, C, P, PEOPLE, GEO, GEAR: o, low, need, part, put, put9, bone, seen, clear: () => { BIT = 0; }, away, bump, squash, puff, snd, near2, under, STEP, DRAW, HEAR, hover, F, MATS, mat, col, join, at, turned, ball, now: () => clock, glow: o.glow }));
+  Object.assign(A, more({ G, A, C, P, PEOPLE, GEO, GEAR: o, low, need, part, put, put9, bone, seen, clear: () => { BIT = 0; }, away, bump, squash, puff, snd, near2, under, STEP, DRAW, HEAR, hover, F, MATS, mat, col, join, at, turned, ball, rbox, now: () => clock, glow: o.glow }));
   return A;
 }
