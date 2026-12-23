@@ -68,8 +68,8 @@ export function makeActor(F, who) {
     // his right arm does only this (he holds a tool in it), whatever the rest of him does
     armR(p) { for (const k of ARMR) { T[k] = 0; ADD[k] = 0; } for (const q of [REST, p]) for (let i = 0; i < q.length; i += 2) if (ARMR.has(q[i])) T[q[i]] = q[i + 1]; },
     begin() { T.fill(0); ADD.fill(0); A.want(REST); A.stiff = 1; for (const a of ARM) a.on = false; },
-    add(n, v) { ADD[IX[n]] += v; }, to(n, v) { T[IX[n]] += v; }, push(n, v) { VV[IX[n]] += v; }, get: (n) => X[IX[n]],
-    hand(j, p, w = 1, t = 0, f = 0) { const a = ARM[j]; if (!p) return; a.on = true; a.want = w; a.con.copy(p); a.ct = t; a.cf = f; },
+    add(n, v) { ADD[IX[n]] += v; }, to(n, v) { T[IX[n]] += v; }, plus(i, v) { ADD[i] += v; }, push(n, v) { VV[IX[n]] += v; }, get: (n) => X[IX[n]],
+    hand(j, p, w = 1, t = 0, f = 0, hard = 0) { const a = ARM[j]; if (!p) return; a.on = true; a.want = w; a.con.copy(p); a.ct = t; a.cf = f; a.hard = hard; },   // (hard = 1: exactly there in this picture, it does not come after)
     cut() { first = true; for (const l of LEG) l.has = false; for (const a of ARM) { a.cw = 0; a.on = false; a.n = a.v = null; } },
   };
   let first = true;
@@ -138,7 +138,7 @@ export function makeActor(F, who) {
     // ----- arms
     ARM.forEach((a, j) => {
       const i = a.i, s1 = a.s; qa.setFromAxisAngle(AZ, s1 * O[12 + j] * D); a.sh.q.copy(DC).multiply(qa).multiply(a.sh.k); fk(a.sh); fk(a.a); vf.set(s1 * O[i], O[i + 1], O[i + 2]).multiplyScalar(a.L).applyQuaternion(DC); pol.set(s1 * O[i + 3], O[i + 4], O[i + 5]).applyQuaternion(DC); let t = O[i + 6], f = O[i + 7]; a.cw += cl((a.on ? a.want : 0) - a.cw, -dt / 0.16, dt / 0.1); const c = sm(a.cw);
-      if (c > 0.001) { if (a.on) { toRoot(vg, a.con); if (a.cs) a.cp.lerp(vg, 1 - Math.exp(-(a.cp.distanceTo(vg) > 0.14 ? 16 : 45) * dt)); else a.cp = (a.cp || V()).copy(vg); a.cs = 1; } vg.copy(a.cp).sub(a.a.w); const l = mix(vf.length(), vg.length(), c); vf.lerp(vg, c); if (vf.lengthSq() > 1e-6) vf.setLength(l); { const k = a.fresh ? 1 : 1 - Math.exp(-20 * dt); a.tt = (a.tt || 0) + (a.ct - (a.tt || 0)) * k; a.ff = (a.ff || 0) + (a.cf - (a.ff || 0)) * k; a.fresh = false; } t = mix(t, a.tt, c); f = mix(f, a.ff, c); a.miss = Math.max(0, vg.length() - a.L); } else { a.cs = 0; a.miss = 0; a.fresh = true; }
+      if (c > 0.001) { if (a.on) { toRoot(vg, a.con); if (a.cs) a.cp.lerp(vg, a.hard ? 1 : 1 - Math.exp(-(a.cp.distanceTo(vg) > 0.14 ? 16 : 45) * dt)); else a.cp = (a.cp || V()).copy(vg); a.cs = 1; } vg.copy(a.cp).sub(a.a.w); const l = mix(vf.length(), vg.length(), c); vf.lerp(vg, c); if (vf.lengthSq() > 1e-6) vf.setLength(l); { const k = a.fresh ? 1 : 1 - Math.exp(-20 * dt); a.tt = (a.tt || 0) + (a.ct - (a.tt || 0)) * k; a.ff = (a.ff || 0) + (a.cf - (a.ff || 0)) * k; a.fresh = false; } t = mix(t, a.tt, c); f = mix(f, a.ff, c); a.miss = Math.max(0, vg.length() - a.L); } else { a.cs = 0; a.miss = 0; a.fresh = true; }
       if (vf.lengthSq() < 0.09 * a.L * a.L) vf.setLength(0.3 * a.L); swing(a, dt); two(vf, a.l1, a.l2, a, 13 * dt); basis(a.a.q, u1, n1).multiply(a.ka); basis(qh, u2, n1); t = (t + TW0) * -s1 * Math.PI / 2; qa.setFromAxisAngle(u2, t * 0.45); a.f.q.copy(qa).multiply(qh).multiply(a.kf); qa.setFromAxisAngle(u2, t); if (a.m) a.m.q.copy(qh).multiply(a.km); vg.copy(n1).applyQuaternion(qa); a.h.q.copy(qa).multiply(qh).multiply(a.kh); if (f) { const pn = vg.crossVectors(palmOf(j, a), u2).normalize(); qb.setFromAxisAngle(pn, f * D); a.h.q.premultiply(qb); }
     });
     // ----- on the bones (with a clip under it: win, sad)
