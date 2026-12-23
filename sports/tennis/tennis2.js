@@ -135,7 +135,7 @@ function ring() { const on = ASKT.on && B.mode === 'fly' && B.to === ASKT.w && !
 const VIEW = { n: 'menu', t: 0, x: 0 }, LOOKSBACK = { menu: 1, serve: 1, smash: 1, win: 1, pod: 1 };
 // the sun stands so that it lights what the lens looks at, as in a film: behind your left shoulder when you look at Rob and the far stand, half left behind him when you look at Foxino's face. A cut hides the change
 const SUN = { front: V(-0.62, 0.6, 0.5).normalize(), back: V(-0.78, 0.5, -0.38).normalize() };
-function view(n, o = {}) { if (VIEW.n === n && !o.force) return; VIEW.n = n; VIEW.t = 0; VIEW.o = o; if (o.cut !== false) E.snapCam(); const bk = !!LOOKSBACK[n] || !!o.near; CT.near(bk); E.sunDir.copy(bk ? SUN.back : SUN.front); }
+function view(n, o = {}) { if (VIEW.n === n && !o.force) return; VIEW.n = n; VIEW.t = 0; VIEW.o = o; if (o.cut !== false) E.snapCam(); const bk = !!LOOKSBACK[n] || !!o.near; CT.near(bk); E.sunDir.copy(bk ? SUN.back : SUN.front); CT.roof(n !== 'serve'); }
 // a wide screen: how far down and how wide open the lens looks so that the top of Rob comes to T and Foxino's feet to F (parts of the height), for a lens h metres high and d metres behind him
 const camX = (q = 0) => (upright() ? VIEW.x * lerp(0.84, 0.8, q) - 0.18 : VIEW.x * 0.62 - 0.75);   // (where the lens stands for his place VIEW.x)
 function fitLens(h, d, T, F) { const a1 = Math.atan((h - 1.95) / (d + 18)), a2 = Math.atan(h / d); let lo = -0.4, hi = 0.7; for (let i = 0; i < 30; i++) { const p = (lo + hi) / 2, r = (Math.tan(a2 - p) - Math.tan(a1 - p)) * (T - 0.5) - Math.tan(a1 - p) * (F - T); if (r > 0) hi = p; else lo = p; } const p = (lo + hi) / 2, f = (F - T) / (Math.tan(a2 - p) - Math.tan(a1 - p)); return [p, 2 * Math.atan(0.5 / f) * 57.2958]; }
@@ -154,7 +154,7 @@ function lens(rdt) {
   else if (VIEW.n === 'match') { const u = sm(t / 1.8); _p.set(lerp(4.4, 0.7, u), lerp(9.4, 5.6, u), lerp(17.4, 18.6, u)); _l.set(0, 0.2, lerp(0.5, -0.5, u)); f = up ? 48 : 32; }
   else if (VIEW.n === 'win') { const a = 0.42 - t * 0.16; _p.set(p.x + Math.sin(a) * 3.6, 0.75 + t * 0.1, p.z - Math.cos(a) * 3.6); _l.set(p.x, up ? 1.05 : 0.95, p.z); f = up ? 46 : 36; }
   else if (VIEW.n === 'rob') { const b = P.b; _p.set(b.x + 1.5, 0.9, b.z + 3.7); _l.set(b.x, 1.05, b.z); f = up ? 48 : 36; }
-  else { const a = 0.32 + 0.1 * Math.sin(t * 0.35); _p.set(p.x + Math.sin(a) * 4.1, 0.95, p.z - Math.cos(a) * 4.1); _l.set(p.x, up ? 0.72 : 0.9, p.z); f = up ? 50 : 34; if (!up) { const s = 1.05; _l.x += s * Math.cos(a); _l.z += s * Math.sin(a); _p.x += s * 0.2; } }
+  else { const a = 0.32 + 0.1 * Math.sin(t * 0.35); _p.set(p.x + Math.sin(a) * 4.1, 0.95, p.z - Math.cos(a) * 4.1); _l.set(p.x, up ? 0.72 : 0.9, p.z); f = up ? 50 : 34; if (!up) { const s = -1.15; _l.x += s * Math.cos(a); _l.z += s * Math.sin(a); _p.x += s * 0.2; } }
   E.cam(_p, _l, k, f); E.focus = 8;
 }
 
@@ -327,13 +327,23 @@ $('leaveBtn').onclick = () => { sfx.click(); FR.close(); if (/[?&]from=sports/.t
 // tapping a gate over the net is the same as tapping its card
 addEventListener('pointerdown', (e) => { if (!FA.open || !CT || !CT.gates.on || e.target.closest('button, .screen')) return; let best = -1, bd = 46; for (let k = 0; k < 3; k++) { tmp.copy(CT.gates.at(k)).project(E.camera); const d = Math.hypot((tmp.x * 0.5 + 0.5) * innerWidth - e.clientX, (-tmp.y * 0.5 + 0.5) * innerHeight - e.clientY); if (d < bd) { bd = d; best = k; } } if (best >= 0 && FA.openFor() > 0.25) FA.pass(best); });
 
+// behind the loading screen: one picture through every lens the match will use, with the bubbles, the words and the plates on, so that nothing has to be built, sent to the graphics chip or painted for the
+// first time while he plays (without this the first PLAY and the podium stood still for a quarter to half a second)
+async function rehearse() {
+  const wait = () => new Promise((r) => { let d = 0; const g = () => { if (!d) { d = 1; r(); } }; requestAnimationFrame(g); setTimeout(g, 120); }), pic2 = async (n, x, o = {}) => { P.a.x = P.a.tx = x; P.a.z = P.a.tz = o.z || C.BASE; view(n, { force: true, x: x + 1.5, s: 1, ...o }); VIEW.t = o.t || 0; VIEW.fresh = true; E.step(0.02, frame); E.draw(); await wait(); };
+  try {
+    SOLO.score(); CT.gates.show(); E.step(0.3, frame); for (const x of [-2.4, 0, 2.4]) await pic2('play', x); CT.gates.hide(); UI.speed(100); E.banner('ACE!', '15 : 0', 300); E.pop('PERFECT!', tmp.set(0, 1.6, 0), 'perfect'); UI.part('Match point'); for (const x of [-0.7, 0.7]) await pic2('serve', x); for (const x of [-3, 3]) await pic2('dive', x, { near: true, s: Math.sign(x) }); await pic2('smash', 0.5, { z: 3 }); await pic2('over', 0.5, { z: 3 }); for (const t of [0.1, 1.7]) await pic2('match', 0.7, { t }); await pic2('win', 0.7); await pic2('rob', 0);
+    const done = podium(true, 1, 0, 'Foxino', 'Rob', 1, 1); for (const t of [0.3, 1.9, 2.3, 2.6, 3.2]) { POD.t = t; E.step(0.02, frame); E.draw(); await wait(); } podHide(); await done;
+  } catch (e) { console.warn('rehearse', e); } menu(); $('start').classList.add('hidden'); E.maxTris = 0;
+}
+
 // ---------- the frame
 let quiet = false; function frame(dt, rdt) { RT += rdt; later(); if ((SOLO.on || SOLO.ending || FR.on) && !HV.classList.contains('on')) { SND.music({ streak: E.combo, ask: FA.open, slow: E.timeScale }); quiet = false; } else if (!quiet) { quiet = true; SND.music(null); } movePlayers(dt); if (P.a.tick) P.a.tick(dt); moveBall(dt); lens(rdt); ring(); CT.update(dt, E.camera, B.mode === 'fly' ? ball : null); WD.update(rdt); FX.update(dt); FA.update(rdt); if (POD.on) POD.update(rdt); }
 (async () => {
   bar(12, 'Calling the players…'); P.a = mk('a'); P.b = mk('b');
   try { useRacket((await GL.loadAsync(new URL('./models2/racket.glb?v=1', import.meta.url).href)).scene, low); } catch (e) { console.warn('racket', e); }
   const [court, fox] = await Promise.all([makeCourt(E, { low, gltf: GL }), makeFox({ E, kit: 'violet' }), setOpponent('rob')]); CT = court; P.a.f = fox; fox.root.rotation.y = Math.PI; bar(70, 'Painting the lines…'); COURT.resetForServe('a'); menu(); $('start').classList.add('hidden'); POD = makePodium(E, { x: 0, z: 7.4, yaw: Math.PI, FX, hold: 6 }); frame(0.016, 0.016); E.step(0.016); FX.warm(); FA.warmFx(); SND.prepare(); await nameReady();
-  CT.near(true); await E.warm((t) => bar(90, t)); bar(100, 'Ready!'); E.run(frame, { menu: () => !$('start').classList.contains('hidden') }); $('loading').classList.add('gone'); const jc = (QS.get('join') || '').replace(/\D/g, '');
+  CT.near(true); await E.warm((t) => bar(90, t)); bar(96, 'The last practice balls…'); await rehearse(); bar(100, 'Ready!'); E.run(frame, { menu: () => !$('start').classList.contains('hidden') }); $('loading').classList.add('gone'); const jc = (QS.get('join') || '').replace(/\D/g, '');
   window.TN = { E, SOLO, FR, COURT, B, P, FA, UI, CT, FX, WD, VIEW, view, menu, C, THREE, POD, get RT() { return RT; }, ball, tick(d) { E.step(d, frame); }, step(s, d = 1 / 30) { for (let t = 0; t < s; t += d) E.step(d, frame); E.draw(); return [E.tris, E.calls]; } };
   if (LIST) { const fm = QS.get('friend'), room = QS.get('room'); FR.fixedName = (QS.get('name') || 'Player').slice(0, 12); if (MP.on) FR.viaMP_start(); else if (fm && room) { try { await FR.libsReady(); } catch (e) {} if (fm === 'host') FR.create(room); else FR.join(room); } else SOLO.start(); }
   else if (jc.length === 6) FR.open(jc); else $('start').classList.remove('hidden');
