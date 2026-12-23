@@ -106,7 +106,7 @@ def hotcold(near=True):
     for i, (th, el, h, w, le) in enumerate(((78, 66, 2.4, 0.56, 0), (46, 56, 1.7, 0.47, 14), (112, 54, 1.8, 0.50, -10), (22, 66, 1.3, 0.42, -12), (84, 40, 1.3, 0.42, 20)) if near else ((78, 62, 2.4, 0.8, 0),)):
         ice.append(put(turned([(w * 0.86, -0.35), (w, h * 0.72), (0, h * 1.12)], G((ICEB if i % 2 else ICEA, 'shell'), (SNOW, 'shell')), 6 if near else 4, 20).turn(rot('z', le)), th, el, Rh, 17 * i))
     if near:
-        ig = [ball(0.72, 10, 3, lo=0, hi=90, col=SNOW, mat='shell').move(0, -0.05, 0), tube([(0, 0.05, 0.45), (0, 0.05, 0.95)], 0.40, 8, col=FROST, mat='shell', caps=False), turned([(0, 0), (0.33, 0)], G((DARK, dk)), 7).flip().turn(rot('x', 90)).move(0, 0.08, 0.93)]; ice.append(put(join(ig), 60, 2, Rh, 0))
+        ig = [ball(0.72, 10, 3, lo=-16, hi=90, col=SNOW, mat='shell').move(0, -0.02, 0), tube([(0, 0.05, 0.45), (0, 0.05, 0.95)], 0.40, 8, col=FROST, mat='shell', caps=False), turned([(0, 0), (0.33, 0)], G((DARK, dk)), 7).flip().turn(rot('x', 90)).move(0, 0.08, 0.93)]; ice.append(put(join(ig), 60, 2, Rh, 0))
     for nm, L, sg in (('Hot_fire', fire, -1), ('Hot_ice', ice, 1)):
         for q in L[1:]: q.P[..., 0] = sg * np.maximum(sg * q.P[..., 0], 0.012 if q.P[..., 0].max() * sg < 0 or np.abs(q.P[..., 0]).max() > 0.7 else -0.4)
         N.append(dict(name=nm, parent='Hot', at=hinge.tolist(), mesh=low(join(L), 0.84, -4, 1).move(*-hinge).turn(rot('y', sg * B))))
@@ -158,7 +158,7 @@ def cargo(near=True):
     P = [(-22, 44, 1.6, 1.2, 1.4, 0), (-3, 58, 1.3, 1.0, 1.3, 1), (-58, 32, 1.6, 1.4, 1.6, 2), (-60, 2, 1.4, 1.1, 1.5, 0), (-88, 22, 1.8, 1.3, 1.5, 1), (-30, 12, 1.2, 0.9, 1.2, 1), (16, -10, 1.4, 1.1, 1.3, 0), (52, -30, 1.6, 1.2, 1.4, 2), (150, 34, 1.7, 1.3, 1.6, 0), (-128, 36, 1.6, 1.2, 1.5, 1), (-62, -36, 1.5, 1.2, 1.4, 1), (178, -18, 1.7, 1.3, 1.6, 1), (44, -8, 1.3, 1.0, 1.2, 1), (36, 56, 1.2, 0.9, 1.2, 2), (118, 44, 1.5, 1.2, 1.4, 0), (-160, 52, 1.4, 1.1, 1.3, 2), (112, -34, 1.5, 1.2, 1.5, 0)]
     if not near: P = P[:6] + P[7:10] + P[11:13] + P[14:15]
     CT = [(CARD, LEMON), (LEMON, PEARL), (PEARL, LEMON2)]
-    for i, (th, el, w, h, d, c) in enumerate(P): body.append(put(parcel(w, h, d, *CT[c], near), th, el, R0 - 0.22, rng.uniform(-25, 25)))
+    for i, (th, el, w, h, d, c) in enumerate(P): body.append(put(parcel(w, h, d, *CT[c], near), th, el, R0 - (0.22 if near else 0.50), rng.uniform(-25, 25)))
     if near:
         for i, k, c in ((0, 0.72, 2), (2, 0.74, 0), (4, 0.7, 2)): th, el, w, h, d, _ = P[i]; body.append(put(parcel(w * k, h * k, d * k, *CT[c], near).turn(rot('y', 24)), th, el, R0 - 0.24 + h))
     N.append(dict(name='Cargo_body', parent='Cargo', mesh=join(body)))
@@ -167,7 +167,7 @@ def cargo(near=True):
     if near:
         r = [parcel(1.0 * s, 0.8 * s, 1.0 * s, *CT[i % 3], near, True).turn(rot('x', rng.uniform(-40, 40)) @ rot('z', rng.uniform(-40, 40))).move(6.9 * np.sin(a), rng.uniform(-0.3, 0.3), 6.9 * np.cos(a)) for i, (a, s) in enumerate(((-1.0, 1.0), (2.2, 1.1), (3.6, 0.9)))]
         N.append(dict(name='Cargo_ring', parent='Cargo', at=[0, 0, 0], rot=quat(rot('x', 12) @ rot('z', -10)), mesh=join(r)))
-    return N + pad('Cargo', LEMON, -2.2, (0, -2.4, 3.5), near, z=8.0)
+    return N + pad('Cargo', LEMON, -2.2, (0, -2.0, 3.1), near, z=8.0)
 
 
 # ---------- 4: SKY RAIL CITY. A ball of glass towers with a rail all round it and a hover train
@@ -259,7 +259,7 @@ def ocean(near=True):
     if near:
         rng = np.random.default_rng(3); bub = [ball(r, 8, 5, col=hexc(0xDDF1FF), mat='shell').move(*(way(th, e) * d)) for th, e, d, r in ((66, 20, 5.9, 0.50), (52, 34, 6.0, 0.30))]
         N.append(dict(name='Ocean_ring', parent='Ocean', mesh=join(bub)))
-    return N + pad('Ocean', CORAL, -2.0, (0, -3.0, 4.2), near, out=lambda a: 1 + 0.05 * np.cos(np.radians(a * 10)), floor=SHELLP, z=8.2)
+    return N + pad('Ocean', CORAL, -2.0, (0, -3.0, 3.7), near, out=lambda a: 1 + 0.05 * np.cos(np.radians(a * 10)), floor=SHELLP, z=8.2)
 
 
 # ---------- 6: THE GIANT'S WORKSHOP. The hand of the sleeping giant holds the ball, on top his box of tools
@@ -280,7 +280,7 @@ def giant(near=True):
     # the box of tools
     bx = [rbox(3.9, 1.35, 1.9, 0.22, 1, GOLD, 'colour', '-y').move(0, 0.675, 0)]
     if near:
-        bx += [brick(3.4, 0.06, 1.45, DARK, 'dark').move(0, 1.34, 0), rbox(4.0, 0.26, 2.0, 0.08, 1, PEARL, 'shell').move(0, 0.52, 0), rbox(0.66, 0.60, 0.22, 0.08, 1, METAL, 'metal').move(0, 0.86, 0.98), rbox(3.9, 0.22, 1.0, 0.09, 1, GOLD, 'colour').turn(rot('x', -58)).move(0, 1.72, -1.18)]
+        bx += [brick(3.4, 0.06, 1.45, DARK, 'dark').move(0, 1.34, 0), rbox(4.0, 0.26, 2.0, 0.08, 1, PEARL, 'shell').move(0, 0.52, 0), rbox(0.66, 0.60, 0.22, 0.08, 1, METAL, 'metal').move(0, 0.86, 0.98), rbox(3.9, 0.22, 1.0, 0.09, 1, GOLD, 'colour').turn(rot('x', 58)).move(0, 1.70, -1.14)]
         bx.append(tube(smoothpath([(-1.72, 1.20, 0), (-1.60, 2.25, 0), (-1.1, 2.62, 0), (1.1, 2.62, 0), (1.60, 2.25, 0), (1.72, 1.20, 0)], 9), 0.13, 6, col=DARK, mat='dark', caps=False))
         sp = join([rbox(0.34, 2.2, 0.20, 0.08, 1, METAL, 'metal', '-y').move(0, 1.1, 0), join([turned([(0.27, -0.11), (0.56, -0.11), (0.56, 0.11), (0.27, 0.11), (0.27, -0.11)], [(METAL, 'metal')] * 4, 9, 30, None, 38, 322)] + [grid(np.array([[(q * np.sin(a), y, q * np.cos(a)) for q in (0.27, 0.56)] for y in (-0.11, 0.11)]), col=METAL, mat='metal', out=lambda p, a=a, k=k: np.broadcast_to([k * np.cos(a), 0, -k * np.sin(a)], p.shape)) for a, k in ((np.radians(38), -1), (np.radians(322), 1))]).turn(rot('x', 90) @ rot('y', 180)).move(0, 2.55, 0)]); bx.append(sp.turn(rot('z', 13)).move(-0.85, 1.15, 0.12))
         bx.append(join([tube([(0, 0, 0), (0, 1.9, 0)], np.array([0.13, 0.15]), 6, col=RED, mat='colour'), rbox(1.15, 0.50, 0.50, 0.12, 1, METAL, 'metal').move(0, 2.05, 0)]).turn(rot('z', -14)).move(0.55, 1.1, -0.1))
@@ -293,11 +293,11 @@ def giant(near=True):
     d = unit(np.array([0.35, -1.0, -0.35])); w = w.turn(to(d)).move(*(np.array([0.1, -5.1, -0.7]))); body.append(w); body.append(e.flip().turn(to(d)).move(*(np.array([0.1, -5.1, -0.7]) + d * (2.7 if near else 2.6))))
     for th in (-14, 14, 176) if near else (): body.append(put(turned([(0.62, -0.10), (0.56, 0.12), (0.42, 0.10), (0, 0.06)], [(GOLD, 'colour'), (GOLD, 'colour'), (LIGHT, 'glow')], 10, 40), th, 26, Rb))
     N.append(dict(name='Giant_body', parent='Giant', mesh=join(body)))
-    for i, (th, l0, l1, rr) in enumerate(((-36, -48, 16, 0.70), (-70, -50, 28, 0.78), (-104, -50, 28, 0.76), (-138, -48, 16, 0.68))):
+    for i, (th, l0, l1, rr) in enumerate(((-36, -54, 16, 0.70), (-70, -52, 28, 0.78), (-104, -52, 28, 0.76), (-138, -54, 16, 0.68))):
         m, o = digit(rr, l0, l1, near); R = rot('y', th); N.append(dict(name='Giant_finger_%d' % (i + 1), parent='Giant', at=(R @ o).tolist(), rot=quat(R), mesh=m.move(*-o)))
     m, o = digit(0.86, -50, 12, near); R = rot('y', 52); N.append(dict(name='Giant_thumb', parent='Giant', at=(R @ o).tolist(), rot=quat(R), mesh=m.move(*-o)))
     if near: g = gear(1.15, 0.42, 7, METAL, GOLD, mat='metal', tooth=0.22); N.append(dict(name='Giant_gear', parent='Giant', at=[2.45, y + 1.05, 0.55], rot=quat(rot('y', -20) @ rot('x', 90)), mesh=g))
-    return N + pad('Giant', GOLD, -2.5, (0, -1.9, 3.3), near)
+    return N + pad('Giant', GOLD, -2.5, (0, -1.5, 2.9), near)
 
 
 # ---------- 7: NEON CANYON. A ball of rock in layers, one straight canyon right through its middle with signs of light on both walls, gliders fly through, two rings of light
@@ -356,7 +356,7 @@ def neon(near=True):
     Rg = 4.1; L = []
     for a in (150, 196, 258, 30) if near else (160, 262): q = np.radians(a); L.append(glider(near).scale(1.15).turn(rot('x', a) @ rot('z', 180)).move(0, Rg * np.cos(q), Rg * np.sin(q)))
     N.append(dict(name='Neon_gliders', parent='Neon', at=[0, 4.15, 0], mesh=join(L)))
-    return N + pad('Neon', BERRYR, -2.3, (0, -2.7, 3.2), near, floor=SANDY, z=8.3)
+    return N + pad('Neon', BERRYR, -2.3, (0, -2.7, 2.7), near, floor=SANDY, z=8.3)
 
 
 # ---------- 8: THE GRUMPY CLOCKWORK. The planet is a clock with a face: heavy brows, the hands are his moustache, toothed wheels behind him
@@ -383,8 +383,8 @@ def clock(near=True):
     for nm, at, R, d, t, col in G if near else G[:2]: N.append(dict(name=nm, parent='Clock', at=list(at), rot=quat(rot('x', 90)), mesh=gear(R, d, t if near else (11 if R > 3 else 5), col, ROYAL, near, 'metal' if col is METAL else 'colour', 0.13 if R > 3 else 0.24, (3.7 if near else 3.3) if R > 3 else 0)))
     if near:
         N.append(dict(name='Clock_hammer', parent='Clock', at=[0, 4.35, 0], mesh=join([tube([(0, 0, 0), (0, 1.55, 0)], 0.10, 5, col=METAL), rbox(0.9, 0.42, 0.42, 0.14, 1, ROYAL, 'colour').move(0, 1.62, 0)])))
-        N.append(dict(name='Clock_key', parent='Clock', at=[0, 0, -4.2], rot=quat(rot('x', -90)), mesh=join([tube([(0, -0.2, 0), (0, 1.3, 0)], 0.20, 5, col=METAL, caps=False)] + [ringof(0.66, 0.20, 10, 4, BRASS, 'colour').turn(rot('x', 90)).move(q * 0.80, 1.75, 0) for q in (1, -1)]).turn(rot('y', 90))))
-    return N + pad('Clock', BRASS, -3.3, (0, -3.3, 2.6), near, out=lambda a: 1 + 0.07 * np.sign(np.cos(np.radians(a * 10))), floor=PEARL, z=7.9)
+        N.append(dict(name='Clock_key', parent='Clock', at=[0, 0, -4.2], rot=quat(rot('x', -90)), mesh=join([tube([(0, -0.2, 0), (0, 1.3, 0)], 0.20, 5, col=METAL, caps=False)] + [ringof(0.66, 0.20, 10, 4, BRASS, 'colour').turn(rot('x', 90)).move(q * 0.72, 1.70, 0) for q in (1, -1)]).turn(rot('y', 90))))
+    return N + pad('Clock', BRASS, -3.3, (0, -2.5, 1.9), near, out=lambda a: 1 + 0.07 * np.sign(np.cos(np.radians(a * 10))), floor=PEARL, z=7.9)
 
 
 ALL = [hotcold, cargo, city, ocean, giant, neon, clock]
