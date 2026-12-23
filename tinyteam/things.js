@@ -8,10 +8,10 @@
 //   const S = station(G, { x, y, z, near, ask(seed), done(first) }); S.update(dt)                                                          one has the word, the other one two pictures over two buttons
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-import { part, geoOf, matOf, hexOf } from './parts.js?v=5';
-import { pic, rng, opposites, action } from './words.js?v=5';
+import { part, geoOf, matOf, hexOf } from './parts.js?v=6';
+import { pic, rng, opposites, action } from './words.js?v=6';
 import { WHO } from './ui.js?v=5';
-import { LOOK, KIND } from './tones.js?v=3';
+import { LOOK, KIND } from './tones.js?v=4';
 import { kindOf, LIGHT } from './look.js?v=4';
 import { makeClay } from './clay.js?v=4';
 import { carpetPic } from './carpets.js?v=1';
@@ -143,7 +143,7 @@ export function machines(G, o) {
   const no = (G.data._ma = (G.data._ma || 0) + 1), id = 'ma' + no, y = o.y || 0, gap = o.gap ?? 2.1, L = G.shuffle(o.list), T = { state: 'idle', reader: no % 2 ? 'a' : 'b', tries: 0, first: false, q: null, right: -1 }, used = [], warm = { a: -1, b: -1 };
   const K = L.map(([kind, color], i) => {
     const [verb, word, size] = DO[kind], x = o.x + ((L.length - 1) / 2 - i) * gap, z = o.z, foot = y + 0.42, st = [G.cyl({ x, y, z, r: 0.84, h: 0.42, color: LOOK.stand, look: KIND.stand, round: 0.08, seg: 24, safe: false, cam: false }), G.cyl({ x, y, z, r: 0.6, h: 1.7, mesh: false, cam: false, safe: false })]; let g;
-    if (kind === 'rope') { g = G.add(new THREE.Group()); g.position.set(x, foot, z); const m = G.mat(KIND.dot, { vertexColors: true }), post = mergeGeometries([G.paint(new THREE.CylinderGeometry(0.07, 0.1, 2.05, 10).translate(0, 1.02, 0.35), LOOK.post), G.paint(new THREE.CylinderGeometry(0.05, 0.05, 0.6, 8).rotateX(Math.PI / 2).translate(0, 2, 0.08), LOOK.post)]), h = new THREE.Group(); h.add(new THREE.Mesh(mergeGeometries([G.paint(new THREE.CylinderGeometry(0.035, 0.035, 1.1, 8).translate(0, 1.5, -0.2), LOOK.cord), G.paint(new THREE.SphereGeometry(0.2, 14, 10).scale(1, 1.25, 1).translate(0, 0.8, -0.2), hexOf(color)), G.paint(new THREE.TorusGeometry(0.15, 0.05, 8, 16).rotateX(Math.PI / 2).translate(0, 1.03, -0.2), hexOf(color))]), m)); g.add(new THREE.Mesh(post, m), h); G.shade(g, [{ t: 'cyl', r: 0.1, h: 2.1, z: 0.35 }]); g.userData.move = { pull: h }; }
+    if (kind === 'rope') { g = G.add(new THREE.Group()); g.position.set(x, foot, z); const m = G.mat(KIND.dot, { vertexColors: true }), m1 = G.mat(KIND.dot, { vertexColors: true, pure: 1 }), post = mergeGeometries([G.paint(new THREE.CylinderGeometry(0.07, 0.1, 2.05, 10).translate(0, 1.02, 0.35), LOOK.post), G.paint(new THREE.CylinderGeometry(0.05, 0.05, 0.6, 8).rotateX(Math.PI / 2).translate(0, 2, 0.08), LOOK.post)]), h = new THREE.Group(); h.add(new THREE.Mesh(mergeGeometries([G.paint(new THREE.CylinderGeometry(0.055, 0.055, 1.1, 8).translate(0, 1.5, -0.2), hexOf(color)), G.paint(new THREE.SphereGeometry(0.2, 14, 10).scale(1, 1.25, 1).translate(0, 0.8, -0.2), hexOf(color)), G.paint(new THREE.TorusGeometry(0.15, 0.05, 8, 16).rotateX(Math.PI / 2).translate(0, 1.03, -0.2), hexOf(color))]), m1)); g.add(new THREE.Mesh(post, m), h);   /* (pure: the colour is a word in the task, look.js) */ G.shade(g, [{ t: 'cyl', r: 0.1, h: 2.1, z: 0.35 }]); g.userData.move = { pull: h }; g.userData.name = kind; g.userData.color = color; }
     else g = put(G, kind === 'box' ? 'chest' : kind, { x, y: foot, z, yaw: kind === 'box' || kind === 'fan' ? Math.PI : 0, size, color, solid: false, lite: kind === 'switch' ? 0 : 1 });
     G.veil(g); return { i, kind, color, x, z, g, st, y0: g.position.y, s0: st[0].position.y, say: action(verb, word, color), it: `the ${color} ${word}`, at: -1, no: 0, big: 0, s: g.scale.x, m: Object.values(g.userData.move)[0], p0: Object.values(g.userData.move)[0].position.y }; });
   const cards = () => { G.quiet = T.state === 'ask' && !T.nap; if (T.state !== 'ask' || T.nap) { G.tell('a', null); G.tell('b', null); return; } const r = T.reader, d = G.other(r), tag = o.goal || 'FIND THE MACHINE', q = K[T.right].say; G.tell(r, `Say to ${WHO[d]}: <b>${q.text}</b>${T.tries ? ` <span style="font-size:2em;line-height:0;vertical-align:middle">${q.html}</span>` : ''}`, { tag }); G.tell(d, `Listen to ${WHO[r]}! Press the <b>hand</b> at the right machine.`, { tag }); };
