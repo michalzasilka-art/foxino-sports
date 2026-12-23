@@ -79,6 +79,18 @@ def chip(rs, C, size, lo=0.06, hi=0.40):
     return (n, z) if z > mid @ n + 0.05 else None
 
 
+def whole(rs, b):
+    """a slab in one piece: tilted planes and broken corners, nothing goes through it"""
+    pl = [(unit(n), float(d) / np.linalg.norm(n)) for n, d in b.planes]
+    V = np.concatenate([P for _, P in stone.solid(pl)])
+    more = [q for n, d in pl for q in facets(rs, V, n, d, 1.1, 0.8)] + [q for q in (chip(rs, V, 1.1) for _ in range(5)) if q]
+    for L in (pl + more, pl):
+        c = Cell(L, 0.06, b.tone, rs.randint(4), 0)
+        if c.ok(0.2):
+            return [c]
+    return []
+
+
 def split(rs, b, lo, dip, size=1.0, gap=0.03, chips=1.0, inset=1.0, steps=0.34, wide=1.25, deep=0.115, mids=0.45, tones=4, wear=0.10):
     """today's block b -> Cells: two to five big columns that end at different heights, each broken across once or twice; some of their blocks break again into middle ones. Splinters are not made here (they stand at the foot and in the clefts).
     lo(x, z) -> height under which nobody sees it; dip = the way it breaks across (unit vector); size = metres of a middle block; steps = how much lower the outer columns may end; deep = depth of the fine cracks"""
@@ -422,9 +434,9 @@ def paint(R, P, N, cid, A, seed, warm, light, y0, y1, wall=None):
     col = lerp(np.broadcast_to(COOL * 0.62, P.shape), col, 0.16 + 0.84 * A)
     sky = 0.80 + 0.42 * np.clip(N @ stone.SKY * 0.5 + 0.5, 0, 1)
     if wall is not None:                                                                # the planes of a wall part from each other in the shade too: what turns up or to one side is lighter, the rest darker
-        g = np.cross(UP, wall)
-        g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-6
-        r = np.einsum("ij,ij->i", N - wall, 0.80 * g + 0.60 * UP)
+        along = np.cross(UP, wall)
+        along /= np.linalg.norm(along, axis=1, keepdims=True) + 1e-6
+        r = np.einsum("ij,ij->i", N - wall, 0.80 * along + 0.60 * UP)
         sky = sky * (1 + 1.05 * np.clip(r, -0.36, 0.40) * sst(0.25, 0.6, np.hypot(wall[:, 0], wall[:, 2])))
     return col * (sky * g("tint", 1.0) * (0.86 + 0.30 * h) * (0.95 + 0.10 * noise(P[:, 0] / 1.9, P[:, 1] / 1.1, P[:, 2] / 1.9, seed)))[:, None]
 
@@ -556,23 +568,27 @@ def under_ledges(rs, R, P, N, T, n, long=(0.25, 1.3), wide=(0.045, 0.10), ok=Non
     return out
 
 
-def seen(P, N, eyes, slack=0.0):
-    """can some lens look at this place at all (its front side)?"""
+def seen(P, N, eyes, slack=0.0, past=0.0):
+    """can some lens look at this place at all (its front side)? past = so far round the edge the stone goes on (the sine of the angle): cut right at the edge one sees the cut close by, like teeth of a saw. Only for what stands near: from far away it keeps far too much"""
     ok = np.zeros(len(P), bool)
     for a in range(0, len(P), 40000):
         p, n = P[a:a + 40000], N[a:a + 40000]
-        ok[a:a + 40000] = ((n @ eyes.T) - np.einsum("ij,ij->i", p, n)[:, None] > slack).any(1)
+        far = np.sqrt(np.maximum((p * p).sum(1)[:, None] + (eyes * eyes).sum(1)[None] - 2 * p @ eyes.T, 0))
+        ok[a:a + 40000] = ((n @ eyes.T) - np.einsum("ij,ij->i", p, n)[:, None] > slack - past * far).any(1)
     return ok
 
 
 def rock(blocks, ground, seed, tris, snow_tris, vox=0.12, size=1.0, bury=0.7, dip=(0.22, -0.10), thick=0.6, warm=0.5, light=1.0, ice=0, paint_fn=None, mat="M_ToyStone", fine=True, limit=20, n_clefts=0, face=None, n_splinters=0,
-         gap=0.03, chips=1.0, inset=1.0, steps=0.34, wide=1.25, deep=0.115, mids=0.45, snow_ok=None, reach=((0.7, 0.35), (2.2, 0.45)), log=print, solids=(), eyes=None, keep=None, crumbs=2.0, under=None, keep_R=None, flat=(0.66, 0.90), less=None, ice_ok=None, wear=0.10, splinter_ok=None, free=None, relief=0.0, least=0.1):
+         gap=0.03, chips=1.0, inset=1.0, steps=0.34, wide=1.25, deep=0.115, mids=0.45, snow_ok=None, reach=((0.7, 0.35), (2.2, 0.45)), log=print, solids=(), eyes=None, keep=None, crumbs=2.0, under=None, keep_R=None, flat=(0.66, 0.90), less=None, ice_ok=None, wear=0.10, splinter_ok=None, free=None, relief=0.0, least=0.1, past=0.0):
     """today's blocks -> [(material, mesh)]. eyes = all places of the lens (n, 3); fine=False: the lighter one for the middle distance"""
     rs = np.random.RandomState(seed)
     dip = unit((dip[0], 1.0, dip[1]))
     cells, low = [], under or ground                                                   # under(x, z) = the lowest snow there: so deep it is broken into blocks, below it stays plain
     lo1 = lambda x, z: float(np.min(low(np.array([x]), np.array([z])))) - min(bury, 1.0)
     for b in blocks:
+        if type(b).__name__ == "Roof":                                                  # a slab that lies across stays whole
+            cells += whole(rs, b)
+            continue
         cells += split(rs, b, lo1, dip, size * getattr(b, "size", 1.0), gap, chips, inset, steps=steps, wide=wide, deep=deep, mids=mids, wear=wear)
     holes = clefts(np.random.RandomState(seed + 5), blocks, size, n_clefts, lo1, face, least) if n_clefts else []
     if n_splinters and fine:
@@ -610,7 +626,7 @@ def rock(blocks, ground, seed, tris, snow_tris, vox=0.12, size=1.0, bury=0.7, di
         if keep is not None:
             o |= ~np.asarray(keep(P))
         if E is not None:
-            o |= ~seen(P, R.g.grad(P, 1.5), E, -0.25)
+            o |= ~seen(P, R.g.grad(P, 1.5) if fine or not relief else wall(P), E, -0.25, past)        # (the light step: whole sides stay or go. Patch by patch it would be full of slits)
         return o
     P, T = M.surface(R.g, tris, off, 0.10 if fine else 0.6)
     fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
