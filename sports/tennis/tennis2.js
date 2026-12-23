@@ -170,7 +170,7 @@ const COURT = {
     else if (B.mode === 'fly' || B.mode === 'toss') B.queued = { w, k, ok, o };
     else if (k >= 0) doHit(w, k, ok, o);
   },
-  point(w, label, sub) { CT.gates.hide(); if (label) E.banner(label, sub || '', 1350, w === 'b'); CT.cheer(w === 'a' ? 1 : 0.55); CT.mood(0.14); if (w === 'a') SND.cheer(label === 'GAME!' ? 1.1 : 0.75); else SND.clap(0.6, 1.6); crowd(0.3); after(1.3, () => crowd(0.16)); for (const k of ['a', 'b']) if (P[k].f && !P[k].free) { P[k].aim = null; if (!P[k].f.busy || /ready|fore|back/.test(P[k].f.name)) { if (k === w) P[k].f.play('fist'); else P[k].mood = 'sad'; } } COURT.pointN++; },
+  point(w, label, sub) { CT.gates.hide(); if (label) E.banner(label, sub || '', 1350, w === 'b'); CT.cheer(w === 'a' ? 1 : 0.55); CT.mood(0.14); if (w === 'a') SND.cheer(label === 'GAME!' ? 1.1 : 0.75); else SND.clap(0.6, 1.6); crowd(0.3); after(1.3, () => crowd(0.16)); for (const k of ['a', 'b']) if (P[k].f && !P[k].free) { P[k].aim = null; if (!P[k].f.busy || /ready|fore|back/.test(P[k].f.name)) { if (k === w) P[k].f.play('fist'); else if (P[k].kind === 'rob' && w === 'a' && /ACE|WINNER|SMASH|GAME/.test(label || '')) P[k].f.play('wow'); else P[k].mood = 'sad'; } } COURT.pointN++; },
   idle() { UI.score(null); CT.gates.hide(); FA.reset(); ASKT.on = false; this.resetForServe('a'); },
 };
 

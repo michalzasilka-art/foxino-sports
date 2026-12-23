@@ -1,5 +1,5 @@
 // TENNIS 2 · the players (Coder 3, 23 Dec 2026): Foxino (his football body, in the poster's tennis colours), a second Foxino in orange (a friend) and Rob the robot, each with a racket.
-// Every figure is used the same way, whether its moves come from this file (keys below) or from a Blender lane's clips (foxino-tennis.glb, rob-tennis.glb):
+// Every figure is used the same way, whether its moves come from this file (Foxino: keys below) or from a Blender lane's clips (Rob: rob-tennis.glb):
 //   const f = await makeFox({ E, kit: 'violet' });   const r = await makeRobot({ E });
 //   f.play('fore', { at, speed });   a move that ends by itself: then he goes back to the loop set with f.loop('side_L')
 //   f.loop(name)                     what he does when nothing is played: ready, side_L, side_R, run, aim_fore, aim_back, bounce, win, sad, stand
@@ -8,7 +8,6 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { loadFoxino } from '/penalty/foxino-glb.js?v=3';
 import { blankPose as foxPose, POSES } from '/penalty/foxino.js';
-import { blankPose as robPose } from '/penalty/rob.js';
 import { applyToy, toyMaterial, paint } from '../toy/toykit.js?v=3';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, PI = Math.PI;
@@ -155,59 +154,25 @@ function smoothSkin(root) {
     const N = new Float32Array(P.count * 3); for (const [i, f0] of own) { f0.normalize(); const s = V(); for (const f of at.get(id(i))) { const l = f.length(); if (l > 0 && f.dot(f0) / l > 0.26) s.add(f); } if (s.lengthSq() === 0) s.copy(f0); s.normalize(); N.set([s.x, s.y, s.z], i * 3); } g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); });
 }
 
-// ---------- Rob's moves in a few keys: body = lean, turn, side; R / L = the upper arms' directions, eR / eL = the elbows
-const aim = (x, y, z) => { d1.set(x, y, z).normalize(); qa.setFromUnitVectors(DOWN, d1); e1.setFromQuaternion(qa, 'ZXY'); return [e1.x, e1.y, e1.z]; };
-function rk(o = {}) {
-  const p = robPose(), ln = o.lean ?? 0.12, op = o.open ?? 0.2; p.body = [ln, o.turn || 0, o.side || 0]; p.head = [-ln * 0.6 + (o.nod || 0), -(o.turn || 0) * 0.7 + (o.look || 0), 0]; p.armR = aim(...(o.R || [-0.6, -0.4, 0.65])); p.elbowR = [o.eR ?? -0.7, 0, 0]; p.armL = aim(...(o.L || [0.6, -0.4, 0.65])); p.elbowL = [o.eL ?? -0.8, 0, 0];
-  p.legL = [o.lL ?? -0.15, 0, op]; p.legR = [o.lR ?? -0.15, 0, -op]; p.footL = [0.15, 0, -op]; p.footR = [0.15, 0, op]; p.air = o.air || 0; p.yaw = o.yaw || 0; p.rk = o.rk || [0.15, 0.8, 0.55]; p.roll = o.roll || 0; return p;
-}
-const rRDY = rk(), rCF = rk({ turn: -0.7, R: [-0.85, -0.05, -0.45], eR: -0.3, L: [0.4, -0.1, 0.9], rk: [-0.5, 0.7, -0.5] }), rCB = rk({ turn: 0.8, R: [0.6, -0.3, 0.5], eR: -0.5, L: [0.7, -0.3, -0.2], rk: [0.6, 0.65, -0.45] });
-const ROB = {
-  ready: { loop: 0.9, f: (t) => { const s = Math.sin(t / 0.9 * PI * 2); return rk({ side: 0.05 * s, air: 0.03 * Math.abs(s) }); } }, side: { loop: 0.5, f: (t, d) => { const s = Math.sin(t / 0.5 * PI * 2); return rk({ side: -0.12 * d + 0.04 * s, open: 0.24 + 0.16 * s, air: 0.05 * Math.abs(s) }); } },
-  aim_fore: { hold: 1, keys: [[0, rRDY], [0.5, rCF]] }, aim_back: { hold: 1, keys: [[0, rRDY], [0.5, rCB]] },
-  fore: { hit: 2, keys: [[0, rRDY], [0.22, rCF], [0.42, rk({ turn: 0.1, R: [-0.9, -0.05, 0.45], eR: -0.1, rk: [-0.8, 0.3, 0.5] })], [0.6, rk({ turn: 0.7, R: [0.4, 0.2, 0.9], eR: -0.6, rk: [0.6, 0.7, -0.2] })], [0.95, rRDY]] },
-  back: { hit: 2, keys: [[0, rRDY], [0.22, rCB], [0.42, rk({ turn: 0.0, R: [0.6, -0.1, 0.8], eR: -0.1, rk: [0.85, 0.25, 0.45] })], [0.6, rk({ turn: -0.7, R: [-0.7, 0.3, 0.6], eR: -0.5, rk: [-0.5, 0.8, 0.1] })], [0.95, rRDY]] },
-  serve: { hit: 3, keys: [[0, rRDY], [0.55, rk({ turn: -0.5, lean: -0.05, L: [0.3, 0.9, 0.4], eL: 0, R: [-0.8, -0.4, -0.5], rk: [-0.4, -0.4, -0.8], nod: -0.3 })], [0.9, rk({ turn: -0.7, lean: -0.15, L: [0.2, 0.95, 0.2], eL: 0, R: [-0.85, 0.35, -0.3], eR: -1.4, rk: [0.3, 0.4, -0.85], nod: -0.35 })],
-    [1.2, rk({ turn: 0.2, air: 0.15, L: [0.5, -0.5, 0.6], R: [-0.25, 0.96, 0.15], eR: 0, rk: [0, 0.96, 0.25], nod: -0.3 })], [1.4, rk({ turn: 0.7, lean: 0.3, R: [0.4, -0.4, 0.8], eR: -0.4, rk: [0.5, -0.7, 0.2] })], [1.9, rRDY]] },
-  reach: { hit: 2, keys: [[0, rRDY], [0.2, rk({ side: 0.2, lL: -0.4, lR: -0.6, R: [-0.8, -0.2, 0.3], rk: [-0.8, 0.3, 0.3] })], [0.5, rk({ roll: 0.62, side: -0.1, air: 0.1, open: 0.4, R: [-0.95, 0.25, 0.15], eR: 0, L: [0.8, 0.2, 0.2], rk: [-0.95, 0.25, 0.1] })], [0.9, rk({ roll: 0.7, open: 0.4, R: [-0.95, 0.1, 0.2], eR: 0, L: [0.8, -0.2, 0.2], rk: [-0.95, 0.1, 0.1] })], [1.4, rRDY]] },
-  miss: { keys: [[0, rCF], [0.2, rk({ turn: 0.6, R: [-0.5, 0.1, 0.9], rk: [-0.4, 0.5, 0.75] })], [0.45, rk({ turn: 0.6, yaw: 2.4, R: [0.4, 0.2, 0.9], L: [0.9, 0.2, 0], rk: [0.6, 0.7, 0] })], [0.8, rk({ yaw: 5.2, R: [-0.9, 0.2, 0.2], L: [0.9, 0.2, 0.2], rk: [-0.6, 0.7, 0.2] })], [1.05, rk({ yaw: 6.28, lean: 0.3, nod: 0.3 })], [1.6, rk({ yaw: 6.28 })]] },
-  oops: { loop: 2, f: (t) => rk({ lean: 0.16, turn: 0.1 * Math.sin(t * PI), L: [0.3, 1, 0.25], eL: -2.1, R: [-0.25, -1, 0.1], eR: -0.25, rk: [0, -0.7, 0.7], look: 0.3 * Math.sin(t * PI * 2), nod: 0.3 }) },
-  fist: { keys: [[0, rRDY], [0.3, rk({ L: [0.5, 0.2, 0.8], eL: -1.6, air: 0.08 })], [0.55, rk({ L: [0.6, -0.2, 0.7], eL: -1.6 })], [0.8, rk({ L: [0.5, 0.2, 0.8], eL: -1.6, air: 0.05 })], [1.2, rRDY]] },
-  win: { loop: 1.2, f: (t) => { const s = Math.sin(t / 1.2 * PI * 2); return rk({ lean: -0.04, turn: 0.35 * s, side: 0.08 * s, air: 0.12 * Math.abs(s), R: [-0.3, 1, 0.1], eR: 0, L: [0.85, 0.3 + 0.4 * s, 0.2], eL: -1, rk: [0.2 * s, 0.95, 0.2] }); } },
-  sad: { loop: 2.4, f: (t) => rk({ lean: 0.3, nod: 0.35, R: [-0.25, -1, 0.1], L: [0.25, -1, 0.1], eR: -0.1, eL: -0.1, rk: [0, -0.8, 0.6], look: 0.2 * Math.sin(t / 2.4 * PI * 2) }) },
-  stand: { loop: 2.8, f: (t) => rk({ lean: 0.02, L: [0.6, -0.8, 0.1], eL: -0.2, R: [-0.5, -0.8, 0.2], eR: -1, turn: 0.06 * Math.sin(t / 2.8 * PI * 2), rk: [0.2, 0.95, 0.1] }) },
-};
-export function robAt(name, t) {
-  let d = 0; if (/_[LR]$/.test(name)) { d = name.endsWith('L') ? 1 : -1; } const m = ROB[name] || ROB[bare(name)] || ROB.ready; if (m.f) return m.f(t % m.loop, d); const K = m.keys; let i = 0; while (i < K.length - 2 && t >= K[i + 1][0]) i++;
-  const p = mixPose(K[i][1], K[i + 1][1], sm((t - K[i][0]) / (K[i + 1][0] - K[i][0]))); if (d > 0 && /reach/.test(name)) { p.roll = -p.roll; [p.armL, p.armR] = [[p.armR[0], -p.armR[1], -p.armR[2]], [p.armL[0], -p.armL[1], -p.armL[2]]]; p.rk = [p.rk[0] * -0.5, 0.5, 0.6]; } return p;
-}
-const rDur = (n) => { const m = ROB[n] || ROB[bare(n)] || ROB.ready; return m.loop || m.keys[m.keys.length - 1][0]; }, rHit = (n) => { const m = ROB[n] || ROB[bare(n)]; return m && m.hit ? m.keys[m.hit][0] : 0; };
-
-// ---------- Rob: Blender C's model and clips (sports/models/rob2/, the same as in Penalties). His tennis moves are the keys above laid over his own ready stance, until rob-tennis.glb brings better
-// ones (clips named tn_fore, tn_serve …: each one that is there takes the place of its keys)
-const RKIND = { M_ToyShiny: 'shiny', M_ToyMetal: 'metal', M_Toy: 'plastic', M_ToyCloth: 'cloth', M_ToyGlow: 'glow' }, LOOP = { stand: 'idle', win: 'win', sad: 'sad', oops: 'oops' };
+// ---------- Rob: Blender C's tennis Rob (sports/models/rob2/rob-tennis.glb + .json): one skin in three levels of detail, six faces, all his moves as clips with the moment and the place of each hit.
+// The names here are the same as Foxino's; his own are tn_<name>
+const RKIND = { M_ToyShiny: 'shiny', M_ToyMetal: 'metal', M_Toy: 'plastic', M_ToyCloth: 'cloth', M_ToyGlow: 'glow' }, RNAME = { win: 'cheer', bounce: 'ready', smash: 'smash' };
 export async function makeRobot({ E, size = 1.72, low = false, gltf } = {}) {
-  const DIR = '/sports/models/rob2/', [J, g, T] = await Promise.all([fetch(`${DIR}rob.json?v=1`).then((r) => r.json()), gltf.loadAsync(`${DIR}rob.glb?v=1`), ROBCLIPS ? gltf.loadAsync(`${DIR}rob-tennis.glb?v=1`).catch(() => null) : null]), root = new THREE.Group(), body = new THREE.Group(), S = size / J.size.head_top; root.name = 'robot'; root.add(body); body.add(g.scene); body.scale.setScalar(S); E.scene.add(root); const racket = makeRacket('robot'); E.scene.add(racket);
+  const DIR = '/sports/models/rob2/rob-tennis', [J, g] = await Promise.all([fetch(`${DIR}.json?v=1`).then((r) => r.json()), gltf.loadAsync(`${DIR}.glb?v=1`)]), root = new THREE.Group(), S = size / J.size.head_top; root.name = 'robot'; g.scene.scale.setScalar(S); root.add(g.scene); E.scene.add(root); const racket = makeRacket('robot'); E.scene.add(racket);
   // parts: three levels of detail and the faces
   const N = {}, L = [[], [], []], FACE = {}, mats = {}; g.scene.traverse((o) => { if (o.name) N[o.name] = o; }); const part = (o) => { for (let p = o; p && p !== root; p = p.parent) if (/^(Body|Screen|Hatch|Heart|Face)/.test(p.name)) return p.name; return ''; };
   g.scene.traverse((o) => { if (!o.isMesh) return; const n = part(o), f = /^Face_([a-z]+)/.exec(n), l = +(/_LOD(\d)/.exec(n) || [0, 0])[1], k = RKIND[o.material.name] || 'plastic'; o.material = mats[k] || (mats[k] = toyMaterial(k, { vertexColors: true, keep: 1, kick: 0.4 })); o.frustumCulled = false; o.receiveShadow = false; o.castShadow = /^Body/.test(n); if (f) { o.visible = false; (FACE[f[1]] = FACE[f[1]] || []).push(o); } else L[l].push(o); });
-  let lod = -1, face = '', want = 'happy', blink = 2; const setLod = (k) => { if (k !== lod) { lod = k; L.forEach((a, i) => { for (const o of a) o.visible = i === k; }); } }, setFace = (f) => { if (f !== face && FACE[f]) { for (const k in FACE) for (const o of FACE[k]) o.visible = k === f; face = f; } }; setLod(0); setFace('happy');
-  // the clips, read by hand
-  const clips = {}; for (const [src, info] of [[g, J.clips], [T, null]]) if (src) for (const c of src.animations) clips[c.name] = { len: (info && info[c.name] && info[c.name].length) || c.duration, loop: !info || !info[c.name] || info[c.name].loop, tr: c.tracks.map((t) => { const [n, p] = t.name.split('.'); return { o: N[n], q: p === 'quaternion', p, f: t.createInterpolant() }; }).filter((t) => t.o && t.p !== 'scale') };
-  const set = (n, t) => { const c = clips[n]; t = c.loop ? ((t % c.len) + c.len) % c.len : cl(t, 0, c.len - 1e-3); for (const r of c.tr) { const v = r.f.evaluate(t); if (r.q) r.o.quaternion.fromArray(v).normalize(); else r.o.position.fromArray(v); } };
-  const bones = J.bones.map((n) => N[n]), was = bones.map((b) => ({ q: b.quaternion.clone(), p: b.position.clone() })), v = V(), h = V(), R = body.rotation, eu = new THREE.Euler(), q = new THREE.Quaternion(), turn = (b, x, y, z, o = 'XYZ') => { if (N[b]) N[b].quaternion.multiply(q.setFromEuler(eu.set(x, y, z, o))); }, put = (b, x, y, z, o = 'XYZ') => { if (N[b]) N[b].quaternion.setFromEuler(eu.set(x, y, z, o)); };
-  const F = common({ root, racket, kind: 'rob', bones: N }, (n) => (clips['tn_' + n] ? clips['tn_' + n].len : rDur(n))); const clipOf = (n) => (clips['tn_' + n] ? 'tn_' + n : LOOP[n] && clips[LOOP[n]] ? LOOP[n] : '');
-  Object.assign(F, { setKit() {}, face(k) { want = k; },
-    // name at second t: a whole clip, or his ready stance with the key pose laid over it; everything glides there with speed k
+  let lod = -1, face = '', blink = 2; const setLod = (k) => { if (k !== lod) { lod = k; L.forEach((a, i) => { for (const o of a) o.visible = i === k; }); } }, setFace = (f) => { if (f !== face && FACE[f]) { for (const k in FACE) for (const o of FACE[k]) o.visible = k === f; face = f; } }; setLod(0); setFace('happy');
+  // the clips, read by hand: every joint glides from where it was
+  const clips = {}; for (const c of g.animations) clips[c.name] = { len: (J.clips[c.name] || {}).length || c.duration, loop: !!(J.clips[c.name] || {}).loop, i: J.clips[c.name] || {}, tr: c.tracks.map((t) => { const [n, p] = t.name.split('.'); return { o: N[n], q: p === 'quaternion', f: t.createInterpolant(), s: p === 'scale' }; }).filter((t) => t.o && !t.s) };
+  const of = (n) => (clips['tn_' + (RNAME[n] || n)] ? 'tn_' + (RNAME[n] || n) : 'tn_ready'), bones = J.bones.map((n) => N[n]).filter(Boolean), was = bones.map((b) => ({ q: b.quaternion.clone(), p: b.position.clone() })), v = V();
+  const F = common({ root, racket, kind: 'rob', bones: N }, (n) => clips[of(n)].len); Object.assign(F, { setKit() {}, clips,
     pose(name, t, k, dt) {
-      const a = k === Infinity ? 1 : 1 - Math.exp(-k * dt), c = clipOf(name); let p = null; if (c) set(c, t); else { p = robAt(name, t); set('ready', E.T || 0); const [ln, tw, sd] = p.body, step = /side|run/.test(name) ? Math.sin(t / 0.5 * PI * 2) : 0; turn('Spine', (ln - 0.12) * 0.5, tw * 0.45, sd * 0.5); turn('Chest', (ln - 0.12) * 0.5, tw * 0.55, sd * 0.5); turn('Head', p.head[0] + 0.07, p.head[1], p.head[2]);
-        put('ArmR', ...p.armR, 'ZXY'); put('ForeR', ...p.elbowR); put('ArmL', ...p.armL, 'ZXY'); put('ForeL', ...p.elbowL); put('HandR', 0, 0, 0); put('FingersR', -1.35, 0, 0); put('TipsR', -1.2, 0, 0); put('HandL', 0, 0.5, 0); put('FingersL', -0.5, 0, 0); if (step) { turn('ThighL', -0.25 * Math.max(0, step), 0, 0.2 * step); turn('ThighR', -0.25 * Math.max(0, -step), 0, 0.2 * step); turn('ShinL', 0.4 * Math.max(0, step), 0, 0); turn('ShinR', 0.4 * Math.max(0, -step), 0, 0); } const op = p.legL[2] - 0.2; if (op > 0.05) { turn('ThighL', 0, 0, op); turn('ThighR', 0, 0, -op); } }
+      const a = k === Infinity ? 1 : 1 - Math.exp(-k * dt), c = clips[of(name)]; t = c.loop ? ((t % c.len) + c.len) % c.len : cl(t, 0, c.len - 1e-3); for (const r of c.tr) { const x = r.f.evaluate(t); if (r.q) r.o.quaternion.fromArray(x).normalize(); else r.o.position.fromArray(x); }
       bones.forEach((b, i) => { const w = was[i]; if (a < 1) { b.quaternion.copy(w.q.slerp(b.quaternion, a)); b.position.copy(w.p.lerp(b.position, a)); } w.q.copy(b.quaternion); w.p.copy(b.position); });
-      const o = p || { air: 0, yaw: 0, roll: 0, rk: /win/.test(name) ? [0.1, 0.95, 0.2] : /idle|stand/.test(name) ? [-0.25, 0.6, 0.75] : [0, -0.6, 0.8] }; F.air += ((o.air || 0) - F.air) * a; body.position.y = F.air; let d = (o.yaw || 0) - R.y; d = Math.atan2(Math.sin(d), Math.cos(d)); R.y += d * a; R.z += ((o.roll || 0) - R.z) * a; root.updateMatrixWorld(true);
-      const rr = N.RacketR; if (c && rr && /^tn_/.test(c)) { rr.getWorldPosition(racket.position); rr.getWorldQuaternion(racket.quaternion); racket.scale.setScalar(1.12 * racket.userData.k); racket.visible = root.visible; } else { F.rk.lerp(v.set(...o.rk).normalize(), a).normalize(); N.HandR.localToWorld(h.set(...J.hand.palm)); hold(racket, h, F.rk, body, root, 1.12); } },
-    update(dt) { F.tick(dt); const n = F.name || F.base, m = ROB[n]; F.pose(n, F.name ? F.t : m && m.hold ? Math.min(F.bt, rDur(n)) : F.bt, F.name ? 26 : 11, dt); const f = /oops|sad|miss/.test(n) ? (/miss/.test(n) ? 'surprise' : 'sad') : /win|fist/.test(n) ? 'laugh' : /ready|side|aim|fore|back|serve|reach/.test(n) ? 'focus' : want; blink -= dt; if (blink < -0.12) blink = 2 + 2.4 * Math.random(); setFace(blink < 0 && (f === 'happy' || f === 'focus') ? 'blink' : f);
+      root.updateMatrixWorld(true); N.RacketR.getWorldPosition(racket.position); N.RacketR.getWorldQuaternion(racket.quaternion); racket.scale.setScalar(S * 1.12); racket.visible = root.visible; },
+    update(dt) { F.tick(dt); const n = F.name || F.base, c = clips[of(n)], i = c.i; F.pose(n, F.name ? F.t : F.bt, F.name ? 26 : 12, dt); let f = i.face || 'happy'; if (i.happy != null && F.t > i.happy) f = 'happy'; if (i.sad != null && F.t > i.sad) f = 'sad'; blink -= dt; if (blink < -0.12) blink = 2 + 2.4 * Math.random(); setFace(blink < 0 && (f === 'happy' || f === 'focus') ? 'blink' : f);
       root.getWorldPosition(v); const tall = size / (2 * v.distanceTo(E.camera.position) * Math.tan(E.camera.fov * PI / 360)); setLod(tall > (low ? 0.34 : 0.24) ? 0 : tall > 0.05 ? 1 : 2); }, aimAt() {},
-    head(o) { return N.Head.getWorldPosition(o); }, hand(o) { return N.HandL.localToWorld(o.set(...J.hand.palm)); } });
-  for (const n of ['fore', 'back', 'serve', 'reach_R', 'reach_L']) { const t = clips['tn_' + n] && T && T.userData && T.userData.hits ? T.userData.hits[n] : rHit(n); F.pose(n, t, Infinity, 0); F.hits[n] = { t, p: F.sweet(V()).sub(root.position) }; } F.pose('ready', 0, Infinity, 0); return F;
+    head(o) { return N.Head.getWorldPosition(o); }, hand(o) { return N.HandL.localToWorld(o.set(0, -0.125, 0.15)); } });
+  for (const n of ['fore', 'back', 'serve', 'smash', 'reach_R', 'reach_L']) { const h = clips[of(n)].i.hit; F.hits[n] = { t: h.t, p: V(...h.p).multiplyScalar(S) }; } F.pose('ready', 0, Infinity, 0); return F;
 }
-const ROBCLIPS = false;   // (true as soon as Blender C's rob-tennis.glb is in sports/models/rob2/)
