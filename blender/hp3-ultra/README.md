@@ -18,7 +18,7 @@ Levels: `X` near, `X_LOD1` middle, `X_LOD2` = today's light one, `drift_<n>` (in
 
 Order: build, `loose`, `turn` (crags and walls), `shade`, `pack`, `ulist`, then the checks. `turn` never touches snow that looks up: a cap is an open skin, and turned round it is a hole.
 
-The check that finds most: `FRAMES=backs.cjs` (rays through the picture of the real lens while the game plays; how many end on the back of a face, for each piece; `AT=430-470` = where, `WHERE=1` = which place). About 1 % or less is fine, today's pieces have the same.
+The check that finds most: `FRAMES=backs.cjs` (rays through the picture of the real lens while the game plays; how many end on the back of a face, for each piece; `AT=430-470` = where, `WHERE=1` = which place). About 1 % or less is fine, today's pieces have the same. `hill-cut` in the list = bare cut of the hill seen between two rocks (none within 34 m of the way; `behind()` in uravine.py stands before it).
 
 Checks (all with `../hp3-mountain/ingame.cjs`, in Node, no browser): `CHECK=../hp3-mountain/hollow.cjs` (does the lens look into a rock; `EYES=eyes.json` writes the places for `turn`), `CHECK=under.cjs` (does it see under a rock without a back; how near is it to the way), `FRAMES=ride.cjs` (how near do lens and riders come in every frame). For these three the pieces must not be joined: in a copy of the game change `if (W.melt) {` to `if (false) {` in hp3mountain.js and hp3ravine.js.
 

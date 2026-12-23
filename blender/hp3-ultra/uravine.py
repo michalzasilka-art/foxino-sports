@@ -244,6 +244,28 @@ def rims(g, fine=True):
     return M.join(out)
 
 
+def behind(g, fine):
+    """dark rock right before the bare cut of the hill, on both banks: what one sees through a cleft between two blocks. The cut leans: at the ice it stands right at the edge, on top as far behind it as the bank is wide"""
+    out = []
+    xs = np.arange(-34, 34.1, 2.27 if fine else 5.7)
+    vs = np.array((0, 0.3, 0.55, 0.8, 1.0) if fine else (0, 0.6, 1.0))
+    for sd, zw, rim in ((-1, g.z0, g.near), (1, g.z1, g.far)):
+        X, V = np.meshgrid(xs, vs, indexing="ij")
+        q = noise(X / 1.9, V * 5.0, seed=91 + sd)
+        X = X + 0.5 * noise(X / 1.3, V * 7.0, seed=95 + sd) * (V > 0) * (V < 1)
+        top = np.array([float(rim(np.array([x]), np.array([zw + sd * (g.bank + 0.15)]))[0]) for x in X.ravel()]).reshape(X.shape) - 0.38
+        lo = g.fl - 1.0
+        P = np.stack([X, lo + (top - lo) * V, zw + sd * (g.bank * V - 0.24 - 0.30 * (0.5 + 0.5 * q))], -1)
+        i, j = [a.ravel() for a in np.meshgrid(np.arange(len(xs) - 1), np.arange(len(vs) - 1), indexing="ij")]
+        T = np.concatenate([np.stack([P[i, j], P[i + 1, j], P[i + 1, j + 1]], 1), np.stack([P[i, j], P[i + 1, j + 1], P[i, j + 1]], 1)])
+        n = unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]))
+        T = np.where((n[:, 2] * -sd < 0)[:, None, None], T[:, ::-1], T)
+        n = np.where((n[:, 2] * -sd < 0)[:, None], -n, n)
+        col = np.clip(urock.ROCK_D * np.random.RandomState(7 + sd).uniform(0.62, 0.86, len(T))[:, None], 0, 1)
+        out.append([T.reshape(-1, 3), np.repeat(n, 3, 0), np.repeat(col, 3, 0), np.arange(3 * len(T)).reshape(-1, 3)])
+    return [("M_ToyStone", M.join(out))]
+
+
 def fall(rs, x0, x1, y0, top, z, fine=True, col=1.25, throw=1.0):
     """as gorges.fall: columns grown together, two steps where it bulges, a broad foot; here every column is a bundle of thin ones, with rings, creases and curtains of icicles in rows"""
     xs, x = [], x0
@@ -339,6 +361,7 @@ def rivers(only=None):
         lip = [float(r(np.array([0.0]), np.array([q]))[0]) for r, q in ((g.near, g.z0 - 0.7), (g.far, g.z1 + 0.7))]
         log("    edges", [round(q, 2) for q in lip])
         CFG["rock"]["less"] = lambda P: np.where(np.abs(P[:, 0]) < 4.2, np.interp(np.where(P[:, 2] < 0, lip[0], lip[1]) - P[:, 1], (0.9, 2.0), (0.22, 1.0)), 1.0)   # (calm only at the edge he rides over, the bank below it is rock like the rest)
+        CFG["more"] = lambda blocks_, ground, fine: behind(g, fine)
         B = old[3](g, *a, **k)
         for b in B:                                                                      # (the planes, cracks and chips take away up to half a metre: beside the way the steps of the slope keep their height)
             V = np.concatenate([p for _, p in stone.solid(b.planes)])
