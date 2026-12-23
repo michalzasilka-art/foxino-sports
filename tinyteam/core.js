@@ -5,7 +5,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeStage } from '/sports/toy/toystage.js?v=2';
 import { toyWorld, applyToy, makeBlobs, PALETTE } from '/sports/toy/toykit.js?v=4';
-import { material as toyMaterial, roundBox, paint, makeNight, dress } from './look.js?v=2';   // (the magical look: every material, the lamps and the glow)
+import { material as toyMaterial, roundBox, paint, makeNight, dress } from './look.js?v=3';   // (the magical look: every material, the lamps and the glow)
 import { makeToyFx } from '/sports/toy/toyfx.js?v=5';
 import { makeScreens, toyPage } from '/sports/toy/toyui.js?v=2';
 import { nameReady } from '/sports/toy/toyname.js?v=1';
@@ -19,9 +19,9 @@ import { makeInput, KEYS } from './input.js?v=2';
 import { makeNet } from './net.js?v=2';
 import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=4';
 import { makeFigures } from './figs.js?v=2';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=4';
-import { startScene, AREA } from './start.js?v=2';
-import { LEVELS, MAPFILE } from './levels.js?v=6';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=5';
+import { startScene, AREA } from './start.js?v=3';
+import { LEVELS, MAPFILE } from './levels.js?v=7';
 import { makeSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];

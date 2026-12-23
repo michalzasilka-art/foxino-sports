@@ -3,9 +3,9 @@
 // One of them can read where the piece is ("It is under the red car."), the other one has the tool for it.
 // The way (z): the rug 0 .. 26 (pieces 1, 2) | gate 31 | under the bed 34 .. 74: the puddle 41 .. 50, pieces 3, 4 | gate 80 | the toy chest 92 .. 114, 3.4 high (pieces 5, 6) | gate 126 | the puzzle 150 (piece 7: both carry it)
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeProps, dressed as part, makeClay, cl, sm, mix, turn } from '../props.js?v=2';
-import { place } from '../words.js?v=3';
-import { material, floorMaterial, lantern, mushroom, string } from '../look.js?v=2';
+import { makeProps, dressed as part, makeClay, cl, sm, mix, turn } from '../props.js?v=3';
+import { place } from '../words.js?v=4';
+import { material, floorMaterial, lantern, mushroom, string } from '../look.js?v=3';
 import { iconHtml } from '../icons.js?v=2';
 
 const RAIN = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'], CHEST = 92, TOP = 3.4, BOARD = 150, N = 7;
@@ -29,11 +29,11 @@ export default {
     D.bars.push(K.bar({ z: 27.4, w: 29, text: '2 PIECES FIRST', far: 45 })); G.gate({ x: 0, y: 0, z: 31, wall: 29, near: 3.2, wallColor: 0x6a3a22, color: 0x7a4626 });
 
     // ---------- 3, 4: under the bed. The puddle: only the glow stars, then the ruler for Foxino
-    G.zone({ x: 0, y: -0.2, z: 45.5, w: 29, d: 8.6, h: 0.34 }, (w) => { K.snd('splash'); if (D.dry && D.dry[w] && G.mine(w)) G.P[w].safe.copy(D.dry[w]); G.back(w); });
+    G.zone({ x: 0, y: -0.2, z: 45.5, w: 29, d: 8.6, h: 0.31 }, (w) => { K.snd('splash'); if (D.dry && D.dry[w] && G.mine(w)) G.P[w].safe.copy(D.dry[w]); G.back(w); });
     for (const [x, z, y] of [[0.6, 42.3, 0.5], [-1.6, 44.4, 0.8], [0.8, 46.6, 0.8], [-0.4, 48.7, 0.5]]) star(G, D, K, x, y, z);
-    D.ruler = magnetic(G, D, K, 'ruler', { color: 'yellow', size: 0.36, wide: 1.8, x: 6.5, z: 57, yaw: Math.PI / 2, lim: [41, 60], hold: 5.6, goal: { x: 4.6, y: 0.12, z: 45.5, r: 5 } });
+    D.ruler = magnetic(G, D, K, 'ruler', { color: 'yellow', size: 0.36, wide: 1.8, x: 6.5, z: 57, yaw: Math.PI / 2, lim: [41, 60], hold: 5.6, goal: { x: 4.6, y: -0.04, z: 45.5, r: 5 } });
     D.goal = K.pool(1, 0xffd94a, 0.55); D.goal.scale.set(1.5, 1, 6.4); D.goal.position.set(4.6, 0.09, 45.5); D.goal.visible = false; G.only('b', G.add(D.goal));
-    const hats = G.shuffle(['pink', 'green', 'blue', 'orange', 'white']).slice(0, 4), h4 = hats.map((c, i) => magnetic(G, D, K, 'hat', { color: c, size: 0.24, lite: 0, x: [-9, -3.4, 2.6, 9][i], z: [60.5, 58.5, 61.5, 60][i], lim: [52, 70], r: 2, h: 1.8 })); D.search.push(lift(G, 'a', h4, 'hat', hats));
+    const hats = G.shuffle(['pink', 'green', 'blue', 'orange', 'white']).slice(0, 4), h4 = hats.map((c, i) => magnetic(G, D, K, 'hat', { color: c, size: 0.24, lite: 0, x: [-10, -4.3, 3.5, 9.8][i], z: [60.5, 58.8, 61.2, 60][i], lim: [52, 70], r: 2, h: 1.8 })); D.search.push(lift(G, 'a', h4, 'hat', hats));
     const s1 = G.pick(['red', 'blue']), s2 = G.pick(['green', 'yellow']); K.far(K.thing('shoe', { color: s1, size: 0.34, x: 6.6, z: 68.5, yaw: 1.4 })); K.far(K.thing('shoe', { color: s2, size: 0.34, x: -5.6, z: 68.5, yaw: 1.8 }));
     D.search.push(shine(G, 'b', [[place('in', 'shoe', s1), 6.6, 2.5, 70.4], [place('in', 'shoe', s2), -5.6, 2.5, 70.4], [place('next to', 'shoe', s1), 11, 0, 68.5], [place('between', 'shoe', s1, 'shoe', s2), 0.6, 0, 68.5], [place('next to', 'shoe', s2), -10.4, 0, 68.5]]));
     D.bars.push(K.bar({ z: 76.4, w: 29, text: '4 PIECES FIRST', color: 0x4c2c58, far: 45 })); G.gate({ x: 0, y: 0, z: 80, wall: 29, near: 3.2, wallColor: 0x4a2a52, color: 0x5a3a7a });

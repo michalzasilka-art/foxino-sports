@@ -4,11 +4,11 @@
 //        A fork with tunnels asks a sentence of the packages, and there are two word gates on foot (at the start and at the stop halfway).
 // The line is one function of z: x(z) = how far the way he took lies to the side, y(z) = the bridge. Where the train is = one formula of G.T, changed only by events of the host, so it is the same on both devices.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeProps, makeClay, cl, sm } from '../props.js?v=2';
-import { floorMaterial, lantern, mushroom, string, material } from '../look.js?v=2';
-import { THEMES, rng, listing, word, pic, sheetUrl, SHEET_COLS, SHEET_CELL, ready } from '../words.js?v=3';
-import { drops } from '../things.js?v=4';
-import { WHO } from '../ui.js?v=3';
+import { makeProps, makeClay, cl, sm } from '../props.js?v=3';
+import { floorMaterial, lantern, mushroom, string, material } from '../look.js?v=3';
+import { THEMES, rng, listing, word, pic, sheetUrl, SHEET_COLS, SHEET_CELL, ready } from '../words.js?v=4';
+import { drops } from '../things.js?v=5';
+import { WHO } from '../ui.js?v=4';
 
 const PI = Math.PI, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SPEED = { slow: 4.4, run: 6.8, fast: 9.6 }, WAG = 5.7, FIRST = 6.8, SEAT = { a: [0, 2.72, 0.7], b: [0, 1.72, -2.35] };
@@ -140,7 +140,7 @@ function signs(G, D, K) {
   const off = () => { for (const m of [...B.map((b) => b.m), ...W, ...Q]) m.visible = false; for (const m of BAR) { m.visible = false; m.userData.glow.set(0); m.userData.f = null; } };
   D.sign = { off, ask(f) { off(); const H = huesOf(f.ways), d = G.other(f.r), gap = f.kind === 'gap'; for (let i = 0; i < f.ways; i++) { const z = f.z0 + f.R - 1.4, x = f.dx[i], y = gap ? 8.5 : 6.5, m = gap ? W[i] : B[i].m; if (gap) m.say(f.q.words[i].text); else B[i].show(f.q.ways[i].words, HUE[H[i]]); m.position.set(x, y, z); m.visible = true; G.only(d, m); Q[i].position.set(x, y, z); Q[i].visible = true; G.only(f.r, Q[i]); } },
     shut(f, w) { const m = BAR.find((q) => !q.userData.f) || BAR[0]; m.userData.f = f; m.position.set(wayX(f, w, f.z0 + f.R * 0.92), 0, f.z0 + f.R * 0.92); m.visible = true; m.userData.glow.move(m.position.x, 2.2, m.position.z, 5); m.userData.glow.set(0.8); (f.kind === 'gap' ? W[w] : B[w].m).visible = Q[w].visible = false; },
-    done(f) { const w = f.took; off(); if (f.kind === 'gap') return; const m = B[w].m; m.position.set(f.dx[w] + side(f, w) * 5, 7.4, f.stop + 7); G.only(null, m); m.visible = true; } };
+    done(f) { const w = f.took; off(); if (f.kind === 'gap') return; const m = B[w].m; m.position.set(f.dx[w] + side(f, w) * 5, 9, f.stop + 6); G.only(null, m); m.visible = true; } };
 }
 const side = (f, w) => (f.dx[w] < -0.1 ? -1 : 1);
 
@@ -186,9 +186,10 @@ function strip(C, z0, z1, X, Y, o) {   // a band along the line: a top and two s
   for (let i = 0; i < n; i++) { const A = p(i, 1), B = p(i, -1), c = p(i + 1, -1), d = p(i + 1, 1); P.push(...A, ...B, ...c, ...A, ...c, ...d); if (h) { const a = p(i, 1, 1), b = p(i, -1, 1), e = p(i + 1, -1, 1), f = p(i + 1, 1, 1); P.push(...A, ...d, ...f, ...A, ...f, ...a, ...c, ...B, ...b, ...c, ...b, ...e); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); if (!C) return g; return C.add(g, { color: o.color, grad: 0, k: o.k });
 }
+const SLAT = (() => { const w = 1.65, h = 0.15, d = 0.31, P = [], q = (a, b, c, e) => P.push(...a, ...b, ...c, ...a, ...c, ...e); q([-w, h, d], [w, h, d], [w, h, -d], [-w, h, -d]); q([-w, 0, d], [w, 0, d], [w, h, d], [-w, h, d]); q([w, 0, -d], [-w, 0, -d], [-w, h, -d], [w, h, -d]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; })();
 function rails(C, z0, z1, X, Y, lift = 0) {
   if (!lift) strip(C, z0, z1, X, Y, { w: 4.4, y: 0.03, color: 0x1c1018, k: 'matt', step: 3 }); for (const off of [-1.05, 1.05]) strip(C, z0, z1, X, Y, { w: 0.2, h: 0.2, y: 0.17 + lift, off, color: 0xd09a48, k: 'brass' });
-  for (let z = z0 + 0.6; z < z1; z += 1.75) C.box({ x: X(z), y: Y(z) + 0.04 + lift, z, yaw: Math.atan(slope(X, z)), pitch: -Math.atan(slope(Y, z)), w: 3.3, h: 0.15, d: 0.62, hard: 1, color: 0x5a3220, k: 'wood', grad: 0.4 });
+  for (let z = z0 + 0.6; z < z1; z += 1.75) C.add(SLAT.clone(), { x: X(z), y: Y(z) + 0.04 + lift, z, yaw: Math.atan(slope(X, z)), pitch: -Math.atan(slope(Y, z)), color: 0x5a3220, k: 'wood', grad: 0.4 });
 }
 const flat0 = () => 0;
 function line(G, D, K) {
@@ -233,7 +234,7 @@ function train(G, D, K) {
   { const C = makeClay(); C.turn({ roll: -PI / 2, x: -0.12, pts: [[1, 0], [1, 0.2], [0.78, 0.24], [0.72, 0.12], [0.22, 0.12], [0, 0.28]], n: 11, color: 0xb98238, k: 'brass' }); for (let i = 0; i < 2; i++) C.box({ x: 0.02, y: -0.06, w: 0.1, h: 0.12, d: 1.5, hard: 1, pitch: 0.4 + i * PI / 2, color: 0x6a2430, k: 'wood' }); const g = C.geo(), n = 6 + 16; D.whl = new THREE.InstancedMesh(g, material('matt', { vertexColors: true, mixed: true }), n); D.whl.userData.noCast = true; D.whl.frustumCulled = false; D.whl.name = 'wheels'; G.add(D.whl); }
   D.cone = K.cone({ len: 15, r: 4.2, color: 0xffc878 }); D.cone.position.set(0, 3.1, 3.6); D.cone.rotation.x = 0.16; D.eng.add(D.cone); D.head = M.glow({ x: 0, y: 3, z: START + 4, size: 5.5, color: 0xffc878, k: 0.9 }); D.tail = M.glow({ x: 0, y: 2, z: 0, size: 2.4, color: 0xff5a40, k: 0.7 }); D.fire = M.glow({ x: 0, y: 2, z: 0, size: 3.4, color: 0xff8a34, k: 0.7 }); D.rod = 0;
   // the light that comes out of the waggon that is home
-  const S = [0, 1, 2].map((i) => M.glow({ kind: 'star', x: 0, y: -50, z: 0, size: 3, color: [0xffd88a, 0xff9ab8, 0xb8c4ff][i], k: 0 })); D.fly = (f) => { const w = D.wag[D.n - 1], from = w.position.clone(), to = V3(f.dx[f.took] + side(f, f.took) * 5, 2.4, f.stop + 3.4); S.forEach((s, i) => { let t = -i * 0.28; K.run((dt) => { t += dt / 1.25; const u = sm(t), x = from.x + (to.x - from.x) * u + Math.sin(u * PI) * (i - 1) * 2, y = 3 + (to.y - 3) * u + Math.sin(u * PI) * 4.4, z = from.z + (to.z - from.z) * u; s.move(x, y, z, 2.8); s.set(t < 0 ? 0 : 1.1); if (t >= 0 && (D.spk = (D.spk || 0) + dt) > 0.06) { D.spk = 0; M.puff({ x, y, z }, { n: 1, size: 0.6, up: 0.4, out: 0.6 }); } if (t >= 1) { s.set(0); M.puff(to, { n: 7, size: 0.9, up: 3 }); K.snd('glow'); return true; } return false; }); }); };
+  const S = [0, 1, 2].map((i) => M.glow({ kind: 'spark', x: 0, y: -50, z: 0, size: 3, color: [0xffd88a, 0xff9ab8, 0xb8c4ff][i], k: 0 })); D.fly = (f) => { const w = D.wag[D.n - 1], from = w.position.clone(), to = V3(f.dx[f.took] + side(f, f.took) * 5, 2.4, f.stop + 3.4); S.forEach((s, i) => { let t = -i * 0.28; K.run((dt) => { t += dt / 1.25; const u = sm(t), x = from.x + (to.x - from.x) * u + Math.sin(u * PI) * (i - 1) * 2, y = 3 + (to.y - 3) * u + Math.sin(u * PI) * 4.4, z = from.z + (to.z - from.z) * u; s.move(x, y, z, 2.2); s.set(t < 0 ? 0 : 1.3); if (t >= 0 && (D.spk = (D.spk || 0) + dt) > 0.06) { D.spk = 0; M.puff({ x, y, z }, { n: 1, size: 0.6, up: 0.4, out: 0.6 }); } if (t >= 1) { s.set(0); M.puff(to, { n: 7, size: 0.9, up: 3 }); K.snd('glow'); return true; } return false; }); }); };
 }
 function engine() {
   const C = makeClay({ hard: 0.16 }), WINE = 0x7a2632, IRON = 0x2a1c28, P = PI / 2;
