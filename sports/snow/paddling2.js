@@ -132,4 +132,5 @@ export default {
 
 const CSS = `
 body.pd2 #startSub { display: none; }
+body.pd2 #tuLine .bar em { background-image: url(/sports/snow/ui/pd2/head-foxino.webp); background-size: 112%; }
 `;
