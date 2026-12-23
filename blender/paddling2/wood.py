@@ -199,6 +199,7 @@ def boathouse(L):
                         ([(x0 + 0.02, FL + dh, -dw), (x0 + q, FL + dh, -dw), (x0 + q, FL + dh, dw), (x0 + 0.02, FL + dh, dw)], (0, -1, 0), (ins, warm * 0.5, warm * 0.5, ins)),
                         ([(x0 + 0.02, FL, -dw), (x0 + q, FL, -dw), (x0 + q, FL, dw), (x0 + 0.02, FL, dw)], (0, 1, 0), (WOOD2, WOOD2 * 0.9, WOOD2 * 0.9, WOOD2))):
             B.add("M_ToyWood", face(mesh(P, n, np.array(K), [(0, 1, 2), (0, 2, 3)]), out=np.asarray(n, float)))
+        B.add("M_ToyWood", beam((x0 + 0.06, FL - 0.16, -dw - 0.05), (x0 + 0.06, FL - 0.16, dw + 0.05), 0.10, 0.29, WOOD2, ends=False))      # the sill of the gate: nobody looks through under the floor
         # cream frames: gate, corners, gable
         fx = x0 - 0.04
         for z in (-dw, dw):
@@ -258,10 +259,17 @@ def boathouse(L):
             for x, w, y in ((x0 - 1.7, 0.02, 1.10), (x0 - 1.1, 0.24, 0.92), (x0 - 0.1, 0.46, 0.78), (x0 + 2.4, 0.62, 0.70)):
                 hull.append([(x, FL + 0.55 + y, -w), (x, FL + 0.62 + y * 0.45, -w * 1.02), (x, FL + 0.42, -w * 0.45), (x, FL + 0.36, 0), (x, FL + 0.42, w * 0.45), (x, FL + 0.62 + y * 0.45, w * 1.02), (x, FL + 0.55 + y, w)])
             hull = np.array(hull)
+            for j, back in enumerate((-0.10, 0.10, 0.34, 0.42, 0.34, 0.10, -0.10)):                  # (the stem leans forward)
+                hull[0, j, 0] += back
             ax = np.array([(x, FL + 1.1, 0) for x in hull[:, 0, 0]])[:, None]
-            B.add("M_ToyShiny", grid(hull, np.array([[GOLD, PURPLE, PURPLE * 0.8, GOLD, PURPLE * 0.8, PURPLE, GOLD]] * 4), lambda X: X - ax))
+            B.add("M_ToyShiny", grid(hull, np.array([[GOLD, PURPLE, PURPLE * 0.8, GOLD, PURPLE * 0.8, PURPLE, GOLD]] * 4), lambda X: (X - ax) * (0, 0.3, 8)))
             for j in (0, 6) if fine else ():
                 B.add("M_ToyShiny", tube(hull[:, j], 0.055, GOLD, 5, caps=(GOLD, None)))
+            q = (hull[0, 2] + hull[0, 4]) / 2
+            k = [hull[0, 3] + (0.10, 0.03, 0), q + (-0.02, 0, 0), (hull[0, 1] + hull[0, 5]) / 2 + (-0.02, 0, 0), (hull[0, 0] + hull[0, 6]) / 2 + (-0.03, 0.02, 0)]
+            t = k[-1]
+            k += [t + (-0.10, 0.26, 0), t + (-0.06, 0.50, 0), t + (0.12, 0.60, 0), t + (0.27, 0.50, 0), t + (0.25, 0.34, 0)]      # a golden stem that ends in a curl
+            B.add("M_ToyShiny", tube(k if fine else k[::2], 0.075, GOLD, 6 if fine else 4, caps=(GOLD, GOLD)))
             for x in (x0 + 0.5, x0 + 2.0):
                 B.add("M_ToyWood", beam((x, FL + 0.18, -0.75), (x, FL + 0.18, 0.75), 0.24, 0.40, WOOD2))
         for z in (-dw - 0.62, dw + 0.62):                                               # lanterns beside the gate
@@ -287,8 +295,7 @@ def jetty(B, S, g, fine):
     k = 20 if fine else 3
     xs = np.linspace(a, b, k + 1)
     for i, (p, q) in enumerate(zip(xs, xs[1:])):
-        o = 0.03 if fine else 0
-        B.add("M_ToyWood", beam((p - o, y - 0.05, z0), (q + o, y - 0.05, z0), 2 * w, 0.11, lerp(WOOD, WOOD2, (0.1, 0.65, 0.3, 0.8)[i % 4]), drop="" if fine else "u", ends=i == k - 1))
+        B.add("M_ToyWood", beam((p, y - 0.05, z0), (q, y - 0.05, z0), 2 * w, 0.11, lerp(WOOD, WOOD2, (0.1, 0.65, 0.3, 0.8)[i % 4]), drop="" if fine else "u", ends=i == k - 1))
     for sz in (-1, 1):
         B.add("M_ToyWood", beam((a, y - 0.22, z0 + sz * (w - 0.18)), (b + 0.12, y - 0.22, z0 + sz * (w - 0.18)), 0.18, 0.24, WOOD2, drop="t"))
         px = np.linspace(a - 0.6, b + 0.25, 4)
