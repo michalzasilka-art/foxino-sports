@@ -1,7 +1,9 @@
 """python same_plane.py <kit.glb, full> [names]   triangles of one piece that lie in the same plane, look the same way and overlap"""
 import sys; A = sys.argv[1:]; sys.argv = [sys.argv[0], A[0]]
-import io, contextlib, numpy as np
-with contextlib.redirect_stdout(io.StringIO()): import check_fit as C
+import io, os, contextlib, numpy as np
+with contextlib.redirect_stdout(io.StringIO()):
+    try: import check_fit as C
+    except KeyError: sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "planet2")); import check_hc as C      # the file of planet 2
 def clip(P, Q):
     for i in range(3):
         a, b = Q[i], Q[(i + 1) % 3]; n = np.array([a[1] - b[1], b[0] - a[0]]); d = [(p - a) @ n for p in P]; R = []

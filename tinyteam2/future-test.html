@@ -15,7 +15,7 @@ import { makeDay, makeTiles, material, dress, PLANETS, USE, WAY, CARE, PEARL, SM
 const Q = new URLSearchParams(location.search), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), err = []; addEventListener('error', (e) => err.push(e.message)); addEventListener('unhandledrejection', (e) => err.push(String(e.reason)));
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: CSS }));
 const E = makeStage({ shadow: 15, far: 340, fov: 40 }), low = E.low, S = E.scene, split = Q.get('split') === '1', F2 = window.F2 = { E, err, THREE, low }; if (Q.get('gfx')) E.post.GFX.level = +Q.get('gfx');
-const DAY = makeDay(E, { low }); DAY.open('diner' + (Q.get('light') || 1)); const D = DAY.def, RED = D.strong, CREAM = 0xfff3dd;
+const DAY = makeDay(E, { low }); DAY.open(Q.get('day') || 'diner' + (Q.get('light') || 1)); const D = DAY.def, RED = D.strong, CREAM = 0xfff3dd;
 
 // ---------- the tiles: the big one they stand on, and the way to the planet
 const T = makeTiles({ low, accent: RED });

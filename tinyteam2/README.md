@@ -1,6 +1,6 @@
 # TINY TEAM: how to write a level
 
-A level is one file in `tinyteam/levels/`. Copy `levels/test.js`: it uses every call once. Add the file to `levels.js` (it is already there for l1 to l8; raise its `?v=` when it changes). A file that does not exist is left out.
+A level is one file in `tinyteam2/levels/`. Copy `levels/test.js`: it uses every call once. Add the file to `levels.js` (it is already there for l1 to l8; raise its `?v=` when it changes). A file that does not exist is left out.
 
 ## Look at it
 Any server that shows this folder's worktree over the site, then
@@ -9,6 +9,9 @@ Any server that shows this folder's worktree over the site, then
 - `&fast=1` no cards and no warm-up · `&hold=1` the hand clock: nothing moves until `TT.step(seconds)` (in two.html: `await TWO.step(seconds)`), so tests are the same every time
 - Console: `TT.G` is the G of the running level, `TT.P.a.pos`, `TT.open('l3')`, `TT.S`. In two.html: `TWO.a()`, `TWO.b()`
 - `/tinyteam2/?test` shows the test room in the list
+- `&mplag=250&mploss=3` = bad Wi-Fi: 250 ms on the way, 3 of 100 packets come late, and everything behind them too. `TT.NET.nap(true)` + `TT.E.hold = true` = this phone sleeps
+- `TT.start` = the start page is there, `TT.ready` = the map and all levels are there too (they load behind the start page; who presses sooner sees the bar until they are there)
+- `index.html` has a list of files that are fetched ahead. It is written by a tool: after every change of `?v=` numbers (also in shared files) run `node tinyteam2/tests/ahead.cjs`. A wrong list breaks nothing, it only loads files twice
 
 ## The one important thing
 **Your code runs on both devices** (and once in split screen and alone). Both must come to the same picture. So:
@@ -63,7 +66,7 @@ One metre in the game is one centimetre of the house: a player is 1.5 m high, a 
 - `G.sign({ text, w, h, color, back })` a mesh with a word on it, `sign.say('new')`. It looks to +z
 - `G.only('b', object)` only this player sees it (`null` = both): in split screen only in his half
 - `G.say(who, text)` a word over his half · `G.big('WELL DONE!', 'small line')` over the whole picture
-- `G.card(who, slot, html, tag)` a second card with a name of your own
+- `G.card(who, slot, html, tag)` a card in one of three places, one under the other: 'gate' (the word gates use it), 'tell' (G.tell uses it), 'more' (yours)
 
 **Points and time**
 - `G.points(n, at)` · `G.lose(seconds, at)` · `G.left` · `G.win()` = done before the time is over (2 points for every second left) · time over = the end by itself. `at` = a player, item, mesh or place, where the number jumps up
@@ -96,3 +99,5 @@ One metre in the game is one centimetre of the house: a player is 1.5 m high, a 
 **Tests for a whole level** `tests/go.js`: `const g = await (await import('/tinyteam2/tests/go.js')).go('l8', {})`, then `await g(20, () => TT.G.data.r === 1)` plays with `tests/bot-l8.js` until something is true; `many('l8', [{ think: 3, wrong: 0.2 }, …])` plays whole games. `tests/alone.js` turns a two-player bot into one player who swaps (for ALONE), `tests/play-two.js` plays on two devices and compares them. Your bot is `tests/bot-<level>.js` with `makeBot({ a, b }, o)`. `g.then` of a gate comes after the next `await`, so never step for long without one.
 
 **Test bot** `G.bot('a', [{ x, z, near, hop, jump, power, grab, wait, until, max }, …])` walks a list of places (`to: () => place` = one that moves) and steps aside when something is in his way; `power: 'hold'` keeps it pressed for `wait` seconds. `G.botDone`, `TT.S.botLate` = how often he did not arrive.
+
+**How smooth on a weak phone** `tests/live.js`: the bots at the real speed of the page, with the pictures that were really drawn: `const L = await import('/tinyteam2/tests/live.js'); L.meter(TT); await L.play(TT, 'l3', { secs: 60 })` gives pictures a second, the longest one, triangles. Use it with the processor four times slower. Goal in Low: 30 a second, none over 100 ms. Two traps: a picture (`new Image`) is unpacked when it is drawn on a canvas for the first time (200 ms for a sheet of 2048), so use `createImageBitmap` while the level loads; `toDataURL` waits for the graphics chip, so give the canvas `willReadFrequently`.

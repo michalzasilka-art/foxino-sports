@@ -27,6 +27,8 @@ export const kindOf = (k) => KIND[ALIAS[k] || k] ?? 0;
 //   moons = [[degrees right, degrees high, radius, colour], …]
 //   A level in which one walks to +z: DAY.open('diner1', { turn: 180 }): the sun, the planet and the moons turn with it
 const RED = 0xe8402c;
+//   HOT & COLD: no giant (big: null) but two suns, suns = [[degrees right, degrees high, radius, core, halo], …], side = the horizon on the left and on the right, duo = how the light is coloured on the hot (left) and on the cold half [sun, shade].
+//   DAY.open('hotcold', { turn: 180, zip: 0 }): zip = the x of the line between the halves (it runs the way one walks). DAY.zip({ x, z, soft, k }) moves it; soft = how many metres the crossing is wide to each side, k 1 … 0 = the two lights become one (the zip is closed)
 //   DAY.open(name, { planet: [27, 23] }) puts the giant somewhere else (degrees right, degrees high), when a roof would hide it
 export const PLANETS = {
   // three days for the first picture: 1 = clear morning, 2 = high noon, 3 = rose afternoon
@@ -36,6 +38,7 @@ export const PLANETS = {
     big: { at: [15, 11.5], r: 12, tones: [0xf2f0ff, 0xb9c4ff, 0xe9e0ff, 0x8d9df0], air: 0xa8e4ff, ring: [1.32, 2.25, 0xffe6c4, 0xffb79a], tilt: [0.36, 0.17] }, moons: [[-34, 27, 2.6, 0xffd9c4], [-24, 13, 1.1, 0xd4e4ff]] },
   diner3: { sky: [0x2a1470, 0x7a4fd6, 0xffc3c9, 0xffe6dc], stars: 0.9, sun: [0xffe2b4, 2.5, 112, 34], shade: [0xaaa4ff, 0xffcdb8], fog: [52, 230], strong: RED, ground: 0xf0d6c8,
     big: { at: [15, 11.5], r: 12, tones: [0xfff0c8, 0xffcf8e, 0xffe6b4, 0xf5a878], air: 0xffd9ec, ring: [1.32, 2.25, 0xffffff, 0xbfa8ff], tilt: [0.36, 0.17] }, moons: [[-34, 27, 2.6, 0xe6dcff], [-24, 13, 1.1, 0xffe0c8]] },
+  hotcold: { sky: [0x25127a, 0x4a58e8, 0xaed6ff, 0xe2ecff], stars: 0.9, sun: [0xfff4e4, 2.5, 128, 47], shade: [0xa3b6ff, 0xeed8d0], fog: [52, 230], strong: 0xe8622e, ground: 0xe6dcd8, big: null, moons: [], suns: [[-20, 17, 3.5, 0xffd68c, 0xff9646], [22, 19, 2.25, 0xf4fbff, 0xbee1ff]], side: [0xff9a5c, 0x9fdcff], duo: { hot: [[1.13, 0.95, 0.74], [1.10, 0.97, 0.88]], cold: [[0.76, 0.95, 1.16], [0.88, 1.0, 1.10]], soft: 1.8 } },
 };
 PLANETS.diner = PLANETS.diner1;
 
@@ -49,7 +52,8 @@ function grain() {
 }
 // the light all materials share (makeDay writes it)
 export const LIGHT = { tGrain: { value: null }, uTime: { value: 0 }, uSunD: { value: V3(0.5, 0.7, 0.5).normalize() }, uSX: { value: V3(1, 0, 0) }, uSY: { value: V3(0, 1, 0) }, uSunC: { value: C3(0xffffff) }, uSkyL: { value: C3(0x7f9dff) }, uGndL: { value: C3(0xe6c3c0) }, uBox: { value: C3(0xffffff) }, uStrip: { value: C3(0xffffff) }, uLampD: { value: V3(-1, 0, 0) },
-  uPicS: { value: C3(0) }, uPicH: { value: C3(0) }, uPicG: { value: C3(0) }, uPlD: { value: V3(0, 0.2, -1).normalize() }, uPlQ: { value: new THREE.Vector2(0.9, 0.02) }, uPlC: { value: C3(0xffffff) }, uWho: { value: [new THREE.Vector4(0, -999, 0, 0), new THREE.Vector4(0, -999, 0, 0)] }, uWhoC: { value: [C3(0x5a2fc0), C3(0x22a6c4)] }, uCur: { value: -99 }, uWayC: { value: C3(WAY) } };
+  uPicS: { value: C3(0) }, uPicH: { value: C3(0) }, uPicG: { value: C3(0) }, uPlD: { value: V3(0, 0.2, -1).normalize() }, uPlQ: { value: new THREE.Vector2(0.9, 0.02) }, uPlC: { value: C3(0xffffff) }, uWho: { value: [new THREE.Vector4(0, -999, 0, 0), new THREE.Vector4(0, -999, 0, 0)] }, uWhoC: { value: [C3(0x5a2fc0), C3(0x22a6c4)] }, uCur: { value: -99 }, uWayC: { value: C3(WAY) },
+  uDuo: { value: new THREE.Vector4(1, 0, 0, 0) }, uDuoS: { value: [C3(0xffffff), C3(0xffffff)] }, uDuoL: { value: [C3(0xffffff), C3(0xffffff)] }, uDuoH: { value: [C3(0), C3(0)] } };   // (two lights side by side: the way to the left, where the line is, 1 / how soft (0 = off); hot and cold for the sun, for the shade, for the mist)
 
 const PIC = `
 uniform vec3 uSunD, uSX, uSY, uSunC, uSkyL, uGndL, uBox, uStrip, uLampD, uPicS, uPicH, uPicG, uPlD, uPlC; uniform vec2 uPlQ;
@@ -65,7 +69,7 @@ vec3 pic(vec3 d, float s, float lit) {
 vec3 tone(vec3 c) { float p = max(c.r, max(c.g, c.b)); if (p < 0.72) return c; float n = 1.0 - 0.0784 / (p - 0.44); c *= n / p; return mix(c, vec3(n), 1.0 - 1.0 / (0.12 * (p - n) + 1.0)); }`;
 
 const FS = `
-uniform vec3 diffuse, emissive; uniform float opacity, uTime, uSelf, uGlow, uPure, uKeep; uniform sampler2D tGrain;
+uniform vec3 diffuse, emissive; uniform float opacity, uTime, uSelf, uGlow, uPure, uKeep; uniform sampler2D tGrain; uniform vec4 uDuo; uniform vec3 uDuoS[2], uDuoL[2], uDuoH[2];
 varying vec3 vWp, vLp, vLn; varying float vKd; varying vec3 vViewPosition;
 #ifdef FT_TILE
   varying vec4 vTl; varying vec3 vTw; uniform vec3 uWayC, uWhoC[2]; uniform vec4 uWho[2];
@@ -108,7 +112,8 @@ void main() {
   #endif
   else {
     float sh = getShadowMask(), sun = max(0.0, (nl + 0.12) / 1.12), lit = sh * smoothstep(-0.05, 0.25, nl), fr = pow(1.0 - nv, 4.0), gloss = 0.0, soft = 0.3, cloud = texture2D(tGrain, vWp.xz * 0.021 + vWp.y * 0.013).g;
-    vec3 L = mix(uGndL, uSkyL, 0.5 + 0.5 * Nw.y) + uPlC * 0.16 * max(0.0, dot(Nw, uPlD)) + uSunC * sun * sh;
+    vec3 dS = vec3(1.0), dL = vec3(1.0); if (uDuo.w > 0.0) { float h = smoothstep(-1.0, 1.0, (dot(vWp.xz, uDuo.xy) - uDuo.z) * uDuo.w); dS = mix(uDuoS[1], uDuoS[0], h); dL = mix(uDuoL[1], uDuoL[0], h); }
+    vec3 L = (mix(uGndL, uSkyL, 0.5 + 0.5 * Nw.y) + uPlC * 0.16 * max(0.0, dot(Nw, uPlD))) * dL + uSunC * dS * sun * sh;
     if (uPure > 0.0) L = mix(L, vec3(max(0.62, dot(L, vec3(0.3, 0.55, 0.15)))), 0.92 * uPure);
     if (kd == 1.0 || kd == 11.0) { base *= mix(vec3(1.02, 0.995, 0.985), vec3(0.90, 0.95, 1.08), pow(1.0 - nv, 1.6)); gloss = 0.065 + 0.44 * fr; soft = 0.20; }
     else if (kd == 2.0) { base = max(vec3(0.0), mix(vec3(dot(base, vec3(0.3, 0.55, 0.15))), base, 1.0 + 0.12 * (1.0 - uPure))) * (1.0 + 0.10 * (nv - 0.5)); gloss = 0.050 + 0.38 * fr; soft = 0.13; }
@@ -132,11 +137,12 @@ void main() {
     #endif
     if (kd == 4.0) { vec3 an = abs(vLn); float st = texture2D(tGrain, (an.y > 0.7 ? vLp.xz : vec2(vLp.x + vLp.z, vLp.y)) * vec2(0.11, 1.7)).r - 0.5; vec3 rm = pic(normalize(R + vec3(0.0, st * 0.22, 0.0)), 0.30, sh); rm = mix(rm, vec3(dot(rm, vec3(0.3, 0.55, 0.15))), 0.45); col = base * (rm * (0.52 + 0.45 * fr) + L * 0.46); }
     else if (kd == 8.0) { float a = clamp(0.10 + 0.62 * fr, 0.0, 1.0); col = base * L * a + pic(R, 0.05, sh) * (0.05 + 0.50 * fr); diffuseColor.a = a; }
-    else { col = base * L * (1.0 - gloss); if (gloss > 0.0) { vec3 rf = 0.62 * pic(R, soft, lit) + 0.38 * pic(R, 0.045, lit); rf = rf * (1.0 - mir.a) + mir.rgb; rf = mix(rf, vec3(dot(rf, vec3(0.3, 0.55, 0.15))), 0.7 * uPure); col += rf * gloss * (1.0 - 0.35 * uPure); } col += base * (uSelf - 1.0); }
+    else { col = base * L * (1.0 - gloss); if (gloss > 0.0) { vec3 rf = 0.62 * pic(R, soft, lit) + 0.38 * pic(R, 0.045, lit); rf = rf * dL * (1.0 - mir.a) + mir.rgb; rf = mix(rf, vec3(dot(rf, vec3(0.3, 0.55, 0.15))), 0.7 * uPure); col += rf * gloss * (1.0 - 0.35 * uPure); } col += base * (uSelf - 1.0); }
     col = tone(col + emissive);
   }
   #ifdef USE_FOG
-    col = mix(col, fogColor * (kd == 8.0 ? diffuseColor.a : 1.0), smoothstep(fogNear, fogFar, vFogDepth) * (1.0 - 0.6 * uKeep));
+    vec3 fc = fogColor; if (uDuo.w > 0.0) { float s = dot(normalize(vWp.xz - cameraPosition.xz + 1e-4), uDuo.xy); fc = mix(mix(fc, uDuoH[0], 0.5 * smoothstep(0.04, 0.55, s)), uDuoH[1], 0.5 * smoothstep(0.04, 0.55, -s)); }
+    col = mix(col, fc * (kd == 8.0 ? diffuseColor.a : 1.0), smoothstep(fogNear, fogFar, vFogDepth) * (1.0 - 0.6 * uKeep));
   #endif
   bool gl0 = kd == 8.0; gl_FragColor = vec4(gl0 ? col / max(diffuseColor.a, 0.02) : col, diffuseColor.a);
   #include <colorspace_fragment>
@@ -187,11 +193,11 @@ export function material(kind = 'matt', o = {}) {
 }
 
 // ---------- the sky: deep blue to violet, bright at the horizon, a sea of mist below; ONE giant planet with its ring, a few moons, few clear stars. No triangles, no pictures: it is worked out for every point
-const SKY = `uniform vec3 uTop, uMid, uHor, uLow, uPA, uPB, uPC, uPD, uAir, uRA, uRB, uBig, uRN, uSunB, uMoonC[2]; uniform vec4 uMoon[2]; uniform vec2 uRg; uniform float uRad, uStar, uTime; uniform sampler2D tGrain; varying vec3 vD;
+const SKY = `uniform vec3 uTop, uMid, uHor, uLow, uPA, uPB, uPC, uPD, uAir, uRA, uRB, uBig, uRN, uSunB, uMoonC[2]; uniform vec4 uMoon[2]; uniform vec2 uRg; uniform float uRad, uStar, uTime, uTwo; uniform vec4 uSu[2]; uniform vec3 uSuC[2], uSuH[2], uSide[2]; uniform vec2 uLeft; uniform sampler2D tGrain; varying vec3 vD;
   float h21(vec2 p) { return fract(sin(dot(mod(p, 289.0), vec2(12.9898, 78.233))) * 43758.5453); }
   float ringA(float r) { float t = (r - uRg.x) / (uRg.y - uRg.x); if (t < 0.0 || t > 1.0) return 0.0; float n = texture2D(tGrain, vec2(t * 0.31, 0.37)).g, k = smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.90, 1.0, t)); k *= 0.34 + 0.66 * smoothstep(0.30, 0.62, n + 0.18 * sin(t * 44.0)); return k * (1.0 - 0.82 * (smoothstep(0.56, 0.575, t) - smoothstep(0.625, 0.64, t))); }
-  void main() { vec3 d = normalize(vD); float e = d.y, up = max(e, 0.0), ce = sqrt(max(0.0, 1.0 - e * e));
-    vec3 c = mix(uHor, uMid, smoothstep(0.0, 0.17, up)); c = mix(c, uTop, smoothstep(0.10, 0.52, up)); vec3 clear = c;
+  void main() { vec3 d = normalize(vD); float e = d.y, up = max(e, 0.0), ce = sqrt(max(0.0, 1.0 - e * e)); vec3 hor = uHor; if (uTwo > 0.0) { float s = dot(d.xz, uLeft) / max(ce, 0.001); hor = mix(mix(hor, uSide[0], 0.5 * smoothstep(0.04, 0.55, s)), uSide[1], 0.5 * smoothstep(0.04, 0.55, -s)); }
+    vec3 c = mix(hor, uMid, smoothstep(0.0, 0.17, up)); c = mix(c, uTop, smoothstep(0.10, 0.52, up)); vec3 clear = c;
     // stars: few, clear, only high up
     for (int k = 0; k < 2; k++) { float N = k == 0 ? 71.0 : 160.0; vec2 s = vec2(atan(d.x, d.z) / 6.2831853 * N + N, asin(clamp(e, -1.0, 1.0)) * (k == 0 ? 11.3 : 25.5) + float(k) * 7.3), i = floor(s); i.x = mod(i.x, N); float h = h21(i); vec2 o = fract(vec2(h * 17.3, h * 53.9)) * 0.4 + 0.3, q = (fract(s) - o) * vec2(ce, 1.0); float r = length(q), tw = 0.75 + 0.25 * sin(uTime * (0.8 + 1.6 * fract(h * 7.0)) + h * 40.0), a = smoothstep(k == 0 ? 0.055 : 0.07, 0.0, r); if (k == 0) a += 0.5 * smoothstep(0.24, 0.0, r) * (0.004 / (abs(q.x * q.y) + 0.004)); c += vec3(1.0, 0.97, 0.92) * uStar * step(k == 0 ? 0.80 : 0.72, h) * tw * smoothstep(0.08, 0.32, e) * a; }
     // two small moons
@@ -206,10 +212,12 @@ const SKY = `uniform vec3 uTop, uMid, uHor, uLow, uPA, uPB, uPC, uPD, uAir, uRA,
       vec3 p = mix(uPA, uPB, smoothstep(0.16, 0.30, g)); p = mix(p, uPC, smoothstep(0.36, 0.46, g)); p = mix(p, uPD, smoothstep(0.53, 0.57, g) * (1.0 - smoothstep(0.60, 0.66, g)) * 0.9); p = mix(p, uPB, smoothstep(0.72, 0.78, g) * (1.0 - smoothstep(0.82, 0.90, g)) * 0.7); p = mix(p, uPA, smoothstep(0.88, 1.0, g)); p *= 0.90 + 0.20 * n2;
       float ln = dot(P, uSunB), day = smoothstep(-0.22, 0.75, ln), s = -dot(P, uRN) / (abs(dot(uSunB, uRN)) < 1e-3 ? 1e-3 : dot(uSunB, uRN)); if (s > 0.0) day *= 1.0 - 0.55 * ringA(length(P + uSunB * s)); float rim = pow(1.0 - nz, 3.0);
       p = mix(mix(clear, p, 0.16) * 0.92, p * 1.04, day); p = mix(p, uAir, rim * (0.18 + 0.62 * day)); c = mix(c, p, ball); if (ra > 0.0 && tr <= t0) c = mix(c, rc, ra * ball); }
+    // two suns side by side, each with its own halo
+    if (uTwo > 0.0) for (int k = 0; k < 2; k++) { float a = acos(clamp(dot(d, uSu[k].xyz), -1.0, 1.0)) / uSu[k].w, o = max(a - 1.0, 0.0); c += uSuH[k] * (0.50 * exp(-o * 1.1) + 0.17 * exp(-o * 0.26)); c = mix(c, uSuC[k] * (1.14 - 0.20 * a * a), 1.0 - smoothstep(0.95, 1.04, a)); }
     // the mist: everything far sinks into it, below it is a slow sea of soft cloud
-    c = mix(c, uHor, exp(-max(e + 0.01, 0.0) * 17.0) * 0.85);
+    c = mix(c, hor, exp(-max(e + 0.01, 0.0) * 17.0) * 0.85);
     if (e < 0.03) { float dn1 = max(-e, 0.0); vec2 q = d.xz / (0.07 + dn1); float n = texture2D(tGrain, q * 0.055 + uTime * 0.0011).g * 0.60 + texture2D(tGrain, q * 0.142 - uTime * 0.0016).g * 0.28 + texture2D(tGrain, q * 0.36 + uTime * 0.0021).g * 0.12, n2 = texture2D(tGrain, q * 0.055 + uTime * 0.0011 + 0.012).g * 0.60 + texture2D(tGrain, q * 0.142 - uTime * 0.0016 + 0.02).g * 0.40;
-      vec3 deep = mix(uHor, mix(uMid, uTop, 0.35), smoothstep(0.02, 0.75, dn1)), puff = mix(mix(uHor, uMid, 0.18), uLow, smoothstep(-0.05, 0.07, n - n2 + 0.02)); c = mix(c, mix(deep, puff, smoothstep(0.47, 0.64, n) * (0.90 - 0.35 * smoothstep(0.3, 1.0, dn1))), smoothstep(0.03, -0.05, e)); }
+      vec3 deep = mix(hor, mix(uMid, uTop, 0.35), smoothstep(0.02, 0.75, dn1)), puff = mix(mix(hor, uMid, 0.18), uLow, smoothstep(-0.05, 0.07, n - n2 + 0.02)); c = mix(c, mix(deep, puff, smoothstep(0.47, 0.64, n) * (0.90 - 0.35 * smoothstep(0.3, 1.0, dn1))), smoothstep(0.03, -0.05, e)); }
     gl_FragColor = vec4(min(c, vec3(0.94)), 1.0);
     #include <colorspace_fragment>
     gl_FragColor.rgb += (h21(gl_FragCoord.xy) - 0.5) / 255.0;
@@ -218,24 +226,28 @@ const SKY = `uniform vec3 uTop, uMid, uHor, uLow, uPA, uPB, uPC, uPD, uAir, uRA,
 // degrees (to the right of straight ahead = -z, high) -> a direction
 const dir = (az, el) => { const a = az * PI / 180, h = el * PI / 180; return V3(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h)); };
 export function makeDay(E, { low = false } = {}) {
-  const c0 = () => ({ value: C3(0) }), SU = { uTop: c0(), uMid: c0(), uHor: c0(), uLow: c0(), uPA: c0(), uPB: c0(), uPC: c0(), uPD: c0(), uAir: c0(), uRA: c0(), uRB: c0(), uBig: { value: V3() }, uRN: { value: V3(0, 1, 0) }, uSunB: { value: V3() }, uMoon: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uMoonC: { value: [C3(0), C3(0)] }, uRg: { value: new THREE.Vector2(1.3, 2.2) }, uRad: { value: 0.4 }, uStar: { value: 1 }, uTime: LIGHT.uTime, tGrain: LIGHT.tGrain };
+  const c0 = () => ({ value: C3(0) }), SU = { uTop: c0(), uMid: c0(), uHor: c0(), uLow: c0(), uPA: c0(), uPB: c0(), uPC: c0(), uPD: c0(), uAir: c0(), uRA: c0(), uRB: c0(), uBig: { value: V3() }, uRN: { value: V3(0, 1, 0) }, uSunB: { value: V3() }, uMoon: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uMoonC: { value: [C3(0), C3(0)] }, uRg: { value: new THREE.Vector2(1.3, 2.2) }, uRad: { value: 0.4 }, uStar: { value: 1 }, uTwo: { value: 0 }, uLeft: { value: new THREE.Vector2(1, 0) }, uSu: { value: [new THREE.Vector4(0, 1, 0, 1), new THREE.Vector4(0, 1, 0, 1)] }, uSuC: { value: [C3(0), C3(0)] }, uSuH: { value: [C3(0), C3(0)] }, uSide: { value: [C3(0), C3(0)] }, uTime: LIGHT.uTime, tGrain: LIGHT.tGrain };
   if (!LIGHT.tGrain.value) LIGHT.tGrain.value = grain();
   const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 16, 10), new THREE.ShaderMaterial({ uniforms: SU, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }', fragmentShader: SKY })); sky.renderOrder = -998; sky.frustumCulled = false; sky.userData.noCast = true; sky.name = 'futureSky';
-  const haze = C3(0), DAY = { sky, low, name: '', get def() { return PLANETS[DAY.name]; },
+  let duo = null, zip = {}; const haze = C3(0), DAY = { sky, low, name: '', get def() { return PLANETS[DAY.name]; },
     open(name = 'diner', o = {}) {
       const p = { ...(PLANETS[name] || PLANETS.diner), ...o }, [t, m, h, l] = p.sky, U = o.turn || 0; DAY.name = name; SU.uTop.value.set(t); SU.uMid.value.set(m); SU.uHor.value.set(h); SU.uLow.value.set(l); SU.uStar.value = p.stars ?? 1;
-      const D = dir(U - p.sun[2], p.sun[3]), B = o.planet ? { ...p.big, at: o.planet } : p.big, K = C3(p.sun[0]); LIGHT.uSunD.value.copy(D); LIGHT.uSX.value.set(D.z, 0, -D.x).normalize(); LIGHT.uSY.value.crossVectors(D, LIGHT.uSX.value).normalize(); LIGHT.uLampD.value.set(-D.x, 0, -D.z).normalize();
+      const D = dir(U - p.sun[2], p.sun[3]), B = p.big ? (o.planet ? { ...p.big, at: o.planet } : p.big) : { at: [0, -90], r: 0.02, tones: [0, 0, 0, 0], air: 0, ring: [1.3, 1.4, 0, 0], tilt: [0, 0] }, K = C3(p.sun[0]); LIGHT.uSunD.value.copy(D); LIGHT.uSX.value.set(D.z, 0, -D.x).normalize(); LIGHT.uSY.value.crossVectors(D, LIGHT.uSX.value).normalize(); LIGHT.uLampD.value.set(-D.x, 0, -D.z).normalize();
       LIGHT.uSunC.value.copy(K).multiplyScalar(p.sun[1] * 0.50); LIGHT.uSkyL.value.set(p.shade[0]).multiplyScalar(0.58); LIGHT.uGndL.value.set(p.shade[1]).multiplyScalar(0.50); LIGHT.uBox.value.copy(K).multiplyScalar(p.sun[1] * 3.4); LIGHT.uStrip.value.set(h).multiplyScalar(2.0);
       LIGHT.uPicS.value.set(m).lerp(C3(t), 0.35).multiplyScalar(1.1); LIGHT.uPicH.value.set(h).multiplyScalar(1.25); LIGHT.uPicG.value.set(p.ground).multiplyScalar(0.42);
-      const q = dir(U + B.at[0], B.at[1]), z = q.clone().negate(), x = V3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), rad = B.r * PI / 180; SU.uBig.value.copy(q); SU.uRad.value = rad; LIGHT.uPlD.value.copy(q); LIGHT.uPlQ.value.set(Math.cos(rad), rad); LIGHT.uPlC.value.set(B.tones[2]).multiplyScalar(0.85);
+      const q = dir(U + B.at[0], B.at[1]), z = q.clone().negate(), x = V3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), rad = B.r * PI / 180; SU.uBig.value.copy(q); SU.uRad.value = rad; LIGHT.uPlD.value.copy(q); LIGHT.uPlQ.value.set(Math.cos(rad), rad); LIGHT.uPlC.value.set(B.tones[2]).multiplyScalar(0.85); if (!p.big) LIGHT.uPlQ.value.x = 9;
       SU.uRN.value.copy(y).applyAxisAngle(x, B.tilt[1]).applyAxisAngle(z, B.tilt[0]).normalize(); SU.uSunB.value.copy(D).addScaledVector(z, 0.35).normalize(); [SU.uPA, SU.uPB, SU.uPC, SU.uPD].forEach((u, i) => u.value.set(B.tones[i])); SU.uAir.value.set(B.air); SU.uRg.value.set(B.ring[0], B.ring[1]); SU.uRA.value.set(B.ring[2]); SU.uRB.value.set(B.ring[3]);
-      (p.moons || []).slice(0, 2).forEach(([a, e, r, c], i) => { const v = dir(U + a, e); SU.uMoon.value[i].set(v.x, v.y, v.z, r * PI / 180); SU.uMoonC.value[i].set(c); });
+      for (const v of SU.uMoon.value) v.set(0, -1, 0, 0); (p.moons || []).slice(0, 2).forEach(([a, e, r, c], i) => { const v = dir(U + a, e); SU.uMoon.value[i].set(v.x, v.y, v.z, r * PI / 180); SU.uMoonC.value[i].set(c); });
+      SU.uTwo.value = p.suns ? 1 : 0; if (p.suns) p.suns.forEach(([a, e, r, c, g], i) => { const v = dir(U + a, e); SU.uSu.value[i].set(v.x, v.y, v.z, r * PI / 180); SU.uSuC.value[i].set(c); SU.uSuH.value[i].set(g); SU.uSide.value[i].set(p.side[i]); LIGHT.uDuoH.value[i].set(p.side[i]); });
+      { const f = dir(U, 0); duo = p.duo || null; SU.uLeft.value.set(f.z, -f.x); zip = { x: o.zip || 0, z: 0, soft: duo ? duo.soft : 1, k: 1 }; DAY.zip(); }
       haze.set(h); if (E.scene.fog) { E.scene.fog.near = p.fog[0]; E.scene.fog.far = p.fog[1]; E.scene.fog.color.copy(haze); } E.fogColor = haze.getHex(); if (E.sunDir) E.sunDir.copy(D); if (E.sun && E.sun.shadow) { const Sh = E.sun.shadow, px = (Sh.camera.right - Sh.camera.left) / (Sh.mapSize.x || 1024); Sh.bias = -0.00015; Sh.normalBias = Math.max(0.012, px * 0.8); Sh.radius = 3; }   /* (as big as one point of the shadow picture: a wide place needs more, else round things get a comb of stripes) */ if (sky.parent !== E.scene) E.scene.add(sky);
       // the old moods of the sports games are switched off: no painted sky, no picture of the sky for reflections, a plain picture finish
       if (E.moodc && !E.moodc.future) { const old = E.moodc; if (old.mesh) old.mesh.removeFromParent(); if (E.scene.environment) { E.scene.environment.dispose(); E.scene.environment = null; } E.moodc = { future: true, name: 'future', get fog() { return haze; }, def: null, to() {}, update: () => false }; }
       E.scene.traverse((s) => { if (s.name === 'toySky') s.visible = false; }); if (E.post && E.post.setGrade) E.post.setGrade({ sat: 1.03, warm: 0, gold: 0, vig: 0.28, con: 0, glow: 0.6, blur: 0 }); return DAY; },
     update(dt, who) { LIGHT.uTime.value += dt; if (who) for (let i = 0; i < 2; i++) { const p = who[i], v = LIGHT.uWho.value[i]; if (p) v.set(p.x, p.y, p.z, 1); else v.w = 0; } },
-    close() { sky.removeFromParent(); } };
+    // two lights side by side: where the line is, how soft, how strong
+    zip(o = {}) { Object.assign(zip, o); const L = SU.uLeft.value, k = zip.k; LIGHT.uDuo.value.set(L.x, L.y, L.x * zip.x + L.y * zip.z, duo && k > 0.001 ? 1 / Math.max(0.05, zip.soft) : 0); if (duo) [duo.hot, duo.cold].forEach((t, i) => { LIGHT.uDuoS.value[i].setRGB(...t[0].map((v) => 1 + (v - 1) * k)); LIGHT.uDuoL.value[i].setRGB(...t[1].map((v) => 1 + (v - 1) * k)); }); return DAY; },
+    close() { LIGHT.uDuo.value.w = 0; sky.removeFromParent(); } };
   return DAY;
 }
 
