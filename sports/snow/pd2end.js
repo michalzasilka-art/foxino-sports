@@ -26,7 +26,7 @@ export function makeEnd(E, { C, S, FX, SP, SND }) {
     // close to him from beside his boat, then from the front, far enough for the first three heads
     camera(cam) { const b = S.me, pt = innerWidth < innerHeight, f = Math.sin(b.a), h = Math.cos(b.a), W1 = (x, y, z) => new THREE.Vector3(b.x + h * x + f * z, y + b.y * 0.6, b.z - f * x + h * z), t = END.t;
       if (t < 1.75) { const u = ease(t / 1.75); cam(W1(2.3 - 0.35 * u, 1.9 + 0.2 * u, -0.1 - 0.5 * u), W1(0, 1.25, -2.7), pt ? 60 : 52, t < 0.05); return; }
-      const u = ease((t - 1.75) / 2.6), w = END.list[0].b, F1 = Math.sin(w.a), H1 = Math.cos(w.a), W2 = (x, y, z) => new THREE.Vector3(w.x + H1 * x + F1 * z, y, w.z - F1 * x + H1 * z), dr = 0.25 * Math.sin(t * 0.35); cam(pt ? W2(2.9 - 0.5 * u + dr, 1.0 + 0.55 * u, 8.6 + 1.5 * u) : W2(1.9 - 0.4 * u + dr, 0.95 + 0.45 * u, 8.6 + 1.0 * u), pt ? W2(-0.9, 0.15, 0) : W2(-2.6 * u, 1.3, 0), pt ? 53 : 56, !END.cut2); END.cut2 = true; },
+      const u = ease((t - 1.75) / 2.6), w = END.list[0].b, F1 = Math.sin(w.a), H1 = Math.cos(w.a), W2 = (x, y, z) => new THREE.Vector3(w.x + H1 * x + F1 * z, y, w.z - F1 * x + H1 * z), dr = 0.25 * Math.sin(t * 0.35); cam(pt ? W2(2.9 - 0.5 * u + dr, 1.0 + 0.55 * u, 8.7 + 1.9 * u) : W2(1.9 - 0.4 * u + dr, 0.95 + 0.45 * u, 8.6 + 1.0 * u), pt ? W2(-1.7, 0.15, 0) : W2(-2.6 * u, 1.3, 0), pt ? 53 : 56, !END.cut2); END.cut2 = true; },
     hide() { if (done) done(); const rp = E.scene.getObjectByName('pdRopes'); if (rp) rp.visible = true; END.on = false; END.cut2 = false; BD.set(''); document.body.classList.remove('toypod', 'pdend'); for (const e of END.list) { e.b.yaw = 0; e.b.cheer = 0; } END.list = []; } };
   void SP; return END;
 }
