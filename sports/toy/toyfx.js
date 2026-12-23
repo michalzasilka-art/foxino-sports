@@ -9,7 +9,7 @@
 //   const Q = makeSquash(model); Q.land(1); Q.speed(v01); Q.update(dt);      // the body squashes on landing and stretches with speed, the volume stays
 // p = a Vector3 in the world, k = the size (1 = normal). Under 60 pieces in normal play, 150 in the biggest moment (confetti); half of that on Low.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { PALETTE as P, toyMaterial, roundBox, LIGHT } from './toykit.js?v=3';
+import { PALETTE as P, toyMaterial, roundBox, LIGHT } from './toykit.js?v=4';
 
 const RND = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
 // the thick shapes, about 2 units across, few triangles

@@ -736,9 +736,15 @@ $('muteBtn').classList.toggle('muted', isMuted());
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : SPORT === 'canyon' ? 'Carving the canyon…' : SPORT === 'jetski' ? 'Filling the sea…' : SPORT === 'aqua' ? 'Filling the lagoon…' : SPORT === 'bmx' ? 'Building the ramps…' : SPORT === 'climb' ? 'Chalking up…' : SPORT === 'darts' ? 'Setting up the boards…' : 'Grooming the snow…');
     // (2026-12-22, Michal: "completly redesign MTB game ... but keep the old one as a back up") the new Mountain Bike is mtb2.js; ?mtb=old and the class race open the old one
-    if (SPORT === 'mtb' && QP.get('mtb') !== 'old' && !CLS && !CAST) MOD = (await import('./mtb2.js?v=3')).default;
+    if (SPORT === 'mtb' && QP.get('mtb') !== 'old' && ((!CLS && !CAST) || QP.get('mtb') === 'new')) MOD = (await import('./mtb2.js?v=6')).default;
+    // (2026-12-23, Michal: "Redo all the games in foxino sports in this style") the new Darts in the show hall; ?darts=old opens the garden one
+    else if (SPORT === 'darts' && QP.get('darts') !== 'old') MOD = (await import('./dt2.js?v=1')).default;
+    // (2026-12-23) the new Paddling in the fjord; ?paddling=old opens the lake, the class race with its boats stays on it
+    else if (SPORT === 'paddling' && QP.get('paddling') !== 'old' && !CLS && !CAST) MOD = (await import('./paddling2.js?v=1')).default;
     else
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 149, skijump: 19, sled: 3, biathlon: 3, paddling: 48, mtb: 48, canyon: 8, jetski: 5, aqua: 5, bmx: 2, climb: 12, darts: 2 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    if (SPORT === 'halfpipe' && !CLS && !CAST && !/^(sky|old)$/.test(QP.get('hp') || '')) MOD = (await import('./hp3.js?v=1')).default;   // (22 Dec 2026: the new Halfpipe; ?hp=sky = Sky Peaks 2, ?hp=old = the one before, the class race stays on them)
+    else
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 149, skijump: 19, sled: 3, biathlon: 3, paddling: 48, mtb: 48, canyon: 8, jetski: 5, aqua: 6, bmx: 2, climb: 12, darts: 2 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};
