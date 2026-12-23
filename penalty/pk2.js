@@ -49,7 +49,7 @@ let RT = 0; const clock = () => (HOLD ? RT : performance.now() / 1000), rest = (
 const MPG = { on: PARTY, picks: {}, done: {}, kicks: {}, got: false, safety: 0 };
 const me = () => (MPG.on && !MP.host ? 1 : 0), foe = () => (MPG.on ? MP.fname.toUpperCase().slice(0, 9) : 'ROB');
 const SND = makeStadium(), wake = () => { unlock(); SND.start(); };
-const snd = { step: () => sfx.step(), kick: (t) => SND.kick(t === 'power' ? 1.25 : t === 'chip' ? 0.6 : 1), bounce: (k) => { if (k > 0.2) SND.bounce(k * 0.8); }, net: () => SND.net(1), glove: () => SND.glove(1), post: () => SND.post(1), bonk: () => SND.bonk(), charge: () => sfx.star(1), heart: () => SND.heart(), lamp: (u) => { if (performance.now() - lampT > 90) { lampT = performance.now(); clack(u); } } }; let lampT = 0;
+const snd = { step: () => sfx.step(), kick: (t) => SND.kick(t === 'power' ? 1.25 : t === 'chip' ? 0.6 : 1), bounce: (k) => { if (k > 0.2) SND.bounce(k * 0.8); }, net: () => SND.net(1), glove: () => SND.glove(1), post: () => SND.post(1), bonk: () => SND.bonk(), clap: () => SND.clap(0.9, 1.4), charge: () => sfx.star(1), heart: () => SND.heart(), lamp: (u) => { if (performance.now() - lampT > 90) { lampT = performance.now(); clack(u); } } }; let lampT = 0;
 // a big lamp goes on: a heavy switch and a short hum, higher from lamp to lamp
 function clack(u) { const A = SND.ctx, N = SND.nodes; if (!A || !N || isMuted()) return; const t = A.currentTime; for (const [type, f0, f1, len, v] of [['square', 150, 60, 0.05, 0.3], ['sine', 92, 58, 0.16, 0.7], ['triangle', 520 + 320 * u, 500 + 320 * u, 0.22, 0.1]]) { const o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g); g.connect(N.fx); o.start(t); o.stop(t + len + 0.02); } }
 const say = { speed: (v) => { if (v) UI.speed(v); } };
@@ -95,7 +95,7 @@ async function kick() {
   if (keep) await SH.keep(p); else await SH.shoot(p);
   B.hide(); const good = keep ? !o.goal : o.goal, learn = !o.me;
   if (!learn) ASK.reveal({ q, tag: 'RIGHT!', note: good ? '' : `${MP.fname} knew it too!` });
-  if (keep) { if (o.goal) await SH.robScored(); else await SH.keepJoy(p, S.stops); } else if (o.goal) await SH.joy(S.joys++, 1.7); else await SH.robSaved(p);
+  if (keep) { if (o.goal) await SH.robScored(); else await SH.keepJoy(p, S.stops); } else if (o.goal) { await SH.joy(S.joys++, 1.7); if (type !== 'normal' && !S.final) await SH.robWow(); } else await SH.robSaved(p);
   if (learn) { SH.answer(keep); ASK.reveal({ q, tag: mine < 0 ? 'TOO SLOW' : 'THE RIGHT WORD', note: theirs != null && good ? `${MP.fname} missed it too!` : '' }); B.top = ASK.foot + 6; B.show(SH.bubbleItems(q, keep), 0); B.lock(); B.right(q.correct); if (mine >= 0) B.wrong(mine); q.opts.forEach((_, i) => { if (i !== q.correct && i !== mine) B.fade(i); }); E.missed.push({ before: q.before, right: q.right, after: q.after }); S.phase = 'answer'; await ASK.next(MPG.on ? 3.2 : 9); sfx.click(); }
   ASK.hide(); B.hide(); S.phase = 'between'; }
 

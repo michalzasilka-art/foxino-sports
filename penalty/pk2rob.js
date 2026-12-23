@@ -7,7 +7,7 @@ import { toyMaterial } from '/sports/toy/toykit.js?v=4';
 
 const DIR = '/sports/models/rob2/', V = THREE.Vector3, V3 = V, Q4 = THREE.Quaternion, TAU = Math.PI * 2, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); };
 const KIND = { M_ToyShiny: 'shiny', M_ToyMetal: 'metal', M_Toy: 'plastic', M_ToyCloth: 'cloth', M_ToyGlow: 'glow' };
-export const ROB_V = 1;
+export const ROB_V = 2;
 
 export async function makeRobot(E, { height = 1.7, low = false } = {}) {
   const [J, gltf] = await Promise.all([fetch(`${DIR}rob.json?v=${ROB_V}`).then((r) => r.json()), new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${DIR}rob.glb?v=${ROB_V}`)]);
@@ -34,7 +34,7 @@ export async function makeRobot(E, { height = 1.7, low = false } = {}) {
       let u = name === 'run' ? runAt + (t / TAU - 0.25) * C.len : t; if (c.loop) u = ((u % C.len) + C.len) % C.len; else if (c.loopFrom != null && u > C.len) u = c.loopFrom + (u - c.loopFrom) % (C.len - c.loopFrom); else u = cl(u, 0, C.len - 1e-3);
       if (name !== R.name) { fade = k === Infinity || !R.name ? 0 : 1; bones.forEach((o, i) => { had[i].q.copy(o.quaternion); had[i].p.copy(o.position); }); from = R.name; } R.name = name; R.t = u; if (k === Infinity) fade = 0;
       set(name, u); if (fade > 0) { fade = Math.max(0, fade - dt / Math.max(0.05, 2.1 / k)); const w = sm(fade); if (w > 0) bones.forEach((o, i) => { o.quaternion.slerp(had[i].q, w); o.position.lerp(had[i].p, w); }); }
-      want = c.face || 'happy'; if (c.sad != null && u > c.sad) want = 'sad'; if ((name === 'idle' || name === 'run') && R.mood) want = R.mood; root.position.y = air || 0; root.updateMatrixWorld(true); },
+      want = c.face || 'happy'; if (c.sad != null && u > c.sad) want = 'sad'; if (c.happy != null && u > c.happy) want = 'happy'; if ((name === 'idle' || name === 'run') && R.mood) want = R.mood; root.position.y = air || 0; root.updateMatrixWorld(true); },
     mood: '', face(f) { R.mood = { happy: 'happy', focus: 'focus', oops: 'surprise', sad: 'sad' }[f] || ''; },
     // the middle of a ball in his glove: 'L', 'R', 'both'
     hand(side, out = new V3()) { if (side === 'both') { one('L', a); one('R', b); return out.copy(a).add(b).multiplyScalar(0.5); } return one(side, out); },
