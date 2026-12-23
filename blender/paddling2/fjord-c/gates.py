@@ -335,11 +335,11 @@ def finish_gate(lod):
     tail(H, Q[0], Q[0] - Q[1], T, lod, .9)
     look(H, head(T, lod), end + V((-.42, .03, 0)), (-1, .02, 0), s=1.02)
     M = Mesh().add(H).add(H, flipx=True)
-    w = 12.5 / n0                                                  # squares, front and back; the white ones shine by themselves: he always comes from the shady side
+    w = 12.5 / n0                                                  # squares, front and back; they shine by themselves: he always comes from the shady side, and a flat shiny face turns pale all over
     for i in range(-n0, n0):
         for j in range(2):
             c = A if (i + j) % 2 else B
-            box(M, (i * w, y0 + .6 * j, -d), ((i + 1) * w, y0 + .6 * (j + 1), d), c, "zZ", GLOW if c is A else SH)
+            box(M, (i * w, y0 + .6 * j, -d), ((i + 1) * w, y0 + .6 * (j + 1), d), c, "zZ", GLOW)
     # the star, fat, both faces cut like a gem
     c, R, q, th = V((0, 9.00, 0)), 1.0, .49, .30
     P = [c + V((math.sin(a) * z, math.cos(a) * z, 0)) for a, z in [(math.pi * i / 5, R if i % 2 == 0 else q) for i in range(10)]]
