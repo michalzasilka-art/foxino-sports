@@ -12,8 +12,8 @@ import { makeLost } from '../lost.js?v=2';
 import { kitGate, plainLight } from '../gatekit.js?v=1';
 import { makeGuide } from '../guide.js?v=1';
 import { makeBips } from '../bips.js?v=1';
-import * as ends from '../ends.js?v=5';
-import { furnish, load as loadAlive } from './dineralive.js?v=27';
+import * as ends from '../ends.js?v=6';
+import { furnish, load as loadAlive } from './dineralive.js?v=31';
 const GLOVE = '<svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L3.6 14.6a1.6 1.6 0 0 1 2.4-2.1L7 13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', PAD = '<svg viewBox="0 0 24 24"><path d="M4 15h16M6 15l-2 5M18 15l2 5M12 11V3M8.5 6.5L12 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PI = Math.PI, TRAY = P0.tray, REACH = 12, THROW = 14, UP = 3.9, HOVER = 0.6, SECS = 26, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, r2 = (v) => Math.round(v * 100) / 100;
 // how big a thing is to be carried: its longest side in metres
@@ -30,7 +30,7 @@ export default {
     place(G, D); const cm = G.mat('matt', { vertexColors: true });
     for (const k of ['l', 'r', 'b']) { const q = P0.gates[k]; const go = { x: q.x, z: q.z, yaw: q.yaw, near: 4.4, points: [60, 30], wall: 8, color: 0x7a86a8, wallColor: 0xd8deea }; if (D.kit) { const g = kitGate(G, D.K, go); (D.gk = D.gk || []).push(g); D['g' + k] = g.T; } else D['g' + k] = G.gate(go); D['g' + k].then(() => { D.gate[k] = true; }); }
     // ---------- the tray, the guest
-    const tr = D.trayM = D.PP ? D.PP.make('Tray', { cast: false }).g : G.shade(part('tray', { size: 0.125 })); tr.position.set(TRAY.x, TRAY.y, TRAY.z); G.add(tr); G.box({ x: TRAY.x, y: TRAY.y, z: TRAY.z, w: 5.4, h: 0.13, d: 3.6, mesh: false });
+    const tr = D.trayM = D.PP ? D.PP.make('Tray', { cast: false, near: 10 }).g : G.shade(part('tray', { size: 0.125 })); tr.position.set(TRAY.x, TRAY.y, TRAY.z); G.add(tr); G.box({ x: TRAY.x, y: TRAY.y, z: TRAY.z, w: 5.4, h: 0.13, d: 3.6, mesh: false });
     D.ring = new THREE.Mesh(new THREE.TorusGeometry(3.25, 0.06, 4, 40).rotateX(Math.PI / 2).scale(1, 1, 0.78), G.mat('glow', { color: 0xffc24a })); D.ring.userData.noCast = true; D.ring.position.set(TRAY.x, TRAY.y + 0.04, TRAY.z); G.add(D.ring);
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low, material: D.kit ? (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) : null }); D.lens = [];
     P0.stools.forEach((q, i) => { if (i % 3 !== 2 || !G.E.low) B.add({ x: q.x, y: 0.66, z: q.z, yaw: q.yaw, size: 1.7, pin: true, life: ['eat', 'look', 'wave', 'salute'], color: [0xff8f33, 0x2f9bf0, 0x47c46a, 0x8f6bff, 0xff78b4, 0xff5a48][i], top: ['spoon', 'lamp', 'leaf', 'propeller', 'phones', 'lamp'][i] }); });

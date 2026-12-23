@@ -202,7 +202,8 @@ def frames(path, closed=False, up=None):
         S = [np.cross(t, up) for t in T]; S = [s / np.linalg.norm(s) for s in S]; return P, T, S, [np.cross(s, t) for s, t in zip(S, T)]
     t = T[0]; s = np.cross(t, [0, 1, 0] if abs(t[1]) < 0.9 else [1, 0, 0]); s /= np.linalg.norm(s); S = [s]
     for i in range(1, n):
-        s = S[-1] - T[i] * (S[-1] @ T[i]); S.append(s / np.linalg.norm(s))
+        v = np.cross(T[i - 1], T[i]); c = T[i - 1] @ T[i]; s = S[-1]; s = s * c + np.cross(v, s) + v * (v @ s) / (1 + c) if c > -0.99 else s      # (turned with the path, not laid flat on it: two sharp bends one after the other else twist the bar by half a turn)
+        s = s - T[i] * (s @ T[i]); S.append(s / np.linalg.norm(s))
     if closed:                                                      # (the last frame must meet the first one)
         s = S[-1] - T[0] * (S[-1] @ T[0]); s /= np.linalg.norm(s); w = math.atan2(np.cross(s, S[0]) @ T[0], s @ S[0])
         for i in range(n):

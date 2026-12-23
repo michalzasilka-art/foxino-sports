@@ -209,7 +209,7 @@ def belt_end():
 
 # ---------- the robot cook: it drives along x on its rail
 def rail():
-    q = K.q; P = [slab(rect(4.0, 2.2, 0.05, 1), 0.3, 0.1, 1, 0).lay().at(0, 0.15, 0).look('shell')]
+    q = K.q; P = [slab(rect(4.0, 2.2, 0.07, 1), 0.3, 0.06, 1, 0).lay().at(0, 0.15, 0).look('shell')]
     for s in (-1, 1): P.append(sweep(rnd([(-0.14, 0), (0.14, 0), (0.14, 0.26), (-0.14, 0.26)], [.02, .02, .08, .08], q(2, 1), True), [(-2, 0.29, s * 0.75), (2, 0.29, s * 0.75)], up=(0, 1, 0)).look('metal'))
     P += [box(0.16, 0.1, 0.9, 0.03).at(-1.75 + i * 0.5, 0.29, 0).look('dark') for i in range(q(8, 0))]
     return Node('ArmRail4', P)
@@ -236,7 +236,7 @@ def arm():
 
 def leaf_(w, h, s, name, bars=True):
     """half a door: from x 0 to w (s = side), round window, chrome bars, a long grip"""
-    q = K.q; o = rnd([(0.02, 0.05), (w, 0.05), (w, h), (0.02, h)], [0.05, 0.05, 0.05, 0.05], 1, True); o = o if s > 0 else [(-x, y, -nx, ny) for x, y, nx, ny in reversed(o)]; c = s * w * 0.55
+    q = K.q; o = rnd([(0.02, 0.05), (w, 0.05), (w, h), (0.02, h)], [0.075] * 4, 1, True); o = o if s > 0 else [(-x, y, -nx, ny) for x, y, nx, ny in reversed(o)]; c = s * w * 0.55
     g = [slab(o, 0.26, q(0.06, 0), 1, q(0.06, 0)).look('colour', RED, shade(0, h * 0.7, 0.8))]
     if K.L: return Node(name, g + [turned([(0.68, 0), (0, 0.05)], 0, 10).turn('x', 90).at(c, h * 0.63, 0.135).size(1, 1, f).look('dark') for f in (1, -1)])
     for f in (1, -1):
@@ -343,7 +343,7 @@ def back_wall():
 # ---------- the roof over the hall: a ring on four posts and four petals that open like a flower. Middle = middle of the hall
 RR, RY = 11.0, 7.6
 def roof_frame():
-    q = K.q; n = q(40, 20); P = [turned([(RR - 0.35, RY - 0.35), (RR + 0.35, RY - 0.35), (RR + 0.35, RY + 0.3), (RR - 0.35, RY + 0.3), (RR - 0.35, RY - 0.35)], 0 if K.L else [0, .16, .16, .16, 0], n, 1).look('shell'), lathe([(RR - 0.36, RY + 0.02, -1, 0), (RR - 0.36, RY - 0.14, -1, 0)], n).look('glow', WARM), lathe([(RR + 0.36, RY - 0.14, 1, 0), (RR + 0.36, RY + 0.02, 1, 0)], n).look('colour')]
+    q = K.q; n = q(40, 24); P = [turned([(RR - 0.35, RY - 0.35), (RR + 0.35, RY - 0.35), (RR + 0.35, RY + 0.3), (RR - 0.35, RY + 0.3), (RR - 0.35, RY - 0.35)], 0 if K.L else [0, .16, .16, .16, 0], n, 1).look('shell'), lathe([(RR - 0.36, RY + 0.02, -1, 0), (RR - 0.36, RY - 0.14, -1, 0)], n).look('glow', WARM), lathe([(RR + 0.36, RY - 0.14, 1, 0), (RR + 0.36, RY + 0.02, 1, 0)], n).look('colour')]
     for x in (-8.4, 8.4):
         for z in (-6.9, 6.9):
             P += [turned([(0.62, 0), (0.62, 0.2), (0.34, 0.5)], [0, .08, 0], q(12, 7), 1).at(x, 0, z).look('metal'), lathe([(0.32, 0.45, 1, 0), (0.32, 2.42, 1, 0)], q(12, 6)).at(x, 0, z).look('colour'), lathe([(0.32, 2.68, 1, 0), (0.32, RY - 0.6, 1, 0)], q(12, 6)).at(x, 0, z).look('shell'), turned([(0.3, 2.38), (0.4, 2.42), (0.4, 2.68), (0.3, 2.72)], 0 if K.L else [0, .05, .05, 0], q(12, 6), 1).at(x, 0, z).look('metal'), turned([(0.3, RY - 0.8), (0.6, RY - 0.35), (0, RY - 0.34)], 0, q(12, 6)).at(x, 0, z).look('metal')]
@@ -352,7 +352,7 @@ def roof_frame():
 def petal():
     """a quarter of the roof; its pivot is the hinge in the middle of its outer edge (put it 11 m from the middle, y 8.02). Turn it round its x to open it: 0 = closed, 1.9 = open"""
     q = K.q; m, k = q(6, 3), 6; r0, r1, H = 1.3, RR - 0.1, 3.0; f = lambda t: (r1 + (r0 - r1) * t, H * math.sin(t * PI / 2)); g = lambda t: math.atan2(H * PI / 2 * math.cos(t * PI / 2), r1 - r0); P = []
-    c = lambda t, a, o=0.0: np.array([math.sin(a) * (f(t)[0] + o * math.sin(g(t))), f(t)[1] + o * math.cos(g(t)), math.cos(a) * (f(t)[0] + o * math.sin(g(t))) - RR]); nn = lambda t, a: np.array([math.sin(a) * math.sin(g(t)), math.cos(g(t)), math.cos(a) * math.sin(g(t))]); A = [math.radians(-44.6 + 89.2 * i / k) for i in range(k + 1)]; T = [i / m for i in range(m + 1)]
+    c = lambda t, a, o=0.0: np.array([math.sin(a) * (f(t)[0] + o * math.sin(g(t))), f(t)[1] + o * math.cos(g(t)), math.cos(a) * (f(t)[0] + o * math.sin(g(t))) - RR]); nn = lambda t, a: np.array([math.sin(a) * math.sin(g(t)), math.cos(g(t)), math.cos(a) * math.sin(g(t))]); A = [math.radians(-44.95 + 89.9 * i / k) for i in range(k + 1)]; T = [i / m for i in range(m + 1)]
     for i in range(k):                                               # (outside pearl, inside an awning: red and cream stripes)
         for o, sg, mt, tint in ((0.12, 1, 'shell', PEARL), (-0.12, -1, *(('colour', RED) if i % 2 else ('shell', CREAM)))):
             V = [c(t, a, o) for t in T for a in (A[i], A[i + 1])]; P.append(Part(V, [nn(t, a) * sg for t in T for a in (A[i], A[i + 1])], [x for j in range(m) for x in ((j * 2, j * 2 + 1, j * 2 + 3), (j * 2, j * 2 + 3, j * 2 + 2))]).look(mt, tint))

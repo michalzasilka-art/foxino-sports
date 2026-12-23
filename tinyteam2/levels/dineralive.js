@@ -9,8 +9,7 @@ import { makeWide, skyOf } from '../wide.js?v=3';
 import { PLACES as P, F1, F2 } from './diner.js?v=3';
 const PI = Math.PI;
 // the fine models of Blender B (cook, stools, shaker, glasses, loose food); without them everything is drawn from the simple shapes of alive.js
-// (the glass stays my milkshake with a straw: the one in the file has a stem and looks like a cocktail from far away)
-let FINE = null, DINER = null; export async function load(G, F) { if (!/[?&]grey=1/.test(location.search)) DINER = await loadPieces(new URL('../models/diner.glb?v=1', import.meta.url).href, { low: G.E.low, colour: 0xe8402c }).catch(() => null); try { FINE = await loadParts(new URL('../models/alive.glb?v=1', import.meta.url).href, F, G.E.low); for (const l of [FINE.parts, FINE.far]) if (l) delete l['s-glass']; } catch (e) { FINE = null; console.warn('alive.glb', e); } }
+let FINE = null, DINER = null; export async function load(G, F) { if (!/[?&]grey=1/.test(location.search)) DINER = await loadPieces(new URL('../models/diner.glb?v=3', import.meta.url).href, { low: G.E.low, colour: 0xe8402c }).catch(() => null); try { FINE = await loadParts(new URL('../models/alive.glb?v=2', import.meta.url).href, F, G.E.low); } catch (e) { FINE = null; console.warn('alive.glb', e); } }
 export function furnish(G, D, o = {}) {
   const A = makeAlive(G, o.look && FINE && !/[?&]simple=1/.test(location.search) ? { ...FINE, ...o } : o), low = G.E.low, kit = !!D.kit, hide = (m) => { if (!m || !m.traverse) return; m.traverse((q) => { if (q.isMesh) { q.visible = false; q.castShadow = false; } }); };
   // ---------- the cooks behind the two counters throw into each other's pot, right through the hall; the third one flips pancakes in the kitchen
