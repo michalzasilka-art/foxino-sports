@@ -82,6 +82,7 @@ def build(blocks, ground=None, bury=0.8, seed=1, warm=0.5, light=1.0, fine=True,
         t = time.time()
         c = dict(CFG["rock"])
         c["vox"] = CFG["vox"](q)
+        c["soft"] = 1 if c["vox"] > 0.12 else 0
         c["ice"] = int(round(c.get("ice", 0) * f))
         c["n_clefts"] = int(round(c.get("n_clefts", 0) * f + 0.3))
         c["n_splinters"] = int(round(c.get("n_splinters", 0) * f + 0.3))
@@ -118,7 +119,7 @@ def seep(rs, b, sg, zc, w, top, low, fine):
         k = 1 if q < 0.62 else 2
         cut = np.sort(np.r_[0, r2.uniform(0.35, 0.65, k - 1), 1])
         more += [(a + q * cut[i], q * (cut[i + 1] - cut[i]) + 0.02, max(0.0, e + r2.uniform(-0.10, 0.16)), q) for i in range(k)]
-    n, nv = (4, 10) if fine else (2, 6)
+    n, nv = (3, 9) if fine else (2, 6)
     V = np.linspace(0, 1, nv) ** 0.85
     U = [(a + w1 * j / n, math.sin(math.pi * j / n) ** 0.7 if j else 0.0, i) for i, (a, w1, e, q) in enumerate(more) for j in range(n)] + [(more[-1][0] + more[-1][1], 0.0, len(more) - 1)]
     P, K = np.empty((nv, len(U), 3)), np.empty((nv, len(U), 3))
@@ -164,8 +165,8 @@ def walls(no):
         return [q for sd in (-1, 1) for q in bank([b for b in blocks], ground, fine, sd, half, z0, z1, 13.0, seed=seed + sd)]
     n = {"wall_1": 1.0, "wall_2": 1.1, "wall_3": 0.8, "wall_4": 0.6}[name]
     CFG.clear()
-    CFG.update(key=lambda a, b, c: ("L" if c[0] > 0 else "R", int(min(abs(a[0]), abs(b[0])) > 8.5)), share=lambda q: (1.0, 0.45)[q[1]], vox=lambda q: (0.105, 0.15)[q[1]], face=lambda q: np.array((-1.0 if q[0] == "L" else 1.0, 0, 0)), tris=(int(9600 * n), int(2300 * n)), snow=(int(2100 * n), int(520 * n)), more=more,
-               rock=dict(relief=0.26, least=-0.4, size=1.2, limit=16, thick=0.62, steps=0.0, ice=22, n_clefts=4, n_splinters=10, eyes=eyes(s0 - mid - 70, s1 - mid + 24), splinter_ok=lambda p: abs(p[0]) > half(p[2]) + 0.9, ice_ok=lambda P: np.abs(P[:, 0]) > half(P[:, 2]) + 0.8, less=lambda P: np.clip((np.abs(P[:, 0]) - half(P[:, 2]) - 0.3) / 0.9, 0.35, 1)))
+    CFG.update(key=lambda a, b, c: ("L" if c[0] > 0 else "R", int(min(abs(a[0]), abs(b[0])) > 8.5)), share=lambda q: (1.0, 0.45)[q[1]], vox=lambda q: (0.105, 0.15)[q[1]], face=lambda q: np.array((-1.0 if q[0] == "L" else 1.0, 0, 0)), tris=(int(7000 * n), int(1900 * n)), snow=(int(1700 * n), int(440 * n)), more=more,
+               rock=dict(rimh=(0.62, 0.05, 0.55), relief=0.26, least=-0.4, size=1.2, limit=16, thick=0.62, steps=0.0, ice=22, n_clefts=4, n_splinters=10, eyes=eyes(s0 - mid - 70, s1 - mid + 24), splinter_ok=lambda p: abs(p[0]) > half(p[2]) + 0.9, ice_ok=lambda P: np.abs(P[:, 0]) > half(P[:, 2]) + 0.8, less=lambda P: np.clip((np.abs(P[:, 0]) - half(P[:, 2]) - 0.3) / 0.9, 0.72, 1)))
     W.make(OUT)
 
 
@@ -190,12 +191,12 @@ def floes(g, seed, n, reach=21, fine=True):
         q = np.stack([np.cos(a) * r * rs.uniform(0.75, 1.15, m), np.zeros(m), np.sin(a) * r * rs.uniform(0.6, 1.0, m)], 1)
         th = rs.uniform(0.35, 0.6)
         r2 = np.random.RandomState(seed * 100 + k)                                      # broken sides: two or three points between two corners, a corner is cut off
-        Q, near = [], fine and abs(x) < 15
+        Q, near = [], fine and abs(x) < 8
         for i in range(m):
             p, p1 = q[i], q[(i + 1) % m]
             c = 0.14
             Q += [p + (p1 - p) * c]
-            for t in (0.36, 0.64) if near and k % 3 == 0 else (0.5,):
+            for t in (0.36, 0.64) if near and k % 3 == 0 else (0.5,) if abs(x) < 13 else ():
                 Q.append(p + (p1 - p) * (t + r2.uniform(-0.07, 0.07)) - unit((p + p1) / 2) * r2.uniform(0.0, 0.10) * r)
             Q.append(p + (p1 - p) * (1 - c))
         q = np.array(Q)
@@ -210,7 +211,7 @@ def floes(g, seed, n, reach=21, fine=True):
                 (q, -0.16, ICE_M, side + (0, 0.1, 0)), (q * 0.985, -0.05, ICE_T, side * 0.8 + (0, 0.6, 0)), (q * 0.94, 0.0, lerp(ICE_T[None], WHITE, [0.5])[0], side * 0.3 + (0, 1.0, 0)), (q * snowy * (1 + 0.12 * r2.uniform(-1, 1, (m, 1))), 0.01, lerp(ICE_T[None], WHITE, [0.7])[0], side * 0.4 + (0, 1.0, 0)),
                 (q * snowy * 0.86, 0.11, M.SNOW, side * 0.25 + (0, 1.0, 0)), (q * 0.34, 0.15, M.SNOW, side * 0.05 + (0, 1.0, 0))]
         if not near:
-            rows = [rows[i] for i in (0, 2, 3, 5, 6)]
+            rows = [rows[i] for i in ((0, 2, 3, 5, 6) if abs(x) < 13 else (0, 2, 5, 6))]
         elif k % 4:
             rows = [rows[i] for i in (0, 2, 3, 4, 5, 6)]
         V = np.concatenate([o + tilt(P * (1, 0, 1) + (0, h, 0)) for P, h, _, _ in rows] + [[o + (0, 0.16, 0)]])
@@ -224,18 +225,45 @@ def floes(g, seed, n, reach=21, fine=True):
 
 
 def rims(g, fine=True):
-    """as Gorge.rims, softer: snow behind the blocks of both edges, blown into low waves (flat where he rides)"""
+    """as Gorge.rims: the snow behind the blocks of both edges. The ridden snow of ULTRA ends there with a cut edge (0 to 0.27 m high, highest at its side ridges): this lip covers it by a few centimetres and dives under it half a metre further on. Its front is a thick rounded cap that goes down into the rock: nobody looks under it"""
     out = []
-    xs = np.linspace(-34, 34, 69 if fine else 24)
-    E = (0.55, 0.9, 1.5, 2.3, 3.3, 4.6) if fine else (0.55, 2.2, 4.6)
+    xs = np.linspace(-34, 34, 69) if fine else np.array([-34, -26, -19, -13, -10, -8, -6.5, -4.8, -3, 0, 3, 4.8, 6.5, 8, 10, 13, 19, 26, 34.0])
+    k = g.bank
+    E = np.array((0.24, 0.26, 0.30, 0.45, 0.75, 0.5 * (0.75 + k), k - 0.1, k + 0.4, k + 0.9, max(4.6, k + 2.4)) if fine else (0.24, 0.30, 0.45, k - 0.1, k + 0.4, max(4.6, k + 2.4)))
+    col = lerp(np.repeat(M.SNOW[None], len(E), 0), hexl("#8FB0EA"), np.interp(E, (0.24, 0.26, 0.30, 0.45), (0.75, 0.40, 0.10, 0.0)))
+    lip = np.interp(np.abs(xs), (4.0, 5.2, 6.4, 8.2, 10.0, 12.0), (0.13, 0.19, 0.32, 0.32, 0.17, 0.12))
     for sd, zw, rim in ((-1, g.z0, g.near), (1, g.z1, g.far)):
         P = np.empty((len(xs), len(E), 3))
         for j, e in enumerate(E):
-            y = np.array([float(rim(np.array([x]), np.array([zw + sd * max(e, g.bank + 0.15)]))[0]) for x in xs])
-            wave = 0.14 * noise(xs / 2.3, e / 1.4, seed=61) * sst(5.0, 8.0, np.abs(xs)) * (0 < j < len(E) - 1)
-            P[:, j] = np.stack([xs, y - np.where(np.abs(xs) < 4.5, 0.14, 0.0) + (-0.25 if j == len(E) - 1 else 0.12) + wave, np.full(len(xs), zw + sd * e)], 1)
-        out.append(sheet(P, np.broadcast_to(M.SNOW, P.shape).copy(), (0, 1, 0)))
+            y = np.array([float(rim(np.array([x]), np.array([zw + sd * max(e, k + 0.15)]))[0]) for x in xs])
+            in_ = np.interp(e, (0.24, 0.26, 0.30, 0.45, 0.75, k + 0.4, k + 0.9, E[-1]), (-1.50, -0.75, -0.32, -0.08, 0.0, 0.0, 1.0, 1.0))
+            up = lip * (1 - max(0, in_)) + (-0.10 if e < E[-1] else -0.30) * max(0, in_) + min(0, in_)
+            wave = 0.14 * noise(xs / 2.3, e / 1.4, seed=61) * sst(9.0, 13.0, np.abs(xs)) * (0 < j < len(E) - 1)
+            P[:, j] = np.stack([xs, y + up + wave, zw + sd * (e + (0.10 * noise(xs / 1.9, sd * 3.0, seed=62) + 0.04) * (e < 0.7))], 1)
+        out.append(sheet(P, np.broadcast_to(col[None], P.shape).copy(), (0, 1, 0)))
     return M.join(out)
+
+
+def behind(g, fine):
+    """dark rock right before the bare cut of the hill, on both banks: what one sees through a cleft between two blocks. The cut leans: at the ice it stands right at the edge, on top as far behind it as the bank is wide"""
+    out = []
+    xs = np.arange(-34, 34.1, 2.27 if fine else 5.7)
+    vs = np.array((0, 0.3, 0.55, 0.8, 1.0) if fine else (0, 0.6, 1.0))
+    for sd, zw, rim in ((-1, g.z0, g.near), (1, g.z1, g.far)):
+        X, V = np.meshgrid(xs, vs, indexing="ij")
+        q = noise(X / 1.9, V * 5.0, seed=91 + sd)
+        X = X + 0.5 * noise(X / 1.3, V * 7.0, seed=95 + sd) * (V > 0) * (V < 1)
+        top = np.array([float(rim(np.array([x]), np.array([zw + sd * (g.bank + 0.15)]))[0]) for x in X.ravel()]).reshape(X.shape) - 0.38
+        lo = g.fl - 1.0
+        P = np.stack([X, lo + (top - lo) * V, zw + sd * (g.bank * V - 0.24 - 0.30 * (0.5 + 0.5 * q))], -1)
+        i, j = [a.ravel() for a in np.meshgrid(np.arange(len(xs) - 1), np.arange(len(vs) - 1), indexing="ij")]
+        T = np.concatenate([np.stack([P[i, j], P[i + 1, j], P[i + 1, j + 1]], 1), np.stack([P[i, j], P[i + 1, j + 1], P[i, j + 1]], 1)])
+        n = unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]))
+        T = np.where((n[:, 2] * -sd < 0)[:, None, None], T[:, ::-1], T)
+        n = np.where((n[:, 2] * -sd < 0)[:, None], -n, n)
+        col = np.clip(urock.ROCK_D * np.random.RandomState(7 + sd).uniform(0.62, 0.86, len(T))[:, None], 0, 1)
+        out.append([T.reshape(-1, 3), np.repeat(n, 3, 0), np.repeat(col, 3, 0), np.arange(3 * len(T)).reshape(-1, 3)])
+    return [("M_ToyStone", M.join(out))]
 
 
 def fall(rs, x0, x1, y0, top, z, fine=True, col=1.25, throw=1.0):
@@ -249,18 +277,20 @@ def fall(rs, x0, x1, y0, top, z, fine=True, col=1.25, throw=1.0):
     r2 = np.random.RandomState(int(abs(x0 * 10)) + 5)
     U = []                                                                             # (x, how far out 0..1 on the big column, big column, small rib 0..1)
     for i, (a, w) in enumerate(xs):
-        k = max(1, int(round(w / 0.42)))
+        k = max(1, int(round(w / 0.52)))
         cut = np.r_[0, np.sort((np.arange(1, k) + r2.uniform(-0.25, 0.25, k - 1)) / k), 1]
         for u in range(k):
             for j in range(3 if fine else 2):
                 t = cut[u] + (cut[u + 1] - cut[u]) * j / (3 if fine else 2)
                 U.append((a + w * t, math.sin(math.pi * t) ** 0.55 if t > 0 else 0.0, i, abs(math.sin(math.pi * j / (3 if fine else 2))) ** 0.7, cut[u + 1] - cut[u]))
     U.append((xs[-1][0] + xs[-1][1], 0.0, len(xs) - 1, 0.0, 0.3))
-    V = np.r_[np.linspace(0, 0.97, 21 if fine else 11), 1.0, 1.06]
+    V = np.r_[np.linspace(0, 0.97, 13 if fine else 11), 1.0, 1.03, 1.06]
     P, K = np.empty((len(V), len(U), 3)), np.empty((len(V), len(U), 3))
     mid = (x0 + x1) / 2
     for i, v in enumerate(V):
         for j, (u, b, c, rib, rw) in enumerate(U):
+            if v > 1.02:                                                               # (the columns overlap a little: on top that would be teeth)
+                u = U[0][0] + (U[-1][0] - U[0][0]) * j / (len(U) - 1)
             w, t = xs[c][1], top(u)
             vv = min(1.0, max(0.0, v + (len_[c] if 0.1 < v < 0.9 else 0)))
             y = y0 + (t - y0) * min(v, 1.0)
@@ -273,8 +303,9 @@ def fall(rs, x0, x1, y0, top, z, fine=True, col=1.25, throw=1.0):
                 out = -1.1
             xx = mid + (u - mid) * (1.12 - 0.22 * min(v, 1.0))
             if v >= 0.99:
-                out = 0.30 if v < 1.03 else -1.9
-                y = t + (0.16 if v < 1.03 else 0.0)
+                f = float(noise(np.array(u * 0.9), 3.0, seed=79))                          # the snow on top: a soft cushion with an uneven rim
+                out = 0.30 if v < 1.02 else (-0.45 if v < 1.05 else -1.35 + 0.55 * f)
+                y = t + (0.10 if v < 1.02 else (0.30 + 0.10 * f if v < 1.05 else -0.12))
             P[i, j] = (xx, y, z - out)
             q = 0.5 + 0.5 * float(noise(np.array(u * 1.7), v * 9.0, seed=8))
             crease = lerp(ICE_B[None], ICE_M, [0.32 + 0.40 * v])[0]
@@ -282,8 +313,13 @@ def fall(rs, x0, x1, y0, top, z, fine=True, col=1.25, throw=1.0):
             K[i, j] = lerp(crease[None], light[None], [min(1.0, 0.25 * (b > 0.02) + 0.85 * rib + 0.15 * b)])[0]
             if v > 0.97:
                 K[i, j] = M.SNOW
-    m = sheet(P, np.clip(K, 0, 1), (0, 0.2, -1))
-    L = [m]
+    K, k = np.clip(K, 0, 1), len(V) - 3                                                 # front and top are two sheets: the back of the cushion looks the other way
+    def slopes(Q, o):
+        n = unit(np.cross(np.gradient(Q, axis=0), np.gradient(Q, axis=1)))
+        return n * np.where((n * np.asarray(o, float)).sum(2) < 0, -1, 1)[..., None]
+    Na, Nb = slopes(P[:k + 1], (0, 0.2, -1)), slopes(P[k:], (0, 1, 0))
+    Na[-1] = Nb[0] = unit(Na[-1] + Nb[0])                                              # (a round edge between them)
+    L = [sheet(P[:k + 1], K[:k + 1], (0, 0.2, -1), N=Na), sheet(P[k:], K[k:], (0, 1, 0), N=Nb)]
     if fine:
         ic = []
         for v, o, per in ((0.97, 0.85, 2.0), (0.80, 1.35, 1.7), (0.43, 1.75, 1.5)):       # rows of icicles from the edge and from both steps, long ones in the middle of a row
@@ -322,12 +358,22 @@ def rivers(only=None):
         E = eyes(-70, 24, (0.3, 3.0, 9.0), (-6, 0, 6))
         E[:, 1] += [C.y(g.S.s + float(q)) - g.y0 for q in E[:, 2]]
         CFG["rock"]["eyes"] = E
-        return old[3](g, *a, **k)
+        lip = [float(r(np.array([0.0]), np.array([q]))[0]) for r, q in ((g.near, g.z0 - 0.7), (g.far, g.z1 + 0.7))]
+        log("    edges", [round(q, 2) for q in lip])
+        CFG["rock"]["less"] = lambda P: np.where(np.abs(P[:, 0]) < 4.2, np.interp(np.where(P[:, 2] < 0, lip[0], lip[1]) - P[:, 1], (0.9, 2.0), (0.22, 1.0)), 1.0)   # (calm only at the edge he rides over, the bank below it is rock like the rest)
+        CFG["more"] = lambda blocks_, ground, fine: behind(g, fine)
+        B = old[3](g, *a, **k)
+        for b in B:                                                                      # (the planes, cracks and chips take away up to half a metre: beside the way the steps of the slope keep their height)
+            V = np.concatenate([p for _, p in stone.solid(b.planes)])
+            if V[:, 2].mean() > g.z1 and np.abs(V[:, 0]).min() > 5.5 and not b.small:
+                b.planes = [(n, d + (0.42 if n[1] > 0.55 else 0.38 * abs(n[0]))) for n, d in b.planes]
+                b.D = np.array([d for _, d in b.planes])
+        return B
     G.Gorge.walls = blocks
     zone = lambda x: 0 if abs(x) < 13 else (1 if abs(x) < 27 else 2) * (1 if x > 0 else -1)
     CFG.clear()
-    CFG.update(key=lambda a, b, c: ("far" if c[2] > 0 else "near", zone(c[0])), share=lambda q: (1.0 if q[0] == "far" else 0.62) * (1.0, 0.55, 0.22)[abs(q[1])], vox=lambda q: (0.11, 0.14, 0.2)[abs(q[1])], face=lambda q: np.array((0, 0, -1.0 if q[0] == "far" else 1.0)), tris=(7600, 2000), snow=(2300, 600),
-               rock=dict(relief=0.24, least=-0.3, size=1.3, limit=16, thick=0.5, steps=0.0, ice=34, n_clefts=4, n_splinters=0, less=lambda P: np.where(np.abs(P[:, 0]) < 4.2, 0.22, 1.0), ice_ok=lambda P: np.abs(P[:, 0]) > 4.6))
+    CFG.update(key=lambda a, b, c: ("far" if c[2] > 0 else "near", zone(c[0])), share=lambda q: (1.0 if q[0] == "far" else 1.15) * (1.0, 0.42, 0.15)[abs(q[1])], vox=lambda q: (0.11, 0.14, 0.2)[abs(q[1])], face=lambda q: np.array((0, 0, -1.0 if q[0] == "far" else 1.0)), tris=(5900, 1700), snow=(1500, 440),
+               rock=dict(rimh=(0.62, 0.05, 0.55), relief=0.24, least=-0.3, size=1.3, limit=16, thick=0.5, steps=0.0, ice=34, n_clefts=4, n_splinters=0, less=lambda P: np.where(np.abs(P[:, 0]) < 4.2, 0.22, 1.0), ice_ok=lambda P: np.abs(P[:, 0]) > 4.6))
     make_river, blank = G.river, []
 
     def river(id, seed, falls=(), n=22, extra=None):
@@ -414,7 +460,7 @@ def cave(s0, s1, a0, a1, seed, fine):
     n, m = U.shape
     a = (np.arange(n - 1)[:, None] * m + np.arange(m - 1)[None]).ravel()
     area = (box_[1] - box_[0]) * (box_[3] - box_[2])
-    Q, I = urock.decimate(P, np.stack([a, a + m, a + m + 1, a + 1], 1), int(area * (14.5 if fine else 4.0)))
+    Q, I = urock.decimate(P, np.stack([a, a + m, a + m + 1, a + 1], 1), int(area * (10.8 if fine else 4.0)))
     I = np.asarray(I)
     f = np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]])
     c = Q[I].mean(1)
@@ -457,14 +503,48 @@ def cave(s0, s1, a0, a1, seed, fine):
     return L
 
 
+LASTR = []
+
+
+def hang(L):
+    """the icicles of tunnel.py on the stone as it is now: each one starts 0.1 m inside the stone over it (or right beside), its tip stays where it was; where there is no stone, there is no icicle"""
+    if not LASTR:
+        return L
+    out, g = [], LASTR[-1].g
+    for x, y, z, r, h in L:
+        for dz in (0, 0.12, -0.12, 0.24, -0.24, 0.36, -0.36, 0.5, -0.5, 0.65, 0.8, 1.0, 1.2):
+            Y = np.arange(y - 0.5, y + 1.6, 0.03)
+            v = g.at(np.stack([np.full(len(Y), x), Y, np.full(len(Y), z + dz)], 1)) < 0
+            i = np.nonzero(v[1:] & ~v[:-1])[0]
+            if v[0] or not len(i):
+                continue
+            top = Y[i[0] + 1] + 0.16
+            a = np.arange(6) * math.pi / 3                                                   # the whole root in the stone, not half of it in the air before it
+            if (g.at(np.stack([x + 1.1 * r * np.cos(a), np.full(6, top), z + dz + 1.1 * r * np.sin(a)], 1)) > -0.02).any():
+                continue
+            out.append((x, top, z + dz, r * 0.9, min(max(0.3, top - (y - h)), 2.3)))
+            break
+    log("    icicles", len(out), "of", len(L))
+    return out
+
+
+def lenses():
+    """where the lens can be round the tunnel and in it"""
+    E = eyes(-110, 60, (0.3, 2.0, 3.5, 6.0), (-4, -2, 0, 2, 4), 5.0)
+    return E[(np.hypot(E[:, 0], E[:, 1] - AX) < RI) | (E[:, 2] < -34) | (E[:, 2] > 36)]
+
+
 def arch(blocks, ground, seed, fine, paint, mat, keep):
     """a frame of ice wedges: each block with tilted planes, chips and round worn edges"""
     if mat != "M_ToyShiny":
         CFG["own"] = None
+        LASTR.clear()
+        CFG["rock"]["keep_R"] = LASTR if fine else None
         r = build(blocks, ground, 0.8, seed, 0.45, fine=fine)
         CFG["own"] = arch
         return r
     rs, cells = np.random.RandomState(seed * 7 + 3), []
+    open_ = bool(np.any(keep(np.array([(0.0, AX + 6.4, 0.0), (0.0, AX + 6.0, 0.0), (0.2, AX + 6.4, 0.0)]))))
     for i, b in enumerate(blocks):
         V = np.concatenate([p for _, p in stone.solid(b.planes)])
         pl = list(zip(b.N, b.D))
@@ -474,6 +554,12 @@ def arch(blocks, ground, seed, fine, paint, mat, keep):
         for _ in range(4):
             q = urock.chip(rs, V, 0.75)
             more += [q] if q else []
+        c0 = V.mean(0) - (0, AX, 0)
+        o = unit(c0 * (1, 1, 0))
+        if not (open_ and V[:, 1].max() > AX + 2.6):                # it ends behind the skin of the cave with a broken face of its own (cut in the volume the edge was a saw)
+            for a in (-0.35, 0.0, 0.35):
+                q = unit(o + a * np.array((-o[1], o[0], 0)) + rs.uniform(-0.12, 0.12, 3) * (1, 1, 1))
+                more.append((q, q @ np.array((0, AX, 0)) + q @ np.array((0, 0, V[:, 2].mean())) + (RI + rs.uniform(1.35, 1.75)) * (q @ o)))
         c = urock.Cell(pl + more, 0.07, b.tone, 0, 0)
         c.no = i
         if not c.ok(0.05):
@@ -484,10 +570,8 @@ def arch(blocks, ground, seed, fine, paint, mat, keep):
     lo[1] = max(lo[1], -0.7)
     vox = 0.075
     R = urock.Rock(cells, lo - 4 * vox, hi + 4 * vox, vox, (), seed=seed, size=0.9)
-    rad = lambda P: np.hypot(P[:, 0], P[:, 1] - AX)
-    open_ = keep(np.array([(0.0, AX + 6.4, 0.0), (0.0, AX + 6.0, 0.0), (0.2, AX + 6.4, 0.0)]))
-    off = lambda P: (P[:, 1] < -0.45) | ((rad(P) > RI + 1.45) & ~(open_ & (P[:, 1] > AX + 2.6)))
-    P, I = M.surface(R.g, 600 if fine else 200, off, 0.05)
+    LASTR[:] = [R]
+    P, I = urock.light_step(R.g, 620 if fine else 200, lambda P: P[:, 1] < -0.45, lenses(), 1.5, 0.05)
     fn = unit(np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]))
     V, N, cid, J = urock.corners(P, I, np.maximum(R.cell(P[I].mean(1) - fn * vox * 0.7), 0), 24)
     A = urock.near_dark(V, N, R.g.at, ((0.15, 0.35), (0.45, 0.35), (1.0, 0.2)))
@@ -512,7 +596,7 @@ def hill(fine):
     rs = np.random.RandomState(9)
     cut = sorted([float(c) + (0.35 if i in HOLES else -0.35 if i - 1 in HOLES else 0) for i, c in enumerate(CUTS)][1:-1])
     zs = [505.4] + cut + [566.6]
-    k = 1.7 if fine else 2.6
+    k = 2.4 if fine else 3.2
     zs = np.array(sorted(set(round(float(q), 3) for a, b in zip(zs[:-1], zs[1:]) for q in np.linspace(a, b, max(2, int(round((b - a) / k)) + 1)))))
     a = np.radians([-104, -95, -86, -77, -68, -60, -54, -50, -47, -40, -30, -20, -10, 0, 10, 20, 30, 40, 47, 50, 54, 60, 68, 77, 86, 95, 104]) if fine else np.radians([-104, -84, -64, -47, -24, 0, 24, 47, 64, 84, 104])
     Z, A = np.meshgrid(zs, a, indexing="ij")
@@ -606,9 +690,9 @@ def bars(fine=True):
         head = [a + (0, -0.62, -0.75), a + (0, -0.40, -0.60), a + (0, -0.20, -0.42), a + (0, -0.07, -0.22), a + (0, -0.015, -0.08)]
         tail = [b + (0, -0.012, 0.08), b + (0, -0.06, 0.22), b + (0, -0.18, 0.42), b + (0, -0.38, 0.60), b + (0, -0.60, 0.75)]
         L = [R0.tube(head + P[:1] + P[1:-1:2] + P[-1:] + tail, r, col, 13, end=DARK)]
-        for q in s[2:-1:2]:                                                               # sleeves, a hair thicker than the bar and only under its upper side
-            p = (-d, y(q) - r - 0.006, q - S0)
-            L.append(ring(p, r * 0.98, r + 0.005, 13, lerp(np.asarray(col)[None], DARK, [0.45])[0], q - S0 - 0.09, q - S0 + 0.09))
+        for q in s[2:-1:2]:                                                               # sleeves: 2 cm lower than the bar, so they stand out below and stay inside it on top, where the board slides (never in one plane with it)
+            p = (-d, y(q) - r - 0.020, q - S0)
+            L.append(ring(p, r * 0.98, r + 0.014, 13, lerp(np.asarray(col)[None], DARK, [0.45])[0], q - S0 - 0.09, q - S0 + 0.09))
         for q in np.arange(R["s0"] + 0.9, R["s1"], 4.0):
             h, z = y(q) - 2 * r, q - S0
             L += [box((-d, (h - 0.5) / 2, z), (0.045, h + 0.5, 0.17), DARK, drop=((1, -1),)), box((-d, (h - 0.5) / 2, z - 0.085), (0.12, h + 0.5, 0.022), DARK, drop=((1, -1),)), box((-d, (h - 0.5) / 2, z + 0.085), (0.12, h + 0.5, 0.022), DARK, drop=((1, -1),))]      # an I-beam
@@ -627,12 +711,11 @@ def tunnel():
     T.make(OUT)
     REC[0], stone.build = False, build
     T.walls, T.hill, T.bars = cave, hill, bars
-    # (0.3 m longer at the top: the stone they hang from is broken and lies a little higher and farther back than today's plane)
-    T.icicles = lambda L, sides=4: [stone.tidy(q) for q in urock.icicles(np.random.RandomState(len(L)), [(x, y + 0.3, z + (0.45 if z < -28.6 else 0), r * 0.9, h + 0.3) for x, y, z, r, h in L], (ICE_T, ICE_M), 6)] if L else []
+    T.icicles = lambda L, sides=4: [stone.tidy(q) for q in urock.icicles(np.random.RandomState(len(L)), hang(L), (ICE_T, ICE_M), 6)] if L else []
     CFG.clear()
     lim = RI + 0.16
     CFG.update(own=arch, key=lambda a, b, c: 0, share=lambda q: 1.0, vox=lambda q: 0.13, face=lambda q: np.array((0, 0, -1.0)), tris=(4400, 1300), snow=(1200, 380),
-               rock=dict(eyes=eyes(-110, 44, (0.3, 3.0, 6.0)), relief=0.24, size=1.35, limit=16, thick=0.7, steps=0.12, ice=16, n_clefts=0, past=0.30, n_splinters=7, splinter_ok=lambda p: abs(p[0]) > 5.8, ice_ok=lambda P: np.abs(P[:, 0]) > 5.2, free=lambda P: P))
+               rock=dict(eyes=lenses(), faces=True, rimh=(0.62, 0.05, 0.55), relief=0.24, size=1.35, limit=16, thick=0.7, steps=0.12, ice=0, n_clefts=0, n_splinters=7, splinter_ok=lambda p: abs(p[0]) > 5.8, ice_ok=lambda P: np.abs(P[:, 0]) > 5.2, free=lambda P: P))
     T.make(OUT)
     T.walls, T.hill, T.bars, T.icicles = OLD_WALLS, OLD_HILL, OLD_BARS, OLD_ICICLES
 
