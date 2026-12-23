@@ -1,0 +1,10 @@
+// TINY TEAM 2 · planet 2 · pictures of what answers (Coder 4). ?split=1&level=l2&fast=1&hold=1     const L = await import('/tinyteam2/tests/life-p2.js?' + Date.now()); await L.one(X); await L.two(X)
+const T = () => window.TT, pos = (w) => T().G.P[w].pos, go = (w, L) => T().G.bot(w, L.map(([x, z]) => ({ to: () => ({ x, z }), near: 0.3 }))), put = (w, x, z, yaw = 0, y = 0) => T().G.put(w, { x, y, z }, yaw), K = { w: 230, h: 210, cols: 6 };
+const by = (w, dx, y, dz, ly = 0.7) => ({ from: () => [pos(w).x + dx, pos(w).y + y, pos(w).z + dz], at: () => [pos(w).x, pos(w).y + ly, pos(w).z] });
+export async function one(X, name = 'life1.jpg') { const P = [], t = T(); t.step(1); put('a', 11, 1.6); put('b', -11, 1.6); t.step(0.6);
+  go('a', [[7.4, 4.4], [7.6, 9]]); P.push(['the little ones: Foxino comes, they hop away and look', await X.strip(null, { ...K, ...by('a', 4.5, 2.6, -4.5), n: 12, dt: 0.17, fov: 46 })]);
+  go('b', [[-7.4, 4.4], [-7.6, 9]]); P.push(['the snowballs and Rob', await X.strip(null, { ...K, ...by('b', -4.5, 2.6, -4.5), n: 12, dt: 0.17, fov: 46 })]);
+  put('a', 0.6, -3.4); t.step(0.4); go('a', [[0.6, 2], [4.4, 3], [9, -3]]); P.push(['the zip is a xylophone; then footprints', await X.strip(null, { ...K, ...by('a', 3.2, 3.4, -3.6, 0.2), n: 18, dt: 0.17, fov: 50 })]); await X.sheet(name, P, 1380); return t.S.err; }
+export async function two(X, name = 'life2.jpg') { const P = [], t = T(), D = t.G.data, s = D.life.S.filter((q) => q.x > 0 && q.z > 5 && q.z < 40)[0], v = D.forms.list.find((q) => /hot-volcano-small/.test(q.h.name));
+  put('a', s.x - 4, s.z - 1.5); t.step(0.5); go('a', [[s.x - 1, s.z - 0.4]]); P.push(['a stone hops and rings', await X.strip(null, { ...K, from: [s.x - 3.5, 2.6, s.z - 6], at: [s.x - 0.6, 0.8, s.z], n: 12, dt: 0.12, fov: 46 })]);
+  put('a', v.x - 3.4, v.z - 3, 0.6); t.step(0.3); P.push(['the small volcano is startled', await X.strip(null, { ...K, from: [v.x - 6, 2.6, v.z - 8], at: [v.x, 1.8, v.z], n: 12, dt: 0.17, fov: 46 })]); await X.sheet(name, P, 1380); return { err: t.S.err, s: [s.x, s.z], v: [v.x, v.z], n: D.life.S.length }; }
