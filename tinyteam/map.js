@@ -54,6 +54,7 @@ const CSS = LOOKCSS + `
 .ttm-b { display: flex; align-items: center; justify-content: center; gap: 13px; width: 100%; height: 54px; border-radius: 27px; font: 900 25px/1 ${FONT}; letter-spacing: 2px; }
 .ttm-b .pip { position: relative; width: 38px; height: 38px; opacity: .42; } .ttm-b .pip.on { opacity: 1; transform: scale(1.12); } .ttm-b .pip.on::after { content: ''; position: absolute; right: -3px; bottom: -2px; width: 13px; height: 13px; border-radius: 50%; background: #2f8f5c; box-shadow: 0 0 0 2px #fff3cf, 0 0 10px 2px rgba(255, 240, 180, .9); }
 .ttm-l { display: flex; align-items: center; justify-content: center; gap: 9px; height: 50px; border-radius: 25px; border: 1px dashed rgba(255, 205, 128, .5); color: #f2d9ae; font-size: 20px; } .ttm-card.lock .ttm-b, .ttm-card:not(.lock) .ttm-l { display: none; }
+@media (max-aspect-ratio: 6/5) { body:has(#ttmap:not([hidden]) .ttm-card.on) #ttStick.hint:not(.on) { opacity: 0 !important; } }   /* (on an upright phone the faint stick lay on the words of the card) */
 .ttm-card.soon .ttm-s { display: none; } .ttm-card.soon .ttm-l { letter-spacing: 3px; }
 .ttm-k { margin-top: 9px; text-align: center; font: 800 13px/1.2 ${FONT}; color: #d9bd92; } .ttm-k:empty { display: none; }
 .ttm-msg { position: absolute; left: 50%; top: 17%; transform: translate(-50%, 10px); opacity: 0; padding: 11px 30px 12px; border-radius: 16px; font-size: clamp(21px, 5.4vw, 31px); letter-spacing: 1.5px; white-space: nowrap; transition: transform .5s, opacity .4s; } .ttm-msg.on { transform: translate(-50%, 0); opacity: 1; }
