@@ -205,7 +205,7 @@ function land(G, D, K) {
   // the side contest: six bubbles, touch them
   const B = Array.from({ length: 6 }, (_, i) => ({ i, no: 0, x: 0, z: 0, sent: -9, on: 0, g: M.glow({ kind: 'bubble', x: 0, y: -50, z: 0, size: 2.4, color: [0xffc0e0, 0xc8b4ff, 0xa8f0f0][i % 3], k: 0 }) })), put = (q, at = G.T) => { const R = rng(700 + q.i * 31 + q.no * 97); q.x = -14.5 + R() * 11; q.z = ISLE[0] + 1.4 + R() * 5.2; q.on = at; q.g.set(1.3); };
   D.duel = G.duel({ x: -9, y: 0, z: ISLE[0] + 4, name: 'POP THE BUBBLES', how: 'Touch a bubble!', look: [-9, ISLE[0] + 4], secs: 20, start() { for (const q of B) { q.no = 0; put(q); } }, end() { for (const q of B) { q.g.set(0); q.g.move(0, -50, 0, 2); } }, update(d) { for (const q of B) { q.g.move(q.x, 1.1 + 0.25 * Math.sin(G.T * 2 + q.i), q.z, 2.4 * Math.min(1, Math.max(0, G.T - q.on) * 4)); for (const w of d.near(q.x, q.z)) { const p = G.P[w].pos; if (G.T - q.on > 0.25 && Math.hypot(p.x - q.x, p.z - q.z) < 0.9) d.touch(`${q.i}:${q.no}`, w, 'pop', { i: q.i, no: q.no }); } } } });
-  G.on('pop', ({ i, w, no, at }) => { const q = B[i]; if (!D.duel.on || q.no !== no) return; M.puff({ x: q.x, y: 1.2, z: q.z }, { n: 7, size: 0.8 }); q.no++; D.duel.add(w); K.snd('pop'); put(q, at); });
+  G.on('pop', ({ i, w, no, at }) => { const q = B[i]; if (!D.duel.on || q.no !== no) return; M.puff({ x: q.x, y: 1.2, z: q.z }, { n: 7, size: 0.8 }); q.no++; D.duel.add(w); K.snd('pop'); put(q, at); }); D.duel.B = B;
 }
 
 // ---------- the wall of foam with three gates of light
