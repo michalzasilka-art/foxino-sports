@@ -4,11 +4,12 @@
 //   const P = puffs(G, 120); P.add(x, y, z, vx, vy, vz, color, size, life, { grow, g, drag }); P.update(dt)                                      soft balls: steam, flames, snow, dust, wind
 //   const W = water(G, { x, y, z, w, d, color, line }); W.update(dt)                                                                       a flat sheet of water with moving light on it
 //   const D = drops(G, [[x, y, z], …], { points: 10, onTake }); D.update(dt)                                                               golden drops, whoever touches one gets the points for both
+//   const M = machines(G, { x, y, z, list: [['wheel', 'red'], …4], goal, done(first) }); M.update(dt); M.grab(who) in the level's grab()      one has the sentence "Turn the red wheel.", the other one stands at four machines
 //   const S = station(G, { x, y, z, near, ask(seed), done(first) }); S.update(dt)                                                          one has the word, the other one two pictures over two buttons
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-import { part, geoOf, matOf } from './parts.js?v=1';
-import { pic, rng, opposites } from './words.js?v=1';
+import { part, geoOf, matOf, hexOf } from './parts.js?v=1';
+import { pic, rng, opposites, action } from './words.js?v=1';
 import { WHO } from './ui.js?v=1';
 import { LOOK, KIND } from './tones.js?v=1';
 const TAU = Math.PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -31,13 +32,15 @@ export function batch(G) {
 }
 
 // split screen draws everything twice, so what is far ahead or behind both is not drawn: call it at the end of build(), then sec.update() in every picture. The way must run along z
-//   const sec = sections(G, { ahead: 55, behind: 16 });       (keep = true on an object's userData: always drawn)
+//   const sec = sections(G, { ahead: 55, behind: 16 });       (ahead may be a function of z)       (keep = true on an object's userData: always drawn)
 const LONG = 14;
 export function sections(G, o = {}) {
   const L = new Map(), b = new THREE.Box3(); G.root.updateMatrixWorld(true);
   for (const m of G.root.children.slice()) { if (m.isInstancedMesh || m.userData.keep) continue; b.setFromObject(m); if (b.isEmpty() || b.max.z - b.min.z > 40) continue; const k = Math.floor((b.min.z + b.max.z) / 2 / LONG); let s = L.get(k); if (!s) { s = { g: new THREE.Group(), a: 1e9, b: -1e9 }; L.set(k, s); G.root.add(s.g); } s.g.add(m); s.a = Math.min(s.a, b.min.z); s.b = Math.max(s.b, b.max.z); }
-  const S = { list: L, update() { const z = [G.P.a.pos.z, G.P.b.pos.z]; for (const s of L.values()) s.g.visible = z.some((q) => s.a < q + (o.ahead ?? 55) && s.b > q - (o.behind ?? 16)); } }; S.update(); return S;
+  const S = { list: L, update() { const z = [G.P.a.pos.z, G.P.b.pos.z]; for (const s of L.values()) s.g.visible = z.some((q) => s.a < q + (typeof o.ahead === 'function' ? o.ahead(q) : o.ahead ?? 55) && s.b > q - (o.behind ?? 16)); } }; S.update(); return S;
 }
+// many shapes in one mesh (each keeps the colour it was painted with, or all get this one)
+export function oneMesh(G, list, color) { return mergeGeometries(list.map((g) => { if (color != null) G.paint(g, color); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(n)) g.deleteAttribute(n); if (!g.index) g.setIndex(Array.from({ length: g.getAttribute('position').count }, (_, i) => i)); return g; }), false); }
 // a flat piece with round corners (foam round an island, a mat, a puddle), lies on y = 0
 export function flat(w, d, r = 0.5, n = 3) { const s = new THREE.Shape(), x = w / 2, z = d / 2; r = Math.min(r, x, z); s.moveTo(-x + r, -z); s.lineTo(x - r, -z); s.absarc(x - r, -z + r, r, -Math.PI / 2, 0); s.lineTo(x, z - r); s.absarc(x - r, z - r, r, 0, Math.PI / 2); s.lineTo(-x + r, z); s.absarc(-x + r, z - r, r, Math.PI / 2, Math.PI); s.lineTo(-x, -z + r); s.absarc(-x + r, -z + r, r, Math.PI, Math.PI * 1.5); return new THREE.ShapeGeometry(s, n).rotateX(-Math.PI / 2); }
 
@@ -97,5 +100,33 @@ export function station(G, o) {
     quiet -= dt; if (T.state === 'idle') { const n = ['a', 'b'].filter((w) => Math.hypot(G.P[w].pos.x - o.x, G.P[w].pos.z - o.z) < (o.near ?? 6) && Math.abs(G.P[w].pos.y - y) < 2); if (n.length === 2) { if (G.host && !T.sent) { T.sent = true; G.emit(id, { k: 'ask', seed: Math.floor(Math.random() * 1e9) }); } } else if (n.length === 1 && G.T - told > 6 && Math.hypot(G.P[n[0]].pos.x - o.x, G.P[n[0]].pos.z - o.z) < 3) { told = G.T; G.say(n[0], `Wait for ${WHO[G.other(n[0])]}!`, 1600); } }
     K.forEach((k, i) => { let on = false; for (const w of ['a', 'b']) { const p = G.P[w], is = !p.out && Math.hypot(p.pos.x - k.x, p.pos.z - k.z) < 0.95 && Math.abs(p.pos.y - y) < 0.5; on = on || is; const came = is && !k.was[w]; k.was[w] = is; if (!came || T.state !== 'ask' || !G.moves(w) || quiet > 0) continue; quiet = 0.8; if (w === T.reader) G.say(w, `You have the word. Say it to ${WHO[G.other(w)]}!`, 1800); else G.emit(id, { k: 'go', i }); }
       k.down += ((on ? 1 : 0) - k.down) * Math.min(1, dt * 14); k.b.position.y = y - 0.045 * k.down; k.no = Math.max(0, k.no - dt / 0.8); k.p.position.x = k.q.position.x = k.x + 0.12 * Math.sin(k.no * 30) * k.no; }); };
+  return T;
+}
+
+// four machines side by side. One player has the sentence ("Turn the red wheel."), the other one stands at the right machine and presses the grab button. Wrong = 5 seconds, a new sentence, the roles change
+//   o: x, y, z (the middle of the row; you come from its -z side), list: [[kind, colour], …] (it is shuffled), gap (2.1), near (7), goal (small line on both cards), done(first, machine)
+const DO = { wheel: ['turn', 'wheel', 0.145], button: ['push', 'button', 0.15], rope: ['pull', 'rope', 1], box: ['open', 'box', 0.088], fan: ['switch on', 'fan', 0.085], switch: ['pull', 'switch', 0.19] };
+export function machines(G, o) {
+  const no = (G.data._ma = (G.data._ma || 0) + 1), id = 'ma' + no, y = o.y || 0, gap = o.gap ?? 2.1, L = G.shuffle(o.list), T = { state: 'idle', reader: no % 2 ? 'a' : 'b', tries: 0, first: false, q: null, right: -1 }, used = [], warm = { a: -1, b: -1 };
+  const K = L.map(([kind, color], i) => {
+    const [verb, word, size] = DO[kind], x = o.x + ((L.length - 1) / 2 - i) * gap, z = o.z, foot = y + 0.42, st = [G.cyl({ x, y, z, r: 0.84, h: 0.42, color: LOOK.stand, look: KIND.stand, round: 0.08, seg: 24, safe: false }), G.cyl({ x, y, z, r: 0.6, h: 1.7, mesh: false, cam: false, safe: false })]; let g;
+    if (kind === 'rope') { g = G.add(new THREE.Group()); g.position.set(x, foot, z); const m = G.mat(KIND.dot, { vertexColors: true }), post = mergeGeometries([G.paint(new THREE.CylinderGeometry(0.07, 0.1, 2.05, 10).translate(0, 1.02, 0.35), LOOK.post), G.paint(new THREE.CylinderGeometry(0.05, 0.05, 0.6, 8).rotateX(Math.PI / 2).translate(0, 2, 0.08), LOOK.post)]), h = new THREE.Group(); h.add(new THREE.Mesh(mergeGeometries([G.paint(new THREE.CylinderGeometry(0.035, 0.035, 1.1, 8).translate(0, 1.5, -0.2), LOOK.cord), G.paint(new THREE.SphereGeometry(0.2, 14, 10).scale(1, 1.25, 1).translate(0, 0.8, -0.2), hexOf(color)), G.paint(new THREE.TorusGeometry(0.15, 0.05, 8, 16).rotateX(Math.PI / 2).translate(0, 1.03, -0.2), hexOf(color))]), m)); g.add(new THREE.Mesh(post, m), h); g.traverse((q) => { q.castShadow = true; }); g.userData.move = { pull: h }; }
+    else g = put(G, kind === 'box' ? 'chest' : kind, { x, y: foot, z, yaw: kind === 'box' || kind === 'fan' ? Math.PI : 0, size, color, solid: false, lite: kind === 'switch' ? 0 : 1 });
+    return { i, kind, color, x, z, g, st, y0: g.position.y, s0: st[0].position.y, say: action(verb, word, color), it: `the ${color} ${word}`, at: -1, no: 0, big: 0, s: g.scale.x, m: Object.values(g.userData.move)[0], p0: Object.values(g.userData.move)[0].position.y }; });
+  const cards = () => { G.quiet = T.state === 'ask'; if (T.state !== 'ask') { G.tell('a', null); G.tell('b', null); return; } const r = T.reader, d = G.other(r), tag = o.goal || 'FIND THE MACHINE', q = K[T.right].say; G.tell(r, `Say to ${WHO[d]}: <b>${q.text}</b>${T.tries ? ` <span style="font-size:2em;line-height:0;vertical-align:middle">${q.html}</span>` : ''}`, { tag }); G.tell(d, `Listen to ${WHO[r]}! Press the <b>hand</b> at the right machine.`, { tag }); };
+  const at = (k) => ({ x: k.x, y: y + 1.6, z: k.z }), ask = () => G.emit(id, { k: 'ask', seed: Math.floor(Math.random() * 1e9) });
+  G.on(id, (d) => {
+    if (d.k === 'ask' && (T.state === 'idle' || T.state === 'no')) { if (T.state === 'no') T.reader = G.other(T.reader); let l = K.filter((k) => !used.includes(k.i)); if (!l.length) { used.length = 0; l = K; } T.right = rng(d.seed).pick(l).i; used.push(T.right); T.state = 'ask'; cards(); G.sfx.pop(); return; }
+    if (d.k === 'go' && T.state === 'ask') { const k = K[d.i]; G.act(d.w, k.kind === 'button' ? 'press' : 'use'); k.at = G.T; if (d.i === T.right) { T.state = 'done'; T.end = G.T; T.first = T.tries === 0; G.points(T.first ? 100 : 40, at(k)); G.sfx.star(1); for (const w of ['a', 'b']) G.say(w, `Yes! ${k.say.text}`, 1500); cards(); if (o.done) o.done(T.first, k); }
+      else { T.state = 'no'; T.tries++; k.no = 1; G.lose(5, at(k)); G.sfx.aww(); for (const w of ['a', 'b']) G.say(w, `No, that is ${k.it}.`, 1600); cards(); if (G.host) G.after(1.7, ask); } } });
+  const closest = (w) => { const p = G.P[w].pos; let b = -1, bd = 1.65; if (Math.abs(p.y - y) < 1.2) for (const k of K) { const d = Math.hypot(p.x - k.x, p.z - k.z); if (d < bd) { bd = d; b = k.i; } } return b; };
+  T.K = K; T.grab = (w) => { const i = closest(w); if (i < 0) return false; if (T.state !== 'ask') { G.act(w, 'use'); return true; } if (w === T.reader) G.say(w, `You have the sentence. Say it to ${WHO[G.other(w)]}!`, 1800); else G.emit(id, { k: 'go', i, w }); return true; };
+  T.update = (dt) => {
+    // solved: they go down into the floor, so the way and the lens are free
+    if (o.away && T.state === 'done' && !T.gone) { const u = sm((G.T - T.end - 1.5) / 0.8); if (u > 0) for (const k of K) { k.g.position.y = k.y0 - 3 * u; k.st[0].position.y = k.s0 - 0.6 * u; if (u > 0.3) for (const q of k.st) q.solid.solid = false; if (u >= 1) k.g.visible = k.st[0].visible = false; } if (u >= 1) T.gone = true; }
+    if (T.state === 'idle' && !T.sent && G.host && ['a', 'b'].every((w) => Math.hypot(G.P[w].pos.x - o.x, G.P[w].pos.z - o.z) < (o.near ?? 7) && Math.abs(G.P[w].pos.y - y) < 2)) { T.sent = true; ask(); }
+    for (const w of ['a', 'b']) { const i = T.state === 'ask' && w !== T.reader && !G.P[w].out ? closest(w) : -1; if (i !== warm[w]) { if (G.mine(w)) G.hot(w, 'grab', i >= 0); warm[w] = i; } }
+    for (const k of K) { const t = k.at < 0 ? 9 : G.T - k.at, on = T.state === 'done' && k.i === T.right, u = on ? sm(t / 0.5) : t < 0.8 ? Math.sin(sm(t / 0.8) * Math.PI) * 0.5 : 0; k.no = Math.max(0, k.no - dt / 0.8); k.big += ((warm.a === k.i || warm.b === k.i ? 1 : 0) - k.big) * Math.min(1, dt * 12); k.g.scale.setScalar(k.s * (1 + 0.1 * k.big)); k.g.position.x = k.x + 0.12 * Math.sin(k.no * 30) * k.no;
+      if (k.kind === 'wheel') k.m.rotation.y = on ? t * 3.2 * (t < 3 ? 1 : 3 / t) : u * 1.2; else if (k.kind === 'fan') k.m.rotation.z = on ? t * 11 : u * 3; else if (k.kind === 'button') k.m.position.y = k.p0 - 0.9 * u; else if (k.kind === 'box') k.m.rotation.x = -1.9 * u; else if (k.kind === 'switch') k.m.rotation.z = 0.7 - 1.4 * u; else k.m.position.y = -0.4 * u; } };
   return T;
 }
