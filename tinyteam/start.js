@@ -4,7 +4,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { material, floorMaterial, candle, lantern, string } from './look.js?v=4';
 import { makeClay, topGeo } from './clay.js?v=4';
 import { carpetPic } from './carpets.js?v=1';
-import { part } from './parts.js?v=5';
+import { part } from './parts.js?v=6';
 
 export const AREA = { x: -16, z: -9, w: 32, d: 40 };
 export function startScene(G) {

@@ -4,10 +4,10 @@
 //        A fork with tunnels asks a sentence of the packages, and there are two word gates on foot (at the start and at the stop halfway).
 // The line is one function of z: x(z) = how far the way he took lies to the side, y(z) = the bridge. Where the train is = one formula of G.T, changed only by events of the host, so it is the same on both devices.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeProps, makeClay, cl, sm } from '../props.js?v=4';
+import { makeProps, makeClay, cl, sm } from '../props.js?v=5';
 import { floorMaterial, lantern, mushroom, string, material } from '../look.js?v=4';
-import { THEMES, rng, listing, word, pic, sheetUrl, SHEET_COLS, SHEET_CELL, ready } from '../words.js?v=5';
-import { drops } from '../things.js?v=6';
+import { THEMES, rng, listing, word, pic, sheetUrl, SHEET_COLS, SHEET_CELL, ready } from '../words.js?v=6';
+import { drops } from '../things.js?v=7';
 import { WHO } from '../ui.js?v=4';
 import * as PLAY from '../play.js?v=6';
 

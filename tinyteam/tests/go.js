@@ -1,0 +1,12 @@
+// TINY TEAM · hand clock helpers for the pane (tests): const g = await (await import('/tinyteam/tests/go.js')).go('l8', { wrong: 0 });  await g(20, () => TT.G.data.r === 1)   plays with the bot until something is true. Coder 2
+export async function go(level, o = {}) {
+  const { playing } = await import('./sheet.js'); await playing(() => window.TT); const l = document.getElementById('loading'); if (l) l.remove(); const T = window.TT; T.step(0.3); if (o.alone) window.A = (await import('./alone.js')).makeAlone(T, o.alone); const B = window.B = (await import(`./bot-${level}.js?${Date.now()}`)).makeBot({ a: T, b: T }, o); window.maxT = 0;
+  return window.g = async (s, until, ms = 24000) => { const t0 = performance.now(), t = T.G.T; while (performance.now() - t0 < ms && T.G.T < t + s && T.S.phase === 'play' && !(until && until())) { B.step(0.1); await null; window.maxT = Math.max(window.maxT, T.E.tris); } return [`${T.G.T.toFixed(1)} s, ${T.S.points} points, most triangles ${window.maxT}, errors ${T.S.err}, late ${T.S.botLate || 0}, ${T.S.phase}`, ...B.log.slice(-(o.lines || 8))]; };
+}
+// many whole games one after the other, alone (?solo=1) or both halves (?split=1): (await import('/tinyteam/tests/go.js')).many('l8', [{ think: 2, wrong: 0.1, alone: { swap: 0.6, read: 3, choose: 4 } }, …])   the results grow in window.R
+export async function many(level, list) {
+  const { playing } = await import('./sheet.js'), T = window.TT; window.R = []; const M = await import(`./bot-${level}.js?${Date.now()}`), { makeAlone } = await import(`./alone.js?${Date.now()}`);
+  (async () => { for (const o of list) { const l = document.getElementById('loading'); if (l) l.remove(); T.open(level, 1 + window.R.length); await new Promise((r) => setTimeout(r, 300)); await playing(() => T); T.S.botLate = 0; T.step(0.2); const A = o.alone ? makeAlone(T, o.alone) : null, B = M.makeBot({ a: T, b: T }, o); let r;
+    if (A) r = await A.play(B, 700); else { let n = 0; const G = T.G; while (T.S.phase === 'play' && G.T < 700) { B.step(0.1); await null; if (++n % 40 === 0) await new Promise((q) => setTimeout(q, 0)); } r = { points: T.S.points, at: +G.T.toFixed(1), left: +T.S.left.toFixed(1), late: T.S.botLate || 0, err: T.S.err }; } r.all = T.S.points + Math.round(T.S.left) * 2; r.log = B.log.slice(-6); r.o = JSON.stringify(o); window.R.push(r); } window.R.done = true; })().catch((e) => { window.R.push(e.stack); });
+  return 'started';
+}
