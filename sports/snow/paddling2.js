@@ -70,7 +70,7 @@ export default {
   },
   // the end: the five boats in front of the stand (the engine calls this before its own end screen)
   async podium(E) {
-    S.order = S.order || this.order(); SND.start(); S.board = () => { const o = S.order.slice(); if (S.friend) { const t = friendTime(E); if (t) S.friend.eta = t; o.sort((a, b) => a.eta - b.eta); } return o.map((b) => ({ b, me: b === S.me, name: b === S.me ? 'YOU' : b === S.friend ? friendName(E) : b.T.name, time: E.fmtTime(b.eta) })); }; await END.show(S.board()); SND.stop();
+    S.order = S.order || this.order(); SND.start(); S.board = () => { const o = S.order.slice(); if (S.friend) { const t = friendTime(E); if (t) S.friend.eta = t; o.sort((a, b) => a.eta - b.eta); } return o.map((b) => ({ b, me: b === S.me, name: b === S.me ? 'YOU' : b === S.friend ? friendName(E) : b.T.name, time: E.fmtTime(b.eta || b.finT) })); }; await END.show(S.board()); SND.stop();
   },
   // Christmas (from 24 November, the engine calls this with the shared kit): two big trees and a snowman at the start and at the finish, strings of lights over both gates
   async xmas(E, X) {
