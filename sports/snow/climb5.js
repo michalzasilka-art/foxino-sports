@@ -392,7 +392,7 @@ function crewTint(sc, lane) { const f = (m) => { const a = /accent/i.test(m.name
   sc.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); }); }
 function giveAxes(C) { if (C.axeL) return; const lane = C.lane; giveTools(C, C.sc, lane); for (const a of [C.axeL, C.axeR]) if (a) { a.scale.multiply(new THREE.Vector3(1.2, 1.7, 1.3)); a.traverse((o) => { if (!o.isMesh) return; const f = (m) => { m = m.clone(); if (/grip|shaft/i.test(m.name)) m.color.setHex(TOOL_COL[lane % 4]); else m.color.setHex(0x26304f); return m; }; o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); }); } }   // (thicker, a longer pick, a dark head: they read on a phone, on light ice)
 async function makeClimber(E, file, lane, name, cast = true) {
-  const g = await rideGLB(file), mk = MVF.find((m) => file.includes(m[0])), mg = RCH && MVC && mk ? await loadGLB(`models/climb/climb-${mk[0]}-moves.glb?v=${mk[0] === 'crew' ? KVC : KVM}`).catch(() => null) : null, sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);   // (mg: Blender A's hand-made climbing clips, no mesh)
+  const g = await rideGLB(file), mk = MVF.find((m) => file.includes(m[0])), mg = RCH && MVC && mk ? await loadGLB(`models/climb/climb-${mk[0]}-moves.glb?v=${mk[0] === 'crew' ? KVC : KVM}`).catch(() => null) : null, m5 = mg && mk[0] === 'crew' ? await loadGLB('models/climb5/crew5-moves.glb?v=1').catch(() => null) : null, sc = cloneSkinned(g.scene); sc.scale.setScalar(RK);   // (m5: the clips of the big moments; mg: Blender A's hand-made climbing clips, no mesh)
   sc.traverse((o) => { if (/bike|wheel|fork|chain|pedal|crank|saddle|handle/i.test(o.name) && o !== sc) o.visible = false; if (o.isMesh) { o.castShadow = cast && o.isSkinnedMesh; if (!o.castShadow) o.userData.noCast = true; if (!o.isSkinnedMesh) o.userData.noCast = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
   if (file === CREW_F) crewTint(sc, lane);
   const root = new THREE.Group(); root.add(sc); E.scene.add(root);
@@ -407,7 +407,7 @@ async function makeClimber(E, file, lane, name, cast = true) {
     hr: FR, st: 'stand', p: 0, dur: 0, queue: 0, restT: 0, from: null, to: null, bodyH: 0, wait: 0, slowT: 0, fin: false, finT: 0, ai: null, grabbed: false,
     tgt: [0, 1, 2, 3].map(() => ({ p: new THREE.Vector3(), w: 1 })) };
   giveAxes(C); 
-  C.jx = /bear|rob/.test(file) ? 0.48 : /foxino|hare/.test(file) ? 0.42 : 0.37; if (mg) mvBind(C, mg, mk);
+  C.jx = /bear|rob/.test(file) ? 0.48 : /foxino|hare/.test(file) ? 0.42 : 0.37; if (mg) mvBind(C, mg, mk, m5);
   // B3's 20 clips (when the file has them): they move the body, head, shoulders and fingers; the IK then puts the hands and feet on the holds
   // (v176: the hang and the feet from his own body: the hips hang arm×0.85 + the torso under the wrists, the ankles leg×0.78 under the hips (Rob's short legs, Bruno's long arms))
   { const sh = wpos(B.armL).add(wpos(B.armR)).multiplyScalar(0.5), hp = wpos(B.legL).add(wpos(B.legR)).multiplyScalar(0.5), tor = sh.y - hp.y;
@@ -720,10 +720,10 @@ function rchEase(C, T, N, dt, on) { const E0 = C.re || (C.re = { key: '', t: 1, 
 const CREW_ARM = +(Q.get('crewarm') ?? 1.05), LEDC = Q.get('ledc') !== '0', MVC = Q.get('mvc') !== '0', MVG = 0.6333, MVA = 1.7;   // (the part of a move when the hand is on; how far an arm may stretch)
 // (whose hand-made clips are in: name, half the way between his holds, and which clips are approved; the rest stays with the code poses)
 const MVF = [['foxino', 0.42, /./], ['bear', 0.55, /./], ['rob', 0.6, /./], ['hare', 0.4, /./], ['crew', 0.5, /./, CREW_ARM]];   // (4th: the longest a clip may make his arm; the crew's own fall clips once asked for 1.9)
-function mvBind(C, g, mk) { const by = {}; C.sc.traverse((o) => { if (o.isBone) by[o.name] = o; }); const B = C.B, M = C.mv = { clips: {}, bones: Object.values(by), on: false, pin: {}, t: 1 }, js = g.parser && g.parser.json.animations || [];
+function mvBind(C, g, mk, g5) { const by = {}; C.sc.traverse((o) => { if (o.isBone) by[o.name] = o; }); const B = C.B, M = C.mv = { clips: {}, bones: Object.values(by), on: false, pin: {}, t: 1 };
   M.rest = M.bones.map((b) => [b, b.quaternion.clone(), b.position.clone()]); M.sn = M.bones.map((b) => ({ b, q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), uq: new THREE.Quaternion(), up: new THREE.Vector3(), us: new THREE.Vector3() })); M.rp = new THREE.Vector3(); M.rq = new THREE.Quaternion();
   M.arm = [[B.foreL, B.handL], [B.foreR, B.handR]].map(([f, h]) => ({ f, h, fp: f.position.clone(), hp: h.position.clone(), k: 1 }));
-  M.col = mk[1]; M.amax = mk[3] || MVA; g.animations.forEach((a, i) => { if (!mk[2].test(a.name)) return; const x = (js[i] && js[i].extras) || {}, ch = [], H = {}; for (const t of a.tracks) { const k = t.name.lastIndexOf('.'), b = by[t.name.slice(0, k)]; if (b && t.name.slice(k + 1) === 'quaternion') ch.push({ v: b.quaternion, it: t.createInterpolant() }); }
+  M.col = mk[1]; M.amax = mk[3] || MVA; for (const G of [g, g5]) if (G) G.animations.forEach((a, i) => { const js = G.parser && G.parser.json.animations || []; if (!mk[2].test(a.name)) return; const x = (js[i] && js[i].extras) || {}, ch = [], H = {}; for (const t of a.tracks) { const k = t.name.lastIndexOf('.'), b = by[t.name.slice(0, k)]; if (b && t.name.slice(k + 1) === 'quaternion') ch.push({ v: b.quaternion, it: t.createInterpolant() }); }
     for (const [n, l] of [['handL', 'armL'], ['handR', 'armR'], ['footL', 'legL'], ['footR', 'legR']]) for (const m of [n, n + '2', n + '3']) if (x[m]) (H[l] || (H[l] = [])).push([x[m][0] <= 0 ? -1 : x[m][0], x[m][1] >= a.duration - 0.01 ? 9 : x[m][1]]); M.clips[a.name] = { dur: a.duration, ch, x, H }; });
   const c = M.clips.climb_hang_L; if (!c || !c.x.up || !M.clips.climb_hang_R || !M.clips.climb_move_L || !M.clips.climb_move_R) { C.mv = null; return; }
   M.led = LEDC && ['ledge_up_L', 'ledge_up_ice_L', 'ledge_stand', 'ledge_on_L', 'ledge_on_ice_L'].every((n) => M.clips[n] && M.clips[n].x.up);
@@ -1034,7 +1034,7 @@ let _E = null;
 function qbSet(C, q) { if (q.bset || !q.r) return; q.bset = true; const r = q.r, ok = !!(r.ok && !r.skipped); C.boost = ok ? qBoost(r.secs ?? 99) : 1; q.boost = C.boost; }
 function climbPuff(C) { if (!_E || !_E.spray || (C.boost || 1) < 1.15 || !C.root.visible) return; for (const n of ['footL', 'footR']) { const b = C.B[n]; if (b) _E.spray.emit(b.getWorldPosition(_v4), 4, 0, -0.5, 0, 0.4, 0.05); } }
 function wantMove(C) { return C.st === 'idle' && C.hr <= TOPR; }   // (can he climb one more row now? at the top row: the pull onto the summit)
-const paceOf = (C) => (C === S.me && S.rush ? Math.max(1.35, C.boost || 1) : C.boost || 1);   // (nothing to read till he is past the next moment: he hurries)
+const paceOf = (C) => (C === S.me && S.rush ? Math.max(1.55, C.boost || 1) : C.boost || 1);   // (nothing to read till he is past the next moment: he hurries)
 function doMove(C, fast) {
   if (isLedge(C.hr) && C.hr > 0) { startMove(C, 'mantle', 1.3); return; }
   { const g = C === S.me && ACT.gapAt(C.hr); if (g) { ACT.leap(C, g); return; } }   // (rock without holds: the leap, the rope)

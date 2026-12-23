@@ -5,11 +5,12 @@
 // A moment has a camera of its own, at most 3 s, and comes and goes with a cut.
 // Rows are counted from the ground (48 a world). His left is +x, the air is at -z.
 export const GAPS = [{ id: 'leap', from: 18, to: 22 }, { id: 'swing', from: 78, to: 82 }, { id: 'crevasse', from: 122, to: 126 }, { id: 'grotto', from: 174, to: 178 }];
-export const HOLDS = [{ id: 'stones', row: 66, say: 'FALLING STONES!' }, { id: 'storm', row: 110, say: 'STORM!' }, { id: 'ice', row: 162, say: 'THE ICE BREAKS!' }];
+export const HOLDS = [{ id: 'stones', row: 66, say: 'FALLING STONES!' }, { id: 'storm', row: 108, say: 'STORM!' }, { id: 'ice', row: 162, say: 'THE ICE BREAKS!' }];
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 const hh = (n) => { const x = Math.sin(n * 91.7) * 43758.5453; return x - Math.floor(x); };
 // (a hold moment's clock, seconds: what comes is over him from HIT[0] to HIT[1]; he must hold on through GRIP; at JUDGE it is decided)
-const HIT = [1.35, 2.25], GRIP = [1.25, 1.75], JUDGE = 1.95, HOLD_T = 2.8;
+// (LATE: an early answer may still wait for its holds when he comes to the row: then it starts up to so many rows later)
+const LATE = 6, HIT = [1.35, 2.25], GRIP = [1.25, 1.75], JUDGE = 1.95, HOLD_T = 2.8;
 export function makeAct(E, S, G) {
   const { THREE, ROW, TOPR, wp, LOW, isLand, startMove, leadOf, snd, over, nextStop, slip, rock, W } = G, WD = () => S.WD, V = () => new THREE.Vector3(), hip = V(), P = V(), L = V(), a = V(), b = V(), q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), one = V().set(1, 1, 1);
   const done = new Set(); let A = null, view = null, back = false, wasFall = null, tFall = 0, said = '';
@@ -21,7 +22,7 @@ export function makeAct(E, S, G) {
   const holdClip = (C, id) => { const n = (id === 'ice' ? 'ice_break_' : 'climb_' + id + '_') + (leadOf(C.hr) > 0 ? 'L' : 'R'); return clipOf(C, n) ? n : null; };
   // ---------- things ----------
   const T = things();
-  function things() { const SET = WD().SET, out = {}, mk = (n, k) => { const src = SET.N[n]; if (!src) return null; let mat = null; src.traverse((o) => { if (o.isMesh && !mat) mat = o.material; }); const IM = new THREE.InstancedMesh(SET.geo(n), mat, k); IM.count = 0; IM.visible = false; IM.frustumCulled = false; IM.userData.noCast = true; IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); E.scene.add(IM); return IM; };
+  function things() { const SET = WD().SET, out = {}, mk = (n, k) => { const src = SET.N[n]; if (!src) return null; let mat = null; src.traverse((o) => { if (o.isMesh && !mat) mat = o.material; }); const IM = new THREE.InstancedMesh(SET.geo(n), SET.mats ? SET.mats(n) : mat, k); IM.count = 0; IM.visible = false; IM.frustumCulled = false; IM.userData.noCast = true; IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); E.scene.add(IM); return IM; };
     out.stones = [0, 1, 2].map((i) => mk('Stone_' + i, [3, 5, 6][i])).filter(Boolean); out.ice = [0, 1, 2].map((i) => mk('IceChunk_' + i, [3, 4, 5][i])).filter(Boolean);
     const g = new THREE.CylinderGeometry(0.017, 0.017, 1, 6, 1, true); g.translate(0, 0.5, 0); out.rope = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0x18c7b8, roughness: 0.6, emissive: 0x0a5a56, emissiveIntensity: 0.5 }), 12); out.rope.frustumCulled = false; out.rope.userData.noCast = true; out.rope.instanceMatrix.setUsage(THREE.DynamicDrawUsage); out.rope.count = 0; E.scene.add(out.rope);
     // the anchor of the swinging rope: over the gap of world 2, on the rock left of his route
@@ -42,12 +43,19 @@ export function makeAct(E, S, G) {
   // the ice that breaks away: a plate of chunks round one pick; it shivers, then it goes, turning, into the deep
   function iceTick() { const t = A.t, br = A.br; throwIn(T.ice, (i, o) => { const r = 0.05 + 0.2 * Math.sqrt(hh(i + 3)), w = i * 2.4, x0 = A.pick.x + r * Math.cos(w), y0 = A.pick.y + r * Math.sin(w) * 0.8, z0 = A.pick.z + 0.05; if (t < br) { const k = ss(0.35, 1.2, t); o.set(x0 + 0.006 * k * Math.sin(E.T * 60 + i), y0, z0); return 0.9; }
       const d = t - br - 0.05 * hh(i + 17); if (d < 0) { o.set(x0, y0, z0); return 0.9; } if (d > 1.6) return 0; o.set(x0 + (hh(i + 7) - 0.5) * 1.4 * d, y0 + 0.4 * d - 4.9 * d * d, z0 - (0.7 + 1.3 * hh(i + 11)) * d); return 0.9; }); }
+  // ---------- the deep ----------
+  // a look down would draw the whole wall under him (137,000 triangles in world 3): a sea of clouds lies CLOUD m under him, what is wholly below it is not drawn
+  const CLOUD = 12.5, parts = []; let deepOn = false; for (const w of W5().list || []) { w.root.updateWorldMatrix(true, true); w.root.traverse((o) => { if (!o.isMesh || !o.geometry) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const B = g.boundingBox.clone().applyMatrix4(o.matrixWorld); parts.push({ o, top: B.max.y, off: false }); }); }
+  function W5() { return WD().W || {}; }
+  const puffs = (() => { const g = new THREE.IcosahedronGeometry(1, 2), n = 34, IM = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ vertexShader: 'varying vec3 n; varying float y; void main() { n = normalize(mat3(instanceMatrix) * normal); y = position.y; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec3 n; varying float y; void main() { vec3 N = normalize(n); float l = smoothstep(-0.25, 0.75, dot(N, normalize(vec3(0.55, 0.75, -0.45)))); vec3 c = mix(vec3(0.52, 0.60, 0.86), vec3(0.97, 0.98, 1.0), l); gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n}' }), n);
+    for (let i = 0; i < n; i++) { const row = Math.floor(i / 7), x = (i % 7 - 3) * 3.3 + (row % 2) * 1.6 + (hh(i) - 0.5) * 1.6, z = -0.6 - row * 2.9 + (hh(i + 50) - 0.5) * 1.4, r = 2.1 + 1.5 * hh(i + 20); m4.compose(a.set(x, -r * 0.42 + 0.8 * (hh(i + 80) - 0.5), z), q.identity(), b.set(r * 1.25, r * 0.72, r)); IM.setMatrixAt(i, m4); } IM.name = 'Act_clouds'; IM.frustumCulled = false; IM.userData.noCast = true; IM.visible = false; E.scene.add(IM); return IM; })();
+  function deep(on, y) { if (on === deepOn) return; deepOn = on; const lv = y - CLOUD, use = on && lv > 3; puffs.visible = use; if (use) puffs.position.set(W.u0, lv, 0); for (const p of parts) { if (use && p.top < lv - 0.5) { if (p.o.visible) { p.o.visible = false; p.off = true; } } else if (p.off) { p.o.visible = true; p.off = false; } } }
   // ---------- a gap ----------
   function leap(C, g) { const n = gapClip(C, g), c = n ? C.mv.clips[n] : null, dur = c ? c.dur : g.id === 'swing' ? 2.4 : 1.4; C.hr = g.to; C.gap = { n, N: g.to - g.from }; startMove(C, 'gap', dur); const x = (c && c.x) || {};
     A = { g, id: g.id, t: 0, dur, u: C.u, y0: g.from * ROW, y1: g.to * ROW, launch: x.launch ?? x.letgo ?? (g.id === 'swing' ? 1.7 : 0.35), catch: x.catch ?? 0.6 * dur, ropeL: x.ropeL, ropeR: x.ropeR, seen: {}, cut: true }; said = g.id; }
   function gapTick(C, rdt) { const t = (A.t = C.p * C.dur), k = cl(t / A.dur, 0, 1); say(A.id, k);
     if (!A.seen.l && t >= A.launch) { A.seen.l = 1; snd.leap(); C.B.hips.getWorldPosition(hip); hit(A.id === 'swing' ? 'letgo' : 'launch', hip); E.spray.emit(P.set(C.u, hip.y - 0.7, -0.25), 9, 0, -1.2, -1.2, 0.9, 0.06); }
-    if (!A.seen.c && t >= A.catch) { A.seen.c = 1; snd.grip(); snd.scrape(); const h = C.B[leadOf(C.hr) > 0 ? 'handL' : 'handR'].getWorldPosition(P); hit('catch', h); E.shake(0.35); E.spray.emit(h, 10, 0, -0.8, -0.8, 0.8, 0.05); E.pop(A.id === 'swing' ? 'WOW!' : 'GOT IT!', over(C), 'good'); }
+    if (!A.seen.c && t >= A.catch) { A.seen.c = 1; snd.grip(); snd.scrape(); const h = C.B[leadOf(C.hr) > 0 ? 'handL' : 'handR'].getWorldPosition(P); hit('catch', h); E.shake(0.35); E.spray.emit(h, 10, 0, -0.8, -0.8, 0.8, 0.05); E.pop(A.id === 'swing' ? 'WOW!' : 'GOT IT!', a.copy(hip.setFromMatrixPosition(C.B.hips.matrixWorld)).add(b.set(0, -1.15, 0)).clone(), 'good'); }
     // (a breath of slow motion while he flies and while he catches)
     E.slow = t > A.launch + 0.1 && t < A.catch + 0.12 ? 0.5 : 1;
     if (A.id === 'swing') { const L0 = A.ropeL, R0 = A.ropeR, on = (w) => w && t >= w[0] - 0.04 && t <= w[1]; const hl = on(L0), hr = on(R0); if (hl || hr) { const l = C.B.midL || C.B.handL, r = C.B.midR || C.B.handR; (l || r) && l.getWorldPosition(a); r.getWorldPosition(b); const U = V().copy(hl && (!hr || a.y > b.y) ? a : b), D = V().copy(hl && hr ? (a.y > b.y ? b : a) : U).add(P.set(0, -0.06, 0)); if (!A.hold) hit('rope', U); A.hold = [U, D]; } else A.hold = null; }
@@ -65,23 +73,24 @@ export function makeAct(E, S, G) {
   // (from the side at a leap, from below on the rope, from above over the crevasse, from below in the grotto; each keeps his whole body and the way he goes in the picture, upright and sideways)
   const K = { pos: V(), look: V(), k: 7, fov: 58, cut: false }, set = (px, py, pz, lx, ly, lz, k, fov) => { K.pos.set(px, py, pz); K.look.set(lx, ly, lz); K.k = k; K.fov = fov; return K; };
   const eye = {
-    leap: (u, h, t) => set(u - 2.55 + 0.25 * t, A.y0 - 0.2 + 0.2 * t, -3.0 + 0.2 * t, u + 0.1, lerp(h.y, (A.y0 + A.y1) / 2 - 0.7, 0.45) + 0.15, -0.35, 6, 54),
+    leap: (u, h, t) => set(u - 2.75 + 0.25 * t, A.y0 - 0.35 + 0.2 * t, -3.3 + 0.2 * t, lerp(u, h.x, 0.6) - 0.08, lerp(h.y, (A.y0 + A.y1) / 2 - 0.5, 0.4) + 0.25, -0.35, 6, 56),
     swing: (u, h, t) => set(u - 0.9 + 0.2 * t, A.y0 - 1.5 + 0.25 * t, -5.3, lerp(u + 0.3, h.x, 0.35), lerp(h.y, (A.y0 + A.y1) / 2 - 0.5, 0.5) + 0.35, -0.5, 5, 56),
-    crevasse: (u, h, t) => set(u - 0.95, A.y1 + 1.55 + 0.12 * t, -2.15, u + 0.05, lerp(h.y, A.y0 - 0.9, 0.55), -0.2, 6, 60),
+    crevasse: (u, h, t) => set(u - 0.95, A.y1 + 1.75 + 0.12 * t, -2.35, lerp(u, h.x, 0.5) - 0.12, lerp(h.y, A.y0 - 0.9, 0.55), -0.25, 6, 60),
     grotto: (u, h, t) => set(u - 1.25 + 0.15 * t, A.y0 - 2.7 + 0.15 * t, -2.2, u + 0.05, h.y + 0.55, -0.3, 6, 58),
     stones: (u, h, t) => set(u - 1.35, h.y - 1.35, -3.0 + 0.12 * t, u + 0.05, h.y + 1.05, -0.55, 5, 62),
-    storm: (u, h, t) => set(u - 1.75 + 0.25 * t, h.y + 0.05, -3.5 + 0.2 * t, u + 0.4, h.y + 0.3, -0.35, 5, 54),
+    storm: (u, h, t) => set(u - 2.1 + 0.25 * t, h.y - 0.5, -4.6 + 0.2 * t, u + 0.12, h.y + 0.35, -0.35, 5, 56),
     ice: (u, h, t) => set(u + 1.35 - 0.12 * t, h.y + 1.75, -2.35, u - 0.05, h.y - 0.05, -0.35, 5, 58) };
   // the camera for this frame, or null: the game's own
-  function look(C, rdt) { K.cut = false; if (A && !A.off) { C.B.hips.getWorldPosition(hip); const v = eye[A.id](A.u, hip, A.t); v.cut = A.cut; A.cut = false; view = A.id; return v; }
+  function look(C, rdt) { K.cut = false; if (A && !A.off) { C.B.hips.getWorldPosition(hip); const v = eye[A.id](A.u, hip, A.t); v.cut = A.cut; A.cut = false; view = A.id; deep(A.id === 'crevasse', A.y1 || 0); hud(true); return v; }
     // he falls: from above, the deep under him, then the game's camera goes down with him
-    if (C.fall) { if (wasFall !== C.fall) { wasFall = C.fall; tFall = 0; } tFall += rdt; if (tFall < 1.15 && S.phase === 'climb') { C.B.hips.getWorldPosition(hip); if (tFall <= rdt * 1.5) { A0.copy(hip); } const v = set(A0.x - 0.95, A0.y + 1.7, -2.9, hip.x, Math.min(hip.y, A0.y - 0.6), -0.6, 9, 60); v.cut = tFall <= rdt * 1.5; view = 'fall'; return v; } if (view === 'fall') back = true; }
-    view = null; if (back) { back = false; K.back = true; } else K.back = false; return null; }
-  const A0 = V();
+    if (C.fall) { if (wasFall !== C.fall) { wasFall = C.fall; tFall = 0; } tFall += rdt; if (tFall < 1.15 && S.phase === 'climb') { C.B.hips.getWorldPosition(hip); if (tFall <= rdt * 1.5) { A0.copy(hip); } const v = set(A0.x - 0.95, A0.y + 1.7, -2.9, hip.x, Math.min(hip.y, A0.y - 0.6), -0.6, 9, 60); v.cut = tFall <= rdt * 1.5; view = 'fall'; deep(true, A0.y); hud(true); return v; } if (view === 'fall') back = true; }
+    view = null; deep(false, 0); hud(false); if (back) { back = false; K.back = true; } else K.back = false; return null; }
+  const A0 = V(); let hudOff = false; if (!document.getElementById('actCss')) { const st = document.createElement('style'); st.id = 'actCss'; st.textContent = '#hrtRow,#clRace,#clHearts{transition:opacity .18s}body.act5 #hrtRow,body.act5 #clRace,body.act5 #clHearts{opacity:0!important}'; document.head.appendChild(st); }
+  const hud = (off) => { if (off !== hudOff) { hudOff = off; document.body.classList.toggle('act5', off); } };   // (a moment: the hearts and the race bar step aside)
   return { gapAt, leap, K, get on() { return !!A; }, get id() { return A ? A.id : ''; }, get t() { return A ? A.t : 0; }, T,
     // is something ahead before the next question's holds? then the question waits, he hurries
-    wait(C) { const r = C.hr, next = nextStop(); return !!A || GAPS.some((g) => r <= g.from && next > g.from) || HOLDS.some((h) => !done.has(h.id) && r <= h.row && next > h.row); },
-    tick(E1, C, dt, rdt) { if (!A && C.st === 'idle' && !S.q) { const h = HOLDS.find((x) => x.row === C.hr && !done.has(x.id)); if (h) start(C, h); } if (A) { if (A.g) gapTick(C, rdt); else holdTick(C, dt); } },
+    wait(C) { const r = C.hr, next = nextStop(); return !!A || GAPS.some((g) => r <= g.from && next > g.from) || HOLDS.some((h) => !done.has(h.id) && r <= h.row + LATE && next > h.row); },
+    tick(E1, C, dt, rdt) { if (!A && C.st === 'idle' && !S.q) { const h = HOLDS.find((x) => C.hr >= x.row && C.hr <= x.row + LATE && !done.has(x.id)); if (h) start(C, h); } if (A) { if (A.g) gapTick(C, rdt); else holdTick(C, dt); } },
     after() { ropeTick(); }, look, shot: () => view, last: () => said,
-    reset() { A = null; view = null; back = false; wasFall = null; done.clear(); S.hold = null; E.slow = 1; away(T.stones); away(T.ice); } };
+    reset() { A = null; view = null; back = false; wasFall = null; deep(false, 0); hud(false); done.clear(); S.hold = null; E.slow = 1; away(T.stones); away(T.ice); } };
 }
