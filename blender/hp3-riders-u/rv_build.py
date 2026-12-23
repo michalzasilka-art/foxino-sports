@@ -20,6 +20,7 @@ def shoes(r, b, clip='ride'):
 def step1(D, who):
     r, boots = light(D, who); b0 = RB.body(who, D, f'{D}/{who}-full.glb', 0, tex=False); L = RG.gear(who, b0['V'], b0['F'], r, boots, shoes(r, b0)); ng = sum(len(m.t) for m, *_ in L); room = MOST - ng - len(b0['F']) + SPARE[who]; b = RB.body(who, D, f'{D}/{who}-full.glb', room, HEAD[who], tex=False); J = b['J']; V, NN, F, C, WW, pf, gf, rig, sh, k = [], [], [], [], [], [], [], [], [], 0; cnt = {}
     for m, bone, cols, g in L:
+        A = m.v[m.t]; ok = np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1) > 1e-9; m.t, m.p = m.t[ok], np.asarray(m.p)[ok]
         cnt[g] = cnt.get(g, 0) + len(m.t)
         for p in np.unique(m.p):
             t = m.t[m.p == p]; u, i = np.unique(t, return_inverse=True); c, s = cols[str(p)]; v = m.v[u]; C.append(c(v) if callable(c) else np.tile(np.asarray(c) if not isinstance(c, str) else RG.hx(c), (len(u), 1))); V.append(v); NN.append(m.n[u]); F.append(i.reshape(-1, 3) + k); w = np.zeros((len(u), len(J))); b1, b2, fn = bone if isinstance(bone, tuple) else (bone, bone, lambda q: np.zeros(len(q))); q = fn(v); w[:, J.index(b1)] += 1 - q; w[:, J.index(b2)] += q; WW.append(w); pf += [str(p)] * len(t); gf += [g] * len(t); rig += [J.index(b1) if b1 == b2 else -1] * len(t); sh += [s] * len(t); k += len(u)

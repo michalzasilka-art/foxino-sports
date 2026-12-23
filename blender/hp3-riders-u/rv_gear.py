@@ -30,7 +30,7 @@ def goggles(who, V, F, P0, nk):
     st = np.radians(np.linspace(A0 - 5, 360 - A0 + 5, 25)); y = y0; q = np.array([max(hor(np.degrees(a), y + h) for h in (-.016, -.006, .006, .016)) for a in st]); q = np.minimum(q, q[::-1])          # (the plait at Holly's right side does not count)
     for _ in range(14): w = q.copy(); w[1:-1] = np.maximum(w[1:-1], (q[:-2] + q[2:]) / 2 * .999); q = w
     q = q + .0045; q[0] = q[-1] = R_(A0 - 5) + .0015; q[1] = max(q[1], (q[0] + q[2]) / 2); q[-2] = max(q[-2], (q[-1] + q[-3]) / 2); P = np.stack([np.sin(st) * q, np.full(len(st), y), mz + np.cos(st) * q], 1); d = np.gradient(P, axis=0); N = unit(np.cross(Y3, d)); N *= np.sign((N * (P - [0, y, mz])).sum(1))[:, None]
-    L.append((ribbon(P, N, Y3, .0155, [(-1, -.004), (-1, .0022), (-.84, .0036), (.84, .0036), (1, .0022), (1, -.004)], 'strapg', caps=False), 'Head')); L.append((ribbon(P, N, Y3, .0052, [(-1, .0034), (-.7, .0046), (.7, .0046), (1, .0034)], 'stripeg', caps=False), 'Head'))
+    b = ribbon(P, N, Y3, .0155, [(-1, -.004), (-1, .0022), (-.84, .0036), (-.34, .0038), (.34, .0038), (.84, .0036), (1, .0022), (1, -.004)], 'strapg', caps=False); b.p = np.where(np.arange(len(b.t)) // (2 * (len(P) - 1)) == 3, 'stripeg', 'strapg'); L.append((b, 'Head'))
     for i in (2, -3): t_ = unit(P[i + 1] - P[i - 1]); L.append((box(P[i] + N[i] * .0040, (t_, Y3, N[i]), (.0068, .0192, .0040), .0016, 'goggle'), 'Head'))
     lo, hi = y0 - H, y0 + H
     def shade(p): f = np.clip((p[:, 1] - lo) / (hi - lo), 0, 1); c = hx(M['lens0']) * (1 - ss(0, .55, f))[:, None] + hx(lens) * ss(0, .55, f)[:, None]; c = c * (1 - ss(.5, 1, f))[:, None] + hx(M['lens2']) * ss(.5, 1, f)[:, None]; s = p[:, 0] * .9 + (p[:, 1] - y0) * .9; g = (ss(.030, .040, s) * ss(.062, .052, s) + ss(.069, .074, s) * ss(.084, .079, s)); return c * (1 - .38 * g[:, None]) + hx('FFFFFF') * .38 * g[:, None]
@@ -72,7 +72,7 @@ def shafts(who, V, F, P0):
         if (g @ d).sum() < 0: top.t = top.t[:, ::-1]; top.n = -top.n
         L.append((top, side + 'Leg'))
         # one strap round the shaft with a small buckle outside
-        tt = circ(14); D2 = np.stack([np.sin(tt), 0 * tt, np.cos(tt)], 1); r2 = np.interp(tt, np.r_[t, 2 * np.pi], np.r_[I(.36), I(.36)[0]]) + .0118; P = a + d * .36 + D2 * r2[:, None]; b = ribbon(P, D2, d, .0062, [(-1, -.0015), (-.8, .0026), (.8, .0026), (1, -.0015)], 'strapd', loop=True); outw(b, a + d * .36); L.append((b, side + 'Leg')); i = 2 if sg > 0 else 12; L.append((box(P[i] + D2[i] * .0038, (unit(np.cross(d, D2[i])), d, D2[i]), (.0092, .0088, .0026), .0014, 'buckle'), side + 'Leg'))
+        tt = circ(14); D2 = np.stack([np.sin(tt), 0 * tt, np.cos(tt)], 1); r2 = np.interp(tt, np.r_[t, 2 * np.pi], np.r_[I(.36), I(.36)[0]]) + .0126; P = a + d * .36 + D2 * r2[:, None]; b = ribbon(P, D2, d, .0062, [(-1, -.0015), (-.8, .0026), (.8, .0026), (1, -.0015)], 'strapd', loop=True); outw(b, a + d * .36); L.append((b, side + 'Leg')); i = 2 if sg > 0 else 12; L.append((box(P[i] + D2[i] * .0038, (unit(np.cross(d, D2[i])), d, D2[i]), (.0092, .0088, .0026), .0014, 'buckle'), side + 'Leg'))
     return L, dict(shaft=(c, 0), cuff=(c2, 0), inside=(NAVY, 0), strapd=(c2 if who == 'hare' else '55A05A', 0), buckle=('C9D3E6', 1))
 
 
@@ -93,7 +93,7 @@ def bindings(who, shoes, F, P0, Q0, boots, k):
             for j in range(S - 1): Tt += [(ix(i, j), ix(i, j + 1), ix(i + 1, j + 1)), (ix(i, j), ix(i + 1, j + 1), ix(i + 1, j))]
         Tt = np.array(Tt); g = np.cross(G.reshape(-1, 3)[Tt[:, 1]] - G.reshape(-1, 3)[Tt[:, 0]], G.reshape(-1, 3)[Tt[:, 2]] - G.reshape(-1, 3)[Tt[:, 0]]); Tt = Tt if (g[:, 2].sum() > 0) else Tt[:, ::-1]; inn = closed(G.reshape(-1, 3), Tt, 'highin'); ou = closed(B.reshape(-1, 3), Tt[:, ::-1], 'high'); q_ += [inn, ou]
         e = [(i, 0) for i in range(T)] + [(T - 1, j) for j in range(1, S)] + [(i, S - 1) for i in range(T - 2, -1, -1)]; E0 = np.array([G[i, j] for i, j in e]); E1 = np.array([B[i, j] for i, j in e]); q_.append(outw(loft([E0, E1], 'high2', loop=False), np.array([cx, (y + hb) / 2, G[:, :, 2].mean() + .01])))
-        for h in (.42, .58, .74): i = h * (T - 1); a, t = int(i), i - int(i); p = B[a, S // 2] * (1 - t) + B[a + 1, S // 2] * t; q_.append(slab(p + nn[a, S // 2] * .0002, (X3, Y3, nn[a, S // 2]), (w * .30, .0030, .0022), 'bindhi'))
+        for h in (.42, .58, .74): i = h * (T - 1); a, t = int(i), i - int(i); p = B[a, S // 2] * (1 - t) + B[a + 1, S // 2] * t; q_.append(slab(p - nn[a, S // 2] * .0008, (X3, Y3, nn[a, S // 2]), (w * .30, .0030, .0032), 'bindhi'))
         # two straps over the shoe
         def strap(zs, lean, wide, h, rat, m):
             c0 = np.array([cx, y + .012, zs]); up = unit(np.array([0, 1, lean])); ax = unit(np.cross(X3, up)); a = np.linspace(-98, 98, m); P, N = around(f1, c0, ax, up, a, .14, 3, 1.); u = np.linspace(-1, 1, m); P = P + N * .0008; hw = np.interp(abs(u), [0, .5, .68, 1], [wide, wide, wide * .62, wide * .60]); q_.append(ribbon(P, N, ax, hw, [(-1, -.0020), (-.92, h * .8), (-.70, h), (.70, h), (.92, h * .8), (1, -.0020)], 'strapb'))
@@ -103,16 +103,16 @@ def bindings(who, shoes, F, P0, Q0, boots, k):
         strap(zc - zl * .22, .95, .0125 * k, .0046, True, 15); strap(zc + zl * .56, .25, .0095 * k, .0042, False, 13)
         for m in q_: m.v = to(m.v); m.n = qrot(q, m.n)
         L += [(m, 'Board') for m in q_]
-    return L, dict(bind=(DARK, 1), bindhi=('3A4060', 1), strapb=(DARK, 0), high=(M['acc'], 1), high2=(DARK, 1), highin=(M['acc'], 1), buckle=('C9D3E6', 1), lever=(M['acc2'], 1))
+    return L, dict(bind=(DARK, 1), bindhi=('3A4060', 0), strapb=(DARK, 0), high=(M['acc'], 1), high2=(DARK, 1), highin=(M['acc'], 1), buckle=('C9D3E6', 1), lever=(M['acc2'], 1))
 
 
 def board(who, k):
-    C = BD.LOOK[who]; M = MORE[who]; B = BD.board(who, nx=30, k=1., claws=False); L = []; cols = {}
+    C = BD.LOOK[who]; M = MORE[who]; B = BD.board(who, nx=32, k=1., claws=False); L = []; cols = {}
     for p in B:
         if p.name in ('deck', 'base'):
             key = [tuple(np.round(c, 5)) for c in p.col]; un = list(dict.fromkeys(key)); nm = {c: f'{p.name}{i}' for i, c in enumerate(un)}; part = [nm[key[f[0]]] for f in p.F]; L.append(Mesh(p.V, p.N, p.F, part)); cols.update({nm[c]: (np.array(c), 1) for c in un})
     # sidewall in layers, with a coloured line and a rounded upper edge
-    nx = 32; u = np.linspace(-1, 1, nx + 1); X = np.sign(u) * BD.LEN * (1 - (1 - np.abs(u)) ** 1.8) * .9995; up = [(x, BD.half(x)) for x in X]; O = np.array(up + [(x, -z) for x, z in up[-2:0:-1]]); d = np.roll(O, -1, 0) - np.roll(O, 1, 0); No = unit(np.stack([d[:, 1], -d[:, 0]], 1)); No = np.where(((No * O).sum(1) < 0)[:, None], -No, No)
+    nx = 32; u = np.linspace(-1, 1, nx + 1); X = np.sign(u) * BD.LEN * (1 - (1 - np.abs(u)) ** 1.8) * .9995; up = [(x, BD.half(x)) for x in X]; O = np.array(up + [(x, -z) for x, z in up[::-1]]); d = np.roll(O, -1, 0) - np.roll(O, 1, 0); No = unit(np.stack([d[:, 1], -d[:, 0]], 1)); No = np.where(((No * O).sum(1) < 0)[:, None], -No, No)
     def ring(ins, h): p = O - No * ins; x = p[:, 0]; return np.stack([x, BD.rise(x) + h * BD.thick(x), p[:, 1]], 1)
     # (the flat faces of hr_board end 8 mm (base) and 11 mm (deck) inside the outline: these rings begin there)
     m = loft([ring(.0082, 0), ring(.0010, .015), ring(.0000, .15), ring(.0006, .42), ring(.0006, .58), ring(.0026, .87), ring(.0112, 1.)], ['edge', 'edge', 'side', 'line', 'side', 'deckrim']); outw(m, np.array([0, .02, 0])); L.append(m); cols.update(edge=(C['edge'], 1), side=(C['side'], 1), line=(M['stripe'], 1), deckrim=(C['side'], 1))
@@ -120,7 +120,7 @@ def board(who, k):
     for sg in (1, -1):
         a, b = np.array([.262, -.2]), np.array([.372, .2]); q = []
         for t in np.linspace(0, 1, 60): p = a + (b - a) * t; q += [p] if abs(p[1]) < BD.half(np.array([p[0]]))[0] - .0125 else []
-        q = np.array(q)[np.linspace(0, len(q) - 1, 7).astype(int)] * [sg, sg]; n = unit(np.array([b[1] - a[1], a[0] - b[0]])); P = np.stack([q[:, 0], BD.rise(q[:, 0]) + BD.thick(q[:, 0]), q[:, 1]], 1); w = np.array([n[0], 0, n[1]]) * sg; L.append(ribbon(P, np.tile(Y3, (len(P), 1)), w, .0034, [(-1, -.0004), (-.8, .0009), (.8, .0009), (1, -.0004)], 'inlay', caps=False))
+        q = np.array(q)[np.linspace(0, len(q) - 1, 7).astype(int)] * [sg, sg]; n = unit(np.array([b[1] - a[1], a[0] - b[0]])); P = np.stack([q[:, 0], BD.rise(q[:, 0]) + BD.thick(q[:, 0]), q[:, 1]], 1); w = np.array([n[0], 0, n[1]]) * sg; L.append(ribbon(P, np.tile(Y3, (len(P), 1)), w, .0034, [(-1, -.0006), (-.8, .0029), (.8, .0029), (1, -.0006)], 'inlay', caps=False))
     cols['inlay'] = (M['line'], 1)
     for m in L: m.v = m.v * k
     return [(m, 'Board') for m in L], cols
