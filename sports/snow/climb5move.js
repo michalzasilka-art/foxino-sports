@@ -113,17 +113,20 @@ export function makeMoves(G) {
       // (never at once: a hand or shoe takes a tenth of a second to close on its hold and to come off it)
       // (another hold than the one he has: first off this one, then on to that one)
       const e = C.B[EB[i]], on = A.v[i] > 0.04 && A.hd[i].lengthSq() > 0; let K = i > 1 ? M.pin[i] : null;
+      if (i > 1 && !has && w > 0.001 && IZ.z) { e.getWorldPosition(v1); prof(v1.y, pf); if (C.B.hips.getWorldPosition(v2).z > pf.z - iz(v1.x, v1.y) - 0.13) { w = 0; if (A.v[i] <= 0.04) K = M.pin[i] = null; } }   // (behind the lip of the grotto: his shoe does not stand on the front of it)
       if (i > 1 && !has && w > 0.001) { e.getWorldPosition(v1); if (!K && !on) K = M.pin[i] = { p: v1.clone(), z: 0, n: 0 }; if (K) { p.copy(K.p); p.z += K.z; if (v1.distanceToSquared(p) > 0.14) w = 0; } else { p.copy(A.hd[i]); w = 0; } }
       else if (on && w > 0.001 && (K || p.distanceToSquared(A.hd[i]) > 0.0036)) { p.copy(A.hd[i]); w = 0; } else if (w <= 0.001) { if (on) p.copy(A.hd[i]); } else if (K) M.pin[i] = null;
       if (i > 1 && w > 0 && A.v[i] > 0.04 && C.B[LB[i]].getWorldPosition(v1).distanceTo(p) > 1.02 * C.legLen) w = 0;   // (farther than his leg is long: the shoe comes along)
+      if (i < 2 && w > 0 && A.v[i] <= 0.04 && SIDE[i] !== P.s && C.B[LB[i]].getWorldPosition(v1).distanceTo(p) > 1.5 * C.armLen) w = 0;   // (his other hand: a hold it does not reach is none, it must not pull him there: in the grotto the wall lies a metre deeper)
       A.hd[i].copy(p); if (K && A.v[i] <= 0.04 && w <= 0.001) M.pin[i] = null;
+      if (w > 0 && A.v[i] <= 0.001) A.d[i] = Math.min(1.3, e.getWorldPosition(v1).distanceTo(p));   // (a hand that is far away takes its time)
       A.w[i] = w; if (dt > 0) A.g[i] += cl(w - A.g[i], -dt / (i > 1 ? 0.13 + 0.5 * A.d[i] : 0.11 + 0.5 * A.d[i]), dt / ((i > 1 ? 0.12 : 0.08) + 0.2 * A.d[i])); else A.g[i] = w; w = A.v[i] = ss(0, 1, A.g[i]); }
     // his knees and hips stay out of the rock: where it comes toward them his body goes out a little
     { let need = 0; for (let i = 0; i < 3; i++) { C.B[i < 2 ? MB[i + 2] : 'hips'].getWorldPosition(v1); prof(v1.y, pf); need = Math.max(need, v1.z + (i < 2 ? 0.085 : 0.15) - pf.z + iz(v1.x, v1.y)); } need = cl(need + A.kz, 0, 0.13); A.kz += cl((need - A.kz) * (1 - Math.exp(-12 * dt)), -0.3 * dt, 0.6 * dt); }
     // his body goes where his arms let it: an arm that is stretched pulls him to its hold
     A.pl.multiplyScalar(Math.exp(-4.5 * dt)); if (A.pl.lengthSq() > 0.25) A.pl.setLength(0.5); hip.copy(R.position); if (A.pl.lengthSq() > 1e-8) { R.position.add(A.pl); R.updateMatrixWorld(true); }   // (and he comes away from there softly when the hand lets go)
     for (let it = 0; it < 3; it++) { let mv = false; for (let i = 0; i < 2; i++) { const w = A.v[i]; if (w <= 0.01) continue; const a = C.B[LB[i]].getWorldPosition(v1), b = C.B[MB[i]].getWorldPosition(v2), e = C.B[EB[i]].getWorldPosition(v3), l = (a.distanceTo(b) + b.distanceTo(e)) * 0.982, d = a.distanceTo(A.tp[i]); if (d > l) { R.position.add(v4.subVectors(A.tp[i], a).multiplyScalar((d - l) / d * w)); R.updateMatrixWorld(true); mv = true; } } if (!mv) break; } A.pl.subVectors(R.position, hip);
-    for (let i = 0; i < 4; i++) { const a = C.B[LB[i]], k = C.B[MB[i]], e = C.B[EB[i]]; const w = A.v[i]; if (w <= 0.001) { A.po[i].set(0, 0, 0); A.d[i] = 0; } else { A.d[i] = Math.min(0.5, e.getWorldPosition(v1).distanceTo(A.tp[i])); const K = i > 1 ? M.pin[i] : null; limb(A, i, a, k, e, A.tp[i], w, dt);
+    for (let i = 0; i < 4; i++) { const a = C.B[LB[i]], k = C.B[MB[i]], e = C.B[EB[i]]; const w = A.v[i]; if (w <= 0.001) { A.po[i].set(0, 0, 0); A.d[i] = 0; } else { A.d[i] = Math.max(Math.min(0.5, e.getWorldPosition(v1).distanceTo(A.tp[i])), A.w[i] > 0 && A.g[i] < 1 ? A.d[i] - dt : 0); const K = i > 1 ? M.pin[i] : null; limb(A, i, a, k, e, A.tp[i], w, dt);
         if (K && IZ.z && C.shoe && C.shoe[i - 2].length && K.n < 40) { K.n++; let g = 9; for (const q of C.shoe[i - 2]) { v2.copy(q).applyMatrix4(e.matrixWorld); prof(v2.y, pf); g = Math.min(g, pf.z - v2.z - iz(v2.x, v2.y)); } if (g < 1) K.z = cl(K.z + cl(g + 0.006, -0.016, 0.014), -0.12, 0.3); } }
       e.getWorldPosition(T[i].p); T[i].w = 1; FLY[i] = 1 - w; } LOOSE[0] = LOOSE[1] = 0;
     // a wrong answer: he stretches for that answer, it breaks off, and down he goes
