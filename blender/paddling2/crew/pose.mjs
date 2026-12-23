@@ -1,0 +1,14 @@
+// The crews moved by the game's own code (pd2row.js), without a picture: node pose.mjs <folder with three.module.min.js + GLTFLoader.js> <pd2row.js> <crew.glb> <out.json> [names]
+// Writes every bent figure (points, normals, colours, triangles) for pc_bend.py, and where the paddle is.
+import fs from 'fs'; import { pathToFileURL as U } from 'url';
+const [, , LIB, ROW, FILE, OUT, ONLY] = process.argv; globalThis.self = globalThis; globalThis.window = globalThis; globalThis.document = globalThis.document || { createElementNS: () => ({}) };
+const THREE = await import(U(LIB + '/three.module.min.js')), { GLTFLoader } = await import(U(LIB + '/GLTFLoader.js')), tmp = OUT + '.row.mjs'; fs.copyFileSync(ROW, tmp); const { makeRower, CREW } = await import(U(tmp)); fs.unlinkSync(tmp);
+const b = fs.readFileSync(FILE), g = await new Promise((ok, no) => new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), '', ok, no)), root = g.scene.getObjectByName('Crews'), R = makeRower(THREE, root, CREW), res = [];
+const POSES = { rest: null, catch: (R) => R.pose(0, { side: 1 }), pull: (R) => R.pose(.3, { side: 1 }), out: (R) => R.pose(.55, { side: 1 }), swing: (R) => R.pose(.8, { side: -1, power: 1.3 }), cheer: (R) => R.pose(.1, { side: 1, cheer: 1 }), drum: (R) => R.drum(0, { power: 1 }), drum2: (R) => R.drum(.25, { power: 1.4 }), drumcheer: (R) => R.drum(.1, { cheer: 1 }),
+  hard: (R) => { R.pose(0, { side: 1 }); R.back(.52, .35, .1); } };
+const names = ONLY ? ONLY.split(',') : root.children.filter((o) => o.isSkinnedMesh).map((o) => o.name), v = new THREE.Vector3(), M = new THREE.Matrix4(), T = new THREE.Matrix4(), N3 = new THREE.Matrix3(), n = new THREE.Vector3(), rnd = (x) => Math.round(x * 1e5) / 1e5;
+for (const [pn, f] of Object.entries(POSES)) { if (f) f(R); root.updateMatrixWorld(true);
+  for (const nm of names) { const m = root.getObjectByName(nm), a = m.geometry.attributes, k = a.position.count, V = [], N = []; m.skeleton.update();
+    for (let i = 0; i < k; i++) { v.fromBufferAttribute(a.position, i); m.applyBoneTransform(i, v); V.push(rnd(v.x), rnd(v.y), rnd(v.z)); M.elements.fill(0); for (let q = 0; q < 4; q++) { const w = a.skinWeight.getComponent(i, q); if (!w) continue; const j = a.skinIndex.getComponent(i, q); T.multiplyMatrices(m.skeleton.bones[j].matrixWorld, m.skeleton.boneInverses[j]); for (let e = 0; e < 16; e++) M.elements[e] += T.elements[e] * w; } n.fromBufferAttribute(a.normal, i).applyMatrix3(N3.setFromMatrix4(M)).normalize(); N.push(rnd(n.x), rnd(n.y), rnd(n.z)); }
+    res.push({ pose: pn, name: nm, v: V, n: N, c: Array.from({ length: k * 3 }, (_, i) => rnd(a.color.getComponent(Math.floor(i / 3), i % 3))), f: Array.from(m.geometry.index.array), top: f && !/drum/.test(pn) ? R.top.toArray() : null, low: f && !/drum/.test(pn) ? R.low.toArray() : null }); } }
+fs.writeFileSync(OUT, JSON.stringify(res)); console.log(res.length, 'figures');
