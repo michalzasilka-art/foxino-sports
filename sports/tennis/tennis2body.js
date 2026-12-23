@@ -1,19 +1,19 @@
 // TENNIS 2 · Foxino's body (Coder 3, 23 Dec 2026). ONE SWITCH: BODY = 'new' is Blender A's (sports/models/fox2), 'old' is his football body in the tennis colours. ?fox=new and ?fox=old in the address try
 // the other one without a change. If the new one doesn't load, he plays in the old one. Both have the same bones, so moves, racket and lenses don't know which one it is.
-//   const fox = await loadBody({ kit: 'violet', low });   fox.root  fox.bones  fox.setKit('violet' | 'orange' | { shirt, trim, shorts, socks, boots })  fox.face(kind)
+//   const fox = await loadBody({ kit: 'violet', low, far });   far = the one across the net: he gets the light body while he is small on the screen;   fox.root  fox.bones  fox.setKit('violet' | 'orange' | { shirt, trim, shorts, socks, boots })  fox.face(kind)
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { loadFoxino } from '/penalty/foxino-glb.js?v=3';
 import { mend } from '/penalty/foxmoves.js?v=4';
 import { toyMaterial } from '../toy/toykit.js?v=4';
 
-export const BODY = 'new', NEW_BODY = '../models/fox2/fox2.js?v=1';
+export const BODY = 'new', NEW_BODY = '../models/fox2/fox2.js?v=1', LIGHT = '../models/fox2/fox2light.js?v=1';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 export const KITS = { violet: { shirt: '#ffffff', trim: '#8d3df0', shorts: '#ffffff', socks: '#ffffff', boots: '#a44cf2' }, orange: { shirt: '#ff8a2c', trim: '#ffffff', shorts: '#ffffff', socks: '#ffffff', boots: '#ff7d22' } };
 const TALL = 1.3;   // (metres from the floor to the top of his head in the file, for both bodies)
 
-export async function loadBody({ kit = 'violet', low = false } = {}) {
+export async function loadBody({ kit = 'violet', low = false, far = false } = {}) {
   const ask = new URLSearchParams(location.search).get('fox'), want = ask === 'new' || ask === 'old' ? ask : BODY; let fox = null;
-  if (want === 'new') try { const m = await import(NEW_BODY); fox = await m.loadFoxino({ THREE, toyMaterial, low, sport: 'tennis' }); fox.isNew = true; } catch (e) { console.warn('the new body did not load, he plays in the old one', e); fox = null; }
+  if (want === 'new') try { const m = await import(NEW_BODY); fox = await m.loadFoxino({ THREE, toyMaterial, low, sport: 'tennis' }); fox.isNew = true; try { await (await import(LIGHT)).lighter(fox, { THREE, toyMaterial, sport: 'tennis', far }); } catch (e) { console.warn('no light body: he throws his shadow himself', e); } } catch (e) { console.warn('the new body did not load, he plays in the old one', e); fox = null; }
   if (!fox) fox = await oldBody();
   const set = fox.setKit; fox.setKit = (k) => set.call(fox, fox.isNew ? k : KITS[k] || k); fox.tall = fox.tall || TALL; fox.setKit(kit); return fox;
 }

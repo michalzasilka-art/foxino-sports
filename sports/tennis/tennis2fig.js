@@ -53,9 +53,11 @@ function common(F, dur) {
 
 // ---------- Foxino
 let MOVES = null;
-export async function makeFox({ E, kit = 'violet', size = 1.55, low = false } = {}) {
-  const fox = await loadBody({ kit, low }), root = new THREE.Group(); root.name = 'fox-' + kit; root.add(fox.root); fox.root.scale.setScalar(size / fox.tall);
+export async function makeFox({ E, kit = 'violet', size = 1.55, low = false, far = false } = {}) {
+  const fox = await loadBody({ kit, low, far }), root = new THREE.Group(); root.name = 'fox-' + kit; root.add(fox.root); fox.root.scale.setScalar(size / fox.tall);
+  if (fox.choose) { const d = E.draw; E.draw = () => { if (root.visible) fox.choose(E.camera); d(); }; }   // (far = the friend across the net: the light body while he is small, looked up for the lens of this very picture)
   E.scene.add(root); const racket = makeRacket(kit); E.scene.add(racket); const B = fox.bones; let clk = 0; fox.clock = () => clk;   /* (the new body's ears, curl and eyelids live by the time of the game: slow motion is slow for them too) */
+  if (fox.isNew) { const m = fox.mesh, lids = m.onBeforeRender, open = m.material.map; m.onBeforeRender = (...a) => { if (F.name && F.hits[F.name]) { if (a[4].map) a[4].map = open; } else lids(...a); }; }   // (he never blinks in a stroke: in slow motion his eyes stayed shut just when he smashed)
   // his moves (Blender E, 19 of them): the player writes the bones and he stands on the ground by itself; the strings are where the list says at each hit (root at the origin, looking to +z)
   MOVES = MOVES || loadMoves(new URL('./models2/foxino-tennis3.bin?v=1', import.meta.url).href); const MV = await MOVES, M = MV.on(fox), list = MV.list, row = (n) => (list[n] ? n : 'ready');
   const F = common({ root, racket, kind: 'fox', kit, bones: B, fox }, (n) => list[row(n)].T); Object.assign(F, {

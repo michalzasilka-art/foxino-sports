@@ -60,7 +60,7 @@ const scoreBoard = (d) => { UI.score(d); if (d) CT.board({ me: COURT.names.a, hi
 
 // ---------- the players
 const P = { a: null, b: null }, side = (w) => (w === 'a' ? 1 : -1), other = (w) => (w === 'a' ? 'b' : 'a'), BODY = {};   // (a = you, near, looking toward -z; b = the far one)
-async function setOpponent(kind) { if (kind === 'fox' && !BODY.friend) BODY.friend = await makeFox({ E, low, kit: 'orange' }); if (kind === 'rob' && !BODY.rob) BODY.rob = await makeRobot({ E, low, gltf: GL }); for (const k of ['rob', 'friend']) if (BODY[k]) BODY[k].root.visible = BODY[k].racket.visible = false; const f = kind === 'fox' ? BODY.friend : BODY.rob; f.root.visible = true; P.b.f = f; P.b.kind = kind; f.root.rotation.y = 0; }
+async function setOpponent(kind) { if (kind === 'fox' && !BODY.friend) BODY.friend = await makeFox({ E, low, kit: 'orange', far: true }); if (kind === 'rob' && !BODY.rob) BODY.rob = await makeRobot({ E, low, gltf: GL }); for (const k of ['rob', 'friend']) if (BODY[k]) BODY[k].root.visible = BODY[k].racket.visible = false; const f = kind === 'fox' ? BODY.friend : BODY.rob; f.root.visible = true; P.b.f = f; P.b.kind = kind; f.root.rotation.y = 0; }
 const mk = (w) => ({ w, f: null, x: 0, z: side(w) * C.BASE, tx: 0, tz: side(w) * C.BASE, vx: 0, vz: 0, mood: '', stroke: 'fore', yaw: 0, hold: false });
 // the world place of the strings at the hit, for a player standing at (0, 0) and looking over the net
 const reach = (w, n) => { const p = P[w].f.hit(n).p, s = side(w), y = P[w].yaw, x = p.x * Math.cos(y) + p.z * Math.sin(y), z = -p.x * Math.sin(y) + p.z * Math.cos(y); return V(-x * s, p.y, -z * s); };
