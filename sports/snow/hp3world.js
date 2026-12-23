@@ -6,7 +6,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { toyMaterial, applyToy, makeField } from '../toy/toykit.js?v=4';
 import { makeFloods, makeGlowLines } from '../toy/toysnow.js?v=1';
 import { sstep } from './hp3track.js?v=1';
-import { makeArena } from './hp3arena.js?v=5';
+import { makeArena } from './hp3arena.js?v=6';
 import { CRAGS } from './hp3mountain.js?v=5';
 
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2, C3 = (h) => new THREE.Color(h);
