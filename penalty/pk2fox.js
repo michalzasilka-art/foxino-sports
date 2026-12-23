@@ -4,7 +4,7 @@ import * as THREE from './lib/three.module.min.js';
 import { loadFoxino } from './foxino-glb.js?v=3';
 import { toyMaterial } from '/sports/toy/toykit.js?v=4';
 import { FOX_H } from './pk2cam.js?v=1';
-import { mend } from './foxmoves.js?v=3';
+import { mend } from './foxmoves.js?v=4';
 const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // magenta fur (hue about 308) turned to purple (about 270); orange, cream, the mouth and the kit keep their colours
 // (1024 is enough: he is never larger than that in a picture. At the file's 2048 this canvas, its copy on the graphics card and the kit's five copies took four times as much)
