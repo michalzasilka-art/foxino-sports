@@ -8,12 +8,12 @@
   "forearm_shoots_out": 0.2
  },
  "triangles": {
-  "LOD0": 7791,
-  "LOD1": 2576,
+  "LOD0": 7819,
+  "LOD1": 2580,
   "LOD2": 1121
  },
  "parts": {
-  "Body": 7438,
+  "Body": 7466,
   "Screen": 84,
   "Hatch": 109,
   "Heart": 160,
@@ -23,7 +23,7 @@
   "Face_surprise": 72,
   "Face_laugh": 28,
   "Face_blink": 28,
-  "Body_LOD1": 2443,
+  "Body_LOD1": 2447,
   "Screen_LOD1": 48,
   "Hatch_LOD1": 25,
   "Heart_LOD1": 60,
@@ -339,5 +339,5 @@
    "speed": 2.98
   }
  },
- "bytes": 290384
+ "bytes": 290840
 }
