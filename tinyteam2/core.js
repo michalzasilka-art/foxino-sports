@@ -53,7 +53,7 @@ addEventListener('pointerdown', unlock, { capture: true }); addEventListener('ke
 // ---------- the state of the page: menu, map, a level. phase: menu, map, build, play, end, result
 const S = { mode: 'solo', me: 'ab', active: 'a', phase: 'menu', level: null, T: 0, left: 0, points: 0, paused: false, names: { a: 'Foxino', b: 'Rob' }, stars: store.get('tiny-stars', {}), wins: store.get('tiny-wins', { a: 0, b: 0 }), at: 'l1', n: 0, miss: [], ok: 0, asked: 0, end: null, err: 0 };
 const W = makeWorld(), FIG = { a: null, b: null };
-const man = (who) => ({ who, pos: V3(), vel: V3(), yaw: 0, ground: true, on: null, carry: null, safe: V3(), r: MOVE.r, h: MOVE.h, want: { x: 0, z: 0 }, far: false, out: 0, look: null, safeT: 0, snaps: [], off: 1e9, press: {}, frozen: false, speed: 1, pull: null, lift: 0, air: 0, jumped: false, jump: false, early: 0, leapt: 0, asked: -9, hold: false, hover: 0, hov: 0, hovers: true, twirl: 0, tw: 0, slide: null, slid: 0 });
+const man = (who) => ({ who, pos: V3(), vel: V3(), yaw: 0, ground: true, on: null, carry: null, safe: V3(), r: MOVE.r, h: MOVE.h, want: { x: 0, z: 0 }, far: false, out: 0, look: null, safeT: 0, snaps: [], off: 1e9, press: {}, frozen: false, held: false, speed: 1, pull: null, lift: 0, air: 0, jumped: false, jump: false, early: 0, leapt: 0, asked: -9, hold: false, hover: 0, hov: 0, hovers: true, twirl: 0, tw: 0, slide: null, slid: 0 });
 const P = { a: man('a'), b: man('b') };
 const host = () => S.mode !== 'room' || NET.host, mine = (w) => S.mode !== 'room' || S.me === w, moves = (w) => !P[w].far && (S.mode !== 'solo' || S.active === w);
 
