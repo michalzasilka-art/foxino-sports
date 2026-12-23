@@ -103,11 +103,11 @@
  "lamp": {"tris": 456, "min": [-0.478, -0.4, -0.471], "max": [0.478, 0.3, 0.471]},
  "lamp-far": {"tris": 28, "min": [-0.306, -0.4, -0.331], "max": [0.34, 0.26, 0.331]},
  "sign": {"tris": 230, "min": [-0.55, 0.0, -0.228], "max": [0.55, 1.62, 0.228], "kids": ["sign-face", "sign-face-back"]},
- "sign-far": {"tris": 102, "min": [-0.55, 0.0, -0.152], "max": [0.55, 1.62, 0.152], "kids": ["sign-far-face", "sign-far-face-back"]},
+ "sign-far": {"tris": 112, "min": [-0.55, 0.0, -0.209], "max": [0.55, 1.62, 0.209], "kids": ["sign-far-face", "sign-far-face-back"]},
  "nut": {"tris": 72, "min": [-0.242, -0.28, -0.08], "max": [0.242, 0.28, 0.08]},
  "nut-far": {"tris": 48, "min": [-0.242, -0.28, -0.07], "max": [0.242, 0.28, 0.07]},
  "cage": {"tris": 758, "min": [-0.5, 0.0, -0.534], "max": [0.5, 1.409, 0.5], "kids": ["cage-bubble"]},
  "cage-far": {"tris": 211, "min": [-0.5, 0.0, -0.534], "max": [0.5, 1.23, 0.5], "kids": ["cage-far-bubble"]},
  "gate": {"tris": 3734, "min": [-4.0, -0.0, -1.55], "max": [4.0, 3.55, 0.95], "kids": ["gate-door-1", "gate-door-1-upper", "gate-door-1-lower", "gate-sign-1", "gate-word-1", "gate-word-1-back", "gate-door-2", "gate-door-2-upper", "gate-door-2-lower", "gate-sign-2", "gate-word-2", "gate-word-2-back", "gate-door-3", "gate-door-3-upper", "gate-door-3-lower", "gate-sign-3", "gate-word-3", "gate-word-3-back", "gate-stalk-1", "gate-eye-1", "gate-eye-1-upper", "gate-eye-1-lower", "gate-stalk-2", "gate-eye-2", "gate-eye-2-upper", "gate-eye-2-lower", "gate-way"]},
- "gate-far": {"tris": 866, "min": [-4.0, -0.0, -1.55], "max": [4.0, 3.55, 0.95], "kids": ["gate-far-door-1", "gate-far-door-1-upper", "gate-far-door-1-lower", "gate-far-sign-1", "gate-far-word-1", "gate-far-word-1-back", "gate-far-door-2", "gate-far-door-2-upper", "gate-far-door-2-lower", "gate-far-sign-2", "gate-far-word-2", "gate-far-word-2-back", "gate-far-door-3", "gate-far-door-3-upper", "gate-far-door-3-lower", "gate-far-sign-3", "gate-far-word-3", "gate-far-word-3-back"]}
+ "gate-far": {"tris": 1310, "min": [-4.0, -0.0, -1.55], "max": [4.0, 3.55, 0.95], "kids": ["gate-far-door-1", "gate-far-door-1-upper", "gate-far-door-1-lower", "gate-far-sign-1", "gate-far-word-1", "gate-far-word-1-back", "gate-far-door-2", "gate-far-door-2-upper", "gate-far-door-2-lower", "gate-far-sign-2", "gate-far-word-2", "gate-far-word-2-back", "gate-far-door-3", "gate-far-door-3-upper", "gate-far-door-3-lower", "gate-far-sign-3", "gate-far-word-3", "gate-far-word-3-back"]}
 }
