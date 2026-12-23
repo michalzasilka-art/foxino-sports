@@ -1,4 +1,4 @@
-"""Checks of the Bips without Blender: triangles, faces against their own light direction, and backs that can be seen from outside (rays from all round).   python bip_check.py [shape …]"""
+"""Checks of the Bips without Blender: triangles, faces against their own light direction, and backs that can be seen from outside (rays from all round).   python bip_check.py"""
 import sys; import bip as B; from bip_lib import *
 def look(V, F, m, n=26, k=30):
     """parallel rays from n directions: how many see the back of a face, and of which material"""
@@ -22,5 +22,4 @@ def one(P, name):
         if w.any(): bad[k] = {a: int((M.m[w] == a).sum()) for a in set(M.m[w])}
     J = join([q[0] for k, q in P.items() if k[0] != '_']); h, b = look(J.V, J.F, J.m); print(name, 'triangles', sum(n.values()), n, '| turned against their light:', bad or 'none', '| backs seen:', b or 'none', f'of {h}'); return J
 if __name__ == '__main__':
-    for w in sys.argv[1:] or B.SHAPES:
-        for l in B.LOD: one(B.build(w, l), f'{w}{l}')
+    for l in B.LOD: one(B.build(l), f'distance {l}')
