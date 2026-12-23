@@ -6,7 +6,7 @@
 //   UI.board(list)  UI.board(null)        the four of them under the podium (upright): [{ name, pic, val, me }] by place
 import { makeScreens } from '../toy/toyui.js?v=1';
 import { nameHTML } from '../toy/toyname.js?v=1';
-import { podCss } from '../toy/toypodium.js?v=1';
+import { podCss } from '../toy/toypodium.js?v=2';
 const $ = (id) => document.getElementById(id), esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export function makeClimbUI(E, S) {
