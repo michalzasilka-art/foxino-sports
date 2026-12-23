@@ -14,17 +14,19 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
+import { load as loadU, getJson, uFile } from '/sports/ultra.js?v=1';
 
 const FILE = '/sports/snow/models/hp3/arena-kit', BIG = '/sports/snow/models/hp3/arena-big', V = '?v=2', cl = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 const TINT = [];
 
 export async function makeArena(E, T, o = {}) {
-  const get = (f) => Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f + '.glb' + V), fetch(f + '.json' + V).then((r) => r.json())]);
+  // (Ultra: the pieces from <file>-u.glb; its .json only if there is a <file>-u.json: other places, or detail.ultra = the distances of the steps)
+  const get = async (f) => { const j = f + '.json' + V, [g, i] = await Promise.all([loadU((n) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(n), f + '.glb' + V), getJson(j)]); return [g, g.ultra ? await getJson(uFile(j)).catch(() => i) : i]; };
   const low = !!o.low, [[g, K0], big] = await Promise.all([o.kit && o.kit.info.seats ? [o.kit, o.kit.info] : get(FILE), o.big === false ? null : get(BIG).catch((e) => { console.warn('halfpipe: no big-air pieces', String(e).slice(0, 120)); return null; })]);
   TINT.length = 0; TINT.push(...K0.seats.tint.map((c) => new THREE.Color(c)));
   // both kits as one: the second also has more places for pieces of the first
-  const K = big ? { ...K0, pieces: { ...K0.pieces, ...big[1].pieces }, detail: Object.fromEntries(['high', 'low'].map((k) => [k, { ...K0.detail[k], ...big[1].detail[k] }])) } : K0; for (const [n, L] of Object.entries(big ? big[1].more : {})) if (K.pieces[n]) K.pieces[n] = { ...K.pieces[n], place: [...K.pieces[n].place, ...L] };
-  const D = K.detail[low ? 'low' : 'high'], FAR = o.far || (low ? 210 : 280), root = new THREE.Group(); root.name = 'hp3arena'; (o.parent || E.scene).add(root); const scenes = [g.scene, ...(big ? [big[0].scene] : [])]; for (const x of scenes) x.updateMatrixWorld(true);
+  const K = big ? { ...K0, pieces: { ...K0.pieces, ...big[1].pieces }, detail: Object.fromEntries(['high', 'low', 'ultra'].map((k) => [k, { ...(K0.detail[k] || (k === 'ultra' && K0.detail.high)), ...(big[1].detail[k] || (k === 'ultra' && big[1].detail.high)) }])) } : K0; for (const [n, L] of Object.entries(big ? big[1].more : {})) if (K.pieces[n]) K.pieces[n] = { ...K.pieces[n], place: [...K.pieces[n].place, ...L] };
+  const D = K.detail[low ? 'low' : o.ultra && K.detail.ultra ? 'ultra' : 'high'], FAR = o.far || (low ? 210 : o.ultra ? 400 : 280), root = new THREE.Group(); root.name = 'hp3arena'; (o.parent || E.scene).add(root); const scenes = [g.scene, ...(big ? [big[0].scene] : [])]; for (const x of scenes) x.updateMatrixWorld(true);
   const pt = {}, v = new THREE.Vector3(), eye = new THREE.Vector3(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), fr = new THREE.Frustum(), ball = new THREE.Sphere();
   // (a piece that is white all over has no colours in the packed file: read all the same, they would be black)
   const MATS = new Map(), mat = (m, geo) => { const c = !!geo.getAttribute('color'), k = m.name + (m.map ? m.map.uuid : '') + c; if (!MATS.has(k)) MATS.set(k, make(m, c)); return MATS.get(k); }, make = (m, vertexColors) => { if (m.map) { m.map.anisotropy = low ? 2 : 4; m.map.colorSpace = THREE.SRGBColorSpace; } return /ToySnow/.test(m.name) ? o.toyMaterial('snow', { map: m.map, vertexColors, low }) : /Glow/.test(m.name) ? o.toyMaterial('glow', { vertexColors, keep: 1 }) : o.toyMaterial('plastic', { vertexColors, cap: 0.05, rim: 0.14 }); };

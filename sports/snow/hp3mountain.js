@@ -7,6 +7,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { applyToy, toyMaterial } from '../toy/toykit.js?v=4';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
+import { ULTRA, load as loadU } from '/sports/ultra.js?v=1';
 
 const V = 5, DIR = 'models/hp3/';
 const AT = { 'ice-fall': { s: 455.4, d: 13.2, turn: 180 } };   // (the frozen waterfall comes over the wall he flies at, where the side lens looks: at its first place on his left no lens ever sees it)
@@ -82,9 +83,10 @@ export async function addMountain(E, T, W, o = {}) {
   const ld = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), P2 = o.part2 !== false, crags = CRAGS.filter((c) => P2 || c[1] < RAVINE.from), want = (n) => (P2 || !RAVINE.files.includes(n)) && (!o.only || o.only.includes(n)), M = { done: [], crags: [], close: [], slabs: null, T }, ticks = [];
   // M_ToySnow gets the snow of the world: the edge, the slabs and the tunnel that of the hill, the rocks the calm one without wind ridges
   const WM = W.mats || {}, HILL = WM.ground || toyMaterial('snow', { vertexColors: true, low: !!o.low }), ROCKS = WM.roof || HILL, dress = (r) => { const SNOW = /^(cornice|slabs|tunnel)$/.test(r.userData.piece) ? HILL : ROCKS; r.traverse((n) => { if (n.isMesh && /ToySnow/.test(n.material.name)) n.material = SNOW; }); applyToy(r, { cast: false }); return r; };
-  const load = async (f) => { const g = (await ld.loadAsync(`${DIR}${f}.glb?v=${V}`)).scene; g.userData.piece = f; g.updateMatrixWorld(); return g; };
-  const lod = (a, b, far) => { const L = new THREE.LOD(); L.name = a.name; L.addLevel(a, 0); if (b) L.addLevel(b, o.low ? far * 0.6 : far, 0.05); return L; };
-  const lods = (root, far) => { for (const n of [...root.children]) { const m = root.getObjectByName(n.name + '_LOD1'); if (!m || /_LOD1$/.test(n.name)) continue; const p = n.position.clone(); n.position.set(0, 0, 0); m.position.set(0, 0, 0); const L = lod(n, m, far); L.position.copy(p); root.add(L); } return root; };
+  // (Ultra: <file>-u.glb with X, X_LOD1 = the model of High, X_LOD2 = the light one of High; a file that is not there: the one of High)
+  const load = async (f) => { const r = await loadU((n) => ld.loadAsync(n), `${DIR}${f}.glb?v=${V}`), g = r.scene; g.userData.ultra = !!r.ultra; g.userData.piece = f; g.updateMatrixWorld(); return g; };
+  const lod = (a, b, far, c = null) => { const L = new THREE.LOD(); L.name = a.name; L.addLevel(a, 0); if (b) L.addLevel(b, o.low ? far * 0.6 : c ? far * 0.8 : ULTRA ? far * 1.7 : far, 0.05); if (c) L.addLevel(c, far * 2.2, 0.05); return L; };
+  const lods = (root, far) => { for (const n of [...root.children]) { const m = root.getObjectByName(n.name + '_LOD1'); if (!m || /_LOD\d$/.test(n.name)) continue; const m2 = ULTRA ? root.getObjectByName(n.name + '_LOD2') : null, p = n.position.clone(); n.position.set(0, 0, 0); m.position.set(0, 0, 0); if (m2) m2.position.set(0, 0, 0); const L = lod(n, m, far, m2); L.position.copy(p); root.add(L); } return root; };
   const hang = (g, a, b) => { W.root.add(g); W.list.push({ o: g, a, b }); return g; };
   // a piece without a stand-in: put where W.swap() would put it, and drawn like the others only when he is near
   const put = (id, obj) => { const D = T.C.sets.find((x) => x.id === id); if (!D) return false; const g = new THREE.Group(), p = T.pos(D.s, D.d, {}), l = Math.max(D.size[2], 4) / 2 + 2; g.name = id; g.position.set(p.x, D.d ? T.ground(D.s, D.d) : T.y(D.s), p.z); g.rotation.y = T.heading(D.s) + (D.face ? (D.d >= 0 ? Math.PI / 2 : -Math.PI / 2) : 0); g.add(obj); W.pieces[id] = g; hang(g, D.s - l, D.s + l); return true; };
@@ -93,7 +95,7 @@ export async function addMountain(E, T, W, o = {}) {
   await Promise.all([
     ...Object.entries(SETS).map(([f, [id, far]]) => job(f, (g) => { dress(g); lods(g, far); if (AT[id]) { const A = AT[id], h = new THREE.Group(), p = T.pos(A.s, A.d, {}); if (W.pieces[id]) W.swap(id, new THREE.Group()); h.name = id; h.position.set(p.x, T.ground(A.s, A.d), p.z); h.rotation.y = T.heading(A.s) + A.turn * Math.PI / 180; h.add(g); hang(h, A.s - 6, A.s + 6); M[id] = h; } else if (W.pieces[id]) W.swap(id, g); else put(id, g); })),
     job('crags', (g) => { dress(g); const box = new THREE.Box3(), v = new THREE.Vector3();
-      crags.forEach(([n, s, d, a, k]) => { const A = g.getObjectByName('crag_' + n), B = g.getObjectByName('crag_' + n + '_LOD1'), L = lod(A.clone(), B && B.clone(), 48); for (const x of L.children) x.position.set(0, 0, 0); const p = T.pos(s, d, {}); L.position.set(p.x, T.ground(s, d), p.z); L.rotation.y = T.heading(s) + (d > 0 ? Math.PI : 0) + a * Math.PI / 180; L.scale.setScalar(k); L.userData.piece = 'crags'; hang(L, s - 12, s + 12); M.crags.push({ o: L, n, s, d, k }); }); }),
+      crags.forEach(([n, s, d, a, k]) => { const A = g.getObjectByName('crag_' + n), B = g.getObjectByName('crag_' + n + '_LOD1'), B2 = ULTRA ? g.getObjectByName('crag_' + n + '_LOD2') : null, L = lod(A.clone(), B && B.clone(), 48, B2 && B2.clone()); for (const x of L.children) x.position.set(0, 0, 0); const p = T.pos(s, d, {}); L.position.set(p.x, T.ground(s, d), p.z); L.rotation.y = T.heading(s) + (d > 0 ? Math.PI : 0) + a * Math.PI / 180; L.scale.setScalar(k); L.userData.piece = 'crags'; hang(L, s - 12, s + 12); M.crags.push({ o: L, n, s, d, k }); }); }),
     job('close', (g) => { dress(g); const box = new THREE.Box3(), up = new THREE.Vector3(), dn = new THREE.Vector3(), lf = new THREE.Vector3(), B = new THREE.Matrix4(), q = {};
       NEAR.forEach(([n, s, sd, k], i) => { const A = g.getObjectByName(n), O = A.clone(); O.position.set(0, 0, 0); const stand = new THREE.Group(); stand.add(O); box.setFromObject(O); const r = Math.max(-box.min.x, box.max.x) * k * (/fin/.test(n) ? 0.8 : 0.62), e = 0.4; let d = -99; for (const u of [-1.4, -0.7, 0, 0.7, 1.4]) d = Math.max(d, sd * T.weave(s + u)); d = sd * (d + CLOSE + (s < 14 ? 1 : 0) + r);
         T.pos(s, d, q); const h = T.heading(s), a = (T.ride(s + e, d) - T.ride(s - e, d)) / (2 * e), y = Math.max(T.ride(s, d), T.ground(s, d)); dn.set(Math.sin(h), a, Math.cos(h)).normalize(); lf.set(Math.cos(h), 0, -Math.sin(h)); up.crossVectors(dn, lf); stand.position.set(q.x, y, q.z); stand.quaternion.setFromRotationMatrix(B.makeBasis(lf, up, dn)); O.rotation.y = (/fin/.test(n) ? 0.12 * (hash(i) - 0.5) : 0.7 * (hash(i) - 0.5)); O.scale.set(k, k * (0.9 + 0.25 * hash(i + 5)), k); stand.userData.piece = 'close'; stand.userData.at = { n, s, d, r }; hang(stand, s - 2, s + 2); M.close.push(stand);
@@ -103,7 +105,7 @@ export async function addMountain(E, T, W, o = {}) {
     job('slabs', (g) => { dress(g); M.slabs = breakingFace(g, T, W); hang(M.slabs.root, 26, 108); ticks.push(M.slabs.tick); }),
   ]);
   // few draws: rocks and big pieces melted together (hp3world.js)
-  if (W.melt) { const mine = new Set([...M.crags.map((c) => c.o), ...M.close, ...Object.entries(SETS).filter(([f]) => want(f)).map(([, [id]]) => M[id] || W.pieces[id]).filter(Boolean)]); W.melt(W.list.filter((L) => mine.has(L.o)), 'Mount', o.low ? 22 : 38, 40); }
+  if (W.melt) { const mine = new Set([...M.crags.map((c) => c.o), ...M.close, ...Object.entries(SETS).filter(([f]) => want(f)).map(([, [id]]) => M[id] || W.pieces[id]).filter(Boolean)]); W.melt(W.list.filter((L) => mine.has(L.o)), 'Mount', o.low ? 22 : ULTRA ? [40, 100] : 38, 40); }
   const draw = W.draw; W.draw = (s, cam) => { for (const f of ticks) f(s, cam); draw(s, cam); };
   W.mountain = M;
   return M;

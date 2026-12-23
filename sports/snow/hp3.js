@@ -6,7 +6,8 @@
 import * as THREE_ from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { LOW } from '/sports/perf.js?v=4';
+import { LOW, PHONE } from '/sports/perf.js?v=4';
+import { ULTRA, load as loadU, getJson, uFile } from '/sports/ultra.js?v=1';
 import { makeFastAsk } from '../toy/toyask.js?v=2';
 import { WORLDS, toyWorld, applyToy, makeBlobs, makeShade } from '../toy/toykit.js?v=4';
 import { makeToyFx } from '../toy/toyfx.js?v=4';
@@ -14,10 +15,10 @@ import { addSnow } from '../toy/toysnow.js?v=1';
 import { makeLife } from '../toy/toylife.js?v=1';
 import { makeTrack, sstep } from './hp3track.js?v=1';
 import { bootsOn, carver, clips as unpack } from './models/hp3/boots.js?v=3';
-import { makeWorld, makeTrail } from './hp3world.js?v=2';
-import { addMountain } from './hp3mountain.js?v=5';
-import { addRavine } from './hp3ravine.js?v=1';
-import { addStreet } from './hp3street.js?v=1';
+import { makeWorld, makeTrail } from './hp3world.js?v=3';
+import { addMountain } from './hp3mountain.js?v=6';
+import { addRavine } from './hp3ravine.js?v=2';
+import { addStreet } from './hp3street.js?v=2';
 import * as ACTION from './hp3act.js?v=2';
 import { makeUI } from './hp3ui.js?v=1';
 import { makePodium } from './podium-hp3.js?v=1';
@@ -44,9 +45,9 @@ function raceSeed() { if (QS.get('seed')) return +QS.get('seed') >>> 0; if (QS.g
 // ---------- a rider on his board ----------
 // root = where the board touches the snow, +Z = the way he rides, +Y = away from the snow; body = the group that hp3act.js turns in the tricks
 async function makeRider(E, def) {
-  const own = !!def && OWNRIDERS, g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(own ? def.file : RIDER.file), sc = g.scene, L = await unpack(g, THREE), root = new THREE.Group(), body = new THREE.Group(); sc.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(sc), k = (own ? def.h : RIDER.h) / Math.max(0.1, bx.max.y - bx.min.y);
+  const own = !!def && OWNRIDERS, get = (f) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f), file = own ? def.file : RIDER.file, g = await loadU(get, file), sc = g.scene, bare = g.ultra && !g.animations.length && !(g.userData && g.userData.clips) ? await get(file) : null, L = await unpack(bare || g, THREE), root = new THREE.Group(), body = new THREE.Group(); sc.updateMatrixWorld(true); if (bare) bare.scene.updateMatrixWorld(true);   /* (an Ultra rider without clips takes them, and his size, from the file of High: the same joints) */ const bx = new THREE.Box3().setFromObject(bare ? bare.scene : sc), k = (own ? def.h : RIDER.h) / Math.max(0.1, bx.max.y - bx.min.y);
   sc.scale.setScalar(k); sc.rotation.y = -Math.PI / 2; body.add(sc); root.add(body); E.scene.add(root);   // (in the file he looks to +Z and the nose of the board to +X: turned, so that he stands sideways and the nose points down the hill)
-  const me = !def; sc.traverse((o) => { if (!o.isMesh) return; o.castShadow = me; if (!me) o.userData.noCast = true; o.receiveShadow = false; o.frustumCulled = false; if (def && !own) { o.material = o.material.clone(); o.material.color.set(def.tint); } }); applyToy(sc, { cast: me ? undefined : false });
+  const me = !def; sc.traverse((o) => { if (!o.isMesh) return; const cast = me || ULTRA; o.castShadow = cast; if (!cast) o.userData.noCast = true; o.receiveShadow = false; o.frustumCulled = false; if (def && !own) { o.material = o.material.clone(); o.material.color.set(def.tint); } }); applyToy(sc, { cast: me || ULTRA ? undefined : false });
   const mixer = new THREE.AnimationMixer(sc), acts = {}; for (const c of L) { const a = mixer.clipAction(c); if (ONCE.has(c.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } acts[c.name] = a; }
   const boots = bootsOn(sc, THREE), steer = acts.carve_right ? carver(acts, 0.9, 30) : () => 0, life = makeLife(sc, { seed: def ? 11 + 7 * (def.slot ?? 1) : 4, mass: def && def.name === 'Bruno' ? 1.5 : 1, board: sc.getObjectByName('Board'), boardUp: [0, 0, 1] });
   const R = { root, body, sc, mixer, acts, life, boots, hold: 0, look: null, lookK: 1, own: 0, cur: '', curT: 0, dur: (n) => (acts[n] ? acts[n].getClip().duration : 1.2),
@@ -54,6 +55,8 @@ async function makeRider(E, def) {
     busy() { const a = acts[R.cur]; return !!a && ONCE.has(R.cur) && a.time < a.getClip().duration - 0.04; } };
   R.face = E.faceRig && !own ? E.faceRig(sc) : null; if (R.face && !R.face.ok) R.face = null; R.smile = (t) => { if (R.face) R.face.smile(t); };
   R.tick = (dt, rdt = dt) => { life.undo(); boots.undo(); boots.low = life.low; steer(R.own, dt, (R.cur !== 'ride' && ONCE.has(R.cur)) || /^(grab|boardslide|noseslide|press|shifty)/.test(R.cur)); mixer.update(dt); boots(rdt); grip(R); if (R.far) life.cut(); else life.update(rdt, { wdt: dt, hold: R.hold, look: R.look, lookK: R.lookK }); R.curT += dt; if (R.face) { R.face.auto(R.cur); R.face.update(Math.min(0.1, dt)); } };
+  // (an Ultra rider may carry the model of High as meshes X_LOD1 on the same joints: it is shown from 10 m on, and near it only throws the shadow: in the picture itself it then draws nothing)
+  const lo = [], hi = []; sc.traverse((o) => { if (o.isMesh) (/_LOD1$/.test(o.name) || (o.parent && /_LOD1$/.test(o.parent.name)) ? lo : hi).push(o); }); if (lo.length) { const tick = R.tick; let was = null; R.tick = (dt, rdt) => { const d = E.camera.position.distanceTo(root.position), f = d > (was ? 9 : 10.5); if (f !== was) { was = f; for (const o of lo) o.userData.shadowOnly = !f; for (const o of hi) o.visible = !f; } tick(dt, rdt); }; for (const o of hi) { o.castShadow = false; o.userData.noCast = true; } for (const o of lo) { o.userData.shadowOnly = true; o.onBeforeRender = () => { if (o.userData.shadowOnly) o.geometry.drawRange.count = 0; }; o.onAfterRender = () => { o.geometry.drawRange.count = Infinity; }; } }
   R.play('stance_idle', 0); return R;
 }
 
@@ -133,14 +136,17 @@ function clips(st, R) {
 }
 
 export default {
-  id: 'halfpipe', blurb: '', bestKey: 'hp3run', bestShown: (s) => `${s} points`,   // (its own best score: the games before it keep theirs)
-  look2: true, mood: 'toy-' + GOLD, light: { sky: 'day', skyYaw: 0.3, sunDir: [0.86, 0.30, 0.42], sun: 0xffe0b0, sunI: 2.5, hemiSky: 0xbfd6ff, hemiGround: 0x8a8fd0, hemi: 1.0, rim: 0xffe4c0, rimI: 0.5, exposure: 1.0, fog: [60, 330], fogColor: 0xe4f0ff, env: 0.4, flakes: 120, flakeA: 0.35 },
+  id: 'halfpipe', ultra: true, blurb: '',   // (ultra: the Graphics menu shows the fifth choice, /sports/ultra.js)
+  bestKey: 'hp3run', bestShown: (s) => `${s} points`,   // (its own best score: the games before it keep theirs)
+  look2: true, mood: 'toy-' + GOLD, light: { sky: 'day', skyYaw: 0.3, sunDir: [0.86, 0.30, 0.42], sun: 0xffe0b0, sunI: 2.5, hemiSky: 0xbfd6ff, hemiGround: 0x8a8fd0, hemi: 1.0, rim: 0xffe4c0, rimI: 0.5, exposure: 1.0, fog: [60, 330], fogColor: 0xe4f0ff, env: 0.4, flakes: ULTRA ? 260 : 120, flakeA: 0.35 },
   async build(E, prog) {
     THREE = E.THREE; _v = new THREE.Vector3(); _w = new THREE.Vector3(); document.body.classList.add('mtb2', 'hp3'); if (!document.getElementById('hp3Css')) { const st = document.createElement('style'); st.id = 'hp3Css'; st.textContent = CSS; document.head.appendChild(st); }
     prog(5, 'Flying to the summit…'); C = await (await fetch(`models/hp3/course.json?v=${COURSE_V}`)).json(); T = makeTrack(C); TOTAL = C.ride.answer.total; QL = []; for (const J of C.jumps) if (J.qs) J.qs.forEach((q, i) => QL.push({ id: q.id, J, u0: q.u0, u1: q.u1, part: i })); else if (!J.noQ) QL.push({ id: J.id, J, u0: 0, u1: 1, part: 0 }); LAST = QL[QL.length - 1].J.landS;
     E.scene.traverse((x) => { if (x.isDirectionalLight && x.castShadow) S.sun = x; }); if (!E.sun) E.sun = S.sun;
     ACT = S.act = ACTION.makeAct(E, { T, C, low: LOW }); PIPE = ACT.pipe || null;
-    prog(20, 'Grooming the snow…'); const FOGS = { [GOLD]: [70, 360], [BLUE]: [40, 260], [NIGHT]: [45, 270] }; TW = toyWorld(E, GOLD, { fog: FOGS[GOLD], fogs: FOGS, ahead: new THREE.Vector3(0, 0, 1) }); SH = makeShade(E); const kits = Object.fromEntries((await Promise.all(KITS.map(async ([n, glb, json, part]) => { try { const [g, i] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`models/hp3/${glb}?v=${glb === 'crags.glb' ? 5 : KIT_V}`), json ? fetch(`models/hp3/${json}?v=${KIT_V}`).then((r) => r.json()) : { pieces: {} }]), pieces = i.pieces || i[part]; for (const p of Object.values(pieces)) if (p.box) [p.min, p.max] = p.box; return [n, { scene: g.scene, info: { ...i, pieces } }]; } catch (e) { console.warn('halfpipe: no kit', n, String(e).slice(0, 120)); return null; } }))).filter(Boolean)); W = await makeWorld(E, T, { low: LOW, shade: SH, kits, mountain: KITS.length > 0 }); if (KITS.length) MT = await addMountain(E, T, W, { low: LOW, part2: false, only: ['cornice', 'cliff-1', 'towers', 'crevasse', 'crags', 'helicopter', 'slabs', 'close', 'far'] }); await addRavine(E, T, W, { low: LOW, shade: SH }); await addStreet(E, T, W, { low: LOW, shade: SH });   /* (part 2 is Blender D's) */   ACT.solids = W.solids; TK = makeTrail(E, W.mats.ground, LOW ? [30, 16, 16, 16] : undefined); E.groundAt = null; E.drawDist = 1600;
+    prog(20, 'Grooming the snow…'); const FOGS = ULTRA ? { [GOLD]: [110, 500], [BLUE]: [70, 380], [NIGHT]: [75, 400] } : { [GOLD]: [70, 360], [BLUE]: [40, 260], [NIGHT]: [45, 270] }; const UL = ULTRA ? await import('./hp3ultra.js?v=1') : null; if (UL) UL.fineShadow(E, S.sun, PHONE ? 2048 : 4096); TW = toyWorld(E, GOLD, { fog: FOGS[GOLD], fogs: FOGS, ahead: new THREE.Vector3(0, 0, 1) }); SH = makeShade(E); const kits = Object.fromEntries((await Promise.all(KITS.map(async ([n, glb, json, part]) => { try { const url = `models/hp3/${glb}?v=${glb === 'crags.glb' ? 5 : KIT_V}`, get = (f) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f), ju = `models/hp3/${json}?v=${KIT_V}`; let [g, i] = await Promise.all([loadU(get, url), json ? getJson(ju) : { pieces: {} }]); let pieces = i.pieces || i[part];
+      if (g.ultra && json) { const iu = await getJson(uFile(ju)).catch(() => null), P1 = (iu && (iu.pieces || iu[part])) || {}, P0 = pieces; pieces = {}; if (iu && n === 'arena') i = iu; for (const k of new Set([...Object.keys(P0), ...Object.keys(P1)])) { const a = P0[k], b = P1[k]; pieces[k] = a ? { ...a, was: a.tris ? a.tris[0] : 0, lamps: (b && b.lamps) || a.lamps, steps: b && b.steps } : { ...b, was: 0 }; } }   // (Ultra: places and boxes stay those of High, so the cameras and the near misses too; <json>-u.json may bring lamps, steps [n0, n1] and new pieces)
+       for (const p of Object.values(pieces)) if (p.box) [p.min, p.max] = p.box; return [n, { scene: g.scene, ultra: !!g.ultra, info: { ...i, pieces } }]; } catch (e) { console.warn('halfpipe: no kit', n, String(e).slice(0, 120)); return null; } }))).filter(Boolean)); W = await makeWorld(E, T, { low: LOW, ultra: ULTRA, shade: SH, kits, mountain: KITS.length > 0 }); if (KITS.length) MT = await addMountain(E, T, W, { low: LOW, part2: false, only: ['cornice', 'cliff-1', 'towers', 'crevasse', 'crags', 'helicopter', 'slabs', 'close', 'far'] }); await addRavine(E, T, W, { low: LOW, shade: SH }); await addStreet(E, T, W, { low: LOW, shade: SH });   /* (part 2 is Blender D's) */   ACT.solids = W.solids; TK = makeTrail(E, W.mats.ground, LOW ? [30, 16, 16, 16] : undefined); E.groundAt = null; E.drawDist = 1600;
     prog(60, 'Waxing the boards…'); const [me, ...rs] = await Promise.all([makeRider(E, null), ...(QS.get('solo') === '1' ? [] : RIVALS.map((r) => makeRider(E, r).catch(() => null)))]); S.me = me; S.racers = rs.map((R, i) => (R ? { R, def: RIVALS[i], name: RIVALS[i].name, st: null } : null)).filter(Boolean);
     if (/[?&]party=1/.test(location.search) && window.parent !== window && S.racers.length > 2) { const fr = S.racers[2]; fr.friend = true; fr.name = (QS.get('fname') || 'Friend').slice(0, 12); for (const r of S.racers) if (r !== fr) r.def = { ...r.def, lane: -1.3, end: r.def.lane > 0 ? [3.9, -1.5] : r.def.end }; }   // (two players: the friend takes Holly's place and has the right side for himself)
     FA = makeFastAsk(E, { total: QL.length, burst: 'drops', gap: 0 }); if (FA.warmFx) FA.warmFx(); FX = addSnow(makeToyFx(E, { low: LOW }), E, { low: LOW }); FX.warm(); BL = makeBlobs(E.scene, 4); S.ui = makeUI(E, { name: 'HALFPIPE' }); S.snd = makeSound(E); S.snow = S.snd.avalanche ? 'snow' : 'earth';
