@@ -8,7 +8,7 @@ import { loadKit } from '../kit.js?v=1';
 import { makeDrift } from '../drift.js?v=1';
 import { makeClay } from '../forms.js?v=1';
 import { thingLife } from '../gatelife.js?v=1';
-import { loadPieces, between } from '../pieces.js?v=3';
+import { loadPieces, between } from '../pieces.js?v=4';
 const PI = Math.PI, GREY = /[?&]grey=1/.test(location.search), RED = 0xe8402c;
 export const F0 = 0, F1 = 2.6, F2 = 5.2;
 export const PLACES = {
@@ -30,7 +30,7 @@ export const PLACES = {
   // the five lost Bips (yaw = where the Bip looks; its three plates lie 1.9 m before it)
   bips: [{ x: 2.6, y: 0, z: -13.6, yaw: -PI / 2 - 0.5 }, { x: 26, y: 0, z: 2.4, yaw: 0 }, { x: 22, y: F2, z: -5.2, yaw: 0 }, { x: -25, y: 0, z: 1.8, yaw: PI }, { x: 5, y: F2, z: 31.8, yaw: PI }],
   // where food floats at the start (metres over the floor are added): c = hall and dock, l = shelves, r = on belt 2, b = on the carousel, B = heavy, for two
-  food: { c: [[7.7, 0, -1.3], [-7.7, 0, -1.3], [-2.3, 0, -14.2], [6.7, 0, 5.2], [-6.6, 0, 5.4], [5.4, 0, -1.6]], l: [[19, F1, -3.4], [21.8, F1, 5.4], [22.4, F2, -2], [22.4, F2, 0.8]], B: [[3.2, F1, 27.4], [-2.4, F1, 28]] },
+  food: { c: [[3.1, 0, -2.2], [-3.2, 0, -2.2], [-2.3, 0, -14.2], [6.7, 0, 5.2], [-6.6, 0, 5.4], [5.4, 0, -1.6]], l: [[19, F1, -3.4], [21.8, F1, 5.4], [22.4, F2, -2], [22.4, F2, 0.8]], B: [[3.2, F1, 27.4], [-2.4, F1, 28]] },
 };
 const TONE = [0x8f97ab, 0xb3bacb, 0xd8deea], TURQ = 0x2fd8d0, WAY = 0xffc24a, CARE = 0xf04aa8;
 
