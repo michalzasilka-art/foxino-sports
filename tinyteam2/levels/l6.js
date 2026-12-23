@@ -6,7 +6,7 @@ import { batch, puffs, drops, machines, sections, oneMesh, lampion, rug, windows
 import { string, floorMaterial } from '../look.js?v=5';
 import { makeClay } from '../clay.js?v=5';
 import { spirit } from '../spirits.js?v=5';
-import * as ends from '../ends.js?v=1';
+import * as ends from '../ends.js?v=6';
 import { LOOK, KIND } from '../tones.js?v=4';
 const GLUE = '<svg viewBox="0 0 24 24"><path d="M10 2h4v4l3 4v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V10l3-4zM19.500 13c1.500 2 2 3 2 4a2 2 0 0 1-4 0c0-1 .5-2 2-4z" fill="currentColor"/></svg>', WIND = '<svg viewBox="0 0 24 24"><path d="M2 9h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>';
 const H = LOOK.garage, UP = 4, TOP = 9, END = 91.6, GO = 54.5, V = 4.2, K = 2.2;   // heights of the toolbox and of the cabinet, the wagon's last and first place, its speed

@@ -3,7 +3,7 @@
 //   C.scan(TT)                                                       every thing with a colour word that already stands in the level, where it stands
 // Each line: thing, word, finished colour (#hex), hue / saturation / brightness, ok or what is wrong.   C.shots = small pictures, C.show() puts them on the page
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { COLOR } from '../parts.js?v=6';
+import { COLOR } from '../parts.js?v=7';
 export const shots = [];
 // hue from, to (degrees), least saturation, least brightness
 const WANT = { red: [348, 12, 0.62, 0.5], orange: [18, 36, 0.62, 0.62], yellow: [45, 62, 0.5, 0.7], green: [95, 160, 0.38, 0.35], blue: [202, 236, 0.45, 0.5], purple: [250, 285, 0.3, 0.45], pink: [312, 346, 0.25, 0.6], white: [0, 360, 0, 0.62, 0.28], brown: [8, 34, 0.35, 0.2, 1, 0.62], black: [0, 360, 0, 0, 0.6, 0.36], grey: [0, 360, 0, 0.3, 0.32, 0.85] };
