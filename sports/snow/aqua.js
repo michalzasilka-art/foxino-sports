@@ -20,6 +20,7 @@ import { makeAquaFx } from './aq3fx.js?v=1';
 import { makeBig } from './aq3big.js?v=1';
 import { addAqua3 } from './aqua3.js?v=3';
 import { purpleMap } from './foxpurple.js?v=1';
+import { makeSkiLife, evenTime, at as evenAt, F as LIFE } from './aqualife.js?v=1';
 import { applyToy, toyMaterial, toyTone, makeBlobs, LIGHT as TOYL } from '../toy/toykit.js?v=4';
 import { makeToyFx } from '../toy/toyfx.js?v=5';
 import { QL } from '/sports/perf.js?v=4';
@@ -311,7 +312,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
       await E.until(() => r); const took = S.lock == null ? this.gateAt(S.x) : S.lock; G.done = true; S.lock = null; S.input.pick = null; S.hoopFx = { set: G.set, k: took, ok: !!r.ok, t: E.T };   // (the hoop he flew through flashes green or red)
       if (r.q && !r.cancelled) this.signMark(r.q, took);
       const at = S.ski.position.clone().setY(S.ski.position.y + 1.5);
-      if (r.ok) { if (S.face) S.face.smile(1.4); S.streak++; const add = 100 + 50 * Math.max(0, E.combo - 1); S.pts += add; S.right++; S.turboT = Math.max(S.turboT, 2 + (S.streak % 3 === 0 ? 1 : 0)); snd('turbo'); E.juice(r, this.popAt(E), `+${add}`); E.shake(0.25);
+      if (r.ok) { if (S.face) S.face.smile(1.4); S.streak++; const add = 100 + 50 * Math.max(0, E.combo - 1); S.pts += add; S.right++; S.turboT = Math.max(S.turboT, 2 + (S.streak % 3 === 0 ? 1 : 0)); snd('turbo'); E.juice(r, this.popAt(E, 86), `+${add}`); E.shake(0.25);
         if (S.streak % 3 === 0) E.pop('SUPER TURBO!', this.popAt(E), 'perfect'); S.tfx.reward(at, S.streak % 3 === 0 ? 1.7 : 1.3); }
       else if (!r.cancelled) { S.streak = 0; S.splashT = 1; S.big2 = true; S.clipEv = 'splash'; E.pop('SPLASH!', this.popAt(E), 'bad'); S.fx.SP.burst(at.x, at.y - 0.4, at.z, { n: 34, up: 3.4, out: 3.2, size: 0.2, life: 0.9, wide: 0.5, vx: Math.sin(S.ski.rotation.y) * 9, vz: Math.cos(S.ski.rotation.y) * 9 }); S.fx.lens(0.6); E.sfx.thud && E.sfx.thud(); }   // (a bucket of water in the face; he comes down with the biggest splash of all)
     }
@@ -369,12 +370,14 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
   signMark(q, took) { S.signs.forEach((s, k) => { const st = k === q.correct ? 'ok' : k === took ? 'no' : null; if (st && s.w) { makeSign(s.w, k, { canvas: s.cv, state: st }); s.tx.needsUpdate = true; } }); },
   // which clip he plays: the state of the ride, in order of what matters most (a trick, a fall into foam, the jump, the speed); the turn is mixed in by R.update
   clips(E, rdt) {
-    const R = S.fox, race = S.phase === 'race', ev = S.clipEv; S.clipEv = null;
-    if (ev === 'splash' || ev === 'wobble') R.play(ev === 'splash' ? 'splash_hit' : 'wobble', 0.15);
+    const R = S.fox, race = S.phase === 'race', ev = S.clipEv, B = R.B, tr = S.trick && S.air ? S.trick : null; S.clipEv = null; if (B && typeof ev === 'string') B.hit(ev);
+    if (ev === 'splash' && tr && B) { /* (the water hits him in the middle of his trick: he brings it to its end and shakes his head afterwards) */ }
+    else if (ev === 'splash' || ev === 'wobble') R.play(ev === 'splash' ? 'splash_hit' : 'wobble', 0.15);
     else if (ev === 'land') R.play('land', 0.15);
     else if (ev === 'takeoff') R.play('takeoff', 0.15);
     else if (ev === 'launch') R.play('start_launch', 0.2);
     else if (ev && ev.trick) { const nm = TRICK_CLIP[ev.trick]; if (R.acts[nm]) R.play(nm, 0.15, R.dur(nm) / Math.max(0.3, ev.dur)); }
+    R.show = tr ? TRICK_CLIP[tr.id] : ''; if (tr) R.showU = tr.show;
     if (!R.busy()) {
       let want;
       if (S.phase === 'menu' || S.phase === 'start') want = 'idle_float';
@@ -382,31 +385,42 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
       else if (S.air) want = 'air';
       else { want = S.turboT > 0 ? (R.acts.turbo ? 'turbo' : 'ride_fast') : 'ride';
         if (race && want === 'ride' && !S.FA.open && Math.abs(S.turn.b) < 0.15 && (S.lookT = (S.lookT || 0) - rdt) <= 0 && S.riders.some((r) => r.g.visible && r.s < S.s - 1 && r.s > S.s - 6)) { want = 'look_back'; S.lookT = 8; } }
+      if (B && want === 'brake' && R.cur !== 'brake') B.hit('brake');
       if (R.acts[want] && want !== R.cur) R.play(want, want === 'air' || want === 'look_back' ? 0.15 : 0.22); else if (want !== 'ride' && R.acts.ride && !R.acts[R.cur]) R.play('ride', 0.2);
     }
+    if (B) { const o = R.o, u = uOf(S.s), J = jumpAt(u), w = J >= 0 ? (u - LIFT(J)) / SPAN(J) : 0, dt = E.dt; R.wdt = dt; o.root = S.ski; o.race = race || S.phase === 'done'; o.wait = !o.race; o.cheer = R.cur === 'cheer'; o.v = S.v; o.k = S.turn.b; o.turbo = S.turboT > 0; o.q = S.FA.open; o.air = S.air; o.w = w; o.run = J >= 0 && !S.air && race ? cl(1 + (u - LIFT(J)) / RUN[J], 0, 1) : 0; o.left = S.air ? (S.flightEnd - u) / Math.max(5, S.v) / Math.max(0.2, dt / Math.max(1e-4, rdt)) : 9; o.trick = tr ? tr.id : ''; o.u = tr ? tr.show : 0; o.side = S.jumps % 2 ? -1 : 1; o.lookK = S.phase === 'done' ? 1 : 0.8; o.look = this.lookAt(E); }
     R.update(rdt, S.turn.b); if (S.toy && S.toy.glow) S.toy.glow.visible = S.turboT > 0 && race;   // (the turbo lights the nozzle)
+  },
+  // what he looks at: the lens after the finish, the words over the hoops while he reads, else the water ahead or the place where he comes down
+  lookAt(E) {
+    const V = E.THREE.Vector3, L0 = S.look || (S.look = { a: new V(), b: new V(), l: [] }); if (S.phase === 'done') return E.camera.position; if (S.phase !== 'race') return null;
+    if (S.FA.open && S.signG && !S.air && S.signs[0].w && S.signG.lift - S.s < 60) { L0.l.length = 0; for (const s of S.signs) if (s.w) L0.l.push(s.m.position); if (L0.l.length) return L0.l; }
+    const f = S.path.frame(S.s + (S.air ? 11 : 20), L0.f || (L0.f = {})), x = S.x * 0.6; return L0.a.set(f.x + f.rx * x, S.air ? 0.4 : 1.2, f.z + f.rz * x);
   },
   // a rider's clip: the same names as Foxino's; computer riders sometimes trick off a ramp, the friend's tricks come from their phone
   rivalClips(E, r, F, rdt, race) {
-    const R = r.clip, trk = (id, air) => { const nm = TRICK_CLIP[id]; if (!R.acts[nm]) return false; R.play(nm, 0.15, R.dur(nm) / Math.max(0.35, air)); return true; };
-    if (race && !r.launched) { r.launched = true; R.play('start_launch', 0.2); }
-    if (r.air && !r.wasAir) { const air = 0.85 * 2 * Math.max(1, r.vy) / GRAV, tk = !F && hh(r.s * 0.37 + r.wob) < 0.5 ? TRICKS[Math.floor(hh(r.s + r.wob) * TRICKS.length) % TRICKS.length] : null; if (!(tk && air > 0.5 && trk(tk.id, air))) R.play('takeoff', 0.15); }
-    else if (!r.air && r.wasAir) R.play('land', 0.15);
+    const R = r.clip, B = R.B, trk = (id, air) => { const nm = TRICK_CLIP[id]; if (!R.acts[nm]) return false; R.play(nm, 0.15, R.dur(nm) / Math.max(0.35, air)); return true; };
+    if (race && !r.launched) { r.launched = true; R.play('start_launch', 0.2); if (B) B.hit('launch'); }
+    if (r.air && !r.wasAir) { const air = 0.85 * 2 * Math.max(1, r.vy) / GRAV, tk = !F && hh(r.s * 0.37 + r.wob) < 0.5 ? TRICKS[Math.floor(hh(r.s + r.wob) * TRICKS.length) % TRICKS.length] : null; r.tk = null; if (B && tk && air > 0.5) r.tk = { id: tk.id, w0: 0.06 }; if (!(tk && air > 0.5 && trk(tk.id, air))) R.play('takeoff', 0.15); }
+    else if (!r.air && r.wasAir) { R.play('land', 0.15); r.tk = null; if (B) B.hit('land'); }
+    if (B && F && F.tk && r.air && !r.tk) { r.tk = { id: F.tk, w0: r.w }; trk(F.tk, 1); }   // (the friend's trick begins here when it begins on their phone)
+    if (!r.air) r.tk = null; R.show = r.tk ? TRICK_CLIP[r.tk.id] || '' : ''; if (r.tk) R.showU = cl((r.w - r.tk.w0) / Math.max(0.2, 0.92 - r.tk.w0), 0, 1);
     r.wasAir = r.air;
-    if (F && (F.n || 0) > (r.cn || 0)) { r.cn = F.n; const tk = TRICKS.find((k) => k.name === F.tr); if (tk) trk(tk.id, 0.7); }
-    if (r.slowT > 0.9 && !r.splashed) { r.splashed = true; R.play('splash_hit', 0.15); } if (r.slowT <= 0) r.splashed = false;
+    if (F && (F.n || 0) > (r.cn || 0)) { r.cn = F.n; const tk = TRICKS.find((k) => k.name === F.tr); if (tk && F.tk == null) trk(tk.id, 0.7); }
+    if (r.slowT > 0.9 && !r.splashed) { r.splashed = true; R.play('splash_hit', 0.15); if (B) B.hit('splash'); } if (r.slowT <= 0) r.splashed = false;
     if (!R.busy()) { let want; const done = F ? r.fin : r.s >= L;
       if (S.phase === 'menu' || S.phase === 'start') want = 'idle_float';
       else if (done) { r.doneT = r.doneT || E.T; want = E.T - r.doneT > 1.2 ? 'cheer' : 'brake'; }
       else if (r.air) want = 'air';
       else want = (F ? F.tu : r.v > V_CRUISE * 1.12) ? (R.acts.turbo ? 'turbo' : 'ride_fast') : 'ride';
-      if (want !== R.cur && R.acts[want]) R.play(want, want === 'air' ? 0.15 : 0.22); }
+      if (B && want === 'brake' && R.cur !== 'brake') B.hit('brake'); if (want !== R.cur && R.acts[want]) R.play(want, want === 'air' ? 0.15 : 0.22); }
+    if (B) { const o = R.o, dc = r.g.position.distanceTo(E.camera.position), dt = E.dt; R.wdt = dt; o.gone = !r.ski.visible; o.far = o.gone || dc > (QL.level === 'low' ? LIFE.nearLow : LIFE.near)[o.far ? 0 : 1]; o.race = race || S.phase === 'done'; o.wait = !o.race; o.cheer = R.cur === 'cheer'; o.v = r.v; o.k = r.turn.b; o.turbo = !!(F && F.tu); o.air = r.air; o.w = r.w; o.run = r.run; o.left = r.air ? (1 - r.w) * r.span / Math.max(5, r.v) / Math.max(0.2, dt / Math.max(1e-4, rdt)) : 9; o.trick = r.tk ? r.tk.id : ''; o.u = R.showU; o.side = r.wob > 3 ? -1 : 1; }
     R.update(rdt, r.turn.b);
   },
   // where a pop goes: over him, and one above the other while the last ones are still up (never stacked on top of each other)
-  popAt(E) { const now = E.T; S.pops = (S.pops || []).filter((x) => now - x < 1); S.pops.push(now); const n = S.pops.length - 1, V = E.THREE.Vector3, W = innerWidth, H = innerHeight, safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t')) || 0;
+  popAt(E, tall = 62) { const now = E.T; S.pops = (S.pops || []).filter((x) => now - x.t < 1); const down = S.pops.reduce((a, x) => a + x.h, 0); S.pops.push({ t: now, h: tall }); const n = S.pops.length - 1,   /* (tall: a word with its points below it takes more room) */ V = E.THREE.Vector3, W = innerWidth, H = innerHeight, safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t')) || 0;
     const top = new V().copy(S.ski.position).setY(S.ski.position.y + 1.9).project(E.camera), ty = (-top.y * 0.5 + 0.5) * H, lo = Math.max(W > H ? 170 : 330, S.FA.bottom() + 84) + (S.FA.open ? 0 : safe);   // (a pop floats up ~80 px from where it starts: it stays under the answer cards)
-    let y = lo + n * 62, x = W / 2; if (W > H && y > ty - 34) { y = Math.max(lo, Math.min(ty - 34, H * 0.62)); x = W * [0.28, 0.72, 0.5][n % 3]; }
+    let y = lo + down, x = W / 2; if (W > H && y > ty - 34) { y = Math.max(lo, Math.min(ty - 34, H * 0.62)); x = W * [0.28, 0.72, 0.5][n % 3]; }
     return new V(x / W * 2 - 1, 1 - y / H * 2, 0.5).unproject(E.camera); },
   gateAt(x) { let b = -1; GX.forEach((gx, k) => { if (Math.abs(x - gx) < GCLR + 0.4) b = k; }); return b; },
   update(E, dt, rdt) {
@@ -445,7 +459,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
     this.course(E, dt, rdt, t);
     this.rivals(E, dt, rdt, t);
     // the friend's phone gets ours 10 times a second (sports/mp.js); the lobby gets the progress and the points
-    if (S.mp && S.phase !== 'menu') E.mpSend({ ph: S.phase, s: Math.round(S.s * 100) / 100, x: Math.round(S.x * 100) / 100, v: Math.round(S.v * 10) / 10, tx: Math.round((S.trx || 0) * 100) / 100, ty: Math.round((S.try || 0) * 100) / 100, tu: S.turboT > 0 ? 1 : 0, n: S.tricks, tr: S.lastTrick || '', pts: S.pts, fin: S.phase === 'done' ? 1 : 0 });
+    if (S.mp && S.phase !== 'menu') E.mpSend({ ph: S.phase, s: Math.round(S.s * 100) / 100, x: Math.round(S.x * 100) / 100, v: Math.round(S.v * 10) / 10, tx: Math.round((S.trx || 0) * 100) / 100, ty: Math.round((S.try || 0) * 100) / 100, tu: S.turboT > 0 ? 1 : 0, n: S.tricks, tr: S.lastTrick || '', tk: S.trick ? S.trick.id : '', pts: S.pts, fin: S.phase === 'done' ? 1 : 0 });
     if (race) E.send({ p: Math.min(1, S.s / L), v: String(S.pts) });
     this.cull(E);
     if (BARE) { if (S.a) S.a.g.visible = false; if (S.fox) S.fox.sc.visible = false; for (const r of S.riders) r.g.visible = false; }
@@ -499,7 +513,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
     // tricks: asked for by a swipe up while in the air (a recent one counts as soon as he takes off); the bot does one on every jump
     if (S.air && !S.trick && S.phase === 'race' && (performance.now() - (S.trickReq || 0) < 450 || (BOT && S.airT > 0.05))) {
       const left = (S.flightEnd - uOf(S.s)) / Math.max(5, S.v);   // (time until he lands)
-      if (left > 0.42) { const tk = TRICKS[S.tricksTried = ((S.tricksTried || 0) + 1) % TRICKS.length]; S.trick = { ...tk, T: 0, dur: Math.min(tk.dur, left * 0.88) }; S.trickReq = 0; S.clipEv = { trick: tk.id, dur: S.trick.dur }; E.sfx.click && E.sfx.click(); } }
+      if (left > 0.42) { const tk = TRICKS[S.tricksTried = ((S.tricksTried || 0) + 1) % TRICKS.length]; S.trick = { ...tk, T: 0, dur: Math.min(tk.dur, left * 0.88), w0: (u - LIFT(J)) / SPAN(J), show: 0, said: false }; S.trickReq = 0; S.clipEv = { trick: tk.id, dur: S.trick.dur }; E.sfx.click && E.sfx.click(); } }
     // lean: the slope under it (front-back and side-to-side) plus the bank of the turn; smoothed, slower in the air
     const k = 1 - Math.exp(-(S.air ? 2 : 8) * rdt), wob = (S.splashT > 0 || S.rockT > 0 || S.slowT > 0) ? Math.sin(t * 16) * 0.12 : 0, T0 = S.turn;
     turnStep(T0, S.phase === 'race' ? steerQ(S.vx, u) * (S.air ? 0.3 : 1) : 0, NOSE * Math.atan2(S.vx, Math.max(8, S.v)), t, rdt);
@@ -507,7 +521,9 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
     S.pitch += (cl(rampPitch != null ? rampPitch : -Math.atan2(hf - hb, 2 * d), -0.5, 0.5) + (S.air ? -0.1 + S.vy * 0.015 : 0) - S.pitch) * k;
     S.roll = T0.k * BANK + wob; S.yawOff = T0.n;   // (into the turn: + = to his right. Until 22 Dec 2026 both had the wrong sign, he leaned out of every turn)
     let ry = 0, rx = 0;
-    if (S.trick) { const T = S.trick; T.T += rdt; const u = cl(T.T / T.dur, 0, 1), e = u * u * (3 - 2 * u); if (T.id === 'spin') ry = e * Math.PI * 2; if (T.id === 'flip') rx = -e * Math.PI * 2; T.u = u; }
+    if (S.trick) { const T = S.trick; T.T += rdt; const u = cl(T.T / T.dur, 0, 1), e = u * u * (3 - 2 * u); if (T.id === 'spin') ry = e * Math.PI * 2; if (T.id === 'flip') rx = -e * Math.PI * 2; T.u = u;
+      if (S.air) T.show = Math.max(T.show, cl((uOf(S.s) - LIFT(J)) / SPAN(J) - T.w0, 0, 1) / Math.max(0.2, 0.92 - T.w0));   // (the trick he shows fills the flight; whether it counts goes by its own time, as before)
+      if (S.air && !T.said && T.show > 0.4 && (T.u >= 0.96 || (S.flightEnd - uOf(S.s)) / Math.max(V_TURBO, S.v) > T.dur * 0.96 - T.T + 0.05)) { T.said = true; E.pop(T.name, this.popAt(E, 86), 'perfect', '+60'); E.sfx.star && E.sfx.star(2); } }   // (its name comes with it, at the top of the flight, as soon as it is sure that he makes it)
     S.trx = rx; S.try = ry; if (S.trick && S.fox && CLIP_TRICK_ROT && S.fox.acts[TRICK_CLIP[S.trick.id]]) rx = ry = 0;   // (his clip spins him and the craft; the friend's phone still gets the turn to draw)
     S.ski.rotation.order = 'YXZ'; S.ski.rotation.set(S.pitch + rx, fr.yaw - S.yawOff + ry, S.roll);
     if (S.bars) S.bars.rotation.y = cl(-S.vx * 0.04, -0.45, 0.45);
@@ -522,7 +538,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
     S.jumps++; S.clipEv = 'land'; if (S.face && !S.trick) S.face.smile(0.9); const p = S.ski.position, a = S.ski.rotation.y, k = Math.min(1.35, 0.75 + 0.45 * airT) * (S.big2 ? 1.3 : 1); S.big2 = false; snd('splash', Math.min(1.2, 0.5 + airT * 0.5)); S.fx.land(p.x, p.z, Math.sin(a), Math.cos(a), k); S.wake.reset(); E.shake(0.14 + Math.min(0.22, airT * 0.14)); S.sqv = 5.2; try { S.snd.hit(k); } catch (e) { /* no sound */ }
     S.fx.lens(0.35 * k);
     const T = S.trick; S.trick = null; if (!T) return;
-    if (T.u >= 0.96) { S.tricks++; S.lastTrick = T.name; const add = 60; S.pts += add; this.fill(E, 0.34); E.pop(T.name, this.popAt(E), 'perfect', `+${add}`); E.sfx.star && E.sfx.star(2); }
+    if (T.u >= 0.96) { S.tricks++; S.lastTrick = T.name; const add = 60; S.pts += add; this.fill(E, 0.34); if (!T.said) { E.pop(T.name, this.popAt(E), 'perfect', `+${add}`); E.sfx.star && E.sfx.star(2); } }
     else { S.splashT = 0.6; S.clipEv = 'wobble'; E.pop('WOBBLE!', this.popAt(E), 'bad'); }
   },
   // the turbo meter: tricks and skims fill it; full = a turbo by itself
@@ -593,7 +609,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
       { const dv = S.items.find((o) => o.t === 'div' && wrapD(r.s - o.a) > 0 && wrapD(r.s - o.b) < 0); if (dv && Math.abs(r.x - dv.x) < dv.w + 0.6) r.x = dv.x + Math.sign(r.x - dv.x || 1) * (dv.w + 0.6); }   // (round the sandbar, never over it)
       const sd = this.drawnAt(r, dt, wall), xd = r.x + r.dxd; P.frame(sd, fr); const wx = fr.x + fr.rx * xd, wz = fr.z + fr.rz * xd, ur = uOf(sd), Jr = jumpAt(ur), air = race && Jr >= 0 && ur >= LIFT(Jr), y = hLine(ur), pitch = Jr >= 0 ? -Math.atan((hLine(ur + 0.6) - hLine(ur - 0.6)) / 1.2) * (air ? 0.85 : 1) : 0;
       if (air && !r.air) r.vy = GRAV * (SPAN(Jr) / Math.max(8, r.v || V_CRUISE)) / 1.7;   // (their clips' air time, from the flight)
-      r.air = air; r.y = y;
+      r.air = air; r.y = y; r.span = Jr >= 0 ? SPAN(Jr) : 22; r.w = Jr >= 0 ? cl((ur - LIFT(Jr)) / r.span, 0, 1) : 0; r.run = race && Jr >= 0 && !air ? cl(1 + (ur - LIFT(Jr)) / RUN[Jr], 0, 1) : 0;
       r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.g.visible = !S.pod && dc > (S.phase === 'menu' ? 5.5 : 1.9);   { const cs = dc < 24; if (r.cs !== cs) { r.cs = cs; r.g.traverse((o) => { if (!o.isMesh) return; if (o.userData.cast0 == null) o.userData.cast0 = o.castShadow; o.castShadow = cs && o.userData.cast0; }); } }   /* (a shadow only near the camera: the shadow pass drew every rival again) */ const lth = (S.mp ? (!r.friend && innerWidth > innerHeight ? 10 : 18) : innerWidth > innerHeight ? 16 : 24) * (QL.level === 'low' ? (r.friend ? 0.6 : S.mp ? 0.42 : 0.6) : 1), lod = dc > lth + (r.lo.visible ? -1.5 : 1.5);   /* (BUG 226: 3 m between going light and going full again: no one-frame flips) */   /* (BUG 224: a party in landscape sees more riders at once: the computer riders go light from 10 m) */   /* (a party game: the friend is a full Foxino, so the others go light sooner) */ r.lo.visible = lod; r.ski.visible = !lod && r.g.position.clone().sub(E.camera.position).dot(E.camera.getWorldDirection(BEH)) > -1.6;   /* (behind the lens nobody sees him: not drawn) */
       if (r.toy && !lod) { const lv = QL.level === 'low' || dc > (r.toyLv === 1 ? 13 : 11) ? 2 : 1; if (lv !== r.toyLv) { r.toyLv = lv; r.toy.show(lv); } if (r.toy.glow) r.toy.glow.visible = !!(F && F.tu); }   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
       if (F) { const k = 1 - Math.exp(-15 * rdt); for (const [a, b] of [['tx', F.tx || 0], ['ty', F.ty || 0]]) { const c = r[a] || 0; r[a] = Math.abs(b - c) > 3 ? b : c + (b - c) * k; } if (r.air && !r.clip) { tx = r.tx; ty = r.ty; } }   /* (their tricks, only while it is in the air here; with clips the trick clip spins them) */
@@ -656,9 +672,10 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
     const aim = dl > 0 ? cl(dl + 3, 12, 27) : 14; S.cA = S.cA == null ? aim : S.cA + (aim - S.cA) * (1 - Math.exp(-3 * rdt));
     S.cT = (S.cT || 0) + ((S.turboT > 0 ? 1 : 0) - (S.cT || 0)) * (1 - Math.exp(-3 * rdt)); S.cP = S.cP == null ? ap : S.cP + (ap - S.cP) * (1 - Math.exp(-2.5 * rdt));
     const fr = P.frame(S.s, {}), f = P.frame(S.s + S.cA, {}), lat = portrait ? 0.86 : 0.7, cx = fr.x + fr.rx * S.x * lat, cz = fr.z + fr.rz * S.x * lat, tx = f.x + f.rx * S.x * 0.12, tz = f.z + f.rz * S.x * 0.12;
-    const D = (portrait ? 7.3 : 6.9) + S.cP * (portrait ? 1.1 : 0.8) + S.cT * 0.5, sw = portrait ? 0.72 : 0.5, aimY = Math.atan2(tx - cx, tz - cz), dy = wrap(aimY - fr.yaw), back = fr.yaw + dy * sw, foxUp = (portrait ? 1.6 : 1.0) * sstep(MID[0] - 14, MID[0] - 5, uc) * (1 - sstep(MID[0] + 6, MID[0] + 18, uc));
+    { const T = S.air && S.trick, want = T ? sstep(0, 0.35, T.show) * (1 - sstep(0.62, 1, T.show)) : 0; S.cZ = (S.cZ || 0) + (want - (S.cZ || 0)) * (1 - Math.exp(-5 * rdt)); }   // (a trick is seen from nearer)
+    const D = (portrait ? 7.3 : 6.9) + S.cP * (portrait ? 1.1 : 0.8) + S.cT * 0.5 - S.cZ * (portrait ? 2.6 : 1.0), sw = portrait ? 0.72 : 0.5, aimY = Math.atan2(tx - cx, tz - cz), dy = wrap(aimY - fr.yaw), back = fr.yaw + dy * sw, foxUp = (portrait ? 1.6 : 1.0) * sstep(MID[0] - 14, MID[0] - 5, uc) * (1 - sstep(MID[0] + 6, MID[0] + 18, uc));
     const bk = portrait ? 0.75 * sstep(110, 117, uc) * (1 - sstep(126, 133, uc)) * sstep(1.8, 3.4, S.x) : 0;   // (the wave tunnel, hard on the right bank: the lens keeps out of the white of the wave)
-    const hc = Math.max(0, p.y) * 0.87, px = cx - Math.sin(back) * D - fr.rx * bk, pz = cz - Math.cos(back) * D - fr.rz * bk, py = hc + (portrait ? 3.0 : 2.85) + 0.6 * S.cP + 0.2 * S.cT + foxUp;   // (20° or more down on him: lower, and the ski's wing hides his feet)
+    const hc = Math.max(0, p.y) * 0.87, px = cx - Math.sin(back) * D - fr.rx * bk, pz = cz - Math.cos(back) * D - fr.rz * bk, py = hc + (portrait ? 3.0 : 2.85) + 0.6 * S.cP + 0.2 * S.cT + foxUp - (portrait ? 1.0 : 0.75) * S.cZ;   // (20° or more down on him: lower, and the ski's wing hides his feet)
     const fov = (portrait ? 65 : 56) + S.cP * (portrait ? 4 : 0) + S.cT * 5, tanV = Math.tan(E.camera.fov * Math.PI / 360), him = Math.atan2(p.x - px, p.z - pz), lim = Math.atan(0.55 * tanV * innerWidth / innerHeight), yaw = him - lim * Math.tanh(wrap(him - aimY) / lim);
     const pitch = Math.tan(Math.atan(portrait ? 0.105 : 0.08)) + (S.air ? 0.02 : 0), r = -S.turn.k * 0.065;   // (it leans up to 3.7° into the turn with him)
     E.camera.up.set(Math.cos(yaw) * Math.sin(r), Math.cos(r), -Math.sin(yaw) * Math.sin(r));
@@ -727,10 +744,12 @@ async function makeClipRider(E, url) {
     update(dt, q = 0) { const p = R.left > 1e-3 ? Math.min(1, dt / R.left) : 1; R.left = Math.max(0, R.left - dt); let st = 0; for (const k in W) { W[k] = k === R.cur ? W[k] + (1 - W[k]) * p : W[k] * (1 - p); if (STEERS.has(k)) st += W[k]; }
       const m = Math.min(1, Math.abs(q)), T = q > 0 ? CR : CL, O = q > 0 ? CL : CR; for (const k in W) { if (k === CL || k === CR) continue; const w = STEERS.has(k) ? W[k] * (1 - m) : W[k]; if (w > 0 && !acts[k].isRunning() && !ONCE.has(k)) acts[k].play(); acts[k].enabled = true; acts[k].setEffectiveWeight(w); }
       if (acts[T]) { if (!acts[T].isRunning()) { acts[T].play(); acts[O].play(); if (acts.ride) acts[T].time = acts[O].time = acts.ride.time; }   /* (a turn loop is exactly two rounds of the riding one: they bob together) */ acts[T].enabled = acts[O].enabled = true; acts[T].setEffectiveWeight(st * m); acts[O].setEffectiveWeight(0); }
-      mixer.update(dt); },
+      if (R.show && acts[R.show]) { const a = acts[R.show]; a.timeScale = 0; const E1 = R.even[R.show]; a.time = (E1 ? evenAt(E1, R.showU) : cl(R.showU, 0, 1)) * a.getClip().duration * 0.9995; }   // (a trick goes by the flight, not by the clock: it opens after the lip and is closed before the water, in slow motion too)
+      if (R.B) R.B.tick(R.wdt ?? dt, dt, R.o); else mixer.update(dt); },
     busy() { const a = acts[R.cur]; return !!a && ONCE.has(R.cur) && a.time < a.getClip().duration - 0.04; },
     dur(name) { const a = acts[name]; return a ? a.getClip().duration : 0; } };
   R.bow = sc.getObjectByName('Bow'); R.body = sc.getObjectByName('Armature'); R.podSrc = K.cloneSkinned(sc); R.face = miniFace(sc);
+  R.o = {}; R.even = {}; for (const k of ['trick_superman', 'trick_nohander']) if (acts[k]) R.even[k] = evenTime(acts[k].getClip()); R.show = ''; R.showU = 0; R.B = QS.get('life') === '0' ? null : makeSkiLife(THREE, R, { seed: /rob/.test(url) ? 2 : /bear/.test(url) ? 3 : /hare/.test(url) ? 5 : /friend/.test(url) ? 7 : 1, mass: /bear/.test(url) ? 1.3 : /rob/.test(url) ? 1.12 : /hare/.test(url) ? 0.9 : 1 }); if (R.B && !R.B.ok) R.B = null;
   R.play('idle_float', 0); return R;
 }
 // ---------- the podium's Foxino: a copy of B1's rider (made before any clip plays, so his bones are at rest) posed by the shared podium poses, with
