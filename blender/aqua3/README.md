@@ -23,7 +23,7 @@ The old look = map2 and without lines 2 and 3 (behind `?aqua=...old` as you like
 ## Where things are (u = metres along the lap, start line 541.7)
 * wave tunnel u 88 .. 125, open at both ends, the next ramp shows through its mouth. The question and its cards are fixed on the screen, so the wave cannot hide them; the hoops are free of it from u 104 in the middle lane, from u 116 in the left one
 * waterfall edge: jump 3 (lift 336.8, land 356.1), rocks, foam and mist below. All four jumps have new falls
-* banks u 483 .. finish .. 603 (= u 35 of the next lap): two arches (490, 524), four strings of pennants (507, 556, 572, 594), 28 beach flags, a pennant line on both sides, 324 people (162 on Low)
+* banks u 483 .. finish .. 603 (= u 35 of the next lap): two arches (490, 524), four strings of pennants (507, 556, 572, 594), 28 beach flags, a pennant line on both sides, 328 people (164 on Low)
 
 ## Wishes for the game (from the lead, and mine)
 * no wake while he flies: the grey stripes behind the riders in the air are the wake's ribbon
