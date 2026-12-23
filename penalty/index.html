@@ -16,7 +16,7 @@
 <link rel="preload" href="/sports/fonts/luckiest-guy-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>   // (23 Dec 2026: the new look. The old one: ?penalty=old, and the frames of the class board, ?remote=1)
 window.PK_OLD = /[?&](penalty=old|remote=1)(&|$)/.test(location.search);
-window.PK_BODY = (/[?&]fox=(new|old)(&|$)/.exec(location.search) || [0, 'old'])[1];   // (Foxino's body: 'old' = the football body, 'new' = Blender A's; this word is the switch)
+window.PK_BODY = (/[?&]fox=(new|old)(&|$)/.exec(location.search) || [0, 'new'])[1];   // (Foxino's body: 'old' = the football body, 'new' = Blender A's; this word is the switch)
 document.write(PK_OLD ? '<link rel="stylesheet" href="penalty.css?v=10"><link rel="stylesheet" href="/sports/comic.css?v=6">' : '<link rel="stylesheet" href="/sports/toy/toy.css?v=2">'
   + ['/penalty/models/pk2/arena.glb?v=3', '/penalty/models/pk2/arena.json?v=3', '/penalty/models/pk2/foxino-ball2.bin?v=1', '/penalty/models/pk2/rob-ball3.bin?v=1', ...(PK_BODY === 'new' ? [] : ['/penalty/models/foxino-football.glb?v=1']), '/sports/models/rob2/rob.glb?v=4', '/sports/models/rob2/rob.json?v=4'].map((u) => `<link rel="preload" as="fetch" crossorigin href="${u}">`).join(''));   // (the models are on their way while the code still loads; the same ?v= as in pk2world, pk2rob, pk2.js and foxino.js)
 </script>
