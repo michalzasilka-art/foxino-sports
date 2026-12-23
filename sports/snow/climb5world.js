@@ -8,7 +8,7 @@ import { MOODS } from '/sports/mood.js?v=4';
 import { addWalls, WALLS } from './climbwall.js?v=2';
 import { loadSet, dressGame, campLife, addTop, early } from './climbset.js?v=1';
 import { buildSummitClub } from './summit.js?v=1';
-import { makeClimbUI } from './climb5ui.js?v=1';
+import { makeClimbUI } from './climb5ui.js?v=2';
 import { makeAir } from './climb5air.js?v=1';
 import { makeClimbSound } from './climb5snd.js?v=1';
 // how the rock and everything on it is lit in each world: a strong low sun, violet corners (over the lanes' own guesses in climbwall.js; the gear of climbset.js takes the same)
