@@ -68,7 +68,7 @@ def hull2(P):
 def gstrap(sk, n=27):
     """the strap: a tight band from the goggles over the roots of the ears round the back"""
     a = np.radians(np.arange(0, 360, 5)); d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); c = A(0, 0, -.045); side = gplace(.1210, 0., -.0060); pts = []
-    for q in (-.0130, 0., .0130):
+    for q in (-.0210, 0., .0210):
         r = np.full(len(a), .15)
         for _ in range(4): z = c[2] + d[:, 2] * r; o = c + d * .36; o[:, 1] = SY(z) + q; D, M = cast(sk, o, -d); r = np.where(np.isfinite(D), .36 - D, r)
         pts.append(np.stack([d[:, 0] * r, c[2] + d[:, 2] * r], 1))
@@ -77,8 +77,8 @@ def gstrap(sk, n=27):
     H = H[:j + 1]; l = np.r_[0, np.cumsum(np.hypot(*np.diff(H, axis=0).T))]; u = np.linspace(0, l[-1], n); Q = np.stack([np.interp(u, l, H[:, 0]), np.interp(u, l, H[:, 1])], 1)
     for _ in range(2): Q[1:-1] = Q[1:-1] * .5 + (Q[2:] + Q[:-2]) * .25
     P = np.stack([Q[:, 0], SY(Q[:, 1]), Q[:, 1]], 1); tg = unit(np.gradient(P, axis=0)); up = unit(A(0, 1, -.44)); N = unit(np.cross(up, tg)); N *= np.sign((N * (P - (c + Y3 * .8)) * [1, 0, 1]).sum(1))[:, None]; P = P + N * .0016; wd = np.cross(N, tg); L = []
-    pr = [(-1, -.004), (-.94, .0030), (-.40, .0040), (-.34, .0034), (.34, .0034), (.40, .0040), (.94, .0030), (1, -.004), (-1, -.004)]; m = ribbon(P, N, wd, .0180, pr, 'gstrap'); k = 2 * (n - 1); m.p = np.array(['gband' if 3 * k <= i < 4 * k else 'gstrap' for i in range(len(m.t))]); L.append(m)
-    for i in (5, n - 6): c_ = P[i] + N[i] * .0036; t_ = unit(P[i + 1] - P[i - 1]); u_ = np.cross(N[i], t_); L.append(frame(c_, (t_, u_, N[i]), .0125, .0222, .0040, .0026, 'goggle', n=1, back=True)); L.append(box(c_ + N[i] * .0006, (t_, u_, N[i]), (.0022, .0200, .0020), .0010, 'goggle'))
+    pr = [(-1, -.004), (-.94, .0030), (-.40, .0040), (-.34, .0034), (.34, .0034), (.40, .0040), (.94, .0030), (1, -.004), (-1, -.004)]; m = ribbon(P, N, wd, .0265, pr, 'gstrap'); k = 2 * (n - 1); m.p = np.array(['gband' if 3 * k <= i < 4 * k else 'gstrap' for i in range(len(m.t))]); L.append(m)
+    for i in (5, n - 6): c_ = P[i] + N[i] * .0036; t_ = unit(P[i + 1] - P[i - 1]); u_ = np.cross(N[i], t_); L.append(frame(c_, (t_, u_, N[i]), .0130, .0312, .0044, .0026, 'goggle', n=1, back=True)); L.append(box(c_ + N[i] * .0006, (t_, u_, N[i]), (.0024, .0290, .0020), .0010, 'goggle'))
     for s, i, j in ((1, 0, 1), (-1, n - 1, n - 2)):                                            # the arm between frame and strap
-        a_ = gplace(s * .1190, 0., -.0120); b = P[i] * .4 + P[j] * .6 + N[i] * .001; t_ = unit(b - a_); u_ = unit(up - t_ * (up @ t_)); L.append(box((a_ + b) / 2, (t_, u_, np.cross(t_, u_)), (np.linalg.norm(b - a_) / 2 + .004, .0212, .0054), .0024, 'goggle'))
+        a_ = gplace(s * .1190, 0., -.0120); b = P[i] * .4 + P[j] * .6 + N[i] * .001; t_ = unit(b - a_); u_ = unit(up - t_ * (up @ t_)); L.append(box((a_ + b) / 2, (t_, u_, np.cross(t_, u_)), (np.linalg.norm(b - a_) / 2 + .004, .0262, .0054), .0024, 'goggle'))
     return L

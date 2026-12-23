@@ -3,11 +3,11 @@ from ru_wear import *
 
 
 # ---------- gloves: fingers and a thumb, strap with buckle, a pad on the back of the hand
-HD = unit(A(.36, -.92, .10)); HN = unit(np.cross(Z3, HD)); HU = unit(np.cross(HD, HN)); HO = Bn['LeftHand']
-hp = lambda a, b, e: HO + HD * a + HU * b + HN * e
+HD = unit(A(.62, -.78, .06)); HN = unit(np.cross(Z3, HD)); HU = unit(np.cross(HD, HN)); HO = Bn['LeftHand']
+hp = lambda a, b, e: HO + HD * (a if a < 0 else a * .84) + HU * (b * .95 + .002) + HN * (e - .0065)          # as short as the old hand, a little under the bone
 def glove():
     c = Cage(); hand = {'LeftHand': 1}; R = []; f8 = np.radians([-67.5, -22.5, 22.5, 67.5, 112.5, 157.5, 202.5, 247.5]); k8 = 1 / .902
-    for a, ru, rn, w in ((-.016, .0262, .0245, {'LeftForeArm': .75, 'LeftHand': .25}), (.000, .0270, .0252, {'LeftForeArm': .45, 'LeftHand': .55}), (.012, .0275, .0248, {'LeftForeArm': .1, 'LeftHand': .9})): R.append(c.pts([hp(a, np.sin(f) * ru * k8, np.cos(f) * rn * k8) for f in f8], w))
+    for a, ru, rn, w in ((-.016, .0270, .0250, {'LeftForeArm': .75, 'LeftHand': .25}), (.000, .0270, .0252, {'LeftForeArm': .45, 'LeftHand': .55}), (.012, .0275, .0248, {'LeftForeArm': .1, 'LeftHand': .9})): R.append(c.pts([hp(a, np.sin(f) * ru * k8, np.cos(f) * rn * k8) for f in f8], w))
     def palm(a, hz, hn, cz=0., pad=0.): o = [(-hz, .55), (-hz * .36, 1.02), (hz * .36, 1.02), (hz, .55), (hz, -.62), (hz * .36, -1.05 - pad), (-hz * .36, -1.05 - pad * .6), (-hz, -.62)]; return c.pts([hp(a, cz + q, hn * e) for q, e in o], hand)
     R.append(palm(.0270, .0380, .0265, .002, .10)); R.append(palm(.0540, .0490, .0262, .002, .12)); kn = palm(.0850, .0515, .0228, -.001, .05); R.append(kn); side = ['glove'] * 4 + ['palm'] * 3 + ['glove']
     for i in range(len(R) - 1): c.strip(R[i], R[i + 1], side if i > 1 else 'glove')
@@ -42,7 +42,7 @@ FX = .1025
 #      y     toe    heel   half width  x
 BT = [(.0140, .1160, -.1020, .0445), (.0300, .1210, -.1060, .0470), (.0500, .1130, -.1065, .0468), (.0660, .0900, -.1040, .0445), (.0820, .0610, -.1000, .0418), (.1000, .0360, -.0955, .0402), (.1200, .0190, -.0900, .0400), (.1430, .0120, -.0860, .0412), (.1660, .0110, -.0840, .0422), (.1745, .0085, -.0810, .0402), (.1960, .0070, -.0800, .0392)]
 def bring(y, zf, zb, hx, n=14, p=2.35): c = (zf + zb) / 2; h = (zf - zb) / 2; return ringpts(A(FX, y, c), Z3, X3, h, hx, n, 0., p)
-def bootw(y): t = float(ss(.100, .150, y)); return {'LeftFoot': 1 - t, 'LeftLeg': t}
+def bootw(y): t = float(shin(y)); return {'LeftFoot': 1 - t, 'LeftLeg': t}
 def boot():
     c = Cage(); R = [c.pts(bring(*q), bootw(q[0])) for q in BT]
     for k in range(len(R) - 1):

@@ -2,6 +2,9 @@
 Frame of the rider files: +X nose of the board (his left), +Y up, +Z where he looks (toe side); y 0 = joint Board, 12 mm over the base."""
 from fx_lib import *
 from fx_lib import tubemesh as tube_
+def shin(y):
+    """how much a point at this height goes with the shin (the rest: with the foot); boots, straps and the ends of the trousers use the same, for in his deep crouch the ankle bends by 100 degrees"""
+    t = np.clip((np.asarray(y, float) - .080) / .112, 0, 1); return .6 * t + .4 * t * t * (3 - 2 * t)
 BONES = 'Board Hips LeftUpLeg LeftLeg LeftFoot LeftToeBase RightUpLeg RightLeg RightFoot RightToeBase Spine Spine1 Spine2 LeftShoulder LeftArm LeftForeArm LeftHand Neck Head RightShoulder RightArm RightForeArm RightHand'.split()
 IX = {b: i for i, b in enumerate(BONES)}
 SWAP = np.array([IX[b.replace('Left', 'Right') if b.startswith('Left') else b.replace('Right', 'Left')] for b in BONES])

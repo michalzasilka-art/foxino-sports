@@ -1,0 +1,4 @@
+"""blender -b --factory-startup -P ru_tex.py -- <work>: the face's picture as WEBP (1024)"""
+import bpy, sys, os, numpy as np; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.dont_write_bytecode = True; import ru_face as FA
+D = sys.argv[sys.argv.index('--') + 1]; px = FA.picture(np.load(D + '/face-hp3.npy')); h, w = px.shape[:2]; im = bpy.data.images.new('face', w, h); im.colorspace_settings.name = 'Non-Color'; a = np.ones((h, w, 4), np.float32); a[..., :3] = px[::-1].astype(np.float32) / 255; im.pixels.foreach_set(a.reshape(-1))
+S = bpy.context.scene; s = S.render.image_settings; s.file_format = 'WEBP'; s.color_mode = 'RGB'; s.quality = 92; S.display_settings.display_device = 'sRGB'; S.view_settings.view_transform = 'Raw'; p = D + '/face-u.webp'; im.save_render(p, scene=S); print('@@', os.path.getsize(p) // 1024, 'KB')
