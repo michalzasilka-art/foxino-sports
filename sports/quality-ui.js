@@ -13,6 +13,8 @@ const OK = /^(auto|low|medium|high)$/;
 export function getChoice() { try { const q = new URLSearchParams(location.search).get('q'); if (OK.test(q || '')) return q; const v = localStorage.getItem(QKEY); return OK.test(v || '') ? v : 'auto'; } catch (e) { return 'auto'; } }
 export function setChoice(v) { try { localStorage.setItem(QKEY, v === 'ultra' ? 'high' : v); if (v === 'ultra') localStorage.setItem(UKEY, '1'); else localStorage.removeItem(UKEY); } catch (e) { /* private mode: only this page */ } }
 export const UKEY = 'fs-ultra';
+// ULTRA in every menu, on every device (23 Dec 2026, Michal: "for ultra i meant if games support it because rn only one is halfpipe any device has option for ULTRA"): a game that has no
+// Ultra files plays High, and its button says so. No check of the device: the player decides.
 const isUltra = () => { try { const q = new URLSearchParams(location.search), x = q.get('ultra'); if (getChoice() !== 'high' || x === '0') return false; return x === '1' || (!q.get('q') && localStorage.getItem(UKEY) === '1'); } catch (e) { return false; } };   // (the same answer as ULTRA in ultra.js)
 const NAMES = { auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High', ultra: 'ULTRA' };
 const HINTS = { auto: 'Picks the best for this device', low: 'Smoothest · for older tablets and phones', medium: 'Balanced', high: 'Prettiest · for strong devices', ultra: 'The most detail · for strong computers' };
@@ -31,13 +33,13 @@ body:has(#partyCode:not([hidden])) > .fsq.top{top:calc(max(12px,env(safe-area-in
 export function mountQuality(parent, { reload = true, top = false, picked = '', ultra = false } = {}) {
   if (!parent || parent.querySelector('.fsq')) return null;
   if (!document.getElementById('fsq-css')) { const st = document.createElement('style'); st.id = 'fsq-css'; st.textContent = CSS; document.head.appendChild(st); }
-  const box = document.createElement('div'); box.className = 'fsq' + (top ? ' top' : ''); const now = () => (ultra && isUltra() ? 'ultra' : getChoice()), cur = now();
+  const box = document.createElement('div'); box.className = 'fsq' + (top ? ' top' : ''); const now = () => (isUltra() ? 'ultra' : getChoice()), cur = now(), plays = (v) => (v === 'ultra' && ultra === false ? ' (High here)' : '');
   const btn = document.createElement('button'); btn.type = 'button'; btn.setAttribute('aria-haspopup', 'true'); btn.setAttribute('aria-expanded', 'false');
-  const label = (v) => { btn.innerHTML = ''; const a = document.createElement('i'); a.textContent = 'Graphics'; const b = document.createElement('b'); b.textContent = NAMES[v] + (v === 'auto' && picked ? ` (${NAMES[picked]})` : ''); btn.append(a, b); };
+  const label = (v) => { btn.innerHTML = ''; const a = document.createElement('i'); a.textContent = 'Graphics'; const b = document.createElement('b'); b.textContent = NAMES[v] + (v === 'auto' && picked ? ` (${NAMES[picked]})` : plays(v)); btn.append(a, b); };
   label(cur);
   const menu = document.createElement('menu'); menu.setAttribute('role', 'menu');
-  for (const v of ['auto', 'low', 'medium', 'high', ...(ultra ? ['ultra'] : [])]) { const li = document.createElement('li'), o = document.createElement('button'); o.type = 'button'; o.setAttribute('role', 'menuitemradio'); o.setAttribute('aria-checked', String(v === cur));
-    const b = document.createElement('b'); b.textContent = NAMES[v]; const s = document.createElement('small'); s.textContent = HINTS[v]; o.append(b, s);
+  for (const v of ['auto', 'low', 'medium', 'high', 'ultra']) { const li = document.createElement('li'), o = document.createElement('button'); o.type = 'button'; o.setAttribute('role', 'menuitemradio'); o.setAttribute('aria-checked', String(v === cur));
+    const b = document.createElement('b'); b.textContent = NAMES[v]; const s = document.createElement('small'); s.textContent = v === 'ultra' && ultra === false ? 'The most detail · this game plays High' : v === 'ultra' && ultra === 'menu' ? 'The most detail · games without it play High' : HINTS[v]; o.append(b, s);
     o.onclick = (e) => { e.stopPropagation(); box.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); if (v === now()) return; setChoice(v); label(v); for (const x of menu.querySelectorAll('button')) x.setAttribute('aria-checked', String(x === o));
       if (reload) { btn.lastChild.textContent = NAMES[v] + ' …'; const u = new URL(location.href); u.searchParams.delete('q'); u.searchParams.delete('ultra'); setTimeout(() => location.replace(u.href), 120); } };
     li.appendChild(o); menu.appendChild(li); }

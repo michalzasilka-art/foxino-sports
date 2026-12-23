@@ -7,7 +7,7 @@ import { makeToyFx } from '/sports/toy/toyfx.js?v=5';
 import { makeBubbles } from '/sports/toy/toybubbles.js?v=1';
 import { makeScreens, toyPage } from '/sports/toy/toyui.js?v=2';
 import { QL } from '/sports/perf.js?v=4';
-import { mountQuality } from '/sports/quality-ui.js?v=1';
+import { mountQuality } from '/sports/quality-ui.js?v=5';
 import { MP } from '/sports/mp.js?v=3';
 import { sfx, unlock, isMuted, setMuted } from './sound.js';
 import { makeStadium } from '/sports/toy/toystad.js?v=1';
