@@ -6,7 +6,7 @@
 // Where a fish is: a formula of G.T; caught, free, in a bubble = events.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeProps, makeClay, cl, sm, turn } from '../props.js?v=6';
-import { floorMaterial, lantern, candle, string, material } from '../look.js?v=4';
+import { floorMaterial, lantern, candle, string, material } from '../look.js?v=5';
 import { rng, spell, ready } from '../words.js?v=7';
 import { drops, water } from '../things.js?v=8';
 import { WHO } from '../ui.js?v=5';
@@ -203,9 +203,9 @@ function land(G, D, K) {
   { const C = makeClay({ hard: 0.2 }); C.box({ y: -0.95, z: zc, w: 56, h: 0.95, d, r: 0.4, seg: 2, color: 0x8a5030, k: 'wood' }); C.box({ y: 0.0, z: zc, w: 35, h: 0.05, d: 3.6, hard: 1, color: 0x9c3a6a, k: 'cloth' }); for (let i = 0; i < 44; i++) C.box({ x: -26 + (i % 22) * 2.45, y: WY - 0.6, z: i < 22 ? ISLE[0] + 0.7 : ISLE[1] - 0.7, w: 1.9, h: 0.9, d: 0.8, hard: 1, color: i % 3 ? 0xe8d0a8 : 0xc8a878, k: 'cloth' }); for (const [x, z] of [[5.4, ISLE[0] + 1.4], [-5.4, ISLE[0] + 1.4], [8.6, ISLE[1] - 1.6], [-8.6, ISLE[1] - 1.6], [-16, zc + 3]]) lantern(C, { x, z, s: 1.1, MAG: M, wake: 16, r: 12, k: 1.15 }); C.box({ x: 14.6, z: ISLE[0] + 3, w: 4, h: 2.2, d: 3, r: 0.4, yaw: 0.3, color: 0xc8882c, k: 'stone' }); G.box({ x: 14.6, y: 0, z: ISLE[0] + 3, w: 4, h: 2.2, d: 3, mesh: false }); K.far(G.add(center(C.mesh({ name: 'brush', cast: false }))), 72); }
   D.g2 = G.gate({ x: 0, y: 0, z: zc + 1, near: 6, wall: 35 }); D.beacon = M.glow({ kind: 'star', x: 0, y: 6, z: ISLE[0], size: 6, color: 0xffd890, k: 0 }); M.lamp({ x: 0, z: ISLE[0] + 3, r: 12, k: 1, color: 0xffa870 }); M.lamp({ x: 0, z: ISLE[1] - 3, r: 12, k: 1, color: 0xffa870 });
   // the side contest: six bubbles, touch them
-  const B = Array.from({ length: 6 }, (_, i) => ({ i, no: 0, x: 0, z: 0, sent: -9, on: 0, g: M.glow({ kind: 'bubble', x: 0, y: -50, z: 0, size: 2.4, color: [0xffc0e0, 0xc8b4ff, 0xa8f0f0][i % 3], k: 0 }) })), put = (q) => { const R = rng(700 + q.i * 31 + q.no * 97); q.x = -14.5 + R() * 11; q.z = ISLE[0] + 1.4 + R() * 5.2; q.on = G.T; q.g.set(1.3); };
-  D.duel = G.duel({ x: -9, y: 0, z: ISLE[0] + 4, name: 'POP THE BUBBLES', how: 'Touch a bubble!', secs: 20, start() { for (const q of B) { q.no = 0; put(q); } }, end() { for (const q of B) { q.g.set(0); q.g.move(0, -50, 0, 2); } }, update() { for (const q of B) { q.g.move(q.x, 1.1 + 0.25 * Math.sin(G.T * 2 + q.i), q.z, 2.4 * Math.min(1, (G.T - q.on) * 4)); for (const w of ['a', 'b']) { const p = G.P[w].pos; if (G.mine(w) && G.T - q.sent > 0.4 && G.T - q.on > 0.25 && Math.hypot(p.x - q.x, p.z - q.z) < 0.9) { q.sent = G.T; G.emit('pop', { i: q.i, w, no: q.no }); } } } } });
-  G.on('pop', ({ i, w, no }) => { const q = B[i]; if (!D.duel.on || q.no !== no) return; M.puff({ x: q.x, y: 1.2, z: q.z }, { n: 7, size: 0.8 }); q.no++; D.duel.add(w); K.snd('pop'); put(q); });
+  const B = Array.from({ length: 6 }, (_, i) => ({ i, no: 0, x: 0, z: 0, sent: -9, on: 0, g: M.glow({ kind: 'bubble', x: 0, y: -50, z: 0, size: 2.4, color: [0xffc0e0, 0xc8b4ff, 0xa8f0f0][i % 3], k: 0 }) })), put = (q, at = G.T) => { const R = rng(700 + q.i * 31 + q.no * 97); q.x = -14.5 + R() * 11; q.z = ISLE[0] + 1.4 + R() * 5.2; q.on = at; q.g.set(1.3); };
+  D.duel = G.duel({ x: -9, y: 0, z: ISLE[0] + 4, name: 'POP THE BUBBLES', how: 'Touch a bubble!', look: [-9, ISLE[0] + 4], secs: 20, start() { for (const q of B) { q.no = 0; put(q); } }, end() { for (const q of B) { q.g.set(0); q.g.move(0, -50, 0, 2); } }, update(d) { for (const q of B) { q.g.move(q.x, 1.1 + 0.25 * Math.sin(G.T * 2 + q.i), q.z, 2.4 * Math.min(1, Math.max(0, G.T - q.on) * 4)); for (const w of d.near(q.x, q.z)) { const p = G.P[w].pos; if (G.T - q.on > 0.25 && Math.hypot(p.x - q.x, p.z - q.z) < 0.9) d.touch(`${q.i}:${q.no}`, w, 'pop', { i: q.i, no: q.no }); } } } });
+  G.on('pop', ({ i, w, no, at }) => { const q = B[i]; if (!D.duel.on || q.no !== no) return; M.puff({ x: q.x, y: 1.2, z: q.z }, { n: 7, size: 0.8 }); q.no++; D.duel.add(w); K.snd('pop'); put(q, at); });
 }
 
 // ---------- the wall of foam with three gates of light

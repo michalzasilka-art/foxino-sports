@@ -5,7 +5,7 @@
 // The line is one function of z: x(z) = how far the way he took lies to the side, y(z) = the bridge. Where the train is = one formula of G.T, changed only by events of the host, so it is the same on both devices.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeProps, makeClay, cl, sm } from '../props.js?v=6';
-import { floorMaterial, lantern, mushroom, string, material } from '../look.js?v=4';
+import { floorMaterial, lantern, mushroom, string, material } from '../look.js?v=5';
 import { THEMES, rng, listing, word, pic, sheetUrl, SHEET_COLS, SHEET_CELL, ready } from '../words.js?v=7';
 import { drops } from '../things.js?v=8';
 import { WHO } from '../ui.js?v=5';
@@ -298,9 +298,9 @@ function halfway(G, D, K) {
   { const C = lite(); for (const [x, z] of [[4, -13], [14, -13], [3.6, 17], [14.4, 17]]) lantern(C, { x, z: HALT + z, s: 1.05, MAG: M, wake: 16, r: 11, k: 1.1 }); house(C, { x: 12.8, z: HALT - 9, w: 6, h: 4.6, d: 5.4, yaw: -PI / 2, color: 0x2c4a86, roof: 0x5a2430 }); C.box({ x: 13, z: HALT + 11, w: 1.4, h: 0.8, d: 3.6, r: 0.15, color: 0x6a3a22, k: 'wood' }); K.far(G.add(center(C.mesh({ name: 'halfway', cast: false }))), 100); G.box({ x: 12.8, y: 0, z: HALT - 9, w: 5.4, h: 5, d: 6, mesh: false }); }
   // the side contest: five bells, one shines, who touches it first gets the point
   const B = [[6, 9], [13, 8.4], [9.6, 11.6], [5.4, 14.6], [12.8, 15]].map(([x, z]) => [x, HALT + z]), C = makeClay({ thin: 0.8 }); for (const [x, z] of B) { C.turn({ x, z, pts: [[0.42, 0], [0.3, 0.12], [0.07, 0.2], [0.07, 1.05]], n: 8, color: BRASS, k: 'brass' }); C.turn({ x, y: 1, z, pts: [[0.44, 0], [0.38, 0.1], [0.26, 0.5], [0.1, 0.62], [0, 0.64]], n: 12, color: 0xe0ac58, k: 'brass' }); } K.far(G.add(C.mesh({ name: 'bells' })), 1e4); const shine = M.glow({ x: 0, y: -50, z: 0, size: 5, color: 0xffd070, k: 0 }), star = M.glow({ kind: 'star', x: 0, y: -50, z: 0, size: 2.6, color: 0xfff0b0, k: 0 }); D.bell = { no: 0, at: 0, sent: -9 };
-  const next = () => { const L = D.bell, R = rng(900 + L.no * 13); let i = R.int(5); if (i === L.at) i = (i + 2) % 5; L.at = i; L.t = G.T; const [x, z] = B[i]; shine.move(x, 1.4, z, 5); shine.set(1); star.move(x, 2.3, z, 2.8); star.set(1.3); };
-  D.duel = G.duel({ x: 9.4, y: 0, z: HALT + 8.2, name: 'RING THE BELL', how: 'Touch the bell that shines!', secs: 20, start() { D.bell.no = 0; next(); }, end() { shine.set(0); star.set(0); }, update() { const L = D.bell, [x, z] = B[L.at]; for (const w of ['a', 'b']) { const p = G.P[w].pos; if (G.mine(w) && G.T - L.sent > 0.4 && G.T - L.t > 0.2 && Math.hypot(p.x - x, p.z - z) < 0.95) { L.sent = G.T; G.emit('ring', { w, no: L.no }); } } } });
-  G.on('ring', ({ w, no }) => { if (!D.duel.on || no !== D.bell.no) return; D.bell.no++; D.duel.add(w); K.snd('bell'); M.puff({ x: B[D.bell.at][0], y: 1.8, z: B[D.bell.at][1] }, { n: 8 }); next(); }); G.on('drive', ({ k }) => { D.k = k; });
+  const next = (at = G.T) => { const L = D.bell, R = rng(900 + L.no * 13); let i = R.int(5); if (i === L.at) i = (i + 2) % 5; L.at = i; L.t = at; const [x, z] = B[i]; shine.move(x, 1.4, z, 5); star.move(x, 2.3, z, 2.8); shine.set(0); star.set(0); };
+  D.duel = G.duel({ x: 9.4, y: 0, z: HALT + 8.2, name: 'RING THE BELL', how: 'Touch the bell that shines!', look: [9.4, HALT + 13], secs: 20, start() { D.bell.no = 0; next(); }, end() { shine.set(0); star.set(0); }, update(d) { const L = D.bell, [x, z] = B[L.at]; if (G.T >= L.t) { shine.set(1); star.set(1); } for (const w of d.near(x, z)) { const p = G.P[w].pos; if (G.T - L.t > 0.2 && Math.hypot(p.x - x, p.z - z) < 0.95) d.touch(L.no, w, 'ring', { no: L.no }); } } });
+  G.on('ring', ({ w, no, at }) => { if (!D.duel.on || no !== D.bell.no) return; D.bell.no++; D.duel.add(w); K.snd('bell'); M.puff({ x: B[D.bell.at][0], y: 1.8, z: B[D.bell.at][1] }, { n: 8 }); next(at); }); G.on('drive', ({ k }) => { D.k = k; });
 }
 
 // ---------- every picture: wheels, smoke, lamps, sheep, bridge

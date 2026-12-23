@@ -14,7 +14,7 @@
 // The same thing in the same colour shares its geometry, so twenty blocks cost the memory of one.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-import { material, roundBox, kindOf } from './look.js?v=4';
+import { material, roundBox, kindOf } from './look.js?v=5';
 
 // the colours have names, because "It is under the red car" needs them
 export const COLOR = { red: 0xee332b, blue: 0x2f7bff, green: 0x3db66b, yellow: 0xffd41c, orange: 0xff8424, pink: 0xff7ab8, purple: 0x8b5cf6, white: 0xfff6e8, black: 0x25222b, brown: 0x94532c, grey: 0x99a2c0 };

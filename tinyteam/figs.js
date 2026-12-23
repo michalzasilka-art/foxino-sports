@@ -35,7 +35,8 @@ function wrap(F, E, who) {
   const put = (P, k) => { if (k < 0.004) return; const [x, y, z] = P.arm; L.bend('armL', x * k, y * k, z * k); L.bend('armR', x * k, -y * k, -z * k); L.bend('foreL', P.fore * k, 0, 0); L.bend('foreR', P.fore * k, 0, 0); if (P.back) L.bend('spine', P.back * k, 0, 0); if (P.legL) { L.bend('legL', P.legL * k, 0, 0); L.bend('shinL', P.kneeL * k, 0, 0); L.bend('legR', P.legR * k, 0, 0); L.bend('shinR', P.kneeR * k, 0, 0); } };
   const cam0 = new THREE.Vector3(), aim = new THREE.PerspectiveCamera(), light = { position: new THREE.Vector3(), fov: 50 };
   // right before a picture is drawn through this lens: the light body while he is smaller than a third of its height (they are seen from behind and small nearly all the time)
-  f.choose = (cam) => { if (!F.fox || !F.fox.choose) return; light.position.copy(cam.position); light.fov = 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) * 2.1) * 180 / Math.PI; F.fox.choose(light); };
+  // (a heavy picture: above 82,000 triangles he keeps his light body until the picture is below 60,000 again. His fine one costs 17,000, in split screen twice)
+  f.choose = (cam) => { if (!F.fox || !F.fox.choose) return; f.save = E.tris > 82000 ? true : E.tris < 60000 ? false : f.save; light.position.copy(cam.position); light.fov = 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) * (f.save ? 9 : 2.1)) * 180 / Math.PI; F.fox.choose(light); };
   f.update = (dt, s) => {
     const R = F.root, up = !s.ground; f.air = up ? f.air + dt : 0; if (f.y == null || Math.abs(s.pos.y - f.y) > 0.4 || up) f.y = s.pos.y; else f.y += (s.pos.y - f.y) * (1 - Math.exp(-22 * dt));   // (small steps: he does not jump up them in one picture)
     R.position.set(s.pos.x, f.y - TALL[who] * 0.3 * sm(W.sit), s.pos.z);   // (sitting: his place is the seat)

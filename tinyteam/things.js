@@ -12,8 +12,8 @@ import { part, geoOf, matOf, hexOf } from './parts.js?v=7';
 import { pic, rng, opposites, action } from './words.js?v=7';
 import { WHO } from './ui.js?v=5';
 import { LOOK, KIND } from './tones.js?v=4';
-import { kindOf, LIGHT } from './look.js?v=4';
-import { makeClay } from './clay.js?v=4';
+import { kindOf, LIGHT } from './look.js?v=5';
+import { makeClay } from './clay.js?v=5';
 import { carpetPic } from './carpets.js?v=1';
 const TAU = Math.PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
 export const ease = sm, clamp = cl;
@@ -37,12 +37,15 @@ export function batch(G) {
 }
 
 // split screen draws everything twice, so what is far ahead or behind both is not drawn: call it at the end of build(), then sec.update() in every picture. The way must run along z
-//   const sec = sections(G, { ahead: 55, behind: 16 });       (ahead may be a function of z)       (keep = true on an object's userData: always drawn)
+//   const sec = sections(G, { ahead: 55, behind: 16 });       (ahead may be a function of z) · small: (z) => up to which z the things narrower than 15 m are drawn (all that stands behind a closed door)       (keep = true on an object's userData: always drawn)
 const LONG = 14;
 export function sections(G, o = {}) {
-  const L = new Map(), b = new THREE.Box3(); G.root.updateMatrixWorld(true);
-  for (const m of G.root.children.slice()) { if (m.isInstancedMesh || m.userData.keep) continue; b.setFromObject(m); if (b.isEmpty() || b.max.z - b.min.z > 40) continue; const k = Math.floor((b.min.z + b.max.z) / 2 / LONG); let s = L.get(k); if (!s) { s = { g: new THREE.Group(), a: 1e9, b: -1e9 }; L.set(k, s); G.root.add(s.g); } s.g.add(m); s.a = Math.min(s.a, b.min.z); s.b = Math.max(s.b, b.max.z); }
-  const S = { list: L, update() { const z = [G.P.a.pos.z, G.P.b.pos.z]; for (const s of L.values()) s.g.visible = z.some((q) => s.a < q + (typeof o.ahead === 'function' ? o.ahead(q) : o.ahead ?? 55) && s.b > q - (o.behind ?? 16)); } }; S.update(); return S;
+  const L = new Map(), b = new THREE.Box3(), big = []; G.root.updateMatrixWorld(true);
+  for (const m of G.root.children.slice()) { if (m.isInstancedMesh || m.userData.keep) continue; b.setFromObject(m); if (b.isEmpty() || b.max.z - b.min.z > 40) continue; const k = Math.floor((b.min.z + b.max.z) / 2 / LONG); let s = L.get(k); if (!s) { s = { g: new THREE.Group(), n: new THREE.Group(), a: 1e9, b: -1e9 }; L.set(k, s); G.root.add(s.g); s.g.add(s.n); } const wide = b.max.x - b.min.x > 15; (wide ? s.g : s.n).add(m); if (wide && m.isMesh && !m.castShadow) big.push([m, b.clone()]); s.a = Math.min(s.a, b.min.z); s.b = Math.max(s.b, b.max.z); }
+  const S = { list: L, update() { const z = [G.P.a.pos.z, G.P.b.pos.z]; for (const s of L.values()) s.g.visible = z.some((q) => s.a < q + (typeof o.ahead === 'function' ? o.ahead(q) : o.ahead ?? 55) && s.b > q - (o.behind ?? 16)); if (o.small) for (const s of L.values()) s.n.visible = z.some((q) => s.a < o.small(q)); } }; S.update();
+  // the wide pieces of the room (one mesh of 60 m has a ball round it that reaches behind the lens, so it was drawn in both halves, whatever the two looked at): their box is asked, for each lens anew
+  const F = new THREE.Frustum(), PM = new THREE.Matrix4(), sc = G.root.parent; if (sc && big.length) sc.onBeforeRender = (_r, _s, cam) => { if (!big[0][0].parent?.parent?.parent) { sc.onBeforeRender = () => {}; return; } F.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const [m, q] of big) m.visible = G.T < 0.5 || F.intersectsBox(q); };
+  return S;
 }
 // many shapes in one mesh (each keeps the colour it was painted with, or all get this one)
 export function oneMesh(G, list, color) { return mergeGeometries(list.map((g) => { if (color != null) G.paint(g, color); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(n)) g.deleteAttribute(n); if (!g.index) g.setIndex(Array.from({ length: g.getAttribute('position').count }, (_, i) => i)); return g; }), false); }

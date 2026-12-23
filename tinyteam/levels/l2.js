@@ -5,9 +5,9 @@
 import { put, batch, puffs, water, drops, station, sections, flat, lampion, rug, windows, ease } from '../things.js?v=8';
 import { rng } from '../words.js?v=7';
 import { LOOK, KIND } from '../tones.js?v=4';
-import { candle, string, floorMaterial } from '../look.js?v=4';
-import { makeClay } from '../clay.js?v=4';
-import { spirit } from '../spirits.js?v=4';
+import { candle, string, floorMaterial } from '../look.js?v=5';
+import { makeClay } from '../clay.js?v=5';
+import { spirit } from '../spirits.js?v=5';
 import * as ends from '../ends.js?v=1';
 const HOT = '<svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z" fill="currentColor"/></svg>', COLD = '<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.700 7M9 3.5l3 3 3-3M9 20.5l3-3 3 3M3 11l4-1-1-4M21 13l-4 1 1 4M3 13l4 1-1 4M21 11l-4-1 1-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const WY = -0.6, C = 2.2, TOP = 3.6, ROOF = 7.1, ICE = LOOK.ice, H = LOOK.sink, cl = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -83,7 +83,7 @@ export default {
 
     // ----- the side contest: soap bubbles on the blue box
     { const R = rng(1 + Math.floor(G.rnd(0, 1e6))), L = Array.from({ length: 22 }, (_, i) => ({ x: (R() - 0.5) * 7.4, y: 0.9 + 1.2 * R(), z: 34.4 + 5.2 * R(), t: i < 5 ? 0 : (i - 4) * 1.05, r: 0.42 + 0.16 * R(), pop: false, sent: 0 })), m = new T.InstancedMesh(new T.SphereGeometry(1, 12, 8), G.mat(KIND.bubble, { color: LOOK.bubble, opacity: 0.55 }), L.length), X = new T.Object3D(); m.frustumCulled = false; m.visible = false; m.userData.noCast = true; G.add(m);
-      D.duel = G.duel({ x: -3.2, y: ROOF, z: 36.5, name: 'POP THE BUBBLES', how: 'Run and jump into them!', secs: 20, start() { m.visible = true; for (const b of L) { b.pop = false; b.sent = -9; } }, end() { m.visible = false; }, update(d) { const t = 20 - d.left; L.forEach((b, i) => { const on = !b.pop && t > b.t, y = ROOF + b.y + 0.15 * Math.sin(t * 2 + i); if (on) for (const w of ['a', 'b']) { const p = G.P[w].pos; if (G.mine(w) && G.T - b.sent > 1 && Math.hypot(p.x - b.x, p.z - b.z) < 0.34 + b.r && p.y < y + b.r && p.y + 1.55 > y - b.r) { b.sent = G.T; G.emit('pop', { i, w }); } } X.position.set(b.x, y, b.z); X.scale.setScalar(on ? b.r * Math.min(1, (t - b.t) * 4) : 0.0001); X.updateMatrix(); m.setMatrixAt(i, X.matrix); }); m.instanceMatrix.needsUpdate = true; } });
+      D.duel = G.duel({ x: -3.2, y: ROOF, z: 36.5, name: 'POP THE BUBBLES', how: 'Run and jump into them!', secs: 20, start() { m.visible = true; for (const b of L) b.pop = false; }, end() { m.visible = false; }, update(d) { const t = 20 - d.left; L.forEach((b, i) => { const on = !b.pop && t > b.t, y = ROOF + b.y + 0.15 * Math.sin(t * 2 + i); if (on) for (const w of d.near(b.x, b.z)) { const p = G.P[w].pos; if (Math.hypot(p.x - b.x, p.z - b.z) < 0.34 + b.r && p.y < y + b.r && p.y + 1.55 > y - b.r) d.touch(i, w, 'pop', { i }); } X.position.set(b.x, y, b.z); X.scale.setScalar(on ? b.r * Math.min(1, (t - b.t) * 4) : 0.0001); X.updateMatrix(); m.setMatrixAt(i, X.matrix); }); m.instanceMatrix.needsUpdate = true; } });
       G.on('pop', ({ i, w }) => { const b = L[i]; if (b.pop) return; b.pop = true; D.duel.add(w); G.sfx.pop(); for (let k = 0; k < 7; k++) D.P.add(b.x, ROOF + b.y, b.z, Math.cos(k) * 2, Math.sin(k * 2.1) * 2, Math.sin(k) * 2, LOOK.pop, 0.14, 0.45); }); }
 
     // ----- what happens on both devices

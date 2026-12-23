@@ -6,9 +6,9 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeProps, makeClay, part, cl, sm, mix, turn } from '../props.js?v=6';
 import { clock, timeText, ready } from '../words.js?v=7';
-import { floorMaterial, candle, lantern, string } from '../look.js?v=4';
+import { floorMaterial, candle, lantern, string } from '../look.js?v=5';
 import { water } from '../things.js?v=8';
-import { spirit } from '../spirits.js?v=4';
+import { spirit } from '../spirits.js?v=5';
 import { iconHtml } from '../icons.js?v=2';
 import { flower } from './l1.js?v=9';
 import * as ends from '../ends.js?v=1';
@@ -234,7 +234,7 @@ function split(m, l) { const g = m.geometry, p = g.getAttribute('position'), ix 
 // ---------- the side contest: butterflies of light at the start
 function butterflies(G, D, K) {
   const w = new THREE.Shape(); w.moveTo(0, 0); w.bezierCurveTo(0.1, 0.5, 0.75, 0.62, 0.62, 0.14); w.bezierCurveTo(0.8, -0.1, 0.4, -0.5, 0, -0.08); const geo = new THREE.ShapeGeometry(w, 5).rotateX(-Math.PI / 2), L = [0xffb0e0, 0xffd36a, 0x9fd0ff].map((color, k) => { const g = new THREE.Group(), m = G.mat('glow', { color, side: THREE.DoubleSide }), W = [1, -1].map((s) => { const q = new THREE.Mesh(geo, m); q.scale.x = s; q.userData.noCast = true; g.add(q); return q; }); g.visible = false; G.add(g); return { g, W, k, i: -1, x: 0, z: 0, on: false, asked: -9, glow: K.mag.glow({ size: 2.2, color, k: 0, y: -99, pull: 0.3 }) }; });
-  const spots = Array.from({ length: 60 }, () => ({ x: G.rnd(-8.5, 8.5), z: G.rnd(-9.5, -1.5) })); let next = 0; const seat = (c) => { const p = spots[next++ % spots.length]; c.i++; c.x = p.x; c.z = p.z; c.on = true; c.g.visible = true; };
-  D.duel = G.duel({ x: 8, y: 0, z: -5, name: 'CATCH THE BUTTERFLIES', how: 'Run and touch them. Who is faster?', secs: 20, start: () => L.forEach(seat), end: () => { for (const c of L) { c.on = c.g.visible = false; c.glow.set(0); } }, update: (d) => { const t = G.T * 1; void d; for (const c of L) { const x = c.x + 0.8 * Math.sin(performance.now() / 700 + c.k * 2), z = c.z + 0.6 * Math.cos(performance.now() / 900 + c.k); c.g.position.set(x, 0.95 + 0.2 * Math.sin(performance.now() / 300 + c.k), z); c.g.rotation.y = Math.sin(performance.now() / 800 + c.k) * 1.4; c.W.forEach((q, i) => { q.rotation.z = (i ? -1 : 1) * 0.9 * Math.sin(performance.now() / 70 + c.k); }); c.glow.move(x, 1, z, 2.2); c.glow.set(0.7); for (const w of ['a', 'b']) if (G.mine(w) && c.on && performance.now() - c.asked > 300 && Math.hypot(G.P[w].pos.x - x, G.P[w].pos.z - z) < 1.05) { c.asked = performance.now(); G.emit('fly', { w, k: c.k, i: c.i }); } } void t; } });
-  G.on('fly', ({ w, k, i }) => { const c = L[k]; if (c.i !== i || !D.duel.on) return; K.mag.puff({ x: c.x, y: 1, z: c.z }, { n: 10, color: 0xffd36a }); K.snd('star'); D.duel.add(w, 1); seat(c); });
+  const spots = Array.from({ length: 60 }, () => ({ x: G.rnd(-8.5, 8.5), z: G.rnd(-9.5, -1.5) })); const seat = (c, at = G.T) => { c.i++; const p = spots[(c.i * 3 + c.k) % spots.length]; c.x = p.x; c.z = p.z; c.on = true; c.from = at; };   // (the place comes from the number alone: the same on both devices)
+  D.duel = G.duel({ x: 8, y: 0, z: -5, name: 'CATCH THE BUTTERFLIES', how: 'Run and touch them. Who is faster?', look: [0, -4], secs: 20, start: () => L.forEach((c) => { c.i = -1; seat(c); }), end: () => { for (const c of L) { c.on = c.g.visible = false; c.glow.set(0); } }, update: (d) => { const t = G.T * 1000; for (const c of L) { const up = c.g.visible = G.T >= c.from, x = c.x + 0.8 * Math.sin(t / 700 + c.k * 2), z = c.z + 0.6 * Math.cos(t / 900 + c.k); c.g.position.set(x, 0.95 + 0.2 * Math.sin(t / 300 + c.k), z); c.g.rotation.y = Math.sin(t / 800 + c.k) * 1.4; c.W.forEach((q, i) => { q.rotation.z = (i ? -1 : 1) * 0.9 * Math.sin(t / 70 + c.k); }); c.glow.move(x, 1, z, 3.2); c.glow.set(up ? 1 : 0); for (const w of d.near(x, z)) if (c.on && G.T > c.from + 0.15 && Math.hypot(G.P[w].pos.x - x, G.P[w].pos.z - z) < 1.05) d.touch(`${c.k}:${c.i}`, w, 'fly', { k: c.k, i: c.i }); } } });
+  G.on('fly', ({ w, k, i, at }) => { const c = L[k]; if (c.i !== i || !D.duel.on) return; K.mag.puff({ x: c.x, y: 1, z: c.z }, { n: 10, color: 0xffd36a }); K.snd('star'); D.duel.add(w, 1); seat(c, at); });
 }

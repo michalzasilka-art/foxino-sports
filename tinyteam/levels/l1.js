@@ -5,8 +5,8 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { part, sizeOf } from '../parts.js?v=7';
 import { say, listing, pic, ready } from '../words.js?v=7';
-import { material, floorMaterial, candle, lantern, string } from '../look.js?v=4';
-import { makeClay, topGeo } from '../clay.js?v=4';
+import { material, floorMaterial, candle, lantern, string } from '../look.js?v=5';
+import { makeClay, topGeo } from '../clay.js?v=5';
 import { carpetPic } from '../carpets.js?v=1';
 import * as ends from '../ends.js?v=1';
 const ROPE = '<svg viewBox="0 0 24 24"><path d="M4 19c6 1 3-9 9-8s2 7 7 2V5M17 7l3-3 2 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>', SPRING = '<svg viewBox="0 0 24 24"><path d="M5 20h14M6 16l12-2M6 12l12-2M6 8l12-2M8 4h8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
@@ -126,10 +126,12 @@ export default {
   end(G) { G.pose('a', ''); },
   // ---------- the side contest: tomatoes fall from the shelf; who catches more
   duel(G) {
-    const L = [], N = 24, M = []; for (let i = 0; i < N; i++) L.push({ t: 0.4 + i * 0.78, x: G.rnd(-6, 6.4), z: G.rnd(-8.6, -0.6), got: false }); for (let i = 0; i < 7; i++) { const m = part('tomato', { size: 0.11, still: 1, lite: 1 }); m.visible = false; G.add(m); M.push(m); }
+    const L = [], N = 24, M = []; for (let i = 0; i < N; i++) { let x, z, k = 0; do { x = G.rnd(-6, 6.2); z = G.rnd(-8, 0.6); } while (k++ < 20 && [[5.6, -3.4], [-5.2, -3.8], [5.4, -7.4], [-5, -7.6], [3.2, -6]].some(([a, b]) => Math.hypot(x - a, z - b) < 1.5)); L.push({ t: 0.4 + i * 0.78, x, z, got: false }); }   // (never into a lid or the bell)
+    for (let i = 0; i < 7; i++) { const m = part('tomato', { size: 0.11, still: 1, lite: 1 }); m.visible = false; G.add(m); M.push(m); } const F = G.mag ? M.map(() => G.mag.glow({ x: 0, y: -50, z: 0, size: 1, color: 0xff6a3a, k: 0.0001, speed: 9 })) : [];   // (F = a spot of light on the floor where the next one lands)
     G.on('tom', ({ i, w }) => { const c = L[i]; if (c.got) return; c.got = true; G.snd.play('pop', 3); G.fx.confetti(V(c.x, 0.8, c.z), 0.5, 8); D.add(w); }); const at = (c, t) => Math.max(0, 9 - 0.5 * 9 * (t - c.t) ** 2);
-    const D = G.duel({ x: 6.4, y: 0, z: -9 + 0.9, name: 'TOMATO RAIN', how: 'Who catches more?', secs: 20,
-      update(d) { const t = 20 - d.left; L.forEach((c, i) => { const m = M[i % 7], on = t > c.t && t < c.t + 4.6 && !c.got; if (on) { const y = at(c, t); m.visible = true; m.position.set(c.x, y, c.z); m.scale.setScalar(0.11 * (t > c.t + 4 ? Math.max(0.05, 1 - (t - c.t - 4) / 0.6) : 1)); for (const w of ['a', 'b']) if (G.mine(w) && !c.ask && Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 0.95 && y < G.P[w].pos.y + 1.7) { c.ask = true; G.emit('tom', { i, w }); } } else if (t > c.t && t < c.t + 5) m.visible = false; }); }, end() { for (const m of M) m.visible = false; } });
+    const D = G.duel({ x: 3.2, y: 0, z: -6, name: 'TOMATO RAIN', how: 'Run under the tomatoes!', look: [0.6, -0.6], secs: 20,   // (not in the corner: there the lens had no room and hung over their heads)
+      update(d) { const t = 20 - d.left; L.forEach((c, i) => { const m = M[i % 7], f = F[i % 7], on = t > c.t && t < c.t + 4.6 && !c.got; if (on) { const y = at(c, t); if (f) { f.move(c.x, 0.35, c.z, 1.5 + 1.9 * Math.min(1, (t - c.t) / 1.4)); f.set(0.95); } m.visible = true; m.position.set(c.x, y, c.z); m.scale.setScalar(0.11 * (t > c.t + 4 ? Math.max(0.05, 1 - (t - c.t - 4) / 0.6) : 1)); for (const w of d.near(c.x, c.z)) if (Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 0.95 && y < G.P[w].pos.y + 1.7) d.touch(i, w, 'tom', { i }); } else if (t > c.t && t < c.t + 5) { m.visible = false; if (f) f.set(0.0001); } }); }, end() { for (const m of M) m.visible = false; for (const f of F) f.set(0.0001); } });
+    D.falls = L;
     return D;
   },
 };

@@ -13,8 +13,8 @@
 //   K.snd(name, k, o), K.loop(name, k)            the sounds, silent when there is no player yet
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { part, COLOR } from './parts.js?v=7';
-import { makeClay, picture, topGeo } from './clay.js?v=4';
-import { material, kindOf, candle, LIGHT } from './look.js?v=4';
+import { makeClay, picture, topGeo } from './clay.js?v=5';
+import { material, kindOf, candle, LIGHT } from './look.js?v=5';
 import { carpetPic } from './carpets.js?v=1';
 export { part, COLOR, makeClay, picture };
 export const cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;

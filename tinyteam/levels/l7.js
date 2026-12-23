@@ -4,8 +4,8 @@
 // Where the plane is: z = one formula of G.T, changed only by events, so it is the same on both devices. x belongs to Foxino's device, y to Rob's: each one works out his own and reads the other one from the partner's place.
 // The look (MAGIC.md): the garden at night under the northern lights: glowing mushrooms, fireflies, big flowers with a light in their heart, strings of lights. The plane carries two lanterns and leaves two ribbons of stars; after the landing it flies away by itself.
 import { batch, puffs, drops, sections, lampion, rug, ease, clamp as cl } from '../things.js?v=8';
-import { LIGHT, string, floorMaterial, mushroom } from '../look.js?v=4';
-import { makeClay } from '../clay.js?v=4';
+import { LIGHT, string, floorMaterial, mushroom } from '../look.js?v=5';
+import { makeClay } from '../clay.js?v=5';
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { ring, rng } from '../words.js?v=7';
 import { part } from '../parts.js?v=7';
@@ -93,8 +93,8 @@ export default {
 
     // ----- the side contest on the wall: who catches more lights
     { const n = 7, L = Array.from({ length: n }, () => ({ x: 0, z: 0, no: 0, sent: -9, on: 0 })), m = new T.InstancedMesh(new T.SphereGeometry(0.17, 8, 6), G.mat(KIND.sky, { color: H.bug, keep: 1 }), n), halo = L.map(() => MG.glow({ size: 1.7, color: H.bug, k: 0.0001, y: -99 })), X = new T.Object3D(); m.frustumCulled = false; m.count = 0; m.userData.noCast = true; G.add(m); D.bugs = { L, m, X, halo }; const place = (l, seed) => { const R = rng(seed); l.x = -4.6 + 9.2 * R(); l.z = 185.5 + 6 * R(); };
-      D.duel = G.duel({ x: -4, y: 7, z: 184.4, name: 'CATCH THE LIGHTS', how: 'Touch a light to catch it!', secs: 20, start() { L.forEach((l, i) => { l.no = 0; l.on = G.T; place(l, 31 + i * 7); }); m.count = n; }, end() { m.count = 0; for (const h of halo) h.set(0.0001); }, update() { for (const w of ['a', 'b']) { const p = G.P[w].pos; if (G.mine(w)) L.forEach((l, i) => { if (G.T - l.sent > 0.5 && G.T - l.on > 0.25 && Math.hypot(p.x - l.x, p.z - l.z) < 0.75) { l.sent = G.T; G.emit('bug', { i, w, no: l.no }); } }); } } });
-      G.on('bug', ({ i, w, no }) => { const l = L[i]; if (l.no !== no || !D.duel.on) return; l.no++; l.on = G.T; D.duel.add(w); G.sfx.pick(); for (let k = 0; k < 6; k++) D.P.add(l.x, 8, l.z, Math.cos(k) * 2, 1.5, Math.sin(k) * 2, H.bug, 0.1, 0.4, { g: 4 }); place(l, 31 + i * 7 + l.no * 101); }); }
+      D.duel = G.duel({ x: -4, y: 7, z: 184.4, name: 'CATCH THE LIGHTS', how: 'Touch a light to catch it!', look: [0, 190], secs: 20, start() { L.forEach((l, i) => { l.no = 0; l.on = G.T; place(l, 31 + i * 7); }); m.count = n; }, end() { m.count = 0; for (const h of halo) h.set(0.0001); }, update(d) { L.forEach((l, i) => { for (const w of d.near(l.x, l.z)) { const p = G.P[w].pos; if (G.T - l.on > 0.25 && Math.hypot(p.x - l.x, p.z - l.z) < 0.75) d.touch(`${i}:${l.no}`, w, 'bug', { i, no: l.no }); } }); } });
+      G.on('bug', ({ i, w, no, at }) => { const l = L[i]; if (l.no !== no || !D.duel.on) return; l.no++; l.on = at; D.duel.add(w); G.sfx.pick(); for (let k = 0; k < 6; k++) D.P.add(l.x, 8, l.z, Math.cos(k) * 2, 1.5, Math.sin(k) * 2, H.bug, 0.1, 0.4, { g: 4 }); place(l, 31 + i * 7 + l.no * 101); }); }
 
     // ----- what happens on both devices
     G.on('board', ({ leg, t }) => { if (D.fly) return; D.fly = { leg, mode: 'board', t }; const l = LEGS[leg]; D.x = 0; D.y = l.y; D.vx = D.vy = 0; for (const r of D.wing) r.clear(); Object.assign(F, { z0: l.z, v0: 0, V: 0, t0: t }); G.free(D.plane[leg].userData.dock); for (const w of ['a', 'b']) { const p = G.P[w].pos, seat = { x: 0, y: l.y + SIT, z: l.z + SEAT[w] }; G.speed(w, 0); G.pose(w, 'sit'); G.pull(w, { x: p.x * 0.8, y: l.y + 3.1, z: Math.min(p.z + 0.4, l.z) }, { speed: 9, done: () => G.pull(w, seat, { speed: 9 }) }); } G.tell('a', null); G.tell('b', null); });

@@ -4,8 +4,8 @@
 //   W.roads[i]  { top, secs, set(t, T, play) }: t = 0 not there .. 1 a road; it does nothing when t has not changed
 //   W.update(T, dt, VAN, at, play)          small life: keys under the wheels, floating cups and books
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { material, floorMaterial, lantern, candle, mushroom, string } from './look.js?v=4';
-import { makeClay, topGeo } from './clay.js?v=4';
+import { material, floorMaterial, lantern, candle, mushroom, string } from './look.js?v=5';
+import { makeClay, topGeo } from './clay.js?v=5';
 import { geoOf, sizeOf, PARTS } from './parts.js?v=7';
 import { carpetPic } from './carpets.js?v=1';
 
