@@ -4,12 +4,13 @@
 //        A fork with tunnels asks a sentence of the packages, and there are two word gates on foot (at the start and at the stop halfway).
 // The line is one function of z: x(z) = how far the way he took lies to the side, y(z) = the bridge. Where the train is = one formula of G.T, changed only by events of the host, so it is the same on both devices.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeProps, makeClay, cl, sm } from '../props.js?v=5';
-import { floorMaterial, lantern, mushroom, string, material } from '../look.js?v=4';
-import { THEMES, rng, listing, word, pic, sheetUrl, SHEET_COLS, SHEET_CELL, ready } from '../words.js?v=6';
-import { drops } from '../things.js?v=9';
-import { WHO } from '../ui.js?v=6';
-import * as PLAY from '../play.js?v=9';
+import { makeProps, makeClay, cl, sm } from '../props.js?v=6';
+import { floorMaterial, lantern, mushroom, string, material } from '../look.js?v=5';
+import { THEMES, rng, listing, word, pic, sheetUrl, SHEET_COLS, SHEET_CELL, ready } from '../words.js?v=7';
+import { drops } from '../things.js?v=10';
+import { WHO } from '../ui.js?v=7';
+import * as PLAY from '../play.js?v=10';
+import * as ends from '../ends.js?v=1';
 
 const PI = Math.PI, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SPEED = { slow: 4.4, run: 6.8, fast: 9.6 }, WAG = 5.7, FIRST = 6.8, SEAT = { a: [0, 3.1, 0.7], b: [0, 2.08, -2.35] };
@@ -33,7 +34,7 @@ export default {
   area: { x: -26, z: -26, w: 52, d: WALL + 30 }, light: { moon: [-0.4, 0.34, -0.85], dip: 0.1 },
   powers: { a: { id: 'switch', name: 'SWITCH', icon: svg('M12 21v-7M12 14c0-4-6-3-6-9M12 14c0-4 6-3 6-9M3 8l3-4 3 4M15 8l3-4 3 4') }, b: { id: 'brake', name: 'BRAKE', icon: svg('M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM8 8.500l7 7M4 3L2 6M20 3l2 3') } },
   at: { a: { x: 1.2, z: -3 }, b: { x: -1.2, z: -3 }, yaw: 0 },
-  load: () => Promise.race([ready(), new Promise((ok) => setTimeout(ok, 1500))]),   // (a page in the background does not unpack pictures: then without them)
+  load: () => Promise.race([ready().then(sheet).then((b) => { if (PHOTO) PHOTO.close(); PHOTO = b; }, () => {}), new Promise((ok) => setTimeout(ok, 1500))]),   // (a page in the background does not unpack pictures: then without them)
 
   build(G) {
     const D = G.data, K = D.K = makeProps(G); G.deep = -6; D.press = { a: false, b: false }; D.used = []; D.n = 4; D.where = { START, HALT, BR, END };
@@ -64,7 +65,8 @@ export default {
     G.on('whistle', ({ s, w }) => { K.snd('whistle'); G.act(w, 'use'); D.puff = 1; const q = D.sheep[s]; if (q && !q.gone) { q.gone = true; q.t = 0; G.points(20, { x: 0, y: 3, z: q.z }); G.say('ab', 'Thank you, sheep!', 1300); K.snd('boing'); } });
     G.on('down', () => { if (D.down) return; D.down = true; D.bridge = 1; G.points(40, { x: 0, y: 5, z: BR }); K.snd('slap'); G.say('ab', 'The bridge is down!', 1400); G.tell('a', null); G.tell('b', null); G.hot('a', 'power', false); G.hot('b', 'power', false); });
     G.on('halt', () => { if (!D.ride || D.half) return; D.half = true; D.ride = null; out(G, D, 5.2, HALT - 2); D.body = [HALT - 12.6].map((z) => G.box({ x: 0, y: 0, z, w: 3, h: 4, d: 32.6, mesh: false, cam: false, safe: false })); G.big('SWEET DREAMS STATION', 'Open the word gate.'); K.snd('bell'); });
-    G.on('home', () => { if (D.end) return; D.end = true; D.lit = G.T; G.points(300, { x: 0, y: 8, z: END + 6 }); G.fx.confetti(V3(0, 9, END + 6), 1.5, 44); G.big('GOOD NIGHT, TRAIN!', 'Four wagons are home.', 2600); K.snd('bell'); G.after(3.2, () => G.win()); });
+    G.on('home', () => { if (D.end) return; D.end = true; D.lit = G.T; G.points(300, { x: 0, y: 8, z: END + 6 }); G.fx.confetti(V3(0, 9, END + 6), 1.5, 44); G.big('THE LAST STATION!', '', 1000); K.snd('bell'); G.after(1.2, () => G.win()); });
+    ends.l4(G, { eng: D.eng, wag: D.wag, end: END, wagon: WAG, first: FIRST, later: D.later, tail: D.tail, drive: (v, puff) => { D.ride = D.ride || { off: true }; D.v = v; D.n = 4; if (puff) D.puff = 1; } });   // (the film at the end: ends.js)
     const cards0 = () => { G.tell('a', 'Sit on the <b>train</b>. You set the <b>switch</b>!', { tag: 'ALL ABOARD' }); G.tell('b', 'Sit on the <b>train</b>. You <b>drive</b> it!', { tag: 'ALL ABOARD' }); D.aboard = true; }; D.g1.then(cards0); D.g2.then(cards0);
   },
 
@@ -85,7 +87,7 @@ export default {
   },
 
   draw(G, rdt) { const D = G.data; D.K.tick(rdt); if (!D.ride) place(G, D, D.F.z(G.T)); looks(G, D, rdt); },
-  end(G) { const D = G.data; D.K.loop('chug', 0); G.quiet = false; for (const w of ['a', 'b']) { G.pose(w, ''); G.speed(w, 1); G.P[w].held = false; } },
+  end(G) { const D = G.data; if (PHOTO) { PHOTO.close(); PHOTO = null; } D.K.loop('chug', 0); G.quiet = false; for (const w of ['a', 'b']) { G.pose(w, ''); G.speed(w, 1); G.P[w].held = false; } },
 };
 // shapes whose boxes have sharp edges (12 triangles): everything one drives past
 const lite = (o) => { const C = makeClay({ thin: 0.8, ...o }), b = C.box; C.box = (q) => b(q.hard || q.r > 0.2 ? q : { ...q, hard: 1 }); return C; };
@@ -137,10 +139,12 @@ function cards(G, D, f) {
 }
 
 // ---------- the signs at the ways: three boards that go from fork to fork. The pictures (or the words) only for the one who listens, "?" for the one who reads
+// the sheet of photos for the canvas, unpacked beside the page (an Image is unpacked when it is drawn for the first time: a quarter of a second on a weak phone). Closed when the level ends: 13 MB. Not there in time, or an old browser: then the sign draws the Image as before, a little later
+let PHOTO = null; const sheet = async () => createImageBitmap(await (await fetch(sheetUrl)).blob());
 function signs(G, D, K) {
   const board = () => { const c = document.createElement('canvas'); c.width = 512; c.height = 192; const g = c.getContext('2d', { willReadFrequently: true }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2.4), new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false })); m.userData.noCast = true; m.rotation.y = PI; m.visible = false; m.renderOrder = 3; G.add(m); let no = 0;
     const card = (hue) => { g.clearRect(0, 0, 512, 192); const r = g.createRadialGradient(256, 90, 10, 256, 96, 280); r.addColorStop(0, '#fbeccb'); r.addColorStop(0.7, '#f0d6a4'); r.addColorStop(1, '#d9b27c'); g.fillStyle = r; g.beginPath(); g.roundRect(8, 8, 496, 176, 30); g.fill(); g.lineWidth = 12; g.strokeStyle = '#' + new THREE.Color(hue).getHexString(); g.stroke(); };
-    return { m, show(words, hue) { const k = ++no; card(hue); t.needsUpdate = true; words.forEach((n, i) => { const s = pic(n, { bare: 1 }), im = new Image(), at = [22 + i * 160, 22, 148, 148], q = /([\d.]+)% ([\d.]+)%\//.exec(s); im.onload = () => { if (k !== no) return; if (s.startsWith('<i')) { const cx = Math.round(+q[1] / 100 * (SHEET_COLS - 1)), rows = Math.round(im.height / SHEET_CELL), cy = Math.round(+q[2] / 100 * (rows - 1)); g.drawImage(im, cx * SHEET_CELL, cy * SHEET_CELL, SHEET_CELL, SHEET_CELL, ...at); } else g.drawImage(im, ...at); t.needsUpdate = true; }; im.src = s.startsWith('<i') ? sheetUrl : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.replace(/^<svg[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" width="148" height="148" viewBox="0 0 100 100">')); }); } }; };
+    return { m, show(words, hue) { const k = ++no; card(hue); t.needsUpdate = true; words.forEach((n, i) => { const s = pic(n, { bare: 1 }), at = [22 + i * 160, 22, 148, 148], q = /([\d.]+)% ([\d.]+)%\//.exec(s); const photo = s.startsWith('<i'), draw = (im) => { if (photo) { const cx = Math.round(+q[1] / 100 * (SHEET_COLS - 1)), rows = Math.round(im.height / SHEET_CELL), cy = Math.round(+q[2] / 100 * (rows - 1)); g.drawImage(im, cx * SHEET_CELL, cy * SHEET_CELL, SHEET_CELL, SHEET_CELL, ...at); } else g.drawImage(im, ...at); }; if (photo && PHOTO) { draw(PHOTO); return; } const im = new Image(); im.onload = () => { if (k !== no) return; draw(im); t.needsUpdate = true; }; im.src = photo ? sheetUrl : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.replace(/^<svg[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" width="148" height="148" viewBox="0 0 100 100">')); }); } }; };
   const B = [board(), board(), board()], W = B.map(() => { const s = G.add(G.sign({ w: 2.3, h: 0.82 })); s.scale.setScalar(2.3); s.rotation.y = PI; s.visible = false; return s; }), Q = B.map(() => { const s = G.add(G.sign({ w: 1.5, h: 0.9, text: '?' })); s.scale.setScalar(2.3); s.rotation.y = PI; s.visible = false; return s; });
   const BAR = [0, 1].map(() => { const C = makeClay({ hard: 0.2 }); for (const x of [-1.5, 1.5]) C.box({ x, w: 0.4, h: 2.5, d: 0.4, color: 0x4a2616, k: 'wood' }); C.box({ y: 1.25, w: 4.2, h: 0.55, d: 0.35, color: 0x8a2630, k: 'wood' }); C.box({ y: 0.5, w: 4.2, h: 0.4, d: 0.3, color: 0x8a2630, k: 'wood' }); C.ball({ y: 1.8, r: 0.42, n: 10, color: 0xff5a40, grad: 0, k: 'glow' }); const m = G.add(C.mesh({ name: 'closed', cast: false })); m.visible = false; m.userData.glow = K.mag.glow({ x: 0, y: -50, z: 0, size: 5, color: 0xff4a34, k: 0 }); return m; });
   const off = () => { for (const m of [...B.map((b) => b.m), ...W, ...Q]) m.visible = false; for (const m of BAR) { m.visible = false; m.userData.glow.set(0); m.userData.f = null; } };
@@ -296,9 +300,9 @@ function halfway(G, D, K) {
   { const C = lite(); for (const [x, z] of [[4, -13], [14, -13], [3.6, 17], [14.4, 17]]) lantern(C, { x, z: HALT + z, s: 1.05, MAG: M, wake: 16, r: 11, k: 1.1 }); house(C, { x: 12.8, z: HALT - 9, w: 6, h: 4.6, d: 5.4, yaw: -PI / 2, color: 0x2c4a86, roof: 0x5a2430 }); C.box({ x: 13, z: HALT + 11, w: 1.4, h: 0.8, d: 3.6, r: 0.15, color: 0x6a3a22, k: 'wood' }); K.far(G.add(center(C.mesh({ name: 'halfway', cast: false }))), 100); G.box({ x: 12.8, y: 0, z: HALT - 9, w: 5.4, h: 5, d: 6, mesh: false }); }
   // the side contest: five bells, one shines, who touches it first gets the point
   const B = [[6, 9], [13, 8.4], [9.6, 11.6], [5.4, 14.6], [12.8, 15]].map(([x, z]) => [x, HALT + z]), C = makeClay({ thin: 0.8 }); for (const [x, z] of B) { C.turn({ x, z, pts: [[0.42, 0], [0.3, 0.12], [0.07, 0.2], [0.07, 1.05]], n: 8, color: BRASS, k: 'brass' }); C.turn({ x, y: 1, z, pts: [[0.44, 0], [0.38, 0.1], [0.26, 0.5], [0.1, 0.62], [0, 0.64]], n: 12, color: 0xe0ac58, k: 'brass' }); } K.far(G.add(C.mesh({ name: 'bells' })), 1e4); const shine = M.glow({ x: 0, y: -50, z: 0, size: 5, color: 0xffd070, k: 0 }), star = M.glow({ kind: 'star', x: 0, y: -50, z: 0, size: 2.6, color: 0xfff0b0, k: 0 }); D.bell = { no: 0, at: 0, sent: -9 };
-  const next = () => { const L = D.bell, R = rng(900 + L.no * 13); let i = R.int(5); if (i === L.at) i = (i + 2) % 5; L.at = i; L.t = G.T; const [x, z] = B[i]; shine.move(x, 1.4, z, 5); shine.set(1); star.move(x, 2.3, z, 2.8); star.set(1.3); };
-  D.duel = G.duel({ x: 9.4, y: 0, z: HALT + 8.2, name: 'RING THE BELL', how: 'Touch the bell that shines!', secs: 20, start() { D.bell.no = 0; next(); }, end() { shine.set(0); star.set(0); }, update() { const L = D.bell, [x, z] = B[L.at]; for (const w of ['a', 'b']) { const p = G.P[w].pos; if (G.mine(w) && G.T - L.sent > 0.4 && G.T - L.t > 0.2 && Math.hypot(p.x - x, p.z - z) < 0.95) { L.sent = G.T; G.emit('ring', { w, no: L.no }); } } } });
-  G.on('ring', ({ w, no }) => { if (!D.duel.on || no !== D.bell.no) return; D.bell.no++; D.duel.add(w); K.snd('bell'); M.puff({ x: B[D.bell.at][0], y: 1.8, z: B[D.bell.at][1] }, { n: 8 }); next(); }); G.on('drive', ({ k }) => { D.k = k; });
+  const next = (at = G.T) => { const L = D.bell, R = rng(900 + L.no * 13); let i = R.int(5); if (i === L.at) i = (i + 2) % 5; L.at = i; L.t = at; const [x, z] = B[i]; shine.move(x, 1.4, z, 5); star.move(x, 2.15, z, 1.9); shine.set(0); star.set(0); };
+  D.duel = G.duel({ x: 9.4, y: 0, z: HALT + 8.2, name: 'RING THE BELL', how: 'Touch the bell that shines!', look: [9.4, HALT + 13], secs: 20, start() { D.bell.no = 0; next(); }, end() { shine.set(0); star.set(0); star.move(0, -50, 0, 1.9); }, update(d) { const L = D.bell, [x, z] = B[L.at]; if (G.T >= L.t) { shine.set(1); star.set(1); } for (const w of d.near(x, z)) { const p = G.P[w].pos; if (G.T - L.t > 0.2 && Math.hypot(p.x - x, p.z - z) < 0.95) d.touch(L.no, w, 'ring', { no: L.no }); } } });
+  D.duel.got.ring = ({ w, no, at }) => { if (!D.duel.on || no !== D.bell.no) return; D.bell.no++; D.duel.add(w); K.snd('bell'); M.puff({ x: B[D.bell.at][0], y: 1.8, z: B[D.bell.at][1] }, { n: 8 }); next(at); }; G.on('drive', ({ k }) => { D.k = k; });
 }
 
 // ---------- every picture: wheels, smoke, lamps, sheep, bridge

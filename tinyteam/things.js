@@ -8,12 +8,12 @@
 //   const S = station(G, { x, y, z, near, ask(seed), done(first) }); S.update(dt)                                                          one has the word, the other one two pictures over two buttons
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-import { part, geoOf, matOf, hexOf } from './parts.js?v=6';
-import { pic, rng, opposites, action } from './words.js?v=6';
-import { WHO } from './ui.js?v=6';
+import { part, geoOf, matOf, hexOf } from './parts.js?v=7';
+import { pic, rng, opposites, action } from './words.js?v=7';
+import { WHO } from './ui.js?v=7';
 import { LOOK, KIND } from './tones.js?v=4';
-import { kindOf, LIGHT } from './look.js?v=4';
-import { makeClay } from './clay.js?v=4';
+import { kindOf, LIGHT } from './look.js?v=5';
+import { makeClay } from './clay.js?v=5';
 import { carpetPic } from './carpets.js?v=1';
 const TAU = Math.PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
 export const ease = sm, clamp = cl;
@@ -37,12 +37,15 @@ export function batch(G) {
 }
 
 // split screen draws everything twice, so what is far ahead or behind both is not drawn: call it at the end of build(), then sec.update() in every picture. The way must run along z
-//   const sec = sections(G, { ahead: 55, behind: 16 });       (ahead may be a function of z)       (keep = true on an object's userData: always drawn)
+//   const sec = sections(G, { ahead: 55, behind: 16 });       (ahead may be a function of z) · small: (z) => up to which z the things narrower than 15 m are drawn (all that stands behind a closed door)       (keep = true on an object's userData: always drawn)
 const LONG = 14;
 export function sections(G, o = {}) {
-  const L = new Map(), b = new THREE.Box3(); G.root.updateMatrixWorld(true);
-  for (const m of G.root.children.slice()) { if (m.isInstancedMesh || m.userData.keep) continue; b.setFromObject(m); if (b.isEmpty() || b.max.z - b.min.z > 40) continue; const k = Math.floor((b.min.z + b.max.z) / 2 / LONG); let s = L.get(k); if (!s) { s = { g: new THREE.Group(), a: 1e9, b: -1e9 }; L.set(k, s); G.root.add(s.g); } s.g.add(m); s.a = Math.min(s.a, b.min.z); s.b = Math.max(s.b, b.max.z); }
-  const S = { list: L, update() { const z = [G.P.a.pos.z, G.P.b.pos.z]; for (const s of L.values()) s.g.visible = z.some((q) => s.a < q + (typeof o.ahead === 'function' ? o.ahead(q) : o.ahead ?? 55) && s.b > q - (o.behind ?? 16)); } }; S.update(); return S;
+  const L = new Map(), b = new THREE.Box3(), big = []; G.root.updateMatrixWorld(true);
+  for (const m of G.root.children.slice()) { if (m.isInstancedMesh || m.userData.keep) continue; b.setFromObject(m); if (b.isEmpty() || b.max.z - b.min.z > 40) continue; const k = Math.floor((b.min.z + b.max.z) / 2 / LONG); let s = L.get(k); if (!s) { s = { g: new THREE.Group(), n: new THREE.Group(), a: 1e9, b: -1e9 }; L.set(k, s); G.root.add(s.g); s.g.add(s.n); } const wide = b.max.x - b.min.x > 15; (wide ? s.g : s.n).add(m); if (wide && m.isMesh && !m.castShadow) big.push([m, b.clone()]); s.a = Math.min(s.a, b.min.z); s.b = Math.max(s.b, b.max.z); }
+  const S = { list: L, update() { const z = [G.P.a.pos.z, G.P.b.pos.z]; for (const s of L.values()) s.g.visible = z.some((q) => s.a < q + (typeof o.ahead === 'function' ? o.ahead(q) : o.ahead ?? 55) && s.b > q - (o.behind ?? 16)); if (o.small) for (const s of L.values()) s.n.visible = z.some((q) => s.a < o.small(q)); } }; S.update();
+  // the wide pieces of the room (one mesh of 60 m has a ball round it that reaches behind the lens, so it was drawn in both halves, whatever the two looked at): their box is asked, for each lens anew
+  const F = new THREE.Frustum(), PM = new THREE.Matrix4(), sc = G.root.parent; if (sc && big.length) sc.onBeforeRender = (_r, _s, cam) => { if (!big[0][0].parent?.parent?.parent) { sc.onBeforeRender = () => {}; return; } F.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const [m, q] of big) m.visible = G.T < 0.5 || F.intersectsBox(q); };
+  return S;
 }
 // many shapes in one mesh (each keeps the colour it was painted with, or all get this one)
 export function oneMesh(G, list, color) { return mergeGeometries(list.map((g) => { if (color != null) G.paint(g, color); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(n)) g.deleteAttribute(n); if (!g.index) g.setIndex(Array.from({ length: g.getAttribute('position').count }, (_, i) => i)); return g; }), false); }
@@ -117,12 +120,12 @@ export function board(size = 1.8, edge = LOOK.rim) {
 //   o: x, y, z (the middle; you come from its -z side), gap (1.9: the buttons left and right of it), near (6), goal ('FILL THE GLASS: FIND THE OPPOSITE', small line on both cards), done(first)
 const HUE = [LOOK.left, LOOK.right], EDGE = [LOOK.leftEdge, LOOK.rightEdge];
 export function station(G, o) {
-  const no = (G.data._st = (G.data._st || 0) + 1), id = 'st' + no, used = (G.data._used = G.data._used || []), gap = o.gap ?? 1.9, y = o.y || 0, T = { state: 'idle', reader: no % 2 ? 'b' : 'a', tries: 0, first: false, q: null }, K = [], C = makeClay({ thin: 0.6, hard: 0.2 }); let quiet = 0, told = 0;
+  const no = (G.data._st = (G.data._st || 0) + 1), id = 'st' + no, used = (G.data._used = G.data._used || []), gap = o.gap ?? 1.9, y = o.y || 0, T = { state: 'idle', reader: no % 2 ? 'b' : 'a', tries: 0, first: false, q: null, lamps: [] }, K = [], C = makeClay({ thin: 0.6, hard: 0.2 }); let quiet = 0, told = 0;
   for (const i of [0, 1]) { const x = o.x + (i ? -gap : gap), z = o.z, bm = new THREE.Mesh(G.paint(new THREE.LatheGeometry([[0.82, 0], [0.82, 0.09], [0.76, 0.13], [0.001, 0.13]].map(([a, c]) => new THREE.Vector2(a, c)), 22), HUE[i]), G.mat(KIND.button, { vertexColors: true, own: true, self: 0.5 })), b = G.cyl({ x, y, z, r: 0.82, h: 0.13, mesh: bm, name: 'button' }), e = i ? -1 : 1; bm.receiveShadow = true; C.cyl({ x, y, z, r: 1.05, r2: 1.0, h: 0.07, n: 22, b: 0.02, color: LOOK.plate, k: 'brass' });
     for (const s of [-1, 1]) { C.cyl({ x: x + s * 1.08, y, z: z + 1.06, r: 0.1, r2: 0.08, h: 3.5, n: 7, color: LOOK.post, k: 'wood' }); C.add(new THREE.ConeGeometry(0.17, 0.3, 6).translate(x + s * 1.08, y + 3.6, z + 1.06), { color: LOOK.plate, k: 'brass' }); G.cyl({ x: x + s * 1.08, y, z: z + 1.06, r: 0.1, h: 3.4, mesh: false, cam: false, safe: false }); }
-    C.box({ x, y: y + 1.36, z: z + 1.06, w: 2.06, h: 2.0, d: 0.08, r: 0.03, color: LOOK.paper, k: 'paper' }); for (const s of [0, 1]) C.box({ x, y: y + 1.27 + s * 2.02, z: z + 1.06, w: 2.44, h: 0.14, d: 0.16, r: 0.05, color: LOOK.frame, k: 'wood' }); lampion(C, { x: x + e * 1.62, y, z: z + 0.75, s: 0.42, MAG: G.mag, r: 6.5, k: 1.25, wake: 9 });
+    C.box({ x, y: y + 1.36, z: z + 1.06, w: 2.06, h: 2.0, d: 0.08, r: 0.03, color: LOOK.paper, k: 'paper' }); for (const s of [0, 1]) C.box({ x, y: y + 1.27 + s * 2.02, z: z + 1.06, w: 2.44, h: 0.14, d: 0.16, r: 0.05, color: LOOK.frame, k: 'wood' }); T.lamps[i] = lampion(C, { x: x + e * 1.62, y, z: z + 0.75, s: 0.42, MAG: G.mag, r: 6.5, k: 1.25, wake: 9 });
     const p = board(1.62, EDGE[i]), q = board(1.62, EDGE[i]); for (const s of [p, q]) { s.position.set(x, y + 2.36, z + 1.0); s.rotation.y = Math.PI; G.add(s); } q.text('?'); K.push({ x, z, b, p, q, M: bm.material.userData.U.uSelf, down: 0, was: { a: true, b: true }, no: 0 }); }
-  { const m = C.mesh({ name: 'signs', cast: false }); G.add(m); }
+  { const m = C.mesh({ name: 'signs', cast: false }); G.add(m); T.away = () => { m.visible = false; for (const k of K) k.p.visible = k.q.visible = k.b.visible = false; for (const l of T.lamps) for (const g of l ? l.with : []) g.set(0); }; }   // (away: for the ending, nothing stands before the lens)
   const see = () => { const ask = T.state === 'ask', d = G.other(T.reader); for (const k of K) { k.p.visible = ask; G.only(d, k.p); k.q.visible = true; G.only(ask ? T.reader : null, k.q); } }; see();
   const cards = () => { G.quiet = T.state === 'ask'; if (T.state !== 'ask') { G.tell('a', null); G.tell('b', null); return; } const r = T.reader, d = G.other(r); const tag = o.goal || 'FIND THE OPPOSITE'; G.tell(r, `Say to ${WHO[d]}: <b>${T.q.word}</b>`, { tag }); G.tell(d, `<span style="display:inline-flex;align-items:center;gap:8px">Listen to ${WHO[r]}!${T.q.pics.map((p, i) => `<span style="flex:none;border:3px solid ${EDGE[i]};border-radius:13px;font-size:46px;line-height:0">${p.html}</span>`).join('')}</span>`, { tag }); };
   G.on(id, (d) => {
@@ -154,7 +157,7 @@ export function machines(G, o) {
     if (d.k === 'go' && T.state === 'ask') { const k = K[d.i]; G.act(d.w, k.kind === 'button' ? 'press' : 'use'); k.at = G.T; if (d.i === T.right) { T.state = 'done'; T.end = G.T; T.first = T.tries === 0; G.points(T.first ? 100 : 40, at(k)); G.sfx.star(1); for (const w of ['a', 'b']) G.say(w, `Yes! ${k.say.text}`, 1500); cards(); if (o.done) o.done(T.first, k); }
       else { T.state = 'no'; T.tries++; k.no = 1; G.lose(5, at(k)); G.sfx.aww(); for (const w of ['a', 'b']) G.say(w, `No, that is ${k.it}.`, 1600); cards(); if (G.host) G.after(1.7, ask); } } });
   const closest = (w) => { const p = G.P[w].pos; let b = -1, bd = 1.65; if (Math.abs(p.y - y) < 1.2) for (const k of K) { const d = Math.hypot(p.x - k.x, p.z - k.z); if (d < bd) { bd = d; b = k.i; } } return b; };
-  T.K = K; let nap = 0; T.grab = (w) => { const i = closest(w); if (i < 0 || T.nap) return false; if (T.state !== 'ask') { G.act(w, 'use'); return true; } if (w === T.reader) G.say(w, `You have the sentence. Say it to ${WHO[G.other(w)]}!`, 1800); else G.emit(id, { k: 'go', i, w }); return true; };
+  T.K = K; T.away = () => { T.gone = true; for (const k of K) k.g.visible = k.st[0].visible = false; }; let nap = 0; T.grab = (w) => { const i = closest(w); if (i < 0 || T.nap) return false; if (T.state !== 'ask') { G.act(w, 'use'); return true; } if (w === T.reader) G.say(w, `You have the sentence. Say it to ${WHO[G.other(w)]}!`, 1800); else G.emit(id, { k: 'go', i, w }); return true; };
   T.update = (dt) => {
     // solved: they go down into the floor, so the way and the lens are free
     if (o.away && T.state === 'done' && !T.gone) { const u = sm((G.T - T.end - 1.5) / 0.8); if (u > 0) for (const k of K) { k.g.position.y = k.y0 - 3 * u; k.st[0].position.y = k.s0 - 0.6 * u; if (u > 0.3) for (const q of k.st) q.solid.solid = false; if (u >= 1) k.g.visible = k.st[0].visible = false; } if (u >= 1) T.gone = true; }

@@ -5,12 +5,13 @@
 // Where the boat is: the host moves it (sail). The other device reads it from the host's own place on it, and sends its stick as the speed of its player: no events for that.
 // Where a fish is: a formula of G.T; caught, free, in a bubble = events.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeProps, makeClay, cl, sm, turn } from '../props.js?v=5';
-import { floorMaterial, lantern, candle, string, material } from '../look.js?v=4';
-import { rng, spell, ready } from '../words.js?v=6';
-import { drops, water } from '../things.js?v=9';
-import { WHO } from '../ui.js?v=6';
-import * as PLAY from '../play.js?v=9';
+import { makeProps, makeClay, cl, sm, turn } from '../props.js?v=6';
+import { floorMaterial, lantern, candle, string, material } from '../look.js?v=5';
+import { rng, spell, ready } from '../words.js?v=7';
+import { drops, water } from '../things.js?v=10';
+import { WHO } from '../ui.js?v=7';
+import * as PLAY from '../play.js?v=10';
+import * as ends from '../ends.js?v=1';
 
 const PI = Math.PI, TAU = PI * 2, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const WY = -1.3, BIG = 0.82, SEAT = { a: [0.7, 0.5, -0.3], b: [-0.7, 0.5, -0.3] }, FULL = 6.6, SIDE = 19.5, PLUG = 2.3;
@@ -55,7 +56,8 @@ export default {
     G.on('halt', () => { if (!D.ride || D.half) return; D.half = true; D.ride = null; out(G, D, 0, ISLE[0] + 2.2); G.quiet = false; D.pond = 2; D.count = 0; D.glide = G.T; G.big('THE LONG BRUSH', 'Open the word gate.'); K.snd('bell'); });
     G.on('down', () => { if (D.sink) return; D.sink = { t: G.T, x: D.b.x, z: D.b.z }; K.snd('splash'); K.snd('lose'); G.lose(5, { x: HOLE.x, y: 2, z: HOLE.z }); G.say('ab', 'Watch the plughole!', 1800); });
     G.on('bump', ({ k, x, z }) => { K.snd(ROCKS[k].k === 'duck' ? 'quack' : 'boing', 0.7); D.ring(x, z, 3); if (ROCKS[k].k === 'duck') D.ducks[k].hop = 1; });
-    G.on('home', () => { if (D.end) return; D.end = G.T; G.points(300, { x: 0, y: 6, z: HOLE.z }); G.big('GOOD NIGHT, DUCK!', 'Six words. The water stays in.', 2800); K.snd('drop'); G.after(PLUG + 0.2, () => { G.fx.confetti(V3(0, 5, HOLE.z), 1.5, 44); K.snd('bell'); }); G.after(PLUG + 3.4, () => G.win()); });
+    G.on('home', () => { if (D.end) return; D.end = G.T; G.points(300, { x: 0, y: 6, z: HOLE.z }); G.big('SIX WORDS!', 'Look, the plug!', 1800); K.snd('drop'); G.after(PLUG + 0.2, () => { G.fx.confetti(V3(0, 5, HOLE.z), 1.5, 44); K.snd('bell'); }); G.after(PLUG + 0.9, () => G.win()); });
+    ends.l5(G, { boat: D.boat, body: D.body, letters: [D.let.a, D.let.b], hues: HUE, halo: D.halo, ring: D.ring, ducks: D.ducks, bubs: D.bubs, abc: ABC, y: WY, oars: D.oar.map((o) => o.q), at: { x: 7.4, z: HOLE.z + 5 }, word: () => D.wd, clear: () => { D.sea.visible = true; D.fish = []; D.shots = []; D.end = D.end || G.T - 9; } });   // (the film at the end: ends.js)
     const all = () => { for (const w of ['a', 'b']) G.tell(w, w === 'a' ? 'Go to the <b>boat</b>. You have the <b>net</b>!' : 'Go to the <b>boat</b>. You blow <b>bubbles</b>!', { tag: 'ALL ABOARD' }); }; D.g1.then(all); D.g2.then(all);
   },
 
@@ -126,7 +128,7 @@ function out(G, D, x, z) { Object.assign(G.view, { dist: 6.4, pitch: 0.36, high:
 // ---------- words and fish
 function newWord(G, D, no, seed) {
   const R = rng(seed), p = PONDS[D.pond], q = spell(R, p.lens[D.count], D.used), need = [...q.word.toUpperCase()], L = need.slice(), odd = R.shuffle(need.map((c) => NEAR[c]).filter((c, i, A) => c && !need.includes(c) && A.indexOf(c) === i)).slice(0, 2); while (odd.length < 3) { const c = ABC[R.int(26)]; if (!need.includes(c) && !odd.includes(c) && !'QXZ'.includes(c)) odd.push(c); }
-  D.q = { word: q.word, html: q.html, need, got: need.map(() => false), r: no % 2 ? 'b' : 'a', bad: 0, no }; const all = R.shuffle([...L, ...odd]), n = all.length;
+  D.wd = q.word; D.q = { word: q.word, html: q.html, need, got: need.map(() => false), r: no % 2 ? 'b' : 'a', bad: 0, no }; const all = R.shuffle([...L, ...odd]), n = all.length;
   const cells = R.shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]); D.fish = all.map((ch, i) => { const f = { ch, i, hue: i % 3, st: 'swim', t: -9, born: G.T + 0.2 + i * 0.14, from: null };
     if (D.pond === 2) Object.assign(f, { hx: HOLE.x, hz: HOLE.z, rx: 8.6 + (i % 3) * 2.9, w: -0.15 + (i % 3) * 0.015, p: i / n * TAU }); else { const c = cells[i]; Object.assign(f, { hx: (c % 3 - 1) * 12 + (R() - 0.5) * 4, hz: p.z0 + 4 + Math.floor(c / 3) * (p.z1 - p.z0 - 6) / 2.4 + (R() - 0.5) * 3, rx: 2 + R() * 1.6, w: (0.42 + R() * 0.25) * (R() < 0.5 ? 1 : -1), p: R() * TAU }); for (const k of ROCKS) if (!k.dx) { const dx = f.hx - k.x, dz = f.hz - k.z, d = Math.hypot(dx, dz) || 1, m = k.r + f.rx + 1; if (d < m) { f.hx = k.x + dx / d * m; f.hz = k.z + dz / d * m; } } f.hx = cl(f.hx, -15, 15); }
     f.rz = D.pond === 2 ? f.rx : f.rx * 0.75; return f; });
@@ -201,9 +203,9 @@ function land(G, D, K) {
   { const C = makeClay({ hard: 0.2 }); C.box({ y: -0.95, z: zc, w: 56, h: 0.95, d, r: 0.4, seg: 2, color: 0x8a5030, k: 'wood' }); C.box({ y: 0.0, z: zc, w: 35, h: 0.05, d: 3.6, hard: 1, color: 0x9c3a6a, k: 'cloth' }); for (let i = 0; i < 44; i++) C.box({ x: -26 + (i % 22) * 2.45, y: WY - 0.6, z: i < 22 ? ISLE[0] + 0.7 : ISLE[1] - 0.7, w: 1.9, h: 0.9, d: 0.8, hard: 1, color: i % 3 ? 0xe8d0a8 : 0xc8a878, k: 'cloth' }); for (const [x, z] of [[5.4, ISLE[0] + 1.4], [-5.4, ISLE[0] + 1.4], [8.6, ISLE[1] - 1.6], [-8.6, ISLE[1] - 1.6], [-16, zc + 3]]) lantern(C, { x, z, s: 1.1, MAG: M, wake: 16, r: 12, k: 1.15 }); C.box({ x: 14.6, z: ISLE[0] + 3, w: 4, h: 2.2, d: 3, r: 0.4, yaw: 0.3, color: 0xc8882c, k: 'stone' }); G.box({ x: 14.6, y: 0, z: ISLE[0] + 3, w: 4, h: 2.2, d: 3, mesh: false }); K.far(G.add(center(C.mesh({ name: 'brush', cast: false }))), 72); }
   D.g2 = G.gate({ x: 0, y: 0, z: zc + 1, near: 6, wall: 35 }); D.beacon = M.glow({ kind: 'star', x: 0, y: 6, z: ISLE[0], size: 6, color: 0xffd890, k: 0 }); M.lamp({ x: 0, z: ISLE[0] + 3, r: 12, k: 1, color: 0xffa870 }); M.lamp({ x: 0, z: ISLE[1] - 3, r: 12, k: 1, color: 0xffa870 });
   // the side contest: six bubbles, touch them
-  const B = Array.from({ length: 6 }, (_, i) => ({ i, no: 0, x: 0, z: 0, sent: -9, on: 0, g: M.glow({ kind: 'bubble', x: 0, y: -50, z: 0, size: 2.4, color: [0xffc0e0, 0xc8b4ff, 0xa8f0f0][i % 3], k: 0 }) })), put = (q) => { const R = rng(700 + q.i * 31 + q.no * 97); q.x = -14.5 + R() * 11; q.z = ISLE[0] + 1.4 + R() * 5.2; q.on = G.T; q.g.set(0.9); };
-  D.duel = G.duel({ x: -9, y: 0, z: ISLE[0] + 4, name: 'POP THE BUBBLES', how: 'Touch a bubble!', secs: 20, start() { for (const q of B) { q.no = 0; put(q); } }, end() { for (const q of B) { q.g.set(0); q.g.move(0, -50, 0, 2); } }, update() { for (const q of B) { q.g.move(q.x, 1.4 + 0.12 * Math.sin(G.T * 2 + q.i), q.z, 1.25 * Math.min(1, (G.T - q.on) * 4)); for (const w of ['a', 'b']) { const p = G.P[w].pos; if (G.mine(w) && G.T - q.sent > 0.4 && G.T - q.on > 0.25 && Math.hypot(p.x - q.x, p.z - q.z) < 0.9) { q.sent = G.T; G.emit('pop', { i: q.i, w, no: q.no }); } } } } });
-  G.on('pop', ({ i, w, no }) => { const q = B[i]; if (!D.duel.on || q.no !== no) return; M.puff({ x: q.x, y: 1.2, z: q.z }, { n: 7, size: 0.8 }); q.no++; D.duel.add(w); K.snd('pop'); put(q); });
+  const B = Array.from({ length: 6 }, (_, i) => ({ i, no: 0, x: 0, z: 0, sent: -9, on: 0, g: M.glow({ kind: 'bubble', x: 0, y: -50, z: 0, size: 2.4, color: [0xffc0e0, 0xc8b4ff, 0xa8f0f0][i % 3], k: 0 }) })), put = (q, at = G.T) => { const R = rng(700 + q.i * 31 + q.no * 97); q.x = -16.5 + R() * 10; q.z = ISLE[0] + 1.4 + R() * 5.2; q.on = at; q.g.set(0.9); };
+  D.duel = G.duel({ x: -11.5, y: 0, z: ISLE[0] + 4, name: 'POP THE BUBBLES', how: 'Touch a bubble!', look: [-11.5, ISLE[0] + 9], secs: 20, start() { for (const q of B) { q.no = 0; put(q); } }, end() { for (const q of B) { q.g.set(0); q.g.move(0, -50, 0, 2); } }, update(d) { for (const q of B) { q.g.move(q.x, 1.4 + 0.12 * Math.sin(G.T * 2 + q.i), q.z, 1.25 * Math.min(1, Math.max(0, G.T - q.on) * 4)); for (const w of d.near(q.x, q.z)) { const p = G.P[w].pos; if (G.T - q.on > 0.25 && Math.hypot(p.x - q.x, p.z - q.z) < 0.9) d.touch(`${q.i}:${q.no}`, w, 'pop', { i: q.i, no: q.no }); } } } });
+  D.duel.got.pop = ({ i, w, no, at }) => { const q = B[i]; if (!D.duel.on || q.no !== no) return; M.puff({ x: q.x, y: 1.2, z: q.z }, { n: 7, size: 0.8 }); q.no++; D.duel.add(w); K.snd('pop'); put(q, at); }; D.duel.B = B;
 }
 
 // ---------- the wall of foam with three gates of light

@@ -1,0 +1,4 @@
+# the three rivals from start to end:   W=<work folder> PY=<python of Blender> BL=<blender.exe> bash rv_go.sh hare bear rob
+# needs in $W/ultra: <who>-full.glb (today's rider, unpacked) and riv/<who>-mtb.{json,bin,jpeg} (node dump.mjs of models/mtb/<who>-ride.glb).   Then: node blender/hp3/ulist.cjs
+cd "$(dirname "$0")"; export PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1
+for w in "$@"; do "$PY" rv_build.py in "$W/ultra" $w && "$BL" -b --factory-startup -P ru_ao.py -- "$W/ultra/$w-parts.npz" "$W/ultra/$w-ao.npz" 2>&1 | grep -E "^ao|Error|Trace|line"; "$PY" rv_build.py out "$W/ultra" $w && MSYS_NO_PATHCONV=1 "$BL" -b --factory-startup -P rv_lod.py -- "$W/ultra" $w 2>&1 | grep -E "LOD|Error|line" && "$PY" rv_glb.py "$W/ultra" $w "$W/ultra/$w-hp3-u.glb" && node pack.cjs "$W/ultra/$w-hp3-u.glb" $w-hp3-u && node ru_same.mjs ../../sports/snow/models/hp3/$w-hp3.glb ../../sports/snow/models/hp3/$w-hp3-u.glb | tail -1; done

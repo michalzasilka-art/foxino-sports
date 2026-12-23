@@ -2,18 +2,34 @@
 // Words: opposites (words.js). The way runs along +z: board, water, sponge with glass 1, steam up, red box with a word gate, frozen tap water as stairs, blue box with glass 2 and the bubbles, slide,
 // soap with a gate, water with a hot pan and an ice wall, last sponge with a gate and glass 3.
 // The look (MAGIC.md): night in the kitchen, the sink glows turquoise from below, golden lanterns on every piece of ground, steam in the moonlight; the powers are a fire spirit and an ice spirit (spirits.js).
-import { put, batch, puffs, water, drops, station, sections, flat, lampion, rug, windows, ease } from '../things.js?v=9';
-import { rng } from '../words.js?v=6';
+import { put, batch, puffs, water, drops, station, sections, flat, lampion, rug, windows, ease } from '../things.js?v=10';
+import { rng } from '../words.js?v=7';
 import { LOOK, KIND } from '../tones.js?v=4';
-import { candle, string, floorMaterial } from '../look.js?v=4';
-import { makeClay } from '../clay.js?v=4';
-import { spirit } from '../spirits.js?v=4';
+import { candle, string, floorMaterial } from '../look.js?v=5';
+import { makeClay } from '../clay.js?v=5';
+import { spirit } from '../spirits.js?v=5';
+import * as ends from '../ends.js?v=1';
 const HOT = '<svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z" fill="currentColor"/></svg>', COLD = '<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.700 7M9 3.5l3 3 3-3M9 20.5l3-3 3 3M3 11l4-1-1-4M21 13l-4 1 1 4M3 13l4 1-1 4M21 11l-4-1 1-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const WY = -0.6, C = 2.2, TOP = 3.6, ROOF = 7.1, ICE = LOOK.ice, H = LOOK.sink, cl = (v, a, b) => Math.max(a, Math.min(b, v));
 // the fields of water Rob can freeze: z of each row, and which of the three lanes there are
 const ROWS = [[4.1, 'lmr'], [6.3, 'lmr'], [8.5, 'lmr'], [75.1, 'lmr'], [77.3, 'lmr'], [85.1, 'lmr'], [87.3, 'lmr'], [92.5, 'lmr'], [94.7, 'lr'], [96.9, 'lmr']], LANE = { l: C, m: 0, r: -C };
 
 // the stars: 6 questions x 100 (40 later) + 300 at the end + 2 for every second left. 1 = the way finished, 2 = most of it right at once, 3 = good and quick
+// the water in the glasses: deep blue at its edge, clear in the middle, a line of light at the top, and small bubbles that rise
+function inTheGlass(T) {
+  const c = (h) => ({ value: new T.Color(h) }), m = new T.MeshBasicMaterial({ color: 0xffffff }), U = { uT: { value: 0 }, uFill: c(LOOK.fill), uDeep: c(0x0b4f86), uTopC: c(0xb4fff2) }; m.uT = U.uT;
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U);
+    s.vertexShader = 'varying vec3 vWn, vWv, vWl; varying vec2 vWt;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  float hi = length(modelMatrix[1].xyz); vWt = vec2(10.0 * hi, step(0.5, normal.y)); vWl = vec3(position.x, position.y * hi, position.z); vWn = mat3(viewMatrix) * (normal.y > 0.5 ? vec3(0.0, 1.0, 0.0) : normalize(vec3(normal.x, 0.0, normal.z))); vWv = -mvPosition.xyz;');
+    s.fragmentShader = 'uniform float uT; uniform vec3 uFill, uDeep, uTopC; varying vec3 vWn, vWv, vWl; varying vec2 vWt; float h1(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }\n' + s.fragmentShader.replace('#include <color_fragment>', `
+      float nv = clamp(dot(normalize(vWn), normalize(vWv)), 0.0, 1.0), d = vWt.x - vWl.y, r = length(vWl.xz) / 3.05; vec3 col;
+      if (vWt.y > 0.5) col = mix(uFill, uTopC, 0.22 + 0.7 * smoothstep(0.8, 0.98, r));
+      else { col = mix(uDeep, uFill, smoothstep(0.1, 0.9, nv)) * mix(0.72, 1.18, clamp(vWl.y / 10.0, 0.0, 1.0));
+        float u = (atan(vWl.x, vWl.z) / 6.2832 + 0.5) * 16.0, i = floor(u), v = vWl.y * 0.42 - uT * (0.35 + 0.4 * h1(vec2(i, 3.0))) + 9.0 * h1(vec2(i, 1.0)), j = floor(v); float R = h1(vec2(i, j)); vec2 q = vec2((fract(u) - 0.3 - 0.4 * R) * 1.05, (fract(v) - 0.5) / 0.42); float l = length(q), s = 0.1 + 0.16 * h1(vec2(j, i)); if (R > 0.35) col += uTopC * (0.5 * smoothstep(s, s - 0.05, l) * (0.35 + 0.65 * smoothstep(s * 0.35, s, l))) * nv;
+        col = mix(col, uTopC, 0.92 * smoothstep(0.42, 0.12, d)); }
+      diffuseColor.rgb = col;`); };
+  return m;
+}
+
 export default {
   id: 'l2', name: 'HOT AND COLD', room: 'sink', time: 300, stars: [540, 780, 1100], how: 'Cross the kitchen sink. Fill the three glasses!',
   powers: { a: { id: 'hot', name: 'HOT', icon: HOT }, b: { id: 'cold', name: 'COLD', icon: COLD } },
@@ -41,10 +57,11 @@ export default {
     const slab = G.paint(G.roundBox(2.14, 0.55, 2.14, 0.16), ICE); slab.computeBoundingSphere(); for (const [z, l] of ROWS) for (const k of l) { const x = LANE[k], m = new T.Mesh(slab, IM); m.castShadow = m.receiveShadow = true; m.visible = false; G.box({ x, y: -0.67, z, w: 2.2, h: 0.55, d: 2.2, mesh: m, solid: false, safe: false }); D.cells.push({ id: D.cells.length, m, x, y: -0.1, z, r: 0.9, cold: 0, heat: 0, until: -9, from: -9 }); frame(x, z); }
 
     // ----- the three glasses with their taps
-    const glass = (x, z, y, tap) => { const g = put(G, 'glass', { x, y, z, solid: false, cast: false }), t = put(G, 'tap', { x: x + tap * 11, y, z, yaw: tap > 0 ? Math.PI : 0, solid: false, lite: 1, cast: false }), w = G.add(new T.Mesh(G.paint(new T.CylinderGeometry(3.05, 2.35, 10, 28, 1).translate(0, 5, 0), LOOK.fill), G.mat(KIND.water, { vertexColors: true, self: 1.55 }))), s = G.add(new T.Mesh(new T.CylinderGeometry(0.75, 0.75, 1, 12, 1, true).translate(0, 0.5, 0), G.mat(KIND.wet, { color: LOOK.stream }))); w.position.set(x, y + 1.1, z); w.scale.y = 0.001; w.visible = s.visible = false; s.position.set(x, y + 1.1, z); void g; return { x, y, z, w, s, t, spout: y + 13.7, at: -9, glow: MG.glow({ x, y: y + 6, z, size: 17, color: H.glow, k: 0.0001, pull: 3.2, speed: 0.3 }) }; };
+    const fillM = inTheGlass(T); D.fillT = fillM.uT;
+    const glass = (x, z, y, tap) => { const g = put(G, 'glass', { x, y, z, solid: false, cast: false }), t = put(G, 'tap', { x: x + tap * 11, y, z, yaw: tap > 0 ? Math.PI : 0, solid: false, lite: 1, cast: false }), w = G.add(new T.Mesh(new T.CylinderGeometry(3.05, 2.35, 10, 40, 1).translate(0, 5, 0), fillM)), s = G.add(new T.Mesh(new T.CylinderGeometry(0.75, 0.75, 1, 12, 1, true).translate(0, 0.5, 0), G.mat(KIND.wet, { color: LOOK.stream }))); w.position.set(x, y + 1.1, z); w.scale.y = 0.001; w.visible = s.visible = false; s.position.set(x, y + 1.1, z); return { g, x, y, z, w, s, t, spout: y + 13.7, at: -9, glow: MG.glow({ x, y: y + 6, z, size: 17, color: H.glow, k: 0.0001, pull: 3.2, speed: 0.3 }) }; };
     D.glass = [glass(9.6, 16.5, -3, 1), glass(-11, 42, -3, -1), glass(0, 119, -3, 1)];
     const S = (n, z, y, f) => station(G, { x: 0, y, z, near: 6, goal: 'FILL THE GLASS: FIND THE OPPOSITE', done: (first) => { const g = D.glass[n]; g.at = G.T; D.full++; G.after(1.9, () => { G.big(['ONE GLASS IS FULL!', 'TWO GLASSES ARE FULL!', 'THREE FULL GLASSES!'][D.full - 1]); G.sfx.cheer && D.full === 3 && G.sfx.cheer(); if (f) f(first); }); } });
-    D.st = [S(0, 14, 0, () => { D.bowl.full = G.T; G.tell('a', 'The lid is <b>full</b> of water. Make <b>steam</b>!', { tag: 'YOU ARE HOT' }); G.tell('b', 'Go into the <b>steam</b>. It takes you <b>up</b>.', { tag: 'FOXINO IS HOT' }); }), S(1, 41.5, ROOF, () => { D.brush.up = G.T; for (const m of D.brush.bodies) G.free(m); }), S(2, 107, 0, () => { G.points(300, { x: 0, y: 3.4, z: 109 }); G.fx.confetti(new T.Vector3(0, 4, 112), 1.4, 40); G.after(2.2, () => G.win()); })];
+    D.st = [S(0, 14, 0, () => { D.bowl.full = G.T; G.tell('a', 'The lid is <b>full</b> of water. Make <b>steam</b>!', { tag: 'YOU ARE HOT' }); G.tell('b', 'Go into the <b>steam</b>. It takes you <b>up</b>.', { tag: 'FOXINO IS HOT' }); }), S(1, 41.5, ROOF, () => { D.brush.up = G.T; for (const m of D.brush.bodies) G.free(m); }), S(2, 107, 0, () => { G.points(300, { x: 0, y: 3.4, z: 109 }); G.fx.confetti(new T.Vector3(0, 4, 112), 1.4, 40); G.after(1.1, () => G.win()); })];
 
     // ----- the steam: a lid with water, full when glass 1 is full
     { const x = 0, z = 18.4; G.cyl({ x, y: 0, z, r: 1.75, h: 0.14, color: H.lid, look: KIND.box, round: 0.05, seg: 28, name: 'lid' }); B.geo(new T.TorusGeometry(1.7, 0.11, 6, 28).rotateX(Math.PI / 2), H.rim, { x, y: 0.16, z, kind: KIND.box }); const w = G.add(new T.Mesh(new T.CylinderGeometry(1.6, 1.6, 0.05, 24), G.mat(KIND.water, { color: LOOK.fill, self: 1.5 }))); w.position.set(x, 0.15, z); w.visible = false; D.bowl = { w, x, y: 0.2, z, r: 1.5, heat: 0, full: 0, until: -9 }; }
@@ -66,8 +83,8 @@ export default {
 
     // ----- the side contest: soap bubbles on the blue box
     { const R = rng(1 + Math.floor(G.rnd(0, 1e6))), L = Array.from({ length: 22 }, (_, i) => ({ x: (R() - 0.5) * 7.4, y: 0.9 + 1.2 * R(), z: 34.4 + 5.2 * R(), t: i < 5 ? 0 : (i - 4) * 1.05, r: 0.42 + 0.16 * R(), pop: false, sent: 0 })), m = new T.InstancedMesh(new T.SphereGeometry(1, 12, 8), G.mat(KIND.bubble, { color: LOOK.bubble, opacity: 0.55 }), L.length), X = new T.Object3D(); m.frustumCulled = false; m.visible = false; m.userData.noCast = true; G.add(m);
-      D.duel = G.duel({ x: -3.2, y: ROOF, z: 36.5, name: 'POP THE BUBBLES', how: 'Run and jump into them!', secs: 20, start() { m.visible = true; for (const b of L) { b.pop = false; b.sent = -9; } }, end() { m.visible = false; }, update(d) { const t = 20 - d.left; L.forEach((b, i) => { const on = !b.pop && t > b.t, y = ROOF + b.y + 0.15 * Math.sin(t * 2 + i); if (on) for (const w of ['a', 'b']) { const p = G.P[w].pos; if (G.mine(w) && G.T - b.sent > 1 && Math.hypot(p.x - b.x, p.z - b.z) < 0.34 + b.r && p.y < y + b.r && p.y + 1.55 > y - b.r) { b.sent = G.T; G.emit('pop', { i, w }); } } X.position.set(b.x, y, b.z); X.scale.setScalar(on ? b.r * Math.min(1, (t - b.t) * 4) : 0.0001); X.updateMatrix(); m.setMatrixAt(i, X.matrix); }); m.instanceMatrix.needsUpdate = true; } });
-      G.on('pop', ({ i, w }) => { const b = L[i]; if (b.pop) return; b.pop = true; D.duel.add(w); G.sfx.pop(); for (let k = 0; k < 7; k++) D.P.add(b.x, ROOF + b.y, b.z, Math.cos(k) * 2, Math.sin(k * 2.1) * 2, Math.sin(k) * 2, LOOK.pop, 0.14, 0.45); }); }
+      D.duel = G.duel({ x: -3.2, y: ROOF, z: 36.5, name: 'POP THE BUBBLES', how: 'Run and jump into them!', secs: 20, start() { m.visible = true; for (const b of L) b.pop = false; }, end() { m.visible = false; }, update(d) { const t = 20 - d.left; L.forEach((b, i) => { const on = !b.pop && t > b.t, y = ROOF + b.y + 0.15 * Math.sin(t * 2 + i); if (on) for (const w of d.near(b.x, b.z)) { const p = G.P[w].pos; if (Math.hypot(p.x - b.x, p.z - b.z) < 0.34 + b.r && p.y < y + b.r && p.y + 1.55 > y - b.r) d.touch(i, w, 'pop', { i }); } X.position.set(b.x, y, b.z); X.scale.setScalar(on ? b.r * Math.min(1, (t - b.t) * 4) : 0.0001); X.updateMatrix(); m.setMatrixAt(i, X.matrix); }); m.instanceMatrix.needsUpdate = true; } });
+      D.duel.got.pop = ({ i, w }) => { const b = L[i]; if (b.pop) return; b.pop = true; D.duel.add(w); G.sfx.pop(); for (let k = 0; k < 7; k++) D.P.add(b.x, ROOF + b.y, b.z, Math.cos(k) * 2, Math.sin(k * 2.1) * 2, Math.sin(k) * 2, LOOK.pop, 0.14, 0.45); }; }
 
     // ----- what happens on both devices
     const N = 9 * long; G.on('fz', ({ c }) => { for (const i of c) { const k = D.cells[i], was = k.until > G.T; k.until = G.T + N; k.cold = k.heat = 0; k.sent = 0; if (!was) { k.from = G.T; k.m.visible = true; k.m.solid.solid = true; } } if (!D.froze) { D.froze = true; G.tell('b', null); G.tell('a', null); } G.sfx.pick(); });
@@ -91,15 +108,15 @@ export default {
     for (const [z, a, b] of [[24, 15, 18], [72, 18, 15], [112, 15, 18]]) string(null, [[-31, a, z - 5], [0, 15.5, z], [31, b, z + 5]], { MAG: MG, sag: 0.05, gap: 1.9, size: 1.9 });
     MG.beam({ x: 0, z: 18.4, w: 6, d: 5, h: 22, k: 0.15 }); MG.beam({ x: 7, z: 60, w: 12, d: 9, k: 0.12 }); MG.beam({ x: -8, z: 96, w: 12, d: 9, k: 0.12 }); MG.flies(G.E.low ? 14 : 34, { x: 0, y: 0.6, z: 56, w: 34, h: 7, d: 120 }, 0x9ff5e0, { size: 0.8 }); MG.dust(40, { x: 0, y: 0, z: 56, w: 26, h: 12, d: 130 });
     for (const c of Object.values(clays)) G.add(c.mesh({ cast: false, name: 'lights' })); D.sp = { a: spirit(G, 'fire', { who: 'a' }), b: spirit(G, 'ice', { who: 'b' }) };
-    D.duck = put(G, 'duck', { x: -14, y: WY - 1.6, z: 62, yaw: -0.8, solid: false, lite: 1, cast: false }); D.duck2 = put(G, 'duck', { x: 15, y: WY - 1.6, z: 84, yaw: 2.2, size: 0.7, solid: false, lite: 1, cast: false });
+    D.duck = put(G, 'duck', { x: -14, y: WY - 1.6, z: 62, yaw: -0.8, color: 'yellow', solid: false, lite: 1, cast: false }); D.duck2 = put(G, 'duck', { x: 15, y: WY - 1.6, z: 84, yaw: 2.2, size: 0.7, color: 'yellow', solid: false, lite: 1, cast: false });
     { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const hx = (n) => '#' + n.toString(16).padStart(6, '0'); g.fillStyle = hx(0x1a1432); g.fillRect(0, 0, 128, 128); const q0 = g.createLinearGradient(0, 0, 0, 128); q0.addColorStop(0, hx(H.wall2)); q0.addColorStop(1, hx(H.wall)); g.fillStyle = q0; g.beginPath(); g.roundRect(3, 3, 122, 122, 8); g.fill(); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const M = G.mat(KIND.tile, { map: t, own: true }), wall = (w, x, z, yaw) => { const q = new T.PlaneGeometry(w, 60), u = q.getAttribute('uv'); for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / 9, u.getY(i) * 60 / 9); const m = G.add(new T.Mesh(q, M)); m.position.set(x, 30, z); m.rotation.y = yaw; m.userData.noCast = m.userData.keep = true; }; wall(150, 0, 176, Math.PI); wall(230, 70, 62, -Math.PI / 2); wall(230, -70, 62, Math.PI / 2);
       windows(G, [[-34, 26, 175.6, Math.PI], [34, 26, 175.6, Math.PI], [69.6, 26, 30, -Math.PI / 2], [69.6, 26, 104, -Math.PI / 2], [-69.6, 26, 62, Math.PI / 2], [-69.6, 26, 136, Math.PI / 2]]); }
-    D.sec = sections(G, { ahead: 46, behind: 14 });
+    D.sec = sections(G, { ahead: 46, behind: 14 }); ends.l2(G, { glasses: D.glass, ducks: [0, 1].map(() => { const d = put(G, 'duck', { x: 0, y: WY, z: 116, color: 0xffb41e, pure: 0.5, solid: false, fine: 1, cast: false }); d.visible = false; return d; }), others: [D.duck, D.duck2], last: D.st[2], y: WY });
   },
 
   start(G) { G.tell('a', 'Hold the power button: you are <b>hot</b>. Melt the <b>ice</b>!', { tag: 'FOXINO' }); G.tell('b', 'You are <b>cold</b>. Make a way over the <b>water</b>!', { tag: 'ROB' }); },
 
-  power(G, who, on) { G.data.on[who] = on; G.pose(who, on ? 'hold' : ''); if (on && who === 'b') G.sfx.click(); },
+  power(G, who, on) { G.data.on[who] = on; G.pose(who, on ? 'hold' : ''); if (G.snd.power) G.snd.power(who === 'a' ? 'hot' : 'cold', on, who); else if (on && who === 'b') G.sfx.click(); },
 
   update(G, dt) {
     const D = G.data, T = G.T; D.st.forEach((s) => s.update(dt)); D.gold.update(dt);
@@ -136,7 +153,7 @@ export default {
     const f = D.fall, u = f.on ? Math.min(1, (T - f.from) / 0.3) : 0, late = f.on && f.until - T < 2.5; if (f.on) f.L.forEach((m, i) => { const q = i ? ease(u * 1.6 - i * 0.2) : 1; m.scale.set(0.2 + 0.8 * q, 1, 0.2 + 0.8 * q); m.rotation.y = late ? 0.02 * Math.sin(T * 30 + i) : 0; }); else { f.s.scale.x = f.s.scale.z = 1 + 0.08 * Math.sin(T * 17); if (tick && R() < 0.5) P.add(f.x, TOP + 0.15, f.z, (R() - 0.5) * 3, 1.5, (R() - 0.5) * 3, LOOK.spray, 0.13, 0.4, { g: 6, k: 0.6 }); }
     const b = D.bowl; b.w.visible = !!b.full; if (b.full && tick) { const hot = T < b.until; if (hot) { const a = R() * 6.28, r = 1.15 + 0.4 * R(); P.add(b.x + Math.cos(a) * r, 0.2, b.z + Math.sin(a) * r, 0, 5 + R(), 0, LOOK.steam, 0.36, 0.95, { grow: 2, soft: 1, k: 0.85 }); if (R() < 0.4) P.add(b.x + Math.cos(a) * r, 0.2, b.z + Math.sin(a) * r, 0, 4 + R(), 0, 0xc8d4ff, 0.07, 1.1, { k: 0.7 }); } else if (b.heat > 0.1 && R() < 0.6) P.add(b.x + (R() - 0.5) * 2, 0.2, b.z + (R() - 0.5) * 2, 0, 1.6, 0, LOOK.steam, 0.2, 0.5, { grow: 1.6, soft: 1, k: 0.5 }); }
     const q = D.pan, hot = T > q.until; q.hot += ((hot ? 1 : 0) - q.hot) * Math.min(1, dt * 3); q.glow.set(0.12 + 0.6 * q.hot); q.top.material.color.set(H.panCold).lerp(q.c.copy(D.k1).lerp(D.k2, 0.35 + 0.35 * Math.sin(T * 5)), q.hot); if (tick && hot && R() < 0.35) P.add(q.x + (R() - 0.5) * 4, 0, q.z + (R() - 0.5) * 4, 0, 1.3, 0, LOOK.warmAir, 0.09, 0.8, { grow: 1.4, k: 0.7 }); if (tick && q.cold > 0.05 && R() < 0.7) P.add(q.x + (R() - 0.5) * 4, 0, q.z + (R() - 0.5) * 4, 0, 2.4, 0, LOOK.steam, 0.26, 0.7, { grow: 2, soft: 1, k: 0.5 });
-    for (const g of D.glass) { if (g.at < 0) continue; const t = T - g.at, fill = ease((t - 0.25) / 1.7); g.w.visible = fill > 0.01; g.w.scale.y = Math.max(0.001, fill); g.glow.set(0.42 * fill); g.s.visible = t > 0.1 && t < 2.1; const y = g.y + 1.1 + 10 * fill; g.s.position.y = y; g.s.scale.set(1 + 0.06 * Math.sin(T * 19), Math.max(0.01, g.spout - y), 1); g.t.userData.move.cold.rotation.y = 2.4 * ease(t * 3); if (tick && t < 2) P.add(g.x + (R() - 0.5) * 3, y, g.z + (R() - 0.5) * 3, 0, 2.5, 0, LOOK.spray, 0.26, 0.5, { g: 6, k: 0.6 }); }
+    D.fillT.value = T % 600; for (const g of D.glass) { if (g.at < 0) continue; const t = T - g.at, fill = ease((t - 0.25) / 1.7); g.w.visible = fill > 0.01; g.w.scale.y = Math.max(0.001, fill); g.glow.set(0.42 * fill); g.s.visible = t > 0.1 && t < 2.1; const y = g.y + 1.1 + 10 * fill; g.s.position.y = y; g.s.scale.set(1 + 0.06 * Math.sin(T * 19), Math.max(0.01, g.spout - y), 1); g.t.userData.move.cold.rotation.y = 2.4 * ease(t * 3); if (tick && t < 2) P.add(g.x + (R() - 0.5) * 3, y, g.z + (R() - 0.5) * 3, 0, 2.5, 0, LOOK.spray, 0.26, 0.5, { g: 6, k: 0.6 }); }
     const br = D.brush; if (br.up) { const v = ease((T - br.up) / 0.9); br.position.set(0.2 + 7 * v, ROOF + 5 * Math.sin(v * Math.PI) - 9 * v * v, 47.2); br.rotation.z = -2.2 * v; if (v >= 1) br.visible = false; }
     D.duck.position.y = WY - 1.6 + 0.25 * Math.sin(T * 1.1); D.duck.rotation.z = 0.05 * Math.sin(T * 0.9); D.duck2.position.y = WY - 1.1 + 0.2 * Math.sin(T * 1.4 + 1); for (const w of ['a', 'b']) if (D['sl' + w] && tick && R() < 0.8) P.add(G.P[w].pos.x + (R() - 0.5), G.P[w].pos.y + 0.1, G.P[w].pos.z - 0.4, (R() - 0.5) * 2, 1.6, -1, LOOK.spray, 0.13, 0.5, { grow: 1.4, k: 0.6 });
     P.update(dt);

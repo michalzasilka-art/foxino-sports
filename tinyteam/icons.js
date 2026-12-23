@@ -1,5 +1,5 @@
 // TINY TEAM · small pictures drawn by code (23 Dec 2026, Coder 3): the eight levels, the powers, the two heads, star, lock, bell. No files, no letters in them.
-//   import { icon, drawIcon, ICONS } from './icons.js?v=2';
+//   import { icon, drawIcon, ICONS } from './icons.js?v=3';
 //   el.appendChild(icon('rope', 48));          a canvas, sharp on every screen (48 = its size on the page)
 //   drawIcon(g, 'duck', x, y, size);           into a canvas of your own: x, y = its middle
 // Levels: breakfast sink search train duck fan plane clock · powers: rope spring hot cold torch lantern magnet switch speed paddleL paddleR net bubble glue wind steer updown all
@@ -52,8 +52,8 @@ export const ICONS = {
 export function drawIcon(g, name, x, y, size) { const f = ICONS[name]; if (!f) return false; g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 100, size / 100); f(g); g.restore(); return true; }
 const MADE = new Map();
 export function icon(name, size = 40) {
-  const px = Math.ceil(size * Math.min(3, window.devicePixelRatio || 1)), key = name + px; let src = MADE.get(key); if (!src) { src = document.createElement('canvas'); src.width = src.height = px; drawIcon(src.getContext('2d'), name, px / 2, px / 2, px); MADE.set(key, src); }
-  const c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(src, 0, 0); c.style.width = c.style.height = size + 'px'; c.className = 'tt-ic'; c.setAttribute('aria-hidden', 'true'); return c;
+  const px = Math.ceil(size * Math.min(3, window.devicePixelRatio || 1)), key = name + px; let src = MADE.get(key); if (!src) { src = document.createElement('canvas'); src.width = src.height = px; drawIcon(src.getContext('2d', { willReadFrequently: true }), name, px / 2, px / 2, px); MADE.set(key, src); }
+  const c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d', { willReadFrequently: true }).drawImage(src, 0, 0); c.style.width = c.style.height = size + 'px'; c.className = 'tt-ic'; c.setAttribute('aria-hidden', 'true'); return c;
 }
 // the same as html (the buttons and cards of the core take a string)
 export const iconHtml = (name, size = 96) => `<img alt="" width="24" height="24" src="${icon(name, size).toDataURL()}">`;

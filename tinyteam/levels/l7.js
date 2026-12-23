@@ -3,13 +3,14 @@
 // The way runs along +z: garden table with a word gate, flight (drops, big flowers, hedge, wind from the side, hedge), a stone wall to land on (contest, word gate, the second plane), flight (paper birds, wind from below, hedges), the little house.
 // Where the plane is: z = one formula of G.T, changed only by events, so it is the same on both devices. x belongs to Foxino's device, y to Rob's: each one works out his own and reads the other one from the partner's place.
 // The look (MAGIC.md): the garden at night under the northern lights: glowing mushrooms, fireflies, big flowers with a light in their heart, strings of lights. The plane carries two lanterns and leaves two ribbons of stars; after the landing it flies away by itself.
-import { batch, puffs, drops, sections, lampion, rug, ease, clamp as cl } from '../things.js?v=9';
-import { LIGHT, string, floorMaterial, mushroom } from '../look.js?v=4';
-import { makeClay } from '../clay.js?v=4';
+import { batch, puffs, drops, sections, lampion, rug, ease, clamp as cl } from '../things.js?v=10';
+import { LIGHT, string, floorMaterial, mushroom } from '../look.js?v=5';
+import { makeClay } from '../clay.js?v=5';
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { ring, rng } from '../words.js?v=6';
-import { part } from '../parts.js?v=6';
-import { WHO } from '../ui.js?v=6';
+import { ring, rng } from '../words.js?v=7';
+import { part } from '../parts.js?v=7';
+import { WHO } from '../ui.js?v=7';
+import * as ends from '../ends.js?v=1';
 import { LOOK, KIND } from '../tones.js?v=4';
 const SLOW = '<svg viewBox="0 0 24 24"><path d="M4 11a8 7 0 0 1 16 0c-1.500-1.300-3-1.300-4 0-1.200-1.300-2.800-1.300-4 0-1.200-1.300-2.800-1.300-4 0-1-1.300-2.500-1.300-4 0zM5 12l6 8M19 12l-6 8M12 12v8" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const WING = new THREE.Vector3(), H = LOOK.garden, SIZE = 0.45, SEAT = { a: 0.75, b: -1.05 }, SIT = 1.42, WIN = 3, GAPX = 7.4, XX = 9.4, YY = [2.4, 11.4], ASK = 64;
@@ -48,7 +49,7 @@ export default {
     const go = () => { G.tell('a', 'Sit on the <b>paper plane</b> with Rob. You steer <b>left</b> and <b>right</b>!', { tag: 'ALL ABOARD' }); G.tell('b', 'Sit on the <b>paper plane</b> with Foxino. You steer <b>up</b> and <b>down</b>!', { tag: 'ALL ABOARD' }); }; D.g1.then(go); D.g2.then(go);
 
     // ----- the planes (one for each flight)
-    D.plane = LEGS.map((l, i) => { const g = new T.Group(), m = part('paperplane', { size: SIZE, lite: 1 }); m.rotation.y = -Math.PI / 2; g.rotation.order = 'YXZ'; g.add(m); m.traverse((q) => { if (q.isMesh) { q.castShadow = true; q.userData.noCast = false; } }); { const c = makeClay({ thin: 0.6 }); for (const s of [-1, 1]) lampion(c, { x: s * 2.7, y: 0.42, z: -2.75, s: 0.42 }); g.add(c.mesh({ cast: false, name: 'lanterns' })); g.userData.glow = [-1, 1].map(() => MG.glow({ size: 3, color: 0xffb45c, k: 0.75, y: -99, pull: 0.5 })); } G.add(g); g.position.set(0, l.y, l.z); g.userData.keep = true; g.userData.i = i; g.userData.dock = G.box({ x: 0, y: l.y, z: l.z + 0.1, w: 4.4, h: 1.15, d: 5.4, mesh: false, cam: false, safe: false }); return g; });   // (dock: nobody walks under the wings)
+    G.add(new THREE.Object3D()).addEventListener('removed', () => { for (const w of ['a', 'b']) G.FIG[w].root.rotation.z = 0; }); D.plane = LEGS.map((l, i) => { const g = new T.Group(), m = part('paperplane', { size: SIZE, lite: 1 }); m.rotation.y = -Math.PI / 2; g.rotation.order = 'YXZ'; g.add(m); m.traverse((q) => { if (q.isMesh) { q.castShadow = true; q.userData.noCast = false; } }); { const c = makeClay({ thin: 0.6 }); for (const s of [-1, 1]) lampion(c, { x: s * 2.7, y: 0.42, z: -2.75, s: 0.42 }); g.add(c.mesh({ cast: false, name: 'lanterns' })); g.userData.glow = [-1, 1].map(() => MG.glow({ size: 3, color: 0xffb45c, k: 0.75, y: -99, pull: 0.5 })); } G.add(g); g.position.set(0, l.y, l.z); g.userData.keep = true; g.userData.i = i; g.userData.dock = G.box({ x: 0, y: l.y, z: l.z + 0.1, w: 4.4, h: 1.15, d: 5.4, mesh: false, cam: false, safe: false }); return g; });   // (dock: nobody walks under the wings)
     D.fly = null; D.x = 0; D.y = 6; D.vx = D.vy = 0; const F = D.F = { z0: LEGS[0].z, v0: 0, V: 0, K: 1.6, t0: 0 }; F.z = (t) => { const u = Math.max(0, t - F.t0); return F.z0 + F.V * u + (F.v0 - F.V) * (1 - Math.exp(-F.K * u)) / F.K; }; F.v = (t) => F.V + (F.v0 - F.V) * Math.exp(-F.K * Math.max(0, t - F.t0));
 
     // ----- the hedges: a green wall with three round windows, a coloured ring round each, over it the word (one player sees it) or ? (the other one)
@@ -92,11 +93,11 @@ export default {
 
     // ----- the side contest on the wall: who catches more lights
     { const n = 7, L = Array.from({ length: n }, () => ({ x: 0, z: 0, no: 0, sent: -9, on: 0 })), m = new T.InstancedMesh(new T.SphereGeometry(0.17, 8, 6), G.mat(KIND.sky, { color: H.bug, keep: 1 }), n), halo = L.map(() => MG.glow({ size: 1.7, color: H.bug, k: 0.0001, y: -99 })), X = new T.Object3D(); m.frustumCulled = false; m.count = 0; m.userData.noCast = true; G.add(m); D.bugs = { L, m, X, halo }; const place = (l, seed) => { const R = rng(seed); l.x = -4.6 + 9.2 * R(); l.z = 185.5 + 6 * R(); };
-      D.duel = G.duel({ x: -4, y: 7, z: 184.4, name: 'CATCH THE LIGHTS', how: 'Touch a light to catch it!', secs: 20, start() { L.forEach((l, i) => { l.no = 0; l.on = G.T; place(l, 31 + i * 7); }); m.count = n; }, end() { m.count = 0; for (const h of halo) h.set(0.0001); }, update() { for (const w of ['a', 'b']) { const p = G.P[w].pos; if (G.mine(w)) L.forEach((l, i) => { if (G.T - l.sent > 0.5 && G.T - l.on > 0.25 && Math.hypot(p.x - l.x, p.z - l.z) < 0.75) { l.sent = G.T; G.emit('bug', { i, w, no: l.no }); } }); } } });
-      G.on('bug', ({ i, w, no }) => { const l = L[i]; if (l.no !== no || !D.duel.on) return; l.no++; l.on = G.T; D.duel.add(w); G.sfx.pick(); for (let k = 0; k < 6; k++) D.P.add(l.x, 8, l.z, Math.cos(k) * 2, 1.5, Math.sin(k) * 2, H.bug, 0.1, 0.4, { g: 4 }); place(l, 31 + i * 7 + l.no * 101); }); }
+      D.duel = G.duel({ x: -4, y: 7, z: 184.4, name: 'CATCH THE LIGHTS', how: 'Touch a light to catch it!', look: [0, 190], secs: 20, start() { L.forEach((l, i) => { l.no = 0; l.on = G.T; place(l, 31 + i * 7); }); m.count = n; }, end() { m.count = 0; for (const h of halo) h.set(0.0001); }, update(d) { L.forEach((l, i) => { for (const w of d.near(l.x, l.z)) { const p = G.P[w].pos; if (G.T - l.on > 0.25 && Math.hypot(p.x - l.x, p.z - l.z) < 0.75) d.touch(`${i}:${l.no}`, w, 'bug', { i, no: l.no }); } }); } });
+      D.duel.got.bug = ({ i, w, no, at }) => { const l = L[i]; if (l.no !== no || !D.duel.on) return; l.no++; l.on = at; D.duel.add(w); G.sfx.pick(); for (let k = 0; k < 6; k++) D.P.add(l.x, 8, l.z, Math.cos(k) * 2, 1.5, Math.sin(k) * 2, H.bug, 0.1, 0.4, { g: 4 }); place(l, 31 + i * 7 + l.no * 101); }; }
 
     // ----- what happens on both devices
-    G.on('board', ({ leg, t }) => { if (D.fly) return; D.fly = { leg, mode: 'board', t }; const l = LEGS[leg]; D.x = 0; D.y = l.y; D.vx = D.vy = 0; for (const r of D.wing) r.clear(); Object.assign(F, { z0: l.z, v0: 0, V: 0, t0: t }); G.free(D.plane[leg].userData.dock); for (const w of ['a', 'b']) { const p = G.P[w].pos, seat = { x: 0, y: l.y + SIT, z: l.z + SEAT[w] }; G.speed(w, 0); G.pose(w, 'sit'); G.pull(w, { x: p.x * 0.8, y: l.y + 3.1, z: Math.min(p.z + 0.4, l.z) }, { speed: 9, done: () => G.pull(w, seat, { speed: 9 }) }); } G.tell('a', null); G.tell('b', null); });
+    G.on('board', ({ leg, t }) => { if (D.fly) return; D.fly = { leg, mode: 'board', t }; const l = LEGS[leg]; D.x = 0; D.y = l.y; D.vx = D.vy = 0; for (const r of D.wing) r.clear(); Object.assign(F, { z0: l.z, v0: 0, V: 0, t0: t }); G.free(D.plane[leg].userData.dock); for (const w of ['a', 'b']) { const p = G.P[w].pos, seat = { x: 0, y: l.y + SIT, z: l.z + SEAT[w] }; G.speed(w, 0); G.pose(w, 'sit'); const go = () => G.pull(w, { x: p.x * 0.8, y: l.y + (w === 'a' ? 3.1 : 4.6), z: w === 'a' ? Math.min(p.z + 0.4, l.z) : seat.z }, { speed: 10, done: () => G.pull(w, seat, { speed: 10 }) }); if (w === 'a') go(); else G.pull(w, { x: p.x, y: p.y + 2.6, z: p.z }, { speed: 10, done: go }); }   /* (Rob first goes up and comes down behind Foxino: they do not fly through each other) */ G.tell('a', null); G.tell('b', null); });
     G.on('off', ({ t }) => { const f = D.fly; if (!f) return; f.mode = 'fly'; f.off = t; Object.assign(F, { z0: LEGS[f.leg].z, v0: 0, V, K: 0.9, t0: t }); G.view.dist = 9.4; G.view.high = 1.9; G.view.pitch = 0.24; if (!f.leg) { G.say('a', 'You steer LEFT and RIGHT!', 2200); G.say('b', 'You steer UP and DOWN!', 2200); } G.sfx.star(0); });
     G.on('slow', ({ on, z, v, t }) => { if (!D.fly || D.fly.mode !== 'fly') return; D.fly.slow = on; Object.assign(F, { z0: z, v0: v, V: on ? 1.6 : V, K: 1.8, t0: t }); });
     G.on('land', ({ x, y, z, t }) => { const f = D.fly; if (!f || f.mode === 'land') return; Object.assign(f, { mode: 'land', t, x, y, z }); });
@@ -104,12 +105,12 @@ export default {
     G.on('pass', ({ i, k, z, t }) => { const h = D.hedge[i], w = h.W[k]; if (h.state !== 'ask') return; const at = { x: w ? w.x : D.x, y: w ? w.y : D.y, z: h.z };
       if (w && k === h.q.correct) { h.state = 'open'; h.at = t; G._answer(h.q, true, h.reader); G.points(h.tries ? 40 : 100, at); G.sfx.star(1); G.fx.confetti(new T.Vector3(at.x, at.y + 1.4, at.z + 2), 0.9, 22); for (const p of ['a', 'b']) G.say(p, `${h.q.right || h.q.words[k].text}!`, 1300); see(h); cards(null); G.quiet = false; return; }
       Object.assign(F, { z0: z, v0: -12, V, K: 0.45, t0: t }); D.fly.slow = false; D.fly.back = t; G.sfx.aww(); if (w) { h.tries++; if (h.tries === 1) G._answer(h.q, false, h.reader); w.shut.visible = true; w.no = 1; see(h); G.lose(5, at); for (const p of ['a', 'b']) G.say(p, `No, not "${h.q.words[k].text}".`, 1700); cards(h); } else for (const p of ['a', 'b']) G.say(p, 'Fly through a window!', 1700); });
-    G.on('home', () => { D.lit = G.T; G.points(300, { x: 0, y: 12, z: 378 }); G.fx.confetti(new T.Vector3(0, 14, 377), 1.5, 44); G.big('HOME!', 'You can fly!'); G.after(2.8, () => G.win()); });
-    B.done(); D.sec = sections(G, { ahead: 84, behind: 14 });
+    G.on('home', () => { D.lit = G.T; G.points(300, { x: 0, y: 12, z: 378 }); G.fx.confetti(new T.Vector3(0, 14, 377), 1.5, 44); G.big('HOME!', 'You can fly!', 1000); G.after(1.2, () => G.win()); });
+    B.done(); D.sec = sections(G, { ahead: 84, behind: 14 }); ends.l7(G, { plane: D.plane[1] });
   },
 
   start(G) { G.tell('a', null); G.tell('b', null); },
-  power(G, who, on) { G.data.on[who] = on; },
+  power(G, who, on) { G.data.on[who] = on; if (G.snd.power) G.snd.power('slow', on, who); },
 
   update(G, dt) {
     const D = G.data, T = G.T, F = D.F, f = D.fly, P = G.P; D.gold.update(dt);
@@ -146,6 +147,7 @@ export default {
 
   draw(G, rdt) {
     const D = G.data, T = G.T, P = D.P, R = Math.random, f = D.fly, F = D.F, MG = G.mag; D.go = (D.go || 0) + rdt; D.sec.update(); const tick = D.go > 0.03; if (tick) D.go = 0; let lit = null;
+    for (const w of ['a', 'b']) { const q = G.FIG[w].root, k = f && f.mode !== 'board' ? D.roll || 0 : 0; q.rotation.z = k; q.position.x -= Math.sin(k) * SIT; }   // (in a curve the plane leans: the two lean with it and stay on their seats)
     // the planes: a lantern at each wing, two ribbons of stars behind them. After the landing the plane goes home alone, up into the sky
     D.plane.forEach((g, i) => { const off = g.userData.off, u = off == null ? 0 : cl((T - off - 0.25) / 2.1, 0, 1), fly = f && f.leg === i && f.mode !== 'board'; if (u > 0) { const l = LEGS[i], e = u * u * (3 - u) / 2; g.position.set((i ? -13 : 9) * e, l.ty + 34 * e, l.to + 52 * e); g.rotation.set(-0.7 * Math.min(1, u * 3), (i ? -0.24 : 0.17) * Math.min(1, u * 3), (i ? 0.3 : -0.3) * Math.sin(u * 3)); g.scale.setScalar(1 - 0.8 * e); } g.visible = u < 1; if (!i || !lit) if (g.visible && Math.abs(g.position.z - G.P.a.pos.z) < 26) lit = g; const moves = fly || (u > 0 && u < 1), k = g.scale.x;
       [-1, 1].forEach((s, j) => { WING.set(s * 2.7 * k, 0.86 * k, -2.75 * k).applyEuler(g.rotation).add(g.position); g.userData.glow[j].move(WING.x, WING.y, WING.z, g.visible ? 3 * k : 0); if (moves) { D.wing[j].add(WING.x, WING.y + 0.2, WING.z, rdt, 0.9); if (tick && R() < 0.8) P.add(WING.x + (R() - 0.5) * 0.3, WING.y + 0.2, WING.z - 0.4, (R() - 0.5) * 0.8, (R() - 0.5) * 0.6, F.v(T) * 0.2, H.trail[R() * 3 | 0], 0.1, 1.1, { grow: 0.3 }); } }); if (u >= 1 && !g.userData.gone) { g.userData.gone = true; for (const r of D.wing) r.clear(); MG.puff(g.position, { n: 8, size: 1.4, secs: 1 }); } });

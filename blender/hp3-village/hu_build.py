@@ -68,6 +68,12 @@ def slim(t):
     return t
 
 
+def near(t, name):
+    """the fine model without the faces that no lens of the game ever sees (hu_seen.py)"""
+    import hu_seen as S
+    return S.drop(t, name) if isinstance(t, L.Bag) and name in S.HAVE else t
+
+
 def cnt(t):
     return len(t.F) if isinstance(t, L.Bag) else (len(t['bag'].F) if t.get('bag') else 0) + sum(cnt(c) for c in t.get('kids', {}).values())
 
@@ -79,11 +85,11 @@ if __name__ == '__main__':
         info = {}
         P_ = GROUPS[g]()
         if os.environ.get('COUNT'):
-            print('COUNT', g, {k: [cnt(slim(b) if not q else b) for q, b in enumerate(d['levels'])] for k, d in P_.items()})
+            print('COUNT', g, {k: [cnt(near(slim(b), k) if not q else b) for q, b in enumerate(d['levels'])] for k, d in P_.items()})
             continue
         for name, d in P_.items():
             meta, lv = {k: v for k, v in d.items() if k != 'levels' and v is not None}, d['levels']
-            slim(lv[0])
+            near(slim(lv[0]), name)
             for q, b in enumerate(lv):
                 nm = name + ('_LOD%d' % q if q else '')
                 L.to_object(b, nm) if isinstance(b, L.Bag) else put(nm, b)
