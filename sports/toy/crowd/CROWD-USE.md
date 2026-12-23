@@ -5,7 +5,7 @@ There are two editions. New games take the second one: `toycrowd2.js`. The first
 # Second edition: people like good vinyl toys (branch fans2/h, 23 Dec 2026)
 
 ```js
-import { makeCrowd, loadFans, rows, bank, table, group, steps } from '/sports/toy/crowd/toycrowd2.js?v=2';
+import { makeCrowd, loadFans, rows, bank, table, group, steps } from '/sports/toy/crowd/toycrowd2.js?v=3';
 loadFans('summer', low);                     // optional, as early as you like: the pictures already come while the rest loads
 const CR = makeCrowd(E, seats, { toyMaterial, season: 'summer', colors: 'penalties', low });
 await CR.ready;                              // BEFORE the loading screen goes. Then nobody pops in. E needs E.scene and E.renderer

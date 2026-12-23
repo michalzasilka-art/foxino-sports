@@ -8,6 +8,7 @@ import sys
 
 import bpy
 import numpy as np
+from mathutils import Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -35,29 +36,63 @@ for n, t in TS.items():
     for v in VT:
         cells.append([f't:{n}', v, 128, 112, (0, .83), t['parts']])
 SIZE = dict(ua=(40, 76, 0, -.135), fa=(40, 84, .006, -.1727), th=(44, 84, 0, -.1427), sh=(56, 84, 0, -.1627), foam=(56, 80, .024, .145), flag=(88, 156, .215, .325), popcorn=(36, 52, 0, .045), scarf=(164, 36, 0, .03), binoculars=(40, 28, 0, 0), cup=(36, 44, 0, .04), bell=(40, 44, 0, .0))
-for n, ms in S.limbs().items():
+LIMBS = S.limbs()
+
+
+def placed(me, d, half=False):
+    """a copy of a piece somewhere else; half = what the game colours (mask 1) becomes .5, the third colour"""
+    q = me.copy()
+    q.transform(Matrix.Translation(d))
+    if half:
+        a = q.color_attributes['Msk'].data
+        M = np.empty(len(a) * 4, np.float32)
+        a.foreach_get('color', M)
+        M[0::4] *= .5
+        a.foreach_set('color', M)
+    return q
+
+
+for k, sh in (('long', 'sh_long'), ('shorts', 'sh_bare'), ('bare', 'sh_bare')):      # both legs in one picture: for people far away
+    LIMBS['pair_' + k] = [placed(me, (s * .088, 0, 0)) for s in (1, -1) for me in LIMBS['th_' + k]] + [placed(me, (s * .088, 0, -.28), SEASON == 'summer' and sh == 'sh_bare') for s in (1, -1) for me in LIMBS[sh]]
+SIZE['pa'] = (76, 128, 0, -.312)
+for n, ms in LIMBS.items():
     w, hh, cx, cz = SIZE[n[:2]]
-    for v in ((0, 90, 180) if n[:2] == 'sh' else (0,)):
+    for v in ((0, 90, 180) if n[:2] in ('sh', 'pa') else (0,)):
         cells.append([f'l:{n}', v, w, hh, (cx, cz), ms])
 for n, ms in S.things().items():
     w, hh, cx, cz = SIZE[n]
     cells.append([f'p:{n}', 0, w, hh, (cx, cz), ms])
 
-# ---------- shelves: the tallest first
-order = sorted(range(len(cells)), key=lambda i: (-cells[i][3], -cells[i][2]))
-shelves, at, top = [], {}, 0
-for i in order:
-    w, hh = cells[i][2] + 4, cells[i][3] + 4
-    for s in shelves:
-        if s[1] >= hh and s[2] + w <= WIDE:
-            break
-    else:
-        s = [top, hh, 0]
-        shelves.append(s)
-        top += hh
-    at[i] = (s[2] + 2, s[0] + 2)
-    s[2] += w
-HIGH = math.ceil(top / 64) * 64
+# the minis: a whole person in one small picture, for people of a few pixels. They are put together further down from the pictures of the pieces
+MINI, MW, MH = 6, 28, 56
+for h in HS:
+    for v in (0, 45, 200, 245):                                    # arms down, and (200 +) arms up
+        cells.append([f'm:{h.name}', v, MW, MH, (0, MH / 2 / PPM), []])
+
+# ---------- the packing: every piece goes into the free field it fits best; the lowest sheet that holds them all (phones: 2048 x 1744 are 8 MB at half the size)
+def pack(high):
+    free, at = [(0, 0, WIDE, high)], {}
+    for i in sorted(range(len(cells)), key=lambda i: (-cells[i][3], -cells[i][2])):
+        w, h = cells[i][2] + 4, cells[i][3] + 4
+        fit = [(min(F[2] - w, F[3] - h), F[1], F[0]) for F in free if F[2] >= w and F[3] >= h]
+        if not fit:
+            return None
+        _, y, x = min(fit)
+        at[i] = (x + 2, y + 2)
+        new = []
+        for (a, b, c, d) in free:
+            if x >= a + c or x + w <= a or y >= b + d or y + h <= b:
+                new.append((a, b, c, d))
+                continue
+            new += [q for q in ((a, b, x - a, d), (x + w, b, a + c - x - w, d), (a, b, c, y - b), (a, y + h, c, b + d - y - h)) if q[2] > 3 and q[3] > 3]
+        new = list(set(new))
+        free = [p for p in new if not any(q != p and q[0] <= p[0] and q[1] <= p[1] and q[0] + q[2] >= p[0] + p[2] and q[1] + q[3] >= p[1] + p[3] for q in new)]
+    return at
+
+
+HIGH = 1600
+while not (at := pack(HIGH)):
+    HIGH += 8
 print('FANS sheet', WIDE, 'x', HIGH, len(cells), 'cells,', round(sum(c[2] * c[3] for c in cells) / WIDE / HIGH, 2), 'full')
 
 # ---------- the scene: one lens looks along +Y, one metre = PPM pixels
@@ -153,9 +188,79 @@ for i, (n, v, w, hh, (cx, cz), _) in enumerate(cells):
         continue
     x, y = at[i]
     z = cz + (hh / 2 - np.arange(hh) - .5) / PPM
-    k = {'ua': np.clip((z + .09) / .06, 0, 1), 'th': z * 0, 'fa': np.clip((-.05 - z) / .08, 0, 1), 'sh': np.clip((-.05 - z) / .08, 0, 1)}[n[2:4]]
+    k = {'ua': np.clip((z + .09) / .06, 0, 1), 'th': z * 0, 'fa': np.clip((-.05 - z) / .08, 0, 1), 'sh': np.clip((-.05 - z) / .08, 0, 1), 'pa': z * 0 + 1}[n[2:4]]
     q = nrm[y:y + hh, x:x + w, 2]
     nrm[y:y + hh, x:x + w, 2] = .5 + (q - .5) * k[:, None]
+# ---------- the minis. Three colours of the game are enough: the coat (1), hair or hat (.5); skin, legs and shoes are painted in
+WHERE = {(c[0], c[1]): i for i, c in enumerate(cells)}
+LIN = lin * tint
+unhex = lambda c: np.array([(q / 12.92 if q <= .04045 else ((q + .055) / 1.055) ** 2.4) for q in ((c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255)])
+WH = np.ones(3)
+
+
+def lay(M, name, v, ox, oz, turn=0.0, k=1.0, zero=WH, mid=WH, one=WH, to=(0, .5, 1)):
+    """lays the picture of a piece on the big canvas M: its own middle at (ox, oz), turned and k times as big; zero / mid / one: paint for the parts of mask 0, .5, 1; to: their new masks"""
+    i = WHERE[(name, v)]
+    x, y = at[i]
+    w, hh, (cx, cz) = cells[i][2], cells[i][3], cells[i][4]
+    H, W = M.shape[:2]
+    X, Z = np.meshgrid((np.arange(W) + .5 - W / 2) / PPM - ox, (H - np.arange(H) - .5) / PPM - oz)
+    c, s = math.cos(turn), math.sin(turn)
+    sx, sy = np.floor(w / 2 + ((X * c + Z * s) / k - cx) * PPM).astype(int), np.floor(hh / 2 - ((-X * s + Z * c) / k - cz) * PPM).astype(int)
+    ok = (sx >= 0) & (sx < w) & (sy >= 0) & (sy < hh)
+    sx, sy = x + np.clip(sx, 0, w - 1), y + np.clip(sy, 0, hh - 1)
+    a, m, n = al[sy, sx] * ok, msk[sy, sx, 0], nrm[sy, sx] * 2 - 1
+    w1, w0 = np.clip(m * 2 - 1, 0, 1), np.clip(1 - m * 2, 0, 1)
+    wm = 1 - w1 - w0
+    new = np.concatenate([LIN[sy, sx] * (w0[..., None] * zero + wm[..., None] * mid + w1[..., None] * one), (n[..., 0] * c - n[..., 2] * s)[..., None], (n[..., 0] * s + n[..., 2] * c)[..., None], (w0 * to[0] + wm * to[1] + w1 * to[2])[..., None]], -1)
+    M[..., :6] = M[..., :6] * (1 - a[..., None]) + new * a[..., None]
+    M[..., 6] = M[..., 6] * (1 - a) + a
+
+
+HATTY = {}
+for j, h in enumerate(HS):
+    i = WHERE[(f'h:{h.name}', 0)]
+    x, y = at[i]
+    top = slice(y + 8, y + 48), slice(x, x + 128)
+    HATTY[h.name] = int((msk[top][..., 0] * (al[top] > .5) > .75).sum() > .45 * (al[top] > .5).sum())
+    tn = [n for n in TS if not h.old or n in ('cardigan', 'polo', 'shirt', 'wrap', 'toggle', 'parka', 'jumper')]
+    tn = tn[j * 3 % len(tn)]
+    T, skin, cold = TS[tn], unhex(h.skin), SEASON == 'winter'
+    legs, hand = unhex((0x3f62b4, 0x2b2f5c, 0x4a3f86, 0x34507e)[j % 4]), unhex((0xff8a3c, 0x2fb8a6, 0xffd23e, 0xf6f2ff)[j % 4]) if cold else skin
+    hair = unhex(h.hairs[0] if h.hairs else 0x5a3a2a)
+    kind = {'shorts': 'shorts', 'bare': 'bare'}.get(T['legs'], 'long')
+    hs = 1.2 if h.kid else 1.0
+    for v in (0, 45):
+        for up in (0, 200):
+            M = np.zeros((MH * MINI, MW * MINI, 7), np.float32)
+            c = math.cos(math.radians(v))
+            lay(M, f'l:pair_{kind}', 0, 0, .66, zero=WH if kind == 'long' else hand if cold else skin, one=legs, to=(0, 0, 0))
+            lay(M, f'{"j" if up else "h"}:{h.name}', (60 if v else 0) if up else 60 if v else 0, 0, 1.12 + .245 * hs, k=hs, mid=hair if HATTY[h.name] else WH, to=(0, 0, .5) if HATTY[h.name] else (0, .5, 1))
+            lay(M, f't:{tn}', v, 0, 0, to=(0, 1, 1))
+            for s in (1, -1):
+                k, t1, t2 = (1.16, math.pi - (.10 + .42 * c), math.pi + .06 * c) if up else (1.0, .20 * c, .06 * c)
+                S = (s * .2 * c, 1.015 + (.05 if up else 0))
+                El = (S[0] + .26 * k * math.sin(t1) * s, S[1] - .26 * k * math.cos(t1))
+                sl = 'long' if T['sleeve'] == 'long' else 'short'
+                lay(M, f'l:ua_{sl}', 0, *S, turn=t1 * s, k=k, zero=skin)
+                lay(M, f'l:fa_{"long" if sl == "long" else "bare"}', 0, *El, turn=t2 * s, k=k, zero=hand if sl == 'long' else skin)
+            # six pixels become one; of the three masks the one that covers most of them wins, so that no line of a wrong colour runs along an edge
+            B = M.reshape(MH, MINI, MW, MINI, 7).transpose(0, 2, 1, 3, 4).reshape(MH, MW, MINI * MINI, 7)
+            a = B[..., 6]
+            m = B[..., 5] / np.maximum(a, 1e-4)
+            K = np.stack([a * (np.abs(m - q) < .25) for q in (0, .5, 1)], -1)
+            best = K.sum(2).argmax(-1)
+            W9 = np.take_along_axis(K, best[..., None, None], -1)[..., 0]
+            i = WHERE[(f'm:{h.name}', v + up)]
+            x, y = at[i]
+            cut = slice(y, y + MH), slice(x, x + MW)
+            al[cut] = a.mean(2)
+            aa[cut] = np.clip(srgb((B[..., :3] / np.maximum(a, 1e-4)[..., None] * W9[..., None]).sum(2) / np.maximum(W9.sum(2), 1e-4)[..., None]), 0, 1)
+            nn = B[..., 3:5].sum(2) / np.maximum(a.sum(2), 1e-4)[..., None]
+            nrm[cut] = np.stack([nn[..., 0] * .5 + .5, nn[..., 0] * 0 + .5, nn[..., 1] * .5 + .5], -1)
+            msk[y:y + MH, x:x + MW, 0] = best * .5
+print('FANS minis with a hat', HATTY)
+a_out = np.concatenate([aa * al[..., None], np.maximum(al, 1 / 255)[..., None]], -1)
 q, w = spread(np.stack([nrm[..., 0], nrm[..., 2], msk[..., 0]], -1), al)        # x = right, z = up
 q[w == 0] = (.5, .5, 0)
 b_out = np.concatenate([np.clip(q, 0, 1), np.ones((HIGH, WIDE, 1))], -1)
@@ -197,7 +302,7 @@ for i, (n, v, w, hh, c, _) in enumerate(cells):
     o = J['box'].get(k, [0, 999, -999])
     J['box'][k] = [max(o[0], min(b[0], w / 2)), min(o[1], max(b[1], -hh / 2)), max(o[2], min(b[2], hh / 2))]
 J['box'] = {k: [round(q / PPM, 4) for q in b] for k, b in J['box'].items()}
-J['mid'] = {c[0]: list(c[4]) for c in cells if c[0][0] in 'lp'}
+J['mid'] = {c[0]: list(c[4]) for c in cells if c[0][0] in 'lpm'}
 
 
 def half(i, z):
@@ -210,7 +315,7 @@ def half(i, z):
 wide = {c[0][2:] + str(c[1]): (half(i, .90), half(i, .63)) for i, c in enumerate(cells) if c[0][:2] == 't:'}
 J['torsos'] = {n: [t['sleeve'], t['legs']] + [round(q, 4) for q in (wide[n + '0'][0], wide[n + '0'][1], wide[n + '90'][0] / wide[n + '0'][0], wide[n + '90'][1] / wide[n + '0'][1])] for n, t in TS.items()}
 print('FANS bodies', J['torsos'])
-J['heads'] = {h.name: [h.skin, int(h.kid), int(h.old), h.hairs] for h in HS}
+J['heads'] = {h.name: [h.skin, int(h.kid), int(h.old), h.hairs, HATTY[h.name]] for h in HS}
 json.dump(J, open(os.path.join(OUT, SEASON + '.json'), 'w'), separators=(',', ':'))
 
 # ---------- a lit picture to look at: team colour violet, sun from the upper left

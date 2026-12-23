@@ -19,7 +19,7 @@ mix = lambda a, b, k: a + (b - a) * k[:, None]
 class Head:
     """parts = every mesh of the head; calm / cheer = the two mouths"""
 
-    def __init__(self, name, skin, hair, kid=False, blush=0xff8a80, freckles=False, eye=INK, seed=1, lash=False, old=False, ears=True):
+    def __init__(self, name, skin, hair, kid=False, blush=0xff8a80, freckles=False, eye=INK, seed=1, lash=False, old=False, ears=True, brow=None):      # brow = the colour of the brows of a head whose hair nobody sees
         self.name, self.skin, self.hair, self.kid, self.seed, self.old = name, skin, hair, kid, seed, old
         self.parts, self.calm, self.cheer = [], [], []
         rnd = np.random.default_rng(seed)
@@ -55,7 +55,7 @@ class Head:
                 q = [self.on(s * (ex + dx * big), ez + dz * big, .004)[0] for dx, dz in ((-.022, .034), (-.004, .046), (.018, .041), (.036, .03), (.048, .038))]
                 self.parts.append(plain('lash', [tube(q, [.004, .007, .0075, .006, .003], 8)], INK))
             q = [self.on(s * x, ez + .072 * big + z, .004)[0] for x, z in ((.042, .0), (.066, .013), (.092, .012), (.116, -.004))]
-            self.parts.append(plain('brow', [tube(q, [.0085, .0115, .0105, .006] if not old else [.013, .016, .014, .008], 10)], 0xc4c4c4, .5))
+            self.parts.append(plain('brow', [tube(q, [.0085, .0115, .0105, .006] if not old else [.013, .016, .014, .008], 10)], brow or 0xc4c4c4, 0 if brow else .5))
         q = [self.on(x, -.103 + .30 * x * x * 11, .0015)[0] for x in np.linspace(-.066, .066, 9)]
         self.calm.append(plain('smile', [tube(q, [.004, .0062, .007, .0072, .0074, .0072, .007, .0062, .004], 10)], 0x8e2f3f))
         self.calm.append(plain('dimple', [ell(self.on(s * .07, -.088, .001)[0], (.008, .005, .008), n=10, m=6) for s in (1, -1)], rgb_hex(rgb(skin) * np.array((.84, .62, .60)))))
@@ -274,7 +274,7 @@ def heads(only=None):
         ('yuki', S['light'], 'black dark pink teal', 'bob', [], dict(lash=True, ears=False)),
         ('max', S['light'], 'red blond brown black', 'quiff', ['shades'], dict()),
         ('ana', S['olive'], 'dark black chestnut', 'underlong', ['sunhat'], dict(lash=True, ears=False)),
-        ('nour', S['tan'], 'dark', None, ['scarfhead'], dict(lash=True, ears=False)),
+        ('nour', S['tan'], '', None, ['scarfhead'], dict(lash=True, ears=False, brow=0x4a2c22)),
         ('leo', S['brown'], 'black', 'under', ['capback'], dict(kid=True, blush=0xd86a5c)),
         ('raj', S['olive'], 'black grey dark', 'short', ['moustache'], dict()),
         ('ida', S['light'], 'blond chestnut ginger black', 'tail', ['visor'], dict(lash=True)),

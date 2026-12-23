@@ -17,7 +17,7 @@ import { QL } from '../perf.js?v=4';
 import { MP } from '../mp.js?v=3';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { makeStadium } from '../toy/toystad.js?v=1';
-import { makeCourt, C } from './tennis2world.js?v=4';
+import { makeCourt, C } from './tennis2world.js?v=5';
 import { makeFox, makeRobot, useRacket } from './tennis2fig.js?v=5';
 import { course, timeLeft } from './tennis2move.js?v=1';
 
