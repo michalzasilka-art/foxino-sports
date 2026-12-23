@@ -88,7 +88,7 @@ export function makeWater(E, C, o = {}) {
 }
 
 // the water's own picture, made here (256 px, no seam): red = nets of light (the way to the next cell's edge), green = soft spots for the foam, blue and alpha = small ripples
-function detail(THREE) {
+export function detail(THREE) {
   const S = 256, d = new Uint8Array(S * S * 4); let a = 5; const rnd = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
   const G = 9, pts = Array.from({ length: G * G }, (_, i) => [(i % G + 0.15 + 0.7 * rnd()) / G, (Math.floor(i / G) + 0.15 + 0.7 * rnd()) / G]), G2 = 22, p2 = Array.from({ length: G2 * G2 }, (_, i) => [(i % G2 + rnd()) / G2, (Math.floor(i / G2) + rnd()) / G2]);
   const near = (P, g, x, y) => { let m1 = 9, m2 = 9; const cx = Math.floor(x * g), cy = Math.floor(y * g); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const gx = cx + i, gy = cy + j, q = P[((gy + g) % g) * g + ((gx + g) % g)], dx = q[0] + Math.floor(gx / g) - x, dy = q[1] + Math.floor(gy / g) - y, r = Math.hypot(dx, dy) * g; if (r < m1) { m2 = m1; m1 = r; } else if (r < m2) m2 = r; } return [m1, m2]; };
