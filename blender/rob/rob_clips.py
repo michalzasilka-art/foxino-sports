@@ -245,6 +245,22 @@ def sad():
         start=s, ground=[(.62, 2.4)], face="sad", marks=dict(loopFrom=.8), swing=.6)
 
 
+def sad_up():
+    """gets up from his sulk: hands behind him, feet under him one after the other, head up, a short brave nod"""
+    s = {k: v[-1][1] for k, v in sad().ch.items()}
+    push = sym(H=("w", (.42, .20, -.30), (.35, -.62, -.70), (-.10, -.76, .64)), E=(.6, .2, -1))
+    return Clip("sad_up", 1.2, [
+        (0, {**s, **sym(K=(.35, .9, .4))}),
+        (.14, dict(hips=(0, .17, -.13), turn=(0, -16, 0), back=(0, 22, 0), head=(0, 12, 0), droop=50, **sym(H=("w", (.46, .34, -.02), (.2, -.95, -.2), (-.6, -.5, .3))))),
+        (.28, dict(hips=(0, .20, -.11), turn=(0, -8, 0), back=(0, 20, 0), head=(0, 2, 0), LF=("w", (.20, .05, .14), (14, 6, 0)), **push)),
+        (.42, dict(hips=(0, .29, -.13), turn=(0, 10, 0), back=(0, 20, 0), LF=("w", (.20, 0, .05), (16, 0, 0)), RF=("w", (-.20, .05, .16), (-14, 6, 0)), **push, **sym(K=(.35, .8, .6)))),
+        (.56, dict(hips=(0, .40, -.09), turn=(0, 30, 0), back=(0, 18, 0), head=(0, -14, 0), droop=20, RF=("w", (-.20, 0, .05), (-16, 0, 0)), **sym(H=("b", (.56, .74, .16), (.1, -.95, .2), (-.8, 0, .4)), E=(0, 0, 0)))),
+        (.76, dict(hips=(0, .60, -.01), turn=(0, 10, 0), back=(0, 4, 0), head=(0, -10, 0), droop=-6, **sym(F=("w", (.190, 0, .035), (14, 0, 0)), K=(.25, 0, 1)))),
+        (.88, dict(hips=(0, .668, 0), turn=(0, -2, 0), back=(0, -4, 0), head=(0, -8, 0), droop=0, **sym(H=("b", (.50, .66, .10), (.10, -1, .16), (-.9, 0, .5))))),
+        (1.02, dict(hips=(0, .655, 0), turn=(0, 1, 0), back=(0, 3, 0), head=(0, 10, 0))),
+        (1.2, STAND)], start=s, ground=[(0, .42)], face="sad", marks=dict(happy=.76))
+
+
 # ------------------------------------------------------------------ he shoots
 def run():
     T, n = .56, lambda t: t % 1.0
@@ -333,7 +349,7 @@ def make(which, only=()):
         m, u = miss(), up()
         add(m, m.mirrored("miss_R"), u, u.mirrored("up_R"))
         C["miss_R"].marks["up"] = "up_R"
-        add(oops(), wow(), sad(), run(), kick(), win())
+        add(oops(), wow(), sad(), sad_up(), run(), kick(), win())
     if which == "tennis":
         import rob_tennis
         add(*rob_tennis.clips())
