@@ -39,7 +39,7 @@ export function makePodium(E, o = {}) {
     async show(list, opt = {}) {
       POD.hide(); POD.list = list.slice(0, 4); n = Math.max(2, POD.list.length); POD.me = Math.max(0, POD.list.findIndex((e) => e.me)); POD.t = 0; POD.on = true; G.visible = true; burst = 0; pt = innerWidth < innerHeight; S = stage(n); for (let i = 0; i < 4; i++) if (i < POD.list.length) blobs.set(i, S[i][0], 0.012, 0, S[i][1] > 0 ? 1.25 : 0.7); else blobs.hide(i); for (const p of plates) if (p) p.m.visible = false;
       board.innerHTML = POD.list.map((e, i) => `<div class="r${i + 1}${e.me ? ' me' : ''}"><b>${i + 1}</b><img alt="" src="${pic(e.face || e.name)}"><span>${nameHTML(e.name)}</span>${e.val != null ? `<i>${esc(e.val)}</i>` : ''}</div>`).join(''); board.className = ''; document.body.classList.add('toypod'); E.slow = 1;
-      POD.list.forEach((e, i) => { const r = e.R; plate(i, e, S); if (!r) return; e._p = r.root.position.clone(); e._q = r.root.quaternion.clone(); e._v = r.root.visible; e._s = r.root.scale.x; r.root.scale.setScalar(e._s * (e.scale || 1)); r.root.visible = true; r.root.position.copy(W(S[i][0], S[i][1] + 0.005, 0.05)); r.root.rotation.set(0, G.rotation.y + (S[i][0] ? -Math.sign(S[i][0]) * 0.2 : 0), 0); r.play(i === 0 ? 'cheer' : POD.list.length === 2 ? 'sad' : 'idle'); e._next = 2 + i; });
+      POD.list.forEach((e, i) => { const r = e.R; plate(i, e, S); if (!r) return; e._p = r.root.position.clone(); e._q = r.root.rotation.clone();   /* (the three angles as they were: from a quaternion a half turn comes back as x = z = 180 degrees, and a game that then sets only y has him facing the wrong way) */ e._v = r.root.visible; e._s = r.root.scale.x; r.root.scale.setScalar(e._s * (e.scale || 1)); r.root.visible = true; r.root.position.copy(W(S[i][0], S[i][1] + 0.005, 0.05)); r.root.rotation.set(0, G.rotation.y + (S[i][0] ? -Math.sign(S[i][0]) * 0.2 : 0), 0); r.play(i === 0 ? 'cheer' : POD.list.length === 2 ? 'sad' : 'idle'); e._next = 2 + i; });
       E.snapCam && E.snapCam(); POD.camera(); await new Promise((res) => { skip = res; const t0 = E.T, tap = () => { if (POD.t > 2.4) done(); }, done = () => { removeEventListener('pointerdown', tap); skip = null; res(); }; addEventListener('pointerdown', tap); E.until(() => !POD.on || E.T - t0 > (opt.hold ?? o.hold ?? 6)).then(done); }); board.className = 'gone'; },
     update(rdt) {
       if (!POD.on) return; POD.t += rdt; POD.list.forEach((e, i) => { const r = e.R; if (!r) return; if (i && POD.list.length > 2 && POD.t > e._next) { e.up = !e.up; e._next = POD.t + (e.up ? 1.8 : 2.4 + i * 0.7); r.play(e.up ? 'cheer' : 'idle'); } if (r.tick) r.tick(rdt); });
@@ -48,7 +48,7 @@ export function makePodium(E, o = {}) {
     camera() {
       const as = innerWidth / innerHeight, i = POD.me, [sx, sh] = S[i], u = ease((POD.t - 1.4) / 1.5), fov = pt ? 46 : 38, th = Math.tan(fov * Math.PI / 360), half = n === 2 ? 1.5 : n === 3 || pt ? 2.25 : 3.0, mx = n === 4 && !pt ? 0.65 : 0, D = Math.max(half / (th * as), (pt ? 2.4 : 1.75) / th) * 1.02 + 0.75, drift = 0.25 * Math.sin(POD.t * 0.5), near = Math.max(3.1, 0.85 / (th * as));
       const a = V(sx + 0.95 - POD.t * 0.14, sh + 1.0, near), al = V(sx, sh + 0.92, 0), b = V(mx + drift, pt ? 2.5 : 1.75, D), bl = V(mx, pt ? 0.75 : 1.2, 0), p = a.lerp(b, u), l = al.lerp(bl, u); E.cam(W(p.x, p.y, p.z), W(l.x, l.y, l.z), 30, fov); E.focus = 8; },
-    hide() { if (skip) { const s = skip; skip = null; s(); } if (!POD.on && !G.visible) return; POD.on = false; G.visible = false; board.className = ''; document.body.classList.remove('toypod'); for (const e of POD.list) if (e.R && e._p) { const r = e.R.root; r.position.copy(e._p); r.quaternion.copy(e._q); r.visible = e._v; r.scale.setScalar(e._s); e._p = null; } POD.list = []; },
+    hide() { if (skip) { const s = skip; skip = null; s(); } if (!POD.on && !G.visible) return; POD.on = false; G.visible = false; board.className = ''; document.body.classList.remove('toypod'); for (const e of POD.list) if (e.R && e._p) { const r = e.R.root; r.position.copy(e._p); r.rotation.copy(e._q); r.visible = e._v; r.scale.setScalar(e._s); e._p = null; } POD.list = []; },
   });
   return POD;
 }
@@ -61,3 +61,4 @@ const CSS = `
 #podBoard img { width: 34px; height: 34px; object-fit: contain; } #podBoard span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #podBoard i { font-style: normal; font-variant-numeric: tabular-nums; }
 @media (min-aspect-ratio: 1/1) { #podBoard { display: none; } }
 `;
+export { CSS as podCss };

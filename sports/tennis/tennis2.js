@@ -4,12 +4,12 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { makeStage } from '../toy/toystage.js?v=1';
+import { makeStage } from '../toy/toystage.js?v=2';
 import { makeScreens, toyPage } from '../toy/toyui.js?v=1';
 import { toyWorld } from '../toy/toykit.js?v=4';
 import { makeToyFx } from '../toy/toyfx.js?v=5';
 import { makeFastAsk } from '../toy/toyask.js?v=3';
-import { makePodium } from '../toy/toypodium.js?v=1';
+import { makePodium } from '../toy/toypodium.js?v=2';
 import { nameHTML, nameReady } from '../toy/toyname.js?v=1';
 import { mountQuality } from '../quality-ui.js?v=1';
 import { QL } from '../perf.js?v=4';
@@ -17,7 +17,7 @@ import { MP } from '../mp.js?v=3';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { makeStadium } from '../toy/toystad.js?v=1';
 import { makeCourt, C } from './tennis2world.js?v=1';
-import { makeFox, makeRobot, useRacket } from './tennis2fig.js?v=1';
+import { makeFox, makeRobot, useRacket } from './tennis2fig.js?v=2';
 
 const $ = (id) => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, rand = (a, b) => a + Math.random() * (b - a);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
