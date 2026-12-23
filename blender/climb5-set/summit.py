@@ -11,6 +11,13 @@ import set_lib
 
 WORLD = True
 INFO, COUNT = {}, []
+LOW = False                                                    # set_kit.py: summit-low
+
+
+def pick(high, low):
+    return low if LOW else high
+
+
 ICE = {k: hexl(v) for k, v in dict(stone="#7f8db4", shade="#5a64a4", light="#d2def2", grass="#eaf1fb", grass_d="#a9c2ea", grass_l="#ffffff").items()}
 LANES = (1.7, -1.7, 4.65, -4.65)
 SUN = V3((-.35, .52, -.78)).normalized()                       # X, y, d: from behind the horn
@@ -64,8 +71,8 @@ def mountain():
     G.D = -smax(-G.D, -f, .12)
     G.blur(1)
     hid = lambda P: (P[:, 2] < -17.6) | (P[:, 1] < -4.7)
-    a = rock_mesh(W, 2300, hid, pal=ICE)
-    b = cushion_mesh(W, G, 3600, hid, pal=ICE)
+    a = rock_mesh(W, pick(2300, 1300), hid, pal=ICE)
+    b = cushion_mesh(W, G, pick(3600, 2200), hid, pal=ICE)
     V, F = [], []
     for P, _, _, _, I in (a, b):
         F += (I + len(V)).tolist()
@@ -102,11 +109,12 @@ def put(g, x, d, a=0, r=.12, sink=.01, s=1.0):
 STEPS = ((0.0, 1.0, 'gold', 'purple'), (1.12, .70, 'white', 'teal'), (-1.12, .45, 'orange', 'blue'), (-2.17, .30, 'cream', 'red'))
 
 
-def medal(c, r, star):
-    g = lathe([(r, 0), (r, .014), (r * .97, .034), (r * .88, .038), (r * .80, .022), (r * .70, .022), (r * .62, .032), (0, .032)], 28).look(c, fn=lambda p, n, h, d: (c, .58 + .22 * n.z + .14 * p.y / r, 0), mat='M_ToyFar')
+def medal(c, r, star, near=True):
+    """a round sign; near = the side the podium's lens stands on"""
+    g = lathe([(r, 0), (r * .97, .034), (r * .87, .038), (r * .78, .022), (r * .66, .032), (0, .032)] if near else [(r, 0), (r * .95, .036), (r * .78, .024), (0, .028)], pick(24, 18) if near else pick(14, 12)).look(c, fn=lambda p, n, h, d: (c, .58 + .22 * n.z + .14 * p.y / r, 0), mat='M_ToyFar')
     if star:
         P = [((r * (.52 if i % 2 == 0 else .23)) * math.sin(i * math.pi / 5), (r * (.52 if i % 2 == 0 else .23)) * math.cos(i * math.pi / 5)) for i in range(10)]
-        g.add(extrude(round_outline(P[::-1], .012, 1), .020, .006).move(rot=(-90, 0, 0)).move(loc=(0, 0, .052)).look('white', h=.95, ao=0, mat='M_ToyFar'))
+        g.add(extrude(round_outline(P[::-1], .012 if near else 0, 1), .020, .006).move(rot=(-90, 0, 0)).move(loc=(0, 0, .052)).look('white', h=.95, ao=0, mat='M_ToyFar'))
     return g
 
 
@@ -114,14 +122,14 @@ def podium():
     g = Geo()
     for i, (x, h, c, body) in enumerate(STEPS):
         w = 1.10
-        b = rbox(w, 1.04, h + .10 - .085, .05, 2, z0=-.10)
+        b = rbox(w, 1.04, h + .10 - .085, .05, pick(2, 1), z0=-.10, skip='tb')
         g.add(b.look(body, fn=lambda p, n, hh, d, h=h, body=body: (body, .30 + .42 * max(0, p.z) / max(h, .3) + .12 * n.z, d * .8)).move(loc=(x, 3.0, 0)))
-        g.add(rbox(w + .05, 1.10, .095, .036, 2, z0=h - .095).move(loc=(x, 3.0, 0)).look('cream', fn=lambda p, n, hh, d: ('cream', .66 + .24 * n.z, d * .6)))
+        g.add(rbox(w + .05, 1.10, .095, .036, pick(2, 1), z0=h - .095).move(loc=(x, 3.0, 0)).look('cream', fn=lambda p, n, hh, d: ('cream', .66 + .24 * n.z, d * .6)))
         g.add(rbox(w - .15, .90, .02, .008, 1, z0=h - .012).move(loc=(x, 3.0, 0)).look(c if i < 3 else 'red', fn=lambda p, n, hh, d, c=c if i < 3 else 'red': (c, .62 + .1 * n.z, d * .5)))
         if h > .2:                                             # a round sign on both sides, all four have one
             for s in (1, -1):
                 r = min(.30, (h - .145) * .42)
-                m = medal(c, r, i == 0)
+                m = medal(c, r, i == 0, s > 0)
                 g.add(fix(m).move(rot=(90, 0, 0) if s < 0 else (90, 0, 180)).move(loc=(x, 3.0 + s * .515, (h - .095) * .5 + .025)))
     fix(g)
     # snow against its feet and on the back corners
@@ -130,7 +138,7 @@ def podium():
         for a, b, r, q in ((.55, 2.42, .34, .15), (-.62, 2.40, .30, .12), (1.72, 2.66, .26, .15), (-1.72, 2.42, .34, .11), (-2.76, 2.7, .30, .12), (1.70, 3.40, .30, .14), (.5, 3.60, .30, .13), (-.60, 3.62, .36, .14), (-1.75, 3.58, .30, .12), (-2.72, 3.36, .26, .1)):
             d = smin(d, ell(x - a, y - b, z + .05, r * 1.05, r * .72, q * 1.35 + .05), .07)
         return d
-    g.add(vol(f, (-3.3, 1.9, -.12), (2.3, 4.1, .26), .034, 760, blur=1).look('snow', fn=lambda p, n, h, d: ('snow', .62 + .3 * n.z, d * .7), mat='M_ToySnow'))
+    g.add(vol(f, (-3.3, 1.9, -.12), (2.3, 4.1, .26), .034, pick(620, 420), blur=1).look('snow', fn=lambda p, n, h, d: ('snow', .62 + .3 * n.z, d * .7), mat='M_ToySnow'))
     return g
 
 
@@ -141,34 +149,34 @@ def deck(w=3.0, dp=2.3, h=.42):
     n = 11
     for i in range(n):
         u = -w / 2 + (i + .5) * w / n
-        g.add(rbox(w / n - .022, dp + .05 * math.sin(i * 2.3), .055, .012, 1, z0=h - .055).move(rot=(0, 0, .25 * math.sin(i * 4.1))).move(loc=(u, 0, 0)).look('plank', fn=lambda p, n_, hh, d, i=i: ('plank', .52 + .13 * math.sin(i * 5.7) + .22 * n_.z, d * .8)))
+        g.add(cub(w / n - .022, dp + .05 * math.sin(i * 2.3), .055, h - .055, 'b').move(rot=(0, 0, .25 * math.sin(i * 4.1))).move(loc=(u, 0, 0)).look('plank', fn=lambda p, n_, hh, d, i=i: ('plank', .52 + .13 * math.sin(i * 5.7) + .22 * n_.z, d * .8)))
     for y in (-dp / 2 + .16, dp / 2 - .16):
-        g.add(rbox(w + .06, .11, .13, .02, 1, z0=h - .181).move(loc=(0, y, 0)).look('board', ao=.8))
+        g.add(cub(w + .06, .11, .13, h - .181, 'b').move(loc=(0, y, 0)).look('board', ao=.8))
     P = [(-w / 2 + .07, -dp / 2 + .10), (-w / 2 + .07, .0), (-w / 2 + .07, dp / 2 - .07), (-w / 6, dp / 2 - .07), (w / 6, dp / 2 - .07), (w / 2 - .07, dp / 2 - .07), (w / 2 - .07, 0), (w / 2 - .07, -dp / 2 + .10)]
     for x, y in P:
-        g.add(rbox(.105, .105, h + .98 + 1.4, .022, 1, z0=-1.4).move(loc=(x, y, 0)).look('board', fn=lambda p, n_, hh, d: ('board', .35 + .3 * p.z + .15 * n_.z, d * .8)))
-        g.add(vol(lambda a, b, c: smax(ell(a, b, c, .085, .085, .062), -.012 - c, .02), (-.1, -.1, -.03), (.1, .1, .08), .018, 60).move(loc=(x, y, h + .985)).look('snow', fn=lambda p, n_, hh, d: ('snow', .7 + .25 * n_.z, d * .6), mat='M_ToySnow'))
+        g.add(cub(.105, .105, h + .98 + 1.4, -1.4, 'b').move(loc=(x, y, 0)).look('board', fn=lambda p, n_, hh, d: ('board', .35 + .3 * p.z + .15 * n_.z, d * .8)))
+        g.add(lathe([(.070, -.022), (.086, .004), (.062, .042), (0, .060)], 8, .39).move(loc=(x, y, h + .985)).look('snow', fn=lambda p, n_, hh, d: ('snow', .7 + .25 * n_.z, d * .6), mat='M_ToySnow'))
     for (x0, y0), (x1, y1) in zip(P, P[1:]):
         L = math.hypot(x1 - x0, y1 - y0) - .09
         a = math.degrees(math.atan2(y1 - y0, x1 - x0))
-        g.add(rbox(L, .062, .085, .018, 1, z0=h + .80).move(rot=(0, 0, a)).move(loc=((x0 + x1) / 2, (y0 + y1) / 2, 0)).look('plank', fn=lambda p, n_, hh, d: ('plank', .5 + .3 * n_.z, d * .8)))
+        g.add(cub(L, .062, .085, h + .80, '').move(rot=(0, 0, a)).move(loc=((x0 + x1) / 2, (y0 + y1) / 2, 0)).look('plank', fn=lambda p, n_, hh, d: ('plank', .5 + .3 * n_.z, d * .8)))
         for z in (.30, .56):
-            g.add(tube([(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, h + z - .045 * math.sin(math.pi * t)) for t in (.04, .27, .5, .73, .96)], .014, 6, False).look('rope', ao=.6))
+            g.add(tube([(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, h + z - .045 * math.sin(math.pi * t)) for t in (.04, .35, .65, .96)], .014, 4, False).look('rope', ao=.6))
     for k in (0, 1):                                           # steps
-        g.add(rbox(1.05, .30, .07, .018, 1, z0=h - .20 - .15 * k).move(loc=(-.2, -dp / 2 - .17 - .27 * k, 0)).look('plank', fn=lambda p, n_, hh, d: ('plank', .5 + .3 * n_.z, d * .8)))
+        g.add(cub(1.05, .30, .07, h - .20 - .15 * k, 'b').move(loc=(-.2, -dp / 2 - .17 - .27 * k, 0)).look('plank', fn=lambda p, n_, hh, d: ('plank', .5 + .3 * n_.z, d * .8)))
         for s in (-1, 1):
-            g.add(rbox(.07, .22, h - .15 * k + .15, .015, 1, z0=-.35).move(loc=(-.2 + s * .42, -dp / 2 - .17 - .27 * k, 0)).look('board', h=.4))
+            g.add(cub(.07, .22, h - .15 * k + .15, -.35, 'tb').move(loc=(-.2 + s * .42, -dp / 2 - .17 - .27 * k, 0)).look('board', h=.4))
     b = Geo()                                                  # the bench along the left rail
     b.add(rbox(1.35, .34, .06, .018, 1, z0=.40).look('red', fn=lambda p, n_, hh, d: ('red', .5 + .3 * n_.z, d * .8)))
     for s in (-1, 1):
-        b.add(rbox(.07, .28, .41, .015, 1).move(loc=(s * .52, 0, 0)).look('board', h=.45))
+        b.add(cub(.07, .28, .41, 0, 'tb').move(loc=(s * .52, 0, 0)).look('board', h=.45))
     g.add(fix(b).move(rot=(0, 0, 90)).move(loc=(-w / 2 + .36, .12, h - .005)))
     t = Geo()                                                  # the binoculars on their post
-    t.add(lathe([(.17, 0), (.17, .03), (.06, .06), (.045, .12), (.045, .98), (.07, 1.0), (.07, 1.04), (0, 1.05)], 12).look('metal', fn=grad('metal', 0, 1, .25, .8), mat='M_ToyShiny'))
+    t.add(lathe([(.17, 0), (.16, .035), (.05, .08), (.045, .98), (.07, 1.0), (.07, 1.04)], 8).look('metal', fn=grad('metal', 0, 1, .25, .8), mat='M_ToyShiny'))
     q = Geo()
-    q.add(rbox(.26, .17, .15, .045, 2, z0=-.075).look('teal', fn=lambda p, n_, hh, d: ('teal', .5 + .35 * n_.z, d * .6), mat='M_ToyShiny'))
+    q.add(rbox(.26, .17, .15, .045, 1, z0=-.075).look('teal', fn=lambda p, n_, hh, d: ('teal', .5 + .35 * n_.z, d * .6), mat='M_ToyShiny'))
     for s in (-1, 1):
-        q.add(lathe([(.0, -.17), (.040, -.17), (.046, -.15), (.046, .10), (.066, .13), (.070, .26), (.058, .265), (.050, .235), (0, .232)], 12).move(rot=(-90, 0, 0)).move(loc=(s * .066, .02, .0)).look('ink', fn=lambda p, n_, hh, d: ('ink', .45 + .4 * n_.z, d * .5), mat='M_ToyShiny'))
+        q.add(lathe([(.0, -.17), (.044, -.165), (.046, .10), (.068, .14), (.070, .26), (.054, .262), (0, .235)], 9).move(rot=(-90, 0, 0)).move(loc=(s * .066, .02, .0)).look('ink', fn=lambda p, n_, hh, d: ('ink', .45 + .4 * n_.z, d * .5), mat='M_ToyShiny'))
     t.add(q.move(rot=(-8, 0, 0)).move(loc=(0, 0, 1.13)))
     g.add(fix(t).move(rot=(0, 0, -14)).move(loc=(w / 2 - .62, dp / 2 - .42, h)))
     return g
@@ -178,14 +186,14 @@ def lights(P, sag, n, cols=('gold', 'red', 'teal', 'blue', 'magenta')):
     """a string with little round lamps (they glow)"""
     g, k = Geo(), 0
     for a, b in zip(P, P[1:]):
-        c = [V3(a).lerp(V3(b), t) - V3((0, 0, sag * 4 * t * (1 - t))) for t in np.linspace(0, 1, 7)]
-        g.add(tube(c, .008, 4, False).look('ink', h=.4, ao=0))
+        c = [V3(a).lerp(V3(b), t) - V3((0, 0, sag * 4 * t * (1 - t))) for t in np.linspace(0, 1, 6)]
+        g.add(tube(c, .008, 3, False).look('ink', h=.4, ao=0))
         for i in range(n):
             t = (i + .5) / n
             p = V3(a).lerp(V3(b), t) - V3((0, 0, sag * 4 * t * (1 - t) + .045))
             col = cols[k % len(cols)]
             k += 1
-            g.add(lathe([(0, -.040), (.026, -.030), (.036, -.004), (.026, .024), (.012, .036), (0, .038)], 8).move(loc=p).look(col, h=.80, ao=0, mat='M_ToyGlow'))
+            g.add(lathe([(0, -.042), (.036, -.010), (.026, .024), (0, .038)], pick(7, 5)).move(loc=p).look(col, h=.80, ao=0, mat='M_ToyGlow'))
     return g
 
 
@@ -193,7 +201,7 @@ def lights(P, sag, n, cols=('gold', 'red', 'teal', 'blue', 'magenta')):
 def flag(w=1.95, h=1.2, k=1.0, c='orange'):
     w, h = w * k, h * k
     g = Geo()
-    nx, ny = 16, 6
+    nx, ny = pick(14, 10), pick(5, 3)
     for j in range(ny + 1):
         for i in range(nx + 1):
             u, v = i / nx, j / ny
@@ -209,8 +217,8 @@ def flag(w=1.95, h=1.2, k=1.0, c='orange'):
 
 
 def flagpole(L=3.4):
-    g = lathe([(.050, -.5), (.050, .02), (.040, .06), (.034, L - .1), (.045, L - .08), (.045, L - .03), (.03, L), (0, L + .005)], 10).look('white', fn=grad('white', 0, L, .35, .85))
-    g.add(lathe([(0, -.085), (.050, -.068), (.082, -.02), (.085, .02), (.055, .064), (0, .085)], 14).move(loc=(0, 0, L + .075)).look('gold', fn=lambda p, n, h, d: ('gold', .5 + .4 * n.z, 0), mat='M_ToyShiny'))
+    g = lathe([(.050, -.5), (.050, .02), (.040, .06), (.034, L - .1), (.045, L - .08), (.045, L - .03), (0, L + .005)], 8).look('white', fn=grad('white', 0, L, .35, .85))
+    g.add(lathe([(0, -.085), (.050, -.068), (.082, -.02), (.085, .02), (.055, .064), (0, .085)], 10).move(loc=(0, 0, L + .075)).look('gold', fn=lambda p, n, h, d: ('gold', .5 + .4 * n.z, 0), mat='M_ToyShiny'))
     return g
 
 
@@ -248,11 +256,11 @@ def heads(sea):
         o = np.array([r * math.cos(a), 0, r * math.sin(a) - 5])
         ring = o[None] + s * np.array([(math.cos(b), 0, math.sin(b)) for b in np.arange(8) * math.pi / 4])
         o[1] = float(np.mean(sea(ring[:, 0], ring[:, 2]))) + .10 * s
-        B = [(o, s, 3)]
+        B = [(o, s, pick(3, 2))]
         w = 1 if i % 2 else -1                                                         # its high side: left, right, left ...
         for k, (u, h, q) in enumerate(((-.86, -.16, .80), (.90, -.10, .62), (-1.62, -.22, .56), (1.50, -.20, .44), (.62, .10, .74))):
             u = u * w
-            B.append((o + t * u * s * rs.uniform(.92, 1.08) + np.array([0, h * s, 0]) + np.array([math.cos(a), 0, math.sin(a)]) * rs.uniform(-.35, .25) * s, q * s * rs.uniform(.9, 1.1), 3 if q > .5 else 2))
+            B.append((o + t * u * s * rs.uniform(.92, 1.08) + np.array([0, h * s, 0]) + np.array([math.cos(a), 0, math.sin(a)]) * rs.uniform(-.35, .25) * s, q * s * rs.uniform(.9, 1.1), pick(3, 2) if q > .5 else 2))
         for j, (c, q, fr) in enumerate(B):
             V, F = geodesic(fr)
             V, F = np.array([tuple(v) for v in V]), np.array(F)
@@ -287,8 +295,8 @@ def clouds():
     rs = np.random.RandomState(12)
     R = [13.5]
     while R[-1] < 620:
-        R.append(R[-1] * (1.085 if R[-1] < 90 else 1.15))
-    R, na = np.array(R), 112
+        R.append(R[-1] * (pick(1.085, 1.11) if R[-1] < 90 else pick(1.15, 1.22)))
+    R, na = np.array(R), pick(112, 84)
     balls = []
     r = 15.0
     while r < 520:
@@ -485,8 +493,8 @@ def build(node):
     N.append(node('Deck', D, reach=.35))
     R = lambda px, py: (x + px * math.cos(math.radians(a)) - py * math.sin(math.radians(a)), -d + px * math.sin(math.radians(a)) + py * math.cos(math.radians(a)), z + .42)
     for k, (i, px, py, f) in enumerate(((3, -.35, -.25, -12), (0, .62, .10, 14))):
-        N.append(node('Folk_T%d_%s' % (k, FOLK[i][0]), man(*FOLK[i]).move(rot=(0, 0, f)), at=R(px, py), reach=.30))
-    T_ = [put(tree(2.0, seed=4, snow=.5), -3.15, -7.7, 0, .15, .03), put(pack('orange', 'teal', 'yellow'), 3.15, -5.2, 24), put(coil('ropeb', seed=3), 3.62, -4.75, 40, .16, .01, 1.05)]
+        N.append(node('Folk_T%d_%s' % (k, FOLK[i][0]), man(*FOLK[i], lite=True).move(rot=(0, 0, f)), at=R(px, py), reach=.30))
+    T_ = [put(tree(2.0, seed=4, snow=.5, lite=True), -3.15, -7.7, 0, .15, .03), put(pack('orange', 'teal', 'yellow', lite=True), 3.15, -5.2, 24), put(coil('ropeb', seed=3, lite=True), 3.62, -4.75, 40, .16, .01, 1.05)]
     g = Geo()
     for t in T_:
         g.add(t)
@@ -503,6 +511,9 @@ def build(node):
     for i, m in enumerate(peaks()):
         add('Peaks_%d' % i, [m])
     add('Sun', [sun()])
+    E_ = around((-8, .35, -14), (8, 4.6, 9), 70) + around((-8, -6, 1.2), (8, 1, 14), 40) + around((-4, .6, -13), (4, 3.6, -5), 30) + [tuple(SUN * 160)] * 1      # where a lens can be: on the top, below its edge, in front of the podium; and the sun (what it sees throws the shadows)
+    seen(N, [(-x, y, -d) for x, y, d in E_], ('Folk', 'Flag', 'Sun'))
+    COUNT[:] = [(n['name'], sum(len(m[1][3]) for m in n['mesh'])) for n in N if n.get('mesh')]
     print('KIT items', COUNT)
     INFO['sun'] = [round(-SUN[0], 4), round(SUN[1], 4), round(-SUN[2], 4)]
     return N, E

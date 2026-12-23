@@ -1,6 +1,7 @@
 """Gear near the lens: three holds (near and far), three answer plates with their glowing rims and break pieces, the same in ice, karabiner, quickdraw, anchor, knot, chalk bag, ice axe, falling stones.
 A hold: the rock is at y = 0, it stands out toward -y and goes 11 cm into the rock (open behind). Its colour is grey: the game puts the climber's colour on it; blue-grey = the steel bolt, very light = chalk."""
 from set_lib import *
+from things import cub
 
 INFO = {}
 STEEL = dict(ao=.8)
@@ -244,21 +245,31 @@ def crack():
 
 
 # ------------------------------------------------------------------ steel and rope
-def karabiner(col='orange', s=1.0, seg=3):
+def karabiner(col='orange', s=1.0, seg=2, sides=6):
     """a D: spine left, gate right with its sleeve; hangs at (0, 0, 0) = the inner top; 13 cm long"""
     P = [(-.026, 0, -.008), (0, 0, .006), (.024, 0, -.004), (.030, 0, -.022), (.026, 0, -.060), (.018, 0, -.105), (0, 0, -.120), (-.020, 0, -.112), (-.029, 0, -.092), (-.031, 0, -.050)]
-    g = loop(smooth_path(P, seg, True), .0068, 7).look(col, fn=lambda p, n, h, d: (col, .45 + .4 * n.z + .25 * max(0, -n.y), d), mat='M_ToyShiny')
+    g = loop(smooth_path(P, seg, True), .0068, sides).look(col, fn=lambda p, n, h, d: (col, .45 + .4 * n.z + .25 * max(0, -n.y), d), mat='M_ToyShiny')
     a, b = V3((.0305, 0, -.030)), V3((.0215, 0, -.092))
-    g.add(tube([a, a.lerp(b, .25), a.lerp(b, .25), a.lerp(b, .72), a.lerp(b, .72), b], [.0094, .0094, .0124, .0124, .0094, .0094], 8, False).look('metal', fn=steel, mat='M_ToyShiny'))
+    if sides < 5:                                              # (light: the gate is one thicker bar)
+        g.add(tube([a.lerp(b, .1), a.lerp(b, .9)], .0118, sides, False).look('metal', fn=steel, mat='M_ToyShiny'))
+        return g.move(scale=s) if s != 1 else g
+    g.add(tube([a, a.lerp(b, .24), a.lerp(b, .27), a.lerp(b, .70), a.lerp(b, .73), b], [.0094, .0094, .0124, .0124, .0094, .0094], sides, False).look('metal', fn=steel, mat='M_ToyShiny'))
     return g.move(scale=s) if s != 1 else g
 
 
-def hanger():
+def hanger(lite=False):
     """a bent steel plate on its bolt; its eye is at (0, -.030, -.040)"""
+    if lite:
+        g = extrude(round_outline([(-.020, -.016), (.020, -.016), (.022, .020), (-.022, .020)], .012, 1), .010, .002).move(loc=(0, -.010, 0)).look('metal', fn=steel)
+        g.add(cub(.030, .009, .030, -.030, 'k').move(rot=(-38, 0, 0)).move(loc=(0, -.007, -.004)).look('metal', fn=steel))
+        g.add(ring_of(.0145, .0165, .0056, 8, 4, 1.0).move(rot=(-20, 0, 0)).move(loc=(0, -.0265, -.034)).look('metal', fn=steel))
+        g.add(lathe([(.0170, -.004), (.0150, .0055), (0, .0065)], 8).move(rot=(90, 0, 0)).move(loc=(0, -.010, .004)).look('metal', fn=steel))
+        g.mat = ['M_ToyShiny'] * len(g.mat)
+        return g
     o = round_outline([(-.020, -.016), (.020, -.016), (.022, .020), (-.022, .020)], .012, 3)
     g = extrude(o, .010, .002).move(loc=(0, -.010, 0)).look('metal', fn=steel)
     g.add(rbox(.030, .009, .030, .004, 1, z0=-.030).move(rot=(-38, 0, 0)).move(loc=(0, -.007, -.004)).look('metal', fn=steel))        # bent out from the rock, the ring goes through it
-    t = ring_of(.0145, .0165, .0056, 14, 6, 1.0).move(rot=(-20, 0, 0)).move(loc=(0, -.0265, -.034)).look('metal', fn=steel)
+    t = ring_of(.0145, .0165, .0056, 10, 5, 1.0).move(rot=(-20, 0, 0)).move(loc=(0, -.0265, -.034)).look('metal', fn=steel)
     g.add(t).add(bolt((0, -.010, .004), .0125))
     g.mat = ['M_ToyShiny'] * len(g.mat)
     return g
@@ -320,6 +331,34 @@ def chalkbag(col='teal'):
     return g
 
 
+def icetool_far(grip=False):
+    """the rivals' axe, seen from 5 m and more: the same lines and points as icetool, 80 and 100 triangles"""
+    bow = smooth_path([(0, .004, -.080), (0, .000, 0), (0, .013, .075), (0, .034, .160), (0, .040, .245), (0, .024, .322)], 1)
+    if grip:
+        g = tube([(0, .0035, -.070), (0, .0012, -.012), (0, .009, .058)], [.0190, .0186, .0182], 6).look('hold', fn=lambda p, n, h, d: ('hold', .55 + .3 * max(0, -n.y) + .1 * n.z, d))
+        for O, t in (([(.018, -.090), (-.050, -.080), (-.055, -.066), (.018, -.064)], .026), ([(.014, .062), (-.043, .071), (-.043, .081), (.010, .084)], .022)):
+            g.add(flat_plate(O, t).move(rot=(0, 0, 90)).look('hold', h=.45))
+        return g.add(tube([bow[2].lerp(bow[3], .25), bow[3], bow[3].lerp(bow[4], .65)], .0162, 6).look('hold', fn=lambda p, n, h, d: ('hold', .62 + .3 * max(0, -n.y), d)))
+    g = tube(bow[1:], .0128, 5, False).look('dark', fn=lambda p, n, h, d: ('dark', .45 + .5 * max(0, -n.y) + .1 * n.z, d))
+    m = flat_plate([(-.012, .352), (.048, .355), (.102, .336), (.132, .3165), (.1905, .2505), (.128, .286), (.108, .300), (.070, .313), (-.020, .302)], .012)
+    m.deform(lambda p: (p.x, p.y * (1 - .55 * sst(.06, .19, p.x)), p.z))
+    m.deform(lambda p: (p.x - .022 * (1 - sst(.02, .15, p.x)), p.y, p.z))
+    g.add(m.move(rot=(0, 0, -90)).look('metal', fn=lambda p, n, h, d: ('dark', .25 + .45 * max(0, n.z), d) if p.y > -.120 else ('metal', .55 + .40 * max(0, n.z), d), mat='M_ToyShiny'))
+    return g.add(cub(.034, .046, .038, .314, '').move(loc=(0, .052, 0)).look('metal', fn=lambda p, n, h, d: ('metal', .60 + .40 * max(0, n.z), d), mat='M_ToyShiny'))
+
+
+def flat_plate(O, t):
+    """an outline (u, v), clockwise, as a plate t thick round y = 0: two faces and its edge, nothing rounded"""
+    o, g = round_outline(O[::-1], 0), Geo()
+    for s in (-1, 1):
+        g.poly([g.v((u, s * t / 2, v), (nu * .25, s, nv * .25)) for u, v, nu, nv in o])
+    for i, (u, v, nu, nv) in enumerate(o):
+        u1, v1, mu, mv = o[(i + 1) % len(o)]
+        n = V3((v1 - v, 0, -(u1 - u))).normalized()
+        g.quad(*[g.v(p, n) for p in ((u, -t / 2, v), (u1, -t / 2, v1), (u1, t / 2, v1), (u, t / 2, v))])
+    return g
+
+
 def icetool(grip=False):
     """a steep-ice axe with today's size and points: hand at (0, 0, 0), point of the pick at (0, -.19, .252). Eight are in the picture: shaft and head 250, grip 264 triangles"""
     S = [(0, .000, 0), (0, .013, .075), (0, .034, .160), (0, .040, .245), (0, .024, .322)]      # bowed away from the ice, as real ones are: the shaft stays out of it
@@ -369,7 +408,7 @@ def build(node):
             N.append(node('IceBreak_%d_%d' % (k, i), g.move(loc=tuple(-v for v in c)), at=c, reach=.06))
     E.update(Grip_Answer=(0, -.048, .086), Word_Answer=(0, -.066, .004), Axe_Answer=(0, -.056, .052), WaterOut=(0, -.040, -.050))
     N += [node('IceCrack', crack(), gain=1), node('Karabiner', karabiner(), reach=.03), node('Quickdraw_0', quickdraw('orange'), reach=.05), node('Quickdraw_1', quickdraw('teal'), reach=.05), node('Anchor', anchor(), reach=.05),
-          node('Knot', knot(), reach=.03), node('ChalkBag', chalkbag(), reach=.06), node('IceTool', icetool(), reach=.05), node('IceToolGrip', icetool(True), reach=.05)]
+          node('Knot', knot(), reach=.03), node('ChalkBag', chalkbag(), reach=.06), node('IceTool', icetool(), reach=.05), node('IceToolGrip', icetool(True), reach=.05), node('IceTool_Far', icetool_far(), reach=.05), node('IceToolGrip_Far', icetool_far(True), reach=.05)]
     E.update(PickTip=(0, -.1905, .2505), Rope_Quickdraw=(0, -.030, -.365), Rope_Anchor=(0, -.049, -.262))
     N += [node('Stone_%d' % i, stone(i), reach=.05) for i in range(3)] + [node('IceChunk_%d' % i, stone(i, True), reach=.05) for i in range(3)]
     return N, E
