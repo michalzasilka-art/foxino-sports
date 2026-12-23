@@ -80,7 +80,7 @@ export function makeAct(E, S, G) {
     crevasse: (u, h, t) => set(u - 0.95, A.y1 + 1.75 + 0.12 * t, -2.35, lerp(u, h.x, 0.5) + 0.12, lerp(h.y, A.y0 - 0.9, 0.55), -0.25, 6, 60),
     grotto: (u, h, t) => set(u - 1.25 + 0.15 * t, A.y0 - 2.7 + 0.15 * t, -2.2, u + 0.05, h.y + 0.55, -0.3, 6, 58),
     stones: (u, h, t) => set(u - 1.35, h.y - 1.35, -3.0 + 0.12 * t, u + 0.05, h.y + 1.05, -0.55, 5, 62),
-    storm: (u, h, t) => set(u - 2.1 + 0.25 * t, h.y - 0.5, -4.6 + 0.2 * t, u + 0.12, h.y + 0.35, -0.35, 5, 56),
+    storm: (u, h, t) => set(u - 2.9 + 0.2 * t, A.y - 0.75, -4.3 + 0.15 * t, lerp(u + 0.05, h.x, 0.75), lerp(A.y, h.y, 0.6) + 0.3, -0.45, 5, 56),
     ice: (u, h, t) => set(u + 1.35 - 0.12 * t, h.y + 1.75, -2.35, u - 0.05, h.y - 0.05, -0.35, 5, 58) };
   // the camera for this frame, or null: the game's own
   function look(C, rdt) { K.cut = false; if (A && !A.off) { C.B.hips.getWorldPosition(hip); const v = eye[A.id](A.u, hip, A.t); v.cut = A.cut; A.cut = false; view = A.id; deep(A.id === 'crevasse', A.y1 || 0); hud(true); return v; }
