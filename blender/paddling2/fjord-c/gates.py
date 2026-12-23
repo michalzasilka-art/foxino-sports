@@ -407,6 +407,18 @@ def pontoon(lod):
     return M
 
 
+def lantern(M, D):
+    """the finish's gold on the shady side (he comes from there the whole sprint): lit from inside like a festival dragon, else it turns brown"""
+    T, warm = [], hexl("#f08a12")
+    for (P, N, C, m), d in zip(M.T, D):
+        n, c = N.mean(0), C.mean(0)
+        if m == SH and n[2] < -.12 and P[:, 1].mean() > 6.6 and np.abs(P[:, 0]).max() < 12.7 and c[0] > .8 and c[1] > .22 and c[2] < .8 * c[1]:
+            C = V([mix(q, warm, .55 * (.5 - .5 * w[1]) + .30 * e) for q, w, e in zip(C, N, d)])
+            m = GLOW
+        T.append((P, N, C, m))
+    M.T = T
+
+
 def main(path):
     G, tri = L.GLB(), {}
     deep = {SH: hexl("#2a1670"), "M_ToySnow": hexl("#8fb2ea"), "M_ToyWood": hexl("#3a2030")}
@@ -415,6 +427,8 @@ def main(path):
         for lod in (0, 1):
             M = make(lod)
             D = L.dark(M, L.tree([M]), .9, lift=.02)
+            if name == "Gate_finish":
+                lantern(M, D)
             M.T = [(P, N, C if m == GLOW else V([mix(c, deep[m] if c.max() < .9 or m != SH else mix(deep[m], c, .45), .62 * e ** 1.15) for c, e in zip(C, d)]), m) for (P, N, C, m), d in zip(M.T, D)]
             G.add(name + ("_LOD1" if lod else ""), M, t=(x, 0, z), q=quat(a))
             tri[name + ("_LOD1" if lod else "")] = M.count()
