@@ -787,7 +787,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   try { await warmAll(renderer, scene, camera, { text: (t) => bar(100, t), states: wStates, draw: () => POSTFX.draw(scene, camera, E.focus) }); } catch (e) { console.warn('warm', e); }
   if (MOD.warm) { try { await MOD.warm(E); } catch (e) { console.warn('warm', e); } }
   // (2026-12-23, C3) the browser's own first paint of the big words, the plates, the question panel and the end screen: once behind the loading screen, or the game stood still 0.1 to 0.6 s at each of them
-  if (!CAST && QP.get('firstpaint') === '1') { try { E.painted = await firstPaint({ E, extra: MOD.firstPaint ? (k) => MOD.firstPaint(E, k) : null, ask: MOD.askHow || 'steer' }); } catch (e) { console.warn('first paint', e); } }
+  if (!CAST && QP.get('firstpaint') !== '0') { try { E.painted = await firstPaint({ E, extra: MOD.firstPaint ? (k) => MOD.firstPaint(E, k) : null, ask: MOD.askHow || 'steer' }); } catch (e) { console.warn('first paint', e); } }
   bar(100, 'Ready!'); $('loading').classList.add('gone');
   renderStart(); if (!CAST && !Q.has('cls')) mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '' });
   window.SNOW = E;

@@ -1,14 +1,14 @@
 // The first paint (23 Dec 2026, C3). The first time the browser itself draws a big outlined word, a plate with a colour gradient, or repaints a part of one when a number changes, it builds a
 // shader for it on the graphics card: 0.1 to 0.6 s, and the game stood still for that long at "GO!", at the first point, at the first answer. This shows all of it once behind the loading screen.
 //   import { firstPaint } from '/sports/firstpaint.js?v=1';
-//   await firstPaint({ E });          // last thing before the loading screen goes; about 0.75 s. engine.js does it for every game of the snow engine, Tennis and Penalties by themselves
+//   await firstPaint({ E });          // last thing before the loading screen goes; about 0.5 s. engine.js does it for every game of the snow engine, Tennis and Penalties by themselves
 //   o: ask = 'steer' | 'tap' (which question panel first), extra(step 0..2) = what else a game wants painted
 // Two things it needs, or nothing is painted at all: the loading screen a breath see-through (behind a closed one the browser skips the work), and time (the words fly in from nothing: two pictures are too short).
 import { burst } from './burst.js?v=2';
 const $ = (id) => document.getElementById(id), see = (ms) => new Promise((r) => setTimeout(r, ms));
 const TICK = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#3DB66B" stroke="#221C46" stroke-width="5"/><path d="M14.500 25l6.500 6.500 13-14" fill="none" stroke="#fff" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round"/></svg>', CROSS = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#FF6B5E" stroke="#221C46" stroke-width="5"/><path d="M16.500 16.500l15 15M31.500 16.500l-15 15" fill="none" stroke="#fff" stroke-width="6.500" stroke-linecap="round"/></svg>';
 
-export async function firstPaint({ E = null, loading = $('loading'), UI = window.TOYUI, ask = 'steer', extra = null, ms = 240 } = {}) {
+export async function firstPaint({ E = null, loading = $('loading'), UI = window.TOYUI, ask = 'steer', extra = null, ms = 160 } = {}) {
   if (document.hidden) return 0; const t0 = performance.now(), B = document.body, keep = [], put = (el, k, v) => { if (!el) return; keep.push([el, k, el[k]]); el[k] = v; }, step = (k) => { if (extra) { try { extra(k); } catch (e) { console.warn('firstPaint', e); } } };
   if (loading) loading.style.opacity = '.985'; const fx = $('fxText'), ban = $('banner'), end = $('end'), ta = $('ta'), n0 = fx ? fx.children.length : 0, ride0 = UI && UI.ride, ride = (d) => { if (ride0) ride0.call(UI, d); }; let at = null; if (ride0) UI.ride = () => {};   // (in its menu a game says ride(null) at every picture: not now)
   try {
