@@ -1,0 +1,19 @@
+// how the pieces of lane G go into Coder 4's world (PRE=hk_put.cjs for hk_sim.cjs): the train stands on its rail and drives to his right; everything else as W.swap does it.
+// FIELD="…/hp3-forest-full.glb,…/hp3-street-full.glb": the trees, lanterns of the field come from my kit instead of the stand-ins
+const fs = require('fs'), path = require('path'), HP = process.env.HP3 || path.join(__dirname, '..', '..', '..', 'hp3');
+globalThis.PUT = (W, n) => { const g = W.pieces[n.name]; if (n.name !== 'train') { W.swap(n.name, n); return; } const C = JSON.parse(fs.readFileSync(path.join(HP, 'blender/hp3/COURSE.json'), 'utf8')), M = C.moments.train; W.swap('train', n, { y: M.rail }); g.rotation.y += Math.PI; };
+if (process.env.FIELD) {
+  const rd = fs.readFileSync, one = (t, a, b) => { if (t.split(a).length !== 2) throw new Error('hp3world.js changed: ' + a); return t.replace(a, b); };
+  fs.readFileSync = function (f, ...r) { let t = rd.call(this, f, ...r); if (typeof t === 'string' && /hp3world\.js$/.test(String(f))) {
+    t = one(t, 'const kit = o.kit || forestKit(), items', 'const kit = await globalThis.FIELDKIT(o.kit || forestKit()), items');
+    t = one(t, 'const field = makeField(E, kit, items, { lod: {', `items.forEach((q, i) => { if (q.piece !== 'spruce') return; if (q.scale < 0.3) { q.piece = 'spruce_c'; q.scale *= 9.4 / 2.1; } else if (i % 2) q.piece = 'spruce_b'; });
+    if (process.env.WALLS) for (let s = 318; s < 584; s += 12.5) for (const sd of [-1, 1]) { const d = sd * (T.halfAll(s) + 46 + 5 * rng()); T.pos(s, d, pt); items.push({ piece: 'forest_wall', x: pt.x, y: T.ground(s, d) - 0.4, z: pt.z, yaw: T.heading(s) + (sd > 0 ? 0 : 0), scale: 1.1 + 0.3 * rng(), s }); }
+    const field = makeField(E, kit, items, { lod: { spruce_b: [16, 38, 80], spruce_c: [12, 30], forest_wall: [40, 90],`);
+    if (process.env.STREET) t = one(t, "  const AR = (o.kits || {}).arena || null,", `  if (globalThis.STREETKIT) { const K0 = await globalThis.STREETKIT(); for (let i = LIST.length - 1; i >= 0; i--) if (/^Homes_/.test(LIST[i].o.name)) { root.remove(LIST[i].o); LIST.splice(i, 1); } houses.length = 0; for (const [n, p] of Object.entries(K0.info.pieces)) if (/^home/.test(n)) for (const q of p.place) houses.push([q.s, q.d, p.max[2] - p.min[2], p.max[0] - p.min[0]]); console.log('street pieces', addKit(K0, { name: 'Street' })); }\n  const AR = (o.kits || {}).arena || null,`);
+  } return t; };
+  globalThis.STREETKIT = process.env.STREET && (async () => { const D = path.join(process.env.TMPD || require('os').tmpdir(), 'hp3sim-' + process.pid), { GLTFLoader: L } = await import(require('url').pathToFileURL(path.join(D, 'gltf.mjs')).href), b = rd(process.env.STREET), info = JSON.parse(rd(process.env.STREET.replace('-full.glb', '.json'), 'utf8')), pieces = {}; for (const [n, p] of Object.entries(info)) if (p.place && p.place.length) pieces[n] = { ...p, min: p.box[0], max: p.box[1] };
+    return { scene: (await new Promise((ok, no) => new L().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), '', ok, no))).scene, info: { pieces } }; });
+  globalThis.FIELDKIT = async (kit) => { const THREE = await import(require('url').pathToFileURL(path.join(process.env.TMPD || require('os').tmpdir(), 'hp3sim-' + process.pid, 'three.mjs')).href), { GLTFLoader: L } = await import(require('url').pathToFileURL(path.join(process.env.TMPD || require('os').tmpdir(), 'hp3sim-' + process.pid, 'gltf.mjs')).href);
+    for (const f of process.env.FIELD.split(',')) { const b = rd(f), g = (await new Promise((ok, no) => new L().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), '', ok, no))).scene; for (const n of [...g.children]) { if (!/^(spruce|forest_wall|lantern)/.test(n.name)) continue; const old = kit.getObjectByName(n.name); if (old) kit.remove(old); kit.add(n); } }
+    console.log('field kit', kit.children.map((c) => c.name).join(' ')); return kit; };
+}
