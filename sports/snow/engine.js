@@ -21,7 +21,7 @@ import { makeMood, MOODS } from '../mood.js?v=4';   // (2026-12-15, Michal's sty
 import { loadXmasKit, placeKit, stringLights, bulbGlows } from '../xmas.js?v=5';
 import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4'; import { quietSteps } from '/sports/quietstep.js?v=1'; import { nameHTML } from '../toy/toyname.js?v=1';   /* (23 Dec 2026: the step down to the plain picture without a stop on PCs) */
 import { firstPaint } from '../firstpaint.js?v=1';
-import { mountQuality } from '/sports/quality-ui.js?v=1';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: nothing pops in after the loading screen; the memory rules for cheap phones)
+import { mountQuality } from '/sports/quality-ui.js?v=3';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: nothing pops in after the loading screen; the memory rules for cheap phones)
 import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts snow dots (paddling: water drops) from the tapped word)   // (2026-11-24, the user: a Christmas atmosphere in every sport)
 
 const $ = (id) => document.getElementById(id);
@@ -745,7 +745,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
     // (2026-12-23) the new Summit Club is climb5.js; ?climb=old opens the one before
     else if (SPORT === 'climb' && QP.get('climb') !== 'old') MOD = (await import('./climb5.js?v=4')).default;
     else
-    if (SPORT === 'halfpipe' && !CLS && !CAST && !/^(sky|old)$/.test(QP.get('hp') || '')) MOD = (await import('./hp3.js?v=3')).default;   // (22 Dec 2026: the new Halfpipe; ?hp=sky = Sky Peaks 2, ?hp=old = the one before, the class race stays on them)
+    if (SPORT === 'halfpipe' && !CLS && !CAST && !/^(sky|old)$/.test(QP.get('hp') || '')) MOD = (await import('./hp3.js?v=5')).default;   // (22 Dec 2026: the new Halfpipe; ?hp=sky = Sky Peaks 2, ?hp=old = the one before, the class race stays on them)
     else
     MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 149, skijump: 19, sled: 3, biathlon: 3, paddling: 48, mtb: 48, canyon: 8, jetski: 5, aqua: 12, bmx: 2, climb: 12, darts: 2 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
@@ -789,7 +789,7 @@ $('muteBtn').classList.toggle('muted', isMuted());
   // (2026-12-23, C3) the browser's own first paint of the big words, the plates, the question panel and the end screen: once behind the loading screen, or the game stood still 0.1 to 0.6 s at each of them
   if (!CAST && QP.get('firstpaint') !== '0') { try { E.painted = await firstPaint({ E, extra: MOD.firstPaint ? (k) => MOD.firstPaint(E, k) : null, ask: MOD.askHow || 'steer' }); } catch (e) { console.warn('first paint', e); } }
   bar(100, 'Ready!'); $('loading').classList.add('gone');
-  renderStart(); if (!CAST && !Q.has('cls')) mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '' });
+  renderStart(); if (!CAST && !Q.has('cls')) mountQuality($('start'), { top: true, picked: QL.auto ? QL.level : '', ultra: !!(MOD && MOD.ultra) });
   window.SNOW = E;
   if (CAST && MOD.cast) { $('hud').classList.add('hidden'); $('leaveBtn').style.display = 'none'; $('muteBtn').style.display = 'none'; E.running = true; MOD.cast(E); }
   else if (LIST) play(); else { $('start').classList.remove('hidden'); MOD.menu && MOD.menu(E); }

@@ -193,7 +193,7 @@ export function makeCrowd(E, seats, o = {}) {
   const far = (L, N, same) => { let best = L[0], top = -1; for (const c of L) { let d = 4.5; for (const q of N) if (same(q.p, c)) d = Math.min(d, q.d); d += rnd() * 1.1; if (d > top) { top = d; best = c; } } return best; };
   // who sits where: decided once
   const P = seats.map((s, i) => {
-    let r = rnd() * sum, k = 0; for (const q in KINDS) { r -= KINDS[q]; if (r <= 0) { k = +q; break; } }
+    const KD = s.kinds || KINDS; let r = rnd() * (s.kinds ? Object.values(KD).reduce((a, b) => a + b, 0) : sum), k = 0; for (const q in KD) { r -= KD[q]; if (r <= 0) { k = +q; break; } }   // (a seat may bring its own shares)
     const team = s.team ?? Math.floor(rnd() * T.length), t = rnd() < share ? { ...plain, ...T[team] } : plain, child = kids.length > 0 && rnd() < (o.children ?? 0.2), B = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const p of near.get(key(s.x + a * CS, s.z + b * CS)) || []) B.push({ p, d: Math.hypot(p.x - s.x, p.z - s.z) });
     const head = far(child ? kids : grown, B, (p, h) => p.head === h), hair = far(D.heads[head][3], B, (p, h) => p.head === head && p.hair === h), body = far(D.heads[head][2] && oldies.length ? oldies : TN, B, (p, b) => p.body === b), hats = rnd() < 0.4 ? [...plain.hat, ...plain.accent, ...t.accent] : t.hat;
     const c = { coat: far(t.coat, B, (p, h) => p.c.coat === h && p.body === body), accent: of(t.accent), legs: of(legs) }; c.mitt = far([...t.accent, ...plain.accent, ...t.hat].filter((h) => h !== c.coat), B, (p, h) => p.c.mitt === h); c.hat = far(hats.length > 1 ? hats.filter((h) => h !== c.coat) : hats, B, (p, h) => p.head === head && p.c.hat === h);

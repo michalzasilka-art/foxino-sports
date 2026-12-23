@@ -1,6 +1,6 @@
 // TEST PAGE of the halfpipe's action (Coder 5, hp3act.js): Coder 4's course (hp3track.js, course.json) in grey, today's rider, the real cards. Not for publishing.
 // ?sport=hpacttest&seq=rwr.. (r right, w wrong, l too late; answered by itself after &botms= ms) · without seq you answer yourself · &from=230 starts there · &to=.. ends there
-import { makeAct, N } from './hp3act.js?v=1';
+import { makeAct, N } from './hp3act.js?v=2';
 import { makeTrack } from './hp3track.js?v=1';
 import { makeFastAsk } from '../toy/toyask.js?v=2';
 import { MOODS } from '../mood.js?v=4';

@@ -5,6 +5,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { applyToy, toyMaterial } from '../toy/toykit.js?v=4';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
+import { ULTRA, load as loadU } from '/sports/ultra.js?v=1';
 
 const V = 3, DIR = 'models/hp3/';
 // file: [the id in course.json `sets` (or [s, d] of its origin), metres from which on it is drawn lighter, drawn from s .. to s]
@@ -30,7 +31,7 @@ export async function addRavine(E, T, W, o = {}) {
   const ld = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), want = (n) => (!o.only || o.only.includes(n)) && !(o.low && n === 'gorge'), R = { done: [], pieces: {}, removed: 0, planted: 0 }, mine = [], tube = [];
   const MATS = { M_ToySnow: toyMaterial('snow', { vertexColors: true, low: !!o.low }) };   // (the snow on the rocks is the snow of the hill; the rest: one material of a kind for all files)
   const dress = (g) => { g.traverse((n) => { if (n.isMesh && /ToySnow/.test(n.material.name)) n.material = MATS.M_ToySnow; }); applyToy(g, { cast: false }); g.traverse((n) => { if (n.isMesh) { const k = n.material.name; n.material = MATS[k] = MATS[k] || n.material; } }); return g; };
-  const lods = (root, far) => { for (const n of [...root.children]) { const m = root.getObjectByName(n.name + '_LOD1'); if (!m || /_LOD1$/.test(n.name)) continue; const L = new THREE.LOD(); L.name = n.name; L.position.copy(n.position); L.quaternion.copy(n.quaternion); for (const [x, at] of [[n, 0], [m, o.low ? far * 0.6 : far]]) { x.position.set(0, 0, 0); x.quaternion.identity(); L.addLevel(x, at, 0.05); } root.add(L); } return root; };
+  const lods = (root, far) => { for (const n of [...root.children]) { const m = root.getObjectByName(n.name + '_LOD1'); if (!m || /_LOD\d$/.test(n.name)) continue; const m2 = ULTRA ? root.getObjectByName(n.name + '_LOD2') : null, L = new THREE.LOD(); L.name = n.name; L.position.copy(n.position); L.quaternion.copy(n.quaternion); for (const [x, at] of m2 ? [[n, 0], [m, far * 0.8], [m2, far * 2.2]] : [[n, 0], [m, o.low ? far * 0.6 : ULTRA ? far * 1.7 : far]]) { x.position.set(0, 0, 0); x.quaternion.identity(); L.addLevel(x, at, 0.05); } root.add(L); } return root; };
   // a piece takes the place of its stand-in; its parts are hung up one by one
   const put = (id, obj, s0, s1) => {
     const D = Array.isArray(id) ? { s: id[0], d: id[1] } : T.C.sets.find((x) => x.id === id), p = T.pos(D.s, D.d, {}), old = typeof id === 'string' && W.pieces[id];
@@ -39,14 +40,14 @@ export async function addRavine(E, T, W, o = {}) {
     const list = obj.name === 'tunnel' ? tube : mine; for (const c of [...obj.children].filter((x) => PARTS[x.name])) list.push(hang(c, ...PARTS[c.name])); if (obj.children.length) list.push(hang(obj, s0, s1));
   };
   await Promise.all(Object.entries(SETS).filter(([f]) => want(f)).map(async ([f, [id, far, s0, s1]]) => { try {
-    const g = (await ld.loadAsync(`${DIR}rv-${f}.glb?v=${V}`)).scene; g.name = f; g.updateMatrixWorld(); lods(dress(g), far); put(id, g, s0, s1); R.pieces[f] = g; R.done.push(f);
+    const g = (await loadU((n) => ld.loadAsync(n), `${DIR}rv-${f}.glb?v=${V}`)).scene; g.name = f; g.updateMatrixWorld(); lods(dress(g), far); put(id, g, s0, s1); R.pieces[f] = g; R.done.push(f);
   } catch (e) { console.warn('RAVINE no', f, e.message); } }));
-  if (W.melt) { const nd = o.low ? 22 : 28, was = new Set(W.list); W.root.updateMatrixWorld(true); W.melt(mine, 'Ravine', nd, 20); W.melt(tube, 'Tunnel', o.low ? 14 : 24, 16);
+  if (W.melt) { const nd = o.low ? 22 : ULTRA ? [30, 80] : 28, was = new Set(W.list); W.root.updateMatrixWorld(true); W.melt(mine, 'Ravine', nd, 20); W.melt(tube, 'Tunnel', o.low ? 14 : ULTRA ? [24, 56] : 24, 16);
     // as long as a whole stretch of the ravine is far away, its light pieces are one mesh for each material (half the draws)
     const light = W.list.filter((L) => !was.has(L) && L.lod === 2), whole = [];
     for (const [s0, s1] of [[300, 425], [425, 497], [497, 700]]) { const list = light.filter((L) => L.a >= s0 && L.a < s1), by = new Map(); if (list.length < 2) continue; for (const L of list) by.set(L.o.material, [...(by.get(L.o.material) || []), L.o]);
       const G = { a: Math.min(...list.map((L) => L.a)), b: Math.max(...list.map((L) => L.b)), till: Math.min(...list.map((L) => L.a - L.nd)), list }; whole.push(G);
-      for (const [mat, M] of by) { const x = new THREE.Mesh(join(M.map((m) => m.geometry)), mat); x.name = 'Ravine_all_' + s0; x.castShadow = false; x.userData.noCast = true; W.root.add(x); W.list.push({ o: x, a: G.a, b: G.b, lod: 2, nd: G.a - G.till, ahead: s0 > 490 ? (o.low ? 210 : 280) * -0.65 : 0 }); } }
+      for (const [mat, M] of by) { const x = new THREE.Mesh(join(M.map((m) => m.geometry)), mat); x.name = 'Ravine_all_' + s0; x.castShadow = false; x.userData.noCast = true; W.root.add(x); W.list.push({ o: x, a: G.a, b: G.b, lod: 2, nd: G.a - G.till, ahead: s0 > 490 ? (o.low ? 210 : W.view || 280) * -0.65 : 0 }); } }
     const draw = W.draw; W.draw = function (s, cam) { for (const G of whole) { const far = !(G.a < s + G.a - G.till); for (const L of G.list) L.hide = far; } return draw.call(this, s, cam); }; }
   // the forest: what stands in a rock goes, and spruces stand on the walls and in the gaps (Blender G's, with the steps of the field)
   if (R.done.length && W.field) { const at = (s, d) => { const p = T.pos(s, d, {}); return [p.x, p.z]; }, B = FREE.map(([a, b, c, d]) => { const m = (a + b) / 2, h = T.heading(m), [x, z] = at(m, 0); return { x, z, sn: Math.sin(h), cs: Math.cos(h), l: (b - a) / 2, c, d }; }), K = ROCKS.map(([s, d, r]) => [...at(s, d), r]), N = [], gone = new Set(), mineAll = !o.only, key = (q) => q.x.toFixed(2) + '|' + q.z.toFixed(2); for (let s = 318; s < 604; s += 8) N.push(at(s, 0));
