@@ -6,11 +6,11 @@ import time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rock import Block, Stone, Wall, shade, smax, sst, noise, hexl  # noqa
-from mt_lib import write_glb, lerp  # noqa
+from dress import write_glb, rock_mesh, cushion_mesh, parts, Both  # noqa
+from rules import Rules, LANES, ME, ROW  # noqa
 import plants  # noqa
 A = sys.argv[sys.argv.index("--") + 1:]
 OUT, TRIS, VOX = A[0], int(A[1]) if len(A) > 1 else 24000, float(A[2]) / 100 if len(A) > 2 else 0.06
-ROW, ME, LANES, PILL = 17.5 / 48, 1.7, (1.7, -1.7, 4.65, -4.65), (5.10, 9.48, 13.85)
 t0 = time.time()
 B = Block
 W = Wall((-9.4, -1.2, -2.6), (9.4, 18.7, 2.7), VOX)
@@ -41,7 +41,7 @@ W.add(B(-0.92, 0.02, -2, 4.55, 0.80, tx=0.10, ty=-0.03, sl=0.5, sr=0.26, st=0.3,
 W.add(B(2.72, 3.92, -2, 1.25, 0.42, tx=-0.12, st=0.12, rt=-0.2, cut=dict(tl=0.3), e=0.12),
       Stone(3.31, 4.35, -0.42, 0.50, 0.42, 0.55, 5), Stone(3.36, 8.35, -0.50, 0.50, 0.38, 0.5, 11),
       B(3.24, 3.92, 10.30, 11.36, 0.86, tx=0.08, st=0.05, sb=1.0, sl=0.42, sr=0.36, rb=-0.10, cut=dict(bl=(0.35, 0.35), br=(0.45, 0.4)), e=0.11),
-      Stone(3.34, 15.75, -0.22, 0.52, 0.55, 0.55, 8), Stone(3.30, 13.0, -0.75, 0.46, 0.36, 0.5, 31))
+      Stone(3.36, 15.95, -0.62, 0.52, 0.50, 0.5, 8), Stone(3.30, 13.0, -0.75, 0.46, 0.36, 0.5, 31))
 
 # --- the route on the far right
 W.add(B(3.66, 6.25, -2, 4.95, -0.04, sl=0.10, rt=-0.12, cut=dict(tl=(0.6, 0.3), tr=0.4)),
@@ -95,132 +95,26 @@ W.add(F(1.35, 3.0, 0.7, 2.75, 0.0, rl=0.35, rt=0.5, cut=dict(bl=0.4)), F(0.35, 1
       F(3.8, 5.0, 1.2, 3.4, 0.0, rr=-0.35, rt=0.4), F(4.7, 6.1, 5.2, 7.4, 0.0, rl=0.35, rb=-0.4), F(3.8, 5.2, 8.7, 10.5, 0.02, rt=-0.4, rr=0.3), F(4.5, 5.9, 11.9, 13.9, 0.0, rl=-0.3, rb=0.5), F(3.7, 5.0, 15.0, 17.0, 0.0, rr=0.35, rt=-0.5),
       F(-5.8, -4.5, 0.9, 3.0, 0.0, rr=0.35, rt=0.5), F(-4.9, -3.6, 4.9, 7.2, 0.0, rl=-0.3, rb=0.4), F(-5.8, -4.3, 10.0, 12.2, 0.02, rt=-0.5, rr=-0.3), F(-5.0, -3.7, 14.0, 16.4, 0.0, rl=0.3, rb=-0.4), k=0.02)
 
-# --- the rules of the routes: never more than 3 cm in front of the plane on a route (his ledges may: 17 cm), never deeper than 15 cm except in the hollow
-LEDGE = lambda y: sst(10.72, 10.92, y) * (1 - sst(11.30, 11.40, y)) + sst(16.85, 17.05, y)
-HOLLOW = lambda y: sst(6.70, 6.84, y) * (1 - sst(7.80, 7.92, y))
-
-
-def front(X, Y):
-    L = np.full(X.shape, 9.0)
-    for q in LANES:
-        w = np.full(X.shape, 0.66 if q != ME else 0.74)
-        for p in PILL:
-            in_y = sst(p - 0.55, p - 0.35, Y) * (1 - sst(p + (1.72 if q == ME else 0.40), p + (1.92 if q == ME else 0.6), Y))
-            w = np.maximum(w, in_y * (1.50 if q == ME else 0.92))
-        L = np.minimum(L, 0.035 + 2.6 * np.maximum(np.abs(X - q) - w, 0))
-    return L + 0.15 * LEDGE(Y)
-
-
-def deep(X, Y):
-    L = np.full(X.shape, -9.0)
-    for q in LANES:
-        w = 0.70
-        L = np.maximum(L, -0.15 - 3.5 * np.maximum(np.abs(X - q) - w, 0) - 1.5 * HOLLOW(Y))
-    return L
-
-
 W.soften(0.014, 1.2, 3)
-W.over(front, 0.06, 1).over(deep, 0.06, -1)
+R = Rules(1, ledges=[(10.90, 11.30)], hollows=[(6.80, 7.80)])
+R.apply(W)
 print("volume", W.g.n, round(time.time() - t0, 1), flush=True)
 
 # --- grass: thick soft cushions on the steps between the routes
 def grows(x, y, d):
-    r = 9.0
-    for q in LANES:
-        r = np.minimum(r, np.abs(x - q))
     m = np.where((y > 17.2) | ((y > 11.1) & (y < 11.7)) | ((y > 7.2) & (y < 7.9) & (x < -2.4)), 0.3, 0.16 + 0.30 * noise(x / 1.3, y / 0.9, 0 * d, 5))               # not on every step
-    free = np.where(r > 0.80, 0.4, 0.5 * (r - 0.72) + 0.0 * d)                                # nothing on a route
-    for p in PILL:                                                                            # nor in front of his question
-        free = np.minimum(free, np.maximum(np.maximum(np.abs(x - ME) - 1.55, np.abs(y - p - 0.62) - 1.12), 0.05 - d))
-    return np.minimum(np.minimum(m, free), 0.8 * (d + 0.75))
+    return np.minimum(np.minimum(m, R.no_cushion(x, y, d)), 0.8 * (d + 0.75))
 
 
 G = W.cushion(0.30, 0.19, grows)
 print("grass", round(time.time() - t0, 1), flush=True)
 
-STONE, SHADE, LIGHT, GRASS, GRASS_D, GRASS_L = (hexl(h) for h in ("#aeaa9c", "#5f5f96", "#efe6d2", "#4d8c42", "#1e5a4a", "#82b452"))
-
-
-def rock_colour(P, N, O):
-    """one stone: warm and light on what looks up, violet in the corners, a soft change over metres and a paler worn edge"""
-    y = 0.5 + 0.5 * noise(P[:, 0] / 3.1, P[:, 1] / 2.3, P[:, 2] / 3.1, 4)
-    e = 0.10                                                                              # worn edges: how much the rock curves away here
-    c1 = W.g.at(P + N * 0) - W.g.at(P - N * e) - e
-    lap = sum(W.g.at(P + v * e) + W.g.at(P - v * e) for v in np.eye(3, dtype=np.float32)) - 6 * W.g.at(P)
-    worn = np.clip((lap - 0.02) / 0.06, 0, 1)
-    crease = np.clip((-lap - 0.015) / 0.06, 0, 1)
-    c = STONE * (0.93 + 0.10 * y)[:, None]
-    c = lerp(c, np.broadcast_to(LIGHT, P.shape), 0.06 + 0.30 * np.clip(N[:, 1], 0, 1) + 0.60 * worn * (0.45 + 0.55 * y))
-    c = lerp(c, np.broadcast_to(SHADE, P.shape), np.clip(0.55 * crease + 0.25 * np.clip(-N[:, 1], 0, 1), 0, 0.8))
-    return c
-
-
-def grass_colour(P, N, O):
-    y = 0.5 + 0.5 * noise(P[:, 0] / 0.7, P[:, 1] / 0.7, P[:, 2] / 0.7, 8)
-    return lerp(lerp(np.broadcast_to(GRASS_D, P.shape), np.broadcast_to(GRASS, P.shape), sst(-0.2, 0.55, N[:, 1])), np.broadcast_to(GRASS_L, P.shape), sst(0.6, 1.0, N[:, 1]) * (0.25 + 0.6 * y))
-
-
-def tidy(P, N, C, O, I):
-    a = np.linalg.norm(np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]), axis=1)
-    I = I[a > 4e-5]
-    u, i = np.unique(I, return_inverse=True)
-    return P[u], N[u], C[u], O[u], i.reshape(-1, 3)
-
-
-def islands(P, I, least):
-    """without the crumbs: every piece of the mesh with fewer faces than `least` goes"""
-    _, w = np.unique(np.round(P, 4), axis=0, return_inverse=True)
-    w = w.reshape(-1)
-    T = w[I]
-    r = np.arange(w.max() + 1)
-    while True:
-        m = r[T].min(1)
-        q = r.copy()
-        for k in range(3):
-            np.minimum.at(q, T[:, k], m)
-        q = q[q]
-        if (q == r).all():
-            break
-        r = q
-    u, i, c = np.unique(r[T[:, 0]], return_inverse=True, return_counts=True)
-    return I[c[i] >= least]
-
-
-def game(P):
-    return (P * np.array((-1, 1, -1))).astype(np.float32)
-
-
-def soft(P, N, I):
-    """the shade of a corner = the mean over the faces round it: no smudges where a big face meets a crease"""
-    s, w = shade(W.g, P, N), np.zeros(len(P)) + 1.0
-    o = s.copy()
-    for a, b in ((0, 1), (1, 2), (2, 0)):
-        for t in (0.25, 0.5):
-            for i, j in ((I[:, a], I[:, b]), (I[:, b], I[:, a])):
-                q, n = P[i] * (1 - t) + P[j] * t, N[i] * (1 - t) + N[j] * t
-                v = shade(W.g, q, n / np.linalg.norm(n, axis=1, keepdims=True), (0.3, 0.7, 1.4))
-                np.add.at(o, i, v * (1 - t)), np.add.at(w, i, 1 - t)
-    return o / w
-
-
 hidden = lambda P: (P[:, 2] < -2.35) | (P[:, 1] < -0.75) | (P[:, 1] > 17.95)
-P, N, I = W.g.mesh(TRIS, hidden)
-I = I.reshape(-1, 3)
-print("rock mesh", len(I), round(time.time() - t0, 1), flush=True)
-O = soft(P, N, I)
-rock = tidy(P, N, rock_colour(P, N, O), O, I)
-gone = lambda P: hidden(P) | (W.g.at(P) < -0.06)
-P, N, I = G.mesh(max(800, TRIS // 4), gone)
-I = I.reshape(-1, 3)
-g = W.g.at(P)                                                                             # where a cushion runs out it dives into the rock: the two never lie in one plane
-grad = np.stack([W.g.at(P + v * 0.03) - W.g.at(P - v * 0.03) for v in np.eye(3, dtype=np.float32)], 1)
-grad /= np.maximum(np.linalg.norm(grad, axis=1, keepdims=True), 1e-6)
-P = (P - grad * (0.05 * np.clip((0.045 - g) / 0.045, 0, 1))[:, None]).astype(np.float32)
-I = I[(W.g.at(P)[I] > -0.012).any(1)]
-I = islands(P, I, 60)
-O = shade(W.g, P, N)
-grass = tidy(P, N, grass_colour(P, N, O), np.clip(0.30 + 0.75 * O, 0, 1), I)
-print("grass mesh", len(I), round(time.time() - t0, 1), flush=True)
+near = Both(W.g, lambda P: P[:, 1] + 0.05)                                               # the ground at his feet shades the foot of the wall
+rock = rock_mesh(W, TRIS, hidden, near=near)
+print("rock mesh", len(rock[4]), round(time.time() - t0, 1), flush=True)
+grass = cushion_mesh(W, G, TRIS // 4, hidden, near=near)
+print("grass mesh", len(grass[4]), round(time.time() - t0, 1), flush=True)
 
 # --- green things along the edges of the cushions
 b, rs = plants.Bag(), np.random.RandomState(12)
@@ -234,8 +128,7 @@ def face(x, y):
     return -0.7
 
 
-# nothing green in front of his question: the slab is up to 1.9 m wide on each side of his route when it grows, and is seen from the left
-free = lambda x, y: not any(ME - 1.75 < x < ME + 2.05 and p - 0.45 < y < p + 1.95 for p in PILL)
+free = R.free
 up = Ng[:, 1] > 0.55
 air = W.g.at(Pg + np.array((0, -0.30, 0.24))) > 0.02                                          # near the front edge: from below one sees only that
 lane = np.min([np.abs(Pg[:, 0] - q) for q in LANES], 0)
@@ -270,22 +163,7 @@ print("plants", len(leaf[3]), len(took), flush=True)
 
 os.makedirs(OUT, exist_ok=True)
 CX, CY = (-3.2, 0.35, 3.3), (3.5, 7.0, 10.5, 14.0)                                         # the parts the game can leave out when they are not in the picture
-nodes = {}
-for mat, (P, N, C, O, I) in (("M_ToyStone", rock), ("M_ToyGrass", grass), ("M_ToyLeaf", (leaf[0], leaf[1], leaf[2][:, :3], leaf[2][:, 3], leaf[3]))):
-    c = P[I].mean(1)
-    k = np.searchsorted(CX, c[:, 0]) * 10 + np.searchsorted(CY, c[:, 1])
-    for q in np.unique(k):
-        T = I[k == q]
-        u, i = np.unique(T, return_inverse=True)
-        nodes.setdefault(int(q), []).append((mat, (game(P[u]), game(N[u]), np.concatenate([C[u], O[u][:, None]], 1), i.reshape(-1, 3))))
-write_glb(os.path.join(OUT, "wall-1.glb"), [dict(name="W1_%d%d" % divmod(q, 10), mesh=m) for q, m in sorted(nodes.items())], {"M_ToyStone": {}, "M_ToyGrass": {}, "M_ToyLeaf": dict(double=True)})
-# how the routes keep their rules
-for q in LANES:
-    X, Y = np.meshgrid(np.arange(q - 0.6, q + 0.61, 0.1), np.arange(0.3, 17.3, 0.1), indexing="ij")
-    top = np.full(X.shape, -3.0)
-    for d in np.arange(0.6, -2.4, -0.02):
-        v = W.g.at(np.stack([X.ravel(), Y.ravel(), np.full(X.size, d)], 1)).reshape(X.shape)
-        top = np.where((top < -2.9) & (v < 0), d, top)
-    ok = ~((Y > 6.8) & (Y < 7.9))
-    print("route %5.2f: rock from %.2f to %.2f m, without the hollow and the ledge %.2f to %.2f" % (q, top.min(), top.max(), top[ok].min(), top[ok & ~((Y > 10.6) & (Y < 11.5))].max()), flush=True)
+stuff = (("M_ToyStone", rock), ("M_ToyGrass", grass), ("M_ToyLeaf", (leaf[0], leaf[1], leaf[2][:, :3], leaf[2][:, 3], leaf[3])))
+write_glb(os.path.join(OUT, "wall-1.glb"), parts("W1", stuff, CX, CY), {"M_ToyStone": {}, "M_ToyGrass": {}, "M_ToyLeaf": dict(double=True)})
+R.check(W)
 print("done", round(time.time() - t0, 1), flush=True)

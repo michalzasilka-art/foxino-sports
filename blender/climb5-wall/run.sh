@@ -1,4 +1,4 @@
 #!/bin/sh
-# sh run.sh [world] [triangles] [grid cm]     builds and packs one world
-cd "$(dirname "$0")"; O="C:/Users/micha/Pictures/Claude Folder/Blender Lanes/work/f-tmp/wall"; mkdir -p "$O"
-"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P world${1:-1}.py -- "$O" ${2:-14000} ${3:-5} </dev/null 2>&1 | grep -v "^$\|Blender" ; node pack.cjs "$O" ${1:-1}
+# sh run.sh wall1 [triangles] [grid cm]   |   sh run.sh foot1 ...     builds and packs one piece
+cd "$(dirname "$0")"; O="C:/Users/micha/Pictures/Claude Folder/Blender Lanes/work/f-tmp/wall"; mkdir -p "$O"; N=${1:-wall1}; S=$(echo $N | sed 's/^wall/world/'); shift
+"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P $S.py -- "$O" $@ </dev/null 2>&1 | grep -v "^$\|Blender" ; node pack.cjs "$O" $(echo $N | sed 's/\([0-9]\)$/-\1/')
