@@ -208,6 +208,8 @@ def pillow(b, o, u, v, w, a, c, h, R=.2, nc=3, ns=1, over=.05, seed=1, lump=.10,
     rows.append(last)
 
     def co(p, n, i, j):
+        if tint:                                                        # warm light from the window behind it
+            return mix(mix('snow', 'rut', .3 if i else .9), 'FFB45E', tint * (.55 + .45 * clamp(1 - abs((p - o).dot(u)) / max(A, .1))))
         return mix('snow', 'rut', .85) if i <= (1 if len(prof) > 3 else 0) else mix('snow', 'rut', .35) if i == 2 and len(prof) > 3 else mix('snow', 'run', .25 + .6 * noise(p.x * 1.3, p.y * 1.3 + p.z))
     b.sheet(rows, co, up=w, m=m, close=True)
     return b
@@ -288,7 +290,7 @@ def uwindow(b, c, u, n, w=.95, h=1.15, lit=False, shut=None, sill=True, off=.075
     if sill:
         z = -h2_ - f
         rbox(b, c, u, n, Z, (-w2 - f - .07, w2 + f + .07), (off - .02, off + .20), (z - .075, z + .005), 'board', r=.022, skip='F', tone=(1.0, .95, .55))
-        pillow(b, c + Z * (z + .002), u, n, Z, (-w2 - f - .05, w2 + f + .05), (off - .02, off + .185), .12 + .05 * h2(seed, 3), R=.06, nc=2, ns=1, over=.03, seed=seed, hang=.03, prof=0)
+        pillow(b, c + Z * (z + .002), u, n, Z, (-w2 - f - .05, w2 + f + .05), (off - .02, off + .185), .12 + .05 * h2(seed, 3), R=.06, nc=2, ns=1, over=.03, seed=seed, hang=.03, prof=0, tint=.62 if lit else 0)
     if cap:
         pillow(b, c + Z * (h2_ + f - .004), u, n, Z, (-w2 - f + .02, w2 + f - .02), (off - .03, t - .004), .055, R=.03, nc=2, ns=0, over=.012, seed=seed + 5, hang=.004, prof=0)
     if shut:

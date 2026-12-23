@@ -33,12 +33,32 @@ def street():
 def forest():
     import hu_forest as F
     out = F.pieces()
-    out['spruce']['steps'] = out['spruce_b']['steps'] = [22, 48, 90, 150]
+    for n in F.TREES:
+        out[n]['steps'] = [22, 48, 90, 150]
     out['spruce_c']['steps'] = [10, 26, 55, 110]
     return out
 
 
-GROUPS = {'hp3-street': street, 'hp3-forest': forest}
+def of(m):
+    """a module with pieces(): the fine model first, then the two steps of the shipped file"""
+    def f():
+        import importlib
+        return importlib.import_module(m).pieces()
+    return f
+
+
+GROUPS = {'hp3-street': street, 'hp3-forest': forest, 'hp3-houses': of('hu_house'), 'hp3-church': of('hu_church'), 'hp3-trunk': of('hu_trunk'), 'hp3-train': of('hu_train')}
+
+
+def put(nm, t, up=None):
+    """a tree of nodes: {'at': (x, y, z), 'bag': Bag or None, 'kids': {name: ...}}"""
+    o = L.to_object(t['bag'], nm, up, t.get('at', (0, 0, 0))) if t.get('bag') else L.empty(nm, up, t.get('at', (0, 0, 0)))
+    for k, c in t.get('kids', {}).items():
+        put(k, c, o)
+
+
+def cnt(t):
+    return len(t.F) if isinstance(t, L.Bag) else (len(t['bag'].F) if t.get('bag') else 0) + sum(cnt(c) for c in t.get('kids', {}).values())
 
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]
@@ -49,8 +69,12 @@ if __name__ == '__main__':
         for name, d in GROUPS[g]().items():
             meta, lv = {k: v for k, v in d.items() if k != 'levels' and v is not None}, d['levels']
             for q, b in enumerate(lv):
-                L.to_object(b, name + ('_LOD%d' % q if q else ''))
-                meta.setdefault('tris', []).append(len(b.F))
+                nm = name + ('_LOD%d' % q if q else '')
+                L.to_object(b, nm) if isinstance(b, L.Bag) else put(nm, b)
+                meta.setdefault('tris', []).append(cnt(b))
+            info[name] = meta
+            if not isinstance(lv[0], L.Bag):
+                continue
             v = lv[0].V
             meta.update(lamps=L.lamps_json(lv[0]), box=[[round(min(p.x for p in v), 2), round(min(p.z for p in v), 2), round(min(-p.y for p in v), 2)], [round(max(p.x for p in v), 2), round(max(p.z for p in v), 2), round(max(-p.y for p in v), 2)]])
             info[name] = meta

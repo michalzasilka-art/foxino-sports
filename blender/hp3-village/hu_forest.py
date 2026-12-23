@@ -97,7 +97,7 @@ def light(b, z, az, L, W, drop, snow, seed, r0=.05, tone=1.0):
     return b
 
 
-def uspruce(b, H=9.4, R=1.85, q=0, seed=1, snow=1.0, stem=.75, N=None):
+def uspruce(b, H=9.4, R=1.85, q=0, seed=1, snow=1.0, stem=.75, N=None, droop=1.0, gone=0.0, w=1.0):
     k0 = H / 9.4
     y0 = H * stem / 9.4
     # ---- the trunk: scales of bark, roots at the foot
@@ -110,11 +110,11 @@ def uspruce(b, H=9.4, R=1.85, q=0, seed=1, snow=1.0, stem=.75, N=None):
     else:
         b.lathe([(.30 * k0, -.5), (.19 * k0, .3 * k0), (.16 * k0, 1.2 * k0)], n, [col('bark', .7), col('bark', .9), col('bark2', .5)], m='C')
     # ---- the dark heart: nothing shines through between the boughs
-    c = [(R * .20, y0 + .10 * H * 0 + .25 * k0), (R * .50, y0 + .62 * k0), (R * .34, y0 + (H - y0) * .38), (R * .20, y0 + (H - y0) * .66), (R * .06, H * .90)]
-    cc = [col(GR3, .30), col(GR3, .45), col(GR3, .55), col(GR3, .7), col(GR3, .9)]
+    c = [(R * .20, y0 + .10 * H * 0 + .25 * k0), (R * .54, y0 + .62 * k0), (R * .44, y0 + (H - y0) * .38), (R * .30, y0 + (H - y0) * .64), (R * .17, y0 + (H - y0) * .84)]      # (wide enough near the top: no square trunk between two layers)
+    cc = [col(GR3, .30), col(GR3, .50), col(GR3, .72), col(GR2, .80), col(GR2, .90)]
     b.lathe(c if q < 2 else [c[1], c[3], c[4]], [8, 6, 5][q], cc if q < 2 else [cc[1], cc[3], cc[4]], m='C')
     # ---- the tiers
-    N = N or ([9, 9, 8, 8, 7, 6, 5, 4] if q == 0 else [7, 7, 6, 5, 4, 3] if q == 1 else [7, 6, 5, 4, 3])
+    N = N or ([9, 9, 8, 7, 7, 6, 5, 5] if q == 0 else [7, 7, 6, 5, 4, 3] if q == 1 else [7, 6, 5, 4, 3])
     T = len(N)
     for t in range(T):
         f = t / T
@@ -128,36 +128,66 @@ def uspruce(b, H=9.4, R=1.85, q=0, seed=1, snow=1.0, stem=.75, N=None):
             L = r * (.90 + .24 * h2(k, 2))
             heavy = h2(k, 5)
             bare = heavy < .13 and q == 0 and t < T - 2
-            drop = gap * (.50 + .42 * heavy) + .08 * L
-            W = math.pi * r / N[t] * (1.20 if q == 0 else 1.32)
+            if gone and 0 < t < T - 2 and h2(k, 15) < gone:
+                continue
+            L *= 1 + 1.6 * gone * (h2(k, 16) - .5)
+            drop = (gap * (.50 + .42 * heavy) + .08 * L) * droop
+            W = math.pi * r / N[t] * (1.20 if q == 0 else 1.32) * w
             if q == 2:
                 light(b, z + gap * .30 * (h2(k, 7) - .5), az, L, W * 1.05, drop, snow * .20 * (r ** .75) * (.8 + .55 * heavy), k, r0=.03 * R, tone=.92 + .14 * h2(k, 9))
                 continue
             bough(b, (0, 0), z + gap * .30 * (h2(k, 7) - .5), az, L, W, drop, snow * (.25 if q == 0 else .22) * (r ** .75) * (.8 + .55 * heavy), k, q, bare, r0=.03 * R, tone=.92 + .14 * h2(k, 9))
-    # ---- the point: a small skirt of green, a tall cap of snow like the shipped tree
-    n = [8, 6, 5][q]
-    rg = lambda r, z, w=0.0: [V3((r * k0_ * (1 + w * (1 if i % 2 else -1)) * math.cos(math.tau * i / n), r * k0_ * (1 + w * (1 if i % 2 else -1)) * math.sin(math.tau * i / n), z)) for i in range(n)]
-    k0_ = R
-    zb = (T - 1) / T * .905 + .04 + .28 / T                              # right over the last boughs
-    k1, zz = (1 - zb) / .158, lambda f: H * (1 - (1 - f) * (1 - zb) / .158)
-    A, B = rg(.235 * k1, zz(.842), .22), rg(.205 * k1, zz(.868), .16)
-    b.sheet([A, B], lambda p, nn, i, j: col(GR2, .9) if i == 0 else col(GR3, .9), up=None, m='C', close=True)
-    if q == 2:
-        b.sheet([[p + Z * .004 for p in B], rg(.15 * k1, zz(.905), .06), rg(.002, H)], lambda p, nn, i, j: mix('snow', 'broke', .7) if i == 0 else 'snow', up=None, m='C', close=True)
-        return b
-    b.sheet([[p * 1.0 + Z * .004 for p in B], rg(.185 * k1, zz(.886), .10), rg(.105 * k1, zz(.935), .05), rg(.045 * k1, zz(.977)), rg(.002, H)], lambda p, nn, i, j: mix('snow', 'broke', .7) if i == 0 else 'snow', up=None, m='C', close=True)
+    # ---- the point: small boughs in two rows and a bare tip
+    zb = (T - 1) / T * .905 + .04
+    for k_, (f, m, lk) in enumerate(((.40, 4, .215), (.68, 3, .135)) if q < 2 else ((.42, 4, .22),)):
+        z = y0 + (H - y0) * (zb + (1 - zb) * f)
+        for i in range(m):
+            k = seed * 53 + k_ * 7 + i
+            L, az = R * lk * (.85 + .4 * h2(k, 2)) * (T / 8) ** .2, 1.3 * k_ + math.tau * (i + .3 * h2(i, seed + k_)) / m
+            if q == 2:
+                light(b, z, az, L, L * .52, L * .55, snow * .16 * R * lk * 3, k, r0=.02 * R, tone=1.0)
+            else:
+                bough(b, (0, 0), z, az, L, L * .50, L * (.45 + .3 * h2(k, 3)), snow * .16 * R * lk * 3, k, 1, False, r0=.02 * R, tone=1.0)
+    n = 5 if q == 0 else 4 if q == 1 else 3
+    z = lambda f: y0 + (H - y0) * (zb + (1 - zb) * f)
+    b.lathe([(R * .085, z(.10)), (R * .045, z(.55)), (R * .030, z(.82)), (.002, H)] if q == 0 else [(R * .085, z(.10)), (R * .035, z(.70)), (.002, H)], n, lambda p, nn, i, j: col(mix(GR2, GR, .5), .75 + .12 * i), m='C')
+    if q < 2:                                                            # a last crumb of snow on one side of it
+        s = V3((math.cos(seed), math.sin(seed), 0))
+        b.tri([V3((0, 0, z(.93))) + s * R * .012, V3((0, 0, z(.80))) + s * R * .055 + s.cross(Z) * R * .03, V3((0, 0, z(.80))) + s * R * .055 - s.cross(Z) * R * .03], 'snow', s + Z, 'C')
     return b
+
+
+def bent(b, H, by, side=.8):
+    """the crown hangs over under its snow: every point moves aside, more and more towards the top"""
+    if by:
+        d = V3((math.cos(side), math.sin(side), 0))
+        for i, p in enumerate(b.V):
+            t = clamp((p.z / H - .30) / .70)
+            b.V[i] = p + d * by * t ** 2 - Z * (.10 * by * t ** 3)
+            n = b.N[i]
+            b.N[i] = (n - Z * n.dot(d) * 2 * t * by / (.7 * H)).normalized()
+    return b
+
+
+TREES = {                                                                # seed, half width, snow, tiers, drop, gone (boughs missing), bend: four tall ones that do not look alike
+    'spruce': dict(seed=1, R=1.38),
+    'spruce_b': dict(seed=5, R=1.10, snow=1.15, N=([7, 7, 7, 6, 6, 5, 5, 4, 4], [6, 6, 5, 5, 4, 4, 3], [6, 5, 5, 4, 4, 3]), droop=1.45, stem=.55, w=.92),
+    'spruce_d': dict(seed=8, R=1.34, snow=1.75, N=([8, 8, 7, 7, 6, 5, 5], [7, 6, 6, 5, 4, 3], [6, 6, 5, 4, 3]), droop=1.25, by=1.15, w=1.05),
+    'spruce_e': dict(seed=12, R=1.52, snow=.85, N=([7, 8, 7, 7, 6, 5, 5, 4], [6, 6, 5, 5, 4, 3], [6, 5, 5, 4, 3]), droop=.85, stem=1.35, gone=.13, w=1.12),
+}
 
 
 def pieces():
     out = {}
-    for name, kw in (('spruce', dict(seed=1, R=1.38)), ('spruce_b', dict(seed=5, R=1.32, snow=1.25)), ('spruce_c', dict(seed=9, H=2.1, R=.36, snow=1.5, stem=.4))):
-        old = [HF.spruce(Bag(), q=q, **kw) for q in ((1, 3) if name != 'spruce_c' else (1, 2, 3))]
+    for name, kw in TREES.items():
         kn = dict(kw)
-        if name == 'spruce_c':                                          # the young one: fewer, broader boughs
-            kn.update(R=.42, snow=.75)
-        Y = name == 'spruce_c'
-        out[name] = dict(levels=[uspruce(Bag(), q=0, N=[7, 7, 6, 5, 4] if Y else None, **kn)] + ([] if Y else [uspruce(Bag(), q=1, **kn)]) + [uspruce(Bag(), q=2, N=[6, 5, 4, 3] if Y else None, **kn)] + old)
+        N, by = kn.pop('N', (None, None, None)), kn.pop('by', 0)
+        old = [bent(HF.spruce(Bag(), q=q, seed=kw['seed'], R=kw['R'], snow=min(1.25, kw.get('snow', 1))), 9.4, by) for q in (1, 3)]
+        out[name] = dict(levels=[bent(uspruce(Bag(), q=q, N=N[q], **kn), 9.4, by) for q in (0, 1, 2)] + old)
+    kw = dict(seed=9, H=2.1, R=.36, snow=1.5, stem=.4)
+    old = [HF.spruce(Bag(), q=q, **kw) for q in (1, 2, 3)]
+    kw.update(R=.42, snow=.75)                                           # the young one: fewer, broader boughs
+    out['spruce_c'] = dict(levels=[uspruce(Bag(), q=0, N=[7, 7, 6, 5, 4], **kw), uspruce(Bag(), q=2, N=[6, 5, 4, 3], **kw)] + old)
     out['forest_wall'] = dict(levels=[HF.wall(0), HF.wall(1), HF.wall(2)])
     return out
 

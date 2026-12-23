@@ -127,8 +127,8 @@ def uhouse(name):
     for r_ in ((-W + .2, -hw - .6), (hw + .6, W - .2)):                  # ice where the lens sees it: at the edge up the hill
         uicicles(b, (r_[0], e0 - .13, board(e0) - .06), (r_[1], e0 - .13, board(e0) - .06), 11, seed=seed + 1, lo=.10, hi=.70, k=4)
     for sd in (-1, 1):
-        for i in range(16):
-            s = e0 + .5 + (e2 - e0 - 1) * (i + .7 * h2(i, seed + sd)) / 16
+        for i in range(12):
+            s = e0 + .5 + (e2 - e0 - 1) * (i + .7 * h2(i, seed + sd)) / 12
             if h2(i, seed + 5 * sd) > .35:
                 Hh = .10 + .5 * h2(i, seed + 9 + sd) ** 2
                 icicle(b, (sd * (W + .14), s, board(s) - .06), Hh, .02 + .04 * Hh, 3)
@@ -144,23 +144,23 @@ def uhouse(name):
         fine = w == 'up'
         vis = max(low, min(gr((o + u * v + n * .1).y, (o + u * v + n * .1).x) for v in (a, 0, c)) - .4)
         if S['wall'] == 'plaster':
-            nu, nz = (9, 5) if fine else (6, 3)
+            nu, nz = (9, 5) if fine else (3, 2)
             ZZ = [low] + [vis + (zw - vis) * j / (nz - 1) for j in range(nz)] if zw > vis + .2 else [low, zw]
             G = [[o + u * (a + (c - a) * p / nu) + Z * z + n * (.05 * (0 < p < nu) * (0 < zi) * (noise(p * .9 + seed, z * .9 + i) - .5)) for p in range(nu + 1)] for zi, z in enumerate(ZZ)]
             b.sheet(G, lambda p, nn, zi, xi: col(mix(c1, c2, .75 * noise(xi * .9 + i * 3, zi * .8 + seed)), .72 if zi == 0 else .80 + .26 * zi / max(1, len(ZZ) - 1)), up=n, m='T')
-        elif zw > vis + .3 and w != 'down':
+        elif zw > vis + .3 and fine:
             stones(b, o, u, n, (a, c), (vis, zw), ('stone', 'stone2'), seed=seed + i, w=(.6, 1.2), h=.45, d=.07)
             b.quad([o + u * a + Z * low, o + u * c + Z * low, o + u * c + Z * vis, o + u * a + Z * vis], col('stone2', .7), n)
         else:
             b.quad([o + u * a + Z * low, o + u * c + Z * low, o + u * c + Z * zw, o + u * a + Z * zw], [col('stone2', .8)] * 2 + ['stone', 'stone'], n)
         z1 = zf if w not in ('up', 'down') else max(zf, gr(o.y, 0) - .5)
         if zt > z1 + .1:
-            if w == 'down':
+            if not fine:
                 logs(b, o, u, n, z1, zt, span, .36, lc, seed=seed + i, top=.72)
             else:
                 ulogs(b, o, u, n, z1, zt, span, .34, lc, seed=seed + i, top=.80, fine=fine)
         if zt > zf + .3 and not (w == 'up' and name != 'house-b'):
-            if w == 'down':
+            if not fine:
                 b.box(o + Z * zf, u, n, Z, (a - .06, c + .06), (0, .10), (-.14, .12), 'beam', 'FLRD')
             else:
                 rbox(b, o + Z * zf, u, n, Z, (a - .08, c + .08), (-.02, .15), (-.15, .13), 'beam', r=.035, skip='F', tone=(1, .95, .55))
@@ -178,12 +178,12 @@ def uhouse(name):
         n, o, u = B0[w]
         rf = (lambda a0: lambda v: ru(a0 + v) - z)(a) if w in 'LR' else (lambda v: (ru(e0 + .35) if w == 'up' else ru(e2 - .35)) - z)
         if w == 'up':
-            ubalcony(b, o + u * a, u, n, L, z, depth=1.0, posts=5, seed=seed + i, roof=rf, kind=1, wb=.24)
+            ubalcony(b, o + u * a, u, n, L, z, depth=1.0, posts=5, seed=seed + i, roof=rf, kind=0, wb=.30)
         else:
             balcony(b, o + u * a, u, n, L, z, 0, depth=1.0 if w == 'down' else .92, posts=4 if L > 10.5 else 3, seed=seed + i, roof=rf, step=.46 if name == 'house-a' else .62)
             if w != 'down':                                              # a round rail and thicker snow on the gable balconies
                 rbox(b, o + u * a + Z * (z + .95), u, n, Z, (-.06, L + .06), (.86, .99), (-.06, .05), 'beam', r=.03, skip='D', tone=(1.05, .98, .55))
-                k = max(4, round(L / .8))
+                k = max(4, round(L / 1.3))
                 roll(b, [o + u * (a + L * j / k) + n * .925 + Z * (z + .99) for j in range(k + 1)], .24, .20, seed=seed + i)
     # ------------------------------------------------ windows and doors
     for w, rowsw, lit in (('L', S['gable'], S['lit_l']), ('R', S['gable'], S['lit_r']), ('up', S['up'], S['lit_u']), ('down', S['down'], S['lit_d'])):
@@ -198,7 +198,7 @@ def uhouse(name):
                 if S['door'][0] == w and abs(v - S['door'][1]) < 1.35 and z < zf:
                     continue
                 shut = S['shut'] if not (w == 'down' and name == 'house-c') else None
-                if w == 'down':
+                if w != 'up':
                     window(b, p + Z * z, u, n, ww, hh, lit=k in lit, shut=shut)
                 else:
                     uwindow(b, p + Z * z, u, n, ww, hh, lit=k in lit, shut=shut, off=.085 if z > zf else .02 if S['wall'] == 'plaster' else .075, seed=seed + k * 3, slats=9 if w == 'up' else 6, cap=w == 'up')
@@ -232,9 +232,7 @@ def uhouse(name):
     # ------------------------------------------------ chimneys, the wood pile
     for i, (d, s, h) in enumerate(chim):
         UH.uchimney(b, (d, s, 0), board(s) - .5, surf(s) + h - .30, w=.80, seed=seed + i, vis=surf(s) - .15)
-    sd, s0, L = {'house-a': (-1, 4.9, 2.6), 'house-b': (1, 1.0, 3.2), 'house-c': (1, -2.0, 2.2)}[name]
-    d = sd * (x + .10)
-    upile(b, V3((d, s0, min(gr(s0, d + sd), gr(s0 + L, d + sd)) - .15)), Y, X * sd, L, 1.25)
+    H.extras(b, name, x, sa, sb, gr, zf)                                  # (the wood pile stands behind the gable: as shipped)
     b.shade(reach=.55, k=.40)
     b.lamps = H.thin(b.lamps)
     return b.turned()
