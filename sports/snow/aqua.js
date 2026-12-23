@@ -19,7 +19,7 @@ import { makeAquaFx } from './aq3fx.js?v=1';
 import { makeBig } from './aq3big.js?v=1';
 import { addAqua3 } from './aqua3.js?v=1';
 import { purpleMap } from './foxpurple.js?v=1';
-import { applyToy, toyMaterial, toyTone, LIGHT as TOYL } from '../toy/toykit.js?v=4';
+import { applyToy, toyMaterial, toyTone, makeBlobs, LIGHT as TOYL } from '../toy/toykit.js?v=4';
 import { makeToyFx } from '../toy/toyfx.js?v=5';
 import { QL } from '/sports/perf.js?v=4';
 import { isMuted } from '/penalty/sound.js';
@@ -132,7 +132,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
   light: { sunDir: [-0.4, 0.8, 0.45], fog: [160, 560], env: 0.7, flakes: 0 },
   bestShown: (s) => `${s} points`, bestKey: 'aqua1',
   async build(E, prog) {
-    const { THREE } = E; S.path = makePath(); const P = S.path, fr = {}; _c = new THREE.Color(); _c2 = new THREE.Color(); _c3 = new THREE.Vector3(); _v = new THREE.Vector3();
+    const { THREE } = E; S.path = makePath(); const P = S.path, fr = {}; _c = new THREE.Color(); BEH = new THREE.Vector3(); BLN = new THREE.Vector3(); _c2 = new THREE.Color(); _c3 = new THREE.Vector3(); _v = new THREE.Vector3();
     S.FA = makeFastAsk(E, { total: NG, burst: 'drops', gap: 0.1, onPick: (k) => { S.input.pick = k; S.input.tx = null; } });   // (the pure play is the flight; a tap on a card steers him to its lane)
     prog(5, 'Filling the lagoon…');
     const load = (n) => E.loadGLB(`models/jetski/${n}.glb?v=3`).then((g) => g.scene).catch((e) => { console.warn('aqua model', n, e); return null; });
@@ -181,7 +181,8 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
     // ---- three computer riders: Rob, Bruno and Holly (B4 brings their riders; for now a grey rider on a jet ski in their colour)
     // (a party game: the friend is really on the water in Holly's place (their own phone's state, through sports/mp.js), with Rob and Bruno; the two
     // players start side by side, the host on the left)
-    S.mp = !!(E.MP && E.MP.on); S.x0 = S.mp ? (E.MP.host ? -2.2 : 2.2) : 0;
+    S.mp = !!(E.MP && E.MP.on); if (S.mp && low) { S.ski.traverse((o) => { o.castShadow = false; if (o.isMesh) o.userData.noCast = true; }); S.blob = makeBlobs(E.scene, 1, { opacity: 0.34 }); }   /* (two players on Low: both are full Foxinos, so a soft spot on the water takes the place of his drawn shadow, 6.4k triangles less) */
+    S.x0 = S.mp ? (E.MP.host ? -2.2 : 2.2) : 0;
     const RD = S.mp ? [['ROB', 0xe63d33, -3.4], ['BRUNO', 0x62b843, 3.4], [String(E.MP.fname || 'FRIEND').toUpperCase(), 0xf0399b, -S.x0, true]] : [['ROB', 0xe63d33, -3.4], ['BRUNO', 0x62b843, 3.4], ['HOLLY', 0x4d99f2, 0]];   // (the river is 10 m wide: two abreast ahead, one behind)
     // (B4's riders: Rob, Bruno the bear, Holly the hare and the friend (Foxino in magenta), each on a light jet ski, with Foxino's 20 clip names)
     const RFILE = { ROB: 'rob', BRUNO: 'bear', HOLLY: 'hare' }, rv = FOX_ON ? await Promise.all(RD.map(([nm, , , fr]) => { const f = fr ? 'friend' : RFILE[nm]; return f ? makeClipRider(E, `models/jetski/${f}-jetski${QL.level === 'low' ? '-m' : ''}.glb?v=4`).catch((e) => { console.warn('rider', f, e); return null; }) : null; })) : RD.map(() => null);
@@ -337,8 +338,8 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
     if (S.pk) return S.pk; const { THREE } = E; await K.fontsReady();
     const root = new THREE.Group(), DW = 7.4, DD = 5.6, TOP = 0.35; root.name = 'podium';
     const dk = K.deck({ w: DW, d: DD, t: 0.6, wood: 0xd99a5a }); dk.position.y += TOP; root.add(dk);
-    const posts = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => { const p = K.post({ h: 0.9 }); p.position.set(sx * (DW / 2 - 0.25), TOP, sz * (DD / 2 - 0.25)); root.add(p); return p; });
-    for (const sz of [1, -1]) root.add(K.bunting(new THREE.Vector3(-DW / 2 + 0.25, TOP + 0.82, sz * (DD / 2 - 0.25)), new THREE.Vector3(DW / 2 - 0.25, TOP + 0.82, sz * (DD / 2 - 0.25)), { colors: sz > 0 ? [0x38c8f0, 0xff9a1f] : [0xff9a1f, 0x38c8f0], n: 14, sag: 0.3 }));
+    const posts = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => { const p = K.post({ h: sz > 0 ? 0.24 : 0.9 });   /* (the front ones are low: the lens for the fourth place stands right behind one) */ p.position.set(sx * (DW / 2 - 0.25), TOP, sz * (DD / 2 - 0.25)); root.add(p); return p; });
+    for (const sz of [1, -1]) root.add(K.bunting(new THREE.Vector3(-DW / 2 + 0.25, TOP + (sz > 0 ? 0.02 : 0.82), sz > 0 ? DD / 2 + 0.05 : -(DD / 2 - 0.25)), new THREE.Vector3(DW / 2 - 0.25, TOP + (sz > 0 ? 0.02 : 0.82), sz > 0 ? DD / 2 + 0.05 : -(DD / 2 - 0.25)), {   /* (in front the flags hang along the edge of the deck, not before the name plates) */ colors: sz > 0 ? [0x38c8f0, 0xff9a1f] : [0xff9a1f, 0x38c8f0], n: 14, sag: sz > 0 ? 0.1 : 0.3 }));
     { root.updateMatrixWorld(true); const B = new Map();   /* (BUG 223: the deck, posts, bunting and blocks never move: one mesh per look (the kit makes a material per piece). The posts and blocks stay as empty places for the riders and the spray) */
       root.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || Object.keys(o.geometry.morphAttributes).length) return; const g = o.geometry, mt = o.material, k = [mt.type, mt.color && mt.color.getHex(), mt.emissive && mt.emissive.getHex(), mt.map && mt.map.uuid, mt.transparent, mt.opacity, mt.vertexColors, mt.side, mt.roughness, mt.metalness, mt.flatShading, mt.alphaTest].join() + '|' + Object.keys(g.attributes).sort().join() + '|' + !!g.index; if (!B.has(k)) B.set(k, { mat: o.material, gs: [], ms: [] }); const b = B.get(k); b.gs.push(g.clone().applyMatrix4(o.matrixWorld)); b.ms.push(o); });
       for (const b of B.values()) { if (b.ms.length < 2) continue; const g = mergeGeometries(b.gs); if (!g) continue; g.computeBoundingSphere(); const m = new THREE.Mesh(g, b.mat); m.name = 'podiumPiece'; m.castShadow = b.ms.some((o) => o.castShadow); m.receiveShadow = b.ms.some((o) => o.receiveShadow); root.add(m); for (const o of b.ms) o.visible = false; } }
@@ -493,6 +494,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
     if (S.air) S.airT = (S.airT || 0) + rdt;
     const y = hs + (J < 0 ? 0.03 * Math.sin(t * 2.3 + S.s * 0.2) : 0); S.vy = slope * S.v; S.y = y; S.hsPrev = hs;
     p.set(wx, y - 0.04 + 0.07 * Math.min(1, Math.abs(S.turn.k)), wz);   // (a little higher in a full lean: his inside foot stays out of the water)
+    if (S.blob) { const h = S.air ? 0.04 : y + 0.05, sl = S.air ? 0 : slope; S.blob.set(0, wx, h, wz, 1.15, Math.max(0, y - h), BLN.set(-Math.sin(fr.yaw) * sl, 1, -Math.cos(fr.yaw) * sl).normalize()); }
     // tricks: asked for by a swipe up while in the air (a recent one counts as soon as he takes off); the bot does one on every jump
     if (S.air && !S.trick && S.phase === 'race' && (performance.now() - (S.trickReq || 0) < 450 || (BOT && S.airT > 0.05))) {
       const left = (S.flightEnd - uOf(S.s)) / Math.max(5, S.v);   // (time until he lands)
@@ -591,7 +593,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).defau
       const sd = this.drawnAt(r, dt, wall), xd = r.x + r.dxd; P.frame(sd, fr); const wx = fr.x + fr.rx * xd, wz = fr.z + fr.rz * xd, ur = uOf(sd), Jr = jumpAt(ur), air = race && Jr >= 0 && ur >= LIFT(Jr), y = hLine(ur), pitch = Jr >= 0 ? -Math.atan((hLine(ur + 0.6) - hLine(ur - 0.6)) / 1.2) * (air ? 0.85 : 1) : 0;
       if (air && !r.air) r.vy = GRAV * (SPAN(Jr) / Math.max(8, r.v || V_CRUISE)) / 1.7;   // (their clips' air time, from the flight)
       r.air = air; r.y = y;
-      r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.g.visible = !S.pod && dc > (S.phase === 'menu' ? 5.5 : 1.9);   { const cs = dc < 24; if (r.cs !== cs) { r.cs = cs; r.g.traverse((o) => { if (!o.isMesh) return; if (o.userData.cast0 == null) o.userData.cast0 = o.castShadow; o.castShadow = cs && o.userData.cast0; }); } }   /* (a shadow only near the camera: the shadow pass drew every rival again) */ const lth = (S.mp ? (!r.friend && innerWidth > innerHeight ? 10 : 18) : innerWidth > innerHeight ? 16 : 24) * (QL.level === 'low' ? (r.friend ? 0.6 : S.mp ? 0.42 : 0.6) : 1), lod = dc > lth + (r.lo.visible ? -1.5 : 1.5);   /* (BUG 226: 3 m between going light and going full again: no one-frame flips) */   /* (BUG 224: a party in landscape sees more riders at once: the computer riders go light from 10 m) */   /* (a party game: the friend is a full Foxino, so the others go light sooner) */ if (r.lo.visible !== lod) { r.lo.visible = lod; r.ski.visible = !lod; }
+      r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.g.visible = !S.pod && dc > (S.phase === 'menu' ? 5.5 : 1.9);   { const cs = dc < 24; if (r.cs !== cs) { r.cs = cs; r.g.traverse((o) => { if (!o.isMesh) return; if (o.userData.cast0 == null) o.userData.cast0 = o.castShadow; o.castShadow = cs && o.userData.cast0; }); } }   /* (a shadow only near the camera: the shadow pass drew every rival again) */ const lth = (S.mp ? (!r.friend && innerWidth > innerHeight ? 10 : 18) : innerWidth > innerHeight ? 16 : 24) * (QL.level === 'low' ? (r.friend ? 0.6 : S.mp ? 0.42 : 0.6) : 1), lod = dc > lth + (r.lo.visible ? -1.5 : 1.5);   /* (BUG 226: 3 m between going light and going full again: no one-frame flips) */   /* (BUG 224: a party in landscape sees more riders at once: the computer riders go light from 10 m) */   /* (a party game: the friend is a full Foxino, so the others go light sooner) */ r.lo.visible = lod; r.ski.visible = !lod && r.g.position.clone().sub(E.camera.position).dot(E.camera.getWorldDirection(BEH)) > -1.6;   /* (behind the lens nobody sees him: not drawn) */
       if (r.toy && !lod) { const lv = QL.level === 'low' || dc > (r.toyLv === 1 ? 13 : 11) ? 2 : 1; if (lv !== r.toyLv) { r.toyLv = lv; r.toy.show(lv); } if (r.toy.glow) r.toy.glow.visible = !!(F && F.tu); }   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
       if (F) { const k = 1 - Math.exp(-15 * rdt); for (const [a, b] of [['tx', F.tx || 0], ['ty', F.ty || 0]]) { const c = r[a] || 0; r[a] = Math.abs(b - c) > 3 ? b : c + (b - c) * k; } if (r.air && !r.clip) { tx = r.tx; ty = r.ty; } }   /* (their tricks, only while it is in the air here; with clips the trick clip spins them) */
       r.g.rotation.set((r.air ? -0.1 : pitch) + tx, fr.yaw - r.turn.n + ty, r.turn.k * BANK + Math.sin(t * 1.3 + r.wob) * (r.clip ? 0.04 : 0.1));
@@ -825,4 +827,4 @@ function sndTick(E, rdt) {
 }
 // the spray: the level's share of the drops (a single drop comes with that chance)
 function spray(E, p, n, ...a) { n *= QL.fx; const k = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); if (k > 0) S.fx.spray(p, k, ...a); }
-let _c = null, _c2 = null, _c3 = null, _v = null;   // (scratch objects, made in build(): THREE comes from the engine)
+let _c = null, _c2 = null, _c3 = null, _v = null, BEH = null, BLN = null;   // (scratch objects, made in build(): THREE comes from the engine)
