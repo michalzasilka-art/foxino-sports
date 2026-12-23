@@ -9,6 +9,7 @@ import { say, listing, pic, ready, word } from '../words.js?v=7';
 import { place, live, PLACES as P0 } from './diner.js?v=1';
 import { makeLost } from '../lost.js?v=1';
 import * as ends from '../ends.js?v=1';
+import { furnish } from './dineralive.js?v=1';
 const GLOVE = '<svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L3.6 14.6a1.6 1.6 0 0 1 2.4-2.1L7 13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', PAD = '<svg viewBox="0 0 24 24"><path d="M4 15h16M6 15l-2 5M18 15l2 5M12 11V3M8.5 6.5L12 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const TRAY = P0.tray, REACH = 12, THROW = 14, UP = 3.9, HOVER = 0.6, SECS = 26, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, r2 = (v) => Math.round(v * 100) / 100;
 // how big a thing is to be carried: its longest side in metres
@@ -59,6 +60,7 @@ export default {
     D.lost = makeLost(G, { places: P0.bips, words: ['carrot', 'bowl', 'butter', 'juice', 'cake', 'book', 'key'], points: [40, 20], secs: 5, van: P0.van });
     this.finale(G); D.duel = this.duel(G);
     const lid = G.paint(new THREE.LatheGeometry([[0.001, 0.99], [0.12, 0.92], [0.05, 0.8], [0.34, 0.72], [0.56, 0.5], [0.67, 0.12], [0.76, 0]].reverse().map(([a, b]) => new THREE.Vector2(a, b)), 16), 0xc9d0de); ends.l1(G, { tray: tr, guests: D.guests, lid, part, at: TRAY, ring: D.ring });
+    D.alive = furnish(G, D);   // (cooks, belts, stools, glasses, doors, signs, loose food, the roof: Coder 4)
   },
   // a thing goes back to where it was at the start of the level · it hangs where it is
   home(it) { const q = it.data; q.off = q.gone = 0; q.f = { ...q.f0 }; q.way = q.way0; it.mesh.scale.setScalar(1); it.show(true); it.fly = null; it.vy = 0; },
@@ -124,7 +126,7 @@ export default {
     D.lost.tick(dt);
     for (const w of ['a', 'b']) if (G.moves(w) && !D['h' + w] && !D.fin) { const p = G.P[w].pos; if (w === 'b' && p.x > 13) { D.hb = true; G.say('b', 'Throw your PAD and jump on it!', 2600); } if (w === 'a' && p.x < -12) { D.ha = true; G.say('a', 'Pull the food with your GLOVE!', 2600); } }
     if (G.host && !D.fin && !D.asked && G.left < SECS + 6 && !D.duel.on) { D.asked = true; G.emit('space', { list: this.wishes(G) }); }   // (everybody sees the great moment, also the slow ones)
-    if (D.fin) this.floating(G, dt);
+    if (D.fin) this.floating(G, dt); D.alive.step(dt);
   },
 
   // ---------- THE GREAT MOMENT: no weight, one wide picture. Three cards with three things each (chosen by the host)
@@ -154,7 +156,7 @@ export default {
   },
   // one wide picture with a lens of its own: G.wide of the engine; until it is there S.film does it (not on two devices: there the partner would stand still)
   wide(G, on) {
-    const p = V(), q = V(), o = { at: V(0, 0, 3), secs: 1e9, t: 0, play(t, dt, cam, as) { const k = Math.max(1, 1.55 / as), m = (G.P.a.pos.x + G.P.b.pos.x) / 8; q.set(m, 3.3, 3); p.set(m * 1.3, 4.4 + Math.sin(t * 0.3) * 0.4, 3 - 13.4 * Math.min(k, 1.9)); cam.position.copy(p); cam.up.set(0, 1, 0); cam.lookAt(q); cam.fov = Math.min(74, 52 * (k > 1.9 ? k / 1.9 : 1)); cam.aspect = as; cam.updateProjectionMatrix(); const C = window.TT.CAMS; for (const w of ['a', 'b']) { C[w].yaw = 0; C[w].free = 1; } } };
+    const o = { at: V(0, 0, 3), secs: 1e9, t: 0, play(t, dt, cam, as) { G.data.wide.play(t, dt, cam, as); const C = window.TT.CAMS; for (const w of ['a', 'b']) { C[w].yaw = 0; C[w].free = 1; } } };
     if (G.wide) { G.wide(on ? o : null); return; } if (G.mode === 'room') return; G.S.film = on ? o : null; dispatchEvent(new Event('resize'));
   },
 
@@ -173,7 +175,7 @@ export default {
     const R = D.rope; if (R) { R.t += rdt; const to = R.it ? R.it.pos : R.h || G.P[R.w].pos, on = R.it ? !!R.it.fly && R.t < 1.2 : R.t < 0.2 || (R.t < 1.6 && !!G.P[R.h ? 'a' : 'b'].pull); G.pose('a', on ? (R.h ? 'hang' : 'pull') : ''); D.line.visible = D.hand.visible = on; if (on) { const h = G.FIG.a.hand(D.v = D.v || V()) || D.v; D.line.position.copy(h.isVector3 ? h : D.v); D.v2 = (D.v2 || V()).set(to.x, to.y + (R.h ? 0 : 0.4), to.z); D.line.lookAt(D.v2); const k = Math.min(1, R.t / 0.08); D.line.scale.set(1, 1, Math.max(0.1, D.line.position.distanceTo(D.v2) * k)); D.hand.position.copy(D.line.position).lerp(D.v2, k); } else D.rope = null; }
     const g = G.playing && G.moves('a') && !R ? this.target(G) : null; D.aim.visible = !!g; if (g) { const h = g.it ? g.it.h * 0.5 : g.h != null ? 0.6 : 0.8; D.aim.position.set(g.pos.x, g.pos.y + h, g.pos.z); D.aim.rotation.set(Math.PI / 2 * 0.86, 0, 0); D.aim.scale.setScalar((g.it ? Math.max(0.9, g.it.h * 0.75) : 1.1) * (1 + 0.07 * Math.sin(t * 7))); } if (G.moves('a') && D.hotA !== !!g) G.hot('a', 'power', D.hotA = !!g);
     ['a', 'b'].forEach((w, i) => { const it = G.P[w].carry, m = D.mark[i], q = G.playing && G.moves(w) && it && it.weight < 2 && !D.fin ? this.throwTo(G, w) : null; m.visible = !!q; if (q) m.position.set(q.x, q.y + (q.to === 'a' || q.to === 'b' ? 0.9 : 0), q.z); });
-    this.scatter(G, rdt);
+    this.scatter(G, rdt); D.alive.draw(rdt);
   },
   end(G) { G.pose('a', ''); for (const w of ['a', 'b']) { G.P[w].lift = 0; G.card(w, 'gate', null); } },
 
