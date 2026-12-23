@@ -94,7 +94,7 @@ export default {
     B.thing('lamp', { x: 0, y: TOP, z: 114.6, size: 0.42, yaw: Math.PI / 2 }); G.cyl({ x: 0, y: TOP, z: 114.6, r: 2.7, h: 0.7, mesh: false });
     { const x = new T.Object3D(), n = 14, m = new T.InstancedMesh(new T.SphereGeometry(0.24, 10, 8), D.bulbs = new T.MeshBasicMaterial({ color: H.dark }), n); for (let i = 0; i < n; i++) { const u = i / (n - 1); x.position.set(5.7 - 11.4 * u, TOP + 6.4 - 1.5 * Math.sin(u * Math.PI * 2) ** 2, 112); x.updateMatrix(); m.setMatrixAt(i, x.matrix); } m.userData.noCast = true; m.frustumCulled = false; G.add(m); for (const s of [-1, 1]) B.geo(new T.CylinderGeometry(0.12, 0.16, 6.6, 10).translate(0, 3.3, 0), H.mast, { x: s * 5.7, y: TOP, z: 112, kind: KIND.wood });
       const g = new T.CylinderGeometry(1, 4.6, 8, 24, 1, true).translate(0, -4, 0), beam = D.beam = G.add(new T.Mesh(g, new T.MeshBasicMaterial({ color: H.light, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending }))); beam.position.set(0, TOP + 8.6, 110.6); beam.userData.noCast = true; D.warm = new T.Color(H.light); }
-    B.done(); D.sec = sections(G, { ahead: (z) => (z < 29 ? 40 : z < 48 ? 52 : 64), behind: 15 });
+    B.done(); D.sec = sections(G, { ahead: (z) => (z < 29 ? 33 : z < 48 ? 50 : 64), behind: 15 });
   },
 
   start(G) { G.tell('b', 'Hold the power button: you are the <b>wind</b>. Blow the <b>leaves</b> away!', { tag: 'ROB' }); G.tell('a', 'You have <b>glue</b>. Make steps on the red wall!', { tag: 'FOXINO' }); },
