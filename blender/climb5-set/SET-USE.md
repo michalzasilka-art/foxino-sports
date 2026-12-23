@@ -39,7 +39,8 @@ dress(); life.tick(dt); top.tick(dt);
 - **Holds**: three shapes for the six places of today, near and far. The grip points in `KIT.grip` are set to the new shapes. The colours stay the game's own.
 - **Answers**: left triangle, middle circle, right square, each with its glowing rim and a small sign of its shape. In the ice they are clear ice and leave a hole when he pulls.
 - **The hold where he lands** (`S.jugIM`): a wide hold in his colour. It stays hidden while the answer itself is still there.
-- **Axes** in the hands of all four, same size and grip as before. The handle has the climber's colour, the head is dark so that it reads on light ice, the point is bright.
+- **Axes** in the hands of all four, same size and grip as before. The handle has the climber's colour, the head is dark so that it reads on light ice, the point is bright. They are dressed in the first frame after a climber gets them, so it does not matter whether `S.all` is filled before or after `dressGame`.
+- **Axes in the ice:** the game leans the shaft into the wall, which buried the head up to the hammer. The tick of `dressGame` turns the wrist back until only the point is in (5 cm) and puts a star of cracks round it. It needs `W.depth` (`loadSet({ W })`) and must run after the climbers are posed. Leave `aimAxe` as it is.
 - **Question board**: wood frame, smooth light stone, two ropes. Snow and small icicles from world 3 up. The board changes size with `U.MS` as today.
 - **Broken answer**: seven real pieces of the right shape instead of the grey shards.
 

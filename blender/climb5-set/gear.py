@@ -249,7 +249,7 @@ def karabiner(col='orange', s=1.0, seg=3):
     P = [(-.026, 0, -.008), (0, 0, .006), (.024, 0, -.004), (.030, 0, -.022), (.026, 0, -.060), (.018, 0, -.105), (0, 0, -.120), (-.020, 0, -.112), (-.029, 0, -.092), (-.031, 0, -.050)]
     g = loop(smooth_path(P, seg, True), .0068, 7).look(col, fn=lambda p, n, h, d: (col, .45 + .4 * n.z + .25 * max(0, -n.y), d), mat='M_ToyShiny')
     a, b = V3((.0305, 0, -.030)), V3((.0215, 0, -.092))
-    g.add(tube([a, a.lerp(b, .25), a.lerp(b, .25), a.lerp(b, .72), a.lerp(b, .72), b], [.0084, .0084, .0108, .0108, .0084, .0084], 8, False).look('metal', fn=steel, mat='M_ToyShiny'))
+    g.add(tube([a, a.lerp(b, .25), a.lerp(b, .25), a.lerp(b, .72), a.lerp(b, .72), b], [.0094, .0094, .0124, .0124, .0094, .0094], 8, False).look('metal', fn=steel, mat='M_ToyShiny'))
     return g.move(scale=s) if s != 1 else g
 
 
@@ -257,8 +257,8 @@ def hanger():
     """a bent steel plate on its bolt; its eye is at (0, -.030, -.040)"""
     o = round_outline([(-.020, -.016), (.020, -.016), (.022, .020), (-.022, .020)], .012, 3)
     g = extrude(o, .010, .002).move(loc=(0, -.010, 0)).look('metal', fn=steel)
-    g.add(rbox(.030, .009, .026, .004, 1, z0=-.026).move(rot=(38, 0, 0)).move(loc=(0, -.006, -.004)).look('metal', fn=steel))        # bent out from the rock
-    t = ring_of(.0145, .0165, .0056, 14, 6, 1.0).move(rot=(20, 0, 0)).move(loc=(0, -.026, -.034)).look('metal', fn=steel)
+    g.add(rbox(.030, .009, .030, .004, 1, z0=-.030).move(rot=(-38, 0, 0)).move(loc=(0, -.007, -.004)).look('metal', fn=steel))        # bent out from the rock, the ring goes through it
+    t = ring_of(.0145, .0165, .0056, 14, 6, 1.0).move(rot=(-20, 0, 0)).move(loc=(0, -.0265, -.034)).look('metal', fn=steel)
     g.add(t).add(bolt((0, -.010, .004), .0125))
     g.mat = ['M_ToyShiny'] * len(g.mat)
     return g
