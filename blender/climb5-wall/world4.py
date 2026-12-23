@@ -67,7 +67,7 @@ V.cut(Stone(ME - 0.42, 11.68, -0.25, 0.86, 0.60, 1.10, 12, n=14), Stone(ME + 0.3
 R.apply(V, k=0.05)
 V.add(Falls(ME - 1.2, ME + 1.2, 10.6, 13.0, -1.02, w=0.34, amp=0.16, swell=0.10, hem=0.1, thick=0.6, seed=33, side=0), k=0.06)                              # a fall inside it
 # free of the routes: the column in the crevasse, curtains on the towers and under the balconies
-V.add(Falls(3.36, 3.70, 4.75, 8.95, 0.26, w=0.20, amp=0.09, swell=-0.08, hem=0.8, thick=0.55, seed=5, side=0.12), Falls(3.05, 3.60, -1, 2.9, 0.10, w=0.30, amp=0.10, swell=0.35, hem=0.1, thick=0.8, seed=8),
+V.add(Falls(3.45, 3.75, 4.75, 8.95, 0.17, w=0.20, amp=0.08, swell=-0.08, hem=0.8, thick=0.55, seed=5, side=0.12), Falls(3.05, 3.60, -1, 2.9, 0.10, w=0.30, amp=0.10, swell=0.35, hem=0.1, thick=0.8, seed=8),
       Falls(6.55, 8.35, 5.3, 11.2, 1.36, w=0.52, amp=0.26, swell=-0.30, hem=1.3, thick=0.9, seed=11), Falls(-8.2, -6.35, 7.4, 13.0, 1.05, w=0.5, amp=0.24, swell=-0.15, hem=1.2, thick=0.8, seed=19),
       Falls(-0.90, 0.02, 5.7, 8.3, 0.80, w=0.24, amp=0.12, swell=-0.22, hem=0.9, thick=0.5, seed=23), Falls(-3.72, -2.76, 8.9, 11.6, 0.76, w=0.26, amp=0.12, swell=-0.22, hem=1.0, thick=0.6, seed=29), k=0.05)
 V.over(lambda X, Y: np.where(Y > 17.34, -9.0 + 0.0 * X, 9.0), 0.03, 1).over(R.front, 0.05, 1)
