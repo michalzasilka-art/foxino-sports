@@ -30,8 +30,11 @@ export function makeTrack(C) {
     grow(s) { return s <= PI.s0 || s >= PI.s1 ? 0 : sstep(PI.s0, PI.full, s); },
     pipeH(d) { const x = Math.abs(d) - PI.flat; return x <= 0 ? 0 : x >= PI.R ? PI.H : PI.R - Math.sqrt(PI.R * PI.R - x * x); },
     wall(a, out = {}) { const m = Math.abs(a), sd = a < 0 ? -1 : 1; if (m <= PI.flat) { out.d = a; out.h = 0; out.tilt = 0; } else { const t = (m - PI.flat) / PI.R; if (t < D90) { out.d = sd * (PI.flat + PI.R * Math.sin(t)); out.h = PI.R * (1 - Math.cos(t)); out.tilt = sd * t; } else { out.d = sd * PX; out.h = PI.R + (m - PI.flat - PI.R * D90); out.tilt = sd * D90; } } return out; },   // (tilt: 0 = flat, a quarter turn = straight up; + on the right wall)
+    // roofs and their snow banks are drawn flat from side to side, also where the bend already lifts the snow beside them: 1 = on such a piece, 0 .. 1 over the 5 m behind it
+    flat(s) { let k = 0; for (const F of C.features) if (F.kind !== 'ramp') { if (s > F.s0 && s <= F.s1) return 1; if (F.kind === 'bank' && s > F.s1 && s < F.s1 + 5) k = Math.max(k, 1 - sstep(F.s1, F.s1 + 5, s)); } return k; },
+    tilt: (s) => T.bank(s) * (1 - T.flat(s)),
     // the surface he rides on
-    ride: (s, d = 0, noRamps = false) => { const g = T.grow(s); if (g > 0) return T.y(s) + g * T.pipeH(d); const H = col(5, s); return T.y(s) + T.bank(s) * cl(d, -H, H) + T.feat(s, d, noRamps); },
+    ride: (s, d = 0, noRamps = false) => { const g = T.grow(s); if (g > 0) return T.y(s) + g * T.pipeH(d); const H = col(5, s), B = T.bank(s) * cl(d, -H, H), k = d && B ? T.flat(s) : 0; if (k > 0 && Math.abs(d) <= 3.4) return T.y(s) + (k < 1 ? (B > 0 ? B : B * (1 - k)) : Math.max(B, T.feat(s, d, noRamps))); return T.y(s) + B + T.feat(s, d, noRamps); },
     // which way that surface looks (a unit vector in the world)
     normal(s, d = 0, out = {}) { const e = 0.3, a = T.pos(s - e, d, {}), b = T.pos(s + e, d, {}), p = T.pos(s, d - e, {}), q = T.pos(s, d + e, {}), ux = b.x - a.x, uy = T.ride(s + e, d) - T.ride(s - e, d), uz = b.z - a.z, vx = q.x - p.x, vy = T.ride(s, d + e) - T.ride(s, d - e), vz = q.z - p.z; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; if (y < 0) { x = -x; y = -y; z = -z; } const l = Math.hypot(x, y, z) || 1; out.x = x / l; out.y = y / l; out.z = z / l; return out; },
     inVoid(s) { for (const V of C.voids) if (s > V.s0 && s < V.s1) return V; return null; },
