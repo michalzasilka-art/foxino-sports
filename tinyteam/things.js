@@ -9,9 +9,9 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
 import { part, geoOf, matOf, hexOf } from './parts.js?v=2';
-import { pic, rng, opposites, action } from './words.js?v=2';
+import { pic, rng, opposites, action } from './words.js?v=3';
 import { WHO } from './ui.js?v=3';
-import { LOOK, KIND } from './tones.js?v=2';
+import { LOOK, KIND } from './tones.js?v=3';
 import { kindOf, LIGHT } from './look.js?v=1';
 import { makeClay } from './clay.js?v=1';
 import { carpetPic } from './carpets.js?v=1';

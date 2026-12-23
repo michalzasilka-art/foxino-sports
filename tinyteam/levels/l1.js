@@ -4,7 +4,7 @@
 // CAKE STAND (turns; the milk and the bread there are heavy, both must carry them). Every new order wants something from behind the next gate.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { part, sizeOf } from '../parts.js?v=2';
-import { say, listing, pic, ready } from '../words.js?v=2';
+import { say, listing, pic, ready } from '../words.js?v=3';
 import { material, floorMaterial, candle, lantern, string } from '../look.js?v=1';
 import { makeClay, topGeo } from '../clay.js?v=1';
 import { carpetPic } from '../carpets.js?v=1';

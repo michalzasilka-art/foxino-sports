@@ -4,7 +4,7 @@
 // The way (z): the rug 0 .. 26 (pieces 1, 2) | gate 31 | under the bed 34 .. 74: the puddle 41 .. 50, pieces 3, 4 | gate 80 | the toy chest 92 .. 114, 3.4 high (pieces 5, 6) | gate 126 | the puzzle 150 (piece 7: both carry it)
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeProps, part, makeClay, COLOR, cl, sm, mix, turn } from '../props.js?v=1';
-import { place } from '../words.js?v=1';
+import { place } from '../words.js?v=3';
 import { material, paint } from '../look.js?v=1';
 import { iconHtml } from '../icons.js?v=1';
 
