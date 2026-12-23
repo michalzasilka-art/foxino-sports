@@ -30,7 +30,7 @@ export function makeSpray(E, W, o = {}) {
     }` });
   const pts = new THREE.Points(g, mat); pts.frustumCulled = false; pts.name = 'pdSpray'; pts.userData.noCast = true; E.scene.add(pts); let i0 = 0, dirty = 0, lo = N, hi = 0;
   // ---- rings on the water
-  const q = new THREE.InstancedBufferGeometry(), base = new THREE.PlaneGeometry(2, 2, 4, 4).rotateX(-Math.PI / 2); q.index = base.index; q.setAttribute('position', base.attributes.position); const rA = new THREE.InstancedBufferAttribute(new Float32Array(NR * 4), 4).setUsage(THREE.DynamicDrawUsage), rB = new THREE.InstancedBufferAttribute(new Float32Array(NR * 3), 3).setUsage(THREE.DynamicDrawUsage); q.setAttribute('aA', rA); q.setAttribute('aB', rB); q.instanceCount = NR; for (let i = 0; i < NR; i++) rB.setXYZ(i, -99, 1, 0);
+  const q = new THREE.InstancedBufferGeometry(), base = new THREE.PlaneGeometry(2, 2, 2, 2).rotateX(-Math.PI / 2); q.index = base.index; q.setAttribute('position', base.attributes.position); const rA = new THREE.InstancedBufferAttribute(new Float32Array(NR * 4), 4).setUsage(THREE.DynamicDrawUsage), rB = new THREE.InstancedBufferAttribute(new Float32Array(NR * 3), 3).setUsage(THREE.DynamicDrawUsage); q.setAttribute('aA', rA); q.setAttribute('aB', rB); q.instanceCount = NR; for (let i = 0; i < NR; i++) rB.setXYZ(i, -99, 1, 0);
   const rm = new THREE.ShaderMaterial({ fog: true, transparent: true, depthWrite: false, forceSinglePass: true, uniforms: { uT: U.uT, tDet: U.tDet, tMap: U.tMap, uBox: U.uBox, uBig: U.uBig, uB: U.uB, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) }, vertexShader: `attribute vec4 aA; attribute vec3 aB; varying vec3 vQ; varying vec2 vW; ${W.glsl}
     #include <fog_pars_vertex>
     void main() { float u = (uT - aB.x) / aB.y; if (u < 0.0 || u > 1.0) { gl_Position = vec4(0.0, 0.0, -9.0, 1.0); return; } float r = mix(aA.z, aA.w, 1.0 - (1.0 - u) * (1.0 - u)); vec2 w = aA.xy + position.xz * r; vQ = vec3(position.xz, u); vW = w; vec4 mvPosition = viewMatrix * vec4(w.x, pdWave(w, pdMap(w).b * 6.07) + 0.035, w.y, 1.0); gl_Position = projectionMatrix * mvPosition;
@@ -50,7 +50,7 @@ export function makeSpray(E, W, o = {}) {
     #include <fog_pars_vertex>
     void main() { float u = (uT - aB.x) / aB.y; if (u < 0.0 || u > 1.0 || -(viewMatrix * vec4(aA.xyz, 1.0)).z < uNear) { gl_Position = vec4(0.0, 0.0, -9.0, 1.0); return; } vU = u; vR = fract(aB.x * 3.7 + aA.x * 1.3 + aA.z * 0.7); vS = position.xy; vec3 rt = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]));
       float o = 1.0 - (1.0 - min(1.0, u * 2.4)) * (1.0 - min(1.0, u * 2.4)), hh = aB.w * (o - 0.55 * u * u), y = position.y; float up = max(y, 0.0), lo = min(y, 0.0), wd = aB.z * (0.45 + 0.4 * o + 0.3 * u); vec3 p = aA.xyz + rt * position.x * wd + vec3(0.0, up * hh - 0.1 * aB.w * u * step(0.01, up) + 0.07, 0.0) + vec3(aC.x, 0.0, aC.y) * up * (0.4 + 0.6 * u) + vec3(rt.z, 0.0, -rt.x) * lo * wd * 1.3; vW = p.xz;
-      vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; vec4 nr = projectionMatrix * (mvPosition + vec4(0.0, 0.0, 0.5, 0.0)); if (nr.w > 0.2) gl_Position.z = nr.z / nr.w * gl_Position.w;   /* (half a metre nearer for the depth: no wave cuts it off) */
+      vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; vec4 nr = projectionMatrix * (mvPosition + vec4(0.0, 0.0, 0.2, 0.0)); if (nr.w > 0.2) gl_Position.z = nr.z / nr.w * gl_Position.w;   /* (a hand's breadth nearer for the depth: no wave cuts it off) */
       #include <fog_vertex>
     }`, fragmentShader: `varying vec2 vS, vW; varying float vU, vR; uniform sampler2D tDet; ${W.hull}
     #include <common>
@@ -69,7 +69,7 @@ export function makeSpray(E, W, o = {}) {
   let glass = document.getElementById('pdLens'); if (!glass) { glass = document.createElement('div'); glass.id = 'pdLens'; glass.setAttribute('aria-hidden', 'true'); glass.innerHTML = '<i></i>'.repeat(low ? 7 : 11); document.body.appendChild(glass); const st = document.createElement('style'); st.textContent = LENS; document.head.appendChild(st); }
   let lensT = 0;
 
-  const SP = { pts, rings, sheets, near: uNear, tris: NR * 32 + NS * 2,
+  const SP = { pts, rings, sheets, near: uNear, tris: NR * 8 + NS * 4,
     sheet(x, y, z, wide = 0.4, high = 0.5, life = 0.5, lx = 0, lz = 0, delay = 0) { sA.setXYZW(s0, x, y, z, 0); sB.setXYZW(s0, U.uT.value + delay, life, wide, high); sC.setXY(s0, lx, lz); s0 = (s0 + 1) % NS; sd0 = true; },
     drop(x, y, z, vx, vy, vz, size = 0.12, life = 0.7, delay = 0) { aP.setXYZ(i0, x, y, z); aV.setXYZ(i0, vx, vy, vz); aT.setXYZ(i0, U.uT.value + delay, life, size); lo = Math.min(lo, i0); hi = Math.max(hi, i0); i0 = (i0 + 1) % N; dirty++; },
     burst(x, y, z, { n = 8, up = 3, out = 1.2, dir = null, size = 0.13, life = 0.7, wide = 0.2, vx = 0, vz = 0 } = {}) { n = Math.max(1, Math.round(n * (low ? 0.55 : 1))); for (let i = 0; i < n; i++) { const a = R(0, 6.283), k = R(0.35, 1) * out, h = R(0.45, 1) * up; SP.drop(x + R(-wide, wide), y, z + R(-wide, wide), vx + Math.cos(a) * k + (dir ? dir[0] * R(0.5, 1) : 0), h, vz + Math.sin(a) * k + (dir ? dir[1] * R(0.5, 1) : 0), size * (0.42 + 1.05 * Math.random() ** 2.2), life * R(0.75, 1.15), R(0, 0.05)); } },
