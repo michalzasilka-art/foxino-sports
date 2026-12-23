@@ -139,7 +139,7 @@ function toMenu() { S.phase = 'menu'; day(); $('end').classList.add('hidden'); $
 const leave = () => { sfx.click(); if (Q.get('from') === 'sports') { location.href = '/sports/'; return; } if (window.parent !== window) window.parent.postMessage({ fugio: 'leave' }, '*'); else location.href = '/'; };
 $('leaveBtn').onclick = leave; $('playBtn').onclick = () => { wake(); sfx.click(); play(); }; $('againBtn').onclick = () => { wake(); sfx.click(); play(); }; $('menuBtn').onclick = () => { if (LIST) leave(); else { sfx.click(); toMenu(); } };
 const mute = $('muteBtn'), mark = () => mute.classList.toggle('muted', isMuted()); mark(); mute.onclick = () => { unlock(); setMuted(!isMuted()); mark(); if (!isMuted()) sfx.click(); };
-const LK = makeLocker({ E, W, F, R, SH, store, sfx, unlock, open: () => { S.phase = 'locker'; $('start').classList.add('hidden'); }, close: () => toMenu() }); $('lockerBtn').onclick = () => { sfx.click(); LK.open(); };
+const LK = makeLocker({ E, W, F, R, SH, store, sfx, unlock, open: () => { S.phase = 'locker'; F.do('idle', 0, Infinity, 0); $('start').classList.add('hidden'); }, close: () => toMenu() }); $('lockerBtn').onclick = () => { sfx.click(); LK.open(); };
 
 // ---------- with a friend: the host is the referee; both answer the same question, the kick runs when both have tapped (the rules and messages of game.js)
 const bot = (qi) => { const q = S.questions[qi]; return Math.random() < 0.65 ? q.correct : (q.correct + 1 + Math.floor(Math.random() * (q.opts.length - 1))) % q.opts.length; };
