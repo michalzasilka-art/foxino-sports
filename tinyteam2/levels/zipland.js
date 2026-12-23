@@ -20,7 +20,7 @@ const PI = Math.PI, GREY = /[?&]grey=1/.test(location.search), cl = (v, a = 0, b
 export const F1 = 2.6, F2 = 5.2, Z0 = -8, USE = 0x2fd8d0, WAY = 0xffc24a, CARE = 0xf04aa8, HOT = 0xff7a2a, COLD = 0x8fd0ff;
 export const LIST = ['start', ...Array(19).fill('closed'), 'bend-left', 'closed', 'closed', 'bend-right', ...Array(27).fill('closed'), 'end'];
 export const PLACES = {
-  start: { a: { x: 1.7, y: 0, z: -4.6 }, b: { x: -1.7, y: 0, z: -4.6 }, yaw: 0 }, van: { x: 0, y: 0, z: -11.5, yaw: 0 }, stops: [3, 10, 35, 112, 198, 205.6],
+  start: { a: { x: 1.7, y: 0, z: -4.6 }, b: { x: -1.7, y: 0, z: -4.6 }, yaw: 0 }, van: { x: 0, y: 0, z: -13.9, yaw: 0 }, stops: [3, 10, 35, 112, 198, 205.6],
   pool: { x: 9.4, z: 20.5, rx: 5.5, rz: 4.5 }, walls: [{ x: -9, z: 17.8 }, { x: -9, z: 23.6 }], wall: { w: 10.4, h: 3, d: 1.3 },
   talk: [{ z: 28, y: 0, x: 9.2 }, { z: 108, y: F2, x: 9.2 }], gap: 1.55, cords: [{ z: 30.5, y: 0, x: 5.2 }, { z: 110.5, y: F2, x: 5.6 }], grip: { x: 2.24, y: 0.98, z: -0.35 },
   bell: { x: 0, y: 0, z: 29.5 }, jet: { x: -8.5, y: F1, z: 53.1, r: 1.5 }, steps: [{ x: 8.5, z: 52, h: 3.42 }, { x: 8.5, z: 53.25, h: 4.3 }, { x: 8.5, z: 54.4, h: 5.12 }],
@@ -67,7 +67,7 @@ export function place(G, D) {
 
   // ---------- two geysers: the frozen one lifts Rob when Foxino melts it, the hot one becomes stairs of ice for Foxino when Rob freezes it
   const J = PLACES.jet; cyl({ x: J.x, y: F1 - 0.3, z: J.z, r: J.r, h: 0.3, color: 0xc9d0de, look: 'matt' });
-  if (K) { const T3 = (n, x, y, z, o = {}) => { const g = H.thing(n, { colours: {}, ...o }); g.position.set(x, y, z); G.add(g); return g; }; D.gey = { cold: T3('cold-geyser', J.x, F1 - 0.12, J.z), hot: T3('hot-geyser', J.x, F1 - 0.12, J.z), a: T3('hot-geyser', 8.5, F1 - 0.12, 53.1), b: T3('cold-geyser', 8.5, F1 - 0.12, 53.1) }; for (const k in D.gey) D.gey[k + 'J'] = D.gey[k].getObjectByName((k === 'hot' || k === 'a' ? 'hot' : 'cold') + '-geyser-jet'); for (const s of [1, -1]) K.floor({ x: s * 8.5, y: F1 - 0.16, z: 53.1, w: 5, d: 4.2, color: LOOK.TINT[s > 0 ? 'a' : 'b'], engine: false }); } D.steps = PLACES.steps.map((q) => { const m = cyl({ x: q.x, y: 0, z: q.z, r: 0.78, h: q.h, color: 0xbfe0ff, look: 'jelly', safe: false, see: 1 }); m.solid.solid = false; m.visible = false; return m; });
+  if (K) { const T3 = (n, x, y, z, o = {}) => { const g = H.thing(n, { colours: {}, ...o }); g.position.set(x, y, z); G.add(g); return g; }; D.gey = { cold: T3('cold-geyser', J.x, F1 - 0.12, J.z), hot: T3('hot-geyser', J.x, F1 - 0.12, J.z), a: T3('hot-geyser', 8.5, F1 - 0.12, 53.1), b: T3('cold-geyser', 8.5, F1 - 0.12, 53.1) }; for (const k in D.gey) D.gey[k + 'J'] = D.gey[k].getObjectByName((k === 'hot' || k === 'a' ? 'hot' : 'cold') + '-geyser-jet'); for (const s of [1, -1]) K.floor({ x: s * 8.5, y: F1 - 0.16, z: 53.1, w: 5, d: 4.2, color: LOOK.TINT[s > 0 ? 'a' : 'b'], engine: false }); } D.steps = PLACES.steps.map((q) => { const m = cyl({ x: q.x, y: 0, z: q.z, r: 0.78, h: q.h, color: 0xbfe0ff, look: 'jelly', ...(K ? { mesh: LOOK.iceStep(q.h, 0.78) } : {}), safe: false, see: 1 }); m.solid.solid = false; m.visible = false; return m; });
 
   // ---------- the raft between the bridge and the top
   const R = PLACES.raft; D.raft = { z: R.z0, y: R.y, v: 0, on: false, done: false, x: 0 }; const at = (dx, dy, dz) => () => ({ x: D.raft.x + dx, y: D.raft.y + dy, z: D.raft.z + dz });
@@ -81,7 +81,7 @@ export function place(G, D) {
   D.blocks = PLACES.blocks.map((q) => { const y = laneY(q.z), s = side(q.w), ice = q.w === 'b', m = new THREE.Mesh(ice ? G.roundBox(L.w - 0.2, 1.7, 0.9, 0.2).translate(0, y < 1 ? 0 : 0, 0) : new THREE.CylinderGeometry(2, 2.1, 0.14, 24).scale(1, 1, 0.8).translate(0, 0.07, 0), G.mat(ice ? 'jelly' : 'glow', { color: ice ? 0x9ccbff : 0xff5a1c })); m.position.set(s * L.x, y, q.z); if (!K) G.add(m); const C = K ? [-0.95, 0.95].map((e, i) => { const x = s * L.x + e, h = FM.add((ice ? 'cold' : 'hot') + '-stones-1', { x, y: y - 0.1, z: q.z, yaw: i * 2.4 + q.z, s: 0.78 }, 30); return { h, x, y: y - 0.1, z: q.z, a: i * 2.4 + q.z }; }) : []; return { C, ...q, m, x: s * L.x, y, k: 0, open: false, hit: false }; });
 
   D.boost = LOOK.arrows(G, P0boost().flatMap((q) => ['a', 'b'].map((w) => ({ x: side(w) * L.x + q.dx, dx: q.dx, y: laneY(q.z), z: q.z, pitch: Math.atan((laneY(q.z - 0.5) - laneY(q.z + 0.5))) }))));
-  if (K) { LOOK.land(H, low, FM); K.floor({ x: 0, y: 0, z: -12, w: 9, d: 8, way: -1, color: LOOK.TINT.c }); }
+  if (K) { LOOK.land(H, low, FM); K.floor({ x: 0, y: 0.1, z: -12, w: 9, d: 8, way: -1, color: LOOK.TINT.c }); }
 
   // ---------- the slider himself
   const sl = D.slider = H.thing('slider', { colours: {} }); G.add(sl); D.sl = Object.fromEntries(['body', 'ring', 'stalk-1', 'stalk-2', 'eye-1', 'eye-2', 'eye-1-upper', 'eye-1-lower', 'eye-2-upper', 'eye-2-lower', 'grip-1', 'grip-2'].map((n) => [n, sl.getObjectByName('slider-' + n)]));
