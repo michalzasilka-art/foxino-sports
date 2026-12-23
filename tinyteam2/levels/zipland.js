@@ -13,7 +13,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { material } from '../future.js?v=1';
-import { loadKit, makeKit } from '../kit.js?v=1';
+import { loadKit, makeKit } from '../kit.js?v=2';
 import { makeZip, lowForms } from '../zip.js?v=2';
 import * as LOOK from './ziplook.js?v=2';
 const PI = Math.PI, GREY = /[?&]grey=1/.test(location.search), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); };

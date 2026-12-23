@@ -2,7 +2,7 @@
 // Words: what to do with the machines ("Turn the red wheel."). The way runs along +z and goes up: workbench with leaves, four glue steps, red toolbox with a gate and four machines, wind from the pipe up (Foxino),
 // glue from the bottle down (steps for Rob), cabinet with the painted floor, machines and a gate, a ride on the wagon over broken rails, the shelf with a gate and the machine for the lamp.
 // The look (MAGIC.md): the workshop at night, ember red and old brass, sparks from the hearth; the glue is honey of light (a honey spirit), the wind a ribbon of light with stars (a wind spirit).
-import { batch, puffs, drops, machines, sections, oneMesh, lampion, rug, windows, ease, clamp as cl } from '../things.js?v=9';
+import { batch, puffs, drops, machines, sections, oneMesh, lampion, rug, windows, ease, clamp as cl } from '../things.js?v=10';
 import { string, floorMaterial } from '../look.js?v=5';
 import { makeClay } from '../clay.js?v=5';
 import { spirit } from '../spirits.js?v=5';
