@@ -1,7 +1,7 @@
 // TINY TEAM · the list of the levels: file, stars it needs. Raise the ?v= of a level file whenever it changes. A file that is not there yet is left out (the map and the list show only what is there)
 // live: true = everybody sees it on fugio.co. The others only show on a local test server, or with ?all=1 (their files are not published). &live=1 on a local server = exactly what the public sees
 const ALL = [
-  { id: 'l1', file: './levels/p1.js?v=31', name: 'SPACE DINER', need: 0, live: true },
+  { id: 'l1', file: './levels/p1.js?v=34', name: 'SPACE DINER', need: 0, live: true },
   { id: 'l2', file: './levels/l2.js?v=9', name: 'HOT AND COLD', need: 0, live: true },   // (23 Dec 2026, Michal: "publish first 2 levels": both are open from the start; the stars count from level 3 on)
   { id: 'l3', file: './levels/l3.js?v=8', name: 'WHERE IS IT?', need: 3, live: true },
   { id: 'l4', file: './levels/l4.js?v=7', name: 'TOY TRAIN', need: 5, live: true },

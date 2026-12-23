@@ -6,6 +6,8 @@
 //   from = where it starts from the second time on (cues before it are done at once, but not those with 'sound') · the lens moves softly from line to line · t stands still at secs while the card is up
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { FIVE } from './figs.js?v=3';
+// the lamps and sparks of the old house (G.mag); on a planet it is day and there are none: then the same calls do nothing, only a puff becomes a small burst of the engine
+export const magOf = (G) => { if (G.mag) return G.mag; const n = () => ({ x: 0, y: 0, z: 0, size: 1, k: 0, on: 0, c: new G.THREE.Color(), with: [], base: [], set() {}, move() {}, tone() {}, add() {}, step() {} }); return { glow: n, lamp: n, trail: n, beam: n, flies() {}, dust() {}, puff(at, o = {}) { if (G.fx && G.fx.confetti) G.fx.confetti(at, Math.min(0.8, (o.size ?? 1) * 0.5), o.n ?? 6); } }; };
 export const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, between = (t, a, b) => soft((t - a) / (b - a)), out = (t) => 1 - (1 - cl(t)) ** 3;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), WIDE = 16 / 9;
 
@@ -31,8 +33,8 @@ export const turn = (G, w, from, to, k) => { G.P[w].yaw = from + Math.atan2(Math
 // the two together: they look at the thing, turn to each other, HIGH FIVE (the move is Coder 5's: figs.js, FIVE = when and where the hands meet), and turn to the lens. Marks 1.25 m apart; t0 = when they turn. Gives { hit, cues, play(t) }
 //   hug: 1 = after the high five they step together and hug, and stay so
 export function friends(G, marks, t0, { lens = Math.PI, floor = marks.a[1], hug = 0 } = {}) {
-  const [a, b] = [marks.a, marks.b], dx = b[0] - a[0], dz = b[2] - a[2], x = a[0] + dx * FIVE.k, z = a[2] + dz * FIVE.k, y = floor + FIVE.y, ya = Math.atan2(dx, dz), yb = ya + Math.PI, hit = t0 + 0.22 + FIVE.t, rest = hit + 0.48, in3 = lens + 0.42 * Math.sign(Math.sin(ya - lens) || 1), in4 = lens + 0.42 * Math.sign(Math.sin(yb - lens) || 1), star = G.mag.glow({ x, y, z, size: 2.2, color: 0xffe2a0, k: 0.0001, kind: 'spark', speed: 9 }), near = 0.5 - 0.31 / Math.hypot(dx, dz);
-  return { hit, cues: [[t0 + 0.22, () => { G.act('a', 'five'); G.act('b', 'five'); }], [hit, () => { G.snd.play('slap'); G.sfx.cheer(); }, 'sound'], [hit, () => { G.mag.puff({ x, y, z }, { n: 12, color: 0xffd27a, size: 0.6, up: 1.4, out: 2.4, secs: 0.8 }); }], hug ? [rest + 0.2, () => { G.pose('a', 'hug'); G.pose('b', 'hug'); }] : [rest + 0.05, () => { G.mood('a', 'win'); G.mood('b', 'win'); }]],
+  const [a, b] = [marks.a, marks.b], dx = b[0] - a[0], dz = b[2] - a[2], x = a[0] + dx * FIVE.k, z = a[2] + dz * FIVE.k, y = floor + FIVE.y, ya = Math.atan2(dx, dz), yb = ya + Math.PI, hit = t0 + 0.22 + FIVE.t, rest = hit + 0.48, in3 = lens + 0.42 * Math.sign(Math.sin(ya - lens) || 1), in4 = lens + 0.42 * Math.sign(Math.sin(yb - lens) || 1), star = magOf(G).glow({ x, y, z, size: 2.2, color: 0xffe2a0, k: 0.0001, kind: 'spark', speed: 9 }), near = 0.5 - 0.31 / Math.hypot(dx, dz);
+  return { hit, cues: [[t0 + 0.22, () => { G.act('a', 'five'); G.act('b', 'five'); }], [hit, () => { G.snd.play('slap'); G.sfx.cheer(); }, 'sound'], [hit, () => { magOf(G).puff({ x, y, z }, { n: 12, color: 0xffd27a, size: 0.6, up: 1.4, out: 2.4, secs: 0.8 }); }], hug ? [rest + 0.2, () => { G.pose('a', 'hug'); G.pose('b', 'hug'); }] : [rest + 0.05, () => { G.mood('a', 'win'); G.mood('b', 'win'); }]],
     play(t) {
       star.set(t > hit ? 1.4 * Math.exp(-5 * (t - hit)) + 0.0001 : 0.0001);
       if (t < rest || hug) { turn(G, 'a', a[3], ya, (t - t0) / 0.32); turn(G, 'b', b[3], yb, (t - t0) / 0.32); } else { turn(G, 'a', ya, in3, (t - rest) / 0.4); turn(G, 'b', yb, in4, (t - rest) / 0.4); }
@@ -46,7 +48,7 @@ export function rings(G, n, color, thin = 0.06) {
 
 // ---------- level 1, BREAKFAST RUSH: all four guests are there. The lids jump up, it steams, and the tray flies off with the breakfast, over their heads and out into the night. (Not won and not lost: the time is over, so it also comes with one star)
 export function l1(G, { tray, guests, lid, part, at: T, up = 0, ring, spot = [[4.5, 7.7, -0.3], [-1.15, 8.3, 0], [1.75, 8.3, 0.75], [-3.5, 7.3, 0.35]] }) {
-  const M = G.mag, marks = { a: [0.63, T.y || 0, 0.3, -0.1], b: [-0.63, T.y || 0, 0.3, 0.1] }, F = friends(G, marks, 1.85), all = new THREE.Group(), lids = [], X = [-1.75, 0, 1.75], p0 = tray.position.clone(), warm = M.glow({ x: T.x, y: -40, z: T.z, size: 7, color: 0xffb45c, k: 0.0001 }), lamp = M.lamp({ x: 0, z: 7.6, r: 9, color: 0xffb45c, k: 1.3 }); lamp.on = 0;
+  const M = magOf(G), marks = { a: [0.63, T.y || 0, 0.3, -0.1], b: [-0.63, T.y || 0, 0.3, 0.1] }, F = friends(G, marks, 1.85), all = new THREE.Group(), lids = [], X = [-1.75, 0, 1.75], p0 = tray.position.clone(), warm = M.glow({ x: T.x, y: -40, z: T.z, size: 7, color: 0xffb45c, k: 0.0001 }), lamp = M.lamp({ x: 0, z: 7.6, r: 9, color: 0xffb45c, k: 1.3 }); lamp.on = 0;
   ['cup', 'cake', 'egg'].forEach((n, i) => { const m = part(n, { size: 1, still: 1, lite: 1 }), b = new THREE.Box3().setFromObject(m), s = 1.05 / Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z); m.scale.setScalar(s); m.position.set(X[i], 0.2, 0); const l = new THREE.Mesh(lid, G.mat('metal', { vertexColors: true })); l.scale.setScalar(1.05); l.position.set(X[i], 0.2, 0); all.add(m, l); lids.push(l); }); all.visible = false; G.add(all);
   return makeEnd(G, { secs: 3.8, from: 1.4, always: true, at: [0, 0, 1], marks,
     lens: [[0, [0.4, 2.9, -6], [0, 1.5, 5], 48], [1.7, [0.2, 2.5, -6.4], [0, 2.7, 5], 50], [3.8, [0, 2.6, -5.9], [0, 1.7, 5], 48]],
@@ -62,7 +64,7 @@ export function l1(G, { tray, guests, lid, part, at: T, up = 0, ring, spot = [[4
 
 // ---------- level 3, WHERE IS IT?: the seven pieces light up, one after the other, every one with its own note; then the whole picture shines
 export function l3(G, { pieces, board, z, hues, clear }) {
-  const M = G.mag, marks = { a: [0.63, 0, z - 6.8, -0.05], b: [-0.63, 0, z - 6.8, 0.05] }, F = friends(G, marks, 1.95), p0 = pieces.map((p) => p.position.clone()), s0 = pieces.map((p) => p.scale.clone()), T0 = (i) => 0.3 + i * 0.18, W = pieces.map((p, i) => M.glow({ x: p.position.x, y: p.position.y, z: z - 0.7, size: 4.6, color: hues[i], k: 0.0001 })), sun = M.glow({ x: 0, y: 5.4, z: z - 1.4, size: 21, color: 0xffd48a, k: 0.0001, speed: 1.4 }), lamp = M.lamp({ x: 0, z: z - 4, r: 15, color: 0xffc070, k: 2.2 }), S = Array.from({ length: 14 }, () => M.glow({ x: 0, y: -40, z, size: 1.1, color: 0xffe2a0, k: 0.0001, kind: 'spark' })); lamp.on = 0;
+  const M = magOf(G), marks = { a: [0.63, 0, z - 6.8, -0.05], b: [-0.63, 0, z - 6.8, 0.05] }, F = friends(G, marks, 1.95), p0 = pieces.map((p) => p.position.clone()), s0 = pieces.map((p) => p.scale.clone()), T0 = (i) => 0.3 + i * 0.18, W = pieces.map((p, i) => M.glow({ x: p.position.x, y: p.position.y, z: z - 0.7, size: 4.6, color: hues[i], k: 0.0001 })), sun = M.glow({ x: 0, y: 5.4, z: z - 1.4, size: 21, color: 0xffd48a, k: 0.0001, speed: 1.4 }), lamp = M.lamp({ x: 0, z: z - 4, r: 15, color: 0xffc070, k: 2.2 }), S = Array.from({ length: 14 }, () => M.glow({ x: 0, y: -40, z, size: 1.1, color: 0xffe2a0, k: 0.0001, kind: 'spark' })); lamp.on = 0;
   return makeEnd(G, { secs: 4, from: 1.5, at: [0, 0, z - 6], marks, held: 1, back: 1,
     lens: [[0, [0.5, 1.5, z - 14.2], [0, 4.7, z], 50], [1.9, [0, 1.5, z - 14.6], [0, 4.4, z], 52], [4, [-0.3, 1.7, z - 14], [0, 3.9, z], 50]],
     start() { if (clear) clear(); for (const p of pieces) p.visible = true; },
@@ -77,7 +79,7 @@ export function l3(G, { pieces, board, z, hues, clear }) {
 
 // ---------- level 4, TOY TRAIN: a whistle, steam, and the night train rolls off, lifts its wheels and sails up into the stars
 export function l4(G, { eng, wag, end, wagon = 5.7, first = 6.8, deck = 0.7, drive, later = [], tail }) {
-  const M = G.mag, marks = { a: [5.35, deck, end - 7.4, Math.PI - 0.5], b: [4.1, deck, end - 7.4, Math.PI - 0.2] }, F = friends(G, marks, 2.05, { lens: 0.25 }), R = [0xffd070, 0xb8a4ff].map((color) => M.trail({ color, width: 0.34, secs: 1.6, n: 60, step: 0.4 })), P = V(), Q = V(), way = (s, v) => { const u = Math.max(0, s - 17); return v.set(0.0016 * u * u, 0.17 + 0.0105 * u * u, end - 15 - s); };
+  const M = magOf(G), marks = { a: [5.35, deck, end - 7.4, Math.PI - 0.5], b: [4.1, deck, end - 7.4, Math.PI - 0.2] }, F = friends(G, marks, 2.05, { lens: 0.25 }), R = [0xffd070, 0xb8a4ff].map((color) => M.trail({ color, width: 0.34, secs: 1.6, n: 60, step: 0.4 })), P = V(), Q = V(), way = (s, v) => { const u = Math.max(0, s - 17); return v.set(0.0016 * u * u, 0.17 + 0.0105 * u * u, end - 15 - s); };
   let s0 = 0;
   const put = (m, c, half) => { way(c + half, P); way(c - half, Q); m.position.addVectors(P, Q).multiplyScalar(0.5); const dx = P.x - Q.x, dy = P.y - Q.y, dz = P.z - Q.z; m.rotation.set(-Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(dx, dz), 0); m.updateMatrixWorld(); };
   return makeEnd(G, { secs: 4.2, from: 1.3, at: [4.8, 0, end - 9], marks, held: 1, back: 1,
@@ -93,7 +95,7 @@ export function l4(G, { eng, wag, end, wagon = 5.7, first = 6.8, deck = 0.7, dri
 
 // ---------- level 2, HOT AND COLD: the three full glasses stand side by side and ring, one after the other; each time a ring of light runs over the dark water, and the two ducks come to look
 export function l2(G, { glasses, ducks, others = [], last, y }) {
-  const T0 = [0.45, 0.95, 1.45], X = [9.2, 0, -9.2], Z = [121, 123, 121], R = rings(G, 6, 0x5ff0e0, 0.05), M = G.mag, glory = M.lamp({ x: 0, z: 121, r: 34, color: 0x58f0e0, k: 1.7 }), candle = M.lamp({ x: 9.4, z: 113, r: 11, color: 0xff8c30, k: 3 }), candle2 = M.lamp({ x: -10.4, z: 113.4, r: 10, color: 0xff8c30, k: 2.2 }), marks = { a: [0.63, 0, 109.4, 0.1], b: [-0.63, 0, 109.4, -0.1] }, F = friends(G, marks, 1.75); glory.on = candle.on = candle2.on = 0;
+  const T0 = [0.45, 0.95, 1.45], X = [9.2, 0, -9.2], Z = [121, 123, 121], R = rings(G, 6, 0x5ff0e0, 0.05), M = magOf(G), glory = M.lamp({ x: 0, z: 121, r: 34, color: 0x58f0e0, k: 1.7 }), candle = M.lamp({ x: 9.4, z: 113, r: 11, color: 0xff8c30, k: 3 }), candle2 = M.lamp({ x: -10.4, z: 113.4, r: 10, color: 0xff8c30, k: 2.2 }), marks = { a: [0.63, 0, 109.4, 0.1], b: [-0.63, 0, 109.4, -0.1] }, F = friends(G, marks, 1.75); glory.on = candle.on = candle2.on = 0;
   return makeEnd(G, { secs: 3.8, from: 1.4, at: [0, 0, 110], marks, back: 1,
     lens: [[0, [0, 1.6, 102.2], [0, 4.3, 118], 50], [2, [0, 1.8, 102.5], [0, 3.6, 118], 48], [3.8, [0, 2.1, 102.4], [0, 2.8, 117], 46]],
     start() { last.away(); candle.on = candle2.on = 1; M.dirty(); glasses.forEach((g, i) => { for (const m of [g.g, g.w]) { m.position.x += X[i] - g.x; m.position.z += Z[i] - g.z; G.add(m); m.visible = true; } g.t.visible = false; g.x = X[i]; g.z = Z[i]; g.at = Math.max(0, Math.min(g.at < 0 ? 1e9 : g.at, G.T - 9)); g.glow.move(g.x, g.y + 6, g.z, 17); }); for (const d of others) d.visible = false; ducks.forEach((d) => { d.visible = true; d.scale.setScalar(0.4); }); },
@@ -108,7 +110,7 @@ export function l2(G, { glasses, ducks, others = [], last, y }) {
 
 // ---------- level 5, DUCK BOAT: the water is calm again. The letters of the last word swim once round the boat as fish of light and lie down in front of it, so one can read the word; the ducks look at the two
 export function l5(G, { boat, body, letters, hues, halo, ring, ducks, oars, y, at: T, word, abc, clear, bubs }) {
-  const M = G.mag, marks = { a: [T.x + 1.27, y + 0.1, T.z, 0], b: [T.x + 0.02, y + 0.1, T.z, 0] }, F = friends(G, marks, 2.2, { lens: 0.2, floor: y + 0.1 }), X = new THREE.Object3D(), o = V(), q = V(), S = Array.from({ length: 12 }, () => M.glow({ x: 0, y: -40, z: 0, size: 0.8, color: 0xffd8f0, k: 0.0001 })); let W = [...'DUCK'];
+  const M = magOf(G), marks = { a: [T.x + 1.27, y + 0.1, T.z, 0], b: [T.x + 0.02, y + 0.1, T.z, 0] }, F = friends(G, marks, 2.2, { lens: 0.2, floor: y + 0.1 }), X = new THREE.Object3D(), o = V(), q = V(), S = Array.from({ length: 12 }, () => M.glow({ x: 0, y: -40, z: 0, size: 0.8, color: 0xffd8f0, k: 0.0001 })); let W = [...'DUCK'];
   const path = (j, t, v) => { const n = W.length, u = soft(t / 2), a = (1 - u) * -7.2 + (j - (n - 1) / 2) * (0.31 + 0.44 * (1 - u)), rx = 4.3, rz = 3.2; return v.set(T.x + rx * Math.sin(a), 0, T.z + rz * Math.cos(a) - 0.2); };
   return makeEnd(G, { secs: 4.2, from: 1.4, at: [T.x, 0, T.z], marks, held: 1,
     lens: [[0, [T.x + 2.2, 4.2, T.z + 10.6], [T.x - 0.5, 0.3, T.z], 47], [2, [T.x + 0.6, 3.6, T.z + 9.6], [T.x, 0.05, T.z], 44], [4.2, [T.x, 3.3, T.z + 9], [T.x, 0.1, T.z], 43]],
@@ -127,7 +129,7 @@ export function l5(G, { boat, body, letters, hues, halo, ring, ducks, oars, y, a
 
 // ---------- level 6, GLUE AND WIND: the shelf is still dark. Click: the big lamp flickers and is on, the strings of lights follow, and Rob's wind lifts the leaves; they dance in a ring round the two in the golden light
 export function l6(G, { last, leaves, top, light }) {
-  const n = leaves.L.length, X = leaves.X, M = G.mag, marks = { a: [0.63, top, 107.2, -0.1], b: [-0.63, top, 107.2, 0.1] }, F = friends(G, marks, 1.75);
+  const n = leaves.L.length, X = leaves.X, M = magOf(G), marks = { a: [0.63, top, 107.2, -0.1], b: [-0.63, top, 107.2, 0.1] }, F = friends(G, marks, 1.75);
   return makeEnd(G, { secs: 3.8, from: 1.4, at: [0, top, 108], marks, held: 1, back: 1,
     lens: [[0, [0, top + 1.25, 101.6], [0, top + 3.6, 111], 58], [1.6, [0, top + 1.35, 101.2], [0, top + 3.4, 111], 60], [3.8, [0, top + 1.8, 101], [0, top + 2.5, 110], 58]],
     start() { last.away(); G.add(leaves.m); leaves.m.position.set(0, top, 107.6); leaves.gone = 0; leaves.set = true; leaves.t = 0; leaves.m.visible = false; },
@@ -140,7 +142,7 @@ export function l6(G, { last, leaves, top, light }) {
 
 // ---------- level 8, THE GRUMPY CLOCK: its hands fly round to twelve, and it strikes; at every stroke it hops, a ring of light runs over the floor, and the stars dance
 export function l8(G, { D, z }) {
-  const M = G.mag, marks = { a: [0.63, 0, z - 4.7, -0.05], b: [-0.63, 0, z - 4.7, 0.05] }, F = friends(G, marks, 2.05, { hug: 1 }), B = [1.15, 1.55, 1.95], R = rings(G, 6, 0xffd48a, 0.05), lamp = M.lamp({ x: 0, z: z - 4, r: 17, color: 0xffc070, k: 1.7 }); let m0 = 0; lamp.on = 0;
+  const M = magOf(G), marks = { a: [0.63, 0, z - 4.7, -0.05], b: [-0.63, 0, z - 4.7, 0.05] }, F = friends(G, marks, 2.05, { hug: 1 }), B = [1.15, 1.55, 1.95], R = rings(G, 6, 0xffd48a, 0.05), lamp = M.lamp({ x: 0, z: z - 4, r: 17, color: 0xffc070, k: 1.7 }); let m0 = 0; lamp.on = 0;
   return makeEnd(G, { secs: 4.2, from: 1.05, at: [0, 0, z - 4], marks,
     lens: [[0, [0, 2.4, z - 15.2], [0, 6.9, z], 60], [2, [0, 2.3, z - 15.4], [0, 6.5, z], 61], [3, [0, 2.2, z - 14.9], [0, 6.3, z], 62], [4.2, [0, 2.1, z - 12.6], [0, 5.7, z], 67]],
     start() { for (const w of ['a', 'b']) G.look(w, null); D.clock.g.position.z = z; if (D.table && D.table[2] && D.table[2].away) D.table[2].away();   /* (the bell on the table stood before the clock's face) */ m0 = ((D.h % 12) * 60 + D.m) % 720; D.clock.mood = 'glad'; D.clock.dance = 0; D.clock.dizzy = 0; },
@@ -154,7 +156,7 @@ export function l8(G, { D, z }) {
 
 // ---------- level 7, PAPER PLANE: the plane does not just fly away. It draws a heart of stars into the northern lights, and they wave
 export function l7(G, { plane, x = 0, y = 32.5, z = 393, floor = 9, S = 0.46 }) {
-  const marks = { a: [0.63, floor, 369.4, 0.1], b: [-0.63, floor, 369.4, -0.1] }, H5 = friends(G, marks, 2.55), M = G.mag, n = G.E.low ? 40 : 60, A = 0.35, B = 2.6, at = (u, v) => { const s = Math.PI + u * 6.2832; return v.set(x + S * 16 * Math.sin(s) ** 3, y + S * (13 * Math.cos(s) - 5 * Math.cos(2 * s) - 2 * Math.cos(3 * s) - Math.cos(4 * s)), z); }, p = V(), q = V(), P = Array.from({ length: n }, (_, i) => { at(i / n, p); return M.glow({ x: p.x, y: p.y, z: p.z, size: 3, color: i % 2 ? 0xffc860 : 0xff9ad8, k: 0.0001, kind: i % 3 ? 'spark' : 'halo', speed: 1.4 }); }), W = plane.userData.glow;
+  const marks = { a: [0.63, floor, 369.4, 0.1], b: [-0.63, floor, 369.4, -0.1] }, H5 = friends(G, marks, 2.55), M = magOf(G), n = G.E.low ? 40 : 60, A = 0.35, B = 2.6, at = (u, v) => { const s = Math.PI + u * 6.2832; return v.set(x + S * 16 * Math.sin(s) ** 3, y + S * (13 * Math.cos(s) - 5 * Math.cos(2 * s) - 2 * Math.cos(3 * s) - Math.cos(4 * s)), z); }, p = V(), q = V(), P = Array.from({ length: n }, (_, i) => { at(i / n, p); return M.glow({ x: p.x, y: p.y, z: p.z, size: 3, color: i % 2 ? 0xffc860 : 0xff9ad8, k: 0.0001, kind: i % 3 ? 'spark' : 'halo', speed: 1.4 }); }), W = plane.userData.glow;
   return makeEnd(G, { secs: 4, from: 1.5, at: [0, floor, 370], marks,
     lens: [[0, [0, floor + 1.3, 361.6], [0, floor + 4.4, 376], 56], [1.6, [0, floor + 1.35, 361], [0, floor + 5.6, 376], 60], [4, [0, floor + 1.45, 361.4], [0, floor + 5.4, 376], 60]],
     cues: [[0.3, () => G.snd.play('whistle', 1), 'sound'], ...[0.6, 1, 1.4, 1.8, 2.2].map((t, i) => [t, () => G.snd.play('piece', i), 'sound']), ...H5.cues],
