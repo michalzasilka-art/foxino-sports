@@ -14,7 +14,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { load as loadU, getJson, uFile } from '/sports/ultra.js?v=1';
+import { load as loadU, getJson, uFile } from '/sports/ultra.js?v=2';
 import { makeCrowd } from '../toy/crowd/toycrowd2.js?v=5';
 
 const FILE = '/sports/snow/models/hp3/arena-kit', BIG = '/sports/snow/models/hp3/arena-big', V = '?v=2', cl = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
