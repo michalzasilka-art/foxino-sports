@@ -3,12 +3,12 @@
 // The way runs along +z: garden table with a word gate, flight (drops, big flowers, hedge, wind from the side, hedge), a stone wall to land on (contest, word gate, the second plane), flight (paper birds, wind from below, hedges), the little house.
 // Where the plane is: z = one formula of G.T, changed only by events, so it is the same on both devices. x belongs to Foxino's device, y to Rob's: each one works out his own and reads the other one from the partner's place.
 // The look (MAGIC.md): the garden at night under the northern lights: glowing mushrooms, fireflies, big flowers with a light in their heart, strings of lights. The plane carries two lanterns and leaves two ribbons of stars; after the landing it flies away by itself.
-import { batch, puffs, drops, sections, lampion, rug, ease, clamp as cl } from '../things.js?v=7';
+import { batch, puffs, drops, sections, lampion, rug, ease, clamp as cl } from '../things.js?v=8';
 import { LIGHT, string, floorMaterial, mushroom } from '../look.js?v=4';
 import { makeClay } from '../clay.js?v=4';
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { ring, rng } from '../words.js?v=6';
-import { part } from '../parts.js?v=6';
+import { ring, rng } from '../words.js?v=7';
+import { part } from '../parts.js?v=7';
 import { WHO } from '../ui.js?v=4';
 import * as ends from '../ends.js?v=1';
 import { LOOK, KIND } from '../tones.js?v=4';
