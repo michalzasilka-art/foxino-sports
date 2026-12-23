@@ -218,7 +218,8 @@ def ribs(T, at=(-3.25, -1.95, -0.35, 1.05)):
     """bent timbers on the inner side"""
     L = []
     for z in at:
-        P = [hull(z, y, -0.066) for y in (float(rail(z)) - 0.03, 0.30, 0.125)]
+        r = float(rail(z))
+        P = [hull(z, y, o) for y, o in ((r - 0.03, -0.068), (lerp(r - 0.01, 0.112, 0.5), -0.070), (0.125, -0.124))]
         for s, n in ((-1, (0, 0, -1.0)), (1, (0, 0, 1.0))):
             Q = [p + np.array((q, 0, s * 0.045)) for p in P for q in (0.03, 0)]
             L.append(mesh(Q, n, [WOOD2 * k for k in (1, 1, 0.8, 0.8, 0.5, 0.5)], [(0, 1, 2), (1, 2, 3), (2, 3, 4), (3, 4, 5)]))
