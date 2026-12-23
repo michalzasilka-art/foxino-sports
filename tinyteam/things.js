@@ -1,0 +1,90 @@
+// TINY TEAM · helpers for levels (Coder 1, 23 Dec 2026): the household things as solids, one mesh for all scenery, puffs, water, drops to collect, the station with a word and two pictures.
+//   put(G, 'sponge', { x, y, z, yaw, size, color, solid, label, … })   a thing of parts.js in the picture, its solids turned the same way. Gives the group; group.bodies = its solids, group.userData = see parts.js
+//   const B = batch(G); B.geo(geometry, color, { x, y, z, yaw, rx, rz, kind }); B.thing('cup', { x, y, z, yaw, size, color }); B.done()      scenery nobody touches: one mesh for each kind of material
+//   const P = puffs(G, 120); P.add(x, y, z, vx, vy, vz, color, size, life, { grow, g, drag }); P.update(dt)                                      soft balls: steam, flames, snow, dust, wind
+//   const W = water(G, { x, y, z, w, d, color, line }); W.update(dt)                                                                       a flat sheet of water with moving light on it
+//   const D = drops(G, [[x, y, z], …], { points: 10, onTake }); D.update(dt)                                                               golden drops, whoever touches one gets the points for both
+//   const S = station(G, { x, y, z, near, ask(seed), done(first) }); S.update(dt)                                                          one has the word, the other one two pictures over two buttons
+import * as THREE from '/penalty/lib/three.module.min.js';
+import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
+import { part, geoOf, matOf } from './parts.js?v=1';
+import { pic, rng, opposites } from './words.js?v=1';
+import { WHO } from './ui.js?v=1';
+import { LOOK, KIND } from './look.js?v=1';
+const TAU = Math.PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
+export const ease = sm, clamp = cl;
+
+export function put(G, name, o = {}) {
+  const g = part(name, { ...o, shadow: o.cast ?? o.shadow }), y0 = o.y || 0, yaw = o.yaw || 0, c = Math.cos(yaw), s = Math.sin(yaw); g.position.set(o.x || 0, y0, o.z || 0); g.rotation.y = yaw; G.add(g); g.bodies = [];
+  if (o.solid !== false) for (const q of g.userData.solids) { const p = { x: g.position.x + q.x * c + q.z * s, y: y0 + q.y, z: g.position.z - q.x * s + q.z * c, mesh: false, name: o.label === false ? undefined : o.label || g.userData.word, safe: o.safe, cam: o.cam }; g.bodies.push(q.t === 'cyl' ? G.cyl({ ...p, r: q.r, h: q.h }) : G.box({ ...p, w: q.w, h: q.h, d: q.d, yaw: yaw + (q.yaw || 0) })); }
+  return g;
+}
+
+export function batch(G) {
+  const L = {}, M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3();
+  const plain = (g) => { for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(n)) g.deleteAttribute(n); if (!g.index) g.setIndex(Array.from({ length: g.getAttribute('position').count }, (_, i) => i)); return g; };
+  const mat = (o) => M.compose(P.set(o.x || 0, o.y || 0, o.z || 0), Q.setFromEuler(E.set(o.rx || 0, o.yaw || 0, o.rz || 0, 'YXZ')), S.setScalar(o.size || 1));
+  const B = { geo(g, color, o = {}) { (L[o.kind || 'plastic'] = L[o.kind || 'plastic'] || []).push(plain(G.paint(g, color)).applyMatrix4(mat(o))); return B; },
+    thing(name, o = {}) { const m = mat(o).clone(); for (const { kind, geo } of geoOf(name, { lite: 1, ...o, still: true })) (L[kind] = L[kind] || []).push(plain(geo.clone()).applyMatrix4(m)); return B; },
+    done(o = {}) { return Object.entries(L).map(([kind, l]) => { const g = l.length > 1 ? mergeGeometries(l, false) : l[0], m = new THREE.Mesh(g, matOf(kind)); m.castShadow = o.shadow === true; m.receiveShadow = true; if (!o.shadow) m.userData.noCast = true; if (kind === 'glass') m.renderOrder = 2; return G.add(m); }); } };
+  return B;
+}
+
+export function puffs(G, max = 110) {
+  const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 7), G.mat(KIND.puff, { edge: true, keep: 1 }), max), L = [], pool = [], X = new THREE.Object3D(), c = new THREE.Color(); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, c.set(0xffffff)); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.userData.noCast = true; m.count = 0; G.add(m);
+  return { mesh: m, add(x, y, z, vx, vy, vz, color, s = 0.2, life = 0.5, o = {}) { if (L.length >= max) return; const b = pool.pop() || {}; Object.assign(b, { x, y, z, vx, vy, vz, color, s, life, t: 0, grow: o.grow ?? 1, g: o.g || 0, drag: o.drag || 0, to: o.to ?? null }); L.push(b); },
+    update(dt) { let n = 0; for (let i = L.length - 1; i >= 0; i--) { const b = L[i]; b.t += dt; if (b.t >= b.life) { L[i] = L[L.length - 1]; L.pop(); pool.push(b); } }
+      for (const b of L) { b.vy -= b.g * dt; const k = Math.exp(-b.drag * dt); b.vx *= k; b.vy *= k; b.vz *= k; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; const u = b.t / b.life, s = b.s * (1 + (b.grow - 1) * u) * Math.min(1, b.t / 0.06) * (u > 0.6 ? 1 - Math.pow((u - 0.6) / 0.4, 1.5) : 1); X.position.set(b.x, b.y, b.z); X.scale.setScalar(Math.max(0.001, s)); X.updateMatrix(); m.setMatrixAt(n, X.matrix); m.setColorAt(n, b.to == null ? c.set(b.color) : c.set(b.color).lerp(C2.set(b.to), u)); n++; }
+      m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } };
+}
+const C2 = new THREE.Color();
+
+// the light on water: thin bright threads between soft cells, drawn once, repeats without a seam
+let NET = null;
+function net() {
+  if (NET) return NET; const S = 192, N = 15, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), I = g.createImageData(S, S), R = rng(5), p = Array.from({ length: N }, () => [R() * S, R() * S]);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let a = 1e9, b = 1e9; for (const [u, v] of p) { let dx = Math.abs(x + 7 * Math.sin(y / S * TAU * 2) - u), dy = Math.abs(y + 6 * Math.sin(x / S * TAU * 2) - v); dx %= S; dy %= S; if (dx > S / 2) dx = S - dx; if (dy > S / 2) dy = S - dy; const d = Math.sqrt(dx * dx + dy * dy); if (d < a) { b = a; a = d; } else if (d < b) b = d; } const k = 1 - sm((b - a) / 5.5), i = (y * S + x) * 4; I.data[i] = I.data[i + 1] = I.data[i + 2] = 255; I.data[i + 3] = k * 255; }
+  g.putImageData(I, 0, 0); return (NET = c);
+}
+export function water(G, o = {}) {
+  const S = 256, c = document.createElement('canvas'), H = (n) => '#' + n.toString(16).padStart(6, '0'); c.width = c.height = S; const g = c.getContext('2d'); g.fillStyle = H(o.color ?? LOOK.sink.water); g.fillRect(0, 0, S, S); const l = document.createElement('canvas'); l.width = l.height = S; const k = l.getContext('2d'); k.drawImage(net(), 0, 0, S, S); k.globalCompositeOperation = 'source-in'; k.fillStyle = H(o.line ?? LOOK.sink.line); k.fillRect(0, 0, S, S); g.globalAlpha = 0.75; g.drawImage(l, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.repeat.set(o.w / (o.cell || 11), o.d / (o.cell || 11));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(o.w, o.d).rotateX(-Math.PI / 2), G.mat(KIND.water, { map: t, own: true })); m.position.set(o.x || 0, o.y || 0, o.z || 0); m.receiveShadow = true; m.userData.noCast = true; G.add(m); let T = 0;
+  return { mesh: m, update(dt) { T += dt; t.offset.set(0.012 * T + 0.012 * Math.sin(T * 0.7), 0.02 * T); m.position.y = (o.y || 0) + 0.03 * Math.sin(T * 1.3); } };
+}
+
+export function drops(G, list, o = {}) {
+  const id = 'drop' + (G.data._dr = (G.data._dr || 0) + 1), geo = G.paint(new THREE.LatheGeometry([[0.001, 0], [0.17, 0.05], [0.26, 0.2], [0.22, 0.36], [0.08, 0.6], [0.001, 0.74]].map(([a, b]) => new THREE.Vector2(a, b)), 8), LOOK.gold), m = new THREE.InstancedMesh(geo, G.mat(KIND.gold, { vertexColors: true, keep: 1 }), list.length), X = new THREE.Object3D(); m.castShadow = true; m.frustumCulled = false; G.add(m);
+  const L = list.map(([x, y, z]) => ({ x, y, z, got: false, sent: 0 })); let T = 0, n = 0;
+  G.on(id, ({ i, w }) => { const d = L[i]; if (d.got) return; d.got = true; n++; G.points(o.points ?? 10, { x: d.x, y: d.y - 0.6, z: d.z }); G.sfx.pick(); if (o.onTake) o.onTake(w, n); });
+  return { list: L, get taken() { return n; }, update(dt) { T += dt; for (const w of ['a', 'b']) { if (!G.mine(w) || G.P[w].out) continue; const p = G.P[w].pos; L.forEach((d, i) => { if (d.got || G.T - d.sent < 1) return; if (Math.hypot(p.x - d.x, p.z - d.z) < 0.75 && p.y < d.y + 0.9 && p.y + 1.5 > d.y) { d.sent = G.T; G.emit(id, { i, w }); } }); }
+    L.forEach((d, i) => { X.position.set(d.x, d.y + 0.1 * Math.sin(T * 2.4 + i), d.z); X.rotation.y = T * 1.6 + i; X.scale.setScalar(d.got ? 0.0001 : 1); X.updateMatrix(); m.setMatrixAt(i, X.matrix); }); m.instanceMatrix.needsUpdate = true; } };
+}
+
+// a picture from words.js on a board in the room. board(w).show('hot'); looks to +z
+export function board(size = 1.8, back = LOOK.paper, edge = LOOK.ink) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.userData.noCast = true; m.renderOrder = 2; let no = 0;
+  const card = () => { g.clearRect(0, 0, 256, 256); g.fillStyle = back; g.beginPath(); g.roundRect(8, 8, 240, 240, 34); g.fill(); g.lineWidth = 12; g.strokeStyle = edge; g.stroke(); };
+  m.show = (name) => { const k = ++no; card(); t.needsUpdate = true; if (!name) return; const s = pic(name, { draw: 1 }).replace(/^<svg[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100">'), i = new Image(); i.onload = () => { if (k !== no) return; card(); g.drawImage(i, 32, 32, 192, 192); t.needsUpdate = true; }; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); };
+  m.text = (s) => { no++; card(); g.fillStyle = edge; g.font = "400 170px 'Lilita One', Nunito, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 128, 138); t.needsUpdate = true; }; card(); return m;
+}
+
+// one player gets the word, the other one sees two pictures over two buttons and stands on the right one. The roles change every time; wrong = 5 seconds and a new pair
+//   o: x, y, z (the middle; you come from its -z side), gap (1.9: the buttons left and right of it), near (6), done(first)
+const HUE = [LOOK.left, LOOK.right], EDGE = [LOOK.leftEdge, LOOK.rightEdge];
+export function station(G, o) {
+  const no = (G.data._st = (G.data._st || 0) + 1), id = 'st' + no, used = (G.data._used = G.data._used || []), gap = o.gap ?? 1.9, y = o.y || 0, T = { state: 'idle', reader: no % 2 ? 'b' : 'a', tries: 0, first: false, q: null }, K = []; let quiet = 0, told = 0;
+  for (const i of [0, 1]) { const x = o.x + (i ? -gap : gap), z = o.z, b = G.cyl({ x, y, z, r: 0.82, h: 0.13, color: HUE[i], look: KIND.button, round: 0.06, seg: 24, name: 'button' }), base = G.cyl({ x, y, z, r: 1.02, h: 0.06, color: LOOK.plate, solid: false }), bx = x + (i ? -0.95 : 0.95); void base;
+    G.cyl({ x: bx, y, z: z + 0.95, r: 0.09, h: 2.5, color: LOOK.post, solid: true, cam: false }); const p = board(1.75, LOOK.paper, EDGE[i]), q = board(1.75, LOOK.paper, EDGE[i]); for (const s of [p, q]) { s.position.set(x, y + 2.35, z + 0.92); s.rotation.y = Math.PI; G.add(s); } q.text('?'); const frame = G.box({ x, y: y + 1.42, z: z + 1.02, w: 1.86, h: 1.86, d: 0.12, color: HUE[i], solid: false, round: 0.06 }); void frame; K.push({ x, z, b, p, q, down: 0, was: { a: true, b: true }, no: 0 }); }
+  const see = () => { const ask = T.state === 'ask', d = G.other(T.reader); for (const k of K) { k.p.visible = ask; G.only(d, k.p); k.q.visible = true; G.only(ask ? T.reader : null, k.q); } }; see();
+  const cards = () => { if (T.state !== 'ask') { G.tell('a', null); G.tell('b', null); return; } const r = T.reader, d = G.other(r); G.tell(r, `<b>${T.q.word}</b>`, { tag: `SAY IT TO ${WHO[d].toUpperCase()}` }); G.tell(d, 'Stand on the <b>right picture</b>.', { tag: `LISTEN TO ${WHO[r].toUpperCase()}` }); };
+  G.on(id, (d) => {
+    if (d.k === 'ask' && (T.state === 'idle' || T.state === 'no')) { if (T.state === 'no') T.reader = G.other(T.reader); T.q = opposites(rng(d.seed), used); T.state = 'ask'; K.forEach((k, i) => { k.p.show(T.q.pics[i].word); k.was.a = k.was.b = true; }); see(); cards(); G.sfx.pop(); return; }
+    if (d.k === 'go' && T.state === 'ask') { const ok = T.q.pics[d.i].ok, k = K[d.i]; k.hit = 1; if (ok) { T.state = 'done'; T.first = T.tries === 0; T.at = G.T; G.points(T.first ? 100 : 40, { x: k.x, y: y + 1, z: k.z }); G.sfx.star(1); for (const w of ['a', 'b']) G.say(w, `${T.q.word}!`, 1300); see(); cards(); if (o.done) o.done(T.first); }
+      else { T.state = 'no'; T.tries++; k.no = 1; G.lose(5, { x: k.x, y: y + 1, z: k.z }); G.sfx.aww(); for (const w of ['a', 'b']) G.say(w, `No, that is ${T.q.other}.`, 1500); see(); cards(); if (G.host) G.after(1.6, () => G.emit(id, { k: 'ask', seed: Math.floor(Math.random() * 1e9) })); } } });
+  T.update = (dt) => {
+    quiet -= dt; if (T.state === 'idle') { const n = ['a', 'b'].filter((w) => Math.hypot(G.P[w].pos.x - o.x, G.P[w].pos.z - o.z) < (o.near ?? 6) && Math.abs(G.P[w].pos.y - y) < 2); if (n.length === 2) { if (G.host && !T.sent) { T.sent = true; G.emit(id, { k: 'ask', seed: Math.floor(Math.random() * 1e9) }); } } else if (n.length === 1 && G.T - told > 6 && Math.hypot(G.P[n[0]].pos.x - o.x, G.P[n[0]].pos.z - o.z) < 3) { told = G.T; G.say(n[0], `Wait for ${WHO[G.other(n[0])]}!`, 1600); } }
+    K.forEach((k, i) => { let on = false; for (const w of ['a', 'b']) { const p = G.P[w], is = !p.out && Math.hypot(p.pos.x - k.x, p.pos.z - k.z) < 0.95 && Math.abs(p.pos.y - y) < 0.5; on = on || is; const came = is && !k.was[w]; k.was[w] = is; if (!came || T.state !== 'ask' || !G.moves(w) || quiet > 0) continue; quiet = 0.8; if (w === T.reader) G.say(w, `You have the word. Say it to ${WHO[G.other(w)]}!`, 1800); else G.emit(id, { k: 'go', i }); }
+      k.down += ((on ? 1 : 0) - k.down) * Math.min(1, dt * 14); k.b.position.y = y - 0.045 * k.down; k.no = Math.max(0, k.no - dt / 0.8); k.p.position.x = k.q.position.x = k.x + 0.12 * Math.sin(k.no * 30) * k.no; }); };
+  return T;
+}
