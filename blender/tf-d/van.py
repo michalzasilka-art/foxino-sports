@@ -154,7 +154,7 @@ def build(near=True):
     N = [dict(name=pre + 'van'), dict(name=pre + 'body', parent=pre + 'van', mesh=join([m, glass]))]
     if near: N.append(dict(name='door', parent='van', at=hinge, mesh=shade(join(door), lambda P, N: 0.84 + 0.16 * sst(0.34, 1.05, P[..., 1])).move(*-hinge)))
     # the smile: a line of light that lies on the mouth; scale y = how much he smiles, -1 = sad
-    x = np.linspace(-0.44, 0.44, 11 if near else 5); y = 0.115 * ((x / 0.44) ** 2 - 0.55); ss = b.onto(np.stack([x, y], 1), (0, 0.72), 'front', 0.030); o = np.array([0, 0.72, 0.0]); N.append(dict(name=pre + 'smile', parent=pre + 'van', at=o, mesh=tube(ss - o, 0.034, 3, col=LIGHT, mat='glow', up=b.normal(ss), flat=0.5, caps=near)))
+    x = np.linspace(-0.44, 0.44, 11 if near else 5); y = 0.115 * ((x / 0.44) ** 2 - 0.55); ss = b.onto(np.stack([x, y], 1), (0, 0.72), 'front', 0.030); ss[:, 2] = np.maximum(ss[:, 2], b.onto(np.stack([x, -y], 1), (0, 0.72), 'front', 0.030)[:, 2]); o = np.array([0, 0.72, 0.0]); N.append(dict(name=pre + 'smile', parent=pre + 'van', at=o, mesh=tube(ss - o, 0.034, 3, col=LIGHT, mat='glow', up=b.normal(ss), flat=0.5, caps=near)))
     r, e = lamp(near)
     for sx, s in ((1, 'L'), (-1, 'R')):
         p = b.onto(np.array([[0.0, 0.0]]), (sx * 0.95, 0.96), 'front', 0.02)[0]; q = [np.sin(0.04) * -1, sx * np.sin(0.21), 0, np.cos(0.21)]; q = list(np.array(q) / np.linalg.norm(q)); N.append(dict(name=pre + 'lamp_' + s, parent=pre + 'van', at=p, rot=q, mesh=join([r, e])))

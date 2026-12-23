@@ -15,8 +15,8 @@ Ground = y 0, 2.6 m high, 3.1 m wide driving and 4.6 m flying, from z 1.7 to -3.
 | `wheel_..` (in fold) | rolls round x |
 | `jet_..` (in wheel, no mesh) | the middle of the ring of light in the hub; the jet blows along the van's -y when it is folded (in the node: +x left, -x right). Ring radius 0.32 |
 | `tail_1` > `tail_2` > `tail_3` > `propeller` | the tail wags with `rotateY` (up to 0.35 each is without a gap), up and down with `rotateX`; the propeller turns round its z |
-| `smile` | a line of light on the mouth; `scale.y` 1 = smile, 1.4 = laugh, 0.2 = straight, -1 = sad |
-| `lamp_L`, `lamp_R` > `lid_L`, `lid_R` | lamps = eyes. The lids turn round x: 0.35 more = nearly shut (blink), 0.6 less = wide open |
+| `smile` | a line of light on the mouth; `scale.y` 1 = smile, 1.2 = laugh, 0.2 = straight, -1 = sad |
+| `lamp_L`, `lamp_R` > `lid_L`, `lid_R` | lamps = eyes. The lids turn round x: 0.5 more = sleepy, 1.1 more = shut (blink), 0.6 less = wide open |
 | `horn` | squash it when they honk. `blow` (no mesh) = the hole on top: a whale blows (sparkles, a heart) |
 | `door` | left side, hinge ahead: `rotation.y` 0 to -1.2 |
 | `luggage` | hop, squash |
