@@ -21,7 +21,7 @@ export function makeEnd(G, o) {
       if (o.words && !F.said && t >= (o.wordsAt ?? F.secs - 1.5) && t < F.secs) { F.said = true; G.big(o.words[0], o.words[1] || '', (F.secs - t) * 1000 + 100); }
       // the lens: between two lines softly; on a narrow picture it opens wider, and what is still missing it goes back
       let i = 0; while (i < L.length - 1 && L[i + 1][0] <= t) i++; const a = L[i], b = L[i + 1] && L[i + 1][4] !== 'cut' ? L[i + 1] : a, k = a === b ? 0 : soft((t - a[0]) / (b[0] - a[0])); p0.fromArray(a[1]).lerp(p1.fromArray(b[1]), k); q0.fromArray(a[2]).lerp(q1.fromArray(b[2]), k);
-      const f = Math.tan(((a[3] || 42) + ((b[3] || 42) - (a[3] || 42)) * k) * Math.PI / 360) * Math.max(1, WIDE * 0.86 / as), v = Math.min(f, o.back ? 0.98 : 0.75), back = Math.min(o.back || 1.5, f / v); cam.position.copy(q0).addScaledVector(p0.sub(q0), back); cam.up.set(0, 1, 0); cam.lookAt(q0); cam.fov = Math.atan(v) * 360 / Math.PI; cam.aspect = as; cam.updateProjectionMatrix(); },
+      const f = Math.tan(((a[3] || 42) + ((b[3] || 42) - (a[3] || 42)) * k) * Math.PI / 360) * Math.max(1, WIDE * 0.86 / as), v = Math.min(f, o.back ? 0.98 : 0.75), back = Math.min(o.back || 1.5, f / v), y = p0.y; cam.position.copy(q0).addScaledVector(p0.sub(q0), back); if (y < q0.y) cam.position.y = y;   /* (it looks up: going back it must not sink to the floor) */ cam.up.set(0, 1, 0); cam.lookAt(q0); cam.fov = Math.atan(v) * 360 / Math.PI; cam.aspect = as; cam.updateProjectionMatrix(); },
   }; F.cues.sort((x, y) => x[0] - y[0]); G.film(F); return F;
 }
 // a hop of one of the two (each device moves both itself: nothing goes over the net during a film)
@@ -142,7 +142,7 @@ export function l6(G, { last, leaves, top, light }) {
 export function l8(G, { D, z }) {
   const M = G.mag, marks = { a: [0.63, 0, z - 4.7, -0.05], b: [-0.63, 0, z - 4.7, 0.05] }, F = friends(G, marks, 2.05, { hug: 1 }), B = [1.15, 1.55, 1.95], R = rings(G, 6, 0xffd48a, 0.05), lamp = M.lamp({ x: 0, z: z - 4, r: 17, color: 0xffc070, k: 1.7 }); let m0 = 0; lamp.on = 0;
   return makeEnd(G, { secs: 4.2, from: 1.05, at: [0, 0, z - 4], marks,
-    lens: [[0, [0, 2.4, z - 15.2], [0, 6.9, z], 60], [2, [0, 2.3, z - 15.4], [0, 6.5, z], 61], [4.2, [0, 2.2, z - 14.8], [0, 6.2, z], 62]],
+    lens: [[0, [0, 2.4, z - 15.2], [0, 6.9, z], 60], [2, [0, 2.3, z - 15.4], [0, 6.5, z], 61], [3, [0, 2.2, z - 14.9], [0, 6.3, z], 62], [4.2, [0, 2.1, z - 12.6], [0, 5.7, z], 67]],
     start() { for (const w of ['a', 'b']) G.look(w, null); D.clock.g.position.z = z; if (D.table && D.table[2] && D.table[2].away) D.table[2].away();   /* (the bell on the table stood before the clock's face) */ m0 = ((D.h % 12) * 60 + D.m) % 720; D.clock.mood = 'glad'; D.clock.dance = 0; D.clock.dizzy = 0; },
     cues: [[0.15, () => G.snd.play('tock'), 'sound'], [0.4, () => G.snd.play('tock', 1), 'sound'], [0.65, () => G.snd.play('tock', 2), 'sound'], ...B.flatMap((b, i) => [[b, () => G.snd.play('bell'), 'sound'], [b, () => { M.puff({ x: (i - 1) * 4.5, y: 9, z: z - 3 }, { n: 12, color: [0xffd27a, 0xff9ac8, 0xa8b8ff][i], size: 1.3, up: 2, out: 4 }); }]]), [2.3, () => { D.clock.dance = 1; }], ...F.cues],
     play(t) {
