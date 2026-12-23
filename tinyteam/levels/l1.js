@@ -3,8 +3,8 @@
 // Four corners: the middle (free), and behind three word gates the BOOKS (too high: Rob puts down his spring, Foxino jumps), the SINK (things on floating sponges: Foxino pulls them with his rope) and the
 // CAKE STAND (turns; the milk and the bread there are heavy, both must carry them). Every new order wants something from behind the next gate.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { part, sizeOf } from '../parts.js?v=5';
-import { say, listing, pic, ready } from '../words.js?v=5';
+import { part, sizeOf } from '../parts.js?v=6';
+import { say, listing, pic, ready } from '../words.js?v=6';
 import { material, floorMaterial, candle, lantern, string } from '../look.js?v=4';
 import { makeClay, topGeo } from '../clay.js?v=4';
 import { carpetPic } from '../carpets.js?v=1';
@@ -16,7 +16,7 @@ const LONG = { cup: 1.15, glass: 1.25, plate: 1.35, bowl: 1.25, spoon: 1.45, for
 const THINGS = { c: ['cup', 'spoon', 'egg', 'egg', 'toast', 'apple'], l: ['plate', 'banana', 'jam', 'tomato'], r: ['orange', 'lemon', 'cheese', 'fork'], b: ['biscuit', 'biscuit', 'glass'], B: ['milk', 'bread'] };
 
 // the spring: a flower that opens when it is stepped on; its stem is a coil of brass. 0.55 high, 0.75 round
-function flower() {
+export function flower() {
   const C = makeClay(), P = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.283 * 3.5; P.push([Math.cos(a) * 0.3, 0.04 + i / 40 * 0.42, Math.sin(a) * 0.3]); } C.tube({ pts: P, r: 0.045, seg: 56, n: 5, color: 0xc08a40, k: 'brass' });
   for (const [n, r, l, p, c] of [[8, 0.44, 0.44, 0.34, 0xb04a86], [8, 0.27, 0.34, 0.62, 0xd87aa8]]) for (let i = 0; i < n; i++) { const a = (i + (r < 0.4 ? 0.5 : 0)) / n * 6.283; C.in({ x: Math.cos(a) * r, y: 0.46, z: Math.sin(a) * r, yaw: -a, roll: p }, () => C.ball({ r: 0.2, sx: l / 0.2 * 0.62, sy: 0.16, sz: 0.86, n: 8, color: c, k: 'cloth' })); }
   C.ball({ y: 0.44, r: 0.2, sy: 0.5, n: 10, color: 0xffc864, grad: 0, k: 'glow' }); return C.mesh({ name: 'spring' });
