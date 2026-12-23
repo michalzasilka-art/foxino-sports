@@ -4,7 +4,7 @@
 // and cameras that show the depth. Who writes which file: shared notes allgames/climb/BORDER5.md. He is on game x -1.7..4.65 (LANES), h = metres up the wall, the wall's plane is z = 0, the climbers are at z < 0.
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { makeWorld } from './climb5world.js?v=2';   // (Coder 3's file: everything that is not a climber)
+import { makeWorld } from './climb5world.js?v=3';   // (Coder 3's file: everything that is not a climber)
 import { makeAct } from './climb5act.js?v=1';   // (the moments and their cameras)
 import { LOW, QL } from '/sports/perf.js?v=4';
 import { isMuted } from '/penalty/sound.js';

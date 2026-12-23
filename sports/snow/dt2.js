@@ -12,8 +12,8 @@ import * as PK from '../podium-kit.js?v=4';
 import * as TK from '../toy/toykit.js?v=4';
 import { makeToyFx } from '../toy/toyfx.js?v=5';
 import { makeFastAsk, fitWord } from '../toy/toyask.js?v=3';
-import { makeScreens } from '../toy/toyui.js?v=1';
-import { makePodium } from '../toy/toypodium.js?v=1';
+import { makeScreens } from '../toy/toyui.js?v=2';
+import { makePodium } from '../toy/toypodium.js?v=3';
 import { hallLight, makeHall, HALL_SUN } from './dt2hall.js?v=1';
 import { makeSound } from './dt2snd.js?v=1';
 
