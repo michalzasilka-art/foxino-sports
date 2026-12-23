@@ -87,7 +87,7 @@ export default {
   // an answer → how well the crew paddles together = the boat's speed (all numbers as before)
   rhythm(E, r) {
     const z = r.ok ? r.zone : r.timedOut ? 'timeout' : 'wrong', b = S.me; S.pc = cl(S.pc + C.GAIN[z], 0.1, 1); b.v = Math.max(0.9, b.v + C.K * C.KICK[z]); const at = new THREE.Vector3(b.x, 2.1, b.z);
-    if (z === 'green') { S.streak++; S.inR++; SND.good(S.streak); LAND.crowd.cheer(0.6); S.boost = 1; for (const w of b.blades) SP.burst(w.p.x, 0.1, w.p.z, { n: 9, up: 3.4, out: 1.1, size: 0.16, life: 0.8 }); E.pop('IN RHYTHM!', at, 'perfect', S.streak > 1 ? `${S.streak} in a row` : ''); } else { S.streak = 0; E.pop({ yelE: 'TOO FAST!', yelL: 'TOO LATE!', redE: 'WAY TOO FAST!', redL: 'WAY TOO LATE!', timeout: 'TOO SLOW!', wrong: 'OUT OF TIME!' }[z], at, /yel/.test(z) ? 'good' : 'bad', /yel/.test(z) ? 'aim for the green' : ''); if (!/yel/.test(z)) { b.rock = z === 'wrong' ? 1 : 0.6; b.mess = z === 'wrong' ? 1 : 0.7; SND.oops(); this.soak(b); E.shake(0.3); } }
+    if (z === 'green') { S.streak++; S.inR++; SND.good(S.streak); LAND.crowd.cheer(0.6); S.boost = 1; for (const w of b.blades) SP.burst(w.p.x, 0.1, w.p.z, { n: 9, up: 3.4, out: 1.1, size: 0.16, life: 0.8 }); E.pop('IN RHYTHM!', at, 'perfect', S.streak > 1 ? `${S.streak} in a row` : ''); } else { S.streak = 0; E.pop({ yelE: 'TOO FAST!', yelL: 'TOO LATE!', redE: 'WAY TOO FAST!', redL: 'WAY TOO LATE!', timeout: 'TOO SLOW!', wrong: 'OUT OF RHYTHM!' }[z], at, /yel/.test(z) ? 'good' : 'bad', /yel/.test(z) ? 'aim for the green' : ''); if (!/yel/.test(z)) { b.rock = z === 'wrong' ? 1 : 0.6; b.mess = z === 'wrong' ? 1 : 0.7; SND.oops(); this.soak(b); E.shake(0.3); } }
     S.log.push({ i: S.log.length, z, s: +b.s.toFixed(1), c: +S.pc.toFixed(2), t: +S.time.toFixed(1) });
   },
   // out of time: the paddles hit each other and a big splash comes down on the crew
@@ -113,7 +113,8 @@ export default {
   },
   hud(E) {
     const riding = S.phase === 'race', b = S.me, p = cl((b.s + SEAT.bow) / L, 0, 1); E.hud(E.fmtTime(S.phase === 'done' ? b.finT : S.time), 'PADDLING'); E.progress(p);
-    UI.ride(riding ? { place: this.order().indexOf(b) + 1, of: S.boats.length, pts: 0, streak: S.streak, p, others: S.boats.filter((x) => x !== b).map((x) => ({ p: cl((x.s + SEAT.bow) / L, 0, 1), c: `#${x.T.hull.toString(16).padStart(6, '0')}` })), marks: MARKS.map((m) => m / L), kmh: Math.round(b.v * 3.6) } : null); if (riding) { const el = S.ptEl || (S.ptEl = document.querySelector('#tuLine .pt i')), tx = E.fmtTime(Math.floor(S.time * 10) / 10); if (el && el.textContent !== tx) el.textContent = tx; const k = C.PARTS.findIndex(([s0], i) => b.s >= s0 && !(C.PARTS[i + 1] && b.s >= C.PARTS[i + 1][0])); if (k !== S.part && k > 0) { if (b.s - C.PARTS[k][0] > 14) S.part = k; else if (!S.ask && !BIG.id) { S.part = k; UI.part(C.PARTS[k][1]); } } }
+    UI.ride(riding ? { place: 1 + S.boats.filter((x) => x !== b && x.s > b.s).length,   /* (while they race: who is ahead now. Only the places at the end go by the time) */
+       of: S.boats.length, pts: 0, streak: S.streak, p, others: S.boats.filter((x) => x !== b).map((x) => ({ p: cl((x.s + SEAT.bow) / L, 0, 1), c: `#${x.T.hull.toString(16).padStart(6, '0')}` })), marks: MARKS.map((m) => m / L), kmh: Math.round(b.v * 3.6) } : null); if (riding) { const el = S.ptEl || (S.ptEl = document.querySelector('#tuLine .pt i')), tx = E.fmtTime(Math.floor(S.time * 10) / 10); if (el && el.textContent !== tx) el.textContent = tx; const k = C.PARTS.findIndex(([s0], i) => b.s >= s0 && !(C.PARTS[i + 1] && b.s >= C.PARTS[i + 1][0])); if (k !== S.part && k > 0) { if (b.s - C.PARTS[k][0] > 14) S.part = k; else if (!S.ask && !BIG.id) { S.part = k; UI.part(C.PARTS[k][1]); } } }
     if (riding) E.send({ p, v: E.fmtTime(S.time), c: S.pc });
   },
   camera(E, rdt, snap) {
@@ -121,7 +122,8 @@ export default {
     const set = (p, l, k, fov, cut) => { E.cam(p, l, k, fov); if (cut) { E.snapCam(); const c = E.camera; c.fov = pt ? fov : fov * 0.78; c.updateProjectionMatrix(); } E.focusAt = P; E.focus = E.camera.position.distanceTo(P); }, T = window.PDCAM;
     if (T) { set(T[3] ? V(...T[0]) : W1(...T[0]), T[3] ? V(...T[1]) : W1(...T[1]), 60, T[2] || 50, true); return; }   // (tests)
     if (END && END.on) { END.camera((p, l, fov, cut) => set(p, l, 60, fov, cut)); return; }
-    if (S.phase === 'menu') { const w = 0.35 * Math.sin(S.clock * 0.25); set(W1((pt ? -4.6 : -5.4) + w, 1.7, pt ? 11 : 10), W1(pt ? 0.8 : 2.4, 1.3, 1), 3, pt ? 62 : 58); return; }
+    if (S.phase === 'menu') { const w = 0.35 * Math.sin(S.clock * 0.25); if (!pt && innerHeight < 520) { set(W1(2.7 + w * 0.5, 2.3, 10.5), W1(2.5, 1.1, 0), 3, 54); return; }   /* (a phone held sideways: his whole boat stands free on the left of the button) */
+      set(W1((pt ? -4.6 : -5.4) + w, 1.7, pt ? 11 : 10), W1(pt ? 0.8 : 2.4, 1.3, 1), 3, pt ? 62 : 58); return; }
     const v = BIG && BIG.view, cut = !!(BIG && BIG.cut) || !!snap; if (BIG) BIG.cut = false;
     if (v) { const y = b.y * (v.y ?? 0.6); set(v.w ? V(...v.p) : W1(v.p[0], v.p[1] + y, v.p[2]), v.w ? V(...v.l) : W1(v.l[0], v.l[1] + y, v.l[2]), 40, v.fov, cut); return; }
     // behind him, low over the water; while he does not read it comes a little closer and sways with the boat, faster = wider
