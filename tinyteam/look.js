@@ -14,6 +14,8 @@
 //               MAG.flies(n, { x, y, z, w, h, d }, color) · MAG.dust(n, box) · MAG.beam({ x, z, w, d, h })     fireflies, dust in the moonlight, a moonbeam
 //               MAG.puff(at, { n, color, size, up }) · MAG.trail({ width, color }) -> { add(x, y, z, dt) }        sparks that fly off, a line of light behind a wheel or a foot
 //               MAG.who(points)  every frame: where the players are (for wake) · MAG.update(dt)
+// A LEVEL       const NIGHT = makeNight(E, { low, fx });  once in the core. G.mag = NIGHT.open({ room: 'kids', area: { x: -20, z: -20, w: 40, d: 180 }, y: 0 }) before build(G) (area = the level's line `area`), NIGHT.update(rdt, G.P) in every picture, NIGHT.close() when the level is cleared
+//               dress(object, { keep: 1, self: 1.22 })            an object that already wears materials of the toy kit (a figure, a loaded model) gets the same things in this look. For a figure exactly these numbers: he keeps his colours and stays clear in the dark
 // THINGS        lantern(C, { x, y, z, s, MAG }) · candle(C, …) · mushroom(C, …) · string(C, points, { MAG })    shapes for clay.js; with MAG they bring their light with them
 // SCREENS       CSS = the look of cards, buttons and pills (dark glass with a thin gold line): classes mg-glass, mg-paper, mg-btn
 import * as THREE from '/penalty/lib/three.module.min.js';
@@ -155,6 +157,7 @@ const VSWAY = `#include <begin_vertex>
 const CACHE = new Map();
 // o: color, map, vertexColors, mixed, side, alphaTest, transparent + opacity, keep (1 = stays clear far away), self (how much it shines by itself: 1 = not at all), sway + swayH, own (a private one)
 export function material(kind = 'matt', o = {}) {
+  if (kind === 'mixed') { kind = 'matt'; o = { ...o, mixed: true }; }   // (the things of parts.js: their geometry carries aK)
   const kd = kindOf(kind), key = o.own ? null : [kd, o.color != null ? C3(tint(o.color)).getHexString() : '', o.map ? o.map.uuid : '', o.vertexColors ? 1 : 0, o.mixed ? 1 : 0, o.side ?? 0, o.alphaTest || 0, o.transparent ? 1 : 0, o.opacity ?? '', o.keep || 0, o.self ?? '', o.sway || 0, o.swayH || 0, o.depthWrite ?? ''].join('|');
   if (key && CACHE.has(key)) return CACHE.get(key); if (!LIGHT.tGrain.value) LIGHT.tGrain.value = grain();
   const m = new THREE.MeshLambertMaterial({ color: o.color != null ? tint(o.color) : 0xffffff, map: o.map || null, vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide }); m.name = 'Magic_' + kind; m.defines = {}; m.forceSinglePass = true;
@@ -265,6 +268,26 @@ export function makeMagic(E, { area = { x: -60, z: -60, w: 120, d: 120, y: 0 }, 
       if (dirty) draw(); },
     dispose() { rt.dispose(); pg.dispose(); gg.dispose(); for (const b of beams) b.geometry.dispose(); root.removeFromParent(); } };
   return MAG;
+}
+
+// ---------- for the core: one object that opens and closes the light of a level, and brings a small warm light with each of the two
+export function dress(root, o = {}) {   // toy kit materials -> this look (the same kind, picture and corner colours). Private materials, so a figure can be hidden alone
+  const M = new Map(), one = (m) => { const kind = m && m.userData && m.userData.toy; if (!kind || m.name.startsWith('Magic')) return m; const key = m.uuid; if (M.has(key)) return M.get(key); const k = kind === 'glow' ? 'glow' : kind === 'cloth' ? 'cloth' : kind === 'glass' ? 'glass' : kind === 'metal' ? (o.keep ? 'matt' : 'brass') : kind === 'wood' ? 'wood' : 'matt';
+    const n = material(k, { color: m.color ? m.color.getHex() : null, map: m.map, vertexColors: m.vertexColors, side: m.side, alphaTest: m.alphaTest, transparent: m.transparent, opacity: m.opacity, keep: o.keep || 0, self: k === 'glow' ? undefined : o.self, own: true }); M.set(key, n); return n; };
+  root.traverse((q) => { if (q.isMesh) q.material = Array.isArray(q.material) ? q.material.map(one) : one(q.material); }); return root;
+}
+export function makeNight(E, { low = false, fx = null } = {}) {
+  let MAG = null, near = 0; const V = V3(), toySky = (on) => E.scene.traverse((q) => { if (q.name === 'toySky') q.visible = on; }), N = {
+    get mag() { return MAG; },
+    open(o = {}) { N.close(); const a = o.area || { x: -45, z: -45, w: 90, d: 90 }; MAG = makeMagic(E, { room: o.room || 'kitchen', low, area: { y: o.y || 0, ...a }, px: Math.min(low ? 4 : 8, 1000 / Math.max(a.w, a.d)), max: o.max || (low ? 420 : 800), dip: o.dip ?? 0.1, moon: o.moon }); E.scene.add(MAG.root); toySky(false); near = 0; return MAG; },
+    // P = { a: { pos, out }, b: … }: each has a little light round him, and more of it when they stand together
+    update(dt, P) { if (!MAG) return; if (P) { const a = P.a, b = P.b, d = a.pos.distanceTo(b.pos), k = d < 5 && !a.out && !b.out ? 1 - d / 5 : 0; near += (k - near) * (1 - Math.exp(-3 * dt)); MAG.carry(0, a.out ? null : { x: a.pos.x, y: a.pos.y + 1.7, z: a.pos.z, r: 4.2 + near * 1.6, color: 0xffc98a, k: 0.5 + near * 0.28 }); MAG.carry(1, b.out ? null : { x: b.pos.x, y: b.pos.y + 1.7, z: b.pos.z, r: 4.2 + near * 1.6, color: 0xb8c8ff, k: 0.42 + near * 0.28 }); MAG.who([a.pos, b.pos]); } MAG.update(dt); },
+    close() { if (!MAG) return; for (let i = 0; i < MV; i++) MAG.carry(i, null); MAG.dispose(); MAG = null; toySky(true); } };
+  // the toy effects of the core (dust, confetti, a hit) become sparks and small stars of light
+  if (fx) { const old = { ...fx }, at = (p, y = 0) => V.set(p.x, p.y + y, p.z), use = (name, f) => { fx[name] = (p, k = 1, n) => { if (!MAG) return old[name] ? old[name](p, k, n) : undefined; f(p, k, n); }; };
+    use('dust', (p, k) => MAG.puff(at(p, 0.12), { n: Math.round(3 + 3 * k), size: 0.42 * k + 0.2, up: 1.2, out: 1.4, secs: 0.55, color: MAG.now.gold })); use('hit', (p, k) => MAG.puff(at(p), { n: 9, size: 0.8 * k, up: 2, out: 3.4 })); use('land', (p, k) => MAG.puff(at(p, 0.1), { n: 6, size: 0.6 * k, up: 1.2, out: 2.2 }));
+    use('confetti', (p, k, n) => { for (const c of [0xffc864, 0xff9ac0, 0xb89aff]) MAG.puff(at(p), { n: Math.max(3, Math.min(14, Math.round((n || 24) / 3))), size: 0.7 * k + 0.25, up: 5, out: 3 * k + 0.8, secs: 1.3, color: c }); }); use('reward', (p, k) => MAG.puff(at(p), { n: 12, size: 0.9 * k, up: 3.4, out: 2.6, secs: 0.9 })); }
+  return N;
 }
 
 // ---------- things that carry light. C = clay (clay.js); with { MAG } the light comes with them (at the same place: only for things that stand still)
