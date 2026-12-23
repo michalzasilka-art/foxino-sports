@@ -20,8 +20,10 @@ import { makeFox, makeRobot } from '/sports/tennis/tennis2fig.js?v=9';
 import { makeActor, mirror, pose, wrap as turn } from './acting.js?v=1';
 import { makeJets } from './jets.js?v=1';
 import { bothHands } from './touch.js?v=1';
-import { makeBips } from './bips.js?v=1';
-import { material, kindOf } from './look.js?v=5';
+import { makeBips, loadBips } from './bips.js?v=1';
+import * as OLD from './look.js?v=5'; import * as NEW from './future.js?v=1';
+// (gadgets and things wear the light of the place they are in: a planet, the galaxy and the start page have the new one, a room of the old house the old one)
+const day = () => { const S = window.TT && window.TT.S; return !(S && S.level && !S.level.sky && S.phase !== 'menu' && S.phase !== 'map'); };
 const cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, frac = (x) => x - Math.floor(x), TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
 export const TWIRL = 0.5, SHINE = { a: 0xffa22e, b: 0xa6ecff }, COLOUR = { a: 0x6d36e6, b: 0x2fb6dc }, TALL = { a: 1.55, b: 1.6 }, FIVE = { t: 0.42, y: 1.05, k: 0.41, gap: 0.88 };
 
@@ -131,7 +133,7 @@ function listen(T) {
 let KIT = null; const TINT = { shell: 0xf3efec, dark: 0x1b2036, metal: 0xdde0e8, glow: 0x19f0dc };
 const loadKit = (GL) => Promise.all([GL.loadAsync('/tinyteam2/models/gadgets.glb'), fetch('/tinyteam2/models/gadgets.json').then((r) => r.json()), GL.loadAsync('/tinyteam2/models/touch.glb').catch(() => null)]).then(([g, j, t]) => { g.scene.updateMatrixWorld(true); if (t) t.scene.updateMatrixWorld(true); KIT = { scene: g.scene, hold: j.hold, info: j.gadgets, json: j, touch: t && j.touch && j.left ? t.scene : null }; }).catch((e) => console.warn('gadgets', e));
 function oneMesh(list, inv, who) {
-  let n = 0, k = 0; for (const m of list) { n += m.geometry.attributes.position.count; k += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; } const P0 = new Float32Array(n * 3), N0 = new Float32Array(n * 3), C0 = new Float32Array(n * 3), K0 = new Float32Array(n), I0 = new Uint16Array(k), M = new THREE.Matrix4(), NM = new THREE.Matrix3(), v = new THREE.Vector3(), c = new THREE.Color(); let a = 0, i = 0;
+  let n = 0, k = 0; for (const m of list) { n += m.geometry.attributes.position.count; k += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; } const { material, kindOf } = day() ? NEW : OLD, P0 = new Float32Array(n * 3), N0 = new Float32Array(n * 3), C0 = new Float32Array(n * 3), K0 = new Float32Array(n), I0 = new Uint16Array(k), M = new THREE.Matrix4(), NM = new THREE.Matrix3(), v = new THREE.Vector3(), c = new THREE.Color(); let a = 0, i = 0;
   for (const m of list) { const g = m.geometry, p = g.attributes.position, q = g.attributes.normal, nm = (/shell|colour|dark|metal|glow/i.exec(m.material.name) || ['shell'])[0].toLowerCase(), kd = kindOf(nm); c.set(nm === 'colour' ? COLOUR[who] ?? who : TINT[nm]); M.copy(inv).multiply(m.matrixWorld); NM.getNormalMatrix(M); for (let j = 0; j < p.count; j++) { v.fromBufferAttribute(p, j).applyMatrix4(M).toArray(P0, (a + j) * 3); v.fromBufferAttribute(q, j).applyMatrix3(NM).normalize().toArray(N0, (a + j) * 3); c.toArray(C0, (a + j) * 3); K0[a + j] = kd; } const l = g.index ? g.index.count : p.count; for (let j = 0; j < l; j++) I0[i++] = a + (g.index ? g.index.getX(j) : j); a += p.count; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P0, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N0, 3)); g.setAttribute('color', new THREE.BufferAttribute(C0, 3)); g.setAttribute('aK', new THREE.BufferAttribute(K0, 1)); g.setIndex(new THREE.BufferAttribute(I0, 1)); const m = new THREE.Mesh(g, material('matt', { mixed: true, vertexColors: true })); m.castShadow = true; m.raycast = () => {}; return m;
 }
@@ -163,7 +165,7 @@ let LIGHT = null;   // (jets.js: one drawing for both of them)
 export async function makeFigures({ E, low = false, half = () => 0 }) {
   if (LIGHT) LIGHT.mesh.removeFromParent(); LIGHT = makeJets(E.scene, { low });
   const GL = new GLTFLoader(); GL.setMeshoptDecoder(MeshoptDecoder);
-  const [fox, rob] = await Promise.all([makeFox({ E, low, kit: 'violet', size: TALL.a, far: true }), makeRobot({ E, low, gltf: GL, size: TALL.b }), KIT || loadKit(GL)]);
+  const [fox, rob] = await Promise.all([makeFox({ E, low, kit: 'violet', size: TALL.a, far: true }), makeRobot({ E, low, gltf: GL, size: TALL.b }), KIT || loadKit(GL), loadBips(GL)]);
   BOTH = { a: figure(fox, E, 'a'), b: figure(rob, E, 'b') }; HOOK = -1; if (window.TT && !TOLD) { TOLD = true; listen(window.TT); } return { a: BOTH.a, b: BOTH.b, light: LIGHT, thing: (name, who) => makeThing(name, who, low) };
 }
 
@@ -188,8 +190,8 @@ function figure(F, E, who) {
   const H = KIT && KIT.touch ? bothHands(f, s, KIT.json) : null; f.H = H; f.effort = 0; f.both = (x) => { if (H) H.take(x || null); }; Object.defineProperty(f, 'held', { get: () => (H ? H.w : 0) });
   // ----- the gadget in his hand. k = how far it is out, x, v = the kick (a spring), aw = he points with it
   let gd = null, aw = 0; const gdir = new THREE.Vector3(0, 0, 1), gup = V(), gx = V(), gp = V(), gm = new THREE.Matrix4(), gA = new THREE.Quaternion(), gB = new THREE.Quaternion(), hQ = new THREE.Quaternion(), hI = new THREE.Quaternion(), tipAt = V(), aimAt = V(), Hb = F.bones[fox ? 'RightHand' : 'HandR'], HOLDS = KIT && KIT.hold[who], FNG = HOLDS ? Object.entries(HOLDS.fingers).filter(([n]) => F.bones[n]).map(([n, q]) => [F.bones[n], new THREE.Quaternion().fromArray(q)]) : [], hP = HOLDS ? new THREE.Vector3().fromArray(HOLDS.p) : V(), had = {}; if (HOLDS) { hQ.fromArray(HOLDS.q); hI.copy(hQ).invert(); }
-  f.work = null; f.gadget = (name, o = {}) => { if (gd && gd.name === name) { gd.o = o; gd.off = false; gd.next = null; return; } if (gd && gd.k > 0.05 && /play|end/.test(window.TT.S.phase)) { gd.off = true; gd.next = name ? [name, o] : null; return; }   /* (he puts it away first) */
-    if (gd) { gd.g.mesh.removeFromParent(); gd = null; } if (!name) return; const g = had[name] = had[name] || makeGadget(name, who); if (!g) return; gd = { name, g, o, k: 0, x: 0, v: 0, w: 0, wv: 0, spin: 0, shot: 0, pulse: 0, click: false }; E.scene.add(g.mesh); g.mesh.visible = false; };
+  f.work = null; f.gadget = (name, o = {}) => { if (gd && gd.name === name && gd.day === day()) { gd.o = o; gd.off = false; gd.next = null; return; } if (gd && gd.k > 0.05 && /play|end/.test(window.TT.S.phase)) { gd.off = true; gd.next = name ? [name, o] : null; return; }   /* (he puts it away first) */
+    if (gd) { gd.g.mesh.removeFromParent(); gd = null; } if (!name) return; const key = name + (day() ? '' : ' old'), g = had[key] = had[key] || makeGadget(name, who); if (!g) return; gd = { name, day: day(), g, o, k: 0, x: 0, v: 0, w: 0, wv: 0, spin: 0, shot: 0, pulse: 0, click: false }; E.scene.add(g.mesh); g.mesh.visible = false; };
   f.fire = (k = 1) => { if (!gd) return f.act('throw'); gd.shot = Math.max(gd.shot, 0.5); gd.late = aw > 0.8 ? 0 : 0.09; gd.fire = k * (gd.o.kick ?? 1); };
   f.tip = (o, dir) => { if (dir) dir.copy(gdir); return gd && gd.k > 0.5 ? o.copy(tipAt) : A.palm(1, o); };
   function aimed() { const D = window.TT.G.data || {}, t = f.aim || (D.tg && D.tg[who] && D.tg[who].x != null ? D.tg[who] : null); return t; }
