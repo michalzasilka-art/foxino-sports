@@ -112,7 +112,7 @@ def hall_stage():
     q = K.q; n = q(48, 24); P = []
     for r, y, mat, tint, glow in ((4.7, 0.0, 'shell', PEARL, WARM), (4.0, 0.15, 'colour', RED, WARM)):
         P += [lathe([(r - 0.05, y, 1, 0), (r - 0.05, y + 0.07, 1, 0)], n).look('glow', glow), turned([(r - 0.05, y + 0.065), (r, y + 0.065), (r, y + 0.15), (r - 0.26, y + 0.15)], [0, 0, 0.035, 0], n, q(2, 1)).look(mat, tint)]
-    P += [wheel(3.94, 4.44, n, 0.15, [('shell', PEARL)]), wheel(3.42, 3.74, n, 0.3, [('shell', PEARL)]), wheel(3.3, 3.42, n, 0.3, [('metal', STEEL)]), wheel(0, 3.3, n, 0.3, [('shell', COOL)] * (n // 12) + [('shell', PEARL)] * (n // 12))]; return Node('HallStage', P)
+    P += [wheel(3.94, 4.44, n, 0.15, [('shell', PEARL)]), wheel(3.42, 3.74, n, 0.3, [('shell', PEARL)]), wheel(3.3, 3.42, n, 0.3, [('glow', WARM)]), wheel(0, 3.3, n, 0.3, [('shell', COOL)] * (n // 12) + [('shell', PEARL)] * (n // 12))]; return Node('HallStage', P)
 def hall_kitchen():
     o = Loop(13.5, 6.5, 1.6); P = counter_skin(o, o.steps(K.q(3, 2)), o.pads(2.2)); return Node('HallKitchen', [p.at(0, -8, 0) for p in flat(P)] + hover(8, 1.6, -8))
 def hover(w, d, y):
@@ -123,7 +123,15 @@ def bar():
     o = Loop(30, 5.5, 2.4); P = flat(counter_skin(o, o.steps(K.q(2, 1)), None)); return Node('Bar', [p.size(0.16, 0.1375, 1 / 5.5) for p in P])
 
 
+def stool_far():
+    """the same stool with a third of the triangles: they float round the whole hall, and tiny ones stand at the bars"""
+    foot = [soft([(1.72, 0), (1.72, 0.24), (1.45, 0.44)], 9, ((1, 0), None)).look('shell'), soft([(1.45, 0.44), (0.95, 0.68)], 9).look('colour'), soft([(0.95, 0.68), (0.5, 0.95), (0.36, 1.24)], 9).look('shell'), lathe([(0.36, 1.2, 1, 0), (0.36, 4.7, 1, 0)], 6).look('metal'),
+            lathe([(1.36, 1.94, 1, -.3), (1.3, 2.12, .6, 1), (1.14, 2.02, -1, .2), (1.36, 1.94, -.2, -1)], 9).look('metal'), slab(rect(2.5, 0.13, 0, 1, 2.03), 0.13, 0, 1, 0, caps=(0, 0)).look('metal'), soft([(0.36, 4.3), (0.62, 4.4), (0.62, 4.85)], 6, (None, (1, 0))).look('dark')]
+    seat = [soft([(0.5, 0.0), (1.6, 0.3)], 12).look('shell'), lathe([(1.6, 0.28, 1, 0), (1.6, 0.44, 1, 0)], 12).look('glow', TURQ), lathe([(1.55, 0.42, 0, -1), (1.86, 0.42, .6, -.8), (1.86, 0.62, 1, .2)], 12).look('metal'),
+            soft([(1.76, 0.6), (1.95, 0.76), (1.87, 1.08), (1.2, 1.2), (0, 1.13)], 14, ((1, -.6), (0, 1))).look('colour', RED, lambda p, nn: 0.78 + 0.22 * min(1, max(0, (p[1] - 0.62) / 0.4))), lathe([(0.3, 1.12, .6, 1), (0, 1.23, 0, 1)], 8).look('metal')]
+    return Node('Stool', foot, kids=[Node('Stool_Seat', seat, (0, 4.8, 0))])
 def stool():
+    if K.L: return stool_far()
     q = K.q; n = q(20, 9)
     foot = [turned([(0, 0), (1.72, 0), (1.72, 0.26), (1.5, 0.42)], [0, 0, .12, 0], n, 1).look('shell'), turned([(1.5, 0.42), (0.95, 0.68)], 0, n, 1).look('colour'),
             turned([(0.95, 0.68), (0.55, 0.86), (0.5, 1.2), (0.38, 1.24)], 0 if K.L else [0, .25, .05, 0], n, q(2, 1)).look('shell')]
@@ -154,22 +162,23 @@ def cooker():
         k = [(turned([(0.66, 0), (0.66, 0.12), (0.52, 0.14)], [0, .06, 0], 14, 1) if K.L == 0 else lathe([(0.66, 0.1, 0, 1), (0.48, 0.1, 0, 1)], 8)).turn('x', 90).look('metal'), turned([(0.5, 0.1), (0.45, 0.5), (0, 0.52)], [0, .12, 0], q(14, 8), 1).turn('x', 90).look('colour'), None if K.L else box(0.14, 0.66, 0.14, 0.05).at(0, -0.33, 0.55).look('shell')]
         kn.append(Node('Cooker_Knob%d' % (i + 1), k, (x, 6.1, f + 0.03)))
     rings = []
-    for i, (x, z) in enumerate(((-3.6, 3.4), (3.6, 3.4), (-3.6, -3.4), (3.6, -3.4))):
+    for i, (x, z) in enumerate(((-3.35, 3.15), (3.35, 3.15), (-3.35, -3.15), (3.35, -3.15))):
         r = [lathe([(a, 0.03, 0, 1), (b, 0.03, 0, 1)], q(20, 12)).look('glow', '#FF5A4E') for a, b in (((0.98, 0.74), (0.56, 0.3)) if K.L == 0 else ((0.95, 0.5),))] + [turned([(1.2, 0), (1.14, 0.06), (1.06, 0.06), (1.02, 0)], [0, .02, .02, 0], 20, 1).look('metal') if K.L == 0 else lathe([(1.2, 0.03, 0, 1), (1.02, 0.03, 0, 1)], 12).look('metal')]
-        rings.append(Node('Cooker_Ring%d' % (i + 1), r, (x, 8.0, z)))
+        rings.append(Node('Cooker_Ring%d' % (i + 1), [p.size(0.9, 1, 0.9) for p in r], (x, 8.0, z)))
     return Node('Cooker', P, kids=kn + rings)
 
 
 def shaker():
     q = K.q; n = q(26, 11); R = lambda y: 2.3 + (y - 0.9) * 0.1
-    band = lambda y: turned([(R(y) - .02, y), (R(y) + 0.12, y + .04), (R(y + .3) + 0.12, y + .3), (R(y + .3), y + .34)], 0 if K.L else [0, .08, .08, 0], n, 1).look('metal')
-    P = [turned([(0, 0), (2.55, 0), (2.55, 0.5), (2.35, 0.6)], 0 if K.L else [0, 0, .12, 0], n, 1).look('dark', RUBBER), turned([(2.35, 0.55), (2.62, 0.62), (2.62, 0.95), (2.3, 1.0)], 0 if K.L else [0, .1, .1, 0], n, 1).look('metal')]
+    band = lambda y: (turned([(R(y) - .02, y), (R(y) + 0.12, y + .04), (R(y + .3) + 0.12, y + .3), (R(y + .3), y + .34)], [0, .08, .08, 0], n, 1) if K.L == 0 else soft([(R(y), y), (R(y) + 0.14, y + .17), (R(y + .3), y + .34)], n)).look('metal')
+    P = [turned([(0, 0), (2.55, 0), (2.55, 0.5), (2.35, 0.6)], 0 if K.L else [0, 0, .12, 0], n, 1).look('dark', RUBBER), (turned([(2.35, 0.55), (2.62, 0.62), (2.62, 0.95), (2.3, 1.0)], [0, .1, .1, 0], n, 1) if K.L == 0 else soft([(2.52, 0.5), (2.64, 0.78), (2.3, 1.0)], n)).look('metal')]
     P += [turned([(2.28, 0.96), (R(5.2), 5.2)], 0, n).look('shell'), band(5.2), turned([(R(5.5) + 0.02, 5.52), (R(7.1) + 0.02, 7.12)], 0, n).look('colour'), band(7.1), turned([(R(7.4), 7.42), (R(8.1), 8.1), (R(8.1) - 0.3, 8.14)], [0, .08, 0], n, 1).look('shell')]
     P += [wrap(slab(rect(1.3, 3.3, 0.64, q(5, 2), 3.0), 0.24, 0.1, 1, 0, caps=(1, 0)).at(0, 0, 0.1), R).look('metal'), wrap(slab(rect(0.95, 2.95, 0.47, q(5, 2), 3.0), 0.1, q(0.05, 0), 1, 0, caps=(1, 0)).at(0, 0, 0.24), R).look('dark')]
     P += [wrap(slab(rect(0.6, 2.0, 0.29, q(5, 2), 2.72), 0.1, q(0.04, 0), 1, 0, caps=(1, 0)).at(0, 0, 0.3), R).look('glow', '#FF9CB8')]
     for a in (0, 120, 240): P.append(wrap(slab(rnd(star(5, 0.66, 0.31), 0.07 if K.L == 0 else 0, 1, True), 0.16, q(0.07, 0), 1, 0, caps=(1, 0)).at(0, 6.32, 0.08), lambda y: R(y) + 0.02).turn('y', a).look('shell'))
     lid = [turned([(R(8.1) - 0.32, -0.1), (R(8.1) + 0.14, 0.0), (R(8.1) + 0.14, 0.5), (R(8.1) - 0.1, 0.56)], [0, .12, .14, 0], n, 1).look('metal'), turned([(R(8.1) - 0.14, 0.52), (2.9, 1.1), (2.0, 1.9), (1.0, 2.2)], [0, .5, 1.0, 0], n, q(3, 2)).look('shell'),
-           turned([(1.02, 2.16), (1.2, 2.2), (1.2, 2.9), (0.9, 3.2), (0, 3.25)], [0, .06, .3, .25, 0], q(20, 11), [1, 1, q(2, 1), q(2, 1), 1]).look('colour'), light_ring(1.12, 2.2, 0.08, TURQ, q(20, 11))]
+           turned([(1.02, 2.16), (1.2, 2.2), (1.2, 2.9), (0.9, 3.2), (0, 3.25)], [0, .06, .3, .25, 0], q(20, 11), [1, 1, q(2, 1), q(2, 1), 1]).look('colour'), light_ring(1.12, 2.2, q(0.08, 0.12), TURQ, q(20, 11))]
+    if K.L: lid = [soft([(R(8.1) - 0.1, -0.06), (R(8.1) + 0.14, 0.08), (R(8.1) + 0.12, 0.5), (R(8.1) - 0.14, 0.58)], n).look('metal'), soft([(R(8.1) - 0.14, 0.52), (2.86, 0.98), (2.0, 1.86), (1.0, 2.2)], n).look('shell'), soft([(1.02, 2.16), (1.2, 2.4), (1.16, 2.95), (0.8, 3.2), (0, 3.25)], 11, ((1, 0), (0, 1))).look('colour'), light_ring(1.12, 2.2, 0.12, TURQ, 11)]
     straw = []; H = 6.2; m = q(9, 5)
     for i in range(m): straw.append(lathe([(0.3, H * i / m, 1, 0), (0.3, H * (i + 1) / m, 1, 0)], q(8, 5)).look('colour' if i % 2 else 'shell', RED if i % 2 else CREAM))
     straw.append(turned([(0.3, H), (0.31, H + 0.03), (0.24, H + 0.03), (0.24, H - 0.5)], 0, q(8, 5)).look('shell', CREAM)); straw.append(lathe([(0.24, H - 0.4, 0, 1), (0, H - 0.4, 0, 1)], q(8, 5)).look('dark'))
@@ -179,7 +188,7 @@ def shaker():
 # ---------- the belts: they run to +z. 1.5 m of belt between two low sides, 1.9 m over all; the belt lies 0.5 m over the foot, the sides are 0.62 m high (sunk into a floor by 0.44 they stand 6 cm proud of it, over open space they show a clean underside)
 BW, BY = 0.75, 0.5
 def belt(n):
-    q = K.q; P = [slab(rnd([(-0.62, 0), (0.62, 0), (0.78, 0.3), (-0.78, 0.3)], [.1, .1, 0, 0], 1, True), n, 0, 1, 0).look('dark', RUBBER)]
+    q = K.q; P = [slab(rnd([(-0.62, 0), (0.62, 0), (0.78, 0.3), (-0.78, 0.3)], [.1, .1, 0, 0], 1, True), n - 0.03, 0, 1, 0).look('dark', RUBBER)]
     for s in (-1, 1):
         sec = rnd([(-0.1, 0.12), (0.1, 0.12), (0.1, 0.62), (-0.1, 0.62)], [.05, .05, .08, .08], q(2, 1), True); P.append(sweep(sec, [(s * (BW + 0.1), 0, -n / 2), (s * (BW + 0.1), 0, n / 2)], up=(0, 1, 0)).look('shell'))
         P.append(Part([(s * (BW + 0.203), y, z) for y, z in ((0.3, -n / 2), (0.3, n / 2), (0.4, n / 2), (0.4, -n / 2))], [(s, 0, 0)] * 4, [(0, 1, 2), (0, 2, 3)]).look('glow', WAY))
@@ -215,19 +224,19 @@ def joint(r, w, tint=RED):
 def arm():
     q = K.q; n = q(18, 9)
     base = [slab(rect(2.7, 2.5, 0.5, q(3, 1)), 0.7, 0.16, q(2, 1), 0.1 if K.L == 0 else 0).lay().at(0, 0.9, 0).look('shell'), None if K.L else slab(rect(2.74, 2.54, 0.52, 3), 0.16, 0.04, 1, 0.04).lay().at(0, 0.74, 0).look('colour'), turned([(1.05, 1.24), (1.0, 1.42), (0.9, 1.44)], [0, .05, 0], n, 1).look('metal')]
-    turn = [turned([(1.0, 0), (0.95, 0.35), (0.7, 0.8), (0.62, 1.1), (0, 1.12)], [0, .15, .4, .06, 0], n, [1, 1, q(3, 1), 1, 1]).look('shell'), light_ring(1.0, 0.06, 0.06, TURQ, n)]
+    turn = [(turned([(1.0, 0), (0.95, 0.35), (0.7, 0.8), (0.62, 1.1), (0, 1.12)], [0, .15, .4, .06, 0], n, [1, 1, 3, 1, 1]) if K.L == 0 else soft([(1.0, 0), (0.92, 0.45), (0.62, 1.1)], n)).look('shell'), light_ring(1.0, 0.06, 0.06, TURQ, n)]
     turn += [slab(rnd([(-0.55, 0.4), (0.55, 0.4), (0.62, 1.9), (0.3, 2.35), (-0.3, 2.35), (-0.62, 1.9)], [.1, .1, .3, .3, .3, .3] if K.L == 0 else 0, [1, 1, 2, 2, 2, 2], True), 0.24, q(0.08, 0), 1).turn('y', 90).at(s * 0.68, 0, 0).look('shell') for s in (-1, 1)]
-    up = joint(0.6, 1.06) + [(turned([(0.2, 0.3), (0.3, 0.45), (0.46, 0.7), (0.5, 1.4), (0.42, 3.1), (0.34, 3.5)], [0, 0.01, .2, .6, .4, 0], 14, 2) if K.L == 0 else turned([(0.3, 0.45), (0.5, 1.0), (0.42, 3.1), (0.34, 3.5)], [0, .4, .3, 0], 8, 1)).look('shell'), turned([(0.5, 1.5), (0.55, 1.54), (0.54, 1.84), (0.48, 1.88)], 0 if K.L else [0, .04, .04, 0], q(14, 8), 1).look('colour')]
-    fore = joint(0.52, 0.95) + [turned([(0.26, 0.4), (0.42, 0.62), (0.4, 1.3), (0.3, 2.5), (0.26, 2.8)], [0, .2, .5, .4, 0], q(14, 7), q(2, 1)).look('shell')] + ([torus(0.33, 0.07, 12, 3).at(0, 2.62 + i * 0.12, 0).look('dark') for i in range(3)] if K.L == 0 else [lathe([(0.37, 2.56, 1, 0), (0.37, 2.94, 1, 0)], 7).look('dark')])
-    hat = [turned([(0.44, 0), (0.44, 0.42), (0.4, 0.46)], 0 if K.L else [0, .06, 0], q(14, 7), 1).look('shell', CREAM), turned([(0.4, 0.4), (0.68, 0.66), (0.6, 1.0), (0, 1.06)], [0, .24, .28, 0], q(14, 7), q(3, 1)).look('shell', CREAM), None if K.L else lathe([(0.455, 0.04, 1, 0), (0.455, 0.2, 1, 0)], 14).look('colour')]
-    hand = [ball(0.42, n=q(14, 8), y1=60).look('colour'), turned([(0.3, 0.3), (0.62, 0.42), (0.62, 0.7), (0.4, 0.78), (0, 0.8)], [0, .1, .12, .1, 0] if K.L == 0 else 0, q(14, 8), [1, 1, 2, 1, 1]).look('shell'), light_ring(0.6, 0.56, 0.06, TURQ, q(14, 8))]
-    F = [Node('Arm_Finger%s' % 'RL'[s > 0], [tube([(0, 0, 0), (s * 0.28, 0.35, 0), (s * 0.3, 0.8, 0), (s * 0.08, 1.15, 0)], 0.17, q(6, 4), dome=1).size(1, 1, 1.7).look('dark', RUBBER), None if K.L else ball(0.24, 0.24, 0.32, q(8, 6)).look('metal')], (s * 0.4, 0.72, 0)) for s in (-1, 1)]
+    up = joint(0.6, 1.06) + [(turned([(0.2, 0.3), (0.3, 0.45), (0.46, 0.7), (0.5, 1.4), (0.42, 3.1), (0.34, 3.5)], [0, 0.01, .2, .6, .4, 0], 14, 2) if K.L == 0 else soft([(0.3, 0.45), (0.5, 1.0), (0.42, 3.1), (0.34, 3.5)], 8)).look('shell'), (turned([(0.5, 1.5), (0.55, 1.54), (0.54, 1.84), (0.48, 1.88)], [0, .04, .04, 0], 14, 1) if K.L == 0 else soft([(0.48, 1.46), (0.57, 1.68), (0.46, 1.9)], 8)).look('colour')]
+    fore = joint(0.52, 0.95) + [(turned([(0.26, 0.4), (0.42, 0.62), (0.4, 1.3), (0.3, 2.5), (0.26, 2.8)], [0, .2, .5, .4, 0], 14, 2) if K.L == 0 else soft([(0.26, 0.4), (0.42, 0.7), (0.4, 1.3), (0.27, 2.7)], 7)).look('shell')] + ([torus(0.33, 0.07, 12, 3).at(0, 2.62 + i * 0.12, 0).look('dark') for i in range(3)] if K.L == 0 else [lathe([(0.37, 2.56, 1, 0), (0.37, 2.94, 1, 0)], 7).look('dark')])
+    hat = [turned([(q(0.44, 0.47), 0), (q(0.44, 0.47), 0.42), (0.4, 0.46)], 0 if K.L else [0, .06, 0], q(14, 7), 1).look('shell', CREAM), (turned([(0.4, 0.4), (0.68, 0.66), (0.6, 1.0), (0, 1.06)], [0, .24, .28, 0], 14, 3) if K.L == 0 else soft([(0.4, 0.4), (0.67, 0.68), (0.56, 0.98), (0, 1.06)], 8, (None, (0, 1)))).look('shell', CREAM), None if K.L else lathe([(0.455, 0.04, 1, 0), (0.455, 0.2, 1, 0)], 14).look('colour')]
+    hand = [ball(0.42, n=q(14, 7), m=q(7, 3), y1=60).look('colour'), turned([(0.3, 0.3), (0.62, 0.42), (0.62, 0.7), (0.4, 0.78), (0, 0.8)], [0, .1, .12, .1, 0] if K.L == 0 else 0, q(14, 8), [1, 1, 2, 1, 1]).look('shell'), light_ring(0.6, 0.56, 0.06, TURQ, q(14, 8))]
+    F = [Node('Arm_Finger%s' % 'RL'[s > 0], [tube([(0, 0, 0), (s * 0.28, 0.35, 0), (s * 0.3, 0.8, 0), (s * 0.08, 1.15, 0)], 0.17, q(6, 4), dome=q(1, 0)).size(1, 1, 1.7).look('dark', RUBBER), None if K.L else ball(0.24, 0.24, 0.32, q(8, 6)).look('metal')], (s * 0.4, 0.72, 0)) for s in (-1, 1)]
     return Node('Arm', base, kids=[Node('Arm_Turn', turn, (0, 1.42, 0), [Node('Arm_Upper', up, (0, 1.75, 0), [Node('Arm_Fore', fore, (0, 3.9, 0), [Node('Arm_Hat', hat, (0, 0.48, -0.1)), Node('Arm_Hand', hand, (0, 3.2, 0), F)])])])])
 
 
 def leaf_(w, h, s, name, bars=True):
     """half a door: from x 0 to w (s = side), round window, chrome bars, a long grip"""
-    q = K.q; o = rnd([(0.02, 0.05), (w, 0.05), (w, h), (0.02, h)], [0.05, 0.05, 0.05, 0.05], 1, True); o = o if s > 0 else [(-x, y, -nx, ny) for x, y, nx, ny in reversed(o)]; c = s * w * 0.55
+    q = K.q; o = rnd([(0.02, 0.05), (w, 0.05), (w, h), (0.02, h)], [0.075] * 4, 1, True); o = o if s > 0 else [(-x, y, -nx, ny) for x, y, nx, ny in reversed(o)]; c = s * w * 0.55
     g = [slab(o, 0.26, q(0.06, 0), 1, q(0.06, 0)).look('colour', RED, shade(0, h * 0.7, 0.8))]
     if K.L: return Node(name, g + [turned([(0.68, 0), (0, 0.05)], 0, 10).turn('x', 90).at(c, h * 0.63, 0.135).size(1, 1, f).look('dark') for f in (1, -1)])
     for f in (1, -1):
@@ -262,7 +271,7 @@ def window():
 def sign(name, w, h, lines, r=0.16):
     q = K.q; o = rect(w, h, 1.1, q(4, 2), h / 2 + 0.25); g = lambda z, nz: Part([(x, y, z) for x, y, _, _ in o], [(0, 0, nz)] * len(o), ears(o)).look('glass')
     P = [sweep(rnd([(-0.16, -0.22), (0.16, -0.22), (0.16, 0.22), (-0.16, 0.22)], 0.1, 1, True) if K.L == 0 else ring_pts(0.21, 4), [(x + nx * 0.09, y + ny * 0.09, 0) for x, y, nx, ny in o], True, (0, 0, 1)).look('shell')]
-    for pts, tint, closed in lines: P.append(tube([(x, y + 0.25, 0.09 + r) for x, y in pts], r, q(6, 3), closed=closed, dome=1).look('glow', tint))
+    for k, (pts, tint, closed) in enumerate(lines): P.append(tube([(x, y + 0.25, 0.09 + r + k * 0.02) for x, y in pts], r, q(6, 3), closed=closed, dome=1).look('glow', tint))
     if K.L == 0:
         for s in (-1, 1): P += [turned([(0.2, 0), (0.2, 0.1), (0, 0.16)], [0, .06, 0], 8, 1).turn('x', 90).at(s * (w / 2 - 0.62), y, 0.06).look('metal') for y in (0.9, h - 0.4)]
     return Node(name, P, kids=[Node(name + '_Glass', [g(0.05, 1), g(-0.05, -1)])])
@@ -306,10 +315,35 @@ def menu():
     return Node('Menu', P, kids=[Node('Menu_Glass', [Part([(x, y, z) for x, y, _, _ in o], [(0, 0, z)] * len(o), ears(o), [(x * (1 if z > 0 else -1) / (W - 0.66) + 0.5, 0.5 - y / (H - 0.66)) for x, y, _, _ in o]).look('glass') for o in [rect(W - 0.66, H - 0.66, 0.5, q(4, 2))] for z in (0.06, -0.06)], (0, 4.6, 0))])
 
 
+# ---------- for the walls of the kitchen and the shelves: both have their BACK at z 0 and look to -z (as Coder 1 places them)
+def drawers():
+    """two giant drawers, 2 x 2 m, 0.3 m deep; stands side by side without a gap"""
+    q = K.q; P = [slab(rnd([(-1, 0), (1, 0), (1, 2), (-1, 2)], 0, 1, True), 0.06, 0, 1, 0, caps=(1, 0)).at(0, 0, 0.03).look('dark')]
+    for y, h, m, t in ((0.62, 1.12, 'shell', PEARL), (1.58, 0.72, 'colour', RED)):
+        P += [slab(rect(1.93, h, q(0.09, 0), q(2, 1), y), 0.16, q(0.05, 0), q(2, 1), 0, caps=(1, 0)).at(0, 0, 0.13).look(m, t, shade(y - h / 2, y + h * 0.3, 0.86))]
+        g = y + h * 0.22; P += [tube([(-0.52, g, 0.255), (0.52, g, 0.255)], 0.045, 6, dome=1).look('metal')] + [slab(rect(0.1, 0.07, 0.02, 1, g), 0.05, 0, 1, 0, caps=(0, 0)).at(x, 0, 0.23).look('metal') for x in (-0.42, 0.42)] if K.L == 0 else [ slab(rect(1.1, 0.09, 0, 1, g), 0.08, 0, 1, 0, caps=(1, 0)).at(0, 0, 0.25).look('metal')]
+    return Node('Drawers2', [p.turn('y', 180) for p in P])
+def pan(r, d, mat, tint, inner, h):
+    """a frying pan that hangs on its handle; y 0 = the hook, its inside looks to the front"""
+    q = K.q; n = q(18, 9); y = -h - r
+    return [turned([(0, 0), (r * 0.82, 0), (r, d), (r * 0.93, d)], 0 if K.L else [0, .05, .012, 0], n, 1).turn('x', 90).at(0, y, 0).look(mat, tint), turned([(r * 0.93, d), (r * 0.76, 0.03), (0, 0.03)], 0 if K.L else [0, .05, 0], n, 1).turn('x', 90).at(0, y, 0).look('dark' if inner == INK else 'shell', inner),
+            slab(rnd([(-0.045, -h - 0.02), (0.045, -h - 0.02), (0.06, 0.07), (-0.06, 0.07)], q(0.04, 0), 1, True), 0.05, q(0.015, 0), 1).at(0, 0, d * 0.6).look('dark', RUBBER)]
+def back_wall():
+    """the wall behind the cooker, 10 x 2.5 m: pearl, a red band, pans on their hooks, a round window into space"""
+    q = K.q; P = [slab(rect(10, 2.5, q(0.12, 0), q(2, 1), 1.25), 0.14, q(0.05, 0), q(2, 1), 0, caps=(1, 0)).at(0, 0, 0.07).look('shell', PEARL, shade(0, 1.6, 0.88)), slab(rect(9.7, 0.5, 0.2, q(3, 1), 0.42), 0.1, q(0.04, 0), 1, 0, caps=(1, 0)).at(0, 0, 0.18).look('colour', RED), slab(rect(9.4, 0.06, 0, 1, 0.76), 0.04, 0, 1, 0, caps=(1, 0)).at(0, 0, 0.155).look('glow', WARM)]
+    y = 2.05; P += [tube([(-4.4, y, 0.32), (1.1, y, 0.32)], 0.05, q(6, 4), dome=1).look('metal')] + [tube([(x, y, 0.13), (x, y, 0.32)], 0.045, q(6, 4), dome=0).look('metal') for x in (-3.9, 0.6)]
+    for x, a in ((-3.3, (0.42, 0.13, 'colour', RED, CREAM, 0.42)), (-2.1, (0.34, 0.11, 'metal', STEEL, INK, 0.36)), (-1.1, (0.26, 0.1, 'colour', '#FFC928', CREAM, 0.3))): P += [p.at(x, y - 0.05, 0.27) for p in pan(*a)]
+    P += [turned([(0, 0), (0.1, 0.02), (0.16, 0.12), (0.15, 0.13), (0, 0.06)], 0, q(12, 6), 1).turn('x', 90).at(-0.1, y - 0.98, 0.26).look('metal'), slab(rect(0.05, 0.86, 0, 1, -0.42), 0.04).at(-0.1, y + 0.05, 0.31).look('metal')]   # (a ladle)
+    w = [turned([(0.98, 0), (0.98, 0.1), (0.74, 0.1), (0.74, 0.02)], 0 if K.L else [0, .06, .04, 0], q(28, 14), 1).look('shell', CREAM), turned([(0.76, 0.09), (0.76, 0.14), (0.68, 0.14), (0.68, 0.02)], 0 if K.L else [0, .03, .03, 0], q(28, 14), 1).look('colour', RED), lathe([(0.7, 0.03, 0, 1), (0, 0.03, 0, 1)], q(28, 14)).look('dark', '#25337A')]
+    P += [p.turn('x', 90).at(3.1, 1.5, 0.148) for p in w]
+    P += [slab(rnd(star(5, 0.2, 0.09), 0, 1, True), 0.02, 0, 1, 0, caps=(1, 0)).at(2.88, 1.66, 0.193).look('glow', WARM), lathe([(0.17, 0, 0, 1), (0, 0, 0, 1)], q(14, 8)).turn('x', 90).at(3.36, 1.28, 0.193).look('glow', '#FF9C6A')] + ([lathe([(0.03, 0, 0, 1), (0, 0, 0, 1)], 6).turn('x', 90).at(x, yy, 0.193).look('glow', WARM) for x, yy in ((3.3, 1.9), (3.02, 1.12), (2.66, 1.32), (3.52, 1.64))] if K.L == 0 else [])
+    return Node('BackWall', [p.turn('y', 180) for p in P])
+
+
 # ---------- the roof over the hall: a ring on four posts and four petals that open like a flower. Middle = middle of the hall
 RR, RY = 11.0, 7.6
 def roof_frame():
-    q = K.q; n = q(40, 20); P = [turned([(RR - 0.35, RY - 0.35), (RR + 0.35, RY - 0.35), (RR + 0.35, RY + 0.3), (RR - 0.35, RY + 0.3), (RR - 0.35, RY - 0.35)], 0 if K.L else [0, .16, .16, .16, 0], n, 1).look('shell'), lathe([(RR - 0.36, RY + 0.02, -1, 0), (RR - 0.36, RY - 0.14, -1, 0)], n).look('glow', WARM), lathe([(RR + 0.36, RY - 0.14, 1, 0), (RR + 0.36, RY + 0.02, 1, 0)], n).look('colour')]
+    q = K.q; n = q(40, 24); P = [turned([(RR - 0.35, RY - 0.35), (RR + 0.35, RY - 0.35), (RR + 0.35, RY + 0.3), (RR - 0.35, RY + 0.3), (RR - 0.35, RY - 0.35)], 0 if K.L else [0, .16, .16, .16, 0], n, 1).look('shell'), lathe([(RR - 0.36, RY + 0.02, -1, 0), (RR - 0.36, RY - 0.14, -1, 0)], n).look('glow', WARM), lathe([(RR + 0.36, RY - 0.14, 1, 0), (RR + 0.36, RY + 0.02, 1, 0)], n).look('colour')]
     for x in (-8.4, 8.4):
         for z in (-6.9, 6.9):
             P += [turned([(0.62, 0), (0.62, 0.2), (0.34, 0.5)], [0, .08, 0], q(12, 7), 1).at(x, 0, z).look('metal'), lathe([(0.32, 0.45, 1, 0), (0.32, 2.42, 1, 0)], q(12, 6)).at(x, 0, z).look('colour'), lathe([(0.32, 2.68, 1, 0), (0.32, RY - 0.6, 1, 0)], q(12, 6)).at(x, 0, z).look('shell'), turned([(0.3, 2.38), (0.4, 2.42), (0.4, 2.68), (0.3, 2.72)], 0 if K.L else [0, .05, .05, 0], q(12, 6), 1).at(x, 0, z).look('metal'), turned([(0.3, RY - 0.8), (0.6, RY - 0.35), (0, RY - 0.34)], 0, q(12, 6)).at(x, 0, z).look('metal')]
@@ -318,7 +352,7 @@ def roof_frame():
 def petal():
     """a quarter of the roof; its pivot is the hinge in the middle of its outer edge (put it 11 m from the middle, y 8.02). Turn it round its x to open it: 0 = closed, 1.9 = open"""
     q = K.q; m, k = q(6, 3), 6; r0, r1, H = 1.3, RR - 0.1, 3.0; f = lambda t: (r1 + (r0 - r1) * t, H * math.sin(t * PI / 2)); g = lambda t: math.atan2(H * PI / 2 * math.cos(t * PI / 2), r1 - r0); P = []
-    c = lambda t, a, o=0.0: np.array([math.sin(a) * (f(t)[0] + o * math.sin(g(t))), f(t)[1] + o * math.cos(g(t)), math.cos(a) * (f(t)[0] + o * math.sin(g(t))) - RR]); nn = lambda t, a: np.array([math.sin(a) * math.sin(g(t)), math.cos(g(t)), math.cos(a) * math.sin(g(t))]); A = [math.radians(-44.6 + 89.2 * i / k) for i in range(k + 1)]; T = [i / m for i in range(m + 1)]
+    c = lambda t, a, o=0.0: np.array([math.sin(a) * (f(t)[0] + o * math.sin(g(t))), f(t)[1] + o * math.cos(g(t)), math.cos(a) * (f(t)[0] + o * math.sin(g(t))) - RR]); nn = lambda t, a: np.array([math.sin(a) * math.sin(g(t)), math.cos(g(t)), math.cos(a) * math.sin(g(t))]); A = [math.radians(-44.95 + 89.9 * i / k) for i in range(k + 1)]; T = [i / m for i in range(m + 1)]
     for i in range(k):                                               # (outside pearl, inside an awning: red and cream stripes)
         for o, sg, mt, tint in ((0.12, 1, 'shell', PEARL), (-0.12, -1, *(('colour', RED) if i % 2 else ('shell', CREAM)))):
             V = [c(t, a, o) for t in T for a in (A[i], A[i + 1])]; P.append(Part(V, [nn(t, a) * sg for t in T for a in (A[i], A[i + 1])], [x for j in range(m) for x in ((j * 2, j * 2 + 1, j * 2 + 3), (j * 2, j * 2 + 3, j * 2 + 2))]).look(mt, tint))
@@ -327,4 +361,4 @@ def petal():
     for t in (0, 1): P.append(sweep(sec, [c(t, a) for a in A], up=(0, 1, 0)).look('metal' if t else 'colour'))
     return Node('RoofPetal', P)
 
-PIECES = [hall, hall_stage, hall_kitchen, roof_frame, petal, counter8, counter4, counter_bend, counter_end, bar, stool, shaker, cooker, lambda: belt(2), lambda: belt(4), belt_end, rail, arm, door, door_up, window, sign_burger, sign_shake, sign_star, sign_arrow, capsule, tray, bell, menu]
+PIECES = [hall, hall_stage, hall_kitchen, roof_frame, petal, counter8, counter4, counter_bend, counter_end, bar, stool, shaker, cooker, lambda: belt(2), lambda: belt(4), belt_end, rail, arm, door, door_up, window, sign_burger, sign_shake, sign_star, sign_arrow, capsule, tray, bell, menu, drawers, back_wall]

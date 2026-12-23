@@ -155,15 +155,25 @@ def turned(pts, r, seg, bev=None, a0=0.0, a1=360.0):
     """lathe from plain corner points with round corners"""
     return lathe(rnd(pts, r, bev or q(2, 1)), seg, a0, a1)
 
+def soft(pts, n, ends=None):
+    """a turned shape without hard corners: every point has the middle of the normals beside it (few triangles, round light). ends = its first and last normal"""
+    P = [np.array(p, float) for p in pts]; E = []
+    for a, b in zip(P, P[1:]): d = b - a; E.append(np.array([d[1], -d[0]]) / np.linalg.norm(d))
+    N = [E[0]] + [(a + b) / np.linalg.norm(a + b) for a, b in zip(E, E[1:])] + [E[-1]]
+    if ends: N[0], N[-1] = [np.array(e, float) if e else m for e, m in zip(ends, (N[0], N[-1]))]
+    return lathe([(*p, *m) for p, m in zip(P, N)], n)
+
 def slab(out, d, bev=0.0, seg=1, back=None, holes=(), z=0.0, caps=(1, 1)):
     """an outline (rows of rnd) made d thick, its middle at z, front = +z. bev, back = the bevel in front and behind; holes = outlines too, against the clock; they get the same bevel"""
     back = bev if back is None else back; rows = [('b', back, a) for a in (np.linspace(-90, 0, seg + 1) if back > 0 else [0])] + [('f', bev, a) for a in (np.linspace(0, 90, seg + 1) if bev > 0 else [0])]
     P, N, F = [], [], []
     def wall(o, s):
-        first = None; prev = None
+        first = None; prev = None; M = []                              # M = where a point goes for the bevel: at a hard corner (the point comes twice) along the middle of both sides, so that they still meet
+        for i, (x, y, nx, ny) in enumerate(o):
+            t = [p for p in (o[i - 1], o[(i + 1) % len(o)]) if math.dist(p[:2], (x, y)) < 1e-9]; k = 1 + nx * t[0][2] + ny * t[0][3] if t else 1; M.append(((nx + t[0][2]) / k, (ny + t[0][3]) / k) if t and k > 0.2 else (nx, ny))
         for side, b, a in rows:
             c, w = math.cos(math.radians(a)), math.sin(math.radians(a)); zz = z + (d / 2 - b if side == 'f' else -d / 2 + b) + b * w; k = len(P)
-            for x, y, nx, ny in o: P.append((x - s * nx * b * (1 - c), y - s * ny * b * (1 - c), zz)); N.append((s * nx * c, s * ny * c, w))
+            for (x, y, nx, ny), (mx, my) in zip(o, M): P.append((x - s * mx * b * (1 - c), y - s * my * b * (1 - c), zz)); N.append((s * nx * c, s * ny * c, w))
             if prev is not None: F.extend(t for i in range(len(o)) for t in ((prev + i, prev + (i + 1) % len(o), k + (i + 1) % len(o)), (prev + i, k + (i + 1) % len(o), k + i)))
             first = k if first is None else first; prev = k
         return first, prev
@@ -192,7 +202,8 @@ def frames(path, closed=False, up=None):
         S = [np.cross(t, up) for t in T]; S = [s / np.linalg.norm(s) for s in S]; return P, T, S, [np.cross(s, t) for s, t in zip(S, T)]
     t = T[0]; s = np.cross(t, [0, 1, 0] if abs(t[1]) < 0.9 else [1, 0, 0]); s /= np.linalg.norm(s); S = [s]
     for i in range(1, n):
-        s = S[-1] - T[i] * (S[-1] @ T[i]); S.append(s / np.linalg.norm(s))
+        v = np.cross(T[i - 1], T[i]); c = T[i - 1] @ T[i]; s = S[-1]; s = s * c + np.cross(v, s) + v * (v @ s) / (1 + c) if c > -0.99 else s      # (turned with the path, not laid flat on it: two sharp bends one after the other else twist the bar by half a turn)
+        s = s - T[i] * (s @ T[i]); S.append(s / np.linalg.norm(s))
     if closed:                                                      # (the last frame must meet the first one)
         s = S[-1] - T[0] * (S[-1] @ T[0]); s /= np.linalg.norm(s); w = math.atan2(np.cross(s, S[0]) @ T[0], s @ S[0])
         for i in range(n):
@@ -280,7 +291,7 @@ def flat(x):
         if isinstance(i, (list, tuple)): yield from flat(i)
         elif i is not None: yield i
 
-ORDER = ['shell', 'colour', 'dark', 'metal', 'glow', 'use', 'way', 'care', 'glass']; LIT = ('glow', 'use', 'way', 'care')
+ORDER = ['shell', 'colour', 'dark', 'metal', 'glow', 'use', 'way', 'care', 'glass', 'soft']; LIT = ('glow', 'use', 'way', 'care')
 def weld(parts):
     P, N, C, F = (np.vstack([getattr(p, k) for p in parts]) if k != 'F' else np.vstack([p.F + o for p, o in zip(parts, np.cumsum([0] + [len(p.P) for p in parts[:-1]]))]) for k in 'PNCF')
     U = np.vstack([p.U if p.U is not None else np.zeros((len(p.P), 2)) for p in parts]) if any(p.U is not None for p in parts) else None
@@ -288,10 +299,13 @@ def weld(parts):
     F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 2] != F[:, 0])]; used, F = np.unique(F, return_inverse=True); a = a[used]
     return P[a], N[a], C[a], None if U is None else U[a], F.reshape(-1, 3)
 
+def any_soft(nodes):
+    return any(p.mat == 'soft' for n in nodes for p in n.parts) or any(any_soft(n.kids) for n in nodes if n.kids)
+
 def write(path, nodes):
     """GLB with one mesh for each node (one primitive for each material), pivots = node positions"""
     J = dict(asset=dict(version='2.0', generator='sd_lib (Space Diner)'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], accessors=[], bufferViews=[], buffers=[],
-             materials=[dict(name='F_' + m.capitalize(), pbrMetallicRoughness=dict(metallicFactor=1.0 if m == 'metal' else 0.0, roughnessFactor=dict(shell=.3, colour=.28, dark=.12, metal=.32, glass=.05).get(m, .6), **(dict(baseColorFactor=[1, 1, 1, .28]) if m == 'glass' else {})), **(dict(emissiveFactor=[.6, .6, .6]) if m in LIT else {}), **(dict(alphaMode='BLEND') if m == 'glass' else {})) for m in ORDER]); B = bytearray()
+             materials=[dict(name='F_' + m.capitalize(), pbrMetallicRoughness=dict(metallicFactor=1.0 if m == 'metal' else 0.0, roughnessFactor=dict(shell=.3, colour=.28, dark=.12, metal=.32, glass=.05).get(m, .6), **(dict(baseColorFactor=[1, 1, 1, .28]) if m == 'glass' else {})), **(dict(emissiveFactor=[.6, .6, .6]) if m in LIT else {}), **(dict(alphaMode='BLEND') if m == 'glass' else {})) for m in ORDER[:None if any_soft(nodes) else -1]]); B = bytearray()
     def acc(a, ct, ty, tgt, mm=False):
         while len(B) % 4: B.append(0)
         d = a.tobytes(); J['bufferViews'].append(dict(buffer=0, byteOffset=len(B), byteLength=len(d), target=tgt)); B.extend(d); c = dict(bufferView=len(J['bufferViews']) - 1, componentType=ct, count=len(a) if ty != 'SCALAR' else a.size, type=ty)

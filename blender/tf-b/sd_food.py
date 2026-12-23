@@ -45,9 +45,9 @@ def glass():
     q = K.q; n = q(20, 11); R = lambda y: 0.3 + 0.09 * y / 1.2
     w = [lathe([(R(.13), 0.13, 1, -.07), (R(1.18), 1.18, 1, -.07)], n).look('glass'), lathe([(R(1.18) - .03, 1.18, -1, .07), (R(.13) - .03, 0.13, -1, .07)], n).look('glass')]
     band = lambda a, b, o: [turned([(R(a) - .028 - o, a), (R(a) + o, a), (R(b) + o, b), (R(b) - .028 - o, b), (R(a) - .028 - o, a)], 0, n, 1).look('colour', BLUE)]
-    rim = [turned([(R(1.17), 1.17), (0.4, 1.25), (0.355, 1.25), (0.355, 1.17)], 0 if K.L else [0, .015, .015, 0], n, 1).look('colour', BLUE), turned([(0, 0), (0.3, 0), (0.312, 0.14), (0, 0.14)], 0 if K.L else [0, .04, .02, 0], n, 1).look('shell', '#D3ECFF')] + band(0.84, 0.94, .004)
+    rim = [turned([(R(1.17), 1.17), (0.4, 1.25), (0.355, 1.25), (0.355, 1.17)], 0 if K.L else [0, .015, .015, 0], n, 1).look('colour', BLUE), turned([(0, 0), (0.3, 0), (0.312, 0.14), (0, 0.14)], 0 if K.L else [0, .04, .02, 0], n, 1).look('shell', '#D3ECFF')] + band(0.84, 0.94, .012)
     m = q(7, 4); a, b = np.array([-0.17, 0.16, 0.03]), np.array([0.3, 1.62, 0.0])
-    for i in range(m): rim.append(tube([a + (b - a) * i / m, a + (b - a) * (i + 1) / m], 0.05, q(7, 4), dome=0).look('shell' if i % 2 else 'colour', CREAM if i % 2 else '#EC3B2C'))
+    for i in range(m): rim.append(tube([a + (b - a) * i / m, a + (b - a) * (i + 1) / m], 0.05, q(7, 4), dome=0).drop(lambda p, nn, i=i, t=(b - a) / np.linalg.norm(b - a): nn @ t > 0.9 and i < m - 1 or nn @ t < -0.9 and i > 0).look('shell' if i % 2 else 'colour', CREAM if i % 2 else '#EC3B2C'))
     return Node('Glass', rim, kids=[Node('Glass_Glass', w)])
 
 def plate():
@@ -76,7 +76,7 @@ def grip():
     return [sweep([(x * 0.62, y * 0.7, nx, ny) for x, y, nx, ny in sec], [(0, 0.5, 0), (0, 0.7, 0.0), (0, 0.9, 0.0)], up=(0, 0, 1)).look('metal'), sweep(sec, [(0, 0.03, 0), (0, 0.09, 0), (0, 0.3, 0), (0, 0.47, 0), (0, 0.53, 0)], up=(0, 0, 1), size=lambda t: [0.72, 1.12, 1.0, 0.86, 0.66][round(t * 4)]).look('colour', '#EC3B2C')]
 def fork():
     q = K.q; P = []; z = lambda y: 0.05 * math.sin(PI * max(0, min(1, (y - 0.82) / 0.62)))
-    o = rnd([(-0.07, 0.78), (0.07, 0.78), (0.26, 0.92), (0.26, 1.08), (-0.26, 1.08), (-0.26, 0.92)], [q(.01, 0), q(.01, 0), .13, q(.02, 0), q(.02, 0), .13], q(3, 1), True); P.append(slab(o, 0.075, q(0.022, 0), 1).look('metal'))
+    o = rnd([(-0.07, 0.78), (0.07, 0.78), (0.26, 0.92), (0.26, 1.08), (-0.26, 1.08), (-0.26, 0.92)], [q(.02, 0), q(.02, 0), .13, q(.024, 0), q(.024, 0), .13], q(3, 1), True); P.append(slab(o, 0.075, q(0.018, 0), 1).look('metal'))
     for i in range(4):
         x = -0.215 + i * 0.1433; P.append(tube([(x, 1.03, 0), (x, 1.27, 0.012), (x, 1.41, 0.03)] if K.L == 0 else [(x, 1.03, 0), (x, 1.43, 0.02)], 0.044, q(6, 4), dome=1, taper=lambda t: 1 - 0.45 * t).look('metal'))
     return Node('Fork', P + grip())
@@ -119,15 +119,15 @@ def milk():
     ring = lambda y0, y1, b0, m, t: slab(O, y1 - y0, 0, q(2, 1), b0, caps=(0, 1 if b0 else 0)).lay().at(0, (y0 + y1) / 2, 0).look(m, t)
     P = [ring(0, 0.62, 0.06, 'colour', BLUE), ring(0.62, 1.5, 0, 'shell', W), None if K.L else slab(O, 0.1, 0, 1, 0, caps=(1, 0)).drop(lambda p, n: abs(n[2]) < .5).lay().at(0, 1.45, 0).look('shell', W)]
     wave = rnd([(-w / 2 + 0.1, 0.08)] + [(-w / 2 + 0.1 + (w - 0.2) * i / q(18, 8), 0.621 + 0.07 * (1 - math.cos(i / q(18, 8) * 4 * PI))) for i in range(q(18, 8) + 1)][::-1][:0] + [(w / 2 - 0.1, 0.08)] + [(w / 2 - 0.1 - (w - 0.2) * i / q(18, 8), 0.621 + 0.07 * (1 - math.cos(i / q(18, 8) * 4 * PI))) for i in range(q(18, 8) + 1)], 0.004, 1, True)
-    for a in (0, 180): P.append((slab(wave, 0.02, 0.008, 1, 0, caps=(1, 0)).at(0, 0, w / 2 + 0.01) if K.L == 0 else face(wave, w / 2 + 0.02)).turn('y', a).look('colour', BLUE))
-    d = [(0, 1.42)] + [(0.13 * math.cos(b), 1.1 + 0.13 * math.sin(b)) for b in (math.radians(20 - 220 * i / q(9, 5)) for i in range(q(9, 5) + 1))]; d = rnd(d[::-1], 0.012, 1, True)
+    for a in (0, 180): P.append((slab(wave, 0.02, 0.003, 1, 0, caps=(1, 0)).at(0, 0, w / 2 + 0.01) if K.L == 0 else face(wave, w / 2 + 0.02)).turn('y', a).look('colour', BLUE))
+    d = [(0, 1.42)] + [(0.13 * math.cos(b), 1.1 + 0.13 * math.sin(b)) for b in (math.radians(20 - 220 * i / q(9, 5)) for i in range(q(9, 5) + 1))]; d = rnd(d[::-1], [0.03] * (len(d) - 1) + [0.022], 1, True)
     for a in (0, 180): P.append((slab(d, 0.05, 0.02, 1, 0, caps=(1, 0)).at(0, 0, w / 2 + 0.02) if K.L == 0 else face(d, w / 2 + 0.03)).turn('y', a).look('colour', BLUE))
-    g = rnd([(-w / 2, 1.5), (w / 2, 1.5), (w / 2, 1.53), (0.05, 1.93), (0.05, 2.16), (-0.05, 2.16), (-0.05, 1.93), (-w / 2, 1.53)], [.01, .01, .02, .03, .03, .03, .03, .02] if K.L == 0 else 0, q(2, 1), True); P.append(slab(g, w, q(0.03, 0), 1).drop(lambda p, n: n[1] < -0.95).look('shell', W))
+    g = rnd([(-w / 2, 1.5), (w / 2, 1.5), (w / 2, 1.53), (0.05, 1.93), (0.05, 2.16), (-0.05, 2.16), (-0.05, 1.93), (-w / 2, 1.53)], [.014, .014, .014, .03, .03, .03, .03, .014] if K.L == 0 else 0, q(2, 1), True); P.append(slab(g, w, q(0.013, 0), 1).drop(lambda p, n: n[1] < -0.95).look('shell', W))
     cap = [turned([(0.15, 0), (0.15, 0.03), (0.12, 0.04), (0.12, 0.15), (0, 0.16)], [0, .01, 0, .03, 0] if K.L == 0 else 0, q(14, 7), q(2, 1)).look('colour', '#EC3B2C')]; P += [c.turn('z', -48.5).at(0.27, 1.73, 0) for c in cap]
     return Node('Milk', P)
 
 def biscuit():
-    q = K.q; n = q(27, 18); o = rnd([((0.485 + 0.015 * math.cos(9 * a)) * math.cos(a), 0.5 + (0.485 + 0.015 * math.cos(9 * a)) * math.sin(a)) for a in (2 * PI * i / n for i in range(n))], 1e-6, 1, True); B = '#DE9C50'
+    q = K.q; n = q(30, 16); o = arc(0, 0.5, 0.5, 0, 360 - 360 / n, n - 1); B = '#DE9C50'
     P = [slab(o, 0.2, 0.075, q(2, 1)).look('colour', B, lambda p, nn: 1.0 if nn[2] > 0.5 else 0.8)]
     for i, (x, y, r) in enumerate([(0.02, 0.52, 0.07), (0.23, 0.7, 0.062), (-0.21, 0.72, 0.066), (0.2, 0.3, 0.066), (-0.17, 0.28, 0.06), (0.35, 0.5, 0.05), (-0.36, 0.48, 0.055), (0.02, 0.86, 0.05), (0.04, 0.13, 0.05)][:q(9, 7)]):
         P.append(ball(r, r * 0.9, r * 0.75, q(8, 5), 2 if K.L == 0 else 1, 0, 90).turn('x', 90).turn('z', i * 37).at(x, y, 0.094).look('colour', '#4E2A1A'))
