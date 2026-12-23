@@ -280,7 +280,7 @@ def flat(x):
         if isinstance(i, (list, tuple)): yield from flat(i)
         elif i is not None: yield i
 
-ORDER = ['shell', 'colour', 'dark', 'metal', 'glow', 'use', 'way', 'care', 'glass']; LIT = ('glow', 'use', 'way', 'care')
+ORDER = ['shell', 'colour', 'dark', 'metal', 'glow', 'use', 'way', 'care', 'glass', 'soft']; LIT = ('glow', 'use', 'way', 'care')
 def weld(parts):
     P, N, C, F = (np.vstack([getattr(p, k) for p in parts]) if k != 'F' else np.vstack([p.F + o for p, o in zip(parts, np.cumsum([0] + [len(p.P) for p in parts[:-1]]))]) for k in 'PNCF')
     U = np.vstack([p.U if p.U is not None else np.zeros((len(p.P), 2)) for p in parts]) if any(p.U is not None for p in parts) else None
@@ -288,10 +288,13 @@ def weld(parts):
     F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 2] != F[:, 0])]; used, F = np.unique(F, return_inverse=True); a = a[used]
     return P[a], N[a], C[a], None if U is None else U[a], F.reshape(-1, 3)
 
+def any_soft(nodes):
+    return any(p.mat == 'soft' for n in nodes for p in n.parts) or any(any_soft(n.kids) for n in nodes if n.kids)
+
 def write(path, nodes):
     """GLB with one mesh for each node (one primitive for each material), pivots = node positions"""
     J = dict(asset=dict(version='2.0', generator='sd_lib (Space Diner)'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], accessors=[], bufferViews=[], buffers=[],
-             materials=[dict(name='F_' + m.capitalize(), pbrMetallicRoughness=dict(metallicFactor=1.0 if m == 'metal' else 0.0, roughnessFactor=dict(shell=.3, colour=.28, dark=.12, metal=.32, glass=.05).get(m, .6), **(dict(baseColorFactor=[1, 1, 1, .28]) if m == 'glass' else {})), **(dict(emissiveFactor=[.6, .6, .6]) if m in LIT else {}), **(dict(alphaMode='BLEND') if m == 'glass' else {})) for m in ORDER]); B = bytearray()
+             materials=[dict(name='F_' + m.capitalize(), pbrMetallicRoughness=dict(metallicFactor=1.0 if m == 'metal' else 0.0, roughnessFactor=dict(shell=.3, colour=.28, dark=.12, metal=.32, glass=.05).get(m, .6), **(dict(baseColorFactor=[1, 1, 1, .28]) if m == 'glass' else {})), **(dict(emissiveFactor=[.6, .6, .6]) if m in LIT else {}), **(dict(alphaMode='BLEND') if m == 'glass' else {})) for m in ORDER[:None if any_soft(nodes) else -1]]); B = bytearray()
     def acc(a, ct, ty, tgt, mm=False):
         while len(B) % 4: B.append(0)
         d = a.tobytes(); J['bufferViews'].append(dict(buffer=0, byteOffset=len(B), byteLength=len(d), target=tgt)); B.extend(d); c = dict(bufferView=len(J['bufferViews']) - 1, componentType=ct, count=len(a) if ty != 'SCALAR' else a.size, type=ty)
