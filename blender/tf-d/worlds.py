@@ -383,7 +383,7 @@ def clock(near=True):
     for nm, at, R, d, t, col in G if near else G[:2]: N.append(dict(name=nm, parent='Clock', at=list(at), rot=quat(rot('x', 90)), mesh=gear(R, d, t if near else (11 if R > 3 else 5), col, ROYAL, near, 'metal' if col is METAL else 'colour', 0.13 if R > 3 else 0.24, (3.7 if near else 3.3) if R > 3 else 0)))
     if near:
         N.append(dict(name='Clock_hammer', parent='Clock', at=[0, 4.35, 0], mesh=join([tube([(0, 0, 0), (0, 1.55, 0)], 0.10, 5, col=METAL), rbox(0.9, 0.42, 0.42, 0.14, 1, ROYAL, 'colour').move(0, 1.62, 0)])))
-        N.append(dict(name='Clock_key', parent='Clock', at=[0, 0, -4.2], rot=quat(rot('x', -90)), mesh=join([tube([(0, -0.2, 0), (0, 1.3, 0)], 0.20, 5, col=METAL, caps=False)] + [ringof(0.66, 0.20, 10, 4, BRASS, 'colour').turn(rot('x', 90)).move(q * 0.72, 1.70, 0) for q in (1, -1)]).turn(rot('y', 90))))
+        N.append(dict(name='Clock_key', parent='Clock', at=[0, 0, -4.2], rot=quat(rot('x', -90)), mesh=join([tube([(0, -0.2, 0), (0, 1.3, 0)], 0.20, 5, col=METAL, caps=False)] + [ringof(0.66, 0.20, 10, 4, BRASS, 'colour').turn(rot('x', 90)).move(q * 0.72, 1.70, q * 0.03) for q in (1, -1)]).turn(rot('y', 90))))
     return N + pad('Clock', BRASS, -3.3, (0, -2.5, 1.9), near, out=lambda a: 1 + 0.07 * np.sign(np.cos(np.radians(a * 10))), floor=PEARL, z=7.9)
 
 
