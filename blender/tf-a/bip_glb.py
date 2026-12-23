@@ -1,9 +1,10 @@
 """The finished file: colours with soft shade in the corners, three distances, one GLB (numpy only, a few seconds):  python bip_glb.py <out.glb>
-Nodes: body, heart (child of body), ball, armL, armR, eye, pupil, lidT, lidB, top_lamp, top_propeller, top_spoon, top_leaf, top_phones, top_cap; further away the same with _1 and _2.   Meshes are called m-<node>, so no name of a mesh looks like the name of a node.
-Materials, all white, the colour is in COLOR_0 (linear):  colour_tint = takes the colour of the Bip whole · shell_tint_70 = 70 % of it, the rest stays white (iris) · glow_tint = the heart, a lamp in his colour · shell, dark, metal, glow, colour_leaf = their own colour. The first word is the kind of tinyteam2/future.js"""
+Nodes: body, heart (child of body), ball, armL, armR, eye, pupil, lidT, lidB, top_lamp, top_propeller, top_spoon, top_star, top_phones, top_cap; further away the same with _1 and _2.   Meshes are called m-<node>, so no name of a mesh looks like the name of a node.
+Materials, all white, the colour is in COLOR_0 (linear):  colour_tint = takes the colour of the Bip whole · glow_tint = the heart, a lamp in his colour · shell, dark, metal, glow, shell_iris (honey gold, the same for all), colour_star = their own colour. The first word is the kind of tinyteam2/future.js"""
 import sys, json, struct; import bip as B, tops; from bip_lib import *
 lin = lambda h: np.array([(c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4) for c in (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))])
-OWN = dict(tint='FFFFFF', iris='FFFFFF', heart='FFFFFF', shell='F6F1EA', dark='262A45', metal='DDE0E8', glow='FFE3A0', leaf='7ED84A'); NAME = dict(tint='colour_tint', iris='shell_tint_70', heart='glow_tint', leaf='colour_leaf')
+OWN = dict(tint='FFFFFF', iris='FFFFFF', heart='FFFFFF', shell='F6F1EA', dark='262A45', metal='DDE0E8', glow='FFE3A0', star='F7B02E'); NAME = dict(tint='colour_tint', iris='shell_iris', heart='glow_tint', star='colour_star')
+HONEY = np.array([lin(h) for h in ('FFCB57', 'F9AE2B', 'E18A14', 'A9590B')])
 q = np.arange(40) + .5; _r, _f = np.sqrt(q / 40), q * 2.39996; RAYS = np.c_[_r * np.cos(_f), _r * np.sin(_f), np.sqrt(1 - q / 40)]
 
 
@@ -34,8 +35,11 @@ def paint(m, name, light=None, E=None):
     for mat in dict.fromkeys(m.m):
         F = m.F[m.m == mat]; u, inv = np.unique(F, return_inverse=True); V, N = m.V[u], m.N[u]; mt = 'heart' if name == 'heart' else mat; c = np.tile(lin(OWN[mt]), (len(u), 1)); l = light[u]
         if mt == 'tint': c *= (.93 + .07 * np.clip((V[:, 1:2] - .12) / .25, 0, 1)) * (.86 if name.startswith('lid') else 1)
-        if mt == 'iris': a = np.degrees(np.arccos(np.clip(unit(V - E) @ E_DIR, -1, 1))); c *= np.interp(a * (48 / a.max() if len(a) else 1), [30, 38, 44, 48], [1, .92, .70, .42])[:, None]
+        if mt == 'iris': a = np.degrees(np.arccos(np.clip(unit(V - E) @ E_DIR, -1, 1))); a = a * 48 / a.max(); c = np.stack([np.interp(a, [30, 38, 44, 48], HONEY[:, k]) for k in range(3)], 1)
+        if name == 'eye': c = np.tile(lin('FFF8EA'), (len(u), 1))          # a warm white
         if mt == 'dark' and name == 'pupil': a = np.degrees(np.arccos(np.clip(unit(V - E) @ E_DIR, -1, 1))); c = c * np.interp(a, [0, 15, 30], [1.25, .95, .55])[:, None]
+        if mt == 'glow': y = np.clip((V[:, 1:2] - V[:, 1].min()) / max(np.ptp(V[:, 1]), 1e-6), 0, 1); w = np.clip(1.6 * y - .1 + .35 * N[:, 1:2], 0, 1); c = lin('FFB84A') * (1 - w) + lin('FFF3CC') * w          # deep and warm at its foot, bright at the top: a bulb, not a flat disc
+        if mt == 'heart': c = c * (.80 + .20 * np.clip((V[:, 1:2] - V[:, 1].min()) / np.ptp(V[:, 1]), 0, 1))
         if mt != 'glow' and mt != 'heart': s = np.clip(.34 + .66 * l, 0, 1)[:, None]; c = c * (s ** (A(.92, 1.06, .96) if mt != 'tint' else A(1, 1, 1)))
         out.append((mat if name != 'heart' else 'heart', V, N, np.clip(c, 0, 1), inv.reshape(-1, 3)))
     return out
@@ -58,7 +62,7 @@ class Glb:
         if mm: q['min'], q['max'] = a.min(0).tolist(), a.max(0).tolist()
         s.j['accessors'].append(q); return len(s.j['accessors']) - 1
     def material(s, k):
-        if k not in s.mat: s.mat[k] = len(s.mat); s.j['materials'].append(dict(name=NAME.get(k, k), pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=1. if k == 'metal' else 0., roughnessFactor=dict(metal=.25, dark=.35, leaf=.5).get(k, .30)), **({'emissiveFactor': [.6, .5, .3]} if k in ('glow', 'heart') else {})))
+        if k not in s.mat: s.mat[k] = len(s.mat); s.j['materials'].append(dict(name=NAME.get(k, k), pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=1. if k == 'metal' else 0., roughnessFactor=dict(metal=.25, dark=.35, star=.3).get(k, .30)), **({'emissiveFactor': [.6, .5, .3]} if k in ('glow', 'heart') else {})))
         return s.mat[k]
     def node(s, name, parts, o, parent=None, po=0.):
         pr = [dict(attributes=dict(POSITION=s.put((V - o).astype('f4'), 'VEC3', 34962, True), NORMAL=s.put(unit(N).astype('f4'), 'VEC3', 34962), COLOR_0=s.put(C.astype('f4'), 'VEC3', 34962)), indices=s.put(F.reshape(-1).astype('u2'), 'SCALAR', 34963), material=s.material(m)) for m, V, N, C, F in parts]; s.j['meshes'].append(dict(name='m-' + name.replace('_', '-'), primitives=pr)); s.j['nodes'].append(dict(name=name, mesh=len(s.j['meshes']) - 1, translation=[round(float(x), 6) for x in o - po])); i = len(s.j['nodes']) - 1; (s.j['scenes'][0]['nodes'] if parent is None else s.j['nodes'][parent].setdefault('children', [])).append(i); return i
