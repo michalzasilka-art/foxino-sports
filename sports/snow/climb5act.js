@@ -66,7 +66,7 @@ export function makeAct(E, S, G) {
   function start(C, h) { done.add(h.id); const n = holdClip(C, h.id), c = n ? C.mv.clips[n] : null; C.brace = n; startMove(C, 'brace', c ? c.dur : HOLD_T); C.B.hips.getWorldPosition(hip); S.hold = { t: 0, grip: 0 }; S.taps = 0;
     A = { h, id: h.id, t: 0, dur: C.dur, u: C.u, y: hip.y, seen: {}, cut: true, br: (c && c.x.break) || 1.5 }; const s = leadOf(C.hr); A.pick = V(); C.B[s > 0 ? 'handR' : 'handL'].getWorldPosition(A.pick); A.pick.y += 0.2; A.pick.z = -rock(A.pick.x, A.pick.y, 0.05, 0.05); E.banner(h.say, 'press and hold', 1500); snd.gust(); if (h.id === 'ice') hit('crack', A.pick); }
   function holdTick(C, dt) { const H = S.hold; A.t += dt; H.t = A.t; const t = A.t; say(A.id, cl(t / A.dur, 0, 1)); if (S.held && t > GRIP[0] && t < GRIP[1]) H.grip += dt;
-    if (A.id === 'stones') stonesTick(); if (A.id === 'ice') { iceTick(); if (!A.seen.b && t >= A.br) { A.seen.b = 1; snd.crumble(); hit('icebreak', A.pick); E.shake(0.7); E.spray.emit(A.pick, 26, 0, 0.4, -1.6, 1.1, 0.07); E.slow = 0.45; } if (A.seen.b && t > A.br + 0.35) E.slow = 1; }
+    if (A.id === 'stones') stonesTick(); if (A.id === 'ice') { iceTick(); if (!A.seen.k && t >= 1.04) { A.seen.k = 1; hit('crack', A.pick); snd.scrape(); E.shake(0.3); E.spray.emit(A.pick, 8, 0, -0.6, -0.8, 0.7, 0.05); } if (!A.seen.b && t >= A.br) { A.seen.b = 1; snd.crumble(); hit('icebreak', A.pick); E.shake(0.7); E.spray.emit(A.pick, 26, 0, 0.4, -1.6, 1.1, 0.07); E.slow = 0.45; } if (A.seen.b && t > A.br + 0.35) E.slow = 1; }
     if (A.id === 'storm' && t > HIT[0] && t < HIT[1]) E.shake(0.16);
     if (!A.seen.j && t >= JUDGE) { A.seen.j = 1; if (H.grip >= 0.3) { E.pop('HELD ON!', over(C), 'good'); snd.held(); } else if (slip(C)) { E.pop('SLIP!', over(C), 'bad', 'hold on next time'); E.shake(0.5); A.lost = 1; } }
     if (t >= A.dur || C.st !== 'brace' && !A.lost || A.lost && t > JUDGE + 0.9) end(); }
@@ -81,7 +81,7 @@ export function makeAct(E, S, G) {
     grotto: (u, h, t) => set(u - 1.25 + 0.15 * t, A.y0 - 2.5 + 0.15 * t, -2.3, u + 0.05, h.y + 0.4, -0.3, 6, 50),
     stones: (u, h, t) => set(u - 1.35, h.y - 1.35, -3.0 + 0.12 * t, u + 0.05, h.y + 1.05, -0.55, 5, 62),
     storm: (u, h, t) => set(u - 2.9 + 0.2 * t, A.y - 0.75, -4.3 + 0.15 * t, lerp(u + 0.05, h.x, 0.75), lerp(A.y, h.y, 0.6) + 0.3, -0.45, 5, 56),
-    ice: (u, h, t) => { const s = A.pick.x < u ? -1 : 1; return set(u + s * (1.3 - 0.12 * t), A.y + 1.55, -2.85, u + s * 0.2, lerp(A.y, h.y, 0.5) + 0.12, -0.35, 5, 58); } };   // (from the side where the ice breaks: he swings away from the lens)
+    ice: (u, h, t) => { const s = A.pick.x < u ? -1 : 1; return set(u + s * (1.3 - 0.12 * t), A.y + 1.55, -3.0, lerp(u + s * 0.25, h.x, 0.4), lerp(A.y, h.y, 0.5) + 0.12, -0.35, 5, 58); } };   // (from the side where the ice breaks: he swings away from the lens)
   // the camera for this frame, or null: the game's own
   function look(C, rdt) { K.cut = false; if (A && !A.off) { C.B.hips.getWorldPosition(hip); const v = eye[A.id](A.u, hip, A.t); v.cut = A.cut; A.cut = false; view = A.id; deep(A.id === 'crevasse', A.y1 || 0); hud(true); return v; }
     // he falls: from above, the deep under him, then the game's camera goes down with him
