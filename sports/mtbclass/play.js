@@ -180,7 +180,7 @@ addEventListener('message', (e) => {
   else if (m.fugio === 'leave') { if (G) G.close(); G = null; started = false; gameOn(false); show('join'); $('err').textContent = 'You left the game. Join again with the code.'; $('codeRow').hidden = false; }
 });
 function renderDone(end) {
-  $('done').classList.toggle('rich', !!ver); $('cards').hidden = !ver; if (ver) { renderHome(end); return; }
+  $('done').classList.toggle('rich', !!ver); $('done').classList.toggle('open', !!ver && !end); $('cards').hidden = !ver; if (ver) { renderHome(end); return; }
   const p = place; $('donePlace').innerHTML = p ? `P${p.p}<small> / ${p.n}</small>` : '';
   if (end) { const team = end.team != null; $('doneTitle').textContent = end.bench ? 'NEXT TIME YOU PLAY FIRST!' : p && p.p === 1 ? (team ? 'YOUR TEAM WON!' : 'YOU WON!') : team && end.tn === 2 ? 'GREAT MATCH!' : p && p.p ? `${team ? 'YOUR TEAM: ' : ''}${p.p}${['ST', 'ND', 'RD'][p.p - 1] || 'TH'} PLACE!` : game === 'mtb' ? 'RACE OVER!' : 'WELL DONE!';   /* (2026-12-07: "GAME OVER!" for everyone but the winner was a sad end for a class game: the place, as a cheer) */ $('doneStats').innerHTML = `${end.time != null ? `<span>${(+end.time).toFixed(1)} s</span>` : ''}${end.right != null && (end.asked || game === 'mtb') ? `<span>${end.right}/${end.asked || 12} right</span>` : ''}${end.pts != null ? `<span>${end.pts} point${end.pts === 1 ? '' : 's'}</span>` : ''}`; $('doneMsg').textContent = end.top && end.top.length && !team ? `Podium: ${end.top.join(', ')}` : 'Look at the big screen.'; }
   else { $('doneTitle').textContent = 'FINISHED!'; $('doneMsg').textContent = ver ? 'The others are still riding. Your place can still change: the clock stops while you read.' : 'Look at the big screen: the others are still playing.'; }
