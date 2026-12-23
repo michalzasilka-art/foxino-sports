@@ -13,15 +13,15 @@ import { makeToyFx } from '../toy/toyfx.js?v=5';
 import { makeScreens } from '../toy/toyui.js?v=1';
 import * as C from './pd2course.js?v=1';
 import { makeWater } from './pd2water.js?v=1';
-import { makeFleet, SEAT } from './pd2boat.js?v=1';
-import { loadFoxino } from './pd2fox.js?v=1';
+import { makeFleet, SEAT } from './pd2boat.js?v=2';
+import { loadFoxino } from './pd2fox.js?v=2';
 import { makeSpray } from './pd2spray.js?v=1';
 import { makeBig } from './pd2big.js?v=1';
 import { makePdSound } from './pd2snd.js?v=1';
 import { makeEnd } from './pd2end.js?v=1';
 import { makeWorld } from './pd2world.js?v=1';
-import { loadKit } from './pd2kit.js?v=1';
-import { makeBar } from './pd2bar.js?v=1';
+import { loadKit } from './pd2kit.js?v=2';
+import { makeBar } from './pd2bar.js?v=2';
 
 const QS = new URLSearchParams(location.search);
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, ORD = ['st', 'nd', 'rd', 'th', 'th'];
@@ -55,7 +55,7 @@ export default {
   // Foxino at the back of his boat (pd2fox.js)
   async fox(E, GL) { const f = await loadFoxino(E, GL, { size: 1.78, y: SEAT.back.y, z: SEAT.back.z }); S.me.body.add(f.g); S.fox = S.me.hero = { g: f.g, R: f.R, side: -1, off: 0, look: 0 }; S.foxInfo = f.info; },
   reset(E) {
-    if (END) END.hide(); if (FA) FA.reset(); if (FX) FX.clear(); if (SP) SP.clear(); if (SND) SND.stop(); Object.assign(S, { phase: 'menu', time: 0, clock: 0, pc: C.C0, inR: 0, streak: 0, ask: null, cam: {}, sinceAsk: 0, log: [], part: 0 });
+    if (END) END.hide(); if (FA) FA.reset(); if (FX) FX.clear(); if (SP) SP.clear(); if (SND) SND.stop(); Object.assign(S, { phase: 'menu', time: 0, clock: 0, pc: C.C0, inR: 0, streak: 0, ask: null, cam: {}, sinceAsk: 0, log: [], part: 0, early: 0, lateN: 0 }); if (BAR) BAR.hint('');
     S.boats.forEach((b, i) => Object.assign(b, { s: -SEAT.bow - 1.6, d: C.LANES[i], v: 0, c: 0.6, ph: i * 0.13, fin: false, finT: 0, cheer: 0, power: 1, rock: 0, sprint: 1, lean: 0, y: 0, pitch: 0, roll: 0, mess: 0, so: 0, dd: 0, yaw: 0 })); E.slow = 1; if (BIG) BIG.reset(); W.ring(0, 0, 0, 0); F.update(0.2, 0); this.camera(E, 0, true); E.snapCam();
   },
   menu() { S.phase = 'menu'; if (S.E && S.E.friend) Object.assign(S.E.friend, { p: null, done: false, score: null }); },
@@ -86,8 +86,8 @@ export default {
   },
   // an answer → how well the crew paddles together = the boat's speed (all numbers as before)
   rhythm(E, r) {
-    const z = r.ok ? r.zone : r.timedOut ? 'timeout' : 'wrong', b = S.me; S.pc = cl(S.pc + C.GAIN[z], 0.1, 1); b.v = Math.max(0.9, b.v + C.K * C.KICK[z]); const at = new THREE.Vector3(b.x, 2.1, b.z);
-    if (z === 'green') { S.streak++; S.inR++; SND.good(S.streak); LAND.crowd.cheer(0.6); S.boost = 1; for (const w of b.blades) SP.burst(w.p.x, 0.1, w.p.z, { n: 9, up: 3.4, out: 1.1, size: 0.16, life: 0.8 }); E.pop('IN RHYTHM!', at, 'perfect', S.streak > 1 ? `${S.streak} in a row` : ''); } else { S.streak = 0; E.pop({ yelE: 'TOO FAST!', yelL: 'TOO LATE!', redE: 'WAY TOO FAST!', redL: 'WAY TOO LATE!', timeout: 'TOO SLOW!', wrong: 'OUT OF RHYTHM!' }[z], at, /yel/.test(z) ? 'good' : 'bad', /yel/.test(z) ? 'aim for the green' : ''); if (!/yel/.test(z)) { b.rock = z === 'wrong' ? 1 : 0.6; b.mess = z === 'wrong' ? 1 : 0.7; SND.oops(); this.soak(b); E.shake(0.3); } }
+    const z = r.ok ? r.zone : r.timedOut ? 'timeout' : 'wrong', b = S.me; S.pc = cl(S.pc + C.GAIN[z], 0.1, 1); b.v = Math.max(0.9, b.v + C.K * C.KICK[z]); if (/E$/.test(z)) { S.early = (S.early || 0) + 1; S.lateN = 0; } else if (/L$|timeout/.test(z)) { S.lateN = (S.lateN || 0) + 1; S.early = 0; } else if (z === 'green') S.early = S.lateN = 0; const again = S.early > 1 ? 'wait for the green' : S.lateN > 1 ? 'tap in the green' : ''; BAR.hint(S.early > 1 ? 'early' : S.lateN > 1 ? 'late' : '');   /* (the second time in a row the bar itself says what to do) */ const at = new THREE.Vector3(b.x, 2.1, b.z);
+    if (z === 'green') { S.streak++; S.inR++; SND.good(S.streak); LAND.crowd.cheer(0.6); S.boost = 1; for (const w of b.blades) SP.burst(w.p.x, 0.1, w.p.z, { n: 9, up: 3.4, out: 1.1, size: 0.16, life: 0.8 }); E.pop('IN RHYTHM!', at, 'perfect', S.streak > 1 ? `${S.streak} in a row` : ''); } else { S.streak = 0; E.pop({ yelE: 'TOO FAST!', yelL: 'TOO LATE!', redE: 'WAY TOO FAST!', redL: 'WAY TOO LATE!', timeout: 'TOO SLOW!', wrong: 'OUT OF RHYTHM!' }[z], at, /yel/.test(z) ? 'good' : 'bad', again && z !== 'wrong' ? again : /yel/.test(z) ? 'aim for the green' : ''); if (!/yel/.test(z)) { b.rock = z === 'wrong' ? 1 : 0.6; b.mess = z === 'wrong' ? 1 : 0.7; SND.oops(); this.soak(b); E.shake(0.3); } }
     S.log.push({ i: S.log.length, z, s: +b.s.toFixed(1), c: +S.pc.toFixed(2), t: +S.time.toFixed(1) });
   },
   // out of time: the paddles hit each other and a big splash comes down on the crew
