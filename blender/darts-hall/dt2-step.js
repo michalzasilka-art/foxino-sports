@@ -1,4 +1,4 @@
-// a test helper (never loaded by the game): the clock stepped by hand, so a picture shows exactly the moment asked for.  await import('/sports/snow/dt2-step.js'); await STEP(1.2); await UNTIL('fly', 0.5)
+// a test helper (never loaded by the game): the clock stepped by hand, so a picture shows exactly the moment asked for.  await import('/blender/darts-hall/dt2-step.js'); await STEP(1.2); await UNTIL('fly', 0.5)
 const raf = window.requestAnimationFrame.bind(window); let hand = false, now = 0, Q = []; window.requestAnimationFrame = (f) => { if (hand) { Q.push(f); return 0; } return raf(f); };
 const mc = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
 window.PEAK = {}; window.ERR = []; addEventListener('error', (e) => ERR.push(e.message)); addEventListener('unhandledrejection', (e) => ERR.push(String(e.reason && e.reason.stack || e.reason).slice(0, 300)));
