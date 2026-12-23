@@ -16,7 +16,7 @@
   "Belt2": {"lo":[-0.95,0,-1],"hi":[0.95,0.62,1],"tris":[136,104],"nodes":["Belt2_Belt"]},
   "Belt4": {"lo":[-0.95,0,-2],"hi":[0.95,0.62,2],"tris":[160,128],"nodes":["Belt4_Belt"]},
   "BeltEnd": {"lo":[-1.02,0,-0.07],"hi":[1.02,0.62,0.34],"tris":[294,46],"nodes":[]},
-  "ArmRail4": {"lo":[-2,0,-1.1],"hi":[2,0.55,1.1],"tris":[481,97],"nodes":[]},
+  "ArmRail4": {"lo":[-2,0,-1.1],"hi":[2,0.55,1.1],"tris":[484,100],"nodes":[]},
   "Arm": {"lo":[-1.37,0.55,-1.27],"hi":[1.37,12.3,1.27],"tris":[4108,657],"nodes":["Arm_Hat","Arm_FingerR","Arm_FingerL","Arm_Hand","Arm_Fore","Arm_Upper","Arm_Turn"]},
   "Door": {"lo":[-3.9,0,-0.55],"hi":[3.9,4.15,0.55],"tris":[1996,396],"nodes":["Door_L","Door_R"]},
   "DoorUp": {"lo":[-2.44,0,-0.35],"hi":[2.44,3.3,0.35],"tris":[824,148],"nodes":["DoorUp_Leaf"]},
