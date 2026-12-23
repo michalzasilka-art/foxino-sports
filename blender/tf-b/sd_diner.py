@@ -209,7 +209,7 @@ def belt_end():
 
 # ---------- the robot cook: it drives along x on its rail
 def rail():
-    q = K.q; P = [slab(rect(4.0, 2.2, 0.05, 1), 0.3, 0.1, 1, 0).lay().at(0, 0.15, 0).look('shell')]
+    q = K.q; P = [slab(rect(4.0, 2.2, 0.07, 1), 0.3, 0.06, 1, 0).lay().at(0, 0.15, 0).look('shell')]
     for s in (-1, 1): P.append(sweep(rnd([(-0.14, 0), (0.14, 0), (0.14, 0.26), (-0.14, 0.26)], [.02, .02, .08, .08], q(2, 1), True), [(-2, 0.29, s * 0.75), (2, 0.29, s * 0.75)], up=(0, 1, 0)).look('metal'))
     P += [box(0.16, 0.1, 0.9, 0.03).at(-1.75 + i * 0.5, 0.29, 0).look('dark') for i in range(q(8, 0))]
     return Node('ArmRail4', P)
