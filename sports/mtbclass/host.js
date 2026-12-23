@@ -8,6 +8,7 @@
 // The broadcast frame and the phones talk through this page:
 //   phone frame → phone page → here → broadcast: {cast:'st', id, st} (a rider's state), {cast:'up', id, m} (any message of the sport)
 //   broadcast → here → phone: {cast:'pos'} (MTB places), {cast:'to', id, m} / {cast:'toAll', m} (any message of the sport), {cast:'done', list}
+//   (23 Dec 2026, C5) in the new games a phone that is home gets names, times and own clocks with the places (w, t, o): its page shows how the others ride, and a tap cheers for one ({type:'up', m:{cheer: number}})
 // Test: ?fake=12 (the broadcast's own riders play by themselves), ?game=tennis (start on that card).
 import { hostGame } from './net.js?v=2';
 import { qrCanvas } from '/dive/ui.js';
@@ -109,12 +110,12 @@ addEventListener('message', (e) => {
   if (m.cast === 'models') { castModels = m; renderStart(); }
   else if (m.cast === 'ready') { castReady = true; castPost({ cast: 'seed', seed }); castPost({ cast: 'packs', packs: packIds }); castPost(playersMsg()); if (phase === 'race' && NEWV[game]) castPost({ cast: 'go' }); renderStart(); }
   else if (m.cast === 'fakes' && FAKE) { m.list.forEach((x, i) => P.set(x.id, { pid: x.id, name: String(x.name).charAt(0) + String(x.name).slice(1).toLowerCase(), rider: RIDERS.includes(x.rider) ? x.rider : 'fox', online: true, n: i, fake: true, helm: x.helm | 0, helmFor: RIDERS.includes(x.rider) ? x.rider : 'fox' })); joined = Math.max(joined, m.list.length); renderList(); }   /* (?fake=N: the demo riders stand in the lobby like joined phones) */
-  else if (m.cast === 'pos' && H) { const d = m.list.map((x) => x[2] ?? 0), l = m.list.map((x) => x[3] ?? 1), k = m.list.map((x) => x[4] || 'fox'), j = m.list.map((x) => x[5] ?? 0); m.list.forEach(([id, p], i) => { if (P.has(id) && !P.get(id).fake) H.send(id, { type: 'pos', p, n: m.n, d, i, l, k, j }); }); }   /* (d: every rider's progress for the phones' minimap, i: which one is this phone) */
+  else if (m.cast === 'pos' && H) { const d = m.list.map((x) => x[2] ?? 0), l = m.list.map((x) => x[3] ?? 1), k = m.list.map((x) => x[4] || 'fox'), j = m.list.map((x) => x[5] ?? 0), more = NEWV[game] ? { w: m.list.map((x) => x[8] || ''), t: m.list.map((x) => x[6] || 0), o: m.list.map((x) => x[7] || 0) } : null; m.list.forEach(([id, p], i) => { const q = P.get(id); if (q && !q.fake) H.send(id, { type: 'pos', p, n: m.n, d, i, l, k, j, ...(more && q.st && q.st.fin ? more : {}) }); }); }   /* (d: every rider's progress for the phones' minimap, i: which one is this phone) */
   else if (m.cast === 'to' && H) { const p = P.get(m.id); if (p && !p.fake) H.send(m.id, { type: 'to', m: m.m }); }   /* (a sport's own message to one phone) */
   else if (m.cast === 'toAll' && H) { H.sendAll({ type: 'to', m: m.m }); }
-  else if (m.cast === 'done') { if (phase !== 'race') return; phase = 'done'; $('endBtn').hidden = true; $('againBtn').hidden = false; $('ctl').classList.add('show');
+  else if (m.cast === 'done') { if (phase !== 'race') return; phase = 'done'; $('endBtn').hidden = true; $('againBtn').hidden = false; $('ctl').classList.add('show'); $('ctl').classList.toggle('low', !!NEWV[game]);   /* (low: in the lower right corner, the new board's list and its title need the top) */
     olyAward(m.list); const R = olyRanks();
-    if (H) for (const o of m.list) if (P.has(o.id) && !P.get(o.id).fake) { const r = R.find((x) => x.pid === o.id); H.send(o.id, { type: 'end', game, place: o.place, tplace: o.tplace, tn: o.tn, bench: !!o.bench, n: m.list.length, time: o.time, right: o.right, asked: o.asked, pts: o.pts, team: o.team, top: m.list.slice(0, 3).map((x) => x.name), list: m.list.map((x) => ({ id: x.id, name: x.name, rider: x.rider, helm: x.helm | 0, pts: x.pts, time: x.time, place: x.place, team: x.team })), oly: r ? { rank: r.rank, n: R.length, pts: r.pts, last: r.last || 0 } : null }); } }
+    if (H) for (const o of m.list) if (P.has(o.id) && !P.get(o.id).fake) { const r = R.find((x) => x.pid === o.id); H.send(o.id, { type: 'end', game, place: o.place, tplace: o.tplace, tn: o.tn, bench: !!o.bench, n: m.list.length, time: o.time, right: o.right, asked: o.asked, pts: o.pts, team: o.team, top: m.list.slice(0, 3).map((x) => x.name), list: m.list.map((x) => ({ id: x.id, name: x.name, rider: x.rider, helm: x.helm | 0, pts: x.pts, time: x.time, place: x.place, team: x.team, ...(x.own ? { own: x.own } : {}) })), oly: r ? { rank: r.rank, n: R.length, pts: r.pts, last: r.last || 0 } : null }); } }
 });
 
 // ---------- the lobby ----------
@@ -150,14 +151,14 @@ pickGame(GAMES[Q.get('game')] && GAMES[Q.get('game')].ready ? Q.get('game') : (G
 
 // ---------- the game ----------
 $('startBtn').onclick = () => {
-  if ($('startBtn').disabled || !game) return; phase = 'race'; document.body.classList.add('racing'); $('lobby').hidden = true; $('ctl').hidden = false; $('endBtn').hidden = false; $('againBtn').hidden = true; $('ctl').classList.remove('show');
+  if ($('startBtn').disabled || !game) return; phase = 'race'; document.body.classList.add('racing'); $('lobby').hidden = true; $('ctl').hidden = false; $('endBtn').hidden = false; $('againBtn').hidden = true; $('ctl').classList.remove('show', 'low');
   $('endBtn').textContent = game === 'tennis' ? 'End early' : 'End game';
-  qs = makeQs(); castPost(playersMsg()); castPost({ cast: 'go' }); if (H) H.sendAll({ type: 'go', game, packs: packIds, ...(NEWV[game] ? { ver: verOf(game), seed, qs } : {}) });
+  qs = makeQs(); castPost(playersMsg()); castPost({ cast: 'go', slow: [...P].filter(([, p]) => !p.fake && !p.ld).map(([id]) => id) }); if (H) H.sendAll({ type: 'go', game, packs: packIds, ...(NEWV[game] ? { ver: verOf(game), seed, qs } : {}) });
   try { cast.focus(); } catch (e) { /* fine */ }
 };
 $('endBtn').onclick = () => { castPost({ cast: 'end' }); };
 $('againBtn').onclick = () => { phase = 'lobby'; seed = newSeed(); castPost({ cast: 'again' }); castPost({ cast: 'seed', seed }); if (H) H.sendAll({ type: 'again', game, packs: packIds, seed, ver: verOf(game) });
-  for (const [pid, p] of P) if (!p.online) P.delete(pid); document.body.classList.remove('racing'); $('lobby').hidden = false; $('ctl').hidden = true; $('ctl').classList.remove('show'); renderGames(); renderOly(true); renderList(); castPost(playersMsg()); };
+  for (const [pid, p] of P) if (!p.online) P.delete(pid); document.body.classList.remove('racing'); $('lobby').hidden = false; $('ctl').hidden = true; $('ctl').classList.remove('show', 'low'); renderGames(); renderOly(true); renderList(); castPost(playersMsg()); };
 $('fullBtn').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* not here */ } };
 // (2026-12-04) the teacher's tab in the background: the broadcast keeps the standings and the finish going once a second; on the way back a short note
 let hiddenAt = 0; document.addEventListener('visibilitychange', () => { if (phase !== 'race') return; if (document.hidden) { hiddenAt = Date.now(); return; }

@@ -1,12 +1,14 @@
 // CLASS RACE on the new Mountain Bike, the phone: the nearest three classmates ride beside him (22 Dec 2026, C1). Where they are comes from the board (clsmates.js); here are their figures, their
 // lanes, heights and clips. mtb2.js draws them in its own loop like the rivals of the game alone (MT.list()), so the same rules hide them: never before the lens, never between him and the lens.
-// THE BUDGET: LIMIT.low triangles for all of them together on a Low phone (the three rivals of the game alone have 11,000), LIMIT.high elsewhere (one Foxino and two others). Whoever does not fit, or whose figure is not loaded, is one of Blender A's small one-piece riders.
-import { makeNear, makeTags, poolOf } from './clsmates.js?v=1';
-import { makeFarRiders } from './mtb2far.js?v=1';
+// THE BUDGET: LIMIT.low triangles for all of them together on a Low phone (the three rivals of the game alone have 11,000), LIMIT.high elsewhere (one Foxino and two others). Whoever does not fit, or whose figure is not loaded,
+// is one of Blender A's one-piece riders: the middle size (about 1,100, good from 7 m) near the lens, the far one (about 290) behind that. So a Foxino classmate on a Low phone is a middle one.
+import { makeNear, makeTags, makeCheers, poolOf } from './clsmates.js?v=2';
+import { makeFarRiders } from './mtb2far.js?v=2';
 import { helmHex } from './mtb-helmet.js?v=3';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, FLY = /^(trick|takeoff|spring|wipeout_air)/, FAR_AIR = { pi: 0 };
+export const MID = { set: { url: 'models/mtb2/mid-riders.glb?v=1', prefix: 'mid_' }, far: 14, to: 34, more: 870 };   // the middle size (the board uses it too): nearer than far metres it has to be one, up to `to` it may be one; it costs so many triangles more than a far one
 export const LIMIT = { low: 9500, high: 17600, names: 36, side: 1.12, gap: 2 };
 
 // a copy of a rider with a skeleton of his own; shape, pictures and clips are shared
@@ -24,17 +26,17 @@ const trisOf = (R, l) => { let n = 0; R.root.traverse((o) => { if (o.isMesh && !
 
 export async function makeMates(E, X) {
   const { THREE, S, T, C, CL, CLR, BL, makeRider, newState, dOf, pose, toyMaterial, low } = X, N = makeNear({ asks: [...C.jumps.map((J) => J.lip), ...C.forks.map((f) => f.s0)], end: C.finish.stop }), air = airOf(T, C, dOf), TAG = makeTags(), figs = [], files = new Map(), GL = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _n = new THREE.Vector3();
-  const FAR = await makeFarRiders({ scene: E.scene, toyMaterial, helmHex, max: 3 }).catch(() => null), SLOTS = [0, 1, 2, 3].filter((i) => i !== S.slot).map((i) => C.start.slots[i]), room = low ? LIMIT.low : LIMIT.high; let A = [], drawn = 0;
-  const MT = { N, figs, FAR, TAG, get mates() { return A; }, get tris() { return drawn; } };
+  const [FAR, MIDS] = await Promise.all([{}, MID.set].map((o) => makeFarRiders({ scene: E.scene, toyMaterial, helmHex, max: 3, ...o }).catch(() => null))), CH = makeCheers((r) => `/sports/snow/ui/mtb/head-${CLR[r] ? r : 'fox'}.webp`), clear = () => { for (const Z of [FAR, MIDS]) if (Z) { Z.begin(); Z.end(); } }, SLOTS = [0, 1, 2, 3].filter((i) => i !== S.slot).map((i) => C.start.slots[i]), room = low ? LIMIT.low : LIMIT.high; let A = [], drawn = 0;
+  const MT = { N, figs, FAR, MIDS, TAG, CH, get mates() { return A; }, get tris() { return drawn; } };
 
   // ---------- the figures: loaded while he waits for START, most wanted first ----------
   let job = Promise.resolve(); const want = (kinds) => { const P = poolOf(kinds, CL.rider, { fox: low ? 0 : 1 }); CL.up({ pool: P }); job = job.then(async () => { for (const k of P) { const need = P.filter((x) => x === k).length; while (figs.filter((f) => f.kind === k).length < need && figs.length < 5) if (!await load(k)) break; } }); };
   async function load(kind) {
-    try { const file = CLR[kind]; if (!file) return false; if (!files.has(kind)) files.set(kind, await GL.loadAsync(`models/mtb2/${file}-m.glb?v=5`)); const R = await makeRider(E, file, false, copyOf(files.get(kind)), 0, true), L = new Set(); R.root.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) L.add(m); }); for (const m of L) if (!m.transparent) m.alphaHash = true;   /* (so he can fade; a full one is drawn as always) */
+    try { const file = CLR[kind]; if (!file) return false; if (!files.has(kind)) files.set(kind, await GL.loadAsync(`models/mtb2/${file}-m.glb?v=${X.modelV(file)}`)); const R = await makeRider(E, file, false, copyOf(files.get(kind)), 0, true), L = new Set(); R.root.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) L.add(m); }); for (const m of L) if (!m.transparent) m.alphaHash = true;   /* (so he can fade; a full one is drawn as always) */
       const f = { kind, R, cost: [trisOf(R, 1), trisOf(R, 2)], by: null, op: 1, fade(a) { if (f.op === a) return; f.op = a; for (const m of L) { m.userData.op0 ??= m.opacity; m.opacity = m.userData.op0 * a; } } }; R.root.visible = false; figs.push(f); return true; } catch (e) { console.warn('classmate', kind, e); return false; }
   }
-  CL.onMsg = (m) => { if (!m || typeof m !== 'object') return; if (m.near) N.word(m.near); if (m.kinds) want(m.kinds); };
-  MT.hello = () => CL.up({ mates: 1 }); MT.reset = () => { N.clear(); A = []; for (const f of figs) { f.by = null; f.R.root.visible = false; } TAG.show([]); if (FAR) { FAR.begin(); FAR.end(); } for (let i = 0; i < 3; i++) BL.hide(i); };
+  CL.onMsg = (m) => { if (!m || typeof m !== 'object') return; if (m.near) N.word(m.near); if (m.kinds) want(m.kinds); if (m.cheer) CH.say(m.cheer, m.rider); };
+  MT.hello = () => CL.up({ mates: 1 }); MT.reset = () => { N.clear(); A = []; for (const f of figs) { f.by = null; f.R.root.visible = false; } TAG.show([]); CH.clear(); clear(); for (let i = 0; i < 3; i++) BL.hide(i); };
 
   // ---------- where they ride: he has the middle, they have the two sides ----------
   MT.update = (dt, rdt) => {
@@ -66,13 +68,13 @@ export async function makeMates(E, X) {
 
   // ---------- after the game has placed and hidden them: fade, small figures, shades, names ----------
   MT.after = (quiet) => {
-    drawn = 0; if (FAR) FAR.begin(); const names = [], G = X.game, c = E.camera, me = S.st; c.updateMatrixWorld(); _w.copy(S.me.root.position); _w.y += 0.9; _w.project(c); const mx = (_w.x + 1) / 2 * innerWidth, my = (1 - _w.y) / 2 * innerHeight, big = 1.5 / Math.max(1, c.position.distanceTo(S.me.root.position)) * innerHeight / (2 * Math.tan(c.fov * Math.PI / 360));
+    drawn = 0; for (const Z of [FAR, MIDS]) if (Z) Z.begin(); CH.update(quiet || S.phase !== 'ride'); const names = [], G = X.game, c = E.camera, me = S.st; c.updateMatrixWorld(); _w.copy(S.me.root.position); _w.y += 0.9; _w.project(c); const mx = (_w.x + 1) / 2 * innerWidth, my = (1 - _w.y) / 2 * innerHeight, big = 1.5 / Math.max(1, c.position.distanceTo(S.me.root.position)) * innerHeight / (2 * Math.tan(c.fov * Math.PI / 360));
     A.forEach((m, i) => { const st = m.st; let on, P;
       if (m.full) { const R = m.fig.R; on = R.root.visible; P = R.root.position; m.fig.fade(m.a); drawn += on ? m.fig.cost[R.lv === 2 ? 1 : 0] : 0; }
-      else { P = m.P.position; const e = st.s - me.s, close = (S.phase === 'start' || (me.s < 16 && !me.fin)) && m.d < 9; m.fa = cl((m.fa ?? 1) + (close ? -0.1 : 0.06), 0, 1); on = !!FAR && m.fa > 0.02 && (S.phase === 'start' || me.fin || (e > -(S.cam ? S.cam.back : 6) - 1.5 && e < 150 && !G.atLens(E, st, m.A) && !G.before(E, st, m.A) && !G.alone(E, st, m.A) && !S.act.covers(P))); if (on) { m.B.scale.multiplyScalar((0.3 + 0.7 * m.a) * m.fa);   /* (right beside him at the start, seen from the side, only the full figures are good enough) */ FAR.put(m.rider, m.helm, m.B); drawn += 290; } }
+      else { P = m.P.position; m.mid = !!MIDS && P.distanceTo(c.position) < (m.mid ? MID.to + 4 : MID.to); const e = st.s - me.s, close = !m.mid && (S.phase === 'start' || (me.s < 16 && !me.fin)) && m.d < 9; m.fa = cl((m.fa ?? 1) + (close ? -0.1 : 0.06), 0, 1); on = !!(m.mid || FAR) && m.fa > 0.02 && (S.phase === 'start' || me.fin || (e > -(S.cam ? S.cam.back : 6) - 1.5 && e < 150 && !G.atLens(E, st, m.A) && !G.before(E, st, m.A) && !G.alone(E, st, m.A) && !S.act.covers(P))); if (on) { m.B.scale.multiplyScalar((0.3 + 0.7 * m.a) * m.fa);   /* (right beside him at the start, seen from the side, a far figure is not good enough) */ (m.mid ? MIDS : FAR).put(m.rider, m.helm, m.B); drawn += 290 + (m.mid ? MID.more : 0); } }
       m.seen = on; if (i < 3) { const d = dOf(st, st.s), y = T.inVoid(st.s) || S.big.gone(st.s) ? -99 : T.ride(st.s, d, st.bonus && !!T.fork(st.s)), h = T.heading(st.s), g = (T.ride(st.s + 0.6, d) - T.ride(st.s - 0.6, d)) / 1.2, b = T.bank(st.s); if (on) BL.set(i, P.x, y, P.z, 0.9 * m.a, Math.max(0, P.y - y), _n.set(-g * Math.sin(h) + b * Math.cos(h), 1, -g * Math.cos(h) - b * Math.sin(h)).normalize()); else BL.hide(i); }
       if (on && !quiet && m.a > 0.6 && m.d < LIMIT.names) { _v.set(P.x, P.y + 1.95, P.z).project(c); const x = (_v.x + 1) / 2 * innerWidth, y = (1 - _v.y) / 2 * innerHeight; if (_v.z < 1 && y > innerHeight * 0.17 && y < innerHeight * 0.86 && !(Math.abs(x - mx) < big * 0.55 && Math.abs(y - my) < big * 0.75)) names.push({ i: m.i, name: m.name, x, y, d: m.d }); }
-    }); for (let i = A.length; i < 3; i++) BL.hide(i); if (FAR) FAR.end(); TAG.show(names.sort((a, b) => a.d - b.d));
+    }); for (let i = A.length; i < 3; i++) BL.hide(i); for (const Z of [FAR, MIDS]) if (Z) Z.end(); TAG.show(names.sort((a, b) => a.d - b.d));
   };
   return MT;
 }

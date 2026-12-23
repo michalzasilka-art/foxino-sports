@@ -28,6 +28,9 @@ let game = 'mtb', oly = null, lastEnd = null;   // (lastEnd: the teacher's resul
 let code = '', myName = '', recon = false, helm = 0, seed = null;   // (seed: the round's, from the teacher's page: every phone gets the same right paths)   // (helm: this rider's helmet colour, from the teacher's page; 2026-12-06)
 // (22 Dec 2026, C1) ver 2 = the new version of the game (the teacher's page says so; for the Mountain Bike mtb2.js): one list of questions for the class (qs), its own state fields (KEEP2), and a phone that cannot start it says so (cantStart)
 let ver = 0, qs = null, bad = '';
+// (23 Dec 2026, C5) home first: the sentences he missed (from his game, after every one), then how the others ride (live, once a second with the places) and a cheer for each of them; after the end the class's results
+let missed = [], live = null, cheerAt = 0; const LV = new Map();
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), hints = (t) => esc(t).replace(/\(([^)]*)\)/g, '<i>($1)</i>'), clock = (x) => { const s = Math.round(x * 10) / 10, m = Math.floor(s / 60); return m ? `${m}:${(s - m * 60).toFixed(1).padStart(4, '0')}` : s.toFixed(1); };
 const show = (id) => { for (const s of ['join', 'wait', 'done']) $(s).hidden = s !== id; };
 // (2026-12-03) the race frame is never display:none: it draws under the waiting screen (so the scene is warm when START comes) and fades in
 const gameOn = (on) => { $('game').classList.toggle('off', !on); };
@@ -85,11 +88,11 @@ function attach(g) {
   g.on('packs', (m) => { if (!started) setPacks(m.packs); });
   g.on('n', (m) => setN(m.n || 1));
   g.on('helm', (m) => { helm = m.h | 0; post({ cls: 'helm', h: helm }); });   // (another rider on the same skin left or came: the frame repaints the helmet)
-  g.on('pos', (m) => { place = { p: m.p, n: m.n }; post({ cls: 'pos', p: m.p, n: m.n, d: m.d, i: m.i, l: m.l, k: m.k, j: m.j }); if (finished) renderDone(lastEnd); });
+  g.on('pos', (m) => { place = { p: m.p, n: m.n }; post({ cls: 'pos', p: m.p, n: m.n, d: m.d, i: m.i, l: m.l, k: m.k, j: m.j }); if (ver && m.w) live = m; if (finished) renderDone(lastEnd); });
   // (2026-12-03) the race is over: the whole class's 3D podium plays in the race frame (when this phone's rider got home; else the plain result page)
   g.on('end', (m) => { place = m.tplace ? { p: m.tplace, n: m.tn } : { p: m.place, n: m.n };   /* (a team game: the team's place among the teams) */ lastEnd = m; const home = finished; if (m.oly) setOly(m.oly); if (ver && started && !home && lastSt && lastSt.fin && Array.isArray(m.list)) return;   /* (the last one home is still rolling out: the podium comes when his game says it is finished) */ finished = true; renderDone(m);
     if (home && started && Array.isArray(m.list) && (m.game || 'mtb') === 'mtb') { for (const s of ['join', 'wait', 'done']) $(s).hidden = true; gameOn(true); post({ cls: 'podium', list: m.list, me: pid }); } else { show('done'); gameOn(false); } });
-  g.on('again', (m) => { lastEnd = null; if (m.seed != null) seed = m.seed >>> 0; if (GAMES[m.game]) { game = m.game; ver = m.ver | 0; } qs = null; started = false; finished = false; wantGo = false; place = null; show('wait'); renderNext(); gameOn(false); setPacks(m.packs, true); });
+  g.on('again', (m) => { lastEnd = null; missed = []; live = null; if (m.seed != null) seed = m.seed >>> 0; if (GAMES[m.game]) { game = m.game; ver = m.ver | 0; } qs = null; started = false; finished = false; wantGo = false; place = null; show('wait'); renderNext(); gameOn(false); setPacks(m.packs, true); });
   g.onLost(() => { if (G !== g) return; G = null; reconnect(); });
 }
 function setN(n) { $('waitN').textContent = `${n} player${n === 1 ? '' : 's'}`; }
@@ -129,7 +132,7 @@ function setPacks(ids, force = false) {
   if (force || (ver ? !loadedPacks : key !== loadedPacks)) {   /* (ver: the questions come with START, so new words need no new game) */ loadedPacks = key; loadFrame(); }
 }
 function loadFrame() {
-  if (ver) { lastSt = null; sentSt = {}; }
+  if (ver) { lastSt = null; sentSt = {}; missed = []; live = null; }
   frameReady = false; bad = ''; $('waitLoad').textContent = GAMES[game].load; retry(false); sendLd(); if (ver) { let gl = null; try { const c = document.createElement('canvas'); gl = c.getContext('webgl2') || c.getContext('webgl'); const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { /* none */ } watch(); if (!gl) { $('game').src = 'about:blank'; cantStart('no 3D pictures'); return; } }
   $('game').src = `${GAMES[game].url({ rider, helm, ver, seed: seed != null ? `&seed=${seed}` : '' })}&pid=${pid}${BOT ? `&bot=${encodeURIComponent(BOT)}` : ''}${Q.get('botms') ? `&botms=${+Q.get('botms') | 0}` : ''}&t=${Date.now()}`;
 }
@@ -169,6 +172,7 @@ addEventListener('message', (e) => {
   if (e.source !== $('game').contentWindow) return; const m = e.data; if (!m || typeof m !== 'object') return;
   if (m.cls === 'ready') { frameReady = true; bad = ''; retry(false); $('waitLoad').textContent = GAMES[game].ok; sendLd(); goIfReady(); }
   else if (m.cls === 'up') { if (G) G.send({ type: 'up', m: m.m }); }   /* (the sport's own message to its broadcast) */
+  else if (m.cls === 'missed') { if (Array.isArray(m.list)) missed = m.list; }
   else if (m.cls === 'fail') cantStart(m.why);
   else if (m.cls === 'podiumOver') { if (lastEnd) { show('done'); gameOn(false); } }
   else if (m.snow === 'state' && m.st) { lastSt = m.st; if (G && (performance.now() - lastSend > 240 || m.st.fin)) sendState(); }
@@ -176,7 +180,34 @@ addEventListener('message', (e) => {
   else if (m.fugio === 'leave') { if (G) G.close(); G = null; started = false; gameOn(false); show('join'); $('err').textContent = 'You left the game. Join again with the code.'; $('codeRow').hidden = false; }
 });
 function renderDone(end) {
+  $('done').classList.toggle('rich', !!ver); $('cards').hidden = !ver; if (ver) { renderHome(end); return; }
   const p = place; $('donePlace').innerHTML = p ? `P${p.p}<small> / ${p.n}</small>` : '';
   if (end) { const team = end.team != null; $('doneTitle').textContent = end.bench ? 'NEXT TIME YOU PLAY FIRST!' : p && p.p === 1 ? (team ? 'YOUR TEAM WON!' : 'YOU WON!') : team && end.tn === 2 ? 'GREAT MATCH!' : p && p.p ? `${team ? 'YOUR TEAM: ' : ''}${p.p}${['ST', 'ND', 'RD'][p.p - 1] || 'TH'} PLACE!` : game === 'mtb' ? 'RACE OVER!' : 'WELL DONE!';   /* (2026-12-07: "GAME OVER!" for everyone but the winner was a sad end for a class game: the place, as a cheer) */ $('doneStats').innerHTML = `${end.time != null ? `<span>${(+end.time).toFixed(1)} s</span>` : ''}${end.right != null && (end.asked || game === 'mtb') ? `<span>${end.right}/${end.asked || 12} right</span>` : ''}${end.pts != null ? `<span>${end.pts} point${end.pts === 1 ? '' : 's'}</span>` : ''}`; $('doneMsg').textContent = end.top && end.top.length && !team ? `Podium: ${end.top.join(', ')}` : 'Look at the big screen.'; }
   else { $('doneTitle').textContent = 'FINISHED!'; $('doneMsg').textContent = ver ? 'The others are still riding. Your place can still change: the clock stops while you read.' : 'Look at the big screen: the others are still playing.'; }
 }
+
+// ---------- home in a new game ----------
+function renderHome(end) {
+  const p = place, mine = end && end.list ? end.list.find((x) => x.id === pid) : null, at = live ? live.i : -1, time = mine ? mine.time : live && live.t[at] ? live.t[at] : lastSt && lastSt.fin ? lastSt.finT : null, own = mine ? mine.own : live && live.o[at], out = live && !end ? live.t.filter((t) => !t).length : 0;
+  const right = end && end.right != null ? end.right : lastSt ? lastSt.right : null, asked = end && end.asked ? end.asked : lastSt ? lastSt.asked : 0;
+  $('donePlace').innerHTML = p && p.p ? `P${p.p}<small> / ${p.n}</small>` : '';
+  $('doneTitle').textContent = !end ? 'FINISHED!' : p && p.p === 1 ? 'YOU WON!' : p && p.p ? `${ORD(p.p).toUpperCase()} PLACE!` : 'RACE OVER!';
+  $('doneStats').innerHTML = `${time ? `<span${own ? ' class="own"' : ''}>${clock(+time)}</span>` : ''}${right != null && asked ? `<span>${right}/${asked} right</span>` : ''}`;
+  $('doneMsg').textContent = end ? (own === 'again' ? 'Your phone was loaded again, so your clock went on.' : own ? 'You started later, with a clock of your own.' : 'Look at the big screen!') : out ? `${out} still riding: your place can change. The clock stops while they read.` : 'Everybody is home. Look at the big screen!';
+  // what he missed: the first card, so the time until the last one is home is worth something
+  const key = `${missed.length}|${asked}`; $('learnK').parentNode.hidden = !missed.length && right != null && right < asked;   // (his list got lost: say nothing, not "you missed nothing")
+  if ($('learn').dataset.k !== key) { $('learn').dataset.k = key; $('learnK').textContent = missed.length ? 'LEARN THESE' : 'WELL DONE!'; $('learn').className = missed.length ? '' : 'none'; $('learn').innerHTML = missed.length ? missed.map(([a, w, b]) => `<li>${hints(a)}<b>${esc(w)}</b>${hints(b)}</li>`).join('') : `<li>${asked ? 'You missed nothing!' : 'No questions this time.'}</li>`; }
+  renderLive(end);
+}
+// the others: whoever still rides comes first, with a bar that shows how far, and GO!; below them those who are home, with their times. Each keeps his row, so a tap never hits the wrong one
+function renderLive(end) {
+  const L = end && Array.isArray(end.list) ? end.list.map((x, i) => ({ id: x.id, name: x.name, rider: x.rider, place: x.place || i + 1, time: x.time, own: x.own, me: x.id === pid, end: true })) : live ? live.w.map((name, i) => ({ id: `j${live.j[i]}`, j: live.j[i], name, rider: live.k[i], place: i + 1, p: live.d[i], time: live.t[i], own: live.o[i], me: i === live.i })) : [];
+  $('liveCard').hidden = !L.length; if (!L.length) return; const out = L.filter((x) => !x.end && !x.time).length; $('liveK').textContent = end ? 'RESULTS' : out ? `STILL RIDING: ${out}` : 'ALL HOME!'; if (!L.some((x) => LV.has(x.id))) { LV.clear(); $('live').textContent = ''; }
+  const seen = new Set(); L.sort((a, b) => (!a.end && !a.time ? 0 : 1) - (!b.end && !b.time ? 0 : 1) || a.place - b.place).forEach((x, i) => {
+    seen.add(x.id); let r = LV.get(x.id); if (!r) { const el = document.createElement('div'); el.innerHTML = '<em></em><i></i><span><b></b><u><s></s></u></span><strong></strong><button type="button">GO!</button>'; $('live').appendChild(el); LV.set(x.id, r = { el }); [r.em, r.pic, r.nm, r.t, r.go] = el.children; r.b = r.nm.children[0]; r.bar = r.nm.children[1].firstChild; }
+    const ride = !x.end && !x.time; r.el.className = `lv${ride ? ' ride' : ''}${x.me ? ' me' : ''}${x.own ? ' own' : ''}`; r.el.style.order = i; r.em.textContent = x.place; r.b.textContent = x.name; if (r.k !== x.rider) { r.k = x.rider; r.pic.style.backgroundImage = `url(/sports/snow/ui/mtb/head-${NAMES[x.rider] ? x.rider : 'fox'}.webp)`; } if (ride) r.bar.style.width = `${Math.round((x.p || 0) * 100)}%`; r.t.textContent = ride ? '' : x.time ? clock(+x.time) : '–'; r.go.hidden = !ride || x.me; r.go.dataset.j = x.j ?? ''; r.go.setAttribute('aria-label', `Cheer for ${x.name}`); });
+  for (const [id, r] of LV) if (!seen.has(id)) { r.el.remove(); LV.delete(id); }
+  if (end && $('live').dataset.end !== '1') { const me = L.find((x) => x.me), r = me && LV.get(me.id), B = $('live'); if (r) requestAnimationFrame(() => { B.scrollTop = r.el.offsetTop - B.offsetTop - (B.clientHeight - r.el.offsetHeight) / 2; }); } $('live').dataset.end = end ? '1' : '';   // (his own row in the middle when the results come)
+}
+// a cheer goes to the big screen and to the rider's phone; one every 0.8 s is enough
+$('live').addEventListener('click', (e) => { const b = e.target.closest('button'), t = performance.now(); if (!b || !b.dataset.j || !G || t - cheerAt < 800) return; cheerAt = t; try { G.send({ type: 'up', m: { cheer: +b.dataset.j } }); } catch (x) { return; } b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); });
