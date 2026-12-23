@@ -83,14 +83,14 @@ function shapes(root, kindOf) {
   const L2 = L[far].main.reduce((n, e) => n + (e.m.geometry.index ? e.m.geometry.index.count : e.m.geometry.attributes.position.count) / 3, 0), all = join([...L[far].main, ...TOPS.flatMap((k, i) => (L[far][k] || L[0][k]).map((e) => ({ ...e, top: i + 1 })))]); L.length = 2; if (!L[1].main) L[1] = L[0]; const R = L.map((o) => Object.fromEntries(Object.entries(o).map(([k, l]) => [k, join(l)]))); R.armL = at('armL'); R.armR = at('armR'); R.far = all; R.tops = TOPS; R.farTris = L2; return R;
 }
 
-export function makeBips({ scene, W = null, low = false, old = indoors(), model = MODEL, max = MAX, near: dNear = 5, mid: dMid = low ? 8 : 13, many = low ? 1 : 3, cull = true, lenses = 2 } = {}) {
+export function makeBips({ scene, W = null, low = false, old = indoors(), model = MODEL, max = MAX, near: dNear = 4, mid: dMid = low ? 8 : 13, many = low ? 1 : 2, cull = true, lenses = 2 } = {}) {
   const LOOK = old ? OLD : NEW;   // many = at most so many of them in the finest shape at once before one lens; cull: false = they are drawn also where the lens did not look when update() was called (tests that move the lens)
   const ROOT = new THREE.Group(); ROOT.name = 'bips'; scene.add(ROOT); const mat = dress(LOOK.material('shell', { mixed: true, vertexColors: true, own: 1, keep: 1, self: old ? 1.25 : 1, ...(old ? {} : { glow: 1.35 }) })), dep = dress(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), true), PACK = [], L = [], HALF = [], CAMS = [], FR = new THREE.Frustum(), FM = new THREE.Matrix4(), BS = new THREE.Sphere(); let SHAPE = null, SHADE = null, T = 0, NO = 0;
   const half = (i) => ({ i, S: [0, 1].map((l) => Object.fromEntries(Object.entries(SHAPE[l]).map(([k, g]) => [k, pack(g, i)]))), far: pack(SHAPE.far, i), close: 0 });
   // every lens has its own set (HALF): what it does not see is not drawn there, near and far are counted from this lens; the shadow is thrown by the coarse shape alone (SHADE)
   const pack = (g0, own) => {
     const g = new THREE.InstancedBufferGeometry(), p = { g, n: 0, a: [] }; for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); g.setIndex(g0.index); for (const k of 'ABCDEFG') { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('i' + k, a); p.a.push(a); } g.instanceCount = 1; p.a[1].array[2] = 1;   /* (the first picture draws one of size zero of each: the warm-up) */
-    const m = new THREE.Mesh(g, mat); m.customDepthMaterial = dep; m.frustumCulled = false; m.receiveShadow = false; m.raycast = () => {}; m.castShadow = own < 0; ROOT.add(m); p.m = m; PACK.push(p);
+    const m = new THREE.Mesh(g, mat); m.customDepthMaterial = dep; m.frustumCulled = false; m.receiveShadow = false; m.raycast = () => {}; m.castShadow = own < 0; m.userData.sh = 1;   /* (sports/look.js switches shadows on for every mesh once, unless it says sh = 1) */ ROOT.add(m); p.m = m; PACK.push(p);
     if (own < 0) { m.onBeforeRender = () => { g.instanceCount = p.warm ? 1 : 0; }; m.onBeforeShadow = () => { g.instanceCount = p.n; }; m.onAfterShadow = () => { g.instanceCount = 0; }; } else m.onBeforeRender = (r, sc, cam) => { g.instanceCount = whose(cam) === own ? (p.warm ? Math.max(1, p.n) : p.n) : 0; };
     return p;
   };
