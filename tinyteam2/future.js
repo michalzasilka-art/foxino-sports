@@ -99,7 +99,7 @@ void main() {
   else {
     float sh = getShadowMask(), sun = max(0.0, (nl + 0.12) / 1.12), lit = sh * smoothstep(-0.05, 0.25, nl), fr = pow(1.0 - nv, 4.0), gloss = 0.0, soft = 0.3, cloud = texture2D(tGrain, vWp.xz * 0.021 + vWp.y * 0.013).g;
     vec3 L = mix(uGndL, uSkyL, 0.5 + 0.5 * Nw.y) + uPlC * 0.16 * max(0.0, dot(Nw, uPlD)) + uSunC * sun * sh;
-    if (uPure > 0.0) L = mix(L, vec3(max(0.62, dot(L, vec3(0.3, 0.55, 0.15)))), 0.8 * uPure);
+    if (uPure > 0.0) L = mix(L, vec3(max(0.62, dot(L, vec3(0.3, 0.55, 0.15)))), 0.92 * uPure);
     if (kd == 1.0 || kd == 11.0) { base *= mix(vec3(1.02, 0.995, 0.985), vec3(0.90, 0.95, 1.08), pow(1.0 - nv, 1.6)); gloss = 0.065 + 0.44 * fr; soft = 0.20; }
     else if (kd == 2.0) { base *= 1.0 + 0.10 * (nv - 0.5); gloss = 0.07 + 0.42 * fr; soft = 0.13; }
     else if (kd == 3.0) { gloss = 0.075 + 0.62 * fr; soft = 0.07; }
@@ -116,7 +116,7 @@ void main() {
     #endif
     if (kd == 4.0) { vec3 an = abs(vLn); float st = texture2D(tGrain, (an.y > 0.7 ? vLp.xz : vec2(vLp.x + vLp.z, vLp.y)) * vec2(0.11, 1.7)).r - 0.5; vec3 rm = pic(normalize(R + vec3(0.0, st * 0.22, 0.0)), 0.30, sh); rm = mix(rm, vec3(dot(rm, vec3(0.3, 0.55, 0.15))), 0.45); col = base * (rm * (0.52 + 0.45 * fr) + L * 0.46); }
     else if (kd == 8.0) { float a = clamp(0.10 + 0.62 * fr, 0.0, 1.0); col = base * L * a + pic(R, 0.05, sh) * (0.05 + 0.50 * fr); diffuseColor.a = a; }
-    else { col = base * L * (1.0 - gloss); if (gloss > 0.0) { vec3 rf = 0.62 * pic(R, soft, lit) + 0.38 * pic(R, 0.045, lit); rf = rf * (1.0 - mir.a) + mir.rgb; col += rf * gloss; } col += base * (uSelf - 1.0); }
+    else { col = base * L * (1.0 - gloss); if (gloss > 0.0) { vec3 rf = 0.62 * pic(R, soft, lit) + 0.38 * pic(R, 0.045, lit); rf = rf * (1.0 - mir.a) + mir.rgb; rf = mix(rf, vec3(dot(rf, vec3(0.3, 0.55, 0.15))), 0.7 * uPure); col += rf * gloss * (1.0 - 0.35 * uPure); } col += base * (uSelf - 1.0); }
     col = tone(col + emissive);
   }
   #ifdef USE_FOG
