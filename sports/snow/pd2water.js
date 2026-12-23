@@ -81,9 +81,12 @@ export function makeWater(E, C, o = {}) {
       const B = U.uBig.value; if (B.w > 0.001) { const q = Math.hypot(x - B.x, z - B.y) - B.z; h += B.w * Math.exp(-q * q / 22) - 0.3 * B.w * Math.exp(-(q - 7.5) * (q - 7.5) / 22); } return h; },
     // the big wave of the glacier: a ring that runs out from (x, z), r metres wide by now, h high
     ring(x, z, r, h) { U.uBig.value.set(x, z, r, h); },
-    update(dt, cam) { U.uT.value += dt; cam.getWorldDirection(f); mesh.position.set(cam.position.x, 0, cam.position.z); if (f.x * f.x + f.z * f.z > 1e-4) mesh.rotation.y = Math.atan2(f.x, f.z); const l = Math.hypot(f.x, f.z) || 1; mesh.position.x -= f.x / l * 1.5; mesh.position.z -= f.z / l * 1.5; mesh.updateMatrixWorld();
+    // the fan stands before the lens. Also at the moment of drawing: the engine moves the lens after update(), at a cut the water would come one picture late
+    place(cam) { cam.getWorldDirection(f); mesh.position.set(cam.position.x, 0, cam.position.z); if (f.x * f.x + f.z * f.z > 1e-4) mesh.rotation.y = Math.atan2(f.x, f.z); const l = Math.hypot(f.x, f.z) || 1; mesh.position.x -= f.x / l * 1.5; mesh.position.z -= f.z / l * 1.5; mesh.updateMatrixWorld(); },
+    update(dt, cam) { U.uT.value += dt; W.place(cam);
       for (let i = 0; i < NBOAT; i++) { const b = W.boats[i]; if (b && b.on !== false) { U.uB.value[i].set(b.x, b.z, S(b.a), Math.cos(b.a)); U.uBv.value[i] = Math.max(0, Math.min(1, b.v / 8)); U.uBh.value[i].set(b.y || 0, Math.sin(b.pitch || 0)); } else U.uB.value[i].set(0, -9999, 0, 1); } },
   };
+  mesh.onBeforeRender = (r, s, cam) => { if (cam.isPerspectiveCamera) W.place(cam); };
   return W;
 }
 

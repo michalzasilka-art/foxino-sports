@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="class.css?v=7">
+<link rel="stylesheet" href="class.css?v=8">
 </head>
 <body class="phone">
 <!-- a student's phone: join with the code, wait for START, ride (the race in the frame), see the place -->
@@ -55,8 +55,13 @@
   <div class="stats" id="doneStats"></div>
   <p class="msg" id="doneMsg">Look at the big screen: the others are still playing.</p>
   <p class="olyMe" id="olyMe2" hidden></p>
+  <!-- (23 Dec 2026, C5) the new games: the sentences this student missed, and how the others ride, with a cheer -->
+  <div class="cards" id="cards" hidden>
+    <div class="panel learn"><p class="k" id="learnK">LEARN THESE</p><ol id="learn"></ol></div>
+    <div class="panel live" id="liveCard" hidden><p class="k" id="liveK">STILL RIDING</p><div id="live"></div></div>
+  </div>
 </section>
 
-<script type="module" src="play.js?v=13"></script>
+<script type="module" src="play.js?v=14"></script>
 </body>
 </html>

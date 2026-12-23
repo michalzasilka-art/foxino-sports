@@ -5,6 +5,7 @@
 //   poolOf(kinds, own, { fox: 1 }) → up to three figures worth loading, most wanted first          const tags = makeTags(); tags.show([{ i, name, x, y }])
 // A word is old when it arrives (phone, board, phone: a quarter of a second or more), so he is drawn where he must be by now: on at his speed, but never past the next question, for there he
 // stops to read. When his words stop he rides on for a moment and fades out; nobody ever stands about as a statue.
+//   const CH = makeCheers((rider) => url);  CH.say(name, rider)        a classmate at home cheers for him (23 Dec 2026, C5)      CH.update(quiet) once a frame: quiet = a question is open, then it waits
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
 export const NEAR = { n: 3, every: 0.5, back: 12, ahead: 70, stale: 2200, trip: 90, keep: 7 };   // (stale: ms without a word, then he fades; trip: ms from the board to the phone; keep: metres by which a new one has to be nearer)
 
@@ -31,6 +32,14 @@ export function makeNear(o) {
     return [...M.values()].filter((m) => m.s != null && m.a > 0);
   };
   return N;
+}
+
+// "Ben: GO!" from somebody who is home: one at a time in the lower left corner, never while a question is open, and at most the two newest wait. Whoever cheers again and again is shown once
+export function makeCheers(head) {
+  if (!document.getElementById('clsChCss')) { const st = document.createElement('style'); st.id = 'clsChCss'; st.textContent = '.cls-cheer { position: fixed; left: calc(12px + env(safe-area-inset-left, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 7; pointer-events: none; display: flex; align-items: center; gap: .4em; font: 400 clamp(17px, 4.6vmin, 30px)/1 "Lilita One", Nunito, sans-serif; padding: .16em .7em .22em .2em; border-radius: 1.2em; color: #14102e; background: #fff; box-shadow: 0 0 0 3px #14102e; white-space: nowrap; opacity: 0; transform: translateX(-120%); transition: transform .28s cubic-bezier(.2, 1.3, .4, 1), opacity .15s; } .cls-cheer.on { opacity: 1; transform: none; } .cls-cheer i { width: 1.6em; height: 1.6em; border-radius: 50%; background: #ffc928 center/cover no-repeat; } .cls-cheer b { font-weight: 400; color: #e8263a; }'; document.head.appendChild(st); }
+  const el = document.createElement('div'); el.className = 'cls-cheer'; el.innerHTML = '<i></i><span></span><b>GO!</b>'; document.body.appendChild(el); let Q = [], off = 0;
+  return { el, say(name, rider) { name = String(name || '').slice(0, 12); Q = Q.filter((x) => x.name !== name).slice(-1); Q.push({ name, rider, at: performance.now() }); }, clear() { Q = []; off = 0; el.classList.remove('on'); },
+    update(quiet) { const t = performance.now(); if (quiet) { if (off) { off = 0; el.classList.remove('on'); } return; } if (off && t > off) { off = 0; el.classList.remove('on'); el.dataset.t = t; } if (off || t - (+el.dataset.t || 0) < 400) return; Q = Q.filter((x) => t - x.at < 9000); const c = Q.shift(); if (!c) return; el.children[0].style.backgroundImage = `url(${head(c.rider)})`; el.children[1].textContent = c.name + ':'; off = t + 1900; el.classList.add('on'); } };
 }
 
 // the names over them: small, never more than three, gone at once when a question is up
