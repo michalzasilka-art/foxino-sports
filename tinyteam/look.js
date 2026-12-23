@@ -11,6 +11,7 @@
 //               MAG.carry(i, { x, y, z, r, color, k })            up to 4 lights that move (0, 1 = the two players, 2, 3 = things)
 //               MAG.room('garden', 1.2)                           another room of the table, faded in 1.2 s (the core's E.room only sets the sky's side)
 // GLOW          MAG.glow({ x, y, z, size, color, kind })  -> G    a small light picture: kind 'halo' | 'spark' (four points) | 'fly' (a firefly) | 'flame' | 'dust' | 'star' | 'bubble'. All together one drawing
+//                                                                 (a glow fades out when the lens is right at it, so none of them can fill the picture)
 //               MAG.flies(n, { x, y, z, w, h, d }, color) · MAG.dust(n, box) · MAG.beam({ x, z, w, d, h })     fireflies, dust in the moonlight, a moonbeam
 //               MAG.puff(at, { n, color, size, up }) · MAG.trail({ width, color }) -> { add(x, y, z, dt) }        sparks that fly off, a line of light behind a wheel or a foot
 //               MAG.who(points)  every frame: where the players are (for wake) · MAG.update(dt)
@@ -20,7 +21,7 @@
 // SCREENS       CSS = the look of cards, buttons and pills (dark glass with a thin gold line): classes mg-glass, mg-paper, mg-btn
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { paint as shade, roundBox } from '/sports/toy/toykit.js?v=4';
-import { ROOMS } from './rooms.js?v=2';
+import { ROOMS } from './rooms.js?v=3';
 export { roundBox, ROOMS };
 
 const C3 = (c) => new THREE.Color(c), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
@@ -190,7 +191,7 @@ const GV = `attribute vec4 aA, aB, aC; uniform float uTime, uFogN, uFogF; varyin
     else if (k < 3.5) { q.y *= 1.0 + 0.10 * sin(t * 11.0 + ph * 9.0); q.x += (q.y + 0.5) * (q.y + 0.5) * 0.10 * sin(t * 7.0 + ph * 30.0); w = 0.93 + 0.07 * sin(t * 13.0 + ph * 50.0); }
     else if (k > 5.5) { p += vec3(sin(t * 0.7 + ph * 40.0) * 0.5, sin(t * 0.5 + ph * 23.0), cos(t * 0.6 + ph * 31.0) * 0.5) * am; q *= 1.0 + 0.025 * sin(t * 4.0 + ph * 30.0) * vec2(1.0, -1.0); }
     else if (k < 4.5) { p.y -= mod(t * 0.35 + ph * am, max(am, 0.01)); p.x += sin(t * 0.4 + ph * 50.0) * 0.7; p.z += cos(t * 0.3 + ph * 70.0) * 0.7; w = 0.5 + 0.5 * sin(t + ph * 90.0); }
-    vec4 mv = viewMatrix * vec4(p, 1.0); float dist = -mv.z; mv.xyz += normalize(-mv.xyz) * aC.w; mv.xy += q * s; vC = aB.rgb * w * (1.0 - 0.85 * smoothstep(uFogN, uFogF * 1.15, dist)); gl_Position = projectionMatrix * mv; }`;
+    vec4 mv = viewMatrix * vec4(p, 1.0); float dist = -mv.z; mv.xyz += normalize(-mv.xyz) * aC.w; mv.xy += q * s; vC = aB.rgb * w * (1.0 - 0.85 * smoothstep(uFogN, uFogF * 1.15, dist)) * smoothstep(0.3 * aA.w + 0.3, 0.8 * aA.w + 1.0, dist); gl_Position = projectionMatrix * mv; }`;
 const GF = `uniform float uRaw; varying vec2 vU; varying vec3 vC; varying float vK;
   void main() { float r = length(vU), a = 0.0; bool fl = vK > 2.5 && vK < 3.5; vec3 c = vC; if (r > 1.0 && !fl) discard; float e = 1.0 - r;
     if (vK < 0.5) { a = e * e; a = a * a * (0.55 + 0.75 * e); }
@@ -241,7 +242,7 @@ export function makeMagic(E, { area = { x: -60, z: -60, w: 120, d: 120, y: 0 }, 
   const setLight = (t) => { for (const k of COL) now[k] = (now[k] || new THREE.Color()).copy(from[k]).lerp(to[k], t); for (const k of NUM) now[k] = from[k] + (to[k] - from[k]) * t; SU.uTop.value.copy(now.sky0); SU.uMid.value.copy(now.sky1); SU.uHor.value.copy(now.sky2); SU.uStar.value = now.stars; SU.uCloud.value = now.clouds; LIGHT.uAmbU.value.copy(now.amb0).multiplyScalar(0.62); LIGHT.uAmbD.value.copy(now.amb1).multiplyScalar(0.62); LIGHT.uMoon.value.copy(now.moonC).multiplyScalar(now.moon); LIGHT.uEdge.value.copy(now.moonC); LIGHT.uGold.value.copy(now.gold); LIGHT.uLampC.value.copy(now.lamp); GU.uFogN.value = now.near; GU.uFogF.value = now.far; };
   setLight(1); use(); const PL = [];
 
-  const MAG = { root, lamps, sky, low, onWake: null, air: 1, get now() { return now; }, get at() { return cur.name; }, glow, use, get count() { return n; },
+  const MAG = { root, lamps, sky, low, onWake: null, air: 1, dim: 1, get now() { return now; }, get at() { return cur.name; }, glow, use, get count() { return n; },
     lamp(o) { const r = o.r ?? 8, L = { x: o.x, z: o.z, rx: o.rx ?? r, rz: o.rz ?? r, yaw: o.yaw || 0, c: C3(o.color ?? now.lamp), k: o.k ?? 1, on: o.wake ? 0.12 : 1, wake: o.wake || 0, win: !!o.win, with: o.with || [], base: (o.with || []).map((g) => g.k) }; if (L.wake) L.with.forEach((g, i) => g.set(L.base[i] * 0.2)); if (lamps.length < LMAX) lamps.push(L); dirty = true; return L; },
     window(o) { return MAG.lamp({ x: o.x, z: o.z, rx: (o.w || 14) / 2, rz: (o.d || 24) / 2, yaw: o.yaw || 0, k: o.k ?? 1, win: true }); },
     carry(i, o) { const v = LIGHT.uMv.value[i], c = LIGHT.uMvC.value[i]; if (!o) { c.set(0, 0, 0); return; } v.set(o.x, o.y, o.z, o.r ?? 7); c4.set(o.color ?? now.lamp); c.set(c4.r, c4.g, c4.b).multiplyScalar(o.k ?? 1); },
@@ -261,7 +262,7 @@ export function makeMagic(E, { area = { x: -60, z: -60, w: 120, d: 120, y: 0 }, 
     dirty() { dirty = true; },
     sleep() { for (const L of lamps) if (L.wake) { L.awake = false; L.on = 0.12; L.with.forEach((g, i) => g.set(L.base[i] * 0.2)); } dirty = true; },
     update(dt) {
-      LIGHT.uRaw.value = E.post && E.post.GFX.level === 0 ? 1 : 0; LIGHT.uTime.value += dt; const t = LIGHT.uTime.value; LIGHT.uFlick.value = 1 + 0.028 * Math.sin(t * 7.1) * Math.sin(t * 3.7) + 0.015 * Math.sin(t * 13.3); if (ft < 1) { ft = Math.min(1, ft + dt / fd); setLight(ft * ft * (3 - 2 * ft)); }
+      LIGHT.uRaw.value = E.post && E.post.GFX.level === 0 ? 1 : 0; LIGHT.uTime.value += dt; const t = LIGHT.uTime.value; LIGHT.uFlick.value = MAG.dim * (1 + 0.028 * Math.sin(t * 7.1) * Math.sin(t * 3.7) + 0.015 * Math.sin(t * 13.3)); if (ft < 1) { ft = Math.min(1, ft + dt / fd); setLight(ft * ft * (3 - 2 * ft)); }
       if (E.scene.fog) { E.scene.fog.near = GU.uFogN.value = now.near * MAG.air; E.scene.fog.far = GU.uFogF.value = now.far * MAG.air; E.scene.fog.color.copy(now.haze); } E.fogColor = now.haze.getHex(); aim();
       for (const L of lamps) if (L.wake) { if (!L.awake) for (const p of PL) if (Math.hypot(p.x - L.x, p.z - L.z) < L.wake) { L.awake = true; if (MAG.onWake) MAG.onWake(L); break; } if (L.awake && L.on < 1) { L.on = Math.min(1, L.on + dt / 0.9); const k = 0.2 + 0.8 * L.on; L.with.forEach((g, i) => g.set(L.base[i] * k)); dirty = true; } }
       sparks.forEach((s, i) => { if (s.t >= 1) return; s.t += dt / s.d; s.vy -= 3.2 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; const G = spG[i]; if (s.t >= 1) { G.k = 0; G.move(0, -999, 0, 0); } else { G.k = 1.2 * (1 - s.t * s.t); G.move(s.x, s.y, s.z, s.s); } });
@@ -294,8 +295,8 @@ export function makeNight(E, { low = false, fx = null } = {}) {
 const spot = (o, y) => ({ x: o.x || 0, y: (o.y || 0) + y * (o.s ?? 1), z: o.z || 0 });
 const shine = (o, at, q) => { const M = o.MAG; if (!M) return null; const col = o.light ?? q.light ?? 0xffb45c, s = o.s ?? 1, g = [M.glow({ ...at, size: (q.halo ?? 5) * s, color: col, k: (q.hk ?? 0.55) * (o.k ?? 1), pull: (q.pull ?? 0.8) * s })]; if (q.flame) g.push(M.glow({ ...at, size: q.flame * s, color: 0xff8a2a, kind: 'flame', k: 1.5, pull: 0.12 * s, speed: 0.8 })); return M.lamp({ x: at.x, z: at.z, r: o.r ?? q.r ?? 10, color: col, k: (o.k ?? 1) * (q.k ?? 1.5), wake: o.wake, with: g }); };
 export function lantern(C, o = {}) {   // an old brass lantern, 2.6 high
-  const c = o.color ?? 0xb07a34; C.in({ x: o.x, y: o.y, z: o.z, yaw: o.yaw, s: o.s }, () => { C.cyl({ r: 0.72, r2: 0.62, h: 0.26, n: 8, color: c, k: 'brass' }); C.cyl({ y: 0.26, r: 0.46, r2: 0.46, h: 1.05, n: 8, b: 0.05, color: 0xffc070, grad: 0, k: 'lampglass' }); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; C.cyl({ x: Math.cos(a) * 0.54, z: Math.sin(a) * 0.54, y: 0.2, r: 0.05, h: 1.18, n: 4, b: 0.01, color: c, k: 'brass' }); } C.turn({ y: 1.32, pts: [[0.7, 0], [0.62, 0.12], [0.3, 0.42], [0.16, 0.5], [0.16, 0.62], [0, 0.64]], n: 8, color: c, k: 'brass' }); C.add(new THREE.TorusGeometry(0.2, 0.035, 4, 10), { y: 2.12, color: c, k: 'brass' }); });
-  return shine(o, spot(o, 0.8), { halo: 6, r: 11, k: 1.55 }); }
+  const c = o.color ?? 0xb07a34; C.in({ x: o.x, y: o.y, z: o.z, yaw: o.yaw, s: o.s }, () => { C.cyl({ r: 0.72, r2: 0.62, h: 0.26, n: 8, color: c, k: 'brass' }); C.turn({ y: 0.26, pts: [[0.46, 0], [0.46, 1.05]], n: 8, color: 0xffc070, grad: 0, k: 'lampglass' }); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; C.box({ x: Math.cos(a) * 0.54, z: Math.sin(a) * 0.54, y: 0.2, w: 0.09, d: 0.09, h: 1.18, hard: 1, color: c, k: 'brass' }); } C.turn({ y: 1.32, pts: [[0.7, 0], [0.62, 0.12], [0.3, 0.42], [0.16, 0.5], [0.16, 0.62], [0, 0.64]], n: 8, color: c, k: 'brass' }); C.add(new THREE.TorusGeometry(0.2, 0.035, 4, 10), { y: 2.12, color: c, k: 'brass' }); });
+  return shine(o, spot(o, 0.8), { halo: 6, r: 11, k: 1.55, pull: 2.4 }); }
 export function candle(C, o = {}) {   // a candle in a brass dish; h = how tall, w = its radius
   const h = o.h ?? 2.2, w = o.w ?? 0.5, c = o.color ?? 0xf0d9b0; C.in({ x: o.x, y: o.y, z: o.z, yaw: o.yaw, s: o.s }, () => { if (o.dish !== false) C.turn({ pts: [[0, 0], [w * 1.7, 0], [w * 2.3, 0.22], [w * 2.2, 0.3], [w * 1.6, 0.14], [0, 0.14]], n: 12, color: 0xa8752e, k: 'brass' }); C.turn({ y: 0.12, pts: [[w * 1.06, 0], [w, h * 0.4], [w * 0.98, h - 0.1], [w * 0.88, h], [w * 0.6, h - 0.1], [0, h - 0.12]], n: 10, color: c, k: 'wax' }); for (const [a, b] of [[0.6, 0.45], [2.9, 0.7], [4.6, 0.3]]) C.ball({ x: Math.cos(a) * w * 0.9, z: Math.sin(a) * w * 0.9, y: h * b, r: w * 0.2, sy: 2.6, n: 6, color: c, k: 'wax' }); });
   return shine(o, spot(o, h + 0.55), { halo: 5.5, r: 9.5, k: 1.4, flame: 1.15, hk: 0.5 }); }

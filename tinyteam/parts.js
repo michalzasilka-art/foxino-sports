@@ -1,7 +1,7 @@
 // TINY TEAM · the giant household things (23 Dec 2026, Coder 1). All made by code from a few round shapes with the materials of look.js: matt wood, cloth, paper, wax, brass: no files, no text on anything.
 // One metre in the game = one centimetre of the house: a cup is 9 m high. Every thing stands on y = 0 with its middle at x = z = 0; long things (spoon, pencil, ruler, sock) lie along x.
 //
-//   import { part, PARTS, COLOR, geoOf, sizeOf } from './parts.js?v=2';
+//   import { part, PARTS, COLOR, geoOf, sizeOf } from './parts.js?v=3';
 //   const cup = part('cup', { color: 'red', size: 1 });       // a THREE.Group. color: a name from COLOR or a number; size: 1 = as big as in the house, 0.2 = small enough to carry
 //   cup.userData = { name, word: 'cup', a: 'a cup', many: 'cups', w, h, d,                        (metres, size counted in)
 //                    solids: [{ t: 'cyl', x, y, z, r, h } | { t: 'box', x, y, z, w, h, d, yaw }], (y = the foot; what a player bumps into and stands on, size counted in)
@@ -14,7 +14,7 @@
 // The same thing in the same colour shares its geometry, so twenty blocks cost the memory of one.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-import { material, roundBox, kindOf } from './look.js?v=1';
+import { material, roundBox, kindOf } from './look.js?v=2';
 
 // the colours have names, because "It is under the red car" needs them
 export const COLOR = { red: 0xf4483f, blue: 0x2f7bff, green: 0x3db66b, yellow: 0xffc928, orange: 0xff9130, pink: 0xff7ab8, purple: 0x8b5cf6, white: 0xfff6e8, black: 0x35305c, brown: 0xa8623a, grey: 0x99a2c0 };
