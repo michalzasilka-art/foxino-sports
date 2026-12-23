@@ -23,7 +23,7 @@ function pieces(scene, { low = false, near = 24 } = {}) {
         each(part, f) { let q = p.pairs.get(part); if (!q) { q = [a.name === part ? a : a.getObjectByName(part), b && b.getObjectByName(part.replace(n, n + '_LOD1'))].filter(Boolean); p.pairs.set(part, q); } q.forEach(f); return p; }, A, B, near: low ? Math.min(D, o.near ?? D) : o.near ?? D, from: o.from ?? -1e9 };
       if (o.root) o.root.add(g); L.push(p); g.userData.piece = p; wait = 0; return p; },
     update(dt, lenses) { if ((wait -= dt) > 0) return; wait = 0.14; const two = lenses.length > 1;
-      for (const p of L) { if (!p.b) continue; v.copy(p.c).applyQuaternion(p.g.quaternion).add(p.g.getWorldPosition(P.v)); let key = ''; for (let i = 0; i < (two ? 2 : 1); i++) { const d = v.distanceTo(lenses[i].position) - p.r, was = p.key[i]; key += d > p.near + (was === 'f' ? -1 : 1) * 0.6 || d < p.from ? 'f' : 'n'; }
+      for (const p of L) { if (!p.b) continue; v.copy(p.c).applyQuaternion(p.g.quaternion).add(p.g.getWorldPosition(P.v)); let key = ''; for (let i = 0; i < (two ? 2 : 1); i++) { const d = v.distanceTo(lenses[i].position) - p.r, was = p.key[i]; key += d > (low && two && p.r > 2.4 ? -1e9 : p.near) + (was === 'f' ? -1 : 1) * 0.6 || d < p.from ? 'f' : 'n'; }
         if (key + p.only === p.last) continue; p.key = key; p.last = key + p.only; apply(p, two); } },
     // lenses that must not see it now, because it stands between them and their player: bits, 1 = the first lens, 2 = the second one
     veil(p, bits, two) { if (!two && bits) bits = 3; if ((p.hide || 0) === bits) return; p.hide = bits; if (p.key) apply(p, two); },

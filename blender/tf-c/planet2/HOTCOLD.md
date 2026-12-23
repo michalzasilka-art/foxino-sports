@@ -1,12 +1,13 @@
 # TINY TEAM 2 · planet 2 HOT & COLD: the fine kit (Blender C, 23 Dec 2026)
 The level is a zip that is the line of the split screen. Before the slider it is closed, behind him it is open. At the end it is closed, and the line between the two pictures falls.
-Files: `tinyteam2/models/hotcold.glb` (749 kB, 48 pieces and 44 far forms), `hotcold.json` (sizes, triangles, names), `tinyteam2/zip.js` (closes the zip in the game). Pictures: notes `tinyteam/future/c/planet2/2-level.jpg`, `3-pieces.jpg`.
-Axes as in the platform kit: y up, metres, the players walk to +z, **+x is on their LEFT = hot = Foxino**, -x = cold = Rob. Names: `hot-…` and `cold-…`, far form `…-far`.
+Files: `tinyteam2/models/hotcold.glb` (825 kB, 48 pieces, 44 far forms, 28 light forms for Low), `hotcold.json` (sizes, triangles, names), `tinyteam2/zip.js` (closes the zip in the game). Pictures: notes `tinyteam/future/c/planet2/2-level.jpg`, `3-pieces.jpg`.
+Axes as in the platform kit: y up, metres, the players walk to +z, **+x is on their LEFT = hot = Foxino**, -x = cold = Rob. Names: `hot-…` and `cold-…`, far form `…-far`. The land has a third form `…-low`: High shows near and far, Low shows far and low (`lowForms` below does it).
 
 ## Load
 ```js
-import { makeKit } from './kit.js?v=1'; import { makeZip } from './zip.js?v=1';
+import { makeKit } from './kit.js?v=1'; import { makeZip, lowForms } from './zip.js?v=1';
 const g = await loader.loadAsync('./models/hotcold.glb?v=1');          // not loadKit(): it keeps ONE file for all levels and would give you the platform kit
+if (low) lowForms(g.scene);                                               // only in Low, once, before makeKit
 const HC = makeKit(g.scene, { low });
 HC.add('hot-mesa-2', { x: 20, z: 24 }); HC.add('cold-mesa-2', { x: -20, z: 24 });
 const zip = makeZip(HC, ['start', 'closed', 'closed', 'bend-left', 'closed', 'closed', 'end'], { z: -6, low });
@@ -65,11 +66,12 @@ The land pieces have the same points on both sides, the halves of the planet are
 ## Triangles (packed file, test level of 48 m, kit.js picks near and far)
 | | one view | split screen, both halves together |
 |---|---|---|
-| this kit, High | 14,590 | 28,398 |
-| this kit, Low | 9,694 | 22,828 |
-| with gate, platforms, Foxino and Rob, High | 46,593 | 90,824 |
+| this kit, High | 23,352 | 39,116 |
+| this kit, Low | 9,366 | 22,636 |
+| with gate, platforms, Foxino (full body) and Rob, High | about 55,400 | about 101,500 |
+| the same with Foxino's light body | 38,208 | about 70,500 |
 
-Shadows are not in these numbers. First picture 14,046, last picture 13,644.
+The game gives Foxino the light body by itself when a picture has more than 82,000 triangles, and the full one again below 60,000. Shadows are not in these numbers. First picture 14,046, last picture 13,644.
 
 ## Build
 `bash go_hc.sh <work folder>` builds, checks (joints, pairs, teeth, triangles), packs and writes this file. `hc_lib.py` colours and shapes, `hc_zip.py`, `hc_slider.py`, `hc_land.py`, `hc_planet.py`, `build_hc.py`, `check_hc.py`; `hc_scenes.js`, `page.html`, `page-start.js` = the test pictures.
@@ -85,38 +87,66 @@ Shadows are not in these numbers. First picture 14,046, last picture 13,644.
 | zip-end | 424 | 118 | 16.00 x 5.84 x 4.00 |
 | zip-start | 424 | 118 | 16.00 x 5.84 x 4.00 |
 | slider | 2846 | 524 | 5.79 x 4.88 x 5.53 |
-| hot-mesa-1 | 458 | 130 | 7.26 x 3.00 x 5.37 |
-| cold-mesa-1 | 458 | 130 | 7.26 x 3.00 x 5.37 |
-| hot-mesa-2 | 498 | 154 | 11.15 x 5.60 x 9.65 |
-| cold-mesa-2 | 498 | 154 | 11.15 x 5.60 x 9.65 |
-| hot-mesa-3 | 698 | 226 | 14.52 x 10.80 x 13.21 |
-| cold-mesa-3 | 698 | 226 | 14.52 x 10.80 x 13.21 |
-| hot-volcano | 780 | 170 | 18.25 x 11.33 x 17.47 |
-| cold-volcano | 780 | 170 | 18.25 x 11.33 x 17.47 |
-| hot-volcano-small | 684 | 164 | 4.68 x 2.68 x 4.75 |
-| cold-volcano-small | 684 | 164 | 4.68 x 2.68 x 4.75 |
-| hot-pool | 506 | 110 | 11.47 x 0.52 x 9.61 |
-| cold-pool | 506 | 110 | 11.47 x 0.52 x 9.61 |
-| hot-pool-small | 374 | 94 | 6.62 x 0.52 x 5.39 |
-| cold-pool-small | 374 | 94 | 6.62 x 0.52 x 5.39 |
-| hot-stones-1 | 270 | 45 | 3.14 x 3.35 x 2.15 |
-| cold-stones-1 | 270 | 45 | 3.14 x 3.35 x 2.15 |
-| hot-stones-2 | 216 | 45 | 1.61 x 1.65 x 1.19 |
-| cold-stones-2 | 216 | 45 | 1.61 x 1.65 x 1.19 |
-| hot-dune-1 | 142 | 38 | 6.25 x 1.10 x 4.60 |
-| cold-dune-1 | 142 | 38 | 6.25 x 1.10 x 4.60 |
-| hot-dune-2 | 142 | 38 | 10.38 x 1.60 x 5.82 |
-| cold-dune-2 | 142 | 38 | 10.38 x 1.60 x 5.82 |
-| hot-fall | 452 | 64 | 7.61 x 5.53 x 3.54 |
-| cold-fall | 452 | 64 | 7.61 x 5.53 x 3.54 |
-| hot-drips | 343 | 84 | 3.97 x 1.87 x 0.75 |
-| cold-drips | 343 | 84 | 3.97 x 1.87 x 0.75 |
-| hot-geyser | 958 | 185 | 3.98 x 6.88 x 3.92 |
+| hot-mesa-1 | 926 | 412 | 7.26 x 3.00 x 5.37 |
+| hot-mesa-1-low | 130 | - | 7.12 x 3.00 x 5.27 |
+| cold-mesa-1 | 926 | 412 | 7.26 x 3.00 x 5.37 |
+| cold-mesa-1-low | 130 | - | 7.12 x 3.00 x 5.27 |
+| hot-mesa-2 | 990 | 448 | 11.23 x 5.60 x 9.65 |
+| hot-mesa-2-low | 154 | - | 11.00 x 5.60 x 9.29 |
+| cold-mesa-2 | 990 | 448 | 11.23 x 5.60 x 9.65 |
+| cold-mesa-2-low | 154 | - | 11.00 x 5.60 x 9.29 |
+| hot-mesa-3 | 1374 | 628 | 14.52 x 10.80 x 13.21 |
+| hot-mesa-3-low | 226 | - | 14.40 x 10.80 x 12.98 |
+| cold-mesa-3 | 1374 | 628 | 14.52 x 10.80 x 13.21 |
+| cold-mesa-3-low | 226 | - | 14.40 x 10.80 x 12.98 |
+| hot-volcano | 1090 | 504 | 18.28 x 11.33 x 17.60 |
+| hot-volcano-low | 170 | - | 17.60 x 11.33 x 17.16 |
+| cold-volcano | 1090 | 504 | 18.28 x 11.33 x 17.60 |
+| cold-volcano-low | 170 | - | 17.60 x 11.33 x 17.16 |
+| hot-volcano-small | 1002 | 462 | 4.68 x 2.68 x 4.77 |
+| hot-volcano-small-low | 164 | - | 4.62 x 2.68 x 4.76 |
+| cold-volcano-small | 1002 | 462 | 4.68 x 2.68 x 4.77 |
+| cold-volcano-small-low | 164 | - | 4.62 x 2.68 x 4.76 |
+| hot-pool | 1072 | 410 | 11.53 x 0.52 x 9.66 |
+| hot-pool-low | 110 | - | 11.07 x 0.40 x 9.26 |
+| cold-pool | 1072 | 410 | 11.53 x 0.52 x 9.66 |
+| cold-pool-low | 110 | - | 11.07 x 0.40 x 9.26 |
+| hot-pool-small | 780 | 310 | 6.65 x 0.52 x 5.45 |
+| hot-pool-small-low | 94 | - | 6.24 x 0.40 x 5.08 |
+| cold-pool-small | 780 | 310 | 6.65 x 0.52 x 5.45 |
+| cold-pool-small-low | 94 | - | 6.24 x 0.40 x 5.08 |
+| hot-stones-1 | 270 | 270 | 3.14 x 3.35 x 2.15 |
+| hot-stones-1-low | 45 | - | 3.18 x 3.31 x 1.54 |
+| cold-stones-1 | 270 | 270 | 3.14 x 3.35 x 2.15 |
+| cold-stones-1-low | 45 | - | 3.18 x 3.31 x 1.54 |
+| hot-stones-2 | 216 | 216 | 1.61 x 1.65 x 1.19 |
+| hot-stones-2-low | 45 | - | 1.66 x 1.60 x 1.10 |
+| cold-stones-2 | 216 | 216 | 1.61 x 1.65 x 1.19 |
+| cold-stones-2-low | 45 | - | 1.66 x 1.60 x 1.10 |
+| hot-dune-1 | 250 | 178 | 6.25 x 1.10 x 4.60 |
+| hot-dune-1-low | 38 | - | 6.25 x 1.10 x 4.60 |
+| cold-dune-1 | 250 | 178 | 6.25 x 1.10 x 4.60 |
+| cold-dune-1-low | 38 | - | 6.25 x 1.10 x 4.60 |
+| hot-dune-2 | 250 | 178 | 10.38 x 1.60 x 5.85 |
+| hot-dune-2-low | 38 | - | 10.38 x 1.60 x 5.82 |
+| cold-dune-2 | 250 | 178 | 10.38 x 1.60 x 5.85 |
+| cold-dune-2-low | 38 | - | 10.38 x 1.60 x 5.82 |
+| hot-fall | 508 | 386 | 7.61 x 5.53 x 3.54 |
+| hot-fall-low | 64 | - | 6.78 x 5.50 x 2.87 |
+| cold-fall | 508 | 386 | 7.61 x 5.53 x 3.54 |
+| cold-fall-low | 64 | - | 6.78 x 5.50 x 2.87 |
+| hot-drips | 392 | 245 | 4.00 x 1.87 x 0.77 |
+| hot-drips-low | 84 | - | 4.00 x 1.85 x 0.77 |
+| cold-drips | 392 | 245 | 4.00 x 1.87 x 0.77 |
+| cold-drips-low | 84 | - | 4.00 x 1.85 x 0.77 |
+| hot-geyser | 958 | 494 | 3.98 x 6.88 x 3.92 |
+| hot-geyser-low | 185 | - | 3.63 x 6.75 x 3.72 |
 | hot-ground | 2 | - | 16.00 x 0.00 x 16.00 |
 | hot-shore | 40 | 6 | 10.81 x 8.00 x 16.00 |
 | hot-hills | 868 | - | 43.17 x 19.57 x 61.09 |
 | planet-hot | 4910 | 2426 | 17.50 x 31.57 x 31.12 |
-| cold-geyser | 958 | 185 | 3.98 x 6.88 x 3.92 |
+| cold-geyser | 958 | 494 | 3.98 x 6.88 x 3.92 |
+| cold-geyser-low | 185 | - | 3.63 x 6.75 x 3.72 |
 | cold-ground | 2 | - | 16.00 x 0.00 x 16.00 |
 | cold-shore | 40 | 6 | 10.81 x 8.00 x 16.00 |
 | cold-hills | 868 | - | 43.17 x 19.57 x 61.09 |
