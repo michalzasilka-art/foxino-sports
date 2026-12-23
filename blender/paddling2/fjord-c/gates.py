@@ -354,10 +354,63 @@ def finish_gate(lod):
     return M
 
 
+# ------------------------------------------------------------------ the floating start pontoon behind the boats: five pieces, one for each lane
+def pontoon(lod):
+    """its own middle is s -15; deck 0.30 m over the water, the highest snow 0.35 (the lens flies over it)"""
+    M, rng = Mesh(), np.random.default_rng(5)
+    WOOD, w0, w1, dark = "M_ToyWood", hexl("#c98a52"), hexl("#b5763f"), hexl("#5a3524")
+    sn, lo = hexl("#eef5ff"), hexl("#cfe2f8")
+    for n in range(-2, 3):
+        x, h, d = n * 4.2, 2.02, 1.30
+        c, c2 = ((PURPLE, GOLD), (CORAL, WHITE))[n % 2]
+        # the frame with soft edges, one skin all round
+        k = 8 if lod == 0 else 4
+        ring = lambda o, y: [(x + sx * (h - .16 * (1 - o)) + ax * .16 * o, y, sz * (d - .16 * (1 - o)) + az * .16 * o) for sx, sz, A in ((1, 1, ((1, 0), (.7, .7), (0, 1))), (-1, 1, ((0, 1), (-.7, .7), (-1, 0))), (-1, -1, ((-1, 0), (-.7, -.7), (0, -1))), (1, -1, ((0, -1), (.7, -.7), (1, 0)))) for ax, az in (A[::2] if lod == 0 else A[1:2])]
+        prof = [(.6, -.30, PLUM), (.6, .02, PLUM), (1.0, .05, c), (1.0, .22, c), (.55, .30, c)] if lod == 0 else [(1.0, -.30, c), (1.0, .30, c)]
+        for (a, ya, ca), (b, yb, cb) in zip(prof, prof[1:]):
+            A, B = ring(a, ya), ring(b, yb)
+            for i in range(k):
+                e = (i + 1) % k
+                p = [V(A[i]), V(B[i]), V(B[e]), V(A[e])]
+                m = unit(np.cross(p[1] - p[0], p[2] - p[0]))
+                if m @ (sum(p) / 4 - V((x, 0, 0))) < 0:
+                    p, m = p[::-1], -m
+                M.poly(p, m, cb if abs(yb - ya) > .05 else c2, SH)
+        top = [V(p) for p in ring(.55 if lod == 0 else 1.0, .30)]
+        M.poly(top[::-1] if np.cross(top[1] - top[0], top[2] - top[0])[1] < 0 else top, (0, 1, 0), dark, WOOD)
+        # planks
+        q = 7 if lod == 0 else 3
+        for i in range(q):
+            z0, z1 = -1.18 + 2.36 * i / q + .02, -1.18 + 2.36 * (i + 1) / q - .02
+            e0, e1 = x - 1.90 + rng.uniform(0, .05), x + 1.90 - rng.uniform(0, .05)
+            col = mix(w0, w1, rng.uniform(0, 1))
+            box(M, (e0, .295, z0), (e1, .325, z1), col, "YZz" if lod == 0 else "YZ", WOOD)
+        if lod == 0:
+            for sx in (-1, 1):                                      # two golden mooring knobs at the front of each lane
+                p = V((x + sx * 1.55, .325, .92))
+                for r0, y0, r1, y1, cc in ((.10, 0, .10, .02, GOLD2), (.10, .02, 0, .025, GOLD)):
+                    A = [p + V((math.cos(a) * r0, y0, math.sin(a) * r0)) for a in np.arange(6) * math.pi / 3]
+                    B = [p + V((math.cos(a) * r1, y1, math.sin(a) * r1)) for a in np.arange(6) * math.pi / 3]
+                    for i in range(6):
+                        e = (i + 1) % 6
+                        tri_out(M, [A[i], B[i], B[e], A[e]] if r1 else [A[i], p + V((0, y1, 0)), A[e]], p - V((0, .1, 0)), [cc] * (4 if r1 else 3), SH)
+            # snow blown together at the back
+            m = 7
+            back = [V((x - 1.86 + 3.72 * i / m, .322, -1.20)) for i in range(m + 1)]
+            g = [[p + V((0, 0, .0)) for p in back], [p + V((0, .034, .10)) for p in back], [p + V((0, .003, .24 + rng.uniform(0, .34) * (0 < i < m))) for i, p in enumerate(back)]]
+            M.grid(g, [[sn] * (m + 1), [sn] * (m + 1), [lo] * (m + 1)], "M_ToySnow", flip=True)
+        if n < 2:                                                   # joint to the next piece
+            box(M, (x + 2.0, .02, -.75), (x + 2.2, .17, -.45), GOLD2, "YzZ")
+            box(M, (x + 2.0, .02, .45), (x + 2.2, .17, .75), GOLD2, "YzZ")
+    if sum(N[0][1] for P, N, C, m in M.T if m == "M_ToySnow") < 0:
+        M.T = [(P[::-1], -N[::-1], C[::-1], m) if m == "M_ToySnow" else (P, N, C, m) for P, N, C, m in M.T]
+    return M
+
+
 def main(path):
     G, tri = L.GLB(), {}
-    deep = {SH: hexl("#2a1670"), "M_ToySnow": hexl("#8fb2ea")}
-    for name, s, make in (("Gate_start", 0, start_gate), ("Gate_finish", 450, finish_gate)):
+    deep = {SH: hexl("#2a1670"), "M_ToySnow": hexl("#8fb2ea"), "M_ToyWood": hexl("#3a2030")}
+    for name, s, make in (("Gate_start", 0, start_gate), ("Gate_finish", 450, finish_gate), ("Pontoon_start", -15, pontoon)):
         x, z, a = L.at(s)
         for lod in (0, 1):
             M = make(lod)
@@ -365,7 +418,8 @@ def main(path):
             M.T = [(P, N, C if m == GLOW else V([mix(c, deep[m] if c.max() < .9 or m != SH else mix(deep[m], c, .45), .62 * e ** 1.15) for c, e in zip(C, d)]), m) for (P, N, C, m), d in zip(M.T, D)]
             G.add(name + ("_LOD1" if lod else ""), M, t=(x, 0, z), q=quat(a))
             tri[name + ("_LOD1" if lod else "")] = M.count()
-            print("   free height under the beam", round(min(P[:, 1].min() for P, _, _, _ in M.T if np.abs(P[:, 0]).max() < 11.9), 2))
+            if "Gate" in name:
+                print("   free height under the beam", round(min(P[:, 1].min() for P, _, _, _ in M.T if np.abs(P[:, 0]).max() < 11.9), 2))
             W = L.winding(M)
             if W:
                 print("   winding", name, lod, len(W), W[:2])
