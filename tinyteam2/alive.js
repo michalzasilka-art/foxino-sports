@@ -59,7 +59,7 @@ export function track(pts, r = 1.2, loop = false) {
 
 // the fine models: a GLB whose nodes are named like the parts here (chat, cfore, pot …), each around the same joint. Every node becomes one geometry; the material names (shell, colour, dark, metal, glow, matt, soft; F_ before them is fine) become the numbers of future.js
 //   makeAlive(G, { look: FUTURE, parts: partsOf(gltf.scene, FUTURE) })      a part that is not in the file stays as it is drawn here. Node_low = the lighter one for Low
-//   the easy way: const FINE = await loadParts(new URL('./models/alive.glb?v=1', import.meta.url).href, FUTURE, low);      makeAlive(G, { look: FUTURE, ...FINE })      (the file is read once; far = the _low parts, for what is more than 13 m away)
+//   the easy way: const FINE = await loadParts(new URL('./models/alive.glb?v=2', import.meta.url).href, FUTURE, low);      makeAlive(G, { look: FUTURE, ...FINE })      (the file is read once; far = the _low parts, for what is more than 13 m away)
 const FILES = new Map();
 export async function loadParts(url, F, low = false) { if (!FILES.has(url)) FILES.set(url, new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)); const r = (await FILES.get(url)).scene, far = partsOf(r, F, true); return low ? { parts: far } : { parts: partsOf(r, F), far }; }
 export function partsOf(root, F, low = false) {

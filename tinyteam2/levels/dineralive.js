@@ -3,7 +3,7 @@
 // D.kit = the real pieces of Blender B and C stand there (diner.js): then the roof, the faces of the doors and the signs over the entrance are theirs, and the planet is part of the sky.
 //   the wide picture of the great moment:   D.wide.play(t, dt, cam, as)
 // It listens by itself: 'order' (the words of the order are taken out of the loose food), points from 15 on (the cooks cheer), lost seconds (one covers the eye, the others shake their heads), 'space' (all that stands about rises), the end of it (it falls down with a clatter).
-import { makeAlive, loadParts } from '../alive.js?v=23';
+import { makeAlive, loadParts } from '../alive.js?v=24';
 import { loadPieces } from '../pieces.js?v=4';   // (the same number and the same address as in diner.js: the file is read once)
 import { makeWide, skyOf } from '../wide.js?v=3';
 import { PLACES as P, F1, F2 } from './diner.js?v=13';

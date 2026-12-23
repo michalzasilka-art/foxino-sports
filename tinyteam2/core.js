@@ -19,12 +19,12 @@ import { makeWorld, MOVE } from './phys.js?v=1';
 import { makeInput, KEYS } from './input.js?v=2';
 import { makeNet } from './net.js?v=2';
 import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=6';
-import { makeFigures } from './figs.js?v=3';
+import { makeFigures } from './figs.js?v=4';
 import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=9';
 import { startScene, loadStart } from './start.js?v=7';
 import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from './future.js?v=1';
 import { skin } from './skin.js?v=1';
-import { LEVELS, MAPFILE } from './levels.js?v=13';
+import { LEVELS, MAPFILE } from './levels.js?v=14';
 import { makeSound } from './sound.js?v=3';
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
