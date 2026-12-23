@@ -282,6 +282,19 @@ def kick():
 
 
 # ------------------------------------------------------------------ joy
+def wow():
+    """good shot! he looks after the ball, straightens up, nods and claps"""
+    clap = lambda x: sym(H=("b", (x, 1.04, .44), (-.05, .85, .5), (-1, 0, .05)))
+    return Clip("wow", 1.9, [
+        (0, READY),
+        (.30, dict(hips=(0, .60, -.02), turn=(28, 4, 0), back=(26, 0, 0), head=(112, -4, 0), **sym(H=("b", (.54, .92, .28), (.1, .2, 1), (-.8, 0, .2)), E=(0, 0, 0)))),
+        (.55, dict(head=(114, -6, 0))),
+        (.86, dict(hips=(0, .640, -.01), turn=(0, 0, 0), back=(0, 2, 0), head=(0, -4, 0), **clap(.27), **sym(F=("w", (.20, 0, .02), (16, 0, 0)), K=(.25, 0, 1)))),
+        (.98, dict(head=(0, 10, 0), **clap(.082))), (1.10, dict(head=(0, -4, 0), **clap(.25))), (1.22, dict(head=(0, 10, 0), **clap(.082))), (1.34, dict(head=(0, -4, 0), **clap(.25))), (1.46, dict(hips=(0, .635, -.01), head=(0, 10, 0), **clap(.082))),
+        (1.62, dict(hips=(0, .60, -.02), head=(0, 0, 0), **clap(.30))),
+        (1.9, READY)], start=READY, face="surprise", marks=dict(happy=.80))
+
+
 def win():
     """a robot dance: eight stops, four of them with a click"""
     U = lambda s, z=.06: ("b", (.66 * s, 1.385, z), (0, 1, .05), (-.2 * s, 0, 1))
@@ -297,9 +310,13 @@ def win():
     for i, (x, y, ya, ro, by, br, hy, hr, l, r, le, re) in enumerate(P):
         for t in (i * .3, i * .3 + .15):
             k.append((t, dict(hips=(x, y, 0), turn=(ya, 2, ro), back=(by, 2, br), head=(hy, -3, hr), LH=l, RH=r, LE=le, RE=(-re[0], re[1], re[2]))))
+        for n, (o, q, e) in enumerate(((l, P[(i + 1) % 8][8], "L"), (r, P[(i + 1) % 8][9], "R"))):
+            if o[2][1] * q[2][1] < 0 and abs(o[1][0]) > .5 and abs(q[1][0]) > .5:      # up <-> down: the forearm swings through the front
+                g = 1 - 2 * n
+                k.append((i * .3 + .225, {e + "H": ("b", (.63 * g, 1.12, .36), (0, 0, 1), (-g, -.4, 0)), e + "E": (.85 * g, .95, 0)}))
         g = FIST if i > 3 else (6, 10, 0)
         k.append((i * .3 + .1, dict(LG=g, RG=g)))
-    return Clip("win", 2.4, k, True, start={**STAND, "LF": ("w", (.22, 0, 0), (18, 0, 0)), "RF": ("w", (-.22, 0, 0), (-18, 0, 0)), "LK": (.35, 0, 1), "RK": (-.35, 0, 1)}, face="laugh", lag=dict(head=.05))
+    return Clip("win", 2.4, k, True, start={**STAND, "LF": ("w", (.22, 0, 0), (18, 0, 0)), "RF": ("w", (-.22, 0, 0), (-18, 0, 0)), "LK": (.35, 0, 1), "RK": (-.35, 0, 1)}, face="laugh", lag=dict(head=.05), arc=True)
 
 
 def make(which, only=()):
@@ -316,7 +333,10 @@ def make(which, only=()):
         m, u = miss(), up()
         add(m, m.mirrored("miss_R"), u, u.mirrored("up_R"))
         C["miss_R"].marks["up"] = "up_R"
-        add(oops(), sad(), run(), kick(), win())
+        add(oops(), wow(), sad(), run(), kick(), win())
+    if which == "tennis":
+        import rob_tennis
+        add(*rob_tennis.clips())
     out = [c for n, c in C.items() if not only or n in only]
     report(out)
     return out

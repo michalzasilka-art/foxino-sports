@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import rob_geo
 import rob_model
-from rob_model import AT, BONES, build
+from rob_model import AT, BONES, RK_AT, RK_R, build
 
 NAMES = list(BONES)
 IDX = {b: i for i, b in enumerate(NAMES)}
@@ -54,7 +54,7 @@ def ao(V, F, A, N):
     return out
 
 
-def write(path, clips=None, hands="gloves", racket=None):
+def write(path, clips=None, hands="gloves", racket=False):
     B = rob_geo.GLB()
     kids = {b: [] for b in NAMES}
     for b, (p, _) in BONES.items():
@@ -90,6 +90,17 @@ def write(path, clips=None, hands="gloves", racket=None):
                     o["P"] = (o["P"] - AT[b]).astype(np.float32)
                 kids[b].append(B.node(name=nm, mesh=B.mesh(nm, O, uv=name == "Screen")))
         info["triangles"][f"LOD{lod}"] = n
+    if hands != "gloves":
+        import rob_pose
+        sub = []
+        if racket:                                                # (only for my own pictures)
+            O = rob_model.stand_in_racket().bake(None)
+            for o in O.values():
+                o["P"] = ((o["P"] - AT["HandR"] - RK_AT) @ RK_R).astype(np.float32)
+                o["N"] = (o["N"] @ RK_R).astype(np.float32)
+            sub.append(B.node(name="Racket", mesh=B.mesh("Racket", O)))
+        r = dict(name="RacketR", translation=[float(x) for x in RK_AT], rotation=[float(x) for x in rob_pose.quat(RK_R)])
+        kids["HandR"].append(B.node(**r, **(dict(children=sub) if sub else {})))
     for b in NAMES:
         if kids[b]:
             B.j["nodes"][IDX[b]]["children"] = kids[b]
@@ -128,7 +139,8 @@ if __name__ == "__main__":
     if which != "none":
         import rob_clips
         clips = rob_clips.make(which, a[2:])
-    info = write(a[0], clips)
+    T = which == "tennis"
+    info = write(a[0], clips, "robot" if T else "gloves", bool(os.environ.get("ROB_RACKET")))
     with open(os.path.splitext(a[0])[0] + ".json", "w", encoding="utf8", newline="\n") as f:
         json.dump(facts(info), f, indent=1)
     print("ROB", json.dumps({k: v for k, v in info.items() if k != "clips"}))

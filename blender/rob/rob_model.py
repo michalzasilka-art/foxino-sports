@@ -296,12 +296,12 @@ def body(G, lod):
     # collar and neck
     G.use(ramp="indigo", y0=1.18, y1=1.27)
     if lod == 0:
-        P = [(1.214, .238), (1.240, .234), (1.251, .206), (1.232, .156)]
+        P = [(1.214, .238), (1.240, .234), (1.251, .206), (1.232, .158, dict(ramp="dark", flat=.12)), (1.212, .095)]      # (the last ring lies under the neck: no slit when he bends)
     else:
-        P = [(1.214, .238), (1.248, .220), (1.236, .160)] if lod == 1 else [(1.216, .232), (1.246, .20), (1.236, .12)]
+        P = [(1.214, .238), (1.248, .220), (1.236, .160, dict(ramp="dark", flat=.12)), (1.214, .09)] if lod == 1 else [(1.216, .232), (1.246, .20), (1.236, .12)]
     G.lathe(P, N(lod, 18, 12, 8), 1, .86, 2.1)
     G.use(bone="Neck", mat="M_Toy", ramp="dark", y0=1.20, y1=1.30)
-    G.lathe([(1.215, .150), (1.250, .156), (1.292, .140)] if lod == 0 else [(1.21, .150), (1.31, .146)], N(lod, 12, 8, 6), 1, .86)
+    G.lathe([(1.110, .130), (1.215, .152), (1.250, .156), (1.292, .144), (1.385, .116)] if lod == 0 else [(1.11, .135), (1.24, .154), (1.385, .118)] if lod == 1 else [(1.12, .150), (1.37, .128)], N(lod, 12, 8, 6), 1, .86)      # (reaches far into the head and the chest: no gap when he leans and looks up)
     # the hatch's frame
     k, H = N(lod, 18, 12, 8), HATCH
     G.use(bone="Chest", mat="M_ToyShiny", ramp="dark", y0=.80, y1=1.10)
@@ -475,6 +475,89 @@ def glove(G, lod):
     G.place()
 
 
+# the racket in his right hand (node RacketR: 0 = the grip, head along +y, strings facing +-z), in the frame of HandR
+RK_AT = np.array([0, -.115, .064])
+RK_R = np.array([[-.6, -.8, 0], [.8, -.6, 0], [0, 0, 1.0]])
+SWEET = .367                                                      # from the grip to the middle of the strings (Blender G's racket.glb)
+
+
+def robohand(G, lod):
+    """his own hand (Tennis): a dark palm with a turquoise plate on its back, dark fingers with turquoise tips"""
+    n = N(lod, 12, 8, 6)
+    o = AT["HandL"]
+    G.place(o)
+    G.use(bone="HandL", mat="M_Toy", ramp="dark", y0=o[1] - .19, y1=o[1] + .03)
+    c, st, dk = dict(ramp="indigo", grp=grp(G), flat=.4), dict(ramp="metal", mat="M_ToyMetal", grp=grp(G), flat=.5), dict(ramp="indigo", grp=grp(G), flat=.2)
+    if lod == 0:
+        P = [(-.178, 0), (-.174, .060), (-.152, .080), (-.092, .082), (-.054, .066), (-.040, .055, st), (-.030, .062, st), (-.014, .060, c), (-.008, .066, c), (.018, .066, dk), (.008, .048, dk), (-.012, 0)]
+    elif lod == 1:
+        P = [(-.177, 0), (-.160, .078), (-.090, .082), (-.040, .057, st), (-.012, .062, c), (.018, .066, dk), (.008, 0)]
+    else:
+        P = [(-.174, 0), (-.140, .080), (-.034, .058), (.016, .066), (.008, 0)]
+
+    def sq(p):
+        k = min(1.0, max(0.0, (p[1] + .062) / .04))
+        return np.array([p[0], p[1], p[2] * (.48 + .46 * k)])
+    G.lathe(P, n, 1, 1, 2.5, warp=sq)
+    G.place(o, ry(math.pi))                                       # the plate on the back of the hand
+    G.use(mat="M_ToyShiny", ramp="turq", y0=o[1] - .18, y1=o[1] - .02)
+    k = N(lod, 12, 8, 6)
+    z = lambda x: .0385 * max(0.0, 1 - (abs(x) / .082) ** 2.5) ** .4
+    pt = lambda x, y, l: (x, y - .110, z(x) + l)
+    G.rings([([pt(0, 0, .017)], {})] + [([pt(a * q, b * q, l) for a, b in outline(k, .064, .057, 3)], {}) for q, l in N(lod, ((.62, .016), (.92, .011), (1.0, -.010)), ((.80, .014), (1.0, -.006)), ((1.0, .004),))])
+    f = AT["FingersL"]
+    m = N(lod, 6, 4, 5)
+    fin, tip = dict(bone="FingersL", mat="M_Toy", ramp="dark", y0=f[1] - .12, y1=f[1] + .06), dict(bone="TipsL", mat="M_ToyShiny", ramp="turq", y0=f[1] - .16, y1=f[1] - .04)
+    G.place(f)
+    if lod < 2:
+        for i in range(4):
+            x = -.0615 + i * .041
+            sp, ln, r = x * .9, (.90, 1.0, 1.02, .86)[i], (.0190, .0200, .0200, .0185)[i]
+            a, b, e = np.array((x, .016, 0)), np.array((x + sp * .08, -.078, 0)), np.array((x + sp * .16, -.078 - .050 * ln, 0))
+            G.use(**fin)
+            G.tube([a, b], [r, r], m, 0, 1 - lod, phase=.5)
+            G.use(**tip)
+            G.tube([b + (0, .010, 0), e], [r * 1.16, r * 1.04], m, 1 - lod, 2 - lod, phase=.5)
+    else:
+        G.use(**fin)
+        G.tube([(0, .065, 0), (0, .0, 0), (0, -.080, 0)], [.060, .078, .080], m, 0, 0, (1, .26))
+        G.use(**tip)
+        G.tube([(0, -.046, 0), (0, -.072, 0), (0, -.126, 0)], [.070, .088, .076], m, 0, 1, (1, .29))
+    h = AT["ThumbL"]
+    G.place(h)
+    G.use(bone="ThumbL", mat="M_Toy", ramp="dark", y0=h[1] - .09, y1=h[1] + .05)
+    a, b, e = (-.048, .030, -.008), (-.004, -.012, .003), (.016, -.060, .012)
+    s = N(lod, 6, 4, 4)
+    G.tube([a, b], [.024, .0195], s, 0, 1 - lod if lod < 2 else 0)
+    G.use(mat="M_ToyShiny", ramp="turq")
+    G.tube([(b[0] * .8 + a[0] * .2, b[1] * .8 + a[1] * .2, b[2] * .8 + a[2] * .2), e], [.0258, .0225], s, 1 - lod if lod < 2 else 0, N(lod, 2, 1, 1))
+    G.place()
+
+
+def stand_in_racket():
+    """only for my pictures: the game brings the real one"""
+    G = Geo()
+    G.use(bone="HandR", mat="M_ToyShiny", ramp="orange", y0=0, y1=1)
+    A = AT["HandR"]
+    G.place(A + RK_AT, RK_R)
+    ring = [(math.sin(a) * .1165, .367 + math.cos(a) * .146, 0) for a in (2 * math.pi * i / 20 for i in range(21))]
+    G.tube(ring, [.016] * 21, 5, 0, 0)
+    for s in (-1, 1):
+        G.tube([(s * .062, .243, 0), (s * .012, .11, 0)], [.012, .012], 5, 0, 0)
+    G.use(mat="M_Toy", ramp="dark")
+    G.tube([(0, -.092, 0), (0, .115, 0)], [.022, .022], 7, 1, 1)
+    G.use(ramp="string")
+    for i in range(-3, 4):
+        x = i * .03
+        h = .14 * math.sqrt(max(0, 1 - (x / .1165) ** 2))
+        G.tube([(x, .367 - h, 0), (x, .367 + h, 0)], [.002, .002], 3, 0, 0)
+        y = i * .037
+        w = .11 * math.sqrt(max(0, 1 - (y / .146) ** 2))
+        G.tube([(-w, .367 + y, 0), (w, .367 + y, 0)], [.002, .002], 3, 0, 0)
+    G.place()
+    return G
+
+
 # ------------------------------------------------------------------ legs
 def shoe(n, k, w=1.0, toe=1.0):
     """the outline of his boot seen from above, shrunk by k towards the ankle (turning x -> z)"""
@@ -560,8 +643,7 @@ def build(lod, hands="gloves"):
     antenna(G, lod)
     body(G, lod)
     t = arm(G, lod)
-    if hands == "gloves":
-        glove(G, lod)
+    glove(G, lod) if hands == "gloves" else robohand(G, lod)
     G.mirror(t)
     t = leg(G, lod)
     G.mirror(t)
