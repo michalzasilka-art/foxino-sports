@@ -656,9 +656,13 @@ def make(out, count=False):
                 elif lv == 0:
                     said.append([kind, sum(len(q[3]) for _, q in m)])
             mesh = [(k, SL.M.join(bag[k]) if lv == 0 else SL.stone.tidy(SL.M.join(bag[k]))) for k in (THING, SNOW, GLOW) if k in bag]
+            mesh = [(k, S.bend(q)) for k, q in mesh]
+            if lv == 0:
+                import hu_seen
+                mesh = hu_seen.drop_mesh(mesh, 'st_%d' % (ci + 1))                # (without the faces that no lens ever sees)
             num.append(SL.tris(mesh))
             tot[lv] += num[-1]
-            nodes.append(dict(name='st_%d%s' % (ci + 1, '' if lv == 0 else '_LOD%d' % lv), mesh=[(k, S.bend(q)) for k, q in mesh]))
+            nodes.append(dict(name='st_%d%s' % (ci + 1, '' if lv == 0 else '_LOD%d' % lv), mesh=mesh))
         print('CHUNK', ci + 1, s0, s1, num)
         for x in said:
             print('   ', *x)
