@@ -3,8 +3,8 @@
 // glue from the bottle down (steps for Rob), cabinet with the painted floor, machines and a gate, a ride on the wagon over broken rails, the shelf with a gate and the machine for the lamp.
 // The look (MAGIC.md): the workshop at night, ember red and old brass, sparks from the hearth; the glue is honey of light (a honey spirit), the wind a ribbon of light with stars (a wind spirit).
 import { batch, puffs, drops, machines, sections, oneMesh, lampion, rug, windows, ease, clamp as cl } from '../things.js?v=4';
-import { string, floorMaterial } from '../look.js?v=1';
-import { makeClay } from '../clay.js?v=1';
+import { string, floorMaterial } from '../look.js?v=2';
+import { makeClay } from '../clay.js?v=2';
 import { spirit } from '../spirits.js?v=2';
 import { LOOK, KIND } from '../tones.js?v=3';
 const GLUE = '<svg viewBox="0 0 24 24"><path d="M10 2h4v4l3 4v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V10l3-4zM19.500 13c1.500 2 2 3 2 4a2 2 0 0 1-4 0c0-1 .5-2 2-4z" fill="currentColor"/></svg>', WIND = '<svg viewBox="0 0 24 24"><path d="M2 9h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>';

@@ -12,11 +12,11 @@ import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { makeBlobs } from '/sports/toy/toykit.js?v=4';
 import { loadFoxino } from '/sports/models/fox2/fox2.js?v=2';
 import { POSES } from '/penalty/foxino.js';
-import { material, makeMagic, CSS as LOOKCSS } from './look.js?v=1';
-import { makeClay } from './clay.js?v=1';
-import { icon, drawIcon } from './icons.js?v=1';
+import { material, makeMagic, CSS as LOOKCSS } from './look.js?v=2';
+import { makeClay } from './clay.js?v=2';
+import { icon, drawIcon } from './icons.js?v=2';
 import { paperPic, ringPic, ink } from './carpets.js?v=1';
-import { scenery } from './mapworld.js?v=1';
+import { scenery } from './mapworld.js?v=2';
 import { MOODS } from '/sports/mood.js?v=4';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), PI = Math.PI, sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
@@ -43,8 +43,8 @@ const box2 = (px, pz, x, z, hw, hd, r) => { const qx = Math.abs(px - x) - hw + r
 
 const FONT = "Nunito, system-ui, sans-serif";
 const CSS = LOOKCSS + `
-#ttui { position: fixed; inset: 0; z-index: 4; pointer-events: none; font-family: ${FONT}; font-weight: 900; color: #ffeccb; --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); }
-#ttmap { position: absolute; inset: 0; } #ttmap[hidden] { display: none; } .tt-ic { display: block; flex: none; }
+#ttui.ttm-own { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+#ttmap { position: absolute; inset: 0; font: 900 16px/1.2 ${FONT}; color: #ffeccb; --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); } #ttmap[hidden] { display: none; } .tt-ic { display: block; flex: none; }
 .ttm-top { position: absolute; left: 0; right: 0; top: calc(12px + var(--st)); display: flex; justify-content: space-between; padding: 0 66px 0 122px; gap: 10px; } @media (max-width: 520px) { .ttm-top { top: calc(60px + var(--st)); padding: 0 12px; } }
 .ttm-pill { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 17px 0 9px; border-radius: 22px; font-size: 22px; line-height: 1; white-space: nowrap; }
 .ttm-pill small { font-size: 15px; font-weight: 800; color: #d9bd92; } .ttm-pill.w { padding: 0 9px; } .ttm-pill.w b { min-width: 16px; text-align: center; font-weight: 900; } .ttm-pill.w i { font-style: normal; color: #d9bd92; margin: 0 -2px; }
@@ -131,7 +131,7 @@ export async function makeMap({ E, levels = [], low = E.low, onPlay = () => {}, 
 
   // ---------- the page's part: stars, contest wins, the card of a level
   if (!document.getElementById('ttmCss')) { const s = document.createElement('style'); s.id = 'ttmCss'; s.textContent = CSS; document.head.appendChild(s); }
-  let ui = document.getElementById('ttui'); if (!ui) { ui = document.createElement('div'); ui.id = 'ttui'; document.body.appendChild(ui); }
+  let ui = document.getElementById('ttui'); if (!ui) { ui = document.createElement('div'); ui.id = 'ttui'; ui.className = 'ttm-own'; document.body.appendChild(ui); }
   const D = document.createElement('div'); D.id = 'ttmap'; D.hidden = true; D.innerHTML = '<div class="ttm-top"><div class="ttm-pill s mg-glass"></div><div class="ttm-pill w mg-glass"></div></div><div class="ttm-msg mg-paper"></div><div class="ttm-card mg-glass" role="dialog"><div class="ttm-h"><div><div class="ttm-n"></div><div class="ttm-s"></div></div></div><div class="ttm-p"></div><button class="ttm-b mg-btn" type="button"></button><div class="ttm-l"></div><div class="ttm-k"></div></div>'; ui.appendChild(D);
   const q = (s) => D.querySelector(s), card = q('.ttm-card'); let cardId = '', tap = false;
   q('.ttm-b').addEventListener('click', () => { if (onTap) onTap(); else tap = true; });
