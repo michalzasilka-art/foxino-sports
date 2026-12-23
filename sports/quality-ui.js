@@ -7,12 +7,15 @@
 //   mountQuality(parent)   puts the small "Graphics: Auto" button into a start screen; a tap opens the four choices. A new choice is saved
 //                          and the page loads again, so textures, shadows and resolution all change together (reload: false = only save,
 //                          for a lobby whose game frame is not open yet)
+//                          { ultra: true } = a fifth choice, ULTRA (23 Dec 2026, only games with Ultra files: /sports/ultra.js). It is kept as High + fs-ultra = 1, so every other game sees High
 export const QKEY = 'fs-quality';
 const OK = /^(auto|low|medium|high)$/;
 export function getChoice() { try { const q = new URLSearchParams(location.search).get('q'); if (OK.test(q || '')) return q; const v = localStorage.getItem(QKEY); return OK.test(v || '') ? v : 'auto'; } catch (e) { return 'auto'; } }
-export function setChoice(v) { try { localStorage.setItem(QKEY, v); } catch (e) { /* private mode: only this page */ } }
-const NAMES = { auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High' };
-const HINTS = { auto: 'Picks the best for this device', low: 'Smoothest · for older tablets and phones', medium: 'Balanced', high: 'Prettiest · for strong devices' };
+export function setChoice(v) { try { localStorage.setItem(QKEY, v === 'ultra' ? 'high' : v); if (v === 'ultra') localStorage.setItem(UKEY, '1'); else localStorage.removeItem(UKEY); } catch (e) { /* private mode: only this page */ } }
+export const UKEY = 'fs-ultra';
+const isUltra = () => { try { const q = new URLSearchParams(location.search), x = q.get('ultra'); if (getChoice() !== 'high' || x === '0') return false; return x === '1' || (!q.get('q') && localStorage.getItem(UKEY) === '1'); } catch (e) { return false; } };   // (the same answer as ULTRA in ultra.js)
+const NAMES = { auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High', ultra: 'ULTRA' };
+const HINTS = { auto: 'Picks the best for this device', low: 'Smoothest · for older tablets and phones', medium: 'Balanced', high: 'Prettiest · for strong devices', ultra: 'The most detail · for strong computers' };
 const CSS = `.fsq{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:6;font:800 13px/1.1 Nunito,system-ui,sans-serif;color:#2a1466}
 .fsq>button{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 2px 0 rgba(0,0,0,.18);min-height:20px}
 .fsq>button b{font-weight:900}.fsq>button i{font-style:normal;opacity:.6}
@@ -25,18 +28,18 @@ const CSS = `.fsq{position:absolute;left:max(10px,env(safe-area-inset-left));bot
 .fsq.top{bottom:auto;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}.fsq.top menu{bottom:auto;top:calc(100% + 8px);left:50%;transform:translateX(-50%)}
 .fsq>button{white-space:nowrap}
 body:has(#partyCode:not([hidden])) > .fsq.top{top:calc(max(12px,env(safe-area-inset-top)) + 52px)}`;   /* (2026-12-17 BUG 108: in the lobby the pill covered the friend code; it steps down while the code shows) */   /* (.top: between the LEAVE and sound buttons of a start screen, where nothing else stands) */
-export function mountQuality(parent, { reload = true, top = false, picked = '' } = {}) {
+export function mountQuality(parent, { reload = true, top = false, picked = '', ultra = false } = {}) {
   if (!parent || parent.querySelector('.fsq')) return null;
   if (!document.getElementById('fsq-css')) { const st = document.createElement('style'); st.id = 'fsq-css'; st.textContent = CSS; document.head.appendChild(st); }
-  const box = document.createElement('div'); box.className = 'fsq' + (top ? ' top' : ''); const cur = getChoice();
+  const box = document.createElement('div'); box.className = 'fsq' + (top ? ' top' : ''); const now = () => (ultra && isUltra() ? 'ultra' : getChoice()), cur = now();
   const btn = document.createElement('button'); btn.type = 'button'; btn.setAttribute('aria-haspopup', 'true'); btn.setAttribute('aria-expanded', 'false');
   const label = (v) => { btn.innerHTML = ''; const a = document.createElement('i'); a.textContent = 'Graphics'; const b = document.createElement('b'); b.textContent = NAMES[v] + (v === 'auto' && picked ? ` (${NAMES[picked]})` : ''); btn.append(a, b); };
   label(cur);
   const menu = document.createElement('menu'); menu.setAttribute('role', 'menu');
-  for (const v of ['auto', 'low', 'medium', 'high']) { const li = document.createElement('li'), o = document.createElement('button'); o.type = 'button'; o.setAttribute('role', 'menuitemradio'); o.setAttribute('aria-checked', String(v === cur));
+  for (const v of ['auto', 'low', 'medium', 'high', ...(ultra ? ['ultra'] : [])]) { const li = document.createElement('li'), o = document.createElement('button'); o.type = 'button'; o.setAttribute('role', 'menuitemradio'); o.setAttribute('aria-checked', String(v === cur));
     const b = document.createElement('b'); b.textContent = NAMES[v]; const s = document.createElement('small'); s.textContent = HINTS[v]; o.append(b, s);
-    o.onclick = (e) => { e.stopPropagation(); box.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); if (v === getChoice()) return; setChoice(v); label(v); for (const x of menu.querySelectorAll('button')) x.setAttribute('aria-checked', String(x === o));
-      if (reload) { btn.lastChild.textContent = NAMES[v] + ' …'; const u = new URL(location.href); u.searchParams.delete('q'); setTimeout(() => location.replace(u.href), 120); } };
+    o.onclick = (e) => { e.stopPropagation(); box.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); if (v === now()) return; setChoice(v); label(v); for (const x of menu.querySelectorAll('button')) x.setAttribute('aria-checked', String(x === o));
+      if (reload) { btn.lastChild.textContent = NAMES[v] + ' …'; const u = new URL(location.href); u.searchParams.delete('q'); u.searchParams.delete('ultra'); setTimeout(() => location.replace(u.href), 120); } };
     li.appendChild(o); menu.appendChild(li); }
   btn.onclick = (e) => { e.stopPropagation(); const on = !box.classList.contains('open'); box.classList.toggle('open', on); btn.setAttribute('aria-expanded', String(on)); };
   document.addEventListener('click', () => { box.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); });
