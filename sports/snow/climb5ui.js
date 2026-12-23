@@ -3,7 +3,7 @@
 //   const UI = makeClimbUI(E, S)          the menu wears it at once; E.hud("12 m", "2nd · 8.4") goes to the plate at the top
 //   UI.tick(rdt)                          once a frame
 //   UI.phase(name)                        'menu' 'ready' 'climb' 'summit' 'podium'
-//   UI.board(list)  UI.board(null)        the four of them under the podium (upright): [{ name, face, val, me }] by place
+//   UI.board(list)  UI.board(null)        the four of them under the podium (upright): [{ name, pic, val, me }] by place
 import { makeScreens } from '../toy/toyui.js?v=1';
 import { nameHTML } from '../toy/toyname.js?v=1';
 import { podCss } from '../toy/toypodium.js?v=1';
@@ -17,7 +17,7 @@ export function makeClimbUI(E, S) {
   return Object.assign(UI, {
     tick() { if (ph === 'climb' && H) UI.ride({ place: H.place, of: 4, pts: H.m, streak: E.combo, p: 0 }); },
     phase(n) { ph = n; if (n !== 'climb') { UI.ride(null); H = null; } if (n !== 'podium') UI.board(null); document.body.classList.toggle('toypod', n === 'podium'); },
-    board(L) { if (!L) { bd.className = ''; return; } bd.innerHTML = L.slice(0, 4).map((e, i) => `<div class="r${i + 1}${e.me ? ' me' : ''}"><b>${i + 1}</b><img alt="" src="ui/climb/face-${esc(e.face)}.webp?v=1"><span>${nameHTML(e.name)}</span>${e.val != null ? `<i>${esc(e.val)}</i>` : ''}</div>`).join(''); bd.className = 'on'; },
+    board(L) { if (!L) { bd.className = ''; return; } bd.innerHTML = L.slice(0, 4).map((e, i) => `<div class="r${i + 1}${e.me ? ' me' : ''}"><b>${i + 1}</b><img alt="" src="${esc(e.pic || 'ui/climb/face-max.webp?v=1')}"><span>${nameHTML(e.name)}</span>${e.val != null ? `<i>${esc(e.val)}</i>` : ''}</div>`).join(''); bd.className = 'on'; },
   });
 }
 
@@ -31,6 +31,11 @@ body.tg-climb #clRace .trk::after { content: ''; position: absolute; inset: 0; b
 body.tg-climb #clRace .flg { left: 17px; top: -31px; width: 26px; height: 27px; filter: none; }
 body.tg-climb #clRace .mk { box-shadow: 0 0 0 2.5px var(--t-ink), 0 0 0 4.5px var(--c), 0 3px 0 5px rgba(20, 16, 46, .3); } body.tg-climb #clRace .mk.me { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--t-ink), 0 4px 0 6px rgba(20, 16, 46, .3); }
 body.tg-climb #clRace .mk b { right: -9px; bottom: -7px; border-radius: 3px; transform: skewX(-9deg); background: #5a4cc0; color: #fff; box-shadow: 0 0 0 2px var(--t-ink); font: 400 11px/15px 'Lilita One', Nunito, sans-serif; } body.tg-climb #clRace .mk.me b { border-radius: 4px; font-size: 14px; background: var(--gold); color: var(--t-ink); }
+/* which question: a small dark label under the plate at the top */
+html[data-fx] body.tg-climb.clQS:not(.clQSt) #faStrip { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; top: calc(61px + var(--safe-t, 0px)); overflow: visible; }
+html[data-fx] body.tg-climb.clQS:not(.clQSt) #faBar { display: none; }
+html[data-fx] body.tg-climb.clQS:not(.clQSt) #faTag { position: relative; isolation: isolate; display: block; margin: 0; padding: 3px 13px 4px; background: none; color: var(--t-pale); font: 400 15px/1.1 'Lilita One', Nunito, sans-serif; letter-spacing: .4px; }
+html[data-fx] body.tg-climb.clQS:not(.clQSt) #faTag::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--sk)); border-radius: 4px; background: var(--f2); box-shadow: 0 0 0 2.5px var(--t-ink), 0 4px 0 rgba(20, 16, 46, .34); }
 /* the words that pop up: under him, never as big as in a race */
 html[data-fx] body.toyui.tg-climb .ptext { font-size: clamp(30px, 9.2vw, 46px); }
 .tg-climb #clPod { display: none; }

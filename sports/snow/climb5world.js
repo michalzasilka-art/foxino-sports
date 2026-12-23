@@ -13,6 +13,7 @@ import { makeAir } from './climb5air.js?v=1';
 import { makeClimbSound } from './climb5snd.js?v=1';
 // how the rock and everything on it is lit in each world: a strong low sun, violet corners (over the lanes' own guesses in climbwall.js; the gear of climbset.js takes the same)
 Object.assign(WALLS[1], { sun: [1.88, 1.30, 0.68], sky: [0.32, 0.42, 0.84], deep: [0.15, 0.13, 0.44], bounce: [0.18, 0.18, 0.07] }); Object.assign(WALLS[2], { sun: [2.1, 1.27, 0.56], sky: [0.34, 0.33, 0.80], deep: [0.21, 0.12, 0.44], bounce: [0.32, 0.15, 0.05] });
+const cap = (t) => String(t).toLowerCase().replace(/(^|\s)\S/gu, (c) => c.toUpperCase());
 const H = 17.5, cl = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, v) => { v = cl((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 
 // the light of the four worlds for what is not rock (the climbers, the sky): the rock's own light stands in climbwall.js, WALLS. The sun always comes from the upper left, in front of the wall
@@ -27,12 +28,13 @@ export async function makeWorld(E, S, G) {
   const { THREE, LOW, AS, TOP } = G; for (const k in LIGHT) MOODS[k] = day(LIGHT[k]);
   const SND = makeClimbSound(); SND.prepare(); for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => SND.start());
   const UI = makeClimbUI(E, S), W = await addWalls(E, S, { low: LOW, THREE }), SET = await loadSet({ THREE, R: E.renderer, W, WALLS }), top = await addTop(THREE, E, S, SET, { TOP, low: LOW }), w1 = W.list.find((w) => w.world === 1), camp = w1 ? campLife(THREE, E, w1.root, { low: LOW }) : null;
+  for (const w of W.list) w.U.uT.value.multiplyScalar(1.8);   // (the sun's shadows get a softer edge: at one texel it showed saw teeth)
   SET.M.M_ToyFace.uniforms.uLift.value = 0.2; const fire = await campfire(THREE, E, W, LOW);   // (what words lie on stays bright in every light)
   const haze = deep(THREE, E, W, SET, LOW); far(E, THREE); const air = makeAir(THREE, E, { low: LOW, H }); let dress = null, ph = 'menu', wn = 1, pt = 0, shown = false; const pA = new THREE.Vector3(), pB = new THREE.Vector3(), lA = new THREE.Vector3(), lB = new THREE.Vector3();
   // the podium: first close to him, then the lens swings back to all four and the valley of clouds behind them; upright a board under them says who came when
   const podium = (rdt) => { const L = S.podList, up = innerHeight > innerWidth; if (!L || !L[0].C.pod) return; pt += rdt; const me = L.find((e) => e.C === S.me) || L[0], at = me.C.pod.at, P = top.pt('Podium_Spot'), u = ss(1.5, 2.9, pt), as = innerWidth / innerHeight;
     pA.set(at.x + 0.75 - 0.1 * pt, at.y + 1.05, at.z + (up ? 3.3 : 2.9)); lA.set(at.x + (up ? 0 : 0.35), at.y + (up ? 0.78 : 0.86), at.z); const x4 = [1, 2, 3, 4].map((k) => top.pt('Podium_' + k).x), x0 = Math.min(...x4), x1 = Math.max(...x4), mx = (x0 + x1) / 2, fv = up ? 48 : 40, D = Math.max(up ? 8.6 : 7.6, ((x1 - x0) / 2 + 0.62) / (Math.tan(fv * Math.PI / 360) * as) + 0.6), dr = 0.3 * Math.sin(pt * 0.45); pB.set(mx + dr, P.y + (up ? 3.4 : 2.7), P.z + D); lB.set(mx, P.y + (up ? 0.25 : 1.0), P.z);
-    E.cam(pA.lerp(pB, u), lA.lerp(lB, u), pt < 0.1 ? 60 : 30, fv); E.focus = 8; if (shown && S.podDone) UI.board(null); if (!shown && pt > 2.5) { shown = true; if (up) UI.board(L.map((e) => ({ name: e.name === 'YOU' ? 'You' : e.C.name || e.name, face: String(e.C.name || 'max').toLowerCase(), val: E.fmtTime(e.t), me: e.C === S.me }))); } };
+    E.cam(pA.lerp(pB, u), lA.lerp(lB, u), pt < 0.1 ? 60 : 30, fv); E.focus = 8; if (shown && S.podDone) UI.board(null); if (!shown && pt > 2.5) { shown = true; if (up) UI.board(L.map((e) => ({ name: e.C === S.me ? 'You' : cap(e.C.name || e.name), pic: ((S.race && S.race.mk.find((k) => k.C === e.C) || { m: { style: {} } }).m.style.backgroundImage || '').replace(/^url\(["']?|["']?\)$/g, ''), val: E.fmtTime(e.t), me: e.C === S.me }))); } };
   // the sound, every frame: the world he is in, the streak, quieter while he has to read, deep under water in slow motion
   let storm = 0, stones = 0; const sound = (rdt) => { const y = E.camera.position.y, w = cl(Math.floor((S.me ? S.me.bodyH : 0) / H + 0.02) + 1, 1, 4); if (ph === 'climb') SND.music({ world: w, streak: E.combo, ask: !!S.q, slow: E.timeScale }); SND.air({ world: w, dt: rdt, storm, stones, fire: 1 - ss(1.5, 7, Math.abs(y - 2 * H - 7)), off: ph === 'menu' }); storm = Math.max(0, storm - rdt * 1.5); stones = Math.max(0, stones - rdt * 1.5); };
   return { W, SET, top, camp, UI, air, SND, depth: W.depth, bare: W.bare, spots: [1, 2, 3, 4].map((k) => top.pt('Podium_' + k)), spot: top.pt('Podium_Spot'),
