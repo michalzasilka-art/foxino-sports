@@ -35,7 +35,7 @@ export const PLACES = {
 const TONE = [0x8f97ab, 0xb3bacb, 0xd8deea], TURQ = 0x2fd8d0, WAY = 0xffc24a, CARE = 0xf04aa8;
 
 let SET = null;   // the real pieces, new for every start of the level (the files are read once)
-export async function load(G) { if (GREY) return; const low = G.E.low, [K, P, F] = await Promise.all([loadKit({ low, accent: RED }), loadPieces(new URL('../models/diner.glb?v=2', import.meta.url).href, { low, colour: RED }), loadPieces(new URL('../models/food.glb?v=2', import.meta.url).href, { low, near: 9, flat: true })]); SET = { K, P, F }; }
+export async function load(G) { if (GREY) return; const low = G.E.low, [K, P, F] = await Promise.all([loadKit({ low, accent: RED }), loadPieces(new URL('../models/diner.glb?v=3', import.meta.url).href, { low, colour: RED }), loadPieces(new URL('../models/food.glb?v=2', import.meta.url).href, { low, near: 9, flat: true })]); SET = { K, P, F }; }
 // the food of Blender B by the names of the words; null = the word has no fine model yet
 const FOOD = { egg: 'Egg', cup: 'Cup', spoon: 'Spoon', fork: 'Fork', apple: 'Apple', bread: 'Bread', milk: 'Milk', biscuit: 'Biscuit', glass: 'Glass', plate: 'Plate', cheese: 'Cheese', banana: 'Banana', tomato: 'Tomato' };
 export const food = (n) => (SET && FOOD[n] && SET.F.has(FOOD[n]) ? SET.F.make(FOOD[n]) : null);
