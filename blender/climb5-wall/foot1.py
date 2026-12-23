@@ -17,6 +17,7 @@ wall = lambda P: np.where((np.abs(P[:, 0]) < 8.4) & (P[:, 1] > -0.1), P[:, 2] + 
 # --- the shelf: three broad stones side by side, their undersides fall back
 S = dict(e=0.22, st=0.0, fac=0.12, nf=2)
 W.add(B(-9.3, 9.3, -26, -0.42, 0.9, sl=0.5, sr=0.5, back=-6, e=0.3, swell=0),
+      B(-9.9, -5.7, -2.7, -0.40, 2.95, ty=0.02, tx=0.04, sb=0.7, sl=0.8, sr=0.5, rb=0.10, cut=dict(tl=1.2, br=0.7), **S),      # wider under the end tower: its foot stands on it
       B(-9.9, -2.9, -2.5, -0.40, 2.35, ty=0.02, tx=0.05, sb=0.7, sl=0.8, sr=0.3, rb=0.12, cut=dict(tl=1.4, br=0.8), **S),
       B(-3.5, 3.5, -1.7, -0.40, 1.98, tx=-0.03, sb=0.8, sl=0.3, sr=0.3, rb=-0.08, cut=dict(bl=0.7), **S),
       B(2.9, 9.9, -2.9, -0.40, 2.45, tx=-0.05, sb=0.75, sl=0.3, sr=0.8, rb=-0.10, cut=dict(tr=1.5, bl=0.9), **S), k=0.12)

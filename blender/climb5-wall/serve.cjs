@@ -10,5 +10,7 @@ http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); i
     s = s.replace('if (SUMMIT) { buildSummitWorld(E); buildSummit(E); return; }', "if (SUMMIT) { buildSummitWorld(E); buildSummit(E); window.CL = { S, E, ROW, LANES, THREE, stopRow, IZ, _spot, Q, LOW }; if (Q.get('wall') !== '0') window.putWall(); return; }")
       
       .replace('if (isLedge(r)) continue;', 'if (isLedge(r) || window.CL && CL.W && CL.W.bare(C, r)) continue;')
+      .replace('function wz(u, h) {', 'function wz(u, h) { if (window.CL && CL.W) { const d = CL.W.depth(u, h); if (d != null) return d; }')
+      .replace('SUMMIT ? SC_INK[C.lane | 0]', 'SUMMIT ? (window.CL && CL.W && CL.W.hold && CL.W.hold(C.lane | 0, r)) || SC_INK[C.lane | 0]')
       .replace('const _spot = new Map();', 'const _spot = new Map(); ' + PUT) + '\n'; b = Buffer.from(s); }
   r.writeHead(200, { 'Content-Type': T[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); r.end(b); }).listen(PORT, '127.0.0.1', () => console.log('serving on', PORT));
