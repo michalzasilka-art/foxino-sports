@@ -385,6 +385,12 @@
    "face": "sad",
    "loopFrom": 0.8
   },
+  "sad_up": {
+   "length": 1.2,
+   "loop": false,
+   "face": "sad",
+   "happy": 0.76
+  },
   "run": {
    "length": 0.56,
    "loop": true,
@@ -408,5 +414,5 @@
    "face": "laugh"
   }
  },
- "bytes": 338088
+ "bytes": 346504
 }

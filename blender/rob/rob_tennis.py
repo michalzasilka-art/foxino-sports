@@ -1,7 +1,7 @@
 """Rob's tennis clips: racket in his right hand (x < 0). He looks to +z, over the net to Foxino."""
 import numpy as np
 
-from rob_clips import FIST, HALF, OPEN, SOFT, STAND, flip, sad, sym
+from rob_clips import FIST, HALF, OPEN, SOFT, STAND, flip, sad, sad_up, sym
 from rob_model import RK_AT, RK_R, SWEET
 from rob_pose import Clip, unit
 
@@ -230,6 +230,21 @@ def lost():
     return c
 
 
+def lost_up():
+    """and gets up again: the left hand pushes, the racket comes along"""
+    c, e = sad_up(), stand().ch
+    c.name = "tn_sad_up"
+    last = lambda k: lost().ch[k][-1][1]
+    c.ch["RH"] = [(0, last("RH")), (.16, rk("w", (-.40, .52, .20), (-.06, .10, .98), (.80, -.55, -.10), False)), (.44, rk("b", (-.54, .84, .26), (.0, .56, .82), (.90, -.1, .2), False)), (.74, rk("b", (-.52, .90, .25), (.04, .60, .79), (.85, .15, .35), False)), (1.0, e["RH"][0][1]), (1.2, e["RH"][0][1])]
+    c.ch["RE"] = [(0, (0, 0, 0))]
+    c.ch["RG"] = [(0, GRIP)]
+    c.ch["LH"] = [(t, v) for t, v in c.ch["LH"] if t < .8] + [(.98, e["LH"][0][1]), (1.2, e["LH"][0][1])]
+    c.ch["LE"] = [(t, v) for t, v in c.ch["LE"] if t < .6] + [(.98, e["LE"][0][1]), (1.2, e["LE"][0][1])]
+    for k in ("hips", "turn", "back", "head"):
+        c.ch[k] = [(t, v) for t, v in c.ch[k] if t < 1.19] + [(1.2, e[k][0][1])]
+    return c
+
+
 def fist():
     return Clip("tn_fist", 1.2, [
         (0, RDY),
@@ -313,4 +328,4 @@ def late():
 
 
 def clips():
-    return [ready(), stand(), side(1), side(-1), serve(), smash(), reach(1), reach(-1), fore(), back(), aim(fore, "tn_aim_fore"), aim(back, "tn_aim_back"), late(), miss(), oops(), fist(), cheer(), wow(), lost(), run()]
+    return [ready(), stand(), side(1), side(-1), serve(), smash(), reach(1), reach(-1), fore(), back(), aim(fore, "tn_aim_fore"), aim(back, "tn_aim_back"), late(), miss(), oops(), fist(), cheer(), wow(), lost(), lost_up(), run()]

@@ -326,6 +326,12 @@
    "face": "sad",
    "loopFrom": 0.8
   },
+  "tn_sad_up": {
+   "length": 1.2,
+   "loop": false,
+   "face": "sad",
+   "happy": 0.76
+  },
   "tn_run": {
    "length": 0.56,
    "loop": true,
@@ -333,5 +339,5 @@
    "speed": 2.98
   }
  },
- "bytes": 282364
+ "bytes": 290384
 }
