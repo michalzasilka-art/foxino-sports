@@ -772,7 +772,7 @@ function mvPose(E, C, dt) { const M = C.mv, r = C.hr, sw = swapOf(C), dr = dropC
   _m.makeBasis(_v1.set(1, 0, 0), (prof(Math.max(r0 - 1.5, 0) * ROW + up, _pf), _v2.set(0, _pf.ty, _pf.tz)), _v3.set(0, -_pf.ny, -_pf.nz)); R.quaternion.setFromRotationMatrix(_m);
   wristOn(C, r0, move ? leadOf(r0) : s, _mw[2]); const same = !!dr && dr.includes('_same_'), wristUp = (side, out) => { const o = C.rsOn; C.rsOn = o || same; wristOn(C, rU, side, out); C.rsOn = o; };   // (he had swapped hands: the one he hangs on is on the high hold too)
   if (move || dr) { wristUp(same ? s : leadOf(rU), _mw[1]); _mw[1].y -= N * ROW * _pf.ty; _mw[1].z -= N * ROW * _pf.tz; _mw[2].lerp(_mw[1], k); }
-  _v1.set(0, up - M.o0.up - M.W.y, -(mvKey(c, 'out', t) - M.o0.out) - M.W.z).applyQuaternion(R.quaternion).add(_mw[2]); _v1.x = C.u + (move || dr ? lerp(latAt(C, r0), latAt(C, rU), k) : latAt(C, r)) + mvKey(c, 'side', t);
+  _v1.set(0, up - M.o0.up - M.W.y, -(mvKey(c, 'out', t) - M.o0.out) - M.W.z - (st === 'gap' && C.gapOut || 0)).applyQuaternion(R.quaternion).add(_mw[2]); _v1.x = C.u + (move || dr ? lerp(latAt(C, r0), latAt(C, rU), k) : latAt(C, r)) + mvKey(c, 'side', t);
   R.position.copy(_v1).sub(_v2.copy(C.hipsLocal).applyQuaternion(R.quaternion)); mvSet(M, c, t); R.updateMatrixWorld(true);
   mvBlend(C, dt, st < 0.7 ? 0.55 : 0.16);
   // the hands and shoes that hold
