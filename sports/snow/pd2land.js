@@ -3,7 +3,7 @@
 //   LD.update(camera)  every frame: near, middle and far version of each piece of 60 m, what lies behind the lens is left out by three.js itself      LD.G (in the scene), LD.tris(camera)
 import { toyMaterial } from '../toy/toykit.js?v=4';
 
-const V = 1, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const V = 2, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 // the far peaks (as in far.py; blender/paddling2/fjord-f/farlook.cjs reads this line for its pictures): the middle of the ring, bottom and height of its three walls, how much air lies before each, how the haze lies at their feet, how near a wall must be to come out of the haze [metres, share that stays], their colours
 const FAR = { mid: [20, 0, 262], strip: [[-8, 230], [-8, 350], [0, 460]], air: [0.42, 0.52, 0.62], haze: [150, -10, 40], near: [150, 620, 0.4], col: { snow: 0xfffaf0, snowS: 0xa9bef2, rock: 0xa9a8d2, rockS: 0x7886cc, low: 0xe6f5ff, high: 0xa9d8f8 } };
 
