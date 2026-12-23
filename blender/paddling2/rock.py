@@ -65,6 +65,17 @@ def nearest(parts, y1):
 
 
 # ---------------------------------------------------------------- the rapids: fangs that lean over the white water
+def clear(bs, lo, hi, most=1.7):
+    """keep blocks (one, or two that stand on each other) really out of the stretch lo..hi of the bank: push them aside, or give None when it is too far"""
+    q = np.concatenate([P for b in bs for t, P in stone.solid(b.planes)])[:, 2]
+    a, e = q.min(), q.max()
+    if e <= lo or a >= hi:
+        return bs
+    p = lo - e if e - lo < hi - a else hi - a
+    print("   in the waterfall's gap: %.1f to %.1f, moved %.2f" % (a - lo, e - lo, p) if abs(p) <= most else "   in the waterfall's gap: %.1f to %.1f, left out" % (a - lo, e - lo))
+    return [shift(b, (0, 0, p)) for b in bs] if abs(p) <= most else None
+
+
 def rapids(L):
     s0, s1, out = 163.0, 207.0, []
     S = Strip((s0 + s1) / 2)
@@ -93,6 +104,8 @@ def rapids(L):
                 (168.4, 1.15, 1.6, 11.2), (174.6, 0.95, 1.2, 10.9), (182.2, 1.2, 1.8, 10.85), (188.2, 0.9, 1.1, 10.9), (194.4, 1.2, 1.7, 11.2), (200.6, 1.0, 1.2, 12.6)):
             b = wedge(rs, sd * 12, s - S.s, r * 0.80, -1.3, H, "step", 7, slope=(9, 27), lean=(-sd * 0.12, rs.uniform(-0.1, 0.1)), snow=1.1, edge=0.26, cap=(-sd * rs.uniform(0.05, 0.3), rs.uniform(-0.3, 0.3)))
             B.append(to_side(b, sd, d))
+        if sd > 0:
+            B = [c[0] for c in (clear([b], 183.7 - S.s, 192.3 - S.s) for b in B) if c]
         for e, fine in (("", True), ("_far", False)):
             q = stone.build([b for b in B], g, 0.5, 5, fine=fine, snow_h=0.42, warm=0.35, paint=paint, bed=1.6, wet=0.85)
             if fine:
@@ -178,6 +191,7 @@ def narrows(L):
     for sd, name in ((1, "Narrows_L"), (-1, "Narrows_R")):
         rs, B, ICE = np.random.RandomState(11 if sd > 0 else 23), [], []
         gap = lambda a, r: sd < 0 and a - r < 353.0 and a + r > 347.0                       # (the waterfall)
+        out_of = lambda bs: clear(bs, 347.7 - S.s, 352.3 - S.s) if sd < 0 else bs
         at_bridge = lambda a, r: abs(a - BRIDGE) < r + 2.6
         # the towers of the gate, then column beside column
         s, i = 332.4 if sd < 0 else 334.4, 0
@@ -194,16 +208,19 @@ def narrows(L):
             if i % 3 != 1:                                                              # two storeys: a wide foot with a ledge full of snow, a narrower column on it, set back and turned
                 h = H * rs.uniform(0.42, 0.66)
                 low = to_side(fang(rs, sd, z, r * 1.10, h, ln * 0.6, 0.22, y0=-1.8, back=rs.uniform(0.15, 0.35)), sd, d, 2.0)
-                B.append(low)
                 b = fang(rs, sd, z + rs.uniform(-0.15, 0.15) * r, r * 0.80, H, ln * 1.2, 0.22, y0=-1.8, back=rs.uniform(0.3, 0.6))
                 b = shift(b, (sd * (face_at(low, sd, h - 0.8, z) + rs.uniform(0.7, 1.3) - face_at(b, sd, h - 0.8, z)), 0, 0))
+                q = out_of([low, b])
+                low, b = q or (None, None)
+                B.append(low)
             else:
                 b = to_side(fang(rs, sd, z, r, H, ln, 0.22, y0=-1.8, back=rs.uniform(0.25, 0.6)), sd, d, 2.0)
+                b = (out_of([b]) or [None])[0]
             B.append(b)
             if i == 0:                                                                  # shoulders of the gate's tower
                 for q, w, o in ((0.78, 0.62, -1.05), (0.50, 0.55, -1.75)):
                     B.append(to_side(fang(rs, sd, z + o * r, r * w, H * q, ln, 0.20, y0=-1.8, back=0.5), sd, max(13.0, min(shore(s + o * r - 2, sd), shore(s + o * r + 2, sd)) - 0.35), 2.0))
-            if not at_bridge(s, r):
+            if b and not at_bridge(s, r):
                 ICE.append((b, "i", 5 if i else 7, 2.0))
                 if i in (2, 5, 9):
                     ICE.append((b, "s", s - S.s, r * 1.0))
@@ -211,8 +228,9 @@ def narrows(L):
                 ss = s + rs.choice((-1, 1)) * r * rs.uniform(0.6, 1.0)
                 if not gap(ss, r * 0.6 + 1.6) and not at_bridge(ss, 1.0):
                     c = to_side(fang(rs, sd, ss - S.s, r * rs.uniform(0.50, 0.66), H * q, 0.05, 0.17, y0=-1.8), sd, max(12.8, shore(ss, sd) - 0.9), 2.0)
+                    c = (out_of([c]) or [None])[0]
                     B.append(c)
-                    if H * q > 6:
+                    if c and H * q > 6:
                         ICE.append((c, "i", 3, 1.1))
             s += r * 1.60
             i += 1
@@ -225,6 +243,8 @@ def narrows(L):
         # pinnacles right behind the wall
         for s, r, H in ((341.0, 3.0, 25.0), (358.5, 3.4, 26.5), (373.5, 3.0, 23.5), (384.0, 3.0, 18.5)) if sd > 0 else ((341.5, 2.9, 24.0), (358.0, 3.2, 27.0), (375.0, 3.2, 24.5), (386.0, 2.8, 18.0)):
             B.append(to_side(fang(rs, sd, s - S.s, r, H, 0.04, 0.22, y0=2.0, back=0.5), sd, shore(s, sd) + 4.6, 30.0))
+            B[-1] = (out_of([B[-1]]) or [None])[0]
+        B = [b for b in B if b]
         for e, fine in (("", True), ("_far", False)):
             q = stone.build(B, g, 0.5, 5, fine=fine, snow_h=0.5, warm=0.35, paint=paint, bed=2.0, wet=0.95)
             r2 = np.random.RandomState(5)

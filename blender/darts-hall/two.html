@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Darts: two players, one page</title>
+<style>body{margin:0;background:#222;display:flex;gap:6px}iframe{border:0;width:390px;height:844px}</style>
+<script>
+// Friend mode without the lobby: two frames, every message goes from one to the other (as the lobby does). ?nq=3&q=low&botA=right&botB=wrong
+const Q = new URLSearchParams(location.search), base = (r, me, fr, bot) => `/sports/snow/index.html?sport=darts&mp=${r}&name=${me}&fname=${fr}&nq=${Q.get('nq') || 3}&q=${Q.get('q') || 'low'}&bot=${bot}`;
+window.LOG = [];
+addEventListener('DOMContentLoaded', () => {
+  const A = document.createElement('iframe'), B = document.createElement('iframe'); A.src = base('host', 'Anna', 'Tom', Q.get('botA') || 'right'); B.src = base('join', 'Tom', 'Anna', Q.get('botB') || 'pat&pat=rwr'); document.body.append(A, B); window.FA_ = A; window.FB_ = B; const buf = { a: [], b: [] }, up = { a: false, b: false };
+  addEventListener('message', (e) => { const me = e.source === A.contentWindow ? 'a' : e.source === B.contentWindow ? 'b' : null; if (!me || !e.data) return; const to = me === 'a' ? 'b' : 'a', W = to === 'a' ? A : B; if (e.data.mpHello) { up[me] = true; for (const m of buf[me].splice(0)) e.source.postMessage({ mpIn: m }, '*'); return; } if ('mp' in e.data) { const m = JSON.parse(JSON.stringify(e.data.mp)); if (m.t !== 'st' && m.t !== '_hi') LOG.push(`${me}: ${JSON.stringify(m).slice(0, 160)}`); if (!up[to]) buf[to].push(m); else W.contentWindow.postMessage({ mpIn: m }, '*'); } else if (!('mpIn' in e.data)) LOG.push(`${me}> ${JSON.stringify(e.data).slice(0, 160)}`); });
+});
+// both clocks by hand, a twentieth of a second each in turn
+window.HANDS = async () => { for (const F of [FA_, FB_]) { while (!(F.contentWindow.DT2 && F.contentWindow.SNOW)) await new Promise((r) => setTimeout(r, 200)); F.contentWindow.eval("window.__step = import('/blender/darts-hall/dt2-step.js')"); await F.contentWindow.__step; } };
+window.BOTH = async (sec) => { for (let t = 0; t < sec; t += 0.1) { await FA_.contentWindow.STEP(0.1); await FB_.contentWindow.STEP(0.1); await new Promise((r) => setTimeout(r, 0)); } const s = (F) => { const S = F.contentWindow.DT2.S; return `${S.phase} ${S.shot} q${S.qi + 1} "${S.q && S.q.words ? S.q.words.map((w) => w.text) : ''}" ${S.players.map((P) => `${P.name || 'me'}:${P.score}`).join(' ')}`; }; return [s(FA_), s(FB_)]; };
+</script>

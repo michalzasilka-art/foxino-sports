@@ -205,7 +205,7 @@ def inside(T, z0=-3.75, z1=3.62, n=11):
     L, f = [both(wall)], np.linspace(-1, 1, 6)
     for i in range(5):                                                                                # five planks
         a, b = f[i], f[i + 1]
-        X = np.array([max(float(hull(q, 0.12, -0.036)[0]), 0.03) for q in z])
+        X = np.array([max(float(hull(q, 0.12, -0.062)[0]), 0.03) for q in z])
         c = [WOOD, WOOD2, WOOD, WOOD2 * 1.08, WOOD * 0.94][i]
         G = np.array([[(X[k] * a, 0.12, z[k]), (X[k] * lerp(a, b, 0.5), 0.126, z[k]), (X[k] * b, 0.12, z[k])] for k in range(0, n, 2)])
         K = np.array([[c * 0.55, c, c * 0.55]] * len(G))
@@ -325,9 +325,9 @@ def far_hull(T, keep, w, h, low):
     L = [grid(P[:, :2], np.array([[T["trim"], T["trim"] * 0.8]] * n), (1.0, 0, 0)), grid(P[:, 1:3] - (0.03, 0, 0), np.array([[T["trim2"], lerp(T["trim"], T["trim2"], 0.5)]] * n), (1.0, 0, 0)), grid(P[:, 2:], np.array([[T["deep"], T["deep"] * 0.6]] * n), (1.0, 0, 0))]
     Q = np.array([[p, p * (1, 1, 1) - (min(0.10, p[0]), 0, 0)] for p in P[:, 0]])
     L.append(grid(Q, np.array([[T["trim"]] * 2] * n), UP, N=np.array([[UP] * 2] * n)))
-    y = np.linspace(-4.2, 4.2, 5)
-    R = np.array([[hull(q, float(rail(q)) + 0.04, -0.05), hull(q, 0.12, -0.05), (0, 0.12, q)] for q in y])
-    L += [grid(R[:, :2], np.array([[T["inner"], T["inner"] * 0.5]] * 5), (-1.0, 0, 0)), grid(R[:, 1:], np.array([[WOOD2, WOOD]] * 5), UP)]
+    y = zs(11)[1:-1]                                                                                  # (the same places as the rail: no slits between them)
+    R = np.array([[hull(q, float(rail(q)) + 0.05, 0.05) - (0.10, 0, 0), hull(q, 0.12, -0.05), (0, 0.12, q)] for q in y])
+    L += [grid(R[:, :2], np.array([[T["inner"], T["inner"] * 0.5]] * len(y)), (-1.0, 0, 0)), grid(R[:, 1:], np.array([[WOOD2, WOOD]] * len(y)), UP)]
     k = T["scale"]
     D = lambda t: float(scale_shape(k, np.array([t]))[0]) * h
     n = int(AL.len / 2 / w) + 2
@@ -344,15 +344,16 @@ def far_hull(T, keep, w, h, low):
     return both(join(L))
 
 
-def far_rest(T):
-    L = [slab((0, y, z), (2 * float(hull(z, y)[0]) - 0.1, 0.07, d), WOOD2, 0, drop="xXbZ", light=WOOD * 1.05) for z, y, d in ((1.75, 0.34, 0.30), (0.35, 0.34, 0.30), (-1.05, 0.34, 0.30), (-2.75, 0.42, 0.36))]
+def far_rest(T, stem=((0, -0.29, 4.5), (0, 0.02, 4.93), (0, 0.80, 5.09))):
+    L = [belly(stem, [0.14, 0.075, 0.13], [0.05] * 3, T, over=(0, -0.6, 1), back=3.0)] + [slab((0, y, z), (2 * float(hull(z, y)[0]) - 0.1, 0.07, d), WOOD2, 0, drop="xXbZ", light=WOOD * 1.05) for z, y, d in ((1.75, 0.34, 0.30), (0.35, 0.34, 0.30), (-1.05, 0.34, 0.30), (-2.75, 0.42, 0.36))]
     a = np.arange(7) / 6 * 2 * math.pi
     c = np.stack([np.cos(a), np.zeros(7), np.sin(a)], 1)
     L.append(grid(np.array([c * 0.22 + (0, 0.12, 2.6), c * 0.28 + (0, 1.05, 2.6)]), np.array([[T["drum"] * 0.6] * 7, [T["drum"]] * 7]), lambda X: (X - (0, 0.8, 2.6)) * (1, 0, 1)))
     L.append(face(mesh(c[:-1] * 0.28 + (0, 1.05, 2.6), UP, hexl("#FFF1D6"), [(0, i, i + 1) for i in range(1, 5)])))
     for z0, z1, s in ((-3.72, -4.9, 1), (3.6, 4.75, -1)):
-        e, f = float(deck_side(z0)), float(deck_side(z1))
-        p, q = float(rail(z0)), float(rail(z1))
-        L.append(face(mesh([(e, p, z0), (0, p + 0.05, z0), (-e, p, z0), (f, q, z1), (-f, q, z1)], UP, [T["plate"], T["bright"], T["plate"], T["plate"], T["plate"]], [(0, 1, 3), (1, 4, 3), (1, 2, 4)])))
-        L.append(face(mesh([(e, p, z0), (-e, p, z0), (-e * 0.9, 0.12, z0), (e * 0.9, 0.12, z0)], (0, 0, float(s)), T["deep"], [(0, 1, 2), (0, 2, 3)])))
+        e, p, zz = float(deck_side(z0)), float(rail(z0)), np.array([z0, lerp(z0, z1, 0.45), lerp(z0, z1, 0.8), z1])
+        w = [np.array(hull(a, float(rail(a)) + 0.02)) for a in zz]                                      # (as wide as the rail, so no water shows between them)
+        L.append(grid(np.array([[(k * max(v[0] - 0.02, 0.02), v[1] + (0.04 if k == 0 else 0.0), v[2]) for k in (1, 0, -1)] for v in w]), np.array([[T["plate"], T["bright"], T["plate"]]] * 4), UP))
+        e, p = w[0][0] - 0.02, w[0][1]
+        L.append(face(mesh([(0, p + 0.04, z0), (e, p, z0), (-e, p, z0), (-e * 0.9, 0.12, z0), (e * 0.9, 0.12, z0)], (0, 0, float(s)), T["deep"], [(0, 1, 2), (1, 2, 3), (1, 3, 4)])))
     return join(L)
