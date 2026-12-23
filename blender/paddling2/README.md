@@ -28,10 +28,10 @@ Every root node already has its place in the game (`position` = where the course
 
 | node | where | triangles near / far |
 |---|---|---|
-| `Rapids_L`, `Rapids_R` | s 163 to 207; nearest rock to the middle 11.1 / 10.9 m; tops lean out to 9.8 m, but only over 5 m height. Left bank free from s 183.4 to 192.1 (waterfall) | 2,127 / 921, 2,710 / 1,178 |
-| `Narrows_L`, `Narrows_R` | s 330 to 397; nearest rock 12.7 m; highest 27.5 m. Right bank free from s 347.7 to 352.4 (waterfall) | 3,669 / 1,306, 2,935 / 1,046 |
+| `Rapids_L`, `Rapids_R` | s 162 to 207, back to 24 m from the middle; nearest rock to the middle 11.1 / 10.9 m; tops lean out to 9.8 m, but only over 5 m height. Left bank free from s 183.4 to 192.1 (waterfall) | 2,127 / 921, 2,710 / 1,178 |
+| `Narrows_L`, `Narrows_R` | s 323 to 400.5, back to 32 m from the middle; nearest rock 12.7 m; highest 27.5 m. Right bank free from s 347.7 to 352.4 (waterfall) | 3,669 / 1,306, 2,935 / 1,046 |
 | `Footbridge` | s 366; lowest point (lanterns) 9.17 m over the water. Its floor: height 10.02 + 0.85 (1 - (d / 14.9)^2), 1.6 m wide between the rails, d from -13 to 13 | 2,332 / 1,020 |
-| `Boathouse` | left, s 55 to 70, house 7 m high from d 20.2, slipway to d 15.5, jetty to d 12.9 at s 69 | 2,106 / 880 |
+| `Boathouse` | left, s 58 to 70.6, back to d 29, house 7 m high from d 20.2, slipway to d 15.5, jetty to d 12.9 at s 69 | 2,106 / 880 |
 
 Materials: `M_ToyStone`, `M_ToySnow`, `M_ToyShiny` (wet foot, ice, paint), `M_ToyWood`, `M_ToyGlow` (lanterns, window).
 QA: narrows, footbridge, `Rapids_L` and both far rapids pass. `Rapids_R` has one "floating" part: a boulder that stands alone in the water (its foot is 1.3 m under it). `Boathouse` 4 and `Boathouse_far` 3 "winding" edges: places where three faces meet.
