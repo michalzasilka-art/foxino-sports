@@ -1,6 +1,6 @@
 // FOXINO SPORTS · toy kit: the stage (23 Dec 2026, C3): the small object that stands in for the snow engine's E in a game with its own page (Penalties, Tennis).
 // The question cards, the toy world and material, the effects, the music, the dark screens and the podium all take "E": give them this one.
-//   import { makeStage } from '../toy/toystage.js?v=1';                 (from /penalty/: '/sports/toy/toystage.js?v=1')
+//   import { makeStage } from '../toy/toystage.js?v=2';                 (from /penalty/: '/sports/toy/toystage.js?v=2')
 //   const E = makeStage({ total: 10 });                                  // makes renderer, scene, camera, hemi, sun, rim and the picture pass itself, or takes yours:
 //   const E = makeStage({ canvas, scene, camera, renderer, hemi, sun, rim, post, sfx, sunDir, shadow: 16, fov: 45, far: 420 });
 //   const WD = toyWorld(E, 'stadium', { fog: [60, 260], ahead: V(0,0,-1) });    // 'stadium' = late sun from the side, the floodlights already on. STADIUM.sun is its direction
@@ -13,6 +13,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { makePost } from '../look.js?v=6';
 import { makeMood, MOODS } from '../mood.js?v=4';
 import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '../perf.js?v=4';
+import { quietSteps } from '../quietstep.js?v=1';   // (Coder 2: the governor's last step gets its shaders ready in small pieces first; on a slow PC the picture stood still for 1 to 3 seconds)
 import { sfx as SFX } from '/penalty/sound.js';
 import { WORLDS } from './toykit.js?v=4';
 
@@ -65,8 +66,8 @@ export function makeStage(o = {}) {
   E.draw = () => { renderer.info.reset(); post.draw(scene, camera, E.focus); E.tris = renderer.info.render.triangles; E.calls = renderer.info.render.calls; if (E.tris > E.maxTris) E.maxTris = E.tris; };
   E.resize = () => { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
   if (!o.renderer) { addEventListener('resize', E.resize); E.resize(); }
-  E.run = (fn, { menu = null } = {}) => { let last = performance.now(); const G = makeGovernor({ renderer, G: post.GFX, get: () => pr, set: (v) => { pr = v; E.resize(); } });
-    const frame = (now) => { requestAnimationFrame(frame); if (E.hold) { last = now; return; }   /* (tests: E.hold = true, then E.step and E.draw by hand) */ if (!pace(now, menu ? !!menu() : false)) return; const t0 = performance.now(), raw = now - last; last = now; E.step(Math.min(0.05, raw / 1000) * SPEED, fn); E.draw(); G.tick(raw, performance.now() - t0); }; requestAnimationFrame(frame); };
+  E.run = (fn, { menu = null } = {}) => { let last = performance.now(); const QS = quietSteps({ renderer, scene, camera, G: post.GFX }), G = makeGovernor({ renderer, G: QS, get: () => pr, set: (v) => { pr = v; E.resize(); } });
+    const frame = (now) => { requestAnimationFrame(frame); if (E.hold) { last = now; return; }   /* (tests: E.hold = true, then E.step and E.draw by hand) */ if (!pace(now, menu ? !!menu() : false)) return; const t0 = performance.now(), raw = now - last; last = now; E.step(Math.min(0.05, raw / 1000) * SPEED, fn); E.draw(); if (!QS.busy) G.tick(raw, performance.now() - t0); QS.tick(); }; requestAnimationFrame(frame); };
   // behind the loading screen: every picture and shader on the graphics chip, the whole scene drawn once (perf.js)
   E.warm = async (text) => { try { await warmAll(renderer, scene, camera, { text: text || (() => {}), states: postStates(renderer, post.GFX, () => post.target()), draw: () => post.draw(scene, camera, E.focus) }); } catch (e) { console.warn('warm', e); } };
   if (LOW && !post.GFX.forced) post.GFX.level = Math.min(post.GFX.level, QL.gfx ?? 0);
