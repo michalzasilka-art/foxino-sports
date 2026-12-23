@@ -9,7 +9,7 @@
 //   FILES                       { got: [], none: [] } what was found, for the tests (window.ULTRA_FILES)
 //   LIST                        the Ultra files that exist, written by `node blender/hp3/ulist.cjs` (run it whenever a -u file comes or goes, and before a release). Only these are asked for, everywhere:
 //                               nobody waits for thirty files that are not there, and the local test server, which looks on fugio.co for what it does not have, sends nothing there.
-export const LIST = [];
+export const LIST = ['arena-big-u.glb', 'arena-big-u.json', 'arena-kit-u.glb', 'arena-kit-u.json'];
 const has = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 function read() { try { const q = new URLSearchParams(location.search), l = q.get('q'), x = q.get('ultra'); if (x === '0' || (l && l !== 'high')) return false; if (x === '1') return true; return !l && has('fs-ultra') === '1' && has('fs-quality') === 'high'; } catch (e) { return false; } }
 export const ULTRA = read();
