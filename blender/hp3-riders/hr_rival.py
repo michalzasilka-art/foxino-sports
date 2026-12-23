@@ -15,10 +15,22 @@ def base(who):
     def view(b, **k): B.extend(b'\0' * (-len(B) % 4)); views.append(dict(buffer=0, byteOffset=len(B), byteLength=len(b), **k)); B.extend(b); return len(views) - 1
     def take(i, **k): a = J['accessors'][i]; v = J['bufferViews'][a['bufferView']]; w = NC[a['type']] * np.dtype(CT[a['componentType']]).itemsize; st = v.get('byteStride', w); o = v.get('byteOffset', 0) + a.get('byteOffset', 0); raw = r.bin[o:o + st * (a['count'] - 1) + w]; acc.append({**{x: y for x, y in a.items() if x not in ('bufferView', 'byteOffset')}, 'bufferView': view(raw, **({'byteStride': st} if st != w else {}), **k)}); return len(acc) - 1
     at = {k: take(i, target=34962) for k, i in pr['attributes'].items()}; ix = take(pr['indices'], target=34963); m = json.loads(json.dumps(J['materials'][pr['material']])); m['name'] = TITLE[who]; im = J['images'][J['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]; iv = J['bufferViews'][im['bufferView']]; o = iv.get('byteOffset', 0); tx = J['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]; m['pbrMetallicRoughness'] = {**m['pbrMetallicRoughness'], 'baseColorTexture': {'index': 0}}; m = {k: v for k, v in m.items() if k in ('name', 'pbrMetallicRoughness', 'doubleSided')}
-    ib = np.concatenate([r.IBM, np.eye(4)[None]]).transpose(0, 2, 1).astype('<f4'); acc.append(dict(bufferView=view(ib.tobytes()), componentType=5126, count=len(ib), type='MAT4')); pv = view(r.bin[o:o + iv['byteLength']])
+    ib = np.concatenate([r.IBM, np.eye(4)[None]]).transpose(0, 2, 1).astype('<f4'); acc.append(dict(bufferView=view(ib.tobytes()), componentType=5126, count=len(ib), type='MAT4')); pic = os.path.join(os.path.dirname(os.path.abspath(__file__)), who + '-bright.jpg'); pv = view(open(pic, 'rb').read() if os.path.exists(pic) else r.bin[o:o + iv['byteLength']])      # (Rob: the brighter picture Blender A made, 620db5df)
     j = dict(asset=dict(version='2.0', generator='hr_rival.py'), scene=0, scenes=[dict(nodes=[0])], nodes=N, meshes=[dict(name=TITLE[who], primitives=[dict(attributes=at, indices=ix, material=0)])], materials=[m], textures=[dict(source=0, **({'sampler': 0} if J.get('samplers') else {}))], images=[dict(bufferView=pv, mimeType=im['mimeType'])], skins=[dict(joints=[new[o] for o in joints] + [1], inverseBindMatrices=len(acc) - 1)], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(B))], animations=[])
     if J.get('samplers'): j['samplers'] = [J['samplers'][tx.get('sampler', 0)]]
-    B.extend(b'\0' * (-len(B) % 4)); j['buffers'][0]['byteLength'] = len(B); return glb(j, B)
+    B.extend(b'\0' * (-len(B) % 4)); j['buffers'][0]['byteLength'] = len(B); return soles(glb(j, B))[0] if who == 'rob' else glb(j, B)
+
+
+def soles(glb_, low=.045, soft=.03):
+    """a sole stays with its boot: the lowest points of the feet hang on the foot joint only. (Rob's heel hung on the shin with half its weight, so it came out under the base of the board whenever he bent his knees.) Only weights change."""
+    import tempfile
+    f = os.path.join(tempfile.gettempdir(), 'hr_soles%d.glb' % os.getpid()); open(f, 'wb').write(glb_); r = Rider(f); os.remove(f); i, k, V, _, J, W, _ = max(r.skins(), key=lambda q: len(q[2])); at = r.j['meshes'][r.N[i]['mesh']]['primitives'][k]['attributes']; nm = [r.name[q].split(':')[-1] for q in r.J]; W = W.copy(); n = 0
+    for side in ('Left', 'Right'):
+        leg, foot = nm.index(side + 'Leg'), nm.index(side + 'Foot'); w = np.clip((low + soft - V[:, 1]) / soft, 0, 1)
+        for v in np.where(w > 0)[0]:
+            a, b = [c for c in range(4) if J[v, c] == leg and W[v, c] > 0], [c for c in range(4) if J[v, c] == foot and W[v, c] > 0]
+            if a and b: d = W[v, a[0]] * w[v]; W[v, a[0]] -= d; W[v, b[0]] += d; n += d > .01
+    c = r.j['accessors'][at['WEIGHTS_0']]; o = r.j['bufferViews'][c['bufferView']]; assert c['componentType'] == 5123 and o.get('byteStride', 8) == 8; q = np.round(W * 65535).astype(int); q[np.arange(len(q)), q.argmax(1)] += 65535 - q.sum(1); B = bytearray(r.bin); s_ = o.get('byteOffset', 0) + c.get('byteOffset', 0); B[s_:s_ + 8 * len(q)] = q.astype('<u2').tobytes(); return glb(r.j, B), n
 
 
 # how each of them stands: half stance, turn of the feet, size of the board, how the legs compare to Foxino's (k), seat = how much higher and further out he must sit because of his belly
@@ -31,19 +43,71 @@ CUFF = dict(rob=None, bear=('2B3A2E', 'FFC928'), hare=('F2F5FF', 'FF5FA2'))     
 class Rival(Fox):
     def __init__(s, who, path=None, gear=True):
         s.who = who; f = s.fit = FIT[who]; r = s.r = Rider(path); r.ix = {k.split(':')[-1]: i for k, i in r.ix.items()}; s.body = 2; s.pic = {2: K.picture(r, 2)}; s.p = RivalPuppet(r, f); s.board = BD.board(who, nx=18, k=f['board'], claws=False)
+        s.r.skins(); s.sk = max(s.r._s, key=lambda q: len(q[2])); s.dom = np.array([s.r.name[q].split(':')[-1] for q in s.r.J])[s.sk[4][np.arange(len(s.sk[4])), s.sk[5].argmax(1)]]; s.legs = np.array(['Leg' in d or d == 'Hips' for d in s.dom])
         s.p.boardpts = np.vstack([p.V for p in s.board]); s.gear = rival_gear(s) if gear else []
+
+
+def deep(s, TT, RR, step=6):
+    """how far a thigh, a shin or the seat stands out under the base of the board, millimetres of the game"""
+    r, b, kb, w = s.r, s.p.X['Board'], s.fit['board'], 0.
+    for i in range(0, len(TT), step): U = next(v for j, _, v, *_ in r.skin(TT[i], RR[i]) if j == s.sk[0]); P, Q = r.fk(TT[i], RR[i]); L = qrot(qinv(qmul(Q[b], qinv(s.p.Q0[b]))), U - P[b]); x = L[:, 0] / kb; lo = L[:, 1] - BD.rise(x) * kb; e = BD.half(np.clip(x, -BD.LEN, BD.LEN)) * kb - np.abs(L[:, 2]); w = max(w, 1330 * float(np.where(s.legs & (np.abs(x) < .47) & (lo > -.16), np.minimum(e, -lo), 0).max()))
+    return w
+Rival.deep = deep
+
+
+WRIST, GAP = 72., .003                                                                 # how far a wrist bends at most; air between palm and edge
 
 
 class RivalPuppet(Puppet):
     """takes Foxino's poses and fits them to other legs, another belly, another board"""
-    def __init__(s, r, f): super().__init__(r, f['stance'], f['duck'], .022 * f['board']); s.f = f; s.fold = f.get('fold', .50); s.follow = f.get('follow', 0); s.MID = np.array([0, .30 * f['k'] + .02, 0])
+    def __init__(s, r, f): super().__init__(r, f['stance'], f['duck'], .022 * f['board']); s.f = f; s.fold = f.get('fold', .50); s.follow = f.get('follow', 0); s.MID = np.array([0, .30 * f['k'] + .02, 0]); s.palms = {}; s.gone = []; s.still = None
     def fitted(s, p):
         f, q = s.f, dict(p); k, kb, up, out = f['k'], f['board'], *f['seat']; ank = np.mean([s.P0[s.X[a + 'Foot']][1] for a in ('Left', 'Right')]) + s.sole; h = np.array(p['hips'], float); low = np.clip((.30 - h[1]) / .15, 0, 1.2)
         B = EB(p['board']); n = qrot(B, np.array([0, 1., 0])); side = np.sign(h[2]) if abs(h[2]) > .02 else -1.
         q['hips'] = np.array([h[0] * k, ank + (h[1] - .118) * k, h[2] * k]) + low * (n * up + np.array([0, 0, side * out])); q['lift'] = np.array(p['lift'], float) * kb
         for a in ('L', 'R'): q['grab' + a] = np.array(p['grab' + a], float) * [1, kb * (s.stance / .185 / kb), kb, kb]; q['snow' + a] = np.array(p['snow' + a], float) * [1, k, 1, 1.05]
         return q
-    def world(s, p): return super().world(s.fitted(p))
+    def world(s, p):
+        """a hand that holds the board lies flat against the outside of the edge, palm to the board, the knuckles at the base, so the fingers go round under it (before: straight on along the arm, through the board)"""
+        q = s.fitted(p); s.clasp = {}; P, Q = super().world(q); use = [k for k in 'LR' if q['grab' + k][0] > 1e-3]
+        for it in range(4 if use else 0):
+            want = {k: s.hold(q, k, P, Q) for k in use}; s.clasp = {k: v[0] for k, v in want.items()}; P, Q = super().world(q)
+        for k in use:                                                                    # the wrist turns to it, the forearm takes half of the roll
+            _, H = s.hold(q, k, P, Q); side = 'Left' if k == 'L' else 'Right'; w = float(np.clip(q['grab' + k][0], 0, 1)); w = w * w * (3 - 2 * w); i, b = s.X[side + 'Hand'], s.X[side + 'ForeArm']; h0 = qmul(Q[i], qinv(s.Q0[i])); h1 = slerp(h0, H, w); rel = qmul(h1, qinv(h0)); d = unit(P[i] - P[b]); tw = 2 * np.degrees(np.arctan2(rel[:3] @ d, rel[3])); tw = (tw + 180) % 360 - 180
+            Q[b] = qmul(axis(d, tw * .5), Q[b]); Q[i] = qmul(h1, s.Q0[i])
+        s.clasp = {}
+        for side, k, sg in (('Left', 'L', 1), ('Right', 'R', -1)): s.keepout(q, side, k, sg, P, Q)
+        return P, Q
+
+    def keepout(s, q, side, k, sg, P, Q):
+        """a hand on its way to the edge goes round it on the outside, a free one stays above the deck; the arm is solved again to the new place, the hand keeps its turn"""
+        i, a, b = s.X[side + 'Hand'], s.X[side + 'Arm'], s.X[side + 'ForeArm']; kb = s.f['board']; B = EB(q['board']); w = float(np.clip(q['grab' + k][0] / .35, 0, 1)); w = w * w * (3 - 2 * w); sd = np.sign(q['grab' + k][3]) or 1.; H = Q[i]; U = qrot(qmul(H, qinv(s.Q0[i])), s.palm(side)[4]); pb = P[s.X['Board']]
+        n = unit([0, 1 - w, sd * w]); go = np.zeros(3); full = q['grab' + k][0] > .97
+        if s.still is not None: go = qrot(B, s.still.get(side, np.zeros(3)))
+        for _ in range(3 if s.still is None else 0):
+            L = qrot(qinv(B), P[i] + go + U - pb); x = np.clip(L[:, 0] / kb, -BD.LEN, BD.LEN); on = np.abs(L[:, 0] / kb) < BD.LEN * .985; e = BD.half(x) * kb - L[:, 2] * sd; e2 = BD.half(x) * kb - np.abs(L[:, 2]); lo = L[:, 1] - BD.rise(x) * kb; hi = BD.thick(x) * kb - lo; ins = on & (e2 > .002) & (hi > .001) & (lo > (.002 if full else -.05 * (1 - w)))
+            if not ins.any(): break
+            need = np.minimum(hi / n[1] if n[1] > 1e-3 else 9, e / abs(n[2]) if abs(n[2]) > 1e-3 else 9)[ins]; go = go + qrot(B, n) * min(float(np.percentile(need, 92 if full else 100)) + .001, .05 if full else .09)
+        s.gone.append((side, qrot(qinv(B), go)))
+        if np.linalg.norm(go) < 1e-5: return
+        f0 = qmul(Q[b], qinv(s.Q0[b])); pole = P[b] - P[a]; keep = s.poles.pop('Arm' + str(a), None); seen = s.seen.get('Arm' + str(a)); s.limb(Q, P, side, 'Arm', 'ForeArm', 'Hand', P[i] + go, pole); Q[i] = H
+        if keep is not None: s.poles['Arm' + str(a)] = keep
+        if seen is not None: s.seen['Arm' + str(a)] = seen
+
+    def palm(s, side):
+        """in the rest pose: where the fingers point, where the palm looks, how thick the hand is on that side, wrist to knuckles"""
+        if side in s.palms: return s.palms[side]
+        X, P0 = s.X, s.P0; h = P0[X[side + 'Hand']]; g = lambda n: P0[X[side + 'Hand' + n]] - h; mid = (g('Index1') + g('Middle1') + g('Ring1') + g('Pinky1')) / 4; d = unit(mid); n = unit(np.cross(d, g('Index1') - g('Pinky1'))); n = n if (g('Middle4') - g('Middle1')) @ n > 0 else -n
+        s.r.skins(); sk = max(s.r._s, key=lambda q: len(q[2])); V = next(v for j, _, v, *_ in s.r.skin(s.r.T0, s.r.R0) if j == sk[0]); top = np.array([s.r.name[q].split(':')[-1] for q in s.r.J])[sk[4][np.arange(len(sk[4])), sk[5].argmax(1)]]; m = top == side + 'Hand'; U = V[m] - h; U = U[(U @ d > .3 * np.linalg.norm(mid))]; thick = float(np.percentile(U @ n, 85)) if len(U) else .02; long = float(np.linalg.norm(mid))
+        all_ = V[np.char.startswith(top.astype(str), side + 'Hand')] - h; th = V[np.char.startswith(top.astype(str), side + 'HandThumb')] - h; th = th[th @ n > thick + .004]; low = float((th @ d).max()) if len(th) else long * .5; s.palms[side] = (d, n, thick, long, all_, low); return s.palms[side]
+
+    def hold(s, q, k, P, Q):
+        """(place of the wrist, turn of the hand) for a grab at the edge"""
+        side = 'Left' if k == 'L' else 'Right'; i, b = s.X[side + 'Hand'], s.X[side + 'ForeArm']; kb = s.f['board']; B = EB(q['board']); x, sd = q['grab' + k][1], np.sign(q['grab' + k][3]) or 1.; d0, n0, thick, long, _, low = s.palm(side); out, up, al = (qrot(B, np.array(v, float)) for v in ((0, 0, sd), (0, 1, 0), (1, 0, 0)))
+        arm = unit(P[i] - P[b]); d = unit(-up + al * np.clip(arm @ al, -.7, .7) * .8); H = quat(frame(d, -out) @ frame(d0, n0).T); h0 = qmul(Q[b], qinv(s.Q0[b])); rel = qmul(H, qinv(h0)); swing = np.degrees(np.arccos(np.clip(arm @ d, -1, 1)))
+        if swing > WRIST: a = unit(np.cross(d, arm)); H = qmul(axis(a, swing - WRIST), H)     # (no wrist bends more than that)
+        kn = np.clip(BD.thick(x / kb) * kb + .002 - (long - low), -.026, .15 * BD.TOP * kb)            # (the knuckles so far down that the thumb lies on the deck)
+        e = np.array([x, BD.rise(x / kb) * kb + kn, sd * (BD.half(x / kb) * kb + GAP)]); at = qrot(B, e) + np.array(q['lift'], float); return at - qrot(H, d0) * long - qrot(H, n0) * thick, H
 
 
 def rival_gear(s):
