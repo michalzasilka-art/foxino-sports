@@ -34,12 +34,12 @@ export function makeBig(E, { C, W, S, SP, FX, SND, low = false, find = () => nul
       if (!id) {
         if (!did.rapids && s > C.RAPID.hops[0][0] - 1.2 && s < C.RAPID.hops[0][0] + 5 && room() > 14) { start('rapids'); side(); }
         else if (!did.calf && s > C.CALVE.s0 && s < C.CALVE.s0 + 20 && room() > 13 && S.sinceAsk > 0.75) { start('calf'); calfT = 0; SND.crack(1); }
-        else if (!did.duel && s > C.DUEL.s0 && s + 4.9 < C.DUEL.s1 - 7 && S.sinceAsk > 0.75) { rival = this.near(); if (rival) start('duel'); else did.duel = true; }
+        else if (!did.duel && s > C.DUEL.s0 && s + 4.9 < C.DUEL.s1 - 7 && S.sinceAsk > 0.75) { rival = this.near(); if (rival) { start('duel'); if (ringH > 0) { calfT = 99; ringH = 0; W.ring(0, 0, 0, 0); } } else did.duel = true; }
         else if (!did.sprint && s > C.SPRINT.s0 && s < C.L - 22 && S.sinceAsk > 0.75) { start('sprint'); side(); }
         else if (!did.line && s + 4.9 > C.L - 10) { start('line'); side(20); }
       }
       if (id === 'rapids') { const [a, e] = C.RAPID.hops[0], u = (s - a) / (e - a), w = sm(t / 2.6); BIG.slow = u > 0.34 && u < 0.66 ? 0.42 : u > 0.9 && u < 1.25 ? 0.55 : 1; BIG.view = { p: pt ? [sd * mix(2.4, 2.1, w), 0.62, mix(8.6, 7.4, w)] : [sd * mix(2.6, 2.3, w), 0.7, mix(10.4, 9.2, w)], l: pt ? [0, 1.0, 2.9] : [-sd * 0.5, 1.5, 3.4], fov: pt ? 68 : 66, y: 0.12 }; if (s > C.RAPID.hops[1][0] + 1 || room() < 4) stop(); }
-      else if (id === 'calf') { const c = calfAt(0), hx = c.x, hz = c.z; v3.set(hx - b.x, 0, hz - b.z); const f = Math.sin(b.a), h = Math.cos(b.a), X = v3.x * h - v3.z * f, Z = v3.x * f + v3.z * h, d = Math.hypot(X, Z); BIG.view = { p: [mix(2.1, 1.7, sm(t)), 1.0, -5.4], l: [X * 12 / d, pt ? 5.3 : 4.3, Z * 12 / d], fov: pt ? 66 : 70, y: 0.5 }; if (t > 2.55) stop(); }
+      else if (id === 'calf') { const c = calfAt(0), hx = c.x, hz = c.z; v3.set(hx - b.x, 0, hz - b.z); const f = Math.sin(b.a), h = Math.cos(b.a), X = v3.x * h - v3.z * f, Z = v3.x * f + v3.z * h, an = cl(Math.atan2(X, Z), -(pt ? 0.8 : 1.15), 0.4); BIG.view = { p: [mix(2.1, 1.7, sm(t)), 1.0, -5.4], l: [Math.sin(an) * 12, pt ? 5.3 : 4.3, Math.cos(an) * 12],   /* (never so far round that he leaves the picture) */ fov: pt ? 66 : 70, y: 0.5 }; if (t > 2.05) stop(); }
       else if (id === 'duel') { const sd = Math.sign(rival.d - b.d), mid = (rival.d - b.d) / 2, w = sm(t / 1.9); BIG.view = { p: [mid + sd * 0.1, mix(1.0, 1.5, w), mix(7.4, 5.2, w)], l: [mid - sd * mix(0.2, 0.5, w), 0.75, -1.2], fov: pt ? 74 : 62, y: 0.4 }; BIG.slow = t > 0.5 && t < 1.1 ? 0.5 : 1; if (t > 1.9 || room() < 4) stop(); }
       else if (id === 'sprint') { const w = sm(t / 1.7); BIG.view = { p: [sd * mix(2.15, 2.0, w), 1.25, mix(3.8, -5.2, w)], l: [0, 1.0, mix(0.2, -1.6, w)], fov: pt ? 72 : 64, y: 0.5 }; if (t > 1.8) stop(); }
       else if (id === 'line') this.finish(rdt, pt);
