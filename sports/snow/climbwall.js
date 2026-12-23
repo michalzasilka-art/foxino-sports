@@ -22,7 +22,7 @@ void main() { vec3 N = normalize(vN); float nl = dot(N, uS); vec3 q = (uM * vec4
 const FAR = `varying vec4 vC; void main() { gl_FragColor = vec4(vC.rgb, 1.0);
   #include <colorspace_fragment>
 }`;
-// The four worlds. files: what stands in models/climb5; every one is built from y = 0 and lifted here to its place. sun, sky, deep (corners), bounce (from below): the light;
+// The four worlds. v: the version of this world's files, raised with every new wall (without it: V); files: what stands in models/climb5; every one is built from y = 0 and lifted here to its place. sun, sky, deep (corners), bounce (from below): the light;
 // leaps: [route, last hold's row, next hold's row], rows from the bottom of the world: hollow rock with nothing to hold, he leaps; fire: [X, y, d, reach in m, colour]: a warm light that flickers;
 // low: lighter models (blender/climb5-wall/lite.cjs makes them from the finished ones) for weak phones, and on High for what is far from the lens; dust: [X, y, d, half width, how far it falls, colour]: snow (sand) that trickles from the upper lip of the gap he leaps over;
 // holds: { route: colour }: here his holds have a colour of their own (orange on sandstone is hard to see); W.hold(route, row) gives it to the game, null: the route's own colour
@@ -30,13 +30,13 @@ export const WALLS = {
   1: { files: ['wall-1', 'foot-1', 'set-camp'], low: ['wall-1-low', 'foot-1-low', 'set-camp'], sun: [1.84, 1.60, 1.18], sky: [0.51, 0.57, 0.84], deep: [0.31, 0.29, 0.54], bounce: [0.15, 0.18, 0.10], leaps: [[0, 18, 22]] },
   2: { files: ['wall-2'], low: ['wall-2-low'], sun: [1.98, 1.60, 1.12], sky: [0.56, 0.55, 0.84], deep: [0.42, 0.31, 0.54], bounce: [0.26, 0.17, 0.10], leaps: [[0, 30, 34]], dust: [1.7, 12.12, -0.05, 0.75, 0.95, [1.0, 0.86, 0.62]], holds: { 0: 0x0a88e0 } },
   3: { files: ['wall-3'], low: ['wall-3-low'], sun: [1.52, 1.44, 1.36], sky: [0.50, 0.57, 0.84], deep: [0.26, 0.25, 0.50], bounce: [0.13, 0.15, 0.22], leaps: [[0, 26, 30]], fire: [0, 7.15, 1.00, 4.8, [2.5, 1.10, 0.34]], dust: [1.7, 10.72, -0.02, 1.15, 1.10, [0.96, 0.98, 1.0]] },
-  4: { files: ['wall-4'], low: ['wall-4-low'], sun: [1.70, 1.66, 1.52], sky: [0.50, 0.68, 1.02], deep: [0.20, 0.38, 0.68], bounce: [0.12, 0.22, 0.30], leaps: [[0, 30, 34]] } };
+  4: { v: 2, files: ['wall-4'], low: ['wall-4-low'], sun: [1.70, 1.66, 1.52], sky: [0.50, 0.68, 1.02], deep: [0.20, 0.38, 0.68], bounce: [0.12, 0.22, 0.30], leaps: [[0, 30, 34]] } };
 export const H = 17.5;
 // all worlds at once: const W = await addWalls(E, S, { low, THREE, worlds: [1, 2, 3, 4] })
 export async function addWalls(E, S, { low = false, THREE, worlds = [1, 2, 3, 4] } = {}) { const L = await Promise.all(worlds.map((world) => addWall(E, S, { low, THREE, world }).catch((e) => { console.warn('wall', world, e.message || e); return null; }))), A = L.filter(Boolean), of = (h) => A.find((w) => w.world === Math.min(4, Math.floor(Math.max(0, h) / H) + 1));
   return { list: A, tick: () => { const y = E.camera.position.y; for (const w of A) w.lod(E.camera.position); for (const w of A) if (Math.abs(y - (w.world - 0.5) * H) < H / 2 + 14) w.tick(); }, depth: (u, h) => { const w = of(h); return w ? w.depth(u, h) : null; }, bare: (C, r) => A.some((w) => w.bare(C, r)), hold: (l, r) => { const k = WALLS[Math.floor(r / 48) + 1]; return k && k.holds && k.holds[l] || null; }, remove: () => { for (const w of A) w.root.removeFromParent(); } }; }
 export async function addWall(E, S, { low = false, THREE, world = 1 } = {}) { const K = WALLS[world], y0 = (world - 1) * H, col = (c) => ({ value: new THREE.Color(...c) });
-  const SUN = new THREE.Vector3(0.66, 0.62, -0.50), L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const v = '?v=' + (window.WALL_V || V);
+  const SUN = new THREE.Vector3(0.66, 0.62, -0.50), L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const v = '?v=' + (window.WALL_V || K.v || V);
   const get = (f) => L.loadAsync(DIR + f + '.glb' + v), lite = low ? [] : (K.low || []).filter((f) => !K.files.includes(f)), [[G, ...F], Z] = await Promise.all([Promise.all(((low && K.low) || K.files).map(get)), Promise.all(lite.map((f) => get(f).catch(() => null)))]);
   const v4 = () => Array.from({ length: NCAP }, () => new THREE.Vector4(0, 0, 0, 0)), U = { tSun: { value: null }, uM: { value: new THREE.Matrix4() }, uT: { value: new THREE.Vector2() }, uS: { value: SUN.clone().normalize() },
     uSunC: col(K.sun), uSky: col(K.sky), uDeep: col(K.deep), uBounce: col(K.bounce), uFire: { value: K.fire ? new THREE.Vector4(-K.fire[0], K.fire[1] + y0, -K.fire[2], K.fire[3]) : new THREE.Vector4(0, 0, 0, 0) }, uFireC: col(K.fire ? K.fire[4] : [0, 0, 0]), uA: { value: v4() }, uB: { value: v4() } };

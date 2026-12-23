@@ -4,7 +4,7 @@
 // and cameras that show the depth. Who writes which file: shared notes allgames/climb/BORDER5.md. He is on game x -1.7..4.65 (LANES), h = metres up the wall, the wall's plane is z = 0, the climbers are at z < 0.
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { makeWorld } from './climb5world.js?v=1';   // (Coder 3's file: everything that is not a climber)
+import { makeWorld } from './climb5world.js?v=2';   // (Coder 3's file: everything that is not a climber)
 import { makeAct } from './climb5act.js?v=1';   // (the moments and their cameras)
 import { LOW, QL } from '/sports/perf.js?v=4';
 import { isMuted } from '/penalty/sound.js';
@@ -1388,7 +1388,7 @@ function iceJugs(E, ag) { if (!KIT.ice) return; const bb = ag.boundingBox, P = K
   S.iceM = new THREE.MeshStandardMaterial({ color: 0xeef8ff, roughness: 0.16, metalness: 0, envMapIntensity: 1.2, emissive: 0x9fc9ee, emissiveIntensity: 0.22 }); S.iceBackM = new THREE.MeshBasicMaterial({ color: 0x1d4a86 });
   for (const m of S.jugAll) { const b = new THREE.Mesh(I.bG, S.iceBackM); b.visible = false; b.userData.noCast = true; m.add(b); m.userData.iceBack = b; m.userData.pill = { g: m.geometry, mat: m.material }; }
   S.water = [0, 1, 2, 3].map((j) => waterMesh(E, j ? 36 : 72)); S.rCrack = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(I.cG, S.iceM), b = new THREE.Mesh(I.bG, S.iceBackM); m.add(b); m.visible = false; m.userData.noCast = true; b.userData.noCast = true; E.scene.add(m); return { m, t: 9 }; }); }
-function jugLook(ice) { if (!KIT.ice || !KIT.ice.pG) return; for (const m of S.jugs) { const u = m.userData; if (u.ice === ice) continue; m.geometry = ice ? KIT.ice.pG : u.pill.g; m.material = ice ? S.iceM : u.pill.mat; u.iceBack.visible = ice; u.ice = ice; } }
+function jugLook(ice) { if (!KIT.ice || !KIT.ice.pG) return; for (const m of S.jugs) { const u = m.userData; if (u.ice === ice && !u.broken) continue; u.broken = false; m.geometry = ice ? KIT.ice.pG : u.pill.g; m.material = ice ? S.iceM : u.pill.mat; u.iceBack.visible = ice; u.ice = ice; } }
 const WATER_VS = 'uniform float uT, uLife, uA, uH; uniform vec3 uO, uN; attribute float aR; varying float vA;\n' +
   'void main() { float ph = fract(aR * 7.13 + uT * 1.7), t = ph * 0.75, born = uT - t; vec3 s = vec3(fract(aR * 31.7) - 0.5, 0.0, fract(aR * 57.3) - 0.5);' +
   ' vec3 p = uO + uN * (0.06 + 0.5 * t) + vec3(0.0, -0.25 * t - 4.9 * t * t, 0.0) + s * (0.04 + 0.22 * t);' +
@@ -1403,13 +1403,14 @@ function waterTick(E, dt) { if (!S.water) return; const Hp = E.renderer.domEleme
   for (const W of S.water) { if (!W.o.visible) continue; const U = W.U; U.uT.value += dt; U.uH.value = Hp; if (U.uT.value > U.uLife.value + 0.8) W.o.visible = false;
     if (W.splash > 0 && (W.splash -= dt) <= 0) { W.splash = 0; const p = _v4.copy(U.uO.value); p.y -= 1.4; p.addScaledVector(U.uN.value, 0.6); E.spray.emit(p, 9, 0, 1.6, 0, 0.7, 0.05); } }
   for (const c of S.rCrack || []) { if (!c.m.visible) continue; c.t += dt; if (c.t > 1.6) { const s = c.m.scale.x - dt * 3; if (s <= 0.03) c.m.visible = false; else c.m.scale.setScalar(s); } } }
-function rivalCrack(E, R, qi) { const j = R.lane, c = S.rCrack && S.rCrack[j]; if (!c || !E) return; const h = (R.hr + 2) * ROW, u = R.u + latAt(R, R.hr + 2) + [ANS_X, 0, -ANS_X][Math.floor(hh(qi * 3.1 + R.lane) * 3)], p = wp(u, h, seatZ(u, h, 0.3, 0.12), _v5).clone();
+function rivalCrack(E, R, qi) { const j = R.lane, c = S.rCrack && S.rCrack[j]; if (!c || !E) return; const h = (R.hr + 2) * ROW, u0 = R.u + latAt(R, R.hr + 2), off = [ANS_X, 0, -ANS_X][Math.floor(hh(qi * 3.1 + R.lane) * 3)], mine = S.me.u + latAt(S.me, R.hr + 2), u = Math.abs(u0 + off - mine) < 2.5 ? u0 : u0 + off;   // (never beside my three answers, where it looks like a fourth: they reach 1.65 to each side of my route, his hole 0.64)
+  const p = wp(u, h, seatZ(u, h, 0.3, 0.12), _v5).clone();
   const n = p.clone().project(E.camera); if (Math.abs(n.x) > 1.05 || Math.abs(n.y) > 1.05 || n.z > 1) return;   // (off screen: they just slip)
   c.m.position.copy(p); holdQuat(h, c.m.quaternion); c.m.scale.setScalar(jugK()); c.m.visible = true; c.t = 0; waterAt(j, c.m.localToWorld(KIT.ice.wo.clone()), 0.8); E.spray.emit(p, 6, 0, 0.6, 0, 0.5, 0.04); }
 function brkTick(E, dt) {
   const b = S.brk; if (!b) return; b.t += dt; const J = b.J;
   if (b.t < 0.32) { J.quaternion.copy(b.q).multiply(_q.setFromAxisAngle(_v1.set(0, 0, 1), 0.08 * Math.sin(b.t * 70) * (1 - b.t / 0.32))); return; }   // (it shakes and cracks)
-  if (b.ice) { if (!b.out) { b.out = true; J.quaternion.copy(b.q); J.geometry = KIT.ice.cG; waterAt(0, J.localToWorld(KIT.ice.wo.clone()), 1.6); E.spray.emit(b.at, 8, 0, 0.8, 0, 0.6, 0.045); } if (b.t > 2.0 && !J.userData.fade) { J.userData.fade = true; J.userData.fadeDelay = 0; } if (b.t > 2.4) S.brk = null; return; }   // (v178: the ice cracks open, water pours out)
+  if (b.ice) { if (!b.out) { b.out = true; J.quaternion.copy(b.q); J.geometry = KIT.ice.cG; J.userData.broken = true; /* (whole again when the next question takes it: jugLook) */ waterAt(0, J.localToWorld(KIT.ice.wo.clone()), 1.6); E.spray.emit(b.at, 8, 0, 0.8, 0, 0.6, 0.045); } if (b.t > 2.0 && !J.userData.fade) { J.userData.fade = true; J.userData.fadeDelay = 0; } if (b.t > 2.4) S.brk = null; return; }   // (v178: the ice cracks open, water pours out)
   if (!b.out) { b.out = true; J.visible = false; J.quaternion.copy(b.q); prof(b.at.y, _pf); S.crumble = { at: b.at, t: 0 };
     for (const s of S.shards) { s.m.position.copy(s.at).multiplyScalar(b.s).applyQuaternion(b.q).add(b.at); s.m.quaternion.copy(b.q); s.m.visible = true;
       _v2.copy(s.at).applyQuaternion(b.q).normalize(); s.v.copy(_v2).multiplyScalar(0.9 + 0.6 * Math.random()).add(_v3.set(0, _pf.ny, _pf.nz).multiplyScalar(1.2 + 0.8 * Math.random())); s.v.y += 1.2;

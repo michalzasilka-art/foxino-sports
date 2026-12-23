@@ -5,7 +5,7 @@
 //   WD.tick(dt, rdt)                         once a frame, after the lens is set
 //   WD.reset()   WD.phase(name)   WD.world(1..4)   WD.moment(name, k 0..1)   WD.hit(name, at)
 import { MOODS } from '/sports/mood.js?v=4';
-import { addWalls, WALLS } from './climbwall.js?v=1';
+import { addWalls, WALLS } from './climbwall.js?v=2';
 import { loadSet, dressGame, campLife, addTop, early } from './climbset.js?v=1';
 import { buildSummitClub } from './summit.js?v=1';
 import { makeClimbUI } from './climb5ui.js?v=1';
