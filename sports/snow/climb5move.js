@@ -11,11 +11,11 @@ const OV = 0.34;   // (how much of a move lies over the beginning of the next on
 const WT = 64;
 // ---------- a clip, read once: joints sixty times a second, a little smoothed, and its own clock ----------
 const BK = new Map();
-function bake(M, nm) { let b = BK.get(nm); if (b) return b; const c = M.clips[nm], n = Math.round(c.dur * 60) + 1, nb = M.bones.length, raw = new Float32Array(n * nb * 4), loop = /hang|_fall$/.test(nm), ix = c.ch.map((h) => M.bones.findIndex((x) => x.quaternion === h.v));
+function bake(M, nm) { let b = BK.get(nm); if (b) return b; const c = M.clips[nm], n = Math.round(c.dur * 60) + 1, nb = M.bones.length, raw = new Float32Array(n * nb * 4), loop = /hang|_fall$|ledge_stand/.test(nm), ix = c.ch.map((h) => M.bones.findIndex((x) => x.quaternion === h.v));
   for (let i = 0; i < n; i++) { for (let j = 0; j < nb; j++) { const q = M.rest[j][1], k = (i * nb + j) * 4; raw[k] = q.x; raw[k + 1] = q.y; raw[k + 2] = q.z; raw[k + 3] = q.w; }
     c.ch.forEach((h, e) => { const v = h.it.evaluate(Math.min(i / 60, c.dur)), k = (i * nb + ix[e]) * 4; let s = 1; if (i) { let d = 0; for (let a = 0; a < 4; a++) d += v[a] * raw[k - nb * 4 + a]; if (d < 0) s = -1; } for (let a = 0; a < 4; a++) raw[k + a] = v[a] * s; }); }
   // (a clip that is timed by the game keeps its accents: smoothed only a hair)
-  const own = /_move_|_leap_/.test(nm), sg = own ? 2.1 : /shake/.test(nm) ? 1.6 : 1, R = Math.ceil(sg * 2.6), W = []; for (let d = -R; d <= R; d++) W.push(Math.exp(-d * d / (2 * sg * sg)));
+  const own = /_move_|_leap_/.test(nm), sg = own ? 2.1 : /^ledge_/.test(nm) ? 2.4 : /shake|drop|_fall|slip/.test(nm) ? 1.7 : 1.2, R = Math.ceil(sg * 2.6), W = []; for (let d = -R; d <= R; d++) W.push(Math.exp(-d * d / (2 * sg * sg)));
   const at = (i) => (loop ? ((i % (n - 1)) + n - 1) % (n - 1) : cl(i, 0, n - 1)), q = new Float32Array(raw.length);
   for (let i = 0; i < n; i++) for (let j = 0; j < nb; j++) { const k = (i * nb + j) * 4; let x = 0, y = 0, z = 0, w = 0; for (let d = -R; d <= R; d++) { const e = (at(i + d) * nb + j) * 4; let g = W[d + R]; if (raw[e] * raw[k] + raw[e + 1] * raw[k + 1] + raw[e + 2] * raw[k + 2] + raw[e + 3] * raw[k + 3] < 0) g = -g; x += raw[e] * g; y += raw[e + 1] * g; z += raw[e + 2] * g; w += raw[e + 3] * g; } const l = Math.hypot(x, y, z, w) || 1; q[k] = x / l; q[k + 1] = y / l; q[k + 2] = z / l; q[k + 3] = w / l; }
   const key = (a) => { const f = c.x.fps || 60, g = (i) => { const x = cl(at(i) / 60 * f, 0, a.length - 1), m = Math.min(a.length - 2, Math.floor(x)); return a[m] + (a[m + 1] - a[m]) * (x - m); }, o = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0, w = 0; for (let d = -R; d <= R; d++) { s += g(i + d) * W[d + R]; w += W[d + R]; } o[i] = s / w; } return o; };
@@ -134,6 +134,9 @@ export function makeMoves(G) {
     if (P.ice && P.N && C === S.me && P.kind === 'move') for (const h of P.H) if (h.i > 1 && h.a > 0 && t >= h.a && !(P.hit & (1 << h.i))) { P.hit |= 1 << h.i; S.chips.push({ C, i: h.i }); }
     if (C.gearOn && C.axeL) mvAxes(C, P.b.H, t, row * ROW);
     if (!C.lastT) C.lastT = [0, 1, 2, 3].map(V); for (let i = 0; i < 4; i++) C.lastT[i].copy(T[i].p); C.rsOn = false; C.natS = s; C.bodyH = row * ROW + 0.45; M.key = P.nm + r; M.hr = r; A.live = true; }
+  // ---------- a clip that the older poses of climb5.js set (ledges, the big fall): the same clip, its joints smoothed, and its clock dealt out anew ----------
+  const time = (C, nm, p) => warp(bake(C.mv, nm), p);
+  function set(C, nm, t) { const M = C.mv, b = bake(M, nm), x = cl((b.loop ? t % b.dur : t) * 60, 0, b.n - 1), i = Math.min(b.n - 2, Math.floor(x)), f = x - i, A = b.q, n4 = b.nb * 4; for (let j = 0, k = i * n4; j < b.nb; j++, k += 4) { const e = k + n4, g = A[k] * A[e] + A[k + 1] * A[e + 1] + A[k + 2] * A[e + 2] + A[k + 3] * A[e + 3] < 0 ? -f : f; M.bones[j].quaternion.set(A[k] * (1 - f) + A[e] * g, A[k + 1] * (1 - f) + A[e + 1] * g, A[k + 2] * (1 - f) + A[e + 2] * g, A[k + 3] * (1 - f) + A[e + 3] * g).normalize(); } mvArm(M.arm[0], val(b.armL, x / 60), M.amax); mvArm(M.arm[1], val(b.armR, x / 60), M.amax); }
   // ---------- the layer on top ----------
   const looks = [V(), V(), V(), V()], list = [];
   function undo(C) { if (C.life) C.life.undo(); }
@@ -145,5 +148,5 @@ export function makeMoves(G) {
       else if (idle) { const act = act0(C); if (act === 'down' || act === 'near') { let b = null, bd = 9; for (const X of S.all) { if (X === C || !X.root.visible) continue; const d = X.root.position.distanceTo(C.root.position) + (X.root.position.y > C.root.position.y + 0.3 ? 2 : 0); if (d < bd) { bd = d; b = X; } } if (b) b.B.head.getWorldPosition(look = looks[0]); else (look = looks[0]).copy(C.root.position).add(v1.set(-P.s * 0.9, -1.2, -0.5)); k = 1; }
         else if (act === 'chalk' && C.restT - A.act0 < 1.4) (look = looks[0]).setFromMatrixPosition(C.B.hips.matrixWorld).add(v1.set(-P.s * 0.6, 0.1, -0.2)); else if (C === S.me && S.q && !S.q.r && S.q.pos && C.hr >= S.q.stop - 4) look = S.q.pos; } }
     L.update(rdt, { wdt: dt, hold, look, lookK: k }); C.root.updateMatrixWorld(true); void list; void E; }
-  return { pose, life, undo, bake: (C) => { for (const n of Object.keys(C.mv.clips)) if (/^(climb|ice)_(move|hang|leap|shake|drop|slip|swing|gap|stones|storm|break)/.test(n) && C.mv.clips[n].x.up) bake(C.mv, n); } };
+  return { pose, life, undo, time, set, bake: (C) => { for (const n of Object.keys(C.mv.clips)) if (/^(climb|ice)_(move|hang|leap|shake|drop|slip|swing|gap|stones|storm|break|fall)|^ledge_/.test(n) && C.mv.clips[n].x.up) bake(C.mv, n); } };
 }
