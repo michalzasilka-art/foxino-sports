@@ -10,6 +10,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { ring, rng } from '../words.js?v=6';
 import { part } from '../parts.js?v=6';
 import { WHO } from '../ui.js?v=4';
+import * as ends from '../ends.js?v=1';
 import { LOOK, KIND } from '../tones.js?v=4';
 const SLOW = '<svg viewBox="0 0 24 24"><path d="M4 11a8 7 0 0 1 16 0c-1.500-1.300-3-1.300-4 0-1.200-1.300-2.800-1.300-4 0-1.200-1.300-2.800-1.300-4 0-1-1.300-2.500-1.300-4 0zM5 12l6 8M19 12l-6 8M12 12v8" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const WING = new THREE.Vector3(), H = LOOK.garden, SIZE = 0.45, SEAT = { a: 0.75, b: -1.05 }, SIT = 1.42, WIN = 3, GAPX = 7.4, XX = 9.4, YY = [2.4, 11.4], ASK = 64;
@@ -104,8 +105,8 @@ export default {
     G.on('pass', ({ i, k, z, t }) => { const h = D.hedge[i], w = h.W[k]; if (h.state !== 'ask') return; const at = { x: w ? w.x : D.x, y: w ? w.y : D.y, z: h.z };
       if (w && k === h.q.correct) { h.state = 'open'; h.at = t; G._answer(h.q, true, h.reader); G.points(h.tries ? 40 : 100, at); G.sfx.star(1); G.fx.confetti(new T.Vector3(at.x, at.y + 1.4, at.z + 2), 0.9, 22); for (const p of ['a', 'b']) G.say(p, `${h.q.right || h.q.words[k].text}!`, 1300); see(h); cards(null); G.quiet = false; return; }
       Object.assign(F, { z0: z, v0: -12, V, K: 0.45, t0: t }); D.fly.slow = false; D.fly.back = t; G.sfx.aww(); if (w) { h.tries++; if (h.tries === 1) G._answer(h.q, false, h.reader); w.shut.visible = true; w.no = 1; see(h); G.lose(5, at); for (const p of ['a', 'b']) G.say(p, `No, not "${h.q.words[k].text}".`, 1700); cards(h); } else for (const p of ['a', 'b']) G.say(p, 'Fly through a window!', 1700); });
-    G.on('home', () => { D.lit = G.T; G.points(300, { x: 0, y: 12, z: 378 }); G.fx.confetti(new T.Vector3(0, 14, 377), 1.5, 44); G.big('HOME!', 'You can fly!'); G.after(2.8, () => G.win()); });
-    B.done(); D.sec = sections(G, { ahead: 84, behind: 14 });
+    G.on('home', () => { D.lit = G.T; G.points(300, { x: 0, y: 12, z: 378 }); G.fx.confetti(new T.Vector3(0, 14, 377), 1.5, 44); G.big('HOME!', 'You can fly!', 1000); G.after(1.2, () => G.win()); });
+    B.done(); D.sec = sections(G, { ahead: 84, behind: 14 }); ends.l7(G, { plane: D.plane[1] });
   },
 
   start(G) { G.tell('a', null); G.tell('b', null); },
