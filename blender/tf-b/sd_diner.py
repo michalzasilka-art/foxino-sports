@@ -154,9 +154,9 @@ def cooker():
         k = [(turned([(0.66, 0), (0.66, 0.12), (0.52, 0.14)], [0, .06, 0], 14, 1) if K.L == 0 else lathe([(0.66, 0.1, 0, 1), (0.48, 0.1, 0, 1)], 8)).turn('x', 90).look('metal'), turned([(0.5, 0.1), (0.45, 0.5), (0, 0.52)], [0, .12, 0], q(14, 8), 1).turn('x', 90).look('colour'), None if K.L else box(0.14, 0.66, 0.14, 0.05).at(0, -0.33, 0.55).look('shell')]
         kn.append(Node('Cooker_Knob%d' % (i + 1), k, (x, 6.1, f + 0.03)))
     rings = []
-    for i, (x, z) in enumerate(((-3.6, 3.4), (3.6, 3.4), (-3.6, -3.4), (3.6, -3.4))):
+    for i, (x, z) in enumerate(((-3.35, 3.15), (3.35, 3.15), (-3.35, -3.15), (3.35, -3.15))):
         r = [lathe([(a, 0.03, 0, 1), (b, 0.03, 0, 1)], q(20, 12)).look('glow', '#FF5A4E') for a, b in (((0.98, 0.74), (0.56, 0.3)) if K.L == 0 else ((0.95, 0.5),))] + [turned([(1.2, 0), (1.14, 0.06), (1.06, 0.06), (1.02, 0)], [0, .02, .02, 0], 20, 1).look('metal') if K.L == 0 else lathe([(1.2, 0.03, 0, 1), (1.02, 0.03, 0, 1)], 12).look('metal')]
-        rings.append(Node('Cooker_Ring%d' % (i + 1), r, (x, 8.0, z)))
+        rings.append(Node('Cooker_Ring%d' % (i + 1), [p.size(0.9, 1, 0.9) for p in r], (x, 8.0, z)))
     return Node('Cooker', P, kids=kn + rings)
 
 
@@ -306,6 +306,31 @@ def menu():
     return Node('Menu', P, kids=[Node('Menu_Glass', [Part([(x, y, z) for x, y, _, _ in o], [(0, 0, z)] * len(o), ears(o), [(x * (1 if z > 0 else -1) / (W - 0.66) + 0.5, 0.5 - y / (H - 0.66)) for x, y, _, _ in o]).look('glass') for o in [rect(W - 0.66, H - 0.66, 0.5, q(4, 2))] for z in (0.06, -0.06)], (0, 4.6, 0))])
 
 
+# ---------- for the walls of the kitchen and the shelves: both have their BACK at z 0 and look to -z (as Coder 1 places them)
+def drawers():
+    """two giant drawers, 2 x 2 m, 0.3 m deep; stands side by side without a gap"""
+    q = K.q; P = [slab(rnd([(-1, 0), (1, 0), (1, 2), (-1, 2)], 0, 1, True), 0.06, 0, 1, 0, caps=(1, 0)).at(0, 0, 0.03).look('dark')]
+    for y, h, m, t in ((0.62, 1.12, 'shell', PEARL), (1.58, 0.72, 'colour', RED)):
+        P += [slab(rect(1.93, h, q(0.09, 0), q(2, 1), y), 0.16, q(0.05, 0), q(2, 1), 0, caps=(1, 0)).at(0, 0, 0.13).look(m, t, shade(y - h / 2, y + h * 0.3, 0.86))]
+        g = y + h * 0.22; P += [tube([(-0.52, g, 0.255), (0.52, g, 0.255)], 0.045, 6, dome=1).look('metal')] + [slab(rect(0.1, 0.07, 0.02, 1, g), 0.05, 0, 1, 0, caps=(0, 0)).at(x, 0, 0.23).look('metal') for x in (-0.42, 0.42)] if K.L == 0 else [ slab(rect(1.1, 0.09, 0, 1, g), 0.08, 0, 1, 0, caps=(1, 0)).at(0, 0, 0.25).look('metal')]
+    return Node('Drawers2', [p.turn('y', 180) for p in P])
+def pan(r, d, mat, tint, inner, h):
+    """a frying pan that hangs on its handle; y 0 = the hook, its inside looks to the front"""
+    q = K.q; n = q(18, 9); y = -h - r
+    return [turned([(0, 0), (r * 0.82, 0), (r, d), (r * 0.93, d)], 0 if K.L else [0, .05, .012, 0], n, 1).turn('x', 90).at(0, y, 0).look(mat, tint), turned([(r * 0.93, d), (r * 0.76, 0.03), (0, 0.03)], 0 if K.L else [0, .05, 0], n, 1).turn('x', 90).at(0, y, 0).look('dark' if inner == INK else 'shell', inner),
+            slab(rnd([(-0.045, -h - 0.02), (0.045, -h - 0.02), (0.06, 0.07), (-0.06, 0.07)], q(0.04, 0), 1, True), 0.05, q(0.015, 0), 1).at(0, 0, d * 0.6).look('dark', RUBBER)]
+def back_wall():
+    """the wall behind the cooker, 10 x 2.5 m: pearl, a red band, pans on their hooks, a round window into space"""
+    q = K.q; P = [slab(rect(10, 2.5, q(0.12, 0), q(2, 1), 1.25), 0.14, q(0.05, 0), q(2, 1), 0, caps=(1, 0)).at(0, 0, 0.07).look('shell', PEARL, shade(0, 1.6, 0.88)), slab(rect(9.7, 0.5, 0.2, q(3, 1), 0.42), 0.1, q(0.04, 0), 1, 0, caps=(1, 0)).at(0, 0, 0.18).look('colour', RED), slab(rect(9.4, 0.06, 0, 1, 0.76), 0.04, 0, 1, 0, caps=(1, 0)).at(0, 0, 0.155).look('glow', WARM)]
+    y = 2.05; P += [tube([(-4.4, y, 0.32), (1.1, y, 0.32)], 0.05, q(6, 4), dome=1).look('metal')] + [tube([(x, y, 0.13), (x, y, 0.32)], 0.045, q(6, 4), dome=0).look('metal') for x in (-3.9, 0.6)]
+    for x, a in ((-3.3, (0.42, 0.13, 'colour', RED, CREAM, 0.42)), (-2.1, (0.34, 0.11, 'metal', STEEL, INK, 0.36)), (-1.1, (0.26, 0.1, 'colour', '#FFC928', CREAM, 0.3))): P += [p.at(x, y - 0.05, 0.27) for p in pan(*a)]
+    P += [turned([(0, 0), (0.1, 0.02), (0.16, 0.12), (0.15, 0.13), (0, 0.06)], 0, q(12, 6), 1).turn('x', 90).at(-0.1, y - 0.98, 0.26).look('metal'), slab(rect(0.05, 0.86, 0, 1, -0.42), 0.04).at(-0.1, y + 0.05, 0.31).look('metal')]   # (a ladle)
+    w = [turned([(0.98, 0), (0.98, 0.1), (0.74, 0.1), (0.74, 0.02)], 0 if K.L else [0, .06, .04, 0], q(28, 14), 1).look('shell', CREAM), turned([(0.76, 0.09), (0.76, 0.14), (0.68, 0.14), (0.68, 0.02)], 0 if K.L else [0, .03, .03, 0], q(28, 14), 1).look('colour', RED), lathe([(0.7, 0.03, 0, 1), (0, 0.03, 0, 1)], q(28, 14)).look('dark', '#25337A')]
+    P += [p.turn('x', 90).at(3.1, 1.5, 0.13) for p in w]
+    P += [slab(rnd(star(5, 0.2, 0.09), 0, 1, True), 0.02, 0, 1, 0, caps=(1, 0)).at(2.88, 1.66, 0.175).look('glow', WARM), lathe([(0.17, 0, 0, 1), (0, 0, 0, 1)], q(14, 8)).turn('x', 90).at(3.36, 1.28, 0.175).look('glow', '#FF9C6A')] + ([lathe([(0.03, 0, 0, 1), (0, 0, 0, 1)], 6).turn('x', 90).at(x, yy, 0.175).look('glow', WARM) for x, yy in ((3.3, 1.9), (3.02, 1.12), (2.66, 1.32), (3.52, 1.64))] if K.L == 0 else [])
+    return Node('BackWall', [p.turn('y', 180) for p in P])
+
+
 # ---------- the roof over the hall: a ring on four posts and four petals that open like a flower. Middle = middle of the hall
 RR, RY = 11.0, 7.6
 def roof_frame():
@@ -327,4 +352,4 @@ def petal():
     for t in (0, 1): P.append(sweep(sec, [c(t, a) for a in A], up=(0, 1, 0)).look('metal' if t else 'colour'))
     return Node('RoofPetal', P)
 
-PIECES = [hall, hall_stage, hall_kitchen, roof_frame, petal, counter8, counter4, counter_bend, counter_end, bar, stool, shaker, cooker, lambda: belt(2), lambda: belt(4), belt_end, rail, arm, door, door_up, window, sign_burger, sign_shake, sign_star, sign_arrow, capsule, tray, bell, menu]
+PIECES = [hall, hall_stage, hall_kitchen, roof_frame, petal, counter8, counter4, counter_bend, counter_end, bar, stool, shaker, cooker, lambda: belt(2), lambda: belt(4), belt_end, rail, arm, door, door_up, window, sign_burger, sign_shake, sign_star, sign_arrow, capsule, tray, bell, menu, drawers, back_wall]
