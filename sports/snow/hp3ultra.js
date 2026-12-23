@@ -219,7 +219,7 @@ function lumpGeo(det, seed) {
 // after the four big moments are made (hp3act.js)
 export function fineAvalanche(scene) {
   scene.traverse((o) => { const m = o.material, a = 'vec2 q = k.rg * 2.0 - 1.0;'; if (/^toyAvalanche/.test(o.name) && m && m.isShaderMaterial && m.fragmentShader.includes(a)) { m.fragmentShader = m.fragmentShader.replace(a, 'k.rg = min(vec2(1.0), k.rg / k.a); ' + a); m.needsUpdate = true; } });   // (the heads of the avalanche had a thin dark broken line round them: their picture fades to black where it ends)
-  scene.traverse((o) => { if (o.isInstancedMesh && o.name === 'Clumps') o.geometry = lumpGeo(3, 5); });
+  scene.traverse((o) => { if (o.isInstancedMesh && o.name === 'Clumps') o.geometry = lumpGeo(1, 5); });
 }
 export function fineLumps(scene, FX) { if (FX && FX.snow && FX.snow.lump) { const o = FX.snow.lump; o.geometry = lumpGeo(-1, 11);
   // (a lump that flies past the lens filled a corner of the picture: it shrinks away on its last two metres)
