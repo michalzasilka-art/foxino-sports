@@ -30,14 +30,15 @@ export function makeAir(THREE, E, { low = false, H = 17.5 } = {}) {
     sand: set(1, 90, { size: [0.03, 0.06], box: [18, 13, 9], v: [-3.4, 0.35, 0.1], sway: [0.2, 0.5, 0.2], c: [0xffe2b2, 0xf2b67e], near: 3 }),
     snow: set(2, 260, { size: [0.03, 0.10], box: [16, 14, 10], v: [-0.7, -1.7, 0.1], sway: [0.35, 0.2, 0.3], c: [0xffffff, 0xdfeaff], near: 2.6 }),
     storm: set(1, 230, { size: [0.03, 0.085], box: [9, 7.5, 4], v: [13, -3.4, 0.4], sway: [0.2, 0.3, 0.2], c: [0xffffff, 0xcfe0ff], near: 2.6 }),
+    grit: set(2, 90, { size: [0.02, 0.07], box: [6, 7.5, 3], v: [0.15, -5.2, 0], sway: [0.1, 0.1, 0.1], c: [0xb98b78, 0x7d5f78], near: 1.6 }),   // (what comes down with the stones, or from the breaking ice)
     ice: set(4, 80, { size: [0.10, 0.26], box: [14, 13, 7], v: [-0.10, -0.22, 0], sway: [0.2, 0.2, 0.2], c: [0xffffff, 0xbfeaff], near: 3 }),
     party: set(3, 150, { size: [0.07, 0.14], box: [9, 8, 8], v: [0.1, -1.5, 0], sway: [0.4, 0.2, 0.4], c: [0xffffff, 0xffffff], near: 1.6 }) };
   const at = (y, a, b, e = 2.5) => ss(a - e, a + e, y) * (1 - ss(b - e, b + e, y));
-  let party = 0, pk = 0;
+  let party = 0, pk = 0, grit = 0; const GC = { stones: [0xc99a80, 0x84607c], ice: [0xffffff, 0xa9dcff] };
   return { root, L, get gust() { return gust; }, party(on) { party = on ? 1 : 0; if (on) L.party.t = 0; },
     moment(name, k) { M = name; K = k || 0; },
-    tick(rdt, y) { T += rdt; const st = M === 'storm' ? Math.sin(Math.PI * cl(K, 0, 1)) ** 0.5 : 0; gust += (st - gust) * (1 - Math.exp(-rdt * 5));
-      const w = [at(y, -9, H), at(y, H, 2 * H), at(y, 2 * H, 3 * H), at(y, 3 * H, 4 * H + 9)], A = { leaf: w[0], pollen: w[0] * 0.8, sand: w[1] * 0.75, snow: w[2] + w[3] * 0.12, storm: gust, ice: w[3] * (1 - pk), party: (pk += (party - pk) * (1 - Math.exp(-rdt * 3))) };
+    tick(rdt, y) { T += rdt; const st = M === 'storm' ? Math.sin(Math.PI * cl(K, 0, 1)) ** 0.5 : 0; gust += (st - gust) * (1 - Math.exp(-rdt * 5)); const gc = GC[M]; if (gc) { L.grit.U.uP.value.setHex(gc[0]); L.grit.U.uQ.value.setHex(gc[1]); } grit += ((gc && K > 0.2 && K < 0.86 ? 1 : 0) - grit) * (1 - Math.exp(-rdt * (gc ? 6 : 3)));
+      const w = [at(y, -9, H), at(y, H, 2 * H), at(y, 2 * H, 3 * H), at(y, 3 * H, 4 * H + 9)], A = { leaf: w[0], pollen: w[0] * 0.8, sand: w[1] * 0.75, snow: w[2] + w[3] * 0.12, storm: gust, ice: w[3] * (1 - pk), grit, party: (pk += (party - pk) * (1 - Math.exp(-rdt * 3))) };
       const c = E.camera.position, dist = cl(Math.abs(c.z), 1.6, 9), near = cl(dist / 7.5, 0.3, 1);   // (at a moment the lens stands close to him: the air has to come along)
       for (const k in L) { const X = L[k], a = A[k]; X.m.visible = a > 0.01; if (!X.m.visible) continue; X.U.uA.value = Math.min(1, a) * 0.95; X.t += rdt * (k === 'snow' ? 1 + 2.2 * gust : 1); X.U.uT.value = X.t; X.U.uN.value = k === 'party' ? 1 : near; X.U.uC.value.copy(c); X.U.uC.value.z += k === 'party' ? -5 : 4.6 - (1 - near) * 3.4; } } };
 }

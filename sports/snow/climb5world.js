@@ -27,6 +27,7 @@ export async function makeWorld(E, S, G) {
   const { THREE, LOW, AS, TOP } = G; for (const k in LIGHT) MOODS[k] = day(LIGHT[k]);
   const SND = makeClimbSound(); SND.prepare(); for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => SND.start());
   const UI = makeClimbUI(E, S), W = await addWalls(E, S, { low: LOW, THREE }), SET = await loadSet({ THREE, R: E.renderer, W, WALLS }), top = await addTop(THREE, E, S, SET, { TOP, low: LOW }), w1 = W.list.find((w) => w.world === 1), camp = w1 ? campLife(THREE, E, w1.root, { low: LOW }) : null;
+  for (const w of W.list) w.U.uT.value.multiplyScalar(1.8);   // (the sun's shadows get a softer edge: at one texel it showed saw teeth)
   SET.M.M_ToyFace.uniforms.uLift.value = 0.2; const fire = await campfire(THREE, E, W, LOW);   // (what words lie on stays bright in every light)
   const haze = deep(THREE, E, W, SET, LOW); far(E, THREE); const air = makeAir(THREE, E, { low: LOW, H }); let dress = null, ph = 'menu', wn = 1, pt = 0, shown = false; const pA = new THREE.Vector3(), pB = new THREE.Vector3(), lA = new THREE.Vector3(), lB = new THREE.Vector3();
   // the podium: first close to him, then the lens swings back to all four and the valley of clouds behind them; upright a board under them says who came when
