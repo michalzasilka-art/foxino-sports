@@ -75,8 +75,8 @@ export default {
 
   update(G, dt) {
     const D = G.data, T = G.T, F = D.F, P = G.P, r = D.ride; D.gold.update(dt); if (D.first && D.g1.state !== 'idle') { D.first = 0; if (!D.g1.open) { G.tell('a', null); G.tell('b', null); } }
-    if (!r) {   // on foot: both beside the engine = all aboard
-      const e = D.half ? HALT : START, free = D.half ? D.g2.open : D.g1.open; if (free && G.host && !D.duel.on && !D.sent[e] && ['a', 'b'].every((w) => !P[w].out && Math.abs(P[w].pos.x) < 5.4 && Math.abs(P[w].pos.z - e) < 5)) { D.sent[e] = true; G.emit('board', { t: T }); } return; }
+    if (!r) {   // on foot: both beside the engine or in front of its nose = all aboard (at the halt the wall ends beside the engine: who went through the door stands in front of it and cannot walk round)
+      const e = D.half ? HALT : START, free = D.half ? D.g2.open : D.g1.open; if (free && G.host && !D.duel.on && !D.sent[e] && ['a', 'b'].every((w) => !P[w].out && Math.abs(P[w].pos.x) < 5.4 && P[w].pos.z - e > -6 && P[w].pos.z - e < 11)) { D.sent[e] = true; G.emit('board', { t: T }); } return; }
     const z = F.z(T); D.v = r.off ? F.v(T) : 0; D.z = z; if (G.host) drive(G, D, z, r);
     if (r.off) inputs(G, D, z);
     // the bridge comes down while both hold their button
