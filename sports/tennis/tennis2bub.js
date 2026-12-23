@@ -12,7 +12,7 @@ import { toyMaterial } from '../toy/toykit.js?v=4';
 import { COLORS, INK, shapeSVG } from '../toy/toyask.js?v=3';
 
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, back = (t) => { t = cl(t, 0, 1) - 1; return t * t * (2.7 * t + 1.7) + 1; };
-const NAT = [[-1.98, 2.1], [0, 2.1], [1.98, 2.1]], GAP = 8, RIM = 0.055, FONT = '"Lilita One", sans-serif', SIDE = ['left', 'middle', 'right'];
+const NAT = [[-1.8, 2.1], [0, 2.1], [1.8, 2.1]], GAP = 8, RIM = 0.055, FONT = '"Lilita One", sans-serif', SIDE = ['left', 'middle', 'right'];
 const TICK = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#3db66b" stroke="${INK}" stroke-width="5"/><path d="M13.500 25l7.500 7.500L35 17" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const CROSS = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#ff6b5e" stroke="${INK}" stroke-width="5"/><path d="M16 16l16 16M32 16L16 32" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>`;
 const CSS = `
@@ -29,14 +29,13 @@ let mc = null; const wide = (t) => { if (!mc) mc = document.createElement('canva
 const waysOf = (t) => [{ t, a: wide(t) / 2, b: 0.43 }, ...[...t.matchAll(/[ -]/g)].map((m) => m.index + 1).filter((i) => i < t.length).map((i) => { const x = t.slice(0, i).trimEnd(), y = t.slice(i); return { t: `${x}\n${y}`, a: Math.max(wide(x), wide(y)) / 2, b: 0.93 }; })];
 // the places and the sizes: { fs, rx, ry, words, at: [[x, y] …] } in pixels, for a band w x h whose middle is at (0, 0)
 export function layout(words, w, h, { max, min = 13, r0, stag, gap = GAP, apart = 0 }) {
-  const W = words.map(waysOf), n = words.length; let row = null, tri = null, last = null;
-  for (let fs = max; fs >= min && !tri; fs -= 0.5) for (const q of [1, 1.12, 1.25, 1.4, 1.55, 1.7, 1.85]) {
+  const W = words.map(waysOf), n = words.length; let last = null;
+  const best = (at) => { for (let fs = max; fs >= min; fs -= 0.5) for (const q of [1, 1.12, 1.25, 1.4, 1.55, 1.7, 1.85]) {   // (q: how much wider than high)
     let ry = 0; const pick = W.map((o) => { let b = null; for (const s of o) { const r = Math.hypot(s.a * fs / q, s.b * fs); if (!b || r < b.r - 0.5) b = { r, t: s.t }; } ry = Math.max(ry, b.r); return b.t; });
-    ry = Math.max(ry / (1 - RIM * 1.6) + 2, r0 / Math.sqrt(q)); const rx = ry * q, L = { fs, rx, ry, words: pick }; last = L; if (2 * ry > h) continue;
-    if (!row && 2 * n * rx + (n - 1) * gap <= w) { const d = cl(Math.max(2 * rx + gap, apart), 0, (w - 2 * rx) / 2); row = { ...L, at: [[-d, 0], [0, 0], [d, 0]] }; if (!stag || fs >= stag) return row; }
-    if (stag && !row && !tri && 4 * rx + gap <= w) { const d = (w - 2 * rx) / 2, y = (2 * ry + gap) * Math.sqrt(Math.max(0, 1 - (d / (2 * rx + gap)) ** 2)); if (2 * ry + y <= h) tri = { ...L, at: [[-d, y / 2], [0, -y / 2], [d, y / 2]] }; }
-  }
-  if (tri) return tri; if (row) return row; const k = Math.min(1, (w - (n - 1) * gap) / (2 * n * last.rx), h / (2 * last.ry)), rx = last.rx * k, d = 2 * rx + gap; return { ...last, fs: last.fs * k, rx, ry: last.ry * k, at: [[-d, 0], [0, 0], [d, 0]] };   // (never yet: a word that fits nowhere gets smaller letters)
+    ry = Math.max(ry / (1 - RIM * 1.6) + 2, r0 / Math.sqrt(q)); const rx = ry * q, p = 2 * ry <= h && at(rx, ry); last = { fs, rx, ry, words: pick }; if (p) return { ...last, at: p }; } return null; };
+  const row = best((rx) => { if (2 * n * rx + (n - 1) * gap > w) return null; const d = Math.min(Math.max(2 * rx + gap, apart), (w - 2 * rx) / 2); return [[-d, 0], [0, 0], [d, 0]]; }); if (row && row.fs >= stag) return row;
+  const tri = stag ? best((rx, ry) => { if (4 * rx + gap > w) return null; const d = (w - 2 * rx) / 2, y = (2 * ry + gap) * Math.sqrt(Math.max(0, 1 - (d / (2 * rx + gap)) ** 2)); return 2 * ry + y <= h ? [[-d, y / 2], [0, -y / 2], [d, y / 2]] : null; }) : null; if (tri && (!row || tri.fs > row.fs * 1.08)) return tri; if (row) return row;
+  const k = Math.min(1, (w - (n - 1) * gap) / (2 * n * last.rx), h / (2 * last.ry)), rx = last.rx * k, d = 2 * rx + gap; return { ...last, fs: last.fs * k, rx, ry: last.ry * k, at: [[-d, 0], [0, 0], [d, 0]] };   // (never yet: a word that fits nowhere gets smaller letters)
 }
 
 export function makeBubbles(E, { low = false, parent, FA = () => null, pick = () => {} } = {}) {
@@ -52,22 +51,23 @@ export function makeBubbles(E, { low = false, parent, FA = () => null, pick = ()
   const tap = (k) => { const f = FA(); if (GT.on && f && f.open && f.openFor() > 0.25) pick(k); };   // (a tap in the first quarter second was meant for the game)
   let L = null, words = ['', '', ''], T = 0; const ray = new THREE.Vector3(), v = new THREE.Vector3(), fw = new THREE.Vector3();
   const set = (b, st) => { b.st = st; b.t = 0; }, all = (f) => list.forEach((b) => { if (b.st !== 'off') { const s = f(b); if (s !== b.st) { b.from.copy(b.m.position); b.s0x = b.sx; b.s0y = b.sy; set(b, s); } } });
+  const down = (k) => { const r = Math.tan(cam.fov / 114.59156) * cam.aspect * Math.abs(cam.position.z) * 0.6; return cl(cl(list[k].m.position.x, NAT[k][0] - 0.5, NAT[k][0] + 0.5), cam.position.x - r, cam.position.x + r); };   // (where the right one waits over the net: near its own place, and always in the picture)
   const mark = (b, yes) => { b.mk.innerHTML = yes ? TICK : CROSS; void b.mk.offsetWidth; b.el.classList.add(yes ? 'yes' : 'no'); };
 
   const GT = { on: false, list, armed: -1, at: (k) => list[k].m.position, goal: (k) => list[k].goal, get lay0() { return L; },
     lay({ top, bottom } = {}) {
       const W = innerWidth, H = innerHeight, up = H > W, sh = H <= 520 && !up, ts = cl(parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1, 1, 1.35), big = !up && !sh, css = getComputedStyle(document.documentElement), sl = parseFloat(css.getPropertyValue('--safe-l')) || 0, sr = parseFloat(css.getPropertyValue('--safe-r')) || 0;
-      const h = bottom - top, w = Math.min(W - 12 - sl - sr, up ? 760 : H * 1.5), max = Math.round((up ? cl(W * 0.112, 34, 64) : sh ? 40 : cl(H * 0.082, 46, 80)) * ts); L = layout(words, w, h, { max, r0: up ? cl(W * 0.148, 42, 104) : sh ? 49 : cl(H * 0.108, 66, 116), stag: up ? Math.round(W * 0.066) : 0, gap: up ? 6 : 12, apart: up ? 0 : H * (sh ? 0.38 : 0.3) });
-      const cx = W / 2 + (sl - sr) / 2, cy = (top + bottom) / 2, sg = cl(L.ry * 0.5, 22, 42), mk = cl(L.ry * 0.8, 34, 62), ang = 0.76;
+      const h = bottom - top, w = Math.min(W - 12 - sl - sr, up ? 760 : H * 1.5), max = Math.round((up ? cl(W * 0.112, 34, 64) : sh ? 40 : cl(H * 0.082, 46, 80)) * ts); L = layout(words, w, h, { max, r0: up ? cl(W * 0.148, 42, 104) : sh ? 49 : cl(H * 0.108, 66, 116), stag: up ? Math.round(W * 0.075) : 0, gap: up ? 6 : 12, apart: up ? 0 : H * (sh ? 0.38 : 0.3) });
+      const cx = W / 2 + (sl - sr) / 2, cy = (top + bottom) / 2, sg = cl(L.ry * 0.5, 22, 42), mk = cl(L.ry * 0.7, 32, 62), ang = 0.76;
       list.forEach((b, k) => { b.px = cx + L.at[k][0]; b.py = cy + L.at[k][1]; const s = b.el.style, q = (e, z, x, y) => { e.style.width = e.style.height = `${z.toFixed(1)}px`; e.style.left = `${(x - z / 2).toFixed(1)}px`; e.style.top = `${(y - z / 2).toFixed(1)}px`; };
-        s.width = `${(2 * L.rx).toFixed(1)}px`; s.height = `${(2 * L.ry).toFixed(1)}px`; b.w.textContent = L.words[k]; b.w.style.fontSize = `${L.fs.toFixed(1)}px`; q(b.s, sg, L.rx * (1 - ang), L.ry * (1 - ang * 0.92)); q(b.mk, mk, L.rx, Math.max(mk * 0.16, 2)); b.css = '';
+        s.width = `${(2 * L.rx).toFixed(1)}px`; s.height = `${(2 * L.ry).toFixed(1)}px`; b.w.textContent = L.words[k]; b.w.style.fontSize = `${L.fs.toFixed(1)}px`; q(b.s, sg, L.rx * (1 - ang), L.ry * (1 - ang * 0.92)); q(b.mk, mk, L.rx, mk * 0.34); b.css = '';
         const c = document.querySelector(`#ta .ta-c.k${k}`); if (c) { c.style.left = `${(b.px - L.rx).toFixed(0)}px`; c.style.top = `${(b.py - L.ry).toFixed(0)}px`; c.style.width = `${(2 * L.rx).toFixed(0)}px`; c.style.height = `${(2 * L.ry).toFixed(0)}px`; } }); },   // (the hidden card lies on its bubble: the small balls of a right answer burst out there)
     show(q, band) { words = q ? q.words.map((x) => x.text) : ['', '', '']; GT.lay(band); GT.on = true; GT.armed = -1; root.className = 'read'; list.forEach((b) => { set(b, 'in'); b.t = -b.k * 0.05; b.goal.set(NAT[b.k][0], NAT[b.k][1], 0); b.glass.material = glassOf[b.k]; b.ring.material = ringOf[b.k]; b.el.className = `tw-b k${b.k}`; b.vis = false; b.el.setAttribute('aria-label', `${SIDE[b.k]}: ${words[b.k]}`); b.mk.innerHTML = ''; }); },
     hide() { GT.on = false; GT.armed = -1; root.className = ''; all(() => 'out'); },
-    hit(k) { all((b) => (b.k === k ? 'wait' : 'out')); GT.armed = k; GT.on = false; root.className = ''; const b = list[k]; b.goal.set(cl(b.m.position.x, NAT[k][0] - 0.7, NAT[k][0] + 0.7), Math.min(NAT[k][1], b.m.position.y), 0); mark(b, true); },
+    hit(k) { all((b) => (b.k === k ? 'wait' : 'out')); GT.armed = k; GT.on = false; root.className = ''; const b = list[k]; b.goal.set(down(k), Math.min(NAT[k][1], b.m.position.y), 0); mark(b, true); },
     right(r, k = -1) { all((b) => (b.k === r ? 'right' : b.k === k ? 'wrong' : 'out')); GT.on = false; GT.armed = -1; root.className = ''; mark(list[r], true); if (k >= 0 && k !== r) { const b = list[k]; mark(b, false); b.glass.material = grey; b.ring.material = greyR; } },
     pop(k = GT.armed) { GT.armed = -1; const b = list[k]; if (!b || b.st === 'off') return null; b.from.copy(b.m.position); b.s0x = b.sx; b.s0y = b.sy; set(b, 'pop'); return b.m.position; },
-    under(k, o) { const b = list[k]; return o.copy(b.m.position).setY(b.m.position.y - b.sy - 0.6); },
+    under(k, o, low2) { const b = list[k]; return low2 ? o.set(down(k), NAT[k][1] - 1.45, 0) : o.copy(b.m.position).setY(b.m.position.y - b.sy - 0.6); },   // (a place for a word: under the bubble; low2 = under the place it floats down to)
     over(x, y, r) { if (GT.on && L) for (const b of list) if (((x - b.px) / (L.rx + r)) ** 2 + ((y - b.py) / (L.ry + r)) ** 2 < 1) return true; return false; },
     update(dt, t) { T = t; for (const b of list) { if (b.st === 'off') continue; b.t += dt; if ((b.st === 'out' && b.t > 0.16) || (b.st === 'pop' && b.t > 0.09)) set(b, 'off'); else if ((b.st === 'wait' && b.t > 3) || ((b.st === 'right' || b.st === 'wrong') && b.t > (b.st === 'right' ? 1.5 : 1.1))) { b.from.copy(b.m.position); b.s0x = b.sx; b.s0y = b.sy; set(b, 'out'); } } },
     // while he reads: from the screen into the world, onto the plane of the net; afterwards: from the world onto the screen
