@@ -35,7 +35,7 @@ export const N = {
   lip: 9, low: 0.75, hard: 0.32,                                   // the lens keeps that far from the snow; over a sudden edge it may come down to the second for a blink, so it glides and never jumps
   land: { stop: 0.05, sink: 0.17, dip: 3.0 },
   slam: { end: 2.0 },                                      // (seconds until he rides again: the length of the slam clips)
-  hang: { up: 0.3, len: 0.5, tau: 3, burst: 0.14, sway: [4, 3, 3] },   // (a trick clip: pulls up, hangs while the question is open, explodes; the hang is stretched for as long as he thinks, and he sways a little, so it is never a still picture)
+  hang: { up: 0.3, len: 0.5, tau: 3, burst: 0.3, sway: [4, 3, 3] },   // (a trick clip: pulls up, hangs while the question is open, explodes; the hang is stretched for as long as he thinks, and he sways a little, so it is never a still picture)
   creep: 0.6, first: 0.16,                                 // (a question is over at the latest after 0.6 of the flight, so there is always air left for the trick; the first 0.16 run nearly at full speed: he shoots up before the time sinks)
 };
 const D = Math.PI / 180, TAU = Math.PI * 2, cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), mix = (a, b, t) => a + (b - a) * t, sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, ang = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -142,7 +142,7 @@ export function makeAct(E, { T, C, low = false }) {
   // his head: turned to the lens by k (0 .. 1), a third of it in the neck. The clips write these two bones again only when they change, so what they had is put back before they run on
   const lookK = (s) => { const L = N.look; return sm((s - L.from) / (L.to - L.from)) * (1 - sm((s - L.hold) / (L.back - L.hold))); }, YA = new V3(0, 1, 0), hv1 = new V3(), hv2 = new V3(), hv3 = new V3(), hq = new THREE.Quaternion();
   const unturn = () => { if (!B.turned) return; B.nb.quaternion.copy(B.nq); B.hb.quaternion.copy(B.hq); B.turned = false; };
-  const turnHead = (k, dt) => { if (!B.G) return; if (B.HG !== B.G) { B.HG = B.G; B.hb = B.nb = null; B.G.traverse((o) => { if (o.isBone && /Head$/.test(o.name) && !B.hb) B.hb = o; if (o.isBone && /Neck$/.test(o.name) && !B.nb) B.nb = o; }); B.nq = B.nq || new THREE.Quaternion(); B.hq = B.hq || new THREE.Quaternion(); } if (!B.hb || !B.nb) return;
+  const turnHead = (k, dt) => { if (!B.G || (B.R && B.R.life && B.R.life.ok)) return; if (B.HG !== B.G) { B.HG = B.G; B.hb = B.nb = null; B.G.traverse((o) => { if (o.isBone && /Head$/.test(o.name) && !B.hb) B.hb = o; if (o.isBone && /Neck$/.test(o.name) && !B.nb) B.nb = o; }); B.nq = B.nq || new THREE.Quaternion(); B.hq = B.hq || new THREE.Quaternion(); } if (!B.hb || !B.nb) return;
     let to = 0; if (k > 0.002) { B.hb.updateWorldMatrix(true, false); const e = B.hb.matrixWorld.elements; hv1.set(e[4], e[5], e[6]).normalize(); hv2.set(e[8], e[9], e[10]).normalize(); hv3.set(pos.x - e[12], pos.y - e[13], pos.z - e[14]); hv3.addScaledVector(hv1, -hv3.dot(hv1)).normalize(); const c = hv2.dot(hv3), s = hv3.cross(hv2).negate().dot(hv1); to = cl(Math.atan2(s, c), -N.look.turn * D, N.look.turn * D) * k; }
     M.th += (to - M.th) * ease(9, dt); if (Math.abs(M.th) < 2e-3) return; B.nq.copy(B.nb.quaternion); B.hq.copy(B.hb.quaternion); B.turned = true; B.nb.quaternion.multiply(hq.setFromAxisAngle(YA, M.th * N.look.neck)); B.hb.quaternion.multiply(hq.setFromAxisAngle(YA, M.th * (1 - N.look.neck))); };
 
@@ -258,7 +258,7 @@ export function makeAct(E, { T, C, low = false }) {
         else if (ok) {
           if (slide) { if (A.u <= f.b) pin(X.rail || 'rail_boardslide', len(X.rail || 'rail_boardslide') * w, 0.08); else { const t = (A.u - f.b) * f.T; if (t < 0.24) pin('pop', t, 0.06); else fly(); } }
           else if (!me && A.u < u0) pin(clip, second ? from + H.len * (A.u - 0.5) / Math.max(0.01, u0 - 0.5) : H.up * A.u / u0, 0.1);   // (the others know it at the lip)
-          else { const tc = B.tc ?? (me ? go - H.len * 0.5 : second ? go : from); pin(clip, go + (end - go) * w - (go - tc) * (1 - sm(w / H.burst)), 0.08); sway = me ? 1 - sm(w / 0.2) : 0; } }
+          else { const tc = B.tc ?? (me ? go - H.len * 0.5 : second ? go : from); pin(clip, go + (end - go) * mix(w, sm(w), 0.35) - (go - tc) * (1 - sm(w / H.burst)), 0.08); sway = me ? 1 - sm(w / 0.2) : 0; } }
         else if (A.more) { pin('wobble', len('wobble') * w, 0.1); B.tc = null; }   // (the first of the two in the big air: he rows with his arms and catches himself)
         else { if (!B.down) { B.down = true; B.kind = B.kind === 'a' ? 'b' : 'a'; } pin('slam_air_' + B.kind, len('slam_air_a') * w, 0.12); } }
       else if (st.fall) pin('slam_' + B.kind, st.fall.t * len('slam_a') / N.slam.end, 0.05);
