@@ -1,0 +1,14 @@
+<!doctype html>
+<!-- Tennis 2: a sheet of the players' key poses (Coder 3, not linked, not for publishing). PS.sheet(['fore', 'back'], 6, 'fox', yaw) -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tennis 2 poses</title></head><body><canvas id="gl"></canvas>
+<script type="module">
+import { GLTFLoader } from '/penalty/lib/GLTFLoader.js'; import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
+import * as THREE from '/penalty/lib/three.module.min.js'; import { makeStage } from '../toy/toystage.js?v=2'; import * as K from '../toy/toykit.js?v=4'; import { makeFox, makeRobot, foxAt, useRacket } from './tennis2fig.js?v=2';
+const V = (x, y, z) => new THREE.Vector3(x, y, z), E = makeStage({ shadow: 6 }), W = K.toyWorld(E, 'stadium', { fog: [70, 260], ahead: V(0, 0, -1) }), R = E.renderer; document.body.style.margin = 0; document.getElementById('gl').style.cssText = 'position:fixed;inset:0';
+const g = new THREE.Mesh(K.paint(new THREE.BoxGeometry(30, 0.1, 30), 0x2f8be8), K.toyMaterial('plastic', { vertexColors: true })); g.position.y = -0.05; g.receiveShadow = true; E.scene.add(g);
+const GL = new GLTFLoader(); GL.setMeshoptDecoder(MeshoptDecoder); useRacket((await GL.loadAsync('./models2/racket.glb')).scene); const fox = await makeFox({ E }), rob = await makeRobot({ E, gltf: GL }); const cam = E.camera, dot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), new THREE.MeshBasicMaterial({ color: 0xd8f03c })); E.scene.add(dot);
+E.step(0.02); W.update(0.02); R.setPixelRatio(1);
+window.PS = { E, fox, rob, sheet(names, n = 6, who = 'fox', yaw = 0, o = {}) { const F = who === 'fox' ? fox : rob, at = foxAt; fox.root.visible = who === 'fox'; rob.root.visible = who !== 'fox'; fox.racket.visible = fox.root.visible; rob.racket.visible = rob.root.visible; const w = innerWidth, h = innerHeight, cw = Math.floor(w / n), ch = Math.floor(h / names.length); R.setSize(w, h, false); R.setScissorTest(true); R.autoClear = false; R.shadowMap.enabled = true;
+    names.forEach((nm, j) => { const T = F.dur(nm), H = F.hits[nm]; for (let i = 0; i < n; i++) { const t = o.times ? o.times[i] : i / (n - (H ? 0 : 0)) * T; if (who === 'fox') F.pose(at(nm, t), Infinity, 0); else F.pose(nm, t, Infinity, 0); dot.visible = !!H && Math.abs(t - H.t) < T / n * 0.5; if (H) dot.position.copy(H.p); const d = o.d || 4.4; cam.aspect = cw / ch; cam.fov = o.fov || 34; cam.position.set(Math.sin(yaw) * d, o.y || 1.3, Math.cos(yaw) * d); cam.lookAt(0, o.ly || 0.95, 0); cam.updateProjectionMatrix(); const x = i * cw, y = h - (j + 1) * ch; R.setViewport(x, y, cw, ch); R.setScissor(x, y, cw, ch); R.clear(); R.render(E.scene, cam); } }); R.setScissorTest(false); return Object.fromEntries(Object.entries(F.hits).map(([k, q]) => [k, [q.t, ...q.p.toArray().map((v) => +v.toFixed(2))]])); } };
+window.READY = 1;
+</script></body></html>

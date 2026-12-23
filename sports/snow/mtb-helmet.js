@@ -20,10 +20,10 @@ export const HELM_SKIN = {
   rob: { ref: 0xc81e24, hTol: 0.06, sMin: 0.40, cy: 0.14, ef: 0, eb: -45, yMax: 0.30 },
   bear: { ref: 0x3d9a22, hTol: 0.12, sMin: 0.35, cy: 0.11, ef: 0, eb: -50, yMax: 9 },
   hare: { ref: 0x58b2e4, hTol: 0.09, sMin: 0.22, cy: 0.15, ef: -5, eb: -50, yMax: 9 },
-  cat: { ref: 0xee68bb, hTol: 0.08, sMin: 0.25, cy: 0.14, ef: -5, eb: -50, yMax: 9 },
-  otter: { ref: 0x01ccb3, hTol: 0.07, sMin: 0.35, cy: 0.14, ef: -5, eb: -50, yMax: 9 },
-  panda: { ref: 0xf0bb04, hTol: 0.06, sMin: 0.45, cy: 0.14, ef: -5, eb: -50, yMax: 9 },
-  raccoon: { ref: 0xee530e, hTol: 0.06, sMin: 0.45, cy: 0.14, ef: -5, eb: -50, yMax: 9 },
+  cat: { ref: 0xee68bb, hTol: 0.08, sMin: 0.25, cy: 0.14, ef: -5, eb: -50, yMax: 9, own: true, nose: [0.030, 0.100] },   // (own: his new file for the downhill bike colours everything on his head bone that has the helmet's colour, so the front edge, the flaps and the sleeves come out right; nose: half width and height of a place that stays pink)
+  otter: { ref: 0x01ccb3, hTol: 0.07, sMin: 0.35, cy: 0.14, ef: -5, eb: -50, yMax: 9, own: true },
+  panda: { ref: 0xf0bb04, hTol: 0.06, sMin: 0.45, cy: 0.14, ef: -5, eb: -50, yMax: 9, own: true },
+  raccoon: { ref: 0xee530e, hTol: 0.06, sMin: 0.45, cy: 0.14, ef: -5, eb: -50, yMax: 9, own: true },
 };
 const hexRGB = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 function hsv(h) { const [r, g, b] = hexRGB(h), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let hu = 0;
@@ -43,8 +43,9 @@ export function helmPrep(THREE, scene, skin) {
   const P = HELM_SKIN[skin]; if (!P) return; scene.updateMatrixWorld(true);
   let head = null; scene.traverse((o) => { if (o.isBone && /Head$/.test(o.name)) head = o; }); if (!head) return;
   const H = new THREE.Vector3(); head.getWorldPosition(H); const v = new THREE.Vector3(), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  scene.traverse((o) => { if (!o.isSkinnedMesh || o.geometry.attributes.aHelm) return; const pos = o.geometry.attributes.position, w = new Float32Array(pos.count);
+  scene.traverse((o) => { if (!o.isSkinnedMesh || o.geometry.attributes.aHelm || /^Goggles/.test(o.name)) return;   /* (the new riders' goggles keep their own colours) */ const pos = o.geometry.attributes.position, w = new Float32Array(pos.count), SI = P.own && scene.getObjectByName('Goggles') ? o.geometry.attributes.skinIndex : null, SW = o.geometry.attributes.skinWeight, isH = SI && o.skeleton.bones.map((q) => /Head/.test(q.name));
     for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); o.applyBoneTransform(i, v); o.localToWorld(v); const x = v.x - H.x, y = v.y - H.y, z = v.z - H.z;
+      if (SI) { let h = 0, a = 0; for (let k = 0; k < 4; k++) { const q = SW.getComponent(i, k); a += q; if (isH[SI.getComponent(i, k)]) h += q; } w[i] = P.nose && Math.abs(x) < P.nose[0] && y < P.nose[1] && z > 0.05 ? 0 : sm(0.35, 0.6, h / (a || 1)); continue; }
       const hz = Math.hypot(x, z) || 1e-6, el = Math.atan2(y - P.cy, hz) * 180 / Math.PI, e0 = P.eb + (P.ef - P.eb) * sm(P.fa ?? -0.3, P.fb ?? 0.5, z / hz);   /* (the whole front half: the face angle) */
       w[i] = sm(e0 - 3, e0 + 3, el) * (1 - sm(P.yMax - 0.01, P.yMax, y)); }
     o.geometry.setAttribute('aHelm', new THREE.BufferAttribute(w, 1)); });
@@ -54,8 +55,9 @@ function patch(m, skin) {
   const P = HELM_SKIN[skin], [h, s, v] = hsv(P.ref), u = m.userData.helmU = { uHelmCol: { value: new m.color.constructor(0xffffff) }, uHelmOn: { value: 0 }, uHelmDbg: { value: 0 },
     uHelmRef: { value: [h, s, v, P.hTol] }, uHelmSMin: { value: P.sMin }, uHelmRefL: { value: 0 } };
   const rl = hexRGB(P.ref).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); u.uHelmRefL.value = 0.2126 * rl[0] + 0.7152 * rl[1] + 0.0722 * rl[2];
-  m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, u);
+  const toy = m.userData.toy ? m.onBeforeCompile : null, key = toy ? m.customProgramCacheKey.call(m) : '';   // (the toy look of the new MTB is a shader of its own: it goes first, the swap goes into it)
+  m.onBeforeCompile = (sh, r) => {
+    if (toy) toy(sh, r); Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aHelm;\nvarying float vHelm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHelm = aHelm;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying float vHelm; uniform vec3 uHelmCol; uniform float uHelmOn, uHelmDbg, uHelmSMin, uHelmRefL; uniform vec4 uHelmRef;
@@ -67,12 +69,13 @@ if (vHelm > 0.001 && (uHelmOn > 0.5 || uHelmDbg > 0.5)) { vec3 hs = helmHsv(pow(
   if (uHelmDbg > 1.5) mk = vHelm;
   diffuseColor.rgb = uHelmDbg > 0.5 ? mix(diffuseColor.rgb * 0.35, vec3(1., 0., 1.), mk) : mix(diffuseColor.rgb, nc, mk); }`);
   };
-  m.customProgramCacheKey = () => 'helm1'; m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => key + 'helm1'; m.needsUpdate = true; return m;
 }
 // a rider copy (makeRider's R) wears helmet number i (0 = its own colour); the first call gives the copy its own materials
-export function helmSet(R, skin, i, dbg = false) {
+// make = how to copy a toy material, which must never be cloned: helmSet(R, skin, i, false, (m) => toyMaterial('plastic', { map: m.map, side: m.side, own: true, kick: 0.9, cap: 0.1 }))
+export function helmSet(R, skin, i, dbg = false, make = null) {
   if (!HELM_SKIN[skin] || !R) return; i = ((i | 0) % HELM_N + HELM_N) % HELM_N;
-  if (!R.helmMats) { R.helmMats = []; const own = new Map(), mk = (m) => { if (!m) return m; if (!own.has(m)) { const c = patch(m.clone(), skin); own.set(m, c); R.helmMats.push(c); } return own.get(m); };
+  if (!R.helmMats) { R.helmMats = []; const own = new Map(), mk = (m) => { if (!m) return m; if (!own.has(m)) { const c = patch(make && m.userData.toy ? make(m) : m.clone(), skin); own.set(m, c); R.helmMats.push(c); } return own.get(m); };
     R.sc.traverse((o) => { if (o.isSkinnedMesh && o.geometry.attributes.aHelm) o.material = mk(o.material); });
     if (R.liteParts) for (const x of R.liteParts) if (x.m.isSkinnedMesh) { x.mat = mk(x.mat); x.liteMat = mk(x.liteMat); x.m.material = R.isLite ? x.liteMat : x.mat; } }
   for (const m of R.helmMats) { const u = m.userData.helmU; u.uHelmOn.value = i ? 1 : 0; u.uHelmDbg.value = +dbg || 0; u.uHelmCol.value.setHex(helmHex(skin, i));   /* (setHex reads sRGB: the uniform is linear) */ }

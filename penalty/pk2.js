@@ -1,9 +1,9 @@
 // PENALTY STAR in the new style (23 Dec 2026, C2): the cup final. The game itself is the one of game.js: five kicks each, sudden death, four bubbles, shoot, then keep the goal, less time each round.
 // The old look stays at ?penalty=old, and a class (?remote=1) plays on it. Files: pk2logic (rules, questions), pk2cam (sizes), pk2world (stadium), pk2act (movements), pk2shot (kicks and cameras), pk2ask (panel).
 import * as THREE from './lib/three.module.min.js';
-import { makeStage } from '/sports/toy/toystage.js?v=1';
+import { makeStage } from '/sports/toy/toystage.js?v=2';
 import { toyWorld, toyMaterial } from '/sports/toy/toykit.js?v=4';
-import { makeToyFx } from '/sports/toy/toyfx.js?v=4';
+import { makeToyFx } from '/sports/toy/toyfx.js?v=5';
 import { makeBubbles } from '/sports/toy/toybubbles.js?v=1';
 import { makeScreens, toyPage } from '/sports/toy/toyui.js?v=1';
 import { QL } from '/sports/perf.js?v=4';
@@ -17,7 +17,7 @@ import { makeWorld } from './pk2world.js?v=1';
 import { makeFox } from './pk2fox.js?v=2';
 import { makeFoxActor } from './pk2act.js?v=2';
 import { loadMoves } from './foxmoves.js?v=2';
-import { makePodium } from '/sports/toy/toypodium.js?v=1';
+import { makePodium } from '/sports/toy/toypodium.js?v=2';
 import { makeRobot } from './pk2rob.js?v=2';
 import { makeShots } from './pk2shot.js?v=2';
 import { makeAsk } from './pk2ask.js?v=1';

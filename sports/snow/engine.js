@@ -19,7 +19,7 @@ import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: the two 
 import { paintedSky, makePost } from '../look.js?v=6';
 import { makeMood, MOODS } from '../mood.js?v=4';   // (2026-12-15, Michal's style guide: mood presets; ?look=2 while it is tried, ?mood=day|morning|sunset|night|snowfall)
 import { loadXmasKit, placeKit, stringLights, bulbGlows } from '../xmas.js?v=5';
-import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4';
+import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4'; import { quietSteps } from '/sports/quietstep.js?v=1';   /* (23 Dec 2026: the step down to the plain picture without a stop on PCs) */
 import { mountQuality } from '/sports/quality-ui.js?v=1';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: nothing pops in after the loading screen; the memory rules for cheap phones)
 import { burst } from '../burst.js?v=2';   // (2026-12-01, Michal: a right answer bursts snow dots (paddling: water drops) from the tapped word)   // (2026-11-24, the user: a Christmas atmosphere in every sport)
 
@@ -668,7 +668,7 @@ let last = performance.now(), MOD = null, flakes = null;
 function resize() { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 const _sun = new THREE.Vector3();
-const GOV = makeGovernor({ renderer, G: POSTFX.GFX, get: () => pr, set: (v) => { pr = v; resize(); } }), START_EL = $('start');
+const STEPS = quietSteps({ renderer, scene, camera, G: POSTFX.GFX }), GOV = makeGovernor({ renderer, G: STEPS, get: () => pr, set: (v) => { pr = v; resize(); } }), START_EL = $('start');
 function frame(now) {
   requestAnimationFrame(frame);
   if (!pace(now, !START_EL.classList.contains('hidden'))) return;   /* (2026-12-04, Prompt Queue "steady frame rate": /sports/perf.js: at most 60 pictures a second, 30 on the start screen, none in a hidden tab; the quality steps down and back up by itself) */
@@ -704,7 +704,7 @@ function frame(now) {
   updateFriendHud();
   POSTFX.draw(scene, camera, E.focus);
   E.tris = renderer.info.render.triangles; E.calls = renderer.info.render.calls; E.maxTris = Math.max(E.maxTris || 0, E.tris);
-  GOV.tick(rawMs, performance.now() - t0);
+  if (!STEPS.busy) GOV.tick(rawMs, performance.now() - t0); STEPS.tick();
 }
 
 // ---------- start ----------
@@ -736,9 +736,15 @@ $('muteBtn').classList.toggle('muted', isMuted());
   try {
     bar(10, SPORT === 'paddling' ? 'Filling the lake…' : SPORT === 'mtb' ? 'Raking the trail…' : SPORT === 'canyon' ? 'Carving the canyon…' : SPORT === 'jetski' ? 'Filling the sea…' : SPORT === 'aqua' ? 'Filling the lagoon…' : SPORT === 'bmx' ? 'Building the ramps…' : SPORT === 'climb' ? 'Chalking up…' : SPORT === 'darts' ? 'Setting up the boards…' : 'Grooming the snow…');
     // (2026-12-22, Michal: "completly redesign MTB game ... but keep the old one as a back up") the new Mountain Bike is mtb2.js; ?mtb=old and the class race open the old one
-    if (SPORT === 'mtb' && QP.get('mtb') !== 'old' && !CLS && !CAST) MOD = (await import('./mtb2.js?v=3')).default;
+    if (SPORT === 'mtb' && QP.get('mtb') !== 'old' && ((!CLS && !CAST) || QP.get('mtb') === 'new')) MOD = (await import('./mtb2.js?v=6')).default;
+    // (2026-12-23, Michal: "Redo all the games in foxino sports in this style") the new Darts in the show hall; ?darts=old opens the garden one
+    else if (SPORT === 'darts' && QP.get('darts') !== 'old') MOD = (await import('./dt2.js?v=1')).default;
+    // (2026-12-23) the new Paddling in the fjord; ?paddling=old opens the lake, the class race with its boats stays on it
+    else if (SPORT === 'paddling' && QP.get('paddling') !== 'old' && !CLS && !CAST) MOD = (await import('./paddling2.js?v=1')).default;
     else
-    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 149, skijump: 19, sled: 3, biathlon: 3, paddling: 48, mtb: 48, canyon: 8, jetski: 5, aqua: 5, bmx: 2, climb: 12, darts: 2 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
+    if (SPORT === 'halfpipe' && !CLS && !CAST && !/^(sky|old)$/.test(QP.get('hp') || '')) MOD = (await import('./hp3.js?v=1')).default;   // (22 Dec 2026: the new Halfpipe; ?hp=sky = Sky Peaks 2, ?hp=old = the one before, the class race stays on them)
+    else
+    MOD = (await import(`./${SPORT}.js?v=${({ slalom: 9, halfpipe: 149, skijump: 19, sled: 3, biathlon: 3, paddling: 48, mtb: 48, canyon: 8, jetski: 5, aqua: 7, bmx: 2, climb: 12, darts: 2 })[SPORT] || 2}`)).default;   // (per-sport cache versions: bump one sport without the others)
     await loadProps();
     bar(35, 'Building the course…');
     const L = MOD.light || {};

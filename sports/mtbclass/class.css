@@ -9,34 +9,34 @@ body { background: var(--navy); color: #fff; font: 800 16px/1.3 Nunito, system-u
 body::before { content: ""; position: fixed; inset: 0; background: linear-gradient(180deg, rgba(52, 32, 16, .38), rgba(36, 22, 12, .9) 72%), url(/sports/art/card-mtb.webp) center / cover; filter: saturate(1.1); z-index: -1; }
 [hidden] { display: none !important; }
 .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); text-align: center; overflow-y: auto; }
-.brand { display: flex; align-items: center; font: 400 clamp(20px, 2.4vw, 34px)/1 'Lilita One', sans-serif; letter-spacing: .5px; padding: .14em .6em .18em; border-radius: .42em; background: linear-gradient(180deg, #fff9e8 0, #f8e9c8 100%); border: .15em solid #b9824e; box-shadow: 0 0 0 .07em var(--dk), 0 .16em 0 .07em var(--dk), 0 .4em .7em rgba(0, 0, 0, .3); }
+.brand { display: flex; align-items: center; font: 400 clamp(20px, 2.4vw, 34px)/1 'Lilita One', Nunito, sans-serif; letter-spacing: .5px; padding: .14em .6em .18em; border-radius: .42em; background: linear-gradient(180deg, #fff9e8 0, #f8e9c8 100%); border: .15em solid #b9824e; box-shadow: 0 0 0 .07em var(--dk), 0 .16em 0 .07em var(--dk), 0 .4em .7em rgba(0, 0, 0, .3); }
 .brand b { color: var(--ink); padding-right: .22em; font-style: italic; font-weight: 400; }
 .brand i { color: #e8730f; font-weight: 400; }
-h1 { margin: 0; font: 400 clamp(30px, 5vw, 76px)/1 'Lilita One', sans-serif; letter-spacing: .5px; text-shadow: 0 5px 0 rgba(0, 0, 0, .25); }
+h1 { margin: 0; font: 400 clamp(30px, 5vw, 76px)/1 'Lilita One', Nunito, sans-serif; letter-spacing: .5px; text-shadow: 0 5px 0 rgba(0, 0, 0, .25); }
 h1 span { display: block; color: var(--gold); font-size: .55em; margin-top: .15em; letter-spacing: 2px; }
-.k { margin: 0; font: 400 clamp(15px, 1.5vw, 22px)/1 'Lilita One', sans-serif; letter-spacing: 1.2px; color: var(--gold); }
+.k { margin: 0; font: 400 clamp(15px, 1.5vw, 22px)/1 'Lilita One', Nunito, sans-serif; letter-spacing: 1.2px; color: var(--gold); }
 .panel .k { align-self: center; padding: .28em .9em .36em; border-radius: .55em; background: var(--dk); box-shadow: 0 0 0 2px var(--dk2); color: #fff3d6; }
 .panel { color: var(--ink); border: 11px solid transparent; border-radius: 22px; padding: 14px 18px; background: radial-gradient(circle at 8px 8px, #d5d8de 0 2.6px, #5a3a1e 3.1px 4.2px, transparent 4.7px) border-box, radial-gradient(circle at calc(100% - 8px) 8px, #d5d8de 0 2.6px, #5a3a1e 3.1px 4.2px, transparent 4.7px) border-box, radial-gradient(circle at 8px calc(100% - 8px), #d5d8de 0 2.6px, #5a3a1e 3.1px 4.2px, transparent 4.7px) border-box, radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #d5d8de 0 2.6px, #5a3a1e 3.1px 4.2px, transparent 4.7px) border-box, linear-gradient(180deg, #fff9e8 0, #f8e9c8 100%) padding-box, linear-gradient(180deg, #c9965c 0, #b9824e 50%, #a8733f 100%) border-box; box-shadow: inset 0 0 0 2px #e2c79b, 0 0 0 3px var(--dk), 0 7px 0 3px var(--dk), 0 18px 40px rgba(0, 0, 0, .4); }
 button { font: inherit; cursor: pointer; border: 0; }
 button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.go { font: 400 clamp(22px, 2.4vw, 36px)/1 'Lilita One', sans-serif; letter-spacing: 1px; text-transform: uppercase; color: var(--ink); padding: .46em 1.5em .52em; border: 8px solid transparent; border-radius: 20px; background: radial-gradient(circle at 6px 6px, #d5d8de 0 2.2px, #5a3a1e 2.7px 3.8000000000000003px, transparent 4.300000000000001px) border-box, radial-gradient(circle at calc(100% - 6px) 6px, #d5d8de 0 2.2px, #5a3a1e 2.7px 3.8000000000000003px, transparent 4.300000000000001px) border-box, radial-gradient(circle at 6px calc(100% - 6px), #d5d8de 0 2.2px, #5a3a1e 2.7px 3.8000000000000003px, transparent 4.300000000000001px) border-box, radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #d5d8de 0 2.2px, #5a3a1e 2.7px 3.8000000000000003px, transparent 4.300000000000001px) border-box, linear-gradient(180deg, #ffe98f 0, #ffcf47 52%, #f6a91f 100%) padding-box, linear-gradient(180deg, #c9965c 0, #b9824e 50%, #a8733f 100%) border-box; box-shadow: inset 0 0 0 2px #fff0a8, 0 0 0 3px var(--dk), 0 7px 0 3px var(--dk), 0 16px 22px rgba(0, 0, 0, .32); transition: transform .12s; }
+.go { font: 400 clamp(22px, 2.4vw, 36px)/1 'Lilita One', Nunito, sans-serif; letter-spacing: 1px; text-transform: uppercase; color: var(--ink); padding: .46em 1.5em .52em; border: 8px solid transparent; border-radius: 20px; background: radial-gradient(circle at 6px 6px, #d5d8de 0 2.2px, #5a3a1e 2.7px 3.8000000000000003px, transparent 4.300000000000001px) border-box, radial-gradient(circle at calc(100% - 6px) 6px, #d5d8de 0 2.2px, #5a3a1e 2.7px 3.8000000000000003px, transparent 4.300000000000001px) border-box, radial-gradient(circle at 6px calc(100% - 6px), #d5d8de 0 2.2px, #5a3a1e 2.7px 3.8000000000000003px, transparent 4.300000000000001px) border-box, radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #d5d8de 0 2.2px, #5a3a1e 2.7px 3.8000000000000003px, transparent 4.300000000000001px) border-box, linear-gradient(180deg, #ffe98f 0, #ffcf47 52%, #f6a91f 100%) padding-box, linear-gradient(180deg, #c9965c 0, #b9824e 50%, #a8733f 100%) border-box; box-shadow: inset 0 0 0 2px #fff0a8, 0 0 0 3px var(--dk), 0 7px 0 3px var(--dk), 0 16px 22px rgba(0, 0, 0, .32); transition: transform .12s; }
 .go:active { transform: translateY(4px); box-shadow: inset 0 0 0 2px #fff0a8, 0 0 0 3px var(--dk), 0 3px 0 3px var(--dk); }
 .go:disabled { filter: grayscale(.8) brightness(.8); cursor: default; }
-.ghost { font: 400 16px/1 'Lilita One', sans-serif; letter-spacing: .8px; text-transform: uppercase; color: var(--ink); padding: 8px 15px 10px; border: 5px solid transparent; border-radius: 13px; background: linear-gradient(180deg, #fff9e8 0, #f8e9c8 100%) padding-box, linear-gradient(180deg, #c9965c 0, #b9824e 50%, #a8733f 100%) border-box; box-shadow: inset 0 0 0 1.5px #e2c79b, 0 0 0 2px var(--dk), 0 4px 0 2px var(--dk), 0 8px 12px rgba(0, 0, 0, .3); }
+.ghost { font: 400 16px/1 'Lilita One', Nunito, sans-serif; letter-spacing: .8px; text-transform: uppercase; color: var(--ink); padding: 8px 15px 10px; border: 5px solid transparent; border-radius: 13px; background: linear-gradient(180deg, #fff9e8 0, #f8e9c8 100%) padding-box, linear-gradient(180deg, #c9965c 0, #b9824e 50%, #a8733f 100%) border-box; box-shadow: inset 0 0 0 1.5px #e2c79b, 0 0 0 2px var(--dk), 0 4px 0 2px var(--dk), 0 8px 12px rgba(0, 0, 0, .3); }
 .ghost:active { transform: translateY(3px); box-shadow: inset 0 0 0 1.5px #e2c79b, 0 0 0 2px var(--dk), 0 1px 0 2px var(--dk); }
 
 /* ---------- the teacher's lobby ---------- */
 .lobbyGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: clamp(16px, 2.4vw, 36px); width: min(1300px, 94vw); align-items: stretch; }
 .join { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
-.join .url { margin: 0; font: 400 clamp(22px, 2.6vw, 40px)/1 'Lilita One', sans-serif; color: var(--ink); }
-.join .code { margin: 0; font: 400 clamp(48px, 6.4vw, 104px)/1 'Lilita One', sans-serif; letter-spacing: 4px; color: #e8730f; text-shadow: 0 4px 0 rgba(107, 69, 38, .25); }
+.join .url { margin: 0; font: 400 clamp(22px, 2.6vw, 40px)/1 'Lilita One', Nunito, sans-serif; color: var(--ink); }
+.join .code { margin: 0; font: 400 clamp(48px, 6.4vw, 104px)/1 'Lilita One', Nunito, sans-serif; letter-spacing: 4px; color: #e8730f; text-shadow: 0 4px 0 rgba(107, 69, 38, .25); }
 .join canvas { width: clamp(150px, 15vw, 240px); height: auto; border-radius: 12px; background: #fff; padding: 8px; image-rendering: pixelated; box-shadow: 0 0 0 4px #b9824e, 0 0 0 6px var(--dk); }
 .join .hint { margin: 0; color: var(--mut); font-size: clamp(13px, 1.1vw, 17px); }
 .riders { display: flex; flex-direction: column; gap: 12px; min-height: clamp(300px, 46vh, 560px); }
 .riders .k b { color: var(--gold); }
 .list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(130px, 11vw, 180px), 1fr)); gap: 10px; align-content: start; }
 .list .empty { grid-column: 1 / -1; color: var(--mut); margin: 30px 0; font-size: clamp(15px, 1.3vw, 20px); }
-.chip { display: flex; align-items: center; gap: 8px; padding: 5px 12px 6px 6px; border-radius: 10px; color: var(--ink); background: linear-gradient(180deg, #e9bd84 0, #d6a468 55%, #c48f55 100%); box-shadow: inset 0 0 0 2px #a8733f, 0 0 0 2px var(--dk), 0 3px 0 2px var(--dk); font: 400 clamp(16px, 1.4vw, 22px)/1 'Lilita One', sans-serif; letter-spacing: .4px; animation: pop .45s cubic-bezier(.2, 1.6, .4, 1); min-width: 0; }
+.chip { display: flex; align-items: center; gap: 8px; padding: 5px 12px 6px 6px; border-radius: 10px; color: var(--ink); background: linear-gradient(180deg, #e9bd84 0, #d6a468 55%, #c48f55 100%); box-shadow: inset 0 0 0 2px #a8733f, 0 0 0 2px var(--dk), 0 3px 0 2px var(--dk); font: 400 clamp(16px, 1.4vw, 22px)/1 'Lilita One', Nunito, sans-serif; letter-spacing: .4px; animation: pop .45s cubic-bezier(.2, 1.6, .4, 1); min-width: 0; }
 .chip i { width: 1.8em; height: 1.8em; border-radius: 50%; background: #fff center / cover no-repeat; box-shadow: 0 0 0 3px var(--c, var(--gold)); flex: none; }
 .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip.off { opacity: .45; }
@@ -44,7 +44,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 .chip.kick span::after { content: " ✕ remove?"; font: 900 .6em Nunito, sans-serif; }
 @keyframes pop { 0% { transform: scale(.4); opacity: 0; } }
 .actions { display: flex; gap: 18px; align-items: center; justify-content: center; flex-wrap: wrap; }
-.pack { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; color: var(--ink); padding: 9px 16px 11px; border: 6px solid transparent; border-radius: 16px; background: linear-gradient(180deg, #fff9e8 0, #f8e9c8 100%) padding-box, linear-gradient(180deg, #c9965c 0, #b9824e 50%, #a8733f 100%) border-box; box-shadow: inset 0 0 0 1.5px #e2c79b, 0 0 0 2px var(--dk), 0 5px 0 2px var(--dk), 0 12px 16px rgba(0, 0, 0, .3); font: 400 clamp(16px, 1.4vw, 22px)/1.1 'Lilita One', sans-serif; max-width: min(460px, 90vw); }
+.pack { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; color: var(--ink); padding: 9px 16px 11px; border: 6px solid transparent; border-radius: 16px; background: linear-gradient(180deg, #fff9e8 0, #f8e9c8 100%) padding-box, linear-gradient(180deg, #c9965c 0, #b9824e 50%, #a8733f 100%) border-box; box-shadow: inset 0 0 0 1.5px #e2c79b, 0 0 0 2px var(--dk), 0 5px 0 2px var(--dk), 0 12px 16px rgba(0, 0, 0, .3); font: 400 clamp(16px, 1.4vw, 22px)/1.1 'Lilita One', Nunito, sans-serif; max-width: min(460px, 90vw); }
 .pack small { font: 800 12px/1.2 Nunito, sans-serif; color: var(--mut); }
 
 /* the broadcast frame and the teacher's small controls over it */
@@ -57,20 +57,20 @@ body.racing.mouse .ctl, .ctl:focus-within, .ctl.show { opacity: 1; }
 body.phone .screen { gap: 14px; justify-content: flex-start; padding-top: max(22px, env(safe-area-inset-top)); }
 body.phone h1 { font-size: clamp(30px, 9vw, 44px); }
 .form { width: min(420px, 100%); display: flex; flex-direction: column; gap: 14px; }
-.form label { display: flex; flex-direction: column; gap: 6px; text-align: left; font: 400 15px/1 'Lilita One', sans-serif; letter-spacing: 1px; color: var(--gold); }
-.form input { width: 100%; font: 400 26px/1 'Lilita One', sans-serif; letter-spacing: 1px; color: var(--ink); background: #fff9e8; border: 4px solid #b9824e; border-radius: 14px; padding: 10px 14px; text-align: center; box-shadow: 0 0 0 2px var(--dk), 0 4px 0 2px var(--dk); }
+.form label { display: flex; flex-direction: column; gap: 6px; text-align: left; font: 400 15px/1 'Lilita One', Nunito, sans-serif; letter-spacing: 1px; color: var(--gold); }
+.form input { width: 100%; font: 400 26px/1 'Lilita One', Nunito, sans-serif; letter-spacing: 1px; color: var(--ink); background: #fff9e8; border: 4px solid #b9824e; border-radius: 14px; padding: 10px 14px; text-align: center; box-shadow: 0 0 0 2px var(--dk), 0 4px 0 2px var(--dk); }
 .pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.pick button { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; color: #fff; padding: 0; font: 400 15px/1 'Lilita One', sans-serif; }
+.pick button { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; color: #fff; padding: 0; font: 400 15px/1 'Lilita One', Nunito, sans-serif; }
 .pick img { width: 100%; aspect-ratio: 1; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .25); transition: transform .15s, box-shadow .15s; }
 .pick button[aria-pressed="true"] img { box-shadow: 0 0 0 4px var(--gold), 0 8px 18px rgba(0, 0, 0, .4); transform: scale(1.06); }
 .err { min-height: 1.3em; margin: 0; color: #ffb0b8; }
 .big { width: min(46vw, 200px); aspect-ratio: 1; border-radius: 50%; background: #fff center / cover no-repeat; box-shadow: 0 0 0 5px var(--gold), 0 14px 30px rgba(0, 0, 0, .45); animation: bob 2.4s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(-8px); } }
 .msg { margin: 0; max-width: 32ch; color: var(--soft); font-size: 17px; }
-.place { margin: 0; font: 400 clamp(64px, 22vw, 120px)/1 'Lilita One', sans-serif; color: var(--gold); text-shadow: 0 6px 0 rgba(0, 0, 0, .3); }
+.place { margin: 0; font: 400 clamp(64px, 22vw, 120px)/1 'Lilita One', Nunito, sans-serif; color: var(--gold); text-shadow: 0 6px 0 rgba(0, 0, 0, .3); }
 .place small { font-size: .35em; color: #fff; }
 .stats { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-.stats span { color: var(--ink); background: linear-gradient(180deg, #fff9e8, #f8e9c8); padding: 7px 14px 9px; border-radius: 11px; box-shadow: inset 0 0 0 2px #e2c79b, 0 0 0 2px var(--dk), 0 3px 0 2px var(--dk); font: 400 18px/1 'Lilita One', sans-serif; }
+.stats span { color: var(--ink); background: linear-gradient(180deg, #fff9e8, #f8e9c8); padding: 7px 14px 9px; border-radius: 11px; box-shadow: inset 0 0 0 2px #e2c79b, 0 0 0 2px var(--dk), 0 3px 0 2px var(--dk); font: 400 18px/1 'Lilita One', Nunito, sans-serif; }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 5; transition: opacity .5s; }
 #game.off { opacity: 0; pointer-events: none; z-index: -2; }
 @media (max-width: 760px) { .lobbyGrid { grid-template-columns: 1fr; } }
@@ -94,7 +94,7 @@ body.host .riders { min-height: clamp(200px, 34vh, 440px); }
 .oly .k b { color: var(--gold); font-size: .8em; }
 .olyList { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 10), auto); gap: 5px 10px; flex: 1; align-content: start; }
 .olyList.two { grid-template-columns: 1fr 1fr; }
-.olyList li { display: flex; align-items: center; gap: 6px; padding: 3px 8px 3px 4px; border-radius: 9px; background: rgba(185, 130, 78, .18); font: 400 clamp(14px, 1.15vw, 19px)/1 'Lilita One', sans-serif; color: var(--ink); min-width: 0; }
+.olyList li { display: flex; align-items: center; gap: 6px; padding: 3px 8px 3px 4px; border-radius: 9px; background: rgba(185, 130, 78, .18); font: 400 clamp(14px, 1.15vw, 19px)/1 'Lilita One', Nunito, sans-serif; color: var(--ink); min-width: 0; }
 .olyList li em { font-style: normal; width: 1.5em; text-align: center; color: var(--mut); flex: none; }
 .olyList li i { width: 1.5em; height: 1.5em; border-radius: 50%; background: #fff center / cover; flex: none; box-shadow: 0 0 0 2px #b9824e; }
 .olyList li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -110,9 +110,9 @@ body.host .riders { min-height: clamp(200px, 34vh, 440px); }
 .games { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 1.4vw, 22px); width: min(1300px, 94vw); }
 .game { position: relative; aspect-ratio: 16 / 6.4; max-height: 19vh; width: 100%; border-radius: 16px; overflow: hidden; padding: 0; background: #2a1a0e; border: 5px solid #b9824e; box-shadow: 0 0 0 3px var(--dk), 0 6px 0 3px var(--dk), 0 12px 20px rgba(0, 0, 0, .35); transition: transform .15s, box-shadow .15s, border-color .15s; }
 .game .pic { position: absolute; inset: 0; background: center 40% / cover no-repeat; }
-.game .nm { position: absolute; left: 0; right: 0; bottom: 0; padding: .9em .55em .4em; background: linear-gradient(180deg, rgba(30, 16, 6, 0), rgba(30, 16, 6, .88)); color: #fff; font: 400 clamp(17px, 1.7vw, 28px)/1 'Lilita One', sans-serif; letter-spacing: .5px; text-align: left; }
-.game .tag { position: absolute; left: 8px; top: 8px; padding: .25em .6em .32em; border-radius: .5em; background: var(--dk); color: #fff3d6; font: 400 clamp(11px, .9vw, 14px)/1 'Lilita One', sans-serif; letter-spacing: 1px; }
-.game .played, .game .soonTag { position: absolute; right: 8px; top: 8px; padding: .25em .55em .32em; border-radius: .5em; font: 400 clamp(11px, .9vw, 14px)/1 'Lilita One', sans-serif; letter-spacing: .6px; }
+.game .nm { position: absolute; left: 0; right: 0; bottom: 0; padding: .9em .55em .4em; background: linear-gradient(180deg, rgba(30, 16, 6, 0), rgba(30, 16, 6, .88)); color: #fff; font: 400 clamp(17px, 1.7vw, 28px)/1 'Lilita One', Nunito, sans-serif; letter-spacing: .5px; text-align: left; }
+.game .tag { position: absolute; left: 8px; top: 8px; padding: .25em .6em .32em; border-radius: .5em; background: var(--dk); color: #fff3d6; font: 400 clamp(11px, .9vw, 14px)/1 'Lilita One', Nunito, sans-serif; letter-spacing: 1px; }
+.game .played, .game .soonTag { position: absolute; right: 8px; top: 8px; padding: .25em .55em .32em; border-radius: .5em; font: 400 clamp(11px, .9vw, 14px)/1 'Lilita One', Nunito, sans-serif; letter-spacing: .6px; }
 .game .played { background: #2f9e57; color: #fff; }
 .game .soonTag { background: rgba(0, 0, 0, .6); color: #fff; }
 .game:hover:not(:disabled) { transform: translateY(-3px); }
@@ -122,10 +122,10 @@ body.host .riders { min-height: clamp(200px, 34vh, 440px); }
 @media (max-width: 900px) { .games { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lobbyGrid.three { grid-template-columns: 1fr 1fr; } }
 
 /* the student's phone between games: the next game and the Olympics place */
-.nextGame { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 14px; background: linear-gradient(180deg, #fff9e8, #f8e9c8); color: var(--ink); box-shadow: inset 0 0 0 2px #e2c79b, 0 0 0 2px var(--dk), 0 3px 0 2px var(--dk); font: 400 20px/1 'Lilita One', sans-serif; }
+.nextGame { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 14px; background: linear-gradient(180deg, #fff9e8, #f8e9c8); color: var(--ink); box-shadow: inset 0 0 0 2px #e2c79b, 0 0 0 2px var(--dk), 0 3px 0 2px var(--dk); font: 400 20px/1 'Lilita One', Nunito, sans-serif; }
 .nextGame i { width: 70px; height: 40px; border-radius: 9px; background: center / cover; flex: none; }
 .nextGame small { display: block; font: 800 11px/1.2 Nunito, sans-serif; color: var(--mut); letter-spacing: .5px; }
-.olyMe { margin: 0; font: 400 18px/1.25 'Lilita One', sans-serif; color: var(--gold); letter-spacing: .5px; }
+.olyMe { margin: 0; font: 400 18px/1.25 'Lilita One', Nunito, sans-serif; color: var(--gold); letter-spacing: .5px; }
 /* (2026-12-07) all the class games, not only the bike: the Foxino Sports park behind the lobby; the code on one line in the 3-panel lobby */
 body::before { background: linear-gradient(180deg, rgba(52, 32, 16, .34), rgba(36, 22, 12, .86) 74%), var(--gbg, url(/sports/art/lobby-bg.webp)) center / cover; }
 .lobbyGrid.three { width: min(1500px, 96vw); grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.05fr); }

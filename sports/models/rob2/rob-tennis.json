@@ -1,0 +1,343 @@
+{
+ "what": "Rob the Robot. y up, he looks to +z, L = his left = +x. Root stays at 0, 0, 0 between his feet in every clip: the game moves him.",
+ "size": {
+  "head_top": 1.7,
+  "heart_top": 1.95,
+  "shoulders": 0.95,
+  "reach_standing": 2.03,
+  "forearm_shoots_out": 0.2
+ },
+ "triangles": {
+  "LOD0": 7819,
+  "LOD1": 2580,
+  "LOD2": 1121
+ },
+ "parts": {
+  "Body": 7466,
+  "Screen": 84,
+  "Hatch": 109,
+  "Heart": 160,
+  "Face_happy": 44,
+  "Face_focus": 36,
+  "Face_sad": 36,
+  "Face_surprise": 72,
+  "Face_laugh": 28,
+  "Face_blink": 28,
+  "Body_LOD1": 2447,
+  "Screen_LOD1": 48,
+  "Hatch_LOD1": 25,
+  "Heart_LOD1": 60,
+  "Body_LOD2": 1082,
+  "Screen_LOD2": 10,
+  "Hatch_LOD2": 13,
+  "Heart_LOD2": 16
+ },
+ "bones": [
+  "Root",
+  "Hips",
+  "Spine",
+  "Chest",
+  "Neck",
+  "Head",
+  "Antenna1",
+  "Antenna2",
+  "ShoulderL",
+  "ArmL",
+  "ForeL",
+  "WristL",
+  "HandL",
+  "FingersL",
+  "TipsL",
+  "ThumbL",
+  "ThighL",
+  "ShinL",
+  "FootL",
+  "ShoulderR",
+  "ArmR",
+  "ForeR",
+  "WristR",
+  "HandR",
+  "FingersR",
+  "TipsR",
+  "ThumbR",
+  "ThighR",
+  "ShinR",
+  "FootR"
+ ],
+ "nodes": {
+  "body": "Body, Body_LOD1, Body_LOD2 (one skin)",
+  "screen": "Screen(_LOD1, _LOD2): own UV 0..1, x to HIS right = to the right in the picture, y down",
+  "hatch": "Hatch(_LOD1, _LOD2): the glowing window",
+  "heart": "Heart(_LOD1, _LOD2)",
+  "faces": [
+   "Face_happy",
+   "Face_focus",
+   "Face_sad",
+   "Face_surprise",
+   "Face_laugh",
+   "Face_blink"
+  ]
+ },
+ "hand": {
+  "palm": [
+   0,
+   -0.125,
+   0.055
+  ],
+  "ball": [
+   0,
+   -0.125,
+   0.255
+  ],
+  "how": "points in the HandL / HandR joint: the middle of the palm, and the middle of a ball (r 0.20) that lies in it. Both hands on the ball = the middle between the two"
+ },
+ "glow": {
+  "hatch": "#FF9A24",
+  "heart": "#FF2F48",
+  "screen": "#0D1130",
+  "eyes": "#C9F3FF"
+ },
+ "swap": {
+  "coral": [
+   [
+    "#3FC7E4",
+    "#FF6B57"
+   ],
+   [
+    "#2FAFD6",
+    "#EE5548"
+   ],
+   [
+    "#2788CC",
+    "#D8405A"
+   ],
+   [
+    "#3B3398",
+    "#3B3398"
+   ],
+   [
+    "#343762",
+    "#343762"
+   ],
+   [
+    "#B9C0DC",
+    "#B9C0DC"
+   ],
+   [
+    "#FF8A1F",
+    "#2FB8E8"
+   ],
+   [
+    "#F4701C",
+    "#1F9AD6"
+   ],
+   [
+    "#FFD08A",
+    "#D8F4FF"
+   ],
+   [
+    "#D2502C",
+    "#2184C8"
+   ],
+   [
+    "#A03050",
+    "#1F5FA8"
+   ]
+  ]
+ },
+ "clips": {
+  "tn_ready": {
+   "length": 0.9,
+   "loop": true,
+   "face": "focus"
+  },
+  "tn_stand": {
+   "length": 2.4,
+   "loop": true,
+   "face": "happy"
+  },
+  "tn_side_L": {
+   "length": 0.5,
+   "loop": true,
+   "face": "focus",
+   "speed": 2.06
+  },
+  "tn_side_R": {
+   "length": 0.5,
+   "loop": true,
+   "face": "focus",
+   "speed": 2.06
+  },
+  "tn_serve": {
+   "length": 1.9,
+   "loop": false,
+   "face": "focus",
+   "land": 1.4,
+   "hit": {
+    "t": 1.2,
+    "p": [
+     -0.3,
+     2.44,
+     0.36
+    ]
+   },
+   "toss": {
+    "t": 0.55,
+    "p": [
+     0.278,
+     1.71,
+     0.25
+    ]
+   }
+  },
+  "tn_smash": {
+   "length": 1.5,
+   "loop": false,
+   "face": "focus",
+   "land": 0.92,
+   "hit": {
+    "t": 0.6333,
+    "p": [
+     -0.297,
+     2.69,
+     0.439
+    ]
+   }
+  },
+  "tn_reach_L": {
+   "length": 1.4,
+   "loop": false,
+   "face": "focus",
+   "knee": 0.78,
+   "hit": {
+    "t": 0.4333,
+    "p": [
+     1.743,
+     0.682,
+     0.576
+    ]
+   }
+  },
+  "tn_reach_R": {
+   "length": 1.4,
+   "loop": false,
+   "face": "focus",
+   "knee": 0.78,
+   "hit": {
+    "t": 0.4333,
+    "p": [
+     -1.937,
+     0.805,
+     0.537
+    ]
+   }
+  },
+  "tn_fore": {
+   "length": 0.95,
+   "loop": false,
+   "face": "focus",
+   "hit": {
+    "t": 0.4333,
+    "p": [
+     -1.088,
+     1.01,
+     0.549
+    ]
+   }
+  },
+  "tn_back": {
+   "length": 0.95,
+   "loop": false,
+   "face": "focus",
+   "hit": {
+    "t": 0.4333,
+    "p": [
+     0.939,
+     0.972,
+     0.576
+    ]
+   }
+  },
+  "tn_aim_fore": {
+   "length": 0.5,
+   "loop": false,
+   "face": "focus"
+  },
+  "tn_aim_back": {
+   "length": 0.5,
+   "loop": false,
+   "face": "focus"
+  },
+  "tn_late": {
+   "length": 1.3,
+   "loop": false,
+   "face": "surprise",
+   "hit": {
+    "t": 0.2667,
+    "p": [
+     -1.081,
+     1.103,
+     0.459
+    ]
+   }
+  },
+  "tn_miss": {
+   "length": 1.6,
+   "loop": false,
+   "face": "surprise",
+   "spin": [
+    0.4,
+    0.96
+   ],
+   "hit": {
+    "t": 0.3333,
+    "p": [
+     -1.116,
+     1.16,
+     0.501
+    ]
+   }
+  },
+  "tn_oops": {
+   "length": 2,
+   "loop": false,
+   "face": "surprise",
+   "sad": 0.75
+  },
+  "tn_fist": {
+   "length": 1.2,
+   "loop": false,
+   "face": "laugh"
+  },
+  "tn_cheer": {
+   "length": 2.4,
+   "loop": true,
+   "face": "laugh"
+  },
+  "tn_wow": {
+   "length": 1.9,
+   "loop": false,
+   "face": "surprise",
+   "happy": 0.8
+  },
+  "tn_sad": {
+   "length": 2.4,
+   "loop": false,
+   "face": "sad",
+   "loopFrom": 0.8
+  },
+  "tn_sad_up": {
+   "length": 1.2,
+   "loop": false,
+   "face": "sad",
+   "happy": 0.76
+  },
+  "tn_run": {
+   "length": 0.56,
+   "loop": true,
+   "face": "focus",
+   "speed": 2.98
+  }
+ },
+ "bytes": 290840
+}

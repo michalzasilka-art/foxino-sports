@@ -14,8 +14,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="preload" href="/sports/fonts/luckiest-guy-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="tennis.css?v=5">
-<link rel="stylesheet" href="/sports/comic.css?v=7">
+<!-- (23 Dec 2026) the new centre court (tennis2.js) for everybody; the game as it was: ?tennis=old, the class match (?cls=1) and the teacher's screen (?remote=1) -->
+<script>window.TN_OLD = (function () { var q = location.search; try { if (window.parent !== window) q += '&' + window.parent.location.search.slice(1); } catch (e) {} return /[?&]tennis=old(&|$)/.test(q) || /[?&](cls|remote)=1(&|$)/.test(location.search); })();
+document.write(window.TN_OLD ? '<link rel="stylesheet" href="tennis.css?v=5"><link rel="stylesheet" href="/sports/comic.css?v=7">' : '<link rel="stylesheet" href="/sports/snow/snow.css?v=2">');</script>
 <link rel="stylesheet" href="/sports/loading.css?v=1">
 </head>
 <body>
@@ -93,6 +94,6 @@
 <script defer src="/shared/pack-picker.js?v=8"></script>
 <script defer src="/shared/content.js?v=1"></script>
 <script defer src="../qbank.js?v=1"></script>
-<script type="module" src="tennis.js?v=32"></script>
+<script>document.write('<script type="module" src="' + (window.TN_OLD ? 'tennis.js?v=32' : 'tennis2.js?v=2') + '"><\/script>');</script>
 </body>
 </html>

@@ -14,6 +14,7 @@
 //                 stands under it (FA.lane(k, x) with x = 0 .. 2, his exact place between the lanes, lets Foxino slide along). Tapping a card or the
 //                 keys 1 2 3 call onPick(k): the game steers him there. At the lift-off FA.tuck() shrinks the cards away; FA.pass(k) is the answer.
 //   how: 'tap'    the cards sit in the thumb zone at the bottom; a tap (or the keys 1 2 3) IS the answer.
+// ask({ hold: { ok: 450, no: 1000 } }) = how long the result stays, in milliseconds (these two if left out; Darts: longer). FA.foot() = where the question panel ends, in pixels, without its opening movement
 // ask({ q }) asks a question the game has made itself (or the friend's phone sent). ask({ slot: 0 | 1 | 2 }) puts the right word in that place (two players: both phones have the same right path); without it the words stay in their order.
 // secs, timeout and the bar count real seconds (update(rdt)), also when the world runs in slow motion; closedAt and ready() stay on the engine's clock E.T.
 // (fastask's 'ride' means 'steer' here, its 'world' means 'tap'; anchors are not used: the words never float in the world)
@@ -109,6 +110,7 @@ export function makeFastAsk(E, o = {}) {
     botPick: () => (A && !A.done ? A.bot : -1),
     openFor: () => (A && !A.done ? now - A.t0 : 0),
     bottom: () => { if (!A) return 0; const r = (A.tap || A.tucked ? qEl : row).getBoundingClientRect(); return r.bottom + (A.tap || A.tucked ? 0 : parseFloat(getComputedStyle(root).getPropertyValue('--me')) + 8); },
+    foot: () => (A && qEl.offsetParent ? qEl.offsetParent.offsetTop + qEl.offsetTop + qEl.offsetHeight : 0),
     // rdt = the real seconds since the last picture: the question counts real time, however slow the world runs (left out: the page's own clock)
     update(rdt) {
       const w = performance.now(); now += typeof rdt === 'number' ? rdt : Math.min(0.1, (w - wall) / 1000); wall = w; if (!A || A.done) return;
@@ -148,7 +150,7 @@ export function makeFastAsk(E, o = {}) {
       E.right++; E.combo = (E.combo || 0) + 1; E.sfx && E.sfx.pop && E.sfx.pop(true); try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
       try { const r = cards[k].getBoundingClientRect(); burst(kind, r.left + r.width / 2, r.top + r.height / 2, { big: secs < 4 }); } catch (e) {}
     } else { E.combo = 0; if (!E.missed.includes(q)) E.missed.push(q); if (!a.again && !a.opts.q) pend.push({ q, after: E.asked + againAfter }); E.sfx && E.sfx.pop && E.sfx.pop(false); }
-    combo(); closeT = setTimeout(() => { if (A === a) close(false); }, ok ? 450 : 1000);
+    combo(); closeT = setTimeout(() => { if (A === a) close(false); }, (a.opts.hold && a.opts.hold[ok ? 'ok' : 'no']) || (ok ? 450 : 1000));
     FA.open = false; FA.closedAt = E.T + (ok ? 0 : 1);
     a.resolve({ ok, k, q, secs, timedOut, again: a.again, grade: !ok ? 'bad' : secs < 4 ? 'perfect' : secs < 8 ? 'great' : 'good' });
   }
