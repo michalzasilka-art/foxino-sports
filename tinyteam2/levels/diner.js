@@ -7,6 +7,7 @@ import { makeDay, material, dress, KIND, USE, WAY as GOLD, CARE as PINK, PEARL, 
 import { loadKit } from '../kit.js?v=1';
 import { makeDrift } from '../drift.js?v=1';
 import { makeClay } from '../forms.js?v=1';
+import { thingLife } from '../gatelife.js?v=1';
 import { loadPieces } from '../pieces.js?v=1';
 const PI = Math.PI, GREY = /[?&]grey=1/.test(location.search), RED = 0xe8402c;
 export const F0 = 0, F1 = 2.6, F2 = 5.2;
@@ -41,7 +42,7 @@ export const food = (n) => (SET && FOOD[n] && SET.F.has(FOOD[n]) ? SET.F.make(FO
 
 export function place(G, D) {
   const P = PLACES, V = (x, y, z) => new THREE.Vector3(x, y, z), drift = D.drift = [], S = SET, K = S && S.K, see = !K, LINK = D.links = []; D.kit = !!K; D.K = K; D.PP = S && S.P; D.FF = S && S.F;
-  if (K) { const low = G.E.low; D.day = makeDay(G.E, { low }); D.back = { sky: G.E.scene.getObjectByName('toySky'), mood: G.E.moodc }; D.day.open('diner1', { turn: 180, planet: [27, 23] }); }
+  if (K) { const low = G.E.low; D.day = makeDay(G.E, { low }); D.back = { sky: G.E.scene.getObjectByName('toySky'), mood: G.E.moodc }; D.day.open('diner1', { turn: 180, planet: [27, 23] }); const g = new THREE.BufferGeometry(), m = new THREE.Mesh(g); m.visible = false; m.userData.noWarm = true; g.addEventListener('dispose', () => close(G.E, D)); G.root.add(m); }   // (the core throws away all shapes when a level is left, also in the middle of it: then the old sky and the old clothes come back)
   // a solid; with the kit on it has no mesh of its own (the kit's pieces are linked to it and follow when it moves)
   const box = (o) => G.box(see ? o : { ...o, mesh: false, cam: o.cam ?? true }), ramp = (o) => G.ramp(see ? o : { ...o, mesh: false, cam: true }), cyl = (o) => G.cyl(see ? o : { ...o, mesh: false, cam: o.cam ?? true }), link = (m, f) => { LINK.push({ m, f, x: m.position.x, y: m.position.y, z: m.position.z, w: m.rotation.y }); return m; };
   const top = (x, y, z, w, d, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.24, d - 0.24).rotateX(-PI / 2), floorMaterial({ kind: 'slabs', size: [1, 1], color: TONE[k], color2: TONE[k], line: 0x5f6780 })); m.position.set(x, y + 0.012, z); m.receiveShadow = true; m.userData.noCast = true; return m; };
@@ -92,7 +93,7 @@ export function place(G, D) {
   { const x = P.slide.x, z0 = P.slide.z0, q = [[0, 2, 0, 0.1625], [2, 4, 0.1625, 0.65], [4, 16, 0.65, 4.55], [16, 18, 4.55, 5.0375], [18, 20, 5.0375, 5.2]]; D.slides = new Set(q.map(([a, b, y0, y1]) => ramp({ x, y: y0, z: z0 + (a + b) / 2, w: P.slide.w, h: y1 - y0, d: b - a, color: 0x9fd8e8, look: 'matt' }).solid)); for (const s of [-1, 1]) air(x + s * (P.slide.w / 2 + 0.1), -1, z0 + 10, 0.2, 9, 20); }
 
   if (K) {
-    B('HallKitchen', { x: -1.75, y: 0, z: 16.25, cast: false }); D.cooker = B('Cooker', { x: 0.05, y: F1 - 8, z: 24.25, yaw: PI }); D.kdoorB = B('DoorUp', { x: -4.9, y: F1, z: 27, yaw: PI / 2 }); if (S.P.has('BackWall')) B('BackWall', { x: 0.05, y: F1, z: 29, yaw: PI });
+    B('HallKitchen', { x: -1.75, y: 0, z: 16.25, cast: false }); D.cooker = B('Cooker', { x: 0.05, y: F1 - 8, z: 24.25, yaw: PI }); D.kdoorB = B('DoorUp', { x: -4.9, y: F1, z: 27, yaw: PI / 2 }); if (S.P.has('BackWall')) B('BackWall', { x: 0.05, y: F1, z: 29, yaw: 0 });
     K.add('ramp-4', { x: -6.9, y: 0, z: 19, way: 6 }); K.add('ramp-4', { x: -6.9, y: 1.3, z: 23, way: 6 }); { let y = F2; const yaw = PI; for (const [i, n] of ['slide-top', 'slide-slope', 'slide-slope', 'slide-slope', 'slide-bottom'].entries()) { K.add(n, { x: P.slide.x, y, z: 27 - i * 4, yaw }); y -= i === 0 ? 0.65 : 1.3; } }
     // the plate with the food that goes round, on the hob
     { const c = makeClay({ thin: G.E.low ? 0.6 : 1 }); c.turn({ pts: [[2.7, 0], [2.95, 0.06], [3, 0.16], [2.96, 0.3], [2.84, 0.38], [2.6, 0.4], [0, 0.4]], n: 44, color: PEARL, k: 'shell' }); c.turn({ y: 0.4, pts: [[2.62, 0], [2.62, 0.025], [2.5, 0.025], [2.5, 0]], n: 44, color: USE, k: 'glow', grad: 0 }); c.turn({ y: 0.4, pts: [[0.62, 0], [0.55, 0.12], [0.3, 0.2], [0, 0.22]], n: 24, color: RED, k: 'colour' }); for (let i = 0; i < 6; i++) c.in({ yaw: i * PI / 3 }, () => c.box({ y: 0.4, z: 1.5, w: 0.07, h: 0.02, d: 1.5, r: 0.01, color: 0xc4cad8, k: 'metal' })); D.stand.add(c.mesh({ name: 'plate' })); }
@@ -105,6 +106,13 @@ export function place(G, D) {
   D.handles = P.handles.map((h) => { let m; if (K) m = thing('handle', { x: h.x, y: h.y, z: h.z, yaw: h.yaw, s: 1.5 }); else { m = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.1, 8, 24), G.mat('glow', { color: TURQ })); m.position.set(h.x, h.y + 0.6, h.z); m.userData.noCast = true; G.add(m); } return { ...h, m, pos: V(h.x, h.y + 0.05, h.z) }; });
   return D;
 }
+
+// the dark capsule for the one who only reads: smoked glass between two pearl caps, a line of light round its middle. Its middle is at y 0.62, r 0.5
+export function capsule(low) { const c = makeClay({ thin: low ? 0.6 : 1 }), n = 18; c.turn({ pts: [[0.36, 0.2], [0.47, 0.32], [0.5, 0.46], [0.5, 0.78], [0.47, 0.92], [0.36, 1.04]], n, color: 0x2c3352, k: 'dark', grad: 0.4 }); c.turn({ pts: [[0, 0.06], [0.18, 0.08], [0.34, 0.16], [0.39, 0.22], [0.36, 0.25]], n, color: PEARL, k: 'shell' }); c.turn({ pts: [[0.36, 0.99], [0.39, 1.02], [0.34, 1.08], [0.18, 1.16], [0, 1.18]], n, color: PEARL, k: 'shell' }); c.turn({ pts: [[0.5, 0.58], [0.525, 0.59], [0.525, 0.65], [0.5, 0.66]], n, color: USE, k: 'glow', grad: 0 }); return c.geo(); }
+// Rob's pad: the kit's spring, it lies flat until somebody jumps on it
+export function pad(G, D) { const g = D.K.thing('spring', {}), L = thingLife(g); g.scale.setScalar(1.12); L.set(0.42); D.padL = L; return g; }
+// the figures in the look of the planet; the old one comes back when the level is closed
+export function suit(G, D) { const L = D.back.suit = []; for (const w of ['a', 'b']) { G.FIG[w].root.traverse((m) => { if (m.isMesh) L.push([m, m.material]); }); dress(G.FIG[w].root, { keep: 1 }); } }
 
 // everything that was made with the old look (parts.js, G.mat) gets the new one; what is a word keeps its pure colour
 const NEW = { matt: 'soft', wood: 'colour', cloth: 'cloth', paper: 'shell', stone: 'shell', brass: 'metal', wax: 'colour', glow: 'glow', lampglass: 'glow', glass: 'glass', boards: 'colour', tiles: 'shell', slabs: 'shell', grass: 'soft' }, OLD = ['matt', 'wood', 'cloth', 'paper', 'stone', 'brass', 'wax', 'glow', 'lampglass', 'glass', 'boards', 'tiles', 'slabs', 'grass'];
@@ -130,4 +138,4 @@ export function live(G, D, rdt) {
   if (D.kdoorB) D.kdoorB.each('DoorUp_Leaf', (n) => { n.position.y = D.kdoor.position.y - F1; }); if (D.arrow) D.arrow.g.position.y = 1.9 + 0.12 * Math.sin(t * 1.3); if (D.cooker) for (let i = 1; i < 5; i++) D.cooker.each('Cooker_Knob' + i, (n) => { n.rotation.z = 0.5 * Math.sin(t * 0.5 + i * 1.7); });
   const L = D.lens2 = D.lens2 || []; L.length = 0; for (const v of window.TT.view()) L.push(v.cam); K.update(rdt, [G.P.a.pos, G.P.b.pos], L); D.PP.update(rdt, L); D.FF.update(rdt, L); D.cloud.update(rdt); D.day.update(rdt, [G.P.a.pos, G.P.b.pos]);
 }
-export function close(G, D) { if (!D.day) return; D.day.close(); const b = D.back; if (b.sky) b.sky.visible = true; if (b.mood) { G.E.moodc = b.mood; b.mood.name = ''; } }
+function close(E, D) { if (!D.day) return; D.day.close(); D.day = null; const b = D.back; if (b.sky) b.sky.visible = true; if (b.mood && !b.mood.future) { if (b.mood.mesh) E.scene.add(b.mood.mesh); E.moodc = b.mood; b.mood.name = ''; } for (const [m, old] of b.suit || []) { if (m.material !== old && m.material.dispose) m.material.dispose(); m.material = old; } }
