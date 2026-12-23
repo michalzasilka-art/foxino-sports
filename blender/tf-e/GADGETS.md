@@ -52,7 +52,7 @@ Five names, no textures, no colours of their own: `shell`, `colour` (the player'
 
 # The five things both hands hold
 
-`tinyteam2/models/touch.glb` (0.18 MB, the same five materials, 640 to 1,180 triangles near, 124 to 300 far) and the part `touch` in `gadgets.json`. Build: `python touch_build.py` (after `gad_build.py`, it adds its part to the table). Checks: `touch_check.py` (does a hand go into anything), `touch.html` (both figures at every thing), `gad_qa.py -- touch`.
+`tinyteam2/models/touch.glb` (0.18 MB, the same five materials, 680 to 1,180 triangles near, 124 to 300 far) and the part `touch` in `gadgets.json`. Build: `python touch_build.py` (after `gad_build.py`, it adds its part to the table). Checks: `touch_check.py` (does a hand go into anything), `touch.html` (both figures at every thing), `gad_qa.py -- touch`.
 
 | name | what | moves | origin |
 |---|---|---|---|
@@ -68,12 +68,12 @@ Front = -z: he comes from -z and looks to +z, +x is on his left (as in Blender C
 `left.a`, `left.b` = the left hands round the grip, like `hold` (`fingers`: LeftHand..., HandL ...).
 `touch.wheel` (and the others) = `{ node: 'move' | 'body', a: { L, R }, b: { L, R }, stand, pose, more, zero, move }`
 - `a.L = { p, q }`: the joint of Foxino's left hand seen from the node (metres, turn). World place = `node.localToWorld(p)`, world turn = `node world turn * q`.
-- `stand.a = { d, y }`: he stands d metres before the origin (at -z), the origin lies y over his floor (handle: over his root while he hangs; tray and key: that high).
+- `stand.a = { d, y }`: he stands d metres before the origin (at -z), the origin lies y over his floor (tray and key: that high). Handle: y was measured with his root 0.12 m over the floor, so over his root it is 0.12 less: 1.22 m for Foxino, 1.64 m for Rob; `touch.js` takes that off, the value in the table stays.
 - `pose` for `pose({...})` of acting.js; `more` comes on top for every radian of the moving part, counted from `zero`: his body goes with it, his arms alone are too short.
 - `next: 60` (wheel): a grip every 60 degrees. One hand after the other lets go and takes the next one: turn p and q about z by 60 degrees. Between -30 and +30 degrees nobody has to let go.
 - Tray: the other one stands at the other end, turned by 180 degrees. The numbers are for the end at -z. Foxino holds it from below, Rob from above (so their wrists stay straight).
 
-`touch-hands.js` does all of it (free to copy): `const H = handsOn(f, J, 'wheel', () => node, 'a')`, `H.before()` between `A.begin()` and `A.step()`, `H.after()` after the step. After the step the turn of the hand is still missing (A.hand gives it only a place): `after()` sets it and the fingers, and lets the forearm turn with the hand.
+In the game `tinyteam2/touch.js` of Coder 5 does all of it. The test page has its own small version, `touch-hands.js`: `const H = handsOn(f, J, 'wheel', () => node, 'a')`, `H.before()` between `A.begin()` and `A.step()`, `H.after()` after the step. After the step the turn of the hand is still missing (A.hand gives it only a place): `after()` sets it and the fingers, and lets the forearm turn with the hand.
 
 ## Measured (both, both hands, whole stroke)
 Hand joint to its place 0 mm. Arm at most 0.99 of its length (1 = straight). Bend of the wrist: handle 29, wheel 33, lever 38, tray 25, key 48 degrees at the most. No hand goes into anything next to the grip.
