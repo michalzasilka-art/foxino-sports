@@ -91,7 +91,7 @@ export async function addAqua3(E, S, o) {
   // the people on both banks of the last stretch (Blender H's crowd): each stands at [u, metres to his right, height] and looks at the river, a little towards the riders who come
   let CR = null; if (o.people !== false && info.people?.length) { try { const { makeCrowd } = await import('../toy/crowd/toycrowd.js?v=1');
     const at = info.people.map(([u, r, y]) => { const q = route(u, -r), a = angleAt(u), s = r > 0 ? 1 : -1; return { x: q[0], y, z: q[1], face: Math.atan2(Math.sin(a) * s, -Math.cos(a) * s) + s * 0.35, u: (u - 480) / 125 }; });
-    CR = makeCrowd(E, low ? at.filter((_, i) => i % 2 === 0) : at, { toyMaterial, season: 'summer', colors: o.colors || 'paddling', low }); } catch (e) { console.warn('aqua3: no crowd', e); } }
+    CR = makeCrowd(E, low ? at.filter((_, i) => i % 2 === 0) : at, { toyMaterial, season: 'summer', colors: o.colors || 'paddling', low, dist: o.dist }); } catch (e) { console.warn('aqua3: no crowd', e); } }
   const fr = new THREE.Frustum(), LOWK = low ? 0.6 : 1;
   return { root: G, info, sets, U, M, crowd: CR, update(dt, t, him) { U.uAqT.value = t % 1000; const cam = E.camera, c = cam.position; if (CR) CR.update(dt, cam, him || S.ski?.position); cam.updateMatrixWorld(); fr.setFromProjectionMatrix(mx.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     for (const q of sets) { let ch = false, near = 9; for (const p of q.at) { let i = -1; if (fr.intersectsSphere(p.s)) { const d = p.b.distanceToPoint(c); if (d < q.hide * LOWK) i = Math.min(q.L.length - 1, d > q.d[1] ? 2 : d > q.d[0] ? 1 : 0); } if (i !== p.on) { p.on = i; ch = true; } if (i >= 0 && i < near) near = i; }

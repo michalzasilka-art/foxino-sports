@@ -23,15 +23,15 @@ export function makeBig(E, { S, L, onLine = () => {}, onEnd = () => {} }) {
       if (G) { // ---- a jump: from the hoop to the water
         if (!S.air) { hold += rdt; if (hold > 0.42) { stop(); onEnd(); return; } } const left = G.land - S.s, u = cl(1 - left / (G.land - G.s), 0, 1); BIG.slow = two ? 1 : left > 1.4 ? 0.4 : 0.5;   // (the splash belongs to it: the lens stays for a moment after he has touched the water)
         const look = (q, tall, up) => { const m = V(p.x, p.y + up, p.z), d = q.distanceTo(m); BIG.view = { p: q, l: m, fov: cl(2 * Math.atan(tall / d) * 57.3, 20, pt ? 66 : 54) }; };   // (he stays the same size: a long lens far away, a wide one near)
-        if (id === 'edge') look(at(G.land + (pt ? 5.6 : 5.0), S.x + side * (pt ? 1.3 : 2.2), 1.0), pt ? 2.5 : 1.55, pt ? 0.95 : 0.6);
+        if (id === 'edge') look(at(G.land + (pt ? 5.6 : 5.0), S.x + side * (pt ? 1.3 : 2.2), 1.0), pt ? 2.5 : 1.3, pt ? 0.95 : 0.6);
         else if (id === 'high') { const q = at(S.s + 4.9 - 0.4 * u, S.x + side * 1.75, Math.max(1.0, p.y + 0.35 - 0.6 * u));   // (inside his own lane: islets with flowers part them)
-          BIG.view = { p: q, l: V(p.x, p.y + (pt ? 1.1 : 0.65), p.z), fov: pt ? 56 : 46 }; }
-        else { const w = sm(u * 1.15); look(at(S.s + 0.6 + 4.2 * w, S.x + side * (5.6 - 4.1 * w), Math.max(1.0, p.y - 1.1 + 0.6 * w)), pt ? 2.5 - 0.3 * w : 1.55, pt ? 0.9 : 0.55); }   // (flies beside him, then round to his front)
+          BIG.view = { p: q, l: V(p.x, p.y + (pt ? 1.1 : 0.65), p.z), fov: pt ? 56 : 38 }; }
+        else { const w = sm(u * 1.15); look(at(S.s + 0.6 + 4.2 * w, S.x + side * (5.6 - 4.1 * w), Math.max(1.0, p.y - 1.1 + 0.6 * w)), pt ? 2.5 - 0.3 * w : 1.3, pt ? 0.9 : 0.55); }   // (flies beside him, then round to his front)
         return; }
-      if (id === 'duel') { const k = sm(t / 2.8), c = at(S.s + (pt ? 7.2 : 5.4) - 0.7 * k, S.x + side * (pt ? 0.9 : 0.2), 0.7 + 0.2 * k), m = at(S.s - 0.4, S.x + side * (pt ? 1.05 : 1.15), pt ? 1.2 : 0.9); BIG.view = { p: c, l: m, fov: pt ? 60 : 50 }; return; }
+      if (id === 'duel') { const k = sm(t / 2.8), c = at(S.s + (pt ? 7.2 : 5.4) - 0.7 * k, S.x + side * (pt ? 0.9 : 0.2), 0.7 + 0.2 * k), m = at(S.s - 0.4, S.x + side * (pt ? 1.05 : 1.15), pt ? 1.2 : 0.9); BIG.view = { p: c, l: m, fov: pt ? 60 : 42 }; return; }
       if (id === 'line') this.line(rdt, pt); },
     // the lens behind the line: they come at it, the world slows down over the last metres
-    line(rdt, pt) { if (id !== 'line') return; if (S.phase === 'done') lineT += rdt; if (lineT > 1.15) { stop(); return; } const m = Math.min(S.s, L + 5.5); BIG.slow = S.mp ? 1 : S.s > L - 7 ? 0.3 : 0.8; const q = at(L + (pt ? 10.5 : 9), S.x + side * 0.7, 0.95), f = at(m, S.x + side * (pt ? 0.95 : 1.1), pt ? 1.7 : 1.15); BIG.view = { p: q, l: f, fov: cl(2 * Math.atan((pt ? 3.7 : 2.2) / q.distanceTo(f)) * 57.3, 16, pt ? 58 : 46) }; },
+    line(rdt, pt) { if (id !== 'line') return; if (S.phase === 'done') lineT += rdt; if (lineT > 1.15) { stop(); return; } const m = Math.min(S.s, L + 5.5); BIG.slow = S.mp ? 1 : S.s > L - 7 ? 0.3 : 0.8; const q = at(L + (pt ? 10.5 : 9), S.x + side * 0.7, 0.95), f = at(m, S.x + side * (pt ? 0.95 : 1.1), pt ? 1.7 : 1.15); BIG.view = { p: q, l: f, fov: cl(2 * Math.atan((pt ? 3.7 : 1.9) / q.distanceTo(f)) * 57.3, 16, pt ? 58 : 46) }; },
     // who is close is drawn beside him for the last stretch: ahead of him if he is ahead, behind if behind (his place in the race stays what it is)
     pair() { let b = null; for (const r of S.riders) { if (!r.g.visible && r.friend) continue; const d = Math.abs(r.s - S.s); if (!b || d < Math.abs(b.s - S.s)) b = r; } if (!b) return; rival = b; side = S.x > 0 ? -1 : 1; b.hold = { d: Math.sign(b.s - S.s || 1) * 0.9, x: side * 2.05, snap: true }; for (const r of S.riders) if (r !== b) r.hold = { d: r.s > S.s ? Math.max(30, r.s - S.s) : Math.min(-9, r.s - S.s), snap: true }; },
     // nobody between that lens and him: whoever is near is drawn behind it as long as it lasts
