@@ -182,7 +182,7 @@ const clearScreens = () => { for (const s of ['start', 'end', 'friend']) $(s).cl
 const SOLO = {
   on: false, pts: [0, 0], games: [0, 0], server: 'a', rally: 0, right: 0, asked: 0, missed: [], long: 0, top: 0, wins: 0,
   async start() {
-    podHide(); forget(); unlock(); sfx.click(); await setOpponent('rob'); FA.reset(); E.newGame(); Object.assign(SOLO, { on: true, pts: [0, 0], games: [0, 0], server: 'a', rally: 0, right: 0, asked: 0, missed: [], long: 0, top: 0, wins: 0, auto: 0, plan: null }); clearScreens(); HV.classList.remove('on'); COURT.pointN = 0; COURT.onHit = SOLO.onHit; COURT.resetForServe('a'); P.a.x = P.a.tx; P.a.z = P.a.tz; P.b.x = P.b.tx; P.b.z = P.b.tz; VIEW.fresh = true; view('play', { force: true }); SOLO.score(); SND.start(); SND.clap(0.8, 1.6); crowd(0.18); after(0.35, () => SOLO.serve());
+    podHide(); forget(); unlock(); sfx.click(); await setOpponent('rob'); FA.reset(); E.newGame(); Object.assign(SOLO, { on: true, pts: [0, 0], games: [0, 0], server: 'a', rally: 0, right: 0, asked: 0, missed: [], long: 0, top: 0, wins: 0, auto: 0, plan: null }); clearScreens(); HV.classList.remove('on'); COURT.names = { a: 'YOU', b: 'ROB' }; COURT.pointN = 0; COURT.onHit = SOLO.onHit; COURT.resetForServe('a'); P.a.x = P.a.tx; P.a.z = P.a.tz; P.b.x = P.b.tx; P.b.z = P.b.tz; VIEW.fresh = true; view('play', { force: true }); SOLO.score(); SND.start(); SND.clap(0.8, 1.6); crowd(0.18); after(0.35, () => SOLO.serve());
   },
   score() { const [a, b] = SOLO.pts; scoreBoard({ me: 'foxino', him: 'rob', a: CALL[Math.min(3, a)], b: CALL[Math.min(3, b)], na: SOLO.games[0], nb: SOLO.games[1], serve: SOLO.server, streak: E.combo }); },
   // one point away from the end of the match, for either of them
@@ -293,7 +293,7 @@ const FR = {
   },
   apply(m) {
     const me = FR.me(), them = FR.them();
-    if (m.t === 'begin') { FR.on = true; FR.names = m.names; FR.games = m.games; podHide(); Object.assign(FR, { right: 0, asked: 0, missed: [], top: 0, ral: 0, turnShown: 0 }); forget(); FA.reset(); E.newGame(); SOLO.on = false; COURT.onHit = FR.onHit; clearScreens(); HV.classList.remove('on'); setOpponent('fox'); COURT.pointN = 0; COURT.resetForServe(FR.loc('h')); VIEW.fresh = true; view('play', { force: true }); FR.scoreLine([0, 0], [0, 0]); E.banner(`YOU vs ${FR.names[them].toUpperCase()}`, `first to ${m.games} game${m.games > 1 ? 's' : ''}`, 900); SND.start(); SND.clap(0.8, 1.6); crowd(0.18); return; }
+    if (m.t === 'begin') { FR.on = true; FR.names = m.names; FR.games = m.games; podHide(); Object.assign(FR, { right: 0, asked: 0, missed: [], top: 0, ral: 0, turnShown: 0 }); forget(); FA.reset(); E.newGame(); SOLO.on = false; COURT.onHit = FR.onHit; clearScreens(); HV.classList.remove('on'); setOpponent('fox'); COURT.names = { a: FR.names[me] || 'YOU', b: FR.names[them] || 'FRIEND' }; COURT.pointN = 0; COURT.resetForServe(FR.loc('h')); VIEW.fresh = true; view('play', { force: true }); FR.scoreLine([0, 0], [0, 0]); E.banner(`YOU vs ${FR.names[them].toUpperCase()}`, `first to ${m.games} game${m.games > 1 ? 's' : ''}`, 900); SND.start(); SND.clap(0.8, 1.6); crowd(0.18); return; }
     if (!FR.on) return;
     if (m.t === 'ask') { const mine = m.who === me; if (FA.open) FA.cancel(); COURT.right = m.q.correct; if (m.serve) FR.ral = 0; view('play'); clearTimeout(FR.selfT); FR.my = mine ? { id: m.id, q: m.q, done: false } : null; FR.srv = FR.loc(m.who); if (m.serve) FR.scoreLine();
       if (mine) { const M = FR.my; FA.ask({ how: 'tap', q: m.q, n: 3, timeout: m.secs, tag: m.serve ? 'YOUR SERVE' : 'YOUR SHOT' }).then((r) => { if (!r.cancelled && FR.my === M) FR.tap(r.k, r.secs); }); } else UI.part(m.serve ? `${FR.names[them]} serves` : `${FR.names[them]} is reading`); COURT.ask(FR.loc(m.who), m.secs, m.serve); }
@@ -336,7 +336,7 @@ async function rehearse() {
   try {
     SOLO.score(); CT.gates.show(); E.step(0.3, frame); for (const x of [-2.4, 0, 2.4]) await pic2('play', x); CT.gates.hide(); UI.speed(100); E.banner('ACE!', '15 : 0', 300); E.pop('PERFECT!', tmp.set(0, 1.6, 0), 'perfect'); UI.part('Match point'); for (const x of [-0.7, 0.7]) await pic2('serve', x); for (const x of [-3, 3]) await pic2('dive', x, { near: true, s: Math.sign(x) }); await pic2('smash', 0.5, { z: 3 }); await pic2('over', 0.5, { z: 3 }); for (const t of [0.1, 1.7]) await pic2('match', 0.7, { t }); await pic2('win', 0.7); await pic2('rob', 0);
     const done = podium(true, 1, 0, 'Foxino', 'Rob', 1, 1); for (const t of [0.3, 1.9, 2.3, 2.6, 3.2]) { POD.t = t; E.step(0.02, frame); E.draw(); await wait(); } podHide(); await done;
-  } catch (e) { console.warn('rehearse', e); } menu(); $('start').classList.add('hidden'); E.maxTris = 0;
+  } catch (e) { console.warn('rehearse', e); } menu(); $('start').classList.add('hidden'); E.maxTris = 0; FX.clear(); $('fxText').innerHTML = ''; $('banner').hidden = true; for (const id of ['tuPart', 'tuSpeed']) $(id).className = ''; HV.classList.remove('on'); CT.hush(false); CT.mood(0.2);   /* (nothing of the rehearsal is left) */
 }
 
 // ---------- the frame
