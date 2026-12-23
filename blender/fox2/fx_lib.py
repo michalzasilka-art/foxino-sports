@@ -57,6 +57,7 @@ class Mesh:
         t = s.t[f]; q, i = np.unique(t, return_inverse=True); return Mesh(s.v[q], s.n[q], i.reshape(-1, 3), s.p[f], None if s.w is None else s.w[q])
 
 
+LOW = [False]          # the light version: smooth() keeps the cage's own faces (their points on the fine surface); only faces with two colours are split
 def smooth(c, level=1, shape=None, paint=None, sharp=(), fine=2, W=None):
     """shape(P, N) -> moved points, on the fine surface. paint(face, corner point) -> part of the first step's child (for stripes half a column wide)."""
     V = np.array(c.v, float); k = V.shape[1]
@@ -65,11 +66,17 @@ def smooth(c, level=1, shape=None, paint=None, sharp=(), fine=2, W=None):
     for L in range(level + fine):
         V, F2, p2, sh, fi, a = cc(V, F, p, sh)
         if L == 0 and paint: p2 = [paint(int(f), int(v)) or q for f, v, q in zip(fi, a, p2)]
+        if L == 0 and LOW[0]:
+            kids = {}; [kids.setdefault(int(f), []).append(k) for k, f in enumerate(fi)]; two = {f for f, K in kids.items() if len({p2[k] for k in K}) > 1}; mids = {x for f in two for k in kids[f] for x in (F2[k][1], F2[k][3])}; lowF, lowp, n1 = [], [], len(V)
+            for f, K in kids.items():
+                if f in two: lowF += [F2[k] for k in K]; lowp += [p2[k] for k in K]; continue
+                q = [x for k in K for x in ([F2[k][0]] + ([F2[k][1]] if F2[k][1] in mids else []))]; s = next((i for i, x in enumerate(q) if x in mids), 0); lowF.append(tuple(q[s:] + q[:s])); lowp.append(p2[K[0]])
         F, p = F2, p2
         if L == level - 1: nv, FL, pl = len(V), F, p
     P = V[:, :3]; T = tris(F); N = normals(P, T)
     if shape is not None: P = shape(P, N); N = normals(P, T)
-    TL = tris(FL); pp = [q for f, q in zip(FL, pl) for _ in range(len(f) - 2)]; m = Mesh(P[:nv], N[:nv], TL, pp, V[:nv, 3:] if W is not None else None); m.fine = (P, T); return m
+    if LOW[0] and level >= 1: nv, FL, pl = n1, lowF, lowp
+    TL = tris(FL); pp = [q for f, q in zip(FL, pl) for _ in range(len(f) - 2)]; m = Mesh(P[:nv], N[:nv], TL, pp, V[:nv, 3:] if W is not None else None).pick(slice(None)); m.fine = (P, T); return m
 
 
 def ringpts(c, u, v, ru, rv, n, start=0., p=2.):

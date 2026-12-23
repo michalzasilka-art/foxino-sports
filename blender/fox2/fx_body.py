@@ -54,13 +54,13 @@ def arm():
 # ---------- leg (bare fur between shorts and sock)
 def leg():
     c = Cage(); H, K, F = Bn['UpLeg'], Bn['Leg'], Bn['Foot']; k8 = 1 / .902; R = []
-    for p, rx, rz, w in ((lerp(H, K, .30), .043, .047, {'LeftUpLeg': 1}), (lerp(H, K, .62), .0385, .042, {'LeftUpLeg': 1}), (lerp(H, K, .86), .0350, .0385, mix(LeftUpLeg=.8, LeftLeg=.2)), (K + Z3 * .003, .0340, .0385, mix(LeftUpLeg=.5, LeftLeg=.5)), (lerp(K, F, .14) + Z3 * .001, .0325, .0355, mix(LeftUpLeg=.2, LeftLeg=.8)), (lerp(K, F, .40) - Z3 * .003, .0325, .0355, {'LeftLeg': 1}), (lerp(K, F, .70), .0285, .030, {'LeftLeg': 1})): R.append(c.pts(ringpts(p, Z3, X3, rz * k8, rx * k8, 8, 22.5), w))
+    for p, rx, rz, w in ((lerp(H, K, .42), .034, .038, {'LeftUpLeg': 1}), (lerp(H, K, .62), .0375, .041, {'LeftUpLeg': 1}), (lerp(H, K, .86), .0350, .0385, mix(LeftUpLeg=.8, LeftLeg=.2)), (K + Z3 * .003, .0340, .0385, mix(LeftUpLeg=.5, LeftLeg=.5)), (lerp(K, F, .14) + Z3 * .001, .0325, .0355, mix(LeftUpLeg=.2, LeftLeg=.8)), (lerp(K, F, .40) - Z3 * .003, .0325, .0355, {'LeftLeg': 1}), (lerp(K, F, .70), .0285, .030, {'LeftLeg': 1})): R.append(c.pts(ringpts(p, Z3, X3, rz * k8, rx * k8, 8, 22.5), w))
     for i in range(len(R) - 1): c.strip(R[i + 1], R[i], 'fur')
     return c
 
 
 # ---------- polo shirt
-SH = [(.362, .0975, .0870, .0670, 2.35), (.386, .0955, .0880, .0660, 2.35), (.425, .0890, .0880, .0610, 2.35), (.465, .0825, .0855, .0560, 2.35), (.500, .0785, .0800, .0540, 2.35), (.535, .0785, .0705, .0525, 2.35), (.569, .0760, .0570, .0490, 2.3), (.5905, .0560, .0460, .0425, 2.15), (.6045, .0375, .0375, .0370, 2.)]
+SH = [(.362, .1000, .0895, .0745, 2.35), (.386, .0965, .0888, .0705, 2.35), (.425, .0890, .0880, .0630, 2.35), (.465, .0825, .0855, .0560, 2.35), (.500, .0785, .0800, .0540, 2.35), (.535, .0785, .0705, .0525, 2.35), (.569, .0760, .0570, .0490, 2.3), (.5905, .0560, .0460, .0425, 2.15), (.6045, .0375, .0375, .0370, 2.)]
 def torso_row(y, hx, zf, zb, p, n=16, dy=0.): return [q + Y3 * dy for q in ringpts(A(0, y, 0), Z3, X3, (zf, zb), hx, n, 0., p)]
 def shirt():
     c = Cage(); rows = []; thick = .0045
@@ -89,24 +89,29 @@ def shirt():
             nw = c.pts(P, {pre + 'Arm': wa, pre + 'Shoulder': (1 - wa) * .45, 'Spine2': (1 - wa) * .55} if wa < 1 else {pre + 'Arm': 1.}); c.strip(L, nw, ['shirt', 'shirt', 'shirt', 'trim', 'trim', 'lining'][k]); L = nw
     s4 = set(rows[off + k][i] for k in range(0, 5) for i in (4, 12)); c.stripe = s4 | {rows[1][4], rows[1][12]}; c.rows = rows; return c
 def shirt_folds(P, N):
+    """few, broad folds (a point of the finished shirt stands every 17 mm: narrower ones would only be dents)"""
     d = np.zeros(len(P))
     for s in (1, -1):
         m = lambda *q: [A(s * a, b, z) for a, b, z in q]
-        for L, a, w in ((m((.082, .506, .026), (.068, .484, .062), (.046, .468, .080), (.018, .462, .087)), .0042, .0115), (m((.083, .478, .028), (.066, .452, .068), (.040, .440, .084)), .0034, .0115),             # front, from the armpit
-                        (m((.082, .510, -.024), (.062, .488, -.047), (.034, .474, -.055), (.008, .470, -.057)), .0044, .012), (m((.084, .482, -.020), (.066, .456, -.050), (.040, .444, -.060)), .0038, .012), (m((.086, .454, -.024), (.062, .428, -.058), (.026, .420, -.063)), .0036, .0115),
-                        (m((.090, .432, .036), (.070, .410, .074), (.036, .404, .088)), .0030, .0115), (m((.093, .412, -.022), (.070, .396, -.058), (.036, .392, -.066)), .0028, .011),
-                        (m((.098, .533, .034), (.108, .508, .026), (.110, .497, .0)), .0026, .009), (m((.098, .533, -.034), (.108, .508, -.026), (.110, .497, -.004)), .0026, .009), (m((.100, .570, .022), (.116, .545, .034), (.122, .522, .037)), .0022, .009), (m((.100, .570, -.022), (.116, .545, -.034), (.122, .522, -.038)), .0022, .009)): d += ridge(P, L, a, w)
-    a = np.arctan2(P[:, 0], P[:, 2]); hem = np.clip((.440 - P[:, 1]) / .075, 0, 1) ** 1.6; d += hem * .0030 * np.cos(a * 7 + .6)                         # the hem swings a little
+        for L, a, w in ((m((.084, .502, .024), (.070, .474, .064), (.044, .452, .083), (.012, .444, .088)), .0050, .0165), (m((.087, .452, .030), (.070, .420, .074), (.040, .404, .087)), .0036, .0160),
+                        (m((.084, .504, -.024), (.064, .478, -.050), (.036, .462, -.058), (.004, .456, -.060)), .0050, .0165), (m((.088, .452, -.024), (.066, .422, -.060), (.030, .410, -.066)), .0036, .0160),
+                        (m((.098, .536, .034), (.109, .510, .024), (.112, .497, .0)), .0026, .0125), (m((.098, .536, -.034), (.109, .510, -.024), (.112, .497, -.004)), .0026, .0125)): d += ridge(P, L, a, w)
+    a = np.arctan2(P[:, 0], P[:, 2]); hem = np.clip((.445 - P[:, 1]) / .080, 0, 1) ** 1.5; d += hem * .0032 * (np.cos(a * 5 + .6) + .35)                         # the hem swings a little
     d[P[:, 1] > .60] = 0; return P + N * d[:, None]
 
 
 # ---------- the collar: a stand that folds over, two points in front; the button strip with two buttons
-def collar():
+def near(m, p):
+    """nearest point of a smooth surface and its direction"""
+    P, T = m.fine; k = np.argmin(((P - p) ** 2).sum(1)); t = T[(T == k).any(1)]; return P[k], unit(np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]).sum(0))
+def collar(sm):
+    """its flap lies on the shirt s"""
     c = Cage(); n = 13; prof = []
     for i in range(n):
         u = -1 + 2 * i / (n - 1); t = np.pi + u * np.radians(161); s, co = np.sin(t), np.cos(t); f = abs(u) ** 3; o = A(s, 0, co); bx, bz = .0400, .0385
         b = A(s * bx, .6045 - .014 * f, co * bz + .001 + .007 * f); up = .0205 - .005 * f; dr = .0195 + .0150 * f; sp = .0155 + .0065 * f
-        prof.append([b - o * .001, b + Y3 * up * .75 + o * .0005, b + Y3 * (up + .0035) + o * .0050, b + Y3 * up * .62 + o * sp * .82, b + Y3 * (up - dr) + o * (sp + .0022), b + Y3 * (up - dr - .0005) + o * (sp - .0022), b + Y3 * up * .45 + o * (sp * .45)])
+        e, en = near(sm, b + Y3 * (up - dr) + o * sp); e2 = e + en * .0062; mid = (b + Y3 * (up + .0035) + o * .0050 + e2) / 2 + (o + Y3 * .6) * .0030
+        prof.append([b - o * .001, b + Y3 * up * .75 + o * .0005, b + Y3 * (up + .0035) + o * .0050, mid, e2, e + en * .0012, b + Y3 * up * .45 + o * (sp * .40)])
     R = [c.pts(p, mix(Spine2=.7, Neck=.3)) for p in prof]
     for i in range(n - 1): c.strip(R[i], R[i + 1], 'trim', closed=False)
     for r, s in ((R[0], 1), (R[-1], -1)):
@@ -118,7 +123,7 @@ def collar():
 # ---------- shorts
 def shorts():
     c = Cage(); rows = []
-    for y, hx, zf, zb in ((.415, .078, .075, .058), (.382, .087, .079, .064), (.350, .0935, .0800, .0680)): rows.append(c.pts(torso_row(y, hx, zf, zb, 2.3), {'Hips': 1.} if y > .39 else mix(Hips=.75, x=.25)))
+    for y, hx, zf, zb in ((.415, .078, .075, .058), (.382, .0845, .0765, .0600), (.350, .0930, .0800, .0675)): rows.append(c.pts(torso_row(y, hx, zf, zb, 2.3), {'Hips': 1.} if y > .39 else mix(Hips=.75, x=.25)))
     for k in (1, 2):
         for i in range(16): s = 'Left' if 1 <= i <= 7 else 'Right' if i >= 9 else None; t = (.30 if k == 1 else .50); c.w[rows[k][i]] = {'Hips': 1 - t, s + 'UpLeg': t} if s else {'Hips': 1 - t, 'LeftUpLeg': t / 2, 'RightUpLeg': t / 2}
     c.strip(rows[1], rows[0], 'shorts'); c.strip(rows[2], rows[1], 'shorts'); w = rows[2]
@@ -131,33 +136,34 @@ def shorts():
             for i in range(11):
                 if i <= 8: t = np.radians(-16 + 212 * i / 8)
                 else: t = np.radians(196 + 48 * (i - 8))
-                s, co = np.sin(t), np.cos(t); P.append(A(cx + rx * np.sign(s) * abs(s) ** .90, y, cz + (zf if co > 0 else zb) * np.sign(co) * abs(co) ** .87))
+                s, co = np.sin(t), np.cos(t); k = 1.10 if i in (7, 8, 9, 10) and y < .30 else 1.; P.append(A(cx + rx * k * np.sign(s) * abs(s) ** .90, y, cz + (zf if co > 0 else zb * k) * np.sign(co) * abs(co) ** .87))
             return P
         L = loop
         for y, cx, rx, zf, zb, wl, part in ((.312, .0530, .0500, .073, .064, .80, 'shorts'), (.282, .0640, .0525, .072, .064, 1., 'shorts'), (.262, .0705, .0545, .073, .065, 1., 'shorts'), (.2535, .0720, .0550, .0735, .0655, 1., 'shorts'), (.2540, .0720, .0505, .0690, .0610, 1., 'lining'), (.284, .0640, .0455, .062, .055, 1., 'lining')):
             P = ring(y, cx, rx, zf, zb); P = P if side > 0 else [q * [-1, 1, 1] for q in P]
             if side < 0: P = [P[8 - i] for i in range(9)] + [P[10], P[9]]
-            nw = c.pts(P, {pre + 'UpLeg': wl, 'Hips': 1 - wl}); c.strip(nw, L, part); L = nw
+            nw = c.pts(P, {pre + 'UpLeg': wl, 'Hips': 1 - wl}); c.strip(nw, L, 'slining' if part == 'lining' else part); L = nw
             if part == 'shorts': c.__dict__.setdefault('stripe', set()).add(nw[4])
     c.stripe |= {rows[k][i] for k in range(3) for i in (4, 12)}; return c
 def shorts_folds(P, N):
     d = np.zeros(len(P))
     for s in (1, -1):
         m = lambda *q: [A(s * a, b, z) for a, b, z in q]
-        for L, a, w in ((m((.006, .338, .070), (.030, .326, .080), (.060, .330, .080)), .0030, .009), (m((.012, .318, .060), (.036, .304, .076), (.070, .306, .078)), .0024, .0085), (m((.008, .336, -.060), (.030, .322, -.066), (.060, .326, -.066)), .0032, .009), (m((.014, .312, -.052), (.040, .298, -.062), (.076, .302, -.062)), .0026, .009), (m((.110, .330, .030), (.116, .305, .036), (.118, .285, .030)), .0018, .009)): d += ridge(P, L, a, w)
-        q = P[:, 0] * s > 0; a = np.arctan2(P[:, 0] * s - .071, P[:, 2] - .004); d += q * np.clip((.300 - P[:, 1]) / .045, 0, 1) ** 1.5 * .0026 * np.cos(a * 5 + .8)
+        for L, a, w in ((m((.006, .334, .070), (.032, .318, .080), (.066, .316, .080)), .0040, .0125), (m((.008, .332, -.060), (.032, .316, -.066), (.068, .314, -.066)), .0042, .0125), (m((.100, .336, .040), (.110, .306, .044), (.118, .275, .034)), .0024, .0125)): d += ridge(P, L, a, w)
+        q = P[:, 0] * s > 0; a = np.arctan2(P[:, 0] * s - .071, P[:, 2] - .004); d += q * np.clip((.300 - P[:, 1]) / .045, 0, 1) ** 1.5 * .0030 * (np.cos(a * 4 + .8) + .3)
     return P + N * d[:, None]
 
 
 # ---------- socks: a turned-over cuff with a ring of colour, soft folds at the ankle
-def sock(top=.168, long=False):
+def sock(top=.168, long=False, foot=.078):
     c = Cage(); K, F = Bn['Leg'], Bn['Foot']; k8 = 1 / .902; at = lambda y: lerp(K, F, (K[1] - y) / (K[1] - F[1])); R = []; h = top
     base = lambda y: (np.interp(y, [.08, .10, .13, .17, .20, .225], [.0275, .0275, .0300, .0335, .0345, .0350]), np.interp(y, [.08, .10, .13, .17, .20, .225], [.0300, .0300, .0325, .0365, .0375, .0385]))
     def row(y, o, part): rx, rz = base(y); R.append((c.pts(ringpts(at(y) - Z3 * (.002 if y < .2 else 0), Z3, X3, (rz + o) * k8, (rx + o) * k8, 8, 22.5), {'LeftLeg': 1.} if y > .115 else mix(LeftLeg=.6, LeftFoot=.4) if y > .09 else mix(LeftLeg=.3, LeftFoot=.7)), part))
-    row(h - .012, .0004, ''); row(h + .0005, .0040, 'socks'); row(h - .0105, .0072, 'socks'); row(h - .0215, .0070, 'trim'); row(h - .0305, .0066, 'socks'); row(h - .0345, .0026, 'socks')
+    row(h - .012, .0004, ''); row(h + .0005, .0040, 'socks'); row(h - .0105, .0072, 'socks'); row(h - .0215, .0070, 'stripe'); row(h - .0305, .0066, 'socks'); row(h - .0345, .0026, 'socks')
     ys = [y for y in ([.150, .118] if long else [.120])]
     for y in ys: row(y, .0024, 'socks')
-    row(.105, .0038, 'socks'); row(.094, .0022, 'socks'); row(.078, .0024, 'socks')
+    row(.105, .0038, 'socks'); row(.094, .0022, 'socks'); row(.078, .0024 if foot >= .078 else -.0035, 'socks')
+    if foot < .078: row(foot, -.0065, 'socks')
     for (a, _), (b, p) in zip(R, R[1:]): c.strip(b, a, p)
     return c
 
@@ -171,7 +177,9 @@ def outline(t, f0, f1, k=1., p=2.35, off=0., bend=.004):
     co, si = np.cos(t), np.sin(t); f = (f0 + f1) / 2 + (f1 - f0) / 2 * np.sign(co) * abs(co) ** (2 / p); s = (hw(f) * k + off) * np.sign(si) * abs(si) ** (2 / p); return f, s - bend * np.sin(np.clip((f + .02) / .15, 0, 1) * np.pi) * .5
 spring = lambda f: .0105 * np.clip((f - .072) / .056, 0, 1) ** 2 + .002 * np.clip((-.035 - f) / .03, 0, 1) ** 2
 def sole(n=26):
+    if LOW[0]: n = 12
     V, T, p = [], [], []; lay = [(.0000, -.0050, 'sole'), (.0012, -.0010, 'sole'), (.0040, .0012, 'sole'), (.0118, .0020, 'sole'), (.0126, .0004, 'accent'), (.0156, .0004, 'accent'), (.0164, .0022, 'sole'), (.0255, .0014, 'sole'), (.0272, -.0008, 'sole'), (.0268, -.0050, 'sole')]
+    if LOW[0]: lay = [lay[0], lay[2], (.0140, .0012, 'sole'), lay[7], lay[9]]
     for y, o, _ in lay:
         for i in range(n): f, s = outline(2 * np.pi * i / n, -.0635 - o, .1290 + o, 1., 2.3, o + .0012); V.append(at(f, s, y + spring(f) * (1. if y < .02 else .92) + (.004 * np.clip((f - .10) / .03, 0, 1) if y > .02 else 0)))
     for k in range(len(lay) - 1):
@@ -201,25 +209,62 @@ def laces(b):
             for u in (-1, -.36, .36, 1)[::q]: r.append(at(f + q * o - .0085 * abs(u) ** 2, u * w, y - .003 * u * u))
         R.append(c.pts(r, None))
     for a, bb in zip(R, R[1:]): c.strip(a, bb, 'tongue')
-    r = R[-1]; c.face(r[0], r[1], r[6], r[7], part='tongue'); c.face(r[1], r[2], r[5], r[6], part='tongue'); c.face(r[2], r[3], r[4], r[5], part='tongue'); m = smooth(c)
+    r = R[-1]; c.face(r[0], r[1], r[6], r[7], part='tongue'); c.face(r[1], r[2], r[5], r[6], part='tongue'); c.face(r[2], r[3], r[4], r[5], part='tongue'); m = smooth(c, 0, fine=3)
     for f, w in ((.0965, .0165), (.0805, .0180), (.0655, .0190), (.0520, .0195)):
         L = []
         for u in np.linspace(-1, 1, 5): q = at(f - .003 * abs(u), u * w, 0); y = hity(b.fine, q[0], q[2]); L.append(q + Y3 * ((y if y == y else .07) + (.0034 if abs(u) < .9 else -.0010)))
-        m = m + tubemesh(L, .0034, 5, 'lace')
+        if LOW[0]: L = L[::2]
+        m = m + tubemesh(L, .0034, 3 if LOW[0] else 5, 'lace', caps=not LOW[0])
+    if LOW[0]: return m
     q = at(.0540, 0, 0); y = hity(b.fine, q[0], q[2]) + .0085; k = at(.0555, 0, y)
     for sg in (1, -1): m = m + tubemesh([k + SD * sg * a + FW * f + Y3 * h for a, f, h in ((.000, 0, 0), (.010, .004, .006), (.0205, .008, .0045), (.0225, .012, -.0015), (.0150, .012, -.0045), (.002, .003, -.001))], .0029, 4, 'lace', caps=False)
     return m + tubemesh([k - SD * .0042, k, k + SD * .0042], [.0036, .0048, .0036], 5, 'lace')
 
 
-def band(side=-1, t0=.70, t1=.89):
-    """the wristband (his right hand, the one with the racket)"""
-    c = Cage(); E, H = Bn['ForeArm'], Bn['Hand']; d, n = frame(H - E); k8 = 1 / .902; R = []
-    for t, o in ((t0 + .015, -.002), (t0, .0022), (t0 + .022, .0056), (t1 - .022, .0056), (t1, .0024), (t1 - .015, -.002)):
-        rz = np.interp(t, [.42, .76, 1.], [.0300, .0265, .0262]) + o; rn = np.interp(t, [.42, .76, 1.], [.0295, .0245, .0205]) + o; R.append(c.pts([lerp(E, H, t) + Z3 * np.sin(f) * rz * k8 + n * np.cos(f) * rn * k8 for f in PHI], {'LeftForeArm': 1.}))
-    for a, b in zip(R, R[1:]): c.strip(a, b, 'band')
+def wrist(t0, prof, n=16):
+    if LOW[0]: n = 8
+    """a ring round the left forearm: prof = (place along the arm, height over the fur, part of the strip that ends here)"""
+    E, H = Bn['ForeArm'], Bn['Hand']; d, nn = frame(H - E); V, T, p = [], [], []; ph = 2 * np.pi * np.arange(n) / n
+    for t, o, _ in prof: rz = np.interp(t, [.42, .76, 1.], [.0300, .0265, .0262]) + o; rn = np.interp(t, [.42, .76, 1.], [.0295, .0245, .0205]) + o; V += [lerp(E, H, t) + Z3 * np.sin(f) * rz + nn * np.cos(f) * rn for f in ph]
+    for k in range(len(prof) - 1):
+        for i in range(n): a, b = k * n + i, k * n + (i + 1) % n; T += [(a, b, b + n), (a, b + n, a + n)]; p += [prof[k + 1][2]] * 2
+    V = np.array(V); T = np.array(T); return Mesh(V, normals(V, T), T, p, None)
+def band(): return wrist(0, ((.712, -.002, ''), (.706, .0030, 'band'), (.728, .0056, 'band'), (.758, .0062, 'stripe'), (.822, .0062, 'band'), (.852, .0056, 'stripe'), (.874, .0030, 'band'), (.868, -.002, 'band')))
+def watch():
+    """the little watch of his poster, on the left wrist: strap, dark round face"""
+    m = wrist(0, ((.846, -.002, ''), (.842, .0024, 'strap'), (.902, .0026, 'strap'), (.898, -.002, 'strap')), 12); E, H = Bn['ForeArm'], Bn['Hand']; d, nn = frame(H - E); o = lerp(E, H, .872) + nn * (.0240 + .0020); n = 12; V, T, p = [], [], []; up = unit(nn + Z3 * .0)
+    for r_, h, _ in ((.0135, -.003, ''), (.0135, .0040, 'strap'), (.0118, .0052, 'strap'), (.0104, .0048, 'dial')): V += [o + up * h + (Z3 * np.sin(f) + d * np.cos(f)) * r_ for f in 2 * np.pi * np.arange(n) / n]
+    V.append(o + up * .0054)
+    for k in range(3):
+        for i in range(n): a, b = k * n + i, k * n + (i + 1) % n; T += [(a, b, b + n), (a, b + n, a + n)]; p += ['strap'] * 2
+    for i in range(n): T.append((3 * n + i, 3 * n + (i + 1) % n, 4 * n)); p.append('dial')
+    V = np.array(V); T = np.array(T)
+    if np.cross(V[T[0, 1]] - V[T[0, 0]], V[T[0, 2]] - V[T[0, 0]]) @ (V[T[0, 0]] - o) < 0: T = T[:, ::-1]
+    return m + Mesh(V, normals(V, T), T, p, None)
+
+
+def neckring(sm):
+    """round neck of the football shirt: a soft band on the shirt's upper edge"""
+    e = {}; [e.__setitem__((int(t[i]), int(t[(i + 1) % 3])), 1) for t in sm.fine[1] for i in range(3)]; P = sm.fine[0]; k = [a for (a, b_) in e if (b_, a) not in e and P[a][1] > .55]; k = np.array(sorted(set(k), key=lambda i: np.arctan2(P[i][0], P[i][2] - .0))); a = np.unwrap(np.arctan2(P[k][:, 0], P[k][:, 2])); th = -np.pi + 2 * np.pi * (np.arange(16) + .5) / 16; Q = np.stack([np.interp(th, a, P[k][:, j], period=2 * np.pi) for j in range(3)], 1); c = Cage(); n = 16; R = []
+    o = unit(Q * [1, 0, 1]); S = [near(sm, q + d * .010 - Y3 * .010) for q, d in zip(Q, o)]
+    for f in (lambda i: S[i][0] + S[i][1] * .0002, lambda i: S[i][0] + S[i][1] * .0034 + Y3 * .001, lambda i: Q[i] + o[i] * .0024 + Y3 * .0040, lambda i: Q[i] - o[i] * .0016 + Y3 * .0034, lambda i: Q[i] - o[i] * .0020 - Y3 * .0060): R.append(c.pts([f(i) for i in range(n)], mix(Spine2=.8, Neck=.2)))
+    for a_, b_ in zip(R, R[1:]): c.strip(a_, b_, 'trim')
     return c
-
-
+def boot_y(y):
+    """tennis shoe -> football boot: thin sole on studs, low round the ankle"""
+    return .0112 + np.interp(y, [-.01, 0, .024, .060, .125], [0, 0, .0125, .0480, .0815])
+def studs():
+    m = None
+    for f, s in ((.094, .020), (.094, -.017), (.058, .0265), (.058, -.0225), (-.016, .0165), (-.016, -.0165), (-.041, .0135), (-.041, -.0135)):
+        k = 5 if LOW[0] else 6; V, N, T = [], [], []; yb = .0128 + spring(f) * .5
+        for y, r_ in ((yb, .0088), (.0012 + spring(f) * .5, .0068), (.0000 + spring(f) * .5, .0052)):
+            for i in range(k): t = 2 * np.pi * i / k; q = FW * np.cos(t) + SD * np.sin(t); V.append(at(f, s, y) + q * r_); N.append(unit(q - Y3 * (.0 if y > .001 + spring(f) * .5 else 1.2)))
+        for a_ in (0, 1):
+            for i in range(k): j = (i + 1) % k; T += [(a_ * k + i, (a_ + 1) * k + j, a_ * k + j), (a_ * k + i, (a_ + 1) * k + i, (a_ + 1) * k + j)]
+        T += [(2 * k, 2 * k + i + 1, 2 * k + i) for i in range(1, k - 1)]; V = np.array(V); T = np.array(T); c_ = V.mean(0); t0 = V[T[0]]
+        if np.cross(t0[1] - t0[0], t0[2] - t0[0]) @ (t0[0] - c_) < 0: T = T[:, ::-1]
+        q = Mesh(V, np.array(N), T, ['stud'] * len(T)); m = q if m is None else m + q
+    return m
 def placket(s):
     """the button strip on the shirt's front, with two buttons"""
     c = Cage(); R = []; w = .0092
