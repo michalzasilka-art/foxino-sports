@@ -4,7 +4,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { floorMaterial } from '../look.js?v=5';
 import { material, KIND, USE, WAY as GOLD, CARE as PINK, PEARL, SMOKE, STEEL } from '../future.js?v=1';
-import { loadKit } from '../kit.js?v=1';
+import { loadKit } from '../kit.js?v=2';
 import { makeDrift } from '../drift.js?v=1';
 import { makeClay } from '../forms.js?v=1';
 import { thingLife } from '../gatelife.js?v=1';

@@ -5,7 +5,7 @@
 //   ST.idle(rdt, { P, FIG, BL });                   every picture of the menu: it puts the two and the lens in their places          ST.close();   before the level is cleared
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { loadSpace } from './space.js?v=1';
-import { loadKit } from './kit.js?v=1';
+import { loadKit } from './kit.js?v=2';
 import { makeDrift } from './drift.js?v=1';
 import { makeJets } from './jets.js?v=1';
 import { makeBips } from './bips.js?v=1';

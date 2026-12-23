@@ -58,7 +58,7 @@ class Puppet:
         for side in ('Left', 'Right'):
             for a, b, c, n in (('UpLeg', 'Leg', 'Foot', (1, 0, 0)), ('Arm', 'ForeArm', 'Hand', (-1, 0, 0))): i, j, k = X[side + a], X[side + b], X[side + c]; s.L[side + a] = (np.linalg.norm(P[j] - P[i]), np.linalg.norm(P[k] - P[j])); s.hinge[side + a] = np.array(n, float)
         s.hand = np.array([.028, -.062, .012])                                          # from the wrist to the middle of the palm (left hand, rest pose); mirrored for the right
-        s.poles, s.seen, s.hide = {}, {}, set(); s.straight = False; s.wider = 0.; s.under = 0.; s.reach = None; s.fold = None; s.deck = None; s.force = None; s.follow = 0; s.kneeto = (.62, .70, .30)
+        s.poles, s.seen, s.hide, s.clasp = {}, {}, set(), {}; s.straight = False; s.wider = 0.; s.under = 0.; s.reach = None; s.fold = None; s.deck = None; s.force = None; s.follow = 0; s.kneeto = (.62, .70, .30)
         s.nodes = [X[n] for n in ('Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'Board')] + [X[a + b] for a in ('Left', 'Right') for b in ('Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot')]
 
     def limb(s, Q, P, side, up, lo, en, tgt, pole):
@@ -114,7 +114,7 @@ class Puppet:
                 for key, q, o in (('grab', B, pb), ('snow', np.array([0, 0, 0, 1.]), 0)):
                     w = p[key + k][0]
                     if w > 1e-4:
-                        g = qrot(q, s.reach(np.array(p[key + k][1:], float)) if s.reach and key == 'grab' else np.array(p[key + k][1:])) + o; dh = unit(g - P[a]); g = g - dh * np.linalg.norm(s.hand) * .92; tgt = tgt * (1 - w) + g * w
+                        g = qrot(q, s.reach(np.array(p[key + k][1:], float)) if s.reach and key == 'grab' else np.array(p[key + k][1:])) + o; dh = unit(g - P[a]); g = s.clasp[k] if key == 'grab' and k in s.clasp else g - dh * np.linalg.norm(s.hand) * .92; tgt = tgt * (1 - w) + g * w
                 d = tgt - P[a]; far = np.linalg.norm(d) - L * .985
                 if far <= 0 or it == 3: break
                 u0 = unit(P[a] - P[sh]); u1 = unit(tgt - P[sh]); ang = np.degrees(np.arccos(np.clip(u0 @ u1, -1, 1))); turn = min(ang, 34 - 9 * it) * min(1., far / .07); q0 = qmul(axis(unit(np.cross(u0, u1)), turn), q0)

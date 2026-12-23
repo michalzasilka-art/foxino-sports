@@ -1,0 +1,12 @@
+// TINY TEAM · what is heard while a test player plays (Coder 3): in the page of a level, after one real tap (else the audio engine sleeps):
+//   const E = (await import('/tinyteam/tests/ears.js?' + Date.now())).ears(TT, { powers: 1 });   … play …   E.report()  -> every sound and how often, sounds that do not exist, what it cost
+// Nothing is heard outside (the end of the line is silent). powers: 1 = the held powers of levels 2, 6 and 7 call G.snd.power from here, for a page whose levels do not do it themselves yet.
+export function ears(TT, o = {}) {
+  const S = TT.G.snd, A = S.context; if (!A) return { report: () => 'no audio yet: tap first' }; const zero = A.createGain(), an = A.createAnalyser(); zero.gain.value = 0; an.fftSize = 2048; S.out.disconnect(); S.out.connect(an); an.connect(zero); zero.connect(A.destination);
+  const n = {}, cost = {}, wave = new Float32Array(2048), time = (k, f) => (...a) => { const t = performance.now(), r = f(...a), d = performance.now() - t; const c = cost[k] = cost[k] || { n: 0, sum: 0, max: 0 }; c.n++; c.sum += d; c.max = Math.max(c.max, d); return r; }, add = (k) => { n[k] = (n[k] || 0) + 1; };
+  const start = AudioBufferSourceNode.prototype.start; let made = 0; AudioBufferSourceNode.prototype.start = function (...a) { made++; return start.apply(this, a); };
+  const play = time('play', S.play); S.play = (k, ...a) => { const m = made; play(k, ...a); add(made > m ? k : `${k} (silent)`); }; const loop = time('loop', S.loop); S.loop = (k, v, q) => { if (v) add('~' + k); return loop(k, v, q); }; S.mood = time('mood', S.mood); const power = time('power', S.power); S.power = (k, on, w) => { if (on) add('power ' + k); return power(k, on, w); };
+  const L = TT.S.level, P = { l2: { a: 'hot', b: 'cold' }, l6: { a: 'glue', b: 'wind' }, l7: { a: 'slow', b: 'slow' } }[L && L.id]; if (o.powers && P && L.power) { const f = L.power; L.power = (G, w, on, ...r) => { const x = f.call(L, G, w, on, ...r); S.power(P[w], on, w); return x; }; }
+  let loud = 0; const id = setInterval(() => { an.getFloatTimeDomainData(wave); for (const v of wave) loud = Math.max(loud, Math.abs(v)); }, 40);
+  return { n, cost, stop: () => clearInterval(id), report: () => ({ state: A.state, playing: S.playing, loudest: +loud.toFixed(3), heard: Object.entries(n).map(([k, v]) => `${k} ${v}`).join(', '), cost: Object.entries(cost).map(([k, c]) => `${k} ${c.n}x mean ${(c.sum / c.n).toFixed(3)} max ${c.max.toFixed(2)} ms`).join('; ') }) };
+}

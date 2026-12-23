@@ -369,7 +369,7 @@ def ubalcony(b, o, u, n, L, z, depth=1.0, high=.95, co='board', posts=4, seed=1,
     m = max(2, round(L / 1.25))
     for i in range(m + 1):                                              # carriers with a sloping end
         a = .10 + (L - .20) * i / m
-        rbeam(b, P(a, off - .02, -.20), P(a, depth + .13, -.20), .14, .20, col('beam', .95), r=.03, skip='FT')
+        rbeam(b, P(a, off - .02, -.20), P(a, depth + .05, -.20), .14, .20, col('beam', .95), r=.03, skip='FT')
     k = max(3, round(depth / .24))
     for i in range(k):                                                  # floor, seen from below: planks along the house
         d0, d1 = off + (depth - off) * i / k, off + (depth - off) * (i + 1) / k

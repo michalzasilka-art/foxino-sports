@@ -1,0 +1,7 @@
+"""once: the head of Foxino's new body (fox2/a, blender/fox2: head3.npz, face.npy) with its tufts -> foxhead.npz here; the fur's purple as warm as on the Halfpipe Foxino -> face-hp3.npy
+python ru_headdata.py <fox2 scripts> <folder with head3.npz, face.npy> <out folder for the picture>"""
+import sys, os, numpy as np; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, sys.argv[1]); import fx_top as X; from fx_lib import normals
+D = sys.argv[2]; Q = np.load(D + '/head3.npz'); V, F, uv = Q['V'], Q['F'], Q['uv']; tex = np.load(D + '/face.npy'); skin = X.skin_mask(V, F, uv, tex); t, tuv = X.tufts(V, F, uv, skin); n = len(V)
+np.savez_compressed(HERE + '/foxhead.npz', V=np.concatenate([V, t.v]).astype(np.float32), N=np.concatenate([normals(V, F), t.n]).astype(np.float32), F=np.concatenate([F, t.t + n]).astype(np.int32), uv=np.concatenate([uv, tuv]).astype(np.float32), skin=np.concatenate([skin, np.zeros(len(t.t), bool)]), nh=len(F))
+px = tex.astype(float) / 255; r, g, b = px[..., 0], px[..., 1], px[..., 2]; k = np.clip((b - np.maximum(r, g * 1.6)) / .14, 0, 1) * np.clip((b - .22) / .15, 0, 1); k = k[..., None]          # how purple a point is
+new = np.stack([r * 1.045, g * .86, b * .905], -1); out = px * (1 - k) + new * k; np.save(sys.argv[3] + '/face-hp3.npy', (np.clip(out, 0, 1) * 255 + .5).astype(np.uint8)); print('head', len(F), 'tufts', len(t.t), 'purple', float((k > .5).mean()), 'middle', np.median(out[k[..., 0] > .9], 0) * 255)

@@ -18,15 +18,15 @@ export function lowForms(scene) { const name = (n, a, b) => n.traverse((q) => { 
 
 export function makeZip(K, list, { x = 0, y = 0, z = 0, open = ZIP.open, ground, low = false } = {}) {
   const root = new K.root.constructor(), M = []; root.name = 'zip'; let a = 0, off = 0;
-  for (const n of list) { const L = /bend|half/.test(n) ? 8 : 4, k = n === 'bend-left' ? 4 : n === 'bend-right' ? -4 : 0, m = { n, a, b: a + L, off, k, state: '', key: '' }; m.shut = K.add('zip-' + n, { x: x + off, y, z: z + a + L / 2 }); if (n === 'closed') m.wide = K.add('zip-open', { x: x + off, y, z: z + a + L / 2 }).show(false); M.push(m); a += L; off += k; }
+  for (const n of list) { const L = /bend|half/.test(n) ? 8 : 4, k = n === 'bend-left' ? 4 : n === 'bend-right' ? -4 : 0, m = { n, a, b: a + L, off, k, state: '', key: '', F: [], f: low ? 1 : 0 }; m.shut = K.add('zip-' + n, { x: x + off, y, z: z + a + L / 2 }); if (n === 'closed') m.wide = K.add('zip-open', { x: x + off, y, z: z + a + L / 2 }).show(false); M.push(m); a += L; off += k; }
   const len = a, E = list[list.length - 1] === 'end' ? len - 4 : len, A = list[0] === 'start' ? 4 : 0;
   const lineAt = (s) => { let r = 0; for (const m of M) { if (s <= m.a) break; r = m.off + m.k * sm(m.a, m.b, s); } return r; };
   let p = 0; const gapAt = (s) => Math.min(open * sm(p - ZIP.before, p + ZIP.after, s), open * sm(E, E - 8, s), open * sm(A, A + 8, s));
   // a piece whose points move: only sideways, the ground's far edge stays where it is
-  const soft = (m) => { const g = K.scene.getObjectByName('zip-' + m.n + (low ? '-far' : '')).clone(true); g.position.set(0, 0, 0); fit(g, { one: true, colours: {}, ground }); g.position.set(x + m.off, y, z + (m.a + m.b) / 2); m.soft = g; m.S = [];
+  const soft = (m, f) => { const g = K.scene.getObjectByName('zip-' + m.n + (f ? '-far' : '')).clone(true); g.position.set(0, 0, 0); fit(g, { one: true, colours: {}, ground }); g.position.set(x + m.off, y, z + (m.a + m.b) / 2); const S = []; m.F[f] = { g, S };
     g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), v = g.position.clone();
-    g.traverse((q) => { if (!q.isMesh) return; q.geometry = q.geometry.clone(); q.frustumCulled = false; const P = q.geometry.attributes.position, T = inv.clone().multiply(q.matrixWorld), sg = (() => { for (let o = q; o; o = o.parent) { if (/-hot$/.test(o.name)) return 1; if (/-cold$/.test(o.name)) return -1; } return 0; })(); if (!sg) return;
-      const L = []; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(T); const s = v.z + (m.a + m.b) / 2, d = Math.abs(v.x + m.off - lineAt(s)); if (!(d > 3.5 && v.y > -0.05)) L.push(i, P.getX(i), s); } m.S.push({ P, L, sg }); });
+    g.traverse((q) => { if (!q.isMesh) return; q.geometry = q.geometry.clone(); q.geometry.computeBoundingSphere(); q.geometry.boundingSphere.radius += open + 1; const P = q.geometry.attributes.position, T = inv.clone().multiply(q.matrixWorld), sg = (() => { for (let o = q; o; o = o.parent) { if (/-hot$/.test(o.name)) return 1; if (/-cold$/.test(o.name)) return -1; } return 0; })(); if (!sg) return;
+      const L = []; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(T); const s = v.z + (m.a + m.b) / 2, d = Math.abs(v.x + m.off - lineAt(s)); if (!(d > 3.5 && v.y > -0.05)) L.push(i, P.getX(i), s); } S.push({ P, L, sg }); });
     root.add(g); };
   const zip = { root, length: len, first: A + ZIP.before, last: E + ZIP.before, modules: M, get p() { return p; },
     line: (wz) => x + lineAt(wz - z), gap: (wz) => gapAt(wz - z), hole: (wx, wz) => wz > z && wz < z + len && Math.abs(wx - zip.line(wz)) < zip.gap(wz) - 0.05,
@@ -34,8 +34,11 @@ export function makeZip(K, list, { x = 0, y = 0, z = 0, open = ZIP.open, ground,
     set(s) { p = Math.min(E + ZIP.before, Math.max(0, s));
       for (const m of M) { let lo = 9, hi = 0; for (let i = 0; i <= 8; i++) { const g = gapAt(m.a + (m.b - m.a) * i / 8); lo = Math.min(lo, g); hi = Math.max(hi, g); }
         const st = hi < 0.002 ? 'shut' : lo > open - 0.002 && m.wide ? 'wide' : 'soft', key = st === 'soft' ? lo.toFixed(3) + '|' + hi.toFixed(3) + '|' + gapAt((m.a + m.b) / 2).toFixed(3) : st;
-        if (st !== m.state) { m.state = st; m.shut.show(st === 'shut'); if (m.wide) m.wide.show(st === 'wide'); if (st === 'soft' && !m.soft) soft(m); if (m.soft) m.soft.visible = st === 'soft'; }
-        if (st === 'soft' && key !== m.key) for (const { P, L, sg } of m.S) { for (let i = 0; i < L.length; i += 3) P.setX(L[i], L[i + 1] + sg * gapAt(L[i + 2])); P.needsUpdate = true; } m.key = key; }
-      return zip; } };
+        if (st !== m.state) { m.state = st; m.shut.show(st === 'shut'); if (m.wide) m.wide.show(st === 'wide'); m.key = ''; if (m.long) m.long(); }
+        if (st === 'soft' && !m.F[m.f]) soft(m, m.f); m.F.forEach((q, f) => { q.g.visible = st === 'soft' && f === m.f; });
+        if (st === 'soft' && key !== m.key) for (const { P, L, sg } of m.F[m.f].S) { for (let i = 0; i < L.length; i += 3) P.setX(L[i], L[i + 1] + sg * gapAt(L[i + 2])); P.needsUpdate = true; } m.key = key; }
+      return zip; },
+    // far(m) says which pieces are far away: a piece whose points move gets its light form there
+    far(fn) { let c = false; if (!low) for (const m of M) { const f = fn(m) ? 1 : 0; if (f !== m.f) { m.f = f; m.key = ''; c = true; } } return c ? zip.set(p) : zip; } };
   return zip.set(zip.first);
 }
