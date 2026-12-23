@@ -30,3 +30,8 @@ node <gltfpack>/cli.js -i out/crew.glb -o sports/snow/models/paddling2/crew.glb 
 node pose.mjs …   then  python pc_bend.py …   # one figure in every pose of pd2row.js
 node fleet.mjs …  then  python pc_fleet.py …  # all five boats, crews and paddles, put together by pd2kit.js + pd2row.js, from the race lens
 ```
+
+## Foxino's life vest (foxvest.glb)
+- `sports/snow/models/paddling2/foxvest.glb`: 1,004 triangles, one mesh, vertex colours, `JOINTS_0`/`WEIGHTS_0` with the numbers of the body's own skeleton, no skin: bind it like foxgear.glb. No headband in it.
+- For the shipped body `penalty/models/foxino-football.glb` (unchanged). Made by `foxvest.py <body.glb> <out.glb>`.
+- Check in all poses of the game's rower: `foxpose.mjs` (poses), `foxfit.py` (does the shirt poke through?), `foxlook.py` (pictures). Result: nothing visible in 13 poses, including 35 degrees forward with 25 degrees turn and both arms straight up.
