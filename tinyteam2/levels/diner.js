@@ -3,7 +3,7 @@
 // x to the LEFT, y up, z ahead. F0, F1, F2 = the three heights. Whoever builds something for this planet imports PLACES and follows when a number moves.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { floorMaterial } from '../look.js?v=5';
-import { makeDay, material, dress, KIND, USE, WAY as GOLD, CARE as PINK, PEARL, SMOKE, STEEL } from '../future.js?v=1';
+import { material, KIND, USE, WAY as GOLD, CARE as PINK, PEARL, SMOKE, STEEL } from '../future.js?v=1';
 import { loadKit } from '../kit.js?v=1';
 import { makeDrift } from '../drift.js?v=1';
 import { makeClay } from '../forms.js?v=1';
@@ -42,7 +42,7 @@ export const food = (n) => (SET && FOOD[n] && SET.F.has(FOOD[n]) ? SET.F.make(FO
 
 export function place(G, D) {
   const P = PLACES, V = (x, y, z) => new THREE.Vector3(x, y, z), drift = D.drift = [], S = SET, K = S && S.K, see = !K, LINK = D.links = []; D.kit = !!K; D.K = K; D.PP = S && S.P; D.FF = S && S.F;
-  if (K) { const low = G.E.low; D.day = makeDay(G.E, { low }); D.back = { sky: G.E.scene.getObjectByName('toySky'), mood: G.E.moodc, magic: G.E.scene.getObjectByName('magicSky') }; if (D.back.magic) D.back.magic.visible = false; D.day.open('diner1', { turn: 180 }); const g = new THREE.BufferGeometry(), m = new THREE.Mesh(g); m.visible = false; m.userData.noWarm = true; g.addEventListener('dispose', () => close(G.E, D)); G.root.add(m); }   // (the core throws away all shapes when a level is left, also in the middle of it: then the old sky and the old clothes come back)
+  if (K) D.day = G.DAY;   // (the light and the sky: p1.js says sky: [...], the core opens and closes it)
   // a solid; with the kit on it has no mesh of its own (the kit's pieces are linked to it and follow when it moves)
   const box = (o) => G.box(see ? o : { ...o, mesh: false, cam: o.cam ?? true }), ramp = (o) => G.ramp(see ? o : { ...o, mesh: false, cam: true }), cyl = (o) => G.cyl(see ? o : { ...o, mesh: false, cam: o.cam ?? true }), link = (m, f) => { LINK.push({ m, f, x: m.position.x, y: m.position.y, z: m.position.z, w: m.rotation.y }); return m; };
   const top = (x, y, z, w, d, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.24, d - 0.24).rotateX(-PI / 2), floorMaterial({ kind: 'slabs', size: [1, 1], color: TONE[k], color2: TONE[k], line: 0x5f6780 })); m.position.set(x, y + 0.012, z); m.receiveShadow = true; m.userData.noCast = true; return m; };
@@ -117,8 +117,6 @@ export function place(G, D) {
 export function capsule(low) { const c = makeClay({ thin: low ? 0.6 : 1 }), n = 14; c.turn({ pts: [[0.37, 0.2], [0.5, 0.44], [0.5, 0.8], [0.37, 1.04]], n, color: 0x2c3352, k: 'dark', grad: 0.4 }); c.turn({ pts: [[0, 0.06], [0.22, 0.09], [0.39, 0.21]], n, color: PEARL, k: 'shell' }); c.turn({ pts: [[0.39, 1.03], [0.22, 1.15], [0, 1.18]], n, color: PEARL, k: 'shell' }); c.turn({ pts: [[0.515, 0.58], [0.515, 0.66]], n, color: USE, k: 'glow', grad: 0 }); return c.geo(); }
 // Rob's pad: the kit's spring, it lies flat until somebody jumps on it
 export function pad(G, D) { const g = D.K.thing('spring', {}), L = thingLife(g); g.scale.setScalar(1.12); L.set(0.42); D.padL = L; return g; }
-// the figures in the look of the planet; the old one comes back when the level is closed
-export function suit(G, D) { const L = D.back.suit = []; for (const w of ['a', 'b']) { G.FIG[w].root.traverse((m) => { if (m.isMesh) L.push([m, m.material]); }); dress(G.FIG[w].root, { keep: 1 }); } }
 
 // everything that was made with the old look (parts.js, G.mat) gets the new one; what is a word keeps its pure colour
 const NEW = { matt: 'soft', wood: 'colour', cloth: 'cloth', paper: 'shell', stone: 'shell', brass: 'metal', wax: 'colour', glow: 'glow', lampglass: 'glow', glass: 'glass', boards: 'colour', tiles: 'shell', slabs: 'shell', grass: 'soft' }, OLD = ['matt', 'wood', 'cloth', 'paper', 'stone', 'brass', 'wax', 'glow', 'lampglass', 'glass', 'boards', 'tiles', 'slabs', 'grass'];
@@ -156,6 +154,5 @@ export function live(G, D, rdt) {
   if (D.kdoorB) D.kdoorB.each('DoorUp_Leaf', (n) => { n.position.y = D.kdoor.position.y - F1; }); if (D.arrow) D.arrow.g.position.y = 1.9 + 0.12 * Math.sin(t * 1.3); if (D.cooker) for (let i = 1; i < 5; i++) D.cooker.each('Cooker_Knob' + i, (n) => { n.rotation.z = 0.5 * Math.sin(t * 0.5 + i * 1.7); });
   const L = D.lens2 = D.lens2 || []; L.length = 0; const W = window.TT.view(), two = W.length > 1; for (const v of W) L.push(v.cam);
   // the entrance and its sign are not drawn for a lens that would look at their back instead of at its player; nor is a figure which that lens does not see
-  const veil = (p, o) => { if (!p) return; let h = 0; W.forEach((v, i) => { if (between(v.cam.position, G.P[v.who].pos, o)) h |= 1 << i; }); D.PP.veil(p, h, two); }; veil(D.gateB, FRONT); veil(D.signB, FRONT); if (D.frontM) { let h = 0; W.forEach((v, i) => { if (between(v.cam.position, G.P[v.who].pos, WALL)) h |= two ? 2 << i : 1; }); D.frontM.visible = !(h === 6 || h === 1); D.frontM.layers.mask = h && two ? 6 & ~h : 1; } figures(G, D, W); shut(G, D, W); shades(G, D, rdt); K.update(rdt, [G.P.a.pos, G.P.b.pos], L); D.PP.update(rdt, L); D.FF.update(rdt, L); D.cloud.update(rdt); D.day.update(rdt, [G.P.a.pos, G.P.b.pos]);
+  const veil = (p, o) => { if (!p) return; let h = 0; W.forEach((v, i) => { if (between(v.cam.position, G.P[v.who].pos, o)) h |= 1 << i; }); D.PP.veil(p, h, two); }; veil(D.gateB, FRONT); veil(D.signB, FRONT); if (D.frontM) { let h = 0; W.forEach((v, i) => { const c = v.cam.position; if (between(c, G.P[v.who].pos, WALL) || (Math.abs(c.x) < 10.5 && c.z > -7.2 && c.z < -2.6 && c.y < 5)) h |= two ? 2 << i : 1; }); D.frontM.visible = !(h === 6 || h === 1); D.frontM.layers.mask = h && two ? 6 & ~h : 1; } figures(G, D, W); shut(G, D, W); shades(G, D, rdt); K.update(rdt, [G.P.a.pos, G.P.b.pos], L); D.PP.update(rdt, L); D.FF.update(rdt, L); D.cloud.update(rdt);
 }
-function close(E, D) { if (!D.day) return; D.day.close(); D.day = null; const b = D.back; if (b.sky) b.sky.visible = true; if (b.magic) b.magic.visible = true; if (b.mood && !b.mood.future) { if (b.mood.mesh) E.scene.add(b.mood.mesh); E.moodc = b.mood; b.mood.name = ''; } for (const [m, old] of b.suit || []) { if (m.material !== old && m.material.dispose) m.material.dispose(); m.material = old; } }

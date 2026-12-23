@@ -7,13 +7,18 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { part, sizeOf } from '../parts.js?v=7';
 import { say, listing, pic, ready, word } from '../words.js?v=7';
 import * as FUTURE from '../future.js?v=1';
-import { place, live, hide, load, redress, suit, food, capsule, pad, PLACES as P0 } from './diner.js?v=3';
+import { place, live, hide, load, redress, food, capsule, pad, PLACES as P0 } from './diner.js?v=3';
 import { makeLost } from '../lost.js?v=2';
 import { kitGate, plainLight } from '../gatekit.js?v=1';
 import { makeGuide } from '../guide.js?v=1';
 import { makeBips } from '../bips.js?v=1';
+<<<<<<< HEAD
 import * as ends from '../ends.js?v=3';
 import { furnish, load as loadAlive } from './dineralive.js?v=27';
+=======
+import * as ends from '../ends.js?v=5';
+import { furnish } from './dineralive.js?v=20';
+>>>>>>> tf/c1
 const GLOVE = '<svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L3.6 14.6a1.6 1.6 0 0 1 2.4-2.1L7 13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', PAD = '<svg viewBox="0 0 24 24"><path d="M4 15h16M6 15l-2 5M18 15l2 5M12 11V3M8.5 6.5L12 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PI = Math.PI, TRAY = P0.tray, REACH = 12, THROW = 14, UP = 3.9, HOVER = 0.6, SECS = 26, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, r2 = (v) => Math.round(v * 100) / 100;
 // how big a thing is to be carried: its longest side in metres
@@ -22,7 +27,7 @@ const LONG = { cup: 1.15, glass: 1.25, plate: 1.35, spoon: 1.45, fork: 1.45, egg
 const THINGS = { c: ['cup', 'spoon', 'egg', 'egg', 'toast', 'apple'], l: ['plate', 'banana', 'jam', 'tomato'], r: ['orange', 'lemon', 'cheese', 'fork'], b: ['biscuit', 'biscuit', 'glass'], B: ['milk', 'bread'] };
 
 export default {
-  id: 'l1', name: 'SPACE DINER', room: 'space', area: { x: -32, z: -24, w: 64, d: 64 }, time: 240, stars: [250, 550, 850], how: 'Food has no weight here! One reads the order, the other one sees the food. Throw it to the tray!',
+  id: 'l1', name: 'SPACE DINER', room: 'space', sky: ['diner1', { turn: 180 }], area: { x: -32, z: -24, w: 64, d: 64 }, time: 240, stars: [250, 550, 850], how: 'Food has no weight here! One reads the order, the other one sees the food. Throw it to the tray!',
   powers: { a: { id: 'glove', name: 'GLOVE', icon: GLOVE }, b: { id: 'pad', name: 'PAD', icon: PAD } }, at: P0.start,
   load: (G) => Promise.all([ready(), load(G), loadAlive(G, FUTURE)]),
   build(G) {
@@ -66,7 +71,7 @@ export default {
     D.lost = makeLost(G, { places: P0.bips, words: ['carrot', 'bowl', 'butter', 'juice', 'cake', 'book', 'key'], points: [40, 20], secs: 5, van: P0.van, K: D.K, when: () => D.hey || D.k > 0, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'propeller', 'leaf', 'phones', 'spoon'][i], act: 'wait' }) });
     this.finale(G); D.duel = this.duel(G); G.on('hello', () => { D.hi = G.T; if (D.alive.cheer) D.alive.cheer(); D.bips.tell('right', TRAY); G.big('WELCOME!', 'The guests are hungry', 1500); G.snd.play('bell'); });
     const lid = G.paint(new THREE.LatheGeometry([[0.001, 0.99], [0.12, 0.92], [0.05, 0.8], [0.34, 0.72], [0.56, 0.5], [0.67, 0.12], [0.76, 0]].reverse().map(([a, b]) => new THREE.Vector2(a, b)), 16), 0xc9d0de); ends.l1(G, { tray: tr, guests: D.guests, lid, part, at: TRAY, up: P0.guest.y, ring: D.ring, spot: [[2.7, 6.3, PI + 0.35], [-0.85, 7.3, PI], [1.15, 7.5, PI + 0.1], [-2.6, 6.4, PI - 0.35]] });
-    D.alive = furnish(G, D, D.kit ? { look: FUTURE } : {}); if (D.kit) { redress(G.root); suit(G, D); }   // (cooks, belts, stools, glasses, doors, signs, loose food, the roof: Coder 4)
+    D.alive = furnish(G, D, D.kit ? { look: FUTURE } : {}); if (D.kit) redress(G.root);   // (cooks, belts, stools, glasses, doors, signs, loose food, the roof: Coder 4)
   },
   // a thing goes back to where it was at the start of the level · it hangs where it is
   home(it) { const q = it.data; q.off = q.gone = 0; q.f = { ...q.f0 }; q.way = q.way0; it.mesh.scale.setScalar(1); it.show(true); it.fly = null; it.vy = 0; },
@@ -206,7 +211,7 @@ export default {
   // ---------- the side contest: tomatoes come down from the roof; who catches more
   duel(G) {
     const L = [], N = 24, M = [], busy = [...P0.food.c.map(([x, , z]) => [x, z]), [-5.4, -1.2], [P0.guest.x, P0.guest.z]]; for (let i = 0; i < N; i++) { let x, z, k = 0; do { x = G.rnd(-5.6, 5.6); z = G.rnd(-1.6, 6); } while (k++ < 20 && busy.some(([a, b]) => Math.hypot(x - a, z - b) < 1.4)); L.push({ t: 0.4 + i * 0.78, x, z, got: false }); }
-    for (let i = 0; i < 7; i++) { const m = part('tomato', { size: 0.11, still: 1, lite: 1 }); m.visible = false; G.add(m); M.push(m); } const F = M.map(() => G.mag.glow({ x: 0, y: -50, z: 0, size: 1, color: 0xff6a3a, k: 0.0001, speed: 9 })), at = (c, t) => Math.max(0, 9 - 0.5 * 9 * (t - c.t) ** 2);
+    for (let i = 0; i < 7; i++) { const m = part('tomato', { size: 0.11, still: 1, lite: 1 }); m.visible = false; G.add(m); M.push(m); } const F = M.map(() => ends.magOf(G).glow({ x: 0, y: -50, z: 0, size: 1, color: 0xff6a3a, k: 0.0001, speed: 9 })), at = (c, t) => Math.max(0, 9 - 0.5 * 9 * (t - c.t) ** 2);
     const D = plainLight(G, () => G.duel({ x: -5.4, y: 0, z: -1.2, name: 'TOMATO RAIN', how: 'Run under the tomatoes!', look: [0, 2], secs: 20,
       update(d) { const t = 20 - d.left; L.forEach((c, i) => { const m = M[i % 7], f = F[i % 7], on = t > c.t && t < c.t + 4.6 && !c.got; if (on) { const y = at(c, t); f.move(c.x, 0.35, c.z, 1.5 + 1.9 * Math.min(1, (t - c.t) / 1.4)); f.set(0.95); m.visible = true; m.position.set(c.x, y, c.z); m.scale.setScalar(0.11 * (t > c.t + 4 ? Math.max(0.05, 1 - (t - c.t - 4) / 0.6) : 1)); for (const w of d.near(c.x, c.z)) if (Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 0.95 && y < G.P[w].pos.y + 1.7) d.touch(i, w, 'tom', { i }); } else if (t > c.t && t < c.t + 5) { m.visible = false; f.set(0.0001); } }); }, end() { for (const m of M) m.visible = false; for (const f of F) f.set(0.0001); } }));
     D.falls = L; D.got.tom = ({ i, w }) => { const c = L[i]; if (c.got) return; c.got = true; G.snd.play('pop', 3); G.fx.confetti(V(c.x, 0.8, c.z), 0.5, 8); D.add(w); };
