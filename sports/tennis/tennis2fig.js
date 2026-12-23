@@ -9,7 +9,7 @@
 //   f.busy, f.t, f.name              the move that is playing; f.update(dt); f.root; f.head(out) f.hand(out) f.sweet(out) world places; f.racket
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { loadFoxino } from '/penalty/foxino-glb.js?v=3';
-import { loadMoves, mend } from '/penalty/foxmoves.js?v=2';
+import { loadMoves, mend } from '/penalty/foxmoves.js?v=3';
 import { applyToy, toyMaterial, paint } from '../toy/toykit.js?v=4';
 import { makeLife } from '../toy/toylife.js?v=1';
 import { makeMover, twoBones } from './tennis2move.js?v=1';
