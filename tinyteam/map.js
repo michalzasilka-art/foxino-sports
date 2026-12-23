@@ -9,7 +9,8 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { toyMaterial, makeBlobs } from '/sports/toy/toykit.js?v=4';
+import { makeBlobs } from '/sports/toy/toykit.js?v=4';
+import { material as toyMaterial } from './tone.js?v=1';
 import { makeToyFx } from '/sports/toy/toyfx.js?v=5';
 import { loadFoxino } from '/sports/models/fox2/fox2.js?v=2';
 import { POSES } from '/penalty/foxino.js';

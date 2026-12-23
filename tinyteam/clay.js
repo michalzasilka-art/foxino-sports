@@ -14,7 +14,7 @@
 //   const m = C.mesh({ kind: 'plastic', cast: true, receive: true, name });     joined; C is empty again.  C.geo() = only the geometry
 //   roundRect(w, d, r, n) = the outline, picture(w, h, draw, o) = a texture drawn by code
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { toyMaterial, roundBox, paint } from '/sports/toy/toykit.js?v=4';
+import { material as toyMaterial, roundBox, paint, tint } from './tone.js?v=1';
 
 export function roundRect(w, d, r, n = 5) {   // points and outward directions, going round
   const P = []; r = Math.min(r, w / 2, d / 2);
@@ -41,7 +41,7 @@ export function makeClay() {
   let L = [], M = new THREE.Matrix4(); const e = new THREE.Euler(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color();
   const mat = (o) => new THREE.Matrix4().compose(p.set(o.x || 0, o.y || 0, o.z || 0), q.setFromEuler(e.set(o.pitch || 0, o.yaw || 0, o.roll || 0, 'YXZ')), Array.isArray(o.s) ? s.fromArray(o.s) : s.setScalar(o.s ?? 1));
   const put = (g, o) => {
-    if (o.color != null) { g.computeBoundingBox(); const h = g.boundingBox.max.y - g.boundingBox.min.y; if (o.grad === 0) { const n = g.getAttribute('position').count, a = new Float32Array(n * 3); col.set(o.color); for (let i = 0; i < n; i++) col.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); } else { const k = (1 - (o.grad ?? 1)) * h * 2; paint(g, o.color, { y0: g.boundingBox.min.y - k, y1: g.boundingBox.max.y + k }); } }
+    if (o.color != null) { g.computeBoundingBox(); const h = g.boundingBox.max.y - g.boundingBox.min.y; if (o.grad === 0) { const n = g.getAttribute('position').count, a = new Float32Array(n * 3); col.set(tint(o.color)); for (let i = 0; i < n; i++) col.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); } else { const k = (1 - (o.grad ?? 1)) * h * 2; paint(g, o.color, { y0: g.boundingBox.min.y - k, y1: g.boundingBox.max.y + k }); } }
     g.applyMatrix4(mat(o)); g.applyMatrix4(M); L.push(g); return C; };
   const fixUp = (P, I) => { for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3]; if ((P[b + 2] - P[a + 2]) * (P[c] - P[a]) - (P[b] - P[a]) * (P[c + 2] - P[a + 2]) < 0) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } } };
   const flatPut = (P, N, I, o) => { fixUp(P, I); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return put(g, { grad: 0, ...o }); };

@@ -4,7 +4,7 @@
 //   W.roads[i]  { top, secs, set(t, T, play, FX) }: t = 0 folded up .. 1 a road; it does nothing when t has not changed
 //   W.update(T, dt, VAN)                    small life: keys under the wheels, lamps, butterflies
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { toyMaterial } from '/sports/toy/toykit.js?v=4';
+import { material as toyMaterial } from './tone.js?v=1';
 import { makeClay } from './clay.js?v=1';
 import { geoOf, sizeOf, PARTS } from './parts.js?v=1';
 

@@ -54,3 +54,5 @@ export function icon(name, size = 40) {
   const px = Math.ceil(size * Math.min(3, window.devicePixelRatio || 1)), key = name + px; let src = MADE.get(key); if (!src) { src = document.createElement('canvas'); src.width = src.height = px; drawIcon(src.getContext('2d'), name, px / 2, px / 2, px); MADE.set(key, src); }
   const c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(src, 0, 0); c.style.width = c.style.height = size + 'px'; c.className = 'tt-ic'; c.setAttribute('aria-hidden', 'true'); return c;
 }
+// the same as html (the buttons and cards of the core take a string)
+export const iconHtml = (name, size = 96) => `<img alt="" width="24" height="24" src="${icon(name, size).toDataURL()}">`;
