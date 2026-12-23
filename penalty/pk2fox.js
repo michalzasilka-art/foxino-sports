@@ -25,7 +25,7 @@ function noTailRest(fox, m, img) {
     if (Math.abs(q[0]) < 0.062 && q[1] > 0.455 && q[1] < 0.54 && q[2] < -0.085 && D[i + 2] > D[i] * 0.9) continue; keep.push(...a); }
   g.setIndex(keep); return I.length / 3 - keep.length / 3;
 }
-const NEW_BODY = '/sports/models/fox2/fox2.js?v=1', SHADOW = '/sports/models/fox2/shadow.js?v=1';
+const NEW_BODY = '/sports/models/fox2/fox2.js?v=2', SHADOW = '/sports/models/fox2/shadow.js?v=2';
 export async function makeFox(E) {
   if (window.PK_BODY === 'new') try { const [m, sh] = await Promise.all([import(NEW_BODY), E.low ? null : import(SHADOW).catch(() => null)]), n = await m.loadFoxino({ THREE, toyMaterial, low: E.low, sport: 'ball' }); if (sh) await sh.lightShadow({ THREE, fox: n }); n.root.scale.setScalar(FOX_H / n.tall); n.life = false; E.scene.add(n.root); return n; } catch (e) { console.warn('the new body did not load, he plays in the old one', e); }
   const fox = await loadFoxino(); fox.root.scale.setScalar(FOX_H / 1.3); E.scene.add(fox.root);
