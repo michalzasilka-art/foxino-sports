@@ -3,7 +3,7 @@
 //   const fox = await loadBody({ kit: 'violet', low, far });   far = the one across the net: he gets the light body while he is small on the screen;   fox.root  fox.bones  fox.setKit('violet' | 'orange' | { shirt, trim, shorts, socks, boots })  fox.face(kind)
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { loadFoxino } from '/penalty/foxino-glb.js?v=3';
-import { mend } from '/penalty/foxmoves.js?v=4';
+import { mend } from '/penalty/foxmoves.js?v=5';
 import { toyMaterial } from '../toy/toykit.js?v=4';
 
 export const BODY = 'new', NEW_BODY = '../models/fox2/fox2.js?v=2', SHADOW = '../models/fox2/shadow.js?v=2', FAR = '../models/fox2/far.js?v=2';

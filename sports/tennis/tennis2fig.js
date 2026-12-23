@@ -8,8 +8,8 @@
 //   f.look, f.hold, f.slow           the place he looks at (or null), 1 = he waits for an answer, the world's speed (for the breath in slow motion);   f.hop()  the small hop when the other one hits
 //   f.busy, f.t, f.name              the move that is playing; f.update(dt); f.root; f.head(out) f.hand(out) f.sweet(out) world places; f.racket
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { loadBody } from './tennis2body.js?v=3';
-import { loadMoves } from '/penalty/foxmoves.js?v=4';
+import { loadBody } from './tennis2body.js?v=4';
+import { loadMoves } from '/penalty/foxmoves.js?v=5';
 import { applyToy, toyMaterial, paint } from '../toy/toykit.js?v=4';
 import { makeLife } from '../toy/toylife.js?v=1';
 import { makeMover, twoBones } from './tennis2move.js?v=1';
@@ -59,7 +59,7 @@ export async function makeFox({ E, kit = 'violet', size = 1.55, low = false, far
   E.scene.add(root); const racket = makeRacket(kit); E.scene.add(racket); const B = fox.bones; let clk = 0; fox.clock = () => clk;   /* (the new body's ears, curl and eyelids live by the time of the game: slow motion is slow for them too) */
   if (fox.isNew) { const m = fox.mesh, lids = m.onBeforeRender, open = m.material.map; m.onBeforeRender = (...a) => { lids(...a); if (F.name && F.hits[F.name] && a[4].map) a[4].map = open; }; }   // (he never blinks in a stroke: in slow motion his eyes stayed shut just when he smashed)
   // his moves (Blender E, 19 of them): the player writes the bones and he stands on the ground by itself; the strings are where the list says at each hit (root at the origin, looking to +z)
-  MOVES = MOVES || loadMoves(new URL('./models2/foxino-tennis3.bin?v=1', import.meta.url).href); const MV = await MOVES, M = MV.on(fox), list = MV.list, row = (n) => (list[n] ? n : 'ready');
+  MOVES = MOVES || loadMoves(new URL('./models2/foxino-tennis3.bin?v=2', import.meta.url).href); const MV = await MOVES, M = MV.on(fox), list = MV.list, row = (n) => (list[n] ? n : 'ready');
   const F = common({ root, racket, kind: 'fox', kit, bones: B, fox }, (n) => list[row(n)].T); Object.assign(F, {
     setKit(k) { F.kit = k; fox.setKit(k); },
     grip() { M.racket(racket); racket.scale.setScalar(size / 1.45 * racket.userData.k); racket.visible = root.visible; },
