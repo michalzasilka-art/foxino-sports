@@ -10,15 +10,17 @@ import { floorMaterial, candle, lantern, string } from '../look.js?v=2';
 import { water } from '../things.js?v=4';
 import { spirit } from '../spirits.js?v=2';
 import { iconHtml } from '../icons.js?v=2';
-import { flower } from './l1.js?v=5';
+import { flower } from './l1.js?v=6';
 
 const Z = [6, 42, 78], TABLE = [10, 12, 11], TOP = [3.4, 1, 1], FRONT = 23, MID = 24.8, SIDE = 12.8, LANES = [-6.4, -3.2, 0, 3.2, 6.4], REACH = 13, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const RED = 0xd8382c, BLUE = 0x2358d0, BRASS = 0xb4813a, OAK = 0x4a2c30, MOON = 0xb4c4ff, VIOLET = 0xa678ff, SHORT = '<b style="color:#b3261c">short hand</b>', LONG = '<b style="color:#1f4fc4">long hand</b>';
+// D.h is the hour one SAYS: for "quarter to four" the red wheel is turned to four, and the short hand then stands a little before the four, as on a real clock. real() = the hour of the time
+const real = (h, m) => (m > 30 ? (h + 10) % 12 + 1 : h), says = (h, m) => (m > 30 ? h % 12 + 1 : h);
 const P2 = (a, an, b, bn) => ({ a: { id: a, name: an, icon: iconHtml(a) }, b: { id: b, name: bn, icon: iconHtml(b) } }), SET = [P2('rope', 'ROPE', 'spring', 'SPRING'), P2('hot', 'HOT', 'cold', 'COLD'), P2('lantern', 'LIGHT', 'magnet', 'MAGNET')];
 const WHEEL = { h: 2.7, m: -2.7 }, HIDE = [{ x: 9.8, y: 3.02, z: 84 }, { x: -9.8, y: 3.4, z: 93 }];   // (x of the two hand wheels on every table, the bell stands between them · where the lost handles lie in room 3)
 
 export default {
-  id: 'l8', name: 'THE GRUMPY CLOCK', room: 'attic', area: { x: -15, z: -13, w: 30, d: 122 }, light: { moon: [0.16, 0.42, 0.9] }, time: 330, stars: [450, 850, 1200], how: 'The old clock is tired. One of you knows the time. The other one turns the hands!',
+  id: 'l8', name: 'THE GRUMPY CLOCK', room: 'attic', area: { x: -15, z: -13, w: 30, d: 122 }, light: { moon: [0.16, 0.42, 0.9] }, time: 330, stars: [450, 750, 1200], how: 'The old clock is tired. One of you knows the time. The other one turns the hands!',
   powers: SET[0], at: { a: { x: 1.3, z: -5 }, b: { x: -1.3, z: -5 }, yaw: 0 }, load: () => ready(),
 
   build(G) {
@@ -71,7 +73,7 @@ export default {
   },
   ready(G) { const D = G.data, p = G.P.b.pos, z = Z[D.r] + TABLE[D.r]; return D.r === 0 ? p.y > TOP[0] - 0.3 && Math.abs(p.z - z) < 3 && G.P.b.ground : D.r === 1 ? D.melt[0] && D.melt[1] : D.put > 1; },
   // a new time (host only): the hands start two to four hours before it
-  newTime(G) { const D = G.data, R = (n) => Math.floor(Math.random() * n), late = D.r * 2 + D.n; let h; do h = 1 + R(12); while (D.t && h === D.t.h); const m = [[0, 30], [30, 0], [15, 30], [15, 45, 30], [30, 15], [15, 30]][late], q = m[R(m.length)], w = D.n % 2 ? G.other(D.turner) : D.r % 2 ? 'a' : 'b'; let m0; do m0 = R(4) * 15; while (m0 === q); G.emit('ask', { h, m: q, h0: (h + 9 - R(3)) % 12 + 1, m0, w }); },
+  newTime(G) { const D = G.data, R = (n) => Math.floor(Math.random() * n), late = D.r * 2 + D.n; let h; do h = 1 + R(12); while (D.t && h === says(D.t.h, D.t.m)); const m = [[0, 30], [30, 0], [15, 30], [15, 45, 30], [30, 15], [15, 30]][late], q = m[R(m.length)], w = D.n % 2 ? G.other(D.turner) : D.r % 2 ? 'a' : 'b'; let m0; do m0 = R(4) * 15; while (m0 === q); G.emit('ask', { h: real(h, q), m: q, h0: (h + 9 - R(3)) % 12 + 1, m0, w }); },
   cards(G) {
     const D = G.data, t = D.turner, o = G.other(t), N = (w) => G.WHO[w].toUpperCase(), s = timeText(D.t.h, D.t.m), help = D.tries ? ` ${clock(D.t.h, D.t.m, { s: 58 }).html}` : '';
     if (D.r < 2) { G.tell(o, `It's <b>${s}</b>.${help}`, { tag: `READ THE TIME TO ${N(t)}` }); G.tell(t, `Turn the ${SHORT} and the ${LONG}. Ring the bell!`, { tag: `ASK ${N(o)}: WHAT TIME IS IT?` }); return; }
@@ -87,7 +89,7 @@ export default {
   },
   ring(G, w) {
     const D = G.data, K = D.K, at = V(0, 6, Z[D.r] + FRONT - 1); if (D.phase !== 'ask') return; D.table[D.r].bell.swing = 1; G.act(w, 'pull'); K.snd('bell');
-    if (D.h !== D.t.h || D.m !== D.t.m) { D.tries++; D.clock.shake = 1; K.snd('no'); G.say('ab', `No, it is not ${timeText(D.h, D.m)}!`, 1900); G.lose(5, D.table[D.r].bell.g.position); this.cards(G); return; }
+    if (real(D.h, D.m) !== D.t.h || D.m !== D.t.m) { D.tries++; D.clock.shake = 1; K.snd('no'); G.say('ab', `No, it is not ${timeText(real(D.h, D.m), D.m)}!`, 1900); G.lose(5, D.table[D.r].bell.g.position); this.cards(G); return; }
     D.n++; D.phase = 'glad'; D.clock.mood = 'glad'; D.clock.dizzy = 1; for (const x of ['a', 'b']) G.tell(x, null); const quick = Math.max(0, Math.round((26 - (G.T - D.t0)) / 2)) * 2; G.points((D.tries ? 40 : 70) + Math.min(30, quick), at); G.big(timeText(D.t.h, D.t.m).toUpperCase() + '!', '', 1600); K.snd('win'); G.fx.confetti(at, 1, 26); this.stop(G);
     G.after(2.7, () => { if (!G.host) return; if (D.n < 2) this.newTime(G); else G.emit(D.r < 2 ? 'hop' : 'bye', {}); });
   },
@@ -188,7 +190,7 @@ function tower(G, D) {
   g.rotation.y = Math.PI; g.position.set(0, 0, Z[0] + MID); G.add(g); G.shade(g, [{ w: 6.4, h: 3.6, d: 3.2 }, { y: 3.6, w: 7.6, h: 6.6, d: 3.2 }, { y: 10.2, w: 4, h: 2, d: 3 }]); S.body = G.box({ x: 0, y: 0, z: Z[0] + MID, w: 7.4, h: 13, d: 3.4, mesh: false, cam: true, safe: false }); void glowL;
   let ha = 0, ma = 0, lid = 0.9, brow = 0, smile = 0, open = 0, wild = 0; const to = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
   S.draw = (dt, t, D) => {
-    const mood = S.mood, glad = mood === 'glad', H = (D.h % 12 + D.m / 60) * Math.PI / 6, N = D.m / 60 * Math.PI * 2; wild = glad && D.phase === 'glad' ? Math.min(1, wild + dt * 2) : Math.max(0, wild - dt * 3);
+    const mood = S.mood, glad = mood === 'glad', H = (D.h % 12 + (D.m > 30 ? D.m - 60 : D.m) / 60) * Math.PI / 6, N = D.m / 60 * Math.PI * 2; wild = glad && D.phase === 'glad' ? Math.min(1, wild + dt * 2) : Math.max(0, wild - dt * 3);
     ha += turn(ha, H) * (1 - Math.exp(-10 * dt)); ma += turn(ma, N) * (1 - Math.exp(-10 * dt)); hour.rotation.z = -ha; min.rotation.z = -ma;
     S.cough = Math.max(0, S.cough - dt); S.shake = Math.max(0, S.shake - dt * 0.9); if (S.dizzy) S.dizzy = Math.max(0, S.dizzy - dt / 2.7); open = to(open, S.cough > 0.05 ? 1 : glad ? 0.55 + 0.35 * Math.sin(t * 11) * (S.dance || wild) : 0, 16, dt); jaw.position.y = 1.78 - 1.05 * open; jaw.scale.y = 1 - 0.55 * open;
     const wink = t % 4.3 < 0.14; lid = to(lid, wink ? 1 : mood === 'sleep' ? 0.92 : glad ? 0.04 : S.cough > 0 ? 0.75 : 0.36, wink ? 40 : 9, dt); brow = to(brow, glad ? 1 : mood === 'sleep' ? 0.3 : -1, 7, dt); smile = to(smile, glad ? 1 : -0.6, 7, dt); mou.rotation.x = 0; mou.scale.set(1 + 0.08 * smile, 1, 1); mou.position.y = 3.3 + 0.1 * smile + 0.14 * open; mou.rotation.z = 0.05 * Math.sin(t * (S.cough > 0 ? 40 : 2));
@@ -220,7 +222,7 @@ function attic(G, D, K) {
   // the chest with one of the handles on it
   { const { x, z } = HIDE[0]; C.box({ x, z, w: 4.4, h: 2.2, d: 3, r: 0.12, color: 0x6a4030, k: 'wood' }); C.box({ x, y: 2.2, z, w: 4.5, h: 0.8, d: 3.1, r: 0.3, seg: 2, color: 0x7a4a34, k: 'wood' }); for (const s of [-1.4, 1.4]) C.box({ x: x + s, z, w: 0.44, h: 3.03, d: 3.16, hard: 1, color: BRASS, k: 'brass' }); G.box({ x, y: 0, z, w: 4.5, h: 3, d: 3.1, mesh: false, cam: true, name: 'chest' }); }
   { const m = C.mesh({ name: 'attic', cast: false }); m.userData.keep = true; const L = split(m, [[-99, 39], [39, 75], [75, 999]]); for (const q of L) G.add(q); const h = H.mesh({ name: 'roof', cast: false }); h.userData.keep = true; G.add(h); }
-  M.flies(26, { x: 0, y: 1, z: 48, w: 24, h: 7, d: 116 }, 0xffd27a, { size: 0.9, amp: 2 }); M.dust(34, { x: 0, y: 0.4, z: 48, w: 24, h: 10, d: 116 }); for (const [x, z] of [[9.5, -7], [-10, 26], [10, 63], [-10, 101]]) M.beam({ x, z, w: 5, d: 8, h: 13, k: 0.5 });
+  M.flies(26, { x: 0, y: 1, z: 48, w: 24, h: 7, d: 116 }, 0xffd27a, { size: 0.9, amp: 2 }); M.dust(34, { x: 0, y: 0.4, z: 48, w: 24, h: 10, d: 116 }); for (const [x, z] of [[9.5, -7], [-10, 26], [10, 63], [-10, 101]]) M.beam({ x, z, w: 5, d: 8, h: 13, k: 0.36 });
   // old books that float in the dark, each one turns slowly
   const F = makeClay({ hard: 0.2 }); for (const s of [-1, 1]) F.in({ roll: s * 0.42 }, () => { F.box({ x: s * 1, w: 2, h: 0.1, d: 2.5, hard: 1, color: 0x7a2f4c, k: 'cloth' }); F.box({ x: s * 0.95, y: 0.08, w: 1.8, h: 0.2, d: 2.3, hard: 1, color: 0xe0c08a, k: 'paper' }); }); const geo = F.geo(), fm = G.mat('matt', { vertexColors: true, mixed: true }), fl = [[-9.4, 6.4, 6], [9.6, 7, 25], [-9, 7.4, 34], [9.4, 6.4, 50], [-9.6, 7, 62], [9.4, 7.4, 90], [-9.2, 6.6, 101]].map(([x, y, z], i) => { const m = new THREE.Mesh(geo, fm); m.position.set(x, y, z); m.rotation.y = i; m.userData = { noCast: true, y, i }; G.add(m); return m; }); void rnd;
   let t = 0; D.sec = () => { t += 0.016; for (const m of fl) { m.position.y = m.userData.y + 0.4 * Math.sin(t * 0.7 + m.userData.i * 1.7); m.rotation.y += 0.002; } };

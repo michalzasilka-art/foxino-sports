@@ -8,7 +8,7 @@ const ALL = [
   { id: 'l5', file: './levels/l5.js?v=1', name: 'DUCK BOAT', need: 7 },
   { id: 'l6', file: './levels/l6.js?v=4', name: 'GLUE AND WIND', need: 9 },
   { id: 'l7', file: './levels/l7.js?v=2', name: 'PAPER PLANE', need: 12 },
-  { id: 'l8', file: './levels/l8.js?v=1', name: 'THE GRUMPY CLOCK', need: 15 },
+  { id: 'l8', file: './levels/l8.js?v=2', name: 'THE GRUMPY CLOCK', need: 15 },
   { id: 'test', file: './levels/test.js?v=1', name: 'TEST ROOM', need: 0, test: true },
 ];
 const Q = new URLSearchParams(location.search), DEV = Q.get('live') !== '1' && (Q.get('all') === '1' || /^(localhost|127\.|\[::1\])/.test(location.hostname));
