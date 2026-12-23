@@ -345,7 +345,7 @@ def hatch(lod):
     if lod < 2:
         s = N(lod, 6, 4)
         G.use(ramp="can", y0=.885, y1=1.03, fade=None)
-        rows, lidc = [], dict(ramp="bolt", grp=grp(G), flat=.2)
+        rows, lidc = [], dict(ramp="can", grp=grp(G), flat=.2)   # (the lids never bright: bolt and two bars read like a letter)
         for y, w in ((-.066, .038), (-.056, .046), (.050, .046), (.061, .036)) if lod == 0 else ((-.064, .042), (.058, .042)):
             rows.append([G.v(pt(w * math.sin(-math.pi / 2 + math.pi * i / s), y, N(lod, .008, .003) + .020 * math.cos(-math.pi / 2 + math.pi * i / s) * (w / .044))) for i in range(s + 1)])
         for a, b in zip(rows, rows[1:]):
@@ -417,9 +417,9 @@ def arm(G, lod):
     h = AT["HandL"]
     G.place(h)
     G.use(bone="WristL", mat="M_ToyMetal", ramp="metal", y0=h[1] - .03, y1=h[1] + .22)
-    G.tube([(0, -.012, 0), (0, N(lod, .225, .225, .12), 0)], [N(lod, .026, .026, .03)] * 2, N(lod, 8, 5, 4), 0, 0)
+    G.tube([(0, -.012, 0), (0, N(lod, .225, .225, .12), 0)], [N(lod, .046, .046, .048)] * 2, N(lod, 10, 6, 4), 0, 0)
     if lod == 0:
-        G.lathe([(-.034, 0), (-.022, .030), (.002, .040), (.026, .030)], 8)
+        G.lathe([(-.034, 0), (-.022, .050), (.002, .060), (.026, .050)], 10)
     G.place()
     return t0
 

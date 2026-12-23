@@ -3,7 +3,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tennis 2 poses</title></head><body><canvas id="gl"></canvas>
 <script type="module">
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js'; import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import * as THREE from '/penalty/lib/three.module.min.js'; import { makeStage } from '../toy/toystage.js?v=1'; import * as K from '../toy/toykit.js?v=4'; import { makeFox, makeRobot, foxAt, useRacket } from './tennis2fig.js?v=1';
+import * as THREE from '/penalty/lib/three.module.min.js'; import { makeStage } from '../toy/toystage.js?v=2'; import * as K from '../toy/toykit.js?v=4'; import { makeFox, makeRobot, foxAt, useRacket } from './tennis2fig.js?v=2';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), E = makeStage({ shadow: 6 }), W = K.toyWorld(E, 'stadium', { fog: [70, 260], ahead: V(0, 0, -1) }), R = E.renderer; document.body.style.margin = 0; document.getElementById('gl').style.cssText = 'position:fixed;inset:0';
 const g = new THREE.Mesh(K.paint(new THREE.BoxGeometry(30, 0.1, 30), 0x2f8be8), K.toyMaterial('plastic', { vertexColors: true })); g.position.y = -0.05; g.receiveShadow = true; E.scene.add(g);
 const GL = new GLTFLoader(); GL.setMeshoptDecoder(MeshoptDecoder); useRacket((await GL.loadAsync('./models2/racket.glb')).scene); const fox = await makeFox({ E }), rob = await makeRobot({ E, gltf: GL }); const cam = E.camera, dot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), new THREE.MeshBasicMaterial({ color: 0xd8f03c })); E.scene.add(dot);

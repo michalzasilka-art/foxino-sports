@@ -4,12 +4,12 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { makeStage } from '../toy/toystage.js?v=1';
+import { makeStage } from '../toy/toystage.js?v=2';
 import { makeScreens, toyPage } from '../toy/toyui.js?v=1';
 import { toyWorld } from '../toy/toykit.js?v=4';
 import { makeToyFx } from '../toy/toyfx.js?v=5';
 import { makeFastAsk } from '../toy/toyask.js?v=3';
-import { makePodium } from '../toy/toypodium.js?v=1';
+import { makePodium } from '../toy/toypodium.js?v=2';
 import { nameHTML, nameReady } from '../toy/toyname.js?v=1';
 import { mountQuality } from '../quality-ui.js?v=1';
 import { QL } from '../perf.js?v=4';
@@ -17,7 +17,7 @@ import { MP } from '../mp.js?v=3';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { makeStadium } from '../toy/toystad.js?v=1';
 import { makeCourt, C } from './tennis2world.js?v=1';
-import { makeFox, makeRobot, useRacket } from './tennis2fig.js?v=1';
+import { makeFox, makeRobot, useRacket } from './tennis2fig.js?v=2';
 
 const $ = (id) => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, rand = (a, b) => a + Math.random() * (b - a);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -333,10 +333,10 @@ addEventListener('pointerdown', (e) => { if (!FA.open || !CT || !CT.gates.on || 
 // first time while he plays (without this the first PLAY and the podium stood still for a quarter to half a second)
 async function rehearse() {
   const wait = () => new Promise((r) => { let d = 0; const g = () => { if (!d) { d = 1; r(); } }; requestAnimationFrame(g); setTimeout(g, 120); }), pic2 = async (n, x, o = {}) => { P.a.x = P.a.tx = x; P.a.z = P.a.tz = o.z || C.BASE; view(n, { force: true, x: x + 1.5, s: 1, ...o }); VIEW.t = o.t || 0; VIEW.fresh = true; E.step(0.02, frame); E.draw(); await wait(); };
-  try {
-    SOLO.score(); CT.gates.show(); E.step(0.3, frame); for (const x of [-2.5, -1.7, -0.8, 0, 0.8, 1.7, 2.5]) await pic2('play', x); CT.gates.hide(); UI.speed(100); for (const w of ['GAME!', 'SMASH!', 'WINNER!', 'ACE!']) { E.banner(w, '15 : 0', 900); await wait(); } E.pop('PERFECT!', tmp.set(0, 1.6, 0), 'perfect'); UI.part('Match point'); for (const x of [-0.7, 0.7]) await pic2('serve', x); for (const x of [-3, 3]) await pic2('dive', x, { near: true, s: Math.sign(x) }); await pic2('smash', 0.5, { z: 3 }); await pic2('over', 0.5, { z: 3 }); for (const t of [0.1, 1.7]) await pic2('match', 0.7, { t }); await pic2('win', 0.7); await pic2('rob', 0);
+  try {   /* (the loading screen a breath see-through: what lies behind a closed one is never painted, and the first big word then cost the first point 0.2 to 0.6 s) */
+    $('loading').style.opacity = '.985'; E.flash('rgba(255,214,110,.45)'); SOLO.score(); CT.gates.show(); E.step(0.3, frame); for (const x of [-2.5, -1.7, -0.8, 0, 0.8, 1.7, 2.5]) await pic2('play', x); CT.gates.hide(); UI.speed(100); for (const w of ['GAME!', 'SMASH!', 'WINNER!', 'ACE!']) { E.banner(w, '15 : 0', 900); await wait(); await wait(); } for (const [w, c] of [['PERFECT!', 'perfect'], ['GOOD!', 'good'], ['+100', 'perfect'], ['OH NO!', 'bad']]) { E.pop(w, tmp.set(0, 1.6, 0), c, '+100'); await wait(); await wait(); } UI.part('Match point'); for (const x of [-0.7, 0.7]) await pic2('serve', x); for (const x of [-3, 3]) await pic2('dive', x, { near: true, s: Math.sign(x) }); await pic2('smash', 0.5, { z: 3 }); await pic2('over', 0.5, { z: 3 }); for (const t of [0.1, 1.7]) await pic2('match', 0.7, { t }); await pic2('win', 0.7); await pic2('rob', 0);
     const done = podium(true, 1, 0, 'Foxino', 'Rob', 1, 1); for (const t of [0.3, 1.9, 2.3, 2.6, 3.2]) { POD.t = t; E.step(0.02, frame); E.draw(); await wait(); } podHide(); await done;
-  } catch (e) { console.warn('rehearse', e); } menu(); $('start').classList.add('hidden'); E.maxTris = 0; FX.clear(); $('fxText').innerHTML = ''; $('banner').hidden = true; for (const id of ['tuPart', 'tuSpeed']) $(id).className = ''; HV.classList.remove('on'); CT.hush(false); CT.mood(0.2);   /* (nothing of the rehearsal is left) */
+  } catch (e) { console.warn('rehearse', e); } $('loading').style.opacity = ''; menu(); $('start').classList.add('hidden'); E.maxTris = 0; FX.clear(); $('fxText').innerHTML = ''; $('banner').hidden = true; for (const id of ['tuPart', 'tuSpeed']) $(id).className = ''; HV.classList.remove('on'); CT.hush(false); CT.mood(0.2);   /* (nothing of the rehearsal is left) */
 }
 
 // ---------- the frame

@@ -5,16 +5,26 @@
 // the answers and the question good visible before the jump so the student has time to pick the right side"): sixteen questions, one at every jump.
 // The question opens when he has landed from the last jump and stays until the ramp, at least 5.5 s; three big answer cards that never move
 // (../toy/toyask.js) = the three lanes = the three hoops: left a magenta triangle, middle a gold circle, right a royal blue square, on the cards, the
-// water, the ramps and the hoops alike. The right hoop = a turbo (wrong = no turbo, speed kept). ?aqua=old: the version before (aqua1.js).
+// water, the ramps and the hoops alike. The right hoop = a turbo (wrong = no turbo, speed kept). ?aqua=1: the version before that (aqua1.js).
 // Swipe up (↑ / W / space) in the air for a trick, which fills the turbo meter. Kid-friendly: nobody is ever stopped dead, every jump lands.
+// SECOND ROUND (23 Dec 2026, Michal: "Redo all the games in foxino sports in this style"): dark screens, music and podium of the new style, water that tears and flies (aq3fx.js), four big
+// moments with their own lens (aq3big.js), running waterfalls, a wave tunnel and the crowd (Blender B, aqua3.js), nobody see-through any more. Course, questions and points stay. ?aqua=old: the version before (aqua2.js).
 // Built on jetski.js (same riders and jet skis, same questions, podium, party mode, sounds); the course is Michal's path module ported as it is.
-// The map: his "Download GLB", slimmed, its river 100 m longer (models/aqua/aqua-map2.glb, blender/aqua2); the hoops, the arch and the riders are drawn here.
-import { makeFastAsk, laneShape, makeSign, COLORS as LANEC } from '../toy/toyask.js?v=2';
-import { applyToy, toyMaterial, toyTone } from '../toy/toykit.js?v=4';
-import { makeToyFx } from '../toy/toyfx.js?v=4';
+// The map: his "Download GLB", slimmed, its river 100 m longer (models/aqua/aqua-map3.glb, blender/aqua2 and aqua3); the hoops, the arch and the riders are drawn here.
+import { makeFastAsk, laneShape, makeSign, COLORS as LANEC } from '../toy/toyask.js?v=3';
+import { makeScreens } from '../toy/toyui.js?v=1';
+import { makePodium } from '../toy/toypodium.js?v=1';
+import { makeSound } from './mtb2snd.js?v=2';
+import { makeAquaFx } from './aq3fx.js?v=1';
+import { makeBig } from './aq3big.js?v=1';
+import { addAqua3 } from './aqua3.js?v=1';
+import { purpleMap } from './foxpurple.js?v=1';
+import { applyToy, toyMaterial, toyTone, makeBlobs, LIGHT as TOYL } from '../toy/toykit.js?v=4';
+import { makeToyFx } from '../toy/toyfx.js?v=5';
 import { QL } from '/sports/perf.js?v=4';
 import { isMuted } from '/penalty/sound.js';
 import { MOODS } from '../mood.js?v=4';   // (the same module the engine uses)
+if (MOODS.ocean) MOODS.aqua3 = { ...MOODS.ocean, grade: { sat: 1.08, warm: 0.08, gold: 0, vig: 0.4, con: 0.05, blur: 0, glow: 0 } };   // (the ocean's light with softer picture colours: together with the light shade below, orange stays orange)
 import * as K from '../podium-kit.js?v=4'; import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';   // (the finish podium's shared pieces)   // (the game's mute button)   // (Low / Medium / High: the engine sets the resolution, shadows and haze; here the water grid, the spray and the rain, how far scenery is drawn)
 
 const LAPS = 4, NG = LAPS * 4, READ = 5.6, MAP_V = 1, HR = 2.25;   // (READ: the seconds he has at least from the question to the lift-off; after a turbo he eases off a little for it)
@@ -98,11 +108,6 @@ const uOf = (s) => mod(s + OFF, C), wrapD = (d) => mod(d + C / 2, C) - C / 2;
 const occ = (o, s) => Math.round((s - o.s) / C), isDone = (o, s) => o.dk === occ(o, s);
 const lapOf = (s) => cl(Math.floor((s - ARCH) / C) + 1, 1, LAPS);
 const secOf = (s) => { const u = uOf(s); for (let k = 3; k >= 0; k--) if (u >= MID[k]) return (k + 1) % 4; return 0; };   // (the island he is on: each jump lands on the next)
-// the end card in landscape: two columns between LEAVE and the sound button, so all of it fits a 360 px high screen (the same as Darts)
-const ENDCSS = ' @media (orientation:landscape) and (max-height:560px){body.aqOn #end{padding:calc(8px + var(--safe-t,0px)) calc(118px + var(--safe-r,0px)) calc(16px + var(--safe-b,0px)) calc(118px + var(--safe-l,0px))}' +
-  'body.aqOn #end .panel{box-sizing:border-box;width:min(560px,100%);padding:12px 16px 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto auto auto 1fr auto;column-gap:14px;grid-template-areas:"kick line" "medal line" "title miss" "score miss" "btns btns"}' +
-  'body.aqOn #endKick{grid-area:kick}body.aqOn #endMedal{grid-area:medal;font-size:50px}body.aqOn #endTitle{grid-area:title;font-size:26px}body.aqOn #end .endscore{grid-area:score}body.aqOn #endLine{grid-area:line;margin:0;align-self:center}' +
-  'body.aqOn #missed{grid-area:miss;margin:4px 0 0;max-height:calc(100vh - 226px)}body.aqOn #end .endbtns{grid-area:btns;flex-direction:row;align-items:center;justify-content:center;gap:12px}body.aqOn #againBtn{font-size:24px;padding:11px 22px 10px}}';
 const wallAt = (s) => Math.max(3.7, reach(uOf(s)) - 1.4);   // (inside Michal's buoys, 5.65 m out along the islands; the river opens to the outer hoops at the jumps)
 const laneGap = (u) => Math.max(3.9, Math.min(GX[2], reach(u) - 1.2));   // (how far the outer lanes are from the middle one: 3.9 m along the islands, 6.15 at the ramps)
 const steerQ = (vx, u) => cl(vx / 8.5 + bendAt(u) * 19 * 0.5, -1, 1);   // (how hard a rider turns, -1 left .. 1 right: sliding over, and half a turn for the river's own bends)
@@ -121,17 +126,17 @@ function gatePlaces() { const g = []; for (let k = 0; k < LAPS; k++) for (let j 
 function sandbar(u, x) { u = mod(u, C); for (let i = 0; i < 4; i++) { const l = (u - LAND(i) - 0.4) / 7.6; if (l <= 0 || l >= 1) continue; const r = 1.7 * Math.sqrt(Math.sin(Math.PI * l)); for (const e of [-3.075, 3.075]) if (Math.abs(x - e) < r) x = e + r * Math.sign(x - e || 1); } return x; }   // (his sandbars between the landing lanes: a rider is eased off them)
 S.geo = { hLine, uOf, jumpAt, MID, GAPS, LIFT, LAND, SPAN, RUN, reach, wallAt, laneGap, C, OFF, L, route };   // (tests: the course)
 
-export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).default : {
-  id: 'aqua', blurb: 'Four laps of a river round floating islands! Read the question, steer to the lane with the right word and fly through its hoop for a turbo. Swipe up in the air for a trick.',
-  look2: true, mood: MOODS.ocean ? 'ocean' : 'day', moodSeed: 2.1,   // (the lead's ocean preset in mood.js; 'day' on a branch without it)
+export default QS.get('aqua') === 'old' ? (await import('./aqua2.js?v=1')).default : QS.get('aqua') === '1' ? (await import('./aqua1.js?v=1')).default : {
+  id: 'aqua', blurb: 'Steer to the right word and fly through its hoop! Swipe up for a trick.',
+  look2: true, mood: MOODS.aqua3 ? 'aqua3' : 'day', moodSeed: 2.1,   // (the lead's ocean preset in mood.js; 'day' on a branch without it)
   light: { sunDir: [-0.4, 0.8, 0.45], fog: [160, 560], env: 0.7, flakes: 0 },
   bestShown: (s) => `${s} points`, bestKey: 'aqua1',
   async build(E, prog) {
-    const { THREE } = E; S.path = makePath(); const P = S.path, fr = {}; _c = new THREE.Color(); _c2 = new THREE.Color(); _c3 = new THREE.Vector3(); _v = new THREE.Vector3();
+    const { THREE } = E; S.path = makePath(); const P = S.path, fr = {}; _c = new THREE.Color(); BEH = new THREE.Vector3(); BLN = new THREE.Vector3(); _c2 = new THREE.Color(); _c3 = new THREE.Vector3(); _v = new THREE.Vector3();
     S.FA = makeFastAsk(E, { total: NG, burst: 'drops', gap: 0.1, onPick: (k) => { S.input.pick = k; S.input.tx = null; } });   // (the pure play is the flight; a tap on a card steers him to its lane)
     prog(5, 'Filling the lagoon…');
     const load = (n) => E.loadGLB(`models/jetski/${n}.glb?v=3`).then((g) => g.scene).catch((e) => { console.warn('aqua model', n, e); return null; });
-    const [skiM, toyM, archM, mapM] = await Promise.all([FOX_ON ? null : load('jetski'), FOX_ON ? load('toy-jetski') : null, load('finish-arch'), E.loadGLB(`models/aqua/aqua-map2.glb?v=${MAP_V}`).then((g) => g.scene).catch((e) => { console.warn('aqua map', e); return null; })]);
+    const [skiM, toyM, archM, mapM] = await Promise.all([FOX_ON ? null : load('jetski'), FOX_ON ? load('toy-jetski') : null, load('finish-arch'), E.loadGLB(`models/aqua/aqua-map3.glb?v=${MAP_V}`).then((g) => g.scene).catch((e) => { console.warn('aqua map', e); return null; })]);
     prog(30, 'Filling the lagoon…');
     S.water = new THREE.Object3D(); S.waterU = { uT: { value: 0 }, uAmp: { value: 0.05 } };   // (no sea under the islands: the river is the map's own water)
     prog(40, 'Hanging the hoops…');
@@ -149,7 +154,8 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
       const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.5), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, fog: false, toneMapped: false })); m.frustumCulled = false; m.renderOrder = 4; m.visible = false; m.userData.noCast = true; E.scene.add(m); return { cv, tx, m }; });
     this.lanes(E);
     prog(55, 'Raising the islands…');
-    this.scenery(E, mapM, archM);
+    this.scenery(E, mapM, archM); const low = QL.level === 'low';
+    S.a3 = await addAqua3(E, S, { toyMaterial, low, route, angleAt, dist: low ? undefined : { near: 8, mid: innerWidth > innerHeight ? 24 : 34 } }).catch((e) => { console.warn('aqua3', e); return null; });   // (Blender B's pieces: tunnel, waterfall edge, running falls, the banks)
     prog(65, 'Fuelling the jet ski…');
     // ---- the jet ski (B1's jetski.glb: Seat, JetOut, Bow, the bars turn) and Foxino on it
     const mkSki = (tint) => { if (skiM) { const g = skiM.clone(true); if (tint != null) g.traverse((o) => { if (o.isMesh && /Purple/.test(o.material.name)) { o.material = o.material.clone(); o.material.color.setHex(tint); if (/Deep/.test(o.material.name)) o.material.color.multiplyScalar(0.6); } }); return g; }
@@ -160,24 +166,23 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     S.ski = new THREE.Group(); E.scene.add(S.ski); S.craft = mkSki(null); S.ski.add(S.craft); S.craft.updateMatrixWorld(true);
     S.bars = S.craft.getObjectByName('SM_JetSki_Handlebar'); S.jetOut = S.craft.getObjectByName('JetOut'); S.bow = S.craft.getObjectByName('Bow');
     const seat = S.craft.getObjectByName('Seat'), seatP = seat ? seat.position.clone() : new THREE.Vector3(0, 0.6, -0.42);
-    S.a = null; S.fox = null; S.podA = null; S.toy = null; toyTone(E.renderer);   // (the toy look keeps its own colours under this game's light)
+    S.a = null; S.fox = null; S.podA = null; S.toy = null; E.renderer.toneMapping = THREE.NoToneMapping; toyTone(E.renderer); TOYL.uShM.value.setRGB(0.74, 0.70, 0.68); TOYL.uShA.value.setRGB(0, 0, 0.03);   // (midday by the sea: light shade. No film curve: the colours stay as painted, the water deep and the sand bright)
     if (FOX_ON) { try { S.fox = await makeClipRider(E, `models/jetski/${FOX_FILE}.glb?v=4`); } catch (e) { console.warn('foxino clips', e); S.fox = null; } }
     if (S.fox) { S.fox.sc.traverse((o) => { if ((o.isSkinnedMesh && !/Body/.test(o.name)) || (o.isMesh && /^SM_JetSki/.test(o.name))) { o.castShadow = false; o.userData.noCast = true; } });   // (his goggles and jacket: no shadow of their own)
       S.ski.add(S.fox.sc); if (S.fox.hasCraft) { S.craft.visible = false; S.bars = null; S.jetOut = S.fox.jetOut || S.jetOut; S.bow = S.fox.bow || S.bow; }   // (B1's Foxino and his jet ski, 20 clips; the clips turn the bars)
       try { S.podA = makeBoneRider(E, S.fox.podSrc); } catch (e) { console.warn('podium foxino', e); S.podA = null; }   // (a still copy of him, posed by the podium)
-      if (toyM) { S.toy = putToySki(THREE, S.fox.sc, toyM, 'Foxino'); S.toy.show(QL.level === 'low' ? 1 : 0); } applyToy(S.fox.sc); if (S.podA) applyToy(S.podA.g); }   // (Blender D's jet ski on the same nodes: the clips go on turning its bars and jet)
+      if (toyM) { S.toy = putToySki(THREE, S.fox.sc, toyM, 'Foxino'); S.toy.show(QL.level === 'low' ? 1 : 0); } applyToy(S.fox.sc); bright(S.fox.sc); if (S.podA) { applyToy(S.podA.g); bright(S.podA.g); } }   // (Blender D's jet ski on the same nodes: the clips go on turning its bars and jet)
     else { try { S.a = await E.makeActor({ gear: 'none' }); S.craft.add(S.a.g); S.a.g.position.copy(seatP).add(new THREE.Vector3(0, -0.02, -0.22)); S.a.g.scale.setScalar(0.85 * (skiM ? SK : 1)); } catch (e) { console.warn('foxino', e); S.a = null; } }
     S.face = (S.fox && S.fox.face) || (S.a && S.a.face) || null;
     S.craft.traverse((o) => { if (o.isMesh) o.userData.noCast = true; }); if (S.fox && S.fox.hasCraft) S.fox.sc.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) o.userData.noCast = true; });   // (the jet ski casts no shadow: 3.9k triangles saved in the shadow pass; Foxino casts his)
     S.ski.traverse((o) => { if (o.isMesh && !o.userData.noCast) o.castShadow = true; });
-    S.wake = makeWake(THREE, E.scene, 34, 0.45, 3.6, 0.85); S.turn = mkTurn();
-    // the splash rings where he lands: two flat rings that spread and fade
-    { const rg = new THREE.RingGeometry(0.82, 1, 36); rg.rotateX(-Math.PI / 2); S.rings = [0, 1].map(() => { const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); m.frustumCulled = false; m.visible = false; m.renderOrder = 2; m.userData.noCast = true; E.scene.add(m); return { m, t: 9 }; }); }
+    S.fx = makeAquaFx(E, { low }); S.wake = S.fx.wake(low ? 30 : 40, 0.5, 4.2); S.turn = mkTurn(); S.jet = {};
     S.tfx = makeToyFx(E, { low: QL.level === 'low' }); S.tfx.warm();   // (the toy effects: chunky drops, stars, speed streaks)
     // ---- three computer riders: Rob, Bruno and Holly (B4 brings their riders; for now a grey rider on a jet ski in their colour)
     // (a party game: the friend is really on the water in Holly's place (their own phone's state, through sports/mp.js), with Rob and Bruno; the two
     // players start side by side, the host on the left)
-    S.mp = !!(E.MP && E.MP.on); S.x0 = S.mp ? (E.MP.host ? -2.2 : 2.2) : 0;
+    S.mp = !!(E.MP && E.MP.on); if (S.mp && low) { S.ski.traverse((o) => { o.castShadow = false; if (o.isMesh) o.userData.noCast = true; }); S.blob = makeBlobs(E.scene, 1, { opacity: 0.34 }); }   /* (two players on Low: both are full Foxinos, so a soft spot on the water takes the place of his drawn shadow, 6.4k triangles less) */
+    S.x0 = S.mp ? (E.MP.host ? -2.2 : 2.2) : 0;
     const RD = S.mp ? [['ROB', 0xe63d33, -3.4], ['BRUNO', 0x62b843, 3.4], [String(E.MP.fname || 'FRIEND').toUpperCase(), 0xf0399b, -S.x0, true]] : [['ROB', 0xe63d33, -3.4], ['BRUNO', 0x62b843, 3.4], ['HOLLY', 0x4d99f2, 0]];   // (the river is 10 m wide: two abreast ahead, one behind)
     // (B4's riders: Rob, Bruno the bear, Holly the hare and the friend (Foxino in magenta), each on a light jet ski, with Foxino's 20 clip names)
     const RFILE = { ROB: 'rob', BRUNO: 'bear', HOLLY: 'hare' }, rv = FOX_ON ? await Promise.all(RD.map(([nm, , , fr]) => { const f = fr ? 'friend' : RFILE[nm]; return f ? makeClipRider(E, `models/jetski/${f}-jetski${QL.level === 'low' ? '-m' : ''}.glb?v=4`).catch((e) => { console.warn('rider', f, e); return null; }) : null; })) : RD.map(() => null);
@@ -188,27 +193,25 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
         if (toy) { g.updateMatrixWorld(true); const gi = g.matrixWorld.clone().invert(); for (const h of toy.lod[2]) { const m = new THREE.Mesh(h.geometry, h.material); m.applyMatrix4(gi.clone().multiply(h.matrixWorld)); lo.add(m); } } else { const h = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.3, 1.5), lm); h.position.y = 0.05; lo.add(h); }
         const f = farRider(THREE, friend ? 'FRIEND' : name); if (R) { g.updateMatrixWorld(true); f.applyMatrix4(g.matrixWorld.clone().invert().multiply(R.sc.matrixWorld)); } lo.add(f); }
       g.traverse((o) => { o.userData.noCast = true; o.castShadow = false; }); E.scene.add(g);   // (the riders cast no shadow: their bodies would be drawn twice)
-      const mats = []; applyToy(g, { own: true }); g.traverse((o) => { if (o.isMesh && o !== (toy && toy.glow)) { o.material.transparent = true; mats.push(o.material); } });   /* (its own materials: it fades when it is between the camera and him) */
-      let podA = null; if (R) { try { podA = makeBoneRider(E, R.podSrc); if (podA) applyToy(podA.g, { cast: false }); } catch (e) { podA = null; } }   // (their still copy for the podium)
-      const r = { c, ski, lo, toy, mats, clip: R, podA, vxs: 0, turn: mkTurn(), fade: 1, fadeSet: 1, name, g, x0: x, x, s: 0, v: 0, y: 0, vy: 0, air: false, skill: [0.98, 1.0, 0.96][i], wob: hh(i + 3) * 6, slowT: 0, wake: makeWake(THREE, E.scene, 22, 0.6, 3.2, 0.6) };
+      const mats = []; applyToy(g, { own: true }); bright(g); g.traverse((o) => { if (o.isMesh && o !== (toy && toy.glow)) { o.material.transparent = false; mats.push(o.material); } });   /* (solid: nobody turns into a ghost any more, see rivals()) */
+      let podA = null; if (R) { try { podA = makeBoneRider(E, R.podSrc); if (podA) { applyToy(podA.g, { cast: false }); bright(podA.g); } } catch (e) { podA = null; } }   // (their still copy for the podium)
+      const r = { c, ski, lo, toy, mats, clip: R, podA, vxs: 0, turn: mkTurn(), fade: 1, fadeSet: 1, name, g, x0: x, x, s: 0, v: 0, y: 0, vy: 0, air: false, skill: [0.98, 1.0, 0.96][i], wob: hh(i + 3) * 6, slowT: 0, wake: S.fx.wake(low ? 18 : 26, 0.6, 3.6, 1.4), jet: {}, dd: null };
       if (friend) { r.friend = true; r.tag = document.createElement('div'); r.tag.className = 'jsTag'; r.tag.textContent = name.slice(0, 12); document.body.appendChild(r.tag); }
       return r; });
     { const sp = (o) => o.traverse((q) => { if (!q.isMesh) return; for (const m of [].concat(q.material)) if (m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true; }); for (const r of S.riders) sp(r.g); if (S.ski) sp(S.ski); }   // (see-through and two-sided, so they can fade: three drew each of them twice, ~14k a frame)
     prog(80, 'Polishing the hoops…');
     // ---- the HUD extras: the turbo meter, rain on the lens
     if (!document.getElementById('jsCss')) { const st = document.createElement('style'); st.id = 'jsCss'; st.textContent = `
-      #jsTurbo { position: fixed; right: calc(12px + var(--safe-r, 0px)); bottom: calc(70px + var(--safe-b, 0px)); z-index: 2; width: 26px; height: 120px; border-radius: 14px; background: rgba(29,22,64,.45); border: 3px solid #fff; overflow: hidden; pointer-events: none; transition: opacity .3s; }
-      #jsTurbo i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: #5cc8ff; transition: height .25s; }   /* (one colour: the first fill's gradient cost a ~90 ms frame, a raster pipeline built on the first landing) */
-      #jsTurbo b { position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); font: 400 12px/1 'Lilita One', sans-serif; color: #fff; text-shadow: 0 2px 0 #1b0f4a; letter-spacing: .5px; }
-      #jsTurbo.full { box-shadow: 0 0 18px #9ff3ff; } #jsTurbo.hidden { opacity: 0; }
+      #jsTurbo { position: fixed; left: calc(16px + var(--safe-l, 0px)); bottom: calc(24px + var(--safe-b, 0px)); z-index: 2; display: grid; grid-template-columns: repeat(3, 30px); gap: 5px; pointer-events: none; transition: opacity .15s; }
+      #jsTurbo i { height: 15px; transform: skewX(-12deg); border-radius: 3px; background: #2a2258; box-shadow: 0 0 0 3px #14102e; } #jsTurbo i.l { background: linear-gradient(180deg, #ffe07a, #ffb01f); } #jsTurbo.full i { background: linear-gradient(180deg, #b8f6ff, #27c4ff); }
+      #jsTurbo b { grid-column: 1 / 4; font: 400 17px/1 'Lilita One', Nunito, sans-serif; color: #fff; letter-spacing: .8px; margin: 0 0 1px 1px; -webkit-text-stroke: 5px #14102e; paint-order: stroke fill; }
+      #jsTurbo.hidden { opacity: 0; }
       #fxText .ptext { will-change: transform; }   /* (a pop gets its own layer, as the banner does in comic.css 7: its shadows are not redrawn on every frame of its animation) */
-      #jsLens { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
-      #jsLens i { position: absolute; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.7), rgba(200,235,255,.25) 45%, rgba(255,255,255,0) 70%); transition: opacity .9s ease-in; }
       body.cine #jsTurbo { opacity: 0; }
-      .jsTag { position: fixed; left: 0; top: 0; z-index: 1; transform: translate(-50%, -100%); padding: 4px 9px 5px; border-radius: 10px; background: rgba(240,57,155,.9); border: 2px solid #fff; color: #fff; font: 400 13px/1 'Lilita One', sans-serif; letter-spacing: .4px; text-shadow: 0 1px 0 #7a3a00; white-space: nowrap; pointer-events: none; display: none; }`; document.head.appendChild(st); }
-    S.meterEl = document.createElement('div'); S.meterEl.id = 'jsTurbo'; S.meterEl.className = 'hidden'; S.meterEl.innerHTML = '<i></i><b>TURBO</b>'; document.body.appendChild(S.meterEl);
-    S.lensEl = document.createElement('div'); S.lensEl.id = 'jsLens'; document.body.appendChild(S.lensEl);
-    if (!document.getElementById('aqCss')) { const st = document.createElement('style'); st.id = 'aqCss'; st.textContent = 'body #combo { top: calc(130px + var(--safe-t, 0px)); } body.aqFin #banner { top: max(30%, 235px); } @media (orientation: landscape) and (max-height: 560px) { body.aqOn #banner { top: 27%; font-size: 48px; } body.aqOn.ta-open #banner { top: 53%; font-size: 40px; } }' + ENDCSS;   /* (GO! clear of the answer cards) */ document.body.classList.add('aqOn'); document.head.appendChild(st); }
+      .jsTag { position: fixed; left: 0; top: 0; z-index: 1; transform: translate(-50%, -100%); padding: 5px 11px 6px; border-radius: 5px; background: linear-gradient(180deg, #4a3a9e, #2a2258); box-shadow: 0 0 0 3px #14102e; color: #fff; font: 400 14px/1 'Lilita One', Nunito, sans-serif; letter-spacing: .4px; white-space: nowrap; pointer-events: none; display: none; }`; document.head.appendChild(st); }
+    S.meterEl = document.createElement('div'); S.meterEl.id = 'jsTurbo'; S.meterEl.className = 'hidden'; S.meterEl.innerHTML = '<b>TRICKS</b><i></i><i></i><i></i>'; document.body.appendChild(S.meterEl);   // (three tricks = a turbo)
+    S.ui = makeScreens(E, { game: 'aqua' }); S.big = makeBig(E, { S, L, onEnd: () => S.fx.clear() }); S.laps = [1, 2, 3].map((k) => (ARCH + k * C) / L); S.snd = makeSound(E, { vol: 0.3 });
+    if (!document.getElementById('aqCss')) { const st = document.createElement('style'); st.id = 'aqCss'; st.textContent = 'body #combo { top: calc(130px + var(--safe-t, 0px)); } body.aqFin #banner { top: max(30%, 235px); } @media (orientation: landscape) and (max-height: 560px) { body.aqOn #banner { top: 27%; font-size: 48px; } body.aqOn.ta-open #banner { top: 53%; font-size: 40px; } }';   /* (GO! clear of the answer cards) */ document.body.classList.add('aqOn'); document.head.appendChild(st); }
     // ---- steering: drag left/right anywhere (the drag carries on from where the last one aimed), or the arrow keys / A D; swipe up (↑ W space) for a trick
     const I = S.input, onBtn = (e) => e.target && e.target.closest && e.target.closest('button,.blabel,#card,a,input');
     addEventListener('pointerdown', (e) => { if (onBtn(e)) return; I.on = true; I.px = e.clientX; I.py = e.clientY; I.t0 = performance.now(); I.x0 = I.tx != null ? I.tx : S.x; I.tx = I.x0; I.pick = null; I.swiped = false; I.tc = false; });
@@ -223,7 +226,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     addEventListener('pointerdown', sndWake); addEventListener('keydown', sndWake);   // (the sounds wake with the first tap or key)
     const keys = {}; addEventListener('keydown', (e) => { keys[e.key] = 1; if (['ArrowUp', 'w', 'W', ' '].includes(e.key)) S.trickReq = performance.now(); }); addEventListener('keyup', (e) => { keys[e.key] = 0; }); I.keys = keys;
     await this.podKit(E); sndInit(); if (AC && AC.state === 'running') AC.suspend().catch(() => {}); E.drawDist = 400; S.warmN = 3;   /* (BUG 225: the sound context opens here, behind the loading screen (49 ms on this PC); held suspended: the first tap or PLAY resumes it, as before) */   // (see warm(): the third frame draws the hidden pieces once)
-    this.reset(E);
+    S.game = this; this.reset(E);
   },
   // ---------- the three lanes on the water before every ramp: soft stripes in the lanes' colours that follow the river from 40 m before the ramp and open out
   // to its three tracks, each with its shape three times (white with a dark rim, as on the ramps). One mesh a lane and jump; the lane he is in shines.
@@ -278,25 +281,25 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
       S.path.frame(ARCH, fr); g.position.set(fr.x, 0, fr.z); g.rotation.y = fr.yaw; g.traverse((q) => { q.userData.noCast = true; }); E.scene.add(g); S.ends = [g]; S.arch = g; }
   },
   reset(E) {
-    if (S.pod) { S.pod.dispose(); S.pod = null; } S.finOrder = null;
+    if (S.pod) S.pod.hide(); S.pod = null; S.finOrder = null; if (S.ski) S.ski.visible = true;
     Object.assign(S, { lap: 1, lapLate: null, slal: 0, s: 0, x: S.x0 || 0, vx: 0, v: 0, vy: 0, air: false, airT: 0, pts: 0, right: 0, phase: 'menu', turboT: 0, splashT: 0, roll: 0, pitch: 0, yawOff: 0, place: 1, streak: 0, jumps: 0, tricks: 0, skims: 0, sec: -1, secLate: null, meter: 0, trick: null, trickReq: 0, slowT: 0, rockT: 0, ramp: null, boltT: 0, nextBolt: 6, lane: 1, lock: null, hoopFx: null, sq: 0, sqv: 0, qlog: [], signG: null });
-    document.body.classList.remove('aqFin'); S.input.tx = S.input.pick = null; S.turn = mkTurn(); S.y = null; S.cA = null; for (const s of S.signs || []) s.m.visible = false; for (const r of S.rings || []) { r.t = 9; r.m.visible = false; } if (S.FA) S.FA.reset(); if (S.wake) S.wake.reset();
+    document.body.classList.remove('aqFin'); S.input.tx = S.input.pick = null; S.turn = mkTurn(); S.y = null; S.cA = null; for (const s of S.signs || []) s.m.visible = false; S.jet = {}; if (S.fx) S.fx.clear(); if (S.big) S.big.reset(); if (S.ui) S.ui.ride(null); if (S.snd) S.snd.stop(); E.slow = 1; if (S.FA) S.FA.reset(); if (S.wake) S.wake.reset();
     for (const g of S.gates) g.done = false;
     for (const o of S.items) { o.done = false; o.hit = false; o.dk = null; o.hk = null; if (o.t === 'barrel') { o.g.visible = true; o.foam.visible = false; o.foamT = 0; } }
-    S.riders.forEach((r, i) => { r.s = r.friend ? 0 : [4, 4, -4.5][i]; r.x = r.x0; r.n = 0; r.fin = false; if (r.tag) r.tag.style.display = 'none'; r.v = 0; r.y = null; r.vy = 0; r.air = false; r.slowT = 0; r.wake && r.wake.reset(); r.launched = false; r.doneT = 0; r.wasAir = false; r.cn = 0; r.vxs = r.vx = 0; r.turn = mkTurn(); if (r.clip) r.clip.play('idle_float', 0); });
-    if (S.meterEl) { S.meterEl.querySelector('i').style.height = '0%'; S.meterEl.className = 'hidden'; }
+    S.riders.forEach((r, i) => { r.s = r.friend ? 0 : [4, 4, -4.5][i]; r.x = r.x0; r.n = 0; r.fin = false; r.dd = null; r.dxd = 0; r.bk = false; r.hold = null; r.jet = {}; if (r.tag) r.tag.style.display = 'none'; r.v = 0; r.y = null; r.vy = 0; r.air = false; r.slowT = 0; r.wake && r.wake.reset(); r.launched = false; r.doneT = 0; r.wasAir = false; r.cn = 0; r.vxs = r.vx = 0; r.turn = mkTurn(); if (r.clip) r.clip.play('idle_float', 0); });
+    if (S.meterEl) { this.meterShow(); S.meterEl.className = 'hidden'; }
     E.snapCam && E.snapCam();
   },
   menu() { S.phase = 'menu'; },
   async run(E) {
-    this.reset(E); S.phase = 'start'; S.startT = E.T; const FA = S.FA; sndWake();
+    this.reset(E); S.phase = 'start'; S.startT = E.T; const FA = S.FA; sndWake(); try { S.snd.start(); } catch (e) { /* no sound */ }
     E.banner('3', '', 700); await E.wait(0.8); E.banner('2', '', 700); await E.wait(0.8); E.banner('1', '', 700); await E.wait(0.8);
     S.base = { sun: E.sun.intensity, hemi: E.hemi.intensity, rim: E.rim.intensity, fog: E.fogColor != null ? E.fogColor : E.scene.fog.color.getHex() };   // (the cave and the storm dim these)
     E.banner('GO!', innerWidth > innerHeight ? '' : 'AQUA ISLANDS', innerWidth > innerHeight ? 700 : 900); S.goT = E.T; S.phase = 'race'; S.clipEv = 'launch'; S.v = 9; S.meterEl.className = '';
     if (FROM || FROM_LAP > 1) { const i0 = Math.min(NG - 1, (FROM_LAP - 1) * 4 + Math.max(0, FROM - 1)), s0 = i0 ? S.gates[i0 - 1].land : 0;   /* (tests: ?from=1..4 starts where he has just landed before that jump, ?lap= in that lap) */ S.s = s0; for (const r of S.riders) r.s += s0; for (const g of S.gates) if (g.i < i0) g.done = true; S.y = null; S.lap = lapOf(s0); if (s0) S.v = V_CRUISE; }
     for (let i = S.gates.findIndex((g) => !g.done); i >= 0 && i < NG; i++) {
       const G = S.gates[i], back = i ? S.gates[i - 1].land : 0;
-      await E.until(() => S.s >= back && !S.air && FA.ready());   // (as soon as he is back on the water: never in the air, never over the last answer)
+      await E.until(() => S.s >= back && !S.air && !S.big.id && FA.ready());   // (as soon as he is back on the water: never in the air, never over the last answer)
       let r = null; const t0 = E.T, sA = S.s;
       FA.ask({ how: 'steer', tag: `JUMP ${i + 1} / ${NG}`, left: () => (G.lift - S.s) / Math.max(1, G.lift - sA) }).then((x) => { r = x; }); this.signUp(G);
       await E.until(() => S.s >= G.lift || (r && !FA.open));
@@ -308,13 +311,13 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
       const at = S.ski.position.clone().setY(S.ski.position.y + 1.5);
       if (r.ok) { if (S.face) S.face.smile(1.4); S.streak++; const add = 100 + 50 * Math.max(0, E.combo - 1); S.pts += add; S.right++; S.turboT = Math.max(S.turboT, 2 + (S.streak % 3 === 0 ? 1 : 0)); snd('turbo'); E.juice(r, this.popAt(E), `+${add}`); E.shake(0.25);
         if (S.streak % 3 === 0) E.pop('SUPER TURBO!', this.popAt(E), 'perfect'); S.tfx.reward(at, S.streak % 3 === 0 ? 1.7 : 1.3); }
-      else if (!r.cancelled) { S.streak = 0; S.splashT = 1; S.clipEv = 'splash'; E.pop('SPLASH!', this.popAt(E), 'bad'); S.tfx.splash(at, 1.5); E.sfx.thud && E.sfx.thud(); }
+      else if (!r.cancelled) { S.streak = 0; S.splashT = 1; S.big2 = true; S.clipEv = 'splash'; E.pop('SPLASH!', this.popAt(E), 'bad'); S.fx.SP.burst(at.x, at.y - 0.4, at.z, { n: 34, up: 3.4, out: 3.2, size: 0.2, life: 0.9, wide: 0.5, vx: Math.sin(S.ski.rotation.y) * 9, vz: Math.cos(S.ski.rotation.y) * 9 }); S.fx.lens(0.6); E.sfx.thud && E.sfx.thud(); }   // (a bucket of water in the face; he comes down with the biggest splash of all)
     }
     await E.until(() => S.s >= L);
-    S.phase = 'done'; S.doneT = E.T; const place = S.place; if (S.meterEl) S.meterEl.className = 'hidden';   // (BUG 104: the turbo meter goes with the race)
+    S.phase = 'done'; S.doneT = E.T; const place = S.place; S.ui.ride(null); try { S.snd.finish(place); } catch (e) { /* no sound */ } if (S.meterEl) S.meterEl.className = 'hidden';   // (BUG 104: the turbo meter goes with the race)
     S.finOrder = [{ me: true, s: S.s }, ...S.riders.filter((r) => !r.friend || (E.MP.alive && E.mpFriend && E.mpFriend.s != null)).map((r) => ({ r, s: r.s }))].sort((a, b) => b.s - a.s);   // (the order as they crossed: the podium's)
     document.body.classList.add('aqFin');   // (upright: the banner above his head, not over his face)
-    E.banner('FINISH!', `${PLACE[place]} place${place === 1 ? '!' : ''}`, 1800); E.sfx.cheer && E.sfx.cheer();
+    E.banner(`${PLACE[place].toUpperCase()}!`, 'FINISH', 1800); E.sfx.cheer && E.sfx.cheer(); { const f = S.path.frame(L, {}); for (const k of [-5.5, 5.5]) S.tfx.confetti(new E.THREE.Vector3(f.x + f.rx * k, 4.6, f.z + f.rz * k), 1.4, 36); }
     S.pts += [0, 300, 200, 100, 50][place];
     await E.wait(3);
     // a party game: wait (a little) for the friend to finish too, so both see the results together; never if they left
@@ -323,6 +326,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     const endKick = new MutationObserver(() => { const k = document.getElementById('endKick'); if (k && k.textContent !== 'AQUA ISLANDS') k.textContent = 'AQUA ISLANDS'; }), kEl = document.getElementById('endKick');
     if (kEl) { kEl.textContent = 'AQUA ISLANDS'; endKick.observe(kEl, { childList: true, characterData: true, subtree: true }); }
     E.medalFor = () => [0, 3, 2, 1, 0][place] || 0;   // (a race: the medal goes by place, 1st gold .. 3rd bronze; the card still says how many were right)
+    S.ui.result({ place, of: S.finOrder.length, right: S.right, total: NG, tricks: S.tricks });
     await E.finish({ score: S.pts, shown: String(S.pts), unit: 'points', better: 'high', line: `${PLACE[place]} place · ${S.tricks} trick${S.tricks === 1 ? '' : 's'} · ${S.jumps} jump${S.jumps === 1 ? '' : 's'}` });
     if (kEl) kEl.textContent = 'AQUA ISLANDS'; endKick.disconnect(); if (S.meterEl) S.meterEl.className = 'hidden';
   },
@@ -334,54 +338,28 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     if (S.pk) return S.pk; const { THREE } = E; await K.fontsReady();
     const root = new THREE.Group(), DW = 7.4, DD = 5.6, TOP = 0.35; root.name = 'podium';
     const dk = K.deck({ w: DW, d: DD, t: 0.6, wood: 0xd99a5a }); dk.position.y += TOP; root.add(dk);
-    const posts = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => { const p = K.post({ h: 0.9 }); p.position.set(sx * (DW / 2 - 0.25), TOP, sz * (DD / 2 - 0.25)); root.add(p); return p; });
-    for (const sz of [1, -1]) root.add(K.bunting(new THREE.Vector3(-DW / 2 + 0.25, TOP + 0.82, sz * (DD / 2 - 0.25)), new THREE.Vector3(DW / 2 - 0.25, TOP + 0.82, sz * (DD / 2 - 0.25)), { colors: sz > 0 ? [0x38c8f0, 0xff9a1f] : [0xff9a1f, 0x38c8f0], n: 14, sag: 0.3 }));
-    const steps = K.podiumSteps({ colors: [0x7b3fd1, 0x2f8fe0, 0xff8a2a], heights: [1.1, 0.8, 0.56], w: 1.4, d: 1.2 }); steps.group.position.set(0, TOP, 0.3); root.add(steps.group);
+    const posts = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => { const p = K.post({ h: sz > 0 ? 0.24 : 0.9 });   /* (the front ones are low: the lens for the fourth place stands right behind one) */ p.position.set(sx * (DW / 2 - 0.25), TOP, sz * (DD / 2 - 0.25)); root.add(p); return p; });
+    for (const sz of [1, -1]) root.add(K.bunting(new THREE.Vector3(-DW / 2 + 0.25, TOP + (sz > 0 ? 0.02 : 0.82), sz > 0 ? DD / 2 + 0.05 : -(DD / 2 - 0.25)), new THREE.Vector3(DW / 2 - 0.25, TOP + (sz > 0 ? 0.02 : 0.82), sz > 0 ? DD / 2 + 0.05 : -(DD / 2 - 0.25)), {   /* (in front the flags hang along the edge of the deck, not before the name plates) */ colors: sz > 0 ? [0x38c8f0, 0xff9a1f] : [0xff9a1f, 0x38c8f0], n: 14, sag: sz > 0 ? 0.1 : 0.3 }));
     { root.updateMatrixWorld(true); const B = new Map();   /* (BUG 223: the deck, posts, bunting and blocks never move: one mesh per look (the kit makes a material per piece). The posts and blocks stay as empty places for the riders and the spray) */
       root.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || Object.keys(o.geometry.morphAttributes).length) return; const g = o.geometry, mt = o.material, k = [mt.type, mt.color && mt.color.getHex(), mt.emissive && mt.emissive.getHex(), mt.map && mt.map.uuid, mt.transparent, mt.opacity, mt.vertexColors, mt.side, mt.roughness, mt.metalness, mt.flatShading, mt.alphaTest].join() + '|' + Object.keys(g.attributes).sort().join() + '|' + !!g.index; if (!B.has(k)) B.set(k, { mat: o.material, gs: [], ms: [] }); const b = B.get(k); b.gs.push(g.clone().applyMatrix4(o.matrixWorld)); b.ms.push(o); });
       for (const b of B.values()) { if (b.ms.length < 2) continue; const g = mergeGeometries(b.gs); if (!g) continue; g.computeBoundingSphere(); const m = new THREE.Mesh(g, b.mat); m.name = 'podiumPiece'; m.castShadow = b.ms.some((o) => o.castShadow); m.receiveShadow = b.ms.some((o) => o.receiveShadow); root.add(m); for (const o of b.ms) o.visible = false; } }
-    const conf = new K.Confetti({ n: 180 }), spray = new K.Spray({ n: 240, color: 0xe8fbff, size: 0.18 });
-    root.visible = conf.mesh.visible = spray.points.visible = false; root.position.y = -60; E.scene.add(root, conf.mesh, spray.points);
-    const hide = () => { root.visible = conf.mesh.visible = spray.points.visible = false; root.position.set(0, -60, 0); root.updateMatrixWorld(true);   /* (parked under the sea while hidden) */ conf.life.fill(0); spray.life.fill(0); const z = new THREE.Matrix4().makeScale(0, 0, 0);
-      for (let i = 0; i < conf.n; i++) conf.mesh.setMatrixAt(i, z); for (let i = 0; i < spray.n; i++) spray.pos[i * 3 + 1] = -999; conf.mesh.instanceMatrix.needsUpdate = true; spray.points.geometry.attributes.position.needsUpdate = true; };
-    return (S.pk = { root, posts, steps, conf, spray, hide });
+    root.visible = false; root.position.y = -60; E.scene.add(root); // (the kit's lens fits four name plates only on a long phone: on a PC or a tablet it opens until all four are in the picture)
+    const wide = new Proxy(E, { get: (o, k) => (k === 'cam' ? (p, l, d, f) => { const as = innerWidth / innerHeight; o.cam(p, l, d, as > 1 && as < 2.16 ? 2 * Math.atan(Math.tan(f * Math.PI / 360) * 2.16 / as) * 180 / Math.PI : f); } : o[k]) });
+    const POD = makePodium(wide, { x: 0, y: -60, z: 0, yaw: 0, FX: S.tfx, hold: 7, faces: ['foxino', 'fox', 'rob', 'bear', 'hare'] });
+    return (S.pk = { root, posts, POD, hide() { root.visible = false; root.position.y = -60; } });
   },
   async podium(E) {
-    const { THREE } = E; await K.fontsReady();
-    const PK = await this.podKit(E), { root, posts, steps, conf, spray } = PK;   /* (BUG 222: built and drawn once while loading; here it is only moved into place and shown) */
-    const fr = S.path.frame(Math.min(Math.max(S.s + 10, L + 34), L + 50), {}); root.position.set(fr.x, 0, fr.z); root.rotation.y = fr.yaw; root.visible = conf.mesh.visible = spray.points.visible = true; root.updateMatrixWorld(true);
-    const W = (x, y, z) => root.localToWorld(new THREE.Vector3(x, y, z)), DW = 7.4, DD = 5.6, TOP = 0.35;
-    const rows = (S.finOrder || [{ me: true }]).map((o) => (o.me ? { me: true, name: 'YOU', line: `${S.pts} pts` } : { r: o.r, name: o.r.name, line: o.r.friend && E.mpFriend && E.mpFriend.pts != null ? `${E.mpFriend.pts} pts` : '' }));
-    const tags = new K.Tags(), C = [];
-    rows.forEach((R, i) => {
-      const at = i < 3 ? steps.tops[i].clone().add(steps.group.position) : new THREE.Vector3(2.0, TOP, 2.2), role = i === 0 ? 'cheer' : i === 1 ? 'clap' : 'wave';
-      let g, fox = null, back = null;
-      if (R.me && S.podA) { fox = S.podA; g = fox.g; g.visible = true; if (S.fox && S.fox.body) S.fox.body.visible = false; }   // (B1's Foxino steps off his jet ski onto the block)
-      else if (R.r && R.r.podA) { fox = R.r.podA; g = fox.g; g.visible = true; }   // (B4's rider steps onto the block)
-      else if (R.me && S.a) { fox = S.a; g = fox.g; back = { parent: g.parent, p: g.position.clone(), r: g.rotation.clone(), s: g.scale.clone() }; g.rotation.set(0, 0, 0); g.scale.setScalar(1); }
-      else { g = new THREE.Group(); const f = farRider(THREE, R.r && !R.r.friend ? R.r.name : 'FRIEND'); f.position.y = -0.17; g.add(f); }   // (his file did not load: the small figure)
-      root.add(g); g.position.copy(at); g.rotation.y = i === 1 ? 0.3 : i === 2 ? -0.3 : 0;
-      const head = fox && fox.fox && fox.fox.bones && fox.fox.bones.Head, up = i === 0 ? 0.42 : i === 3 ? -0.28 : 0;
-      tags.add({ place: i + 1, name: R.name, line: R.line, me: !!R.me, scale: i === 0 ? 1.12 : i < 3 ? 1 : 0.82, at: head ? (v) => { head.getWorldPosition(v); v.y += 0.62 + up; return v; } : (v) => { g.getWorldPosition(v); v.y += 1.2 + up; return v; } });
-      C.push({ g, fox, back, role, ph: i * 1.3, y0: at.y });
-    });
-    const moor = W(-DW / 2 - 1.15, 0, 0.5); S.wake.reset && S.wake.reset();   // (his jet ski, tied up alongside the pontoon)
-    const aspect = innerWidth / innerHeight, fov1 = aspect < 1 ? 54 : 44, d = aspect < 1 ? K.fitDistance((S.finOrder || []).length > 3 ? 5.2 : 4.4, 3.6, fov1, aspect) : K.fitDistance(7.8, 4.6, fov1, aspect) * 1.14;
-    const cam = E.camera, end = W(0, TOP + 1.25 + d * 0.09, 0.6 + d), look1 = W(0, TOP + (aspect < 1 ? 1.6 : 1.45), 0.1), look0 = look1.clone();   // (the camera turns to the podium at once: he has just stepped off the water onto it)
-    const path = new K.CamPath({ points: [cam.position.clone(), W(DW * 1.1, 7, d * 0.75 + 4), end], look0, look1, fov0: cam.fov, fov1, dur: 3.0, drift: 0.22 });
-    for (const id of ['hud']) { const el = document.getElementById(id); if (el) el.classList.add('hidden'); } if (S.meterEl) S.meterEl.className = 'hidden'; for (const r of S.riders) if (r.tag) r.tag.style.display = 'none';
-    const H = S.pod = { root, tags, C, conf, spray, t: 0,
-      cam() { const c = path.at(H.t); return { pos: c.pos, look: c.look, fov: c.fov, k: 16, focus: look1 }; },
-      update(dt, t) { H.t += dt; conf.update(dt); spray.update(dt); if (S.podA && S.podA.face) S.podA.face.update(dt, true); S.ski.position.set(moor.x, waveH(moor.x, moor.z, t, S.amp) * 0.8 - 0.04, moor.z); S.ski.rotation.set(Math.sin(t * 1.1) * 0.03, fr.yaw + 0.08, Math.sin(t * 0.8) * 0.05); root.position.y = waveH(fr.x, fr.z, t, S.amp) * 0.3; root.rotation.z = Math.sin(t * 0.9) * 0.015;
-        for (const c of C) { if (c.fox) { c.fox.pose(K.FOX_POSES[c.role](H.t, c.ph), 10, dt); c.fox.update && c.fox.update(); } else { const h = c.role === 'cheer' ? Math.abs(Math.sin(H.t * 5 + c.ph)) * 0.22 : c.role === 'clap' ? Math.abs(Math.sin(H.t * 7 + c.ph)) * 0.06 : 0; c.g.position.y = c.y0 + h; if (c.role === 'wave') c.g.rotation.z = Math.sin(H.t * 4 + c.ph) * 0.12; } }
-        tags.update(E.camera); },
-      dispose() { if (S.podA) S.podA.g.removeFromParent(); for (const r of S.riders) if (r.podA) r.podA.g.removeFromParent(); if (S.fox && S.fox.body) S.fox.body.visible = true; for (const c of C) if (c.back) { c.back.parent.add(c.g); c.g.position.copy(c.back.p); c.g.rotation.copy(c.back.r); c.g.scale.copy(c.back.s); } tags.remove(); for (const c of C) if (!c.fox && !c.back) c.g.removeFromParent(); PK.hide(); }
-    };
-    const spout = () => posts.forEach((p) => spray.burst(p.getWorldPosition(new THREE.Vector3()).setY(0.2), 26, { up: 6.2, spread: 0.9 }));
-    (async () => { await E.wait(2.4); tags.show(); await E.wait(0.4); spout(); snd('splash', 0.8); conf.burst(W(-1.1, TOP + 2.6, 0.6), 70, { up: 5.5, spread: 2.2 }); conf.burst(W(1.1, TOP + 2.6, 0.6), 70, { up: 5.5, spread: 2.2 }); try { E.sfx.cheer && E.sfx.cheer(); } catch (e) {}
-      await E.wait(2.2); if (S.pod === H) { spout(); conf.burst(W(0, TOP + 3.2, 0.6), 60, { up: 4.5, spread: 2.6 }); } })();
-    let tapped = false; const tap = () => { if (H.t >= 3.6) tapped = true; }; addEventListener('pointerdown', tap);   // (it holds for reading; a tap after 3.6 s goes on)
-    try { await E.until(() => tapped || H.t >= 8.6); } finally { removeEventListener('pointerdown', tap); tags.show(false); }
+    const { THREE } = E, PK = await this.podKit(E), { root, posts, POD } = PK, fr = S.path.frame(L + 26, {}), TOP = 0.35; root.position.set(fr.x, 0, fr.z); root.rotation.y = fr.yaw; root.visible = true; root.updateMatrixWorld(true);
+    POD.group.position.set(fr.x, TOP, fr.z); POD.group.rotation.y = fr.yaw; POD.group.updateMatrixWorld(true);
+    // (his jet ski and the others' stay on the water; still copies of the riders step onto the blocks and move with the shared poses)
+    const wrap = (A, me) => { const g = A.g; g.visible = true; E.scene.add(g); let what = 'idle', T = Math.random() * 2; return { root: g, play(w) { what = w; }, tick(dt) { T += dt; A.pose(K.FOX_POSES[what === 'cheer' ? 'cheer' : me ? 'clap' : 'wave'](T, 0), 10, dt); A.update(); if (A.face) A.face.update(dt, true); } }; };
+    const rows = (S.finOrder || [{ me: true }]).map((o) => { const r = o.r, A = o.me ? S.podA : r.podA; return { me: !!o.me, name: o.me ? 'YOU' : r.name, val: o.me ? `${S.pts} pts` : r.friend && E.mpFriend && E.mpFriend.pts != null ? `${E.mpFriend.pts} pts` : null, face: o.me ? 'foxino' : r.friend ? 'fox' : { ROB: 'rob', BRUNO: 'bear', HOLLY: 'hare' }[r.name] || 'foxino', scale: 1.0, R: A ? wrap(A, o.me) : null }; });
+    if (S.fox && S.fox.body) S.fox.body.visible = false; for (const r of S.riders) { r.g.visible = false; if (r.tag) r.tag.style.display = 'none'; } S.meterEl.className = 'hidden'; S.wake.reset(); for (const r of S.riders) r.wake.reset(); S.fx.clear(); const boards = [...S.laneMeshes, ...S.signs.map((s) => s.m), ...E.scene.children.filter((o) => o.name === 'aqWake')].filter((m) => m.visible); for (const m of boards) m.visible = false;   /* (the lanes' boards on the ramps stand right behind the winners, the last trails would lie before them) */
+    const moor = root.localToWorld(new THREE.Vector3(-7.4 / 2 - 1.15, 0, 0.5)); let t = 0, next = 0.6, H = null;
+    H = S.pod = { root, update(dt) { t += dt; S.ski.position.set(moor.x, 0.03 * Math.sin(t * 1.4) - 0.04, moor.z); S.ski.rotation.set(Math.sin(t * 1.1) * 0.03, fr.yaw + 0.08, Math.sin(t * 0.8) * 0.05); S.ski.scale.set(1, 1, 1); if (POD.on) POD.update(dt);
+        if (t > next) { next = t + 2.6; for (const p of posts) { const q = p.getWorldPosition(new THREE.Vector3()); S.fx.SP.burst(q.x, 0.4, q.z, { n: 22, up: 7, out: 0.9, size: 0.2, life: 1.25, wide: 0.12 }); } } },
+      hide() { POD.hide(); PK.hide(); for (const m of boards) m.visible = true; if (S.fox && S.fox.body) S.fox.body.visible = true; for (const a of [S.podA, ...S.riders.map((r) => r.podA)]) if (a) a.g.removeFromParent(); S.pod = null; } };
+    try { snd('splash', 0.8); await POD.show(rows); } finally { S.podEnd = true; }
   },
   // the next jump's signs: the three words over its three hoops
   signUp(G) { const q = S.FA.q; S.signG = G; if (!q) return; S.signs.forEach((s, k) => { const w = q.words[k]; s.w = w ? w.text : ''; if (w) { makeSign(w.text, k, { canvas: s.cv }); s.tx.needsUpdate = true; } const h = G.set[k]; const ld = innerWidth > innerHeight, ry = h.rotation.y + Math.PI; s.m.position.copy(h.position); s.m.rotation.y = ry; s.m.scale.setScalar(ld ? 0.8 : 1);
@@ -470,11 +448,11 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     if (race) E.send({ p: Math.min(1, S.s / L), v: String(S.pts) });
     this.cull(E);
     if (BARE) { if (S.a) S.a.g.visible = false; if (S.fox) S.fox.sc.visible = false; for (const r of S.riders) r.g.visible = false; }
-    if (race) { E.hud(PLACE[S.place], `LAP ${S.lap}/${LAPS} · ${S.pts} pts`); E.progress(S.s / L); }
-    else if (S.phase !== 'done') E.hud('', 'AQUA ISLANDS');
-    FA.update(rdt); if (race && S.turboT > 0) S.tfx.speed(_v.copy(S.ski.position).setY(S.ski.position.y + 0.6), _c3.set(Math.sin(S.ski.rotation.y), 0, Math.cos(S.ski.rotation.y)), rdt); S.tfx.update(rdt);
+    E.hud(race ? PLACE[S.place] : '', race ? `LAP ${S.lap}/${LAPS}` : 'AQUA ISLANDS'); if (race) E.progress(S.s / L);
+    S.ui.ride(race ? { place: S.place, of: 1 + S.riders.filter((r) => !r.friend || r.g.visible).length, pts: S.pts, streak: S.streak, p: cl(S.s / L, 0, 1), others: S.riders.map((r) => ({ p: cl(r.s / L, 0, 1), c: `#${r.c.toString(16).padStart(6, '0')}` })), marks: S.laps, kmh: Math.round(S.v * 3.6) } : null);
+    FA.update(rdt); if (race && S.turboT > 0 && !S.big.view) S.tfx.speed(_v.copy(S.ski.position).setY(S.ski.position.y + 0.6), _c3.set(Math.sin(S.ski.rotation.y), 0, Math.cos(S.ski.rotation.y)), rdt); S.tfx.update(rdt); if (S.phase === 'race' || (S.phase === 'done' && !S.pod)) { S.big.update(dt, rdt); if (S.phase !== 'done' || S.big.id) E.slow = S.big.slow; else E.slow = 1; } S.fx.SP.near.value = S.big.view ? 1.2 : 5; S.fx.update(dt, rdt);
     if (S.pod) S.pod.update(rdt, t);
-    this.camera(E, rdt);
+    this.camera(E, rdt); if (S.a3) { if (S.a3.crowd) S.a3.crowd.dist.mid = QL.level === 'low' ? (S.pod ? 40 : 26) : S.big.view || S.pod || S.phase === 'done' ? 40 : innerWidth > innerHeight ? 24 : 34;   /* (faces also further off where the lens looks at the people) */ S.a3.update(dt, E.T); }
     sndTick(E, rdt);
     this.warm(E);
   },
@@ -489,13 +467,12 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     for (const a of [S.podA, ...S.riders.map((r) => r.podA)]) { if (!a || !a.g || a.g.parent) continue;
       const g = a.g, v = g.visible, p = g.position.clone(); g.visible = true; g.position.copy(at); E.scene.add(g); g.updateMatrixWorld(true);
       undo.push(() => { E.scene.remove(g); g.visible = v; g.position.copy(p); g.updateMatrixWorld(true); }); }
-    for (const m of [...S.signs.map((s) => s.m), ...S.rings.map((r) => r.m), ...S.laneMeshes, ...(S.toy && S.toy.glow ? [S.toy.glow] : []), ...S.riders.flatMap((r) => [r.lo, ...(r.toy ? [...r.toy.lod[1], ...r.toy.lod[2], ...(r.toy.glow ? [r.toy.glow] : [])] : [])])]) { const v = m.visible, c = m.frustumCulled; m.visible = true; m.frustumCulled = false; undo.push(() => { m.visible = v; m.frustumCulled = c; }); }   /* (the signs' pictures, the splash rings, the lanes on the water, the jet skis' other levels and the turbo's glow) */
+    for (const m of [...S.signs.map((s) => s.m), ...S.laneMeshes, ...(S.toy && S.toy.glow ? [S.toy.glow] : []), ...S.riders.flatMap((r) => [r.lo, ...(r.toy ? [...r.toy.lod[1], ...r.toy.lod[2], ...(r.toy.glow ? [r.toy.glow] : [])] : [])])]) { const v = m.visible, c = m.frustumCulled; m.visible = true; m.frustumCulled = false; undo.push(() => { m.visible = v; m.frustumCulled = c; }); }   /* (the signs' pictures, the splash rings, the lanes on the water, the jet skis' other levels and the turbo's glow) */
     if (S.meterEl && S.meterEl.className === 'hidden') { S.meterEl.className = ''; undo.push(() => { if (S.phase !== 'race') S.meterEl.className = 'hidden'; }); }   /* (BUG 225: the turbo meter is first drawn at GO: 90-100 ms of raster on this PC) */
     try { const fxT = document.getElementById('fxText'), bn = document.getElementById('banner'), n0 = fxT ? fxT.children.length : 0; for (const el of [fxT, bn]) if (el) el.style.filter = 'opacity(.02)';   /* (21 Dec, lead: these warm-up words are drawn, but too faint to see: on a slow phone the menu showed them for 2-3 s) */
       setTimeout(() => { while (fxT && fxT.children.length > n0) fxT.lastElementChild.remove(); for (const el of [fxT, bn]) if (el) el.style.filter = ''; }, 1400);
-      E.banner('GO!', 'AQUA ISLANDS', 250); const c = S.ski.position.clone().setY(S.ski.position.y + 1.5); const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ!', NUM = '+0123456789'; for (const k of ['perfect', 'good', 'bad']) E.pop(AZ, c, k, NUM); E.pop((S.riders[1] && S.riders[1].name || 'Abc') + ': abcdefghijklmnopqrstuvwxyz', c, 'good');   /* (and a rider's trick pop: lower case and the colon) */   /* (every letter and digit in each pop style: a first BACKFLIP! or DOUBLE JUMP! then has its glyphs ready) */ S.FA.warmFx && S.FA.warmFx(); this.lens(8); } catch (e) {}   /* (and the drops on the lens after a big jump) */   /* (BUG 225: the first pop of each kind and the first answer burst, drawn once behind the loading screen) */
-    const pk = S.pk; if (pk && !pk.root.visible) { const p = pk.root.position.clone(); pk.root.position.copy(at); pk.root.visible = pk.conf.mesh.visible = pk.spray.points.visible = true; pk.root.updateMatrixWorld(true);
-      undo.push(() => { pk.root.position.copy(p); pk.root.updateMatrixWorld(true); pk.hide(); }); }   /* (BUG 222: the podium's own shaders and textures too) */
+      E.banner('GO!', 'AQUA ISLANDS', 250); const c = S.ski.position.clone().setY(S.ski.position.y + 1.5); const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ!', NUM = '+0123456789'; for (const k of ['perfect', 'good', 'bad']) E.pop(AZ, c, k, NUM); E.pop((S.riders[1] && S.riders[1].name || 'Abc') + ': abcdefghijklmnopqrstuvwxyz', c, 'good');   /* (and a rider's trick pop: lower case and the colon) */   /* (every letter and digit in each pop style: a first BACKFLIP! or DOUBLE JUMP! then has its glyphs ready) */ S.FA.warmFx && S.FA.warmFx(); S.fx.lens(1); setTimeout(() => S.fx.SP.clear(), 900); } catch (e) {}   /* (and the drops on the lens after a big jump) */   /* (BUG 225: the first pop of each kind and the first answer burst, drawn once behind the loading screen) */
+    const pk = S.pk; if (pk && !pk.root.visible) { pk.root.position.copy(at); pk.root.visible = true; pk.root.updateMatrixWorld(true); undo.push(() => pk.hide()); }   /* (BUG 222: the deck's own shaders too) */
   },
   // the test bot: the gate fastask wants (right, or wrong for ?bot=wrong), otherwise the fast-line buoys, the ramps and round the barrels
   botLine(G) {
@@ -506,7 +483,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
   // the light: the cave is dark (Foxino, the gates and the words stay bright), the storm grey with lightning far away
   light() {},
   // the craft on the wave: it floats at the surface's height and leans with its slope; off a crest that drops faster than gravity, or off a ramp's lip, it flies
-  place(E, rdt, t) {
+  place(E, rdt, t) { const dt = E.dt;
     if (S.pod) return;   // (on the podium his jet ski is moored alongside it)
     const P = S.path, fr = P.frame(S.s, {}), p = S.ski.position, A = S.amp;
     const wx = fr.x + fr.rx * S.x, wz = fr.z + fr.rz * S.x;
@@ -517,6 +494,7 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     if (S.air) S.airT = (S.airT || 0) + rdt;
     const y = hs + (J < 0 ? 0.03 * Math.sin(t * 2.3 + S.s * 0.2) : 0); S.vy = slope * S.v; S.y = y; S.hsPrev = hs;
     p.set(wx, y - 0.04 + 0.07 * Math.min(1, Math.abs(S.turn.k)), wz);   // (a little higher in a full lean: his inside foot stays out of the water)
+    if (S.blob) { const h = S.air ? 0.04 : y + 0.05, sl = S.air ? 0 : slope; S.blob.set(0, wx, h, wz, 1.15, Math.max(0, y - h), BLN.set(-Math.sin(fr.yaw) * sl, 1, -Math.cos(fr.yaw) * sl).normalize()); }
     // tricks: asked for by a swipe up while in the air (a recent one counts as soon as he takes off); the bot does one on every jump
     if (S.air && !S.trick && S.phase === 'race' && (performance.now() - (S.trickReq || 0) < 450 || (BOT && S.airT > 0.05))) {
       const left = (S.flightEnd - uOf(S.s)) / Math.max(5, S.v);   // (time until he lands)
@@ -533,28 +511,25 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     S.ski.rotation.order = 'YXZ'; S.ski.rotation.set(S.pitch + rx, fr.yaw - S.yawOff + ry, S.roll);
     if (S.bars) S.bars.rotation.y = cl(-S.vx * 0.04, -0.45, 0.45);
     // the wake and spray start at the craft (the wake rides the same waves and fades as it spreads); a water jet in a turbo
-    const hAt = () => 0, race = S.phase === 'race' || S.phase === 'done';
-    const hd = fr.yaw - S.yawOff, sn = Math.sin(hd), cs = Math.cos(hd); S.wake.update(t, wx - sn * STERN, wz - cs * STERN, -cs, sn, race && !S.air ? (S.turboT > 0 ? 1.25 : 1) + 0.2 * Math.abs(T0.k) : 0, hAt);
-    if (S.phase === 'race' && !S.air && rdt > 0.002) { const back = _v.set(wx - fr.fx * (STERN + 0.1), y + 0.1, wz - fr.fz * (STERN + 0.1));
-      if (S.turboT > 0) { spray(E, back, 3, -fr.fx * 3, 2.6, -fr.fz * 3, 2.4, 0.13); spray(E, back, 2, 0, 1.8, 0, 3, 0.1); } else if (Math.random() < 0.5) spray(E, back, 1, 0, 0.7, 0, 1.2, 0.12);
-      if (Math.abs(T0.k) > 0.42) { const o = -Math.sign(T0.k), f = (Math.abs(T0.k) - 0.42) / 0.58; if (Math.random() < 0.35 + 0.65 * f) spray(E, _v.set(wx + sn * 0.25 + fr.rx * o * 0.35, y + 0.12, wz + cs * 0.25 + fr.rz * o * 0.35), 2 + 2 * f, o * fr.rx * (3 + 2 * f) - sn * 2, 1.8 + f, o * fr.rz * (3 + 2 * f) - cs * 2, 1.6, 0.17); } }   // (a hard turn throws a fan of thick drops to the outside)
+    const race = S.phase === 'race' || S.phase === 'done', wet = J < 0 || hs < 0.12;
+    const hd = fr.yaw - S.yawOff, sn = Math.sin(hd), cs = Math.cos(hd); S.wake.update(t, wx - sn * STERN, wz - cs * STERN, -cs, sn, race && !S.air && wet ? (S.turboT > 0 ? 1.25 : 1) + 0.25 * Math.abs(T0.k) : 0);   // (it breaks off where he leaves the water)
+    if (race && !S.air && dt > 0.001) { if (wet) S.fx.ride({ x: wx, y: 0, z: wz, fx: sn, fz: cs, rx: -cs, rz: sn, v: S.v, lean: T0.k, turbo: S.turboT > 0, S: S.jet }, dt); }   // (the jet, the bow's wings, a fan of water in a hard turn: aq3fx.js)
     if (S.face && !S.pod) S.face.update(rdt, S.phase === 'done');
     if (S.fox && !S.pod) this.clips(E, rdt); else if (S.a && !S.pod) { S.a.pose(this.pose(t), S.trick ? 18 : 10, rdt); S.a.update(); }   // (on the podium the podium poses him)
   },
   land(E, airT) {
-    S.jumps++; S.clipEv = 'land'; if (S.face && !S.trick) S.face.smile(0.9); snd('splash', Math.min(1.2, 0.5 + airT * 0.5)); const p = S.ski.position; spray(E, p, 18, 0, 2.4, 0, 3.6, 0.2); S.tfx.splash(_v.copy(p).setY(0.12), 1.2 + 0.3 * Math.min(1, airT)); E.shake(0.12 + Math.min(0.2, airT * 0.12)); S.sqv = 5.2; const rg = S.rings.find((r) => r.t > 0.6) || S.rings[0]; rg.t = 0; rg.m.position.set(p.x, 0.09, p.z);
-    if (airT > 0.75) this.lens(4 + Math.floor(airT * 4));
+    S.jumps++; S.clipEv = 'land'; if (S.face && !S.trick) S.face.smile(0.9); const p = S.ski.position, a = S.ski.rotation.y, k = Math.min(1.35, 0.75 + 0.45 * airT) * (S.big2 ? 1.3 : 1); S.big2 = false; snd('splash', Math.min(1.2, 0.5 + airT * 0.5)); S.fx.land(p.x, p.z, Math.sin(a), Math.cos(a), k); S.wake.reset(); E.shake(0.14 + Math.min(0.22, airT * 0.14)); S.sqv = 5.2; try { S.snd.hit(k); } catch (e) { /* no sound */ }
+    S.fx.lens(0.35 * k);
     const T = S.trick; S.trick = null; if (!T) return;
     if (T.u >= 0.96) { S.tricks++; S.lastTrick = T.name; const add = 60; S.pts += add; this.fill(E, 0.34); E.pop(T.name, this.popAt(E), 'perfect', `+${add}`); E.sfx.star && E.sfx.star(2); }
     else { S.splashT = 0.6; S.clipEv = 'wobble'; E.pop('WOBBLE!', this.popAt(E), 'bad'); }
   },
   // the turbo meter: tricks and skims fill it; full = a turbo by itself
   fill(E, a) {
-    S.meter = Math.min(1, S.meter + a); const el = S.meterEl; el.querySelector('i').style.height = `${S.meter * 100}%`; el.classList.toggle('full', S.meter >= 1);
-    if (S.meter >= 1) { S.meter = 0; S.turboT = Math.max(S.turboT, 2.5); snd('turbo'); setTimeout(() => { el.querySelector('i').style.height = '0%'; el.classList.remove('full'); }, 500); E.pop('TURBO!', this.popAt(E), 'good'); E.sfx.star && E.sfx.star(3); E.shake(0.2); }
+    S.meter = Math.min(1, S.meter + a); this.meterShow();
+    if (S.meter >= 1) { S.meter = 0; S.turboT = Math.max(S.turboT, 2.5); snd('turbo'); S.meterEl.classList.add('full'); setTimeout(() => { this.meterShow(); S.meterEl.classList.remove('full'); }, 700); E.pop('TURBO!', this.popAt(E), 'good'); E.sfx.star && E.sfx.star(3); E.shake(0.2); }
   },
-  lens(n) { const el = S.lensEl; n = Math.round(n * (0.4 + 0.6 * QL.fx)); for (let i = 0; i < n; i++) { const d = document.createElement('i'), r = 30 + Math.random() * 70; d.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${r}px;height:${r}px;margin:-${r / 2}px`; el.appendChild(d);
-    setTimeout(() => { d.style.opacity = '0'; }, 400 + Math.random() * 500); setTimeout(() => d.remove(), 1600); } },
+  meterShow() { const n = Math.floor(S.meter * 3 + 0.01); S.meterEl.querySelectorAll('i').forEach((x, i) => x.classList.toggle('l', i < n)); },
   // the floating course: everything bobs on the waves; buoy pairs (fast line), ramps (in place()), barrels and their foam
   course(E, dt, rdt, t) {
     const FA = S.FA, race = S.phase === 'race';
@@ -579,7 +554,6 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
         if (Math.abs(dx) < 1.0 && !FA.open) { S.slowT = 0.6; S.v = Math.max(12, S.v - 3); S.clipEv = 'wobble'; E.pop('BONK!', this.popAt(E), 'bad'); E.shake(0.3); }   // (straight into it: a wobble, never a stop)
         else { S.skims++; S.pts += 15; this.fill(E, 0.12); E.pop('SKIM!', this.popAt(E), 'good', '+15'); } }
     }
-    for (const r of S.rings) { r.t += rdt; const f = r.t / 0.6; r.m.visible = f < 1; if (f < 1) { r.m.scale.setScalar(0.8 + 4.4 * (1 - (1 - f) * (1 - f))); r.m.material.opacity = 0.9 * (1 - f * f); } }
     S.laneM.forEach((m, k) => { const on = race && FA.open && S.lane === k ? 1 : 0.86; m.opacity += (on - m.opacity) * (1 - Math.exp(-10 * rdt)); });   // (the lane he is in shines)
   },
   burst(E, o, at) { if (at === S.ski.position || at.distanceTo(S.ski.position) < 30) snd('burst'); o.foamT = 3.2; o.foam.position.set(o.wx, at.y, o.wz); o.foam.rotation.y = o.yaw; o.burstBy = at === S.ski.position ? 'me' : 'rival'; for (let j = 0; j < 3; j++) spray(E, _v.set(o.wx, at.y + 0.5, o.wz), 16, 0, 2.5, 0, 4, 0.22); E.sfx.pop && E.sfx.pop(true); },
@@ -607,32 +581,31 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
       r.slowT = Math.max(0, r.slowT - dt);
       if (race && !F) { const gapM = r.s - S.s, want = 17.0 * r.skill + cl(-gapM * 0.03, -2, 2) + Math.sin(t * 0.3 + r.wob) * 1.2 - (r.slowT > 0 ? 5 : 0); r.v += (want - r.v) * (1 - Math.exp(-0.8 * dt)); if (r.s < L + 60) r.s += r.v * dt; }
       const G = S.gates.find((g) => g.s > r.s - 1), nx = S.items.find((o) => { const d = wrapD(o.s - r.s); return d > 3 && d < 50 && (o.t === 'ramp' || o.t === 'boost' || o.t === 'slalom'); }), wall = wallAt(r.s) - 0.7, inSplit = false;
-      const want = G && G.s - r.s < 62 ? GX[Math.floor(hh(G.i * 7 + r.wob) * 3)] : inSplit ? (hh(r.wob * 3 + lapOf(r.s)) < 0.5 ? 6.5 : -8) : nx && hh(r.wob + nx.s) < 0.6 ? nx.x + (nx.t === 'slalom' ? Math.sign(nx.x) * 1.4 : 0) : r.x0 * (wall / LANE) + 1.4 * Math.sin(r.s * 0.03 + r.wob);
-      const px = r.x; if (F) r.x += (F.x - r.x) * (1 - Math.exp(-8 * dt)); else { const h = Math.min(0.05, dt), wr = 2.6; r.vx = (r.vx || 0) + (wr * wr * (cl(want, -wall, wall) - r.x) - 2 * wr * (r.vx || 0)) * h; r.x = sandbar(uOf(r.s), r.x + r.vx * h); } if (dt > 1e-4) r.vxs += (cl((r.x - px) / dt, -9, 9) - r.vxs) * (1 - Math.exp(-9 * dt));
+      const near = r.dd != null && r.dd > -14 && r.dd < 9 && !F, lanes = [0, 1, 2].filter((k) => !near || k !== S.lane), pick = lanes[Math.floor(hh((G ? G.i : 0) * 7 + r.wob) * lanes.length) % lanes.length], beside = near && r.dd < 2.6 && !(G && G.lift - r.s < 24 && !(G.done));   // (close to him he takes another of the three lanes, and beside him he keeps to his own side)
+      const want = beside ? S.x + r.side * 2.7 : G && G.s - r.s < 62 ? GX[near ? pick : Math.floor(hh(G.i * 7 + r.wob) * 3)] : r.x0 * (wall / LANE) + 1.4 * Math.sin(r.s * 0.03 + r.wob);
+      const px = r.x; if (F) r.x += (F.x - r.x) * (1 - Math.exp(-8 * dt)); else { const h = Math.min(0.05, dt), wr = beside ? 4.5 : 2.6; r.vx = (r.vx || 0) + (wr * wr * (cl(want, -wall, wall) - r.x) - 2 * wr * (r.vx || 0)) * h; r.x = sandbar(uOf(r.s), r.x + r.vx * h); } if (dt > 1e-4) r.vxs += (cl((r.x - px) / dt, -9, 9) - r.vxs) * (1 - Math.exp(-9 * dt));
       turnStep(r.turn, race ? steerQ(r.vxs, uOf(r.s)) * (r.air ? 0.3 : 1) : 0, NOSE * Math.atan2(r.vxs, Math.max(8, r.v)), t, rdt);
       // barrels: a rival bursts what it skims; foam slows it
       for (const o of S.items) { if ((o.t !== 'barrel' && o.t !== 'boost') || Math.abs(wrapD(r.s - o.s)) > (o.t === 'boost' ? 2.5 : 1.5) || Math.abs(r.x - o.x) > (o.t === 'boost' ? 1.8 : 2.6)) continue; const k = occ(o, r.s), key = o.s + '_' + k;
         if (o.t === 'boost') { if (r.bk !== key && race) { r.bk = key; r.v += 4; } continue; }
         if (o.dk !== k && race) { o.dk = o.hk = k; this.burst(E, o, r.g.position); } else if (o.foamT > 0 && o.burstBy === 'me' && r.fk !== key) { r.fk = key; r.slowT = 1; } }
       { const dv = S.items.find((o) => o.t === 'div' && wrapD(r.s - o.a) > 0 && wrapD(r.s - o.b) < 0); if (dv && Math.abs(r.x - dv.x) < dv.w + 0.6) r.x = dv.x + Math.sign(r.x - dv.x || 1) * (dv.w + 0.6); }   // (round the sandbar, never over it)
-      P.frame(r.s, fr); const wx = fr.x + fr.rx * r.x, wz = fr.z + fr.rz * r.x, ur = uOf(r.s), Jr = jumpAt(ur), air = race && Jr >= 0 && ur >= LIFT(Jr), y = hLine(ur), pitch = Jr >= 0 ? -Math.atan((hLine(ur + 0.6) - hLine(ur - 0.6)) / 1.2) * (air ? 0.85 : 1) : 0;
+      const sd = this.drawnAt(r, dt, wall), xd = r.x + r.dxd; P.frame(sd, fr); const wx = fr.x + fr.rx * xd, wz = fr.z + fr.rz * xd, ur = uOf(sd), Jr = jumpAt(ur), air = race && Jr >= 0 && ur >= LIFT(Jr), y = hLine(ur), pitch = Jr >= 0 ? -Math.atan((hLine(ur + 0.6) - hLine(ur - 0.6)) / 1.2) * (air ? 0.85 : 1) : 0;
       if (air && !r.air) r.vy = GRAV * (SPAN(Jr) / Math.max(8, r.v || V_CRUISE)) / 1.7;   // (their clips' air time, from the flight)
       r.air = air; r.y = y;
-      r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.nk = race || S.phase === 'done' ? cl((-_v.copy(r.g.position).setY(y + 0.9).applyMatrix4(E.camera.matrixWorldInverse).z - 5) / 2.5, 0, 1) : (dc > 5.5 ? 1 : 0); r.g.visible = !S.pod && dc > 2.5 && (r.nk > 0 || r.fade > 0.04);   /* (near the camera he fades by depth: riding beside the camera he filled a corner of the frame) */ { const cs = dc < 24; if (r.cs !== cs) { r.cs = cs; r.g.traverse((o) => { if (!o.isMesh) return; if (o.userData.cast0 == null) o.userData.cast0 = o.castShadow; o.castShadow = cs && o.userData.cast0; }); } }   /* (a shadow only near the camera: the shadow pass drew every rival again) */ const lth = (S.mp ? (!r.friend && innerWidth > innerHeight ? 10 : 18) : 24) * (QL.level === 'low' ? (r.friend ? 0.6 : S.mp ? 0.42 : 0.6) : 1), lod = dc > lth + (r.lo.visible ? -1.5 : 1.5);   /* (BUG 226: 3 m between going light and going full again: no one-frame flips) */   /* (BUG 224: a party in landscape sees more riders at once: the computer riders go light from 10 m) */   /* (a party game: the friend is a full Foxino, so the others go light sooner) */ if (r.lo.visible !== lod) { r.lo.visible = lod; r.ski.visible = !lod; }
-      if (r.toy && !lod) { const lv = QL.level === 'low' || dc > (r.toyLv === 1 ? 13 : 11) ? 2 : 1; if (lv !== r.toyLv) { r.toyLv = lv; r.toy.show(lv); } if (r.toy.glow) r.toy.glow.visible = !!(F && F.tu) && r.fade > 0.9; }   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
+      r.g.position.set(wx, y - 0.04, wz); const dc = r.g.position.distanceTo(E.camera.position); r.g.visible = !S.pod && dc > (S.phase === 'menu' ? 5.5 : 1.9);   { const cs = dc < 24; if (r.cs !== cs) { r.cs = cs; r.g.traverse((o) => { if (!o.isMesh) return; if (o.userData.cast0 == null) o.userData.cast0 = o.castShadow; o.castShadow = cs && o.userData.cast0; }); } }   /* (a shadow only near the camera: the shadow pass drew every rival again) */ const lth = (S.mp ? (!r.friend && innerWidth > innerHeight ? 10 : 18) : innerWidth > innerHeight ? 16 : 24) * (QL.level === 'low' ? (r.friend ? 0.6 : S.mp ? 0.42 : 0.6) : 1), lod = dc > lth + (r.lo.visible ? -1.5 : 1.5);   /* (BUG 226: 3 m between going light and going full again: no one-frame flips) */   /* (BUG 224: a party in landscape sees more riders at once: the computer riders go light from 10 m) */   /* (a party game: the friend is a full Foxino, so the others go light sooner) */ r.lo.visible = lod; r.ski.visible = !lod && r.g.position.clone().sub(E.camera.position).dot(E.camera.getWorldDirection(BEH)) > -1.6;   /* (behind the lens nobody sees him: not drawn) */
+      if (r.toy && !lod) { const lv = QL.level === 'low' || dc > (r.toyLv === 1 ? 13 : 11) ? 2 : 1; if (lv !== r.toyLv) { r.toyLv = lv; r.toy.show(lv); } if (r.toy.glow) r.toy.glow.visible = !!(F && F.tu); }   /* (never right in the lens: a rider just behind him passes under the camera) */ r.g.rotation.order = 'YXZ'; let tx = 0, ty = 0;
       if (F) { const k = 1 - Math.exp(-15 * rdt); for (const [a, b] of [['tx', F.tx || 0], ['ty', F.ty || 0]]) { const c = r[a] || 0; r[a] = Math.abs(b - c) > 3 ? b : c + (b - c) * k; } if (r.air && !r.clip) { tx = r.tx; ty = r.ty; } }   /* (their tricks, only while it is in the air here; with clips the trick clip spins them) */
       r.g.rotation.set((r.air ? -0.1 : pitch) + tx, fr.yaw - r.turn.n + ty, r.turn.k * BANK + Math.sin(t * 1.3 + r.wob) * (r.clip ? 0.04 : 0.1));
       if (r.clip && r.g.visible && !lod) this.rivalClips(E, r, F, rdt, race); else if (r.clip) { r.wasAir = r.air; r.cn = F ? F.n || 0 : 0; }
-      r.wake.update(t, wx - fr.fx * STERN, wz - fr.fz * STERN, fr.rx, fr.rz, race && !r.air && r.g.visible ? 1 : 0,   /* (no foam from a rider hidden next to the camera: it smeared white over the screen's edge) */ () => 0);
-      if (race && rdt > 0.002 && !r.air && Math.random() < 0.35) spray(E, _v.set(wx - fr.fx * (STERN + 0.1), y + 0.1, wz - fr.fz * (STERN + 0.1)), 1, 0, 0.7, 0, 1.2, 0.12);
-      if (F && F.tu && race && rdt > 0.002 && !r.air) spray(E, _v.set(wx - fr.fx * (STERN + 0.1), y + 0.1, wz - fr.fz * (STERN + 0.1)), 2, -fr.fx * 3, 2.4, -fr.fz * 3, 2.4, 0.13);   // (their turbo jet)
+      const wetR = Jr < 0 || y < 0.12, a = r.g.rotation.y, sn = Math.sin(a), cs2 = Math.cos(a); if (r.wasUp && !air && race) { if (dc < 40 && r.dd > -4) S.fx.land(wx, wz, sn, cs2, 0.55); r.wake.reset(); } r.wasUp = air;
+      r.wake.update(t, wx - sn * STERN, wz - cs2 * STERN, -cs2, sn, race && !r.air && wetR && r.g.visible ? 1 : 0);
+      if (race && dt > 0.001 && !r.air && wetR && r.g.visible && dc < 38 && r.dd > -5) S.fx.ride({ x: wx, y: 0, z: wz, fx: sn, fz: cs2, rx: -cs2, rz: sn, v: r.v, lean: r.turn.k, turbo: !!(F && F.tu), k: dc < 14 ? 0.55 : 0.3, S: r.jet }, dt);
       // its wake rocks him (a nudge and a wobble, never while a question is up)
       // side by side: nobody rides through anybody. A computer rider makes room; the friend and he each nudge themselves away on their own phone (never during a question)
-      const dxs = r.x - S.x, dss = r.s - S.s;
-      if (S.phase === 'race' && Math.abs(dss) < 2.8 && Math.abs(dxs) < 1.7 && !S.air && !r.air) { if (!F) r.x += Math.sign(dxs || 1) * (1.7 - Math.abs(dxs)) * Math.min(1, 8 * dt); else if (!S.FA.open && S.rockT <= 0) { S.rockT = 0.6; S.vx -= Math.sign(dxs || 1) * 5; E.shake(0.1); } }
-      const hc = _c3.copy(S.ski.position).setY(S.y + 0.9).applyMatrix4(E.camera.matrixWorldInverse), rc = _v.copy(r.g.position).setY(y + 0.9).applyMatrix4(E.camera.matrixWorldInverse), blk = S.phase !== 'menu' && rc.z > hc.z + 0.4 && rc.z < -0.5 && Math.abs(rc.x * hc.z / rc.z - hc.x) < 1.9 && Math.abs(rc.y * hc.z / rc.z - hc.y) < 2.2 || F && Math.abs(dss) < 1.6 && Math.abs(dxs) < 1.1 && !S.air;   /* (between the camera and him, wherever the camera has swung) */ r.fade += (Math.min(blk ? 0.28 : 1, r.nk == null ? 1 : r.nk) - r.fade) * (1 - Math.exp(-8 * rdt));   // (in the camera's line to him: see-through)
-      if (Math.abs(r.fade - r.fadeSet) > 0.01) { r.fadeSet = r.fade; for (const m of r.mats) { m.opacity = r.fade; m.depthWrite = r.fade > 0.97; } }
-      const ds = r.s - S.s; if (S.phase === 'race' && ds > 2.5 && ds < 14 && Math.abs(r.x - S.x) < 2.6 && !S.air && !S.FA.open && S.rockT <= 0) { S.rockT = 0.7; S.vx += Math.sign(S.x - r.x || 1) * 3; E.shake(0.08); }
+      const dxs = xd - S.x, dss = r.dd;
+      if (S.phase === 'race' && Math.abs(dss) < 2.8 && Math.abs(dxs) < 1.9 && !S.air && !r.air) { if (!F) r.x += Math.sign(dxs || 1) * (1.9 - Math.abs(dxs)) * Math.min(1, 10 * dt); else if (!S.FA.open && S.rockT <= 0) { S.rockT = 0.6; S.vx -= Math.sign(dxs || 1) * 5; E.shake(0.1); } }
+      const ds = r.dd; if (S.phase === 'race' && ds > 2.5 && ds < 14 && Math.abs(r.x - S.x) < 2.6 && !S.air && !S.FA.open && S.rockT <= 0) { S.rockT = 0.7; S.vx += Math.sign(S.x - r.x || 1) * 3; E.shake(0.08); }
       if (F) { const sp = _v.copy(r.g.position); sp.y += 2.2; sp.project(E.camera); const vis = sp.z < 1 && Math.abs(sp.x) < 1.05 && sp.y > -1.05 && (0.5 - sp.y * 0.5) * innerHeight > S.FA.bottom() + 34 && !S.pod && dc > 8 && dc < 90;   /* (their name over them; never over the question or its cards) */
         r.tag.style.display = vis ? 'block' : 'none'; if (vis) r.tag.style.transform = `translate(${((sp.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px, ${((-sp.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
         if ((F.n || 0) > r.n) { r.n = F.n; if (vis && F.tr) E.pop(`${r.name}: ${F.tr}`, r.g.position.clone().setY(r.g.position.y + 1.8), 'good'); } }
@@ -640,6 +613,17 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     }
     if (S.phase === 'race') S.place = ahead + 1;
   },
+  // where along the river he is drawn. Nobody rides between the lens and Foxino: who falls behind him drops back out of the picture in one go, and comes past him in one go, on the side with
+  // room, 2.3 m clear of him. Who is where in the race is r.s and never changes here. (r.dd = metres ahead of him, as drawn; r.hold = a big moment has its own place for him)
+  drawnAt(r, dt, wall) {
+    const d = r.s - S.s, H = r.hold; if (r.dd == null || S.phase === 'menu') { r.dd = d; r.bk = d < -1.4; if (r.bk) r.dd = Math.min(d, -12.5); r.side = r.x > S.x ? 1 : -1; }
+    if (H) { if (H.snap) { r.dd = H.d; H.snap = false; if (H.x != null) r.dxd = S.x + H.x - r.x; } r.dd += (H.d - r.dd) * (1 - Math.exp(-2.5 * dt)); r.dxd += ((H.x != null ? S.x + H.x - r.x : 0) - r.dxd) * (1 - Math.exp(-6 * dt)); r.held = true; return S.s + r.dd; }
+    if (r.held) { r.held = false; r.dxd = 0; r.bk = d < -1; r.dd = r.bk ? Math.min(d, -12.5) : d; }   // (the lens jumps back at the same moment)
+    const free = (s) => (s > 0 ? wall - S.x : S.x + wall) > 1.7, clear = Math.abs(r.x + r.dxd - S.x) > 1.6 || Math.abs(d) > 4;
+    if (r.bk && d > -0.7) { if (!r.go) { r.side = free(r.side) ? r.side : -r.side; r.x = S.x + r.side * 2.7; r.vx = 0; } r.go = true; r.bk = false; } else if (!r.bk && (d < -1.7 || (d < 0.4 && !clear && !r.friend))) { r.bk = true; r.go = false; }
+    const want = r.bk ? Math.min(d, -12.5) : d, step = want - r.dd; r.dd += Math.abs(step) < 0.02 ? step : cl(step, -15 * dt, 10 * dt); if (!r.bk && Math.abs(want - r.dd) < 0.05) r.go = false;
+    { const x = r.x - S.x, m = r.dd > -11.5 && r.dd < 2.2 ? 2.2 - Math.abs(x) : 0, w = m > 0 ? Math.sign(x || r.side || 1) * m : 0; r.dxd += (w - r.dxd) * (1 - Math.exp(-9 * dt)); }   // (and never less than 2.2 m beside him while he is level or coming past)
+    return S.s + r.dd; },
   cull(E) {
     const t = S.waterU.uT.value, fx = S.hoopFx, a = fx ? E.T - fx.t : 9;
     { const far = QL.level === 'low' ? 85 : 150; for (const q of S.small || []) q.o.visible = E.camera.position.distanceTo(q.c) - q.r < far; }
@@ -655,9 +639,12 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
   camera(E, rdt) {
     const { THREE } = E, P = S.path, portrait = innerHeight > innerWidth, p = S.ski.position;
     E.camera.up.set(0, 1, 0);
-    if (S.pod) { const c = S.pod.cam(); E.cam(c.pos, c.look, c.k, c.fov); E.focusAt = c.focus; E.focus = c.pos.distanceTo(c.focus); S.water.position.set(E.camera.position.x, 0, E.camera.position.z); return; }   // (the podium's camera move)
+    if (S.pod) return;   // (the podium moves the lens itself)
+    if (S.big.cut) { S.big.cut = false; E.snapCam(); } if (S.big.view) { const v = S.big.view; E.cam(v.p, v.l, 60, v.fov); E.focusAt = p; E.focus = v.p.distanceTo(p); S.camCut = true; return; }   // (a big moment: aq3big.js)
     const cs = window.JS_CAM != null ? window.JS_CAM : CAMSIDE; if (cs != null) { const a = S.ski.rotation.y + cs, v = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); E.cam(p.clone().addScaledVector(v, 3.2).setY(p.y + 1.0), p.clone().setY(p.y + 0.75), 30, 40); E.focusAt = p; E.focus = 3.2; S.water.position.set(p.x, 0, p.z); return; }   // (test: ?cam=side|front|back, close on the rider)
-    if (S.phase === 'menu') { const ang = E.T * 0.25 + 2.4; E.cam(new THREE.Vector3(p.x + Math.sin(ang) * 7, p.y + 2.2, p.z + Math.cos(ang) * 7), p.clone().setY(p.y + 0.8), 3, 52); E.focusAt = p; E.focus = 7;
+    if (S.phase === 'menu') { const flat = !portrait && innerHeight < 520; if (flat || !portrait) { const a = S.ski.rotation.y + 0.5 + 0.22 * Math.sin(E.T * 0.3), d = flat ? 4.4 : 5.4, q = new THREE.Vector3(p.x + Math.sin(a) * d, p.y + 1.35, p.z + Math.cos(a) * d), l = p.clone().setY(p.y + (flat ? 0.75 : 1.0)), rx = -Math.cos(a), rz = Math.sin(a), off = flat ? -1.35 : 0; q.x -= rx * -off; q.z -= rz * -off; l.x -= rx * -off; l.z -= rz * -off; E.cam(q, l, 3, 46); E.focusAt = p; E.focus = d;   /* (sideways he sits free on the left of the button) */
+      S.water.position.set(p.x, 0, p.z); S.water.rotation.y = 0; return; }
+      const ang = E.T * 0.25 + 2.4; E.cam(new THREE.Vector3(p.x + Math.sin(ang) * 7, p.y + 2.2, p.z + Math.cos(ang) * 7), p.clone().setY(p.y + 0.8), 3, 52); E.focusAt = p; E.focus = 7;
       S.water.position.set(p.x, 0, p.z); S.water.rotation.y = 0; return; }
 
     // the chase (22 Dec 2026: it looks into the bend early). It looks at the river 27 m ahead, near a ramp at the ramp itself, and swings out behind him most
@@ -668,15 +655,15 @@ export default QS.get('aqua') === 'old' ? (await import('./aqua1.js?v=1')).defau
     const aim = dl > 0 ? cl(dl + 3, 12, 27) : 14; S.cA = S.cA == null ? aim : S.cA + (aim - S.cA) * (1 - Math.exp(-3 * rdt));
     S.cT = (S.cT || 0) + ((S.turboT > 0 ? 1 : 0) - (S.cT || 0)) * (1 - Math.exp(-3 * rdt)); S.cP = S.cP == null ? ap : S.cP + (ap - S.cP) * (1 - Math.exp(-2.5 * rdt));
     const fr = P.frame(S.s, {}), f = P.frame(S.s + S.cA, {}), lat = portrait ? 0.86 : 0.7, cx = fr.x + fr.rx * S.x * lat, cz = fr.z + fr.rz * S.x * lat, tx = f.x + f.rx * S.x * 0.12, tz = f.z + f.rz * S.x * 0.12;
-    const D = (portrait ? 7.3 : 7.6) + S.cP * (portrait ? 1.1 : 0.8) + S.cT * 0.5, sw = portrait ? 0.72 : 0.5, aimY = Math.atan2(tx - cx, tz - cz), dy = wrap(aimY - fr.yaw), back = fr.yaw + dy * sw, foxUp = (portrait ? 1.6 : 1.0) * sstep(MID[0] - 14, MID[0] - 5, uc) * (1 - sstep(MID[0] + 6, MID[0] + 18, uc));
-    const hc = Math.max(0, p.y) * 0.87, px = cx - Math.sin(back) * D, pz = cz - Math.cos(back) * D, py = hc + (portrait ? 3.0 : 3.1) + 0.6 * S.cP + 0.2 * S.cT + foxUp;   // (20° or more down on him: lower, and the ski's wing hides his feet)
-    const fov = (portrait ? 65 : 58) + S.cP * (portrait ? 4 : 0) + S.cT * 5, tanV = Math.tan(E.camera.fov * Math.PI / 360), him = Math.atan2(p.x - px, p.z - pz), lim = Math.atan(0.55 * tanV * innerWidth / innerHeight), yaw = him - lim * Math.tanh(wrap(him - aimY) / lim);
+    const D = (portrait ? 7.3 : 6.9) + S.cP * (portrait ? 1.1 : 0.8) + S.cT * 0.5, sw = portrait ? 0.72 : 0.5, aimY = Math.atan2(tx - cx, tz - cz), dy = wrap(aimY - fr.yaw), back = fr.yaw + dy * sw, foxUp = (portrait ? 1.6 : 1.0) * sstep(MID[0] - 14, MID[0] - 5, uc) * (1 - sstep(MID[0] + 6, MID[0] + 18, uc));
+    const hc = Math.max(0, p.y) * 0.87, px = cx - Math.sin(back) * D, pz = cz - Math.cos(back) * D, py = hc + (portrait ? 3.0 : 2.85) + 0.6 * S.cP + 0.2 * S.cT + foxUp;   // (20° or more down on him: lower, and the ski's wing hides his feet)
+    const fov = (portrait ? 65 : 56) + S.cP * (portrait ? 4 : 0) + S.cT * 5, tanV = Math.tan(E.camera.fov * Math.PI / 360), him = Math.atan2(p.x - px, p.z - pz), lim = Math.atan(0.55 * tanV * innerWidth / innerHeight), yaw = him - lim * Math.tanh(wrap(him - aimY) / lim);
     const pitch = Math.tan(Math.atan(portrait ? 0.105 : 0.08)) + (S.air ? 0.02 : 0), r = -S.turn.k * 0.065;   // (it leans up to 3.7° into the turn with him)
     E.camera.up.set(Math.cos(yaw) * Math.sin(r), Math.cos(r), -Math.sin(yaw) * Math.sin(r));
     // (the finish: the same swing the other way, to his front quarter, on the side with more river)
-    const done = S.phase === 'done', st = S.phase === 'start' ? 1 - sstep(0.15, 2.1, E.T - S.startT) : done ? sstep(0, 1.5, E.T - S.doneT) : 0, sd = done && S.x > 2 ? -1 : 1, pos = new THREE.Vector3(px, py, pz), look = new THREE.Vector3(px + Math.sin(yaw) * 12, py - 12 * pitch, pz + Math.cos(yaw) * 12);
+    const done = S.phase === 'done', st = S.phase === 'start' ? 1 - sstep(0.15, 2.1, E.T - S.startT) : done ? 0.82 + 0.18 * sstep(0, 2.5, E.T - S.doneT) : 0, sd = done && S.x > 2 ? -1 : 1, pos = new THREE.Vector3(px, py, pz), look = new THREE.Vector3(px + Math.sin(yaw) * 12, py - 12 * pitch, pz + Math.cos(yaw) * 12);
     if (st > 0) { const a = back + Math.PI + sd * st * 2.3, d = D - st * (done ? 2.5 : 1.6); pos.set(p.x + (cx - p.x) * (1 - st) + Math.sin(a) * d, py - st * 1.1, p.z + (cz - p.z) * (1 - st) + Math.cos(a) * d); look.lerp(new THREE.Vector3(p.x, p.y + 0.9, p.z), sstep(0, 0.45, st)); }
-    E.cam(pos, look, 60, fov - (done ? st * 6 : 0));
+    E.cam(pos, look, 60, fov - (done ? st * 6 : 0) - (portrait ? 0 : st * 14));
     E.focusAt = p; E.focus = p.distanceTo(E.camera.position);
     // (the fox statue under jump 1: gone while he is in the air over it, back once it is behind the camera)
     if (S.foxM && !(S.warmN > 0)) { const op = S.phase === 'race' ? 1 - sstep(MID[0] - 13, MID[0] - 7.5, uc) * (1 - sstep(MID[0] + 16, MID[0] + 24, uc)) : 1; for (const F of S.foxM) { F.o.visible = op > 0.03; F.o.material = op < 1 ? F.m1 : F.m0; F.m1.opacity = op; } }
@@ -723,10 +710,12 @@ function putToySki(THREE, rider, toy, set) {
 const CAMSIDE = { side: Math.PI / 2, front: 0, back: Math.PI, q: Math.PI / 4 }[QS.get('cam')] ?? null, FOX_FILE = 'foxino-jetski' + (QL.level === 'low' ? '-m' : ''), FOX_ON = QS.get('rider') !== 'old', CLIP_TRICK_ROT = true, STEERS = new Set(['ride', 'ride_fast', 'turbo', 'look_back', 'land', 'takeoff', 'start_launch']);   // (CLIP_TRICK_ROT: the trick clips spin/flip rider and craft themselves)
 const ONCE = new Set(['start_launch', 'brake', 'cheer', 'takeoff', 'land', 'trick_superman', 'trick_nohander', 'trick_360', 'trick_backflip', 'wobble', 'splash_hit', 'look_back']);
 const TRICK_CLIP = { spin: 'trick_360', flip: 'trick_backflip', super: 'trick_superman', nohand: 'trick_nohander' };
+const bright = (root, k = 2) => root.traverse((o) => { if (o.isSkinnedMesh && o.material && o.material.map) o.material.color.setScalar(k); });   // (the riders' textures are dark beside the toy world)
 async function makeClipRider(E, url) {
   const { THREE } = E, g = await E.loadGLB(url); if (!g || !g.animations || g.animations.length < 8) return null;   // (no clips yet: the drawn Foxino rides)
   const sc = g.scene; sc.traverse((o) => { if (!o.isMesh) return; o.castShadow = !!o.isSkinnedMesh; if (!o.isSkinnedMesh) o.userData.noCast = true; else o.frustumCulled = false; o.receiveShadow = true; });
   sc.traverse((o) => { if (o.isMesh && o.material && o.material.map) o.material.map.colorSpace = THREE.SRGBColorSpace; });
+  if (/foxino-jetski/.test(url)) sc.traverse((o) => { if (o.isSkinnedMesh && o.material && o.material.map && /Body/.test(o.name)) o.material.map = purpleMap(THREE, o.material.map); });   // (his fur: the posters' deep purple)
   const names = new Set(g.animations.map((c) => c.name)), CL = names.has('carve_left') ? 'carve_left' : 'hard_turn_left', CR = names.has('carve_right') ? 'carve_right' : 'hard_turn_right';
   for (const c of g.animations) if (c.name === CL || c.name === CR) c.tracks = c.tracks.filter((t) => !/^trick\.quaternion$/.test(t.name));
   const mixer = new THREE.AnimationMixer(sc), acts = {}, W = {}; for (const c of g.animations) { const a = mixer.clipAction(c); if (ONCE.has(c.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } acts[c.name] = a; W[c.name] = 0; }
@@ -823,45 +812,19 @@ function snd(kind, vol = 1) {
     else if (kind === 'thunder') { noiseHit(SND.brown, 'lowpass', 260, 0.6, 2.2, 0.55 * vol, 0, 70); noiseHit(SND.brown, 'lowpass', 180, 0.6, 1.4, 0.35 * vol, 0.35, 60); } } catch (e) {}
 }
 function sndTick(E, rdt) {
-  if (!SND.ok || !AC) return; const on = AC.state === 'running' && !isMuted(); SND.master.gain.value = on ? 0.85 : 0; if (!on) return;
+  if (!SND.ok || !AC) return; const on = AC.state === 'running' && !isMuted(); SND.master.gain.value = on ? 0.85 : 0; if (!on) { try { const n = S.snd.nodes; if (n && isMuted()) n.out.gain.setTargetAtTime(0, S.snd.ctx.currentTime, 0.05); } catch (e) { /* no sound */ } return; }
   const k = 1 - Math.exp(-5 * rdt), to = (g, v) => { g.gain.value += (v - g.gain.value) * k; }, menu = S.phase === 'menu' || S.phase === 'start', done = S.phase === 'done';
-  const sp = menu ? 0 : cl(S.v / V_TURBO, 0, 1.1), rev = menu ? 0.05 : sp + (S.air ? 0.35 : 0) + (S.turboT > 0 ? 0.12 : 0) + (S.splashT > 0 ? -0.15 : 0), M = SND.eng;
+  const sp = menu ? 0 : cl(S.v / V_TURBO, 0, 1.1), slow = E.timeScale < 0.9 ? 0.55 : 1, rev = menu ? 0.05 : slow * sp + (S.air ? 0.35 * slow : 0) + (S.turboT > 0 ? 0.12 : 0) + (S.splashT > 0 ? -0.15 : 0), M = SND.eng;
   M.o1.frequency.value += (52 + 92 * rev - M.o1.frequency.value) * k; M.o2.frequency.value = M.o1.frequency.value * 0.5; M.ef.frequency.value += (320 + 1500 * rev - M.ef.frequency.value) * k;
   to(M.eg, menu ? 0.03 : done && E.T - S.doneT > 4 ? 0.025 : 0.05 + 0.05 * rev);
   to(SND.rush.g, menu || S.air ? 0 : 0.04 + 0.13 * sp); SND.rush.fl.frequency.value = 800 + 700 * sp;
+  { const tu = uOf(S.s), inT = !menu && !done ? sstep(86, 94, tu) * (1 - sstep(116, 122, tu)) : 0, fall = !menu && !done ? Math.max(sstep(300, 336, tu) * (1 - sstep(346, 372, tu)), inT * 0.6) : 0; to(SND.rain.g, 0.05 * fall + 0.03 * inT); SND.rain.fl.frequency.value = 2800 - 1700 * Math.max(fall, inT); }   // (the roar of the waterfall edge and of the wave over his head)
+  try { const n = S.snd.nodes, A2 = S.snd.ctx; if (n && A2 && !menu) { n.out.gain.setTargetAtTime(isMuted() ? 0 : 1, A2.currentTime, 0.05); n.leaves.gain.value = 0; } if (S.phase === 'race') { S.snd.music({ streak: S.streak, slow: E.timeScale, kmh: S.v * 3.6 * 0.95, ask: S.FA.open }); S.snd.crowd(cl(1 - (L - S.s) / 75, 0, 1) * 0.8); } } catch (e) { /* no sound */ }
   to(SND.sea.g, 0.05 + 0.06 * Math.min(1.3, S.amp));
-  const sec = menu ? 0 : secOf(S.s), storm = S.rain ? S.rain.material.opacity / 0.45 : 0, N = SND.next; to(SND.rain.g, storm * 0.06);
+  const sec = menu ? 0 : secOf(S.s), storm = S.rain ? S.rain.material.opacity / 0.45 : 0, N = SND.next;
   N.gull -= rdt; if (N.gull <= 0) { N.gull = 2.5 + Math.random() * 4; if (sec <= 3) { const f = 1700 + Math.random() * 500, v = 0.02 + Math.random() * 0.015; blip('sine', f, f * 0.62, 0.28, v); blip('sine', f * 0.9, f * 0.55, 0.32, v * 0.8, 0.32); } }
   N.drip -= rdt; if (N.drip <= 0) { N.drip = 0.5 + Math.random() * 1.3; if (false && !menu) { const f = 1200 + Math.random() * 900; blip('sine', f, f * 1.6, 0.07, 0.04); blip('sine', f, f * 1.6, 0.07, 0.015, 0.22); blip('sine', f, f * 1.6, 0.07, 0.006, 0.44); } }
 }
 // the spray: the level's share of the drops (a single drop comes with that chance)
-function spray(E, p, n, ...a) { n *= QL.fx; const k = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); if (k > 0) E.spray.emit(p, k, ...a); }
-let _c = null, _c2 = null, _c3 = null, _v = null;   // (scratch objects, made in build(): THREE comes from the engine)
-// the white wake: a ribbon through the craft's last ~1.6 s of positions at the stern, lying on the waves, widening and fading as it ages (one draw, 2×N triangles)
-function makeWake(THREE, scene, N, w0, w1, a0, life = 1.6) {
-  const pos = new Float32Array(N * 6), col = new Float32Array(N * 8).fill(1), idx = [], H = [];
-  for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.setIndex(idx);
-  const uv = new Float32Array(N * 4); for (let i = 0; i < N; i++) uv.set([0, i * 0.18, 1, i * 0.18], i * 4); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  const m = new THREE.MeshBasicMaterial({ map: foamTex(THREE), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.userData.noCast = true; mesh.renderOrder = 1; scene.add(mesh); let vOff = 0;
-  return { mesh, reset() { H.length = 0; },
-    update(t, x, z, rx, rz, on, hAt) {
-      const add = !H.length || H.length < 2 || Math.hypot(x - H[1].x, z - H[1].z) > 0.9, head = { x, z, rx, rz, on, t, id: add ? ++vOff : H[0].id };
-      if (add) H.unshift(head); else H[0] = head;   // (the head follows the stern; a new point every 0.9 m; each point keeps its own texture row, so the foam stays put on the water)
-      if (H.length > N) H.length = N;
-      for (let i = 0; i < N; i++) { const h = H[Math.min(i, H.length - 1)], age = Math.min(1, (t - h.t) / life), w = (w0 + (w1 - w0) * Math.sqrt(age)) / 2, y = hAt(h.x, h.z) + 0.05;
-        const al = i < H.length ? a0 * Math.min(1, h.on) * Math.pow(1 - age, 1.6) * (i === 0 ? 0 : i === 1 ? 0.5 : 1) * Math.min(1, (Math.min(H.length, N) - 1 - i) / 6) : 0,   /* (BUG 213: no hard start at the stern, the end tapers over its last 6 points) */ wk = w * Math.min(1.3, h.on || 1);
-        pos.set([h.x - h.rx * wk, y, h.z - h.rz * wk, h.x + h.rx * wk, y, h.z + h.rz * wk], i * 6); col[i * 8 + 3] = al; col[i * 8 + 7] = al; uv[i * 4 + 1] = uv[i * 4 + 3] = h.id * 0.12; }
-      g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true; g.attributes.uv.needsUpdate = true; } };
-}
-// the wake's foam: white blobs, densest along the middle and the two edges (the V of a wake), soft sides; tiles along the ribbon
-let FOAM = null;
-function foamTex(THREE) {
-  if (FOAM) return FOAM; const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'); g.clearRect(0, 0, 64, 128);
-  for (let i = 0; i < 260; i++) { const u = Math.random(), x = u * 64, edge = Math.max(Math.exp(-((u - 0.5) ** 2) / 0.012), 0.8 * Math.exp(-((u - 0.2) ** 2) / 0.004), 0.8 * Math.exp(-((u - 0.8) ** 2) / 0.004));
-    if (Math.random() > edge * 0.9 + 0.1) continue; const y = Math.random() * 128, r = 2 + Math.random() * 5; g.fillStyle = `rgba(255,255,255,${0.35 + 0.5 * Math.random()})`;
-    for (const dy of [-128, 0, 128]) { g.beginPath(); g.arc(x, y + dy, r, 0, 6.283); g.fill(); } }
-  g.globalCompositeOperation = 'destination-in'; const gr = g.createLinearGradient(0, 0, 64, 0); for (const [o, a] of [[0, 0], [0.3, 1], [0.7, 1], [1, 0]]) gr.addColorStop(o, `rgba(255,255,255,${a})`); g.fillStyle = gr; g.fillRect(0, 0, 64, 128); g.globalCompositeOperation = 'source-over';   // (BUG 213: the foam fades out towards the ribbon's sides: no ruler-straight edges)
-  FOAM = new THREE.CanvasTexture(c); FOAM.wrapT = THREE.RepeatWrapping; FOAM.colorSpace = THREE.SRGBColorSpace; return FOAM;
-}
+function spray(E, p, n, ...a) { n *= QL.fx; const k = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); if (k > 0) S.fx.spray(p, k, ...a); }
+let _c = null, _c2 = null, _c3 = null, _v = null, BEH = null, BLN = null;   // (scratch objects, made in build(): THREE comes from the engine)
