@@ -1,7 +1,7 @@
 """what stands on and behind the bowl: score board, floodlights, pennants, trees, hills, and Christmas: garlands, snow, snowman. l = 0 near, 1 light. All sizes for Coder 3's SIZES.md, version 1"""
 from tn_lib import *
 import tn_arena as TA
-from tn_props import bulb
+from tn_props import bulb, spark
 
 SCREEN = (5.0, 1.9)
 
@@ -40,6 +40,11 @@ def board(l=0):
         b.box((0, 0, zc), X, Y, Z, (-w - e, w + e), (.0, .26), (-h - e, h + e), 'ink2', tone=(1.7, 1, .7))
         for sx in (-1, 1):
             b.box((sx * 1.7, .1, 0), X, Y, Z, (-.1, .1), (-.1, .1), (0, FOOT_Z), 'vio', 'DT')
+            for i in range(5):
+                spark(b, (sx * (w + e / 2), -.012, zc - h + .1 + (2 * h - .2) * i / 4), -Y, .058, i)
+        for i in range(13):
+            for sz in (-1, 1):
+                spark(b, (-w + 2 * w * i / 12, -.012, zc + sz * (h + e / 2)), -Y, .058, i + (sz > 0))
     return b
 
 
@@ -135,9 +140,9 @@ def crown(b, c, r, l, g0, g1, eye=(0, -2, 3), n=None, sq=1.0):
     return b
 
 
-def trees(l=0):
-    """two rows of round crowns behind the deck, from his far left to his far right. Only what is above the stands"""
-    b = Bag()
+def trees(l=0, part='C'):
+    """two rows of round crowns behind the deck. Only what is above the stands. part: C the middle, L and R the rest (upright only the middle is in the picture)"""
+    B = dict(C=Bag(), L=Bag(), R=Bag())
     rnd = random.Random(8)
     for row, (rad, n, z, size) in enumerate(((19.4, 12, 5.7, 1.75), (24.0, 13, 7.2, 2.35))):
         for i in range(n):
@@ -145,12 +150,13 @@ def trees(l=0):
             r = size * rnd.uniform(.86, 1.14)
             p = V3((rad * math.sin(a) * 1.02, TA.C0 + rad * math.cos(a), z + rnd.uniform(-.35, .45)))
             g = (('tree1', 'tree2'), ('tree3', 'tree4'))[(i + row) % 2]
+            b = B['C' if abs(a) < math.radians(28) else 'L' if a < 0 else 'R']
             t = V3((math.cos(a), -math.sin(a), 0))
-            crown(b, p, r, l, *g, n=(18, 12)[l])
+            crown(b, p, r, l, *g, n=(18, 15)[l])
             if row == 0:                                            # smaller crowns lean on it
                 for q in (-1, 1) if l == 0 else (rnd.choice((-1, 1)),):
-                    crown(b, p + t * q * r * rnd.uniform(.72, .86) + Z * -r * rnd.uniform(.22, .42) - V3((math.sin(a), math.cos(a), 0)) * r * .30, r * rnd.uniform(.56, .68), l, *g, n=(14, 9)[l])
-    return b
+                    crown(b, p + t * q * r * rnd.uniform(.72, .86) + Z * -r * rnd.uniform(.22, .42) - V3((math.sin(a), math.cos(a), 0)) * r * .30, r * rnd.uniform(.56, .68), l, *g, n=(14, 11)[l])
+    return B[part]
 
 
 def hills(l=0):
@@ -181,15 +187,16 @@ def garland(b, pts, r=.12, n=6, seed=1, bulbs=6, front=-Y, snow=.0):
         a = min(int(t), k - 2)
         p = P[a].lerp(P[a + 1], t - a)
         g = f(p) if callable(f) else V3(f)
-        bulb(b, p + g * r * .82 + Z * r * (-.45 + .8 * h2(i, seed + 3)), g + Z * .15, .050, i, 4)
+        c = p + g * r * (.82 if n > 3 else .60) + Z * r * (1 if n > 3 else .5) * (-.45 + .8 * h2(i, seed + 3))
+        spark(b, c + g * .012, g + Z * .15, .050, i)
     return b
 
 
-def garland_ring(l=0):
-    """swags along the far rail and along both side rails: hung from post to post, every second lamp warm"""
+def garland_ring(l=0, part='far'):
+    """swags along the far rail (part far) or a side rail (L, R): hung from post to post, every second lamp warm"""
     b = Bag()
-    o, z = TA.BACK - .07, TA.RIM + TA.BH + .60
-    m = (6, 4)[l]
+    o, z = TA.BACK - (.07, .16)[l], TA.RIM + TA.BH + .60
+    m = (5, 4)[l]
 
     def swags(at, n, seed):
         for i in range(n):
@@ -199,13 +206,15 @@ def garland_ring(l=0):
                 q = at((i + t) / n)
                 pts.append(q.at(o, z - .34 * 4 * t * (1 - t) - .02))
             q = at((i + .5) / n)
-            garland(b, pts, .105, (5, 4)[l], seed + i, (5, 3)[l], -q.n)
+            garland(b, pts, .105, (5, 3)[l], seed + i, (5, 3)[l], -q.n)
             q = at(i / n)                                           # a bauble where two swags meet
-            ball(b, q.at(o - .05, z), .105, (8, 5)[l], (5, 3)[l], lambda p, nn, i, j, z=z: mix(col('coral', .70), 'coral', clamp(.5 + 5 * (p.z - z))), 'S')
+            ball(b, q.at(o - .05, z), .105, (7, 5)[l], (4, 2)[l], lambda p, nn, i, j, z=z: mix(col('coral', .70), 'coral', clamp(.5 + 5 * (p.z - z))), 'S')
     R_ = TA.R
     bow = lambda a: TA.St(R_ * math.sin(a), TA.C0 + R_ * math.cos(a), math.sin(a), math.cos(a), 0)
-    swags(lambda t: bow(math.radians(-90 + 180 * t)), 22, 1)
-    for sx in (-1, 1):
+    if part == 'far':
+        swags(lambda t: bow(math.radians(-90 + 180 * t)), 22, 1)
+    else:
+        sx = -1 if part == 'L' else 1
         swags(lambda t, sx=sx: TA.St(sx * TA.A, -TA.C0 + 2 * TA.C0 * t, sx, 0, 0), 6, 40 + sx * 9)
     return b
 
@@ -224,7 +233,7 @@ def snow_all(l=0):
             e = math.sin(math.pi * t) ** .55 if 0 < i < n else 0
             hh = h * e * (.8 + .4 * h2(i, L0))
             c, hw = (o0 + o1) / 2 + .02 * (h2(i, L0 + 7) - .5), (o1 - o0) / 2 * (.45 + .55 * e)
-            P.append([q.at(c + hw * u, z(c + hw * u) - .012 + hh * v) for u, v in ((-1, -.35), (-.86, .52), (-.30, 1), (.35, .96), (.88, .46), (1, -.35))])
+            P.append([q.at(c + hw * u, z(c + hw * u) - .012 + hh * v) for u, v in (((-1, -.35), (-.86, .52), (-.30, 1), (.35, .96), (.88, .46), (1, -.35)) if l == 0 else ((-1, -.35), (-.6, .85), (.5, .92), (1, -.35)))])
         b.sheet(P, lambda p, nn, i, j: mix('snow_d', 'snow', clamp(.35 + .75 * nn.z)), Z, 'W')
     full = TA.loop(.30)
     full += full[:1]
@@ -243,18 +252,18 @@ def snow_all(l=0):
     d, end = .4, math.pi * TA.R + 2 * TA.C0 + math.radians(88 - TA.WING) * TA.R                          # wall: the far bend and his right side; then the left side
     while d < end - 1:
         L = rnd.uniform(1.0, 3.0)
-        cushion(walk, d, min(d + L, end), e - .035, e + .185, top, .050, (.30, .7)[l])
+        cushion(walk, d, min(d + L, end), e - .035, e + .185, top, .050, (.32, 1.0)[l])
         d += L + rnd.uniform(.25, 1.3)
     d = D[-1] - 2 * TA.C0 - math.radians(86 - TA.WING) * TA.R
     while d < D[-1] - 1:
         L = rnd.uniform(1.0, 2.6)
-        cushion(walk, d, min(d + L, D[-1] - .1), e - .035, e + .185, top, .050, (.30, .7)[l])
+        cushion(walk, d, min(d + L, D[-1] - .1), e - .035, e + .185, top, .050, (.32, 1.0)[l])
         d += L + rnd.uniform(.3, 1.3)
     o, zt = TA.BACK, TA.RIM + TA.BH + .52                            # the far rail
     d = .3
     while d < math.pi * TA.R - .6:
         L = rnd.uniform(.7, 1.7)
-        cushion(walk, d, min(d + L, math.pi * TA.R - .1), o - .02, o + .21, lambda x: zt + .124 - .5 * max(0, abs(x - o - .09) - .05) ** 1.4, .060, (.22, .5)[l])
+        cushion(walk, d, min(d + L, math.pi * TA.R - .1), o - .02, o + .21, lambda x: zt + .124 - .5 * max(0, abs(x - o - .09) - .05) ** 1.4, .060, (.25, .8)[l])
         d += L + rnd.uniform(.12, .6)
     return b
 
@@ -262,13 +271,13 @@ def snow_all(l=0):
 def snowman(l=0):
     """1.25 m, with a head band and a small racket: the third fan"""
     b = Bag()
-    n, k = ((18, 11), (9, 6))[l]
+    n, k = ((18, 11), (10, 6))[l]
     f = lambda z0, r: (lambda p, nn, i, j: mix('snow_d', 'snow', clamp(.50 + .62 * nn.z + .12 * (p.z - z0) / r)))
     ball(b, (0, 0, .33), .40, n, k, f(.33, .4), 'W', .88)
     ball(b, (0, 0, .86), .285, n, k, f(.86, .28), 'W', .95)
-    b.lathe([(.215, .945), (.268, .960), (.276, .992), (.238, 1.02), (.18, 1.02)] if l == 0 else [(.268, .945), (.268, 1.0), (.20, 1.03)], n, ['lilac', 'white', 'white', 'lilac', 'lilac'] if l == 0 else 'white')          # head band
+    b.lathe([(.255, .940), (.279, .950), (.272, .996), (.255, 1.016), (.225, 1.016)] if l == 0 else [(.268, .945), (.268, 1.0), (.20, 1.03)], n, ['lilac', 'white', 'white', 'lilac', 'lilac'] if l == 0 else 'white')          # head band
     if l == 0:
-        b.lathe([(.277, .972), (.282, .977), (.281, .990), (.272, .995)], n, 'vio')
+        b.lathe([(.272, .962), (.283, .966), (.281, .980), (.268, .985)], n, 'vio')
     nose = V3((0, -.27, .86))
     b.lathe([(.045, 0), (.040, .05), (.022, .16), (.004, .21)] if l == 0 else [(.045, 0), (.004, .21)], 10 if l == 0 else 5, ['orange_d', 'orange', 'orange', 'orange_l'] if l == 0 else 'orange', nose, V3((0, -1, -.06)))
     for sx in (-1, 1):                                              # eyes, smile, buttons
@@ -281,15 +290,20 @@ def snowman(l=0):
         ball(b, (0, -r + .012, z), .032, (8, 5)[l], (6, 3)[l], 'vio', 'S')
     # a scarf
     b.lathe([(.20, .575), (.265, .585), (.285, .625), (.265, .665), (.20, .672)] if l == 0 else [(.20, .57), (.275, .59), (.275, .65), (.20, .675)], n, ['orange_d', 'orange', 'orange', 'orange_l', 'orange'] if l == 0 else 'orange', m='C')
-    rbox(b, (.13, -.285, .62), V3((1, .25, 0)).normalized(), V3((-.25, 1, 0)).normalized(), Z, (-.055, .055), (-.085, -.035), (-.30, .02), .02, grad('orange', 'orange', 'orange_d', .3, .64), 'C')
+    rbox(b, (.13, -.262, .62), V3((1, .35, 0)).normalized(), V3((-.35, 1, -.10)).normalized(), V3((0, .10, 1)).normalized(), (-.055, .055), (-.075, .035), (-.27, .030), .02, grad('orange', 'orange', 'orange_d', .3, .64), 'C')
     # arms of wood; the right one holds a racket up
     tube(b, [(-.25, 0, .55), (-.42, -.05, .66), (-.55, -.08, .80)], [.028, .022, .018], (6, 4)[l], 'wood_d', ends='or')
     tube(b, [(.27, 0, .52), (.44, -.06, .50), (.58, -.10, .62)], [.028, .022, .018], (6, 4)[l], 'wood_d', ends='or')
-    import tn_hand as TH
-    r = TH.racket(1)
     M = Matrix.Translation((-.55, -.08, .80)) @ Matrix.Rotation(-.30, 4, 'Y')
-    q = Bag().add(r, M)
-    b.add(q)
+    if l == 0:
+        import tn_hand as TH
+        b.add(TH.racket(1), M)
+    else:                                                           # far away: a hoop and a stick
+        r = Bag()
+        P = [V3((.118 * math.sin(math.tau * i / 9), 0, .367 + .148 * math.cos(math.tau * i / 9))) for i in range(9)]
+        tube(r, P, .018, 3, 'vio', close=True)
+        r.beam((0, 0, -.09), (0, 0, .23), .035, .035, 'orange', up=Y, skip='FB')
+        b.add(r, M)
     return b
 
 

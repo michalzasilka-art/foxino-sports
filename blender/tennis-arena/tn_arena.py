@@ -404,7 +404,7 @@ FAR_AISLES, NEAR_AISLES = (-67, -23, 23, 67), (-24, 24)
 
 def pieces(l=0):
     """name -> Bag, all of them at their place"""
-    sb, sw = ((.80, .62), (1.75, 1.2))[l]                          # step round the bends: rows, wall
+    sb, sw = ((.80, .78), (1.75, 1.3))[l]                          # step round the bends: rows, wall
     out = {}
     out['Court'] = court(Bag(), l)
     cut = out['Cut'] = Bag()                                        # closes the side stands and the wall when the near end is hidden

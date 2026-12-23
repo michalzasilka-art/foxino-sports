@@ -31,11 +31,11 @@ def net(l=0, cell=.145, w=.0085):
     zb = .035
     top = lambda x: topline(x) - .085
     n = round(2 * e / cell / (1 if l == 0 else 2))
-    sag = lambda x, z: .022 * math.cos(math.pi * x / (2 * NET_X)) * clamp(min(z - zb, 2 * .36 - z) / (.36 - zb))      # hangs a little towards Rob
+    sag = lambda x, z: 0.0
     for i in range(1, n):
         x = -e + 2 * e * i / n
         k = w if l == 0 else w * 1.6
-        zs = [zb, .36, top(x)] if l == 0 else [zb, top(x)]
+        zs = [zb, top(x)]
         for z0, z1 in zip(zs, zs[1:]):
             for s in (-1, 1):
                 b.quad([(x - k, sag(x, z0), z0), (x + k, sag(x, z0), z0), (x + k, sag(x, z1), z1), (x - k, sag(x, z1), z1)], 'net', (0, s, 0))
@@ -235,6 +235,16 @@ def basket(l=0):
     if l == 2:
         b.lathe([(.25, .05), (.36, .80), (.2, .92), (0, .98)], n, ['wall', 'vio', 'lime', 'lime'])
         return b
+    if l == 1:
+        b.lathe([(0, .30), (.235, .30), (.335, .75), (.375, .77), (.36, .81), (.20, .84), (0, .87)], 10, ['wall_d', 'wall_d', 'vio', 'cap', 'cap', 'lime_d', 'lime_d'])
+        b.lathe([(.262, .44), (.300, .47), (.312, .52), (.288, .55)], 10, 'orange')
+        for i in range(3):
+            a = math.tau * (i + .25) / 3
+            d = V3((math.cos(a), math.sin(a), 0))
+            tube(b, [d * .20 + Z * .32, d * .31 + Z * .03], .034, 4, 'ink2', ends='oo')
+        for x, y in [(0, 0)] + [(.185 * math.cos(q), .185 * math.sin(q)) for q in [math.tau * i / 5 for i in range(5)]]:
+            hemi(b, (x, y, .93 if x == y == 0 else .845), .125, 6, 2)
+        return b
     b.lathe([(.0, .30), (.23, .30), (.25, .33), (.335, .75)], n, f)
     b.lathe([(.328, .742), (.372, .745), (.385, .775), (.372, .805), (.335, .81), (.315, .79), (.30, .70)], n, ['cap_d', 'cap_d', 'cap', 'cap', 'cap', 'cap_d', 'wall'], turn=True)
     for z, r in ((.45, .273), (.60, .305)):                        # two orange hoops laid round it
@@ -248,10 +258,9 @@ def basket(l=0):
         b.lathe([(0, -.04), (.055, -.036), (.066, -.022), (.066, .022), (.055, .036), (0, .04)] if l == 0 else [(0, -.035), (.066, -.02), (.066, .02), (0, .035)], 12 if l == 0 else 6, ['orange', 'ink2', 'ink2', 'ink2', 'ink2', 'orange'] if l == 0 else 'ink2', c, t)
     r = .10                                                         # the balls: a hill, only what looks out
     R1 = [(0, 0, .935)] + [(.172 * math.cos(a), .172 * math.sin(a), .87) for a in [math.tau * i / 6 + .2 for i in range(6)]]
-    if l == 0:
-        R1 += [(.235 * math.cos(a), .235 * math.sin(a), .775) for a in [math.tau * (i + .3) / 9 for i in range(9)]]
+    R1 += [(.235 * math.cos(a), .235 * math.sin(a), .775) for a in [math.tau * (i + .3) / 9 for i in range(9)]]
     for x, y, z in R1:
-        hemi(b, (x, y, z), r if l == 0 else .125, 8 if l == 0 else 5, 3 if l == 0 else 2)
+        hemi(b, (x, y, z), r, *((11, 4) if z > .8 else (9, 3)))
     b.lathe([(.318, .765), (.20, .80), (0, .86)], n, 'lime_d')
     return b
 
@@ -260,6 +269,16 @@ def hemi(b, c, r, n, k):
     c = V3(c)
     pr = [(max(1e-4, r * math.sin(t)), r * math.cos(t)) for t in [math.pi * .62 * (1 - i / k) for i in range(k + 1)]]
     b.lathe(pr, n, lambda p, nn, i, j: mix('lime_d', 'lime', clamp(.55 + (p.z - c.z) / r * .7)), c)
+    return b
+
+
+def spark(b, p, n, r, k=0):
+    """a lamp far away: one small bright face that looks along n"""
+    p, n = V3(p), V3(n).normalized()
+    u = Z.cross(n).normalized()
+    v = n.cross(u)
+    c = ('lamp', 'lampg')[k % 2]
+    b.quad([p + u * r, p + v * r, p - u * r, p - v * r], c, n, 'G')
     return b
 
 
@@ -314,7 +333,7 @@ def tree(l=0, H=4.6):
         def g(p, nn, i, j):
             tip = j % 2 == 0
             if l:
-                return mix('green_l', 'snow', .55) if i == 0 else 'green'
+                return mix('green_l', 'snow', .26) if i == 0 else 'green'
             if i == 0:
                 return mix('green_l', 'snow', .92 if tip else .12)
             if i == 1:
@@ -333,11 +352,14 @@ def tree(l=0, H=4.6):
                 c = ('orange', 'coral', 'lilac', 'cap')[(j + t) % 4]
                 p = V3((math.cos(a) * r * .84, math.sin(a) * r * .84, zl + dz * .06))
                 if l == 0:
-                    ball(b, p, .098 - .006 * t, 8, 5, lambda v, nn, i_, j_, c=c, p=p: mix(col(c, .72), c, clamp(.5 + 5 * (v.z - p.z))), 'S')
-                    a2 = a + math.pi / m
-                    ball(b, (math.cos(a2) * r * .665, math.sin(a2) * r * .665, zl + dz * .27), .046, 5, 3, 'lampg', 'G')
+                    ball(b, p, .098 - .006 * t, 7, 4, lambda v, nn, i_, j_, c=c, p=p: mix(col(c, .72), c, clamp(.5 + 5 * (v.z - p.z))), 'S')
+                    a2 = math.tau * (round((a + math.pi / m) / math.tau * n - ph) + ph) / n           # on the ridge of a branch
+                    spark(b, (math.cos(a2) * r * .713, math.sin(a2) * r * .713, zl + dz * .27), (math.cos(a2), math.sin(a2), .5), .050, j)
                 else:
                     ball(b, p, .11, 5, 3, c)
+                    a2 = math.tau * (round((a + math.pi / m) / math.tau * n - ph) + ph) / n
+                    q = r * .94 * (1 - (.27 * dz + .06) / (dz + .06)) + .006
+                    spark(b, (math.cos(a2) * q, math.sin(a2) * q, zl + dz * .27), (math.cos(a2), math.sin(a2), .5), .055, j)
     s, c = .34, V3((0, 0, H + .18))                                 # the star: thick, five points, both sides
     P = [c + V3((math.sin(math.tau * i / 10), 0, math.cos(math.tau * i / 10))) * (s if i % 2 == 0 else s * .46) for i in range(10)]
     for sg in (-1, 1):

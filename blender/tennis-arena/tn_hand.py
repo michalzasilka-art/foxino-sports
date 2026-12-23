@@ -32,9 +32,9 @@ def racket(l=0):
     zn = RK['neck']
     for sx in (-1, 1):                                              # the throat: two arms into the handle
         a = math.radians(149)
-        p1 = V3((sx * math.sin(a) * (ax + .008), 0, C + math.cos(a) * (az + .008)))
+        p1 = V3((sx * math.sin(a) * (ax + .0005), 0, C + math.cos(a) * (az + .0005)))
         pts = [p1, V3((sx * .037, 0, .188)), V3((sx * .018, 0, .148)), V3((sx * .009, 0, zn + .005))]
-        tube(b, pts if l == 0 else [pts[0], pts[3]], [.0130, .0122, .0122, .0130] if l == 0 else .0135, (6, 4)[l], lambda p, nn, i, j: tone(nn), 'A', ends='oo', up=Y)
+        tube(b, pts if l == 0 else [pts[0], pts[3]], [.0108, .0122, .0122, .0130] if l == 0 else .0120, (6, 4)[l], lambda p, nn, i, j: tone(nn), 'A', ends='oo', up=Y)
     N = (8, 6)[l]                                                  # the handle: a collar, the wound grip, a thick round end
     ze = RK['end']
     if l == 0:
@@ -73,24 +73,36 @@ def string(b, p, q, w, u):
 def tball(l=0, r=.11):
     """felt ball; its white seam is a low rib that follows the real curve"""
     b = Bag()
-    n, k = ((14, 9), (8, 5))[l]
+    n, k = ((20, 13), (8, 5))[l]
     ball(b, (0, 0, 0), r, n, k, lambda p, nn, i, j: mix('lime_d', 'lime', clamp(.74 + .5 * p.z / r)), 'C')
     if l == 0:
-        m = 30
+        m = 40
         a_, b_, c_ = .75, .25, 2 * math.sqrt(.1875)
         P = [V3((a_ * math.cos(t) + b_ * math.cos(3 * t), a_ * math.sin(t) - b_ * math.sin(3 * t), c_ * math.sin(2 * t))).normalized() for t in [math.tau * i / m for i in range(m)]]
-        w, h = .115, 1.035
+        w, h = .105, 1.024
         rows = []
         for i in range(m):
             p, t = P[i], (P[(i + 1) % m] - P[(i - 1) % m]).normalized()
             s = p.cross(t).normalized()
-            rows.append([(p + s * w).normalized() * r * .955, p * r * h, (p - s * w).normalized() * r * .955])
+            rows.append([(p + s * w).normalized() * r * 1.003, p * r * h, (p - s * w).normalized() * r * 1.003])
         for i in range(m):
             o = rows[(i + 1) % m]
             for j in range(2):
                 q = [rows[i][j], o[j], o[j + 1], rows[i][j + 1]]
                 b.quad(q, 'cap', q[0] + q[2], 'C', [v.normalized() for v in q])
     return b
+
+
+def curve(P, k):
+    """k points for each piece of a soft line through P"""
+    Q = [P[0]] + P + [P[-1]]
+    out = []
+    for i in range(1, len(Q) - 2):
+        a, b, c, d = Q[i - 1:i + 3]
+        for j in range(k):
+            t = j / k
+            out.append(.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return out + [P[-1]]
 
 
 def cup(l=0):
@@ -109,14 +121,18 @@ def cup(l=0):
     b.lathe(body, n, g(.25, .80), m='L')
     for sx in (-1, 1):
         pts = [(sx * .205, 0, .715), (sx * .265, 0, .742), (sx * .325, 0, .715), (sx * .345, 0, .645), (sx * .318, 0, .565), (sx * .262, 0, .515), (sx * .205, 0, .505), (sx * .165, 0, .530)]
-        tube(b, pts if l == 0 else pts[::2] + pts[-1:] if l == 1 else [pts[0], pts[3], pts[7]], [.017, .020, .022, .022, .022, .020, .018, .017] if l == 0 else .021, (10, 6, 4)[l], g(.45, .78), 'L', ends='oo')
+        if l == 0:                                                  # a round bow, no corners
+            pts = curve([V3(p) for p in pts], 2)
+        tube(b, pts if l == 0 else pts[::2] + pts[-1:] if l == 1 else [pts[0], pts[3], pts[7]], [.017, .0185, .020] + [.022] * 7 + [.021, .020, .019, .018, .017] if l == 0 else .021, (9, 6, 4)[l], g(.45, .78), 'L', ends='oo')
         if l == 0:
             ball(b, (sx * .325, 0, .735), .027, 10, 6, g(.70, .76), 'L')
     if l < 2:                                                       # a ball in relief on both sides of the bowl
         for sg in (-1, 1):
-            c = V3((0, sg * .190, .655))
-            prof = [(.078, -.05), (.078, .014), (.062, .030), (.034, .040), (0, .043)] if l == 0 else [(.075, -.05), (.06, .03), (0, .043)]
-            b.lathe(prof, 18 if l == 0 else 8, lambda p, nn, i, j: mix('lime_d', 'lime', clamp(.75 + 4 * (p.z - .655))), c, Y * sg, 'S')
+            c = V3((0, sg * .205, .655))
+            d = V3((0, sg, -.142)).normalized()                     # it follows the bowl's wall and never looks through it
+            v = d.cross(X) * sg
+            prof = [(.078, -.0115), (.078, .004), (.062, .018), (.034, .028), (0, .031)] if l == 0 else [(.075, -.011), (.06, .018), (0, .031)]
+            b.lathe(prof, 18 if l == 0 else 8, lambda p, nn, i, j: mix('lime_d', 'lime', clamp(.75 + 4 * (p.z - .655))), c, d, 'S')
             if l == 0:
                 for s2 in (-1, 1):
                     R_ = []
@@ -124,7 +140,7 @@ def cup(l=0):
                         a = -.80 + 1.6 * t / 8
                         x, z = s2 * (.098 - .070 * math.cos(a)), .080 * math.sin(a)
                         rr = math.hypot(x, z)
-                        y = .014 + .029 * max(0, 1 - (rr / .078) ** 2) ** .5
-                        R_.append(V3((x, sg * (.190 + y), .655 + z)))
+                        y = .004 + .027 * max(0, 1 - (rr / .078) ** 2) ** .5
+                        R_.append(c + X * x + v * z + d * y)
                     tube(b, R_, .0055, 5, 'cap', 'S', ends='rr')
     return b
