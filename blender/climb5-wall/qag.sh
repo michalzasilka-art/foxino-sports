@@ -1,0 +1,6 @@
+#!/bin/sh
+# sh qag.sh [wall-2 wall-3 ..]      F's asset check (qa.py) of the plain walls in Blender G's own folder, one line for each fault
+cd "$(dirname "$0")"; O="C:/Users/micha/Pictures/Claude Folder/Blender Lanes/work/g-tmp/wall"
+SPLIT=1 LONG=90000 "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P qa.py -- "$O" $@ </dev/null 2>&1 | grep QA > "$O/../qa.txt"
+node -e "
+const t=require('fs').readFileSync(process.argv[1],'utf8');console.log((t.match(/QAW.*/g)||[]).join('\n'));for(const l of t.split('\n').filter(x=>/^QA /.test(x))){const e=l.match(/errors \d+ (\[.*?\]) \| z-/);let L=[];try{L=e?JSON.parse(e[1]):[]}catch(x){console.log('cut off')}const g=(k)=>L.filter(x=>k.test(x));console.log(l.slice(0,16),L.length,'errors: z-fighting',g(/z-f/).length,'floating leaves',g(/float.*Leaf/).length,'other',g(/^(?!z-f|float.*Leaf)/).length);for(const x of [...g(/z-f/),...g(/^(?!z-f|float.*Leaf)/),...g(/float.*Leaf/).slice(0,6)].slice(0,40)) console.log('  ',x.slice(0,220));for(const m of l.matchAll(/'(W\d_\d+_\w+)[^']*': \{'faces_against_normals': (\d+), 'empty': (\d+)/g)) if(!/Leaf/.test(m[1])) console.log('   against normals',m[1],m[2],'empty',m[3])}" "$O/../qa.txt"
