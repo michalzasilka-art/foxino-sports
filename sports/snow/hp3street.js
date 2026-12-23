@@ -4,7 +4,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { ULTRA, load as loadU } from '/sports/ultra.js?v=1';
+import { ULTRA, load as loadU } from '/sports/ultra.js?v=2';
 
 const V = 2;
 // chunk: [origin s, from s, to s] and what stands in it (written by pack.cjs from street.py)

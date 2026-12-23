@@ -12,13 +12,13 @@ import { makeToyFx } from '../toy/toyfx.js?v=5';
 import { makeFastAsk } from '../toy/toyask.js?v=3';
 import { makePodium } from '../toy/toypodium.js?v=3';
 import { nameHTML, nameReady } from '../toy/toyname.js?v=1';
-import { mountQuality } from '../quality-ui.js?v=1';
+import { mountQuality } from '../quality-ui.js?v=4';
 import { QL } from '../perf.js?v=4';
 import { MP } from '../mp.js?v=3';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { makeStadium } from '../toy/toystad.js?v=1';
 import { makeCourt, C } from './tennis2world.js?v=5';
-import { makeFox, makeRobot, useRacket } from './tennis2fig.js?v=5';
+import { makeFox, makeRobot, useRacket } from './tennis2fig.js?v=9';
 import { course, timeLeft } from './tennis2move.js?v=1';
 
 const $ = (id) => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, rand = (a, b) => a + Math.random() * (b - a);
@@ -60,7 +60,7 @@ const scoreBoard = (d) => { UI.score(d); if (d) CT.board({ me: COURT.names.a, hi
 
 // ---------- the players
 const P = { a: null, b: null }, side = (w) => (w === 'a' ? 1 : -1), other = (w) => (w === 'a' ? 'b' : 'a'), BODY = {};   // (a = you, near, looking toward -z; b = the far one)
-async function setOpponent(kind) { if (kind === 'fox' && !BODY.friend) BODY.friend = await makeFox({ E, low, kit: 'orange' }); if (kind === 'rob' && !BODY.rob) BODY.rob = await makeRobot({ E, low, gltf: GL }); for (const k of ['rob', 'friend']) if (BODY[k]) BODY[k].root.visible = BODY[k].racket.visible = false; const f = kind === 'fox' ? BODY.friend : BODY.rob; f.root.visible = true; P.b.f = f; P.b.kind = kind; f.root.rotation.y = 0; }
+async function setOpponent(kind) { if (kind === 'fox' && !BODY.friend) BODY.friend = await makeFox({ E, low, kit: 'orange', far: true }); if (kind === 'rob' && !BODY.rob) BODY.rob = await makeRobot({ E, low, gltf: GL }); for (const k of ['rob', 'friend']) if (BODY[k]) BODY[k].root.visible = BODY[k].racket.visible = false; const f = kind === 'fox' ? BODY.friend : BODY.rob; f.root.visible = true; P.b.f = f; P.b.kind = kind; f.root.rotation.y = 0; }
 const mk = (w) => ({ w, f: null, x: 0, z: side(w) * C.BASE, tx: 0, tz: side(w) * C.BASE, vx: 0, vz: 0, mood: '', stroke: 'fore', yaw: 0, hold: false });
 // the world place of the strings at the hit, for a player standing at (0, 0) and looking over the net
 const reach = (w, n) => { const p = P[w].f.hit(n).p, s = side(w), y = P[w].yaw, x = p.x * Math.cos(y) + p.z * Math.sin(y), z = -p.x * Math.sin(y) + p.z * Math.cos(y); return V(-x * s, p.y, -z * s); };

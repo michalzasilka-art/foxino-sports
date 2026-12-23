@@ -7,7 +7,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { applyToy, toyMaterial } from '../toy/toykit.js?v=4';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { ULTRA, load as loadU } from '/sports/ultra.js?v=1';
+import { ULTRA, load as loadU } from '/sports/ultra.js?v=2';
 
 const V = 5, DIR = 'models/hp3/';
 const AT = { 'ice-fall': { s: 455.4, d: 13.2, turn: 180 } };   // (the frozen waterfall comes over the wall he flies at, where the side lens looks: at its first place on his left no lens ever sees it)

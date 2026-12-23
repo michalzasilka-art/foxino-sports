@@ -133,10 +133,6 @@
   "T": 1.16,
   "loop": 0
  },
- "win": {
-  "T": 2.2,
-  "loop": 1
- },
  "sad": {
   "T": 2.2,
   "loop": 1
@@ -149,16 +145,20 @@
   "T": 1.0,
   "loop": 1
  },
- "wait_back": {
+ "load_fore": {
   "T": 1.0,
   "loop": 1
  },
- "load_fore": {
+ "wait_back": {
   "T": 1.0,
   "loop": 1
  },
  "load_back": {
   "T": 1.0,
+  "loop": 1
+ },
+ "win": {
+  "T": 2.2,
   "loop": 1
  }
 }
