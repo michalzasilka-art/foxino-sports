@@ -3,7 +3,7 @@
 import * as THREE from './lib/three.module.min.js';
 import * as C from './pk2cam.js?v=1';
 import { HIT, reachOf } from './pk2act.js?v=3';
-import { diveRoot } from './foxmoves.js?v=4';
+import { diveRoot } from './foxmoves.js?v=5';
 
 const V = THREE.Vector3, G = C.G, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, out = (t) => 1 - (1 - cl(t)) ** 2.2, mix = (a, b, t) => a + (b - a) * t, D2 = 180 / Math.PI, sg = (x) => (x < 0 ? -1 : 1);
 
