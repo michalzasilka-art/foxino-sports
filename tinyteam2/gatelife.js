@@ -12,7 +12,7 @@ export function gateLife(root, { seed = Math.random() * 9 } = {}) {
   const far = /far/.test(root.name) ? 'far-' : '', get = (n) => root.getObjectByName('gate-' + far + n), rest = new Map(), keep = (o) => { if (o) rest.set(o, { p: o.position.clone(), r: o.rotation.clone(), s: o.scale.clone() }); return o; };
   const shapes = (o) => { const L = []; if (o) o.traverse((m) => { if (m.morphTargetInfluences) L.push([m.morphTargetInfluences, (m.morphTargetDictionary || {}).open ?? 0, (m.morphTargetDictionary || {}).squeeze ?? 1]); }); return L; };
   const doors = [1, 2, 3].map((n, i) => ({ i, lids: [...shapes(get(`door-${n}-upper`)), ...shapes(get(`door-${n}-lower`))], sign: keep(get('sign-' + n)), x: get('door-' + n) ? get('door-' + n).position.x : 2.5 * (1 - i), open: spring(13, 0.42), sq: spring(30, 0.5), y: spring(17, 0.3), nod: spring(16, 0.35), tilt: spring(12, 0.4), hop: 0, vh: 0, near: 0 }));
-  const eyes = [1, 2].map((n, i) => ({ s: i ? -1 : 1, stalk: keep(get('stalk-' + n)), eye: keep(get('eye-' + n)), up: keep(get(`eye-${n}-upper`)), low: keep(get(`eye-${n}-lower`)), fx: spring(10, 0.3), fz: spring(10, 0.3), tall: spring(16, 0.3, 1), yaw: spring(22, 0.75), pit: spring(22, 0.75), u: spring(34, 0.9, -52), l: spring(30, 0.8, 0), blink: 1 + i })).filter((e) => e.stalk && e.eye);
+  const eyes = [1, 2].map((n, i) => ({ s: i ? -1 : 1, stalk: keep(get('stalk-' + n)), eye: keep(get('eye-' + n)), up: keep(get(`eye-${n}-upper`)), low: keep(get(`eye-${n}-lower`)), fx: spring(15, 0.6), fz: spring(10, 0.3), tall: spring(16, 0.3, 1), yaw: spring(22, 0.75), pit: spring(22, 0.75), u: spring(34, 0.9, -52), l: spring(30, 0.8, 0), blink: 1 + i })).filter((e) => e.stalk && e.eye);
   let mood = 'sleep', t = 0, clock = seed, at = 0, won = -1, was = '', v3 = null;
   const set = (m) => { mood = m; t = 0; };
   const L = {
@@ -44,12 +44,12 @@ export function gateLife(root, { seed = Math.random() * 9 } = {}) {
         if (mood === 'sleep') { const peep = who && best < 9 ? 1 : 0; up = peep ? -26 : -50 + 4 * Math.sin(clock * 1.4 + e.s); low = peep ? 0 : 8; fx = -7 + 2 * Math.sin(clock * 1.4); if (peep) see(who.gx, who.gy + 1.1, who.gz); }
         else { if (who) see(who.gx, who.gy + 1.1, who.gz); if (mood === 'wake' && who) { up = -4; fx = 5; }
           if (mood === 'wake' && who && doors.some((d) => d.near > 0.5) && best < 5) { up = 0; tall = 1.07; }   // (he stands before a door: they hold their breath)
-          if (mood === 'right') { const k = sm(t / 0.12) * sm((2.4 - t) / 0.4), a = t * 13 + (e.s > 0 ? 0 : Math.PI); low = 22 * k; up = -6 * k; fz = 17 * k * Math.sin(a); fx = 6 * k * Math.sin(a * 2); tall = 1 + 0.13 * k * Math.abs(Math.sin(a)); if (t < 0.5) see(doors[at].x, 1.2, 0.0001 - 0.6); }
+          if (mood === 'right') { const k = sm(t / 0.12) * sm((2.4 - t) / 0.4), a = t * 11 + (e.s > 0 ? 0 : Math.PI / 2); low = 24 * k; up = 0; const u = sm((t - 0.1) / 0.16) * k; fz = 24 * u * Math.sin(a); fx = 5 + 47 * k; tall = 1 + u * (0.16 + 0.32 * Math.abs(Math.cos(a)));   /* (out towards him: between two signs there is no room for an eye) */ e.blink = Math.max(e.blink, 0.3); if (t < 0.4) see(doors[at].x, 1.2, 0.0001 - 0.6); }
           if (mood === 'wrong') { const k = sm(t / 0.08) * sm((1.3 - t) / 0.3); up = -30 * k; low = 0; ty = ty * (1 - k) + 40 * k * Math.sin(t * 17 + 0.4); fz = 7 * k * Math.sin(t * 17); tall = 1 - 0.05 * k; fx = -4 * k; }
           if (mood === 'open') { low = 14; up = -4; }
           e.blink -= dt; if (e.blink < 0.13 && mood !== 'wrong') { up = -58; low = Math.max(low, 6); } if (e.blink < 0) e.blink = 1.6 + 2.6 * Math.abs(Math.sin(clock * 7.7 + e.s)); }
         e.fx.t = fx; e.fz.t = fz; e.tall.t = tall; e.yaw.t = ty; e.pit.t = tp; e.u.t = up; e.l.t = low; for (const k of ['fx', 'fz', 'tall', 'yaw', 'pit', 'u', 'l']) run(e[k], dt);
-        const y = cl(e.tall.x, 0.8, 1.25), q = rest.get(e.eye); e.stalk.rotation.set(r.r.x - e.fx.x * D, r.r.y, r.r.z + e.fz.x * D); e.stalk.scale.set(r.s.x, r.s.y * y, r.s.z); e.eye.scale.set(q.s.x, q.s.y / y, q.s.z); e.eye.rotation.set(q.r.x + cl(e.pit.x, -38, 38) * D, q.r.y + cl(e.yaw.x, -64, 64) * D, q.r.z, 'YXZ');
+        const y = cl(e.tall.x, 0.8, 1.55), q = rest.get(e.eye); e.stalk.rotation.set(r.r.x - e.fx.x * D, r.r.y, r.r.z + e.fz.x * D); e.stalk.scale.set(r.s.x, r.s.y * y, r.s.z); e.eye.scale.set(q.s.x, q.s.y / y, q.s.z); e.eye.rotation.set(q.r.x + cl(cl(e.pit.x, -38, 38) + e.fx.x * 0.95, -40, 58) * D,   /* (the ball stays level when its stalk leans) */ q.r.y + cl(e.yaw.x, -64, 64) * D, q.r.z, 'YXZ');
         if (e.up) e.up.rotation.x = rest.get(e.up).r.x + cl(e.u.x, -60, 4) * D; if (e.low) e.low.rotation.x = rest.get(e.low).r.x + cl(e.l.x, -2, 26) * D;
       }
       return L;
