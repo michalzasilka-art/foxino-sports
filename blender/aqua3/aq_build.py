@@ -23,7 +23,7 @@ for m in ('aq_wave', 'aq_falls', 'aq_banks'):
 
 W = json.load(open(os.path.join(HERE, 'shore.json')))
 EXTRA['river'] = {k: W[k] for k in ('L', 'R', 'reach')}
-EXTRA['tunnel'] = [88.0, 125.0]
+EXTRA['tunnel'] = [92.0, 129.0]
 
 
 def main():

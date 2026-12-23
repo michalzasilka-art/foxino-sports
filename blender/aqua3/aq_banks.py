@@ -121,10 +121,12 @@ def feather(ramp):
         # the cloth: from the pole to a round free edge
         m, w = (10, 6, 3)[Q.l], (3, 2, 1)[Q.l]
         rows_ = []
-        for i in range(m + 1):
-            t = lerp(0.20, 1.0, i / m)
+        # a cream stripe with clean edges: two rows of points on each edge, one in either colour
+        ks = [(i / m, False) for i in range(m + 1) if not 0.26 < i / m < 0.48]
+        ks = [q for q in ks if q[0] < 0.3] + [(0.30, False), (0.30, True), (0.44, True), (0.44, False)] + [q for q in ks if q[0] > 0.4]
+        for k, cream in ks:
+            t = lerp(0.20, 1.0, k)
             p = pole(t)
-            k = (t - 0.20) / 0.80
             wide = 0.92 * math.sin(math.pi * min(1, k * 0.5 + 0.17)) * (1 - 0.94 * k ** 3.2)
             row = []
             for j in range(w + 1):
@@ -132,14 +134,15 @@ def feather(ramp):
                 y = 0.09 * math.sin(k * 5 + j * 1.1) * j / w
                 e = g.v((x, y, p.z - 0.10 * j / w * k), (-0.25 * math.cos(k * 5 + j), -1, 0.05))
                 c = T.shade_of(ramp, 0.40 + 0.5 * k + 0.12 * (j / w), 0.0)
-                if 0.30 < k < 0.44 and Q.l < 2:
-                    c = T.shade_of('creamr', 0.8, 0.0)
+                if cream:
+                    c = T.shade_of('creamr', 0.62 + 0.2 * (j / w), 0.0)
                 g.M[e] = own(c)
                 row.append(e)
             rows_.append(row)
         k0 = len(g.mat)
-        for A_, B_ in zip(rows_, rows_[1:]):
-            g.strip(A_, B_, closed=False)
+        for i, (A_, B_) in enumerate(zip(rows_, rows_[1:])):
+            if ks[i][0] != ks[i + 1][0]:                           # (nothing between the two rows of an edge)
+                g.strip(A_, B_, closed=False)
         g.mat[k0:] = ['M_ToyCloth'] * (len(g.mat) - k0)
         return turned(g)
     return f
