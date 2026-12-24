@@ -50,6 +50,14 @@ export default {
 
 One metre in the game is one centimetre of the house: a player is 1.5 m high, a cup is 9 m high. He runs 3.2 m/s and jumps on boxes up to 1.3 m high. x to his LEFT, y up, z ahead when yaw is 0 (a sign or model that looks to +z looks away from him).
 
+## The big things of the engine
+- **Moves:** JUMP held after a jump = he hovers 0.6 s (`P.a.hover`; `P.a.hovers = false`: he cannot). GRAB with nothing to take = he twirls (`G.on('twirl', ({ w, x, y, z }) => …)`). `G.ramp({ …, slide: true })` = he slides, steers and jumps off. `P.a.lift = { up: 3, down: 1 }` = no weight, JUMP goes up
+- **Hands:** GRAB takes the nearest thing in front of him, up to `G.view.reach` (0.95) from his hands and overhead; the small turquoise hand shows which one. A level may help: `useful(G, who, item) { return true; }` = this one wins over its neighbours
+- **Lens:** `G.view = { ...G.view, dist, high, pitch, turn: 1, reach }`; turn = how eagerly it comes round behind him. At a fall it stays up and looks after him by itself
+- **One wide picture:** `G.wide({ at, play(t, dt, cam, aspect) { cam.position…; cam.lookAt(…); } })` and `G.wide(null)`: both halves fly into one picture, both can still be steered. `G.split({ k: 0.6, tilt: 12, secs: 1 })` moves and leans the line, `G.split()` puts it back
+- **Small things:** `const S = G.scatter({ shapes: ['ball', 'star'], r: 0.1 }); S.fill({ z: 4, w: 8, d: 6, n: 150 })`: up to 300 roll away from feet, fly at a twirl (all of it: scatter.js)
+- **A folded floor:** `G.fold(F)` in `build`, F = `makeFold(…)` (fold.js). The level stays FLAT in every number (walking, floors, zones, things, words, G.fx, G.points); only the picture is turned, everybody sees himself upright and the other half as his wall. Fold it in an event: `G.on('fold', () => F.to(1))`. The core calls `F.update`, keeps both still while it moves, and brings a device that stayed behind to the same fold. What you add to the scene belongs into `F.group(1)` (x > 0) or `F.group(-1)`. Look: `?level=grey&part=fold&split=1`
+
 ## Calls
 **Solids** (every one is a mesh; `mesh.solid` is its body; x, z = its middle, y = its foot)
 - `G.box({ x, y, z, w, h, d, yaw, color, solid, name, look, round, mesh })` · `G.cyl({ x, y, z, r, h, … })` · `G.ramp({ x, y, z, w, h, d, yaw, … })` rises from its -z edge to its +z edge
