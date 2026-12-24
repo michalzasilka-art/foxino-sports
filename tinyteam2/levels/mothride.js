@@ -78,7 +78,7 @@ export function makeRide(G, D, cards) {
   G.on('down', () => { if (F.mode !== 'land') return; F.mode = 'rest'; F.x = F.y = F.v = 0; F.s = L[F.leg].to; F.leg++; F.free = false; G.quiet = false; G.split({ secs: 0.6 }); F.tilt = 0; G.snd.play('drop'); for (const w of WHO) { const p = G.P[w], r = G.FIG[w].root; hold(w, false); G.pose(w, ''); p.held = false; r.rotation.set(0, r.rotation.y, 0); if (!G.mine(w)) continue; at(L[F.leg - 1].to, SIDE[w] * 3.4, -P7.legs + 0.1, v0); p.vel.set(0, 0, 0); p.safe.copy(v0); G.launch(w, 0.8, { x: SIDE[w] * 3.4, z: 0 }); } say('Good landing!', 1300); D.landed(F.leg); });
   G.on('sync', (d) => { if (G.host || F.mode !== 'fly' || d.leg !== F.leg) return; F.sv = d; F.H = d.H; });
   G.on('done', () => { if (D.over) return; D.over = true; G.points(300, pts({ s: F.s, x: F.x, y: F.y })); G.sfx.cheer(); G.after(1, () => G.win()); });
-  const again = (T) => { A.t = G.T; A.T = T; A.g0 = DASH; A.dash = 1.1; }, see = () => { const w = G.other(A.r); rings.forEach((c) => { G.only(A.auto ? null : w, c.a); G.only(A.r, c.q); c.q.visible = !A.auto; }); };
+  const again = (T) => { A.t = G.T; A.T = T; A.g0 = DASH; A.dash = 1.1; }, see = () => { const w = G.other(A.r), all = A.auto || G.mode === 'solo'; rings.forEach((c) => { G.only(all ? null : w, c.a); G.only(A.r, c.q); c.q.visible = !all; }); };   /* (alone he sees every word himself) */
   const puff = (x, y, s, color, n = 6) => { at(s, x, y, v1); D.puff(v1, { n, color }); };
 
   // ---------- the hands
@@ -155,9 +155,11 @@ export function makeRide(G, D, cards) {
       if (k < 1) { c.position.lerp(v0, 1 - k); c.quaternion.slerp(q0, 1 - k); } if (Q && F.wcam) { const u = Q.k * Q.k * (3 - 2 * Q.k); c.position.lerp(F.wcam.position, u); c.quaternion.slerp(F.wcam.quaternion, u); } /* (the core makes the one wide picture out of this lens) */ c.updateMatrixWorld(true); v.yaw = frame(F.s, fr).h; v.dist = Math.max(v.dist, 5); } }
 
   return { F, A, M, HOOPS, CARS, STREAM, rings, gap: gapNow, car, stick,
-    cards() { if (A.state !== 'ask' || A.auto) return false; const r = A.r, d = G.other(r), hint = window.FSQ ? window.FSQ.hints : (t) => t; G.card(r, 'gate', `${hint(A.q.before)}<u></u>${hint(A.q.after)}`, `READ IT TO ${NAMES[d].toUpperCase()}`); G.card(d, 'gate', `<div class="ways">${A.q.words.map((x, i) => `<span style="background:${named(A.q) ? CHIP : CSS[i]}${A.shut[i] ? ';opacity:.22' : ''}">${String(x.text).replace(/</g, '&lt;')}</span>`).join('')}</div>`, `LISTEN TO ${NAMES[r].toUpperCase()}: WHICH RING?`); return true; },
+    cards() { if (A.state !== 'ask' || A.auto) return false; const r = A.r, d = G.other(r), hint = window.FSQ ? window.FSQ.hints : (t) => t, ask = `${hint(A.q.before)}<u></u>${hint(A.q.after)}`, ways = `<div class="ways">${A.q.words.map((x, i) => `<span style="background:${named(A.q) ? CHIP : CSS[i]}${A.shut[i] ? ';opacity:.22' : ''}">${String(x.text).replace(/</g, '&lt;')}</span>`).join('')}</div>`; A.who = G.active;
+      if (G.mode === 'solo') { const w = G.active, o = G.other(w); G.card(o, 'gate', null); G.card(w, 'gate', `<div>${ask}</div>${ways}`, `${NAMES[o].toUpperCase()} SAYS: WHICH RING?`); return true; }   // (alone: question and words on one card, nobody has to change only to read)
+      G.card(r, 'gate', ask, `READ IT TO ${NAMES[d].toUpperCase()}`); G.card(d, 'gate', ways, `LISTEN TO ${NAMES[r].toUpperCase()}: WHICH RING?`); return true; },
     sing(w) { if (F.mode === 'fly') G.emit('sing', { w }); },
-    update(dt) {
+    update(dt) { if (G.mode === 'solo' && A.state === 'ask' && A.who !== G.active) cards();
       const T = G.T, P = G.P; if (F.mode === 'fly') fly(dt); else if (F.mode === 'land') land(dt); for (const w of WHO) hold(w, F.mode !== 'rest' && !(F.mode === 'board' && (P[w].pull || T - F.t < 0.25))); if (F.mode === 'rest') { F.x = F.y = 0; return; }
       if (F.mode === 'board') { at(F.s, 0, 0, v0); M.root.position.lerp(v0, 1 - Math.exp(-6 * dt)); if (G.host && T - F.t > 1.5 && !F.sent.off) { F.sent.off = true; G.emit('off', {}); } }
       const f = frame(F.s, fr), c = Math.cos(f.h), s = Math.sin(f.h); for (const w of WHO) { const p = P[w]; if (F.mode === 'board' && p.pull) continue; if (!G.mine(w)) continue; seat(w, p.pos); p.vel.set(F.vx * c + F.v * s, F.vy, F.v * c - F.vx * s); p.yaw = f.h; p.ground = true; p.on = null; p.fr = null; p.held = true; p.jump = false; p.air = 0; p.out = 0; } },

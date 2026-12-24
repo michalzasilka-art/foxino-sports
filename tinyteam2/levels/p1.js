@@ -13,7 +13,7 @@ import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, live, hide, load, redress, pad, PLACES as P0 } from './diner.js?v=20';
 import { makeLost } from '../lost.js?v=11';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
-import { makeGuide } from '/shared/future/guide.js?v=1';
+import { makeGuide } from '/shared/future/guide.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as ends from '../ends.js?v=13';
 import { furnish, load as loadAlive } from './dineralive.js?v=49';
@@ -111,7 +111,7 @@ export default {
   lay(G, q, at) {
     const D = G.data, L = giveOf(q), solo = D.first && D.k === 0, near = D.first && D.k < 3; D.q = q; D.seq = q.shape === 'pick' ? [q.give[rightIndex(q)].t] : want(q); D.got = []; D.tries = 0; D.fed = false; D.need = [{ n: D.seq[0], c: 1, got: 0 }]; D.box = null; D.board.hide();
     G.items.forEach((it, i) => { const d = it.data, on = i < L.length && !(solo && !q.give[i].ok); it.lock(false); if (it.held && !on) G.drop && G.drop(it.held); d.idle = !on; d.n = on ? (q.give || q.parts)[i].t : ''; d.tag.hide(); d.out = false; if (!on) { it.show(false); it.lock(true); return; }
-      const [a, s] = at[i]; d.k = a; d.way0 = this.dataWay(G, a, s); d.f0 = solo ? { ...START } : near && a === 'c' && NEAR[s] ? { ...NEAR[s] } : a === 'c' ? { x: HALL[s][0], y: 0.55, z: HALL[s][2] } : a === 'l' ? { x: P0.food.l[s][0], y: P0.food.l[s][1] + 0.55, z: P0.food.l[s][2] } : d.way0(G.T); this.home(it); d.big = 0.02; d.tag.set(L[i], G.other(D.r)); if (solo) D.box = it; });
+      const [a, s] = at[i]; d.k = a; const low = D.first && D.k === 3 && a === 'b'; /* (the first visit: nobody has a gadget yet to get up to the worktop, the boxes wait before it) */ d.way0 = low ? null : this.dataWay(G, a, s); d.f0 = low ? { x: [-2.6, 0, 2.6][s % 3], y: 0.8, z: 16.4 } : solo ? { ...START } : near && a === 'c' && NEAR[s] ? { ...NEAR[s] } : a === 'c' ? { x: HALL[s][0], y: 0.55, z: HALL[s][2] } : a === 'l' ? { x: P0.food.l[s][0], y: P0.food.l[s][1] + 0.55, z: P0.food.l[s][2] } : d.way0(G.T); this.home(it); d.big = 0.02; d.tag.set(L[i], G.other(D.r)); if (solo) D.box = it; });
     if (q.shape === 'build') this.write(G);
   },
   dataWay: (G, a, s) => (G.data.way[a] ? G.data.way[a](s) : null),

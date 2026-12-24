@@ -11,15 +11,15 @@ import { ready } from '../words.js?v=8';
 import { askHtml, itemOf, fits, showRight, makeTags } from '/shared/future/tasktags.js?v=2';
 import { show } from '/shared/future/show.js?v=2';
 import { check } from '/shared/future/lesson.js?v=2';
-import { place, load, COL, PLACES as P0 } from './clockwork.js?v=2';
+import { place, load, COL, PLACES as P0 } from './clockwork.js?v=3';
 import { makeLost, freed } from '../lost.js?v=11';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
-import { makeGuide } from '/shared/future/guide.js?v=1';
+import { makeGuide } from '/shared/future/guide.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeWords, tint } from './clockwords.js?v=5';
-import { makeFilms, loadFilms } from './clockfilm.js?v=4';
+import { makeFilms, loadFilms } from './clockfilm.js?v=5';
 import { makeLight } from './clocklight.js?v=1';
-import { makeTeacher } from '/shared/future/teach.js?v=1';
+import { makeTeacher } from '/shared/future/teach.js?v=2';
 import { SAVE, store } from '../save.js?v=2';
 import { says as tells, small, faceKey, noNudge } from './calm.js?v=1';
 const GOO = '<svg viewBox="0 0 24 24"><path d="M12 2.500c3.200 4.600 5.500 7.700 5.500 11a5.500 5.500 0 0 1-11 0c0-3.300 2.300-6.400 5.500-11z" fill="currentColor"/><path d="M3 21.500c2-2 4 0 6-1s3 1 5 .5 4.500-1 7 .5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>', FAN = '<svg viewBox="0 0 24 24"><path d="M2 9h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>';
@@ -124,7 +124,8 @@ export default {
   // THE FIRST VISIT (24 Dec 2026): only the way to the gate and its question. The clock stands until the gate is open; no Bips, no bell
   first(G, on) {
     const D = G.data, T = D.teach; D.calm = D.first = !!on;
-    if (on) { G._pause(true); D.lost.show(false); const way = (w) => ({ say: 'Shh! Go to the gate', at: { x: SIDE[w] * 0.8, y: 0, z: P0.gate - 4.2 }, spot: true, near: 2.4, skip: () => D.k > 1 || D.gate.T.state === 'ask' }), over = () => T.learned(); if (G.mode === 'solo') T.teach('solo', [way('a')], over); else for (const w of WHO) T.teach(w, [way(w)], over); }
+    if (on) { G._pause(true); D.lost.show(false); /* over the loose wheels: the arrow stands on the next one, and at every edge JUMP is lit (whoever falls is shown the same edge again) */ const E = P0.loose, over1 = (w) => { const p = G.P[G.mode === 'solo' ? G.active : w], edge = [-64, -56.9, -49.6, -42.25], i = () => { const n = edge.findIndex((z) => p.pos.z < z + 0.3); return n < 0 ? 3 : n; }; return { say: 'Shh! Go to the gate', at: () => { const n = i(), q = E[n]; return q ? { x: q[0] + SIDE[w] * 1.1, y: 0, z: q[1] } : { x: SIDE[w] * 1.3, y: 0, z: -39.2 }; }, ready: () => p.pos.z > edge[i()] - 1.7, then: 'Jump over!', show: 'jump', mark: true, done: () => p.pos.z > -40.8 && p.ground, skip: () => p.pos.z > -40.8 || D.k > 1 }; };
+      const way = (w) => ({ say: 'Shh! Go to the gate', at: { x: SIDE[w] * 0.8, y: 0, z: P0.gate - 4.2 }, spot: true, near: 2.4, skip: () => D.k > 1 || D.gate.T.state === 'ask' }), over = () => T.learned(); if (G.mode === 'solo') T.teach('solo', [over1('a'), way('a')], over); else for (const w of WHO) T.teach(w, [over1(w), way(w)], over); }
     this.enter(G, 0); if (!on && !D.shown) G.big('THE GRUMPY CLOCKWORK', 'Make him happy!', 1900); },
   // ALONE the partner does his half by himself (he says the question, he brings the second wheel, he blows, he comes along): one listens to him and plays on, nobody has to change only to press the other button
   alone(G, S) {
