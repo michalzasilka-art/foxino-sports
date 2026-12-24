@@ -14,6 +14,7 @@ import { makeBubble } from '/penalty/props.js';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { paintedSky, makePost } from '../look.js?v=5';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: a party game goes through the lobby's link, no second connection)
+import { WayPeer } from '/shared/future/waypeer.js?v=1';   // (24 Dec 2026: as PeerJS, but through every network: two homes, Wi-Fi and mobile data)
 import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4'; import { quietSteps } from '/sports/quietstep.js?v=1';   /* (23 Dec 2026: the step down to the plain picture without a stop on PCs) */
 import { mountQuality } from '/sports/quality-ui.js?v=1';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
 import { makePodiumTN } from './podium-tennis.js?v=2';   // (2026-12-03: the 3D podium scene at the end of a match)
@@ -756,7 +757,7 @@ const FR = {
   load(src) { return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); },
   async libsReady() { return FR.libs || (FR.libs = Promise.all([window.Peer ? 0 : FR.load('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'), window.qrcode ? 0 : FR.load('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js')]).catch((e) => { FR.libs = null; throw e; })); },
   name() { const n = $('fName').value.trim().replace(/\s+/g, ' ').slice(0, 12); if (n) store.set('tennis-name', n); return n; },
-  err(t) { $('fErr').textContent = t || ''; },
+  err(t, calm) { $('fErr').textContent = t || ''; $('fErr').style.color = calm ? '#44508c' : ''; },
   open(code) {
     unlock(); $('start').classList.add('hidden'); $('end').classList.add('hidden'); $('friend').classList.remove('hidden');
     $('fName').value = store.get('tennis-name', '') || ''; $('fHome').hidden = false; $('fHost').hidden = true; FR.err('');
@@ -766,14 +767,14 @@ const FR = {
   back() { sfx.click && sfx.click(); FR.close(); $('friend').classList.add('hidden'); $('end').classList.add('hidden'); $('hud').classList.add('hidden'); COURT.idle(); setOpponent('rob'); COURT.setNames('YOU', 'ROB', '#8f52d9', '#23a6d4', false); $('start').classList.remove('hidden'); renderStart(); },
   async create(fixed) {
     const nm = fixed ? FR.fixedName : FR.name(); if (!nm) { FR.err('Type your name first.'); $('fName').focus(); return; }
-    FR.err(''); try { await FR.libsReady(); } catch (e) { FR.err('No internet connection.'); return; }
+    FR.err(''); try { await FR.libsReady(); } catch (e) { /* without them the public servers do it alone */ }
     FR.close(); FR.host = true; FR.names = { h: nm, g: '' }; FR.games = gamesToWin;
     const go = () => {
       FR.code = fixed || String(Math.floor(100000 + Math.random() * 900000));
-      const peer = new Peer('fugio-tennis-' + FR.code); FR.peer = peer;
+      const peer = new WayPeer('fugio-tennis-' + FR.code, { name: nm, again: !!fixed }); FR.peer = peer;
       peer.on('open', () => {
         $('fHome').hidden = true; $('fHost').hidden = false; $('fCodeBig').textContent = FR.code.replace(/(\d{3})(\d{3})/, '$1 $2'); $('fWait').textContent = 'Waiting for your friend…';
-        const qr = qrcode(0, 'M'); qr.addData(`${location.origin}/sports/tennis/?join=${FR.code}`); qr.make(); $('fQr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+        if (!window.qrcode) return; const qr = qrcode(0, 'M'); qr.addData(`${location.origin}/sports/tennis/?join=${FR.code}`); qr.make(); $('fQr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
       });
       peer.on('connection', (conn) => {
         if (FR.conn && FR.conn.open) { conn.on('open', () => { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 300); }); return; }
@@ -787,13 +788,14 @@ const FR = {
   async join(fixed, tries = 0) {
     const nm = fixed ? FR.fixedName : FR.name(); if (!nm) { FR.err('Type your name first.'); $('fName').focus(); return; }
     const code = fixed || $('fCode').value.replace(/\D/g, ''); if (!fixed && code.length !== 6) { FR.err("Type your friend's 6-number code."); return; }
-    FR.err('Joining…'); try { await FR.libsReady(); } catch (e) { FR.err('No internet connection.'); return; }
+    FR.err('Joining…'); try { await FR.libsReady(); } catch (e) { /* without them the public servers do it alone */ }
     FR.close(); FR.host = false; FR.code = code;
-    const peer = new Peer(); FR.peer = peer;
-    peer.on('error', (e) => { if (FR.peer !== peer) return; if (fixed && e.type === 'peer-unavailable' && tries < 20) { setTimeout(() => FR.join(fixed, tries + 1), 1500); return; } FR.err(e.type === 'peer-unavailable' ? 'No game with this code. Check the code on your friend\'s phone.' : 'Connection problem. Try again.'); });
+    FR.names = { h: 'Friend', g: nm }; const peer = new WayPeer({ name: nm }); FR.peer = peer; peer.on('waiting', () => { if (FR.peer === peer && !FR.on) FR.err('Waiting for your friend. Is the game open on the other phone?', true); });
+    peer.on('error', (e) => { if (FR.peer !== peer) return; if (fixed && e.type === 'peer-unavailable' && tries < 20) { setTimeout(() => FR.join(fixed, tries + 1), 1500); return; } if (e.type === 'peer-unavailable') { FR.err(`Nobody there yet. Is the game open on the other phone? Check the numbers: ${String(code).replace(/(\d{3})(?=\d)/, '$1 ')}`, true); return; }   /* (his phone may only sleep: never "wrong code", and he goes on calling) */ FR.err('Connection problem. Try again.'); });
     peer.on('open', () => { const conn = peer.connect('fugio-tennis-' + code, { reliable: true }); FR.conn = conn; FR.wire(conn); conn.on('open', () => conn.send({ t: 'hello', name: nm })); });
   },
   wire(conn) {
+    conn.on('name', (n) => { FR.names[FR.them()] = n; });   /* (his typed name: only the direct line carries it) */
     conn.on('data', (m) => { if (m && typeof m === 'object') FR.msg(m, true); });
     conn.on('close', () => { if (FR.conn !== conn) return; const was = FR.on || !$('friend').classList.contains('hidden'); FR.close(); if (was) { banner('YOUR FRIEND LEFT', ''); setTimeout(() => FR.back(), 1800); } });
   },
@@ -855,7 +857,7 @@ const FR = {
   apply(m) {
     const me = FR.me(), them = FR.them();
     if (m.t === 'begin') {
-      FR.on = true; FR.names = m.names; FR.games = m.games; Object.assign(FR, { right: 0, asked: 0, missed: [] }); combo = 0; renderCombo();
+      FR.on = true; if (m.names) FR.names = m.names; FR.games = m.games; Object.assign(FR, { right: 0, asked: 0, missed: [] }); combo = 0; renderCombo();
       $('friend').classList.add('hidden'); $('start').classList.add('hidden'); $('end').classList.add('hidden'); $('hud').classList.remove('hidden');
       setOpponent('fox').then(() => { COURT.setNames('YOU', FR.names[them], '#8f52d9', '#ff7d22', true); P.a.tag.style.display = 'none'; });
       COURT.pointN = 0; COURT.resetForServe(FR.loc('h'));

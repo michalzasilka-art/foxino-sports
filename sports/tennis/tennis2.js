@@ -15,6 +15,7 @@ import { nameHTML, nameReady } from '../toy/toyname.js?v=1';
 import { mountQuality } from '../quality-ui.js?v=5';
 import { QL } from '../perf.js?v=4';
 import { MP } from '../mp.js?v=3';
+import { WayPeer } from '/shared/future/waypeer.js?v=1';   // (24 Dec 2026: as PeerJS, but through every network: two homes, Wi-Fi and mobile data)
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { makeStadium } from '../toy/toystad.js?v=1';
 import { makeCourt, C } from './tennis2world.js?v=5';
@@ -272,25 +273,26 @@ const FR = {
   me: () => (FR.host ? 'h' : 'g'), them: () => (FR.host ? 'g' : 'h'), loc: (who) => (who === FR.me() ? 'a' : 'b'),
   load: (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }),
   async libsReady() { return FR.libs || (FR.libs = Promise.all([window.Peer ? 0 : FR.load('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'), window.qrcode ? 0 : FR.load('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js')]).catch((e) => { FR.libs = null; throw e; })); },
-  name() { const n = $('fName').value.trim().replace(/\s+/g, ' ').slice(0, 12); if (n) store.set('tennis-name', n); return n; }, err(t) { $('fErr').textContent = t || ''; },
+  name() { const n = $('fName').value.trim().replace(/\s+/g, ' ').slice(0, 12); if (n) store.set('tennis-name', n); return n; }, err(t, calm) { $('fErr').textContent = t || ''; $('fErr').style.color = calm ? '#44508c' : ''; },
   open(code) { unlock(); clearScreens(); $('friend').classList.remove('hidden'); $('fName').value = store.get('tennis-name', '') || ''; $('fHome').hidden = false; $('fHost').hidden = true; FR.err(''); if (code) { $('fCode').value = code.replace(/(\d{3})(\d{3})/, '$1 $2'); if ($('fName').value) FR.join(); else $('fName').focus(); } },
   close() { FR.on = false; clearTimeout(FR.tmo); clearTimeout(FR.selfT); try { FR.conn && FR.conn.close(); } catch (e) {} try { FR.peer && FR.peer.destroy(); } catch (e) {} FR.conn = FR.peer = FR.turn = FR.my = null; },
   back() { sfx.click(); FR.close(); COURT.onHit = null; forget(); clearScreens(); COURT.idle(); setOpponent('rob'); menu(); },
   async create(fixed) {
-    const nm = fixed ? FR.fixedName : FR.name(); if (!nm) { FR.err('Type your name first.'); $('fName').focus(); return; } FR.err(''); try { await FR.libsReady(); } catch (e) { FR.err('No internet connection.'); return; } FR.close(); FR.host = true; FR.names = { h: nm, g: '' }; FR.games = gamesToWin;
-    const go = () => { FR.code = fixed || String(Math.floor(100000 + Math.random() * 900000)); const peer = new Peer('fugio-tennis-' + FR.code); FR.peer = peer;
-      peer.on('open', () => { $('fHome').hidden = true; $('fHost').hidden = false; $('fCodeBig').textContent = FR.code.replace(/(\d{3})(\d{3})/, '$1 $2'); $('fWait').textContent = 'Waiting for your friend…'; const qr = qrcode(0, 'M'); qr.addData(`${location.origin}/sports/tennis/?join=${FR.code}`); qr.make(); $('fQr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); });
+    const nm = fixed ? FR.fixedName : FR.name(); if (!nm) { FR.err('Type your name first.'); $('fName').focus(); return; } FR.err(''); try { await FR.libsReady(); } catch (e) { /* without them the public servers do it alone */ } FR.close(); FR.host = true; FR.names = { h: nm, g: '' }; FR.games = gamesToWin;
+    const go = () => { FR.code = fixed || String(Math.floor(100000 + Math.random() * 900000)); const peer = new WayPeer('fugio-tennis-' + FR.code, { name: nm, again: !!fixed }); FR.peer = peer;
+      peer.on('open', () => { $('fHome').hidden = true; $('fHost').hidden = false; $('fCodeBig').textContent = FR.code.replace(/(\d{3})(\d{3})/, '$1 $2'); $('fWait').textContent = 'Waiting for your friend…'; if (!window.qrcode) return; const qr = qrcode(0, 'M'); qr.addData(`${location.origin}/sports/tennis/?join=${FR.code}`); qr.make(); $('fQr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); });
       peer.on('connection', (conn) => { if (FR.conn && FR.conn.open) { conn.on('open', () => { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 300); }); return; } FR.conn = conn; FR.wire(conn); });
       peer.on('disconnected', () => { if (FR.peer === peer && !peer.destroyed) peer.reconnect(); });
       peer.on('error', (e) => { if (FR.peer !== peer) return; if (e.type === 'unavailable-id') { peer.destroy(); if (fixed) setTimeout(go, 1500); else go(); } else if (!FR.on) FR.err('Connection problem. Try again.'); }); }; go();
   },
   async join(fixed, tries = 0) {
     const nm = fixed ? FR.fixedName : FR.name(); if (!nm) { FR.err('Type your name first.'); $('fName').focus(); return; } const code = fixed || $('fCode').value.replace(/\D/g, ''); if (!fixed && code.length !== 6) { FR.err("Type your friend's 6-number code."); return; }
-    FR.err('Joining…'); try { await FR.libsReady(); } catch (e) { FR.err('No internet connection.'); return; } FR.close(); FR.host = false; FR.code = code; const peer = new Peer(); FR.peer = peer;
-    peer.on('error', (e) => { if (FR.peer !== peer) return; if (fixed && e.type === 'peer-unavailable' && tries < 20) { setTimeout(() => FR.join(fixed, tries + 1), 1500); return; } FR.err(e.type === 'peer-unavailable' ? "No game with this code. Check the code on your friend's phone." : 'Connection problem. Try again.'); });
+    FR.err('Joining…'); try { await FR.libsReady(); } catch (e) { /* without them the public servers do it alone */ } FR.close(); FR.host = false; FR.code = code; FR.names = { h: 'Friend', g: nm }; const peer = new WayPeer({ name: nm }); FR.peer = peer; peer.on('waiting', () => { if (FR.peer === peer && !FR.on) FR.err('Waiting for your friend. Is the game open on the other phone?', true); });
+    peer.on('error', (e) => { if (FR.peer !== peer) return; if (fixed && e.type === 'peer-unavailable' && tries < 20) { setTimeout(() => FR.join(fixed, tries + 1), 1500); return; } if (e.type === 'peer-unavailable') { FR.err(`Nobody there yet. Is the game open on the other phone? Check the numbers: ${String(code).replace(/(\d{3})(?=\d)/, '$1 ')}`, true); return; }   /* (his phone may only sleep: never "wrong code", and he goes on calling) */ FR.err('Connection problem. Try again.'); });
     peer.on('open', () => { const conn = peer.connect('fugio-tennis-' + code, { reliable: true }); FR.conn = conn; FR.wire(conn); conn.on('open', () => conn.send({ t: 'hello', name: nm })); });
   },
-  wire(conn) { conn.on('data', (m) => { if (m && typeof m === 'object') FR.msg(m, true); }); conn.on('close', () => { if (FR.conn !== conn) return; const was = FR.on || !$('friend').classList.contains('hidden'); FR.close(); if (was) { E.banner('FRIEND LEFT', '', 1600, true); setTimeout(() => FR.back(), 1800); } }); },
+  wire(conn) { conn.on('name', (n) => { FR.names[FR.them()] = n; });   /* (his typed name: only the direct line carries it) */
+    conn.on('data', (m) => { if (m && typeof m === 'object') FR.msg(m, true); }); conn.on('close', () => { if (FR.conn !== conn) return; const was = FR.on || !$('friend').classList.contains('hidden'); FR.close(); if (was) { E.banner('FRIEND LEFT', '', 1600, true); setTimeout(() => FR.back(), 1800); } }); },
   async viaMP_start() {
     FR.viaMP = true; FR.host = MP.host; FR.names = { h: MP.host ? MP.name : MP.fname, g: MP.host ? MP.fname : MP.name }; MP.listen((m) => FR.msg(m, true));
     MP.onLost(() => { if (!FR.on) { if (!FR.started) { FR.viaMP = false; SOLO.start(); } return; } clearTimeout(FR.tmo); clearTimeout(FR.selfT); E.banner('FRIEND LEFT', 'the match ends here', 1700, true); const g = FR.gms.slice(), mine = FR.host ? g[0] : g[1], theirs = FR.host ? g[1] : g[0]; setTimeout(() => FR.finish(mine >= theirs, g), 1800); });
@@ -311,7 +313,7 @@ const FR = {
   },
   apply(m) {
     const me = FR.me(), them = FR.them();
-    if (m.t === 'begin') { FR.on = true; FR.names = m.names; FR.games = m.games; podHide(); Object.assign(FR, { right: 0, asked: 0, missed: [], top: 0, ral: 0, turnShown: 0 }); forget(); FA.reset(); E.newGame(); SOLO.on = false; COURT.onHit = FR.onHit; clearScreens(); HV.classList.remove('on'); setOpponent('fox'); COURT.names = { a: FR.names[me] || 'YOU', b: FR.names[them] || 'FRIEND' }; COURT.pointN = 0; COURT.resetForServe(FR.loc('h')); VIEW.fresh = true; view('play', { force: true }); FR.scoreLine([0, 0], [0, 0]); E.banner(`YOU vs ${FR.names[them].toUpperCase()}`, `first to ${m.games} game${m.games > 1 ? 's' : ''}`, 900); SND.start(); SND.clap(0.8, 1.6); crowd(0.18); return; }
+    if (m.t === 'begin') { FR.on = true; if (m.names) FR.names = m.names; FR.games = m.games; podHide(); Object.assign(FR, { right: 0, asked: 0, missed: [], top: 0, ral: 0, turnShown: 0 }); forget(); FA.reset(); E.newGame(); SOLO.on = false; COURT.onHit = FR.onHit; clearScreens(); HV.classList.remove('on'); setOpponent('fox'); COURT.names = { a: FR.names[me] || 'YOU', b: FR.names[them] || 'FRIEND' }; COURT.pointN = 0; COURT.resetForServe(FR.loc('h')); VIEW.fresh = true; view('play', { force: true }); FR.scoreLine([0, 0], [0, 0]); E.banner(`YOU vs ${FR.names[them].toUpperCase()}`, `first to ${m.games} game${m.games > 1 ? 's' : ''}`, 900); SND.start(); SND.clap(0.8, 1.6); crowd(0.18); return; }
     if (!FR.on) return;
     if (m.t === 'ask') { const mine = m.who === me; if (FA.open) FA.cancel(); COURT.right = m.q.correct; if (m.serve) FR.ral = 0; view('play'); clearTimeout(FR.selfT); FR.my = mine ? { id: m.id, q: m.q, done: false } : null; FR.srv = FR.loc(m.who); if (m.serve) FR.scoreLine();
       if (mine) { const M = FR.my; FA.ask({ how: 'tap', q: m.q, n: 3, timeout: m.secs, tag: m.serve ? 'YOUR SERVE' : 'YOUR SHOT' }).then((r) => { if (!r.cancelled && FR.my === M) FR.tap(r.k, r.secs); }); } else UI.part(m.serve ? `${FR.names[them]} serves` : `${FR.names[them]} is reading`); COURT.ask(FR.loc(m.who), m.secs, m.serve); }
