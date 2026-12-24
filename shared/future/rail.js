@@ -1,4 +1,4 @@
-// THE RAIL: a beam with two equal sides, made from one line. No imports; copy it into the game (Blender D). Everything in metres and degrees.
+// FUTURE KIT · THE RAIL: a beam with two equal sides, made from one line. No imports (Blender D). Everything in metres and degrees.
 //   const L = line(THREE).go(40).turn(60, 22).climb(20, 30).climb(-20, 30).roll(180, 30).loop(11, 4).gap(9).go(30);        // starts at 0,0,0 and runs to +z; line(THREE, p, q) starts somewhere else
 //        go(m) straight · turn(deg, radius) + = to its left · climb(deg, radius) + = up · roll(deg, m) the beam turns round itself · loop(radius, shift) once round over its own way, shift = metres to its left so that it does not meet itself · gap(m) no beam: here it jumps
 //   L.at(s, side = 1) -> { p, q }      the place on the beam s metres from its start; side 1 = the upper side, -1 = the underside (the gecko, the heroes and the hoops use this). L.at(s, 0) = the middle of the beam. Before the start and after the end it goes on straight

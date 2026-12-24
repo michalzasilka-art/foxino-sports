@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- FUTURE KIT · every piece of ANY model of the kit's kind on one sheet, with name, size in metres and triangles (Coder 3, 24 Dec 2026). Not for publishing.
+     pieces.html?url=/tinyteam2/models/ocean.glb,/shared/future/models/rails.glb   (more than one: one after the other)   &light=1|2|3   &strong=e8402c = the strong colour   &skip=far|low|LOD1 (these shapes are left out)   ·   tests: &hold=1, then window.READY -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pieces</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#4a58e8}canvas{display:block;width:100%;height:100%}#names{position:absolute;inset:0;pointer-events:none;font:600 13px/1.15 Fredoka,Nunito,system-ui,sans-serif;color:#1c2350;text-align:center}#names div{position:absolute;transform:translate(-50%,0);white-space:nowrap}#names small{display:block;font-size:10.5px;color:#46518f}#names h1{position:absolute;margin:0;left:18px;top:8px;font-size:23px}</style></head>
+<body><canvas id="gl"></canvas><div id="names"></div>
+<script type="module">
+import * as THREE from '/penalty/lib/three.module.min.js';
+import { makeStage } from '/sports/toy/toystage.js?v=2'; import { addDays, makeDay } from '../future.js?v=1'; import { loadModel } from '../space.js?v=1';
+const Q = new URLSearchParams(location.search), urls = (Q.get('url') || '../models/kit.glb').split(','), light = +Q.get('light') || 1, skip = new RegExp(`[-_](${Q.get('skip') || 'far|low|LOD1'})$`), strong = parseInt(Q.get('strong') || 'e8402c', 16);
+HTMLImageElement.prototype.decode = () => Promise.resolve();
+addDays({ sheet: { light, strong, big: null, moons: [], stars: 0, fog: [900, 2000], sky: [0xdfe8ff, 0xdfe8ff, 0xe6edff, 0xe6edff], sun: [0xfff8ea, 2.5, 150, 50] } });
+const E = makeStage({ shadow: 15, far: 1200, fov: 12 }), DAY = makeDay(E, { low: E.low, who: [0xf0382c, 0x2a62f0] }), box = document.querySelector('#names'); DAY.open('sheet', { turn: 180 }); E.camera.layers.enableAll();
+const root = new THREE.Group(), W = innerWidth, H = innerHeight, V = new THREE.Vector3(); E.scene.add(root); const L = [];
+for (const u of urls) { const s = await loadModel(new URL(u, location.href).href); s.updateMatrixWorld(true); for (const c of [...s.children]) { if (skip.test(c.name)) continue; let n = 0; const o = c.clone(true); o.position.set(0, 0, 0); o.traverse((m) => { if (m !== o && skip.test(m.name)) m.visible = false; }); o.traverseVisible((m) => { if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); if (n) L.push({ name: c.name, o, n }); } }
+const cols = Math.round(+Q.get('cols') || Math.sqrt(L.length * W / H * 0.92)), rows = Math.ceil(L.length / cols), cell = 10, D = 100; E.camera.fov = 2 * Math.atan((rows + 0.4) * cell * 0.56 / D) * 180 / Math.PI; E.camera.updateProjectionMatrix();
+const wide = Math.tan(E.camera.fov * Math.PI / 360) * D * 2 * W / H / cols, tall = rows * cell * 1.12 / rows;
+L.forEach((q, i) => { const g = new THREE.Group(), b = new THREE.Box3().setFromObject(q.o), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()); q.o.position.sub(c); g.add(q.o); g.rotation.set(-0.42, Math.PI + 0.62, 0, 'XYZ'); const r = Math.max(Math.hypot(s.x, s.z) * 0.92 / wide, (s.y + Math.hypot(s.x, s.z) * 0.4) / (tall * 0.98)); g.scale.setScalar(0.92 / r); const x = -((i % cols) - (cols - 1) / 2) * wide, y = ((rows - 1) / 2 - Math.floor(i / cols)) * tall; g.position.set(x, y + tall * 0.05, 0); root.add(g); q.at = [x, y - tall * 0.40]; q.s = s; });
+E.cam(V.set(0, 0.6, -D).clone(), new THREE.Vector3(0, 0.6, 0), 30, E.camera.fov); E.snapCam(); let ready = 0;
+E.run((dt) => { DAY.update(dt, [null, null]); if (ready++ === 6) { box.innerHTML = Q.get('title') ? `<h1>${Q.get('title')}</h1>` : ''; for (const q of L) { V.set(q.at[0], q.at[1], 0).project(E.camera); const d = document.createElement('div'); d.style.left = (V.x * 0.5 + 0.5) * W + 'px'; d.style.top = (0.5 - V.y * 0.5) * H + 'px'; d.innerHTML = `${q.name}<small>${q.s.x.toFixed(1)} x ${q.s.z.toFixed(1)}, ${q.s.y.toFixed(1)} high · ${Math.round(q.n)}</small>`; box.append(d); } window.READY = L.length; } });
+</script></body></html>
