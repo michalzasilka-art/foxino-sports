@@ -3,7 +3,7 @@
 //   B.step(seconds)  or  await B.run(seconds, TWO.step)      B.log = what happened      wrong = how often a wrong place, door, parcel · slow = seconds a child thinks before every new job · bips / duel: 1 = they also free the lost Bips, ring the bell
 //   The right place is J.right, the right parcel too (p3.js works it out from the task of the lesson; J.P[i].has = this one carries an answer). ALONE (solo.js) the one who is steered gets every job: nobody has to change
 //   cross: 1 = while the sheet is folded the one who only reads walks over to the other half and back
-import { PLACES as P0 } from '../levels/cargo.js?v=3';
+import { PLACES as P0 } from '../levels/cargo.js?v=4';
 export function makeBot(PAGES, o = {}) {
   const A = PAGES.a, G = A.G, D = (w = 'a') => PAGES[w].G.data, log = [], job = { a: null, b: null }, me = (w) => PAGES[w].P[w], at = (w) => me(w).pos, idle = (w) => !PAGES[w].busyBot(w), say = (t) => log.push(`${G.T.toFixed(1)} ${t}`), sg = (x) => (x < 0 ? -1 : 1), WHO = ['a', 'b'], crossed = {};
   for (const w of WHO) { const t = PAGES[w]; if (!t.busyBot) { const left = {}, b0 = t.G.bot; t.G.bot = (x, l) => { left[x] = l.length; b0(x, l.map((q, i) => ({ ...q, until: () => { if (q.until && !q.until()) return false; left[x] = l.length - i - 1; return true; } }))); }; t.busyBot = (x) => left[x] > 0; } t.G.bot(w, []); }
