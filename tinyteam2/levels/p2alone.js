@@ -17,7 +17,7 @@ export function makeAlone(G, D) {
       return null; }
     if (D.step === 2 && !D.raft.on) {
       if (D.raft.done) return p.z < 101.5 && q.z > 100 ? ['off', [to(s * 2, 102.6)]] : p.z < 105 && q.z > 102.4 ? ['word2', [to(s * 9, 103), to(s * 7.4, 106.4)]] : null;
-      if (p.y < 4.7 && p.z < 46.5) return q.z > 35 ? ['ramp', [...(p.z < 34 && p.x * s < 3 ? [to(p.x, 31), to(s * 7.5, 31)] : []), to(s * 7.5, 38.6), to(s * 7.5, 47.6), to(s * 8.5, 49.8)]] : null;
+      if (p.y < 4.7 && p.z < 46.5) return q.z > 33 ? ['ramp', [...(p.z < 34 && p.x * s < 3 ? [to(p.x, 31), to(s * 7.5, 31)] : []), ...(p.z < 38 ? [to(s * 7.5, 38.6)] : []), to(s * 7.5, 47.6), to(s * 8.5, 49.8)]] : null;
       if (p.y < 4.7 && p.z < 57.5) return o === 'b' ? (wet() > 3.5 ? ['water', [to(-8.5, 50.6), to(-8.5, 53, { max: 3 }), { to: () => p, max: 4, until: () => p.y > 5.4 || wet() < 0 }, to(-8.5, 56.8, { max: 4 })]] : null) : (ice() > 5 ? ['stairs', [to(8.5, 50.4), ...[52, 53.3, 54.4, 56.6].map((z) => to(8.5, z, { hop: true, max: 4 }))]] : null);
       if (!D.g[0].open) return p.z < 57.8 && q.y > 4.7 && q.z > 55 ? ['gate', [to(s * 8, 60.6), to(s * 2.5, 60.6)]] : null;
       return p.z < 68 && q.z > 61 ? through(D.g[0], s, [to(s * 1.4, 66), to(s * 1.4, 70)]) : null; }
@@ -44,7 +44,7 @@ export function makeAlone(G, D) {
     if (D.pi === 0) { if (D.grip[o] && !D.grip[w] && !D.on[o]) { if (!shine(w, o, D.tg[o === 'a' ? 'gb' : 'ga'], true)) next = G.T + 1; return; } }
     { const t = ray(w, o); if (t && G.T - seen.t > (t.until > G.T ? 0.2 : 1.1) && G.P[o].ground && shine(w, o, t)) return; }
     // one of them holds: the other one comes to his handle
-    if (D.ready) { const r = D.ring(o), p = G.P[o].pos; if (D.hold[w] && !D.hold[o] && r && Math.abs(p.y - r.y) < 1.2 && Math.hypot(p.x - r.x, p.z - r.z) < 22 && !(D.step === 4 && p.z < D.g[1].z + 0.5)) { next = G.T + 3; G.bot(o, [...(D.step === 0 && p.z > 1.6 && p.x * S[o] < 1.6 ? [to(p.x, 1), to(S[o] * 2.4, 1)] : []) /* (round the end of the canal, never through it) */, { to: () => D.ring(o) || p, near: 0.7, max: 6, grab: true, wait: 0.4 }, end]); return; } if (D.step !== 4) return; }
+    if (D.ready) { const r = D.ring(o), p = G.P[o].pos; if (D.hold[w] && !D.hold[o] && r && Math.abs(p.y - r.y) < 1.2 && Math.hypot(p.x - r.x, p.z - r.z) < 22 && !(D.step === 4 && p.z < D.g[1].z + 0.5)) { next = G.T + 3; G.bot(o, [...(D.step === 0 && p.z > 1.6 && p.x * S[o] < 1.6 ? [to(p.x, 1), to(S[o] * 2.4, 1)] : []) /* (round the end of the canal, never through it) */, ...(D.step === 1 && p.z < 26.5 && p.x * S[o] > 2 ? [to(S[o] * 8.4, 27.2)] : []) /* (the lava and the ice reach far to the side there) */, { to: () => D.ring(o) || p, near: 0.7, max: 6, grab: true, wait: 0.4 }, end]); return; } if (D.step !== 4) return; }
     const l = way(w, o); if (l) send(o, l[0], l[1]);
   };
   // where he waits: at the end of his own way, until a new part begins (mate.js: makeAlive)
