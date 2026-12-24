@@ -20,7 +20,7 @@ import { teach2 } from './p2teach.js?v=2';
 import { makeAlone } from './p2alone.js?v=2';
 import { makeLazy, tipGate } from '/shared/future/mate.js?v=2';
 const P2low = (G, w) => G.P[w].pos.y < 4.7 && G.P[w].pos.z < 57.5 && G.P[w].pos.z > 46.5;
-import { loadPlanets } from '../planets.js?v=3';
+import { loadPlanets } from '../planets.js?v=4';
 let SPACE = null;
 const SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="currentColor"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3M4.800 4.800l2.1 2.1M17.100 17.100l2.1 2.1M4.800 19.200l2.1-2.1M17.100 6.900l2.1-2.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>', ICE = '<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.700 7M9 3.5l3 3 3-3M9 20.5l3-3 3 3M3 11l4-1-1-4M21 13l-4 1 1 4M3 13l4 1-1 4M21 11l-4-1 1-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, SIDE = { a: 1, b: -1 }, WHO = ['a', 'b'], STOP = P0.stops, HOVER = 0.6, FAST = 1.35;

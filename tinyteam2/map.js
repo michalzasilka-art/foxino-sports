@@ -11,7 +11,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeBlobs } from '/sports/toy/toykit.js?v=4';
 import { WAY, material, LIGHT } from '/shared/future/future.js?v=1';
 import { CSS as GLASS } from '/shared/future/glass.js?v=1';
-import { loadPlanets } from './planets.js?v=3';
+import { loadPlanets } from './planets.js?v=4';
 import { planetLife, starRings } from './planetlife.js?v=1';
 import './days.js?v=3';
 import { makeJets } from '/shared/future/jets.js?v=1';
@@ -86,7 +86,7 @@ export async function makeMap({ E, levels = [], low = E.low, onPlay = () => {}, 
       Object.assign(SAVE, { mode: o.mode || SAVE.mode, me: o.me || SAVE.me, stars: { ...(o.stars || {}) } }); SAVE.total = LV.reduce((s, l) => s + (SAVE.stars[l.id] || 0), 0); if (!root.parent) E.scene.add(root); if (DAY) DAY.open('galaxy'); planets.forEach((p, i) => { if (p.solve) p.solve(!!SAVE.stars[LV[i].id]); p.whole = !!p.close; });
       // he comes from a planet with stars: the van stands there for a moment and flies on to the next new one by itself
       const at = LV.findIndex((l) => l.id === o.at), fresh = (i) => i < N && open(LV[i]) && !SAVE.stars[LV[i].id]; let next = -1; for (let k = 0; k < N && next < 0; k++) { const i = (Math.max(0, at) + k) % N; if (fresh(i)) next = i; }
-      const won = at >= 0 && SAVE.stars[o.at]; to = cur = at >= 0 && (won || next < 0) ? at : Math.max(0, next); auto = won && next >= 0 && next !== at ? { n: next, t: 0.8 } : null;
+      const won = at >= 0 && SAVE.stars[o.at]; to = cur = at >= 0 && (won || next < 0) ? at : Math.max(0, next); auto = won && next >= 0 && next !== at ? { n: next, t: grow[at] < 1 ? 1.9 : 0.8 } : null; if (won && grow[at] < 1) play('star', 1, { vol: 0.4 });
       fl = going = null; pips.a = pips.b = false; held.a = held.b = true; side.a = side.b = 1; idle = 0; tap = false; for (const l of lines) l.clear(); D.hidden = false; card.classList.add('on'); veil.style.opacity = 0; shown = true; aboard(true); van.S.fly = van.fly = 1; LIGHT.uCur.value = -99; drawCard(); size = ''; view(0); return M; },
     hide() { if (shown) { aboard(false); if (DAY) DAY.close(); } shown = false; D.hidden = true; card.classList.remove('on'); root.removeFromParent(); },
     state() { return { i: to, p: (pips.a ? 1 : 0) + (pips.b ? 2 : 0), g: going ? 1 : 0 }; },
