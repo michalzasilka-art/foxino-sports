@@ -1,5 +1,5 @@
 // FUTURE KIT · HOW A WORD OR A SENTENCE LOOKS (24 Dec 2026, Coder 3). ANY text of 1 to 90 letters, any language: on a card, a sign, a box, a ball, a door; its picture; its voice. A planet brings the place, the words come from the lesson.
-//   import { show } from '/shared/future/show.js?v=2';
+//   import { show } from '/shared/future/show.js?v=3';
 // AN ITEM is a text ('ice cream') or { t | text, pic, sound }: what is in it is shown.  { t } the text · { pic: '🍦' } only the picture (pic: true = the picture of its text, the text itself stays hidden) · { t, pic } both · { sound: 'ice cream' } a loudspeaker.
 //   A TASK of lesson.js:  show.sign(task.ask) · show.box(show.answer(task, i)) = its answer i as text, picture or loudspeaker, the way task.as says · a side of a pair and a row of 'share' are items too · show.full(task) at the end
 //   ____ in a text = a clear empty box, letters: 'd__' stand inside it, { fill: 'am' } writes a word into it. tr and hint are small under it (tr big when there is no text). No voice or no picture on this device: the word is written instead, nothing is ever empty.

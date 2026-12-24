@@ -1,7 +1,7 @@
 // TINY TEAM 2 · planet 4 ALONE: the friend on the other side of the floor (Coder 5, 24 Dec 2026). He comes along, climbs, jumps on the button the player has chosen, loads the cube he got, takes his seat and the second handle of the wheel.
 // He never answers a question: which button, which cube, which rail is always said by the one who plays. Nothing waits for a change of faces.
 //   build: D.mate = mate4(G, D, level)      update: D.mate.tick()
-import { P1, V } from './railland.js?v=6';
+import { P1, V } from './railland.js?v=7';
 
 // walks to places of the world above (w = 'b': the same place underneath) and jumps up to 1.2 m by itself. Also used by the test players
 export function walker(G, D) {

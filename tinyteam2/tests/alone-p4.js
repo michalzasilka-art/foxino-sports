@@ -1,7 +1,7 @@
 // TINY TEAM 2 · SKY RAIL CITY played ALONE by one who never changes the face (tests, Coder 5, 24 Dec 2026):   ?solo=1&hold=1&fast=1&level=l4&q=low
 //   (await import('/tinyteam2/tests/alone-p4.js')).run(TT, { wrong: 0.2, max: 420 })  →  { phase, points, at, late, stuck, log }       until: () => true = stops there       first visit: &teach=1 and tests/first.js before it
 // Only the one who is active gets a stick and buttons; the friend is moved by the game (levels/p4mate.js). stuck = nothing new for 45 s: then the test ends, nobody helps
-import { P1, P2, P3 } from '../levels/railland.js?v=6';
+import { P1, P2, P3 } from '../levels/railland.js?v=7';
 import { walker } from '../levels/p4mate.js?v=1';
 export async function run(TT, o = {}) {
   if (o.who && TT.S.active !== o.who) TT.swap();   // (who: 'b' = the one underneath)
