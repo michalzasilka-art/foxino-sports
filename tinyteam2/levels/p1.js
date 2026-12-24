@@ -12,7 +12,7 @@ import { askHtml, giveOf, showRight, sayAsk, rightIndex, want, fits, makeTags } 
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, live, hide, load, redress, pad, PLACES as P0 } from './diner.js?v=20';
 import { makeLost } from '../lost.js?v=11';
-import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
+import { kitGate, plainLight } from '/shared/future/gatekit.js?v=3';
 import { makeGuide } from '/shared/future/guide.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as ends from '../ends.js?v=13';
@@ -149,6 +149,7 @@ export default {
   grab(G, who) { const it = G.P[who].carry; if (!it && G.mode === 'solo' && who === 'b' && !G.P.b.near) { const t = this.belt(G); if (t) { G.emit('glove', { id: t.it.id, to: 'b' }); return true; } } if (!it || it.weight > 1) return false; const t = this.throwTo(G, who); G.emit('toss', { id: it.id, w: who, to: t.to, x: r2(t.x), y: r2(t.y), z: r2(t.z) }); return true; },
   // ALONE as {b}: the boxes on the belt over the open sky only the glove can reach. {b} stands before the one he wants and presses GRAB, his friend pulls it over to him: which one, that says he who plays
   belt(G) { return G.P.b.pos.x < -10.4 && G.P.b.pos.y < 1 ? this.target(G, 'b') : null; },
+  along: true,
   friend(G, m, still) {
     const D = G.data, w = G.other(m), p = G.P[w], q = G.P[m]; if (D.fin || !D.need || D.busy || D.duel.on) return null;
     if (m === 'a' && p.pos.x < -11 && p.pos.y < 1 && p.ground && Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) > 3.4 && !q.pull) { G.pull('a', { x: -12.6, y: 0.15, z: Math.max(-1.6, Math.min(5, p.pos.z + (p.pos.z > 2 ? -1.6 : 1.6))) }, { speed: 13 }); return null; }

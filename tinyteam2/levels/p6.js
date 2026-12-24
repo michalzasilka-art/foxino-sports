@@ -9,8 +9,9 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { place, load, COL, PLACES as P0, jellyBeat } from './workshop.js?v=3';
 import { makeLost } from '../lost.js?v=11';
-import { plainLight } from '/shared/future/gatekit.js?v=2';
+import { plainLight } from '/shared/future/gatekit.js?v=3';
 import { makeGuide } from '/shared/future/guide.js?v=2';
+import { puffTo } from '/shared/future/mate.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=2';
 import { SAVE, store } from '../save.js?v=2';
@@ -94,14 +95,16 @@ export default {
   // ALONE the partner does his half by himself as soon as it is his turn (goo and air belong together: nobody has to change only to press the other button) and comes along. Only for the orders one has to be the one who stands at the things
   alone(G, S) {
     const D = G.data, T = G.T, w = G.active, o = G.other(w), p = G.P[w], q = G.P[o], al = D.al || (D.al = {}); if (D.over || q.far || q.out || S.orders || S.words != null) { D.al = {}; return; }
-    const after = (id, ok, secs, f) => { if (!ok) { al[id] = 0; return; } if (!al[id]) al[id] = T; if (T - al[id] > secs) { al[id] = 0; f(); } }, is = (x, id) => this.is(G, x, id), come = (id, ok, secs, to) => after(id, ok && !q.pull && !q.held, secs, () => { const t = to(); D.fl[o] = null; G.pull(o, { x: t.x, y: t.y + 0.15, z: t.z }, { speed: 16 }); }), fan = (ok) => after('fan', ok && !D.on.b, 0.3, () => { D.on.b = true; G.pose('b', 'hold'); }), ledge = (r) => ({ x: SIDE[o] * 1.6, y: r.y, z: r.z });
+    const after = (id, ok, secs, f) => { if (!ok) { al[id] = 0; return; } if (!al[id]) al[id] = T; if (T - al[id] > secs) { al[id] = 0; f(); } }, is = (x, id) => this.is(G, x, id), come = (id, ok, secs, to) => after(id, ok && !q.pull && !q.held, secs, () => { const t = to(), c = D.cm = D.cm && D.cm.id === id && T - D.cm.t < 3 ? D.cm : { id, n: 0 }; c.t = T; D.fl[o] = null; if (++c.n % 2) G.pull(o, { x: t.x, y: t.y + 0.15, z: t.z }, { speed: 16 }); else puffTo(G, o, { x: t.x, y: t.y, z: t.z }); /* (something in the way: then a puff brings him) */ }), fan = (ok) => after('fan', ok && !D.on.b, 0.3, () => { D.on.b = true; G.pose('b', 'hold'); }), ledge = (r) => ({ x: SIDE[o] * 1.6, y: r.y, z: r.z });
     for (const t of D.T) if (t.on && !(t.busy > T)) after('r' + t.i, t.state === (o === 'a' ? 0 : 1) && t.at().distanceTo(p.pos) < t.far, o === 'a' ? 1.1 : 0.7, () => G.emit('shot', { w: o, i: t.i }));
     if (S.sole || S.leg) { const k = S.sole ? 0 : 2, mine = D.T[k + (w === 'a' ? 0 : 1)], his = D.T[k + (w === 'a' ? 1 : 0)]; after('his', mine.state === 2 && his.state !== 2, 1.2, () => { his.L.forEach((j, n) => { j.state = 2; j.t = 9; j.born = T + n * 0.09; }); G.snd.play('boing'); this.cards(G); }); }
     if (S.climb) come('c', is(w, 'leg') && !is(o, 'leg'), 0.7, () => ({ x: SIDE[o] * 8.9, y: 10.15, z: -23.7 })); if (S.leg) come('l', is(w, 'belly') && !is(o, 'belly'), 0.7, () => { const b = D.R.belly.solid; return { x: SIDE[o] * 2, y: b.y, z: b.z }; });
     if (S.lift) { const f = D.feet.at(), far = Math.hypot(q.pos.x - f.x, q.pos.z - f.z) > 0.9; if (w === 'a') { come('f', !D.sub && D.feet.state === 1 && far, 0.4, () => f); fan(!D.sub && D.feet.state === 1 && !far && !q.pull); come('j', D.sub && D.jb.state === 2 && !is('b', 'pocket'), 0.8, () => ledge(D.pocket)); } else come('p', D.blow && D.deep > 0.85 && !is('a', 'pocket'), 0.3, () => ledge(D.pocket)); }
     if (S.hand) { const s = hs(D), even = s % 2 === 0 && s < 4, r = s < 2 ? D.pocket : D.hem, x = D.feather.position.x, near = Math.abs(q.pos.x - x) < 2; if (w === 'a') { come('h', even && is('a', 'palm') && !near, 0.3, () => ({ x, y: r.y, z: r.z })); fan(even && is('a', 'palm') && near && !q.pull); const j = s === 1 ? D.jp : D.jh; come('u', (s === 1 || s === 3) && j.state === 2 && !is('b', s === 1 ? 'hem' : 'shoulder'), 0.8, () => j.to()); } else { come('k', even && D.on.b && !is('a', 'palm'), 0.5, () => D.R.palm.solid); come('s', s === 4 && is('b', 'shoulder') && !is('a', 'shoulder'), 0.8, () => ({ x: 6.86, y: D.sh[1].y, z: -1.6 })); } }
+    if (S.lung && D.inside && !D.outT && T - D.t0 > 2.5) { const i = o === 'a' ? 0 : 1, b = D.bel[i], s = b.R.solid, on = q.pos.y > P0.lung.y + 0.6 && Math.abs(q.pos.x - s.x) < 1.8 && Math.abs(q.pos.z - s.z) < 1.5; come('m', !on && q.ground, 0.6, () => ({ x: s.x, y: s.y, z: s.z })); after('n', on && q.ground && D.up === i && b.h > 2, 0.35, () => { D.fl[o] = null; G.bot(o, [{ jump: true, wait: 0.2 }]); }); }   /* (his bellows: he hops on them when they have come up) */
     if (S.cord) after('d', D.slide[w] && !D.slide[o], 1.2, () => G.emit('slide', { w: o })); },
   // (alone the FAN blows on by itself after one press: a new part of the way switches it off)
+  along(G) { const S = STEPS[G.data.k] || {}; return !!(S.orders || S.words != null || S.climb); },
   friend: () => null,   /* (his half is alone() above; so the core never calls for the other face) */
   still(G) { if (G.mode === 'solo' && G.data.on.b) { G.data.on.b = false; G.pose('b', ''); } },
   ring(G, ...ids) { for (const t of G.data.T) t.on = ids.includes(t.id); },

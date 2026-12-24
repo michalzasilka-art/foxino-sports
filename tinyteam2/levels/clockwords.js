@@ -4,7 +4,7 @@
 // Each of them is one right answer: D.strike(text) moves his hands one hour on (p8.js).
 // D.words[n] = the question (T of wordpick.js), D.wordDraw(rdt) in every picture: only the place of the step is drawn
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { wordPick, tint } from '/shared/future/wordpick.js?v=4';
+import { wordPick, tint } from '/shared/future/wordpick.js?v=5';
 import { plain } from '../play.js?v=18';
 import { PLACES as P0 } from './clockwork.js?v=3';
 export { tint };

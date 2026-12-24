@@ -11,7 +11,7 @@ import { place, load, COL, PLACES as P0 } from './cargo.js?v=4';
 import { dress } from './cargodress.js?v=4';
 import { makeFilms, loadFilms } from './cargofilm.js?v=5';
 import { makeLost } from '../lost.js?v=11';
-import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
+import { kitGate, plainLight } from '/shared/future/gatekit.js?v=3';
 import { makeGuide } from '/shared/future/guide.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=2';
@@ -121,7 +121,7 @@ export default {
   // a question for the ear is spoken: when its card comes and after a wrong answer (at the scanner every line is a question of its own)
   hear(J) { if (J.how !== 'pass') { sayAsk(J.q); return; } const R = J.q.rows[J.row]; if (R && R.sound) show.say(R.sound); },
   // who does what now: d = his job with the tool, r = the job he helps with, out = a piece that waits on the road. ALONE the one who is steered does every job, one after the other, and his partner says the question: nobody has to change only to read
-  friend: () => null,   /* (alone he helps by himself: the other rope, the parcels, the big box; so the core never calls for the other face) */
+  along: true, friend: () => null,   /* (alone he helps by himself: the other rope, the parcels, the big box; so the core never calls for the other face) */
   role(G, w) { const D = G.data, S = STEPS[D.k], R = D.role[w]; R.d = R.r = R.out = null; if (S && S.jobs) for (const i of S.jobs) { const j = D.J[i]; if (j.state === 'out' && !R.out) R.out = j; if (G.mode === 'solo') { if (j.state === 'got') continue; if (j.state === 'on' && j.q && w === G.active) R.d = j; return R; } if (j.state !== 'on' || !j.q) continue; if (j.doer === w) R.d = j; if (j.reader === w) R.r = j; } return R; },
   // the rings are for the one with the tool, the answers too; in a job of the wall the other one sees the answers
   looks(G) { const D = G.data, solo = G.mode === 'solo', now = solo ? this.role(G, G.active).d : null; for (const j of D.J) { const on = j.state === 'on' && !!j.q && (!solo || j === now), w = solo ? G.active : j.doer, s = solo ? w : j.how === 'see' ? j.reader : w; j.P.forEach((q, p) => { const g = on && !!q.has; if (q.mark) { q.mark.visible = g && !j.tried.has(p); G.only(w, q.mark); } q.tag.look(s); q.tag.show(g); }); } },
