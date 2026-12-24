@@ -1,7 +1,7 @@
 // TINY TEAM 2 · planet 4 ALONE: the friend on the other side of the floor (Coder 5, 24 Dec 2026). He comes along, climbs, jumps on the button the player has chosen, loads the cube he got, takes his seat and the second handle of the wheel.
 // He never answers a question: which button, which cube, which rail is always said by the one who plays. Nothing waits for a change of faces.
 //   build: D.mate = mate4(G, D, level)      update: D.mate.tick()
-import { P1, V } from './railland.js?v=7';
+import { P1, V } from './railland.js?v=8';
 
 // walks to places of the world above (w = 'b': the same place underneath) and jumps up to 1.2 m by itself. Also used by the test players
 export function walker(G, D) {
@@ -33,5 +33,5 @@ export function mate4(G, D, L) {
     if (s === 7) { const A = D.arms, l = D.lever[m].mesh; if (A.state !== 'turn' || A.hold[m]) return; if (Math.hypot(p.pos.x - l.position.x, p.pos.z - l.position.z) < 2 || late('wheel', 7)) { if (G.T - (A.mateT || -9) > 1) { A.mateT = G.T; G.emit('grip', { w: m, on: true }); } return; } const y = l.rotation.y; set(m, 'wheel', [go(m, () => ({ x: l.position.x - Math.sin(y) * 0.8, z: l.position.z - Math.cos(y) * 0.8 }), 0, { near: 0.5, low: 1 })]); }
   },
   // he brakes before a bar of light that is shut when he would come through; without a bar he drives on calmly, and fast when there is nothing to answer
-  speed(gate) { const b = D.step === 3 && D.bars.find((x) => !x.passed && x.s - D.tb.s > 0 && x.s - D.tb.s < 13); if (b) { const d = b.s - D.tb.s, phase = (t) => (((G.T + b.off + t) % 3.4) + 3.4) % 3.4 / 3.4, then = phase(d / Math.max(4, D.tr.v)); if (d < 5 && (phase(0) > 0.5 || then > 0.44)) return -1; if (then > 0.44) return 0; return 1; } return gate ? 0 : D.apart ? 1 : 0; } };
+  speed(gate) { const b = D.step === 3 && D.bars.find((x) => !x.passed && x.s - D.tb.s > 0 && x.s - D.tb.s < 13); if (b) { const d = b.s - D.tb.s, phase = (t) => (((G.T + b.off + t) % 3.4) + 3.4) % 3.4 / 3.4, then = phase(d / Math.max(4, D.tr.v)); if (d < 5 && (phase(0) > 0.5 || then > 0.44)) return -1; if (then > 0.44) return 0; return 1; } return gate ? 0 : D.apart || D.gate.state === 'open' ? 1 : 0; } };
 }
