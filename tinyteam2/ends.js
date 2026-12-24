@@ -16,6 +16,7 @@ export function makeEnd(G, o) {
   const F = { secs: o.secs ?? 3.6, from: o.from ?? 1.8, always: !!o.always, at, cues: o.cues || [], o,
     start(d) {
       next = 0; G.quiet = false; for (const w of ['a', 'b']) { const m = o.marks[w]; G.P[w].held = false; G.speed(w, 1); G.pose(w, ''); G.put(w, { x: m[0], y: m[1], z: m[2] }, m[3] ?? 0); G.P[w].ground = true; G.P[w].air = 0; G.mood(w, ''); }
+      for (const v of window.TT.view()) { delete v.cam.userData.turn; delete v.cam.userData.sky; }   /* (on two devices this lens still has the turn of his last wall, turned.js: the sky would hang crooked, on each device in another way) */
       if (o.start) o.start(d); for (; next < F.cues.length && F.cues[next][0] < F.t0; next++) if (!F.cues[next][2]) F.cues[next][1](); },
     play(t, dt, cam, as) {
       if (o.held) for (const w of ['a', 'b']) { const p = G.P[w], m = o.marks[w]; p.held = p.ground = true; p.on = null; p.air = 0; p.vel.set(0, 0, 0); p.pos.set(m[0], m[1], m[2]); }
