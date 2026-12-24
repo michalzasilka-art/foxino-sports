@@ -39,6 +39,18 @@ def holes(root, what, n=30000):
 
 for f in sys.argv[sys.argv.index("--") + 1:]:
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=f); bad = 0; roots = [o for o in bpy.context.scene.objects if o.parent is None]
+    if "Grump" in bpy.data.objects:      # the clock robot: every distance on its own, the shown and the hidden parts apart, once more with open doors and closed fists
+        import re; every = [o for o in bpy.data.objects if o.type == "MESH"]; part = lambda o: o if re.fullmatch(r"[A-Za-z]+[123]?_[012]", o.name) else o.parent; T = lambda n, ax, a: setattr(bpy.data.objects[n], "rotation_quaternion", bpy.data.objects[n].rotation_quaternion @ __import__("mathutils").Quaternion(ax, np.radians(a)))
+        for o in every: bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5); bm.to_mesh(o.data); bm.free()
+        for k, s in (("L", 1), ("R", -1)): T("lidT" + k, (1, 0, 0), -20); T("lidB" + k, (1, 0, 0), 20)
+        for q in "012":
+            for what, test in (("him", lambda n: not re.match("smile|tongue|stars|swirl|Wheel", n)), ("smile", lambda n: n.startswith("smile")), ("tongue", lambda n: n.startswith("tongue")), ("stars", lambda n: n.startswith("stars")), ("swirl", lambda n: n.startswith("swirl")), ("Wheel1", lambda n: n.startswith("Wheel1")), ("Wheel2", lambda n: n.startswith("Wheel2")), ("Wheel3", lambda n: n.startswith("Wheel3"))):
+                ms = [o for o in every if part(o).name.endswith("_" + q) and test(part(o).name)]
+                if not ms: continue
+                R = qa_check.run(objects=[o.name for o in ms], profile="game", eps=0.001, tol=0.07 if q != "0" else 0.02, uv=False); bad += len(R.get("errors", [])); print("QA", what, "distance", q, sum(len(o.data.polygons) for o in ms), "tris", "PASS" if not R.get("errors") else "FAIL", flush=True)
+                for e in R.get("errors", []): print("   ERR", str(e)[:420])
+                for e in R.get("warnings", [])[:6]: print("   warn", str(e)[:220])
+        print("RESULT", os.path.basename(f), "errors", bad, flush=True); continue
     for r in sorted(roots, key=lambda o: o.name):
         ms = [o for o in tree(r) if o.type == "MESH"]
         for o in ms: bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5); bm.to_mesh(o.data); bm.free()

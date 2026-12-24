@@ -1,0 +1,7 @@
+// (for look.html) the pieces of rails.glb: await RK.load(), RK.pieces('r1.jpg')
+const { THREE, S, shot } = window, V = (x, y, z) => new THREE.Vector3(x, y, z), K = {}; window.RK = K; await import('/blender/tf-d/look/gk.js?' + Date.now()); const G = window.GK;
+Object.assign(K, await import('/blender/tf-d/look/rail.js?' + Date.now()));
+K.load = async () => { window.clear(); await G.day(); const g = (await window.GL.loadAsync((window.RAW ? '/work/' : '/tinyteam2/models/') + 'rails.glb?' + Date.now())).scene; G.FU.fit(g, { one: true }); g.updateMatrixWorld(true); K.lib = {}; for (const c of [...g.children]) K.lib[c.name] = c; return K.lib; };
+K.get = (n, at = [0, 0, 0], yaw = 0, o = {}) => { const c = K.lib[n].clone(true); c.position.set(...at); c.rotation.set(o.x || 0, yaw, o.z || 0); if (o.s) c.scale.setScalar(o.s); (o.to || S).add(c); if (!o.to) window.things.push(c); return c; };
+K.solo = (names, { size = 5, from = [0.75, 0.55, 1], file, cols = 4, w = 330, h = 300 } = {}) => { const out = []; for (const n of names) { const c = K.get(n, [0, 0, 0]), b = new THREE.Box3().setFromObject(c), m = b.getCenter(V()), r = b.getSize(V()).length() / 2, d = r / Math.sin(15 * Math.PI / 180) * 1.02, f = V(...from).normalize().multiplyScalar(d).add(m); out.push(window.label ? window.label(shot({ from: f.toArray(), at: m.toArray(), fov: 30, w, h, size: r * 1.2, ground: false }), n) : shot({ from: f.toArray(), at: m.toArray(), fov: 30, w, h, size: r * 1.2, ground: false })); c.removeFromParent(); } return window.sheet(file, out, cols); };
+export default K;
