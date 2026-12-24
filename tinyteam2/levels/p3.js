@@ -13,10 +13,11 @@ import { makeFilms, loadFilms } from './cargofilm.js?v=6';
 import { makeLost } from '../lost.js?v=17';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=4';
 import { makeGuide } from '/shared/future/guide.js?v=3';
+import { makeAlive } from '/shared/future/mate.js?v=6';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=5';
 import { SAVE, store } from '../save.js?v=2';
-import { says, faceKey, noNudge } from './calm.js?v=1';
+import { says, faceKey, noNudge } from './calm.js?v=2';
 import { askHtml, askStep, giveOf, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=4';
 import { show } from '/shared/future/show.js?v=4';
 const LAMP = '<svg viewBox="0 0 24 24"><path d="M3 9.500l6-3v11l-6-3zM9 7.500h3l2 4.500-2 4.500H9" fill="currentColor"/><path d="M16.500 12h5M16 7.500l4-2.500M16 16.500l4 2.500" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg>', MAGNET = '<svg viewBox="0 0 24 24"><path d="M5 3v9a7 7 0 0 0 14 0V3h-4.500v9a2.500 2.500 0 0 1-5 0V3z" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linejoin="round"/><path d="M5 7.500h4.500M14.500 7.500H19" stroke="currentColor" stroke-width="2.300"/></svg>';
@@ -74,6 +75,8 @@ export default {
     D.lost = makeLost(G, { places: P0.bips, points: [40, 20], secs: 5, van: P0.van, K: D.K2, when: () => G.T > 6 && !this.moving(G) && !D.over && !(D.last.held) && !D.hold.a && !D.hold.b, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
     for (const q of D.lost.list) { const s = sg(q.p.x); for (const o of [q.root, ...q.plates.map((p) => p.m)]) half(o, s); if (q.ask.parent === G.root) half(q.ask, s); }
     this.duel(G, half);
+    // alone the friend is alive (mate.js). The box is folded: he stays on his half
+    { const to = (m) => !!G.P[m].carry || G.items.some((i) => i.fly && i.fly.w === m); D.pal = makeAlive(G, { off: (m) => this.moving(G) || !!D.hold[m] || D.over, stay: to, puff: () => !D.up, things: (w) => { const j = !D.up && D.k >= 0 && this.role(G, w).d; return j ? j.P.filter((q, n) => q.has && !q.it && !j.tried.has(n)) : null; }, free: (x, z, m) => !D.up || x * sg(G.P[m].pos.x) > 0.7, ask: (w) => { const j = D.k >= 0 && this.role(G, w).d; return j ? (j.how === 'pass' ? { x: P0.scan.x, z: P0.scan.z } : { x: j.side * 7, z: j.mid }) : null; } }); }
     const room = (p) => 'r' + P0.gates.filter((z) => p.z > z).length; D.guide = makeGuide(G, { area: room, links: D.links, solids: true, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: room(g) }; } });
     D.life = dress(G, D); D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K.root); G.add(D.K2.root); if (G.fold) G.fold(F);
   },
@@ -173,7 +176,7 @@ export default {
   took(G, w, it) { const D = G.data; if (it === D.last && it.up && G.host && !D.up) G.emit('fold', { k: 1 }); },
 
   update(G, dt) {
-    const D = G.data, T = G.T, P = G.P, S = STEPS[D.k]; if (!S) return; const mov = this.moving(G); if (G.mode === 'solo' && D.act !== G.active) { D.act = G.active; this.cards(G); }   /* (alone: the job goes with the one who is steered) */
+    const D = G.data, T = G.T, P = G.P, S = STEPS[D.k]; if (!S) return; if (D.pal) D.pal(); const mov = this.moving(G); if (G.mode === 'solo' && D.act !== G.active) { D.act = G.active; this.cards(G); }   /* (alone: the job goes with the one who is steered) */
     // the tool finds the place by itself: the nearest one that is roughly before him
     for (const w of WHO) { const p = P[w], fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let b = null, best = 1e9; const J = S.jobs && !p.out && !D.duel.on ? this.role(G, w).d : null; if (J && J.how !== 'pass') { J.P.forEach((q, n) => { if (!q.has || J.tried.has(n)) return; const dx = q.x - p.pos.x, dz = q.z - p.pos.z, d = Math.hypot(dx, dz) || 1, dot = (dx * fx + dz * fz) / d; if (d > REACH) return; const s = d - dot * 1.5; if (s < best) { best = s; b = { j: J.i, p: n, q }; } }); } const was = D.aim[w]; D.aim[w] = b; G.hot(w, 'power', !!b); /* (said in every picture: the core puts the light out when the button is let go, so after one wrong parcel LAMP stayed dark beside the next) */ if (was && was.q.mark) was.q.mark.material = D.mats.use; if (b) b.q.mark.material = D.mats.way; const ear = b && (!was || was.q !== b.q) && b.q.tag.item.sound; if (ear && (G.mode === 'solo' || G.mine(J.how === 'see' ? J.reader : w))) show.say(ear); }   /* (an answer for the ear is heard when one stands before it) */
     // a parcel he brings to the scanner by hand

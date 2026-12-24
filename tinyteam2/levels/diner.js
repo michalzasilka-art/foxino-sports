@@ -29,8 +29,8 @@ export const PLACES = {
   handles: [{ x: 18.4, y: F1, z: 5, yaw: PI / 2, to: [19.3, F1 + 0.15, 5] }, { x: 20.4, y: F2, z: -0.6, yaw: PI / 2, to: [21.4, F2 + 0.15, -0.6] }, { x: -23.4, y: 0, z: -6.4, yaw: -PI / 2, to: [-24.6, 0.15, -6.4] }, { x: 0.4, y: F2, z: 29.4, yaw: 0, to: [0.4, F2 + 0.15, 30.4] }, { x: -2.2, y: F1, z: 19.9, yaw: 0, to: [-2.2, F1 + 0.15, 20.8] }],
   // three signs of bright tubes; each stands on two posts on a deck (foot = the height of that deck)
   signs: [{ kind: 'cup', x: 27.55, y: 3, z: 5.2, yaw: -PI / 2, size: 1.1, foot: 0 }, { kind: 'burger', x: -26.65, y: 3, z: 2.6, yaw: PI / 2, size: 1.1, foot: 0 }, { kind: 'star', x: 8.4, y: F2 + 2.7, z: 32.6, yaw: PI, size: 1.15, foot: F2 }],
-  // the five lost Bips (yaw = where the Bip looks; its three plates lie 1.9 m before it)
-  bips: [{ x: 2.6, y: 0, z: -13.6, yaw: -PI / 2 - 0.5 }, { x: 26, y: 0, z: 2.4, yaw: 0 }, { x: 22, y: F2, z: -5.2, yaw: 0 }, { x: -25, y: 0, z: 1.8, yaw: PI }, { x: 5, y: F2, z: 31.8, yaw: PI }],
+  // the five lost Bips (yaw = where the Bip looks; its three plates lie 1.9 m before it). They ask only between two orders (24 Dec 2026), so one stands right behind each of the three gates, where one comes in and nothing is asked yet; two are high up, for those who look round
+  bips: [{ x: -6.7, y: 0, z: 14.6, yaw: PI / 2 }, { x: 15.6, y: 0, z: 6.2, yaw: PI }, { x: 22, y: F2, z: -5.2, yaw: 0 }, { x: -13.5, y: 0, z: 4.9, yaw: PI }, { x: 5, y: F2, z: 31.8, yaw: PI }],
   // where food floats at the start (metres over the floor are added): c = hall and dock, l = shelves, r = on belt 2, b = on the carousel, B = heavy, for two
   food: { c: [[3.1, 0, -2.2], [-3.2, 0, -2.2], [-2.3, 0, -14.2], [6.7, 0, 5.2], [-6.6, 0, 5.4], [5.4, 0, -1.6]], l: [[19, F1, -3.4], [21.8, F1, 5.4], [22.4, F2, -2], [22.4, F2, 0.8]], B: [[3.2, F1, 27.4], [-2.4, F1, 28]] },
 };

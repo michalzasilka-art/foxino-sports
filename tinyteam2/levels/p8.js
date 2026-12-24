@@ -15,14 +15,14 @@ import { place, load, COL, PLACES as P0 } from './clockwork.js?v=4';
 import { makeLost, freed } from '../lost.js?v=17';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=4';
 import { makeGuide } from '/shared/future/guide.js?v=3';
-import { puffTo } from '/shared/future/mate.js?v=5';
+import { puffTo, makeAlive } from '/shared/future/mate.js?v=6';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeWords, tint } from './clockwords.js?v=11';
 import { makeFilms, loadFilms } from './clockfilm.js?v=8';
 import { makeLight } from './clocklight.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=5';
 import { SAVE, store } from '../save.js?v=2';
-import { says as tells, small, faceKey, noNudge } from './calm.js?v=1';
+import { says as tells, small, faceKey, noNudge } from './calm.js?v=2';
 const GOO = '<svg viewBox="0 0 24 24"><path d="M12 2.500c3.200 4.600 5.500 7.700 5.500 11a5.500 5.500 0 0 1-11 0c0-3.300 2.300-6.400 5.500-11z" fill="currentColor"/><path d="M3 21.500c2-2 4 0 6-1s3 1 5 .5 4.500-1 7 .5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>', FAN = '<svg viewBox="0 0 24 24"><path d="M2 9h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>';
 const POW = { a: { id: 'glue', name: 'GOO', icon: GOO }, b: { id: 'wind', name: 'FAN', icon: FAN } };
 const PI = Math.PI, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, NAME = { a: '{A}', b: '{B}' };
@@ -111,6 +111,7 @@ export default {
     const bipOK = () => D.k <= K0.gate || D.k === K0.pillow || D.k === K0.hop || D.k === K0.tickle || D.k === K0.jelly;   /* (never while the book is folded: the friend could not come) */
     D.lost = makeLost(G, { places: P0.bips, points: [40, 20], secs: 5, van: P0.van, K: D.K2, when: () => G.T > 4 && !this.moving(G) && !D.over && !D.up && bipOK(), off: () => !bipOK(), bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
     for (const q of D.lost.list) if (q.p.z > P0.z0) { const s = q.p.x < 0 ? -1 : 1; for (const o of [q.root, ...q.plates.map((p) => p.m)]) half(o, s); if (q.ask.parent === G.root) half(q.ask, s); }
+    D.pal = makeAlive(G, { off: () => D.over || this.moving(G), puff: () => this.along(G), home: (m) => { const S = STEPS[D.k] || {}, s = SIDE[m]; return S.time != null && TIMES[S.time].at === 'page' && D.ph ? { x: s * P0.page.x, z: P0.page.z - 0.8, r: 0.9 } : S.tickle && m === 'b' ? { x: s * 3, z: -5, r: 0.5 } : null; } });   // (alone the friend is alive: mate.js)
     this.duel(G); D.guide = makeGuide(G, { area: () => 'r', links: {}, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: 'r' }; } });
     D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K.root); G.add(D.K2.root); G.fold(F); F.calm(D.sky); D.bips.update(1 / 60, { t: 0, people: [G.P.a, G.P.b], cams: window.TT.view().map((v) => v.cam) });   /* (the shapes of the Bips go to the graphics chip behind the card, not with the first picture of the game) */
   },
@@ -295,6 +296,7 @@ export default {
     if (S.time != null) { const n = S.time, on = all((p) => (TIMES[n].at === 'deck' ? p.y > 4 : p.z > P0.fence - 1)); task(on && t > (n === 2 ? 0.8 : 1.2) || t > 14); go(D.ph === 'right' && T - D.rt > (n === 4 ? 1.2 : 1.6)); }
     if (S.way) go(all((p) => p.z > -40.6)); else if (S.words === 0) go(D.gate.T.open && all((p) => p.z > -14.5)); else if (S.wake) go(t > 7.3); else if (S.float) { task(D.lift && T - D.lt > 0.8); go(D.ph === 'right' && T - D.rt > 1.2 && all((p) => Math.hypot(p.x, p.z - 6) < 6.5)); } else if (S.shake) go(D.up === 1 && !mov && t > 4); else if (S.roll) go(all((p) => p.z > P0.box - 5) && t > 4);
     else if (S.words != null) go(D.words[S.words].open && T - D.words[S.words].end > 1.2); else if (S.flat) go(D.up === 0 && !mov && t > 3.4); else if (S.hop) go(D.foot[0] && D.foot[1] && t > 2); else if (S.tickle) go(D.tick > TICKLE); else if (S.jelly) go(all((p, q) => p.y > 4.2 && q.ground)); else if (S.bells) { if (T > D.bt + 12.4 && !D.over && T - (D.ds || -9) > 1) { D.ds = T; G.emit('done', {}); } }
+    D.pal();
   },
   // no weight, the first time: one wheel, one arrow, one button (JUMP while it floats higher than he is)
   swim(G, who) { const D = G.data, w = () => who || G.active, q = () => { const p = G.P[w()].pos, d = (a) => Math.hypot(a[0] - p.x, a[1] - p.y, a[2] - p.z); return [0, 1].filter((i) => !D.wst[i]).map((i) => this.lostAt(D, i, G.T)).sort((a, b) => d(a) - d(b))[0]; }, over = () => !(STEPS[D.k] || {}).float || D.car[w()] != null || !D.wst.includes(0) || G.T - D.lt > 50;

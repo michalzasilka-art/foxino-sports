@@ -6,8 +6,8 @@
 const S = { a: 1, b: -1 };
 
 export function makeAlone(G, D) {
-  let next = 0, id = '', was = 'a'; const cold = () => D.tg.pool.until - G.T, wet = () => D.tg.jet.until - G.T, ice = () => D.tg.stairs.until - G.T, to = (x, z, q = {}) => ({ to: () => ({ x, z }), near: 0.4, max: 7, ...q }), end = { wait: 0.15 };
-  const send = (o, name, l, pause = 1) => { if (id === name && G.T < next + 5) return; id = name; next = G.T + pause; G.bot(o, [...l, end]); };
+  let next = 0, id = '', was = 'a', home = null, step0 = -1; const cold = () => D.tg.pool.until - G.T, wet = () => D.tg.jet.until - G.T, ice = () => D.tg.stairs.until - G.T, to = (x, z, q = {}) => ({ to: () => ({ x, z }), near: 0.4, max: 7, ...q }), end = { wait: 0.15 };
+  const send = (o, name, l, pause = 1) => { if (id === name && G.T < next + 5) return; id = name; next = G.T + pause; const e = l[l.length - 1].to(); home = { x: e.x, z: e.z, r: /^(door|gate)/.test(name) ? 1 : 1.7 }; G.bot(o, [...l, end]); };
   // where he goes now: null = he stays where he is
   function way(w, o) {
     const p = G.P[o].pos, q = G.P[w].pos, s = S[o];
@@ -32,19 +32,22 @@ export function makeAlone(G, D) {
     if (D.step === 1 && !D.ready) { if (w === 'a') { if (p.z > 8 && p.z < 25 && cold() < 3 && !(first && !D.walls[0].gone)) id = 'pool'; } else if (p.z > 8 && !(first && cold() < 0 && q.z < 25)) id = p.z < 18.4 && !D.walls[0].gone ? 'wall0' : p.z > 17 && p.z < 24.6 && D.walls[0].gone && !D.walls[1].gone ? 'wall1' : null; }
     else if (D.step === 2 && !D.raft.on && !D.raft.done && p.y < 4.7 && p.z > 46.5 && p.z < 57.5) id = w === 'a' ? (ice() < 4 ? 'stairs' : null) : wet() < 3 ? 'jet' : null;
     if (id !== seen.id) { seen.id = id; seen.t = G.T; } return id && D.tg[id]; }
-  function shine(w, o, t) {
-    const at = () => G.P[o].pos, q = at(), s = S[o], done = () => (t.last ? t.until - G.T > (D.calm ? 40 : t.last - 2.2) : !t.when()), l = []; if (Math.hypot(t.x - q.x, t.z - q.z) - t.r > t.far - 0.2 || Math.abs(t.y - q.y) > 4.6) { if (D.step === 1 && q.z < 15.6) l.push(to(s * 8.5, 14.6)); else if (D.step === 2 && q.y < 4.7 && q.z > 46) l.push(to(s * 8.5, 49.8)); else if (D.step === 2 && q.y > 4.7) l.push(to(s * 2.5, 59.4)); else return false; }
+  function shine(w, o, t, grip = false) {
+    const at = () => G.P[o].pos, q = at(), s = S[o], done = () => (t.last ? t.until - G.T > (D.calm ? 40 : t.last - 2.2) : !t.when()), l = []; if (Math.hypot(t.x - q.x, t.z - q.z) - t.r > t.far - 0.2 || Math.abs(t.y - q.y) > 4.6) { if (D.step === 0) l.push(to(s * 3.4, 0.6)); else if (D.step === 1 && q.z < 15.6) l.push(to(s * 8.5, 14.6)); else if (D.step === 2 && q.y < 4.7 && q.z > 46) l.push(to(s * 8.5, 49.8)); else if (D.step === 2 && q.y > 4.7) l.push(to(s * 2.5, 59.4)); else return false; }
     G.bot(o, [...l, { near: 0.1, max: 1, to() { this.s0 = this.s0 ?? G.T; const p = at(), d = Math.hypot(t.x - p.x, t.z - p.z) || 1; return G.T - this.s0 > 0.24 ? p : { x: p.x + (t.x - p.x) / d * 0.8, z: p.z + (t.z - p.z) / d * 0.8 }; } }, { power: 'hold', near: 99, to() { this.s0 = this.s0 ?? G.T; this.wait = done() || G.T - this.s0 > 3.5 ? 0 : 99; return at(); } }, end]);
-    G.say(w, `{${o}} ${SAYS[t.id]}`, 1800); next = G.T + 2.6; id = 'ray'; return true; }
+    if (!grip) G.say(w, `{${o}} ${SAYS[t.id]}`, 1800); next = G.T + 2.6; id = 'ray'; return true; }
   const through = (g, s, l) => { const x = g.x + [2.03, 0, -2.03][g.q ? g.q.correct : 1]; return ['door' + g.z, [to(x, g.z - 2.6), to(x, g.z + 1.6), ...l]]; };
-  return () => {
+  const go = () => {
     if (G.mode !== 'solo' || !G.playing) return; const w = G.active, o = G.other(w), run = D.race.state === 'run'; if (was !== w) { was = w; next = 0; G.bot(w, []); }   /* (he is the other one now: his own thumb leads him) */
     if (run) { if (!D.race.ray) D.race.ray = true; D.on[o] = !D.race.fin[o]; return; } if (D.race.ray) { D.race.ray = false; D.on.a = D.on.b = false; G.pose('a', ''); G.pose('b', ''); }
     if (D.go || D.over || D.race.state === 'count' || G.T < next) return;
-    if (D.pi === 0) { if (D.grip[o] && !D.grip[w] && !D.on[o]) { next = G.T + 2.5; G.bot(o, [{ wait: 0.5 }, { power: 'hold', wait: 1.6 }, end]); return; } }
+    if (D.pi === 0) { if (D.grip[o] && !D.grip[w] && !D.on[o]) { if (!shine(w, o, D.tg[o === 'a' ? 'gb' : 'ga'], true)) next = G.T + 1; return; } }
     { const t = ray(w, o); if (t && G.T - seen.t > (t.until > G.T ? 0.2 : 1.1) && G.P[o].ground && shine(w, o, t)) return; }
     // one of them holds: the other one comes to his handle
-    if (D.ready) { const r = D.ring(o), p = G.P[o].pos; if (D.hold[w] && !D.hold[o] && r && Math.abs(p.y - r.y) < 1.2 && Math.hypot(p.x - r.x, p.z - r.z) < 22 && !(D.step === 4 && p.z < D.g[1].z + 0.5)) { next = G.T + 3; G.bot(o, [{ to: () => D.ring(o) || p, near: 0.7, max: 6, grab: true, wait: 0.4 }, end]); return; } if (D.step !== 4) return; }
+    if (D.ready) { const r = D.ring(o), p = G.P[o].pos; if (D.hold[w] && !D.hold[o] && r && Math.abs(p.y - r.y) < 1.2 && Math.hypot(p.x - r.x, p.z - r.z) < 22 && !(D.step === 4 && p.z < D.g[1].z + 0.5)) { next = G.T + 3; G.bot(o, [...(D.step === 0 && p.z > 1.6 && p.x * S[o] < 1.6 ? [to(p.x, 1), to(S[o] * 2.4, 1)] : []) /* (round the end of the canal, never through it) */, { to: () => D.ring(o) || p, near: 0.7, max: 6, grab: true, wait: 0.4 }, end]); return; } if (D.step !== 4) return; }
     const l = way(w, o); if (l) send(o, l[0], l[1]);
   };
+  // where he waits: at the end of his own way, until a new part begins (mate.js: makeAlive)
+  go.home = () => { if (D.step !== step0) { step0 = D.step; home = null; } const r = D.ready && D.ring(G.other(G.active)); if (r) return { x: r.x, z: r.z - 0.6, r: 1.5 }; return D.step === 1 || D.step === 2 || D.step === 4 ? home : null; };
+  return go;
 }
