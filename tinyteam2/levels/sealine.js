@@ -1,5 +1,5 @@
 // TINY TEAM 2 · planet 5 · BUBBLE OCEAN: the line between the two halves is water, and ONE BUBBLE lives on it that both share (Coder 4, 24 Dec 2026). It holds the letters of the word; both see the same ones, from both sides of the line.
-// With every word it climbs a piece up to the roof of the water. After the sixth one it grows over the whole picture, and there is no line any more: one sea, one whale, both together.
+// With every word it climbs a piece up to the roof of the water. After the fifth one it grows over the whole picture, and there is no line any more: one sea, one whale, both together.
 //   const L = makeLine(G);   L.set(words done, q | null)   L.got(place, letter)   L.no()   L.full(words done)   L.clear()   L.burst()   L.tick(dt)   L.close()
 // On two devices and alone there is no line: there the bubble climbs along the edge of the picture.
 const WAVE = (up) => { const p = up ? 'M8 0C2 12 2 12 8 24S14 36 8 48' : 'M0 8C12 2 12 2 24 8S36 14 48 8'; return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${up ? 16 : 48}' height='${up ? 48 : 16}'><path d='${p}' fill='none' stroke='#5b9dff' stroke-width='9' opacity='.55'/><path d='${p}' fill='none' stroke='#eafaff' stroke-width='4.500'/></svg>`)}")`; };
@@ -19,9 +19,9 @@ export function makeLine(G) {
   const L = { el, get done() { return done; }, get text() { return slots.map((s) => s.textContent || '_').join(''); },
     set(n, q) { done = n; el.classList.remove('full'); box.textContent = ''; slots = q ? q.need.map((c, i) => { const s = document.createElement('i'); if (q.got[i]) { s.textContent = c; s.className = 'on'; } box.append(s); return s; }) : []; },
     got(i, ch) { const s = slots[i]; if (!s) return; s.textContent = ch; s.className = 'on'; }, no() { el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); setTimeout(() => el.classList.remove('no'), 1000); },
-    full(n) { el.classList.add('full'); slots.forEach((s, i) => setTimeout(() => s.classList.add('sing'), 100 + i * 420)); setTimeout(() => { done = n; }, 900); }, clear() { L.set(done, null); },
+    full(n) { el.classList.add('full'); slots.forEach((s, i) => setTimeout(() => s.classList.add('sing'), 100 + i * 400)); setTimeout(() => { done = n; }, 900); }, clear() { L.set(done, null); },
     burst() { over = true; el.style.opacity = 1; el.classList.add('burst'); setTimeout(() => { el.hidden = true; }, 1000); }, close() { el.remove(); document.body.classList.remove('sea'); },
     // where it is: on the line, higher with every word
-    tick(dt) { if (over || (t0 -= dt) > 0) return; t0 = 0.25; const cut = document.getElementById('ttCut'), up = cut && cut.classList.contains('up'), flat = cut && cut.classList.contains('flat'), k = done / 6, off = !!G.S.wide || !!G.S.film || G.S.phase !== 'play', kk = `${up ? 'u' : flat ? 'f' : 'n'}${done}${off ? 'w' : ''}`; if (kk === key) return; key = kk; el.style.opacity = off ? 0 : 1; const [x, y] = up ? [50, 74 - 46 * k] : flat ? [16 + 68 * k, 50] : [100, 62 - 38 * k]; el.classList.toggle('one', !up && !flat); el.style.left = x + '%'; el.style.top = y + '%'; } };
+    tick(dt) { if (over || (t0 -= dt) > 0) return; t0 = 0.25; const cut = document.getElementById('ttCut'), up = cut && cut.classList.contains('up'), flat = cut && cut.classList.contains('flat'), k = done / 5, off = !!G.S.wide || !!G.S.film || G.S.phase !== 'play', kk = `${up ? 'u' : flat ? 'f' : 'n'}${done}${off ? 'w' : ''}`; if (kk === key) return; key = kk; el.style.opacity = off ? 0 : 1; const [x, y] = up ? [50, 74 - 46 * k] : flat ? [16 + 68 * k, 50] : [100, 62 - 38 * k]; el.classList.toggle('one', !up && !flat); el.style.left = x + '%'; el.style.top = y + '%'; } };
   return L;
 }

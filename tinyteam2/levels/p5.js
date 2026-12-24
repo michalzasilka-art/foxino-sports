@@ -1,6 +1,7 @@
 // TINY TEAM 2 · planet 5 · BUBBLE OCEAN, THE SINGING REEF (Coder 4, 24 Dec 2026). The words and the learning of today's level 5 (spelling) in a new place with ONE idea: A WORD IS A MELODY, AND NOBODY CAN PLAY IT ALONE.
 // Letters hang under shy jellyfish: shut for the one who has the word, open for the other one, so one must spell and the other must find. {b}'s bubble lifts the jellyfish, {a}'s net of light brings the letter home into a pipe of coral.
 //   shown  three letters, all in reach        used  letters high up: jump and swim to them       turned  pearls in shells that want to shut ("Now!")       mixed  columns of bubbles, five letters
+//   after every word the whale comes nearer and does something new (seawhale.js): five words, five acts
 //   between them the ride in PUFF, the boat for two: {a} steers left and right, {b} blows it up (round = up, slim = down)       over  the whale has come nearer with every word; he carries both out through the roof of the water
 // A wrong letter sounds funny and swims home: nothing is lost. The line between the halves is water, with one bubble that both share: it holds the letters and climbs to the roof, word by word (sealine.js).
 // The place: sealand.js. How things look and move: sealook.js. The ride and the whale: searide.js. The test player: tests/bot-p5.js.
@@ -10,6 +11,7 @@ import { WHO as NAMES } from '../ui.js?v=9';
 import { place, load, P5, TINT, LOOK } from './sealand.js?v=1';
 import { shade } from './seareef.js?v=1';
 import { makeRide } from './searide.js?v=1';
+import { ACT } from './seawhale.js?v=1';
 import { makeLife } from './sealife.js?v=1';
 import { makeFilms } from './seafilm.js?v=1';
 import { loadPlanets } from '../planets.js?v=1';
@@ -25,12 +27,12 @@ const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl 
 const NET = svg('M4 6c5-3 11-3 16 0-1 8-4 12-8 14-4-2-7-6-8-14zM8 5l5 14M16 5l-5 14M5 10h14M7 14h10'), BUB = svg('M10 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM7.500 14a3 3 0 0 1 2-2M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 15.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z');
 // under water: soft long jumps, two strokes with the arms in the water, he sinks slowly
 let SPACE = null;
-const SEA = { weight: 0.42, high: 0.85, speed: 1.16, sink: 2.5, stroke: 3.3, strokes: 2 }, REACH = { b: 8, a: 11 }, HOLD = 9, STEP = 1.62, PIPE = 1.2, FLY = 0.85;
+const SEA = { weight: 0.42, high: 0.85, speed: 1.24, sink: 2.5, stroke: 3.3, strokes: 2 }, REACH = { b: 8.5, a: 12 }, HOLD = 9, STEP = 1.62, PIPE = 1.2, FLY = 0.85;
 // letters one mixes up: they hang between the right ones
 const NEAR = { A: 'E', E: 'I', I: 'E', O: 'U', U: 'O', B: 'P', P: 'B', C: 'K', K: 'C', G: 'J', J: 'G', S: 'C', M: 'N', N: 'M', T: 'D', D: 'T', F: 'V', V: 'F', W: 'V', L: 'R', R: 'L', H: 'N', Y: 'J' }, ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', WORDS = [0, 4, 6];   // (the steps in which there are words)
 
 export default {
-  id: 'l5', name: 'BUBBLE OCEAN', room: 'space', sky: ['sea', { turn: 180 }], area: { x: -40, z: -26, w: 80, d: 300 }, time: 600, stars: [700, 1150, 1550], how: 'The reef has lost its song! Spell six words: {b} blows bubbles, {a} throws the net of light.',
+  id: 'l5', name: 'BUBBLE OCEAN', room: 'space', sky: ['sea', { turn: 180 }], area: { x: -40, z: -26, w: 80, d: 300 }, time: 540, stars: [650, 1100, 1450], how: 'The reef has lost its song! Spell five words: {b} blows bubbles, {a} throws the net of light.',
   powers: { a: { id: 'net', name: 'NET OF LIGHT', icon: NET }, b: { id: 'bubble', name: 'BUBBLES', icon: BUB } }, at: P5.start,
   load: (G) => Promise.all([ready(), load(G), /[?&]grey=1/.test(location.search) ? null : loadPlanets({ low: G.E.low }).then((s) => { SPACE = s; }).catch(() => null)]),
   build(G) {
@@ -51,8 +53,8 @@ export default {
     G.on('bub', ({ i }) => { const f = D.L[i], p = G.P.b.pos; G.act('b', 'throw'); G.snd.play('bubble'); D.fly = { t: G.T, i, x: p.x, y: p.y + 1.1, z: p.z }; if (!f || f.st !== 'swim') return; f.st = 'bub'; f.t = G.T + 0.22; });
     G.on('free', ({ i }) => { const f = D.L[i]; if (!f || f.st !== 'bub') return; f.st = 'swim'; f.t = G.T; f.y1 = 1.3; G.snd.play('pop'); const q = spot(f, G.T); D.B.puff(q.x, q.y, q.z, { n: 14, r: 0.18, wide: 1.2 }); });
     G.on('net', ({ i }) => { const f = D.L[i], q = D.q; G.act('a', 'throw'); G.snd.play('net'); if (!f || !q || f.st !== 'bub') return; const k = q.need.findIndex((c, j) => c === f.ch && !q.got[j]), s = spot(f, G.T); D.cast = { t: G.T, ...s, r: 1.9 }; f.from = s; f.t = G.T; D.B.puff(s.x, s.y, s.z, { n: 12, r: 0.2, wide: 1.3 });
-      if (k < 0) { q.bad++; f.st = 'wrong'; const m = f.k = q.need.length >> 1; G.after(FLY, () => { D.P[m].bad = G.T; D.song.oops(q.tune[m]); D.line.no(); G.say('ab', `There is no ${f.ch}${q.need.includes(f.ch) ? ' left' : ''} in this word.`, 2000); }); G.after(2.2, () => { if (f.st === 'wrong') { f.st = 'swim'; f.t = G.T; f.y1 = 0; } }); return; }
-      q.got[k] = true; f.st = 'home'; f.k = k; G.after(FLY, () => { tone(G, D, q, k, 0.5); LOOK.write(D.P[k], f.ch); D.P[k].full = true; const p = pipeAt(D, k); G.points(10, { x: p.x, y: 3, z: p.z }); D.line.got(k, f.ch); D.B.puff(p.x, 3.4, p.z, { n: 9, r: 0.14 }); cards(G, D); });
+      if (k < 0) { q.bad++; f.st = 'wrong'; D.shake = G.T + FLY; const m = f.k = q.need.length >> 1; G.after(FLY, () => { D.P[m].bad = G.T; D.song.oops(q.tune[m]); D.line.no(); G.say('ab', `There is no ${f.ch}${q.need.includes(f.ch) ? ' left' : ''} in this word.`, 2000); }); G.after(2.2, () => { if (f.st === 'wrong') { f.st = 'swim'; f.t = G.T; f.y1 = 0; } }); return; }
+      q.got[k] = true; f.st = 'home'; f.k = k; D.nod = G.T + FLY; G.after(FLY, () => { tone(G, D, q, k, 0.5); LOOK.write(D.P[k], f.ch); D.P[k].full = true; const p = pipeAt(D, k); G.points(10, { x: p.x, y: 3, z: p.z }); D.line.got(k, f.ch); D.B.puff(p.x, 3.4, p.z, { n: 9, r: 0.14 }); cards(G, D); });
       if (q.got.every(Boolean)) sung(G, D, q); });
     G.on('board', () => D.ride.board()); D.ride = makeRide(G, D, () => cards(G, D));
     if (!D.grey) { D.alive = makeLife(G, D); D.film = makeFilms(G, D, SPACE); G.film(D.film.end); } D.H.done();
@@ -65,9 +67,9 @@ export default {
 
   // the side contest: big bubbles rise from the sand, who swims into one has it
   duel(G) {
-    const D = G.data, N = 26, R = rng(1 + Math.floor(G.rnd(0, 1e6))), L = Array.from({ length: N }, (_, i) => ({ x: (R() - 0.5) * 17, z: 164 + 17 * R(), t: i < 7 ? 0.1 * i : (i - 6) * 0.85, r: 0.5 + 0.2 * R(), v: 0.42 + 0.3 * R(), pop: false, b: D.B.big() })), at = G.root.children.length;
-    const q = plainLight(G, () => G.duel({ ...P5.bell, name: 'CATCH THE BUBBLES', how: 'Swim into them!', look: [0, 172], secs: 20, start() { }, end() { for (const c of L) c.b.hide(); },
-      update(d) { const t = 20 - d.left; L.forEach((c, i) => { const u = t - c.t; c.on = u > 0 && !c.pop; c.y = Math.min(4.6, 0.4 + u * c.v); if (!c.on) { c.b.hide(); return; } c.b.set(c.x, c.y, c.z, c.r * Math.min(1, u * 2), 0.6); for (const w of d.near(c.x, c.z)) { const p = G.P[w].pos; if (!c.pop && Math.hypot(p.x - c.x, p.z - c.z) < 0.95 && Math.abs(p.y + 0.8 - c.y) < 1.5) q.touch('c' + i, w, 'pop', { i, w }); } }); } }));
+    const D = G.data, N = 20, R = rng(1 + Math.floor(G.rnd(0, 1e6))), L = Array.from({ length: N }, (_, i) => ({ x: (R() - 0.5) * 17, z: 164 + 17 * R(), t: i < 7 ? 0.1 * i : (i - 6) * 0.85, r: 0.5 + 0.2 * R(), v: 0.42 + 0.3 * R(), pop: false, b: D.B.big() })), at = G.root.children.length;
+    const q = plainLight(G, () => G.duel({ ...P5.bell, name: 'CATCH THE BUBBLES', how: 'Swim into them!', look: [0, 172], secs: 15, start() { }, end() { for (const c of L) c.b.hide(); },
+      update(d) { const t = 15 - d.left; L.forEach((c, i) => { const u = t - c.t; c.on = u > 0 && !c.pop; c.y = Math.min(4.6, 0.4 + u * c.v); if (!c.on) { c.b.hide(); return; } c.b.set(c.x, c.y, c.z, c.r * Math.min(1, u * 2), 0.6); for (const w of d.near(c.x, c.z)) { const p = G.P[w].pos; if (!c.pop && Math.hypot(p.x - c.x, p.z - c.z) < 0.95 && Math.abs(p.y + 0.8 - c.y) < 1.5) q.touch('c' + i, w, 'pop', { i, w }); } }); } }));
     q.got.pop = ({ i, w }) => { const c = L[i]; if (c.pop) return; c.pop = true; D.song.drip(i); D.B.puff(c.x, c.y, c.z, { n: 10, r: 0.15, wide: 0.5 }); q.add(w); }; D.duel = q; D.bubbles = L; D.bell = G.root.children[at]; },
 
   start(G) { const D = G.data; if (G.FIG.a.gadget) { G.FIG.a.gadget('net'); G.FIG.b.gadget('bubble'); } for (const w of WHO) { const p = G.P[w]; G.speed(w, SEA.speed); p.weight = SEA.weight; p.high = SEA.high; } if (D.film) D.film.first(); },
@@ -111,27 +113,27 @@ function swim(G, D, w, dt) {
   if (p.ground) D.air[w] = 0; if (!G.mine(w)) { if (!p.ground && Math.random() < dt * 3) D.B.puff(p.pos.x, p.pos.y + 0.2, p.pos.z, { n: 1, r: 0.08 }); return; }
   const j = p.press.jump, edge = j && !D.was[w]; D.was[w] = j; if (edge && free && !p.ground && !p.pull && !p.held && !p.out && p.air > 0.16 && D.air[w] < SEA.strokes) { D.air[w]++; p.vel.y = Math.max(p.vel.y, 0) * 0.3 + SEA.stroke; p.hov = 0; p.early = 0; D.B.puff(p.pos.x, p.pos.y + 0.1, p.pos.z, { n: 9, r: 0.12, wide: 0.3, up: 0.7, push: { x: 0, y: -2.2, z: 0 } }); G.snd.play('bubble', 2, { vol: 0.5 }); G.act(w, 'throw'); }
   if (Math.hypot(p.vel.x, p.vel.z) > 2 && p.ground && (D.swam[w] += dt) > 0.32) { D.swam[w] = 0; D.B.puff(p.pos.x, p.pos.y + 0.12, p.pos.z, { n: 2, r: 0.07, wide: 0.2, up: 0.9, secs: 0.9 }); }
-  if (free) { let l = 0; for (const c of D.cols) if (Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < 1.35 && p.pos.y < c.h + 0.6) l = 2.4 + cl((c.h - p.pos.y) * 2.2, -2.6, 2.4); p.lift = l; }
+  if (free) { let l = 0; for (const c of D.cols) if (Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < 1.35 && p.pos.y < c.h + 0.6) l = 2.4 + cl((c.h - p.pos.y) * 2.2, -2.6, 2.4); const up = G.T - (D.blown ?? -9); if (up > 0 && up < 1.7 && !p.pull) l = Math.max(l, cl((3 - p.pos.y) * 3, 0, 3.4));   /* (the whale's bubbles: both float up) */ p.lift = l; }
 }
 
-// ---------- a word: its letters and three wrong ones that look or sound like them
+// ---------- a word: its letters and three wrong ones that look or sound like them. In a long word (four or five letters) the whale has found one already: it stands in its pipe when they come up
 function newWord(G, D, no, seed) {
   const R = rng(seed), F = P5.reefs[D.r], q = spell(R, F.lens[D.count], D.used), need = [...q.word.toUpperCase()], L = need.slice(), odd = R.shuffle(need.map((c) => NEAR[c]).filter((c, i, A) => c && !need.includes(c) && A.indexOf(c) === i)).slice(0, 2); while (odd.length < 3) { const c = ABC[R.int(26)]; if (!need.includes(c) && !odd.includes(c) && !'QXZ'.includes(c)) odd.push(c); }
-  D.q = { word: q.word, html: q.html, need, got: need.map(() => false), r: no % 2 ? 'b' : 'a', bad: 0, no, tune: tune(R, need.length) }; const all = R.shuffle([...L, ...odd]), nc = Math.min(F.clam.length, all.length - Math.min(F.jelly.length, all.length - F.clam.length)), slots = R.shuffle(F.jelly), C = R.shuffle(F.clam);
+  D.q = { word: q.word, html: q.html, need, got: need.map(() => false), r: no % 2 ? 'b' : 'a', bad: 0, no, tune: tune(R, need.length) }; const gift = need.length > 3 ? R.int(need.length) : -1; if (gift >= 0) { D.q.got[gift] = true; L.splice(gift, 1); G.after(1, () => { if (D.q && D.q.no === no) { G.say('ab', 'The whale found one letter!', 2000); tone(G, D, D.q, gift, 0.5); } }); } const all = R.shuffle([...L, ...odd]), nc = Math.min(F.clam.length, all.length - Math.min(F.jelly.length, all.length - F.clam.length)), slots = R.shuffle(F.jelly), C = R.shuffle(F.clam);
   D.L = all.map((ch, i) => { const c = i < nc, s = c ? C[i] : slots[i - nc]; return { ch, i, clam: c, n: c ? i : i - nc, x: s[0], y: c ? 1 : s[1], z: s[c ? 1 : 2], st: 'swim', t: -9, y1: 0, born: G.T + 0.3 + i * 0.16, p: R() * 5 }; });
-  for (const f of D.L) for (const w of WHO) LOOK.write((f.clam ? D.C : D.J)[f.n][w], f.ch); Object.assign(D.organ, { r: D.r, n: need.length, up: true }); D.P.forEach((p, i) => { LOOK.write(p, ' '); p.full = false; if (i < need.length) p.len = 2.5 - D.q.tune[i] * 0.082; }); cards(G, D); D.line.set(D.words, D.q); G.snd.play('piece', 1); need.forEach((c, i) => G.after(0.5 + i * 0.12, () => D.song.drip(i)));
+  for (const f of D.L) for (const w of WHO) LOOK.write((f.clam ? D.C : D.J)[f.n][w], f.ch); Object.assign(D.organ, { r: D.r, n: need.length, up: true }); D.P.forEach((p, i) => { LOOK.write(p, i === gift ? need[i] : ' '); p.full = i === gift; if (i < need.length) p.len = 2.5 - D.q.tune[i] * 0.082; }); cards(G, D); D.line.set(D.words, D.q); G.snd.play('piece', 1); need.forEach((c, i) => G.after(0.5 + i * 0.12, () => D.song.drip(i)));
 }
 // all letters are home: the pipes play the word, the whale answers and comes nearer
 function sung(G, D, q) {
-  D.words++; D.count++; D.q = null; D.last = q; const n = q.need.length, t0 = FLY + 0.9, t1 = t0 + n * 0.42; D.nextAt = G.T + t1 + 2.6; for (const g of D.L) if (g.st === 'swim' || g.st === 'bub') { g.from = spot(g, G.T); g.st = 'off'; g.t = G.T + 0.5; }
+  D.words++; D.count++; D.q = null; D.last = q; const n = q.need.length, t0 = FLY + 0.6, t1 = t0 + n * 0.4, ta = t1 + 0.4; D.nextAt = G.T + ta + ACT + 0.1; D.ride.acts.start(D.words, ta); for (const g of D.L) if (g.st === 'swim' || g.st === 'bub') { g.from = spot(g, G.T); g.st = 'off'; g.t = G.T + 0.5; }
   const turn = (o) => { for (const w of WHO) if (!G.P[w].out) G.look(w, o); };   // (everybody looks: first at the pipes, then at the whale)
   G.after(0.45, () => turn({ x: 0, z: P5.reefs[D.r].organ, pitch: 0.12 }));
-  G.after(t0 - 0.1, () => { G.points(q.bad ? 30 : 60, { x: 0, y: 4, z: P5.reefs[D.r].organ }); G.big(q.word.toUpperCase() + '!', q.need.join(' · '), 2300); D.line.full(D.words); }); for (let j = 0; j < n; j++) G.after(t0 + j * 0.42, () => tone(G, D, q, j, j === n - 1 ? 0.8 : 0.36));
-  G.after(t1 + 0.35, () => { const p = D.ride.whale.g.position; turn({ x: p.x, z: p.z, pitch: 0.02 }); D.whaleT = G.T; D.singT = D.song.deep(q.tune.map((s, j) => [s, j === n - 1 ? 0.8 : 0.34])); if (D.words === 1) G.say('ab', 'Listen! The whale answers.', 2400); }); G.after(t1 + 2, () => { turn(null); D.organ.up = false; cards(G, D); D.line.clear(); if (D.count >= P5.reefs[D.r].lens.length) D.step++; });
+  G.after(t0 - 0.1, () => { G.points(q.bad ? 30 : 60, { x: 0, y: 4, z: P5.reefs[D.r].organ }); G.big(q.word.toUpperCase() + '!', q.need.join(' · '), 2300); D.line.full(D.words); }); for (let j = 0; j < n; j++) G.after(t0 + j * 0.4, () => tone(G, D, q, j, j === n - 1 ? 0.8 : 0.36));
+  G.after(ta, () => { turn(null); D.whaleT = G.T; D.singT = D.song.deep(q.tune.map((s, j) => [s, j === n - 1 ? 0.8 : 0.34])); }); G.after(ta + ACT - 0.35, () => { turn(null); D.organ.up = false; cards(G, D); D.line.clear(); if (D.count >= P5.reefs[D.r].lens.length) D.step++; });
 }
-// where a letter is now
+// where a letter is now: in a bubble it rises and drifts to the middle of the way, towards {a}
 function spot(f, T) {
-  if (f.clam) return { x: f.x, y: 1.05 + (f.st === 'bub' ? 0.12 * Math.sin(T * 2) : 0), z: f.z }; const b = 0.13 * Math.sin(T * 1.2 + f.p), up = f.st === 'bub' ? 1.3 * sm((T - f.t) / 0.9) : f.y1 ? f.y1 * (1 - sm((T - f.t) / 1.2)) : 0; return { x: f.x + 0.22 * Math.sin(T * 0.6 + f.p), y: f.y + b + up, z: f.z };
+  if (f.clam) return { x: f.x, y: 1.05 + (f.st === 'bub' ? 0.12 * Math.sin(T * 2) : 0), z: f.z }; const b = 0.13 * Math.sin(T * 1.2 + f.p), up = f.st === 'bub' ? 1.3 * sm((T - f.t) / 0.9) : f.y1 ? f.y1 * (1 - sm((T - f.t) / 1.2)) : 0; const e = f.st === 'bub' ? sm((T - f.t) / 1.5) : f.y1 ? 1 - sm((T - f.t) / 1.2) : 0; return { x: f.x * (1 - 0.55 * e) + 0.22 * Math.sin(T * 0.6 + f.p), y: f.y + b + up, z: f.z };
 }
 const shellOpen = (f, T) => f.st === 'bub' || (T + f.p) % 5 < 2.5, pipeAt = (D, k) => ({ x: ((D.organ.n - 1) / 2 - k) * STEP * PIPE, z: P5.reefs[D.organ.r].organ });
 function tone(G, D, q, k, secs) { const p = D.P[k]; if (D.alive) D.alive.heard(); p.on = G.T; p.secs = secs; D.song.pipe(q.tune[k] ?? 0, { secs }); const s = pipeAt(D, k); D.B.puff(s.x, 0.6 + p.len * PIPE + 0.8, s.z, { n: 4, r: 0.13, up: 1.8 }); }
