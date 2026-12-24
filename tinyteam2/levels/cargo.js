@@ -5,14 +5,14 @@
 //   z  -8 .. 26    the start; pieces 1 (flat, on the right half) and 2 (folded, on the left half); the ropes (24)      gate 29
 //      32 .. 56    piece 3: parcels on, under, behind things on the left half, the scanner on the right one; the ropes (45); piece 4 (right half)      gate 59.5
 //      64 .. 86    the bell; pieces 5 (right half) and 6 (left half) at the same time; the ropes (72)      gate 90
-//      96 .. 112   the big parcel for two, the puzzle
+//      99 .. 114   the big parcel for two, the puzzle
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { loadKit } from '/shared/future/kit.js?v=1';
 import { makeFold } from '/shared/future/fold.js?v=1';
 const PI = Math.PI, here = (f) => new URL(f, import.meta.url).href;
-export const CARD = 0xdc9c5f, TINTS = [0xe2a869, 0xd39355, 0xe9b87f, 0xc98a50, 0xd8a06a], COL = { green: 0x2fae62, orange: 0xff8a1e, purple: 0x7d55e0, yellow: 0xffd21c };
+export const CARD = 0xdc9c5f, TINTS = [0xe2a869, 0xd39355, 0xe9b87f, 0xc98a50, 0xd8a06a], COL = { green: 0x2fae62, orange: 0xff8a1e, purple: 0x7d55e0, yellow: 0xffd21c, pink: 0xff6fb0 };
 export const PLACES = {
-  start: { a: { x: 2.4, y: 0, z: -3.6 }, b: { x: -2.4, y: 0, z: -3.6 }, yaw: 0 }, z0: -8, z1: 120, ropes: [24, 45, 72], rope: 3.2, gates: [29, 59.5, 90], bell: { x: 3.6, y: 0, z: 64 }, scan: { x: -7.6, z: 43 }, big: { x: 0, y: 0, z: 96 }, puzzle: { x: 0, y: 0.9, z: 112 },
+  start: { a: { x: 2.4, y: 0, z: -3.6 }, b: { x: -2.4, y: 0, z: -3.6 }, yaw: 0 }, z0: -8, z1: 120, ropes: [24, 45, 72], rope: 3.2, gates: [29, 59.5, 90], bell: { x: 3.6, y: 0, z: 64 }, scan: { x: -7.6, z: 43 }, big: { x: 0, y: 0, z: 99.5 }, puzzle: { x: 0, y: 0.9, z: 114 },
   bips: [{ x: 11.6, y: 0, z: 1, yaw: -PI / 2 }, { x: -11.6, y: 0, z: 25, yaw: PI / 2 }, { x: 11.6, y: 0, z: 52.4, yaw: -PI / 2 }, { x: -11.6, y: 0, z: 64.4, yaw: PI / 2 }, { x: 11.6, y: 0, z: 97, yaw: -PI / 2 }], van: { x: 0, y: 4, z: -13 },
 };
 const P0 = PLACES;
@@ -40,8 +40,7 @@ export function place(G, D) {
   // a big thing is a tree of its own: when it stands between a lens and its player it becomes see-through for this lens (G.veil)
   const tree = (name, x, z, colour) => { const g = K.thing(name, { colour, ground: colour }); g.position.set(x, 0, z); F.group(x < 0 ? -1 : 1).add(g); G.veil(g); return { g, move(a, y, b) { g.position.set(a, y, b); return this; } }; };
   // the things of the jobs, each job with its own colours
-  D.J = JOBS.map((q, i) => { const cols = G.shuffle(Object.keys(COL)); if (i === 5) for (const c of D.used4) cols.splice(cols.indexOf(c), 1); const T = q.things.map(([name, x, z]) => { const t = THING[name], piece = t.piece || name, c = t.col ? cols.shift() : null, s = t.s || 1, h = t.s ? F.add(piece, { x: q.side * x, z, side: q.side, color: c ? COL[c] : tint(), s, sy: s }) : tree(piece, q.side * x, z, c ? COL[c] : tint()); for (const [bx, by, bz, w, hh, d] of t.box) G.box({ x: q.side * x + bx, y: by, z: z + bz, w, h: hh, d, ...no }); return { name, word: t.word, c, x: q.side * x, z, h, top: t.top, up: 0 }; });
-    if (i === 4) D.used4 = T.filter((t) => t.c).map((t) => t.c);
+  let cols = []; D.J = JOBS.map((q, i) => { if (i % 2 === 0) cols = G.shuffle(Object.keys(COL));   /* (two jobs are seen at the same time: no colour twice) */ const T = q.things.map(([name, x, z]) => { const t = THING[name], piece = t.piece || name, c = t.col ? cols.shift() : null, s = t.s || 1, h = t.s ? F.add(piece, { x: q.side * x, z, side: q.side, color: c ? COL[c] : tint(), s, sy: s }) : tree(piece, q.side * x, z, c ? COL[c] : tint()); for (const [bx, by, bz, w, hh, d] of t.box) G.box({ x: q.side * x + bx, y: by, z: z + bz, w, h: hh, d, ...no }); return { name, word: t.word, c, x: q.side * x, z, h, top: t.top, up: 0 }; });
     const P = q.places.map(([prep, k, dx = 0]) => { const t = T[k], a = (SPOT[t.name] || (J[t.name] && J[t.name].spots) || {})[prep] || (prep === 'in front of' ? [0, 0, -2.9] : [0, 0, 0]), out = prep === 'next to' ? q.side : 1; return { prep, t, name: t.word, c: t.c, x: t.x + a[0] * out + dx * q.side, y: a[1], z: t.z + a[2], my: prep === 'under' || prep === 'in' ? t.top + 0.15 : a[1] + 0.05 }; });
     return { ...q, i, T, P, right: G.pick(q.ask || P.map((_, j) => j)), state: 'idle', tried: new Set(), t0: 0, at: 0 }; });
   // the walls beside the gates, the scanner

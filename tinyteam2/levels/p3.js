@@ -39,7 +39,7 @@ export default {
     D.pass.P.forEach((q, i) => { const m = D.K.thing('parcel-m', { colour: [0xe2a869, 0xe9b87f, 0xc98a50][i % 3], far: false }), g = new THREE.Group(); g.add(m); q.it = G.item({ id: 'p' + i, mesh: g, x: q.x, y: q.y, z: q.z, yaw: PI / 2, r: 0.52, h: 0.9, data: { i } }); });
     // ---------- the ropes: both at the same time
     const post = (x, z, side) => { const g = new THREE.Group(), p = D.K.thing('post', { far: false }), r = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.08, 6, 20), use); r.position.set(0, 1.62, 0); g.add(p, r); g.position.set(x, 0, z); half(g, side); G.cyl({ x, y: 0, z, r: 0.26, h: 1.3, mesh: false, cam: false }); return { g, r }; };
-    D.ropes = P0.ropes.map((z) => ({ z, 1: post(P0.rope, z, 1), '-1': post(-P0.rope, z, -1) })); const cord = new THREE.CylinderGeometry(0.05, 0.05, 1, 6).rotateX(PI / 2).translate(0, 0, 0.5); D.cord = WHO.map(() => { const m = new THREE.Mesh(cord, G.mat('matt', { color: 0xfff1c4 })); m.visible = false; m.userData.noCast = true; m.frustumCulled = false; G.add(m); return m; });
+    D.ropes = P0.ropes.map((z) => ({ z, 1: post(P0.rope, z, 1), '-1': post(-P0.rope, z, -1) })); const cord = new THREE.CylinderGeometry(0.065, 0.065, 1, 6).rotateX(PI / 2).translate(0, 0, 0.5); D.cord = WHO.map(() => { const m = new THREE.Mesh(cord, G.mat('matt', { color: 0xffb52e })); m.visible = false; m.userData.noCast = true; m.frustumCulled = false; G.add(m); return m; });
     // ---------- the gates: they ask only when it is their turn and the sheet is flat
     P0.gates.forEach((z, i) => { const g = kitGate(G, D.K2, { x: 0, y: 0, z, near: 7, wall: 8, points: [100, 40], neutral: true, color: 0x7a86a8, wallColor: 0xd8deea }); g.T.asked = true; D.gk.push(g); D.g.push(g.T); g.T.then(() => { const x = [2.03, 0, -2.03][g.T.q ? g.T.q.correct : 1], L = D.links['r' + i + '>r' + (i + 1)]; L[0][0] = L[1][0] = x; }); });
     // ---------- the big parcel and the puzzle
@@ -96,7 +96,7 @@ export default {
     if (S.jobs) { const L = S.jobs.map((i) => D.J[i]), out = L.find((j) => j.state === 'out');
       for (const w of WHO) { const o = G.other(w), r = L.find((j) => j.state === 'on' && j.reader === w), d = L.find((j) => j.state === 'on' && j.doer === w), tool = w === 'a' ? 'LAMP' : 'MAGNET';
         if (r) { const q = r.P[r.right], open = r.how === 'see' && !r.help, preps = [...new Set(r.P.map((p) => p.prep))]; G.tell(w, open ? `It is <b>?</b> ${rest(q)}.<div class="ways">${preps.map((p, i) => `<span style="background:${CHIPS[i % 5]}">${p}</span>`).join('')}</div>` : `<b>${text(q)}</b>`, { tag: open ? `LOOK AT THE WALL. WHERE IS IT? TELL {${o === 'a' ? 'A' : 'B'}}` : `READ IT TO {${o === 'a' ? 'A' : 'B'}}` }); }
-        else if (d) G.tell(w, d.how === 'pass' ? `Take the right parcel and throw it to {${o}}: <b>GRAB</b>` : `Go there and press <b>${tool}</b>`, { tag: `ASK {${o === 'a' ? 'A' : 'B'}}: WHERE IS IT?` });
+        else if (d) G.tell(w, d.how === 'pass' ? `Take the right parcel and throw it to {${o}}: <b>GRAB</b>` : `Go to it and press <b>${tool}</b>`, { tag: `ASK {${o === 'a' ? 'A' : 'B'}}: WHERE IS IT?` });
         else if (out) G.tell(w, 'There it is! <b>Take it!</b>'); else G.tell(w, null);
         if (r && d) G.card(w, 'more', `Your ${tool}: ask {${o}} where!`); } return; }
     if (S.rope != null) for (const w of WHO) G.tell(w, `Hold the ropes, both together: <b>GRAB</b>`, { tag: S.to ? 'FOLD THE BOX' : 'LAY THE BOX FLAT' });
@@ -109,6 +109,8 @@ export default {
     if (S.rope != null) { const s = this.half(G, w); return D.hold[w] ? null : { x: s * P0.rope, z: P0.ropes[S.rope] }; }
     if (S.gate != null) { const g = D.g[S.gate]; return g.open ? { x: 0, z: P0.gates[S.gate] + 5 } : { x: me * 1.8, z: P0.gates[S.gate] - 3.4 }; }
     if (S.big) return D.last.up ? { x: 0, z: P0.puzzle.z - 1.6 } : D.last.by.includes(w) ? null : { x: me * 1.4, z: P0.big.z, stop: 1.6 }; return null; },
+  // what is far from both is not drawn: a gate, a Bip under its glass and a crane are many small drawings each
+  far(G, rdt) { const D = G.data; if ((D.farT = (D.farT || 0) - rdt) > 0) return; D.farT = 0.25; const d = (z) => Math.min(Math.abs(G.P.a.pos.z - z), Math.abs(G.P.b.pos.z - z)); P0.gates.forEach((z, i) => { D.gk[i].root.visible = d(z) < 46; }); for (const q of D.lost.list) if (q.state !== 'free') { const on = d(q.p.z) < 32; q.root.visible = on; for (const p of q.plates) p.m.visible = on; } for (const q of D.pass.P) q.it.mesh.children[0].visible = q.it.held || d(q.it.pos.z) < 34; for (const [o, z, r] of D.life.far) o.visible = d(o.position.z || z) < r; for (const r of D.ropes) for (const s of [1, -1]) r[s].g.visible = d(r.z) < 34; for (const j of D.J) for (const t of j.T) if (t.h.g) t.h.g.visible = d(t.z) < 52; },
   // the box is folded: who has to look for something sees the wall (his lens turns half to it, so "behind" stays "further away"). With two jobs at once: near the tape he sees the wall, at his own boxes he sees those
   eyes(G) { const D = G.data, S = STEPS[D.k] || {}; for (const w of WHO) { const p = G.P[w].pos, s = sg(p.x), o = D.eye || (D.eye = {}); let to = null;
     if (D.up && !this.moving(G) && !D.over && !G.P[w].out) { if (S.big && D.last.up) to = { x: p.x, z: p.z + 10 }; else if (S.jobs) { const L = S.jobs.map((i) => D.J[i]), r = L.find((j) => j.state === 'on' && j.reader === w), d = L.find((j) => j.state === 'on' && j.doer === w), wall = o[w] = !!r && s !== r.side && (!d || Math.abs(p.x) < (o[w] ? 5.4 : 4.4)); if (wall) { const zs = r.P.map((q) => q.z), c = (Math.min(...zs) + Math.max(...zs)) / 2, a = cl(Math.atan2(9, c - p.z), 0.62, 1.05); to = { x: p.x - s * 10 * Math.sin(a), z: p.z + 10 * Math.cos(a) }; } } }
@@ -144,6 +146,7 @@ export default {
 
   draw(G, rdt) {
     const D = G.data, F = D.F, T = G.T, cams = D.cams = window.TT.view().map((v) => v.cam); if (!G.fold) F.update(rdt); D.life.draw(rdt);   /* (the core moves the sheet) */
+    this.far(G, rdt);
     // folded: the lens stands higher and looks straight ahead, not down: the wall is the picture
     const k = F.k, v = G.view, v0 = D.view; v.pitch = mix(v0.pitch, -0.06, k); v.dist = mix(v0.dist, 9, k); v.high = mix(v0.high, 3.9, k); this.eyes(G);
     for (const J of D.J) { if (J.state === 'idle') continue; const m = J.m; if (J.state === 'on') { if (J.how === 'pass') continue; m.visible = F.k > 0.5; m.position.y = J.at0.y + 0.12 * Math.sin(T * 3); m.rotation.y += rdt * 1.6; m.scale.setScalar(0.85); } else if (J.state === 'out') { const u = sm((T - J.at) / 0.9), e = J.road; m.position.lerpVectors(J.at0, e, u); m.position.y = mix(J.at0.y, 1.05, u) + 2.4 * Math.sin(PI * u) + 0.1 * Math.sin(T * 4); m.rotation.y += rdt * 2.4; m.scale.setScalar(0.85 + 0.15 * u); } else { const u = (T - J.gone) / 0.7; m.visible = u < 1; m.position.y += rdt * 7; m.scale.setScalar(Math.max(0.01, 1 - u)); } }
