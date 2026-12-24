@@ -15,7 +15,8 @@ const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl 
 export const RED = 0xe0342a, BLUE = 0x2f62e0, GOLD = 0xf2b632, PEARL = 0xf4efe4, NIGHT = 0x26308f;
 export const COL = { green: 0x2fae62, orange: 0xff8a1e, purple: 0x7d55e0, pink: 0xff6fb0 };
 export const PLACES = {
-  start: { a: { x: 1.8, y: 0, z: -72 }, b: { x: -1.8, y: 0, z: -72 }, yaw: 0 }, van: { x: 8.6, y: 1.2, z: -68, yaw: -2.2 }, z0: -26, z1: -2, gate: -31, bell: { x: 4.6, y: 0, z: -38.4 },
+  start: { a: { x: 3, y: 0, z: -71.6 }, b: { x: -3, y: 0, z: -71.6 }, yaw: 0 }, loose: [[0.9, -59.9, -0.42], [-0.9, -52.65, 0.5], [0.3, -45.35, -0.55]],   /* loose = the three wheels on the way: x, z, how fast */
+  van: { x: 8.6, y: 1.2, z: -68, yaw: -2.2 }, z0: -26, z1: -2, gate: -31, bell: { x: 4.6, y: 0, z: -38.4 },
   him: { x: 0, y: 0, z: 6 }, deck: { y: 4.55, r: 3.75, wheel: 2.2, z: 3.95, stand: 3.05 }, page: { x: 5, z: -5.2, gong: 2 }, side: 4.5, fence: -8.6, box: -12.6, jelly: { x: 3.2, z: -0.4 },
   bips: [{ x: -5, y: 0, z: -67, yaw: 0.6 }, { x: -5.4, y: 0, z: -38, yaw: PI / 2 }, { x: 5.6, y: 0, z: -28.4, yaw: -PI / 2 }, { x: 12.2, y: 0, z: -17, yaw: -PI / 2 }, { x: -12.2, y: 0, z: -9, yaw: PI / 2 }],
 };
@@ -81,7 +82,7 @@ export function place(G, D) {
   G.cyl({ x: 0, y: -1, z: P0.him.z, r: 8.4, h: 1, ...no }); G.cyl({ x: 0, y: 0, z: P0.him.z, r: 3.1, h: 4.1, ...no }); G.cyl({ x: 0, y: 4.25, z: P0.him.z, r: 3.95, h: 0.3, ...no }); G.box({ x: 0, y: 4.9, z: P0.him.z, w: 7.4, h: 7.6, d: 2.9, ...no });
   const him = D.him = makeHim(G, D); him.folds = F; { const m = D.stand = far('stand'); m.position.set(P0.him.x, 0, P0.him.z); G.add(m); him.with(m); }
   // the loose wheels on the way: they turn the wrong way round, who stands on one goes along
-  const big = him.g.wheels[2]; D.loose = [[0.9, -59.9, -0.42], [-0.9, -52.65, 0.5], [0.3, -45.35, -0.55]].map(([x, z, v], i) => { const n = big.clone(true); n.position.set(x, 0, z); G.add(n); return G.ride(n, { w: 6.2, d: 6.2, oval: true, move(t) { n.position.set(x, 0.1 * Math.sin(t * 1.3 + i * 2), z); n.rotation.y = v * t; } }); }); for (const w of him.g.wheels) if (w.parent) w.removeFromParent();
+  const big = him.g.wheels[2]; D.loose = P0.loose.map(([x, z, v], i) => { const n = big.clone(true); n.position.set(x, 0, z); G.add(n); return G.ride(n, { w: 6.2, d: 6.2, oval: true, move(t) { n.position.set(x, 0.1 * Math.sin(t * 1.3 + i * 2), z); n.rotation.y = v * t; } }); }); for (const w of him.g.wheels) if (w.parent) w.removeFromParent();
   // the two wheels for his hands: one pair on his waist, one pair on the pages; the gongs
   const make = (k, x, y, z, side) => { const g = new THREE.Group(), c = k === 'h' ? RED : BLUE, p = K.thing('crank', { colour: c }), w = K.thing('lost-wheel', { colour: c }); w.position.set(0, 0.8, 0); p.position.y = -0.25; for (const n of ['crank-step', 'crank-far-step']) { const q = p.getObjectByName(n); if (q) q.visible = false; } g.add(p, w); put(g, x, y, z, side); return { k, x, y, z, g, w, p, spin: 0, a: 0 }; }, bell = (x, y, z, side) => { const g = K.thing('gong', {}); put(g, x, y, z, side); return { x, y, z, g, top: g.getObjectByName('gong-bell'), t: 9 }; };
   { const d = P0.deck, p = P0.page; D.deck = { h: make('h', d.wheel, d.y, d.z), m: make('m', -d.wheel, d.y, d.z), bells: [bell(0, d.y, d.z - 0.35)], y: d.y }; D.page = { h: make('h', p.x, 0, p.z, 1), m: make('m', -p.x, 0, p.z, -1), bells: [bell(p.gong, 0, p.z, 1), bell(-p.gong, 0, p.z, -1)], y: 0 }; for (const q of [D.page.h, D.page.m]) G.cyl({ x: q.x, y: 0, z: q.z + 0.1, r: 0.35, h: 1.1, ...no }); }

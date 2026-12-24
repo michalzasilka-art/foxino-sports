@@ -8,17 +8,17 @@
 // The place is in workshop.js, the test player in tests/bot-p6.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { place, load, COL, PLACES as P0, jellyBeat } from './workshop.js?v=3';
-import { makeLost } from '../lost.js?v=10';
+import { makeLost } from '../lost.js?v=11';
 import { plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=1';
 import { SAVE, store } from '../save.js?v=2';
 import { says, faceKey, noNudge } from './calm.js?v=1';
-import { askHtml, giveOf, showRight, sayAsk, fits, makeTags } from '/shared/future/tasktags.js?v=1';
-import { show } from '/shared/future/show.js?v=1';
+import { askHtml, giveOf, showRight, sayAsk, fits, makeTags } from '/shared/future/tasktags.js?v=2';
+import { show } from '/shared/future/show.js?v=2';
 import { makeFilms, loadFilms } from './workshopfilm.js?v=5';
-import { makeWords, LACE, BUTTON, LAMP } from './workshopwords.js?v=5';
+import { makeWords, LACE, BUTTON, LAMP } from './workshopwords.js?v=6';
 const GOO = '<svg viewBox="0 0 24 24"><path d="M12 2.500c3.200 4.600 5.500 7.700 5.500 11a5.500 5.500 0 0 1-11 0c0-3.300 2.300-6.400 5.500-11z" fill="currentColor"/><path d="M3 21.500c2-2 4 0 6-1s3 1 5 .5 4.500-1 7 .5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>', FAN = '<svg viewBox="0 0 24 24"><path d="M2 9h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>';
 const PI = Math.PI, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, NAME = { a: '{A}', b: '{B}' }, AREA = new THREE.Box3();
 // the orders: which task, how many things. ALONE = the place of the things for the one who is steered (order 0 to 5)
@@ -175,7 +175,7 @@ export default {
   // where he should go now
   goal(G, w) {
     const D = G.data, S = STEPS[D.k], p = G.P[w].pos, s = SIDE[w]; if (!S || D.over || D.duel.on) return null; const need = D.T.filter((t) => t.on && t.state === (w === 'a' ? 0 : 1)).sort((a, b) => a.at().distanceTo(p) - b.at().distanceTo(p))[0], to = (q, stop) => ({ x: q.x, z: q.z, stop });
-    if (S.sole || S.climb) { if (this.is(G, w, 'leg')) return null; if (S.sole && need) return this.reach(G, w, need) ? null : { x: need.at().x, z: -44 }; if (p.y < 1) return D.T[s > 0 ? 0 : 1].state === 2 ? { x: D.sole[s][0].x, z: -36 } : null; const L = D.jelly.find((j) => j.sole === s && j.state === 2 && j.y > p.y - 0.4 && j.y < p.y + 0.6); return L ? to(L, 0.6) : p.y > 19 ? { x: s * 10.6, z: -27 } : null; }
+    if (S.sole || S.climb) { if (this.is(G, w, 'leg')) return null; if (S.sole && need) return this.reach(G, w, need) ? null : { x: need.at().x, z: -44 }; if (p.y < 1) return D.T[s > 0 ? 0 : 1].state === 2 ? { x: D.sole[s][0].x, z: -36 } : null; const L = D.jelly.find((j) => j.sole === s && j.state === 2 && j.y > p.y - 0.4 && j.y < p.y + 0.6); return L ? to(L, 0.6) : p.y > 19 ? { x: s * 10.6, z: -27 } : p.y > 11.2 ? { x: s * 8.9, z: -22.4, stop: 0.6 } : null; }   /* (over the heel and down on the leg) */
     if (S.orders) { const o = S.orders.map((i) => D.O[i]).find((q) => q.state === 'on' && q.q && q.doer === w); if (!o) return null; const q = o.S[1].at3().clone().add(o.S[2].at3()).multiplyScalar(0.5); return Math.hypot(p.x - q.x, p.z - q.z) < 4 ? null : { x: q.x, z: q.z - (D.k === K0.hem ? 0.4 : 1.5) }; }
     if (S.words != null) { const T = D.words[S.words]; if (T.state !== 'ask' || T.reader === w || T.near(w) >= 0) return null; const q = S.words === 0 ? { x: s * LACE.x, z: LACE.z - 2 } : S.words === 1 ? { x: 0, z: BUTTON.z - 1.2 } : D.R['brim-1'].at(0, LAMP.z - 1.2); return to(q, 1); }
     if (S.leg) { if (this.is(G, w, 'belly')) return null; const j = D['thigh' + s]; return j.state === 2 ? to(j, 0.8) : need && !this.reach(G, w, need) ? { x: s * 8, z: -15 } : null; }
@@ -198,7 +198,7 @@ export default {
   // the thing he stands at
   thing(G, w) { const D = G.data, S = STEPS[D.k]; if (!S || !S.orders) return null; const p = G.P[w].pos; let b = null, best = 2.1; for (const i of S.orders) { const o = D.O[i]; if (o.state === 'on' && o.q && o.doer === w) for (const t of o.S) { if (!t.item || t.used || t.tried) continue; const q = t.at3(), d = Math.hypot(q.x - p.x, q.z - p.z); if (Math.abs(q.y - p.y) < 1.6 && d < best) { best = d; b = { o: i, n: t.n, t }; } } } return b; },
   cordNear(G, w) { const D = G.data, p = G.P[w].pos, c = D.cord.along(2); return !!STEPS[D.k].cord && !D.over && !D.slide[w] && Math.hypot(c.x - p.x, c.z - p.z) < 3.6; },
-  grab(G, w) { const D = G.data; if (!STEPS[D.k] || D.over) return false; { const n = STEPS[D.k].words; if (n != null && D.words[n].grab(w)) return true; } const t = this.thing(G, w); if (t) { if (G.T > D.next[w]) { D.next[w] = G.T + 0.8; G.emit('do', { w, o: t.o, n: t.n }); } return true; } { const o = (STEPS[D.k].orders || []).map((i) => D.O[i]).find((x) => x.state === 'on' && x.q && x.q.ask.sound && (x.reader === w || G.mode === 'solo')); if (o) { sayAsk(o.q); return true; } }   /* (a task for the ear: once more) */ if (this.cordNear(G, w)) { G.emit('slide', { w }); return true; } return false; },
+  grab(G, w) { const D = G.data; if (!STEPS[D.k] || D.over) return false; { const n = STEPS[D.k].words; if (n != null && D.words[n].grab(w)) return true; } const t = this.thing(G, w); if (t) { if (G.T > D.next[w]) { D.next[w] = G.T + 0.8; G.emit('do', { w, o: t.o, n: t.n }); } return true; } { const o = (STEPS[D.k].orders || []).map((i) => D.O[i]).find((x) => x.state === 'on' && x.q && x.q.ask.sound && (x.reader === w || G.mode === 'solo')); if (o) { sayAsk(o.q, { tap: true }); return true; } }   /* (a task for the ear: once more) */ if (this.cordNear(G, w)) { G.emit('slide', { w }); return true; } return false; },
 
   update(G, dt) {
     const D = G.data, T = G.T, P = G.P, S = STEPS[D.k], GI = D.GI; if (!S) return;

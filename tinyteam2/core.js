@@ -16,19 +16,19 @@ import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js?v=2';
 import { ROOMS } from './rooms.js?v=3';
 import { makeWorld, MOVE } from '/shared/future/phys.js?v=2';
-import { makeInput, KEYS } from './input.js?v=6';
+import { makeInput, KEYS } from './input.js?v=7';
 import { makeNet } from './net.js?v=5';
 import { makeHome } from './home.js?v=2';
-import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=14';
+import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=15';
 import { PAIR } from '/shared/future/heroes.js?v=1';
 import { makeFigures } from '/shared/future/figs.js?v=5';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=17';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=18';
 import { makeScatter } from '/shared/future/scatter.js?v=1';
 import { makeHandSign } from '/shared/future/handsign.js?v=1';
 import { firstPage, isFirst } from '/shared/future/firstpage.js?v=1';
-import { makeLessonBook } from '/shared/future/lessonbook.js?v=1';
-import { makeCourse, check as checkTask, fits, misspell, rng as dice } from '/shared/future/lesson.js?v=1';
-import { show, speak, hasVoice, voiceReady, picOf, hasPic, onVoice } from '/shared/future/show.js?v=1';   // (how a word looks and sounds: Coder 3)
+import { makeLessonBook } from '/shared/future/lessonbook.js?v=2';
+import { makeCourse, check as checkTask, fits, misspell, rng as dice } from '/shared/future/lesson.js?v=2';
+import { show, speak, hasVoice, voiceReady, picOf, hasPic, onVoice } from '/shared/future/show.js?v=2';   // (how a word looks and sounds: Coder 3)
 import { makeTurned } from '/shared/future/turned.js?v=2';
 import { makeRide } from '/shared/future/ride.js?v=2';
 import { startScene, loadStart } from './start.js?v=13';
@@ -36,11 +36,11 @@ import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from '/shared/future/futu
 import { setGame } from '/shared/future/host.js?v=1';
 import './days.js?v=3';
 import { skin } from './skin.js?v=3';
-import { LEVELS, MAPFILE, bring } from './levels.js?v=24';
+import { LEVELS, MAPFILE, bring } from './levels.js?v=25';
 import { SAVE, store } from './save.js?v=2';
 import { makeSound } from './sound.js?v=4';
 import { ahead } from '/shared/future/packed.js?v=1';   // (all models come packed)
-import AHEAD from './ahead.js?v=4';   // (what each planet needs: written by tests/ahead.cjs)
+import AHEAD from './ahead.js?v=5';   // (what each planet needs: written by tests/ahead.cjs)
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
 const turnTo = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }, other = (w) => (w === 'a' ? 'b' : 'a'), num = (v, n = 3) => +(+v).toFixed(n), sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
@@ -64,8 +64,8 @@ const shaders = async (all, root = scene) => { for (const way of all ? states().
 const NIGHT = makeNight(E, { low, fx: FX });   // the light of a level: G.mag = its lamps and glow (look.js)
 const PACKS = window.FSQ ? window.FSQ.packs() : []; // THE LESSON: every word and sentence of the game comes out of it (ENGLISH FIRST, 24 Dec 2026). BOOK = which one (ready lessons or MY WORDS), COURSE = the engine that makes the tasks of this round (lesson.js)
 const BOOK = makeLessonBook({ packs: PACKS, get: store.get, set: store.set, keys: { packs: SAVE.packs, mine: SAVE.lesson, lists: SAVE.lists, learn: SAVE.learn }, url: `${location.origin}/tinyteam2/`, title: 'TINY TEAM', picOf, qr: async (el, text) => { await NET.libs(); const q = window.qrcode(0, 'M'); q.addData(text); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 6, margin: 1, scalable: true }); }, click: () => sfx.click() });
-let COURSE = null, TEXTS = null; const taught = (w) => !!(TEXTS && TEXTS.words && TEXTS.words.has(String(w || '').toLowerCase()));   /* (a planet has no words of its own: the name over a thing is only shown when the word is in the lesson. A word that a level gives a thing while one plays is always shown) */
- const course = (seed) => { S.done = []; S.miss = []; { const L = BOOK.lesson; TEXTS = new Map([...L.words.map((w) => [w.key, w.en]), ...L.sentences.map((x) => [x.key, x.text]), ...L.pairs.map((p) => [`p:${p.a}${p.b}`.toLowerCase(), `${p.a} ${p.b}`])]); TEXTS.words = new Set(L.words.map((w) => w.en.toLowerCase())); TEXTS.of = L.words.filter((w) => !w.form || !L.sentences.length).length + L.sentences.length + L.pairs.length; } try { COURSE = makeCourse(BOOK.lesson, { seed, mem: BOOK.mem(), can: { pic: hasPic, key: show.can.key, sound: !isMuted() && hasVoice() && (S.mode !== 'room' || S.voice2 === true) } }); } catch (e) { console.error('course', e); COURSE = null; } };
+let COURSE = null, TEXTS = null, DRAWN = [];   /* (DRAWN: the pictures of this lesson that are an address, not a letter: window, under, pink …) */ show.full.under = '.ttv.on .ttc.on';   /* (the green sentence stands under the cards, never on the next question) */ const taught = (w) => !!(TEXTS && TEXTS.words && TEXTS.words.has(String(w || '').toLowerCase()));   /* (a planet has no words of its own: the name over a thing is only shown when the word is in the lesson. A word that a level gives a thing while one plays is always shown) */
+ const course = (seed) => { S.done = []; S.miss = []; { const L = BOOK.lesson; DRAWN = [...new Set(L.words.map((w) => picOf(w.pic || w.en)).filter((p) => p && ADDRESS.test(p)))]; TEXTS = new Map([...L.words.map((w) => [w.key, w.en]), ...L.sentences.map((x) => [x.key, x.text]), ...L.pairs.map((p) => [`p:${p.a}${p.b}`.toLowerCase(), `${p.a} ${p.b}`])]); TEXTS.words = new Set(L.words.map((w) => w.en.toLowerCase())); TEXTS.of = L.words.filter((w) => !w.form || !L.sentences.length).length + L.sentences.length + L.pairs.length; } try { COURSE = makeCourse(BOOK.lesson, { seed, mem: BOOK.mem(), can: { pic: hasPic, key: show.can.key, sound: !isMuted() && hasVoice() && (S.mode !== 'room' || S.voice2 === true) } }); } catch (e) { console.error('course', e); COURSE = null; } };
 addEventListener('pointerdown', unlock, { capture: true }); addEventListener('keydown', unlock, { capture: true });
 
 // ---------- the state of the page: menu, map, a level. phase: menu, map, build, play, end, result
@@ -231,7 +231,10 @@ function wire() {
 G.task = (shape, q = {}) => COURSE.next(shape, q); G.check = (t, a) => checkTask(t, a); G.fits = fits; G.show = show; Object.defineProperty(G, 'lesson', { get: () => BOOK.lesson }); Object.defineProperty(G, 'learned', { get: () => S.done }); G.speak = (t) => speak(t);
 G.done = G.solved = (t, ok, tries = 1, key) => { if (!t) return; S.asked++; if (ok) S.ok++; S.done.push({ task: t, ok: !!ok, tries, key }); if (S.redo || !COURSE) return; try { COURSE.done(t, !!ok, tries, key); const m = COURSE.memory(); BOOK.learned(m, Object.entries(m.k).filter(([k, x]) => x[0] > 1 && TEXTS.has(k)).length, TEXTS.of); } catch (e) { console.warn('done', e); } };   /* (what happens again after a reload is known already) */
 // a task to pick in the old form { before, after, right, words, correct }: every gate of before asks out of the lesson, always with three answers
-const oldForm = (t) => { const a = t.ask, x = a.text || '', i = x.indexOf('____'), p = a.pic && picOf(a.pic), pic = p && !/^data:|[/]/.test(p) ? p : '', in1 = [a.letters, a.hint].filter(Boolean).join(', '), lead = pic || a.tr || a.letters || t.right.replace(/(\p{L})(\p{L}+)/gu, (m, x, y) => x + '_'.repeat(y.length)), before = i < 0 ? `${x || lead} = ` : x.slice(0, i), after = i < 0 ? '' : (in1 ? ` (${in1})` : '') + x.slice(i + 4), words = t.give.map((g) => ({ text: g.t, ok: !!g.ok })); for (let k = 0, r = dice(t.n * 97 + 1); words.length < 3 && k < 30; k++) { const w = misspell(t.right, r); if (!words.some((q) => q.text.toLowerCase() === w.toLowerCase())) words.push({ text: w, ok: false }); } return { before, after, words, correct: words.findIndex((w) => w.ok), right: t.right, task: t }; };
+// (a drawn picture cannot stand in a line of text: its number does, in signs of no width, round the letters it replaces. The card puts the picture there, anything else that writes the line shows the letters. So the levels need to know nothing about it)
+const ADDRESS = /^data:|[/]/, NIL = [0x200b, 0x200c, 0x2060].map((n) => String.fromCharCode(n)), withPic = (p, t) => { const n = DRAWN.indexOf(p); return n < 0 ? t : NIL[2] + [...n.toString(2)].map((b) => NIL[+b]).join('') + NIL[2] + t + NIL[2]; };
+HUD.drawn = (h) => (h && h.includes(NIL[2]) ? h.replace(new RegExp(`${NIL[2]}([${NIL[0]}${NIL[1]}]+)${NIL[2]}([^${NIL[2]}]*)${NIL[2]}`, 'g'), (m, n, t) => { const p = DRAWN[parseInt([...n].map((c) => (c === NIL[1] ? 1 : 0)).join(''), 2)]; return p ? `<img class="ttpic" alt="" src="${p.replace(/"/g, '&quot;')}">` : t; }) : h);
+const oldForm = (t) => { const a = t.ask, x = a.text || '', i = x.indexOf('____'), p = a.pic && picOf(a.pic), pic = p && !ADDRESS.test(p) ? p : '', in1 = [a.letters, a.hint].filter(Boolean).join(', '), some = a.tr || a.letters || t.right.replace(/(\p{L})(\p{L}+)/gu, (m, x, y) => x + '_'.repeat(y.length)), lead = pic || (p ? withPic(p, some) : some), before = i < 0 ? `${x || lead} = ` : x.slice(0, i), after = i < 0 ? '' : (in1 ? ` (${in1})` : '') + x.slice(i + 4), words = t.give.map((g) => ({ text: g.t, ok: !!g.ok })); for (let k = 0, r = dice(t.n * 97 + 1); words.length < 3 && k < 30; k++) { const w = misspell(t.right, r); if (!words.some((q) => q.text.toLowerCase() === w.toLowerCase())) words.push({ text: w, ok: false }); } return { before, after, words, correct: words.findIndex((w) => w.ok), right: t.right, task: t }; };
 G._question = () => COURSE ? oldForm(G.task('pick', { n: 3, max: 90, type: 'CHOICE_TEXT', sound: false })) : null;
 G._turn = () => (S.turn = other(S.turn)); G._answer = (q, ok) => { if (q.task) { G.done(q.task, ok, 1); return; } S.asked++; if (ok) S.ok++; else S.miss.push(q); };
 G._pause = (on) => { S.paused = on; }; G._score = (D) => HUD.duel(D); G._won = (w) => { S.wins = { ...S.wins, [w]: (S.wins[w] || 0) + 1 }; if (host()) store.set(SAVE.wins, S.wins); };
@@ -476,7 +479,7 @@ NET.on.lost = () => { S.newHost = false; S.wait = null; ROOM.clear(); E.freeze =
 
 // ---------- the swap in ALONE
 // ALONE: when nothing new has happened for 18 seconds, the face with the "!" and one short line say: be the other one (never more than once in 40 seconds)
-const LONE = { t: 0, said: -99, key: '' }, lone = () => { const k = [S.n, S.active, S.points, S.asked, S.err, HUD.news].join('|'); if (k !== LONE.key || S.T < LONE.t) { if (S.T < LONE.t) LONE.said = -99; LONE.key = k; LONE.t = S.T; return; } if (S.film || S.wide || (G.teacher && G.teacher.on) || (P[S.active].carry && P[S.active].carry.weight > 1 && P[S.active].carry.up)) LONE.t = S.T; if (S.T - LONE.t < 18) return; HUD.nudge(S.active, true); if (S.T - LONE.said > 40) { LONE.said = S.T; HUD.say(S.active, `${IN.touch ? 'Tap the face' : 'Press TAB'}: be {${other(S.active)}}!`, 3200); } };
+const LONE = { t: 0, said: -99, key: '' }, lone = () => { const k = [S.n, S.active, S.points, S.asked, S.err, HUD.news].join('|'); if (k !== LONE.key || S.T < LONE.t) { if (S.T < LONE.t) LONE.said = -99; LONE.key = k; LONE.t = S.T; return; } if (S.film || S.wide || (G.teacher && G.teacher.on) || (S.level.oneDoes && S.level.oneDoes(G)) /* (the level says: here one figure can do everything) */ || (P[S.active].carry && P[S.active].carry.weight > 1 && P[S.active].carry.up)) LONE.t = S.T; if (S.T - LONE.t < 18) return; HUD.nudge(S.active, true); if (S.T - LONE.said > 40) { LONE.said = S.T; HUD.say(S.active, `${IN.touch ? 'Tap the face' : 'Press TAB'}: be {${other(S.active)}}!`, 3200); } };
 // ALONE: he holds a big thing and waits: the partner comes by himself and takes the other side, if there is level ground straight between them (else the face says: be the other one)
 const HELP = { it: null, who: '', t: 0, on: false, no: false };
 function straight(p, x, z, d) { const L = Math.hypot(x, z) || 1; let y = p.pos.y; x /= L; z /= L; for (let s = 0.5; s < d; s += 0.45) { const f = W.floor(p.pos.x + x * s, y + 0.5, p.pos.z + z * s, 0); if (!f || Math.abs(f.y - y) > 0.45) return false; y = f.y; } return W.ray(v3.set(p.pos.x, p.pos.y + 0.8, p.pos.z), v4.set(x, 0, z), d, 0.15) > d - 0.1; }

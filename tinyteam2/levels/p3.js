@@ -10,15 +10,15 @@ import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, COL, PLACES as P0 } from './cargo.js?v=4';
 import { dress } from './cargodress.js?v=4';
 import { makeFilms, loadFilms } from './cargofilm.js?v=5';
-import { makeLost } from '../lost.js?v=10';
+import { makeLost } from '../lost.js?v=11';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=1';
 import { SAVE, store } from '../save.js?v=2';
 import { says, faceKey, noNudge } from './calm.js?v=1';
-import { askHtml, askStep, giveOf, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=1';
-import { show } from '/shared/future/show.js?v=1';
+import { askHtml, askStep, giveOf, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=2';
+import { show } from '/shared/future/show.js?v=2';
 const LAMP = '<svg viewBox="0 0 24 24"><path d="M3 9.500l6-3v11l-6-3zM9 7.500h3l2 4.500-2 4.500H9" fill="currentColor"/><path d="M16.500 12h5M16 7.500l4-2.500M16 16.500l4 2.500" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg>', MAGNET = '<svg viewBox="0 0 24 24"><path d="M5 3v9a7 7 0 0 0 14 0V3h-4.500v9a2.500 2.500 0 0 1-5 0V3z" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linejoin="round"/><path d="M5 7.500h4.500M14.500 7.500H19" stroke="currentColor" stroke-width="2.300"/></svg>';
 const PI = Math.PI, WHO = ['a', 'b'], USE = 0x2fd8d0, WAY = 0xffc24a, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, sg = (x) => (x < 0 ? -1 : 1);
 const REACH = 3.4, SECS = 2.6, TOTAL = 7;
@@ -147,7 +147,7 @@ export default {
   // where he should go now
   goal(G, w) {
     const D = G.data, S = STEPS[D.k], p = G.P[w].pos, me = sg(p.x); if (!S || D.over || this.moving(G) || D.duel.on) return null;
-    if (S.jobs) { const { d, r, out } = this.role(G, w); if (out) return { x: out.road.x, z: out.road.z, stop: 0.6 }; if (r && r.how === 'pass') return { x: P0.scan.x + 3, z: P0.scan.z }; if (r && r.how === 'see' && (!d || Math.abs(p.x) < 5)) { if (this.sees(r, p) > 0.5) return { x: -r.side * 3, z: r.mid - 5, stop: 1.4 }; if (!d) return null; } const j = d || r; if (!j) return null; const zs = j.P.filter((q) => q.has).map((q) => q.z), z0 = Math.min(...zs), z1 = Math.max(...zs); if (p.z > z0 - 5 && p.z < z1 + 4 && (!d || p.x * j.side > 2)) return null; return { x: d ? j.side * 4.2 : -j.side * 4, z: cl(p.z, z0, z1) }; }
+    if (S.jobs) { const { d, r, out } = this.role(G, w); if (out) return { x: out.road.x, z: out.road.z, stop: 0.6 }; if (r && r.how === 'pass') return { x: P0.scan.x + 3, z: P0.scan.z }; if (r && r.how === 'see' && (!d || Math.abs(p.x) < 5)) { if (this.sees(r, p) > 0.5) return { x: -r.side * 3, z: r.mid - 5, stop: 1.4 }; if (!d) return null; } const j = d || r; if (!j) return null; /* nobody found it for 15 s: the arrow goes to the right parcel (as in planet 1) */ { const H = D.helpJ = D.helpJ || {}, h = H[w] = H[w] && H[w].d === d ? H[w] : { d, t: G.T }, q = d && d.how !== 'pass' && G.T - h.t > 15 && d.P[d.right]; if (q) return Math.hypot(q.x - p.x, q.z - p.z) < 2.4 ? null : { x: q.x, z: q.z, stop: 2 }; } const zs = j.P.filter((q) => q.has).map((q) => q.z), z0 = Math.min(...zs), z1 = Math.max(...zs); if (p.z > z0 - 5 && p.z < z1 + 4 && (!d || p.x * j.side > 2)) return null; return { x: d ? j.side * 4.2 : -j.side * 4, z: cl(p.z, z0, z1) }; }
     if (S.rope != null) { const s = this.half(G, w); return D.hold[w] ? null : { x: s * P0.rope, z: P0.ropes[S.rope] }; }
     if (S.gate != null) { const g = D.g[S.gate]; return g.open ? { x: 0, z: P0.gates[S.gate] + 5 } : { x: me * 1.8, z: P0.gates[S.gate] - 3.4 }; }
     if (S.big) return D.last.up ? { x: 0, z: P0.puzzle.z - 1.6 } : D.last.by.includes(w) ? null : { x: me * 1.4, z: P0.big.z, stop: 1.6 }; return null; },

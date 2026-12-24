@@ -7,13 +7,13 @@
 //   run      full speed and light at the same time, the rail ends, it jumps, turns over and lands on the rail of the other city (railfilm.js)
 // The place and the track: railland.js. The test player: tests/bot-p4.js. The state is worked out on both devices; what somebody decides comes as an event, the host's train corrects the other one twice a second.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { askHtml, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=1';
-import { show } from '/shared/future/show.js?v=1';
-import { teach4 } from './p4teach.js?v=1';
+import { askHtml, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=2';
+import { show } from '/shared/future/show.js?v=2';
+import { teach4 } from './p4teach.js?v=2';
 import { says } from './calm.js?v=1';
-import { FACE } from '../ui.js?v=14';
-import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=5';
-import { makeFilms } from './railfilm.js?v=5';
+import { FACE } from '../ui.js?v=15';
+import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=6';
+import { makeFilms } from './railfilm.js?v=6';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 
 const WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, LEN = 3.42, TAIL = 2 * LEN, BACK = -PI / 2, Z0 = { x: 0, y: 0 }, _o = V(), _d = V(), _t = { p: V(), q: new THREE.Quaternion() };
@@ -163,7 +163,7 @@ export default {
   // a knock on the floor: the partner sees a ring of light at the same place on his own side
   knocks(G, D) { D.kn = {}; for (const w of WHO) { const g = noCast(new THREE.Mesh(new THREE.RingGeometry(0.55, 0.78, 36).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: USE, transparent: true, opacity: 0, depthWrite: false, fog: false }))); g.visible = false; D.side(-SIDE[w]).add(g); D.kn[w] = { g, t: 9 }; } },
 
-  start(G) { const D = G.data; this.look(D, 1); if (!D.teach.isNew()) D.film.first(); D.teach.start(); },   // (who sees what is known before the first picture)
+  start(G) { const D = G.data; show.full.under = '.ttv.on .ttc.on'; this.look(D, 1); if (!D.teach.isNew()) D.film.first(); D.teach.start(); },   // (who sees what is known before the first picture)
   power(G, w, on) { const D = G.data; D.pw[w] = on; if (!on || D.seat[w]) return; const k = D.kn[w], p = G.P[w].pos, v = D.F.world(SIDE[w], V(p.x, 0, p.z)); v.y = SIDE[w] > 0 ? -0.7 : 0; D.F.flat(-SIDE[w], v); k.g.position.set(v.x, 0.04, v.z); k.t = 0; G.act(w, 'use'); G.snd.play('tock', 2); },
   grab(G, w) { const D = G.data, A = D.arms; if (D.step !== 7 || A.state !== 'turn') return false; if (A.hold[w]) { G.emit('grip', { w, on: false }); return true; } const m = D.lever[w].mesh.position, p = G.P[w].pos; if (Math.hypot(p.x - m.x, p.z - m.z) > 2.6) return false; G.emit('grip', { w, on: true }); return true; },
   useful(G, w, it) { const c = G.data.cubes.find((x) => x.it === it); return !!c && c.state === 'over'; },

@@ -5,8 +5,8 @@
 // D.words[n] = the question (T of wordpick.js), D.wordDraw(rdt) in every picture: only the place of the step is drawn
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { wordPick, tint } from '/shared/future/wordpick.js?v=4';
-import { plain } from '../play.js?v=17';
-import { PLACES as P0 } from './clockwork.js?v=2';
+import { plain } from '../play.js?v=18';
+import { PLACES as P0 } from './clockwork.js?v=3';
 export { tint };
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, no = { mesh: false, cam: false };
 export const BOX = { z: P0.box, x: 7, gap: 2.9, s: 1.25 }, SPRING = { z: -5.4, gap: 2.7, s: 1.5 };

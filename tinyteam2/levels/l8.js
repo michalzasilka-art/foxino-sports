@@ -7,7 +7,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeProps, makeClay, part, cl, sm, mix, turn } from '../props.js?v=7';
 import { clock, timeText, ready } from '../words.js?v=8';
 import { floorMaterial, candle, lantern, string } from '../look.js?v=5';
-import { water } from '../things.js?v=17';
+import { water } from '../things.js?v=18';
 import { spirit } from '../spirits.js?v=6';
 import { iconHtml } from '/shared/future/icons.js?v=1';
 import { flower } from './l1.js?v=16';

@@ -8,8 +8,8 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
 import { load, place, P7, TINT, at, frame } from './canyonland.js?v=3';
 import { fleet } from './canyoncars.js?v=3';
-import { makeRide } from './mothride.js?v=3';
-import { makeStops } from './canyonstops.js?v=3';
+import { makeRide } from './mothride.js?v=4';
+import { makeStops } from './canyonstops.js?v=4';
 import { makeFilm } from './canyonfilm.js?v=3';
 import { northern, makeLine, sparks, wind, moon, air } from './canyonlight.js?v=3';
 import { makeSong } from '/shared/future/song.js?v=1';
@@ -17,7 +17,7 @@ import { plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { makeLost } from '../lost.js?v=10';
+import { makeLost } from '../lost.js?v=11';
 import { makeMate } from '/shared/future/mate.js?v=1';
 import { teach7 } from './p7teach.js?v=1';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -25,6 +25,7 @@ const SING = svg('M12 7v11M12 9c-2-5-8-5-8-1 0 4 5 5 8 4M12 9c2-5 8-5 8-1 0 4-5 
 // D.step: 0 to the moth · 1 flight 1 · 2 stop 1 · 5 flight 2 · 6 stop 2 · 7 the last flight · 8 over
 
 export default {
+  oneDoes: (G) => !!G.data.F && G.data.F.mode !== 'rest',   // (alone: one stick flies the moth)
   id: 'l7', name: 'NEON CANYON', room: 'space', sky: ['canyon', { turn: 180 }], area: { x: -90, z: -30, w: 180, d: 400 }, time: 540, stars: [750, 1200, 1600], how: 'A moth who loves every lamp! One steers left and right, the other one up and down. Talk!',
   // the first visit: who you are, what you do (shared/future/firstpage.js)
   pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l7-1.jpg', say: 'Ride the moth!' }, { img: '/tinyteam2/pics/l7-2.jpg', say: 'Fly through rings!' }],
