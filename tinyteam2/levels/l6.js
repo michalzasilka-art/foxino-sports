@@ -1,6 +1,6 @@
-// TINY TEAM · level 6, GLUE AND WIND (Coder 1, 23 Dec 2026): the garage. Foxino has the glue: sticky steps on walls, he mends what is broken. Rob is the wind: he blows leaves away, fills the pipe that lifts Foxino, drives the wagon.
-// Words: what to do with the machines ("Turn the red wheel."). The way runs along +z and goes up: workbench with leaves, four glue steps, red toolbox with a gate and four machines, wind from the pipe up (Foxino),
-// glue from the bottle down (steps for Rob), cabinet with the painted floor, machines and a gate, a ride on the wagon over broken rails, the shelf with a gate and the machine for the lamp.
+// TINY TEAM · level 6, GLUE AND WIND (Coder 1, 23 Dec 2026): the garage. {a} has the glue: sticky steps on walls, he mends what is broken. {b} is the wind: he blows leaves away, fills the pipe that lifts {a}, drives the wagon.
+// Words: what to do with the machines ("Turn the red wheel."). The way runs along +z and goes up: workbench with leaves, four glue steps, red toolbox with a gate and four machines, wind from the pipe up ({a}),
+// glue from the bottle down (steps for {b}), cabinet with the painted floor, machines and a gate, a ride on the wagon over broken rails, the shelf with a gate and the machine for the lamp.
 // The look (MAGIC.md): the workshop at night, ember red and old brass, sparks from the hearth; the glue is honey of light (a honey spirit), the wind a ribbon of light with stars (a wind spirit).
 import { batch, puffs, drops, machines, sections, oneMesh, lampion, rug, windows, ease, clamp as cl } from '../things.js?v=10';
 import { string, floorMaterial } from '../look.js?v=5';
@@ -29,26 +29,26 @@ export default {
     for (const [z, d, y, c] of [[19.5, 19, UP - 0.9, H.toolLid], [40.5, 23, TOP - 0.7, H.cabLid]]) B.geo(G.roundBox(10.3, 0.35, d + 0.3, 0.12), c, { y, z, kind: KIND.brass });
     for (const x of [-4.6, 4.6]) for (const z of [97, 115]) B.geo(G.roundBox(0.7, 5, 0.7, 0.1), H.shelfLid, { x, y: TOP - 6, z, kind: KIND.wood });
 
-    // ----- three heaps of leaves close the way: Rob blows them away
+    // ----- three heaps of leaves close the way: {b} blows them away
     { D.heap = []; const n = 34, g = new T.BufferGeometry(), a = 0.34, b = 0.2, q = [[-a, 0, 0], [0, 0.05, b], [a, 0, 0], [0, 0.05, -b], [0, -0.03, 0]], pos = [], tint = new T.Color(); for (const [i, j, k] of [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]]) pos.push(...q[i], ...q[j], ...q[k], ...q[k], ...q[j], ...q[i]); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); G.paint(g, 0xffffff);
       for (const x of [3.9, 0, -3.9]) { const m = new T.InstancedMesh(g, G.mat(KIND.leaf, { vertexColors: true, keep: 1 }), n), L = []; for (let i = 0; i < n; i++) { const u = i / n, r = 1.75 * Math.sqrt(1 - u * 0.86), w = i * 2.4; L.push({ x: Math.cos(w) * r, y: 0.1 + 1.95 * u, z: Math.sin(w) * r * 0.55, a: i * 1.7, b: Math.sin(i * 5.1) * 0.9, v: 6 + 5 * Math.abs(Math.sin(i * 3.3)), u: 2 + 4 * Math.abs(Math.cos(i * 7.7)), s: 1.15 + 0.35 * Math.sin(i) }); m.setColorAt(i, tint.set(H.leaf[i % 4])); } m.frustumCulled = false; m.castShadow = true; G.add(m); m.position.set(x, 0, 1.8);
         const s = G.box({ x, y: 0, z: 1.8, w: 3.9, h: 2.6, d: 1.5, mesh: false, cam: false, name: 'leaves' }); D.heap.push({ id: D.heap.length, m, L, X: new T.Object3D(), s, x, y: 1, z: 1.8, r: 1.4, t: 0, gone: 0 }); } }
 
-    // ----- Foxino's steps on the front of the toolbox, and later the glue that runs down the cabinet
+    // ----- {a}'s steps on the front of the toolbox, and later the glue that runs down the cabinet
     { const drip = (x, y, z, r, h) => new T.SphereGeometry(r, 9, 7).scale(1, h / r, 1).translate(x, y, z), step = oneMesh(G, [G.roundBox(1.72, 0.34, 1.45, 0.15), drip(-0.5, 0.02, -0.6, 0.16, 0.34), drip(0.1, 0, -0.62, 0.13, 0.24), drip(0.55, 0.02, -0.5, 0.17, 0.44)], LOOK.honey);
       const make = (x, y, z) => { const m = new T.Mesh(step, HM); m.userData.glow = shine(x, y - 0.1, z - 0.3); m.castShadow = m.receiveShadow = true; G.box({ x, y: y - 0.34, z, w: 1.72, h: 0.34, d: 1.45, mesh: m, solid: false, safe: false, name: 'glue' }); m.visible = false; return m; }, ring = (x, y, z) => { const m = glow(new T.TorusGeometry(0.42, 0.07, 6, 22), LOOK.honey); m.position.set(x, y - 0.17, z); return m; };
       D.spot = SPOTS.map(([x, y], i) => ({ id: i, x, y: y - 0.2, z: 9.6, r: 0.6, t: 0, at: 0, m: make(x, y, 9.25), o: ring(x, y, 9.93) })); D.flow = { at: 0, L: FLOW.map(([x, y]) => make(x, y, 28.25)) };
       B.thing('glue', { x: 4.1, y: TOP + 0.85, z: 32.5, size: 0.2, rx: -Math.PI / 2 }); G.box({ x: 4.1, y: TOP, z: 31, w: 1.7, h: 1.7, d: 3.6, mesh: false, cam: false, name: 'glue' }); D.tube = { x: 4.1, y: TOP + 0.6, z: 31, r: 1.2, t: 0 }; }
 
-    // ----- the wind pipe: Rob blows into the funnel, the air comes out of the grate and lifts Foxino
+    // ----- the wind pipe: {b} blows into the funnel, the air comes out of the grate and lifts {a}
     { const x = 3.3, z = 24.4, y = UP + 1.05, brass = { kind: KIND.brass }; B.geo(new T.LatheGeometry([[0.2, 0], [0.24, 0.5], [0.95, 1.25], [1.02, 1.25], [1.02, 1.18], [0.32, 0.45], [0.3, 0]].map(([a, b]) => new T.Vector2(a, b)), 24).rotateX(-Math.PI / 2), H.brass, { x, y, z, ...brass }); B.geo(new T.CylinderGeometry(0.28, 0.28, 1.2, 14).translate(0, 0.5, 0), H.pipe, { x, y: UP, z: z + 0.1, ...brass }); B.geo(new T.CylinderGeometry(0.45, 0.5, 0.2, 18).translate(0, 0.1, 0), H.brass, { x, y: UP, z: z + 0.1, ...brass }); G.cyl({ x, y: UP, z: z - 0.4, r: 0.8, h: 2, mesh: false, cam: false, name: 'pipe' });
       const c = D.col = { x: -3.1, z: 26.8, r: 1.5, until: -9, open: 0 }; for (let i = 0; i < 4; i++) B.geo(new T.TorusGeometry(0.35 + i * 0.36, 0.06, 5, 20).rotateX(Math.PI / 2), H.brass, { x: c.x, y: UP + 0.05, z: c.z, ...brass }); B.geo(new T.CircleGeometry(1.45, 26).rotateX(-Math.PI / 2), H.dark, { x: c.x, y: UP + 0.02, z: c.z });
       D.dots = []; for (let i = 0; i < 9; i++) { const u = (i + 1) / 10, m = glow(new T.CircleGeometry(0.16, 12).rotateX(-Math.PI / 2), LOOK.arrow); m.position.set(x + (c.x - x) * u, UP + 0.03, z + 0.7 + (c.z - z - 0.7) * u); D.dots.push(m); } D.fun = { x, y: UP + 0.6, z, r: 0.9, t: 0 }; }
 
     // ----- the word gates and the machines
     D.g1 = G.gate({ x: 0, y: UP, z: 14, near: 4.6, wall: 10, wallColor: H.door1 }); D.g2 = G.gate({ x: 0, y: TOP, z: 48, near: 4.5, wall: 10, wallColor: H.door2 }); D.g3 = G.gate({ x: 0, y: TOP, z: 99.5, near: 5.5, wall: 12, wallColor: H.door3 });
-    D.g2.then(() => { G.tell('a', 'Go to the wagon with Rob. The rails are <b>broken</b>: use your <b>glue</b>!', { tag: 'ALL ABOARD' }); G.tell('b', 'Go to the wagon with Foxino. <b>Blow</b> into the sail!', { tag: 'ALL ABOARD' }); });
-    D.st = [machines(G, { away: 1, x: 0, y: UP, z: 20.2, near: 5.5, goal: 'OPEN THE PIPE: FIND THE MACHINE', list: [['wheel', 'red'], ['wheel', 'blue'], ['button', 'red'], ['button', 'blue']], done: () => { D.col.open = G.T; G.after(1.7, () => { G.tell('b', '<b>Blow</b> into the pipe. Don\'t stop!', { tag: 'YOU ARE THE WIND' }); G.tell('a', 'Stand on the round thing. The wind takes you <b>up</b>!', { tag: 'ROB IS THE WIND' }); }); } }),
+    D.g2.then(() => { G.tell('a', 'Go to the wagon with {b}. The rails are <b>broken</b>: use your <b>glue</b>!', { tag: 'ALL ABOARD' }); G.tell('b', 'Go to the wagon with {a}. <b>Blow</b> into the sail!', { tag: 'ALL ABOARD' }); });
+    D.st = [machines(G, { away: 1, x: 0, y: UP, z: 20.2, near: 5.5, goal: 'OPEN THE PIPE: FIND THE MACHINE', list: [['wheel', 'red'], ['wheel', 'blue'], ['button', 'red'], ['button', 'blue']], done: () => { D.col.open = G.T; G.after(1.7, () => { G.tell('b', '<b>Blow</b> into the pipe. Don\'t stop!', { tag: 'YOU ARE THE WIND' }); G.tell('a', 'Stand on the round thing. The wind takes you <b>up</b>!', { tag: '{B} IS THE WIND' }); }); } }),
       machines(G, { away: 1, x: 0, y: TOP, z: 42, near: 5.5, goal: 'OPEN THE DOOR: FIND THE MACHINE', list: [['rope', 'yellow'], ['rope', 'green'], ['box', 'green'], ['wheel', 'yellow']], done: () => { D.door.up = G.T; G.after(0.5, () => G.free(D.door.s)); } }),
       machines(G, { x: 0, y: TOP, z: 107, near: 6, goal: 'LIGHT THE LAMP: FIND THE MACHINE', list: [['fan', 'blue'], ['switch', 'red'], ['switch', 'yellow'], ['box', 'red']], done: () => { G.points(300, { x: 0, y: TOP + 3.4, z: 109 }); G.fx.confetti(new T.Vector3(0, TOP + 4, 111), 1.4, 40); G.after(1.1, () => G.win()); } })];
     // a shutter behind the second machines
@@ -83,7 +83,7 @@ export default {
     G.on('blow', ({ i }) => { const h = D.heap[i]; if (h.gone) return; h.gone = G.T; G.free(h.s); G.sfx.pop(); if (!D.first) { D.first = true; G.tell('b', null); G.say('b', 'You blow the leaves away!', 1400); } });
     G.on('glue', ({ i }) => { const s = D.spot[i]; if (s.at) return; s.at = G.T; s.m.visible = true; s.m.solid.solid = true; s.o.visible = false; G.sfx.pick(); if (D.spot.every((q) => q.at)) { G.tell('a', null); G.say('ab', 'Climb the glue!', 1400); } });
     G.on('col', () => { D.col.until = G.T + (D.long > 1 ? 10 : 1.7); if (!D.col.first) { D.col.first = true; G.tell('b', null); G.say('a', 'Go into the wind!', 1400); G.say('b', "Don't stop!", 1400); } });
-    G.on('up', () => { G.tell('a', 'Press the <b>glue</b>. Make steps for Rob!', { tag: 'ROB IS DOWN THERE' }); });
+    G.on('up', () => { G.tell('a', 'Press the <b>glue</b>. Make steps for {b}!', { tag: '{B} IS DOWN THERE' }); });
     G.on('flow', () => { if (D.flow.at) return; D.flow.at = G.T; G.tell('a', null); G.tell('b', null); G.say('b', 'Climb the glue!', 1500); G.sfx.star(0); });
     G.on('sail', ({ on, z, v, t }) => { const C = D.car; C.z0 = z; C.v0 = v; C.t0 = t; C.V = on ? V : 0; C.on = on; C.side[3].solid = true; if (!C.first) { C.first = true; G.tell('a', null); G.tell('b', null); } });
     G.on('mend', ({ i }) => { const g = D.gap[i], C = D.car; if (g.at) return; C.z0 = C.z(G.T); C.v0 = 0; C.t0 = G.T; C.max = i < 2 ? GAPS[i + 1] - 3.4 : END; g.at = G.T; g.o.visible = false; for (const m of g.L) m.visible = true; G.sfx.star(0); G.say('ab', ['The rail is good again!', 'Good! Go on!', 'The last one! Go!'][i], 1400); });
@@ -120,7 +120,7 @@ export default {
     D.sec = sections(G, { ahead: (z) => (z < 29 ? 31 : z < 48 ? 38 : 54), behind: 14, small: (z) => (z > 44.4 || D.door.up ? 999 : 46) }); ends.l6(G, { last: D.st[2], leaves: D.heap[1], top: TOP, light: () => { D.lit = G.T - 0.3; } });
   },
 
-  start(G) { G.tell('b', 'Hold the power button: you are the <b>wind</b>. Blow the <b>leaves</b> away!', { tag: 'ROB' }); G.tell('a', 'You have <b>glue</b>. Make steps on the red wall!', { tag: 'FOXINO' }); },
+  start(G) { G.tell('b', 'Hold the power button: you are the <b>wind</b>. Blow the <b>leaves</b> away!', { tag: '{B}' }); G.tell('a', 'You have <b>glue</b>. Make steps on the red wall!', { tag: '{A}' }); },
   power(G, who, on) { G.data.on[who] = on; G.pose(who, on ? 'hold' : ''); if (on) G.sfx.click(); },
   grab(G, who) { return G.data.st.some((s) => s.grab(who)); },
 
@@ -134,9 +134,9 @@ export default {
         const g = D.gap.find((q) => !q.at); if (g && aim(g, 5.5)) { g.t += dt; if (g.t > 0.7) send(g, 'mend', { i: g.id }); }
       } else { for (const h of D.heap) if (!h.gone && aim(h)) { h.t += dt; if (h.t > 0.9) send(h, 'blow', { i: h.id }); } if (D.col.open && aim(D.fun, 2.6)) { D.fun.t += dt; if (D.fun.t > 0.35) send(D.fun, 'col', {}, 0.7); } else D.fun.t = 0; if (!D.tg.b && Math.abs(p.pos.x) < 2.3 && Math.abs(p.pos.z - cz) < 2.45 && fz > 0.2 && p.pos.y > TOP - 0.3) D.tg.b = { x: 0, y: TOP + 2.3, z: cz + 1.1, r: 0.1, d: 1, go: 1 }; }   // (in front of the sail, never through it)
     }
-    // ----- the wagon: only with both on it. Rob's device decides when the sail is full
+    // ----- the wagon: only with both on it. {b}'s device decides when the sail is full
     if (G.mine('b')) {
-      const p = G.P.b, here = (q) => !q.out && Math.abs(q.pos.x) < 2.3 && Math.abs(q.pos.z - cz) < 2.45 && q.pos.y > TOP - 0.3, blow = D.on.b && here(p) && Math.cos(p.yaw) > 0.2 && cz < END - 0.02, go = blow && here(G.P.a); if (blow && !go && T - (D.told || -9) > 2.5) { D.told = T; G.say('b', 'Wait for Foxino!', 1500); }
+      const p = G.P.b, here = (q) => !q.out && Math.abs(q.pos.x) < 2.3 && Math.abs(q.pos.z - cz) < 2.45 && q.pos.y > TOP - 0.3, blow = D.on.b && here(p) && Math.cos(p.yaw) > 0.2 && cz < END - 0.02, go = blow && here(G.P.a); if (blow && !go && T - (D.told || -9) > 2.5) { D.told = T; G.say('b', 'Wait for {a}!', 1500); }
       if (go !== C.on && T - C.sent > 0.12) { C.sent = T; C.on = go; G.emit('sail', { on: go, z: cz, v: C.v(T), t: T }); }
     }
     C.side[2].solid = cz < END - 0.05; if (D.gap.some((q) => !q.at) && C.on && cz > C.max - 0.05 && T - (D.told2 || -9) > 3) { D.told2 = T; G.say('a', 'Broken! Use your glue!', 1700); G.say('b', 'Stop! The rail is broken.', 1700); }

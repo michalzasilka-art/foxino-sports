@@ -23,6 +23,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
+import { full } from './future.js?v=1';
 import { more } from './alivemore.js?v=16';
 
 const PI = Math.PI, TAU = PI * 2, cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, turn = (a, b) => { let d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
@@ -102,7 +103,7 @@ export function makeAlive(G, o = {}) {
   const FR = [new THREE.Frustum(), new THREE.Frustum(), new THREE.Frustum()], ball3 = new THREE.Sphere(), SEE = [], EYE = [{}, {}, {}]; let nf = 0;
   const lenses = () => { nf = 0; SEE.length = 0; const L = window.TT && window.TT.view ? window.TT.view() : []; for (const v of L) { if (nf > 1 || !v.cam) break; frus(v.cam); const c = v.cam.position, p = P[v.who]; if (p) SEE.push(c.x, c.y, c.z, p.pos.x - c.x, p.pos.y + 0.9 - c.y, p.pos.z - c.z); } if (A.eye) frus(A.eye); }, frus = (c) => { c.updateMatrixWorld(); const e = EYE[nf], p = c.matrixWorld.elements, t = Math.tan(c.fov * PI / 360) / 0.488; e.x = p[12]; e.y = p[13]; e.z = p[14]; e.k = t * t; FR[nf++].setFromProjectionMatrix(m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); };
   //   r = how big it is; what would be smaller than about 5 points of a 640 high picture is not drawn. fresh = false: it adds to the last answer (a thing with two balls round it)
-  let nearest = 0; const seen = (x, y, z, r, fresh = true) => { if (!nf) { BIT = 7; FAR = false; return true; } ball3.center.set(x, y, z); ball3.radius = r; if (fresh) { BIT = 0; nearest = 1e9; } for (let i = 0; i < nf; i++) { const e = EYE[i], dx = x - e.x, dy = y - e.y, dz = z - e.z, d = (dx * dx + dy * dy + dz * dz) * e.k; if (r * r > 0.000121 * d && FR[i].intersectsSphere(ball3)) { BIT |= 1 << i; if (d < nearest) nearest = d; } } FAR = nearest > 100; return BIT > 0; };   // (FAR = more than 10 m from every lens that sees it: the rough twin)
+  let nearest = 0; const seen = (x, y, z, r, fresh = true) => { if (!nf) { BIT = 7; FAR = false; return true; } ball3.center.set(x, y, z); ball3.radius = r; if (fresh) { BIT = 0; nearest = 1e9; } for (let i = 0; i < nf; i++) { const e = EYE[i], dx = x - e.x, dy = y - e.y, dz = z - e.z, d = (dx * dx + dy * dy + dz * dz) * e.k; if (r * r > 0.000121 * d && FR[i].intersectsSphere(ball3)) { BIT |= 1 << i; if (d < nearest) nearest = d; } } FAR = nearest > (full() ? 36 : 100); return BIT > 0; };   // (FAR = more than 10 m from every lens that sees it: the rough twin)
 
   // a big thing right before a lens (a sign from behind) is left out of that half of the picture
   const away = (x, y, z, d) => { for (let i = 0; i < nf; i++) { const e = EYE[i], dx = x - e.x, dy = y - e.y, dz = z - e.z; if (dx * dx + dy * dy + dz * dz < d * d) BIT &= ~(1 << i); } return nf ? BIT > 0 : true; };

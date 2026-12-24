@@ -6,7 +6,7 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import * as LOOK from '/tinyteam2/future.js?v=1';
 import { pose } from '/tinyteam2/acting.js?v=1';
-import { dressHero, headRoom, HEROES, CONTOUR } from '/tinyteam2/hero.js';
+import { dressHero, headRoom, CONTOUR } from '/tinyteam2/hero.js'; import { HEROES as TEAMS } from '/tinyteam2/heroes.js'; const HEROES = TEAMS.volt;
 const { makeDay, material, fit, LIGHT, PLANETS } = LOOK, LOW = /low/.test(location.search);
 const R = new THREE.WebGLRenderer({ antialias: !LOW, preserveDrawingBuffer: true }), S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, 0.1, 900); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping; document.body.append(R.domElement);
 const sun = new THREE.DirectionalLight(0xfff2dc, 1.55); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 18, bottom: -18, near: 1, far: 160 }); S.add(sun, sun.target); S.fog = new THREE.Fog(0xffffff, 38, 200);

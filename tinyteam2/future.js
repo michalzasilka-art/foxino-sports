@@ -327,6 +327,8 @@ function oneMesh(root, o = {}) {
 }
 
 // ---------- screens: clear glass with a soft edge of light, round clear letters, big buttons that press in. The words of a task stay dark on light
+// is the picture too full? (figs.js counts its triangles after every picture: E.full.) Everything with a near and a far form asks here and takes the far one earlier until there is room again
+export const full = () => !!(typeof window !== 'undefined' && window.TT && window.TT.E && window.TT.E.full);
 export const CSS = `
 .ft-glass { color: #1c2350; background: linear-gradient(180deg, rgba(255,255,255,.94), rgba(236,243,255,.88)); border: 2px solid rgba(255,255,255,.95); border-radius: 26px; box-shadow: 0 0 0 5px rgba(150,190,255,.30), 0 0 34px rgba(140,190,255,.45), 0 14px 34px rgba(24,20,90,.30), inset 0 2px 0 #fff, inset 0 -10px 24px rgba(120,150,255,.16); }
 .ft-smoke { color: #f4f7ff; background: linear-gradient(180deg, rgba(38,44,96,.82), rgba(22,24,64,.86)); border: 1.5px solid rgba(170,200,255,.55); border-radius: 22px; box-shadow: 0 0 0 4px rgba(20,18,70,.18), 0 10px 26px rgba(16,12,70,.32), inset 0 1.5px 0 rgba(255,255,255,.35); }

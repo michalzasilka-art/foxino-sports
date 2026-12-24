@@ -3,7 +3,7 @@
 //   el.appendChild(icon('rope', 48));          a canvas, sharp on every screen (48 = its size on the page)
 //   drawIcon(g, 'duck', x, y, size);           into a canvas of your own: x, y = its middle
 // Levels: breakfast sink search train duck fan plane clock · powers: rope spring hot cold torch lantern magnet switch speed paddleL paddleR net bubble glue wind steer updown all
-// · heads: fox rob · others: star starOff lock bell horn check
+// · heads: fox rob, and a white robot in any colour: 'robot fins #f0382c', 'robot halo #2a62f0', 'robot none #18c95a' · others: star starOff lock bell horn check
 const TAU = Math.PI * 2, INK = '#4a2a22';
 const el = (g, x, y, rx, ry, c, a = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry ?? rx, a, 0, TAU); g.fill(); };
 const rr = (g, x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
@@ -49,7 +49,16 @@ export const ICONS = {
   horn(g) { pl(g, [[12, 40], [34, 40], [62, 18], [62, 82], [34, 60], [12, 60]], '#ffb21e'); rr(g, 58, 14, 10, 72, 5, '#e08a00'); ln(g, [[78, 36], [86, 50, 78, 64]], 7, '#fff6e4', 1); },
   check(g) { el(g, 50, 50, 42, 42, '#4fbf5f'); ln(g, [[30, 52], [44, 66], [70, 36]], 11, '#ffffff'); },
 };
-export function drawIcon(g, name, x, y, size) { const f = ICONS[name]; if (!f) return false; g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 100, size / 100); f(g); g.restore(); return true; }
+// the head of a hero (hero.js) from the front: white helmet with a line of his colour, warm smoky visor, two lit eyes, his mark on top
+const robot = (marks, c) => (g) => {
+  const line = (f) => { g.fillStyle = c; g.strokeStyle = c; g.lineWidth = 9; g.lineJoin = 'round'; f(); g.stroke(); g.fillStyle = '#ffffff'; f(); g.fill(); };
+  if (marks === 'halo') { g.lineWidth = 15; g.strokeStyle = c; g.beginPath(); g.ellipse(50, 17, 29, 10, 0, 0, TAU); g.stroke(); g.lineWidth = 5; g.strokeStyle = '#ffffff'; g.beginPath(); g.ellipse(50, 17, 29, 10, 0, 0, TAU); g.stroke(); }
+  if (marks === 'fins') for (const s of [-1, 1]) { g.save(); g.translate(50 + s * 21, 26); g.rotate(s * 0.3); line(() => { g.beginPath(); g.roundRect(-7, -18, 14, 34, 7); }); rr(g, -2.5, -15, 5, 18, 2.5, c); g.restore(); }
+  line(() => { g.beginPath(); g.ellipse(50, 56, 41, 37, 0, 0, TAU); }); el(g, 50, 59, 33, 25, c); el(g, 50, 59, 27, 19.5, '#4a2c22'); el(g, 50, 52, 21, 9, 'rgba(255,190,130,.22)');
+  for (const x of [39, 61]) { if (marks === 'fins') rr(g, x - 5, 51, 10, 15, 4, '#fff3cf'); else el(g, x, 59, 5.6, 8, '#fff3cf'); }
+};
+const find = (name) => { if (!ICONS[name] && /^robot /.test(name)) { const [, marks, c] = name.split(' '); ICONS[name] = robot(marks, c); } return ICONS[name]; };
+export function drawIcon(g, name, x, y, size) { const f = find(name); if (!f) return false; g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 100, size / 100); f(g); g.restore(); return true; }
 const MADE = new Map();
 export function icon(name, size = 40) {
   const px = Math.ceil(size * Math.min(3, window.devicePixelRatio || 1)), key = name + px; let src = MADE.get(key); if (!src) { src = document.createElement('canvas'); src.width = src.height = px; drawIcon(src.getContext('2d', { willReadFrequently: true }), name, px / 2, px / 2, px); MADE.set(key, src); }

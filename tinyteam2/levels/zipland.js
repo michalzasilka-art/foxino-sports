@@ -1,9 +1,9 @@
 // TINY TEAM 2 · planet 2 · HOT & COLD: the PLACE (Coder 4, 23 Dec 2026). The rules are in p2.js.
-// The planet has come open along one giant zip. +x = left on the screen = hot = Foxino, -x = right = cold = Rob; both walk to +z. The zip (zip.js, Blender C) is the line between the two halves of the screen.
+// The planet has come open along one giant zip. +x = left on the screen = hot = {a}, -x = right = cold = {b}; both walk to +z. The zip (zip.js, Blender C) is the line between the two halves of the screen.
 // Every floor and wall is a plain box of phys.js; what one SEES on it is the kit (hotcold.glb, kit.glb). ?grey=1 = the plain boxes.
 //
 //   z  -8 .. 13   the landing: the slider stands at 3, both take his handles and ride to 10            height 0
-//     15 .. 34    lava before Foxino, ice before Rob · the first opposites (28) · the cords (30.5)      height 0
+//     15 .. 34    lava before {a}, ice before {b} · the first opposites (28) · the cords (30.5)      height 0
 //     38 .. 67    ramps, geysers, the bridge over the open zip with the first word gate (62)            2.6 and 5.2
 //     67 .. 101   the raft: warm goes up, cold goes down, five rings; it follows the zip's two bends    3 to 8
 //    101 .. 114   the top: more opposites (108), the cords (110.5)                                      5.2
@@ -65,7 +65,7 @@ export function place(G, D) {
   const P = PLACES.pool; for (const [x, z, w, d] of [[4.3, 20.5, 1, 6.4], [13.9, 16.8, 1.4, 1.6], [13.9, 24.2, 1.4, 1.6]]) air(x, 0, z, w, 3, d); D.pool = {}; if (see) { const E = (c, y) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.12, 36), G.mat('matt', { color: c })); m.scale.set(P.rx, 1, P.rz); m.position.set(P.x, y, P.z); G.add(m); return m; }; D.pool.hot = E(0xff5a1c, 0.06); D.pool.cold = E(0xbfe0ff, 0.08); } else { D.pool.hotH = FM.add('hot-pool', { x: P.x - 0.15, z: P.z }); D.pool.coldH = FM.add('cold-pool', { x: P.x - 0.15, y: 0.01, z: P.z }).show(false); D.pool.floor = G.box({ x: P.x, y: 0, z: P.z, w: P.rx * 1.7, h: 0.13, d: P.rz * 1.75, mesh: false, cam: false, safe: false }).solid; D.pool.floor.solid = false; }
   D.walls = PLACES.walls.map((q) => { const W = PLACES.wall, m = box({ ...q, y: 0, ...W, color: 0x9ccbff, look: 'jelly', safe: false }), C = []; if (K) for (let i = 0; i < 6; i++) { const big = i < 4, x = q.x + (big ? (i - 1.5) * 2.7 : (i - 4.5) * 5), z = q.z + (big ? 0 : -0.7), a = i * 1.9 + q.z; C.push({ h: FM.add(big ? 'cold-stones-1' : 'cold-stones-2', { x, y: 0, z, yaw: a, s: big ? 1.12 : 1.2 }), x, z, a, big }); } return { m, k: 0, C }; });
 
-  // ---------- two geysers: the frozen one lifts Rob when Foxino melts it, the hot one becomes stairs of ice for Foxino when Rob freezes it
+  // ---------- two geysers: the frozen one lifts {b} when {a} melts it, the hot one becomes stairs of ice for {a} when {b} freezes it
   const J = PLACES.jet; cyl({ x: J.x, y: F1 - 0.3, z: J.z, r: J.r, h: 0.3, color: 0xc9d0de, look: 'matt' });
   if (K) { const T3 = (n, x, y, z, o = {}) => { const g = H.thing(n, { colours: {}, ...o }); g.position.set(x, y, z); G.add(g); return g; }; D.gey = { cold: T3('cold-geyser', J.x, F1 - 0.12, J.z), hot: T3('hot-geyser', J.x, F1 - 0.12, J.z), a: T3('hot-geyser', 8.5, F1 - 0.12, 53.1), b: T3('cold-geyser', 8.5, F1 - 0.12, 53.1) }; for (const k in D.gey) D.gey[k + 'J'] = D.gey[k].getObjectByName((k === 'hot' || k === 'a' ? 'hot' : 'cold') + '-geyser-jet'); for (const s of [1, -1]) K.floor({ x: s * 8.5, y: F1 - 0.16, z: 53.1, w: 5, d: 4.2, color: LOOK.TINT[s > 0 ? 'a' : 'b'], engine: false }); } D.steps = PLACES.steps.map((q) => { const m = cyl({ x: q.x, y: 0, z: q.z, r: 0.78, h: q.h, color: 0xbfe0ff, look: 'jelly', ...(K ? { mesh: LOOK.iceStep(q.h, 0.78) } : {}), safe: false, see: 1 }); m.solid.solid = false; m.visible = false; return m; });
 

@@ -1,4 +1,4 @@
-// TINY TEAM 2 · the triangles of a whole round (tests, Coder 5): ?split=1&level=l1&fast=1&hold=1 (also &gfx=low, &pair=toys, &wide=1)   ->   (await import('/tinyteam2/tests/full.js')).run(TT, 'p1')   then look at  RR  : one picture every 0.1 s
+// TINY TEAM 2 · the triangles of a whole round (tests, Coder 5): ?split=1&level=l1&fast=1&hold=1 (also &q=low, &heroes=foxino, &wide=1)   ->   (await import('/tinyteam2/tests/full.js')).run(TT, 'p1')   then look at  RR  : one picture every 0.1 s
 //   RR.max, RR.at = the fullest picture and when · RR.over = pictures over the limit · RR.mean · RR.far = pictures in which the heroes save · RR.top = what was in the fullest one · RR.done = 'result' (the round is over)
 import { ready } from './moves.js'; import { tris } from './tris.js';
 export async function run(TT, bot = 'p1', o = {}) {

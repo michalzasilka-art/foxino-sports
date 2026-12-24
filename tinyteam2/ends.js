@@ -5,7 +5,7 @@
 //   held: 1 = they stand exactly on their marks (a boat, a place without a floor)
 //   from = where it starts from the second time on (cues before it are done at once, but not those with 'sound') · the lens moves softly from line to line · t stands still at secs while the card is up
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { FIVE } from './figs.js?v=5';
+import { FIVE, HUG } from './figs.js?v=5';
 // the lamps and sparks of the old house (G.mag); on a planet it is day and there are none: then the same calls do nothing, only a puff becomes a small burst of the engine
 export const magOf = (G) => { if (G.mag) return G.mag; const n = () => ({ x: 0, y: 0, z: 0, size: 1, k: 0, on: 0, c: new G.THREE.Color(), with: [], base: [], set() {}, move() {}, tone() {}, add() {}, step() {} }); return { dirty() {}, glow: n, lamp: n, trail: n, beam: n, flies() {}, dust() {}, puff(at, o = {}) { if (G.fx && G.fx.confetti) G.fx.confetti(at, Math.min(0.8, (o.size ?? 1) * 0.5), o.n ?? 6); } }; };
 export const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, between = (t, a, b) => soft((t - a) / (b - a)), out = (t) => 1 - (1 - cl(t)) ** 3;
@@ -33,7 +33,7 @@ export const turn = (G, w, from, to, k) => { G.P[w].yaw = from + Math.atan2(Math
 // the two together: they look at the thing, turn to each other, HIGH FIVE (the move is Coder 5's: figs.js, FIVE = when and where the hands meet), and turn to the lens. Marks 1.25 m apart; t0 = when they turn. Gives { hit, cues, play(t) }
 //   hug: 1 = after the high five they step together and hug, and stay so
 export function friends(G, marks, t0, { lens = Math.PI, floor = marks.a[1], hug = 0 } = {}) {
-  const [a, b] = [marks.a, marks.b], dx = b[0] - a[0], dz = b[2] - a[2], x = a[0] + dx * FIVE.k, z = a[2] + dz * FIVE.k, y = floor + FIVE.y, ya = Math.atan2(dx, dz), yb = ya + Math.PI, hit = t0 + 0.22 + FIVE.t, rest = hit + 0.48, in3 = lens + 0.42 * Math.sign(Math.sin(ya - lens) || 1), in4 = lens + 0.42 * Math.sign(Math.sin(yb - lens) || 1), star = magOf(G).glow({ x, y, z, size: 2.2, color: 0xffe2a0, k: 0.0001, kind: 'spark', speed: 9 }), near = 0.5 - 0.31 / Math.hypot(dx, dz);
+  const [a, b] = [marks.a, marks.b], dx = b[0] - a[0], dz = b[2] - a[2], x = a[0] + dx * FIVE.k, z = a[2] + dz * FIVE.k, y = floor + FIVE.y, ya = Math.atan2(dx, dz), yb = ya + Math.PI, hit = t0 + 0.22 + FIVE.t, rest = hit + 0.48, in3 = lens + 0.42 * Math.sign(Math.sin(ya - lens) || 1), in4 = lens + 0.42 * Math.sign(Math.sin(yb - lens) || 1), star = magOf(G).glow({ x, y, z, size: 2.2, color: 0xffe2a0, k: 0.0001, kind: 'spark', speed: 9 }), near = 0.5 - HUG.gap / 2 / Math.hypot(dx, dz);
   return { hit, cues: [[t0 + 0.22, () => { G.act('a', 'five'); G.act('b', 'five'); }], [hit, () => { G.snd.play('slap'); G.sfx.cheer(); }, 'sound'], [hit, () => { magOf(G).puff({ x, y, z }, { n: 12, color: 0xffd27a, size: 0.6, up: 1.4, out: 2.4, secs: 0.8 }); }], hug ? [rest + 0.2, () => { G.pose('a', 'hug'); G.pose('b', 'hug'); }] : [rest + 0.05, () => { G.mood('a', 'win'); G.mood('b', 'win'); }]],
     play(t) {
       star.set(t > hit ? 1.4 * Math.exp(-5 * (t - hit)) + 0.0001 : 0.0001);
@@ -127,7 +127,7 @@ export function l5(G, { boat, body, letters, hues, halo, ring, ducks, oars, y, a
     words: ['GOOD NIGHT, DUCK!', 'Six words. The water stays in.'], wordsAt: 2.9 });
 }
 
-// ---------- level 6, GLUE AND WIND: the shelf is still dark. Click: the big lamp flickers and is on, the strings of lights follow, and Rob's wind lifts the leaves; they dance in a ring round the two in the golden light
+// ---------- level 6, GLUE AND WIND: the shelf is still dark. Click: the big lamp flickers and is on, the strings of lights follow, and the wind of the right one lifts the leaves; they dance in a ring round the two in the golden light
 export function l6(G, { last, leaves, top, light }) {
   const n = leaves.L.length, X = leaves.X, M = magOf(G), marks = { a: [0.63, top, 107.2, -0.1], b: [-0.63, top, 107.2, 0.1] }, F = friends(G, marks, 1.75);
   return makeEnd(G, { secs: 3.8, from: 1.4, at: [0, top, 108], marks, held: 1, back: 1,

@@ -32,7 +32,7 @@ export default {
     const col = { wallColor: 0x5a3a5c, color: 0x7a5ab0 }; D.gates = [2, 38, 74].map((z, i) => G.gate({ x: 0, y: 0, z, wall: 26.4, near: i ? 6 : 6.5, ...col })); D.gates.forEach((g, r) => g.then(() => this.enter(G, r)));
     D.cord = [0, 1].map((r) => { const C = makeClay({ thin: 0.7 }), z = Z[r] + MID + 1.4; for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) C.turn({ x: s * (5 + i * 3.6), z, pts: [[0.42, 0], [0.4, 0.12], [0.1, 0.3], [0.08, 1.2], [0.2, 1.32], [0, 1.5]], n: 8, color: BRASS, k: 'brass' }); for (let i = 0; i < 2; i++) { const a = s * (5 + i * 3.6), b = a + s * 3.6; C.tube({ pts: [[a, 1.2, z], [(a + b) / 2, 0.75, z], [b, 1.2, z]], r: 0.08, seg: 8, n: 5, color: 0x8a2a3c, k: 'cloth' }); } } return G.box({ x: 0, y: 0, z, w: 26, h: 9, d: 0.3, mesh: G.add(C.mesh({ name: 'cord', cast: false })), cam: false }); });
     for (const m of D.cord) { m.position.set(0, 0, 0); m.rotation.y = 0; }
-    // room 2: the water; Rob makes three pieces of ice to walk on
+    // room 2: the water; {b} makes three pieces of ice to walk on
     D.water = water(G, { x: 0, y: -0.42, z: Z[1] + 5.85, w: 26, d: 5.7, color: 0x1c4f86, line: 0x7fc4ff }); D.floe = [0, 1, 2].map((i) => { const C = makeClay({ thin: 0.7 }); C.slab({ w: 5.6, d: 1.86, h: 0.42, r: 0.5, n: 3, color: 0x9ed4ff, k: 'wax' }); for (let q = 0; q < 4; q++) C.ball({ x: -2.2 + q * 1.4 + (i % 2) * 0.4, y: 0.38, z: (q % 2 ? 0.5 : -0.5), r: 0.16, sy: 0.3, n: 7, color: 0xe4f4ff, k: 'wax' }); return G.box({ x: 0, y: -9, z: Z[1] + 3.95 + i * 1.9, w: 5.6, d: 1.9, h: 0.42, mesh: C.mesh({ name: 'floe', cast: false }), safe: false }); });
     D.fire = spirit(G, 'fire', { who: 'a' }); D.frost = spirit(G, 'ice', { who: 'b' }); this.spirits(G, false);
     // room 3: the two lost handles
@@ -68,9 +68,9 @@ export default {
   // what to do until the hands can be turned
   help(G) {
     const D = G.data, r = D.r, T = (w, h, t) => G.tell(w, h, { tag: t }); if (D.phase !== 'go') return;
-    if (r === 0) { T('a', 'Jump on the flower! Then pull Rob up with your <b>rope</b>.', 'UP ON THE BOOKS'); T('b', 'Put your <b>spring</b> next to the books for Foxino!', 'UP ON THE BOOKS'); }
-    if (r === 1) { T('a', D.ice < 3 ? 'Wait for the ice. Then go to the <b>frozen</b> wheels!' : 'Hold <b>hot</b>: melt the ice on the two wheels!', 'YOU ARE HOT'); T('b', D.ice < 3 ? 'Make a way over the water. Use <b>cold</b> three times!' : 'Good! Now Foxino can melt the ice on the wheels.', 'YOU ARE COLD'); }
-    if (r === 2) { const n = D.found.filter(Boolean).length; T('a', n < 2 ? 'Two handles are lost. Look <b>up</b> with your <b>light</b>!' : 'Tell Rob where the handles are!', 'FIND THE HANDLES'); T('b', n ? 'Get the handle with your <b>magnet</b>. Put it on the big book!' : 'Wait for the light. Then use your <b>magnet</b>.', 'GET THE HANDLES'); }
+    if (r === 0) { T('a', 'Jump on the flower! Then pull {b} up with your <b>rope</b>.', 'UP ON THE BOOKS'); T('b', 'Put your <b>spring</b> next to the books for {a}!', 'UP ON THE BOOKS'); }
+    if (r === 1) { T('a', D.ice < 3 ? 'Wait for the ice. Then go to the <b>frozen</b> wheels!' : 'Hold <b>hot</b>: melt the ice on the two wheels!', 'YOU ARE HOT'); T('b', D.ice < 3 ? 'Make a way over the water. Use <b>cold</b> three times!' : 'Good! Now {a} can melt the ice on the wheels.', 'YOU ARE COLD'); }
+    if (r === 2) { const n = D.found.filter(Boolean).length; T('a', n < 2 ? 'Two handles are lost. Look <b>up</b> with your <b>light</b>!' : 'Tell {b} where the handles are!', 'FIND THE HANDLES'); T('b', n ? 'Get the handle with your <b>magnet</b>. Put it on the big book!' : 'Wait for the light. Then use your <b>magnet</b>.', 'GET THE HANDLES'); }
   },
   ready(G) { const D = G.data, p = G.P.b.pos, z = Z[D.r] + TABLE[D.r]; return D.r === 0 ? p.y > TOP[0] - 0.3 && Math.abs(p.z - z) < 3 && G.P.b.ground : D.r === 1 ? D.melt[0] && D.melt[1] : D.put > 1; },
   // a new time (host only): the hands start two to four hours before it
@@ -104,14 +104,14 @@ export default {
     const D = G.data, K = D.K, p = G.P[who]; if (who === 'a' && D.r === 1) D.hot = on && D.phase === 'go'; if (!on || !G.mine(who)) return; if (D.phase === 'wait') { G.say(who, 'Go to the door first!', 1200); return; } const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
     if (D.r === 0) {
       if (who === 'b') { const x = p.pos.x + fx * 1.15, z = p.pos.z + fz * 1.15, f = G.W.floor(x, p.pos.y + 0.9, z, 0.1); if (!f || Math.abs(f.y - p.pos.y) > 1) { G.say('b', 'No place for the spring here'); return; } G.emit('spring', { x: +x.toFixed(2), y: +f.y.toFixed(2), z: +z.toFixed(2) }); return; }
-      const q = G.P.b.pos; if (p.pos.y < 2.6) { G.say('a', 'First jump up on the books!', 1500); return; } if (p.pos.y - q.y < 1) { G.act('a', 'throw'); G.say('a', 'Rob is up!', 900); return; } if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) > REACH) { G.say('a', 'Rob is too far away', 1200); return; }
+      const q = G.P.b.pos; if (p.pos.y < 2.6) { G.say('a', 'First jump up on the books!', 1500); return; } if (p.pos.y - q.y < 1) { G.act('a', 'throw'); G.say('a', '{b} is up!', 900); return; } if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) > REACH) { G.say('a', '{b} is too far away', 1200); return; }
       const z0 = Z[0] + TABLE[0]; G.emit('rope', { x: +cl(p.pos.x + (p.pos.x > 0 ? -1.3 : 1.3), -3.9, 3.9).toFixed(2), z: +cl(p.pos.z, z0 - 1.5, z0 + 0.6).toFixed(2) }); return;
     }
     if (D.r === 1) { if (who === 'a') { if (D.phase === 'go' && !this.block(G)) G.say('a', D.ice < 3 ? 'First the way over the water!' : 'Go to the ice on the big book!', 1400); return; } const i = D.ice, m = D.floe[i]; if (i > 2) { G.say('b', 'Nothing to freeze here', 1000); return; } if (m.position.z - p.pos.z > 3.4 || Math.abs(p.pos.x) > 5) { G.say('b', i ? 'Walk on the ice!' : 'Go to the water!', 1100); return; } G.emit('floe', { i }); return; }
     if (who === 'a') { G.emit('light', { on: !D.light }); return; }
-    let b = -1, bd = 11; D.handle.forEach((it, i) => { const d = Math.hypot(it.pos.x - p.pos.x, it.pos.z - p.pos.z); if (D.found[i] && !it.locked && !it.held && !it.fly && d < bd) { bd = d; b = i; } }); if (p.carry) G.say('b', 'Put it on the big book first!', 1300); else if (b < 0) G.say('b', D.put > 1 ? 'Nothing to lift here' : 'Nothing here. Foxino has the light!', 1400); else G.emit('mag', { i: b });
+    let b = -1, bd = 11; D.handle.forEach((it, i) => { const d = Math.hypot(it.pos.x - p.pos.x, it.pos.z - p.pos.z); if (D.found[i] && !it.locked && !it.held && !it.fly && d < bd) { bd = d; b = i; } }); if (p.carry) G.say('b', 'Put it on the big book first!', 1300); else if (b < 0) G.say('b', D.put > 1 ? 'Nothing to lift here' : 'Nothing here. {a} has the light!', 1400); else G.emit('mag', { i: b });
   },
-  // the block of ice Foxino can reach
+  // the block of ice {a} can reach
   block(G) { const D = G.data, p = G.P.a; for (const [i, k] of [[0, 'h'], [1, 'm']]) { const q = D.table[1][k]; if (!D.melt[i] && Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < 3.2 && Math.abs(p.pos.y - TOP[1]) < 1.2) return { i, q }; } return null; },
   took(G) { G.snd && G.snd.play('pop'); }, fell(G) { G.data.K.snd('splash'); },
 
