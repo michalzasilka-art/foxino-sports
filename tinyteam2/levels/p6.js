@@ -182,6 +182,7 @@ export default {
   },
 
   draw(G, rdt) {
+    G.data.film.tick(rdt);   /* (first of all: when the first film ends in this picture, everything below already chooses its near and far forms for the two lenses) */
     const D = G.data, T = G.T, cams = D.cams = window.TT.view().map((v) => v.cam); D.GI.sort(cams);
     // the lens: on the bench as always, on him it looks straight at him
     for (const w of WHO) { const to = this.eye(G, w); if (to || D.eye[w]) G.look(w, to); D.eye[w] = !!to; }
@@ -197,7 +198,7 @@ export default {
     for (const c of D.cog) if (c.open != null) { const u = sm((T - c.open) / 1.4); c.g.rotation.z = u * 5 * c.s; c.g.position.x = c.s * (8.2 + 9 * u); c.g.position.y = 13.5 - 6 * u * u; c.g.visible = u < 1; }
     if (D.feather.visible) { const f = D.feather, y = (D.fy || D.pocket.y + 3.4) + (D.fan ? 0.9 : 0); f.position.x += (D.feX(T) - f.position.x) * (1 - Math.exp(-6 * rdt)); f.position.y += (y + 0.25 * Math.sin(T * 1.9) - f.position.y) * (1 - Math.exp(-3 * rdt)); f.position.z = D.pocket.z - 1.5; f.rotation.set(0.3 * Math.sin(T * 1.3), 0.4 * Math.sin(T * 0.7), 0.5 + 0.35 * Math.sin(T * 1.5)); }
     for (const c of D.catch) { c.g.visible = c.on && T > c.from; if (c.g.visible) { c.g.rotation.y += rdt * 2; c.g.position.y = 0.4 + 0.25 * Math.abs(Math.sin(T * 4)); } }
-    D.wordDraw(rdt); this.cordHide(G); this.far(G); this.line(G); D.film.tick(rdt); D.guide.draw(rdt); D.lost.draw(rdt); const at = [G.P.a.pos, G.P.b.pos]; D.K.update(rdt, at, cams); D.K2.update(rdt, at, cams); D.bips.update(rdt, { t: T, people: [G.P.a, G.P.b], cams }); },
+    D.wordDraw(rdt); this.cordHide(G); this.far(G); this.line(G); D.guide.draw(rdt); D.lost.draw(rdt); const at = [G.P.a.pos, G.P.b.pos]; D.K.update(rdt, at, cams); D.K2.update(rdt, at, cams); D.bips.update(rdt, { t: T, people: [G.P.a, G.P.b], cams }); },
   // the lens on him: always a little over what stands behind (toe, belly, fingers), and it looks along the way
   eye(G, w) { const D = G.data, p = G.P[w].pos, y = p.y, z = p.z, low = STEPS[D.k] && STEPS[D.k].words != null ? (D.k === K0.lace ? 0.31 : 0.18) : 0, to = (pitch, x = 0, d = 10) => ({ x: p.x + x, z: z + d, pitch, low });   /* (low: on a small picture the words hang lower, under the card) */ if (D.inside) return to(0.32); if (D.slide[w]) return to(0.06); if (y < 1.8 && z < -30) return null; if (y > 39) return to(0.4); if (z < -31.4) return to(mix(0.04, 0.5, sm((y - 15) / 4))); if (y > 31) return D.k <= K0.lung && !D.outT ? to(0.1, -SIDE[w] * 12, 8) : to(0.4); if (y > 14.2 && z > -21) return D.k === K0.button ? to(0.42, -p.x * 0.42) : to(0.86); if (z < -21.4 && D.k === K0.lace) return to(1.2); if (z < -22) return to(1.04); return to(mix(1.02, 0.66, sm((z + 22) / 7))); },
   // the cord hangs between a lens and its player: it is not drawn until the way is free
