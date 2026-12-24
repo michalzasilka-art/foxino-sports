@@ -39,7 +39,7 @@ def eye(r, q=2, look=(0, 0)):
     else: e = [lathe([(0, r * 1.02), (r * 0.40, r * 0.94), (r * 0.72, r * 0.70), (r * 0.96, 0)], 7, ["dark", "eye", "belly"], 1, 75)]
     return tf(e, Y(look[0]) @ X(90 - look[1]))
 def lid(r, q=2, mat="tint"):
-    """the lid of an eye that looks to -z: rest = open, it lies behind and above. rotation.x: -62 = shut (it comes down over the front), -30 = half, +12 = wide"""
+    """the lid of an eye that looks to -z: rest = open, it lies behind and above. rotation.x: -80 = shut (it comes down over the front), -34 = half, +12 = wide; an eye that looks to +z: the other way round"""
     n, k = (10, 3) if q == 2 else (7, 2); return [ball(r, n, mat, rows=k, lo=8, hi=90, ao=[0.8] + [1] * k).tf(X(38))]
 def paddle(L_, W, t, mats=("tint", "tint2"), bend=0.0, q=2):
     """a flat fin that grows along +x from 0"""

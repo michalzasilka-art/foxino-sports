@@ -6,7 +6,7 @@ No word, letter or sign is in the file; the letters come from the game onto the 
 
 ## Load
 ```js
-import { makeKit } from '/shared/future/kit.js?v=1'; import { lowForms } from '/shared/future/zip.js?v=1'; import { addDays } from '/shared/future/future.js?v=1';
+import { makeKit } from '/shared/future/kit.js?v=1'; import { lowForms } from '/shared/future/zip.js?v=1'; import { addDays, LIGHTS } from '/shared/future/future.js?v=1';
 const g = await loader.loadAsync('./models/ocean.glb?v=1'); if (low) lowForms(g.scene);
 const K = makeKit(g.scene, { low, accent: 0xff8a76, ground: 0xf0b478 });                      // ground = the sand, also on top of every hill
 K.add('terrace-2', { x: 15.5, y: -1.2, z: 9, yaw: 0.4, color: 0xa080f2 });                    // scenery: many copies, one drawing for each kind; color = the tint of this copy
@@ -39,10 +39,10 @@ Fixed second colours can be changed in `K.thing` with `colours: { 2: arms, bells
 | | `jelly-hat-2` | 0.84 up · -0.11 down |
 | | `jelly-hat-3` | 0.73 up · -0.61 down |
 | | `jelly-arms` | 0.86 · 0.36 down; rotation.x and .z ±0.1 swing |
-| | `jelly-lid-1`, `-2` | rotation.x 0 awake · -0.6 shy · -1.08 shut · +0.2 surprised |
+| | `jelly-lid-1`, `-2` | rotation.x 0 awake · -0.6 shy · -1.40 shut · +0.2 surprised |
 | | `jelly-face`, `jelly-face-back` | the same letter on both, both can be read, never mirrored |
 | `clam`: stands on the floor | `clam-lid` rotation.x | 0 shut · 0.09 peeps out · 0.63 wide open: open it to here before the letter counts as shown |
-| | `clam-eyelid-1`, `-2` | rotation.x 0 · -1.08 shut |
+| | `clam-eyelid-1`, `-2` | rotation.x 0 · -1.40 shut |
 | | `clam-pearl` (with `clam-face`) | hide it and take the piece `pearl` when somebody carries the letter off |
 
 Three hats that slide over each other: 1 goes 0.57 m, 2 goes 0.95 m, 3 goes 1.34 m, all in the same time (0.35 s down, 0.5 s up with a small bounce).
@@ -55,7 +55,7 @@ Three hats that slide over each other: 1 goes 0.57 m, 2 goes 0.95 m, 3 goes 1.34
 | `boat-pump` | position.y 0.96 … 0.72: VOLT blows it up |
 | `boat-wheel` | rotation.z (local) ±0.9: PIX steers |
 | `boat-fin-1`, `-2` | rotation.z ±0.5 · `boat-prop` rotation.z turns |
-| `boat-lamplid-1`, `-2` | rotation.x: tired -0.6, wide +0.4 (children of `boat-lampsocket-…`, they are turned to the side) |
+| `boat-lamplid-1`, `-2` | rotation.x: tired +0.6, wide -0.4: the other way round than at the jelly, because the boat looks to +z (children of `boat-lampsocket-…`, they are turned to the side) |
 | `boat-dome` | glass, own drawing; hide it on Low |
 
 Seats: figure at (±0.55, boat-top.y + 0.10, 0.12) of the boat, pose `sit`, looks to +z. Wheel at (0.44, boat-top.y + 1.14, 0.73), pump grip at (-0.44, boat-top.y + 1.34, 0.74). 3.5 m wide without fins; y = 0 is the turquoise line, 1.2 m below it is the bottom.
@@ -67,7 +67,7 @@ Deck 5.4 x 6.9 m at y = 3.12, middle z = -0.4; handles at (±1.15, 4.08, 2.38), 
 | `whale-tail-1`, `-tail-2` | rotation.x: swims with -0.25 … +0.15, the second one a quarter beat later; rotation.y ±0.35 = he turns |
 | `whale-fin-1`, `-2` | rotation.z ±0.3 |
 | `whale-eye-1`, `-2` | rotation.y ±0.3 looks round (children of `whale-socket-…`, turned 50° to the side) |
-| `whale-lid-1`, `-2` | rotation.x 0 · -1.08 shut · +0.2 surprised |
+| `whale-lid-1`, `-2` | rotation.x 0 · **+1.40** shut · -0.2 surprised (he looks to +z, so it is the other way round) |
 
 His mouth is a smile of light, it stays shut: he sings with the light and the eyes. The first picture from the van: `drop` with the whale in it, scale 0.52, at (0, 2.4, 0) of the bowl, tail and body bent (0.45), children `drop-water` (glass, radius 6.5). Last picture: he breaks through the roof of the water (y = 26 in `sea-light.js`), put a ring of bubbles there.
 
@@ -98,7 +98,7 @@ His mouth is a smile of light, it stays shut: he sings with the light and the ey
 ## The light under water
 `sea-light.js`: a net of light that creeps over the way, the bright roof of the water, five rays that swing (three on Low). Two small painted pictures, 14 triangles, no reflection, no extra lamp. `const SEA = seaLight({ THREE, roof: 26, y: groundY + 0.11, low }); scene.add(SEA.root); … SEA.update(seconds)`. The net must lie over `sand-way` (its top is 0.07 m above the bottom). The day that goes with it:
 ```js
-addDays({ sea: { light: 3, sky: [0xeaf8ff, 0x8fc4ff, 0x4f8ff0, 0x3a6fd8], stars: 0, sun: [0xffe9cc, 2.35, 150, 62], shade: [0xb49cff, 0xffc0a8], fog: [20, 96], ground: 0xf0b478, moons: [], big: { …LIGHTS[3].big, at: [0, -80], r: 0.5 } } });
+addDays({ sea: { light: 3, sky: [0xeaf8ff, 0x8fc4ff, 0x4f8ff0, 0x3a6fd8], stars: 0, sun: [0xffe9cc, 2.35, 150, 62], shade: [0xb49cff, 0xffc0a8], fog: [20, 96], ground: 0xf0b478, moons: [], big: { ...LIGHTS[3].big, at: [0, -80], r: 0.5 } } });
 ```
 
 ## Counted in a test level (6 jellies, 5 pipes, whale, boat, crab, swarm, 60 pieces of reef; `scenes_o.js`)
