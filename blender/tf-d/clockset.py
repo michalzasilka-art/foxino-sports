@@ -136,7 +136,7 @@ def gongknob(near): return join([tube([(0, 0.17, 0), (0, 0.05, 0)], 0.022, 5 if 
 
 AX = 1.05
 def crank(near):      # the post for the hand wheel of touch.glb: its axle at y 1.05 looks to -z
-    c = [(0.34, 0), (0.33, 0.07), (0.17, 0.15), (0.125, 0.30), (0.10, 0.86), (0.10, 0.92)]; n = 12 if near else 6
+    c = [(0.34, 0), (0.33, 0.07), (0.17, 0.15), (0.125, 0.30), (0.10, 0.86), (0.10, 0.99)]; n = 12 if near else 6
     m = [turned(c, [(BRASS, SH), (BRASS, SH), (g(), TI), (CREAM, SH), (CREAM, SH)], n, 40).move(0, 0, 0.26) if near else turned([c[0], c[2], c[5]], [(BRASS, SH), (CREAM, SH)], n, 40).move(0, 0, 0.26)]
     H = [(0, -0.20), (0.13, -0.17), (0.17, -0.04), (0.17, 0.06), (0.12, 0.14), (0.055, 0.155), (0.055, 0.24)] if near else [(0, -0.20), (0.17, 0), (0.06, 0.15), (0.055, 0.24)]; m.append(turned(H, [(g(), TI)] * 4 + [(CREAM, SH), (BRASS, SH)] if near else [(g(), TI), (g(), TI), (BRASS, SH)], n, 40).turn(rot('x', -90)).move(0, AX, 0.27))
     return join(m + ([turned([(0.075, 1.17), (0.085, 1.20), (0.07, 1.27), (0, 1.30)], [(BRASS, SH), (g(), 'use'), (g(), 'use')], 9, 60).move(0, 0, 0.27)] if near else []))
@@ -161,12 +161,12 @@ def skyring(R=20.0):
 def lash(x, y, w, r, z, n=6, d=1): t = np.linspace(-1, 1, n); return tube(np.stack([x + w * t, y - d * w * 0.55 * (1 - t ** 2), np.full(n, z) - 0.10 * (1 - t ** 2)], 1), [r * 0.5] + [r] * (n - 2) + [r * 0.5], 4, col=INK, mat=DK)
 def skysun():
     m = [ball(2.12, 18, 8, sz=0.55, col=hexc(0xFFC83D), mat=GL)]
-    for i in range(12): L = 3.0 if i % 2 == 0 else 2.7; m.append(tris([[(-0.40, 2.2, 0), (0, L, 0), (0.40, 2.2, 0)], [(0.40, 2.2, 0), (0, L, 0), (0, 2.2, 0.3)], [(-0.40, 2.2, 0), (0, 2.2, 0.3), (0, L, 0)]], None, hexc(0xFFA11E), GL).flip().turn(rot('z', 30 * i)))
-    for s in (1, -1): m += [lash(s * 0.78, 0.22, 0.40, 0.085, -1.10), ball(0.30, 8, 3, sz=0.4, sy=0.75, col=hexc(0xFF8A5C), mat=GL).move(s * 1.22, -0.42, -0.90)]
-    return join(m + [lash(0, -0.42, 0.34, 0.075, -1.20)])
+    for i in range(12): L = 3.0 if i % 2 == 0 else 2.7; m.append(tris([[(-0.42, 2.0, 0), (0, L, 0), (0.42, 2.0, 0)], [(0.42, 2.0, 0), (0, L, 0), (0, 2.0, 0.3)], [(-0.42, 2.0, 0), (0, 2.0, 0.3), (0, L, 0)]], None, hexc(0xFFA11E), GL).flip().turn(rot('z', 30 * i)))
+    for s in (1, -1): m += [lash(s * 0.78, 0.22, 0.40, 0.085, -1.03), ball(0.30, 8, 3, sz=0.4, sy=0.75, col=hexc(0xFF8A5C), mat=GL).move(s * 1.22, -0.42, -0.90)]
+    return join(m + [lash(0, -0.42, 0.34, 0.075, -1.06)])
 def skymoon():      # a thin sleeping moon with a night cap
     n = 17; a = np.radians(np.linspace(-128, 128, n)); t = np.linspace(-1, 1, n); r = 0.88 * np.maximum(1 - np.abs(t) ** 2.2, 0) ** 0.75 + 0.03; Q = np.stack([0.42 + 1.42 * np.cos(np.pi - a), 1.42 * np.sin(np.pi - a), 0 * a], 1); C = hexc(0xF8DC92); m = [tube(Q, r, 7, False, C, GL, up=(0, 0, 1), flat=0.62)]
-    m += [lash(-0.86, 0.16, 0.30, 0.08, -0.62), ball(0.21, 8, 3, sz=0.4, sy=0.75, col=PINKC, mat=GL).move(-0.62, -0.46, -0.52), lash(-0.18, -0.52, 0.15, 0.06, -0.47, 5)]
+    m += [lash(-0.86, 0.16, 0.30, 0.08, -0.51), ball(0.21, 8, 3, sz=0.4, sy=0.75, col=PINKC, mat=GL).move(-0.62, -0.46, -0.52), lash(-0.18, -0.52, 0.15, 0.06, -0.36, 5)]
     K = smoothpath([(-0.30, 1.05, 0), (-0.62, 1.62, 0), (-0.62, 2.20, 0), (0.0, 2.52, 0), (0.75, 2.40, 0), (1.28, 1.92, 0)], 8); m.append(tube(K, [0.90, 0.86, 0.68, 0.50, 0.36, 0.24, 0.14, 0.06], 9, col=ROYAL3, mat=SH, up=(0, 0, 1), flat=0.72, caps=False)); d = unit(K[1] - K[0])
     m += [ringof(0.90, 0.15, 14, 4, CREAM, SH).scale((1, 1, 0.76)).turn(to(d)).move(*(K[0] + d * 0.16)), ball(0.26, 8, 5, col=BRASS, mat=GL).move(1.34, 1.74, 0)]
     return join(m).scale(0.90)
