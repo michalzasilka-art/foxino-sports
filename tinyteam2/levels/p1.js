@@ -14,6 +14,7 @@ import { place, live, hide, load, redress, pad, PLACES as P0 } from './diner.js?
 import { makeLost } from '../lost.js?v=12';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=3';
 import { makeGuide } from '/shared/future/guide.js?v=2';
+import { puffTo } from '/shared/future/mate.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as ends from '../ends.js?v=13';
 import { furnish, load as loadAlive } from './dineralive.js?v=49';
@@ -154,8 +155,8 @@ export default {
     const D = G.data, w = G.other(m), p = G.P[w], q = G.P[m]; if (D.fin || !D.need || D.busy || D.duel.on) return null;
     // never in an open door: there he would stand in the way. He goes through to the side where the other one is and makes room
     for (const k of ['l', 'r', 'b']) { const T = D['g' + k]; if (!T.open || !q.ground || q.pull || G.T - (D.room || -9) < 3) continue; const g = P0.gates[k], o = [2.03, 0, -2.03][T.q ? T.q.correct : 1], c = Math.cos(g.yaw), s = Math.sin(g.yaw), loc = (v) => { const x = v.x - g.x, z = v.z - g.z; return [x * c - z * s, x * s + z * c]; }, out = (x, z) => ({ x: g.x + x * c + z * s, z: g.z - x * s + z * c }), [mx, mz] = loc(q.pos), [, pz] = loc(p.pos); if (Math.abs(mx - o) > 1.5 || Math.abs(mz) > 2.2) continue; const e = pz < 0 ? -1 : 1, way = (x, z, near = 0.4) => ({ to: () => out(x, z), near, max: 2.5 }); D.room = G.T; G.bot(m, [...(mz * e < 0 ? [way(o, 0), way(o, 2.4 * e)] : []), way(o > 0.5 ? o - 2.6 : o + 2.6, 2.9 * e), { wait: 0.1 }]); return null; }
-    if (m === 'a' && p.pos.x < -11 && p.pos.y < 1 && p.ground && Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) > 3.4 && !q.pull) { G.pull('a', { x: -12.6, y: 0.15, z: Math.max(-1.6, Math.min(5, p.pos.z + (p.pos.z > 2 ? -1.6 : 1.6))) }, { speed: 13 }); return null; }
     if (still > 40 && !p.carry && !p.pull && G.T - (D.gave || -99) > 12) { const n = D.need.find((x) => x.got < x.c), it = n && G.items.find((x) => !x.data.idle && !x.data.off && !x.data.out && !x.held && !x.fly && !x.locked && x.data.n === n.n); if (it) { D.gave = G.T; G.emit('give', { id: it.id, w }); } }   /* (nothing went on for 40 s: he brings the right one) */
+    if (m === 'a' && p.pos.x < -11 && p.pos.y < 1 && p.ground && Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) > 3.4 && !q.pull && G.T - (D.near2 || -9) > 0.5) { D.near2 = G.T; const v = { x: -12.6, y: 0, z: Math.max(-1.6, Math.min(5, p.pos.z + (p.pos.z > 2 ? -1.6 : 1.6))) }; if (q.pos.x < -11) G.pull('a', { ...v, y: 0.15 }, { speed: 13 }); else puffTo(G, 'a', v); return null; }   /* (from the hall there is a wall between: a puff brings him) */
     return null; },
   took(G, who, it) { it.data.way = null; },
   // (the hands never prefer the right box: he has to read)
