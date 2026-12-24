@@ -17,11 +17,11 @@ import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeWords, tint } from './clockwords.js?v=4';
-import { makeFilms, loadFilms } from './clockfilm.js?v=3';
+import { makeFilms, loadFilms } from './clockfilm.js?v=4';
 import { makeLight } from './clocklight.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=1';
 import { SAVE, store } from '../save.js?v=2';
-import { says as tells, small, faceKey } from './calm.js?v=1';
+import { says as tells, small, faceKey, noNudge } from './calm.js?v=1';
 const GOO = '<svg viewBox="0 0 24 24"><path d="M12 2.500c3.200 4.600 5.500 7.700 5.500 11a5.500 5.500 0 0 1-11 0c0-3.300 2.300-6.400 5.500-11z" fill="currentColor"/><path d="M3 21.500c2-2 4 0 6-1s3 1 5 .5 4.500-1 7 .5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>', FAN = '<svg viewBox="0 0 24 24"><path d="M2 9h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>';
 const POW = { a: { id: 'glue', name: 'GOO', icon: GOO }, b: { id: 'wind', name: 'FAN', icon: FAN } };
 const PI = Math.PI, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, NAME = { a: '{A}', b: '{B}' };
@@ -44,7 +44,7 @@ const K0 = { gate: nth((s) => s.words === 0), wake: nth((s) => s.wake), pillow: 
 
 let G0 = null;
 export default {
-  id: 'l8', name: 'THE GRUMPY CLOCKWORK', room: 'space', sky: ['clock', { turn: 180 }], area: { x: -30, z: -84, w: 60, d: 162 }, time: 480, stars: [700, 1200, 1700], how: 'The big clock is grumpy: time runs the wrong way round! Every right answer moves his hands one hour on. Make it twelve!', get last() { const n = freed(); return `${n ? `You freed ${n} ${n > 1 ? 'Bips' : 'Bip'}. ` : ''}Thank you for playing together!`; },
+  id: 'l8', name: 'THE GRUMPY CLOCKWORK', room: 'space', sky: ['clock', { turn: 180 }], area: { x: -30, z: -84, w: 60, d: 162 }, time: 480, stars: [700, 1200, 1700], how: 'The big clock is not happy. Twelve right answers make him happy!', get last() { const n = freed(); return `${n ? `You freed ${n} ${n > 1 ? 'Bips' : 'Bip'}. ` : ''}Thank you for playing together!`; },
   pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l8-1.jpg', say: 'He is so grumpy!' }, { img: '/tinyteam2/pics/l8-2.jpg', say: 'Make it twelve!' }],   // (the page before the first visit: shared/future/firstpage.js)
   powers: POW, at: P0.start, steps: STEPS, times: TIMES, K0,
   load: (G) => Promise.all([ready(), load(G), loadFilms(G)]),
@@ -81,7 +81,7 @@ export default {
     G.on('back', ({ w, i }) => { const q = D.C.find((x) => x.on && x.i === i); if (!q || q.back) return; q.back = { w, t: G.T, x: q.m.position.x, y: q.m.position.y, z: q.m.position.z }; G.act(w, 'toss'); G.snd.play('whistle', 3); });
     // a piece flies back to him: is it the next one? (texts are compared, not cushions: the same word can lie there twice)
     G.on('hit', ({ w, i }) => { const c = D.C.find((x) => x.on && x.i === i), q = D.q; if (!c) return; c.on = false; c.back = null; c.m.visible = c.q.visible = false; if (D.ph !== 'ask' || !(STEPS[D.k] || {}).pillow || D.used.includes(c.j)) return; G.fx.confetti(him.spot('throw'), 0.5, 10);
-      if (!fits(q, D.done.length, q.parts[c.j].t)) { D.miss[w]++; D.tries++; G.snd.play('no'); him.act('no'); G.say(w, 'Not this one now!', 1500); this.cards(G); return; }
+      if (!fits(q, D.done.length, q.parts[c.j].t)) { D.miss[w]++; D.tries++; G.snd.play('no'); him.act('no'); G.say(w, 'Not this one!', 1500); this.cards(G); return; }
       D.used.push(c.j); D.done.push(q.want[D.done.length]); D.hitT.a = D.hitT.b = G.T; him.act('hit'); G.snd.play('slap'); G.points(15, { x: 0, y: 5, z: 2 }); if (D.done.length < q.want.length) { this.cards(G); return; } G.points(D.tries ? 40 : 70, { x: 0, y: 9, z: 3 }); this.right(G); });
     G.on('stamp', ({ s }) => { him.act('stamp', { side: s ? 'L' : 'R' }); G.after(0.66, () => { D.rings.push({ t0: G.T }); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.7); G.snd.play('slap', 0, { rate: 0.45 }); }); });
     G.on('wheel', ({ f, l }) => { f.forEach((i, h) => { const r = D.wm[i]; if (!r) return; Object.assign(r, { on: true, t0: G.T, x: (h ? -1 : 1) * [3, 7, 11][l[h]], z: 0 }); }); G.snd.play('roll', 0, { vol: 0.4 }); });
@@ -98,7 +98,7 @@ export default {
     // a wheel turns: the next answer (on his waist the red one goes on, the blue one goes back)
     G.on('turn', ({ k, w }) => { const S = STEPS[D.k] || {}; if (D.ph !== 'ask' || S.time == null) return; const at = TIMES[S.time].at, q = D[at][k], d = k === 'm' && at === 'deck' ? -1 : 1; this.next(G, d); q.spin -= d * PI / 3; D.hold[w] = { k, q, t: G.T }; G.snd.play('tock', k === 'h' ? 1 : 3); if (D.q.as === 'sound' && G.mine(w) && live()) show.say(D.q.give[D.cur].t); });
     G.on('ring', ({ w }) => this.ring(G, w));
-    G.on('foot', ({ i, x, z }) => { this.shoot(G, 'a', V(x, 0.4, z), () => { G.snd.play('splash'); if (i >= 0) { D.foot[i] = him.glued[i] = true; D.gooF[i].visible = true; G.points(30, { x, y: 1, z }); G.big(`${D.foot.filter(Boolean).length} / 2`, 'feet', 700); } else G.say('a', 'Too early! Wait for his foot.', 1300); this.cards(G); }); });
+    G.on('foot', ({ i, x, z }) => { this.shoot(G, 'a', V(x, 0.4, z), () => { G.snd.play('splash'); if (i >= 0) { D.foot[i] = him.glued[i] = true; D.gooF[i].visible = true; G.points(30, { x, y: 1, z }); G.big(`${D.foot.filter(Boolean).length} / 2`, 'feet', 700); } else G.say('a', 'Wait!', 1300); this.cards(G); }); });
     G.on('puff', ({ j, s }) => { const J = D.J[j]; if (J.state !== s) return; J.busy = G.T + 0.9; this.shoot(G, s ? 'b' : 'a', V(J.x, 0.4, J.z), () => { J.state = s + 1; J.t = 0; J.busy = 0; G.snd.play(s ? 'boing' : 'splash'); G.points(10, { x: J.x, y: 1, z: J.z }); this.cards(G); }); });
     G.on('boing', ({ j }) => { D.J[j].t = 0; G.snd.play('boing'); });
     G.on('fire', ({ w, n }) => { const f = D.fires[n] = D.fires[n] || {}; if (f[w]) return; f[w] = 1; const two = f.a && f.b; G.points(two ? 20 : 10, G.P[w]); this.rocket(G, w, n, two); });
@@ -117,7 +117,7 @@ export default {
   duel(G) {
     const D = G.data, L = Array.from({ length: 80 }, () => ({ x: G.rnd(-5.6, 5.6), z: G.rnd(-39.6, -33.2) })).filter((p) => Math.hypot(p.x - P0.bell.x, p.z - P0.bell.z) > 1.4), M = [0, 1, 2].map((k) => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.17, 8, 6), FUTURE.material('colour', { color: [0xffd21c, 0xff8a1e, 0x47c46a][k] })); m.position.y = 0.5; g.add(m); g.visible = false; G.add(g); return { g, on: false, i: -1, x: 0, z: 0, from: 0 }; });
     const seat = (c, k, n, at = G.T) => { const p = L[(n * 3 + k) % L.length]; Object.assign(c, { i: n, x: p.x, z: p.z, on: true, from: at }); c.g.position.set(p.x, 0, p.z); };
-    D.duel = plainLight(G, () => G.duel({ ...P0.bell, when: () => !D.first, name: 'CATCH THE NUTS', how: 'Run and touch them. Who is faster?', look: [0, -36], secs: 20, start: () => M.forEach((c, k) => seat(c, k, 0)), end: () => { for (const c of M) { c.on = false; c.g.visible = false; } }, update: (d) => M.forEach((c, k) => { if (c.on && G.T > c.from + 0.15) for (const w of d.near(c.x, c.z)) if (Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 1.1) d.touch(`${k}:${c.i}`, w, 'box', { k, i: c.i }); }) }));
+    D.duel = plainLight(G, () => G.duel({ ...P0.bell, when: () => !D.first, name: 'CATCH THE NUTS', how: 'Run and touch them!', look: [0, -36], secs: 20, start: () => M.forEach((c, k) => seat(c, k, 0)), end: () => { for (const c of M) { c.on = false; c.g.visible = false; } }, update: (d) => M.forEach((c, k) => { if (c.on && G.T > c.from + 0.15) for (const w of d.near(c.x, c.z)) if (Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 1.1) d.touch(`${k}:${c.i}`, w, 'box', { k, i: c.i }); }) }));
     D.duel.got.box = ({ w, k, i, at }) => { const c = M[k]; if (c.i !== i || !D.duel.on) return; G.fx.confetti(V(c.x, 0.8, c.z), 0.4, 8); G.snd.play('star', 1); D.duel.add(w, 1); seat(c, k, i + 1, at); }; D.catch = M; },
 
   start(G) { G.data.shown = !!G.data.film.first(); G.HUD.powers(null); G.speed('a', 1.3); G.speed('b', 1.3); G.data.teach.start(); },
@@ -125,7 +125,7 @@ export default {
   first(G, on) {
     const D = G.data, T = D.teach; D.calm = D.first = !!on;
     if (on) { G._pause(true); D.lost.show(false); const way = (w) => ({ say: 'Shh! Go to the gate', at: { x: SIDE[w] * 0.8, y: 0, z: P0.gate - 4.2 }, spot: true, near: 2.4, skip: () => D.k > 1 || D.gate.T.state === 'ask' }), over = () => T.learned(); if (G.mode === 'solo') T.teach('solo', [way('a')], over); else for (const w of WHO) T.teach(w, [way(w)], over); }
-    this.enter(G, 0); if (!on && !D.shown) G.big('THE GRUMPY CLOCKWORK', 'Time runs the wrong way round!', 1900); },
+    this.enter(G, 0); if (!on && !D.shown) G.big('THE GRUMPY CLOCKWORK', 'Make him happy!', 1900); },
   // ALONE the partner does his half by himself (he says the question, he brings the second wheel, he blows, he comes along): one listens to him and plays on, nobody has to change only to press the other button
   alone(G, S) {
     const D = G.data, T = G.T, w = G.active, o = G.other(w), p = G.P[w], q = G.P[o], al = D.al || (D.al = {}), s = SIDE[o]; if (D.over || q.far || q.out || p.out || this.moving(G)) return;
@@ -153,12 +153,12 @@ export default {
     if (S.words === 0) D.gate.T.asked = false;
     if (S.wake) { him.mood = 'sleepy'; for (const w of WHO) if (!G.P[w].far) G.pull(w, { x: SIDE[w] * 1.3, y: 0.05, z: -6.4 }, { speed: 11 }); G.after(0.5, () => him.act('stamp')); G.after(1.2, () => { G.E.shakeA = 0.9; G.snd.play('slap', 0, { rate: 0.4 }); him.mood = 'scary'; him.rate = 9; him.bow = 1; D.light.dim(1); G.big('WHO IS THERE?', '', 2000); G.snd.play('horn', 0, { rate: 0.5 }); for (const w of WHO) G.act(w, 'bump'); }); G.after(5.1, () => { him.mood = 'silly'; him.bow = 0; D.light.dim(0); G.big('HIC!', '', 900); G.snd.play('boing'); }); G.after(6.9, () => { him.mood = 'grumpy'; him.rate = 6; }); D.film.look('wake'); }
     if (S.pillow) { D.nx = G.T + 1; D.sx = G.T + (D.first ? 16 : 5); him.mood = 'grumpy'; G.big('PILLOW FIGHT!', 'Throw them back!', 1500); }
-    if (S.float) { for (const c of D.C) if (c.on) { c.on = false; c.m.visible = c.q.visible = false; } him.mood = 'dizzy'; G.big('TICK …', '', 1400); G.snd.play('tock'); const n = R4(); D.spot = [n, (n + R3()) % 4]; D.wst = [0, 0]; D.by = [null, null]; D.car = { a: null, b: null }; D.ring = [null, null]; for (const i of [0, 1]) { D.deck[i ? 'm' : 'h'].w.visible = false; D.lw[i].visible = true; } G.after(1.5, () => { G.big('NO TOCK!', 'Time stands still. Swim!', 1700); for (const w of WHO) G.pose(w, 'float'); D.lift = true; D.lt = G.T; }); }
+    if (S.float) { for (const c of D.C) if (c.on) { c.on = false; c.m.visible = c.q.visible = false; } him.mood = 'dizzy'; G.big('TICK …', '', 1400); G.snd.play('tock'); const n = R4(); D.spot = [n, (n + R3()) % 4]; D.wst = [0, 0]; D.by = [null, null]; D.car = { a: null, b: null }; D.ring = [null, null]; for (const i of [0, 1]) { D.deck[i ? 'm' : 'h'].w.visible = false; D.lw[i].visible = true; } G.after(1.5, () => { G.big('NO TOCK!', 'Swim!', 1700); for (const w of WHO) G.pose(w, 'float'); D.lift = true; D.lt = G.T; }); }
     if (S.time != null) { const q = TIMES[S.time]; if (S.time === 0) { D.lift = false; for (const w of WHO) { G.P[w].lift = 0; G.pose(w, ''); } G.big('TOCK!', '', 1000); G.snd.play('tock'); } him.mood = S.time < 2 ? 'grumpy' : 'ask'; if (q.at === 'deck') this.onDeck(G); }
-    if (S.shake) { G.after(3.2, () => D.light.to('violet', 2.6)); him.mood = 'silly'; him.laugh = 0.7; G.big('HM?', 'He is puzzled!', 1300); for (const w of WHO) { G.freeze(w, true); G.after(0.9, () => { G.freeze(w, false); if (!G.P[w].far) G.pull(w, { x: SIDE[w] * 6, y: 0.3, z: -24.2 }, { speed: 17 }); }); } G.after(1.2, () => { him.laugh = 0; him.act('stamp'); }); G.after(3.2, () => { this.fold(G, 1); G.big('WHOA!', 'The book folds up!', 1500); }); }
+    if (S.shake) { G.after(3.2, () => D.light.to('violet', 2.6)); him.mood = 'silly'; him.laugh = 0.7; G.big('HM?', '', 1300); for (const w of WHO) { G.freeze(w, true); G.after(0.9, () => { G.freeze(w, false); if (!G.P[w].far) G.pull(w, { x: SIDE[w] * 6, y: 0.3, z: -24.2 }, { speed: 17 }); }); } G.after(1.2, () => { him.laugh = 0; him.act('stamp'); }); G.after(3.2, () => { this.fold(G, 1); G.big('WHOA!', '', 1500); }); }
     if (S.roll) { him.mood = 'dizzy'; D.nx = G.T + 0.6; }
     if (S.roll) for (const f of D.fence) f.to = 1; if (D.k > K0.box) for (const f of D.fence) f.to = 0;
-    if (S.flat) { him.mood = 'happy'; G.after(0.6, () => { this.fold(G, 0); D.light.to('morning', 2.8); G.big('HA HA!', 'Now he giggles!', 1500); }); }
+    if (S.flat) { him.mood = 'happy'; G.after(0.6, () => { this.fold(G, 0); D.light.to('morning', 2.8); G.big('HA HA!', 'He is happy!', 1500); }); }
     if (S.hop) { him.mood = 'silly'; him.hop = 1; G.HUD.powers(POW); if (G.FIG.a.gadget) { G.FIG.a.gadget('goo'); G.FIG.b.gadget('fan'); } G.big('GOO AND FAN', 'new powers!', 1500); }
     if (S.words === 2) { him.hop = 0; him.mood = 'silly'; }
     if (S.tickle) D.tick = 0;
@@ -188,7 +188,7 @@ export default {
   late(G) { const D = G.data, him = D.him; if (D.q) G.done(D.q, false, D.tries + 1); for (const c of D.C) { c.on = false; c.m.visible = c.q.visible = false; } D.rings.length = 0; D.lift = false; him.hop = him.laugh = 0; G.HUD.powers(null); for (const w of WHO) { G.P[w].lift = 0; D.on[w] = false; D.fl[w] = null; G.pose(w, ''); if (G.FIG[w].gadget) G.FIG[w].gadget(null); } for (const i of [0, 1]) { D.lw[i].visible = false; D.deck[i ? 'm' : 'h'].w.visible = true; } for (const f of D.fence) f.to = 0; for (const t of D.words) if (t && !t.open) { t.state = 'open'; t.open = true; t.end = G.T - 9; t.q = null; t._again(); } this.fold(G, 0); this.strike(G, 12); },
   // which of them he stands at: 'h', 'm' or 'bell'
   at_(G, w) { const D = G.data, S = STEPS[D.k] || {}; if (S.time == null || D.ph !== 'ask') return null; const T = D[TIMES[S.time].at], p = G.P[w].pos; if (Math.abs(p.y - T.y) > 0.9) return null; let b = null, best = 1.7; for (const k of ['h', 'm']) { const d = Math.hypot(p.x - T[k].x, p.z - T[k].z + 0.8); if (d < best) { best = d; b = k; } } for (const q of T.bells) { const d = Math.hypot(p.x - q.x, p.z - q.z + 0.3); if (d < best) { best = d; b = 'bell'; } } return b; },
-  use(G, w) { const D = G.data, S = STEPS[D.k] || {}, k = this.at_(G, w); if (!k) return false; const o = G.other(w); if (!this.may(S.time, w, k)) { G.say(w, k === 'bell' ? `{${o}} has the question and rings the bell!` : G.mode !== 'solo' && w === this.reader(G) ? `You have the question. {${o}} turns!` : `This is the wheel of {${o}}!`, 1500); return true; } if (k === 'bell') G.emit('ring', { w }); else G.emit('turn', { k, w }); return true; },
+  use(G, w) { const D = G.data, S = STEPS[D.k] || {}, k = this.at_(G, w); if (!k) return false; const o = G.other(w); if (!this.may(S.time, w, k)) { G.say(w, k === 'bell' ? `{${o}} has the bell!` : G.mode !== 'solo' && w === this.reader(G) ? `Read it! {${o}} turns.` : `{${o}} takes this one!`, 1500); return true; } if (k === 'bell') G.emit('ring', { w }); else G.emit('turn', { k, w }); return true; },
   // the bell = this one!
   ring(G) {
     const D = G.data, S = STEPS[D.k], q = D.q; if (D.ph !== 'ask' || !q || S.time == null) return; const T = D[TIMES[S.time].at], him = D.him, R = q.rows ? q.rows[D.row] : null, ok = check(q, R ? [D.row, answers(q)[D.cur].t] : D.cur); for (const b of T.bells) b.t = 0; G.snd.play('bell'); him.act('ring');
@@ -198,25 +198,26 @@ export default {
     // the first line of the page is right: now the other one has the question
     D.ph = 'next'; D.used.push(D.cur); if (live()) showRight(R.full); this.strike(G); him.act('yes'); him.mood = 'happy'; this.cards(G); G.after(1.8, () => { if (D.ph !== 'next') return; D.ph = 'ask'; D.row++; D.tq = G.T; D.out = [...D.used]; this.next(G, 1); him.mood = 'ask'; this.hear(G); this.cards(G); }); },
   // the twelve bells: one wide picture, everybody dances
-  bells(G) { const D = G.data, him = D.him; him.mood = 'happy'; D.light.to('feast', 1.8); const wait = this.moving(G) ? SECS + 0.1 : 0; D.bt = G.T + 1.6 + wait; for (const w of WHO) { G.tell(w, null); G.after(wait, () => { if (!G.P[w].far) G.pull(w, { x: SIDE[w] * 1.7, y: 0.3, z: -6 }, { speed: 13 }); }); } D.film.bells(D.bt); G.say('ab', 'Jump on every strike!', 2600); },
+  bells(G) { const D = G.data, him = D.him; him.mood = 'happy'; D.light.to('feast', 1.8); const wait = this.moving(G) ? SECS + 0.1 : 0; D.bt = G.T + 1.6 + wait; for (const w of WHO) { G.tell(w, null); G.after(wait, () => { if (!G.P[w].far) G.pull(w, { x: SIDE[w] * 1.7, y: 0.3, z: -6 }, { speed: 13 }); }); } D.film.bells(D.bt); G.say('ab', 'Jump! Jump!', 2600); },
 
   // who has what to read
-  cards(G) {
+  cards(G) { this.cards0(G); noNudge(G); },
+  cards0(G) {
     const D = G.data, S = STEPS[D.k] || {}, both = (h, tag = '') => { for (const w of WHO) G.tell(w, h, { tag }); }; for (const w of WHO) G.card(w, 'more', null); if (D.over) { for (const w of WHO) G.tell(w, null); return; }
     const q = D.q, ask = D.ph === 'ask' || D.ph === 'no', solo = G.mode === 'solo', Q = q && q.ghost === 2 && G.T - D.tq > 6.5 ? { ...q, ask: { ...q.ask, text: '' } } : q;   /* (ghost 2: the word is there to be read only for a moment) */
     // alone: the partner says it, on one card
     if (solo && ask && (S.pillow || S.float || S.time != null)) { for (const w of WHO) { const o = G.other(w), tag = tells(o, `${NAME[o]} SAYS`);
-        if (S.pillow) G.tell(w, askHtml(Q, { done: D.done, small: D.aid[w] ? 'Look for the golden ring: <b>GRAB</b>' : 'Throw the pieces back: <b>GRAB</b>' }), { tag });
-        else if (S.float) G.tell(w, `${D.car[w] == null ? 'Take a wheel!' : 'Which ring fits? Bring it there!'}${small('Up: hold <b>JUMP</b>')}`, { tag });
-        else G.tell(w, askHtml(Q, { row: q.rows ? D.row : null, small: 'Turn the wheel: <b>GRAB</b>. This one? Ring the bell!' }), { tag }); } return; }
-    if (S.way) both('Go over the loose wheels to the gate!', 'SHH, HE IS SLEEPING');
-    else if (S.pillow) for (const w of WHO) G.tell(w, ask ? askHtml(Q, { done: D.done, small: D.aid[w] ? 'Look for the golden ring: <b>GRAB</b>' : 'Throw the pieces back: <b>GRAB</b>' }) : null, { tag: 'IN THE RIGHT ORDER' });
-    else if (S.float) for (const w of WHO) { const o = G.other(w); G.tell(w, ask ? `${D.car[w] == null ? 'Take a wheel!' : 'Which ring fits? Bring it there!'}${small(`You see the words at the ${w === D.r ? 'wheels' : 'rings'}. Read them to {${o}}!`)}` : null, { tag: 'UP: HOLD JUMP' }); }
-    else if (S.time != null) { if (!ask) { both(S.time === 2 && !D.ph ? 'Go to the wheels!' : null, 'THE FENCE IS OPEN'); return; } const r = this.reader(G), o = G.other(r); G.tell(r, askHtml(Q, { row: q.rows ? D.row : null }), { tag: `READ IT TO ${NAME[o]}. RIGHT? RING THE BELL!` }); G.tell(o, `Turn the wheel: <b>GRAB</b>${small(`Read the answers to {${r}}!`)}`, { tag: `LISTEN TO ${NAME[r]}` }); }
-    else if (S.roll) { if (!this.moving(G)) both('Run up to the golden fence!', 'WATCH OUT, WHEELS!'); }
-    else if (S.hop) { G.tell('a', 'Is his foot on the floor? <b>GOO!</b>', { tag: 'GLUE BOTH FEET' }); G.tell('b', 'Look at his feet and call: <b>“Now!”</b>', { tag: 'HELP {A}' }); }
-    else if (S.tickle) { G.tell('b', 'Go near and hold <b>FAN</b>: tickle him!', { tag: 'HE IS TICKLISH' }); G.tell('a', 'Tell {b}: <b>“More! More!”</b>', { tag: 'HE IS TICKLISH' }); }
-    else if (S.jelly) { const g = D.J.some((j) => !j.state), f = D.J.some((j) => j.state < 2); G.tell('a', g ? 'Shoot at the two rings: <b>GOO</b>' : 'Jump on the jelly!', { tag: 'UP TO HIS FACE' }); G.tell('b', f ? 'Blow air into the goo: <b>FAN</b>' : 'Jump on the jelly!', { tag: 'UP TO HIS FACE' }); }
+        if (S.pillow) G.tell(w, askHtml(Q, { done: D.done, small: D.aid[w] ? 'The gold ring: <b>GRAB</b>' : 'Throw it back: <b>GRAB</b>' }), { tag });
+        else if (S.float) G.tell(w, `${D.car[w] == null ? 'Take a wheel!' : 'Which ring?'}${small('Up: hold <b>JUMP</b>')}`, { tag });
+        else G.tell(w, askHtml(Q, { row: q.rows ? D.row : null, small: 'Turn: <b>GRAB</b>. Right? The bell!' }), { tag }); } return; }
+    if (S.way) both('Go to the gate!', 'SHH! HE SLEEPS');
+    else if (S.pillow) for (const w of WHO) G.tell(w, ask ? askHtml(Q, { done: D.done, small: D.aid[w] ? 'The gold ring: <b>GRAB</b>' : 'Throw it back: <b>GRAB</b>' }) : null, { tag: 'WHAT IS NEXT?' });
+    else if (S.float) for (const w of WHO) { const o = G.other(w); G.tell(w, ask ? `${D.car[w] == null ? 'Take a wheel!' : 'Which ring?'}${small(`Read your words to {${o}}!`)}` : null, { tag: 'UP: HOLD JUMP' }); }
+    else if (S.time != null) { if (!ask) { both(S.time === 2 && !D.ph ? 'Go to the wheels!' : null, 'IT IS OPEN'); return; } const r = this.reader(G), o = G.other(r); G.tell(r, askHtml(Q, { row: q.rows ? D.row : null, small: 'Right? Ring the <b>bell</b>!' }), { tag: `READ IT TO ${NAME[o]}` }); G.tell(o, `Turn: <b>GRAB</b>${small(`Read it to {${r}}!`)}`, { tag: `LISTEN TO ${NAME[r]}` }); }
+    else if (S.roll) { if (!this.moving(G)) both('Run!', 'LOOK OUT!'); }
+    else if (S.hop) { G.tell('a', 'His foot is down? <b>GOO!</b>', { tag: 'HIS TWO FEET' }); G.tell('b', 'His foot is down? Say <b>“Now!”</b>', { tag: 'HELP {A}' }); }
+    else if (S.tickle) { G.tell('b', 'Go to him! Hold <b>FAN</b>', { tag: 'MAKE HIM LAUGH' }); G.tell('a', 'Say <b>“More! More!”</b>', { tag: 'MAKE HIM LAUGH' }); }
+    else if (S.jelly) { const g = D.J.some((j) => !j.state), f = D.J.some((j) => j.state < 2); G.tell('a', g ? 'The two rings: <b>GOO</b>' : 'Jump on the jelly!', { tag: 'GO UP' }); G.tell('b', f ? 'Now air: <b>FAN</b>' : 'Jump on the jelly!', { tag: 'GO UP' }); }
     else both(null); },
 
   // where he should go now
