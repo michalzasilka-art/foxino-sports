@@ -8,17 +8,17 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { part } from '../parts.js?v=8';
 import { ready } from '../words.js?v=8';
 import { makeClay } from '/shared/future/forms.js?v=1';
-import { askHtml, giveOf, showRight, sayAsk, rightIndex, want, fits, makeTags } from '/shared/future/tasktags.js?v=3';
+import { askHtml, giveOf, showRight, sayAsk, rightIndex, want, fits, makeTags } from '/shared/future/tasktags.js?v=4';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, live, hide, load, redress, pad, PLACES as P0 } from './diner.js?v=21';
-import { makeLost } from '../lost.js?v=15';
-import { kitGate, plainLight } from '/shared/future/gatekit.js?v=3';
-import { makeGuide } from '/shared/future/guide.js?v=2';
-import { puffTo } from '/shared/future/mate.js?v=3';
+import { makeLost } from '../lost.js?v=17';
+import { kitGate, plainLight } from '/shared/future/gatekit.js?v=4';
+import { makeGuide } from '/shared/future/guide.js?v=3';
+import { puffTo, makeAlive } from '/shared/future/mate.js?v=5';
 import { makeBips } from '/shared/future/bips.js?v=1';
-import * as ends from '../ends.js?v=13';
+import * as ends from '../ends.js?v=14';
 import { furnish, load as loadAlive } from './dineralive.js?v=50';
-import { teach1 } from './p1teach.js?v=6';
+import { teach1 } from './p1teach.js?v=7';
 import { says, faceKey, noNudge } from './calm.js?v=1';
 const GLOVE = '<svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L3.6 14.6a1.6 1.6 0 0 1 2.4-2.1L7 13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', PAD = '<svg viewBox="0 0 24 24"><path d="M4 15h16M6 15l-2 5M18 15l2 5M12 11V3M8.5 6.5L12 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PI = Math.PI, TRAY = P0.tray, REACH = 12, THROW = 14, UP = 3.9, SECS = 38, BOXES = 6, HELP = 14, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, r2 = (v) => Math.round(v * 100) / 100;
@@ -79,7 +79,7 @@ export default {
     D.lost = makeLost(G, { places: P0.bips, points: [40, 20], secs: 5, van: P0.van, K: D.K, when: () => !D.first && (D.hey || D.k > 0) || D.k > 3, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'propeller', 'leaf', 'phones', 'spoon'][i], act: 'wait' }) });
     this.finale(G); D.duel = this.duel(G); G.on('hello', () => { D.hi = G.T; for (const w of ['a', 'b']) G.tell(w, null); if (D.alive.cheer) D.alive.cheer(); D.bips.tell('right', TRAY); G.big('WELCOME!', 'The guests are hungry', 1500); G.snd.play('bell'); });
     const lid = G.paint(new THREE.LatheGeometry([[0.001, 0.99], [0.12, 0.92], [0.05, 0.8], [0.34, 0.72], [0.56, 0.5], [0.67, 0.12], [0.76, 0]].reverse().map(([a, b]) => new THREE.Vector2(a, b)), 16), 0xc9d0de); ends.l1(G, { tray: tr, guests: D.guests, lid, part, at: TRAY, up: P0.guest.y, ring: D.ring, spot: [[2.7, 6.3, PI + 0.35], [-0.85, 7.3, PI], [1.15, 7.5, PI + 0.1], [-2.6, 6.4, PI - 0.35]] });
-    D.teach = teach1(G, D, (on) => this.first(G, on)); D.alive = furnish(G, D, D.kit ? { look: FUTURE } : {}); G.on('order', (d) => { if (D.first && d.k < 3) D.alive.wanted(LOOSE); }); if (D.kit) redress(G.root); G.named.length = 0;   // (cooks, belts, stools, glasses, doors, signs, loose food, the roof: Coder 4)
+    D.pal = makeAlive(G, { ask: () => (D.need && !D.busy && !D.fin && !G._gates.some((g) => g.state === 'ask' && !g.away) ? TRAY : null) }); D.teach = teach1(G, D, (on) => this.first(G, on)); D.alive = furnish(G, D, D.kit ? { look: FUTURE } : {}); G.on('order', (d) => { if (D.first && d.k < 3) D.alive.wanted(LOOSE); }); if (D.kit) redress(G.root); G.named.length = 0;   // (cooks, belts, stools, glasses, doors, signs, loose food, the roof: Coder 4)
   },
   // a thing goes back to where it was at the start of the level · it hangs where it is
   home(it) { const q = it.data; q.off = q.gone = 0; q.f = { ...q.f0 }; q.way = q.way0; { const h = q.way ? q.way(window.TT.S.T) : q.f; it.pos.set(h.x, h.y, h.z); }   /* (at once: in the first picture it must not lie on the tray any more) */ it.mesh.scale.setScalar(1); it.show(true); it.fly = null; it.vy = 0; },
@@ -126,7 +126,7 @@ export default {
   goal(G, w) {
     const D = G.data, p = G.P[w].pos, k = p.z < -5 && Math.abs(p.x) < 6 ? 'd' : p.z > 11.7 ? 'b' : p.x > 10.4 ? 'l' : p.x < -10.4 ? 'r' : 'c', hall = { x: 0, z: -1.4, in: 'c', stop: 0.3 }; if (D.fin || D.busy || D.duel.on || D.calm) return null; if (!D.need) return k === 'd' ? hall : null; if (G._gates.some((g) => g.state === 'ask' && !g.away) || (D.lost.at && !D.lost.at.away && p.distanceTo(D.lost.at.at) < 12)) return null;
     const c = G.P[w].carry, need = D.need.filter((q) => q.got < q.c), at = { l: [12.2, 1.8], r: [-12.2, 1.8], b: [0, 13.6] }; if (c) { if ((k === 'l' || k === 'r')) return { x: k === 'l' ? 13.2 : -13.2, z: -3.3, in: k, stop: 0.6 }; return { x: TRAY.x, z: TRAY.z, in: 'c', stop: 2.6, mid: true }; }
-    const all = G.items.filter((it) => !it.data.idle && !it.data.off && !it.held && !it.data.out), hit = D.help && all.find((it) => need.some((q) => q.n === it.data.n)), pool = D.q.shape === 'pick' ? all : all.filter((it) => need.some((q) => q.n === it.data.n)), parts = [...new Set(pool.map((it) => it.data.k))]; if (hit && hit.data.k === k && !hit.fly) return { x: hit.pos.x, z: hit.pos.z, in: k, stop: 1.2 };   /* (the arrow goes to the part where the boxes are; to the box itself only when nobody found it for a while) */ if (parts.includes(k)) return null; const shut = parts.filter((q) => D['g' + q] && !D['g' + q].open), go = shut[0] || (w === 'a' ? parts[0] : parts[parts.length - 1]); if (!go) return null; if (go === 'c') return k === 'c' ? null : hall; return { x: at[go][0], z: at[go][1], in: shut.length ? 'c' : go, stop: shut.length ? 3.4 : 0.3 };
+    const all = G.items.filter((it) => !it.data.idle && !it.data.off && !it.held && !it.data.out), hit = D.help && all.find((it) => need.some((q) => q.n === it.data.n)), pool = D.q.shape === 'pick' ? all : all.filter((it) => need.some((q) => q.n === it.data.n)), parts = [...new Set(pool.map((it) => it.data.k))]; const edge = (z) => ({ x: -14.3, z: Math.max(-3, Math.min(4.5, z)), in: 'r', stop: 0.5 });   /* (the belt runs over the open sky: the arrow ends at the edge, from there the GLOVE reaches. It went to the box itself, and who followed it fell) */ if (hit && hit.data.k === k && k === 'r' && hit.data.way) return edge(hit.pos.z); /* the box lies upstairs: the arrow ends where the next pull (or the PAD) lifts him, not on the floor under the box */ if (hit && hit.data.k === k && !hit.fly && hit.pos.y > p.y + 1.7) { const up = k === 'l' ? (p.y > 1 ? [w === 'a' ? 18.4 : 17.9, -0.6] : w === 'a' ? (hit.pos.y < 4 && hit.pos.x < 20 ? [13.4, hit.pos.z] : [14.4, 5]) : [14.7, hit.pos.y > 4 ? -0.6 : 5]) : k === 'b' ? [-2.2, w === 'a' ? 15.6 : 16.4] : null; if (up) return { x: up[0], z: up[1], in: k, stop: 0.3 }; } if (hit && hit.data.k === k && !hit.fly) return { x: hit.pos.x, z: hit.pos.z, in: k, stop: 1.2 };   /* (the arrow goes to the part where the boxes are; to the box itself only when nobody found it for a while) */ if (parts.includes(k)) return k === 'r' && p.x > -13.6 && p.y < 1 ? edge(p.z) : null; const shut = parts.filter((q) => D['g' + q] && !D['g' + q].open), go = shut[0] || (w === 'a' ? parts[0] : parts[parts.length - 1]); if (!go) return null; if (go === 'c') return k === 'c' ? null : hall; return { x: at[go][0], z: at[go][1], in: shut.length ? 'c' : go, stop: shut.length ? 3.4 : 0.3 };
   },
   cards(G) { this.cards0(G); noNudge(G); },
   cards0(G) {
@@ -173,7 +173,7 @@ export default {
   power(G, who, on) {
     if (!on || !G.mine(who) || G.data.fin || (G.data.first && G.data.k < 4)) return; const p = G.P[who];
     if (who === 'b') { for (const k of [2.4, 1.6, 1, 0.05]) { const x = p.pos.x + Math.sin(p.yaw) * k, z = p.pos.z + Math.cos(p.yaw) * k, f = G.W.floor(x, p.pos.y + 0.7, z, -0.3); if (!f || Math.abs(f.y - p.pos.y) > 0.6 || f.s.path || f.s.kind === 'ramp') continue; if (G.W.ray({ x: p.pos.x, y: p.pos.y + 0.9, z: p.pos.z }, { x: Math.sin(p.yaw), y: 0, z: Math.cos(p.yaw) }, k, 0.2) < k - 0.1) continue;   /* (right at a wall: under his own feet) */ G.emit('pad', { x: r2(x), y: r2(f.y), z: r2(z) }); return; } G.say('b', 'No place for the pad here'); return; }
-    const t = this.target(G); if (!t) { G.act('a', 'throw'); G.say('a', 'Nothing to pull here', 900); return; } G.emit('glove', t.it ? { id: t.it.id } : t.h != null ? { h: t.h } : { w: 'b' });
+    const t = this.target(G); if (!t) { G.act('a', 'throw'); G.say('a', 'Nothing to pull here', 900); if (G.data.lie > 0 && !G.data.vain) { G.data.vain = 1; G.data.lie = 0.01; } return; } G.emit('glove', t.it ? { id: t.it.id } : t.h != null ? { h: t.h } : { w: 'b' });
   },
   // what the glove would catch now: food, a handle, or {b} when {a} stands higher
   target(G, w = 'a') {
@@ -195,7 +195,7 @@ export default {
     { const L = G.items.filter((it) => { const q = it.data; return !q.idle && !q.off && !q.way && !it.held && !it.fly && !it.locked; }), free = (it, x, z) => { const f = G.W.floor(x, it.data.f.y + 0.2, z, 0.3); return !!f && f.y > it.data.f.y - 1.2; }; for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) { const a = L[i], b = L[j], p = a.data.f, q = b.data.f; if (Math.abs(p.y - q.y) > 1) continue; let dx = p.x - q.x, dz = p.z - q.z; const d = Math.hypot(dx, dz); if (d >= 1.7) continue; if (d < 0.05) { dx = 1; dz = 0; } else { dx /= d; dz /= d; } const s = Math.min(1.7 - d, dt * 1.6) / 2; if (free(a, p.x + dx * (s + 0.4), p.z + dz * (s + 0.4))) { p.x += dx * s; p.z += dz * s; } if (free(b, q.x - dx * (s + 0.4), q.z - dz * (s + 0.4))) { q.x -= dx * s; q.z -= dz * s; } } }
     // the box that is needed lies somewhere and nobody takes it: after 15 s it flies back to its place (25 s when somebody stands beside it), so nothing can get stuck
     if (G.host) { const n = D.need && !D.fin && !D.busy && D.need.find((q) => q.got < q.c), L = n ? G.items.filter((it) => !it.data.idle && !it.data.off && !it.data.out && it.data.n === n.n) : [], away = (it) => { const q = it.data, h = q.f0; return !it.held && !it.fly && !it.locked && !q.way && Math.hypot(it.pos.x - h.x, it.pos.z - h.z) > 1.2 && !D.rides.some((r) => r.it === it); };
-      if (L.length && L.every(away)) { const it = L[0], near = ['a', 'b'].some((w) => G.P[w].pos.distanceTo(it.pos) < 2.6); if ((D.lie = (D.lie || 0) + dt) > (near ? 25 : 15)) { D.lie = 0; G.emit('back', { id: it.id }); } } else D.lie = 0;
+      if (L.length && L.every(away)) { const it = L[0], near = ['a', 'b'].some((w) => (G.mode !== 'solo' || w === G.active) && G.P[w].pos.distanceTo(it.pos) < 2.6); /* (alone the friend beside it does not count; and who reached for it in vain waits no longer than 6 s more) */ if ((D.lie = (D.lie || 0) + dt) > (D.vain ? 6 : near ? 25 : 15)) { D.lie = D.vain = 0; G.emit('back', { id: it.id }); } } else D.lie = D.vain = 0;
       if (n && !L.length && !D.rides.length && G.T - D.t0 > 3) { if ((D.none = (D.none || 0) + dt) > 4) { D.none = 0; const it = G.items.find((x) => x.data.n === n.n && !x.data.idle); if (it) G.emit('back', { id: it.id }); } } else D.none = 0; }   /* (and if by any chance no box with the needed word is there at all, one comes back) */
     D.rides = D.rides.filter((r) => { const b = D.belts[r.i], u = (G.T - r.t) * b.v, it = r.it; if (it.held || it.fly) return false; it.data.f = { x: b.from[0] + b.ux * u, y: 0.62, z: b.from[2] }; if (u < b.L) return true; D.kickT = G.T; D.kickI = r.i; G.snd.play('boing'); it.to(V(TRAY.x + (r.i ? -0.8 : 0.8), TRAY.y + 0.25, TRAY.z), 0.95, 2.6); return false; });
     for (const w of ['a', 'b']) { const p = G.P[w]; if (!G.mine(w) || p.out) continue; const v = p.carry && p.carry.weight > 1 ? 1.95 : 1.35; if (p.speed !== v) G.speed(w, v);   // (a big thing has no weight, it is only too big for one)
@@ -209,7 +209,7 @@ export default {
     this.how(G); if (D.calm && G.host && !D.hey && !D.fin && ['a', 'b'].some((w) => !G.P[w].out && Math.hypot(G.P[w].pos.x - SPOT.x, G.P[w].pos.z - SPOT.z) < 1.5)) { D.hey = true; this.next(G, 0); }
     if (G.host && !D.calm && !D.hey && !D.fin && (['a', 'b'].some((w) => G.P[w].pos.z > -3.6) || G.T > 40)) { D.hey = true; G.emit('hello', {}); G.after(2.2, () => { if (!D.fin) this.next(G, 0); }); }
     if (G.host && !D.fin && !D.asked && G.left < SECS + 6 && !D.duel.on) { D.asked = true; G.emit('space', { list: this.wishes(G) }); }   // (everybody sees the great moment, also the slow ones)
-    if (D.fin) this.floating(G, dt); D.alive.step(dt);
+    if (D.fin) this.floating(G, dt); D.alive.step(dt); D.pal();
   },
 
   // ---------- THE GREAT MOMENT: no weight, one wide picture. Four tasks of the lesson (made by the host): catch the right box, or the pieces one after the other

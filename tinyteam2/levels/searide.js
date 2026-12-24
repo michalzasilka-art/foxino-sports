@@ -3,8 +3,8 @@
 // Both rides are ONE picture for both players: the line between the halves is gone while they sit side by side. Every device works out the boat for itself from both sticks, the host puts the other one right twice a second.
 //   D.ride = makeRide(G, D, cards)    .board() .update(dt) .draw(rdt, t) .cards() .b = the boat .ask = the sentence .hoops .asks      D.on = they sit in the boat
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { WHO as NAMES } from '../ui.js?v=18';
-import * as PLAY from '../play.js?v=22';
+import { WHO as NAMES } from '../ui.js?v=19';
+import * as PLAY from '../play.js?v=24';
 import { P5, LOOK } from './sealand.js?v=3';
 import { SCALE } from '/shared/future/song.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';

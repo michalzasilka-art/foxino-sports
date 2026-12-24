@@ -15,7 +15,7 @@ import { nameHTML, nameReady } from '../toy/toyname.js?v=1';
 import { mountQuality } from '../quality-ui.js?v=5';
 import { QL } from '../perf.js?v=4';
 import { MP } from '../mp.js?v=3';
-import { WayPeer } from '/shared/future/waypeer.js?v=1';   // (24 Dec 2026: as PeerJS, but through every network: two homes, Wi-Fi and mobile data)
+import { WayPeer } from '/shared/future/waypeer.js?v=2';   // (24 Dec 2026: as PeerJS, but through every network: two homes, Wi-Fi and mobile data)
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { makeStadium } from '../toy/toystad.js?v=1';
 import { makeCourt, C } from './tennis2world.js?v=5';

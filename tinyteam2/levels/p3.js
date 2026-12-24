@@ -9,16 +9,16 @@ import { ready } from '../words.js?v=8';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, COL, PLACES as P0 } from './cargo.js?v=4';
 import { dress } from './cargodress.js?v=4';
-import { makeFilms, loadFilms } from './cargofilm.js?v=5';
-import { makeLost } from '../lost.js?v=15';
-import { kitGate, plainLight } from '/shared/future/gatekit.js?v=3';
-import { makeGuide } from '/shared/future/guide.js?v=2';
+import { makeFilms, loadFilms } from './cargofilm.js?v=6';
+import { makeLost } from '../lost.js?v=17';
+import { kitGate, plainLight } from '/shared/future/gatekit.js?v=4';
+import { makeGuide } from '/shared/future/guide.js?v=3';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=5';
 import { SAVE, store } from '../save.js?v=2';
 import { says, faceKey, noNudge } from './calm.js?v=1';
-import { askHtml, askStep, giveOf, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=3';
-import { show } from '/shared/future/show.js?v=3';
+import { askHtml, askStep, giveOf, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=4';
+import { show } from '/shared/future/show.js?v=4';
 const LAMP = '<svg viewBox="0 0 24 24"><path d="M3 9.500l6-3v11l-6-3zM9 7.500h3l2 4.500-2 4.500H9" fill="currentColor"/><path d="M16.500 12h5M16 7.500l4-2.500M16 16.500l4 2.500" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg>', MAGNET = '<svg viewBox="0 0 24 24"><path d="M5 3v9a7 7 0 0 0 14 0V3h-4.500v9a2.500 2.500 0 0 1-5 0V3z" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linejoin="round"/><path d="M5 7.500h4.500M14.500 7.500H19" stroke="currentColor" stroke-width="2.300"/></svg>';
 const PI = Math.PI, WHO = ['a', 'b'], USE = 0x2fd8d0, WAY = 0xffc24a, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, sg = (x) => (x < 0 ? -1 : 1);
 const REACH = 3.4, SECS = 2.6, TOTAL = 7;
@@ -74,7 +74,7 @@ export default {
     D.lost = makeLost(G, { places: P0.bips, points: [40, 20], secs: 5, van: P0.van, K: D.K2, when: () => G.T > 6 && !this.moving(G) && !D.over && !(D.last.held) && !D.hold.a && !D.hold.b, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
     for (const q of D.lost.list) { const s = sg(q.p.x); for (const o of [q.root, ...q.plates.map((p) => p.m)]) half(o, s); if (q.ask.parent === G.root) half(q.ask, s); }
     this.duel(G, half);
-    const room = (p) => 'r' + P0.gates.filter((z) => p.z > z).length; D.guide = makeGuide(G, { area: room, links: D.links, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: room(g) }; } });
+    const room = (p) => 'r' + P0.gates.filter((z) => p.z > z).length; D.guide = makeGuide(G, { area: room, links: D.links, solids: true, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: room(g) }; } });
     D.life = dress(G, D); D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K.root); G.add(D.K2.root); if (G.fold) G.fold(F);
   },
 
