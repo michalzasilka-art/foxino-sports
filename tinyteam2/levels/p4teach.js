@@ -1,9 +1,9 @@
 // TINY TEAM 2 · planet 4 · the first visit (Coder 5, 24 Dec 2026): what the teacher shows (shared/future/teach.js): the first question at the first button, and ALONE how to be the other one. The clock stands until he is through.
 //   build: D.teach = teach4(G, D);   start: D.teach.start();   draw: D.teach.draw(rdt);   end: D.teach.stop();
 import { makeTeacher } from '/shared/future/teach.js?v=1';
-import { askStep } from '/shared/future/tasktags.js?v=1';
+import { askStep } from '/shared/future/tasktags.js?v=2';
 import { SAVE, store } from '../save.js?v=2';
-import { P1, V } from './railland.js?v=5';
+import { P1, V } from './railland.js?v=6';
 
 export function teach4(G, D) {
   const SIDE = { a: 1, b: -1 }, F = D.F, flat = (w, x, z, y = 0) => { const f = F.flat(SIDE[w], V(x, SIDE[w] > 0 ? 0 : -0.7, z)); return { x: f.x, y, z: f.z }; }, near = (w, p, d) => Math.hypot(G.P[w].pos.x - p.x, G.P[w].pos.z - p.z) < d;

@@ -10,8 +10,8 @@
 //     t.set(item, who)   who = 'a' | 'b' sees it, null = both       t.mark('right' | 'wrong' | 'off' | '')       t.near = true (bigger)       t.hide()   t.show()   t.look(who)       TG.clear()       TG.draw(rdt) in every picture
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { INK, FONT, sheet } from './glass.js?v=1';
-import { show } from './show.js?v=1';
-import { fits as fit } from './lesson.js?v=1';
+import { show } from './show.js?v=2';
+import { fits as fit } from './lesson.js?v=2';
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), GAP = /_{4,}/, isAddress = (p) => /^(data:|https?:|blob:|\/|\.\/)/.test(p);
 export const fits = fit, rightIndex = (q) => Math.max(0, (q.give || []).findIndex((g) => g.ok)), want = (q) => q.want || [];
 export const itemOf = (q, g) => (q.as === 'pic' ? { pic: show.pic(g.pic || g.t) || null, t: show.pic(g.pic || g.t) ? '' : g.t } : q.as === 'sound' ? { sound: g.t } : { t: g.t });
