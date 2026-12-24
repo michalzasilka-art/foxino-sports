@@ -91,6 +91,10 @@ G.set();                                                  // last: joints, sprin
 * Hands: `handL` [x, y, z] of the wrist, `aimL` where the fingers point, `palmL` where the palm looks, `curlL` 0 open to 1 fist, `pointL` the pointing finger alone, `G.hand('L')` = middle of the palm. The spring follows, however far he reaches.
 * Smile, tongue, stars and spirals are hidden until a feeling needs them (up to 900 triangles more).
 
+## rail.py: planet 4 SKY RAIL CITY, ROUGH pieces for the sheet of two ideas (not packed, not in the game)
+
+`python rail.py <out>` writes `<out>/rail.glb`: `Geck` (> `Head` > `Lamp`, `EyeL/R`, `LidL/R`), `Body`, `Rear` (> `Lever`, `Tail1` > `Tail2` > `Tail3`), `Tower_round/leaf/stack`, `Wordtower`, `Post`, `Switch`, `Cube`, `Pin`, `Slab`, `Station`, `Spinner`, `Island`; names with `_far` are the light forms. The rail is made by code from points (`W.rail` in `look/city.js`). Pictures: `look/city.js`, then `look/railsheet.js` in look.html; the server must also serve the live `tinyteam2/` (VOLT and PIX).
+
 ## Checks
 van and Nest: asset QA passes, near and far, also flying and with a bent tail. planets: QA says "floating" for what drifts round them (food, suns, parcels, bubbles, gliders, wheels), that is meant; nothing else.
 clock.glb: `python -B check.py` (no Blender: holes, faces in one plane, loose parts, with open doors and with fists) and `qa.py` (Blender, every distance on its own). Only the stars and the two spirals "float", that is meant. Pictures: look/boss.js in look.html (`bossSheet`, `bossTimes`, `bossWay`, `bossPacked`).

@@ -4,7 +4,7 @@
 import json, struct
 import numpy as np
 
-MATS = ['shell', 'colour', 'dark', 'metal', 'glow', 'glass']
+MATS = ['shell', 'colour', 'dark', 'metal', 'glow', 'glass', 'matt']
 WHITE = (1.0, 1.0, 1.0)
 
 
@@ -347,7 +347,7 @@ def write_glb(path, nodes):
     for i, o in enumerate(nodes):
         if o.get('parent'): NN[ix[o['parent']]].setdefault('children', []).append(i)
         else: roots.append(i)
-    LOOK = {'shell': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.3), 'colour': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.3), 'dark': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.45), 'metal': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0.9, roughnessFactor=0.35), 'glow': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.6), 'glass': dict(baseColorFactor=[1, 1, 1, 0.22], metallicFactor=0, roughnessFactor=0.05)}
+    LOOK = {'matt': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.9), 'shell': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.3), 'colour': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.3), 'dark': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.45), 'metal': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0.9, roughnessFactor=0.35), 'glow': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.6), 'glass': dict(baseColorFactor=[1, 1, 1, 0.22], metallicFactor=0, roughnessFactor=0.05)}
     MM = [dict(name='F_' + MATS[k].capitalize(), pbrMetallicRoughness=LOOK[MATS[k]], **(dict(alphaMode='BLEND') if MATS[k] == 'glass' else {})) for k in used]
     J = dict(asset=dict(version='2.0', generator='tf-d'), scene=0, scenes=[dict(nodes=roots)], nodes=NN, meshes=meshes, materials=MM, accessors=acc, bufferViews=views, buffers=[dict(byteLength=size)])
     if not used: J.pop('materials')

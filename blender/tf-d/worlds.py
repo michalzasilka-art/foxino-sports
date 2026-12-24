@@ -224,9 +224,9 @@ def twig(h, w, seed, near=True, col=CORAL, arms=3):
     return join(L)
 
 
-def fish(near=True, col=LEMON, col2=CORAL):
+def fish(near=True, col=LEMON, col2=CORAL, band=PEARL):
     """one round fish, 1 m long, swims to +z"""
-    b = ball(0.5, 7, 5, 0.52, 0.78, 0.95, col=col, mat='colour'); z = b.P.mean(1)[:, 2]; b.C[(z > -0.12) & (z < 0.14)] = PEARL; L = [b, turned([(0.06, 0), (0.36, 0.40), (0, 0.27)], [(col2, 'colour')] * 2, 6, 60).scale((0.28, 1, 1)).turn(rot('x', -90)).move(0, 0.02, -0.38), turned([(0.24, 0), (0, 0.30)], [(col2, 'colour')], 5, 60).scale((0.28, 1, 1)).move(0, 0.30, -0.08)] + [ball(0.09, 5, 3, col=DARK, mat='dark').move(s * 0.21, 0.10, 0.28) for s in (1, -1)]; return join(L)
+    b = ball(0.5, 7, 5, 0.52, 0.95, 0.78, col=col, mat='colour').turn(rot('x', 90)); z = b.P.mean(1)[:, 2]; b.C[(z > -0.12) & (z < 0.14)] = band; L = [b, turned([(0.06, 0), (0.36, 0.40), (0, 0.27)], [(col2, 'colour')] * 2, 6, 60).scale((0.28, 1, 1)).turn(rot('x', -90)).move(0, 0.02, -0.38), turned([(0.24, 0), (0, 0.30)], [(col2, 'colour')], 5, 60).scale((0.28, 1, 1)).move(0, 0.30, -0.08)] + [ball(0.09, 5, 3, col=DARK, mat='dark').move(s * 0.21, 0.10, 0.28) for s in (1, -1)]; return join(L)
 
 
 def ocean(near=True):
@@ -239,7 +239,7 @@ def ocean(near=True):
         inn += [ball(0.52, 7, 3, 1, 0.75, 1, lo=0, col=CORAL2, mat='colour').move(-0.7, -1.68, 1.75), ball(0.44, 7, 3, 1, 0.8, 1, lo=0, col=LEAF, mat='colour').move(2.4, -1.85, 1.2)]
         cl_ = turned([(0, -0.02), (0.42, 0.10), (0.66, 0.36), (0.38, 0.20), (0, 0.10)], [(PEARL, 'shell'), (PEARL, 'shell'), (SHELLP, 'shell'), (SHELLP, 'shell')], 9, 50); inn += [cl_.move(0.75, -1.62, 1.55), cl_.turn(rot('x', -72)).move(0.75, -1.42, 1.10), ball(0.30, 9, 6, col=LIGHT, mat='glow').move(0.75, -1.20, 1.60)]        # the light: a pearl that shines in its shell
         N.append(dict(name='Ocean_life', parent='Ocean', mesh=join(inn)))
-        R2 = 2.35; N.append(dict(name='Ocean_fish', parent='Ocean', at=[0, 0.9, 0], mesh=join([fish(True, LEMON, CORAL).scale(1.35).turn(rot('y', 48 + 90)).move(R2 * np.sin(np.radians(48)), 0.35, R2 * np.cos(np.radians(48))), fish(True, CORAL, LEMON).scale(1.15).turn(rot('y', -22 + 90)).move(R2 * np.sin(np.radians(-22)), 1.25, R2 * np.cos(np.radians(-22)))])))
+        R2 = 2.35; N.append(dict(name='Ocean_fish', parent='Ocean', at=[0, 0.9, 0], mesh=join([fish(True, ROYAL, PEARL).scale(1.35).turn(rot('y', 48 + 90)).move(R2 * np.sin(np.radians(48)), 0.35, R2 * np.cos(np.radians(48))), fish(True, PEARL, ROYAL, ROYAL).scale(1.15).turn(rot('y', -22 + 90)).move(R2 * np.sin(np.radians(-22)), 1.25, R2 * np.cos(np.radians(-22)))])))
     else: drop.C = hexc(0x1F58BE) * (1 - t) ** 2 + hexc(0x3F8CEA) * 2 * t * (1 - t) + hexc(0x96D0FF) * t ** 2; drop.m[:] = MATS.index('glow'); k = drop.P.mean(1)[:, 1] < -1.4; drop.C[k] = hexc(0xE9C9A8); body.append(drop)
     # the shell: sixteen ribs in two colours, a wavy rim
     ribs = 12; m = ribs * 2 if near else 12; A = 2 * np.pi * np.arange(m) / m; rib = np.where(np.arange(m) % 2 == 0, 1.0, 0.0) if near else np.zeros(m); rows = []
