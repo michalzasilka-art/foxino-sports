@@ -1,7 +1,7 @@
 // TINY TEAM 2 · planet 4 · the first visit (Coder 5, 24 Dec 2026): what the teacher shows (shared/future/teach.js): the first question at the first button. The clock stands until he is through.
 // ALONE nobody has to be the other one: both rows of buttons have their words on his own side, the friend jumps underneath (p4mate.js).
 //   build: D.teach = teach4(G, D, level);   start: D.teach.start();   draw: D.teach.draw(rdt); D.teach.help(rdt);   end: D.teach.stop();
-import { makeTeacher } from '/shared/future/teach.js?v=5';
+import { makeTeacher } from '/shared/future/teach.js?v=6';
 import { askStep } from '/shared/future/tasktags.js?v=4';
 import { SAVE, store } from '../save.js?v=2';
 import { P1, P2, V } from './railland.js?v=9';
