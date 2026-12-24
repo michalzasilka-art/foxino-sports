@@ -10,7 +10,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { ring, rng } from '../words.js?v=8';
 import { part } from '../parts.js?v=8';
 import { WHO } from '../ui.js?v=12';
-import * as ends from '../ends.js?v=12';
+import * as ends from '../ends.js?v=13';
 import { LOOK, KIND } from '../tones.js?v=4';
 const SLOW = '<svg viewBox="0 0 24 24"><path d="M4 11a8 7 0 0 1 16 0c-1.500-1.300-3-1.300-4 0-1.200-1.300-2.800-1.300-4 0-1.200-1.300-2.800-1.300-4 0-1-1.300-2.500-1.300-4 0zM5 12l6 8M19 12l-6 8M12 12v8" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const WING = new THREE.Vector3(), H = LOOK.garden, SIZE = 0.45, SEAT = { a: 0.75, b: -1.05 }, SIT = 1.42, WIN = 3, GAPX = 7.4, XX = 9.4, YY = [2.4, 11.4], ASK = 64;
