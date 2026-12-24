@@ -1,6 +1,6 @@
 // TINY TEAM 2 · planet 4 · SKY RAIL CITY (Coder 5, 24 Dec 2026): TWO SIDES OF ONE RAIL. {a} runs on top, {b} on the underside, and each has a whole city under the feet. Every word comes from the lesson.
 //   stop 1   pins through the floor: what one jumps down is a step for the other one               (one has the question, the other one the answers)
-//   ride 1   the gecko: {a} at the lamp on its head shines at a flower of light, the points go there; {b} at its tail has speed and brake and sees the signs
+//   ride 1   the gecko: {a} at the lamp on its head shines at a flower of light, the points go there; {b} at its tail has speed and brake and sees the signs. Two pairs of points, then a gate of light that opens for the right flower
 //   stop 2   cubes with words go through the floor in a flap: each one looks for what the partner needs
 //   ride 2   it sneezes, the tail lets go: two trains for a minute; bridges of light over the gaps for {b}
 //   stop 3   both push one wheel: a piece of the rail turns to the right way
@@ -58,7 +58,7 @@ export default {
 
   // ---------- the questions. The HOST makes one shortly before it is needed (so what was wrong comes back in time), the event brings it to both
   ask(G, D) {
-    const c = D.ch, one = G.mode === 'solo' && G.other(G.active), wish = (w, i) => (one ? one === w && D.ord.a.i + D.ord.b.i < 2 : true) && (i ? D.ord[w].i === 1 : c[1].state === 'open'), L = [['p0', 3, 40, 1], ['p1', 3, 40, D.step > 0], ['f0', 2, 60, D.step > 1], ['f1', 2, 60, c[0].state === 'open'], ['a0', 4, 30, wish('a', 0)], ['b0', 4, 30, wish('b', 0)], ['a1', 3, 30, wish('a', 1)], ['b1', 3, 30, wish('b', 1)], ['g0', 2, 60, D.step > 4], ['g1', 2, 60, D.gapS[0].state === 'open'], ['arm', 3, 60, D.gapS[1].state === 'open']];
+    const c = D.ch, one = G.mode === 'solo' && G.other(G.active), wish = (w, i) => (one ? one === w && D.ord.a.i + D.ord.b.i < 2 : true) && (i ? D.ord[w].i === 1 : D.gate.state === 'open'), L = [['p0', 3, 40, 1], ['p1', 3, 40, D.step > 0], ['f0', 2, 60, D.step > 1], ['f1', 2, 60, c[0].state === 'open'], ['w0', 2, 60, c[1].state === 'open'], ['a0', 4, 30, wish('a', 0)], ['b0', 4, 30, wish('b', 0)], ['a1', 3, 30, wish('a', 1)], ['b1', 3, 30, wish('b', 1)], ['g0', 2, 60, D.step > 4], ['g1', 2, 60, D.gapS[0].state === 'open'], ['arm', 3, 60, D.gapS[1].state === 'open']];
     for (const [k, n, max, on] of L) if (on && !D.q[k] && this.once(D, 'q' + k)) { G.emit('task', { k, q: G.task('pick', { n, max }) }); return; }   // (one in a step)
   },
   tasks(G, D) {
@@ -99,6 +99,8 @@ export default {
       const B = T.S[T.idx.tail].ways[1], A = T.S[T.idx.tail].ways[0], f = B.at(b.v + 3, 0), mark = G.shuffle([0, 1]), c = make('g' + j, 'gap', { mark, at: T.s0('tail', 'b') + b.u - 3, bridge: b, r: j ? 'b' : 'a', q: null }), p = B.at(b.u - 9, 0).p; let best = 1e9, sA = 0;
       for (let s = 4; s < A.len; s += 0.5) { const d = A.at(s, 0).p.distanceTo(p); if (d < best) { best = d; sA = s; } } c.wait = T.s0('tail') + sA;   // (there the head waits: a little before the gap of the other rail)
       c.F = [-4.4, -9.4].map((x, i) => flower(D, mark[i], off(f, x, 0))); for (const w of c.F) w.home = c; c.B = [-5.2, -11.6].map((x) => perch(D, off(f, x, 7), facing(f))); return c; });
+    // a gate of light behind the second pair of points: no other way, it only opens for the right flower (so there is a question on this long piece of the way, too)
+    { const E = T.S[T.idx.f1].to, mark = G.shuffle([0, 1]), c = D.gate = make('w0', 'gate', { mark, at: T.s0('L3') - 5, r: 'a', q: null, right: -1 }); c.F = [6, -6].map((x, i) => flower(D, mark[i], off(E, x, 8))); for (const f of c.F) f.home = c; c.B = [8.6, -8.6].map((x) => perch(D, off(E, x, 15), facing(E))); c.bars = [1, -1].map((s) => bar(D, T.s0('L3') + 1, s)); c.k = 1; }
     G.on('lit', ({ n, i }) => {
       const c = D.ch[n], f = c.F[i], ok = i === c.right; if (c.state !== 'ask' || c.shut[i]) return; f.to = 1; c.F[1 - i].to = 0; c.F[1 - i].charge = f.charge = 0; G.snd.play('bell');
       if (c.fork != null) { T.took[c.fork] = i; for (const p of D.points[c.id]) p.to = i; G.snd.play('switch'); }
@@ -121,10 +123,10 @@ export default {
       const p = P2.flap[w], f = D.flaps[w] = flap(D, p[0], p[1]); f.flat = F.flat(s, V(p[0], s > 0 ? 0 : -0.7, p[1])); f.far = F.flat(-s, V(p[0], s > 0 ? -0.7 : 0, p[1])); }
     G.on('flap', ({ w, id }) => {
       const c = D.cubes.find((x) => x.it.id === id), o = G.other(w), O = D.ord[o], f = D.flaps[w]; if (!c || c.state !== 'home' || f.t >= 0) return; c.it.lock(true); f.t = 0; f.c = c; f.ok = c.ok && !O.busy && !!O.q[O.i]; c.state = 'flap'; if (!f.ok && !O.busy) O.tries++;
-      if (f.ok) { O.busy = true; G.snd.play('fold'); return; } G.sfx.aww(); G.lose(5, f.flat); G.say(w, O.busy ? `Wait. ${G.WHO[o]} has one now.` : `No. ${G.WHO[o]} does not need that.`, 1800); });
+      if (f.ok) { O.busy = true; G.snd.play('fold'); this.yes(G, O.q[O.i], O.tries); return; }   /* (the right cube in the flap IS the answer: it counts and is spoken now, not only when the friend has carried it to the train) */ G.sfx.aww(); G.lose(5, f.flat); G.say(w, O.busy ? `Wait. ${G.WHO[o]} has one now.` : `No. ${G.WHO[o]} does not need that.`, 1800); });
     G.on('load', ({ w, id }) => {
       const c = D.cubes.find((x) => x.it.id === id), O = D.ord[w]; if (!c || c.state !== 'over') return; c.state = 'fly'; c.on = O.i; c.of = w; c.it.lock(true); const p = this.loadAt(D, w, c.on, V()); c.it.to({ x: p.x, y: p.y, z: p.z }, 0.7, 1.6, () => { c.state = 'on'; G.snd.play('drop'); });
-      this.yes(G, O.q[O.i], O.tries); O.i++; O.tries = 0; O.busy = false; for (const x of D.cubes) if (x.w === G.other(w)) x.ok = false; D.happy = 1; G.points(50, G.P[w].pos); G.act(w, 'throw'); if (D.step === 4 && (G.mode === 'solo' ? D.ord.a.i + D.ord.b.i > 1 : D.ord.a.i > 1 && D.ord.b.i > 1)) { D.step = 5; G.snd.play('win'); D.happy = 2; } });
+      O.i++; O.tries = 0; O.busy = false; for (const x of D.cubes) if (x.w === G.other(w)) x.ok = false; D.happy = 1; G.points(50, G.P[w].pos); G.act(w, 'throw'); if (D.step === 4 && (G.mode === 'solo' ? D.ord.a.i + D.ord.b.i > 1 : D.ord.a.i > 1 && D.ord.b.i > 1)) { D.step = 5; G.snd.play('win'); D.happy = 2; } });
   },
   // where the cubes lie on the train: two in the bowl of the waggon, two on the seats of the tail
   loadAt(D, w, i, o) { const N = D.gecko.N; if (w === 'a') { N.Body1_load.updateWorldMatrix(true, false); return N.Body1_load.localToWorld(o.set(i ? -0.42 : 0.42, 0.02, 0)); } const n = N['Rear_seat' + (i + 1)]; n.updateWorldMatrix(true, false); n.getWorldPosition(o); D.F.flat(-1, o); o.y -= 0.05; return o; },
@@ -214,7 +216,7 @@ export default {
   crankStep(G, D, dt) {
     const A = D.arms, T = D.track, W = D.wheel;
     if (A.state === 'turn') {
-      const st = WHO.map((w) => (A.hold[w] ? G.stick(w).y : 0)), one = G.mode === 'solo' && A.hold.a && A.hold.b ? st[G.active === 'a' ? 0 : 1] : 0, ya = one || st[0], yb = one || st[1], ready2 = A.hold.a && A.hold.b, both = ready2 && ya * yb > 0.1, want = both ? Math.sign(ya) * 0.36 : 0; A.v += (want - A.v) * Math.min(1, dt * 5);
+      const st = WHO.map((w) => (A.hold[w] ? G.stick(w).y : 0)), one = G.mode === 'solo' && A.hold.a && A.hold.b ? st[G.active === 'a' ? 0 : 1] : 0, ya = one || st[0], yb = one || st[1], ready2 = A.hold.a && A.hold.b, both = ready2 && ya * yb > 0.1, want = both ? Math.sign(ya) * 0.46 : 0; A.v += (want - A.v) * Math.min(1, dt * 5);
       let e = -1; P3.exits.forEach((x, i) => { if (!A.shut[i] && Math.abs(A.a - x * PI / 180) < 0.12) e = i; }); if (!both && e >= 0) { A.v *= Math.exp(-6 * dt); A.a += (P3.exits[e] * PI / 180 - A.a) * (1 - Math.exp(-5 * dt)); } A.a = cl(A.a + A.v * dt, BACK, P3.exits[2] * PI / 180 + 0.05); A.phi -= A.v * dt * 2.4; if (both && G.T - A.tick > 0.28) { A.tick = G.T; G.snd.play('tock', Math.round((A.a + 1.6) * 3)); }
       if (e !== A.at) { A.at = e; A.rest = 0; if (e >= 0) G.snd.play('switch'); } if (e >= 0 && !both && ready2) { A.rest += dt; if (A.rest > 0.85 && G.host && A.q && G.T - A.asked > 1) { A.asked = G.T; G.emit('exit', { i: e }); } } else A.rest = 0;
       if ((ya || yb) && !both && ready2 && G.T - A.say > 3) { A.say = G.T; G.say('ab', 'Push together! Both UP or both DOWN.', 1600); }
@@ -232,22 +234,23 @@ export default {
     const reverse = (t, to, v) => { t.v += cl(-v * Math.min(1, (t.s - to) / 5 + 0.12) - t.v, -14 * dt, 14 * dt); t.s += t.v * dt; if (t.s > to + 0.05) return false; t.s = to; t.v = 0; return true; };
     for (const t of [tr, tb]) if (t.fix) { const e = t.fix * (1 - Math.exp(-4 * dt)); t.s += e; t.fix -= e; }
     if (D.step === 3) {
-      let lim = S.two, wrong = null; for (const c of D.ch) if (c.fork != null) { if (c.state === 'idle' && c.q && tr.s > c.at - 46 && !(D.code > G.T)) { c.state = 'ask'; G.snd.play('net'); } if (c.state === 'wrong') { wrong = c; lim = Math.min(lim, c.at + 33.6); } else if (c.state !== 'open') lim = Math.min(lim, c.at); } tr.lim = lim;
-      const back = D.ch.find((c) => c.state === 'back'), near = D.ch.find((c) => c.fork != null && c.state === 'ask' && c.at - tr.s < 9);
+      let lim = S.two, wrong = null; for (const c of D.ch) if (c.kind !== 'gap') { if (c.state === 'idle' && c.q && tr.s > c.at - (c.kind === 'gate' ? 26 : 46) && !(D.code > G.T)) { c.state = 'ask'; G.snd.play('net'); } if (c.state === 'wrong') { wrong = c; lim = Math.min(lim, c.at + 33.6); } else if (c.state !== 'open') lim = Math.min(lim, c.at); } tr.lim = lim;
+      const back = D.ch.find((c) => c.state === 'back'), near = D.ch.find((c) => c.kind !== 'gap' && c.state === 'ask' && c.at - tr.s < 9);
       if (back) { if (reverse(tr, back.at, 8)) { back.state = 'ask'; for (const b of back.buffers) b.show(false); back.F.forEach((f, i) => { if (back.shut[i]) f.to = 0; }); } } else { go(tr, near ? Math.min(gas, 5) : gas); if (wrong && there(tr) && G.host && this.once(D, 'back' + wrong.n + wrong.tries)) G.emit('back', { n: wrong.n }); }
       tb.s = tr.s - TAIL; if (there(tr) && lim === S.two && G.host && this.once(D, 'stop2')) G.emit('stop', { n: 2 });
     } else if (D.step === 6 && !D.apart && !D.joined) {   // it goes to the points, breathes in, …
       tr.lim = S.sneeze + 0.8; go(tr, D.sneezed ? 3 : gas < 1 ? 3 : 6); tb.s = tr.s - TAIL; if (tr.s > S.sneeze - 5 && G.host && this.once(D, 'sneeze')) G.emit('sneeze', {});
     } else if (D.step === 6 && D.apart) {   // … and there are two trains
       const s0 = T.s0('tail'), s1 = T.s1('tail'), [p0, p1] = D.points.tail; p0.to = tr.s > s0 + 14 ? 1 : 0; p1.to = tr.s > s1 + 6 ? 1 : 0; const next = D.gapS.find((c) => c.state !== 'open'); tr.lim = next ? next.wait : S.three; go(tr, 9.5, 7);
-      let lim = tr.s + D.more - TAIL; if (p0.now < 0.95) lim = Math.min(lim, s0 - 3.4); if (p1.now < 0.95) lim = Math.min(lim, T.s1('tail', 'b') - 12); for (const c of D.gapS) { if (c.state === 'idle' && c.q && tb.s > c.at - 26 && !(D.still > G.T)) {   /* (not under the big word) */ c.state = 'ask'; G.snd.play('net'); } if (c.state !== 'open') lim = Math.min(lim, c.at); } tb.lim = lim; go(tb, gas);
+      let lim = tr.s + D.more - TAIL; if (p0.now < 0.95) lim = Math.min(lim, s0 - 3.4); if (p1.now < 0.95) lim = Math.min(lim, T.s1('tail', 'b') - 12); for (const c of D.gapS) { if (c.state === 'idle' && c.q && tb.s > c.at - 26 && !(D.still > G.T)) {   /* (not under the big word) */ c.state = 'ask'; G.snd.play('net'); } if (c.state !== 'open') lim = Math.min(lim, c.at); } tb.lim = lim; go(tb, !next && G.mode === 'solo' ? 15 : gas);   /* (ALONE nothing is left to answer here: he catches up fast) */
       if (G.host && !next && there(tr) && tb.s > lim - 0.12 && this.once(D, 'join')) G.emit('join', {});
-    } else if (D.step === 7) { const A = D.arms; if (A.state === 'go' && WHO.every((w) => !D.seat[w])) { tr.lim = S.arm; go(tr, 5); if (there(tr)) { A.state = 'turn'; G.snd.play('switch'); } } tb.s = tr.s + D.more - TAIL;
+    } else if (D.step === 7) { const A = D.arms; if (A.state === 'go' && WHO.every((w) => !D.seat[w])) { tr.lim = S.arm; go(tr, 9); if (there(tr)) { A.state = 'turn'; G.snd.play('switch'); } } tb.s = tr.s + D.more - TAIL;
     } else if (D.step === 8) {
       if (!all) { tr.lim = tr.s; tr.v = 0; } else if (D.runBack) { if (reverse(tr, S.arm, 7)) { D.runBack = false; D.told.try = false; D.runLight = 0; } }
       else { tr.lim = S.end - 4; go(tr, gas > 7 ? 13 : gas < 1 ? 0 : 6, 7); if (tr.s > S.arm + 14) D.fear = Math.max(D.fear, 0.35); if (tr.s > S.end - 12 && G.host && this.once(D, 'try')) { if (tr.v > 9 && D.runLight > 0.5) G.emit('jump', {}); else G.emit('try', { why: tr.v > 9 ? 'l' : 'v' }); } } tb.s = tr.s + D.more - TAIL;
     } else if (D.step === 9 && G.playing) { tr.s = Math.min(S.end - 3, tr.s + tr.v * dt); tb.s = tr.s + D.more - TAIL; }
     if (G.host && G.mode === 'room' && (tr.v || tb.v) && G.T - D.tp > 0.5) { D.tp = G.T; G.emit('tp', { s: +tr.s.toFixed(2), v: +tr.v.toFixed(2), b: +tb.s.toFixed(2), u: +(D.apart ? tb.v : tr.v).toFixed(2) }); }
+    { const c = D.gate, k = c.k + cl((c.state === 'open' ? 0 : 1) - c.k, -dt * 2.5, dt * 2.5); if (k !== c.k || !c.set) { c.k = k; c.set = true; for (const b of c.bars) b.set(k); } }
     // the bars of light: his own device says whether he came through
     for (const b of D.bars) { const u = ((G.T + b.off) % 3.4) / 3.4; b.k += cl((u > 0.56 ? 1 : 0) - b.k, -dt * 5, dt * 5); b.set(b.k); if (b.passed || D.step !== 3 || !G.mine('b') || G.T - (b.sent || -9) < 0.8) continue; const d = b.s - tb.s; if (d < 2.1 && d > 0 && b.k > 0.6 && tr.v > 0) { b.sent = G.T; G.emit('bar', { i: b.i, hit: true, s: tr.s }); } else if (d < -1.5) { b.sent = G.T; G.emit('bar', { i: b.i, hit: false }); } }
     for (const k in D.points) for (const p of D.points[k]) if (p.now !== p.to) { p.now += cl(p.to - p.now, -dt * 1.9, dt * 1.9); p.set(p.now); }
@@ -300,8 +303,8 @@ export default {
       if (c) { const u = G.other(c.r), col = keep(c.q, 'w' + c.shut, () => `<div class="ways">${[0, 1].map((i) => `<span style="display:flex;align-items:center;gap:8px;color:#1c2350;text-shadow:none;background:#fff;border:3px solid ${MARKS[c.mark[i]].css}${c.shut[i] ? ';opacity:.25' : ''}">${markSvg(c.mark[i], 32)}${chip(itemOf(c.q, i))}</span>`).join('')}</div>`); ask(c.r, c.q); if (one) for (const w of WHO) set(w, null, [col, '◀ ▶ SHINE AT THE RIGHT ONE']); else set(u, [col, u === 'b' ? SAY('a') : `LISTEN TO ${caps(N.b)}: SHINE AT THE RIGHT ONE`]); }
       else if (one) { if (D.step === 3 || D.apart) for (const w of WHO) set(w, null, ['◀ ▶ Shine at the small lights!']); }
       else if (D.step === 3) { set('a', null, ['◀ ▶ Shine at the small lights!']); set('b', null, ['▲ fast · ▼ brake. Wait at the pink bar!']); } else if (D.apart) { set('a', null, [`Wait for ${N.b}. ◀ ▶ shine!`]); set('b', null, ['▲ Catch your friends!']); } }
-    else if (D.step === 7 && D.arms.state === 'turn') { const A = D.arms; if (A.q) { const col = keep(A.q, 'w' + A.shut, () => `<div class="ways">${A.q.give.map((g, i) => `<span style="display:flex;align-items:center;gap:8px;color:#1c2350;text-shadow:none;background:#fff;border:3px solid #19c8b8${A.shut[i] ? ';opacity:.25' : ''}"><b style="color:#12a99b;font-size:24px">${i + 1}</b>${chip(itemOf(A.q, i))}</span>`).join('')}</div>`); ask('a', A.q); if (one) for (const w of WHO) C[w][0][0] += col; else set('b', [col, `LISTEN TO ${caps(N.a)}: SAY 1, 2 OR 3`]); }
-      for (const w of WHO) set(w, null, [A.hold.a && A.hold.b ? (one ? '▲ ▼ Turn it. Let go at the right rail!' : '▲ ▼ Push together. Let go at the right rail!') : A.hold[w] ? `${N[G.other(w)]} is coming.` : 'Take the wheel: <b>GRAB</b>']); }
+    else if (D.step === 7 && (D.arms.state === 'turn' || (D.arms.state === 'go' && WHO.every((w) => !D.seat[w])))) { const A = D.arms; if (A.q) { const col = keep(A.q, 'w' + A.shut, () => `<div class="ways">${A.q.give.map((g, i) => `<span style="display:flex;align-items:center;gap:8px;color:#1c2350;text-shadow:none;background:#fff;border:3px solid #19c8b8${A.shut[i] ? ';opacity:.25' : ''}"><b style="color:#12a99b;font-size:24px">${i + 1}</b>${chip(itemOf(A.q, i))}</span>`).join('')}</div>`); ask('a', A.q); if (one) for (const w of WHO) C[w][0][0] += col; else set('b', [col, `LISTEN TO ${caps(N.a)}: SAY 1, 2 OR 3`]); }
+      if (A.state === 'turn') for (const w of WHO) set(w, null, [A.hold.a && A.hold.b ? (one ? '▲ ▼ Turn it. Let go at the right rail!' : '▲ ▼ Push together. Let go at the right rail!') : A.hold[w] ? `${N[G.other(w)]} is coming.` : 'Take the wheel: <b>GRAB</b>']); }
     else if (D.step === 8) { set('a', null, ['▲ Hold it! Light for the jump!']); set('b', null, [one ? '▲ Hold it! Light for the jump!' : '▲ Hold it! Full speed!']); }
     if (D.step < 3) for (const w of WHO) if (this.climbs(D, G, w)) set(w, null, ['Climb up: <b>JUMP</b>!']);
     // what is to be heard: once when the question comes; a question that is ONLY to be heard comes again every seven seconds
