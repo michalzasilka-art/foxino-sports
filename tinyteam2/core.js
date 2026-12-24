@@ -18,15 +18,15 @@ import { ROOMS } from './rooms.js?v=3';
 import { makeWorld, MOVE } from '/shared/future/phys.js?v=2';
 import { makeInput, KEYS } from './input.js?v=4';
 import { makeNet } from './net.js?v=5';
-import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=12';
+import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=13';
 import { PAIR } from '/shared/future/heroes.js?v=1';
-import { makeFigures } from '/shared/future/figs.js?v=4';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=15';
+import { makeFigures } from '/shared/future/figs.js?v=5';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=16';
 import { makeScatter } from '/shared/future/scatter.js?v=1';
 import { makeHandSign } from '/shared/future/handsign.js?v=1';
 import { makeTurned } from '/shared/future/turned.js?v=2';
 import { makeRide } from '/shared/future/ride.js?v=2';
-import { startScene, loadStart } from './start.js?v=12';
+import { startScene, loadStart } from './start.js?v=13';
 import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from '/shared/future/future.js?v=1';
 import { setGame } from '/shared/future/host.js?v=1';
 import './days.js?v=3';
@@ -103,10 +103,10 @@ const G = { DAY, THREE, E, W, P, FIG, S, HUD, NET, fx: FX, sfx, snd: SND, MOVE, 
   // only one player sees it (null = both)
   only(who, o) { o.traverse((x) => { x.layers.set(who === 'a' ? 1 : who === 'b' ? 2 : 0); }); return o; },
   // private words, big words, a word over one half
-  tell(who, html, o = {}) { TOLD[who] = html; HUD.card(who, 'tell', html, o.tag || '', o.warn ? 'warn' : ''); newFor(who, html); }, card(who, slot, html, tag = '', cls = '') { HUD.card(who, slot, html, tag, cls); newFor(who, html); },
+  tell(who, html, o = {}) { TOLD[who] = html; HUD.card(who, 'tell', html, o.tag || '', o.warn ? 'warn' : ''); newFor(who, html); }, card(who, slot, html, tag = '', cls = '') { HUD.card(who, slot, html, tag, cls); newFor(who, html); }, slim(w, on) { HUD.slim(w, on); },
   say(who, text, ms) { for (const w of who === 'ab' ? PEOPLE : [who]) HUD.say(w, text, ms); }, big(t, small = '', ms = 1300) { t = named(t); small = named(small); HUD.hush(); E.banner(t, small, ms); $('banner').style.fontSize = `min(${S.mode === 'split' ? 104 : 120}px, ${(112 / Math.max(6, t.length)).toFixed(1)}vw, 17vh)`; }, hot(who, k, on) { HUD.busy(who, k, on); },
   // points and time: they count once, on the host, however many devices call it
-  points(n, at) { if (host() && S.phase === 'play') emit('_pt', { n, ...where(at) }); }, lose(s, at) { if (host() && S.phase === 'play') emit('_ls', { s, ...where(at) }); }, win() { if (host() && S.phase === 'play') finish(true); },
+  points(n, at) { if (host() && S.phase === 'play') emit('_pt', { n, ...where(at) }); }, lose(s, at) { if (host() && S.phase === 'play') emit('_ls', { s, ...where(at) }); }, win() { if (S.redo) { S.wonOld = true; return; }   /* (the old events are being played again: relive does it at its end) */ if (host() && S.phase === 'play') finish(true); },
   // moving a player: only the device he belongs to does it, so call it from code that runs on both
   launch(w, high, dir = null, keep = 1) { const p = P[w]; if (p.far) return; p.vel.y = Math.sqrt(2 * MOVE.g * high); p.vel.x *= keep; p.vel.z *= keep; if (dir) { p.vel.x += dir.x || 0; p.vel.z += dir.z || 0; } p.ground = false; p.on = null; p.jumped = true; p.pull = null; },
   pull(w, to, o = {}) { const p = P[w]; if (!p.far) p.pull = { x: to.x, y: to.y, z: to.z, v: o.speed || 9, done: o.done }; },
@@ -121,7 +121,7 @@ const G = { DAY, THREE, E, W, P, FIG, S, HUD, NET, fx: FX, sfx, snd: SND, MOVE, 
   fold(F) { if (F) { F.calm = TURN.calm; TURN.open(F, P, FIG); if (day) TURN.calm(DAY.sky); if (F.flip) for (const i of [1, -1]) G.root.add(F.group(i)); } else TURN.close(); return F; },
   // on a floor with two sides (flip.js): his picture is turned round, he hangs head down in it and the world is as his partner sees it; false = back
   headdown(w, on = true, secs = 2, push = 'ahead') { TURN.push = push; TURN.roll(w, on, secs); },   // (push = 'screen': up on the stick is up in the picture, so he comes nearer)
-  wide(o = null) { if (!o) { if (S.wide) S.wide.on = false; return; } const k = S.wide ? S.wide.k : 0; S.wide = { come: 0.9, go: 0.7, ...o, play: o.play.bind(o), at: o.at || V3(), t: 0, k, on: true, yaw: null }; }, get wideOn() { return !!S.wide; },
+  wide(o = null) { if (!o) { if (S.wide) S.wide.on = false; return; } if (!S.wide && S.mode === 'split') { E.soon = Math.max(E.soon || 0, 0.6); E.full = true; }   /* both halves look at the same for a moment */ const k = S.wide ? S.wide.k : 0; S.wide = { come: 0.9, go: 0.7, ...o, play: o.play.bind(o), at: o.at || V3(), t: 0, k, on: true, yaw: null }; }, get wideOn() { return !!S.wide; },
   // the line between the halves of the split screen: { flat: true = the halves lie one above the other also on a wide screen (false = always side by side, null = as the screen is), k: 0.5 = how much is the left one's (0.25 .. 0.75), tilt: degrees (-25 .. 25), secs: 0.8, now: true = at once }. G.split() = in the middle again. Without a split screen nothing happens, so it is only a picture, never a rule
   split(o = {}) { if ((o.flat ?? null) !== LINE.flat) { LINE.flat = o.flat ?? null; if (S.mode === 'split' && !S.film) layout(); } LINE.k1 = cl(o.k ?? 0.5, 0.25, 0.75); LINE.a1 = cl(o.tilt || 0, -25, 25) * Math.PI / 180; LINE.v = 3.2 / Math.max(0.05, o.secs ?? 0.8); if (o.now) { LINE.k = LINE.k1 + 1e-6; LINE.a = LINE.a1; } },
   pose(w, n) { FIG[w].pose = n || ''; }, act(w, n) { FIG[w].act(n); }, mood(w, n) { FIG[w].mood = n || ''; },
@@ -333,7 +333,7 @@ function labels(rdt) {
   for (const v of VIEWS) { const w = v.who, p = P[w], L = LAB[w]; let b = null, bd = 1.1;
     if (S.phase === 'play' && !G.quiet && !G._gates.some((g) => g.state === 'ask' && !g.away)) { for (const it of G.items) { if (!it.word || !it.mesh.visible || (it.wordFor && it.wordFor !== w)) continue; const d = p.carry === it ? 0.05 : Math.hypot(it.pos.x - p.pos.x, it.pos.z - p.pos.z) - it.r + Math.max(0, Math.abs(it.pos.y - p.pos.y) - 1) * 2; if (d < bd) { bd = d; b = it; } } if (!b) for (const m of G.named) { const d = W.near(m.solid, p.pos.x, p.pos.y + 0.7, p.pos.z); if (d < bd) { bd = d; b = m; } } }
     if (b !== L.m) { L.m = b; L.t = 0; } else L.t += rdt; let s = null; if (b && L.t > 1) { const q = b.solid; if (q) { if (q.w > 5 || q.d > 5 || q.r > 2.5) v4.set(p.pos.x, p.pos.y + 2.1, p.pos.z); else v4.set(q.x, Math.min(q.y + q.h, p.pos.y + 3) + 0.25, q.z); } else v4.set(b.pos.x, b.pos.y + b.h + (SIGN[w].on && P[w].near === b ? 0.25 + SIGN[w].o.scale.y * 1.1 : 0.25), b.pos.z); s = onScreen(v, v4, b.pos ? b : null); if (s) { const ox = v.who === 'b' && VIEWS.length > 1 && LINE.up ? (LINE.hi - LINE.lo) * innerWidth : 0, oy = v.who === 'b' && VIEWS.length > 1 && !LINE.up ? (LINE.hi - LINE.lo) * innerHeight : 0, cw = VIEWS.length > 1 && LINE.up ? v.rw - (LINE.hi - LINE.lo) * innerWidth : v.rw, ch = VIEWS.length > 1 && !LINE.up ? v.rh - (LINE.hi - LINE.lo) * innerHeight : v.rh; s.x = cl(s.x - ox, 60, cw - 60); s.y = cl(s.y - oy, 100, ch - 30); } }
-    HUD.label(w, s ? b.word : '', s ? s.x : 0, s ? s.y : 0); } }
+    HUD.label(w, s ? b.word : '', s ? s.x : 0, s ? s.y : 0); HUD.seated(w, p.held); } }
 
 // ---------- a level
 const zoneIn = (z, q, h, e = 0) => { const y = z.y || 0; if (q.y + h <= y || q.y >= y + (z.h || 3)) return false; const dx = q.x - z.x, dz = q.z - z.z; if (z.r) return Math.hypot(dx, dz) < z.r + e; const c = Math.cos(z.yaw || 0), s = Math.sin(z.yaw || 0); return Math.abs(dx * c - dz * s) < z.w / 2 + e && Math.abs(dx * s + dz * c) < z.d / 2 + e; };
@@ -363,7 +363,7 @@ async function open(id, seed = Math.floor(Math.random() * 1e9), n = S.n + 1, tal
   if (tale) { await relive(tale, n); return; }
   if (S.mode !== 'room') { go(); return; } S.built = n; if (!NET.host) NET.send({ t: 'rd', n }); else if (S.ready === n) both(); }
 const both = () => { const m = { t: 'e', i: ++seq, n: '_go', g: S.n }; LOG.push({ ...m, T: 0 }); NET.send(m); go(); };
-function go() { settle(); $('ttCard').classList.add('hidden'); S.phase = 'play'; LIVE = S.level; if (S.level.start) run(S.level.start, G); if (!FAST) { G.big('GO!', S.mode === 'solo' ? (IN.touch ? 'Tap the face to swap' : 'TAB: be the other one') : '', 1100); sfx.whistle(); } }
+function go() { settle(); $('ttCard').classList.add('hidden'); S.phase = 'play'; if (S.mode === 'split') { E.soon = 0.6; E.full = true; }   /* two pictures at once: the lighter forms from the first one */ LIVE = S.level; if (S.level.start) run(S.level.start, G); if (!FAST) { G.big('GO!', S.mode === 'solo' ? (IN.touch ? 'Tap the face to swap' : 'TAB: be the other one') : '', 1100); sfx.whistle(); } }
 
 // ---------- back after a reload (a finger that pulled the page down, a phone that ran out of memory): the level is built again, and everything that happened in it happens again out of the list of the events, quietly and fast. So he stands where he stood, and nothing is lost. The other one waits meanwhile, his world is the real one
 const story = () => ({ id: S.at, active: S.active, T: S.T, left: S.left, i: S.mode === 'room' && !NET.host ? seen : seq, r: rid, log: LOG.map((m) => [m.i, num(m.T), m.n, m.d]), at: { a: spot(P.a), b: spot(P.b) }, ride: G._ride.filter((r) => r.share).map((r) => r.pose()), seed: S.seed, n: S.n });
@@ -374,7 +374,7 @@ const OWN = { t: 0, key: SAVE.own, save() { OWN.t = 12; if (S.mode === 'room' ||
 addEventListener('pagehide', () => OWN.save()); document.addEventListener('visibilitychange', () => { if (document.hidden) OWN.save(); });
 async function relive(q, n) {
   const was = [], loops = {}, gone = [], lastT = q.log.length ? q.log[q.log.length - 1][1] : 0, dumb = (o) => { for (const k of Object.keys(o)) if (typeof o[k] === 'function' && !/^(warm|clear|update|early|music)$/.test(k)) { const f = o[k]; was.push(() => { o[k] = f; }); o[k] = k === 'loop' ? (name, ...r) => { loops[name] = r; } : () => undefined; } }, say = HUD.say, banner = E.banner, mine = S.mode === 'room' ? [S.me] : PEOPLE;
-  S.redo = []; E.hold = true; for (const o of [FX, sfx, SND]) dumb(o); HUD.say = E.banner = () => {}; was.push(() => { HUD.say = say; E.banner = banner; });
+  S.redo = []; S.wonOld = false; E.hold = true; for (const o of [FX, sfx, SND]) dumb(o); HUD.say = E.banner = () => {}; was.push(() => { HUD.say = say; E.banner = banner; });
   let ok = true; try { go(); $('ttCard').classList.remove('hidden'); const L = q.log.filter((e) => e[2] !== '_go'); let i = 0, last = 0, t = performance.now();
     while (S.T < q.T - 1e-4 || i < L.length) {
       while (i < L.length && L[i][1] <= S.T + 1e-4) { QUEUE.push([L[i][2], L[i][3]]); last = S.T; i++; } const to = i < L.length ? L[i][1] : q.T, dt = QUEUE.length ? 1 / 60 : Math.min(S.T - last < 1.5 ? 1 / 30 : 0.1, Math.max(1e-3, to - S.T));
@@ -384,7 +384,7 @@ async function relive(q, n) {
     if (ok) { S.T = q.T; S.left = q.left; G._ride.filter((r) => r.share).forEach((r, k) => { if (q.ride[k] && r.set) r.set(q.ride[k]); }); movers(); for (const w of PEOPLE) { const p = P[w]; p.pull = null; p.out = 0; FIG[w].visible(true); if (!p.held) { const a = q.at[w]; G.put(w, world(a, V3()), a.a + turnOf(a.o)); } } zones(); if (TURN.on) TURN.update(0); }
   } catch (e) { ok = false; console.warn('relive', e); }
   for (const f of was) f(); if (S.n !== n) return; E.hold = HOLD; if (S.err) ok = false; const more = S.redo || []; S.redo = null; if (!ok) { console.warn('relive: from the beginning'); if (S.mode === 'room' && !NET.host) { S.phase = 'build'; NET.send({ t: 'no' }); } else open(S.at); return; }
-  for (const k in loops) SND.loop(k, ...loops[k]); LOG = q.log.map(([i, T, n, d]) => ({ i, T, n, d })); if (S.mode === 'room' && !NET.host) seen = q.i; else { seq = q.i; S.rid = q.r; } S.built = n; for (const m of more) heard(m); if (S.mode === 'solo') S.active = q.active; layout(); cut(); for (const w of mine) FIG[w].cut(); for (const g of G._gates) g._again(); HUD.points(S.points, S.level.stars); HUD.time(S.left); E.draw(); settle(); $('ttCard').classList.add('hidden'); if (S.mode === 'room') NET.send({ t: 'rd', n }); G.big('GO!', '', 900); if (host()) for (const z of gone) if (z.t > lastT + 0.25) run(z.f);   /* (what the host was just about to do when his page went: nothing in the list says that it was done) */ }
+  for (const k in loops) SND.loop(k, ...loops[k]); LOG = q.log.map(([i, T, n, d]) => ({ i, T, n, d })); if (S.mode === 'room' && !NET.host) seen = q.i; else { seq = q.i; S.rid = q.r; } S.built = n; for (const m of more) heard(m); if (S.mode === 'solo') S.active = q.active; layout(); cut(); for (const w of mine) FIG[w].cut(); for (const g of G._gates) g._again(); HUD.points(S.points, S.level.stars); HUD.time(S.left); E.draw(); settle(); $('ttCard').classList.add('hidden'); if (S.mode === 'room') NET.send({ t: 'rd', n }); G.big('GO!', '', 900); if (host()) for (const z of gone) if (z.t > lastT + 0.25) run(z.f);   /* (what the host was just about to do when his page went: nothing in the list says that it was done) */ if (S.wonOld) { S.wonOld = false; G.win(); }   /* (won in the second in which the page was loaded anew) */ }
 
 function finish(won) { if (S.end || S.phase !== 'play') return; S.end = true; const bonus = won ? Math.round(S.left) * 2 : 0; emit('_end', { won, bonus, pts: S.points + bonus, left: Math.round(S.left), again: !!store.get(SAVE.ends, {})[S.at] }); }
 function ending(d) { OWN.clear();
@@ -457,7 +457,7 @@ function straight(p, x, z, d) { const L = Math.hypot(x, z) || 1; let y = p.pos.y
 function helps(dt) {
   const w = S.active, o = other(w), it = P[w].carry, p = P[o]; if (!it || it.weight < 2 || it.up || HELP.it !== it || HELP.who !== o) { if (HELP.on) { BOT[HELP.who] = []; if (it && it.up) HUD.nudge(w, false); } HELP.on = HELP.no = false; HELP.t = 0; HELP.who = o; HELP.it = it && it.weight > 1 && !it.up ? it : null; if (!HELP.it) return; }
   HELP.t += dt; if (HELP.t < 0.8 || HELP.no) return; if (HELP.on) { if (!(BOT[o] || []).length) { HELP.on = false; HELP.no = true; HUD.nudge(w, true); } return; } if ((BOT[o] || []).length || p.out) return;
-  const dx = it.pos.x - p.pos.x, dz = it.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (p.carry || p.pull || p.held || p.frozen || TURN.on || d > 18 || !straight(p, dx, dz, d - it.r)) { HELP.no = true; HUD.nudge(w, true); return; }
+  const dx = it.pos.x - p.pos.x, dz = it.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (p.carry || p.pull || p.held || p.frozen || d > 18 || !straight(p, dx, dz, d - it.r)) { HELP.no = true; HUD.nudge(w, true); return; }
   HELP.on = true; HUD.say(w, `{${o}} is coming!`, 1600); BOT[o] = [{ to() { const q = P[w].pos, e = Math.hypot(it.pos.x - q.x, it.pos.z - q.z) || 1; return { x: it.pos.x + (it.pos.x - q.x) / e * (it.r + 0.35), z: it.pos.z + (it.pos.z - q.z) / e * (it.r + 0.35) }; }, near: 0.35, max: 8, grab: true, wait: 0.4 }];
 }
 function swap() { if (S.mode !== 'solo' || S.phase !== 'play') return; const from = v4.copy(VIEWS[0].at), w = S.active = other(S.active); sfx.click(); layout(); const v = VIEWS[0]; v.from.copy(from); v.glide = 1; v.y = P[w].pos.y; HUD.nudge('a', false); HUD.nudge('b', false); P[other(w)].want.x = P[other(w)].want.z = 0; }

@@ -15,6 +15,7 @@ export function makeAlone(T, o = {}) {
     const K = D.k ?? (D.t ? `${D.r}.${D.n}` : null); if (K != null && K !== k) { k = K; pause += o.read ?? 3; out.log.push(`${G.T.toFixed(0)} s: order ${k}, ${S.points} points`); } if (S.asked > asked || G._gates.filter((g) => g.state === 'ask' && !g.away).length > (tick.g || 0)) pause += o.choose ?? 4; asked = S.asked; tick.g = G._gates.filter((g) => g.state === 'ask' && !g.away).length;
     if (pause > 0) { pause -= 0.1; if (fed) { real(fed.w, []); fed = null; } return; }
     const s = Q[w][0]; if (!s) { if (Q[n].length) change(); return; }
+    if (!s.did && !fed && s.grab && s.until && s.until()) { Q[w].shift(); return; }   // (the partner came and lifted it by himself: a second GRAB would put it down again)
     if (!s.did && !fed) { const c = { ...s }; delete c.until; real(w, [c]); fed = { w, s }; wait = 0; }
     if (fed && G.botDone) { s.did = true; fed = null; }
     if (s.did) { if (!s.until || s.until()) { Q[w].shift(); wait = 0; return; } }

@@ -3,8 +3,8 @@ A friendly giant who sits on his bench and sleeps, a lamp shade on his head, and
 
 | file | what |
 |---|---|
-| `tinyteam2/models/giant.glb` | all pieces, near and far form (613 KB). The giant has a third form for Low (`-low`) |
-| `tinyteam2/models/giant.json` | per piece: tris, min, max, tint, kids, moves, hold, walk, what. Also `poses`, `walk` (41 surfaces on him) and `spots` (jelly places on the soles, the place of the cord) |
+| `shared/future/models/giant.glb` (moved on 24 Dec 2026) | all pieces, near and far form (613 KB). The giant has a third form for Low (`-low`) |
+| `shared/future/models/giant.json` | per piece: tris, min, max, tint, kids, moves, hold, walk, what. Also `poses`, `walk` (41 surfaces on him) and `spots` (jelly places on the soles, the place of the cord) |
 | `blender/tf-c/planet6/giant.js` | `makeGiant`, `makeCord`, `jellyBeat`, `boned`. For `shared/future/`: needs only THREE, a kit from kit.js and the json |
 | `blender/tf-c/planet6/gw_scenes.js` | an example (`layout`): bench, tools, jelly on all ledges, cord. To copy from, not a finished level |
 | `blender/tf-c/planet6/look.html` | the test page behind all pictures (`?low=1` = Low) |
@@ -17,7 +17,7 @@ Colours that mean something: **light matt green = here one stands or walks, yell
 ## The giant
 ```js
 import { makeKit } from './kit.js'; import { makeGiant, makeCord, jellyBeat } from './giant.js'; import { lowForms } from './zip.js';
-const g = await loader.loadAsync('./models/giant.glb'), J = await (await fetch('./models/giant.json')).json();
+const g = await loader.loadAsync('/shared/future/models/giant.glb'), J = await (await fetch('/shared/future/models/giant.json')).json();
 if (low) lowForms(g.scene);                                       // before makeKit
 const K = makeKit(g.scene, { low }), G = makeGiant({ THREE, K, J, low });  scene.add(G.root);
 G.update(dt, lenses);  K.update(dt, places, lenses);              // every picture, in this order. lenses = one or two

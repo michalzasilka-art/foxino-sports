@@ -7,7 +7,7 @@
 //      64 .. 86    the bell; pieces 5 (right half) and 6 (left half) at the same time; the ropes (72)      gate 90
 //      99 .. 114   the big parcel for two, the puzzle
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { loadKit } from '/shared/future/kit.js?v=1';
+import { loadKit } from '/shared/future/kit.js?v=2';
 import { makeFold } from '/shared/future/fold.js?v=2';
 const PI = Math.PI, here = (f) => new URL(f, import.meta.url).href;
 export const CARD = 0xdc9c5f, TINTS = [0xe2a869, 0xd39355, 0xe9b87f, 0xc98a50, 0xd8a06a], COL = { green: 0x2fae62, orange: 0xff8a1e, purple: 0x7d55e0, yellow: 0xffd21c, pink: 0xff6fb0 };

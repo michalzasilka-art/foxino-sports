@@ -8,9 +8,9 @@
 // The place and the track: railland.js. The test player: tests/bot-p4.js. The state is worked out on both devices; what somebody decides comes as an event, the host's train corrects the other one twice a second.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { THEMES, rng, pic, ready } from '../words.js?v=8';
-import { FACE } from '../ui.js?v=12';
-import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=3';
-import { makeFilms } from './railfilm.js?v=3';
+import { FACE } from '../ui.js?v=13';
+import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=4';
+import { makeFilms } from './railfilm.js?v=4';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 
 const WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, LEN = 3.42, TAIL = 2 * LEN, BACK = -PI / 2, Z0 = { x: 0, y: 0 }, _o = V(), _d = V(), _t = { p: V(), q: new THREE.Quaternion() };
@@ -132,11 +132,11 @@ export default {
     G.on('go', ({ code }) => { if (D.step !== 2 && D.step !== 5) return; const one = D.step === 2, off = () => { if (one) G.big('HERE WE GO!', '', 1200); G.snd.play('whistle'); }; D.tb.s = D.tr.s - TAIL; if (one) D.step = 3; else { D.step = 6; for (const p of D.points.tail) p.to = 0; } if (code) { TOLD = true; D.code = G.T + CODE + 1.2; D.tr.wait = CODE; G.after(CODE, off); } else off(); });
     G.on('stop', ({ n }) => { if (n === 2 && D.step === 3) D.step = 4; else if (n === 3 && D.step === 6) { D.step = 7; D.arms.state = 'go'; } else return; for (const w of WHO) this.off(G, D, w, n); });
     G.on('sneeze', () => { if (D.sneezed) return; D.sneezed = true; D.gecko.sneeze(() => { D.apart = true; D.still = G.T + 1.4; D.tr.v = 12; D.tb.v = Math.min(D.tb.v, 2); G.snd.play('horn'); G.sfx.pop(); G.big('ACHOO!', '', 900); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.5); }); });
-    G.on('join', () => { if (!D.apart) return; D.apart = false; D.joined = true; D.tr.s = D.S.three; D.tr.v = D.tb.v = 0; D.tb.s = D.tr.s + D.more - TAIL; G.points(100, G.P.b.pos); G.snd.play('win'); G.big('TOGETHER AGAIN!', '', 1300); D.happy = 2; if (G.host) G.after(1.2, () => G.emit('stop', { n: 3 })); });
+    G.on('join', () => { if (!D.apart) return; D.apart = false; D.joined = true; D.tr.s = D.S.three; D.tr.v = D.tb.v = 0; D.tb.s = D.tr.s + D.more - TAIL; G.points(100, G.P.b.pos); G.snd.play('win'); G.big('TOGETHER AGAIN!', '', 1300); D.happy = 2; G.hostAfter(1.2, () => G.emit('stop', { n: 3 }));   /* (not lost when the host's page is loaded anew just now) */ });
     G.on('back', ({ n }) => { const c = D.ch[n]; if (c.state !== 'wrong') return; G.lose(5, c.F[0].at); G.snd.play('bump'); G.sfx.aww(); G.say('ab', 'The wrong way! Back!', 1500); c.state = 'back'; D.tr.v = -2; });
     G.on('tp', (q) => { if (G.host) return; for (const [t, s, v] of [[D.tr, q.s, q.v], [D.tb, q.b, q.u]]) { const e = s + v * 0.1 - t.s; if (Math.abs(e) > 6) { t.s = s; t.v = v; } else t.fix = e; } });
     G.on('try', ({ why }) => { if (D.step !== 8) return; D.runBack = true; D.tr.v = Math.min(D.tr.v, 3); D.fear = 1.6; G.sfx.aww(); G.say('ab', why === 'v' ? 'Too slow! {B}, full speed!' : 'It is afraid! {A}, light, please!', 2200); });
-    G.on('jump', () => { if (D.step !== 8) return; D.step = 9; G.points(100, G.P.a.pos); G.snd.play('whistle', 3); G.big('JUMP!', '', 900); G.after(0.45, () => G.win()); });
+    G.on('jump', () => { if (D.step !== 8) return; D.step = 9; G.points(100, G.P.a.pos); G.snd.play('whistle', 3); G.big('JUMP!', '', 900); G.hostAfter(0.45, () => G.win()); });
   },
   // a sentence with a hole and two words for it
   gapQ(G) { const q = G._question(); if (!q) return { before: 'The gecko ', after: ' green.', right: 'is', w: ['is', 'are'], ok: 0 }; const other = q.words.map((x) => x.text).filter((t, i) => i !== q.correct), ok = Math.random() < 0.5 ? 0 : 1, w = [other[0], other[0]]; w[ok] = q.words[q.correct].text; return { before: q.before, after: q.after, right: q.right, w, ok, q }; },
@@ -274,9 +274,10 @@ export default {
       else if (c && c.kind === 'words') { set('a', [`${pics(c.q.ways[c.right].words)}<br>What are they? Say it to ${N.b}!`, 'YOU HAVE THE PICTURES']); set('b', [col((i) => `<b>${caps(c.q.ways[i].theme)}</b>`), SAY('a')]); }
       else if (c) { set(c.r, [`${esc(c.q.before)}<u></u>${esc(c.q.after)}`, `READ IT TO ${caps(N[G.other(c.r)])}`]); set(G.other(c.r), [col((i) => `<b>${esc(c.q.w[i])}</b>`), c.r === 'a' ? SAY('a') : `LISTEN TO ${caps(N.b)}: SHINE AT THE RIGHT ONE`]); }
       else if (D.step === 3) { set('a', null, ['◀ ▶ Shine at the small lights!']); set('b', null, ['▲ fast · ▼ brake. Wait at the pink bar!']); } else if (D.apart) { set('a', null, [`Wait for ${N.b}. ◀ ▶ shine!`]); set('b', null, ['▲ Catch your friends!']); } }
-    else if (D.step === 7 && D.arms.state === 'turn') { const A = D.arms; set('a', [`${pics(A.q.ways[A.right].words, 30)}<br>What are they? Say it to ${N.b}!`, 'YOU HAVE THE PICTURES']); set('b', ['Find the word on the signs. Say: the first, the second or the third!', `LISTEN TO ${caps(N.a)}`]); for (const w of WHO) set(w, null, [A.hold.a && A.hold.b ? '▲ ▼ Push together. Let go at the right rail!' : A.hold[w] ? 'Wait for your partner.' : 'Take the wheel: <b>GRAB</b>']); }
+    else if (D.step === 7 && D.arms.state === 'turn') { const A = D.arms; set('a', [`${pics(A.q.ways[A.right].words, 30)}<br>What are they? Say it to ${N.b}!`, 'YOU HAVE THE PICTURES']); set('b', ['Which sign is it? Say: the first, the second or the third!', `LISTEN TO ${caps(N.a)}`]); for (const w of WHO) set(w, null, [A.hold.a && A.hold.b ? '▲ ▼ Push together. Let go at the right rail!' : A.hold[w] ? 'Wait for your partner.' : 'Take the wheel: <b>GRAB</b>']); }
     else if (D.step === 8) { set('a', null, ['▲ Hold it! Light for the jump!']); set('b', null, ['▲ Hold it! Full speed!']); }
     for (const w of WHO) { this.put(G, D, w, 'gate', C[w][0]); this.put(G, D, w, 'tell', C[w][1]); } G.quiet = !!(C.a[0] || C.b[0]) && D.step !== 4;
+    for (const w of WHO) { const r = D.pinRows[D.step]; G.slim(w, r ? r.w === w && Math.abs(G.P[w].pos.z - r.z) < 6 : w === 'b' && D.step === 7 && D.arms.hold.b); }   // (a phone: he stands before the words, the card makes room)
   },
 
   // ---------- both lenses: ahead along the rail on the ride, to what matters at the stops

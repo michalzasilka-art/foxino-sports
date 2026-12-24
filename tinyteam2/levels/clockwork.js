@@ -6,7 +6,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { loadKit, makeKit } from '/shared/future/kit.js?v=1';
+import { loadKit, makeKit } from '/shared/future/kit.js?v=2';
 import { makeFold } from '/shared/future/fold.js?v=2';
 import { grump } from '/shared/future/grump.js?v=1';
 import { makeSide } from './clockside.js?v=1';
