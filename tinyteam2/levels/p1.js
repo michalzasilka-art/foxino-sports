@@ -23,6 +23,7 @@ const THINGS = { c: ['cup', 'spoon', 'egg', 'egg', 'toast', 'apple'], l: ['plate
 
 export default {
   id: 'l1', name: 'SPACE DINER', room: 'space', sky: ['diner1', { turn: 180 }], area: { x: -32, z: -24, w: 64, d: 64 }, time: 240, stars: [250, 550, 850], how: 'Food has no weight here! One reads the order, the other one sees the food. Throw it to the tray!',
+  joke: { a: 'juggle', b: 'pancake' },   // (what he does while he waits: shared/future/jokes.js)
   powers: { a: { id: 'glove', name: 'GLOVE', icon: GLOVE }, b: { id: 'pad', name: 'PAD', icon: PAD } }, at: P0.start,
   load: (G) => Promise.all([ready(), load(G), loadAlive(G, FUTURE)]),
   build(G) {
