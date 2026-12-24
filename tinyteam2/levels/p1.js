@@ -95,7 +95,7 @@ export default {
   },
   // … and what is new with each order of the first visit
   more(G, k) {
-    const D = G.data, two = G.mode !== 'solo'; if (k === 1) { D.calm = false; G._pause(false); } if (k === 2 && two) G.big('NEW!', 'A game at the golden bell', 1500);
+    const D = G.data, two = G.mode !== 'solo'; if (k === 1) { D.calm = false; G._pause(false); } if (k === 2) G.big('NEW!', 'One box after the other', 1700);
     if (k === 3) { D.peas.I.visible = true; D.gb.asked = false; G.big('NEW!', 'The kitchen: doors with words', 1500); }
     if (k === 4) { D.gr.asked = false; D.lost.show(true); G.HUD.powers(this.powers); G.big('NEW!', two ? '{A}: GLOVE   {B}: PAD' : 'Your GLOVE pulls boxes', 1700); }
   },

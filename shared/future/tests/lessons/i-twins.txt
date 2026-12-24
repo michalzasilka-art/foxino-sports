@@ -1,0 +1,16 @@
+# Words that look the same
+big
+large
+huge
+small
+little
+sofa
+couch
+happy
+glad
+bike
+bicycle
+The elephant is [big].
+We sit on the [sofa].
+My brother has a new [bike].
+The mouse is very [small].
