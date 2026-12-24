@@ -16,7 +16,7 @@ import { makeGuide } from '/shared/future/guide.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeLife } from './zipalive.js?v=5';
 import { makeFilms } from './zipfilm.js?v=7';
-import { teach2 } from './p2teach.js?v=2';
+import { teach2 } from './p2teach.js?v=3';
 import { makeAlone } from './p2alone.js?v=2';
 import { makeLazy, tipGate } from '/shared/future/mate.js?v=2';
 const P2low = (G, w) => G.P[w].pos.y < 4.7 && G.P[w].pos.z < 57.5 && G.P[w].pos.z > 46.5;
