@@ -2,7 +2,7 @@
 //   D.film = makeFilms(G, D, SP)    .first()    .tick(rdt)    .air(on, cam) = the lens is above the water: evening sky, the sea from above, no haze    .end = the film for G.film
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeEnd, friends, rings } from '../ends.js?v=13';
-import { LOOK, P5 } from './sealand.js?v=2';
+import { LOOK, P5 } from './sealand.js?v=3';
 const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, PI = Math.PI, WHO = ['a', 'b'], FAR = 900, FAST = /[?&]fast=1/.test(location.search), FILM = /[?&]film/.test(location.search); let SEEN = false;
 export const ROOF = 26;
 const part = (g, k) => { let r = null; g.traverse((q) => { if (!r && q.name === k) r = q; }); return r || new THREE.Group(); };

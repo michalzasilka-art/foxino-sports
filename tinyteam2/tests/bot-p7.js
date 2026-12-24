@@ -3,7 +3,7 @@
 //   B.step(seconds)  or  await B.run(seconds, TWO.step)      B.log = what happened
 //   hand = 0.25: a hand on keys (all or nothing) that sees everything a quarter of a second late
 //   wrong = how often a wrong ring or word · slow = seconds a child thinks before every new job · bips / duel: 1 = they also free the lost Bips, ring the bell · wild = 0..1 how badly they steer (0.3 = like two who do not talk)
-import { P7 } from '../levels/canyonland.js?v=2';
+import { P7 } from '../levels/canyonland.js?v=3';
 const A1 = P7.one, B2 = P7.two;
 export function makeBot(PAGES, o = {}) {
   const A = PAGES.a, G = A.G, D = (w = 'a') => PAGES[w].G.data, log = [], job = { a: null, b: null }, me = (w) => PAGES[w].P[w], at = (w) => me(w).pos, idle = (w) => !PAGES[w].busyBot(w), say = (t) => log.push(`${G.T.toFixed(1)} ${t}`), S = { a: 1, b: -1 }, no = () => Math.random() < (o.wrong || 0);
@@ -21,7 +21,7 @@ export function makeBot(PAGES, o = {}) {
     const d = D(), T = G.T; if (!G.playing) return; const F = d.F, one = d.one, two = d.two, stop = (n) => { for (const w of ['a', 'b']) if (job[w] !== n) { PAGES[w].G.bot(w, []); job[w] = n; } };
     if (F.mode === 'board' || F.mode === 'land') return stop('sit');
     if (F.mode === 'fly') {   // each steers his own axis
-      const Q = d.ride.A; if (Q.state === 'ask' && asked !== Q.q) { asked = Q.q; const ok = Q.q.correct; plan = { l: no() ? [(ok + 1) % 3, ok] : [ok], t: T + (o.slow || 0) * 1.6 + 0.6 }; say('ring ' + plan.l.join()); } if (Q.state === 'ask' && plan.l.length > 1 && Q.shut[plan.l[0]]) plan.l.shift();
+      const Q = d.ride.A; if (Q.state === 'ask' && asked !== Q.q) { asked = Q.q; const ok = Q.q.correct; plan = { l: no() ? [(ok + 1) % Q.q.words.length, ok] : [ok], t: T + (o.slow || 0) * 1.6 + 0.6 }; say('ring ' + plan.l.join()); } if (Q.state === 'ask' && plan.l.length > 1 && Q.shut[plan.l[0]]) plan.l.shift();
       for (const w of ['a', 'b']) if (job[w] !== 'fly') set(w, [{ near: -1, max: 400, until: () => D(w).F.mode !== 'fly', to: () => { const g = D(w), f = g.F, t = next(w), v = PAGES[w].CAMS[w].yaw, c = Math.cos(v), s = Math.sin(v), p = at(w), x = f.xw === w; let k = x ? (f.x - t[0]) * 0.22 : (t[1] - f.y) * 0.24; if (o.hand) { const e = x ? f.x - t[0] : t[1] - f.y, l = hist[w]; l.push([G.T, e]); while (l.length > 1 && l[1][0] <= G.T - o.hand) l.shift(); k = Math.abs(l[0][1]) > 1.1 ? Math.sign(l[0][1]) * 2 : 0; } if (x && f.leg === 2 && !o.flip) k *= Math.sign(f.mirror ?? 1) || 1; if (o.wild) k += o.wild * 1.4 * Math.sin(G.T * (x ? 1.9 : 2.3) + (x ? 0 : 2)); k = Math.max(-1, Math.min(1, k)) * 0.52; if (Math.abs(k) < 1e-3) k = 1e-3; /* (exactly nothing would be 0 / 0) */ return x ? { x: p.x - c * k, z: p.z + s * k } : { x: p.x + s * k, z: p.z + c * k }; } }], 'fly', 1); return; }
     if (d.step >= 7) return stop('end'); for (const w of ['a', 'b']) if (['fly', 'sit'].includes(job[w])) { PAGES[w].G.bot(w, []); job[w] = ''; }
     if (d.duel.on) { for (const w of ['a', 'b']) if (idle(w) && d.duel.run) { const p = at(w), c = d.bugs.L.slice().sort((x, y) => Math.hypot(x.x - p.x, x.z - p.z) - Math.hypot(y.x - p.x, y.z - p.z))[0]; if (c) set(w, [go(w, c.x, c.z, { max: 1.2, near: 0.3 })], 'light', 1); } return; }
@@ -34,7 +34,7 @@ export function makeBot(PAGES, o = {}) {
       if (one.n >= 2) { if (o.duel && !dueled) { if (d.duel.done) dueled = true; else { for (const w of ['a', 'b']) to(w, o1.x + A1.bell[0] - 0.6 + S[w] * 0.5, o1.z + A1.bell[1] + 0.6, 'bell', { near: 0.35 }); return; } } if (bip(2)) return; return aboard({ x: o1.x, z: o1.z + A1.wait }); }
       if (!one.dark) { if (bip(1)) return; to('b', d.one.sw.v.x, d.one.sw.v.z, 'switch', { near: 0.3 }); return; }
       const r = one.R[one.n]; if (!one.lan[r.w]) { const l = one.L[r.w].position; to(r.w, l.x, l.z, 'lantern', { near: 0.6 }); return; }
-      if (!r.done) { if (idle(r.w)) { const wr = no(), i = wr ? r.P.findIndex((p) => p.i !== r.k && !p.shut) : r.k, p = r.P[i < 0 ? r.k : i]; if (!(p === r.P[r.k] && near(r.w, p.v, 0.5))) set(r.w, [go(r.w, p.v.x, p.v.z, { near: 0.25 }), { wait: 1.1 }], 'post ' + p.i); } return; }
+      if (!r.done) { if (idle(r.w)) { const wr = no(), i = wr ? r.P.findIndex((p) => p.i !== r.k && !p.shut && !p.none) : r.k, p = r.P[i < 0 ? r.k : i]; if (!(p === r.P[r.k] && near(r.w, p.v, 0.5))) set(r.w, [go(r.w, p.v.x, p.v.z, { near: 0.25 }), { wait: 1.1 }], 'post ' + p.i); } return; }
       { const w = r.o, k = r.w === 'a' ? 1 : 1; if (idle(w) && G.T > r.t + 1.2) set(w, at(w).z > o1.z + A1.b[0] ? [{ wait: 0.3 }] : [go(w, o1.x + r.lane, o1.z + 7.6, { near: 0.4 }), go(w, o1.x + r.lane, o1.z + A1.lane, { near: 0.5 }), go(w, o1.x + r.lane, o1.z + A1.b[0] + 1.6)], 'over her back'); return; } }
     if (d.step === 6) {
       const z = (w) => at(w).z - o2.z, y = (w) => at(w).y - o2.y;

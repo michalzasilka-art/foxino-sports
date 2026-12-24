@@ -6,7 +6,7 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { loadKit, makeKit } from '/shared/future/kit.js?v=2';
 import { lowForms } from '/shared/future/zip.js?v=1';
-import * as LOOK from './sealook.js?v=1';
+import * as LOOK from './sealook.js?v=2';
 import { land } from './seareef.js?v=1';
 export const TINT = { coral: 0xff8a76, sun: 0xffbe52, violet: 0xa080f2, rose: 0xf9a2bc, green: 0x2fae86, whale: 0x3c63dc, sand: 0xf0b478 }, STRONG = 0xff8a76, WAY = 0xffc24a, USE = 0x2fd8d0;
 export const P5 = {
