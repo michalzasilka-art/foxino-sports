@@ -9,7 +9,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeStage } from '/sports/toy/toystage.js?v=2';
 import { toyWorld } from '/sports/toy/toykit.js?v=4';
 import { ROOMS } from './rooms.js?v=3';
-import { makeInput } from './input.js?v=3';
+import { makeInput } from './input.js?v=4';
 import { makeMap, LEVELS } from './map.js?v=13';
 const Q = new URLSearchParams(location.search), E = makeStage({ shadow: 26, far: 400 }), W = toyWorld(E, 'tt-kitchen', { fog: ROOMS.map.fog }), I = makeInput(document.body), log = (window.LOG = []);
 const deal = (n) => { const s = {}; for (const l of LEVELS) { const k = Math.min(3, n); if (k > 0) s[l.id] = k; n -= k; } return s; };
