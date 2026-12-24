@@ -3,15 +3,16 @@
 const ALL = [
   { id: 'l1', file: './levels/p1.js?v=69', name: 'SPACE DINER', need: 0, live: true },
   { id: 'l2', file: './levels/p2.js?v=4', name: 'HOT & COLD', need: 0, live: true },   // (23 Dec 2026, Michal: "publish first 2 levels": both are open from the start; the stars count from level 3 on)
-  { id: 'l3', file: './levels/l3.js?v=11', name: 'WHERE IS IT?', need: 3 },
+  { id: 'l3', file: './levels/p3.js?v=1', name: 'CARGO MOON', need: 0, live: true },
   { id: 'l4', file: './levels/l4.js?v=11', name: 'TOY TRAIN', need: 5 },
   { id: 'l5', file: './levels/p5.js?v=1', name: 'BUBBLE OCEAN', need: 7, live: false },
   { id: 'l6', file: './levels/l6.js?v=13', name: 'GLUE AND WIND', need: 9 },
   { id: 'l7', file: './levels/l7.js?v=11', name: 'PAPER PLANE', need: 12 },
   { id: 'l8', file: './levels/l8.js?v=9', name: 'THE GRUMPY CLOCK', need: 14 },
   { id: 'test', file: './levels/test.js?v=2', name: 'TEST ROOM', need: 0, test: true },
+  { id: 'grey', file: './levels/grey.js?v=1', name: 'GREY ROOM', need: 0, test: true },   // (the engine, Coder 2)
   { id: 'alive', file: './levels/alive.js?v=26', name: 'ALIVE', need: 0, test: true },   // (the grey room of alive.js, Coder 4)
 ];
 const Q = new URLSearchParams(location.search), DEV = Q.get('live') !== '1' && (Q.get('all') === '1' || /^(localhost|127\.|\[::1\])/.test(location.hostname));
 export const LEVELS = ALL.filter((l) => l.live || DEV);
-export const MAPFILE = './map.js?v=10';   // (the van map: public since v216; an empty text = the plain list)
+export const MAPFILE = './map.js?v=11';   // (the van map: public since v216; an empty text = the plain list)

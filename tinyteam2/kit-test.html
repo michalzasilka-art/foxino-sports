@@ -7,7 +7,7 @@
 <body><canvas id="gl"></canvas>
 <script type="module">
 import * as THREE from '/penalty/lib/three.module.min.js'; import { makeStage } from '/sports/toy/toystage.js?v=2'; import { makeBlobs } from '/sports/toy/toykit.js?v=4'; import { makeFigures } from '/shared/future/figs.js?v=1';
-import { makeDay, dress, WAY } from '/shared/future/future.js?v=1'; import { loadKit, shape } from '/shared/future/kit.js?v=1'; import { makeDrift } from '/shared/future/drift.js?v=1'; import './days.js?v=1';
+import { makeDay, dress, WAY } from '/shared/future/future.js?v=1'; import { loadKit, shape } from '/shared/future/kit.js?v=1'; import { makeDrift } from '/shared/future/drift.js?v=1'; import './days.js?v=2';
 const Q = new URLSearchParams(location.search), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), err = []; addEventListener('error', (e) => err.push(e.message)); addEventListener('unhandledrejection', (e) => err.push(String(e.reason)));
 const E = makeStage({ shadow: 17, far: 340, fov: 44 }), low = E.low, S = E.scene, F2 = window.F2 = { E, err, THREE, low };
 const DAY = makeDay(E, { low }); DAY.open(Q.get('day') || 'diner' + (Q.get('light') || 1), { turn: +(Q.get('turn') ?? 180), ...(Q.has('planet') ? { planet: Q.get('planet').split(',').map(Number) } : {}) });

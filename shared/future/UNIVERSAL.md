@@ -86,6 +86,10 @@ Nothing else glows in these three. On the page: white glass = read this, dark gl
 | `zip.js`, `fold.js` | two halves of the ground that a slider closes; a floor that folds up along its middle, so each player's wall is his floor |
 | `sealight.js`, `bubbles.js` | light painted under water (a creeping net, the bright roof of the water, rays that swing); bubbles in one drawing, from a crumb of air to one that holds a figure |
 | `song.js` | a small orchestra of five notes that fit in every order: pipes, a deep voice that answers, a funny wrong one, a chord at the end |
+| `turned.js` | a world whose halves are turned in the picture (folding sheet, somebody under the floor): lens, figures, things, shadows |
+| `flip.js` | a floor with two sides: one on top, the other on the underside, each upright in his own picture |
+| `ride.js` | ground that belongs to a moving thing (the back of a whale, a boat, a hand): one stands, jumps and carries on it as on the ground, also over the net |
+| `handsign.js` | the small hand over the thing GRAB would take |
 | `wide.js` | the great moment: one wide lens for both |
 | `guide.js` | arrows of light to the next thing to do |
 | `space.js`, `drift.js`, `pieces.js` + `models/van.glb`, `nest.glb` | van, mother whale, rings, stars, post boxes; clouds and stones; big models that lie far away |

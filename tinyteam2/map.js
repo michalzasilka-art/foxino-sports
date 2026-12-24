@@ -12,7 +12,7 @@ import { USE, WAY, PEARL, SMOKE, STEEL, material, LIGHT } from '/shared/future/f
 import { CSS as GLASS } from '/shared/future/glass.js?v=1';
 import { makeClay } from '/shared/future/forms.js?v=1';
 import { loadPlanets } from './planets.js?v=1';
-import './days.js?v=1';
+import './days.js?v=2';
 import { makeDrift } from '/shared/future/drift.js?v=1';
 import { makeJets } from '/shared/future/jets.js?v=1';
 import { makeBips, COLOURS as SUITS } from '/shared/future/bips.js?v=1';

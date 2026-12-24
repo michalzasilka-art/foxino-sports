@@ -39,7 +39,7 @@ def hump(i, segs=(13, 9, 13)):
 
 
 def body(q=1, bev=0.26, n=24):
-    segs = (13, 9, 13) if q else (8, 6, 8); n = n if q else 12; s = Part(60)
+    segs = (13, 9, 13) if q else (6, 4, 6); n = n if q else 8; s = Part(60)
     rows = [(bev, -HZ), (bev * 0.29, -HZ + bev * 0.29), (0, -HZ + bev), (0, HZ - 0.16), (0.16, HZ)] if q else [(0.12, -HZ), (0, -HZ + 0.12), (0, HZ)]
     L = [s.add(front(hump(i, segs), z)) for i, z in rows]
     for i in range(len(rows) - 1): s.strip(L[i], L[i + 1], ("shell", "shell", "colour", "shell")[i] if q else ("shell", "colour")[i], False)
@@ -55,7 +55,7 @@ def doorway(cx, q=1, n=24):
     """dark ring with the line of light in front, sleeve through the machine, a plainer ring behind"""
     if q: P = [(1.225, -HZ + 0.01, "dark", 0.75), (1.14, -HZ - 0.10, "glow", 1), (1.06, -HZ - 0.07, "metal", 1), (1.0, -HZ - 0.03, "dark", 0.8), (1.0, HZ + 0.03, "glow", 1), (1.09, HZ + 0.05, "dark", 1), (1.17, HZ - 0.01, None, 0.8)]
     else: P = [(1.17, -HZ - 0.02, "glow", 1), (1.0, -HZ - 0.03, "dark", 0.8), (1.0, HZ + 0.03, "glow", 1), (1.14, HZ + 0.02, None, 1)]
-    s = Part(70); L = [s.add([(x, y, z) for x, y in arch(r, n if q else 12)], a) for r, z, _, a in P]; u = 0
+    s = Part(70); L = [s.add([(x, y, z) for x, y in arch(r, n if q else 8)], a) for r, z, _, a in P]; u = 0
     for i, (_, _, m, _) in enumerate(P[:-1]): s.strip(L[i], L[i + 1], m, False)
     def c(p): d = np.array([p[0], p[1] - CY]); d = d / np.linalg.norm(d) * 1.12; return (d[0], CY + d[1], np.clip(p[2], -HZ + 0.03, HZ - 0.03))
     return turn_out(s, c).tf(t=(cx, 0, 0))
@@ -63,7 +63,7 @@ def doorway(cx, q=1, n=24):
 
 def lids(mat, q=1):
     """upper and lower lid. Shapes: closed (as it is) = a smiling line, 'open' = both are gone into the ring, 'squeeze' = pressed together, the line is bent the other way with small folds"""
-    n = 14 if q else 10; X = [math.cos(math.pi * i / n) for i in range(n + 1)]; ZF, ZB = -0.12, 0.06; low = 0.03
+    n = 14 if q else 6; X = [math.cos(math.pi * i / n) for i in range(n + 1)]; ZF, ZB = -0.12, 0.06; low = 0.03
     line = lambda x: 0.36 * (1 - x * x) - 0.20
     tight = lambda x: -0.06 + 0.10 * x * x + (0.045 * math.cos(x * 9.42) if q else 0)
     z = lambda x, y, z0, sg, b: z0 + sg * b * max(0.0, 1 - (math.hypot(x, y) / RL) ** 2) ** 0.62
@@ -86,6 +86,7 @@ def lids(mat, q=1):
                 if newell(np.array([s.V[i] for i in I]))[2] * sg < 0: s.F[k] = (I[::-1], m, t)
             s.F = s.F[:k0] + [f for f in s.F[k0:] if not flat0(f)]                        # (what lies flat on the floor, under the step)
             if sg < 0: E1 = C[-1]
+        if not q: out.append(s); continue                                                 # (far away nobody sees how thick a lid is)
         e0, e1 = E1, C[-1]; k0 = len(s.F); s.strip(e0, e1, "dark", False)                 # the edge of the lid, front to back
         for k in range(k0, len(s.F)):
             I, m, t = s.F[k]
@@ -97,9 +98,9 @@ def lids(mat, q=1):
 def stalk(i, x, q=1):
     """stalk (turns at its foot) > eye (turns about y, nods about x) > two lids (turn about x: 0 = wide open, 1 = shut for the upper one, see KIT.md)"""
     y0, y1 = 1.70, 2.40; r = 0.33
-    neck = lathe([(0.24, 0.0), (0.21, 0.10), (0.10, 0.15), (0.085, 0.30), (0.10, y1 - y0 - 0.2)] if q else [(0.2, 0), (0.09, 0.15), (0.09, 0.6)], 8 if q else 4, ["metal", "metal", "dark", "dark"] if q else "dark", [0.6, 1, 0.8, 0.8, 0.7] if q else 1.0)
-    ball = lathe([(0.0, r), (0.20, r * 0.8), (r, 0.06), (r * 0.97, -0.10), (0.27, -0.20)] if q else [(0, r), (r, 0), (0.27, -0.2)], 13 if q else 8, "shell", 1.0, 80).tf(rot("x", 90))
-    eye = [ball, lathe([(0.27, 0.19), (0.258, 0.245), (0.20, 0.268)] if q else [(0.27, 0.19), (0.2, 0.268)], 13 if q else 8, ["metal", "glow"] if q else "glow", 1.0, 60).tf(rot("x", -90)), lathe([(0.20, 0.268), (0.125, 0.32), (0, 0.34)] if q else [(0.2, 0.268), (0, 0.33)], 13 if q else 8, "dark", 1.0, 80).tf(rot("x", -90))]
+    neck = lathe([(0.24, 0.0), (0.21, 0.10), (0.10, 0.15), (0.085, 0.30), (0.10, y1 - y0 - 0.2)] if q else [(0.2, 0), (0.09, 0.15), (0.09, 0.6)], 8 if q else 3, ["metal", "metal", "dark", "dark"] if q else "dark", [0.6, 1, 0.8, 0.8, 0.7] if q else 1.0)
+    ball = lathe([(0.0, r), (0.20, r * 0.8), (r, 0.06), (r * 0.97, -0.10), (0.27, -0.20)] if q else [(0, r), (r, 0), (0.27, -0.2)], 13 if q else 6, "shell", 1.0, 80).tf(rot("x", 90))
+    eye = [ball, lathe([(0.27, 0.19), (0.258, 0.245), (0.20, 0.268)] if q else [(0.27, 0.19), (0.2, 0.268)], 13 if q else 6, ["metal", "glow"] if q else "glow", 1.0, 60).tf(rot("x", -90)), lathe([(0.20, 0.268), (0.125, 0.32), (0, 0.34)] if q else [(0.2, 0.268), (0, 0.33)], 13 if q else 6, "dark", 1.0, 80).tf(rot("x", -90))]
     if q: eye.append(lathe([(0.045, 0.0), (0.0, 0.006)], 6, "glow").tf(rot("x", -90)).tf(rot("x", 14)).tf(rot("y", 14)).tf(t=(0.072, 0.09, -0.330)))   # the spark in the eye
     def lid(a0, a1, m):
         s = Part(80); R = r * 1.2; k = 3 if q else 1; rows = []
@@ -125,7 +126,7 @@ def gate(q=1):
     pre = "gate" if q else "gate-far"; P = body(q); K = []
     for i, cx in enumerate(CX):
         P.append(doorway(cx, q)); u, l = lids(f"door-{i + 1}", q); K.append(Node(f"{pre}-door-{i + 1}", [], (cx, 0, 0), [Node(f"{pre}-door-{i + 1}-upper", [u]), Node(f"{pre}-door-{i + 1}-lower", [l])]))
-        s, f, b = sign_box(2.2, 0.82, 0.36, 3 if q else 2, 0.16, q=q); up = 0.62; foot = [lathe([(0.17, 0.0), (0.15, 0.24)], 8 if q else 4, "dark", [0.6, 0.8]).tf(k=(1.5, 1, 1))]
+        s, f, b = sign_box(2.2, 0.82, 0.36 if q else 0.30, 3 if q else 1, 0.16, q=q); up = 0.62; foot = [lathe([(0.17, 0.0), (0.15, 0.24)], 8 if q else 3, "dark", [0.6, 0.8]).tf(k=(1.5, 1, 1))]
         for x in (s, f, b): x.tf(t=(0, up, 0))
         K.append(Node(f"{pre}-sign-{i + 1}", [s] + foot, (cx, 2.52, 0), [Node(f"{pre}-word-{i + 1}", [f]), Node(f"{pre}-word-{i + 1}-back", [b])]))
         if q: P.append(lathe([(0.36, 2.40), (0.33, 2.50), (0.24, 2.545)], 12, "colour", [0.7, 1, 0.9], 60).tf(k=(1.4, 1, 1)).tf(t=(cx, 0, 0)))
