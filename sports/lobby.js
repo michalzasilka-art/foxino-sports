@@ -19,7 +19,7 @@ import { makePost, paintedSky } from './look.js?v=5';
 import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from './perf.js?v=4';
 import { WayPeer } from '/shared/future/waypeer.js?v=2';   // (24 Dec 2026, Michal: "I cannot join by the code to my friend": PeerJS's relays are gone, so two homes never met. The same words as PeerJS, but every way at once)
 import { mountQuality } from './quality-ui.js?v=5';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
-import { scoreGame, renderPodium } from './podium.js?v=8';   // (2026-11-30: the standings podium after every game)
+import { scoreGame, renderPodium, myFun, isFun } from './podium.js?v=9';   // (2026-11-30: the standings podium after every game)
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -257,7 +257,7 @@ function rejoin(code, n) { if (PT.friend || PT.byed || n > 8) { if (n > 8) toast
   if (n === 0) toast('Connection lost… reconnecting');
   libs().then(() => { if (PT.friend) return; closePeer(); PT.host = false; PT.code = code; const peer = new WayPeer(WAY()); PT.peer = peer;
     peer.on('error', () => { if (PT.peer === peer) { try { peer.destroy(); } catch (e) {} setTimeout(() => rejoin(code, n + 1), 3000); } });
-    peer.on('open', () => { const conn = peer.connect('fugio-party-' + code, { reliable: true }); PT.conn = conn; wire(conn); conn.on('open', () => conn.send({ t: 'hello', name: myName, kit: myKit() })); setTimeout(() => { if (!PT.friend && PT.peer === peer) { try { peer.destroy(); } catch (e) {} rejoin(code, n + 1); } }, 15000); }); }).catch(() => setTimeout(() => rejoin(code, n + 1), 3000)); }
+    peer.on('open', () => { const conn = peer.connect('fugio-party-' + code, { reliable: true }); PT.conn = conn; wire(conn); conn.on('open', () => conn.send({ t: 'hello', name: myName, fun: myFun(myName), kit: myKit() })); setTimeout(() => { if (!PT.friend && PT.peer === peer) { try { peer.destroy(); } catch (e) {} rejoin(code, n + 1); } }, 15000); }); }).catch(() => setTimeout(() => rejoin(code, n + 1), 3000)); }
 async function joinParty() { PT.byed = false;
   if (!readName()) { pErr('Type your name first.'); $('pName').focus(); return; }
   const code = $('pCode').value.replace(/\D/g, ''); if (code.length !== 6) { pErr("Type your friend's 6-number code."); return; }
@@ -269,7 +269,7 @@ async function joinParty() { PT.byed = false;
   peer.on('waiting', () => wait('Waiting for your friend. Is Foxino Sports open on the other phone?'));
   const back = (msg) => { if (PT.peer !== peer || PT.friend) return; pErr(msg); try { peer.destroy(); } catch (e) {} PT.peer = null; PT.conn = null; startMine(); };   /* (it did not work: my own code again) */
   peer.on('error', (e) => { if (e.type === 'peer-unavailable') wait(`Nobody there yet. Is Foxino Sports open on the other phone? Check the numbers: ${code.slice(0, 3)} ${code.slice(3)}`); else back('Connection problem. Try again.'); });   /* (never "wrong code": his phone may only sleep. We go on calling for 4 minutes) */
-  peer.on('open', () => { const conn = peer.connect('fugio-party-' + code, { reliable: true }); PT.conn = conn; wire(conn); conn.on('open', () => conn.send({ t: 'hello', name: myName, kit: myKit() })); setTimeout(() => { if (!asleep) back('Your friend did not answer. Try again.'); }, 32000); });
+  peer.on('open', () => { const conn = peer.connect('fugio-party-' + code, { reliable: true }); PT.conn = conn; wire(conn); conn.on('open', () => conn.send({ t: 'hello', name: myName, fun: myFun(myName), kit: myKit() })); setTimeout(() => { if (!asleep) back('Your friend did not answer. Try again.'); }, 32000); });
 }
 // the class code: the teacher's Mountain Bike race (its own join page: rider, waiting room, the race)
 function joinClass() {
@@ -295,7 +295,7 @@ const MPB = { q: [], ready: -1 };
 function mpToFrame(d) { try { $('frame').contentWindow.postMessage({ mpIn: d }, '*'); } catch (e) {} }
 function mpLostToFrame() { try { $('frame').contentWindow && $('frame').contentWindow.postMessage({ mpLost: true }, '*'); } catch (e) {} }
 async function friendArrived(f) {
-  PT.friend = f; PT.lastFriend = f.name; $('party').hidden = true; FRD.on = true; FRD.waveT = 0; ME.cheerT = 0; vib([30, 40, 60]); sfx.whistle && sfx.whistle();
+  PT.friend = f; PT.lastFriend = f.name; PT.lastFun = f.fun; $('party').hidden = true; FRD.on = true; FRD.waveT = 0; ME.cheerT = 0; vib([30, 40, 60]); sfx.whistle && sfx.whistle();
   $('frTag').hidden = false; $('slot').hidden = true; $('frName').textContent = f.name.toUpperCase();
   if (!PT.host) { $('partyCode').hidden = false; $('partyCode').textContent = `PARTY ${PT.code.replace(/(\d{3})(\d{3})/, '$1 $2')}`; }
   toast(`🎉 ${esc(f.name)} joined the party!`);
@@ -315,8 +315,8 @@ function friendGone(msg) {
 }
 function onParty(m) {
   if (m.t === 'full') { pErr('That party already has two players.'); return; }
-  if (m.t === 'hello' && PT.host) { const f = { name: String(m.name || 'Friend').slice(0, 12), kit: m.kit || {} }; send({ t: 'welcome', name: myName || 'Player', kit: myKit() }); friendArrived(f); return; }
-  if (m.t === 'welcome' && !PT.host) { friendArrived({ name: String(m.name || 'Friend').slice(0, 12), kit: m.kit || {} }); return; }
+  if (m.t === 'hello' && PT.host) { const f = { name: String(m.name || 'Friend').slice(0, 12), fun: isFun(m.fun) ? m.fun : '', kit: m.kit || {} }; send({ t: 'welcome', name: myName || 'Player', fun: myFun(myName), kit: myKit() }); friendArrived(f); return; }
+  if (m.t === 'welcome' && !PT.host) { friendArrived({ name: String(m.name || 'Friend').slice(0, 12), fun: isFun(m.fun) ? m.fun : '', kit: m.kit || {} }); return; }
   if (m.t === 'ping') return;
   if (m.t === 'mp') { if (RUN && RUN.round === m.r && RUN.i === m.i && MPB.ready === m.i) mpToFrame(m.d); else if (!RUN || m.r >= RUN.round) MPB.q.push(m); return; }
   if (m.t === 'bye') { PT.byed = true; const nm = PT.friend && PT.friend.name; friendGone(nm ? `${esc(nm)} left the party` : ''); return; }
@@ -456,7 +456,7 @@ function showResult(i) {
   // (2026-11-30, Michal: "3 standing podium after each game played, nothing saved") this game's medal points, then the standings screen:
   // the podium in front of the maps of the sports played (top half), the leaderboard with this game's result over it (bottom half)
   const pts = scoreGame(`${RUN.round}:${i}`, id, r, RUN.their[i], inParty(), isSnow(id));
-  renderPodium($('pod'), { party: inParty(), myName, fname, game: body, btns, waiting: !pts }); $('result').classList.add('podon'); $('result').hidden = false;
+  renderPodium($('pod'), { party: inParty(), myName, fname, ffun: (PT.friend && PT.friend.fun) || PT.lastFun, game: body, btns, waiting: !pts }); $('result').classList.add('podon'); $('result').hidden = false;
   if ($('frame').src !== 'about:blank' && !/about:blank/.test($('frame').src)) $('frame').src = 'about:blank';   /* (the finished sport stops drawing behind the podium: the phone only draws the podium's 3D players) */
   if ((id === 'penalty' && !r.shootout && (r.stars || 0) >= 2) || r.won || (r.medal || 0) >= 2) { sfx.cheer && sfx.cheer(); vib([30, 40, 60]); }
   const n = $('rNext'); if (n) n.onclick = () => { sfx.click && sfx.click(); send({ t: 'next', i: RUN.i }); nextSport(); };
