@@ -1,7 +1,7 @@
 // TINY TEAM 2 · planet 8 · THE GRUMPY CLOCKWORK: the PLACE and HIM (Coder 1, 24 Dec 2026). The rules are in p8.js, the questions in clockwords.js, the films in clockfilm.js. He himself and all the pieces of the book: Blender D (clock.glb with shared/future/grump.js, clockset.glb).
 // Both walk to +z. +x = left in the picture = {a} = RED = his short hand; -x = right = {b} = BLUE = his long hand.
-//   z -84 .. -72  start      -70 .. -50  three loose wheels that turn the wrong way round      -49 .. -34  the platform with the word gate (-39)
-//      -34 .. -2  THE BOOK: a floor in two halves (fold.js)      -2 .. 14  his round stand; he stands on (0, 0, 6) and looks to -z. The wheel round his waist (y 4.55) is the place before his face
+//   z -76 .. -64  start      -62 .. -42  three loose wheels that turn the wrong way round      -41 .. -26  the platform with the word gate (-31)
+//      -26 .. -2  THE BOOK: a floor in two halves (fold.js)      -2 .. 14  his round stand; he stands on (0, 0, 6) and looks to -z. The wheel round his waist (y 4.55) is the place before his face
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
@@ -14,9 +14,9 @@ const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl 
 export const RED = 0xe0342a, BLUE = 0x2f62e0, GOLD = 0xf2b632, PEARL = 0xf4efe4, NIGHT = 0x26308f;
 export const COL = { green: 0x2fae62, orange: 0xff8a1e, purple: 0x7d55e0, pink: 0xff6fb0 };
 export const PLACES = {
-  start: { a: { x: 1.8, y: 0, z: -80 }, b: { x: -1.8, y: 0, z: -80 }, yaw: 0 }, van: { x: 8.6, y: 1.2, z: -76, yaw: -2.2 }, z0: -34, z1: -2, gate: -39, bell: { x: 4.6, y: 0, z: -46.4 },
+  start: { a: { x: 1.8, y: 0, z: -72 }, b: { x: -1.8, y: 0, z: -72 }, yaw: 0 }, van: { x: 8.6, y: 1.2, z: -68, yaw: -2.2 }, z0: -26, z1: -2, gate: -31, bell: { x: 4.6, y: 0, z: -38.4 },
   him: { x: 0, y: 0, z: 6 }, deck: { y: 4.55, r: 3.75, wheel: 2.2, z: 3.95, stand: 3.05 }, page: { x: 5, z: -5.2, gong: 2 }, side: 4.5, fence: -8.6, box: -12.6, jelly: { x: 3.2, z: -0.4 },
-  bips: [{ x: -5, y: 0, z: -75, yaw: 0.6 }, { x: -5.4, y: 0, z: -46, yaw: PI / 2 }, { x: 5.6, y: 0, z: -36.4, yaw: -PI / 2 }, { x: 12.2, y: 0, z: -27, yaw: -PI / 2 }, { x: -12.2, y: 0, z: -9, yaw: PI / 2 }],
+  bips: [{ x: -5, y: 0, z: -67, yaw: 0.6 }, { x: -5.4, y: 0, z: -38, yaw: PI / 2 }, { x: 5.6, y: 0, z: -28.4, yaw: -PI / 2 }, { x: 12.2, y: 0, z: -17, yaw: -PI / 2 }, { x: -12.2, y: 0, z: -9, yaw: PI / 2 }],
 };
 const P0 = PLACES; let RAW = null, KITS = null, SET = null;
 export async function load(G) { const low = G.E.low, gl = (f) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(here(f)), [g, s, k] = await Promise.all([RAW || gl('../models/clock.glb?v=1'), SET || gl('../models/clockset.glb?v=1'), loadKit({ low, accent: GOLD, ground: 0xe6def2 })]); RAW = g; SET = s; KITS = [makeKit(s.scene, { low, accent: GOLD, ground: 0xf6e4c1 }), k]; }
@@ -26,7 +26,7 @@ export async function load(G) { const low = G.E.low, gl = (f) => new GLTFLoader(
 export function makeHim(G, D) {
   const s = RAW.scene.clone(true); FUTURE.fit(s, { one: true }); const g = grump(THREE, s), low = G.E.low, H = new THREE.Group(); H.position.set(P0.him.x, P0.him.y, P0.him.z); H.rotation.y = PI; H.add(g.root); G.add(H);
   const clean = JSON.parse(JSON.stringify(g.p)), copy = (a, b) => { for (const n in b) if (Array.isArray(b[n])) for (let i = 0; i < b[n].length; i++) a[n][i] = b[n][i]; else a[n] = b[n]; }, A = {}, L = []; g.root.traverse((m) => { if (m.isMesh) L.push({ m, own: new THREE.Matrix4(), cast: m.castShadow }); });
-  const b = { g, H, mood: 'grumpy', rate: 6, clock: null, H1: 8.33, M1: 20, h: 8.33, m: 20, look: null, hop: 0, laugh: 0, dance: 0, A, act(n, o = {}) { A[n] = { t0: G.T, ...o }; }, age: (n) => (A[n] ? G.T - A[n].t0 : 1e9),
+  const b = { g, H, mood: 'grumpy', rate: 6, clock: null, H1: 8.33, M1: 20, h: 8.33, m: 20, look: null, hop: 0, laugh: 0, dance: 0, bend: 0, bow: 0, A, act(n, o = {}) { A[n] = { t0: G.T, ...o }; }, age: (n) => (A[n] ? G.T - A[n].t0 : 1e9),
     // the hands run to this time: back = the wrong way round (when he shakes his head and makes a mess of it)
     set(h, m, back = false) { const mod = (a, n) => ((a % n) + n) % n, H0 = h + m / 60; b.clock = true; if (back) { b.H1 = b.h - mod(b.h - H0, 12) - 12; b.M1 = b.m - mod(b.m - m, 60) - 60; } else { let d = mod(H0 - b.H1, 12); if (d > 9) d -= 12; b.H1 += d; b.M1 += mod(m - b.M1, 60); } },
     spot: (n) => g.spot(n), at: (n, v) => g.joint(n).localToWorld(v), folds: null, extra: [] };
@@ -50,7 +50,9 @@ export function makeHim(G, D) {
     if (b.hop > 0) { const w = b.hop, q = b.feet(T); ['L', 'R'].forEach((k, i) => { const f = p['foot' + k], u = q[i] * w; f[1] += 1.35 * u; f[2] += 0.4 * u; p['toe' + k] += 18 * u; p.roll += (i ? 1 : -1) * 5 * u; }); p.y += 0.22 * Math.abs(Math.sin(T * PI / 1.3)) * w; p.bell[0] += 8 * Math.sin(T * 9) * w; p.bell[1] += 8 * Math.sin(T * 9 + 1) * w; }
     if (b.laugh > 0) { const w = b.laugh, d = Math.sin(T * 21); p.y += 0.12 * d * w; p.nod += (-7 + 4 * d) * w; p.tilt += 7 * Math.sin(T * 5) * w; p.neck += 0.06 * d * w; p.bell[0] += 12 * Math.sin(T * 26) * w; p.bell[1] += 12 * Math.sin(T * 26 + 2) * w; for (const k of ['L', 'R']) p['hand' + k][1] += 0.5 * d * w; }
     if (b.dance > 0) { const w = b.dance, t = T * PI * (b.beat || 1), s = Math.sin(t), c = Math.abs(Math.cos(t)); p.x += 0.5 * s * w; p.roll += 6 * s * w; p.tilt -= 8 * s * w; p.y += 0.3 * c * w; p.wing = 40 + 32 * Math.sin(T * 9); p.handL[1] += 1.3 * s * w; p.handR[1] -= 1.3 * s * w; p.footL[1] = 0.8 * Math.max(0, s) * w; p.footR[1] = 0.8 * Math.max(0, -s) * w; p.toeL = 26 * Math.max(0, s) * w; p.toeR = 26 * Math.max(0, -s) * w; p.skirt = 14 * s * w; }
+    /* he bends down over them (b.bow = how far he shall, b.bend = how far he is) */ b.bend += cl(b.bow - b.bend, -dt / 0.7, dt / 0.5); if (b.bend > 0.001) { const w = sm(b.bend); p.lean += 14 * w; p.z += 2.7 * w; p.y -= 0.45 * w; p.nod += 6 * w; for (const k of ['L', 'R']) { p['foot' + k][2] += 2 * w; p['hand' + k][2] += 2.6 * w; } }
     if (b.look) { p.look[0] = mix(p.look[0], b.look[0], 0.8); p.look[1] = mix(p.look[1], b.look[1], 0.8); }
+    if (b.pose) b.pose(p, T);   /* (a film has the last word) */
     H.updateMatrixWorld(true); g.set(); for (const q of L) if (!q.still) q.own.copy(q.m.matrixWorld);
     const f = !!(b.folds && b.folds.k > 0.001); if (f !== folded) { folded = f; for (const q of L) { q.m.frustumCulled = !f && !q.wide; q.m.castShadow = q.cast && !f; } }
   };
@@ -65,13 +67,13 @@ export function makeHim(G, D) {
 export function place(G, D) {
   const low = G.E.low, [K, K2] = KITS, F = D.F = makeFold({ THREE, K, z0: P0.z0, z1: P0.z1, tape: false, flaps: false }); D.K = K; D.K2 = K2; const len = P0.z1 - P0.z0, mid = (P0.z1 + P0.z0) / 2, half = (o, s) => { F.group(s).add(o); return o; }, far = (n, cast = false) => { const o = SET.scene.getObjectByName(n).clone(true); o.position.set(0, 0, 0); return FUTURE.fit(o, { one: true, cast }); }, put = (o, x, y, z, s = 0) => { o.position.set(x, y, z); return s ? half(o, s) : G.add(o); }; G.add(F.group(1)); G.add(F.group(-1));
   const slab = (x, z, w, d) => { K2.floor({ x, y: 0, z, w, d }); G.box({ x, y: -1, z, w, h: 1, d, ...no }); };
-  slab(0, -78, 14, 12); slab(0, -41.5, 14, 15);
+  slab(0, -70, 14, 12); slab(0, -33.5, 14, 15);
   // the book: solid, with walls nobody sees; at its end his round stand
   G.box({ x: 0, y: -1, z: mid, w: 29, h: 1, d: len + 0.4, ...no }); for (const s of [1, -1]) { G.box({ x: s * 14.3, y: 0, z: mid, w: 0.8, h: 7, d: len, ...no }); G.box({ x: s * 10.7, y: 0, z: P0.z0 - 0.4, w: 7.4, h: 7, d: 0.8, ...no }); }
   G.cyl({ x: 0, y: -1, z: P0.him.z, r: 8.4, h: 1, ...no }); G.cyl({ x: 0, y: 0, z: P0.him.z, r: 3.1, h: 4.1, ...no }); G.cyl({ x: 0, y: 4.25, z: P0.him.z, r: 3.95, h: 0.3, ...no }); G.box({ x: 0, y: 4.9, z: P0.him.z, w: 7.4, h: 7.6, d: 2.9, ...no });
   const him = D.him = makeHim(G, D); him.folds = F; { const m = D.stand = far('stand'); m.position.set(P0.him.x, 0, P0.him.z); G.add(m); him.with(m); }
   // the loose wheels on the way: they turn the wrong way round, who stands on one goes along
-  const big = him.g.wheels[2]; D.loose = [[0.9, -67.9, -0.42], [-0.9, -60.65, 0.5], [0.3, -53.35, -0.55]].map(([x, z, v], i) => { const n = big.clone(true); n.position.set(x, 0, z); G.add(n); return G.ride(n, { w: 6.2, d: 6.2, oval: true, move(t) { n.position.set(x, 0.1 * Math.sin(t * 1.3 + i * 2), z); n.rotation.y = v * t; } }); }); for (const w of him.g.wheels) if (w.parent) w.removeFromParent();
+  const big = him.g.wheels[2]; D.loose = [[0.9, -59.9, -0.42], [-0.9, -52.65, 0.5], [0.3, -45.35, -0.55]].map(([x, z, v], i) => { const n = big.clone(true); n.position.set(x, 0, z); G.add(n); return G.ride(n, { w: 6.2, d: 6.2, oval: true, move(t) { n.position.set(x, 0.1 * Math.sin(t * 1.3 + i * 2), z); n.rotation.y = v * t; } }); }); for (const w of him.g.wheels) if (w.parent) w.removeFromParent();
   // the two wheels for his hands: one pair on his waist, one pair on the pages; the gongs
   const make = (k, x, y, z, side) => { const g = new THREE.Group(), c = k === 'h' ? RED : BLUE, p = K.thing('crank', { colour: c }), w = K.thing('lost-wheel', { colour: c }); w.position.set(0, 0.8, 0); p.position.y = -0.25; for (const n of ['crank-step', 'crank-far-step']) { const q = p.getObjectByName(n); if (q) q.visible = false; } g.add(p, w); put(g, x, y, z, side); return { k, x, y, z, g, w, p, spin: 0, a: 0 }; }, bell = (x, y, z, side) => { const g = K.thing('gong', {}); put(g, x, y, z, side); return { x, y, z, g, top: g.getObjectByName('gong-bell'), t: 9 }; };
   { const d = P0.deck, p = P0.page; D.deck = { h: make('h', d.wheel, d.y, d.z), m: make('m', -d.wheel, d.y, d.z), bells: [bell(0, d.y, d.z - 0.35)], y: d.y }; D.page = { h: make('h', p.x, 0, p.z, 1), m: make('m', -p.x, 0, p.z, -1), bells: [bell(p.gong, 0, p.z, 1), bell(-p.gong, 0, p.z, -1)], y: 0 }; for (const q of [D.page.h, D.page.m]) G.cyl({ x: q.x, y: 0, z: q.z + 0.1, r: 0.35, h: 1.1, ...no }); }

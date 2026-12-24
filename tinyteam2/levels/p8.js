@@ -14,6 +14,7 @@ import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeWords } from './clockwords.js?v=1';
 import { makeFilms, loadFilms } from './clockfilm.js?v=1';
+import { makeLight } from './clocklight.js?v=1';
 const GOO = '<svg viewBox="0 0 24 24"><path d="M12 2.500c3.200 4.600 5.500 7.700 5.500 11a5.500 5.500 0 0 1-11 0c0-3.300 2.300-6.400 5.500-11z" fill="currentColor"/><path d="M3 21.500c2-2 4 0 6-1s3 1 5 .5 4.500-1 7 .5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>', FAN = '<svg viewBox="0 0 24 24"><path d="M2 9h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>';
 const POW = { a: { id: 'glue', name: 'GOO', icon: GOO }, b: { id: 'wind', name: 'FAN', icon: FAN } };
 const PI = Math.PI, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, NAME = { a: '{A}', b: '{B}' };
@@ -28,13 +29,13 @@ const STEPS = [{ way: 1 }, { words: 0 }, { wake: 1 }, { pillow: 1 }, { float: 1 
 const K0 = { gate: nth((s) => s.words === 0), wake: nth((s) => s.wake), pillow: nth((s) => s.pillow), float: nth((s) => s.float), t0: nth((s) => s.time === 0), shake: nth((s) => s.shake), roll: nth((s) => s.roll), box: nth((s) => s.words === 1), t2: nth((s) => s.time === 2), flat: nth((s) => s.flat), hop: nth((s) => s.hop), bird: nth((s) => s.words === 2), tickle: nth((s) => s.tickle), jelly: nth((s) => s.jelly), t4: nth((s) => s.time === 4), t5: nth((s) => s.time === 5), bells: nth((s) => s.bells) };
 
 export default {
-  id: 'l8', name: 'THE GRUMPY CLOCKWORK', room: 'space', sky: ['clock', { turn: 180 }], area: { x: -30, z: -92, w: 60, d: 170 }, time: 480, stars: [700, 1200, 1700], how: 'The big clock is grumpy: time runs the wrong way round! One of you knows the time, the other one turns the hands.',
+  id: 'l8', name: 'THE GRUMPY CLOCKWORK', room: 'space', sky: ['clock', { turn: 180 }], area: { x: -30, z: -84, w: 60, d: 162 }, time: 480, stars: [700, 1200, 1700], how: 'The big clock is grumpy: time runs the wrong way round! One of you knows the time, the other one turns the hands.', last: 'Thank you for playing together!',
   powers: POW, at: P0.start, steps: STEPS, times: TIMES, K0,
   load: (G) => Promise.all([ready(), load(G), loadFilms(G)]),
   build(G) {
     const D = G.data; Object.assign(D, { k: -1, t0: 0, sent: -9, on: { a: false, b: false }, next: { a: 0, b: 0 }, hot: { a: '', b: '' }, bumped: { a: -9, b: -9 }, fl: { a: null, b: null }, jt: { a: -9, b: -9 }, eye: { a: false, b: false }, rings: [], C: [], want: {}, hits: { a: 0, b: 0 }, got: { a: 0, b: 0 }, spot: {}, t: null, ph: '', h: 8, m: 30, tries: 0, up: 0, upT: -99, foot: [false, false], tick: 0, shots: [], fires: {} });
     for (const w of WHO) { G.P[w].held = false; G.P[w].lift = 0; } G.deep = -5; G.view = { ...G.view, dist: 9.2, high: 2.2, pitch: 0.16, turn: 0.6, reach: 1.3 }; D.view = { ...G.view };
-    const F = place(G, D), half = (o, s) => { F.group(s).add(o); return o; }, him = D.him; him.mood = 'sleepy'; D.half = half; const m3 = (c, k = 'colour') => FUTURE.material(k, { color: c });
+    const F = place(G, D), half = (o, s) => { F.group(s).add(o); return o; }, him = D.him; him.mood = 'sleepy'; D.half = half; D.light = makeLight(G); D.near = 0; const m3 = (c, k = 'colour') => FUTURE.material(k, { color: c });
     // the word gate
     { const g = D.gate = kitGate(G, D.K2, { x: 0, y: 0, z: P0.gate, near: 7, wall: 8, points: [100, 40], neutral: true, color: 0x6a76c8, wallColor: 0xdcd6ee }); g.T.asked = true; for (const s of [1, -1]) G.box({ x: s * 5.6, y: 0, z: P0.gate, w: 3.4, h: 6, d: 1.2, mesh: false, cam: false }); }
     makeWords(G, D, (n) => D.k === [K0.gate, K0.box, K0.bird][n]);
@@ -80,9 +81,9 @@ export default {
   },
   // the side contest on the platform: golden nuts pop up everywhere
   duel(G) {
-    const D = G.data, L = Array.from({ length: 80 }, () => ({ x: G.rnd(-5.6, 5.6), z: G.rnd(-47.6, -41.2) })).filter((p) => Math.hypot(p.x - P0.bell.x, p.z - P0.bell.z) > 1.4), M = [0, 1, 2].map((k) => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.17, 8, 6), FUTURE.material('colour', { color: [0xffd21c, 0xff8a1e, 0x47c46a][k] })); m.position.y = 0.5; g.add(m); g.visible = false; G.add(g); return { g, on: false, i: -1, x: 0, z: 0, from: 0 }; });
+    const D = G.data, L = Array.from({ length: 80 }, () => ({ x: G.rnd(-5.6, 5.6), z: G.rnd(-39.6, -33.2) })).filter((p) => Math.hypot(p.x - P0.bell.x, p.z - P0.bell.z) > 1.4), M = [0, 1, 2].map((k) => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.17, 8, 6), FUTURE.material('colour', { color: [0xffd21c, 0xff8a1e, 0x47c46a][k] })); m.position.y = 0.5; g.add(m); g.visible = false; G.add(g); return { g, on: false, i: -1, x: 0, z: 0, from: 0 }; });
     const seat = (c, k, n, at = G.T) => { const p = L[(n * 3 + k) % L.length]; Object.assign(c, { i: n, x: p.x, z: p.z, on: true, from: at }); c.g.position.set(p.x, 0, p.z); };
-    D.duel = plainLight(G, () => G.duel({ ...P0.bell, name: 'CATCH THE NUTS', how: 'Run and touch them. Who is faster?', look: [0, -44], secs: 20, start: () => M.forEach((c, k) => seat(c, k, 0)), end: () => { for (const c of M) { c.on = false; c.g.visible = false; } }, update: (d) => M.forEach((c, k) => { if (c.on && G.T > c.from + 0.15) for (const w of d.near(c.x, c.z)) if (Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 1.1) d.touch(`${k}:${c.i}`, w, 'box', { k, i: c.i }); }) }));
+    D.duel = plainLight(G, () => G.duel({ ...P0.bell, name: 'CATCH THE NUTS', how: 'Run and touch them. Who is faster?', look: [0, -36], secs: 20, start: () => M.forEach((c, k) => seat(c, k, 0)), end: () => { for (const c of M) { c.on = false; c.g.visible = false; } }, update: (d) => M.forEach((c, k) => { if (c.on && G.T > c.from + 0.15) for (const w of d.near(c.x, c.z)) if (Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 1.1) d.touch(`${k}:${c.i}`, w, 'box', { k, i: c.i }); }) }));
     D.duel.got.box = ({ w, k, i, at }) => { const c = M[k]; if (c.i !== i || !D.duel.on) return; G.fx.confetti(V(c.x, 0.8, c.z), 0.4, 8); G.snd.play('star', 1); D.duel.add(w, 1); seat(c, k, i + 1, at); }; D.catch = M; },
 
   start(G) { const film = G.data.film.first(); G.HUD.powers(null); G.speed('a', 1.3); G.speed('b', 1.3); this.enter(G, 0); if (!film) G.big('THE GRUMPY CLOCKWORK', 'Time runs the wrong way round!', 1900); },
@@ -100,14 +101,14 @@ export default {
   enter(G, k) {
     const D = G.data, S = STEPS[k], him = D.him, R4 = () => Math.floor(G.rnd(0, 3.999)), R3 = () => 1 + Math.floor(G.rnd(0, 2.999)); if (!S || D.k >= k) return; D.k = k; D.t0 = G.T; D.ph = ''; this.still(G);
     if (S.words === 0) D.gate.T.asked = false;
-    if (S.wake) { him.mood = 'sleepy'; him.act('stamp'); G.after(0.7, () => { G.E.shakeA = 0.9; G.snd.play('slap', 0, { rate: 0.4 }); him.mood = 'scary'; him.rate = 9; G.big('WHO IS THERE?', '', 1800); G.snd.play('horn', 0, { rate: 0.5 }); }); G.after(3.6, () => { him.mood = 'silly'; G.big('HIC!', '', 900); G.snd.play('boing'); }); G.after(5.2, () => { him.mood = 'grumpy'; him.rate = 6; }); D.film.look('wake'); }
+    if (S.wake) { him.mood = 'sleepy'; for (const w of WHO) if (!G.P[w].far) G.pull(w, { x: SIDE[w] * 1.3, y: 0.05, z: -6.4 }, { speed: 11 }); G.after(0.5, () => him.act('stamp')); G.after(1.2, () => { G.E.shakeA = 0.9; G.snd.play('slap', 0, { rate: 0.4 }); him.mood = 'scary'; him.rate = 9; him.bow = 1; D.light.dim(1); G.big('WHO IS THERE?', '', 2000); G.snd.play('horn', 0, { rate: 0.5 }); for (const w of WHO) G.act(w, 'bump'); }); G.after(5.1, () => { him.mood = 'silly'; him.bow = 0; D.light.dim(0); G.big('HIC!', '', 900); G.snd.play('boing'); }); G.after(6.9, () => { him.mood = 'grumpy'; him.rate = 6; }); D.film.look('wake'); }
     if (S.pillow) { const n = R4(); D.want = { a: n, b: (n + R3()) % 4 }; D.nx = G.T + 1; D.sx = G.T + 5; him.mood = 'grumpy'; G.big('PILLOW FIGHT!', 'Throw them back!', 1500); }
     if (S.float) { for (const c of D.C) if (c.on) { c.on = false; c.m.visible = c.q.visible = false; } him.mood = 'dizzy'; G.big('TICK …', '', 1400); G.snd.play('tock'); const n = R4(); D.spot = { a: n, b: (n + R3()) % 4 }; for (const [w, q] of [['a', D.deck.h], ['b', D.deck.m]]) { q.w.visible = false; const g = D.lw[w]; g.visible = true; G.only(G.other(w), g); D.got[w] = 0; } G.after(1.5, () => { G.big('NO TOCK!', 'Time stands still. Swim!', 1700); for (const w of WHO) G.pose(w, 'float'); D.lift = true; D.lt = G.T; }); }
     if (S.time != null) { const q = TIMES[S.time]; if (S.time === 0) { D.lift = false; for (const w of WHO) { G.P[w].lift = 0; G.pose(w, ''); } G.big('TOCK!', '', 1000); G.snd.play('tock'); } him.mood = S.time < 2 ? 'grumpy' : 'ask'; if (q.at === 'deck') this.onDeck(G); }
-    if (S.shake) { him.mood = 'silly'; him.laugh = 0.7; G.big('HM?', 'He is puzzled!', 1300); for (const w of WHO) { G.freeze(w, true); G.after(0.9, () => { G.freeze(w, false); if (!G.P[w].far) G.pull(w, { x: SIDE[w] * 6, y: 0.3, z: -30 }, { speed: 17 }); }); } G.after(1.2, () => { him.laugh = 0; him.act('stamp'); }); G.after(3.2, () => { this.fold(G, 1); G.big('WHOA!', 'The book folds up!', 1500); }); }
+    if (S.shake) { G.after(3.2, () => D.light.to('violet', 2.6)); him.mood = 'silly'; him.laugh = 0.7; G.big('HM?', 'He is puzzled!', 1300); for (const w of WHO) { G.freeze(w, true); G.after(0.9, () => { G.freeze(w, false); if (!G.P[w].far) G.pull(w, { x: SIDE[w] * 6, y: 0.3, z: -24.2 }, { speed: 17 }); }); } G.after(1.2, () => { him.laugh = 0; him.act('stamp'); }); G.after(3.2, () => { this.fold(G, 1); G.big('WHOA!', 'The book folds up!', 1500); }); }
     if (S.roll) { him.mood = 'dizzy'; D.nx = G.T + 0.6; }
     if (S.roll) for (const f of D.fence) f.to = 1; if (D.k > K0.box) for (const f of D.fence) f.to = 0;
-    if (S.flat) { him.mood = 'happy'; G.after(0.6, () => { this.fold(G, 0); G.big('HA HA!', 'Now he giggles!', 1500); }); }
+    if (S.flat) { him.mood = 'happy'; G.after(0.6, () => { this.fold(G, 0); D.light.to('morning', 2.8); G.big('HA HA!', 'Now he giggles!', 1500); }); }
     if (S.hop) { him.mood = 'silly'; him.hop = 1; G.HUD.powers(POW); if (G.FIG.a.gadget) { G.FIG.a.gadget('goo'); G.FIG.b.gadget('fan'); } G.big('GOO AND FAN', 'new powers!', 1500); }
     if (S.words === 2) { him.hop = 0; him.mood = 'silly'; }
     if (S.tickle) D.tick = 0;
@@ -130,7 +131,7 @@ export default {
     if (D.h === says(D.t.h, D.t.m) && D.m === D.t.m) { D.ph = 'right'; D.rt = G.T; G.points((D.tries ? 40 : 70) + (D.tries ? 0 : Math.round(30 * cl((50 - (G.T - D.tq)) / 40))), { x: 0, y: 9, z: 3 }); him.act('yes'); him.mood = n < 2 ? 'silly' : 'happy'; D.skyT = G.T; G.snd.play('win'); if (G.sfx.cheer) G.sfx.cheer(); G.big(timeText(D.t.h, D.t.m).toUpperCase() + '!', n === 5 ? '' : 'Right!', 1500); G.fx.confetti(V(0, 9, 2), 1.2, 26); this.salute(G, 3); }
     else { D.tries++; him.act('no'); G.lose(5, { x: 0, y: 9, z: 3 }); G.snd.play('no'); G.say('ab', `No, that is ${timeText(real(D.h, D.m), D.m)}.`, 2000); } this.cards(G); },
   // the twelve bells: one wide picture, everybody dances
-  bells(G) { const D = G.data, him = D.him; him.mood = 'happy'; D.bt = G.T + 1.6; for (const w of WHO) { G.tell(w, null); if (!G.P[w].far) G.pull(w, { x: SIDE[w] * 2.6, y: 0.3, z: -4.5 }, { speed: 13 }); } D.film.bells(D.bt); G.say('ab', 'Jump on every strike!', 2600); },
+  bells(G) { const D = G.data, him = D.him; him.mood = 'happy'; D.light.to('feast', 1.8); D.bt = G.T + 1.6; for (const w of WHO) { G.tell(w, null); if (!G.P[w].far) G.pull(w, { x: SIDE[w] * 1.7, y: 0.3, z: -6 }, { speed: 13 }); } D.film.bells(D.bt); G.say('ab', 'Jump on every strike!', 2600); },
 
   // who has what to read
   cards(G) {
@@ -151,8 +152,8 @@ export default {
   // where he should go now
   goal(G, w) {
     const D = G.data, S = STEPS[D.k], p = G.P[w].pos, s = SIDE[w]; if (!S || D.over || D.duel.on || this.moving(G)) return null;
-    if (S.way) return { x: s * 2, z: -45 }; if (S.pillow) return p.z < -30 ? { x: s * 4, z: -22 } : null;
-    if (S.words === 0) return D.gate.T.open ? { x: 0, z: -31 } : null; if (S.wake) return { x: s * 4, z: -27 };
+    if (S.way) return { x: s * 2, z: -37 }; if (S.pillow) return p.z < -18 ? { x: s * 4, z: -12 } : null;
+    if (S.words === 0) return D.gate.T.open ? { x: s * 2, z: -12 } : null; if (S.wake) return null;
     if (S.time === 2 && !D.ph) return { x: s * P0.page.x, z: P0.page.z - 1, stop: 1.8 };
     if (S.time != null && D.ph === 'ask') { const q = TIMES[S.time], T = D[q.at], k = q.how === 'read' ? (w === q.r ? 'bell' : null) : w === 'a' ? 'h' : 'm'; if (!k || q.at === 'deck') return null; const t = k === 'bell' ? T.bells[0] : T[k]; return { x: t.x, z: t.z - 0.8, stop: 1.8 }; }
     if (S.roll) return { x: s * 7, z: P0.box - 3 }; if (S.hop || S.tickle) return p.z < -9 ? { x: s * 3, z: -6 } : null;
@@ -182,7 +183,7 @@ export default {
     // the ring of his stamp runs over the floor: jump
     D.rings = D.rings.filter((r) => { const R = 3 + (T - r.t0) * RING; for (const w of WHO) { if (!G.mine(w) || P[w].far || !P[w].ground || P[w].pos.y > 1) continue; if (Math.abs(Math.hypot(P[w].pos.x, P[w].pos.z - 6) - R) < 0.38) bump(w); } return R < 42; });
     // wheels roll down the pages
-    for (const r of D.wm) { if (!r.on) continue; r.z = 0 - (T - r.t0) * 6.4; if (r.z < -35 || D.k > K0.roll) { r.on = false; continue; } for (const w of WHO) if (G.mine(w) && !P[w].far && P[w].pos.y < 1 && Math.hypot(P[w].pos.x - r.x, P[w].pos.z - r.z) < 0.95) bump(w); }
+    for (const r of D.wm) { if (!r.on) continue; r.z = 0 - (T - r.t0) * 6.4; if (r.z < -27 || D.k > K0.roll) { r.on = false; continue; } for (const w of WHO) if (G.mine(w) && !P[w].far && P[w].pos.y < 1 && Math.hypot(P[w].pos.x - r.x, P[w].pos.z - r.z) < 0.95) bump(w); }
     for (const w of WHO) { const p = P[w], c = this.cushion(G, w), k = this.at_(G, w), tg = w === 'a' ? this.target(G) : null, W = S.words > 0 ? D.words[S.words] : null, q = W && W.state === 'ask' && W.reader !== w && W.near(w) >= 0, pow = w === 'a' ? !!tg && !tg.up || this.pool(G, 'a') >= 0 : this.tickles(G) || this.pool(G, 'b') >= 0, h = (pow ? 'p' : '') + (c || k && this.may(S.time, w, k) || q ? 'g' : ''); if (h !== D.hot[w]) { D.hot[w] = h; G.hot(w, 'power', h.includes('p')); G.hot(w, 'grab', h.includes('g')); }
       if (!G.mine(w) || p.far) continue; this.glide(G, w); if (p.out) continue;
       // no weight: up while he holds JUMP. They stay round him
@@ -192,7 +193,8 @@ export default {
       if (deck && !p.pull && !D.fl[w]) { if (p.pos.y > 4) { const dx = p.pos.x, dz = p.pos.z - 6, d = Math.hypot(dx, dz); if (d > P0.deck.r) { p.pos.x = dx / d * P0.deck.r; p.pos.z = 6 + dz / d * P0.deck.r; } if (p.pos.z > 4.1) p.pos.z = 4.1; } else if (p.ground && T - D.t0 > 1.5) this.onDeck(G); }
       // the jelly
       if (S.jelly && T - D.jt[w] > 0.6 && p.vel.y <= 0.6 && p.pos.y < 1.2) D.J.forEach((j, i) => { if (j.state === 2 && j.t > 0.3 && Math.hypot(j.x - p.pos.x, j.z - p.pos.z) < 1.25) { D.jt[w] = T; this.fly(G, w, 7.4, () => V(SIDE[w] * P0.deck.wheel, P0.deck.y, P0.deck.stand)); G.emit('boing', { j: i }); } });
-      // a jump on a strike of the bells
+      // a jump on a strike of the bells (everybody stays in the picture)
+      if (S.bells && !p.pull) { p.pos.x = cl(p.pos.x, -3.4, 3.4); p.pos.z = cl(p.pos.z, -7.6, -3.6); }
       if (S.bells && D.bt) { const n = Math.round(T - D.bt) + 1; if (n >= 1 && n <= 12 && !p.ground && p.vel.y > 2 && !p.pull && Math.abs(T - D.bt + 1 - n) < 0.42 && D.fired !== w + n && !(D.fires[n] || {})[w]) { D.fired = w + n; G.emit('fire', { w, n }); const o = G.other(w); if (G.mode === 'solo' && P[o].ground && !(D.fires[n] || {})[o]) G.launch(o, 1.1, { x: 0, z: 0 }, 0); } } }
     // the fences
     for (const f of D.fence) { f.up += cl(f.to - f.up, -dt / 0.8, dt / 0.8); f.m.position.y = -3 + 3 * sm(f.up); f.m.visible = f.up > 0.01; const on = f.up > 0.3; if (on !== !!f.on) { f.on = on; G.W.place(f.b.solid, f.b.solid.x, on ? 0 : -9, f.b.solid.z, 0); } }
@@ -200,21 +202,21 @@ export default {
     if (D.up) for (const w of WHO) { const p = P[w]; if (!p.far && !p.pull && p.pos.x * SIDE[w] < 1) p.pos.x = SIDE[w]; }
     // the tickling
     if (S.tickle) { D.blow = D.on.b && this.tickles(G); him.laugh = cl(him.laugh + dt * (D.blow ? 0.7 : -0.5)); D.tick = Math.max(0, D.tick + dt * (D.blow ? 1 : -0.3)); } else D.blow = false;
-    if (S.bells) { him.dance = cl(him.dance + dt); const n = Math.floor(T - D.bt) + 1; if (n >= 1 && n <= 12 && n !== D.bn) { D.bn = n; him.act('ring'); G.snd.play('bell'); G.big(NUM[n - 1], '', 780); } }
+    if (S.bells) { him.dance = cl(him.dance + dt); const n = Math.floor(T - D.bt) + 1; if (n >= 1 && n <= 12 && n !== D.bn) { D.bn = n; him.act('ring'); G.snd.play('bell'); G.big(NUM[n - 1], '', 780); D.film.strike(n); } }
     D.lost.tick(dt); if (S.words === 0 && D.gate.T.state === 'idle') D.gate.T.asked = !!(D.lost.at && !D.lost.at.away) && !WHO.some((w) => P[w].pos.z > P0.gate - 4.4); /* (the gate waits while a lost Bip asks, until somebody stands right in front of it) */ if (!G.host) return;
     // ---------- only the host
     const go = (ok) => { if (ok && T - D.sent > 0.8 && T - D.t0 > 0.3) { D.sent = T; G.emit('step', { k: D.k + 1 }); } }, t = T - D.t0, all = (f) => WHO.every((w) => f(P[w].pos, P[w]));
-    if (S.pillow) { if (T > D.nx) { D.ci = (D.ci || 0) + 1; const w = WHO[D.ci % 2], p = P[w].pos, lie = D.C.some((c) => c.on && !c.back && c.c === D.want[w]), c = D.hits[w] < NEED && (!lie || Math.random() < 0.3) ? D.want[w] : Math.floor(Math.random() * 4); D.nx = T + 1.05; G.emit('toss', { i: D.ci, c, x: +cl(p.x + (Math.random() - 0.5) * 5, -12, 12).toFixed(2), z: +cl(p.z + (Math.random() - 0.4) * 5, -30, -4).toFixed(2) }); } if (T > D.sx) { D.sx = T + 7; G.emit('stamp', { s: D.ci % 2 }); } go(D.hits.a >= NEED && D.hits.b >= NEED); }
+    if (S.pillow) { if (T > D.nx) { D.ci = (D.ci || 0) + 1; const w = WHO[D.ci % 2], p = P[w].pos, lie = D.C.some((c) => c.on && !c.back && c.c === D.want[w]), c = D.hits[w] < NEED && (!lie || Math.random() < 0.3) ? D.want[w] : Math.floor(Math.random() * 4); D.nx = T + 1.05; G.emit('toss', { i: D.ci, c, x: +cl(p.x + (Math.random() - 0.5) * 5, -12, 12).toFixed(2), z: +cl(p.z + (Math.random() - 0.4) * 5, -15.5, -4).toFixed(2) }); } if (T > D.sx) { D.sx = T + 7; G.emit('stamp', { s: D.ci % 2 }); } go(D.hits.a >= NEED && D.hits.b >= NEED); }
     if (S.roll && T > D.nx && !mov) { D.nx = T + 1.3; G.emit('wheel', { f: [0, 1].map((h) => D.wm.findIndex((r, i) => !r.on && (i < 5) === (h === 0))), l: [0, 1].map(() => Math.floor(Math.random() * 3)) }); }
     if (S.time != null) { const n = S.time, q = TIMES[n], on = all((p) => (q.at === 'deck' ? p.y > 4 : p.z > P0.fence - 1)); if (!D.ph && (on && t > (n === 2 ? 0.8 : 1.2) || t > 14) && T - (D.as || -9) > 2) { D.as = T; this.newTime(G, n); } if (q.how === 'both' && D.ph === 'ask' && D.h === 12 && D.m === 0 && T - (D.rs || -9) > 1.5) { D.rs = T; G.emit('ring', { w: 'a' }); } go(D.ph === 'right' && T - D.rt > (n === 5 ? 0.9 : 1.5)); }
-    if (S.way) go(all((p) => p.z > -48.6)); else if (S.words === 0) go(D.gate.T.open && all((p) => p.z > -33)); else if (S.wake) go(t > 5.6); else if (S.float) go(D.got.a === 2 && D.got.b === 2 && all((p) => Math.hypot(p.x, p.z - 6) < 6.5)); else if (S.shake) go(D.up === 1 && !mov && t > 4); else if (S.roll) go(all((p) => p.z > P0.box - 5) && t > 4);
+    if (S.way) go(all((p) => p.z > -40.6)); else if (S.words === 0) go(D.gate.T.open && all((p) => p.z > -14.5)); else if (S.wake) go(t > 7.3); else if (S.float) go(D.got.a === 2 && D.got.b === 2 && all((p) => Math.hypot(p.x, p.z - 6) < 6.5)); else if (S.shake) go(D.up === 1 && !mov && t > 4); else if (S.roll) go(all((p) => p.z > P0.box - 5) && t > 4);
     else if (S.words != null) go(D.words[S.words].open && T - D.words[S.words].end > 1.2); else if (S.flat) go(D.up === 0 && !mov && t > 3.4); else if (S.hop) go(D.foot[0] && D.foot[1] && t > 2); else if (S.tickle) go(D.tick > TICKLE); else if (S.jelly) go(all((p, q) => p.y > 4.2 && q.ground)); else if (S.bells) { if (T > D.bt + 12.4 && !D.over && T - (D.ds || -9) > 1) { D.ds = T; G.emit('done', {}); } }
   },
   lostAt: (D, w, T) => { const a = LOST[D.spot[w]].at; return [a[0] + 0.4 * Math.sin(T * 0.8), a[1] + 0.35 * Math.sin(T * 1.1), a[2] + 0.3 * Math.cos(T * 0.7)]; },
 
   draw(G, rdt) {
-    const D = G.data, T = G.T, him = D.him, S = STEPS[D.k] || {}, cams = D.cams = window.TT.view().map((v) => v.cam); him.far(cams); him.update(rdt, T);
-    for (const w of WHO) { const to = this.eye(G, w); if (to || D.eye[w]) G.look(w, to); D.eye[w] = !!to; } const k = D.F.k, v = G.view, v0 = D.view, d = S.time != null && TIMES[S.time].at === 'deck'; v.dist = mix(d ? 12 : v0.dist, S.time != null ? 12.6 : 11, k); v.high = mix(d ? 3.2 : v0.high, 3.6, k);
+    const D = G.data, T = G.T, him = D.him, S = STEPS[D.k] || {}, cams = D.cams = window.TT.view().map((v) => v.cam); him.far(cams); him.update(rdt, T); D.light.update(rdt);
+    for (const w of WHO) { const to = this.eye(G, w); if (to || D.eye[w]) G.look(w, to); D.eye[w] = !!to; } const k = D.F.k, v = G.view, v0 = D.view, d = S.time != null && TIMES[S.time].at === 'deck'; /* before him the lens is low and near: he towers over them */ D.near += cl((D.k > K0.gate || D.k === K0.gate && D.gate.T.open ? 1 : 0) - D.near, -rdt / 1.2, rdt / 1.2); const nr = sm(D.near), sw = S.float ? 1 : 0; v.dist = mix(d ? 12 : mix(v0.dist, sw ? 9 : 7, nr), S.time != null ? 12.6 : 11, k); v.high = mix(d ? 3.2 : mix(v0.high, sw ? 2.2 : 3, nr), 3.6, k);
     // cushions, rings, wheels
     for (const c of D.C) { if (!c.on) continue; const t = T - c.t0, m = c.m, q = c.q; m.visible = true; if (c.back) { const u = cl((T - c.back.t) / 0.7), e = him.spot('throw'); m.position.set(mix(c.back.x, e.x, u), mix(c.back.y, e.y, u) + 2.6 * Math.sin(PI * u), mix(c.back.z, e.z, u)); m.rotation.x += rdt * 14; m.scale.setScalar(1); q.visible = false; continue; } if (t < FLY) { const u = t / FLY; if (!c.from) c.from = him.spot('throw'); const a = c.from; m.position.set(mix(a.x, c.x, u), mix(a.y, 0.28, u) + 5 * Math.sin(PI * u), mix(a.z, c.z, u)); m.rotation.x += rdt * 9; m.scale.setScalar(1); q.visible = true; q.position.set(c.x, 0.04, c.z); q.scale.setScalar(0.35 + 0.65 * u); } else { const u = cl((t - FLY) / 0.4), s = 1 + 0.35 * Math.sin(PI * u) * (1 - u), e = Math.max(0.001, 1 - sm((t - 10.4) / 0.6)); m.rotation.set(0, c.i, 0); m.position.set(c.x, 0, c.z); m.scale.set(s * e, e * (2 - s), s * e); q.visible = false; } }
     D.rm.forEach((m, i) => { const r = D.rings[i]; m.visible = !!r; if (r) { const R = 3 + (T - r.t0) * RING; m.position.set(0, 0.12, 6); m.scale.set(R, 2.4, R); } });
@@ -232,7 +234,7 @@ export default {
     { const f = D.skyT != null && T - D.skyT < 2.2 || S.bells || D.over; D.skyV += ((f ? 2.4 : -0.1 - 0.05 * Math.max(0, 3 - (S.time || 0))) - D.skyV) * (1 - Math.exp(-3 * rdt)); D.skyA -= D.skyV * rdt; D.skyRun.rotation.z = D.skyA; }
     D.gate.root.visible = D.k <= K0.wake; D.K2.root.visible = D.F.k < 0.02; D.wordDraw(rdt); this.line(G); D.film.tick(rdt); D.guide.draw(rdt); D.lost.draw(rdt); D.gate.tick(rdt); const at = [G.P.a.pos, G.P.b.pos]; D.K.update(rdt, at, cams); D.K2.update(rdt, at, cams); D.bips.update(rdt, { t: T, people: [G.P.a, G.P.b], cams }); },
   // the lens: him in the picture whenever he plays
-  eye(G, w) { const D = G.data, S = STEPS[D.k] || {}, p = G.P[w].pos; if (D.k < K0.wake) return null; if (S.float) return { x: 0, z: 6, pitch: 0.04, low: 0.1 }; if (S.time != null && TIMES[S.time].at === 'deck') return { x: -p.x * 0.3, z: 12, pitch: -0.07, low: 0.12 }; if (D.F.k > 0.001 || D.up) return { x: p.x, z: p.z + 10, pitch: S.time != null ? -0.07 : 0.02, low: S.time != null ? 0.17 : 0.1 }; return { x: p.x * 0.5, z: 7, pitch: mix(0.06, -0.1, sm((p.z + 26) / 20)), low: 0.1 }; },
+  eye(G, w) { const D = G.data, S = STEPS[D.k] || {}, p = G.P[w].pos; if (D.k < K0.gate || D.k === K0.gate && !(D.gate.T.open && p.z > P0.gate + 0.6)) return null; if (S.float) return { x: 0, z: 6, pitch: 0.04, low: 0.1 }; if (S.time != null && TIMES[S.time].at === 'deck') return { x: -p.x * 0.3, z: 12, pitch: -0.07, low: 0.12 }; if (D.F.k > 0.001 || D.up) return { x: p.x, z: p.z + 10, pitch: S.time != null ? -0.07 : 0.02, low: S.time != null ? 0.17 : 0.1 }; return { x: p.x * 0.4, z: 7, pitch: mix(-0.13, -0.24, sm((p.z + 17) / 13)), low: 0.1 }; },
   // the line between the two pictures is his pendulum: 2.4 % to each side
   line(G) { const D = G.data, c = D.cut = D.cut || document.getElementById('ttCut'); if (G.mode !== 'split' || !c || G.S.film) return; const s = c.style; if (s.getPropertyValue('--w') !== 'pendulum') { s.setProperty('--w', 'pendulum'); s.background = 'linear-gradient(90deg, #a8781c, #ffe08a 45%, #f2b632 55%, #a8781c)'; s.boxShadow = '0 0 12px rgba(30,30,90,.5)'; s.borderRadius = '3px'; } G.split({ k: 0.5 + 0.024 * Math.sin(G.T * 2 * PI / 4), secs: 0.4 }); },
   end(G) { const D = G.data; if (D.film) D.film.stop(); for (const w of WHO) { G.FIG[w].both(null); D.hold[w] = null; G.P[w].lift = 0; G.pose(w, ''); if (G.FIG[w].gadget) G.FIG[w].gadget(null); } if (D.cut) for (const n of ['--w', 'background', 'box-shadow', 'border-radius']) D.cut.style.removeProperty(n); },

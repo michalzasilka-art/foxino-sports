@@ -46,7 +46,7 @@ export function makeFold({ THREE, K, z0 = -8, z1 = 56, angle = SHEET.angle, flap
     h.m.compose(p.set(x, y, f.z), q.setFromEuler(e.set(0, f.yaw, t)), s.set(h.sx, f.sy, h.sz)).premultiply(F.mat(f.side)); h.x = h.m.elements[12]; h.y = h.m.elements[13]; h.z = h.m.elements[14]; h.yaw = f.yaw; for (const [im, i] of h.in) { im.setMatrixAt(i, h.m); im.instanceMatrix.needsUpdate = true; } }
   function turn() { M[1].makeRotationZ(F.angle(1)); M[-1].makeRotationZ(F.angle(-1)); for (const i of [1, -1]) G[i].matrixWorldNeedsUpdate = true; for (const h of L) set(h); }
   // the sheet
-  const n = Math.max(1, Math.round((z1 - z0) / 16)), W = SHEET.wide;
+  const n = flaps ? Math.max(1, Math.round((z1 - z0) / 16)) : Math.max(1, Math.round((z1 - z0) / 8)) / 2, W = SHEET.wide;   /* (without the outer walls it goes in steps of 8 m) */
   for (let i = 0; i < n * 2; i++) { const z = z0 + 8 * i + 4; F.put(K.add('hinge', { x: 0, z }), { side: 0 }); for (const sd of [1, -1]) { const yaw = sd > 0 ? 0 : PI; F.add('panel', { x: 0, z, yaw, side: sd }); if (flaps) F.add('hinge', { x: sd * W, z, yaw, side: sd }); if (tape) for (const d of [-2, 2]) F.add('tape', { x: 0, z: z + d, yaw, side: sd }); } }
   if (flaps) for (let i = 0; i < n; i++) for (const sd of [1, -1]) F.add('panel-flap', { x: sd * W, z: z0 + 16 * i + 8, yaw: sd > 0 ? 0 : PI, side: sd, hinge: true });
   if (ends) for (const [z, a] of [[z0, 0], [z0 + 16 * n, 1]]) { for (const sd of [1, -1]) { F.add((sd > 0) === !a ? 'panel-end-1' : 'panel-end-2', { x: 0, z, yaw: sd > 0 ? 0 : PI, side: sd }); if (flaps) F.add('hinge-end', { x: sd * W, z: z + (a ? -0.03 : 0.03), yaw: a ? PI : 0, side: sd }); } F.put(K.add('hinge-end', { x: 0, z: z + (a ? -0.03 : 0.03), yaw: a ? PI : 0 }), { side: 0 }); }
