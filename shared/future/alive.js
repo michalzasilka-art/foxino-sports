@@ -1,5 +1,5 @@
 // FUTURE KIT · everything that ANSWERS and MOVES in a level (Coder 4, 23 Dec 2026): belts that carry, robot cooks, food without weight. One kit for all planets, one update for everything, every kind of part is ONE drawing.
-//   import { makeAlive, loadParts } from '/shared/future/alive.js?v=1';
+//   import { makeAlive, loadParts } from '/shared/future/alive.js?v=2';
 //   build(G)       const A = G.data.alive = makeAlive(G);   … A.belt(…), A.cook(…), A.float(…) …   A.done();      (done() last: it makes the drawings, so nothing is built in the middle of the game)
 //   update(G, dt)  G.data.alive.step(dt);         what counts in the game: belts carry players and things
 //   draw(G, rdt)   G.data.alive.draw(rdt);        what is only to look at (nothing is worked out or drawn that no lens sees)
@@ -25,7 +25,7 @@ import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js?v=2';
 import { full } from './future.js?v=1';
 import { host } from './host.js?v=1';
-import { more } from './alivemore.js?v=1';
+import { more } from './alivemore.js?v=2';
 
 const PI = Math.PI, TAU = PI * 2, cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, turn = (a, b) => { let d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), hash = (i) => { const a = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return a - Math.floor(a); };

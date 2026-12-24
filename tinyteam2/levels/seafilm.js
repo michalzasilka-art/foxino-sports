@@ -1,7 +1,7 @@
 // TINY TEAM 2 · planet 5 · BUBBLE OCEAN: the first picture (a whale in a drop much too small for him, the van flies in), the world above the water (for the great moment: he breaks through the roof), and the last picture (high five on his back, a fountain, the shy ones come up and wave). (Coder 4, 24 Dec 2026)
 //   D.film = makeFilms(G, D, SP)    .first()    .tick(rdt)    .air(on, cam) = the lens is above the water: evening sky, the sea from above, no haze    .end = the film for G.film
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeEnd, friends, rings } from '../ends.js?v=10';
+import { makeEnd, friends, rings } from '../ends.js?v=11';
 import { LOOK, P5 } from './sealand.js?v=1';
 const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, PI = Math.PI, WHO = ['a', 'b'], FAR = 900, FAST = /[?&]fast=1/.test(location.search), FILM = /[?&]film/.test(location.search); let SEEN = false;
 export const ROOF = 26;

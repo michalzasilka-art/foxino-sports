@@ -18,20 +18,20 @@ import { ROOMS } from './rooms.js?v=3';
 import { makeWorld, MOVE } from '/shared/future/phys.js?v=2';
 import { makeInput, KEYS } from './input.js?v=2';
 import { makeNet } from './net.js?v=4';
-import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=10';
+import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=11';
 import { PAIR } from '/shared/future/heroes.js?v=1';
-import { makeFigures } from '/shared/future/figs.js?v=2';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=13';
+import { makeFigures } from '/shared/future/figs.js?v=3';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=14';
 import { makeScatter } from '/shared/future/scatter.js?v=1';
 import { makeHandSign } from '/shared/future/handsign.js?v=1';
 import { makeTurned } from '/shared/future/turned.js?v=1';
 import { makeRide } from '/shared/future/ride.js?v=1';
-import { startScene, loadStart } from './start.js?v=11';
+import { startScene, loadStart } from './start.js?v=12';
 import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from '/shared/future/future.js?v=1';
 import { setGame } from '/shared/future/host.js?v=1';
-import './days.js?v=2';
+import './days.js?v=3';
 import { skin } from './skin.js?v=3';
-import { LEVELS, MAPFILE } from './levels.js?v=18';
+import { LEVELS, MAPFILE } from './levels.js?v=19';
 import { makeSound } from './sound.js?v=4';
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
@@ -258,7 +258,7 @@ function lens(v, rdt) {
 const WCAM = new THREE.PerspectiveCamera(50, 1, 0.1, 340), wq = new THREE.Vector3(); scene.add(WCAM);
 const ONE = [{ who: 'a', cam: WCAM, rect: { x: 0, y: 0, w: 1, h: 1 }, rx: 0, ry: 0 }], lensesNow = () => (S.wide && S.wide.one ? ONE : VIEWS);   // (the lenses that are really drawn: whoever has things for each lens gets ONE lens while it is one picture)
 function wideLens(rdt) {
-  const Q = S.wide; if (!Q) return; Q.t += rdt; Q.k = cl(Q.k + (Q.on ? rdt / Q.come : -rdt / Q.go), 0, 1); Q.one = Q.k >= 1 && S.mode === 'split' && VIEWS.length > 1; if (!Q.on && Q.k <= 0) { S.wide = null; HUD.line(1); return; }
+  const Q = S.wide; if (!Q) return; Q.t += rdt; Q.k = cl(Q.k + (Q.on ? rdt / Q.come : -rdt / Q.go), 0, 1); const was = Q.one; Q.one = Q.k >= 1 && S.mode === 'split' && VIEWS.length > 1; if (was && !Q.one) { E.soon = 0.6; E.full = true; }   /* one picture becomes two again: the lighter forms from the first moment */ if (!Q.on && Q.k <= 0) { S.wide = null; HUD.line(1); return; }
   const W1 = innerWidth, H1 = innerHeight, A = W1 / H1; if (Math.abs(WCAM.aspect - A) > 1e-3) { WCAM.aspect = A; WCAM.updateProjectionMatrix(); } run(Q.play, Q.t, rdt, WCAM, A); WCAM.updateMatrixWorld(true); ONE[0].rw = W1; ONE[0].rh = H1; WCAM.getWorldDirection(wq); if (Math.abs(wq.y) > 0.93) wq.set(0, 1, 0).applyQuaternion(WCAM.quaternion); Q.yaw = Math.atan2(wq.x, wq.z);
   const e = Q.k * Q.k * (3 - 2 * Q.k), T = Math.tan(WCAM.fov * Math.PI / 360) / WCAM.zoom, R = T * A, mix = (a, b) => a + (b - a) * e; HUD.line(1 - cl(e * 1.25 - 0.25, 0, 1));
   for (const v of VIEWS) { const c = v.cam, t = Math.tan(c.fov * Math.PI / 360), r = t * c.aspect, q = v.rect, n = Q.k >= 1 ? WCAM.near : mix(c.near, Math.min(WCAM.near, 0.5)), far = WCAM.far; c.position.lerp(WCAM.position, e); c.quaternion.slerp(WCAM.quaternion, e); if (TURN.on) c.userData.turn *= 1 - e;
@@ -348,7 +348,7 @@ const movers = () => { for (const m of G._mv) { const s = m.solid; if (s) { m.po
 // the level drawn once with nothing hidden, still behind its card: a thing that shows up in the middle of the game does not make the picture wait then (the first level of an evening gets the long way, E.warm)
 function whole() { const L = []; scene.traverse((o) => { if (o.userData.noWarm) return; if (!o.visible) { L.push(o, 0); o.visible = true; } if (o.frustumCulled) { L.push(o, 1); o.frustumCulled = false; } }); E.whole = true; E.camera.layers.enableAll(); if (E.post && E.post.GFX) E.post.GFX.t = 0; try { E.draw(); } catch (e) { console.warn('whole', e); } for (let i = 0; i < L.length; i += 2) L[i][L[i + 1] ? 'frustumCulled' : 'visible'] = !!L[i + 1]; E.whole = false; layout(); if (E.post && E.post.GFX) E.post.GFX.t = 0; }
 // the host opens a level for both. Everybody builds it and says ready, then it starts for both
-async function open(id, seed = Math.floor(Math.random() * 1e9), n = S.n + 1) {
+async function open(id, seed = Math.floor(Math.random() * 1e9), n = S.n + 1) { E.soon = 0;
   const L = LEVELS.find((x) => x.id === id && x.level); if (!L) { console.warn('no level', id); return; } const D = L.level; if (document.activeElement) document.activeElement.blur(); S.n = n; S.seed = seed; S.ready = S.ready === n ? n : 0; S.built = 0; if (S.mode === 'room' && NET.host) NET.send({ t: 'lv', id, seed, n, names: S.names });
   S.phase = 'build'; S.at = id; E.focus = 12; if (MAP) MAP.hide(); clearLevel(); RND = seed | 0; Object.assign(S, { level: D, turn: seed % 2 ? 'a' : 'b', T: 0, points: 0, paused: false, miss: [], ok: 0, asked: 0, end: null, err: 0, left: Math.round(D.time * (S.mode === 'solo' ? 1.5 : 1)) }); if (S.mode === 'solo') S.active = 'a';
   hideScreens(); IN.on = true; E.camTargetPos = null; if (D.sky) { day = true; DAY.open(...D.sky); } else { E.room(D.room); NIGHT.open({ room: D.room, area: D.area, ...(D.light || {}) }); }   /* (a planet says sky: ['diner1', { turn: 180, planet: [27, 23] }]) */ if (!FAST) card(D); const t0 = performance.now(); if (D.load) { E.hold = true; try { await D.load(G); } catch (e) { console.warn('load', e); } E.hold = HOLD; if (S.n !== n || S.phase !== 'build') return; } SND.music(id); wire(); HUD.powers(D.powers); run(D.build, G); const at = D.at || {}; for (const w of PEOPLE) { const q = at[w] || { x: w === 'a' ? 1 : -1, y: 0, z: 0 }; G.put(w, q, q.yaw ?? at.yaw ?? 0); P[w].ground = true; P[w].air = 0; } if (E.post && E.post.GFX) E.post.GFX.t = 0;   /* (new things get their shadows with the next picture) */ W.clock(0); movers(); layout(); cut(); HUD.last.p = null; HUD.points(0, D.stars); HUD.time(S.left); if (TURN.on) TURN.update(0.016); for (const v of VIEWS) { lens(v, 0.016); if (TURN.on) TURN.lens(v.cam, v.who, v.fl); }   /* (a turned world is turned already behind the card) */ items(0.016); figures(0.016, 0.016); NIGHT.update(0.016, P); HUD.show(true);
@@ -369,7 +369,7 @@ function shoot(v, dt) { const F = S.film; F.t = Math.min(F.secs, F.t + dt); run(
 const onward = (e) => { const F = S.film; if (S.phase !== 'end' || !F || F.gone || F.t - F.t0 < (F.t0 ? 0.8 : 1.5) || e.repeat || (e.target && e.target.closest && e.target.closest('button, a'))) return; F.gone = true; emit('_sk', {}); }; addEventListener('pointerdown', onward); addEventListener('keydown', onward);
 function result() {
   if (S.film) S.film.t = S.film.secs;
-  const d = S.end, e = $('ttEnd'); S.phase = 'result'; HUD.show(false); IN.on = false; e.querySelector('.kicker').textContent = S.level.name; e.querySelector('h2').textContent = ['TRY AGAIN!', 'GOOD TEAM!', 'GREAT TEAM!', 'PERFECT TEAM!'][d.stars]; [...e.querySelectorAll('.stars i')].forEach((i, k) => { i.classList.toggle('on', k < d.stars); i.style.animationDelay = `${0.25 + k * 0.3}s`; }); e.querySelector('.score b').textContent = d.pts;
+  const d = S.end, e = $('ttEnd'); S.phase = 'result'; $('banner').hidden = true; if (S.mode === 'split') { E.soon = 600; E.full = true; }   /* two pictures behind the card: the lighter forms */ HUD.show(false); IN.on = false; e.querySelector('.kicker').textContent = S.level.name; e.querySelector('h2').textContent = ['TRY AGAIN!', 'GOOD TEAM!', 'GREAT TEAM!', 'PERFECT TEAM!'][d.stars]; [...e.querySelectorAll('.stars i')].forEach((i, k) => { i.classList.toggle('on', k < d.stars); i.style.animationDelay = `${0.25 + k * 0.3}s`; }); e.querySelector('.score b').textContent = d.pts;
   e.querySelector('.tiles').innerHTML = [[`${S.ok}/${S.asked}`, 'right words'], [`+${d.bonus}`, 'for the time'], [S.level.stars[Math.min(2, d.stars)], d.stars < 3 ? 'for the next star' : 'three stars']].map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join(''); const m = S.miss.slice(0, 2); e.querySelector('.miss').innerHTML = m.length ? `<small>Learn these sentences</small>${m.map((q) => `${esc(q.before)}<b>${esc(q.right)}</b>${esc(q.after)}`.replace(/ ?\([^)]*\)/g, '')).join('<br>')}` : ''; e.classList.remove('hidden'); const n = S.n; for (let k = 0; k < d.stars; k++) setTimeout(() => { if (S.n === n) sfx.star(k); }, 300 + k * 300); }
 const nextStep = (k) => { sfx.click(); if (S.mode === 'room' && !NET.host) { NET.send({ t: 'nx', k }); return; } if (k === 'again') open(S.at); else toMap(); };
 
@@ -377,7 +377,7 @@ const nextStep = (k) => { sfx.click(); if (S.mode === 'room' && !NET.host) { NET
 let MAP = null, GO = null; const LIST = { show(o) { const st = sum(o.stars); $('ttList').querySelector('.cards').innerHTML = LEVELS.filter((l) => l.level && (!l.test || QS.has('test'))).map((l) => { const n = o.stars[l.id] || 0, yes = st >= l.need; return `<button type="button" data-id="${l.id}"${yes ? '' : ' disabled'}>${esc(l.name)}<span class="stars">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}">${STAR}</i>`).join('')}</span>${yes ? '' : `<small>needs ${l.need} stars</small>`}</button>`; }).join(''); $('ttList').classList.remove('hidden'); } };
 // a new scene: its first seconds say nothing about how fast this device is (the quality governor counts from the end of them)
 let calm = 0; const settle = (s = 3) => { calm = performance.now() + s * 1000; }, still = () => { const g = PERF.gov; if (g && performance.now() < calm) g.n = g.f = g.j = 0; };
-function toMap() {
+function toMap() { E.soon = 0;
   settle();   SND.music('map'); S.phase = 'map'; $('banner').hidden = true; GO = null; S.level = null; clearLevel(); HUD.show(false); hideScreens(); for (const w of PEOPLE) FIG[w].visible(false); for (let i = 0; i < 40; i++) BL.hide(i); IN.on = !!MAP; E.room('map'); E.camera.layers.enableAll(); E.snapCam(); if (S.mode === 'room' && NET.host) tellMap();
   if (!MAP) table(); (MAP || LIST).show({ stars: S.stars, wins: S.wins, at: S.at, mode: S.mode, me: S.mode === 'room' ? S.me : 'a' }); }
 const tellMap = () => NET.send({ t: 'mp', stars: S.stars, wins: S.wins, at: S.at, names: S.names });
@@ -425,10 +425,10 @@ function swap() { if (S.mode !== 'solo' || S.phase !== 'play') return; const fro
 for (const w of PEOPLE) { HUD.V[w].swap.addEventListener('pointerdown', (e) => { e.preventDefault(); swap(); }); for (const k of ['jump', 'power', 'grab']) IN.button(HUD.V[w][k], k); }
 
 // ---------- the frame
-let tapT = 0, GOING = false;   // (tapT: the PLAY button of the map counts as this device's jump)
+let tapT = 0, GOING = false, WIDE = false;   // (tapT: the PLAY button of the map counts as this device's jump)
 function frame(dt, rdt) {
   still();
-  IN.read(S.mode === 'solo' ? [S.active] : S.mode === 'room' ? [S.me] : PEOPLE, S.mode === 'split'); if (tapT > 0) { tapT -= rdt; for (const w of S.mode === 'solo' ? [S.active] : S.mode === 'room' ? [S.me] : PEOPLE) IN[w].jump = true; } if (GOING !== (S.phase === 'play' || (S.phase === 'map' && !!MAP))) document.body.classList.toggle('tt-go', GOING = !GOING); if (IN.swap) { IN.swap = false; swap(); } talk(rdt); if (day) { if (S.phase !== 'menu') DAY.update(dt, [here('a'), here('b')]); } else WD.update(rdt); FX.update(dt); if (!day && (S.phase !== 'map' || !MAP)) NIGHT.update(rdt, S.phase === 'map' ? null : P);
+  IN.read(S.mode === 'solo' ? [S.active] : S.mode === 'room' ? [S.me] : PEOPLE, S.mode === 'split'); if (tapT > 0) { tapT -= rdt; for (const w of S.mode === 'solo' ? [S.active] : S.mode === 'room' ? [S.me] : PEOPLE) IN[w].jump = true; } if (GOING !== (S.phase === 'play' || (S.phase === 'map' && !!MAP))) document.body.classList.toggle('tt-go', GOING = !GOING); { const wd = !!(S.wide && S.wide.on !== false); if (wd !== WIDE) document.body.classList.toggle('tt-wide', WIDE = wd); } if (IN.swap) { IN.swap = false; swap(); } talk(rdt); if (day) { if (S.phase !== 'menu') DAY.update(dt, [here('a'), here('b')]); } else WD.update(rdt); FX.update(dt); if (!day && (S.phase !== 'map' || !MAP)) NIGHT.update(rdt, S.phase === 'map' ? null : P);
   if (S.phase === 'map') { if (MAP) { MAP.update(dt, S.mode === 'room' ? (NET.host ? { [S.me]: IN[S.me], [other(S.me)]: FARIN } : null) : S.mode === 'split' ? { a: IN.a, b: IN.b } : { a: IN[S.active], b: FARIN }); if (GO) { const id = GO; GO = null; onPlay(id); } } /* (the level opens when the map is done with this picture: its lens would stay otherwise) */ else E.cam(V3(0, 3.4, -11), V3(0, 1, 0), 4, 50); return; }
   if (S.phase === 'menu') { idle(rdt); return; } const D = S.level; if (!D || S.phase === 'build') return; if (S.phase === 'play' || S.film) S.T += dt; if (S.phase === 'play' && !S.paused) S.left = Math.max(0, S.left - dt); W.clock(S.T); movers();
   for (const w of PEOPLE) player(w, dt); flush(); items(dt); if (S.phase === 'play') { zones(); for (const g of G._gates) g._tick(dt, rdt); for (const d of G._duels) d._tick(dt, rdt); for (let i = 0; i < G.later.length; i++) if (S.T >= G.later[i].t) run(G.later.splice(i--, 1)[0].f); if (D.update) run(D.update, G, dt); flush(); if (S.mode === 'solo') { helps(dt); lone(); } }

@@ -12,9 +12,9 @@ addDays({
   // 3 CARGO MOON: high noon, no giant and no moons: only the home planet hangs over the cardboard (cargo.js)
   cargo: { light: 2, sun: [0xfffaf0, 2.4, 166, 56], shade: [0xb4bcff, 0xffe2c0], strong: 0xffd21c, ground: 0xdcae7c, big: null, moons: [] },
   // 6 GIANT'S WORKSHOP: late afternoon in a warm workshop, deep blue above; awake = the lamp is on; within = his lungs, rose and warm (workshop.js)
-  giant: { light: 2, big: null, moons: [[-30, 34, 2.4, 0xfff0d0], [24, 40, 1.2, 0xffe2c0]], fog: [90, 420], sky: [0x2c49b8, 0x5f95ec, 0xffdf9a, 0xfff0c8], sun: [0xfff0d2, 2.75, 148, 46], shade: [0xc4ccff, 0xffe2b8], strong: 0xffb52a, ground: 0xe2b777 },
-  awake: { light: 2, big: null, moons: [[-30, 34, 2.4, 0xfff0d0], [24, 40, 1.2, 0xffe2c0]], fog: [90, 420], sky: [0x3f63dc, 0x7db4ff, 0xffeab0, 0xfff6d8], sun: [0xfff6dc, 3.0, 156, 42], shade: [0xd2dcff, 0xffeec8], strong: 0xffb52a, ground: 0xe8c080 },
-  within: { light: 2, big: null, moons: [], fog: [90, 420], strong: 0xffb52a, sky: [0x3a2030, 0x5a3444, 0x8a5a58, 0x8a5a58], sun: [0xfff0d8, 2.5, 160, 40], shade: [0xe8c4d0, 0xffe0b4], stars: 0, ground: 0x7d5a68 },   // planet 6: inside his lungs
+  giant: { light: 2, big: null, moons: [[-30, 34, 2.4, 0xfff0d0], [24, 40, 1.2, 0xffe2c0]], fog: [90, 420], sky: [0x2c49b8, 0x5f95ec, 0xffdf9a, 0xfff0c8], sun: [0xfff2d8, 2.95, 148, 46], shade: [0xd2daff, 0xffeacb], strong: 0xffb52a, ground: 0xe2b777 },
+  awake: { light: 2, big: null, moons: [[-30, 34, 2.4, 0xfff0d0], [24, 40, 1.2, 0xffe2c0]], fog: [90, 420], sky: [0x3f63dc, 0x7db4ff, 0xffeab0, 0xfff6d8], sun: [0xfff6dc, 3.0, 156, 42], shade: [0xdee6ff, 0xfff2d6], strong: 0xffb52a, ground: 0xe8c080 },
+  within: { light: 2, big: null, moons: [], fog: [90, 420], strong: 0xffb52a, sky: [0x7a4a68, 0xa86e7c, 0xe0a898, 0xe0a898], sun: [0xfff4e4, 2.95, 160, 40], shade: [0xffdfe8, 0xffeccf], stars: 0, ground: 0x7d5a68 },   // planet 6: inside his lungs
   // 4 SKY RAIL CITY: a clear blue morning between two cities, no giant and no moon (they would lie under the feet of the one on the underside)
   rail: { light: 1, sky: [0x16307e, 0x3f86e2, 0xb9e8f4, 0xe9fbf0], stars: 0.6, sun: [0xfff4dc, 2.5, 128, 44], shade: [0xa8c4ff, 0xe2f2dc], fog: [70, 330], strong: 0x4fb53a, ground: 0xdfeedd, big: null, moons: [] },
   // the space between the planets (map.js): deeper blue than on a planet, more stars, the horizon still bright

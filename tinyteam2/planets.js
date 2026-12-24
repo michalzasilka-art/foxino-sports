@@ -3,7 +3,7 @@
 //   const p = SP.planet('l1');                           the planet of that level. One whose model is missing is painted here, small and simple.      p.solve(true) (only l2) = it is whole again, it smiles and has its rainbow
 //   const f = SP.food('Tomato', 0.7);                    a piece of the Space Diner that got lost: 0.7 = its radius
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { loadSpace, loadModel } from '/shared/future/space.js?v=1';
+import { loadSpace, loadModel } from '/shared/future/space.js?v=2';
 import { makeClay } from '/shared/future/forms.js?v=1';
 import { PEARL, SMOKE, STEEL } from '/shared/future/future.js?v=1';
 
