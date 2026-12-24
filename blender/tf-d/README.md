@@ -104,3 +104,9 @@ clock.glb: `python -B check.py` (no Blender: holes, faces in one plane, loose pa
 `python gecko.py <out>` and `python rails.py <out>`, then `node pack.cjs <out> gecko rails` -> `tinyteam2/models/gecko.glb`, `rails.glb`. New materials in shape.py: `tint` (F_Colour), `tint1` (F_Colour-1), `use` (F_Use), `way` (F_Way): painted with 1 = the colour of the material, so another game can give other colours.
 Helpers for the game, no imports: `look/gecko.js` (parts on a rail, all its movements), `look/rail.js` (a rail out of one line, points, route), `look/towers.js` (a city with instances and one light mesh). Pictures: in look.html `await import('/blender/tf-d/look/p4.js')`, then `P4.pieces()` and `P4.sheet('sheet.jpg')`; `P4.tally(0 or 1)` counts what one lens draws.
 Traps: never two nodes with exactly the same shape (gltfpack shares it, fit() loses one); PIX's lens needs sun, shadow and sky turned with it.
+
+## clockset.py: the clockwork set for planet 8 (a floor like a book, round stand, cuckoo box, bell, crank, cushions, far things in the sky)
+
+`python clockset.py <out>` writes `clockset.glb` + `clockset.json`, `node pack.cjs <out> clockset` -> `tinyteam2/models/clockset.glb` (copy the json beside it). Same names as parcels.glb where fold.js looks for them (`panel`, `hinge`, `panel-end-1/2`, `hinge-end`), so makeKit() and makeFold() of shared/future take it.
+Pictures: look.html with `window.FUT = '/shared/future/'` (the server must have a copy of the live `tinyteam2/` and `shared/`), `await import('/blender/tf-d/look/cs.js')`, `await CS.start()`, `await CS.sheet('sheet.jpg')`.
+Traps: the kit shows the light form from 13 to 17 m on, so the light form of a big piece is the one that is seen; the file must hold every piece closed (kit.js bakes it as it lies in the file), so the coil of the cuckoo is packed at 0.12 of its length.
