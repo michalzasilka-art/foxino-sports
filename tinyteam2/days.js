@@ -7,6 +7,8 @@ addDays({
   diner1: { light: 1, strong: RED, ground: 0xe9d9cf }, diner2: { light: 2, strong: RED, ground: 0xe4dbd8 }, diner3: { light: 3, strong: RED, ground: 0xf0d6c8 },
   // 2 HOT & COLD: no giant, but two suns, and a light of its own on each half
   hotcold: { light: 1, sun: [0xfff4e4, 2.5, 128, 47], shade: [0xa3b6ff, 0xeed8d0], strong: 0xe8622e, ground: 0xe6dcd8, big: null, moons: [], suns: [[-20, 17, 3.5, 0xffd68c, 0xff9646], [22, 19, 2.25, 0xf4fbff, 0xbee1ff]], side: [0xff9a5c, 0x9fdcff], duo: { left: [[1.13, 0.95, 0.74], [1.10, 0.97, 0.88]], right: [[0.76, 0.95, 1.16], [0.88, 1.0, 1.10]], soft: 1.8 } },
+  // 4 SKY RAIL CITY: a clear blue morning between two cities, no giant and no moon (they would lie under the feet of the one on the underside)
+  rail: { light: 1, sky: [0x16307e, 0x3f86e2, 0xb9e8f4, 0xe9fbf0], stars: 0.6, sun: [0xfff4dc, 2.5, 128, 44], shade: [0xa8c4ff, 0xe2f2dc], fog: [70, 330], strong: 0x4fb53a, ground: 0xdfeedd, big: null, moons: [] },
   // the space between the planets (map.js): deeper blue than on a planet, more stars, the horizon still bright
   galaxy: { light: 1, sky: [0x1a0c5e, 0x4046d8, 0x9fc4ff, 0xcfdcff], stars: 1.15, sun: [0xfff4e2, 2.55, 150, 50], shade: [0x9db0ff, 0xd9d0ee], fog: [70, 330], strong: RED, ground: 0xd8d4ec, big: { at: [30, 13], r: 10, tones: [0xffe9d2, 0xf7b48e, 0xffd9b8, 0xe58a74], air: 0xbfe0ff, ring: [1.32, 2.25, 0xfff2dc, 0xd9b8f0], tilt: [0.36, 0.17] }, moons: [[-36, 24, 2.4, 0xd9e6ff], [-22, 15, 1.0, 0xffd6c0]] },
 });
