@@ -16,7 +16,15 @@ const p = C.at(84, 1, C.wall(84, 1, 0) + 1, 0); K.add('rock-1', { ...p, color: 0
 const M = makeMoth(THREE, K.thing('moth', { colour: 0xa9efc6 })); scene.add(M.root);
 const T = traffic(THREE, K, C, { n: 24, len: L.len, low }); scene.add(T.root); K.done();
 ```
-Numbers with two lenses, planet alone, packed file, 12 places of the flight (goal 50,000 High, 28,000 Low, 60 drawings for each lens): High 29,500 to 51,400, about 42,000 on average, 52 to 74 drawings (63 on average, so above the goal at some places); Low about 18,000 without the plush moth, up to 52 drawings
+Numbers with two lenses together (planet alone, without heroes, packed file, 12 places of the flight):
+
+| | goal | High | Low |
+|---|---|---|---|
+| triangles, heaviest place | 50,000 / 28,000 | 50,118 | 25,616 |
+| triangles, average | | 39,700 | 23,400 |
+| drawings for each lens, most | 60 | **74** (62 on average) | 57 |
+
+What High draws: moth 24 parts, walls 9, two talking vehicles 7 each, three rings 6. Cheapest way to 60: `talk: 1` in traffic (7 less) and the next gate only from 50 m on.
 Asset check in Blender (blender-asset-qa, 72 pieces): no faces in the same plane, nothing turned inside out. A few faces hidden between two blocks lie back to back (rocks, body of the moth), nobody sees them. It lists "no UV map" for every piece, that is on purpose (the kit has colours, no pictures; only `ring-face` has one), and parts that hang free in the air: hover pads, moons on the wings, the picture in its frame.
 
 Use the packed file (`models/neon.glb`): in the unpacked one every material is its own drawing. `K.add` stretches only to the sides (`s` leaves the height as it is), so take the pieces in their own size.
