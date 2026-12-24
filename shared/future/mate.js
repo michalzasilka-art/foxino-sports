@@ -1,5 +1,5 @@
 // FUTURE KIT · THE FRIEND (Coder 4, 24 Dec 2026). ALONE one leads one of the two; the other one is a helper: he comes along by himself, does his own half visibly, and nothing ever waits for a change of faces.
-//   import { makeMate, go, makeLazy, tipGate } from '/shared/future/mate.js?v=3';
+//   import { makeMate, go, makeLazy, tipGate } from '/shared/future/mate.js?v=4';
 //
 // 1  HE COMES ALONG      build:  D.mate = makeMate(G, { goal, gates, off });      update:  D.mate();
 //      goal(m)   where m should go now, { x, z, stop } or null (the same function that shows the arrows, guide.js)      gates()  word gates: he follows through the door with the right word as soon as the other one is through
@@ -26,9 +26,10 @@ export function makeMate(G, o) {
 }
 // ALONE: no job may stand still for ever.   D.lazy = makeLazy(G, () => key, [[20, again], [40, help]]);   update: D.lazy();
 //   key()  a text that is another one as soon as something has gone on (points, step, tries …), or null = nothing to wait for now (a ride, a film)      again() after 20 s: the teacher shows the way once more      help() after 40 s: the friend does it. Then it begins anew
-//   Does help() return a place { x, z, y? }, then the friend brings him there (a jump that never works, a way he does not find). Is he falling just then, he is brought as soon as he stands again
+//   Does help() return a place { x, z, y? }, then the friend brings him there (a jump that never works, a way he does not find). He only takes hold of a child who stands still on firm ground, or who has just been put back after a fall: never in a run, never in a jump. Does the child get on by himself before that, nobody takes hold of him
 export function makeLazy(G, key, acts) {
-  let was = null, t = 0, n = 0, c = null; return () => { if (G.mode !== 'solo' || !G.playing || G.S.film) { t = G.T; c = null; return; } if (c && (G.T > c.t || puffTo(G, G.active, c.v))) c = null; const k = key(); if (k == null || k !== was) { was = k; t = G.T; n = 0; return; } if (G.T - t < acts[n][0]) return; const v = acts[n++][1](); if (v && v.x != null) { c = { v, t: G.T + 8 }; G.say(G.active, 'Let me help you!', 2400); } if (n >= acts.length) { n = 0; t = G.T; } };
+  let was = null, t = 0, n = 0, c = null, still = 0, fell = false; const calm = () => { const p = G.P[G.active], back = fell && !p.out; fell = p.out > 0; if (!p.ground || Math.hypot(p.vel.x, p.vel.z) > 0.6) still = G.T; return back || G.T - still > 0.6; };
+  return () => { if (G.mode !== 'solo' || !G.playing || G.S.film) { t = G.T; c = null; return; } const ok = calm(), k = key(); if (k == null || k !== was) { was = k; t = G.T; n = 0; c = null; return; } if (c && (G.T > c.t || (ok && puffTo(G, G.active, c.v) && (G.say(G.active, 'Let me help you!', 2400), true)))) c = null; if (G.T - t < acts[n][0]) return; const v = acts[n++][1](); if (v && v.x != null) c = { v, t: G.T + 14 }; if (n >= acts.length) { n = 0; t = G.T; } };
 }
 // a word gate (G.gate, kitGate) nobody goes through: the friend says what he thinks. The player still has to go
 export const tipGate = (G, L) => { const g = L.find((q) => q.state === 'ask' && !q.away); if (g) G.say(G.active, `I think it is "${g.q.words[g.q.correct].text}"!`, 3000); return !!g; };
