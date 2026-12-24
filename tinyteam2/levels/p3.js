@@ -23,6 +23,7 @@ const text = (q) => say3(q.prep, q.name, q.c), rest = (q) => 'the ' + (q.c ? q.c
 
 export default {
   id: 'l3', name: 'CARGO MOON', room: 'space', sky: ['cargo', { turn: 180 }], area: { x: -20, z: -14, w: 40, d: 140 }, time: 330, stars: [450, 800, 1050], how: 'Seven puzzle pieces are lost in the parcels. One knows where, the other one has the tool. Talk!',
+  joke: { a: 'sticky', b: 'boxhead' },   // (what he does while he waits: shared/future/jokes.js)
   powers: { a: { id: 'scan', name: 'LAMP', icon: LAMP }, b: { id: 'magnet', name: 'MAGNET', icon: MAGNET } }, at: P0.start, steps: STEPS,
   load: (G) => Promise.all([ready(), load(G), loadFilms(G)]),
   build(G) {

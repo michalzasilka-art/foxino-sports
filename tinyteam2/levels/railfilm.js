@@ -4,7 +4,7 @@
 // The stage lies outside the island: a rail along the edge, behind it both cities, in front of it only air. So no tower ever stands before the lens. The lens stays still while the gecko turns over: who looks does not get dizzy.
 //   u = metres along the stage (0 = the rail ends), y = up, w = metres from the rail towards the lens
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { LIB, FU, noCast, beam, line, V, cl, sm, PI } from './railland.js?v=2';
+import { LIB, FU, noCast, beam, line, V, cl, sm, PI } from './railland.js?v=3';
 const FAST = /[?&]fast=1/.test(location.search), FILM = /[?&]film/.test(location.search), WHO = ['a', 'b'], MID = -0.35, LEN = 3.42, WIDE = 16 / 9;
 const GAP = 22, HIGH = 16, OFF = 1.15, RUN = 13.5, STOP = 32, SECS = 7.8;   // (the gap, the other rail; it jumps at OFF, runs and flies at RUN metres a second, stands at STOP metres)
 // the way through the air: up at once, slow in the middle, up again; ARC = [u, y, slope] every 0.25 m of its length
