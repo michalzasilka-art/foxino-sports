@@ -99,7 +99,7 @@ const G = { DAY, THREE, E, W, P, FIG, S, HUD, NET, fx: FX, sfx, snd: SND, MOVE, 
   // only one player sees it (null = both)
   only(who, o) { o.traverse((x) => { x.layers.set(who === 'a' ? 1 : who === 'b' ? 2 : 0); }); return o; },
   // private words, big words, a word over one half
-  tell(who, html, o = {}) { TOLD[who] = html; HUD.card(who, 'tell', html, o.tag || '', o.warn ? 'warn' : ''); newFor(who, html); }, card(who, slot, html, tag = '', cls = '') { HUD.card(who, slot, html, tag, cls); newFor(who, html); },
+  tell(who, html, o = {}) { TOLD[who] = html; HUD.card(who, 'tell', html, o.tag || '', o.warn ? 'warn' : ''); newFor(who, html); }, card(who, slot, html, tag = '', cls = '') { HUD.card(who, slot, html, tag, cls); newFor(who, html); }, slim(w, on) { HUD.slim(w, on); },
   say(who, text, ms) { for (const w of who === 'ab' ? PEOPLE : [who]) HUD.say(w, text, ms); }, big(t, small = '', ms = 1300) { t = named(t); small = named(small); HUD.hush(); E.banner(t, small, ms); $('banner').style.fontSize = `min(${S.mode === 'split' ? 104 : 120}px, ${(112 / Math.max(6, t.length)).toFixed(1)}vw, 17vh)`; }, hot(who, k, on) { HUD.busy(who, k, on); },
   // points and time: they count once, on the host, however many devices call it
   points(n, at) { if (host() && S.phase === 'play') emit('_pt', { n, ...where(at) }); }, lose(s, at) { if (host() && S.phase === 'play') emit('_ls', { s, ...where(at) }); }, win() { if (host() && S.phase === 'play') finish(true); },
@@ -418,7 +418,7 @@ function straight(p, x, z, d) { const L = Math.hypot(x, z) || 1; let y = p.pos.y
 function helps(dt) {
   const w = S.active, o = other(w), it = P[w].carry, p = P[o]; if (!it || it.weight < 2 || it.up || HELP.it !== it || HELP.who !== o) { if (HELP.on) { BOT[HELP.who] = []; if (it && it.up) HUD.nudge(w, false); } HELP.on = HELP.no = false; HELP.t = 0; HELP.who = o; HELP.it = it && it.weight > 1 && !it.up ? it : null; if (!HELP.it) return; }
   HELP.t += dt; if (HELP.t < 0.8 || HELP.no) return; if (HELP.on) { if (!(BOT[o] || []).length) { HELP.on = false; HELP.no = true; HUD.nudge(w, true); } return; } if ((BOT[o] || []).length || p.out) return;
-  const dx = it.pos.x - p.pos.x, dz = it.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (p.carry || p.pull || p.held || p.frozen || TURN.on || d > 18 || !straight(p, dx, dz, d - it.r)) { HELP.no = true; HUD.nudge(w, true); return; }
+  const dx = it.pos.x - p.pos.x, dz = it.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (p.carry || p.pull || p.held || p.frozen || d > 18 || !straight(p, dx, dz, d - it.r)) { HELP.no = true; HUD.nudge(w, true); return; }
   HELP.on = true; HUD.say(w, `{${o}} is coming!`, 1600); BOT[o] = [{ to() { const q = P[w].pos, e = Math.hypot(it.pos.x - q.x, it.pos.z - q.z) || 1; return { x: it.pos.x + (it.pos.x - q.x) / e * (it.r + 0.35), z: it.pos.z + (it.pos.z - q.z) / e * (it.r + 0.35) }; }, near: 0.35, max: 8, grab: true, wait: 0.4 }];
 }
 function swap() { if (S.mode !== 'solo' || S.phase !== 'play') return; const from = v4.copy(VIEWS[0].at), w = S.active = other(S.active); sfx.click(); layout(); const v = VIEWS[0]; v.from.copy(from); v.glide = 1; v.y = P[w].pos.y; HUD.nudge('a', false); HUD.nudge('b', false); P[other(w)].want.x = P[other(w)].want.z = 0; }
