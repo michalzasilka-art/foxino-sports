@@ -29,7 +29,7 @@ export function makeAlone(G, D) {
   const SAYS = { pool: 'freezes the lava!', wall0: 'melts the ice!', wall1: 'melts the ice!', stairs: 'freezes the steam!', jet: 'heats the water!' }, seen = { id: '', t: 0 };
   function ray(w, o) {
     const p = G.P[w].pos, q = G.P[o].pos, first = D.teach.on; let id = null; if (o === 'a' && D.step === 1 && q.z > 15.6 && q.z < 25.4) return null;   // (he runs over the ice just now)
-    if (D.step === 1 && !D.ready) { if (w === 'a') { if (p.z > 11 && p.z < 25 && cold() < 3 && !(first && !D.walls[0].gone)) id = 'pool'; } else if (p.z > 11 && !(first && cold() < 0 && q.z < 25)) id = p.z < 18.4 && !D.walls[0].gone ? 'wall0' : p.z > 17 && p.z < 24.6 && D.walls[0].gone && !D.walls[1].gone ? 'wall1' : null; }
+    if (D.step === 1 && !D.ready) { if (w === 'a') { if (p.z > 8 && p.z < 25 && cold() < 3 && !(first && !D.walls[0].gone)) id = 'pool'; } else if (p.z > 8 && !(first && cold() < 0 && q.z < 25)) id = p.z < 18.4 && !D.walls[0].gone ? 'wall0' : p.z > 17 && p.z < 24.6 && D.walls[0].gone && !D.walls[1].gone ? 'wall1' : null; }
     else if (D.step === 2 && !D.raft.on && !D.raft.done && p.y < 4.7 && p.z > 46.5 && p.z < 57.5) id = w === 'a' ? (ice() < 4 ? 'stairs' : null) : wet() < 3 ? 'jet' : null;
     if (id !== seen.id) { seen.id = id; seen.t = G.T; } return id && D.tg[id]; }
   function shine(w, o, t) {

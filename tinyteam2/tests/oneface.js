@@ -1,7 +1,9 @@
 // TINY TEAM 2 · a whole planet ALONE by a child who NEVER changes the face (Coder 4, 24 Dec 2026; the rule ALONE of SIMPLE-START.md): ?solo=1&level=l5&lesson=b&fast=1&hold=1&q=low
 //   (await import('/tinyteam2/tests/oneface.js')).run(TT, 5, { who: 'a', wrong: 0.1, max: 600 })  →  { phase, points, at, waits: [[second, state, job, cards], …], stuck }
 // The jobs of the planet's bot are given only to the one who is played; what the bot wants from the other one is thrown away: the friend must come by himself (mate.js, core.js). waits = nothing new for `calm` seconds
+const OWN = { 4: './alone-p4.js' };   // (a planet whose way ALONE is another one than for two has its own child)
 export async function run(TT, n, o = {}) {
+  if (OWN[n]) { const r = await (await import(OWN[n])).run(TT, o); return { waits: r.stuck ? [[r.at, r.stuck]] : [], ...r, stuck: !!r.stuck }; }
   const T = TT, G = T.G, { ready } = await import('./moves.js'); await ready('play'); const { makeBot } = await import(`./bot-p${n}.js`), me = () => T.S.active, bot = G.bot, left = {}, lost = {}, waits = [], calm = o.calm ?? 25; if (o.who && me() !== o.who) { T.swap(); T.step(0.3); }
   const g = Object.create(G, { bot: { value: (x, l) => { if (x !== me()) { if (l.length) lost[x] = l; return; } left[x] = l.length; bot.call(G, x, l.map((q, i) => ({ ...q, until: () => { if (q.until && !q.until()) return false; left[x] = l.length - i - 1; return true; } }))); } } });
   const page = Object.create(T, { G: { value: g }, busyBot: { value: (x) => x !== me() || left[x] > 0 } }), B = makeBot({ a: page, b: page }, { wrong: o.wrong ?? 0.1, slow: o.slow ?? 0.4, bips: 0, duel: 0 }), D = () => G.data;
