@@ -36,11 +36,11 @@ import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from '/shared/future/futu
 import { setGame } from '/shared/future/host.js?v=1';
 import './days.js?v=3';
 import { skin } from './skin.js?v=3';
-import { LEVELS, MAPFILE, bring } from './levels.js?v=24';
+import { LEVELS, MAPFILE, bring } from './levels.js?v=25';
 import { SAVE, store } from './save.js?v=2';
 import { makeSound } from './sound.js?v=4';
 import { ahead } from '/shared/future/packed.js?v=1';   // (all models come packed)
-import AHEAD from './ahead.js?v=4';   // (what each planet needs: written by tests/ahead.cjs)
+import AHEAD from './ahead.js?v=5';   // (what each planet needs: written by tests/ahead.cjs)
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
 const turnTo = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }, other = (w) => (w === 'a' ? 'b' : 'a'), num = (v, n = 3) => +(+v).toFixed(n), sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
@@ -479,7 +479,7 @@ NET.on.lost = () => { S.newHost = false; S.wait = null; ROOM.clear(); E.freeze =
 
 // ---------- the swap in ALONE
 // ALONE: when nothing new has happened for 18 seconds, the face with the "!" and one short line say: be the other one (never more than once in 40 seconds)
-const LONE = { t: 0, said: -99, key: '' }, lone = () => { const k = [S.n, S.active, S.points, S.asked, S.err, HUD.news].join('|'); if (k !== LONE.key || S.T < LONE.t) { if (S.T < LONE.t) LONE.said = -99; LONE.key = k; LONE.t = S.T; return; } if (S.film || S.wide || (G.teacher && G.teacher.on) || (P[S.active].carry && P[S.active].carry.weight > 1 && P[S.active].carry.up)) LONE.t = S.T; if (S.T - LONE.t < 18) return; HUD.nudge(S.active, true); if (S.T - LONE.said > 40) { LONE.said = S.T; HUD.say(S.active, `${IN.touch ? 'Tap the face' : 'Press TAB'}: be {${other(S.active)}}!`, 3200); } };
+const LONE = { t: 0, said: -99, key: '' }, lone = () => { const k = [S.n, S.active, S.points, S.asked, S.err, HUD.news].join('|'); if (k !== LONE.key || S.T < LONE.t) { if (S.T < LONE.t) LONE.said = -99; LONE.key = k; LONE.t = S.T; return; } if (S.film || S.wide || (G.teacher && G.teacher.on) || (S.level.oneDoes && S.level.oneDoes(G)) /* (the level says: here one figure can do everything) */ || (P[S.active].carry && P[S.active].carry.weight > 1 && P[S.active].carry.up)) LONE.t = S.T; if (S.T - LONE.t < 18) return; HUD.nudge(S.active, true); if (S.T - LONE.said > 40) { LONE.said = S.T; HUD.say(S.active, `${IN.touch ? 'Tap the face' : 'Press TAB'}: be {${other(S.active)}}!`, 3200); } };
 // ALONE: he holds a big thing and waits: the partner comes by himself and takes the other side, if there is level ground straight between them (else the face says: be the other one)
 const HELP = { it: null, who: '', t: 0, on: false, no: false };
 function straight(p, x, z, d) { const L = Math.hypot(x, z) || 1; let y = p.pos.y; x /= L; z /= L; for (let s = 0.5; s < d; s += 0.45) { const f = W.floor(p.pos.x + x * s, y + 0.5, p.pos.z + z * s, 0); if (!f || Math.abs(f.y - y) > 0.45) return false; y = f.y; } return W.ray(v3.set(p.pos.x, p.pos.y + 0.8, p.pos.z), v4.set(x, 0, z), d, 0.15) > d - 0.1; }

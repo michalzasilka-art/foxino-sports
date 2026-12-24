@@ -26,7 +26,7 @@ import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { makeLost } from '../lost.js?v=11';
 import { makeMate } from '/shared/future/mate.js?v=1';
-import { teach5 } from './p5teach.js?v=1';
+import { teach5 } from './p5teach.js?v=2';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, back = (t) => { t = cl(t); return 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const NET = svg('M4 6c5-3 11-3 16 0-1 8-4 12-8 14-4-2-7-6-8-14zM8 5l5 14M16 5l-5 14M5 10h14M7 14h10'), BUB = svg('M10 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM7.500 14a3 3 0 0 1 2-2M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 15.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z');
 // under water: soft long jumps, two strokes with the arms in the water, he sinks slowly
@@ -36,6 +36,7 @@ const SEA = { weight: 0.42, high: 0.85, speed: 1.24, sink: 2.5, stroke: 3.3, str
 const NEAR = { A: 'E', E: 'I', I: 'E', O: 'U', U: 'O', B: 'P', P: 'B', C: 'K', K: 'C', G: 'J', J: 'G', S: 'C', M: 'N', N: 'M', T: 'D', D: 'T', F: 'V', V: 'F', W: 'V', L: 'R', R: 'L', H: 'N', Y: 'J' }, ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', WORDS = [0, 4, 6];   // (the steps in which there are words)
 
 export default {
+  oneDoes: (G) => !!(G.data.q || G.data.on),   // (alone: the pieces and the boat need no change of the figure)
   id: 'l5', name: 'BUBBLE OCEAN', room: 'space', sky: ['sea', { turn: 180 }], area: { x: -40, z: -26, w: 80, d: 300 }, time: 540, stars: [650, 1100, 1450], how: 'The reef has lost its song! Build what you hear: {b} blows bubbles, {a} throws the net of light.',
   // the first visit: who you are, what you do (shared/future/firstpage.js)
   pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l5-1.jpg', say: 'Catch the word!' }, { img: '/tinyteam2/pics/l5-2.jpg', say: 'Wake the whale!' }],
@@ -100,6 +101,7 @@ export default {
       D.L.forEach((f, i) => { if (f.st !== 'bub') { f.sent = false; return; } if (T - f.t > HOLD && !f.sent) { f.sent = true; G.emit('free', { i }); } });
       if (D.step === 1 || D.step === 5) { const g = D.g[D.step >> 2]; if (g.state === 'idle' && !S['g' + g.id]) { S['g' + g.id] = true; g.asked = false; } } }
     if (D.step === 1 && D.g[0].open) D.step = 2; if (D.step === 5 && D.g[1].open) { D.step = 6; D.r = 2; D.count = 0; D.nextAt = T + 1.4; }
+    if (G.mode === 'solo') again(G, D);
     D.lost.tick(dt); this.words(G);
   },
 
@@ -107,8 +109,8 @@ export default {
   words(G) {
     const D = G.data, q = D.q, A = D.ride.ask, bub = D.L.some((f) => f.st === 'bub'), key = [D.step, q ? q.no : '-', bub ? 1 : 0, D.on ? 1 : 0, A.state, D.duel.on ? 1 : 0, D.words].join('|'); if (key === D.said.key) return; D.said.key = key; const say = (a, b, tag = '') => { G.tell('a', a, { tag }); G.tell('b', b, { tag }); };
     if (D.duel.on || D.step >= 8) return say(null, null);
-    if (q) { if (D.words < 1 || (D.words < 2 && !q.got.some(Boolean))) return bub ? say('Throw the <b>net</b>! {power}', null) : say(null, 'Blow a <b>bubble</b> {power} at it!'); return say(null, null);   /* (only the one whose turn it is gets a hint: on a phone two cards beside each other are too much) */ }
-    if (D.step === 2) return D.on ? say(null, null) : say('Go to <b>PUFF</b>, the boat!', 'Go to <b>PUFF</b>, the boat!', 'BOTH TOGETHER'); if (D.step === 3) return A.state === 'ask' ? say(null, null) : say('You steer: ◀ ▶', 'You blow: ▲ ▼', 'THROUGH THE RINGS');
+    if (q) { const all = G.mode === 'solo'; if (D.words < 1 || (D.words < 2 && !q.got.some(Boolean))) return all ? (bub ? say('Throw the <b>net</b>! {power}', 'Throw the <b>net</b>! {power}') : say('Blow a <b>bubble</b> {power} at it!', 'Blow a <b>bubble</b> {power} at it!')) : bub ? say('Throw the <b>net</b>! {power}', null) : say(null, 'Blow a <b>bubble</b> {power} at it!'); return say(null, null);   /* (only the one whose turn it is gets a hint: on a phone two cards beside each other are too much) */ }
+    if (D.step === 2) return D.on ? say(null, null) : say('Go to <b>PUFF</b>, the boat!', 'Go to <b>PUFF</b>, the boat!', 'BOTH TOGETHER'); if (D.step === 3) return A.state === 'ask' ? say(null, null) : say('You steer: ◀ ▶', G.mode === 'solo' ? 'You steer: ◀ ▶' : 'You blow: ▲ ▼', 'THROUGH THE RINGS');
     if (D.step === 7) return say('Go to the <b>whale</b>!', 'Go to the <b>whale</b>!', 'BOTH TOGETHER'); return say(null, null);
   },
   goal(G, w) { const D = G.data; if (D.teach.on && w === G.active) return null; const p = G.P[w].pos, to = (x, z, stop = 0.8) => ({ x, z, in: 'c', stop }); if (D.on || D.duel.on || D.q || D.g.some((g) => g.state === 'ask')) return null; const s = SIDE[w] * 1.6, R = P5.reefs[D.r]; if (WORDS.includes(D.step)) return p.z < R.z0 + 6 ? to(s, R.z0 + 9) : null; if (D.step === 1) return to(s, P5.gates[0].z - 4); if (D.step === 5) return to(s, P5.gates[1].z - 4); if (D.step === 2) return to(s * 0.8, P5.dock[1] - 1.6, 0.4); if (D.step === 7) return to(s, P5.quay[1] - 3.4, 0.4); return null; },
@@ -148,6 +150,8 @@ function sung(G, D, q) {
 function spot(f, T) {
   if (f.clam) return { x: f.x, y: 1.05 + (f.st === 'bub' ? 0.12 * Math.sin(T * 2) : 0), z: f.z }; const b = 0.13 * Math.sin(T * 1.2 + f.p), up = f.st === 'bub' ? 1.3 * sm((T - f.t) / 0.9) : f.y1 ? f.y1 * (1 - sm((T - f.t) / 1.2)) : 0; const e = f.st === 'bub' ? sm((T - f.t) / 1.5) : f.y1 ? 1 - sm((T - f.t) / 1.2) : 0; return { x: f.x * (1 - 0.55 * e) + 0.22 * Math.sin(T * 0.6 + f.p), y: f.y + b + up, z: f.z };
 }
+// ALONE: nothing new for 20 s: the teacher shows the next piece again (the arrow, the hand on the button)
+function again(G, D) { const q = D.q, k = q ? [q.no, q.bad, q.got.filter(Boolean).length, D.L.some((f) => f.st === 'bub') ? 1 : 0].join('|') : ''; if (!q || k !== D.lazyK || D.teach.on || D.duel.on || G.S.film) { D.lazyK = k; D.lazyT = G.T; return; } if (G.T - D.lazyT > 20) { D.lazyT = G.T; D.teach.again(); } }
 const shellOpen = (f, T) => f.st === 'bub' || (T + f.p) % 5 < 2.5, pipeAt = (D, k) => ({ x: ((D.organ.n - 1) / 2 - k) * STEP * PIPE, z: P5.reefs[D.organ.r].organ });
 function tone(G, D, q, k, secs) { const p = D.P[k]; if (D.alive) D.alive.heard(); p.on = G.T; p.secs = secs; D.song.pipe(q.tune[k] ?? 0, { secs }); const s = pipeAt(D, k); D.B.puff(s.x, 0.6 + p.len * PIPE + 0.8, s.z, { n: 4, r: 0.13, up: 1.8 }); }
 // which jellyfish {b}'s bubble would take, which bubble {a}'s net reaches: roughly before him, the nearest one
