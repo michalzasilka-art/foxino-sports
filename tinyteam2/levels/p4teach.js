@@ -12,8 +12,8 @@ export function teach4(G, D, level) {
   const [A, B] = D.pinRows, light = { a: flat('a', -52, A.z - 3.6), b: flat('b', -52, A.z - 4.6) }, button = (r, w) => () => (r.q ? flat(w, P1.pins[r.right], r.z, 1.1) : null), ask = (r) => () => (r.q ? askStep(r.q) : null);
   const WALK = (w) => ({ say: 'Drag to walk', keys: 'Walk to the light', show: 'stick', at: light[w], spot: true, near: 1.5, done: () => near(w, light[w], 1.5) || A.done, skip: () => A.done });
   const JUMP = (r, w, o) => ({ at: button(r, w), near: 2.7, then: 'Jump on it!', show: 'jump', mark: true, done: () => r.done, skip: () => r.done, ...o });
-  // the button the friend jumped down is a step here: up on it, and from there over the edge
-  const over = (w, r) => G.P[w].pos.z > r.z + 3.9, up = (w, r) => G.P[w].pos.y > 0.4 && G.P[w].pos.z > r.z - 1.3, CLIMB = (w, r) => ({ climb: r, say: 'Climb up here', at: () => (up(w, r) ? flat(w, P1.pins[r.right], r.z + 4.6, 1.4) : flat(w, P1.pins[r.right], r.z, 0.7)), near: () => (up(w, r) ? 7 : 3), then: 'Jump up!', show: 'jump', mark: true, done: () => over(w, r), skip: () => over(w, r) });
+  // the button the friend jumped down is a step here: from there one tap carries him over the edge (T.help)
+  const over = (w, r) => G.P[w].pos.z > r.z + 3.9, zone = (w, r) => G.P[w].pos.z > r.z - 2.4 && G.P[w].pos.z < r.z + 3.4, CLIMB = (w, r) => ({ climb: r, say: 'Climb up here', at: () => (zone(w, r) ? flat(w, P1.pins[r.right], r.z + 4.6, 1.4) : flat(w, P1.pins[r.right], r.z, 0.7)), near: () => (zone(w, r) ? 99 : 2), then: 'Jump up!', show: 'jump', mark: true, done: () => over(w, r), skip: () => over(w, r) });
   const END = { say: 'That is the game!', secs: 2, after: 1.2 };
   const go = () => {
     const end = () => { G._pause(false); T.learned(); };
@@ -29,7 +29,9 @@ export function teach4(G, D, level) {
     if (s === 4) { const k = G.P[w].carry && D.cubes.find((x) => x.it === G.P[w].carry), mine = D.cubes.find((x) => x.state === 'over' && x.of === w), O = D.ord[G.other(w)]; if (k) { const q = k.state === 'over' ? level.gate2(w) : { x: P2.flap[w][0], z: P2.flap[w][1] }; return to(flat(w, q.x, q.z), { near: 1, spot: true }); } const q = mine || (O.q[O.i] && !O.busy && D.cubes.find((x) => x.w === w && x.state === 'home' && x.ok && x.item)); if (mine || (q && n)) return { at: () => q.it, near: 1.7, show: 'grab', mark: true }; const H = D.cubes.filter((x) => x.w === w && x.state === 'home' && x.item); if (!q || !H.length) return null; const m = V(); for (const x of H) m.add(x.it.pos); m.multiplyScalar(1 / H.length); return near(w, m, 5) ? { show: 'grab' } : to({ x: m.x, y: 0, z: m.z }, { near: 3 }); }
     if (s === 7) { const X = D.arms; if (X.state !== 'turn') return null; const e = X.hold[w] && n && X.q && F.flat(SIDE[w], X.B[X.right].top.position.clone()); return e ? { at: () => e, mark: true, air: true, show: 'stick' } : X.hold[w] ? { show: 'stick' } : { at: () => D.lever[w].mesh, near: 2.3, show: 'grab', mark: true }; }
     return s === 8 ? { show: 'stick' } : null; };
-  // who jumps straight up on that step is carried over the edge: on the first visit one finger is enough
-  T.help = (dt) => { if (T.on) for (const l of T.lanes) { const w = l.w === 'solo' ? G.active : l.w, r = l.s && l.s.climb, p = r && G.P[w]; if (p && !p.far && !p.ground && up(w, r) && p.pos.y > 1.1 && p.pos.z < r.z + 3.4) p.pos.z += 6 * dt; } };
+  // over the ledge with one tap, wherever he stands before it: on the button that came up, in front of it, or down between button and ledge (no jump is high enough there). On the first visit, and always for one who plays alone
+  const fly = { a: false, b: false };
+  T.help = (dt) => { for (const w of ['a', 'b']) { const p = G.P[w], r = (T.on || solo()) && !p.far && !p.out && !p.ground && G.moves(w) && level.climbs(D, G, w); if (!r) { fly[w] = false; continue; } if (!fly[w]) { if (p.vel.y < 2 || !zone(w, r)) continue; fly[w] = true; }
+    p.vel.y = Math.max(p.vel.y, Math.sqrt(30 * Math.max(0, 2.7 - p.pos.y))); if (p.pos.y > (p.pos.z < r.z + 1 ? 1.25 : 2.25)) p.pos.z += 6 * dt; } };
   return T;
 }
