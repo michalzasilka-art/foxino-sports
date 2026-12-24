@@ -3,6 +3,7 @@
 // Everything stands where no player gets to; it is there to look at. While the book is folded it stays upright in both pictures (him.live).
 import * as THREE from '/penalty/lib/three.module.min.js';
 import * as FUTURE from '/shared/future/future.js?v=1';
+import { inTheWay } from '/shared/future/seethrough.js?v=2';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); };
 const COG = { s: { n: 8, r: 1.664 }, m: { n: 12, r: 2.496 }, l: { n: 17, r: 3.536 } }, BLUE = 0x3f5be0, PINK = 0xff6fb0, GREEN = 0x2fae62, ORANGE = 0xff8a1e, PURPLE = 0x7d55e0;
 // a train of wheels: the first one stands at x, y; every other one bites into the one before it, in the direction of so many degrees (0 = +x, 90 = up)
@@ -30,7 +31,9 @@ export function makeSide(G, D, K, SET) {
   D.him.live(root);
   // what nobody can see costs nothing: the way behind them, the small pieces while they are still far away, and the other side while the book is folded (it hides behind the other page)
   const ALL = root.children.filter((o) => !fog.includes(o)), WAY = ALL.filter((o) => o.position.z < -20), HERE = ALL.filter((o) => o.position.z >= -20), SMALL = HERE.filter((o) => !/^(tower|cog-l)/.test(o.name) && !back.some((b) => b.w === o)); let lens = [];
-  K.hides = (pos, x) => { if (D.F.k < 0.5) return false; const c = lens.find((q) => q.position === pos), a = c ? c.userData.turn || 0 : 0; return a * x < 0; };
+  // beside the way before the book (the platform with the bell): a clock or a wheel that comes between a lens and its hero is left out of that picture
+  const spot = (x, z) => `${Math.round(x * 50)} ${Math.round(z * 50)}`; let way = null; const before = (pos, x, z) => { const v = window.TT.S.film || S.down ? null : window.TT.view().find((q) => q.cam.position === pos); if (!v) return false; if (!way) way = new Map(WAY.map((o) => [spot(o.position.x, o.position.z), inTheWay(new THREE.Box3().setFromObject(o))])); const f = way.get(spot(x, z)); return !!f && f(pos, pos, G.P[v.who].pos); };
+  K.hides = (pos, x, y, z) => { if (z < -20) return before(pos, x, z); if (D.F.k < 0.5) return false; const c = lens.find((q) => q.position === pos), a = c ? c.userData.turn || 0 : 0; return a * x < 0; };
   const S = { root, fog, down: 0,   /* down 0 .. 1 = all of it sinks into the fog (the end: the sky belongs to the planets) */ call() { for (const c of C) c.t = 0; },
     draw(dt, T, cams, on) {
       lens = cams; for (const o of HERE) o.visible = S.down < 1; if (S.down !== S.was) { S.was = S.down; root.position.y = -26 * sm(S.down); for (const f of fog) f.position.y = 26 * sm(S.down); } for (const o of WAY) o.visible = on.way; if (on.far || S.down >= 1) for (const o of SMALL) o.visible = false;

@@ -3,7 +3,7 @@
 //   weak: 'a' | 'b' = this one is a small child (3.5 s before every job, 60 % wrong), the other one plays as usual
 //   B.step(seconds)  or  await B.run(seconds, TWO.step)      B.log = what happened      wrong = how often a wrong thing · slow = seconds a child thinks before every new job · bips / duel: 1 = they also free the lost Bips, ring the bell
 // The pieces, the pairs and the answers are read from the task of the lesson (D.q), so it plays with every lesson
-import { PLACES as P0 } from '../levels/clockwork.js?v=3';
+import { PLACES as P0 } from '../levels/clockwork.js?v=4';
 import { check, fits } from '/shared/future/lesson.js?v=3';
 export function makeBot(PAGES, o = {}) { o = { bips: 1, duel: 1, ...o };
   const A = PAGES.a, G = A.G, D = (w = 'a') => PAGES[w].G.data, log = [], job = { a: null, b: null }, me = (w) => PAGES[w].P[w], at = (w) => me(w).pos, idle = (w) => !PAGES[w].busyBot(w), say = (t) => log.push(`${G.T.toFixed(1)} ${t}`), WHO = ['a', 'b'], SIDE = { a: 1, b: -1 };
