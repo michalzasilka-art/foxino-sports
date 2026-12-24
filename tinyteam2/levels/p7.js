@@ -6,12 +6,12 @@
 // The place: canyonland.js. The flight: mothride.js. The stops: canyonstops.js. Light in the air: canyonlight.js. Sentences in pieces: skywords.js. The test player: tests/bot-p7.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
-import { load, place, P7, TINT, at, frame } from './canyonland.js?v=2';
-import { fleet } from './canyoncars.js?v=2';
+import { load, place, P7, TINT, at, frame } from './canyonland.js?v=3';
+import { fleet } from './canyoncars.js?v=3';
 import { makeRide } from './mothride.js?v=3';
 import { makeStops } from './canyonstops.js?v=3';
-import { makeFilm } from './canyonfilm.js?v=2';
-import { northern, makeLine, sparks, wind, moon, air } from './canyonlight.js?v=2';
+import { makeFilm } from './canyonfilm.js?v=3';
+import { northern, makeLine, sparks, wind, moon, air } from './canyonlight.js?v=3';
 import { makeSong } from '/shared/future/song.js?v=1';
 import { plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';

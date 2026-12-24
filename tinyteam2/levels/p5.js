@@ -9,14 +9,14 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
 import { sign, askHtml, pieces, told, hear, esc } from './taskview.js?v=1';
 import { WHO as NAMES } from '../ui.js?v=14';
-import { place, load, P5, TINT, LOOK } from './sealand.js?v=2';
+import { place, load, P5, TINT, LOOK } from './sealand.js?v=3';
 import { shade } from './seareef.js?v=1';
 import { makeRide } from './searide.js?v=5';
-import { ACT } from './seawhale.js?v=2';
+import { ACT } from './seawhale.js?v=3';
 import { makeLife } from './sealife.js?v=1';
-import { makeFilms } from './seafilm.js?v=4';
+import { makeFilms } from './seafilm.js?v=5';
 import { loadPlanets } from '../planets.js?v=3';
-import { makeLine } from './sealine.js?v=2';
+import { makeLine } from './sealine.js?v=3';
 import { makeSong, tune } from '/shared/future/song.js?v=1';
 import { makeBubbles } from '/shared/future/bubbles.js?v=1';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
@@ -116,7 +116,7 @@ export default {
   draw(G, rdt) {
     const D = G.data; if (!D.H || !D.ride) return; D.t = (D.t || 0) + rdt; reef(G, D, rdt); D.ride.draw(rdt, D.t); if (D.alive) D.alive.draw(rdt); if (D.film) D.film.tick(rdt); D.line.tick(rdt); D.B.update(rdt);
     const V = window.TT.view(), cams = V.map((v) => v.cam); D.clear.update(rdt, D.on || D.duel.on || window.TT.S.film ? [] : V.map((v) => ({ cam: v.cam, at: G.P[v.who].pos }))); D.H.update(rdt, [], cams); shade(D.H); D.K.update(rdt, [G.P.a.pos, G.P.b.pos], cams); LOOK.privates(D.H); D.k0.tick(rdt); D.k1.tick(rdt); if (!D.lost.off) D.lost.draw(rdt); D.teach.draw(rdt); D.bips.update(rdt, { t: G.T, people: [G.P.a, G.P.b], cams }); D.guide.draw(rdt); if (D.sea) { D.sea.update(D.t); D.sea.follow(Math.min(G.P.a.pos.z, G.P.b.pos.z)); } },
-  end(G) { const D = G.data; D.teach.stop(); G.quiet = false; D.line.close(); for (const w of WHO) { const p = G.P[w]; G.pose(w, ''); G.speed(w, 1); p.weight = 1; p.high = 1; p.lift = 0; p.held = false; if (G.FIG[w].gadget) G.FIG[w].gadget(null); G.card(w, 'gate', null); G.look(w, null); } },
+  end(G) { const D = G.data; D.teach.stop(); G.quiet = false; D.line.close(); LOOK.forget(); for (const w of WHO) { const p = G.P[w]; G.pose(w, ''); G.speed(w, 1); p.weight = 1; p.high = 1; p.lift = 0; p.held = false; if (G.FIG[w].gadget) G.FIG[w].gadget(null); G.card(w, 'gate', null); G.look(w, null); } },
 };
 
 // ---------- under water: he sinks softly; a new press of JUMP in the water is a stroke with both arms (two, until he stands again); a column of bubbles carries him up

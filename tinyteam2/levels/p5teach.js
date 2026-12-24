@@ -1,8 +1,8 @@
 // TINY TEAM 2 · planet 5 · the first visit (Coder 4, 24 Dec 2026): the first word, letter by letter (shared/future/teach.js). Calm meanwhile (D.calm: no Bips, the clock stands), until the whale has sung it.
 // ALONE: "Swim to the light" · PIX says "Find the letter C!" · "Blow a bubble!" · "Throw the net!" · the next two letters, one after the other · "That is the game!"
 import { makeTeacher } from '/shared/future/teach.js?v=1';
-import { P5 } from './sealand.js?v=2';
-import { SAVE, store } from '../save.js?v=1';
+import { P5 } from './sealand.js?v=3';
+import { SAVE, store } from '../save.js?v=2';
 
 export function teach5(G, D, spot) {
   const T = makeTeacher(G, { id: 'l5', key: SAVE.taught, store, begin(first) { D.calm = first; if (first) go(); } }), z0 = P5.reefs[0].z0 + 3;
