@@ -1,7 +1,7 @@
 // FUTURE KIT · A PICTURE FOR A WORD (24 Dec 2026, Coder 3). About 1,100 words of A0 to A2: things, animals, food, jobs, places, weather, verbs, adjectives, short phrases. No three.js, no page, no network: also for node and for a list of 40 words at once.
-//   import { picOf, samePic, usePics, PICS } from '/shared/future/pics.js?v=1';
+//   import { picOf, hasPic, samePic, usePics, PICS } from '/shared/future/pics.js?v=1';
 //   picOf('ice cream') -> '🍦'     picOf('two apples') / picOf('An apple.') -> '🍎'     picOf('twenty-one') -> '21'     picOf('pink') -> the address of a round patch of that colour (data:image/svg+xml…)     picOf('Haltestelle') -> null
-//   samePic('sofa', 'couch') -> true: never put these two into one question about pictures
+//   hasPic('ice cream') -> true     samePic('sofa', 'couch') -> true: never put these two into one question about pictures
 //   usePics((word) => address or null)          drawn pictures of a game's own come before the emoji (word = small letters, without a / the, one of it)
 // Only emoji up to the year 2019 (Unicode 12), so old phones and Windows know them. No flags (Windows shows letters), no weapons, no alcohol. One line = one picture and all words for it.
 const LIST = `
@@ -36,6 +36,7 @@ export function picOf(word) {
   const tries = [w], cut = w.replace(/^(to|a|an|the|some|my|your|his|her|our|their|this is an?|it's an?|it is an?|i can|two|three|four|five|six|seven|eight|nine|ten) /, ''); if (cut !== w) { tries.push(cut); const c2 = cut.replace(/^(a|an|the|some|my|your) /, ''); if (c2 !== cut) tries.push(c2); }
   let r = number(w); for (const t of tries) { if (r) break; for (const f of forms(t)) { r = (own && own(f)) || WORDS.get(f) || (f.includes('-') && WORDS.get(f.replace(/-/g, ' '))) || null; if (r) break; } }
   if (KNOWN.size > 4000) KNOWN.clear(); KNOWN.set(w, r); return r; }
+export const hasPic = (word) => !!picOf(word);   // the same answer on every device (what a phone cannot draw, show.js writes as a word)
 export const samePic = (a, b) => { const p = picOf(a); return !!p && p === picOf(b); };
 // is it a picture already (an emoji the teacher typed, digits of the list, an address)?
 export const isPic = (p) => isAddress(p) || /^(\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]{2})/u.test(String(p || '').trim());
