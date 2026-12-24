@@ -18,26 +18,26 @@ import { ROOMS } from './rooms.js?v=3';
 import { makeWorld, MOVE } from '/shared/future/phys.js?v=2';
 import { makeInput, KEYS } from './input.js?v=2';
 import { makeNet } from './net.js?v=5';
-import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=11';
+import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=12';
 import { PAIR } from '/shared/future/heroes.js?v=1';
-import { makeFigures } from '/shared/future/figs.js?v=3';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=14';
+import { makeFigures } from '/shared/future/figs.js?v=4';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=15';
 import { makeScatter } from '/shared/future/scatter.js?v=1';
 import { makeHandSign } from '/shared/future/handsign.js?v=1';
 import { makeTurned } from '/shared/future/turned.js?v=2';
 import { makeRide } from '/shared/future/ride.js?v=2';
-import { startScene, loadStart } from './start.js?v=11';
+import { startScene, loadStart } from './start.js?v=12';
 import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from '/shared/future/future.js?v=1';
 import { setGame } from '/shared/future/host.js?v=1';
-import './days.js?v=2';
+import './days.js?v=3';
 import { skin } from './skin.js?v=3';
-import { LEVELS, MAPFILE, bring } from './levels.js?v=19';
+import { LEVELS, MAPFILE, bring } from './levels.js?v=20';
+import { SAVE, store } from './save.js?v=1';
 import { makeSound } from './sound.js?v=4';
 import { ahead } from '/shared/future/packed.js?v=1';   // (all models come packed)
 import AHEAD from './ahead.js?v=1';   // (what each planet needs: written by tests/ahead.cjs)
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
-const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
 const turnTo = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }, other = (w) => (w === 'a' ? 'b' : 'a'), num = (v, n = 3) => +(+v).toFixed(n), sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 
 // ---------- the page and the stage
@@ -57,11 +57,11 @@ const states = () => postStates(renderer, E.post.GFX, () => E.post.target()), re
 // (all ways are sent off together, the one in use as the last: the materials keep that one. Then it waits until every shader is built)
 const shaders = async (all, root = scene) => { for (const way of all ? states().reverse() : states().slice(0, 1)) try { way(() => { renderer.compileAsync(root, E.camera, scene).catch(() => {}); }); } catch (e) { console.warn('shaders', e); } for (let t = performance.now(); performance.now() - t < 12000 && renderer.info.programs.some((p) => !p.isReady());) await rest(30); };
 const NIGHT = makeNight(E, { low, fx: FX });   // the light of a level: G.mag = its lamps and glow (look.js)
-const PACKS = window.FSQ ? window.FSQ.packs() : []; let packIds = (store.get('tiny-packs', []) || []).filter((id) => PACKS.some((p) => p.id === id)); if (!packIds.length && PACKS.length) packIds = [(PACKS.find((p) => p.level === 'A1') || PACKS[0]).id];
+const PACKS = window.FSQ ? window.FSQ.packs() : []; let packIds = (store.get(SAVE.packs, []) || []).filter((id) => PACKS.some((p) => p.id === id)); if (!packIds.length && PACKS.length) packIds = [(PACKS.find((p) => p.level === 'A1') || PACKS[0]).id];
 addEventListener('pointerdown', unlock, { capture: true }); addEventListener('keydown', unlock, { capture: true });
 
 // ---------- the state of the page: menu, map, a level. phase: menu, map, build, play, end, result
-const S = { mode: 'solo', me: 'ab', active: 'a', phase: 'menu', level: null, T: 0, left: 0, points: 0, paused: false, names: { ...WHO }, stars: store.get('tiny-stars', {}), wins: store.get('tiny-wins', { a: 0, b: 0 }), at: 'l1', n: 0, miss: [], ok: 0, asked: 0, end: null, err: 0 };
+const S = { mode: 'solo', me: 'ab', active: 'a', phase: 'menu', level: null, T: 0, left: 0, points: 0, paused: false, names: { ...WHO }, stars: store.get(SAVE.stars, {}), wins: store.get(SAVE.wins, { a: 0, b: 0 }), at: 'l1', n: 0, miss: [], ok: 0, asked: 0, end: null, err: 0 };
 const W = makeWorld(), FIG = { a: null, b: null }, TURN = makeTurned({ scene });
 // a folded sheet: dust and confetti are asked for with flat places too
 for (const k of ['dust', 'splash', 'hit', 'reward', 'power', 'ice', 'appear', 'confetti', 'land', 'speed', 'fire']) { const f = FX[k], v = V3(); if (f) FX[k] = (p, ...r) => f.call(FX, TURN.on && p && p.x != null ? TURN.put(v.set(p.x, p.y || 0, p.z)) : p, ...r); }
@@ -221,7 +221,7 @@ function wire() {
 // a wrong sentence comes back at one of the next gates
 G._question = () => { const again = S.miss.find((q) => !q.back && S.asked - q.no > 1); if (again) { again.back = true; return again; } return window.FSQ ? window.FSQ.make(PACKS, packIds, { n: 3, count: S.asked }) : null; };
 G._turn = () => (S.turn = other(S.turn)); G._answer = (q, ok) => { S.asked++; if (ok) S.ok++; else { q.no = S.asked; if (!S.miss.includes(q)) S.miss.push(q); } };
-G._pause = (on) => { S.paused = on; }; G._score = (D) => HUD.duel(D); G._won = (w) => { S.wins = { ...S.wins, [w]: (S.wins[w] || 0) + 1 }; if (host()) store.set('tiny-wins', S.wins); };
+G._pause = (on) => { S.paused = on; }; G._score = (D) => HUD.duel(D); G._won = (w) => { S.wins = { ...S.wins, [w]: (S.wins[w] || 0) + 1 }; if (host()) store.set(SAVE.wins, S.wins); };
 const onScreen = (v, p, it = null) => { const q = v1.copy(p); if (TURN.on) TURN.put(q, it); q.project(v.cam); if (q.z > 1 || Math.abs(q.x) > 1.05 || Math.abs(q.y) > 1.05) return null; return { x: (q.x + 1) / 2 * v.rw, y: (1 - q.y) / 2 * v.rh }; };
 function popAt(t, q, cls) { for (const v of VIEWS) { const s = onScreen(v, v4.set(q.x, q.y + 1.2, q.z)); if (s) HUD.pop(t, s.x + v.rx, s.y + v.ry, cls); } }
 
@@ -364,7 +364,7 @@ function go() { settle(); $('ttCard').classList.add('hidden'); S.phase = 'play';
 // ---------- back after a reload (a finger that pulled the page down, a phone that ran out of memory): the level is built again, and everything that happened in it happens again out of the list of the events, quietly and fast. So he stands where he stood, and nothing is lost. The other one waits meanwhile, his world is the real one
 const story = () => ({ id: S.at, active: S.active, T: S.T, left: S.left, i: S.mode === 'room' && !NET.host ? seen : seq, r: rid, log: LOG.map((m) => [m.i, num(m.T), m.n, m.d]), at: { a: spot(P.a), b: spot(P.b) }, ride: G._ride.filter((r) => r.share).map((r) => r.pose()), seed: S.seed, n: S.n });
 // alone, or two at one computer: this tab remembers the level they are in. After a reload the start page has a button GO ON (for half an hour)
-const OWN = { t: 0, key: 'tt2-own', save() { OWN.t = 12; if (S.mode === 'room' || S.phase !== 'play' || S.redo) return; try { sessionStorage.setItem(OWN.key, JSON.stringify({ at: Date.now(), mode: S.mode, q: story() })); } catch (e) { /* private window */ } }, clear() { try { sessionStorage.removeItem(OWN.key); } catch (e) { /* private window */ } },
+const OWN = { t: 0, key: SAVE.own, save() { OWN.t = 12; if (S.mode === 'room' || S.phase !== 'play' || S.redo) return; try { sessionStorage.setItem(OWN.key, JSON.stringify({ at: Date.now(), mode: S.mode, q: story() })); } catch (e) { /* private window */ } }, clear() { try { sessionStorage.removeItem(OWN.key); } catch (e) { /* private window */ } },
   get() { try { const r = JSON.parse(sessionStorage.getItem(OWN.key) || 'null'); return r && Date.now() - r.at < 18e5 && LEVELS.some((l) => l.id === r.q.id) ? r : null; } catch (e) { return null; } },
   on(r = OWN.get()) { if (!r) return; S.mode = r.mode; S.active = 'a'; S.me = 'ab'; S.names = { ...WHO }; HUD.names(S.names); open(r.q.id, r.q.seed, r.q.n, r.q); } };
 addEventListener('pagehide', () => OWN.save()); document.addEventListener('visibilitychange', () => { if (document.hidden) OWN.save(); });
@@ -382,12 +382,12 @@ async function relive(q, n) {
   for (const f of was) f(); if (S.n !== n) return; E.hold = HOLD; if (S.err) ok = false; const more = S.redo || []; S.redo = null; if (!ok) { console.warn('relive: from the beginning'); if (S.mode === 'room' && !NET.host) { S.phase = 'build'; NET.send({ t: 'no' }); } else open(S.at); return; }
   for (const k in loops) SND.loop(k, ...loops[k]); LOG = q.log.map(([i, T, n, d]) => ({ i, T, n, d })); if (S.mode === 'room' && !NET.host) seen = q.i; else { seq = q.i; S.rid = q.r; } S.built = n; for (const m of more) heard(m); if (S.mode === 'solo') S.active = q.active; layout(); cut(); for (const w of mine) FIG[w].cut(); for (const g of G._gates) g._again(); HUD.points(S.points, S.level.stars); HUD.time(S.left); E.draw(); settle(); $('ttCard').classList.add('hidden'); if (S.mode === 'room') NET.send({ t: 'rd', n }); G.big('GO!', '', 900); }
 
-function finish(won) { if (S.end || S.phase !== 'play') return; S.end = true; const bonus = won ? Math.round(S.left) * 2 : 0; emit('_end', { won, bonus, pts: S.points + bonus, left: Math.round(S.left), again: !!store.get('tiny-ends', {})[S.at] }); }
+function finish(won) { if (S.end || S.phase !== 'play') return; S.end = true; const bonus = won ? Math.round(S.left) * 2 : 0; emit('_end', { won, bonus, pts: S.points + bonus, left: Math.round(S.left), again: !!store.get(SAVE.ends, {})[S.at] }); }
 function ending(d) { OWN.clear();
   S.end = d; S.phase = 'end'; S.points = d.pts; const st = d.stars = S.level.stars.filter((x) => d.pts >= x).length, id = LEVELS.find((x) => x.level === S.level).id; HUD.clear(); HUD.points(d.pts, S.level.stars); if (S.level.end) run(S.level.end, G); for (const w of PEOPLE) { const p = P[w]; p.want.x = p.want.z = 0; FIG[w].pose = ''; FIG[w].mood = st ? 'win' : 'sad'; }
   for (const v of VIEWS) { const p = P[v.who], room = (a) => W.ray(v1.set(p.pos.x, p.pos.y + 1.3, p.pos.z), v2.set(-Math.sin(a), 0.35, -Math.cos(a)).normalize(), 6, 0.28); v.last = [0.86, -0.86, 0.5, -0.5, 0].map((k) => p.yaw + k * Math.PI).find((a) => room(a) > 4.5) ?? v.yaw; }   // (at the end the lens goes round to his face, where there is room for it)
-  if (st > (S.stars[id] || 0)) S.stars = { ...S.stars, [id]: st }; const own = store.get('tiny-stars', {}); if (st > (own[id] || 0)) store.set('tiny-stars', { ...own, [id]: st }); soon(); const best = store.get('tiny-best', {}); d.best = d.pts > (best[id] || 0); if (d.best) store.set('tiny-best', { ...best, [id]: d.pts });
-  const F = S.reel && (d.won || (S.reel.always && st)) && (!FAST || QS.has('film')) ? S.reel : null; if (S.wide) { if (F) { S.wide = null; HUD.line(1); } else S.wide.on = false; } G.split(); if (F) { S.film = F; F.t = F.t0 = d.again ? F.from || 0 : 0; HUD.show(false); layout(); run(F.start, d); store.set('tiny-ends', { ...store.get('tiny-ends', {}), [S.at]: 1 }); }
+  if (st > (S.stars[id] || 0)) S.stars = { ...S.stars, [id]: st }; const own = store.get(SAVE.stars, {}); if (st > (own[id] || 0)) store.set(SAVE.stars, { ...own, [id]: st }); soon(); const best = store.get(SAVE.best, {}); d.best = d.pts > (best[id] || 0); if (d.best) store.set(SAVE.best, { ...best, [id]: d.pts });
+  const F = S.reel && (d.won || (S.reel.always && st)) && (!FAST || QS.has('film')) ? S.reel : null; if (S.wide) { if (F) { S.wide = null; HUD.line(1); } else S.wide.on = false; } G.split(); if (F) { S.film = F; F.t = F.t0 = d.again ? F.from || 0 : 0; HUD.show(false); layout(); run(F.start, d); store.set(SAVE.ends, { ...store.get(SAVE.ends, {}), [S.at]: 1 }); }
   SND.music(null, { fade: 0.5 }); SND.play(st ? 'win' : 'lose'); if (F) { S.endT = F.secs - F.t; return; } G.big(d.won ? 'YOU DID IT!' : "TIME'S UP!", '', 1500); if (st) { sfx.cheer(); for (const w of PEOPLE) FX.confetti(P[w].pos.clone().setY(P[w].pos.y + 2.4), 1, 26); } S.endT = FAST ? 0.4 : 2.3; }
 // the ending: its own lens, after everything else has moved
 function shoot(v, dt) { const F = S.film; F.t = Math.min(F.secs, F.t + dt); run(F.play, F.t, dt, v.cam, v.rw / v.rh); v.cam.updateMatrixWorld(); }
@@ -395,7 +395,7 @@ const onward = (e) => { const F = S.film; if (S.phase !== 'end' || !F || F.gone 
 function result() {
   if (S.film) S.film.t = S.film.secs;
   const d = S.end, e = $('ttEnd'); S.phase = 'result'; HUD.show(false); IN.on = false; e.querySelector('.kicker').textContent = S.level.name; e.querySelector('h2').textContent = ['TRY AGAIN!', 'GOOD TEAM!', 'GREAT TEAM!', 'PERFECT TEAM!'][d.stars]; [...e.querySelectorAll('.stars i')].forEach((i, k) => { i.classList.toggle('on', k < d.stars); i.style.animationDelay = `${0.25 + k * 0.3}s`; }); e.querySelector('.score b').textContent = d.pts;
-  e.querySelector('.tiles').innerHTML = [[`${S.ok}/${S.asked}`, 'right words'], [`+${d.bonus}`, 'for the time'], [S.level.stars[Math.min(2, d.stars)], d.stars < 3 ? 'for the next star' : 'three stars']].map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join(''); const m = S.miss.slice(0, 2); e.querySelector('.miss').innerHTML = m.length ? `<small>Learn these sentences</small>${m.map((q) => `${esc(q.before)}<b>${esc(q.right)}</b>${esc(q.after)}`.replace(/ ?\([^)]*\)/g, '')).join('<br>')}` : ''; e.classList.remove('hidden'); const n = S.n; for (let k = 0; k < d.stars; k++) setTimeout(() => { if (S.n === n) sfx.star(k); }, 300 + k * 300); }
+  e.querySelector('.tiles').innerHTML = [[`${S.ok}/${S.asked}`, 'right words'], [`+${d.bonus}`, 'for the time'], [S.level.stars[Math.min(2, d.stars)], d.stars < 3 ? 'for the next star' : 'three stars']].map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join(''); const m = S.miss.slice(0, 2); e.querySelector('.miss').innerHTML = m.length ? `<small>Learn these sentences</small>${m.map((q) => `${esc(q.before)}<b>${esc(q.right)}</b>${esc(q.after)}`.replace(/ ?\([^)]*\)/g, '')).join('<br>')}` : ''; { let p = e.querySelector('.last'); if (!p) { p = document.createElement('p'); p.className = 'last'; p.style.cssText = 'margin:0;text-align:center;font-size:min(19px,4.4vh);font-weight:700;color:inherit'; e.querySelector('.two').before(p); } p.textContent = d.won && S.level.last || ''; p.hidden = !p.textContent; }   /* (last: a line of thanks at the end of the whole game: planet 8) */ e.classList.remove('hidden'); const n = S.n; for (let k = 0; k < d.stars; k++) setTimeout(() => { if (S.n === n) sfx.star(k); }, 300 + k * 300); }
 const nextStep = (k) => { sfx.click(); if (S.mode === 'room' && !NET.host) { NET.send({ t: 'nx', k }); return; } if (k === 'again') open(S.at); else toMap(); };
 
 // ---------- the van map (Coder 3's map.js); until it is there: a plain list
@@ -422,7 +422,7 @@ function talk(rdt) {
   spot(p, q); if (NET.host && S.phase === 'play') { q.T = num(S.T); q.L = num(S.left, 2); } NET.send(q); }
 function spot(p, q = {}) { let { x, y, z } = p.pos; const fr = p.on ? (p.on.frame ? p.on : null) : p.out ? null : p.fr; q.a = num(p.yaw); if (fr) { W.local(fr, p.pos, v1); ({ x, y, z } = v1); q.o = fr.n; q.a = num(p.yaw - fr.yaw); } else if (p.on && p.on.path) { const s = p.on, dx = x - s.x, dz = z - s.z; x = dx * s.c - dz * s.s; z = dx * s.s + dz * s.c; y -= s.y; q.o = s.n; } q.x = num(x); q.y = num(y); q.z = num(z); return q; }
 // The room is remembered in this tab: after a reload (a finger that pulled the page down, a phone that ran out of memory) he comes back by himself. The one who made the room makes the same one again and opens the level they were in
-let AGAIN = null, savT = 0; const KEY = 'tt2-room' + (QS.get('role') || ''), LINKED = (QS.get('join') || QS.get('code') || '').replace(/\D/g, ''), ROOM = { save() { if (S.mode !== 'room' || !NET.live || NET.kind === 'party') return; try { sessionStorage.setItem(KEY, JSON.stringify({ code: NET.code, name: NET.name, host: NET.host, lv: ['build', 'play'].includes(S.phase) ? S.at : '', q: LINKED, at: Date.now() })); } catch (e) { /* private window */ } }, clear() { try { sessionStorage.removeItem(KEY); } catch (e) { /* private window */ } },
+let AGAIN = null, savT = 0; const KEY = SAVE.room + (QS.get('role') || ''), LINKED = (QS.get('join') || QS.get('code') || '').replace(/\D/g, ''), ROOM = { save() { if (S.mode !== 'room' || !NET.live || NET.kind === 'party') return; try { sessionStorage.setItem(KEY, JSON.stringify({ code: NET.code, name: NET.name, host: NET.host, lv: ['build', 'play'].includes(S.phase) ? S.at : '', q: LINKED, at: Date.now() })); } catch (e) { /* private window */ } }, clear() { try { sessionStorage.removeItem(KEY); } catch (e) { /* private window */ } },
   get() { try { const r = JSON.parse(sessionStorage.getItem(KEY) || 'null'); return r && Date.now() - r.at < 60000 && (!LINKED || LINKED === r.q || LINKED === r.code) ? r : null;   /* (a link to another room wins over the room he was in; q = the link of the page that saved it) */ } catch (e) { return null; } } }; window.TT.room = ROOM.get(); addEventListener('pagehide', () => ROOM.save());
 const errText = (t) => { $('rErr').textContent = t; }, LATE = []; NET.on.msg = (m) => { if (S.all) heard(m); else if (!/^(p|m|i)$/.test(m.t)) LATE.push(m); };   // (a level or the map called while this one still loads: heard when all is there)
 function heard(m) {
@@ -465,11 +465,12 @@ const table = () => { day = true; START = startScene(G, { DAY, low }); };
 function idle(rdt) { if (START) START.idle(rdt, { P, FIG, BL }); }
 function menu() { S.newHost = false; S.wait = null; ROOM.clear(); if (NET.state !== 'off') NET.close(); S.mode = 'solo'; stage(); hideScreens(); renderStart(); $('start').classList.remove('hidden'); }
 function stage() { SND.music('map'); S.phase = 'menu'; E.focus = 12; S.level = null; if (MAP) MAP.hide(); clearLevel(); E.freeze = false; HUD.show(false); IN.on = false; table(); E.camera.layers.enableAll(); E.camera.aspect = innerWidth / innerHeight; E.camera.updateProjectionMatrix(); E.snapCam(); }
-function renderStart() { const ps = packIds.map((id) => PACKS.find((p) => p.id === id)).filter(Boolean), label = (p) => (window.FugioPacks && window.FugioPacks.label ? window.FugioPacks.label(p) : p.level), n = sum(S.stars = store.get('tiny-stars', {})); $('packBtn').innerHTML = ps.length ? `<small>${esc(ps.map(label).join(' · '))} · change the words ›</small>${esc(ps.length > 1 ? `${ps.length} packages` : ps[0].title)}` : 'Choose the words ›'; $('bestLine').textContent = n ? `${n} ${n === 1 ? 'star' : 'stars'}` : ''; const r = OWN.get(), b = $('onBtn'); b.hidden = !r; if (r) b.textContent = `GO ON · ${LEVELS.find((l) => l.id === r.q.id).name}`; }
+function renderStart() { const ps = packIds.map((id) => PACKS.find((p) => p.id === id)).filter(Boolean), label = (p) => (window.FugioPacks && window.FugioPacks.label ? window.FugioPacks.label(p) : p.level), n = sum(S.stars = store.get(SAVE.stars, {})); $('packBtn').innerHTML = ps.length ? `<small>${esc(ps.map(label).join(' · '))} · change the words ›</small>${esc(ps.length > 1 ? `${ps.length} packages` : ps[0].title)}` : 'Choose the words ›'; $('bestLine').textContent = n ? `${n} ${n === 1 ? 'star' : 'stars'}` : ''; const r = OWN.get(), b = $('onBtn'); b.hidden = !r; if (r) b.textContent = `GO ON · ${LEVELS.find((l) => l.id === r.q.id).name}`; }
 $('packBtn').insertAdjacentHTML('beforebegin', '<button id="onBtn" class="tu-side" type="button" hidden></button>'); $('onBtn').onclick = () => { sfx.click(); whenAll(() => OWN.on()); };
 const begin = (mode) => whenAll(() => { S.mode = mode; S.active = 'a'; S.me = 'ab'; S.names = { ...WHO }; HUD.names(S.names); const l = QS.get('level'); if (l) open(l); else toMap(); });
-$('oneBtn').onclick = () => { sfx.click(); begin('split'); }; $('aloneBtn').onclick = () => { sfx.click(); begin('solo'); }; $('playBtn').onclick = () => { sfx.click(); hideScreens(); NET.libs().catch(() => {}); roomPage(); $('rErr').textContent = ''; $('rName').value = store.get('tiny-name', '') || store.get('tennis-name', '') || ''; };
-const myName = () => { const n = $('rName').value.trim().replace(/\s+/g, ' ').slice(0, 12); if (n) store.set('tiny-name', n); else { $('rErr').textContent = 'Type your name first.'; $('rName').focus(); } return n; };
+$('oneBtn').onclick = () => { sfx.click(); begin('split'); }; $('aloneBtn').onclick = () => { sfx.click(); begin('solo'); }; $('playBtn').onclick = () => { sfx.click(); hideScreens(); NET.libs().catch(() => {}); roomPage(); $('rErr').textContent = ''; $('rName').value = oldName(); };
+const oldName = () => store.get(SAVE.name, '') || store.get('tiny-name', '') || store.get('tennis-name', '') || '';   /* (a name is no star: it may come from the older games) */
+const myName = () => { const n = $('rName').value.trim().replace(/\s+/g, ' ').slice(0, 12); if (n) store.set(SAVE.name, n); else { $('rErr').textContent = 'Type your name first.'; $('rName').focus(); } return n; };
 const roomPage = () => { $('ttRoom').classList.remove('hidden', 'made'); $('rHome').hidden = false; $('rHost').hidden = true; $('rTitle').textContent = 'TWO DEVICES'; };
 const myRoom = () => { $('ttRoom').classList.add('made'); $('rTitle').textContent = `${NET.name.toUpperCase()}'S ROOM`; $('rHome').hidden = true; $('rHost').hidden = false; $('rBig').innerHTML = `<span>${NET.code.slice(0, 3)}</span><span>${NET.code.slice(3)}</span>`; $('rSend').textContent = 'SEND THE LINK'; NET.qr($('rQr')); };
 // the phone's own way of sending something; a computer keeps the link, so it can be put into a message
@@ -477,7 +478,7 @@ $('rSend').onclick = async () => { sfx.click(); const url = NET.link; if (naviga
 $('rCreate').onclick = async () => { const n = myName(); if (!n) return; $('rErr').textContent = ''; try { await NET.create(n); } catch (e) { $('rErr').textContent = e.message; return; } myRoom(); };
 $('rJoin').onclick = () => { const n = myName(); if (!n) return; $('rErr').textContent = 'Going in…'; NET.join($('rCode').value, n); }; $('rCode').addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = d.length > 3 ? `${d.slice(0, 3)} ${d.slice(3)}` : d; }); $('rBack').onclick = () => { sfx.click(); menu(); };
 $('ttList').addEventListener('click', (e) => { const b = e.target.closest('button[data-id]'); if (!b) return; sfx.click(); if (S.mode === 'room' && !NET.host) NET.send({ t: 'pick', id: b.dataset.id }); else onPlay(b.dataset.id); }); $('lBack').onclick = () => { sfx.click(); menu(); }; $('eNext').onclick = () => nextStep('next'); $('eAgain').onclick = () => nextStep('again');
-$('packBtn').onclick = async () => { if (!window.FugioPacks) return; const ids = await window.FugioPacks.open(PACKS, packIds, { theme: 'gummy' }); if (ids && ids.length) { packIds = ids; store.set('tiny-packs', ids); renderStart(); } };
+$('packBtn').onclick = async () => { if (!window.FugioPacks) return; const ids = await window.FugioPacks.open(PACKS, packIds, { theme: 'gummy' }); if (ids && ids.length) { packIds = ids; store.set(SAVE.packs, ids); renderStart(); } };
 $('leaveBtn').onclick = () => { sfx.click(); if (S.phase === 'play' || S.phase === 'build' || S.phase === 'end') { if (S.mode === 'room' && !NET.host) menu(); else toMap(); return; } if (S.phase !== 'menu') { menu(); return; } if (/[?&]from=sports/.test(location.search)) { location.href = '/sports/'; return; } if (window.parent !== window) window.parent.postMessage({ fugio: 'leave' }, '*'); else location.href = '/'; };
 { const m = $('muteBtn'); m.classList.toggle('muted', isMuted()); m.onclick = () => { unlock(); setMuted(!isMuted()); m.classList.toggle('muted', isMuted()); }; }
 
@@ -512,7 +513,7 @@ async function others() { const fonts = Promise.race([nameReady(), rest(2500)]);
     NET.on.error = (t) => { NET.on.error = old; ROOM.clear(); page(); old(t); }; bar(70, 'Back to your friend…'); if (back.host) NET.create(back.name, back.code).catch(() => {}); else NET.join(back.code, back.name, true);
     ALL.then(() => { if (NET.state === 'wait') bar(100, 'Back to your friend…'); return rest(5000); }).then(() => { if (NET.state !== 'wait') return; page(); if (NET.host) myRoom(); else $('rErr').textContent = 'Going back to your friend…'; }); };
   // a friend's link: one tap on it and he is in, without a name or a button. If the room is not there, the room page says so, with the code
-  const come = () => { const old = NET.on.error; NET.on.error = (t) => { NET.on.error = old; cover(false); $('start').classList.add('hidden'); roomPage(); $('rName').value = store.get('tiny-name', ''); $('rCode').value = `${jc.slice(0, 3)} ${jc.slice(3)}`; old(t); }; bar(70, 'Going to your friend…'); NET.join(jc, store.get('tiny-name', '') || WHO.b); rest(25000).then(() => { if (NET.state !== 'wait' || NET.host) return; NET.on.error('Your friend does not answer. Is the room still open?'); NET.close(true); }); };
+  const come = () => { const old = NET.on.error; NET.on.error = (t) => { NET.on.error = old; cover(false); $('start').classList.add('hidden'); roomPage(); $('rName').value = oldName(); $('rCode').value = `${jc.slice(0, 3)} ${jc.slice(3)}`; old(t); }; bar(70, 'Going to your friend…'); NET.join(jc, oldName() || WHO.b); rest(25000).then(() => { if (NET.state !== 'wait' || NET.host) return; NET.on.error('Your friend does not answer. Is the room still open?'); NET.close(true); }); };
   if (linked) { E.run(frame, { menu: () => S.phase === 'menu' }); window.TT.start = true; hurry(); come(); }
   else if (back && !direct) { E.run(frame, { menu: () => S.phase === 'menu' }); window.TT.start = true; hurry(); again(); }   // (the bar stays until the friend answers and all is there)
   else if (!direct) { bar(70, 'Ready!'); E.run(frame, { menu: () => S.phase === 'menu' }); if (!S.hurry) { cover(false); setTimeout(() => early(false), 600); } window.TT.start = true; await Promise.race([rest(350), HURRY]); }   // (the start page is there; a breath for its first pictures and a quick finger)

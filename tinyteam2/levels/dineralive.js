@@ -3,10 +3,10 @@
 // D.kit = the real pieces of Blender B and C stand there (diner.js): then the roof, the faces of the doors and the signs over the entrance are theirs, and the planet is part of the sky.
 //   the wide picture of the great moment:   D.wide.play(t, dt, cam, as)
 // It listens by itself: 'order' (the words of the order are taken out of the loose food), points from 15 on (the cooks cheer), lost seconds (one covers the eye, the others shake their heads), 'space' (all that stands about rises), the end of it (it falls down with a clatter).
-import { makeAlive, loadParts } from '/shared/future/alive.js?v=1';
+import { makeAlive, loadParts } from '/shared/future/alive.js?v=2';
 import { loadPieces } from '/shared/future/pieces.js?v=1';   // (the same number and the same address as in diner.js: the file is read once)
 import { makeWide, skyOf } from '/shared/future/wide.js?v=1';
-import { PLACES as P, F1, F2 } from './diner.js?v=16';
+import { PLACES as P, F1, F2 } from './diner.js?v=17';
 const PI = Math.PI;
 // the fine models of Blender B (cook, stools, shaker, glasses, loose food); without them everything is drawn from the simple shapes of alive.js
 let FINE = null, DINER = null; export async function load(G, F) { if (!/[?&]grey=1/.test(location.search)) DINER = await loadPieces(new URL('../models/diner.glb?v=3', import.meta.url).href, { low: G.E.low, colour: 0xe8402c }).catch(() => null); try { FINE = await loadParts(null, F, G.E.low); } catch (e) { FINE = null; console.warn('alive.glb', e); } }
@@ -38,7 +38,7 @@ export function furnish(G, D, o = {}) {
     [-6, 0.8, -18.5, 4, 3, 5, 5], [6, 0.8, -18.5, 4, 3, 5, 5], [15.2, 0.5, 1.4, 3.4, 2, 7, 6], [21, F1 + 0.5, 4.6, 4, 1.9, 4, 4], [19, 2.6, -8.6, 8, 4.4, 3.4, 7], [22, F2 + 0.6, -2, 2.4, 1.8, 6, 4], [-17.2, 0.8, -1.4, 2.8, 2.6, 8, 6], [-21.6, 1, 1.4, 2.4, 3, 8, 5], [-2, 0.5, 16.2, 10, 2, 4, 7], [4.4, F2 + 0.6, 31, 12, 2, 3, 6], [22, 0.5, 13.4, 9, 2.6, 2.4, 6], [29.2, 0.5, 5.4, 2.2, 2.6, 8, 5], [14.2, 0.6, -4, 3, 2, 3, 5], [14.2, 0.6, 10.4, 3, 2.6, 4, 5], [28.6, 0.6, -2.4, 3, 2.6, 5, 5]]; for (const [x, y, fz, w, h, d, n] of F) A.float({ x, y, z: fz, w, h, d, n, size: 0.62 });
   // small things on the shelves, the bank and the kitchen wall that wobble and ring when somebody runs past; three more signs that blink
   A.glasses({ from: [23.5, F1, 2.8], to: [23.5, F1, 6.8], n: 5 }); A.glasses({ from: [23.5, F2, -5.4], to: [23.5, F2, -3], n: 3, kind: 'plate' }); A.glasses({ from: [-26.3, 0, -5], to: [-26.3, 0, 1], n: 5, kind: 'salt' }); A.glasses({ from: [-8.2, F1, 28.3], to: [-5.8, F1, 28.3], n: 4, note: 9 });
-  A.sign({ x: 29, y: F2 + 3, z: -2.2, yaw: -PI / 2, kind: 'cup', size: 1.4 }); A.sign({ x: -31, y: 4, z: -2, yaw: PI / 2, kind: 'burger', size: 1.4 }); A.sign({ x: 2.6, y: F2 + 3.8, z: 36.5, yaw: PI, kind: 'star', size: 1.4 });
+  for (const { kind, x, y, z, yaw, size } of P.signs) A.sign({ kind, x, y, z, yaw, size });
   A.steam({ x: 4.6, y: F1 + 1, z: 20.2, every: 3 });
   // ---------- the roof: twelve leaves that open one after the other; the star dust that comes in; the wide lens
   if (kit) D.roofA = { set() {} }; else { D.roof.forEach(hide); D.roofA = A.roof({ ...P.roof, n: 12 }); } D.dust = A.specks({ x: P.hall.x, y: 0, z: P.hall.z, w: 17, h: 9, d: 14, n: 70 });

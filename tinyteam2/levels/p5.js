@@ -7,22 +7,22 @@
 // The place: sealand.js. How things look and move: sealook.js. The ride and the whale: searide.js. The test player: tests/bot-p5.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, spell, ready } from '../words.js?v=8';
-import { WHO as NAMES } from '../ui.js?v=11';
+import { WHO as NAMES } from '../ui.js?v=12';
 import { place, load, P5, TINT, LOOK } from './sealand.js?v=1';
 import { shade } from './seareef.js?v=1';
-import { makeRide } from './searide.js?v=2';
+import { makeRide } from './searide.js?v=3';
 import { ACT } from './seawhale.js?v=1';
 import { makeLife } from './sealife.js?v=1';
-import { makeFilms } from './seafilm.js?v=2';
-import { loadPlanets } from '../planets.js?v=2';
+import { makeFilms } from './seafilm.js?v=3';
+import { loadPlanets } from '../planets.js?v=3';
 import { makeLine } from './sealine.js?v=1';
 import { makeSong, tune } from '/shared/future/song.js?v=1';
 import { makeBubbles } from '/shared/future/bubbles.js?v=1';
-import { kitGate, plainLight } from '/shared/future/gatekit.js?v=1';
+import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { makeLost } from '../lost.js?v=7';
+import { makeLost } from '../lost.js?v=8';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, back = (t) => { t = cl(t); return 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const NET = svg('M4 6c5-3 11-3 16 0-1 8-4 12-8 14-4-2-7-6-8-14zM8 5l5 14M16 5l-5 14M5 10h14M7 14h10'), BUB = svg('M10 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM7.500 14a3 3 0 0 1 2-2M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 15.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z');
 // under water: soft long jumps, two strokes with the arms in the water, he sinks slowly

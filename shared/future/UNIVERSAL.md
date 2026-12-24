@@ -93,14 +93,31 @@ Nothing else glows in these three. On the page: white glass = read this, dark gl
 | `wide.js` | the great moment: one wide lens for both |
 | `many.js` | hundreds of posts, tiles, fences and signs of a model as few drawings: near and far form, every half of the picture pays only for what it sees, also upside down |
 | `rail.js` | a beam made from one line: straight, bend, climb, loop, gap, points that swing; both sides are equal. `at(metres, side)` = place and turn for whatever runs on it |
-| `gecko.js` (+ `tinyteam2/models/gecko.glb`) | a gecko train: three parts on any rail, each on top or underneath; blinks, licks its eye, looks, sneezes and lets its tail go |
-| `towers.js` (+ `tinyteam2/models/rails.glb`) | a whole city as a background: near towers as instances, the city of the other one as one light mesh |
+| `gecko.js` + `models/gecko.glb` | a gecko train: three parts on any rail, each on top or underneath; blinks, licks its eye, looks, sneezes and lets its tail go |
+| `towers.js` + `models/rails.glb` | a whole city as a background: near towers as instances, the city of the other one as one light mesh. In the same model: stations, floors for the underside, hoops, fences, a bridge, perches |
+| `giant.js` + `models/giant.glb`, `giant.json` | a sleeping giant, 30 m high: he breathes, snores, sneezes, dreams, wakes, waves; `G.ground(id)` = the places on him one can stand on; the cord of his lamp (`makeCord`); steps of jelly (`jellyBeat`). In the same model: nuts, cogs, pencils, a spanner, bellows, a workbench for people who are very small |
+| `wordpick.js` | a question WITHOUT a gate: three things of the place carry the three words (laces, buttons, lamps), one reads the sentence, the other one takes the right thing. Points, first try, wrong tries and repeats are those of the word gate. It needs a game that has questions (`G._question`, `G._answer`, `G.card`, `G.sign`: `tinyteam2/play.js`) |
+| `stops.js` | the road of stops on the page: every level as a small round sign, open, new, locked, soon, with its stars; a touch goes there |
 | `guide.js` | arrows of light to the next thing to do |
 | `space.js`, `drift.js`, `pieces.js` + `models/van.glb`, `nest.glb` | van, mother whale, rings, stars, post boxes; clouds and stones; big models that lie far away |
 | `host.js` | how the kit asks the game |
 | `stand.js` | the smallest game the kit can stand in |
 
 Every file explains itself in its first lines.
+
+## You can use these too
+The kits of the planets of TINY TEAM 2. They are made of the same five materials, so in another light and with another strong colour they belong to another world. All of them on one sheet with name, size and triangles: **`tests/pieces.jpg`**. Any other model in the same way: `tests/pieces.html?url=/tinyteam2/models/ocean.glb` (more than one with a comma, `&strong=18a058`, `&light=3`).
+
+| model | made for | what else it is good for |
+|---|---|---|
+| `models/rails.glb` + `gecko.glb` | SKY RAIL CITY | any train, lift or roller coaster; four towers and a grove for every skyline |
+| `models/giant.glb` | GIANT'S WORKSHOP | everything where the players are small: nuts, cogs, spools, pencils, coat buttons, jelly steps, a round room, bellows, string of lamps |
+| `tinyteam2/models/ocean.glb` | BUBBLE OCEAN | under water, a beach, an aquarium: four terraces, corals, kelp, shells, a whale, a fish, a crab, a jellyfish, a small boat; the pipes make music with `song.js` |
+| `tinyteam2/models/parcels.glb` | CARGO MOON | a post office, a harbour, a toy shop: parcels in all sizes, crane, belt, shelves, scan gate, stamp, buggy, and the floor of cardboard for `fold.js` |
+| `tinyteam2/models/hotcold.glb` | HOT & COLD | any land that is warm or cold: mesas, volcanoes, pools, falls, geysers, each piece in both kinds; the ground for `zip.js` |
+| `tinyteam2/models/diner.glb` | SPACE DINER | a restaurant, a kitchen, a shop: counters that bend, bar, stools, belts, cooker, drawers, signs |
+
+`loadKit({ url: new URL('…/ocean.glb?v=1', import.meta.url).href, low, accent, ground })` makes a kit of any of them: one kind of piece = one drawing. When a second game takes a model that lies in `tinyteam2/models/`, move it with `git mv` to `models/` in here, together with its `.json`: a game never fetches from the folder of another game.
 
 ## A new game in ten lines
 This page works as it stands (save it as `mygame/index.html`, arrow keys and space):
@@ -151,7 +168,7 @@ VOLT and PIX: two white robots, one with a red line, one with a blue one. Red an
   - `node tinyteam2/tests/ahead.cjs` writes the list of files the start page fetches ahead, and packs the models (`node shared/future/pack.cjs`: every `X.glb` gets a twin `X.glb.bin`, the same bytes with gzip). A page that has `import '/shared/future/packed.js?v=1'` gets the small ones, all others the plain GLB
   - `node "<night>/tools/relcheck.cjs" <list of files>` stops when a file has two numbers, is missing, has no `?v=`, or when a shared file asks for something of a game
 - A change in here changes **every** game that uses the kit. Look at the others too.
-- `show.html` and all `.md` files stay out of the release (`release.sh` does it).
+- `show.html`, `tests/` and all `.md` files stay out of the release (`release.sh` does it).
 
 ## Not in here, on purpose
 - `/sports/toy/` (stage, blobs, toy parts): older and also used by the sports, it stays where it is. The kit uses its `toystage.js`.

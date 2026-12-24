@@ -1,9 +1,9 @@
 // TINY TEAM 2 · planet 6 · GIANT'S WORKSHOP: the first picture (the tiny van lands on the bench, the lens goes up two boots like two gates to his sleeping face), three short looks down (how high we are!), the picture of the sneeze and the great moment (both on the cord: click, his lamp, his eyes, the whole sky, he waves) (Coder 1, 24 Dec 2026).
 // Everything here is only a lens and what is in the level anyway, so a film loads nothing. The van: Blender D (space.js).
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { loadSpace } from '/shared/future/space.js?v=1';
-import { makeEnd, friends } from '../ends.js?v=11';
-import { PLACES as P0 } from './workshop.js?v=1';
+import { loadSpace } from '/shared/future/space.js?v=2';
+import { makeEnd, friends } from '../ends.js?v=12';
+import { PLACES as P0 } from './workshop.js?v=2';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, ss = (a, b, x) => sm((x - a) / (b - a)), FAST = /[?&]fast=1/.test(location.search), FILM = /[?&]film/.test(location.search), WHO = ['a', 'b'], SIDE = { a: 1, b: -1 };
 let SEEN = false, SPACE = null;
 export const loadFilms = (G) => loadSpace({ low: G.E.low }).then((s) => { SPACE = s; }).catch(() => null);
