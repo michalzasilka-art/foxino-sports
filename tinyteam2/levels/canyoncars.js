@@ -5,7 +5,7 @@
 //   c.room = 0 .. 1                       wide awake: it makes room            c.honk = 0.7: it hoots
 //   F.draw(dt, t, lenses)                 once in every picture, after all places are set, before H.update
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { TINT } from './canyonland.js?v=2';
+import { TINT } from './canyonland.js?v=3';
 const D = Math.PI / 180, SIZE = { car: [1.3, 1.8, 1.0], bus: [1.7, 4.6, 1.7], lorry: [1.7, 3.6, 1.6], snail: [1.5, 2.3, 1.7] }, OUT = -900;
 export const HUES = [TINT.honey, TINT.violet, TINT.rose, TINT.mint, TINT.lime];   // (red and blue belong to the two)
 export function fleet(G, H, low) {

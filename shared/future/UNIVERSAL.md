@@ -106,6 +106,8 @@ Nothing else glows in these three. On the page: white glass = read this, dark gl
 | `wordpick.js` | a question WITHOUT a gate: three things of the place carry the three words (laces, buttons, lamps), one reads the sentence, the other one takes the right thing. Points, first try, wrong tries and repeats are those of the word gate. It needs a game that has questions (`G._question`, `G._answer`, `G.card`, `G.sign`: `tinyteam2/play.js`) |
 | `stops.js` | the road of stops on the page: every level as a small round sign, open, new, locked, soon, with its stars; a touch goes there |
 | `guide.js` | arrows of light to the next thing to do |
+| `teach.js` | the teacher of the first visit: one step at a time, a hand on the stick or the button that glows, an arrow to the goal; the words come from the lesson (`ask`) |
+| `tests/learn.test.mjs` | counts how often and in how many ways every word of a lesson comes on the whole way |
 | `space.js`, `drift.js`, `pieces.js` + `models/van.glb`, `nest.glb` | van, mother whale, rings, stars, post boxes; clouds and stones; big models that lie far away |
 | `packed.js`, `pack.cjs` | models come packed over the net (6 MB become 2.4). After every new or changed model: `node shared/future/pack.cjs` |
 | `host.js` | how the kit asks the game |

@@ -1,5 +1,5 @@
-// TINY TEAM 2 · planet 4 · SKY RAIL CITY (Coder 5, 24 Dec 2026): TWO SIDES OF ONE RAIL. {a} runs on top, {b} on the underside, and each has a whole city under the feet. The words of today's level 4: groups of words.
-//   stop 1   pins through the floor: what one jumps down is a step for the other one               (one has the group, the other one the pictures or the words)
+// TINY TEAM 2 · planet 4 · SKY RAIL CITY (Coder 5, 24 Dec 2026): TWO SIDES OF ONE RAIL. {a} runs on top, {b} on the underside, and each has a whole city under the feet. Every word comes from the lesson.
+//   stop 1   pins through the floor: what one jumps down is a step for the other one               (one has the question, the other one the answers)
 //   ride 1   the gecko: {a} at the lamp on its head shines at a flower of light, the points go there; {b} at its tail has speed and brake and sees the signs
 //   stop 2   cubes with words go through the floor in a flap: each one looks for what the partner needs
 //   ride 2   it sneezes, the tail lets go: two trains for a minute; bridges of light over the gaps for {b}
@@ -7,21 +7,22 @@
 //   run      full speed and light at the same time, the rail ends, it jumps, turns over and lands on the rail of the other city (railfilm.js)
 // The place and the track: railland.js. The test player: tests/bot-p4.js. The state is worked out on both devices; what somebody decides comes as an event, the host's train corrects the other one twice a second.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { THEMES, rng, pic, ready } from '../words.js?v=8';
-import { FACE } from '../ui.js?v=13';
-import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=4';
-import { makeFilms } from './railfilm.js?v=4';
+import { askHtml, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=1';
+import { show } from '/shared/future/show.js?v=1';
+import { teach4 } from './p4teach.js?v=1';
+import { says } from './calm.js?v=1';
+import { FACE } from '../ui.js?v=14';
+import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=5';
+import { makeFilms } from './railfilm.js?v=5';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 
 const WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, LEN = 3.42, TAIL = 2 * LEN, BACK = -PI / 2, Z0 = { x: 0, y: 0 }, _o = V(), _d = V(), _t = { p: V(), q: new THREE.Quaternion() };
 const turnTo = (a, b) => { let d = (b - a) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; return d; }, caps = (t) => String(t).toUpperCase(), esc = (t) => String(t).replace(/</g, '&lt;');
-// groups that could both be right are never asked against each other
-const KIN = { food: 1, fruit: 1, drinks: 1, toys: 2, transport: 2, tools: 3, school: 3 };
-function sorting(R, ways, used) {
-  const all = R.shuffle(Object.keys(THEMES)), t = all.find((k) => !used.includes(k)) || all[0], L = [t];
-  for (const k of all) if (L.length < ways && !L.some((q) => q === k || (KIN[q] && KIN[q] === KIN[k]))) L.push(k);
-  used.push(t); const W = R.shuffle(L).map((k) => ({ theme: k, words: R.some(THEMES[k], 3) })); return { theme: t, ways: W, right: W.findIndex((w) => w.theme === t) };
-}
+// THE WORDS: every stop and every fork is one question of the lesson (G.task('pick'), LESSON-IN-THE-CORE.md): one of the two has the question, the other one the answers (on the signs, the buttons, the cubes). Nothing here knows a word.
+// an answer as a thing for show.js: a picture or the text (never only a sound: on a sign nobody could hear it)
+const itemOf = (q, i) => { const g = q.give[i]; return !g ? null : q.as === 'pic' && show.pic(g.pic || g.t) ? { pic: g.pic || g.t, t: '' } : { t: g.t }; }, isAddress = (p) => /^(data:|https?:|blob:|\/|\.\/)/.test(p);
+// … and as a small piece of a card
+const chip = (it) => { const p = it.pic && show.pic(it.pic); if (p && isAddress(p)) return `<img src="${esc(p)}" alt="" style="height:44px;vertical-align:middle">`; const t = p || it.t, n = t.length; return `<b style="font-size:${p ? 32 : n > 40 ? 15 : n > 18 ? 18 : 23}px;line-height:1.15;overflow-wrap:anywhere;text-wrap:balance">${esc(t)}</b>`; };
 const LAMP = '<svg viewBox="0 0 24 24"><path d="M9 21h6M10 18h4M12 2.500a6.500 6.500 0 0 0-3.900 11.700c.8.6 1.200 1.300 1.300 2.300h5.200c.1-1 .5-1.700 1.300-2.300A6.500 6.500 0 0 0 12 2.500z" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>', TURBO = '<svg viewBox="0 0 24 24"><path d="M4 5l7 7-7 7M12.500 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // D.step: 0 pins for {b} · 1 pins for {a} · 2 get on · 3 ride 1 · 4 cubes · 5 get on · 6 ride 2 · 7 the wheel · 8 the run · 9 over
 const FAST = 11, EASY = 6.5, FOOT = { dist: 8.4, high: 1.9, pitch: 0.3 }, LYING = { dist: 8.8, high: 3.1, pitch: 0.22 }, RIDE = { dist: 12.5, high: 2.9, pitch: 0.34 }, WHEEL = { dist: 9.5, high: 3.2, pitch: 0.16 };
@@ -35,54 +36,70 @@ export default {
   id: 'l4', name: 'SKY RAIL CITY', room: 'space', sky: ['rail', { turn: 180 }], area: { x: -90, z: -110, w: 180, d: 200 }, time: 480, stars: [750, 1150, 1500], how: 'One rail, two sides! {A} rides on top and {b} on the underside. Talk to each other.',
   joke: { a: 'choo', b: 'achoo' },   // (what he does while he waits: shared/future/jokes.js)
   powers: { a: { id: 'lamp', name: 'LAMP', icon: LAMP }, b: { id: 'turbo', name: 'TURBO', icon: TURBO } }, at: { a: { x: -51, z: -101 }, b: { x: 200 + 53, z: -101 }, yaw: 0 },
-  load: (G) => Promise.all([ready(), load(G)]),
+  load: (G) => load(G),
 
   build(G) {
-    const D = G.data; Object.assign(D, { step: 0, T: 0, seat: { a: null, b: null }, pw: { a: false, b: false }, used: [], html: {}, lamp: [0, 0], beamK: 0, vw: { ...FOOT }, happy: 0, fear: 0, told: {}, sent: {}, looks: {}, gas: EASY, sneezed: false, apart: false, joined: false, runLight: 0, runBack: false });
+    const D = G.data; Object.assign(D, { step: 0, T: 0, seat: { a: null, b: null }, pw: { a: false, b: false }, q: {}, keep: new Map(), heard: {}, hush: 0, html: {}, lamp: [0, 0], beamK: 0, vw: { ...FOOT }, happy: 0, fear: 0, told: {}, sent: {}, looks: {}, gas: EASY, sneezed: false, apart: false, joined: false, runLight: 0, runBack: false });
     for (const w of WHO) { G.P[w].held = G.P[w].ride = false; G.speed(w, 1); G.pose(w, ''); }
-    G.deep = -7; G.view = { ...G.view, ...FOOT }; place(G, D); const T = D.track, R = () => rng(Math.floor(G.rnd() * 1e9));
+    G.deep = -7; G.view = { ...G.view, ...FOOT }; place(G, D); const T = D.track;
     // the halts of the head, in metres of the way; more = by how much the tail's own way is longer
     D.S = { one: T.s0('L1') + P1.head + 108, f0: T.s0('f0') - 5, f1: T.s0('f1') - 5, two: T.s1('L3') - 10, sneeze: T.s1('L3') - 4, three: T.s1('L4') - 8, arm: T.s0('arm') + P3.arm + 4.4, end: T.s0('arm') + P3.arm + P3.run }; D.more = T.s1('tail', 'b') - T.s1('tail', 'a');
     D.tr = { s: D.S.one, v: 0, lim: D.S.one }; D.tb = { s: D.S.one - TAIL, v: 0, lim: 1e9 }; D.tp = 0;
-    this.pins(G, D, R); this.choices(G, D, R); this.cubes(G, D, R); this.crank(G, D, R); this.train(G, D); this.knocks(G, D);
+    this.pins(G, D); this.choices(G, D); this.cubes(G, D); this.crank(G, D); this.tasks(G, D); D.teach = teach4(G, D); this.train(G, D); this.knocks(G, D);
     D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.side(-1).add(D.guide.list[1].m);
     // the beam of the lamp
     const m = D.beam3 = noCast(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.16, 1, 14, 1, true).rotateX(PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }))); m.visible = false; m.frustumCulled = false; G.add(m);
     D.film = makeFilms(G, D); G.film(D.film.end); D.many.done(); D.side(1).add(D.many.root); this.crankStep(G, D, 0.016); this.move(G, D, 0.016);
   },
 
+  // ---------- the questions. The HOST makes one shortly before it is needed (so what was wrong comes back in time), the event brings it to both
+  ask(G, D) {
+    const c = D.ch, L = [['p0', 3, 40, 1], ['p1', 3, 40, D.step > 0], ['f0', 2, 60, D.step > 1], ['f1', 2, 60, c[0].state === 'open'], ['a0', 4, 30, c[1].state === 'open'], ['b0', 4, 30, c[1].state === 'open'], ['a1', 3, 30, D.ord.a.i === 1], ['b1', 3, 30, D.ord.b.i === 1], ['g0', 2, 60, D.step > 4], ['g1', 2, 60, D.gapS[0].state === 'open'], ['arm', 3, 60, D.gapS[1].state === 'open']];
+    for (const [k, n, max, on] of L) if (on && !D.q[k] && this.once(D, 'q' + k)) { G.emit('task', { k, q: G.task('pick', { n, max }) }); return; }   // (one in a step)
+  },
+  tasks(G, D) {
+    G.on('task', ({ k, q }) => {
+      if (D.q[k]) return; D.q[k] = q; const L = q.give.map((g, i) => itemOf(q, i)), ok = rightIndex(q), ring = '#19c8b8', c = D.ch.find((x) => x.id === k);
+      if (k[0] === 'p') { const r = D.pinRows[+k[1]]; r.q = q; r.right = ok; r.G.forEach((g, i) => { g.off = !L[i]; if (L[i]) g.face.show({ item: L[i], ring }); else r.shut.push(i); }); return; }
+      if (c) { c.q = q; c.right = ok; c.B.forEach((b, i) => { const m = c.mark[i], f = { item: L[i], mark: m, ring: MARKS[m].css }, one = { mark: m, big: true, bg: MARKS[m].css }; b.low.face.show(c.r === 'a' ? f : one); b.top.face.show(c.r === 'a' ? one : f); }); return; }
+      if (k === 'arm') { const A = D.arms; A.q = q; A.right = ok; A.B.forEach((b, i) => { if (L[i]) b.low.face.show({ item: L[i], no: i + 1, ring }); else { A.shut[i] = b.none = true; D.stops[i].show(true); } }); D.land.move(A.spot(ok, P3.arm + P3.run + 18).setY(9)); return; }
+      // the cubes that still lie on the side of the partner get the answers of this wish
+      const w = k[0], o = G.other(w), f = D.flaps[o]; D.ord[w].q[+k[1]] = q; D.cubes.filter((x) => x.w === o && (x.state === 'home' || (x.state === 'flap' && !f.ok))).forEach((x, i) => { const on = !!L[i]; x.ok = i === ok; x.item = L[i]; x.word = on ? q.give[i].t : ''; if (x.state === 'home') x.it.show(on); else x.it.mesh.visible = on; if (on) x.it.mesh.show({ item: L[i] }); });
+    });
+  },
+  // right: it counts, and the whole word or sentence stays to be read and is spoken
+  yes(G, q, wrong) { G.done(q, true, wrong + 1); if (!G.S.redo) showRight(q); },
+
   // ---------- stop 1: three pins, one of them is the step for the partner
-  pins(G, D, R) {
+  pins(G, D) {
     const F = D.F;
     D.pinRows = [{ w: 'a', z: P1.rowA, k: 1 }, { w: 'b', z: P1.rowB, k: 0 }].map((r, n) => {
-      const s = SIDE[r.w], q = sorting(R(), 3, D.used), row = { ...r, n, o: G.other(r.w), q, shut: [], tries: 0, done: false, P: [], G: [] };
-      P1.pins.forEach((x, i) => { row.P.push(pin(G, D, x, r.z, r.k, i)); const f = F.flat(s, V(x, s > 0 ? 0 : -0.7, r.z + 1.75)), g = sign(D, s, f.x, f.z, PI, 1.32); g.face.show(n ? { lines: q.ways[i].words.slice(0, 2), ring: '#19c8b8' } : { words: q.ways[i].words, ring: '#19c8b8' }); row.G.push(g); });
+      const s = SIDE[r.w], row = { ...r, n, o: G.other(r.w), q: null, right: -1, shut: [], tries: 0, done: false, P: [], G: [] };
+      P1.pins.forEach((x, i) => { row.P.push(pin(G, D, x, r.z, r.k, i)); const f = F.flat(s, V(x, s > 0 ? 0 : -0.7, r.z + 1.75)), g = sign(D, s, f.x, f.z, PI, 1.32); row.G.push(g); });
       ledge(G, D, -s, (P1.x0 + P1.x1) / 2, r.z + 3.1, P1.x1 - P1.x0); return row; });
     G.on('pin', ({ n, i }) => {
-      const r = D.pinRows[n]; if (r.done || r.shut.includes(i) || D.step !== n) return; const p = r.P[i], at = { x: F.flat(SIDE[r.w], V(p.x, 0, 0)).x, y: 1.6, z: p.z };
-      if (i === r.q.right) { r.done = true; p.to = 1 - r.k; D.step = n + 1; G.points(r.tries ? 40 : 100, at); G.snd.play('found', 1); G.act(r.w, 'use'); G.say('ab', `${caps(r.q.theme)}! Yes!`, 1500); D.happy = 1.4; return; }
-      r.shut.push(i); r.tries++; p.jolt = 1; G.lose(5, at); G.sfx.aww(); G.launch(r.w, 1.1, { x: 0, z: -3.4 }, 0); G.act(r.w, 'ouch'); G.say(r.w, `No, that is ${r.q.ways[i].theme}.`, 1700); r.G[i].face.show({ text: '✕', ink: '#c4215f', ring: '#ff2f9a' }); });
+      const r = D.pinRows[n]; if (!r.q || r.done || r.shut.includes(i) || D.step !== n) return; const p = r.P[i], at = { x: F.flat(SIDE[r.w], V(p.x, 0, 0)).x, y: 1.6, z: p.z };
+      if (i === r.right) { r.done = true; p.to = 1 - r.k; D.step = n + 1; G.points(r.tries ? 40 : 100, at); G.snd.play('found', 1); G.act(r.w, 'use'); this.yes(G, r.q, r.tries); D.happy = 1.4; return; }
+      r.shut.push(i); r.tries++; p.jolt = 1; G.lose(5, at); G.sfx.aww(); G.launch(r.w, 1.1, { x: 0, z: -3.4 }, 0); G.act(r.w, 'ouch'); G.say(r.w, 'No. Try again!', 1500); r.G[i].face.show({ text: '✕', ink: '#c4215f', ring: '#ff2f9a' }); });
   },
 
   // ---------- the flowers of light: two at every pair of points, two at every gap of the tail's own rail
-  choices(G, D, R) {
+  choices(G, D) {
     const T = D.track, X = V(), off = (f, side, ahead) => { X.set(side, 0, ahead).applyQuaternion(f.q).add(f.p); X.y = 0; return X.clone(); }, facing = (f) => { const b = off(f, 0, -1); return Math.atan2(b.x - f.p.x, b.z - f.p.z); }; D.ch = [];
-    const make = (id, kind, o) => { const c = { id, kind, n: D.ch.length, state: 'idle', shut: [false, false], tries: 0, ...o }; D.ch.push(c); return c; }, words = (o, m) => ({ ...o, mark: m, ring: MARKS[m].css }), only = (m) => ({ mark: m, big: true, bg: MARKS[m].css });
+    const make = (id, kind, o) => { const c = { id, kind, n: D.ch.length, state: 'idle', shut: [false, false], tries: 0, ...o }; D.ch.push(c); return c; };
     ['f0', 'f1'].forEach((k, j) => {
-      const s = T.S[T.idx[k]], E = s.from, mark = G.shuffle([0, 1]), q = sorting(R(), 2, D.used), c = make(k, j ? 'words' : 'sort', { q, right: q.right, mark, at: D.S[k], fork: j });
+      const s = T.S[T.idx[k]], E = s.from, mark = G.shuffle([0, 1]), c = make(k, 'fork', { q: null, right: -1, mark, at: D.S[k], fork: j, r: 'a' });
       c.F = [6, -6].map((x, i) => flower(D, mark[i], off(E, x, 8))); for (const f of c.F) f.home = c; c.B = [8.6, -8.6].map((x, i) => perch(D, off(E, x, 15), facing(E)));
-      c.B.forEach((b, i) => { const w = q.ways[i], m = mark[i]; b.low.face.show(words(j ? { text: caps(w.theme) } : { words: w.words }, m)); b.top.face.show(only(m)); });
       c.buffers = s.ways.map((w) => { const o = w.at(31, 0); return D.many.add('Buffer', { p: o.p, q: o.q, see: 70, show: false }); }); });
     D.gapS = D.bridges.map((b, j) => {
       const B = T.S[T.idx.tail].ways[1], A = T.S[T.idx.tail].ways[0], f = B.at(b.v + 3, 0), mark = G.shuffle([0, 1]), c = make('g' + j, 'gap', { mark, at: T.s0('tail', 'b') + b.u - 3, bridge: b, r: j ? 'b' : 'a', q: null }), p = B.at(b.u - 9, 0).p; let best = 1e9, sA = 0;
       for (let s = 4; s < A.len; s += 0.5) { const d = A.at(s, 0).p.distanceTo(p); if (d < best) { best = d; sA = s; } } c.wait = T.s0('tail') + sA;   // (there the head waits: a little before the gap of the other rail)
       c.F = [-4.4, -9.4].map((x, i) => flower(D, mark[i], off(f, x, 0))); for (const w of c.F) w.home = c; c.B = [-5.2, -11.6].map((x) => perch(D, off(f, x, 7), facing(f))); return c; });
-    G.on('gapq', ({ j, q }) => { const c = D.gapS[j]; c.q = q; c.right = q.ok; c.B.forEach((b, i) => { const m = c.mark[i], f = words({ text: q.w[i] }, m); b.low.face.show(c.r === 'a' ? f : only(m)); b.top.face.show(c.r === 'a' ? only(m) : f); }); });
     G.on('lit', ({ n, i }) => {
-      const c = D.ch[n], f = c.F[i], ok = i === c.right; if (c.state !== 'ask' || c.shut[i]) return; f.to = 1; c.F[1 - i].to = 0; c.F[1 - i].charge = f.charge = 0; G.snd.play('bell'); if (c.kind === 'gap' && c.q.q) G._answer(c.q.q, ok);
+      const c = D.ch[n], f = c.F[i], ok = i === c.right; if (c.state !== 'ask' || c.shut[i]) return; f.to = 1; c.F[1 - i].to = 0; c.F[1 - i].charge = f.charge = 0; G.snd.play('bell');
       if (c.fork != null) { T.took[c.fork] = i; for (const p of D.points[c.id]) p.to = i; G.snd.play('switch'); }
-      if (ok) { c.state = 'open'; G.points(c.tries ? 40 : 100, f.at); D.happy = 1.6; G.after(0.25, () => G.snd.play('found', 1)); if (c.bridge) { c.bridge.open = true; c.bridge.m.visible = true; G.say('ab', `${c.q.before}${c.q.right}${c.q.after}`, 2600); } else G.say('ab', `${caps(c.q.theme)}! This is the way.`, 1700); return; }
-      c.shut[i] = true; c.tries++; if (c.fork != null) { c.state = 'wrong'; c.buffers[i].show(true); G.say('b', `Hm. ${caps(c.q.ways[i].theme)}?`, 1500); } else { G.lose(5, f.at); G.sfx.aww(); G.after(0.5, () => { f.to = 0; }); G.say('ab', 'No, that word is wrong.', 1600); } });
+      if (ok) { c.state = 'open'; G.points(c.tries ? 40 : 100, f.at); D.happy = 1.6; G.after(0.25, () => G.snd.play('found', 1)); if (c.bridge) { c.bridge.open = true; c.bridge.m.visible = true; } this.yes(G, c.q, c.tries); return; }
+      c.shut[i] = true; c.tries++; if (c.fork != null) { c.state = 'wrong'; c.buffers[i].show(true); } else { G.lose(5, f.at); G.sfx.aww(); G.after(0.5, () => { f.to = 0; }); G.say('ab', 'No. Try again!', 1500); } });
     // small lights along the way for {a}
     const list = [['L2', 9], ['L2', 17], ['L2', 25], ['L3', 5], ['L3', 13], ['L3', 21], ['L3', 29], ['L3', 37], ['tail', 34], ['tail', 62], ['tail', 88]].map(([k, u], i) => { const s = T.s0(k) + u, side = k === 'tail' ? 1 : (i % 2 ? 1 : -1) * (G.rnd() < 0.3 ? -1 : 1), p = off(T.at(s, 0), side * 3.5, 0); p.y = 1.5; return { p, s, lit: false, charge: 0 }; }); D.buds = buds(D, list);
     G.on('bud', ({ i }) => { const b = list[i]; if (b.lit) return; b.lit = true; D.buds.lit(i); G.points(10, b.p); G.snd.play('pop', i % 8); });
@@ -92,36 +109,36 @@ export default {
   },
 
   // ---------- stop 2: cubes with words; each looks for what the other one needs
-  cubes(G, D, R) {
-    const F = D.F; D.cubes = []; D.ord = {}; D.flaps = {};
+  cubes(G, D) {
+    const F = D.F; D.cubes = []; D.ord = {}; D.flaps = {}; D.tags = makeTags(G, { min: 0.026 });
     for (const w of WHO) {
-      const o = G.other(w), s = SIDE[w], q = sorting(R(), 4, D.used), want = G.shuffle([0, 1, 2, 3]).slice(0, 2); D.ord[o] = { list: want.map((i) => q.ways[i].theme), i: 0, busy: false };
-      q.ways.forEach((k, i) => { const f = F.flat(s, V(P2.cubes[w][i], 0, P2.cubeZ)), m = cube(), it = G.item({ id: 'cube' + w + i, word: k.words[0], mesh: m, x: f.x, y: 0, z: f.z, r: 0.45, h: 0.9, yaw: PI }); m.show(w === 'a' ? { words: [k.words[0]] } : { text: k.words[0] }); D.seen(noCast(m), 1, 44); D.cubes.push({ it, w, theme: k.theme, word: k.words[0], state: 'home', s: 1, on: -1, of: null }); });
+      const s = SIDE[w]; D.ord[w] = { q: [], i: 0, tries: 0, busy: false };
+      P2.cubes[w].forEach((x, i) => { const f = F.flat(s, V(x, 0, P2.cubeZ)), m = cube(), it = G.item({ id: 'cube' + w + i, word: 'cube', mesh: m, x: f.x, y: 0, z: f.z, r: 0.45, h: 0.9, yaw: PI }); D.seen(noCast(m), 1, 44); D.cubes.push({ it, w, i, ok: false, item: null, word: '', state: 'home', s: 1, on: -1, of: null, tag: null }); const c = D.cubes[D.cubes.length - 1]; c.tag = D.tags.add({ at: (v) => F.world(SIDE[c.state === 'over' ? c.of : w], v.copy(it.pos)), up: 1.15, clamp: false }); });
       const p = P2.flap[w], f = D.flaps[w] = flap(D, p[0], p[1]); f.flat = F.flat(s, V(p[0], s > 0 ? 0 : -0.7, p[1])); f.far = F.flat(-s, V(p[0], s > 0 ? -0.7 : 0, p[1])); }
     G.on('flap', ({ w, id }) => {
-      const c = D.cubes.find((x) => x.it.id === id), o = G.other(w), O = D.ord[o], f = D.flaps[w]; if (!c || c.state !== 'home' || f.t >= 0) return; c.it.lock(true); f.t = 0; f.c = c; f.ok = c.theme === O.list[O.i] && !O.busy; c.state = 'flap';
+      const c = D.cubes.find((x) => x.it.id === id), o = G.other(w), O = D.ord[o], f = D.flaps[w]; if (!c || c.state !== 'home' || f.t >= 0) return; c.it.lock(true); f.t = 0; f.c = c; f.ok = c.ok && !O.busy && !!O.q[O.i]; c.state = 'flap'; if (!f.ok && !O.busy) O.tries++;
       if (f.ok) { O.busy = true; G.snd.play('fold'); return; } G.sfx.aww(); G.lose(5, f.flat); G.say(w, O.busy ? `Wait. ${G.WHO[o]} has one now.` : `No. ${G.WHO[o]} does not need that.`, 1800); });
     G.on('load', ({ w, id }) => {
       const c = D.cubes.find((x) => x.it.id === id), O = D.ord[w]; if (!c || c.state !== 'over') return; c.state = 'fly'; c.on = O.i; c.of = w; c.it.lock(true); const p = this.loadAt(D, w, c.on, V()); c.it.to({ x: p.x, y: p.y, z: p.z }, 0.7, 1.6, () => { c.state = 'on'; G.snd.play('drop'); });
-      O.i++; O.busy = false; D.happy = 1; G.points(50, G.P[w].pos); G.act(w, 'throw'); G.say(w, O.i > 1 ? 'That is all. Thank you!' : 'One more, please!', 1500); if (D.ord.a.i > 1 && D.ord.b.i > 1 && D.step === 4) { D.step = 5; G.snd.play('win'); D.happy = 2; } });
+      this.yes(G, O.q[O.i], O.tries); O.i++; O.tries = 0; O.busy = false; for (const x of D.cubes) if (x.w === G.other(w)) x.ok = false; D.happy = 1; G.points(50, G.P[w].pos); G.act(w, 'throw'); if (D.ord.a.i > 1 && D.ord.b.i > 1 && D.step === 4) { D.step = 5; G.snd.play('win'); D.happy = 2; } });
   },
   // where the cubes lie on the train: two in the bowl of the waggon, two on the seats of the tail
   loadAt(D, w, i, o) { const N = D.gecko.N; if (w === 'a') { N.Body1_load.updateWorldMatrix(true, false); return N.Body1_load.localToWorld(o.set(i ? -0.42 : 0.42, 0.02, 0)); } const n = N['Rear_seat' + (i + 1)]; n.updateWorldMatrix(true, false); n.getWorldPosition(o); D.F.flat(-1, o); o.y -= 0.05; return o; },
   gate2: (w) => ({ x: P2.x1 - 1.4, z: w === 'a' ? P2.head + LEN : P2.head + TAIL }),
 
   // ---------- stop 3: one wheel for four hands turns a piece of the rail
-  crank(G, D, R) {
-    D.wheel = wheel(D); const q = sorting(R(), 3, D.used), A = D.arms = { q, right: q.right, shut: [false, false, false], tries: 0, a: BACK, v: 0, phi: 0, rest: 0, at: -1, state: 'idle', hold: { a: false, b: false }, B: [], sent: 0, say: -9, tick: 0, asked: -9 };
-    const at = (i, r, side = 0) => { const a = P3.exits[i] * PI / 180; return V(P3.pivot[0] + Math.sin(a) * r - Math.cos(a) * side, 0, P3.pivot[1] + Math.cos(a) * r + Math.sin(a) * side); };
-    P3.exits.forEach((deg, i) => { const p = at(i, P3.arm + 15, 5), b = perch(D, p, Math.atan2(P3.wheel[0] - p.x, P3.wheel[1] - p.z), 2.4); b.low.face.show({ text: caps(q.ways[i].theme), no: i + 1, ring: '#19c8b8' }); b.top.face.show({ no: i + 1, big: true, ring: '#19c8b8' }); A.B.push(b); });
-    D.land = flower(D, 0, at(q.right, P3.arm + P3.run + 18).setY(9), 3.2); D.land.g.visible = false;
+  crank(G, D) {
+    D.wheel = wheel(D); const A = D.arms = { q: null, right: -1, shut: [false, false, false], tries: 0, a: BACK, v: 0, phi: 0, rest: 0, at: -1, state: 'idle', hold: { a: false, b: false }, B: [], sent: 0, say: -9, tick: 0, asked: -9 };
+    const at = (i, r, side = 0) => { const a = P3.exits[i] * PI / 180; return V(P3.pivot[0] + Math.sin(a) * r - Math.cos(a) * side, 0, P3.pivot[1] + Math.cos(a) * r + Math.sin(a) * side); }; A.spot = at;
+    P3.exits.forEach((deg, i) => { const p = at(i, P3.arm + 15, 5), b = perch(D, p, Math.atan2(P3.wheel[0] - p.x, P3.wheel[1] - p.z), 2.4); b.top.face.show({ no: i + 1, big: true, ring: '#19c8b8' }); A.B.push(b); });
+    D.land = flower(D, 0, at(1, P3.arm + P3.run + 18).setY(9), 3.2); D.land.g.visible = false;
     D.lever = {}; for (const w of WHO) { const L = D.lever[w] = G.FIG.thing('lever', w); noCast(L.mesh); D.side(SIDE[w]).add(L.mesh); }
     G.on('grip', ({ w, on }) => { if (D.step !== 7 || A.state !== 'turn') return; A.hold[w] = on; this.sit(G, D, w, on ? 'wheel' : null); G.hot(w, 'grab', on); const o = G.other(w); if (on && !A.hold[o]) G.say(o, `${G.WHO[w]} is at the wheel. Come!`, 2000); });
     G.on('spin', ({ a, p }) => { if (!G.host) { A.a += (a - A.a) * 0.4; A.phi = p; } });
     G.on('exit', ({ i }) => {
-      if (A.state !== 'turn' || A.shut[i]) return; const at0 = A.B[i].top.position;
-      if (i === A.right) { A.state = 'done'; A.a = P3.exits[i] * PI / 180; A.v = 0; G.points(A.tries ? 40 : 100, at0); G.snd.play('found', 1); G.say('ab', `${caps(q.theme)}! Jump on!`, 1700); D.happy = 2; for (const w of WHO) { A.hold[w] = false; G.hot(w, 'grab', false); this.sit(G, D, w, null); } G.after(0.9, () => { for (const w of WHO) this.hop(G, D, w, 1.7, 7); D.step = 8; D.land.g.visible = true; }); return; }
-      A.shut[i] = true; A.tries++; A.rest = 0; D.stops[i].show(true); G.lose(5, at0); G.sfx.aww(); G.say('ab', `No, that is ${q.ways[i].theme}.`, 1700); for (const k of ['top', 'low']) A.B[i][k].face.show({ text: '✕', ink: '#c4215f', ring: '#ff2f9a' }); });
+      if (A.state !== 'turn' || !A.q || A.shut[i]) return; const at0 = A.B[i].top.position;
+      if (i === A.right) { A.state = 'done'; A.a = P3.exits[i] * PI / 180; A.v = 0; G.points(A.tries ? 40 : 100, at0); G.snd.play('found', 1); this.yes(G, A.q, A.tries); D.happy = 2; for (const w of WHO) { A.hold[w] = false; G.hot(w, 'grab', false); this.sit(G, D, w, null); } G.after(0.9, () => { for (const w of WHO) this.hop(G, D, w, 1.7, 7); D.step = 8; D.land.g.visible = true; }); return; }
+      A.shut[i] = true; A.tries++; A.rest = 0; D.stops[i].show(true); G.lose(5, at0); G.sfx.aww(); G.say('ab', 'No. Try again!', 1500); for (const k of ['top', 'low']) A.B[i][k].face.show({ text: '✕', ink: '#c4215f', ring: '#ff2f9a' }); });
   },
 
   // ---------- the train and who sits where
@@ -138,8 +155,6 @@ export default {
     G.on('try', ({ why }) => { if (D.step !== 8) return; D.runBack = true; D.tr.v = Math.min(D.tr.v, 3); D.fear = 1.6; G.sfx.aww(); G.say('ab', why === 'v' ? 'Too slow! {B}, full speed!' : 'It is afraid! {A}, light, please!', 2200); });
     G.on('jump', () => { if (D.step !== 8) return; D.step = 9; G.points(100, G.P.a.pos); G.snd.play('whistle', 3); G.big('JUMP!', '', 900); G.hostAfter(0.45, () => G.win()); });
   },
-  // a sentence with a hole and two words for it
-  gapQ(G) { const q = G._question(); if (!q) return { before: 'The gecko ', after: ' green.', right: 'is', w: ['is', 'are'], ok: 0 }; const other = q.words.map((x) => x.text).filter((t, i) => i !== q.correct), ok = Math.random() < 0.5 ? 0 : 1, w = [other[0], other[0]]; w[ok] = q.words[q.correct].text; return { before: q.before, after: q.after, right: q.right, w, ok, q }; },
   // he hops on: an arc from where he is to his place on the gecko
   hop(G, D, w, secs, high) { const p = G.P[w]; if (p.carry) p.carry.lock(false); D.seat[w] = { k: 0, secs, high, from: p.pos.clone(), yaw: p.yaw, to: 'train' }; p.held = true; G.speed(w, 0); G.pose(w, ''); G.snd.play('lift'); },
   sit(G, D, w, to) { const p = G.P[w]; if (to) { D.seat[w] = { k: 1, to }; p.held = true; G.speed(w, 0); G.FIG[w].both(to === 'wheel' ? D.lever[w] : D.hands[w]); } else { D.seat[w] = null; p.held = p.ride = false; G.speed(w, 1); G.FIG[w].both(null); p.vel.set(0, 0, 0); G.look(w, null); } },
@@ -148,7 +163,7 @@ export default {
   // a knock on the floor: the partner sees a ring of light at the same place on his own side
   knocks(G, D) { D.kn = {}; for (const w of WHO) { const g = noCast(new THREE.Mesh(new THREE.RingGeometry(0.55, 0.78, 36).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: USE, transparent: true, opacity: 0, depthWrite: false, fog: false }))); g.visible = false; D.side(-SIDE[w]).add(g); D.kn[w] = { g, t: 9 }; } },
 
-  start(G) { const D = G.data; if (G.host) for (const j of [0, 1]) G.emit('gapq', { j, q: this.gapQ(G) }); this.look(D, 1); D.film.first(); },   // (who sees what is known before the first picture)
+  start(G) { const D = G.data; this.look(D, 1); if (!D.teach.isNew()) D.film.first(); D.teach.start(); },   // (who sees what is known before the first picture)
   power(G, w, on) { const D = G.data; D.pw[w] = on; if (!on || D.seat[w]) return; const k = D.kn[w], p = G.P[w].pos, v = D.F.world(SIDE[w], V(p.x, 0, p.z)); v.y = SIDE[w] > 0 ? -0.7 : 0; D.F.flat(-SIDE[w], v); k.g.position.set(v.x, 0.04, v.z); k.t = 0; G.act(w, 'use'); G.snd.play('tock', 2); },
   grab(G, w) { const D = G.data, A = D.arms; if (D.step !== 7 || A.state !== 'turn') return false; if (A.hold[w]) { G.emit('grip', { w, on: false }); return true; } const m = D.lever[w].mesh.position, p = G.P[w].pos; if (Math.hypot(p.x - m.x, p.z - m.z) > 2.6) return false; G.emit('grip', { w, on: true }); return true; },
   useful(G, w, it) { const c = G.data.cubes.find((x) => x.it === it); return !!c && c.state === 'over'; },
@@ -165,7 +180,7 @@ export default {
 
   // ---------- every step of the game
   update(G, dt) {
-    const D = G.data, P = G.P; D.T += dt;
+    const D = G.data, P = G.P; D.T += dt; if (G.host) this.ask(G, D);
     for (const r of D.pinRows) for (const p of r.P) { p.k += cl(p.to - p.k, -dt * 1.6, dt * 1.6); p.jolt = Math.max(0, (p.jolt || 0) - dt * 2.4); p.draw((r.k ? -0.16 : 0.16) * Math.sin(PI * p.jolt)); }
     if (D.step < 2) { const r = D.pinRows[D.step], p = P[r.w]; if (G.moves(r.w)) r.P.forEach((q, i) => { if (p.on && p.on === q.S[SIDE[r.w]] && !r.shut.includes(i) && G.T - (r.sent || -9) > 0.7) { r.sent = G.T; G.emit('pin', { n: r.n, i }); } }); }
     if (D.step === 2 || D.step === 5) { const n = D.step === 2 ? 0 : 1; for (const w of WHO) { const q = D.pads[w][n].position, p = P[w].pos; if (!D.seat[w] && G.moves(w) && Math.hypot(p.x - q.x, p.z - q.z) < 1 && G.T - (D.sent[w] || -9) > 1) { D.sent[w] = G.T; G.emit('board', { w }); } } if (G.host && WHO.every((w) => D.seat[w] && D.seat[w].k >= 1) && this.once(D, 'go' + D.step)) G.after(0.7, () => G.emit('go', { code: D.step === 2 && !TOLD })); }
@@ -179,7 +194,7 @@ export default {
       const f = D.flaps[w], it0 = G.P[w].carry, c0 = it0 && D.cubes.find((c) => c.it === it0), p = G.P[w].pos;
       if (c0 && G.moves(w)) { if (c0.state === 'home' && f.t < 0 && Math.hypot(p.x - f.flat.x, p.z - f.flat.z) < 1.7 && G.T - (f.sent || -9) > 0.8) { f.sent = G.T; G.emit('flap', { w, id: it0.id }); } if (c0.state === 'over') { const q = this.gate2(w), g = D.F.flat(SIDE[w], V(q.x, SIDE[w] > 0 ? 0 : -0.7, q.z)); if (Math.hypot(p.x - g.x, p.z - g.z) < 1.5 && G.T - (f.sl || -9) > 0.8) { f.sl = G.T; G.emit('load', { w, id: it0.id }); } } }
       if (f.t < 0) continue; f.t += dt; const c = f.c, it = c.it;
-      if (!f.ok) { f.g.rotation.x = 0.35 * Math.sin(f.t * 22) * Math.exp(-f.t * 4); if (f.t > 0.4 && !f.home) { f.home = true; it.to(it.home, 0.9, 2.6); } if (f.t > 1.5) { f.t = -1; f.home = false; f.g.rotation.x = 0; it.locked = false; c.state = 'home'; } continue; }
+      if (!f.ok) { f.g.rotation.x = 0.35 * Math.sin(f.t * 22) * Math.exp(-f.t * 4); if (f.t > 0.4 && !f.home) { f.home = true; it.to(it.home, 0.9, 2.6); } if (f.t > 1.5) { f.t = -1; f.home = false; f.g.rotation.x = 0; it.locked = !it.mesh.visible; c.state = 'home'; } continue; }
       // the plate turns over once, the cube goes down here and comes up there
       const u = cl((f.t - 0.35) / 1), here = u < 0.5, q = here ? f.flat : f.far, e = here ? 1 - u * 2 : u * 2 - 1; f.g.rotation.x = PI * sm(u); it.fly = null; it.rest = true; it.on = null; it.yaw = PI; if (f.t < 0.35) it.pos.lerp(_d.set(f.flat.x, 0.35, f.flat.z), 1 - Math.exp(-14 * dt)); else it.pos.set(q.x, 0.35 - 0.8 * (1 - e), q.z); c.s = 0.35 + 0.65 * sm(e);
       if (f.t >= 1.35) { f.t = -1; f.g.rotation.x = 0; c.s = 1; it.rest = false; it.vy = 1.5; it.locked = false; c.state = 'over'; c.of = G.other(w); it.home.set(f.far.x, 0, f.far.z); G.snd.play('pop', 4); }
@@ -192,7 +207,7 @@ export default {
     if (A.state === 'turn') {
       const st = WHO.map((w) => (A.hold[w] ? G.stick(w).y : 0)), one = G.mode === 'solo' && A.hold.a && A.hold.b ? st[G.active === 'a' ? 0 : 1] : 0, ya = one || st[0], yb = one || st[1], ready2 = A.hold.a && A.hold.b, both = ready2 && ya * yb > 0.1, want = both ? Math.sign(ya) * 0.36 : 0; A.v += (want - A.v) * Math.min(1, dt * 5);
       let e = -1; P3.exits.forEach((x, i) => { if (!A.shut[i] && Math.abs(A.a - x * PI / 180) < 0.12) e = i; }); if (!both && e >= 0) { A.v *= Math.exp(-6 * dt); A.a += (P3.exits[e] * PI / 180 - A.a) * (1 - Math.exp(-5 * dt)); } A.a = cl(A.a + A.v * dt, BACK, P3.exits[2] * PI / 180 + 0.05); A.phi -= A.v * dt * 2.4; if (both && G.T - A.tick > 0.28) { A.tick = G.T; G.snd.play('tock', Math.round((A.a + 1.6) * 3)); }
-      if (e !== A.at) { A.at = e; A.rest = 0; if (e >= 0) G.snd.play('switch'); } if (e >= 0 && !both && ready2) { A.rest += dt; if (A.rest > 0.85 && G.host && G.T - A.asked > 1) { A.asked = G.T; G.emit('exit', { i: e }); } } else A.rest = 0;
+      if (e !== A.at) { A.at = e; A.rest = 0; if (e >= 0) G.snd.play('switch'); } if (e >= 0 && !both && ready2) { A.rest += dt; if (A.rest > 0.85 && G.host && A.q && G.T - A.asked > 1) { A.asked = G.T; G.emit('exit', { i: e }); } } else A.rest = 0;
       if ((ya || yb) && !both && ready2 && G.T - A.say > 3) { A.say = G.T; G.say('ab', 'Push together! Both UP or both DOWN.', 1600); }
       if (G.host && G.mode === 'room' && G.T - A.sent > 0.4) { A.sent = G.T; G.emit('spin', { a: +A.a.toFixed(3), p: +A.phi.toFixed(3) }); } }
     T.spin = A.a; D.arm.rotation.y = A.a; W.g.rotation.y = A.phi;
@@ -208,7 +223,7 @@ export default {
     const reverse = (t, to, v) => { t.v += cl(-v * Math.min(1, (t.s - to) / 5 + 0.12) - t.v, -14 * dt, 14 * dt); t.s += t.v * dt; if (t.s > to + 0.05) return false; t.s = to; t.v = 0; return true; };
     for (const t of [tr, tb]) if (t.fix) { const e = t.fix * (1 - Math.exp(-4 * dt)); t.s += e; t.fix -= e; }
     if (D.step === 3) {
-      let lim = S.two, wrong = null; for (const c of D.ch) if (c.fork != null) { if (c.state === 'idle' && tr.s > c.at - 46 && !(D.code > G.T)) { c.state = 'ask'; G.snd.play('net'); } if (c.state === 'wrong') { wrong = c; lim = Math.min(lim, c.at + 33.6); } else if (c.state !== 'open') lim = Math.min(lim, c.at); } tr.lim = lim;
+      let lim = S.two, wrong = null; for (const c of D.ch) if (c.fork != null) { if (c.state === 'idle' && c.q && tr.s > c.at - 46 && !(D.code > G.T)) { c.state = 'ask'; G.snd.play('net'); } if (c.state === 'wrong') { wrong = c; lim = Math.min(lim, c.at + 33.6); } else if (c.state !== 'open') lim = Math.min(lim, c.at); } tr.lim = lim;
       const back = D.ch.find((c) => c.state === 'back'), near = D.ch.find((c) => c.fork != null && c.state === 'ask' && c.at - tr.s < 9);
       if (back) { if (reverse(tr, back.at, 8)) { back.state = 'ask'; for (const b of back.buffers) b.show(false); back.F.forEach((f, i) => { if (back.shut[i]) f.to = 0; }); } } else { go(tr, near ? Math.min(gas, 5) : gas); if (wrong && there(tr) && G.host && this.once(D, 'back' + wrong.n + wrong.tries)) G.emit('back', { n: wrong.n }); }
       tb.s = tr.s - TAIL; if (there(tr) && lim === S.two && G.host && this.once(D, 'stop2')) G.emit('stop', { n: 2 });
@@ -263,20 +278,24 @@ export default {
   // ---------- the cards of both
   put(G, D, w, slot, c) { const k = w + slot, h = c ? c[0] + '|' + (c[1] || '') : ''; if (D.html[k] === h || (!h && !D.html[k])) return; D.html[k] = h; G.card(w, slot, c ? c[0] : null, c ? c[1] || '' : ''); },
   words(G, D) {
-    const N = G.WHO, C = { a: [null, null], b: [null, null] }, set = (w, gate, tell) => { if (gate) C[w][0] = gate; if (tell) C[w][1] = tell; }, pics = (l, s = 28) => `<i style="font-size:${s}px;font-style:normal;white-space:nowrap">${l.map((n) => pic(n, { bare: 1 })).join(' ')}</i>`, SAY = (w) => `LISTEN TO ${caps(N[w])}: SAY ${markSvg(0, 20)} OR ${markSvg(1, 20)}`;
-    if (D.step < 2) { const r = D.pinRows[D.step]; set(r.o, [`Say to ${N[r.w]}: <b>${caps(r.q.theme)}</b>!`, 'YOU HAVE THE WORD']); set(r.w, ['<b>JUMP</b> on the right button!', `LISTEN TO ${caps(N[r.o])}`]); }
+    const N = G.WHO, one = G.mode === 'solo', C = { a: [null, null], b: [null, null] }, ear = { a: null, b: null }, set = (w, gate, tell) => { if (gate) C[w][0] = gate; if (tell) C[w][1] = tell; }, SAY = (w) => `LISTEN TO ${caps(N[w])}: SAY ${markSvg(0, 20)} OR ${markSvg(1, 20)}`;
+    const keep = (q, k, f) => { let m = D.keep.get(q); if (!m) D.keep.set(q, m = {}); return m[k] ?? (m[k] = f()); };   // (a card is written once, not in every step)
+    // w has the question, o has the answers. ALONE both see it: he need not change only to read
+    const ask = (w, q, tag, small) => { if (!q) return; const o = G.other(w); ear[w] = q; set(w, [keep(q, 'a' + one, () => askHtml(q, { small: one ? '' : small || `Say it to ${N[o]}!` })), tag || 'YOUR QUESTION']); if (one) set(o, [keep(q, 'o', () => askHtml(q)), says(w, `${caps(N[w])} SAYS`)]); };
+    if (D.step < 2) { const r = D.pinRows[D.step]; ask(r.o, r.q); if (!one) set(r.w, ['Which one?', `LISTEN TO ${caps(N[r.o])}`]); set(r.w, null, ['<b>JUMP</b> on the right button!']); }
     else if (D.step === 2 || D.step === 5) { for (const w of WHO) if (!D.seat[w]) set(w, null, ['<b>JUMP</b> on the gecko!']); }
-    else if (D.step === 4) for (const w of WHO) { const q = D.ord[w], o = G.other(w), O = D.ord[o]; set(w, q.i > 1 ? null : [`Say to ${N[o]}: I need <b>${caps(q.list[q.i])}</b>, please!`, `YOU NEED ${q.i + 1} OF 2`], O.i > 1 ? [`${N[o]} has everything. Good!`] : [`Bring ${N[o]} the right cube. Put it into the round flap.`]); }
+    else if (D.step === 4) for (const w of WHO) { const O = D.ord[w], o = G.other(w), U = D.ord[o], q = O.q[O.i], u = U.q[U.i]; if (one) { if (u) { ear[o] = u; set(w, [keep(u, 'o', () => askHtml(u)), says(o, `${caps(N[o])} NEEDS`)]); } } else if (q) { ear[w] = q; set(w, [keep(q, 'c', () => askHtml(q, { small: `Say it to ${N[o]}!` })), `YOU NEED ${O.i + 1} OF 2`]); } set(w, null, U.i > 1 ? [`${N[o]} has everything. Good!`] : [`Bring ${N[o]} the right cube. Put it into the round flap.`]); }
     else if (D.step === 3 && D.code > G.T) for (const w of WHO) set(w, [codeOf()]);
     else if (D.step === 3 || D.step === 6) {
-      const c = D.ch.find((x) => x.state === 'ask'), col = (f) => `<div class="ways">${[0, 1].map((i) => `<span style="background:#fff;border:3px solid ${MARKS[c.mark[i]].css}${c.shut[i] ? ';opacity:.25' : ''}">${markSvg(c.mark[i], 34)} ${f(i)}</span>`).join('')}</div>`;
-      if (c && c.kind === 'sort') { set('a', [`The gecko goes to <b>${caps(c.q.theme)}</b>. Star or moon? Ask ${N.b}!`, 'YOU HAVE THE WORD']); set('b', [col((i) => pics(c.q.ways[i].words)), SAY('a')]); }
-      else if (c && c.kind === 'words') { set('a', [`${pics(c.q.ways[c.right].words)}<br>What are they? Say it to ${N.b}!`, 'YOU HAVE THE PICTURES']); set('b', [col((i) => `<b>${caps(c.q.ways[i].theme)}</b>`), SAY('a')]); }
-      else if (c) { set(c.r, [`${esc(c.q.before)}<u></u>${esc(c.q.after)}`, `READ IT TO ${caps(N[G.other(c.r)])}`]); set(G.other(c.r), [col((i) => `<b>${esc(c.q.w[i])}</b>`), c.r === 'a' ? SAY('a') : `LISTEN TO ${caps(N.b)}: SHINE AT THE RIGHT ONE`]); }
+      const c = D.ch.find((x) => x.state === 'ask' && x.q);
+      if (c) { const u = G.other(c.r), col = keep(c.q, 'w' + c.shut, () => `<div class="ways">${[0, 1].map((i) => `<span style="display:flex;align-items:center;gap:8px;color:#1c2350;text-shadow:none;background:#fff;border:3px solid ${MARKS[c.mark[i]].css}${c.shut[i] ? ';opacity:.25' : ''}">${markSvg(c.mark[i], 32)}${chip(itemOf(c.q, i))}</span>`).join('')}</div>`); ask(c.r, c.q); if (one) for (const w of WHO) set(w, null, [col]); else set(u, [col, u === 'b' ? SAY('a') : `LISTEN TO ${caps(N.b)}: SHINE AT THE RIGHT ONE`]); }
       else if (D.step === 3) { set('a', null, ['◀ ▶ Shine at the small lights!']); set('b', null, ['▲ fast · ▼ brake. Wait at the pink bar!']); } else if (D.apart) { set('a', null, [`Wait for ${N.b}. ◀ ▶ shine!`]); set('b', null, ['▲ Catch your friends!']); } }
-    else if (D.step === 7 && D.arms.state === 'turn') { const A = D.arms; set('a', [`${pics(A.q.ways[A.right].words, 30)}<br>What are they? Say it to ${N.b}!`, 'YOU HAVE THE PICTURES']); set('b', ['Which sign is it? Say: the first, the second or the third!', `LISTEN TO ${caps(N.a)}`]); for (const w of WHO) set(w, null, [A.hold.a && A.hold.b ? '▲ ▼ Push together. Let go at the right rail!' : A.hold[w] ? 'Wait for your partner.' : 'Take the wheel: <b>GRAB</b>']); }
+    else if (D.step === 7 && D.arms.state === 'turn') { const A = D.arms; if (A.q) { const col = keep(A.q, 'w' + A.shut, () => `<div class="ways">${A.q.give.map((g, i) => `<span style="display:flex;align-items:center;gap:8px;color:#1c2350;text-shadow:none;background:#fff;border:3px solid #19c8b8${A.shut[i] ? ';opacity:.25' : ''}"><b style="color:#12a99b;font-size:24px">${i + 1}</b>${chip(itemOf(A.q, i))}</span>`).join('')}</div>`); ask('a', A.q); if (one) for (const w of WHO) C[w][0][0] += col; else set('b', [col, `LISTEN TO ${caps(N.a)}: SAY 1, 2 OR 3`]); }
+      for (const w of WHO) set(w, null, [A.hold.a && A.hold.b ? '▲ ▼ Push together. Let go at the right rail!' : A.hold[w] ? 'Wait for your partner.' : 'Take the wheel: <b>GRAB</b>']); }
     else if (D.step === 8) { set('a', null, ['▲ Hold it! Light for the jump!']); set('b', null, ['▲ Hold it! Full speed!']); }
-    for (const w of WHO) { this.put(G, D, w, 'gate', C[w][0]); this.put(G, D, w, 'tell', C[w][1]); } G.quiet = !!(C.a[0] || C.b[0]) && D.step !== 4;
+    // what is to be heard: once when the question comes; a question that is ONLY to be heard comes again every seven seconds
+    for (const w of WHO) { const q = ear[w], h = D.heard[w]; if (!q || !q.ask.sound) continue; const only = !q.ask.text && !q.ask.pic && !q.ask.tr; if (h && h.q === q && !(only && G.T - h.t > 7 && h.n < 5)) continue; if (D.hush > G.T) continue; D.heard[w] = { q, t: G.T, n: h && h.q === q ? h.n + 1 : 1 }; if (G.mine(w)) { D.hush = G.T + 2.6; if (!G.S.redo) sayAsk(q); } }
+    for (const w of WHO) { this.put(G, D, w, 'gate', C[w][0]); this.put(G, D, w, 'tell', C[w][1]); } G.quiet = !!(C.a[0] || C.b[0]) && D.step !== 4 && !D.teach.on;
     for (const w of WHO) { const r = D.pinRows[D.step]; G.slim(w, r ? r.w === w && Math.abs(G.P[w].pos.z - r.z) < 6 : w === 'b' && D.step === 7 && D.arms.hold.b); }   // (a phone: he stands before the words, the card makes room)
   },
 
@@ -290,13 +309,13 @@ export default {
   },
 
   // ---------- every picture
-  look(D, dt) { for (const c of [...D.ch, ...D.gapS]) for (const b of c.B) { b.wait = c.state === 'idle' || D.step > (c.kind === 'gap' ? 6 : 3); b.done = !b.wait && c.state !== 'ask'; } for (const b of D.arms.B) { b.wait = D.step < 7; b.done = D.step >= 8; } D.look(dt); },
+  look(D, dt) { for (const c of [...D.ch, ...D.gapS]) for (const b of c.B) { b.wait = c.state === 'idle' || D.step > (c.kind === 'gap' ? 6 : 3); b.done = !b.wait && c.state !== 'ask'; } for (const b of D.arms.B) { b.wait = D.step < 7 || b.none; b.done = D.step >= 8; } D.look(dt); },
   draw(G, rdt) {
-    const D = G.data, T = G.T, K = D.gecko, k = 1 - Math.exp(-8 * rdt); this.look(D, rdt); D.film.tick(rdt); if (G.S.film) { D.beam3.visible = false; return; } if (G.playing) D.guide.draw(rdt);
+    const D = G.data, T = G.T, K = D.gecko, k = 1 - Math.exp(-8 * rdt); this.look(D, rdt); D.film.tick(rdt); if (G.S.film) { D.beam3.visible = false; return; } if (G.playing && !D.teach.on) D.guide.draw(rdt); D.teach.draw(rdt);
     const n = D.step === 2 ? 0 : D.step === 5 ? 1 : -1; for (const w of WHO) D.pads[w].forEach((p, i) => { p.visible = i === n && !D.seat[w]; if (p.visible) p.tick(T); });
     for (const w of WHO) { const q = D.kn[w]; q.t += rdt; q.g.visible = q.t < 1.4; if (q.g.visible) { const u = (q.t % 0.7) / 0.7; q.g.scale.setScalar(0.5 + 1.7 * u); q.g.material.opacity = 0.9 * (1 - u); } }
-    for (const r of D.pinRows) { const on = !(r.done && G.P[r.w].pos.z > r.z + 1.9); for (const g of r.G) { g.visible = on; g.face.visible = r.n <= D.step; } }   // (behind him they would only stand before the lens)
-    for (const c of D.cubes) c.it.mesh.scale.setScalar(c.s);
+    for (const r of D.pinRows) { const on = !(r.done && G.P[r.w].pos.z > r.z + 1.9); for (const g of r.G) { g.visible = on && !g.off; g.face.visible = r.n <= D.step && !!r.q; } }   // (behind him they would only stand before the lens)
+    for (const c of D.cubes) { c.it.mesh.scale.setScalar(c.s); const who = c.state === 'over' ? c.of : c.w, on = D.step === 4 && !!c.item && c.it.mesh.visible && (c.state === 'home' || c.state === 'over') && (c.item.t || '').length > 7; if (on && c.said !== c.item) { c.said = c.item; c.tag.set(c.item, who); } if (on) { c.tag.near = G.P[who].near === c.it; if (c.tag.who !== who) c.tag.look(who); } if (c.tag.on !== on) c.tag.show(on); }   /* (a long word is not to be read on a cube: a label over it) */ D.tags.draw(rdt);
     // the light of the lamp
     const m = D.beam3, to = D.beamTo, at = to && (to.at || to.p); D.beamK += ((to ? 1 : 0) - D.beamK) * (1 - Math.exp(-10 * rdt)); m.visible = D.beamK > 0.02; if (m.visible) { const N = K.N.Head_light; N.updateWorldMatrix(true, false); N.getWorldPosition(m.position); N.getWorldQuaternion(m.quaternion); m.scale.set(1.5 * D.beamK, 1.5 * D.beamK, at ? Math.min(60, at.distanceTo(m.position)) : 13); m.material.opacity = 0.5 * D.beamK; }
     { const v = Math.max(Math.abs(D.tr.v), D.apart ? Math.abs(D.tb.v) : 0), on = G.playing && D.step > 2 ? 1 : 0; G.snd.loop('chug', on * cl(v / 7), { vol: 0.32, rate: 0.75 + v / 18 }); G.snd.loop('motor', on * (D.gas > 7 ? cl((v - 5) / 5) : 0), { vol: 0.22, rate: 0.8 + v / 22 }); }
@@ -305,5 +324,5 @@ export default {
     if (e) { const v = K.N.Head.worldToLocal(_d.copy(e)); a = cl(Math.atan2(v.x, v.z), -0.5, 0.5) || 0.01; b = cl(Math.atan2(v.y - 2.4, Math.hypot(v.x, v.z)), -0.35, 0.35); } K.p.look[0] += (a - K.p.look[0]) * k; K.p.look[1] += (b - K.p.look[1]) * k; if (!e && Math.abs(K.p.look[0]) < 0.02) K.p.look[0] = K.p.look[1] = 0; K.p.turn = K.p.look[0] * 22;
     D.happy = Math.max(0, D.happy - rdt); D.fear = Math.max(0, D.fear - rdt); const f = D.fear > 0.05; K.p.jaw += ((D.happy > 0 ? 0.55 : f ? 0.3 : 0) - K.p.jaw) * k; K.p.low += ((f ? 0.55 : 0) - K.p.low) * k; K.p.lid += ((f ? 0.35 : 0) - K.p.lid) * k; K.p.tip = D.happy > 0 ? 7 * Math.sin(T * 9) : 0;
   },
-  end(G) { G.snd.loop('chug', 0); G.snd.loop('motor', 0); for (const w of WHO) { G.FIG[w].both(null); G.P[w].ride = false; } },
+  end(G) { G.data.teach.stop(); G.snd.loop('chug', 0); G.snd.loop('motor', 0); for (const w of WHO) { G.FIG[w].both(null); G.P[w].ride = false; } },
 };
