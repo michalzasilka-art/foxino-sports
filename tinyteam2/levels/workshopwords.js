@@ -6,7 +6,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeClay } from '/shared/future/forms.js?v=1';
 import { wordPick, tint } from '/shared/future/wordpick.js?v=5';
-import { plain } from '../play.js?v=19';
+import { plain } from '../play.js?v=21';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, no = { mesh: false, cam: false }, ROPE = 0xf6e3b6, CLOTH = 0x3f9a7c;
 export const LACE = { x: 9.04, y: 10.08, z: -20.2, gap: 1.75 }, BUTTON = { y: 17.35, z: -10.6, gap: 2.35 }, LAMP = { gap: 2.25, z: 0.86 };
 // a text without a frame, for his dream
