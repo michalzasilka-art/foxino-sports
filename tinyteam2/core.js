@@ -514,7 +514,7 @@ async function others() { const fonts = Promise.race([nameReady(), rest(2500)]);
   const map = MAPFILE ? import(MAPFILE) : null; if (map) map.catch(() => {});
   if (!FAST && !S.hurry) { bar(72, 'Warming up…'); await E.warm((t) => bar(72, t)); mark('warm'); }   // (the start page's own things for the plain way of drawing, and the small test how fast this device draws)
   bar(80, 'Putting them into the van…');
-  if (map) await map.then(async (m) => { mark('map code'); MAP = await m.makeMap({ DAY, figs: FIG, E, levels: LEVELS.filter((l) => !l.test && l.sky).map((l) => ({ id: l.id, name: l.name, powers: l.powers, level: l })), low, onPlay: (id) => { GO = id; }, snd: SND, onTap: () => { tapT = 0.25; } }); }).catch((e) => { MAP = null; quietly('map.js')(e); });
+  if (map) await map.then(async (m) => { mark('map code'); MAP = await m.makeMap({ DAY, figs: FIG, E, levels: LEVELS.filter((l) => !l.test && l.sky).map((l) => ({ id: l.id, name: l.name, need: l.need, powers: l.powers, level: l })), low, onPlay: (id) => { GO = id; }, snd: SND, onTap: () => { tapT = 0.25; } }); }).catch((e) => { MAP = null; quietly('map.js')(e); });
   mark('map made'); if (MAP && !FAST) { bar(90, 'Lighting up the galaxy…'); await rest(0); if (SND.early) SND.early(); /* (the audio engine is made here, 80 ms; it still sounds only after the first tap) */ await Promise.all([unseen(MAP.root).then(() => mark('unseen')), HUD.firstMap().then(() => mark('first map'))]); }   /* (the map and its card drawn once with everything that is still hidden: else it stands still at the first look and again when a road rolls out) */
   await fonts; bar(100, 'Ready!'); S.all = true; E.hold = HOLD; there(); for (const m of LATE.splice(0)) heard(m); if (S.phase === 'menu') soon(); }
 (async () => {
