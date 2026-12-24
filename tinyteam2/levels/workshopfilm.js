@@ -31,7 +31,7 @@ export function makeFilms(G, D) {
     sneeze: { secs: 1.55, at: [0, 38, -14], free: true, come: 0.01, L: [[0, [13, 30, -58], [0, 36, -14], 50], [2.2, [9, 34, -62], [0, 39, -14], 50]] } };
   F.look = (n) => { if (FAST && !FILM || G.S.film) return false; const o = SHOTS[n]; F.see = { t: 0, o }; const at = new THREE.Vector3(...o.at); G.wide({ at, come: o.come ?? 0.55, go: 0.55, play(t, dt, cam, as) { lens(o.L, t, cam, as); } }); if (!o.free) for (const w of WHO) G.freeze(w, true); if (o.say) G.big(o.say[0], o.say[1], 1300); return true; };
 
-  F.tick = (dt) => { const s = F.see; if (s) { s.t += dt; if (!s.o.free) G.S.left += dt; if (s.t >= s.o.secs) { F.see = null; G.wide(null); if (!s.o.free) for (const w of WHO) G.freeze(w, false); } }
+  F.tick = (dt) => { const s = F.see; if (s) { s.t += dt; if (!s.o.free) G.S.left += dt; if (s.t >= s.o.secs) { F.see = null; G.wide(null); for (const w of WHO) { const c = window.TT.CAMS && window.TT.CAMS[w]; if (c) { c.yaw = 0; c.free = 0; c.spin = 0; } }   /* (a wide picture turns both lenses its own way: back to him) */ if (!s.o.free) for (const w of WHO) G.freeze(w, false); } }
     const f = F.on; if (!f) { if (!G.S.film) wait(dt); return; } G.S.left += dt; if (f.t < f.secs - 0.02) return; F.on = null; if (G.S.film === f) G.S.film = null; if (van) { van.root.position.copy(park); van.root.rotation.set(0, P0.van.yaw, 0); } G.HUD.show(true); dispatchEvent(new Event('resize')); for (const w of WHO) { G.freeze(w, false); if (G.FIG[w].cut) G.FIG[w].cut(); } G.snd.play('found'); };
   F.stop = () => { F.see = null; };
 
