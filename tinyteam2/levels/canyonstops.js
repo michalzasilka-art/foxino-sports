@@ -6,9 +6,9 @@
 //   ALONE nobody has to change the face: the one who is played reads the question and all words and answers, on the side where he stands; the friend turns the lamp off, takes his lantern, runs over her back, holds the button, runs over the buses and jumps by himself (.friend)
 //   D.stops = makeStops(G, D, cards)   .update(dt)  .draw(rdt, t)  .rest() = where the moth is while nobody flies  .cards()  .say(w) = the hint  .goal(w)
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { WHO as NAMES } from '../ui.js?v=18';
+import { WHO as NAMES } from '../ui.js?v=19';
 import { rng } from '../words.js?v=8';
-import { sign, text, askHtml, pieces, given, told, hear, esc } from './taskview.js?v=3';
+import { sign, text, askHtml, pieces, given, told, hear, esc } from './taskview.js?v=4';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { go, puffTo } from '/shared/future/mate.js?v=6';
 import { P7, TINT, at, board, part, each } from './canyonland.js?v=3';
@@ -122,7 +122,7 @@ export function makeStops(G, D, cards) {
       if (over) return two.red ? bus : still > 40 ? { id: 'late', after: 0, say: 'I come!', do: go(G, m, pB(s * 2, 0, B.b[0] + 2), { max: 0.1 }) } : null;
       return two.red && stands(w, two.btn.a.v, 1.15) ? bus : m === 'a' || still > 40 ? hold('a', 'red a', 'I hold the button!') : null; },
     // ALONE, the friend is alive (makeAlive in mate.js): he walks about on the pad where he is; over her back, the buses and the bridge he comes with his jobs (friend), never with a puff
-    pal: { puff: () => !((D.step === 2 && one.n < 2) || (D.step === 6 && !two.full)), free: (x, z, m) => !(D.step === 2 && one.n < 2 ? inA(m).z < A.lane !== z - A.o.z < A.lane : D.step === 6 && !two.full && floor2(inB(m).z) !== floor2(z - B.o.z)),
+    pal: { things: () => (D.step === 2 && one.n < 2 && seen(one.n) ? used(one.n).filter((p, i) => !one.R[one.n].P[i].shut && !one.R[one.n].P[i].none).map((p) => p.v) : D.step === 6 && two.L && !two.full ? two.plates.filter((p) => p.text != null && !p.done).map((p) => p.v) : null), puff: () => !((D.step === 2 && one.n < 2) || (D.step === 6 && !two.full)), free: (x, z, m) => !(D.step === 2 && one.n < 2 ? inA(m).z < A.lane !== z - A.o.z < A.lane : D.step === 6 && !two.full && floor2(inB(m).z) !== floor2(z - B.o.z)),
       ask: () => (D.step === 2 && one.n < 2 && seen(one.n) ? pA(0, 0, used(one.n)[0].v.z - A.o.z, A0) : D.step === 6 && two.L && !two.full && inB(G.active).z > B.c[0] ? pB(0, B.up, B.z, A0) : null) },
     // ALONE, nothing new: hint after 20 s, help after 40 s (makeLazy in mate.js; key = null: nothing to wait for)
     key() { return D.F.mode !== 'rest' || D.duel.on || D.step === 0 || D.step > 6 ? null : [D.step, G.S.points, G.S.err, G.active, one.n, !!one.dark, one.lan.a, one.lan.b, one.R.map((r) => r.P.filter((p) => p.shut).length), two.n, two.wrong, two.tip, two.red, !!two.L, !!two.full, Math.floor((two.far1 = Math.max(two.far1 || -1e9, pos(G.active).z)) / 6)].join(); },

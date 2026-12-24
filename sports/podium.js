@@ -26,6 +26,9 @@ const ANI = ['Otter', 'Panda', 'Penguin', 'Rabbit', 'Owl', 'Koala', 'Seal', 'Hed
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 // a kid-safe fun name, the same on both phones for the same lobby name (a random one when no name was typed)
 export function funName(seed) { const h = hash(seed); return `${ADJ[h % ADJ.length]} ${ANI[(h >>> 4) % ANI.length]} ${10 + ((h >>> 9) % 90)}`; }
+// the friend's own fun name comes with his hello (over the public servers his typed name does not, so it cannot be made from it here); only a name from these lists counts
+export const isFun = (s) => { const m = /^([A-Z][a-z]+) ([A-Z][a-z]+) (\d\d)$/.exec(s); return !!m && ADJ.includes(m[1]) && ANI.includes(m[2]); };
+export const myFun = (name) => funName(name || VISIT);
 const VISIT = 'v' + Math.random().toString(36).slice(2);
 const S = { pts: {}, med: {}, last: {}, played: {}, done: new Set(), seen: new Set(), games: 0 };
 const PTS = [0, 3, 2, 1, 0];   // (place 1, 2, 3; 4 = no medal)
@@ -59,10 +62,10 @@ export function scoreGame(key, id, r, th, party, snow) {
   for (const [who, p] of Object.entries(pl)) { const n = PTS[p] || 0; S.pts[who] = (S.pts[who] || 0) + n; S.last[who] = n; const m = S.med[who] || (S.med[who] = [0, 0, 0]); if (p <= 3) m[p - 1]++; }
   return S.last;
 }
-// the screen: into `host` (the result veil); opts: { party, myName, fname, game (html of this game's result), btns (html), waiting }
+// the screen: into `host` (the result veil); opts: { party, myName, fname, ffun (his own fun name), game (html of this game's result), btns (html), waiting }
 export function renderPodium(host, o) {
   const who = o.party ? ['me', 'friend'] : ['me'], L = LAY[who.length];
-  const name = { me: funName(o.myName || VISIT), friend: funName(o.fname || 'Friend'), rob: 'Rob', pix: 'Pix', stela: 'Stela', gummy: 'Gummy' };
+  const name = { me: funName(o.myName || VISIT), friend: o.ffun || funName(o.fname || 'Friend'), rob: 'Rob', pix: 'Pix', stela: 'Stela', gummy: 'Gummy' };
   const rows = who.map((w, k) => ({ w, k, p: S.pts[w] || 0, m: S.med[w] || [0, 0, 0] })).sort((a, b) => b.p - a.p || b.m[0] - a.m[0] || b.m[1] - a.m[1] || a.k - b.k);
   const pc = (v) => `${(v * 100).toFixed(1)}%`, D = [0.15, 0.05];
   const chars = rows.map((x, i) => { const s = L.spots[i]; return `<div class="pod-ch ${s.cls}${x.w === 'me' ? ' me' : ''}" style="--d:${D[i]}s;left:${pc(s.x)};bottom:${pc(1 - s.top)};height:${pc(s.h)}"><img src="${ART}${PICS[x.w]}.webp?v=1" alt=""></div>`; }).join('');

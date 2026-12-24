@@ -44,7 +44,7 @@ export function makeAlone(G, D) {
     if (D.pi === 0) { if (D.grip[o] && !D.grip[w] && !D.on[o]) { if (!shine(w, o, D.tg[o === 'a' ? 'gb' : 'ga'], true)) next = G.T + 1; return; } }
     { const t = ray(w, o); if (t && G.T - seen.t > (t.until > G.T ? 0.2 : 1.1) && G.P[o].ground && shine(w, o, t)) return; }
     // one of them holds: the other one comes to his handle
-    if (D.ready) { const r = D.ring(o), p = G.P[o].pos; if (D.hold[w] && !D.hold[o] && r && Math.abs(p.y - r.y) < 1.2 && Math.hypot(p.x - r.x, p.z - r.z) < 22 && !(D.step === 4 && p.z < D.g[1].z + 0.5)) { next = G.T + 3; G.bot(o, [{ to: () => D.ring(o) || p, near: 0.7, max: 6, grab: true, wait: 0.4 }, end]); return; } if (D.step !== 4) return; }
+    if (D.ready) { const r = D.ring(o), p = G.P[o].pos; if (D.hold[w] && !D.hold[o] && r && Math.abs(p.y - r.y) < 1.2 && Math.hypot(p.x - r.x, p.z - r.z) < 22 && !(D.step === 4 && p.z < D.g[1].z + 0.5)) { next = G.T + 3; G.bot(o, [...(D.step === 0 && p.z > 1.6 && p.x * S[o] < 1.6 ? [to(p.x, 1), to(S[o] * 2.4, 1)] : []) /* (round the end of the canal, never through it) */, { to: () => D.ring(o) || p, near: 0.7, max: 6, grab: true, wait: 0.4 }, end]); return; } if (D.step !== 4) return; }
     const l = way(w, o); if (l) send(o, l[0], l[1]);
   };
   // where he waits: at the end of his own way, until a new part begins (mate.js: makeAlive)

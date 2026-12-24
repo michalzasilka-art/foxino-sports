@@ -19,16 +19,16 @@ import { makeWorld, MOVE } from '/shared/future/phys.js?v=2';
 import { makeInput, KEYS } from './input.js?v=8';
 import { makeNet } from './net.js?v=9';
 import { makeHome } from './home.js?v=2';
-import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=18';
+import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=19';
 import { PAIR } from '/shared/future/heroes.js?v=1';
 import { makeFigures } from '/shared/future/figs.js?v=6';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=23';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=24';
 import { makeScatter } from '/shared/future/scatter.js?v=1';
 import { makeHandSign } from '/shared/future/handsign.js?v=1';
 import { firstPage, isFirst } from '/shared/future/firstpage.js?v=1';
 import { makeLessonBook } from '/shared/future/lessonbook.js?v=3';
 import { makeCourse, check as checkTask, fits, misspell, rng as dice } from '/shared/future/lesson.js?v=3';
-import { show, speak, hasVoice, voiceReady, picOf, hasPic, onVoice } from '/shared/future/show.js?v=3';   // (how a word looks and sounds: Coder 3)
+import { show, speak, hasVoice, voiceReady, picOf, hasPic, onVoice } from '/shared/future/show.js?v=4';   // (how a word looks and sounds: Coder 3)
 import { makeTurned } from '/shared/future/turned.js?v=2';
 import { makeRide } from '/shared/future/ride.js?v=2';
 import { startScene, loadStart } from './start.js?v=14';
@@ -64,7 +64,7 @@ const shaders = async (all, root = scene) => { for (const way of all ? states().
 const NIGHT = makeNight(E, { low, fx: FX });   // the light of a level: G.mag = its lamps and glow (look.js)
 const PACKS = window.FSQ ? window.FSQ.packs() : []; // THE LESSON: every word and sentence of the game comes out of it (ENGLISH FIRST, 24 Dec 2026). BOOK = which one (ready lessons or MY WORDS), COURSE = the engine that makes the tasks of this round (lesson.js)
 const BOOK = makeLessonBook({ packs: PACKS, get: store.get, set: store.set, keys: { packs: SAVE.packs, mine: SAVE.lesson, lists: SAVE.lists, learn: SAVE.learn }, url: `${location.origin}/tinyteam2/`, title: 'TINY TEAM', picOf, qr: async (el, text) => { await NET.libs(); const q = window.qrcode(0, 'M'); q.addData(text); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 6, margin: 1, scalable: true }); }, click: () => sfx.click() });
-let COURSE = null, TEXTS = null, DRAWN = [];   /* (DRAWN: the pictures of this lesson that are an address, not a letter: window, under, pink …) */ show.full.under = '.ttv.on .ttc.on';   /* (the green sentence stands under the cards, never on the next question) */ const taught = (w) => !!(TEXTS && TEXTS.words && TEXTS.words.has(String(w || '').toLowerCase()));   /* (a planet has no words of its own: the name over a thing is only shown when the word is in the lesson. A word that a level gives a thing while one plays is always shown) */
+let COURSE = null, TEXTS = null, DRAWN = [];   /* (DRAWN: the pictures of this lesson that are an address, not a letter: window, under, pink …) */ show.onFull((on, ok) => HUD.green(on, ok)); show.full.under = '.ttv.on .ttc.on, #tcUi .half.on .line:not([hidden])';   /* (the green sentence stands under the cards, never on the next question) */ const taught = (w) => !!(TEXTS && TEXTS.words && TEXTS.words.has(String(w || '').toLowerCase()));   /* (a planet has no words of its own: the name over a thing is only shown when the word is in the lesson. A word that a level gives a thing while one plays is always shown) */
  const course = (seed) => { S.done = []; S.miss = []; { const L = BOOK.lesson; DRAWN = [...new Set(L.words.map((w) => picOf(w.pic || w.en)).filter((p) => p && ADDRESS.test(p)))]; TEXTS = new Map([...L.words.map((w) => [w.key, w.en]), ...L.sentences.map((x) => [x.key, x.text]), ...L.pairs.map((p) => [`p:${p.a}${p.b}`.toLowerCase(), `${p.a} ${p.b}`])]); TEXTS.words = new Set(L.words.map((w) => w.en.toLowerCase())); TEXTS.of = L.words.filter((w) => !w.form || !L.sentences.length).length + L.sentences.length + L.pairs.length; } try { COURSE = makeCourse(BOOK.lesson, { seed, mem: BOOK.mem(), can: { pic: hasPic, key: show.can.key, sound: !isMuted() && hasVoice() && (S.mode !== 'room' || S.voice2 === true) } }); } catch (e) { console.error('course', e); COURSE = null; } };
 addEventListener('pointerdown', unlock, { capture: true }); addEventListener('keydown', unlock, { capture: true });
 
@@ -88,6 +88,7 @@ const flush = () => { for (let i = 0; QUEUE.length && i < 200; i++) { const [n, 
 // ---------- G: what a level sees
 let RND = 1, SID = 0; const rnd = () => { RND = (RND + 0x6D2B79F5) | 0; let t = Math.imul(RND ^ (RND >>> 15), 1 | RND); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const SHADE = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), box3 = new THREE.Box3(), v1 = V3(), v2 = V3(), v3 = V3(), v4 = V3(), TOLD = {}, BOT = {}, VIEW0 = { dist: 6.4, pitch: 0.36, high: 1.3, fov: 0 };
+const DID = { a: -9, b: -9, all: -9 }; let BIGS = null;   // (DID: when each one pressed something last, all = a wrong answer; BIGS: the big word that waits)
 const where = (at) => { const q = at && (at.pos || at.position || at); return q ? { x: num(q.x, 2), y: num(q.y, 2), z: num(q.z, 2) } : {}; };
 // ALONE (24 Dec 2026): one person has one card, whoever he is at the moment. A level gives out the halves as for two (one READS the question, the other one has the answers): here they become one card, "PIX SAYS", and it is there for both faces, so nobody has to change only to read
 const MATE = { id: null, t: 0, on: null, key: '', from: 0, far: 0, swapped: -99, puff: null }, HALF = { a: null, b: null }, NAME_ = { a: '{A}', b: '{B}' }, gateCard = (who, html, tag, cls) => { HALF[who] = html ? { html: String(html), tag: String(tag || ''), cls } : null; const ans = (h) => /class="ways"/.test(h.html), ask = (h) => /<u[ >]/.test(h.html);
@@ -114,8 +115,10 @@ const G = { DAY, THREE, E, W, P, FIG, S, HUD, NET, fx: FX, sfx, snd: SND, MOVE, 
   // only one player sees it (null = both)
   only(who, o) { o.traverse((x) => { x.layers.set(who === 'a' ? 1 : who === 'b' ? 2 : 0); }); return o; },
   // private words, big words, a word over one half
-  tell(who, html, o = {}) { TOLD[who] = html; HUD.card(who, 'tell', html, o.tag || '', o.warn ? 'warn' : ''); }, card(who, slot, html, tag = '', cls = '') { if (slot === 'gate' && S.mode === 'solo') { gateCard(who, html, tag, cls); return; } HUD.card(who, slot, html, tag, cls); }, slim(w, on) { HUD.slim(w, on); },
-  say(who, text, ms) { for (const w of who === 'ab' ? PEOPLE : [who]) HUD.say(w, text, ms); }, big(t, small = '', ms = 1300) { t = named(t); small = named(small); HUD.hush(); E.banner(t, small, ms); $('banner').style.fontSize = `min(${S.mode === 'split' ? 104 : 120}px, ${(112 / Math.max(6, t.length)).toFixed(1)}vw, 17vh)`; }, hot(who, k, on) { HUD.hot(who, k, on); },
+  tell(who, html, o = {}) { TOLD[who] = html; HUD.card(who, 'tell', html, o.tag || '', `${o.warn ? 'warn' : ''}${o.with ? ' with' : ''}`); }, card(who, slot, html, tag = '', cls = '') { if (slot === 'gate' && S.mode === 'solo') { gateCard(who, html, tag, cls); return; } HUD.card(who, slot, html, tag, cls); }, slim(w, on) { HUD.slim(w, on); },
+  say(who, text, ms, o = {}) { for (const w of who === 'ab' ? PEOPLE : [who]) HUD.say(w, text, ms, o.now ?? (/^(no|not|yes|oh|oops|ouch)\b/i.test(text) || S.T - Math.max(DID[w], DID.all) < 0.8)); },   /* (an answer to what he has just done, "No! Try again.", comes at once, everything else never beside an open question: ui.js) */
+  // the big word in the middle. While a question is open it waits up to 3 s for its end, then it stays away. { now: true } = it has to come (GO!, a contest): the question steps aside so long
+  big(t, small = '', ms = 1300, o = {}) { t = named(t); if (!o.now && S.phase === 'play' && HUD.open()) { BIGS = [performance.now() + 3000, t, small, ms]; return; } BIGS = null; small = named(small); HUD.hush(); E.banner(t, small, ms); $('banner').style.fontSize = `min(${S.mode === 'split' ? 104 : 120}px, ${(112 / Math.max(6, t.length)).toFixed(1)}vw, 17vh)`; }, asks: (who) => HUD.open(who),   /* (a question is open on his half now) */ hot(who, k, on) { HUD.hot(who, k, on); },
   // points and time: they count once, on the host, however many devices call it
   points(n, at) { if (host() && S.phase === 'play') emit('_pt', { n, ...where(at) }); }, lose(s, at) { if (host() && S.phase === 'play') emit('_ls', { s, ...where(at) }); }, win() { if (S.redo) { S.wonOld = true; return; }   /* (the old events are being played again: relive does it at its end) */ if (host() && S.phase === 'play') finish(true); },
   // moving a player: only the device he belongs to does it, so call it from code that runs on both
@@ -188,7 +191,7 @@ function within(w) {
 }
 // on the device of the one who pressed: what does he mean? Then an event for both
 function doGrab(w) {
-  const p = P[w], L = S.level; if (L && L.grab && run(L.grab, G, w) === true) return;
+  DID[w] = S.T; const p = P[w], L = S.level; if (L && L.grab && run(L.grab, G, w) === true) return;
   if (p.carry) { const it = p.carry, q = front(p, 0.55 + it.r); let y = p.pos.y; const f = W.floor(q.x, y + 1.1, q.z, 0); if (!f || W.ray({ x: p.pos.x, y: y + 0.8, z: p.pos.z }, { x: Math.sin(p.yaw), y: 0, z: Math.cos(p.yaw) }, 0.6 + it.r, 0.05) < 0.5 + it.r) q.set(p.pos.x, 0, p.pos.z); else y = Math.max(f.y, y - 0.2); { const g = W.floor(q.x, y + 0.6, q.z, 0), m = g && g.s.frame ? g.s.deck || g.s : null; q.y = y + 0.35; if (m) W.local(m, q, q); emit('_dr', { w, id: it.id, x: num(q.x), y: num(q.y), z: num(q.z), a: num(p.yaw - (m ? m.yaw : 0)), ...(m ? { o: m.n } : 0) }); } return; }
   const b = within(w); if (b) emit('_gr', { w, id: b.id }); else twirl(w);
 }
@@ -223,10 +226,10 @@ function aside(w, dt) {
 // ---------- the core's own events (the same on both devices)
 function wire() {
   const on = G.on;
-  on('_pt', (d) => { S.points += d.n; HUD.points(S.points, S.level.stars); if (d.x != null) popAt(`+${d.n}`, d, ''); sfx.star(0); }); on('_ls', (d) => { S.left = Math.max(0, S.left - d.s); if (d.x != null) popAt(`-${d.s} s`, d, 'bad'); });
+  on('_pt', (d) => { S.points += d.n; HUD.points(S.points, S.level.stars); if (d.x != null) popAt(`+${d.n}`, d, ''); sfx.star(0); }); on('_ls', (d) => { DID.all = S.T; S.left = Math.max(0, S.left - d.s); if (d.x != null) popAt(`-${d.s} s`, d, 'bad'); });
   on('_gr', ({ w, id }) => { const it = G.items.find((x) => x.id === id), p = P[w]; if (!it || p.carry || it.locked || it.by.includes(w) || it.by.length >= it.weight) return; if (it.rest && !it.lay) it.lay = it.pos.clone(); it.lone = 0; it.fly = null; it.by.push(w); p.carry = it; it.hk = 0; FIG[w].act('grab'); HUD.busy(w, 'grab', true); sfx.pick(); if (it.weight > 1 && !it.up) HUD.say(w, `Heavy! ${WHO[other(w)]} must help.`); if (S.level.took) run(S.level.took, G, w, it); });
   on('_bk', ({ id }) => { const it = G.items.find((q) => q.id === id); if (!it || it.held || !it.lay) return; FX.dust(it.pos, 1); it.to(it.lay, 0.7, 2.2, () => { it.lay = null; }); }); on('_fl', ({ id }) => { const it = G.items.find((q) => q.id === id); if (it) { it.fly = null; it.vy = 0; } }); on('_dr', ({ w, id, x, y, z, a, o }) => { const it = G.items.find((q) => q.id === id); if (!it || !it.by.includes(w)) return; const was = it.up; drop(it); if (it.weight === 1) { world({ x, y, z, o }, it.pos); it.yaw = a + turnOf(o); } if (was) { it.vy = 0; it.rest = false; it.on = null; } FIG[w].act('throw'); if (was && S.level.dropped) run(S.level.dropped, G, w, it); });
-  on('_pw', ({ w, on: o }) => { HUD.busy(w, 'power', o); if (S.level.power) run(S.level.power, G, w, o); }); on('_zn', ({ i, w, id }) => { const z = G.zones[i]; if (z && z.f) run(z.f, w || G.items.find((x) => x.id === id), z); });
+  on('_pw', ({ w, on: o }) => { DID[w] = S.T; HUD.busy(w, 'power', o); if (S.level.power) run(S.level.power, G, w, o); }); on('_zn', ({ i, w, id }) => { const z = G.zones[i]; if (z && z.f) run(z.f, w || G.items.find((x) => x.id === id), z); });
   on('_ga', (d) => G._gates[d.id] && G._gates[d.id]._on(d)); on('_du', (d) => G._duels[d.id] && G._duels[d.id]._on(d)); on('_end', (d) => ending(d)); on('_sk', () => { if (S.film && S.phase === 'end') S.endT = 0; });
   on('_out', ({ w }) => { const p = P[w]; if (p.out) return; if (p.carry) { const it = p.carry; drop(it); it.back(); } FX.dust(v1.copy(p.pos).setY(Math.max(p.pos.y, G.deep + 1)), 1); p.out = 0.62; p.vel.set(0, 0, 0); p.pull = null; FIG[w].visible(false); sfx.pop(); if (S.level.fell) run(S.level.fell, G, w); });
 }
@@ -361,7 +364,7 @@ const zq = V3(), onZ = (z, q) => (z.on ? W.local(z.on.solid, q, zq) : q);   // (
 function lost(dt) { if (!S.level.comes || !host() || S.film || S.wide) return; for (const it of G.items) { if (!it.lay || it.stay || it.held || it.fly || it.locked || !it.rest || !it.mesh.visible || it.pos.distanceTo(it.lay) < 1.2 || G.zones.some((z) => z.what === 'item' && z.in.has(it))) { it.lone = 0; continue; } it.lone = (it.lone || 0) + dt; if (it.lone > S.level.comes) { it.lone = 0; emit('_bk', { id: it.id }); } } }
 function zones() { G.zones.forEach((z, i) => { if (z.what === 'item') { for (const it of G.items) { const y = it.mesh.visible && !it.held && zoneIn(z, onZ(z, it.pos), 0.2, it.weight > 1 ? it.r : 0); /* (a thing for two counts as soon as it touches: ALONE the partner comes behind, so it is put down at the edge) */ if (!y) z.in.delete(it); else if (!z.in.has(it)) { z.in.add(it); if (host()) emit('_zn', { i, id: it.id }); } } return; } for (const w of PEOPLE) { const y = !P[w].out && zoneIn(z, onZ(z, P[w].pos), 0.7); if (!y) z.in.delete(w); else if (!z.in.has(w)) { z.in.add(w); if (!P[w].far) emit('_zn', { i, w }); } } }); }
 let LIVE = null;   // the level that is played now: it tidies up (its own `end`) also when somebody leaves in the middle
-function clearLevel() {
+function clearLevel() { DID.a = DID.b = DID.all = -9; BIGS = null;
   if (LIVE) { const l = LIVE; LIVE = null; if (l.end && G.data) try { l.end(G); } catch (e) { console.warn('left', e); } }
   TURN.close(); S.reel = null; S.wide = null; HUD.line(1); Object.assign(LINE, { flat: null, k: 0.5, a: 0, k1: 0.5, a1: 0 }); if (S.film) { S.film = null; layout(); E.camera.layers.enableAll(); } for (const c of [E.camera, ...PEOPLE.map((w) => CAMS[w].cam)]) { delete c.userData.turn; delete c.userData.sky; }   /* (a turned world leaves no turn on the lenses, also when somebody goes in the middle of it) */ NIGHT.close(); if (START) { START.close(); START = null; } if (day) { DAY.close(); day = false; }
   // every picture of the level leaves the graphics chip, also one that a level file keeps for the next time (it is sent there again when it is drawn again): else an evening of eight levels fills a phone
@@ -519,7 +522,7 @@ function frame(dt, rdt) {
   if (S.phase === 'menu') { idle(rdt); return; } const D = S.level; if (!D || S.phase === 'build') return; if (S.phase === 'play' || S.film) S.T += dt; if (S.phase === 'play' && !S.paused) S.left = Math.max(0, S.left - dt); W.clock(S.T); movers();
   for (const w of PEOPLE) player(w, dt); flush(); items(dt); if (S.phase === 'play') { zones(); lost(dt); for (const g of G._gates) g._tick(dt, rdt); for (const d of G._duels) d._tick(dt, rdt); for (let i = 0; i < G.later.length; i++) if (S.T >= G.later[i].t) { const z = G.later.splice(i--, 1)[0]; if (!z.host || host()) run(z.f); } if (D.update) run(D.update, G, dt); flush(); if (S.mode === 'solo') { helps(dt); mates(); along(dt); lone(); } }
   if (S.phase === 'play' && (OWN.t -= rdt) < 0) OWN.save(); if (S.phase === 'play') SND.mood({ beat: S.left < 30 ? 1 : 0.4 }); if (S.phase === 'end') { S.endT -= rdt; if (S.endT <= 0) result(); } if (S.phase !== 'play') for (const v of VIEWS) { v.yaw += turnTo(v.yaw, v.last ?? v.yaw) * (1 - Math.exp(-2.2 * rdt)); v.free = 1; } drift(rdt); if (TURN.on) { TURN.update(dt); for (const it of G.items) TURN.item(it, P); } for (const v of VIEWS) { const q = TURN.on && !S.film && !S.wide ? TURN.show(v.who) : null; HUD.still(v.who, q ? q.frame : 0, q ? q.cover : 0); } if (!S.film) { for (const v of VIEWS) { lens(v, rdt); if (TURN.on) TURN.lens(v.cam, v.who, v.fl); } wideLens(rdt); }
-  figures(dt, rdt); if (D.draw) run(D.draw, G, rdt); if (G._scat.length) { const l = lensesNow().map((v) => v.cam); for (const q of G._scat) q.update(rdt, [P.a, P.b], l); } if (S.film) shoot(VIEWS[0], rdt); labels(rdt); HUD.time(S.left); E.focusAt.copy(S.film ? S.film.at : S.wide && S.wide.k > 0.5 ? S.wide.at : here(VIEWS[0].who)); if (S.phase === 'play' && S.left <= 0 && host()) finish(false); }
+  figures(dt, rdt); if (D.draw) run(D.draw, G, rdt); if (G._scat.length) { const l = lensesNow().map((v) => v.cam); for (const q of G._scat) q.update(rdt, [P.a, P.b], l); } if (S.film) shoot(VIEWS[0], rdt); labels(rdt); HUD.time(S.left); HUD.tick(); for (const w of ['a', 'b']) { const R = S.phase === 'play' && !S.film && G.guideWay ? G.guideWay(w) : null; HUD.way(w, !!R && R.length > 6); } if (BIGS && (S.phase !== 'play' || performance.now() > BIGS[0])) BIGS = null; else if (BIGS && !HUD.open()) G.big(...BIGS.slice(1)); E.focusAt.copy(S.film ? S.film.at : S.wide && S.wide.k > 0.5 ? S.wide.at : here(VIEWS[0].who)); if (S.phase === 'play' && S.left <= 0 && host()) finish(false); }
 
 // ---------- the menu: both stand on a table and look at you
 const hideScreens = () => { if (S.phase !== 'build') unpage(); for (const id of ['start', 'ttRoom', 'ttList', 'ttEnd', 'end', 'ttCard']) $(id).classList.add('hidden'); };

@@ -10,7 +10,7 @@
 //     t.set(item, who)   who = 'a' | 'b' sees it, null = both       t.mark('right' | 'wrong' | 'off' | '')       t.near = true (bigger)       t.hide()   t.show()   t.look(who)       TG.clear()       TG.draw(rdt) in every picture
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { INK, FONT, sheet } from './glass.js?v=1';
-import { show } from './show.js?v=3';
+import { show } from './show.js?v=4';
 import { fits as fit } from './lesson.js?v=3';
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), GAP = /_{4,}/, isAddress = (p) => /^(data:|https?:|blob:|\/|\.\/)/.test(p);
 export const fits = fit, rightIndex = (q) => Math.max(0, (q.give || []).findIndex((g) => g.ok)), want = (q) => q.want || [];
@@ -42,6 +42,8 @@ export function showRight(q, o = {}) { const t = typeof q === 'string' ? q : q.f
 
 // ---------- the labels
 const ALL = [];   // (the labels of the planet before are not watched any more: show.watch)
+// the labels one can see now (for mate.js: the friend never stands on a word or before one): their places in the world
+export const shownTags = (G, w) => { const l = []; for (const { T, data } of ALL) if (data === G.data) for (const t of T.list) if (t.on && t.m.visible && (!t.who || t.who === w)) l.push(t.p); return l; };
 export function makeTags(G, o = {}) {
   for (let i = ALL.length - 1; i >= 0; i--) if (ALL[i].data !== G.data) { ALL[i].T.free(); ALL.splice(i, 1); }
   const L = [], e = new THREE.Vector3(), q0 = new THREE.Quaternion(), sc = new THREE.Vector3(), plane = new THREE.PlaneGeometry(1, 1), PX = G.E && G.E.low ? 130 : 180, T = { list: L }; ALL.push({ T, data: G.data });

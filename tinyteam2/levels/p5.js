@@ -7,11 +7,11 @@
 // The place: sealand.js. How things look and move: sealook.js. The ride and the whale: searide.js. The test player: tests/bot-p5.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
-import { sign, askHtml, pieces, told, hear, esc } from './taskview.js?v=3';
-import { WHO as NAMES } from '../ui.js?v=18';
+import { sign, askHtml, pieces, told, hear, esc } from './taskview.js?v=4';
+import { WHO as NAMES } from '../ui.js?v=19';
 import { place, load, P5, TINT, LOOK } from './sealand.js?v=3';
 import { shade } from './seareef.js?v=1';
-import { makeRide } from './searide.js?v=11';
+import { makeRide } from './searide.js?v=12';
 import { ACT } from './seawhale.js?v=3';
 import { makeLife } from './sealife.js?v=1';
 import { makeFilms } from './seafilm.js?v=6';
@@ -71,7 +71,7 @@ export default {
     P5.gates.forEach((q, i) => { const g = kitGate(G, D.K, { ...q, near: 7.5, points: [100, 40], color: 0xa080f2, wallColor: 0xb9a2e6 }); D['k' + i] = g; g.T.asked = true; D.g.push(g.T); });   // (it asks only when the words of its reef are done)
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low, material: (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) });
     D.lost = makeLost(G, { places: P5.bips, points: [40, 20], secs: 5, van: P5.van, K: D.K, when: () => !D.on && D.step < 8 && !D.g.some((g) => g.state === 'ask') && !D.calm && G.T > D.calmT + 6, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['phones', 'cap', 'propeller', 'lamp', 'spoon'][i], act: 'wait' }) });
-    if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach5(G, D, spot); D.pal = makeAlive(G, { home: (m) => { const v = (D.step === 2 || D.step === 7) && this.goal(G, m), far = (w) => Math.hypot(G.P[w].pos.x - v.x, G.P[w].pos.z - v.z); return v && far(m) < 7 && far(G.active) < 6 ? { x: v.x, z: v.z, r: 1 } : null; }, off: () => D.on || D.step > 7 }); D.lazy = lazy(G, D);
+    if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach5(G, D, spot); D.pal = makeAlive(G, { things: () => (D.q ? D.L.filter((f) => f.st !== 'home').map((f) => spot(f, G.T)) : null), home: (m) => { const v = (D.step === 2 || D.step === 7) && this.goal(G, m), far = (w) => Math.hypot(G.P[w].pos.x - v.x, G.P[w].pos.z - v.z); return v && far(m) < 7 && far(G.active) < 6 ? { x: v.x, z: v.z, r: 1 } : null; }, off: () => D.on || D.step > 7 }); D.lazy = lazy(G, D);
     this.duel(G); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.line.set(0, null); D.clear = seeThrough(H, /^(coral|kelp|flower|lampweed|terrace)/);
   },
 
@@ -107,7 +107,7 @@ export default {
 
   // one line for each of them: what to do now
   words(G) {
-    const D = G.data, q = D.q, A = D.ride.ask, bub = D.L.some((f) => f.st === 'bub'), key = [D.step, q ? q.no : '-', bub ? 1 : 0, D.on ? 1 : 0, A.state, D.duel.on ? 1 : 0, D.words].join('|'); if (key === D.said.key) return; D.said.key = key; const say = (a, b, tag = '') => { G.tell('a', a, { tag }); G.tell('b', b, { tag }); };
+    const D = G.data, q = D.q, A = D.ride.ask, bub = D.L.some((f) => f.st === 'bub'), key = [D.step, q ? q.no : '-', bub ? 1 : 0, D.on ? 1 : 0, A.state, D.duel.on ? 1 : 0, D.words].join('|'); if (key === D.said.key) return; D.said.key = key; const say = (a, b, tag = '') => { const o = { tag, with: !!q }; G.tell('a', a, o); G.tell('b', b, o); };   /* (with = while the letters or words are asked, this line says how: it stays beside the question, ui.js) */
     if (D.duel.on || D.step >= 8) return say(null, null);
     if (q) { const all = G.mode === 'solo'; if (D.words < 1 || (D.words < 2 && !q.got.some(Boolean))) return all ? (bub ? say('Throw the <b>net</b>! {power}', 'Throw the <b>net</b>! {power}') : say('Blow a <b>bubble</b> {power} at it!', 'Blow a <b>bubble</b> {power} at it!')) : bub ? say('Throw the <b>net</b>! {power}', null) : say(null, 'Blow a <b>bubble</b> {power} at it!'); return say(null, null);   /* (only the one whose turn it is gets a hint: on a phone two cards beside each other are too much) */ }
     if (D.step === 2) return D.on ? say(null, null) : say('Go to <b>PUFF</b>, the boat!', 'Go to <b>PUFF</b>, the boat!', 'BOTH TOGETHER'); if (D.step === 3) return A.state === 'ask' ? say(null, null) : say('You steer: ◀ ▶', G.mode === 'solo' ? 'You steer: ◀ ▶' : 'You blow: ▲ ▼', 'THROUGH THE RINGS');

@@ -13,6 +13,8 @@ In `tinyteam2/` stays what belongs to THIS game: the page, the map, the core rul
 Any server that shows this folder's worktree over the site, then
 - `/tinyteam2/?split=1&level=l3` one computer, two halves. `/tinyteam2/?solo=1&level=l3` alone (Tab or a tap on the face swaps)
 - `/tinyteam2/two.html?level=l3` two devices in one page, they talk inside the browser (`&mplag=80` = a slow line in ms, `&w=390&h=700` = size of each)
+- `/tinyteam2/two.html?level=l3&net=far` the same over the internet with a real room and code
+- **Two phones by the code:** `net.js` stands on `/shared/future/ways.js` (direct line, two public message servers, port 443, all at once; the quickest one carries the game). Another game takes `ways.js` or `waypeer.js` (the words of PeerJS), never `new Peer` alone: that finds nobody in another network. No typed name goes over a public server. Tests and facts: notes `tinyteam/c2/way-in/README.md`
 - `&fast=1` no cards and no warm-up · `&hold=1` the hand clock: nothing moves until `TT.step(seconds)` (in two.html: `await TWO.step(seconds)`), so tests are the same every time
 - Console: `TT.G` is the G of the running level, `TT.P.a.pos`, `TT.open('l3')`, `TT.S`. In two.html: `TWO.a()`, `TWO.b()`
 - `/tinyteam2/?test` shows the test room in the list
@@ -81,12 +83,19 @@ One metre in the game is one centimetre of the house: a player is 1.5 m high, a 
 - `G.zone({ x, y, z, w, d, h, yaw } or { x, y, z, r, h }, (who) => {})` a player came in. With `what: 'item'`: `(item) => {}` a thing was put there. Both on both devices
 
 **Words**
-- `G.tell(who, html, { tag, warn })` his private card, `null` = away. `<b>` = the important word
+- `G.tell(who, html, { tag, warn, with })` his private card, `null` = away. `<b>` = the important word
 - `const g = G.gate({ x, y, z, yaw, wall: 22 })` the word gate: 5.5 m wide, 3.2 m high, you come from its -z side; `wall` = the whole width it closes, or `[from, to]` in the gate's own x when the gate is not in the middle. Only one gate asks at a time; when both walk away the cards wait. The core asks, changes the roles, shows both cards and gives the points. `g.then((first) => {})`, first = right at the first try. Also `g.open`, `near: 7`, `points: [100, 40]`, `reader: 'a'`, `once: true` (one try, then true or false), `q: { before, after, right, words: [{ text }, …3], correct: 1 }` your own sentence
 - `G.sign({ text, w, h, color, back })` a mesh with a word on it, `sign.say('new')`. It looks to +z
 - `G.only('b', object)` only this player sees it (`null` = both): in split screen only in his half
 - `G.say(who, text)` a word over his half · `G.big('WELL DONE!', 'small line')` over the whole picture
-- `G.card(who, slot, html, tag)` a card in one of three places, one under the other: 'gate' (the word gates use it), 'tell' (G.tell uses it), 'more' (yours)
+- `G.card(who, slot, html, tag, cls)` a card in one of three places, one under the other: 'gate' (the word gates use it), 'tell' (G.tell uses it), 'more' (yours)
+- **ONE QUESTION AT A TIME** (notes CLEAR-AND-ALIVE.md). You call G.tell / G.card / G.say / G.big whenever you like, the card layer decides what may be seen now:
+  - the green sentence (`G.show.full(task)`) stands alone for 1.2 s, then the next card comes by itself. No waiting time of your own
+  - a 'gate' card is the question of the moment, 'tell' and 'more' step aside until it is gone. What belongs to that question (its answers, "JUMP on the right button!") gets the class 'with' and stays: `G.tell(w, html, { with: true })` or `G.card(w, 'tell', html, tag, 'with')`
+  - while a question is open on his half, a word over it waits 2.5 s and a big word 3 s for the end, then they stay away; points only grow at the top. The answer to what he has just done comes at once (the core knows it for 0.8 s after a button or a wrong answer, and by its first word: No, Not, Yes, Oh, Oops, Ouch). If you know better: `G.say(who, text, ms, { now: true })`, `G.big(text, small, ms, { now: true })` = it must be seen (GO!, a change of the controls), the question steps aside for it
+  - yellow arrows (guide.js) and no card for a second: "Follow the arrows!" comes by itself and goes when you say something. For every other way (a flight, a ride, a wait) give one line of your own, verb first
+  - `G.asks(who)` = a question is open on his half now: put your "?" away, let Bips and jokes wait
+  - `node night/tools/ttclear.cjs http://127.0.0.1:<port> 3 b solo,split out.json` plays a planet and counts all this for every second; it needs no graphics chip
 
 **Points and time**
 - `G.points(n, at)` · `G.lose(seconds, at)` · `G.left` · `G.win()` = done before the time is over (2 points for every second left) · time over = the end by itself. `at` = a player, item, mesh or place, where the number jumps up

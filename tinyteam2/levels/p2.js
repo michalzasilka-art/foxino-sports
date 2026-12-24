@@ -6,8 +6,8 @@
 // The place is in zipland.js, the test player in tests/bot-p2.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
-import { sign, html, text, pairOk, told, mix } from './taskview.js?v=3';
-import { board } from '../things.js?v=21';
+import { sign, html, text, pairOk, told, mix } from './taskview.js?v=4';
+import { board } from '../things.js?v=22';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, laneY, LOOK, PLACES as P0, F1, F2, Z0, USE, WAY } from './zipland.js?v=6';
 import { makeLost } from '../lost.js?v=17';
@@ -104,7 +104,7 @@ export default {
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low, material: D.kit ? (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) : null });
     D.lost = makeLost(G, { places: P0.bips, points: [40, 20], secs: 5, van: P0.van, K: D.K, when: () => !D.go && ![1, 2].includes(D.race.state === 'off' ? 0 : D.race.state === 'over' ? 0 : 1) && !D.talk.some((k) => k.state === 'ask') && !D.calm && G.T > (D.calmT || 0) + 6, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
     if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach2(G, D); D.alone = makeAlone(G, D);
-    { const own = (z) => (D.step === 1 ? z > 12 && z < 30 : D.step === 2 ? !D.raft.done && z > 33 && z < 58 : D.step === 3 && z > 104); D.pal = makeAlive(G, { home: D.alone.home, puff: () => D.step === 0 || (D.step === 2 && !!D.raft.done) || D.step === 4, free: (x, z, m) => !own(z) || x * SIDE[m] > (D.step === 1 && z < 26 ? 7 : 3),   /* (the lava and the ice, the hot and the cold track: each has a side of his own) */
+    { const own = (z) => (D.step === 1 ? z > 12 && z < 30 : D.step === 2 ? !D.raft.done && z > 33 && z < 58 : D.step === 3 && z > 104); D.pal = makeAlive(G, { home: D.alone.home, puff: () => D.step === 0 || (D.step === 2 && !!D.raft.done) || D.step === 4, free: (x, z, m) => D.step === 0 ? z < 2.4 || x * SIDE[m] > 1.6 : !own(z) || x * SIDE[m] > (D.step === 1 && z < 26 ? 7 : 3),   /* (the lava and the ice, the hot and the cold track: each has a side of his own) */
       ask: (w) => { const k = D.talk.find((q) => q.state === 'ask'); return k ? { x: SIDE[w] * P0.talk[k.i].x, z: P0.talk[k.i].z } : null; }, off: () => !!(D.go || D.over || D.raft.on || D.hold[G.other(G.active)] || ['count', 'run'].includes(D.race.state)) }); }
     // mine = what his ray should do now (the teacher shows it once more after 20 s without anything new). Alone after 40 s the friend helps
     { const mine = D.mine = (w = G.active) => { const o = G.other(w), q = P2low(G, o); return D.step === 0 ? (D.pi === 0 && !D.grip[o] ? D.tg[w === 'a' ? 'gb' : 'ga'] : null) : D.step === 1 && !D.ready ? (w === 'a' ? ['wall0', 'wall1'].map((k) => D.tg[k]).find((t) => t.when()) : G.P.a.pos.z < 25 && D.tg.pool.until < G.T ? D.tg.pool : null) : D.step === 2 && !D.raft.on && !D.raft.done && q ? (D.tg[w === 'a' ? 'jet' : 'stairs'].until < G.T ? D.tg[w === 'a' ? 'jet' : 'stairs'] : null) : null; }, talk = () => D.talk.find((k) => k.state === 'ask');
