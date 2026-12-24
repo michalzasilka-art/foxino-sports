@@ -4,7 +4,7 @@
 import json, struct
 import numpy as np
 
-MATS = ['shell', 'colour', 'dark', 'metal', 'glow', 'glass']
+MATS = ['shell', 'colour', 'dark', 'metal', 'glow', 'glass', 'matt', 'tint', 'tint1', 'use', 'way']
 WHITE = (1.0, 1.0, 1.0)
 
 
@@ -15,6 +15,9 @@ def s2l(c):
 
 def hexc(h):
     return s2l([(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255])
+
+
+TINT = {'tint': ('F_Colour', hexc(0x4FB53A)), 'tint1': ('F_Colour-1', hexc(0xBDEB62)), 'use': ('F_Use', hexc(0x19F0DC)), 'way': ('F_Way', hexc(0xFFC21F))}      # a coloured material x what is painted (1 = as it is): another game gives other colours (fit(.., { colour, colours }))
 
 
 def unit(v):
@@ -341,14 +344,15 @@ def write_glb(path, nodes):
                 if not len(q): continue
                 A = np.concatenate([q.P, q.N, q.C], -1).reshape(-1, 9); key = np.round(A * [1e5] * 1 if False else A * np.array([1e5] * 3 + [500] * 3 + [500] * 3)).astype(np.int64); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); V = A[first]
                 pr = dict(attributes=dict(POSITION=add(V[:, :3].astype('f4'), 34962, 'VEC3', True), NORMAL=add(unit(V[:, 3:6]).astype('f4'), 34962, 'VEC3'), COLOR_0=add(np.concatenate([V[:, 6:9], np.ones((len(V), 1))], 1).astype('f4'), 34962, 'VEC4')), indices=add(inv.ravel().astype('u2' if len(V) < 65535 else 'u4'), 34963, 'SCALAR'), material=mat(k)); prims.append(pr)
-            meshes.append(dict(name=o['name'], primitives=prims)); d['mesh'] = len(meshes) - 1
+            meshes.append(dict(primitives=prims)); d['mesh'] = len(meshes) - 1
         NN.append(d)
     ix = {o['name']: i for i, o in enumerate(nodes)}; roots = []
     for i, o in enumerate(nodes):
         if o.get('parent'): NN[ix[o['parent']]].setdefault('children', []).append(i)
         else: roots.append(i)
-    LOOK = {'shell': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.3), 'colour': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.3), 'dark': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.45), 'metal': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0.9, roughnessFactor=0.35), 'glow': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.6), 'glass': dict(baseColorFactor=[1, 1, 1, 0.22], metallicFactor=0, roughnessFactor=0.05)}
-    MM = [dict(name='F_' + MATS[k].capitalize(), pbrMetallicRoughness=LOOK[MATS[k]], **(dict(alphaMode='BLEND') if MATS[k] == 'glass' else {})) for k in used]
+    LOOK = {'matt': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.9), 'shell': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.3), 'colour': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.3), 'dark': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.45), 'metal': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0.9, roughnessFactor=0.35), 'glow': dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.6), 'glass': dict(baseColorFactor=[1, 1, 1, 0.22], metallicFactor=0, roughnessFactor=0.05)}
+    for t, (_n, c) in TINT.items(): LOOK[t] = dict(baseColorFactor=[float(v) for v in c] + [1], metallicFactor=0, roughnessFactor=0.3)
+    MM = [dict(name=TINT[MATS[k]][0] if MATS[k] in TINT else 'F_' + MATS[k].capitalize(), pbrMetallicRoughness=LOOK[MATS[k]], **(dict(alphaMode='BLEND') if MATS[k] == 'glass' else {})) for k in used]
     J = dict(asset=dict(version='2.0', generator='tf-d'), scene=0, scenes=[dict(nodes=roots)], nodes=NN, meshes=meshes, materials=MM, accessors=acc, bufferViews=views, buffers=[dict(byteLength=size)])
     if not used: J.pop('materials')
     js = json.dumps(J, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); body = b''.join(bufs)
