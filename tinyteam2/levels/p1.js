@@ -14,7 +14,7 @@ import { place, live, hide, load, redress, pad, F1, PLACES as P0 } from './diner
 import { makeLost } from '../lost.js?v=17';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=4';
 import { makeGuide } from '/shared/future/guide.js?v=3';
-import { puffTo, makeAlive } from '/shared/future/mate.js?v=6';
+import { puffTo, makeAlive } from '/shared/future/mate.js?v=7';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as ends from '../ends.js?v=14';
 import { furnish, load as loadAlive } from './dineralive.js?v=51';

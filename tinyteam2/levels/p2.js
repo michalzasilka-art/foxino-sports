@@ -6,7 +6,7 @@
 // The place is in zipland.js, the test player in tests/bot-p2.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
-import { sign, html, text, pairOk, told, mix, gateEyes } from './taskview.js?v=4';
+import { sign, html, text, pairOk, told, mix, gateEyes } from './taskview.js?v=5';
 import { board } from '../things.js?v=22';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, laneY, LOOK, PLACES as P0, F1, F2, Z0, USE, WAY } from './zipland.js?v=6';
@@ -18,7 +18,7 @@ import { makeLife } from './zipalive.js?v=5';
 import { makeFilms } from './zipfilm.js?v=8';
 import { teach2 } from './p2teach.js?v=5';
 import { makeAlone } from './p2alone.js?v=3';
-import { makeAlive, makeLazy, tipGate } from '/shared/future/mate.js?v=6';
+import { makeAlive, makeLazy, tipGate } from '/shared/future/mate.js?v=7';
 const P2low = (G, w) => G.P[w].pos.y < 4.7 && G.P[w].pos.z < 57.5 && G.P[w].pos.z > 46.5;
 import { loadPlanets } from '../planets.js?v=4';
 let SPACE = null;

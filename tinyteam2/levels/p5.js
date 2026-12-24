@@ -7,7 +7,7 @@
 // The place: sealand.js. How things look and move: sealook.js. The ride and the whale: searide.js. The test player: tests/bot-p5.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
-import { sign, askHtml, pieces, told, hear, esc, gateEyes } from './taskview.js?v=4';
+import { sign, askHtml, pieces, told, hear, esc, gateEyes } from './taskview.js?v=5';
 import { WHO as NAMES } from '../ui.js?v=19';
 import { place, load, P5, TINT, LOOK } from './sealand.js?v=3';
 import { shade } from './seareef.js?v=1';
@@ -25,7 +25,7 @@ import { seeThrough } from '/shared/future/seethrough.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { makeLost } from '../lost.js?v=17';
-import { makeAlive, makeLazy, tipGate } from '/shared/future/mate.js?v=6';
+import { makeAlive, makeLazy, tipGate } from '/shared/future/mate.js?v=7';
 import { teach5 } from './p5teach.js?v=6';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, back = (t) => { t = cl(t); return 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const NET = svg('M4 6c5-3 11-3 16 0-1 8-4 12-8 14-4-2-7-6-8-14zM8 5l5 14M16 5l-5 14M5 10h14M7 14h10'), BUB = svg('M10 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM7.500 14a3 3 0 0 1 2-2M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 15.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z');
@@ -137,7 +137,7 @@ const slim = () => innerWidth < innerHeight * 0.8;
 const places = (F) => [...F.jelly.map(([x, y, z]) => ({ x, y, z })), ...F.clam.map(([x, z]) => ({ x, y: 1, z }))];
 function choose(G, D, task) {
   const F = P5.reefs[D.r], L = places(F), n = L.length, solo = G.mode === 'solo', a = G.P[G.active].pos, b = G.P[G.other(G.active)].pos, px = solo ? a.x : (a.x + b.x) / 2, pz = solo ? a.z : (a.z + b.z) / 2, v = window.TT.view().find((q) => q.who === G.active) || window.TT.view()[0], half = Math.min(0.55, Math.tan(v.cam.fov * PI / 360) * v.cam.aspect) * (G.mode === 'room' ? 0.7 : 1), want = Math.min(n, pieces(task, 5).need.length + (pieces(task, 5).need.some((c) => c.length > 1) ? 0 : 3)), late = D.words > 0, back0 = slim() ? 7.5 : 6; let best = null;
-  for (let k = 0; k < 36; k++) { const y = k * PI / 18, s = Math.sin(y), c = Math.cos(y), ex = px - s * back0, ez = pz - c * back0, out = L.map((q, i) => { const dx = q.x - ex, dz = q.z - ez, d = dx * s + dz * c, u = (dx * c - dz * s) / Math.max(1, d), off = Math.abs(u) * d + 1.4 - d * half; return { i, u, v: q.y / Math.max(1, d), bad: (d < back0 + 2.5 ? back0 + 5.5 - d : 0) + Math.max(0, off) + Math.max(0, d - 34) * 0.3 + (late || q.y < 3 ? 0 : 6) }; }), S = []; while (S.length < want) { let b = null; for (const q of out) { if (S.includes(q)) continue; const c = q.bad + (S.some((p) => Math.abs(p.u - q.u) < 0.1 && Math.abs(p.v - q.v) < 0.09) ? 2.5 : 0); if (!b || c < b.c) b = { q, c }; } b.q.bad = b.c; S.push(b.q); } const bad = S.reduce((t, q) => t + q.bad, 0) + 0.4 * (1 - Math.cos(turn(y, v.cam))); if (!best || bad < best.bad) best = { bad, S }; }
+  for (let k = 0; k < 36; k++) { const y = k * PI / 18, s = Math.sin(y), c = Math.cos(y), ex = px - s * back0, ez = pz - c * back0, out = L.map((q, i) => { const dx = q.x - ex, dz = q.z - ez, d = dx * s + dz * c, u = (dx * c - dz * s) / Math.max(1, d), off = Math.abs(u) * d + 1.4 - d * half; return { i, u, r: 1.4 / Math.max(6, d), v: q.y / Math.max(1, d), bad: (d < back0 + 2.5 ? back0 + 5.5 - d : 0) + Math.max(0, off) + Math.max(0, d - 34) * 0.3 + (late || q.y < 3 ? 0 : 6) + ((q.y - 3.2) / Math.max(4, d) > (slim() ? 0.17 : 0.06) && (slim() || Math.abs(dx * c - dz * s) < 0.3 * d) ? 4 : 0) /* (so high it would hang behind the card) */ }; }), S = []; while (S.length < want) { let b = null; for (const q of out) { if (S.includes(q)) continue; const c = q.bad + (S.some((p) => Math.abs(p.u - q.u) < p.r + q.r && Math.abs(p.v - q.v) < 0.09) ? 2.5 : 0); if (!b || c < b.c) b = { q, c }; } b.q.bad = b.c; S.push(b.q); } const bad = S.reduce((t, q) => t + q.bad, 0) + 0.4 * (1 - Math.cos(turn(y, v.cam))); if (!best || bad < best.bad) best = { bad, S }; }
   return { use: best.S.map((q) => q.i) };
 }
 const turn = (y, cam) => { const d = cam.getWorldDirection(new THREE.Vector3()); return y - Math.atan2(d.x, d.z); };

@@ -8,9 +8,9 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { WHO as NAMES } from '../ui.js?v=19';
 import { rng } from '../words.js?v=8';
-import { sign, text, askHtml, pieces, given, told, hear, esc } from './taskview.js?v=4';
+import { sign, text, askHtml, pieces, given, told, hear, esc } from './taskview.js?v=5';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { go, puffTo, tip } from '/shared/future/mate.js?v=6';
+import { go, puffTo, tip } from '/shared/future/mate.js?v=7';
 import { P7, TINT, at, board, part, each } from './canyonland.js?v=3';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, A = P7.one, B = P7.two, LOW = 0.1, EDGE = -0.62, PRESS = { a: 0xff7a6a, b: 0x7a9cff };
 const BUS = { v: 7.5, gap: 13, w: 9.6, d: 4.4 /* (the roof one can walk on: as deep as the rows are apart, so there is no crack between them. The bus itself is 3.6. A full jump is 5.5 m long, it ended in the next crack again and again) */, n: 6, stop: 1.0, size: 1.13 }, CUSHION = 6.4, FAT = 1.9;
