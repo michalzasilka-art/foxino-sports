@@ -63,7 +63,7 @@ export default {
     D.lost.tick(dt); this.words(G);
   },
   words(G) {
-    const D = G.data, F = D.F, key0 = [D.step, F.mode, D.duel.on ? 1 : 0, D.ready ? 1 : 0].join('|'), L = {}, steer = F.mode === 'fly' && F.leg < 2 && G.T - F.t > 1.8 && G.T - F.t < 8.5; for (const w of WHO) L[w] = steer ? (G.mode === 'solo' ? 'Steer the <b>moth</b>!' : w === F.xw ? 'You steer <b>left and right</b>' : 'You steer <b>up and down</b>') : D.duel.on || F.mode !== 'rest' || D.step > 6 ? null : D.step === 0 ? (G.T > 0.5 ? 'Go to the <b>moth</b>!' : null) : D.stops.say(w); const key = key0 + L.a + '|' + L.b; if (key === D.said.key) return; D.said.key = key; for (const w of WHO) G.tell(w, L[w], { tag: L[w] && L.a === L.b ? 'BOTH TOGETHER' : '' }); },
+    const D = G.data, F = D.F, key0 = [D.step, F.mode, D.duel.on ? 1 : 0, D.ready ? 1 : 0].join('|'), L = {}, steer = F.mode === 'fly' && F.leg < 2 && G.T - F.t > 1.8 && G.T - F.t < 8.5; for (const w of WHO) L[w] = steer ? (G.mode === 'solo' ? 'Steer the <b>moth</b>!' : w === F.xw ? 'You steer: ◀ ▶' : 'You steer: ▲ ▼') : D.duel.on || F.mode !== 'rest' || D.step > 6 ? null : D.step === 0 ? (G.T > 0.5 ? 'Go to the <b>moth</b>!' : null) : D.stops.say(w); const key = key0 + L.a + '|' + L.b; if (key === D.said.key) return; D.said.key = key; for (const w of WHO) G.tell(w, L[w], { tag: L[w] && L.a === L.b ? 'BOTH TOGETHER' : '' }); },
   goal(G, w) { const D = G.data; if (D.F.mode !== 'rest' || D.duel.on) return null; if (D.step === 0) return { x: SIDE[w] * 1.8, z: P7.legs3[0].from - 1, in: 'c', stop: 0.8 }; return D.stops.goal(w); },
 
   // the great moment: the canyon ends, the northern lights hang down to the ground, the line is gone, and everybody who was in the way today flies behind them

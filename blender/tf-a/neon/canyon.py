@@ -2,20 +2,21 @@
 from neon_lib import *
 
 def stack(H, seed, q, top="cap", mats=("tint", "deep"), seam="rose", soft=46):
-    """a rock out of round layers: H = [(y0, y1, rx, rz)], each layer bulges, light in some of the seams"""
+    """a rock out of round layers: H = [(y0, y1, rx, rz)], each layer bulges, light in some of the seams. A layer with a fifth value is the foot: it gets thin downwards, back into the wall, like the foot of a balcony (so nothing looks out of the slope under the ledge)"""
     n = {2: 12, 1: 8, 0: 6}[q]; R = []; ms = []; ao = []
-    for i, (y0, y1, rx, rz) in enumerate(H):
+    for i, (y0, y1, rx, rz, *foot) in enumerate(H):
         P = blob(rx, rz, n, seed + i * 3, 0.13, 0.3 * i); h = y1 - y0; last = i == len(H) - 1
-        if q == 2: rows_ = [(0.90, y0, 0.62), (1.0, y0 + h * .28, 0.92), (1.0, y0 + h * .78, 1.0), (0.93, y1, 1.0)]
+        if foot: m = y1 - foot[0]; rows_ = [(0.16, y0, 0.55), (0.56, m, 0.75), (0.93, y1 - foot[0] * 0.30, 0.95), (0.95, y1, 1.0)] if q == 2 else [(0.16, y0, 0.55), (0.56, m, 0.75), (0.95, y1, 1.0)] if q else [(0.20, y0, 0.6), (0.95, y1, 1.0)]
+        elif q == 2: rows_ = [(0.90, y0, 0.62), (1.0, y0 + h * .28, 0.92), (1.0, y0 + h * .78, 1.0), (0.93, y1, 1.0)]
         elif q == 1: rows_ = [(0.92, y0, 0.65), (1.0, y0 + h * .5, 1.0), (0.93, y1, 1.0)]
         else: rows_ = [(0.96, y0, 0.7), (0.96, y1, 1.0)]
         for k, (f, y, g) in enumerate(rows_): R.append(flat(poly(P, f), y)); ao.append(g); ms.append(mats[i % len(mats)])
         ms[-1] = seam if i % 2 == 0 and not last and q == 2 else top
     s = Part(soft); s.loft(R, ms[:-1], ao, ("deep", top)); return s.out()
 def rock(H, seed): return lambda q: [stack(H, seed, q)]
-add("rock-1", rock([(-34, -22, 9.5, 8), (-22, -12.5, 8.2, 7), (-12.5, -3.5, 8.8, 7.4), (-3.5, 3.5, 6.6, 5.6), (3.5, 9.0, 7.0, 5.8)], 1), True)
-add("rock-2", rock([(-34, -20, 11, 8.5), (-20, -9, 9.2, 7.6), (-9, 1.0, 9.8, 7.8), (1.0, 9.5, 7.6, 6.2), (9.5, 17, 8.2, 6.8), (17, 22, 5.6, 4.8)], 5), True)
-add("rock-3", rock([(-34, -16, 7.0, 7.0), (-16, -4, 5.4, 5.2), (-4, 5, 4.4, 4.4), (5, 12, 5.0, 4.8), (12, 16, 7.2, 6.8)], 9), True)       # a mushroom: thin in the middle
+add("rock-1", rock([(-24, -12.5, 8.2, 7, 5.5), (-12.5, -3.5, 8.8, 7.4), (-3.5, 3.5, 6.6, 5.6), (3.5, 9.0, 7.0, 5.8)], 1), True)
+add("rock-2", rock([(-20, -9, 8.0, 6.8, 5.5), (-9, 1.0, 9.8, 7.8), (1.0, 9.5, 7.6, 6.2), (9.5, 17, 8.2, 6.8), (17, 22, 5.6, 4.8)], 5), True)
+add("rock-3", rock([(-13, -4, 5.4, 5.2, 4.2), (-4, 5, 4.4, 4.4), (5, 12, 5.0, 4.8), (12, 16, 7.2, 6.8)], 9), True)       # a mushroom: thin in the middle
 add("shelf", lambda q: [stack([(-6.5, -3.2, 3.2, 2.8), (-3.2, -0.8, 5.6, 4.6), (-0.8, 0, 6.8, 5.6)] if q else [(-6.0, -0.8, 4.2, 3.6), (-0.8, 0, 6.8, 5.6)], 3, q, mats=("deep", "tint"), seam="cap")], True)      # a balcony for houses: middle at the wall, top y = 0
 def arch(q):      # a gate of rock, 26 m wide inside, 17 m high over the way
     n = {2: 15, 1: 11, 0: 7}[q]; P = []; R_ = []

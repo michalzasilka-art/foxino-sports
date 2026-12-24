@@ -165,11 +165,11 @@ export default {
   words(G) {
     const D = G.data, Q = D.race, R = D.raft, far = (w) => G.P[w].pos.z, low = (w) => G.P[w].pos.y < 4.7 && far(w) < 57.5, key = D.go ? 'go' : D.over ? 'over' : D.step + '|' + D.pi + '|' + (D.ready ? 1 : 0) + (D.grip.a ? 1 : 0) + (D.grip.b ? 1 : 0) + (D.tg.wall0.when() ? 1 : 0) + (D.tg.wall1.when() ? 1 : 0) + D.talk.map((k) => k.state[0]).join('') + (D.g[0].open ? 1 : 0) + (R.on ? 1 : R.done ? 2 : 0) + Q.state[0] + (D.step === 2 && low('a') ? 1 : 0) + (D.step === 2 && low('b') ? 1 : 0) + (D.step === 1 && far('a') > 25 ? 1 : 0); if (key === D.said.step) return; D.said.step = key; const say = (a, b, tag = '') => { G.tell('a', a, { tag }); G.tell('b', b, { tag }); };
     if (D.go || D.over || Q.state === 'count' || Q.state === 'run') return say(null, null); if (D.talk.some((k) => k.state === 'ask')) return say(null, null);
-    if (D.ready) return say('Take the handle!', 'Take the handle!', 'BOTH TOGETHER');
-    if (D.step === 0) return say(D.grip.b ? null : "{b}'s handle is too cold. <b>Melt the ice!</b>", D.grip.a ? null : "{a}'s handle is too hot. <b>Make it cold!</b>", 'HOLD THE RAY');
-    if (D.step === 1) return say(D.tg.wall0.when() || D.tg.wall1.when() ? "<b>Melt the ice</b> on {b}'s side!" : null, far('a') > 25 ? null : "<b>Freeze the lava</b> on {a}'s side!", 'HELP ACROSS THE ZIP');
-    if (D.step === 2 && !R.on && !R.done && (low('a') || low('b'))) return say(low('b') ? '<b>Heat the water</b> under {b}!' : null, low('a') ? '<b>Freeze the steam</b> for {a}!' : null, 'HELP ACROSS THE ZIP'); if (D.step === 2 && !D.g[0].open) return say(null, null);
-    if (D.step === 2 && !R.done) return R.on ? say('Hot air goes <b>up</b>. Hold the ray!', 'Cold air goes <b>down</b>. Hold the ray!', 'FLY THROUGH THE RINGS') : say('Go on the raft!', 'Go on the raft!', 'BOTH TOGETHER');
+    if (D.ready) return say('Take the handle! {grab}', 'Take the handle! {grab}', 'BOTH TOGETHER');
+    if (D.step === 0) return say(D.grip.b ? null : "{b}'s handle is too cold. <b>Melt the ice!</b> {power}", D.grip.a ? null : "{a}'s handle is too hot. <b>Make it cold!</b> {power}", 'HOLD THE RAY');
+    if (D.step === 1) return say(D.tg.wall0.when() || D.tg.wall1.when() ? "<b>Melt the ice</b> on {b}'s side! {power}" : null, far('a') > 25 ? null : "<b>Freeze the lava</b> on {a}'s side! {power}", 'HELP ACROSS THE ZIP');
+    if (D.step === 2 && !R.on && !R.done && (low('a') || low('b'))) return say(low('b') ? '<b>Heat the water</b> under {b}! {power}' : null, low('a') ? '<b>Freeze the steam</b> for {a}! {power}' : null, 'HELP ACROSS THE ZIP'); if (D.step === 2 && !D.g[0].open) return say(null, null);
+    if (D.step === 2 && !R.done) return R.on ? say('Hot air goes <b>up</b>. Hold the ray! {power}', 'Cold air goes <b>down</b>. Hold the ray! {power}', 'FLY THROUGH THE RINGS') : say('Go on the raft!', 'Go on the raft!', 'BOTH TOGETHER');
     if (D.step === 3) return say('Go to the start!', 'Go to the start!', 'THE RACE'); return say(null, null);
   },
   // where the arrows show him the way
