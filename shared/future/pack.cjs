@@ -1,0 +1,7 @@
+// makes the packed twins of the models: X.glb -> X.glb.bin (the same bytes, gzip; read by packed.js).      node shared/future/pack.cjs            writes those that are missing or old
+//                                                                                                       node shared/future/pack.cjs check      only says so (exit 1)
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), ROOT = path.join(__dirname, '..', '..'), DIRS = ['shared/future/models', 'tinyteam2/models'], check = process.argv[2] === 'check'; let old = [], a = 0, b = 0;
+for (const d of DIRS) { const D = path.join(ROOT, d); if (!fs.existsSync(D)) continue; const L = fs.readdirSync(D);
+  for (const f of L.filter((x) => x.endsWith('.glb'))) { const src = fs.readFileSync(path.join(D, f)), t = path.join(D, f + '.bin'); let same = false; try { same = zlib.gunzipSync(fs.readFileSync(t)).equals(src); } catch (e) { /* not there */ } if (!same) { old.push(d + '/' + f); if (!check) fs.writeFileSync(t, zlib.gzipSync(src, { level: 9 })); } a += src.length; if (fs.existsSync(t)) b += fs.statSync(t).size; }
+  for (const f of L.filter((x) => x.endsWith('.glb.bin') && !L.includes(x.slice(0, -4)))) { old.push(`${d}/${f} (its model is gone)`); if (!check) fs.unlinkSync(path.join(D, f)); } }
+console.log(old.length ? `pack: ${check ? 'OLD, run  node shared/future/pack.cjs' : 'written'}: ${old.join(', ')}` : 'pack: ok', `| models ${(a / 1024).toFixed(0)} KB, packed ${(b / 1024).toFixed(0)} KB`); process.exit(check && old.length ? 1 : 0);

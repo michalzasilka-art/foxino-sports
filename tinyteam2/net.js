@@ -56,7 +56,8 @@ export function makeNet() {
   // two in a party of the lobby: the lobby's link is there already
   N.partyOn = MP.on; N.party = async () => { N.close(true); N.kind = 'party'; N.host = MP.host; N.name = MP.name; N.other = MP.fname; state = 'wait'; MP.listen(got); MP.onLost(() => gone('left')); if (!(await MP.ready(90000))) { state = 'off'; N.on.lost('never'); return false; } last = performance.now(); if (state === 'wait') { state = 'on'; N.on.open(); } return true; };
   N.close = (quietly = false) => { if (state !== 'off' && !quietly) put({ t: '_bye' }); state = 'off'; N.sid = null; gen++; const c = conn, p = peer, l = chan; conn = peer = chan = null; const end = () => { try { if (c) c.close(); } catch (e) { /* gone already */ } try { if (p) p.destroy(); } catch (e) { /* gone already */ } if (l) l.close(); }; if (quietly) end(); else setTimeout(end, 200); };
-  N.qr = (el) => { if (!window.qrcode) return; const q = window.qrcode(0, 'M'); q.addData(`${location.origin}/tinyteam2/?join=${N.code}`); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); };
+  Object.defineProperty(N, 'link', { get: () => `${location.origin}/tinyteam2/?join=${N.code}` });   // (what the friend opens: no name in it, the room says whose it is)
+  N.qr = (el) => { if (!window.qrcode) return; const q = window.qrcode(0, 'M'); q.addData(N.link); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); };
   // (tests: the line goes dead, and comes back)
   N.cut = (on = true) => { if (on) { N._put = N.send; N.send = none; const h = N.on.msg; N._msg = h; N.on.msg = none; N._got = chan && chan.onmessage; if (chan) chan.onmessage = null; } else { N.send = N._put; N.on.msg = N._msg; if (chan) chan.onmessage = N._got; } };
   // (tests: the phone sleeps, what is sent to it waits in the line; then it wakes up and gets everything at once)

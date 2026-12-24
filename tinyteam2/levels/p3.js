@@ -9,8 +9,8 @@ import { place as say3, ready } from '../words.js?v=8';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, COL, PLACES as P0 } from './cargo.js?v=2';
 import { dress } from './cargodress.js?v=2';
-import { makeFilms, loadFilms } from './cargofilm.js?v=2';
-import { makeLost } from '../lost.js?v=7';
+import { makeFilms, loadFilms } from './cargofilm.js?v=3';
+import { makeLost } from '../lost.js?v=8';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
@@ -23,6 +23,7 @@ const text = (q) => say3(q.prep, q.name, q.c), rest = (q) => 'the ' + (q.c ? q.c
 
 export default {
   id: 'l3', name: 'CARGO MOON', room: 'space', sky: ['cargo', { turn: 180 }], area: { x: -20, z: -14, w: 40, d: 140 }, time: 330, stars: [450, 800, 1050], how: 'Seven puzzle pieces are lost in the parcels. One knows where, the other one has the tool. Talk!',
+  joke: { a: 'sticky', b: 'boxhead' },   // (what he does while he waits: shared/future/jokes.js)
   powers: { a: { id: 'scan', name: 'LAMP', icon: LAMP }, b: { id: 'magnet', name: 'MAGNET', icon: MAGNET } }, at: P0.start, steps: STEPS,
   load: (G) => Promise.all([ready(), load(G), loadFilms(G)]),
   build(G) {
@@ -115,7 +116,7 @@ export default {
   far(G, rdt) { const D = G.data; if ((D.farT = (D.farT || 0) - rdt) > 0) return; D.farT = 0.25; const d = (z) => Math.min(Math.abs(G.P.a.pos.z - z), Math.abs(G.P.b.pos.z - z)); P0.gates.forEach((z, i) => { D.gk[i].root.visible = d(z) < 46; }); for (const q of D.lost.list) if (q.state !== 'free') { const on = d(q.p.z) < 32; q.root.visible = on; for (const p of q.plates) p.m.visible = on; } for (const q of D.pass.P) q.it.mesh.children[0].visible = q.it.held || d(q.it.pos.z) < 34; for (const [o, z, r] of D.life.far) o.visible = d(o.position.z || z) < r; for (const r of D.ropes) for (const s of [1, -1]) r[s].g.visible = d(r.z) < 34; for (const j of D.J) for (const t of j.T) if (t.h.g) t.h.g.visible = d(t.z) < 52; },
   // the box is folded: who has to look for something sees the wall (his lens turns half to it, so "behind" stays "further away"). With two jobs at once: near the tape he sees the wall, at his own boxes he sees those. Everybody else: straight along the tape (coming round behind somebody who walks away from the wall there would be no room for the lens)
   eyes(G) { const D = G.data, S = STEPS[D.k] || {}; for (const w of WHO) { const p = G.P[w].pos, s = sg(p.x), o = D.eye || (D.eye = {}); let to = null;
-    if (D.up && !this.moving(G) && !D.over && !G.P[w].out) { to = { x: p.x, z: p.z + 10 }; if (S.jobs) { const L = S.jobs.map((i) => D.J[i]), r = L.find((j) => j.state === 'on' && j.reader === w), d = L.find((j) => j.state === 'on' && j.doer === w), wall = o[w] = !!r && s !== r.side && (!d || Math.abs(p.x) < (o[w] ? 5.4 : 4.4)); if (wall) { const c = r.P[r.right].z, a = cl(Math.atan2(9, c - p.z), 0.62, 1.05); to = { x: p.x - s * 10 * Math.sin(a), z: p.z + 10 * Math.cos(a), low: 0.15 };   /* (low: a phone on its side, the piece stands under the card, not behind it) */ } } }
+    if (D.up && !this.moving(G) && !D.over && !G.P[w].out) { to = { x: p.x, z: p.z + 10 }; if (S.jobs) { const L = S.jobs.map((i) => D.J[i]), r = L.find((j) => j.state === 'on' && j.reader === w), d = L.find((j) => j.state === 'on' && j.doer === w), wall = o[w] = !!r && s !== r.side && (!d || Math.abs(p.x) < (o[w] ? 5.4 : 4.4)); if (wall) { const c = r.P[r.right].z, a = cl(Math.atan2(9, c - p.z), 0.62, 1.05); to = { x: p.x - s * 10 * Math.sin(a), z: p.z + 10 * Math.cos(a), low: D.low || 0.15 };   /* (low: a phone on its side, the piece stands under the card, not behind it) */ } } }
     if (to || D['e' + w]) G.look(w, to); D['e' + w] = !!to; } },
   // which rope is his: the one on the half where he stands, or the free one
   half(G, w) { const D = G.data, o = D.hold[G.other(w)]; return o ? -o : sg(G.P[w].pos.x); },
@@ -149,10 +150,11 @@ export default {
     if (D.pass.state === 'on') for (const q of D.pass.P) if (!q.it.held && !q.it.fly && (q.it.pos.y < -0.5 || Math.abs(q.it.pos.x) > 13.6)) q.it.back(); },
 
   draw(G, rdt) {
+    G.data.film.tick(rdt);   /* (first of all: when the first film ends in this picture, everything below already chooses its near and far forms for the two lenses) */
     const D = G.data, F = D.F, T = G.T, cams = D.cams = window.TT.view().map((v) => v.cam); if (!G.fold) F.update(rdt); D.life.draw(rdt);   /* (the core moves the sheet) */
     this.far(G, rdt);
     // folded: the lens stands higher and looks straight ahead, not down: the wall is the picture
-    const k = F.k, v = G.view, v0 = D.view; v.pitch = mix(v0.pitch, -0.06, k); { const L = window.TT.view()[0], wide = L.rw > L.rh * 1.1; v.dist = mix(v0.dist, wide ? 12 : 9, k); v.high = mix(v0.high, wide ? 3.8 : 3.9, k); }   /* (a wide picture shows less above and below: further back) */
+    const k = F.k, v = G.view, v0 = D.view; v.pitch = mix(v0.pitch, -0.06, k); { const L = window.TT.view()[0], half = L.rh < 470 && L.rw < L.rh * 1.3, wide = !half && L.rw > L.rh * 1.1; v.dist = mix(v0.dist, wide || half ? 12 : 9, k); v.high = mix(v0.high, wide ? 3.8 : half ? 3.2 : 3.9, k); v.fov = half && k > 0 ? mix(L.rw < L.rh * 1.1 ? 58 : 50, 70, k) : v0.fov; D.low = half ? 0.19 + 1.4 * cl((L.rect.w < 1 ? 203 : 165) / L.rh - 0.42, 0, 0.08) : 0.15; }   /* (a wide picture shows less above and below: further back; half a phone is low, a card at the top, big buttons at the bottom: further back, lower and wider, so that the piece on the wall is under the card and he stands above the buttons. D.low = how far it looks up at the wall: the lower the half, the more of it the card takes, 165 px, in two rows 203) */
     this.eyes(G);
     for (const J of D.J) { if (J.state === 'idle') continue; const m = J.m; if (J.state === 'on') { if (J.how === 'pass') continue; m.visible = F.k > 0.5; m.position.y = J.at0.y + 0.12 * Math.sin(T * 3); m.rotation.y += rdt * 1.6; m.scale.setScalar(0.85); } else if (J.state === 'out') { const u = sm((T - J.at) / 0.9), e = J.road; m.position.lerpVectors(J.at0, e, u); m.position.y = mix(J.at0.y, 1.05, u) + 2.4 * Math.sin(PI * u) + 0.1 * Math.sin(T * 4); m.rotation.y += rdt * 2.4; m.scale.setScalar(0.85 + 0.15 * u); } else { const u = (T - J.gone) / 0.7; m.visible = u < 1; m.position.y += rdt * 7; m.scale.setScalar(Math.max(0.01, 1 - u)); } }
     for (const J of D.J) for (const q of J.P) { if (q.mark && q.mark.visible) { const on = (D.aim[J.doer] || {}).q === q; q.mark.scale.setScalar((on ? 1.25 : 1) * (1 + 0.06 * Math.sin(T * 4))); q.mark.position.y = q.my + 0.05 * Math.sin(T * 3); } const t = q.t; if (t.lift != null) { t.lift -= rdt; const y = 2.2 * sm(cl((1.5 - t.lift) / 0.35)) * sm(cl(t.lift / 0.35)); t.h.move(t.x, y, t.z); if (t.lift <= 0) { t.h.move(t.x, 0, t.z); t.lift = null; } } }
@@ -163,6 +165,6 @@ export default {
     D.scan.getObjectByName('scan-gate-bar') && (D.scan.getObjectByName('scan-gate-bar').position.y = 1.6 + 1.2 * Math.sin(T * (T - (D.scanT || -9) < 0.8 ? 14 : 1.6)));
     for (const c of D.catch) { c.g.visible = c.on && G.T > c.from; if (c.g.visible) { c.g.rotation.y += rdt * 2; c.g.position.y = 0.25 * Math.abs(Math.sin(T * 4)); } }
     for (const w of WHO) { const g = D.guide.list.find((l) => l.w === w), s = sg(G.P[w].pos.x); if (k > 0.01 ? g.m.parent !== F.group(s) : g.m.parent !== G.root) (k > 0.01 ? F.group(s) : G.root).add(g.m); }
-    D.guide.draw(rdt); D.lost.draw(rdt); for (const g of D.gk) g.tick(rdt); const at = [G.P.a.pos, G.P.b.pos]; D.K.update(rdt, at, cams); D.K2.update(rdt, at, cams); D.film.tick(rdt); D.bips.update(rdt, { t: T, people: [G.P.a, G.P.b], cams }); },
+    D.guide.draw(rdt); D.lost.draw(rdt); for (const g of D.gk) g.tick(rdt); const at = [G.P.a.pos, G.P.b.pos]; D.K.update(rdt, at, cams); D.K2.update(rdt, at, cams); D.bips.update(rdt, { t: T, people: [G.P.a, G.P.b], cams }); },
   end(G) { if (G.data.film) G.data.film.stop(); },
 };
