@@ -36,7 +36,7 @@ const SEA = { weight: 0.42, high: 0.85, speed: 1.24, sink: 2.5, stroke: 3.3, str
 const NEAR = { A: 'E', E: 'I', I: 'E', O: 'U', U: 'O', B: 'P', P: 'B', C: 'K', K: 'C', G: 'J', J: 'G', S: 'C', M: 'N', N: 'M', T: 'D', D: 'T', F: 'V', V: 'F', W: 'V', L: 'R', R: 'L', H: 'N', Y: 'J' }, ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', WORDS = [0, 4, 6];   // (the steps in which there are words)
 
 export default {
-  id: 'l5', name: 'BUBBLE OCEAN', room: 'space', sky: ['sea', { turn: 180 }], area: { x: -40, z: -26, w: 80, d: 300 }, time: 540, stars: [650, 1100, 1450], how: 'The reef has lost its song! Spell five words: {b} blows bubbles, {a} throws the net of light.',
+  id: 'l5', name: 'BUBBLE OCEAN', room: 'space', sky: ['sea', { turn: 180 }], area: { x: -40, z: -26, w: 80, d: 300 }, time: 540, stars: [650, 1100, 1450], how: 'The reef has lost its song! Build what you hear: {b} blows bubbles, {a} throws the net of light.',
   // the first visit: who you are, what you do (shared/future/firstpage.js)
   pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l5-1.jpg', say: 'Catch the word!' }, { img: '/tinyteam2/pics/l5-2.jpg', say: 'Wake the whale!' }],
   joke: { a: 'bubble', b: 'fish' },   // (what he does while he waits: shared/future/jokes.js)
