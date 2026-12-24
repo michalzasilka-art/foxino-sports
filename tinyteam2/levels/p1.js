@@ -1,6 +1,6 @@
 // TINY TEAM 2 · planet 1 · SPACE DINER (Coder 1, 23 Dec 2026). The orders of BREAKFAST RUSH in a new place with ONE idea: FOOD WITHOUT WEIGHT.
-// Food floats. Whoever lets go of it THROWS it: it glides to the tray, into the partner's hands, onto a belt, or it stops and hangs in the air. Foxino's GRAB GLOVE pulls food to him and him to handles.
-// Rob's SPRING PAD throws both of them up one floor. One reads the order, the other one sees what is in the dark capsules: they must talk; the roles change with every order.
+// Food floats. Whoever lets go of it THROWS it: it glides to the tray, into the partner's hands, onto a belt, or it stops and hangs in the air. {a}'s GRAB GLOVE pulls food to him and him to handles.
+// {b}'s SPRING PAD throws both of them up one floor. One reads the order, the other one sees what is in the dark capsules: they must talk; the roles change with every order.
 // Four orders: the hall (safe), then always something from behind a new word gate (shelves, belt, kitchen). Then THE GREAT MOMENT: the roof opens, weight goes away, one wide picture, both catch what the card says.
 // The place is in diner.js (grey boxes now, the kit later), the lost Bips in lost.js, the ending in ends.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
@@ -124,7 +124,7 @@ export default {
     if (who === 'b') { for (const k of [2.4, 1.6, 1, 0.05]) { const x = p.pos.x + Math.sin(p.yaw) * k, z = p.pos.z + Math.cos(p.yaw) * k, f = G.W.floor(x, p.pos.y + 0.7, z, -0.3); if (!f || Math.abs(f.y - p.pos.y) > 0.6 || f.s.path || f.s.kind === 'ramp') continue; if (G.W.ray({ x: p.pos.x, y: p.pos.y + 0.9, z: p.pos.z }, { x: Math.sin(p.yaw), y: 0, z: Math.cos(p.yaw) }, k, 0.2) < k - 0.1) continue;   /* (right at a wall: under his own feet) */ G.emit('pad', { x: r2(x), y: r2(f.y), z: r2(z) }); return; } G.say('b', 'No place for the pad here'); return; }
     const t = this.target(G); if (!t) { G.act('a', 'throw'); G.say('a', 'Nothing to pull here', 900); return; } G.emit('glove', t.it ? { id: t.it.id } : t.h != null ? { h: t.h } : { w: 'b' });
   },
-  // what the glove would catch now: food, a handle, or Rob when Foxino stands higher
+  // what the glove would catch now: food, a handle, or {b} when {a} stands higher
   target(G) {
     const D = G.data, p = G.P.a, fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let b = null, bs = 1e9; if (p.out || D.busy || D.fin) return null;
     const look = (q, r, more = 0) => { const dx = q.x - p.pos.x, dy = q.y - p.pos.y, dz = q.z - p.pos.z, d = Math.hypot(dx, dz), up = r.h != null && d < 2.2; if ((d < 1.4 && !up) || d > REACH) return; const c = up ? 1 : (dx * fx + dz * fz) / d; if (c < 0.74) return; const s = d * 0.45 + Math.acos(Math.min(1, c)) * 9 + more; if (s >= bs) return; const L = Math.hypot(dx, dy, dz); if (G.W.ray({ x: p.pos.x, y: p.pos.y + 1.1, z: p.pos.z }, { x: dx / L, y: (dy - 0.6) / L, z: dz / L }, L, 0.02) < L - 1.3) return; bs = s; b = { ...r, pos: q }; };

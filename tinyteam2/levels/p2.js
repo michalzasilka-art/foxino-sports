@@ -1,7 +1,7 @@
 // TINY TEAM 2 · planet 2 · HOT & COLD (Coder 4, 23 Dec 2026). The rules and words of today's level 2 (opposites) in a new place with ONE idea: EACH ONE CAN ONLY HELP THE OTHER, ACROSS THE ZIP.
-// The planet has come open along a giant zip; it is the line between the two halves of the screen. Foxino walks on the hot side, Rob on the cold one. The sun ray melts, lights and boils what lies on Rob's side, the frost ray
-// freezes what lies on Foxino's side. Every solved task closes the zip a piece further: both must hold the handles at the same time.
-//   shown   the slider's handles: one is frozen, one is red-hot      used     lava before Foxino, ice before Rob, two geysers
+// The planet has come open along a giant zip; it is the line between the two halves of the screen. {a} walks on the hot side, {b} on the cold one. The sun ray melts, lights and boils what lies on {b}'s side, the frost ray
+// freezes what lies on {a}'s side. Every solved task closes the zip a piece further: both must hold the handles at the same time.
+//   shown   the slider's handles: one is frozen, one is red-hot      used     lava before {a}, ice before {b}, two geysers
 //   turned  the raft: warm air goes up, cold air goes down           mixed    the race down the frozen waterfall: he runs and helps the other lane at the same time      over  the zip closes, one picture
 // The place is in zipland.js, the test player in tests/bot-p2.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
@@ -44,7 +44,7 @@ export default {
     G.on('do', ({ id }) => { const t = D.tg[id]; if (!t) return; const n = +id.slice(-1);
       if (id === 'ga' || id === 'gb') { const w = id[1]; if (D.grip[w]) return; D.grip[w] = true; G.points(20, t); G.snd.play('star', 1); G.say(w, id === 'ga' ? 'Not hot now. Thank you!' : 'Not cold now. Thank you!', 1700); if (D.life) { D.life.cloud(t.x, 0.9, t.z, id === 'ga', 8, 0.9); D.life.cheer(); } if (D.grip.a && D.grip.b) { D.ready = true; G.snd.play('found', 1); } }
       else if (id === 'pool') { if (again(t)) { G.snd.play('star', 0); G.say('ab', 'The lava is cold!', 1400); if (D.life) { for (let i = 0; i < 6; i++) D.life.cloud(P0.pool.x + 3.6 * Math.cos(i), 0.3, P0.pool.z + 3 * Math.sin(i), true, 3, 1.4); D.life.cheer(); } } }
-      else if (/^wall/.test(id)) { const q = D.walls[n]; if (q.gone) return; q.gone = true; G.free(q.m); G.points(20, t); G.snd.play('splash'); if (D.life) { for (let i = 0; i < 5; i++) D.life.cloud(P0.walls[n].x - 4 + i * 2, 0.5, P0.walls[n].z, false, 3, 1.3); D.life.cheer(); } G.say('b', 'Thank you, Foxino!', 1300); }
+      else if (/^wall/.test(id)) { const q = D.walls[n]; if (q.gone) return; q.gone = true; G.free(q.m); G.points(20, t); G.snd.play('splash'); if (D.life) { for (let i = 0; i < 5; i++) D.life.cloud(P0.walls[n].x - 4 + i * 2, 0.5, P0.walls[n].z, false, 3, 1.3); D.life.cheer(); } G.say('b', 'Thank you, {a}!', 1300); }
       else if (id === 'jet') { if (again(t)) { G.snd.play('splash'); G.say('ab', 'Hot water goes up!', 1500); } }
       else if (id === 'stairs') { if (again(t)) { t.from = G.T; G.snd.play('star', 0); G.say('ab', 'Stairs of ice!', 1500); } }
       else if (/^block/.test(id)) { const q = D.blocks[n]; if (q.open) return; q.open = true; q.at = G.T; if (!q.hit) { G.points(20, t); G.say(q.w, 'Thank you!', 800); } G.snd.play(q.w === 'b' ? 'splash' : 'star', 2); if (D.life) D.life.cloud(q.x, q.y + 0.6, q.z, q.w === 'a', 7, 1.1, 1.4, 1.4); } });
@@ -74,7 +74,7 @@ export default {
     // ---------- the word gates (all doors in one colour: a red door under the word "cold" would teach the wrong thing)
     P0.gates.forEach((q, i) => { const o = { ...q, near: 7, points: [100, 40], neutral: true, color: 0x7a86a8, wallColor: 0xd8deea }; if (D.kit) { const g = kitGate(G, D.K, o); D['k' + i] = g; D.g.push(g.T); } else D.g.push(G.gate(o)); });
 
-    // ---------- the raft: Foxino's warm air lifts it, Rob's cold air brings it down
+    // ---------- the raft: {a}'s warm air lifts it, {b}'s cold air brings it down
     const R = D.raft; Object.assign(R, { f: F2, vf: 0, n: 0, sent: -9, wait: 0 }); const hoop = [6, 3].map((n) => new THREE.TorusGeometry(3.6, 0.13, n, 32)); D.rings = P0.rings.map((z, i) => { const y = [7.2, 4.2, 6.6, 3.9, 6.2][i] + G.rnd(-0.4, 0.4), m = new THREE.Mesh(hoop[0], G.mat('glow', { color: WAY, own: true })); m.position.set(zip.line(z), y + 1.5, z); m.scale.set(1.05, 0.62, 1); m.userData.noCast = true; m.name = 'hoop'; G.add(m); (D.lod = D.lod || []).push({ x: m.position.x, z, far: false, set(v) { m.geometry = hoop[v ? 1 : 0]; } }); return { m, y, z, k: 0 }; });
     G.on('raft', () => { if (R.on || R.done) return; R.on = true; G.snd.play('found', 2); G.big('UP AND DOWN!', 'Hot air goes up. Cold air goes down.', 1500); });
     G.on('hoop', ({ i, ok }) => { const q = D.rings[i]; q.hit = ok ? 1 : -1; if (ok) { R.n++; G.points(20, { x: q.m.position.x, y: q.y + 2.5, z: q.z }); G.snd.play('bell'); } });
@@ -126,7 +126,7 @@ export default {
       if (!b) continue; D.aim[w] = b; b.k = Math.min(1, b.k + dt / b.secs); if (!run && G.mine(w) && Math.hypot(p.want.x, p.want.z) < 0.1) { let e = Math.atan2(b.x - p.pos.x, b.z - p.pos.z) - p.yaw; while (e > PI) e -= 2 * PI; while (e < -PI) e += 2 * PI; p.yaw += cl(e, -5 * dt, 5 * dt); } if (b.k >= 1 && G.mine(w) && T - b.sent > 1) { b.sent = T; G.emit('do', { id: b.id }); } }
     if (R.on) { D.aim.a = D.on.a ? { x: R.x, y: R.y + 1, z: R.z, free: true } : null; D.aim.b = D.on.b ? { x: R.x, y: R.y + 1, z: R.z, free: true } : null; }
 
-    // ---------- lava, the geyser under Rob, the stairs of ice
+    // ---------- lava, the geyser under {b}, the stairs of ice
     const cold = D.tg.pool.until > T, jet = D.tg.jet.until > T, st = D.tg.stairs, up = st.until > T; D.steps.forEach((m, i) => { const on = up && T > (st.from || 0) + i * 0.16; if (m.solid.solid !== on) m.solid.solid = on; m.visible = on; });
     for (const w of WHO) { const p = P[w]; if (!G.mine(w)) continue; const q = P0.pool, e = Math.abs((p.pos.x - q.x) / q.rx) ** 2.6 + Math.abs((p.pos.z - q.z) / q.rz) ** 2.6; if (!cold && e < 1 && p.pos.y < 0.12 && p.vel.y <= 0 && !p.out && !p.pull && T - (p.hotT || -9) > 0.7) { p.hotT = T; G.emit('ouch', { w, z: p.pos.z }); }
       const j = P0.jet, inn = jet && !p.out && Math.hypot(p.pos.x - j.x, p.pos.z - j.z) < j.r + 0.15 && p.pos.y > F1 - 0.4 && p.pos.y < F2 + 1.6; if (!R.on) p.lift = inn ? 2.6 + cl((F2 + 0.9 - p.pos.y) * 2.5, -2, 3.8) : 0; }
@@ -165,9 +165,9 @@ export default {
     const D = G.data, Q = D.race, R = D.raft, far = (w) => G.P[w].pos.z, low = (w) => G.P[w].pos.y < 4.7 && far(w) < 57.5, key = D.go ? 'go' : D.over ? 'over' : D.step + '|' + D.pi + '|' + (D.ready ? 1 : 0) + (D.grip.a ? 1 : 0) + (D.grip.b ? 1 : 0) + (D.tg.wall0.when() ? 1 : 0) + (D.tg.wall1.when() ? 1 : 0) + D.talk.map((k) => k.state[0]).join('') + (D.g[0].open ? 1 : 0) + (R.on ? 1 : R.done ? 2 : 0) + Q.state[0] + (D.step === 2 && low('a') ? 1 : 0) + (D.step === 2 && low('b') ? 1 : 0) + (D.step === 1 && far('a') > 25 ? 1 : 0); if (key === D.said.step) return; D.said.step = key; const say = (a, b, tag = '') => { G.tell('a', a, { tag }); G.tell('b', b, { tag }); };
     if (D.go || D.over || Q.state === 'count' || Q.state === 'run') return say(null, null); if (D.talk.some((k) => k.state === 'ask')) return say(null, null);
     if (D.ready) return say('Take the handle!', 'Take the handle!', 'BOTH TOGETHER');
-    if (D.step === 0) return say(D.grip.b ? null : "Rob's handle is too cold. <b>Melt the ice!</b>", D.grip.a ? null : "Foxino's handle is too hot. <b>Make it cold!</b>", 'HOLD THE RAY');
-    if (D.step === 1) return say(D.tg.wall0.when() || D.tg.wall1.when() ? "<b>Melt the ice</b> on Rob's side!" : null, far('a') > 25 ? null : "<b>Freeze the lava</b> on Foxino's side!", 'HELP ACROSS THE ZIP');
-    if (D.step === 2 && !R.on && !R.done && (low('a') || low('b'))) return say(low('b') ? '<b>Heat the water</b> under Rob!' : null, low('a') ? '<b>Freeze the steam</b> for Foxino!' : null, 'HELP ACROSS THE ZIP'); if (D.step === 2 && !D.g[0].open) return say(null, null);
+    if (D.step === 0) return say(D.grip.b ? null : "{b}'s handle is too cold. <b>Melt the ice!</b>", D.grip.a ? null : "{a}'s handle is too hot. <b>Make it cold!</b>", 'HOLD THE RAY');
+    if (D.step === 1) return say(D.tg.wall0.when() || D.tg.wall1.when() ? "<b>Melt the ice</b> on {b}'s side!" : null, far('a') > 25 ? null : "<b>Freeze the lava</b> on {a}'s side!", 'HELP ACROSS THE ZIP');
+    if (D.step === 2 && !R.on && !R.done && (low('a') || low('b'))) return say(low('b') ? '<b>Heat the water</b> under {b}!' : null, low('a') ? '<b>Freeze the steam</b> for {a}!' : null, 'HELP ACROSS THE ZIP'); if (D.step === 2 && !D.g[0].open) return say(null, null);
     if (D.step === 2 && !R.done) return R.on ? say('Hot air goes <b>up</b>. Hold the ray!', 'Cold air goes <b>down</b>. Hold the ray!', 'FLY THROUGH THE RINGS') : say('Go on the raft!', 'Go on the raft!', 'BOTH TOGETHER');
     if (D.step === 3) return say('Go to the start!', 'Go to the start!', 'THE RACE'); return say(null, null);
   },

@@ -1,5 +1,5 @@
 // TINY TEAM · level 4, TOY TRAIN (Coder 3, 23 Dec 2026): the children's room at night. An old brass night train with lit windows brings four waggons home. Both ride on it all the time.
-// Foxino sits on the boiler and sets the switches (stick left / right, or his button = the next way), Rob stands in the cab: stick ahead = faster, button = brake, grab = whistle.
+// {a} sits on the boiler and sets the switches (stick left / right, or his button = the next way), {b} stands in the cab: stick ahead = faster, button = brake, grab = whistle.
 // Words: before a fork one reads what the last waggon is full of (ANIMALS), the other one sees the pictures at the ways (a bird, a cat, a cow …). Only together they find the way. Without a way the train stops in front of the fork and waits.
 //        A fork with tunnels asks a sentence of the packages, and there are two word gates on foot (at the start and at the stop halfway).
 // The line is one function of z: x(z) = how far the way he took lies to the side, y(z) = the bridge. Where the train is = one formula of G.T, changed only by events of the host, so it is the same on both devices.
@@ -30,7 +30,7 @@ const KIN = { food: 1, fruit: 1, drinks: 1, toys: 2, transport: 2, tools: 3, sch
 function sorting(R, ways, used) { const all = R.shuffle(Object.keys(THEMES)), t = all.find((k) => !used.includes(k)), L = [t]; for (const k of all) if (L.length < ways && !L.some((q) => q === k || (KIN[q] && KIN[q] === KIN[k]))) L.push(k); const W = R.shuffle(L).map((k) => ({ theme: k, words: R.some(THEMES[k], 3) })); return { theme: t, ways: W, right: W.findIndex((w) => w.theme === t) }; }
 
 export default {
-  id: 'l4', name: 'TOY TRAIN', room: 'kids', time: 330, stars: [600, 950, 1250], how: 'Foxino sets the switch, Rob drives. Talk: which way must the wagon go?',
+  id: 'l4', name: 'TOY TRAIN', room: 'kids', time: 330, stars: [600, 950, 1250], how: '{a} sets the switch, {b} drives. Talk: which way must the wagon go?',
   area: { x: -26, z: -26, w: 52, d: WALL + 30 }, light: { moon: [-0.4, 0.34, -0.85], dip: 0.1 },
   powers: { a: { id: 'switch', name: 'SWITCH', icon: svg('M12 21v-7M12 14c0-4-6-3-6-9M12 14c0-4 6-3 6-9M3 8l3-4 3 4M15 8l3-4 3 4') }, b: { id: 'brake', name: 'BRAKE', icon: svg('M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM8 8.500l7 7M4 3L2 6M20 3l2 3') } },
   at: { a: { x: 1.2, z: -3 }, b: { x: -1.2, z: -3 }, yaw: 0 },
@@ -71,7 +71,7 @@ export default {
   },
 
   // from GO on: one has the sentence, the other one knows the place (until the first word gate asks)
-  start(G) { G.tell('a', 'Say to Rob: “Go to the <b>train</b>!”', { tag: 'YOU HAVE THE WORDS' }); G.tell('b', 'The <b>train</b> is behind the <b>doors</b>.', { tag: 'SHOW FOXINO THE WAY' }); G.data.first = 1; G.data.K.snd('whistle', 0.5); G.data.f.forEach((f) => G.data.rune(f)); },
+  start(G) { G.tell('a', 'Say to {b}: “Go to the <b>train</b>!”', { tag: 'YOU HAVE THE WORDS' }); G.tell('b', 'The <b>train</b> is behind the <b>doors</b>.', { tag: 'SHOW {A} THE WAY' }); G.data.first = 1; G.data.K.snd('whistle', 0.5); G.data.f.forEach((f) => G.data.rune(f)); },
   power(G, who, on) { const D = G.data; D.press[who] = on; if (on && D.ride && who === 'a' && G.mine('a')) { const f = open(G, D); if (f) { const n = f.ways; for (let k = 1; k <= n; k++) { const w = ((f.way ?? -1) + k) % n; if (!f.shut[w]) { G.emit('way', { i: f.i, w }); break; } } } } },
   grab(G, who) { const D = G.data; if (!D.ride) return false; if (who === 'b' || G.mode === 'solo') { if (G.T - (D.blew ?? -9) > 0.7) { D.blew = G.T; const z = D.F.z(G.T); G.emit('whistle', { w: who, s: D.sheep.findIndex((q) => !q.gone && q.z - z > 0 && q.z - z < 34) }); } } else G.act('a', 'use'); return true; },
 

@@ -85,17 +85,17 @@ function shapes(root, kindOf) {
 
 export function makeBips({ scene, W = null, low = false, old = indoors(), model = MODEL, max = MAX, near: dNear = 4, mid: dMid = low ? 8 : 13, many = low ? 1 : 2, cull = true, lenses = 2 } = {}) {
   const LOOK = old ? OLD : NEW;   // many = at most so many of them in the finest shape at once before one lens; cull: false = they are drawn also where the lens did not look when update() was called (tests that move the lens)
-  const ROOT = new THREE.Group(); ROOT.name = 'bips'; scene.add(ROOT); const mat = dress(LOOK.material('shell', { mixed: true, vertexColors: true, own: 1, keep: 1, self: old ? 1.25 : 1, ...(old ? {} : { glow: 1.35 }) })), dep = dress(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), true), PACK = [], L = [], HALF = [], CAMS = [], FR = new THREE.Frustum(), FM = new THREE.Matrix4(), BS = new THREE.Sphere(); let SHAPE = null, SHADE = null, T = 0, NO = 0;
+  const ROOT = new THREE.Group(); ROOT.name = 'bips'; scene.add(ROOT); const mat = dress(LOOK.material('shell', { mixed: true, vertexColors: true, own: 1, keep: 1, self: old ? 1.25 : 1, ...(old ? {} : { glow: 1.35 }) })), dep = dress(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), true), PACK = [], L = [], HALF = [], CAMS = [], FR = new THREE.Frustum(), FM = new THREE.Matrix4(), BS = new THREE.Sphere(); const SHADE = []; let SHAPE = null, T = 0, NO = 0;
   const half = (i) => ({ i, S: [0, 1].map((l) => Object.fromEntries(Object.entries(SHAPE[l]).map(([k, g]) => [k, pack(g, i)]))), far: pack(SHAPE.far, i), close: 0 });
-  // every lens has its own set (HALF): what it does not see is not drawn there, near and far are counted from this lens; the shadow is thrown by the coarse shape alone (SHADE)
+  // every lens has its own set (HALF): what it does not see is not drawn there, near and far are counted from this lens; the shadow is thrown by the coarse shape alone (SHADE, one for every lens: far apart every half has its own picture of the sun, close together the first one serves both)
   const pack = (g0, own) => {
     const g = new THREE.InstancedBufferGeometry(), p = { g, n: 0, a: [] }; for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); g.setIndex(g0.index); for (const k of 'ABCDEFG') { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('i' + k, a); p.a.push(a); } g.instanceCount = 1; p.a[1].array[2] = 1;   /* (the first picture draws one of size zero of each: the warm-up) */
     const m = new THREE.Mesh(g, mat); m.customDepthMaterial = dep; m.frustumCulled = false; m.receiveShadow = false; m.raycast = () => {}; m.castShadow = own < 0; m.userData.sh = 1;   /* (sports/look.js switches shadows on for every mesh once, unless it says sh = 1) */ ROOT.add(m); p.m = m; PACK.push(p);
-    if (own < 0) { m.onBeforeRender = () => { g.instanceCount = p.warm ? 1 : 0; }; m.onBeforeShadow = () => { g.instanceCount = p.n; }; m.onAfterShadow = () => { g.instanceCount = 0; }; } else m.onBeforeRender = (r, sc, cam) => { g.instanceCount = whose(cam) === own ? (p.warm ? Math.max(1, p.n) : p.n) : 0; };
+    if (own < 0) { m.onBeforeRender = () => { g.instanceCount = p.warm ? 1 : 0; }; m.onBeforeShadow = (r, o, cam) => { g.instanceCount = whose(cam) === -1 - own ? p.n : 0; }; m.onAfterShadow = () => { g.instanceCount = 0; }; } else m.onBeforeRender = (r, sc, cam) => { g.instanceCount = whose(cam) === own ? (p.warm ? Math.max(1, p.n) : p.n) : 0; };
     return p;
   };
   const whose = (cam) => { const i = CAMS.indexOf(cam); return i < 0 ? 0 : Math.min(i, HALF.length - 1); };
-  function wear(root) { for (const p of PACK) { p.m.removeFromParent(); p.g.dispose(); } PACK.length = HALF.length = 0; SHAPE = shapes(root, LOOK.kindOf); if (SHAPE.armL && SHAPE.armR) { SHO.l.copy(SHAPE.armL); SHO.r.copy(SHAPE.armR); } SHADE = pack(SHAPE.far, -1); for (let i = 0; i < lenses; i++) HALF.push(half(i)); B.shape = [SHAPE[0].main.tris, SHAPE[1].main.tris, SHAPE.farTris]; }
+  function wear(root) { for (const p of PACK) { p.m.removeFromParent(); p.g.dispose(); } PACK.length = HALF.length = 0; SHAPE = shapes(root, LOOK.kindOf); if (SHAPE.armL && SHAPE.armR) { SHO.l.copy(SHAPE.armL); SHO.r.copy(SHAPE.armR); } SHADE.length = 0; for (let i = 0; i < Math.max(1, lenses); i++) { SHADE.push(pack(SHAPE.far, -1 - i)); HALF.push(half(i)); } B.shape = [SHAPE[0].main.tris, SHAPE[1].main.tris, SHAPE.farTris]; }
 
   // ---------- small things they use: drawn from plain shapes, eight of each at most
   const NIL = new THREE.Matrix4().makeScale(0, 0, 0), PROP = {}, propM = LOOK.material(old ? 'matt' : 'soft', { vertexColors: true, own: 1, self: old ? 1.2 : 1, keep: 1 }), mm = new THREE.Matrix4(), mq = new THREE.Quaternion(), ms = V(1, 1, 1), me = new THREE.Euler(0, 0, 0, 'YXZ'), mv = V();
@@ -245,17 +245,17 @@ export function makeBips({ scene, W = null, low = false, old = indoors(), model 
   };
   const playing = () => { const S = typeof window !== 'undefined' && window.TT && window.TT.S; return !S || S.phase === 'play'; };
   function draw(cams) {
-    const n = cams ? Math.min(cams.length, lenses) : 0, shy = playing(); CAMS.length = 0; for (let i = 0; i < n; i++) CAMS.push(cams[i]); for (const p of PACK) p.n = 0;
+    const n = cams ? Math.min(cams.length, lenses) : 0, shy = playing(), full = NEW.full(), most = full ? 0 : many, dm = dMid * (full ? 0.5 : 1); CAMS.length = 0; for (let i = 0; i < n; i++) CAMS.push(cams[i]); for (const p of PACK) p.n = 0;
     for (let i = 0; i < Math.max(1, n); i++) {
       const h = HALF[i], cam = CAMS[i]; if (cam) { cam.updateWorldMatrix(true, false); cp.setFromMatrixPosition(cam.matrixWorld); FR.setFromProjectionMatrix(FM.multiplyMatrices(cam.projectionMatrix, FM2.copy(cam.matrixWorld).invert())); }
       let close = 0; for (const b of L) if (b.lod[i] === 0 && !b.hidden) close++;
       for (const b of L) {
         if (b.hidden || b.size < 0.02) continue; let d = 9; if (cam) { d = Math.hypot(cp.x - b.x, cp.y - b.y - 0.25 * b.size, cp.z - b.z); if (cull && !FR.intersectsSphere(BS.set(hp.set(b.x, b.y + 0.27 * b.size, b.z), 0.45 * b.size + 0.35))) { if (b.lod[i] === 0) { b.lod[i] = 1; close--; } continue; } } d /= Math.max(1, b.size);
-        const was = b.lod[i], l = d < (low ? dNear * 0.5 : dNear) * (was === 0 ? 1.1 : 1) && (was === 0 ? close <= many : close < many) ? 0 : d < dMid * (was === 1 ? 1.1 : 1) ? 1 : 2; if (l === 0 && was !== 0) close++; else if (l !== 0 && was === 0) close--; b.lod[i] = l;
+        const was = b.lod[i], l = d < (low ? dNear * 0.5 : dNear) * (was === 0 ? 1.1 : 1) && (was === 0 ? close <= most : close < most) ? 0 : d < dm * (was === 1 ? 1.1 : 1) ? 1 : 2; if (l === 0 && was !== 0) close++; else if (l !== 0 && was === 0) close--; b.lod[i] = l;
         const eye = shy && b.shy ? 2.2 + 0.2 * b.size : 0; if (l === 2) fill(h.far, b, eye); else { const S = h.S[l]; fill(S.main, b, eye); const t = S[b.top] || S.top_lamp; if (t) fill(t, b, eye); }
       }
     }
-    for (const b of L) if (!b.hidden && b.size >= 0.02) fill(SHADE, b, 0);
+    { const r = full ? 8 : 18, P = B.people || [], apart = n > 1 && P.length > 1 && P[0].pos.distanceTo(P[1].pos) > 14.5, by = (p, b) => Math.abs(p.pos.x - b.x) < r && Math.abs(p.pos.z - b.z) < r; for (const b of L) if (!b.hidden && b.size >= 0.02) { if (apart) SHADE.forEach((s, i) => { if (P[i] && by(P[i], b)) fill(s, b, 0); }); else if (!P.length || P.some((p) => by(p, b))) fill(SHADE[0], b, 0); } }   // (no shadow where the sun's picture does not reach; near the players only when the picture is full)
     for (const p of PACK) { p.warm = !p.seen || !!B.warm; p.seen = true; if (!p.n) p.a[1].array[3] = 0; p.m.visible = p.n > 0 || p.warm; if (p.m.visible) for (const a of p.a) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(1, p.n) * 4); a.needsUpdate = true; } }
     for (const k in PROP) { const m = PROP[k], any = m.count > 0, first = !m.userData.seen; m.userData.seen = true; if (!any) { m.count = 1; m.setMatrixAt(0, NIL); } m.visible = any || first || !!B.warm; m.instanceMatrix.needsUpdate = any || first; }
   }

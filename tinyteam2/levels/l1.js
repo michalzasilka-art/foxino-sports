@@ -1,6 +1,6 @@
 // TINY TEAM · level 1 · BREAKFAST RUSH (Coder 2, 23 Dec 2026). The kitchen worktop beside the sink. The toys are hungry: a teddy bear, a duck … come to the tray, one after the other, with an order.
 // One player reads the order ("a cup, a spoon and two eggs"), but for him every thing stands under a silver lid. The other one sees what the things are. So they must talk. The roles change with every order.
-// Four corners: the middle (free), and behind three word gates the BOOKS (too high: Rob puts down his spring, Foxino jumps), the SINK (things on floating sponges: Foxino pulls them with his rope) and the
+// Four corners: the middle (free), and behind three word gates the BOOKS (too high: {b} puts down his spring, {a} jumps), the SINK (things on floating sponges: {a} pulls them with his rope) and the
 // CAKE STAND (turns; the milk and the bread there are heavy, both must carry them). Every new order wants something from behind the next gate.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { part, sizeOf } from '../parts.js?v=7';
@@ -103,7 +103,7 @@ export default {
     if (who === 'b') { let x = p.pos.x + Math.sin(p.yaw) * 1.15, z = p.pos.z + Math.cos(p.yaw) * 1.15; const f = G.W.floor(x, p.pos.y + 0.9, z, 0.1); if (!f || Math.abs(f.y - p.pos.y) > 1 || f.s.path) { G.say('b', 'No place for the spring here'); return; } G.emit('spring', { x: +x.toFixed(2), y: +f.y.toFixed(2), z: +z.toFixed(2) }); return; }
     const t = this.target(G); if (!t) { G.act('a', 'throw'); G.say('a', 'Nothing to pull here', 900); return; } G.emit('rope', t.it ? { id: t.it.id } : { w: 'b' });
   },
-  // what Foxino's rope would catch now: the thing in front of him that is nearest to his line; when he stands high, also Rob
+  // what {a}'s rope would catch now: the thing in front of him that is nearest to his line; when he stands high, also {b}
   target(G) {
     const D = G.data, p = G.P.a, fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let b = null, bs = 1e9; if (p.out || D.busy) return null;
     const look = (q, it, w, more = 0) => { const dx = q.x - p.pos.x, dy = q.y - p.pos.y, dz = q.z - p.pos.z, d = Math.hypot(dx, dz); if (d < 1.9 || d > REACH) return; const c = (dx * fx + dz * fz) / d; if (c < 0.74) return; const s = d * 0.45 + Math.acos(Math.min(1, c)) * 9 + more; if (s >= bs) return; const L = Math.hypot(dx, dy, dz); if (G.W.ray({ x: p.pos.x, y: p.pos.y + 1.1, z: p.pos.z }, { x: dx / L, y: (dy - 0.6) / L, z: dz / L }, L, 0.02) < L - 1.3) return; bs = s; b = { it, w, pos: q }; };
@@ -111,8 +111,8 @@ export default {
   },
   update(G, dt) {
     const D = G.data; if (D.need && !D.shown && G.T - D.t0 > 16) { D.shown = true; this.cards(G); }   // (after a while the words get their pictures)
-    if (D.spring) for (const w of ['a', 'b']) { const p = G.P[w], s = D.spring; if (!G.mine(w) || !p.ground || G.T - (D.last || 0) < 0.5 || Math.hypot(p.pos.x - s.x, p.pos.z - s.z) > 0.62 || Math.abs(p.pos.y - s.y) > 0.7) continue; D.last = G.T; if (w === 'a') G.emit('boing', { w }); else if (!D.told) { D.told = true; G.say('b', 'The spring is for Foxino!'); } }
-    for (const w of ['a', 'b']) if (G.moves(w) && !D['h' + w]) { const p = G.P[w].pos; if (w === 'b' && p.x > 9 && p.z < 10) { D.hb = true; G.say('b', 'Put down a SPRING for Foxino!', 2400); } if (w === 'a' && p.x < -8.6) { D.ha = true; G.say('a', 'Pull things with your ROPE!', 2400); } }
+    if (D.spring) for (const w of ['a', 'b']) { const p = G.P[w], s = D.spring; if (!G.mine(w) || !p.ground || G.T - (D.last || 0) < 0.5 || Math.hypot(p.pos.x - s.x, p.pos.z - s.z) > 0.62 || Math.abs(p.pos.y - s.y) > 0.7) continue; D.last = G.T; if (w === 'a') G.emit('boing', { w }); else if (!D.told) { D.told = true; G.say('b', 'The spring is for {a}!'); } }
+    for (const w of ['a', 'b']) if (G.moves(w) && !D['h' + w]) { const p = G.P[w].pos; if (w === 'b' && p.x > 9 && p.z < 10) { D.hb = true; G.say('b', 'Put down a SPRING for {a}!', 2400); } if (w === 'a' && p.x < -8.6) { D.ha = true; G.say('a', 'Pull things with your ROPE!', 2400); } }
   },
   draw(G, rdt) {
     const D = G.data, t = (D.clock = (D.clock || 0) + rdt); D.ring.scale.setScalar(1 + 0.02 * Math.sin(t * 4)); D.water.position.y = -1.5 + 0.05 * Math.sin(t * 1.3);

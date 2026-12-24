@@ -3,7 +3,7 @@
 //   const T = FIG.thing('wheel' | 'lever' | 'key' | 'tray' | 'handle', 'a' | 'b' | colour)   -> { mesh, node, v, set(v) }   put T.mesh into the level (front = -z: he stands there and looks to +z); T.set(v) turns it (wheel: any angle, lever -0.38 .. 0.18, key -0.4 .. 0.4)
 //   FIG.a.both(T)       he steps in front of it and takes it with both hands; from now on hands, arms and body follow it wherever it goes and however it turns. The wheel: one hand after the other takes the next grip
 //   FIG.a.both(null)    he lets go         FIG.a.held = 0..1: how firmly he has it (above 0.9 he may turn it)
-//   the tray is for two: each of them takes the end he stands at. The handle: he hangs on it and swings; the engine puts him under it (p.pos about 1.2 m below for Foxino, 1.6 m for Rob) and says he is not on the ground
+//   the tray is for two: each of them takes the end he stands at. The handle: he hangs on it and swings; the engine puts him under it (p.pos about 1.6 m below, 1.2 m for a body with Foxino's hands) and says he is not on the ground
 //   call it on both devices in the same way (from the state of the level); nothing goes over the net
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { pose, wrap, REST } from './acting.js?v=1';
@@ -11,7 +11,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THR
 const HANG = pose({ FL: [0.16, -0.8, 0.22, 30], FR: [0.14, -0.92, -0.06, 40] }), OPEN = pose({ g: 0.12 }), REGRIP = 0.2, LIM = 0.6;
 
 export function bothHands(f, s, J) {
-  const who = f.who, fox = who === 'a', A = f.A, B = f.F.bones, HB = fox ? [B.LeftHand, B.RightHand] : [B.HandL, B.HandR], FG = [J.left[who].fingers, J.hold[who].fingers].map((l) => Object.entries(l).filter(([n]) => B[n]).map(([n, q]) => [B[n], new THREE.Quaternion().fromArray(q)])), P0 = {}, PM = {};
+  const who = f.F.hands || f.who, fox = f.F.kind === 'fox', A = f.A, B = f.F.bones, HB = fox ? [B.LeftHand, B.RightHand] : [B.HandL, B.HandR], FG = [J.left[who].fingers, J.hold[who].fingers].map((l) => Object.entries(l).filter(([n]) => B[n]).map(([n, q]) => [B[n], new THREE.Quaternion().fromArray(q)])), P0 = {}, PM = {};
   for (const n in J.touch) { P0[n] = pose(J.touch[n].pose); PM[n] = pose(J.touch[n].more || {}); }
   const pl = [V(), V()], qu = [Q(), Q()], pn = V(), qn = Q(), nq = Q(), rq = Q(), a = V(), b = V(), d = Q(), e = Q(), last = [null, null];
   const H = { on: false, w: 0, hang: false, at: V(), yaw: 0, body: V(), q: Q(), th: null, T: null };

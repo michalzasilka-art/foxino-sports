@@ -8,6 +8,7 @@
 //   back(true) = he is back, but his page is new: the host opens the level again for both (the guest waits until it does)
 // Quiet: nothing was heard for 2.5 s (tunnel, screen locked). He has 45 s to come back (a guest with a code dials again by himself), then the partner counts as lost and the game goes on ALONE.
 import { MP } from '/sports/mp.js?v=3';
+import { NAME } from './heroes.js?v=1';
 const Q = new URLSearchParams(location.search), LOCAL = Q.get('net') === 'local', LAG = +Q.get('mplag') || 0, LOSS = (+Q.get('mploss') || 0) / 100, PRE = 'fugio-tiny2-', WAIT = 45, QUIET = 2.5;   // (45: a phone that was reloaded on slow Wi-Fi needs up to 20 s; who does not want to wait presses ALONE)
 const none = () => {};
 
@@ -38,7 +39,7 @@ export function makeNet() {
   const wire = (c) => { c.on('data', (m) => { if (c === conn || (N.host && m && m.t === '_hi')) { if (N.host && c !== conn) { if (state === 'on' && performance.now() - last < 900 && N.sid && m.sid !== N.sid) { c.send({ t: '_full' }); setTimeout(() => c.close(), 300); return; } const old = conn; conn = c; try { if (old && old !== c) old.close(); } catch (e) { /* it was dead */ } } got(m); } }); c.on('close', () => { if (c === conn && state === 'on') { state = 'quiet'; since = performance.now(); N.on.quiet(); } }); };
   // the one who makes the room
   N.create = async (name, again) => {
-    N.close(true); N.name = name || 'Foxino'; N.host = true; const g = ++gen, any = () => String(Math.floor(100000 + Math.random() * 900000)); state = 'wait'; till = performance.now() + (again ? 40000 : 0); N.code = again || any();
+    N.close(true); N.name = name || NAME.a; N.host = true; const g = ++gen, any = () => String(Math.floor(100000 + Math.random() * 900000)); state = 'wait'; till = performance.now() + (again ? 40000 : 0); N.code = again || any();
     if (LOCAL) { N.kind = 'local'; N.code = (Q.get('code') || '111111'); local(); return N.code; }
     N.kind = 'peer'; try { await N.libs(); } catch (e) { state = 'off'; throw new Error('No internet connection.'); }
     return new Promise((res, rej) => { const go = () => { const p = new window.Peer(PRE + N.code); peer = p; p.on('open', () => res(N.code)); p.on('connection', wire); p.on('disconnected', () => { if (peer === p && !p.destroyed) p.reconnect(); });
@@ -46,7 +47,7 @@ export function makeNet() {
   };
   // the one who comes in
   N.join = async (code, name, again) => {
-    N.close(true); till = performance.now() + (again ? 40000 : 0); N.name = name || 'Rob'; N.host = false; N.code = String(code).replace(/\D/g, ''); const g = ++gen; state = 'wait'; if (LOCAL) { N.kind = 'local'; local(); const say = () => { if (state === 'wait' && g === gen) { hello(); setTimeout(say, 400); } }; say(); return; }
+    N.close(true); till = performance.now() + (again ? 40000 : 0); N.name = name || NAME.b; N.host = false; N.code = String(code).replace(/\D/g, ''); const g = ++gen; state = 'wait'; if (LOCAL) { N.kind = 'local'; local(); const say = () => { if (state === 'wait' && g === gen) { hello(); setTimeout(say, 400); } }; say(); return; }
     N.kind = 'peer'; if (N.code.length !== 6) { state = 'off'; N.on.error("Type your friend's 6-number code."); return; } try { await N.libs(); } catch (e) { state = 'off'; N.on.error('No internet connection.'); return; }
     const p = new window.Peer(); peer = p; p.on('disconnected', () => { if (peer === p && !p.destroyed) p.reconnect(); }); p.on('error', (e) => { if (peer === p && conn && e.type === 'peer-unavailable') conn.dead = true; if (peer !== p || g !== gen || state !== 'wait') return; if (performance.now() < till) { if (e.type === 'peer-unavailable') setTimeout(() => { if (g === gen && state === 'wait') redial(); }, 1500); else if (p.destroyed) setTimeout(() => { if (g === gen && state === 'wait') { const t = till; N.join(code, name, true); till = t; } }, 1500); return; } N.on.error(e.type === 'peer-unavailable' ? "No room with this code. Check the code on your friend's screen." : 'Connection problem. Try again.'); N.close(true); }); p.on('open', () => { if (!conn) redial(); });
   };
