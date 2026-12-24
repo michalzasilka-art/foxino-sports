@@ -179,7 +179,7 @@ export default {
   dial(G) { const D = G.data, q = D.q, x = answers(q)[D.cur]; if (x) D.tag.set(q.rows ? { t: x.t } : itemOf(q, x), G.mode === 'solo' ? null : this.turner(G)); },
   next(G, d) { const D = G.data, n = answers(D.q).length; for (let k = 0, i = D.cur; k < n; k++) { i = (i + d + n) % n; if (!D.out.includes(i)) { D.cur = i; break; } } this.dial(G); },
   // a task for the ear is spoken where the question is (again with GRAB)
-  hear(G) { const D = G.data, q = D.q, S = STEPS[D.k] || {}, s = q && (q.rows ? q.rows[D.row].sound : (q.ask || {}).sound); if (!s || S.float) return false; if (live() && (S.pillow || G.mine(this.reader(G)))) show.say(s); return true; },
+  hear(G, tap) { const D = G.data, q = D.q, S = STEPS[D.k] || {}, s = q && (q.rows ? q.rows[D.row].sound : (q.ask || {}).sound); if (!s || S.float) return false; if (live() && (S.pillow || G.mine(this.reader(G)))) show.say(s, { tap }); return true; },
   // one hour more on his face
   strike(G, h = G.data.hour + 1, text = '') { const D = G.data; if (h <= D.hour) return; D.hour = h; D.hourT = D.skyT = G.T; D.him.set(h, 0); G.snd.play('bell'); G.big(text || `${h} / 12`, text ? `${h} / 12` : '', 1200); },
   // the whole task is right
@@ -245,7 +245,7 @@ export default {
     const D = G.data, S = STEPS[D.k] || {}; if (D.k < K0.hop || D.k > K0.jelly) return; const blow = w === 'b' && S.tickle; if (G.mode === 'solo' && blow) { if (on) D.on.b = !D.on.b; } else D.on[w] = on; G.pose(w, D.on[w] ? 'hold' : ''); if (!on || !G.mine(w) || G.T < D.next[w]) return;
     if (w === 'a' && S.hop) { const t = this.target(G); if (t) { D.next.a = G.T + 0.8; G.emit('foot', { i: t.up ? -1 : t.i, x: t.x, z: t.z }); return; } } const i = this.pool(G, w); if (i >= 0) { D.next[w] = G.T + 0.4; G.emit('puff', { j: i, s: w === 'a' ? 0 : 1 }); return; } if (!blow && G.sfx.click) G.sfx.click(); },
   cushion(G, w) { const D = G.data; if (!(STEPS[D.k] || {}).pillow || D.ph !== 'ask') return null; const p = G.P[w].pos; let b = null, best = 2; for (const c of D.C) if (c.on && c.down && !c.back) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < best) { best = d; b = c; } } return b; },
-  grab(G, w) { const D = G.data, S = STEPS[D.k]; if (!S || D.over) return false; if (S.words > 0 && D.words[S.words].grab(w)) return true; if (this.use(G, w)) return true; const c = this.cushion(G, w); if (c) { if (G.T > D.next[w]) { D.next[w] = G.T + 0.4; G.emit('back', { w, i: c.i }); } return true; } if (S.time != null && D.ph === 'ask' && (G.mode === 'solo' || w === this.reader(G)) && this.hear(G)) return true; return !!(S.float || S.bells); },
+  grab(G, w) { const D = G.data, S = STEPS[D.k]; if (!S || D.over) return false; if (S.words > 0 && D.words[S.words].grab(w)) return true; if (this.use(G, w)) return true; const c = this.cushion(G, w); if (c) { if (G.T > D.next[w]) { D.next[w] = G.T + 0.4; G.emit('back', { w, i: c.i }); } return true; } if (S.time != null && D.ph === 'ask' && (G.mode === 'solo' || w === this.reader(G)) && this.hear(G, true)) return true; return !!(S.float || S.bells); },
 
   update(G, dt) {
     const D = G.data, T = G.T, P = G.P, S = STEPS[D.k], him = D.him; if (!S) return; const mov = this.moving(G), bump = (w) => { if (T - D.bumped[w] < 1.6 || P[w].out) return; D.bumped[w] = T; G.emit('bump', { w }); }, deck = S.time != null && TIMES[S.time].at === 'deck';
