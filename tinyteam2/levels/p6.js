@@ -6,7 +6,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { action, ready } from '../words.js?v=8';
 import { place, load, COL, PLACES as P0, VERB, jellyBeat } from './workshop.js?v=1';
-import { makeLost } from '../lost.js?v=5';
+import { makeLost } from '../lost.js?v=6';
 import { plainLight } from '/shared/future/gatekit.js?v=1';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';

@@ -1,12 +1,12 @@
 // TINY TEAM · the list of the levels: file, stars it needs. Raise the ?v= of a level file whenever it changes. A file that is not there yet is left out (the map and the list show only what is there)
 // live: true = everybody sees it on fugio.co. The others only show on a local test server, or with ?all=1 (their files are not published). &live=1 on a local server = exactly what the public sees
 const ALL = [
-  { id: 'l1', file: './levels/p1.js?v=69', name: 'SPACE DINER', need: 0, live: true },
-  { id: 'l2', file: './levels/p2.js?v=4', name: 'HOT & COLD', need: 0, live: true },   // (23 Dec 2026, Michal: "publish first 2 levels": both are open from the start; the stars count from level 3 on)
+  { id: 'l1', file: './levels/p1.js?v=70', name: 'SPACE DINER', need: 0, live: true },
+  { id: 'l2', file: './levels/p2.js?v=5', name: 'HOT & COLD', need: 0, live: true },   // (23 Dec 2026, Michal: "publish first 2 levels": both are open from the start; the stars count from level 3 on)
   { id: 'l3', file: './levels/p3.js?v=1', name: 'CARGO MOON', need: 0, live: true },
   { id: 'l4', file: './levels/l4.js?v=11', name: 'TOY TRAIN', need: 5 },
   { id: 'l5', file: './levels/l5.js?v=7', name: 'DUCK BOAT', need: 7 },
-  { id: 'l6', file: './levels/p6.js?v=1', name: "GIANT'S WORKSHOP", need: 0, live: true },
+  { id: 'l6', file: './levels/p6.js?v=1', name: "GIANT'S WORKSHOP", need: 0 },
   { id: 'l7', file: './levels/l7.js?v=11', name: 'PAPER PLANE', need: 12 },
   { id: 'l8', file: './levels/l8.js?v=9', name: 'THE GRUMPY CLOCK', need: 14 },
   { id: 'test', file: './levels/test.js?v=2', name: 'TEST ROOM', need: 0, test: true },
