@@ -130,6 +130,7 @@ export function makeTeacher(G, o = {}) {
     need(w) { if (!w) { const i = lanes.findIndex((l) => l.need); if (i >= 0) lanes.splice(i, 1); return; } if (G.mode !== 'solo' || G.active === w || known().swap || Q.get('fast') === '1' || lanes.some((l) => !l.hint)) return; T.teach('solo', [{ ...SWAP(w), who: G.active }], () => know('swap')); lanes[lanes.length - 1].need = true; },
     learned() { know(o.id || 'game'); }, isNew,
     draw(rdt) {
+      for (const l of [...lanes]) if (l.w !== 'solo' && G.P[l.w].far) lanes.splice(lanes.indexOf(l), 1);   // (two devices: the other one is taught on the other device. His lane would never end here, and T.on would stay for ever)
       const S = G.S, over = !!(o.over && o.over()), shows = G.playing && !S.film && (over || !S.wide), show = shows && (over || !G.quiet), seen = { a: null, b: null }, V2 = (lost(rdt), shows && lanes.length) ? views() : []; if (shows) for (const l of [...lanes]) { if (!show && !l.hint) continue; if (l.w !== 'solo' && !G.moves(l.w)) continue; const q = lane(l, Math.min(rdt, 0.1)); if (q) seen[q.w] = q; }
       T.on = lanes.some((l) => !l.hint); set('a', 'body', T.on && show, (v) => document.body.classList.toggle('tc-on', v)); let litStick = false;
       for (const w of ['a', 'b']) { const q = seen[w], h = H[w], view = V2.find((x) => x.who === w) || (over && V2[0]); if (!q || !view) { off(w); continue; }
