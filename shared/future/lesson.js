@@ -1,6 +1,6 @@
 // FUTURE KIT · THE LESSON: any words and sentences become tasks (lead, 24 Dec 2026). Michal: "whatever words or sentences I put in, it will still be okay".
 // No three.js, no page, no files: it runs in node too (shared/future/tests/lesson.test.mjs). Modelled on the 22 card types of the school's Flash Cards.
-//   import { parseLesson, fromPack, makeCourse } from '/shared/future/lesson.js?v=2';
+//   import { parseLesson, fromPack, makeCourse } from '/shared/future/lesson.js?v=3';
 //   const L = parseLesson(text)     what the teacher typed: one line = one word or sentence        or  fromPack(pack)  one of the 196 packages (merged ones too)
 //   const C = makeCourse(L, { seed, can: { pic: (word) => true | false, key: (word) => its picture, sound: true | false } })     show.can of show.js has all three. key keeps two words with one picture (big, large) apart. The same seed and the same `can` on both devices (the host says it) = the same tasks
 //   const t = C.next('pick' | 'build' | 'match' | 'share', { n, max, of, stage, sound: false })     always gives a task, with every lesson
@@ -17,6 +17,7 @@
 //   right = the answer, full = the whole right word or sentence, to be shown and spoken afterwards · of = the keys of the words and sentences in it
 //   A task is plain JSON (it can travel to the other device). Outside: check(t, answer)  pick: index · build: ['…'] · match: [i, j] · share: [row, 'text']      fits(t, i, 'text') = may this piece stand at place i (build)
 //   letters = 'd__' : the first letters of what is missing, when without them more than one answer would be right; show it INSIDE the gap
+import { pieces } from './syllables.js?v=1';
 export const GAP = '____';
 export const fits = (t, i, x) => i >= 0 && i < t.want.length && (t.join ? tidy(x) === tidy(t.want[i]) : x === t.want[i]);
 export function check(t, a) { if (t.shape === 'pick') return !!(t.give[a] && t.give[a].ok); if (t.shape === 'build') return a.length === t.want.length && a.every((x, i) => fits(t, i, x)); if (t.shape === 'match') return a[0] === a[1] || t.also.some((p) => p[0] === a[0] && p[1] === a[1]); return norm(t.rows[a[0]].right) === norm(a[1]); }
@@ -116,7 +117,6 @@ export function makeCourse(L, o = {}) {
     while (!bad.length) bad.push(misspell(s.right, R)); const w = R.shuffle([s.right, ...bad]); return { shape: 'pick', type: chat ? 'GAPFILL_OPTIONS_DIALOGUE_MINI' : w.length === 2 ? 'MULTIPLE_CHOICE_BINARY' : 'GAPFILL_OPTIONS_SENTENCES', key: s.key, ask: askGap(s), as: 'text', give: w.map((t) => ({ t, ok: t === s.right })), right: s.right, full: s.text };
   }
 
-  const pieces = (w, max) => { const parts = [], slots = []; const ws = w.split(' '), total = glyphs(w.replace(/ /g, '')).length, size = Math.max(1, Math.ceil(total / max)); ws.forEach((x, wi) => { const g = glyphs(x); let i = 0; while (i < g.length) { let k = Math.min(size, g.length - i); if (g.length - i - k === 1 && size > 1) k++; const t = g.slice(i, i + k).join(''); slots.push({ len: k, sep: i === 0 && wi > 0 ? ' ' : '' }); parts.push(t); i += k; } }); return { parts, slots }; };
   const build = (type, key, parts, slots, join, right, full, ask, extra, ghost) => { const P = parts.map((t) => ({ t })), X = extra.map((t) => ({ t, extra: 1 })); let mix = R.shuffle([...P, ...X]); for (let k = 0; k < 8 && parts.length > 1 && mix.slice(0, parts.length).every((p, i) => p.t === parts[i]); k++) mix = R.shuffle(mix); delete ask.letters; return { shape: 'build', type, key, ask, parts: mix, want: parts, slots, join, ghost, right, full }; };
   const question = (t) => { const m = t.match(/^((?:The |My |Your |His |Her |Our |Their )?[\p{L}']+) (am|is|are|was|were|can) (?!not\b)(.+)\.$/iu); if (!m || /,|—/.test(t)) return ''; const sub = /^(You|He|She|It|We|They|This|That|These|Those|There|The |My |Your |His |Her |Our |Their )/.test(m[1]) ? m[1][0].toLowerCase() + m[1].slice(1) : m[1]; return m[2][0].toUpperCase() + m[2].slice(1) + ' ' + sub + ' ' + m[3] + '?'; };
   function make(q) {

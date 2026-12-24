@@ -9,8 +9,8 @@
 //   D.lost.free = [false, …] who is free; D.lost.count = how many
 //   Who is free stays free: every device remembers it planet by planet (SAVE.bips in save.js), freed() = how many on all planets together (planet 8 counts them at the end)
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { askHtml, waysHtml, giveOf, showRight, sayTo, makeTags } from '/shared/future/tasktags.js?v=2';
-import { makeSign } from './play.js?v=18';
+import { askHtml, waysHtml, giveOf, showRight, sayTo, makeTags } from '/shared/future/tasktags.js?v=3';
+import { makeSign } from './play.js?v=19';
 import { SAVE, store } from './save.js?v=2';
 import { thingLife } from '/shared/future/gatelife.js?v=1';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, HUE = [0xe0503e, 0xf0a020, 0x3a78d8], NEAR = 3.4, AWAY = 6;
