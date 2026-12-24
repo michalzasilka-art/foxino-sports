@@ -1,0 +1,3 @@
+ice cream
+yes
+Haltestelle = bus stop
