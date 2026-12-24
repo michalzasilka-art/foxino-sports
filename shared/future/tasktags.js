@@ -42,6 +42,8 @@ export function showRight(q, o = {}) { const t = typeof q === 'string' ? q : q.f
 
 // ---------- the labels
 const ALL = [];   // (the labels of the planet before are not watched any more: show.watch)
+// the labels one can see now (for mate.js: the friend never stands on a word or before one): their places in the world
+export const shownTags = (G, w) => { const l = []; for (const { T, data } of ALL) if (data === G.data) for (const t of T.list) if (t.on && t.m.visible && (!t.who || t.who === w)) l.push(t.p); return l; };
 export function makeTags(G, o = {}) {
   for (let i = ALL.length - 1; i >= 0; i--) if (ALL[i].data !== G.data) { ALL[i].T.free(); ALL.splice(i, 1); }
   const L = [], e = new THREE.Vector3(), q0 = new THREE.Quaternion(), sc = new THREE.Vector3(), plane = new THREE.PlaneGeometry(1, 1), PX = G.E && G.E.low ? 130 : 180, T = { list: L }; ALL.push({ T, data: G.data });
