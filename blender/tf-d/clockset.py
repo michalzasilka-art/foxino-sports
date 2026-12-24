@@ -11,7 +11,7 @@ from gecko import g
 DK, SH, MT, GL, MA, TI = 'dark', 'shell', 'metal', 'glow', 'matt', 'tint'
 PAGE, PAGE2, PINKC = [hexc(h) for h in (0xF6E4C1, 0xEBD3A6, 0xFF9C8C)]
 BACK, FLAT = rot('y', 180), rot('x', 90)      # BACK: made looking to +z, delivered looking to -z
-W, TH, Z = 14.0, 0.5, 4.0                      # a page: 14 m wide, 0.5 thick, 8 m long
+W, TH, Z = 14.0, 0.5, 4.008                    # a page: 14 m wide, 0.5 thick, 8 m long (and 8 mm more at both ends, or the sky shines through between two pages)
 
 
 def up(X, y, col, mat=MA, s=1):      # a flat convex piece (x, z), looks up (s = 1) or down
@@ -40,9 +40,9 @@ def cutend(near, s):      # the cut end of a page: a row of small gold teeth on 
 RH = TH - 0.008
 def roll(z0, z1, n, col, r=RH):      # the under half of a round bar
     a = np.radians(np.linspace(-180, 0, n + 1)); P = np.array([[(r * np.cos(b), r * np.sin(b), z) for b in a] for z in (z0, z1)]); N = np.array([[(np.cos(b), np.sin(b), 0) for b in a]] * 2); return grid(P, N, col, SH)
-def hinge(near): return join([roll(-Z + 2 * i, -Z + 2 * i + 2, 7, (BRASS, BRASS2)[i % 2]) for i in range(4)]) if near else roll(-Z, Z, 5, BRASS)
+def hinge(near): return join([roll(-4 + 2 * i, -2 + 2 * i, 7, (BRASS, BRASS2)[i % 2]) for i in range(4)]) if near else roll(-4, 4, 5, BRASS)
 def hingeend(near):
-    n = 8 if near else 5; a = np.radians(np.linspace(-180, 0, n + 1)); d = lambda r, z, c: face([(r * np.cos(b), r * np.sin(b)) for b in a], z, c, SH); return join([d(RH, 0, BRASS)] + [d(RH * 0.62, -0.004, ROYAL)] * near)
+    n = 8 if near else 5; a = np.radians(np.linspace(-180, 0, n + 1)); d = lambda r, z, c: face([(r * np.cos(b), r * np.sin(b)) for b in a], z, c, SH); return join([d(RH, 0, BRASS)] + [d(RH * 0.62, -0.012, ROYAL)] * near)
 
 
 # ---------- his round stand
@@ -51,13 +51,13 @@ def stand(near):
     if near:
         m = [wheel(R, n, [(6.8, -0.62, BRASS2, SH), (R, -0.56, BRASS, SH), (R, -0.07, BRASS, SH), (R - 0.07, 0, BRASS, SH), (7.12, 0, BRASS, SH)], t)]; k = 40
         m.append(turned([(7.2, -0.012), (5.72, -0.012), (5.56, -0.012), (2.62, -0.012), (2.48, -0.012), (0, -0.012)], [(ROYAL, SH), (BRASS, SH), (PAGE, MA), (BRASS, SH), (PAGE, MA)], k, 60))
-        for i in range(12): b = i % 3 == 0; w, r0, r1 = (0.17, 5.98, 6.98) if b else (0.09, 6.24, 6.90); m.append(lay(-w, w, r0, r1, 0.0, BRASS if b else CREAM, SH).turn(rot('y', 30 * i)))      # the hours: strokes, no figures
+        for i in range(12): b = i % 3 == 0; w, r0, r1 = (0.17, 5.88, 6.66) if b else (0.09, 6.12, 6.66); m.append(lay(-w, w, r0, r1, 0.0, BRASS if b else CREAM, SH).turn(rot('y', 30 * i)))      # the hours: strokes, no figures
         m.append(turned([(0, -2.24), (1.0, -2.20), (2.6, -1.86), (5.4, -1.04), (6.9, -0.6)], [(ROYAL2, SH), (ROYAL2, SH), (ROYAL, SH), (ROYAL, SH)], 20, 60))
         m += [gear(2.7, 0.44, 11, BRASS, ROYAL3, False, SH, 0.16).move(0, -2.36, 0), gear(1.7, 0.34, 9, CREAM, ROYAL, False, SH, 0.18).move(0, -2.72, 0), turned([(0, -3.10), (0.42, -3.02), (0.62, -2.78)], [(hexc(0xFFE6B0), GL)] * 2, 10, 60)]
         for x, zz, r in ((3.0, -5.9, 1.30), (-3.3, -5.7, 1.05), (3.3, 5.7, 1.05), (-3.0, 5.9, 1.30)): m.append(gear(r, 0.36, 9, BRASS, ROYAL, False, SH, 0.18).turn(FLAT).turn(rot('y', np.degrees(np.arctan2(x, zz)))).move(x * 0.985, -0.14 - r, zz * 0.985))      # half inside his body
         return join(m)
     k = 2 * n; m = [wheel(R, 20, [(R, -0.56, BRASS, SH), (R, 0, BRASS, SH), (7.12, 0, BRASS, SH)], t, 2), turned([(7.25, -0.02), (5.64, -0.02), (0, -0.02)], [(ROYAL, SH), (PAGE, MA)], 20, 60)]
-    for i in range(12): b = i % 3 == 0; w, r0, r1 = (0.17, 5.98, 6.98) if b else (0.09, 6.24, 6.90); m.append(lay(-w, w, r0, r1, 0.0, BRASS if b else CREAM, SH).turn(rot('y', 30 * i)))
+    for i in range(12): b = i % 3 == 0; w, r0, r1 = (0.17, 5.88, 6.66) if b else (0.09, 6.12, 6.66); m.append(lay(-w, w, r0, r1, 0.0, BRASS if b else CREAM, SH).turn(rot('y', 30 * i)))
     return join(m + [turned([(0, -2.9), (2.6, -2.2), (7.6, -0.5)], [(BRASS, SH), (ROYAL, SH)], 12, 60)])
 
 
@@ -66,7 +66,7 @@ def cushion(near):      # a fat pillow with four tassels; it lies on y 0
     n, k = (9, 7) if near else (5, 5); a, b, h = 0.74, 0.54, 0.30; U = np.sin(np.linspace(-1, 1, n) * np.pi / 2); V_ = np.sin(np.linspace(-1, 1, k) * np.pi / 2)
     if n > 6: U[1], U[-2], V_[1], V_[-2] = -0.86, 0.86, -0.84, 0.84
     u, v = np.meshgrid(U, V_, indexing='ij'); x = a * u * (1 - 0.13 * (1 - v ** 2)); z = b * v * (1 - 0.15 * (1 - u ** 2)); y = h * (np.maximum((1 - u ** 2) * (1 - v ** 2), 0)) ** 0.36; dent = 0.10 * np.exp(-(u ** 2 + v ** 2) / 0.05) * near; m = []
-    for s in (1, -1): P = np.stack([x, s * (y - dent), z], -1); m.append(smooth(grid(P, None, g(), TI, out=lambda q, s=s: q * 0 + [0, s, 0]), 75))
+    for s in (1, -1): P = np.stack([x, s * (y - dent), z], -1); q_ = grid(P, None, g(), TI, out=lambda q, s=s: q * 0 + [0, s, 0]); m.append(smooth(q_.keep(np.abs(q_.P[:, :, 1]).max(1) > 1e-6), 75))
     c = np.linspace(-1, 1, 6 if near else 3); E = np.array([(u_, v_) for u_, v_ in [(t, -1) for t in c[:-1]] + [(1, t) for t in c[:-1]] + [(-t, 1) for t in c[:-1]] + [(-1, -t) for t in c[:-1]]]); Q = np.stack([a * E[:, 0] * (1 - 0.13 * (1 - E[:, 1] ** 2)), E[:, 0] * 0, b * E[:, 1] * (1 - 0.15 * (1 - E[:, 0] ** 2))], 1)
     m.append(tube(Q, 0.040, 4 if near else 3, True, BRASS, SH, up=(0, 1, 0)))
     for i in (1, -1):
