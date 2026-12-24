@@ -21,7 +21,7 @@
 // T.teach('a' | 'b', steps, end)  one list for each of two players          T.teach('solo', steps, end)  one list for both heroes, ALONE
 // T.need('b')  ALONE, later in the game: show him how to be the other one, only the first time in his life (null = no longer)      T.on = he teaches just now       T.stop()
 // LOST: who gets nowhere for 20 s in any later job (no points, no wrong answer, nothing taken, no step nearer to the goal) sees the big arrow, the way and the hand again, on every planet, not only on the first visit. Words and cards stay as they are; it is gone as soon as he gets on.
-//   By itself it uses the goal of guide.js (makeGuide), so a planet that has yellow arrows needs nothing.   again: (w) => step | null = the job of just now as a step, with the button too ({ at, near, show, mark }); undefined = take the goal of guide.js      air: true = the place is not on the floor (no way there, only the big arrow)
+//   By itself it uses the goal of guide.js (makeGuide), so a planet that has yellow arrows needs nothing.   again: (w, n) => step | null = the job of just now as a step, with the button too ({ at, near, show, mark }); undefined = take the goal of guide.js. n = 0 after 20 s: show the way and the button, NOT the answer; n = 1 after 40 s, 2 after 60 s: the arrow may stand over the right one      (tests: ?lost=1 = also with fast=1)      air: true = the place is not on the floor (no way there, only the big arrow)
 // After 6 s without a step forward the hand shows it again. While he teaches, the cards, the words over the half and the bar with the time step back (class "tc"); the level keeps its clock still by itself.
 // over: () => true = he also speaks while the level holds the lens (G.wide, G.quiet), for example in a flight
 // side: { group: (w) => Object3D, world: (w, v) => v, flat: (w, v) => v } for a floor with two sides (flip.js): the places of the steps are flat ones, the arrows belong to that side
@@ -112,12 +112,12 @@ export function makeTeacher(G, o = {}) {
     return { l, s, w, p, a, ready, moving, quiet: l.t < (s.after || 0) };
   }
   // lost for LOST seconds: the job of just now is shown as a step without words
-  const hunt = { a: { t: 0 }, b: { t: 0 } }, can = Q.get('teach') !== '0' && (Q.get('fast') !== '1' || Q.get('teach') === '1'); let look = 0;
-  const job = (w) => { const s = o.again && o.again(w); if (s !== undefined) return s; const f = G.guideGoal, g = f && f(w); return g ? { at: () => { const q = f(w); return q && { x: q.x, y: G.P[w].pos.y, z: q.z }; }, near: (g.stop || 0.8) + 0.6, mark: true } : null; };
+  const hunt = { a: { t: 0 }, b: { t: 0 } }, can = Q.get('teach') !== '0' && (Q.get('fast') !== '1' || Q.get('teach') === '1' || Q.get('lost') === '1'); let look = 0;
+  const job = (w) => { const s = o.again && o.again(w, hunt[w].n || 0); if (s !== undefined) return s; const f = G.guideGoal, g = f && f(w); return g ? { at: () => { const q = f(w); return q && { x: q.x, y: G.P[w].pos.y, z: q.z }; }, near: (g.stop || 0.8) + 0.6, mark: true } : null; };
   function lost(rdt) {
     if (!can) return; look -= rdt; const on = !lanes.some((l) => !l.hint) && G.playing && !G.S.film; for (const w of ['a', 'b']) { const h = hunt[w], p = G.P[w], S = G.S, L = lanes.find((l) => l.hint && l.for === w), c = p && p.carry; if (!on || !p || !G.moves(w) || p.out) { h.t = 0; h.k = ''; if (L) lanes.splice(lanes.indexOf(L), 1); continue; }
-      const k = [S.points, S.asked, S.err, S.n, c ? c.id || 1 : ''].join('|'); if (k !== h.k) { h.k = k; h.t = 0; h.best = 1e9; if (L) lanes.splice(lanes.indexOf(L), 1); continue; } h.t += rdt; if (look > 0 && h.t < LOST) continue;
-      const s = L ? null : job(w), a = s && placeOf(s.at), d = a ? Math.hypot(a.x - p.pos.x, a.z - p.pos.z) : 0; if (!L) { if (!s) { h.t = 0; continue; } if (a && d < (h.best ?? 1e9) - 1.5) { if (h.best < 1e8) h.t = 0; h.best = d; } if (h.t > LOST) { h.t = 0; h.best = 1e9; lanes.push({ w: G.mode === 'solo' ? 'solo' : w, for: w, hint: true, steps: [{ ...s, who: w, done: s.done || (() => false) }], end: null, i: 0, t: 0, idle: 0, run: 0, ok: 0, best: 1e9, s: null, from: null }); } }
+      const k = [S.points, S.asked, S.err, S.n, c ? c.id || 1 : ''].join('|'); if (k !== h.k) { h.k = k; h.t = 0; h.n = 0; h.best = 1e9; if (L) lanes.splice(lanes.indexOf(L), 1); continue; } h.t += rdt; if (look > 0 && h.t < LOST) continue;
+      const s = L ? null : job(w), a = s && placeOf(s.at), d = a ? Math.hypot(a.x - p.pos.x, a.z - p.pos.z) : 0; if (!L) { if (!s) { h.t = 0; continue; } if (a && d < (h.best ?? 1e9) - 1.5) { if (h.best < 1e8) h.t = 0; h.best = d; } if (h.t > LOST) { h.t = 0; h.n = (h.n || 0) + 1; h.best = 1e9; lanes.push({ w: G.mode === 'solo' ? 'solo' : w, for: w, hint: true, steps: [{ ...s, who: w, done: s.done || (() => false) }], end: null, i: 0, t: 0, idle: 0, run: 0, ok: 0, best: 1e9, s: null, from: null }); } }
       else if (h.t > LOST) { h.t = LOST; lanes.splice(lanes.indexOf(L), 1); } }   // (the job may be another one now: looked at anew)
     if (look <= 0) look = 0.5;
   }
