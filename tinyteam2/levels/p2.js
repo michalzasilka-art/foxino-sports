@@ -26,6 +26,7 @@ const FASTRUN = /[?&]fast=1/.test(location.search) && !/[?&]film/.test(location.
 const S0 = (G) => (G.P.a.pos.z + G.P.b.pos.z) / 2;
 export default {
   id: 'l2', name: 'HOT & COLD', room: 'space', sky: ['hotcold', { turn: 180, zip: 0 }], area: { x: -32, z: -24, w: 64, d: 220 }, time: 300, stars: [750, 1250, 1650], how: 'The planet is open! Help each other across the zip and close it.',
+  joke: { a: 'phew', b: 'brrr' },   // (what he does while he waits: shared/future/jokes.js)
   powers: { a: { id: 'sun', name: 'SUN RAY', icon: SUN }, b: { id: 'frost', name: 'FROST RAY', icon: ICE } }, at: P0.start,
   load: (G) => Promise.all([ready(), load(G), /[?&]grey=1/.test(location.search) ? null : loadPlanets({ low: G.E.low }).then((s) => { SPACE = s; }).catch(() => null)]),
   build(G) {

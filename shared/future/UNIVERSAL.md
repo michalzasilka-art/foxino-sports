@@ -77,6 +77,7 @@ Nothing else glows in these three. On the page: white glass = read this, dark gl
 | `phys.js` | the solid world and the bodies in it: walk, jump, hover, slide, moving floors |
 | `figs.js`, `acting.js`, `jets.js` | the two figures: steps, moves, feelings, light under the feet |
 | `heroes.js` | **who** the two are: names, colours, faces |
+| `jokes.js` | one small joke for whoever waits, a different one in every place (`joke: { a: 'juggle', b: 'pancake' }` in the level); the friend looks on and claps |
 | `herofig.js`, `hero.js` + `models/heroes.glb` | the body VOLT and PIX share: any colour, thin line round it, faces |
 | `touch.js` + `models/touch.glb` | both hands on wheel, lever, key, tray, handle |
 | `models/gadgets.glb` + `.json` | gadgets for one hand, and all numbers of the hands |

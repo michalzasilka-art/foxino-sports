@@ -24,6 +24,7 @@ const nth = (f) => STEPS.findIndex(f), K0 = { climb: nth((s) => s.climb), lace: 
 
 export default {
   id: 'l6', name: "GIANT'S WORKSHOP", room: 'space', sky: ['giant', { turn: 180 }], area: { x: -24, z: -92, w: 48, d: 200 }, time: 390, stars: [600, 1000, 1300], how: 'A giant sleeps here. Climb up to the cord of his lamp and wake him up. He talks in his sleep: do what he says!',
+  joke: { a: 'yawn', b: 'psst' },   // (what he does while he waits: shared/future/jokes.js)
   powers: { a: { id: 'glue', name: 'GOO', icon: GOO }, b: { id: 'wind', name: 'FAN', icon: FAN } }, at: P0.start, steps: STEPS,
   load: (G) => Promise.all([ready(), load(G), loadFilms(G)]),
   build(G) {
