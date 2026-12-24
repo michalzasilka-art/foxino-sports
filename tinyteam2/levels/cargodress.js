@@ -36,7 +36,7 @@ export function dress(G, D) {
   // ---------- the belt with the stamp
   const bx = -12, b0 = 70, b1 = 86; for (let z = b0; z < b1; z += 4) put('belt', bx, z + 2); put('belt-end', bx, b0); put('belt-end', bx, b1, PI); wall(bx, (b0 + b1) / 2, 2.1, 1.1, b1 - b0); const marks = Array.from({ length: 8 }, (_, i) => put('belt-mark', bx, b0 + i * 2)), rides = Array.from({ length: 4 }, (_, i) => put('parcel', bx, b0 + i * 4, 0.1 * (i - 1), { y: 0.92, color: TINTS[i] })), st = K.thing('stamp', { colour: COL.green }), sz = 80.4, head = node(st, 'stamp-head'); st.position.set(bx, 0, sz); F.group(-1).add(st); wall(bx, sz, 3.9, 4.6, 1.4); let hit = 0;
   // ---------- the home planet over the end of the sheet
-  const home = makeHome(low); G.add(home); if (G.DAY && G.DAY.sky && !G.DAY.sky.userData.calm) { G.DAY.sky.userData.calm = true; F.calm(G.DAY.sky); }
+  const home = makeHome(low); G.add(home);   /* (the sky stays still by itself: G.fold) */
 
   const look = (E, g, side, near, rdt) => { let b = null, d = 14; for (const w of ['a', 'b']) { const p = G.P[w].pos, e = Math.hypot(p.x - g.x, p.z - g.z); if (Math.sign(p.x) === side && e < d) { d = e; b = p; } } const a = b ? Math.atan2(b.x - g.x, b.z - g.z) - near : 0, k = 1 - Math.exp(-4 * rdt), blink = Math.sin(G.T * 0.7 + g.z) > 0.985; for (const [e, l] of E) { e.rotation.y += (cl(Math.atan2(Math.sin(a), Math.cos(a)), -0.7, 0.7) - e.rotation.y) * k; l.rotation.x += ((blink ? -1.25 : b ? 0.1 : 0) - l.rotation.x) * Math.min(1, 14 * rdt); } };
   return { home, far: [[C[0].g, 14, 44], [C[1].g, 106, 50], [snail, 40, 40], [st, sz, 40]], snail: () => { if (sn.from == null) sn.from = G.T; }, draw(rdt) {
