@@ -7,11 +7,11 @@
 // The place: sealand.js. How things look and move: sealook.js. The ride and the whale: searide.js. The test player: tests/bot-p5.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
-import { sign, askHtml, pieces, told, hear, esc } from './taskview.js?v=3';
-import { WHO as NAMES } from '../ui.js?v=18';
+import { sign, askHtml, pieces, told, hear, esc } from './taskview.js?v=4';
+import { WHO as NAMES } from '../ui.js?v=19';
 import { place, load, P5, TINT, LOOK } from './sealand.js?v=3';
 import { shade } from './seareef.js?v=1';
-import { makeRide } from './searide.js?v=11';
+import { makeRide } from './searide.js?v=12';
 import { ACT } from './seawhale.js?v=3';
 import { makeLife } from './sealife.js?v=1';
 import { makeFilms } from './seafilm.js?v=6';
@@ -19,12 +19,12 @@ import { loadPlanets } from '../planets.js?v=4';
 import { makeLine } from './sealine.js?v=4';
 import { makeSong, tune } from '/shared/future/song.js?v=1';
 import { makeBubbles } from '/shared/future/bubbles.js?v=1';
-import { kitGate, plainLight } from '/shared/future/gatekit.js?v=3';
+import { kitGate, plainLight } from '/shared/future/gatekit.js?v=4';
 import { makeGuide } from '/shared/future/guide.js?v=3';
 import { seeThrough } from '/shared/future/seethrough.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { makeLost } from '../lost.js?v=16';
+import { makeLost } from '../lost.js?v=17';
 import { makeMate, makeLazy, tipGate } from '/shared/future/mate.js?v=5';
 import { teach5 } from './p5teach.js?v=6';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, back = (t) => { t = cl(t); return 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -107,7 +107,7 @@ export default {
 
   // one line for each of them: what to do now
   words(G) {
-    const D = G.data, q = D.q, A = D.ride.ask, bub = D.L.some((f) => f.st === 'bub'), key = [D.step, q ? q.no : '-', bub ? 1 : 0, D.on ? 1 : 0, A.state, D.duel.on ? 1 : 0, D.words].join('|'); if (key === D.said.key) return; D.said.key = key; const say = (a, b, tag = '') => { G.tell('a', a, { tag }); G.tell('b', b, { tag }); };
+    const D = G.data, q = D.q, A = D.ride.ask, bub = D.L.some((f) => f.st === 'bub'), key = [D.step, q ? q.no : '-', bub ? 1 : 0, D.on ? 1 : 0, A.state, D.duel.on ? 1 : 0, D.words].join('|'); if (key === D.said.key) return; D.said.key = key; const say = (a, b, tag = '') => { const o = { tag, with: !!q }; G.tell('a', a, o); G.tell('b', b, o); };   /* (with = while the letters or words are asked, this line says how: it stays beside the question, ui.js) */
     if (D.duel.on || D.step >= 8) return say(null, null);
     if (q) { const all = G.mode === 'solo'; if (D.words < 1 || (D.words < 2 && !q.got.some(Boolean))) return all ? (bub ? say('Throw the <b>net</b>! {power}', 'Throw the <b>net</b>! {power}') : say('Blow a <b>bubble</b> {power} at it!', 'Blow a <b>bubble</b> {power} at it!')) : bub ? say('Throw the <b>net</b>! {power}', null) : say(null, 'Blow a <b>bubble</b> {power} at it!'); return say(null, null);   /* (only the one whose turn it is gets a hint: on a phone two cards beside each other are too much) */ }
     if (D.step === 2) return D.on ? say(null, null) : say('Go to <b>PUFF</b>, the boat!', 'Go to <b>PUFF</b>, the boat!', 'BOTH TOGETHER'); if (D.step === 3) return A.state === 'ask' ? say(null, null) : say('You steer: ◀ ▶', G.mode === 'solo' ? 'You steer: ◀ ▶' : 'You blow: ▲ ▼', 'THROUGH THE RINGS');
