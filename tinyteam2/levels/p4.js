@@ -282,7 +282,7 @@ export default {
 
   // ---------- every picture
   draw(G, rdt) {
-    const D = G.data, T = G.T, K = D.gecko, k = 1 - Math.exp(-8 * rdt); D.look(rdt); D.film.tick(rdt); if (G.S.film) { D.beam3.visible = false; return; } if (G.playing) D.guide.draw(rdt);
+    const D = G.data, T = G.T, K = D.gecko, k = 1 - Math.exp(-8 * rdt); for (const c of [...D.ch, ...D.gapS]) for (const b of c.B) b.done = c.state !== 'idle' && c.state !== 'ask'; for (const b of D.arms.B) b.done = D.step >= 8; D.look(rdt); D.film.tick(rdt); if (G.S.film) { D.beam3.visible = false; return; } if (G.playing) D.guide.draw(rdt);
     const n = D.step === 2 ? 0 : D.step === 5 ? 1 : -1; for (const w of WHO) D.pads[w].forEach((p, i) => { p.visible = i === n && !D.seat[w]; if (p.visible) p.tick(T); });
     for (const w of WHO) { const q = D.kn[w]; q.t += rdt; q.g.visible = q.t < 1.4; if (q.g.visible) { const u = (q.t % 0.7) / 0.7; q.g.scale.setScalar(0.5 + 1.7 * u); q.g.material.opacity = 0.9 * (1 - u); } }
     for (const r of D.pinRows) { const on = !(r.done && G.P[r.w].pos.z > r.z + 1.9); for (const g of r.G) g.visible = on; }   // (behind him they would only stand before the lens)
