@@ -75,7 +75,8 @@ export default {
     if (S.lung) { D.up = 0; G.big('AAAAH!', 'He yawns!', 1500); G.snd.play('roll'); for (const w of WHO) { G.freeze(w, true); G.after(0.7, () => { if (!G.P[w].far) G.pull(w, D.GI.at('mouth', [0, 0, -1]), { speed: 13 }); }); }
       G.after(2.1, () => { D.inside = true; Object.assign(D.fly, { x: 0, y: 34, z: P0.lung.z + 2 }); G.DAY.open('within', { turn: 180 }); D.lung.visible = true; for (const b of D.bel) b.g.visible = true; for (const w of WHO) { G.freeze(w, false); G.put(w, { x: SIDE[w] * 2.7, y: 0.2, z: P0.lung.z - 2.6 }, 0); } this.cards(G); G.big('WHOA!', 'We are in his lungs!', 1500); }); }
     if (k === K0.leg - 2) D.film.look('leg'); else if (k === K0.lift) D.film.look('belly'); else if (k === K0.hat) D.film.look('hat');   /* (one short look down: how high they are, the tiny van) */
-    if (S.up) { D.GI.sneeze(); G.after(1, () => this.hat(G)); }
+    if (S.up) { G.big('AAAH...', '', 900); const front = (w, z, y) => ({ x: SIDE[w] * 2.2, y, z }); for (const w of WHO) { G.freeze(w, true); G.after(0.4, () => { if (!G.P[w].far) G.pull(w, front(w, -9, 33.6), { speed: 13 }); }); }   /* (he breathes in: they come in front of his chin; he sneezes: out under the edge of his hat, and then up on to it) */
+      G.after(0.9, () => D.GI.sneeze()); G.after(1.9, () => { G.big('ATCHOO!', '', 1300); G.snd.play('splash'); for (const w of WHO) { G.freeze(w, false); if (!G.P[w].far) { G.put(w, front(w, -9, 33.6), 0); G.pull(w, front(w, -20.5, 35), { speed: 26 }); } } G.after(0.5, () => this.hat(G)); }); }
     this.cards(G);
   },
   // out of the lungs: he sneezes, both fly out of his mouth on to his hat
@@ -122,7 +123,7 @@ export default {
   low(G, w) { const D = G.data, k = D.k; return k < K0.climb ? -9 : k === K0.climb ? 1 : k <= K0.leg ? 9 : k === K0.lift ? 13 : k === K0.pocket ? 18 : k === K0.hand ? w === 'a' && D.hs >= 1 ? 23.5 : 18 : k === K0.hem || k === K0.hand2 ? 23.5 : D.inside ? -9 : k === K0.hat || k === K0.cord && !D.slide[w] ? 39 : -9; },
 
   // where he comes back when his last safe place is too deep by now
-  home(G, w) { const D = G.data, k = D.k, s = SIDE[w], b = D.R.belly.solid, R = D.R[w === 'a' ? 'brim-2' : 'brim-8']; return k <= K0.climb ? null : k <= K0.leg ? { x: s * 8.6, y: 10.15, z: -18 } : k === K0.lift ? { x: s * 2, y: b.y + 0.2, z: b.z } : k <= K0.hand ? { x: s * 1.6, y: D.pocket.y + 0.05, z: D.pocket.z } : k <= K0.hand2 ? { x: s * 1.6, y: D.hem.y + 0.05, z: D.hem.z } : k >= K0.hat ? R.at(0, 0, 0.2) : null; },
+  home(G, w) { const D = G.data, k = D.k, s = SIDE[w], b = D.R.belly.solid, R = D.R[w === 'a' ? 'brim-2' : 'brim-8']; return k <= K0.climb ? null : k <= K0.leg ? { x: s * 8.6, y: 10.15, z: -18 } : k === K0.lift ? { x: s * 2, y: b.y + 0.2, z: b.z } : k <= K0.hand ? { x: s * 1.6, y: D.pocket.y + 0.05, z: D.pocket.z } : k <= K0.hand2 ? { x: s * 1.6, y: D.hem.y + 0.05, z: D.hem.z } : k >= K0.hat || D.hatT ? R.at(0, 0, 0.2) : null; },
 
   // ---------- his hands and his tool
   // {b} holds his FAN here (alone: one press is enough, so he can change over)
@@ -160,6 +161,8 @@ export default {
     if (S.orders) for (const i of S.orders) { const o = D.O[i], u = (T - o.t0 - 0.5) % 6, n = Math.floor(u / 0.17); if (o.state === 'on' && u >= 0 && n < 7 && n !== o.mu) { o.mu = n; G.snd.play('letter', [2, 4, 1, 3, 0, 2, 0][n], { rate: 0.36, vol: 0.6 }); } }
     // the cord
     D.cord.pull += ((D.over || D.ball.a && D.ball.b ? 1 : D.ball.a || D.ball.b ? 0.3 + 0.08 * Math.sin(T * 6) : 0) - D.cord.pull) * (1 - Math.exp(-6 * dt));
+    // the sneeze threw him past the hat: nobody stays behind on the legs
+    if (D.k === K0.lung && D.hatT && T - D.hatT > 3) for (const w of WHO) if (G.mine(w) && !P[w].far && !P[w].held && P[w].ground && !this.is(G, w, 'hat')) { D.missed = (D.missed || 0) + 1; G.put(w, this.home(G, w), 0); }
     D.lost.tick(dt); if (!G.host) return;
     // ---------- only the host: is the step done?
     const go = (ok) => { if (ok && T - D.sent > 0.8 && T - D.t0 > 0.3) { D.sent = T; G.emit('step', { k: D.k + 1 }); } }, sub = (ok, k) => { if (ok && D.sub === k - 1 && T - (D.ss || -9) > 0.6) { D.ss = T; G.emit('sub', { k }); } }, all = (id) => WHO.every((w) => this.is(G, w, id));
