@@ -45,7 +45,7 @@ def jel(k, w, d, h):
         s.cap(R[-1], "jelly"); s.outward(); core = lathe([(0.485 * w, 0.03), (0.49 * w, 0.4 * h), (0.44 * w, 0.68 * h), (0.3 * w, 0.82 * h), (0, 0.86 * h)] if q == 2 else [(0.485 * w, 0.03), (0.44 * w, 0.66 * h), (0, 0.84 * h)], Q(q, 14, 7), "jelly2", [0.72, 0.9, 1, 1, 1] if q == 2 else 1, 70).tf(np.diag([1, 1, d / w]))
         bub = [ball(0.05 * w, 6, "cream", (1, 1, 1), (0.33 * w * C(a), 0.80 * h, 0.33 * d * S(a)), 4) for a in (0.4, 1.9, 3.6, 5.1)] if q == 2 else []; foot = s.V and lathe([(0.5 * w * 1.09, 0.0), (0.5 * w * 1.13, 0.05), (0.5 * w * 1.22, 0.05), (0.5 * w * 1.26, 0.0)] if q == 2 else [(0.5 * w * 1.1, 0.045), (0.5 * w * 1.25, 0.045)], n, "use", 1, 30).tf(np.diag([1, 1, d / w]))
         if q == 1: turned(foot)
-        return Node(g, [s, core, foot] + bub)
+        return Node(g, [s], kids=[Node(g + "-bubble", [core, foot] + bub)])                                                 # ("bubble" in a name: the kit lets it throw no shadow)
     return f
 JEL = [(1, 1.3, 1.25, 0.42), (2, 2.3, 2.0, 0.6), (3, 3.4, 3.0, 0.8)]
 for k_, w_, d_, h_ in JEL: info(f"jelly-{k_}", walk=[disc(f"jelly-{k_}", round(0.43 * min(w_, d_), 2), h_, say="jump here: it throws you up (G.launch)")], what=f"jelly step, {w_} x {d_} m, {h_} m high. When it throws: scale y 0.45, then 1.25, then 1, x and z the other way round; size 1 fits on a ledge of his sole")
