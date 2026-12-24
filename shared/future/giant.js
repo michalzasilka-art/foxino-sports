@@ -1,4 +1,4 @@
-// FUTURE KIT · a sleeping giant (giant.glb: three things = legs with hips, body with arms, head with lamp shade). Blender C, 24 Dec 2026
+// FUTURE KIT · a sleeping giant (models/giant.glb: three things = legs with hips, body with arms, head with lamp shade). Blender C, 24 Dec 2026
 //   const G = makeGiant({ THREE, K, J });   scene.add(G.root);      K = makeKit(scene of giant.glb), J = giant.json. One drawing for each of the three things, however many parts move
 //   (low: true on Low)   G.root = the ground under his hips (he looks to -z). G.pose('sleep' | 'sit' | 'stand', secs)   G.update(dt, lens or [lens, lens]) in every picture, before K.update
 //   he breathes, snores and twitches by himself. G.deep = 0..1: how much deeper he breathes (the belly rises up to 4 m)   G.t = his clock (the same on both devices = the same breath)

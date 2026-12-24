@@ -26,7 +26,7 @@ export const ORDERS = [
 ];
 export const VERB = { wheel: 'turn', button: 'push', rope: 'pull', lamp: 'switch on' };
 let RAW = null, JS = null, KIT = null;
-export async function load(G) { const low = G.E.low, [g, j, k] = await Promise.all([RAW || new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(here('../models/giant.glb?v=1')), JS || fetch(here('../models/giant.json?v=1')).then((r) => r.json()), loadKit({ low, accent: COL.yellow, ground: 0xe6d2bb })]); if (!RAW) { RAW = g; if (low) lowForms(g.scene); } JS = j; KIT = k; }
+export async function load(G) { const low = G.E.low, [g, j, k] = await Promise.all([RAW || new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(here('/shared/future/models/giant.glb?v=1')), JS || fetch(here('/shared/future/models/giant.json?v=1')).then((r) => r.json()), loadKit({ low, accent: COL.yellow, ground: 0xe6d2bb })]); if (!RAW) { RAW = g; if (low) lowForms(g.scene); } JS = j; KIT = k; }
 
 // a piece in another colour: only the corners that hang on these nodes (null = all)
 const dye = (g, nodes, color) => { const c = new THREE.Color(color); g.traverse((m) => { if (!m.isMesh || !m.geometry.attributes.color) return; if (nodes) { let q = m; for (; q && q !== g; q = q.parent) if (nodes.some((n) => q.name === n || q.name === n.replace(/^([a-z]+-[a-z]+)/, '$1-far'))) break; if (!q || q === g) return; } const q = m.geometry = m.geometry.clone(), a = q.attributes.color, l = []; for (let i = 0; i < a.count; i++) l.push(Math.max(a.getX(i), a.getY(i), a.getZ(i))); const top = Math.max(...l) || 1; for (let i = 0; i < a.count; i++) { const k = 0.82 + 0.18 * l[i] / top; a.setXYZ(i, c.r * k, c.g * k, c.b * k); } a.needsUpdate = true; }); return g; };

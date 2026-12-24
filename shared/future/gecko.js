@@ -1,5 +1,5 @@
-// THE GECKO of gecko.glb: puts its parts on a rail and moves it. No imports; copy it next to the model (Blender D).
-//   const gltf = await loader.loadAsync('gecko.glb');  F.fit(gltf.scene, { one: true });            // F = future.js: one drawing for every node; { one: true, colour: 0x…, colours: { 1: 0x… } } = another green and lime
+// FUTURE KIT · THE GECKO of models/gecko.glb: puts its parts on a rail and moves it. No imports (Blender D).
+//   const gltf = await loader.loadAsync('/shared/future/models/gecko.glb?v=1');  F.fit(gltf.scene, { one: true });            // F = future.js: one drawing for every node; { one: true, colour: 0x…, colours: { 1: 0x… } } = another green and lime
 //   const K = gecko(THREE, gltf.scene, { waggons: 1 });  scene.add(K.root);
 //   K.on(rail, s, 1)                   the whole gecko: rail = something with rail.at(s, side) -> { p, q } (rail.js), s = metres along it of its front feet, side 1 = on top, -1 = on the underside
 //   K.on(rail, s, 1, 'Head', 'Body1'); K.on(other, s2, -1, 'Rear')       every part can be somewhere else: that is how the tail lets go. A ball joint shows only between two neighbours that touch
