@@ -9,7 +9,7 @@ import { rng, ready } from '../words.js?v=8';
 import { load, place, P7, TINT, at, frame } from './canyonland.js?v=3';
 import { fleet } from './canyoncars.js?v=3';
 import { makeRide } from './mothride.js?v=8';
-import { makeStops } from './canyonstops.js?v=7';
+import { makeStops } from './canyonstops.js?v=9';
 import { makeFilm } from './canyonfilm.js?v=3';
 import { northern, makeLine, sparks, wind, moon, air } from './canyonlight.js?v=3';
 import { makeSong } from '/shared/future/song.js?v=1';
@@ -18,8 +18,8 @@ import { makeGuide } from '/shared/future/guide.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { makeLost } from '../lost.js?v=15';
-import { makeMate, makeLazy } from '/shared/future/mate.js?v=2';
-import { teach7 } from './p7teach.js?v=4';
+import { makeMate, makeLazy } from '/shared/future/mate.js?v=4';
+import { teach7 } from './p7teach.js?v=5';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SING = svg('M12 7v11M12 9c-2-5-8-5-8-1 0 4 5 5 8 4M12 9c2-5 8-5 8-1 0 4-5 5-8 4M12 12c-4 0-6 3-5 6 2 1 4-1 5-4M12 12c4 0 6 3 5 6-2 1-4-1-5-4M10 4l2 3 2-3');
 // D.step: 0 to the moth · 1 flight 1 · 2 stop 1 · 5 flight 2 · 6 stop 2 · 7 the last flight · 8 over
@@ -45,7 +45,7 @@ export default {
     const onBridge = () => !!(D.two && D.two.L && !D.two.full);   // (while they build the bridge there is only the sentence)
     D.lost = makeLost(G, { places: [{ x: -7.2, y: 0, z: 0.5, yaw: 1.5 }   /* (not beside the start: "Go to the moth!" comes first) */, { x: 7.4, y: o1.y, z: o1.z + 2.6, yaw: -1.7 }, { x: o1.x - 7.4, y: o1.y, z: o1.z + 34, yaw: 1.5 }, { x: o2.x - 7.4, y: o2.y, z: o2.z - 4, yaw: 1.5 }, { x: o2.x + 7.4, y: o2.y + P7.two.up, z: o2.z + 39, yaw: -1.5 }].map((p, i) => (i === 1 ? { ...p, x: o1.x + 7.4 } : p)), points: [40, 20], secs: 5, van: P7.van, K: D.K, when: () => D.F.mode === 'rest' && !D.busy() && D.step < 7 && !D.calm && G.T > D.calmT + 2 && !onBridge(), off: () => onBridge(), bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['phones', 'cap', 'propeller', 'lamp', 'spoon'][i], act: 'wait' }) });
     D.busy = () => { const s = D.one, r = s.R[Math.min(1, s.n)]; return D.duel.on || (D.step === 2 && s.n < 2 && !r.done && (s.n ? s.lan.b : s.dark && s.lan.a)); };
-    if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach7(G, D); D.mate = makeMate(G, { goal: (w) => (D.step === 0 || (D.ready && !D.stops.friend(w)) ? this.goal(G, w) : null), off: () => D.F.mode !== 'rest' || D.duel.on }); D.lazy = makeLazy(G, D.stops.key, [[20, D.stops.hint], [40, D.stops.help]]);
+    if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach7(G, D); D.mate = makeMate(G, { goal: (w) => (D.step === 0 || (D.ready && !D.stops.friend(w)) ? this.goal(G, w) : null), off: () => D.F.mode !== 'rest' || D.duel.on }); D.lazy = makeLazy(G, D.stops.key, [[20, () => D.stops.hint()], [40, () => D.stops.help()]]);
     makeFilm(G, D); this.duel(G); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.H.done(); G.wide(null); G.split({ tilt: 3, now: true });   /* (the leaning line is drawn once behind the card, so its first bend does not make the picture wait) */
   },
 

@@ -17,7 +17,7 @@ import { makeBall } from '/penalty/props.js';
 import { sfx, unlock } from '/penalty/sound.js';
 import { makePost, paintedSky } from './look.js?v=5';
 import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from './perf.js?v=4';
-import { WayPeer } from '/shared/future/waypeer.js?v=1';   // (24 Dec 2026, Michal: "I cannot join by the code to my friend": PeerJS's relays are gone, so two homes never met. The same words as PeerJS, but every way at once)
+import { WayPeer } from '/shared/future/waypeer.js?v=2';   // (24 Dec 2026, Michal: "I cannot join by the code to my friend": PeerJS's relays are gone, so two homes never met. The same words as PeerJS, but every way at once)
 import { mountQuality } from './quality-ui.js?v=5';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
 import { scoreGame, renderPodium, myFun, isFun } from './podium.js?v=9';   // (2026-11-30: the standings podium after every game)
 
