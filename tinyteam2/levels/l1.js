@@ -96,7 +96,7 @@ export default {
   serve(G, it) {
     const D = G.data; if (it.data.off || !D.need) return; const q = D.need.find((x) => x.n === it.data.n && x.got < x.c); if (!q || D.busy) { if (D.busy) return; it.lock(true); G.say('ab', 'No, thank you!'); G.snd.play('no'); D.shake = 1; G.lose(3, it); G.after(0.5, () => { it.lock(false); it.to(it.home, 0.8, 3); }); return; }
     q.got++; it.data.off = G.T + 0.01; it.lock(true); G.only(null, it.data.m); it.data.l.visible = false; it.wordFor = null; G.points(20, it); G.snd.play('found', q.got); D.jump = 1; this.cards(G);
-    if (D.need.every((x) => x.got >= x.c)) { D.busy = true; const t = G.T - D.t0, fast = Math.max(0, Math.round((45 + 8 * D.need.length - t) / 2)) * 2; G.after(0.35, () => { G.points(40 + Math.min(30, fast), D.guest.g); G.big('YUMMY!', '', 900); G.fx.confetti(V(-1, 3.4, 6.4), 0.9, 26); G.snd.play('win'); D.jump = 3; }); if (G.host) G.after(1.9, () => this.next(G, D.k + 1)); }
+    if (D.need.every((x) => x.got >= x.c)) { D.busy = true; const t = G.T - D.t0, fast = Math.max(0, Math.round((45 + 8 * D.need.length - t) / 2)) * 2; G.after(0.35, () => { G.points(40 + Math.min(30, fast), D.guest.g); G.big('YUMMY!', '', 900); G.fx.confetti(V(-1, 3.4, 6.4), 0.9, 26); G.snd.play('win'); D.jump = 3; }); G.hostAfter(1.9, () => this.next(G, D.k + 1)); }
   },
   power(G, who, on) {
     if (!on || !G.mine(who)) return; const D = G.data, p = G.P[who];

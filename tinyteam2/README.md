@@ -90,7 +90,7 @@ One metre in the game is one centimetre of the house: a player is 1.5 m high, a 
 
 **Points and time**
 - `G.points(n, at)` · `G.lose(seconds, at)` · `G.left` · `G.win()` = done before the time is over (2 points for every second left) · time over = the end by itself. `at` = a player, item, mesh or place, where the number jumps up
-- `G.after(seconds, fn)` later, in the time of the level
+- `G.after(seconds, fn)` later, in the time of the level; `G.hostAfter(seconds, fn)` the same, but only the host does it. Never `if (G.host) G.after(…)`: when his page is loaded anew in these seconds nobody does it, and both wait for ever
 
 **Players** `G.P.a`, `G.P.b` = `{ pos, vel, yaw, ground, carry, on, safe }`, only read them
 - `G.mine(who)` does he belong to this device · `G.moves(who)` is he steered just now (alone: only one is) · `G.other(who)` · `G.me` 'a', 'b' or 'ab' · `G.host` · `G.mode` 'solo', 'split', 'room' · `G.active` alone: who is steered
